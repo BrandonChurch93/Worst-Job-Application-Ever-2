@@ -1,0 +1,51 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import sharp from 'sharp'
+import { at, args } from './lib/paths.mjs'
+import { openLook } from './fightlook-lib.mjs'
+
+const a = args()
+const top = (cx, cy, zoom) => ({ cx, cy, zoom })
+const low = (cx, cy, zoom, pitch = 52, yaw = 0) => ({ cx, cy, zoom, pitch, yaw })
+const row = (layer, places, cam) => places.map((place) => ({ label: place, layer, place, cam }))
+const SETS = {
+  s1: { cols: 4, w: 640, h: 360, shots: [...row('s1', ['5.1', '5.3', '6.1', '6.3', '6.4+', '7.1', '7.1+', '7.2', '7.2+', '7.4', '8.1', '8.1+', '8.2', '8.3', '8.4', '9.1'], top(960, 540, 1))] },
+  s1near: { cols: 4, w: 640, h: 360, shots: [...row('s1', ['6.4+', '7.1', '7.1+', '7.2', '7.2+', '8.1', '8.1+', '9.1'], low(1150, 560, 2.2))] },
+  s5: { cols: 4, w: 640, h: 360, shots: [...row('s5', ['33.1', '33.1+', '33.2+', '33.3+', '33.4+', '34.1', '34.4', '34.4+'], top(1040, 550, 2.4)), ...row('s5', ['33.1', '33.2+', '33.3+', '33.4+', '34.1', '34.3', '34.4+', '35.1'], low(1040, 550, 2.2))] },
+  kit: { cols: 4, w: 640, h: 360, shots: [
+    ...[0, 0.5, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) })),
+    { label: 'guard on', layer: 's5', place: '33.1', more: { glass: 1, guard: true, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) },
+    ...[0, 0.1, 0.3, 0.7].map((burst) => ({ label: `burst ${burst} s`, layer: 's5', place: '35.1', more: { burst }, cam: low(1040, 550, 1.5, 55, 0) })),
+    ...[[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1]].map((bores) => ({ label: `bores ${bores.join(' ')}`, layer: 's5', place: '33.1', more: { bores, sag: 0 }, cam: low(1040, 550, 2.6, 62, -90) })),
+    ...[0, 0.3, 1].map((white) => ({ label: `white ${white}`, layer: 's5', place: '35.1', more: { white, core: Math.max(white, 0) }, cam: low(1040, 550, 2.4, 50, 0) })),
+    { label: 'roar 1', layer: 's1', place: '8.2', more: { roar: 1 }, cam: low(1150, 560, 2.2, 50, -60) }
+  ] }
+}
+const WHERE = ['0,0,172', '0,0,196', '0,0,211', '-521,0,268', '-521,0,170', '0,0,170', '295,0,170', '-295,0,170', '0,127,170', '0,-127,170', '295,0,131']
+const names = a._ && a._.length ? a._ : a.where ? [] : ['s1']
+const outDir = at('out', 'work', 'fightlook')
+fs.mkdirSync(outDir, { recursive: true })
+const look = await openLook()
+try {
+  for (const name of names) {
+    const set = SETS[name]
+    if (!set) throw new Error(`No set called "${name}". Sets: ${Object.keys(SETS).join(', ')}`)
+    const t0 = Date.now()
+    const tiles = []
+    for (const [i, shot] of set.shots.entries()) {
+      const { png, stats } = await look.render({ ...shot, width: set.w, height: set.h, tier: a.tier || 'draft' })
+      const tag = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${set.w}" height="30"><rect width="${set.w}" height="30" fill="#16181d"/><text x="10" y="21" font-family="sans-serif" font-size="17" fill="#e8e6e0">${shot.layer} ${shot.label}${stats.frame === null ? '' : `, frame ${stats.frame.toFixed(1)}`}</text></svg>`)
+      tiles.push({ input: await sharp(png).resize(set.w, set.h).png().toBuffer(), left: (i % set.cols) * set.w, top: Math.floor(i / set.cols) * (set.h + 30) + 30 })
+      tiles.push({ input: tag, left: (i % set.cols) * set.w, top: Math.floor(i / set.cols) * (set.h + 30) })
+    }
+    const rows = Math.ceil(set.shots.length / set.cols)
+    const file = path.join(outDir, `${name}.png`)
+    const sheet = await sharp({ create: { width: set.cols * set.w, height: rows * (set.h + 30), channels: 3, background: '#16181d' } }).composite(tiles).png().toBuffer()
+    await sharp(sheet).resize({ width: 1400 }).png().toFile(file)
+    console.log(`${name}: ${path.relative(at(), file)} in ${((Date.now() - t0) / 1000).toFixed(1)} s`)
+  }
+  if (a.where) { await look.render({ layer: 's5', place: String(a.where), cam: top(960, 540, 1), width: 320, height: 180 }); console.log(JSON.stringify(await look.where(WHERE))) }
+  if (look.problems.length) console.log(`the page reported:\n- ${[...new Set(look.problems)].join('\n- ')}`)
+} finally {
+  await look.close()
+}
