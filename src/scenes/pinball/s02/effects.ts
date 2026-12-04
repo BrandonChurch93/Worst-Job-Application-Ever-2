@@ -7,8 +7,10 @@ import * as fx from '../kit/fx'
 import { NAMES, RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringFrom, ringGone, ringLit } from './table'
 
 const OFFICE = 1
-// The wire's spark: its number among the bursts, and in how many frames it is past its peak.
-const SPARK = { wire: 900, quick: 2 }
+// The sparks where he touches a thing: each burst's number among the bursts, and in how many frames it is past its peak. The slingshot's burst is the
+// crack's cause seen, quick so that it does not outshine the door; the wire's is drawn on `wireLasts` frames only, its own and the next (T48, point 4:
+// the eye is on the door's leaf as it comes down; point 6: a flash is in the picture two frames running).
+const SPARK = { wire: 900, wireQuick: 1, wireLasts: 2, crack: 901, crackQuick: 3 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
 const COAL = { wisp: 0.25, glow: 0.8 }
 // Where the paper blows: the middle of the Office board, down its tier; the share of its sheets that are drawn at all; and how the sheets nearer
@@ -60,19 +62,23 @@ export const draw: Draw = ({ n }, out) => {
   // 4. THE TRIPLE KICK: one bolt joining the three cups, a call for each pair.
   cups.forEach((c, i) => fx.bolt(out, { n, id: 1000 + i, from: c.id, to: nextCup(c.id), age: n - kick }))
 
-  // 5. THE POINTER'S RING on the LEFT dead Office flipper (T32, point 3; T33, point 5; rulings 4, L): its first flicker as his point comes onto the
-  //    flipper, LIT on the knock's own frame and above him as he falls; it DIES, flickering out, as the lens swings with him at the slingshot's
-  //    crack: he did not get hold of it. It lifts nothing. Behind the switch ringBefore, which the kit keeps (of: 'before'): off, the ring alone is not drawn.
+  // 5. THE POINTER'S RING on the LEFT dead Office flipper (T32, point 3; T32 b; T33, point 5; rulings 4, L): it flickers on while he tries the gap,
+  //    is LIT from the storm's end, through the knock and above him as he falls; it DIES, flickering out, as the lens swings with him at the
+  //    slingshot's crack: he did not get hold of it. It lifts nothing. Behind the switch ringBefore, which the kit keeps (of: 'before'): off, the
+  //    ring alone is not drawn.
   const crack = frame('crack')
   const ring = { flipper: flipper.index, deg: flipperDeg('left', n), n, of: 'before' as const }
   if (n >= ringFrom() && n < ringLit()) fx.flipperRing(out, { ...ring, state: 'flicker', k: (n - ringFrom() + 1) / (ringLit() - ringFrom() + 1) })
   if (n >= ringLit() && n < crack) fx.flipperRing(out, { ...ring, state: 'lit', k: 1 })
   if (n >= crack && n < ringGone()) fx.flipperRing(out, { ...ring, state: 'out', k: (n - crack) / RING.die })
 
-  // 6. THE WIRE'S SPARK: a burst at his place on the frame he crosses the wire's foot (wireHop), fullest on its own frame (rulings 4, L: sparks only
-  //    where he touches a thing; he touches no rail in this fall). The firehouse's red is the table lights', on the slam; nothing here lights it.
+  // 6. SPARKS WHERE HE TOUCHES A THING (rulings 4, L; he touches no rail in this fall): a burst on the right Street slingshot at his place on the
+  //    crack's own frame (T35, point 1: the quarter turn has its cause seen), and a small one where he crosses the wire's foot (wireHop). The
+  //    slingshot left lit behind him and the firehouse's red are the table lights'; nothing here lights them.
+  const hit = ballAt(crack)
+  if (n >= crack) fx.sparks(out, { id: SPARK.crack, at: { x: hit.x, y: hit.y }, age: n - crack, quick: SPARK.crackQuick })
   if (has(NAMES.wireHop)) {
     const hop = at(NAMES.wireHop), w = ballAt(hop)
-    if (n >= hop) fx.sparks(out, { id: SPARK.wire, at: { x: w.x, y: w.y }, age: n - hop, quick: SPARK.quick })
+    if (n >= hop && n < hop + SPARK.wireLasts) fx.sparks(out, { id: SPARK.wire, at: { x: w.x, y: w.y }, age: n - hop, quick: SPARK.wireQuick })
   }
 }
