@@ -15,8 +15,9 @@
 // REAL today (drawn by the table's own lights from a shape this file pushes): burn, coal, comet, wireFire, calm, lamps, dark, sparks, steam, paper,
 // bolt, coffee, roofFire, fireworks, scorch, near.
 // THE SWITCHES (../switches, wiring's file): `ring` takes `of`; a ring 'before' draws only while ringBefore is on, a ring 'sign' only while ringSign is.
-// REAL today, made here by the kit's own part `pinball-fx` (light alone; nothing at rest changes): ring, clickLight, doorStreaks, glassRing.
-// STAND-INS today (the name can be called and takes what it will take; it draws nothing yet): jet, crown, shards, flash, goldFlood, coins.
+// REAL today, made here by the kit's own part `pinball-fx` (light alone; nothing at rest changes): ring, flipperRing, clickLight, blow, doorStreaks, glassRing.
+// STAND-INS today (the name can be called and takes what it will take; it draws nothing yet): jet, crown. The pay-out builder's four (shards, flash,
+// goldFlood, coins) are passed through from kit/fx-pay.ts.
 import * as THREE from 'three'
 import type { DrawList, Shape } from '../../../stage/types'
 import type { PartMaker, RealContext } from '../../../real/types'
@@ -223,7 +224,7 @@ export interface Box { x: number; y: number; w: number; h: number; z: number; tu
 /** THE POINTER'S RING, REAL: the glowing orange line the form's active field wears (the same colours and the same spill of light), laid round a thing
  *  of the table (the sign You're Fired, a button), flat on its top. FOR A FLIPPER USE flipperRing: it follows the flipper's own outline. `id`: any whole number, one for each ring on the list at once.
  *  `state`: 'flicker' (it wakes under his point: `k` 0 to 1 through the flicker, stuttering on, steady by 1), 'lit' (held; `k` 0 to 1 eases it in,
- *  give 1 to hold), 'burst' (ONE ring opening from the outline and dying: `k` 0 to 1 over about 6 frames; at its widest 0.9 balls outside the outline), 'out' (it dies flickering out, he did not get hold of it: `k` 0 to 1; rulings 4 L). `n`: the scene's frame (the flicker's stutter is read off it).
+ *  give 1 to hold), 'burst' (ONE ring opening from the outline and dying: `k` 0 to 1 over 8 frames, a ring already on the click's own frame; at its widest 0.9 balls outside the outline), 'out' (it dies flickering out, he did not get hold of it: `k` 0 to 1; rulings 4 L). `n`: the scene's frame (the flicker's stutter is read off it).
  *  `wide`: how thick the line is against the form's own (default 2.4; the mend when it is not read, ruling T32 point 6).
  *  `of`: which ring it is: 'before' (any ring before the first click: drawn only while the switch ringBefore is on), 'sign' (the ring on the sign
  *  You're Fired; only while ringSign is on), 'click' (the ring at the three clicks; default; behind no switch). */
@@ -233,7 +234,7 @@ export function ring(out: DrawList, a: { id?: number; round: Box; state: RingSta
   const b = a.round
   // The ring lies on the thing's TOP: a ring on the floor under a thing is hidden by it (MEASURED on a picture).
   const high = b.high ?? RING.high
-  out.push({ id: `pinball-fx.ring.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: b.x * BALL, y: b.y * BALL, w: b.w * BALL, h: b.h * BALL, z0: (b.z + high) * BALL, z1: (b.z + high) * BALL, r: (b.round ?? Math.min(b.w, b.h) / 2) * BALL, rot: b.turn ?? 0, tone: 'accent', v: [lit[0], lit[1], a.wide ?? RING.wide, RING.hot, high * BALL] })
+  out.push({ id: `pinball-fx.ring.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: b.x * BALL, y: b.y * BALL, w: b.w * BALL, h: b.h * BALL, z0: (b.z + high) * BALL, z1: (b.z + high) * BALL, r: (b.round ?? Math.min(b.w, b.h) / 2) * BALL, rot: b.turn ?? 0, tone: 'accent', v: [lit[0], lit[1], (a.wide ?? RING.wide) * (a.state === 'burst' ? RING.burstWide : 1), RING.hot, high * BALL] })
 }
 /** THE POINTER'S RING ON A FLIPPER, REAL (ruling T39): one closed line round the flipper's moulded top, following the flipper's own outline (the round
  *  at the pivot, the round at the tip, the flanks between), so that it is read as a ring from any lens that sees the top. `flipper`: the layout's
@@ -248,10 +249,10 @@ export function flipperRing(out: DrawList, a: { id?: number; flipper: Flipper | 
   const tip = [f.pivot[0] + dir * FLIP_REACH * Math.cos(t), f.pivot[1] + FLIP_REACH * Math.sin(t)]
   const mid = [(f.pivot[0] + tip[0]!) / 2, (f.pivot[1] + tip[1]!) / 2]
   const z = floorZ(f.tier) * BALL + RING.batTop
-  const put = (id: string, level: number, spread: number): void => { out.push({ id, part: 'pinball-fx', kind: 'box', x: (mid[0]! - FLIP_REACH / 2) * BALL, y: (mid[1]! - FLIP.radius) * BALL, w: FLIP_REACH * BALL, h: 2 * FLIP.radius * BALL, z0: z, z1: z, rot: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]), tone: 'accent', v: [level, spread, a.wide ?? RING.wide, RING.hot, 0] }) }
-  put(`pinball-fx.bat.${a.id ?? f.index}`, lit[0], lit[1])
+  const put = (id: string, level: number, spread: number, thick = 1): void => { out.push({ id, part: 'pinball-fx', kind: 'box', x: (mid[0]! - FLIP_REACH / 2) * BALL, y: (mid[1]! - FLIP.radius) * BALL, w: FLIP_REACH * BALL, h: 2 * FLIP.radius * BALL, z0: z, z1: z, rot: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]), tone: 'accent', v: [level, spread, (a.wide ?? RING.wide) * thick, RING.hot, 0] }) }
+  put(`pinball-fx.bat.${a.id ?? f.index}`, lit[0], lit[1], a.state === 'burst' ? RING.burstWide : 1)
   // THE CLICK IS A BLOW, NOT A LIGHT GOING OUT (planner C on T39's proof): on the click's frame the line on the flipper is at its brightest, brighter
-  // than it was lit, and it STAYS LIT on the flipper through the burst (ruling T39 b). After the burst's 6 frames the caller goes on with 'lit' or 'out'.
+  // than it was lit, and it STAYS LIT on the flipper through the burst (ruling T39 b). After the burst's 8 frames the caller goes on with 'lit' or 'out'.
   if (a.state === 'burst') { const k = Math.max(0, Math.min(1, a.k)); put(`pinball-fx.bat.${a.id ?? f.index}.on`, 1 + (RING.clickOn - 1) * (1 - k) * (1 - k), 0) }
 }
 type RingState = 'flicker' | 'lit' | 'burst' | 'out'
@@ -269,8 +270,9 @@ const ringLight = (a: { state: RingState; k: number; n: number; of?: RingOf }): 
   } else if (a.state === 'lit') level = k
   else if (a.state === 'out') level = k >= 1 ? 0 : chance(Math.floor(a.n / 2), 317) < 1 - k * k ? 1 - 0.5 * k : 0.06
   else {
-    level = RING.burstLevel * (1 - k) * (1 - k)
-    spread = RING.burst * BALL * (1 - (1 - k) * (1 - k))
+    // A RING ALREADY ON THE CLICK'S OWN FRAME (the director, 3:42 AM MT Dec 4): it is born a little outside the line, not on it.
+    level = RING.burstLevel * Math.pow(1 - k, 1.3)
+    spread = (RING.burstFrom + (RING.burst - RING.burstFrom) * (1 - (1 - k) * (1 - k))) * BALL
   }
   return level <= 0 ? null : [level, spread]
 }
@@ -280,7 +282,7 @@ const ringLight = (a: { state: RingState; k: number; n: number; of?: RingOf }): 
 // the plan's orange; if it is not read it is made wider or brighter first, another colour goes to the lead through the director.
 // A flipper's ring: how far inside the flipper's outer line it is drawn and how high over the floor it lies, in pixels (the old bat's moulded top
 // is 56 high and drawn in by its lip and crown).
-const RING = { batIn: 13, batTop: 57.5, high: 0.46, wide: 2.2, hot: 0, burst: 0.9, burstLevel: 0.9, clickOn: 1.7, clickLife: 6, clickRun: 0.03, clickFrom: 0.2, clickWide: 7, clickLevel: 1 }
+const RING = { batIn: 13, batTop: 57.5, high: 0.46, wide: 2.2, hot: 0, burst: 0.9, burstFrom: 0.22, burstWide: 2, burstLevel: 0.9, clickOn: 1.7, clickLife: 6, clickRun: 0.03, clickFrom: 0.3, clickWide: 9, clickLevel: 1 }
 /** THE CLICK'S LIGHT, REAL: a soft glow with no line of its own (ruling T39: the burst is the ONE ring), lying on the flipper at the place of the
  *  click and lighting the flipper and the floor round it, in the ring's own colour, never brighter than his glass. `at`: the place in balls, z the
  *  height it lies at (a flipper's top is the floor + 0.6); `age`: frames since the click (it lives 6, about a ball and a half across); `id`: one for each
@@ -291,18 +293,35 @@ export function clickLight(out: DrawList, a: { id?: number; at: { x: number; y: 
   const r = RING.clickFrom * BALL
   out.push({ id: `pinball-fx.click.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL, r, tone: 'accent', v: [RING.clickLevel * (1 - k) * (1 - k), a.age * RING.clickRun * BALL, RING.clickWide, RING.hot, 0, 1] })
 }
+/** A BLOW'S FLASH, REAL: a soft warm-white flare with its own light on what stands round it, FULL ON ITS OWN FRAME (age 0) and in the picture on
+ *  the next (the law of two frames, ruling T48 point 6), dying over `frames` (6 if left out, never under 3). For the slingshot's crack, the wire's
+ *  spark made small (`size` 0.4), the top wall's blow. `at`: the place in balls, z the height; `age`: frames since the blow; `size`: a share, 1 is
+ *  about a ball and a half across; `id`: one for each flash on the list. Light alone: nothing is marked. */
+export function blow(out: DrawList, a: { id: number; at: { x: number; y: number; z: number }; age: number; size?: number; frames?: number }): void {
+  const life = Math.max(3, a.frames ?? 6)
+  if (a.age < 0 || a.age >= life) return
+  const k = a.age / life
+  const size = Math.max(0.1, a.size ?? 1)
+  const r = RING.clickFrom * size * BALL
+  out.push({ id: `pinball-fx.click.b${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL, r, tone: 'light', v: [Math.min(1, 1.2 * (1 - k) * (1 - k)) * Math.min(1, 0.5 + 0.5 * size), a.age * RING.clickRun * BALL, RING.clickWide * size, 0, 0, 1, 1, size] })
+}
+/** DUST shaken from a lintel or a ledge by a blow, REAL: a thin fall of pale dust along a line, falling and spreading, gone in 20 frames. `from`:
+ *  the line in balls (x0 to x1 across the page at y down the page, z the height it falls from); `age`: frames since the blow; `level` 0 to 1 (1 if
+ *  left out; harder blows more); `id`: one for each fall on the list. Light alone: it leaves nothing behind. */
+export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: number; y: number; z: number }; age: number; level?: number }): void {
+  if (a.age < 0 || a.age >= DUST.life) return
+  const x0 = Math.min(a.from.x0, a.from.x1)
+  const w = Math.abs(a.from.x1 - a.from.x0)
+  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(1, a.level ?? 1)), w * BALL, a.id] })
+}
+const DUST = { life: 20, puffs: 14 }
 /** THE CROWN: his coal grown to full fire with a crown of flame on the rim (shot 4.5). `k` 0 to 1 through the half second of growing. */
 export function crown(_out: DrawList, _a: Fire & { k: number }): void {}
 /** THE JET: the gathered fire let go backward, 6 frames at the last flip, 4 at HQ's door. `age`: frames since it let go; `frames`: how long it lasts. */
 export function jet(_out: DrawList, _a: Fire & { age: number; frames: number }): void {}
-/** GLASS BREAKS at a place (the coil's lip, HQ's door, the windows): shards flying on from the blow. `age`: frames since the blow; `way`: where he went, in balls a frame. */
-export function shards(_out: DrawList, _a: { id: number; at: Place; way: { x: number; y: number; z: number }; age: number }): void {}
-/** THE FLASH of a blow. `age`: frames since it. */
-export function flash(_out: DrawList, _a: { at: Place; age: number; gold?: boolean }): void {}
-/** GOLD LIGHT floods out of a door or a window. `k` 0 to 1. */
-export function goldFlood(_out: DrawList, _a: { from: Box; k: number }): void {}
-/** COINS fly from a place (the whirling door, the windows, the roof). `age`: frames since they burst; `count`: how many. */
-export function coins(_out: DrawList, _a: { id: number; at: Place; age: number; count?: number; up?: number }): void {}
+// THE PAY-OUT'S FOUR are the pay-out builder's (kit/fx-pay.ts, part `pinball-pay`), passed through under the same names: glass breaking
+// (shards), a blow's flash at the pay-out (flash), gold light from a door or a window (goldFlood), coins (coins). Their numbers are in that file.
+export { shards, flash, goldFlood, coins } from './fx-pay'
 /** THE WHIRLING DOOR, REAL: A DRUM OF LIGHT round the door's post WITH A HEAD AND A TAIL (rulings T21, T30, T30 b): streaks with no wing to count,
  *  brightest at him and fading behind him round the post, never an even ring; at least as wide as his round, so that he is seen IN it. It is light
  *  alone: the door stands whole under it. Call it on every frame from doorStrike to 10 frames after doorThrow. `at`: the door's middle in balls and its floor; `ball` and
@@ -344,15 +363,18 @@ export function doorStreaks(out: DrawList, a: { at: { x: number; y: number; z: n
     const wing = (id: string, at: number, k: number): void => {
       if (k > 0) out.push({ id: `pinball-fx.wing.${id}`, part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [k, at, DRUM.tall * BALL, r, ...him] })
     }
-    wing('back', head - (sense * Math.PI) / 4, (DRUM.wing[0] + 0.8 * fling) * dying)
-    wing('fore', head + (sense * Math.PI) / 4, (DRUM.wing[1] + 1.2 * flash) * dying)
+    wing('back', head - (sense * Math.PI) / 4, (DRUM.wing[0] + DRUM.fling * fling) * dying)
+    wing('fore', head + (sense * Math.PI) / 4, (DRUM.wing[1] + DRUM.flashLevel * flash) * dying)
   }
   out.push({ id: 'pinball-fx.drum', part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [level, head, thick, tearAt, tear, DRUM.tall * BALL, sense, tail, ...him] })
 }
 // The drum: how far its wall stands outside his round and how tall it is, in balls; the rim's speeds between which it thickens; how bright it is
 // thin and thick; how many frames it takes to die once it is torn open.
 // How bright his light lies on the wing at his back and on the wing ahead; how many frames the struck wing's flash lasts.
-const DRUM = { over: 0.62, tall: 1.2, rate: [6, 30] as const, level: [0.55, 1] as const, die: 10, wing: [1, 0] as const, flash: 3, most: 0.8 }
+// RULED 3:37 AM MT Dec 4 (T30 d again, sharper): nothing of light in the door is as bright as his arrow, and the drum is no wider than one and a
+// half of him: its wall runs on his middle's own path (over 0), a trail of light behind him round the post; `band`: how far the flat band reaches
+// inside and outside the wall, as a share of the radius; `bandHigh`: its height as a share of the drum's.
+const DRUM = { over: 0, tall: 0.9, band: 0.3, bandHigh: 0.5, rate: [6, 30] as const, level: [0.7, 1] as const, die: 10, wing: [0.6, 0] as const, flash: 3, flashLevel: 0.8, fling: 0.6, most: 0.8 }
 /** HIS GLASS AS THE ONE BRIGHT THING going round in the whirling door, REAL: a bright rim on his glass, HIS OWN LIGHT thrown on what is near him
  *  (the two wings that hold him: ruling T30 b point 2 b; no mark is left on the door) and, with `was`, THE SMEAR (ruling T30 point 2): an afterimage
  *  behind the glass along his round, as long as his travel in `frames` frames (default 1); he himself is not stretched. `k` 0 to 1 (give more than
@@ -453,7 +475,7 @@ function ringObject(s: Shape): THREE.Object3D {
   geo.setAttribute('aWay', new THREE.BufferAttribute(way, 4))
   geo.setIndex(idx)
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uSpread: { value: 0 }, uWide: { value: 1 }, uHot: { value: 0 }, uHigh: { value: 0 }, uSoft: { value: 0 } },
+    uniforms: { uLevel: { value: 1 }, uSpread: { value: 0 }, uWide: { value: 1 }, uHot: { value: 0 }, uHigh: { value: 0 }, uSoft: { value: 0 }, uTint: { value: 0 } },
     vertexShader: /* glsl */ `
 attribute vec4 aWay;
 uniform float uSpread;
@@ -470,11 +492,13 @@ void main() {
 uniform float uLevel;
 uniform float uHot;
 uniform float uSoft;
+uniform float uTint;
 varying vec2 vL;
 void main() {
   // The form's own colours: the core of the active field's line and the light it spills.
   vec3 core = mix(vec3(1.5, 0.34, 0.045), vec3(1.9, 1.5, 0.95), uHot) * (1.0 + 0.7 * uLevel);
-  vec3 spill = vec3(0.74, 0.15, 0.015) * (0.8 + 1.6 * uLevel);
+  // Tint 1: a lamp's warm white (a blow's flash), not the form's orange.
+  vec3 spill = mix(vec3(0.74, 0.15, 0.015), vec3(0.85, 0.68, 0.42), uTint) * (0.8 + 1.6 * uLevel);
   // Soft: no line at all, the spilled light alone (the click's light is a glow on the flipper, not a second ring).
   float c = smoothstep(0.55, 0.95, vL.y) * (1.0 - uSoft);
   float l = vL.x * vL.x * (3.0 - 2.0 * vL.x);
@@ -493,16 +517,21 @@ void main() {
 // The drum: an open wall round the post, of radius 1 and height 1, sized in `pose`. Its light is streaks that turn with the door.
 function drumObject(): THREE.Object3D {
   const SEG = 96
-  const at = new Float32Array((SEG + 1) * 2 * 3)
-  const uv = new Float32Array((SEG + 1) * 2 * 2)
+  const at = new Float32Array((SEG + 1) * 4 * 3)
+  const uv = new Float32Array((SEG + 1) * 4 * 2)
   const idx: number[] = []
+  // Two sheets of one light: the wall, seen from the side, and a flat band at his middle's height, seen from above (the door's view goes almost
+  // straight over the post, ruling T30 g: a wall alone would be a hair line there). The band's second number is 2 more than the wall's.
   for (let i = 0; i <= SEG; i++) {
     const t = (i / SEG) * Math.PI * 2
     for (let k = 0; k < 2; k++) {
-      at.set([Math.cos(t), Math.sin(t), k], (i * 2 + k) * 3)
-      uv.set([t, k], (i * 2 + k) * 2)
+      at.set([Math.cos(t), Math.sin(t), k], (i * 4 + k) * 3)
+      uv.set([t, k], (i * 4 + k) * 2)
+      const rr = 1 + DRUM.band * (k * 2 - 1)
+      at.set([Math.cos(t) * rr, Math.sin(t) * rr, DRUM.bandHigh], (i * 4 + 2 + k) * 3)
+      uv.set([t, 2 + k], (i * 4 + 2 + k) * 2)
     }
-    if (i < SEG) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 2, i * 2 + 3, i * 2 + 1)
+    if (i < SEG) idx.push(i * 4, i * 4 + 4, i * 4 + 1, i * 4 + 4, i * 4 + 5, i * 4 + 1, i * 4 + 2, i * 4 + 6, i * 4 + 3, i * 4 + 6, i * 4 + 7, i * 4 + 3)
   }
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(at, 3))
@@ -515,11 +544,12 @@ varying vec2 vUv;
 varying float vFace;
 ${HIM_VERTEX}
 void main() {
-  vUv = uv;
+  float lying = step(1.5, uv.y);
+  vUv = vec2(uv.x, uv.y - 2.0 * lying);
   vec4 c = modelViewMatrix * vec4(position, 1.0);
   seeHim(c.xyz);
   // How squarely this piece of the wall faces the lens: its rims, seen edge on, are where the light gathers.
-  vec3 nrm = normalize((modelViewMatrix * vec4(position.xy, 0.0, 0.0)).xyz);
+  vec3 nrm = normalize((modelViewMatrix * vec4(mix(vec3(position.xy, 0.0), vec3(0.0, 0.0, 1.0), lying), 0.0)).xyz);
   vFace = abs(dot(nrm, normalize(-c.xyz)));
   gl_Position = projectionMatrix * c;
 }`,
@@ -541,15 +571,15 @@ void main() {
   float lines = noise(vec2(a * 0.9, y * 46.0)) * 0.65 + noise(vec2(a * 2.3 + 7.0, y * 19.0)) * 0.35;
   float streak = smoothstep(0.62 - 0.3 * uThick, 0.9 - 0.15 * uThick, lines);
   // A head and a tail, never an even ring: brightest at him, dying behind him round the post; a short soft lead ahead of him so the head has no edge.
-  float body = max(pow(max(0.0, 1.0 - g / uHead.z), 1.4), 1.0 - smoothstep(0.0, 0.05, 1.0 - g));
+  float body = max(pow(max(0.0, 1.0 - g / uHead.z), 1.2), 1.0 - smoothstep(0.0, 0.05, 1.0 - g));
   float ends = smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.8, 1.0, y));
   // Torn open on the side he leaves by: a ragged gap that widens.
   float d = abs(mod(vUv.x - uTear.x + 3.14159265, 6.2831853) - 3.14159265);
   float open = uTear.y <= 0.0 ? 1.0 : smoothstep(uTear.y * 2.2, uTear.y * 2.2 + 0.5, d + (noise(vec2(y * 9.0, uHead.x * 3.0)) - 0.5) * 0.7);
-  float rim = 1.0 + 1.6 * pow(1.0 - vFace, 3.0);
+  float rim = 1.0 + 0.6 * pow(1.0 - vFace, 3.0);
   float l = (streak * 0.75 + 0.35) * body * ends * open * rim * uLevel * (gl_FrontFacing ? 0.5 : 1.0) * clearOfHim();
   // The lobby's own gold light, white where it is thickest.
-  vec3 rgb = mix(vec3(1.25, 0.95, 0.5), vec3(1.5, 1.4, 1.15), streak * uThick) * l;
+  vec3 rgb = mix(vec3(1.25, 0.95, 0.5), vec3(1.3, 1.1, 0.75), streak * uThick) * l;
   gl_FragColor = vec4(rgb, 0.1 * l);
 }`,
     ...LIGHT
@@ -663,6 +693,61 @@ void main() {
   mesh.renderOrder = 9
   return mesh
 }
+// Dust: a handful of soft puffs that always face the lens, each with its own place on the line, its own fall and its own size.
+function dustObject(): THREE.Object3D {
+  const N = DUST.puffs
+  const at = new Float32Array(N * 4 * 3)
+  const seed = new Float32Array(N * 4 * 3)
+  const idx: number[] = []
+  for (let i = 0; i < N; i++) {
+    const sd = [(i + chance(i, 71)) / N, chance(i, 73), chance(i, 79)]
+    ;[[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, y], k) => { at.set([x!, y!, 0], (i * 4 + k) * 3); seed.set(sd, (i * 4 + k) * 3) })
+    idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3)
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(at, 3))
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3))
+  geo.setIndex(idx)
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uAge: { value: 0 }, uLevel: { value: 1 }, uW: { value: BALL }, uLife: { value: DUST.life } },
+    vertexShader: /* glsl */ `
+attribute vec3 aSeed;
+uniform float uAge;
+uniform float uW;
+uniform float uLife;
+varying vec2 vUv;
+varying float vK;
+void main() {
+  float t = uAge / 60.0;
+  // Each puff leaves a little after the blow, falls at its own speed and drifts out from the wall.
+  float mine = max(0.0, t - aSeed.y * 0.06);
+  vec3 p = vec3((aSeed.x - 0.5) * uW, -(4.0 + 46.0 * aSeed.z) * mine, -(30.0 + 70.0 * aSeed.z) * mine - 260.0 * mine * mine);
+  float size = (5.0 + 12.0 * aSeed.y) * (1.0 + 4.0 * mine);
+  vec4 c = modelViewMatrix * vec4(p, 1.0);
+  c.xy += position.xy * size;
+  vUv = position.xy;
+  vK = clamp(uAge / uLife, 0.0, 1.0) * step(0.0001, mine);
+  gl_Position = projectionMatrix * c;
+}`,
+    fragmentShader: /* glsl */ `
+uniform float uLevel;
+varying vec2 vUv;
+varying float vK;
+void main() {
+  float d = length(vUv);
+  float a = (1.0 - smoothstep(0.15, 1.0, d)) * smoothstep(0.0, 0.08, vK) * (1.0 - vK) * uLevel;
+  gl_FragColor = vec4(vec3(0.5, 0.45, 0.39) * a * 0.55, 0.3 * a);
+}`,
+    ...LIGHT
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  mesh.receiveShadow = false
+  mesh.userData.order = 8
+  mesh.renderOrder = 8
+  return mesh
+}
 const kindOf = (s: Shape): string => s.id.split('.')[1] ?? ''
 const uniformsOf = (o: THREE.Object3D): Record<string, THREE.IUniform> => ((o as THREE.Mesh).material as THREE.ShaderMaterial).uniforms
 const maker: PartMaker = {
@@ -670,13 +755,13 @@ const maker: PartMaker = {
     const kind = kindOf(s)
     if (kind === 'bat') return `bat:${s.id}`
     if (kind === 'ring' || kind === 'click') return `ring:${hashed(s.w)}:${hashed(s.h)}:${hashed(s.r ?? 0)}`
-    if (kind === 'drum' || kind === 'glass' || kind === 'smear') return kind
+    if (kind === 'drum' || kind === 'glass' || kind === 'smear' || kind === 'dust') return kind
     if (kind === 'wing') return `wing:${s.id}`
     return null
   },
   make(s: Shape): THREE.Object3D {
     const kind = kindOf(s)
-    return kind === 'drum' ? drumObject() : kind === 'wing' ? wingObject() : kind === 'glass' || kind === 'smear' ? glassObject() : ringObject(s)
+    return kind === 'dust' ? dustObject() : kind === 'drum' ? drumObject() : kind === 'wing' ? wingObject() : kind === 'glass' || kind === 'smear' ? glassObject() : ringObject(s)
   },
   pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const v = s.v ?? []
@@ -689,8 +774,13 @@ const maker: PartMaker = {
       u.uHot!.value = v[3] ?? 0
       u.uHigh!.value = v[4] ?? 0
       u.uSoft!.value = v[5] ?? 0
+      u.uTint!.value = v[6] ?? 0
       // The click's light lies on the flipper and the floor round it for its few frames.
-      if (kind === 'click' && (v[0] ?? 0) > 0) ctx.light({ x: s.x + s.w / 2, y: s.y + s.h / 2, z: s.z0 + 0.4 * BALL, colour: [1, 0.72, 0.38], power: 4 * v[0]!, reach: 3 * BALL })
+      if (kind === 'click' && (v[0] ?? 0) > 0) ctx.light({ x: s.x + s.w / 2, y: s.y + s.h / 2, z: s.z0 + 0.4 * BALL, colour: (v[6] ?? 0) > 0 ? [1, 0.9, 0.7] : [1, 0.72, 0.38], power: 4 * v[0]!, reach: 3 * BALL * Math.max(0.3, v[7] ?? 1) })
+    } else if (kind === 'dust') {
+      u.uAge!.value = v[0] ?? 0
+      u.uLevel!.value = v[1] ?? 0
+      u.uW!.value = v[2] ?? BALL
     } else if (kind === 'wing') {
       u.uLevel!.value = v[0] ?? 0
       ;(u.uAt!.value as THREE.Vector3).set(v[1] ?? 0, v[3] ?? BALL, v[2] ?? BALL)
@@ -705,7 +795,7 @@ const maker: PartMaker = {
       ;(u.uBall!.value as THREE.Vector4).set((v[8] ?? 0) / (s.w / 2), (v[9] ?? 0) / (s.w / 2), (v[10] ?? 0) / (v[5] ?? BALL), v[11] ?? 0)
     } else {
       // His own light on what is near him: the wings that hold him.
-      if (kind === 'glass' && (v[0] ?? 0) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.94, 0.82], power: 2 * v[0]!, reach: 2 * BALL })
+      if (kind === 'glass' && (v[0] ?? 0) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.94, 0.82], power: 1.2 * v[0]!, reach: 2 * BALL })
       u.uLevel!.value = v[0] ?? 0
       ;(u.uAxis!.value as THREE.Vector3).set(v[1] ?? 0, v[2] ?? 0, v[3] ?? 0)
       u.uR!.value = v[4] ?? BALL / 2
