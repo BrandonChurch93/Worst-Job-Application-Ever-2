@@ -88,9 +88,10 @@ export function seat1(n: number, eye: V3): Seat {
   const glass = glassOf(ballAt(n))
   // Shot 1.1: caught in the cup, his tip is on the plate as it lights, sweeps in one turn past the right Street flipper and up the table, and holds on the gold.
   const marks: Mark[] = [
-    { from: at('cupCatch'), at: PLACES.plate, over: at('lampPlate') - at('cupCatch') },
+    // (Where the plate lights on the very frame of the catch, the turn to it still takes six frames: he does not snap to it.)
+    { from: at('cupCatch'), at: PLACES.plate, over: Math.max(6, at('lampPlate') - at('cupCatch')) },
     { from: at('lampPlate') + 4, at: PLACES.flipper, over: 30 },
-    { from: at('lampPlate') + 12, at: PLACES.gold, over: at('lampStreet') - at('lampPlate') }
+    { from: at('lampPlate') + 12, at: PLACES.gold, over: Math.max(6, at('lampStreet') - at('lampPlate')) }
   ]
   // Before the catch he falls and rolls point first, his tip coming round with his path; from the catch on, the cup's spring bobs him up and down and his tip takes no
   // heading from that: it leaves the heading he was caught on for the plate.

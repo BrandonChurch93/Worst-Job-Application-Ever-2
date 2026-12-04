@@ -3,7 +3,7 @@ import { sealedFit } from '../src/cursor/fit'
 import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
 import { BEACH, FLIPPER2, HOUSE, leafFoot, ROAD, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
 import { BALL, floorZ, table } from '../src/table/layout'
-import { at } from '../src/scenes/pinball/clock'
+import { at, span } from '../src/scenes/pinball/clock'
 import { ballAt } from '../src/scenes/pinball/kit/path'
 import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
 
@@ -132,10 +132,11 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     expect(knocked(s, 500, [{ n: 100, way: [1, 0, 0] }])).toEqual(s)
     expect(knocked(s, 99, [{ n: 100, way: [1, 0, 0] }])).toEqual(s)
   })
-  it('on the take, sequence 1 (every frame, 0 to 288) and the stand of acts 6 and 7: full size, the same asked twice, and no frame turns his tip more than a blow can', () => {
+  it('on the take, sequence 1 (every frame of it) and the stand of acts 6 and 7: full size, the same asked twice, and no frame turns his tip more than a blow can', () => {
     const turn = (a: Seat, b: Seat): number => (Math.acos(Math.max(-1, Math.min(1, dot(a.tip, b.tip)))) * 180) / Math.PI
     let most = 0
-    for (let n = 0; n < 288; n++) {
+    const catchN = at('cupCatch'), fired = at('launch')
+    for (let n = 0; n < span('s01').until; n++) {
       const a = rough(n)
       expect(a.cursor.squash).toBe(1)
       expect(a.cursor.scale).toBe(1)
@@ -143,7 +144,7 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       expect(rough(n).seat).toEqual(a.seat)
       most = Math.max(most, turn(a.seat, rough(n + 1).seat))
       // In the cup he does not take his heading from the spring's bobbing, and fired he is point first at once.
-      if (n < 34 || (n >= 150 && n < 160)) expect(turn(a.seat, rough(n + 1).seat)).toBeLessThan(20)
+      if (n < catchN + 20 || (n >= fired && n < fired + 10)) expect(turn(a.seat, rough(n + 1).seat)).toBeLessThan(20)
     }
     expect(most).toBeLessThan(60)
     let most4 = 0
