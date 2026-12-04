@@ -199,6 +199,12 @@
       "unit": "boss",
       "from": 7645,
       "until": 10070
+    },
+    "pinball": {
+      "on": false,
+      "unit": "pinball",
+      "from": 5292,
+      "until": 7110
     }
   }
 }

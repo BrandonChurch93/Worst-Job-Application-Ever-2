@@ -4,12 +4,15 @@ import { homePose } from '../../stage/camera'
 import type { DrawList } from '../../stage/types'
 import type { Scene, SceneCaption, SceneCue } from '../types'
 import { BORDERS, GRID, at as frameAt, trackSecondsAt } from './clock'
-import { FOLDERS, LAYERS, PICTURE_LAYERS, SPANS, atOf, type Cell, type Layer, type Span } from './contract'
+import { FOLDERS, LAYERS, PICTURE_LAYERS, SPANS, atOf, type At, type Caption, type Cell, type Layer, type Span } from './contract'
 
 // The fight scene: a page of its own, gathered from its grid (contract.ts). Wiring's file: a cell or a kit file that is laid in its place is found here
 // by its place, so no builder edits this file or any shared one to add theirs. A cell that is not there draws nothing.
 const CELLS = import.meta.glob<Cell>('./s*/*.ts', { eager: true })
-const KIT = import.meta.glob<{ parts?: Record<string, PartMaker> }>('./kit/*.ts', { eager: true })
+const KIT = import.meta.glob<{ parts?: Record<string, PartMaker>; panel?: Panel }>('./kit/*.ts', { eager: true })
+// The words on the frame: the kit file `kit/words.ts` may export `panel`, which is given the line that lies on the frame and pushes its panel on the list,
+// over every picture layer. With none, a frame shows no words.
+type Panel = (row: Caption, at: At, out: DrawList) => void
 
 export const ID = 'fight'
 const cell = (span: Span, layer: Layer): Cell | undefined => CELLS[`./${span.folder}/${layer}.ts`]
@@ -36,6 +39,8 @@ const frameOf = (n: number): ReturnType<Scene['frameAt']> => {
   const span = SPANS.find((s) => s.id === at.seq)!
   const list: DrawList = []
   for (const layer of PICTURE_LAYERS) cell(span, layer)?.draw?.(at, list)
+  const panel = KIT['./kit/words.ts']?.panel
+  if (panel) for (const row of cell(span, 'words')?.captions ?? []) if (n >= frameAt(row.in) && n < frameAt(row.out)) panel(row, at, list)
   const arrow = cell(span, 'hero')?.cursor?.(at) ?? null
   const pose = cell(span, 'lens')?.lens?.(at) ?? homePose(0)
   return { frame: { list, cursor: arrow ?? NONE, cursors: arrow ? [arrow] : [], turn: 0, scroll: 0, page: `scene-${ID}`, view: pose, time: n / GRID.fps }, pose }
