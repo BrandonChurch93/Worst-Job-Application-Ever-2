@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import plan from '../src/scenes/pinball/take-plan-striker.json'
 
-// The high striker, tried in the take's own tool by tools/zz-pin_take_6/trial.mjs (no file of the tool is changed): once with the word off, once on.
+// The high striker, tried in the take's own tool by tools/zz-pin_take_6/trial.mjs (no file of the tool is changed), on the ninth lay: once with the word
+// off, once on.
 type Name = { name: string; n: number; t: number; kind: string; id?: string }
 type Span = { n: number; t: number; r0: number; r1: number; len: number }
 type Leg = { t: number; k: string; p?: number[]; v?: number[]; acc?: number[] }
@@ -17,8 +18,9 @@ const run = (on: boolean): string => {
   const out = path.join(dir, on ? 'on.json' : 'off.json')
   const env = { ...process.env }
   delete env.TAKE_STRIKER
+  delete env.TAKE_END
   if (on) env.TAKE_STRIKER = '1'
-  const r = spawnSync('node', ['tools/zz-pin_take_6/trial.mjs', 'round', 'pipe', out], { env, encoding: 'utf8' })
+  const r = spawnSync('node', ['tools/zz-pin_take_6/trial.mjs', 'ninth', 'pipe', out], { env, encoding: 'utf8' })
   if (r.status !== 0) throw new Error(r.stderr)
   return readFileSync(out, 'utf8')
 }
@@ -48,7 +50,7 @@ const place = (t: number): number[] => {
 describe('the high striker, behind its word', () => {
   it('is off in its plan, and with it off the take is the take that stands, bit for bit', () => {
     expect(plan.highStriker.v).toBe(false)
-    expect(md5(off)).toBe(md5(readFileSync('src/scenes/pinball/take-round-pipe.json', 'utf8')))
+    expect(md5(off)).toBe(md5(readFileSync('src/scenes/pinball/take-ninth-pipe.json', 'utf8')))
   })
   it('names every blow and cue, each on its frame after the stand, the blows on even frames', () => {
     const n0 = at('bat.1').n
