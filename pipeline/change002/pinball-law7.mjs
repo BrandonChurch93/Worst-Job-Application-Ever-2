@@ -87,7 +87,7 @@ for (let n = 0; n < N; n++) {
   const g = T.legAt(T.timeAt(n + 0.5))
   const up = g.k === 'free' && (g.st === 'roll' || g.st === 'air') && T.ballAt(n + 0.5).vy < 0
   if (up && climbs.length && climbs[climbs.length - 1].n1 === n) climbs[climbs.length - 1].n1 = n + 1
-  else if (up) climbs.push({ name: 'climb', n0: n, n1: n + 1 })
+  else if (up) climbs.push({ name: P.climbName, n0: n, n1: n + 1 })
 }
 const spans = [...causes, ...climbs]
 const bare = []
@@ -132,11 +132,14 @@ for (let v = 0; v <= steps; v += 1) { const y = Y((v * P.full) / 10); svg += `<l
 const tick = B - A > 400 ? 60 : B - A > 150 ? 30 : 10
 for (let n = Math.ceil(A / tick) * tick; n < B; n += tick) svg += `<line x1="${X(n)}" x2="${X(n)}" y1="${m.t}" y2="${H - m.b}" stroke="#e4e4e4"/><text x="${X(n) + 3}" y="${m.t + 13}" fill="#555" font-size="11">n ${n}</text>`
 const shown = spans.filter((c) => c.n1 >= A && c.n0 <= B)
-const capX = spread(shown.map((c) => X(Math.max(A, c.n0))))
+const said = shown.filter((c) => c.name !== P.climbName)
+const saidX = spread(said.map((c) => X(Math.max(A, c.n0))))
+const capX = shown.map((c) => saidX[said.indexOf(c)])
 shown.forEach((c, i) => {
   const x0 = X(Math.max(A, c.n0))
   const x1 = Math.max(x0 + 2, X(Math.min(B, c.n1)))
-  svg += `<rect x="${x0}" y="${m.t}" width="${x1 - x0}" height="${H - m.t - m.b}" fill="#2a8" opacity="0.14"/><rect x="${x0}" y="${m.t - 6}" width="${x1 - x0}" height="5" fill="#2a8"/><line x1="${x0}" y1="${m.t - 6}" x2="${capX[i]}" y2="${m.t - 20}" stroke="#2a8"/><text transform="rotate(-90 ${capX[i] + 4} ${m.t - 24})" x="${capX[i] + 4}" y="${m.t - 24}" fill="#175">${c.name} ${c.n0} to ${c.n1}</text>`
+  svg += `<rect x="${x0}" y="${m.t}" width="${x1 - x0}" height="${H - m.t - m.b}" fill="#2a8" opacity="0.14"/><rect x="${x0}" y="${m.t - 6}" width="${x1 - x0}" height="5" fill="#2a8"/>`
+  if (c.name !== P.climbName) svg += `<line x1="${x0}" y1="${m.t - 6}" x2="${capX[i]}" y2="${m.t - 20}" stroke="#2a8"/><text transform="rotate(-90 ${capX[i] + 4} ${m.t - 24})" x="${capX[i] + 4}" y="${m.t - 24}" fill="#175">${c.name} ${c.n0} to ${c.n1}</text>`
 })
 svg += `<polyline fill="none" stroke="#c22" stroke-width="2" points="${seen.map((b, i) => X(A + i).toFixed(1) + ',' + Y(b.speed).toFixed(1)).join(' ')}"/>`
 const told = T.take.names.filter((e) => e.n >= A && e.n <= B)
@@ -149,6 +152,7 @@ told.forEach((e, i) => {
   svg += `<line x1="${X(e.n)}" x2="${X(e.n)}" y1="${edge ? m.t : Y(0)}" y2="${y0}" stroke="${lineCol}"${edge ? ' stroke-dasharray="4 3"' : ''}/><line x1="${X(e.n)}" y1="${y0}" x2="${tagX[i]}" y2="${y0 + 16}" stroke="${lineCol}"/><text transform="rotate(90 ${tagX[i] - 4} ${y0 + 20})" x="${tagX[i] - 4}" y="${y0 + 20}" fill="${textCol}">${e.name} ${e.n}</text>`
 })
 for (const n of [...falls, ...rests, ...bare]) if (n >= A && n <= B) svg += `<rect x="${X(n) - 1}" y="${m.t}" width="3" height="${H - m.t - m.b}" fill="#f80" opacity="0.6"/>`
-svg += `<text x="${m.l}" y="22" font-size="16">${process.argv[3] ?? ''}</text><text x="${m.l}" y="42">${P.graphKey}</text></svg>`
+const keyLines = P.graphKey.split(' ').reduce((ls, w) => ((ls[ls.length - 1] + ' ' + w).length > P.keyWide ? ls.push(w) : (ls[ls.length - 1] = (ls[ls.length - 1] + ' ' + w).trim()), ls), [''])
+svg += `<text x="${m.l}" y="22" font-size="16">${process.argv[3] ?? ''}</text>${keyLines.map((t, i) => `<text x="${m.l}" y="${42 + 15 * i}">${t}</text>`).join('')}</svg>`
 await sharp(Buffer.from(svg)).png().toFile(outDir + '/pinball-take-speed' + (process.argv[4] ? '-' + A + '-' + B : '') + '.png')
 await server.close()
