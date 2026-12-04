@@ -32,6 +32,8 @@ export interface WreckBody {
   // Each thrown piece of the last beam, on a clock of its own: `after`, seconds after the first hit at which it leaves the floor; `x`, `y`, where (page pixels); `born`, the old
   // frame it is first seen on; `rest`, the old frame by which all of its old burst lies; `long`, the frames its flight takes.
   fliers: readonly { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number; long: number }[]
+  // The pieces the lens of the kill is kept clear of (see WreckMake.sight): the mesh, the place in it, and the seconds after the first hit between which nothing of it is drawn.
+  hidden: readonly { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[]
   // The cracks of light in the floor (CRACK_SETS): hung in the old wounds' own space, so they lean as the floor leans.
   cracks: readonly Cracks[]
 }
@@ -140,9 +142,20 @@ export interface WreckMake {
   // its dusk begins to fall) and after, each frame as far past the power-up as the floor's frame is past `from`; never lighter than the old film has them on that frame. From
   // the frame the old dusk has fallen (POWERUP + DUSK_FALLS) they take the old film's light again, which is the same. Left out: the old film's light on every frame.
   dusk?: { from: number } | null
+  // The lens's sight kept clear (the director, 6:30 AM MT, December 4, from two critics on pass 5: "a black block in front"; "no part passes between the lens and the cap or
+  // the beam on those frames"). `lines`: one for each of those frames, with the wreck's `state` on it, the lens's `eye`, the places `to` it must see (page pixels and height)
+  // and the seconds after the first hit, `from` and `until`, between which that lens holds (from the cut into it to the cut out of it). A piece of the old wreck's many
+  // (thrown, lifted or lying) that is at least `least` pixels from its middle to its furthest corner and on such a frame stands between `near` and `far` of the way from the
+  // eye, with its middle nearer one of the lines than its own reach and `clear` pixels (for the first `core` places of a line: and `cone` times its way from the eye besides,
+  // the middle of the lens's picture) is not drawn while that lens holds: no flight of it is changed, and before and after it is where it always was. Read once, when the
+  // body is made, with no room's slabs. Left out: every piece is drawn on every frame.
+  sight?: { clear: number; near: number; far: number; cone: number; least: number; lines: readonly { state: WreckState; eye: readonly [number, number, number]; to: readonly (readonly [number, number, number])[]; core: number; from: number; until: number }[] } | null
   // The dust of each old burst by its place: with `far` (the floor's frame of each old burst's hit at the far end) a puff is born on the hit a piece leaving the floor at its
   // place would fly on. Left out: every puff of an old burst is born on that burst's own new hit, wherever it lies.
-  dust?: { far: readonly number[] } | null
+  // `thin`: the dust of the old film born on the floor's frame `from` or after it is drawn `size` times as wide and `by` times as strong (the director, 6:30 and 6:35 AM MT,
+  // December 4, from three critics on pass 5: "four to ten pictures in a row are grey smear as the cap flies up"; "the cap and he read through it on every picture"). The
+  // smoke is left as it is. Left out: every puff as wide and as strong as the old film has it.
+  dust?: { far: readonly number[]; thin?: { from: number; by: number; size: number } | null } | null
   // The beam's light on the thrown and lifted stone. 'old' (and left out): the old film's, pale blue-white plates. 'side': dark stone lit only on the faces that look at the
   // beam (the director, 3:54 AM MT, December 4, from the sheet critic on the join: "big pale blue-grey slabs with no shading, lighter than the sky, read as card or ice";
   // "as dark as the floor they come from, the broken faces darker, lit only on the side toward the beam").
@@ -163,6 +176,23 @@ const PIECE_SIDE = [
   'float sideLit = smoothstep( 0.3, 0.95, facing );\n  col += ( base * vec3( 0.75, 0.95, 1.4 ) * 1.5 + vec3( 0.42, 0.58, 0.95 ) * 0.5 ) * sideLit * uBeam * reach * ( 1.0 - 0.9 * lipSlab );',
   'col += vec3( 0.6, 0.78, 1.2 ) * torn * ( 0.1 + 0.6 * sideLit ) * uBeam * reach;',
 ] as const
+// The strength of a puff of dust as the old film writes it, and the same line reading the puff's own share from the second number of its life (0 there: the old strength).
+const DUST_OLD = 'a = 0.55 * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );'
+const DUST_THIN = 'a = 0.55 * ( 1.0 - 2.0 * aLife.y ) * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );'
+function thinDust(root: THREE.Object3D): number {
+  const done = new Set<THREE.Material>()
+  root.traverse((o) => {
+    const of = (o as THREE.Mesh).material
+    for (const m of Array.isArray(of) ? of : of ? [of] : []) {
+      const own = m as THREE.ShaderMaterial
+      if (done.has(m) || !own.isShaderMaterial || !own.vertexShader.includes(DUST_OLD)) continue
+      done.add(m)
+      own.vertexShader = own.vertexShader.replace(DUST_OLD, DUST_THIN)
+      own.needsUpdate = true
+    }
+  })
+  return done.size
+}
 function sideLit(root: THREE.Object3D): number {
   const done = new Set<THREE.Material>()
   root.traverse((o) => {
@@ -325,8 +355,20 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
         const x = at!.getX(i) + PAGE.w / 2, y = PAGE.h / 2 - at!.getY(i)
         a.setX(i, x < CARRIED ? make.burstsAt![shareOf(x, y) < NEAR ? 0 : 1]! : dust.far[n]!)
       }
+      // The thinned dust: its strength rides in the second number of its life (0, the old film's, is whole; a puff of smoke has 1 there and is not touched).
+      const thin = dust?.thin
+      if (thin) {
+        if (!(thin.by > 0 && thin.by <= 1 && thin.size > 0 && thin.size <= 1)) throw new Error('wreck body: the thinned dust wants a strength and a width above 0 and no more than 1')
+        for (let i = 0; i < a.count; i++) {
+          if (a.getY(i) >= 0.5 || a.getX(i) < thin.from) continue
+          a.setY(i, (1 - thin.by) / 2)
+          at!.setW(i, at!.getW(i) * thin.size)
+        }
+        at!.needsUpdate = true
+      }
       a.needsUpdate = true
     })
+    if (make.dust?.thin && thinDust(wounds.object) < 1) throw new Error('wreck body: no dust of the old film is found to thin')
   }
   // The born frame of each hot cut face, as the old body made it: the face's glow is read from the floor's frame and this.
   const lifeOf = (o: THREE.Object3D): THREE.Vector3 | null => { const m = (o.children[1] as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined; const u = m?.uniforms?.uLife?.value; return u instanceof THREE.Vector3 ? u : null }
@@ -437,6 +479,47 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
       for (const s of o.sheets) if (s !== o.sheet) hide(s.parts)
       for (const g of o.groups) g.visible = true
     })
+    // The lens's sight on the kill: nothing of a piece kept out of it is drawn while its lens holds.
+    const t = state.bursts[0] ?? null
+    if (t !== null && state.floor < CUE.WALK) for (const h of hidden) if (t >= h.from && t < h.until) { h.mesh.setMatrixAt(h.at, EMPTY); h.mesh.instanceMatrix.needsUpdate = true }
+  }
+
+  // The pieces that stand in the lens's sight (see WreckMake.sight), read once on the frames named, each from the body as posed on that frame.
+  const hidden: { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[] = []
+  const sight = make.sight
+  if (sight) {
+    if (!(sight.clear >= 0 && sight.cone >= 0 && sight.least >= 0 && sight.near >= 0 && sight.far > sight.near && sight.far <= 1)) throw new Error('wreck body: the sight kept clear wants widths of 0 or more and a stretch of the way from the eye')
+    const many: THREE.InstancedMesh[] = []
+    wounds.object.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) many.push(o as THREE.InstancedMesh) })
+    const roomOf = (mesh: THREE.Object3D): THREE.Matrix4 => { let top = mesh; while (top.parent) top = top.parent; top.updateMatrixWorld(true); return new THREE.Matrix4().copy(top.matrixWorld).invert().multiply(mesh.matrixWorld) }
+    const shown = (mesh: THREE.Object3D): boolean => { for (let o: THREE.Object3D | null = mesh; o; o = o.parent) if (!o.visible) return false; return true }
+    const found = new Map<string, (typeof hidden)[number]>()
+    const m = new THREE.Matrix4(), c = new THREE.Vector3()
+    for (const l of sight.lines) {
+      pose(l.state)
+      for (const mesh of many) {
+        if (!shown(mesh)) continue
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+        const box = mesh.geometry.boundingBox!, mid = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).length() / 2, out = roomOf(mesh)
+        for (let i = 0; i < mesh.count; i++) {
+          if (!filled(mesh.instanceMatrix.array, i)) continue
+          m.fromArray(mesh.instanceMatrix.array, i * 16).premultiply(out)
+          const reach = half * m.getMaxScaleOnAxis()
+          if (reach < sight.least) continue
+          c.copy(mid).applyMatrix4(m)
+          const x = c.x + PAGE.w / 2, y = PAGE.h / 2 - c.y, z = c.z
+          for (let k = 0; k < l.to.length; k++) {
+            const to = l.to[k]!, dx = to[0] - l.eye[0], dy = to[1] - l.eye[1], dz = to[2] - l.eye[2], long = Math.hypot(dx, dy, dz)
+            const u = ((x - l.eye[0]) * dx + (y - l.eye[1]) * dy + (z - l.eye[2]) * dz) / (long * long)
+            if (u < sight.near || u > sight.far) continue
+            if (Math.hypot(x - l.eye[0] - dx * u, y - l.eye[1] - dy * u, z - l.eye[2] - dz * u) >= reach + sight.clear + (k < l.core ? sight.cone * u * long : 0)) continue
+            if (!found.has(`${mesh.id}:${i}:${l.from}:${l.until}`)) found.set(`${mesh.id}:${i}:${l.from}:${l.until}`, { mesh, at: i, from: l.from, until: l.until, reach, x, y, up: z })
+            break
+          }
+        }
+      }
+    }
+    hidden.push(...found.values())
   }
 
   return {
@@ -444,6 +527,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     pose,
     rides: rides.map((r) => ({ heap: r.heap, index: r.index, lo: r.lo, rest: r.rest, pieces: r.parts.flatMap((p) => p.at.map((at) => ({ mesh: p.mesh, at }))) })),
     fliers: fliers.map((f) => ({ mesh: f.mesh, at: f.at, after: f.after, x: f.x, y: f.y, born: f.born, rest: f.rest, long: f.long })),
+    hidden: hidden.map((h) => ({ ...h })),
     cracks,
     dispose(): void { wounds.dispose(); for (const c of cracks) c.dispose(); for (const o of own) o.stands.dispose() }
   }
