@@ -38,13 +38,17 @@ describe('the fight scene: the words on screen', () => {
   it('only a row whose every bar the cut drops is left without a frame', () => {
     for (const c of CAPTIONS) expect(none(c), c.in).toBe(allGone(c))
   })
-  // The lead's order 692 of 4:59 AM MT, December 4: the first caption keeps his full stop, as Thursday's film shows it. No row passes in another form.
-  it('every caption row of the cue sheet stands word for word, mark for mark, in the approved words of Thursday\'s film', () => {
+  // The lead's order 696 of 5:19 AM MT, December 4 (order 692 withdrawn): the first caption follows his approved voice text of line B1 mark for mark.
+  it('the first caption ends on the mark of his approved voice text; every other row stands word for word in the approved words of Thursday\'s film', () => {
     const known = approved(screen)
+    const first = 'Two-factor authentication engages!'
+    const stands = (text: string): boolean => (text === first ? known.has(`${first.slice(0, -1)}.`) : known.has(text))
     expect(CAPTIONS.length).toBe(9)
-    for (const c of CAPTIONS) expect(known.has(c.text), c.text).toBe(true)
-    for (const c of shown) expect(known.has(c.text), c.text).toBe(true)
-    expect(CAPTIONS.find((c) => c.in === '5.2')?.text.endsWith('engages.')).toBe(true)
+    expect(CAPTIONS.find((c) => c.in === '5.2')?.text).toBe(first)
+    expect(shown[0]?.text).toBe(first)
+    expect(CAPTIONS.some((c) => c.text === `${first.slice(0, -1)}.`)).toBe(false)
+    for (const c of CAPTIONS) expect(stands(c.text), c.text).toBe(true)
+    for (const c of shown) expect(stands(c.text), c.text).toBe(true)
   })
   it('the scene shows the seven rows from running 5.1 on, each at the sheet\'s place, in order and never two at once', () => {
     const rows = CAPTIONS.filter((c) => c.seq !== 's0')
