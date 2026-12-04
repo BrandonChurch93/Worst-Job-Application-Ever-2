@@ -52,6 +52,9 @@ export interface BeamsState {
   whiteHid?: boolean
   // How many times as tall as wide the white is, as the lens sees it. Left out: a round.
   whiteTall?: number
+  // Whether the white throws its light on what stands near (its lamp). false: the round alone is drawn and nothing near it is lit (a strike
+  // that lands on him: his face is never brighter, the director's ruling of 1:05 PM MT, December 4). Left out: it lights, as ever.
+  whiteLamp?: boolean
   // His beam as a hot core in its own light (THE SHEATH): the half width of the light in px, how strong, where its ripples are (radians), and
   // the half width of the core in px. While it is given the old tube of his beam is not drawn. Left out: the old tube alone.
   sheath?: Sheath | null
@@ -93,7 +96,9 @@ const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = D
 /** The one shape of the beams layer for a frame: an anchor that carries the state as numbers. A cell pushes it on the draw list. */
 export function shapeOf(state: BeamsState): Shape {
   const s = state.spark, k = state.smoke, f = state.sparks
-  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life, f.burst.split ?? 0, f.burst.heavy ?? 1, f.burst.streak ?? 0, f.burst.fan ?? -1, f.burst.glow ?? 1.2] : [0, 1, 1, 0, 0, 1, 0, -1, 1.2]), state.cool ?? 1, ...(state.sheathIts ? [1, state.sheathIts.half, state.sheathIts.k, state.sheathIts.phase, state.sheathIts.core] : [0, 0, 0, 0, 0])]
+  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life, f.burst.split ?? 0, f.burst.heavy ?? 1, f.burst.streak ?? 0, f.burst.fan ?? -1, f.burst.glow ?? 1.2] : [0, 1, 1, 0, 0, 1, 0, -1, 1.2]), state.cool ?? 1, ...(state.sheathIts ? [1, state.sheathIts.half, state.sheathIts.k, state.sheathIts.phase, state.sheathIts.core] : [0, 0, 0, 0, 0]),
+    // One number more, past the list's own length, only where the white's lamp is put out: every other frame's list is as it was.
+    ...(state.whiteLamp === false ? [1] : [])]
   return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
 }
 
@@ -129,7 +134,9 @@ export function shotsOf(n: number, fps: number, shots: readonly Shot[], landings
 // place of contact itself stays clear. No new look: the white of a shot's landing and the sparks of the hit that wins, at a blow's size.
 // A strike as its owners name it: its frame (from the clock, never typed), the place of contact, and where the striker's blow comes from on
 // the page (the sparks fly on from the contact, away from there).
-export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number } }
+// `him`: the blow lands on him, so the white is drawn with no lamp (his face is never brighter); left out, it lands on the machine and the lamp
+// lights it. `frames`: how long its sparks live; left out, STRIKE.sparks.frames.
+export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number }
 // `flash`: the white's radius and strength on the strike's frame and on the next, in px of the 1080 high picture as the lens sees it; never
 // wider on the page than `most` (a near lens) nor narrower than `least`. `sparks`: as the hit that wins throws them (the finish cell's HIT),
 // alive for `frames` frames. All PICKED; to be set on a strip in motion.
@@ -153,24 +160,32 @@ export function strikesOf(n: number, fps: number, strikes: readonly Strike[], se
   if (!last) return null
   // The acted frame is not always a whole number: the picture of the flash is the whole frame it lies in.
   const lit = Math.floor(n - last.frame + 1e-6)
-  if (lit >= STRIKE.sparks.frames) return null
+  const life = last.frames ?? STRIKE.sparks.frames
+  if (lit >= life) return null
   const at = { x: last.x, y: last.y, z: last.z }
   const scale = seen?.(at) ?? 1
   const clamp = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
   const F = STRIKE.flash, S = STRIKE.sparks
   return shapeOf({
-    his: null, its: null, ball: null, dome: null, spark: null,
+    his: null, its: null, ball: null, dome: null, spark: null, ...(last.him ? { whiteLamp: false } : {}),
     white: lit < F.seen.length ? { ...at, r: clamp(F.seen[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! } : null,
-    sparks: { ...at, back: Math.atan2(at.y - last.from.y, at.x - last.from.x), age: (n - last.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: S.split, fan: S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: S.frames / fps } }
+    sparks: { ...at, back: Math.atan2(at.y - last.from.y, at.x - last.from.x), age: (n - last.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: S.split, fan: S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: life / fps } }
   })
 }
 
 // THE BLOWS OF THE LONGER FIGHT, for the thin cell that wiring writes in a new sequence's folder: it calls lightOfBlows and nothing else.
-// A blow as its two owners name it together (the striker's and the struck one's): its place in the music as the clock writes it ('10.2',
-// '20.2+'), the place of contact on the page and over the floor, and where the blow comes from on the page. NONE IS NAMED YET: the list is
-// empty and the function gives nothing. The switch stays off until a strip in motion is asked for.
-export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number } }
-export const BLOWS: readonly Blow[] = []
+// A blow as its two owners name it together (the striker's and the struck one's): its place in the music as the plan53 clock writes it
+// ('10.2+'), the place of contact on the page and over the floor, where the blow comes from on the page, and whether it lands on him.
+// The switch stays off until a strip in motion is asked for.
+export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number }
+// THE BEATING. The first two, as acting names them (by the director at 1:05 PM MT, December 4; the boss confirms or counters): blow 1, the
+// bat into the floor, and the knockdown (its place may move further from the glass). `from` is the hull's middle by the boss's own table of
+// places (machine-places-v1), the side the forelegs strike from: his to confirm with the contact.
+const HULL = { x: 1150, y: 560 }
+export const BLOWS: readonly Blow[] = [
+  { on: '10.2+', x: 1000, y: 612, z: 380, from: HULL, him: true },
+  { on: '20.2+', x: 850, y: 590, z: 250, from: HULL, him: true }
+]
 export const LIGHT = { on: false }
 /**
  * The light of the blows for a frame of the scene, or null. `clock`: the functions of the clock the cell stands under (its `at` gives a
@@ -179,7 +194,7 @@ export const LIGHT = { on: false }
  */
 export function lightOfBlows(n: number, clock: { at: (place: string) => number; fps: number }, pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null, blows: readonly Blow[] = BLOWS, on: boolean = LIGHT.on): Shape | null {
   if (!on || !blows.length) return null
-  return strikesOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from })), (p) => seenBy(pose, p))
+  return strikesOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames })), (p) => seenBy(pose, p))
 }
 
 // The age of a tube whose head's front lies `far` px from the hands with nothing to meet: the old headAt, turned round.
@@ -500,7 +515,7 @@ export const parts: Record<string, PartMaker> = {
         if (Math.hypot(dx, dy, dz) > 600) ctx.light({ x: v[HIS + 1]! + dx * 0.5, y: v[HIS + 2]! + dy * 0.5, z: v[HIS + 3]! + dz * 0.5 + 20, colour: COLD, power: 2, reach: 800 })
       }
       if (v[ITS]) ctx.light({ x: v[ITS + 1]! + (v[ITS + 4]! - v[ITS + 1]!) * 0.12, y: v[ITS + 2]! + (v[ITS + 5]! - v[ITS + 2]!) * 0.12, z: v[ITS + 3]! + (v[ITS + 8]! - v[ITS + 3]!) * 0.12 + 6, colour: WHITE, power: 1.1 * dim * Math.max(0.6, v[ITS + 6]!), reach: 620 })
-      if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 3 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
+      if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004 && !v[LENGTH]) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 3 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
       // The light between his hands lights the floor the more the wider it has grown, and him only a little (the director's word of 4:39 AM MT,
       // December 4: his face keeps its marks). So its lamp does not stand between his hands, a hand's breadth from his face: it stands LAMP.out
       // px before them, toward the machine at the right, low over the floor, and is no stronger than LAMP.most (PICKED).

@@ -40,11 +40,32 @@ describe('the light of a blow', () => {
   it('is a plain function of the frame', () => {
     expect(strikesOf(1003, 60, [blow])).toEqual(strikesOf(1003, 60, [blow]))
   })
-  it('is off and names no blow as it stands, so the thin cell that calls it draws nothing on any frame', () => {
+  it('is off as it stands, so the thin cell that calls it draws nothing on any frame', () => {
     const clock = { at: (): number => 1000, fps: 60 }
     expect(LIGHT.on).toBe(false)
-    expect(BLOWS.length).toBe(0)
     for (let n = 0; n <= 5828; n++) expect(lightOfBlows(n, clock)).toBeNull()
+  })
+  it('names the two blows of the beating that have been named, each on him, on eighths the clock can read', () => {
+    expect(BLOWS.map((b) => b.on)).toEqual(['10.2+', '20.2+'])
+    for (const b of BLOWS) expect(b.him).toBe(true)
+    // Under the 53-bar clock those two eighths are scene frames 614 and 1757 (the clock keeper's table); here a clock that says so.
+    const clock = { at: (place: string): number => ({ '10.2+': 614, '20.2+': 1757 })[place] ?? -1, fps: 60 }
+    const lit: number[] = []
+    for (let n = 0; n <= 5600; n++) if (lightOfBlows(n, clock, null, BLOWS, true)) lit.push(n)
+    expect(lit[0]).toBe(614)
+    expect(lit.filter((n) => n >= 1757)[0]).toBe(1757)
+    expect(lit.length).toBe(2 * STRIKE.sparks.frames)
+  })
+  it('puts the lamp of the white out where the blow lands on him, and leaves every other list as long as it was', () => {
+    const onHim = numbers(strikesOf(1000, 60, [{ ...blow, him: true }])), onIt = numbers(strikesOf(1000, 60, [blow]))
+    expect(onHim.length).toBe(onIt.length + 1)
+    expect(onHim[onIt.length]).toBe(1)
+    expect(onHim.slice(0, onIt.length)).toEqual(onIt)
+  })
+  it('lets a blow say how long its sparks live', () => {
+    const quick: Strike = { ...blow, frames: 12 }
+    expect(strikesOf(1011, 60, [quick])).not.toBeNull()
+    expect(strikesOf(1012, 60, [quick])).toBeNull()
   })
   it('switched on with a blow named by its place in the music, it stands on the frame the clock gives for that place', () => {
     const named: Blow = { on: '10.2', x: blow.x, y: blow.y, z: blow.z, from: blow.from }
