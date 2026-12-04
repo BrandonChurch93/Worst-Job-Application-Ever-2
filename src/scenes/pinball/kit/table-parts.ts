@@ -59,7 +59,30 @@ const FLIP_HIGH = 44
 // gains `lead` on the take's track (on the blow's own frame it has turned about 39 degrees, the track's 27 and the leap's 12) and keeps it from then
 // on, the wings 45 degrees ahead of him and behind him. At rest and before the blow nothing changes; `lead` 0 gives the take's track bare.
 // SINCE THE TAKE b1e1e57e THE TRACK SEATS HIM ITSELF (T30 b point 4): the lead is 0 and the door turns by the take's track bare.
-export const DOOR_SEAT = { lead: 0, frames: 4 }
+// T57 b (HE DOES NOT PASS THROUGH A LEAF ON ANY FRAME). MEASURED on the take 0cc15d5d: from the fifth frame after his blow to the throw he rides in
+// ONE bay, the wing behind him touching him; but he comes in ON the standing wing he strikes and the track turns it BEHIND him, through him, on
+// the blow's frame, the frame before it and the three after (he lies 44, 32, 20, 11 and 1 pixels deep in it). So THE WING HE STRIKES GOES AHEAD OF
+// HIM: he pushes it open. From `before` frames before his blow the struck wing is held just ahead of his glass, reckoned from his place on each
+// frame; within `after` frames that is the take's track a quarter turn on, which a door of four wings shows as the track's own picture, and it
+// stays so. Nothing moves before he touches the wing.
+export const DOOR_SEAT = { lead: 0, frames: 4, before: 2, after: 6 }
+/** Radians the door stands ahead of the take's track because he pushes the wing he struck (0 to a quarter turn). */
+const pushedOpen = (n: number): number => {
+  if (!KIT_SWITCH.doorPushed || !has('doorStrike')) return 0
+  const a = at('doorStrike')
+  if (n < a - DOOR_SEAT.before) return 0
+  if (n > a + DOOR_SEAT.after) return QUARTER
+  const hub = holdOf('corporate.revolving').c
+  const bearing = (m: number): [number, number] => { const b = ballAt(m); return [Math.atan2(b.y - hub[1], b.x - hub[0]), Math.hypot(b.x - hub[0], b.y - hub[1])] }
+  const glass = 0.5 + OLD_DOOR.thick / 2 / BALL
+  const [ang, d] = bearing(n)
+  if (d >= OLD_DOOR.reach / BALL + glass) return 0
+  // The standing wing nearest his bearing as he strikes: the one he pushes.
+  const struck = OLD_DOOR.rest + Math.round((bearing(a - 1)[0] - OLD_DOOR.rest) / QUARTER) * QUARTER
+  let past = ang - struck - trackAt('door', n)
+  past -= Math.round(past / (2 * Math.PI)) * 2 * Math.PI
+  return Math.max(0, Math.min(QUARTER, past + Math.asin(Math.min(1, glass / d))))
+}
 // A dead flipper sags under him by this many degrees (the old flipper hangs at FLIP.rest); a raised flipper holds at FLIP.up.
 export const SAG = 5
 
@@ -114,8 +137,8 @@ export const doorStands = (n: number): boolean => n < at('doorStrike')
 /** Radians the revolving door has turned since it stood: the take's track, seated on him. 0 until his blow. */
 export const doorTurn = (n: number): number => {
   const turned = trackAt('door', n)
-  if (turned <= 0) return 0
-  return turned + DOOR_SEAT.lead * clamp((secondsSince('doorStrike', n) * take.fps) / DOOR_SEAT.frames) - doorAgainst(n)
+  if (turned <= 0) return pushedOpen(n)
+  return turned + DOOR_SEAT.lead * clamp((secondsSince('doorStrike', n) * take.fps) / DOOR_SEAT.frames) + pushedOpen(n) - doorAgainst(n)
 }
 /** THE DOOR AT THE WIN (T29 point 2): it moves on his blow's own frame (hqStrike) and turns AGAINST him, the way it did not turn when it threw him
  *  out, until it is torn off. A stand-in while the take's track of the door has no span 5: degrees it has turned by the blow's own picture, degrees
@@ -167,7 +190,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
  *  slingJolt: a Street slingshot's plate leaping on a blow (off: the old plate's own small lift);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true }
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -333,7 +356,7 @@ const blown: PartMaker = {
 const PARTS: Record<string, PartMaker> = { [WHIRL.part]: whirl, [BLOWN.part]: blown }
 
 // THE THREE CLICKS (T31 point 1; the director, 2:52 AM): the right Street flipper ANSWERS in the click's own picture. It wakes under his point, lifting
-// a hair as a button does; at click 1 it snaps up and falls back; at click 2 it rises and HOLDS him; at click 3 it dips and snaps. A STAND-IN until
+// a hair as a button does; at click 1 it snaps up and falls back; at click 2 it rises and HOLDS him; at click 3 it winds down under him and swings. A STAND-IN until
 // the take's track of that flipper carries a click: a click the take has measured (it is among the take's names) is the track's alone.
 export const CLICK = {
   flipper: 5,
@@ -341,9 +364,10 @@ export const CLICK = {
   hair: 2.5, wake: 20,
   // The share of the snap that is in the click's own picture; the frames it stays up after click 1 and click 3; the frames it takes to fall back.
   first: 0.6, stay: 8, fall: 12,
-  // Click 3 (T31 b: the swing is in the click's frame and the next, two pictures): the degrees it stands dipped in the click's own picture, the share
-  // of the dip still in it on the next (the snap half done), and the frames after the click on which it is up again.
-  dip: 16, back: 0.5, dipFrames: 2
+  // Click 3 (T46; T31 b: the swing is in the click's frame and the next, two pictures): from the take's `windFrom` (else `wake` frames before) it
+  // WINDS DOWN `wind` degrees under him, slowly, to the eve of the click; then it swings up over `swing` frames, the click's own first, with the
+  // share `back` of the wind still in it on the click's own picture (the swing half done there, done on the next).
+  wind: 18, windFrom: 'doorLit', back: 0.5, swing: 2
 }
 const keyed = (keys: [number, number][], f: number): number => {
   if (f <= keys[0]![0]) return keys[0]![1]
@@ -372,7 +396,10 @@ const clicked = (hangs: number, n: number): number => {
   if (standsIn('click3')) {
     const f = n - at('click3')
     const held = standsIn('click2') ? up : deg
-    if (f >= -0.5) deg = keyed([[-0.5, held], [0, up + C.dip], [C.dipFrames - 1, up + C.dip * C.back], [C.dipFrames, up], [C.dipFrames + C.stay, up], [C.dipFrames + C.stay + C.fall, hangs]], f)
+    const from = has(C.windFrom) && at(C.windFrom) < at('click3') ? at(C.windFrom) - at('click3') : -C.wake
+    const low = held + C.wind
+    const top = C.swing - 1
+    if (f >= from) deg = keyed([[from, held], [-1, low], [0, held + C.wind * C.back], [top, held], [top + C.stay, held], [top + C.stay + C.fall, hangs]], f)
   }
   return deg
 }
@@ -443,10 +470,10 @@ export const HOUSE = {
   // T41 d: the name the leaf lands on, and the name of its last blow that brings him out from under it (the frame before the kick); the pixels it lifts before a thump and its shares on the three frames
   // before the thump; the last blow's strength (the thumps' are `rise`); the share of its travel it springs back off his glass; the radians it lies
   // skewed on him and how much more on a blow's own frame.
-  lands: 'houseSlam', out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.045, jolt: 1.7,
+  lands: 'houseSlam', out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.045, jolt: 1.9, deeper: 0.25, sway: 0.45, quiver: 2.6,
   // Seconds it stands flung up after the kick before it comes down to where it hangs, and the seconds that takes (the old door's own).
   flung: 1.4, back: 1.2,
-  // Pixels the leaf's middle sections bow outward at a thump from inside (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
+  // Pixels the leaf's middle sections buckle into the bay at a blow (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
   // line, not as a leaf that bows or jumps), and each section's share of the bow, from the sill up.
   bow: 13, shares: [0.35, 0.8, 1, 0.8, 0.35]
 }
@@ -454,23 +481,26 @@ const HANGS = oldHouseDoor([]).raise
 // THE DOOR ON HIS SHOULDER (T41 d, T41 e). The leaf's front face stands `slot` pixels inside the front wall's line (the old model's own numbers). He
 // stops in front of it; the leaf falls and its foot lands ON HIM, wherever the take has him: reckoned from his place on each frame, so the take's
 // stop alone decides the picture. Where he stands too far out for a fall worth seeing, the foot swings forward on its seal, inside the wall's own
-// thickness and never past its front line, until it stands `seat` pixels behind his middle.
+// thickness and never past the front wall's own face (`reach`: the wall's face stands the old door's `depth` in front of the leaf, the site's line
+// `slot`), until it stands `seat` pixels behind his middle.
 const HOUSE_AT = table.models.find((m) => m.id === 'street.firehouse')!
 const LEAF = {
-  slot: FIREHOUSE_DECK.wall + OLD_LEAF.depth, thick: 2.2, seat: 0.45 * BALL,
+  slot: FIREHOUSE_DECK.wall + OLD_LEAF.depth, reach: OLD_LEAF.depth - 0.5, grace: 4, thick: 2.2, seat: 0.45 * BALL,
   y: HOUSE_AT.box[1] + HOUSE_AT.box[3] - (FIREHOUSE_DECK.wall + OLD_LEAF.depth) / BALL,
   x0: HOUSE_AT.bay?.[0] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2] * 0.46, x1: HOUSE_AT.bay?.[1] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2]
 }
+/** A number from 0 to 1 that is another on every frame (`k`: which of several). */
+const noise = (n: number, k: number): number => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
 /** Where the leaf's foot is held by him on a frame: the share of its travel it stands raised (0: he is not under it), the pixels its foot leans forward. */
 export const leafOnHim = (n: number): { raise: number; lean: number } => {
   const b = ballAt(n)
   const r = BALL / 2
   if (b.x < LEAF.x0 - 0.5 || b.x > LEAF.x1 + 0.5) return { raise: 0, lean: 0 }
   const d = (b.y - LEAF.y) * BALL
-  const lean = Math.max(0, Math.min(LEAF.slot, d - LEAF.seat))
+  const lean = Math.max(0, Math.min(LEAF.reach, d - LEAF.seat))
   const near = d >= 0 ? d - lean : Math.max(0, -d - LEAF.thick)
-  // (Half a pixel of grace: at the mouth he stands a hair's breadth under the leaned foot, and the leaf is on him there, not past him.)
-  if (near >= r + 0.5) return { raise: 0, lean: 0 }
+  // (`grace` pixels: brought forward to the mouth he stands a hair's breadth clear of the leaned foot, and the leaf is still on his back there, not past him.)
+  if (near >= r + LEAF.grace) return { raise: 0, lean: 0 }
   return { raise: Math.min(HANGS, (r + Math.sqrt(Math.max(0, r * r - near * near))) / OLD_LEAF.travel), lean }
 }
 /** The firehouse's door on a frame: how far it is raised (0 shut on the sill, 1 its whole travel up; it hangs at the old door's rest), its rattle
@@ -517,11 +547,16 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
         raise = on.raise + (t > 0 && t < H.jump.length ? (held ? H.spring : H.thump) * strong * H.jump[t]! : 0)
         if (t < H.bulge.length) rattle = Math.max(H.tremble * 0.4, Math.min(1, strong) * H.bulge[t]!)
       }
-      // On him it lies skewed, the other way after each blow, and more on a blow's own frame.
+      // On him it lies skewed, the SAME way after every blow and deeper with each (`deeper`), and more on a blow's own frame: a blow drives its
+      // low side down past where it stood, in that one picture (T59 a: each thump is a small thump 2). It NEVER RESTS between blows and no two
+      // pictures of the hold are alike (T59 b): it quivers on him, `quiver` pixels up and down and a share `sway` of its skew, another amount
+      // on every frame.
       if (held) {
         const done = blows.filter(([frame]) => n >= frame).length
         const hit = blows.some(([frame]) => Math.round(n - frame) === 0)
-        skew = H.skew * (done % 2 === 1 ? 1 : -1) * (hit ? H.jolt : 1)
+        const lies = -H.skew * (1 + H.deeper * (done - 1))
+        skew = lies * (hit ? H.jolt : 1 + H.sway * (2 * noise(n, 1) - 1))
+        if (!hit && n < kick) raise += (H.quiver / OLD_LEAF.travel) * (0.35 + 0.65 * noise(n, 2))
       }
       if (n >= kick && !has('houseDoors')) {
         // Shut behind him; with no later banging open in the take it goes back to where it hangs.
@@ -567,8 +602,9 @@ const house: PartMaker = {
     const [raise = HANGS, bow = 0, skew = 0, lean = 0] = s.v ?? []
     w.leaf.position.z = w.z + raise * OLD_LEAF.travel
     w.leaf.rotation.y = skew
-    // The leaf bows outward, toward the Street: its middle sections most. Its foot leans forward on its seal, its head staying in the slot.
-    const out = (j: number): number => bow * (HOUSE.shares[j] ?? 0) + lean * (1 - j / (HOUSE.sections - 1))
+    // The leaf buckles INWARD, into the bay, as it hammers: its middle sections most. Its foot leans forward on its seal, its head staying in the
+    // slot. NOTHING PASSES THROUGH A SOLID: no section ever stands forward of the front wall's own face (`LEAF.reach` pixels in front of the leaf).
+    const out = (j: number): number => Math.min(LEAF.reach, lean * (1 - j / (HOUSE.sections - 1)) - bow * (HOUSE.shares[j] ?? 0))
     w.leaf.position.y = w.y - out(0)
     w.more.forEach((section, j) => { section.position.y = out(0) - out(j + 1) })
     // A section is drawn only while it stands in the mouth, under the stone head.
@@ -625,7 +661,7 @@ export interface PartsAt {
   door: number
   smear: number
   scatter: number
-  // The firehouse's door: how far it is raised (0 shut, 1 its whole travel), the pixels its middle bows outward, the radians it lies skewed, the
+  // The firehouse's door: how far it is raised (0 shut, 1 its whole travel), the pixels its middle buckles into the bay, the radians it lies skewed, the
   // pixels its foot leans forward (the last two absent: none).
   house: { raise: number; bow: number; skew?: number; lean?: number }
   // Where he is from the revolving door's middle, balls; seconds since the door was torn off, or -1; radians HQ's leaves stand open.
