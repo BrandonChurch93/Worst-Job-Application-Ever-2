@@ -81,9 +81,13 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   const s = steelAt(k, n) ?? (n < hit ? steelAt(k, out0) ?? steelAt(k, out0 + 1) : steelAt(k, home - 1) ?? steelAt(k, hit)) ?? steelAt(k, hit - 1)!
   const b = steelAt(k, hit - 1)!, long = Math.hypot(b.vx, b.vy) || 1, way: V3 = [b.vx / long, -b.vy / long, 0]
   const from = aimed(glass, eye, [glass.at[0] - way[0] * BALL, glass.at[1] - way[1] * BALL, glass.at[2] - way[2] * BALL])
-  const rest = n < hit ? rammed : ride(n, glass, eye, { since: home, from, over: H.round, path, or: [0, -1, 0] })
+  // THE GLANCING BLOW (T98 c, pin_pose_2's call): where the take knocks him on down the page (he still moves two frames after the blow) the blow
+  // throws his point on its frame and the three after, he lets the steel ball go inside those four, and then HIS POINT LEADS HIS FALL to the flipper:
+  // no watching it home, no turn that is not under a blow. Read off the take itself; on a take that stops him dead the watch home plays as before.
+  const glance = Math.hypot(...glassOf(ballAt(hit + 2)).v) > 1
+  const rest = n < hit ? rammed : glance ? ride(n, glass, eye, { since: hit, path, or: [0, -1, 0] }) : ride(n, glass, eye, { since: home, from, over: H.round, path, or: [0, -1, 0] })
   const comers: Comer[] = [{ at: world([s.x, s.y, s.z + 0.5]), from: doors + H.turn, over: H.onIt, hit, way, hard: 1 }]
-  const rolls = facing(n, glass, eye, comers, { rest, hold: H.hold, ring: 9 })
+  const rolls = facing(n, glass, eye, comers, { rest, ...(glance ? { back: 4 } : {}), hold: H.hold, ring: glance ? 5 : 9 })
   // 4.4, act 5: in the drop he plants, points at the dead flipper (ahead of him, then under him), is held still, and clicks at click2: THE SAVE
   // (T68 d). He has come round before he plants.
   // (However short the take makes the drop, his point is on the flipper `told` frames before the click: T67 b asks six.)
