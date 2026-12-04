@@ -70,30 +70,38 @@ describe('his plain-arrow keys for the longer fight, the first and the last of i
     for (let b = T.down; b <= T.flat; b += STEP) expect(heroBeating(b).state).toEqual(a.state)
   })
 
-  it('last knock: from the top he only sinks, at one slow pace, moving left to where the limb meets him', () => {
+  it('last knock: from the top he only sinks, at one slow pace, moving left, and has all but stopped where the limb meets him', () => {
     let last = at(T.sinks)[2]
     for (let b = T.sinks + STEP; b <= T.batted; b += STEP) {
       const h = at(b)[2]
-      expect(h).toBeLessThan(last)
+      expect(h).toBeLessThanOrEqual(last + 1e-9)
       last = h
       expect(pace(b - STEP)).toBeLessThan(3.5)
     }
+    expect(pace(T.sinks + 2)).toBeGreaterThan(1.5)
+    expect(pace(T.batted - 2 * STEP)).toBeLessThan(0.2)
     expect(at(T.batted)).toEqual([PLACES.bat[0], PLACES.bat[1], PLACES.bat[2]])
     expect(at(T.sinks)[0]).toBeGreaterThan(at(T.batted)[0] + 250)
   })
 
-  it('last knock: the hit and the landing sit on half beats; from the hit he goes at more than three times the pace he sank at, up and to the left, away from the machine', () => {
+  it('either knock: wherever in the half frame before the hit a picture falls, he is on the spot in it and moves over three times as far by the next as he did since the last; the last one sends him up and to the left', () => {
     for (const b of [T.batted, T.lands]) expect(Number.isInteger(b * 2)).toBe(true)
-    expect(pace(T.batted)).toBeGreaterThan(3 * pace(T.batted - 2 * STEP))
+    for (const blow of [T.struck, T.batted]) for (const early of [0, 0.15, 0.3, 0.45]) {
+      const f = blow - early * STEP
+      expect(gone(f, f + STEP)).toBeGreaterThan(3 * gone(f - STEP, f))
+      expect(gone(blow, f)).toBeLessThan(1)
+    }
     expect(at(T.batted + STEP)[0]).toBeLessThan(at(T.batted)[0])
     expect(at(T.batted + STEP)[2]).toBeGreaterThan(at(T.batted)[2])
     expect(T.lands - T.batted).toBeGreaterThanOrEqual(2)
   })
 
-  it('last knock: one arc, ever leftward, with well under one turn; his middle is on the left pane four frames ahead of the landing', () => {
+  it('last knock: one arc at one sideways pace, with well under one turn; his middle is on the left pane a few frames, over three and under six, ahead of the landing', () => {
     let top = false
+    const side = at(T.batted)[0] - at(T.batted + STEP)[0]
+    expect(side).toBeGreaterThan(0)
     for (let b = T.batted + STEP; b <= T.lands; b += STEP) {
-      expect(at(b)[0]).toBeLessThan(at(b - STEP)[0])
+      expect(at(b - STEP)[0] - at(b)[0]).toBeCloseTo(side, 6)
       if (at(b)[2] < at(b - STEP)[2]) top = true
       else expect(top).toBe(false)
     }
@@ -102,10 +110,10 @@ describe('his plain-arrow keys for the longer fight, the first and the last of i
     expect(turn).toBeGreaterThan(180)
     expect(turn).toBeLessThan(360)
     expect(at(T.glass)[0]).toBeCloseTo(PLACES.pane[0], 9)
-    expect((T.lands - T.glass) / STEP).toBeGreaterThan(3.9)
-    expect((T.lands - T.glass) / STEP).toBeLessThan(4.1)
-    expect(at(T.glass)[2]).toBeGreaterThan(40)
-    expect(at(T.glass)[2]).toBeLessThan(60)
+    expect((T.lands - T.glass) / STEP).toBeGreaterThan(3)
+    expect((T.lands - T.glass) / STEP).toBeLessThan(6)
+    expect(at(T.glass)[2]).toBeGreaterThan(at(T.lands)[2])
+    expect(at(T.glass)[2]).toBeLessThan(at(T.batted)[2])
   })
 
   it('last knock: he comes down hard on one spot, flat with his tip turned rightward, and rests', () => {

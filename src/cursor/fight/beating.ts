@@ -11,10 +11,15 @@ const TOP = { x: 1010, y: 610, h: 390 } as const
 const MET = { x: 1000, y: 612, h: 380, point: 450 } as const
 const SLAB = { x: 760, y: 720, point: MET.point + 770 } as const
 
-export const BEATING_AT = {
+const SWIPE = { x: P.bat[0], y: P.bat[1], h: P.bat[2] } as const
+const LAND = { x: 330, y: 522, h: F, point: 2880, up: 0 } as const
+const WHEN = {
   click: beat(9, 3), flung: beat(9, 4), held: beat(9, 4.7), struck: beat(10, 2.5), down: beat(10, 3), flat: beat(11, 1),
-  high: beat(18, 1), sinks: beat(18, 3), batted: beat(20, 2.5), glass: beat(21, 1) - 0.14, lands: beat(21, 1)
+  high: beat(18, 1), sinks: beat(18, 3), batted: beat(20, 2.5), lands: beat(21, 1)
 } as const
+const PANE = (SWIPE.x - P.pane[0]) / (SWIPE.x - LAND.x)
+
+export const BEATING_AT = { ...WHEN, glass: WHEN.batted + (WHEN.lands - WHEN.batted) * PANE } as const
 const T = BEATING_AT
 
 export const BLOW1: readonly PlainKey[] = [
@@ -33,19 +38,18 @@ export const BLOW1: readonly PlainKey[] = [
   { b: T.flat, ...SLAB, h: F, up: 0 }
 ]
 
-const LAND = { x: 330, y: 522, h: F, point: 2880, up: 0 } as const
-const BAT = { x: P.bat[0], y: P.bat[1], h: P.bat[2], point: LAND.point - 260 } as const
-const CREST = { x: P.hull[0] + 10, y: P.hull[1] + 6, h: 650, point: BAT.point - 160 } as const
+const BAT = { ...SWIPE, point: LAND.point - 260 } as const
+const CREST = { x: SWIPE.x + 310, y: SWIPE.y - 24, h: SWIPE.h + 400, point: BAT.point - 160 } as const
 const HIGH = { x: CREST.x + 20, y: CREST.y - 1, h: CREST.h - 10, point: CREST.point - 20 } as const
-const SINK = 16, FLY = 25, LOFT = 158
+const SINK = 16, FLY = 25, LOFT = 158, SLOWS = 0.25, SHORT = 4.5
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 const sinking: PlainKey[] = Array.from({ length: SINK }, (_, n) => {
   const t = (n + 1) / SINK, drift = t * t * (3 - 2 * t)
-  return { b: mix(T.sinks, T.batted, t), x: mix(CREST.x, BAT.x, drift), y: mix(CREST.y, BAT.y, drift), h: mix(CREST.h, BAT.h, t), point: mix(CREST.point, BAT.point, t), up: 1 }
+  return { b: mix(T.sinks, T.batted - SLOWS, t), x: mix(CREST.x, BAT.x, drift), y: mix(CREST.y, BAT.y, drift), h: mix(CREST.h, BAT.h + SHORT, t), point: mix(CREST.point, BAT.point, t), up: 1 }
 })
-const PANE = (T.glass - T.batted) / (T.lands - T.batted)
+const settled: PlainKey = { b: T.batted, ...BAT, up: 1, ease: 'out' }
 const flown = (t: number, b: number): PlainKey => ({
-  b, x: t < PANE ? mix(BAT.x, P.pane[0], t / PANE) : mix(P.pane[0], LAND.x, (t - PANE) / (1 - PANE)), y: mix(BAT.y, LAND.y, t),
+  b, x: mix(BAT.x, LAND.x, t), y: mix(BAT.y, LAND.y, t),
   h: mix(BAT.h, LAND.h, t) + LOFT * 4 * t * (1 - t), point: mix(BAT.point, LAND.point, t), up: mix(1, LAND.up, t)
 })
 const flying: PlainKey[] = [
@@ -57,6 +61,7 @@ export const KNOCKDOWN: readonly PlainKey[] = [
   { b: T.high, ...HIGH, up: 1 },
   { b: T.sinks, ...CREST, up: 1, ease: 'smooth' },
   ...sinking,
+  settled,
   ...flying
 ]
 
