@@ -724,7 +724,9 @@ function pane(s: Shape): THREE.Object3D {
     const g = new THREE.PlaneGeometry(wide, high, 1, 6)
     const at = g.getAttribute('position'), shade = new Float32Array(at.count * 3)
     for (let i = 0; i < at.count; i++) {
-      const up = at.getY(i) / high + 0.5, v = w.foot + (w.head - w.foot) * up ** 1.4
+      // The lowest row's height comes out a hair UNDER nought by rounding, and a fraction's power of that is no number: it drew as a black bar
+      // along the foot of every lit floor (the director, 5:18 AM). Held at nought to one.
+      const up = clamp(at.getY(i) / high + 0.5), v = w.foot + (w.head - w.foot) * up ** 1.4
       shade[3 * i] = v; shade[3 * i + 1] = v; shade[3 * i + 2] = v
     }
     g.setAttribute('color', new THREE.BufferAttribute(shade, 3))
