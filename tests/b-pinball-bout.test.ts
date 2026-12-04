@@ -215,7 +215,8 @@ describe('the pinball take, the door\'s bout: round after round between the revo
     for (const n of hard) expect(frameOf(n) % 2).toBe(0)
     for (let i = 1; i < hard.length; i++) expect(frameOf(hard[i]!) - frameOf(hard[i - 1]!)).toBeGreaterThanOrEqual(6)
     const a = frameOf('doorCatch')
-    const z = frameOf('doorSling')
+    // to the end of the last round's stand: what follows it is the last throw, or the save where the take holds one
+    const z = frameOf(boutName('doorCatch', K[K.length - 1]!)) + 2
     const stands = ['doorCatch', ...K.map((k) => boutName('doorCatch', k))].flatMap((n) => [frameOf(n), frameOf(n) + 1])
     const still: number[] = []
     for (let n = a; n < z; n++) if (rateAt(n) === 0) still.push(n)
