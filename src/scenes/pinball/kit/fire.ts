@@ -541,7 +541,12 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     const fast = Math.min(1, went / FIRE.fast) * quiet
     const lives = FIRE.slowLife + (1 - FIRE.slowLife) * fast
     // A ball at rest burns low: its fire stands about 1.2 balls high, behind and round it.
-    const low = FIRE.restTall + (1 - FIRE.restTall) * fast
+    // The option `kitfx.little` (the kit's: his fire follows his speed, T67 c): 0 the fire as it was; at 1 it is a coal no larger than he: no tail is left
+    // behind him and the tongues that stand on his glass are this share of their size (the second number).
+    const slow = ball === 0 && level > 0 ? ctx.byId.get('kitfx.little')?.v : undefined
+    const little = slow ? Math.max(0, Math.min(1, slow[0]!)) : 0
+    const tiny = 1 - (1 - (slow?.[1] ?? 0.4)) * little
+    const low = (FIRE.restTall + (1 - FIRE.restTall) * fast) * tiny
     // The option `kitfx.body` (a scene's own; the old film never gives it): in the air the clear ball's fire is ONE body streaming back along its way. [how much, how long in balls, half width at the ball and at the tail's end, how long a piece, how many pieces, how far aside, how much it climbs, how far the crown is laid back, the share of the ball's depth from the lens at which it is gone and at which it is whole, how old the piece at the ball is (0 white-hot), smoke kept, embers kept]
     const body = ball === 0 && level > 0 && comet === 0 ? ctx.byId.get('kitfx.body')?.v : undefined
     const bodied = body ? Math.max(0, Math.min(1, body[0]!)) : 0
@@ -560,6 +565,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const lick = !crown && chance(key, 18) < FIRE.licks
       // In the one body no loose tongue is left behind the ball: the tail is the body alone.
       if (bodied > 0 && !crown && chance(i, 219) < bodied) continue
+      if (little > 0 && !crown && chance(i, 331) < little) continue
       const a01 = age / (life * (crown ? 1 : lives) * (lick ? FIRE.lickLife : 1))
       if (age > reach || a01 >= 1) continue
       if (!crown && !lick) {
@@ -612,7 +618,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const swell = 0.55 + 0.45 * Math.min(1, a01 * 5)
       const wide = span(FIRE.wide, a01) * swell * BALL * (0.6 + 0.4 * chance(key, 10)) * (0.55 + 0.45 * sized) * small * (1 + 0.2 * burst) * (1 + (COMET.wide - 1) * comet)
       // A tongue stretched by speed grows wider with it: a flame, not a spike.
-      const fat = Math.max(wide, long / FIRE.slim) * (cheap[5] || 1)
+      const fat = Math.max(wide, long / FIRE.slim) * (cheap[5] || 1) * tiny
       put(1, x - ax * 0.18, y - ay * 0.18, zz - az * 0.18, ax, ay, az, fat, a01, chance(key, 11), 1, level, steel, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet)
       // Each of the comet's tongues has a twin of soot, the same flame a little wider and longer: drawn before all the flames, it shows only where no flame covers it, so the fire has a thin dark ragged edge on a pale ground.
       if (comet > 0 && !steel && i % COMET.edgeEvery === 0) put(0, x - ax * 0.18 - ax * COMET.edgeOut, y - ay * 0.18 - ay * COMET.edgeOut, zz - az * 0.18 - az * COMET.edgeOut, ax * COMET.edgeLong, ay * COMET.edgeLong, az * COMET.edgeLong, fat * COMET.edgeWide, a01, chance(key, 11), 1, level * COMET.edgeDark, 0, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet + 2)
@@ -1002,7 +1008,7 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       })
       flashes.push([from[0], from[1], from[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
       if (!over) flashes.push([to[0], to[1], to[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
-      ctx.light({ x: lightX, y: lightY, z: s.z0 + (STORM.high + 1) * BALL, colour: [STORM.colour[0]! / 1.7, STORM.colour[1]! / 1.7, 1], power: STORM.light * level, reach: 7 * BALL })
+      ctx.light({ x: lightX, y: lightY, z: s.z0 + (STORM.high + 1) * BALL, colour: [STORM.colour[0]! / 1.7, STORM.colour[1]! / 1.7, 1], power: STORM.light * level * (v[7] ?? 1), reach: 7 * BALL })
     } else if (s.id.startsWith('kitfx.cup.')) {
       // A cup answers a hit: the lamp in its steel ring flashes and lights the floor, and coffee goes over the rim on the side away from the ball.
       const age = v[0]!
@@ -1441,7 +1447,7 @@ export function poseFire(group: THREE.Object3D, z: Zone, ctx: RealContext): void
   // The cold light of a bolt on the floor, laid on it like the lamp's: under the cup it leaves and, when it goes to another cup, under that one too.
   for (let j = bolts.length - 1, used = 0; j >= 0 && used < STORM.pools; j--) {
     const v = bolts[j]!.v!
-    const k = (1 - v[0]! * v[0]!) * STORM.poolLevel
+    const k = (1 - v[0]! * v[0]!) * STORM.poolLevel * (v[7] ?? 1)
     const feet: [number, number, number][] = [local(z, bolts[j]!.x, bolts[j]!.y, bolts[j]!.z0)]
     if ((v[6] ?? 0) < 0.5) feet.push(local(z, v[3]!, v[4]!, v[5]!))
     for (const at of feet) {
