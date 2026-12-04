@@ -1,0 +1,53 @@
+--- pipeline/change002/pinball-take.mjs	2026-12-04 12:48:49.658228814 +0000
++++ out/t6/pinball-take-glance-clean.mjs	2026-12-04 13:17:20.398228814 +0000
+@@ -583,12 +583,13 @@
+   const q = flown(K.p, v0, T)
+   const st = flown(mouthP, u0, age + T)
+   const n = unit(sub(st, q))
+-  return { th, v0, T, q, st, n, v: sped(v0, T), u: sped(u0, age + T), off: angle(dv, n), side: dv[0] * n[1] - dv[1] * n[0] }
++  const vv = sped(v0, T); const give = dot(vv, n); const kept = [vv[0] - give * n[0], vv[1] - give * n[1]]
++  return { th, v0, T, q, st, n, v: vv, u: sped(u0, age + T), off: angle(dv, n), offOwn: angle(vv, n), give, kept, side: dv[0] * n[1] - dv[1] * n[0] }
+ }
+ let blow = null
+-for (let th = -180 - P.kickFan; th <= -180 + P.kickFan; th += 0.05) {
++for (let th = -180 - P.kickFan; th <= -180 + P.kickFan; th += 0.01) {
+   const q = blowAt(th)
+-  if (q && (!blow || q.off < blow.off)) blow = q
++  if (q && q.kept[1] > 0 && (!blow || Math.abs(q.offOwn - P.glance) < Math.abs(blow.offOwn - P.glance))) blow = q
+ }
+ if (!blow || blow.off > P.stopSquare) throw new Error('The steel ball does not meet him square')
+ if (angle(blow.v0, K.n) > P.kickCone) throw new Error('The kick back lies too far off the slingshot\'s square')
+@@ -601,8 +602,8 @@
+ name('steelHit', tStop, 'blow', 'steel')
+ name('heRolls', tStop, 'cue')
+ name('lampsOut', timeAt(frame(tStop) + P.lampsAfter), 'cue')
+-legs.push({ t: tStop, k: 'free', st: 'roll', p: blow.q, v: [0, 0], acc: [0, g], z: zStreet })
+-const home = roll(blow.st, mouthP, len(blow.v))
++legs.push({ t: tStop, k: 'free', st: 'roll', p: blow.q, v: blow.kept, acc: [0, g], z: zStreet })
++const home = roll(blow.st, mouthP, blow.give)
+ const vSteel = home.v0
+ const steelBack = S.fly(blow.st, vSteel, 2, tStop, home.T - 1 / (fps * 8), null)
+ if (steelBack) throw new Error('On its way back into the firehouse the steel ball meets ' + steelBack.th.id + ' at ' + steelBack.p.map(f3))
+@@ -610,7 +611,7 @@
+ name('steelHome', tHome, 'cue', P.signOn)
+ const steel = [{ id: 'steel', t0: tSteelOut, t1: tHome, legs: [{ t: tSteelOut, p: mouthP, v: u0, acc: [0, g] }, { t: tStop, p: blow.st, v: vSteel, acc: [0, g] }] }]
+ const tPlunk = tHome
+-const drop = S.fly(blow.q, [0, 1e-6], 2, tStop, 3, null)
++const drop = S.fly(blow.q, blow.kept, 2, tStop, 3, null)
+ if (!drop || drop.th.id !== flipS.id) throw new Error('Stopped, he drops onto ' + (drop ? drop.th.id : 'nothing'))
+ const tOn2 = tStop + drop.T
+ name('flipperOn', tOn2, 'blow', flipS.id)
+@@ -645,11 +646,12 @@
+ for (let t = tSteelOut; t < tPlunk; t += 1 / (fps * 8)) {
+   if (Math.abs(t - tStop) < 1 / (fps * 4)) continue
+   const sl = steel[0].legs.reduce((a, q) => (q.t <= t ? q : a))
+-  const him = t < tKickBack ? flown(w4.hS.p, w4.vBack, t - tSign) : t < tStop ? flown(K.p, blow.v0, t - tKickBack) : flown(blow.q, [0, 0], t - tStop)
++  const him = t < tKickBack ? flown(w4.hS.p, w4.vBack, t - tSign) : t < tStop ? flown(K.p, blow.v0, t - tKickBack) : flown(blow.q, blow.kept, t - tStop)
+   if (t >= tSign) nearSteel = Math.min(nearSteel, len(sub(flown(sl.p, sl.v, t - sl.t), him)))
+ }
+ if (nearSteel < 2 * R - 1e-3) throw new Error('He and the steel ball lie in one another: ' + f3(nearSteel))
+ notes.push(['steel: leaves frames after signHit', P.steelAfter, 'its road ends on the slingshot at', steelRoad.p.map(f3), 'frames', f3(steelRoad.T * fps), 'kick back at degrees', f3(blow.th), 'off the slingshot square', f3(angle(blow.v0, K.n)), 'stop at', blow.q.map(f3), 'frames after the kick', f3(blow.T * fps), 'off square', f3(blow.off), 'his speed', f3(len(blow.v)), 'its speed', f3(len(blow.u)), 'nearest they come otherwise', f3(nearSteel)])
++notes.push(['GLANCE: off square by the two balls\' meeting', f3(blow.off), 'his own way off the line of middles', f3(blow.offOwn), 'he gives', f3(blow.give), 'keeps', f3(len(blow.kept)), 'toward', blow.kept.map(f3), 'of 10 before', f3(len(blow.v) / (P.full / 10)), 'after', f3(len(blow.kept) / (P.full / 10)), 'steel home frames', f3(home.T * fps), 'degrees between the push and its way home', f3(angle(vSteel, blow.n)), 'frames blow to flipper', f3(drop.T * fps), 'blow to click2', f3((tClick2 - tStop) * fps), 'lands at speed', f3(len(drop.v)), 'keeps along', f3(along2)])
+ notes.push(['steel after: it flies back to the firehouse\'s mouth with his speed, frames', f3(home.T * fps), 'degrees between the push and its way home', f3(angle(vSteel, blow.n))])
+ notes.push(['drop: onto the flipper at', drop.p.map(f3), 'frames', f3(drop.T * fps), 'speed', f3(len(drop.v)), 'kept along it', f3(along2), 'balls from the pivot', f3(dot(sub(drop.p, flipS.pivot), l0.d)), 'rolled', f3(way2), 'frames', f3(tRoll2 * fps), 'click2 at', pClick2.map(f3), 'click3 at', pClick3.map(f3), 'flipper degrees', L.FLIP.up + P.windDown, 'seconds', f3(tClick3)])
+ const nBorder4 = nClick + P.s04After

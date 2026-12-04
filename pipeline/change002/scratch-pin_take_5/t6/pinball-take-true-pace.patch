@@ -1,0 +1,23 @@
+--- pipeline/change002/pinball-take.mjs	2026-12-04 12:25:03.770228814 +0000
++++ pipeline/change002/pinball-take.mjs	2026-12-04 12:32:26.854228814 +0000
+@@ -426,10 +426,6 @@
+ const hW = meet(cur.p, vUp, tHazard, cur.th, 'street.top')
+ const tWall = tHazard + hW.T
+ name('wallTop', tWall, 'blow', hW.th.id)
+-const nSlow = frame(tWall)
+-clock.push({ n: nSlow, t: timeAt(nSlow), r0: 1, r1: P.slowRate, len: P.slowFrames })
+-name('slowBegin', timeAt(nSlow), 'cue')
+-name('slowFull', timeAt(nSlow + P.slowFrames), 'cue')
+ const flipS = L.table.flippers.find((f) => f.id === 'street.flipper.right')
+ const hD = meet(hW.p, turned(hW), tWall, hW.th, flipS.id)
+ const tLand3 = tWall + hD.T
+@@ -465,9 +461,7 @@
+ const tClick = tLand3 + tSag + tRoll
+ const pClick = add(pOn, l1.e, way)
+ const nClick = frame(tClick)
+-name('slowEnd', timeAt(nClick - 1), 'cue')
+ name('click1', tClick, 'blow', flipS.id)
+-clock.push({ n: nClick, t: timeAt(nClick), r0: 1, r1: 1, len: 0 })
+ // the flipper's own track: it yields under him so that its face stays under his middle, hangs there, snaps on the click, stands up, falls back
+ const during = [0, 1, 2, 3].map((i) => (tSag * i) / 3)
+ const needs = during.map((u, i) => (i === 0 ? rest : root1((a) => gapAt(add(hD.p, add(hD.v, accSag, u / 2), u), a), rest - 1, sagTo + 5)))

@@ -1,0 +1,1021 @@
+[
+ {
+  "name": "s01",
+  "n": 0,
+  "t": 0,
+  "kind": "border"
+ },
+ {
+  "name": "cupCatch",
+  "t": 0.233333,
+  "kind": "blow",
+  "id": "plunger",
+  "n": 14
+ },
+ {
+  "name": "lampPlate",
+  "t": 0.5,
+  "kind": "cue",
+  "n": 30
+ },
+ {
+  "name": "ringStreet",
+  "t": 0.65,
+  "kind": "cue",
+  "id": "street.flipper.right",
+  "n": 39
+ },
+ {
+  "name": "lampStreet",
+  "t": 1,
+  "kind": "cue",
+  "n": 60
+ },
+ {
+  "name": "lampOffice",
+  "t": 1.5,
+  "kind": "cue",
+  "n": 90
+ },
+ {
+  "name": "lampCorporate",
+  "t": 2,
+  "kind": "cue",
+  "n": 120
+ },
+ {
+  "name": "launch",
+  "t": 2.5,
+  "kind": "blow",
+  "id": "plunger",
+  "n": 150
+ },
+ {
+  "name": "laneOffice",
+  "t": 2.850077,
+  "kind": "cue",
+  "n": 172
+ },
+ {
+  "name": "shot1.2",
+  "n": 172,
+  "t": 2.866667,
+  "kind": "cut"
+ },
+ {
+  "name": "laneCorporate",
+  "t": 3.173911,
+  "kind": "cue",
+  "n": 191
+ },
+ {
+  "name": "arc",
+  "t": 3.436556,
+  "kind": "cue",
+  "n": 207
+ },
+ {
+  "name": "laneOut",
+  "t": 3.821611,
+  "kind": "cue",
+  "n": 230
+ },
+ {
+  "name": "shot1.3",
+  "n": 230,
+  "t": 3.833333,
+  "kind": "cut"
+ },
+ {
+  "name": "sling1",
+  "t": 3.947363,
+  "kind": "blow",
+  "id": "corporate.sling.left",
+  "n": 237
+ },
+ {
+  "name": "doorStrike",
+  "t": 4.001686,
+  "kind": "blow",
+  "id": "corporate.revolving",
+  "n": 241
+ },
+ {
+  "name": "doorTurn1",
+  "t": 4.201686,
+  "kind": "cue",
+  "n": 253
+ },
+ {
+  "name": "doorTurn2",
+  "t": 4.368352,
+  "kind": "cue",
+  "n": 263
+ },
+ {
+  "name": "doorTurn3",
+  "t": 4.501686,
+  "kind": "cue",
+  "n": 271
+ },
+ {
+  "name": "doorThrow",
+  "t": 4.551686,
+  "kind": "blow",
+  "id": "corporate.revolving",
+  "n": 274
+ },
+ {
+  "name": "tipTouch",
+  "t": 4.659075,
+  "kind": "blow",
+  "id": "corporate.flipper.left",
+  "n": 280
+ },
+ {
+  "name": "edge1",
+  "t": 4.69519,
+  "kind": "cue",
+  "n": 282
+ },
+ {
+  "name": "officeLand",
+  "t": 4.755776,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 286
+ },
+ {
+  "name": "cupHit.1",
+  "t": 4.755776,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 286
+ },
+ {
+  "name": "shot2.1",
+  "n": 286,
+  "t": 4.766667,
+  "kind": "cut"
+ },
+ {
+  "name": "s02",
+  "n": 286,
+  "t": 4.766667,
+  "kind": "border"
+ },
+ {
+  "name": "ricochet.1",
+  "t": 4.811273,
+  "kind": "blow",
+  "id": "office.top",
+  "n": 289
+ },
+ {
+  "name": "ricochet.2",
+  "t": 4.897661,
+  "kind": "blow",
+  "id": "office.coffee.standup",
+  "n": 294
+ },
+ {
+  "name": "cupHit.2",
+  "t": 5.009341,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 301
+ },
+ {
+  "name": "ricochet.3",
+  "t": 5.124337,
+  "kind": "blow",
+  "id": "office.coffee.standup",
+  "n": 308
+ },
+ {
+  "name": "ricochet.4",
+  "t": 5.21239,
+  "kind": "blow",
+  "id": "office.top",
+  "n": 313
+ },
+ {
+  "name": "cupHit.3",
+  "t": 5.268304,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 317
+ },
+ {
+  "name": "ricochet.5",
+  "t": 5.318396,
+  "kind": "blow",
+  "id": "office.top",
+  "n": 320
+ },
+ {
+  "name": "ricochet.6",
+  "t": 5.426113,
+  "kind": "blow",
+  "id": "office.coffee.standup",
+  "n": 326
+ },
+ {
+  "name": "slingOffice.1",
+  "t": 5.508538,
+  "kind": "blow",
+  "id": "office.sling.right",
+  "n": 331
+ },
+ {
+  "name": "slingOffice.2",
+  "t": 5.66827,
+  "kind": "blow",
+  "id": "office.sling.left",
+  "n": 341
+ },
+ {
+  "name": "slingOffice.3",
+  "t": 5.825363,
+  "kind": "blow",
+  "id": "office.sling.right",
+  "n": 350
+ },
+ {
+  "name": "slingOffice.4",
+  "t": 5.982903,
+  "kind": "blow",
+  "id": "office.sling.left",
+  "n": 359
+ },
+ {
+  "name": "slingOffice.5",
+  "t": 6.142343,
+  "kind": "blow",
+  "id": "office.sling.right",
+  "n": 369
+ },
+ {
+  "name": "cupsFast",
+  "t": 6.142343,
+  "kind": "cue",
+  "n": 369
+ },
+ {
+  "name": "cupHit.4",
+  "t": 6.217821,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 374
+ },
+ {
+  "name": "slingOffice.6",
+  "t": 6.301655,
+  "kind": "blow",
+  "id": "office.sling.right",
+  "n": 379
+ },
+ {
+  "name": "smokeFirst",
+  "t": 6.301655,
+  "kind": "cue",
+  "n": 379
+ },
+ {
+  "name": "cupHit.5",
+  "t": 6.385291,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 384
+ },
+ {
+  "name": "slingOffice.7",
+  "t": 6.468083,
+  "kind": "blow",
+  "id": "office.sling.right",
+  "n": 389
+ },
+ {
+  "name": "cupHit.6",
+  "t": 6.536157,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 393
+ },
+ {
+  "name": "stormStart",
+  "t": 6.536157,
+  "kind": "cue",
+  "n": 393
+ },
+ {
+  "name": "cupHit.7",
+  "t": 6.549077,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 393
+ },
+ {
+  "name": "cupHit.8",
+  "t": 6.56932,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 395
+ },
+ {
+  "name": "cupHit.9",
+  "t": 6.598071,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 396
+ },
+ {
+  "name": "cupHit.10",
+  "t": 6.635741,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 399
+ },
+ {
+  "name": "cupHit.11",
+  "t": 6.677845,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 401
+ },
+ {
+  "name": "cupHit.12",
+  "t": 6.718458,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 404
+ },
+ {
+  "name": "cupHit.13",
+  "t": 6.758225,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 406
+ },
+ {
+  "name": "cupHit.14",
+  "t": 6.796549,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 408
+ },
+ {
+  "name": "cupHit.15",
+  "t": 6.834006,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 411
+ },
+ {
+  "name": "cupHit.16",
+  "t": 6.870068,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 413
+ },
+ {
+  "name": "cupHit.17",
+  "t": 6.905245,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 415
+ },
+ {
+  "name": "cupHit.18",
+  "t": 6.939073,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 417
+ },
+ {
+  "name": "cupHit.19",
+  "t": 6.972004,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 419
+ },
+ {
+  "name": "cupHit.20",
+  "t": 7.003631,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 421
+ },
+ {
+  "name": "cupHit.21",
+  "t": 7.03435,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 423
+ },
+ {
+  "name": "cupHit.22",
+  "t": 7.063809,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 424
+ },
+ {
+  "name": "gapTry",
+  "t": 7.071339,
+  "kind": "cue",
+  "n": 425
+ },
+ {
+  "name": "cupHit.23",
+  "t": 7.092355,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 426
+ },
+ {
+  "name": "cupHit.24",
+  "t": 7.119685,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 428
+ },
+ {
+  "name": "cupHit.25",
+  "t": 7.146098,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 429
+ },
+ {
+  "name": "cupHit.26",
+  "t": 7.171339,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 431
+ },
+ {
+  "name": "gapBatted",
+  "t": 7.171339,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 431
+ },
+ {
+  "name": "slingOffice.8",
+  "t": 7.226842,
+  "kind": "blow",
+  "id": "office.sling.right",
+  "n": 434
+ },
+ {
+  "name": "tripleAir",
+  "t": 7.226842,
+  "kind": "cue",
+  "n": 434
+ },
+ {
+  "name": "cupHit.27",
+  "t": 7.303809,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 439
+ },
+ {
+  "name": "tripleKick",
+  "t": 7.303809,
+  "kind": "blow",
+  "id": "office.bumper.3",
+  "n": 439
+ },
+ {
+  "name": "shot2.4",
+  "n": 439,
+  "t": 7.316667,
+  "kind": "cut"
+ },
+ {
+  "name": "try2Pass",
+  "t": 7.401806,
+  "kind": "blow",
+  "id": "office.flipper.left",
+  "n": 445
+ },
+ {
+  "name": "edge2",
+  "t": 7.448328,
+  "kind": "cue",
+  "n": 447
+ },
+ {
+  "name": "shot2.5",
+  "n": 447,
+  "t": 7.45,
+  "kind": "cue"
+ },
+ {
+  "name": "streetLand",
+  "t": 7.522555,
+  "kind": "blow",
+  "id": "street.floor",
+  "n": 452
+ },
+ {
+  "name": "slingCrack",
+  "t": 7.633191,
+  "kind": "blow",
+  "id": "street.sling.right",
+  "n": 458
+ },
+ {
+  "name": "wireHop",
+  "t": 7.803989,
+  "kind": "cue",
+  "id": "highway",
+  "n": 469
+ },
+ {
+  "name": "houseMouth",
+  "t": 7.847384,
+  "kind": "cue",
+  "n": 471
+ },
+ {
+  "name": "shot3.1",
+  "n": 472,
+  "t": 7.866667,
+  "kind": "cue"
+ },
+ {
+  "name": "s03",
+  "n": 472,
+  "t": 7.866667,
+  "kind": "border"
+ },
+ {
+  "name": "houseSlam",
+  "t": 7.868645,
+  "kind": "blow",
+  "id": "street.firehouse",
+  "n": 473
+ },
+ {
+  "name": "houseThump.1",
+  "t": 8.033333,
+  "kind": "cue",
+  "n": 482
+ },
+ {
+  "name": "houseThump.2",
+  "t": 8.2,
+  "kind": "cue",
+  "n": 492
+ },
+ {
+  "name": "houseOut",
+  "t": 8.35,
+  "kind": "cue",
+  "id": "street.firehouse",
+  "n": 501
+ },
+ {
+  "name": "houseKick",
+  "t": 8.358333,
+  "kind": "blow",
+  "id": "street.firehouse",
+  "n": 502
+ },
+ {
+  "name": "loansBlow",
+  "t": 8.361184,
+  "kind": "blow",
+  "id": "street.bank.drop.3",
+  "n": 502
+ },
+ {
+  "name": "shot3.2",
+  "n": 502,
+  "t": 8.366667,
+  "kind": "cut"
+ },
+ {
+  "name": "slingHazard",
+  "t": 8.585048,
+  "kind": "blow",
+  "id": "street.sling.right",
+  "n": 516
+ },
+ {
+  "name": "wallTop",
+  "t": 8.742033,
+  "kind": "blow",
+  "id": "street.top",
+  "n": 525
+ },
+ {
+  "name": "slowBegin",
+  "t": 8.75,
+  "kind": "cue",
+  "n": 525
+ },
+ {
+  "name": "slowFull",
+  "t": 8.915,
+  "kind": "cue",
+  "n": 543
+ },
+ {
+  "name": "try3Land",
+  "t": 8.965413,
+  "kind": "blow",
+  "id": "street.flipper.right",
+  "n": 574
+ },
+ {
+  "name": "shot3.3",
+  "n": 574,
+  "t": 8.966667,
+  "kind": "cue"
+ },
+ {
+  "name": "slowEnd",
+  "t": 9.038333,
+  "kind": "cue",
+  "n": 617
+ },
+ {
+  "name": "click1",
+  "t": 9.0397,
+  "kind": "blow",
+  "id": "street.flipper.right",
+  "n": 618
+ },
+ {
+  "name": "shot4.1",
+  "n": 627,
+  "t": 9.19,
+  "kind": "cut"
+ },
+ {
+  "name": "s04",
+  "n": 627,
+  "t": 9.19,
+  "kind": "border"
+ },
+ {
+  "name": "slingWire",
+  "t": 9.202061,
+  "kind": "blow",
+  "id": "street.sling.left",
+  "n": 628
+ },
+ {
+  "name": "wireOn",
+  "t": 9.222613,
+  "kind": "cue",
+  "id": "highway",
+  "n": 629
+ },
+ {
+  "name": "coilIn",
+  "t": 9.538106,
+  "kind": "cue",
+  "id": "spiral",
+  "n": 648
+ },
+ {
+  "name": "shot4.2",
+  "n": 648,
+  "t": 9.54,
+  "kind": "cut"
+ },
+ {
+  "name": "coilOut",
+  "t": 10.002545,
+  "kind": "cue",
+  "id": "spiral",
+  "n": 676
+ },
+ {
+  "name": "shot4.3",
+  "n": 676,
+  "t": 10.006667,
+  "kind": "cut"
+ },
+ {
+  "name": "heldOn",
+  "t": 10.077523,
+  "kind": "cue",
+  "id": "street.flipper.right",
+  "n": 681
+ },
+ {
+  "name": "heldOff",
+  "t": 10.160027,
+  "kind": "cue",
+  "id": "street.flipper.right",
+  "n": 686
+ },
+ {
+  "name": "pressOff",
+  "t": 10.193361,
+  "kind": "cue",
+  "id": "street.flipper.right",
+  "n": 688
+ },
+ {
+  "name": "bank.1",
+  "t": 10.320267,
+  "kind": "blow",
+  "id": "street.sling.left",
+  "n": 695
+ },
+ {
+  "name": "bank.2",
+  "t": 10.530717,
+  "kind": "blow",
+  "id": "street.sling.right",
+  "n": 708
+ },
+ {
+  "name": "wireCross.1",
+  "t": 10.731793,
+  "kind": "cue",
+  "id": "highway",
+  "n": 720
+ },
+ {
+  "name": "signHit",
+  "t": 10.777905,
+  "kind": "blow",
+  "id": "street.firehouse",
+  "n": 723
+ },
+ {
+  "name": "steelOut.3",
+  "t": 10.823333,
+  "kind": "cue",
+  "id": "street.firehouse",
+  "n": 725
+ },
+ {
+  "name": "houseDoors",
+  "t": 10.823333,
+  "kind": "cue",
+  "id": "street.firehouse",
+  "n": 725
+ },
+ {
+  "name": "wireCross.2",
+  "t": 10.838547,
+  "kind": "cue",
+  "id": "highway",
+  "n": 726
+ },
+ {
+  "name": "shot4.4",
+  "n": 739,
+  "t": 11.056667,
+  "kind": "cut"
+ },
+ {
+  "name": "kickBack",
+  "t": 11.098016,
+  "kind": "blow",
+  "id": "street.sling.right",
+  "n": 742
+ },
+ {
+  "name": "steelHit.3",
+  "t": 11.160917,
+  "kind": "blow",
+  "id": "steel.3",
+  "n": 746
+ },
+ {
+  "name": "heRolls",
+  "t": 11.160917,
+  "kind": "cue",
+  "n": 746
+ },
+ {
+  "name": "lampsOut",
+  "t": 11.373333,
+  "kind": "cue",
+  "n": 758
+ },
+ {
+  "name": "steelHome",
+  "t": 11.381691,
+  "kind": "cue",
+  "id": "street.firehouse",
+  "n": 759
+ },
+ {
+  "name": "flipperOn",
+  "t": 12.058865,
+  "kind": "blow",
+  "id": "street.flipper.right",
+  "n": 800
+ },
+ {
+  "name": "click2",
+  "t": 12.242271,
+  "kind": "blow",
+  "id": "street.flipper.right",
+  "n": 811
+ },
+ {
+  "name": "catchHeld",
+  "t": 12.39,
+  "kind": "cue",
+  "id": "street.flipper.right",
+  "n": 819
+ },
+ {
+  "name": "shot4.5",
+  "n": 821,
+  "t": 12.423333,
+  "kind": "cut"
+ },
+ {
+  "name": "doorLit",
+  "t": 12.556667,
+  "kind": "cue",
+  "n": 829
+ },
+ {
+  "name": "windUp",
+  "t": 12.723333,
+  "kind": "cue",
+  "id": "street.flipper.right",
+  "n": 839
+ },
+ {
+  "name": "click3",
+  "t": 13.256667,
+  "kind": "blow",
+  "id": "street.flipper.right",
+  "n": 871
+ },
+ {
+  "name": "burstStreet",
+  "t": 13.29,
+  "kind": "cue",
+  "n": 873
+ },
+ {
+  "name": "s05",
+  "n": 873,
+  "t": 13.29,
+  "kind": "border"
+ },
+ {
+  "name": "rampOn",
+  "t": 13.456404,
+  "kind": "cue",
+  "id": "chute.office",
+  "n": 883
+ },
+ {
+  "name": "rampThrow",
+  "t": 13.50114,
+  "kind": "blow",
+  "id": "chute.office",
+  "n": 886
+ },
+ {
+  "name": "burstOffice",
+  "t": 13.50114,
+  "kind": "cue",
+  "n": 886
+ },
+ {
+  "name": "arcTop",
+  "t": 13.807113,
+  "kind": "cue",
+  "n": 905
+ },
+ {
+  "name": "burstCorporate",
+  "t": 13.894221,
+  "kind": "cue",
+  "n": 910
+ },
+ {
+  "name": "shot5.4",
+  "n": 910,
+  "t": 13.906667,
+  "kind": "cut"
+ },
+ {
+  "name": "hqStrike",
+  "t": 14.057536,
+  "kind": "blow",
+  "id": "corporate.revolving",
+  "n": 920
+ },
+ {
+  "name": "doorTorn",
+  "t": 14.124202,
+  "kind": "blow",
+  "id": "corporate.revolving",
+  "n": 924
+ },
+ {
+  "name": "hqDoorsIn",
+  "t": 14.135621,
+  "kind": "cue",
+  "id": "corporate.doors",
+  "n": 924
+ },
+ {
+  "name": "window.1",
+  "t": 14.225554,
+  "kind": "blow",
+  "id": "corporate.hq",
+  "n": 930
+ },
+ {
+  "name": "windowFirst",
+  "t": 14.225554,
+  "kind": "cue",
+  "id": "corporate.hq",
+  "n": 930
+ },
+ {
+  "name": "window.2",
+  "t": 14.292221,
+  "kind": "blow",
+  "id": "corporate.hq",
+  "n": 934
+ },
+ {
+  "name": "window.3",
+  "t": 14.358887,
+  "kind": "blow",
+  "id": "corporate.hq",
+  "n": 938
+ },
+ {
+  "name": "window.4",
+  "t": 14.425554,
+  "kind": "blow",
+  "id": "corporate.hq",
+  "n": 942
+ },
+ {
+  "name": "window.5",
+  "t": 14.492221,
+  "kind": "blow",
+  "id": "corporate.hq",
+  "n": 946
+ },
+ {
+  "name": "window.6",
+  "t": 14.558887,
+  "kind": "blow",
+  "id": "corporate.hq",
+  "n": 950
+ },
+ {
+  "name": "windowsRoof",
+  "t": 14.592221,
+  "kind": "blow",
+  "id": "corporate.hq",
+  "n": 952
+ },
+ {
+  "name": "winLand",
+  "t": 14.694707,
+  "kind": "blow",
+  "id": "corporate.carpet",
+  "n": 958
+ },
+ {
+  "name": "drainIn",
+  "t": 14.842086,
+  "kind": "blow",
+  "id": "corporate.gate",
+  "n": 967
+ },
+ {
+  "name": "pipeIn",
+  "t": 14.890756,
+  "kind": "blow",
+  "id": "drain",
+  "n": 970
+ },
+ {
+  "name": "shot5.6",
+  "n": 970,
+  "t": 14.906667,
+  "kind": "cut"
+ },
+ {
+  "name": "out",
+  "n": 993,
+  "t": 15.29,
+  "kind": "border"
+ }
+]

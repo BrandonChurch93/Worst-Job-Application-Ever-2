@@ -1,0 +1,141 @@
+keys [
+  'segs',     'posts',
+  'models',   'bumpers',
+  'slings',   'targets',
+  'inserts',  'flippers',
+  'holds',    'rails',
+  'openings', 'displays',
+  'lamps',    'flats',
+  'sealed',   'log'
+]
+segs {"id":"street.top","tier":2,"a":[3.25,38.05],"b":[16.75,38.05],"kind":"wall"}
+segs {"id":"street.wall.right","tier":2,"a":[16.75,38.05],"b":[16.75,49],"kind":"wall"}
+segs {"id":"street.wall.left.upper","tier":2,"a":[3.25,38.05],"b":[3.25,38.1],"kind":"wall"}
+segs {"id":"street.wall.left.lower","tier":2,"a":[3.25,39.45],"b":[3.25,49],"kind":"wall"}
+segs {"id":"street.outlane.floor.left","tier":2,"a":[3.25,49],"b":[4.65,49],"kind":"wall"}
+segs {"id":"street.outlane.floor.right","tier":2,"a":[16.75,49],"b":[15.35,49],"kind":"wall"}
+segs {"id":"street.lane.guide.left","tier":2,"a":[4.65,44.05],"b":[4.65,45.8],"kind":"guide"}
+segs {"id":"street.lane.guide.right","tier":2,"a":[15.35,44.05],"b":[15.35,45.8],"kind":"guide"}
+segs {"id":"street.inlane.floor.left","tier":2,"a":[4.65,45.8],"b":[6.45,46.25],"kind":"guide"}
+segs {"id":"street.inlane.floor.right","tier":2,"a":[15.35,45.8],"b":[13.55,46.25],"kind":"guide"}
+segs {"id":"street.shoulder.step.left","tier":2,"a":[6.45,46.25],"b":[6.45,47.2],"kind":"wall"}
+segs {"id":"street.shoulder.step.right","tier":2,"a":[13.55,46.25],"b":[13.55,47.2],"kind":"wall"}
+segs {"id":"street.shoulder.edge.left","tier":2,"a":[6.45,47.2],"b":[8.8,48.55],"kind":"wall"}
+segs {"id":"street.shoulder.edge.right","tier":2,"a":[13.55,47.2],"b":[11.2,48.55],"kind":"wall"}
+segs {"id":"street.mouth.side.left","tier":2,"a":[8.8,48.55],"b":[8.8,49],"kind":"wall"}
+segs {"id":"street.mouth.side.right","tier":2,"a":[11.2,48.55],"b":[11.2,49],"kind":"wall"}
+segs {"id":"street.outlane.side.left","tier":2,"a":[4.65,45.8],"b":[4.65,49],"kind":"wall"}
+segs {"id":"street.outlane.side.right","tier":2,"a":[15.35,45.8],"b":[15.35,49],"kind":"wall"}
+segs {"id":"street.firehouse.roof","tier":2,"a":[3.25,39.5],"b":[5.75,40.05],"kind":"guide"}
+segs {"id":"street.police.roof","tier":2,"a":[16.75,39.5],"b":[14.25,40.05],"kind":"guide"}
+posts {"id":"street.lane.post.left","tier":2,"c":[4.65,44.05],"r":0.1}
+posts {"id":"street.sling.post.left.a","tier":2,"c":[6.05,43.3],"r":0.12}
+posts {"id":"street.sling.post.left.c","tier":2,"c":[7.35,45.2],"r":0.12}
+posts {"id":"street.sling.post.left.b","tier":2,"c":[6.05,44.8],"r":0.12}
+posts {"id":"street.lane.post.right","tier":2,"c":[15.35,44.05],"r":0.1}
+posts {"id":"street.sling.post.right.a","tier":2,"c":[13.95,43.3],"r":0.12}
+posts {"id":"street.sling.post.right.c","tier":2,"c":[12.65,45.2],"r":0.12}
+posts {"id":"street.sling.post.right.b","tier":2,"c":[13.95,44.8],"r":0.12}
+posts {"id":"street.screw.9","tier":2,"c":[9,37.9],"r":0.08}
+posts {"id":"street.screw.11","tier":2,"c":[11,37.9],"r":0.08}
+models {"id":"street.firehouse","tier":2,"part":"model-firehouse","box":[3.25,40.05,2.5,1.5],"h":2,"tone":"danger","solid":true,"standing":true,"sign":"copy:step3.table.buildings.firehouse","bay":[4.4,5.7,0.55]}
+models {"id":"street.bank","tier":2,"part":"model-bank","box":[3.25,41.55,1,1.1],"h":1.2,"tone":"raised","solid":true,"standing":true,"sign":"copy:step3.table.buildings.bank","signPx":20}
+models {"id":"street.police","tier":2,"part":"model-police","box":[14.25,40.05,2.5,1.5],"h":2,"tone":"glass","solid":true,"standing":true,"sign":"copy:step3.table.buildings.police","signAt":[1.55,1.9],"signPx":27}
+models {"id":"street.garage","tier":2,"part":"model-garage","box":[13.674999999999999,41.675,3.05,3.05],"h":3,"tone":"raised","solid":false,"standing":true,"round":true,"base":1.3}
+models {"id":"street.mom","tier":2,"part":"model-moms","box":[4.8,47,1,0.8],"h":0.8,"tone":"raised","solid":false,"standing":true,"sign":"copy:step3.table.buildings.outlane","signPx":18}
+models {"id":"street.house.left.1","tier":2,"part":"model-houses","box":[5,48.25,0.5,0.5],"h":0.5,"tone":"raised","solid":false,"standing":true}
+models {"id":"street.house.right.1","tier":2,"part":"model-houses","box":[13.6,47.1,0.45,0.45],"h":0.5,"tone":"raised","solid":false,"standing":true}
+models {"id":"street.house.left.2","tier":2,"part":"model-houses","box":[5.75,48.25,0.5,0.5],"h":0.5,"tone":"raised","solid":false,"standing":true}
+models {"id":"street.house.right.2","tier":2,"part":"model-houses","box":[14.18,47.1,0.45,0.45],"h":0.5,"tone":"raised","solid":false,"standing":true}
+models {"id":"street.house.left.3","tier":2,"part":"model-houses","box":[6.5,48.25,0.5,0.5],"h":0.5,"tone":"raised","solid":false,"standing":true}
+models {"id":"street.house.right.3","tier":2,"part":"model-houses","box":[14.76,47.1,0.45,0.45],"h":0.5,"tone":"raised","solid":false,"standing":true}
+slings {"id":"street.sling.left","tier":2,"side":"left","a":[6.05,43.3],"b":[6.05,44.8],"c":[7.35,45.2]}
+slings {"id":"street.sling.right","tier":2,"side":"right","a":[13.95,43.3],"b":[13.95,44.8],"c":[12.65,45.2]}
+targets {"id":"street.bank.drop.1","tier":2,"kind":"drop","box":[4.25,41.57,0.2,0.1800000000000001],"n":[1,0],"index":14}
+targets {"id":"street.bank.drop.2","tier":2,"kind":"drop","box":[4.25,41.79,0.2,0.1800000000000001],"n":[1,0],"index":15}
+targets {"id":"street.bank.drop.3","tier":2,"kind":"drop","box":[4.25,42.01,0.2,0.1800000000000001],"n":[1,0],"index":16}
+targets {"id":"street.bank.drop.4","tier":2,"kind":"drop","box":[4.25,42.230000000000004,0.2,0.1800000000000001],"n":[1,0],"index":17}
+targets {"id":"street.bank.drop.5","tier":2,"kind":"drop","box":[4.25,42.45,0.2,0.1800000000000001],"n":[1,0],"index":18}
+targets {"id":"street.spinner","tier":2,"kind":"spinner","box":[13.2,40.7,0.9,0.1],"n":[0,1],"index":19}
+inserts {"id":"street.insert.1","tier":2,"c":[8.3,44.85],"r":0.62,"mode":3,"picture":"a ladder","index":6}
+inserts {"id":"street.insert.2","tier":2,"c":[10,45.75],"r":0.62,"mode":1,"picture":"a clock face","index":7}
+inserts {"id":"street.insert.3","tier":2,"c":[11.7,44.85],"r":0.62,"mode":2,"picture":"three hats stacked","index":8}
+flippers {"id":"street.flipper.left","tier":2,"side":"left","pivot":[6.53,46.7],"index":4}
+flippers {"id":"street.flipper.right","tier":2,"side":"right","pivot":[13.469999999999999,46.7],"index":5}
+holds {"id":"street.outlane.left","tier":2,"kind":"gate","c":[3.95,48.35],"r":0.55,"releases":true}
+holds {"id":"street.outlane.right","tier":2,"kind":"gate","c":[16.05,48.35],"r":0.55,"releases":true}
+holds {"id":"street.gate","tier":2,"kind":"gate","c":[10,48.8],"r":1.2,"releases":true}
+holds {"id":"street.firehouse","tier":2,"kind":"scoop","c":[5.05,41.65],"r":0.5,"releases":true,"mouth":[5.05,42.1]}
+holds {"id":"street.mom","tier":2,"kind":"hatch","c":[3.95,47.05],"r":0.5,"releases":true}
+rails {"id":"highway","from":"street.highway.track","to":"spiral","points":[[6.9,42.65,-3],[7.6,41.95,-2.23],[9,41.45,-1.3016],[10.6,41.25,-0.3776000000000006],[12.2,41.35,0.4715999999999996],[13.4,41.7,1.0919999999999996],[14.1,42.2,1.3603999999999994],[14.45,42.75,1.3999999999999995]],"speed":6,"out":[0,0]}
+rails {"id":"spiral","from":"highway","to":"street.inlane.right","points":[[14.45,42.75,1.3999999999999995],[14.45,43.2,1.0999999999999996],[14.475555630283198,43.394114283826895,1.0458333333333334],[14.55048094716167,43.575,0.9916666666666663],[14.669669914110088,43.73033008588991,0.9374999999999996],[14.825,43.84951905283833,0.88333
+rails {"id":"outlane.street.left","from":"street.outlane.left","to":"street.exit","speed":16,"out":[0,0],"hidden":true,"points":[[3.95,48.35,-3],[3.95,49.2,-3],[10,49.2,-3],[10,48.8,-3]]}
+rails {"id":"outlane.street.right","from":"street.outlane.right","to":"street.exit","speed":16,"out":[0,0],"hidden":true,"points":[[16.05,48.35,-3],[16.05,49.2,-3],[10,49.2,-3],[10,48.8,-3]]}
+rails {"id":"lift.street","from":"street.lift.door","to":"office.elbow","speed":14,"out":[7,0],"points":[[3.3,38.8,-3],[2.3,38.8,-3],[2.3,38.15,-3],[2.3,37.35,-2],[2.3,27.55,-2],[3.9,27.55,-2]]}
+openings {"id":"street.lift.door","tier":2,"a":[3.25,38.1],"b":[3.25,39.45]}
+openings {"id":"street.outlane.left","tier":2,"a":[3.25,44.05],"b":[4.550000000000001,44.05]}
+openings {"id":"street.inlane.left","tier":2,"a":[4.75,44.05],"b":[6.05,44.05]}
+openings {"id":"street.inlane.foot.left","tier":2,"a":[6.05,44.8],"b":[5.732352941176471,46.07058823529412]}
+openings {"id":"street.sling.foot.left","tier":2,"a":[7.35,45.2],"b":[6.795697895959142,46.38870469816863]}
+openings {"id":"street.outlane.right","tier":2,"a":[16.75,44.05],"b":[15.45,44.05]}
+openings {"id":"street.inlane.right","tier":2,"a":[15.25,44.05],"b":[13.95,44.05]}
+openings {"id":"street.inlane.foot.right","tier":2,"a":[13.95,44.8],"b":[14.26764705882353,46.07058823529412]}
+openings {"id":"street.sling.foot.right","tier":2,"a":[12.65,45.2],"b":[13.204302104040858,46.38870469816863]}
+openings {"id":"street.flipper.gap","tier":2,"a":[9.25,47.9678547852221],"b":[10.75,47.9678547852221]}
+openings {"id":"street.exit","tier":2,"a":[8.8,48.55],"b":[11.2,48.55]}
+openings {"id":"street.top.lane","tier":2,"a":[8,38.05],"b":[8,39.5]}
+openings {"id":"street.launch.lane","tier":2,"a":[16.95,42.75],"b":[18.45,42.75]}
+openings {"id":"street.lift.tube","tier":2,"a":[1.55,42.75],"b":[3.05,42.75]}
+openings {"id":"street.feed.tube","tier":2,"a":[18.525,42.75],"b":[19.775,42.75]}
+openings {"id":"street.firehouse.foot","tier":2,"a":[4.45,42.65],"b":[4.65,43.95]}
+openings {"id":"street.firehouse.door","tier":2,"a":[4.4,41.55],"b":[5.7,41.55]}
+openings {"id":"street.police.foot","tier":2,"a":[14.25,41.55],"b":[13.95,43.15]}
+openings {"id":"street.highway.track","tier":2,"a":[6.9,42.025],"b":[6.9,43.275]}
+openings {"id":"street.spiral.turn","tier":2,"a":[13.825,43.2],"b":[15.075,43.2]}
+openings {"id":"street.chute.mouth","tier":2,"a":[9.25,38.05],"b":[10.75,38.05]}
+openings {"id":"street.mom.hatch","tier":2,"a":[3.25,47.05],"b":[4.65,47.05]}
+displays {"id":"street.display","tier":2,"box":[12,48.1,3.2,0.75]}
+lamps {"id":"street.lane.lamp.left.1","tier":2,"c":[3.95,45.15],"group":"street.general"}
+lamps {"id":"street.lane.lamp.left.2","tier":2,"c":[5.35,45.15],"group":"street.general"}
+lamps {"id":"street.lane.lamp.right.1","tier":2,"c":[16.05,45.15],"group":"street.general"}
+lamps {"id":"street.lane.lamp.right.2","tier":2,"c":[14.65,45.15],"group":"street.general"}
+lamps {"id":"street.top.lamp.1","tier":2,"c":[4.3,38.8],"group":"street.general","arrow":[-1,0]}
+lamps {"id":"street.top.lamp.2","tier":2,"c":[6.199999999999999,38.8],"group":"street.general","arrow":[-1,0]}
+lamps {"id":"street.top.lamp.3","tier":2,"c":[8.1,38.8],"group":"street.general","arrow":[-1,0]}
+lamps {"id":"street.top.lamp.4","tier":2,"c":[10,38.8],"group":"street.general","arrow":[-1,0]}
+lamps {"id":"street.top.lamp.5","tier":2,"c":[11.899999999999999,38.8],"group":"street.general","arrow":[-1,0]}
+lamps {"id":"street.top.lamp.6","tier":2,"c":[13.8,38.8],"group":"street.general","arrow":[-1,0]}
+lamps {"id":"street.top.lamp.7","tier":2,"c":[15.7,38.8],"group":"street.general","arrow":[-1,0]}
+lamps {"id":"street.launch.lamp.1","tier":2,"c":[17.7,39.75],"group":"street.general","arrow":[0,-1]}
+lamps {"id":"street.launch.lamp.2","tier":2,"c":[17.7,42.15],"group":"street.general","arrow":[0,-1]}
+lamps {"id":"street.launch.lamp.3","tier":2,"c":[17.7,44.55],"group":"street.general","arrow":[0,-1]}
+lamps {"id":"street.launch.lamp.4","tier":2,"c":[17.7,46.95],"group":"street.general","arrow":[0,-1]}
+lamps {"id":"street.lift.lamp.1","tier":2,"c":[2.3,40.75],"group":"street.general","arrow":[0,-1]}
+lamps {"id":"street.lift.lamp.2","tier":2,"c":[2.3,43.35],"group":"street.general","arrow":[0,-1]}
+lamps {"id":"street.lift.lamp.3","tier":2,"c":[2.3,45.95],"group":"street.general","arrow":[0,-1]}
+flats {"id":"street.road","tier":2,"part":"tier-art","box":[9.6,38.05,0.8,8.2],"tone":"dark"}
+TIER_Y [ 15.25, 26.5, 37.75 ] HIGHWAY_TOP 4.3999999999999995
+highway rail [[6.9,42.65,-3],[7.6,41.95,-2.23],[9,41.45,-1.3016],[10.6,41.25,-0.3776000000000006],[12.2,41.35,0.4715999999999996],[13.4,41.7,1.0919999999999996],[14.1,42.2,1.3603999999999994],[14.45,42.75,1.3999999999999995]]
+under wire north 6.589 42.430 -2.917 | 6.668 42.352 -2.815 r 0.045
+under wire north 6.668 42.352 -2.815 | 6.748 42.263 -2.712 r 0.045
+under wire north 6.748 42.263 -2.712 | 6.832 42.163 -2.609 r 0.045
+under wire north 6.832 42.163 -2.609 | 6.924 42.055 -2.506 r 0.045
+under wire north 6.924 42.055 -2.506 | 7.026 41.942 -2.403 r 0.045
+under wire north 7.026 41.942 -2.403 | 7.141 41.829 -2.300 r 0.045
+under wire north 7.141 41.829 -2.300 | 7.271 41.720 -2.200 r 0.045
+side wire north 6.531 42.161 -2.364 | 6.623 42.044 -2.261 r 0.045
+side wire north 6.623 42.044 -2.261 | 6.727 41.914 -2.157 r 0.045
+side wire north 6.727 41.914 -2.157 | 6.847 41.776 -2.052 r 0.045
+side wire north 6.847 41.776 -2.052 | 6.988 41.637 -1.948 r 0.045
+side wire north 6.988 41.637 -1.948 | 7.142 41.514 -1.846 r 0.045
+side wire north 7.142 41.514 -1.846 | 7.294 41.416 -1.747 r 0.045
+side wire's lead north 6.531 42.161 -2.364 | 6.458 42.198 -2.504 r 0.045
+side wire's lead north 6.458 42.198 -2.504 | 6.389 42.167 -2.679 r 0.045
+under wire south 7.120 42.961 -2.917 | 7.226 42.853 -2.815 r 0.045
+side wire's lead south 7.454 42.945 -2.364 | 7.429 43.023 -2.504 r 0.045
+side wire's lead south 7.429 43.023 -2.504 | 7.471 43.086 -2.679 r 0.045
+leg 0 north post 7.109 41.767 -2.975 | 7.153 41.818 -2.322 r 0.048
+leg 0 south post 7.684 42.440 -2.975 | 7.640 42.389 -2.322 r 0.048
+leg 1 north post 8.531 41.018 -2.975 | 8.572 41.171 -1.415 r 0.047
+leg 1 south post 8.805 42.049 -2.975 | 8.764 41.896 -1.415 r 0.047
+leg 1 rung 8.555 41.106 -2.081 | 8.782 41.962 -2.081 r 0.032
