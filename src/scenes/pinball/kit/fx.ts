@@ -139,13 +139,16 @@ export function dark(out: DrawList, a: { level: number; keep?: readonly string[]
 /** SPARKS at a place (a rail's turn in the chute, the lamps snapping out). `age`: frames since the event; `id`: any whole number, one for each burst.
  *  `quick`: in so many frames the burst is past its peak (it is at its fullest on its own frame and the next, then thins to a third and drifts on):
  *  give 3 for a blow that must not outshine what comes 4 frames later (the slingshot before the door). Left out: the old burst, growing as it flies. */
-export function sparks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; quick?: number; size?: number }): void {
+export function sparks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; quick?: number; size?: number; frames?: number; clear?: number }): void {
   if (a.age < 0 || a.age > 90) return
   const quick = a.quick && a.quick > 0 ? a.quick / FPS : 0
   // `size`: a share, 1 the burst as it was (about as large as he is on its second frame); 0.3 is a small burst: fewer sparks, less far, smaller.
   // A sized burst is the kit's own (part `pinball-fx`, in this file): the old sparks' maker is not touched and draws only the burst as it was.
-  if (a.size !== undefined && a.size < 1) {
-    out.push({ id: `pinball-fx.spark.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: clampY(a.at.y) * BALL, w: 0, h: 0, z0: floorAt(a.at.y) * BALL, z1: floorAt(a.at.y) * BALL, tone: 'light', v: [a.age / FPS, a.id, quick, Math.max(0.1, a.size)] })
+  // `frames`: every spark is gone by so many frames (a burst of 8 frames at a slingshot's kick). `clear`: no spark is born nearer the place than
+  // so many balls (0.55 at his place: no speck over him). Either one makes it the kit's own burst too.
+  if ((a.size !== undefined && a.size < 1) || a.frames !== undefined || a.clear !== undefined) {
+    if (a.frames !== undefined && a.age >= a.frames) return
+    out.push({ id: `pinball-fx.spark.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: clampY(a.at.y) * BALL, w: 0, h: 0, z0: floorAt(a.at.y) * BALL, z1: floorAt(a.at.y) * BALL, tone: 'light', v: [a.age / FPS, a.id, quick, Math.max(0.1, Math.min(1, a.size ?? 1)), (a.frames ?? 0) / FPS, Math.max(0, a.clear ?? 0) * BALL] })
     return
   }
   out.push(mark(`pinfx.sparks.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), quick > 0 ? [a.age / FPS, a.id, quick] : [a.age / FPS, a.id]))
@@ -929,7 +932,7 @@ function sparkObject(s: Shape): THREE.Object3D {
   geo.setAttribute('aMore', new THREE.BufferAttribute(more, 2))
   geo.setIndex(idx)
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uAge: { value: 0 }, uQuick: { value: 0 }, uSize: { value: 1 }, uCount: { value: N }, uFall: { value: BLACKOUT.sparkFall * BALL }, uGrain: { value: 0.05 * BALL }, uColour: { value: new THREE.Vector3(BLACKOUT.sparkColour[0], BLACKOUT.sparkColour[1], BLACKOUT.sparkColour[2]) } },
+    uniforms: { uAge: { value: 0 }, uQuick: { value: 0 }, uSize: { value: 1 }, uEnd: { value: 0 }, uClear: { value: 0 }, uCount: { value: N }, uFall: { value: BLACKOUT.sparkFall * BALL }, uGrain: { value: 0.05 * BALL }, uColour: { value: new THREE.Vector3(BLACKOUT.sparkColour[0], BLACKOUT.sparkColour[1], BLACKOUT.sparkColour[2]) } },
     vertexShader: /* glsl */ `
 attribute vec4 aFly;
 attribute vec2 aMore;
@@ -937,6 +940,8 @@ uniform float uAge;
 uniform float uQuick;
 uniform float uSize;
 uniform float uCount;
+uniform float uEnd;
+uniform float uClear;
 uniform float uFall;
 uniform float uGrain;
 varying vec2 vUv;
@@ -948,7 +953,7 @@ void main() {
   float lead = uQuick > 0.0 ? 0.03 : 0.0;
   float outBy = aFly.z * uSize;
   float up = aFly.w * uSize;
-  vec3 p = vec3(cos(aFly.y) * outBy * (uAge + lead), sin(aFly.y) * outBy * (uAge + lead), 0.3 * ${BALL.toFixed(1)} * uSize + up * uAge - 0.5 * uFall * uAge * uAge);
+  vec3 p = vec3(cos(aFly.y) * (uClear + outBy * (uAge + lead)), sin(aFly.y) * (uClear + outBy * (uAge + lead)), 0.3 * ${BALL.toFixed(1)} * uSize + up * uAge - 0.5 * uFall * uAge * uAge);
   vec3 v = vec3(cos(aFly.y) * outBy, sin(aFly.y) * outBy, up - uFall * uAge) * 0.03;
   float a01 = uAge / life;
   float seen = step(aMore.y, uCount - 0.5) * step(uAge, life) * step(0.0, p.z);
@@ -959,9 +964,10 @@ void main() {
   vec2 dir = l > 0.0001 ? d / l : vec2(1.0, 0.0);
   float wide = uGrain * aMore.x * (1.0 + 1.2 * fresh) * (0.6 + 0.4 * uSize);
   vec4 c = mix(c0, c1, position.x * 0.5 + 0.5);
-  c.xy += dir * position.x * wide + vec2(-dir.y, dir.x) * position.y * wide;
+  // A spark is a streak along its way, thin across it.
+  c.xy += dir * position.x * wide + vec2(-dir.y, dir.x) * position.y * wide * 0.45;
   vUv = position.xy;
-  vA = (1.0 - a01 * a01) * thin * seen;
+  vA = (1.0 - a01 * a01) * thin * seen * (uEnd > 0.0 ? 1.0 - smoothstep(0.5 * uEnd, uEnd, uAge) : 1.0);
   gl_Position = seen > 0.5 ? projectionMatrix * c : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
     fragmentShader: /* glsl */ `
@@ -1026,6 +1032,8 @@ const maker: PartMaker = {
       u.uAge!.value = age
       u.uQuick!.value = quick
       u.uSize!.value = size
+      u.uEnd!.value = v[4] ?? 0
+      u.uClear!.value = v[5] ?? 0
       u.uCount!.value = Math.max(4, Math.round(BLACKOUT.sparks * (0.4 + 0.6 * size)))
       // The burst's own small flash on what stands by it.
       const k = Math.max(0, 1 - age / (quick > 0 ? Math.min(0.25, quick * 2) : 0.25))
