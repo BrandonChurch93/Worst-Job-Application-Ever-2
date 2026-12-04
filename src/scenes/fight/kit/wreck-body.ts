@@ -106,11 +106,14 @@ interface Ride {
   parts: { mesh: THREE.InstancedMesh; at: number[]; lies: Float32Array; now: Float32Array }[]
 }
 // A THROWN PIECE FLIES WHEN THE MACHINE IS THERE. The old film throws its five sprays off the whole length of the furrow; in the scene the blast carries the machine along it from
-// the first hit to the second and breaks it four times more at the far end. So each thrown piece has a clock of its own, by where it leaves the floor: left of CARRIED it flies as
-// the machine passes it, on the first half beat on which the machine has reached it (the machine's place a straight line in time from `carry.from` on the first hit to `carry.to` on the second); from CARRIED on it
-// flies on one of the machine's later breaks at the far end, each old spray on its own (`far`, in the old order), as many frames after the hit as the old film throws it after
-// its break. The flight itself is the old film's, frame for frame, read once when the body is made; where it comes to lie is the old film's place.
-const CARRIED = 1600, HALF_BEATS = 6
+// the first hit to the second and breaks it four times more at the far end. So each thrown piece has a clock of its own, by where it leaves the floor.
+// FIVE BREAKS, EACH ON ITS BEAT, STILLNESS BETWEEN (the director's polish order 7, line 4, 4:06 AM MT, December 4: "the five breaks 52.1, 52.4, 53.1, 53.2, 54.1 each one piece
+// coming off on its beat with stillness between; now it is one churn of grey plates and two are felt"). So no piece flies between the hits any more: left of CARRIED a piece
+// flies on the first hit if it lies within the first NEAR of the machine's way from `carry.from` to `carry.to` (the blast's own round), and on the second hit, where the machine
+// strikes the far end, if it lies further along the furrow the machine has by then torn open; from CARRIED on it flies on one of the machine's breaks at the far end, each old
+// spray on its own (`far`, in the old order), no more than LATE frames after the hit. The flight itself is the old film's, frame for frame, read once when the body is made;
+// where it comes to lie is the old film's place.
+const CARRIED = 1600, NEAR = 0.25, LATE = 3
 interface Flier { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number; path: Float32Array; lies: Float32Array }
 const filled = (a: ArrayLike<number>, i: number): boolean => { for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) if (a[i * 16 + k] !== 0) return true; return false }
 
@@ -190,7 +193,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
           const path = paths[n]!.get(i)!, born = first[n]![i]!, x = path[12]! + PAGE.w / 2, y = PAGE.h / 2 - path[13]!
           const dx = carry.to[0] - carry.from[0], dy = carry.to[1] - carry.from[1]
           const share = Math.min(1, Math.max(0, ((x - carry.from[0]) * dx + (y - carry.from[1]) * dy) / (dx * dx + dy * dy)))
-          const when = x < CARRIED ? (Math.ceil(share * HALF_BEATS - 1e-9) / HALF_BEATS) * after[1]! : far[w.index]! + (born - w.lo) / fps
+          const when = x < CARRIED ? (share < NEAR ? 0 : after[1]!) : far[w.index]! + Math.min(LATE, born - w.lo) / fps
           fliers.push({ mesh, at: i, after: when, x, y, born, rest, path, lies: lies.slice(k * 16, k * 16 + 16) })
         })
       })

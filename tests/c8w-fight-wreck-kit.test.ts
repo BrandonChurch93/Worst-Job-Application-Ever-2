@@ -296,10 +296,10 @@ describe('the wreck body', () => {
     } finally { setFilmFrame(null); w.dispose(); c.dispose() }
   })
 
-  it('throws each piece of the floor when the machine is at its place: carried past it from 52.1 to 52.4 on the half beats, or on one of the last four breaks at the far end', () => {
+  it('throws each piece of the floor on one of the five breaks and none between them: by the machine\'s first place on 52.1, along the torn furrow on 52.4, or on one of the last four at the far end', () => {
     const w = last(), c = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
     try {
-      const mine = many(w.object), olds = many(c.object), after = burstsAfter(), far = farAfter(), first = secondsOf(BURST_HITS[0]), half = after[1]! / 6
+      const mine = many(w.object), olds = many(c.object), after = burstsAfter(), far = farAfter(), first = secondsOf(BURST_HITS[0])
       const machineAt = (t: number): [number, number] => { const k = Math.min(1, Math.max(0, t / after[1]!)); return [MACHINE_CARRY.from[0] + (MACHINE_CARRY.to[0] - MACHINE_CARRY.from[0]) * k, MACHINE_CARRY.from[1] + (MACHINE_CARRY.to[1] - MACHINE_CARRY.from[1]) * k] }
       // How far along the machine's straight line a place lies, 0 at the machine's place on 52.1 and 1 at its place on 52.4 (the foot of the perpendicular from the place).
       const dx = MACHINE_CARRY.to[0] - MACHINE_CARRY.from[0], dy = MACHINE_CARRY.to[1] - MACHINE_CARRY.from[1]
@@ -308,27 +308,25 @@ describe('the wreck body', () => {
       const off: number[] = []
       for (const f of w.fliers) {
         if (f.x < 1600) {
-          // On a half beat from 52.1 to 52.4: the first on which the machine has come abreast of it, so the machine is never short of it and never further past it than half a
-          // beat's carry (pieces left of the machine's first place fly on 52.1).
-          expect(f.after / half).toBeCloseTo(Math.round(f.after / half), 6)
-          expect(f.after).toBeLessThan(after[1]! + 1e-6)
-          const past = f.after / after[1]! - along(f.x, f.y)
-          expect(past).toBeGreaterThan(-1e-6)
-          off.push(past * Math.hypot(dx, dy))
+          // On 52.1 or on 52.4 and at no time between (the director's polish order 7, line 4: each break on its beat, stillness between): on 52.1 within the first quarter of
+          // the machine's way, the blast's own round, so the machine is no further from it than that; on 52.4 further along the furrow the machine has torn open by then.
+          expect(f.after === 0 || Math.abs(f.after - after[1]!) < 1e-9).toBe(true)
+          expect(f.after === 0).toBe(along(f.x, f.y) < 0.25)
+          if (f.after === 0) off.push(along(f.x, f.y) * Math.hypot(dx, dy))
         } else {
-          // At the far end: on or after one of the machine's five later breaks (52.4, 53.1, 53.2, the legs on 53.3, the hull on 54.1), by no more than the old film's own delay after its break.
+          // At the far end: on one of the machine's four breaks there (52.4, 53.1, 53.2, the hull on 54.1), no more than three frames after it.
           const n = far.filter((t) => f.after >= t - 1e-9).pop()
           expect(n).not.toBe(undefined)
-          expect(f.after - n!).toBeLessThan(1)
+          expect(f.after - n!).toBeLessThan(3.5 / GRID.fps)
           expect(Math.hypot(f.x - MACHINE_CARRY.to[0], f.y - MACHINE_CARRY.to[1])).toBeLessThan(420)
         }
       }
-      expect(Math.max(...off)).toBeLessThan(Math.hypot(dx, dy) / 6 + 1e-3)
-      // Something flies on each of the five breaks, and on each half beat of the carry.
+      expect(Math.max(...off)).toBeLessThan(Math.hypot(dx, dy) / 4)
+      // Something flies on each of the five breaks: many by the machine's first place on 52.1, many along the furrow on 52.4.
       expect(far[0]).toBeCloseTo(after[1]!, 9)
       expect(far[4]).toBeCloseTo(after[4]!, 9)
       for (const t of far) expect(w.fliers.filter((f) => f.x >= 1600 && f.after >= t - 1e-9 && f.after < t + 0.3).length).toBeGreaterThan(1)
-      for (let k = 0; k <= 6; k++) expect(w.fliers.filter((f) => f.x < 1600 && Math.abs(f.after - k * half) < 1e-6).length).toBeGreaterThan(3)
+      for (const t of [0, after[1]!]) expect(w.fliers.filter((f) => f.x < 1600 && Math.abs(f.after - t) < 1e-6).length).toBeGreaterThan(40)
       // Not there the frame before it flies; in the old film's own flight twelve frames on; lying where the old film lays it four seconds on.
       const at = (f: (typeof w.fliers)[number]): number[] => piece(f.mesh, f.at)
       const old = (f: (typeof w.fliers)[number]): number[] => piece(olds[mine.indexOf(f.mesh)]!, f.at)
