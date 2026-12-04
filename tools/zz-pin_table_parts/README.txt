@@ -5,6 +5,8 @@ probes/wjae      probes of the firehouse's leaf, written for src/scenes/pinball/
                  and run there with vite-node; they do not run from here as they lie): gap (the leaf's lower edge against his glass's top
                  through the cell's lens), jolt (his own place under the leaf against the cell's), true (the leaf's corners against his glass
                  and the stone), eq and eq2 (the door with the switch leafKeepsFace on and off).
+                 on (runs gap, true or jolt with that switch on), what (which things of the table lie near a point of the picture
+                 through the cell's lens), liftdoor (where the Street's lift door stands in the picture).
 probes/view2     older probes of the same kind from my scratch view on the old take.
 probes/probe720  two older probes (names on the take, the climb).
 replaced         files of my scratch views that stood in for a file of the scene. Each has one line at its top naming the file it would

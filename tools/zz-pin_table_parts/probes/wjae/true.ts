@@ -35,5 +35,5 @@ for (let n = from; n <= to; n++) {
     if (p.z > MOUTH.h && p.z < MOUTH.h + 2.6) stone = Math.min(stone, fwd - (DOOR.depth + 4.6))
     if (p.z > MOUTH.h - 1.5 && p.z < MOUTH.h + 13.5 && Math.abs(p.x) < 7) stone = Math.min(stone, fwd - (DOOR.depth + 5.6))
   }
-  console.log(n, 'give', give.toFixed(1), 'foot', foot.toFixed(1), 'long', long.toFixed(1), 'tilt from level', (90 + (rx * 180) / Math.PI).toFixed(0), 'skew', h.skew.toFixed(3), 'least', (least / BALL).toFixed(3), 'top over mouth', (top - MOUTH.h).toFixed(1), 'before the stone', stone > 1e8 ? '-' : stone.toFixed(2), 'him x', c.x.toFixed(1), 'gives', HOUSE.gives)
+  console.log(n, 'give', give.toFixed(1), 'foot', foot.toFixed(1), 'long', long.toFixed(1), 'tilt from level', (90 + (rx * 180) / Math.PI).toFixed(0), 'skew', h.skew.toFixed(3), 'least', (least / BALL).toFixed(3), 'top over mouth', (top - MOUTH.h).toFixed(3), 'before the stone', stone > 1e8 ? '-' : stone.toFixed(2), 'him x', c.x.toFixed(1), 'gives', HOUSE.gives)
 }
