@@ -11,7 +11,9 @@ import { config } from '../../../config'
 import { studio } from '../../../post/studio'
 import type { Emitter, RealContext } from '../../../real/types'
 import type { CameraPose, DrawList, Shape } from '../../../stage/types'
+import { look, room as lamp } from '../../../post/look'
 import { rise, seamLight } from '../../../arena/change'
+import { ROOM as DUSK, roomLightApply } from '../../../arena/roomlight'
 import { groundSteps, type Wounds } from '../../../arena/ground'
 import { makeBodies } from '../../../arena/lava/bodies'
 import { SLAB_MIDDLES, slabAt } from '../../../arena/lava/slabs'
@@ -366,6 +368,33 @@ function formShapes(at: At, out: DrawList): void {
   }
 }
 
+// THE ROOM'S ONE LIGHT. In the old film the room's light went down with the storm by the old film's frame (src/arena/roomlight.ts); in the scene the old
+// clocks are unset, so the room says it here, with the old film's own numbers: how much of the light the dusk takes, and the cold tint of what is left.
+// It is the light of the whole picture, so every layer stands in the same dusk, as in the old film. The scene puts day back at the start of every frame.
+// `on`: false leaves the whole fight in daylight. `last`: the dusk of the first fixed frame (0.78, MEASURED by the arena helper on the old film's frame
+// 10070), which the room takes behind the white of the last burst, between the two places of `settles`.
+export const ROOM_LIGHT = { on: true, last: 0.78, settles: ['54.1', '54.2'] } as const
+// The sky helper's own tale of the storm, where his kit is laid: the room's dusk is the sky's dark. Without it, the same numbers as he states them.
+const SKY = import.meta.glob<{ skyAt?: (n: number) => { dark: number; flash: number } }>('./sky.ts', { eager: true })
+export function roomDusk(n: number): { dusk: number; stroke: number } {
+  const sky = SKY['./sky.ts']?.skyAt?.(n)
+  const dark = sky ? sky.dark : ramp(n, '6.1', '6.3') * (0.8 + 0.2 * ramp(n, '43.1', '44.1'))
+  return { dusk: dark + (ROOM_LIGHT.last - dark) * ramp(n, ROOM_LIGHT.settles[0], ROOM_LIGHT.settles[1]), stroke: sky?.flash ?? 0 }
+}
+function roomLightSet(n: number): void {
+  if (!ROOM_LIGHT.on) return
+  const { dusk, stroke } = roomDusk(n)
+  // Day first, the old film's own way of putting it (its clocks are unset, so it writes day); then the dusk over it.
+  roomLightApply(true)
+  const dim = 1 - DUSK.dark * dusk * (1 - DUSK.strike * stroke * stroke)
+  lamp.light = dim
+  lamp.env = dim
+  for (let i = 0; i < 3; i++) {
+    look.key.colour[i] = look.key.colour[i]! + (DUSK.tint.key[i]! - look.key.colour[i]!) * dusk
+    look.dome.colour[i] = look.dome.colour[i]! + (DUSK.tint.dome[i]! - look.dome.colour[i]!) * dusk
+  }
+}
+
 export const ROOM_PART = 'fight-room'
 // What a room cell puts on the list: the room's one anchor over the whole page, and from the split on the well that takes the page's own slab away.
 export function roomShapes(at: At, out: DrawList): void {
@@ -392,6 +421,7 @@ const roomPart: SlicedMaker = {
     return room.object
   },
   pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+    roomLightSet(s.v?.[0] ?? 0)
     ;(o.userData.room as Room).pose(roomStateAt(s.v?.[0] ?? 0, s.v?.[1] ?? 0, s.v?.slice(2)), ctx.light)
   },
   drop(o: THREE.Object3D): void {
