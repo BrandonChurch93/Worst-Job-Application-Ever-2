@@ -6,7 +6,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
-import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, LAMP, LID, PRESS, TELL, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, shutOf, told } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, FORELEGS, LAMP, LEFT_FORELEG, LID, PRESS, TELL, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, notched, shutOf, told } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -335,6 +335,29 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     m.look.dispose()
   })
 
+  it('a long wind is told in notches: the lamps and the eye step up a share on each notch within four frames, hold between, never fall before contact, and are given back on the frame of contact', () => {
+    const notches = [at('18.2+'), at('18.3'), at('18.4')], contact = at('20.2+')
+    expect(FORELEGS).toEqual([0, 1])
+    expect(LEFT_FORELEG).toEqual([0])
+    for (const n of [notches[0]! - 30, notches[0]! - 1, contact, contact + 1]) expect(notched(CALM, LEFT_FORELEG, n, notches, contact)).toBe(CALM)
+    expect(notched(CALM, LEFT_FORELEG, notches[1]!, [], contact)).toBe(CALM)
+    if (!TELL.on) {
+      for (let n = notches[0]!; n < contact; n++) expect(notched(CALM, LEFT_FORELEG, n, notches, contact)).toBe(CALM)
+      return
+    }
+    notches.forEach((from, i) => {
+      const next = notches[i + 1] ?? contact
+      expect(next - from).toBeGreaterThan(TELL.notch)
+      const on = notched(CALM, LEFT_FORELEG, from, notches, contact), full = notched(CALM, LEFT_FORELEG, from + TELL.notch - 1, notches, contact)
+      expect(on.tell!.level).toBeGreaterThan(1 + ((TELL.lamps - 1) * i) / 3)
+      expect(full.tell!.level).toBeCloseTo(1 + ((TELL.lamps - 1) * (i + 1)) / 3, 9)
+      expect(full.eye).toBeCloseTo(CALM.eye * (1 + ((TELL.eye - 1) * (i + 1)) / 3), 9)
+      for (let n = from + TELL.notch - 1; n < next; n++) expect(notched(CALM, LEFT_FORELEG, n, notches, contact)).toEqual(full)
+    })
+    for (let n = notches[0]!; n + 1 < contact; n++) expect(notched(CALM, [0], n + 1, notches, contact).tell!.level).toBeGreaterThanOrEqual(notched(CALM, [0], n, notches, contact).tell!.level)
+    expect(notched({ glass: 1 }, FORELEGS, contact - 1, notches, contact)).toEqual({ glass: 1, eye: CALM.eye * TELL.eye, tell: { legs: FORELEGS, level: TELL.lamps } })
+    expect(notched(CALM, [0], contact - 1, [notches[0]!], contact)).toEqual(told(CALM, [0], contact - 1, notches[0]!, contact))
+  })
   it('a lift is a sag below zero: the body rises, no foot sinks, a far lift takes the feet off the floor, and the false win never asks for one', () => {
     const m = make()
     const a = falseWin(at('33.1'))

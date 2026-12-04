@@ -67,10 +67,18 @@ export const foldOf = (burst: number): number => {
   const k = part(past(burst, FOLD.from) + FOLD.over, 0, FOLD.over)
   return FOLD.up * k * k * (3 - 2 * k)
 }
-export const TELL = { on: false as boolean, lamps: 2.6, eye: 1.8 } as const
+export const TELL = { on: false as boolean, lamps: 2.6, eye: 1.8, notch: 4 } as const
+export const FORELEGS = [0, 1] as const
+export const LEFT_FORELEG = [0] as const
 export const told = <S extends Partial<MachineStates>>(s: S, legs: readonly number[], n: number, from: number, contact: number): S => {
   if (!TELL.on || n < from || n >= contact) return s
   const k = Math.min(1, (n - from) / Math.max(1, contact - 1 - from)), e = k * k * (3 - 2 * k)
+  return { ...s, eye: (s.eye ?? CALM.eye) * (1 + (TELL.eye - 1) * e), tell: { legs, level: 1 + (TELL.lamps - 1) * e } }
+}
+export const notched = <S extends Partial<MachineStates>>(s: S, legs: readonly number[], n: number, notches: readonly number[], contact: number): S => {
+  if (!TELL.on || notches.length === 0 || n < notches[0]! || n >= contact) return s
+  let e = 0
+  for (const from of notches) { const k = Math.min(1, Math.max(0, (n - from + 1) / TELL.notch)); e += (k * k * (3 - 2 * k)) / notches.length }
   return { ...s, eye: (s.eye ?? CALM.eye) * (1 + (TELL.eye - 1) * e), tell: { legs, level: 1 + (TELL.lamps - 1) * e } }
 }
 export const LIFT = { reach: 0.8 } as const
