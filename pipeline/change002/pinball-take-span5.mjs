@@ -444,7 +444,11 @@ export const span5 = (H, at, planFile = PLAN) => {
   const line = [...bare.slice(0, iR), pR]
   const iBend0 = line.length
   for (let k = 0; k <= Q.tubeChords; k++) { const u = k / Q.tubeChords; line.push([0, 1, 2].map((i) => c0[i] * (1 - u) * (1 - u) + pB[i] * 2 * u * (1 - u) + c1[i] * u * u)) }
-  const iBlow2 = iBend0 + Q.tubeChords / 2
+  // the bend's blow lies at the bend's middle; a plan may name another of the bend's drawn points for it (pipeBlowChord, counted from the bend's
+  // first: the same wall, struck further round)
+  const chord2 = Q.pipeBlowChord === undefined ? Q.tubeChords / 2 : Q.pipeBlowChord
+  if (!Number.isInteger(chord2) || chord2 < 1 || chord2 > Q.tubeChords) throw new Error('The bend\'s blow does not lie on a drawn point of the bend')
+  const iBlow2 = iBend0 + chord2
   line.push(pO)
   const along = [0]
   for (let i = 1; i < line.length; i++) along.push(along[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]))
@@ -466,7 +470,9 @@ export const span5 = (H, at, planFile = PLAN) => {
   // his blow: it takes what it must so that he comes to the take's end at the join's pace (found below, nothing set).
   const keep1 = Q.pipeLid && !Q.pipeGive ? Math.hypot(level, Q.pipeTurnBounce * Math.sqrt(1 - level * level)) : keeps(turn1)
   const blowsAt = [[iR, keep1], [iBlow2, keeps(turn2)]]
-  const pipeMore = Q.pipeGive ? Q.pipeGiveMore : Q.pipeMore
+  // the plan's frames more; with the bend that gives the plan may hold the word 'even' in their place: then they are found here, near pipeGiveNear,
+  // so that the take's end falls pipeEvenShort of a frame before an even frame of the take's own clock
+  let pipeMore = Q.pipeGive ? Q.pipeGiveMore : Q.pipeMore
   // his ride down the line from `from` to `to` (balls along its plan): each straight piece a leg of its own, his speed falling by the rise and growing
   // by the fall (the pull of the win's thrown legs, as on every rail), and falling at each turn's blow
   const rideLine = (v0, t0, from, to) => {
@@ -507,16 +513,32 @@ export const span5 = (H, at, planFile = PLAN) => {
   // from the riser's top itself (ruling T80 d)
   const whole = (from) => rideLine(down.v1, tPipe, from, endAt).T
   const more = (from) => whole(from) - whole(bend) - pipeMore / fps
-  if (Q.pipeGive) {
-    const short = (k) => { blowsAt[1][1] = k; if (more(0) < 0) throw new Error('The pipe under its riser\'s top is shorter than the plan\'s frames more'); return rideLine(down.v1, tPipe, root1(more, 0, bend - 1e-6), endAt).v1 - Q.joinPace }
-    const drawn = keeps(turn2)
-    if (short(drawn) <= 0) throw new Error('The bend\'s wall as drawn already leaves him at or under the join\'s pace; it has nothing to give')
-    if (short(Q.giveLeast) >= 0) throw new Error('Even keeping only ' + Q.giveLeast + ' of his pace at the bend he comes to the join too fast')
-    blowsAt[1][1] = root1(short, Q.giveLeast, drawn)
+  const pipeAt = (frames) => {
+    pipeMore = frames
+    blowsAt[1][1] = keeps(turn2)
+    if (Q.pipeGive) {
+      const short = (k) => { blowsAt[1][1] = k; if (more(0) < 0) throw new Error('The pipe under its riser\'s top is shorter than the plan\'s frames more'); return rideLine(down.v1, tPipe, root1(more, 0, bend - 1e-6), endAt).v1 - Q.joinPace }
+      const drawn = keeps(turn2)
+      if (short(drawn) <= 0) throw new Error('The bend\'s wall as drawn already leaves him at or under the join\'s pace; it has nothing to give')
+      if (short(Q.giveLeast) >= 0) throw new Error('Even keeping only ' + Q.giveLeast + ' of his pace at the bend he comes to the join too fast')
+      blowsAt[1][1] = root1(short, Q.giveLeast, drawn)
+    }
+    if (more(0) < 0) throw new Error('The pipe under its riser\'s top is shorter than the plan\'s frames more')
+    const cap = root1(more, 0, bend - 1e-6)
+    return { cap, ride9: rideLine(down.v1, tPipe, cap, endAt) }
   }
-  if (more(0) < 0) throw new Error('The pipe under its riser\'s top is shorter than the plan\'s frames more')
-  const cap = root1(more, 0, bend - 1e-6)
-  const ride9 = rideLine(down.v1, tPipe, cap, endAt)
+  if (pipeMore === 'even') {
+    if (!Q.pipeGive) throw new Error('The word even for the pipe\'s frames more is read only with the bend that gives')
+    // where the take's own clock has a moment after its last stand, in frames (the clock runs true from there on)
+    const filmAt = (t) => { if (typeof H.timeAt !== 'function') return t * fps; const n = frame(t); return n - (H.timeAt(n) - t) * fps }
+    const endOn = (frames) => filmAt(tPipe + pipeAt(frames).ride9.T)
+    const want = 2 * Math.round((endOn(Q.pipeGiveNear) + Q.pipeEvenShort) / 2) - Q.pipeEvenShort
+    const lo = Math.max(0.05, Q.pipeGiveNear - 1.5), hi = Q.pipeGiveNear + 1.5
+    if ((endOn(lo) - want) * (endOn(hi) - want) > 0) throw new Error('No frames more within a frame and a half of ' + Q.pipeGiveNear + ' set the take\'s end before the even frame ' + f3(want + Q.pipeEvenShort))
+    pipeMore = root1((x) => endOn(x) - want, lo, hi)
+    notes.push(['span 5, the pipe\'s frames more, found for an even end:', f3(pipeMore), 'the end falls on the take\'s frame', f3(want + Q.pipeEvenShort)])
+  }
+  const { cap, ride9 } = pipeAt(pipeMore)
   if (ride9.hits.length !== 2) throw new Error('He does not strike both turns of the pipe')
   const tBend = ride9.hits[0].t
   for (const leg of ride9.legs) legs.push(leg)
