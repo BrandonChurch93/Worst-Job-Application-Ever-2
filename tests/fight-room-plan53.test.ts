@@ -50,14 +50,18 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the floor lies at rest from the page break to the slam, and nothing of the 55 bar cut is left in round one', () => {
-    for (let n = first('5.4+') + 1; n < first('10.2+'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
+    for (let n = first('5.4+') + 1; n < clock.at('10.2+'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
     for (let n = first('12.1') + 1; n < first('16.3'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
   })
 
   it('the slam of 10.2+ drives its slab down at the place within three frames, holds it, and lets it back by 11.1', () => {
-    const n = first('10.2+'), slab = room.roomDriven(988, 608, 22, 0.5).slab
-    expect(heightAt(room.roomSlabsAt(n + 3), slab, 988, 608)).toBeLessThan(-20)
-    expect(heightAt(room.roomSlabsAt(first('10.4') - 1), slab, 988, 608)).toBeLessThan(-20)
+    const n = first('10.2+'), slab = room.roomDriven(1000, 612, 22, 0.5).slab
+    expect(heightAt(room.roomSlabsAt(n + 3), slab, 1000, 612)).toBeLessThan(-20)
+    // The floor gives from the whole frame of the contact, not the frame after, and not before.
+    expect(clock.at('10.2+')).toBe(614)
+    expect(room.roomSlabsAt(613)).toBeUndefined()
+    expect(heightAt(room.roomSlabsAt(614), slab, 1000, 612)).toBeLessThan(-3)
+    expect(heightAt(room.roomSlabsAt(first('10.4') - 1), slab, 1000, 612)).toBeLessThan(-20)
     expect(room.roomSlabsAt(first('11.1') + 1)).toBeUndefined()
     const dust = room.roomDustAt(n + 3), rocks = room.roomRocksAt(n + 3)
     expect(dust?.rings?.length).toBe(1)
@@ -161,10 +165,10 @@ describe('the room on the cut of 53 bars', () => {
   it('the seesaw of 16.3: the upper end of the middle slab dips, the far end lifts, and it is held to the slam of 17.1', () => {
     const slab = room.roomDriven(1290, 700, 0, 0).slab
     // Both forefeet stand on the middle slab, on the half that dips.
-    for (const [x, y] of [[1128, 473], [713, 488]] as const) expect(room.roomDriven(x, y, 0, 0).slab).toBe(slab)
+    for (const [x, y] of [[1123, 483], [719, 486]] as const) expect(room.roomDriven(x, y, 0, 0).slab).toBe(slab)
     expect(room.roomSlabsAt(first('16.3') - 1)).toBeUndefined()
     const held = room.roomSlabsAt(first('17.1') - 1)
-    for (const [x, y] of [[1128, 473], [713, 488]] as const) { expect(heightAt(held, slab, x, y)).toBeLessThan(-5); expect(heightAt(held, slab, x, y)).toBeGreaterThan(-10) }
+    for (const [x, y] of [[1123, 483], [719, 486]] as const) { expect(heightAt(held, slab, x, y)).toBeLessThan(-5); expect(heightAt(held, slab, x, y)).toBeGreaterThan(-10) }
     expect(heightAt(held, slab, 1290, 700)).toBeGreaterThan(6)
     expect((room.roomDustAt(first('16.3') + 3)?.rings ?? []).some((r) => r.x === 1290 && r.y === 700)).toBe(true)
     // Pillar 3 is cut by the swept beam thirty-six frames after 37.4+, some frames before 38.2.

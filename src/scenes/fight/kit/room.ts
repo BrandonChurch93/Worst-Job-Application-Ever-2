@@ -1010,8 +1010,9 @@ const BEAT = GRID.beatSeconds * GRID.fps
 // changed where the row says; a row of `deep` 0 moves no slab and is the blow alone). `on`: false leaves the one row out. Every number is a PICK, NOT DRAWN.
 export interface RoomDrive { name: string; on: boolean; at: string; after?: number; x: number; y: number; deep: number; turn: number; throw?: number; holds: string; back: string; blow?: Omit<RoomBlow, 'at' | 'x' | 'y'> | false }
 export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
-  // Knock 1, the first slam (on the middle slab): the foot stands in the hole until it lifts on 10.4.
-  { name: 'slam', on: true, at: '10.2+', x: 988, y: 608, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
+  // Knock 1, the first slam (on the middle slab), under the middle of the sole's print: the floor gives from the whole frame the sole is on him
+  // (`after` -1 brings the row's start to that frame) and the foot stands in the hole until it lifts on 10.4.
+  { name: 'slam', on: true, at: '10.2+', after: -1, x: 1000, y: 612, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
   // Knock 2, the three rockets, a beat apart: the first drives him flat where he stands on 11.2, the second takes him there on 11.3 and knocks him
   // along (rocks and dust only, `deep` 0). The third takes him in the air on 11.4, carries him three frames and goes into the floor at (731,410): the
   // room answers there, on that frame (`after` counts frames from the row's cue). Both places lie on the middle slab and no old wound is spent: a small
@@ -1025,7 +1026,7 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'pin two', on: true, at: '13.4', x: 617, y: 366, deep: 0, turn: 0, holds: '13.4+', back: '14.1', blow: { dust: { reach: 110 }, rocks: false } },
   { name: 'pin three', on: true, at: '14.1', x: 617, y: 366, deep: 0, turn: 0, holds: '14.1+', back: '14.2', blow: { dust: { reach: 110 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   { name: 'pin four', on: true, at: '14.2+', x: 617, y: 366, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
-  // The machine stands across the middle slab's top seam, facing down the page, and its forefeet come down on the slab at (1128,473) and (713,488)
+  // The machine stands across the middle slab's top seam, facing down the page, and its forefeet come down on the slab at (1123,483) and (719,486)
   // (the machine's own measure) on 16.3. The slab is driven at the point straight up the page from its middle, at the forefeet's height, so it hinges
   // on the level line through its middle: both prints lie on the half that dips, the far end lifts under his shoes near (1270,690) and dust runs off
   // the lifted edge. It is held until the slam of 17.1 takes the slab over.
