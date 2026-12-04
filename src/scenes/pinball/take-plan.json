@@ -57,7 +57,10 @@
   "tripleUnder": {"v": 10, "what": "degrees to the side of straight under the low cup where he is thrown for the triple kick"},
   "tripleAim": {"v": 9.7, "what": "balls across the page, at the height of the dead Office flippers' tips, at which the triple kick is aimed"},
   "houseHold": {"v": 29, "what": "frames at most that the firehouse's door holds him"},
-  "thumpFrames": {"v": [9, 19], "what": "frames after the firehouse's slam at which its two thumps are heard while it holds him"},
+  "thumpFrames": {"v": [9, 17], "what": "frames after the firehouse's slam at which its two thumps are heard while it holds him"},
+  "slamOnFrame": {"v": true, "what": "on, the right Street slingshot cracks him at the speed, at most full, that lays his strike on the Student Loans plate on a frame's own moment, so no picture before the blow holds his rest; off, it cracks him at full and the strike falls inside a frame"},
+  "crackLeast": {"v": 0.9, "what": "part of full speed under which the search for that speed does not go"},
+  "leafAfter": {"v": 3, "what": "frames after the firehouse's slam at which its door leaf lands on his crown: he strikes the plate alone, then is pinned"},
   "kickLead": {"v": 0.5, "what": "share of a frame before the hold's last frame is over at which the firehouse kicks, so that the kick and the Student Loans blow fall in one frame"},
   "loansOn": {"v": true, "what": "the switch of Student Loans: on, the firehouse kicks him into it and he comes off it on the kick's own frame; off, the kick goes straight at the right Street slingshot"},
   "loansDrop": {"v": "street.bank.drop.3", "what": "the plate of Student Loans that he strikes"},
@@ -103,6 +106,6 @@
   "houseIn": {"v": 0.09, "what": "balls inside the line where he would touch the firehouse's front at which he runs along it into the left jamb: the deepest his own roll from the slingshot's crack goes without striking the right jamb, so the door leaf lands on the back of his crown"},
   "houseStop": {"v": "street.bank.drop.2", "what": "the thing at the firehouse's left jamb that he runs into at full speed and that stops him under the door: the plate of Student Loans standing against the jamb, the first solid thing on his way along the front"},
   "slamAfter": {"v": 1, "what": "frames after the border of sequence 3 on which the firehouse's slam falls, so that no start of the one clock moves"},
-  "houseOut": {"v": 2, "what": "frames before the frame of the firehouse's kick on which the leaf's last blow begins to squeeze him forward to the mouth"},
+  "houseOut": {"v": 5, "what": "frames before the frame of the firehouse's kick on which the leaf's last blow begins to squeeze him forward to the mouth"},
   "houseOutFrames": {"v": 1, "what": "frames in which the leaf's last blow squeezes him from under it to the mouth"}
 }

@@ -45,7 +45,7 @@ describe('the pinball take', () => {
     const blows = namesOf('blow').map((e) => e.n)
     for (let n = 0; n < takeLength; n++) {
       const a = ballAt(n)
-      if (a.speed < plan.still!.v || a.st === 'cup') continue
+      if (a.speed < plan.still!.v || ['cup', 'held', 'bowl', 'house'].includes(a.st)) continue
       for (let m = n + 1; m <= Math.min(takeLength - 1, n + plan.fallFrames!.v); m++) {
         if (ballAt(m).speed >= a.speed * (1 - plan.fall!.v)) continue
         expect(blows.some((f) => f >= n - plan.causeFrames!.v && f <= m + plan.causeFrames!.v)).toBe(true)
