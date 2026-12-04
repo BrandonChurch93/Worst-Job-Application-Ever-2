@@ -7,14 +7,23 @@ import { across, add, aimed, clamp, cross, dot, len, mixSeat, mul, ROOM, smooth,
 // THE ONE TABLE OF NAMES (ruling R4): the moments these acts hang on. This file types no frame: the caller reads each from the take by its name there and hands in the number.
 // Left: the word used in this file. Right: what it is in the scene, for the pinball builder's list of names.
 export const MOMENTS = {
-  catch: 'shot 1.1: the cup catches him; his tip starts up the table',
-  gold: 'shot 1.1: the gold of HQ lights; his tip is on it from this frame',
-  pass: 'shot 1.2: he is nearest the thing he is carried past',
-  wing: 'shot 1.3: the wing of the revolving door takes him; 12 frames before it his tip is on the lobby',
-  click: 'shot 4.1: the click; from here he rides point first',
-  mouth: "shot 4.2: he leaves the coil's mouth; his point is held on the sign You're Fired",
-  steel: 'shot 4.3: the blow of a steel ball, one for each of the three'
+  catch: 'cupCatch (shot 1.1): the cup catches him',
+  plate: 'lampPlate (shot 1.1): the Unemployment Office plate lights; his tip is on it, and from here it sweeps in one turn up the table',
+  gold: "lampCorporate (shot 1.1): the gold of HQ lights where he already looks",
+  launch: 'launch (shot 1.2): he is fired up the lane; point first until the thing he passes draws his tip',
+  door: 'doorStrike to doorThrow (shot 1.3): the revolving door carries him; he strains inward at the lobby',
+  pass: 'try2Pass (shot 2.4): he passes the right Office flipper; his tip swings back to it',
+  click: 'click1 (shot 4.1): the click; from here he rides point first',
+  mouth: "coilOut to signHit (shot 4.2): his point is held on the sign You're Fired",
+  steel: 'steelHit.1 to steelHit.3 (shot 4.3): the blow of each steel ball'
 } as const
+
+// The ball as the path gives it (ballAt of ./path: balls of the table and balls a second, y down the page, z its foot) made the glass the acts take.
+// `rate`: the share of full speed the clock runs at on this frame (rateAt), so a slowed frame has a slowed speed.
+export const glassOf = (b: { x: number; y: number; z: number; vx: number; vy: number; vz: number; rate?: number }, fps = 60, ballPx = ROOM.ball): Glass => {
+  const k = (ballPx * (b.rate ?? 1)) / fps
+  return { at: [b.x * ballPx - 960, 540 - b.y * ballPx, b.z * ballPx + ballPx / 2], v: [b.vx * k, -b.vy * k, b.vz * k] }
+}
 
 // The lens on this frame: its eye, the stage's world. Every act takes it, so his face is turned to the viewer as far as his aim leaves it free.
 export type Eye = V3
