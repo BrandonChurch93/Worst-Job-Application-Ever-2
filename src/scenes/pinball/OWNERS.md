@@ -12,14 +12,19 @@ One owner for every file. Nobody writes in a file that is not theirs. From the p
 | the same five files in `s03` | /root/pin_s03 |
 | the same five files in `s04` | /root/pin_s04 |
 | the same five files in `s05` | /root/pin_s05 |
-| `lens.ts` in each of `s01` to `s05` | /root/pin_lens |
-| the folder `kit/lens/` (the lens's own kit) | /root/pin_lens |
+| `lens.ts` in each of `s01`, `s02` and `s03` | /root/pin_lens |
+| `s04/lens.ts`, `s05/lens.ts` (passed from pin_lens by the pinball director, 2:30 AM MT Dec 4) | /root/pin_pose_1 |
+| `kit/lens/views.ts` (views 1 to 10) and the rest of the folder `kit/lens/` but `late.ts` | /root/pin_lens |
+| `kit/lens/late.ts` (views 11 to 20, passed from pin_lens on its own word) | /root/pin_pose_1 |
 | `kit/seat.ts`, `kit/poses-2-stand.ts` | /root/pin_pose_2 |
 | the folder `kit/poses-1-sheet/` (a draw tool for stills; nothing of the film reads it) | /root/pin_pose_1 |
 | `kit/s01-table.ts` (a stand-in table drawing) | /root/pin_s01 |
 | `kit/s02-standin.ts` | /root/pin_s02 |
 | `kit/s03-names.ts`, `kit/s03-standin.ts` | /root/pin_s03 |
 | `kit/standin-s04.ts`, `kit/standin-s04-take.ts` (stand-ins, to fall away as the real ones come) | /root/pin_s04 |
-| `clock.ts`, `contract.ts`, `index.ts`, `borders.ts`, `switches.ts` (the scene's own picture switches; a value changes on the pinball director's word only), this table, the entry `scenes.pinball` in `src/film-order.json`, `tools/scene-frames.mjs` | the wiring helper |
+| `kit/s05-shape.ts`, `kit/s05-standin-take.ts`, `kit/s05-hero.ts`, `kit/s05-machine.ts`, `kit/s05-fx.ts`, `kit/s05-room.ts`, `kit/s05-cues.ts`, `kit/s05-body.ts` | /root/pin_s05 |
+| `kit/table-lights.ts` | /root/pin_table_lights |
+| `kit/table-parts.ts` | /root/pin_table_parts |
+| `clock.ts`, `take-now.json` (the one list of targets for the spans the path has not measured; it falls away span by span as the take measures them), `contract.ts`, `index.ts`, `borders.ts`, `switches.ts` (the scene's own picture switches; a value changes on the pinball director's word only), this table, the entry `scenes.pinball` in `src/film-order.json`, `tools/scene-frames.mjs` | the wiring helper |
 
 A kit file of another name is its writer's own; say its name to the wiring helper and it is added here. The arrow's body is the acting helper's (/root/b_resume_builder), who answers the pose builders.
