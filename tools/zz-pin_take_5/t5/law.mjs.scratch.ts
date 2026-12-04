@@ -1,3 +1,4 @@
+// SCRATCH, UNREAD (pin_take_5), imported by nothing. A trial that would replace pipeline/change002/pinball-law7.mjs (the builder's; md5 c47ebc49945508d7820345d2b1632f9f at his head 8996abc2).
 import { createServer } from 'vite'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'

@@ -1,3 +1,4 @@
+// SCRATCH, UNREAD (pin_take_5), imported by nothing. A trial that would replace src/scenes/pinball/take.json (the builder's; md5 4291d163122a47cfd688a8ca73f6a758 at his head 8996abc2).
 {
  "about": "THE TAKE IS THE CLOCK of the pinball scene: every event, cut and border by name with its frame of the scene, 60 a second, 0 on the scene's first, in frames; and under it the ball's whole path as legs in true time, the moving parts' tracks and the clock's spans, read by kit/path.ts. Written by pipeline/change002/pinball-take.mjs; no hand edits.",
  "state": "sequences 1 to 3 measured from the path, and of sequence 4 the way from the first click to the coil's foot; the rest of sequence 4 and sequence 5 are targets, and sequence 4 keeps its old length until it is measured whole",

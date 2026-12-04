@@ -7,6 +7,15 @@ film is changed by it. Whether the film's frames with the scene off are the same
 The files stand as they ran on the builder's machine, copied from out/t5, out/t6, out/t7 and out/take of the copy at
 /home/user/workspace/film; their paths inside still point there. They will not run from this folder without those paths changed.
 
+WHERE IT LIES (the pinball director's ruling of 10:28 AM MT, December 4): tools/zz-pin_take_5/, outside src. It was first
+pushed as pipeline/change002/scratch-pin_take_5 (commit 7ae49f13) and moved here by the next commit; nothing of it was ever
+under src. THE 16 TRIALS THAT WOULD REPLACE A READ FILE carry a name ending .scratch.ts and one line at their top that names
+the file they would replace and its md5 (take that first line off to run or read them as what they were: .mjs, .json, .ts):
+the trial copies of the builder's generator (t5/gen, t5/gen-true, t6/pinball-take-glance, -glance-clean, -noslow, t7/gen694,
+gen-35.02, gen-36), of his speed check (t5/law), of the take (t5/take, t5/take-true), of my generator (t5/span5-tower,
+t6/span5-pipe), of my plan (t5/plan-tower, t6/plan5-094b) and of my test (t5/test-tower). Every other file is a tool, a probe
+or a result and replaces nothing. Where a tool here names one of the 16 by its old name, that is the old name in out/.
+
 t5    the tower and the switch-off hash: off.mjs (one old frame's sha256 with the scene off), trial copies of the generator
       (gen.mjs, gen-true.mjs), span5-tower.mjs and test-tower.ts (trials of span 5 before they were laid), probes.
 t6    the harness mk.mjs (makes a scratch copy of the builder's generator and of his speed check that read and write a

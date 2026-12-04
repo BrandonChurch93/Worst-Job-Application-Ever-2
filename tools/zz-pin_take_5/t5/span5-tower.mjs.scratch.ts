@@ -1,3 +1,4 @@
+// SCRATCH, UNREAD (pin_take_5), imported by nothing. A trial that would replace pipeline/change002/pinball-take-span5.mjs (pin_take_5's; md5 fb759dd88e351479c45804f4e3680411).
 // SPAN 5 OF THE PINBALL TAKE, THE WIN (ruling T60). Called by pipeline/change002/pinball-take.mjs with its own tools (H) and with click3 (at).
 // The flight: the flipper bats him up the Street's road to the foot of the ramp in the Street's top wall; the ramp throws him; one flight over the
 // Office and the dead Corporate flippers down onto HQ's revolving door. The tower: through the door and HQ's own doors, HQ's lift carries him up floor

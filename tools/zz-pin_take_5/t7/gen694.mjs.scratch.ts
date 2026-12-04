@@ -1,3 +1,4 @@
+// SCRATCH, UNREAD (pin_take_5), imported by nothing. A trial that would replace pipeline/change002/pinball-take.mjs (the builder's; md5 c061cafc6d05365bc75277232bca3b75 at his head 8996abc2).
 import { createServer } from 'vite'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -604,7 +605,7 @@ name('steelHit', tStop, 'blow', 'steel')
 name('heRolls', tStop, 'cue')
 name('lampsOut', timeAt(frame(tStop) + P.lampsAfter), 'cue')
 legs.push({ t: tStop, k: 'free', st: 'roll', p: blow.q, v: blow.kept, acc: [0, g], z: zStreet })
-const home = roll(blow.st, mouthP, 35.02)
+const home = roll(blow.st, mouthP, blow.give)
 const vSteel = home.v0
 const steelBack = S.fly(blow.st, vSteel, 2, tStop, home.T - 1 / (fps * 8), null)
 if (steelBack) throw new Error('On its way back into the firehouse the steel ball meets ' + steelBack.th.id + ' at ' + steelBack.p.map(f3))

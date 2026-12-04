@@ -1,3 +1,4 @@
+// SCRATCH, UNREAD (pin_take_5), imported by nothing. A trial that would replace src/scenes/pinball/take-plan-span5.json (pin_take_5's; md5 6e32929585c098a481d5725c5b192c21).
 {
   "about": {"v": "THE PLAN NUMBERS OF SPAN 5 OF THE TAKE, the win (ruling T60): from click3 the flipper bats him up the Street's road to the foot of the ramp in the Street's top wall, the ramp throws him, one flight over the Office and the dead Corporate flippers down at HQ's revolving door. Read by pipeline/change002/pinball-take-span5.mjs; the path is found from these, never set by hand.", "what": "the words at the head of this file"},
   "winPull": {"v": 73.5, "what": "the pull on him in the win's thrown legs, in balls a second each second for each ball of height: what the wire already takes from him between its foot and its top (ruling T60 point 3, made exact); his rise costs him this on the ramp and in the air, and his fall gives it back"},

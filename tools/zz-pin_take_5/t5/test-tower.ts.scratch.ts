@@ -1,3 +1,4 @@
+// SCRATCH, UNREAD (pin_take_5), imported by nothing. A trial that would replace tests/b-pinball-span5.test.ts (pin_take_5's; md5 65d6b9f4506c3c7b523a181c1642cfdb).
 import { describe, expect, it } from 'vitest'
 import plan from '../src/scenes/pinball/take-plan.json'
 import plan5 from '../src/scenes/pinball/take-plan-span5.json'
