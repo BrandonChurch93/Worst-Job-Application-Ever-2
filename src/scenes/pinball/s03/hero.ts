@@ -20,6 +20,8 @@ export const HERO = {
   hold: 20, // frames before his jab on which his point is held still where the fall leaves room for them (lens notes; the pose kit's marks give fewer in a short fall)
   tumble: 2.2, // turns a true second while he tumbles in his glass
   roll: 0.7, // and how far, in radians, the tumble rocks him out of the lens's plane, so it is a tumble and not a wheel
+  sling: 0.5, // how hard a slingshot's kick knocks him, of a full blow (sequence 4's measure)
+  held: 3, // frames after a blow's own on which his answer is still held (ruling T48 point 6)
   ring: 12, // frames a blow rings in him: thrown to the far wall of his glass and back
   top: 44 // pixels the flipper's top lies above the Street's floor (src/table/draw.ts draws it so): where his point lands
 }
@@ -110,8 +112,12 @@ const tumbling = (n: number, glass: Glass, eye: V3): Seat => {
 }
 // The three blows of the sequence, each with the way it drives him.
 const blowsAt = (): Blow[] => BLOWS.map((e) => ({ n: at(e), way: glassAt(at(e)).v as V3 }))
-// The blows after his point is set: the flipper's bat on the click and, where the take names it, the left slingshot's kick (ruling T94 c).
-const batsAt = (): Blow[] => (['click', 'bank'] as const).filter((e) => named(e)).map((e) => ({ n: at(e), way: glassAt(at(e)).v as V3 }))
+// AFTER THE CLICK, ONE ACT ACROSS THE BORDER (ruling T91 A 4; pin_s04 5:55 and pin_pose_2 5:57 AM MT December 4): point first along the way he has
+// gone, struck by the left slingshot's kick on its own frame (the last of this sequence) half as hard as a full blow, thrown the way he leaves it,
+// his answer held on the name's frame and the three after. The same call, word for word, as sequence 4 makes from the border on.
+const path = (n: number): V3 => takenAt(n).at
+const flies = (n: number, glass: Glass, eye: V3): Seat =>
+  knocked(ride(n, glass, eye, { path }), n, named('bank') ? [{ n: at('bank'), way: takenAt(at('bank') + 1).v as V3, hard: HERO.sling }] : [], { hold: HERO.held })
 const point = (n: number): V3 => {
   const to = flipperUnder(n)
   return toWorld(px(to.x), px(to.y), px(floorZ(2)) + HERO.top)
@@ -131,7 +137,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   const rest = knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   // AFTER THE CLICK HIS POINT LEADS HIS FLIGHT (ruling T91 A 4): point first along his way, struck by the left slingshot's kick on its own frame; he
   // locks on the sign only from bank.2, in sequence 4. He is handed over the border with his point along his flight.
-  return pointClick({ n, land, click: jabAt(), glass, eye, point: point(Math.min(n, click)), rest, after: knocked(ride(n, glass, eye), n, batsAt(), { ring: HERO.ring }), still: HERO.hold })
+  return pointClick({ n, land, click: jabAt(), glass, eye, point: point(Math.min(n, click)), rest, after: flies(n, glass, eye), still: HERO.hold })
 }
 const lensOf = (lensCell as { lens?: Lens }).lens
 export const cursor: Cursor = (c) => {
