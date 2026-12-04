@@ -1014,7 +1014,8 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // rise where he lands and dust runs with the slide (the ride below); no slab moves and nothing lasts.
   { name: 'fling lands', on: true, at: '9.3+', x: 1095, y: 628, deep: 0, turn: 0, holds: '9.4', back: '9.4+', blow: { dust: { reach: 120 }, rocks: { count: 4, large: { count: 0, size: [28, 38] } } } },
   // Knock 1, the first slam (on the middle slab), under the middle of the sole's print: the floor gives from the whole frame the sole is on him
-  // (`after` -1 brings the row's start to that frame) and the foot stands in the hole until it lifts on 10.4.
+  // (`after` -1 brings the row's start to that frame; below 0 only the dip starts early, its rocks and dust stay on the cue's own frame) and the
+  // foot stands in the hole until it lifts on 10.4.
   { name: 'slam', on: true, at: '10.2+', after: -1, x: 1000, y: 612, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
   // Knock 2, the three rockets, a beat apart: the first drives him flat where he stands on 11.2, the second takes him on 11.3 where the first left him, at (914,584.5), and knocks him
   // along (rocks and dust only, `deep` 0). The third takes him in the air on 11.4, carries him three frames and goes into the floor at (731,410): the
@@ -1048,7 +1049,8 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
-  { name: 'stamped flat', on: true, at: '32.4+', x: 444, y: 561, deep: 14, turn: 0.5, holds: '33.2+', back: '33.3' },
+  // The slam of 32.4+ drives him down under the sole: his slab is down on the contact's own frame, as deep as under the first slam, and stays down.
+  { name: 'stamped flat', on: true, at: '32.4+', after: -1, x: 444, y: 561, deep: 22, turn: 0.5, holds: '33.2+', back: '33.3' },
   { name: 'heaved off', on: true, at: '33.2+', x: 444, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
   { name: 'plate lands', on: true, at: '33.4', after: 18, x: 680, y: 1010, deep: 0, turn: 0, holds: '34.1', back: '34.2', blow: { dust: { reach: 60 }, rocks: false } },
   { name: 'stamp', on: true, at: '33.4+', x: 484, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
@@ -1059,6 +1061,10 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'through pillar 6', on: true, at: '37.4', x: 1397, y: 722, deep: 0, turn: 0, holds: '37.4+', back: '38.1', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
   { name: 'leans back, left hind', on: true, at: '37.4+', x: 1395, y: 914, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'leans back, right hind', on: true, at: '37.4+', x: 1381, y: 528, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
+  // BAR 38. He dives over the machine and comes down on his feet at (1470,640) on the frame after 38.2: dust there, no rock. His hop on the spot lands
+  // on 38.4: a small puff.
+  { name: 'he lands from the dive', on: true, at: '38.2', after: 1, x: 1470, y: 640, deep: 0, turn: 0, holds: '38.3', back: '38.3+', blow: { dust: { reach: 100 }, rocks: false } },
+  { name: 'his hop lands', on: true, at: '38.4', x: 1470, y: 640, deep: 0, turn: 0, holds: '38.4+', back: '39.1', blow: { dust: { reach: 50 }, rocks: false } },
   // The crater of 40.4+: the wound is the wreck helper's; the room gives the dip, the rocks and the dust.
   { name: 'crater', on: true, at: '40.4+', x: 1283, y: 771, deep: 18, turn: 0.5, holds: '41.1+', back: '41.3' },
   // He comes down on 42.1 beside where he rose and slides to it: flat floor there (MEASURED on the wreck's side),
@@ -1311,7 +1317,7 @@ export function roomBlowsAt(blows: readonly RoomBlow[], n: number): { rings: Roo
 }
 // The blows of the 55-bar cut's own list: none. (The 53-bar cut's lists stand with its rows.) With none, nothing of this film changes.
 export const ROOM_BLOWS: readonly RoomBlow[] = [
-  ...ROOM_DRIVES.filter((d) => d.on && d.blow !== false).map((d) => ({ ...(d.blow || {}), at: exact(d.at) + (d.after ?? 0), x: d.x, y: d.y })),
+  ...ROOM_DRIVES.filter((d) => d.on && d.blow !== false).map((d) => ({ ...(d.blow || {}), at: exact(d.at) + Math.max(0, d.after ?? 0), x: d.x, y: d.y })),
   ...(ROOM_PIN.on ? ((P: typeof ROOM_PIN, foot = PILLARS.find((p) => p.id === P.id)!): RoomBlow[] => [
     { at: exact(P.dust.at), x: foot.x, y: foot.y, rocks: false, dust: { top: P.dust.top, drops: P.dust.drops, from: P.dust.from, reach: P.dust.reach, wide: P.dust.wide, lasts: P.dust.lasts } },
     { at: exact(P.chips.at), x: foot.x, y: foot.y, dust: { top: P.dust.top, drops: P.dust.drops, from: P.dust.from, reach: P.dust.reach, wide: P.dust.wide, lasts: P.dust.lasts },

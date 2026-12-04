@@ -164,7 +164,7 @@ describe('the room on the cut of 53 bars', () => {
     const rows: [string, number, number, string, string][] = [['30.3', 1048.5, 568, '31.3', '32.1'], ['32.4+', 444, 561, '33.2+', '33.3'], ['33.4+', 484, 561, '34.1', '34.2']]
     for (const [cue, x, y, holds, back] of rows) {
       const slab = room.roomDriven(x, y, 12, 0.5).slab
-      expect(room.roomSlabsAt(first(cue) - 1), `flat before ${cue}`).toBeUndefined()
+      expect(room.roomSlabsAt(first(cue) - (cue === '32.4+' ? 2 : 1)), `flat before ${cue}`).toBeUndefined()
       expect(heightAt(room.roomSlabsAt(first(cue) + 3), slab, x, y), `down on ${cue}`).toBeLessThan(-10)
       expect(heightAt(room.roomSlabsAt(first(holds) - 1), slab, x, y), `held to ${holds}`).toBeLessThan(-10)
       expect(room.roomSlabsAt(first(back) + 1), `flat by ${back}`).toBeUndefined()
@@ -201,6 +201,21 @@ describe('the room on the cut of 53 bars', () => {
     expect(heightAt(held, right, 1381, 528)).toBeLessThan(-10)
     expect(room.roomSlabsAt(first('37.4+') - 1)).toBeUndefined()
     expect(room.roomSlabsAt(first('38.1+') + 1)).toBeUndefined()
+  })
+
+  it('both slams: the slab is down on the contact frame and the dust starts on that frame, not before; his landings of bar 38 raise dust', () => {
+    const rings = (frame: number) => room.roomDustAt(frame)?.rings ?? []
+    const at = (frame: number, x: number, y: number) => rings(frame).some((r) => r.x === x && r.y === y)
+    expect([at(613, 1000, 612), at(614, 1000, 612)]).toEqual([false, true])
+    expect(clock.at('32.4+')).toBe(3186)
+    const slab = room.roomDriven(444, 561, 22, 0.5).slab
+    expect(room.roomSlabsAt(3185)).toBeUndefined()
+    expect(heightAt(room.roomSlabsAt(3186), slab, 444, 561)).toBeLessThan(-15)
+    expect(heightAt(room.roomSlabsAt(clock.at('33.2+') - 1), slab, 444, 561)).toBeLessThan(-21)
+    expect([at(3185, 444, 561), at(3186, 444, 561)]).toEqual([false, true])
+    expect(clock.at('38.2')).toBe(3800)
+    expect([at(3800, 1470, 640), at(3801, 1470, 640)]).toEqual([false, true])
+    expect(at(clock.at('38.4'), 1470, 640)).toBe(true)
   })
 
   it('the seesaw of 16.3: the upper end of the middle slab dips, the far end lifts, and it is held to the slam of 17.1', () => {
