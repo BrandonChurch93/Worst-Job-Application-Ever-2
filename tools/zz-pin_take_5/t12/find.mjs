@@ -73,9 +73,13 @@ export const roundOne = (H, K) => {
   const tSign = H.tSteelOut - P.steelLate / fps
   const stub = { ...H, legs: [], notes: [], name: () => {} }
   let calls = 0
+  const sets = process.env.FINDSETS ? new Set(JSON.parse(process.env.FINDSETS)) : null
   for (const steelLate of list('late', [P.steelLate])) for (const steelSpeed of list('speed', [P.steelSpeed])) for (const steelAim of list('aim', [P.steelAim])) for (const kickBackSpeed of list('back', [P.kickBackSpeed])) for (const kickAgain of list('again', [P.kickAgain])) for (const glanceAgain of list('glance', [P.glanceAgain])) {
-    calls++
     const one = { steelLate, steelSpeed, steelAim, kickBackSpeed, kickAgain, glanceAgain }
+    // (where a list of sets is given only those are read: the sets of an earlier find that held a clap)
+    if (sets && !sets.has(Object.values(one).join('|'))) continue
+    calls++
+    if (calls % 5 === 0) console.error('set', calls, 'rows', rows.length)
     let X
     try { X = upTo({ ...stub, P: { ...P, ...one }, tSteelOut: tSign + steelLate / fps, hook: (x) => x }, K) } catch (err) { bar('round one: ' + String(err.message).replace(/-?\d+(\.\d+)?/g, '#').slice(0, 60)); continue }
     const { a2, s2, t3, t4, left, his } = X
@@ -162,8 +166,8 @@ export const roundOne = (H, K) => {
             const he = [{ t: tC, p: h, v: out, acc: [0, g] }, { t: tC + next.T, p: next.p, v: down, acc: [0, g] }, { t: tOn, p: fall.p, v: [0, 0], acc: [0, 0] }]
             // each way's nearest to him; then the pair of ways that is off the table soonest with the two balls never meeting again
             const clear = (wy, first) => { let gap = 9; const l = [first, ...wy.legs]; for (let t = tC + 2 / fps; t < Math.min(wy.gone, tOn + 12 / fps); t += 1 / 240) gap = Math.min(gap, len(sub(on(he, t), on(l, t)))); return gap }
-            const k1 = w1.map((x) => ({ ...x, gap: clear(x, { t: tC, p: p1, v: o1, acc: [0, g] }) })).filter((x) => x.gap >= 1).sort((x, y) => x.gone - y.gone).slice(0, 12)
-            const k2 = w2.map((x) => ({ ...x, gap: clear(x, { t: tC, p: p2, v: o2, acc: [0, g] }) })).filter((x) => x.gap >= 1).sort((x, y) => x.gone - y.gone).slice(0, 12)
+            const near = (ws, first) => { const k = []; for (const x of ws.sort((x, y) => x.gone - y.gone)) { const gap = clear(x, first); if (gap >= 1) k.push({ ...x, gap }); if (k.length === 12) break } return k }
+            const k1 = near(w1, { t: tC, p: p1, v: o1, acc: [0, g] }), k2 = near(w2, { t: tC, p: p2, v: o2, acc: [0, g] })
             let best = null
             for (const f1 of k1) for (const f2 of k2) {
               const late = Math.max(f1.gone, f2.gone)

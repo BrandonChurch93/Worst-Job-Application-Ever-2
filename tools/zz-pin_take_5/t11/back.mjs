@@ -146,7 +146,7 @@ export const back = (C, tDoor1) => {
     // (drawn fast at first and slowing into the cocked stand, so that most of the draw is on the first pictures after the cut)
     tracks.plunger.push({ t: tDrawn - wait2, a: [0, (2 * pull2) / P.pull / wait2, -pull2 / P.pull / (wait2 * wait2)] })
     if (tDrawn < tLaunch2 - 1e-9) tracks.plunger.push({ t: tDrawn, a: [pull2 / P.pull] })
-    if (tLaunch2 < tFace2 - 1e-9) name('launch.2', tLaunch2, 'cue', 'plunger')
+    // (a release before the catch has no name: it falls between pictures; the plunger's track carries it)
     name('cupCatch.2', tFace2, 'blow', 'plunger')
     legs.push({ t: tCup2, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup2, a: [0, vCup, 0] }, { t: tFace2, a: [P.housingRest] }] })
   } else {
