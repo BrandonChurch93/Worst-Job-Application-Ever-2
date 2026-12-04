@@ -40,6 +40,11 @@ const many = (stem: string): number[] => NAMES.filter((x) => x.name.startsWith(s
 
 // ───────────────────────────── the measures (frames at 60 a second, levels 0 to 1) ─────────────────────────────
 export const LIGHT = {
+  // The room's own light on the table (the website's light of the old table's anchors): `dark` while every board is out, so the dark is a place and
+  // never black (the cup, the lane and the plate are found), `lit` once the boards are lit; between the two by how lit the table is.
+  room: { dark: 0.2, lit: 0.05 },
+  // The dark at the cup: a low cool light with no body over the plunger cup while the table is dark, so the cup he sits in is found.
+  cup: { power: 1.2, reach: 3.5, lift: 1.6, colour: [0.55, 0.66, 0.9] as RGB },
   // A bank waking: it comes up over `rise` frames and throws a burst that dies over `burst` frames.
   wake: { rise: 5, burst: 14, flash: 0.55 },
   // The Office in the storm: each frame its lamps stand between `low` and 1; one frame in `dip` they fall to `deep`. After the storm they are left at `left`.
@@ -51,7 +56,8 @@ export const LIGHT = {
   // The plate Unemployment Office: its light, and the flash at each plunk dying over `fall` frames.
   plate: { power: 1.5, reach: 2.6, lift: 0.7, flash: 2.4, fall: 14 },
   // The lamp over HQ's revolving door: its light, the spike on the frame it changes (red at the strike, lit alone, gold at the blow) dying over `fall` frames.
-  door: { power: 1.7, reach: 2.4, lift: 1.7, spike: 1.3, fall: 10, gold: 2.2 },
+  // It flashes again on the throw's own frame (rulings 4, J).
+  door: { power: 1.7, reach: 2.4, lift: 1.7, spike: 1.3, fall: 10, gold: 2.2, thrown: 1.6 },
   // HQ's gold: the light on its front.
   gold: { power: 1.4, reach: 3.4, lift: 2.6, flood: 2.6 },
   // A bank bursting on under the flight: its burst dies over `fall` frames.
@@ -93,6 +99,8 @@ export interface Lights {
   flash: Triple
   /** The dark's level for the effects kit's mark, 0 (all lit) to 1 (all out). */
   dark: number
+  /** The room's own light on the table, 0 to 1: the level the dark is set by. */
+  room: number
   /** The plate Unemployment Office's light: 1 lit, over 1 at a flash. */
   plate: number
   /** The lamp over HQ's revolving door. */
@@ -146,7 +154,7 @@ const doorLampAt = (n: number): Lamp1 => {
   if (n >= f('doorLit')) return { level: spike(f('doorLit')), colour: STREET_RED }
   if (n >= f('lampsOut')) return { level: 0, colour: STREET_RED }
   // Red on the strike's own frame (T30, point 3).
-  if (n >= f('doorStrike')) return { level: spike(f('doorStrike')), colour: STREET_RED }
+  if (n >= f('doorStrike')) return { level: spike(f('doorStrike')) + LIGHT.door.thrown * fall(n, f('doorThrow'), LIGHT.door.fall), colour: STREET_RED }
   return { level: ease((n - f('lampCorporate') + 1) / LIGHT.wake.rise), colour: CORPORATE_WHITE }
 }
 const hqGoldAt = (n: number): number => {
@@ -193,6 +201,7 @@ export function lightsAt(n: number): Lights {
     banks,
     flash,
     dark: clamp(1 - Math.max(...banks)),
+    room: LIGHT.room.lit + (LIGHT.room.dark - LIGHT.room.lit) * clamp(1 - Math.max(...banks)),
     plate: plateAt(n) * (j.on ? j.banks[2] : 1),
     doorLamp: { level: door.level * strobe, colour: door.colour },
     hqGold: hqGoldAt(n) * strobe,
@@ -203,8 +212,9 @@ export function lightsAt(n: number): Lights {
   }
 }
 
-/** What a table cell may hand the old table's drawing (movingShapes' `glow`): the three boards' levels on the frame. `all` does not need it. */
+/** What a table cell may hand the old table's drawing (movingShapes' `glow` and `website`): the three boards' levels and the room's own light on the frame. `all` sets both itself and does not need them. */
 export const tableLevels = (n: number): Triple => lightsAt(n).banks
+export const roomLevel = (n: number): number => lightsAt(n).room
 
 // ───────────────────────────── putting it on the draw list ─────────────────────────────
 const TIERS = ['corporate', 'office', 'street'] as const
@@ -238,14 +248,14 @@ const CHASE_LAMPS: string[][] = [
 ]
 
 // The boards' general light, each board its own: the anchors of the old table's lights carry it ([general, website, flash, red, blue]).
-// The website's own light (the second number) is the table cell's and is left as it is.
-function general(out: DrawList, banks: Triple, flash: Triple, red: number): void {
+// The second number is the room's own light: the level the dark is set by.
+function general(out: DrawList, banks: Triple, flash: Triple, red: number, room: number): void {
   for (const s of out) {
     if (s.part !== 'table-lights' || s.kind !== 'anchor' || !s.v) continue
     const k = (TIERS as readonly string[]).indexOf(s.id.slice(s.id.lastIndexOf('.') + 1))
     const g = k < 0 ? Math.max(...banks) : banks[k]!
     const idle = k === 2 ? g * BEACON_IDLE : 0
-    s.v = [g, s.v[1] ?? 1, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
+    s.v = [g, room, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
   }
 }
 // The lamps and inserts through the effects kit; the anchors are kept from it, for `general` sets them board by board.
@@ -263,6 +273,12 @@ function scale(out: DrawList, by: Triple, flash: Triple = NONE, red = 0): void {
 }
 
 // ───────────────────────────── the lights with no lamp of the old table ─────────────────────────────
+// The plunger cup is where the path has him on `lampPlate`: he sits in it then.
+function cupLight(out: DrawList, n: number, dark: number): void {
+  if (dark <= 0 || n >= f('lampCorporate') + LIGHT.wake.rise) return
+  const c = ballAt(f('cupCatch'))
+  light(out, 'cup', c.x - 0.4, c.y - 0.5, px(c.z + LIGHT.cup.lift), LIGHT.cup.power * dark, LIGHT.cup.colour, LIGHT.cup.reach)
+}
 function plateLight(out: DrawList, level: number): void {
   light(out, 'plate', PLATE.x, PLATE.y, top(out, 'drain.plate', px(floorZ(2)) + 24) + px(LIGHT.plate.lift), LIGHT.plate.power * level, STREET_SODIUM, LIGHT.plate.reach)
 }
@@ -307,7 +323,7 @@ function chaseLamps(out: DrawList, step: number): void {
 }
 
 // ───────────────────────────── THE CALLS ─────────────────────────────
-/** THE WHOLE LIGHT OF THE FRAME. One line in a table cell, after the table has drawn. It is right whatever levels the cell drew the table with. */
+/** THE WHOLE LIGHT OF THE FRAME. One line in a table cell, after the table has drawn. It is right whatever levels the cell drew the table with: the lamps, each board's general light and the room's own light are set here. */
 export function all(out: DrawList, n: number): void {
   const l = lightsAt(n)
   // Every lamp back to full, so the answer does not hang on what the cell handed the old table.
@@ -316,8 +332,9 @@ export function all(out: DrawList, n: number): void {
   const share = (most > 0 ? l.banks.map((b) => b / most) : NONE) as Triple
   bank(out, l.dark > 0 ? share : l.banks, l.flash)
   if (l.dark > 0) fx.dark(out, { level: l.dark, keep: ANCHORS })
-  general(out, l.banks, l.flash, l.houseRed * (most > 0 ? 1 : 0))
+  general(out, l.banks, l.flash, l.houseRed * (most > 0 ? 1 : 0), l.room)
   chaseLamps(out, l.chase)
+  cupLight(out, n, l.dark)
   plateLight(out, l.plate * (l.chase < 0 ? 1 : l.chase === 2 ? 1.5 : 0.7))
   doorLight(out, l.doorLamp)
   goldLight(out, l.hqGold)
@@ -332,6 +349,7 @@ export function darkTable(out: DrawList, n: number): void {
   if (n >= f('lampCorporate') + LIGHT.wake.rise) return
   const w = wakeAt(n)
   fx.dark(out, { level: 1 - Math.max(...w.banks), keep: [...ANCHORS, ...out.filter((s) => s.id.startsWith('lamp.') || s.id.startsWith('insert.')).map((s) => s.id)] })
+  cupLight(out, n, 1 - Math.max(...w.banks))
 }
 /** THE FOUR BANKS WAKING from the bottom up: the plate (`lampPlate`), the Street (`lampStreet`), the Office (`lampOffice`), Corporate with HQ's gold and the lamp over its door (`lampCorporate`). */
 export function wake(out: DrawList, n: number): void {
