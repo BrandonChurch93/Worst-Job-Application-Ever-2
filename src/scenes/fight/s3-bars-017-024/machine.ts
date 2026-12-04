@@ -3,7 +3,7 @@ import type { Where } from '../contract'
 import { HIT, HULL, LEFT, OLD, SPEAR, act, along, type Stance, type Stand, type Way } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 
-// FIGHT SCENE, THE WALK UP AND THE WAKING, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v2.md.
+// FIGHT SCENE, THE WALK UP AND THE WAKING, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
 const WAY: Way = [['17.1', 916, 556], ['18.2', 916, 556], ['18.3', 792, 547], ['18.4', 668, 538], ['19.1', 545, 529], ['23.3+', 545, 529], ['23.4', 700, 535]]
 const NOTCHES = ['20.1', '20.2', '20.3', '20.4'] as const
 const FALLS = SPEAR.lands - SPEAR.wound

@@ -3,19 +3,19 @@ import type { Where } from '../contract'
 import { HIT, HULL, LEFT, OLD, act, along, beam, burst, ease, first, rearThenSlam, type Stance, type Stand, type Way } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 
-// FIGHT SCENE, ROUND ONE, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v2.md.
+// FIGHT SCENE, ROUND ONE, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
 const WAY: Way = [['9.1', 1150, 560], ['15.3', 1150, 560], ['15.4', 1040, 565], ['16.4', 1040, 565], ['17.1', 916, 556]]
-// The foot of the swept beam: the horseshoe of the old channel from its left end to its right (the director's pick of 1:57 AM, December 4).
-const SWEPT: Way = [['13.2', 601, 149], ['13.3', 577, 352], ['13.4', 382, 679], ['14.1', 824, 1037], ['14.2', 1390, 959], ['14.2+', 1523, 376]]
+// The foot of the swept beam: the horseshoe of the old channel from its left end to its right (the director's ruling of 2:04 AM, December 4: five beats).
+const SWEPT: Way = [['13.2', 601, 149], ['13.2+', 601, 149], ['13.3', 456, 293], ['13.4', 382, 679], ['14.1', 824, 1037], ['14.2', 1390, 959], ['14.2+', 1453, 681], ['14.3', 1523, 376]]
 const round = (a: number): number => (a < -Math.PI / 2 ? a + 2 * Math.PI : a)
 
 const stance = (n: number): Stance => {
   const p = along(n, WAY)
   const to = along(n, SWEPT)
   const aim = round(Math.atan2(to.y - p.y, to.x - p.x))
-  const up = ease(ramp(n, '13.1', '13.2')) * (1 - ease(ramp(n, '14.2+', '14.4')))
+  const up = ease(ramp(n, '13.1', '13.2')) * (1 - ease(ramp(n, '14.3', '14.4')))
   const heading = LEFT + (aim - LEFT) * ease(ramp(n, '13.1', '13.2')) * (1 - ease(ramp(n, '15.2+', '15.4')))
-  const fires = within(n, '13.2', '14.2+')
+  const fires = within(n, '13.2', '14.3')
   const rage = n < at('13.1+') ? ramp(n, '13.1', '13.1+') : 1 - ramp(n, '13.1+', '13.2')
   const old = fires ? OLD.calm : first(
     HIT.swipe(n, '10.4'),
