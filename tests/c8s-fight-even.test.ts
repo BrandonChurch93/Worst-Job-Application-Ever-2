@@ -158,14 +158,26 @@ describe('the hero under the second clock of the fight scene, bars 21 to 32', ()
     const s = at('32.4+')
     expect(typeof EVEN_OWN_SOLE).toBe('boolean')
     const tenth = (v: readonly number[]): number[] => v.map((x) => Math.round(x * 10) / 10)
-    expect([s - 1, s, s + 1, at('33.1')].map((n) => tenth(evenSoleStandIn(n)))).toEqual([[478.9, 516.1, 117.8], [470.1, 527.4, 89], [443.5, 561.4, 2.9], [443.5, 561.4, 2.9]])
-    // he is off the floor on 32.3 and goes in one line, to the right and down the page, low: from the thirteenth frame his middle is 80 to 92 up
-    expect(p3(heroEvenPoints(at('32.3') + 1)!.feet)[2]).toBeGreaterThan(0)
-    for (let n = at('32.3') + 1; n <= s; n++) {
+    expect([s - 1, s, s + 1, at('33.1')].map((n) => tenth(evenSoleStandIn(n)))).toEqual([[478.9, 516.1, 117.8], [470.1, 527.4, 89], [454, 548, 36], [454, 548, 36]])
+    // 32.3 the wind-up: he is in a crouch on the floor from the beat to 32.4, low, and never still for twelve frames together
+    let still = 0
+    for (let n = at('32.3'); n <= at('32.4'); n++) {
+      expect(p3(heroEvenPoints(n)!.feet)[2], `frame ${n}`).toBeCloseTo(0, 6)
+      expect(spot(n)[2], `frame ${n}`).toBeLessThan(50)
       const a = spot(n), d = spot(n - 1)
+      still = Math.hypot(a[0] - d[0], a[1] - d[1], a[2] - d[2]) < 0.05 ? still + 1 : 0
+      expect(still, `frame ${n}`).toBeLessThan(12)
+    }
+    // 32.4 the dart: off the floor on the frame after the beat, one line to the right and down the page at one pace, 22 to 27 pixels a frame
+    // along the floor, low: from its fourth frame his middle is 80 to 92 up
+    expect(p3(heroEvenPoints(at('32.4') + 1)!.feet)[2]).toBeGreaterThan(0)
+    for (let n = at('32.4') + 1; n <= s; n++) {
+      const a = spot(n), d = spot(n - 1), pace = Math.hypot(a[0] - d[0], a[1] - d[1])
       expect(a[0], `frame ${n}`).toBeGreaterThan(d[0])
       expect(a[1], `frame ${n}`).toBeGreaterThan(d[1])
-      if (n >= at('32.3') + 13) { expect(a[2], `frame ${n}`).toBeGreaterThan(80); expect(a[2]).toBeLessThan(92); expect(Math.hypot(a[0] - d[0], a[1] - d[1]), `frame ${n}`).toBeLessThan(12) }
+      expect(pace, `frame ${n}`).toBeGreaterThan(22)
+      expect(pace, `frame ${n}`).toBeLessThan(27)
+      if (n >= at('32.4') + 4) { expect(a[2], `frame ${n}`).toBeGreaterThan(80); expect(a[2]).toBeLessThan(92) }
     }
     const slam = strikeRows({ contact: s, body: (n) => [spot(n)], striker: (n) => p3(evenSole(n)) }), w = strikeVerdict(slam)
     expect(slam[3]!.gap).toBeLessThan(1e-6)
@@ -175,7 +187,8 @@ describe('the hero under the second clock of the fight scene, bars 21 to 32', ()
     // width, on the floor; and he does not move from there to the bar line of 33
     const down = evenSole(s + 1), hands = heroEvenLimb(s + 1, 'hands')!
     expect(Math.hypot(hands[0] - down[0], hands[1] - down[1])).toBeLessThan(1e-6)
-    expect(hands[2]).toBeGreaterThanOrEqual(down[2])
+    // the sole rests ON his hands: on every frame of the pin the middle between them is at the sole's height, to the half pixel
+    for (let n = s + 1; n < at('33.1'); n++) expect(Math.abs(heroEvenLimb(n, 'hands')![2] - Math.max(36, evenSole(n)[2])), `frame ${n}`).toBeLessThan(0.5)
     expect(Math.abs(spot(s + 1)[0] - down[0])).toBeLessThan(27)
     expect(spot(s + 1)[2]).toBeLessThan(25)
     expect(heroEvenAt(s + 1)!.pose.ground).toBe(0)

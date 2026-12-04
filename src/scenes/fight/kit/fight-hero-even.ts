@@ -13,7 +13,8 @@
 // BARS 31 AND 32 are new keys too: he runs up the page through the falling rockets, swerves past one hole and leaps the next as it opens, comes
 // down on the fallen top of pillar 1 on 31.3 and turns; on 31.4 he crosses his forearms and springs back off it, the thirteenth rocket bursts on
 // them on 31.4+ and he is gone backward through pillar 0 on 32.1; he lies in the dust, is on a knee on 32.2 and standing on 32.2+; on 32.3 he
-// leaps low at the machine, its sole meets his back in the air on 32.4+ and on the next frame he is flat under it, pinned to the bar line of 33.
+// crouches, on 32.4 he darts low at the machine, its sole meets his back in the air on 32.4+ and on the next frame he is flat under it, his
+// hands against the sole, pinned to the bar line of 33.
 //
 // WHO AIMS AT WHOM, as ever: whoever strikes aims at the other; the struck one reads nobody. In bars 29 and 30 every blow is his and his place
 // is found from a point of the machine (`evenHull`, below): the machine's own function where its owner's kit file is in the tree, and where it
@@ -91,8 +92,8 @@ const on = (when: When, b: readonly [number, number, number]): V3 => evenHull(fo
 
 // ---- THE MACHINE'S FOOT of bar 32 (the same way: its own function where its kit file is in the tree, a stand-in set to its measures where not) ----
 // The middle of the sole of its right forefoot: it waits up over the floor, comes down in one frame onto his back in the air on 32.4+, and on the
-// frame after it is down, 26 pixels left and 34 down the page of where it met him. It stays down to the bar line of 33.
-const SOLE = { waits: [478.9, 516.1, 117.8], meets: [470.1, 527.4, 89], lands: [443.5, 561.4, 2.9] } as const
+// frame after it is down on his hands, 16 pixels left and 21 down the page of where it met him, 36 up. It rests there to the bar line of 33.
+const SOLE = { waits: [478.9, 516.1, 117.8], meets: [470.1, 527.4, 89], lands: [454, 548, 36] } as const
 /** STAND-IN: the middle of the sole of its right forefoot on the page (x, y, pixels over the floor) at a frame of bar 32. */
 export function evenSoleStandIn(frame: number): V3 {
   const c = at('32.4+'), a = frame <= c ? SOLE.waits : SOLE.meets, b = frame <= c ? SOLE.meets : SOLE.lands, t = unit(frame <= c ? frame - (c - 1) : frame - c)
@@ -175,7 +176,7 @@ const BRACED: Partial<StandPose> = { hip: [-3, 16], lean: -0.3, hands: [[18, 37,
 const SPRUNG: Partial<StandPose> = { ...BRACED, feet: [[-18, 9], [8, 7]], pitch: [0.5, 0.3] }
 // Under the sole, on his back in his upright plane: both hands and one shoe against it, as in the pin of the 55-bar cut.
 const press = (hand: number, shoe: number, mid: number, deep: number, shake = 1): Partial<StandPose> => ({ hands: [[mid - 7, hand, deep], [mid + 7, hand - 2, deep]], feet: [[24, shoe], [40, 4]], strain: 1, tremble: shake })
-const PIN_LOW = 36 // the least height of his hands under the landed sole, pixels: the sole cannot be lower than his body is thick
+const PIN_LOW = 36 // the least height of his hands under the landed sole, pixels: the sole rests on them and cannot be lower than his body is thick
 
 function bars31and32(k: Laid, stood: readonly [number, number]): void {
   // 31.1 THE RUN, up the page through the falling rockets: a stride every six frames. He is off before the one at (408,674) bursts behind him on
@@ -213,22 +214,27 @@ function bars31and32(k: Laid, stood: readonly [number, number]): void {
   k.put('32.2', 'kneel', up[0], up[1], 0, 1, 'smooth')
   k.held(4)
   k.put('32.2+', 'guard', up[0], up[1], 0, 1, 'smooth')
-  k.hold(['32.3', -7])
-  // 32.3 he leaps out of the dust in one line at the machine, low: he is off the floor on the beat and holds his height to the sole.
+  k.hold(['32.3', -8])
+  // 32.3 THE WIND-UP: he is down in a crouch on the beat, sinks back on his heels and coils forward, never still, to 32.4.
   const met = evenSole(at('32.4+')), f = k.feetFor('fly', 1, 'middle', met)
-  k.put(['32.3', -1], 'crouch', up[0], up[1], 0, 1, 'smooth')
-  k.put(['32.3', 12], 'fly', up[0] + (f[0] - up[0]) * 0.16, up[1] + (f[1] - up[1]) * 0.16, f[2] * 0.85, 1, 'in', { lean: -0.9 })
+  k.put('32.3', 'crouch', up[0], up[1], 0, 1, 'smooth')
+  k.put(['32.3', 13], 'crouch', up[0] - 8, up[1], 0, 1, 'smooth', { hip: [-8, 13], lean: -0.12, stretch: 0.9 })
+  k.put('32.4', 'crouch', up[0] + 4, up[1], 0, 1, 'smooth', { hip: [4, 14], lean: -0.7, stretch: 0.92 })
+  // 32.4 THE DART: he leaves the floor on the frame after the beat and goes in one line at the machine, low, at one pace, to the sole.
+  const dart = fo('32.4+') - fo('32.4'), part = 4 / dart
+  k.put(['32.4', 4], 'fly', up[0] + 4 + (f[0] - up[0] - 4) * part, up[1] + (f[1] - up[1]) * part, f[2] * 0.9, 1, 'line', { lean: -1.1 })
   // 32.4+ THE SLAM: the sole meets his back in the air, his middle on the sole's middle on that frame.
   k.put('32.4+', 'fly', f[0], f[1], f[2], 1, 'line')
   took('32.4+', 'sole', met)
   // On the frame after he is flat on the floor under the landed sole, on his back, his point still toward the machine, both hands and one shoe
-  // against the sole: his hands are over his hips, where the sole's middle is, his point and his shoes out either side of it. Pinned so to the bar line of 33.
-  const down = evenSole(at('32.4+') + 1), hand = Math.max(PIN_LOW, down[2]) / SCALE
-  const flat: Partial<StandPose> = press(hand, hand - 6, 0, -3, 0.6)
-  const p = k.feetFor('pressUp', -1, 'hands', [down[0], down[1], hand * SCALE], flat)
-  k.put(['32.4+', 1], 'pressUp', p[0], p[1], 0, -1, 'line', { ...flat, stretch: 0.9 })
-  k.put(['32.4+', 4], 'pressUp', p[0], p[1], 0, -1, 'out', { ...flat, stretch: 0.96 })
-  k.hold('33.1')
+  // against the sole: his hands are over his hips, where the sole's middle is, his point and his shoes out either side of it. Pinned so to the
+  // bar line of 33: he does not move, and on every second frame his hands are set to the height the sole rests at on that frame.
+  const pinned = (n: number): Partial<StandPose> => { const hand = Math.max(PIN_LOW, evenSole(n)[2]) / SCALE; return press(hand + 1, hand - 6, 0, -3, 0.6) }
+  const first = at('32.4+') + 1, down = evenSole(first)
+  const p = k.feetFor('pressUp', -1, 'hands', [down[0], down[1], Math.max(PIN_LOW, down[2])], pinned(first))
+  k.put(['32.4+', 1], 'pressUp', p[0], p[1], 0, -1, 'line', { ...pinned(first), stretch: 0.9 })
+  for (let n = first + 2; n < at('33.1'); n += 2) k.put(['32.4+', n - at('32.4+')], 'pressUp', p[0], p[1], 0, -1, 'line', { ...pinned(n), stretch: 0.96 })
+  k.put('33.1', 'pressUp', p[0], p[1], 0, -1, 'line', { ...pinned(at('33.1')), stretch: 0.96 })
 }
 
 const KEYS: readonly Key[] = lay(evenHull, (k) => bars31and32(k, bars29and30(k)), at)
