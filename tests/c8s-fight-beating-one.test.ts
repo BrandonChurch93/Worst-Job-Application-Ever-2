@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1/index'
 import { at } from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
-import { MEETS, SHED, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
+import { LEG } from '../src/boss/look1/numbers'
+import { MEETS, OLD, SHED, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
 import { ROUND_ONE, bound53, parts, roundOne, type Tell } from '../src/scenes/fight/kit/machine-beating'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 
@@ -82,7 +83,9 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     const leant = one.stance(at(S.rises)).states?.tip
     expect(Math.hypot(leant?.[0] ?? 0, leant?.[1] ?? 0)).toBeGreaterThan(0.1)
     expect(one.stance(at(S.walks[1])).states?.tip).toBeUndefined()
-    expect(one.stance(at(S.rises) + 8).states?.tip).toBeUndefined()
+    const after = one.stance(at(S.rises) + 8).states?.tip
+    expect(after?.[0] ?? 0).toBeLessThanOrEqual(0)
+    expect(Math.abs(after?.[1] ?? 0)).toBeLessThan(1e-9)
   })
   it('it stands at home through the press and on the stand of the slam from the beat the foot waits', () => {
     const home = one.stand(at(ROUND_ONE.press.dips))
@@ -343,6 +346,28 @@ describe('the beating, round one: what moves the hull where it stands', () => {
     const a = foot(hit), b = foot(lift)
     expect(Math.hypot(a.x - b.x, a.y - b.y, a.low - b.low)).toBeLessThan(0.01)
     expect(leant(at(S.lifts[1]))).toBeNull()
+  })
+  it('as the slam foot rises the hull rears back onto its hind legs, never easing, whole from the top of the rise through the fall and level on the blow: every shin ends on its ankle on every frame from the rise to the blow, and before the fall the knee of the hind leg on the side of the foot never turns 6 degrees or more in a frame', () => {
+    const up = at(S.rises), hit = at(S.lands), G = S.gives!, rows = S.weighs!, free = at(rows[rows.length - 1]![0])
+    const end = new THREE.Vector3(), ankle = new THREE.Vector3(), a = new THREE.Quaternion(), b = new THREE.Quaternion()
+    const part = (name: string): THREE.Object3D => f.look.object.getObjectByName(name)!
+    let was: number | null = null
+    for (let n = up; n <= hit; n++) {
+      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true)
+      for (let i = 0; i < 4; i++) {
+        const foot = part(`foot.${i}`)
+        end.set(LEG.b, 0, 0).applyMatrix4(part(`shin.${i}`).matrixWorld)
+        ankle.copy(foot.position).setZ(foot.position.z + LEG.ankle).applyMatrix4(foot.parent!.matrixWorld)
+        expect(end.distanceTo(ankle)).toBeLessThan(0.5)
+      }
+      part('thigh.3').getWorldQuaternion(a); part('shin.3').getWorldQuaternion(b)
+      const bend = (a.angleTo(b) * 180) / Math.PI
+      if (was !== null && one.old(n)! <= OLD.rear(1)) expect(Math.abs(bend - was)).toBeLessThan(6)
+      was = bend
+      if (n > free && n < hit) expect(leant(n)!.fore).toBeLessThanOrEqual((leant(n - 1)?.fore ?? 0) + 1e-9)
+      if (n < hit && one.old(n)! >= OLD.rear(1)) expect(leant(n)!.fore).toBeCloseTo(-G[0], 6)
+    }
+    expect(leant(hit)).toBeNull()
   })
   it('the hull rocks from the frame after the swing of the lid and on no frame before: tail down first, then nose down, then level', () => {
     const off = at(Q.glass) + Q.swing.length - 1, [back, , frames] = Q.rocks!
