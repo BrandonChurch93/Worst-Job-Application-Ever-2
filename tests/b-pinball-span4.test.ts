@@ -59,6 +59,17 @@ describe('the pinball take, from the first click to the kick back', () => {
     expect((home.t - sign.t) * take.fps).toBeCloseTo(plan.signHome.v, 2)
   })
 
+  it('is knocked down the page by the steel ball\'s glancing blow: no stand, the steel ball home before he lands, the save within 30 frames', () => {
+    const hit = frameOf('steelHit')
+    expect(frameOf('steelHome')).toBeLessThan(frameOf('flipperOn'))
+    expect(frameOf('click2') - hit).toBeLessThanOrEqual(30)
+    for (let n = hit + 1; n < frameOf('click2'); n++) {
+      expect(ballAt(n).speed).toBeGreaterThan(take.full * 0.18)
+      expect(ballAt(n).y).toBeGreaterThan(ballAt(n - 1).y)
+    }
+    expect(plan.glance.v).toBeLessThanOrEqual(plan.stopSquare.v)
+  })
+
   it('lets the flipper fall back to rest at once after the first click', () => {
     const up = frameOf('click1') + Math.ceil(FLIP.seconds * take.fps) + plan.clickStand.v
     expect(trackAt('flipper.' + flipper.index, up - plan.clickStand.v)).toBe(FLIP.up)
