@@ -12,16 +12,17 @@ const SLACK = 0.02, STILL = 1.5 / FRAMES, NEXT = 0.9 / FRAMES
 const picture = (b: number, slack: number): number => (Math.round(b * FRAMES) + slack) / FRAMES
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 
-const MUZZLE = { x: 999, y: 496, h: 116 } as const, PILLAR = { x: 577, y: 352 } as const
+const MUZZLE = { x: 999, y: 496, h: 116 } as const, PILLAR = { x: 577, y: 352, half: 28 } as const
+const BROAD = 26
 const RUN = Math.hypot(PILLAR.x - MUZZLE.x, PILLAR.y - MUZZLE.y)
 const along = (d: number): { x: number; y: number } => ({ x: mix(MUZZLE.x, PILLAR.x, d / RUN), y: mix(MUZZLE.y, PILLAR.y, d / RUN) })
 export const BEATING_PLACE = {
-  slam: { x: 1000, y: 612, h: 95 }, burst: { x: 920, y: 585 }, muzzle: MUZZLE, pillar: PILLAR, mark: along(300), pin: along(RUN - 30), skid: along(RUN + 176),
+  slam: { x: 1000, y: 612, h: 95 }, burst: { x: 920, y: 585 }, muzzle: MUZZLE, pillar: PILLAR, mark: along(300), pin: along(RUN - PILLAR.half - BROAD), skid: along(RUN + 176),
   seesaw: { x: 1270, y: 690 }, swipe: { x: 1025, y: 880, h: 162 }, lands: { x: 330, y: 522, h: F }
 } as const
 const WHEN = {
   click: beat(9, 2.5), flung: beat(9, 3), under: beat(10, 1), struck: beat(10, 2.5), rises: beat(10, 4.5), stops: beat(11, 1.65),
-  one: beat(11, 2), two: beat(11, 3), three: beat(11, 4), stirs: beat(12, 3), lifts: beat(12, 4), beam: beat(13, 1), slap: beat(13, 1.5), gives: beat(14, 4),
+  one: beat(11, 2), two: beat(11, 3), three: beat(11, 4), stirs: beat(12, 3), lifts: beat(12, 4), beam: beat(13, 1), slap: beat(13, 1.25), gives: beat(14, 4),
   thump: beat(15, 2.5), dazed: beat(15, 4), sags: beat(16, 3), looks: beat(16, 4), tossed: beat(17, 1), away: beat(17, 4.5),
   falls: beat(19, 1), batted: beat(20, 2.5), lands: beat(21, 1)
 } as const
@@ -58,7 +59,7 @@ export const BLOW1: readonly PlainKey[] = [
 ]
 
 const C = [BEATING_PLACE.burst, BEATING_PLACE.mark] as const
-const STANDS = 15, HOP = 40, ROCKS = 14, STEPS = 3, SLIDE = 16, TIPS = 7, STOOD = 20, SPUN = 360, SWAYS = 9
+const STANDS = 15, HOP = 40, ROCKS = 14, STEPS = 3, SLIDE = 16, TIPS = 7, STOOD = 20, SPUN = 360, SWAYS = 9, UPS = 20, LIFT = 170, FLOPS = 6, BOUNCES = 6, BOUNCE = 10
 const UP1 = WHEN.rises + 0.45
 const waddle: PlainKey[] = Array.from({ length: STEPS }, (_, n) => {
   const t = (n + 1) / STEPS
@@ -76,7 +77,16 @@ const skid: PlainKey[] = Array.from({ length: STOOD }, (_, k) => {
   return { b: TWO + n / FRAMES, x: mix(C[0].x, C[1].x, slid(n)), y: mix(C[0].y, C[1].y, slid(n)), h: mix(F, STANDS, tipped(n)), point: SKY + SPUN * slid(n) + (UPRIGHT - SKY) * tipped(n), up: tipped(n) }
 })
 const TOTTERS = { x: C[1].x, y: C[1].y, h: STANDS, point: UPRIGHT + SPUN, up: 1 } as const
-const SPENT = { ...TOTTERS, h: F, up: 0 } as const
+const SPENT = { ...TOTTERS, h: F, up: 0, point: TOTTERS.point + 360 } as const
+const READY = { ...TOTTERS, point: SPENT.point } as const
+const lofted: PlainKey[] = Array.from({ length: UPS }, (_, k) => {
+  const n = k + 1, t = n / UPS, d = Math.min(1, Math.max(0, (n - (UPS - FLOPS)) / FLOPS))
+  return { b: THREE + n / FRAMES, ...TOTTERS, h: mix(STANDS, F, t) + 4 * LIFT * t * (1 - t), point: TOTTERS.point + 360 * t, up: 1 - d * d * (3 - 2 * d) }
+})
+const bounced: PlainKey[] = Array.from({ length: BOUNCES }, (_, k) => {
+  const t = (k + 1) / BOUNCES
+  return { b: THREE + (UPS + k + 1) / FRAMES, ...SPENT, h: F + 4 * BOUNCE * t * (1 - t) }
+})
 
 export const ROCKETS: readonly PlainKey[] = [
   { b: UP1, ...LAID, h: STANDS, up: 1, ease: 'smooth' },
@@ -91,19 +101,23 @@ export const ROCKETS: readonly PlainKey[] = [
   { b: TWO + (STOOD + 6) / FRAMES, ...TOTTERS, point: TOTTERS.point - SWAYS / 2, ease: 'smooth' },
   { b: THREE - STILL, ...TOTTERS, ease: 'smooth' },
   { b: THREE, ...TOTTERS },
-  { b: THREE + NEXT, ...SPENT },
+  ...lofted,
+  ...bounced,
   { b: WHEN.stirs, ...SPENT },
   { b: WHEN.stirs + 0.25, ...SPENT, h: F + 1, point: SPENT.point + 7, up: 0.05, ease: 'smooth' },
   { b: WHEN.stirs + 0.5, ...SPENT, point: SPENT.point - 5, up: 0.02, ease: 'smooth' },
   { b: WHEN.stirs + 0.8, ...SPENT, ease: 'smooth' },
   { b: WHEN.lifts, ...SPENT },
-  { b: WHEN.lifts + 0.5, ...SPENT, h: F + 3, up: 0.2, ease: 'out' },
-  { b: BEAMED, ...SPENT, h: F + 3, up: 0.2 }
+  { b: WHEN.lifts + 0.28, ...READY, ease: 'smooth' },
+  { b: WHEN.lifts + 0.48, ...READY, point: READY.point + SWAYS, ease: 'smooth' },
+  { b: WHEN.lifts + 0.68, ...READY, point: READY.point - SWAYS / 2, ease: 'smooth' },
+  { b: BEAMED - STILL, ...READY, ease: 'smooth' },
+  { b: BEAMED, ...READY }
 ]
 
 const PIN = { ...BEATING_PLACE.pin, h: MUZZLE.h, up: 1 } as const
 const KICKS = [[WHEN.slap, 5], [beat(13, 2.5), 8], [beat(13, 4), 12], [beat(14, 1), 16], [beat(14, 2.5), 20], [WHEN.gives, 0]] as const
-const FLAPS = 200, SKIDS = 20, DROPS = 8, ROLLS = 300
+const FLAPS = 70, SKIDS = 20, DROPS = 8, ROLLS = 300
 const wheel = KICKS.map((_, i) => SPENT.point + FLAPS + KICKS.slice(0, i).reduce((sum, k, j) => sum + k[1] * (KICKS[j + 1]![0] - k[0]) * FRAMES, 0))
 const WHEELED = wheel[wheel.length - 1]!
 const pinned: PlainKey[] = KICKS.map((k, i) => ({ b: i === 0 ? SLAPS : i === KICKS.length - 1 ? GIVES : k[0], ...PIN, point: wheel[i]! }))
