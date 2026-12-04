@@ -6,7 +6,7 @@ import { FOLDERS, atOf, type At, type Cell, type Lens, type Spot } from '../cont
 
 // The lens kit of the fight scene (camera's file). A row is one shot of the choreography, written in running bars and beats: one glass, or a move from `a` to `b`. A still row stands on the two fighters' places at `hold` (its first frame when left out); a `follow` row reads them on every frame. `side` sets the subject that share of the width right of the middle. `he` is where he is taken to be until the hero cell says where he is: places evenly spaced in time from the row's first frame to its last; the machine's stand-in is the boss helper's table of places, version 4. `pose` is a lens given whole. `out` adds a pillar or pane to the list the room fades and `keep` holds one out of it.
 export type V3 = [number, number, number]
-export interface LensRow { id: string; from: string; until: string; a: Glass; b?: Glass; follow?: boolean; hold?: string; side?: number; out?: readonly string[]; keep?: readonly string[]; he?: readonly V3[]; pose?: CameraPose }
+export interface LensRow { id: string; from: string; until: string; a: Glass; b?: Glass; follow?: boolean; hold?: string; side?: number; jolt?: readonly string[]; out?: readonly string[]; keep?: readonly string[]; he?: readonly V3[]; pose?: CameraPose }
 
 const HERO = import.meta.glob<Cell>('../s*/hero.ts', { eager: true })
 const MACHINE = import.meta.glob<Cell>('../s*/machine.ts', { eager: true })
@@ -47,10 +47,17 @@ export function rowAt(rows: readonly LensRow[], n: number): LensRow | null {
   return null
 }
 
+const JOLT = [0.014, -0.008, 0.004] as const
+const joltOf = (r: LensRow, n: number): number => {
+  let j = 0
+  for (const m of r.jolt ?? []) { const d = n - frameOf(m); if (d >= 0 && d < 3) j += JOLT[d] ?? 0 }
+  return j
+}
+
 export function shotOf(rows: readonly LensRow[], r: LensRow, at: At): Shot {
   const { hero, machine } = placesAt(rows, r.follow ? at : atOf(frameOf(r.hold ?? r.from)))
   const a = rigOf(r.a, hero, machine)
-  const drop = r.a.drop ?? 0
+  const drop = (r.a.drop ?? 0) + joltOf(r, at.n)
   const side = (-(r.side ?? 0) * 16) / 9
   if (!r.b) return rigShot(a, [a.tall * side, a.tall * drop])
   const whole = ramp(at.n, r.from, r.until)
