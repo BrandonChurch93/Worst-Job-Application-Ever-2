@@ -35,7 +35,7 @@ export const BAND = { core: 18, light: 2.4, k: 0.5, run: 0.5, kicks: ['13.1', '1
 // THE STAND-INS: the muzzle as the machine's owner measured it for 13.1 (STATED to me; the cell hands in the true one), level with the
 // beam; he at the mark until he is taken, then straight to the hold by the pillar, and on along the line when the pillar gives (PICKED
 // from acting's keys of bar 13 and the plan's rows).
-const STAND = { muzzle: { x: 807, y: 431, z: 116 }, mark: { x: 715, y: 399 }, hold: { x: 628, y: 384 }, on: 19 } as const
+const STAND = { muzzle: { x: 800, y: 428, z: 116 }, mark: { x: 715, y: 399 }, hold: { x: 628, y: 384 }, on: 19 } as const
 
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
 const clamp = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
