@@ -8,7 +8,7 @@ import { ballAt, frameOf, steelAt, trackAt } from '../kit/standin-s04-take'
 import { F2, firedSign, hqDoor } from '../kit/standin-s04'
 import { seatPose, type Glass, type Seat, type V3 } from '../kit/seat'
 import { facing, glassOf, held, knocked, ride, want, type Comer } from '../kit/poses-2'
-import { drawBack, pointClick } from '../kit/poses-1'
+import { drawBack, drawBackMarks, pointClick } from '../kit/poses-1'
 import { lens } from './lens'
 import { N } from './table'
 
@@ -73,9 +73,9 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   // still, and clicks at click2.
   const rolls = ride(n, glass, eye, { or: [0, -1, 0], path })
   const five = pointClick({ n, land: f(N.flipperOn) + H.plant, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
-  // 4.5: THE DECISION. From the cut he turns his tip up the wire onto HQ's door (act 1's point); when the door has lit he is drawn like an arrow on a
+  // 4.5: THE DECISION (T63 a). He lands pointing as he came; HQ's door lights; he ANSWERS it, his tip swinging onto the lit door; then he is drawn like an arrow on a
   // string (act 8): he leans back off his aim and the tremble grows; click3 looses him, point first (act 6).
-  return done(drawBack({ n, aim: f(N.cutShoulder), draw: f(N.doorLit), click: f(N.click3), glass, eye, point: DOOR, from: five, after: rides }))
+  return done(drawBack({ n, ...drawBackMarks(f(N.doorLit)), click: f(N.click3), glass, eye, point: DOOR, from: five, after: rides }))
 }
 // The eye handed to the acts is the eye of the lens that draws the frame, on every frame (ruling T28, point 4 b): this sequence's lens cell, and where
 // that cell gives nothing, the standing lens the scene then draws with. No other eye is made up here. A frame on which the cell gives nothing is a fault:

@@ -23,7 +23,7 @@ export const PLAN = {
   // it; there he lies, seen held, while the lamps die. The lamps snap out this long after the third blow (ruling R9).
   driven: 8, lit: 12,
   // The three plunks: the first this long after the lamps go out, then at this rhythm. He goes fourth: click2 falls this long after the third plunk.
-  plunk: 4, plunks: 8, fourth: 4,
+  plunk: 2, plunks: 8, fourth: 2,
   // The raised flipper has him still this long after the click; the cut to the view over his shoulder falls this long after the click (T31: the view
   // stays at least 9 frames on the flipper's answer).
   catch: 8, afterClick: 10,
@@ -31,12 +31,22 @@ export const PLAN = {
   // winds down under him by this many degrees (the spring winding: something moves on every frame, T43); it swings up over `swing` frames, the
   // click's own frame the first, and the swing throws him (T31 b; a blow is in the picture two frames running, T48 point 6).
   rise: 2, wind: 18, swing: 2,
+  // Thrown by click3 he goes this many balls a frame (speed 10), and is the fifth piece's this long after it. The cut into the near view of 4.1
+  // lies this long after slingWire (T56 b). The take has him this long after coilOut, down the lane (T56). The held flipper drops over this many
+  // frames when he has left its tip (T61).
+  thrown: 0.6, out: 12, cutAfter: 4, lane: 2, fall: 4,
+  // The held flipper gives this many degrees under him (T61's give, the builder's plan number). HQ's door lights this long after the cut into the
+  // hold, and the wind-up begins this long after the light, when he has answered it (T63 a).
+  give: 3, light: 8, answer: 10,
   // The coil is measured in this many steps (see onCoil).
   coilSteps: 800,
   // The hold in the crook, click to click (one second, the choreography's law 2); the lamp over HQ's door lights this long before the second click of it.
-  hold: 60, door: 30
+  hold: 60
 }
 const FULL = path.take.full / 10
+// Is the take's first half laid (T56)? Then from s04 to coilOut the names and the ball are the take's own.
+const lawful = (): boolean => ['slingWire', 'wireOn', 'coilIn', 'coilOut'].every((x) => x in path.take.frames) && path.take.frames['s04'] === at('s04')
+const taken = (n: number): P => { const b = path.ballAt(n); return [b.x, b.y, b.z] }
 const framesFor = (way: number, v0: number, v1 = v0): number => Math.max(1, Math.round((way / (((v0 + v1) / 2) * FULL)) * FPS))
 let counted: Record<string, number> | null = null
 const frames = (): Record<string, number> => {
@@ -44,11 +54,29 @@ const frames = (): Record<string, number> => {
   const F: Record<string, number> = {}
   const way = (a: P, b: P): number => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
   let n = at('s04')
-  F['s04'] = F['shot4.1'] = n
-  F['wireOn'] = n += framesFor(way(FLICK, W0), PLAN.street)
-  F['coilIn'] = F['shot4.2'] = n += framesFor(railLength(railOf('highway')), PLAN.wire[0]!, PLAN.wire[1]!)
-  F['coilOut'] = F['shot4.3'] = n += framesFor(railLength(railOf('spiral')), PLAN.coil[0]!, PLAN.coil[1]!)
-  F['bank.1'] = n += framesFor(way(FOOT, BANK1), PLAN.shot)
+  F['s04'] = n
+  if (lawful()) {
+    // T56: THE TAKE'S FIRST HALF (the pinball builder's head 9e82a90e): from s04 to coilOut the names and the ball are the take's own, and the cut
+    // into the near view of 4.1 lies after slingWire (T56 b). He is the take's for `lane` frames more, down the right inlane to its floor.
+    const t = path.take.frames
+    F['slingWire'] = t['slingWire']!
+    F['shot4.1'] = F['slingWire'] + PLAN.cutAfter
+    F['wireOn'] = t['wireOn']!
+    F['coilIn'] = F['shot4.2'] = t['coilIn']!
+    F['coilOut'] = F['shot4.3'] = n = t['coilOut']!
+    F['laneFloor'] = n += PLAN.lane
+  } else {
+    F['shot4.1'] = n
+    F['wireOn'] = n += framesFor(way(FLICK, W0), PLAN.street)
+    F['coilIn'] = F['shot4.2'] = n += framesFor(railLength(railOf('highway')), PLAN.wire[0]!, PLAN.wire[1]!)
+    F['coilOut'] = F['shot4.3'] = n += framesFor(railLength(railOf('spiral')), PLAN.coil[0]!, PLAN.coil[1]!)
+    F['laneFloor'] = n += framesFor(way(FOOT, MOUTH), PLAN.shot)
+  }
+  // T61: THE HELD FLIPPER IS A RAMP. Out of the lane's mouth onto the raised right Street flipper, along it, off its tip onto the left slingshot's face.
+  const ramp = rampWay()
+  F['rampOn'] = n + framesFor(way(ramp[0]!, ramp[1]!), PLAN.shot)
+  F['rampOff'] = n + framesFor(way(ramp[0]!, ramp[1]!) + way(ramp[1]!, ramp[2]!), PLAN.shot)
+  F['bank.1'] = n += framesFor(way(ramp[0]!, ramp[1]!) + way(ramp[1]!, ramp[2]!) + way(ramp[2]!, ramp[3]!), PLAN.shot)
   F['bank.2'] = n += framesFor(way(BANK1, BANK2), PLAN.shot)
   F['signHit'] = n += framesFor(way(BANK2, SIGN), PLAN.shot)
   F['kickBack'] = F['houseDoors'] = n += framesFor(way(SIGN, BANK2), PLAN.offSign)
@@ -67,8 +95,11 @@ const frames = (): Record<string, number> => {
   F['catchHeld'] = F['click2']! + PLAN.catch
   F['shot4.5'] = F['click2']! + PLAN.afterClick
   F['click3'] = F['click2']! + PLAN.hold
-  F['doorLit'] = F['click3']! - PLAN.door
-  F['wireOn2'] = F['s05'] = F['click3']! + 1 + framesFor(way(flipperSpot(FLIP.up, CROOK), W0), 10)
+  // T63 a: he lands pointing as he came; THEN the door lights, he answers it, and from `windUp` the wind-up builds to click3.
+  F['doorLit'] = F['shot4.5']! + PLAN.light
+  F['windUp'] = F['doorLit']! + PLAN.answer
+  // T60: click3 bats him straight up the middle; the fifth piece takes him this long after it, on the road.
+  F['s05'] = F['click3']! + PLAN.out
   counted = F
   return F
 }
@@ -137,9 +168,10 @@ const onRail = (id: string, share: number): P => {
 // The right Street flipper, in degrees (25 hanging, -25 up): on its way down at the border, up at click.2, a dip and a snap at click.3.
 const flipper5 = (n: number): number => {
   const c1 = frameOf('click1'), c2 = frameOf('click2'), c3 = frameOf('click3')
-  if (n < c2) return FLIP.up + (FLIP.rest - FLIP.up) * clamp((n - c1 - 6) / 14)
+  // T61: click1's press is HELD: up from click1 until he has ridden it off its tip; then it drops, dead.
+  if (n < c2) return n < c1 ? FLIP.rest : FLIP.up + (FLIP.rest - FLIP.up) * clamp((n - frameOf('rampOff') + 1) / PLAN.fall) + PLAN.give * Math.sin(Math.PI * clamp((n - frameOf('rampOn') + 1) / (frameOf('rampOff') - frameOf('rampOn') + 1))) * (n < frameOf('rampOff') ? 1 : 0)
   // click3: THE FLIPPER ANSWERS ON THE CLICK'S OWN FRAME (T31): wound down under him through the hold, it swings up over the click's frame and the next, and the swing throws him (T31 b).
-  const lit = frameOf('doorLit')
+  const lit = frameOf('windUp')
   if (n < lit) return FLIP.rest + (FLIP.up - FLIP.rest) * clamp((n - c2 + 1) / PLAN.rise)
   if (n < c3) { const u = clamp((n - lit + 1) / (c3 - lit)); return FLIP.up + PLAN.wind * u * u * (3 - 2 * u) }
   return FLIP.up + PLAN.wind * (1 - clamp((n - c3 + 1) / PLAN.swing))
@@ -154,8 +186,15 @@ const flipperSpot = (degrees: number, along: number): P => {
 const onFlipper = (n: number, along: number): P => flipperSpot(flipper5(n), along)
 const W0 = onRail('highway', 0)
 const FOOT = onRail('spiral', 1)
+// The floor of the right inlane's mouth, where the take's first half leaves him (T56), and the mouth of the chute in the Street's top wall (T60).
+const MOUTH: P = [14.6, Y2 + 7.72, F2]
+const CHUTE: P = [10, Y2 + 0.3, F2]
+// T61's way: from the lane's mouth (the take's own place there once it is laid) onto the raised flipper at its pivot's end, to its tip, to the left
+// slingshot's face.
+const rampWay = (): P[] => [lawful() ? taken(path.take.frames['coilOut']! + PLAN.lane) : MOUTH, flipperSpot(FLIP.up, 0), flipperSpot(FLIP.up, FLIP_REACH), BANK1]
 const FLICK: P = [W0[0] + 3.43, W0[1] + 2.43, F2]
-const BANK1: P = [7.11, Y2 + 6.22, F2]
+// (T61's give: he meets the left slingshot's FACE here, the pinball builder's measure in the sim.)
+const BANK1: P = [6.83, Y2 + 5.81, F2]
 const BANK2: P = [12.89, Y2 + 6.22, F2]
 const SIGN: P = [4.6, Y2 + 4.35, F2]
 const MEET1: P = mix(BANK2, SIGN, 0.6)
@@ -173,10 +212,17 @@ const CLICKED = 1.9
 
 const place = (n: number): P => {
   const f = frameOf
+  if (lawful() && n < f('laneFloor')) return taken(n)
   if (n < f('wireOn')) return mix(FLICK, W0, span(n, 's04', 'wireOn') + (n < f('s04') ? (n - f('s04')) / 7 : 0))
   if (n < f('coilIn')) { const u = span(n, 'wireOn', 'coilIn'); return onRail('highway', (u - 0.15 * u * u) / 0.85) }
   if (n < f('coilOut')) { const u = span(n, 'coilIn', 'coilOut'); return onCoil((7 * u + 0.5 * u * u) / 7.5) }
-  if (n < f('bank.1')) return mix(FOOT, BANK1, span(n, 'coilOut', 'bank.1'))
+  if (n < f('laneFloor')) return mix(FOOT, MOUTH, span(n, 'coilOut', 'laneFloor'))
+  if (n < f('bank.1')) {
+    // T61: at one speed down the lane's floor onto the raised flipper, up it, off its tip onto the left slingshot's face.
+    const w = rampWay(), legs = [0, 1, 2].map((i) => Math.hypot(w[i + 1]![0] - w[i]![0], w[i + 1]![1] - w[i]![1], w[i + 1]![2] - w[i]![2]))
+    let d = (legs[0]! + legs[1]! + legs[2]!) * span(n, 'laneFloor', 'bank.1')
+    for (let i = 0; i < 3; i++) { if (d <= legs[i]! || i === 2) return mix(w[i]!, w[i + 1]!, legs[i]! > 0 ? d / legs[i]! : 1); d -= legs[i]! }
+  }
   if (n < f('bank.2')) return mix(BANK1, BANK2, span(n, 'bank.1', 'bank.2'))
   if (n < f('signHit')) return mix(BANK2, SIGN, span(n, 'bank.2', 'signHit'))
   if (n < f('kickBack')) return mix(SIGN, BANK2, span(n, 'signHit', 'kickBack'))
@@ -188,9 +234,9 @@ const place = (n: number): P => {
   if (n < f('flipperOn')) return mix(MEET3, onFlipper(n, LAND), span(n, 'heRolls', 'flipperOn'))
   if (n < f('click2')) { const u = span(n, 'flipperOn', 'click2'); return onFlipper(n, LAND + (CLICKED - LAND) * u * u) }
   if (n < f('click3')) return onFlipper(n, CLICKED + (CROOK - CLICKED) * span(n, 'click2', 'catchHeld'))
-  const gone = n - f('click3'), reach = Math.hypot(W0[0] - onFlipper(f('click3'), CROOK)[0], W0[1] - onFlipper(f('click3'), CROOK)[1]), way = 0.6 * Math.max(0, gone)
-  if (way < reach) return mix(onFlipper(f('click3'), CROOK), W0, way / reach)
-  return onRail('highway', (way - reach) / railLength(railOf('highway')))
+  // T60: click3 bats him STRAIGHT UP THE MIDDLE, at the door he points at: up the Street's road toward the chute's mouth in its top wall.
+  const from = onFlipper(f('click3'), CROOK), way = PLAN.thrown * Math.max(0, n - f('click3')), reach = Math.hypot(CHUTE[0] - from[0], CHUTE[1] - from[1])
+  return mix(from, CHUTE, way / reach)
 }
 const stateOf = (n: number): string => {
   const f = frameOf

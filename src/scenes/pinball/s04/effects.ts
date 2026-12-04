@@ -3,7 +3,7 @@
 // stand-in shape of pin_s04's is drawn beside it, each behind its own word in STAND, to be struck when the kit's is built.
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
-import { ballAt, frameOf, steelAt, trackAt } from '../kit/standin-s04-take'
+import { ballAt, frameOf, hasFrame, steelAt, trackAt } from '../kit/standin-s04-take'
 import { F2, firedSign, fxShapes, hqDoor, type Fx, type V3 } from '../kit/standin-s04'
 import { FLIP, FLIP_REACH, table } from '../../../table/layout'
 import { burnSign, ringSign } from '../switches'
@@ -34,7 +34,7 @@ export const E = {
   // The ring's burst on the flipper runs this many frames from the click (the effects kit's number); the flipper's top lies this high over the floor.
   flipBurst: 8, top: 0.6,
   // A blow's flash: its frames, and the size of a small one (a slingshot's crack), of a ball and a half.
-  blow: 6, crack: 0.5,
+  blow: 6, crack: 0.5, sling: 0.8, jump: 0.35, jumpDies: 6,
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -75,7 +75,9 @@ export const standInsAt = (n: number): Fx[] => {
 // How far his fire has gathered in the hold, 0 to 1: from the cut to the door's light it rises to E.early, then to full at click3.
 const gather = (n: number): number => {
   const cut = frameOf(N.cutShoulder), door = frameOf(N.doorLit), click = frameOf(N.click3)
-  return n < door ? E.early * clamp((n - cut + 1) / (door - cut)) : E.early + (1 - E.early) * clamp((n - door + 1) / (click - door))
+  // T63 a: his fire JUMPS ONCE on the door's light and falls back onto its rise.
+  const jump = n >= door ? E.jump * Math.max(0, 1 - (n - door) / E.jumpDies) : 0
+  return Math.min(1, (n < door ? E.early * clamp((n - cut + 1) / (door - cut)) : E.early + (1 - E.early) * clamp((n - door + 1) / (click - door))) + jump)
 }
 export const draw: Draw = (at, out) => {
   const n = at.n, f = frameOf, ball = ballAt(n), was = (back: number) => ballAt(n - back)
@@ -114,11 +116,12 @@ export const draw: Draw = (at, out) => {
 
   // EVERY BLOW HAS ITS FLASH (the kit's blow: full on its own frame and in the picture on the next, the law of two frames): small at the two banks
   // and the kick back, a ball and a half at the sign and at each steel ball, where the two meet.
-  const blows: [string, number][] = [[N.bank1, E.crack], [N.bank2, E.crack], [N.signHit, 1], [N.kickBack, E.crack], ...N.steelHit.map((x): [string, number] => [x, 1])]
+  const blows: [string, number][] = [[N.bank1, E.crack], [N.bank2, E.crack], [N.signHit, 1], [N.kickBack, E.crack], ...N.steelHit.map((x): [string, number] => [x, 1]), [N.slingWire, E.sling]]
   blows.forEach(([name, size], id) => {
+    if (!hasFrame(name)) return
     const age = n - f(name)
     if (age < 0 || age >= E.blow) return
-    const b = ballAt(f(name)), s = id > 3 ? steelAt(id - 3, f(name)) : null
+    const b = ballAt(f(name)), s = id > 3 && id < 7 ? steelAt(id - 3, f(name)) : null
     fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow })
   })
 
