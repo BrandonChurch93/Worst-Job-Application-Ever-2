@@ -205,7 +205,9 @@ export interface Laid {
   feetFor(move: Move | StandPose, dir: 1 | -1, limb: Limb, target: V3, o?: Partial<StandPose>): V3
 }
 
-export function lay(hull: Hull, build: (k: Laid) => void): readonly Key[] {
+/** `clockAt`: the clock the places are asked of (the 55-bar cut's unless another is handed in: the second clock's keys hand in their own `at`). */
+export function lay(hull: Hull, build: (k: Laid) => void, clockAt: (name: string) => number = at): readonly Key[] {
+  const frameOf = (w: When): number => (typeof w === 'string' ? clockAt(w) : clockAt(w[0]) + w[1])
   const keys: Key[] = []
   let seat: Seat | null = null
   const posed = (move: Move | StandPose, lift: number, dir: 1 | -1, o: Partial<StandPose>, turns: number, deck: number): StandPose => {
