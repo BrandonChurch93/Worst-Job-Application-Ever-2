@@ -69,18 +69,17 @@ export const DUST_LATE = 2
 export const dustThin = (): { from: number; by: number; size: number; split: { parts: number; size: number; apart: number; late: number } } => ({ from: floorFrameAt(secondsOf(DUST_THIN_HIT), secondsOf), by: DUST_BY, size: DUST_SIZE, split: { parts: DUST_PARTS, size: DUST_LESS, apart: DUST_APART, late: DUST_LATE } })
 // THE LENS'S SIGHT ON THE KILL (the director, 6:30 AM MT, December 4, from two critics on pass 5: "a black block in front"; "no part passes between the lens and the cap or
 // the beam on those frames"; and 7:05 AM MT, of the camera's five new views of the kill: no piece between the lens and the cap, the beam or him in any of the five). The
-// camera's five eyes from 52.1 to 54.2, typed in from its rows FI-07 and FI-08 on its head 07cabcea (9:18 AM MT, December 4; polish order 10: one raised view on a long
-// lens from 52.1 to 53.3; the death row, 53.3 to 54.2, in profile, the director's trial 2 of 9:16 AM MT; head ccfa9af0 of this file holds the table for its head 04c1b492): each a still eye on the page place `at`, `az` and `el`
+// camera's five eyes from 52.1 to 54.2, typed in from its rows FI-07 and FI-08 as the director gives them at 7:20 AM MT for the camera's third head: 53.1 to 53.2 as on its head 21199c76, the other four as on its head a4eba4e9 (the commit before this one holds the table for head 21199c76 whole, the one before that for a4eba4e9 whole): each a still eye on the page place `at`, `az` and `el`
 // degrees round and up from it, `lift` over the floor, far enough for a frame `tall` page pixels high at `fov` degrees; `shot`, the beats between which that lens holds,
 // cut to cut. The machine's places are the boss's (the camera's stand-in table, with the run from 52.1 to 52.4 taken as straight in time); he stands at KILL_HIM, the beam
 // from his height to KILL_BEAM over the machine's place. If the camera moves an eye, this table is typed again. A piece of the wreck that on a frame of one of those views
 // stands in the lens's way (wreck-body.ts, WreckMake.sight) is not drawn while that lens holds. Small stones are left (SIGHT_LEAST): the hits keep their bursts.
 export const KILL_EYES = [
-  { shot: ['52.1', '52.4'], at: [1200, 560], az: -152, el: 19, lift: 86, tall: 590, fov: 6 },
-  { shot: ['52.4', '53.1'], at: [1200, 560], az: -152, el: 19, lift: 86, tall: 590, fov: 6 },
-  { shot: ['53.1', '53.2'], at: [1200, 560], az: -152, el: 19, lift: 86, tall: 590, fov: 6 },
-  { shot: ['53.2', '53.3'], at: [1200, 560], az: -152, el: 19, lift: 86, tall: 590, fov: 6 },
-  { shot: ['53.3', '54.2'], at: [1766, 481], az: -84, el: 20, lift: 186, tall: 450, fov: 6 },
+  { shot: ['52.1', '52.4'], at: [930, 600], az: -140, el: 15, lift: 120, tall: 670, fov: 20 },
+  { shot: ['52.4', '53.1'], at: [930, 590], az: -110, el: 25, lift: 80, tall: 900, fov: 30 },
+  { shot: ['53.1', '53.2'], at: [900, 600], az: -145, el: 32, lift: 135, tall: 720, fov: 22 },
+  { shot: ['53.2', '53.3'], at: [1246, 407], az: -38, el: 28, lift: 70, tall: 890, fov: 28 },
+  { shot: ['53.3', '54.2'], at: [1740, 440], az: -35, el: 20, lift: 130, tall: 380, fov: 55 },
 ] as const
 export const KILL_STEPS = [['52.4', 1700, 501], ['53.1', 1740, 493], ['53.2', 1770, 487], ['53.3', 1790, 483], ['54.1', 1800, 481]] as const
 export const KILL_HIM = [515, 650, 150] as const
@@ -89,21 +88,6 @@ export const KILL_CAP = 68
 export const SIGHT_CLEAR = 20
 export const SIGHT_NEAR = 0.05
 export const SIGHT_FAR = 0.9
-// The camera's lenses of polish order 10 are long (6 degrees: the eye stands some 5600 pixels off), so a share of the way is hundreds of pixels wide. The stretch kept
-// clear ends SIGHT_BACK pixels short of each place seen (the machine's own half width and a little more); the rubble nearer than that is the low option's.
-export const SIGHT_BACK = 120
-// A STONE THAT PASSES IS LEFT; A PIECE THAT STANDS IN THE WAY IS NOT DRAWN. A piece is kept out of a held view only if it stands in that lens's way on SIGHT_DWELL
-// frames of it or more (half a beat): the stones of a burst cross the beam for a few frames and the hits keep them.
-export const SIGHT_DWELL = 14
-// ONE GLASS, ONE HIDING. Rows that follow one another with the same eye are one held view with no cut between them (the camera's 272630b3: 52.1 to 53.3): a piece kept
-// out of it is out from its first row's cut to its last row's, so nothing comes or goes in the middle of a view. The hold of each row, in beats:
-const sameEye = (a: (typeof KILL_EYES)[number], b: (typeof KILL_EYES)[number]): boolean => a.at[0] === b.at[0] && a.at[1] === b.at[1] && a.az === b.az && a.el === b.el && a.lift === b.lift && a.tall === b.tall && a.fov === b.fov
-export const killHolds = (): [string, string][] => KILL_EYES.map((_, k) => {
-  let a = k, b = k
-  while (a > 0 && KILL_EYES[a - 1]!.shot[1] === KILL_EYES[a]!.shot[0] && sameEye(KILL_EYES[a - 1]!, KILL_EYES[a]!)) a--
-  while (b + 1 < KILL_EYES.length && KILL_EYES[b]!.shot[1] === KILL_EYES[b + 1]!.shot[0] && sameEye(KILL_EYES[b]!, KILL_EYES[b + 1]!)) b++
-  return [KILL_EYES[a]!.shot[0], KILL_EYES[b]!.shot[1]]
-})
 // What is seen, as wide as it stands from its middle: the machine with its cap, he, the beam (stand-ins). The least piece hidden, middle to corner.
 export const SIGHT_ROUND = { machine: 90, him: 50, beam: 25 } as const
 export const SIGHT_LEAST = 60
@@ -129,10 +113,9 @@ export const killSees = (row: (typeof KILL_EYES)[number], p: readonly [number, n
   const half = Math.tan((row.fov * Math.PI) / 360)
   return Math.abs((-v[0] * sa + v[1] * ca) / deep) <= (half * 16) / 9 && Math.abs((-v[0] * se * ca - v[1] * se * sa + v[2] * ce) / deep) <= half
 }
-export const killSight = (): { clear: number; near: number; far: number; back: number; dwell: number; cone: number; least: number; lines: { state: WreckState; eye: [number, number, number]; to: [number, number, number][]; core: number; round: number[]; from: number; until: number }[] } => {
+export const killSight = (): { clear: number; near: number; far: number; cone: number; least: number; lines: { state: WreckState; eye: [number, number, number]; to: [number, number, number][]; core: number; round: number[]; from: number; until: number }[] } => {
   const first = secondsOf(BURST_HITS[0]), lines: { state: WreckState; eye: [number, number, number]; to: [number, number, number][]; core: number; round: number[]; from: number; until: number }[] = []
-  const holds = killHolds()
-  KILL_EYES.forEach((row, at) => { for (let n = Math.ceil(exact(row.shot[0])); n < exact(row.shot[1]); n++) {
+  for (const row of KILL_EYES) for (let n = Math.ceil(exact(row.shot[0])); n < exact(row.shot[1]); n++) {
     // The machine and he first (each with the middle's width round it), then the beam: as much of them as that picture holds.
     const machine = killMachine(n), to: [number, number, number][] = [], round: number[] = []
     if (killSees(row, [machine[0], machine[1], KILL_CAP])) { to.push([machine[0], machine[1], KILL_CAP]); round.push(SIGHT_ROUND.machine) }
@@ -142,9 +125,9 @@ export const killSight = (): { clear: number; near: number; far: number; back: n
       const u = k / 11, p: [number, number, number] = [KILL_HIM[0] + (machine[0] - KILL_HIM[0]) * u, KILL_HIM[1] + (machine[1] - KILL_HIM[1]) * u, KILL_HIM[2] + (KILL_BEAM - KILL_HIM[2]) * u]
       if (killSees(row, p)) { to.push(p); round.push(SIGHT_ROUND.beam) }
     }
-    if (to.length) lines.push({ state: wreckStateOn(n), eye: killEye(row), to, core, round, from: secondsOf(holds[at]![0]) - first, until: secondsOf(holds[at]![1]) - first })
-  } })
-  return { clear: SIGHT_CLEAR, near: SIGHT_NEAR, far: SIGHT_FAR, back: SIGHT_BACK, dwell: SIGHT_DWELL, cone: 0, least: SIGHT_LEAST, lines }
+    if (to.length) lines.push({ state: wreckStateOn(n), eye: killEye(row), to, core, round, from: secondsOf(row.shot[0]) - first, until: secondsOf(row.shot[1]) - first })
+  }
+  return { clear: SIGHT_CLEAR, near: SIGHT_NEAR, far: SIGHT_FAR, cone: 0, least: SIGHT_LEAST, lines }
 }
 // THE RUBBLE BY THE HULL KEPT LOW (the director's polish order 10, point 2, 7:58 AM MT, December 4: the rubble within one machine's width of the hull kept low and dark
 // through bars 52 and 53, so that the body's outline stands free). From LOW_HITS[0], where the machine stands at the far end, to the cut of LOW_HITS[1]: a piece of the
@@ -153,14 +136,19 @@ export const killSight = (): { clear: number; near: number; far: number; back: n
 export const LOW_HITS = ['52.4', '54.2'] as const
 export const LOW_TALL = 40
 export const LOW_WIDE = 270
-// The view of 52.1 to 53.3 is one glass, so 52.4 is no cut: the rubble sinks under the hit of 52.4 over LOW_EASE seconds (six frames), and is back on the cut of 54.2.
-export const LOW_EASE = 0.1
-export const killLow = (): { tall: number; wide: number; ease: number; from: number; until: number; lines: { state: WreckState; at: [number, number] }[] } => {
+export const killLow = (): { tall: number; wide: number; from: number; until: number; lines: { state: WreckState; at: [number, number] }[] } => {
   const first = secondsOf(BURST_HITS[0]), lines: { state: WreckState; at: [number, number] }[] = []
   for (let n = Math.ceil(exact(LOW_HITS[0])); n < exact(LOW_HITS[1]); n++) lines.push({ state: wreckStateOn(n), at: killMachine(n) })
-  return { tall: LOW_TALL, wide: LOW_WIDE, ease: LOW_EASE, from: secondsOf(LOW_HITS[0]) - first, until: secondsOf(LOW_HITS[1]) - first, lines }
+  return { tall: LOW_TALL, wide: LOW_WIDE, from: secondsOf(LOW_HITS[0]) - first, until: secondsOf(LOW_HITS[1]) - first, lines }
 }
-export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear>; dust: { far: number[]; thin: ReturnType<typeof dustThin> }; dusk: ReturnType<typeof duskFrom>; sight: ReturnType<typeof killSight>; low: ReturnType<typeof killLow> } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear(), dust: { far: farAt(), thin: dustThin() }, dusk: duskFrom(), sight: killSight(), low: killLow() })
+// THE FOUR KINDS OF CHANGE TO THE WRECK UNDER THE LAST BEAM, EACH BEHIND ITS OWN SWITCH, ALL FOUR OFF AS SHIPPED (the lead's hold, 9:57 AM MT, December 4, by the
+// fight director, 9:58 AM MT: no join carries a kind before the lead has ruled on it, kind by kind). Off, every piece of the old wreck is drawn, none is sunk, the last
+// spray's stones leave the floor where and as the old film throws them, and the dust is as wide and as strong as the old film has it.
+// `sight`: the pieces kept out of the lens's sight on the kill (killSight). `low`: the rubble by the hull kept low (killLow). `cap`: the five tall stones of the last
+// spray moved behind the machine (capClear). `thin`: the dust thinned and split from DUST_THIN_HIT on (dustThin). All four on is the wreck as head ccfa9af0 drew it.
+export interface WreckOn { sight: boolean; low: boolean; cap: boolean; thin: boolean }
+export const WRECK_ON: Readonly<WreckOn> = { sight: false, low: false, cap: false, thin: false }
+export const lastBeam = (on: Readonly<WreckOn> = WRECK_ON): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear> | null; dust: { far: number[]; thin: ReturnType<typeof dustThin> | null }; dusk: ReturnType<typeof duskFrom>; sight: ReturnType<typeof killSight> | null; low: ReturnType<typeof killLow> | null } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: on.cap ? capClear() : null, dust: { far: farAt(), thin: on.thin ? dustThin() : null }, dusk: duskFrom(), sight: on.sight ? killSight() : null, low: on.low ? killLow() : null })
 
 // The wreck of the acted frame `n` as one shape: an anchor over the whole page, with the state as its numbers. The last number: 1 from the place the wreck is settled.
 export function wreckShape(n: number): Shape {

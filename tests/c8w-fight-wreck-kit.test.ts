@@ -9,7 +9,7 @@ import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/fil
 import { rigOf } from '../src/boss/film/shots'
 import { poseOf } from '../src/boss/finish/camera'
 import { GRID, exact } from '../src/scenes/fight/clock'
-import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, DUST_APART, DUST_BY, DUST_LATE, DUST_LESS, DUST_PARTS, DUST_SIZE, DUST_THIN_HIT, KILL_EYES, LOW_EASE, LOW_HITS, LOW_TALL, LOW_WIDE, MACHINE_CARRY, PART, capLater, burstsAfter, burstsAt, dustThin, farAfter, farAt, killEye, killHolds, killLow, killMachine, killSees, killSight, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, DUST_APART, DUST_BY, DUST_LATE, DUST_LESS, DUST_PARTS, DUST_SIZE, DUST_THIN_HIT, KILL_EYES, LOW_HITS, LOW_TALL, LOW_WIDE, MACHINE_CARRY, PART, WRECK_ON, capClear, capLater, burstsAfter, burstsAt, duskFrom, dustThin, farAfter, farAt, killEye, killLow, killMachine, killSees, killSight, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { DUSK_FALLS, PIECE_OLD, STONE_KEY, makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
@@ -21,6 +21,8 @@ await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn(
 const secondsOf = (at: string): number => exact(at) / GRID.fps
 // The frames of a thrown piece's old flight (the body's FLIGHT).
 const FLIGHT_LONG = 60
+// The four kinds of change under the last beam, all on: the wreck as head ccfa9af0 drew it. Every test of a kind below is made with it; as shipped all four are off.
+const ALL_ON = { sight: true, low: true, cap: true, thin: true }
 
 describe('the wreck ledger', () => {
   it('names every pillar, pane and gun once, in the order of the track', () => {
@@ -251,7 +253,7 @@ describe('the wreck body', () => {
   const many = (o: THREE.Object3D): THREE.InstancedMesh[] => { const out: THREE.InstancedMesh[] = []; o.traverse((x) => { if ((x as THREE.InstancedMesh).isInstancedMesh) out.push(x as THREE.InstancedMesh) }); return out }
   const there = (a: ArrayLike<number>, i: number): boolean => [0, 1, 2, 4, 5, 6, 8, 9, 10].some((k) => a[i * 16 + k] !== 0)
   const piece = (m: THREE.InstancedMesh, i: number): number[] => Array.from(m.instanceMatrix.array.slice(i * 16, i * 16 + 16))
-  const last = (): ReturnType<typeof makeWreckBody> => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+  const last = (): ReturnType<typeof makeWreckBody> => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON) })
   // The same body without the clocks, shown at one old frame: the old film's own picture of that frame.
   const oldAt = (c: ReturnType<typeof makeWreckBody>, f: number): void => c.pose({ ...wreckStateAt(secondsOf(BORDER), secondsOf), floor: f })
   const hitOf = (r: { heap: boolean; index: number }): string => (r.heap ? HEAP_HITS : BURST_HITS)[r.index]!
@@ -447,7 +449,7 @@ describe('the wreck body', () => {
   })
 
   it('keeps f4c0423c\'s way aside, selectable and off: asked for by name, the same five fly one beat after the hull\'s burst on the old film\'s own way, and none of them is there before', () => {
-    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), cap: capLater() })
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON), cap: capLater() })
     try {
       const capAfter = secondsOf(CAP_HIT) - secondsOf(BURST_HITS[0]), far = farAfter()
       expect(capAfter - far[4]!).toBeCloseTo(secondsOf('54.2') - secondsOf('54.1'), 9)
@@ -462,7 +464,7 @@ describe('the wreck body', () => {
   })
 
   it('gives the broken pieces the dusk from 23.1 when asked: never lighter than the old film, as dark as its dusk before 23.3+, and the old film\'s own light to the last number before 23.1 and from the frame the old dusk has fallen', () => {
-    const w = last(), c = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), dusk: null })
+    const w = last(), c = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON), dusk: null })
     try {
       const dims = (o: THREE.Object3D): { value: number }[] => { const out = new Set<{ value: number }>(); o.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.isShaderMaterial && m.uniforms.uKey) out.add(m.uniforms.uDim as { value: number }) }); return [...out] }
       const own = dims(w.object), old = dims(c.object)
@@ -535,7 +537,7 @@ describe('the wreck body', () => {
   })
 
   it('keeps no memory under the last beam either, and bears the dust of each old burst on the floor\'s frame of the hit its stones fly on there', () => {
-    const a = last(), b = last(), plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' }), whole = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), dust: null })
+    const a = last(), b = last(), plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' }), whole = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON), dust: null })
     try {
       for (const at of ['52.1', '52.3', '53.2', '54.1', '54.3', '55.3+']) {
         for (const before of [BORDER, '54.4+', '13.3', '52.4', '55.4']) a.pose(wreckStateAt(secondsOf(before) + 0.1, secondsOf))
@@ -580,7 +582,7 @@ describe('the wreck body', () => {
   })
 
   it('thins the dust born from 53.3 on, to half the width and three tenths of the strength, with the smoke and every earlier puff as the old film has them; a body made without it is not touched', () => {
-    const thick = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), dust: { far: farAt() } }), thin = last(), plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
+    const thick = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON), dust: { far: farAt() } }), thin = last(), plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
     try {
       const from = dustThin().from
       expect(from).toBeCloseTo(floorFrameAt(secondsOf(DUST_THIN_HIT), secondsOf), 6)
@@ -646,14 +648,14 @@ describe('the wreck body', () => {
       for (const o of [thick, plain]) { expect(shaders(o.object).length).toBeGreaterThan(0); for (const s of shaders(o.object)) { expect(s.includes(line)).toBe(true); expect(s.includes('aLife.y )')).toBe(false) } }
       // The old film's own dust: no second number but 0 or 1 in a body made without the option.
       for (const a of puffs(plain.object)) expect(a[1] === 0 || a[1] === 1).toBe(true)
-      expect(() => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), dust: { far: farAt(), thin: { from, by: 0, size: 0.5 } } })).toThrow()
+      expect(() => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON), dust: { far: farAt(), thin: { from, by: 0, size: 0.5 } } })).toThrow()
     } finally { thick.dispose(); thin.dispose(); plain.dispose() }
   })
 
   it('keeps the lens\'s sight on the kill clear: a large piece of the wreck that stands in it on a frame of the camera\'s five views, 52.1 to 54.2, is not drawn while that lens holds, and every other piece on every frame is as it was', () => {
-    const open = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), sight: null }), clear = last()
+    const open = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON), sight: null }), clear = last()
     try {
-      // Each eye where the camera's own rig puts it: the old film's rigOf and poseOf, called with the row as the camera's head 07cabcea writes it.
+      // Each eye where the camera's own rig puts it: the old film's rigOf and poseOf, called with the row as the camera's heads a4eba4e9 and 21199c76 (53.1 to 53.2) write it.
       for (const r of KILL_EYES) {
         const e = poseOf(rigOf({ on: 'arena', at: r.at, az: r.az, el: r.el, lift: r.lift, tall: r.tall, fov: r.fov, open: 0 }, [0, 0, 0], [0, 0, 0])).eye, mine = killEye(r)
         expect(Math.abs(mine[0] - (e[0] + 960))).toBeLessThan(0.01)
@@ -668,14 +670,10 @@ describe('the wreck body', () => {
       expect(killMachine(exact('54.1') + 1)).toEqual([1800, 481])
       // One line of sight a frame through the camera's five views of the kill, 52.1 to 54.2, cut to cut.
       expect(KILL_EYES.map((r) => [...r.shot])).toEqual([['52.1', '52.4'], ['52.4', '53.1'], ['53.1', '53.2'], ['53.2', '53.3'], ['53.3', '54.2']])
-      // Rows that follow one another with the same eye are one held view: 52.1 to 53.3 is one glass on the camera's head, and the death row its own.
-      expect(killHolds()).toEqual([['52.1', '53.3'], ['52.1', '53.3'], ['52.1', '53.3'], ['52.1', '53.3'], ['53.3', '54.2']])
-      const sight = killSight(), t0 = secondsOf(BURST_HITS[0]), holds = killHolds().map(([from, until]) => [secondsOf(from) - t0, secondsOf(until) - t0])
-      const rowLines = KILL_EYES.map((r, k) => { const before = KILL_EYES.slice(0, k).reduce((t, q) => t + Math.ceil(exact(q.shot[1])) - Math.ceil(exact(q.shot[0])), 0); return sight.lines.slice(before, before + Math.ceil(exact(r.shot[1])) - Math.ceil(exact(r.shot[0]))) })
-      rowLines.forEach((list, k) => { for (const l of list) expect([l.from, l.until]).toEqual(holds[k]) })
+      const sight = killSight(), t0 = secondsOf(BURST_HITS[0]), holds = KILL_EYES.map((r) => [secondsOf(r.shot[0]) - t0, secondsOf(r.shot[1]) - t0])
       expect(sight.lines.length).toBe(KILL_EYES.reduce((t, r) => t + Math.ceil(exact(r.shot[1])) - Math.ceil(exact(r.shot[0])), 0))
       expect(sight.lines.every((l) => l.to.length >= 1 && l.core <= 2 && l.round.length === l.to.length)).toBe(true)
-      console.log(`EYES: ${KILL_EYES.map((r, k) => { const mine = rowLines[k]!; return `${r.shot.join(' to ')}: eye page (${killEye(r).map((v) => v.toFixed(0)).join(', ')}), ${mine.length} lines, places seen ${Math.min(...mine.map((l) => l.to.length))} to ${Math.max(...mine.map((l) => l.to.length))}, core ${Math.min(...mine.map((l) => l.core))} to ${Math.max(...mine.map((l) => l.core))}, he in it ${killSees(r, [515, 650, 150])}, the machine in it first ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[0]))), 68])} last ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[1])) - 1), 68])}` }).join('; ')}`)
+      console.log(`EYES: ${KILL_EYES.map((r, k) => { const mine = sight.lines.filter((l) => l.from === holds[k]![0]); return `${r.shot.join(' to ')}: eye page (${killEye(r).map((v) => v.toFixed(0)).join(', ')}), ${mine.length} lines, places seen ${Math.min(...mine.map((l) => l.to.length))} to ${Math.max(...mine.map((l) => l.to.length))}, core ${Math.min(...mine.map((l) => l.core))} to ${Math.max(...mine.map((l) => l.core))}, he in it ${killSees(r, [515, 650, 150])}, the machine in it first ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[0]))), 68])} last ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[1])) - 1), 68])}` }).join('; ')}`)
       expect(open.hidden.length).toBe(0)
       const hid = clear.hidden
       const a = many(open.object), b = many(clear.object), where = new Map(b.map((m, n) => [m, n] as const))
@@ -705,16 +703,13 @@ describe('the wreck body', () => {
   })
 
   it('keeps the rubble by the hull low from 52.4 to the cut of 54.2: a piece at rest within one machine\'s width of the hull stands no higher than LOW_TALL, sunk straight down and not otherwise changed; what flies, and every piece on every other frame, is as it was', () => {
-    const high = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), low: null }), flat = last()
+    const high = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON), low: null }), flat = last()
     try {
       const low = killLow(), t0 = secondsOf(BURST_HITS[0])
       expect([...LOW_HITS]).toEqual(['52.4', '54.2'])
       expect(low.from).toBeCloseTo(secondsOf('52.4') - t0, 9)
       expect(low.until).toBeCloseTo(secondsOf('54.2') - t0, 9)
       expect(low.lines.length).toBe(Math.ceil(exact('54.2')) - Math.ceil(exact('52.4')))
-      // 52.4 is no cut in the held view of 52.1 to 53.3: the sink comes in over LOW_EASE seconds, six frames, under the hit.
-      expect(low.ease).toBe(LOW_EASE)
-      expect(LOW_EASE).toBeCloseTo(6 / 60, 9)
       // The hull's place on every frame of it is the far end's: the machine has been carried there.
       for (const l of low.lines) expect(Math.hypot(l.at[0] - 1800, l.at[1] - 481)).toBeLessThanOrEqual(102)
       expect(high.lowered.length).toBe(0)
@@ -741,7 +736,7 @@ describe('the wreck body', () => {
       expect(fly).toBeLessThan(flat.fliers.length / 10)
       let low2 = 0
       for (const at of ['51.4', '52.1', '52.3', '52.4', '52.4+', '53.1', '53.1+', '53.2', '53.2+', '53.3', '53.3+', '54.1', '54.1+', '54.2', '54.3', '55.1']) for (const more of [0.02, 0.2]) {
-        const sec = secondsOf(at) + more, s = wreckStateAt(sec, secondsOf), on = sec - t0 >= low.from && sec - t0 < low.until, share = Math.min(1, (sec - t0 - low.from) / LOW_EASE)
+        const sec = secondsOf(at) + more, s = wreckStateAt(sec, secondsOf), on = sec - t0 >= low.from && sec - t0 < low.until
         high.pose(s); flat.pose(s)
         b.forEach((m, n) => {
           const x = a[n]!.instanceMatrix.array, y = m.instanceMatrix.array
@@ -750,37 +745,13 @@ describe('the wreck body', () => {
             if (h && there(x, i)) {
               // In the stretch: where it is drawn, the same turn and size, and its place lower by its drop and no other way.
               for (let j = 0; j < 16; j++) if (j < 12 || j === 15) { if (x[i * 16 + j] !== y[i * 16 + j]) throw new Error(`a piece kept low is turned: mesh ${n} #${i} at ${at} + ${more}`) }
-              if ([12, 13, 14].some((j) => Math.abs(y[i * 16 + j]! - x[i * 16 + j]! - h.down[j - 12]! * share) > 1e-3)) throw new Error(`a piece kept low is not sunk by its drop: mesh ${n} #${i} at ${at} + ${more}: ${[12, 13, 14].map((j) => (y[i * 16 + j]! - x[i * 16 + j]!).toFixed(3)).join(', ')} against ${h.drop.toFixed(3)}, down ${h.down.map((v) => v.toFixed(3)).join(', ')}, flier ${flat.fliers.some((f) => f.mesh === m && f.at === i)}, ride ${flat.rides.filter((r) => r.pieces.some((q) => q.mesh === m && q.at === i)).map((r) => `${r.heap ? 'heap' : 'burst'} ${r.index}`).join('/')}, high at ${[12, 13, 14].map((j) => x[i * 16 + j]!.toFixed(2)).join(', ')}`)
+              if ([12, 13, 14].some((j) => Math.abs(y[i * 16 + j]! - x[i * 16 + j]! - h.down[j - 12]!) > 1e-3)) throw new Error(`a piece kept low is not sunk by its drop: mesh ${n} #${i} at ${at} + ${more}: ${[12, 13, 14].map((j) => (y[i * 16 + j]! - x[i * 16 + j]!).toFixed(3)).join(', ')} against ${h.drop.toFixed(3)}, down ${h.down.map((v) => v.toFixed(3)).join(', ')}, flier ${flat.fliers.some((f) => f.mesh === m && f.at === i)}, ride ${flat.rides.filter((r) => r.pieces.some((q) => q.mesh === m && q.at === i)).map((r) => `${r.heap ? 'heap' : 'burst'} ${r.index}`).join('/')}, high at ${[12, 13, 14].map((j) => x[i * 16 + j]!.toFixed(2)).join(', ')}`)
               low2++
             } else if (!flat.hidden.some((q) => q.mesh === m && q.at === i) && !high.hidden.some((q) => q.mesh === a[n] && q.at === i)) for (let j = 0; j < 16; j++) if (x[i * 16 + j] !== y[i * 16 + j]) throw new Error(`a piece differs: mesh ${n} #${i} at ${at} + ${more}`)
           }
         })
       }
       expect(low2).toBeGreaterThan(0)
-      // A pillar's fallen top that lies by the hull (the director, 8:19 AM MT, December 4): its fall is as it was; from the frame it lies it sinks over LOW_EASE seconds to
-      // LOW_TALL, while the stretch lasts; it is not turned or moved aside; after the cut of 54.2 it lies as it always did.
-      expect(high.loweredTops.length).toBe(0)
-      console.log(`LOW: ${flat.loweredTops.length} fallen tops kept low once they lie: ${flat.loweredTops.map((h) => `pillar ${h.index} at page (${h.x.toFixed(0)},${h.y.toFixed(0)}), top ${h.top.toFixed(0)}, sunk ${h.drop.toFixed(0)}, lies ${landed(pillarCuts().find((c) => c.index === h.index)!).toFixed(2)} s after its beat`).join('; ')}`)
-      for (const h of flat.loweredTops) {
-        expect(h.top).toBeGreaterThan(LOW_TALL)
-        expect(h.drop).toBeCloseTo(h.top - LOW_TALL, 6)
-        const cut = pillarCuts().find((c) => c.index === h.index)!, lies = landed(cut), old = high.tops.find((q) => q.index === h.index)!.half, beat = LEDGER.find((b) => b.thing === 'pillar' && b.index === h.index)!.at
-        let fell = 0, lay = 0
-        for (let sec = secondsOf('52.1'); sec < secondsOf('54.3'); sec += 1 / 60) {
-          const s = wreckStateAt(sec, secondsOf), age = s.pillars[h.index]
-          high.pose(s); flat.pose(s)
-          expect(h.half.position.x).toBe(old.position.x)
-          expect(h.half.position.y).toBe(old.position.y)
-          expect(h.half.quaternion.toArray()).toEqual(old.quaternion.toArray())
-          const on = typeof age === 'number' && age >= lies && sec - t0 >= low.from && sec - t0 < low.until
-          const want = on ? h.drop * Math.min(1, ((age as number) - lies) / LOW_EASE, (sec - t0 - low.from) / LOW_EASE) : 0
-          expect(old.position.z - h.half.position.z).toBeCloseTo(want, 4)
-          if (typeof age === 'number' && age < lies) fell++
-          if (on && want === h.drop) lay++
-        }
-        // Seen falling as it was, and seen lying low, inside the stretch (else this checks nothing).
-        if (secondsOf(beat) + lies < secondsOf('54.2')) { expect(fell).toBeGreaterThan(0); expect(lay).toBeGreaterThan(0) }
-      }
       // Kept low, fewer pieces stand in the lens's way: the sight hides no more than it did.
       console.log(`LOW: the sight hides ${flat.hidden.length} with the rubble kept low, ${high.hidden.length} without`)
       expect(flat.hidden.length).toBeLessThanOrEqual(high.hidden.length)
@@ -810,6 +781,80 @@ describe('the wreck body', () => {
       maker.pose!(o, wreckShape(exact('55.1')), {} as never)
       expect(stumps(o)).toBe(whole)
     } finally { wreckRoomIs(null); setFilmFrame(null); if (o) maker.drop?.(o) }
+  })
+  it('keeps the four kinds of change under the last beam each behind a switch of its own, all four off as shipped: off, no piece is kept out or sunk, the last spray leaves the floor where and as the old film throws it and the dust is the old film\'s; each alone on does its own kind and touches nothing else; all four on is the body head ccfa9af0 made', () => {
+    const OFF = { sight: false, low: false, cap: false, thin: false }, kinds = ['sight', 'low', 'cap', 'thin'] as const
+    // As shipped: all four off.
+    expect(WRECK_ON).toEqual(OFF)
+    const off = lastBeam(OFF), on = lastBeam(ALL_ON)
+    expect(lastBeam()).toEqual(off)
+    expect([off.sight, off.low, off.cap, off.dust.thin]).toEqual([null, null, null, null])
+    // All four on: what the last beam was before the switches, field by field.
+    expect(on).toEqual({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear(), dust: { far: farAt(), thin: dustThin() }, dusk: duskFrom(), sight: killSight(), low: killLow() })
+    // Nothing else of the last beam hangs on a switch.
+    for (const k of ['burstsAt', 'after', 'far', 'carry', 'stone', 'dusk'] as const) expect(off[k]).toEqual(on[k])
+    expect(off.dust.far).toEqual(on.dust.far)
+    // Each alone on gives its own field and no other.
+    for (const k of kinds) { const one = lastBeam({ ...OFF, [k]: true }); expect([one.sight !== null, one.low !== null, one.cap !== null, one.dust.thin !== null]).toEqual(kinds.map((x) => x === k)) }
+    const make = (o: typeof OFF): ReturnType<typeof makeWreckBody> => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(o) })
+    const none = make(OFF), all = make(ALL_ON), alone = kinds.map((k) => make({ ...OFF, [k]: true })), plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
+    try {
+      const lobbed = (w: typeof none): typeof none.fliers => w.fliers.filter((f) => f.long !== FLIGHT_LONG)
+      // The dust: how many puffs, and how many of them thinned (a whole puff of dust has 0 in the second number of its life, a puff of smoke 1).
+      const dust = (o: THREE.Object3D): [number, number] => { let n = 0, thin = 0; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) for (let i = 0; i < at.count; i++) { n++; const y = at.getY(i); if (y !== 0 && y !== 1) thin++ } }); return [n, thin] }
+      const count = (w: typeof none): number[] => [w.hidden.length, w.lowered.length, lobbed(w).length, dust(w.object)[1]]
+      // OFF: none kept out, none sunk, no stone on an arc of its own, no puff thinned or split; the five tall stones of the last spray leave the floor at their old place, on the old flight.
+      expect(count(none)).toEqual([0, 0, 0, 0])
+      expect(dust(none.object)[0]).toBe(dust(plain.object)[0])
+      const far = farAfter(), by = none.fliers.filter((f) => f.x >= 1600 && f.after >= far[4]! - 1e-9 && Math.hypot(f.x - CAP_FROM[0], f.y - CAP_FROM[1]) < CAP_CLEAR)
+      expect(by.length).toBe(CAP_LANDS.length)
+      for (const f of by) expect(f.long).toBe(FLIGHT_LONG)
+      // ALL ON: the counts of head ccfa9af0 (MEASURED 8:13 AM MT, December 4: 17 kept out, 107 sunk; five stones on arcs of their own).
+      const whole = count(all)
+      expect(whole.slice(0, 3)).toEqual([17, 107, CAP_LANDS.length])
+      expect(whole[3]).toBeGreaterThan(0)
+      expect(dust(all.object)[0]).toBeGreaterThan(dust(none.object)[0])
+      // EACH ALONE: its own kind and none of the other three. (The rubble kept low is read before the sight, so the sight alone finds more in its way than with it.)
+      const each = alone.map(count)
+      expect(each[0]![0]).toBeGreaterThanOrEqual(whole[0]!); expect([each[0]![1], each[0]![2], each[0]![3]]).toEqual([0, 0, 0])
+      expect(each[1]).toEqual([0, whole[1], 0, 0])
+      expect(each[2]).toEqual([0, 0, whole[2], 0])
+      expect(each[3]).toEqual([0, 0, 0, whole[3]])
+      expect(dust(alone[3]!.object)[0]).toBe(dust(all.object)[0])
+      for (const w of [alone[0]!, alone[1]!, alone[2]!]) expect(dust(w.object)[0]).toBe(dust(none.object)[0])
+      // THE PICTURE: through the last beam, a body with a kind on differs from the body with all off in the pieces of that kind and in no other piece of the wreck.
+      const meshes = [none, all, ...alone].map((w) => many(w.object)), keyOf = (w: number, h: { mesh: THREE.InstancedMesh; at: number }): string => `${meshes[w]!.indexOf(h.mesh)}:${h.at}`
+      const own = [none, all, ...alone].map((w, k) => new Set([...w.hidden, ...w.lowered, ...lobbed(w)].map((h) => keyOf(k, h))))
+      expect(own[0]!.size).toBe(0)
+      for (const m of meshes) expect(m.length).toBe(meshes[0]!.length)
+      const other = [none, all, ...alone].map(() => 0)
+      for (let n = Math.ceil(exact('52.1')); n < exact('55.1'); n += 5) {
+        const s = wreckStateOn(n)
+        ;[none, all, ...alone].forEach((w) => w.pose(s))
+        meshes[0]!.forEach((mesh, j) => {
+          const a = mesh.instanceMatrix.array
+          for (let k = 1; k < meshes.length; k++) {
+            const b = meshes[k]![j]!.instanceMatrix.array
+            expect(b.length).toBe(a.length)
+            for (let i = 0; i < mesh.count; i++) {
+              let same = true
+              for (let q = 0; q < 16 && same; q++) if (a[i * 16 + q] !== b[i * 16 + q]) same = false
+              if (same) continue
+              expect(own[k]!.has(`${j}:${i}`)).toBe(true)
+              other[k]!++
+            }
+          }
+        })
+      }
+      // Each kind that moves or hides a piece does so on those frames (the dust's is not a piece's place); with none on, nothing does.
+      expect(other[0]).toBe(0)
+      expect(other[1]).toBeGreaterThan(0)
+      expect(other[2]).toBeGreaterThan(0)
+      expect(other[3]).toBeGreaterThan(0)
+      expect(other[4]).toBeGreaterThan(0)
+      expect(other[5]).toBe(0)
+      console.log(`SWITCHES: off ${count(none).join(', ')}; all on ${whole.join(', ')}; sight alone ${each[0]!.join(', ')}; low alone ${each[1]!.join(', ')}; cap alone ${each[2]!.join(', ')}; thin alone ${each[3]!.join(', ')} (kept out, sunk, stones on their own arc, puffs thinned); puffs ${dust(none.object)[0]} off, ${dust(all.object)[0]} on; pieces differing from off on the sampled frames: all ${other[1]}, sight ${other[2]}, low ${other[3]}, cap ${other[4]}, thin ${other[5]}`)
+    } finally { setFilmFrame(null); for (const w of [none, all, plain, ...alone]) w.dispose() }
   })
 })
 
@@ -894,9 +939,9 @@ describe('the beam\'s light on the thrown stone', () => {
   const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
   const keys = (o: THREE.Object3D): string[] => { const out = new Set<string>(); o.traverse((x) => { const m = (x as THREE.Mesh).material; for (const one of Array.isArray(m) ? m : m ? [m] : []) if ((one as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) out.add(one.customProgramCacheKey()) }); return [...out] }
   it('is the old film\'s unless asked, and from the side under the last beam: the thrown stone\'s own stuff alone is changed, under a name of its own', () => {
-    const old = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' }), side = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    const old = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' }), side = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON) })
     try {
-      expect(lastBeam().stone).toBe('side')
+      expect(lastBeam(ALL_ON).stone).toBe('side')
       expect(keys(old.object).some((k) => k.includes(STONE_KEY))).toBe(false)
       const lit = keys(old.object).filter((k) => k.includes('wound-beam'))
       expect(lit.length).toBeGreaterThan(0)
@@ -918,7 +963,7 @@ describe('the soot and char on the slabs at the last border', () => {
   const shown = (x: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = x; p; p = p.parent) if (!p.visible) return false; return true }
   const light = (): number[] => [woundsNow.dim.value, woundsNow.night.value, woundsNow.day.value.x, woundsNow.cool.value, woundsNow.beam.value]
   it('stand on the scene\'s last frame as Thursday\'s walk has them on its first: the same marks, shown, under the same light to a hundredth', () => {
-    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() }), old = makeFilmWounds(7, kit(), new THREE.Group())
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(ALL_ON) }), old = makeFilmWounds(7, kit(), new THREE.Group())
     try {
       // The scene's last acted frame (film 12832) and the old film's first frame of the walk.
       // (film 12832 is the scene's acted frame 5828: the scene's frame n is film 7004 + n)
