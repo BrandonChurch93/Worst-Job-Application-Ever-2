@@ -1,0 +1,7 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { SEAMS, SLABS } from '../src/arena/layout'
+import { slabAt } from '../src/arena/lava/slabs'
+test('e2', () => {
+  console.log('E2 x'); for (const s of (SEAMS as any).slice(0, 2)) { const p = s.points; console.log(`E2 ${s.id} ${JSON.stringify(p.map ? p.map((q: any) => [Math.round(q.x), Math.round(q.y)]) : Object.keys(s))}`.slice(0, 260)) }
+})

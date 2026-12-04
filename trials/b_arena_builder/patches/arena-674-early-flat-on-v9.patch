@@ -1,0 +1,41 @@
+ARENA, ORDER 674, THE EARLY FLAT (the lead's ruling of 11:12 PM MT Dec 3). FOR SCRATCH ONLY. NOT FOR A COMMIT, NOT FOR A PUSH.
+Lies ON TOP OF ground v9 (arena-674-ground-v9-on-bd814772.patch, md5 2789c728...): lay v9 first, then: git apply <this file>
+In NO version until the critic has judged it. It does not hold the walk mend; the two lie side by side on v9.
+One file of mine: src/arena/lava/slabs.ts. Two changes:
+1. SLAB.landing gets one name, early: 53, the counts before the strike on which the lowered-lens shot begins (the cut inside the row of the strike).
+2. flatAt: the other slab of the ground of the finish (the near ground before the machine) lies flat from that count on, and no longer drops on the strike.
+   From the count its drop would have ended (17 counts after the strike) it is v9's to the bit.
+Three tests fail with it: the red one that stands (c8-wounds-blown line 88) and two of tests/c8s-arena-slabs.test.ts (lines 51 and 148) that assert no
+slab moves by a jump and none moves before the strike; they are named in the report with a proposal in words and NOT edited here.
+
+diff --git a/src/arena/lava/slabs.ts b/src/arena/lava/slabs.ts
+index 4ad70bb..6e4ce0e 100644
+--- a/src/arena/lava/slabs.ts
++++ b/src/arena/lava/slabs.ts
+@@ -69,7 +69,10 @@ export const SLAB = {
+   // it lies exactly as the frame the film rested on left it, takes no jolt and does not ride the lava on, so that the hull's ground neither rises nor
+   // sinks, and the ground the torn cannon lands on stays where it lay, above floor level; it drops flat for the finish in the last flat.takes before the
+   // frame before the cue DOWN. `hinge` and `lean` (0) are the lowered ground's names, kept so that nothing that imports them breaks; nothing reads them.
+-  landing: { ahead: 8, still: 18, jolt: 9, swing: 34, die: 5, speed: 9000, hinge: [1180, 440] as readonly [number, number], lean: 0 }
++  // `early`: the counts before the strike on which the shot of the strike begins (the camera's rows cannot be read here, the slabs load before them:
++  // tests/c8s-arena-load; the figure is to be held against the rows by tests/c8s-arena-slabs). From that count the other slab of the ground of the finish
++  // lies flat (the Builder, 11:12 PM MT Dec 3: the early flat).
++  landing: { ahead: 8, still: 18, jolt: 9, swing: 34, die: 5, speed: 9000, hinge: [1180, 440] as readonly [number, number], lean: 0, early: 53 }
+ } as const
+ 
+ export interface SlabPose {
+@@ -178,8 +181,12 @@ function flatAt(index: number, frame: number): { k: number; landed: number; sink
+   }
+   // Struck down, not let fall: quickest on the strike and slowing to rest, so that what lies across a seam of this ground is torn under the blow and nothing
+   // of it jumps as the slab comes to rest (the Builder, 7:27 PM MT Dec 3).
+-  const k = 1 - Math.pow(1 - clamp01(land.s / SLAB.flat.takes), SLAB.flat.quick)
+-  if (!(blown && index === blown.index)) return { k, landed: land.s - SLAB.flat.takes, sinks: 0 }
++  // (Kept for the record of how it was struck: until 11:12 PM MT Dec 3 the other slab of this ground dropped on the strike, in flat.takes, by flat.quick.)
++  // THE EARLY FLAT (the Builder, 11:12 PM MT Dec 3): the other slab of this ground, the near ground before the machine, "lies flat ... on every frame
++  // of the lowered-lens shot": lifted it lies between the lens and the machine and its drop reads as a cover drawn off the wreck. It is flat from the
++  // first count of the shot of the strike (SLAB.landing.early counts before the strike), so that "the change from lifted to flat falls on a cut", and
++  // from the count its drop on the strike would have ended it lies as it lay before this change, to the bit.
++  if (!(blown && index === blown.index)) return { k: land.s * SCENE.fps >= -SLAB.landing.early ? 1 : 0, landed: land.s - SLAB.flat.takes, sinks: 0 }
+   // The slab the hull lands on is not struck flat (the Builder, 10:05 PM MT Dec 3: "the struck slab keeps Thursday's lean from the strike to the cut and
+   // goes level after the cut, out of view; nothing else changes"): it lies as it lay, so that the hull's ground neither rises nor sinks under the fall, and
+   // drops flat for the finish in the last flat.takes before the cue DOWN, so that nothing of the ground answers on that cue. (The camera's rows cannot be

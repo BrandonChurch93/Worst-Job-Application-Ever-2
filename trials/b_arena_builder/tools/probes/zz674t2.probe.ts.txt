@@ -1,0 +1,23 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame } from '../src/film-clock'
+import { slabCarry, slabPose, slabAt } from '../src/arena/lava/slabs'
+import { KEEP } from '../src/arena/clear'
+test('t2', () => {
+  console.log('T2 first')
+  const pts: number[][] = (process.env.PTS ?? `${KEEP.button.x},${KEEP.button.y}`).split(';').map((s) => s.split(',').map(Number))
+  const [o0, o1] = (process.env.OWN ?? '12056,12098').split(',').map(Number)
+  let last: number[] | null = null, upMost = 0, upAt = 0
+  for (let own = o0!; own <= o1!; own++) {
+    const p = own - 391
+    setPlayedFrame(p, ownFrame(p))
+    const file = sourceFrame(p, true)
+    const s = slabAt(960, 650), pose = slabPose(s, file)
+    const z = pts.map((q) => slabCarry(q[0]!, q[1]!, file).z)
+    if (last && own > 12060) z.forEach((v, i) => { if (v - last![i]! > upMost) { upMost = v - last![i]!; upAt = own } })
+    last = z
+    console.log(`T2 own ${own} played ${p} | ${pts.map((q, i) => `(${q[0]},${q[1]}) ${z[i]!.toFixed(2)}`).join(' ')} | lean ${Math.hypot(pose.tiltX, pose.tiltY).toFixed(4)}`)
+  }
+  console.log(`T2 largest upward step after own 12060: ${upMost.toFixed(3)} at own ${upAt}`)
+})

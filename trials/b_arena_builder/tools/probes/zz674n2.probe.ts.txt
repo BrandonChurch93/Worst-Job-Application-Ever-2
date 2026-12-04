@@ -1,0 +1,24 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame } from '../src/film-clock'
+import { CUE, SCENE } from '../src/boss/film/cues'
+import { finishShot, marksOf } from '../src/boss/finish/camera'
+test('n2', () => {
+  console.log('N2 first')
+  const marks = marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps)
+  console.log(`N2 ARMS ${CUE.ARMS} FIRE ${CUE.FIRE} PRESS ${CUE.PRESS} DOWN ${CUE.DOWN}`)
+  let prev: readonly number[] | null = null, prevView = '', prevF = -1
+  const out: string[] = []
+  for (let played = 12100; played <= 12460; played++) {
+    setPlayedFrame(played, ownFrame(played)); const f = sourceFrame(played, true)
+    const s = finishShot((f - CUE.ARMS) / SCENE.fps, marks)
+    if (!s) { if (prev) out.push(`played ${played} (file ${f}): no finish shot`); prev = null; continue }
+    const e = s.pose.eye
+    const jump = prev ? Math.hypot(e[0]! - prev[0]!, e[1]! - prev[1]!, e[2]! - prev[2]!) : -1
+    if (jump > 40 || jump < 0 || s.view !== prevView) out.push(`played ${played} (own ${played + 391}, file ${f.toFixed(2)}, view ${s.view}, low ${s.low}): eye jumps ${jump.toFixed(0)}, eye ${e.map((v) => v.toFixed(0))}`)
+    prev = e; prevView = s.view; prevF = f
+  }
+  out.forEach((r) => console.log('N2 ' + r))
+  setPlayedFrame(null)
+}, 60000)

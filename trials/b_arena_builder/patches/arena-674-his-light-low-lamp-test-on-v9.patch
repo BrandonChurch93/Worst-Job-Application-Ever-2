@@ -1,0 +1,20 @@
+ARENA, ORDER 674, HIS LIGHT WITH THE LAMP LOW (z 6), A TEST ONLY. On top of ground v9. Type check passed (TSC EXIT 0); its draw was stopped by order 677, so nothing of it is counted or seen.
+
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index 63d3490..e99fefa 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -2222,6 +2222,13 @@ export function makeLava(seed: number): Lava {
+         // (A splash lights the floor round its foot and no more: its light does not reach the button's word.)
+         if (!spl) light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
+       }
++      // HIS LIGHT (the Builder, 11:12 PM MT Dec 3: "the two fall jets' light on Thursday's clock, without the column"; he is to stand in Thursday's
++      // light to the pixel). A splash of the machine's landing throws no column, but the light the old jet threw on whatever takes light is kept, by the
++      // file's clock and by the old jet's own height, from the frame the old jet stood: the line above, with the old jet's `up`.
++      if (spl) {
++        const old = geyserUp(g, frame)
++        if (old > 0.01) light?.({ x: g.x, y: g.y, z: 6, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, old * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
++      }
+       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
+       // arcs to a ring round it. Each is read off the frame.
+       for (let k = 0; k < per; k++, n++) {

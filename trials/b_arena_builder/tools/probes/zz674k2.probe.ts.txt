@@ -1,0 +1,37 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens, sceneRow } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabAt } from '../src/arena/lava/slabs'
+import { slabCarry as carry9 } from '../src/arena/lava9/slabs'
+test('k2', () => {
+  console.log('K2 first')
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const pts: { x: number; y: number }[] = []
+  for (let y = 6; y < 1080; y += 12) for (let x = 6; x < 1920; x += 12) if (slabAt(x, y) === 6) pts.push({ x, y })
+  for (const played of [11330, 11400, 11448, 11490, 11530, 11590, 11600, 11608, 11615, 11616]) {
+    setPlayedFrame(played, ownFrame(played)); const f = sourceFrame(played, true)
+    const b = bossIn(fightOwn(f))
+    const l = filmLens(f, b ? [b[0] - 960, 540 - b[1], 0] : undefined)
+    if (!l) { console.log(`K2 played ${played}: no lens`); continue }
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    const pic = (c: { x: number; y: number; z: number }) => { const d = sub([c.x, c.y, c.z], l.eye); const depth = dot(d, fwd); return [480 + (dot(d, right) / depth) * k * (9 / 16) * 480, 270 - (dot(d, up) / depth) * k * 270, depth] }
+    let seen = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, d0 = 1e9, d1 = -1e9, most = 0, sum = 0, zmax = 0
+    for (const g of pts) {
+      const a = carry9(g.x, g.y, f), pa = pic(a)
+      const fl = pic({ x: g.x - 960, y: 540 - g.y, z: 0 })
+      zmax = Math.max(zmax, a.z)
+      if (!(pa[2]! > 0 && pa[0]! >= 0 && pa[0]! <= 960 && pa[1]! >= 0 && pa[1]! <= 540)) continue
+      seen++; x0 = Math.min(x0, pa[0]!); x1 = Math.max(x1, pa[0]!); y0 = Math.min(y0, pa[1]!); y1 = Math.max(y1, pa[1]!); d0 = Math.min(d0, pa[2]!); d1 = Math.max(d1, pa[2]!)
+      const dy = fl[1]! - pa[1]!; sum += dy; if (Math.abs(dy) > Math.abs(most)) most = dy
+    }
+    console.log(`K2 played ${played} (own ${played + 391}, row ${sceneRow(f)?.name}): slab 6 highest ${zmax.toFixed(1)}; ${seen} of ${pts.length} points in the picture` + (seen ? `, x ${x0.toFixed(0)} to ${x1.toFixed(0)}, y ${y0.toFixed(0)} to ${y1.toFixed(0)}, depth ${d0.toFixed(0)} to ${d1.toFixed(0)}; stands above its flat place by mean ${(sum / seen).toFixed(1)}, most ${most.toFixed(1)} draft pixels` : ''))
+  }
+  setPlayedFrame(null)
+}, 120000)

@@ -1,0 +1,31 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn, FIGHT_BEFORE } from '../src/film-clock'
+import { fightRowIn } from '../src/boss/film/shots'
+import { LANDING, SLAB, slabPose, slabCarry, slabAt } from '../src/arena/lava/slabs'
+import { slabPose as pose0, slabCarry as carry0 } from '../src/arena/lava0/slabs'
+test('p2', () => {
+  console.log('P2 first')
+  const r = fightRowIn(LANDING!.strike)!
+  console.log(`P2 strike count ${LANDING!.strike} (own ${LANDING!.strike + FIGHT_BEFORE}); the row of the strike: from ${r.from} until ${r.until} (own ${r.from + FIGHT_BEFORE} to ${r.until + FIGHT_BEFORE}); strike - from = ${LANDING!.strike - r.from}; early ${(SLAB.landing as { early?: number }).early}`)
+  const file = (own: number): number => { setPlayedFrame(own - 391, ownFrame(own - 391)); return sourceFrame(own - 391, true) }
+  const lean = (p: { tiltX: number; tiltY: number }) => Math.hypot(p.tiltX, p.tiltY)
+  const rows: string[] = []
+  let last = ''
+  for (let own = 11990; own <= 12080; own++) {
+    const f = file(own), p = slabPose(6, f), o = pose0(6, f)
+    const s = `lift ${p.lift.toFixed(2)} lean ${lean(p).toFixed(4)}`
+    if (s !== last) rows.push(`own ${own} (played ${own - 391}, count ${fightOwn(f).toFixed(0)}): ${s} | Thursday's ${o.lift.toFixed(2)} ${lean(o).toFixed(4)}`)
+    last = s
+  }
+  rows.forEach((x) => console.log('P2 ' + x))
+  // history of slab 6 in Thursday's: when it was lifted
+  let was = 0; const hist: string[] = []
+  for (let own = 9000; own <= 12060; own++) {
+    const f = file(own), o = pose0(6, f), l = lean(o)
+    if (Math.abs(l - was) > 0.02) { hist.push(`own ${own} (played ${own - 391}, file ${f}): lift ${o.lift.toFixed(2)} lean ${l.toFixed(4)}`); was = l }
+  }
+  hist.slice(0, 14).forEach((x) => console.log('P2 history ' + x)); console.log('P2 history rows ' + hist.length)
+  setPlayedFrame(null)
+}, 240000)

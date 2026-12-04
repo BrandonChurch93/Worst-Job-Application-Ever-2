@@ -1,0 +1,13 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { FILM_BREAKS } from '../src/boss/film/breaks'
+import { geysers } from '../src/arena/lava/index'
+import { slabPose, slabsOfFinish } from '../src/arena/lava/slabs'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame } from '../src/film-clock'
+test('w', () => {
+  for (const b of FILM_BREAKS) if (b.thing === 'crater' && Math.hypot(b.x - 829, b.y - 544) < 420) console.log('CRATER', b.arena, b.cue, 'file', b.frame, Math.round(b.x), Math.round(b.y), 'r', Math.round(b.r), b.how)
+  for (const g of geysers()) if (Math.hypot(g.x - 829, g.y - 544) < 420) console.log('JET', g.of, g.why, 'file', g.frame, Math.round(g.x), Math.round(g.y), 'stays', g.stays)
+  console.log('HELD', slabsOfFinish().map((v, i) => (v ? i : '')).join(''))
+  for (const p of [11668, 11678, 11686, 11702]) { setPlayedFrame(p, ownFrame(p)); const f = sourceFrame(p, true); console.log('POSE', p, [0, 6, 5, 7, 8].map((i) => { const q = slabPose(i, f); return `s${i} lift ${q.lift.toFixed(1)} tilt ${q.tiltX.toFixed(3)},${q.tiltY.toFixed(3)}` }).join(' | ')) }
+})

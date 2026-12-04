@@ -1,0 +1,6 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { strikes } from '../src/arena/beyond'
+import { CUE } from '../src/boss/film/cues'
+import { fightOwn } from '../src/film-clock'
+test('v', () => { for (const s of strikes()) if (s.frame >= CUE.FALL - 200 && s.frame <= CUE.ARMS + 5) console.log('BOLT file', s.frame, 'own', fightOwn(s.frame), 'played', fightOwn(s.frame) - 391, 'near', s.near, 'to', JSON.stringify(s.to)) })

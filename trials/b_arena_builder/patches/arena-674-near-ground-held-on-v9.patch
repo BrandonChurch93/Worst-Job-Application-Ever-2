@@ -1,0 +1,39 @@
+ARENA, ORDER 674, THE NEAR GROUND HELD (the lead's ruling of 10:57 PM MT Dec 3). FOR SCRATCH ONLY. NOT FOR A COMMIT, NOT FOR A PUSH.
+Lies ON TOP OF ground v9 (arena-674-ground-v9-on-bd814772.patch, md5 2789c728...): lay v9 first, then: git apply <this file>
+In NO version until the critic has judged it. It does not hold the walk mend; the two lie side by side on v9.
+One file of mine: src/arena/lava/slabs.ts. Two changes:
+1. flatAt: no slab of the ground of the finish is struck flat on the strike any more. Both of them (the slab under the hull, as in v9, and the slab of
+   his stand at the finish, the near ground before the machine) drop flat in the last flat.takes before the cue DOWN, after the cut, and lie level
+   on the frame before that cue.
+2. slabPose: both are held, from the strike until that cue, as the frame the film rested on left them (their lift and lean kept; no ride on the lava).
+Two tests of tests/c8s-arena-slabs.test.ts assert the drop on the strike and fail with this patch; they are named in the report and NOT edited here.
+
+diff --git a/src/arena/lava/slabs.ts b/src/arena/lava/slabs.ts
+index 4ad70bb..82491dd 100644
+--- a/src/arena/lava/slabs.ts
++++ b/src/arena/lava/slabs.ts
+@@ -176,10 +176,9 @@ function flatAt(index: number, frame: number): { k: number; landed: number; sink
+     const t = since(frame, blown && index === blown.index ? CUE.DOWN : CUE.FALL)
+     return { k: Math.pow(clamp01(t / SLAB.flat.takes), 1.5), landed: t - SLAB.flat.takes, sinks: 0 }
+   }
+-  // Struck down, not let fall: quickest on the strike and slowing to rest, so that what lies across a seam of this ground is torn under the blow and nothing
+-  // of it jumps as the slab comes to rest (the Builder, 7:27 PM MT Dec 3).
+-  const k = 1 - Math.pow(1 - clamp01(land.s / SLAB.flat.takes), SLAB.flat.quick)
+-  if (!(blown && index === blown.index)) return { k, landed: land.s - SLAB.flat.takes, sinks: 0 }
++  // No slab of this ground is struck flat on the strike (the Builder, 10:57 PM MT Dec 3: the slab of his stand "gets what the struck slab has ... it keeps
++  // its lift and lean from the strike to the cut and drops flat ... out of view, level before the cue DOWN", so that the machine's fall is read against
++  // ground that lies still; SLAB.flat.quick is kept as a name and no longer read here).
+   // The slab the hull lands on is not struck flat (the Builder, 10:05 PM MT Dec 3: "the struck slab keeps Thursday's lean from the strike to the cut and
+   // goes level after the cut, out of view; nothing else changes"): it lies as it lay, so that the hull's ground neither rises nor sinks under the fall, and
+   // drops flat for the finish in the last flat.takes before the cue DOWN, so that nothing of the ground answers on that cue. (The camera's rows cannot be
+@@ -204,8 +203,9 @@ export function slabPose(index: number, frame: number | null): SlabPose {
+   // The slab the hull lands on lies STILL from the machine's strike until it drops flat for the finish (the Builder, 10:05 PM MT Dec 3: it "keeps
+   // Thursday's lean from the strike to the cut"): it is held as the frame the film rested on left it (the frame before the fall), and does not ride the
+   // lava on while the hull lies on it. `live` is the frame as it is, for the landing's own clock.
++  // (The Builder, 10:57 PM MT Dec 3: so does the other slab of the ground of the finish, the near ground before the machine.)
+   const live = frame
+-  if (LANDING && blown && index === blown.index && frame < CUE.DOWN && fightOwn(frame) > LANDING.strike) frame = Math.min(frame, CUE.FALL - 1)
++  if (LANDING && slabsOfFinish()[index] && frame < CUE.DOWN && fightOwn(frame) > LANDING.strike) frame = Math.min(frame, CUE.FALL - 1)
+   let lift = 0, tx = 0, ty = 0
+   // The slab's own way to lean: one direction on the floor, the same at every frame.
+   const own = hash(index, 1) * Math.PI * 2

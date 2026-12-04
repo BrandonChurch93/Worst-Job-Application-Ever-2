@@ -1,0 +1,54 @@
+ARENA, ORDER 674, THE WALK'S 2 PIXELS MENDED. FOR SCRATCH ONLY. NOT FOR A COMMIT, NOT FOR A PUSH.
+Lies ON TOP OF ground v9 (arena-674-ground-v9-on-bd814772.patch, md5 2789c728...): lay v9 first, then: git apply <this file>
+One file of mine: src/arena/lava/index.ts. Three changes:
+1. GEYSERS.splash.hand [5, 7] becomes [3.4, 4.5]: the blots' last warmth is handed back to the file's clock earlier.
+2. From hand[1] seconds of the jet's own clock the splash of the landing is over: the two jets of the fall are drawn by the file's clock alone, by
+   Thursday's code to the bit (splashAt is not asked any more).
+3. The puffs the splash withholds ("no smoke puff from them") come back between hand[0] and hand[1] as the thin tails Thursday's have by then,
+   faded in, so that nothing pops on the frame of the handing back.
+By the film's clock with the four lengths: nothing changes before played 12338; the handing back runs on played 12338 to 12404; from played 12404 on the
+jets of the fall are Thursday's.
+
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -166,7 +166,7 @@
+   // `cool`: seconds in which a blot of spray and of a clot cools. `pool`: the pool it leaves stands open at once, to this share of its spill, in this many
+   // seconds. `hand`: seconds after the old jet's frame between which a blot's last warmth is handed back to the file's clock, so that the ground the figure
+   // walks on is, to the last figure, the ground the jets left.
+-  splash: { rise: 0.03, stand: 0.03, fall: 0.1, high: 0.8, first: 0.02, air: [0.06, 0.09] as readonly number[], top: [0.16, 0.84] as readonly number[], crown: 0.06, cool: [0.06, 0.12] as readonly number[], pool: [0.9, 0.08] as readonly number[], hand: [5, 7] as readonly number[],
++  splash: { rise: 0.03, stand: 0.03, fall: 0.1, high: 0.8, first: 0.02, air: [0.06, 0.09] as readonly number[], top: [0.16, 0.84] as readonly number[], crown: 0.06, cool: [0.06, 0.12] as readonly number[], pool: [0.9, 0.08] as readonly number[], hand: [3.4, 4.5] as readonly number[],
+     // `from`: where the lava of a splash is thrown out, by the jet's name: a seam of the middle slab and the share along it (the Builder, 7:18 PM MT: "thrown
+     // from under the hull's ends, leaning outward, widest at the foot, breaking into drops ... not where a jet already stands"; no part of it over the hull's
+     // outline or over him through the lens of the strike): the channel north of the hull, between the two jets that stand there. Only the drops are drawn, no
+@@ -2186,7 +2186,9 @@
+       // `told`: the seconds since the jet's own frame of the file. `t`: the clock the jet is drawn by: the same, or for a splash of the machine's landing the
+       // seconds since the strike.
+       const told = seconds(frame, g.frame)
+-      const spl = splashAt(g, frame)
++      // (From `hand[1]` seconds of the jet's own clock the splash is over and handed back whole: from there the jet is drawn by the file's clock alone,
++      // as with no landing, so that nothing of the landing is left in the walk.)
++      const spl = told >= GEYSERS.splash.hand[1]! ? null : splashAt(g, frame)
+       const t = spl ? spl.t : told
+       const up = spl ? spl.up : geyserUp(g, frame)
+       const SP = GEYSERS.splash
+@@ -2408,7 +2410,9 @@
+         const age = told - phase - turnOf * life
+         const born = phase + turnOf * life
+         const strong = born < g.jet + 0.3 ? 1 : 0.5
+-        if (told <= phase || (spl && strong === 1)) {
++        // (The puffs it withholds come back with the blots, by `hand`: thin tails by then.)
++        const handed = spl && strong === 1 ? smooth((told - GEYSERS.splash.hand[0]!) / (GEYSERS.splash.hand[1]! - GEYSERS.splash.hand[0]!)) : 1
++        if (told <= phase || handed <= 0) {
+           m4.makeScale(0, 0, 0)
+           smoke.setMatrixAt(at0, m4)
+           continue
+@@ -2424,7 +2428,7 @@
+         turn.setFromAxisAngle(zAxis, h1 * 6 + age * 0.4)
+         m4.compose(at, turn, size)
+         smoke.setMatrixAt(at0, m4)
+-        const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5 * (1 - lavaDay.value)
++        const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5 * (1 - lavaDay.value) * handed
+         // r: how thick; g: how much of the lava's light reaches it from below; b: its own grain.
+         smoke.setColorAt(at0, tint.setRGB(alpha, 0.5 * Math.exp(-z / 170) * (0.4 + 0.6 * up) * (1 - LAVA.dull * s.cool), h2))
+       }

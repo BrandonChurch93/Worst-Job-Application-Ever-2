@@ -1,0 +1,84 @@
+ARENA, landing v7: the struck slab whole, driven down on its hinge. Page pixels over the floor's level (negative: sunk). Strike on own 12060 (played 11669).
+Measured by the arena helper with a probe on the tree bd814772 + the four lengths + camera row L2 + boss trial 16 + landing v7.
+
+A. THE TOP UNDER THE HULL'S BOX (page 847 to 1073, 601 to 699): middle (960,650), corners NW (847,601) NE (1073,601) SW (847,699) SE (1073,699), mid north (960,601), mid south (960,699); last column the slab's lean in rad.
+own 12056 played 11665  mid  -2.03  NW  -1.10  NE  -1.67  SW  -2.38  SE  -2.96  N  -1.38  S  -2.67  lean 0.0133
+own 12057 played 11666  mid  -2.03  NW  -1.10  NE  -1.67  SW  -2.38  SE  -2.96  N  -1.38  S  -2.67  lean 0.0133
+own 12058 played 11667  mid  -2.03  NW  -1.10  NE  -1.67  SW  -2.38  SE  -2.96  N  -1.38  S  -2.67  lean 0.0133
+own 12059 played 11668  mid  -2.03  NW  -1.10  NE  -1.67  SW  -2.38  SE  -2.96  N  -1.38  S  -2.67  lean 0.0133
+own 12060 played 11669  mid  -2.03  NW  -1.10  NE  -1.67  SW  -2.38  SE  -2.96  N  -1.38  S  -2.67  lean 0.0133
+own 12061 played 11670  mid  -2.39  NW  -1.68  NE  -1.84  SW  -2.94  SE  -3.10  N  -1.76  S  -3.02  lean 0.0128
+own 12062 played 11671  mid  -2.74  NW  -2.25  NE  -2.01  SW  -3.48  SE  -3.24  N  -2.13  S  -3.36  lean 0.0126
+own 12063 played 11672  mid  -3.08  NW  -2.79  NE  -2.16  SW  -4.00  SE  -3.37  N  -2.48  S  -3.68  lean 0.0126
+own 12064 played 11673  mid  -3.40  NW  -3.31  NE  -2.31  SW  -4.49  SE  -3.49  N  -2.81  S  -3.99  lean 0.0128
+own 12065 played 11674  mid  -3.71  NW  -3.81  NE  -2.45  SW  -4.96  SE  -3.61  N  -3.13  S  -4.29  lean 0.0133
+own 12066 played 11675  mid  -4.00  NW  -4.28  NE  -2.59  SW  -5.41  SE  -3.73  N  -3.43  S  -4.57  lean 0.0138
+own 12067 played 11676  mid  -4.28  NW  -4.72  NE  -2.72  SW  -5.84  SE  -3.83  N  -3.72  S  -4.84  lean 0.0144
+own 12068 played 11677  mid  -4.54  NW  -5.15  NE  -2.84  SW  -6.25  SE  -3.94  N  -3.99  S  -5.09  lean 0.0152
+own 12069 played 11678  mid  -4.79  NW  -5.54  NE  -2.95  SW  -6.62  SE  -4.03  N  -4.25  S  -5.33  lean 0.0159
+own 12070 played 11679  mid  -5.01  NW  -5.91  NE  -3.06  SW  -6.97  SE  -4.12  N  -4.48  S  -5.55  lean 0.0166
+own 12071 played 11680  mid  -5.22  NW  -6.24  NE  -3.15  SW  -7.29  SE  -4.20  N  -4.70  S  -5.74  lean 0.0173
+own 12072 played 11681  mid  -5.41  NW  -6.54  NE  -3.24  SW  -7.57  SE  -4.27  N  -4.89  S  -5.92  lean 0.0180
+own 12073 played 11682  mid  -5.57  NW  -6.80  NE  -3.31  SW  -7.82  SE  -4.34  N  -5.06  S  -6.08  lean 0.0186
+own 12074 played 11683  mid  -5.71  NW  -7.02  NE  -3.38  SW  -8.03  SE  -4.39  N  -5.20  S  -6.21  lean 0.0191
+own 12075 played 11684  mid  -5.82  NW  -7.20  NE  -3.43  SW  -8.20  SE  -4.43  N  -5.31  S  -6.32  lean 0.0196
+own 12076 played 11685  mid  -5.89  NW  -7.33  NE  -3.46  SW  -8.32  SE  -4.46  N  -5.40  S  -6.39  lean 0.0199
+own 12077 played 11686  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12078 played 11687  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12079 played 11688  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12080 played 11689  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12081 played 11690  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12082 played 11691  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12083 played 11692  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12084 played 11693  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12085 played 11694  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12086 played 11695  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12087 played 11696  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12088 played 11697  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12089 played 11698  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12090 played 11699  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12091 played 11700  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12092 played 11701  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12093 played 11702  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12094 played 11703  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12095 played 11704  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+own 12096 played 11705  mid  -5.92  NW  -7.37  NE  -3.48  SW  -8.37  SE  -4.47  N  -5.43  S  -6.42  lean 0.0200
+Still to own 12060: every point moves 0.000 from own 12055 to 12060. Largest upward step from own 12060 to 12096, all seven points: 0.000. Largest downward step: 0.58 a frame (NW, own 12061). Still again from own 12077.
+
+B. THE CANNON'S GROUND (1196,427) and (1260,400): 0.29 and 0.48 on the strike, 0.41 and 1.78 from own 12077 to the cut; never under 0.29; largest step 0.12 a frame.
+
+C. THE GROUND UNDER THURSDAY'S FOUR FEET, per own frame 12058 to 12080 and on 12096:
+own 12058 played 11667  (732,472)   0.89  (732,821)   6.99  (1189,898)  -0.08  (1189,395)   0.73
+own 12059 played 11668  (732,472)   0.89  (732,821)   6.99  (1189,898)  -0.08  (1189,395)   0.73
+own 12060 played 11669  (732,472)   0.89  (732,821)   6.99  (1189,898)  -0.08  (1189,395)   0.73
+own 12061 played 11670  (732,472)   0.05  (732,821)   6.99  (1189,898)  -0.08  (1189,395)   0.72
+own 12062 played 11671  (732,472)  -0.75  (732,821)   6.99  (1189,898)  -0.08  (1189,395)   0.71
+own 12063 played 11672  (732,472)  -1.52  (732,821)   8.20  (1189,898)   1.13  (1189,395)   0.70
+own 12064 played 11673  (732,472)  -2.26  (732,821)  11.64  (1189,898)   4.56  (1189,395)   0.69
+own 12065 played 11674  (732,472)  -2.97  (732,821)  12.79  (1189,898)   5.72  (1189,395)   0.68
+own 12066 played 11675  (732,472)  -3.64  (732,821)  11.88  (1189,898)   4.80  (1189,395)   0.67
+own 12067 played 11676  (732,472)  -4.27  (732,821)   9.77  (1189,898)   2.70  (1189,395)   0.66
+own 12068 played 11677  (732,472)  -4.88  (732,821)   7.51  (1189,898)   0.44  (1189,395)   0.65
+own 12069 played 11678  (732,472)  -5.44  (732,821)   5.89  (1189,898)  -1.17  (1189,395)   0.65
+own 12070 played 11679  (732,472)  -5.96  (732,821)   5.24  (1189,898)  -1.82  (1189,395)   0.64
+own 12071 played 11680  (732,472)  -6.43  (732,821)   5.39  (1189,898)  -1.66  (1189,395)   0.63
+own 12072 played 11681  (732,472)  -6.85  (732,821)   5.97  (1189,898)  -1.09  (1189,395)   0.63
+own 12073 played 11682  (732,472)  -7.23  (732,821)   6.55  (1189,898)  -0.50  (1189,395)   0.62
+own 12074 played 11683  (732,472)  -7.54  (732,821)   6.90  (1189,898)  -0.15  (1189,395)   0.62
+own 12075 played 11684  (732,472)  -7.80  (732,821)   6.98  (1189,898)  -0.06  (1189,395)   0.62
+own 12076 played 11685  (732,472)  -7.98  (732,821)   6.91  (1189,898)  -0.12  (1189,395)   0.61
+own 12077 played 11686  (732,472)  -8.04  (732,821)   6.82  (1189,898)  -0.21  (1189,395)   0.61
+own 12078 played 11687  (732,472)  -8.04  (732,821)   6.78  (1189,898)  -0.24  (1189,395)   0.61
+own 12079 played 11688  (732,472)  -8.04  (732,821)   6.76  (1189,898)  -0.26  (1189,395)   0.61
+own 12080 played 11689  (732,472)  -8.04  (732,821)   6.74  (1189,898)  -0.27  (1189,395)   0.61
+own 12096 played 11705  (732,472)  -8.04  (732,821)   6.50  (1189,898)  -0.42  (1189,395)   0.61
+(732,472) lies on the struck slab: 0.89 at the strike, down every frame to -8.04 on own 12077, there to the cut: the ground leaves that foot by 8.93.
+(732,821) lies on a neighbour that takes the one jolt: 6.99 at rest, up to 12.79 on own 12065 (5.80 over its rest; largest step up 3.44 on own 12064), down to 5.24 on own 12070, 6.78 on own 12078, 6.50 at the cut.
+(1189,898) on the same jolt: -0.08 at rest, up to 5.72 on own 12065 (5.80 over its rest), down to -1.82 on own 12070, -0.24 on own 12078, -0.42 at the cut.
+(1189,395) 0.73 at the strike, 0.61 from own 12076: still to an eighth of a pixel.
+
+D. THE RETURN AFTER THE CUT, in the picture (1920 wide, the lens held for each step), slabs in view, largest one-frame step of any outline point, WITH v7 / WITHOUT (Thursday's ground):
+own 12098 0.61/5.25  12099 0.60/4.54  12100 0.59/3.57  12101 0.58/2.44  12102 0.58/1.27  12103 0.57/0.63  12104 0.56/0.82  12105 0.55/1.60  12106 0.54/2.15  12107 0.53/2.46
+own 12108 0.52/2.52  12109 0.98/5.68  12110 0.96/5.09  12111 0.94/4.19  12112 0.92/3.04  12113 0.91/1.85  12114 0.89/0.94  12115 0.87/1.17  12116 0.85/1.94  12117 0.83/2.60
+own 12118 0.81/3.01  12119 0.79/3.18  12120 0.77/3.09  12121 0.76/2.81  12122 0.74/2.36  12123 0.72/1.83  12124 0.68/1.23  12125 0.34/0.36
+Largest with v7: 0.98 picture pixels a frame (own 12109). Largest without: 5.68 (own 12109).

@@ -1,0 +1,531 @@
+ARENA, ORDER 674, PATCH v4 FOR SCRATCH ONLY. NOT FOR A COMMIT, NOT FOR A PUSH.
+Lies on bd814772 with the overlay of the four lengths; drawn with the camera's low side lens Y4 laid beside it.
+Mine: src/arena/lava/slabs.ts, src/arena/lava/index.ts, src/arena/wounds/index.ts, tests/c8s-arena-slabs.test.ts.
+NOT MINE: src/arena/beyond.ts is the sky helper's file. One row of it, the SKY'S ROW for the fall
+({ cue: 'FALL', after: 0, big: true, ... }, the lightning on own 12068), is held out here for the trial on the Builder's word of 6:47 PM MT Dec 3.
+Lay with: git apply <this file>
+
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index 41a653b5..6c58dcaf 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -67,7 +67,8 @@ export const BEYOND = {
+       { cue: 'GALLOP', after: 0, big: false, to: ['pillar.1', 'gun.0', [598, 438]] },
+       { cue: 'BEAMS3', after: 20, big: false, to: [[1140, 300], [1368, 440], 'pillar.2', [598, 438]] },
+       { cue: 'VOLLEY', after: 0, big: false, to: [[1368, 655], [1140, 300], [1368, 440], [1215, 825]] },
+-      { cue: 'FALL', after: 0, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]] },
++      // ORDER 674, TRIAL ON SCRATCH, NOT FOR A COMMIT (the Builder, 6:47 PM MT Dec 3): the sky's row for the fall is held out, so that no lightning
++      // stands just after the strike. The row, as the sky helper has it: { cue: 'FALL', after: 0, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]] }
+       { cue: 'ARMS', after: 0, big: false, to: [[598, 438], 'pillar.1', 'gun.0', [745, 805]] },
+       { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], 'pillar.5', [590, 650]] },
+       { cue: 'HIT1', after: 0, big: false, to: ['pillar.2', [1368, 440], [745, 805]] },
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index efd6a161..89ef566f 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -14,7 +14,8 @@ import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
+ import { KEEP, WORDS, floorKept, nearStand, wordsBox } from '../clear'
+ import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
+ import { FIRE, frontAt, makeFire } from './fire'
+-import { slabAt, slabCarry } from './slabs'
++import { LANDING, slabAt, slabCarry } from './slabs'
++import { fightOwn } from '../../film-clock'
+ import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+ import { woundLights } from '../wounds/lights'
+ import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
+@@ -157,6 +158,19 @@ const onSeam = (id: string, share: number): Pt => {
+ export type Why = 'slam' | 'split' | 'rocket' | 'beam' | 'volley' | 'fall' | 'blast'
+ export const GEYSERS = {
+   within: 6,
++  // The machine's landing (the Builder's order 674, 5:55 PM MT Dec 3: "onto the strike too ... as a SPLASH and not a standing geyser: up within the two frames
++  // of the strike ... falling back and gone by own 12090 ... no smoke puff from them"). Where the film rests before the fall (slabs.ts LANDING) the jets of the
++  // fall do not stand: the lava is thrown out of the two places once, on the strike, counted as the fight counts. `rise`, `stand`, `fall`: seconds the column
++  // takes up, stands and takes back down; `high`: how tall, as a share of the jet's height. `first`, `air`: the drops leave within `first` seconds and fly
++  // `air[0]` to `air[0] + air[1]` seconds; `top`: how high they go, as a share of the splash [least, more]. `crown`: seconds the splash of a drop lasts.
++  // `cool`: seconds in which a blot of spray and of a clot cools. `pool`: the pool it leaves stands open at once, to this share of its spill, in this many
++  // seconds. `hand`: seconds after the old jet's frame between which a blot's last warmth is handed back to the file's clock, so that the ground the figure
++  // walks on is, to the last figure, the ground the jets left.
++  splash: { rise: 0.016, stand: 0.06, fall: 0.26, high: 0.9, first: 0.04, air: [0.13, 0.15] as readonly number[], top: [0.35, 0.65] as readonly number[], crown: 0.1, cool: [0.06, 0.12] as readonly number[], pool: [0.9, 0.08] as readonly number[], hand: [5, 7] as readonly number[],
++    // `from`: where the lava of a splash is thrown out, by the jet's name: a seam of the middle slab and the share along it. The two places of the old jets lie
++    // off the picture and under its lower edge through the lens of the fall, so the lava leaves the opened channel beside the hull and
++    // falls back there; the pools and the blots stay where the jets left them. `near`: how far from that place the drops come down, as a share of the old throw.
++    from: { 'fall bl': ['tl', 0.75] } as Readonly<Record<string, readonly [string, number]>>, near: 0.4 },
+   // most: how many jets may stand at one time. A jet is a burst: it falls back into its pool, which stays and glows.
+   most: 5,
+   // The slam: the first lava of the scene bursts from the seams nearest the crater. Low: the seams are hardly filled.
+@@ -520,6 +534,22 @@ export function geyserUp(g: Geyser, frame: number): number {
+   return up * (1 + (low - 1) * down) * (1 + 0.06 * Math.sin(t * 23 + g.y))
+ }
+ 
++// The splash of the machine's landing: for a jet of the fall, where the film rests before the fall, the seconds since the strike at a film frame (the fight's
++// own count: it runs through the rest) and how tall the lava stands then, as a share of the jet's height. Null for every other jet and with no such strike:
++// those stand by geyserUp. (jetIsClear and the list of jets still read geyserUp, so no pool moves and none is lost.)
++export function splashAt(g: Pick<Geyser, 'why' | 'x' | 'y'>, frame: number): { t: number; up: number } | null {
++  if (!LANDING || g.why !== 'fall') return null
++  const S = GEYSERS.splash
++  const t = (fightOwn(frame) - LANDING.strike) / SCENE.fps
++  if (t <= 0) return { t, up: 0 }
++  return { t, up: S.high * smooth(t / S.rise) * (1 - smooth((t - S.rise - S.stand) / S.fall)) * (1 + 0.06 * Math.sin(t * 23 + g.y)) }
++}
++// Where a jet's lava leaves the floor: its own place, or for a splash of the machine's landing the place the table names (GEYSERS.splash.from).
++export function splashFrom(g: Pick<Geyser, 'why' | 'x' | 'y' | 'of'>): Pt {
++  const to = LANDING && g.why === 'fall' ? GEYSERS.splash.from[g.of ?? ''] : undefined
++  return to ? onSeam(to[0], to[1]) : { x: g.x, y: g.y }
++}
++
+ const keyed = (keys: readonly (readonly [CueName, number])[], frame: number, eased: boolean): number => {
+   if (frame <= CUE[keys[0]![0]]) return keys[0]![1]
+   for (let i = 1; i < keys.length; i++) {
+@@ -1687,7 +1717,9 @@ export function makeLava(seed: number): Lava {
+     const lean = new THREE.Group()
+     lean.matrixAutoUpdate = false
+     // What stands leans as the pillars do: the picture looks a little from below and from the right.
+-    lean.matrix.set(1, 0, ARENA.leanX - wx(g.x) / EYE, wx(g.x), 0, 1, ARENA.lean - wy(g.y) / EYE, wy(g.y), 0, 0, 1, 0, 0, 0, 0, 1)
++    // (A splash of the machine's landing stands where it is thrown out: splashFrom.)
++    const foot = splashFrom(g)
++    lean.matrix.set(1, 0, ARENA.leanX - wx(foot.x) / EYE, wx(foot.x), 0, 1, ARENA.lean - wy(foot.y) / EYE, wy(foot.y), 0, 0, 1, 0, 0, 0, 0, 1)
+     // Its glow: the same body, wide, added to the picture.
+     const glowStuff = jetGlowStuff()
+     for (const k of ['uSeed', 'uHeight', 'uWidth'] as const) glowStuff.uniforms[k]!.value = m.uniforms[k]!.value
+@@ -2144,8 +2176,13 @@ export function makeLava(seed: number): Lava {
+     u.uLava!.value = s.lava
+     let n = 0
+     list.forEach((g, i) => {
+-      const t = seconds(frame, g.frame)
+-      const up = geyserUp(g, frame)
++      // `told`: the seconds since the jet's own frame of the file. `t`: the clock the jet is drawn by: the same, or for a splash of the machine's landing the
++      // seconds since the strike.
++      const told = seconds(frame, g.frame)
++      const spl = splashAt(g, frame)
++      const t = spl ? spl.t : told
++      const up = spl ? spl.up : geyserUp(g, frame)
++      const SP = GEYSERS.splash
+       const jet = jets[i]!, pool = pools[i]!
+       jet.mesh.visible = jet.glow.visible = up > 0.01
+       // The light on the floor round its foot: with the jet, flickering, and a little of it stays while the pool is hot.
+@@ -2164,7 +2201,8 @@ export function makeLava(seed: number): Lava {
+         pu.uTime!.value = time
+         pu.uFill!.value = 1
+         // The pool grows while the geyser jets and keeps what it has.
+-        pu.uSpill!.value = 0.2 + 0.8 * (1 - Math.exp(-t / (g.jet * 0.8)))
++        // (A splash throws its pool open at once, not quite full; from where the old jet would have filled it further it fills as that one did.)
++        pu.uSpill!.value = spl ? Math.max(0.2 + (SP.pool[0]! - 0.2) * (1 - Math.exp(-t / SP.pool[1]!)), told > 0 ? 0.2 + 0.8 * (1 - Math.exp(-told / (g.jet * 0.8))) : 0) : 0.2 + 0.8 * (1 - Math.exp(-t / (g.jet * 0.8)))
+         pu.uCool!.value = s.cool
+         pu.uRoom!.value = room
+         pu.uJet!.value = up
+@@ -2173,13 +2211,83 @@ export function makeLava(seed: number): Lava {
+         jet.stuff.uniforms.uTime!.value = jet.glowStuff.uniforms.uTime!.value = time
+         jet.stuff.uniforms.uUp!.value = jet.glowStuff.uniforms.uUp!.value = up
+         jet.glowStuff.uniforms.uGlow!.value = (LAVA.geyser.glow[0] + (LAVA.geyser.glow[1] - LAVA.geyser.glow[0]) * room) * Math.min(1, up * 1.2)
+-        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
++        // (A splash lights the floor round its foot and no more: its light does not reach the button's word.)
++        if (!spl) light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
+       }
+       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
+       // arcs to a ring round it. Each is read off the frame.
+       for (let k = 0; k < per; k++, n++) {
+         const id = (g.seat ?? i) * 131 + k
+         const slot = slotOf(g, id)
++        if (spl) {
++          // A splash: every drop leaves once, low and fast, and comes down where the jet's last throws left their blots. The blots are those, each on the
++          // place and of the size the jet gave it; only when they land and how fast they cool is the splash's own.
++          const flightOf = (r: number): { from: number; air: number } => ({ from: SP.first * hash(seed, id, 31 + r), air: SP.air[0]! + SP.air[1]! * hash(seed, id, 37 + r) })
++          // (The drops leave where the lava is thrown out and come down near it; the blots lie where the old jet's did.)
++          const sf = splashFrom(g), near = sf.x === g.x && sf.y === g.y ? 1 : SP.near
++          const th0 = throwOf(g, id, slot.last)
++          const fl = flightOf(slot.last)
++          const age = t - fl.from
++          if (age > 0 && age <= fl.air) {
++            const top = g.height * SP.high * (SP.top[0]! + SP.top[1]! * hash(seed, id, 41))
++            const cx = (Math.cos(th0.a) * th0.ring * near) / fl.air, cy = (Math.sin(th0.a) * th0.ring * near) / fl.air
++            const high = (a: number): number => 4 * top * (a / fl.air) * (1 - a / fl.air)
++            where(sf.x + cx * age, sf.y + cy * age, high(age), at)
++            const dt = 0.012, later = age + dt
++            where(sf.x + cx * later, sf.y + cy * later, high(later), ahead)
++            ahead.sub(at)
++            const speed = ahead.length() / dt
++            turn.setFromUnitVectors(zAxis, ahead.normalize())
++            const r = th0.r * (1 - 0.35 * clamp01(age / fl.air))
++            size.set(r * LAVA.geyser.strand[0], r * LAVA.geyser.strand[0], r * Math.min(LAVA.answer.tail, LAVA.geyser.strand[1] + speed / (th0.clot ? LAVA.geyser.strand[3] : LAVA.geyser.strand[2])))
++            m4.compose(at, turn, size)
++            blobs.setMatrixAt(n, m4)
++            const life = clamp01(age / fl.air), first = 1 - smooth(life / 0.3), last = smooth((life - 0.55) / 0.45)
++            blobs.setColorAt(n, tint.setRGB(2.0 + 0.4 * first - 1.3 * last, 0.62 + 0.5 * first - 0.5 * last, 0.05 + 0.06 * first - 0.04 * last))
++          } else {
++            m4.makeScale(0, 0, 0)
++            blobs.setMatrixAt(n, m4)
++          }
++          const landed = age - fl.air, q = landed / SP.crown
++          if (landed >= 0 && q < 1) {
++            const big = th0.r * (th0.clot ? 1.25 : 1)
++            at.set(wx(sf.x + Math.cos(th0.a) * th0.ring * near), wy(sf.y + Math.sin(th0.a) * th0.ring * near), 1)
++            size.set(big * LAVA.geyser.crownOut * (0.25 + 0.75 * q), big * LAVA.geyser.crownOut * (0.25 + 0.75 * q), Math.max(0.05, big * LAVA.geyser.crownHigh * 4 * q * (1 - q)))
++            turn.setFromAxisAngle(zAxis, th0.a + id)
++            m4.compose(at, turn, size)
++            crowns.setMatrixAt(n, m4)
++            const hot = 1 - 0.6 * q
++            crowns.setColorAt(n, tint.setRGB(1.1 + 1.9 * hot, 0.2 + 1.0 * hot * hot, 0.02 + 0.14 * hot * hot * hot))
++          } else {
++            m4.makeScale(0, 0, 0)
++            crowns.setMatrixAt(n, m4)
++          }
++          for (let j = 0; j < rounds; j++) {
++            const at0 = (i * per + k) * rounds + j
++            const r = slot.last - j
++            const f = r >= 0 ? flightOf(r) : null
++            const since = f ? t - f.from - f.air : -1
++            if (!f || since < 0) {
++              m4.makeScale(0, 0, 0)
++              marks.setMatrixAt(at0, m4)
++              continue
++            }
++            const th = j === 0 ? th0 : throwOf(g, id, r)
++            const splash = th.r * (th.clot ? 1.5 : 1.0) * (0.6 + 0.4 * smooth(since / 0.12))
++            at.set(wx(g.x + Math.cos(th.a) * th.ring), wy(g.y + Math.sin(th.a) * th.ring), 0)
++            size.set(splash * (1.5 + 1.3 * hash(seed, id, 9 + j)), splash * 0.75, 1)
++            turn.setFromAxisAngle(zAxis, th.a)
++            m4.compose(at, turn, size)
++            marks.setMatrixAt(at0, m4)
++            // Its warmth: the splash's own while it cools, and from long after, to the last figure, what the jet's blot has left on the file's clock.
++            const sinceOld = told - slot.first - r * slot.every - th.air
++            const back = smooth((told - SP.hand[0]!) / (SP.hand[1]! - SP.hand[0]!))
++            const hot = (Math.exp(-since / SP.cool[th.clot ? 1 : 0]!) * (1 - back) + (sinceOld >= 0 ? Math.exp(-sinceOld / (th.clot ? 0.5 : 0.2)) : 0) * back) * (1 - LAVA.dull * s.cool)
++            const ember = th.clot ? 0.1 : 0.02
++            marks.setColorAt(at0, tint.setRGB(0.035 + ember + 1.7 * hot, 0.02 + ember * 0.2 + 0.5 * hot * hot, 0.014 + 0.04 * hot * hot * hot))
++          }
++          continue
++        }
+         const round = Math.min(slot.last, Math.floor((t - slot.first) / slot.every))
+         let flying = false
+         if (t > slot.first && round >= 0) {
+@@ -2272,11 +2380,12 @@ export function makeLava(seed: number): Lava {
+         const id = (g.seat ?? i) * 977 + k
+         // The first of them come with the jet itself, so that dark smoke stands over its head from the start.
+         const phase = (Math.pow(k / puffs, LAVA.geyser.smokeEarly) + 0.02 * hash(seed, id, 11)) * life
+-        const turnOf = Math.floor((t - phase) / life)
+-        const age = t - phase - turnOf * life
++        // (By the file's clock for every jet. A splash sends up no puff: only the thin thread its pool gives off from where the jet's own would have thinned.)
++        const turnOf = Math.floor((told - phase) / life)
++        const age = told - phase - turnOf * life
+         const born = phase + turnOf * life
+         const strong = born < g.jet + 0.3 ? 1 : 0.5
+-        if (t <= phase) {
++        if (told <= phase || (spl && strong === 1)) {
+           m4.makeScale(0, 0, 0)
+           smoke.setMatrixAt(at0, m4)
+           continue
+diff --git a/src/arena/lava/slabs.ts b/src/arena/lava/slabs.ts
+index 1b962e86..d20ea2ea 100644
+--- a/src/arena/lava/slabs.ts
++++ b/src/arena/lava/slabs.ts
+@@ -1,9 +1,11 @@
+ // The nine floor slabs of the boss arena as bodies, for the film only: the pose of each by film frame (how far it is lifted, how far it is tilted about two axes) and which slab holds a point of the page.
+-// Pure functions of the film frame, read from the cue table and the list of breaks. With no film frame every slab lies at rest: the live site and every still read rest.
++// Pure functions of the film frame, read from the cue table and the list of breaks (and, for the machine's landing alone, of the fight's own count of that frame,
++// src/film-clock.ts). With no film frame every slab lies at rest: the live site and every still read rest.
+ // What rides on a slab (a mark, a crater, the arrow, a stump) asks slabAt for its slab once and slabMatrix or slabCarry for where the slab has taken it.
+ import * as THREE from 'three'
+ import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
+ import { FILM_BREAKS } from '../../boss/film/breaks'
++import { FIGHT_BEFORE, fightFilm, fightOwn, fileFilm } from '../../film-clock'
+ import { arrowAt } from '../../boss/film/path'
+ import { POWER_BURST, POWER_PULSES } from '../../cursor/act/aura'
+ import { PAGE, SLABS, type Pt } from '../layout'
+@@ -54,7 +56,21 @@ export const SLAB = {
+   // that holds the figure's last stand, his walk, the round of `KEEP.clear` about where he kneels, or the fallen button and `button` px round it drops
+   // flat and stays so: in `takes` seconds from the boss's fall, falling faster as it goes and stopping hard; the slab the boss comes down on from the
+   // frame its belly strikes. `shake`: how far it still shudders as it lands (px); `left`: the share of the beam's jolt it still takes.
+-  flat: { takes: 0.28, button: 17, grid: 10, shake: 1.5, swing: 24, die: 6, left: 0.12 }
++  // Where the film rests before the fall both drop from the machine's strike instead (`landing` below).
++  flat: { takes: 0.28, button: 17, grid: 10, shake: 1.5, swing: 24, die: 6, left: 0.12 },
++  // The machine's landing (the Builder's order 674, 5:42 PM MT Dec 3: "the floor's answer belongs ON the strike"). Where the film rests on the frame before the
++  // fall while the fight goes on, the hull strikes the ground inside that rest: `ahead` frames of the fight's own count before the frame of the fall comes on the
++  // screen. No frame of the file names that moment, so it is counted as the fight counts. On it the ground of the finish begins to drop flat (`flat.takes`), the
++  // slab under the hull is driven down (`strike`) and every other slab takes one jolt that runs out at `speed` px a second; all of it dies away so that `still`
++  // frames after the strike nothing of it moves any more. Where the film does not rest before the fall (the lengths off) none of this is so: the floor answers
++  // the fall and the belly's strike as the file has them.
++  // The slab the hull lands on (the Builder, 6:24 PM MT: "The ground the hull lands on must show the strike afterwards: broken and lower ... never flat and
++  // dark half a second later"): it gives way on the strike as the film's own break of it has it (`fall`: sink, tilt, up), within `gives` seconds, and lies so,
++  // still; it drops flat for the finish in the last flat.takes before the cue DOWN, after the cut of that shot. The low side of the break is turned away
++  // from the ground the torn cannon lands and lies on (the Builder, 6:47 PM MT: "the cannon lies DRY and in view from its landing ... to the cut. YES, turn
++  // the low side of the break away from it"): `up` looks west, between the cannon's ground in the north-west of this slab and the button's in its south, so
++  // both ride the high side, the edge toward the lens of the fall stands up as a step and the side that goes under the lava is the far, eastern one.
++  landing: { ahead: 8, still: 18, jolt: 9, swing: 34, die: 5, speed: 9000, gives: 0.25, up: [-0.95, 0.31] as readonly [number, number] }
+ } as const
+ 
+ export interface SlabPose {
+@@ -134,11 +150,40 @@ export function slabsOfFinish(): readonly boolean[] {
+   }
+   return (flatSlabs = held)
+ }
+-// How far a slab has dropped flat at a film frame (0 not at all, 1 flat), and the seconds since it landed (below 0 before).
+-function flatAt(index: number, frame: number): { k: number; landed: number } {
+-  if (!slabsOfFinish()[index]) return { k: 0, landed: -1 }
+-  const t = since(frame, blown && index === blown.index ? CUE.DOWN : CUE.FALL)
+-  return { k: Math.pow(clamp01(t / SLAB.flat.takes), 1.5), landed: t - SLAB.flat.takes }
++// The machine's strike on the ground, in the fight's own count (src/film-clock.ts), and the count from which the ground lies still; null where the film does not
++// rest before the fall. Read from the film's clock: the frames the film rests on the frame before the fall, and the count on which the fall comes on the screen.
++export const LANDING: { strike: number; still: number } | null = ((): { strike: number; still: number } | null => {
++  const before = CUE.FALL - 1, last = fightFilm(before)
++  let first = last
++  while (first > last - 100000 && Math.abs(fileFilm(first - 1) - before) < 1e-6) first--
++  const rests = last - first
++  if (!(rests > 0)) return null
++  const strike = fightFilm(CUE.FALL) - FIGHT_BEFORE - Math.min(SLAB.landing.ahead, rests)
++  return { strike, still: strike + SLAB.landing.still }
++})()
++// The seconds since that strike at a film frame (the frame on the screen answers with the count as played, so it runs through the rest), and how much of the
++// landing's shaking is left (1 at the strike, 0 from the count the ground lies still). Null where there is no such strike.
++function landingAt(frame: number): { s: number; left: number } | null {
++  if (!LANDING) return null
++  const n = fightOwn(frame) - LANDING.strike
++  return { s: n / SCENE.fps, left: 1 - smooth(n / SLAB.landing.still) }
++}
++// How far a slab has dropped flat at a film frame (0 not at all, 1 flat), and the seconds since it landed (below 0 before). `gives`: for the slab the hull
++// lands on, on the machine's strike, how far it has given way and still lies so (0 none; it goes back to 0 as the slab drops flat for the finish).
++function flatAt(index: number, frame: number): { k: number; landed: number; gives: number } {
++  if (!slabsOfFinish()[index]) return { k: 0, landed: -1, gives: 0 }
++  const land = landingAt(frame)
++  if (!land) {
++    const t = since(frame, blown && index === blown.index ? CUE.DOWN : CUE.FALL)
++    return { k: Math.pow(clamp01(t / SLAB.flat.takes), 1.5), landed: t - SLAB.flat.takes, gives: 0 }
++  }
++  const k = Math.pow(clamp01(land.s / SLAB.flat.takes), 1.5)
++  if (!(blown && index === blown.index)) return { k, landed: land.s - SLAB.flat.takes, gives: 0 }
++  // The lean it had is dropped on the strike; the break stays and is dropped for the finish in the last flat.takes before the cue DOWN, so that nothing of
++  // the ground answers on that cue. (The camera's rows cannot be read here, the slabs load before them: tests/c8s-arena-load. That this stretch lies after
++  // the cut of the shot of the strike is held by tests/c8s-arena-slabs, which reads the rows.)
++  const late = Math.pow(clamp01(since(frame, CUE.DOWN) / SLAB.flat.takes + 1), 1.5)
++  return { k, landed: -1, gives: land.s > 0 ? past(land.s / SLAB.landing.gives) * (1 - late) : 0 }
+ }
+ 
+ // Where the power-up's rings run out from: the arrow's place at the burst. Asked at first use and kept, never as this module loads:
+@@ -236,7 +281,15 @@ export function slabPose(index: number, frame: number | null): SlabPose {
+     }
+   }
+   // 5. The fall.
+-  if (blown) {
++  const land = landingAt(frame)
++  if (land) {
++    // The landing on the strike: every slab that keeps its lean takes one jolt as the blow reaches it, and all of it has died away by the count the ground
++    // lies still. A slab that drops flat answers with its drop alone, and the slab under the hull gives way (5c).
++    if (land.s > 0 && land.left > 0) {
++      const L = SLAB.landing
++      if (!slabsOfFinish()[index]) lift += land.left * jolt(land.s - away(SLAB.dome).far / L.speed, L.jolt, L.swing, L.die)
++    }
++  } else if (blown) {
+     const f = SLAB.fall
+     const t = since(frame, blown.frame)
+     if (t > 0) {
+@@ -252,7 +305,7 @@ export function slabPose(index: number, frame: number | null): SlabPose {
+     }
+   }
+   // 5b. The belly strikes the middle slab.
+-  {
++  if (!land) {
+     const k = SLAB.strike
+     const t = since(frame, CUE.DOWN)
+     if (blown && index === blown.index) lift -= jolt(t, k.drive, k.swing, k.die)
+@@ -264,7 +317,13 @@ export function slabPose(index: number, frame: number | null): SlabPose {
+     lift *= 1 - flat.k
+     tx *= 1 - flat.k
+     ty *= 1 - flat.k
+-    lift -= jolt(flat.landed, SLAB.flat.shake, SLAB.flat.swing, SLAB.flat.die)
++    lift -= (land ? land.left : 1) * jolt(flat.landed, SLAB.flat.shake, SLAB.flat.swing, SLAB.flat.die)
++  }
++  if (flat.gives > 0) {
++    // The slab the hull lands on, broken by the strike: the film's own break of it (`fall`: sink and tilt), whole and at once, its high side as `landing.up`.
++    const f = SLAB.fall, up = SLAB.landing.up
++    lift -= f.sink * flat.gives
++    lean(f.tilt * flat.gives, up[0], up[1])
+   }
+   // 6. The finishing beam.
+   {
+diff --git a/src/arena/wounds/index.ts b/src/arena/wounds/index.ts
+index bff3556c..ba9ed2ae 100644
+--- a/src/arena/wounds/index.ts
++++ b/src/arena/wounds/index.ts
+@@ -12,7 +12,7 @@ import { studio } from '../../post/studio'
+ import type { Emitter } from '../../real/types'
+ import { lavaAt } from '../lava'
+ import { woundHeat } from './lights'
+-import { slabMatrix } from '../lava/slabs'
++import { LANDING, slabMatrix } from '../lava/slabs'
+ import { carriedAt } from './carry'
+ import { UNDER, underlit } from '../lava/under'
+ import { ARENA, EYE, PAGE, SLABS } from '../layout'
+@@ -673,6 +673,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+     root.matrix.set(1, 0, k * ARENA.leanX, 0, 0, 1, k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, k / EYE, 1)
+     root.matrixWorldNeedsUpdate = true
+     stands?.pose(f, faded)
++    // Whether a thing that is gone from the file's frame `at` is gone on the frame on the screen. (The machine's landing, the Builder's order 674, 5:55 PM MT
++    // Dec 3: what leaves the button's ground with the boss's fall (furrow.ts clearedAt) leaves on the hull's strike where the film rests before the fall: by the
++    // fight's own count, slabs.ts LANDING. Everything else, and all of it with the lengths off, by the file's frame as before.)
++    const leftBy = (f: number, at: number): boolean => (LANDING && at === CUE.FALL ? playedNow(f) >= LANDING.strike : f >= at)
+     rafts.forEach((raft, i) => {
+       if (WOUND.ride > 0) slabMatrix(i, f, raft.group.matrix)
+       else raft.group.matrix.identity()
+@@ -680,7 +684,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       if (raft.boxes) {
+         raft.wedges.forEach((w, n) => {
+           const age = (f - (w.from ?? HOLES[w.hole]!.born)) / fps
+-          if (age < 0 || f >= raft.sweptW![n]!) { raft.boxes!.setMatrixAt(n, none); return }
++          if (age < 0 || leftBy(f, raft.sweptW![n]!)) { raft.boxes!.setMatrixAt(n, none); return }
+           // A plate the shock wall lifts jumps as the wall passes and comes down tipped.
+           const hop = w.from !== undefined && !w.life && age < WOUND.wedge.hopLong ? SHOCK.slam.high[0] * WOUND.wedge.hop * Math.sin((Math.PI * age) / WOUND.wedge.hopLong) : 0
+           const stands = standsAt(raft.trodW![n]!, playedNow(f))
+@@ -698,7 +702,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       }
+       if (raft.panes) {
+         raft.glass.forEach((l, n) => {
+-          if (f < l.born + 6 || f >= raft.sweptG![n]!) { raft.panes!.setMatrixAt(n, none); return }
++          if (f < l.born + 6 || leftBy(f, raft.sweptG![n]!)) { raft.panes!.setMatrixAt(n, none); return }
+           m4.compose(v.set(l.x, l.y, 1.2), q.setFromEuler(e.set(0.05 * Math.sin(l.turn * 3), 0.05 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size, l.size * l.flat, 3))
+           raft.panes!.setMatrixAt(n, m4)
+         })
+@@ -710,7 +714,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+           const flat = (l.plate || l.chunk) && !!raft.slabs
+           const into = flat ? raft.slabs! : raft.stones!
+           if (flat) raft.stones!.setMatrixAt(n, none)
+-          if (!at.shown || f >= raft.sweptL![n]!) { into.setMatrixAt(n, none); return }
++          if (!at.shown || leftBy(f, raft.sweptL![n]!)) { into.setMatrixAt(n, none); return }
+           // The power-up's burst blows a chip that lies near the arrow outward.
+           let lift = 0
+           if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z; lift = b.z }
+diff --git a/tests/c8s-arena-slabs.test.ts b/tests/c8s-arena-slabs.test.ts
+index 5fb8ba79..af500a1c 100644
+--- a/tests/c8s-arena-slabs.test.ts
++++ b/tests/c8s-arena-slabs.test.ts
+@@ -4,7 +4,9 @@ import * as THREE from 'three'
+ import { CUE, SCENE } from '../src/boss/film/cues'
+ import { FILM_BREAKS } from '../src/boss/film/breaks'
+ import { SLABS } from '../src/arena/layout'
+-import { SLAB, SLAB_MIDDLES, slabAt, slabCarry, slabMatrix, slabPose, slabPoseNow, slabsOfFinish } from '../src/arena/lava/slabs'
++import { LANDING, SLAB, SLAB_MIDDLES, slabAt, slabCarry, slabMatrix, slabPose, slabPoseNow, slabsOfFinish } from '../src/arena/lava/slabs'
++import { fightRowIn } from '../src/boss/film/shots'
++import { FIGHT_BEFORE, fightFilm, fileFilm, setPlayedFrame } from '../src/film-clock'
+ import { KEEP, walkLine } from '../src/arena/clear'
+ import { SIZE } from '../src/boss/look1/pose'
+ 
+@@ -22,6 +24,13 @@ describe('which slab holds a point of the page', () => {
+   })
+ })
+ 
++// The pose as the film plays it: `own` counts every played frame of the boss's unit as the file counts (src/film-clock.ts); the frame of the file that is on the
++// screen then is asked, with the clock set as the film sets it. With the lengths off `own` is the file's frame.
++const playedPose = (i: number, own: number): ReturnType<typeof slabPose> => {
++  setPlayedFrame(own, own)
++  try { return slabPose(i, fileFilm(own)) } finally { setPlayedFrame(null) }
++}
++
+ describe('the pose of a slab by film frame', () => {
+   it('is rest with no film frame, outside the scene, and until the slam cracks the floor', () => {
+     for (let i = 0; i < SLABS.length; i++) {
+@@ -33,11 +42,12 @@ describe('the pose of a slab by film frame', () => {
+       expect(slabMatrix(i, null).equals(new THREE.Matrix4())).toBe(true)
+     }
+   })
+-  it('never jumps: from one film frame to the next no slab moves more than 6 px or turns more than a degree', () => {
++  it('never jumps: from one played frame to the next no slab moves more than 6 px or turns more than a degree', () => {
++    // As played: a frame of the file the film rests on is one pose for every count it is held, and what is keyed to the fight's own count moves inside the rest.
+     for (let i = 0; i < SLABS.length; i++) {
+-      let last = slabPose(i, SCENE.first)
+-      for (let f = SCENE.first + 1; f <= SCENE.last; f++) {
+-        const p = slabPose(i, f)
++      let last = playedPose(i, SCENE.first)
++      for (let f = SCENE.first + 1; f <= fightFilm(SCENE.last); f++) {
++        const p = playedPose(i, f)
+         expect(Math.abs(p.lift - last.lift)).toBeLessThan(6)
+         expect(Math.abs(p.tiltX - last.tiltX)).toBeLessThan(Math.PI / 180)
+         expect(Math.abs(p.tiltY - last.tiltY)).toBeLessThan(Math.PI / 180)
+@@ -70,8 +80,10 @@ describe('the pose of a slab by film frame', () => {
+     for (const i of all) if (i !== rider) expect([slabPose(i, SCENE.last).slideX, slabPose(i, SCENE.last).turn]).toEqual([0, 0])
+     const mid = SLABS.findIndex((s) => s.id === 'middle')
+     expect(slabPose(mid, CUE.FALL).lift).toBeGreaterThan(-5)
+-    // The fall breaks it and tilts it; the belly drives it flat, and flat it stays: the ground of the finish (the Builder, 3:29 PM MT).
+-    expect(tilt(mid, CUE.DOWN)).toBeGreaterThan(0.003)
++    // The fall breaks it and tilts it; the belly drives it flat, and flat it stays: the ground of the finish (the Builder, 3:29 PM MT). Where the film rests
++    // before the fall the hull has struck it flat on the strike, before the fall's frame (order 674).
++    if (LANDING) expect(tilt(mid, CUE.DOWN)).toBe(0)
++    else expect(tilt(mid, CUE.DOWN)).toBeGreaterThan(0.003)
+     for (const f of [CUE.DOWN + 33, CUE.WALK, SCENE.last]) {
+       expect(tilt(mid, f)).toBe(0)
+       expect(Math.abs(slabPose(mid, f).lift)).toBeLessThan(2)
+@@ -97,10 +109,75 @@ describe('the pose of a slab by film frame', () => {
+     let most = 0
+     for (let f = CUE.DOWN + Math.round(0.55 * SCENE.fps); f <= SCENE.last; f++) for (const p of places) most = Math.max(most, Math.abs(slabCarry(p.x, p.y, f).z))
+     expect(most).toBeLessThanOrEqual(2)
+-    // The slab of his stand had stood up before it dropped, and it drops within a third of a second of the boss's fall without a jump (the test above).
+-    expect(slabCarry(KEEP.feet.x, KEEP.feet.y, CUE.FALL).z).toBeGreaterThan(30)
++    // The slab of his stand had stood up before it dropped, and it drops within a third of a second without a jump (the test above): from the boss's fall,
++    // or from the machine's strike where the film rests before the fall.
++    expect(slabCarry(KEEP.feet.x, KEEP.feet.y, CUE.FALL - 2).z).toBeGreaterThan(30)
++    if (!LANDING) expect(slabCarry(KEEP.feet.x, KEEP.feet.y, CUE.FALL).z).toBeGreaterThan(30)
+     expect(Math.abs(slabCarry(KEEP.feet.x, KEEP.feet.y, CUE.FALL + Math.ceil(SLAB.flat.takes * SCENE.fps) + 1).z)).toBeLessThan(2)
+   })
++  it('answers the machine on its strike where the film rests before the fall (order 674): the ground of the finish lies flat within flat.takes of it and nothing of the landing moves from the count the ground lies still', () => {
++    const fall = fightFilm(CUE.FALL) - FIGHT_BEFORE, all = SLABS.map((_, i) => i), held = slabsOfFinish()
++    if (!LANDING) {
++      // No rest before the fall: the frame before the fall is played once, and the floor answers the fall and the belly's strike as the file has them
++      // (the tests above): the slab of his stand has not begun to drop on the frame of the fall and the middle slab is not yet flat when the belly strikes.
++      expect(fightFilm(CUE.FALL) - fightFilm(CUE.FALL - 1)).toBe(1)
++      expect(fightFilm(CUE.FALL - 1) - fightFilm(CUE.FALL - 2)).toBe(1)
++      const stand = slabAt(KEEP.feet.x, KEEP.feet.y), mid = SLABS.findIndex((s) => s.id === 'middle')
++      expect(Math.abs(Math.hypot(slabPose(stand, CUE.FALL).tiltX, slabPose(stand, CUE.FALL).tiltY) - Math.hypot(slabPose(stand, CUE.FALL - 1).tiltX, slabPose(stand, CUE.FALL - 1).tiltY))).toBeLessThan(1e-4)
++      expect(Math.hypot(slabPose(mid, CUE.DOWN).tiltX, slabPose(mid, CUE.DOWN).tiltY)).toBeGreaterThan(0.003)
++      return
++    }
++    const own = (count: number): number => count + FIGHT_BEFORE
++    const steps = (i: number, from: number, to: number): { lift: number; tilt: number; slide: number } => {
++      const most = { lift: 0, tilt: 0, slide: 0 }
++      for (let c = from + 1; c <= to; c++) {
++        const a = playedPose(i, own(c - 1)), b = playedPose(i, own(c))
++        most.lift = Math.max(most.lift, Math.abs(b.lift - a.lift))
++        most.tilt = Math.max(most.tilt, Math.abs(b.tiltX - a.tiltX), Math.abs(b.tiltY - a.tiltY))
++        most.slide = Math.max(most.slide, Math.hypot(b.slideX - a.slideX, b.slideY - a.slideY))
++      }
++      return most
++    }
++    // The strike lies inside the rest, `ahead` counts before the fall comes on the screen, and the ground lies still `still` counts after it.
++    expect(LANDING.strike).toBe(fall - SLAB.landing.ahead)
++    expect(LANDING.still).toBe(LANDING.strike + SLAB.landing.still)
++    expect(fileFilm(own(LANDING.strike))).toBe(CUE.FALL - 1)
++    expect(fileFilm(own(fall))).toBe(CUE.FALL)
++    expect(Math.ceil(SLAB.flat.takes * SCENE.fps)).toBeLessThan(SLAB.landing.still)
++    // Up to the strike the rest holds every slab where it stood.
++    for (const i of all) expect(steps(i, LANDING.strike - 60, LANDING.strike)).toEqual({ lift: 0, tilt: 0, slide: 0 })
++    // On the strike the floor answers: the slab under the hull gives way, the slab of his stand is on its way down, every other slab jolts.
++    const mid = SLABS.findIndex((s) => s.id === 'middle')
++    const lean = (i: number, c: number): number => Math.hypot(playedPose(i, own(c)).tiltX, playedPose(i, own(c)).tiltY)
++    expect(lean(mid, LANDING.strike + 4)).toBeGreaterThan(lean(mid, LANDING.strike) + 0.02)
++    for (const i of all) expect(steps(i, LANDING.strike, LANDING.still).lift).toBeGreaterThan(1)
++    // The slab of his stand lies flat once the drop has run, before the count the ground lies still, and stays so up to the beam.
++    const flatFrom = LANDING.strike + Math.ceil(SLAB.flat.takes * SCENE.fps)
++    expect(flatFrom).toBeLessThan(LANDING.still)
++    // The slab under the hull shows the strike afterwards (the Builder, 6:24 PM MT: "broken and lower ... never flat and dark half a second later"): it
++    // lies broken, with the film's own tilt of its break, from the count the ground lies still to the last count of the shot of the strike, and flat for
++    // the finish from the count the file's cue DOWN is played on; the drop between the two lies wholly after the cut (the camera's rows, read by name).
++    const flatAgain = fightFilm(CUE.DOWN) - FIGHT_BEFORE
++    const cut = fightRowIn(LANDING.strike)!.until
++    expect(cut).toBeLessThanOrEqual(flatAgain - Math.ceil(SLAB.flat.takes * SCENE.fps))
++    expect(cut).toBeGreaterThan(LANDING.still)
++    for (let c = LANDING.still; c < cut; c++) expect(lean(mid, c)).toBeGreaterThan(SLAB.fall.tilt * 0.9)
++    for (const i of all) if (held[i]) for (let c = i === mid ? flatAgain : flatFrom; c <= flatFrom + 400; c++) {
++      const p = playedPose(i, own(c))
++      expect(Math.abs(p.lift)).toBeLessThan(0.02)
++      expect(Math.hypot(p.tiltX, p.tiltY)).toBe(0)
++    }
++    // From the count the ground lies still to the frame before the arms go up nothing of the landing moves: what is left is the slabs' slow ride on the lava
++    // and the one floe's drift, the room's own (under 0.05 px of lift and under 0.2 px of drift from one played frame to the next).
++    const until = fightFilm(CUE.ARMS - 1) - FIGHT_BEFORE
++    // (The slab under the hull alone drops flat once more, between the cut and the cue DOWN.)
++    for (const i of all) for (const [a, b] of i === mid ? [[LANDING.still, cut], [flatAgain, until]] : [[LANDING.still, until]]) {
++      const m = steps(i, a!, b!)
++      expect(m.lift).toBeLessThan(held[i] ? 1e-9 : 0.05)
++      expect(m.tilt * 300).toBeLessThan(held[i] ? 1e-9 : 0.05)
++      expect(m.slide).toBeLessThan(0.2)
++    }
++  })
+   it('carries a point with its slab: the middle of a slab is lifted by the slab lift, and at rest nothing moves', () => {
+     const m = SLAB_MIDDLES[3]!
+     const rest = slabCarry(m.x, m.y, null)

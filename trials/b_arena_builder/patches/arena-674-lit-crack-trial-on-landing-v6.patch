@@ -1,0 +1,203 @@
+ARENA, ORDER 674, THE LIT CRACK, A TRIAL FOR SCRATCH ONLY. NOT FOR A COMMIT, NOT FOR A PUSH. (The Builder's yes of 9:06 PM MT Dec 3, point 2.)
+Lies on the arena's landing v6 (md5 b0b3f0be), which lies on bd814772 with the overlay of the four lengths.
+Mine: src/arena/lava/slabs.ts (SLAB.rift, riftAt), src/arena/lava/bodies.ts (riftStuff; the crack, the plate and its lit face hung in the group of the slab west of the hull).
+It moves no slab: slabPose, slabCarry and pieceMatrix are untouched by it. Nothing of it before the strike (own 12060); whole again with the break before the cue DOWN.
+The crack's line, page px (SLAB.rift.main): (591,603) (562,590) (536,593) (509,578) (483,572), 30 wide at its head to 12 at its tip; the plate lies between it and the slab's far edge (x 586).
+Lay with: git apply <this file>
+
+--- a/src/arena/lava/slabs.ts
++++ b/src/arena/lava/slabs.ts
+@@ -92,6 +92,21 @@
+       { id: 'west north', on: { A: 1, D: -1 }, about: [705, 440], up: [-0.8, -0.6], lean: 0.12, lift: 1 },
+       { id: 'west south', on: { A: 1, D: 1 }, about: [715, 680], up: [-1, 0], lean: 0.12, lift: 0 }
+     ] as readonly { id: string; on: Readonly<Record<string, number>>; about: readonly [number, number]; up: readonly [number, number]; lean: number; lift: number }[]
++  },
++  // The rift (the critic, 8:32 PM MT Dec 3, the Builder's order at 8:46 PM: "one lit crack from the hull's foot on 11670, at least 3 px wide, one edge
++  // standing 10 px on 11672, settled by 11680"). Through the lens of the strike, which looks from the west and low, the ground before the hull's foot is
++  // not the slab the hull lands on but the far part of the slab west of it, whose far edge stands higher: so the blow tears THAT ground, and the slab
++  // itself does not move by a hair (he stands on it, far off). Page px. `main`: the crack, from the slab's far edge at the hull's foot toward the lens
++  // and a little north, where that slab lies bare; `wide`: how wide it is at its head and at its tip (that lens sees the ground so flat that a crack
++  // narrower than 8 is under 3 px of the picture). `runs`: seconds the crack takes to run its length from the strike. `plate`: the ground between the
++  // crack and the slab's far edge, levered up along the crack's far lip: `high` how far that lip stands at each point of `main` (px; nothing at the head,
++  // most at the tip, and nowhere over the slab's far edge as that lens sees it), `hinge` the page x it hinges along, `away` the way from the lens to the
++  // hull (page), `takes` seconds it takes to stand. All of it is whole again with the break, before the cue DOWN.
++  rift: {
++    main: [[591, 603], [562, 590], [536, 593], [509, 578], [483, 572]],
++    wide: [30, 12],
++    runs: 0.034,
++    plate: { high: [0, 2, 5, 9, 12], hinge: 586, away: [0.94, -0.34], takes: 0.05 }
+   }
+ } as const
+ 
+@@ -400,6 +415,14 @@
+ }
+ // How far the slab is broken at a film frame: 0 whole (every frame but those from the strike to the cue DOWN), 1 as broken as it gets.
+ export const brokenAt = (frame: number | null): number => (frame === null || brokenSlab() < 0 ? 0 : flatAt(brokenSlab(), frame).gives)
++// How far the rift (SLAB.rift) has run open at a film frame and how far its plate stands, each 0 to 1: nothing before the strike or where the film has no
++// such strike; whole again with the break, before the cue DOWN.
++export function riftAt(frame: number | null): { open: number; stands: number } {
++  const land = frame === null || brokenSlab() < 0 ? null : landingAt(frame)
++  if (!land || land.s <= 0) return { open: 0, stands: 0 }
++  const kept = 1 - Math.pow(clamp01(since(frame!, CUE.DOWN) / SLAB.flat.takes + 1), 1.5)
++  return { open: clamp01(land.s / SLAB.rift.runs) * kept, stands: smooth(land.s / SLAB.rift.plate.takes) * kept }
++}
+ const pieceAxis = new THREE.Vector3(), pieceTurn = new THREE.Matrix4(), pieceMove = new THREE.Matrix4()
+ // A piece's pose as a matrix in the arena's own frame, as slabMatrix gives a slab's: where the piece has carried a point of the slab at rest.
+ export function pieceMatrix(piece: number, frame: number | null, out = new THREE.Matrix4()): THREE.Matrix4 {
+--- a/src/arena/lava/bodies.ts
++++ b/src/arena/lava/bodies.ts
+@@ -6,7 +6,7 @@
+ import { ARENA, SLABS, type Pt } from '../layout'
+ import { KEEP } from '../clear'
+ import { roomDimNow } from '../roomlight'
+-import { SLAB, brokenAt, brokenSlab, pieceAt, pieceMatrix, slabAt, slabMatrix } from './slabs'
++import { SLAB, brokenAt, brokenSlab, pieceAt, pieceMatrix, riftAt, slabAt, slabMatrix } from './slabs'
+ import { lavaUnder } from './under'
+ 
+ // What the floor hands over: its two meshes, where each slab's vertices lie in them, the foot of each slab's seam wall,
+@@ -119,6 +119,44 @@
+   })
+ }
+ 
++// The rift's crack (SLAB.rift): a slit in the ground with the melt standing in it, white hot down its middle on the blow and orange after, its lips dark
++// and ragged. It runs open from its head.
++function riftStuff(): THREE.ShaderMaterial {
++  return new THREE.ShaderMaterial({
++    uniforms: { uGlow: lavaUnder, uOn: { value: 0 }, uHeat: { value: 0 } },
++    vertexShader: /* glsl */ `
++      attribute vec3 aRift;
++      varying vec3 vRift;
++      void main() {
++        vRift = aRift;
++        gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
++      }`,
++    fragmentShader: /* glsl */ `
++      uniform float uGlow, uOn, uHeat;
++      varying vec3 vRift;
++      ${SIDE_NOISE}
++      void main() {
++        // x: across, -1 to 1; y: along, px; z: how far along, 0 at the head to 1 at the tip.
++        float n = sideNoise( vec2( vRift.y * 0.21, 3.7 ) ), fine = sideNoise( vec2( vRift.y * 0.6, vRift.x * 2.0 ) );
++        float run = clamp( ( uOn * 1.2 - vRift.z ) * 5.0, 0.0, 1.0 );
++        float open = run * ( 0.62 + 0.38 * n );
++        float a = abs( vRift.x + 0.22 * ( n - 0.5 ) );
++        if ( a > open ) discard;
++        // The lips are burnt black, a quarter of the width each side, so that the slit stands off a ground the fires light orange.
++        float core = 1.0 - smoothstep( 0.42, 0.66, a / max( open, 0.001 ) );
++        vec3 lip = vec3( 0.035, 0.016, 0.012 );
++        vec3 melt = mix( vec3( 2.6, 0.8, 0.1 ), vec3( 4.2, 3.0, 1.5 ), max( uHeat, 0.25 ) * core ) * ( 0.8 + 0.2 * fine );
++        gl_FragColor = vec4( mix( lip, melt, core ) * min( 1.0, 0.35 + uGlow * 4.0 ), 1.0 );
++      }`,
++    toneMapped: false,
++    fog: false,
++    side: THREE.DoubleSide,
++    polygonOffset: true,
++    polygonOffsetFactor: -2,
++    polygonOffsetUnits: -2
++  })
++}
++
+ // Whether a point of the page lies within an outline.
+ const within = (outline: readonly Pt[], x: number, y: number): boolean => {
+   let on = false
+@@ -346,6 +384,76 @@
+       pieces.push(g)
+     })
+   }
++  // The rift in the ground before the hull's foot (SLAB.rift): the crack, and the ground behind it levered up along the crack's far lip with its broken
++  // face lit by the melt, hung in their slab's group so that they lie as it lies. Shown only from the strike to the cue DOWN.
++  const riftOf = hit >= 0 ? slabAt(SLAB.rift.main[1]![0], SLAB.rift.main[1]![1]) : -1
++  const slit = riftStuff()
++  let cracks: THREE.Mesh | null = null, plate: THREE.Mesh | null = null, face: THREE.Mesh | null = null
++  const plateAt: { e: Pt; h: Pt; high: number }[] = []
++  if (riftOf >= 0) {
++    const pos: number[] = [], at: number[] = []
++    const pts = SLAB.rift.main, wide = SLAB.rift.wide, P = SLAB.rift.plate
++    let whole2 = 0
++    for (let i = 0; i + 1 < pts.length; i++) whole2 += Math.hypot(pts[i + 1]![0] - pts[i]![0], pts[i + 1]![1] - pts[i]![1])
++    // The two lips at each point: across the mean of the two runs that meet there.
++    const lips: { l: Pt; r: Pt; along: number }[] = []
++    let along = 0
++    for (let i = 0; i < pts.length; i++) {
++      const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!, l = Math.hypot(b[0] - a[0], b[1] - a[1])
++      const nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l
++      if (i > 0) along += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1])
++      const half = (wide[0] + (wide[1] - wide[0]) * (along / whole2)) / 2
++      lips.push({ l: { x: pts[i]![0] + nx * half, y: pts[i]![1] + ny * half }, r: { x: pts[i]![0] - nx * half, y: pts[i]![1] - ny * half }, along })
++      // The plate's broken edge: within the crack's far lip, the lip on the hull's side; its hinge on from there, away from the lens.
++      const far = (lips[i]!.l.x - lips[i]!.r.x) * P.away[0] + (lips[i]!.l.y - lips[i]!.r.y) * P.away[1] > 0 ? lips[i]!.l : lips[i]!.r
++      const e = { x: pts[i]![0] + (far.x - pts[i]![0]) * 0.7, y: pts[i]![1] + (far.y - pts[i]![1]) * 0.7 }, t = Math.max(0, (P.hinge - e.x) / P.away[0])
++      plateAt.push({ e, h: { x: e.x + P.away[0] * t, y: e.y + P.away[1] * t }, high: P.high[i]! })
++    }
++    for (let i = 0; i + 1 < lips.length; i++) {
++      const p = lips[i]!, q = lips[i + 1]!, f0 = p.along / whole2, f1 = q.along / whole2, up = 0.7
++      pos.push(...lean(p.l, up), ...lean(p.r, up), ...lean(q.r, up), ...lean(p.l, up), ...lean(q.r, up), ...lean(q.l, up))
++      at.push(-1, p.along, f0, 1, p.along, f0, 1, q.along, f1, -1, p.along, f0, 1, q.along, f1, -1, q.along, f1)
++    }
++    const geo = new THREE.BufferGeometry()
++    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
++    geo.setAttribute('aRift', new THREE.Float32BufferAttribute(at, 3))
++    cracks = new THREE.Mesh(geo, slit)
++    const n = plateAt.length - 1, side: number[] = [], lit: number[] = []
++    // Per run of the edge: the top (two triangles) and, in its own mesh, the broken face (two): hot at its foot in the crack, burnt at its top. One end.
++    for (let i = 0; i < n; i++) {
++      side.push(0, i * 30, 0, i * 30 + 30, 0.12, i * 30 + 30, 0, i * 30, 0.12, i * 30 + 30, 0.12, i * 30)
++      const a0 = lips[i]!.along, a1 = lips[i + 1]!.along, f0 = a0 / whole2, f1 = a1 / whole2
++      lit.push(0.5, a0, f0, 0.5, a1, f1, 0, a1, f1, 0.5, a0, f0, 0, a1, f1, 0, a0, f0)
++    }
++    side.push(0, 0, 1, 0, 0.5, 46)
++    const plateGeo = new THREE.BufferGeometry()
++    plateGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((n * 6 + 3) * 3), 3))
++    plateGeo.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 2))
++    plate = new THREE.Mesh(plateGeo, stuff)
++    const faceGeo = new THREE.BufferGeometry()
++    faceGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 6 * 3), 3))
++    faceGeo.setAttribute('aRift', new THREE.Float32BufferAttribute(lit, 3))
++    face = new THREE.Mesh(faceGeo, slit)
++    for (const m of [cracks, plate, face]) {
++      m.frustumCulled = false
++      m.visible = false
++      slabs[riftOf]!.add(m)
++      own.push(m.geometry)
++    }
++  }
++  // The plate as far as it stands (0 to 1): its edge lifted, its hinge left in the ground.
++  const standPlate = (k: number): void => {
++    if (!plate || !face) return
++    const n = plateAt.length - 1
++    const top = (i: number): [number, number, number] => lean(plateAt[i]!.e, plateAt[i]!.high * k), foot = (i: number): [number, number, number] => lean(plateAt[i]!.e, -1.5), hinge = (i: number): [number, number, number] => lean(plateAt[i]!.h, -0.4)
++    for (const [mesh, tris] of [[plate, (i: number) => [top(i), top(i + 1), hinge(i + 1), top(i), hinge(i + 1), hinge(i)]], [face, (i: number) => [top(i), top(i + 1), foot(i + 1), top(i), foot(i + 1), foot(i)]]] as const) {
++      const out = mesh.geometry.getAttribute('position') as THREE.BufferAttribute
++      let v = 0
++      for (let i = 0; i < n; i++) for (const q of tris(i)) out.setXYZ(v++, q[0], q[1], q[2])
++      if (mesh === plate) for (const q of [top(n), foot(n), hinge(n)]) out.setXYZ(v++, q[0], q[1], q[2])
++      out.needsUpdate = true
++    }
++  }
+   // The apron round the page lies still.
+   const apron = new THREE.Mesh(picked(topGeo, parts.apron), parts.top.material)
+   apron.receiveShadow = true
+@@ -396,6 +504,15 @@
+         g.matrix.copy(shear).multiply(carried).multiply(unshear)
+         g.matrixWorldNeedsUpdate = true
+       })
++      const rift = cracks ? riftAt(frame) : { open: 0, stands: 0 }
++      if (cracks && plate && face) {
++        cracks.visible = rift.open > 0
++        plate.visible = face.visible = rift.stands > 0
++        slit.uniforms.uOn!.value = rift.open
++        // White hot on the blow, orange once the plate stands.
++        slit.uniforms.uHeat!.value = rift.open > 0 ? 1 - 0.8 * rift.stands : 0
++        if (plate.visible) standPlate(rift.stands)
++      }
+       parts.riders.forEach((r, k) => {
+         r.object.matrixAutoUpdate = false
+         r.object.matrix.copy(slabs[r.slab]!.matrix).multiply(rest[k]!)
+@@ -407,6 +524,7 @@
+       stuff.dispose()
+       well.dispose()
+       flood.dispose()
++      slit.dispose()
+       parts.top.visible = true
+       parts.walls.visible = true
+     }

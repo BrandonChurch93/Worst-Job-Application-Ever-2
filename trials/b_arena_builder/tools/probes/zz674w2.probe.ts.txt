@@ -1,0 +1,13 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { HOLES } from '../src/arena/wounds/plan'
+import { CUE } from '../src/boss/film/cues'
+test('w2', () => {
+  console.log('W2 first')
+  const fall = HOLES[HOLES.length - 1]!
+  let at = -1
+  for (let own = 12000; own <= 12400 && at < 0; own++) if (sourceFrame(own - 391, true) >= fall.born + 2) at = own
+  console.log(`W2 fall.born ${fall.born} at page (${fall.x},${fall.y}); CUE.FALL ${CUE.FALL}; the file frame fall.born + 2 is first played on own ${at} (played ${at - 391}); file frame on own 12060: ${sourceFrame(12060 - 391, true)}, on own 12078: ${sourceFrame(12078 - 391, true)}`)
+  void ownFrame
+})

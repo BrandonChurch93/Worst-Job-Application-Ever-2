@@ -1,0 +1,37 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import fs from 'node:fs'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { geysers } from '../src/arena/lava/index'
+import { arrowAt, bossIn } from '../src/boss/film/path'
+import { KEEP } from '../src/arena/clear'
+test('p', () => {
+  const out: string[] = []
+  const pts: [string, number, number, number][] = [['fall bl foot', 740.28, 798, 0], ['fall bl 100', 740.28, 798, 100], ['fall bl 200', 740.28, 798, 200], ['fall br foot', 1247.01, 792.55, 0], ['fall br 100', 1247.01, 792.55, 100], ['fall br 209', 1247.01, 792.55, 209], ['hull', 829, 544, 0], ['hull 150', 829, 544, 150], ['button', 960, 650, 0], ['stand', 440, 650, 0], ['slab6', 352, 890, 0]]
+  for (const g of geysers()) if (g.stays && g.why !== 'fall') pts.push([`pool ${g.of}`, g.x, g.y, 0])
+  for (const p of [11668, 11670, 11676, 11686, 11700, 11704, 11706, 11716, 11730]) {
+    setPlayedFrame(p, ownFrame(p))
+    const file = sourceFrame(p, true)
+    const b = bossIn(fightOwn(file))
+    const l = filmLens(file, b ? [b[0] - 960, 540 - b[1], 0] : undefined)
+    out.push(`boss ${b ? b.map((v) => v.toFixed(0)).join(',') : 'none'}`)
+    const a = arrowAt(file)
+    if (!l) { out.push(`played ${p}: no lens`); continue }
+    const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+    const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+    const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+    const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    out.push(`played ${p} file ${file} own ${fightOwn(file)} row ${l.row} eye page ${(l.eye[0] + 960).toFixed(0)},${(540 - l.eye[1]).toFixed(0)} z ${l.eye[2].toFixed(0)} target page ${(l.target[0] + 960).toFixed(0)},${(540 - l.target[1]).toFixed(0)} z ${l.target[2].toFixed(0)} fov ${l.fov.toFixed(1)} arrow ${a ? `${a.x.toFixed(0)},${a.y.toFixed(0)},z ${(a.z ?? 0).toFixed(0)}` : 'none'}`)
+    for (const [name, x, y, z] of a ? [...pts, ['arrow', a.x, a.y, a.z ?? 0] as [string, number, number, number]] : pts) {
+      const d = sub([x - 960, 540 - y, z], l.eye)
+      const depth = dot(d, fwd)
+      const sx = (dot(d, right) / depth) * k * (9 / 16), sy = (dot(d, up) / depth) * k
+      out.push(`   ${name}: ${depth <= 0 ? 'behind the lens' : `picture ${(480 + sx * 480).toFixed(0)},${(270 - sy * 270).toFixed(0)} of 960x540${Math.abs(sx) > 1 || Math.abs(sy) > 1 ? ' OUT' : ''} depth ${depth.toFixed(0)}`}`)
+    }
+  }
+  fs.writeFileSync('/tmp/p674/project.txt', out.join('\n') + '\n')
+})

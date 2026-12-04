@@ -1,0 +1,20 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabPose, slabCarry, slabAt } from '../src/arena/lava/slabs'
+test('c2', () => {
+  for (let p = 11668; p <= 11692; p += 2) {
+    setPlayedFrame(p, ownFrame(p))
+    const file = sourceFrame(p, true)
+    const b = bossIn(fightOwn(file))
+    const l = filmLens(file, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+    const r = (v: number) => Math.round(v * 10) / 10
+    const q6 = Object.values(slabPose(6, file) as any).slice(1, 4).map((v: any) => Math.round(v * 100) / 100)
+    const q0 = Object.values(slabPose(0, file) as any).slice(1, 4).map((v: any) => Math.round(v * 100) / 100)
+    const c = slabCarry(457, 701, file) as any, e = slabCarry(640, 500, file) as any
+    console.log(`C2 ${p} own ${fightOwn(file)} file ${r(file)} ${l.row} eye ${l.eye.map(r)} tgt ${l.target.map(r)} s6 ${q6} s0 ${q0} crater(slab ${slabAt(457, 701)}) z ${r(c.z)} westedge(slab ${slabAt(640, 500)}) z ${r(e.z)}`)
+  }
+})

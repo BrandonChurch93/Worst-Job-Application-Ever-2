@@ -1,0 +1,58 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabCarry, slabAt, slabPose, slabsOfFinish } from '../src/arena/lava/slabs'
+import { slabCarry as slabCarry0 } from '../src/arena/lava0/slabs'
+import { SLABS } from '../src/arena/layout'
+import { KEEP } from '../src/arena/clear'
+test('z2', () => {
+  console.log('Z2 first')
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const grid: { x: number; y: number; s: number }[] = []
+  for (let y = 6; y < 1080; y += 12) for (let x = 6; x < 1920; x += 12) grid.push({ x, y, s: slabAt(x, y) })
+  const file = (own: number): number => { setPlayedFrame(own - 391, ownFrame(own - 391)); return sourceFrame(own - 391, true) }
+  const marks = [12065, 12069, 12078, 12096]
+  const f0 = file(12060)
+  console.log(`Z2 slab of his stand ${slabAt(KEEP.stand.x, KEEP.stand.y)}; slabs of the finish ${slabsOfFinish().map((h, i) => (h ? i : -1)).filter((i) => i >= 0).join(',')}; ids ${SLABS.map((s, i) => i + '=' + s.id).join(' ')}`)
+  for (const [name, carry] of [['v9', slabCarry], ['Thursday', slabCarry0]] as const) {
+    SLABS.forEach((s, i) => {
+      const pts = grid.filter((g) => g.s === i)
+      file(12060)
+      const ref = pts.map((g) => carry(g.x, g.y, f0))
+      const out: string[] = []
+      let stepAfter = 0, stepAt = 0, seenAny = 0
+      let prev: { x: number; y: number; z: number }[] | null = null
+      for (let own = 12060; own <= 12096; own++) {
+        const f = file(own)
+        const b = bossIn(fightOwn(f))
+        const l = filmLens(f, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+        const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+        const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+        const pic = (c: { x: number; y: number; z: number }) => { const d = sub([c.x, c.y, c.z], l.eye); const depth = dot(d, fwd); return [480 + (dot(d, right) / depth) * k * (9 / 16) * 480, 270 - (dot(d, up) / depth) * k * 270, depth] }
+        const now = pts.map((g) => carry(g.x, g.y, f))
+        let unit = 0, down = 0, seen = 0, lowest = 0
+        pts.forEach((g, j) => {
+          const a = ref[j]!, c = now[j]!
+          const pa = pic(a), pc = pic(c)
+          const inView = pc[2]! > 0 && pc[0]! >= 0 && pc[0]! <= 960 && pc[1]! >= 0 && pc[1]! <= 540
+          if (!inView) return
+          seen++
+          unit = Math.max(unit, Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z))
+          if (Math.abs(pc[1]! - pa[1]!) > Math.abs(down)) { down = pc[1]! - pa[1]!; lowest = pc[1]! }
+          if (prev && own > 12078) { const p = prev[j]!; const st = Math.hypot(pc[0]! - pic(p)[0]!, pc[1]! - pic(p)[1]!); if (st > stepAfter) { stepAfter = st; stepAt = own } }
+        })
+        prev = now
+        seenAny = Math.max(seenAny, seen)
+        if (marks.includes(own)) out.push(`own ${own}: ${unit.toFixed(1)} units, ${down.toFixed(1)} draft px down (at row ${lowest.toFixed(0)})`)
+      }
+      if (seenAny) console.log(`Z2 ${name} slab ${i} (${s.id}) points in the picture ${seenAny} of ${pts.length} | most moved from own 12060: ${out.join('; ')} | largest step in the picture after own 12078: ${stepAfter.toFixed(3)} draft px (own ${stepAt}) | lift,tilt on 12060: ${slabPose(i, f0).lift.toFixed(1)}, ${Math.hypot(slabPose(i, f0).tiltX, slabPose(i, f0).tiltY).toFixed(4)}`)
+    })
+  }
+  setPlayedFrame(null)
+}, 120000)

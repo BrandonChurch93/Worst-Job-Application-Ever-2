@@ -1,0 +1,33 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { SLABS } from '../src/arena/layout'
+import { slabAt, slabPose } from '../src/arena/lava/slabs'
+test('k', () => {
+  for (const p of [11706, 11713, 11719, 11725, 11726, 11733]) {
+    setPlayedFrame(p, ownFrame(p))
+    const file = sourceFrame(p, true)
+    const b = bossIn(fightOwn(file))
+    const l = filmLens(file, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+    const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+    const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+    const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+    const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    let inside = 0, all = 0, box = [1e9, 1e9, -1e9, -1e9]
+    for (let x = 590; x <= 1375; x += 10) for (let y = 290; y <= 820; y += 10) {
+      if (slabAt(x, y) !== 0) continue
+      all++
+      const d = sub([x - 960, 540 - y, 0], l.eye); const depth = dot(d, fwd)
+      if (depth <= 1) continue
+      const px = 480 + (dot(d, right) / depth) * k * (9 / 16) * 480, py = 270 - (dot(d, up) / depth) * k * 270
+      if (px >= 0 && px < 960 && py >= 0 && py < 540) { inside++; box = [Math.min(box[0]!, px), Math.min(box[1]!, py), Math.max(box[2]!, px), Math.max(box[3]!, py)] }
+    }
+    const q = slabPose(0, file)
+    console.log(`K played ${p} own ${fightOwn(file)} row ${l.row} eye page ${Math.round(l.eye[0] + 960)},${Math.round(540 - l.eye[1])} z ${Math.round(l.eye[2])} target ${Math.round(l.target[0] + 960)},${Math.round(540 - l.target[1])} z ${Math.round(l.target[2])} fov ${l.fov.toFixed(0)} | points of the middle slab in the picture ${inside} of ${all} box ${box.map((v) => Math.round(v))} | slab lift ${q.lift.toFixed(2)} tilt ${Math.hypot(q.tiltX, q.tiltY).toFixed(4)}`)
+  }
+})

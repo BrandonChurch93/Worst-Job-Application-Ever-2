@@ -1,0 +1,25 @@
+ARENA, ORDER 674, HIS LIGHT (the lead's ruling of 11:12 PM MT Dec 3). FOR SCRATCH ONLY. NOT FOR A COMMIT, NOT FOR A PUSH.
+Lies ON TOP OF ground v9 (arena-674-ground-v9-on-bd814772.patch, md5 2789c728...): lay v9 first, then: git apply <this file>
+In NO version until the critic and the lead have judged it. It holds neither the walk mend nor the early flat; the three lie side by side on v9.
+One file of mine: src/arena/lava/index.ts. One change: the two fall jets (the splashes of the machine's landing) throw the light Thursday's jets
+threw, by the file's clock and the old jets' own height, and draw no column. Nothing else: in v9 a splash threw no light at all.
+In the lowered-lens shot the old jets do not stand yet, so nothing is added there.
+
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index 63d3490..3872aba 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -2222,6 +2222,13 @@ export function makeLava(seed: number): Lava {
+         // (A splash lights the floor round its foot and no more: its light does not reach the button's word.)
+         if (!spl) light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
+       }
++      // HIS LIGHT (the Builder, 11:12 PM MT Dec 3: "the two fall jets' light on Thursday's clock, without the column"; he is to stand in Thursday's
++      // light to the pixel). A splash of the machine's landing throws no column, but the light the old jet threw on whatever takes light is kept, by the
++      // file's clock and by the old jet's own height, from the frame the old jet stood: the line above, with the old jet's `up`.
++      if (spl) {
++        const old = geyserUp(g, frame)
++        if (old > 0.01) light?.({ x: g.x, y: g.y, z: 40 + g.height * old * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, old * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
++      }
+       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
+       // arcs to a ring round it. Each is read off the frame.
+       for (let k = 0; k < per; k++, n++) {

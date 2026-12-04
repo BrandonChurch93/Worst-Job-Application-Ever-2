@@ -1,0 +1,4 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { geysers, splashFrom } from '../src/arena/lava/index'
+test('u', () => { for (const g of geysers()) if (g.why === 'fall') console.log('FROM', g.of, Math.round(g.x), Math.round(g.y), '->', JSON.stringify(splashFrom(g)), 'height', Math.round(g.height), 'width', g.width) })

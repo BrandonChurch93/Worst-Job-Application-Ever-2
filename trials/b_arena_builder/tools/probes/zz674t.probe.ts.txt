@@ -1,0 +1,27 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn, arrowAt } from '../src/boss/film/path'
+import { SEAMS } from '../src/arena/layout'
+test('t', () => {
+  for (const p of [11662, 11670, 11686, 11702]) {
+  setPlayedFrame(p, ownFrame(p))
+  const file = sourceFrame(p, true)
+  const b = bossIn(fightOwn(file))
+  const l = filmLens(file, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+  const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+  const pr = (x: number, y: number, z: number) => { const d = sub([x - 960, 540 - y, z], l.eye); const depth = dot(d, fwd); return { x: Math.round(480 + (dot(d, right) / depth) * k * (9 / 16) * 480), y: Math.round(270 - (dot(d, up) / depth) * k * 270), depth: Math.round(depth) } }
+  const a = arrowAt(file)
+  console.log(`P ${p} own ${fightOwn(file)} row ${l.row} eye page ${Math.round(l.eye[0] + 960)},${Math.round(540 - l.eye[1])} z ${Math.round(l.eye[2])} target ${Math.round(l.target[0] + 960)},${Math.round(540 - l.target[1])} z ${Math.round(l.target[2])} fov ${l.fov.toFixed(1)}`)
+  const pts: [string, number, number, number][] = [['hull', b![0], b![1], 0], ['hull 150', b![0], b![1], 150], ['button', 960, 650, 0], ['slab0 mid', 983, 556, 0], ['slab6', 352, 890, 0], ['fall bl', 740, 798, 0], ['fall br', 1247, 793, 0], ['from l.7', 588, 501, 0], ['from l.7 top', 588, 501, 100], ['from r.6', 1376, 569, 0], ['from r.6 top', 1376, 569, 105], ['arrow', a?.x ?? 0, a?.y ?? 0, 0]]
+  for (const sm of SEAMS.filter((q) => ['top', 'tr', 'r', 'br', 'bot', 'bl', 'l', 'tl'].includes(q.id))) for (const sh of [0.25, 0.5, 0.75]) { const q = sm.points[Math.round(sh * (sm.points.length - 1))]!; pts.push([`seam ${sm.id} ${sh}`, q.x, q.y, 0]) }
+  console.log(pts.map(([n, x, y, z]) => { const f = pr(x, y, z); return `${n}: ${f.depth <= 0 ? 'behind' : `${f.x},${f.y} d${f.depth}`}` }).join(' | '))
+  }
+})

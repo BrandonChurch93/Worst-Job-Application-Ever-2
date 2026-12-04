@@ -1,0 +1,17 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn, fileFilm } from '../src/film-clock'
+import { geysers, splashAt } from '../src/arena/lava/index'
+import { LANDING } from '../src/arena/lava/slabs'
+test('q', () => {
+  const g = geysers().find((p) => p.of === 'fall br')!
+  console.log('LANDING', JSON.stringify(LANDING), 'g.frame', g.frame)
+  for (let p = 11668; p <= 11680; p += 0.5) {
+    const o = ownFrame(p)
+    setPlayedFrame(p, o)
+    const file = sourceFrame(p, true)
+    const sp = splashAt(g, file)
+    console.log(`played ${p} unit-own ${o} file ${file} fileFilm(own) ${fileFilm(o)} fightOwn ${fightOwn(file)} splash t ${sp?.t.toFixed(4)} up ${sp?.up.toFixed(3)}`)
+  }
+})

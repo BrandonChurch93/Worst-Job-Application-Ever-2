@@ -1,0 +1,46 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabCarry, slabAt } from '../src/arena/lava/slabs'
+import { slabCarry as carry9 } from '../src/arena/lava9/slabs'
+import { ARENA, PILLARS } from '../src/arena/layout'
+test('m2', () => {
+  console.log('M2 first')
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const pts: { x: number; y: number }[] = []
+  for (let y = 6; y < 1080; y += 12) for (let x = 6; x < 1920; x += 12) if (slabAt(x, y) === 6) pts.push({ x, y })
+  for (const played of [11616, 11640]) {
+    setPlayedFrame(played, ownFrame(played)); const f = sourceFrame(played, true)
+    const b = bossIn(fightOwn(f))
+    const l = filmLens(f, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    const pic = (c: { x: number; y: number; z: number }) => { const d = sub([c.x, c.y, c.z], l.eye); const depth = dot(d, fwd); return [480 + (dot(d, right) / depth) * k * (9 / 16) * 480, 270 - (dot(d, up) / depth) * k * 270, depth] }
+    console.log(`M2 played ${played} file ${f} eye ${l.eye.map((v) => v.toFixed(0))} target ${l.target.map((v) => v.toFixed(0))}`)
+    // is slabCarry's answer in page or scene coordinates? print one
+    const one = slabCarry(300, 900, f); console.log(`M2  carry(300,900) = ${one.x.toFixed(1)},${one.y.toFixed(1)},${one.z.toFixed(1)} slab ${one.slab}`)
+    for (const [i, c] of ARENA.corners.entries()) for (const z of [0, 40]) {
+      const a = carry9(c.x, c.y, f, z), e = slabCarry(c.x, c.y, f, z)
+      const pa = pic(a), pe = pic(e)
+      console.log(`M2  corner ${i} page (${c.x},${c.y}) slab ${slabAt(c.x, c.y)} height ${z}: v9 picture (${pa[0]!.toFixed(0)},${pa[1]!.toFixed(0)}) depth ${pa[2]!.toFixed(0)}; flat (${pe[0]!.toFixed(0)},${pe[1]!.toFixed(0)})`)
+    }
+    for (const [i, c] of PILLARS.entries()) { const a = carry9(c.x, c.y, f, 0), pa = pic(a); if (pa[2]! > 0 && pa[0]! > 0 && pa[0]! < 960) console.log(`M2  pillar ${i} page (${c.x},${c.y}) slab ${slabAt(c.x, c.y)}: v9 picture (${pa[0]!.toFixed(0)},${pa[1]!.toFixed(0)})`) }
+    // points of slab 6 that v9 shows in the box where the flames stood
+    let n = 0, sx = 0, sy = 0, ex = 0, ey = 0, zz = 0, px0 = 1e9, px1 = -1e9, py0 = 1e9, py1 = -1e9
+    for (const g of pts) {
+      const a = carry9(g.x, g.y, f), pa = pic(a)
+      if (!(pa[2]! > 0 && pa[0]! >= 610 && pa[0]! <= 710 && pa[1]! >= 395 && pa[1]! <= 425)) continue
+      const e = slabCarry(g.x, g.y, f), pe = pic(e)
+      n++; sx += pa[0]!; sy += pa[1]!; ex += pe[0]!; ey += pe[1]!; zz += a.z - e.z
+      px0 = Math.min(px0, g.x); px1 = Math.max(px1, g.x); py0 = Math.min(py0, g.y); py1 = Math.max(py1, g.y)
+    }
+    if (n) console.log(`M2  slab 6 points v9 shows in picture x 610 to 710, y 395 to 425: ${n}, page x ${px0} to ${px1}, y ${py0} to ${py1}; mean v9 (${(sx / n).toFixed(0)},${(sy / n).toFixed(0)}) flat (${(ex / n).toFixed(0)},${(ey / n).toFixed(0)}); height lost ${(zz / n).toFixed(1)}`)
+  }
+  setPlayedFrame(null)
+}, 120000)

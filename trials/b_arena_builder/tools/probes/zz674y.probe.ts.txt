@@ -1,0 +1,12 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { slabPose } from '../src/arena/lava/slabs'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame } from '../src/film-clock'
+test('y', () => {
+  let prev: ReturnType<typeof slabPose>[] | null = null
+  for (let p = 11667; p <= 11740; p++) { setPlayedFrame(p, ownFrame(p)); const f = sourceFrame(p, true); const q = [0, 6].map((i) => slabPose(i, f))
+    const step = prev ? q.map((v, j) => Math.max(Math.abs(v.lift - prev![j]!.lift), 400 * Math.abs(v.tiltX - prev![j]!.tiltX), 400 * Math.abs(v.tiltY - prev![j]!.tiltY)).toFixed(2)) : []
+    if (p <= 11690 || (p >= 11704 && p <= 11724)) console.log('POSE', p, 'own', p + 391, q.map((v) => `s${v.index} lift ${v.lift.toFixed(2)} tilt ${v.tiltX.toFixed(4)},${v.tiltY.toFixed(4)}`).join(' | '), 'step px', step.join(' '))
+    prev = q }
+})
