@@ -1,3 +1,6 @@
-// FIGHT SCENE, HUSH, the wreck layer. An empty cell: it gives nothing yet. Its owner writes it and nobody else does.
-// What it may export (draw) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
-export {}
+// FIGHT SCENE, HUSH, the wreck layer (the wreck helper's cell).
+// Every break of the ledger from its beat on, drawn by the old wreck's own body (../kit/wreck.ts). What breaks and when: ../kit/wreck-ledger.ts.
+import type { Draw } from '../contract'
+import { wreckShape } from '../kit/wreck'
+
+export const draw: Draw = (at, out) => { out.push(wreckShape(at.n)) }
