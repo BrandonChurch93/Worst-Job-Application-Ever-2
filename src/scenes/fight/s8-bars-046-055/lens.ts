@@ -20,8 +20,8 @@ const ROWS: readonly LensRow[] = [
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '53.1', until: '53.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [900, 600], az: -145, el: 32, lift: 135, tall: 720, fov: 22, open: 0 } },
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '53.2', until: '53.3', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1246, 407], az: -38, el: 28, lift: 70, tall: 890, fov: 28, open: 0 } },
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '53.3', until: '54.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1100, 560], az: -150, el: 19, lift: 100, tall: 560, fov: 9, open: 0 } },
-  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '54.2', until: '55.4+', he: [[515, 650, 150], [534, 679, 178]], a: { on: 'arena', at: [755, 628], az: -90, el: 50, lift: 75, tall: 445, fov: 20, open: 0 } },
-  { id: 'FI-10', from: '55.4+', until: '55.4a', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [755, 628], az: -90, el: 50, lift: 75, tall: 445, fov: 20, open: 0, ease: [0, 1] }, b: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 } },
+  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '54.2', until: '55.4+', he: [[515, 650, 150], [534, 679, 178]], a: { on: 'arena', at: [728, 596], az: -90, el: 50, lift: 75, tall: 470, fov: 20, open: 0 } },
+  { id: 'FI-10', from: '55.4+', until: '55.4a', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [728, 596], az: -90, el: 50, lift: 75, tall: 470, fov: 20, open: 0, ease: [0, 1] }, b: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 } },
   { id: 'FI-10', from: '55.4a', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
 ]
 
