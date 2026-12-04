@@ -7,8 +7,8 @@ export interface Cue { sound: string; on: string; plus?: number; to?: string; to
 export const CUES: Cue[] = [
   // The bed of his fire runs through from sequence 4; here it is at its full level, fiercer than at any time before.
   { sound: 'roar-full', on: EV.in, to: EV.cutRide, follows: 'speed' },
-  { sound: 'glass-break', on: EV.smash },
-  // The Street's relay clunk is left out: the smash covers it (rulings 3, point 7).
+  // The Street's relay clunk comes back on its burst, low, under the ramp's blow (ruling T62, C5). The ramp's own blow is the sound helper's to name.
+  { sound: 'relay-clunk', on: EV.street },
   { sound: 'wind', on: EV.cutSide, to: EV.blow },
   { sound: 'relay-clunk', on: EV.office },
   // No cut to silence (rulings 2, T22 a): the roar grows quieter and duller by its own law as he slows to the top, and comes back as he dives.

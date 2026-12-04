@@ -49,18 +49,16 @@ export interface MachineAt {
 export function machine(n: number, take: Take, breaks: Breaks = SCENE_BREAKS): MachineAt {
   const f = (name: string): number => take.frameOf(name)
   const bank = (at: number): number => (n >= at ? 1 : 0)
-  const smashed = n >= f(EV.smash)
-  const since = n - f(EV.smash)
-  const ring = smashed && since < M.still ? Math.sin((since / M.swing) * Math.PI) * (1 - since / M.still) ** 2 : 0
   const paying = n >= f(EV.window)
   return {
-    lamps: { street: bank(f(EV.smash)), office: bank(f(EV.office)), corporate: bank(f(EV.corporate)) },
-    burst: { street: pulse(n, f(EV.smash), M.burst), office: pulse(n, f(EV.office), M.burst), corporate: pulse(n, f(EV.corporate), M.burst) },
+    lamps: { street: bank(f(EV.street)), office: bank(f(EV.office)), corporate: bank(f(EV.corporate)) },
+    burst: { street: pulse(n, f(EV.street), M.burst), office: pulse(n, f(EV.office), M.burst), corporate: pulse(n, f(EV.corporate), M.burst) },
     plate: 1,
     doorLamp: { lit: 1, gold: ramp(n, f(EV.blow), M.gold) },
     firedSign: breaks.firedSign,
-    coilLip: { broken: breaks.coilLip && smashed, shards: breaks.coilLip ? pulse(n, f(EV.smash), M.shards) : 0 },
-    wireEnd: ring,
+    // The coil and the wire are out of this span (ruling T60, point 1): the lip stands whole and the wire's end is still.
+    coilLip: { broken: false, shards: 0 },
+    wireEnd: 0,
     revolving: { turned: take.trackAt('door', n), torn: breaks.revolvingDoor && n >= f(EV.torn), flung: breaks.revolvingDoor ? ramp(n, f(EV.torn), M.flung) : 0 },
     hqDoors: { open: smooth(between(n, f(EV.doorsIn) - M.blown, f(EV.doorsIn))), blown: breaks.hqDoors },
     windows: between(n, f(EV.window), f(EV.roof)),
