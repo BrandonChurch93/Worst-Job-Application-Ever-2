@@ -67,7 +67,7 @@ const add = (out: DrawList, s: Shape): void => {
 const told = (out: DrawList, id: string, at: Shape, level: number): void => put(out, { id, part: 'table-lights', kind: 'box', x: at.x, y: at.y, w: 0, h: 0, z0: at.z0, z1: at.z1, tone: 'light', v: [level] })
 const px = (p: Place): [number, number, number] => [p.x * BALL, p.y * BALL, p.z * BALL + BALL / 2]
 
-interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean; over?: boolean; soft?: boolean; warm?: number; lamp?: number }
+interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean; over?: boolean; soft?: boolean; warm?: number; lamp?: number; skirt?: number }
 // HIS FIRE LIES BEHIND HIM, NEVER OVER HIS GLASS (T103 e, T108 b, T109 P1, T114 c): in every fire of his the maker draws no flame inside his rim as
 // the lens sees him (`rim`, `whole`: clear to this many balls from his middle, whole from that), nothing of a flame behind him shows through his
 // glass, and a tongue or a piece of the body that stands more than `near` (gone at the second number) balls nearer the lens than his middle is not
@@ -103,6 +103,10 @@ const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number
   // `lamp`, 0 to 1, in a call of burn, comet, jet or coal (T127 bv 2; left out, the lamp is as it was): the share of his fire's own light that
   // is kept. The flame is not changed by it: only what its light lays on the floor and on what stands by.
   if (a.lamp !== undefined) put(out, mark('kitfx.lamp', 0, TIER_Y[0]!, 0, [Math.max(0, Math.min(1, a.lamp))]))
+  // `skirt`, 0 to 1, in a call of burn, comet, jet or coal (T130 k 3; left out, every picture is as it was): the share that is kept of the faint
+  // outer light of the fire that hugs his rim. At 0 it ends close to his rim and only the flames stand round him: on a dark ground that light
+  // showed as dim ochre folds, a scalloped ring. The flames, their colour and his glass are not changed by it.
+  if (a.skirt !== undefined) put(out, mark('kitfx.skirt', 0, TIER_Y[0]!, 0, [Math.max(0, Math.min(1, a.skirt))]))
   if (ROUGH) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [3, 0, 0, 1, 0, 1.6, 1]))
 }
 

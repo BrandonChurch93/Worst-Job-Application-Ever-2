@@ -118,6 +118,9 @@ void main() {
 // `side`: looking down, from where round his rim its weak side begins to show and where it is whole (1 the favoured side, -1 opposite it);
 // `warm`: the colour its thick takes in place of white gold, by how much the lens looks down, or by the share the option kitfx.warm gives.
 const SOFT = { down: [0.28, 0.5] as const, low: [1.6, 2.03] as const, high: [1.0, 1.6] as const, warm: [1.5, 0.8, 0.18] as const, side: [0.05, 0.4] as const }
+// The option kitfx.skirt: with its share at 0 the faint outer light of the fire that hugs his rim ends between these two distances from his
+// middle, in his radii; at 1 it is as it was.
+const SKIRT = { ends: [1.05, 1.45] as const }
 const FRAG = /* glsl */ `
 precision highp float;
 uniform float uTime;
@@ -147,6 +150,7 @@ uniform float uSteelDim;
 uniform float uCrowd;
 uniform float uSoft;
 uniform float uWarm;
+uniform float uSkirt;
 varying vec2 vUv;
 varying vec4 vP;
 varying vec4 vQ;
@@ -354,7 +358,10 @@ void main() {
     // white gold (SOFT.warm): from above it lay on the floor as a cream patch beside an orange tail and read as a second thing. The option
     // kitfx.warm does the same from any lens, by its share (T127 bn: seen from behind him it stood over him as a cream fan paler than his fire).
     vec3 thick = mix(vec3(1.65, 1.45, 0.95), vec3(${SOFT.warm[0].toFixed(2)}, ${SOFT.warm[1].toFixed(2)}, ${SOFT.warm[2].toFixed(2)}), max(uSoft * lookDown, uWarm));
-    rgb = mix(vec3(1.4, 0.6, 0.12), thick, smoothstep(0.25, 0.85, dens) * min(1.0, bright)) * a + vec3(1.2, 0.75, 0.25) * exp(-max(0.0, r - 1.0) * 2.6) * inner * level * 0.45 * there * (0.3 + lobe) * bright;
+    // The option kitfx.skirt (T130 k 3; 1 on every call that leaves it out, and then nothing here changes): the faint light added round the
+    // flames is gated by the same bent arcs as they are, and on a dark ground behind him its gate showed as dim ochre folds with dark creases,
+    // a scalloped ring round his rim. By the share that is taken away it ends close to his rim (SKIRT.ends), so only the flames stand there.
+    rgb = mix(vec3(1.4, 0.6, 0.12), thick, smoothstep(0.25, 0.85, dens) * min(1.0, bright)) * a + vec3(1.2, 0.75, 0.25) * exp(-max(0.0, r - 1.0) * 2.6) * inner * level * 0.45 * there * (0.3 + lobe) * bright * mix(1.0 - smoothstep(${SKIRT.ends[0].toFixed(2)}, ${SKIRT.ends[1].toFixed(2)}, r), 1.0, uSkirt);
     // The option kitfx.soft (T127 vv; 0 on every call that leaves it out, and then nothing here changes): seen from above, this piece lay on
     // the floor round him as a pale patch with an outline of its own, an arc where the plane's fade took it and two straight sides where its
     // arcs end. With the option its light falls to nothing by its distance from his middle, well inside its square: from a low lens only the
@@ -486,7 +493,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uLittle: { value: 0 }, uHero: { value: new THREE.Vector3() }, uFloor: { value: new THREE.Vector2(0, 0) }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uBack: { value: new THREE.Vector4(0, 0, 0.1, 0.45) }, uBackRim: { value: new THREE.Vector2(BALL / 2, BALL) }, uSoft: { value: 0 }, uWarm: { value: 0 }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uLittle: { value: 0 }, uHero: { value: new THREE.Vector3() }, uFloor: { value: new THREE.Vector2(0, 0) }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uBack: { value: new THREE.Vector4(0, 0, 0.1, 0.45) }, uBackRim: { value: new THREE.Vector2(BALL / 2, BALL) }, uSoft: { value: 0 }, uWarm: { value: 0 }, uSkirt: { value: 1 }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -904,6 +911,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
   b.mat.uniforms.uSoft!.value = (ctx.byId.get('kitfx.soft')?.v?.[0] ?? 0) > 0 ? 1 : 0
   // The option `kitfx.warm`, 0 to 1: 0 when the list does not carry it.
   b.mat.uniforms.uWarm!.value = Math.max(0, Math.min(1, ctx.byId.get('kitfx.warm')?.v?.[0] ?? 0))
+  // The option `kitfx.skirt`, 0 to 1: 1 when the list does not carry it.
+  b.mat.uniforms.uSkirt!.value = Math.max(0, Math.min(1, ctx.byId.get('kitfx.skirt')?.v?.[0] ?? 1))
   const near = ctx.byId.get('kitfx.body')?.v
   if (near && near[0]! > 0 && (near[10] ?? 0) > (near[9] ?? 0)) b.mat.uniforms.uNear!.value.set(near[9]!, near[10]!, 1)
   else b.mat.uniforms.uNear!.value.set(0, 1, 0)
