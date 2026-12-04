@@ -1,8 +1,9 @@
 // PINBALL SCENE, sequence 1 HIRED, the effects layer: which effect of the effects helper's kit (kit/fx.ts) on which frame. Owner: pin_s01.
 // A plain function of the frame; frames are counted from names of the take. Every call stands alone: leave one out and that thing alone is off.
-// As the kit stands (25938b76) the ring, the door's streaks, his glass's ring of light, the gold and the coins are stand-ins that draw nothing yet;
-// the sparks are real. A call need not change when its effect is built.
-import { FLIP, FLIP_REACH, floorZ, table } from '../../../table/layout'
+// Every effect here is drawn by the kit today (the ring, the sparks, the door's drum, his glass's ring) or passed through it from the pay-out kit
+// (the gold light, the coins).
+import { DOORS } from '../../../table/draw'
+import { FLIP, FLIP_REACH, floorZ, table, TIER_Y } from '../../../table/layout'
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
 import { ballAt } from '../kit/path'
@@ -28,6 +29,11 @@ export const FX = {
   wingLead: 15,
   wingSparks: 24,
   coins: 5,
+  // The door's coins against the old table's coin (at 1 each was half his glass across and the eye went to them), and none is drawn over him.
+  coinSize: 0.5,
+  // The lobby's gold light at its fullest, against the kit's full flood, and how deep its doorway's box is, in balls.
+  gold: 0.5,
+  lobbyDeep: 0.3,
   // The drum of light dies this many frames after the throw (the effects helper's word, 2:57 AM MT Dec 4); the way he leaves by is read off the
   // take over this many frames from the throw.
   drumAfter: 10,
@@ -78,9 +84,12 @@ export const draw: Draw = (a, out) => {
     const k = clamp(struck / (f('doorThrow') - f('doorStrike')))
     const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
     fx.glassRing(out, { ball, k: 1, was })
-    fx.goldFlood(out, { from: { x: door.c[0] - door.r, y: door.c[1] - door.r, w: door.r * 2, h: door.r * 2, z: floorZ(door.tier) }, k })
+    // GOLD LIGHT FROM THE LOBBY (shot 1.3's room): it stands in HQ's own doorway BEHIND the whirling door and lies on the floor under it, rising with
+    // the turns to `gold` of the kit's full flood. It is not laid on the whirling door itself: there it stood as a wall of light over him (seen on
+    // frames 23 and 31 after doorStrike with the pay-out kit's flood drawing for the first time).
+    fx.goldFlood(out, { from: { x: DOORS.x, y: TIER_Y[door.tier]! + DOORS.y - FX.lobbyDeep, w: DOORS.w, h: FX.lobbyDeep, z: floorZ(door.tier) }, k: k * FX.gold })
     ;(['doorTurn1', 'doorTurn2', 'doorTurn3'] as const).forEach((turn, i) => {
-      if (since(turn, n) >= 0) fx.coins(out, { id: i + 1, at, age: since(turn, n), count: FX.coins })
+      if (since(turn, n) >= 0) fx.coins(out, { id: i + 1, at, age: since(turn, n), count: FX.coins, size: FX.coinSize, ball })
     })
   }
   // NO RING ON THE LEFT CORPORATE FLIPPER (rulings 3 point 1, T30 c point 3): its tip comes into the frame 3 frames before he clips it, too late
