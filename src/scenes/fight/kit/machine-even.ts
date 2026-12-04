@@ -1,7 +1,8 @@
-import type { Emitter } from '../../../real/types'
-import type { At, Draw, Spot, Where } from '../contract'
-import { HULL, LEFT, OLD, act, ease, pointOf, type Stance, type Stand } from './machine-acts'
-import { machineDraw, type Machine } from './machine-stand'
+import type { Emitter, PartMaker } from '../../../real/types'
+import type { Draw, Spot, Where } from '../contract'
+import { HIT, HOT, HULL, LEFT, OLD, ROCKET, act, arc, ease, pointOf, rocket, type Flame, type Stance, type Stand } from './machine-acts'
+import { bound53, parts } from './machine-beating'
+import type { Machine } from './machine-stand'
 
 // THE MACHINE STRUCK AND STRIKING BACK, bars 29 to 41 of the 53-bar cut: one file, one function for the thin cells of those bars.
 // It CALLS the figure of the kit (machine-acts.ts) and changes nothing of it. What moves is what the figure has: its place, its lean (the old body's
@@ -9,7 +10,7 @@ import { machineDraw, type Machine } from './machine-stand'
 // posed figure (a skid: the feet scrape with it) and the levels of its eye and lamps. Nothing is added, taken away or coloured.
 //
 // THE CLOCK IS HANDED IN: this file imports no clock. A place is written as bar.beat of the 53-bar cut and asked of the clock it is given.
-// KEYED SO FAR: bars 29 and 30 (the body; what it fires from 30.4+ comes with bar 31). The later bars wait for their rows; outside the keyed bars the function answers with the nearest keyed frame.
+// KEYED SO FAR: bars 29 to 32. The later bars wait for their rows; outside the keyed bars the function answers with the nearest keyed frame.
 //
 // THE SWITCH: off, and with it off `machineEven` gives null, so a cell that asks it draws what it drew before.
 export const EVEN: { on: boolean } = { on: false }
@@ -23,7 +24,7 @@ export interface Beats {
 export type V3 = [number, number, number]
 
 // ---- WHERE IT COMES FROM: the bars before leave it braced, leaned back over planted feet, on this stand ----
-const ENTRY = { x: 700, y: 535, heading: LEFT, from: '29.1', until: '31.1' } as const
+const ENTRY = { x: 700, y: 535, heading: LEFT, from: '29.1', until: '33.1' } as const
 
 // ---- WHAT EACH OF HIS BLOWS DOES TO IT (no two alike) ----
 // 29.1, a blow from below under the chin while it is leaned back: DRIVEN. The whole figure skids one foothold straight back, still leaned, its feet
@@ -38,12 +39,13 @@ const ENTRY = { x: 700, y: 535, heading: LEFT, from: '29.1', until: '31.1' } as 
 // feet bite and it stands up out of the sink.
 //
 // A SKID is a shove of the posed figure, whole footholds long (the feet stand on a grid of FOOTHOLD pixels by the body's place, so the figure shoved a
-// whole foothold is the figure standing one foothold on): fastest on the frame after the blow, dead when it ends.
+// whole foothold is the figure standing one foothold on): fastest on the frame after the blow, dead when it ends. `sharp` is how much of it the
+// first frame takes: the higher, the more (3 unless said).
 export const FOOTHOLD = 40
 // `frames` or `to`: how long it runs, or the beat it dies on. `feet`: where each foot stands when the skid starts, from the body's place (page pixels;
 // 0 left fore, 1 right fore, 2 left hind, 3 right hind), read off the posed figure; they go with the shove.
-const SKIDS: readonly { at: string; far: number; frames?: number; to?: string; feet: readonly (readonly [number, number])[] }[] = [
-  { at: '29.1', far: 1 * FOOTHOLD, frames: 10, feet: [[-158.8, 140.8], [-213.4, -151.8], [161.3, 189.5], [215.9, -200.8]] },
+const SKIDS: readonly { at: string; far: number; frames?: number; to?: string; sharp?: number; feet: readonly (readonly [number, number])[] }[] = [
+  { at: '29.1', far: 1 * FOOTHOLD, frames: 10, sharp: 7, feet: [[-158.8, 140.8], [-213.4, -151.8], [161.3, 189.5], [215.9, -200.8]] },
   { at: '30.2+', far: 3 * FOOTHOLD, to: '30.3', feet: [[-159.2, 143.9], [-213.6, -141.1], [161.2, 200.4], [215.6, -197.6]] }
 ]
 // The lean, by its share: 1 is the brace it comes in with, the deepest the body has; 0 is level. Between the beats named it goes smoothly (still on
@@ -64,6 +66,33 @@ const STEP = { from: '30.1', to: '30.2', aside: 32 } as const
 const EYE = { hot: 2, stutters: '29.4+', low: 0.5, flares: '30.2+', high: 3.2, held: 4, back: 8 } as const
 const HELM_LAMP = { group: 4, on: '29.4', low: 0.2, held: 3, back: 6 } as const
 
+// ---- 30.4 TO 31.4+: IT STRIKES BACK FROM ITS BACK ----
+// The bay on its back slides open in the half beat before the first rocket leaves (the lid goes back; what lies under it stays down, out of
+// sight), the hull braced low on its legs and the eye rising; thirteen rockets leave it one after another; the lid shuts behind the last.
+// `mouth`: the middle of the open bay, ahead of the hull's middle, to its left, over the floor.
+const BAY = { opens: ['30.4', '30.4+'], open: 0.14, shuts: 4, mouth: [-147, 0, 66], braced: 8, eye: 2.8, back: 8 } as const
+// Twelve fall on the room, the first on `first` and one on every slot of `every` frames after it (one slot is empty): slot, page x, page y.
+// The thirteenth is for him: it comes down last and bursts in the air, on `last`. A rocket's hump is as high as its flight is long (`high`:
+// pixels, and pixels by the square of its frames); only in its last `glow` frames does it light the floor under it.
+const VOLLEY = {
+  leaves: '30.4+', apart: 1, first: '31.1', every: 5,
+  lands: [[0, 1465, 563], [2, 1782, 740], [3, 408, 674], [4, 521, 211], [5, 77, 203], [6, 1838, 237], [7, 1318, 197], [8, 1269, 716], [9, 593, 228], [10, 1831, 82], [11, 82, 987], [12, 1121, 474]],
+  last: { lands: '31.4+', to: [483, 308, 60] },
+  high: [400, 0.25], glow: 6
+} as const
+
+// ---- 31.3 TO 32.4+: IT COMES FOR HIM ----
+// It walks to the stand its blow is struck from, at the built pace (the pace eases in and out over `eases` frames); there its right forefoot
+// rises and WAITS, the legs' lamps and the eye rising through the wait; on `lands` the falling sole meets him in the air, and on the frame after
+// it is down, the lamps at rest, and stays down: the pin.
+const WALK = { from: '31.3', to: '32.2', stand: { x: 620, y: 704 }, eases: 10 } as const
+// `over`: the frames the legs take from where the walk left them to the borrowed move's own. `lamps`: the groups of the legs' lamps.
+const SLAM = { up: '32.2', waits: '32.3', lands: '32.4+', over: 6, lamps: [0, 1], lit: 1.8, eye: 3, drops: 3 } as const
+// The slam foot, read off the posed figure on its stand: ahead of the hull's middle, to its left, over the floor. `walked` is where the walk
+// leaves it; `down` where the borrowed move starts and ends; `top` where it waits (it rises to it smoothly); `falls` the one frame between.
+// The figures are of this stand: the feet stand on a grid, and on another stand they differ by a few pixels.
+const SOLE = { walked: [213.6, -164.3, 0], down: [216.5, -142.6, 2.9], top: [181.1, -187.9, 117.8], falls: [189.9, -176.6, 89] } as const
+
 // The points of the hull his blows land on: ahead of the middle, to its left, over the floor, at rest.
 export const EVEN_POINTS = { chin: [125, 0, 150], eye: [HULL.eye.fore, 0, HULL.eye.z], face: [HULL.eye.fore, 0, 200] } as const
 export const EVEN_STRUCK: readonly { at: string; point: keyof typeof EVEN_POINTS; answer: string }[] = [
@@ -76,7 +105,7 @@ export const EVEN_STRUCK: readonly { at: string; point: keyof typeof EVEN_POINTS
 
 const unit = (u: number): number => Math.min(1, Math.max(0, u))
 // How much of a skid is done `k` frames after its blow: most on the first frame.
-const slid = (k: number, frames: number): number => 1 - (1 - unit(k / frames)) ** 3
+const slid = (k: number, frames: number, sharp = 3): number => 1 - (1 - unit(k / frames)) ** sharp
 // A knock: most of it on the first frame, whole on the second, then gone smoothly over `down`.
 const knock = (k: number, down: number): number => (k <= 0 ? 0 : k < 1 ? 0.7 * k : k < 2 ? 0.7 + 0.3 * (k - 1) : 1 - ease((k - 2) / down))
 // A level struck low: there on the first frame, held, then back.
@@ -93,15 +122,31 @@ export interface EvenBody {
   sag: number
   eye: number
   lamps: readonly number[]
+  // how far it has walked; the bay's lid, 0 shut; the borrowed frame of its own blow (null: none) and the share of the walk's legs in it
+  walked: number
+  turret: number
+  old: number | null
+  calm: number
 }
 const whole = (v: number): number => Math.round(v * 1e6) / 1e6 + 0
+// A walk's share of its way after `k` of `frames`: one pace, eased in and out over `ramp` frames.
+const paced = (k: number, frames: number, ramp: number): number => {
+  const top = 1 / (frames - ramp)
+  if (k <= 0) return 0
+  if (k >= frames) return 1
+  if (k < ramp) return (top * k * k) / (2 * ramp)
+  if (k > frames - ramp) return 1 - (top * (frames - k) * (frames - k)) / (2 * ramp)
+  return top * (k - ramp / 2)
+}
+// The frames the rockets leave on, the first and the last.
+const fired = (c: Beats): [number, number] => { const a = c.at(VOLLEY.leaves); return [a, a + VOLLEY.apart * VOLLEY.lands.length] }
 export function evenBody(c: Beats, asked: number): EvenBody {
   const n = Math.min(Math.max(asked, c.at(ENTRY.from)), c.at(ENTRY.until))
   const heading = ENTRY.heading, bx = -Math.cos(heading), by = -Math.sin(heading)
   let far = 0, slide = 0, sunk = 0
   for (const s of SKIDS) {
     const frames = s.frames ?? c.at(s.to!) - c.at(s.at), k = n - c.at(s.at)
-    if (k >= frames) far += s.far; else if (k > 0) slide += s.far * slid(k, frames)
+    if (k >= frames) far += s.far; else if (k > 0) slide += s.far * slid(k, frames, s.sharp)
     if (s.to) sunk = SINKS.low * unit(k / frames) * (1 - ease((k - frames) / SINKS.rises))
   }
   // the lean: held through the first skid, then from beat to beat
@@ -117,13 +162,27 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   }
   let fore = 0, left = 0
   for (const t of TIPS) { const u = knock(n - c.at(t.at), t.down); fore += t.to[0] * u; left += t.to[1] * u }
-  const sag = SINKS.by * ease((n - c.at(SINKS.gives)) / SINKS.over) * (1 - ease((n - c.at(SINKS.level[0])) / (c.at(SINKS.level[1]) - c.at(SINKS.level[0])))) + sunk
-  const eye = EYE.hot + (EYE.low - EYE.hot) * dipped(n - c.at(EYE.stutters), 2, 3) + (EYE.high - EYE.hot) * dipped(n - c.at(EYE.flares), EYE.held, EYE.back)
+  // the bay: open in the half beat before the first rocket, shut behind the last; the hull braced low and the eye up while it fires
+  const [fires, spent] = fired(c)
+  const bay = ease((n - c.at(BAY.opens[0])) / (c.at(BAY.opens[1]) - c.at(BAY.opens[0]))) * (1 - ease((n - spent) / BAY.shuts))
+  const calls = ease((n - c.at(BAY.opens[0])) / (fires - c.at(BAY.opens[0]))) * (1 - ease((n - spent) / BAY.back))
+  // its own blow: the foot up from `up`, waiting; two frames of fall, the first of them the contact; then down, and it stays down
+  const up = c.at(SLAM.up), down = c.at(SLAM.lands) + 1, hit = HIT.lifted(0)
+  const old = n < up ? null : Math.max(Math.min(OLD.slam(0), OLD.rear(0) + n - up), Math.min(hit, hit + n - down))
+  const calm = old === null ? 0 : unit(1 - (old - OLD.rear(0)) / SLAM.over)
+  const waits = ease((n - c.at(SLAM.waits)) / (c.at(SLAM.lands) - c.at(SLAM.waits))) * (1 - unit((n - c.at(SLAM.lands)) / SLAM.drops))
+  const sag = SINKS.by * ease((n - c.at(SINKS.gives)) / SINKS.over) * (1 - ease((n - c.at(SINKS.level[0])) / (c.at(SINKS.level[1]) - c.at(SINKS.level[0])))) + sunk + BAY.braced * calls
+  const eye = EYE.hot + (EYE.low - EYE.hot) * dipped(n - c.at(EYE.stutters), 2, 3) + (EYE.high - EYE.hot) * dipped(n - c.at(EYE.flares), EYE.held, EYE.back) + (BAY.eye - EYE.hot) * calls + (SLAM.eye - EYE.hot) * waits
   const lamps = [1, 1, 1, 1, 1]
+  for (const g of SLAM.lamps) lamps[g] = 1 + (SLAM.lit - 1) * (n > c.at(SLAM.lands) ? 0 : waits)
   lamps[HELM_LAMP.group] = 1 + (HELM_LAMP.low - 1) * dipped(n - c.at(HELM_LAMP.on), HELM_LAMP.held, HELM_LAMP.back)
   // the hull's left on the page, and how far the side step has gone
   const lx = Math.sin(heading), ly = -Math.cos(heading), aside = STEP.aside * ease((n - c.at(STEP.from)) / (c.at(STEP.to) - c.at(STEP.from)))
-  return { x: whole(ENTRY.x + bx * far + lx * aside), y: whole(ENTRY.y + by * far + ly * aside), heading, shove: { x: whole(bx * slide), y: whole(by * slide) }, lean: whole(lean), tip: [whole(fore), whole(left)], sag: whole(sag), eye, lamps }
+  // the walk to the stand of its own blow, from where the last skid left it
+  const x0 = ENTRY.x + bx * far + lx * aside, y0 = ENTRY.y + by * far + ly * aside
+  const gone = paced(n - c.at(WALK.from), c.at(WALK.to) - c.at(WALK.from), WALK.eases)
+  const x = x0 + (WALK.stand.x - x0) * gone, y = y0 + (WALK.stand.y - y0) * gone
+  return { x: whole(x), y: whole(y), heading, shove: { x: whole(bx * slide), y: whole(by * slide) }, lean: whole(lean), tip: [whole(fore), whole(left)], sag: whole(sag), eye, lamps, walked: whole(Math.hypot(WALK.stand.x - x0, WALK.stand.y - y0) * gone), turret: whole(BAY.open * bay), old, calm: whole(calm) }
 }
 
 // ---- WHERE A POINT OF THE HULL IS under the tip, the lean and the sink (each law read off the posed figure; the test holds them to it) ----
@@ -163,7 +222,9 @@ export function evenStance(c: Beats, n: number, him?: { x: number; y: number } |
   const b = evenBody(c, n), tips = b.tip[0] !== 0 || b.tip[1] !== 0
   return {
     x: b.x, y: b.y, heading: b.heading,
-    ...(b.lean > 0 ? { old: OLD.recoil(1 - b.lean / 2) } : {}),
+    ...(b.walked > 0 ? { walked: b.walked } : {}),
+    ...(b.old !== null ? { old: b.old, calm: b.calm } : b.lean > 0 ? { old: OLD.recoil(1 - b.lean / 2) } : {}),
+    ...(b.turret > 0 ? { turret: b.turret } : {}),
     ...(b.shove.x !== 0 || b.shove.y !== 0 ? { shove: b.shove } : {}),
     ...(him ? { him: { x: him.x, y: him.y } } : {}),
     states: { glass: 1, eye: b.eye, lamps: b.lamps, sag: b.sag, ...(tips ? { tip: b.tip } : {}) }
@@ -180,6 +241,58 @@ export function evenSkids(c: Beats): Skid[] {
   })
 }
 
+// ---- ITS OWN BLOWS: what strikes, where and when ----
+// THE ROCKETS: each leaves the bay's mouth on `leaves` and comes down on `to` on `lands` (page pixels and height); `hole` says it strikes the
+// floor (the twelve) and not him (the last).
+export interface Rocket { leaves: number; lands: number; from: Spot; to: Spot; high: number; hole: boolean }
+export function evenRockets(c: Beats): Rocket[] {
+  const [fires] = fired(c), b = evenBody(c, fires), from = pointOf(b, BAY.mouth[0], BAY.mouth[1], BAY.mouth[2]), first = c.at(VOLLEY.first)
+  const one = (i: number, lands: number, to: Spot, hole: boolean): Rocket => { const leaves = fires + VOLLEY.apart * i; return { leaves, lands, from, to, high: VOLLEY.high[0] + VOLLEY.high[1] * (lands - leaves) ** 2, hole } }
+  return [
+    ...VOLLEY.lands.map(([slot, x, y], i) => one(i, first + VOLLEY.every * slot, { x, y, z: 0 }, true)),
+    one(VOLLEY.lands.length, c.at(VOLLEY.last.lands), { x: VOLLEY.last.to[0], y: VOLLEY.last.to[1], z: VOLLEY.last.to[2] }, false)
+  ]
+}
+// A rocket on its way: the kit's rocket (its body, nose and tail by the kit's own numbers) on a flight as long as this one's; the kit's own
+// flight is one fixed length, so the kit is asked for the burst alone.
+function flies(n: number, r: Rocket, out: Flame[]): void {
+  const span = r.lands - r.leaves, u = (n - r.leaves) / span
+  if (u > 0 && u < 1) {
+    const p = (back: number): Spot => arc(r.from, r.to, r.high, Math.max(0, u - (back * ROCKET.flight) / span))
+    for (const [a, b, wide, k] of ROCKET.tail) out.push({ kind: 'bar', from: p(b), to: p(a), wide, colour: HOT, k })
+    out.push({ kind: 'bar', from: p(ROCKET.body), to: p(0), wide: ROCKET.wide, colour: ROCKET.dark, k: 1 }, { kind: 'puff', at: p(0), r: ROCKET.nose, colour: HOT, k: 1, add: true })
+    if (r.lands - n <= VOLLEY.glow) out.push({ kind: 'glow', at: p(0), colour: HOT, power: 0.6, reach: 500 })
+  }
+  if (n >= r.lands) rocket(n, r.to, r.to, r.lands, 0, out, r.hole ? undefined : r.lands)
+}
+// What burns on a frame: the rockets, and the bay's own light on the hull while they leave.
+export function evenFire(c: Beats, n: number): Flame[] {
+  const out: Flame[] = [], [fires, spent] = fired(c)
+  if (n < fires || n >= c.at(ENTRY.until)) return out
+  const all = evenRockets(c)
+  if (n <= spent) out.push({ kind: 'glow', at: all[0]!.from, colour: HOT, power: 0.5, reach: 260 })
+  for (const r of all) flies(n, r, out)
+  return out
+}
+// THE SLAM FOOT, by its law: where it is on a frame (page pixels and height over the floor), from the frame the walk ends. The test holds it
+// to the posed figure. Whoever is struck by it takes his place from it.
+export function evenSole(c: Beats, n: number): V3 | null {
+  const b = evenBody(c, n)
+  if (b.old === null) return null
+  const top = OLD.slam(0), hit = HIT.lifted(0), lerp = (a: readonly number[], z: readonly number[], u: number): number[] => a.map((v, i) => v + (z[i]! - v) * unit(u))
+  const moved = b.old <= top ? lerp(SOLE.down, SOLE.top, ease((b.old - OLD.rear(0)) / (OLD.rear(1) - OLD.rear(0)))) : b.old <= hit - 1 ? lerp(SOLE.top, SOLE.falls, (b.old - top) / (hit - 1 - top)) : lerp(SOLE.falls, SOLE.down, b.old - (hit - 1))
+  const p = lerp(moved, SOLE.walked, b.calm), on = pointOf(b, p[0]!, p[1]!, p[2]!)
+  return [on.x, on.y, on.z]
+}
+// Its blows that land on him: the beat, what lands, and where (page pixels and height) on that frame.
+export const EVEN_STRIKES: readonly { at: string; with: 'rocket' | 'sole' }[] = [{ at: VOLLEY.last.lands, with: 'rocket' }, { at: SLAM.lands, with: 'sole' }]
+export function evenStrikes(c: Beats): { at: string; frame: number; with: 'rocket' | 'sole'; on: V3 }[] {
+  return EVEN_STRIKES.map((s) => {
+    const frame = c.at(s.at), last = VOLLEY.last.to
+    return { ...s, frame, on: s.with === 'rocket' ? [last[0], last[1], last[2]] : evenSole(c, frame)! }
+  })
+}
+
 // ---- FOR THE THIN CELLS ----
 export interface EvenMachine {
   // The frames it is keyed on: from `from` to before `until`.
@@ -187,10 +300,15 @@ export interface EvenMachine {
   until: number
   stand(n: number): Stand
   pose(n: number, m: Machine, light?: (e: Emitter) => void): void
+  fire(n: number): readonly Flame[]
+  // What a cell's draw is: it pushes the two shapes of the one body of the new count, bound to this pose and this fire. `parts` are that body's.
   draw: Draw
+  parts: Record<string, PartMaker>
   spot: Where
   hull(n: number, fore: number, left: number, up: number): V3
   skids: readonly Skid[]
+  rockets: readonly Rocket[]
+  sole(n: number): V3 | null
 }
 // The machine of these bars for a cell: null while the switch is off. `gaze` is where its eye and turret look (the caller's; unset, straight ahead).
 export function machineEven(c: Beats, gaze?: (n: number) => { x: number; y: number } | null): EvenMachine | null {
@@ -198,14 +316,20 @@ export function machineEven(c: Beats, gaze?: (n: number) => { x: number; y: numb
   const stand = (n: number): Stand => { const b = evenBody(c, n); return { x: b.x + b.shove.x, y: b.y + b.shove.y, heading: b.heading } }
   // The kit reads the body's time and what it has lost by a frame of the 55-bar cut: the frame there on the same place of the music.
   const kit = (n: number): number => c.today(n)?.frame ?? n
+  const pose = (n: number, m: Machine, light?: (e: Emitter) => void): void => act(kit(n), m, evenStance(c, n, gaze?.(n)), light)
+  const fire = (n: number): readonly Flame[] => evenFire(c, n)
   return {
     from: c.at(ENTRY.from),
     until: c.at(ENTRY.until),
     stand,
-    pose: (n, m, light) => act(kit(n), m, evenStance(c, n, gaze?.(n)), light),
-    draw: (a: At, out) => machineDraw(a, out),
+    pose,
+    fire,
+    draw: bound53(pose, fire),
+    parts,
     spot: (a): Spot => { const s = stand(a.n); return { x: s.x, y: s.y, z: HULL.z } },
     hull: (n, fore, left, up) => evenHull(c, n, fore, left, up),
-    skids: evenSkids(c)
+    skids: evenSkids(c),
+    rockets: evenRockets(c),
+    sole: (n) => evenSole(c, n)
   }
 }
