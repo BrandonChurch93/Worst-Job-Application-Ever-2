@@ -20,10 +20,14 @@ const LIT = 'houseKick'
 const BLOW_ID = 50
 // THE RAMP'S THROW (rulings T60 E, T73 a): the frames his fire is let go behind him as a jet; how large the sparks at the ramp's lip are (a share of
 // the kit's burst) and in how many frames they are past their peak; the level of the puff of dust at the ramp's foot.
-const THROW = { jet: 4, sparks: 0.6, quick: 3, dust: 1.5 }
+const THROW = { jet: 4, sparks: 0.6, quick: 3, dust: 1.5, flash: 1.5, light: 0.2 }
+// hqStrike's flare round him: its size against the kit's flare, and the share of its light on what stands by (the scene's largest lift).
+const STRIKE = { size: 1.8, light: 3 }
+// In the pipe his fire streaks the whole length of the frame (ruling T66 l): the most his fire's body is long there, in balls.
+const PIPE = { long: 16 }
 // HIS LIGHT CLIMBING HQ (ruling T66 a and c): while HQ carries him a core of light is seen behind the panes at his own height, by light only; and each
 // floor is a blow on its own frame, each larger than the last, the roof's the largest. Sizes are shares of the kit's flare (1 is a ball and a half).
-const CLIMB = { core: 0.55, first: 1, step: 0.2, roof: 2.6, before: 0.1 }
+const CLIMB = { first: 1, step: 0.2, roof: 2.6, before: 0.1 }
 const wayOf = (f: number): { x: number; y: number; z: number } => { const p = spanTake.ballAt(f - 1), q = spanTake.ballAt(f); return { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z } }
 
 export const draw: Draw = (a, out) => {
@@ -42,7 +46,7 @@ export const draw: Draw = (a, out) => {
   // The lamps and the dark are the light kit's (the table cell's one call); this cell draws only what burns and breaks.
   const fire = level(FX.comet)
   if (fire > 0) {
-    kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : 0, level: fire })
+    kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : 0, level: fire, ...(n >= ride ? { long: PIPE.long, near: [0, 0] as const } : {}) })
     kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL) })
   }
   if (level(FX.jetFlare) > 0) kit.jet(out, { n, ball, was, age: age(FX.jetFlare), frames: spanTake.frameOf(EV.torn) - spanTake.frameOf(EV.blow) })
@@ -59,8 +63,18 @@ export const draw: Draw = (a, out) => {
   // THE BLOWS OF THE SPAN, each held on its name's frame and the three after, dying (ruling T48, point 6, made exact 4:13 AM): the ramp's throw, the
   // revolving door, the roof's burst, the gate of Corporate's drain. The kit's blow is full on its own frame; its height is the floor and half a ball.
   const blowAt = (name: string): kit.Place => { const p = spanTake.ballAt(spanTake.frameOf(name)); return { x: p.x, y: p.y, z: p.z } }
+  // hqStrike, the scene's largest (rulings T66 e, T67 a): the pay-out's gold flash at the door, and the kit's flare as a halo BEHIND AND ROUND his
+  // glass, nothing of it over him, its light on all that stands by.
   pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball })
-  ;[EV.blow, EV.throw, EV.roof, EV.drain].forEach((name, i) => kit.blow(out, { id: BLOW_ID + i, at: blowAt(name), age: n - spanTake.frameOf(name), size: name === EV.roof ? CLIMB.roof : 1 }))
+  kit.blow(out, { id: BLOW_ID, at: blowAt(EV.blow), age: n - spanTake.frameOf(EV.blow), size: STRIKE.size, around: true, light: STRIKE.light })
+  // The ramp's throw (rulings T73 a, T76 b): a flash at the ramp's lip, a thing there and no lift of the whole picture's light.
+  kit.blow(out, { id: BLOW_ID + 1, at: { x: THROWER.lip[0], y: THROWER.lip[1], z: THROWER.lip[2] }, age: n - spanTake.frameOf(EV.throw), size: 1, level: THROW.flash, light: THROW.light })
+  kit.blow(out, { id: BLOW_ID + 2, at: blowAt(EV.roof), age: n - spanTake.frameOf(EV.roof), size: CLIMB.roof })
+  kit.blow(out, { id: BLOW_ID + 3, at: blowAt(EV.drain), age: n - spanTake.frameOf(EV.drain) })
+  // THE CUT INTO THE PIPE COMES OUT OF A FLASH (ruling T64 d, on drainIn by the director's word of 4:25): the white grows from the blow at the
+  // drain's gate over the whole frame in two frames, holds to the cut and dies in the pipe's first two. By light only; he stands open in it.
+  const gate = spanTake.frameOf(EV.drain)
+  pay.flash(out, { at: placeOf(spanTake.ballAt(gate)), age: n - gate, ball, fill: 2, life: ride - gate, fade: 2 })
   // THE RAMP THROWS HIM (ruling T73 a): on the throw's frame and the three after his fire is let go behind him as a jet, sparks leave the ramp's lip
   // and a puff of dust its foot. The ramp's own snap is the parts builder's.
   const thrown = n - spanTake.frameOf(EV.throw)
@@ -70,11 +84,9 @@ export const draw: Draw = (a, out) => {
   // He comes down on the red carpet (winLand): a puff of dust where he lands, the cause of what the landing costs him.
   const land = spanTake.ballAt(spanTake.frameOf(EV.winLand))
   kit.dust(out, { id: BLOW_ID + 6, from: { x0: land.x, x1: land.x, y: land.y, z: land.z - 0.5 }, age: n - spanTake.frameOf(EV.winLand), level: THROW.dust, puff: true })
-  // HIS LIGHT CLIMBS HQ (ruling T66 a, c): from the frame HQ's doors go in to the roof's burst a core of light stands before the panes at his own
-  // height and climbs with him; each floor is a blow on its own frame, larger floor by floor. No arrow is drawn there: it is light alone.
-  const first = spanTake.frameOf(EV.window), roof = spanTake.frameOf(EV.roof)
-  const front = { x: b.x, y: TOWER.front + CLIMB.before, z: b.z - 0.5 }
-  if (n >= spanTake.frameOf(EV.doorsIn) && n < roof && b.y < TOWER.front) kit.blow(out, { id: BLOW_ID + 10, at: front, age: 0, size: CLIMB.core })
+  // THE LIFT'S SEVEN BLOWS (rulings T66 c, T75 i): each floor is a blow on its own frame before the panes at his height, larger floor by floor, the
+  // roof's the largest. His light climbing behind the panes is the light kit's (ruling T66 a); no arrow is drawn there.
+  const first = spanTake.frameOf(EV.window)
   for (let k = 0; k < TOWER.floors; k++) {
     const on = first + k * TOWER.floor
     const p = spanTake.ballAt(on)
