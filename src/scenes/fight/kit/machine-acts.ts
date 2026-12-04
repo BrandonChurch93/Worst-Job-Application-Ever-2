@@ -1,8 +1,10 @@
 import * as THREE from 'three'
 import { BRACE, ROAR, SLAMS, STAB, SWIPE, bossStandAt, headingAt, pinnedAt } from '../../../boss/film/act'
 import { SLAM } from '../../../boss/film/breaks'
+import { capNow, capSet } from '../../../boss/film/cap'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { setFightClock } from '../../../boss/fight/score'
+import { BTN } from '../../../boss/look1/numbers'
 import { BIG } from '../../../boss/tune'
 import type { ViewBig, ViewGun } from '../../../boss/view'
 import type { Emitter, PartMaker, RealContext } from '../../../real/types'
@@ -232,9 +234,20 @@ const carriageOf = (m: Machine): THREE.Object3D | null => {
 }
 
 // The bare button alone is carried off its seat by a way in page pixels (x, y) and pixels over the floor (z): what is left of the body stays where it fell.
+// The floor's glow round the cap is told the cap's new place and the old body's own glow under it, drawn low at its place, goes with it: none is left at the seat.
 const CAP = 'boss-button'
 const SEAT = new THREE.Vector3(), GONE_TO = new THREE.Vector3(), BACK_IN = new THREE.Matrix4()
-const carry = (m: Machine, by: { x: number; y: number; z: number }): void => {
+const GLOW_AT = { near: 0.5 } as const
+const glows = new WeakMap<Machine, THREE.InstancedMesh[]>()
+const glowsOf = (m: Machine): THREE.InstancedMesh[] => {
+  if (!glows.has(m)) {
+    const found: THREE.InstancedMesh[] = []
+    m.look.object.traverse((o) => { const g = o as THREE.InstancedMesh; if (g.isInstancedMesh && g.geometry.type === 'PlaneGeometry' && (g.material as THREE.Material).blending === THREE.AdditiveBlending) found.push(g) })
+    glows.set(m, found)
+  }
+  return glows.get(m)!
+}
+const carry = (m: Machine, by: { x: number; y: number; z: number }, at: { x: number; y: number }, gone: number, after: number): void => {
   const cap = m.look.object.getObjectByName(CAP), body = cap?.parent, room = m.group.parent
   if (!cap || !body) return
   body.updateWorldMatrix(true, false)
@@ -243,6 +256,23 @@ const carry = (m: Machine, by: { x: number; y: number; z: number }): void => {
   GONE_TO.set(by.x, -by.y, by.z)
   if (room) { SEAT.applyMatrix4(room.matrixWorld); GONE_TO.applyMatrix4(room.matrixWorld) }
   cap.position.add(GONE_TO.applyMatrix4(BACK_IN).sub(SEAT.applyMatrix4(BACK_IN)))
+  if (capNow.on.value > 0) capSet(cap, BTN.w, BTN.h, BTN.r, BTN.tall, gone > 0, gone < 1 ? 0 : after)
+  for (const g of glowsOf(m)) {
+    g.updateWorldMatrix(true, false)
+    BACK_IN.copy(g.matrixWorld).invert()
+    SEAT.set(0, 0, 0)
+    GONE_TO.set(by.x, -by.y, 0)
+    if (room) { SEAT.applyMatrix4(room.matrixWorld); GONE_TO.applyMatrix4(room.matrixWorld) }
+    GONE_TO.applyMatrix4(BACK_IN).sub(SEAT.applyMatrix4(BACK_IN))
+    const e = g.instanceMatrix.array
+    for (let i = 0; i < g.count; i++) {
+      const k = i * 16
+      if (Math.abs(e[k + 12]! - at.x) > GLOW_AT.near || Math.abs(e[k + 13]! - at.y) > GLOW_AT.near || e[k + 14]! >= BTN.tall) continue
+      e[k + 12] = e[k + 12]! + GONE_TO.x
+      e[k + 13] = e[k + 13]! + GONE_TO.y
+      g.instanceMatrix.needsUpdate = true
+    }
+  }
 }
 
 // With Thursday's long fight on, the old body adds that fight's own answers (a place, a turn, feet) to every old frame past the old round two. A borrowed
@@ -293,7 +323,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     m.states.set({ ...CALM, ...s.states })
     if (n >= at('33.1')) m.states.turret.shut()
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
-    if (s.cap) carry(m, s.cap)
+    if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
   } finally {
     setFilmFrame(was)
   }
