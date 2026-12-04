@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BLOW_ID, PART, SEEN_SMALL, STRIKE } from '../src/scenes/fight/kit/beams'
-import { BLAST, EVEN, EVEN_ID, ROWS, SHOES, lightsOfEven, type Clock, type Who } from '../src/scenes/fight/kit/blows29'
+import { BLAST, EVEN, EVEN_ID, KNOCK, ROWS, SHOES, lightsOfEven, type Clock, type Who } from '../src/scenes/fight/kit/blows29'
 
 // A clock that counts as the 53-bar clock counts (a bar of 114.3 frames from bar 5, a beat of a quarter of it, '+' half a beat on); the
 // cell that calls the function hands in the true one.
@@ -19,10 +19,10 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(EVEN.on).toBe(false)
     for (let n = 0; n <= 5600; n++) expect(lightsOfEven(n, clock, { at: FISTS, palms: { x: 600, y: 700, z: 60 }, plate: { x: 620, y: 700, z: 60 }, shoes: { x: 500, y: 600, z: 0 } })).toEqual([])
   })
-  it('counts as the clock counts, and names nine contacts, three of them on him', () => {
+  it('counts as the clock counts, and names ten contacts, four of them on him', () => {
     expect([at('13.1'), at('17.1'), at('46.1'), at('49.2')]).toEqual([914, 1372, 4686, 5058])
-    expect(ROWS.map((r) => r.on)).toEqual(['29.1', '29.3+', '29.4', '29.4+', '30.2+', '31.4+', '32.4+', '34.2+', '34.3'])
-    expect(ROWS.filter((r) => r.him).map((r) => r.on)).toEqual(['31.4+', '32.4+', '34.2+'])
+    expect(ROWS.map((r) => r.on)).toEqual(['29.1', '29.3+', '29.4', '29.4+', '30.2+', '31.4+', '32.1', '32.4+', '34.2+', '34.3'])
+    expect(ROWS.filter((r) => r.him).map((r) => r.on)).toEqual(['31.4+', '32.1', '32.4+', '34.2+'])
   })
   it('with nothing handed in draws only the contacts whose rows are measured, and no other frame of bars 29 to 34', () => {
     const lit = new Set<number>()
@@ -68,6 +68,37 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     const row = all(at('32.4+'))[0]!.v
     expect(row.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 470, 527, 89])
     expect(row[SPARKS + 6]).toBeCloseTo(Math.PI / 2, 6)
+  })
+  it('lights the rockets that move him at the frame and place handed in, on him without a lamp, and no rocket that is not handed in', () => {
+    const a = at('31.2') + 3, b = at('31.3') - 2
+    const who: Who = { knocks: [{ frame: a, x: 610, y: 400, z: 0 }, { frame: b, x: 560, y: 352, z: 0, from: { x: 700, y: 352 } }], he: { x: 560, y: 400 } }
+    for (let n = at('31.1'); n < a; n++) expect(all(n, who)).toEqual([])
+    const first = all(a, who)
+    expect(first.length).toBe(1)
+    expect(first[0]!.v.slice(WHITE_AT, WHITE_AT + 5)).toEqual([1, 610, 400, 0, SEEN_SMALL[0]])
+    expect(first[0]!.v[LENGTH]).toBe(1)
+    expect(all(a + 1, who)[0]!.v[WHITE_AT + 4]).toBe(SEEN_SMALL[1])
+    expect(all(a + 2, who)[0]!.v[WHITE_AT]).toBe(0)
+    // It travels from its burst toward him (here to the left), so its sparks leave up and down the page.
+    expect(Math.abs(Math.cos(first[0]!.v[SPARKS + 6]!))).toBeCloseTo(1, 6)
+    expect(all(a + STRIKE.sparks.frames, who)).toEqual([])
+    const second = all(b, who)
+    expect(second.length).toBe(1)
+    expect(second[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 4)).toEqual([560, 352, 0])
+    // Nothing handed in: nothing in the volley's frames; with neither his middle nor a from, the volley's own way.
+    for (let n = at('31.1'); n < at('31.4'); n++) expect(all(n)).toEqual([])
+    expect(all(a, { knocks: [{ frame: a, x: 610, y: 400, z: 0 }] }).length).toBe(1)
+    expect(Math.hypot(KNOCK.way[0], KNOCK.way[1])).toBeCloseTo(1, 2)
+  })
+  it('lights the pillar where he meets it on 32.1, and lets the white of the sole go where the contact goes on its second frame', () => {
+    const p = at('32.1'), s = at('32.4+')
+    expect(all(p)).toEqual(all(p, {}))
+    const who = (y: number, z: number): Who => ({ at: { '32.1': { x: 300, y: 180, z: 120 }, '32.4+': { x: 470, y, z } } })
+    const hit = all(p, who(527, 89)).find((x) => x.v[WHITE_AT + 1] === 300)!
+    expect(hit.v.slice(WHITE_AT, WHITE_AT + 5)).toEqual([1, 300, 180, 120, SEEN_SMALL[0]])
+    expect(hit.v[LENGTH]).toBe(1)
+    expect(all(s, who(527, 89))[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 5)).toEqual([470, 527, 89, SEEN_SMALL[0]])
+    expect(all(s + 1, who(531, 40))[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 5)).toEqual([470, 531, 40, SEEN_SMALL[1]])
   })
   it('shows the three fists of bar 29 each on its own kick, with a gap before the next touch', () => {
     const who = { at: FISTS }
