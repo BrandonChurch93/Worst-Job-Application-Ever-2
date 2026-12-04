@@ -25,7 +25,9 @@ export const HERO = {
   sling: 0.5, // how hard a slingshot's kick knocks him, of a full blow (sequence 4's measure)
   held: 3, // frames after a blow's own on which his answer is still held (ruling T48 point 6)
   ring: 12, // frames a blow rings in him: thrown to the far wall of his glass and back
-  top: 44 // pixels the flipper's top lies above the Street's floor (src/table/draw.ts draws it so): where his point lands
+  top: 44, // pixels the flipper's top lies above the Street's floor (src/table/draw.ts draws it so): where his point lands
+  show: 0.85 // the least share of his length the lens sees while he points at the flipper (SEEN at the kit's 0.6 on the click's own picture: his point
+  // lay 0.78 toward the low lens and he read as a stub, not as an arrow; MEASURED 0.63 of his length seen there)
 }
 
 // The flipper he points at: the right Street flipper, and the place on it under his glass (across, down the page, in balls).
@@ -153,7 +155,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   const rest = knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   // AFTER THE CLICK HIS POINT LEADS HIS FLIGHT (ruling T91 A 4): point first along his way, struck by the left slingshot's kick on its own frame; he
   // locks on the sign only from bank.2, in sequence 4. He is handed over the border with his point along his flight.
-  return pointClick({ n, land, click: clickHanded(), ...NO_PLANT, glass, eye, point: point(Math.min(n, click)), rest, after: flies(n, glass, eye), still: HERO.hold })
+  return pointClick({ n, land, click: clickHanded(), ...NO_PLANT, glass, eye, point: point(Math.min(n, click)), rest, after: flies(n, glass, eye), still: HERO.hold, show: HERO.show })
 }
 const lensOf = (lensCell as { lens?: Lens }).lens
 export const cursor: Cursor = (c) => {
