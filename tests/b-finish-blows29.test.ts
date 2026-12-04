@@ -116,6 +116,15 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(blast(b)![SPARKS]).toBe(0)
     expect(BLAST.white).toBe(1)
     for (let n = b + 1; n < b + 60; n++) expect(blast(n)).toBeUndefined()
+    // Where his body's owner lays the ball and says how strong the light between his hands is, those are drawn and mine are not.
+    const laid = (n: number, shot: { x: number; y: number; z: number; u: number } | null, glow: number): { id: string; part: string; v: number[] }[] => all(n, { ...who, shot, glow })
+    const early = laid(go - 3, { x: 470, y: 600, z: 70, u: 0.2 }, 0.5)
+    expect(early.find((s) => s.id === EVEN_ID.blast)!.v.slice(MID, MID + 4)).toEqual([1, 470, 600, 70])
+    expect(early.find((s) => s.id === EVEN_ID.palms)!.v[SPARK + 4]).toBeCloseTo((BLAST.r[0] + BLAST.r[1]) / 2, 6)
+    expect(laid(go + 1, null, 0)).toEqual([])
+    expect(laid(go + 1, { x: 548, y: 754, z: 120, u: 1 }, 0)).toEqual([])
+    expect(laid(b, null, 0).map((s) => s.id)).toEqual([EVEN_ID.blast])
+    expect(laid(b, null, 0)[0]!.v[WHITE_AT]).toBe(1)
     // No palms handed in while it flies: no ball is guessed; the landing still stands on its beat.
     const bare = (n: number): number[] | undefined => all(n, { plate: who.plate }).find((s) => s.id === EVEN_ID.blast)?.v
     for (let n = go; n < b; n++) expect(bare(n)).toBeUndefined()

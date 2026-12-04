@@ -2,7 +2,7 @@
 // cell that wiring writes in the new sequence's folder. The cell calls lightsOfLate and nothing else.
 // SCRATCH, UNREAD: behind its switch, off. Tested, not drawn. No new look: the machine's whole fire here is ONE FAMILY, the kit's band
 // (a white core in its own light) as the machine's beam has it: the bolt and each heavy shot with the round head at its front, the two
-// side shots without; a heavy shot lands as his hand blast lands; the flash at his palm and the light on the pillar's foot are the kit's
+// side shots without; a heavy shot lands as his hand blast lands; the flash on the deck under him and the light on the pillar's foot are the kit's
 // white; the blast of 40.4 is his hand blast's own landing. Only the places, the sizes and the times are set here.
 // A plain function of the frame: nothing is kept from frame to frame. No frame is typed: every place in the music is asked of the clock the
 // cell stands under, by its name ('39.2+'); a frame that is an owner's (a shot's landing, the pillar's giving) is handed in by its cell.
@@ -27,7 +27,7 @@ export interface Bar extends Place { toX: number; toY: number; toZ: number }
  * What the owners' cells say of this frame (the thin cell hands it over). `heavy`: the six heavy shots of the volley in flight. `landed`:
  * their landings. `bolt`: the bolt of 39.2+, from the middle mouth to its head. `back`: his back, where the bolt lands (left out: the
  * bolt's own end). `sides`: the two side shots of the strafing run, each from its mouth to the floor where it strikes on this frame.
- * `palm`: his palm on 36.1. `palms`: the place between his cupped hands, and `glow`: how strong the light there is, nought to 1 (both
+ * `deck`: the deck under his feet on 36.1, where the machine's second form breaks out. `palms`: the place between his cupped hands, and `glow`: how strong the light there is, nought to 1 (both
  * his body's owner's, by frame; before the blast of 40.4). `plate`: the place on the helm his blast of 40.4 goes into; `he`: his middle (its sparks fly back to him).
  * `foot`: pillar 3's foot; `beam`: where the beam that lights it comes from on the page; `gives`: the frame the pillar gives. `pose`: the
  * camera of the frame (the flashes keep their size in the picture).
@@ -38,7 +38,7 @@ export interface Who {
   bolt?: Bar | null
   back?: Place | null
   sides?: readonly (Bar | null | undefined)[]
-  palm?: Place | null
+  deck?: Place | null
   palms?: Place | null
   glow?: number
   plate?: Place | null
@@ -51,7 +51,7 @@ export interface Who {
 
 export const LATE = { on: false }
 // The names of the shapes: their own, so none takes the place of a beams cell's shape or of a blow's light on the same frame.
-export const LATE_ID = { shot: 'fight-late-shot-', land: 'fight-late-land-', bolt: 'fight-late-bolt', struck: 'fight-late-struck-', side: 'fight-late-side-', palm: 'fight-late-palm', glow: 'fight-late-glow', blast: 'fight-late-blast', foot: 'fight-late-foot' } as const
+export const LATE_ID = { shot: 'fight-late-shot-', land: 'fight-late-land-', bolt: 'fight-late-bolt', struck: 'fight-late-struck-', side: 'fight-late-side-', deck: 'fight-late-deck', glow: 'fight-late-glow', blast: 'fight-late-blast', foot: 'fight-late-foot' } as const
 
 // THE HEAVY SHOTS (36.3 on): each a SHORT STREAK of the bolt's own make, lying along its line of flight as it arcs: the band, `long` px
 // from its tail to its front (shorter at the start: it grows from `least` of that over the first `grow` of the flight, so no tail stands
@@ -70,8 +70,9 @@ export const BOLT = { on: '39.2+', core: 16, light: 2.4, k: 0.5, run: 0.5, head:
 // sparks of a beam's strike where it meets the floor, thrown back toward the mouth (PICKED). `tint`: the colour of its light; none: the
 // beams' own.
 export const SIDE = { on: '38.4', core: 7, light: 2.2, k: 0.45, run: 0.5, most: 2, tint: null as readonly [number, number, number] | null }
-// THE FLASH AT HIS PALM (36.1): the kit's white as a blow has it, on the beat's frame and the next, with no lamp and no sparks.
-export const PALM = { on: '36.1' } as const
+// THE FLASH ON THE DECK UNDER HIS FEET (36.1, the machine's second form breaking out under him; the burst itself is the machine's look):
+// the kit's white as a blow has it, on the beat's frame and the next, with no lamp (he stands right over it) and no sparks.
+export const DECK = { on: '36.1' } as const
 // THE LIGHT BETWEEN HIS CUPPED HANDS before the blast of 40.4: the kit's hand light, as before the blast of 33.4, `r` px in radius and
 // `k` strong from the faintest to the whole of the strength his body's owner hands in; nothing where that strength is nought.
 export const GLOW = { r: [8, 40], k: [0.35, 1] } as const
@@ -141,11 +142,11 @@ export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean
     out.push({ ...shapeOf({ ...none, its, sheathIts, tintIts: fire.sides ?? null, sparks: { x: b.toX, y: b.toY, z: b.toZ, back: Math.atan2(b.y - b.toY, b.x - b.toX), age: strafes / fps, k: 1 } }), id: LATE_ID.side + i })
   })
 
-  // THE FLASH AT HIS PALM.
-  const lit = Math.floor(n - f(PALM.on) + 1e-6)
-  if (who.palm && lit >= 0 && lit < STRIKE.flash.seen.length) {
+  // THE FLASH ON THE DECK UNDER HIS FEET.
+  const lit = Math.floor(n - f(DECK.on) + 1e-6)
+  if (who.deck && lit >= 0 && lit < STRIKE.flash.seen.length) {
     const F = STRIKE.flash
-    out.push({ ...shapeOf({ ...none, white: { ...who.palm, r: clamp(F.seen[lit]! / seen(who.palm), F.least, F.most), alpha: F.alpha[lit]! }, whiteLamp: false }), id: LATE_ID.palm })
+    out.push({ ...shapeOf({ ...none, white: { ...who.deck, r: clamp(F.seen[lit]! / seen(who.deck), F.least, F.most), alpha: F.alpha[lit]! }, whiteLamp: false }), id: LATE_ID.deck })
   }
 
   // THE LIGHT BETWEEN HIS CUPPED HANDS, as strong as his body's owner says on this frame.

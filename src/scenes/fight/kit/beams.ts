@@ -201,7 +201,7 @@ export function lightsOf(n: number, fps: number, strikes: readonly Strike[], see
 // ('10.2+'), the place of contact on the page and over the floor, where the blow comes from on the page, and whether it lands on him.
 // The switch stays off until a strip in motion is asked for.
 export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean }
-// THE BEATING (round one, bars 9 to 21), every one on him, so none carries a lamp. The places are his own, as acting's keys print them
+// THE BEATING (round one, bars 9 to 21), every one but the second slam on him, so those carry no lamp. The places are his own, as acting's keys print them
 // (his tip where he stands, his middle where he lies); the foot's are the boss's measure of its limbs. How far off each `from` lies is of
 // no weight (only the way counts): 100, PICKED.
 // The fling: the button's glass lid swings shut on him; the contact is the end of the lid's free edge at the end of his outline (the
@@ -217,7 +217,8 @@ export interface Blow { on: string; x: number; y: number; z: number; from: { x: 
 // 116 over the floor, and on 14.4 goes through it, the sparks flying on.
 // The knockdown: struck at the foot's middle, 162 over the floor, by the left foreleg swept along the machine's front; `from` is where
 // that foot was the frame before, so the sparks fly on along the sweep, up the page and to the left.
-// NOT YET HERE: the two places of 17.1 (they wait on the rows of bars 15 to 17).
+// The second slam (17.1): the sole comes down on the slab, the middle of its print as the machine's owner measured it; it is the one blow
+// here that does not land on him, so its white keeps the lamp. Where he is thrown from nothing strikes, so nothing is lit there.
 export const BLOWS: readonly Blow[] = [
   { on: '9.3', x: 1206, y: 590, z: 158, from: { x: 1192, y: 491 }, him: true },
   { on: '10.2+', x: 993, y: 615, z: 10, from: { x: 993, y: 515 }, him: true },
@@ -227,6 +228,7 @@ export const BLOWS: readonly Blow[] = [
   { on: '13.1e', x: 692, y: 391, z: 116, from: { x: 787, y: 423 }, him: true },
   { on: '13.1+', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true },
   { on: '14.4', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true, sweep: true },
+  { on: '17.1', x: 780, y: 457, z: 2, from: { x: 780, y: 357 } },
   { on: '20.2+', x: 1024, y: 880, z: 162, from: { x: 1044, y: 893 }, him: true, sweep: true }
 ]
 export const LIGHT = { on: false }
