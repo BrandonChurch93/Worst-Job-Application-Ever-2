@@ -1,0 +1,217 @@
+SCRATCH, UNREAD (order 715, December 4), applied by nothing: pin_pose_2's whole kit state: the hammer's cut with its throw held, dying by even steps, to the frame before the next blow (on piece 3's read of pass 8), on top of the hold after T112 gg and acts 6 and 7 after T123 p; it takes the place of hammer/poses-2.a67b-hold4-hammer.patch. As a patch: it goes on src/scenes/pinball/kit/poses-2.ts as in the base 6ce7219d, md5 96bde3fb59953a5c2f09530874eeaa29, and gives the file of md5 cf7edf6b77f056ebeabfcb00cbe2b356. Switch: none of its own for cut: it does nothing unless a caller hands it in, and no caller on the base does; holdShove (wiring's) for the hold. UNKNOWN whether the lay's frames come out the same by hash with this kit: not drawn.
+diff --git a/src/scenes/pinball/kit/poses-2.ts b/src/scenes/pinball/kit/poses-2.ts
+index 13adf7b50..aa8a9f93c 100644
+--- a/src/scenes/pinball/kit/poses-2.ts
++++ b/src/scenes/pinball/kit/poses-2.ts
+@@ -44,4 +44,17 @@ export interface Mark { from: number; at: V3; over?: number }
+ const alive = (s: Seat, n: number, much: number): Seat => (much > 0 ? swung(s, s.face, much * (Math.sin((n * TAU) / 97) + 0.5 * Math.sin((n * TAU) / 41 + 1.3))) : s)
+ 
++// HE HUNTS (T116 a (2): a fall is not one fixed pose; he is alive in it, his point hunting a few degrees. T123 p has since ruled the hunt out of the
++// fall after the steel ball's blow, where his point comes back once: see `backOnce`; this stays for a caller that wants it elsewhere):
++// between the frames `from` and `until` his point goes a little to one side of his line and to the other, as one who looks
++// for where he will land: a turn about his own face, `wide` radians to each side at its fullest (left out: 0.1, under six degrees), one whole look to
++// both sides every `beat` frames (left out: 9, so the film's every second frame shows it move and no two pictures alike). It is nothing on `from` and
++// on `until` and fullest between them, so what he does before and after is met without a step. A turn only; a plain function of the frame.
++export function hunting(s: Seat, n: number, opts: { from: number; until: number; wide?: number; beat?: number }): Seat {
++  const span = opts.until - opts.from
++  if (!(span > 0) || n <= opts.from || n >= opts.until) return s
++  const k = Math.sin((Math.PI * (n - opts.from)) / span)
++  return swung(s, s.face, (opts.wide ?? 0.1) * k * Math.sin(((n - opts.from) * TAU) / Math.max(2, opts.beat ?? 9)))
++}
++
+ // ACT 1, HIS WANT (shot 1.1; with the sign You're Fired as the one mark, shot 4.2's called shot): his tip goes from mark to mark and stays on the last one.
+ // Hands in: the frame, the ball, the lens's eye, the marks in order of `from` (the lamp banks up the table, then HQ's gold), and if wanted `rest`, the seat he has before the first mark
+@@ -66,5 +79,7 @@ export const held = (n: number, glass: Glass, eye: Eye, at: V3, opts: { show?: n
+ // `path` (the ball's middle at any frame, from the take): with it his heading is the way he has gone over the last `ease` frames (left out: 4), so a blow that turns the ball
+ // in one frame brings his tip round over those frames and not in one. Without it his heading is the ball's speed on this frame.
+-export function ride(n: number, glass: Glass, eye: Eye, opts: { since?: number; from?: Seat; over?: number; or?: V3; show?: number; path?: (n: number) => V3; ease?: number } = {}): Seat {
++// `soft`: he comes round from `from` slow at both ends, at an even pace between (for a turn of half a round and more, under a blow that throws him the same
++// way: fast off the mark it is a snap of one frame). Left out: fast off the mark and dead at the end.
++export function ride(n: number, glass: Glass, eye: Eye, opts: { since?: number; from?: Seat; over?: number; or?: V3; show?: number; path?: (n: number) => V3; ease?: number; soft?: boolean } = {}): Seat {
+   let way = glass.v
+   if (opts.path) {
+@@ -79,5 +94,5 @@ export function ride(n: number, glass: Glass, eye: Eye, opts: { since?: number;
+   const on = turned(way, sub(eye, glass.at), opts.show ?? SHOW)
+   if (opts.since === undefined || !opts.from) return on
+-  return mixSeat(opts.from, on, out((n - opts.since) / Math.max(1, opts.over ?? 8)))
++  return mixSeat(opts.from, on, (opts.soft ? ease : out)((n - opts.since) / Math.max(1, opts.over ?? 8)))
+ }
+ 
+@@ -168,5 +183,56 @@ export function strain(n: number, glass: Glass, eye: Eye, at: V3, load: number,
+ // `hold` (one blow's own, where a ruling gives it: T97 b, the leaf's two thumps): the frames after this blow's own on which its throw is held, in place of the
+ // caller's `hold` for every blow; 1 is the blow's frame and the next.
+-export interface Blow { n: number; way: V3; hard?: number; turn?: 1 | -1; hold?: number }
++// `build` (T116 a (1): a blow that throws his point a quarter turn in one frame reads as a cut of his pose; it is thrown over two film pictures, and
++// the film shows every second frame of the scene): the frames after
++// this blow's own on which its throw is at its fullest (2: struck on the blow's frame, half thrown; fully thrown two frames later, the film's next
++// picture). The throw is still held, dying, on the frames of `hold` (the law of every blow), then he swings back THROUGH his line once, `past` of the
++// throw to the other side (left out: 0.18), and is still on his line `ring` frames after the hold, for good. Left out: the shapes above.
++export interface Blow { n: number; way: V3; hard?: number; turn?: 1 | -1; hold?: number; build?: number; past?: number }
++// The share of a built throw's ring in which he swings back from the hold to the far side of his line; the rest brings him home.
++const BACK = 0.625
++// How much of a built throw is in him `t` frames after the blow: up to 1 on `build`, held to `hold`, back through nothing once and still at `hold + ring`.
++export const builtThrow = (t: number, build: number, hold: number, ring: number, past = 0.18): number => {
++  if (t < 0) return 0
++  const b = Math.max(1, build), h = Math.max(b, hold), r = Math.max(2, ring)
++  if (t <= b) return Math.sin(((t + 1) / (b + 1)) * (TAU / 4))
++  // Held, dying: four fifths of the throw is still in him on the last held frame.
++  const held = 0.8
++  if (t <= h) return 1 - (1 - held) * ((t - b) / Math.max(1, h - b))
++  const u = (t - h) / r
++  if (u >= 1) return 0
++  // THE SETTLE IS SPREAD (T123, on the critic's read of the first draw: the settle read as one jump, a snap; it is spread over four frames or more):
++  // from the last held frame he comes back by an even swing, slow off the hold, quickest through his line, slow onto the far side: over
++  // `BACK` of the ring to `past` on the other side of his line, once; then as gently home onto his line over the rest, dead on it at the end (no second swing).
++  const far = -clamp(past), half = (x: number): number => (1 - Math.cos(Math.PI * clamp(x))) / 2
++  return u <= BACK ? held + (far - held) * half(u / BACK) : far * (1 - half((u - BACK) / (1 - BACK)))
++}
++
++// HIS POINT'S HEADING AS THE LENS SEES IT: radians with the clock from the picture's right (a quarter turn: straight down the picture), for a lens
++// that keeps z up, as the table's lenses do. `glass`, `eye`: the ball and the lens's eye on the frame the seat is for.
++export const seenHeading = (s: Seat, glass: Glass, eye: Eye): number => {
++  const e = unit(sub(eye, glass.at)), right = unit(cross([0, 0, 1], e), [1, 0, 0]), high = cross(e, right)
++  return Math.atan2(-dot(s.tip, high), dot(s.tip, right))
++}
++// An angle brought into the half turn to either side of nothing: the shorter way round.
++const short = (a: number): number => a - TAU * Math.round(a / TAU)
++
++// BACK ONCE (T123 p). After a throw his point comes back one way only: from the seat `thrown` (the throw as it stood on its last held frame) to the
++// seat `home` (the heading he has where he lands), `t` frames into a way back of `over` frames. AS THE LENS SEES IT: his point's heading in the
++// picture goes from the one to the other, the shorter way round, by steps that are each smaller than the last by the same amount (he leaves the throw
++// at once and arrives slowly, moving on every frame of the way), never past `home`; from `over` on he is `home` itself. Two turns in all with the
++// throw: thrown by the blow, back once. `from`, `to`: the two headings in the picture (as `seenHeading` gives them) where the caller holds them fixed
++// over the whole way, as he must where the lens or the place he lands on moves under the turn (left out: the two seats' own headings on this frame).
++// A turn only; both seats are handed in for this same frame, so any frame can be drawn alone.
++export function backOnce(thrown: Seat, home: Seat, t: number, over: number, glass: Glass, eye: Eye, ends: { from?: number; to?: number } = {}): Seat {
++  if (t >= over) return home
++  const left = 1 - clamp(t / Math.max(1, over)), k = 1 - left * left
++  // Each seat is turned about the lens's own line of sight to the heading of this frame, so the two differ only in how they lean to the lens, and
++  // the mix between them leaves his heading in the picture where it is.
++  const e = unit(sub(eye, glass.at)), a = seenHeading(thrown, glass, eye), b = seenHeading(home, glass, eye)
++  const from = ends.from ?? a, now = from + short((ends.to ?? b) - from) * k
++  const mixed = mixSeat(swung(thrown, e, -short(now - a)), swung(home, e, -short(now - b)), k)
++  // (the mix of two leans may carry his point a little off the heading: it is set back on it)
++  return swung(mixed, e, -short(now - seenHeading(mixed, glass, eye)))
++}
+ 
+ // KNOCKED OFF LINE: the seat `s` after every blow up to this frame. Each throws him to the far wall of the glass along `way` and spins his tip off its line; he swings back
+@@ -175,5 +241,13 @@ export interface Blow { n: number; way: V3; hard?: number; turn?: 1 | -1; hold?:
+ // on which his throw is still held before he swings back (left out: none, the old shape). With it he is thrown seven tenths on the blow's frame, fully on the next,
+ // and is still half thrown on the last held frame; then he swings back through his line and is still `ring` frames after that.
+-export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring?: number; swing?: number; hold?: number } = {}): Seat {
++// `cut` (T127 cc, the hammer: blows that come faster than a throw dies): a new blow CUTS OFF the throw before it. From the frame a blow lands, every
++// blow before it is out of him: its turn and its press are gone on that frame, and the new blow alone throws him, from his line, as far on its own
++// frame as it would with nothing before it. So each blow of a hammer is seen on its own frame, the last as far as the first (farther where the
++// caller hands it more `hard`), and between two blows he only dies off the one throw: he does not swing back and he does not fight. The blows may
++// be handed in any order. Left out: every blow struck so far is summed, as before.
++// (Under `cut`, with a `hold`: where the next blow lands before this throw would have rung out, the throw is HELD TO THE FRAME BEFORE THAT BLOW,
++// dying by even steps from full on the frame after its own to half on that last frame. So no frame between two blows of a hammer carries him back
++// toward his line in one step: every frame of the stretch is another pose on the one side, and the next blow takes him from there.)
++export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring?: number; swing?: number; hold?: number; cut?: boolean } = {}): Seat {
+   const ring = Math.max(1, opts.ring ?? 14)
+   const most = opts.swing ?? 0.95
+@@ -181,10 +255,25 @@ export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring
+   let seat = s
+   let shift: V3 = [0, 0, 0]
++  // Under `cut`: the frame of the last blow struck by now; no blow before it counts.
++  const newest = opts.cut ? Math.max(...blows.filter((x) => x.n <= n).map((x) => x.n), -Infinity) : -Infinity
+   blows.forEach((b, i) => {
+     const t = n - b.n
+-    const hold = b.hold !== undefined ? Math.max(1, b.hold) : all
++    if (b.n < newest) return
++    let hold = b.hold !== undefined ? Math.max(1, b.hold) : all
++    if (opts.cut && hold !== undefined && b.build === undefined) {
++      // (the frame before the next blow, where that comes inside this throw's hold and ring)
++      const next = Math.min(...blows.filter((x) => x.n > b.n).map((x) => x.n), Infinity)
++      if (next - b.n - 1 > hold && next - b.n - 1 <= hold + ring) hold = next - b.n - 1
++    }
+     if (t < 0 || t > ring * 2.5 + (hold ?? 0)) return
+     const hard = clamp(b.hard ?? 1)
+     const way = unit(b.way, [0, -1, 0])
++    if (b.build !== undefined) {
++      // A BUILT THROW (T116 a (1)): one number for his turn and his press to the glass; the press never goes to the other side of the glass.
++      const k = builtThrow(t, b.build, hold ?? b.build + 1, ring, b.past)
++      seat = swung(seat, seat.face, (b.turn ?? (i % 2 === 0 ? 1 : -1)) * most * hard * k)
++      shift = add(shift, mul(way, 9 * hard * Math.max(0, k)))
++      return
++    }
+     // Struck on the frame of the blow, full a frame later, then dying away.
+     const die = hold === undefined ? Math.min(1, (t + 1) / 2) * Math.exp((-3 * t) / ring) : t <= hold ? Math.min(1, 0.7 + 0.3 * t) * (1 - (hold > 1 ? 0.5 * Math.max(0, (t - 1) / (hold - 1)) : 0)) : 0.5 * Math.exp((-3 * (t - hold)) / ring)
+@@ -222,4 +311,6 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
+   const load = 0.45 + 0.55 * k
+   let seat = strain(n, glass, eye, at, load, { show: opts.show })
++  // His point on the leaf's foot and nothing else in it (no rock, no blow): what he is brought to where the fight starts at once, below.
++  const foot = seat
+   // Which stretch between two blows this frame lies in, and how far through it.
+   let i = 0
+@@ -286,6 +377,41 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
+     seat = swung(seat, seat.face, wide * letGo * beat * side0 * heave + (shoving(opts.shove) ? LEAN_IN * thrown * (1 - gone) * letGo : 0))
+   }
++  // HE FIGHTS THE LEAF FROM THE SLAM ON (T112 gg, on the critic's read of the third draw of the hold; it takes the place of the director's ruling of
++  // 10:05 AM MT December 4 and, under a shove, of T112 j's wide lean). Under a shove his point is UP against the leaf's foot through the whole hold,
++  // and what it does is small and quick:
++  // (1) from the plate's blow `struck` it TURNS UP at once, from the seat he came in with (`before`; left out: a quarter turn off the foot), the
++  //     shorter way round as the lens sees it, each step smaller than the last, up on the frame before the leaf lands (`from`) and on it;
++  // (2) the landing does not throw it: it stands `MEET` off the foot there, on the side he came up from, and comes straight under it by even steps
++  //     on the frame before the first thump;
++  // (3) each thump knocks it `KNOCK` off the foot at the most (the hardest blow; under 45 degrees), to the side that blow throws him; on the frame
++  //     after it is `KNOCK_NEXT` of that; from the second frame after it is up again, `LEAN` off the foot and straight under it by even steps on
++  //     the frame before the next blow, so no two of the film's pictures of a shove are one pose.
++  // A turn only, about his own flat side: his place in the glass under every blow is what it was. Without a shove handed in, or with its switch
++  // off, nothing here is done.
++  if (shoving(opts.shove) && n >= start && n < opts.until) {
++    const plate = blows.length - 1 - thumps.length
++    // (Steady on the foot: the strain's tremble and drag are left out of it. They are as large as a frame's step of his lean and undid it in every
++    // other picture of the film, so two pictures of a shove came out one pose.)
++    const steady = aimed(glass, eye, at, opts.show ?? SHOW)
++    const off = (side: number, angle: number): Seat => swung(steady, steady.face, side * angle)
++    const landed = blows[plate]?.turn ?? 1
++    let point: Seat
++    if (n < opts.from) point = backOnce(opts.before ?? off(landed, TAU / 4), off(landed, MEET), n - start + 1, opts.from - start + 0.5, glass, eye)
++    else if (lift === 0) point = off(landed, MEET * (1 - clamp((n - opts.from) / Math.max(1, beats[1]! - 1 - opts.from))))
++    else {
++      const side = blows[plate + lift]?.turn ?? 1, most = KNOCK * (0.78 + 0.22 * (lift / Math.max(1, thumps.length)))
++      point = off(side, since < 1 ? most : since < 2 ? most * KNOCK_NEXT : LEAN * (1 - clamp((since - 2) / Math.max(1, beats[lift + 1]! - 3 - beats[lift]!))))
++    }
++    seat = { ...point, shift: seat.shift }
++  }
+   return seat
+ }
++// How far off the leaf's foot his point stands on the frame the leaf lands on him, under a shove, radians (about 7 degrees: up, and still coming).
++const MEET = 0.12
++// Under a shove: how far off the leaf's foot the hardest thump knocks his point, radians (about 36 degrees); the share of it left on the frame after;
++// and how far off the foot he stands when he is up again two frames after a thump (about 9 degrees), coming straight under it as the shove tops.
++const KNOCK = 0.62
++const KNOCK_NEXT = 0.4
++const LEAN = 0.16
+ // How far off the leaf's foot his point stands as a shove begins, radians (ruling T112 j).
+ const LEAN_IN = 0.8
+@@ -321,10 +447,13 @@ const leafBlows = (glass: Glass, at: V3, thumps: readonly number[], from: number
+ // the floor taken out, and half as far to one side, the other side on the next blow. `far`: how far the hardest blow drives it (left out: 0.12 of his ball, about 12
+ // pixels of the stage). The CALLER adds it to the glass's place for his ball and for his act alike; the take's path is not changed. Nothing is scaled.
+-export function jolt(n: number, blows: readonly Blow[], opts: { far?: number; ring?: number } = {}): V3 {
++// `cut` (T127 cc, the hammer): as in `knocked`, a new blow cuts off the jolt before it: from the frame a blow lands no blow before it drives his glass.
++export function jolt(n: number, blows: readonly Blow[], opts: { far?: number; ring?: number; cut?: boolean } = {}): V3 {
+   const far = opts.far ?? 0.12 * ROOM.ball
+   const ring = Math.max(HELD + 1, opts.ring ?? 7)
+   let off: V3 = [0, 0, 0]
++  const newest = opts.cut ? Math.max(...blows.filter((x) => x.n <= n).map((x) => x.n), -Infinity) : -Infinity
+   blows.forEach((b, i) => {
+     const t = n - b.n
++    if (b.n < newest) return
+     // Back on the take's place on the frame before the next blow (ruling T64 a), where the blows leave room for the three held frames.
+     const r = ringTo(ring, b.n, blows)
+@@ -490,5 +619,6 @@ export const pinnedShove = (n: number, glass: Glass, at: V3, thumps: readonly nu
+ // `round`: which way round he comes to face it as the lens sees it, 1 or -1 (left out: the shorter way). Give it for a comer from dead behind him: there the shorter
+ // way changes sides from frame to frame, and he would jump.
+-export interface Comer { at: V3; from: number; hit: number; way: V3; hard?: number; over?: number; turn?: 1 | -1; round?: 1 | -1 }
++// `build`, `past`: the comer's blow as a BUILT throw (see `Blow`): thrown over two film pictures, once past his line, then still.
++export interface Comer { at: V3; from: number; hit: number; way: V3; hard?: number; over?: number; turn?: 1 | -1; round?: 1 | -1; build?: number; past?: number }
+ 
+ // From the seat `a` toward the seat `b`, `k` of the way, coming round his own face the way `round` says (1 or -1) where it is given and the shorter way is in doubt.
+@@ -540,4 +670,4 @@ export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer
+   // Every comer throws his tip the SAME way round as the lens sees it unless the caller says otherwise (`turn`, left out: 1, against the clock): one blow thrown
+   // one way and the next the other read as a throw and a glance. The caller picks the way that takes his tip DOWN the picture in his lens.
+-  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn ?? 1 })), { ring: opts.ring, swing: opts.swing ?? 2.2, hold: opts.hold })
++  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn ?? 1, ...(c.build !== undefined ? { build: c.build, past: c.past } : {}) })), { ring: opts.ring, swing: opts.swing ?? 2.2, hold: opts.hold })
+ }
