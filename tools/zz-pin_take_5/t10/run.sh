@@ -15,7 +15,7 @@ cp $J/pinball-take-span5.mjs $J/pinball-take-bout.mjs pipeline/change002/
 cp $J/take-plan-span5-bout.json $J/take-plan-span5-save.json src/scenes/pinball/
 cp $J/b-pinball-bout.test.ts tests/; [ -f $J/b-pinball-save.test.ts ] && cp $J/b-pinball-save.test.ts tests/
 if [ -z "$FAST" ]; then
-  for w in "" "hammer sling" "hammer backhand" "stops backhand" "throw backhand" "lane backhand" "lane bout" "stops bout"; do node pipeline/change002/pinball-take.mjs $w > $d/gen-old.log 2>&1 || { tail -3 $d/gen-old.log | cut -c1-600; exit 1; }; done
+  for w in "" "hammer sling" "hammer backhand" "stops backhand" "throw backhand" "lane backhand" "lane bout" "stops bout" "buzz backhand" "buzz bout"; do node pipeline/change002/pinball-take.mjs $w > $d/gen-old.log 2>&1 || { tail -3 $d/gen-old.log | cut -c1-600; exit 1; }; done
   echo "old takes after my files: $(git status --short src/scenes/pinball | grep -v '^??' | wc -l) changed (0 = bit for bit)"; md5sum src/scenes/pinball/take-lane-backhand.json src/scenes/pinball/take-lane-bout.json src/scenes/pinball/take-stops-bout.json | cut -c1-80
 fi
 node pipeline/change002/pinball-take.mjs $lay $win > $d/gen.log 2>&1 || { tail -5 $d/gen.log | cut -c1-900; exit 1; }

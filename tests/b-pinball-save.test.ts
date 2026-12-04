@@ -212,14 +212,15 @@ describe('the pinball take, the save: the door throws him at the drain and a dea
     expect(t[t.length - 1]).toEqual({ t: tDead + plan5.saveFall.v, a: [L.FLIP.rest] })
   })
 
-  it('keeps the clock: the first bat stands three, each catch two, the last throw three, no other; the hard blows on even frames, six frames apart or more', () => {
-    const mine = [...all.flatMap((x) => [...(x.q.stop ? [[x.tB, x.q.stop]] : []), [x.tC, x.q.catchStop]]), [r.when(last), plan5.saveLastStop.v]]
+  it('keeps the clock: the first bat stands three, the first catch two, the last catch three, no other, and none on a throw; the hard blows on even frames, six frames apart or more', () => {
+    const mine = [...all.flatMap((x) => [...(x.q.stop ? [[x.tB, x.q.stop]] : []), [x.tC, x.q.catchStop]])]
     expect(r.stops.slice(r.stops.length - mine.length)).toEqual(mine)
-    expect(r.stops.length).toBe(2 + plan5.boutRounds.v.length + all.reduce((s, x) => s + (x.q.stop ? 2 : 1), 0) + 1)
+    expect(r.stops.length).toBe(2 + plan5.boutRounds.v.length + all.reduce((s, x) => s + (x.q.stop ? 2 : 1), 0))
     for (let i = 1; i < r.stops.length; i++) expect(r.stops[i]![0]!).toBeGreaterThan(r.stops[i - 1]![0]!)
     expect(bats.map((q) => q.stop ?? 0)).toEqual([3, ...bats.slice(1).map(() => 0)])
-    for (const q of bats) expect(q.catchStop).toBe(2)
-    expect(plan5.saveLastStop.v).toBe(3)
+    expect(bats.map((q) => q.catchStop)).toEqual([...bats.slice(1).map(() => 2), 3])
+    // a stand lies only on a blow: the throws are cues and carry none (ruling T129 n)
+    expect(plan5.saveLastStop.v).toBe(0)
     // each catch stands two and lies on an even frame: so does the next bat, and the catch after it
     let stood = 2
     for (const q of bats) {
@@ -229,7 +230,6 @@ describe('the pinball take, the save: the door throws him at the drain and a dea
       expect((q.stop ?? 0) + q.catchFrames).toBeGreaterThanOrEqual(6)
       stood = q.catchStop
     }
-    expect((stood + plan5.saveLastFrames.v) % 2).toBe(1)
     const film = 2 + bats.reduce((s, q) => s + q.batFrames + (q.stop ?? 0) + q.catchFrames + q.catchStop, 0) - 2 + 2 + plan5.saveLastFrames.v + plan5.saveLastStop.v
     expect(film).toBeLessThanOrEqual(90)
   })
@@ -260,7 +260,6 @@ describe('the pinball take, the save: the door throws him at the drain and a dea
   it.skipIf(!inTake)('holds in the take: the hard blows on even frames, the take standing only on its named stands, he never under half pace between them', () => {
     const hard = all.flatMap((x) => [saveName('saveBat', x.n), boutName('doorCatch', k0 + x.n - 1)])
     for (const n of hard) expect(frameOf(n) % 2).toBe(0)
-    expect(frameOf(last) % 2).toBe(0)
     const seq = [boutName('doorCatch', k0 - 1), ...hard]
     for (let i = 1; i < seq.length; i++) expect(frameOf(seq[i]!) - frameOf(seq[i - 1]!)).toBeGreaterThanOrEqual(6)
     const a = frameOf(boutName('doorCatch', k0 - 1)) + 2
