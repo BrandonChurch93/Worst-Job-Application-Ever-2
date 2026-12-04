@@ -25,5 +25,6 @@
   "outRail": {"v": "chute.corporate", "what": "the drain he leaves the table by: Corporate's, between the dead Corporate flippers (ruling T62 C6); drainIn as he comes to its head"},
   "outThrough": {"v": ["corporate.gate", "corporate.flipper.gap", "corporate.exit"], "what": "the things on his line down to the drain that are openings or the drain's own gate, not strikes"},
   "pipeRail": {"v": "drain", "what": "the rail whose last stretches are the pipe to the page"},
-  "pipeFrom": {"v": 2, "what": "the point of that rail at which the pipe's cap lies, 25.6 balls down the table from Corporate's drain; the cut on pipeIn finds him there"}
+  "pipeBend": {"v": 2, "what": "the point of that rail at which the pipe bends to the left, 25.6 balls down the table from Corporate's drain"},
+  "pipeMore": {"v": 4, "what": "frames the pipe takes more for his being found above the bend, going down the page as he went into Corporate's drain, and seen to take it, than it would take from the bend itself (ruling T80 d: 4 frames more, no more)"}
 }

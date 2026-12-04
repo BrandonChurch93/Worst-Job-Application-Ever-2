@@ -40,7 +40,7 @@ const reckon = (t0: number) => {
     roll, frame: (t: number) => Math.ceil(t * fps - 1e-6), add: (a: V, b: V, k = 1): V => [a[0]! + b[0]! * k, a[1]! + b[1]! * k], sub, len, unit,
     angle: (a: V, b: V) => Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * (180 / Math.PI), root1, f3: (v: number) => Math.round(v * 1000) / 1000,
   }
-  const out = span5(H, { t: t0, p: [12, 45.25] }) as { tEnd: number; pEnd: V; cuts: [string, number, string][]; strike: { t: number; p: V; v: V }; roof: { t: number; p: V }; glass: { under: number; across: number; frames: number } }
+  const out = span5(H, { t: t0, p: [12, 45.25] }) as { tEnd: number; pEnd: V; cuts: [string, number, string][]; strike: { t: number; p: V; v: V }; roof: { t: number; p: V }; glass: { under: number; across: number; frames: number }; bend: { t: number; from: number } }
   const when = (n: string): number => names.find((x) => x.name === n)!.t
   return { legs, names, causes, out, when, frame: H.frame }
 }
@@ -217,6 +217,16 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     const names = r.names.filter((x) => ['winLand', 'drainIn', 'pipeIn'].includes(x.name))
     expect(names.map((x) => x.kind)).toEqual(['blow', 'blow', 'blow'])
     expect(names.map((x) => x.id)).toEqual(['corporate.carpet', 'corporate.gate', plan5.pipeRail.v])
+    // found above the bend going down the page, as he went into the drain, and takes the bend the plan's frames later (ruling T80 d)
+    const rail = L.railOf(plan5.pipeRail.v).points
+    const knee = rail[plan5.pipeBend.v]!
+    expect(rail[plan5.pipeBend.v - 1]![0]).toBe(knee[0])
+    expect(rail[plan5.pipeBend.v - 1]![1]!).toBeLessThan(knee[1]!)
+    expect(knee[0]).toBe(rollOut.p![0])
+    expect(r.out.bend.t).toBeGreaterThan(r.when('pipeIn') + 2 / fps)
+    expect(r.out.bend.t).toBeLessThan(r.when('pipeIn') + plan5.pipeMore.v / fps)
+    expect(r.out.bend.from).toBeGreaterThan(0)
+    expect(r.out.bend.from).toBeLessThan(knee[1]! - rail[plan5.pipeBend.v - 1]![1]!)
     const end = L.railOf(plan5.pipeRail.v).points.at(-1)!
     expect(r.out.pEnd).toEqual([end[0], end[1], end[2]])
   })
