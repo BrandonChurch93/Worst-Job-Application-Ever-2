@@ -1,10 +1,10 @@
 // PINBALL SCENE, HE PLAYS, the effects layer: which effect is called on which frame, with what numbers. pin_s04's file. A plain function of the frame;
-// frames by name. The effects are the effects helper's (kit/fx.ts). Where the kit's call draws nothing yet (the ring, the crown, the jet) a plain
+// frames by name. The effects are the effects helper's (kit/fx.ts). Where the kit's call draws nothing yet (the ring, the click's light, the crown, the jet) a plain
 // stand-in shape of pin_s04's is drawn beside it, each behind its own word in STAND, to be struck when the kit's is built.
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
 import { ballAt, frameOf, trackAt } from '../kit/standin-s04-take'
-import { F2, firedSign, fxShapes, type Fx, type V3 } from '../kit/standin-s04'
+import { F2, firedSign, fxShapes, hqDoor, type Fx, type V3 } from '../kit/standin-s04'
 import { FLIP, FLIP_REACH, table } from '../../../table/layout'
 import { burnSign, ringSign } from '../switches'
 import { N } from './table'
@@ -12,7 +12,7 @@ import { N } from './table'
 // THE THINGS THAT CAN BE SWITCHED OFF ALONE in this sequence are the scene's (../switches, the wiring helper's file, changed on the director's word only):
 // ringSign, the pointer's ring round the sign You're Fired and its burst at the hit; burnSign, the sign on fire from his blow.
 // pin_s04's stand-in shapes beside the kit's calls that draw nothing yet. Strike a word when the kit's is built.
-export const STAND = { ring: true, crown: false, jet: false }
+export const STAND = { ring: true, click: true, doorLamp: true, crown: false, jet: false }
 // The events of sequences before this one that an effect here counts from, by the take's name.
 const BEFORE = { caughtFire: 'houseKick' } as const
 // The named numbers of the effects, in frames unless said.
@@ -25,18 +25,24 @@ export const E = {
   signUp: 8,
   // The coal: its glow as a coal (0 to 1), and the frames over which his fire sinks to it after the third blow.
   coal: 0.55, sink: 6,
-  // The ring on the flipper flickers awake under his tip over this many frames.
-  wake: 8,
+  // The ring on the flipper flickers awake under his tip over this many frames, and is lit this long before he is on the flipper.
+  wake: 8, ahead: 6,
+  // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
+  click: 5, clickWide: [0.16, 0.42],
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
   scorch: 90,
   // The stand-ins' own: the jet's width and length in balls.
-  wide: 0.42, jetLong: 2.6
+  wide: 0.42, jetLong: 2.6,
+  // The stand-in body of the lamp over HQ's door: its half width in balls.
+  lamp: 0.4
 }
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
 const RIGHT = table.flippers.find((x) => x.tier === 2 && x.side === 'right')!
 
+// The first frame of the ring on the flipper.
+const ringOn = (): number => frameOf(N.flipperOn) - E.ahead - E.wake
 // The stand-in shapes of a frame (see STAND), in the order they are drawn.
 export const standInsAt = (n: number): Fx[] => {
   const f = frameOf, b = ballAt(n), here: V3 = [b.x, b.y, b.z], out: Fx[] = []
@@ -46,7 +52,13 @@ export const standInsAt = (n: number): Fx[] => {
     if (gone >= 0) out.push({ name: 'burst.sign', at: sign.c, v: [sign.w, sign.h, 1.6 * (gone / E.burst)] })
     else if (d >= E.flicker || Math.floor(d) % 4 < 2) out.push({ name: 'ring.sign', at: sign.c, v: [sign.w, sign.h, 0] })
   }
-  if (STAND.ring && n >= f(N.flipperOn) && n < f(N.click3) + E.jet) out.push({ name: 'ring.flipper', at: [RIGHT.pivot[0], RIGHT.pivot[1], F2], v: [trackAt('flipper.5', n), FLIP_REACH] })
+  for (const name of [N.click2, N.click3]) {
+    const age = n - f(name)
+    if (STAND.click && age >= 0 && age < E.click) out.push({ name: 'click', at: here, v: [E.clickWide[0]! + (E.clickWide[1]! - E.clickWide[0]!) * (age / E.click)] })
+  }
+  if (STAND.ring && n >= ringOn() && n < f(N.click3) + E.jet && (n >= ringOn() + E.wake || Math.floor(n - ringOn()) % 4 < 2)) out.push({ name: 'ring.flipper', at: [RIGHT.pivot[0], RIGHT.pivot[1], F2], v: [trackAt('flipper.5', n), FLIP_REACH] })
+  // The lamp over HQ's door has a light (the table-lights kit's) and no body yet: a small red body, so that what he points at is seen to light.
+  if (STAND.doorLamp && n >= f(N.doorLit)) out.push({ name: 'door.lamp', at: hqDoor, v: [E.lamp] })
   const grow = clamp((n - f(N.doorLit)) / (f(N.click3) - f(N.doorLit)))
   if (STAND.crown && grow > 0 && n < f(N.click3)) out.push({ name: 'crown', at: here, v: [grow, n * 0.35] })
   const d = n - f(N.click3), s = Math.hypot(b.vx, b.vy) || 1
@@ -61,8 +73,7 @@ export const draw: Draw = (at, out) => {
   const a = (trackAt('flipper.5', n) * Math.PI) / 180
   const flipBox: fx.Box = { x: RIGHT.pivot[0] - FLIP_REACH, y: RIGHT.pivot[1] - FLIP.radius, w: FLIP_REACH, h: FLIP.radius * 2, z: F2, turn: a }
 
-  // THE DARK (ruling R9): every lamp out at lampsOut in one frame, a snap and not a fade. The plate and HQ's lamp are the table layer's own lights.
-  if (n >= f(N.lampsOut)) fx.dark(out, { level: 1 })
+  // THE DARK (ruling R9) is the table-lights kit's, called by this sequence's table layer: every lamp out at lampsOut in one frame.
 
   // HIS FIRE. Full from the border to the third steel ball's blow: one long body of flame on the wire (4.1), a helix on the coil's glass (4.2, the
   // fire's own trail round the turns), a tail on the board, with the scorch of his way on the Street's floor.
@@ -99,8 +110,8 @@ export const draw: Draw = (at, out) => {
   if (burnSign && n >= f(N.signHit)) fx.roofFire(out, { n, model: 'street.firehouse', age: n - f(N.signHit), level: clamp((n - f(N.signHit)) / E.signUp) })
 
   // The pointer's ring on the right Street flipper: it wakes under his tip, stays lit through the hold, and bursts at each click; the click's own light.
-  if (n >= f(N.flipperOn) && n < f(N.click3) + E.burst) {
-    const d = n - f(N.flipperOn), c2 = n - f(N.click2), c3 = n - f(N.click3)
+  if (n >= ringOn() && n < f(N.click3) + E.burst) {
+    const d = n - ringOn(), c2 = n - f(N.click2), c3 = n - f(N.click3)
     if (c3 >= 0) fx.ring(out, { round: flipBox, state: 'burst', k: c3 / E.burst, n })
     else if (c2 >= 0 && c2 < E.burst) fx.ring(out, { round: flipBox, state: 'burst', k: c2 / E.burst, n })
     else if (d < E.wake) fx.ring(out, { round: flipBox, state: 'flicker', k: d / E.wake, n })

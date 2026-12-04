@@ -1,4 +1,4 @@
-// PINBALL SCENE, HE PLAYS, the cue list: a sound's name (the sound helper's list 2 of December 4) on an event of the take. pin_s04's file; it makes no
+// PINBALL SCENE, HE PLAYS, the cue list: a sound's name (the sound helper's list 4 of December 4) on an event of the take. pin_s04's file; it makes no
 // sound. A sound hangs only on a name the take has: a row whose event the take does not name yet is in `planned` and not yet in `cues`.
 import type { Cue } from '../contract'
 import { takeName } from '../kit/standin-s04-take'
@@ -15,7 +15,6 @@ export const planned: readonly { at: string; name: string }[] = [
   { at: N.signHit, name: 'fire-whoomph' },
   { at: N.kickBack, name: 'sling-crack' },
   { at: N.houseDoors, name: 'doors-bang' },
-  ...N.steelOut.map((at) => ({ at, name: 'launch-clack' })),
   ...N.steelHit.map((at) => ({ at, name: 'steel-on-glass' })),
   { at: N.steelHit[2], name: 'roar-duck' },
   { at: N.steelHit[2], name: 'coal-crackle' },

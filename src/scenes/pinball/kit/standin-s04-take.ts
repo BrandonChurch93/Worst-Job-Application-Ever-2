@@ -1,14 +1,96 @@
 // STAND-IN (pin_s04) of the pinball builder's reader of the take: the same names and the same shape as he stated them at 1:56 AM MT, December 4
 // (frameOf, ballAt, timeAt, rateAt, trackAt, steelAt, namesOf, namesLike, takeLength). Nothing here is the take: the ball goes on straight lines and on the
-// table's own rails between the choreography's target frames of sequence 4, so that the sequence's files draw before the take is there. The pinball
+// table's own rails at his speed, so that the sequence's files draw before the take's path reaches the span. The pinball
 // builder's take.ts replaces this file whole; no cell reads anything from here but through these names.
 import { FPS, at, has } from '../clock'
 import * as path from './path'
 import { FLIP, FLIP_REACH, TIER_Y, floorZ, railAt, railLength, railOf, table } from '../../../table/layout'
 
-// Every frame is the take's, asked by the take's own name (the pinball builder's list 1 of December 4): this file holds no frame.
+// THE STAND-IN'S FRAMES (the director's order of 2:33 AM MT, December 4: a stand-in path runs at HIS SPEED between the names and ENDS EARLY; it does
+// not stretch a few frames of way over the old targets). Only the span's first frame is the take's (`s04`). Every later name of the span is counted
+// here from the way between two places and his speed on it, so the span is as long as his way makes it. A name outside the span is the take's own.
 export const takeLength = at('out')
-export const frameOf = (name: string): number => at(name)
+// The named numbers of the stand-in's plan. Speeds 0 to 10 as the choreography (v3.1) writes them; the rest in frames.
+export const PLAN = {
+  // His speed: across the Street to the wire; up the wire (the climb takes it); down the coil (the fall gives it back); off the coil through both banks
+  // to the sign; thrown back off the sign; kicked back up by the right slingshot.
+  street: 10, wire: [10, 7], coil: [7, 8], shot: 8, offSign: 6, kick: 7,
+  // A steel ball's speed out of the firehouse's doors.
+  steel: 6,
+  // The three steel blows fall at one rhythm; the cut into the near view falls this long before the third (lens notes 2: 6 to 8).
+  rhythm: 10, cutBefore: 7,
+  // Stopped dead for a few frames; the lamps snap out this long after the third blow (ruling R9).
+  dead: 6, lit: 12,
+  // The three plunks: the first this long after the lamps go out, then at this rhythm. He comes fourth: on the flipper no sooner than this after the third.
+  plunk: 4, plunks: 8, fourth: 4,
+  // On the dead flipper he rolls this long toward its tip before he clicks; the raised flipper has him still this long after the click; the cut to the
+  // view over his shoulder falls this long after the click (T31: the view stays at least 9 frames on the flipper's answer).
+  toClick: 14, catch: 8, afterClick: 10,
+  // The hold in the crook, click to click (one second, the choreography's law 2); the lamp over HQ's door lights this long before the second click of it.
+  hold: 60, door: 30
+}
+const FULL = path.take.full / 10
+const framesFor = (way: number, v0: number, v1 = v0): number => Math.max(1, Math.round((way / (((v0 + v1) / 2) * FULL)) * FPS))
+let counted: Record<string, number> | null = null
+const frames = (): Record<string, number> => {
+  if (counted) return counted
+  const F: Record<string, number> = {}
+  const way = (a: P, b: P): number => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+  let n = at('s04')
+  F['s04'] = F['shot4.1'] = n
+  F['wireOn'] = n += framesFor(way(FLICK, W0), PLAN.street)
+  F['coilIn'] = F['shot4.2'] = n += framesFor(railLength(railOf('highway')), PLAN.wire[0]!, PLAN.wire[1]!)
+  F['coilOut'] = F['shot4.3'] = n += framesFor(railLength(railOf('spiral')), PLAN.coil[0]!, PLAN.coil[1]!)
+  F['bank.1'] = n += framesFor(way(FOOT, BANK1), PLAN.shot)
+  F['bank.2'] = n += framesFor(way(BANK1, BANK2), PLAN.shot)
+  F['signHit'] = n += framesFor(way(BANK2, SIGN), PLAN.shot)
+  F['kickBack'] = F['houseDoors'] = n += framesFor(way(SIGN, BANK2), PLAN.offSign)
+  const hit1 = n + framesFor(way(BANK2, MEET1), PLAN.kick), hits = [hit1, hit1 + PLAN.rhythm, hit1 + 2 * PLAN.rhythm], meets = [MEET1, MEET2, MEET3]
+  hits.forEach((h, i) => {
+    F[`steelHit.${i + 1}`] = h
+    F[`steelOut.${i + 1}`] = Math.max(F['houseDoors']! + 2 + i, h - framesFor(way(DOORS, meets[i]!), PLAN.steel))
+  })
+  const hit3 = hits[2]!
+  F['shot4.4'] = hit3 - PLAN.cutBefore
+  F['heRolls'] = hit3 + PLAN.dead
+  F['lampsOut'] = hit3 + PLAN.lit
+  for (let i = 0; i < 3; i++) F[`steelDrain.${i + 1}`] = F['lampsOut']! + PLAN.plunk + i * PLAN.plunks
+  // From rest down the slope onto the flipper: the slope's own quickening (the take's), so the frames are the square root's.
+  const roll = Math.round(Math.sqrt((2 * way(MEET3, flipperSpot(FLIP.rest, LAND))) / path.take.slope) * FPS)
+  F['flipperOn'] = Math.max(F['heRolls']! + roll, F['steelDrain.3']! + PLAN.fourth)
+  F['click2'] = F['flipperOn']! + PLAN.toClick
+  F['catchHeld'] = F['click2']! + PLAN.catch
+  F['shot4.5'] = F['click2']! + PLAN.afterClick
+  F['click3'] = F['click2']! + PLAN.hold
+  F['doorLit'] = F['click3']! - PLAN.door
+  F['wireOn2'] = F['s05'] = F['click3']! + 1 + framesFor(way(flipperSpot(FLIP.up, CROOK), W0), 10)
+  counted = F
+  return F
+}
+// Has the stand-in or the take a frame of this name?
+export const hasFrame = (name: string): boolean => name in frames() || has(name)
+export const frameOf = (name: string): number => frames()[name] ?? at(name)
+// THE TAKE'S FRAME THAT ANSWERS A FRAME OF THE STAND-IN: for a kit that reads the take by its names (the table's lights, the table's parts). An event of
+// the span falls on its own frame of the take; between two events the take's frames run evenly. Outside the span the take's frame is the scene's.
+// When the take's path reaches the span, the stand-in's frames are the take's and this is n itself.
+const TIED = ['s04', 'coilIn', 'coilOut', 'signHit', 'kickBack', 'steelHit.1', 'steelHit.2', 'steelHit.3', 'lampsOut', 'steelDrain.1', 'steelDrain.2', 'steelDrain.3', 'click2', 'doorLit', 'click3', 's05']
+export const takeFrame = (n: number): number => {
+  // Only the names both have, and only those in the same order in both.
+  const ties: [number, number][] = []
+  for (const name of TIED) {
+    if (!has(name)) continue
+    const mine = frameOf(name), its = at(name), last = ties[ties.length - 1]
+    if (!last || (mine > last[0] && its > last[1])) ties.push([mine, its])
+  }
+  const first = ties[0], last = ties[ties.length - 1]
+  if (!first || !last || n <= first[0]) return n
+  if (n >= last[0]) return last[1] + (n - last[0])
+  for (let i = 0; i + 1 < ties.length; i++) {
+    const a = ties[i]!, b = ties[i + 1]!
+    if (n < b[0]) return Math.min(b[1] - 1, a[1] + Math.round(((n - a[0]) * (b[1] - a[1])) / (b[0] - a[0])))
+  }
+  return n
+}
 // The name the take has for an event, or null while it has none (a sound can hang only on a name of the take).
 export const takeName = (name: string): string | null => (has(name) ? name : null)
 export type Named = path.Named
@@ -38,10 +120,12 @@ const flipper5 = (n: number): number => {
 }
 const RIGHT = table.flippers.find((f) => f.tier === 2 && f.side === 'right')!
 // Where a ball lies on the right Street flipper, `along` balls from its pivot, at the flipper's angle on that frame.
-const onFlipper = (n: number, along: number): P => {
-  const a = (flipper5(n) * Math.PI) / 180, off = FLIP.radius + 0.5
+const flipperSpot = (degrees: number, along: number): P => {
+  // He lies against the flipper's up-table side: the flipper is as wide as FLIP.radius at its pivot and as FLIP.tip at its tip.
+  const a = (degrees * Math.PI) / 180, off = FLIP.radius + (FLIP.tip - FLIP.radius) * clamp(along / FLIP_REACH) + 0.5
   return [RIGHT.pivot[0] - along * Math.cos(a) - off * Math.sin(a), RIGHT.pivot[1] + along * Math.sin(a) - off * Math.cos(a), F2]
 }
+const onFlipper = (n: number, along: number): P => flipperSpot(flipper5(n), along)
 const W0 = onRail('highway', 0)
 const FOOT = onRail('spiral', 1)
 const FLICK: P = [W0[0] + 3.43, W0[1] + 2.43, F2]
@@ -54,6 +138,9 @@ const MEET3: P = [11.9, Y2 + 7.15, F2]
 const DOORS: P = [5.05, Y2 + 4.25, F2]
 const DRAIN: P = [10, Y2 + 10.9, F2 - 0.6]
 const CROOK = 0.95
+// How far from its pivot he lands on the dead flipper, and how far he has rolled along it at the click, in balls.
+const LAND = 1.1
+const CLICKED = 1.9
 
 const place = (n: number): P => {
   const f = frameOf
@@ -68,9 +155,9 @@ const place = (n: number): P => {
   if (n < f('steelHit.2')) return mix(MEET1, MEET2, span(n, 'steelHit.1', 'steelHit.2'))
   if (n < f('steelHit.3')) return mix(MEET2, MEET3, span(n, 'steelHit.2', 'steelHit.3'))
   if (n < f('heRolls')) return MEET3
-  if (n < f('flipperOn')) { const u = span(n, 'heRolls', 'flipperOn'); return mix(MEET3, onFlipper(n, 1.1), u * u) }
-  if (n < f('click2')) return onFlipper(n, 1.1 + 0.5 * span(n, 'flipperOn', 'click2'))
-  if (n < f('click3')) return onFlipper(n, 1.6 + (CROOK - 1.6) * span(n, 'click2', 'catchHeld'))
+  if (n < f('flipperOn')) { const u = span(n, 'heRolls', 'flipperOn'); return mix(MEET3, onFlipper(n, LAND), u * u) }
+  if (n < f('click2')) return onFlipper(n, LAND + (CLICKED - LAND) * span(n, 'flipperOn', 'click2'))
+  if (n < f('click3')) return onFlipper(n, CLICKED + (CROOK - CLICKED) * span(n, 'click2', 'catchHeld'))
   const gone = n - f('click3'), reach = Math.hypot(W0[0] - onFlipper(f('click3'), CROOK)[0], W0[1] - onFlipper(f('click3'), CROOK)[1]), way = 0.6 * Math.max(0, gone - 1)
   if (way < reach) return mix(onFlipper(f('click3'), CROOK), W0, way / reach)
   return onRail('highway', (way - reach) / railLength(railOf('highway')))
