@@ -46,7 +46,14 @@ export const H = {
   // still point up and the blow rings in him (`hard`, `ring`: as the door's blow, along the way he came). From it to his landing his point goes
   // round in the picture's own plane, from up, by the picture's right, to down, AT ONE EVEN RATE, the whole of the fall, so that no frame's
   // step is larger than another's (the half turn over the frames the take gives the fall). On the landing he is on his way. A turn only.
-  over: { name: 'window.6', hard: 0.35, ring: 3 }
+  over: { name: 'window.6', hard: 0.35, ring: 3 },
+  // THE DOOR BATS HIM BACK OUT (ruling T127 y 9): on a take that carries the sling's name (EV.sling) he never goes in, so nothing of the
+  // roof is done to him: no strike at the last window and no turn down from it. The bat itself, on the sling's frame: he is thrown on his new
+  // way and his arrow is left behind against the glass's back wall (`hard`, as the door's blow), swinging back over `ring` frames.
+  // In the pipe on that way its two knocks ring in him too: the cap's (`lid`) and the last bend's (`bend`, the harder), each along the way he came.
+  // Down the carpet from the bat he comes at the lens and point first would be seen end on, his dark side to it: he opens to the lens as on
+  // the old way down (see `open`), over `turn` frames from the bat, and keeps it to the cut into the pipe.
+  sling: { hard: 0.6, ring: 4, lid: 0.4, bend: 0.7, turn: 3 }
 }
 // A place of the table (balls) in the stage's world, as the pose kit lays the ball's middle there.
 const world = (p: P3): V3 => glassOf({ x: p[0], y: p[1], z: p[2] - HALF, vx: 0, vy: 0, vz: 0 }).at
@@ -125,7 +132,7 @@ export const cursor: Cursor = (at) => {
   struck = has(H.over.name) ? spanTake.frameOf(H.over.name) : struck + 1
   const land = spanTake.frameOf(EV.winLand)
   // On the way down he is open to the lens (see `open`) from his landing, where his turn ends.
-  const open = n >= cut || n < land ? 0 : 1
+  const open = has(EV.sling) ? (n >= cut ? 0 : smooth(Math.max(0, Math.min(1, (n - frameAt(EV.sling)) / H.sling.turn)))) : n >= cut || n < land ? 0 : 1
   const rode = ride(n, glass, eye, { path: (m) => (n >= cut && m < cut ? back(m) : glassAt(m)).at, show: SHOW + (H.open - SHOW) * open })
   // In the pipe's bend he comes round to the turn Thursday's film takes him over with: a way in the picture's own plane, told from the lens of this frame.
   const left = spanTake.frameOf(EV.cutPage) - n
@@ -140,7 +147,8 @@ export const cursor: Cursor = (at) => {
   const first = spends ? (n > lid ? turned(inPicture(at, tumbled(at, (m) => drooped(rideAt(m, { ...at, n: m }), spending(m, lid)))), sub(eye, glass.at)) : rode) : laid
   // At the roof he turns over in the picture, from point up on the strike's frame to point down on his landing.
   const t = land > struck ? (n - struck) / (land - struck) : 1
-  const round = t >= 0 && t < 1 ? turned(inPicture(at, Math.PI * (0.5 - t)), sub(eye, glass.at), 1) : first
+  const slung = has(EV.sling)
+  const round = !slung && t >= 0 && t < 1 ? turned(inPicture(at, Math.PI * (0.5 - t)), sub(eye, glass.at), 1) : first
   // Over the flight his tip is held on HQ's door (act 1 as one held point); it never turns to the beach.
   const seat = h.want > 0 ? mixSeat(round, held(n, glass, eye, world(h.aim)), h.want) : round
   // Off the last click he is still on the click's aim and comes round to this seat (the pose kit's act 8, as sequence 4 calls it).
@@ -150,5 +158,10 @@ export const cursor: Cursor = (at) => {
   const blow = spanTake.frameOf(EV.blow)
   // The roof's strike rings in him along the way he came up.
   const rung = knocked(loosed, n, [{ n: blow, way: glassAt(blow).v, hard: H.blow }], { ring: H.ring })
+  if (slung) {
+    const bat = frameAt(EV.sling)
+    const pipe = [[EV.turn1, H.sling.lid] as const, [EV.turn2, H.sling.bend] as const].filter(([name]) => has(name)).map(([name, hard]) => ({ n: frameAt(name), way: glassAt(frameAt(name) - 1).v, hard }))
+    return seatPose(knocked(rung, n, [{ n: bat, way: mul(glassAt(bat + 1).v, -1), hard: H.sling.hard }, ...pipe], { ring: H.sling.ring }), glass, {}, spent)
+  }
   return seatPose(knocked(rung, n, [{ n: struck, way: glassAt(struck - 1).v, hard: H.over.hard, turn: -1 }], { ring: H.over.ring }), glass, {}, spent)
 }
