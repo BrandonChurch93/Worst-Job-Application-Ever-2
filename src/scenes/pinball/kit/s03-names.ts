@@ -10,9 +10,9 @@ export const EVENTS = {
   thump2: 'houseThump.2', // the second
   kick: 'houseKick', // BANG: the house kicks him out, on fire
   cut2: 'shot3.2', // the cut out of the firehouse, on the kick's own frame: ONE view from here through the click (ruling T34), no cut into shot 3.3
-  sling: 'slingHazard', // the hazard slingshot cracks him on, inside shot 3.2
-  loans: 'loansBlow', // he strikes Student Loans, which rocks
-  slowBegin: 'slowBegin', // the film begins to slow, on a blow's own frame (ruling T29, point 5)
+  loans: 'loansBlow', // he strikes Student Loans on the kick's own frame; it does not move (rulings T34 b, T40 point 3)
+  sling: 'slingHazard', // the right Street slingshot kicks him up the page (ruling T40)
+  slowBegin: 'slowBegin', // the top wall's blow, and on its own frame the film begins to slow (ruling T40, point 4)
   slowFull: 'slowFull', // the film runs at a tenth from here
   land: 'try3Land', // he drops onto the dead right Street flipper; it sags
   click: 'click1', // his click: the flipper snaps; the film is at full speed from this frame

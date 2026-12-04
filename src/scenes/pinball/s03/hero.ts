@@ -41,7 +41,7 @@ export type Act =
   | { act: 'pointClick'; phase: 'plant' | 'turn' | 'hold' | 'dip'; k: number; to: { x: number; y: number }; land: number; click: number } // act 5
   | { act: 'pointFirst'; heading: number } // act 6: tip along his heading, radians on the table
 
-const BLOWS = ['kick', 'sling', 'loans'] as const
+const BLOWS = ['kick', 'sling', 'slowBegin'] as const // the kick (with Student Loans on its frame), the right slingshot, the top wall (ruling T40)
 /** The act the arrow is in on frame n of the scene, and what the act is handed. */
 export function actAt(n: number): Act {
   if (within(n, 'slam', 'kick')) return { act: 'held' }

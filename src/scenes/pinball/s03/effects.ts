@@ -8,11 +8,15 @@ import * as fx from '../kit/fx'
 import { at, fall, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
 import { ringBefore } from '../switches'
 import { FLIPPER_ID, FLIPPER_INDEX, wakeAt } from './hero'
+import { flipperDeg } from '../kit/table-parts'
+
+const GLOW = 0.6 // balls over the floor the click's glow sits at: on the flipper's top (the effects helper, 3:25 AM MT December 4)
+const SPARK = 40 // frames a blow's sparks are called for
 
 export const FX = {
   steamClear: 6, // frames the steam takes to clear after the kick
-  steamThin: 0.25, // how thick the steam stands in the hold, 0 to 1: thin enough that the house, its door and its sign are read through it (ruling T28, point 1)
-  clickRing: 9, // frames the click's ring of light takes to run out over the glass: done before the next sequence
+  steamThin: 0.12, // how thick the steam stands in the hold, 0 to 1: thin enough that the house, its door and its sign are read through it (ruling T28, point 1)
+  clickRing: 6, // frames of the click's burst and of its glow on the flipper (the effects kit's own life for both): done before the next sequence
   shake: 6, // frames a thump shakes the lens (for the lens builder: the shake rides on the two thumps only)
   flash: 8, // frames a red flash of the firehouse's windows and lamps takes to die: on the slam and on each thump (rulings 4, N)
   flicker: 0.5 // how far the pointer's ring is lit while it only flickers on the flipper, before his point is on it (ruling T34, point 2)
@@ -64,9 +68,18 @@ const flipperBox = (n: number): fx.Box => {
   const w = FLIP_REACH + 2 * FLIP.radius + 2 * PAD, h = 2 * FLIP.radius + 2 * PAD
   return { x: mid[0]! - w / 2, y: mid[1]! - h / 2, w, h, z: floorZ(2), turn: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]) }
 }
+// The film frame (not whole) on which the take's true seconds read `t`, searched between the scene's start and frame n (the true seconds only grow).
+const frameAtTime = (t: number, n: number): number => {
+  let lo = n - 4 * FPS, hi = n
+  if (timeAt(lo) >= t) return lo
+  for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (timeAt(mid) < t) lo = mid; else hi = mid }
+  return (lo + hi) / 2
+}
 export const draw: Draw = (c, out) => {
   const n = c.n, f = fxAt(n), ball = ballAt(n), click = at('click')
-  const was: fx.Was = (back) => ballAt(n - back)
+  // Where he was `back` TRUE frames ago: through the slowed stretch the film's frames pile up on one place, and a fire told where he was by the film's
+  // frames stays burning there after he has left. On the take's true seconds his flames lean back along the way he came, at the world's speed.
+  const was: fx.Was = (back) => ballAt(frameAtTime(timeAt(n) - back / FPS, n))
   const clock = timeAt(n) * FPS // the take's slowed clock, in frames: flames, steam and lamps run on it (ruling R8)
   // Steam from the eaves while the house holds him, blown away at the bang.
   if (f.steam.level > 0) EAVES.forEach((e, i) => fx.steam(out, { id: i, at: e, age: since(n, 'slam'), thin: FX.steamThin * (n < at('kick') ? 1 : f.steam.level) }))
@@ -76,6 +89,11 @@ export const draw: Draw = (c, out) => {
   if (f.scorch.on) fx.scorch(out, { was, frames: n - f.scorch.from })
   // The pointer's ring round the flipper: flickering from the kick, lit while his point is on the flipper, bursting outward at the click. The click's
   // ring of light over the glass.
-  if (f.ring.state !== 'off' && f.ring.level > 0) fx.ring(out, { round: flipperBox(n), state: f.ring.state, k: f.ring.state === 'burst' ? 1 - f.ring.level : f.ring.level, n, of: f.ring.state === 'flicker' ? 'before' : 'click' })
-  if (f.clickRing.on) fx.clickLight(out, { at: { x: f.clickRing.from[0], y: f.clickRing.from[1], z: f.clickRing.from[2] }, age: n - click })
+  if (f.ring.state !== 'off' && f.ring.level > 0) fx.flipperRing(out, { flipper: FLIPPER_INDEX, deg: flipperDeg(FLIPPER_INDEX, n), state: f.ring.state, k: f.ring.state === 'burst' ? 1 - f.ring.level : f.ring.level, n, of: f.ring.state === 'flicker' ? 'before' : 'click' })
+  // The click's glow, on the flipper at the place under him where he strikes it.
+  if (f.clickRing.on) fx.clickLight(out, { at: { x: f.clickRing.from[0], y: f.clickRing.from[1], z: floorZ(2) + GLOW }, age: n - click })
+  // Sparks where the door stops him (the slam) and where he strikes the top wall (ruling T40): each a blow, fullest on its own frame.
+  const door = ballAt(at('slam')), wall = ballAt(at('slowBegin'))
+  if (since(n, 'slam') >= 0 && since(n, 'slam') < SPARK) fx.sparks(out, { id: 0, at: { x: door.x, y: door.y - 0.5 }, age: since(n, 'slam'), quick: 2 })
+  if (since(n, 'slowBegin') >= 0 && since(n, 'slowBegin') < SPARK) fx.sparks(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5 }, age: since(n, 'slowBegin'), quick: 3 })
 }

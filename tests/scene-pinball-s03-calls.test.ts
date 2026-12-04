@@ -15,7 +15,7 @@ const frames = Array.from({ length: until - first }, (_, i) => first + i)
 
 describe('pinball scene, sequence 3: the take has what the sequence reads', () => {
   it('every event of the table of names is in the take, and they fall in order', () => {
-    const order = ['cutIn', 'slam', 'thump1', 'thump2', 'kick', 'cut2', 'sling', 'loans', 'slowBegin', 'slowFull', 'land', 'click', 'out'] as const
+    const order = ['cutIn', 'slam', 'thump1', 'thump2', 'kick', 'cut2', 'loans', 'sling', 'slowBegin', 'slowFull', 'land', 'click', 'out'] as const
     expect(Object.keys(EVENTS).sort()).toEqual([...order].sort())
     for (let i = 1; i < order.length; i++) expect(at(order[i]!), `${order[i - 1]} before ${order[i]}`).toBeGreaterThanOrEqual(at(order[i - 1]!))
   })
@@ -34,11 +34,12 @@ describe('pinball scene, sequence 3: the take has what the sequence reads', () =
     expect(until).toBeLessThanOrEqual(span('s03').until)
     expect(at('kick') - at('slam')).toBeLessThanOrEqual(30)
   })
-  it('HE KEEPS HIS SPEED: from the kick to the end he is never under 8 of 10 in true balls a second, and nowhere does he stand', () => {
-    for (const n of frames) if (n >= at('kick')) expect(ballAt(n).speed, `frame ${n}`).toBeGreaterThanOrEqual(0.8 * 36)
+  it('HE KEEPS HIS SPEED: never under 8 of 10 in true balls a second but on the dead flipper that sags under him, where he keeps about 5 (T40, point 2); nowhere does he stand', () => {
+    for (const n of frames) if (n >= at('kick')) expect(ballAt(n).speed, `frame ${n}`).toBeGreaterThanOrEqual((n >= at('land') && n < at('click') ? 0.45 : 0.8) * 36)
   })
   it('the film slows from a blow\'s own frame (T29, point 5)', () => {
-    expect(at('slowBegin')).toBe(at('loans'))
+    expect(at('loans')).toBe(at('kick')) // Student Loans on the kick's own frame (T40, point 3)
+    expect(at('slowBegin')).toBeGreaterThan(at('sling')) // the top wall's blow (T40, point 4)
     expect(at('slowFull')).toBeLessThan(at('land'))
   })
   it('the film is slow only from the slowing to the click, and at full speed on the click', () => {
@@ -57,15 +58,18 @@ describe('pinball scene, sequence 3: the hero', () => {
     for (const n of frames) { expect(actAt(n).act, `frame ${n}`).not.toBe('unseen'); expect(actAt(n).act === 'held', `frame ${n}`).toBe(n < at('kick')) }
   })
   it('is thrown flat at each of the three blows and tumbles when the last has rung out, until he lands', () => {
-    for (const e of ['kick', 'sling', 'loans'] as const) expect(actAt(at(e)).act).toBe('flat')
-    expect(actAt(at('loans') + HERO.flat).act).toBe('tumble')
+    for (const e of ['kick', 'sling', 'slowBegin'] as const) expect(actAt(at(e)).act).toBe('flat')
+    expect(actAt(at('land') - 2).act).toBe('tumble')
     expect(actAt(at('land') - 1).act).toBe('tumble')
   })
-  it('plants, turns and points from his landing, held still for the 20 frames before the click, on the film\'s own frames', () => {
+  it('plants, turns and points from his landing, held still before the click, on the film\'s own frames', () => {
     const acts = frames.filter((n) => n >= at('land') && n < at('click')).map((n) => actAt(n))
     expect(acts.every((a) => a.act === 'pointClick')).toBe(true)
     const phases = acts.map((a) => (a.act === 'pointClick' ? a.phase : ''))
-    expect(phases.filter((p) => p === 'hold').length).toBe(HERO.hold)
+    // Held still from the pose kit's own mark `on` to the click: the 20 frames asked for where the landing leaves room, never under T31's 12.
+    const held = at('click') - pointClickMarks(at('land'), at('click'), HERO.hold).on
+    expect(phases.filter((p) => p === 'hold').length).toBe(held)
+    expect(held).toBeGreaterThanOrEqual(12)
     expect(phases.join(',')).toMatch(/^(plant,)+(turn,)+(hold,?)+$/)
     // The landing lies far enough before the click for the whole of the pose builder's act (35 frames or more).
     expect(at('click') - at('land')).toBeGreaterThanOrEqual(35)
@@ -110,7 +114,7 @@ describe('pinball scene, sequence 3: the machine', () => {
       expect(m.dead).not.toContain(m.flipper.index)
     }
     expect(machineAt(at('click') - 1).flipper.wake).toBe(1)
-    expect(wakeAt(at('click') - HERO.hold)).toBe(1)
+    expect(wakeAt(pointClickMarks(at('land'), at('click'), HERO.hold).on)).toBe(1)
     expect(wakeAt(at('land'))).toBe(0)
     expect(machineAt(at('click') + 4).flipper.degrees).toBeLessThan(0)
   })
@@ -136,7 +140,7 @@ describe('pinball scene, sequence 3: the effects, the room and the cues', () => 
     expect(d).toBeCloseTo(0.1 / 60, 9)
   })
   it('the ring is whole through the frames held still, and the click\'s ring of light has run out before the next sequence', () => {
-    for (let n = at('click') - HERO.hold; n < at('click'); n++) expect(fxAt(n).ring.level).toBe(1)
+    for (let n = pointClickMarks(at('land'), at('click'), HERO.hold).on; n < at('click'); n++) expect(fxAt(n).ring.level).toBe(1)
     // Before his point is on the flipper the ring only flickers, from the first picture of the one view, behind the switch ringBefore (T34; rulings 4, M).
     expect(fxAt(at('kick') - 1).ring.state).toBe('off')
     expect(fxAt(at('kick')).ring.state).toBe('flicker')

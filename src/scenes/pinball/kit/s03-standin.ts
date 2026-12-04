@@ -29,43 +29,63 @@ const AFTER = FPS // frames past the sequence's end the stand-in still knows a w
 const HELD = takeBall(takeAt('houseSlam')) // the take's name itself: this file is read before the sequence's list of names is
 const MOUTH: [number, number] = [HELD.x, HELD.y]
 const WIRE: [number, number] = [6.9, S + 4.9] // the foot of the wire he is thrown at (the layout's highway)
+// THE WAY (ruling T40, 3:23 AM MT December 4, on the pinball builder's 8,243 free rolls: no roll goes from Student Loans to the right Street flipper):
+// houseKick, with Student Loans struck on the kick's own frame (it stands 0.1 balls beside him); the RIGHT Street slingshot kicks him up the page; the
+// TOP WALL; he falls down the Street at the lens and lands on the right Street flipper about 1.2 balls from its tip; the dead flipper sags and takes
+// part of his speed (he keeps about 5 of 10 along it); he rolls to the tip; click 1. The film slows from the top wall's blow.
+const SLING = table.slings.find((g) => g.id === 'street.sling.right')!
+const TOP = table.segs.find((g) => g.id === 'street.top')!
+const R = 0.5 // his radius, in balls
+const NEAR = 0.12 // balls of rubber between him and a slingshot's edge as it kicks
+const TIP = 0.93, FROM_TIP = 1.2 // where on the flipper he clicks (0 pivot, 1 end) and how far before it he lands, in balls
+const LAND = along(TIP - FROM_TIP / FLIP.length)
+// The slingshot's kicking edge runs from a to c; he touches it at its middle, on the side toward the Street's middle.
+const SLING_AT = ((): [number, number] => {
+  const ex = SLING.c[0] - SLING.a[0], ey = SLING.c[1] - SLING.a[1], l = Math.hypot(ex, ey)
+  return [(SLING.a[0] + SLING.c[0]) / 2 + (ey / l) * -(R + NEAR), (SLING.a[1] + SLING.c[1]) / 2 + (ex / l) * (R + NEAR)]
+})()
+const WALL_AT: [number, number] = [LAND[0], TOP.a[1] + R] // straight above his landing: he falls straight down the page
 // The places of the blows (across, down the page, in balls), what carries him from each to the next, and his speed on that way, 0 to 10.
+// The top wall's blow has no name in the take yet: here it is the frame the film begins to slow on (slowBegin), which the ruling sets on that blow.
 type Stop = EventId | 'after'
 const WAY: [Stop, [number, number], St, Fire, number][] = [
   ['slam', MOUTH, 'held', 'none', 0], // the door shuts on him at the firehouse's mouth: no move up into the bay (ruling T33, point 4)
   ['kick', MOUTH, 'roll', 'roar', 10],
-  ['sling', [6.95, S + 6.2], 'roll', 'roar', 10], // 10 held off the sling: it gives
-  ['loans', [4.95, S + 4.4], 'air', 'roar', 8.5], // Student Loans takes a little; he leaves it no slower than 8
-  ['land', along(0.08), 'roll', 'roar', 9], // he lands near the pivot and crosses the flipper at 9 in the take's own frames from landing to click
-  ['click', along(0.93), 'roll', 'roar', 10],
+  ['sling', SLING_AT, 'roll', 'roar', 10], // 10 held off the slingshot: it gives
+  ['slowBegin', WALL_AT, 'roll', 'roar', 10], // the top wall: a plain rebound, and he falls
+  ['land', LAND, 'roll', 'roar', 5], // the dead flipper sags and takes the part of his speed that goes into it (ruling T40, point 2: the cause is seen)
+  ['click', along(TIP), 'roll', 'roar', 10],
   ['out', WIRE, 'rail', 'roar', 10],
   ['after', [9.0, S + 3.7], 'rail', 'roar', 10]
 ]
 const place = (e: Stop): [number, number] => WAY.find((w) => w[0] === e)![1]
-// Whole frames he needs from one event's place to the next at the speed he leaves the first with.
-const run = (from: EventId, to: EventId): number => {
+// True frames he needs from one event's place to the next at the speed he leaves the first with.
+const need = (from: EventId, to: EventId): number => {
   const p = place(from), q = place(to), speed = WAY.find((w) => w[0] === from)![4]
-  return Math.max(1, Math.ceil((Math.hypot(q[0] - p[0], q[1] - p[1]) / ((speed / 10) * TEN)) * FPS))
+  return (Math.hypot(q[0] - p[0], q[1] - p[1]) / ((speed / 10) * TEN)) * FPS
 }
+const run = (from: EventId, to: EventId): number => Math.max(1, Math.round(need(from, to)))
 const taken = (e: EventId): number => takeAt(EVENTS[e])
-const LEAD = 6 // frames before his landing on which the film is at a tenth (the take's own gap from slowFull to try3Land)
-// THE STAND-IN'S FRAMES. The film slows from the Student Loans blow's own frame (ruling T29, point 5), straight down to a tenth, and is at a tenth
-// `LEAD` frames before he lands; the slope of the slowing is what his flight leaves room for. From his landing to the click, and from the click to
-// the end, the lengths are the take's own.
+// THE STAND-IN'S FRAMES. The kick, the click and the sequence's end are the one clock's. The slingshot and the top wall fall where his speed puts
+// them. From the top wall's blow the film slows straight down to a tenth and stays there to the click; the slope is as long as it must be for his
+// fall and his roll along the flipper, at his speed, to fill the film frames the one clock leaves between the wall and the click.
 const clock = (): Record<EventId, number> => {
-  const kick = taken('kick')
-  const sling = kick + run('kick', 'sling'), loans = sling + run('sling', 'loans')
-  const flight = run('loans', 'land') // true frames from Student Loans to the flipper
-  const slope = Math.max(2, Math.round((flight - LEAD * TENTH) / ((1 + TENTH) / 2))) // film frames of a straight slowing that uses that flight up
-  const land = loans + slope + LEAD, click = land + (taken('click') - taken('land'))
+  const kick = taken('kick'), click = taken('click')
+  const sling = kick + run('kick', 'sling'), wall = sling + run('sling', 'slowBegin')
+  const fall = need('slowBegin', 'land'), roll = need('land', 'click') // true frames
+  const film = click - wall
+  const slope = Math.min(film, Math.max(2, Math.round((fall + roll - TENTH * film) / ((1 - TENTH) / 2))))
+  const ramped = (slope * (1 + TENTH)) / 2 // true frames used up by the slope
+  const land = Math.min(click - 1, fall <= ramped ? wall + Math.round((fall / ramped) * slope) : wall + slope + Math.round((fall - ramped) / TENTH))
   return {
     cutIn: taken('cutIn'), slam: taken('slam'), thump1: taken('thump1'), thump2: taken('thump2'), kick,
     cut2: kick, // the cut out of the firehouse falls on the kick's own frame (rulings T29 b point 2, T34 point 1); no cut after it (T34 point 2)
-    sling, loans, slowBegin: loans, slowFull: loans + slope, land, click,
-    out: click + Math.min(taken('out') - taken('click'), run('click', 'out'))
+    loans: kick, // Student Loans is struck on the kick's own frame (ruling T40, point 3)
+    sling, slowBegin: wall, slowFull: wall + slope, land, click,
+    out: taken('out')
   }
 }
-/** The frame of one of the sequence's events: the take's up to the kick, his own speed's after it. */
+/** The frame of one of the sequence's events: the one clock's for the hold, the kick, the click and the end; his own speed's between. */
 export const frameOf = (e: EventId): number => clock()[e]
 const at = frameOf
 const stopAt = (e: Stop): number => (e === 'after' ? at('out') + AFTER : at(e))
