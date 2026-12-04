@@ -7,9 +7,11 @@ import { heroCrater, heroPalms, heroPosed, heroShape } from '../kit/hero'
 
 const pose = (a: At) => heroFinish(beat(a.bar, a.beat))
 
+const lit = (a: At): number => 1 - Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(55, 4)) / (beat(55, 4.5) - beat(55, 4))))
+
 export const draw: Draw = (a, out) => {
   heroCrater(since(a.n, '23.3+'), out)
-  heroShape(pose(a), { wear: 3 }, out)
+  heroShape(pose(a), { wear: 3, edge: lit(a), rim: lit(a) }, out)
 }
 
 export const spot: Where = (a) => bodyAt(heroPosed(pose(a)))
