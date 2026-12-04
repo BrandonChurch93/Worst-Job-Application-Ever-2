@@ -172,11 +172,13 @@ describe('the hero of bars 17 to 41', () => {
       for (const f of p.feet) expect(toPage(p, f[0], f[1], 0).x - glass[0], `frame ${n}`).toBeGreaterThanOrEqual(90)
     }
   })
-  it('stands at rest on the glass in bar 33 with the legs of the rig\'s own ready: a knee bowed to each side, a shoe turned to each side, the feet apart', () => {
+  it('stands at rest on the glass in bar 33 with the legs of the rig\'s own ready: a knee bowed to each side, the feet apart; his front shoe\'s toe is turned from the cap', () => {
     for (let n = at('33.1'); n <= at('33.4'); n++) {
       const p = heroAt(n)!.pose
       expect(p.knees[0] * p.knees[1], `frame ${n}`).toBeLessThan(0)
-      expect(p.toes[0] * p.toes[1], `frame ${n}`).toBeLessThan(0)
+      // The trial for the pass after pass 8 (TOE_AWAY in the keys): the shoe is long before its foot, and before its foot lay the cap.
+      expect(p.toes[0], `frame ${n}`).toBe(1)
+      expect(p.toes[1], `frame ${n}`).toBe(1)
       expect(p.hip[1], `frame ${n}`).toBeGreaterThanOrEqual(30)
       expect(toPage(p, p.feet[1][0], 0, 0).x - toPage(p, p.feet[0][0], 0, 0).x, `frame ${n}`).toBeGreaterThanOrEqual(45)
     }

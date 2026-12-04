@@ -61,8 +61,11 @@ const heave = (i: number): Partial<StandPose> => ({ ...HEAVE[i]!, feet: stand(RE
 // (1) Film 10214, one shoe counted where two stand: his rear foot is up on its toe, the heel 8 off the glass, and 8 further back along his line
 // (12 pixels), so the two shoes are unlike and further apart. His feet lie in his one plane: no key can set one foot nearer the lens than the other.
 const REAR_TOE = 1
+// (2) Film 10203, his front shoe over the cap's right end: the shoe is long before its foot and short behind it (23 pixels and 9), and its toe
+// pointed at the cap. Turned from the cap, the shoe's end is 14 pixels further from it, and he has not moved.
+const TOE_AWAY = 1
 const rest33 = (hip: StandPose['hip'], front: number, rear: number): Partial<StandPose> => ({
-  ...REST, hip, feet: [[front, 0], [rear + 8 * REAR_TOE, 8 * REAR_TOE]], pitch: [0, 0.6 * REAR_TOE]
+  ...REST, hip, feet: [[front, 0], [rear + 8 * REAR_TOE, 8 * REAR_TOE]], pitch: [0, 0.6 * REAR_TOE], toes: [TOE_AWAY ? 1 : -1, 1]
 })
 
 // What leaves his hand: the frame it leaves the palm, the place of the clock it lands on, which hand's side, and the point it lands on.
