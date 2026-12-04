@@ -275,13 +275,20 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
     const thrown = blows[blows.length - 1 - thumps.length + lift]?.turn ?? 1
     const side0 = SHAKE[((first % 4) + 4) % 4]! > 0 ? thrown : -thrown
     // UNDER A SHOVE (ruling T112 a; `shove`: the pixels handed to `pinnedJolt`, left out or 0: none, the shake as it was): as he heaves his glass up against the
-    // leaf his point stops scraping from side to side under it and drives STRAIGHT UP into its foot: the shake narrows to two fifths of itself at the shove's
-    // top, where the leaf comes down on him. A turn only.
-    const heave = shoving(opts.shove) ? 1 - 0.6 * shoveAt(n, thumps, { from: opts.from, quick: opts.quick }) : 1
-    seat = swung(seat, seat.face, wide * letGo * beat * side0 * heave)
+    // leaf his point stops scraping from side to side under it and drives UP into its foot. A turn only.
+    // (Ruling T112 j, the critic: "one upright pose six frames, twice": under a shove he is not upright from its first frame. He comes up INTO it from the side
+    // the blow threw him to: his point 0.8 of a radian, about 46 degrees, off the leaf's foot where the shove begins, and round onto it by even steps, frame
+    // by frame, as the shove goes up (the rise is fast at first and slows; his point comes round evenly, so it is still turning when the rise has slowed): each
+    // of the film's pictures of a shove has his point at another angle, the last straight up under the leaf as it comes down.)
+    const gone = shoving(opts.shove) ? shoveGone(n, thumps, { from: opts.from, quick: opts.quick }) : 0
+    // (Under a shove there is no shake on that turn: it undid the turn in every other picture of the film. He is one steady heave.)
+    const heave = shoving(opts.shove) ? 0 : 1
+    seat = swung(seat, seat.face, wide * letGo * beat * side0 * heave + (shoving(opts.shove) ? LEAN_IN * thrown * (1 - gone) * letGo : 0))
   }
   return seat
 }
+// How far off the leaf's foot his point stands as a shove begins, radians (ruling T112 j).
+const LEAN_IN = 0.8
 // The frames after a blow's own on which his answer to it is still in the picture (the film shows every other frame of the scene: two of its pictures carry it).
 const HELD = 3
 // THE LEAF'S QUICK BLOWS (ruling T97 b: "for houseThump.1 and houseThump.2 ONLY the throw of his point under the leaf's blow is held TWO frames (one film picture),
@@ -348,12 +355,15 @@ const ringTo = (ring: number, from: number, blows: readonly { n: number }[]): nu
 // ball straight away from the leaf's foot along the floor (`give`, left out: 0.1 of his ball; no part to the side), still near half of it on the third frame
 // after, back on the take's place by `ring` frames after. Into the floor it cannot go: the way has what points into the floor taken out.
 export const pinnedJolt = (n: number, glass: Glass, at: V3, thumps: readonly number[], opts: { from: number; struck?: number; until?: number; far?: number; ring?: number; into?: V3; give?: number; push?: number; quick?: readonly number[]; shove?: number }): V3 => {
-  // The rock and the shove between the blows (each behind its own switch, each nothing unless handed in).
-  const rock = add(pinnedRock(n, glass, at, thumps, opts), pinnedShove(n, glass, at, thumps, opts))
+  // The rock and the shove between the blows (each behind its own switch, each nothing unless handed in). UNDER A SHOVE (ruling T112 j, 7:55 AM MT December 4:
+  // "between the blows nothing moves but his shove and the leaf; the jolt and rock keep to the blows' frames"): the rock is not added, and the blow's jolt is
+  // home on the fourth frame after its blow, so that what is seen between two blows is his heave and nothing beside it.
+  const heaving = shoving(opts.shove)
+  const rock = heaving ? pinnedShove(n, glass, at, thumps, opts) : pinnedRock(n, glass, at, thumps, opts)
   if ((switches as Record<string, unknown>).holdJolt === false) return rock
   const start = opts.into && opts.struck !== undefined ? Math.min(opts.struck, opts.from) : opts.from
   if (n < start || (opts.until !== undefined && n >= opts.until)) return [0, 0, 0]
-  const ring = Math.max(HELD + 1, opts.ring ?? 7)
+  const ring = heaving ? HELD + 1 : Math.max(HELD + 1, opts.ring ?? 7)
   const dying = (t: number, last: number, r: number): number => (t <= HELD ? 1 - ((1 - last) * t) / HELD : last * (1 - ease((t - HELD) / Math.max(1, r - HELD))))
   // The thumps after the landing, as every blow; the landing itself is the give.
   let blows = leafBlows(glass, at, thumps, opts.from).filter((b) => b.n > opts.from && (opts.until === undefined || b.n < opts.until))
@@ -363,7 +373,7 @@ export const pinnedJolt = (n: number, glass: Glass, at: V3, thumps: readonly num
     const flat = unit([b.way[0], b.way[1], 0], [0, -1, 0])
     return { ...b, turn: (-flat[1] * on[0] + flat[0] * on[1] < 0 ? 1 : -1) as 1 | -1 }
   })
-  let off = add(jolt(n, blows, { far: opts.far, ring: opts.ring }), rock)
+  let off = add(jolt(n, blows, { far: opts.far, ring: heaving ? HELD + 1 : opts.ring }), rock)
   // The give is over on the frame before the first thump, where the thump leaves room for the landing's own frame and the three after.
   const land = n - opts.from, landRing = ringTo(ring, opts.from, blows)
   if (land >= 0 && land < landRing) {
@@ -415,10 +425,24 @@ export const pinnedRock = (n: number, glass: Glass, at: V3, thumps: readonly num
 // meet (sequence 3 and the parts) all read it.
 // A shove fills the stretch between two blows: it begins when the blow's throw lets him go (the frame after the last held one: three after the blow's own, the
 // law; one after it under the leaf's quick blows, ruling T97 b, the same count as `pinned`), goes up fast and slows as the leaf's weight tells (a quarter of the
-// way on the first frame of six, seven tenths on the third, the top on the last), and its TOP is the frame before the next blow: the leaf comes down from there.
+// way on the first frame of six, seven tenths on the third, the top on the last; the last shove of several otherwise, see below), and its TOP is the frame
+// before the next blow: the leaf comes down from there.
 // 0 on every blow's own frame and on every frame its throw is held; 0 before the leaf's landing `from` and from the last blow handed in on (the take moves him).
 // `thumps`: the frames of the blows after the landing, in order, as `pinned` takes them. A plain count of the frame: any frame alone.
 export const shoveAt = (n: number, thumps: readonly number[], opts: { from: number; until?: number; quick?: readonly number[] }): number => {
+  const beats = [opts.from, ...thumps]
+  const last = beats[beats.length - 1]!
+  if (n < opts.from || n >= last || (opts.until !== undefined && n >= opts.until)) return 0
+  const u = shoveGone(n, thumps, opts)
+  if (u <= 0) return 0
+  // THE LAST SHOVE IS NOT LIKE THE ONE BEFORE IT (ruling T112 n: "thumps 2 and 3 not alike"; and two shoves of one shape, their blows eight frames apart,
+  // stand at the same height in two pictures six frames apart): where there are two shoves or more the last begins SLOWLY, he gathers himself under the
+  // heavier leaf, and goes up through its middle (a fourteenth of the way on the first frame of six, a half on the third, the top on the last).
+  const lift = liftOf(n, beats)
+  return beats.length > 2 && lift === beats.length - 2 ? u * u * (3 - 2 * u) : Math.sin((Math.PI / 2) * u)
+}
+// How far through its frames a shove is, 0 to 1 by even steps (0: no shove on this frame).
+const shoveGone = (n: number, thumps: readonly number[], opts: { from: number; until?: number; quick?: readonly number[] }): number => {
   const beats = [opts.from, ...thumps]
   const last = beats[beats.length - 1]!
   if (n < opts.from || n >= last || (opts.until !== undefined && n >= opts.until)) return 0
@@ -426,19 +450,22 @@ export const shoveAt = (n: number, thumps: readonly number[], opts: { from: numb
   const kept = quickOf(thumps, opts.quick).includes(beats[lift]!) ? QUICK : HELD
   const room = beats[lift + 1]! - 1 - (beats[lift]! + kept)
   if (room < 1) return 0
-  return Math.sin((Math.PI / 2) * clamp((n - beats[lift]! - kept) / room))
+  return clamp((n - beats[lift]! - kept) / room)
 }
 // Which stretch between two blows a frame lies in (0: after the landing), and whether a shove is handed in at all (and its own switch is not off).
 const liftOf = (n: number, beats: readonly number[]): number => { let lift = 0; while (lift < beats.length - 2 && n >= beats[lift + 1]!) lift++; return lift }
 const shoving = (shove?: number): boolean => (shove ?? 0) > 0 && (switches as Record<string, unknown>).holdShove !== false
-/** The most a shove lifts his glass, whatever is handed in: 0.16 of his ball (with the jolt and the rock it stays under a fifth, the measure of ruling T64 a). */
-export const SHOVE_MOST = 0.16 * ROOM.ball
+/** The most a shove lifts his glass, whatever is handed in: 0.18 of his ball (with the jolt it stays under a fifth, the measure of ruling T64 a). */
+export const SHOVE_MOST = 0.18 * ROOM.ball
+// How high a shove gets, as a share of the last one's top: even steps from three fifths on the first to the whole on the last (three shoves: 0.6, 0.8, 1). Ruling
+// T112 j: "the rise is what it must be for the eye to read it: a tenth of his height and over": with the most handed in the first top is 0.108 of his ball.
+const topOf = (lift: number, shoves: number): number => (shoves < 2 ? 1 : 0.6 + (0.4 * lift) / (shoves - 1))
 /** THE LEAF GIVES BY THIS (ruling T112 a): the pixels his crown stands above its place on the take on this frame, the stage's world: what the leaf's foot is
  *  raised by on the same frame, so that it stays on him. The same `thumps`, `from`, `until`, `shove` and `quick` as `pinnedShove`; no glass is needed. */
 export const shoveRise = (n: number, thumps: readonly number[], opts: { from: number; until?: number; shove?: number; quick?: readonly number[] }): number => {
   if (!shoving(opts.shove)) return 0
   const beats = [opts.from, ...thumps]
-  return ((Math.min(SHOVE_MOST, opts.shove!) * (liftOf(n, beats) + 2)) / beats.length) * shoveAt(n, thumps, opts)
+  return Math.min(SHOVE_MOST, opts.shove!) * topOf(liftOf(n, beats), beats.length - 1) * shoveAt(n, thumps, opts)
 }
 // HIS GLASS UNDER THE SHOVE (ruling T112 a): how far his glass is off the take's place on this frame, the stage's world, pixels. STRAIGHT UP off the floor against
 // the leaf's foot (the leaf lies on his crown: up is the one way that is against it and that a lens in front of the mouth sees), and a quarter as far ALONG the
@@ -446,7 +473,7 @@ export const shoveRise = (n: number, thumps: readonly number[], opts: { from: nu
 // plate, and into the leaf only as far as the leaf GIVES: the caller's leaf is raised by this offset's own rise (its third number) on the same frame, so its foot
 // stays on his crown; a caller whose leaf does not give does not hand `shove` in.
 // `shove`: the pixels the LAST shove lifts him at its top (left out or 0: none; never over `SHOVE_MOST`); the shoves before it lift less by even steps (three
-// shoves: a half, three quarters, the whole of it): each time he gets it higher, and each time the leaf comes down on him from higher and harder. Its own
+// shoves: three fifths, four fifths, the whole of it): each time he gets it higher, and each time the leaf comes down on him from higher and harder. Its own
 // switch: `holdShove` in the scene's switches (off: none; a scene without the word has it on). `pinnedJolt` adds it; nothing is scaled, his glass is moved whole.
 export const pinnedShove = (n: number, glass: Glass, at: V3, thumps: readonly number[], opts: { from: number; until?: number; into?: V3; shove?: number; quick?: readonly number[] }): V3 => {
   const high = shoveRise(n, thumps, opts)
