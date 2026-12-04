@@ -73,16 +73,20 @@ export const lensOf = (rows: readonly LensRow[]): Lens => (at) => {
 
 const HIS: readonly [number, number] = [40, 150]
 const ITS: readonly [number, number] = [160, 260]
+const LEDGER = import.meta.glob<{ LEDGER: readonly { id: string; at: string; end: string }[] }>('./wreck-ledger.ts', { eager: true })
+export const STUMPS_OUT: readonly string[] = ['pillar.0', 'pillar.1', 'pillar.2', 'pillar.3', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7']
+const fallen = (id: string, n: number): boolean => Object.values(LEDGER).some((m) => m.LEDGER.some((b) => b.id === id && b.end === 'down' && n >= frameOf(b.at)))
+const asked = (ids: Iterable<string>, n: number): string[] => [...ids].filter((id) => !id.startsWith('pillar.') || STUMPS_OUT.includes(id) || !fallen(id, n))
 export const fadesOf = (rows: readonly LensRow[]) => (at: At): readonly string[] => {
   const r = rowAt(rows, at.n)
   if (!r) return []
   const out = new Set<string>([...(r.out ?? []), ...(r.a.out ?? [])])
-  if (r.pose) return [...out]
+  if (r.pose) return asked(out, at.n)
   const first = frameOf(r.from), last = frameOf(r.until) - 1
   for (const n of [first, (first + last) / 2, last]) {
     const a = atOf(Math.round(n)), s = shotOf(rows, r, a), p = placesAt(rows, a)
     const spots = [...spotsAt(p.hero, HIS), ...spotsAt(p.machine, ITS)]
     for (const b of BLOCKS) if (!r.keep?.includes(b.id) && hides(s.pose, b, s.low, spots)) out.add(b.id)
   }
-  return [...out].sort()
+  return asked(out, at.n).sort()
 }
