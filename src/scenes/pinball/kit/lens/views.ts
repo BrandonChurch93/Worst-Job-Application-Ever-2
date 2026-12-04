@@ -123,7 +123,8 @@ export const waking = (take: Take, n: number): View => {
   const off = eased(n, launch, at(take, 'lane'))
   const follow = n < launch ? mix(1, WAKING.follow, eased(n, caught, plate)) : mix(WAKING.follow, 1, eased(n, launch, launch + WAKING.letGo))
   const place = (i: 0 | 1): number => mix(WAKING.cup[i], WAKING.away[i], off)
-  const fov = mix(mix(WAKING.fov, WAKING.fovHigh, round), WAKING.awayFov, off)
+  // its glass closes on him quickest at the launch, so he is not under an eighth as he goes away up the lane
+  const fov = mix(mix(WAKING.fov, WAKING.fovHigh, round), WAKING.awayFov, 1 - Math.pow(1 - share(n, launch, at(take, 'lane')), 2))
   const to = mix3(cup, c, follow)
   // once it is behind him its look is aimed at him
   if (round >= 1) return keep({ eye, at: aim(eye, to, place(0), place(1), fov), fov, sharp: c, open: WAKING.open }, ball(take, n))
@@ -217,7 +218,7 @@ const DOORV = {
   // the share of the press done as a creep before the blow, and how much of the rest is front-loaded into the first turn
   creep: 0.1, early: 0,
   // how far the look goes with him: on his run in, round the door, and coming out; and where the look sits in the frame (down from the top)
-  followIn: 0.2, followDoor: 0, followOut: 1, sy: 0.5, syOut: 0.5,
+  followIn: 0.45, followDoor: 0, followOut: 1, sy: 0.5, syOut: 0.5,
   // the look catches him from so many frames before the throw to so many after
   catch: [1, 8] as [number, number],
   // the look hands over from him to the door from so many frames before the blow to so many after (slowly, so the picture does not brake on the blow);
