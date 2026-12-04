@@ -1,0 +1,24 @@
+import { makeBeyond, type Beyond } from './beyond'
+import { filmFrameNow } from '../boss/film/cues'
+import { roomDimNow, roomLightApply } from './roomlight'
+  let beyond: Beyond | null = null
+  let dimmed = false
+    if (filmFrameNow() !== null && root.parent) {
+      if (!beyond) beyond = makeBeyond(seed)
+      if (beyond.object.parent !== root.parent) root.parent.add(beyond.object)
+      beyond.object.position.copy(root.position)
+      beyond.object.quaternion.copy(root.quaternion)
+      beyond.object.scale.copy(root.scale)
+      beyond.pose(view, o.upright?.() ?? 0)
+      const dim = roomDimNow()
+      roomLightApply()
+      dimmed = true
+      kit.glass.emissiveIntensity *= dim
+      kit.glass.color.multiplyScalar(dim * dim)
+    } else {
+      if (beyond) beyond.object.visible = false
+      if (dimmed) roomLightApply()
+      dimmed = false
+    }
+      beyond?.object.removeFromParent()
+      beyond?.dispose()

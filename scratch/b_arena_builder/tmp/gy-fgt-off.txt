@@ -1,0 +1,21 @@
+CUE 10070 10370
+GY slam slam.a tl 8238 668 368 false 3 253.2 AS SEEN inbox false
+GY slam slam.a top 8238 797 287 false 1 246.2 AS SEEN inbox true
+GY slam slam.a o.t1 8238 588 510 false 6 210.8 AS SEEN inbox false
+GY rocket rocket.0 9018 1378 577 true 4 283.0 AS SEEN inbox false
+GY rocket rocket.2 9028 1777 773 true 1 303.6 AS SEEN inbox false
+GY rocket rocket.3 9033 415 700 true 4 364.2 AS SEEN inbox false
+GY rocket rocket.4 9038 446 388 false 1 271.0 AS SEEN, DYING inbox false
+GY rocket rocket.5 9043 93 320 true 4 292.6 not in seen inbox false
+GY beam pillar.5 0 9342 1436 420 true 5 443.1 AS SEEN inbox false
+GY beam gun.3 0 9364 1307 722 true 1 269.3 AS SEEN inbox false
+GY volley volley.0 9458 1375 564 true 1 191.5 AS SEEN inbox false
+GY volley volley.1 9470 1235 860 true 1 216.8 AS SEEN inbox false
+GY volley volley.2 9482 454 689 true 3 344.5 AS SEEN inbox false
+GY volley volley.4 9506 1177 261 true 5 213.8 AS SEEN inbox true
+GY volley volley.5 9518 765 278 true 5 245.9 AS SEEN inbox true
+GY fall bl 9604 740 798 true 5 200.3 AS SEEN inbox false
+GY fall br 9604 1247 793 true 2 209.3 AS SEEN inbox false
+GY blast 0 9857 1375 563 true 3 353.2 AS SEEN inbox false
+GY NONE rocket rocket.1
+GY NONE beam pillar.0 0

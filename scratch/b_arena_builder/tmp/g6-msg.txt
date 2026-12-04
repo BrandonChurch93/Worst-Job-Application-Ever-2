@@ -1,0 +1,15 @@
+Arena, film only: the day seams change nothing before the day comes back (trial G6)
+
+Two alphas of the day's bloom were written as 1 - (1 - a) * (1 - bloom). With
+the bloom at 0, before the day comes back, that is not a to the last bit:
+MEASURED against the join with smoke try 54, 3 px (largest 6 levels) on own
+film frame 10045. They are now a + (1 - a) * bloom: the same number in exact
+arithmetic, and exactly a while the day is 0.
+
+MEASURED after it, trial against the join with try 54: 0 px on own 8261, 9420,
+10030, 10040 and 10045. At the cue GONE (10046) 502 px, every one by 1 level:
+a film picture is drawn over its open shutter and holds moments after GONE,
+where the sky's day has begun (the day reads 0.00006 there). Against trial G5
+on 21 frames of the walk: 101 px in all, largest 2 levels.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>

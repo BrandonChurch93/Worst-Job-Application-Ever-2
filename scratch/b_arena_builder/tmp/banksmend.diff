@@ -1,0 +1,25 @@
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index c5e48f8f..1162744d 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -843,7 +896,10 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         float chunkB = 0.0;
+         if ( banksB > 0.0 && pastB > 0.0 && pastB < ${(2.5 * LAVA.banks.chunk[0]).toFixed(1)} ) chunkB = banksB * lavaBite( vec2( pastB / ${LAVA.banks.chunk[0].toFixed(1)}, vLava.y / ${LAVA.banks.chunk[1].toFixed(1)} ), sideB, idC );
+         float wideB = banksB * ${LAVA.banks.wide.toFixed(1)} * smoothstep( 0.35, 0.75, lavaNoise( vec2( vLava.y * 0.011, 5.0 + 9.0 * sideB ) ) );
+-        float biteB = max( chunkB, smoothstep( 0.0, 0.9, wideB - pastB ) );
++        // Only a channel has banks. A pool in its hole has a broken lip that lies inside its half width: there the distance past the half width is under 0, and
++        // without this the bite painted the bed's orange out to the half width, a flat round with a hard rim by day (seen on film
++        // frames 10176 and 10248 of the tree /tmp/c8s-j15, not in the join cb4be3a6).
++        float biteB = banksB > 0.0 ? max( chunkB, smoothstep( 0.0, 0.9, wideB - pastB ) ) : 0.0;
+         float hangAt = smoothstep( ${LAVA.banks.hang.at[0].toFixed(2)}, ${LAVA.banks.hang.at[1].toFixed(2)}, lavaNoise( vec2( vLava.y * ${LAVA.banks.hang.every.toFixed(3)}, 71.0 + 13.0 * sideB ) ) );
+         float hangB = banksB * smoothstep( ${LAVA.river.from[0].toFixed(2)}, ${LAVA.river.from[1].toFixed(2)}, vFill ) * hangAt * ( ${LAVA.banks.hang.reach.toFixed(1)} * ( 0.6 + 0.6 * lavaNoise( vAt * 0.13 + 8.0 ) ) + 0.8 * ( lavaNoise( vAt * 0.6 + 4.0 ) - 0.5 ) );
+         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
+@@ -868,7 +924,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+             cN = mix( cN, vec3( ${LAVA_DAY.bed.map((v: number) => v.toFixed(3)).join(', ')} ) * ( 0.7 + 0.9 * seenB ), uDay );
+             bankC = vec4( cN * biteB, biteB );
+           }
+-          if ( pastB < hangB ) {
++          if ( banksB > 0.0 && pastB < hangB ) {
+             // Crust that lies out over the lip: one rough dark body, embers at its channel side; grey by day.
+             vec3 cH = vec3( 0.1, 0.07, 0.058 ) * ( 0.6 + 0.8 * lavaFbm( vAt * 0.21 + 2.0 ) ) * ( 1.0 - 0.4 * uRoom );
+             cH += vec3( 1.5, 0.4, 0.04 ) * 0.3 * smoothstep( 0.55, 0.8, lavaNoise( vAt * 0.5 + 6.0 ) ) * exp( - pastB / 2.5 ) * ( 1.0 - 0.9 * uCool ) * ( 1.0 - uDay );

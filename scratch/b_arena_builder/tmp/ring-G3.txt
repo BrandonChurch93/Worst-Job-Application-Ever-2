@@ -1,0 +1,72 @@
+10230 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10230 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10230 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10230 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10240 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10240 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10240 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10240 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10250 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10250 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10250 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10250 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10260 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10260 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10260 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10260 G3 vs K54 | words box x 545 to 780, y 76 to 120: 1 px, largest 1
+10270 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10270 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10270 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10270 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10280 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10280 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10280 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10280 G3 vs K54 | words box x 545 to 780, y 76 to 120: 2 px, largest 1
+10290 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10290 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10290 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10290 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10300 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10300 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10300 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10300 G3 vs K54 | words box x 545 to 780, y 76 to 120: 1 px, largest 1
+10310 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10310 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10310 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10310 G3 vs K54 | words box x 545 to 780, y 76 to 120: 1 px, largest 1
+10320 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10320 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10320 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10320 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10330 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10330 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10330 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10330 G3 vs K54 | words box x 545 to 780, y 76 to 120: 2 px, largest 1
+10340 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10340 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10340 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10340 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10350 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10350 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10350 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10350 G3 vs K54 | words box x 545 to 780, y 76 to 120: 1 px, largest 1
+10360 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10360 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10360 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10360 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10370 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10370 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10370 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10370 G3 vs K54 | words box x 545 to 780, y 76 to 120: 2 px, largest 1
+10380 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10380 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10380 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10380 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10238 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 0 px | its 10 px ring 0 px, largest 0 
+10238 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 0 px | its 10 px ring 0 px, largest 0 
+10238 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 0 px | its 10 px ring 0 px, largest 0 
+10238 G3 vs K54 | words box x 545 to 780, y 76 to 120: 0 px, largest 0
+10400 G3 vs K54 | button box x 566 to 752, y 344 to 418 : box 2562 px | its 10 px ring 1357 px, largest 208 at x 593 to 762, y 334 to 428
+10400 G3 vs K54 | wreck box x 566 to 752, y 344 to 417 : box 2539 px | its 10 px ring 1359 px, largest 208 at x 597 to 762, y 334 to 427
+10400 G3 vs K54 | cap box x 572 to 745, y 351 to 406 : box 1647 px | its 10 px ring 1173 px, largest 208 at x 568 to 755, y 341 to 416
+10400 G3 vs K54 | words box x 545 to 780, y 76 to 120: 637 px, largest 130

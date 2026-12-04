@@ -1,0 +1,33 @@
+import { it } from 'vitest'
+import { writeFileSync } from 'node:fs'
+import { atOf, FOLDERS } from '../src/scenes/fight/contract'
+import { roomFades, ROOM_IDS, ROOM_FALLS } from '../src/scenes/fight/kit/room'
+import { exact } from '../src/scenes/fight/clock'
+const LENSES = import.meta.glob<{ lens?: (a: any) => any; rows?: readonly any[] }>('../src/scenes/fight/s*/lens.ts', { eager: true })
+it('lists the fades', () => {
+  const out: string[] = []
+  const falls: Record<string, number> = {}
+  for (const f of ROOM_FALLS) falls[f.id] = exact(f.at)
+  let prev: number[] = ROOM_IDS.map(() => 0), prevPose: any = null, prev2: any = null, prevRow = ''
+  const last = 12832 - 7004
+  const step = (p: any, q: any): number => Math.hypot(...(p.eye as number[]).map((v: number, i: number) => v - q.eye[i])) + Math.hypot(...(p.target as number[]).map((v: number, i: number) => v - q.target[i])) + 100 * Math.abs(p.fov - q.fov)
+  for (let n = 0; n <= last; n++) {
+    const at = atOf(n), f = roomFades(at)
+    const mod = LENSES[`../src/scenes/fight/${FOLDERS[at.seq]}/lens.ts`]
+    const pose = mod?.lens?.(at) as any
+    const rows = mod?.rows ?? []
+    let row = ''
+    for (const r of rows) if (at.n >= Math.round(exact(r.from)) && at.n < Math.round(exact(r.until))) row = `${r.id} ${r.from} to ${r.until}`
+    const changed = f.map((v, i) => (v !== prev[i] ? `${v ? 'OUT' : 'back'} ${ROOM_IDS[i]}${falls[ROOM_IDS[i]!] !== undefined ? (n >= falls[ROOM_IDS[i]!]! ? ' (fallen already)' : ' (standing)') : ' (never falls)'}` : '')).filter(Boolean)
+    if (changed.length) {
+      let jump = ''
+      if (pose && prevPose) {
+        const d = step(pose, prevPose), e = prev2 ? step(prevPose, prev2) : 0
+        jump = `${d > 20 && d > 5 * e ? 'CUT' : 'NO CUT'} (lens step ${d.toFixed(0)}, the step before ${e.toFixed(0)})`
+      }
+      out.push(`film ${n + 7004} [${prevRow}] -> [${row}] ${jump}: ${changed.join('; ')}`)
+    }
+    prev = f; prev2 = prevPose; prevPose = pose; prevRow = row
+  }
+  writeFileSync(process.env.FADES_OUT ?? '/tmp/arena-fades.txt', out.join('\n') + '\n')
+})

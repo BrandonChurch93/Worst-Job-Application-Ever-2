@@ -1,0 +1,58 @@
+export type Box = readonly [number, number, number, number]
+// How far a round of `round` px about (x, y) stands from a box (left, top, right, bottom), px; 0 or less: it lies on it.
+export const offBox = (b: Box, x: number, y: number, round: number): number => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3])) - round
+// How much of a puff is drawn by the boxes it must keep off: none within `off` px, whole `soft` px further out. The smoke's own
+// shader holds the same law (its vertex stage, `share`), fed with the lens the picture is drawn through at that very draw.
+export function puffShare(boxes: readonly Box[], x: number, y: number, round: number): number {
+  let k = 1
+  for (const b of boxes) k = Math.min(k, smooth((offBox(b, x, y, round) - AFTER.off) / AFTER.soft))
+  return k
+}
+
+// Where a place of the smoke's own space lies in the picture drawn through a lens: px of a picture 1920 by 1080 from its upper
+// left, and how many px of it a px of the room is there. `m`: the lens's projection times its view times the smoke's own place in
+// the world; `p11`: the projection's own scale up the picture. Null behind the lens.
+export function seenBy(m: THREE.Matrix4, p11: number, x: number, y: number, z: number): { x: number; y: number; per: number } | null {
+  const e = m.elements
+  const w = e[3]! * x + e[7]! * y + e[11]! * z + e[15]!
+  if (w <= 1e-6) return null
+  const cx = (e[0]! * x + e[4]! * y + e[8]! * z + e[12]!) / w, cy = (e[1]! * x + e[5]! * y + e[9]! * z + e[13]!) / w
+  return { x: 960 + 960 * cx, y: 540 - 540 * cy, per: (p11 * 540) / w }
+}
+// A place of the page (page px, px over the floor) in the smoke's own space. What stands leans up the screen by `lean` of its
+// height and to the left by `leanX` of it where the page lies flat before the eye, as the wisps and the wreck do, and is stood
+// upright by `upright` (0 to 1) for a low lens, as the wreck is (index.ts).
+export const placeOf = (x: number, y: number, z: number, upright: number): [number, number, number] => [wx(x) + (1 - upright) * ARENA.leanX * z, wy(y) + (1 - upright) * ARENA.lean * z, z]
+
+// The boxes a puff keeps off in a picture, px: the Submit button as it lies (its box on the floor and its top), its words (the
+// arena's own box about them, clear.ts), and the whole figure of the arrow where he stands (`fig`, page px), taken as he leans
+// and as he stands upright, both. A thing wholly behind the lens has no box; `cut`: one stands half behind the lens, and then
+// nothing is drawn at all.
+export function keepOff(m: THREE.Matrix4, p11: number, fig: { x: number; y: number } | null, upright: number): { boxes: Box[]; cut: boolean } {
+  let cut = false
+  const of = (pts: readonly (readonly [number, number, number])[]): Box | null => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, seen = 0, all = 0
+    for (const [x, y, z] of pts) for (const k of [0, upright, 1]) {
+      all++
+      const q = placeOf(x, y, z, k), p = seenBy(m, p11, q[0], q[1], q[2])
+      if (!p) continue
+      seen++
+      x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y)
+    }
+    if (seen > 0 && seen < all) cut = true
+    return seen === all ? [x0, y0, x1, y1] : null
+  }
+  const corners = (x0: number, y0: number, x1: number, y1: number, zs: readonly number[]): [number, number, number][] => zs.flatMap((z) => [[x0, y0, z], [x1, y0, z], [x0, y1, z], [x1, y1, z]] as [number, number, number][])
+  const B = AFTER.button, hw = SIZE.button.w / 2 + B.round, hh = SIZE.button.h / 2 + B.round
+  const boxes: Box[] = []
+  const button = of(corners(KEEP.button.x - hw, KEEP.button.y - hh, KEEP.button.x + hw, KEEP.button.y + hh, [0, B.top]))
+  if (button) boxes.push(button)
+  const w = wordsBox()
+  const words = of(corners(w.x0, w.y0, w.x1, w.y1, [0]))
+  if (words) boxes.push(words)
+  const F = AFTER.figure
+  const hero = fig ? of(corners(fig.x - F.half, fig.y - F.half, fig.x + F.half, fig.y + F.half, [0, F.high])) : null
+  if (hero) boxes.push(hero)
+  return { boxes, cut }
+}
+

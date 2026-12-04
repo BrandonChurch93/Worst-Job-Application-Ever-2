@@ -1,0 +1,194 @@
+diff --git a/src/arena/lava/fire.ts b/src/arena/lava/fire.ts
+index 26312546..60171c74 100644
+--- a/src/arena/lava/fire.ts
++++ b/src/arena/lava/fire.ts
+@@ -36,7 +36,10 @@ export const FIRE = {
+   // Embers: how many, how fast they rise (px a second), how long each lives.
+   embers: { count: 260, rise: [50, 130] as readonly [number, number], life: [2.2, 4.6] as readonly [number, number], size: [1.1, 2.6] as readonly [number, number] },
+   // Smoke and ash from the lake: how many puffs, how long each lives, how big it gets.
+-  ash: { count: 46, life: 5.2, size: [30, 74] as readonly [number, number], rise: 62 }
++  // The smoke stands as thin columns over the fire: how many columns and puffs in all, how long a puff lives, how big it is at the foot and at the top (px), how fast it rises (px a second: with its life, how tall a column stands), how far a puff may sit off its column's line and how far the wind carries it by the top.
++  ash: { count: 84, columns: 7, life: 5.2, size: [14, 58] as readonly [number, number], rise: 105, off: 12, wind: 130 },
++  // The heat over the lake and over a standing jet, drawn and not bent: faint warm veils whose streaks waver upward. How many over the lake and over jets, how wide and tall one is (px), how strong, and the largest it may stand in the picture (as the smoke: thins from the first share of half the picture's height, gone at the second).
++  haze: { lake: 22, jets: 5, wide: [70, 130] as readonly [number, number], tall: [110, 190] as readonly [number, number], strong: 0.16, near: [0.12, 0.35] as readonly [number, number] }
+ } as const
+ 
+ const wx = (x: number): number => x - PAGE.w / 2
+@@ -51,7 +54,8 @@ export interface Fire {
+   object: THREE.Group
+   // Stands: goes into the group that is stood upright for a low lens.
+   standing: THREE.Group
+-  pose(frame: number, s: FireState): void
++  // `plumes`: the jets that stand now, each where it stands and how tall, for the heat over them.
++  pose(frame: number, s: FireState, plumes?: readonly { x: number; y: number; tall: number; wide: number }[]): void
+   dispose(): void
+ }
+ 
+@@ -326,7 +330,60 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+   ash.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+   for (let i = 0; i < A.count; i++) ash.setColorAt(i, tint.setRGB(0, 0, 0))
+   standing.add(ash)
+-  const ashAt = Array.from({ length: A.count }, (_, i) => onSeam(hash(seed, i, 70)))
++  // Where each column stands: a place on a seam.
++  const ashAt = Array.from({ length: A.columns }, (_, c) => onSeam(hash(seed, c, 70)))
++
++  // The heat.
++  const H = FIRE.haze
++  const hazeStuff = clearOfBar(new THREE.ShaderMaterial({
++    uniforms: { uTime: { value: 0 }, uNear: { value: new THREE.Vector2(H.near[0], H.near[1]) } },
++    vertexShader: /* glsl */ `
++      uniform vec2 uNear;
++      varying float vFace;
++      varying vec3 vPuff;
++      varying vec3 vAt;
++      varying float vNear;
++      void main() {
++        vec4 mv = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
++        vFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normal ).z );
++        vPuff = instanceColor.rgb;
++        vAt = position;
++        vec4 mid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
++        float wide = length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );
++        float share = projectionMatrix[ 3 ][ 3 ] == 0.0 ? wide * projectionMatrix[ 1 ][ 1 ] / max( - mid.z, 1e-3 ) : 0.0;
++        vNear = 1.0 - smoothstep( uNear.x, uNear.y, share );
++        gl_Position = projectionMatrix * mv;
++      }`,
++    fragmentShader: /* glsl */ `
++      uniform float uTime;
++      varying float vFace;
++      varying vec3 vPuff;
++      varying vec3 vAt;
++      varying float vNear;
++      ${NOISE}
++      void main() {
++        // Streaks that climb and sway: the air over the heat.
++        float sway = lavaNoise( vec2( vAt.z * 2.2 - uTime * 1.5, vPuff.b * 9.0 ) );
++        float wave = lavaNoise( vec2( ( vAt.x + vAt.y ) * 3.4 + 2.4 * sway + vPuff.b * 31.0, vAt.z * 2.6 - uTime * 2.4 ) );
++        float streak = smoothstep( 0.42, 0.78, wave );
++        float a = pow( vFace, 1.7 ) * ( 0.25 + 0.75 * streak ) * smoothstep( 1.0, 0.1, vAt.z ) * vPuff.r * vNear;
++        if ( a < 0.003 ) discard;
++        gl_FragColor = vec4( vec3( 1.0, 0.5, 0.17 ) * a, 1.0 );
++      }`,
++    transparent: true,
++    blending: THREE.AdditiveBlending,
++    depthWrite: false,
++    toneMapped: false,
++    fog: false
++  }))
++  const haze = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), hazeStuff, H.lake + H.jets)
++  haze.frustumCulled = false
++  haze.renderOrder = 11.2
++  haze.userData.order = 11.2
++  haze.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
++  for (let i = 0; i < H.lake + H.jets; i++) haze.setColorAt(i, tint.setRGB(0, 0, 0))
++  standing.add(haze)
++  const hazeAt = Array.from({ length: H.lake }, (_, i) => onSeam(hash(seed, i, 80)))
+ 
+   const m4 = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3(), turn = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1)
+   // What stands leans as the pillars do; a point `z` over the arena's (x, y).
+@@ -335,7 +392,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+   return {
+     object: lying,
+     standing,
+-    pose(frame, s): void {
++    pose(frame, s, plumes): void {
+       const room = roomLightNow()
+       const t2 = (frame - CUE.STAGE2) / SCENE.fps
+       // The lake stands under the floor once the lava is up, and rises with it.
+@@ -418,9 +475,12 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+       if (ash.visible) {
+         ashStuff.uniforms.uDim!.value = roomDimNow()
+         ashStuff.uniforms.uTime!.value = t2
++        const each = A.count / A.columns
+         for (let i = 0; i < A.count; i++) {
+-          const life = A.life * (0.7 + 0.6 * hash(seed, i, 71))
+-          const phase = hash(seed, i, 72) * life
++          // One of its column's puffs, evenly after one another, so the column stands unbroken.
++          const column = i % A.columns, rung = Math.floor(i / A.columns)
++          const life = A.life * (0.85 + 0.3 * hash(seed, column, 71))
++          const phase = ((rung + 0.5 * hash(seed, i, 72)) / each) * life
+           const lap = Math.floor((t2 - phase) / life)
+           const age = t2 - phase - lap * life
+           if (t2 <= phase) {
+@@ -429,22 +489,51 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+             continue
+           }
+           const h1 = hash(seed, i, 73 + lap), h2 = hash(seed, i, 74 + lap)
+-          const p = ashAt[(i + lap * 11) % A.count]!
+-          const z = 20 + A.rise * age * (0.7 + 0.6 * h1)
+-          const x = p.x + (h1 - 0.5) * 120 + 30 * age + 20 * Math.sin(age * 0.9 + h2 * 6)
+-          const y = p.y + (h2 - 0.5) * 120 + 8 * age
++          const p = ashAt[column]!
++          const up = age / life
++          const z = 12 + A.rise * age
++          // Thin and upright at the foot; the wind bends it over as it climbs.
++          const x = p.x + (h1 - 0.5) * 2 * A.off * (1 + 2 * up) + A.wind * up * up + 9 * Math.sin(age * 1.3 + column * 2.1)
++          const y = p.y + (h2 - 0.5) * 2 * A.off * (1 + 2 * up) + 0.25 * A.wind * up * up
+           where(wx(x), wy(y), z, at)
+-          const r = A.size[0] + (A.size[1] - A.size[0]) * smooth(age / life) * (0.7 + 0.5 * h2)
+-          size.set(r, r, r * 0.85)
++          const r = (A.size[0] + (A.size[1] - A.size[0]) * smooth(up)) * (0.8 + 0.4 * h2)
++          size.set(r, r, r * 1.15)
+           turn.setFromAxisAngle(zAxis, h1 * 6 + age * 0.25)
+           m4.compose(at, turn, size)
+           ash.setMatrixAt(i, m4)
+-          const thick = smooth(age / 0.6) * Math.pow(1 - age / life, 1.1) * clamp01(s.spill * 2.2) * 0.85
+-          ash.setColorAt(i, tint.setRGB(thick, Math.exp(-z / 260) * (1 - 0.6 * s.cool), h2))
++          // Dark and thick at the foot, thinner all the way up, gone at the top.
++          const thick = smooth(age / 0.2) * Math.pow(1 - up, 1.25) * clamp01(s.spill * 2.2) * 1.15
++          ash.setColorAt(i, tint.setRGB(thick, 0.3 * Math.exp(-z / 70) * (1 - 0.6 * s.cool), h2))
+         }
+         ash.instanceMatrix.needsUpdate = true
+         if (ash.instanceColor) ash.instanceColor.needsUpdate = true
+       }
++      // The heat over the lake once it spills, and over every jet that stands.
++      const hot = clamp01(s.spill * 2) * (1 - 0.6 * s.cool) * (0.5 + 0.5 * room)
++      haze.visible = hot > 0.01 || (plumes?.length ?? 0) > 0
++      if (haze.visible) {
++        hazeStuff.uniforms.uTime!.value = t2
++        for (let i = 0; i < H.lake + H.jets; i++) {
++          const own = hash(seed, i, 81), plume = i >= H.lake ? plumes?.[i - H.lake] : undefined
++          const strong = i < H.lake ? hot : plume ? 1 : 0
++          if (strong <= 0) {
++            m4.makeScale(0, 0, 0)
++            haze.setMatrixAt(i, m4)
++            continue
++          }
++          const p = plume ?? hazeAt[i]!
++          const wide = plume ? plume.wide * 3.2 : H.wide[0] + (H.wide[1] - H.wide[0]) * own
++          const tall = plume ? plume.tall * 0.75 : H.tall[0] + (H.tall[1] - H.tall[0]) * hash(seed, i, 82)
++          where(wx(p.x), wy(p.y), plume ? plume.tall * 0.6 : tall * 0.45, at)
++          size.set(wide, wide, tall)
++          turn.setFromAxisAngle(zAxis, own * 6)
++          m4.compose(at, turn, size)
++          haze.setMatrixAt(i, m4)
++          haze.setColorAt(i, tint.setRGB(H.strong * strong * (0.75 + 0.25 * Math.sin(t2 * 3.1 + own * 40)), 0, own))
++        }
++        haze.instanceMatrix.needsUpdate = true
++        if (haze.instanceColor) haze.instanceColor.needsUpdate = true
++      }
+     },
+     dispose(): void {
+       lakeGeo.dispose()
+@@ -456,6 +545,8 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+       embers.geometry.dispose()
+       emberStuff.dispose()
+       ash.geometry.dispose()
++      haze.geometry.dispose()
++      hazeStuff.dispose()
+       ashStuff.dispose()
+     }
+   }
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index f1bd33f6..d9e23650 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -1051,7 +1051,7 @@ export function makeLava(seed: number): Lava {
+     u.uCool!.value = s.cool
+     u.uRoom!.value = room
+     u.uGlow!.value = s.glow
+-    fire.pose(frame, s)
++    fire.pose(frame, s, list.map((g) => ({ x: g.x, y: g.y, tall: g.height * geyserUp(g, frame), wide: g.width })).filter((q) => q.tall > 60).slice(0, 5))
+     // The light from below, for whatever says it is underlit.
+     lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room)
+     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.

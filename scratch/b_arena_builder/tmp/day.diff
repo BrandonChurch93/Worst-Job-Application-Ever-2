@@ -1,0 +1,286 @@
+diff --git a/src/arena/lava/fire.ts b/src/arena/lava/fire.ts
+index 828d30e8..43fb7785 100644
+--- a/src/arena/lava/fire.ts
++++ b/src/arena/lava/fire.ts
+@@ -8,7 +8,7 @@ import { ARENA, EYE, PAGE, SEAMS } from '../layout'
+ import { KEEP, nearStand } from '../clear'
+ import { roomDimNow, roomLightNow } from '../roomlight'
+ import { SLAB, slabAt, slabCarry } from './slabs'
+-import { FLARE_GLSL, LAVA_DULL, flareAtPlace, lavaCutAt, flareUniforms, lavaBeamK, lavaBeamLine, lavaSurge } from './under'
++import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, flareAtPlace, lavaCutAt, flareUniforms, lavaBeamK, lavaBeamLine, lavaDay, lavaSurge } from './under'
+ 
+ // Every number of it. Places in page px, times in seconds.
+ export const FIRE = {
+@@ -316,7 +316,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+   const scorchStuff = new THREE.ShaderMaterial({
+     uniforms: {
+       uSlab: { value: slabNow }, uFront: { value: 0 }, uMid: { value: new THREE.Vector2(wx(R.x), wy(R.y)) }, uTo: { value: R.to }, uDark: { value: R.scorch }, uGlow: { value: R.smoulder },
+-      uRoom: { value: 0 }, uTime: { value: 0 }, uPage: { value: new THREE.Vector2(PAGE.w / 2, PAGE.h / 2) },
++      uRoom: { value: 0 }, uTime: { value: 0 }, uPage: { value: new THREE.Vector2(PAGE.w / 2, PAGE.h / 2) }, uDay: lavaDay,
+       uSlot: { value: new THREE.Vector4(wx(ARENA.slot.x), wy(ARENA.slot.y), ARENA.slot.w / 2 + 6, ARENA.slot.h / 2 + 6) }
+     },
+     vertexShader: /* glsl */ `
+@@ -331,7 +331,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+         gl_Position = projectionMatrix * modelViewMatrix * vec4( on.xy, on.z + 0.9, 1.0 );
+       }`,
+     fragmentShader: /* glsl */ `
+-      uniform float uFront, uTo, uDark, uGlow, uRoom, uTime;
++      uniform float uFront, uTo, uDark, uGlow, uRoom, uTime, uDay;
+       uniform vec2 uMid, uPage;
+       uniform vec4 uSlot;
+       varying vec2 vAt;
+@@ -353,7 +353,8 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+         float soot = smoothstep( 0.0, 40.0, behind ) * ( 0.35 + 0.65 * smoothstep( 0.25, 0.7, 0.5 * licks + 0.5 * patch_ ) ) * ( 1.0 - 0.75 * smoothstep( uTo * 0.55, uTo, r ) );
+         // What still smoulders just behind the front: small embers in the soot.
+         float hot = exp( -behind / uGlow ) * smoothstep( 0.62, 0.8, lavaNoise( vAt / 5.0 + uTime * 0.7 ) ) * smoothstep( 0.4, 0.7, patch_ );
+-        gl_FragColor = vec4( vec3( 1.6, 0.4, 0.03 ) * hot * ( 0.4 + 0.6 * uRoom ), soot * uDark );
++        // The day back: the floor is pale again; of the soot only a breath is left, and nothing of it smoulders.
++        gl_FragColor = vec4( vec3( 1.6, 0.4, 0.03 ) * hot * ( 0.4 + 0.6 * uRoom ) * ( 1.0 - uDay ), soot * uDark * mix( 1.0, ${LAVA_DAY.soot.toFixed(2)}, uDay ) );
+       }`,
+     transparent: true,
+     blending: THREE.CustomBlending,
+@@ -421,7 +422,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+   const RUNGS = 48
+   const colStuff = clearOfBar(new THREE.ShaderMaterial({
+     uniforms: {
+-      uTime: { value: 0 }, uOn: { value: 0 }, uDim: { value: 1 }, uGlow: { value: 0 },
++      uTime: { value: 0 }, uOn: { value: 0 }, uDim: { value: 1 }, uGlow: { value: 0 }, uDay: lavaDay,
+       uWide: { value: new THREE.Vector2(C.wide[0], C.wide[1]) }, uNear: { value: new THREE.Vector2(C.near[0], C.near[1]) },
+       uBoss: { value: new THREE.Vector3() }, uBossR: { value: C.boss }, uSway: { value: C.sway },
+       uArrow: { value: new THREE.Vector3() }, uArrowR: { value: 0 },
+@@ -504,7 +505,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+         vArrowBefore = 1.0 - smoothstep( 0.0, ${C.arrowBehind.toFixed(1)}, ( - c.z ) - ( - ar.z ) );
+       }`,
+     fragmentShader: /* glsl */ `
+-      uniform float uTime, uOn, uDim, uGlow;
++      uniform float uTime, uOn, uDim, uGlow, uDay;
+       uniform vec4 uLook;
+       varying vec3 vRib;
+       varying float vNear;
+@@ -552,6 +553,8 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+         // The lava lights its foot from below over the first fifth of its height: the underside of every billow.
+         float foot = 1.0 - smoothstep( 0.0, ${C.lit.toFixed(3)}, up );
+         c += vec3( 1.5, 0.42, 0.05 ) * uGlow * ( foot * foot * ( 0.3 + 0.8 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.2, 1.0, rim ) ) + 0.24 * exp( - up * 3.0 ) * smoothstep( 0.35, 0.9, under ) );
++        // The day back: the columns thin out and are gone when the room has cleared.
++        a *= 1.0 - uDay;
+         gl_FragColor = vec4( c * a, a );
+       }`,
+     transparent: true,
+@@ -612,8 +615,10 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+       const room = roomLightNow()
+       const t2 = (frame - CUE.STAGE2) / SCENE.fps
+       // The lake stands under the floor once the lava is up, and rises with it.
+-      lake.visible = s.fill > 0.55
+-      lake.position.z = -ARENA.seamDepth + (ARENA.seamDepth - FIRE.lake.under) * smooth((s.fill - 0.55) / 0.45)
++      // The day back: the lake sinks under the floor again and is gone by a share of the day; the floor's own bed shows in every gap.
++      const sinks = smooth(lavaDay.value / LAVA_DAY.lake)
++      lake.visible = s.fill > 0.55 && sinks < 1
++      lake.position.z = -ARENA.seamDepth + (ARENA.seamDepth - FIRE.lake.under) * smooth((s.fill - 0.55) / 0.45) * (1 - sinks)
+       lakeStuff.uniforms.uTime!.value = t2
+       lakeStuff.uniforms.uRoom!.value = room
+       lakeStuff.uniforms.uCool!.value = s.cool
+@@ -637,7 +642,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+           // The ring of dust bends what burns; it lights nothing.
+           const kick = Math.max(g.seam ? fl.ring : 0, g.seam ? fl.surge : 0, fl.beam)
+           const more = Math.max(g.seam ? f.roar * fl.ring : 0, g.seam ? f.pulse * fl.surge : 0, f.blast * fl.beam)
+-          const burn = Math.max(t2 > 0 ? ringAt(frame, g.r, g.stays) : 0, kick) * (1 - LAVA_DULL * s.cool) * lavaCutAt(wx(g.x), wy(g.y))
++          const burn = Math.max(t2 > 0 ? ringAt(frame, g.r, g.stays) : 0, kick) * (1 - LAVA_DULL * s.cool) * (1 - lavaDay.value) * lavaCutAt(wx(g.x), wy(g.y))
+           if (burn < f.out || (g.kept && frame >= CUE.DOWN)) {
+             m4.makeScale(0, 0, 0)
+             flames.setMatrixAt(g.id, m4)
+@@ -666,7 +671,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+       const tr = (frame - CUE.ROUND2) / SCENE.fps
+       embers.visible = tr > 0
+       if (tr > 0) {
+-        const many = clamp01(0.25 + 0.75 * s.fill) * (1 - LAVA_DULL * s.cool)
++        const many = clamp01(0.25 + 0.75 * s.fill) * (1 - LAVA_DULL * s.cool) * (1 - lavaDay.value)
+         for (let i = 0; i < E.count; i++) {
+           const life = E.life[0] + (E.life[1] - E.life[0]) * hash(seed, i, 61)
+           const phase = hash(seed, i, 62) * life
+@@ -720,7 +725,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+           turn.setFromAxisAngle(zAxis, h1 * 6 + age * 0.25)
+           m4.compose(at, turn, size)
+           ash.setMatrixAt(i, m4)
+-          const thick = smooth(age / 0.6) * Math.pow(1 - age / life, 1.1) * clamp01(s.spill * 2.2) * 0.85
++          const thick = smooth(age / 0.6) * Math.pow(1 - age / life, 1.1) * clamp01(s.spill * 2.2) * 0.85 * (1 - lavaDay.value)
+           ash.setColorAt(i, tint.setRGB(thick, Math.exp(-z / 260) * (1 - LAVA_DULL * s.cool), h2))
+         }
+         ash.instanceMatrix.needsUpdate = true
+@@ -735,7 +740,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+         colStuff.uniforms.uBlowK!.value = C.blownBy * lavaBeamK.value.y
+         colStuff.uniforms.uOn!.value = risen
+         colStuff.uniforms.uDim!.value = roomDimNow()
+-        colStuff.uniforms.uGlow!.value = (1 - LAVA_DULL * s.cool) * (0.4 + 0.6 * room)
++        colStuff.uniforms.uGlow!.value = (1 - LAVA_DULL * s.cool) * (0.4 + 0.6 * room) * (1 - lavaDay.value)
+         if (boss) where(wx(boss.x), wy(boss.y), C.bossHigh, colStuff.uniforms.uBoss!.value as THREE.Vector3)
+         colStuff.uniforms.uBossR!.value = boss ? C.boss : 0
+         if (arrow) where(wx(arrow.x), wy(arrow.y), 20, colStuff.uniforms.uArrow!.value as THREE.Vector3)
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index 9ec9225c..0ee2e126 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -12,10 +12,10 @@ import { beamEnd, furrow, furrowScorch, joined, type Rut } from '../wounds/furro
+ import type { Emitter } from '../../real/types'
+ import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
+ import { KEEP, nearStand } from '../clear'
+-import { roomDimNow, roomLightNow } from '../roomlight'
++import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
+ import { FIRE, frontAt, makeFire } from './fire'
+ import { slabAt, slabCarry } from './slabs'
+-import { FLARE_GLSL, LAVA_DULL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
++import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+ import { woundLights } from '../wounds/lights'
+ import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
+ 
+@@ -648,9 +648,15 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         float full = smoothstep( 0.82, 1.0, uFill );
+         float edge = half_ + full * ( 2.5 + vLava.w * uSpill * ( 0.16 + 0.84 * lobe ) + crinkle ) + vSunk * ( vLava.w + 150.0 ) * ( 0.55 + 0.45 * lobe ) * step( 0.5, uLava );
+         edge = mix( edge, half_, vRaised );
++        // The day back (the Builder, 4:50 PM MT: the floor outside the cut pale as on the approved picture): what has spilt over the lips and
++        // what stands over a sunk slab draws back into its channel as the room clears, and leaves a faint stain where it lay.
++        float wet = edge;
++        edge = mix( edge, half_ + 2.5 * full * ( 1.0 - vRaised ), uDay * ( 1.0 - step( 0.5, uSunk ) ) );
+         // A sunk pool has a broken lip and spills nothing.
+         if ( uSunk > 0.0 ) edge = half_ * ( 1.0 + 0.44 * ( lavaFbm( vAt * 0.03 + 1.3 ) - 0.5 ) + 0.1 * ( lavaNoise( vAt * 0.16 ) - 0.5 ) );
+         float inside = edge - d;
++        // The day back: a pool in its hole closes over and pales until only a faint stain of it is left on the pale floor.
++        float heals = 1.0 - ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk );
+         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
+         if ( inside < 0.0 ) {
+           if ( uPass > 0.5 ) discard;
+@@ -665,9 +671,11 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+             glow = ( 0.1 * exp( -away / 12.0 ) + ( 0.1 * exp( -away / 60.0 ) + uJet * 0.3 * exp( -away / 85.0 ) ) * far * far ) * lit * ( 1.0 - 0.7 * uCool );
+             charred = 0.7 * exp( -away / 4.0 ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe );
+           }
+-          glow *= ( 1.0 - vRaised ) * keep;
++          // The day back: the lava throws no light on the floor beside it.
++          glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay );
+           charred *= ( 1.0 - vRaised ) * keep;
+-          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred );
++          charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep );
++          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred * heals );
+           if ( gl_FragColor.a + glow < 0.004 ) discard;
+           return;
+         }
+@@ -676,8 +684,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+           float down = inside / max( vWall.x, 1.0 );
+           float course = lavaFbm( vec2( vLava.y * 0.05, down * 3.0 + 2.0 ) );
+           vec3 wall = mix( vec3( 0.04, 0.03, 0.027 ), vec3( 0.17, 0.085, 0.05 ), course ) * ( 1.0 - 0.5 * uRoom );
+-          wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep;
+-          gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 );
++          wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep * ( 1.0 - uDay );
++          gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 ) * heals;
+           return;
+         }
+         // 0 at the edge, 1 over the channel.
+@@ -758,9 +766,15 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         c += vec3( 0.17, 0.15, 0.14 ) * rim * full * facing * ( 1.0 - 0.6 * uRoom ) * smoothstep( 0.0, 1.5, inside );
+         // The crust is rough: a grain on the dark plates.
+         c *= 1.0 + ( lavaHash( floor( q * 1.3 ) ) - 0.5 ) * 0.5 * step( heat, 0.3 );
++        // The day back: the crust is seen by daylight, dry and dark grey, each plate its own; and down the middle of its channel one
++        // thin seam still glows orange (the approved picture's seams). Not in the band beside the cut, and not in a round body.
++        c += vec3( 0.03, 0.029, 0.03 ) * ( 0.5 + 1.0 * id ) * ( 1.0 - 0.6 * crack ) * uDay * uLava;
++        float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
++        float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
++        c = mix( c, vec3( 1.0, 0.4, 0.05 ) * ( 0.82 + 0.18 * swirl ) + vec3( 0.0, 0.16, 0.05 ) * seamDay * seamDay, ${LAVA_DAY.bright.toFixed(2)} * seamDay );
+         float cover = uPass > 0.5 ? smoothstep( 2.0, 8.0, inside ) : 1.0;
+         // What has spilt over the lips is gone from the band beside the cut: the floor shows. In its channel it stays, cold.
+-        cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) );
++        cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) ) * heals;
+         gl_FragColor = vec4( c * cover, cover );
+       }`,
+     transparent: true,
+@@ -1594,6 +1608,8 @@ export function makeLava(seed: number): Lava {
+     // From the fall to the press the button and its word stay clear of all that flies and stands.
+     keepButtonClear(root, frame !== null && frame >= CUE.DOWN && button ? button : null)
+     lavaFill.value = frame === null ? 0 : 1 + (UNDER.fillAtDusk - 1) * roomLightNow()
++    // The day that comes back once the beam is gone: the lava's light, fire and smoke die down with it.
++    lavaDay.value = frame === null ? 0 : roomDayNow()
+     lavaUnder.value = 0
+     lavaDull.value = 0
+     lavaSoot.value.z = 0
+@@ -1727,7 +1743,7 @@ export function makeLava(seed: number): Lava {
+     }
+     fire.pose(frame, s, boss, arrowAt(frame))
+     // The light from below, for whatever says it is underlit.
+-    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - LAVA.dull * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift)
++    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - LAVA.dull * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift) * (1 - lavaDay.value)
+     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
+     lavaDull.value = room * Math.min(1, lavaUnder.value * 14)
+     lavaSoot.value.set(wx(FIRE.ring.x), wy(FIRE.ring.y), frame >= CUE.STAGE2 ? Math.min(FIRE.ring.to, frontAt(frame)) : 0)
+@@ -1740,7 +1756,7 @@ export function makeLava(seed: number): Lava {
+       jet.mesh.visible = jet.glow.visible = up > 0.01
+       // The light on the floor round its foot: with the jet, flickering, and a little of it stays while the pool is hot.
+       const F = LAVA.geyser.floor
+-      const lit = t > 0 ? (F.day + (F.dusk - F.day) * room) * Math.min(1, up * 1.15 + 0.12) * (1 - LAVA.dull * s.cool) * lavaCutAt(wx(g.x), wy(g.y)) * (0.88 + 0.12 * Math.sin(time * 31 + g.x) * Math.sin(time * 17.3 + g.y)) : 0
++      const lit = t > 0 ? (1 - lavaDay.value) * (F.day + (F.dusk - F.day) * room) * Math.min(1, up * 1.15 + 0.12) * (1 - LAVA.dull * s.cool) * lavaCutAt(wx(g.x), wy(g.y)) * (0.88 + 0.12 * Math.sin(time * 31 + g.x) * Math.sin(time * 17.3 + g.y)) : 0
+       const far = Math.max(F.least, g.height * F.reach) * (0.7 + 0.3 * Math.min(1, up))
+       at.set(wx(g.x), wy(g.y), 0)
+       size.set(far, far, 1)
+@@ -1763,7 +1779,7 @@ export function makeLava(seed: number): Lava {
+         jet.stuff.uniforms.uTime!.value = jet.glowStuff.uniforms.uTime!.value = time
+         jet.stuff.uniforms.uUp!.value = jet.glowStuff.uniforms.uUp!.value = up
+         jet.glowStuff.uniforms.uGlow!.value = (LAVA.geyser.glow[0] + (LAVA.geyser.glow[1] - LAVA.geyser.glow[0]) * room) * Math.min(1, up * 1.2)
+-        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool), reach: 260 + g.height * 1.4 })
++        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
+       }
+       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
+       // arcs to a ring round it. Each is read off the frame.
+@@ -1882,7 +1898,7 @@ export function makeLava(seed: number): Lava {
+         turn.setFromAxisAngle(zAxis, h1 * 6 + age * 0.4)
+         m4.compose(at, turn, size)
+         smoke.setMatrixAt(at0, m4)
+-        const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5
++        const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5 * (1 - lavaDay.value)
+         // r: how thick; g: how much of the lava's light reaches it from below; b: its own grain.
+         smoke.setColorAt(at0, tint.setRGB(alpha, 0.5 * Math.exp(-z / 170) * (0.4 + 0.6 * up) * (1 - LAVA.dull * s.cool), h2))
+       }
+@@ -1893,6 +1909,8 @@ export function makeLava(seed: number): Lava {
+     floorLit.instanceMatrix.needsUpdate = true
+     if (floorLit.instanceColor) floorLit.instanceColor.needsUpdate = true
+     if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true
++    // The day back: the blots the drops left pale with the room until a faint stain is left of each.
++    markStuff.opacity = 1 - LAVA_DAY.marks * lavaDay.value
+     marks.instanceMatrix.needsUpdate = true
+     if (marks.instanceColor) marks.instanceColor.needsUpdate = true
+     smoke.instanceMatrix.needsUpdate = true
+@@ -1901,7 +1919,7 @@ export function makeLava(seed: number): Lava {
+     smokeStuff.uniforms.uTime!.value = time
+     // The light of the lava in the seams on what stands near it.
+     if (light && s.fill > 0.05) {
+-      const power = (0.16 + 0.4 * room) * s.fill * (1 - LAVA.dull * s.cool) * (1 + 0.08 * Math.sin(time * 7.3))
++      const power = (0.16 + 0.4 * room) * s.fill * (1 - LAVA.dull * s.cool) * (1 + 0.08 * Math.sin(time * 7.3)) * (1 - lavaDay.value)
+       for (const p of inPage) light({ x: p.x, y: p.y, z: 14, colour: [1, 0.4, 0.07], power: power * 0.7 * (1 + LAVA.flare.lamp * lift), reach: 250 * (1 + 0.5 * lift) })
+     }
+   }
+diff --git a/src/arena/lava/under.ts b/src/arena/lava/under.ts
+index 13fc95f5..69a8fbb4 100644
+--- a/src/arena/lava/under.ts
++++ b/src/arena/lava/under.ts
+@@ -40,8 +40,16 @@ export function lavaCutAt(x: number, y: number): number {
+   const t = Math.min(1, Math.max(0, (Math.hypot(x - l.x - ex * u, y - l.y - ey * u) - k.x) / Math.max(1, k.y - k.x)))
+   return 1 - k.z * (1 - t * t * (3 - 2 * t))
+ }
+-// What a stuff of lava needs to flare by all three, and to leave the band beside the cut.
+-export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK, uCutLine: lavaCutLine, uCutK: lavaCutK })
++// The day comes back once the beam is gone (the sky's own value, 0 in the dark room to 1 when the room has cleared; the Builder, about
++// 4:05 PM MT: the lava's light and fire die down as the day comes back, and the far ground is pale). Set by the lava at every film frame,
++// 0 outside the film.
++export const lavaDay = { value: 0 }
++// What the day leaves of each: of the soot the fire's front left on the floor, and how wide the one seam that still glows down the middle
++// of a channel is (as a share of the channel's half width) and how bright; how dark the stain is that drawn-back lava leaves on the floor;
++// and by which share of the day the lake under the floor has sunk out of sight; and how much of a pool in its hole and of a drop's blot the full day takes away.
++export const LAVA_DAY = { soot: 0.15, seam: 0.34, bright: 0.92, stain: 0.12, lake: 0.6, pool: 0.86, marks: 0.88 } as const
++// What a stuff of lava needs to flare by all three, to leave the band beside the cut, and to be seen by the day that comes back.
++export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK, uCutLine: lavaCutLine, uCutK: lavaCutK, uDay: lavaDay })
+ // The rings of dust that run out from the arrow's feet now (the room's own measure): what they pass bends away from him.
+ let waveList: { x: number; y: number; r: number; k: number }[] = []
+ let waveBand = 1
+@@ -83,6 +91,7 @@ uniform vec4 uBeamLine;
+ uniform vec2 uBeamK;
+ uniform vec4 uCutLine;
+ uniform vec3 uCutK;
++uniform float uDay;
+ // How much of the lava is left here by the band beside the finishing cut: 1 outside it, 0 inside it once it has come.
+ float lavaCut( vec2 at ) {
+   if ( uCutK.z <= 0.0 ) return 1.0;

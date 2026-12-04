@@ -1,0 +1,38 @@
+{
+  "what": {
+    "seq": "film"
+  },
+  "engineHash": "7a570baa61f94844",
+  "sharedHash": "9683240e8eb94f56",
+  "pageHashes": {
+    "boss": "0110d57306554d32"
+  },
+  "format": "hd",
+  "tier": "final",
+  "assets": "full",
+  "diagnostic": "beauty",
+  "browser": "159.0.8154.6",
+  "machine": {
+    "host": "space-sandbox",
+    "cores": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz",
+    "memoryMb": 7957,
+    "platform": "linux 6.1.155",
+    "node": "v20.20.2"
+  },
+  "first": 9135,
+  "last": 9135,
+  "step": 1,
+  "frames": 1,
+  "files": [
+    "frame-009135-hd-final.png"
+  ],
+  "wrote": 1,
+  "kept": 0,
+  "renderSeconds": 497.81,
+  "secondsAFrame": 497.739,
+  "standIns": [],
+  "problems": [
+    "warning: CASTER 598,438 boss 829,544"
+  ]
+}

@@ -1,0 +1,118 @@
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index ad68e784..70650fdc 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -18 +18 @@ import { slabAt, slabCarry } from './slabs'
+-import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
++import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, LAVA_RIVER, LAVA_RIVER_GLSL, fillNear, lavaBounceK, lavaBounceLine, lavaRiverWay, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+@@ -66 +66,5 @@ export const LAVA = {
+-    wave: { out: 1.9, crest: 150, trail: 60, back: 0.24, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [38, 92] as readonly [number, number], skirt: 0.4, dust: 0.95, lip: [16, 30] as readonly [number, number], lipGlow: 0.9, tear: 6, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
++    // `wall`: the wall of dust on its front, this high as it leaves and at its end (px): over a low lens's own height, so that its top
++    // stands against what is behind it (the Builder, 12:32 AM MT Dec 1). `wallNear`: its height in the picture, as a share of half
++    // the picture's height, at which a stretch of it begins to thin and at which it is gone, so that it passes the lens as dust and
++    // never as a sheet over it. `foot`: how high its hot line and the warm light on its dust reach over the floor (px), however tall it stands.
++    wave: { out: 1.9, crest: 150, trail: 60, back: 0.24, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [66, 132] as readonly [number, number], wallNear: [0.5, 0.85] as readonly [number, number], foot: [24, 44] as readonly [number, number], skirt: 0.4, dust: 0.95, lip: [16, 30] as readonly [number, number], lipGlow: 0.9, tear: 6, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
+@@ -80 +84 @@ export const LAVA = {
+-  bounce: { power: 0.21, reach: 300, within: 320, z: 9, toward: 38, drift: 34, period: 6.5, glow: 1.6 },
++  bounce: { power: 0.21, reach: 300, within: 320, z: 9, toward: 15, drift: 34, period: 6.5, glow: 1.6 },
+@@ -92,2 +96,5 @@ export const LAVA = {
+-  // so that none of it goes toward white.
+-  river: { from: [0.5, 0.76] as readonly [number, number], speed: 64, threads: 1.7, raft: [8, 19] as readonly [number, number], rafts: 0.42, bits: [3.2, 7.5, 0.2] as readonly [number, number, number], shelf: [0.14, 0.42] as readonly [number, number], thread: 0.42, melt: [0.5, 0.3] as readonly [number, number], most: 0.86 },
++  // so that none of it goes toward white. `band`: its light on the floor along each bank (the Builder, 1:27 AM MT Dec 1: a band along
++  // the bank, strongest beside the bright thread and dimmer beside the rafts, moving with them; not one soft round patch): how strong
++  // and over how many px it falls to about a third, close under the lip (where single rafts tell: `raft` is how much of it a raft that
++  // rides along that bank takes away), a little way out, and far out.
++  river: { from: [0.5, 0.76] as readonly [number, number], speed: LAVA_RIVER.speed, threads: 1.7, band: { lip: [0.42, 11], mid: [0.2, 30], out: [0.035, 90], raft: 0.62 }, raft: [10, 23] as readonly [number, number], rafts: 0.42, bits: [3.2, 7.5, 0.2] as readonly [number, number, number], shelf: [0.14, 0.42] as readonly [number, number], thread: LAVA_RIVER.thread, melt: [0.5, 0.3] as readonly [number, number], most: 0.86 },
+@@ -162 +169,6 @@ export const GEYSERS = {
+-    sizes: [0.5, 1, 0.42] as readonly number[], after: [3, 1, 6] as readonly number[] },
++    sizes: [0.5, 1, 0.42] as readonly number[], after: [3, 1, 6] as readonly number[],
++    // One of them (by its place in that order) stands where both of the film's lenses of the slam hold it, the low one before the
++    // cut and the one from above after it: at this share of this seam (the Builder, 1:27 AM MT Dec 1). The others stay on the
++    // seams nearest the crater, where the low lens sees them. The one place to move it. `wide`: its width, of the width its size
++    // gives it: it stands nearer both lenses than the others, and a jet that stands wide in the picture goes down (JET_NEAR).
++    held: { jet: 2, seam: 'o.l1', share: 0.3, wide: 0.6 } },
+@@ -252 +264 @@ export function geysers(): Geyser[] {
+-  const add = (why: Why, n: number, at: Pt, event: number, o: { jet: number; height: readonly number[]; width: number }, size = 1, after: number | null = null): boolean => {
++  const add = (why: Why, n: number, at: Pt, event: number, o: { jet: number; height: readonly number[]; width: number }, size = 1, after: number | null = null, wide = 1): boolean => {
+@@ -268 +280 @@ export function geysers(): Geyser[] {
+-            width: o.width * (0.5 + 0.5 * size)
++            width: o.width * (0.5 + 0.5 * size) * wide
+@@ -291 +303,2 @@ export function geysers(): Geyser[] {
+-      if (have < GEYSERS.slam.count) add('slam', k, near.at, b.frame, GEYSERS.slam, GEYSERS.slam.sizes[have] ?? 0.5, GEYSERS.slam.after[have] ?? null)
++      const held = GEYSERS.slam.held
++      if (have < GEYSERS.slam.count) add('slam', k, have === held.jet ? onSeam(held.seam, held.share) : near.at, b.frame, GEYSERS.slam, GEYSERS.slam.sizes[have] ?? 0.5, GEYSERS.slam.after[have] ?? null, have === held.jet ? held.wide : 1)
+@@ -683,0 +697 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
++      ${LAVA_RIVER_GLSL}
+@@ -728,0 +743,18 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
++          // The river's own light on the floor along its bank: a band, not a round patch. Strongest beside the open melt and the bright
++          // thread, dim beside a crowd of rafts; close under the lip the single rafts that ride along this bank tell, and the still shelf
++          // of crust there, where it is wide, keeps the light off the lip. It drifts down the bank with the rafts.
++          float riverF = smoothstep( ${LAVA.river.from[0].toFixed(2)}, ${LAVA.river.from[1].toFixed(2)}, vFill ) * ( 1.0 - smoothstep( 0.84, 0.96, uFill ) ) * ( 1.0 - uRound ) * ( 1.0 - step( 0.5, uSunk ) ) * ( 1.0 - vSunk ) * uLava;
++          if ( riverF > 0.0 ) {
++            float sideF = vLava.x < 0.0 ? -1.0 : 1.0;
++            float goF = vLava.y - ${LAVA.river.speed.toFixed(1)} * uTime;
++            float wideF = lavaRiverLight( vLava.y, sideF, uTime );
++            float crowdF = lavaRiverCrowd( goF );
++            float idF, idG;
++            lavaPlates( vec2( sideF * 0.55 * half_ / ${LAVA.river.raft[0].toFixed(1)}, ( goF - 4.5 ) / ${LAVA.river.raft[1].toFixed(1)} ), idF );
++            lavaPlates( vec2( sideF * 0.55 * half_ / ${LAVA.river.raft[0].toFixed(1)}, ( goF + 4.5 ) / ${LAVA.river.raft[1].toFixed(1)} ), idG );
++            float cut = 1.0 - ${LAVA.river.rafts.toFixed(2)} - 0.6 * ( crowdF - 0.5 );
++            float raftF = 0.5 * ( step( cut, idF ) + step( cut, idG ) );
++            float shelfF = lavaFbm( vec2( vLava.y * 0.028, 3.0 + 9.0 * step( 0.0, vLava.x ) ) );
++            float closeF = ( 1.0 - ${LAVA.river.band.raft.toFixed(2)} * raftF ) * ( 1.3 - 0.75 * shelfF );
++            glow += riverF * wideF * lit * ( 1.0 - 0.7 * uCool ) * ( ${LAVA.river.band.lip[0].toFixed(3)} * closeF * exp( -away / ${LAVA.river.band.lip[1].toFixed(1)} ) + ( 0.4 + 0.6 * vEnd ) * ( ${LAVA.river.band.mid[0].toFixed(3)} * exp( -away / ${LAVA.river.band.mid[1].toFixed(1)} ) + ${LAVA.river.band.out[0].toFixed(3)} * far * exp( -away / ${LAVA.river.band.out[1].toFixed(1)} ) ) );
++          }
+@@ -828 +860 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+-          float thread = ${LAVA.river.thread.toFixed(2)} * ( 2.0 * lavaNoise( vec2( way * 0.007, vLava.z * 3.1 + 2.0 ) ) - 1.0 );
++          float thread = ${LAVA.river.thread.toFixed(2)} * lavaRiverThread( way );
+@@ -846,3 +878,3 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+-          float crowd = lavaNoise( vec2( go * 0.0065, 4.0 ) );
+-          float raft = step( 1.0 - ${LAVA.river.rafts.toFixed(2)} - 0.6 * ( crowd - 0.5 ), idR ) * smoothstep( 0.9, 2.1, gR - 1.2 * lavaNoise( vec2( go * 0.21, vLava.x * 0.5 ) ) );
+-          float heatR = 0.015 + 0.035 * idR + 0.24 * exp( - max( gR - 2.1, 0.0 ) / 0.55 );
++          float crowd = lavaRiverCrowd( go );
++          float raft = step( 1.0 - ${LAVA.river.rafts.toFixed(2)} - 0.6 * ( crowd - 0.5 ), idR ) * smoothstep( 0.7, 1.7, gR - 1.0 * lavaNoise( vec2( go * 0.21, vLava.x * 0.5 ) ) );
++          float heatR = 0.015 + 0.035 * idR + 0.24 * exp( - max( gR - 1.7, 0.0 ) / 0.55 );
+@@ -855 +887 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+-          float swell = lavaNoise( vec2( way * 0.009 - uTime * 0.27, 7.0 ) );
++          float swell = lavaRiverSwell( way, uTime );
+@@ -1375 +1407 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-      varying float vKeep;
++      varying float vKeep, vTall;
+@@ -1380,0 +1413 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
++        vTall = tall;
+@@ -1393 +1426 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-        vKeep = ( 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between ) * ( 1.0 - smoothstep( 0.22, 0.55, share ) ) * aCarry.w;
++        vKeep = ( 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between ) * ( 1.0 - smoothstep( ${W.wallNear[0].toFixed(2)}, ${W.wallNear[1].toFixed(2)}, share ) ) * aCarry.w;
+@@ -1400 +1433 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-      varying float vKeep;
++      varying float vKeep, vTall;
+@@ -1404,0 +1438,2 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
++        // How high over the floor, px.
++        float h = up * vTall;
+@@ -1408,4 +1443,3 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-        float top = 0.42 + 0.55 * big;
+-        // (Soft over a third of its height: a top cut clean stands as a sheet with an edge when the lens is beside it.)
+-        float body = 1.0 - smoothstep( top - 0.36, top, up + 0.2 * ( fine - 0.5 ) );
+-        body *= body;
++        float top = 0.56 + 0.42 * big;
++        // (Soft over a part of its height: a top cut clean stands as a sheet with an edge when the lens is beside it.)
++        float body = 1.0 - smoothstep( top - 0.2, top, up + 0.26 * ( fine - 0.5 ) );
+@@ -1415,3 +1449,7 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-        vec3 c = mix( vec3( 0.075, 0.055, 0.04 ), vec3( 0.58, 0.48, 0.37 ), smoothstep( 0.25, 1.0, rise ) * ( 0.55 + 0.45 * fine ) ) * ( 0.45 + 0.55 * uDim );
+-        // Sparks and heat at its foot, where it tears along the floor.
+-        vec3 hot = vec3( 3.4, 1.5, 0.26 ) * pow( 1.0 - clamp( up / 0.55, 0.0, 1.0 ), 2.2 ) * ( 0.45 + 0.55 * lavaFbm( vec2( arc / 14.0, uTime * 4.0 ) ) ) * shown;
++        // Billows: rounded bodies side by side, pale where their tops catch the light and dark in the folds between them.
++        float lobe = lavaFbm( vec2( arc / 34.0 + uSeed * 1.3, up * 1.7 - uTime * 0.7 ) );
++        vec3 c = mix( vec3( 0.075, 0.055, 0.04 ), vec3( 0.6, 0.51, 0.41 ), smoothstep( 0.2, 0.95, rise ) * ( 0.3 + 0.7 * smoothstep( 0.3, 0.72, lobe ) ) * ( 0.7 + 0.3 * fine ) ) * ( 0.45 + 0.55 * uDim );
++        // Lit from below by the fire it runs on: warm low down, gone within a short height (px), so that the wall stays dust and not a band of light.
++        c += vec3( 0.7, 0.27, 0.05 ) * exp( - h / ${W.foot[1].toFixed(1)} ) * ( 0.45 + 0.55 * lobe );
++        // Sparks and heat at its foot, where it tears along the floor: a low line (px), however tall the wall stands.
++        vec3 hot = vec3( 3.4, 1.5, 0.26 ) * pow( 1.0 - clamp( h / ${W.foot[0].toFixed(1)}, 0.0, 1.0 ), 2.2 ) * ( 0.45 + 0.55 * lavaFbm( vec2( arc / 14.0, uTime * 4.0 ) ) ) * shown;
+@@ -2262 +2300,3 @@ export function makeLava(seed: number): Lava {
+-        // It stands on his side of the channel, a little over the floor: the far lip is not the nearest thing to it.
++        // It stands on his side of the channel, a little over the floor and close by the lip: what it leaves on the floor lies in the river's
++        // own band there and is no patch of its own out on the floor (the Builder, 1:27 AM MT Dec 1: not one soft round patch). The floor's
++        // light is the river's band, drawn with the lava itself; the lamp is for what stands beside the channel.
+@@ -2271,0 +2312,2 @@ export function makeLava(seed: number): Lava {
++        const long = SEAMS[near.seam]!.length
++        lavaRiverWay.value.set(Math.min(long, Math.max(0, mid - LAVA_BOUNCE.stretch / 2)), Math.min(long, Math.max(0, mid + LAVA_BOUNCE.stretch / 2)), time)

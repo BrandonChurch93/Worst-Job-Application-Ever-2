@@ -1,0 +1,1 @@
+cd /tmp/c8s-j15 && python3 /tmp/strikerim3.py /tmp/c8s-j15 && git diff src/arena/lava/fire.ts > /tmp/strike-fire.diff && echo "$(date -u +%H:%M:%SZ) strike ON (laid anew) $(git diff --stat src/arena/lava/fire.ts | tail -1)" >> /tmp/tree.state

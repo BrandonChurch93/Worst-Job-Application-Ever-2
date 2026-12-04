@@ -1,0 +1,77 @@
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index 16ab9532..d789539c 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -101,0 +102,6 @@ export const LAVA = {
++  // The melt (the Builder: the flat faces beside the heaved slab at 9135; the sheet critic, sheet 60: taken as a step).
++  // Open melt: rafts of skin this wide (arena units), the tears between them this wide [at a cold place, more at a vent],
++  // a raft whose number is over `bare` has gone under, a raft's edge glows over `edge` units, and the whole fades in between these
++  // two scales of the lens (screen px to an arena unit).
++  // Under the roar's flare a raft glows at `blown` and takes this share (`dim`) of the flare's own light.
++  melt: { raft: 22, tear: [1, 2] as readonly [number, number], bare: 0.7, edge: 3, from: [0.35, 0.7] as readonly [number, number], blown: 0.14, dim: 0.2 },
+@@ -728,0 +752,12 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
++      // The skin on open melt (LAVA.melt): 1 in a tear between two rafts and where a raft has gone under, 0 on a raft; raftHeat is
++      // how hot a raft is there, a dark middle and an edge that glows.
++      float lavaRafts( vec2 qp, vec2 q, float vent, float swirl, out float raftHeat ) {
++        float idO;
++        float gO = lavaPlates( qp / ${LAVA.melt.raft.toFixed(1)} + 51.0, idO ) * ${LAVA.melt.raft.toFixed(1)};
++        float skinO = lavaFbm( q * 0.22 + 5.0 );
++        float tearO = ( ${LAVA.melt.tear[0].toFixed(2)} + ${LAVA.melt.tear[1].toFixed(2)} * vent ) * ( 0.5 + skinO );
++        float crackO = 1.0 - smoothstep( tearO * 0.45, tearO, gO );
++        float bareO = smoothstep( ${LAVA.melt.bare.toFixed(2)}, ${(LAVA.melt.bare + 0.1).toFixed(2)}, idO + 0.5 * ( swirl - 0.5 ) );
++        raftHeat = ( 0.05 + 0.13 * idO ) * ( 0.6 + 0.8 * skinO ) + 0.42 * exp( - max( gO - tearO, 0.0 ) / ${LAVA.melt.edge.toFixed(1)} );
++        return max( crackO, bareO );
++      }
+@@ -920,0 +956,10 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
++        // Open melt is no plate of one colour: a thin skin lies on it, torn into rafts with a glowing
++        // edge, the melt bright in the tears between them, and here and there a raft has gone under and the melt lies bare (LAVA.melt).
++        // Only on the open melt: the crust, the hot line and the river stay as they are. Too far from the lens to be told apart it is left out.
++        float meltK = ( 1.0 - crust ) * ( 1.0 - smoothstep( 0.05, 0.4, line ) * core ) * uLava * ( 1.0 - uDay )
++          * smoothstep( ${LAVA.melt.from[0].toFixed(2)}, ${LAVA.melt.from[1].toFixed(2)}, 1.0 / max( 0.7071 * length( fwidth( vAt ) ), 1e-4 ) );
++        if ( meltK > 0.0 ) {
++          float raftO;
++          float openO = lavaRafts( qp, q, vent, swirl, raftO );
++          heat = mix( heat, mix( raftO, heat, openO ), meltK );
++        }
+@@ -968 +1013,5 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+-        heat = mix( heat, max( heat, 0.5 + 0.32 * swirl + 0.14 * crack ), 0.9 * flare );
++        // Blown off, the crust is not gone to a plate of one orange: what is left of it rides the melt as rafts that glow dull, and
++        // the flare burns in the tears between them.
++        float raftF = 0.0;
++        float openF = flare > 0.0 ? lavaRafts( qp, q, max( vent, 0.6 ), swirl, raftF ) : 1.0;
++        heat = mix( heat, max( heat, mix( ${LAVA.melt.blown.toFixed(2)} + raftF, 0.5 + 0.32 * swirl + 0.14 * crack, openF ) ), 0.9 * flare );
+@@ -974 +1023 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+-        c += vec3( 1.3, 0.36, 0.03 ) * flare * ( 0.45 + 0.55 * uRoom ) * keep;
++        c += vec3( 1.3, 0.36, 0.03 ) * flare * ( 0.45 + 0.55 * uRoom ) * keep * mix( ${LAVA.melt.dim.toFixed(2)}, 1.0, openF );
+diff --git a/tests/c8s-arena-lava.test.ts b/tests/c8s-arena-lava.test.ts
+index 7aa668e4..692a87a1 100644
+--- a/tests/c8s-arena-lava.test.ts
++++ b/tests/c8s-arena-lava.test.ts
+@@ -936,0 +993,27 @@ describe('the lava\'s light on a faceted stone', () => {
++
++describe('open melt and the roar\'s flare, seen near', () => {
++  it('carry rafts of crust with tears between them, not one plate of one colour', () => {
++    // The Builder: the flat faces beside the heaved slab at 9135. A crust plate is LAVA.plates[0] wide; a raft is far smaller.
++    const m = LAVA.melt
++    expect(m.raft).toBeGreaterThan(8)
++    expect(m.raft).toBeLessThan(LAVA.plates[0] / 3)
++    // A tear is thin beside its raft and wider at a vent.
++    expect(m.tear[0]).toBeGreaterThan(0)
++    expect(m.tear[0] + m.tear[1]).toBeLessThan(m.raft / 4)
++    // Some rafts have gone under, most have not.
++    expect(m.bare).toBeGreaterThan(0.5)
++    expect(m.bare).toBeLessThan(0.95)
++    // Too far from the lens to be told apart they are left out: the scales are in order.
++    expect(m.from[1]).toBeGreaterThan(m.from[0])
++    // Under the flare a raft stays darker than the melt beside it.
++    expect(m.blown).toBeLessThan(0.3)
++    expect(m.dim).toBeLessThan(0.5)
++  })
++  it('a tongue of the ring is one card where the lens looks down on it', () => {
++    // Two crossed cards seen from steeply above stand as a four-point star.
++    const s = FIRE.ring.steep
++    expect(s[0]).toBeGreaterThan(0.3)
++    expect(s[1]).toBeGreaterThan(s[0])
++    expect(s[1]).toBeLessThan(1)
++  })
++})

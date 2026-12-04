@@ -1,0 +1,1195 @@
+diff --git a/src/arena/finish.ts b/src/arena/finish.ts
+index 4217c9fe..f038e851 100644
+--- a/src/arena/finish.ts
++++ b/src/arena/finish.ts
+@@ -14,7 +14,7 @@ import { STANDS, brokenBy } from './solids'
+ import { lumpGeometry } from './wreck'
+ import { offButton } from './clear'
+ import { filmFrameNow } from '../boss/film/cues'
+-import { roomDayNow } from './roomlight'
++import { roomDayNow, roomLightNow } from './roomlight'
+ 
+ const wx = (x: number): number => x - PAGE.w / 2
+ const wy = (y: number): number => PAGE.h / 2 - y
+@@ -27,6 +27,11 @@ const APART = 0.5
+ // How long a chip flies, as a share of the blast.
+ const CHIP_FLIGHT = 0.16
+ const COLUMNS = 4
++// The film's wisps thin out as the day comes back after the boss is gone (the Builder, 3:47 AM MT Dec 1: by day they read as a hard pale cone, not as smoke).
++// day: how much of a wisp is left in full daylight; curve: the power of the room's light (1 dusk to 0 day) by which they go, so that they are thin well before the day is whole.
++// Only the film: the page's own wisps are as they were.
++export const WISP_DAY = { day: 0.12, curve: 6 } as const
++export const wispDay = (light: number): number => WISP_DAY.day + (1 - WISP_DAY.day) * Math.pow(clamp01(light), WISP_DAY.curve)
+ // Up the screen and a little to the left, as everything that stands in the picture leans.
+ const UP = Math.atan2(ARENA.lean, ARENA.leanX) - Math.PI / 2
+ 
+@@ -267,11 +272,12 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
+     // Smoke: thin columns that stand over the burn and the trench once the black is there.
+     let nSmoke = 0
+     if (burnt && share > 0.35 && job) {
++      const thin = filmFrameNow() === null ? 1 : wispDay(roomLightNow())
+       wispsOf(job.s, seed, t, clamp01((share - 0.35) / 0.4), view.last ?? null, (w) => {
+         q.setFromAxisAngle(v.set(0, 0, 1), w.turn)
+         m4.compose(v.set(wx(w.x), wy(w.y), w.z), q, sc.set(w.size, w.size * 1.9, 1))
+         smoke.setMatrixAt(nSmoke, m4)
+-        fade.setX(nSmoke++, w.thick)
++        fade.setX(nSmoke++, w.thick * thin)
+       })
+     }
+     smoke.count = nSmoke
+diff --git a/src/arena/ground.ts b/src/arena/ground.ts
+index 3131fc3f..537d5224 100644
+--- a/src/arena/ground.ts
++++ b/src/arena/ground.ts
+@@ -5,9 +5,10 @@ import { merge, outlineOf, profile, sweep, translate, type ProfilePoint } from '
+ import { crackHalf, crackTime, rnd, seamLight, seamOpen } from './change'
+ import type { SlabParts } from './lava/bodies'
+ import { LAVA_NEAR_GLSL, LAVA_WALL, lavaNear, lavaWall } from './lava/under'
+-import { ARENA, PAGE, SEAMS, SLABS, inset, type Pt, type Slab } from './layout'
++import { ARENA, CRACK_DISTANCE, PAGE, SEAMS, SLABS, inset, type Pt, type Slab } from './layout'
+ import { SCORCH } from './scorch'
+ import { PART, whole, type Steps } from '../boss/slices'
++import { filmFrameNow } from '../boss/film/cues'
+ 
+ const wx = (x: number): number => x - PAGE.w / 2
+ const wy = (y: number): number => PAGE.h / 2 - y
+@@ -384,6 +385,77 @@ function slotCracks(seed: number): { geometry: THREE.BufferGeometry; grow: Float
+   return { geometry: geometryOf(b), grow: new Float32Array(grow) }
+ }
+ 
++// Film only. The cracks that race over the page end on its edge. In the film's lens of the scene change the sky helper carries the page's
++// ground on past the page's lower edge (BEYOND.sill), and there the two cracks that end on that edge stopped in air on plain ground
++// (the Builder and the sheet critic, Dec 1, 10:10 PM MT: "the two plate lines of your floor stop in air ... They are yours to run on
++// to the foot in that lens"; the critic: "they run on to the frame's edge or taper out"). So each of them runs on past the edge,
++// swaying as the seams do, and thins to nothing over its last stretch: it never ends blunt.
++// The critic on the first draft (Dec 1, 10:39 PM MT): "the left tail keeps its darkness and width to the frame's edge on 7668 to 7674
++// (today its last 100 px turn pale and wide)". That was the young crack behind its front: a crack is a hairline where it has just
++// passed and fattens over a quarter of a second, and close under the lens a hairline reads pale. So past the edge the front runs
++// `haste` times as fast as the crack's own law has it (it is out of the frame within a few frames), and behind the front the tail is
++// as wide as the crack is where it meets the page's edge, all the way, but for a pointed tip of `tip` seconds right behind the front.
++// `long`: how far it runs on past the edge, px along itself. `step`: px from point to point. `sway`: how far its heading swings to
++// either side, radians. `wave`: px along it from one swing to the next. `thin`: the last share of its length over which it thins to
++// nothing. `edge`: which edge of the page it serves: only the lower one, the one the lens of the scene change looks past. `lift`: px
++// over the page. `sill`: how far down past the edge the sky helper's carried ground runs (its word; BEYOND.sill): the tail ends on it.
++// `swell`: [share, px]: past the edge the tail grows wider by this share over this many px along itself and keeps it. The lens of the
++// scene change swings fastest over the ground nearest it, and a line as thin as the young crack breaks into dots in that blur (seen at
++// 7668, Dec 1); the share gives it back the darkness it has at the edge (the critic: "keeps its darkness and width to the frame's edge").
++export const CRACK_TAIL = { long: 700, step: 14, sway: 0.2, wave: 170, thin: 0.15, edge: PAGE.h, lift: 0.45, haste: 3, tip: 0.03, sill: 700, swell: [0.4, 120] } as const
++export interface CrackTail { seam: string; points: Pt[]; reached: number[]; wide: number[]; swell: number[] }
++// The tails: their points in page px, when the crack reaches each (view seconds), and how much of the crack's width each keeps (1 to 0).
++export function crackTails(seed: number): CrackTail[] {
++  const T = CRACK_TAIL
++  const out: CrackTail[] = []
++  SEAMS.forEach((seam, n) => {
++    const p = seam.points
++    const end = p[p.length - 1]!, before = p[p.length - 2]!
++    if (!seam.to.startsWith('.') || end.y !== T.edge) return
++    const d0 = CRACK_DISTANCE.get(seam.id)![p.length - 1]!
++    const t0 = crackTime(seam.id, p.length - 1)
++    // The time the crack takes to a place is the seams' own law (change.ts), carried on past the farthest point of the page.
++    const when = (d: number): number => (d0 > 0 ? t0 * Math.pow(d / d0, 0.8) : t0)
++    const heading = Math.atan2(end.y - before.y, end.x - before.x)
++    const phase = rnd(seed, 700 + n) * Math.PI * 2
++    const points: Pt[] = [{ x: end.x, y: end.y }], reached = [t0], wide = [1], swell = [1]
++    let x = end.x, y = end.y
++    const count = Math.round(T.long / T.step)
++    for (let i = 1; i <= count; i++) {
++      const along = i * T.step
++      // The swing starts at nothing, so the tail leaves the edge in the seam's own heading.
++      const turn = T.sway * (Math.sin(along / T.wave * Math.PI + phase) - Math.sin(phase)) * Math.min(1, along / T.wave)
++      x += Math.cos(heading + turn) * T.step
++      y += Math.sin(heading + turn) * T.step
++      points.push({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 })
++      reached.push(t0 + (when(d0 + along) - t0) / T.haste)
++      wide.push(Math.max(0, Math.min(1, (1 - along / T.long) / T.thin)))
++      const g = Math.min(1, along / T.swell[1])
++      swell.push(1 + T.swell[0] * g * g * (3 - 2 * g))
++    }
++    out.push({ seam: seam.id, points, reached, wide, swell })
++  })
++  return out
++}
++// Half the width of a tail at one of its points, px: nothing ahead of the front, a point right behind it, and from there back to the
++// page's edge as wide as the crack is at the edge at that moment, and wider by the swell's share farther out.
++export function crackTailHalf(t: CrackTail, i: number, time: number): number {
++  const since = time - t.reached[i]!
++  if (since < 0) return 0
++  // At the edge itself it is the crack's own end, to the digit: the point starts one step out.
++  const u = i === 0 ? 1 : Math.min(1, since / CRACK_TAIL.tip)
++  return crackHalf(time, t.reached[0]!) * u * u * (3 - 2 * u) * t.wide[i]! * t.swell[i]!
++}
++// The unit step to one side of a tail at one of its points: square to the line through its two neighbours (at the ends, to the one
++// piece there, so at the page's edge it is square to the crack's own last piece's heading as the tail leaves it).
++export function crackTailSide(p: Pt[], i: number): Pt {
++  const a = p[Math.max(0, i - 1)]!, b = p[Math.min(p.length - 1, i + 1)]!
++  const l = Math.hypot(b.x - a.x, b.y - a.y) || 1
++  return { x: -(b.y - a.y) / l, y: (b.x - a.x) / l }
++}
++// The tails are drawn in the film alone, and only while the cracks themselves are: the live page ends at its edge.
++export const crackTailsOn = (filmFrame: number | null, cracksShown: boolean): boolean => filmFrame !== null && cracksShown
++
+ export interface Ground { object: THREE.Group; wounds: Wounds; slabs: SlabParts; pose(time: number): void; dispose(): void }
+ 
+ export function* groundSteps(seed: number): Steps<Ground> {
+@@ -472,6 +544,22 @@ export function* groundSteps(seed: number): Steps<Ground> {
+   const sc = slotCracks(seed)
+   const scRest = Float32Array.from(sc.geometry.getAttribute('position').array as ArrayLike<number>)
+   const hair = new THREE.Mesh(sc.geometry, crackStuff)
++  // Film only: the tails of the cracks that end on the page's lower edge (CRACK_TAIL), in a mesh of their own, so the live page's cracks are not touched.
++  const tails = crackTails(seed)
++  let tailPoints = 0
++  for (const t of tails) tailPoints += t.points.length - 1
++  const tailPos = new Float32Array(tailPoints * 18)
++  const tailGeo = new THREE.BufferGeometry()
++  const tailAt = new THREE.BufferAttribute(tailPos, 3)
++  tailAt.setUsage(THREE.DynamicDrawUsage)
++  tailGeo.setAttribute('position', tailAt)
++  const tailMesh = new THREE.Mesh(tailGeo, crackStuff)
++  tailMesh.name = 'arena-crack-tails'
++  tailMesh.frustumCulled = false
++  // Clear of the sky helper's carried ground, which lies 0.2 over the page (BEYOND.sill.lift; its word, Dec 1: "take a height clear of mine, 0.4 or more").
++  tailMesh.position.z = CRACK_TAIL.lift
++  tailMesh.visible = false
++  root.add(tailMesh)
+   hair.frustumCulled = false
+   hair.position.z = 0.25
+   root.add(hair)
+@@ -490,6 +578,7 @@ export function* groundSteps(seed: number): Steps<Ground> {
+     if (!on) return
+     wounds.time.value = time
+     const level = seamLight(time)
++    tailMesh.visible = crackTailsOn(filmFrameNow(), cracks.visible)
+     wallStuff.color.setScalar(level * (1 - ROOM.seam * Math.min(1, wounds.cold.value)))
+     wounds.seam.value = level * Math.max(0, Math.min(1, (time - ARENA.splitAt) / (ARENA.splitTo - ARENA.splitAt)))
+     if (cracks.visible) {
+@@ -516,6 +605,25 @@ export function* groundSteps(seed: number): Steps<Ground> {
+     const hairAt = hair.geometry.getAttribute('position') as THREE.BufferAttribute
+     if (time < 0.3 || !hair.userData.full) {
+       const full = time >= 0.3
++    if (tailMesh.visible) {
++      let k = 0
++      for (const t of tails) {
++        const p = t.points
++        for (let i = 0; i < p.length - 1; i++) {
++          const a = p[i]!, b = p[i + 1]!
++          // Each point's own side step, shared by the two pieces that meet there: no notch where the tail bends.
++          const na = crackTailSide(p, i), nb = crackTailSide(p, i + 1)
++          const ha = crackTailHalf(t, i, time), hb = crackTailHalf(t, i + 1, time)
++          const q = [a.x + na.x * ha, a.y + na.y * ha, a.x - na.x * ha, a.y - na.y * ha, b.x - nb.x * hb, b.y - nb.y * hb, a.x + na.x * ha, a.y + na.y * ha, b.x - nb.x * hb, b.y - nb.y * hb, b.x + nb.x * hb, b.y + nb.y * hb]
++          for (let v = 0; v < 6; v++) {
++            tailPos[k++] = wx(q[v * 2]!)
++            tailPos[k++] = wy(q[v * 2 + 1]!)
++            tailPos[k++] = 0
++          }
++        }
++      }
++      tailAt.needsUpdate = true
++    }
+       const arr = hairAt.array as Float32Array
+       const cx = wx(ARENA.slot.x), cy = wy(ARENA.slot.y)
+       for (let i = 0; i < hairAt.count; i++) {
+@@ -576,7 +684,7 @@ export function* groundSteps(seed: number): Steps<Ground> {
+   return {
+     object: root, wounds, slabs, pose,
+     dispose(): void {
+-      for (const g of [s.tops, s.walls, s.bed, sl.collar, sl.pit, lidGeo, crackGeo, sc.geometry]) g.dispose()
++      for (const g of [s.tops, s.walls, s.bed, sl.collar, sl.pit, lidGeo, crackGeo, tailGeo, sc.geometry]) g.dispose()
+       for (const x of [topStuff, wallStuff, collarStuff, pitStuff, crackStuff]) x.dispose()
+       wounds.texture.dispose()
+       wounds.scorch.dispose()
+diff --git a/src/arena/lava/fire.ts b/src/arena/lava/fire.ts
+index 2ad55bc5..3a61d120 100644
+--- a/src/arena/lava/fire.ts
++++ b/src/arena/lava/fire.ts
+@@ -35,6 +35,9 @@ export const FIRE = {
+     // edgeOn: a card of a tongue is gone when the lens looks along it closer than the first of these (the sine of the angle between
+     // the card and the line of sight) and whole from the second.
+     edgeOn: [0.08, 0.32] as readonly [number, number],
++    // steep: between these two (the cosine of the angle between the lens's sight and the way a tongue rises) a tongue goes from two
++    // cards to the one that faces the lens: seen from steeply above, two crossed cards stand as a four-point star.
++    steep: [0.55, 0.8] as readonly [number, number],
+     // How near a seam a tongue must stand to be one that burns on, px.
+     edge: 34,
+     // From the cue the boss is down at, no tongue burns on the ground the arena keeps clear (the arrow's last stand, its line to the
+@@ -223,7 +226,15 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+         vec3 across = cross( along, rise );
+         vec4 mid = own * vec4( 0.0, 0.0, 0.5, 1.0 );
+         vec3 sight = projectionMatrix[ 3 ][ 3 ] == 0.0 ? normalize( mid.xyz ) : vec3( 0.0, 0.0, 1.0 );
+-        vFace = smoothstep( ${FIRE.ring.edgeOn[0].toFixed(2)}, ${FIRE.ring.edgeOn[1].toFixed(2)}, abs( dot( across / max( length( across ), 1e-6 ), sight ) ) );
++        float faces = abs( dot( across / max( length( across ), 1e-6 ), sight ) );
++        vFace = smoothstep( ${FIRE.ring.edgeOn[0].toFixed(2)}, ${FIRE.ring.edgeOn[1].toFixed(2)}, faces );
++        // A lens that looks steeply down on a tongue sees both its cards short and wide, and the two stand as a four-point star.
++        // There only the card that faces the lens more is drawn (FIRE.ring.steep).
++        vec3 alongB = ( own * vec4( abs( position.x ) > 0.25 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ), 0.0 ) ).xyz;
++        vec3 acrossB = cross( alongB, rise );
++        float facesB = abs( dot( acrossB / max( length( acrossB ), 1e-6 ), sight ) );
++        float steep = projectionMatrix[ 3 ][ 3 ] == 0.0 ? smoothstep( ${FIRE.ring.steep[0].toFixed(2)}, ${FIRE.ring.steep[1].toFixed(2)}, abs( dot( rise / max( length( rise ), 1e-6 ), sight ) ) ) : 0.0;
++        vFace *= mix( 1.0, smoothstep( -0.12, 0.12, faces - facesB ), steep );
+         gl_Position = projectionMatrix * own * vec4( position, 1.0 );
+       }`,
+     fragmentShader: /* glsl */ `
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index ad68e784..c5e48f8f 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -5,7 +5,8 @@ import * as THREE from 'three'
+ import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
+ import { FILM_BREAKS } from '../../boss/film/breaks'
+ import { arrowAt } from '../../boss/film/path'
+-import { shockAt } from '../../boss/film/act'
++import { filmLens, type FilmLens } from '../../boss/film/shots'
++import { bossPlaceAt, shockAt } from '../../boss/film/act'
+ import { finishBeamAt } from '../../boss/film/beam'
+ import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/act/aura'
+ import { beamEnd, furrow, furrowScorch, joined, type Rut } from '../wounds/furrow'
+@@ -15,7 +16,7 @@ import { KEEP, WORDS, nearStand, wordsBox } from '../clear'
+ import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
+ import { FIRE, frontAt, makeFire } from './fire'
+ import { slabAt, slabCarry } from './slabs'
+-import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
++import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, LAVA_RIVER, LAVA_RIVER_GLSL, fillNear, lavaBounceK, lavaBounceLine, lavaRiverWay, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+ import { woundLights } from '../wounds/lights'
+ import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
+ 
+@@ -73,11 +74,19 @@ export const LAVA = {
+   // lava is there within so many frames.
+   glowIn: 1.2,
+   wellUp: 14,
+-  // The channel lights what stands beside it: one weak lamp beside the channel nearest the arrow, on his side of it and a little over the
+-  // floor (`toward`, `z`, px), for the floor and the lips; and a line of light along that stretch of channel for what is underlit and for
+-  // the arrow (`glow`). `within`: only while a channel is this near the arrow, page px; `drift`, `period`: it wanders this far along the
++  // The channel lights what stands beside it: one weak lamp beside the channel nearest the arrow, on his side of it and sunk under the
++  // floor's top (`toward`, `z`, px), for what stands by the lips; and a line of light along that stretch of channel for what is underlit
++  // and for the arrow (`glow`). `within`: only while a channel is this near the arrow, page px; `drift`, `period`: it wanders this far along the
+   // channel in so many seconds, with the melt.
+-  bounce: { power: 0.21, reach: 300, within: 320, z: 9, toward: 38, drift: 34, period: 6.5, glow: 1.6 },
++  // `z` is under the floor's top (the Builder and the sheet critic, Dec 1 10:04 PM MT, on the camera helper's eased lens of 8317 to
++  // 8515: "a bright round pool with a hot core lies on the floor ... It reads as a lamp set down on the floor"; asked: "no bright pool
++  // on the floor in any lens of 8317 to 8682"). At 9 px over the floor the lamp lit the floor right under it about twenty times as
++  // strongly as a thing 100 px away (READ: the falloff is 1 over the distance squared plus 400). Sunk in the channel it lights no top
++  // of the floor at all, and what stands beside the channel as before, from low down. The floor's warmth is the river's own band.
++  // Deep in the channel, near its bed, not just under the lip: at 12 px under the floor it lit the side of the pillar's foot plate by
++  // the lip in a wider band than before the mend (the critic, Dec 1 10:39 PM MT: "the foot plate's lit bar no brighter than before the
++  // mend"); from 22 px down the plate's side keeps a thin line low down, smaller than it was (measured on 8475, 8497 and 8515).
++  bounce: { power: 0.21, reach: 300, within: 320, z: -22, toward: 15, drift: 34, period: 6.5, glow: 1.6 },
+   // The lava beside the arrow (the Builder, 12:19 AM MT Dec 1): close to him the channels stand `fill` full from `seconds` after the
+   // slabs crack, wherever the cue table gives less; under 0.82, so that nothing spills before the table's own brim. It is whole within
+   // LAVA_NEAR_WHOLE of `reach` px of him and eases from there to the table's level at `reach`: over two slab lengths and more (a slab
+@@ -89,8 +98,24 @@ export const LAVA = {
+   // length, px; `rafts`: how many of the cells carry one, more in a crowd and fewer in a gap; `bits`: the small pieces between them (width, length, share). `shelf`: how wide the still crust at each
+   // bank is, least and most, as shares of the half width. `thread`: how far the fastest of the flow wanders from the middle, the same
+   // share. `melt`: the heat of the melt at the banks and how much hotter it is where it runs fastest; `most`: never hotter than this,
+-  // so that none of it goes toward white.
+-  river: { from: [0.5, 0.76] as readonly [number, number], speed: 64, threads: 1.7, raft: [8, 19] as readonly [number, number], rafts: 0.42, bits: [3.2, 7.5, 0.2] as readonly [number, number, number], shelf: [0.14, 0.42] as readonly [number, number], thread: 0.42, melt: [0.5, 0.3] as readonly [number, number], most: 0.86 },
++  // so that none of it goes toward white. `band`: its light on the floor along each bank (the Builder, 1:27 AM MT Dec 1: a band along
++  // the bank, strongest beside the bright thread and dimmer beside the rafts, moving with them; not one soft round patch): how strong
++  // and over how many px it falls to about a third, close under the lip (where single rafts tell: `raft` is how much of it a raft that
++  // rides along that bank takes away), a little way out, and far out.
++  // The banks (the Builder, 1:27 AM MT Dec 1: "A few bites out of the lip, crust that hangs over it in places and a width that changes a
++  // little would do it"). The lip is broken into chunks `chunk` px deep and long; along a stretch of `run` chunks that is broken at all
++  // (`stretch` of the stretches are) `share` of them are out, so that the bites stand in a few places and not all along. `wide`: by how
++  // many px at most the channel is wider here than there. `hang`: the crust that lies out over the lip where the lava has stood high:
++  // how often along the lip (a share of a px: the smaller, the further apart), between which levels of that chance it lies, and how far
++  // out over the slab, px. Lava's own marks, drawn with the lava: film only, as all of it is.
++  // The melt (the Builder: the flat faces beside the heaved slab at 9135; the sheet critic, sheet 60: taken as a step).
++  // Open melt: rafts of skin this wide (arena units), the tears between them this wide [at a cold place, more at a vent],
++  // a raft whose number is over `bare` has gone under, a raft's edge glows over `edge` units, and the whole fades in between these
++  // two scales of the lens (screen px to an arena unit).
++  // Under the roar's flare a raft glows at `blown` and takes this share (`dim`) of the flare's own light.
++  melt: { raft: 22, tear: [1, 2] as readonly [number, number], bare: 0.7, edge: 3, from: [0.35, 0.7] as readonly [number, number], blown: 0.14, dim: 0.2 },
++  banks: { chunk: [6, 13] as readonly [number, number], share: 0.5, run: 3, stretch: 0.7, wide: 3, hang: { every: 0.05, at: [0.55, 0.7] as readonly [number, number], reach: 4.5 } },
++  river: { from: [0.5, 0.76] as readonly [number, number], speed: LAVA_RIVER.speed, threads: 1.7, band: { lip: [0.42, 11], mid: [0.15, 22], out: [0.012, 70], raft: 0.62 }, raft: [10, 23] as readonly [number, number], rafts: 0.42, bits: [3.2, 7.5, 0.2] as readonly [number, number, number], shelf: [0.14, 0.42] as readonly [number, number], thread: LAVA_RIVER.thread, melt: [0.5, 0.3] as readonly [number, number], most: 0.86 },
+   // The light from below: how strong the lava lights from underneath whatever stands in the room, when it is to the
+   // brim and the room is dark.
+   under: 1,
+@@ -103,6 +128,12 @@ export const LAVA = {
+   // The bed of a seam is narrower than its mouth: the share of the width the lava has at the bed.
+   bed: 0.5,
+   geyser: {
++    // full: a jet lasts at least this many times its rise, so it has stood at its full height before it falls. Each jet's small
++    // unevenness is drawn from the frame of its event, so a move of a cue deals it anew, and a short jet can come out too short to
++    // stand: seen Dec 1 with the boss helper's round one table (the slam 9 frames earlier) on a short jet at the slam, 0.287 s,
++    // which fell from 0.84 of its height. 1.49 times the rise is under every jet of the tables as they stood that day, so it
++    // changed no jet then.
++    full: 1.49,
+     rise: 0.22, fall: 0.7, gravity: 1700, blobs: 110, clots: 0.34, rounds: 3, smoke: 18, smokeLife: 3.2, crown: 0.72,
+     // drop: the radius of the fine spray and of a clot in a jet 400 px tall, px [least, more]; a taller jet throws bigger ones.
+     spray: [1.3, 3.2], clot: [3.6, 6.0], dropsAt: 400,
+@@ -168,14 +199,20 @@ export const GEYSERS = {
+   // A beam that crosses a seam boils it over: the tall ones.
+   beam: { jet: 1.3, height: [430, 560], width: 30 },
+   // The strikes of the last volley.
+-  volley: { reach: 240, jet: 0.9, height: [330, 440], width: 26 },
++  volley: { reach: 240, tries: 4, jet: 0.9, height: [330, 440], width: 26 },
+   // The fall of the boss: lava wells up round the wreck, on these seams at these shares of their length.
+   fall: { seams: [['bl', 0.5], ['br', 0.8], ['tr', 0.7]] as readonly (readonly [string, number])[], jet: 1.4, height: [340, 480], width: 30 },
+   // The finishing blast: where its line crosses a seam the lava bursts up and stands for this share of the blast.
+   blast: { share: 0.8, height: [300, 400], width: 64 },
+   // What a jet keeps clear of, page px, as the picture from above shows it from its foot to its head: the arrow while
+   // the jet stands, the middle of the floor where the boss stands, the Submit button; and another jet of the same time.
+-  clear: { arrow: 110, low: 60, middle: 240, slot: 200, apart: 150 },
++  // `sight`: the same in the film's own picture, whatever lens is on, for the jets of the kinds named in `sighted`: while such a
++  // jet stands taller than the second share of its height, no part of it comes nearer the arrow in the picture than the first, px
++  // of the room at the arrow's distance from the lens (his own body with his legs). A low lens looks along the floor: a jet
++  // 111 px behind him on the floor stood between his legs (the Builder, Dec 1, film frame 9560: "reads as a banana joined to his
++  // leg"). The last volley's jets are the ones that stand when the lens goes to him for the fall.
++  clear: { arrow: 110, low: 60, middle: 240, slot: 200, apart: 150, sight: [50, 0.3] as readonly [number, number] },
++  sighted: ['volley'] as readonly string[],
+   // How far along its seam a jet may stand from the point of the event, and the shares of its height it may be cut to,
+   // to keep clear; and the seconds in which a fountain dies where the arrow comes by later.
+   slide: 130, cut: [1, 0.8, 0.64, 0.5], dies: 1
+@@ -223,6 +260,43 @@ const crossings = (from: Pt, to: Pt): Pt[] => {
+ // `room`: px kept beside the bar as well, for the jet's own width.
+ const inBar = (p: Pt, room = 0): boolean => p.x > LAVA.bar.x0 - room && p.x < LAVA.bar.x1 + room && p.y > LAVA.bar.y0 && p.y < LAVA.bar.y1
+ 
++// The film's lens at a frame, kept: asked for every frame a jet stands. The true one: the film aims its lens by the arrow and by the
++// boss where he stands at that frame (src/pages/step4/index.ts, `fighting`), not at his home. (MEASURED Dec 1 at film frame 9560: with
++// the boss taken at home the arrow stood at (1317, 469) of the picture, in the film at (1402, 512); on the join 032673fa.)
++const LENSES = new Map<number, FilmLens | null>()
++export const lensOfFrame = (frame: number): FilmLens | null => {
++  if (!LENSES.has(frame)) { const b = bossPlaceAt(Math.floor(frame)); LENSES.set(frame, filmLens(frame, [wx(b.x), wy(b.y), 0])) }
++  return LENSES.get(frame) ?? null
++}
++// Where a point of the room stands in the film's picture (px of a picture 1080 high, from its middle) and how many picture px one
++// px of the room is there; null behind the lens.
++const inPicture = (l: FilmLens, x: number, y: number, z: number): { x: number; y: number; per: number } | null => {
++  const d = [l.target[0] - l.eye[0], l.target[1] - l.eye[1], l.target[2] - l.eye[2]]
++  const n = Math.hypot(d[0]!, d[1]!, d[2]!) || 1
++  const f = [d[0]! / n, d[1]! / n, d[2]! / n]
++  const sx = f[1]! * l.up[2] - f[2]! * l.up[1], sy = f[2]! * l.up[0] - f[0]! * l.up[2], sz = f[0]! * l.up[1] - f[1]! * l.up[0]
++  const m = Math.hypot(sx, sy, sz) || 1
++  const s = [sx / m, sy / m, sz / m]
++  const u = [s[1]! * f[2]! - s[2]! * f[1]!, s[2]! * f[0]! - s[0]! * f[2]!, s[0]! * f[1]! - s[1]! * f[0]!]
++  const q = [x - l.eye[0], y - l.eye[1], z - l.eye[2]]
++  const depth = q[0]! * f[0]! + q[1]! * f[1]! + q[2]! * f[2]!
++  if (depth < 1) return null
++  const per = 540 / Math.tan((l.fov * Math.PI) / 360) / depth
++  return { x: (q[0]! * s[0]! + q[1]! * s[1]! + q[2]! * s[2]!) * per, y: (q[0]! * u[0]! + q[1]! * u[1]! + q[2]! * u[2]!) * per, per }
++}
++// How near the arrow a jet stands in the film's own picture at a frame, as tall as it stands then: px of the room at the arrow's
++// distance from the lens. Infinity where there is no lens, no arrow, or the jet is down.
++export function jetInSight(g: Geyser, frame: number, lens: (frame: number) => FilmLens | null = lensOfFrame, arrow: (frame: number) => (Pt & { z?: number }) | null = arrowAt): number {
++  const up = geyserUp(g, frame)
++  if (up < GEYSERS.clear.sight[1]) return Infinity
++  const l = lens(frame), a = arrow(frame)
++  if (!l || !a) return Infinity
++  const pa = inPicture(l, wx(a.x), wy(a.y), a.z ?? 0)
++  const foot = inPicture(l, wx(g.x), wy(g.y), 0), top = inPicture(l, wx(g.x), wy(g.y), g.height * up)
++  if (!pa || !foot || !top) return Infinity
++  return toSegment(pa, foot, top) / pa.per
++}
++
+ // Whether a jet may stand: clear of the bar, the middle, the Submit button and the arrow, from its foot to its head.
+ export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arrowAt): boolean {
+   const c = GEYSERS.clear
+@@ -242,6 +316,8 @@ export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arro
+     const top = { x: g.x + (head.x - g.x) * up, y: g.y + (head.y - g.y) * up }
+     if (toSegment(a, g, top) < (up > 0.5 ? c.arrow : c.low)) return false
+   }
++  // And in the film's own picture, for as long as it stands tall (the kinds named; only with the film's own path of the arrow).
++  if (arrow === arrowAt && GEYSERS.sighted.includes(g.why)) for (let f = Math.floor(g.frame); f <= g.frame + (g.jet + LAVA.geyser.fall) * SCENE.fps; f++) if (jetInSight(g, f) < c.sight[0]) return false
+   return true
+ }
+ 
+@@ -263,7 +339,7 @@ export function geysers(): Geyser[] {
+             x: spot.x, y: spot.y, why, event, stays,
+             // Within the frames it has, never on the frame of the event itself.
+             frame: event + (after ?? 1 + Math.floor(hash(n, event, 1) * (GEYSERS.within - 1))),
+-            jet: o.jet * (0.85 + 0.3 * hash(n, event, 2)),
++            jet: Math.max(LAVA.geyser.rise * LAVA.geyser.full, o.jet * (0.85 + 0.3 * hash(n, event, 2))),
+             height: (o.height[0]! + (o.height[1]! - o.height[0]!) * hash(n, event, 3)) * cut * size,
+             width: o.width * (0.5 + 0.5 * size)
+           }
+@@ -299,9 +375,10 @@ export function geysers(): Geyser[] {
+   }
+   // The rocket strikes.
+   // The nearest seam that may carry a jet then, of those in reach.
+-  const strike = (why: Why, k: number, b: Pt & { frame: number }, o: { reach: number; jet: number; height: readonly number[]; width: number }): void => {
++  const strike = (why: Why, k: number, b: Pt & { frame: number }, o: { reach: number; tries?: number; jet: number; height: readonly number[]; width: number }): void => {
+     const used: string[] = []
+-    for (let n = 0; n < 3; n++) {
++    // The seams tried, nearest first: three, or as many as the kind names (the last volley's, which the lens rule sends on).
++    for (let n = 0; n < (o.tries ?? 3); n++) {
+       const near = nearestOnSeams(b, used)
+       if (near.far > o.reach) return
+       if (add(why, k, near.at, b.frame, o)) return
+@@ -587,6 +664,38 @@ vec3 lavaRamp( float t ) {
+ `
+ 
+ // The lava that lies: one stuff for the seams, the joints and the pools at the feet of the geysers.
++// The chunks a lip is broken into: p.x is the way into the slab from the lip and p.y the way along it, both in chunks. A chunk's middle
++// lies well inside its own column, so that the row on the lip (column 0) begins at the lip and nothing of the channel's side reaches
++// past it. `lavaBite` is 1 inside a chunk that is out, with a soft edge only toward what still stands, so that two chunks out side by
++// side leave no line between them.
++const BANK_GLSL = /* glsl */ `
++vec2 lavaChunkAt( vec2 c ) { vec2 h = lavaHash2( c + 3.3 ); return vec2( 0.3 + 0.4 * ( h.x - 0.5 ), h.y ); }
++bool lavaChunkOut( vec2 c, float sideB ) {
++  if ( c.x < -0.5 ) return true;
++  if ( c.x > 0.5 ) return false;
++  return lavaHash( c + 9.5 + 23.0 * sideB ) > ${(1 - LAVA.banks.share).toFixed(2)} && lavaHash( vec2( floor( c.y / ${LAVA.banks.run.toFixed(1)} ), 3.7 + sideB ) ) > ${(1 - LAVA.banks.stretch).toFixed(2)};
++}
++float lavaBite( vec2 p, float sideB, out float id ) {
++  vec2 n = floor( p ), f = fract( p );
++  vec2 mg = vec2( 0.0 ), mr = vec2( 0.0 );
++  float md = 64.0;
++  for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
++    vec2 g = vec2( float( i ), float( j ) );
++    vec2 r = g + lavaChunkAt( n + g ) - f;
++    float dd = dot( r, r );
++    if ( dd < md ) { md = dd; mr = r; mg = g; }
++  }
++  id = lavaHash( n + mg + 5.5 );
++  if ( n.x + mg.x < -0.5 || ! lavaChunkOut( n + mg, sideB ) ) return 0.0;
++  md = 8.0;
++  for ( int j = -2; j <= 2; j++ ) for ( int i = -2; i <= 2; i++ ) {
++    vec2 g = mg + vec2( float( i ), float( j ) );
++    vec2 r = g + lavaChunkAt( n + g ) - f;
++    if ( dot( mr - r, mr - r ) > 0.00001 && ! lavaChunkOut( n + g, sideB ) ) md = min( md, dot( 0.5 * ( mr + r ), normalize( r - mr ) ) );
++  }
++  return smoothstep( 0.0, 0.16, md );
++}
++`
+ // aLava: x the distance from the middle line (signed, px), y the way along (px), z the half width of the channel (px), w the most it may reach past the channel (px).
+ // aOut: the direction away from the middle line on the floor, for the light on the rim.
+ // It is drawn twice. The first pass draws each body whole, with its dark rim and what it does to the floor beside it; the second draws only the inside of each over that, so where two bodies meet (a joint, a pool on a seam) no rim crosses the lava.
+@@ -681,7 +790,21 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+       varying float vSunk;
+       varying float vRaised;
+       ${NOISE}
++      ${LAVA_RIVER_GLSL}
+       ${FLARE_GLSL}
++      ${BANK_GLSL}
++      // The skin on open melt (LAVA.melt): 1 in a tear between two rafts and where a raft has gone under, 0 on a raft; raftHeat is
++      // how hot a raft is there, a dark middle and an edge that glows.
++      float lavaRafts( vec2 qp, vec2 q, float vent, float swirl, out float raftHeat ) {
++        float idO;
++        float gO = lavaPlates( qp / ${LAVA.melt.raft.toFixed(1)} + 51.0, idO ) * ${LAVA.melt.raft.toFixed(1)};
++        float skinO = lavaFbm( q * 0.22 + 5.0 );
++        float tearO = ( ${LAVA.melt.tear[0].toFixed(2)} + ${LAVA.melt.tear[1].toFixed(2)} * vent ) * ( 0.5 + skinO );
++        float crackO = 1.0 - smoothstep( tearO * 0.45, tearO, gO );
++        float bareO = smoothstep( ${LAVA.melt.bare.toFixed(2)}, ${(LAVA.melt.bare + 0.1).toFixed(2)}, idO + 0.5 * ( swirl - 0.5 ) );
++        raftHeat = ( 0.05 + 0.13 * idO ) * ( 0.6 + 0.8 * skinO ) + 0.42 * exp( - max( gO - tearO, 0.0 ) / ${LAVA.melt.edge.toFixed(1)} );
++        return max( crackO, bareO );
++      }
+       void main() {
+         float d = abs( vLava.x );
+         float half_ = vLava.z;
+@@ -711,10 +834,48 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         float inside = edge - d;
+         // The rim under a pool's lip is embers, not a drawn outline: it glows in short stretches only, each of them grains of different heat.
+         float rimDay = smoothstep( ${LAVA_DAY.rim[0].toFixed(2)}, ${LAVA_DAY.rim[1].toFixed(2)}, lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.07 + 5.0 ) ) * ( 0.35 + 0.65 * smoothstep( 0.3, 0.7, lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.42 + 2.0 ) ) );
++        // The banks of a channel are not ruled lines: here and there a piece is broken out of the lip, the channel is a little wider or
++        // narrower, and where the lava has stood high its crust lies out over the lip. Not near a joint, not on an edge that stands up.
++        float sideB = step( 0.0, vLava.x );
++        float banksB = uLava * ( 1.0 - uRound ) * ( 1.0 - step( 0.5, uSunk ) ) * ( 1.0 - vRaised ) * ( 1.0 - vSunk ) * smoothstep( 0.35, 0.9, vEnd );
++        float pastB = d - half_;
++        float idC = 0.0;
++        float chunkB = 0.0;
++        if ( banksB > 0.0 && pastB > 0.0 && pastB < ${(2.5 * LAVA.banks.chunk[0]).toFixed(1)} ) chunkB = banksB * lavaBite( vec2( pastB / ${LAVA.banks.chunk[0].toFixed(1)}, vLava.y / ${LAVA.banks.chunk[1].toFixed(1)} ), sideB, idC );
++        float wideB = banksB * ${LAVA.banks.wide.toFixed(1)} * smoothstep( 0.35, 0.75, lavaNoise( vec2( vLava.y * 0.011, 5.0 + 9.0 * sideB ) ) );
++        float biteB = max( chunkB, smoothstep( 0.0, 0.9, wideB - pastB ) );
++        float hangAt = smoothstep( ${LAVA.banks.hang.at[0].toFixed(2)}, ${LAVA.banks.hang.at[1].toFixed(2)}, lavaNoise( vec2( vLava.y * ${LAVA.banks.hang.every.toFixed(3)}, 71.0 + 13.0 * sideB ) ) );
++        float hangB = banksB * smoothstep( ${LAVA.river.from[0].toFixed(2)}, ${LAVA.river.from[1].toFixed(2)}, vFill ) * hangAt * ( ${LAVA.banks.hang.reach.toFixed(1)} * ( 0.6 + 0.6 * lavaNoise( vAt * 0.13 + 8.0 ) ) + 0.8 * ( lavaNoise( vAt * 0.6 + 4.0 ) - 0.5 ) );
+         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
+         if ( inside < 0.0 ) {
+           if ( uPass > 0.5 ) discard;
+           float away = -inside;
++          // Premultiplied: what of the bank lies over the floor here.
++          vec4 bankC = vec4( 0.0 );
++          if ( biteB > 0.0 ) {
++            // A bite: the slab's top is gone here. On the bank between the lens and the channel more of the bank's still crust shows,
++            // embers in its cracks and the melt's glow on it toward the channel. On the far bank the lens looks at the bite's back: the
++            // channel's own wall, set back, with the lava's light on it toward its foot.
++            float upB = smoothstep( 0.3, ${LAVA.river.from[1].toFixed(2)}, vFill );
++            float seenB = smoothstep( 0.2, 0.8, dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5 );
++            float idN;
++            float gN = lavaPlates( vAt / 5.0 + 17.0, idN );
++            float heatN = upB * ( 0.03 + 0.05 * idN + 0.3 * ( 1.0 - smoothstep( 0.03, 0.13, gN ) ) + 0.3 * exp( - pastB / 1.6 ) );
++            vec3 cN = lavaRamp( clamp( heatN * ( 1.0 - 0.88 * uCool ), 0.0, 1.0 ) );
++            vec3 wallN = vec3( 0.19, 0.095, 0.055 ) * ( 0.7 + 0.6 * idC ) * ( 0.75 + 0.5 * lavaNoise( vAt * 0.4 ) ) + vec3( 1.5, 0.42, 0.04 ) * 0.22 * upB * exp( - pastB / 2.2 ) * ( 1.0 - 0.9 * uCool ) * ( 1.0 - uDay );
++            cN = mix( cN, wallN, seenB );
++            // By day: the bed's own orange in the shade of the lip, as the channel has it.
++            cN = mix( cN, vec3( ${LAVA_DAY.bed.map((v: number) => v.toFixed(3)).join(', ')} ) * ( 0.7 + 0.9 * seenB ), uDay );
++            bankC = vec4( cN * biteB, biteB );
++          }
++          if ( pastB < hangB ) {
++            // Crust that lies out over the lip: one rough dark body, embers at its channel side; grey by day.
++            vec3 cH = vec3( 0.1, 0.07, 0.058 ) * ( 0.6 + 0.8 * lavaFbm( vAt * 0.21 + 2.0 ) ) * ( 1.0 - 0.4 * uRoom );
++            cH += vec3( 1.5, 0.4, 0.04 ) * 0.3 * smoothstep( 0.55, 0.8, lavaNoise( vAt * 0.5 + 6.0 ) ) * exp( - pastB / 2.5 ) * ( 1.0 - 0.9 * uCool ) * ( 1.0 - uDay );
++            cH = mix( cH, vec3( ${LAVA_DAY.grey.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.45 + 0.4 * lavaFbm( vAt * 0.21 + 2.0 ) ), uDay );
++            float aH = ( 1.0 - bankC.a ) * smoothstep( 0.0, 1.3, hangB - pastB ) * keep;
++            bankC += vec4( cH * aH, aH );
++          }
+           float lit = 0.25 + 0.75 * uRoom;
+           float far = clamp( ( half_ + vLava.w + 150.0 - d ) / 110.0, 0.0, 1.0 );
+           float glow = ( 0.5 * exp( -away / 9.0 ) + ( 0.07 * exp( -away / 42.0 ) + uJet * 0.3 * exp( -away / 85.0 ) ) * far * far * vEnd ) * lit * ( 1.0 - 0.7 * uCool ) * max( uFill, 0.16 * uGlow * ( 1.0 - uLava ) );
+@@ -726,6 +887,24 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+             // By day the wide soot round the hole is gone and a narrow dark lip is left: the floor round a pool is pale.
+             charred = 0.7 * exp( -away / 4.0 ) * ( 1.0 - 0.45 * poolDay ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe ) * ( 1.0 - poolDay );
+           }
++          // The river's own light on the floor along its bank: a band, not a round patch. Strongest beside the open melt and the bright
++          // thread, dim beside a crowd of rafts; close under the lip the single rafts that ride along this bank tell, and the still shelf
++          // of crust there, where it is wide, keeps the light off the lip. It drifts down the bank with the rafts.
++          float riverF = smoothstep( ${LAVA.river.from[0].toFixed(2)}, ${LAVA.river.from[1].toFixed(2)}, vFill ) * ( 1.0 - smoothstep( 0.84, 0.96, uFill ) ) * ( 1.0 - uRound ) * ( 1.0 - step( 0.5, uSunk ) ) * ( 1.0 - vSunk ) * uLava;
++          if ( riverF > 0.0 ) {
++            float sideF = vLava.x < 0.0 ? -1.0 : 1.0;
++            float goF = vLava.y - ${LAVA.river.speed.toFixed(1)} * uTime;
++            float wideF = lavaRiverLight( vLava.y, sideF, uTime );
++            float crowdF = lavaRiverCrowd( goF );
++            float idF, idG;
++            lavaPlates( vec2( sideF * 0.55 * half_ / ${LAVA.river.raft[0].toFixed(1)}, ( goF - 4.5 ) / ${LAVA.river.raft[1].toFixed(1)} ), idF );
++            lavaPlates( vec2( sideF * 0.55 * half_ / ${LAVA.river.raft[0].toFixed(1)}, ( goF + 4.5 ) / ${LAVA.river.raft[1].toFixed(1)} ), idG );
++            float cut = 1.0 - ${LAVA.river.rafts.toFixed(2)} - 0.6 * ( crowdF - 0.5 );
++            float raftF = 0.5 * ( step( cut, idF ) + step( cut, idG ) );
++            float shelfF = lavaFbm( vec2( vLava.y * 0.028, 3.0 + 9.0 * step( 0.0, vLava.x ) ) );
++            float closeF = ( 1.0 - ${LAVA.river.band.raft.toFixed(2)} * raftF ) * ( 1.3 - 0.75 * shelfF );
++            glow += riverF * wideF * lit * ( 1.0 - 0.7 * uCool ) * ( ${LAVA.river.band.lip[0].toFixed(3)} * closeF * exp( -away / ${LAVA.river.band.lip[1].toFixed(1)} ) + ( 0.4 + 0.6 * vEnd ) * ( ${LAVA.river.band.mid[0].toFixed(3)} * exp( -away / ${LAVA.river.band.mid[1].toFixed(1)} ) + ${LAVA.river.band.out[0].toFixed(3)} * far * exp( -away / ${LAVA.river.band.out[1].toFixed(1)} ) ) );
++          }
+           // The day back: the lava throws no light on the floor beside it.
+           glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay );
+           charred *= ( 1.0 - vRaised ) * keep;
+@@ -740,7 +919,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+           vec2 offW = max( vec2( ${wx(wordsBox().x0).toFixed(1)}, ${wy(wordsBox().y1).toFixed(1)} ) - vAt, vAt - vec2( ${wx(wordsBox().x1).toFixed(1)}, ${wy(wordsBox().y0).toFixed(1)} ) );
+           float clearW = smoothstep( ${WORDS.off.toFixed(1)}, ${(WORDS.off + WORDS.soft).toFixed(1)}, length( max( offW, 0.0 ) ) );
+           charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep * clearW * exp( - max( away, 0.0 ) / ${LAVA_DAY.stainReach.toFixed(1)} ) );
+-          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow + vec3( 1.0, 0.34, 0.035 ) * glowDay, charred );
++          gl_FragColor = bankC + ( 1.0 - bankC.a ) * vec4( vec3( 1.9, 0.52, 0.05 ) * glow + vec3( 1.0, 0.34, 0.035 ) * glowDay, charred );
+           if ( gl_FragColor.a + glow + glowDay < 0.004 ) discard;
+           return;
+         }
+@@ -818,6 +997,16 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         float rim = 1.0 - smoothstep( 0.0, 5.0, inside );
+         heat *= 1.0 - 0.94 * rim * full;
+         heat *= 0.62 + 0.38 * vFill;
++        // Open melt is no plate of one colour: a thin skin lies on it, torn into rafts with a glowing
++        // edge, the melt bright in the tears between them, and here and there a raft has gone under and the melt lies bare (LAVA.melt).
++        // Only on the open melt: the crust, the hot line and the river stay as they are. Too far from the lens to be told apart it is left out.
++        float meltK = ( 1.0 - crust ) * ( 1.0 - smoothstep( 0.05, 0.4, line ) * core ) * uLava * ( 1.0 - uDay )
++          * smoothstep( ${LAVA.melt.from[0].toFixed(2)}, ${LAVA.melt.from[1].toFixed(2)}, 1.0 / max( 0.7071 * length( fwidth( vAt ) ), 1e-4 ) );
++        if ( meltK > 0.0 ) {
++          float raftO;
++          float openO = lavaRafts( qp, q, vent, swirl, raftO );
++          heat = mix( heat, mix( raftO, heat, openO ), meltK );
++        }
+         // The river: where the channel stands nearly full before the table's own brim its surface is seen, and it runs. Still shelves of
+         // crust at both banks with a ragged edge, the melt between them brightest in its fastest thread, which wanders from bank to bank,
+         // darker and cooler toward the banks, and rafts of dark crust that drift down it, crowded here and few there.
+@@ -825,7 +1014,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         if ( river > 0.0 ) {
+           float across = vLava.x / half_;
+           float way = vLava.y;
+-          float thread = ${LAVA.river.thread.toFixed(2)} * ( 2.0 * lavaNoise( vec2( way * 0.007, vLava.z * 3.1 + 2.0 ) ) - 1.0 );
++          float thread = ${LAVA.river.thread.toFixed(2)} * lavaRiverThread( way );
+           float offT = across - thread;
+           float fast = clamp( 1.0 - 1.15 * offT * offT, 0.0, 1.0 );
+           // The banks: each has its own shelf, wider here and narrower there, its edge broken.
+@@ -843,16 +1032,16 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+           // No two alike: their outlines are pushed about, and a raft is rounded off inside its cell, so that open melt lies between them.
+           vec2 push = vec2( lavaNoise( vec2( go * 0.05, vLava.x * 0.2 ) ), lavaNoise( vec2( go * 0.05 + 7.0, vLava.x * 0.2 + 3.0 ) ) ) - 0.5;
+           float gR = lavaPlates( vec2( vLava.x / ${LAVA.river.raft[0].toFixed(1)}, go / ${LAVA.river.raft[1].toFixed(1)} ) + 0.8 * push, idR ) * ${LAVA.river.raft[0].toFixed(1)};
+-          float crowd = lavaNoise( vec2( go * 0.0065, 4.0 ) );
+-          float raft = step( 1.0 - ${LAVA.river.rafts.toFixed(2)} - 0.6 * ( crowd - 0.5 ), idR ) * smoothstep( 0.9, 2.1, gR - 1.2 * lavaNoise( vec2( go * 0.21, vLava.x * 0.5 ) ) );
+-          float heatR = 0.015 + 0.035 * idR + 0.24 * exp( - max( gR - 2.1, 0.0 ) / 0.55 );
++          float crowd = lavaRiverCrowd( go );
++          float raft = step( 1.0 - ${LAVA.river.rafts.toFixed(2)} - 0.6 * ( crowd - 0.5 ), idR ) * smoothstep( 0.7, 1.7, gR - 1.0 * lavaNoise( vec2( go * 0.21, vLava.x * 0.5 ) ) );
++          float heatR = 0.015 + 0.035 * idR + 0.24 * exp( - max( gR - 1.7, 0.0 ) / 0.55 );
+           // Between them small pieces of crust, duller than black: they have just broken off.
+           float idS;
+           float gS = lavaPlates( vec2( vLava.x / ${LAVA.river.bits[0].toFixed(1)}, ( go + 40.0 ) / ${LAVA.river.bits[1].toFixed(1)} ) - 0.6 * push, idS ) * ${LAVA.river.bits[0].toFixed(1)};
+           float bit = step( 1.0 - ${LAVA.river.bits[2].toFixed(2)} * ( 0.4 + 1.2 * crowd ), idS ) * smoothstep( 0.35, 1.0, gS ) * ( 1.0 - raft );
+           // The melt: threads of brighter and duller melt run along it, faster than the rafts; it swells and sinks slowly along its way.
+           float fil = lavaFbm( vec2( vLava.x * 0.55, ( way - ${(LAVA.river.speed * LAVA.river.threads).toFixed(1)} * uTime ) * 0.034 ) );
+-          float swell = lavaNoise( vec2( way * 0.009 - uTime * 0.27, 7.0 ) );
++          float swell = lavaRiverSwell( way, uTime );
+           float melt = ${LAVA.river.melt[0].toFixed(2)} + ${LAVA.river.melt[1].toFixed(2)} * fast + 0.2 * ( fil - 0.5 ) + 0.12 * ( swell - 0.5 );
+           // It wells up bright along the edge of a raft that it carries.
+           melt += 0.07 * exp( - gR / 1.4 ) * ( 1.0 - raft );
+@@ -865,13 +1054,17 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         // The roar's shock blows the crust off: what its ring has just passed burns orange to yellow, the cracks brightest, and dies down.
+         float flare = lavaFlare( vAt ) * uLava * ( 1.0 - 0.9 * rim * full );
+         float calm = heat;
+-        heat = mix( heat, max( heat, 0.5 + 0.32 * swirl + 0.14 * crack ), 0.9 * flare );
++        // Blown off, the crust is not gone to a plate of one orange: what is left of it rides the melt as rafts that glow dull, and
++        // the flare burns in the tears between them.
++        float raftF = 0.0;
++        float openF = flare > 0.0 ? lavaRafts( qp, q, max( vent, 0.6 ), swirl, raftF ) : 1.0;
++        heat = mix( heat, max( heat, mix( ${LAVA.melt.blown.toFixed(2)} + raftF, 0.5 + 0.32 * swirl + 0.14 * crack, openF ) ), 0.9 * flare );
+         // Died down: nothing of it brighter than a dull ember. In the band beside the cut: cold crust.
+         heat *= ( 1.0 - 0.88 * uCool ) * mix( 0.06, 1.0, keep );
+         vec3 c = lavaRamp( clamp( heat, 0.0, 1.0 ) );
+         // The hottest of it goes from yellow toward white. Not the flare: that stays orange.
+         c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, calm ) * ( 1.0 - uCool ) * keep;
+-        c += vec3( 1.3, 0.36, 0.03 ) * flare * ( 0.45 + 0.55 * uRoom ) * keep;
++        c += vec3( 1.3, 0.36, 0.03 ) * flare * ( 0.45 + 0.55 * uRoom ) * keep * mix( ${LAVA.melt.dim.toFixed(2)}, 1.0, openF );
+         float facing = max( 0.0, dot( vOut.xy, vec2( -0.55, 0.83 ) ) );
+         c += vec3( 0.17, 0.15, 0.14 ) * rim * full * facing * ( 1.0 - 0.6 * uRoom ) * smoothstep( 0.0, 1.5, inside );
+         // The crust is rough: a grain on the dark plates.
+@@ -2259,7 +2452,9 @@ export function makeLava(seed: number): Lava {
+       const near = nearestSeam(beside.x, beside.y)
+       if (near.d < B.within) {
+         const q = seamPoint(near.seam, near.at + B.drift * Math.sin((seconds(frame, CUE.FORMED) / B.period) * Math.PI * 2))
+-        // It stands on his side of the channel, a little over the floor: the far lip is not the nearest thing to it.
++        // It stands on his side of the channel, a little over the floor and close by the lip: what it leaves on the floor lies in the river's
++        // own band there and is no patch of its own out on the floor (the Builder, 1:27 AM MT Dec 1: not one soft round patch). The floor's
++        // light is the river's band, drawn with the lava itself; the lamp is for what stands beside the channel.
+         const away = Math.hypot(beside.x - q.x, beside.y - q.y) || 1
+         q.x += ((beside.x - q.x) / away) * Math.min(B.toward, away * 0.5)
+         q.y += ((beside.y - q.y) / away) * Math.min(B.toward, away * 0.5)
+@@ -2269,6 +2464,8 @@ export function makeLava(seed: number): Lava {
+         const mid = near.at + B.drift * Math.sin((seconds(frame, CUE.FORMED) / B.period) * Math.PI * 2)
+         const from = seamPoint(near.seam, mid - LAVA_BOUNCE.stretch / 2), to = seamPoint(near.seam, mid + LAVA_BOUNCE.stretch / 2)
+         lavaBounceLine.value.set(wx(from.x), wy(from.y), wx(to.x), wy(to.y))
++        const long = SEAMS[near.seam]!.length
++        lavaRiverWay.value.set(Math.min(long, Math.max(0, mid - LAVA_BOUNCE.stretch / 2)), Math.min(long, Math.max(0, mid + LAVA_BOUNCE.stretch / 2)), time)
+         lavaBounceK.value.set(B.glow * k * (1 + 0.12 * Math.sin(seconds(frame, CUE.FORMED) * 1.7) + 0.06 * Math.sin(seconds(frame, CUE.FORMED) * 4.1)), -ARENA.seamDepth + 3 + (1.1 + ARENA.seamDepth - 3) * fillNear(wx(beside.x), wy(beside.y), s.fill))
+       }
+     }
+diff --git a/src/arena/lava/under.ts b/src/arena/lava/under.ts
+index f081b9bc..41963860 100644
+--- a/src/arena/lava/under.ts
++++ b/src/arena/lava/under.ts
+@@ -99,14 +99,50 @@ export const lavaBounceK = { value: new THREE.Vector2(0, 0) }
+ // cannot be lit brighter, so it is warmed); `stretch`: how long the stretch of channel is, px; `over`, `wrapOver`: for such a bright body
+ // the light is taken from so many px over the lava and wraps this far, so that the top of a body lying flat takes it on its near side.
+ // `cut`: from the first of these px off the stretch the light thins, and at the second it is none at all: a body that far from the lava is
+-// drawn as it was, to the pixel.
+-export const LAVA_BOUNCE = { reach: 70, wrap: 0.15, over: 30, wrapOver: 0.3, colour: [1, 0.36, 0.06] as readonly number[], tint: [1, 0.56, 0.25] as readonly number[], stretch: 360, cut: [140, 245] as readonly [number, number] } as const
++// drawn as it was, to the pixel. `high`: for the plate at a pillar's foot (src/arena/props.ts) the light is taken from so many px over
++// the lava: the hot air over the channel glows, and the top of the low plate beside it takes that on the side toward the channel,
++// falling off across it (the Builder, 1:27 AM MT Dec 1: it must land on the foot of the pillar). What is underlit takes it from the
++// lava's own level, as before: only a face that looks at the channel, so that a stone keeps its grey.
++export const LAVA_BOUNCE = { reach: 70, wrap: 0.15, high: 28, over: 30, wrapOver: 0.3, colour: [1, 0.36, 0.06] as readonly number[], tint: [1, 0.56, 0.25] as readonly number[], stretch: 360, cut: [140, 245] as readonly [number, number] } as const
++// The river's own light (the Builder, 1:27 AM MT Dec 1: "light that belongs to the river: a band along the near bank that is strongest
++// beside the bright thread and dimmer beside the rafts, and that moves with them; and it must land on the things that stand there").
++// What the river itself is drawn from, kept in one place so that its light is read off the same numbers: `speed`, px a second its rafts
++// drift; `thread`, how far from the middle its fastest thread wanders (share of the half width); `wander`, `crowd`, `swell`: how quickly
++// along the channel the thread wanders, the rafts crowd and thin, and the melt swells (per px; the swell also per second); `row`: the
++// thread's own row of the noise. `light`: the least of the light beside a crowd of rafts, how much more the open melt gives, the least
++// at the bank the thread is farthest from, how much more at the bank it runs along; `even`: what the light comes to on the average, so
++// that a body takes as much of it as before, more here and less there.
++export const LAVA_RIVER = { speed: 64, thread: 0.42, wander: 0.007, crowd: 0.0065, swell: [0.009, 0.27] as readonly [number, number], row: 29.9, light: [0.22, 0.78, 0.7, 0.6] as readonly number[], even: 0.6 } as const
++// Where along its channel the stretch that lights a body begins and ends (px along the seam) and the lava's own time, s. Set by the lava.
++export const lavaRiverWay = { value: new THREE.Vector3(0, 1, 0) }
++// The same noise the lava is drawn with, under its own names (a material of the studio has none).
++export const LAVA_RIVER_GLSL = /* glsl */ `
++float lavaRvHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
++float lavaRvNoise( vec2 p ) {
++  vec2 i = floor( p ), f = fract( p );
++  f = f * f * ( 3.0 - 2.0 * f );
++  return mix( mix( lavaRvHash( i ), lavaRvHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( lavaRvHash( i + vec2( 0.0, 1.0 ) ), lavaRvHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
++}
++// Where the fastest thread runs so far along the channel: -1 at one bank, 1 at the other.
++float lavaRiverThread( float way ) { return 2.0 * lavaRvNoise( vec2( way * ${LAVA_RIVER.wander.toFixed(4)}, ${LAVA_RIVER.row.toFixed(1)} ) ) - 1.0; }
++// How crowded the rafts are at a place that drifts with them (go: px along the channel less what they have drifted): 0 few, 1 many.
++float lavaRiverCrowd( float go ) { return lavaRvNoise( vec2( go * ${LAVA_RIVER.crowd.toFixed(4)}, 4.0 ) ); }
++float lavaRiverSwell( float way, float time ) { return lavaRvNoise( vec2( way * ${LAVA_RIVER.swell[0].toFixed(4)} - time * ${LAVA_RIVER.swell[1].toFixed(2)}, 7.0 ) ); }
++// How much light the river gives off toward the bank on \`side\` (1 or -1) so far along it: most beside open melt with the thread at
++// that bank, least beside a crowd of rafts with the thread at the other. It drifts down the channel with the rafts.
++float lavaRiverLight( float way, float side, float time ) {
++  float melt = 1.0 - smoothstep( 0.3, 0.7, lavaRiverCrowd( way - ${LAVA_RIVER.speed.toFixed(1)} * time ) );
++  float beside = 0.5 + 0.5 * side * lavaRiverThread( way );
++  return ( ${LAVA_RIVER.light[0].toFixed(2)} + ${LAVA_RIVER.light[1].toFixed(2)} * melt ) * ( ${LAVA_RIVER.light[2].toFixed(2)} + ${LAVA_RIVER.light[3].toFixed(2)} * beside ) * ( 0.85 + 0.3 * lavaRiverSwell( way, time ) );
++}
++`
+ // How much of it falls on a point `at` of a face that looks along `nrm` (both in the room's own measure): 0 to about 1.
+ // `up`: how far over the lava the light is taken to come from (the hot air over a channel glows too: a body that lies flat beside it
+ // takes that on its top); `wrap`: how much of it a face turned sideways to it still takes.
+-export const LAVA_BOUNCE_GLSL = /* glsl */ `
++export const LAVA_BOUNCE_GLSL = LAVA_RIVER_GLSL + /* glsl */ `
+ uniform vec4 lavaBounceLine;
+ uniform vec2 lavaBounceK;
++uniform vec3 lavaRiverWay;
+ float lavaBounce( vec3 at, vec3 nrm, float up, float wrap ) {
+   if ( lavaBounceK.x <= 0.0 ) return 0.0;
+   vec2 e = lavaBounceLine.zw - lavaBounceLine.xy;
+@@ -115,7 +151,10 @@ float lavaBounce( vec3 at, vec3 nrm, float up, float wrap ) {
+   float away = length( to );
+   // Toward its two ends the stretch gives less, so that it has no end that shows.
+   float ends = 1.0 - ( 2.0 * u - 1.0 ) * ( 2.0 * u - 1.0 );
+-  return lavaBounceK.x * ends * max( 0.0, wrap + ( 1.0 - wrap ) * dot( nrm, to / max( away, 1e-3 ) ) ) * exp( - max( away - 12.0, 0.0 ) / ${LAVA_BOUNCE.reach.toFixed(1)} ) * ( 1.0 - smoothstep( ${LAVA_BOUNCE.cut[0].toFixed(1)}, ${LAVA_BOUNCE.cut[1].toFixed(1)}, away ) );
++  // It is the river's light: more of it beside the open melt and the thread, less beside the rafts, and it drifts with them.
++  float side = e.x * ( at.y - lavaBounceLine.y ) - e.y * ( at.x - lavaBounceLine.x ) < 0.0 ? -1.0 : 1.0;
++  float river = lavaRiverLight( mix( lavaRiverWay.x, lavaRiverWay.y, u ), side, lavaRiverWay.z ) / ${LAVA_RIVER.even.toFixed(2)};
++  return lavaBounceK.x * river * ends * max( 0.0, wrap + ( 1.0 - wrap ) * dot( nrm, to / max( away, 1e-3 ) ) ) * exp( - max( away - 12.0, 0.0 ) / ${LAVA_BOUNCE.reach.toFixed(1)} ) * ( 1.0 - smoothstep( ${LAVA_BOUNCE.cut[0].toFixed(1)}, ${LAVA_BOUNCE.cut[1].toFixed(1)}, away ) );
+ }
+ `
+ // For a bright body that is not underlit (the arrow's white enamel): it is warmed where the channel's light falls on it, and takes a
+@@ -128,6 +167,7 @@ export function bounced<T extends THREE.MeshStandardMaterial>(material: T, stren
+     before.call(material, shader, renderer)
+     shader.uniforms.lavaBounceLine = lavaBounceLine
+     shader.uniforms.lavaBounceK = lavaBounceK
++    shader.uniforms.lavaRiverWay = lavaRiverWay
+     shader.fragmentShader = LAVA_BOUNCE_GLSL + shader.fragmentShader.replace(
+       '#include <opaque_fragment>',
+       `\tif ( lavaBounceK.x > 0.0 ) {
+@@ -239,7 +279,13 @@ export const UNDER = {
+   // What is left of the room's light on a dulled body once the room is dark: on its top, and on its sides. The lava and the boss's core stay brighter than any pillar.
+   topAtDusk: 0.3, sideAtDusk: 0.62,
+   // How much of the film's wound lights the standing pillars take.
+-  wounds: 0.9
++  wounds: 0.9,
++  // A faceted stone (a body with one normal to a face): warm light lies on each of its faces as one flat colour, the lava's own and that
++  // of the lamps beside it alike (the Builder, 1:27 AM MT Dec 1: "Let the warmth fall off across each face and leave grey in it"). What
++  // of a face's light is warmer than grey is whole low on the stone and falls to `top` of itself toward its top, between the two heights
++  // of `span` (from the stone's middle, in its own size: a stone's corners stand up to 0.64 of that over and under its middle); what goes
++  // stays as grey light, `grey` of its brightness. From above the lens sees the upper half of a stone, so the fall lies mostly there.
++  facet: { span: [-0.2, 0.62] as readonly [number, number], top: 0.12, grey: 0.6 }
+ } as const
+ 
+ // `dark` below 1 also dulls the body as the lava rises (1 leaves it alone): bright brushed metal beside fire takes the
+@@ -256,6 +302,7 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
+     shader.uniforms.lavaFill = lavaFill
+     shader.uniforms.lavaBounceLine = lavaBounceLine
+     shader.uniforms.lavaBounceK = lavaBounceK
++    shader.uniforms.lavaRiverWay = lavaRiverWay
+     const c = UNDER.colour.map((v) => (v * strength).toFixed(4)).join(', ')
+     if (wounds > 0) { shader.uniforms.woundN = woundLamps.n; shader.uniforms.woundAt = woundLamps.at; shader.uniforms.woundRgb = woundLamps.rgb }
+     const woundTerm = wounds > 0 ? `
+@@ -319,9 +366,37 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
+ #include <opaque_fragment>`
+         )
+     }
++    // A faceted body: the warmth falls off up each face and leaves grey. Only while the lava lights it: at any other time it is drawn as it
++    // was. How high on the body a place is, is measured on the body itself (from its middle, in its own size), so that a small stone has
++    // the same fall across its faces as a large one.
++    if (shader.vertexShader.includes('#include <project_vertex>')) {
++      shader.vertexShader = 'varying float vFacetUp;\n' + shader.vertexShader.replace(
++        '#include <project_vertex>',
++        `#include <project_vertex>
++#ifdef FLAT_SHADED
++\tmat4 facetM = modelMatrix;
++#ifdef USE_INSTANCING
++\tfacetM = modelMatrix * instanceMatrix;
++#endif
++\tvFacetUp = ( ( facetM * vec4( transformed, 1.0 ) ).z - facetM[ 3 ].z ) / max( length( facetM[ 0 ].xyz ), 1e-3 );
++#endif`
++      )
++      frag = 'varying float vFacetUp;\n' + frag.replace(
++        '#include <opaque_fragment>',
++        `#ifdef FLAT_SHADED
++\tif ( lavaUnder > 0.0 || lavaBounceK.x > 0.0 ) {
++\t\tfloat facetCool = min( outgoingLight.r, min( outgoingLight.g, outgoingLight.b ) );
++\t\tvec3 facetWarm = outgoingLight - vec3( facetCool );
++\t\tfloat facetKeep = mix( 1.0, ${UNDER.facet.top.toFixed(2)}, smoothstep( ${UNDER.facet.span[0].toFixed(2)}, ${UNDER.facet.span[1].toFixed(2)}, vFacetUp ) );
++\t\toutgoingLight = vec3( facetCool ) + facetWarm * facetKeep + vec3( ${UNDER.facet.grey.toFixed(2)} * dot( facetWarm, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * ( 1.0 - facetKeep );
++	}
++#endif
++#include <opaque_fragment>`
++      )
++    }
+     if (wounds > 0) frag = `uniform int woundN;\nuniform vec4 woundAt[ ${WOUND_LAMPS} ];\nuniform vec3 woundRgb[ ${WOUND_LAMPS} ];\n` + frag
+     shader.fragmentShader = 'uniform float lavaUnder;\nuniform float lavaDull;\nuniform vec3 lavaSoot;\nuniform float lavaFill;\nvec3 lavaGlowV = vec3( 0.0 );\nfloat lavaSootV = 0.0;\n' + LAVA_BOUNCE_GLSL + frag
+   }
+-  material.customProgramCacheKey = () => `${key.call(material)}-lava-under-2-${reach}-${strength}-${dark}-${wounds}`
++  material.customProgramCacheKey = () => `${key.call(material)}-lava-under-5-${reach}-${strength}-${dark}-${wounds}`
+   return material
+ }
+diff --git a/src/arena/props.ts b/src/arena/props.ts
+index a17af1a8..13501e4a 100644
+--- a/src/arena/props.ts
++++ b/src/arena/props.ts
+@@ -1,5 +1,5 @@
+ // What stands in the arena: eight pillars, two panes, a rotary gun in each corner, and the health bar in its bolted frame.
+-import { UNDER, underlit } from './lava/under'
++import { LAVA_BOUNCE, UNDER, bounced, underlit } from './lava/under'
+ import { makeGun as makeLookGun, poseGun as poseLookGun, type Gun as LookGun } from '../boss/look1/gun'
+ import * as THREE from 'three'
+ import { again, whole, type Steps } from '../boss/slices'
+@@ -23,6 +23,9 @@ const lit = (g: THREE.BufferGeometry, m: THREE.Material, cast = true): THREE.Mes
+ 
+ // How many times rougher than its sides the top face of a column is. As smooth as the sides, a top that faces the studio's one soft light mirrors it whole: it goes white and its brushing is lost.
+ export const TOP_ROUGHER = 2.2
++// The plates at the pillars' feet in the film: how strongly they take the light of the channel beside the arrow, and how far it wraps
++// round to a face that does not look at the channel.
++export const FOOT_LIT = { strength: 0.55, wrap: 0.2 } as const
+ 
+ // A square column: four sides whose brushing runs up the column, and a top. Its second set of places says which is which: the left half a side, the right half the top.
+ export function columnGeometry(side: number, high: number, bevel = 1.6): THREE.BufferGeometry {
+@@ -51,6 +54,7 @@ export interface Kit {
+   // What stands and can be put in shade for a low lens: the pillars' bodies and the sides of their stumps. The same metal as `aluminium`.
+   standing: THREE.MeshPhysicalMaterial
+   satin: THREE.Material
++  foot: THREE.Material
+   steel: THREE.Material
+   dark: THREE.Material
+   chrome: THREE.Material
+@@ -81,12 +85,15 @@ export function makeKit(): Kit {
+   const hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.1, 0.16), toneMapped: false })
+   // The pillars take the lava's light from below in the film (nothing is added outside it).
+   const standing = underlit(studio(m.aluminium.clone()), UNDER.reach, UNDER.strength, UNDER.pillarDark, UNDER.wounds)
++  // The plate at a pillar's foot takes the light of the channel beside the arrow in the film (the Builder, 1:27 AM MT Dec 1: the river's
++  // light must land on the foot of the pillar). Outside the film that light is 0 and the plate is the kit's satin as it was.
++  const foot = bounced(studio(m.aluminiumSatin.clone()), FOOT_LIT.strength, LAVA_BOUNCE.high, FOOT_LIT.wrap)
+   const finish = new THREE.DataTexture(new Float32Array([0, 1, 0, 1, 0, TOP_ROUGHER, 0, 1]), 2, 1, THREE.RGBAFormat, THREE.FloatType)
+   finish.channel = 1
+   finish.needsUpdate = true
+   standing.roughnessMap = finish
+   standing.addEventListener('dispose', () => finish.dispose())
+-  return { aluminium: m.aluminium, standing, satin: m.aluminiumSatin, steel: m.steel, dark: m.gap, chrome: m.chrome, glass, glassEdge, shard, tooth, orange: m.orange, broken, fallen, hot, chip, own: [glass, glassEdge, shard, tooth, broken, fallen, hot, chip, standing] }
++  return { aluminium: m.aluminium, standing, satin: m.aluminiumSatin, foot, steel: m.steel, dark: m.gap, chrome: m.chrome, glass, glassEdge, shard, tooth, orange: m.orange, broken, fallen, hot, chip, own: [glass, glassEdge, shard, tooth, broken, fallen, hot, chip, standing, foot] }
+ }
+ 
+ export interface Pillar { root: THREE.Group; foot: THREE.Mesh; body: THREE.Mesh; x: number; y: number; order: number }
+@@ -115,7 +122,7 @@ export function makePillars(kit: Kit): { object: THREE.Group; list: Pillar[]; on
+   const list: Pillar[] = PILLARS.map((p, i) => {
+     const { lean, root } = stand(p.x, p.y)
+     const b = lit(body, kit.standing)
+-    const foot = lit(plate, kit.satin)
++    const foot = lit(plate, kit.foot)
+     foot.position.set(wx(p.x), wy(p.y), 0)
+     root.add(b)
+     object.add(foot, lean)
+@@ -137,7 +144,7 @@ export function makePillars(kit: Kit): { object: THREE.Group; list: Pillar[]; on
+   const whole = Uint32Array.from(index.array as ArrayLike<number>)
+   index.setUsage(THREE.DynamicDrawUsage)
+   const bodies = lit(allBodies, kit.standing)
+-  const feet = lit(allFeet, kit.satin)
++  const feet = lit(allFeet, kit.foot)
+   bodies.name = 'arena-pillars'
+   feet.name = 'arena-feet'
+   for (const x of [bodies, feet]) {
+diff --git a/tests/c8s-arena-cracks.test.ts b/tests/c8s-arena-cracks.test.ts
+new file mode 100644
+index 00000000..fc473840
+--- /dev/null
++++ b/tests/c8s-arena-cracks.test.ts
+@@ -0,0 +1,142 @@
++// The cracks that race over the page, where the film's lens looks past the page's lower edge (the Builder and the sheet critic, Dec 1:
++// "the two plate lines of your floor stop in air ... They are yours to run on to the foot in that lens"; "they run on to the frame's
++// edge or taper out"; "0 px at 7644 and before and from 7700 on; film only").
++import { describe, expect, it } from 'vitest'
++import { CUE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
++import { ARENA, PAGE, SEAMS } from '../src/arena/layout'
++import { crackHalf, crackTime } from '../src/arena/change'
++import { CRACK_TAIL, crackTailHalf, crackTailSide, crackTails, crackTailsOn, makeGround } from '../src/arena/ground'
++
++const FPS = 60
++describe('the tails of the cracks past the page\'s lower edge, in the film alone', () => {
++  const tails = crackTails(7)
++  it('every crack that ends on the page\'s lower edge has one, and no other crack has', () => {
++    const low = SEAMS.filter((s) => s.to.startsWith('.') && s.points[s.points.length - 1]!.y === PAGE.h).map((s) => s.id)
++    expect(low.length).toBe(2)
++    expect(tails.map((t) => t.seam)).toEqual(low)
++  })
++  it('a tail starts where its crack ends, in its heading, and runs on down past the edge without turning back', () => {
++    for (const t of tails) {
++      const seam = SEAMS.find((s) => s.id === t.seam)!
++      const end = seam.points[seam.points.length - 1]!, before = seam.points[seam.points.length - 2]!
++      expect(t.points[0]).toEqual({ x: end.x, y: end.y })
++      const h = Math.atan2(end.y - before.y, end.x - before.x)
++      const first = Math.atan2(t.points[1]!.y - end.y, t.points[1]!.x - end.x)
++      expect(Math.abs(first - h)).toBeLessThan(0.05)
++      for (let i = 1; i < t.points.length; i++) {
++        expect(t.points[i]!.y).toBeGreaterThan(t.points[i - 1]!.y)
++        const a = Math.atan2(t.points[i]!.y - t.points[i - 1]!.y, t.points[i]!.x - t.points[i - 1]!.x)
++        expect(Math.abs(a - h)).toBeLessThanOrEqual(2 * CRACK_TAIL.sway + 0.01)
++      }
++      // It reaches well past the page: farther down than a frame of the scene change's lens shows under the edge.
++      expect(t.points[t.points.length - 1]!.y - PAGE.h).toBeGreaterThan(400)
++    }
++  })
++  it('the crack races on along it without a pause, faster than on the page, so its young thin front is soon out of the frame', () => {
++    for (const t of tails) {
++      const seam = SEAMS.find((s) => s.id === t.seam)!
++      const n = seam.points.length
++      expect(t.reached[0]).toBe(crackTime(seam.id, n - 1))
++      for (let i = 1; i < t.reached.length; i++) expect(t.reached[i]!).toBeGreaterThan(t.reached[i - 1]!)
++      // px a second just before the edge and just past it: `haste` times the crack's own speed there, give or take the law's slow change.
++      const last = Math.hypot(seam.points[n - 1]!.x - seam.points[n - 2]!.x, seam.points[n - 1]!.y - seam.points[n - 2]!.y) / (crackTime(seam.id, n - 1) - crackTime(seam.id, n - 2))
++      const next = CRACK_TAIL.step / (t.reached[1]! - t.reached[0]!)
++      expect(CRACK_TAIL.haste).toBeGreaterThanOrEqual(2)
++      expect(next / last).toBeGreaterThan(0.8 * CRACK_TAIL.haste)
++      expect(next / last).toBeLessThan(1.25 * CRACK_TAIL.haste)
++      // Four frames after the crack meets the edge its front is over 400 px past it.
++      const at = t.reached[0]! + 4 / FPS
++      const run = t.reached.filter((r) => r <= at).length * CRACK_TAIL.step
++      expect(run).toBeGreaterThan(400)
++    }
++  })
++  it('behind its front the tail is as dark and wide as the crack is at the page\'s edge, all the way (the critic: "keeps its darkness and width to the frame\'s edge"), a little wider farther out where the lens blurs it most, with a pointed tip and no blunt end', () => {
++    // The swell: nothing at the edge itself, so the tail joins its crack without a step; it only grows, by under half, within 200 px.
++    expect(CRACK_TAIL.swell[0]).toBeGreaterThan(0)
++    expect(CRACK_TAIL.swell[0]).toBeLessThan(0.5)
++    expect(CRACK_TAIL.swell[1]).toBeGreaterThanOrEqual(80)
++    expect(CRACK_TAIL.swell[1]).toBeLessThanOrEqual(200)
++    for (const t of tails) {
++      expect(t.swell[0]).toBe(1)
++      for (let i = 1; i < t.swell.length; i++) {
++        expect(t.swell[i]!).toBeGreaterThanOrEqual(t.swell[i - 1]!)
++        // No step from one point to the next: under a tenth of the width.
++        expect(t.swell[i]! - t.swell[i - 1]!).toBeLessThan(0.1)
++      }
++      expect(t.swell[t.swell.length - 1]).toBeCloseTo(1 + CRACK_TAIL.swell[0], 9)
++      expect(t.wide[0]).toBe(1)
++      expect(t.wide[t.wide.length - 1]).toBe(0)
++      for (let i = 1; i < t.wide.length; i++) expect(t.wide[i]!).toBeLessThanOrEqual(t.wide[i - 1]!)
++      const full = t.wide.filter((w) => w === 1).length * CRACK_TAIL.step
++      expect(full).toBeGreaterThan(550)
++      // The tail ends on the sky helper's carried ground, not past it.
++      expect(t.points[t.points.length - 1]!.y).toBeLessThan(PAGE.h + CRACK_TAIL.sill)
++      for (const frames of [1, 3, 5, 8, 12, 20]) {
++        const time = t.reached[0]! + frames / FPS
++        const edge = crackHalf(time, t.reached[0]!)
++        for (let i = 0; i < t.points.length; i++) {
++          const half = crackTailHalf(t, i, time)
++          // Nothing ahead of the front.
++          if (time < t.reached[i]!) expect(half).toBe(0)
++          // Never wider than the crack at the edge with the swell's share on it.
++          expect(half).toBeLessThanOrEqual(edge * t.swell[i]! + 1e-9)
++          // Behind the tip, and before the last stretch, exactly as wide as the crack at the edge, times the swell there.
++          if ((i === 0 || time >= t.reached[i]! + CRACK_TAIL.tip) && t.wide[i] === 1) expect(half).toBeCloseTo(edge * t.swell[i]!, 9)
++          // At the edge itself: the crack's own width, to the last digit.
++          if (i === 0) expect(half).toBeCloseTo(edge, 12)
++        }
++      }
++      // Long after the crack has passed, the width at the very end is still nothing.
++      expect(crackTailHalf(t, t.points.length - 1, 10)).toBe(0)
++    }
++  })
++  it('the two pieces that meet at a point of a tail share one side step there, so the tail has no notch where it bends', () => {
++    for (const t of tails) {
++      for (let i = 0; i < t.points.length; i++) {
++        const n = crackTailSide(t.points, i)
++        expect(Math.hypot(n.x, n.y)).toBeCloseTo(1, 9)
++        // Square to the line through the two neighbours.
++        const a = t.points[Math.max(0, i - 1)]!, b = t.points[Math.min(t.points.length - 1, i + 1)]!
++        expect(n.x * (b.x - a.x) + n.y * (b.y - a.y)).toBeCloseTo(0, 9)
++        // And never far from square to either piece: the tail swings gently, so the width holds (under 1 percent lost).
++        if (i > 0) {
++          const q = t.points[i - 1]!, l = Math.hypot(t.points[i]!.x - q.x, t.points[i]!.y - q.y)
++          expect(Math.abs(n.x * (t.points[i]!.x - q.x) + n.y * (t.points[i]!.y - q.y)) / l).toBeLessThan(0.1)
++        }
++      }
++    }
++  })
++  it('drawn only in the film and only while the cracks are: never on the live page, never before the arrival, never once the page has split', () => {
++    expect(crackTailsOn(null, true)).toBe(false)
++    expect(crackTailsOn(null, false)).toBe(false)
++    expect(crackTailsOn(CUE.ARRIVAL + 20, false)).toBe(false)
++    expect(crackTailsOn(CUE.ARRIVAL + 20, true)).toBe(true)
++    const ground = makeGround(7)
++    const mesh = ground.object.getObjectByName('arena-crack-tails')!
++    expect(mesh).toBeTruthy()
++    expect(mesh.visible).toBe(false)
++    const split = Math.ceil(ARENA.clearAt * FPS)
++    try {
++      // The live page: no film frame, whatever the time.
++      expect(filmFrameNow()).toBe(null)
++      for (const time of [-1, 0, 0.2, 0.4, 0.69, 0.7, 1, 3]) {
++        ground.pose(time)
++        expect(mesh.visible).toBe(false)
++      }
++      // The film: only from the arrival until the page splits.
++      for (const f of [CUE.ARRIVAL - 60, CUE.ARRIVAL - 1, CUE.ARRIVAL, CUE.ARRIVAL + 24, CUE.ARRIVAL + split - 1, CUE.ARRIVAL + split, CUE.ARRIVAL + 56, CUE.ARRIVAL + 600]) {
++        setFilmFrame(f)
++        const time = (f - CUE.ARRIVAL) / FPS
++        ground.pose(time)
++        expect(mesh.visible).toBe(time >= 0 && time < ARENA.clearAt)
++      }
++      // And back out of the film it is gone again.
++      setFilmFrame(null)
++      ground.pose(0.4)
++      expect(mesh.visible).toBe(false)
++    } finally {
++      setFilmFrame(null)
++      ground.dispose()
++    }
++  })
++})
+diff --git a/tests/c8s-arena-lava.test.ts b/tests/c8s-arena-lava.test.ts
+index ae3dbbe5..419a237c 100644
+--- a/tests/c8s-arena-lava.test.ts
++++ b/tests/c8s-arena-lava.test.ts
+@@ -3,19 +3,21 @@ import { describe, expect, it } from 'vitest'
+ import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+ import { FILM_BREAKS } from '../src/boss/film/breaks'
+ import { arrowAt } from '../src/boss/film/path'
+-import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
++import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetInSight, jetIsClear, lensOfFrame, lavaAt, makeLava, spits } from '../src/arena/lava'
+ import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
+ import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
+ import { finishBeamAt } from '../src/boss/film/beam'
+-import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
++import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, UNDER, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
+ import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
+ import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
+ import { SCORCH } from '../src/arena/scorch'
+ import { LAST } from '../src/boss/tune'
+-import { shockAt } from '../src/boss/film/act'
++import { bossPlaceAt, shockAt } from '../src/boss/film/act'
++import { filmLens, sceneShot } from '../src/boss/film/shots'
+ import { FIRE } from '../src/arena/lava/fire'
+ import * as THREE from 'three'
+ import { BAR_CLEAR, BAR_ROOM, BAR_SINK, BTN_KEEP, clearOfBar, keepButtonClear } from '../src/arena/lava/bar'
++import { WISP_DAY, wispDay } from '../src/arena/finish'
+ import { ARENA } from '../src/arena/layout'
+ 
+ describe('the lava in the seams, by film frame', () => {
+@@ -121,7 +123,10 @@ describe('the geysers', () => {
+     }
+   })
+   it('stand at nothing before their frame, at full height while they jet, and fall back into their pools: a burst, not a fountain that stands to the end', () => {
++    // However a move of a cue deals a jet's unevenness, it lasts long enough to stand at its full height before it falls.
++    expect(LAVA.geyser.full).toBeGreaterThanOrEqual(1.49)
+     for (const g of list) {
++      expect(g.jet).toBeGreaterThanOrEqual(LAVA.geyser.rise * LAVA.geyser.full)
+       expect(geyserUp(g, g.frame - 1)).toBe(0)
+       expect(geyserUp(g, g.frame + 0.6 * g.jet * SCENE.fps)).toBeGreaterThan(0.9)
+       // Down within its jet, its fall and what it takes to die; nothing of the column is left at the end. Its pool stays.
+@@ -172,6 +177,44 @@ describe('where the jets burst', () => {
+       expect(jetIsClear(g)).toBe(true)
+     }
+   })
++  // The Builder, Dec 1, film frame 9560: a jet of the last volley stood 111 px behind him on the floor and, under the low lens of
++  // the fall, between his legs in the picture ("reads as a banana joined to his leg"). The jets of the kinds named keep clear of
++  // him in the film's own picture for as long as they stand tall, whatever lens is on; the volley still has its jets.
++  it('the last volley\'s jets stand clear of the arrow in the film\'s own picture, under whatever lens is on', () => {
++    const [clear, tall] = GEYSERS.clear.sight
++    expect(clear).toBeGreaterThanOrEqual(50)
++    expect(tall).toBeLessThanOrEqual(0.3)
++    expect(GEYSERS.sighted).toContain('volley')
++    const jets = geysers().filter((g) => GEYSERS.sighted.includes(g.why))
++    expect(jets.length).toBeGreaterThanOrEqual(2)
++    for (const g of jets) {
++      let least = Infinity
++      for (let f = Math.floor(g.frame); f <= g.frame + (g.jet + LAVA.geyser.fall) * SCENE.fps; f++) least = Math.min(least, jetInSight(g, f))
++      expect(least, `the jet at (${Math.round(g.x)}, ${Math.round(g.y)}) of frame ${g.frame}`).toBeGreaterThanOrEqual(clear)
++    }
++    // A jet that is down is in nobody's way.
++    expect(jetInSight(jets[0]!, jets[0]!.frame - 30)).toBe(Infinity)
++  })
++  // The Builder, Dec 1: the lens that measure reads is the film's true one, aimed by the arrow and by the boss where he stands at
++  // that frame (bossPlaceAt), as the film's own page aims it; with the boss taken at his home the picture is another one.
++  it('reads the film\'s true lens: the boss at his place of that frame, not at his home', () => {
++    let apart = 0
++    for (let f = CUE.FALL - 2; f <= CUE.FALL + 8; f += 2) {
++      const b = bossPlaceAt(f), a = arrowAt(f)!
++      const real = sceneShot(f, f, [a.x - 960, 540 - a.y, 0], [b.x - 960, 540 - b.y, 0])!
++      const l = lensOfFrame(f)!
++      for (let k = 0; k < 3; k++) {
++        expect(l.eye[k]).toBeCloseTo(real.pose.eye[k]!, 6)
++        expect(l.target[k]).toBeCloseTo(real.pose.target[k]!, 6)
++        expect(l.up[k]).toBeCloseTo((real.pose.up ?? [0, 0, 1])[k]!, 6)
++      }
++      expect(l.fov).toBeCloseTo(real.pose.fov, 6)
++      const home = filmLens(f)!
++      apart = Math.max(apart, Math.hypot(l.target[0] - home.target[0], l.target[1] - home.target[1], l.target[2] - home.target[2]))
++    }
++    // He is not at home while he falls: the lens with him at home aims somewhere else by many px.
++    expect(apart).toBeGreaterThan(40)
++  })
+   it('some burst where the arrow was within the three seconds before: the fight is dangerous', () => {
+     const close = geysers().filter((g) => {
+       for (let f = g.frame - 180; f < g.frame - 6; f++) {
+@@ -811,10 +854,23 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
+ 
+   it('the channel lights what stands beside it: a weak lamp on his side of the channel, and a line of light along the channel for what is underlit and for the arrow, falling off quickly', () => {
+     const B = LAVA.bounce
+-    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, over the floor.
++    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, close by the lip:
++    // farther out it lay on the floor as one soft round patch (the Builder, 1:27 AM MT Dec 1).
+     expect(B.power).toBeLessThanOrEqual(0.4)
+     expect(B.power).toBeGreaterThan(0)
+-    expect(B.z).toBeGreaterThan(0)
++    // It was 9 px over the floor until the Builder's word of Dec 1, 10:04 PM MT: through the eased lens of 8317 to 8515 it read as "a
++    // lamp set down on the floor", a bright round pool with a hot core. Now it is sunk in the channel, under the floor's top and over
++    // the channel's bed: no place on the floor's top faces it, so it leaves no pool there, and what stands beside the channel it
++    // lights from low down as before.
++    expect(B.z).toBeLessThan(0)
++    expect(B.z).toBeGreaterThan(-ARENA.seamDepth)
++    // Deep, in the channel's lower half: just under the lip it lit the side of the pillar's foot plate wider than before the mend
++    // (the critic, Dec 1 10:39 PM MT: "the foot plate's lit bar no brighter than before the mend").
++    expect(B.z).toBeLessThanOrEqual(-ARENA.seamDepth / 2)
++    // What the old place did to the floor right under it against a thing 100 px away (the falloff is 1 over the distance squared plus
++    // the lamp's body squared, 20 px): over twenty times as much.
++    expect((100 * 100 + 400) / (9 * 9 + 400)).toBeGreaterThan(20)
++    expect(B.toward).toBeLessThanOrEqual(ARENA.seamHalf + 2 * LAVA.river.band.lip[1])
+     expect(B.toward).toBeGreaterThan(ARENA.seamHalf)
+     // Falling off quickly: to a third within a hundred px.
+     expect(LAVA_BOUNCE.reach).toBeLessThanOrEqual(100)
+@@ -876,3 +932,85 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
+     }
+   })
+ })
++
++describe('the wisps over the last burn, in the film', () => {
++  it('are whole at dusk and thin out with the return of the day, well before the day is whole', () => {
++    expect(wispDay(1)).toBe(1)
++    expect(wispDay(0)).toBe(WISP_DAY.day)
++    expect(WISP_DAY.day).toBeLessThanOrEqual(0.15)
++    expect(wispDay(0.5)).toBeLessThan(0.4)
++    for (let l = 0; l < 1; l += 0.05) expect(wispDay(l + 0.05)).toBeGreaterThan(wispDay(l))
++  })
++})
++
++describe('the banks of the river', () => {
++  it('are broken in a few places, not all along, and never deeper than the lip is wide', () => {
++    // The Builder, 1:27 AM MT Dec 1: "A few bites out of the lip, crust that hangs over it in places and a width that changes a little".
++    const b = LAVA.banks
++    // A few: well under half of the lip's chunks are out.
++    expect(b.share * b.stretch).toBeGreaterThan(0.1)
++    expect(b.share * b.stretch).toBeLessThan(0.45)
++    // A bite stays on the lip: no deeper than the chamfer and half a seam, and longer than it is deep.
++    expect(b.chunk[0]).toBeLessThanOrEqual(ARENA.chamfer + ARENA.seamHalf / 2)
++    expect(b.chunk[1]).toBeGreaterThan(b.chunk[0])
++    // The width changes a little: less than a third of the channel's half width.
++    expect(b.wide).toBeGreaterThan(0)
++    expect(b.wide).toBeLessThan(ARENA.seamHalf / 3 + 0.01)
++    // The crust lies out over the lip by less than the lip's own chamfer.
++    expect(b.hang.reach).toBeLessThanOrEqual(ARENA.chamfer)
++    expect(b.hang.at[1]).toBeGreaterThan(b.hang.at[0])
++  })
++})
++
++describe('the lava\'s light on a faceted stone', () => {
++  it('falls off up each face and leaves grey at the top, and only on a body with one normal to a face', () => {
++    // The Builder, 1:27 AM MT Dec 1: "Let the warmth fall off across each face and leave grey in it."
++    type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, unknown> }
++    const stone = underlit(new THREE.MeshStandardMaterial({ flatShading: true }))
++    const shader: Shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} }
++    ;(stone as unknown as { onBeforeCompile: (s: Shader, r: never) => void }).onBeforeCompile(shader, undefined as never)
++    // One rule for all the warm light on a face, behind the renderer's own switch for a faceted body and behind the lava's own strengths, which
++    // are 0 outside the film: a smooth body, and any body while no lava lights it, is drawn as it was.
++    expect(shader.fragmentShader).toMatch(/#ifdef FLAT_SHADED\n\tif \( lavaUnder > 0\.0 \|\| lavaBounceK\.x > 0\.0 \) \{[^}]*facetKeep[^}]*\}\n#endif\n#include <opaque_fragment>/)
++    expect(shader.fragmentShader.split('#ifdef FLAT_SHADED')).toHaveLength(2)
++    expect(shader.fragmentShader.split('#include <opaque_fragment>')).toHaveLength(2)
++    // The grey that is left is dimmer than the warmth it stands for.
++    expect(UNDER.facet.grey).toBeGreaterThan(0.3)
++    expect(UNDER.facet.grey).toBeLessThan(1)
++    // How high on the stone: measured on the stone itself, so that a small one has the same fall as a large one; the fall lies within the stone.
++    expect(shader.vertexShader).toContain('vFacetUp = ( ( facetM * vec4( transformed, 1.0 ) ).z - facetM[ 3 ].z ) / max( length( facetM[ 0 ].xyz ), 1e-3 );')
++    // (a stone's corners stand up to 0.5 * 1.28 of its size over and under its middle: lumpGeometry in src/arena/wreck.ts)
++    expect(UNDER.facet.span[0]).toBeGreaterThanOrEqual(-0.64)
++    expect(UNDER.facet.span[1]).toBeLessThanOrEqual(0.64)
++    expect(UNDER.facet.span[1] - UNDER.facet.span[0]).toBeGreaterThan(0.5)
++    expect(UNDER.facet.top).toBeGreaterThan(0.05)
++    expect(UNDER.facet.top).toBeLessThan(0.3)
++  })
++})
++
++describe('open melt and the roar\'s flare, seen near', () => {
++  it('carry rafts of crust with tears between them, not one plate of one colour', () => {
++    // The Builder: the flat faces beside the heaved slab at 9135. A crust plate is LAVA.plates[0] wide; a raft is far smaller.
++    const m = LAVA.melt
++    expect(m.raft).toBeGreaterThan(8)
++    expect(m.raft).toBeLessThan(LAVA.plates[0] / 3)
++    // A tear is thin beside its raft and wider at a vent.
++    expect(m.tear[0]).toBeGreaterThan(0)
++    expect(m.tear[0] + m.tear[1]).toBeLessThan(m.raft / 4)
++    // Some rafts have gone under, most have not.
++    expect(m.bare).toBeGreaterThan(0.5)
++    expect(m.bare).toBeLessThan(0.95)
++    // Too far from the lens to be told apart they are left out: the scales are in order.
++    expect(m.from[1]).toBeGreaterThan(m.from[0])
++    // Under the flare a raft stays darker than the melt beside it.
++    expect(m.blown).toBeLessThan(0.3)
++    expect(m.dim).toBeLessThan(0.5)
++  })
++  it('a tongue of the ring is one card where the lens looks down on it', () => {
++    // Two crossed cards seen from steeply above stand as a four-point star.
++    const s = FIRE.ring.steep
++    expect(s[0]).toBeGreaterThan(0.3)
++    expect(s[1]).toBeGreaterThan(s[0])
++    expect(s[1]).toBeLessThan(1)
++  })
++})

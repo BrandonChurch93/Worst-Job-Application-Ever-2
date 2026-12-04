@@ -1,0 +1,1 @@
+cd /home/user/workspace/wjae && cp src/arena/afterblast.ts src/arena/finish.ts /tmp/smk/src/arena/ && cp tests/c8s-arena-after.test.ts tests/arena-clear.test.ts /tmp/smk/tests/ && cd /tmp/smk && echo "$(date -u +%H:%M:%SZ) smk put: $(md5sum src/arena/afterblast.ts src/arena/finish.ts | cut -c1-8 | tr '\n' ' ') TESTLINE $(grep -c TESTLINE src/arena/index.ts)" >> /tmp/smk.state

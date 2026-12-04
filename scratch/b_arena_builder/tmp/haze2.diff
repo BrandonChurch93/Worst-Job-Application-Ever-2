@@ -1,0 +1,408 @@
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index 672b6587..e0493c4f 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -1,6 +1,7 @@
+ // The film's own: what lies past the page's edge and above it. The sky with its cloud deck and the far burning ground, the skirt of broken ground past the apron,
+ // the storm's shade and the lightning's light on the floor, the ash and the embers. It is posed from a BossView and the room light and keeps nothing; it is made and shown only in frames of the real film.
+ // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
++import { clearOfBar } from './lava/bar'
+ import * as THREE from 'three'
+ import type { BossView } from '../boss/view'
+ import { FALLEN, HEALTH } from '../boss/plan'
+@@ -539,10 +540,10 @@ export function makeBeyond(seed: number): Beyond {
+   shadows.frustumCulled = false
+   shadows.renderOrder = shadows.userData.order = BEYOND.veil.order - 1
+ 
+-  const emberMat = moteStuff(true)
++  const emberMat = clearOfBar(moteStuff(true))
+   emberMat.uniforms.uColour!.value.set(...BEYOND.ember.colour)
+   emberMat.uniforms.uHigh!.value = BEYOND.ember.rise
+-  const ashMat = moteStuff(false)
++  const ashMat = clearOfBar(moteStuff(false))
+   ashMat.uniforms.uColour!.value.set(...BEYOND.ash.colour)
+   ashMat.uniforms.uHigh!.value = BEYOND.ash.fall
+   const embers = new THREE.Points(motes(seed, 830, BEYOND.ember.count, BEYOND.ember.size, BEYOND.ember.life, true), emberMat)
+diff --git a/src/arena/lava/fire.ts b/src/arena/lava/fire.ts
+index 2ffa2352..61f6f5af 100644
+--- a/src/arena/lava/fire.ts
++++ b/src/arena/lava/fire.ts
+@@ -36,8 +36,9 @@ export const FIRE = {
+   // Embers: how many, how fast they rise (px a second), how long each lives.
+   embers: { count: 260, rise: [50, 130] as readonly [number, number], life: [2.2, 4.6] as readonly [number, number], size: [1.1, 2.6] as readonly [number, number] },
+   // Smoke and ash from the lake: how many puffs, how long each lives, how big it gets.
+-  ash: { count: 46, life: 5.2, size: [30, 74] as readonly [number, number], rise: 62 }
+-,
++  ash: { count: 46, life: 5.2, size: [30, 74] as readonly [number, number], rise: 62 },
++  // The heat over the lake and over a standing jet, drawn and not bent: faint warm veils whose streaks waver upward. How many over the lake and over jets, how wide and tall one is (px), how strong, and the largest it may stand in the picture (as the smoke: thins from the first share of half the picture's height, gone at the second).
++  haze: { lake: 22, jets: 5, wide: [70, 130] as readonly [number, number], tall: [110, 190] as readonly [number, number], strong: 0.5, near: [0.12, 0.35] as readonly [number, number] },
+   // The smoke of the biggest fires: a few thin dark columns that stand to the end. Where each stands (page px, movable
+   // here: places on the outer seams round the middle, so that from any side some stand behind and beside the boss), how tall it stands and how wide it is at its
+   // foot and at its top (px), how far the wind has carried its top (page px, the same way for all) and how it bends
+@@ -66,7 +67,8 @@ export interface Fire {
+   // Stands: goes into the group that is stood upright for a low lens.
+   standing: THREE.Group
+   // `boss`: where the boss stands on the page, for the room the smoke leaves round it.
+-  pose(frame: number, s: FireState, boss?: { x: number; y: number }): void
++  // `plumes`: the jets that stand now, each where it stands, how tall and how wide, for the heat over them.
++  pose(frame: number, s: FireState, boss?: { x: number; y: number }, plumes?: readonly { x: number; y: number; tall: number; wide: number }[]): void
+   dispose(): void
+ }
+ 
+@@ -343,6 +345,58 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+   standing.add(ash)
+   const ashAt = Array.from({ length: A.count }, (_, i) => onSeam(hash(seed, i, 70)))
+ 
++  // The heat.
++  const H = FIRE.haze
++  const hazeStuff = clearOfBar(new THREE.ShaderMaterial({
++    uniforms: { uTime: { value: 0 }, uNear: { value: new THREE.Vector2(H.near[0], H.near[1]) } },
++    vertexShader: /* glsl */ `
++      uniform vec2 uNear;
++      varying float vFace;
++      varying vec3 vPuff;
++      varying vec3 vAt;
++      varying float vNear;
++      void main() {
++        vec4 mv = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
++        vFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normal ).z );
++        vPuff = instanceColor.rgb;
++        vAt = position;
++        vec4 mid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
++        float wide = length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );
++        float share = projectionMatrix[ 3 ][ 3 ] == 0.0 ? wide * projectionMatrix[ 1 ][ 1 ] / max( - mid.z, 1e-3 ) : 0.0;
++        vNear = 1.0 - smoothstep( uNear.x, uNear.y, share );
++        gl_Position = projectionMatrix * mv;
++      }`,
++    fragmentShader: /* glsl */ `
++      uniform float uTime;
++      varying float vFace;
++      varying vec3 vPuff;
++      varying vec3 vAt;
++      varying float vNear;
++      ${NOISE}
++      void main() {
++        // Streaks that climb and sway: the air over the heat.
++        float sway = lavaNoise( vec2( vAt.z * 2.2 - uTime * 1.5, vPuff.b * 9.0 ) );
++        float wave = lavaNoise( vec2( ( vAt.x + vAt.y ) * 3.4 + 2.4 * sway + vPuff.b * 31.0, vAt.z * 2.6 - uTime * 2.4 ) );
++        float streak = smoothstep( 0.5, 0.74, wave ) * ( 1.0 - smoothstep( 0.74, 0.9, wave ) );
++        float a = pow( vFace, 1.7 ) * ( 0.06 + 0.94 * streak ) * smoothstep( 1.0, 0.1, vAt.z ) * vPuff.r * vNear;
++        if ( a < 0.003 ) discard;
++        gl_FragColor = vec4( vec3( 1.0, 0.5, 0.17 ) * a, 1.0 );
++      }`,
++    transparent: true,
++    blending: THREE.AdditiveBlending,
++    depthWrite: false,
++    toneMapped: false,
++    fog: false
++  }))
++  const haze = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), hazeStuff, H.lake + H.jets)
++  haze.frustumCulled = false
++  haze.renderOrder = 11.2
++  haze.userData.order = 11.2
++  haze.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
++  for (let i = 0; i < H.lake + H.jets; i++) haze.setColorAt(i, tint.setRGB(0, 0, 0))
++  standing.add(haze)
++  const hazeAt = Array.from({ length: H.lake }, (_, i) => onSeam(hash(seed, i, 80)))
++
+   const m4 = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3(), turn = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1)
+   // What stands leans as the pillars do; a point `z` over the arena's (x, y).
+   const where = (x: number, y: number, z: number, v: THREE.Vector3): THREE.Vector3 => v.set(x + (ARENA.leanX - x / EYE) * z, y + (ARENA.lean - y / EYE) * z, z)
+@@ -479,7 +533,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+   return {
+     object: lying,
+     standing,
+-    pose(frame, s, boss): void {
++    pose(frame, s, boss, plumes): void {
+       const room = roomLightNow()
+       const t2 = (frame - CUE.STAGE2) / SCENE.fps
+       // The lake stands under the floor once the lava is up, and rises with it.
+@@ -590,6 +644,33 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+         if (ash.instanceColor) ash.instanceColor.needsUpdate = true
+       }
+ 
++      // The heat over the lake once it spills, and over every jet that stands.
++      const hot = clamp01(s.spill * 2) * (1 - 0.6 * s.cool) * (0.5 + 0.5 * room)
++      haze.visible = hot > 0.01 || (plumes?.length ?? 0) > 0
++      if (haze.visible) {
++        hazeStuff.uniforms.uTime!.value = t2
++        for (let i = 0; i < H.lake + H.jets; i++) {
++          const own = hash(seed, i, 81), plume = i >= H.lake ? plumes?.[i - H.lake] : undefined
++          const strong = i < H.lake ? hot : plume ? 1 : 0
++          if (strong <= 0) {
++            m4.makeScale(0, 0, 0)
++            haze.setMatrixAt(i, m4)
++            continue
++          }
++          const p = plume ?? hazeAt[i]!
++          const wide = plume ? plume.wide * 3.2 : H.wide[0] + (H.wide[1] - H.wide[0]) * own
++          const tall = plume ? plume.tall * 0.75 : H.tall[0] + (H.tall[1] - H.tall[0]) * hash(seed, i, 82)
++          where(wx(p.x), wy(p.y), plume ? plume.tall * 0.6 : tall * 0.45, at)
++          size.set(wide, wide, tall)
++          turn.setFromAxisAngle(zAxis, own * 6)
++          m4.compose(at, turn, size)
++          haze.setMatrixAt(i, m4)
++          haze.setColorAt(i, tint.setRGB(H.strong * strong * (0.75 + 0.25 * Math.sin(t2 * 3.1 + own * 40)), 0, own))
++        }
++        haze.instanceMatrix.needsUpdate = true
++        if (haze.instanceColor) haze.instanceColor.needsUpdate = true
++      }
++
+       // The columns of smoke stand from the first of the fire and rise with it; once up they stay to the end.
+       const risen = clamp01((t2 * C.rise) / C.tall) * clamp01(s.spill * 2.2 + t2 * 0.5)
+       columns.visible = t2 > 0 && risen > 0.01
+@@ -612,6 +693,8 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
+       embers.geometry.dispose()
+       emberStuff.dispose()
+       ash.geometry.dispose()
++      haze.geometry.dispose()
++      hazeStuff.dispose()
+       colGeo.dispose()
+       colStuff.dispose()
+       ashStuff.dispose()
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index bc9fdd87..ddab9362 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -1069,7 +1069,7 @@ export function makeLava(seed: number): Lava {
+     u.uCool!.value = s.cool
+     u.uRoom!.value = room
+     u.uGlow!.value = s.glow
+-    fire.pose(frame, s, boss)
++    fire.pose(frame, s, boss, list.map((g) => ({ x: g.x, y: g.y, tall: g.height * geyserUp(g, frame), wide: g.width })).filter((q) => q.tall > 60).slice(0, FIRE.haze.jets))
+     // The light from below, for whatever says it is underlit.
+     lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room)
+     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
+diff --git a/src/boss/film/screen.ts b/src/boss/film/screen.ts
+index fb312077..ca63d7c2 100644
+--- a/src/boss/film/screen.ts
++++ b/src/boss/film/screen.ts
+@@ -1,8 +1,9 @@
+ import * as THREE from 'three'
+ import { homePose } from '../../stage/camera'
+ import type { CameraPose } from '../../stage/types'
++import { roomDimNow } from '../../arena/roomlight'
+ 
+-export const SCREEN = { on: true, kept: 64, near: 1.1, clear: 8, order: 9000, own: 0.8, lit: 0.3 } as const
++export const SCREEN = { on: true, kept: 64, near: 1.1, clear: 8, order: 9000, own: 0.8, lit: 0.3, dusk: [0.3, 0.12], pale: 0.92 } as const
+ 
+ const kept = new Map<string, CameraPose | null>()
+ export function keepLens(run: number, step: number, pose: CameraPose | null): void {
+@@ -56,6 +57,7 @@ const own = (m: THREE.Material): THREE.Material => {
+     if (s.map && !s.emissiveMap) s.emissiveMap = s.map
+     s.color.multiplyScalar(SCREEN.lit)
+     s.envMapIntensity *= SCREEN.lit
++    s.userData.ink = s.emissive.clone()
+   }
+   owned.set(m, c)
+   return c
+@@ -121,3 +123,19 @@ export function fixToScreen(o: THREE.Object3D | undefined, lens: CameraPose | nu
+   o.matrix.multiplyMatrices(back, world)
+   o.matrixWorldNeedsUpdate = true
+ }
++
++// How far the word over the bar has turned from ink to pale: 0 by day, 1 in the dark room. `dim` is the room's light.
++export const wordPale = (dim: number): number => {
++  const k = Math.min(1, Math.max(0, (SCREEN.dusk[0] - dim) / (SCREEN.dusk[0] - SCREEN.dusk[1])))
++  return k * k * (3 - 2 * k)
++}
++
++const pale = new THREE.Color(SCREEN.pale, SCREEN.pale, SCREEN.pale)
++export function lightWord(o: THREE.Object3D | undefined, lens: CameraPose | null): void {
++  if (!o || !lens) return
++  const k = wordPale(roomDimNow())
++  o.traverse((c) => {
++    const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
++    if (m?.isMeshStandardMaterial && m.userData.ink) m.emissive.copy(m.userData.ink as THREE.Color).lerp(pale, k)
++  })
++}
+diff --git a/src/boss/film/shots.ts b/src/boss/film/shots.ts
+index 8fb4a3da..e22f1029 100644
+--- a/src/boss/film/shots.ts
++++ b/src/boss/film/shots.ts
+@@ -1,6 +1,7 @@
+ import { BLOCKS, hides, mixRig, rigShot, spotsAt, type Rig, type Shot } from '../finish/camera'
+ import { CAMERA } from '../tune'
+ import { CUE, SAID, SCENE } from './cues'
++import { arrowAt } from './path'
+ 
+ type V3 = [number, number, number]
+ export type Subject = 'arrow' | 'boss' | 'mid' | 'arena'
+@@ -14,10 +15,10 @@ const WIDE: Lens = { on: 'arena', az: -90, el: 35, tall: 1150, fov: 40 }
+ const STANDS = CUE.TURN + 24
+ const FACE: Lens = { on: 'arrow', lift: 16, az: -70, el: 35, tall: 250, fov: 38, drop: 0.12 }
+ const NEAR: Lens = { on: 'arrow', lift: 40, az: -72, el: 26, tall: 300, fov: 38, drop: 0.12 }
+-const LOW: Lens = { on: 'arrow', lift: 85, az: -92, el: 8, tall: 440, fov: 56, drop: 0.1, open: 0.3 }
++const LOW: Lens = { on: 'arrow', lift: 85, az: -88, el: 8, tall: 440, fov: 56, drop: 0.1, open: 0.3 }
++const TWO: Lens = { on: 'arrow', at: [488, 502], lift: 80, az: -138, el: 10, tall: 520, fov: 65, drop: 0.08, open: 0.15 }
++const POW: Lens = { on: 'arrow', lift: 85, az: -92, el: 2, tall: 370, fov: 46, drop: 0.1, open: 0.3 }
+ const MED: Lens = { on: 'arrow', lift: 50, az: -92, el: 32, tall: 430, fov: 46, drop: 0.08 }
+-const HIGH: Lens = { on: 'arrow', lift: 60, az: -125, el: 36, tall: 450, fov: 46, drop: 0.06 }
+-const OVERHEAD: Lens = { on: 'arrow', lift: 60, az: -94, el: 30, tall: 450, fov: 50, drop: 0.06 }
+ const TIGHT: Lens = { on: 'arrow', lift: 10, az: -80, el: 30, tall: 135, fov: 38, drop: 0.06, roll: 4 }
+ const OVER: Lens = { on: 'arrow', lift: 30, az: 10, rel: true, el: 22, tall: 220, fov: 40, drop: 0.14, open: 0.4 }
+ const SLAMMED = CUE.SLAM + 12
+@@ -33,34 +34,38 @@ export const ROWS: readonly Row[] = [
+   row('eye', CUE.ROUND1, SAID.giveUp, { on: 'boss', lift: 70, az: -112, el: 38, tall: 460, fov: 35 }, { on: 'boss', lift: 70, az: -104, el: 38, tall: 400, fov: 35 }),
+   row('behind-arrow', SAID.giveUp, CUE.STRAFE, { on: 'mid', lift: 30, az: 0, rel: true, el: 40, tall: 420, span: 0.9, fov: 40, drop: 0.16 }),
+   row('strafe', CUE.STRAFE, 8010, { on: 'mid', lift: 50, az: 160, rel: true, el: 35, tall: 320, span: 0.6, fov: 45, drop: 0.12 }),
+-  row('strafe-pane', 8010, 8058, { on: 'arrow', lift: 30, az: 36, rel: true, el: 35, tall: 460, fov: 55, drop: 0.22 }, undefined, 'the right pane and pillar.7 break here: the boss helper'),
+-  row('warning', 8058, CUE.SWEEP, null),
++  row('strafe-pane', 8010, 8046, { on: 'arrow', lift: 30, az: 36, rel: true, el: 35, tall: 460, fov: 55, drop: 0.22 }, undefined, 'the right pane and pillar.7 break here: the boss helper'),
++  row('helm', 8046, 8076, { on: 'boss', lift: 150, az: 180, rel: true, el: 16, tall: 470, fov: 38, drop: 0.2 }, { on: 'boss', lift: 150, az: 172, rel: true, el: 18, tall: 440, fov: 38, drop: 0.2 }, 'the helm opens for the cannon: the boss helper'),
++  row('warning', 8076, CUE.SWEEP, null),
+   row('sweep', CUE.SWEEP, CUE.HIT1, { on: 'boss', lift: 60, az: -100, el: 13, tall: 540, fov: 52 }, undefined, 'three pillars cut by the sweep: the boss helper'),
+-  row('hit1', CUE.HIT1, CUE.SLAM - 8, { on: 'arrow', at: [290, 520], lift: 20, az: -165, el: 13, tall: 240, fov: 44, drop: 0.18, open: 0.2 }, undefined, 'the arrow thrown through the left pane: the acting helper'),
+-  row('slam-rear', CUE.SLAM - 8, SLAMMED, { on: 'boss', lift: 80, az: -168, el: -10, tall: 330, fov: 50, drop: 0.04 }),
+-  row('slam-ring', SLAMMED, SLAMMED + 28, { on: 'arrow', lift: 24, az: 8, rel: true, el: 9, tall: 200, fov: 42, drop: 0.2, open: 0.4 }),
++  row('hit1', CUE.HIT1, CUE.SLAM - 8, { on: 'arrow', at: [300, 535], lift: 40, az: -178, el: 10, tall: 260, fov: 50, drop: 0.2, open: 0.08 }, undefined, 'the arrow thrown through the left pane: the acting helper'),
++  row('slam-rear', CUE.SLAM - 8, SLAMMED - 5, { on: 'boss', lift: 80, az: -168, el: -10, tall: 330, fov: 50, drop: 0.04 }),
++  row('slam-button', SLAMMED - 5, SLAMMED + 1, { on: 'boss', lift: 130, az: 180, rel: true, el: 30, tall: 400, fov: 36, drop: 0.08 }, undefined, 'the button on the hull is seen: the boss helper'),
++  row('slam-ring', SLAMMED + 1, SLAMMED + 28, { on: 'arrow', at: [225, 518], lift: 30, az: 3, rel: true, free: true, el: 18, tall: 270, fov: 66, drop: 0.14, open: 0.1 }, { on: 'arrow', at: [225, 518], lift: 30, az: 3, rel: true, free: true, el: 18, tall: 256, fov: 66, drop: 0.14, open: 0.1 }),
+   row('hit2', SLAMMED + 28, CUE.CRAWL, { on: 'arrow', lift: 20, az: -100, el: 50, tall: 330, fov: 36 }, { on: 'arrow', lift: 20, az: -96, el: 46, tall: 290, fov: 36 }),
+   row('crawl', CUE.CRAWL, 8416, { ...OVER, el: 16, drop: 0.2 }, { ...OVER, el: 18, tall: 250, drop: 0.2 }, 'the crawl: the acting helper'),
+   row('crawl-near', 8416, CUE.HOLD, { on: 'arrow', lift: 16, az: 40, rel: true, el: 42, tall: 250, fov: 38 }, { on: 'arrow', lift: 12, az: 24, rel: true, el: 36, tall: 150, fov: 38 }),
+-  row('hold', CUE.HOLD, 8560, { ...OVER, az: -14, el: 14, tall: 225, drop: 0.2 }, { ...OVER, az: -14, el: 14, tall: 200, drop: 0.2 }),
++  row('hold', CUE.HOLD, 8560, { ...OVER, az: -14, el: 14, tall: 225, drop: 0.12 }, { ...OVER, az: -14, el: 14, tall: 200, drop: 0.12 }),
+   row('face', 8560, CUE.MUSIC, { ...FACE, az: -86, tall: 280 }, FACE),
+   row('remember', CUE.MUSIC, CUE.TURN, FACE, TIGHT),
+   row('turn', CUE.TURN, STANDS, TIGHT, MED),
+-  row('rise', STANDS, STANDS + 36, MED, HIGH),
+-  row('fork', STANDS + 36, STANDS + 66, HIGH, { ...HIGH, az: -122 }),
+-  row('power-round', STANDS + 66, STANDS + 90, { ...HIGH, az: -122 }, OVERHEAD),
+-  row('power', STANDS + 90, 8840, OVERHEAD, LOW),
+-  row('power-wide', 8840, CUE.ROUND2, LOW, { on: 'mid', lift: 60, az: -96, el: 14, tall: 500, fov: 52, drop: 0.1 }),
+-  row('shoulder', CUE.ROUND2, CUE.SPEAR, { on: 'mid', lift: 30, az: 180, rel: true, el: 36, tall: 460, span: 0.9, fov: 45, drop: 0.16 }),
++  row('rise', STANDS, 8733, MED, POW),
++  row('power', 8733, 8800, POW, { ...POW, az: -88, tall: 350 }),
++  row('power-near', 8800, 8830, { ...POW, az: -88, tall: 350 }, LOW),
++  row('power-wide', 8830, 8852, LOW, TWO),
++  row('facing', 8852, CUE.ROUND2, TWO, { ...TWO, tall: 500 }),
++  row('split', CUE.ROUND2, CUE.ROUND2 + 24, { ...TWO, tall: 500 }, { ...TWO, at: [530, 512], el: 14, tall: 400 }),
++  row('shoulder', CUE.ROUND2 + 24, CUE.SPEAR, { on: 'mid', lift: 30, az: 180, rel: true, el: 36, tall: 460, span: 0.9, fov: 45, drop: 0.16 }),
+   row('leg', CUE.SPEAR, CUE.ROCKETS, { on: 'boss', lift: 60, az: -38, el: 18, tall: 460, fov: 50 }, { on: 'boss', lift: 60, az: -52, el: 18, tall: 430, fov: 50 }, 'the spear: the boss helper; a low lens wants the sky'),
+   row('marks', CUE.ROCKETS, 9040, { on: 'mid', lift: 30, az: -62, el: 40, tall: 420, span: 0.5, fov: 40 }, undefined, 'the rocket marks: the boss helper'),
+   row('among-hits', 9040, CUE.HIT3, { on: 'arrow', lift: 30, az: 0, rel: true, el: 36, tall: 420, span: 0.3, fov: 40, drop: 0.28 }),
+   row('hit3', CUE.HIT3, CUE.STAGE2, { on: 'mid', lift: 40, az: -60, el: 36, tall: 175, span: 0.4, fov: 40 }, undefined, 'the fifth pillar breaks: the boss helper'),
+-  row('change', CUE.STAGE2, 9168, { on: 'mid', lift: 80, az: -100, el: 24, tall: 300, span: 0.3, fov: 40 }, { on: 'mid', lift: 80, az: -92, el: 24, tall: 260, span: 0.3, fov: 40 }, 'the boss changes: the boss helper; a low lens wants the sky'),
+-  row('change-run', 9168, 9214, { on: 'mid', lift: 40, az: -90, el: 40, tall: 170, span: 0.45, fov: 40 }, { on: 'mid', lift: 40, az: -84, el: 38, tall: 170, span: 0.45, fov: 40 }),
+-  row('change-after', 9214, CUE.GALLOP, { on: 'arrow', lift: 30, az: 10, rel: true, el: 22, tall: 260, fov: 44, drop: 0.16, open: 0.4 }, { on: 'arrow', lift: 30, az: 6, rel: true, el: 20, tall: 230, fov: 44, drop: 0.16, open: 0.4 }),
++  row('roar', CUE.STAGE2, 9146, { on: 'boss', lift: 120, az: 205, rel: true, free: true, el: 28, tall: 460, fov: 38, drop: 0.16 }, { on: 'boss', lift: 120, az: 200, rel: true, free: true, el: 26, tall: 420, fov: 38, drop: 0.16 }, 'the boss changes and the button on the hull is seen: the boss helper'),
++  row('change', 9146, 9168, { on: 'arrow', lift: 30, az: 8, rel: true, free: true, el: 12, tall: 260, fov: 50, drop: 0.2, open: 0.3 }, { on: 'arrow', lift: 30, az: 4, rel: true, free: true, el: 12, tall: 240, fov: 50, drop: 0.2, open: 0.3 }, 'a low lens wants the sky'),
++  row('change-run', 9168, 9190, { on: 'mid', lift: 40, az: -90, el: 40, tall: 170, span: 0.45, fov: 40 }, { on: 'mid', lift: 40, az: -86, el: 38, tall: 170, span: 0.45, fov: 40 }),
++  row('change-dash', 9190, CUE.GALLOP, { on: 'arrow', at: [520, 690], lift: 40, az: -170, el: 10, tall: 440, fov: 40, drop: 0.18, open: 0.15 }, { on: 'arrow', at: [520, 690], lift: 40, az: -170, el: 10, tall: 400, fov: 40, drop: 0.18, open: 0.15 }),
+   row('belly', CUE.GALLOP, CUE.BEAMS3, { on: 'boss', lift: 50, az: -60, el: 10, tall: 340, fov: 55 }, { on: 'boss', lift: 50, az: -118, el: 10, tall: 340, fov: 55 }, 'the gallop: the boss helper; a low lens wants the sky'),
+-  row('beams', CUE.BEAMS3, 9390, { on: 'arrow', lift: 30, az: 4, rel: true, free: true, el: 26, tall: 260, fov: 55, drop: 0.25, open: 0.12 }, undefined, 'three beams: the boss helper'),
++  row('beams', CUE.BEAMS3, 9390, { on: 'arrow', lift: 30, az: 4, rel: true, free: true, el: 26, tall: 260, fov: 64, drop: 0.25, open: 0.12 }, undefined, 'three beams: the boss helper'),
+   row('beams-side', 9390, CUE.VOLLEY, { on: 'arrow', lift: 30, az: -20, rel: true, free: true, el: 30, tall: 300, fov: 40, drop: 0.25 }),
+   row('volley', CUE.VOLLEY, 9498, { on: 'arrow', lift: 30, az: 0, rel: true, el: 36, tall: 280, span: 0.2, fov: 40, drop: 0.18 }, undefined, 'the volley: the boss helper'),
+   row('volley-hits', 9498, CUE.FALL, { on: 'boss', lift: 80, az: -70, el: 36, tall: 560, fov: 40 }, { on: 'boss', lift: 80, az: -78, el: 36, tall: 500, fov: 40 }),
+@@ -131,3 +136,33 @@ export function sceneFades(frame: number, at: number, arrow: V3, boss: V3): Reco
+   }
+   return out
+ }
++
++// For the sky: the film's lens at a whole frame, in the room's units (x = page x - 960, y = 540 - page y, z up; `fov` is the picture's height in degrees). The arrow is where the path has it; the boss is at its home unless its place is given.
++export interface FilmLens { row: string; eye: V3; target: V3; up: V3; fov: number }
++const HOME: V3 = [0, -110, 0]
++export function filmLens(frame: number, boss: V3 = HOME): FilmLens | null {
++  const f = Math.floor(frame)
++  const r = sceneRow(f)
++  const a = arrowAt(f)
++  if (!r || !a) return null
++  const s = sceneShot(f, frame, [a.x - 960, 540 - a.y, 0], boss)
++  if (!s) return null
++  return { row: r.name, eye: [...s.pose.eye] as V3, target: [...s.pose.target] as V3, up: [...(s.pose.up ?? [0, 0, 1])] as V3, fov: s.pose.fov }
++}
++
++// How high the horizon lies in the picture, 0 at its bottom and 1 at its top, or null when it is out of the frame.
++export function horizonIn(l: FilmLens): number | null {
++  const d = [l.target[0] - l.eye[0], l.target[1] - l.eye[1], l.target[2] - l.eye[2]]
++  const n = Math.hypot(d[0]!, d[1]!, d[2]!)
++  const f = [d[0]! / n, d[1]! / n, d[2]! / n]
++  const side = [f[1]! * l.up[2] - f[2]! * l.up[1], f[2]! * l.up[0] - f[0]! * l.up[2], f[0]! * l.up[1] - f[1]! * l.up[0]]
++  const m = Math.hypot(side[0]!, side[1]!, side[2]!)
++  const flat = Math.hypot(f[0]!, f[1]!)
++  if (m < 1e-9 || flat < 1e-9) return null
++  const upZ = (side[0]! * f[1]! - side[1]! * f[0]!) / m
++  const y = (-f[2]! * upZ) / (flat * flat) / Math.tan((l.fov * Math.PI) / 360)
++  return Math.abs(y) <= 1 ? (1 + y) / 2 : null
++}
++
++// The row that is on at each of the four cues of the sky.
++export const SKY_ROWS = { SLAM: 'slam-rear', STAGE2: 'change', BEAMS3: 'beams', FALL: 'fall' } as const
+diff --git a/src/pages/step4/index.ts b/src/pages/step4/index.ts
+index 9b56b2ba..a1cd25bd 100644
+--- a/src/pages/step4/index.ts
++++ b/src/pages/step4/index.ts
+@@ -13,7 +13,7 @@ import { BEAM } from '../../boss/finish/fx'
+ import { clearSpot as clearOf } from '../../boss/spot'
+ import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
+ import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../../boss/viewof'
+-import { filmFrameNow, filmFrameOf } from '../../boss/film/cues'
++import { CUE, filmFrameNow, filmFrameOf } from '../../boss/film/cues'
+ import { keepLens } from '../../boss/film/screen'
+ import { sceneFades, sceneRow, sceneShot } from '../../boss/film/shots'
+ import { words as wordsOf } from '../../shell/words'
+@@ -122,6 +122,8 @@ for (let y = 220; y <= 1000; y += 130) for (let x = 140; x <= 1780; x += 205) ST
+ const FORM_OFF = UNFOLD.crack
+ const BAR = { x: 604, right: 1320, label: 6 } as const
+ const KEPT = ['health', 'submit', 'defeated', 'fight-type']
++// In the film the page's header (title, rule, step row) leaves the picture as a move up the page between these frames, this far (page px), and is left out from then until the press.
++const CHROME_OUT = { from: CUE.ARRIVAL + 56, to: CUE.FORMED - 6, far: 2200 } as const
+ const ofHeader = (id: string): boolean => id === 'header-title' || id === 'header-rule' || id.startsWith('progress-')
+ 
+ const fresh = (mode: Mode): State => ({ mode, time: 0, stage: 'verify', t: 0, ticked: -1, since: -1, selfTick: false, cracked: false, opened: false, fight: null, from: null, inSocket: false, pressed: -1, struck: -1, skipping: false, damaged: false, done: false, cue: 0, busy: 0, mad: -1, last: -9, cx: 700, cy: 820, away: 0, turned: -1, asked: false, alone: 0, drifted: 0, led: false, px: 0, py: 0, gold: -1, charge: -1, own: false, freed: false, swell: false, said: 0, due: -1, round: -1, fired: -1, lag: 0, shot: 0, blown: false, gainFrom: 0, gainT: -1, fig: null, fin: { power: -1, arms: -1, charge: -1, thrust: -1, fire: -1, walk: -1, kneel: -1, fist: -1, walked: 0, pace: 0, x: 0, y: 0, tx: 0, ty: 0, held: false }, dash: 0, close: 0, end: null, burn: null, left: -1, clock: -1, base: -1, fell: -1 })
+@@ -518,7 +520,6 @@ export function makePage(): PageLogic {
+       s.cy = io.cursor.y
+       if (s.mode === 'film') {
+         while (s.cue < film.reactions.length && s.time >= film.reactions[s.cue]!.at) io.cursor.react(film.reactions[s.cue++]!.name)
+-        io.cursor.direct(s.time)
+       }
+       if (s.clock >= 0) {
+         const was = s.clock - UNFOLD.crack
+@@ -917,6 +918,9 @@ export function makePage(): PageLogic {
+       const up = barLift()
+       if (s.away > 0) {
+         const far = gone() * SCREEN_H
++        const f = filmFrameNow()
++        const u = f !== null && s.mode === 'film' && !s.inSocket ? Math.min(1, Math.max(0, (f - CHROME_OUT.from) / (CHROME_OUT.to - CHROME_OUT.from))) : 0
++        const lift = u * u * (3 - 2 * u)
+         for (let i = out.length - 1; i >= first; i--) {
+           const shape = out[i]!
+           if (shape.id.startsWith('health-')) {
+@@ -927,6 +931,12 @@ export function makePage(): PageLogic {
+               shape.w = t.w
+             } else shape.x += barShift()
+             shape.moved = true
++          } else if (lift > 0 && ofHeader(shape.id)) {
++            if (lift >= 1) out.splice(i, 1)
++            else {
++              shape.y -= lift * CHROME_OUT.far
++              shape.moved = true
++            }
+           } else if (!kept.has(shape.id) && !shape.id.startsWith('submit') && !ofHeader(shape.id)) {
+             if (s.away >= 1) out.splice(i, 1)
+             else {
+diff --git a/src/pages/step4/real/index.ts b/src/pages/step4/real/index.ts
+index 2091ff46..c3321b68 100644
+--- a/src/pages/step4/real/index.ts
++++ b/src/pages/step4/real/index.ts
+@@ -4,7 +4,7 @@ import { barDrop } from '../../../arena/change'
+ import { ARENA } from '../../../arena/layout'
+ import { beamLight, finishPart, finishState } from '../../../boss/finish/index'
+ import { fightFadeNow, fightLowNow } from '../../../boss/finish/camera'
+-import { fixToScreen, lensAt } from '../../../boss/film/screen'
++import { fixToScreen, lensAt, lightWord } from '../../../boss/film/screen'
+ import { type as typePart } from '../../../shell/real/type'
+ import { makeBoss, type BossLook } from '../../../boss/look1'
+ import { buildModel } from '../../../boss/look1/model'
+@@ -104,7 +104,7 @@ export const real: PageReal = { parts: { 'verify-card': verifyCard, 'health-bar'
+ real.parts['boss-finish'] = lit(real.parts['boss-finish']!)
+ real.parts['boss-arena'] = barLeaves(real.parts['boss-arena']!)
+ real.parts['boss-arena'] = barFixed(real.parts['boss-arena']!)
+-real.parts['bar-word'] = { ...typePart, pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void { typePart.pose?.(o, s, ctx); fixToScreen(o, lensAt(s.v)) } }
++real.parts['bar-word'] = { ...typePart, pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void { typePart.pose?.(o, s, ctx); fixToScreen(o, lensAt(s.v)); lightWord(o, lensAt(s.v)) } }
+ const whole = (id: string, part: string): Shape => ({ id, part, kind: 'anchor', x: 0, y: 0, w: 1920, h: SCREEN_H, z0: 0, z1: 0, tone: 'dark' })
+ // The live site makes the things of the warm-up in parts, by the wall clock; the film makes each in one go. No picture depends on which.
+ export const warm = warmUp(() => (liveNow() ? wallSeconds() : null))

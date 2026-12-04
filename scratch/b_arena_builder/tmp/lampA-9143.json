@@ -1,0 +1,38 @@
+{
+  "what": {
+    "seq": "film"
+  },
+  "engineHash": "3cac6a3783a55d23",
+  "sharedHash": "9683240e8eb94f56",
+  "pageHashes": {
+    "boss": "0110d57306554d32"
+  },
+  "format": "hd",
+  "tier": "draft",
+  "assets": "full",
+  "diagnostic": "beauty",
+  "browser": "159.0.8154.6",
+  "machine": {
+    "host": "space-sandbox",
+    "cores": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz",
+    "memoryMb": 7957,
+    "platform": "linux 6.1.155",
+    "node": "v20.20.2"
+  },
+  "first": 9143,
+  "last": 9143,
+  "step": 1,
+  "frames": 1,
+  "files": [
+    "frame-009143-hd-draft.png"
+  ],
+  "wrote": 1,
+  "kept": 0,
+  "renderSeconds": 56.56,
+  "secondsAFrame": 56.51,
+  "standIns": [],
+  "problems": [
+    "warning: LAMPS 0 ask, 0 throw of 2 slots, pool 6, emitters 19 :: ask  :: throw "
+  ]
+}

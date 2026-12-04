@@ -1,0 +1,1 @@
+sh sh /tmp/seqrunp.sh /tmp/slamp Rp 10250 10250 1

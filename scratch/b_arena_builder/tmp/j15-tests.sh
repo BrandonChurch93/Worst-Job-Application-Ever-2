@@ -1,0 +1,1 @@
+cd /tmp/c8s-j15 && patch -p1 < /home/user/.perplexity/attachments/cc7a28a3f4454a29b1307994a07319ef/far-strike-z16-tests-on-cb4be3a6.patch && echo "$(date -u +%H:%M:%SZ) c8s-j15 sky tests patch laid" >> /tmp/tree.state

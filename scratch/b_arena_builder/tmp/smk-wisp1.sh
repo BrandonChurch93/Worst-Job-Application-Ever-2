@@ -1,0 +1,1 @@
+cd /tmp/smk && sed -i 's/const thin = filmFrameNow() === null ? 1 : wispDay(roomLightNow()) \* wispsLeft(filmFrameNow())$/const thin = 1 \/\/ WISPTEST filmFrameNow() === null ? 1 : wispDay(roomLightNow()) * wispsLeft(filmFrameNow())/' src/arena/finish.ts && echo "$(date -u +%H:%M:%SZ) smk WISPTEST on: $(grep -c WISPTEST src/arena/finish.ts)" >> /tmp/tree.state

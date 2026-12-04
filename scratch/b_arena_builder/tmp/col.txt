@@ -1,0 +1,93 @@
+1:  const colStuff = clearOfBar(new THREE.ShaderMaterial({
+2:    uniforms: {
+3:      uTime: { value: 0 }, uOn: { value: 0 }, uDim: { value: 1 }, uGlow: { value: 0 },
+4:      uWide: { value: new THREE.Vector2(C.wide[0], C.wide[1]) }, uNear: { value: new THREE.Vector2(C.near[0], C.near[1]) },
+5:      uBoss: { value: new THREE.Vector3() }, uBossR: { value: C.boss }, uSway: { value: C.sway }
+6:    },
+7:    vertexShader: /* glsl */ `
+8:      attribute vec3 aNext;
+9:      attribute vec3 aRib;
+10:      uniform float uTime, uBossR, uSway;
+11:      uniform vec2 uWide, uNear;
+12:      uniform vec3 uBoss;
+13:      varying vec3 vRib;
+14:      varying float vNear;
+15:      varying vec3 vBoss;
+16:      varying vec4 vAt;
+17:      varying float vWide;
+18:      varying float vBefore;
+19:      void main() {
+20:        // What stands is stood upright by a matrix that is not affine: divide.
+21:        vec4 c4 = modelViewMatrix * vec4( position, 1.0 );
+22:        vec3 c = c4.xyz / c4.w;
+23:        vec4 d4 = modelViewMatrix * vec4( aNext, 1.0 );
+24:        vec3 d = d4.xyz / d4.w;
+25:        bool deep = projectionMatrix[ 3 ][ 3 ] == 0.0;
+26:        vec3 eye = deep ? normalize( c ) : vec3( 0.0, 0.0, - 1.0 );
+27:        vec3 side = cross( normalize( d - c ), eye );
+28:        float l = length( side );
+29:        side = l > 1e-4 ? side / l : vec3( 1.0, 0.0, 0.0 );
+30:        float up = aRib.y;
+31:        float reachOut = 0.5 * mix( uWide.x, uWide.y, pow( up, 0.85 ) );
+32:        float sway = uSway * up * sin( uTime * 0.5 + up * 5.0 + aRib.z * 6.3 );
+33:        c += side * ( aRib.x * reachOut + sway );
+34:        float share = deep ? reachOut * projectionMatrix[ 1 ][ 1 ] / max( - c.z, 1e-3 ) : 0.0;
+35:        vNear = 1.0 - smoothstep( uNear.x, uNear.y, share );
+36:        vRib = aRib;
+37:        vWide = projectionMatrix[ 1 ][ 1 ] / projectionMatrix[ 0 ][ 0 ];
+38:        gl_Position = projectionMatrix * vec4( c, 1.0 );
+39:        vAt = gl_Position;
+40:        // The boss in the picture, and how large the room round it stands there.
+41:        vec4 b4 = modelViewMatrix * vec4( uBoss, 1.0 );
+42:        vec3 b = b4.xyz / b4.w;
+43:        vec4 bc = projectionMatrix * vec4( b, 1.0 );
+44:        vBoss = vec3( bc.xy / max( bc.w, 1e-3 ), bc.w > 0.0 ? uBossR * projectionMatrix[ 1 ][ 1 ] / ( deep ? max( - b.z, 1.0 ) : 1.0 ) : 0.0 );
+45:        // Smoke that stands behind the boss is hidden by the boss itself: the room is kept only before it.
+46:        vBefore = 1.0 - smoothstep( 0.0, ${C.bossBehind.toFixed(1)}, ( - c.z ) - ( - b.z ) );
+47:      }`,
+48:    fragmentShader: /* glsl */ `
+49:      uniform float uTime, uOn, uDim, uGlow;
+50:      uniform vec4 uLook;
+51:      varying vec3 vRib;
+52:      varying float vNear;
+53:      varying vec3 vBoss;
+54:      varying vec4 vAt;
+55:      varying float vWide;
+56:      varying float vBefore;
+57:      ${NOISE}
+58:      void main() {
+59:        float up = vRib.y, x = vRib.x;
+60:        // It rolls upward: two sizes of billow, the finer one faster.
+61:        float big = lavaFbm( vec2( x * 1.1 + vRib.z * 9.0, up * uLook.x * 0.0052 - uTime * uLook.y * 0.0052 ) );
+62:        float fine = lavaFbm( vec2( x * 2.7 + vRib.z * 4.0, up * uLook.x * 0.015 - uTime * uLook.y * 0.019 ) );
+63:        // A ragged edge that billows in and out; a thick middle.
+64:        float reach = 0.52 + 0.4 * big;
+65:        float body = 1.0 - smoothstep( reach * 0.72, reach, abs( x + 0.3 * ( fine - 0.5 ) ) );
+66:        float thick = mix( uLook.z, uLook.w, smoothstep( 0.0, 0.75, up ) ) * ( 0.86 + 0.3 * fine );
+67:        // It has risen as deep as the fire has burnt, and thins out at its top.
+68:        float a = clamp( body * thick, 0.0, 1.0 ) * smoothstep( 0.0, 0.012, up ) * ( 1.0 - smoothstep( 1.0 - ${C.top.toFixed(3)}, 1.0, up / max( uOn, 1e-3 ) ) ) * step( up, uOn ) * vNear;
+69:        // Nothing of it across the boss: its head, its body and the capsule it wears.
+70:        vec2 at = vAt.xy / vAt.w;
+71:        vec2 off = ( at - vBoss.xy ) * vec2( vWide, 1.0 );
+72:        a *= vBoss.z > 0.0 ? mix( 1.0, smoothstep( vBoss.z, vBoss.z * 1.4, length( off ) ), vBefore ) : 1.0;
+73:        if ( a < 0.004 ) discard;
+74:        vec3 c = vec3( 0.034, 0.03, 0.034 ) * ( 0.35 + 0.65 * uDim ) * ( 0.55 + 0.9 * fine );
+75:        // The fire lights its foot from below, on its folds.
+76:        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * exp( - up * 26.0 ) * ( 0.1 + 0.5 * smoothstep( 0.55, 0.3, fine ) );
+77:        gl_FragColor = vec4( c * a, a );
+78:      }`,
+79:    transparent: true,
+80:    blending: THREE.CustomBlending,
+81:    blendEquation: THREE.AddEquation,
+82:    blendSrc: THREE.OneFactor,
+83:    blendDst: THREE.OneMinusSrcAlphaFactor,
+84:    depthWrite: false,
+85:    toneMapped: false,
+86:    fog: false,
+87:    side: THREE.DoubleSide
+88:  }))
+89:  colStuff.uniforms.uLook = { value: new THREE.Vector4(C.tall, C.roll, C.dark[0], C.dark[1]) }
+90:  const colGeo = new THREE.BufferGeometry()
+91:  {
+92:    const rungs = 48
+93:    const pos: number[] = [], next: number[] = [], rib: number[] = [], index: number[] = []

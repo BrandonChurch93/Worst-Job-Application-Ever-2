@@ -1,0 +1,103 @@
+diff --git a/src/arena/lava/under.ts b/src/arena/lava/under.ts
+index f081b9bc..aa771b20 100644
+--- a/src/arena/lava/under.ts
++++ b/src/arena/lava/under.ts
+@@ -102,2 +102,37 @@ export const lavaBounceK = { value: new THREE.Vector2(0, 0) }
+-// drawn as it was, to the pixel.
+-export const LAVA_BOUNCE = { reach: 70, wrap: 0.15, over: 30, wrapOver: 0.3, colour: [1, 0.36, 0.06] as readonly number[], tint: [1, 0.56, 0.25] as readonly number[], stretch: 360, cut: [140, 245] as readonly [number, number] } as const
++// drawn as it was, to the pixel. `high`: for the plate at a pillar's foot (src/arena/props.ts) the light is taken from so many px over
++// the lava: the hot air over the channel glows, and the top of the low plate beside it takes that on the side toward the channel,
++// falling off across it (the Builder, 1:27 AM MT Dec 1: it must land on the foot of the pillar). What is underlit takes it from the
++// lava's own level, as before: only a face that looks at the channel, so that a stone keeps its grey.
++export const LAVA_BOUNCE = { reach: 70, wrap: 0.15, high: 28, over: 30, wrapOver: 0.3, colour: [1, 0.36, 0.06] as readonly number[], tint: [1, 0.56, 0.25] as readonly number[], stretch: 360, cut: [140, 245] as readonly [number, number] } as const
++// The river's own light (the Builder, 1:27 AM MT Dec 1: "light that belongs to the river: a band along the near bank that is strongest
++// beside the bright thread and dimmer beside the rafts, and that moves with them; and it must land on the things that stand there").
++// What the river itself is drawn from, kept in one place so that its light is read off the same numbers: `speed`, px a second its rafts
++// drift; `thread`, how far from the middle its fastest thread wanders (share of the half width); `wander`, `crowd`, `swell`: how quickly
++// along the channel the thread wanders, the rafts crowd and thin, and the melt swells (per px; the swell also per second); `row`: the
++// thread's own row of the noise. `light`: the least of the light beside a crowd of rafts, how much more the open melt gives, the least
++// at the bank the thread is farthest from, how much more at the bank it runs along; `even`: what the light comes to on the average, so
++// that a body takes as much of it as before, more here and less there.
++export const LAVA_RIVER = { speed: 64, thread: 0.42, wander: 0.007, crowd: 0.0065, swell: [0.009, 0.27] as readonly [number, number], row: 29.9, light: [0.22, 0.78, 0.7, 0.6] as readonly number[], even: 0.6 } as const
++// Where along its channel the stretch that lights a body begins and ends (px along the seam) and the lava's own time, s. Set by the lava.
++export const lavaRiverWay = { value: new THREE.Vector3(0, 1, 0) }
++// The same noise the lava is drawn with, under its own names (a material of the studio has none).
++export const LAVA_RIVER_GLSL = /* glsl */ `
++float lavaRvHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
++float lavaRvNoise( vec2 p ) {
++  vec2 i = floor( p ), f = fract( p );
++  f = f * f * ( 3.0 - 2.0 * f );
++  return mix( mix( lavaRvHash( i ), lavaRvHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( lavaRvHash( i + vec2( 0.0, 1.0 ) ), lavaRvHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
++}
++// Where the fastest thread runs so far along the channel: -1 at one bank, 1 at the other.
++float lavaRiverThread( float way ) { return 2.0 * lavaRvNoise( vec2( way * ${LAVA_RIVER.wander.toFixed(4)}, ${LAVA_RIVER.row.toFixed(1)} ) ) - 1.0; }
++// How crowded the rafts are at a place that drifts with them (go: px along the channel less what they have drifted): 0 few, 1 many.
++float lavaRiverCrowd( float go ) { return lavaRvNoise( vec2( go * ${LAVA_RIVER.crowd.toFixed(4)}, 4.0 ) ); }
++float lavaRiverSwell( float way, float time ) { return lavaRvNoise( vec2( way * ${LAVA_RIVER.swell[0].toFixed(4)} - time * ${LAVA_RIVER.swell[1].toFixed(2)}, 7.0 ) ); }
++// How much light the river gives off toward the bank on \`side\` (1 or -1) so far along it: most beside open melt with the thread at
++// that bank, least beside a crowd of rafts with the thread at the other. It drifts down the channel with the rafts.
++float lavaRiverLight( float way, float side, float time ) {
++  float melt = 1.0 - smoothstep( 0.3, 0.7, lavaRiverCrowd( way - ${LAVA_RIVER.speed.toFixed(1)} * time ) );
++  float beside = 0.5 + 0.5 * side * lavaRiverThread( way );
++  return ( ${LAVA_RIVER.light[0].toFixed(2)} + ${LAVA_RIVER.light[1].toFixed(2)} * melt ) * ( ${LAVA_RIVER.light[2].toFixed(2)} + ${LAVA_RIVER.light[3].toFixed(2)} * beside ) * ( 0.85 + 0.3 * lavaRiverSwell( way, time ) );
++}
++`
+@@ -107 +142 @@ export const LAVA_BOUNCE = { reach: 70, wrap: 0.15, over: 30, wrapOver: 0.3, col
+-export const LAVA_BOUNCE_GLSL = /* glsl */ `
++export const LAVA_BOUNCE_GLSL = LAVA_RIVER_GLSL + /* glsl */ `
+@@ -109,0 +145 @@ uniform vec2 lavaBounceK;
++uniform vec3 lavaRiverWay;
+@@ -118 +154,4 @@ float lavaBounce( vec3 at, vec3 nrm, float up, float wrap ) {
+-  return lavaBounceK.x * ends * max( 0.0, wrap + ( 1.0 - wrap ) * dot( nrm, to / max( away, 1e-3 ) ) ) * exp( - max( away - 12.0, 0.0 ) / ${LAVA_BOUNCE.reach.toFixed(1)} ) * ( 1.0 - smoothstep( ${LAVA_BOUNCE.cut[0].toFixed(1)}, ${LAVA_BOUNCE.cut[1].toFixed(1)}, away ) );
++  // It is the river's light: more of it beside the open melt and the thread, less beside the rafts, and it drifts with them.
++  float side = e.x * ( at.y - lavaBounceLine.y ) - e.y * ( at.x - lavaBounceLine.x ) < 0.0 ? -1.0 : 1.0;
++  float river = lavaRiverLight( mix( lavaRiverWay.x, lavaRiverWay.y, u ), side, lavaRiverWay.z ) / ${LAVA_RIVER.even.toFixed(2)};
++  return lavaBounceK.x * river * ends * max( 0.0, wrap + ( 1.0 - wrap ) * dot( nrm, to / max( away, 1e-3 ) ) ) * exp( - max( away - 12.0, 0.0 ) / ${LAVA_BOUNCE.reach.toFixed(1)} ) * ( 1.0 - smoothstep( ${LAVA_BOUNCE.cut[0].toFixed(1)}, ${LAVA_BOUNCE.cut[1].toFixed(1)}, away ) );
+@@ -130,0 +170 @@ export function bounced<T extends THREE.MeshStandardMaterial>(material: T, stren
++    shader.uniforms.lavaRiverWay = lavaRiverWay
+@@ -136 +176 @@ export function bounced<T extends THREE.MeshStandardMaterial>(material: T, stren
+-\t}
++	}
+@@ -242 +282,7 @@ export const UNDER = {
+-  wounds: 0.9
++  wounds: 0.9,
++  // A faceted stone (a body with one normal to a face): warm light lies on each of its faces as one flat colour, the lava's own and that
++  // of the lamps beside it alike (the Builder, 1:27 AM MT Dec 1: "Let the warmth fall off across each face and leave grey in it"). What
++  // of a face's light is warmer than grey is whole low on the stone and falls to `top` of itself toward its top, between the two heights
++  // of `span` (from the stone's middle, in its own size: a stone's corners stand up to 0.64 of that over and under its middle); what goes
++  // stays as grey light, `grey` of its brightness. From above the lens sees the upper half of a stone, so the fall lies mostly there.
++  facet: { span: [-0.2, 0.62] as readonly [number, number], top: 0.12, grey: 0.6 }
+@@ -258,0 +305 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
++    shader.uniforms.lavaRiverWay = lavaRiverWay
+@@ -321,0 +369,28 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
++    // A faceted body: the warmth falls off up each face and leaves grey. Only while the lava lights it: at any other time it is drawn as it
++    // was. How high on the body a place is, is measured on the body itself (from its middle, in its own size), so that a small stone has
++    // the same fall across its faces as a large one.
++    if (shader.vertexShader.includes('#include <project_vertex>')) {
++      shader.vertexShader = 'varying float vFacetUp;\n' + shader.vertexShader.replace(
++        '#include <project_vertex>',
++        `#include <project_vertex>
++#ifdef FLAT_SHADED
++\tmat4 facetM = modelMatrix;
++#ifdef USE_INSTANCING
++\tfacetM = modelMatrix * instanceMatrix;
++#endif
++\tvFacetUp = ( ( facetM * vec4( transformed, 1.0 ) ).z - facetM[ 3 ].z ) / max( length( facetM[ 0 ].xyz ), 1e-3 );
++#endif`
++      )
++      frag = 'varying float vFacetUp;\n' + frag.replace(
++        '#include <opaque_fragment>',
++        `#ifdef FLAT_SHADED
++\tif ( lavaUnder > 0.0 || lavaBounceK.x > 0.0 ) {
++\t\tfloat facetCool = min( outgoingLight.r, min( outgoingLight.g, outgoingLight.b ) );
++\t\tvec3 facetWarm = outgoingLight - vec3( facetCool );
++\t\tfloat facetKeep = mix( 1.0, ${UNDER.facet.top.toFixed(2)}, smoothstep( ${UNDER.facet.span[0].toFixed(2)}, ${UNDER.facet.span[1].toFixed(2)}, vFacetUp ) );
++\t\toutgoingLight = vec3( facetCool ) + facetWarm * facetKeep + vec3( ${UNDER.facet.grey.toFixed(2)} * dot( facetWarm, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * ( 1.0 - facetKeep );
++	}
++#endif
++#include <opaque_fragment>`
++      )
++    }
+@@ -325 +400 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
+-  material.customProgramCacheKey = () => `${key.call(material)}-lava-under-2-${reach}-${strength}-${dark}-${wounds}`
++  material.customProgramCacheKey = () => `${key.call(material)}-lava-under-5-${reach}-${strength}-${dark}-${wounds}`

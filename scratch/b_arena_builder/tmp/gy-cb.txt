@@ -1,0 +1,20 @@
+GY {"x":668.45,"y":368.3,"why":"slam","event":8238,"stays":false,"frame":8241,"jet":0.56,"height":253.15,"width":22.5} offWords 172 offButton 324 
+GY {"x":796.72,"y":287.46,"why":"slam","event":8238,"stays":false,"frame":8239,"jet":0.59,"height":246.18,"width":30} offWords 54 offButton 342 <<< NEAR
+GY {"x":588,"y":510,"why":"slam","event":8238,"stays":false,"frame":8244,"jet":0.55,"height":210.79,"width":21.3} offWords 275 offButton 305 
+GY {"x":1377.64,"y":576.83,"why":"rocket","event":9018,"stays":true,"frame":9022,"jet":0.62,"height":283.02,"width":23} offWords 346 offButton 332 
+GY {"x":597.24,"y":572.67,"why":"rocket","event":9023,"stays":false,"frame":9027,"jet":0.57,"height":182.24,"width":23} offWords 298 offButton 279 
+GY {"x":1776.73,"y":773.31,"why":"rocket","event":9028,"stays":true,"frame":9029,"jet":0.59,"height":303.55,"width":23} offWords 790 offButton 734 
+GY {"x":414.89,"y":699.51,"why":"rocket","event":9033,"stays":true,"frame":9037,"jet":0.55,"height":364.18,"width":23} offWords 520 offButton 457 
+GY {"x":445.79,"y":388.22,"why":"rocket","event":9038,"stays":true,"frame":9039,"jet":0.59,"height":270.97,"width":23} offWords 394 offButton 485 
+GY {"x":1436.1,"y":419.58,"why":"beam","event":9342,"stays":true,"frame":9347,"jet":1.24,"height":443.12,"width":30} offWords 357 offButton 437 
+GY {"x":595.7,"y":446,"why":"beam","event":9364,"stays":true,"frame":9368,"jet":1.45,"height":520.91,"width":30} offWords 249 offButton 327 
+GY {"x":1307.39,"y":722.1,"why":"beam","event":9364,"stays":true,"frame":9365,"jet":1.4,"height":269.27,"width":30} offWords 394 offButton 263 
+GY {"x":1375.15,"y":564.24,"why":"volley","event":9458,"stays":true,"frame":9459,"jet":0.98,"height":191.54,"width":26} offWords 338 offButton 332 
+GY {"x":1235,"y":860,"why":"volley","event":9470,"stays":true,"frame":9471,"jet":0.79,"height":216.85,"width":26} offWords 485 offButton 260 
+GY {"x":453.83,"y":688.94,"why":"volley","event":9482,"stays":true,"frame":9485,"jet":0.79,"height":344.53,"width":26} offWords 482 offButton 418 
+GY {"x":1176.76,"y":260.65,"why":"volley","event":9506,"stays":true,"frame":9511,"jet":0.96,"height":213.83,"width":26} offWords 114 offButton 383 <<< NEAR
+GY {"x":765.11,"y":277.59,"why":"volley","event":9518,"stays":true,"frame":9523,"jet":0.87,"height":245.86,"width":26} offWords 86 offButton 360 <<< NEAR
+GY {"x":740.28,"y":798,"why":"fall","event":9604,"stays":true,"frame":9609,"jet":1.41,"height":200.26,"width":30} offWords 410 offButton 177 
+GY {"x":1247.01,"y":792.55,"why":"fall","event":9604,"stays":true,"frame":9606,"jet":1.48,"height":209.27,"width":30} offWords 427 offButton 229 
+GY {"x":1374.92,"y":562.91,"why":"blast","event":9857,"stays":true,"frame":9860,"jet":2.28,"height":353.16,"width":64} offWords 337 offButton 332 
+      Tests  1 passed (1)

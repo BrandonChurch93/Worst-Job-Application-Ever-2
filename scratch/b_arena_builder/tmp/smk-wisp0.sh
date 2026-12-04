@@ -1,0 +1,1 @@
+cd /tmp/smk && sed -i 's/const thin = 1 \/\/ WISPTEST /const thin = /' src/arena/finish.ts && echo "$(date -u +%H:%M:%SZ) smk WISPTEST off: $(grep -c WISPTEST src/arena/finish.ts) $(grep -c 'const thin = filmFrameNow() === null' src/arena/finish.ts)" >> /tmp/tree.state

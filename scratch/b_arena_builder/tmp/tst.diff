@@ -1,0 +1,132 @@
+diff --git a/tests/c8s-arena-lava.test.ts b/tests/c8s-arena-lava.test.ts
+index ae3dbbe5..7ae3999c 100644
+--- a/tests/c8s-arena-lava.test.ts
++++ b/tests/c8s-arena-lava.test.ts
+@@ -10 +10 @@ import { finishBeamAt } from '../src/boss/film/beam'
+-import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
++import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, UNDER, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
+@@ -18,2 +18,4 @@ import * as THREE from 'three'
+-import { BAR_CLEAR, BAR_ROOM, BAR_SINK, BTN_KEEP, clearOfBar, keepButtonClear } from '../src/arena/lava/bar'
+-import { ARENA } from '../src/arena/layout'
++import { BAR_CLEAR, BAR_KEEP, BAR_ROOM, BAR_SINK, BTN_KEEP, clearOfBar, keepButtonClear } from '../src/arena/lava/bar'
++import { WISP_DAY, wispDay } from '../src/arena/finish'
++import { EYE } from '../src/arena/layout'
++import { ARENA, SEAMS as ARENA_SEAMS } from '../src/arena/layout'
+@@ -137,0 +140,38 @@ describe('the geysers', () => {
++
++  it('at the slam one jet stands on its named seam point, where both of the film\'s lenses of the slam hold it; the others stay by the crater', () => {
++    const H = GEYSERS.slam.held
++    const slam = list.filter((g) => g.why === 'slam')
++    expect(slam.length).toBe(GEYSERS.slam.count)
++    // The point is on the seam named, at the share named: the one place to move it.
++    const near = nearestSeam(slam[H.jet]!.x, slam[H.jet]!.y)
++    expect(near.d).toBeLessThan(GEYSERS.slide)
++    expect(ARENA_SEAMS[near.seam]!.id).toBe(H.seam)
++    const want = seamPoint(near.seam, H.share * ARENA_SEAMS[near.seam]!.length)
++    expect(Math.hypot(want.x - slam[H.jet]!.x, want.y - slam[H.jet]!.y)).toBeLessThan(GEYSERS.slide)
++    const craters = FILM_BREAKS.filter((b) => b.thing === 'crater' && b.cue === 'SLAM')
++    slam.forEach((g, n) => {
++      // Still an answer to the slam: within the frames after its break, and within reach of a crater of it.
++      expect(craters.some((b) => g.frame - b.frame > 0 && g.frame - b.frame <= GEYSERS.within && Math.hypot(b.x - g.x, b.y - g.y) <= GEYSERS.slam.reach), `jet ${n}`).toBe(true)
++      // Never on the arrow, never across the Submit button: from its foot to its head, as the picture from above shows it.
++      expect(jetIsClear(g), `jet ${n}`).toBe(true)
++      const head = headOf(g)
++      for (let k = 0; k <= 20; k++) {
++        const x = g.x + ((head.x - g.x) * k) / 20, y = g.y + ((head.y - g.y) * k) / 20
++        expect(Math.hypot(x - ARENA.slot.x, y - ARENA.slot.y), `jet ${n}`).toBeGreaterThanOrEqual(GEYSERS.clear.slot)
++        for (let f = g.frame; f <= g.frame + (g.jet + LAVA.geyser.fall) * SCENE.fps; f++) {
++          const a = arrowAt(f)
++          if (a && geyserUp(g, f) > 0.5) expect(Math.hypot(x - a.x, y - a.y), `jet ${n} at ${f}`).toBeGreaterThanOrEqual(GEYSERS.clear.arrow)
++        }
++      }
++      // The two that stay are nearer the crater than the one that is held for the lens from above.
++      if (n !== H.jet) expect(Math.min(...craters.map((b) => Math.hypot(b.x - g.x, b.y - g.y)))).toBeLessThan(Math.min(...craters.map((b) => Math.hypot(b.x - slam[H.jet]!.x, b.y - slam[H.jet]!.y))))
++    })
++    // The held jet: it is the only one that leans and is marked; its light on the floor is a pool at its foot (shorter than another
++    // jet's, no wash), and it has fallen back within the second after its burst so that the lens from above sees it come down.
++    expect(slam.filter((g) => g.held).length).toBe(1)
++    expect(slam[H.jet]!.held).toBe(true)
++    expect(H.pool[0]).toBeLessThan(1)
++    expect(H.low[0]).toBeGreaterThan(0)
++    expect(H.low[0]).toBeLessThan(1)
++    expect(geyserUp(slam[H.jet]!, slam[H.jet]!.frame + SCENE.fps)).toBeLessThan(0.5)
++  })
+@@ -814 +854,2 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
+-    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, over the floor.
++    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, over the floor, close by
++    // the lip: farther out it lay on the floor as one soft round patch (the Builder, 1:27 AM MT Dec 1).
+@@ -817,0 +859 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
++    expect(B.toward).toBeLessThanOrEqual(ARENA.seamHalf + 2 * LAVA.river.band.lip[1])
+@@ -878,0 +921,72 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
++
++describe('what a jet throws, under a low lens', () => {
++  it('is tested against the health bar on the line its jet is drawn on: the foot\'s line with the picture\'s lean, which the arena stands upright', () => {
++    // A drop is placed in the leaned room of what stands; the arena stands that room upright for a low lens (x and y less the lean times the height, over 1 less the height over EYE).
++    // The line the rule tests is the foot's line with that lean, so it comes out over the foot at every height; without the lean it fell over, into the bar's room, and took the crown with it.
++    expect(BAR_KEEP).toContain('footAt + leans * up')
++    const g = geysers().find((j) => j.held)!
++    const x = g.x - 960, y = 540 - g.y
++    for (let i = 0; i <= 8; i++) {
++      const z = (g.height * i) / 8
++      const px = x + (ARENA.leanX - x / EYE) * z, py = y + (ARENA.lean - y / EYE) * z
++      const w = 1 - z / EYE
++      expect((px - ARENA.leanX * z) / w).toBeCloseTo(x, 6)
++      expect((py - ARENA.lean * z) / w).toBeCloseTo(y, 6)
++    }
++  })
++})
++
++describe('the wisps over the last burn, in the film', () => {
++  it('are whole at dusk and thin out with the return of the day, well before the day is whole', () => {
++    expect(wispDay(1)).toBe(1)
++    expect(wispDay(0)).toBe(WISP_DAY.day)
++    expect(WISP_DAY.day).toBeLessThanOrEqual(0.15)
++    expect(wispDay(0.5)).toBeLessThan(0.4)
++    for (let l = 0; l < 1; l += 0.05) expect(wispDay(l + 0.05)).toBeGreaterThan(wispDay(l))
++  })
++})
++
++describe('the banks of the river', () => {
++  it('are broken in a few places, not all along, and never deeper than the lip is wide', () => {
++    // The Builder, 1:27 AM MT Dec 1: "A few bites out of the lip, crust that hangs over it in places and a width that changes a little".
++    const b = LAVA.banks
++    // A few: well under half of the lip's chunks are out.
++    expect(b.share * b.stretch).toBeGreaterThan(0.1)
++    expect(b.share * b.stretch).toBeLessThan(0.45)
++    // A bite stays on the lip: no deeper than the chamfer and half a seam, and longer than it is deep.
++    expect(b.chunk[0]).toBeLessThanOrEqual(ARENA.chamfer + ARENA.seamHalf / 2)
++    expect(b.chunk[1]).toBeGreaterThan(b.chunk[0])
++    // The width changes a little: less than a third of the channel's half width.
++    expect(b.wide).toBeGreaterThan(0)
++    expect(b.wide).toBeLessThan(ARENA.seamHalf / 3 + 0.01)
++    // The crust lies out over the lip by less than the lip's own chamfer.
++    expect(b.hang.reach).toBeLessThanOrEqual(ARENA.chamfer)
++    expect(b.hang.at[1]).toBeGreaterThan(b.hang.at[0])
++  })
++})
++
++describe('the lava\'s light on a faceted stone', () => {
++  it('falls off up each face and leaves grey at the top, and only on a body with one normal to a face', () => {
++    // The Builder, 1:27 AM MT Dec 1: "Let the warmth fall off across each face and leave grey in it."
++    type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, unknown> }
++    const stone = underlit(new THREE.MeshStandardMaterial({ flatShading: true }))
++    const shader: Shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} }
++    ;(stone as unknown as { onBeforeCompile: (s: Shader, r: never) => void }).onBeforeCompile(shader, undefined as never)
++    // One rule for all the warm light on a face, behind the renderer's own switch for a faceted body and behind the lava's own strengths, which
++    // are 0 outside the film: a smooth body, and any body while no lava lights it, is drawn as it was.
++    expect(shader.fragmentShader).toMatch(/#ifdef FLAT_SHADED\n\tif \( lavaUnder > 0\.0 \|\| lavaBounceK\.x > 0\.0 \) \{[^}]*facetKeep[^}]*\}\n#endif\n#include <opaque_fragment>/)
++    expect(shader.fragmentShader.split('#ifdef FLAT_SHADED')).toHaveLength(2)
++    expect(shader.fragmentShader.split('#include <opaque_fragment>')).toHaveLength(2)
++    // The grey that is left is dimmer than the warmth it stands for.
++    expect(UNDER.facet.grey).toBeGreaterThan(0.3)
++    expect(UNDER.facet.grey).toBeLessThan(1)
++    // How high on the stone: measured on the stone itself, so that a small one has the same fall as a large one; the fall lies within the stone.
++    expect(shader.vertexShader).toContain('vFacetUp = ( ( facetM * vec4( transformed, 1.0 ) ).z - facetM[ 3 ].z ) / max( length( facetM[ 0 ].xyz ), 1e-3 );')
++    // (a stone's corners stand up to 0.5 * 1.28 of its size over and under its middle: lumpGeometry in src/arena/wreck.ts)
++    expect(UNDER.facet.span[0]).toBeGreaterThanOrEqual(-0.64)
++    expect(UNDER.facet.span[1]).toBeLessThanOrEqual(0.64)
++    expect(UNDER.facet.span[1] - UNDER.facet.span[0]).toBeGreaterThan(0.5)
++    expect(UNDER.facet.top).toBeGreaterThan(0.05)
++    expect(UNDER.facet.top).toBeLessThan(0.3)
++  })
++})

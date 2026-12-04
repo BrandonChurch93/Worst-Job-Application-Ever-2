@@ -1,0 +1,19 @@
+slam 8238 8239 (797, 287) h 246 dies
+slam 8238 8244 (588, 510) h 211 stays
+rocket 9018 9022 (1370, 648) h 142 stays
+rocket 9023 9027 (588, 481) h 364 dies
+rocket 9028 9029 (1777, 773) h 304 stays
+rocket 9033 9037 (415, 700) h 364 dies
+rocket 9038 9039 (446, 388) h 339 stays
+beam 9342 9347 (1471, 408) h 443 stays
+beam 9364 9368 (596, 559) h 260 stays
+beam 9364 9365 (1307, 722) h 269 stays
+beam 9386 9387 (656, 704) h 288 stays
+volley 9470 9471 (1235, 860) h 217 stays
+volley 9482 9485 (427, 696) h 172 stays
+fall 9604 9609 (675, 720) h 401 stays
+fall 9604 9606 (1247, 793) h 209 stays
+fall 9604 9607 (1308, 386) h 362 stays
+blast 9856 9860 (1375, 563) h 316 stays 
+CLOSE 8244 9027 9039 9387 9607
+[2m      Tests [22m [1m[32m20 passed[39m[22m[90m (20)[39m

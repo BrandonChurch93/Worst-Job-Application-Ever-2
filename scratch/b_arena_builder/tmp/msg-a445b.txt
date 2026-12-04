@@ -1,0 +1,7 @@
+Arena, film only: the measure of a jet against the arrow reads the film's true lens
+
+jetInSight took the film's lens with the boss at his home. The film aims its lens by the arrow and by the boss where he stands at that frame, so the picture the measure judged was not the film's (MEASURED at 9560 on the join 032673fa: the arrow at (1317, 469) of that picture, in the film at (1402, 512)). lensOfFrame now gives the boss's place of the frame (bossPlaceAt) to filmLens, and is exported under that name. A test holds it against sceneShot with the same two places at FALL - 2 to FALL + 8.
+
+MEASURED: the list of jets is the same before and after, 18 jets, the same to the last digit; the last volley's two jets stand 320 and 212 px clear by the true lens (377 and 210 by the old one), over the 50 asked.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>

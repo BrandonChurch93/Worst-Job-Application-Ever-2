@@ -1,0 +1,30 @@
+import { it } from 'vitest'
+import { writeFileSync } from 'node:fs'
+import { sceneFades, sceneRow } from '../src/boss/film/shots'
+import { arrowAt } from '../src/boss/film/path'
+import { pillarCuts } from '../src/arena/wounds/cuts'
+import { PILLARS } from '../src/arena/layout'
+it('lists Thursday fades', () => {
+  const born: Record<string, number> = {}
+  for (const c of pillarCuts()) born[PILLARS[c.index]!.id] = c.born
+  const out: string[] = ['CUTS ' + JSON.stringify(born)]
+  const open: Record<string, { from: number; cut: boolean; row: string }> = {}
+  let rows = 0, noRow = 0
+  for (let f = 7004; f <= 12833; f++) {
+    const r = f <= 12832 ? (sceneRow(f) as any) : null, a = arrowAt(f)
+    if (r) rows++; else noRow++
+    const fades = r && a && f <= 12832 ? sceneFades(f, f, [a.x - 960, 540 - a.y, a.z ?? 0], [0, -110, 0]) ?? {} : {}
+    for (const id of new Set([...Object.keys(fades), ...Object.keys(open)])) {
+      const on = (fades[id] ?? 0) >= 0.5
+      if (on && !open[id]) open[id] = { from: f, cut: !!r && Math.floor(r.from) === f, row: r ? `${r.id ?? r.name ?? ''} ${r.from} to ${r.until}` : '' }
+      if (!on && open[id]) {
+        const o = open[id]!
+        const st = born[id] === undefined ? 'never cut' : o.from < born[id]! ? (f - 1 < born[id]! ? 'STANDING throughout' : `STANDING at first, cut on ${born[id]} while out`) : 'cut already'
+        out.push(`${id} out ${o.from} to ${f - 1} (${f - o.from} frames), goes ${o.cut ? 'on its row first frame' : 'INSIDE a row'}, back ${r && Math.floor(r.from) === f ? 'on a row first frame' : 'INSIDE a row'}; ${st}; row [${o.row}]`)
+        delete open[id]
+      }
+    }
+  }
+  out.push(`frames with a low-lens row ${rows}, without ${noRow}`)
+  writeFileSync('/tmp/thursday-fades.txt', out.join('\n') + '\n')
+})

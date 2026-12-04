@@ -1,0 +1,25 @@
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index 672b6587..e0493c4f 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -1,6 +1,7 @@
+ // The film's own: what lies past the page's edge and above it. The sky with its cloud deck and the far burning ground, the skirt of broken ground past the apron,
+ // the storm's shade and the lightning's light on the floor, the ash and the embers. It is posed from a BossView and the room light and keeps nothing; it is made and shown only in frames of the real film.
+ // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
++import { clearOfBar } from './lava/bar'
+ import * as THREE from 'three'
+ import type { BossView } from '../boss/view'
+ import { FALLEN, HEALTH } from '../boss/plan'
+@@ -539,10 +540,10 @@ export function makeBeyond(seed: number): Beyond {
+   shadows.frustumCulled = false
+   shadows.renderOrder = shadows.userData.order = BEYOND.veil.order - 1
+ 
+-  const emberMat = moteStuff(true)
++  const emberMat = clearOfBar(moteStuff(true))
+   emberMat.uniforms.uColour!.value.set(...BEYOND.ember.colour)
+   emberMat.uniforms.uHigh!.value = BEYOND.ember.rise
+-  const ashMat = moteStuff(false)
++  const ashMat = clearOfBar(moteStuff(false))
+   ashMat.uniforms.uColour!.value.set(...BEYOND.ash.colour)
+   ashMat.uniforms.uHigh!.value = BEYOND.ash.fall
+   const embers = new THREE.Points(motes(seed, 830, BEYOND.ember.count, BEYOND.ember.size, BEYOND.ember.life, true), emberMat)

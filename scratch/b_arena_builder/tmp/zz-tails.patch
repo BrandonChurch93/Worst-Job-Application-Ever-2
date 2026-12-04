@@ -1,0 +1,123 @@
+diff --git a/src/arena/ground.ts b/src/arena/ground.ts
+index 3131fc3f..6635ee56 100644
+--- a/src/arena/ground.ts
++++ b/src/arena/ground.ts
+@@ -8 +8 @@
+-import { ARENA, PAGE, SEAMS, SLABS, inset, type Pt, type Slab } from './layout'
++import { ARENA, CRACK_DISTANCE, PAGE, SEAMS, SLABS, inset, type Pt, type Slab } from './layout'
+@@ -10,0 +11 @@ import { PART, whole, type Steps } from '../boss/slices'
++import { filmFrameNow } from '../boss/film/cues'
+@@ -386,0 +388,71 @@ function slotCracks(seed: number): { geometry: THREE.BufferGeometry; grow: Float
++// Film only. The cracks that race over the page end on its edge. In the film's lens of the scene change the sky helper carries the page's
++// ground on past the page's lower edge (BEYOND.sill), and there the two cracks that end on that edge stopped in air on plain ground
++// (the Builder and the sheet critic, Dec 1, 10:10 PM MT: "the two plate lines of your floor stop in air ... They are yours to run on
++// to the foot in that lens"; the critic: "they run on to the frame's edge or taper out"). So each of them runs on past the edge,
++// swaying as the seams do, and thins to nothing over its last stretch: it never ends blunt.
++// The critic on the first draft (Dec 1, 10:39 PM MT): "the left tail keeps its darkness and width to the frame's edge on 7668 to 7674
++// (today its last 100 px turn pale and wide)". That was the young crack behind its front: a crack is a hairline where it has just
++// passed and fattens over a quarter of a second, and close under the lens a hairline reads pale. So past the edge the front runs
++// `haste` times as fast as the crack's own law has it (it is out of the frame within a few frames), and behind the front the tail is
++// as wide as the crack is where it meets the page's edge, all the way, but for a pointed tip of `tip` seconds right behind the front.
++// `long`: how far it runs on past the edge, px along itself. `step`: px from point to point. `sway`: how far its heading swings to
++// either side, radians. `wave`: px along it from one swing to the next. `thin`: the last share of its length over which it thins to
++// nothing. `edge`: which edge of the page it serves: only the lower one, the one the lens of the scene change looks past. `lift`: px
++// over the page. `sill`: how far down past the edge the sky helper's carried ground runs (its word; BEYOND.sill): the tail ends on it.
++// `swell`: [share, px]: past the edge the tail grows wider by this share over this many px along itself and keeps it. The lens of the
++// scene change swings fastest over the ground nearest it, and a line as thin as the young crack breaks into dots in that blur (seen at
++// 7668, Dec 1); the share gives it back the darkness it has at the edge (the critic: "keeps its darkness and width to the frame's edge").
++export const CRACK_TAIL = { long: 700, step: 14, sway: 0.2, wave: 170, thin: 0.15, edge: PAGE.h, lift: 0.45, haste: 3, tip: 0.03, sill: 700, swell: [0.4, 120] } as const
++export interface CrackTail { seam: string; points: Pt[]; reached: number[]; wide: number[]; swell: number[] }
++// The tails: their points in page px, when the crack reaches each (view seconds), and how much of the crack's width each keeps (1 to 0).
++export function crackTails(seed: number): CrackTail[] {
++  const T = CRACK_TAIL
++  const out: CrackTail[] = []
++  SEAMS.forEach((seam, n) => {
++    const p = seam.points
++    const end = p[p.length - 1]!, before = p[p.length - 2]!
++    if (!seam.to.startsWith('.') || end.y !== T.edge) return
++    const d0 = CRACK_DISTANCE.get(seam.id)![p.length - 1]!
++    const t0 = crackTime(seam.id, p.length - 1)
++    // The time the crack takes to a place is the seams' own law (change.ts), carried on past the farthest point of the page.
++    const when = (d: number): number => (d0 > 0 ? t0 * Math.pow(d / d0, 0.8) : t0)
++    const heading = Math.atan2(end.y - before.y, end.x - before.x)
++    const phase = rnd(seed, 700 + n) * Math.PI * 2
++    const points: Pt[] = [{ x: end.x, y: end.y }], reached = [t0], wide = [1], swell = [1]
++    let x = end.x, y = end.y
++    const count = Math.round(T.long / T.step)
++    for (let i = 1; i <= count; i++) {
++      const along = i * T.step
++      // The swing starts at nothing, so the tail leaves the edge in the seam's own heading.
++      const turn = T.sway * (Math.sin(along / T.wave * Math.PI + phase) - Math.sin(phase)) * Math.min(1, along / T.wave)
++      x += Math.cos(heading + turn) * T.step
++      y += Math.sin(heading + turn) * T.step
++      points.push({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 })
++      reached.push(t0 + (when(d0 + along) - t0) / T.haste)
++      wide.push(Math.max(0, Math.min(1, (1 - along / T.long) / T.thin)))
++      const g = Math.min(1, along / T.swell[1])
++      swell.push(1 + T.swell[0] * g * g * (3 - 2 * g))
++    }
++    out.push({ seam: seam.id, points, reached, wide, swell })
++  })
++  return out
++}
++// Half the width of a tail at one of its points, px: nothing ahead of the front, a point right behind it, and from there back to the
++// page's edge as wide as the crack is at the edge at that moment, and wider by the swell's share farther out.
++export function crackTailHalf(t: CrackTail, i: number, time: number): number {
++  const since = time - t.reached[i]!
++  if (since < 0) return 0
++  // At the edge itself it is the crack's own end, to the digit: the point starts one step out.
++  const u = i === 0 ? 1 : Math.min(1, since / CRACK_TAIL.tip)
++  return crackHalf(time, t.reached[0]!) * u * u * (3 - 2 * u) * t.wide[i]! * t.swell[i]!
++}
++// The unit step to one side of a tail at one of its points: square to the line through its two neighbours (at the ends, to the one
++// piece there, so at the page's edge it is square to the crack's own last piece's heading as the tail leaves it).
++export function crackTailSide(p: Pt[], i: number): Pt {
++  const a = p[Math.max(0, i - 1)]!, b = p[Math.min(p.length - 1, i + 1)]!
++  const l = Math.hypot(b.x - a.x, b.y - a.y) || 1
++  return { x: -(b.y - a.y) / l, y: (b.x - a.x) / l }
++}
++// The tails are drawn in the film alone, and only while the cracks themselves are: the live page ends at its edge.
++export const crackTailsOn = (filmFrame: number | null, cracksShown: boolean): boolean => filmFrame !== null && cracksShown
++
+@@ -470,0 +547,16 @@ export function* groundSteps(seed: number): Steps<Ground> {
++  // Film only: the tails of the cracks that end on the page's lower edge (CRACK_TAIL), in a mesh of their own, so the live page's cracks are not touched.
++  const tails = crackTails(seed)
++  let tailPoints = 0
++  for (const t of tails) tailPoints += t.points.length - 1
++  const tailPos = new Float32Array(tailPoints * 18)
++  const tailGeo = new THREE.BufferGeometry()
++  const tailAt = new THREE.BufferAttribute(tailPos, 3)
++  tailAt.setUsage(THREE.DynamicDrawUsage)
++  tailGeo.setAttribute('position', tailAt)
++  const tailMesh = new THREE.Mesh(tailGeo, crackStuff)
++  tailMesh.name = 'arena-crack-tails'
++  tailMesh.frustumCulled = false
++  // Clear of the sky helper's carried ground, which lies 0.2 over the page (BEYOND.sill.lift; its word, Dec 1: "take a height clear of mine, 0.4 or more").
++  tailMesh.position.z = CRACK_TAIL.lift
++  tailMesh.visible = false
++  root.add(tailMesh)
+@@ -488,0 +581 @@ export function* groundSteps(seed: number): Steps<Ground> {
++    tailMesh.visible = crackTailsOn(filmFrameNow(), cracks.visible)
+@@ -514,0 +608,19 @@ export function* groundSteps(seed: number): Steps<Ground> {
++    if (tailMesh.visible) {
++      let k = 0
++      for (const t of tails) {
++        const p = t.points
++        for (let i = 0; i < p.length - 1; i++) {
++          const a = p[i]!, b = p[i + 1]!
++          // Each point's own side step, shared by the two pieces that meet there: no notch where the tail bends.
++          const na = crackTailSide(p, i), nb = crackTailSide(p, i + 1)
++          const ha = crackTailHalf(t, i, time), hb = crackTailHalf(t, i + 1, time)
++          const q = [a.x + na.x * ha, a.y + na.y * ha, a.x - na.x * ha, a.y - na.y * ha, b.x - nb.x * hb, b.y - nb.y * hb, a.x + na.x * ha, a.y + na.y * ha, b.x - nb.x * hb, b.y - nb.y * hb, b.x + nb.x * hb, b.y + nb.y * hb]
++          for (let v = 0; v < 6; v++) {
++            tailPos[k++] = wx(q[v * 2]!)
++            tailPos[k++] = wy(q[v * 2 + 1]!)
++            tailPos[k++] = 0
++          }
++        }
++      }
++      tailAt.needsUpdate = true
++    }
+@@ -579 +691 @@ export function* groundSteps(seed: number): Steps<Ground> {
+-      for (const g of [s.tops, s.walls, s.bed, sl.collar, sl.pit, lidGeo, crackGeo, sc.geometry]) g.dispose()
++      for (const g of [s.tops, s.walls, s.bed, sl.collar, sl.pit, lidGeo, crackGeo, tailGeo, sc.geometry]) g.dispose()

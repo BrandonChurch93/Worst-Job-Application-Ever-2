@@ -1,0 +1,243 @@
+diff --git a/src/arena/ground.ts b/src/arena/ground.ts
+index ca59efab..6141dd5c 100644
+--- a/src/arena/ground.ts
++++ b/src/arena/ground.ts
+@@ -4,7 +4,7 @@ import { materials } from '../shell/materials'
+ import { merge, outlineOf, profile, sweep, translate, type ProfilePoint } from '../shell/solids'
+ import { crackHalf, crackTime, rnd, seamLight, seamOpen } from './change'
+ import type { SlabParts } from './lava/bodies'
+-import { LAVA_DAY_BREAK, LAVA_DAY_HOT, LAVA_NEAR_GLSL, LAVA_WALL, lavaDay, lavaDayKeep, lavaHotDay, lavaNear, lavaWall } from './lava/under'
++import { LAVA_DAY_BREAK, LAVA_DAY_HOT, LAVA_NEAR_GLSL, LAVA_WALL, lavaDayKeep, lavaHotDay, lavaMeltDay, lavaNear, lavaWall } from './lava/under'
+ import { ARENA, PAGE, SEAMS, SLABS, inset, type Pt, type Slab } from './layout'
+ import { SCORCH } from './scorch'
+ import { PART, whole, type Steps } from '../boss/slices'
+@@ -411,7 +411,8 @@ export function* groundSteps(seed: number): Steps<Ground> {
+     // its foot and nearing the slab's own colour at its lip (LAVA_DAY_HOT.wall). `arenaDay` is 0 outside the film, and nothing is changed then. Near the words over the fallen button it keeps the look it had.
+     // The wall of a slab that has been lifted stands over no melt (LAVA_DAY_HOT.bare): bare stone, dark under a lit lip, no band of orange (it read as a rail
+     // beside the seam, SEEN on film frame 10250; the sheet critic, 9:22 AM MT Dec 2: "no brighter than a slab's lit side, a lip of at most 6 px with the stone dark under it").
+-    shader.uniforms.arenaDay = lavaDay
++    // The walls of a channel are part of the seam's own picture: they take the melt's day (the blast's) with the melt, not the sky's (lavaMeltDay).
++    shader.uniforms.arenaDay = lavaMeltDay
+     shader.uniforms.arenaDayKeep = lavaDayKeep
+     // The light under a channel's lip goes down with the day's heat through the walk (lavaHotDay's fourth value, LAVA_DAY_HOT.fade), toward LAVA_DAY_HOT.wallCold.
+     shader.uniforms.arenaHotDay = lavaHotDay
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index 71559268..6c029a9e 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -15,7 +15,7 @@ import { KEEP, WORDS, nearStand, wordsBox } from '../clear'
+ import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
+ import { FIRE, frontAt, makeFire } from './fire'
+ import { slabAt, slabCarry } from './slabs'
+-import { FLARE_GLSL, LAVA_DAY, LAVA_DAY_BREAK, LAVA_DAY_HOT, lavaDayFade, lavaDayKeep, lavaHotDay, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
++import { FLARE_GLSL, LAVA_DAY, LAVA_DAY_BREAK, LAVA_DAY_HOLD, LAVA_DAY_HOT, lavaDayFade, lavaDayKeep, lavaHotDay, lavaMeltDay, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDayMost, lavaDayOn, lavaMost, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+ import { woundLights } from '../wounds/lights'
+ import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
+ 
+@@ -594,6 +594,8 @@ type Uniforms = Record<string, THREE.IUniform>
+ const lyingUniforms = (): Uniforms => ({
+   uTime: { value: 0 }, uFill: { value: 0 }, uSpill: { value: 0 }, uCool: { value: 0 }, uRoom: { value: 0 },
+   ...flareUniforms(),
++  // The lying lava alone takes the blast's day for its melt; every other stuff keeps the sky's day (lavaMeltDay).
++  uDay: lavaMeltDay,
+   uDeep: { value: ARENA.seamDepth }, uLean: { value: new THREE.Vector2(ARENA.leanX, ARENA.lean) }, uFlow: { value: LAVA.flow }, uCreep: { value: LAVA.creep }, uPlates: { value: new THREE.Vector3(...LAVA.plates) }, uBed: { value: LAVA.bed }, uJet: { value: 0 }, uGlow: { value: 1 }, uLava: { value: 1 }, uSlab: { value: SLAB_AT }
+ })
+ // Where every slab is now, for what lies on it: at rest outside the film.
+@@ -1042,6 +1044,9 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         heatD = min( 1.0, heatD * ( 1.0 + ${LAVA_DAY_BREAK.plates.lap.toFixed(2)} * lapP ) );
+         float rimD = smoothstep( ${LAVA_DAY_BREAK.rim[0].toFixed(2)}, ${LAVA_DAY_BREAK.rim[1].toFixed(2)}, acrossD + 0.14 * ( tornD - 0.5 ) + 0.1 * ragD ) * ( 1.0 - crustD );
+         heatD *= ( 1.0 - plateD ) * ( 1.0 - rimD );
++        // The most heat the melt may show through the walk (LAVA_DAY_HOLD): under the cap's own orange. The melt's own heat is scaled to it, not cut off at
++        // it, so the core, the cracks and the flow still show inside the melt as darker and lighter red and the band is not one flat orange.
++        heatD *= uMost;
+         vec3 meltC = lavaRamp( 0.08 + ( ${LAVA_DAY_HOT.top.toFixed(2)} - 0.08 ) * heatD );
+         meltC = mix( meltC, vec3( ${LAVA_DAY_BREAK.plates.rgb.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.55 + 0.9 * fract( idP1 * 7.3 + idP2 * 3.1 ) ) * ( 0.8 + 0.4 * lavaNoise( vec2( vLava.y * 0.3, vLava.x * 0.4 ) ) ), topP );
+         meltC = mix( meltC, vec3( ${LAVA_DAY_BREAK.rimRgb.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.6 + 0.8 * lavaNoise( vec2( vLava.y * 0.09, vLava.x * 0.15 + 9.0 ) ) ), rimD );
+@@ -1060,7 +1065,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         float coreD = exp( - dot( coreAtD, coreAtD ) / ${LAVA_DAY_HOT.torn.core[1].toFixed(3)} ) * ( 0.75 + 0.25 * lavaNoise( vec2( vLava.y * 0.11, vLava.x * 0.2 ) ) );
+         float fleckAt = mix( ${LAVA_DAY_HOT.torn.fleckCold.toFixed(2)}, ${LAVA_DAY_HOT.torn.fleck[0].toFixed(2)}, clamp( uHotDay.w, 0.0, 1.0 ) );
+         float fleckD = smoothstep( fleckAt, fleckAt + ${(LAVA_DAY_HOT.torn.fleck[1] - LAVA_DAY_HOT.torn.fleck[0]).toFixed(2)}, lavaNoise( vec2( vLava.y * 0.17, vLava.x * 0.29 + 13.0 + 3.0 * vLava.z ) ) ) * ( 1.0 - coreD );
+-        vec3 poolC = mix( vec3( ${LAVA_DAY_HOT.upright.rim.map((v) => v.toFixed(3)).join(', ')} ), vec3( ${LAVA_DAY_HOT.upright.glow.map((v) => v.toFixed(3)).join(', ')} ), smoothstep( 0.08, 0.75, coreD ) ) * mix( ${LAVA_DAY_HOT.upright.dims.toFixed(2)}, 1.0, clamp( uHotDay.w, 0.0, 1.0 ) );
++        vec3 poolC = mix( vec3( ${LAVA_DAY_HOT.upright.rim.map((v) => v.toFixed(3)).join(', ')} ), vec3( ${LAVA_DAY_HOT.upright.glow.map((v) => v.toFixed(3)).join(', ')} ), smoothstep( 0.08, 0.75, coreD ) ) * mix( ${LAVA_DAY_HOT.upright.dims.toFixed(2)}, 1.0, clamp( uHotDay.w, 0.0, 1.0 ) ) * mix( ${LAVA_DAY_HOLD.pool.toFixed(2)}, 1.0, clamp( ( uMost - ${LAVA_DAY_HOLD.most.toFixed(2)} ) / ${(1 - LAVA_DAY_HOLD.most).toFixed(2)}, 0.0, 1.0 ) );
+         poolC = mix( poolC, vec3( ${LAVA_DAY_HOT.torn.bed.map((v) => v.toFixed(3)).join(', ')} ), fleckD );
+         // TRIAL: a pool's edge is torn by plates of crust with corners, more of them toward its edge, its middle bare (LAVA_DAY_BREAK.poolPlates).
+         float platePD = step( 1.0 - ${LAVA_DAY_BREAK.poolPlates[2].toFixed(2)} * smoothstep( ${LAVA_DAY_BREAK.poolPlates[0].toFixed(2)}, ${LAVA_DAY_BREAK.poolPlates[1].toFixed(2)}, sharePD ), idP2 ) * smoothstep( 0.04, 0.12, gP2 );
+@@ -1081,6 +1086,10 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
+         float tongueL = smoothstep( ${LAVA_DAY_BREAK.lip.runs[0].toFixed(2)}, ${LAVA_DAY_BREAK.lip.runs[1].toFixed(2)}, lavaNoise( vec2( vLava.y * ${LAVA_DAY_BREAK.lip.runs[2].toFixed(3)}, 91.0 + 7.0 * step( 0.0, vLava.x ) + vLava.z ) ) + 0.3 * ragD );
+         float lipHot = smoothstep( 0.98, 1.06, acrossD ) * tongueL * exp( - max( acrossD - 1.0, 0.0 ) * ${LAVA_DAY_BREAK.lip.fall.toFixed(2)} ) * hotD * ( 1.0 - lavaDayBreak( vAt ) ) * ( 1.0 - vPoolD ) * ( 1.0 - bridgeD );
+         meltC = mix( meltC, vec3( ${LAVA_DAY_BREAK.lip.rgb.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.7 + 0.6 * lavaNoise( vec2( vLava.y * 0.11, vLava.x * 0.3 + 5.0 ) ) ), lipHot );
++        // Under the hold nothing of the melt is brighter than the ramp at the held heat (so no yellow in a pool, on a lip or along an ember line): what is
++        // over it by red or by green is dimmed whole, its hue kept (cutting each channel by itself turned grey crust green). Whole outside the film.
++        vec3 mostC = lavaRamp( 0.08 + ( ${LAVA_DAY_HOT.top.toFixed(2)} - 0.08 ) * uMost );
++        meltC /= mix( max( 1.0, max( meltC.r / max( mostC.r, 0.0001 ), meltC.g / max( mostC.g, 0.0001 ) ) ), 1.0, step( 0.999, uMost ) );
+         c = mix( cWas, mix( c, meltC, bandDay * inD ), newD );
+         // A pool by day: plates of rough grey crust, each its own grey, with a pale worn edge to each plate and dark cracks between
+         // them. Toward the pool's edge the cracks open wide, so the crust lies there in broken pieces, and a thin rim of embers still
+@@ -2115,8 +2124,11 @@ export function makeLava(seed: number): Lava {
+     // From the fall to the press the button and its word stay clear of all that flies and stands.
+     keepButtonClear(root, frame !== null && frame >= CUE.DOWN && button ? button : null)
+     lavaFill.value = frame === null ? 0 : 1 + (UNDER.fillAtDusk - 1) * roomLightNow()
+-    // The day that comes back once the beam is gone: the lava's light, fire and smoke die down with it.
++    // The lava's own day, once the beam is gone: the lava's light, fire and smoke die down with it and the seams lie as the blast left them. By the blast,
++    // not by the sky (trial G7, lavaDayOn): whole at the walk's first step, in the dusk, so that the heat never rises while the sky clears.
+     lavaDay.value = frame === null ? 0 : roomDayNow()
++    lavaMeltDay.value = frame === null ? 0 : lavaDayOn((frame - CUE.GONE) / Math.max(1, CUE.WALK - CUE.GONE))
++    lavaMost.value = frame === null ? 1 : lavaDayMost((frame - CUE.WALK) / Math.max(1, CUE.PRESS - CUE.WALK))
+     // The heat the seams keep by day: from where the boss fell, and what the walk leaves of it (it cools from the blast's end to the press).
+     {
+       const fell = bossPlaceAt(CUE.DOWN)
+diff --git a/src/arena/lava/under.ts b/src/arena/lava/under.ts
+index 8413e399..2cebc2c6 100644
+--- a/src/arena/lava/under.ts
++++ b/src/arena/lava/under.ts
+@@ -56,6 +56,27 @@ export function lavaCutAt(x: number, y: number): number {
+ // 4:05 PM MT: the lava's light and fire die down as the day comes back, and the far ground is pale). Set by the lava at every film frame,
+ // 0 outside the film.
+ export const lavaDay = { value: 0 }
++// (Trial G7; the Builder, 7:37 PM MT Dec 2: "THE HEAT MAY NOT RISE WHILE THE DAY RETURNS ... the melt comes on by the blast's own heat after GONE, hot
++// at once and only falling".) So the melt's own day is not the sky's: it is how far the blast has left the floor as it lies through the walk, by the
++// share of the way from GONE to the walk's first step: nothing up to GONE, all of it at that step, eased at both ends (no pop under the beam's last light).
++// The sky's day is untouched and comes back by its own curve; the seams' heat is whole in the dusk and only falls from there (lavaDayFade).
++export const lavaDayOn = (share: number): number => { const k = Math.min(1, Math.max(0, share)); return k * k * (3 - 2 * k) }
++// The blast's day is for the melt in the seams alone (`lavaMeltDay`, read by the lying lava's own stuff as its uDay and by the floor for the walls of a
++// channel, which are the seam's own picture). Everything else of the lava (its lamps on what stands near, the soot, the lake, the columns, the marks)
++// still reads `lavaDay`, the sky's day, exactly as before G7: with the
++// whole lava on the blast's day the lamps went out early and the Submit cap's own px changed by up to 26 levels in the dusk (MEASURED 06:31Z Dec 3).
++export const lavaMeltDay = { value: 0 }
++// (Trial G7, the hold; the Builder, 10:54 PM MT Dec 2: "the Submit cap is the brightest warm thing in the frame on 10046 to 10100", and about 11:00 PM MT:
++// "the hold stays for the whole walk: the melt is a red-orange glow from the blast on, never yellow, falling or holding on every step, dark red at the
++// press".) The most heat the melt may show, of the melt's own heat: `most` from GONE to the walk's first step, falling from that step (fastest at first,
++// while the room's own light still comes back and would lift a held red on the screen) to `press` at the press and held there; nothing of the melt (its core, a pool, a lip, an ember line) may be brighter than the ramp at that heat. `pool`: what a pool keeps of its
++// light under the hold. Outside the film the value is 1 and the shader's hold does nothing.
++export const LAVA_DAY_HOLD = { most: 0.34, press: 0.26, pool: 0.6 }
++export const lavaMost = { value: 1 }
++export const lavaDayMost = (share: number): number => {
++  const k = Math.min(1, Math.max(0, share))
++  return LAVA_DAY_HOLD.most + (LAVA_DAY_HOLD.press - LAVA_DAY_HOLD.most) * (1 - (1 - k) * (1 - k))
++}
+ // What the day leaves of each: of the soot the fire's front left on the floor, and how wide the one seam that still glows down the middle
+ // of a channel is (as a share of the channel's half width) and how bright; how dark the stain is that drawn-back lava leaves on the floor;
+ // and by which share of the day the lake under the floor has sunk out of sight; and how much of a drop's blot the full day takes away; and how far the
+@@ -112,7 +133,7 @@ export function fillNear(x: number, y: number, fill: number): number {
+ // colour, between which depths (px under the floor) it comes on, and the pattern's two levels, its scale and what is left between the tongues.
+ // `bridgeSink`: a piece of the broken stone across a channel lies sunk in the melt: the width of the dark rim round it (in the pieces' own measure), how dark that rim is,
+ // how much of its colour the piece keeps at its edge, and the rim's colour (the sheet critic, 4:30 PM MT Dec 2: "the dark pieces lie ON the melt like stickers").
+-export const LAVA_DAY_BREAK = { cell: 60, at: [0.68, 0.74] as readonly [number, number], torn: 0.2, fine: 0.3, seed: [13.7, 4.1] as readonly [number, number], poolWas: [0.15, 0.14, 0.135] as readonly number[], core: 0.3, flow: 0.25, lip: { runs: [0.3, 0.55, 0.05] as readonly [number, number, number], fall: 2.2, rgb: [1.15, 0.33, 0.045] as readonly [number, number, number] }, plates: { big: [8, 24] as readonly [number, number], small: [3.5, 6] as readonly [number, number], smallShare: 0.6, sink: [0.04, 0.2, 0.36] as readonly [number, number, number], lap: 0.3, mid: 0.1, bank: 0.42, far: 0.12, runs: 0.3, isles: 0.55, rgb: [0.075, 0.05, 0.042] as readonly [number, number, number] }, rim: [0.86, 0.97] as readonly [number, number], rimRgb: [0.085, 0.036, 0.022] as readonly [number, number, number], isle: { skew: 0.8, uneven: 0.6, few: [0.15, 0.5] as readonly [number, number], bank: [0.45, 0.95] as readonly [number, number] }, poolPlates: [0.12, 0.5, 0.8] as readonly [number, number, number], live: { creep: 22, breath: [0.07, 2.4] as readonly [number, number], streak: [0.5, 0.8, 0.22] as readonly [number, number, number] }, coreKeep: [0.2, 0.9, 0.1, 0.5] as readonly [number, number, number, number], bridgeSink: [0.1, 0.85, 0.6, 0.06, 0.022, 0.014] as readonly number[], tongue: 0.4, tongueZ: 9, bareLine: [0.35, 0.6] as readonly [number, number], under: [1.05, 0.31, 0.05] as readonly number[], underAt: [-10, -25] as readonly [number, number], underRuns: [0.38, 0.58, 0.045, 0.15] as readonly [number, number, number, number] } as const
++export const LAVA_DAY_BREAK = { cell: 60, at: [0.68, 0.74] as readonly [number, number], torn: 0.2, fine: 0.3, seed: [13.7, 4.1] as readonly [number, number], poolWas: [0.15, 0.14, 0.135] as readonly number[], core: 0.3, flow: 0.25, lip: { runs: [0.3, 0.55, 0.05] as readonly [number, number, number], fall: 2.2, rgb: [1.15, 0.33, 0.045] as readonly [number, number, number] }, plates: { big: [8, 24] as readonly [number, number], small: [3.5, 6] as readonly [number, number], smallShare: 0.6, sink: [0.04, 0.2, 0.36] as readonly [number, number, number], lap: 0.3, mid: 0.1, bank: 0.42, far: 0.12, runs: 0.3, isles: 0.55, rgb: [0.075, 0.05, 0.042] as readonly [number, number, number] }, rim: [0.86, 0.97] as readonly [number, number], rimRgb: [0.085, 0.036, 0.022] as readonly [number, number, number], isle: { skew: 0.8, uneven: 0.6, few: [0.15, 0.5] as readonly [number, number], bank: [0.45, 0.95] as readonly [number, number] }, poolPlates: [0.12, 0.5, 0.8] as readonly [number, number, number], live: { creep: 22, breath: [0.07, 2.4] as readonly [number, number], streak: [0.5, 0.8, 0.22] as readonly [number, number, number] }, coreKeep: [0.3, 0.9, 0.1, 0.5] as readonly [number, number, number, number], bridgeSink: [0.1, 0.85, 0.6, 0.06, 0.022, 0.014] as readonly number[], tongue: 0.4, tongueZ: 9, bareLine: [0.35, 0.6] as readonly [number, number], under: [1.05, 0.31, 0.05] as readonly number[], underAt: [-10, -25] as readonly [number, number], underRuns: [0.38, 0.58, 0.045, 0.15] as readonly [number, number, number, number] } as const
+ export const LAVA_NEAR_GLSL = /* glsl */ `
+ float lavaFillNear( vec4 nearBy, vec2 at, float fill ) {
+   if ( nearBy.w <= fill ) return fill;
+@@ -241,8 +262,15 @@ export function bounced<T extends THREE.MeshStandardMaterial>(material: T, stren
+ // `fade`: the heat fades through the walk (the Builder, about 10:33 AM MT Dec 2: "it reads as heat that fades through the walk (about half of 10106 on 10250,
+ // about a quarter on 10370)"): whole until `from` of the way from the walk's first frame to the press, then halved with each `half` of that way; `lift`: how
+ // many times its share the heat of a place is taken at (so that the places nearest the blast stay whole longest and the far seams go lean first).
++// (trial G7: `upright.dims`, what is left of a pool's own light when all the heat has gone, is 0.4, was 0.8: with 0.8 the melt at the press shone as at the
++// walk's first step and the fade was not seen (the sheet critic, 7:29 PM MT Dec 2); now a pool's light at the press is a little over half of its fullest.)
++// (trial G7, for the same reason: `fade.seen` 1.05 and `fade.deep` 1.6 and 1, were 1.21 and 0.36 and 0.25, and LAVA_DAY_BREAK.coreKeep's first value 0.3, was 0.2:
++// what is seen of the open melt falls faster than its heat in a shallow stretch and as its heat does in a deep one, from yellow at the walk's first step to dark
++// red banks at the press, the core still orange. MEASURED on the trial's second and third drafts (0.7 and 0.45, core 0.4; 1 and 0.7, core 0.3): the
++// press held 78 and 72 in 100 of the melt's fullest light and looked nearly as hot as the walk's middle.)
++// (trial G7: `from` is 0, the heat falls from its fullest, the walk's first step, on; `half` 0.455 keeps four tenths at six tenths of the way and over a fifth at the press, and a pool at the press under six tenths of its face at six tenths of the way)
+ // `bare`: the wall of a lifted slab stands over no melt: from `at` px of lift (first, wholly) it is bare stone, `lit` over its top `lip` px, `dark` under it.
+-export const LAVA_DAY_HOT = { reach: 6000, fell: 6000, fade: { from: 0.12, half: 0.44, lift: 1.75, seen: 1.21, deep: [0.36, 0.25] as readonly [number, number], deepAt: [0.12, 0.3] as readonly [number, number] }, gap: 0.95, melt: 0.9, top: 0.84, lip: 0.3, level: [0.85, 0.95] as readonly [number, number], open: [0.8, 1] as readonly [number, number], breaks: 0, line: [0.05, 0.3, 0.56] as readonly [number, number, number], lineCools: 0.04, embers: [0.05, 0.07] as readonly [number, number], emberFalls: 1.5, lengths: [0.25, 0.4] as readonly [number, number], near: { reach: 170, open: 0.36, breaks: 0, lengths: 0.14 }, broken: { wide: 0.33, edge: 0.26, torn: 0.9, isles: [0.58, 0.7] as readonly [number, number], along: 0.5, far: 0.75, pool: 0.7, poolAt: [9000, 9001] as readonly [number, number], poolCleft: 0.74, isle: { every: 62, at: 0.37, seed: 29, strays: 0.45, long: [7, 16] as readonly [number, number], wide: [0.25, 0.7] as readonly [number, number], aside: 0.9, torn: 0.35 }, shelf: 0.67, shelfRuns: [0.04, 42] as readonly [number, number], cold: [0.05, 0.034, 0.028] as readonly [number, number, number] }, upright: { every: 76, at: 0.25, strays: 0.19, long: [0.15, 0.4] as readonly [number, number], shrinks: 0.42, glow: [0.9, 0.24, 0.03] as readonly [number, number, number], rim: [0.42, 0.06, 0.02] as readonly [number, number, number], halo: [1.45, 2.4, 0.5] as readonly [number, number, number], dims: 0.8, seed: 86, melt: [0.42, 0.56] as readonly [number, number], ends: [0.2, 0.28] as readonly [number, number], wall: [0.05, 0.034, 0.03] as readonly [number, number, number], lip: [0.6, 0.53, 0.46] as readonly [number, number, number], lipWide: 0.3, toLit: [-1, 0] as readonly [number, number] }, wallFalls: 1.3, bloomFalls: 0.4, wallTopCold: [0.5, 0.42, 0.38] as readonly [number, number, number], wallDeepCold: [0.05, 0.036, 0.03] as readonly [number, number, number], oneKind: 0, torn: { ends: 0.9, edge: 0.75, fine: 0.45, wide: [0.55, 1.2] as readonly [number, number], aside: 0.4, core: [0.5, 0.3] as readonly [number, number], fleck: [0.6, 0.72] as readonly [number, number], fleckCold: 0.6, rim: [0.36, 0.6] as readonly [number, number], bed: [0.06, 0.043, 0.036] as readonly [number, number, number] }, bridge: { every: 118, strays: 0.4, long: [7, 12] as readonly [number, number], seed: 57, pieces: [0.3, 0.42] as readonly [number, number], lit: [0.23, 0.21, 0.195] as readonly [number, number, number], dark: [0.11, 0.1, 0.092] as readonly [number, number, number] }, shore: 0.4, cleft: 0.45, over: 4.5, shoreAt: [9000, 9001] as readonly [number, number], bare: { at: [3, 9] as readonly [number, number], lip: 8, lit: [0.4, 0.35, 0.32] as readonly [number, number, number], dark: [0.1, 0.085, 0.08] as readonly [number, number, number] }, heart: [0.165, 0.04, 0.016] as readonly [number, number, number], deepWall: [-22, -44] as readonly [number, number], bloom: [0.35, 7] as readonly [number, number], warm: [1, 0.5, 0.2] as readonly [number, number, number], wallFoot: -16, words: [10, 40] as readonly [number, number], wallLit: [0.25, 0.9, 0.93] as readonly [number, number, number], wallCold: [0.13, 0.088, 0.072] as readonly [number, number, number], wall: [[1.3, 0.4, 0.05], [0.5, 0.13, 0.04], [0.56, 0.34, 0.27]] as readonly (readonly [number, number, number])[] } as const
++export const LAVA_DAY_HOT = { reach: 6000, fell: 6000, fade: { from: 0, half: 0.455, lift: 1.75, seen: 1.05, deep: [1.6, 1] as readonly [number, number], deepAt: [0.12, 0.3] as readonly [number, number] }, gap: 0.95, melt: 0.9, top: 0.84, lip: 0.3, level: [0.85, 0.95] as readonly [number, number], open: [0.8, 1] as readonly [number, number], breaks: 0, line: [0.05, 0.3, 0.56] as readonly [number, number, number], lineCools: 0.04, embers: [0.05, 0.07] as readonly [number, number], emberFalls: 1.5, lengths: [0.25, 0.4] as readonly [number, number], near: { reach: 170, open: 0.36, breaks: 0, lengths: 0.14 }, broken: { wide: 0.33, edge: 0.26, torn: 0.9, isles: [0.58, 0.7] as readonly [number, number], along: 0.5, far: 0.75, pool: 0.7, poolAt: [9000, 9001] as readonly [number, number], poolCleft: 0.74, isle: { every: 62, at: 0.37, seed: 29, strays: 0.45, long: [7, 16] as readonly [number, number], wide: [0.25, 0.7] as readonly [number, number], aside: 0.9, torn: 0.35 }, shelf: 0.67, shelfRuns: [0.04, 42] as readonly [number, number], cold: [0.05, 0.034, 0.028] as readonly [number, number, number] }, upright: { every: 76, at: 0.25, strays: 0.19, long: [0.15, 0.4] as readonly [number, number], shrinks: 0.42, glow: [0.9, 0.24, 0.03] as readonly [number, number, number], rim: [0.42, 0.06, 0.02] as readonly [number, number, number], halo: [1.45, 2.4, 0.5] as readonly [number, number, number], dims: 0.4, seed: 86, melt: [0.42, 0.56] as readonly [number, number], ends: [0.2, 0.28] as readonly [number, number], wall: [0.05, 0.034, 0.03] as readonly [number, number, number], lip: [0.6, 0.53, 0.46] as readonly [number, number, number], lipWide: 0.3, toLit: [-1, 0] as readonly [number, number] }, wallFalls: 1.3, bloomFalls: 0.4, wallTopCold: [0.5, 0.42, 0.38] as readonly [number, number, number], wallDeepCold: [0.05, 0.036, 0.03] as readonly [number, number, number], oneKind: 0, torn: { ends: 0.9, edge: 0.75, fine: 0.45, wide: [0.55, 1.2] as readonly [number, number], aside: 0.4, core: [0.5, 0.3] as readonly [number, number], fleck: [0.6, 0.72] as readonly [number, number], fleckCold: 0.6, rim: [0.36, 0.6] as readonly [number, number], bed: [0.06, 0.043, 0.036] as readonly [number, number, number] }, bridge: { every: 118, strays: 0.4, long: [7, 12] as readonly [number, number], seed: 57, pieces: [0.3, 0.42] as readonly [number, number], lit: [0.23, 0.21, 0.195] as readonly [number, number, number], dark: [0.11, 0.1, 0.092] as readonly [number, number, number] }, shore: 0.4, cleft: 0.45, over: 4.5, shoreAt: [9000, 9001] as readonly [number, number], bare: { at: [3, 9] as readonly [number, number], lip: 8, lit: [0.4, 0.35, 0.32] as readonly [number, number, number], dark: [0.1, 0.085, 0.08] as readonly [number, number, number] }, heart: [0.165, 0.04, 0.016] as readonly [number, number, number], deepWall: [-22, -44] as readonly [number, number], bloom: [0.35, 7] as readonly [number, number], warm: [1, 0.5, 0.2] as readonly [number, number, number], wallFoot: -16, words: [10, 40] as readonly [number, number], wallLit: [0.25, 0.9, 0.93] as readonly [number, number, number], wallCold: [0.13, 0.088, 0.072] as readonly [number, number, number], wall: [[1.3, 0.4, 0.05], [0.5, 0.13, 0.04], [0.56, 0.34, 0.27]] as readonly (readonly [number, number, number])[] } as const
+ // `words`: within words[0] page px of the box of the words "Click to submit" a seam by day keeps its earlier look whole, and from words[1] px on it has the new
+ // one (MEASURED on 10250 at 960: with the new look right up to the words the picture's own bloom moved 26 px of the words' box by one level; the box must stay 0 px).
+ // `wall`: a channel's wall by day, a deep gap lit from below as in the approved picture: its colour at the melt's level (`wallFoot`, px under the floor: dark and
+@@ -260,7 +288,7 @@ export const lavaDayKeep = { value: new THREE.Vector4(0, 0, 1, 1) }
+ export const lavaHotDay = { value: new THREE.Vector4(0, 0, 1, 0) }
+ // What the walk has left of the day's heat at a share of the way from the walk's first frame to the press (LAVA_DAY_HOT.fade): 1 at its start, halved with each `half` of the way.
+ export const lavaDayFade = (share: number): number => Math.pow(0.5, Math.max(0, Math.min(1, share) - LAVA_DAY_HOT.fade.from) / LAVA_DAY_HOT.fade.half)
+-export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uHotDay: lavaHotDay, uDayKeep: lavaDayKeep, uNear: lavaNear, uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK, uCutLine: lavaCutLine, uCutK: lavaCutK, uDay: lavaDay })
++export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uHotDay: lavaHotDay, uDayKeep: lavaDayKeep, uNear: lavaNear, uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK, uCutLine: lavaCutLine, uCutK: lavaCutK, uDay: lavaDay, uMost: lavaMost })
+ // The rings of dust that run out from the arrow's feet now (the room's own measure): what they pass bends away from him.
+ let waveList: { x: number; y: number; r: number; k: number }[] = []
+ let waveBand = 1
+@@ -305,6 +333,7 @@ uniform vec2 uBeamK;
+ uniform vec4 uCutLine;
+ uniform vec3 uCutK;
+ uniform float uDay;
++uniform float uMost;
+ uniform vec4 uHotDay;
+ // How hot the melt in a channel still lies by day, 0 to 1: hottest beside the path of the finishing blast and where the boss fell,
+ // cooler with distance, cooling through the walk (uHotDay: where he fell, how far that reaches, and what the time has left of it).
+diff --git a/tests/c8s-arena-dayseams.test.ts b/tests/c8s-arena-dayseams.test.ts
+index 63a79a68..2a94d8ee 100644
+--- a/tests/c8s-arena-dayseams.test.ts
++++ b/tests/c8s-arena-dayseams.test.ts
+@@ -187,6 +187,12 @@ describe('the seam through a pool\'s crust and the south reach (the sheet critic
+     expect(share).toBeGreaterThan(0.4)
+     expect(share).toBeLessThan(0.6)
+     expect(U.dims).toBeLessThanOrEqual(1)
++    // (Trial G7; the Builder, 7:37 PM MT Dec 2: "at the press still plainly there, between a third and two thirds of its fullest".) A pool's own light at the
++    // press, as a share of its light at the walk's first step, where the heat is whole.
++    const lit = U.dims + (1 - U.dims) * press
++    expect(lit).toBeGreaterThan(1 / 3)
++    expect(lit).toBeLessThan(2 / 3)
++    expect(at(CUE.WALK)).toBe(1)
+     const lens = index.split('\n').find((l) => l.includes('float lensD ='))!
+     expect(lens.includes('step( 0.0001, uHotDay.w )')).toBe(true)
+   })
+diff --git a/tests/c8s-arena-lava.test.ts b/tests/c8s-arena-lava.test.ts
+index ae3dbbe5..5649fcf9 100644
+--- a/tests/c8s-arena-lava.test.ts
++++ b/tests/c8s-arena-lava.test.ts
+@@ -7,7 +7,7 @@ import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamP
+ import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
+ import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
+ import { finishBeamAt } from '../src/boss/film/beam'
+-import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
++import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDayMost, lavaDayOn, lavaMeltDay, lavaMost, lavaNear, lavaWall, underlit, LAVA_DAY_HOLD } from '../src/arena/lava/under'
+ import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
+ import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
+ import { SCORCH } from '../src/arena/scorch'
+@@ -588,6 +588,49 @@ describe('the day comes back after the blast', () => {
+     expect(roomDay(CUE.GONE + ROOM_CLEARS)).toBe(1)
+     expect(roomDay(CUE.PRESS)).toBe(1)
+     expect(roomDay(SCENE.last)).toBe(1)
++    // The melt's own day, for the melt in the seams alone (trial G7; the Builder, 7:37 PM MT Dec 2: "THE HEAT MAY NOT RISE WHILE THE DAY RETURNS ... the melt comes on by the blast's own heat
++    // after GONE, hot at once and only falling"): by the blast, not by the sky. Nothing up to GONE, to the last bit; never falling; whole at the walk's first
++    // step, while the sky is still dusk; and it stays whole.
++    const lava2 = makeLava(7)
++    const day = (frame: number): number => { setFilmFrame(frame); lava2.pose(); return lavaMeltDay.value }
++    try {
++      for (const f of [CUE.FIRE, CUE.GONE - 1, CUE.GONE - 0.01, CUE.GONE]) expect(day(f), `film frame ${f}`).toBe(0)
++      let was = 0
++      for (let f = CUE.GONE; f <= CUE.WALK; f += 0.5) { const k = day(f); expect(k, `film frame ${f}`).toBeGreaterThanOrEqual(was); was = k }
++      // No pop where it comes on: under a hundredth on the first frame after GONE.
++      expect(day(CUE.GONE + 1)).toBeGreaterThan(0)
++      expect(day(CUE.GONE + 1)).toBeLessThan(0.01)
++      expect(day(CUE.WALK)).toBe(1)
++      expect(roomDay(CUE.WALK)).toBeLessThan(0.25)
++      for (const f of [CUE.WALK + 1, CUE.WALK + 36, CUE.GONE + ROOM_CLEARS, CUE.PRESS, SCENE.last]) expect(day(f), `film frame ${f}`).toBe(1)
++      // Everything else of the lava stays on the sky's day (its lamps lit the Submit cap less in the dusk when they went by the blast): the shared value is
++      // the sky's at every one of these frames, and the shared uniform is not the melt's.
++      for (const f of [CUE.GONE, CUE.GONE + 1, CUE.GONE + 12, CUE.WALK, CUE.WALK + 36, CUE.GONE + ROOM_CLEARS, CUE.PRESS]) { day(f); expect(lavaDay.value, `film frame ${f}`).toBe(roomDay(f)) }
++      expect(flareUniforms().uDay).not.toBe(lavaMeltDay)
++      expect(lavaDayOn(-3)).toBe(0)
++      expect(lavaDayOn(0.5)).toBeCloseTo(0.5, 9)
++      expect(lavaDayOn(7)).toBe(1)
++      // The hold (the Builder, 10:54 PM and about 11:00 PM MT Dec 2: "the Submit cap is the brightest warm thing in the frame", "the hold stays for the whole
++      // walk ... never yellow, falling or holding on every step, dark red at the press"): the most heat the melt may show is low from GONE to the walk's first
++      // step, never rises from there, is lower at the press and stays there, and is whole outside the film.
++      expect(flareUniforms().uMost).toBe(lavaMost)
++      for (const f of [CUE.GONE, CUE.GONE + 1, CUE.WALK]) { day(f); expect(lavaMost.value, `film frame ${f}`).toBe(LAVA_DAY_HOLD.most) }
++      expect(LAVA_DAY_HOLD.most).toBeLessThan(0.4)
++      expect(LAVA_DAY_HOLD.press).toBeLessThan(LAVA_DAY_HOLD.most)
++      expect(LAVA_DAY_HOLD.press).toBeGreaterThan(0.1)
++      let most = 1
++      for (let f = CUE.GONE; f <= CUE.PRESS + 60; f += 1) { day(f); expect(lavaMost.value, `film frame ${f}`).toBeLessThanOrEqual(most); most = lavaMost.value }
++      day(CUE.PRESS); expect(lavaMost.value).toBeCloseTo(LAVA_DAY_HOLD.press, 9)
++      day(CUE.PRESS + 60); expect(lavaMost.value).toBeCloseTo(LAVA_DAY_HOLD.press, 9)
++      expect(lavaDayMost(-1000)).toBe(LAVA_DAY_HOLD.most)
++    } finally {
++      setFilmFrame(null)
++      lava2.pose()
++      lava2.dispose()
++    }
++    expect(lavaDay.value).toBe(0)
++    expect(lavaMeltDay.value).toBe(0)
++    expect(lavaMost.value).toBe(1)
+   })
+ 
+   it('by full day the floor outside the cut is pale: the blots and the soot give way to it, the lake is gone before it, one thin bright seam is left in each channel, and a pool stays as rough grey crust with a broken edge and a thin rim of embers', () => {

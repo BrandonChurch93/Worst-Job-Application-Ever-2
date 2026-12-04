@@ -1,0 +1,21 @@
+10046 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 5559 px differ, 3 by over 24
+10048 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 90400 px differ, 241 by over 24
+10050 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 113828 px differ, 1830 by over 24
+10052 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 122793 px differ, 6316 by over 24
+10054 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 127832 px differ, 12067 by over 24
+10056 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 131334 px differ, 21842 by over 24
+10058 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 134698 px differ, 35283 by over 24
+10060 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 144454 px differ, 44340 by over 24
+10062 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 144821 px differ, 47991 by over 24
+10064 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 143881 px differ, 49498 by over 24
+10066 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 144114 px differ, 49605 by over 24
+10068 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 142468 px differ, 47469 by over 24
+10070 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 115580 px differ, 32207 by over 24
+10080 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 109940 px differ, 34210 by over 24
+10090 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 119968 px differ, 37649 by over 24
+10100 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 123294 px differ, 44609 by over 24
+10140 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | whole frame 95919 px differ, 60038 by over 24
+10150 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | words box 27 px, largest 1 | whole frame 87261 px differ, 59746 by over 24
+10170 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | words box 0 px, largest 0 | whole frame 83898 px differ, 60228 by over 24
+10238 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | words box 0 px, largest 0 | whole frame 85390 px differ, 60042 by over 24
+10370 cap px 0 px differ, largest 0 | box 0 px, largest 0 | ring 0 px, largest 0 | words box 2 px, largest 1 | whole frame 86223 px differ, 59517 by over 24

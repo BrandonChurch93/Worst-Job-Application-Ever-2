@@ -1,0 +1,14 @@
+diff --git a/src/boss/film/shots.ts b/src/boss/film/shots.ts
+index e1c0f717..12f1f552 100644
+--- a/src/boss/film/shots.ts
++++ b/src/boss/film/shots.ts
+@@ -65,7 +65,8 @@ export function rigOf(l: Lens, arrow: V3, boss: V3): Rig {
+   return { at, az: south(l.rel ? line + l.az : l.az), el: l.el, tall: l.tall + (l.span ?? 0) * gap, fov: l.fov, sharp: at }
+ }
+ 
+-export const sceneRow = (frame: number): Row | null => (SHOTS_ON ? ROWS.find((r) => frame >= r.from && frame < r.until) ?? null : null)
++const FORCE_LOCAL: Record<number, string> = { 9250: 'belly', 9251: 'change', 9500: 'volley', 9501: 'leg', 9502: 'belly', 9503: 'fall' }
++export const sceneRow = (frame: number): Row | null => (FORCE_LOCAL[frame] ? ROWS.find((r) => r.name === FORCE_LOCAL[frame]) ?? null : SHOTS_ON ? ROWS.find((r) => frame >= r.from && frame < r.until) ?? null : null)
+ 
+ // `frame`: the film frame being drawn, whole, so that every step of one shutter is in the same row. `at`: the step's own place in the film, by which the lens moves inside the row.
+ export function sceneShot(frame: number, at: number, arrow: V3, boss: V3): Shot | null {

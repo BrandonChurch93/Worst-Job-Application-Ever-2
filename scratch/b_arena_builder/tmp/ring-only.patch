@@ -1,0 +1,44 @@
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index ad68e784..70650fdc 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -66 +66,5 @@ export const LAVA = {
+-    wave: { out: 1.9, crest: 150, trail: 60, back: 0.24, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [38, 92] as readonly [number, number], skirt: 0.4, dust: 0.95, lip: [16, 30] as readonly [number, number], lipGlow: 0.9, tear: 6, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
++    // `wall`: the wall of dust on its front, this high as it leaves and at its end (px): over a low lens's own height, so that its top
++    // stands against what is behind it (the Builder, 12:32 AM MT Dec 1). `wallNear`: its height in the picture, as a share of half
++    // the picture's height, at which a stretch of it begins to thin and at which it is gone, so that it passes the lens as dust and
++    // never as a sheet over it. `foot`: how high its hot line and the warm light on its dust reach over the floor (px), however tall it stands.
++    wave: { out: 1.9, crest: 150, trail: 60, back: 0.24, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [66, 132] as readonly [number, number], wallNear: [0.5, 0.85] as readonly [number, number], foot: [24, 44] as readonly [number, number], skirt: 0.4, dust: 0.95, lip: [16, 30] as readonly [number, number], lipGlow: 0.9, tear: 6, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
+@@ -1375 +1407 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-      varying float vKeep;
++      varying float vKeep, vTall;
+@@ -1380,0 +1413 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
++        vTall = tall;
+@@ -1393 +1426 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-        vKeep = ( 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between ) * ( 1.0 - smoothstep( 0.22, 0.55, share ) ) * aCarry.w;
++        vKeep = ( 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between ) * ( 1.0 - smoothstep( ${W.wallNear[0].toFixed(2)}, ${W.wallNear[1].toFixed(2)}, share ) ) * aCarry.w;
+@@ -1400 +1433 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-      varying float vKeep;
++      varying float vKeep, vTall;
+@@ -1404,0 +1438,2 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
++        // How high over the floor, px.
++        float h = up * vTall;
+@@ -1408,4 +1443,3 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-        float top = 0.42 + 0.55 * big;
+-        // (Soft over a third of its height: a top cut clean stands as a sheet with an edge when the lens is beside it.)
+-        float body = 1.0 - smoothstep( top - 0.36, top, up + 0.2 * ( fine - 0.5 ) );
+-        body *= body;
++        float top = 0.56 + 0.42 * big;
++        // (Soft over a part of its height: a top cut clean stands as a sheet with an edge when the lens is beside it.)
++        float body = 1.0 - smoothstep( top - 0.2, top, up + 0.26 * ( fine - 0.5 ) );
+@@ -1415,3 +1449,7 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
+-        vec3 c = mix( vec3( 0.075, 0.055, 0.04 ), vec3( 0.58, 0.48, 0.37 ), smoothstep( 0.25, 1.0, rise ) * ( 0.55 + 0.45 * fine ) ) * ( 0.45 + 0.55 * uDim );
+-        // Sparks and heat at its foot, where it tears along the floor.
+-        vec3 hot = vec3( 3.4, 1.5, 0.26 ) * pow( 1.0 - clamp( up / 0.55, 0.0, 1.0 ), 2.2 ) * ( 0.45 + 0.55 * lavaFbm( vec2( arc / 14.0, uTime * 4.0 ) ) ) * shown;
++        // Billows: rounded bodies side by side, pale where their tops catch the light and dark in the folds between them.
++        float lobe = lavaFbm( vec2( arc / 34.0 + uSeed * 1.3, up * 1.7 - uTime * 0.7 ) );
++        vec3 c = mix( vec3( 0.075, 0.055, 0.04 ), vec3( 0.6, 0.51, 0.41 ), smoothstep( 0.2, 0.95, rise ) * ( 0.3 + 0.7 * smoothstep( 0.3, 0.72, lobe ) ) * ( 0.7 + 0.3 * fine ) ) * ( 0.45 + 0.55 * uDim );
++        // Lit from below by the fire it runs on: warm low down, gone within a short height (px), so that the wall stays dust and not a band of light.
++        c += vec3( 0.7, 0.27, 0.05 ) * exp( - h / ${W.foot[1].toFixed(1)} ) * ( 0.45 + 0.55 * lobe );
++        // Sparks and heat at its foot, where it tears along the floor: a low line (px), however tall the wall stands.
++        vec3 hot = vec3( 3.4, 1.5, 0.26 ) * pow( 1.0 - clamp( h / ${W.foot[0].toFixed(1)}, 0.0, 1.0 ), 2.2 ) * ( 0.45 + 0.55 * lavaFbm( vec2( arc / 14.0, uTime * 4.0 ) ) ) * shown;
