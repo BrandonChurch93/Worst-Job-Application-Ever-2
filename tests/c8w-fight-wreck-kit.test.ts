@@ -613,7 +613,7 @@ describe('the wreck body', () => {
   it('keeps the lens\'s sight on the kill clear: a large piece of the wreck that stands in it on a frame of the camera\'s five views, 52.1 to 54.2, is not drawn while that lens holds, and every other piece on every frame is as it was', () => {
     const open = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), sight: null }), clear = last()
     try {
-      // Each eye where the camera's own rig puts it: the old film's rigOf and poseOf, called with the row as the camera's head a4eba4e9 writes it.
+      // Each eye where the camera's own rig puts it: the old film's rigOf and poseOf, called with the row as the camera's head 21199c76 writes it.
       for (const r of KILL_EYES) {
         const e = poseOf(rigOf({ on: 'arena', at: r.at, az: r.az, el: r.el, lift: r.lift, tall: r.tall, fov: r.fov, open: 0 }, [0, 0, 0], [0, 0, 0])).eye, mine = killEye(r)
         expect(Math.abs(mine[0] - (e[0] + 960))).toBeLessThan(0.01)
