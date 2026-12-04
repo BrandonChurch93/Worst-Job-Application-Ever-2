@@ -189,6 +189,31 @@ export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring
   return { ...seat, shift: add(seat.shift, shift) }
 }
 
+// PINNED UNDER THE FIREHOUSE'S DOOR (shot 3.1, the hold; ruling T41 d): the leaf has come down on the back of his crown and holds him; on each thump it lifts and hammers
+// down on him, harder each time. He fights it: his tip is on the leaf's foot (`at`: the thing that holds him), he rocks from one side to the other between two blows,
+// wider and trembling more as the hold goes on, and every blow throws his tip off the leaf the other way; he works it back on. Turns, a press to the glass and the
+// tremble only: the door stops on him, he does not give. `from`: the frame the leaf lands on him (a blow too). `thumps`: the frames of the blows after it, in order.
+// `until`: the frame the last blow squeezes him out (the caller's act takes over there). `rock`: the rock's width at its fullest, radians (left out: 0.45, about 26
+// degrees to each side). `swing`: how far the hardest blow throws his tip, radians (left out: 1.5). Comes back: his seat. No frame of the hold is like another.
+export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readonly number[], opts: { from: number; until: number; rock?: number; swing?: number; show?: number }): Seat {
+  const beats = [opts.from, ...thumps, opts.until]
+  const k = clamp((n - opts.from) / Math.max(1, opts.until - opts.from))
+  const load = 0.45 + 0.55 * k
+  let seat = strain(n, glass, eye, at, load, { show: opts.show })
+  // Which stretch between two blows this frame lies in, and how far through it.
+  let i = 0
+  while (i < beats.length - 2 && n >= beats[i + 1]!) i++
+  const t = clamp((n - beats[i]!) / Math.max(1, beats[i + 1]! - beats[i]!))
+  // The rock: out to one side and back onto the leaf between two blows, the other side in the next stretch.
+  const side = i % 2 === 0 ? 1 : -1
+  if (n >= opts.from) seat = swung(seat, seat.face, side * (opts.rock ?? 0.45) * load * Math.sin(Math.PI * t))
+  // The blows: the leaf's landing and every thump after it, each harder, each against the side he rocks to next (so the blow turns him about).
+  const way = sub(glass.at, at)
+  const blows: Blow[] = beats.slice(0, -1).map((b, j) => ({ n: b, way, hard: 0.55 + 0.45 * (j / Math.max(1, beats.length - 2)), turn: j % 2 === 0 ? -1 : 1 }))
+  const gap = (opts.until - opts.from) / Math.max(1, beats.length - 1)
+  return knocked(seat, n, blows, { ring: gap * 1.1, swing: opts.swing ?? 1.5 })
+}
+
 // A COMER: a steel ball on this frame. `at`: its middle now. `from`: the frame he turns to face it. `hit`: the frame of its blow. `way`: which way the blow drove him. `hard` 0 to 1.
 // `round`: which way round he comes to face it as the lens sees it, 1 or -1 (left out: the shorter way). Give it for a comer from dead behind him: there the shorter
 // way changes sides from frame to frame, and he would jump.
@@ -214,8 +239,8 @@ const round = (a: Seat, b: Seat, k: number, sense?: 1 | -1): Seat => {
 // its blow knocks him off line; then he lets it go over `back` frames (left out: 10) and is as `rest` again (left out: point first along his heading). COMERS IN ONE FILE:
 // where the next comer's `from` falls before he has let the last one go, he does not go back to his rest between them: his tip goes straight from the one to the other
 // (the short way; `round` only where that is in doubt) and he lets go after the last of them. So three blows ten frames apart are three looks and three knocks, not a spin.
-// Hands in: the frame, the ball, the lens's eye, the comers in order. Comes back: his seat.
-export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer[], opts: { rest?: Seat; back?: number; ring?: number; show?: number } = {}): Seat {
+// `ring`: the frames a blow rings in him (left out: 14). Hands in: the frame, the ball, the lens's eye, the comers in order. Comes back: his seat.
+export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer[], opts: { rest?: Seat; back?: number; ring?: number; swing?: number; show?: number } = {}): Seat {
   const show = opts.show ?? SHOW
   const back = Math.max(1, opts.back ?? 10)
   let seat = opts.rest ?? ride(n, glass, eye, { show })
@@ -236,5 +261,7 @@ export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer
     on = Math.max(on, k * (1 - ease((n - ends[i]!) / back)))
   })
   if (look && on > 0) seat = round(seat, look, on, first?.round)
-  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn })), { ring: opts.ring })
+  // A steel ball's blow throws his tip further round than another blow (`swing`, radians at its fullest for a blow of 1; left out: 2.2, about 95 degrees on the frame
+  // after the hardest blow): among three dark balls a small jolt of a small arrow is not seen.
+  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn })), { ring: opts.ring, swing: opts.swing ?? 2.2 })
 }
