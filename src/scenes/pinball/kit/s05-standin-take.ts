@@ -5,6 +5,7 @@
 // The ball: up the wire at 10 of 10, one thrown arc from the coil's lip onto the red carpet's foot (10, 6 of 10 at its top, falling again), up the carpet, through the door
 // and into HQ, which swallows him; then the ride out (shot 5.6, a part of its own). Not searched, not the law's check.
 import { MID, TH, TIER_Y, floorZ, holdOf, railAt, railLength, railOf } from '../../../table/layout'
+import { RIDE_FRAMES, rideAt } from './s05-pipe'
 import { EV, FULL, clamp01, type BallAt, type Fire, type P3, type St, type Take } from './s05-shape'
 
 import { at } from '../clock'
@@ -85,9 +86,6 @@ const RESISTED = (TORN - BLOW) * S.resist * PACE
 const DOORS_IN = TORN + Math.ceil(Math.max(0, STRIKE[1] - LOBBY[1] - RESISTED) / PACE)
 const WINDOW = DOORS_IN + S.gold
 const RIDE = WINDOW + S.jackpot
-// Shot 5.6, the ride out, is a part of its own (it can be taken back alone): how many frames it lasts and where he is in it.
-const RIDE_FRAMES = 0
-const rideAt = (_frames: number): P3 => INSIDE
 const FRAMES: Record<string, number> = {
   [EV.in]: IN,
   [EV.smash]: SMASH,
