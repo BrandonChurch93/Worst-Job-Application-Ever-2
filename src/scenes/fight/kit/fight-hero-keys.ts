@@ -241,27 +241,35 @@ function s4(k: Laid): void {
   const fore = on('30.2+', BODY.forefoot), lain = { x: fore[0] - 70, y: stood('30.2+').y + 40 }
   k.put(['30.2', 6], 'rag', (h[0] + lain.x) / 2, (h[1] + lain.y) / 2, BODY.deck + 70, 1, 'out', {}, 0.3)
   k.unwind(-0.3)
-  k.put('30.2+', 'onBack', lain.x, lain.y, 0, 1, 'in')
+  // ON THE FLOOR he lies in the floor's own plane (`rise: 0`), spread on his back, not in the upright plane of the standing figure: the high lens
+  // of this shot (R2-05) looks along that upright plane, and he was a white sliver under a black edge there (MEASURED on stills of 30.3, 30.4 and
+  // the frame before 31.1, 3:54 AM MT). Flat, his whole white shows to it, his four limbs flung clear of it.
+  const BACK: Partial<StandPose> = { rise: 0, hands: [[-38, 42, 4], [-38, -22, 4]], feet: [[30, 30], [32, -12]] }
+  k.put('30.2+', 'onBack', lain.x, lain.y, 0, 1, 'in', BACK)
   hit('30.2+', 'land', [lain.x, lain.y, 0])
   k.hold(['30.3', -8])
-  // The roll is a turn in his own plane with his limbs flung out, so that his white and his four limbs show to the high lens of this shot: tucked
-  // into a ball he was a dark lump there (MEASURED on a still of 30.3, 2:27 AM MT).
-  // WHERE HE ROLLS: out from under the foot toward the lens of this shot (page-left and page-down), by more than the foot is wide: on a still of
-  // 30.3 (3:39 AM MT) the foreleg stood on his place and hid him. The second roll is shorter and slower: the second stamp clips him.
-  k.put('30.3', 'onBack', lain.x - 40, lain.y + 56, 18, 1, 'in', { hands: [[-46, 26, 4], [-22, 40, 4]], feet: [[24, 20], [38, 4]] }, 0.5)
-  k.put('30.3+', 'onBack', lain.x - 64, lain.y + 84, 0, 1, 'in', {}, 1)
+  // WHERE HE ROLLS: out from under the foot toward the lower edge of the page, by more than the foot is wide: on a still of 30.3 (3:39 AM MT) the
+  // foreleg stood on his place and hid him. Half a turn over, his point shows the other way and his limbs with it, so no limb lies across his white.
+  // The second roll is shorter and slower: the second stamp clips him.
+  k.put('30.3', 'onBack', lain.x - 62, lain.y + 56, 18, 1, 'in', { rise: 0, hands: [[40, 40, 4], [40, -22, 4]], feet: [[-28, 28], [-30, -10]] }, 0.5)
+  const px = lain.x - 64, py = lain.y + 84, SHORT = 50
+  k.put('30.3+', 'onBack', px + SHORT, py, 0, 1, 'in', BACK, 1)
   k.unwind(-1)
-  // 30.4 the third stamp pins him: the blow flattens him, his limbs flung wide; then he lies under it for the whole of beat 4 and does not move.
-  const px = lain.x - 64, py = lain.y + 84
-  k.hold('30.4')
-  k.put(['30.4', 2], 'onBack', px, py, 0, 1, 'line', { hands: [[-52, 6, 4], [-46, 22, 4]], feet: [[38, 14], [44, 2]], stretch: 0.92 })
-  k.put(['30.4', 9], 'onBack', px, py, 0, 1, 'smooth', { stretch: 0.94 })
-  k.hold(['31.1', -5])
+  // 30.4 the third stamp pins him. He drags himself on by his arms and is `SHORT` of clear: the foot comes down on where his middle was six frames
+  // before, so it has him by the hips and legs, and his point, his face and his arms are OUT from under it (the critic, 3:46 AM MT: "his tip or
+  // face out beside the hands"). The blow flattens him, his arms flung wide; then he lies under it for the whole of beat 4 and does not move.
+  k.put(['30.4', -6], 'onBack', px + SHORT, py, 0, 1, 'smooth', { ...BACK, hands: [[-56, 26, 4], [-50, -4, 4]] })
+  k.put('30.4', 'onBack', px, py, 0, 1, 'line', { ...BACK, hands: [[-40, 32, 4], [-58, 2, 4]] })
+  k.put(['30.4', 2], 'onBack', px, py, 0, 1, 'line', { ...BACK, hands: [[-28, 54, 4], [-28, -36, 4]], feet: [[38, 32], [40, -16]], stretch: 0.92 })
+  k.put(['30.4', 9], 'onBack', px, py, 0, 1, 'smooth', { ...BACK, stretch: 0.94 })
+  // He lies so to the last frame of the high lens: his arms stay flung out beyond his point (brought in to the sole they lay across his white:
+  // MEASURED on a still of the frame before 31.1, 3:59 AM MT). On the cut of 31.1 to the low lens from the side he is in the upright plane again.
+  k.hold(['31.1', -1])
   // THE PIN (the director's order 5 line W): he is UNDER the foot and fights it, and it reads as strain. 31.1 both hands and one shoe are under the
   // sole, low; to 31.2 he gets it a hand up, shaking; on 31.2+ it presses him back down; just before 31.3 he has it highest. The boss's foot rides
-  // on his two hands (`heroPoints(n).guard`).
-  const press = (hand: number, shoe: number, shake = 1): Partial<StandPose> => ({ hands: [[2, hand, 6], [16, hand - 2, 8]], feet: [[30, shoe], [34, 4]], strain: 1, tremble: shake })
-  k.put('31.1', 'pressUp', px, py, 0, 1, 'in', press(36, 30, 0.6))
+  // on his two hands (`heroPoints(n).guard`), which are over his hips: his point and his face stay out from under it, toward the lens.
+  const press = (hand: number, shoe: number, shake = 1): Partial<StandPose> => ({ hands: [[14, hand, 6], [28, hand - 2, 8]], feet: [[36, shoe], [40, 4]], strain: 1, tremble: shake })
+  k.put('31.1', 'pressUp', px, py, 0, 1, 'hold', press(36, 30, 0.6))
   k.put('31.2', 'pressUp', px, py, 0, 1, 'smooth', press(50, 44))
   k.put(['31.2', 6], 'pressUp', px, py, 0, 1, 'line', press(47, 41))
   k.put('31.2+', 'pressUp', px, py, 0, 1, 'in', press(41, 35))
