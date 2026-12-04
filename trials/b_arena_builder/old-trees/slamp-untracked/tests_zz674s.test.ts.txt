@@ -1,0 +1,22 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { lavaAt } from '../src/arena/lava/index'
+import { FILM_BREAKS } from '../src/boss/film/breaks'
+import { CUE } from '../src/boss/film/cues'
+test('s', () => {
+  const at = (p: number) => { setPlayedFrame(p, ownFrame(p)); const file = sourceFrame(p, true); const s = lavaAt(file) as unknown as Record<string, number>; return { file, own: fightOwn(file), s } }
+  console.log('keys', JSON.stringify(at(11677).s))
+  let prev = at(11599), runs: string[] = [], from = -1
+  for (let p = 11600; p <= 12400; p++) {
+    const a = at(p)
+    const moved = Object.keys(a.s).filter((k) => typeof a.s[k] === 'number' && Math.abs(a.s[k]! - prev.s[k]!) > 1e-9)
+    const sig = moved.join(',')
+    if (sig !== (runs.length ? runs[runs.length - 1]!.split(' :: ')[1] : '')) { runs.push(`from played ${p} (own ${a.own}, file ${a.file}) :: ${sig}`) }
+    prev = a
+  }
+  console.log(runs.join('\n'))
+  for (const p of [11660, 11676, 11677, 11678, 11687, 11699, 11705, 11726, 11784, 11785, 11786, 12190, 12192, 12363]) { const a = at(p); console.log(`played ${p} own ${a.own} file ${a.file} fill ${a.s.fill?.toFixed(5)} spill ${a.s.spill?.toFixed(5)} lava ${a.s.lava?.toFixed(4)}`) }
+  for (const b of FILM_BREAKS) if (b.frame >= CUE.FALL - 30) console.log(`break ${b.thing} ${b.arena} cue ${b.cue} file ${b.frame} how ${b.how} at ${Math.round(b.x)},${Math.round(b.y)} r ${Math.round(b.r)}`)
+})

@@ -1,0 +1,26 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabAt } from '../src/arena/lava/slabs'
+import { SEAMS } from '../src/arena/layout'
+import { geysers, geyserUp } from '../src/arena/lava/index'
+test('f2', () => {
+  const p = 11672
+  setPlayedFrame(p, ownFrame(p))
+  const file = sourceFrame(p, true)
+  const b = bossIn(fightOwn(file))
+  const l = filmLens(file, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+  const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+  const pic = (x: number, y: number, z: number) => { const d = sub([x - 960, 540 - y, z], l.eye); const depth = dot(d, fwd); return `${Math.round(480 + (dot(d, right) / depth) * k * (9 / 16) * 480)},${Math.round(270 - (dot(d, up) / depth) * k * 270)} d${Math.round(depth)}` }
+  for (const q of SEAMS.slice(0, 7)) { const a = q.points[0]!, b = q.points[q.points.length - 1]!; console.log(`F2 seam ${q.id} ${Math.round(a.x)},${Math.round(a.y)} pic ${pic(a.x, a.y, 0)} to ${Math.round(b.x)},${Math.round(b.y)} pic ${pic(b.x, b.y, 0)}`) }
+  for (const g of geysers()) { const up = geyserUp(g, file); if (up > 0.01 || g.why === 'fall') console.log(`F2 jet ${g.of} why ${g.why} page ${Math.round(g.x)},${Math.round(g.y)} h ${Math.round(g.height)} up ${up.toFixed(2)} pic ${pic(g.x, g.y, 0)} top ${pic(g.x, g.y, g.height * up)}`) }
+  for (const [n, q] of Object.entries({ cannonThuLand: [1196, 427], cannonThuRest: [1260, 400], n930: [930, 293], n1000: [1000, 295], n880: [880, 290] })) console.log(`F2 ${n} ${q} pic ${pic(q[0]!, q[1]!, 0)} z150 ${pic(q[0]!, q[1]!, 150)}`)
+})

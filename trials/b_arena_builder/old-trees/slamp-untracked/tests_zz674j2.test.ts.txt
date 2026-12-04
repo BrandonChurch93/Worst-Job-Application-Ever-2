@@ -1,0 +1,24 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens, sceneRow } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+test('j2', () => {
+  console.log('J2 first')
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  for (const played of [11756, 11770, 11800, 12000, 12192, 12312]) {
+    setPlayedFrame(played, ownFrame(played)); const f = sourceFrame(played, true)
+    const b = bossIn(fightOwn(f))
+    const l = filmLens(f, b ? [b[0] - 960, 540 - b[1], 0] : undefined)
+    if (!l) { console.log(`J2 played ${played}: no lens`); continue }
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    const pic = (x: number, y: number, z: number) => { const d = sub([x - 960, 540 - y, z], l.eye); const depth = dot(d, fwd); return `(${(480 + (dot(d, right) / depth) * k * (9 / 16) * 480).toFixed(0)},${(270 - (dot(d, up) / depth) * k * 270).toFixed(0)}) depth ${depth.toFixed(0)}` }
+    console.log(`J2 played ${played} file ${f} row ${sceneRow(f)?.name}: fall bl foot ${pic(740, 798, 0)}, 100 up ${pic(740, 798, 100)}; fall br foot ${pic(1247, 793, 0)}, 100 up ${pic(1247, 793, 100)}`)
+  }
+  setPlayedFrame(null)
+}, 120000)

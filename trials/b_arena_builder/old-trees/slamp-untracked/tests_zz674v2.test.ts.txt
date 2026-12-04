@@ -1,0 +1,53 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabCarry, SLAB_MIDDLES } from '../src/arena/lava/slabs'
+import { slabCarry as slabCarry0 } from '../src/arena/lava0/slabs'
+import { SLABS } from '../src/arena/layout'
+test('v2', () => {
+  console.log('V2 first')
+  const [o0, o1] = (process.env.OWN ?? '12097,12125').split(',').map(Number)
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const most = SLABS.map(() => ({ w: 0, wAt: 0, wPic: 0, wPicAt: 0, n: 0, nAt: 0, nPic: 0, nPicAt: 0, seen: false, sumW: 0, sumN: 0 }))
+  const perFrame: string[] = []
+  for (let own = o0! + 1; own <= o1!; own++) {
+    const p = own - 391
+    setPlayedFrame(p - 1, ownFrame(p - 1))
+    const f0 = sourceFrame(p - 1, true)
+    setPlayedFrame(p, ownFrame(p))
+    const f1 = sourceFrame(p, true)
+    const b = bossIn(fightOwn(f1))
+    const l = filmLens(f1, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    const pic = (c: { x: number; y: number; z: number }) => { const d = sub([c.x, c.y, c.z], l.eye); const depth = dot(d, fwd); return [960 + (dot(d, right) / depth) * k * (9 / 16) * 960, 540 - (dot(d, up) / depth) * k * 540, depth] }
+    let fw = 0, fn = 0
+    SLABS.forEach((s, i) => {
+      const pts = s.outline.filter((_, j) => j % 3 === 0).concat([SLAB_MIDDLES[i]!])
+      for (const q of pts) {
+        for (const [carry, key] of [[slabCarry, 'w'], [slabCarry0, 'n']] as const) {
+          const a = carry(q.x, q.y, f0), c = carry(q.x, q.y, f1)
+          const step = Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z)
+          const pa = pic(a), pc = pic(c)
+          const inView = pc[2]! > 0 && pc[0]! >= 0 && pc[0]! <= 1920 && pc[1]! >= 0 && pc[1]! <= 1080
+          if (!inView) continue
+          most[i]!.seen = true
+          const ps = Math.hypot(pc[0]! - pa[0]!, pc[1]! - pa[1]!)
+          const m = most[i]! as unknown as Record<string, number>
+          if (step > m[key]!) { m[key] = step; m[key + 'At'] = own }
+          if (ps > m[key + 'Pic']!) { m[key + 'Pic'] = ps; m[key + 'PicAt'] = own }
+          if (key === 'w') fw = Math.max(fw, ps); else fn = Math.max(fn, ps)
+        }
+      }
+    })
+    perFrame.push(`${own}:${fw.toFixed(2)}/${fn.toFixed(2)}`)
+  }
+  most.forEach((m, i) => { if (m.seen) console.log(`V2 slab ${i} WITH most step ${m.w.toFixed(3)} page px (own ${m.wAt}), in the picture at 1920 wide ${m.wPic.toFixed(3)} px (own ${m.wPicAt}) | WITHOUT ${m.n.toFixed(3)} page px (own ${m.nAt}), picture ${m.nPic.toFixed(3)} px (own ${m.nPicAt})`) })
+  console.log('V2 per own frame, most picture step with/without: ' + perFrame.join(' '))
+})

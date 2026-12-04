@@ -1,0 +1,23 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame } from '../src/film-clock'
+import { geysers, geyserUp } from '../src/arena/lava/index'
+test('y2', () => {
+  console.log('Y2 first')
+  const list = (geysers as unknown as () => { why: string; of?: string; frame: number; x: number; y: number; jet: number }[])().filter((g) => g.why === 'fall')
+  for (const g of list) {
+    const rows: string[] = []
+    let lastOver = 0, lastAny = 0
+    for (let own = 12100; own <= 13400; own++) {
+      const p = own - 391
+      setPlayedFrame(p, ownFrame(p))
+      const f = sourceFrame(p, true), up = geyserUp(g as never, f), told = (f - g.frame) / 60
+      if (up > 0.01) lastOver = own
+      if (up > 0) lastAny = own
+      if ([12180, 12300, 12480, 12540, 12600, 12700, 12811, 12891, 13000].includes(own)) rows.push(`own ${own} (played ${p}) told ${told.toFixed(2)} s up ${up.toExponential(2)}`)
+    }
+    console.log(`Y2 ${g.of} frame ${g.frame} jet ${g.jet}: Thursday's up over 0.01 last on own ${lastOver} (played ${lastOver - 391}), over 0 last on own ${lastAny} (played ${lastAny - 391}) | ` + rows.join('; '))
+  }
+  setPlayedFrame(null)
+}, 60000)

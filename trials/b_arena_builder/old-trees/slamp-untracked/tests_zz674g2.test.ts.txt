@@ -1,0 +1,17 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { slabCarry, slabAt, SLAB } from '../src/arena/lava/slabs'
+import { lavaAt } from '../src/arena/lava/index'
+test('g2', () => {
+  console.log('G2 first')
+  console.log(`G2 fall ${JSON.stringify(SLAB.fall)} landing ${JSON.stringify(SLAB.landing)}`.slice(0, 400))
+  for (const p of [11660, 11672, 11690, 11704, 11719, 11740, 12700]) {
+    setPlayedFrame(p, ownFrame(p))
+    const file = sourceFrame(p, true)
+    const z = (x: number, y: number) => `${slabAt(x, y)}:${slabCarry(x, y, file).z.toFixed(1)}`
+    const l = lavaAt(file) as any
+    console.log(`G2 ${p} own ${fightOwn(file)} cannonLand(1196,427) ${z(1196, 427)} rest(1260,400) ${z(1260, 400)} edgeNE(1250,372) ${z(1250, 372)} hull(960,650) ${z(960, 650)} west(600,540) ${z(600, 540)} north(950,300) ${z(950, 300)} south(980,810) ${z(980, 810)} fill ${l.fill?.toFixed(2)}`)
+  }
+})

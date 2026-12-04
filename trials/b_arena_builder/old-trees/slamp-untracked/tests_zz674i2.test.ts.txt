@@ -1,0 +1,49 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { CUE, SCENE } from '../src/boss/film/cues'
+import { finishShot, marksOf } from '../src/boss/finish/camera'
+import { geysers, geyserUp } from '../src/arena/lava/index'
+test('i2', () => {
+  console.log('I2 first')
+  const sub = (a: readonly number[], b: readonly number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: readonly number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const marks = marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps)
+  const list = (geysers as unknown as () => { why: string; of?: string; frame: number; x: number; y: number; height: number }[])().filter((g) => g.why === 'fall')
+  let prev: readonly number[] | null = null, start = 0
+  let rows: string[] = []
+  const ups: number[][] = list.map(() => [])
+  const flush = (end: number) => { if (rows.length) console.log(`I2 shot played ${start} to ${end}: ` + [rows[0], rows[Math.floor(rows.length / 2)], rows[rows.length - 1]].join(' || ')) ; rows = [] }
+  for (let played = 11726; played <= 12379; played++) {
+    setPlayedFrame(played, ownFrame(played)); const f = sourceFrame(played, true)
+    list.forEach((g, i) => ups[i]!.push(geyserUp(g as never, f)))
+    const b = bossIn(fightOwn(f))
+    const fl = filmLens(f, b ? [b[0] - 960, 540 - b[1], 0] : undefined)
+    const fs = fl ? null : finishShot((f - CUE.ARMS) / SCENE.fps, marks)
+    const l = fl ?? (fs ? { eye: fs.pose.eye, target: fs.pose.target, up: fs.pose.up ?? [0, 0, 1], fov: fs.pose.fov } : null)
+    if (!l) { flush(played - 1); prev = null; start = played + 1; continue }
+    const jump = prev ? Math.hypot(...sub(l.eye, prev)) : 0
+    if (jump > 150) { flush(played - 1); start = played }
+    if (!prev && !rows.length) start = played
+    prev = l.eye
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    const pic = (x: number, y: number) => { const d = sub([x - 960, 540 - y, 0], l.eye); const depth = dot(d, fwd); const X = 480 + (dot(d, right) / depth) * k * (9 / 16) * 480, Y = 270 - (dot(d, up) / depth) * k * 270; return depth > 0 && X >= 0 && X <= 960 && Y >= 0 && Y <= 540 ? `(${X.toFixed(0)},${Y.toFixed(0)}) depth ${depth.toFixed(0)}` : 'out' }
+    if (played >= 12193 && played <= 12260 && played % 6 === 1) console.log(`I2 at ${played} up ${ups[0]![ups[0]!.length - 1]!.toFixed(3)} ${ups[1]![ups[1]!.length - 1]!.toFixed(3)} eye ${l.eye.map((v) => v.toFixed(0))}: left ${pic(list[0]!.x, list[0]!.y)}, right ${pic(list[1]!.x, list[1]!.y)}`)
+    rows.push(`${played} file ${f.toFixed(0)}: left ${pic(list[0]!.x, list[0]!.y)}, right ${pic(list[1]!.x, list[1]!.y)}`)
+  }
+  flush(12379)
+  list.forEach((g, i) => {
+    const u = ups[i]!; let step = 0, at = 0, lo = 9, hi = 0, held = 0
+    for (let j = 1; j < u.length; j++) { if (u[j]! > 0.9 && u[j - 1]! > 0.9) { const s = Math.abs(u[j]! - u[j - 1]!); if (s > step) { step = s; at = 11726 + j }; lo = Math.min(lo, u[j]!); hi = Math.max(hi, u[j]!); if (s === 0) held++ } }
+    const on = u.findIndex((v) => v > 0.01), full = u.findIndex((v) => v > 0.9); let off = u.length - 1; while (off > 0 && u[off]! <= 0.01) off--
+    let down = off; while (down > 0 && u[down]! < 0.9) down--
+    console.log(`I2 ${g.of} (${g.x},${g.y}): up over 0.01 from played ${11726 + on}, over 0.9 from ${11726 + full} to ${11726 + down}, over 0.01 last on ${11726 + off}; while over 0.9: least ${lo.toFixed(3)}, most ${hi.toFixed(3)}, largest step frame to frame ${step.toFixed(4)} on played ${at}; frames with no step at all ${held}`)
+  })
+  setPlayedFrame(null)
+}, 120000)

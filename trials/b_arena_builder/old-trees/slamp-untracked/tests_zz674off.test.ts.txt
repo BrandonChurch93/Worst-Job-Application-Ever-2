@@ -1,0 +1,11 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import fs from 'node:fs'
+import { SCENE, CUE } from '../src/boss/film/cues'
+import { slabPose } from '../src/arena/lava/slabs'
+import { FIGHT_LONG } from '../src/film-clock'
+test('dump', () => {
+  const rows: string[] = [`FIGHT_LONG ${FIGHT_LONG} FALL ${CUE.FALL}`]
+  for (let i = 0; i < 9; i++) for (let f = SCENE.first; f <= SCENE.last; f += 0.5) { const p = slabPose(i, f); rows.push([i, f, p.lift, p.tiltX, p.tiltY, p.slideX, p.slideY, p.turn].join(' ')) }
+  fs.writeFileSync(process.env.OUT674!, rows.join('\n') + '\n')
+})

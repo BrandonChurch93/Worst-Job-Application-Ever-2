@@ -1,0 +1,22 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import * as THREE from 'three'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame } from '../src/film-clock'
+import { setFilmFrame } from '../src/boss/film/cues'
+import { makeLava, geysers } from '../src/arena/lava/index'
+test('r', () => {
+  const lava = makeLava(7)
+  const list = geysers()
+  console.log('fall jets', list.map((g, i) => (g.why === 'fall' ? `${i}:${g.of}` : '')).filter(Boolean).join(' '), 'of', list.length)
+  for (const p of [11668, 11670, 11672, 11676, 11680, 11690, 11700, 11728, 12700]) {
+    setPlayedFrame(p, ownFrame(p)); setFilmFrame(sourceFrame(p, true))
+    lava.pose()
+    const ups: string[] = []
+    lava.standing.traverse((o) => { const m = o as THREE.Mesh; const u = (m.material as THREE.ShaderMaterial | undefined)?.uniforms; if (u?.uUp && u?.uHeight && m.visible) ups.push(`${u.uHeight.value.toFixed(0)}:${u.uUp.value.toFixed(2)}`) })
+    let counts = ''
+    lava.object.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) { let n = 0; const a = m.instanceMatrix.array; for (let i = 0; i < m.count; i++) if (Math.abs(a[i * 16]!) + Math.abs(a[i * 16 + 5]!) + Math.abs(a[i * 16 + 1]!) > 1e-9) n++; counts += ` ${m.name || m.geometry.type}(${m.count}):${n}` } })
+    console.log(`played ${p} file ${sourceFrame(p, true)} visible jets [${ups.join(' ')}] |${counts}`)
+  }
+  setPlayedFrame(null); setFilmFrame(null)
+})

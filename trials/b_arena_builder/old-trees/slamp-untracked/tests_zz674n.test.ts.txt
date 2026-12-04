@@ -1,0 +1,7 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { SEAMS } from '../src/arena/layout'
+test('n', () => {
+  const sm = SEAMS.find((q) => q.id === 'tl')!
+  for (const sh of [0, 0.25, 0.3, 0.5, 0.75, 1]) { const q = sm.points[Math.round(sh * (sm.points.length - 1))]!; console.log('TL', sh, Math.round(q.x), Math.round(q.y), 'to land', Math.round(Math.hypot(q.x - 770, q.y - 370)), 'to rest', Math.round(Math.hypot(q.x - 700, q.y - 330))) }
+})

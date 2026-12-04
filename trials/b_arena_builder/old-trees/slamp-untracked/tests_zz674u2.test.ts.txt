@@ -1,0 +1,49 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabCarry, slabAt, slabPose, SLAB } from '../src/arena/lava/slabs'
+import { SLABS } from '../src/arena/layout'
+test('u2', () => {
+  console.log('U2 first')
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const S = Number(process.env.SLABNO ?? 6)
+  const pts: { x: number; y: number }[] = []
+  for (let y = 6; y < 1080; y += 12) for (let x = 6; x < 1920; x += 12) if (slabAt(x, y) === S) pts.push({ x, y })
+  const xs = SLABS[S]!.outline.map((p) => p.x), ys = SLABS[S]!.outline.map((p) => p.y)
+  console.log(`U2 slab ${S} outline page x ${Math.min(...xs)} to ${Math.max(...xs)}, y ${Math.min(...ys)} to ${Math.max(...ys)}; flat.takes ${SLAB.flat.takes} quick ${(SLAB.flat as { quick?: number }).quick}`)
+  const file = (own: number): number => { setPlayedFrame(own - 391, ownFrame(own - 391)); return sourceFrame(own - 391, true) }
+  const f0 = file(12060)
+  const ref = pts.map((g) => slabCarry(g.x, g.y, f0))
+  const rows: string[] = [], after: string[] = []
+  for (let own = 12060; own <= 12125; own++) {
+    const f = file(own)
+    const b = bossIn(fightOwn(f))
+    const l = filmLens(f, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    const pic = (c: { x: number; y: number; z: number }) => { const d = sub([c.x, c.y, c.z], l.eye); const depth = dot(d, fwd); return [480 + (dot(d, right) / depth) * k * (9 / 16) * 480, 270 - (dot(d, up) / depth) * k * 270, depth] }
+    let seen = 0, most = 0, mostAt = '', sum = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
+    for (const [j, g] of pts.entries()) {
+      const a = ref[j]!, c = slabCarry(g.x, g.y, f)
+      const pa = pic(a), pc = pic(c)
+      if (!(pc[2]! > 0 && pc[0]! >= 0 && pc[0]! <= 960 && pc[1]! >= 0 && pc[1]! <= 540)) continue
+      seen++
+      const dy = pc[1]! - pa[1]!
+      sum += dy
+      x0 = Math.min(x0, pc[0]!); x1 = Math.max(x1, pc[0]!); y0 = Math.min(y0, pc[1]!); y1 = Math.max(y1, pc[1]!)
+      if (Math.abs(dy) > Math.abs(most)) { most = dy; mostAt = `page (${g.x},${g.y}) picture (${pc[0]!.toFixed(0)},${pc[1]!.toFixed(0)}) height ${a.z.toFixed(1)} to ${c.z.toFixed(1)}` }
+    }
+    const p = slabPose(S, f)
+    if (own <= 12080 || own === 12096) rows.push(`own ${own} (played ${own - 391}): lift ${p.lift.toFixed(2)} lean ${Math.hypot(p.tiltX, p.tiltY).toFixed(4)}; in the picture ${seen} points, x ${x0.toFixed(0)} to ${x1.toFixed(0)}, y ${y0.toFixed(0)} to ${y1.toFixed(0)}; mean ${(sum / Math.max(1, seen)).toFixed(1)} px down, most ${most.toFixed(1)} at ${mostAt}`)
+    if (own > 12096) after.push(`${own}:${seen}pts,lift${p.lift.toFixed(2)},lean${Math.hypot(p.tiltX, p.tiltY).toFixed(4)}`)
+  }
+  rows.forEach((r) => console.log('U2 ' + r))
+  console.log('U2 after the cut, own:points of it in the picture ' + after.join(' '))
+  setPlayedFrame(null)
+}, 120000)

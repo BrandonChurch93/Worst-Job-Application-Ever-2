@@ -1,0 +1,28 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame } from '../src/film-clock'
+import { slabCarry, slabAt } from '../src/arena/lava/slabs'
+import { slabCarry as slabCarry0 } from '../src/arena/lava0/slabs'
+test('s2', () => {
+  console.log('S2 first')
+  for (const S of [0, 6]) {
+    const pts: { x: number; y: number }[] = []
+    for (let y = 6; y < 1080; y += 24) for (let x = 6; x < 1920; x += 24) if (slabAt(x, y) === S) pts.push({ x, y })
+    let first = 0, last01 = 0, last9 = 0, last0 = 0
+    const marks: string[] = []
+    for (let own = 12050; own <= 13285; own++) {
+      const played = own - 391
+      setPlayedFrame(played, ownFrame(played)); const f = sourceFrame(played, true)
+      let d = 0
+      for (const g of pts) { const a = slabCarry(g.x, g.y, f), b = slabCarry0(g.x, g.y, f); d = Math.max(d, Math.abs(a.z - b.z), Math.abs(a.x - b.x), Math.abs(a.y - b.y)) }
+      if (d > 1e-9 && !first) first = own
+      if (d > 0.01) last01 = own
+      if (d > 1e-9) last9 = own
+      if (d > 0) last0 = own
+      if ([12117, 12125, 12161, 12229, 12811, 13091, 13285].includes(own)) marks.push(`own ${own} (played ${played}): ${d.toExponential(2)}`)
+    }
+    console.log(`S2 slab ${S} against Thursday's: first difference own ${first}; last over 0.01 own ${last01} (played ${last01 - 391}); last over 1e-9 own ${last9} (played ${last9 - 391}); last over 0 own ${last0} (played ${last0 - 391}) | ${marks.join('; ')}`)
+  }
+  setPlayedFrame(null)
+}, 240000)

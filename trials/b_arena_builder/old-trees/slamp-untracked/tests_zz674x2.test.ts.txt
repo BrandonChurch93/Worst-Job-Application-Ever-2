@@ -1,0 +1,57 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabCarry, slabAt } from '../src/arena/lava/slabs'
+import { slabCarry as slabCarry0 } from '../src/arena/lava0/slabs'
+import { SLABS } from '../src/arena/layout'
+test('x2', () => {
+  console.log('X2 first')
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  // every point of a 12 px grid of the page, with its slab
+  const grid: { x: number; y: number; s: number }[] = []
+  for (let y = 6; y < 1080; y += 12) for (let x = 6; x < 1920; x += 12) grid.push({ x, y, s: slabAt(x, y) })
+  const mid = slabAt(960, 650)
+  const file = (own: number): number => { setPlayedFrame(own - 391, ownFrame(own - 391)); return sourceFrame(own - 391, true) }
+  let firstMove = 0, lastMove = 0, inView = 0, most = 0, mostAt = 0
+  const rows: string[] = []
+  for (let own = 12061; own <= 12130; own++) {
+    const f0 = file(own - 1), f1 = file(own)
+    const b = bossIn(fightOwn(f1))
+    const l = filmLens(f1, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    let step = 0, seen = 0, n = 0
+    for (const g of grid) if (g.s === mid) {
+      n++
+      const a = slabCarry(g.x, g.y, f0), c = slabCarry(g.x, g.y, f1)
+      step = Math.max(step, Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z))
+      const d = sub([c.x, c.y, c.z], l.eye), depth = dot(d, fwd)
+      const px = 960 + (dot(d, right) / depth) * k * (9 / 16) * 960, py = 540 - (dot(d, up) / depth) * k * 540
+      if (depth > 0 && px >= 0 && px <= 1920 && py >= 0 && py <= 1080) seen++
+    }
+    if (step > 1e-9) { if (!firstMove) firstMove = own; lastMove = own; inView += seen; if (step > most) { most = step; mostAt = own } rows.push(`${own}:${step.toFixed(3)}/${seen}of${n}`) }
+  }
+  console.log(`X2 the struck slab (index ${mid}) moves from one own frame to the next first on own ${firstMove}, last on own ${lastMove}; most ${most.toFixed(3)} page px (own ${mostAt}); points of it in the picture on those frames, summed: ${inView}`)
+  console.log('X2 own:step/points in the picture ' + rows.join(' '))
+  // from which played frame no slab differs from Thursday's
+  const last = [0, 0, 0], thr = [1e-9, 0.001, 0.01]
+  let first = 0
+  const at: string[] = []
+  for (let own = 12000; own <= 13400; own++) {
+    const f = file(own)
+    let d = 0
+    for (let i = 0; i < grid.length; i += 7) { const g = grid[i]!; const a = slabCarry(g.x, g.y, f), c = slabCarry0(g.x, g.y, f); d = Math.max(d, Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z)) }
+    if (d > 1e-9 && !first) first = own
+    thr.forEach((t, i) => { if (d > t) last[i] = own })
+    if ([12117, 12125, 12200, 12300, 12811, 12891].includes(own)) at.push(`own ${own} (played ${own - 391}): ${d.toExponential(2)}`)
+  }
+  console.log(`X2 against Thursday's slabs: first own frame that differs ${first}; last own frame differing by more than ${thr.map((t, i) => `${t}: ${last[i]} (played ${last[i]! - 391})`).join(', ')}`)
+  console.log('X2 largest difference in page px on ' + at.join('; '))
+  setPlayedFrame(null)
+}, 120000)

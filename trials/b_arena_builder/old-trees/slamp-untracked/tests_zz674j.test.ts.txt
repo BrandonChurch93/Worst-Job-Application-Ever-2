@@ -1,0 +1,27 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { FILM_BREAKS } from '../src/boss/film/breaks'
+import { slabAt, slabCarry } from '../src/arena/lava/slabs'
+import { geysers } from '../src/arena/lava/index'
+test('j', () => {
+  for (const p of [11682, 11684]) {
+    setPlayedFrame(p, ownFrame(p))
+    const file = sourceFrame(p, true)
+    const b = bossIn(fightOwn(file))
+    const l = filmLens(file, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+    const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+    const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+    const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+    const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    const pr = (x: number, y: number) => { const c = slabCarry(x, y, file); const d = sub([c.x, c.y, c.z], l.eye); const depth = dot(d, fwd); return { x: Math.round(480 + (dot(d, right) / depth) * k * (9 / 16) * 480), y: Math.round(270 - (dot(d, up) / depth) * k * 270), depth: Math.round(depth), z: c.z } }
+    console.log('J', p, 'file', file, 'boss', b ? `${Math.round(b[0])},${Math.round(b[1])}` : null)
+    for (const br of FILM_BREAKS) { if ((br as any).thing !== 'crater' || br.frame > file) continue; const f = pr(br.x, br.y); if (f.depth > 0 && f.x > 380 && f.x < 960 && f.y > 300 && f.y < 540) console.log('J crater', (br as any).arena, 'page', Math.round(br.x), Math.round(br.y), 'r', (br as any).r, 'slab', slabAt(br.x, br.y), 'file', br.frame, 'picture', f.x, f.y, 'depth', f.depth, 'z', f.z.toFixed(1)) }
+    for (const g of geysers()) { const f = pr(g.x, g.y); if (f.depth > 0 && f.x > 380 && f.x < 960 && f.y > 300 && f.y < 540) console.log('J jet', g.of, g.why, 'page', Math.round(g.x), Math.round(g.y), 'slab', slabAt(g.x, g.y), 'file', g.frame, 'stays', g.stays, 'picture', f.x, f.y, 'depth', f.depth, 'z', f.z.toFixed(1)) }
+  }
+})

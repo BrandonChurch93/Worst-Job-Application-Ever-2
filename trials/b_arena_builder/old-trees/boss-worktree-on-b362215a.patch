@@ -1,0 +1,13 @@
+diff --git a/src/boss/tune.ts b/src/boss/tune.ts
+index 4cfbf51d..3b95f18b 100644
+--- a/src/boss/tune.ts
++++ b/src/boss/tune.ts
+@@ -3,7 +3,7 @@ import { config } from '../config'
+ // Every number of the boss's rules (change note 002, item 15) that is tuned. One line each.
+ 
+ // The one switch between the plain stand-in and LOOK 1 (mail of 22:19). false draws the stand-in and uses its measures.
+-export const LOOK1_ON = false
++export const LOOK1_ON = true
+ 
+ // The one switch that brings the three pop-ups back into the fight (mail of 22:19, rule e).
+ export const POPUPS_ON = false

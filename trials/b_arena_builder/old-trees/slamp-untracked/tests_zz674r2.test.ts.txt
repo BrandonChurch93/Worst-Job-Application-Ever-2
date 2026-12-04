@@ -1,0 +1,28 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabAt, slabCarry, SLAB } from '../src/arena/lava/slabs'
+import { SEAMS } from '../src/arena/layout'
+import { geysers, geyserUp } from '../src/arena/lava/index'
+test('r2', () => {
+ for (const p of (process.env.FR ?? '11700').split(',').map(Number)) {
+  setPlayedFrame(p, ownFrame(p))
+  const file = sourceFrame(p, true)
+  const b = bossIn(fightOwn(file))
+  const l = filmLens(file, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+  const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+  const pic = (x: number, y: number, z: number) => { const d = sub([x - 960, 540 - y, z], l.eye); const depth = dot(d, fwd); return `${Math.round(480 + (dot(d, right) / depth) * k * (9 / 16) * 480)},${Math.round(270 - (dot(d, up) / depth) * k * 270)} d${Math.round(depth)}` }
+  console.log('R2 first')
+  const pc = (x: number, y: number, z = 0) => { const c = slabCarry(x, y, file); return pic(c.x + 960, 540 - c.y, c.z + z).replace(/ d.*/, "") + `h${c.z.toFixed(1)}s${slabAt(x, y)}` }
+  const pts: number[][] = (process.env.PTS ?? '590,650').split(';').map((s) => s.split(',').map(Number))
+  console.log(`R2 ${p} ` + pts.map((q) => `${q.join(',')}>${pc(q[0]!, q[1]!, q[2] ?? 0)}`).join(' | '))
+ }
+})

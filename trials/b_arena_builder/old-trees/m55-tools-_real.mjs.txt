@@ -1,0 +1,14 @@
+import { openSession, still } from './lib/capture.mjs'
+const beats = [['boss.verify',0,5],['boss.unfold',5,34.1],['boss.slabs',34.1,43.4],['boss.popups',43.4,45.3],['boss.lastStand',45.3,47.6],['boss.collapse',47.6,48.8],['boss.finish',48.8,56.4],['boss.press',56.4,59.35]]
+const times = process.argv.slice(2).map(Number)
+const session = await openSession({ format: 'hd', assets: 'full' })
+try {
+  for (const t of times) {
+    const b = beats.find((x) => t >= x[1] && t < x[2])
+    const out = await still(session, { page: 'boss', beat: b[0], at: (t - b[1]) / (b[2] - b[1]), tier: 'draft' }, { force: true })
+    const r = out.record
+    const fs = await import('node:fs')
+    fs.copyFileSync(out.file, `/tmp/after5/t${t.toFixed(2)}.png`)
+    console.log(t, r.seconds, r.counts ? `${r.counts.triangles} tris ${r.counts.drawCalls} calls` : '', (r.problems || []).slice(0, 3).join(' | '))
+  }
+} finally { await session.close() }

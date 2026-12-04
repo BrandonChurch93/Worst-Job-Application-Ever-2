@@ -1,0 +1,25 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame } from '../src/film-clock'
+import { geysers, geyserUp } from '../src/arena/lava/index'
+test('o2', () => {
+  console.log('O2 first')
+  const list = (geysers as unknown as () => { why: string; of?: string; frame: number; x: number; y: number; jet: number; height: number }[])().filter((g) => g.why === 'fall')
+  const file = (own: number): number => { setPlayedFrame(own - 391, ownFrame(own - 391)); return sourceFrame(own - 391, true) }
+  console.log(`O2 file frame on own 12096: ${file(12096)}, 12097: ${file(12097)}, 12100: ${file(12100)}, 12117: ${file(12117)}, 12125: ${file(12125)}`)
+  for (const g of list) {
+    let first0 = 0, first = 0, last = 0, firstTold = 0
+    const rows: string[] = []
+    for (let own = 12000; own <= 12800; own++) {
+      const f = file(own), up = geyserUp(g as never, f)
+      if (f >= g.frame && !firstTold) firstTold = own
+      if (up > 0 && !first0) first0 = own
+      if (up > 0.01 && !first) first = own
+      if (up > 0.01) last = own
+      if ([12147, 12161, 12191, 12391, 12583, 12703].includes(own)) rows.push(`own ${own} (played ${own - 391}) up ${up.toFixed(3)}`)
+    }
+    console.log(`O2 ${g.of} at (${g.x},${g.y}) frame ${g.frame} height ${g.height}: its own frame first played on own ${firstTold} (played ${firstTold - 391}); up over 0 first on own ${first0}; over 0.01 from own ${first} (played ${first - 391}) to own ${last} (played ${last - 391}) | ${rows.join('; ')}`)
+  }
+  setPlayedFrame(null)
+}, 60000)

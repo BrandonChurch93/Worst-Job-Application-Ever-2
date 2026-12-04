@@ -1,0 +1,16 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { SLABS } from '../src/arena/layout'
+import { slabPose, slabCarry } from '../src/arena/lava/slabs'
+test('b2', () => {
+  for (const p of [11690, 11700, 11706, 11713, 11719, 11725, 11726, 11733, 11740]) {
+    setPlayedFrame(p, ownFrame(p))
+    const file = sourceFrame(p, true)
+    const out: string[] = []
+    SLABS.forEach((_, i) => { const q = slabPose(i, file) as any; out.push(`${i}:${JSON.stringify(Object.values(q).map((v: any) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)))}`) })
+    const c = slabCarry(440, 650, file) as any
+    console.log(`B2 played ${p} own ${fightOwn(file)} file ${Math.round(file * 100) / 100} carry440 ${JSON.stringify(c)} ${out.join(' ')}`.slice(0, 900))
+  }
+})

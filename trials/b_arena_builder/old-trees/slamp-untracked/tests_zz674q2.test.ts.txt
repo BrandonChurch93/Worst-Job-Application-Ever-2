@@ -1,0 +1,38 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabCarry, slabAt, slabPose } from '../src/arena/lava/slabs'
+test('q2', () => {
+  console.log('Q2 first')
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const pts: { x: number; y: number }[] = []
+  for (let y = 6; y < 1080; y += 12) for (let x = 6; x < 1920; x += 12) if (slabAt(x, y) === 6) pts.push({ x, y })
+  let prev: number[] | null = null, prevF = -1
+  const out: string[] = []
+  for (let own = 11700; own <= 12062; own++) {
+    setPlayedFrame(own - 391, ownFrame(own - 391)); const f = sourceFrame(own - 391, true)
+    const b = bossIn(fightOwn(f))
+    const l = filmLens(f, b ? [b[0] - 960, 540 - b[1], 0] : undefined)
+    if (!l) { out.push(`own ${own}: no lens`); prev = null; continue }
+    const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+    const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+    let seen = 0
+    for (const g of pts) { const c = slabCarry(g.x, g.y, f); const d = sub([c.x, c.y, c.z], l.eye); const depth = dot(d, fwd); const X = 480 + (dot(d, right) / depth) * k * (9 / 16) * 480, Y = 270 - (dot(d, up) / depth) * k * 270; if (depth > 0 && X >= 0 && X <= 960 && Y >= 0 && Y <= 540) seen++ }
+    const jump = prev ? Math.hypot(...sub(l.eye, prev)) : 0
+    const p = slabPose(6, f)
+    if (jump > 60 || own === 11700 || own === 12060 || f === prevF && out.length < 0) out.push(`own ${own} (played ${own - 391}, file ${f}): eye jumps ${jump.toFixed(0)}; slab 6 points in the picture ${seen}; lift ${p.lift.toFixed(2)} lean ${Math.hypot(p.tiltX, p.tiltY).toFixed(4)}`)
+    prev = l.eye; prevF = f
+  }
+  out.forEach((r) => console.log('Q2 ' + r))
+  // first own frame of the rest (file frame stops)
+  let restFrom = 0
+  for (let own = 12060; own > 11700; own--) { setPlayedFrame(own - 391, ownFrame(own - 391)); const f = sourceFrame(own - 391, true); setPlayedFrame(own - 392, ownFrame(own - 392)); const g = sourceFrame(own - 392, true); if (f !== g) { restFrom = own; break } }
+  console.log('Q2 the file frame last advances on own ' + restFrom)
+  setPlayedFrame(null)
+}, 240000)

@@ -1,0 +1,18 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import fs from 'node:fs'
+import { CUE } from '../src/boss/film/cues'
+import { geysers, poolOf, headOf, LAVA } from '../src/arena/lava/index'
+import { KEEP } from '../src/arena/clear'
+import { ARENA } from '../src/arena/layout'
+import { FILM_BREAKS } from '../src/boss/film/breaks'
+import { fightFilm, FIGHT_BEFORE } from '../src/film-clock'
+test('g', () => {
+  const out: string[] = []
+  const own = (f: number) => fightFilm(f) - FIGHT_BEFORE
+  for (const g of geysers()) if (g.frame > CUE.VOLLEY - 200) out.push(`${g.of} why ${g.why} at ${g.x.toFixed(0)},${g.y.toFixed(0)} file ${g.frame} own ${own(g.frame)} event ${g.event} jet ${g.jet.toFixed(2)} s height ${g.height.toFixed(0)} width ${g.width} stays ${g.stays} head ${headOf(g).x.toFixed(0)},${headOf(g).y.toFixed(0)} pool r ${poolOf(g).r.toFixed(0)} reach ${poolOf(g).reach.toFixed(0)}`)
+  out.push(`KEEP ${JSON.stringify(KEEP)} slot ${JSON.stringify((ARENA as any).slot)}`)
+  for (const b of FILM_BREAKS) if (b.frame >= CUE.VOLLEY) out.push(`break ${b.thing} ${b.arena} cue ${b.cue} file ${b.frame} own ${own(b.frame)} how ${b.how} at ${Math.round(b.x)},${Math.round(b.y)} r ${Math.round(b.r)}`)
+  out.push(`FIRE ${CUE.FIRE} own ${own(CUE.FIRE)} GONE ${CUE.GONE} own ${own(CUE.GONE)} WALK ${CUE.WALK} ARMS ${CUE.ARMS}`)
+  fs.writeFileSync('/tmp/p674/geysers.txt', out.join('\n') + '\n')
+})

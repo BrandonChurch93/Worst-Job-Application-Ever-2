@@ -1,0 +1,25 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { sourceFrame, ownFrame } from '../src/config'
+import { setPlayedFrame, fightOwn } from '../src/film-clock'
+import { filmLens } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import { slabAt } from '../src/arena/lava/slabs'
+import { strikeOwn } from '../src/boss/film/act'
+test('d2', () => {
+  const p = 11672
+  setPlayedFrame(p, ownFrame(p))
+  const file = sourceFrame(p, true)
+  const b = bossIn(fightOwn(file))
+  const l = filmLens(file, b ? [b[0] - 960, 540 - b[1], 0] : undefined)!
+  const sub = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+  const cross = (a: number[], b: number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const norm = (a: number[]) => { const n = Math.hypot(a[0]!, a[1]!, a[2]!); return a.map((v) => v / n) }
+  const fwd = norm(sub(l.target, l.eye)), right = norm(cross(fwd, l.up)), up = cross(right, fwd)
+  const k = 1 / Math.tan((l.fov * Math.PI) / 360)
+  const pic = (x: number, y: number, z: number) => { const d = sub([x - 960, 540 - y, z], l.eye); const depth = dot(d, fwd); return `${Math.round(480 + (dot(d, right) / depth) * k * (9 / 16) * 480)},${Math.round(270 - (dot(d, up) / depth) * k * 270)} d${Math.round(depth)}` }
+  console.log(`D2 row ${l.row} fov ${l.fov} strikeOwn ${strikeOwn()} boss ${b?.map((v: number) => Math.round(v))}`)
+  const pts: Record<string, [number, number, number]> = { hullMid: [960, 650, 0], hullW: [847, 650, 0], hullE: [1073, 650, 0], hullN: [960, 601, 0], hullS: [960, 699, 0], hullTopMid: [960, 650, 100], kneel: [816, 650, 0], stand: [440, 650, 0], cannonLand: [770, 370, 0], cannonRest: [735, 345, 0], seamTl25: [640, 400, 0], fallBr: [1247, 793, 0], slabNW: [770, 285, 0], slabN2: [1140, 300, 0], slabE: [1368, 440, 0], slabSE: [1215, 825, 0], slabSW: [745, 805, 0], slabW: [590, 650, 0], slabW2: [598, 438, 0], jetV5: [765, 278, 0], crater: [457, 701, 0] }
+  for (const [n, q] of Object.entries(pts)) console.log(`D2 ${n} page ${q[0]},${q[1]} z${q[2]} slab ${slabAt(q[0], q[1])} pic ${pic(q[0], q[1], q[2])}`)
+})

@@ -1,0 +1,5 @@
+// SCRATCH PROBE for order 674, never committed
+import { test } from 'vitest'
+import { fightRowIn } from '../src/boss/film/shots'
+import { LANDING } from '../src/arena/lava/slabs'
+test('x', () => { for (const c of [LANDING!.strike, LANDING!.strike + 566, 12096, 12097]) { const r = fightRowIn(c); console.log('ROW at', c, r?.name, r?.from, r?.until) } })
