@@ -22,6 +22,7 @@
 //   houseDoor(n)              the firehouse's door: { raise, rattle }: shut ON him on houseSlam's own frame, shuddering on each thump, flung up on
 //                             houseKick's own frame, flung up once more at houseDoors; it hangs where the old door hangs at every other time
 //   houseShut(n), houseSince(n)    true from the slam to the kick; seconds since slam, thump 1, thump 2, kick
+//   hqGlassOut(n)                  HQ's panes his way crosses blown out on windowsRoof: seconds since, then his places on his way out
 //   rampSnap(n)                    the share of its kick the Office drain's ramp stands snapped up at on rampThrow and the three frames after
 //   leafLands()                    the frame the firehouse's leaf lands on him (T70 b: after his strike on the plate), or -1
 //   houseDoors(n)             0 to 1 since the doors banged open (for the steel balls' way out)
@@ -195,11 +196,12 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
  *  slingJolt: a Street slingshot's plate leaping on a blow (off: the old plate's own small lift); plateShudder: the Student Loans plate he
+ *  hqGlassOut: the panes of HQ's front his way crosses blown out with the roof's burst on windowsRoof (off: HQ's glass stands whole);
  *  rampSnap: the Office drain's ramp snapping up under him on rampThrow (off: the ramp stands still);
  *  runs into on houseSlam shuddering and standing (off: it stands still); wingsTorn: the revolving door's wings on the lens's side of the post torn
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true }
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, hqGlassOut: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -412,14 +414,63 @@ export const hqLeaves = (n: number): number => {
   const swung = clamp(BLOWN.first + ((1 - BLOWN.first) * f) / (BLOWN.frames - 1))
   return BLOWN.open * swung + (swung >= 1 ? BLOWN.over * Math.exp(-BLOWN.die * s) * Math.cos(BLOWN.beat * (s - (BLOWN.frames - 1) / take.fps)) : 0)
 }
+// HQ'S TOP GLASS BLOWN OUT (T75 h, 4:45 AM; switch hqGlassOut). The roof's burst throws him out THROUGH THE TOP OF HQ'S FRONT. From the take's name
+// `name` every pane of HQ's glass that his glass crosses on his way out is gone (the panes the old model laid one by one; no pane is named and no
+// floor is typed: they are found from his places on the `frames` frames from the name, read every half frame, a pane going where it comes within
+// `reach` balls of his middle). The steel between the panes stays. The shards, the burst's light and the dust are the effects'. A cell whose ball
+// is a stand-in of its own hands his places in (drawTable's last word: { glass: [seconds since the name, x, y, height, x, y, height ...] }, balls).
+export const GLASS_OUT = { name: 'windowsRoof', frames: 4, reach: 0.56 }
+/** HQ's panes blown out: seconds since the name, then his middle (x, y down the table, height, in balls) on each half frame of his way out; absent before it. */
+export const hqGlassOut = (n: number): number[] | undefined => {
+  if (!KIT_SWITCH.hqGlassOut || !has(GLASS_OUT.name) || n < at(GLASS_OUT.name)) return undefined
+  const out = [secondsSince(GLASS_OUT.name, n)]
+  for (let k = 0; k <= GLASS_OUT.frames * 2; k++) { const b = ballAt(at(GLASS_OUT.name) + k / 2); out.push(b.x, b.y, b.z) }
+  return out
+}
 const oldHq = CORPORATE[BLOWN.old]!
+const paneOf = (o: THREE.Object3D): THREE.Mesh | undefined => o.children.find((c) => c.name.startsWith('hq.glass.')) as THREE.Mesh | undefined
 const UP_Z = new THREE.Vector3(0, 0, 1)
 const blown: PartMaker = {
   key: (s, ctx) => { const k = oldHq.key(s, ctx); return k ? `blown-1|${k}` : k },
-  make: (s, ctx) => oldHq.make(s, ctx),
+  make(s, ctx) {
+    const o = oldHq.make(s, ctx)
+    // The glass is this part's own copy, so a pane taken out here is taken out of nothing else.
+    const pane = paneOf(o)
+    if (pane) {
+      pane.geometry = pane.geometry.clone()
+      pane.userData.whole = (pane.geometry.getAttribute('position').array as Float32Array).slice()
+      pane.userData.out = ''
+    }
+    return o
+  },
   pose(o, s, ctx) {
     oldHq.pose?.(o, s, ctx)
-    const [open = 0] = s.v ?? []
+    const [open = 0, since = -1, ...way] = s.v ?? []
+    const pane = paneOf(o)
+    const want = since >= 0 ? way.join(',') : ''
+    if (pane && pane.userData.out !== want) {
+      const pos = pane.geometry.getAttribute('position') as THREE.BufferAttribute
+      ;(pos.array as Float32Array).set(pane.userData.whole as Float32Array)
+      if (want) {
+        const z = zoneOf(s)
+        const mids: [number, number, number][] = []
+        for (let i = 0; i + 2 < way.length; i += 3) mids.push(localBalls(z, way[i]!, way[i + 1]!, way[i + 2]!))
+        const index = pane.geometry.getIndex()
+        const count = index ? index.count : pos.count
+        const reach = GLASS_OUT.reach * BALL
+        for (let t = 0; t + 2 < count; t += 3) {
+          const v = [0, 1, 2].map((j) => (index ? index.getX(t + j) : t + j))
+          const lo = [Infinity, Infinity, Infinity]
+          const hi = [-Infinity, -Infinity, -Infinity]
+          for (const i of v) [pos.getX(i), pos.getY(i), pos.getZ(i)].forEach((c, a) => { lo[a] = Math.min(lo[a]!, c); hi[a] = Math.max(hi[a]!, c) })
+          // A pane goes where his glass comes to it: the nearest point of the pane's own box to his middle within his reach.
+          if (!mids.some((m) => Math.hypot(...m.map((c, a) => c - Math.max(lo[a]!, Math.min(hi[a]!, c)))) < reach)) continue
+          for (const i of v) pos.setXYZ(i, pos.getX(v[0]!), pos.getY(v[0]!), pos.getZ(v[0]!))
+        }
+      }
+      pos.needsUpdate = true
+      pane.userData.out = want
+    }
     const M = new THREE.Matrix4()
     const P = new THREE.Vector3()
     const Q = new THREE.Quaternion()
@@ -764,6 +815,8 @@ export interface PartsAt {
   wings?: number[]
   front?: boolean
   hq: number
+  // HQ's panes blown out (absent: whole): seconds since, then his middle on each half frame of his way out (x, y, height, balls).
+  glass?: number[]
   // Radians the door had turned when it met HQ's shut doors (only with the doors left shut; absent: as `door`).
   lie?: number
   // The drop plate he runs into, shuddering: the layout's index of the target and the share of its lean (absent: none).
@@ -934,7 +987,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), glass: hqGlassOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
 }
 
 /** The old table's shapes with every moving part in a state. */
@@ -950,7 +1003,7 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   const stands: Record<string, { part: string; v: number[] }> = {}
   const wings = s.wings ?? [-1, -1, -1, -1, 0, 0, 0, 0]
   if (s.smear > WHIRL.least || s.torn >= 0 || wings.slice(0, 4).some((t) => t >= 0)) stands[WHIRL.old] = { part: WHIRL.part, v: [s.door, s.smear, s.scatter, s.ball[0], s.ball[1], s.torn, SWITCH.breakHqDoors ? 1 : 0, s.lie ?? s.door, s.front === false ? 0 : 1, ...wings] }
-  if (s.hq > 0) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq] }
+  if (s.hq > 0 || s.glass) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq, ...(s.glass ?? [-1])] }
   const slings = [s.since['street.sling.left'] ?? LONG_AGO, s.since['street.sling.right'] ?? LONG_AGO]
   if (KIT_SWITCH.slingJolt && Math.min(...slings) < JOLT.seconds) stands[JOLT.old] = { part: JOLT.part, v: slings }
   if (s.plate) stands[SHUDDER.old] = { part: SHUDDER.part, v: s.plate }
@@ -983,4 +1036,4 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
 }
 
 /** The table on a frame, every moving part by the take, pushed on the draw list. */
-export const drawTable = (n: number, out: DrawList, light: TableLight = DAY): void => { for (const shape of tableShapes(partsAt(n), light)) out.push(shape) }
+export const drawTable = (n: number, out: DrawList, light: TableLight = DAY, over: Partial<PartsAt> = {}): void => { for (const shape of tableShapes({ ...partsAt(n), ...over }, light)) out.push(shape) }
