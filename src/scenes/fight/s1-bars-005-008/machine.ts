@@ -2,7 +2,7 @@ import { ROAR } from '../../../boss/film/act'
 import { FORM, TIMES, TURRET } from '../../../boss/look1/pose'
 import { at, ramp, since } from '../clock'
 import type { Where } from '../contract'
-import { CALM, type MachineStates } from '../kit/machine-states'
+import { CALM, bareAt, type MachineStates } from '../kit/machine-states'
 import { machineDraw, stand, type MachinePose, type Stand } from '../kit/machine-stand'
 
 export const ENTRANCE = {
@@ -41,7 +41,7 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
   const eye = mix(1, R.hot, smooth(Math.min(1, Math.max(0, k / R.in)))) + (R.eye - R.hot) * roar
   return {
     stand: { x: mix(E.socket.x, E.stand.x, flown), y: mix(E.socket.y, E.stand.y, flown), heading: E.stand.heading, form, turret, rise, stage: 0, him: E.him, time: n / 60 },
-    states: { ...CALM, eye, roar, glass: 0, chips: n < at('7.1') }
+    states: { ...CALM, eye, roar, glass: 0, bare: bareAt(n), chips: n < at('7.1') }
   }
 }
 
