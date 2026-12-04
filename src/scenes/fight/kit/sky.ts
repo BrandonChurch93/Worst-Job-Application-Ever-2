@@ -8,32 +8,47 @@ import type { BossView } from '../../../boss/view'
 import { config } from '../../../config'
 import type { PartMaker } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
-import { GRID, ramp, since } from '../clock'
+import { clock, PLAN } from '../clock/now'
 import { FOLDERS, type At, type Cell } from '../contract'
+
+const { GRID, ramp, since } = clock
+
+// The sky's places are written as the bars of the 55-bar cut number them. On the cut of 53 bars each one stands on the same place of the music, under the
+// number its bar has there: bars 9 to 28 are 13 to 32, bars 34 to 39 are 35 to 40, bars 41 to 49 keep their numbers, bars 52 to 55 are 50 to 53.
+const ON53: Readonly<Record<string, string>> = {
+  '6.1': '6.1', '6.3': '6.3', '23.3+': '27.3+', '24.1': '28.1', '24.2': '28.2', '24.2+': '28.2+', '24.3': '28.3', '25.1': '29.1', '25.2': '29.2',
+  '35.2': '36.2', '43.1': '43.1', '44.1': '44.1', '54.1': '52.1', '54.2': '52.2'
+}
+const on = (place: string): string => {
+  if (PLAN !== 'plan53') return place
+  const there = ON53[place]
+  if (there === undefined) throw new Error(`fight sky: "${place}" has no place on the cut of 53 bars`)
+  return there
+}
 
 // The sky of the fight. Every number of this file is the sky helper's own pick, and so is its use of the old film's room light for the dusk of each part:
 // no dusk here is an approved look.
 export const SKY = {
   // The places between which the sky darkens into the storm.
-  comes: ['6.1', '6.3'],
+  comes: [on('6.1'), on('6.3')],
   // The dusk by place, 0 day to 1 night, straight between two places: each is the old film's own dusk on one of its cues, and never lighter than
   // `least` while the storm stands (the sky helper's pick: at the old film's dusk of round one the storm read as a calm evening). From the hush on it is
   // night; on the last beats it settles to the dusk of the first fixed frame, behind the last white, as the old film has it there.
   least: 0.8,
   dusk: [
-    ['6.3', roomLight(CUE.ROUND1)], ['23.3+', roomLight(CUE.POWERUP)], ['24.1', roomLight(CUE.ROUND2)], ['25.1', roomLight(CUE.ROUND2)], ['25.2', roomLight(CUE.ROCKETS)],
-    ['35.2', roomLight(CUE.STAGE2)], ['43.1', roomLight(CUE.STAGE2)], ['44.1', 1], ['54.1', 1]
+    [on('6.3'), roomLight(CUE.ROUND1)], [on('23.3+'), roomLight(CUE.POWERUP)], [on('24.1'), roomLight(CUE.ROUND2)], [on('25.1'), roomLight(CUE.ROUND2)], [on('25.2'), roomLight(CUE.ROCKETS)],
+    [on('35.2'), roomLight(CUE.STAGE2)], [on('43.1'), roomLight(CUE.STAGE2)], [on('44.1'), 1], [on('54.1'), 1]
   ] as readonly (readonly [string, number])[],
-  settles: ['54.2', roomLight(CUE.WALK)] as readonly [string, number],
+  settles: [on('54.2'), roomLight(CUE.WALK)] as readonly [string, number],
   // The whites: a place, how strong, the seconds in which it dies away, and the place of the page it strikes over (page pixels). The three of the waking
-  // strike over where he wakes (the director's late ruling of 1:29 AM, December 4: "about" 275, 517); the white when the core lights and the last white
+  // strike over where he wakes (the director's late ruling of December 4: about 275, 517); the white when the core lights and the last white
   // stand over the machine's place, which is the sky's own reckoning.
   // `cell`: which of the cloud's cells the white lights from inside, as a place in the old sky's own pattern.
   // A white marked `bolt` is a stroke of lightning beside him, drawn by the old sky as the old film draws the strokes of his power-up (see oldFrameAt):
   // it strikes twice, and `bolt` names which of the old strokes each strike borrows, so that the second is another line than the first.
   whites: [
-    { at: '24.1', strong: 1, dies: 0.14, over: [275, 517], bolt: [0, 1], cell: [0.75, 0.7] }, { at: '24.2', strong: 1, dies: 0.14, over: [275, 517], bolt: [1, 2], cell: [0.78, 0.66] }, { at: '24.2+', strong: 1, dies: 0.14, over: [275, 517], bolt: [2, 0], cell: [0.72, 0.74] },
-    { at: '35.2', strong: 1, dies: 0.2, over: [1200, 540], cell: [0.11, 0.83] }, { at: '54.1', strong: 1, dies: 0.25, over: [1200, 540], cell: [0.48, 0.44] }
+    { at: on('24.1'), strong: 1, dies: 0.14, over: [275, 517], bolt: [0, 1], cell: [0.75, 0.7] }, { at: on('24.2'), strong: 1, dies: 0.14, over: [275, 517], bolt: [1, 2], cell: [0.78, 0.66] }, { at: on('24.2+'), strong: 1, dies: 0.14, over: [275, 517], bolt: [2, 0], cell: [0.72, 0.74] },
+    { at: on('35.2'), strong: 1, dies: 0.2, over: [1200, 540], cell: [0.11, 0.83] }, { at: on('54.1'), strong: 1, dies: 0.25, over: [1200, 540], cell: [0.48, 0.44] }
   ] as readonly { at: string; strong: number; dies: number; over: readonly [number, number]; bolt?: readonly number[]; cell: readonly [number, number] }[],
   // A stroke with a bolt: the seconds from one strike to the next, how strong each is against the first, and the seconds a bolt stands before it is out.
   // `from`: how high over the floor the bolt begins, in the cloud. The old film's strokes beside him stand 250 to 330 high, their tops laid for the old
@@ -47,7 +62,7 @@ export const SKY = {
   // The low, near, dark layer of cloud while the storm stands: how open and how dark (the old film: 0.5 to 0.72, and 0.85). A narrower step gives it
   // a hard edge. It is taken back between the places of `leaves`, so that the scene's last frame holds the old film's own cloud.
   scud: { open: [0.44, 0.54], dark: 1 },
-  leaves: ['54.1', '54.2'],
+  leaves: [on('54.1'), on('54.2')],
   // The cloud of the storm before the night: the colour the old film's day cloud is turned to (the old film: 0.86, 0.86, 0.87, as pale as the sky
   // between the clouds, so that at the dusk of the fight cloud and sky were one grey), how open the cloud is (the old film at that dusk: 0.39 to 0.71;
   // a narrower step gives its undersides an edge), and the share kept of the warm light the old film lays under the cloud at the horizon, which read
@@ -56,10 +71,10 @@ export const SKY = {
   slate: [0.1, 0.11, 0.15],
   edge: [0.42, 0.52],
   warm: 0.35,
-  night: ['43.1', '44.1'],
-  // The ring in the cloud over his power-up: the places it opens between and closes between. It is shut on the first frame of 25.1 (the director's
-  // order 7 of 4:06 AM, December 4: "the yellow swirl still hangs in the sky after the cut of 25.1").
-  ring: { opens: ['24.1', '24.2'], closes: ['24.3', '25.1'] },
+  night: [on('43.1'), on('44.1')],
+  // The ring in the cloud over his power-up: the places it opens between and closes between. It is shut on the first frame of the bar after
+  // his power-up, 25.1 as written here (the director's order 7 of December 4).
+  ring: { opens: [on('24.1'), on('24.2')], closes: [on('24.3'), on('25.1')] },
   wake: [275, 517],
   machine: [1200, 540]
 } as const
@@ -141,9 +156,16 @@ export function roomStrokeNow(): number {
 
 // How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor), reckoned as the room reckons it (kit/room.ts, roomLow), so that
 // what the sky stands upright stands as the room's things do. Where the camera's cell gives no lens the scene's standing lens looks straight down.
-const LENSES = import.meta.glob<Cell>('../s*/lens.ts', { eager: true })
+const LENSES = import.meta.glob<Cell>(['../s*/lens.ts', '../n*/lens.ts'], { eager: true })
+// The lens of a sequence: by the scene's own list of folders, and for a sequence that list does not hold, the folder that begins with its id.
+const lensOf = (seq: string): Cell | undefined => {
+  const folder = (FOLDERS as Record<string, string | undefined>)[seq]
+  if (folder) return LENSES[`../${folder}/lens.ts`]
+  const key = Object.keys(LENSES).find((k) => k.startsWith(`../${seq}-`))
+  return key === undefined ? undefined : LENSES[key]
+}
 export function skyLow(a: At): number {
-  const pose = LENSES[`../${FOLDERS[a.seq]}/lens.ts`]?.lens?.(a) ?? null
+  const pose = lensOf(a.seq)?.lens?.(a) ?? null
   if (!pose) return 0
   const dx = pose.eye[0] - pose.target[0], dy = pose.eye[1] - pose.target[1], dz = pose.eye[2] - pose.target[2]
   const tilt = Math.acos(Math.min(1, Math.max(0, dz / Math.max(1e-6, Math.hypot(dx, dy, dz))))) * 180 / Math.PI
