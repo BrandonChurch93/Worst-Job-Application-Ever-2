@@ -4,6 +4,7 @@ import type { CameraPose } from '../../../../stage/types'
 import { NAMES, take, type Name, type Take } from './take'
 import { poseOf, type View } from './math'
 import * as V from './views'
+import { kickToClick2 } from './click'
 
 // THE SHOTS: each view, the name it begins on and the name it ends on (the next one's beginning). The numbers of the views are the call sheet's; 04 and
 // 17 fell away with rulings 2 (T4, T22); 01 to 03 are built anew to ruling T25. The scene ends on `out`: the old page plays its own frames from there, lens included (ruling R3).
@@ -13,7 +14,8 @@ export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (
   { view: '03 door', shots: '1.3', from: 'door', to: 'office', lens: V.doorView },
   { view: '05 cups', shots: '2.1 2.3', from: 'office', to: 'triple', lens: V.cups },
   { view: '06 second-fall', shots: '2.4 2.5 3.1', from: 'triple', to: 'kick', lens: V.secondFall },
-  { view: '09 kick-to-click', shots: '3.2 3.3', from: 'kick', to: 'wire', lens: V.kickToClick },
+  // the low view from the kick is pin_lens_2's second lay (./click.ts; rulings T75 e, T78 a), wired in on the director's go of 5:03
+  { view: '09 kick-to-click', shots: '3.2 3.3', from: 'kick', to: 'wire', lens: kickToClick2 },
   { view: '11 wire-ride', shots: '4.1', from: 'wire', to: 'coil', lens: V.wireRide },
   { view: '12 coil', shots: '4.2', from: 'coil', to: 'street', lens: V.coil },
   { view: '13 street-mid', shots: '4.2 4.3', from: 'street', to: 'dark', lens: V.streetMid },
