@@ -87,7 +87,7 @@ export function makeCracks(C: CrackSet): Cracks {
   g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 1))
   g.setIndex(index)
   const stuff = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     uniforms: { uReach: { value: 0 }, uGlow: { value: 0 } },
     vertexShader: /* glsl */ `attribute float aAlong; attribute float aSide; varying float vAlong; varying float vSide; void main() { vAlong = aAlong; vSide = aSide; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
@@ -97,11 +97,12 @@ export function makeCracks(C: CrackSet): Cracks {
         float s = abs(vSide);
         float core = smoothstep(0.36, 0.2, s);
         float halo = (1.0 - s) * (1.0 - s) * 0.45;
-        // The running tip is the hottest; behind it the crack cools from pale gold to orange.
+        // The running tip is the hottest; behind it the crack cools from pale gold to deep orange. Laid over the floor, not added to it: the floor is pale, and light added to
+        // a pale floor is not seen (MEASURED on a still of 24.2, December 4).
         float tip = smoothstep(uReach - 0.07, uReach, vAlong);
-        vec3 hot = mix(vec3(1.0, 0.5, 0.06), vec3(1.0, 0.9, 0.6), clamp(0.35 + 0.65 * tip, 0.0, 1.0) * core);
-        float a = uGlow * (core + halo) * (0.75 + 0.5 * tip);
-        gl_FragColor = vec4(hot * a, a);
+        vec3 hot = mix(vec3(0.96, 0.4, 0.02), mix(vec3(1.0, 0.66, 0.08), vec3(1.0, 0.9, 0.55), tip), core);
+        float a = clamp(uGlow * (core + halo) * (0.85 + 0.4 * tip), 0.0, 1.0);
+        gl_FragColor = vec4(hot, a);
       }`
   })
   const object = new THREE.Mesh(g, stuff)
