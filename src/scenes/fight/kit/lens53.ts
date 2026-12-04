@@ -31,8 +31,8 @@ const LOW = { on: 'arena', az: -90, el: 12, fov: 30, open: 0 } as const
 const BORE: Glass = { ...LOW, at: [788, 424], lift: 85, tall: 315 }
 const PIN: Glass = { ...LOW, at: [677, 400], lift: 95, tall: 338 }
 const SIDE = { on: 'arena', az: -70, open: 0 } as const
-const BATTER: Glass = { ...SIDE, at: [1070, 700], lift: 150, el: 8, tall: 620, fov: 60 }
-const LEG_HIGH: Glass = { ...SIDE, at: [1020, 876], lift: 215, el: 6, tall: 230, fov: 30 }
+const BATTER: Glass = { ...SIDE, at: [1070, 700], lift: 190, el: 8, tall: 640, fov: 60 }
+const LEG_HIGH: Glass = { ...SIDE, at: [1020, 876], lift: 322, el: 6, tall: 210, fov: 30 }
 const LEG: Glass = { ...SIDE, at: [1020, 876], lift: 165, el: 6, tall: 210, fov: 30 }
 const ARC: Glass = { on: 'arena', at: [720, 720], lift: 250, az: -62, el: 18, tall: 400, fov: 32, open: 0 }
 const GLASS: Glass = { on: 'arena', at: [395, 550], lift: 115, az: -55, el: 30, tall: 410, fov: 35, open: 0 }
@@ -50,7 +50,7 @@ export const ROWS53: readonly Row53[] = [
   { id: 'B3-beam', from: '13.1', until: '13.3', a: { ...BORE, over: [0.35, 0.9], ease: [0, 1] }, b: PIN },
   { id: 'B3-pin', from: '13.3', until: '15.3', a: PIN },
   { id: 'KD-batter', from: '18.1', until: '20.1', a: BATTER },
-  { id: 'KD-leg', from: '20.1', until: '20.2+', a: { ...LEG_HIGH, over: [0, 0.8], ease: [0, 1] }, b: LEG },
+  { id: 'KD-leg', from: '20.1', until: '20.2+', a: { ...LEG_HIGH, over: [0, 0.9], ease: [0.5, 1] }, b: LEG },
   { id: 'KD-flight', from: '20.2+', until: '20.4', a: { ...LEG, over: [0.07, 1], ease: [0, 1] }, via: ARC, b: GLASS },
   { id: 'KD-glass', from: '20.4', until: '21.3', a: GLASS }
 ]
