@@ -122,11 +122,14 @@ export const draw: Draw = (c, out) => {
   // On the slam he strikes the Student Loans plate at the bay's left jamb (ruling T59 f): the blow's flash and the dust there too, laid to rise over
   // his far rim (the touch itself is on his far side from the lens).
   // ONE flash, a thing at his left rim on the plate and no lift of the whole picture (rulings T70 c, T75 d: the kit's `light` 0.3).
-  fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.9, level: 1.5, light: 0.3 })
+  // It holds four frames and more, so a picture of the film carries it, and its sparks are born where he hits, at his left rim (ruling T88 D 2).
+  fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.9, level: 2, light: 0.3, frames: 8 })
+  if (since(n, 'slam') >= 0 && since(n, 'slam') < 8) fx.sparks(out, { id: 2, at: { x: door.x - 0.5, y: door.y }, age: since(n, 'slam'), size: 0.5, frames: 8, clear: 0.1 })
   fx.dust(out, { id: 7, from: { x0: JAMB.x - 0.2, x1: JAMB.x + 0.2, y: door.y - 0.3, z: floorZ(2) + LINTEL.up }, age: since(n, 'slam') })
   // Dust shaken from the firehouse's lintel by the leaf's landing and by each blow after it, more with each (rulings T41 e, T48 point 8).
   // The leaf's landing, each thump and the last blow: a flash where its foot strikes him, larger with each (ruling T41 e); the kick's own flash.
   HAMMER.forEach((e, i) => fx.blow(out, { id: 2 + i, at: { x: door.x, y: door.y - CROWN.back, z: floorZ(2) + CROWN.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), size: BLOWS[i]!.size, light: BLOWS[i]!.light }))
-  fx.blow(out, { id: 6, at: { x: door.x, y: door.y, z: floorZ(2) + GLOW }, age: since(n, 'kick'), size: 1.2 })
+  // The kick's flash stands BEHIND him, at the door's foot (ruling T88 D 3): on houseKick's own picture he is the whitest thing before it.
+  fx.blow(out, { id: 6, at: { x: ballAt(at('kick')).x, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + GLOW }, age: since(n, 'kick'), size: 1.2 })
   HAMMER.forEach((e, i) => fx.dust(out, { id: i, from: { x0: LINTEL.x0, x1: LINTEL.x1, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + LINTEL.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), level: (i + 1) / HAMMER.length }))
 }
