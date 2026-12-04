@@ -20,9 +20,10 @@
 import * as THREE from 'three'
 import type { DrawList, Shape } from '../../../stage/types'
 import type { PartMaker, RealContext } from '../../../real/types'
-import { APRON_Y, BALL, floorZ, table, tierAt, TIER_Y } from '../../../table/layout'
+import { APRON_Y, BALL, FLIP, FLIP_REACH, floorZ, table, tierAt, TIER_Y, type Flipper } from '../../../table/layout'
 import { chance, CHAR, CUP, STORM, TOWN, TRACK, TRAIL } from '../../../table/pinfx'
 import { CUPS as CUPS_HOP } from '../../../pages/step3/storm'
+import { BAT_LINE, batOutline } from '../../../table/real/play/flippers'
 import { ringBefore, ringSign } from '../switches'
 
 /** A place of the ball in balls: x and y of its middle on the page, z the height it rests at (the layout's: the Street's floor -3, the Office's -2, Corporate's -1). */
@@ -220,14 +221,40 @@ export function scorch(out: DrawList, a: { was: Was; frames: number; left?: numb
  *  short side). */
 export interface Box { x: number; y: number; w: number; h: number; z: number; turn?: number; round?: number; high?: number }
 /** THE POINTER'S RING, REAL: the glowing orange line the form's active field wears (the same colours and the same spill of light), laid round a thing
- *  of the table (a flipper, the sign You're Fired), flat on its top. `id`: any whole number, one for each ring on the list at once.
+ *  of the table (the sign You're Fired, a button), flat on its top. FOR A FLIPPER USE flipperRing: it follows the flipper's own outline. `id`: any whole number, one for each ring on the list at once.
  *  `state`: 'flicker' (it wakes under his point: `k` 0 to 1 through the flicker, stuttering on, steady by 1), 'lit' (held; `k` 0 to 1 eases it in,
- *  give 1 to hold), 'burst' (it runs outward and dies: `k` 0 to 1), 'out' (it dies flickering out, he did not get hold of it: `k` 0 to 1; rulings 4 L). `n`: the scene's frame (the flicker's stutter is read off it).
+ *  give 1 to hold), 'burst' (ONE ring opening from the outline and dying: `k` 0 to 1 over about 6 frames; at its widest 0.9 balls outside the outline), 'out' (it dies flickering out, he did not get hold of it: `k` 0 to 1; rulings 4 L). `n`: the scene's frame (the flicker's stutter is read off it).
  *  `wide`: how thick the line is against the form's own (default 2.4; the mend when it is not read, ruling T32 point 6).
  *  `of`: which ring it is: 'before' (any ring before the first click: drawn only while the switch ringBefore is on), 'sign' (the ring on the sign
  *  You're Fired; only while ringSign is on), 'click' (the ring at the three clicks; default; behind no switch). */
-export function ring(out: DrawList, a: { id?: number; round: Box; state: 'flicker' | 'lit' | 'burst' | 'out'; k: number; n: number; wide?: number; of?: 'before' | 'sign' | 'click' }): void {
-  if ((a.of === 'before' && !ringBefore) || (a.of === 'sign' && !ringSign)) return
+export function ring(out: DrawList, a: { id?: number; round: Box; state: RingState; k: number; n: number; wide?: number; of?: RingOf }): void {
+  const lit = ringLight(a)
+  if (!lit) return
+  const b = a.round
+  // The ring lies on the thing's TOP: a ring on the floor under a thing is hidden by it (MEASURED on a picture).
+  const high = b.high ?? RING.high
+  out.push({ id: `pinball-fx.ring.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: b.x * BALL, y: b.y * BALL, w: b.w * BALL, h: b.h * BALL, z0: (b.z + high) * BALL, z1: (b.z + high) * BALL, r: (b.round ?? Math.min(b.w, b.h) / 2) * BALL, rot: b.turn ?? 0, tone: 'accent', v: [lit[0], lit[1], a.wide ?? RING.wide, RING.hot, high * BALL] })
+}
+/** THE POINTER'S RING ON A FLIPPER, REAL (ruling T39): one closed line round the flipper's moulded top, following the flipper's own outline (the round
+ *  at the pivot, the round at the tip, the flanks between), so that it is read as a ring from any lens that sees the top. `flipper`: the layout's
+ *  flipper (table.flippers), its id or its index; `deg`: the angle it hangs at on this frame, as the table-parts kit's flipperDeg gives it (25 hangs,
+ *  -25 up). The rest as `ring`. */
+export function flipperRing(out: DrawList, a: { id?: number; flipper: Flipper | string | number; deg: number; state: RingState; k: number; n: number; wide?: number; of?: RingOf }): void {
+  const f = typeof a.flipper === 'object' ? a.flipper : table.flippers.find((x) => x.id === a.flipper || x.index === a.flipper)
+  const lit = ringLight(a)
+  if (!f || !lit) return
+  const t = (a.deg * Math.PI) / 180
+  const dir = f.side === 'left' ? 1 : -1
+  const tip = [f.pivot[0] + dir * FLIP_REACH * Math.cos(t), f.pivot[1] + FLIP_REACH * Math.sin(t)]
+  const mid = [(f.pivot[0] + tip[0]!) / 2, (f.pivot[1] + tip[1]!) / 2]
+  const z = floorZ(f.tier) * BALL + RING.batTop
+  out.push({ id: `pinball-fx.bat.${a.id ?? f.index}`, part: 'pinball-fx', kind: 'box', x: (mid[0]! - FLIP_REACH / 2) * BALL, y: (mid[1]! - FLIP.radius) * BALL, w: FLIP_REACH * BALL, h: 2 * FLIP.radius * BALL, z0: z, z1: z, rot: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]), tone: 'accent', v: [lit[0], lit[1], a.wide ?? RING.wide, RING.hot, 0] })
+}
+type RingState = 'flicker' | 'lit' | 'burst' | 'out'
+type RingOf = 'before' | 'sign' | 'click'
+// How bright the ring is and how far it has run outward, or null when it is not drawn (its switch is off, or it is dark on this frame).
+const ringLight = (a: { state: RingState; k: number; n: number; of?: RingOf }): [number, number] | null => {
+  if ((a.of === 'before' && !ringBefore) || (a.of === 'sign' && !ringSign)) return null
   const k = Math.max(0, Math.min(1, a.k))
   let level = 1
   let spread = 0
@@ -238,25 +265,27 @@ export function ring(out: DrawList, a: { id?: number; round: Box; state: 'flicke
   } else if (a.state === 'lit') level = k
   else if (a.state === 'out') level = k >= 1 ? 0 : chance(Math.floor(a.n / 2), 317) < 1 - k * k ? 1 - 0.5 * k : 0.06
   else {
-    level = (1 - k) * (1 - k)
+    level = RING.burstLevel * (1 - k) * (1 - k)
     spread = RING.burst * BALL * (1 - (1 - k) * (1 - k))
   }
-  if (level <= 0) return
-  const b = a.round
-  // The ring lies on the thing's TOP: a ring on the floor under a flipper is hidden by the flipper (MEASURED on a picture).
-  const high = b.high ?? RING.high
-  out.push({ id: `pinball-fx.ring.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: b.x * BALL, y: b.y * BALL, w: b.w * BALL, h: b.h * BALL, z0: (b.z + high) * BALL, z1: (b.z + high) * BALL, r: (b.round ?? Math.min(b.w, b.h) / 2) * BALL, rot: b.turn ?? 0, tone: 'accent', v: [level, spread, a.wide ?? RING.wide, a.state === 'lit' ? 0 : 0.4, high * BALL] })
+  return level <= 0 ? null : [level, spread]
 }
 // The ring: how thick its line is against the form's own; how far it runs outward in a burst, in balls; the click's light: how many frames it lives,
 // how fast it runs out over the glass in balls a frame, how large it starts.
-const RING = { high: 0.46, wide: 2.4, burst: 1.6, clickLife: 14, clickRun: 0.42, clickFrom: 0.3 }
-/** THE CLICK'S LIGHT, REAL: one ring of light running out over the glass from the place of the click, in the ring's own orange gone white-hot.
- *  `at`: the place in balls, z the height it lies at; `age`: frames since the click (it lives 14); `id`: one for each click's light on the list. */
+// `hot`: how far the line's core is lightened from the form's orange toward pale gold. 0 BY THE DIRECTOR'S WORD (3:25 AM MT Dec 4): the line keeps
+// the plan's orange; if it is not read it is made wider or brighter first, another colour goes to the lead through the director.
+// A flipper's ring: how far inside the flipper's outer line it is drawn and how high over the floor it lies, in pixels (the old bat's moulded top
+// is 56 high and drawn in by its lip and crown).
+const RING = { batIn: 13, batTop: 57.5, high: 0.46, wide: 2.2, hot: 0, burst: 0.9, burstLevel: 0.6, clickLife: 6, clickRun: 0.03, clickFrom: 0.12, clickWide: 4.5, clickLevel: 0.55 }
+/** THE CLICK'S LIGHT, REAL: a soft glow with no line of its own (ruling T39: the burst is the ONE ring), lying on the flipper at the place of the
+ *  click and lighting the flipper and the floor round it, in the ring's own colour, never brighter than his glass. `at`: the place in balls, z the
+ *  height it lies at (a flipper's top is the floor + 0.6); `age`: frames since the click (it lives 6, about half a ball across); `id`: one for each
+ *  click's light on the list. */
 export function clickLight(out: DrawList, a: { id?: number; at: { x: number; y: number; z: number }; age: number }): void {
   if (a.age < 0 || a.age >= RING.clickLife) return
   const k = a.age / RING.clickLife
   const r = RING.clickFrom * BALL
-  out.push({ id: `pinball-fx.click.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL, r, tone: 'accent', v: [(1 - k) * (1 - k), a.age * RING.clickRun * BALL, 2.2, 1] })
+  out.push({ id: `pinball-fx.click.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL, r, tone: 'accent', v: [RING.clickLevel * (1 - k) * (1 - k), a.age * RING.clickRun * BALL, RING.clickWide, RING.hot, 0, 1] })
 }
 /** THE CROWN: his coal grown to full fire with a crown of flame on the rim (shot 4.5). `k` 0 to 1 through the half second of growing. */
 export function crown(_out: DrawList, _a: Fire & { k: number }): void {}
@@ -276,7 +305,7 @@ export function coins(_out: DrawList, _a: { id: number; at: Place; age: number; 
  *  `was`: his place and where he was (the head is at him, the tail lies the way he came); `turned`: how far the door has turned since doorStrike,
  *  in degrees (the tail is a fifth of the round at the strike, a third in turn 1, two thirds in turn 2, nearly closed in turn 3), or give `tail`
  *  itself, 0 to 1 of the round; `rate`: the rim's speed in balls a second (the streaks thicken with it: thin at 6, full from 30); `round`: his
- *  round's radius in balls (default 0.75); `since`: frames since doorStrike (the struck wing flashes for 5 frames; leave it out for no flash); `thrown`: frames since doorThrow (from 0 on the drum is torn open and dies in 10 frames; leave it out
+ *  round's radius in balls (default 0.75); `since`: frames since doorStrike (the struck wing's edge flashes for 3 frames; leave it out for no flash); `thrown`: frames since doorThrow (from 0 on the drum is torn open and dies in 10 frames; leave it out
  *  before the throw); `way`: the way he leaves, any length (the side it is torn on). */
 export function doorStreaks(out: DrawList, a: { at: { x: number; y: number; z: number }; ball?: Place; was?: Was; angle?: number; turned?: number; tail?: number; rate: number; n: number; round?: number; since?: number; thrown?: number; way?: { x: number; y: number } }): void {
   const thrown = a.thrown ?? -1
@@ -312,14 +341,14 @@ export function doorStreaks(out: DrawList, a: { at: { x: number; y: number; z: n
       if (k > 0) out.push({ id: `pinball-fx.wing.${id}`, part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [k, at, DRUM.tall * BALL, r, ...him] })
     }
     wing('back', head - (sense * Math.PI) / 4, (DRUM.wing[0] + 0.8 * fling) * dying)
-    wing('fore', head + (sense * Math.PI) / 4, (DRUM.wing[1] + 1.6 * flash) * dying)
+    wing('fore', head + (sense * Math.PI) / 4, (DRUM.wing[1] + 1.2 * flash) * dying)
   }
   out.push({ id: 'pinball-fx.drum', part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [level, head, thick, tearAt, tear, DRUM.tall * BALL, sense, tail, ...him] })
 }
 // The drum: how far its wall stands outside his round and how tall it is, in balls; the rim's speeds between which it thickens; how bright it is
 // thin and thick; how many frames it takes to die once it is torn open.
 // How bright his light lies on the wing at his back and on the wing ahead; how many frames the struck wing's flash lasts.
-const DRUM = { over: 0.62, tall: 1.2, rate: [6, 30] as const, level: [0.55, 1] as const, die: 10, wing: [1, 0] as const, flash: 5, most: 0.8 }
+const DRUM = { over: 0.62, tall: 1.2, rate: [6, 30] as const, level: [0.55, 1] as const, die: 10, wing: [1, 0] as const, flash: 3, most: 0.8 }
 /** HIS GLASS AS THE ONE BRIGHT THING going round in the whirling door, REAL: a bright rim on his glass, HIS OWN LIGHT thrown on what is near him
  *  (the two wings that hold him: ruling T30 b point 2 b; no mark is left on the door) and, with `was`, THE SMEAR (ruling T30 point 2): an afterimage
  *  behind the glass along his round, as long as his travel in `frames` frames (default 1); he himself is not stretched. `k` 0 to 1 (give more than
@@ -362,7 +391,7 @@ float clearOfHim() {
   if (uBall.w <= 0.0) return 1.0;
   float d = length(cross(normalize(vC), vB));
   float nearer = 1.0 - smoothstep(length(vB) - uBall.w * 0.3, length(vB) + uBall.w * 0.6, length(vC));
-  return 1.0 - (1.0 - smoothstep(uBall.w * 1.05, uBall.w * 1.6, d)) * nearer;
+  return 1.0 - (1.0 - smoothstep(uBall.w * 1.0, uBall.w * 1.25, d)) * nearer;
 }`
 const NOISE = /* glsl */ `
 float hash1(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -375,11 +404,24 @@ function ringObject(s: Shape): THREE.Object3D {
   const b = s.h / 2
   const r = Math.max(0.01, Math.min(s.r ?? Math.min(a, b), a, b))
   const line: [number, number, number, number][] = []
-  const corners: [number, number, number][] = [[a - r, b - r, 0], [-(a - r), b - r, 1], [-(a - r), -(b - r), 2], [a - r, -(b - r), 3]]
-  const EACH = 12
-  for (const [cx, cy, q] of corners) for (let i = 0; i <= EACH; i++) { const t = (q + i / EACH) * Math.PI / 2; line.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r, Math.cos(t), Math.sin(t)]) }
+  if (kindOf(s) === 'bat') {
+    // A flipper's own outline, drawn in on its moulded top: the old bat's line (two rounds and the flanks between), the pivot at the left end.
+    const pts = batOutline(BAT_LINE.pivot - RING.batIn, BAT_LINE.tip - RING.batIn, BAT_LINE.reach, 14)
+    pts.forEach(([x, y], i) => {
+      const p = pts[(i + pts.length - 1) % pts.length]!
+      const q = pts[(i + 1) % pts.length]!
+      const tx = q[0] - p[0]
+      const ty = q[1] - p[1]
+      const l = Math.hypot(tx, ty) || 1
+      line.push([x - BAT_LINE.reach / 2, y, ty / l, -tx / l])
+    })
+  } else {
+    const corners: [number, number, number][] = [[a - r, b - r, 0], [-(a - r), b - r, 1], [-(a - r), -(b - r), 2], [a - r, -(b - r), 3]]
+    const EACH = 12
+    for (const [cx, cy, q] of corners) for (let i = 0; i <= EACH; i++) { const t = (q + i / EACH) * Math.PI / 2; line.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r, Math.cos(t), Math.sin(t)]) }
+  }
   // How far from the line, how much light, how much of the solid core.
-  const bands: [number, number, number][] = [[-17, 0, 0], [-10, 0.07, 0], [-5.5, 0.2, 0], [-2.6, 0.5, 0], [-1.2, 1, 1], [1.2, 1, 1], [2.6, 0.5, 0], [5.5, 0.2, 0], [10, 0.07, 0], [17, 0, 0]]
+  const bands: [number, number, number][] = [[-9, 0, 0], [-5.5, 0.05, 0], [-3.4, 0.16, 0], [-2, 0.5, 0], [-1.2, 1, 1], [1.2, 1, 1], [2, 0.5, 0], [3.4, 0.16, 0], [5.5, 0.05, 0], [9, 0, 0]]
   const n = line.length
   const at = new Float32Array(n * (bands.length + 2) * 3)
   const way = new Float32Array(n * (bands.length + 2) * 4)
@@ -391,12 +433,12 @@ function ringObject(s: Shape): THREE.Object3D {
       if (k + 1 < bands.length) { const j = (i + 1) % n; idx.push(k * n + i, k * n + j, (k + 1) * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i) }
     })
   })
-  // The light it spills down the thing's sides: a curtain from the line down to the floor the thing stands on, dying on the way, so that the ring is
-  // read from a low lens too. Its foot's height comes in `pose` (a height under 0 here is the foot).
+  // A breath of the light it spills down the thing's sides, from the line down to the floor the thing stands on (faint: a glowing strip along a
+  // flipper's side was read as an under-glow, not a ring; ruling T39). Its foot's height comes in `pose` (a height under 0 here is the foot).
   const base = n * bands.length
   line.forEach(([x, y, nx, ny], i) => {
     at.set([x, y, 0.6], (base + i) * 3)
-    way.set([nx, ny, 1.2, 0.62], (base + i) * 4)
+    way.set([nx, ny, 1.2, 0.1], (base + i) * 4)
     at.set([x, y, -1], (base + n + i) * 3)
     way.set([nx, ny, 1.2, 0], (base + n + i) * 4)
     const j = (i + 1) % n
@@ -407,7 +449,7 @@ function ringObject(s: Shape): THREE.Object3D {
   geo.setAttribute('aWay', new THREE.BufferAttribute(way, 4))
   geo.setIndex(idx)
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uSpread: { value: 0 }, uWide: { value: 1 }, uHot: { value: 0 }, uHigh: { value: 0 } },
+    uniforms: { uLevel: { value: 1 }, uSpread: { value: 0 }, uWide: { value: 1 }, uHot: { value: 0 }, uHigh: { value: 0 }, uSoft: { value: 0 } },
     vertexShader: /* glsl */ `
 attribute vec4 aWay;
 uniform float uSpread;
@@ -423,12 +465,14 @@ void main() {
     fragmentShader: /* glsl */ `
 uniform float uLevel;
 uniform float uHot;
+uniform float uSoft;
 varying vec2 vL;
 void main() {
   // The form's own colours: the core of the active field's line and the light it spills.
-  vec3 core = mix(vec3(1.5, 0.34, 0.045), vec3(2.2, 1.5, 0.9), uHot) * (1.0 + 0.7 * uLevel);
-  vec3 spill = mix(vec3(0.74, 0.15, 0.015), vec3(1.0, 0.55, 0.2), uHot) * (0.8 + 1.6 * uLevel);
-  float c = smoothstep(0.55, 0.95, vL.y);
+  vec3 core = mix(vec3(1.5, 0.34, 0.045), vec3(1.9, 1.5, 0.95), uHot) * (1.0 + 0.7 * uLevel);
+  vec3 spill = vec3(0.74, 0.15, 0.015) * (0.8 + 1.6 * uLevel);
+  // Soft: no line at all, the spilled light alone (the click's light is a glow on the flipper, not a second ring).
+  float c = smoothstep(0.55, 0.95, vL.y) * (1.0 - uSoft);
   float l = vL.x * vL.x * (3.0 - 2.0 * vL.x);
   gl_FragColor = vec4((spill * l * (1.0 - c) + core * c) * uLevel, c * uLevel);
 }`,
@@ -493,7 +537,7 @@ void main() {
   float lines = noise(vec2(a * 0.9, y * 46.0)) * 0.65 + noise(vec2(a * 2.3 + 7.0, y * 19.0)) * 0.35;
   float streak = smoothstep(0.62 - 0.3 * uThick, 0.9 - 0.15 * uThick, lines);
   // A head and a tail, never an even ring: brightest at him, dying behind him round the post; a short soft lead ahead of him so the head has no edge.
-  float body = max(pow(max(0.0, 1.0 - g / uHead.z), 2.2), 1.0 - smoothstep(0.0, 0.05, 1.0 - g));
+  float body = max(pow(max(0.0, 1.0 - g / uHead.z), 1.4), 1.0 - smoothstep(0.0, 0.05, 1.0 - g));
   float ends = smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.8, 1.0, y));
   // Torn open on the side he leaves by: a ragged gap that widens.
   float d = abs(mod(vUv.x - uTear.x + 3.14159265, 6.2831853) - 3.14159265);
@@ -538,7 +582,8 @@ varying vec2 vUv;
 ${HIM}
 void main() {
   // The wing's EDGE alone, never its face: a line of light up its outer edge and along its top.
-  float edge = smoothstep(0.93, 0.975, vUv.x) * (1.0 - smoothstep(0.985, 1.0, vUv.x)) + smoothstep(0.94, 0.98, vUv.y) * smoothstep(0.1, 0.4, vUv.x);
+  // No closed outline (a lit square was read as a box of panes): the outer edge, and of the top only its outer end.
+  float edge = smoothstep(0.93, 0.975, vUv.x) * (1.0 - smoothstep(0.985, 1.0, vUv.x)) + smoothstep(0.94, 0.98, vUv.y) * smoothstep(0.6, 0.95, vUv.x) * 0.7;
   float foot = smoothstep(0.0, 0.06, vUv.y);
   float l = min(1.0, edge) * foot * uLevel * clearOfHim();
   gl_FragColor = vec4(vec3(1.4, 1.32, 1.15) * l, 0.12 * l);
@@ -619,6 +664,7 @@ const uniformsOf = (o: THREE.Object3D): Record<string, THREE.IUniform> => ((o as
 const maker: PartMaker = {
   key(s: Shape): string | null {
     const kind = kindOf(s)
+    if (kind === 'bat') return 'bat'
     if (kind === 'ring' || kind === 'click') return `ring:${hashed(s.w)}:${hashed(s.h)}:${hashed(s.r ?? 0)}`
     if (kind === 'drum' || kind === 'glass' || kind === 'smear') return kind
     if (kind === 'wing') return `wing:${s.id}`
@@ -632,12 +678,15 @@ const maker: PartMaker = {
     const v = s.v ?? []
     const u = uniformsOf(o)
     const kind = kindOf(s)
-    if (kind === 'ring' || kind === 'click') {
+    if (kind === 'ring' || kind === 'click' || kind === 'bat') {
       u.uLevel!.value = v[0] ?? 0
       u.uSpread!.value = v[1] ?? 0
       u.uWide!.value = v[2] ?? 1
       u.uHot!.value = v[3] ?? 0
       u.uHigh!.value = v[4] ?? 0
+      u.uSoft!.value = v[5] ?? 0
+      // The click's light lies on the flipper and the floor round it for its few frames.
+      if (kind === 'click' && (v[0] ?? 0) > 0) ctx.light({ x: s.x + s.w / 2, y: s.y + s.h / 2, z: s.z0 + 0.4 * BALL, colour: [1, 0.72, 0.38], power: 2.2 * v[0]!, reach: 2.4 * BALL })
     } else if (kind === 'wing') {
       u.uLevel!.value = v[0] ?? 0
       ;(u.uAt!.value as THREE.Vector3).set(v[1] ?? 0, v[3] ?? BALL, v[2] ?? BALL)
