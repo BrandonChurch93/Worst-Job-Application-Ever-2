@@ -9,7 +9,7 @@ import { GRID, exact } from '../src/scenes/fight/clock'
 import { MACHINE_CARRY, PART, burstsAfter, burstsAt, farAfter, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
-import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+import { PIECE_OLD, STONE_KEY, makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
 import { CRACK_SETS, cracksAt, makeCracks } from '../src/scenes/fight/kit/wreck-cracks'
 
 await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
@@ -484,5 +484,26 @@ describe('the cracks of light in the floor', () => {
       expect(shown('48.4')).toEqual([false, false])
       expect(shown(BORDER)).toEqual([false, false])
     } finally { setFilmFrame(null); w.dispose() }
+  })
+})
+
+describe('the beam\'s light on the thrown stone', () => {
+  const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+  const keys = (o: THREE.Object3D): string[] => { const out = new Set<string>(); o.traverse((x) => { const m = (x as THREE.Mesh).material; for (const one of Array.isArray(m) ? m : m ? [m] : []) if ((one as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) out.add(one.customProgramCacheKey()) }); return [...out] }
+  it('is the old film\'s unless asked, and from the side under the last beam: the thrown stone\'s own stuff alone is changed, under a name of its own', () => {
+    const old = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' }), side = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    try {
+      expect(lastBeam().stone).toBe('side')
+      expect(keys(old.object).some((k) => k.includes(STONE_KEY))).toBe(false)
+      const lit = keys(old.object).filter((k) => k.includes('wound-beam'))
+      expect(lit.length).toBeGreaterThan(0)
+      // Every stuff the old film lights by the beam is lit from the side, and no other.
+      expect(keys(side.object).filter((k) => k.includes(STONE_KEY)).sort()).toEqual(lit.map((k) => k + STONE_KEY).sort())
+      expect(keys(side.object).filter((k) => !k.includes(STONE_KEY)).sort()).toEqual(keys(old.object).filter((k) => !k.includes('wound-beam')).sort())
+      // The broken pieces' own stuff: the old film's two lines stand in the old body and in none of the other's.
+      const pieces = (o: THREE.Object3D): number => { const out = new Set<THREE.Material>(); o.traverse((x) => { const m = (x as THREE.Mesh).material; for (const one of Array.isArray(m) ? m : m ? [m] : []) if ((one as THREE.ShaderMaterial).isShaderMaterial && PIECE_OLD.every((line) => (one as THREE.ShaderMaterial).fragmentShader.includes(line))) out.add(one) }); return out.size }
+      expect(pieces(old.object)).toBeGreaterThan(0)
+      expect(pieces(side.object)).toBe(0)
+    } finally { setFilmFrame(null); old.dispose(); side.dispose() }
   })
 })
