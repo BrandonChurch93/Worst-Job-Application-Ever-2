@@ -209,8 +209,9 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  rampSnap: the Office drain's ramp snapping up under him on rampThrow (off: the ramp stands still);
  *  runs into on houseSlam shuddering and standing (off: it stands still); wingsTorn: the revolving door's wings on the lens's side of the post torn
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
+ *  houseDoorOpens: the firehouse's shut door seen on its way up before it bangs open on houseDoors (off: it is up at once on houseDoors);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1077,6 +1078,11 @@ export const HOUSE = {
   // only on its last blow is its skew from the landing, a little deeper after each blow.)
   // Seconds it stands flung up after the kick before it comes down to where it hangs, and the seconds that takes (the old door's own).
   flung: 1.4, back: 1.2,
+  // T111 b (7:07 AM): THE DOOR IS SEEN OPENING. Shut on the sill it stood shut up to the frame before houseDoors and was at its top on that frame:
+  // one picture shut, the next open. Now it is on its way up before the bang: `opens` is the share of its travel it stands raised on houseDoors'
+  // own frame, on the frame before it, and on the one before that; never before the name `alarm` (his blow on the sign over its mouth: what sets it
+  // off). From the frame after houseDoors it is flung to its top and rattles as before. Switch houseDoorOpens (off: up at once on houseDoors).
+  alarm: 'signHit', opens: [0.8, 0.45, 0.12],
   // Pixels the leaf's middle sections buckle into the bay at a blow (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
   // line, not as a leaf that bows or jumps), and each section's share of the bow, from the sill up.
   bow: 13, shares: [0.35, 0.8, 1, 0.8, 0.35]
@@ -1176,6 +1182,7 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       }
     }
   }
+  const shut = raise
   if (has('houseDoors') && n >= at('houseDoors')) {
     // The doors bang open once: the leaf is flung right up, rattles, and comes back to where it hangs.
     const s = secondsSince('houseDoors', n)
@@ -1183,6 +1190,17 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
     lean = 0
     if (s < H.flung) { raise = 1 + H.bounce * Math.exp(-H.die * s) * Math.cos(H.beat * s); rattle = shudder(s) }
     else { raise = 1 + (HANGS - 1) * smooth((s - H.flung) / H.back); rattle = 0 }
+  }
+  if (KIT_SWITCH.houseDoorOpens && has('houseDoors')) {
+    // On its way up: the frames up to the bang's own, counted back from it, no earlier than the alarm.
+    const back = Math.round(at('houseDoors') - n)
+    const first = has(H.alarm) ? Math.min(at(H.alarm), at('houseDoors')) : at('houseDoors')
+    if (back >= 0 && back < H.opens.length && n >= first) {
+      raise = Math.max(Math.min(shut, HANGS), H.opens[back]!)
+      skew = 0
+      lean = 0
+      rattle = Math.max(rattle, H.tremble)
+    }
   }
   return { raise, rattle, skew, lean }
 }
