@@ -1,0 +1,203 @@
+diff --git a/pipeline/change002/shell-film-captions-960x540.json b/pipeline/change002/shell-film-captions-960x540.json
+--- a/pipeline/change002/shell-film-captions-960x540.json
++++ b/pipeline/change002/shell-film-captions-960x540.json
+@@ -818,7 +818,9 @@
+   "holes": {
+     "what": "a frame of the film on which the arrow stands in front of a phrase's panel has its own picture: the phrase's with the shape of the arrow's solid parts cut out, laid on that frame in the phrase's place; box is where the arrow was looked for and pixels how many of the panel's it took, both in pixels of the picture",
+     "looked": "172 frames of 2 phrases, frames 8516 to 8810 only; the arrow's box was at a panel's on 90, drawn at the draft tier with the web assets",
+-    "frames": []
++    "frames": [],
++    "words": "no hole reaches a letter: the box of the panel's words, the panel without its padding, stays whole; spared is how many pixels of a frame's hole lay inside it and were left solid",
++    "spared": []
+   },
+   "pictures": [
+     "out/work/captions-960x540/000-marketing.stroll.0-0.png",
+diff --git a/pipeline/change002/shell-film-captions.json b/pipeline/change002/shell-film-captions.json
+--- a/pipeline/change002/shell-film-captions.json
++++ b/pipeline/change002/shell-film-captions.json
+@@ -818,7 +818,9 @@
+   "holes": {
+     "what": "a frame of the film on which the arrow stands in front of a phrase's panel has its own picture: the phrase's with the shape of the arrow's solid parts cut out, laid on that frame in the phrase's place; box is where the arrow was looked for and pixels how many of the panel's it took, both in pixels of the picture",
+     "looked": "not looked for",
+-    "frames": []
++    "frames": [],
++    "words": "no hole reaches a letter: the box of the panel's words, the panel without its padding, stays whole; spared is how many pixels of a frame's hole lay inside it and were left solid",
++    "spared": []
+   },
+   "pictures": [
+     "out/work/captions/000-marketing.stroll.0-0.png",
+diff --git a/pipeline/change002/shell-film-captions.mjs b/pipeline/change002/shell-film-captions.mjs
+--- a/pipeline/change002/shell-film-captions.mjs
++++ b/pipeline/change002/shell-film-captions.mjs
+@@ -51,6 +51,7 @@
+ const metrics = await load('/src/shell/metrics.ts')
+ const said = await load('/src/ui/said.ts')
+ const hole = await load('/src/ui/hole.ts')
++const holeWords = await load('/src/ui/hole-words.ts')
+ const settled = readJson(at('content', 'narration.json'))
+ const drafts = fs.existsSync(at('content', 'narration-drafts.json')) ? readJson(at('content', 'narration-drafts.json')).film ?? {} : {}
+ const script = { ...settled, film: { ...settled.film, ...Object.fromEntries(Object.entries(drafts).filter(([beat, ls]) => ls.length && !(settled.film[beat]?.length))) } }
+@@ -163,6 +164,7 @@
+ const span = typeof a.holes === 'string' ? /^(\d+)-(\d+)$/.exec(a.holes) : null
+ if (typeof a.holes === 'string' && !span) stop('--holes is a first and a last frame of the film, as in 8685-8745')
+ const looked = { phrases: 0, frames: 0, met: 0 }
++const sparedSeen = []
+ if (!a['no-holes'] && list.length) {
+   const format = Object.values(c.formats).find((f) => f.width === SIZE.width && f.height === SIZE.height)
+   if (!format) stop(`no format of the film is ${SIZE.width} by ${SIZE.height}: give --no-holes`)
+@@ -198,20 +200,26 @@
+         if (!got) continue
+         const cover = Buffer.from(got.cover, 'base64')
+         const data = Buffer.from(whole.data)
++        const words = holeWords.wordsBox({ x: x.panel.box[0], y: x.panel.box[1], width: x.panel.box[2], height: x.panel.box[3] }, 1 / k)
+         let cut = 0
++        let spared = 0
+         for (let y = 0; y < got.height; y++) {
+           for (let u = 0; u < got.width; u++) {
+             const j = ((got.y + y) * SIZE.width + got.x + u) * 4 + 3
+-            const solid = hole.holeAlpha(data[j], cover[y * got.width + u])
++            const open = hole.holeAlpha(data[j], cover[y * got.width + u])
++            const kept = open !== data[j] && holeWords.inWords(got.x + u, got.y + y, words)
++            if (kept) spared++
++            const solid = kept ? data[j] : open
+             if (solid !== data[j]) cut++
+             data[j] = solid
+           }
+         }
++        if (spared) sparedSeen.push({ key: x.key, phrase: x.phrase, frame, spared })
+         if (!cut) continue
+         const stem = path.join(work, `${String(i).padStart(3, '0')}-${x.key}-${x.phrase}`)
+         await sharp(data, { raw: { width: SIZE.width, height: SIZE.height, channels: 4 } }).png().toFile(`${stem}-hole-${frame}.png`)
+         if (a.frames) fs.writeFileSync(`${stem}-frame-${frame}.png`, await readCanvas(session.page))
+-        holes.push({ phrase: i, key: x.key, frame, file: path.relative(at(), `${stem}-hole-${frame}.png`), box: [got.x, got.y, got.width, got.height], pixels: cut })
++        holes.push({ phrase: i, key: x.key, frame, file: path.relative(at(), `${stem}-hole-${frame}.png`), box: [got.x, got.y, got.width, got.height], pixels: cut, spared })
+       }
+     }
+     if (session.problems.length) console.log(`captions: the film's page said: ${session.problems.join('; ')}`)
+@@ -231,7 +239,9 @@
+   holes: {
+     what: 'a frame of the film on which the arrow stands in front of a phrase\'s panel has its own picture: the phrase\'s with the shape of the arrow\'s solid parts cut out, laid on that frame in the phrase\'s place; box is where the arrow was looked for and pixels how many of the panel\'s it took, both in pixels of the picture',
+     looked: a['no-holes'] ? 'not looked for' : `${looked.frames} frames of ${looked.phrases} phrases${span ? `, frames ${span[1]} to ${span[2]} only` : ''}; the arrow's box was at a panel's on ${looked.met}, drawn at the ${tier} tier with the ${assets} assets`,
+-    frames: holes
++    frames: holes,
++    words: holeWords.WORDS_WHOLE,
++    spared: holeWords.sparedCaptions(sparedSeen, SIZE.width)
+   },
+   pictures, filter, filterUse: `ffmpeg -i FILM -i each of pictures in order -filter_complex FILTER -map [v${pictures.length}] -map 0:a? ...; n is the frame of the film`
+ }
+@@ -256,3 +266,7 @@
+ for (const x of list) console.log(`  frames ${x.first} to ${x.last}${x.draft ? ' (draft)' : ''}, ${x.page}, box ${x.panel.box.join(' ')}: ${x.words}`)
+ for (const x of notShown) console.log(`captions: NOT SHOWN: "${x.words}" of ${x.key}: ${x.held ? x.held : x.over ? `it would stand over a phrase of ${x.over}` : `the cut list has no mark ${x.mark} for it`}`)
+ console.log(a['no-holes'] ? 'captions: holes not looked for' : `captions: holes: ${record.holes.looked}; ${holes.length} frames have their own picture${holes.length ? `: ${[...new Set(holes.map((h) => h.key))].join(', ')}, frames ${holes[0].frame} to ${holes[holes.length - 1].frame}` : ''}`)
++if (!a['no-holes']) {
++  if (!record.holes.spared.length) console.log('captions: spared: no hole lay in a words\' box')
++  for (const s of record.holes.spared) console.log(`captions: spared: ${s.key} phrase ${s.phrase}: ${s.frames} frames, ${s.first} to ${s.last}, most ${s.most} px on ${s.mostOn}${s.standsOnHim ? ': STANDS ON HIM, to be moved, not cut' : ''}`)
++}
+diff --git a/src/ui/hole-words.ts b/src/ui/hole-words.ts
+new file mode 100644
+--- /dev/null
++++ b/src/ui/hole-words.ts
+@@ -0,0 +1,32 @@
++// No hole of the film's caption reaches a letter: the box of the panel's words, the panel without its padding, stays whole,
++// and a hole is cut only in the panel's margin and its shade. Read by the captions tool of the film only.
++import { CAPTION } from './said'
++import type { PanelBox } from './hole'
++
++export const WORDS_WHOLE = 'no hole reaches a letter: the box of the panel\'s words, the panel without its padding, stays whole; spared is how many pixels of a frame\'s hole lay inside it and were left solid'
++
++// The words' box of a panel, in whole pixels of a picture `scale` times the page, rounded outward so that no letter's edge is left out.
++export const wordsBox = (panel: PanelBox, scale: number): PanelBox => {
++  const x = Math.floor(panel.x + CAPTION.padX * scale)
++  const y = Math.floor(panel.y + CAPTION.padY * scale)
++  const right = Math.ceil(panel.x + panel.width - CAPTION.padX * scale)
++  const low = Math.ceil(panel.y + panel.height - CAPTION.padY * scale)
++  return { x, y, width: Math.max(0, right - x), height: Math.max(0, low - y) }
++}
++
++export const inWords = (x: number, y: number, words: PanelBox): boolean => x >= words.x && x < words.x + words.width && y >= words.y && y < words.y + words.height
++
++// Above this many spared pixels on one frame, counted on a picture 960 wide, a caption is named as standing on the arrow: to be moved, not cut.
++export const SPARED_BAR = 40
++export interface Spared { key: string; phrase: number; frame: number; spared: number }
++export interface SparedCaption { key: string; phrase: number; frames: number; first: number; last: number; most: number; mostOn: number; standsOnHim: boolean }
++
++export const sparedCaptions = (seen: Spared[], wide: number): SparedCaption[] => {
++  const bar = SPARED_BAR * (wide / 960) ** 2
++  const by = new Map<string, Spared[]>()
++  for (const s of seen) if (s.spared > 0) by.set(`${s.key} ${s.phrase}`, [...(by.get(`${s.key} ${s.phrase}`) ?? []), s])
++  return [...by.values()].map((of) => {
++    const top = of.reduce((p, q) => (q.spared > p.spared ? q : p))
++    return { key: of[0].key, phrase: of[0].phrase, frames: of.length, first: of[0].frame, last: of[of.length - 1].frame, most: top.spared, mostOn: top.frame, standsOnHim: top.spared > bar }
++  })
++}
+diff --git a/tests/b-shell-hole-words.test.ts b/tests/b-shell-hole-words.test.ts
+new file mode 100644
+--- /dev/null
++++ b/tests/b-shell-hole-words.test.ts
+@@ -0,0 +1,66 @@
++import { readdirSync, readFileSync } from 'node:fs'
++import path from 'node:path'
++import { describe, expect, it } from 'vitest'
++import { holeAlpha } from '../src/ui/hole'
++import { inWords, SPARED_BAR, sparedCaptions, wordsBox } from '../src/ui/hole-words'
++import { CAPTION } from '../src/ui/said'
++
++// The panel of "They turn back." in the film's low place of the boss page, as the kept lists have it at 1920 wide and at 960 wide.
++const FULL = { x: 828.4, y: 981, width: 263.2, height: 63 }
++const HALF = { x: 414.2, y: 490.5, width: 131.6, height: 31.5 }
++const src = path.resolve(__dirname, '../src')
++const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith('.ts') ? [path.join(dir, e.name)] : []))
++
++describe('no hole of the film\'s caption reaches a letter', () => {
++  it('takes the words\' box as the panel without its padding, in whole pixels of the picture, rounded outward', () => {
++    expect(wordsBox(FULL, 1)).toEqual({ x: 862, y: 995, width: 196, height: 35 })
++    expect(wordsBox(HALF, 0.5)).toEqual({ x: 431, y: 497, width: 98, height: 18 })
++    expect(wordsBox({ x: 10, y: 10, width: 2 * CAPTION.padX, height: 2 * CAPTION.padY }, 1)).toEqual({ x: 44, y: 24, width: 0, height: 0 })
++  })
++
++  it('counts a pixel as the words\' from the box\'s first to its last, and none beside it', () => {
++    const w = wordsBox(HALF, 0.5)
++    expect(inWords(431, 497, w)).toBe(true)
++    expect(inWords(528, 514, w)).toBe(true)
++    expect(inWords(430, 500, w)).toBe(false)
++    expect(inWords(529, 500, w)).toBe(false)
++    expect(inWords(480, 496, w)).toBe(false)
++    expect(inWords(480, 515, w)).toBe(false)
++  })
++
++  it('leaves a covered pixel of the words\' box as solid as it was and opens one in the margin, as the tool lays it', () => {
++    const w = wordsBox(HALF, 0.5)
++    const laid = (x: number, y: number, alpha: number, cover: number): number => {
++      const open = holeAlpha(alpha, cover)
++      return open !== alpha && inWords(x, y, w) ? alpha : open
++    }
++    expect(laid(480, 505, 247, 255)).toBe(247)
++    expect(laid(420, 505, 247, 255)).toBe(0)
++    expect(laid(480, 493, 247, 128)).toBe(123)
++    expect(laid(480, 505, 247, 0)).toBe(247)
++  })
++
++  it('names a caption as standing on the arrow when one frame of it spares more than the bar, counted at 960 wide', () => {
++    const seen = [
++      { key: 'a', phrase: 0, frame: 10, spared: 14 },
++      { key: 'a', phrase: 0, frame: 11, spared: 41 },
++      { key: 'a', phrase: 0, frame: 12, spared: 0 },
++      { key: 'b', phrase: 1, frame: 30, spared: 40 }
++    ]
++    expect(SPARED_BAR).toBe(40)
++    expect(sparedCaptions(seen, 960)).toEqual([
++      { key: 'a', phrase: 0, frames: 2, first: 10, last: 11, most: 41, mostOn: 11, standsOnHim: true },
++      { key: 'b', phrase: 1, frames: 1, first: 30, last: 30, most: 40, mostOn: 30, standsOnHim: false }
++    ])
++    expect(sparedCaptions(seen, 1920).map((s) => s.standsOnHim)).toEqual([false, false])
++    expect(sparedCaptions([], 960)).toEqual([])
++  })
++
++  it('is read by the film\'s captions tool alone: the tool leaves the words\' box whole and no file of the site takes it in', () => {
++    const tool = readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions.mjs'), 'utf8')
++    expect(tool).toContain('/src/ui/hole-words.ts')
++    expect(tool).toContain('holeWords.inWords(got.x + u, got.y + y, words)')
++    expect(tool).toContain('holeWords.sparedCaptions(sparedSeen, SIZE.width)')
++    for (const file of files(src)) if (!file.endsWith('hole-words.ts')) expect(readFileSync(file, 'utf8'), file).not.toContain('hole-words')
++  })
++})

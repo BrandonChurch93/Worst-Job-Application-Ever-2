@@ -1,0 +1,1067 @@
+diff --git a/content/film-screen.json b/content/film-screen.json
+new file mode 100644
+--- /dev/null
++++ b/content/film-screen.json
+@@ -0,0 +1,300 @@
++{
++  "about": "The words on screen of the film, kept apart from the text for the voice. Film only: the captions tool (pipeline/change002/shell-film-captions.mjs) alone reads this file; the live site shows a line by the phrases of its voice text in content/narration.json. The words are the thirteen approved texts of script version 20 without their bracketed tags; where the voice text of line 2 or line B1 ends in an exclamation mark the screen keeps the full stop; line 7 keeps one exclamation mark.",
++  "times": "Each phrase stands where its voice is heard in the film: seconds and until count from the line's first frame in the film, and are of the held take as the film's lay of December 2 places it, measured from the sound by the sound helper (lay a4eee659-wait): heard is 40 dB or less under the line's loudest 10 ms, a break is 0.15 s or more under that. A phrase begins with the frame its first sound falls in and breaks where the voice breaks. A phrase that would stand in two rows on screen is cut once more at the longest gap between words of the laid recording, whatever that gap's length, and says so in cut. The first phrases of line 8 keep the cuts the film had before, each begun on its heard word, since one joined panel would hide words of the Decision page while the lens pushes in under it; they say so in cut. They are stand-in times: the real takes' marks replace them when the takes come.",
++  "voice": "voice says what is heard under a phrase: approved words (the take says the words shown), older words (the held take says an older text of the same sentence, so the phrase is timed to the heard span of that sentence), no voice (shown on a mark of the film with nothing spoken under it). marked holds the approved texts no take is laid for: each stands on a mark of the cut list inside the beat its key begins with, from the mark (begins) or up to the frame before it (ends), its phrases timed as pace says. A marked line with held is not shown, and held says why.",
++  "lines": {
++    "marketing.stroll.0": {
++      "line": "1",
++      "phrases": [
++        {
++          "words": "Ahh. Here we have another job applicant,",
++          "seconds": 0.165,
++          "until": 2.7317,
++          "voice": "approved words",
++          "cut": "the voice stops for 0.14 s after applicant (8.2 frames), the longest gap between words up to the break after rent"
++        },
++        {
++          "words": "desperately hoping to pay their rent.",
++          "seconds": 2.8683,
++          "until": 4.51,
++          "voice": "approved words"
++        },
++        {
++          "words": "Poor fool.",
++          "seconds": 4.7067,
++          "until": 5.4317,
++          "voice": "approved words"
++        },
++        {
++          "words": "They must have forgotten it is 2026.",
++          "seconds": 5.64,
++          "until": 7.7017,
++          "voice": "approved words"
++        }
++      ]
++    },
++    "step1.firstName.0": {
++      "line": "2",
++      "phrases": [
++        {
++          "words": "The application has sensed a candidate.",
++          "seconds": 0.0217,
++          "until": 2.6867,
++          "voice": "approved words"
++        },
++        {
++          "words": "ATS systems activate.",
++          "seconds": 2.9,
++          "until": 4.4567,
++          "voice": "older words"
++        }
++      ]
++    },
++    "step1.shredded.0": {
++      "line": "3",
++      "phrases": [
++        {
++          "words": "No need to worry about the shredded resume.",
++          "seconds": 0.02,
++          "until": 3.0667,
++          "voice": "older words"
++        },
++        {
++          "words": "It will need to be completely retyped anyway.",
++          "seconds": 3.2833,
++          "until": 5.925,
++          "voice": "older words"
++        }
++      ]
++    },
++    "step2.crank.0": {
++      "line": "4a",
++      "phrases": [],
++      "note": "not one of the thirteen approved texts: parked with Step 2"
++    },
++    "step2.crank.1": {
++      "line": "4b",
++      "phrases": [],
++      "note": "not one of the thirteen approved texts: parked with Step 2"
++    },
++    "pinball.seal.0": {
++      "line": "5",
++      "phrases": [
++        {
++          "words": "The applicant must perform an assessment before continuing.",
++          "seconds": 0.0217,
++          "until": 4.0417,
++          "voice": "older words"
++        }
++      ]
++    },
++    "boss.verify.0": {
++      "line": "6",
++      "unvoiced": [
++        "Still foggy from the assessment, the applicant carries on."
++      ],
++      "phrases": [
++        {
++          "words": "They declare themselves human.",
++          "seconds": 0.02,
++          "until": 1.79,
++          "voice": "approved words"
++        },
++        {
++          "words": "Security flags this as unusual activity.",
++          "seconds": 2.005,
++          "until": 4.27,
++          "voice": "older words"
++        }
++      ],
++      "note": "the held take lacks the first sentence, so it is not shown"
++    },
++    "boss.unfold.0": {
++      "line": "none",
++      "phrases": [],
++      "note": "the older text of this place is not one of the thirteen and is not laid; line B1 stands on its own mark, see marked"
++    },
++    "boss.unfold.1": {
++      "line": "7",
++      "unvoiced": [
++        "The applicant has nothing left.",
++        "They consider closing the Chrome tab."
++      ],
++      "phrases": [
++        {
++          "words": "But then they remember their...",
++          "seconds": 0,
++          "until": 1.793,
++          "voice": "approved words",
++          "note": "the four heard words, But then they remember, from the line's first frame to the end of the laid piece"
++        },
++        {
++          "words": "STUDENT LOANS!",
++          "mark": "power-up",
++          "frames": 64,
++          "voice": "no voice",
++          "note": "from the first frame of the power-up for 64 frames; the stand-in has no voice under it"
++        }
++      ]
++    },
++    "boss.unfold.2": {
++      "line": "none",
++      "phrases": [],
++      "note": "not one of the thirteen approved texts, and not laid"
++    },
++    "boss.finish.0": {
++      "line": "S",
++      "laid": {
++        "before": "finish-fire",
++        "seconds": 4.015
++      },
++      "phrases": [
++        {
++          "words": "I have",
++          "seconds": 0.0667,
++          "voice": "approved words"
++        },
++        {
++          "words": "I have ten years",
++          "seconds": 0.66,
++          "voice": "older words",
++          "note": "the held take says five years; the start is the sound index's, the words run on"
++        },
++        {
++          "words": "I have ten years of experience",
++          "seconds": 1.3,
++          "voice": "approved words",
++          "note": "the start is the sound index's, the words run on; the panel leaves when the camera's rise begins, as before"
++        }
++      ]
++    },
++    "decision.letter.0": {
++      "line": "8",
++      "phrases": [
++        {
++          "words": "After careful consideration,",
++          "seconds": 0.0233,
++          "until": 1.675,
++          "voice": "approved words",
++          "cut": "kept as the film cut it before: joined to the next, the panel would hide words of the page that the lens pushes under it; the gap after consideration is 4.6 frames"
++        },
++        {
++          "words": "the company",
++          "seconds": 1.7517,
++          "until": 2.4433,
++          "voice": "approved words",
++          "cut": "kept as the film cut it before, for the same reason; the gap after company is 3.9 frames"
++        },
++        {
++          "words": "has decided",
++          "seconds": 2.5083,
++          "until": 3.5183,
++          "voice": "approved words",
++          "cut": "the half before with would still stand in two rows; its longest gap between words is 4.7 frames, after decided"
++        },
++        {
++          "words": "to move forward",
++          "seconds": 3.5967,
++          "until": 4.7717,
++          "voice": "approved words",
++          "cut": "the voice has no break of 0.15 s in this line; its longest gap between words is 5.0 frames, after forward"
++        },
++        {
++          "words": "with other candidates.",
++          "seconds": 4.855,
++          "until": 6.0483,
++          "voice": "approved words"
++        }
++      ]
++    },
++    "decision.reset.0": {
++      "line": "9",
++      "phrases": [
++        {
++          "words": "On to the next application.",
++          "seconds": 0.02,
++          "until": 1.3333,
++          "voice": "approved words"
++        }
++      ]
++    }
++  },
++  "pace": {
++    "what": "The four approved texts no take is laid for (N1, N3, N4, B1) are shown without a voice, for the review film of December 3 alone. With no recording there are no word times: each is cut at its own sentence and clause ends and timed at the narrator's pace as measured on the laid takes that say the approved words: 311 characters, spaces counted, heard over 1134.3 frames in seven stretches of lines 1, 2, 6, 8 and 9, which is 16.45 characters a second. Between two phrases of one sentence the screen is clear for 0.1 s; the two gaps measured at a comma of those takes are 0.14 s and 0.08 s. The second phrase of N1 alone is off that pace: it ends 32 frames before the press on Apply, at 20.1 characters a second, so that the arrow does not pass under its panel. A draft departure from the rule that a phrase starts on its heard word, for these four alone.",
++    "charactersASecond": 16.45,
++    "clauseGapSeconds": 0.1
++  },
++  "marked": [
++    {
++      "line": "N1",
++      "key": "marketing.apply.N1",
++      "ends": "button-press",
++      "early": 0.5333,
++      "phrases": [
++        {
++          "words": "The position is only entry level,",
++          "seconds": 0.0,
++          "until": 2.0061,
++          "voice": "no voice"
++        },
++        {
++          "words": "but requires at least five years of experience.",
++          "seconds": 2.1061,
++          "until": 4.4333,
++          "voice": "no voice",
++          "note": "ended early: 20.1 characters a second, off the pace"
++        }
++      ],
++      "note": "ends 32 frames before the press on Apply, so that the arrow on its way to the button does not pass under the panel (the Builder, December 2, 9:03 PM MT)"
++    },
++    {
++      "line": "N3",
++      "key": "step1.email.N3",
++      "begins": "slab-drop",
++      "place": "step1.keys",
++      "phrases": [
++        {
++          "words": "Attention to detail was listed under required skills.",
++          "seconds": 0.0,
++          "until": 3.2219,
++          "voice": "no voice"
++        }
++      ],
++      "note": "from the frame the INVALID EMAIL slab lands, at the place over the keyboard (the Builder, December 2, 9:03 PM MT)"
++    },
++    {
++      "line": "N4",
++      "key": "step1.tug.N4",
++      "begins": "arms-out",
++      "phrases": [
++        {
++          "words": "The applicant is fighting for a document",
++          "seconds": 0.0,
++          "until": 2.4316,
++          "voice": "no voice"
++        },
++        {
++          "words": "that no human will ever read.",
++          "seconds": 2.5316,
++          "until": 4.2945,
++          "voice": "no voice"
++        }
++      ],
++      "note": "from the frame the shredder's arms come out for the tug of war"
++    },
++    {
++      "line": "B1",
++      "key": "boss.unfold.B1",
++      "begins": "arena-split",
++      "phrases": [
++        {
++          "words": "Two-factor authentication engages.",
++          "seconds": 0.0,
++          "until": 2.0669,
++          "voice": "no voice"
++        }
++      ],
++      "note": "from the frame the page breaks open; the full stop of row 95"
++    }
++  ]
++}
+diff --git a/src/ui/shown.ts b/src/ui/shown.ts
+new file mode 100644
+--- /dev/null
++++ b/src/ui/shown.ts
+@@ -0,0 +1,90 @@
++// The words on screen of the film, kept apart from the text for the voice: content/film-screen.json, read by the film's captions tool alone.
++// The live site does not read it: there a line is shown by the phrases of its voice text.
++// A film line with an entry is shown by the phrases of that entry and not by its voice text; an empty list shows nothing of the line.
++// A phrase begins in the frame its `seconds` after the line's first frame fall in, or on the frame of its mark of the cut list where it names one.
++// It ends after its own frames, or with the frame its `until` falls in, or where the next begins, or on the last frame the line had.
++// A line with `laid` is not counted from the frame the film's list gives it: its take ends on the frame before that mark, so it begins the take's length before it.
++// A line that builds on marks (the shout) keeps its steps: each phrase of its entry holds all the words said up to that step.
++// A line under `marked` is one no take is laid for: it is no line of the film's list and is shown on a mark of the cut list, see markedCaptions.
++export interface ScreenPhrase { words: string; seconds?: number; until?: number; mark?: string; frames?: number; voice: string; cut?: string; note?: string }
++export interface ScreenLine { line: string; laid?: { before: string; seconds: number }; phrases: ScreenPhrase[]; unvoiced?: string[]; note?: string }
++export interface MarkedLine { line: string; key: string; begins?: string; ends?: string; early?: number; place?: string; held?: string; phrases: ScreenPhrase[]; note?: string }
++export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[] }
++export interface Mark { name: string; frame: number; listFrame?: number; beat?: string }
++export interface MarkedCaption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; voice: string; place?: string }
++interface Caption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; step?: { k: number; n: number }; whole?: string; voice?: string }
++
++// How far past a frame's first instant, in frames, a time may lie and still be taken as that frame: the cut list and the screen file write seconds to four places.
++export const MARK_SLACK = 0.01
++// The first frame that begins at or after a mark of the cut list.
++export const markFrame = (seconds: number, fps: number): number => Math.ceil(seconds * fps - MARK_SLACK)
++// The frame a time falls in.
++export const frameOf = (seconds: number, fps: number): number => Math.floor(seconds * fps + MARK_SLACK)
++
++// The captions of the film with every line that has an entry in the screen file shown by that entry. `marks`: the cut list's, each with the first frame at or after it
++// and the frame the list itself gives it. A phrase whose mark the film does not have is not shown and is given back in `missing`.
++export function screenCaptions<C extends Caption>(caps: C[], lines: { id: string; frame: number }[], fps: number, file: ScreenFile, marks: Mark[] = [], missing: { key: string; words: string; mark: string }[] = []): C[] {
++  const out: C[] = []
++  const done = new Set<string>()
++  for (const cap of caps) {
++    const entry = file.lines[cap.key]
++    const at = lines.find((l) => l.id === cap.id)
++    if (!entry || !at) {
++      out.push(cap)
++      continue
++    }
++    if (done.has(cap.id)) continue
++    done.add(cap.id)
++    const end = Math.max(...caps.filter((c) => c.id === cap.id).map((c) => c.last))
++    const before = entry.laid ? marks.find((m) => m.name === entry.laid!.before && m.frame >= at.frame) : undefined
++    const base = entry.laid ? (before ? (before.listFrame ?? before.frame) - markFrame(entry.laid.seconds, fps) : null) : at.frame
++    const firsts = entry.phrases.map((p) => {
++      if (base === null) return null
++      if (p.mark !== undefined) return marks.find((m) => m.name === p.mark && m.frame >= base)?.frame ?? null
++      if (p.seconds === undefined) throw new Error(`"${p.words}" of ${cap.key} has neither seconds nor a mark to begin on`)
++      return base + frameOf(p.seconds, fps)
++    })
++    entry.phrases.forEach((p, k) => {
++      const first = firsts[k]
++      if (first === null || first === undefined || base === null) {
++        missing.push({ key: cap.key, words: p.words, mark: p.mark ?? entry.laid?.before ?? '' })
++        return
++      }
++      const next = firsts.slice(k + 1).find((f) => f !== null)
++      const own = p.frames !== undefined ? first + p.frames : p.until !== undefined ? base + markFrame(p.until, fps) : end + 1
++      const last = Math.min(own, next ?? Infinity) - 1
++      if (last < first) return
++      const built = cap.step ? { step: { k, n: entry.phrases.length }, whole: entry.phrases[entry.phrases.length - 1]!.words } : {}
++      out.push({ ...cap, phrase: k, words: p.words, first, last, voice: p.voice, ...built })
++    })
++  }
++  return out
++}
++
++// The lines of the screen file that no take is laid for stand on a mark of the cut list, the one of that name inside the beat their key begins with:
++// a line that `begins` on it counts its seconds from the mark's frame, a line that `ends` on it has its last phrase end on the frame before the mark,
++// or `early` seconds before that.
++// A line whose mark the film does not have, or that would begin before the film, is not shown and is given back in `missing`;
++// so is one that would stand on a frame a phrase of `spoken` stands on, with the key of that line in `over`, and one the file holds back, with its `held` saying why.
++export function markedCaptions(file: ScreenFile, fps: number, marks: Mark[], missing: { key: string; words: string; mark: string; over?: string; held?: string }[] = [], spoken: { key: string; first: number; last: number }[] = []): MarkedCaption[] {
++  const out: MarkedCaption[] = []
++  for (const l of file.marked ?? []) {
++    const name = l.begins ?? l.ends ?? ''
++    if (l.held !== undefined) {
++      for (const p of l.phrases) missing.push({ key: l.key, words: p.words, mark: name, held: l.held })
++      continue
++    }
++    const mark = marks.find((m) => m.name === name && m.beat === l.key.slice(0, l.key.lastIndexOf('.')))
++    const until = l.phrases[l.phrases.length - 1]?.until
++    const base = !mark || until === undefined ? null : l.ends !== undefined ? mark.frame - Math.round((l.early ?? 0) * fps) - markFrame(until, fps) : mark.frame
++    if (base === null || base < 0 || l.phrases.some((p) => p.seconds === undefined || p.until === undefined)) {
++      for (const p of l.phrases) missing.push({ key: l.key, words: p.words, mark: name })
++      continue
++    }
++    const caps = l.phrases.map((p, k) => ({ id: `line.${l.key}`, key: l.key, phrase: k, words: p.words, first: base + frameOf(p.seconds!, fps), last: base + markFrame(p.until!, fps) - 1, draft: false, loud: false, voice: p.voice, ...(l.place !== undefined ? { place: l.place } : {}) }))
++    const over = spoken.find((s) => caps.some((c) => c.first <= s.last && s.first <= c.last))
++    if (over) for (const p of l.phrases) missing.push({ key: l.key, words: p.words, mark: name, over: over.key })
++    else out.push(...caps)
++  }
++  return out
++}
+diff --git a/pipeline/change002/shell-film-captions.mjs b/pipeline/change002/shell-film-captions.mjs
+--- a/pipeline/change002/shell-film-captions.mjs
++++ b/pipeline/change002/shell-film-captions.mjs
+@@ -79,9 +79,18 @@
+   }
+   return filmStage.frameAt(frame / fps).scroll
+ }
+-const caps = standin.filmCaptions(lines, fps, undefined, marks).map((cap) => {
++const shown = await load('/src/ui/shown.ts')
++// The words on screen of the film are its own: content/film-screen.json. A line with an entry there is shown by that entry and not by its voice text.
++const screenFile = readJson(at('content', 'film-screen.json'))
++const notShown = []
++const cutMarks = cut.events.map((e) => ({ name: e.name, beat: e.beat, frame: shown.markFrame(e.seconds, fps), listFrame: Math.round(e.frame * fps / cut.fps) }))
++// A line no take is laid for (marked in the screen file) is no line of the film's list: it stands on its mark of the cut list, at the place of its page or the place it names.
++// It is not shown where it would stand on a frame a phrase of a spoken line stands on.
++const voiced = shown.screenCaptions(standin.filmCaptions(lines, fps, undefined, marks), lines, fps, screenFile, cutMarks, notShown)
++const unvoiced = shown.markedCaptions(screenFile, fps, cutMarks, notShown, voiced).filter((cap) => cap.first < until * fps)
++const caps = [...voiced, ...unvoiced].sort((p, q) => p.first - q.first).map(({ place, ...cap }) => {
+   const unit = unitOf(cap.key)
+-  const page = cues.filmLinePage(cap.key, unit)
++  const page = place ?? cues.filmLinePage(cap.key, unit)
+   if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: said.captionLow(page) }
+   const scroll = Math.round(scrollAt(cap.first) * 10) / 10
+   return { ...cap, page, scroll, lowerEdgeY: said.careersCaptionLow(scroll) }
+@@ -211,6 +220,7 @@
+   drawn: 'each picture is drawn at this size, the size of the film it is laid over, and is laid without scaling; lowerEdgeY and lowerEdgeYOn are in pixels of the 1920 by 1080 page, each box is in pixels of the picture',
+   outside, lowerEdgeY: low, lowerEdgeYOn: said.CAPTION.lowOn,
+   note: 'every line is a silent stand-in; a line with draft true is a draft', lines, captions: list,
++  screen: { what: 'the words on screen are the film\'s own, content/film-screen.json: a line with an entry there is shown by its phrases and not by its voice text, each from its seconds after the line\'s first frame or from its mark of the cut list, with voice saying what is heard under it; none: the lines whose list is empty, of which nothing is shown; unvoiced: sentences of an approved text that the laid take does not speak, not shown; marked: approved texts with no take laid, shown with no voice from or up to a mark of the cut list; notShown: phrases whose mark the cut list does not have, those of a marked line that would stand over a phrase of a spoken line, and those of a marked line the file holds back, with why in held', source: 'content/film-screen.json', none: lines.map((l) => l.id.slice(5)).filter((key) => screenFile.lines[key]?.phrases.length === 0), unvoiced: lines.map((l) => l.id.slice(5)).filter((key) => screenFile.lines[key]?.unvoiced?.length).map((key) => ({ key, line: screenFile.lines[key].line, words: screenFile.lines[key].unvoiced })), marked: (screenFile.marked ?? []).map((l) => ({ line: l.line, key: l.key, mark: l.begins ?? l.ends, shown: unvoiced.some((cap) => cap.key === l.key) })), notShown },
+   hides: { what: 'a line whose row has steps.hidesOnRise (src/audio/cues.ts) leaves riseAfterFire seconds after the first of these marks of the cut list from its own first frame on; frames at the frames a second of this list', riseAfterFire: rise.riseAfterFire(), names: [...hideNames], marks },
+   holes: {
+     what: 'a frame of the film on which the arrow stands in front of a phrase\'s panel has its own picture: the phrase\'s with the shape of the arrow\'s solid parts cut out, laid on that frame in the phrase\'s place; box is where the arrow was looked for and pixels how many of the panel\'s it took, both in pixels of the picture',
+@@ -237,4 +247,5 @@
+ if (outside.length) console.log(`captions: OUTSIDE THE PICTURE: ${outside.join(', ')}`)
+ console.log(`captions: ${list.length} phrases of ${lines.length} lines${Number.isFinite(until) ? ` that start in the first ${until} s` : ''}, drawn at ${SIZE.width} by ${SIZE.height} for ${fps} frames a second, pictures in ${path.relative(at(), work)}, list in ${path.relative(at(), listFile)}`)
+ for (const x of list) console.log(`  frames ${x.first} to ${x.last}${x.draft ? ' (draft)' : ''}, ${x.page}, box ${x.panel.box.join(' ')}: ${x.words}`)
++for (const x of notShown) console.log(`captions: NOT SHOWN: "${x.words}" of ${x.key}: ${x.held ? x.held : x.over ? `it would stand over a phrase of ${x.over}` : `the cut list has no mark ${x.mark} for it`}`)
+ console.log(a['no-holes'] ? 'captions: holes not looked for' : `captions: holes: ${record.holes.looked}; ${holes.length} frames have their own picture${holes.length ? `: ${[...new Set(holes.map((h) => h.key))].join(', ')}, frames ${holes[0].frame} to ${holes[holes.length - 1].frame}` : ''}`)
+diff --git a/tests/b-shell-screen-words.test.ts b/tests/b-shell-screen-words.test.ts
+new file mode 100644
+--- /dev/null
++++ b/tests/b-shell-screen-words.test.ts
+@@ -0,0 +1,266 @@
++import { readdirSync, readFileSync } from 'node:fs'
++import path from 'node:path'
++import { describe, expect, it } from 'vitest'
++import { narration } from '../src/copy'
++import { standIns } from '../src/audio/standin'
++import { MARK_SLACK, frameOf, markFrame, markedCaptions, screenCaptions, type ScreenFile, type ScreenLine } from '../src/ui/shown'
++
++// The thirteen approved texts as shown on the film's screen: the text for the voice without its bracketed tags;
++// lines 2 and B1 keep the full stop where the voice text has an exclamation mark, line 7 keeps one exclamation mark.
++const APPROVED: Record<string, string> = {
++  '1': 'Ahh. Here we have another job applicant, desperately hoping to pay their rent. Poor fool. They must have forgotten it is 2026.',
++  N1: 'The position is only entry level, but requires at least five years of experience.',
++  '2': 'The application has sensed a candidate. ATS systems activate.',
++  N3: 'Attention to detail was listed under required skills.',
++  N4: 'The applicant is fighting for a document that no human will ever read.',
++  '3': 'No need to worry about the shredded resume. It will need to be completely retyped anyway.',
++  '5': 'The applicant must perform an assessment before continuing.',
++  '6': 'Still foggy from the assessment, the applicant carries on. They declare themselves human. Security flags this as unusual activity.',
++  B1: 'Two-factor authentication engages.',
++  '7': 'The applicant has nothing left. They consider closing the Chrome tab. But then they remember their... STUDENT LOANS!',
++  '8': 'After careful consideration, the company has decided to move forward with other candidates.',
++  '9': 'On to the next application.',
++  S: 'I have ten years of experience',
++}
++// The film lines that are not one of the thirteen and show nothing.
++const NOT_OF_THE_THIRTEEN = ['step2.crank.0', 'step2.crank.1', 'boss.unfold.0', 'boss.unfold.2']
++// Line 7 on the film's own lay: the heard words end this many seconds after the line's first frame, and STUDENT LOANS! stands this many frames from the first frame of the power-up.
++const HEARD_UNTIL = 1.793
++const LOANS = { mark: 'power-up', frames: 64 }
++// The shout's take ends on the frame before this mark and is this long.
++const SHOUT = { before: 'finish-fire', seconds: 4.015 }
++const VOICES = ['approved words', 'older words', 'no voice']
++// A break of the voice is this long or longer (the sound helper's measure); a shorter gap parts two phrases only at a second cut.
++const BREAK_SECONDS = 0.15
++// The second cuts of the film as laid on December 2, by line and phrase: line 1 after "applicant,", line 8 after "decided" and after "forward".
++// Line 8 also keeps its cuts after "consideration," and after "company" from before: joined, its first panel hid words of the Decision page on frames 13540 and 13567 while the lens pushed in under it.
++// The four approved texts no take is laid for are shown with no voice, for the review film of December 3 alone: each on its mark of the cut list, in the beat its key begins with.
++// N1 ends 32 frames before the press on Apply, so that the arrow on its way to the button does not pass under its panel; the other three begin on their mark.
++// N3 lies at the place over the keyboard. Both by the Builder's word of December 2, 9:03 PM MT.
++const MARKED: Record<string, { key: string; begins?: string; ends?: string; early?: number; place?: string }> = {
++  N1: { key: 'marketing.apply.N1', ends: 'button-press', early: 0.5333 },
++  N3: { key: 'step1.email.N3', begins: 'slab-drop', place: 'step1.keys' },
++  N4: { key: 'step1.tug.N4', begins: 'arms-out' },
++  B1: { key: 'boss.unfold.B1', begins: 'arena-split' },
++}
++// A marked line the screen file holds back is not shown; none is (the Builder's word of December 2, 9:03 PM MT: a placement fault is named and keeps no line out).
++const HELD: string[] = []
++// N1's second phrase is ended early for the arrow and so stands off the pace, at 20.1 characters a second: the second its last phrase ends on (the Builder, December 2, 9:03 PM MT).
++const OFF_PACE: Record<string, number> = { 'N1 1': 4.4333 }
++// With no recording they are timed at the narrator's pace on the laid takes that say the approved words: this many characters a second, spaces counted, and the screen clear this long between two phrases of one sentence.
++const PACE = { charactersASecond: 16.45, clauseGapSeconds: 0.1 }
++// The seven heard stretches the pace is of, as the sound helper measured them on the lay of December 2: the words and the frames from first to last sound.
++const PACED: [string, number, number][] = [
++  ['Ahh. Here we have another job applicant, desperately hoping to pay their rent.', 9.9, 270.6],
++  ['Poor fool.', 282.4, 325.9],
++  ['They must have forgotten it is 2026.', 338.4, 462.1],
++  ['The application has sensed a candidate.', 1238.3, 1398.2],
++  ['They declare themselves human.', 6550.2, 6656.4],
++  ['After careful consideration, the company has decided to move forward with other candidates.', 13357.4, 13718.9],
++  ['On to the next application.', 13738.2, 13817.0],
++]
++const SECOND_CUTS = ['marketing.stroll.0 0', 'decision.letter.0 0', 'decision.letter.0 1', 'decision.letter.0 2', 'decision.letter.0 3']
++
++const src = path.resolve(__dirname, '../src')
++const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith('.ts') ? [path.join(dir, e.name)] : []))
++const kept = <T>(file: string): T => JSON.parse(readFileSync(path.resolve(__dirname, '..', file), 'utf8')) as T
++const screen = kept<ScreenFile & { pace: { charactersASecond: number; clauseGapSeconds: number } }>('content/film-screen.json')
++const marked = screen.marked ?? []
++const film = narration.film as unknown as Record<string, { text: string; screen?: unknown }[]>
++const cap = (id: string, phrase: number, first: number, last: number, step?: { k: number; n: number }) => ({ id: `line.${id}`, key: id, phrase, words: `${id} ${phrase}`, first, last, draft: false, loud: false, ...(step ? { step, whole: `${id} whole` } : {}) })
++const fileOf = (lines: Record<string, Partial<ScreenLine>>): ScreenFile => ({ lines: Object.fromEntries(Object.entries(lines).map(([key, l]) => [key, { line: key, phrases: [], ...l }])) })
++const rows = (caps: { key: string; phrase: number; words: string; first: number; last: number }[]) => caps.map((c) => [c.key, c.phrase, c.words, c.first, c.last])
++
++describe('the words on screen of the film, kept apart from the text for the voice', () => {
++  it('takes a mark of the cut list as the first frame that begins at or after it, and a time as the frame it falls in', () => {
++    expect(markFrame(135.0917, 60)).toBe(8106)
++    expect(markFrame(145.775, 60)).toBe(8747)
++    expect(markFrame(100, 60)).toBe(6000)
++    expect(markFrame(100 + 0.00005, 60)).toBe(6000)
++    expect(markFrame(100 + 2 * MARK_SLACK / 60, 60)).toBe(6001)
++    expect(frameOf(0.165, 60)).toBe(9)
++    expect(frameOf(2.9, 60)).toBe(174)
++    expect(frameOf(4.7067, 60)).toBe(282)
++    expect(frameOf(0, 60)).toBe(0)
++  })
++
++  it('shows a line with an entry by its phrases, each from the frame its seconds fall in to the frame its until falls in, one with no end of its own to the last frame the line had, and leaves every other line as it was', () => {
++    const caps = [cap('a.0', 0, 10, 19), cap('b.0', 0, 102, 129), cap('b.0', 1, 130, 173), cap('b.0', 2, 174, 248), cap('c.0', 0, 300, 320)]
++    const lines = [{ id: 'line.a.0', frame: 10 }, { id: 'line.b.0', frame: 100 }, { id: 'line.c.0', frame: 300 }]
++    const file = fileOf({ 'b.0': { phrases: [{ words: 'one', seconds: 0.165, until: 4.51, voice: VOICES[0]! }, { words: 'two', seconds: 4.7067, voice: VOICES[1]! }] } })
++    const got = screenCaptions(caps, lines, 60, file)
++    expect(rows(got)).toEqual([['a.0', 0, 'a.0 0', 10, 19], ['b.0', 0, 'one', 109, 370], ['c.0', 0, 'c.0 0', 300, 320]])
++    expect((got.find((c) => c.words === 'one') as { voice?: string }).voice).toBe(VOICES[0])
++    const long = screenCaptions([cap('b.0', 0, 102, 500)], lines, 60, file)
++    expect(rows(long)).toEqual([['b.0', 0, 'one', 109, 370], ['b.0', 1, 'two', 382, 500]])
++    expect(() => screenCaptions(caps, lines, 60, fileOf({ 'b.0': { phrases: [{ words: 'x', voice: VOICES[0]! }] } }))).toThrow()
++  })
++
++  it('ends a phrase after its own frames, begins one on its mark at or after the line, shows nothing of a line with an empty list, and gives back a phrase whose mark is not there', () => {
++    const caps = [cap('a.0', 0, 10, 19), cap('b.0', 0, 102, 129), cap('b.0', 1, 130, 248), cap('d.0', 0, 260, 290)]
++    const lines = [{ id: 'line.a.0', frame: 10 }, { id: 'line.b.0', frame: 100 }, { id: 'line.d.0', frame: 258 }]
++    const file = fileOf({ 'a.0': {}, 'b.0': { phrases: [{ words: 'heard', seconds: 0, until: HEARD_UNTIL, voice: VOICES[0]! }, { words: 'LOUD', ...LOANS, voice: VOICES[2]! }] } })
++    const marks = [{ name: 'power-up', frame: 40 }, { name: 'power-up', frame: 342 }, { name: 'power-up', frame: 900 }]
++    expect(rows(screenCaptions(caps, lines, 60, file, marks))).toEqual([['b.0', 0, 'heard', 100, 207], ['b.0', 1, 'LOUD', 342, 405], ['d.0', 0, 'd.0 0', 260, 290]])
++    const missing: { key: string; words: string; mark: string }[] = []
++    expect(screenCaptions(caps, lines, 60, file, [], missing).map((c) => c.words)).toEqual(['heard', 'd.0 0'])
++    expect(missing).toEqual([{ key: 'b.0', words: 'LOUD', mark: 'power-up' }])
++    expect(screenCaptions(caps, lines, 60, file, [{ name: 'power-up', frame: 150 }]).map((c) => [c.words, c.first, c.last])).toEqual([['heard', 100, 149], ['LOUD', 150, 213], ['d.0 0', 260, 290]])
++  })
++
++  it('counts a line whose take ends before a mark from the take\'s length before that mark\'s frame of the list, and keeps the steps of a line that builds on marks', () => {
++    const caps = [cap('s.0', 0, 1006, 1039, { k: 0, n: 3 }), cap('s.0', 1, 1040, 1077, { k: 1, n: 3 }), cap('s.0', 2, 1078, 1175, { k: 2, n: 3 })]
++    const lines = [{ id: 'line.s.0', frame: 1000 }]
++    const file = fileOf({ 's.0': { laid: SHOUT, phrases: [{ words: 'I', seconds: 0.0667, voice: VOICES[0]! }, { words: 'I am', seconds: 0.66, voice: VOICES[1]! }, { words: 'I am here', seconds: 1.3, voice: VOICES[0]! }] } })
++    const marks = [{ name: 'finish-fire', frame: 1111, listFrame: 1110 }]
++    const got = screenCaptions(caps, lines, 60, file, marks)
++    expect(rows(got)).toEqual([['s.0', 0, 'I', 873, 907], ['s.0', 1, 'I am', 908, 946], ['s.0', 2, 'I am here', 947, 1175]])
++    expect(got.map((c) => [c.step, c.whole])).toEqual([[{ k: 0, n: 3 }, 'I am here'], [{ k: 1, n: 3 }, 'I am here'], [{ k: 2, n: 3 }, 'I am here']])
++    const missing: { key: string; words: string; mark: string }[] = []
++    expect(screenCaptions(caps, lines, 60, file, [], missing)).toEqual([])
++    expect(missing.map((m) => m.mark)).toEqual(['finish-fire', 'finish-fire', 'finish-fire'])
++  })
++
++  it('holds the thirteen approved texts as shown: every sentence is a phrase, or is named as not spoken by the laid take, or belongs to a text with no take laid that stands on a mark', () => {
++    const of = new Map<string, string>()
++    for (const l of Object.values(screen.lines)) {
++      if (!(l.line in APPROVED)) continue
++      const said = l.phrases.length && l.laid ? [l.phrases[l.phrases.length - 1]!.words] : l.phrases.map((p) => p.words)
++      of.set(l.line, [...(l.unvoiced ?? []), ...said].join(' '))
++    }
++    for (const m of marked) {
++      expect(of.has(m.line), m.line).toBe(false)
++      of.set(m.line, m.phrases.map((p) => p.words).join(' '))
++    }
++    expect(Object.fromEntries(of)).toEqual(APPROVED)
++    expect(Object.keys(screen.lines).filter((key) => !(screen.lines[key]!.line in APPROVED)).sort()).toEqual([...NOT_OF_THE_THIRTEEN].sort())
++    for (const key of NOT_OF_THE_THIRTEEN) expect(screen.lines[key]!.phrases, key).toEqual([])
++    for (const text of Object.values(APPROVED)) expect(/[[\]/]/.test(text), text).toBe(false)
++    expect(Object.values(APPROVED).join(' ').split('!').length - 1).toBe(1)
++  })
++
++  it('gives every film line of the script an entry, each phrase a voice of the three kinds and times in order, and a phrase with no voice a mark', () => {
++    const keys = Object.entries(film).flatMap(([beat, ls]) => ls.map((_, i) => `${beat}.${i}`))
++    for (const key of keys) expect(screen.lines[key], key).toBeDefined()
++    for (const [key, l] of Object.entries(screen.lines)) {
++      let at = -1
++      l.phrases.forEach((p, k) => {
++        const name = `${key} phrase ${k}`
++        expect(VOICES, name).toContain(p.voice)
++        expect(p.mark !== undefined, name).toBe(p.voice === 'no voice')
++        if (p.seconds === undefined) return
++        expect(p.seconds, name).toBeGreaterThan(at)
++        if (p.until !== undefined) expect(p.until, name).toBeGreaterThan(p.seconds)
++        at = p.until ?? p.seconds
++      })
++    }
++    expect(screen.lines['boss.unfold.1']!.phrases.map(({ note, voice, ...p }) => p)).toEqual([{ words: 'But then they remember their...', seconds: 0, until: HEARD_UNTIL }, { words: 'STUDENT LOANS!', ...LOANS }])
++    expect(screen.lines['boss.finish.0']!.laid).toEqual(SHOUT)
++  })
++
++  it('breaks a line only where the voice breaks, but for the second cut: a phrase that would stand in two rows ends at the longest gap between its words and says so, and every phrase of the kept lists stands in one row', () => {
++    const second: string[] = []
++    for (const [key, l] of Object.entries(screen.lines)) {
++      l.phrases.forEach((p, k) => {
++        const next = l.phrases[k + 1]
++        if (p.until === undefined || next?.seconds === undefined) return expect(p.cut, `${key} phrase ${k}`).toBeUndefined()
++        const gap = next.seconds - p.until
++        expect(gap < BREAK_SECONDS, `${key} phrase ${k} ends ${gap.toFixed(4)} s before the next`).toBe(p.cut !== undefined)
++        if (p.cut !== undefined) second.push(`${key} ${k}`)
++      })
++    }
++    expect(second).toEqual(SECOND_CUTS)
++    for (const file of ['pipeline/change002/shell-film-captions.json', 'pipeline/change002/shell-film-captions-960x540.json']) {
++      const plain = kept<{ captions: { key: string; phrase: number; step?: unknown; panel: { box: number[] } }[] }>(file).captions.filter((x) => !x.step)
++      const row = Math.min(...plain.map((x) => x.panel.box[3]!))
++      for (const x of plain) expect(x.panel.box[3], `${file} ${x.key} phrase ${x.phrase}`).toBe(row)
++    }
++  })
++
++  it('shows the texts no take is laid for with no voice, each on its mark unless the file holds it back: timed at the pace measured on the laid takes, the last phrase of one that ends on a mark up to the frame before it, and none where a phrase of a spoken line stands', () => {
++    expect(Object.fromEntries(marked.map(({ line, key, begins, ends, early, place }) => [line, { key, ...(begins !== undefined ? { begins } : {}), ...(ends !== undefined ? { ends } : {}), ...(early !== undefined ? { early } : {}), ...(place !== undefined ? { place } : {}) }]))).toEqual(MARKED)
++    expect(marked.filter((m) => m.held !== undefined).map((m) => m.line)).toEqual(HELD)
++    expect({ charactersASecond: screen.pace.charactersASecond, clauseGapSeconds: screen.pace.clauseGapSeconds }).toEqual(PACE)
++    const characters = PACED.reduce((n, [words]) => n + words.length, 0)
++    const frames = PACED.reduce((n, [, first, last]) => n + last - first, 0)
++    expect(Math.abs(characters / (frames / 60) - PACE.charactersASecond)).toBeLessThan(0.005)
++    for (const [words] of PACED) expect(Object.values(APPROVED).some((text) => text.includes(words)), words).toBe(true)
++    for (const m of marked) {
++      let at = 0
++      m.phrases.forEach((p, k) => {
++        const name = `${m.line} phrase ${k}`
++        expect(p.voice, name).toBe('no voice')
++        expect(p.seconds!, name).toBeCloseTo(at, 4)
++        if (OFF_PACE[`${m.line} ${k}`] !== undefined) {
++          expect(p.until!, name).toBe(OFF_PACE[`${m.line} ${k}`])
++          expect(p.until!, name).toBeLessThan(at + p.words.length / PACE.charactersASecond)
++        } else expect(p.until!, name).toBeCloseTo(at + p.words.length / PACE.charactersASecond, 3)
++        at = p.until! + PACE.clauseGapSeconds
++      })
++    }
++    const file: ScreenFile = { lines: {}, marked: [{ line: 'a', key: 'x.y.a', ends: 'press', phrases: [{ words: 'one', seconds: 0, until: 2.0061, voice: VOICES[2]! }, { words: 'two', seconds: 2.1061, until: 4.9632, voice: VOICES[2]! }] }, { line: 'b', key: 'x.z.b', begins: 'drop', phrases: [{ words: 'three', seconds: 0, until: 3.2219, voice: VOICES[2]! }] }] }
++    const marks = [{ name: 'press', beat: 'x.w', frame: 500 }, { name: 'press', beat: 'x.y', frame: 996 }, { name: 'drop', beat: 'x.z', frame: 2028 }]
++    expect(rows(markedCaptions(file, 60, marks))).toEqual([['x.y.a', 0, 'one', 698, 818], ['x.y.a', 1, 'two', 824, 995], ['x.z.b', 0, 'three', 2028, 2221]])
++    const missing: { key: string; words: string; mark: string; over?: string; held?: string }[] = []
++    expect(rows(markedCaptions(file, 60, [{ name: 'press', beat: 'x.y', frame: 200 }], missing))).toEqual([])
++    expect(missing.map((x) => [x.key, x.mark, x.over])).toEqual([['x.y.a', 'press', undefined], ['x.y.a', 'press', undefined], ['x.z.b', 'drop', undefined]])
++    const stood: typeof missing = []
++    expect(rows(markedCaptions(file, 60, marks, stood, [{ key: 'said.0', first: 819, last: 823 }, { key: 'said.1', first: 2221, last: 2300 }]))).toEqual([['x.y.a', 0, 'one', 698, 818], ['x.y.a', 1, 'two', 824, 995]])
++    expect(stood).toEqual([{ key: 'x.z.b', words: 'three', mark: 'drop', over: 'said.1' }])
++    const back: typeof missing = []
++    expect(rows(markedCaptions({ lines: {}, marked: [{ ...file.marked![0]!, held: 'why' }, file.marked![1]!] }, 60, marks, back))).toEqual([['x.z.b', 0, 'three', 2028, 2221]])
++    expect(back.map((x) => [x.key, x.words, x.held])).toEqual([['x.y.a', 'one', 'why'], ['x.y.a', 'two', 'why']])
++    expect(rows(markedCaptions({ lines: {}, marked: [{ ...file.marked![0]!, early: 0.5333, phrases: [file.marked![0]!.phrases[0]!, { ...file.marked![0]!.phrases[1]!, until: 4.4333 }] }] }, 60, marks))).toEqual([['x.y.a', 0, 'one', 698, 818], ['x.y.a', 1, 'two', 824, 963]])
++  })
++
++  it('changes no word of the text for the voice or of the phrases the sound and the live site read', () => {
++    for (const lines of Object.values(film)) for (const line of lines) expect(line.screen).toBeUndefined()
++    expect(film['boss.unfold']![1]!.text).toBe('But then / they remember / their student loans.')
++    expect(standIns().get('boss.unfold.1')!.phrases.map((p) => p.words)).toEqual(['But then', 'they remember', 'their student loans.'])
++    expect(standIns().get('boss.unfold.0')!.phrases.length).toBe(8)
++    expect(standIns().get('boss.unfold.2')!.phrases.map((p) => p.words)).toEqual(['They turn back.', 'One more round.'])
++    expect(standIns().get('marketing.stroll.0')!.phrases.length).toBe(8)
++  })
++
++  it('lies so in the kept list of the 960 by 540 film: every phrase on the frames its times give on the kept cut list, the shout counted back from the fire mark and kept to the rise', () => {
++    const cut = kept<{ fps: number; lines: { id: string; first: number }[]; events: { name: string; beat: string; frame: number; seconds: number }[] }>('cut/CUTLIST.json')
++    const list = kept<{ fps: number; captions: { key: string; phrase: number; words: string; first: number; last: number; voice?: string; step?: { k: number; n: number } }[]; screen: { source: string; none: string[]; marked: { line: string; key: string; mark: string; shown: boolean }[]; notShown: unknown[] } }>('pipeline/change002/shell-film-captions-960x540.json')
++    const fps = list.fps
++    const want: (string | number)[][] = []
++    for (const l of cut.lines) {
++      const key = l.id.replace(/^line\./, '')
++      const entry = screen.lines[key]!
++      const firsts = entry.phrases.map((p) => (p.mark !== undefined ? markFrame(cut.events.find((e) => e.name === p.mark && e.seconds * cut.fps >= l.first)!.seconds, fps) : l.first + frameOf(p.seconds!, fps)))
++      entry.phrases.forEach((p, k) => want.push([key, k, p.words, firsts[k]!, p.frames !== undefined ? firsts[k]! + p.frames - 1 : Math.min(l.first + markFrame(p.until!, fps), firsts[k + 1] ?? Infinity) - 1]))
++    }
++    const marks = cut.events.map((e) => ({ name: e.name, beat: e.beat, frame: markFrame(e.seconds, fps) }))
++    const spoken = list.captions.filter((x) => !marked.some((m) => m.key === x.key))
++    const over: { key: string; words: string; mark: string; over?: string; held?: string }[] = []
++    const silent = markedCaptions(screen, fps, marks, over, spoken)
++    expect(silent.length + over.length).toBe(marked.reduce((n, m) => n + m.phrases.length, 0))
++    for (const x of over) expect(x.over ?? x.held, x.key).toBeDefined()
++    want.push(...rows(silent))
++    const plain = list.captions.filter((x) => !x.step)
++    expect(rows(plain)).toEqual(want.sort((p, q) => (p[3] as number) - (q[3] as number)))
++    for (const x of silent) for (const y of list.captions) if (y.key !== x.key) expect(y.last < x.first || y.first > x.last, `${x.key} phrase ${x.phrase} against ${y.key} phrase ${y.phrase}`).toBe(true)
++    const fire = cut.events.find((e) => e.name === SHOUT.before)!.frame
++    const shout = list.captions.filter((x) => x.step)
++    const entry = screen.lines['boss.finish.0']!
++    expect(shout.map((x) => [x.key, x.words, x.first])).toEqual(entry.phrases.map((p) => ['boss.finish.0', p.words, fire - markFrame(SHOUT.seconds, fps) + frameOf(p.seconds!, fps)]))
++    expect(shout[shout.length - 1]!.last).toBeGreaterThan(fire)
++    for (const x of list.captions) expect(VOICES, `${x.key} phrase ${x.phrase}`).toContain(x.voice)
++    expect(list.screen.source).toBe('content/film-screen.json')
++    expect(list.screen.none).toEqual(cut.lines.map((l) => l.id.replace(/^line\./, '')).filter((key) => screen.lines[key]!.phrases.length === 0))
++    expect(list.screen.notShown).toEqual(over)
++    expect(list.screen.marked).toEqual(marked.map((m) => ({ line: m.line, key: m.key, mark: (m.begins ?? m.ends)!, shown: silent.some((x) => x.key === m.key) })))
++  })
++
++  it('is read by the captions tool of the film only: no file of the site imports it or the screen file', () => {
++    for (const file of files(src)) {
++      if (file.endsWith(path.join('ui', 'shown.ts'))) continue
++      const text = readFileSync(file, 'utf8')
++      expect(/from '[^']*\/shown'/.test(text), file).toBe(false)
++      expect(text.includes('film-screen'), file).toBe(false)
++    }
++  })
++})
+diff --git a/tests/film-captions-place.test.ts b/tests/film-captions-place.test.ts
+--- a/tests/film-captions-place.test.ts
++++ b/tests/film-captions-place.test.ts
+@@ -6,6 +6,7 @@
+ import { filmLineId, filmLinePage, pageAfter, spoken, unitPage } from '../src/audio/cues'
+ import { filmCaptions } from '../src/audio/standin'
+ import { riseAfterFire } from '../src/ui/rise'
++import { markFrame, markedCaptions, screenCaptions, type ScreenFile } from '../src/ui/shown'
+ import { CAPTION, captionLow, careersCaptionLow, makeCaption } from '../src/ui/said'
+ 
+ // The film's captions are pictures of the panel laid over the film (pipeline/change002/shell-film-captions.mjs keeps the list of them).
+@@ -15,14 +16,22 @@
+ const kept = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions.json'), 'utf8')) as KeptList
+ const keptSmall = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions-960x540.json'), 'utf8')) as KeptList
+ // The film's marks by frame: the cut list's. A line whose row has steps.hidesOnRise leaves riseAfterFire() after its last mark.
+-const cut = JSON.parse(readFileSync(path.resolve(__dirname, '../cut/CUTLIST.json'), 'utf8')) as { fps: number; events: { name: string; frame: number }[] }
++const cut = JSON.parse(readFileSync(path.resolve(__dirname, '../cut/CUTLIST.json'), 'utf8')) as { fps: number; events: { name: string; beat: string; frame: number; seconds: number }[] }
+ const hideNames = [...new Set(Object.values(spoken).filter((row) => row.steps?.hidesOnRise).map((row) => row.steps!.last))]
+ const marks = cut.events.filter((e) => hideNames.includes(e.name)).map((e) => ({ name: e.name, frame: e.frame }))
+ const drafts = (JSON.parse(readFileSync(path.resolve(__dirname, '../content/narration-drafts.json'), 'utf8')) as { film?: Record<string, unknown[]> }).film ?? {}
+ const settled = narration.film as Record<string, unknown[]>
+ const script = { ...narration, film: { ...settled, ...Object.fromEntries(Object.entries(drafts).filter(([beat, ls]) => ls.length && !settled[beat]?.length)) } } as Narration
+ const fps = config.film.fps
+-const now = filmCaptions(timedLines(config, script).map((l) => ({ id: filmLineId(l.beat, l.index), frame: Math.round(l.start * fps) })), fps, undefined, marks)
++// The words on screen are the film's own (content/film-screen.json): a line with an entry there is shown by its phrases, on the frames its times give.
++const screen = JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as ScreenFile
++const lines = timedLines(config, script).map((l) => ({ id: filmLineId(l.beat, l.index), frame: Math.round(l.start * fps) }))
++const cutMarks = cut.events.map((e) => ({ name: e.name, beat: e.beat, frame: markFrame(e.seconds, fps), listFrame: e.frame }))
++const voiced = screenCaptions(filmCaptions(lines, fps, undefined, marks), lines, fps, screen, cutMarks)
++// Follows the partner's ruling of December 2, 8:11 PM MT: an approved text no take is laid for (marked in the screen file) is shown with no voice on its mark, so the film's list is the spoken lines' and those.
++// A marked line may name its place, as N3 names the one over the keyboard of step 1 (the Builder, December 2, 9:03 PM MT).
++const placed: Record<string, string> = Object.fromEntries((screen.marked ?? []).filter((m) => m.place !== undefined).map((m) => [m.key, m.place!]))
++const now: typeof voiced = [...voiced, ...markedCaptions(screen, fps, cutMarks, [], voiced)].sort((p, q) => p.first - q.first)
+ const unitOf = (key: string): string => config.film.beats.find((b) => b.id === key.slice(0, key.lastIndexOf('.')))!.unit
+ const of = (key: string, phrase: number): Kept | undefined => kept.captions.find((x) => x.key === key && x.phrase === phrase)
+ 
+@@ -42,12 +51,12 @@
+ 
+   it('gives every phrase of the film the box the live panel has on that page', () => {
+     expect(kept.size).toEqual({ width: 1920, height: 1080 })
+-    expect(now.length).toBeGreaterThan(40)
++    expect(voiced.length).toBe(Object.values(screen.lines).reduce((n, l) => n + l.phrases.length, 0))
+     for (const cap of now) {
+       const k = of(cap.key, cap.phrase)
+       const name = `${cap.key} phrase ${cap.phrase}`
+       expect(k, `${name} is not in the kept list: run node pipeline/change002/shell-film-captions.mjs`).toBeDefined()
+-      const page = filmLinePage(cap.key, unitOf(cap.key))
++      const page = placed[cap.key] ?? filmLinePage(cap.key, unitOf(cap.key))
+       expect(k!.page, name).toBe(page)
+       const [x, y, w, h] = k!.panel.box as [number, number, number, number]
+       if (cap.step) {
+@@ -68,8 +77,11 @@
+       expect(w, name).toBeLessThanOrEqual(CAPTION.wide)
+     }
+     const line8 = kept.captions.filter((x) => x.key === 'decision.letter.0')
+-    expect(line8).toHaveLength(5)
+-    for (const x of line8) expect([x.panel.box[1], x.panel.box[1]! + x.panel.box[3]!]).toEqual([202, 264])
++    expect(line8).toHaveLength(screen.lines['decision.letter.0']!.phrases.length)
++    for (const x of line8) {
++      expect(x.panel.box[1]! + x.panel.box[3]!).toBe(CAPTION.lowOn['step5'])
++      expect(x.panel.box[1]).toBeGreaterThanOrEqual(CAPTION.lowOn['step5']! - CAPTION.high)
++    }
+   })
+ 
+   it('keeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list\'s fire mark, in both kept lists', () => {
+diff --git a/tests/b-shell-captions-size.test.ts b/tests/b-shell-captions-size.test.ts
+--- a/tests/b-shell-captions-size.test.ts
++++ b/tests/b-shell-captions-size.test.ts
+@@ -5,7 +5,7 @@
+ import { CAPTION, captionLow, makeCaption } from '../src/ui/said'
+ 
+ interface Kept { key: string; phrase: number; words: string; first: number; last: number; loud: boolean; step?: { k: number; n: number }; panel: { words: string; box: number[] } }
+-interface List { size: { width: number; height: number }; outside: string[]; captions: Kept[] }
++interface List { size: { width: number; height: number }; outside: string[]; captions: Kept[]; screen: { marked: { key: string; shown: boolean }[] } }
+ interface Row { text: string; join?: string }
+ const here = (name: string) => path.resolve(__dirname, '../pipeline/change002', name)
+ const read = (name: string) => JSON.parse(readFileSync(here(name), 'utf8')) as List
+@@ -14,6 +14,11 @@
+ const drafts = (JSON.parse(readFileSync(path.resolve(__dirname, '../content/narration-drafts.json'), 'utf8')) as { film?: Record<string, Row[]> }).film ?? {}
+ const settled = narration.film as unknown as Record<string, Row[]>
+ const mark = (narration as unknown as { pauseMark: string }).pauseMark
++// The film's own words on screen: a line with an entry there is shown by its phrases, a line that builds on marks with all the words said up to each step.
++const screenFile = JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as { lines: Record<string, { phrases: { words: string }[] }>; marked?: { key: string; held?: string; phrases: { words: string }[] }[] }
++const screen = screenFile.lines
++// Follows the partner's ruling of December 2, 8:11 PM MT: an approved text no take is laid for (marked in the screen file) is shown with no voice by its own phrases, where the kept list says it is shown (tests/b-shell-screen-words.test.ts holds the list to that).
++const marked = Object.fromEntries((screenFile.marked ?? []).map((m) => [m.key, m]))
+ const rowOf = (key: string): Row => {
+   const beat = key.slice(0, key.lastIndexOf('.'))
+   return (settled[beat]?.length ? settled[beat]! : drafts[beat]!)[Number(key.slice(key.lastIndexOf('.') + 1))]!
+@@ -36,17 +41,20 @@
+     })
+   })
+ 
+-  it('shows one phrase of the script a picture, the piece between two pause marks, with no two pictures on one frame', () => {
+-    expect(full.captions.length).toBeGreaterThan(40)
++  it('shows one phrase of the script a picture, the piece between two pause marks or the phrase of the line\'s own screen list, with no two pictures on one frame', () => {
++    expect(full.captions.filter((x) => !marked[x.key]).length).toBe(Object.values(screen).reduce((n, l) => n + l.phrases.length, 0))
++    expect(full.screen.marked.map((m) => m.key)).toEqual(Object.keys(marked))
++    for (const m of full.screen.marked) expect(full.captions.filter((x) => x.key === m.key).length, m.key).toBe(m.shown ? marked[m.key]!.phrases.length : 0)
+     for (const list of [full, half]) {
+       const keys = [...new Set(list.captions.map((x) => x.key))]
+       for (const key of keys) {
+-        const row = rowOf(key)
+-        const pieces = row.text.split(mark).map((p) => p.trim()).filter((p) => p.length > 0)
++        const own = (screen[key] ?? marked[key])?.phrases.map((p) => p.words)
++        const row = marked[key] ? { text: '' } : rowOf(key)
++        const pieces = own ?? row.text.split(mark).map((p) => p.trim()).filter((p) => p.length > 0)
+         const caps = list.captions.filter((x) => x.key === key)
+         expect(caps.map((x) => x.phrase), key).toEqual(pieces.map((_, k) => k))
+         for (const x of caps) {
+-          const words = x.step ? pieces.slice(0, x.phrase + 1).join(row.join ?? ' ') : pieces[x.phrase]!
++          const words = x.step && !own ? pieces.slice(0, x.phrase + 1).join(row.join ?? ' ') : pieces[x.phrase]!
+           expect(x.words, `${key} phrase ${x.phrase}`).toBe(words)
+           expect(x.panel.words, `${key} phrase ${x.phrase}`).toBe(x.loud ? words.toUpperCase() : words)
+         }
+diff --git a/tests/b-shell-boss-low-caption.test.ts b/tests/b-shell-boss-low-caption.test.ts
+--- a/tests/b-shell-boss-low-caption.test.ts
++++ b/tests/b-shell-boss-low-caption.test.ts
+@@ -8,17 +8,19 @@
+ // The lines of the film whose panel takes the low place of the boss page, the words of their phrases in order,
+ // and the y of the panel's upper and lower edge there in pixels of the 1920 by 1080 film.
+ const LOW_LINES = ['boss.unfold.1', 'boss.unfold.2']
+-const WORDS = ['But then', 'they remember', 'their student loans.', 'They turn back.', 'One more round.']
++const WORDS = ['But then they remember their...', 'STUDENT LOANS!']
+ const EDGES = [982, 1044]
+ // At 960 wide the panel is 31.5 px high, 63 px of the page, so its upper edge lies up to this many px of the page higher there.
+ const HALF_SIZE_PX = 1
+-// The frames the kept lists were looked through for the arrow in front of those panels: the first of "But then" to the last of "One more round.".
+-const LOOKED = 'frames 8518 to 8797 only'
++// The frames the kept lists were looked through for the arrow in front of those panels: the first of "But then they remember their..." to the last of "STUDENT LOANS!".
++const LOOKED = 'frames 8516 to 8810 only'
+ 
+ interface Kept { key: string; phrase: number; words: string; page: string; lowerEdgeY: number; step?: unknown; panel: { box: number[] } }
+ interface KeptList { size: { width: number; height: number }; captions: Kept[]; holes: { looked: string; frames: { key: string; frame: number }[] } }
+ const read = (name: string) => JSON.parse(readFileSync(path.resolve(__dirname, `../pipeline/change002/${name}.json`), 'utf8')) as KeptList
+ const lists = [read('shell-film-captions'), read('shell-film-captions-960x540')]
++// Follows the Builder's word of December 2, 9:03 PM MT: line N3, shown with no voice, lies at the place over the keyboard, which the film's screen file names for it; a line the screen file names a place for keeps that place.
++const placed: Record<string, string> = Object.fromEntries(((JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as { marked?: { key: string; place?: string }[] }).marked ?? []).filter((m) => m.place !== undefined).map((m) => [m.key, m.place!]))
+ const unitOf = (key: string): string => config.film.beats.find((b) => b.id === key.slice(0, key.lastIndexOf('.')))!.unit
+ 
+ describe('the caption of the film while the arrow comes down the middle of the boss page', () => {
+@@ -56,7 +58,7 @@
+       for (const x of others) {
+         const name = `${x.key} phrase ${x.phrase}`
+         expect(x.page, name).not.toBe(BOSS_LOW_PLACE)
+-        expect(x.page, name).toBe(filmLinePage(x.key, unitOf(x.key)))
++        expect(x.page, name).toBe(placed[x.key] ?? filmLinePage(x.key, unitOf(x.key)))
+         if (unitOf(x.key) !== 'boss') continue
+         expect(x.page, name).toBe('step4')
+         expect(x.lowerEdgeY, name).toBe(CAPTION.lowOn.step4)
+diff --git a/tests/b-shell-row-lane.test.ts b/tests/b-shell-row-lane.test.ts
+--- a/tests/b-shell-row-lane.test.ts
++++ b/tests/b-shell-row-lane.test.ts
+@@ -1,11 +1,11 @@
+ import { readFileSync } from 'node:fs'
+ import { describe, expect, it } from 'vitest'
+-import { config } from '../src/config'
++import { config, stepHz } from '../src/config'
+ import { pages } from '../src/pages'
+ import { boxOf } from '../src/shell/layout'
+ import { SCREEN_H } from '../src/shell/parts'
+ import { measure } from '../src/shell/metrics'
+-import { Stage, type Driver, type DriverView, type Pointer } from '../src/stage/stage'
++import { ScriptDriver, Stage, wholeFilmFlow, type Driver, type DriverView, type Pointer } from '../src/stage/stage'
+ import { CAPTION, careersCaptionLow } from '../src/ui/said'
+ import { word } from '../src/ui/words'
+ 
+@@ -59,7 +59,12 @@
+   const oneRow = 2 * CAPTION.padY + CAPTION.fontPx * CAPTION.lineHigh
+   // The least a caption of one row keeps clear of the line under the closing button and of the footer's words beside it, in page px.
+   const CLEAR = 12
+-  const kept = JSON.parse(readFileSync('pipeline/change002/shell-film-captions.json', 'utf8')) as { captions: { page: string; panel: { box: number[] } }[] }
++  const kept = JSON.parse(readFileSync('pipeline/change002/shell-film-captions.json', 'utf8')) as { fps: number; captions: { key: string; page: string; first: number; last: number; panel: { box: number[] } }[] }
++  const voice = JSON.parse(readFileSync('content/narration.json', 'utf8')) as { pauseMark: string; film: Record<string, { text: string }[]> }
++  const LINE_1 = 'marketing.stroll.0'
++  const LINE_N1 = 'marketing.apply.N1'
++  const brand = boxOf(layout, 'footer-brand')
++  const notReal = boxOf(layout, 'footer-not-real')
+ 
+   it('takes its place by the scroll alone, the usual low place below the top of the page; at the foot a caption of one row lies clear under the line under the button, inside the screen and between the footer\'s words', () => {
+     const s = new Stage({ mode: 'live', flow: [{ page: 'marketing' }], pages, driver: wheel, seed: config.seed })
+@@ -75,10 +80,31 @@
+     expect(low).toBeLessThanOrEqual(SCREEN_H)
+     for (const b of [button, under]) expect(low - oneRow).toBeGreaterThanOrEqual(b.y + b.h - scroll + CLEAR)
+     const careers = kept.captions.filter((c) => c.page === 'marketing')
+-    expect(careers.length).toBeGreaterThan(5)
++    // At least 5: the film shows line 1 in four phrases and line 9 in one, cut where the voice of the laid recording breaks (row 91: phrases from its word times; the film shows version 20's texts, film only; the live site untouched).
++    expect(careers.length).toBeGreaterThanOrEqual(5)
+     for (const c of careers) expect(c.panel.box[3]).toBe(Math.ceil(oneRow))
+-    const wide = Math.max(...careers.map((c) => c.panel.box[2]!))
+-    expect(960 - wide / 2).toBeGreaterThanOrEqual(tagline.x + tagline.w + CLEAR)
+-    expect(960 + wide / 2).toBeLessThanOrEqual(credit.x - CLEAR)
++    // Row 91: the film shows line 1 in four phrases of version 20's text, wider than the room between the footer's words, film only; the live site is untouched.
++    // So the room is asked of the live site's own phrases, the pieces of the voice text by the page's own measure, of every phrase of the film on this page but line 1's, and line 1's must have left before the foot comes on screen.
++    const said = ['marketing.stroll', 'decision.reset'].flatMap((beat) => voice.film[beat]!.flatMap((l) => l.text.split(voice.pauseMark).map((x) => x.trim()).filter((x) => x.length > 0)))
++    expect(said).toHaveLength(10)
++    const film = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
++    const line1 = careers.filter((c) => c.key === LINE_1)
++    film.advance(Math.ceil((Math.max(...line1.map((c) => c.last)) / kept.fps + 1) * stepHz))
++    for (const c of line1) for (let f = c.first; f <= c.last; f++) expect(film.frameAt(f / kept.fps).scroll + SCREEN_H, `frame ${f}`).toBeLessThan(rule.y)
++    const rest = careers.filter((c) => c.key !== LINE_1 && c.key !== LINE_N1)
++    expect(rest.length).toBeGreaterThanOrEqual(1)
++    for (const wide of [...said.map((x) => measure(CAPTION.face, x, CAPTION.fontPx).width + 2 * CAPTION.padX), ...rest.map((c) => c.panel.box[2]!)]) {
++      expect(960 - wide / 2).toBeGreaterThanOrEqual(tagline.x + tagline.w + CLEAR)
++      expect(960 + wide / 2).toBeLessThanOrEqual(credit.x - CLEAR)
++    }
++    // Follows the partner's ruling of December 2, 8:11 PM MT and the Builder's word of 9:03 PM MT: line N1 is shown with no voice at the foot, wider than that room, its place fault named.
++    // So of its panels this is asked: at the foot each meets no word of the footer, not the button and not the line under it.
++    const n1 = careers.filter((c) => c.key === LINE_N1)
++    expect(n1.length).toBe(2)
++    for (const c of n1) {
++      const [x, y, w, h] = c.panel.box as [number, number, number, number]
++      expect(y + h).toBe(low)
++      for (const b of [button, under, brand, tagline, notReal, credit]) expect(x + w <= b.x || b.x + b.w <= x || y + h <= b.y - scroll || b.y + b.h - scroll <= y, `${c.key} against the box at ${b.x}, ${b.y}`).toBe(true)
++    }
+   })
+ })
+diff --git a/tests/g13-caption-place.test.ts b/tests/g13-caption-place.test.ts
+--- a/tests/g13-caption-place.test.ts
++++ b/tests/g13-caption-place.test.ts
+@@ -80,18 +80,21 @@
+   it('gives each phrase of the film\'s line 1 the place of the film\'s own scroll at its first frame and leaves line 9, said through the turn of the page, at the usual low place, in both kept lists', () => {
+     const film = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
+     const line1 = lists[0]!.captions.filter((x) => x.key === 'marketing.stroll.0')
+-    film.advance(Math.ceil((Math.max(...line1.map((x) => x.first)) / lists[0]!.fps + 1) * stepHz))
++    // Follows the partner's ruling of December 2, 8:11 PM MT: line N1 is shown with no voice at the foot of this page, so it takes its place by the film's own scroll as line 1 does.
++    const scrolled = ['marketing.stroll.0', 'marketing.apply.N1']
++    film.advance(Math.ceil((Math.max(...lists[0]!.captions.filter((x) => scrolled.includes(x.key)).map((x) => x.first)) / lists[0]!.fps + 1) * stepHz))
+     for (const list of lists) {
+       const careers = list.captions.filter((x) => x.page === 'marketing')
+       expect(careers.map((x) => [x.key, x.phrase, x.first, x.lowerEdgeY])).toEqual([
+-        ['marketing.stroll.0', 0, 8, 1017], ['marketing.stroll.0', 1, 70, 1017], ['marketing.stroll.0', 2, 97, 1017], ['marketing.stroll.0', 3, 170, 1017],
+-        ['marketing.stroll.0', 4, 230, 1044], ['marketing.stroll.0', 5, 280, 1044], ['marketing.stroll.0', 6, 337, 1044], ['marketing.stroll.0', 7, 394, 1044],
+-        ['decision.reset.0', 0, 11146, CAPTION.low], ['decision.reset.0', 1, 11168, CAPTION.low]
++        // Row 91: the phrases come from the laid recording's word times and the film shows version 20's texts, film only; the live site is untouched. The table follows the stand-in take and is restated when the real takes come.
++        ['marketing.stroll.0', 0, 9, 1017], ['marketing.stroll.0', 1, 172, 1017], ['marketing.stroll.0', 2, 282, 1044], ['marketing.stroll.0', 3, 338, 1044],
++        ['marketing.apply.N1', 0, 782, CAPTION.low], ['marketing.apply.N1', 1, 908, CAPTION.low],
++        ['decision.reset.0', 0, 11145, CAPTION.low]
+       ])
+       const u = list.size.width / 1920
+       for (const x of careers) {
+         const name = `${x.key} phrase ${x.phrase}`
+-        if (x.key === 'marketing.stroll.0') {
++        if (scrolled.includes(x.key)) {
+           const scroll = film.frameAt(x.first / list.fps).scroll
+           expect(Math.abs(x.scroll! - scroll), name).toBeLessThanOrEqual(0.05)
+           expect(x.lowerEdgeY, name).toBe(careersCaptionLow(scroll))
+diff --git a/tests/b-shell-shout-row.test.ts b/tests/b-shell-shout-row.test.ts
+--- a/tests/b-shell-shout-row.test.ts
++++ b/tests/b-shell-shout-row.test.ts
+@@ -19,6 +19,10 @@
+ // The least clear room on each side of the panel, as a share of the picture's width, the shake of the last step taken off.
+ const MARGIN = 0.04
+ const S = CAPTION.shout
++// Row 91 and version 20: the film shows the approved words of the shout from content/film-screen.json, film only, so its row is sized from its own letters; the live site's row is untouched.
++const shown = read<{ lines: Record<string, { phrases: { words: string }[] }> }>('content/film-screen.json').lines['boss.finish.0']!.phrases.map((x) => x.words.toUpperCase())
++// The most the film's row may differ in height from the live site's row of the same step, in px of the 1920 film.
++const ROW_SLACK = 2
+ 
+ describe('the shout on one row', () => {
+   it('is measured on the panel as it is now: the kept list was made from this src/ui/said.ts', () => {
+@@ -83,7 +87,7 @@
+     expect(shoutMost(1, 2, 1, 1920)).toBeCloseTo((S.low - S.top - S.shakePx - 2 * CAPTION.padY) / 2, 6)
+   })
+ 
+-  it('is the same in the film: the pictures of the film\'s captions hold the same boxes at 1920 by 1080 and at 960 by 540', () => {
++  it('holds the same row in the film: the pictures of the film\'s captions show the approved words on one row, from the same top, in the middle and inside the same width at 1920 by 1080 and at 960 by 540', () => {
+     for (const [file, width, height] of [['pipeline/change002/shell-film-captions.json', 1920, 1080], ['pipeline/change002/shell-film-captions-960x540.json', 960, 540]] as [string, number, number][]) {
+       const film = read<Film>(file)
+       expect(film.size).toEqual({ width, height })
+@@ -93,8 +97,14 @@
+       caps.forEach((cap, i) => {
+         const s = w.steps[i]!
+         expect(cap.key, file).toBe(s.key)
+-        expect(cap.panel.words, `${file}, step ${i}`).toBe(s.panel.words)
+-        cap.panel.box.forEach((v, k) => expect(Math.abs(v - s.panel.box[k]!), `${file}, step ${i}, box ${k}`).toBeLessThanOrEqual(0.5))
++        const name = `${file}, step ${i}`
++        const [x, y, wide, high] = cap.panel.box as [number, number, number, number]
++        const u = width / 1920
++        expect(cap.panel.words, name).toBe(shown[i])
++        expect(Math.abs(y - s.panel.box[1]!), name).toBeLessThanOrEqual(0.5)
++        expect(Math.abs(x + wide / 2 - width / 2), name).toBeLessThanOrEqual(0.5)
++        expect(wide, name).toBeLessThanOrEqual(S.wide * u + 0.5)
++        expect(Math.abs(high - s.panel.box[3]!), name).toBeLessThanOrEqual(ROW_SLACK * u)
+       })
+     }
+   })
+diff --git a/tests/g13-site-film-caption.test.ts b/tests/g13-site-film-caption.test.ts
+--- a/tests/g13-site-film-caption.test.ts
++++ b/tests/g13-site-film-caption.test.ts
+@@ -5,7 +5,7 @@
+ import { config } from '../src/config'
+ import { pages } from '../src/pages'
+ import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+-import { CAPTION, CAREERS_TOP, makeCaption } from '../src/ui/said'
++import { CAPTION, CAREERS_TOP, careersCaptionLow, makeCaption } from '../src/ui/said'
+ 
+ // Order G13c, point 4: the site's own film mode lays the careers captions where the exported film does.
+ // The test plays the site's film over line 1 as src/main.ts does: at each picture it tells the sound the unit and the film's scroll (filmPicture: sound.filmPage),
+@@ -48,12 +48,13 @@
+     return Promise.resolve()
+   }
+ }
+-interface Kept { key: string; phrase: number; words: string; page: string; lowerEdgeY: number; first: number; last: number }
+-const kept = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions.json'), 'utf8')) as { fps: number; captions: Kept[] }
++// The frames on which the eight phrases of the voice text of line 1 begin in the site's film mode, and the last frame of the last, as the film's list held them
++// while it showed the same eight phrases. Row 91: the exported film now takes version 20's texts and its breaks from the laid recording's word times (content/film-screen.json, film only), so it is not compared here; the live site is untouched.
++const FIRSTS = [8, 70, 97, 170, 230, 280, 337, 394]
++const LAST = 467
+ // The index of the test holds the room tone and line 1 as the build's index names it (its length and the start of each phrase); the bytes behind them are stand-ins.
+ const shipped = JSON.parse(readFileSync(path.resolve(__dirname, '../public/audio/index.json'), 'utf8')) as { lines: { id: string }[] }
+ const index = { version: 1, pack: { file: 'sfx.bin', bytes: 0 }, sfx: [], loops: [{ id: 'room-tone', file: 'room-tone.flac', seconds: 2, mime: 'audio/flac' }], lines: shipped.lines.filter((l) => l.id === 'line.marketing.stroll.0') } as unknown as SoundIndex
+-const LINE = 'marketing.stroll.0'
+ const fps = config.film.fps
+ 
+ describe('the careers captions in the site\'s own film mode', () => {
+@@ -74,17 +75,15 @@
+   })
+   afterEach(() => vi.unstubAllGlobals())
+ 
+-  it('lays each of the eight phrases of line 1 at the place the kept list of the exported film names, and holds it while the phrase stands', async () => {
++  it('lays each of the eight phrases of line 1 at the place of the film\'s scroll on the frame it begins, the upper place for the four begun at the top of the page, and holds it while the phrase stands', async () => {
+     const film = new Stage({ mode: 'film', flow: filmFlow('marketing'), pages, driver: new ScriptDriver(), film: filmOptions('marketing') })
+     const s = makeSound({ base: './audio/', index, caption: makeCaption })
+     await s.unlock()
+     const ctx = contexts[contexts.length - 1]!
+     ctx.currentTime = 50
+     s.start()
+-    const want = kept.captions.filter((x) => x.key === LINE)
+-    expect(want).toHaveLength(8)
+     const seen = new Map<string, { place: number; first: number; moved: boolean }>()
+-    for (let f = 0; f <= want[7]!.last + 30; f++) {
++    for (let f = 0; f <= LAST + 30; f++) {
+       const T = f / fps
+       ctx.currentTime = 50 + T
+       s.filmPage('marketing', film.frameAt(T).scroll)
+@@ -101,14 +100,13 @@
+       else if (was.place !== place) was.moved = true
+     }
+     console.info(`MEASURED the site's film mode: ${[...seen].map(([w, x]) => `"${w}" from frame ${x.first} at ${x.place}`).join('; ')}`)
+-    expect([...seen.keys()]).toEqual(want.map((x) => x.words))
+-    for (const x of want) {
+-      const got = seen.get(x.words)!
+-      expect(got.place, x.words).toBe(x.lowerEdgeY)
+-      expect(got.moved, x.words).toBe(false)
+-      expect(Math.abs(got.first - x.first), x.words).toBeLessThanOrEqual(2)
+-    }
+-    expect(want.map((x) => x.lowerEdgeY)).toEqual([1017, 1017, 1017, 1017, 1044, 1044, 1044, 1044].map((y) => (y === 1017 ? CAREERS_TOP.low : CAPTION.low)))
++    expect(seen.size).toBe(FIRSTS.length)
++    ;[...seen].forEach(([words, got], i) => {
++      expect(got.place, words).toBe(i < 4 ? CAREERS_TOP.low : CAPTION.low)
++      expect(got.place, words).toBe(careersCaptionLow(film.frameAt(got.first / fps).scroll))
++      expect(got.moved, words).toBe(false)
++      expect(Math.abs(got.first - FIRSTS[i]!), words).toBeLessThanOrEqual(2)
++    })
+   })
+ 
+   it('tells the panel the place of the page on any other unit, and no longer the last place of a live visit', async () => {

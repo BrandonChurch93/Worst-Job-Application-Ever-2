@@ -1,0 +1,130 @@
+diff --git a/content/film-screen.json b/content/film-screen.json
+index 27e7dfb..a6cb590 100644
+--- a/content/film-screen.json
++++ b/content/film-screen.json
+@@ -228,7 +228,11 @@
+     "what": "A place of the film's own for a marked line: the lower edge of its panel in pixels of the 1920 by 1080 page. The live site has no such place and reads none of this. step1.band is the clear band of step 1 between the line under the heading and the Email label, while the one slab scene plays below it.",
+     "lowerEdge": {
+       "step1.band": 371
+-    }
++    },
++    "asideWhat": "A phrase of the film that stands to the right of the middle: right is in pixels of the 1920 by 1080 page, and it holds on the frames named and on no others, since the place was counted on those frames alone. On any other frames the phrase keeps the middle. The live site reads none of this.",
++    "aside": [
++      { "key": "step1.shredded.0", "phrase": 0, "frames": [2821, 3003], "right": 210, "counted": "the arrow, the shredder, its message and every other thing of the page were counted clear of the panel here by 12 px on each of these frames of the film with the one field step 1 (December 3); in the middle the arrow lay under the panel on 113 of them" }
++    ]
+   },
+   "marked": [
+     {
+diff --git a/pipeline/change002/shell-film-captions.mjs b/pipeline/change002/shell-film-captions.mjs
+index 5a5f0ee..3dd8230 100644
+--- a/pipeline/change002/shell-film-captions.mjs
++++ b/pipeline/change002/shell-film-captions.mjs
+@@ -94,7 +94,11 @@ const caps = [...voiced, ...unvoiced].sort((p, q) => p.first - q.first).map(({ p
+   if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: screenFile.places?.lowerEdge[page] ?? said.captionLow(page) }
+   const scroll = Math.round(scrollAt(cap.first) * 10) / 10
+   return { ...cap, page, scroll, lowerEdgeY: said.careersCaptionLow(scroll) }
++}).map((cap) => {
++  const right = shown.asideRight(screenFile, cap)
++  return right ? { ...cap, right } : cap
+ })
++const middle = (screenFile.places?.aside ?? []).filter((p) => !caps.some((cap) => cap.right && cap.key === p.key && cap.phrase === p.phrase))
+ const fonts = [...metrics.FONTS]
+ const low = said.CAPTION.low
+ await close()
+@@ -112,7 +116,7 @@ import { registerFont } from './${js('metrics')}'
+ for (const name of ${JSON.stringify(fonts)}) registerFont(name, await (await fetch('./fonts/' + name + '.json')).json())
+ let line = null
+ const panel = makeCaption(() => ({ now: 1, lines: line ? [line] : [] }))
+-window.show = async (words, loud, low, step, whole) => {
++window.show = async (words, loud, low, step, whole, right) => {
+   line = null
+   panel.wake()
+   for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r))
+@@ -121,6 +125,8 @@ window.show = async (words, loud, low, step, whole) => {
+   panel.wake()
+   for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(r))
+   const el = document.querySelector('[data-narrator-caption]')
++  el.style.translate = right ? (right * window.innerWidth / ${PAGE.width}) + 'px' : ''
++  await new Promise((r) => requestAnimationFrame(r))
+   const b = el.getBoundingClientRect()
+   return { words: el.textContent, glyphs: el.querySelector('svg, canvas, span') !== null, box: [b.left, b.top, b.width, b.height].map((v) => Math.round(v * 10) / 10) }
+ }
+@@ -138,7 +144,7 @@ try {
+   await page.waitForFunction(() => window.ready === true)
+   await new Promise((r) => setTimeout(r, 300))
+   for (const [i, cap] of caps.entries()) {
+-    const seen = await page.evaluate(([w, l, y, st, wh]) => window.show(w, l, y, st, wh), [cap.words, cap.loud, cap.lowerEdgeY, cap.step ?? null, cap.whole ?? null])
++    const seen = await page.evaluate(([w, l, y, st, wh, r]) => window.show(w, l, y, st, wh, r), [cap.words, cap.loud, cap.lowerEdgeY, cap.step ?? null, cap.whole ?? null, cap.right ?? 0])
+     const file = path.join(work, `${String(i).padStart(3, '0')}-${cap.key}-${cap.phrase}.png`)
+     await page.screenshot({ path: file, omitBackground: true })
+     list.push({ ...cap, file: path.relative(at(), file), panel: seen })
+@@ -245,6 +251,7 @@ if (a.proof && list.length) {
+ const listFile = typeof a.name === 'string' ? path.join(work, `${name}.json`) : at('pipeline', 'change002', sized ? `shell-film-captions-${sized}.json` : 'shell-film-captions.json')
+ writeJson(listFile, record)
+ if (outside.length) console.log(`captions: OUTSIDE THE PICTURE: ${outside.join(', ')}`)
++for (const p of middle) console.log(`captions: ${p.key} phrase ${p.phrase} keeps the middle: it does not stand on frames ${p.frames[0]} to ${p.frames[1]}, the frames its place aside was counted on`)
+ console.log(`captions: ${list.length} phrases of ${lines.length} lines${Number.isFinite(until) ? ` that start in the first ${until} s` : ''}, drawn at ${SIZE.width} by ${SIZE.height} for ${fps} frames a second, pictures in ${path.relative(at(), work)}, list in ${path.relative(at(), listFile)}`)
+ for (const x of list) console.log(`  frames ${x.first} to ${x.last}${x.draft ? ' (draft)' : ''}, ${x.page}, box ${x.panel.box.join(' ')}: ${x.words}`)
+ for (const x of notShown) console.log(`captions: NOT SHOWN: "${x.words}" of ${x.key}: ${x.held ? x.held : x.over ? `it would stand over a phrase of ${x.over}` : `the cut list has no mark ${x.mark} for it`}`)
+diff --git a/src/ui/shown.ts b/src/ui/shown.ts
+index 064633e..6906e6a 100644
+--- a/src/ui/shown.ts
++++ b/src/ui/shown.ts
+@@ -9,7 +9,8 @@
+ export interface ScreenPhrase { words: string; seconds?: number; until?: number; mark?: string; frames?: number; voice: string; cut?: string; note?: string }
+ export interface ScreenLine { line: string; laid?: { before: string; seconds: number }; phrases: ScreenPhrase[]; unvoiced?: string[]; note?: string }
+ export interface MarkedLine { line: string; key: string; begins?: string; ends?: string; early?: number; place?: string; held?: string; phrases: ScreenPhrase[]; note?: string }
+-export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[]; places?: { what?: string; lowerEdge: Record<string, number> } }
++export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[]; places?: { what?: string; lowerEdge: Record<string, number>; asideWhat?: string; aside?: AsidePhrase[] } }
++export interface AsidePhrase { key: string; phrase: number; frames: [number, number]; right: number; counted: string }
+ export interface Mark { name: string; frame: number; listFrame?: number; beat?: string }
+ export interface MarkedCaption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; voice: string; place?: string }
+ interface Caption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; step?: { k: number; n: number }; whole?: string; voice?: string }
+@@ -21,6 +22,10 @@ export const markFrame = (seconds: number, fps: number): number => Math.ceil(sec
+ // The frame a time falls in.
+ export const frameOf = (seconds: number, fps: number): number => Math.floor(seconds * fps + MARK_SLACK)
+ 
++// How far right of the middle a phrase stands, in pixels of the 1920 by 1080 page: what the screen file gives it on exactly the frames named there, else 0.
++export const asideRight = (file: ScreenFile, cap: { key: string; phrase: number; first: number; last: number }): number =>
++  file.places?.aside?.find((p) => p.key === cap.key && p.phrase === cap.phrase && p.frames[0] === cap.first && p.frames[1] === cap.last)?.right ?? 0
++
+ // The captions of the film with every line that has an entry in the screen file shown by that entry. `marks`: the cut list's, each with the first frame at or after it
+ // and the frame the list itself gives it. A phrase whose mark the film does not have is not shown and is given back in `missing`.
+ export function screenCaptions<C extends Caption>(caps: C[], lines: { id: string; frame: number }[], fps: number, file: ScreenFile, marks: Mark[] = [], missing: { key: string; words: string; mark: string }[] = []): C[] {
+diff --git a/tests/b-shell-screen-words.test.ts b/tests/b-shell-screen-words.test.ts
+index cb2980e..5264d7d 100644
+--- a/tests/b-shell-screen-words.test.ts
++++ b/tests/b-shell-screen-words.test.ts
+@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
+ import { narration } from '../src/copy'
+ import { standIns } from '../src/audio/standin'
+ import { CAPTION } from '../src/ui/said'
+-import { MARK_SLACK, frameOf, markFrame, markedCaptions, screenCaptions, type ScreenFile, type ScreenLine } from '../src/ui/shown'
++import { MARK_SLACK, asideRight, frameOf, markFrame, markedCaptions, screenCaptions, type ScreenFile, type ScreenLine } from '../src/ui/shown'
+ 
+ // The thirteen approved texts as shown on the film's screen: the text for the voice without its bracketed tags;
+ // lines 2 and B1 keep the full stop where the voice text has an exclamation mark, line 7 keeps one exclamation mark.
+@@ -178,6 +178,23 @@ describe('the words on screen of the film, kept apart from the text for the voic
+     }
+   })
+ 
++  // By the Builder's word of December 2, 11:59 PM MT: line 3 stands 105 px right of the middle at 960 on the frames the arrow was counted clear of that place, and in the middle on any others.
++  it('moves a phrase aside on exactly the frames its place was counted on, by the same step in both kept lists, and leaves every other phrase in the middle', () => {
++    expect(Object.fromEntries((screen.places?.aside ?? []).map((p) => [`${p.key} ${p.phrase}`, [...p.frames, p.right]]))).toEqual({ 'step1.shredded.0 0': [2821, 3003, 210] })
++    for (const p of screen.places?.aside ?? []) {
++      expect(asideRight(screen, { key: p.key, phrase: p.phrase, first: p.frames[0], last: p.frames[1] })).toBe(p.right)
++      expect(asideRight(screen, { key: p.key, phrase: p.phrase, first: p.frames[0] + 1, last: p.frames[1] + 1 })).toBe(0)
++      expect(asideRight(screen, { key: p.key, phrase: p.phrase + 2, first: p.frames[0], last: p.frames[1] })).toBe(0)
++    }
++    for (const [file, width] of [['pipeline/change002/shell-film-captions.json', 1920], ['pipeline/change002/shell-film-captions-960x540.json', 960]] as const) {
++      for (const x of kept<{ captions: { key: string; phrase: number; first: number; last: number; right?: number; panel: { box: number[] } }[] }>(file).captions) {
++        const right = asideRight(screen, x)
++        expect(x.right ?? 0, `${file} ${x.key} phrase ${x.phrase}`).toBe(right)
++        expect(Math.abs(x.panel.box[0]! + x.panel.box[2]! / 2 - width / 2 - (right * width) / 1920), `${file} ${x.key} phrase ${x.phrase}`).toBeLessThan(1)
++      }
++    }
++  })
++
+   it('shows the texts no take is laid for with no voice, each on its mark unless the file holds it back: timed at the pace measured on the laid takes, the last phrase of one that ends on a mark up to the frame before it, and none where a phrase of a spoken line stands', () => {
+     expect(Object.fromEntries(marked.map(({ line, key, begins, ends, early, place }) => [line, { key, ...(begins !== undefined ? { begins } : {}), ...(ends !== undefined ? { ends } : {}), ...(early !== undefined ? { early } : {}), ...(place !== undefined ? { place } : {}) }]))).toEqual(MARKED)
+     expect(marked.filter((m) => m.held !== undefined).map((m) => m.line)).toEqual(HELD)

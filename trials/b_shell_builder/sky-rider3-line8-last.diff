@@ -1,0 +1,130 @@
+diff --git a/content/film-screen.json b/content/film-screen.json
+index a6cb590..8c34f80 100644
+--- a/content/film-screen.json
++++ b/content/film-screen.json
+@@ -229,9 +229,10 @@
+     "lowerEdge": {
+       "step1.band": 371
+     },
+-    "asideWhat": "A phrase of the film that stands to the right of the middle: right is in pixels of the 1920 by 1080 page, and it holds on the frames named and on no others, since the place was counted on those frames alone. On any other frames the phrase keeps the middle. The live site reads none of this.",
++    "asideWhat": "A phrase of the film that stands away from the place of its row: right is in pixels of the 1920 by 1080 page from the middle (below 0 it is to the left), down is in the same pixels from its row, and both hold on the frames named and on no others, since the place was counted on those frames alone. On any other frames the phrase keeps the middle of its row. The live site reads none of this.",
+     "aside": [
+-      { "key": "step1.shredded.0", "phrase": 0, "frames": [2821, 3003], "right": 210, "counted": "the arrow, the shredder, its message and every other thing of the page were counted clear of the panel here by 12 px on each of these frames of the film with the one field step 1 (December 3); in the middle the arrow lay under the panel on 113 of them" }
++      { "key": "step1.shredded.0", "phrase": 0, "frames": [2821, 3003], "right": 210, "counted": "the arrow, the shredder, its message and every other thing of the page were counted clear of the panel here by 12 px on each of these frames of the film with the one field step 1 (December 3); in the middle the arrow lay under the panel on 113 of them" },
++      { "key": "decision.letter.0", "phrase": 4, "frames": [13647, 13718], "right": -508, "down": 730, "counted": "HELD, in no film until the lead rules (Order 675, December 3). The page's words and figures, the stamp, the mark, the button, its link and the arrow were counted clear of the panel here by 12 px on each of these 72 frames of the film with the overlay on; in the middle of its row the 0 of Your Time 03:52 lay under the panel while the view drew back" }
+     ]
+   },
+   "marked": [
+diff --git a/pipeline/change002/shell-film-captions.mjs b/pipeline/change002/shell-film-captions.mjs
+index 3dd8230..9879251 100644
+--- a/pipeline/change002/shell-film-captions.mjs
++++ b/pipeline/change002/shell-film-captions.mjs
+@@ -96,9 +96,10 @@ const caps = [...voiced, ...unvoiced].sort((p, q) => p.first - q.first).map(({ p
+   return { ...cap, page, scroll, lowerEdgeY: said.careersCaptionLow(scroll) }
+ }).map((cap) => {
+   const right = shown.asideRight(screenFile, cap)
+-  return right ? { ...cap, right } : cap
++  const down = shown.asideDown(screenFile, cap)
++  return right || down ? { ...cap, ...(right ? { right } : {}), ...(down ? { down } : {}) } : cap
+ })
+-const middle = (screenFile.places?.aside ?? []).filter((p) => !caps.some((cap) => cap.right && cap.key === p.key && cap.phrase === p.phrase))
++const middle = (screenFile.places?.aside ?? []).filter((p) => !caps.some((cap) => (cap.right || cap.down) && cap.key === p.key && cap.phrase === p.phrase))
+ const fonts = [...metrics.FONTS]
+ const low = said.CAPTION.low
+ await close()
+@@ -116,7 +117,7 @@ import { registerFont } from './${js('metrics')}'
+ for (const name of ${JSON.stringify(fonts)}) registerFont(name, await (await fetch('./fonts/' + name + '.json')).json())
+ let line = null
+ const panel = makeCaption(() => ({ now: 1, lines: line ? [line] : [] }))
+-window.show = async (words, loud, low, step, whole, right) => {
++window.show = async (words, loud, low, step, whole, right, down) => {
+   line = null
+   panel.wake()
+   for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r))
+@@ -125,7 +126,7 @@ window.show = async (words, loud, low, step, whole, right) => {
+   panel.wake()
+   for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(r))
+   const el = document.querySelector('[data-narrator-caption]')
+-  el.style.translate = right ? (right * window.innerWidth / ${PAGE.width}) + 'px' : ''
++  el.style.translate = right || down ? (right * window.innerWidth / ${PAGE.width}) + 'px ' + (down * window.innerWidth / ${PAGE.width}) + 'px' : ''
+   await new Promise((r) => requestAnimationFrame(r))
+   const b = el.getBoundingClientRect()
+   return { words: el.textContent, glyphs: el.querySelector('svg, canvas, span') !== null, box: [b.left, b.top, b.width, b.height].map((v) => Math.round(v * 10) / 10) }
+@@ -144,7 +145,7 @@ try {
+   await page.waitForFunction(() => window.ready === true)
+   await new Promise((r) => setTimeout(r, 300))
+   for (const [i, cap] of caps.entries()) {
+-    const seen = await page.evaluate(([w, l, y, st, wh, r]) => window.show(w, l, y, st, wh, r), [cap.words, cap.loud, cap.lowerEdgeY, cap.step ?? null, cap.whole ?? null, cap.right ?? 0])
++    const seen = await page.evaluate(([w, l, y, st, wh, r, d]) => window.show(w, l, y, st, wh, r, d), [cap.words, cap.loud, cap.lowerEdgeY, cap.step ?? null, cap.whole ?? null, cap.right ?? 0, cap.down ?? 0])
+     const file = path.join(work, `${String(i).padStart(3, '0')}-${cap.key}-${cap.phrase}.png`)
+     await page.screenshot({ path: file, omitBackground: true })
+     list.push({ ...cap, file: path.relative(at(), file), panel: seen })
+diff --git a/src/ui/shown.ts b/src/ui/shown.ts
+index 6906e6a..ab3eccd 100644
+--- a/src/ui/shown.ts
++++ b/src/ui/shown.ts
+@@ -10,7 +10,7 @@ export interface ScreenPhrase { words: string; seconds?: number; until?: number;
+ export interface ScreenLine { line: string; laid?: { before: string; seconds: number }; phrases: ScreenPhrase[]; unvoiced?: string[]; note?: string }
+ export interface MarkedLine { line: string; key: string; begins?: string; ends?: string; early?: number; place?: string; held?: string; phrases: ScreenPhrase[]; note?: string }
+ export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[]; places?: { what?: string; lowerEdge: Record<string, number>; asideWhat?: string; aside?: AsidePhrase[] } }
+-export interface AsidePhrase { key: string; phrase: number; frames: [number, number]; right: number; counted: string }
++export interface AsidePhrase { key: string; phrase: number; frames: [number, number]; right: number; down?: number; counted: string }
+ export interface Mark { name: string; frame: number; listFrame?: number; beat?: string }
+ export interface MarkedCaption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; voice: string; place?: string }
+ interface Caption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; step?: { k: number; n: number }; whole?: string; voice?: string }
+@@ -22,9 +22,14 @@ export const markFrame = (seconds: number, fps: number): number => Math.ceil(sec
+ // The frame a time falls in.
+ export const frameOf = (seconds: number, fps: number): number => Math.floor(seconds * fps + MARK_SLACK)
+ 
++const asideOf = (file: ScreenFile, cap: { key: string; phrase: number; first: number; last: number }): AsidePhrase | undefined =>
++  file.places?.aside?.find((p) => p.key === cap.key && p.phrase === cap.phrase && p.frames[0] === cap.first && p.frames[1] === cap.last)
++
+ // How far right of the middle a phrase stands, in pixels of the 1920 by 1080 page: what the screen file gives it on exactly the frames named there, else 0.
+-export const asideRight = (file: ScreenFile, cap: { key: string; phrase: number; first: number; last: number }): number =>
+-  file.places?.aside?.find((p) => p.key === cap.key && p.phrase === cap.phrase && p.frames[0] === cap.first && p.frames[1] === cap.last)?.right ?? 0
++export const asideRight = (file: ScreenFile, cap: { key: string; phrase: number; first: number; last: number }): number => asideOf(file, cap)?.right ?? 0
++
++// How far below its row the same phrase stands, in the same pixels and on the same frames, else 0.
++export const asideDown = (file: ScreenFile, cap: { key: string; phrase: number; first: number; last: number }): number => asideOf(file, cap)?.down ?? 0
+ 
+ // The captions of the film with every line that has an entry in the screen file shown by that entry. `marks`: the cut list's, each with the first frame at or after it
+ // and the frame the list itself gives it. A phrase whose mark the film does not have is not shown and is given back in `missing`.
+diff --git a/tests/b-shell-screen-words.test.ts b/tests/b-shell-screen-words.test.ts
+index 5264d7d..a23ace6 100644
+--- a/tests/b-shell-screen-words.test.ts
++++ b/tests/b-shell-screen-words.test.ts
+@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
+ import { narration } from '../src/copy'
+ import { standIns } from '../src/audio/standin'
+ import { CAPTION } from '../src/ui/said'
+-import { MARK_SLACK, asideRight, frameOf, markFrame, markedCaptions, screenCaptions, type ScreenFile, type ScreenLine } from '../src/ui/shown'
++import { MARK_SLACK, asideDown, asideRight, frameOf, markFrame, markedCaptions, screenCaptions, type ScreenFile, type ScreenLine } from '../src/ui/shown'
+ 
+ // The thirteen approved texts as shown on the film's screen: the text for the voice without its bracketed tags;
+ // lines 2 and B1 keep the full stop where the voice text has an exclamation mark, line 7 keeps one exclamation mark.
+@@ -179,17 +179,23 @@ describe('the words on screen of the film, kept apart from the text for the voic
+   })
+ 
+   // By the Builder's word of December 2, 11:59 PM MT: line 3 stands 105 px right of the middle at 960 on the frames the arrow was counted clear of that place, and in the middle on any others.
++  // By the lead's Order 675 of December 3, held: the last phrase of line 8 stands 254 px left and 365 px down at 960 while the view draws back over the metrics card.
+   it('moves a phrase aside on exactly the frames its place was counted on, by the same step in both kept lists, and leaves every other phrase in the middle', () => {
+-    expect(Object.fromEntries((screen.places?.aside ?? []).map((p) => [`${p.key} ${p.phrase}`, [...p.frames, p.right]]))).toEqual({ 'step1.shredded.0 0': [2821, 3003, 210] })
++    expect(Object.fromEntries((screen.places?.aside ?? []).map((p) => [`${p.key} ${p.phrase}`, [...p.frames, p.right, p.down ?? 0]]))).toEqual({ 'step1.shredded.0 0': [2821, 3003, 210, 0], 'decision.letter.0 4': [13647, 13718, -508, 730] })
+     for (const p of screen.places?.aside ?? []) {
+       expect(asideRight(screen, { key: p.key, phrase: p.phrase, first: p.frames[0], last: p.frames[1] })).toBe(p.right)
++      expect(asideDown(screen, { key: p.key, phrase: p.phrase, first: p.frames[0], last: p.frames[1] })).toBe(p.down ?? 0)
++      expect(asideDown(screen, { key: p.key, phrase: p.phrase, first: p.frames[0] + 1, last: p.frames[1] + 1 })).toBe(0)
+       expect(asideRight(screen, { key: p.key, phrase: p.phrase, first: p.frames[0] + 1, last: p.frames[1] + 1 })).toBe(0)
+       expect(asideRight(screen, { key: p.key, phrase: p.phrase + 2, first: p.frames[0], last: p.frames[1] })).toBe(0)
+     }
+     for (const [file, width] of [['pipeline/change002/shell-film-captions.json', 1920], ['pipeline/change002/shell-film-captions-960x540.json', 960]] as const) {
+-      for (const x of kept<{ captions: { key: string; phrase: number; first: number; last: number; right?: number; panel: { box: number[] } }[] }>(file).captions) {
++      for (const x of kept<{ captions: { key: string; phrase: number; first: number; last: number; right?: number; down?: number; lowerEdgeY: number; panel: { box: number[] } }[] }>(file).captions) {
+         const right = asideRight(screen, x)
+         expect(x.right ?? 0, `${file} ${x.key} phrase ${x.phrase}`).toBe(right)
++        const down = asideDown(screen, x)
++        expect(x.down ?? 0, `${file} ${x.key} phrase ${x.phrase}`).toBe(down)
++        if (down) expect(Math.abs(x.panel.box[1]! + x.panel.box[3]! - ((x.lowerEdgeY + down) * width) / 1920), `${file} ${x.key} phrase ${x.phrase}`).toBeLessThan(1)
+         expect(Math.abs(x.panel.box[0]! + x.panel.box[2]! / 2 - width / 2 - (right * width) / 1920), `${file} ${x.key} phrase ${x.phrase}`).toBeLessThan(1)
+       }
+     }

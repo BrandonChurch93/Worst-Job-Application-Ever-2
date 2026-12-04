@@ -1,0 +1,112 @@
+diff --git a/content/film-screen.json b/content/film-screen.json
+--- a/content/film-screen.json
++++ b/content/film-screen.json
+@@ -224,6 +224,12 @@
+     "charactersASecond": 16.45,
+     "clauseGapSeconds": 0.1
+   },
++  "places": {
++    "what": "A place of the film's own for a marked line: the lower edge of its panel in pixels of the 1920 by 1080 page. The live site has no such place and reads none of this. step1.band is the clear band of step 1 between the line under the heading and the Email label, while the one slab scene plays below it.",
++    "lowerEdge": {
++      "step1.band": 371
++    }
++  },
+   "marked": [
+     {
+       "line": "N1",
+@@ -251,7 +257,7 @@
+       "line": "N3",
+       "key": "step1.email.N3",
+       "begins": "slab-drop",
+-      "place": "step1.keys",
++      "place": "step1.band",
+       "phrases": [
+         {
+           "words": "Attention to detail was listed under required skills.",
+@@ -260,7 +266,7 @@
+           "voice": "no voice"
+         }
+       ],
+-      "note": "from the frame the INVALID EMAIL slab lands, at the place over the keyboard (the Builder, December 2, 9:03 PM MT)"
++      "note": "from the frame the INVALID EMAIL slab lands, in the band between the heading and the field, clear of the arrow's way over the keyboard (the Builder, December 2, 10:56 PM MT)"
+     },
+     {
+       "line": "N4",
+diff --git a/src/ui/shown.ts b/src/ui/shown.ts
+--- a/src/ui/shown.ts
++++ b/src/ui/shown.ts
+@@ -9,7 +9,7 @@
+ export interface ScreenPhrase { words: string; seconds?: number; until?: number; mark?: string; frames?: number; voice: string; cut?: string; note?: string }
+ export interface ScreenLine { line: string; laid?: { before: string; seconds: number }; phrases: ScreenPhrase[]; unvoiced?: string[]; note?: string }
+ export interface MarkedLine { line: string; key: string; begins?: string; ends?: string; early?: number; place?: string; held?: string; phrases: ScreenPhrase[]; note?: string }
+-export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[] }
++export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[]; places?: { what?: string; lowerEdge: Record<string, number> } }
+ export interface Mark { name: string; frame: number; listFrame?: number; beat?: string }
+ export interface MarkedCaption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; voice: string; place?: string }
+ interface Caption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; step?: { k: number; n: number }; whole?: string; voice?: string }
+diff --git a/pipeline/change002/shell-film-captions.mjs b/pipeline/change002/shell-film-captions.mjs
+--- a/pipeline/change002/shell-film-captions.mjs
++++ b/pipeline/change002/shell-film-captions.mjs
+@@ -91,7 +91,7 @@
+ const caps = [...voiced, ...unvoiced].sort((p, q) => p.first - q.first).map(({ place, ...cap }) => {
+   const unit = unitOf(cap.key)
+   const page = place ?? cues.filmLinePage(cap.key, unit)
+-  if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: said.captionLow(page) }
++  if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: screenFile.places?.lowerEdge[page] ?? said.captionLow(page) }
+   const scroll = Math.round(scrollAt(cap.first) * 10) / 10
+   return { ...cap, page, scroll, lowerEdgeY: said.careersCaptionLow(scroll) }
+ })
+diff --git a/tests/film-captions-place.test.ts b/tests/film-captions-place.test.ts
+--- a/tests/film-captions-place.test.ts
++++ b/tests/film-captions-place.test.ts
+@@ -29,7 +29,7 @@
+ const cutMarks = cut.events.map((e) => ({ name: e.name, beat: e.beat, frame: markFrame(e.seconds, fps), listFrame: e.frame }))
+ const voiced = screenCaptions(filmCaptions(lines, fps, undefined, marks), lines, fps, screen, cutMarks)
+ // Follows the partner's ruling of December 2, 8:11 PM MT: an approved text no take is laid for (marked in the screen file) is shown with no voice on its mark, so the film's list is the spoken lines' and those.
+-// A marked line may name its place, as N3 names the one over the keyboard of step 1 (the Builder, December 2, 9:03 PM MT).
++// A marked line may name its place, and the screen file may give that place a lower edge of the film's own, as N3's band of step 1 (the Builder, December 2, 10:56 PM MT).
+ const placed: Record<string, string> = Object.fromEntries((screen.marked ?? []).filter((m) => m.place !== undefined).map((m) => [m.key, m.place!]))
+ const now: typeof voiced = [...voiced, ...markedCaptions(screen, fps, cutMarks, [], voiced)].sort((p, q) => p.first - q.first)
+ const unitOf = (key: string): string => config.film.beats.find((b) => b.id === key.slice(0, key.lastIndexOf('.')))!.unit
+@@ -69,7 +69,7 @@
+       // What the live site tells the panel on that page (src/audio/index.ts: place(at ?? CAPTION.lowOn[id])), and where the panel then puts its lower edge.
+       // On the careers page the place goes by the page's scroll when the phrase begins (careersCaptionLow), which the kept list names; tests/g13-caption-place.test.ts holds that scroll to the film's.
+       expect(k!.scroll !== undefined, name).toBe(page === 'marketing' && unitPage[unitOf(cap.key)] === 'marketing')
+-      const live = k!.scroll !== undefined ? careersCaptionLow(k!.scroll) : CAPTION.lowOn[page] ?? CAPTION.low
++      const live = k!.scroll !== undefined ? careersCaptionLow(k!.scroll) : screen.places?.lowerEdge[page] ?? CAPTION.lowOn[page] ?? CAPTION.low
+       expect(k!.lowerEdgeY, name).toBe(live)
+       expect(Math.abs(y + h - live), name).toBeLessThanOrEqual(0.5)
+       expect(Math.abs(x + w / 2 - 960), name).toBeLessThanOrEqual(0.5)
+diff --git a/tests/b-shell-screen-words.test.ts b/tests/b-shell-screen-words.test.ts
+--- a/tests/b-shell-screen-words.test.ts
++++ b/tests/b-shell-screen-words.test.ts
+@@ -3,6 +3,7 @@
+ import { describe, expect, it } from 'vitest'
+ import { narration } from '../src/copy'
+ import { standIns } from '../src/audio/standin'
++import { CAPTION } from '../src/ui/said'
+ import { MARK_SLACK, frameOf, markFrame, markedCaptions, screenCaptions, type ScreenFile, type ScreenLine } from '../src/ui/shown'
+ 
+ // The thirteen approved texts as shown on the film's screen: the text for the voice without its bracketed tags;
+@@ -36,10 +37,10 @@
+ // Line 8 also keeps its cuts after "consideration," and after "company" from before: joined, its first panel hid words of the Decision page on frames 13540 and 13567 while the lens pushed in under it.
+ // The four approved texts no take is laid for are shown with no voice, for the review film of December 3 alone: each on its mark of the cut list, in the beat its key begins with.
+ // N1 ends 32 frames before the press on Apply, so that the arrow on its way to the button does not pass under its panel; the other three begin on their mark.
+-// N3 lies at the place over the keyboard. Both by the Builder's word of December 2, 9:03 PM MT.
++// By the Builder's word of December 2, 9:03 PM MT. N3 lies in the band of step 1 between the heading and the field, a place of the film's own (his word of 10:56 PM MT): over the keyboard the arrow stood under it.
+ const MARKED: Record<string, { key: string; begins?: string; ends?: string; early?: number; place?: string }> = {
+   N1: { key: 'marketing.apply.N1', ends: 'button-press', early: 0.5333 },
+-  N3: { key: 'step1.email.N3', begins: 'slab-drop', place: 'step1.keys' },
++  N3: { key: 'step1.email.N3', begins: 'slab-drop', place: 'step1.band' },
+   N4: { key: 'step1.tug.N4', begins: 'arms-out' },
+   B1: { key: 'boss.unfold.B1', begins: 'arena-split' },
+ }
+@@ -180,6 +181,8 @@
+   it('shows the texts no take is laid for with no voice, each on its mark unless the file holds it back: timed at the pace measured on the laid takes, the last phrase of one that ends on a mark up to the frame before it, and none where a phrase of a spoken line stands', () => {
+     expect(Object.fromEntries(marked.map(({ line, key, begins, ends, early, place }) => [line, { key, ...(begins !== undefined ? { begins } : {}), ...(ends !== undefined ? { ends } : {}), ...(early !== undefined ? { early } : {}), ...(place !== undefined ? { place } : {}) }]))).toEqual(MARKED)
+     expect(marked.filter((m) => m.held !== undefined).map((m) => m.line)).toEqual(HELD)
++    expect(screen.places?.lowerEdge).toEqual({ 'step1.band': 371 })
++    expect(Object.keys(CAPTION.lowOn)).not.toContain('step1.band')
+     expect({ charactersASecond: screen.pace.charactersASecond, clauseGapSeconds: screen.pace.clauseGapSeconds }).toEqual(PACE)
+     const characters = PACED.reduce((n, [words]) => n + words.length, 0)
+     const frames = PACED.reduce((n, [, first, last]) => n + last - first, 0)
