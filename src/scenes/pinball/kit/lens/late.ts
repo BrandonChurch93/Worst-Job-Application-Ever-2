@@ -130,30 +130,29 @@ export const darkFlipper = (take: Take, n: number): View => {
 // VIEW 15, OVER HIS SHOULDER, THEN THROWN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31): behind him in the crook of the raised flipper, a little to
 // the table's left of the line from HQ's door through him and low over the floor, looking up the whole dark table: he a third of the frame's height in the
 // middle of the frame, the raised flipper under him from its pivot (right) to its tip (left), seen holding him, the wire's foot up to the left, the lamp over HQ's door far ahead. The lens stands well
-// off the line of his point (he points up the wire, to the left), so he is never edge on. It holds this ONE NEAR PICTURE from the cut through click 3
-// and 4 frames after it, the flipper's answer and he in one frame, as he is thrown away up the screen (rulings 4, H); then it goes after him, with no cut, and becomes the travelling lens of
+// off the line of his point (he points up the wire, to the left), so he is never edge on. It holds this ONE STILL NEAR PICTURE from the cut through click 3
+// and 3 frames after it, the flipper's answer and he in one frame, as he is thrown away up the screen (rulings 4, H); then it goes after him, with no cut, and becomes the travelling lens of
 // the wire.
 export const SHOULDER = {
   // the lens's place from him: degrees round to the table's right of the line from HQ's door through him (less than nothing: to its left), degrees up, his size, the glass
   round: -14, up: 16, size: 1 / 3, fov: 46,
   // his place in the frame while he is held
   sx: 0.5, sy: 0.52,
-  // after the click the picture stays this many frames on the flipper's answer with him in it (rulings 4, H), the aim going this share of the way with him; then the throw
-  hold: 4, follow: 0.5, throwFrames: 14
+  // after the click the picture stands still this many frames on the flipper's answer with him in it (rulings 4, H; T31 b, point 2); then the throw
+  hold: 3, throwFrames: 14
 }
-const shoulderHeld = (take: Take, n: number): View => {
-  const click = at(take, 'click3')
-  const c0 = evened(take, Math.min(n, click), 2)
-  const home = ball(take, click)
+// The still picture of the hold: it does not move before the click's frame, nor on it, nor on the `hold` frames after it (T31 b, point 2), so the
+// flipper's swing and his going are seen against a still picture.
+const shoulderHeld = (take: Take): View => {
+  const home = ball(take, at(take, 'click3'))
   const back = (Math.atan2(home[0] - DOOR[0], DOOR[1] - home[1]) * 180) / Math.PI
   const eye = off(home, back - SHOULDER.round, SHOULDER.up, farFor(SHOULDER.size, SHOULDER.fov))
-  const p = n <= click ? c0 : mix3(home, evened(take, n, 2), SHOULDER.follow)
-  return { eye, at: aim(eye, p, SHOULDER.sx, SHOULDER.sy, SHOULDER.fov), fov: SHOULDER.fov, sharp: evened(take, n, 2), open: 0 }
+  return { eye, at: aim(eye, home, SHOULDER.sx, SHOULDER.sy, SHOULDER.fov), fov: SHOULDER.fov, sharp: home, open: 0 }
 }
 export const shoulder = (take: Take, n: number): View => {
   const gone = at(take, 'click3') + SHOULDER.hold
-  if (n <= gone) return shoulderHeld(take, n)
-  return mixView(shoulderHeld(take, gone), chase(take, n, WIRE), eased(n, gone, gone + SHOULDER.throwFrames))
+  if (n <= gone) return shoulderHeld(take)
+  return mixView(shoulderHeld(take), chase(take, n, WIRE), eased(n, gone, gone + SHOULDER.throwFrames))
 }
 
 // VIEW 16, THE FLIGHT (shots 5.2 and 5.3, ONE view, one move: T22; T28; T29, points 2 and 3; the director's word of 2:39 AM). The lens flies with him on
