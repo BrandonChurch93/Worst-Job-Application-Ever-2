@@ -65,8 +65,9 @@ const capOf = (most: number): number => (most <= 24 ? 24 : most <= 64 ? 64 : mos
  *  middle of one; `high`: how tall the mouth is, in balls; `stay`: the coins lie where they land and are not taken away (the call ends them);
  *  `spread`: how far they scatter to every side against the plain burst (1 without a way, 0.3 with one); `fan`: balls a frame by which a coin
  *  from the mouth's end is thrown to its own side, away from the mouth's middle (0 without it): a row of windows then throws its coins apart; `life`: the frames a coin is seen, where it is to be gone
- *  sooner than the old table's 84 (it shrinks out over its last frames). */
-export function coins(out: DrawList, a: { id: number; at: Place; age: number; count?: number; up?: number; way?: { x: number; y: number; z: number }; wide?: number; flow?: number; stop?: number; floor?: number; size?: number; ball?: Place; bays?: number; high?: number; stay?: boolean; spread?: number; fan?: number; life?: number }): void {
+ *  sooner than the old table's 84 (it shrinks out over its last frames); `clear`: so many balls to each side of the mouth's middle from which no coin
+ *  leaves (his column: the coins leave beside it and, with `fan`, are thrown away from it). */
+export function coins(out: DrawList, a: { id: number; at: Place; age: number; count?: number; up?: number; way?: { x: number; y: number; z: number }; wide?: number; flow?: number; stop?: number; floor?: number; size?: number; ball?: Place; bays?: number; high?: number; stay?: boolean; spread?: number; fan?: number; life?: number; clear?: number }): void {
   const count = Math.max(0, Math.round(a.count ?? 8))
   const life = Math.max(2, Math.min(COIN.life, a.life ?? COIN.life))
   const flow = Math.max(0, a.flow ?? 0)
@@ -78,7 +79,7 @@ export function coins(out: DrawList, a: { id: number; at: Place; age: number; co
   const flowing = Math.min(stay ? a.age + 1 : life, Number.isFinite(stop) ? stop : life)
   const cap = capOf(count + Math.ceil(flow * flowing) + 1)
   const way = a.way
-  out.push(mark(`coins.${a.id}`, a.at, [a.age, a.id, count, a.up ?? 1, way ? 1 : 0, way?.x ?? 0, way?.y ?? 0, way?.z ?? 0, a.wide ?? 0, flow, Number.isFinite(stop) ? stop : -1, drop, a.size ?? 1, cap, ...heroOf(a.at, a.ball), Math.max(0, Math.round(a.bays ?? 0)), stay ? 1 : 0, a.spread ?? (way ? 0.3 : 1), a.high ?? 0, a.fan ?? 0, life]))
+  out.push(mark(`coins.${a.id}`, a.at, [a.age, a.id, count, a.up ?? 1, way ? 1 : 0, way?.x ?? 0, way?.y ?? 0, way?.z ?? 0, a.wide ?? 0, flow, Number.isFinite(stop) ? stop : -1, drop, a.size ?? 1, cap, ...heroOf(a.at, a.ball), Math.max(0, Math.round(a.bays ?? 0)), stay ? 1 : 0, a.spread ?? (way ? 0.3 : 1), a.high ?? 0, a.fan ?? 0, life, Math.max(0, a.clear ?? 0)]))
 }
 
 // THE JACKPOT (shot 5.5). HQ lights in six steps, on the take's names `window.1` to `window.6`, or, where the take has not got them, as the light kit
@@ -88,16 +89,21 @@ export function coins(out: DrawList, a: { id: number; at: Place; age: number; co
 // how many burst out as it lights, how many a frame keep coming, how they are thrown (balls a frame) and how far they scatter.
 const JACKPOT = {
   steps: 6, floors: 4, after: 2, bay: 31 / BALL, inset: 6 / BALL, roofDown: 6 / BALL,
+  // HIS COLUMN (ruling T85 b 3): he climbs behind the middle of the front; so many balls to each side of it no coin leaves a floor (his glass's half
+  // width and a coin's), and the gold in a floor's panes is open round his place from `open[0]` to `open[1]` balls from his middle.
+  column: 0.5 + COIN.r + 0.1, open: [0.7, 1.25],
   // Each step gives its own coins once, few, flung outward and falling away (ruling T64 c): none keeps coming, so that no cloud stands before HQ.
   lobby: { burst: 8, flow: 0, way: { x: 0, y: 0.085, z: 0 }, up: 0.2, spread: 0.28 },
   // A floor's coins are seen `life` frames and are gone: with a floor every four frames no more than two floors' coins are in the air, so the
   // tower's face is seen through them on every frame (the sheet critic, 4:54 AM MT, December 4: "all coins are one cloud over the tower's face").
   // They are flung OUTWARD AND DOWN, never up across the floors above (ruling T79 c).
-  floor: { burst: 9, flow: 0, way: { x: 0, y: 0.075, z: -0.06 }, up: 0.04, spread: 0.24, fan: 0.2, life: 8 },
+  floor: { burst: 9, flow: 0, way: { x: 0, y: 0.075, z: -0.06 }, up: 0.04, spread: 0.2, fan: 0.22, life: 7 },
   // THE RISING LADDER (ruling T66 c): every step is a blow, each larger than the one before it and the roof's the largest: step k (0 the lobby, 4
   // the top floor) has `more` times k more coins, thrown `far` times k farther, and a gold flash of its own, `flash` and `flashMore` times k against
-  // the plain flash, on the step's own frame and `flashLife` frames in all.
-  ladder: { more: 0.16, far: 0.1, flash: 0.5, flashMore: 0.2, flashLife: 6 },
+  // the plain flash (so that none is larger than the plain flash of hqStrike). THE FLOOR'S FLASH IS WHITE, ROUND HIM AND OPEN AT HIS PLACE (ruling
+  // T85 b 2): it stands `held` frames, moving on by `step` of the flash's nine frames from one to the next so that the two are not alike, with a
+  // ring of white `halo` strong close round his glass; the frame after, the floor is gold.
+  ladder: { more: 0.16, far: 0.1, flash: 0.5, flashMore: 0.05, held: 2, step: 1.5, halo: 0.75 },
   // The roof: its burst is the largest thing the pay-out does, to every side and high, with a flash that stands `flashLife` frames; nothing pours
   // after it (the coins that go down the table go with him: streamCoins).
   roof: { burst: 90, up: 1.9, spread: 1.15, wide: 1.6, flash: 2.6, flashLife: 18, flow: 0, way: { x: 0, y: 0.15, z: 0.1 }, flowUp: 0.8, flowSpread: 0.45 },
@@ -106,8 +112,8 @@ const JACKPOT = {
   glare: { full: 4, fall: 6, held: 0.55 }
 }
 const HQ = table.models.find((m) => m.id === 'corporate.hq')
-// The hole the roof's burst blows in HQ's front (ruling T80 c): so many bays wide, in the middle, on so many of the lowest floors of glass.
-const PANES = { bays: 3, floors: 3 }
+// The hole the roof's burst blows in HQ's front (rulings T80 c, T85 d): so many bays wide, in the middle, on so many of the lowest floors of glass.
+const PANES = { bays: 4, floors: 3 }
 // The height of one floor of glass, in balls, as the model builds it.
 const PANES_FLOOR = HQ ? (HQ.h - JACKPOT.roofDown - (DOORS.plate + DOORS.plateH)) / JACKPOT.floors : 0
 /** The frame on which step `k` of HQ lights (0 the lobby, 1 to 4 the tower's floors from the lowest, 5 the tower's top under the roof), read from
@@ -119,11 +125,13 @@ export const hqLitAt = (k: number): number => {
   const first = frameOf('windowFirst')
   return first + ((Math.max(first, frameOf('windowsRoof')) - first) * k) / (JACKPOT.steps - 1)
 }
-/** THE JACKPOT'S COINS (shot 5.5), one call: each floor of HQ pays as it lights, from the street (`windowFirst`) to the roof (`windowsRoof`): coins
- *  come out of that floor's windows, one window each, fall before the house and lie there; every lit floor keeps paying; the roof fountains last and
- *  largest, from `windowsRoof`; all of it until the cut into the pipe (`shot5.6`). No glass flies: the windows do not break.
- *  `n`: the scene's frame. `ball`: his place, if he is in the picture. */
-export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place }): void {
+/** THE JACKPOT'S COINS (shot 5.5), one call: HQ pays as he climbs it, from the street (`windowFirst`) to the roof (`windowsRoof`). Each step has a
+ *  white flash round him on its own name, its panes turn gold after it and stay gold, and its coins leave when he is one step above it: few, from
+ *  beside his column, flung outward and down, and gone. The roof bursts last and largest, gold, on `windowsRoof`; all of it until the cut into the
+ *  pipe (`shot5.6`). No glass flies here: the one break of HQ's front is shards({ id: 3 }).
+ *  `n`: the scene's frame. `ball`: his place, if he is in the picture. `column`: his place on EVERY frame of the climb, seen or not (ruling T85 b):
+ *  with it the gold in a floor's panes is open round him and each floor's white flash stands round him, open at his place. */
+export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column?: Place }): void {
   if (!HQ || !has('windowFirst') || !has('windowsRoof')) return
   const end = has('shot5.6') ? frameOf('shot5.6') : Infinity
   if (a.n < frameOf('windowFirst') || a.n >= end) return
@@ -136,30 +144,41 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place }): voi
   const fh = (HQ.h - JACKPOT.roofDown - glass0) / JACKPOT.floors
   const wide = w - 2 * JACKPOT.inset
   const bays = Math.max(1, Math.round(wide / JACKPOT.bay))
+  const roofAt = frameOf('windowsRoof')
+  const last = JACKPOT.steps - 1
+  // Frames since step k turned gold: its panes are gold `after` frames after its light (the white flash stands till then).
   const pay = (k: number): number => a.n - (hqLitAt(k) + JACKPOT.after)
+  // COINS LEAVE A FLOOR ONLY WHEN HE IS ONE FLOOR ABOVE IT (ruling T85 b 3): on the next step's name, the last step's on the roof's burst.
+  const left = (k: number): number => a.n - (k < last ? Math.min(hqLitAt(k + 1), roofAt) : roofAt)
   const L = JACKPOT.lobby, F = JACKPOT.floor, R = JACKPOT.roof, G = JACKPOT.glare, U = JACKPOT.ladder
-  // A step's own flash, on its own frame: gold, whole (he is inside the house, so nothing is opened in it), before the glass.
-  const stepFlash = (k: number, at: Place): void => flashOn(out, { x: at.x, y: at.y + 0.3, z: at.z - 0.5 }, a.n - hqLitAt(k), true, WHOLE, U.flash + U.flashMore * k, U.flashLife)
+  const col = a.column ?? a.ball
+  // A step's own flash, on its own name: WHITE, ROUND HIM, OPEN AT HIS PLACE, before the glass (ruling T85 b 2). Without his place it stands at
+  // the middle of the step, where his column is.
+  const stepFlash = (k: number, at: Place): void => {
+    const t = a.n - hqLitAt(k)
+    if (t < 0 || t >= U.held) return
+    const him = col ?? { x: at.x, y: at.y - 1, z: at.z - 0.5 }
+    const mid2 = { x: him.x, y: at.y + 0.3, z: him.z + 0.5 }
+    out.push(mark(`flash.step${k}`, mid2, [t * U.step, 0, ...heroOf(mid2, him), U.flash + U.flashMore * k, -1, 1, U.halo]))
+  }
   const lobby = { x: mid, y: front, z: ground + DOORS.h * 0.5 }
   stepFlash(0, lobby)
-  coins(out, { id: 500, at: lobby, age: pay(0), count: L.burst, flow: L.flow, up: L.up, way: L.way, spread: L.spread, wide: DOORS.w * 0.8, high: DOORS.h * 0.5, floor: ground, stay: true, ball: a.ball })
+  coins(out, { id: 500, at: lobby, age: left(0), count: L.burst, flow: L.flow, up: L.up, way: L.way, spread: L.spread, wide: DOORS.w * 0.8, high: DOORS.h * 0.5, floor: ground, stay: true, ball: a.ball })
+  const step = (k: number, id: number, at: Place, high: number): void => {
+    const far = 1 + U.far * k
+    stepFlash(k, at)
+    coins(out, { id, at, age: left(k), count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high, floor: ground, life: F.life, clear: JACKPOT.column, ball: a.ball })
+  }
   for (let k = 1; k <= JACKPOT.floors; k++) {
     const at = { x: mid, y: front, z: ground + glass0 + (k - 0.5) * fh }
     const t = pay(k)
-    const far = 1 + U.far * k
-    stepFlash(k, at)
-    coins(out, { id: 500 + k, at, age: t, count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high: fh * 0.5, floor: ground, life: F.life, ball: a.ball })
-    // The gold in that floor's windows: the coins come out of it.
-    if (t >= 0) out.push(mark(`band.${k}`, at, [t < G.full ? 1 : Math.max(G.held, 1 - ((1 - G.held) * (t - G.full)) / G.fall), wide * BALL, fh * BALL, bays, k]))
+    step(k, 500 + k, at, fh * 0.5)
+    // The gold in that floor's windows, open round him while he is before it.
+    if (t >= 0) out.push(mark(`band.${k}`, at, [t < G.full ? 1 : Math.max(G.held, 1 - ((1 - G.held) * (t - G.full)) / G.fall), wide * BALL, fh * BALL, bays, k, ...heroOf(at, a.column)]))
   }
-  const roofAt = frameOf('windowsRoof')
-  if (hqLitAt(JACKPOT.steps - 1) < roofAt) {
-    // The tower's top, under the roof: the sixth blow, larger than the top floor's, out of the top of HQ's front.
-    const k = JACKPOT.steps - 1, far = 1 + U.far * k
-    const at = { x: mid, y: front, z: ground + HQ.h - JACKPOT.roofDown * 0.5 }
-    stepFlash(k, at)
-    coins(out, { id: 500 + JACKPOT.steps + 1, at, age: pay(k), count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high: JACKPOT.roofDown * 0.5, floor: ground, life: F.life, ball: a.ball })
-  }
+  // The tower's top, under the roof: the sixth blow, larger than the top floor's, out of the top of HQ's front (where the take gives it a name of
+  // its own before the roof's burst).
+  if (hqLitAt(last) < roofAt) step(last, 500 + JACKPOT.steps + 1, { x: mid, y: front, z: ground + HQ.h - JACKPOT.roofDown * 0.5 }, JACKPOT.roofDown * 0.5)
   const top = { x: mid, y: y + h * 0.62, z: ground + HQ.h }
   const t = a.n - roofAt
   coins(out, { id: 500 + JACKPOT.steps - 1, at: top, age: t, count: R.burst, up: R.up, spread: R.spread, wide: R.wide, floor: ground, stay: true, ball: a.ball })
@@ -235,11 +254,11 @@ export function goldFlood(out: DrawList, a: { from: Box; k: number }): void {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // THE FLASH OF A BLOW
 
-// The flash: frames it lives, its size in balls, the true light it throws (power, reach in balls), and the radius of the opening in it, in balls: it
+// The flash: frames it lives, its size in balls, the true light it throws (power, reach in balls), and the radius of the opening in it, in balls (`round`: how much of that true light a flash that stands round him throws): it
 // is a burst ROUND him, open where his ball is on every frame, so that it never hides him (ruling T28).
 // The gold in a floor's windows: the true light it throws (power, reach in balls, how far before the glass it stands).
 const BAND = { power: 1.6, reach: 3.2, before: 0.5 }
-const FLASH = { life: 9, size: 3.2, power: 7, reach: 7, hole: 0.62 }
+const FLASH = { life: 9, size: 3.2, power: 7, reach: 7, hole: 0.62, round: 0.6 }
 // The white that opens from the blow (flash with `fill`): how far the round of white has run when it is whole, in half heights of the picture (half
 // way there it is a round of white about as high as the picture, soft to the corners; whole, it is the whole frame); where its soft edge begins,
 // against that; how much white it adds (enough to be white); and `open`: how much wider than the plain flash's the opening round him is.
@@ -257,12 +276,6 @@ export function flash(out: DrawList, a: { at: Place; age: number; gold?: boolean
   const at = { x: a.at.x, y: a.at.y, z: a.at.z + 0.5 }
   out.push(mark(`flash.${Math.round(a.at.x * 10)}_${Math.round(a.at.y * 10)}`, at, [(a.age * FLASH.life) / life, a.gold ? 1 : 0, ...heroOf(at, a.ball), a.size ?? 1, filled ? (a.fill! > 0 ? Math.min(1, a.age / a.fill!) : 1) : -1, a.age < life ? 1 : 1 - (a.age - life + 1) / (fade + 1)]))
 }
-// A flash that is not opened anywhere (no one is before it), and a flash by its bare numbers: the place is the flash's own middle.
-const WHOLE = [0, 0, 0, 2]
-function flashOn(out: DrawList, at: Place, age: number, gold: boolean, hero: number[], size: number, life: number): void {
-  if (age < 0 || age >= life) return
-  out.push(mark(`flash.${Math.round(at.x * 10)}_${Math.round(at.y * 10)}_${Math.round(at.z * 10)}`, at, [(age * FLASH.life) / life, gold ? 1 : 0, ...hero, size, -1, 1]))
-}
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // GLASS BREAKS
@@ -275,7 +288,7 @@ function flashOn(out: DrawList, at: Place, age: number, gold: boolean, hero: num
 // The door's and HQ's doors' glass is seen 16 frames, whole for the first 8: the door is torn 4 frames after hqStrike, so the wreck is still in the
 // air, whole, 12 frames after the blow (ruling T66 d).
 // 3 (rulings T75 h, T80 c): THE MIDDLE OF HQ'S FRONT, blown out with the roof's burst (the take's `panesOut`) as he is thrown out through it: the
-// panes of three bays on the three lowest floors of glass, as large splinters and fine glass together (the dust of the blow), flung outward ahead
+// panes of four bays on the three lowest floors of glass, as large splinters and fine glass together (the dust of the blow), flung outward ahead
 // of him. The panes, mullions and rails that go are left out by the parts kit; the one switch for both is `breakHqPanes`: with it off this break
 // draws nothing, so no glass flies from a window that is whole. Its place is `hqPanes` below.
 const BREAKS = [
@@ -433,6 +446,7 @@ function poseCoins(o: THREE.Object3D, s: Shape): void {
   const high = v[21] ?? 0
   const fan = v[22] ?? 0
   const life = v[23] ?? COIN.life
+  const clear = Math.min(v[24] ?? 0, wide / 2)
   const fade = Math.min(COIN.fade, life / 2)
   const cap = mesh.instanceMatrix.count
   let made = 0
@@ -441,7 +455,9 @@ function poseCoins(o: THREE.Object3D, s: Shape): void {
     if (t < 0 || (!stay && t >= life) || made >= cap) return
     const r = (k: number): number => rnd(seed + k * 101, i)
     // Where it leaves: anywhere along the mouth, or out of the middle of one of its windows.
-    const x0 = bays > 0 ? ((Math.floor(r(1) * bays) + 0.5 + (r(8) - 0.5) * 0.5) / bays - 0.5) * wide : (r(1) - 0.5) * wide
+    const xAny = bays > 0 ? ((Math.floor(r(1) * bays) + 0.5 + (r(8) - 0.5) * 0.5) / bays - 0.5) * wide : (r(1) - 0.5) * wide
+    // None leaves from the middle that is kept clear: the mouth is the two ends beside it.
+    const x0 = clear > 0 ? (xAny < 0 ? -1 : 1) * (clear + (Math.abs(xAny) / (wide / 2)) * (wide / 2 - clear)) : xAny
     const z0 = (r(9) - 0.5) * high
     // How it is thrown, in balls a frame along the page's x and y, and up: on its way if it has one, and scattered to every side.
     const turn = r(2) * Math.PI * 2
@@ -629,27 +645,40 @@ void main() {
 // The gold in a floor's windows: a sheet standing on the glass, a pane to every window and two panes high, each pane flickering on its own.
 function bandObject(): THREE.Object3D {
   return quiet(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uBox: { value: new THREE.Vector3(BALL, BALL, 1) }, uSeed: { value: 0 } },
+    uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uBox: { value: new THREE.Vector3(BALL, BALL, 1) }, uSeed: { value: 0 }, uHero: { value: new THREE.Vector4() } },
     vertexShader: /* glsl */ `
 uniform vec3 uBox;
+uniform vec4 uHero;
 varying vec2 vUv;
+varying vec3 vSeen;
+varying vec3 vHim;
 void main() {
   vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * uBox.x, -1.5, position.y * uBox.y, 1.0);
+  vec4 p = modelViewMatrix * vec4(position.x * uBox.x, -1.5, position.y * uBox.y, 1.0);
+  // As the lens sees them: this point of the sheet, and his middle behind it.
+  vSeen = p.xyz;
+  vHim = (modelViewMatrix * vec4(uHero.xyz, 1.0)).xyz;
+  gl_Position = projectionMatrix * p;
 }`,
     fragmentShader: /* glsl */ `
 uniform float uK;
 uniform float uTime;
 uniform vec3 uBox;
 uniform float uSeed;
+uniform vec4 uHero;
 varying vec2 vUv;
+varying vec3 vSeen;
+varying vec3 vHim;
 ${NOISE}
 void main() {
+  // Open round him: how far from his middle the lens sees this point pass, at his own depth.
+  float by = length(vSeen.xy / vSeen.z - vHim.xy / vHim.z) * abs(vHim.z);
+  float open = uHero.w > 0.0 ? smoothstep(${(JACKPOT.open[0]! * BALL).toFixed(1)}, ${(JACKPOT.open[1]! * BALL).toFixed(1)}, by) : 1.0;
   vec2 cell = vec2(vUv.x * uBox.z, vUv.y * 2.0);
   vec2 f = fract(cell);
   float pane = smoothstep(0.0, 0.14, f.x) * smoothstep(0.0, 0.14, 1.0 - f.x) * smoothstep(0.0, 0.1, f.y) * smoothstep(0.0, 0.1, 1.0 - f.y);
   float own = 0.62 + 0.38 * noise(vec2(floor(cell.x) * 3.7 + floor(cell.y) * 11.3 + uSeed * 5.1, uTime * 14.0));
-  float l = pane * own * uK;
+  float l = pane * own * uK * open;
   gl_FragColor = vec4(vec3(1.15, 0.78, 0.26) * l, 0.34 * l);
 }`,
     ...LIGHT
@@ -659,11 +688,12 @@ void main() {
 // The flash: one sheet that faces the lens. A burst round the blow, a ring that runs out, rays; open where his ball is, on every frame.
 function flashObject(): THREE.Object3D {
   return quiet(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { uAge: { value: 0 }, uGold: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSize: { value: 1 }, uFill: { value: -1 }, uWhite: { value: 1 }, uOpen: { value: 1 } },
+    uniforms: { uAge: { value: 0 }, uGold: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSize: { value: 1 }, uFill: { value: -1 }, uWhite: { value: 1 }, uOpen: { value: 1 }, uHalo: { value: 0 } },
     vertexShader: /* glsl */ `
 uniform vec3 uHero;
 uniform float uSize;
 uniform float uFill;
+uniform float uHalo;
 varying vec2 vUv;
 varying vec2 vHero;
 varying vec2 vFrame;
@@ -674,6 +704,8 @@ void main() {
   vec4 h = modelViewMatrix * vec4(uHero, 1.0);
   // His ball's middle on this sheet: where the line from the lens to him crosses it.
   vHero = (h.xy * (c.z / h.z) - c.xy) / (uSize * ${(FLASH.size * BALL).toFixed(1)});
+  // A flash that stands ROUND HIM: its middle is where the lens sees him, at the sheet's own depth.
+  if (uHalo > 0.0) { c.xy = h.xy * (c.z / h.z); vHero = vec2(0.0); }
   gl_Position = projectionMatrix * vec4(c.xyz + vec3(position.xy * uSize * ${(FLASH.size * BALL).toFixed(1)}, 0.0), 1.0);
   if (uFill >= 0.0) {
     // The white that opens from the blow: the sheet is the whole frame, before everything; the flash keeps its place and size on it.
@@ -693,6 +725,7 @@ uniform float uSize;
 uniform float uFill;
 uniform float uWhite;
 uniform float uOpen;
+uniform float uHalo;
 varying vec2 vUv;
 varying vec2 vHero;
 varying vec2 vFrame;
@@ -708,7 +741,14 @@ void main() {
   float ringAt = 0.2 + 0.8 * (1.0 - (1.0 - u) * (1.0 - u));
   float ring = exp(-pow((d - ringAt) * 16.0, 2.0)) * die * (1.0 - u);
   float rays = smoothstep(0.5, 0.85, noise(vec2(a * 7.0, 3.0 + floor(uAge) * 1.7))) * pow(max(0.0, 1.0 - d), 1.5) * die;
-  float l = (core + rays * 0.9 + ring * 0.8) * hole;
+  // The ring of white close round his glass (a flash that stands round him): he and his arrow are sharp inside it.
+  // It is a burst of light, not a drawn circle: soft, and broken along its round, never the same on two frames.
+  vec2 off = vUv - vHero;
+  float torn = smoothstep(0.25, 0.8, noise(vec2(atan(off.y, off.x) * 5.0, 9.0 + floor(uAge) * 2.3)));
+  float far = length(off) * uSize;
+  float halo = (far < 0.3 ? exp(-pow((far - 0.3) / 0.09, 2.0)) : exp(-(far - 0.3) / mix(0.04, 0.14, torn))) * die * uHalo * (0.2 + 0.8 * torn);
+  // Round him the rays are short and thin: the ring is the light, the rays its edge.
+  float l = (core + rays * (uHalo > 0.0 ? 0.45 : 0.9) + ring * 0.8 + halo) * hole;
   // The gold flash stays gold: it is never brighter than the gold of the doorway, so it does not burn out to white.
   l = mix(l, min(l, 0.85), uGold);
   vec3 hue = mix(vec3(1.5, 1.45, 1.32), vec3(1.0, 0.74, 0.27), uGold);
@@ -837,6 +877,7 @@ const maker: PartMaker = {
       u.uTime!.value = ctx.time
       ;(u.uBox!.value as THREE.Vector3).set(v[1] ?? BALL, v[2] ?? BALL, Math.max(1, v[3] ?? 1))
       u.uSeed!.value = v[4] ?? 0
+      ;(u.uHero!.value as THREE.Vector4).set(v[5] ?? 0, v[6] ?? 0, v[7] ?? 0, v[8] ?? 0)
       // The floor's own light on what stands before it.
       ctx.light({ x: s.x, y: s.y + BAND.before * BALL, z: s.z0, colour: GOLD.colour, power: BAND.power * (v[0] ?? 0), reach: BAND.reach * BALL })
     } else if (kind === 'flash') {
@@ -849,7 +890,8 @@ const maker: PartMaker = {
       u.uFill!.value = v[7] ?? -1
       u.uWhite!.value = v[8] ?? 1
       u.uOpen!.value = (v[5] ?? 0) > 1 ? 0 : 1
-      const die = (v[7] ?? -1) >= 0 ? 1 : Math.max(0, 1 - age / FLASH.life)
+      u.uHalo!.value = v[9] ?? 0
+      const die = ((v[7] ?? -1) >= 0 ? 1 : Math.max(0, 1 - age / FLASH.life)) * ((v[9] ?? 0) > 0 ? FLASH.round : 1)
       ctx.light({ x: s.x, y: s.y, z: s.z0, colour: (v[1] ?? 0) > 0 ? GOLD.colour : [1, 0.95, 0.85], power: FLASH.power * die * die * (v[6] ?? 1), reach: FLASH.reach * BALL * (v[6] ?? 1) })
     }
   },
