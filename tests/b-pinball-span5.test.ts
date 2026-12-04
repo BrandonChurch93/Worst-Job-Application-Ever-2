@@ -40,7 +40,7 @@ const reckon = (t0: number) => {
     roll, frame: (t: number) => Math.ceil(t * fps - 1e-6), add: (a: V, b: V, k = 1): V => [a[0]! + b[0]! * k, a[1]! + b[1]! * k], sub, len, unit,
     angle: (a: V, b: V) => Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * (180 / Math.PI), root1, f3: (v: number) => Math.round(v * 1000) / 1000,
   }
-  const out = span5(H, { t: t0, p: [12, 45.25] }) as { tEnd: number; pEnd: V; cuts: [string, number, string][]; strike: { t: number; p: V; v: V } }
+  const out = span5(H, { t: t0, p: [12, 45.25] }) as { tEnd: number; pEnd: V; cuts: [string, number, string][]; strike: { t: number; p: V; v: V }; roof: { t: number; p: V }; glass: { under: number; across: number; frames: number } }
   const when = (n: string): number => names.find((x) => x.name === n)!.t
   return { legs, names, causes, out, when, frame: H.frame }
 }
@@ -107,11 +107,13 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     expect(Math.min(...over.map((k) => k[1]!)) - L.floorZ(0)).toBeGreaterThan(plan5.overLeast.v)
   })
 
-  it('puts the border on burstStreet and at most one cut, on burstCorporate\'s own frame, at any phase of the clock', () => {
+  it('puts the border on burstStreet, at most one cut before the roof, on burstCorporate\'s own frame, and the cut into the pipe on pipeIn, at any phase of the clock', () => {
     for (let i = 0; i < 12; i++) {
       const q = reckon(13 + i / (fps * 12))
       const cuts = Object.fromEntries(q.out.cuts.map((c) => [c[0], c[1]]))
-      expect(q.out.cuts.map((c) => c[0])).toEqual(plan5.cutOnCorporate.v ? ['s05', 'shot5.4'] : ['s05'])
+      expect(q.out.cuts.map((c) => c[0])).toEqual(plan5.cutOnCorporate.v ? ['s05', 'shot5.4', 'shot5.6', 'out'] : ['s05', 'shot5.6', 'out'])
+      expect(cuts['shot5.6']).toBe(q.frame(q.when('pipeIn')))
+      expect(cuts.out).toBe(q.frame(q.out.tEnd))
       expect(cuts.s05).toBe(q.frame(q.when('burstStreet')))
       if (plan5.cutOnCorporate.v) expect(cuts['shot5.4']).toBe(q.frame(q.when('burstCorporate')))
       expect(q.frame(q.when('hqStrike')) - q.frame(q.when('burstCorporate'))).toBeGreaterThanOrEqual(9)
@@ -131,29 +133,92 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     expect(r.when('hqDoorsIn') - r.when('doorTorn')).toBeLessThan(3 / fps)
   })
 
-  it('is carried up HQ floor by floor: six floors evenly, the roof after the sixth, given back within one second', () => {
+  it('is carried up HQ step by step: the lobby, four floors of glass, the roof\'s slab, evenly; the roof bursts after the sixth; given back within one second', () => {
     const hq = L.table.models.find((m) => m.id === 'corporate.hq')!
-    const floors = Array.from({ length: plan5.floors.v }, (_, k) => r.when('window.' + (k + 1)))
-    for (let k = 1; k < floors.length; k++) expect(floors[k]! - floors[k - 1]!).toBeCloseTo(plan5.floorFrames.v / fps, 9)
-    expect(r.when('windowFirst')).toBe(floors[0])
-    expect(r.when('windowsRoof')).toBeGreaterThan(floors.at(-1)!)
+    const steps = Array.from({ length: plan5.glassFloors.v + 2 }, (_, k) => r.when('window.' + (k + 1)))
+    expect(steps.length).toBe(6)
+    for (let k = 1; k < steps.length; k++) expect(steps[k]! - steps[k - 1]!).toBeCloseTo(plan5.floorFrames.v / fps, 9)
+    expect(r.when('windowFirst')).toBe(steps[0])
+    expect(r.when('windowsRoof') - steps.at(-1)!).toBeCloseTo(plan5.roofAfter.v / fps, 9)
     expect(r.when('windowsRoof') - r.when('hqDoorsIn')).toBeLessThanOrEqual(1)
-    const lift = r.legs.at(-1)!
-    expect(lift.st).toBe('house')
-    const [top, foot] = lift.zy!
-    expect(foot![1]).toBeCloseTo(L.floorZ(0), 9)
-    expect(top![1]! - foot![1]!).toBeCloseTo(hq.h!, 9)
+    expect((r.when('windowsRoof') - r.when('hqStrike')) * fps).toBeGreaterThan(30)
+    expect((r.when('windowsRoof') - r.when('hqStrike')) * fps).toBeLessThan(36)
+    const lifts = r.legs.filter((x) => x.st === 'house' && x.zy)
+    expect(lifts.length).toBe(2)
+    const [lobby, glass] = lifts as [Leg, Leg]
+    // his foot's level against the place down the table: from Corporate's floor, to where his top meets the lowest glass, to where it meets the slab
+    expect(lobby.zy![0]![1]).toBeCloseTo(L.floorZ(0), 9)
+    expect(lobby.zy![1]![1]! + 1).toBeCloseTo(L.floorZ(0) + plan5.lobbyHigh.v, 9)
+    expect(glass.zy![0]).toEqual(lobby.zy![1])
+    expect(glass.zy![1]![1]! + 1).toBeCloseTo(L.floorZ(0) + hq.h! - plan5.roofSlab.v, 9)
+    // each step of glass on its own frame: his top at the foot of glass floor k on window.(k + 1)
+    const high = (hq.h! - plan5.roofSlab.v - plan5.lobbyHigh.v) / plan5.glassFloors.v
+    for (let k = 1; k <= plan5.glassFloors.v; k++) {
+      const u = (r.when('window.' + (k + 1)) - glass.t) / ((plan5.glassFloors.v * plan5.floorFrames.v) / fps)
+      expect(glass.zy![0]![1]! + u * (glass.zy![1]![1]! - glass.zy![0]![1]!) + 1 - L.floorZ(0)).toBeCloseTo(plan5.lobbyHigh.v + (k - 1) * high, 9)
+    }
     // inside the house, behind its front glass, all the way up
-    expect(foot![0]! + 0.5).toBeLessThan(hq.box[1]! + hq.box[3]!)
-    expect(top![0]! - 0.5).toBeGreaterThan(hq.box[1]!)
-    const pace = Math.hypot(top![0]! - foot![0]!, top![1]! - foot![1]!) / ((plan5.floors.v * plan5.floorFrames.v) / fps)
-    expect(pace).toBeGreaterThanOrEqual(0.2 * full)
-    expect(pace).toBeLessThanOrEqual(0.3 * full)
+    for (const k of [...lobby.zy!, ...glass.zy!]) { expect(k[0]! + 0.5).toBeLessThan(hq.box[1]! + hq.box[3]!); expect(k[0]! - 0.5).toBeGreaterThan(hq.box[1]!) }
+    // through the lobby at about the speed he came in with; no step of the lift under a seventh of full
+    const run = r.legs.find((x) => x.st === 'house' && !x.zy)!
+    const pace = (x: Leg) => Math.hypot(x.zy![0]![0]! - x.zy![1]![0]!, x.zy![0]![1]! - x.zy![1]![1]!) / (((x === lobby ? 1 : plan5.glassFloors.v) * plan5.floorFrames.v) / fps)
+    expect(Math.abs(pace(lobby) - len(run.v!)) / len(run.v!)).toBeLessThan(0.1)
+    expect(pace(glass)).toBeGreaterThan(full / 7)
+    expect(pace(glass)).toBeLessThan(pace(lobby))
     const held = r.causes.find((x) => x.name === 'houseLift')!
     expect(held.t0).toBe(r.when('hqDoorsIn'))
-    expect(held.t1).toBe(r.when('windowsRoof'))
-    expect(r.out.tEnd).toBe(r.when('windowsRoof'))
-    for (const g of r.legs.filter((x) => x.t >= r.when('hqDoorsIn'))) expect(g.st).toBe('house')
+    expect(held.t1).toBe(r.when('window.6'))
+    for (const g of r.legs.filter((x) => x.t >= r.when('hqDoorsIn') && x.t < r.when('window.6'))) expect(g.st).toBe('house')
+  })
+
+  it('falls back from the roof\'s slab, is thrown by the roof\'s burst through the top of HQ\'s front, and comes down whole on the carpet in about 8 frames', () => {
+    const hq = L.table.models.find((m) => m.id === 'corporate.hq')!
+    const carpet = L.table.flats.find((x) => x.id === 'corporate.carpet')!
+    const [back, out] = r.legs.filter((x) => x.st === 'air' && x.t >= r.when('window.6')) as [Leg, Leg]
+    expect(back.t).toBe(r.when('window.6'))
+    expect(out.t).toBe(r.when('windowsRoof'))
+    // moving on every frame between the slab and the burst (ruling T76 a)
+    expect(back.zy![0]![1]).not.toBe(back.zy!.at(-1)![1])
+    // thrown at full, under the pull alone
+    expect(out.acc).toEqual([0, 0])
+    const vz = (out.zy![1]![1]! - out.zy![0]![1]!) / ((out.zy![1]![0]! - out.zy![0]![0]!) / out.v![1]!)
+    expect(Math.hypot(out.v![1]!, vz) / full).toBeCloseTo(1, 1)
+    expect(out.v![0]).toBe(0)
+    expect(out.v![1]).toBeGreaterThan(0)
+    const air = (r.when('winLand') - r.when('windowsRoof')) * fps
+    expect(air).toBeGreaterThan(6)
+    expect(air).toBeLessThan(10)
+    // under the roof where he goes through the glass, and whole on the carpet where he lands
+    expect(r.out.glass.under - 0.5).toBeGreaterThanOrEqual(plan5.roofSlab.v)
+    expect(hq.h! - r.out.glass.under - 0.5).toBeGreaterThanOrEqual(plan5.lobbyHigh.v)
+    expect(r.out.glass.across).toBeCloseTo(hq.box[2]! / 2, 9)
+    const land = out.zy!.at(-1)!
+    expect(land[1]).toBeCloseTo(L.floorZ(0), 9)
+    expect(land[0]).toBeCloseTo(carpet.box[1]! + carpet.box[3]! - plan5.landFoot.v, 6)
+    expect(land[0]! - 0.5).toBeGreaterThan(hq.box[1]! + hq.box[3]!)
+  })
+
+  it('rolls from the carpet through the gap of the dead flippers into Corporate\'s drain without a turn, and the cut finds him in the pipe at the same speed', () => {
+    const rollOut = r.legs.find((x) => x.st === 'roll' && x.t === r.when('winLand'))!
+    expect(rollOut.v![0]).toBe(0)
+    expect(rollOut.acc).toEqual([0, g])
+    const gap = L.table.flippers.filter((f) => f.tier === 0).map((f) => f.pivot[0]!)
+    expect(Math.min(...gap)).toBeLessThan(rollOut.p![0]!)
+    expect(Math.max(...gap)).toBeGreaterThan(rollOut.p![0]!)
+    const chute = r.legs.find((x) => x.k === 'rail' && x.id === plan5.outRail.v)!
+    const pipe = r.legs.find((x) => x.k === 'rail' && x.st === 'pipe')!
+    expect(chute.t).toBe(r.when('drainIn'))
+    expect(pipe.t).toBe(r.when('pipeIn'))
+    expect(pipe.id).toBe(plan5.pipeRail.v)
+    expect(r.when('winLand')).toBeLessThan(r.when('drainIn'))
+    expect(r.when('drainIn')).toBeLessThan(r.when('pipeIn'))
+    expect(r.when('pipeIn')).toBeLessThan(r.out.tEnd)
+    // no leg after the landing has any speed across the table: no turn on the way out (ruling T66 k)
+    const names = r.names.filter((x) => ['winLand', 'drainIn', 'pipeIn'].includes(x.name))
+    expect(names.map((x) => x.kind)).toEqual(['blow', 'blow', 'blow'])
+    expect(names.map((x) => x.id)).toEqual(['corporate.carpet', 'corporate.gate', plan5.pipeRail.v])
+    const end = L.railOf(plan5.pipeRail.v).points.at(-1)!
+    expect(r.out.pEnd).toEqual([end[0], end[1], end[2]])
   })
 
   // read from the take itself as soon as it holds the flight
@@ -163,7 +228,7 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     expect(ballAt(frameOf('hqStrike') - 1).speed).toBeGreaterThanOrEqual((plan5.strikeLeast.v * full) / 10)
     for (let n = frameOf('arcTop') + 1; n < frameOf('hqStrike'); n++) expect(ballAt(n).speed).toBeGreaterThanOrEqual(ballAt(n - 1).speed - 1e-6)
     expect(frameOf('s05')).toBe(frameOf('burstStreet'))
-    for (let n = frameOf('hqDoorsIn') + 1; n < frameOf('windowsRoof'); n++) expect(ballAt(n).st).toBe('house')
-    for (let n = frameOf('hqStrike'); n < frameOf('windowsRoof'); n++) expect(ballAt(n).speed).toBeGreaterThan(0.2 * full)
+    for (let n = frameOf('hqDoorsIn') + 1; n < frameOf('window.6'); n++) expect(ballAt(n).st).toBe('house')
+    for (let n = frameOf('hqStrike'); n < frameOf('out'); n++) expect(ballAt(n).speed).toBeGreaterThan(full / 7)
   })
 })
