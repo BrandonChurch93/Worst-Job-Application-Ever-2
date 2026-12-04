@@ -63,7 +63,7 @@ export const DUST_SIZE = 0.5
 export const dustThin = (): { from: number; by: number; size: number } => ({ from: floorFrameAt(secondsOf(DUST_THIN_HIT), secondsOf), by: DUST_BY, size: DUST_SIZE })
 // THE LENS'S SIGHT ON THE KILL (the director, 6:30 AM MT, December 4, from two critics on pass 5: "a black block in front"; "no part passes between the lens and the cap or
 // the beam on those frames"; and 7:05 AM MT, of the camera's five new views of the kill: no piece between the lens and the cap, the beam or him in any of the five). The
-// camera's five eyes from 52.1 to 54.2, typed in from its rows FI-07 and FI-08 as they stand on its head 21199c76 (7:19 AM MT; the commit before this one holds the table for its head a4eba4e9): each a still eye on the page place `at`, `az` and `el`
+// camera's five eyes from 52.1 to 54.2, typed in from its rows FI-07 and FI-08 as the director gives them at 7:20 AM MT for the camera's third head: 53.1 to 53.2 as on its head 21199c76, the other four as on its head a4eba4e9 (the commit before this one holds the table for head 21199c76 whole, the one before that for a4eba4e9 whole): each a still eye on the page place `at`, `az` and `el`
 // degrees round and up from it, `lift` over the floor, far enough for a frame `tall` page pixels high at `fov` degrees; `shot`, the beats between which that lens holds,
 // cut to cut. The machine's places are the boss's (the camera's stand-in table, with the run from 52.1 to 52.4 taken as straight in time); he stands at KILL_HIM, the beam
 // from his height to KILL_BEAM over the machine's place. If the camera moves an eye, this table is typed again. A piece of the wreck that on a frame of one of those views
@@ -73,7 +73,7 @@ export const KILL_EYES = [
   { shot: ['52.4', '53.1'], at: [930, 590], az: -110, el: 25, lift: 80, tall: 900, fov: 30 },
   { shot: ['53.1', '53.2'], at: [900, 600], az: -145, el: 32, lift: 135, tall: 720, fov: 22 },
   { shot: ['53.2', '53.3'], at: [1246, 407], az: -38, el: 28, lift: 70, tall: 890, fov: 28 },
-  { shot: ['53.3', '54.2'], at: [868, 600], az: -133, el: 15, lift: 120, tall: 600, fov: 20 },
+  { shot: ['53.3', '54.2'], at: [1740, 440], az: -35, el: 20, lift: 130, tall: 380, fov: 55 },
 ] as const
 export const KILL_STEPS = [['52.4', 1700, 501], ['53.1', 1740, 493], ['53.2', 1770, 487], ['53.3', 1790, 483], ['54.1', 1800, 481]] as const
 export const KILL_HIM = [515, 650, 150] as const
