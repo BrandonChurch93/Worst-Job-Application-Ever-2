@@ -69,9 +69,9 @@ const stance = (asked: number): Stance => {
 export const stand = (n: number): Stand => { const s = stance(n); return { x: s.x, y: s.y, heading: s.heading } }
 // What its blow of the frame aims at and how far off him it lands, pixels on the page: for the measure of the hits.
 export const aim = (n: number): Aim => aimed(n, BLOWS, him)
-// THE TEARS OF THE KILL are the second hand's (tears.ts of this folder, read only if it is there): after the pose of the frame it is handed the
+// THE TEARS OF THE KILL are the second hand's (tears.ts of the kit, read only if it is there): after the pose of the frame it is handed the
 // machine, where it stands and the share of the old death; what it burns goes on the picture with the machine's fire.
-const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number }) => void; flames?: (n: number) => readonly Flame[] }>('./tears.ts', { eager: true })
+const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number }) => void; flames?: (n: number) => readonly Flame[] }>('../kit/tears.ts', { eager: true })
 const torn = Object.values(TEARS)[0]
 export const draw = drawWith((n) => torn?.flames?.(n) ?? [])
 export const pose: MachinePose = (n, m, light) => { const s = stance(n); act(n, m, s, light); torn?.tear?.(n, m, { x: s.x, y: s.y, heading: s.heading, gone: s.gone ?? 0 }) }

@@ -29,6 +29,17 @@ const pinned = (n: number): number | null => {
 const EYE = { hot: 2, from: '26.2+', rest: ['30.2+', '30.3', '31.2+', '31.3'] } as const
 const eyeAt = (n: number): number => (n < at(EYE.from) ? 1 : mix(EYE.hot, 1, ease(ramp(n, EYE.rest[0], EYE.rest[1])) * (1 - ease(ramp(n, EYE.rest[2], EYE.rest[3])))))
 
+// THE CANNON OF BAR 32 LEAVES IN VIEW: from his catch (32.2+) it goes with his hands (the fight builder's `holds`), its seat tears on 32.3 and a coil
+// snaps on each later mark; on 32.4a he throws it to page-right and up, turning, and it flies out of the picture. Off: it is gone on 32.4a as before.
+const TEAR = { on: false, catch: '32.2+', snaps: ['32.3', '32.4', '32.4e', '32.4+', '32.4a'], thrown: '32.4a', flies: [60, -3, 26], spin: 0.35, seat: [1229, 550, 146] } as const
+const held = (hero as { holds?: Where }).holds
+const torn = (n: number): Stance['torn'] => {
+  if (!TEAR.on || !held || n < at(TEAR.catch)) return undefined
+  const a = held({ n: at(TEAR.catch) } as Parameters<Where>[0]), z = at(TEAR.thrown), b = held({ n: Math.min(n, z) } as Parameters<Where>[0])
+  if (!a || !b) return undefined
+  const k = Math.max(0, n - z)
+  return { by: { x: b.x - a.x + TEAR.flies[0] * k, y: b.y - a.y + TEAR.flies[1] * k, z: b.z - a.z + TEAR.flies[2] * k }, spin: TEAR.spin * k }
+}
 // The swipe of 27.3 is a borrowed move whose feet stand elsewhere: its legs run from the calm ones and back over these frames.
 const SWIPES = { over: 8 } as const
 const stance = (asked: number): Stance => {
@@ -49,7 +60,8 @@ const stance = (asked: number): Stance => {
     ...p, old,
     turret: ease(ramp(n, '32.1', '32.2+')),
     calm: calmShare(HIT.swipe(n, '27.3'), OLD.swipe(0), OLD.swipe(1), SWIPES.over),
-    states: { glass: 1, eye: eyeAt(n), sag: sag * (1 - ease(ramp(n, '30.2', '30.2+'))) }
+    states: { glass: 1, eye: eyeAt(n), sag: sag * (1 - ease(ramp(n, '30.2', '30.2+'))) },
+    torn: torn(n)
   }
 }
 
@@ -67,6 +79,7 @@ const fire: Fire = (n) => {
   const off = at(KNEE_PLATE.off), knee = struck(off)
   if (knee) { sparks(n, off, knee, out); glint(n, off, knee, KNEE_PLATE.to, out) }
   for (const b of STAMPS) { const on = at(b[1]), foot = aimed(on, [b], him).lands; if (foot) stamp(n, on, foot, out) }
+  if (TEAR.on && held) for (const beat of TEAR.snaps) { const by = torn(at(beat))?.by; if (by) sparks(n, at(beat), { x: TEAR.seat[0] + by.x, y: TEAR.seat[1] + by.y, z: TEAR.seat[2] + by.z }, out) }
   const called = at(VOLLEY.called)
   if (n < called || n > at('29.1')) return out
   const pod = pointOf(stance(n), -70, 0, 190)
