@@ -98,7 +98,7 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     expect(still).toBeGreaterThanOrEqual(T.steps - 1)
     for (let n = at('9.1'); n < at(ROUND_ONE.cannon.opens); n++) { expect(one.stance(n).turret).toBe(0); expect(one.stance(n).big).toBeNull() }
     expect(one.stance(at(ROUND_ONE.cannon.up)).turret).toBeCloseTo(1, 2)
-    expect(one.stance(at(ROUND_ONE.cannon.up)).big!.firedAt).toBeNull()
+    expect(one.stance(at(ROUND_ONE.cannon.fires) - 1).big!.firedAt).toBeNull()
   })
   it('the lamps of the legs and the eye rise through the wait and are at rest from the strike', () => {
     const lamp = (n: number): number => one.stance(n).states!.lamps![0]!
@@ -107,6 +107,43 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     expect(lamp(hit)).toBeCloseTo(ROUND_ONE.tell.lamps, 1)
     expect(lamp(hit + 1)).toBe(1)
     expect(one.stance(hit + 1).states!.eye).toBe(1)
+  })
+  it('the cannon fires on its beat: the body is thrown back along the gun on that frame and is home again, the feet give under 10, and no bar of its own is asked', () => {
+    const C = ROUND_ONE.cannon, shot = at(C.fires), body = f.look.object.getObjectByName('boss-button')!.parent!
+    const gun = body.children.find((c) => c.type === 'Group' && c.children.length === 1 && c.children[0]!.type === 'Group' && c.children[0]!.rotation.order === 'ZYX')!
+    const seen = (n: number): { fore: number; up: number; hull: number; feet: number[][] } => {
+      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0)
+      one.pose(n, f.m as never)
+      f.room.updateMatrixWorld(true)
+      const s = one.stand(n), c = Math.cos(s.heading), k = Math.sin(s.heading)
+      const along = (p: THREE.Vector3): number => (p.x + 960 - s.x) * c + (540 - p.y - s.y) * k
+      let far = -1e9
+      const pts: [number, number][] = []
+      gun.traverse((o) => {
+        const mesh = o as THREE.Mesh, p = mesh.isMesh ? mesh.geometry.getAttribute('position') : null
+        if (!p) return
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p as THREE.BufferAttribute, i).applyMatrix4(mesh.matrixWorld); const a = along(v); pts.push([a, v.z]); far = Math.max(far, a) }
+      })
+      const tip = pts.filter((q) => q[0] > far - 2).map((q) => q[1])
+      const feet = [0, 1, 2, 3].map((i) => { f.look.object.getObjectByName(`foot.${i}`)!.getWorldPosition(v); return [v.x, v.y, v.z] })
+      return { fore: far, up: (Math.min(...tip) + Math.max(...tip)) / 2, hull: along(body.getWorldPosition(new THREE.Vector3())), feet }
+    }
+    const before = seen(shot - 1), on = seen(shot), after = seen(shot + 30)
+    expect(one.muzzle(shot - 1)).toBeNull()
+    expect(before.hull - on.hull).toBeGreaterThan(20)
+    expect(Math.abs(after.hull - before.hull)).toBeLessThan(1)
+    for (let n = shot; n <= shot + 40; n++) {
+      const now = seen(n), s = one.stand(n), m = one.muzzle(n)!
+      const fore = (m.x - s.x) * Math.cos(s.heading) + (m.y - s.y) * Math.sin(s.heading)
+      expect(Math.abs(fore - now.fore), `the mouth along the gun on ${n}`).toBeLessThan(2.5)
+      expect(Math.abs(m.z! - now.up), `the mouth's height on ${n}`).toBeLessThan(n === shot ? 4.5 : 2.5)
+      for (let i = 0; i < 4; i++) expect(Math.hypot(now.feet[i]![0]! - before.feet[i]![0]!, now.feet[i]![1]! - before.feet[i]![1]!, now.feet[i]![2]! - before.feet[i]![2]!), `foot ${i} on ${n}`).toBeLessThan(10)
+      const big = one.stance(n).big!
+      expect(Math.hypot(big.x1 - big.x0, big.y1 - big.y0)).toBeLessThan(1)
+      expect(big.firedAt).not.toBeNull()
+    }
+    expect(one.stance(shot - 1).big!.firedAt).toBeNull()
+    expect(one.stand(shot + 20)).toEqual(one.stand(shot - 1))
   })
   it('its own two parts draw it with no folder asked: the hull stands where the function says and the fire shows only while a rocket flies', () => {
     const list: Parameters<typeof one.draw>[1] = []

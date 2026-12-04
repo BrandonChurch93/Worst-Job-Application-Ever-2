@@ -1,17 +1,19 @@
 import * as THREE from 'three'
 import { makeBoss } from '../../../boss/look1'
+import { TIMES, kick } from '../../../boss/look1/pose'
 import { setBossWounds } from '../../../boss/look1/dread'
 import type { PartMaker, RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { at, ramp, since, within } from '../clock'
 import { atOf, type Draw, type Spot, type Where } from '../contract'
-import { HIT, HOT, HULL, OLD, ROCKET, SLAM_FOOT, act, beam, calmShare, drawWith, ease, first, mix, moved, parts as kitParts, pointOf, rearThenSlam, type Fire, type Flame, type Him, type Stance, type Stand } from './machine-acts'
+import { HIT, HOT, HULL, OLD, ROCKET, SLAM_FOOT, act, beam, calmShare, drawWith, ease, first, mix, moved, parts as kitParts, pointOf, rearThenSlam, secondsOf, type Fire, type Flame, type Him, type Stance, type Stand } from './machine-acts'
 import type { Machine, MachinePose } from './machine-stand'
 import { LAMP, machineStates } from './machine-states'
 
 // The machine of the first round of the beating, for a thin cell: a cell calls `roundOne` and exports what it gives.
 // Every place and beat is in the table `ROUND_ONE`; frames come from the clock. Pixels on the page, heights over the floor, headings in degrees.
 // No burst, no dust and no light on a place where a rocket will land is drawn here.
+// The cannon fires on its beat with the look's own flash, smoke and recoil of the body and with no bar of its own: `muzzle` gives the mouth's place by frame.
 export interface Rocket { leaves: string; lands: string; on: { x: number; y: number; z?: number }; slant?: { far: number; high: number; along: readonly [number, number] } }
 export interface RoundOne {
   home: { x: number; y: number; heading: number }
@@ -20,7 +22,7 @@ export interface RoundOne {
   tell: { lamps: number; eye: number }
   rockets: { pod: readonly [number, number, number]; sky: number; up: number; down: number; dark: number; long: number; shots: readonly Rocket[] }
   turn: { to: { x: number; y: number }; heading: number; walks: readonly [string, string]; from: string; until: string; steps: number; moves: number; trod: number }
-  cannon: { opens: string; up: string; eye: number; far: number }
+  cannon: { opens: string; up: string; eye: number; far: number; fires: string; mouth: readonly [number, number]; kicks: readonly [number, number]; stub: number }
 }
 export const ROUND_ONE: RoundOne = {
   home: { x: 1150, y: 560, heading: 180 },
@@ -36,7 +38,7 @@ export const ROUND_ONE: RoundOne = {
     ]
   },
   turn: { to: { x: 1033, y: 507 }, heading: 198.8, walks: ['12.1', '12.2+'], from: '12.2', until: '12.3+', steps: 4, moves: 0.7, trod: 240 },
-  cannon: { opens: '12.4', up: '13.1', eye: 2, far: 700 }
+  cannon: { opens: '12.4', up: '13.1', eye: 2, far: 700, fires: '13.1', mouth: [278.5, 128.3], kicks: [38.6, 17.5], stub: 0.02 }
 }
 
 // The parts of the machine of the new count: they ask no folder and no span, only the function whose draw was last called.
@@ -83,7 +85,7 @@ const RAD = Math.PI / 180
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 const unit = (u: number): number => Math.min(1, Math.max(0, u))
 
-export interface Beating { pose: MachinePose; stand: (n: number) => Stand; spot: Where; fire: Fire; draw: Draw; parts: Record<string, PartMaker>; stance: (n: number) => Stance; old: (n: number) => number | null; nose: (i: number, n: number) => Spot | null }
+export interface Beating { pose: MachinePose; stand: (n: number) => Stand; spot: Where; fire: Fire; draw: Draw; parts: Record<string, PartMaker>; stance: (n: number) => Stance; old: (n: number) => number | null; nose: (i: number, n: number) => Spot | null; muzzle: (n: number) => Spot | null }
 
 // `him`: where he is on a frame, for the eye; `on`: the rockets' places as numbers, which overrule the table's.
 export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x: number; y: number; z?: number } | null)[] } = {}): Beating {
@@ -112,6 +114,17 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     const t = turned(n)
     return { ...q, heading: q.heading + wrap(T.heading * RAD - q.heading) * t, walked: q.walked + T.trod * t }
   }
+  const recoil = (n: number): number => kick(secondsOf(n) - secondsOf(at(L.cannon.fires)), TIMES.recoil)
+  const muzzle = (n: number): Spot | null => {
+    const C = L.cannon, k = recoil(n)
+    return n < at(C.up) ? null : pointOf(stand(n), C.mouth[0] - C.kicks[0] * k, 0, C.mouth[1] - C.kicks[1] * k)
+  }
+  const blast = (n: number, p: Stand): Stance['big'] => {
+    const C = L.cannon, tell = beam(n, p, pointOf(p, C.far, 0, 0), false)
+    if (n < at(C.fires)) return tell
+    const a = pointOf(p, C.mouth[0], 0, 0), b = pointOf(p, C.mouth[0] + C.stub, 0, 0)
+    return { ...tell, firedAt: secondsOf(at(C.fires)), x0: a.x, y0: a.y, x1: b.x, y1: b.y }
+  }
   const stance = (n: number): Stance => {
     const p = stand(n), o = old(n), he = him?.(n) ?? null
     const waits = n <= at(L.slam.lands) ? ease(ramp(n, L.slam.rises, L.slam.lands)) : 0
@@ -125,7 +138,7 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
       ...(o !== null ? { calm: calmShare(o, OLD.rear(0), Infinity, L.slam.legs) } : {}),
       ...(he ? { him: { x: he.x, y: he.y } } : {}),
       turret: up,
-      big: up > 0 ? beam(n, p, pointOf(p, L.cannon.far, 0, 0), false) : null,
+      big: up > 0 ? blast(n, p) : null,
       states: {
         lamps, eye: Math.max(mix(1, L.tell.eye, waits), mix(1, L.cannon.eye, up)),
         glass: unit(since(n, L.press.glass) / L.press.over),
@@ -178,6 +191,6 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     pose, parts,
     stand: (n) => { const s = stand(n); return { x: s.x, y: s.y, heading: s.heading } },
     spot: (a) => { const s = stand(a.n); return { x: s.x, y: s.y, z: HULL.z } },
-    fire, draw, stance, old, nose
+    fire, draw, stance, old, nose, muzzle
   }
 }
