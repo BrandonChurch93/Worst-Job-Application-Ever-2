@@ -99,6 +99,7 @@ const wait = tLaunch - tCup
 legs.push({ t: tCup, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup, a: [0, 0, P.pull / (wait * wait)], w: [P.cupDip, P.cupDipFade, P.cupDipSwing, 0] }] })
 tracks.plunger = [{ t: 0, a: [0] }, { t: tCup, a: [0, 0, 1 / (wait * wait)], w: [P.cupDip / P.pull, P.cupDipFade, P.cupDipSwing, 0] }]
 P.lampSeconds.forEach((s, i) => name(['lampPlate', 'lampStreet', 'lampOffice', 'lampCorporate'][i], s, 'cue'))
+name('ringStreet', P.lampSeconds[0] + P.ringStreetAfter / fps, 'cue', 'street.flipper.right')
 
 // 1.2 the plunger, the lane, the arc
 name('launch', tLaunch, 'blow', 'plunger')
@@ -110,17 +111,7 @@ const tRail = tLaunch + tStroke
 const railLen = L.railLength(launch)
 const up = ride(launch, 0, P.arcFrom, P.launchSpeed, P.launchSpeed, tRail)
 const tArc = tRail + up.T
-const farAt = (i) => { let d = 0; for (let j = 1; j <= i; j++) d += Math.hypot(launch.points[j][0] - launch.points[j - 1][0], launch.points[j][1] - launch.points[j - 1][1]); return d }
-const bends = P.arcBends.map(([a, b]) => [farAt(a), farAt(b)])
-const arcMid = (P.launchSpeed + P.arcOut) / 2
-const arcRuns = [[P.arcFrom, bends[0][1], P.launchSpeed, arcMid, 'arcBend.1'], [bends[0][1], bends[1][0], arcMid, arcMid], [bends[1][0], bends[1][1], arcMid, P.arcOut, 'arcBend.2'], [bends[1][1], railLen, P.arcOut, P.arcOut]]
-const over = { pieces: [], T: 0 }
-for (const [a, b, v0, v1, cause] of arcRuns) {
-  const q = ride(launch, a, b, v0, v1, tArc + over.T)
-  over.pieces.push(...q.pieces)
-  if (cause) causes.push({ name: cause, t0: tArc + over.T, t1: tArc + over.T + q.T })
-  over.T += q.T
-}
+const over = ride(launch, P.arcFrom, railLen, P.launchSpeed, P.launchSpeed, tArc)
 legs.push({ t: tRail, k: 'rail', st: 'rail', id: 'launch', s: [...up.pieces, ...over.pieces] })
 name('arc', tArc, 'cue')
 for (const [k, n] of [[2, 'laneOffice'], [1, 'laneCorporate']]) name(n, tRail + ride(launch, 0, cup[1] - L.TIER_Y[k], P.launchSpeed, P.launchSpeed, 0).T, 'cue')
@@ -146,16 +137,16 @@ const cupTo = L.table.bumpers.find((b) => b.id === 'office.bumper.2')
 
 const route = (u1) => {
   const A = fL.at(u1)
-  const r1 = roll(E, A, P.arcOut)
+  const r1 = roll(E, A, P.launchSpeed)
   // the kick: he enters the door along its turning
   const miss = (th) => {
     const Q = add(door, [Math.cos(th), Math.sin(th)], P.doorReach)
-    const k = roll(A, Q, P.sling1Out)
+    const k = roll(A, Q, len(r1.v1))
     return dot(unit(k.v1), [Math.cos(th), Math.sin(th)])
   }
   const thIn = root1(miss, (200 / 180) * Math.PI, (275 / 180) * Math.PI)
   const Q = add(door, [Math.cos(thIn), Math.sin(thIn)], P.doorReach)
-  const r2 = roll(A, Q, P.sling1Out)
+  const r2 = roll(A, Q, len(r1.v1))
   const more = P.doorLast / fps
   const even = ((rates[0] + rates[2]) / 2 - rates[1]) / ((rates[2] - rates[0]) / 2)
   const knots = [0, turns[0] + even * turns[1], turns[0] + turns[1], turns[0] + turns[1] + turns[2] + more]
@@ -235,7 +226,7 @@ notes.push(['edge crossed at x', f3(W.cross), 'cup met at', r4.p.map(f3), 'speed
 const tEnd = tOffice
 const length = Math.ceil(tEnd * fps - 1e-6)
 const frame = (t) => Math.ceil(t * fps - 1e-6)
-const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tLaunch), 'cut'], ['shot1.3', frame(tS1) + 1, 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border']]
+const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tRail + ride(launch, 0, cup[1] - L.TIER_Y[2], P.launchSpeed, P.launchSpeed, 0).T), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border']]
 const targets = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-targets.json', 'utf8'))
 const built = [...names.map((e) => [e.name, frame(e.t)]), ...cuts.map(([n, f]) => [n, f])]
 const early = built.find((b) => b[0] === P.builtBorder)[1] - P.builtUntil

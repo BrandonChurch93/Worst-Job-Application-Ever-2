@@ -12,14 +12,14 @@ describe('the pinball take, the law of his speed', () => {
     expect(ballAt(frameOf('doorThrow') - 1).speed).toBeLessThanOrEqual(ballAt(frameOf('launch') + 10).speed)
   })
 
-  it('takes speed on the launch rail only in its two named bends', () => {
-    const bends = take.causes.filter((c) => c.name.startsWith('arcBend.'))
-    expect(bends.length).toBe(2)
-    for (let n = frameOf('launch') + 4; n < frameOf('laneOut') - 1; n++) {
-      const fell = ballAt(n + 1).speed < ballAt(n).speed - 1e-6
-      const inBend = bends.some((c) => n + 1 >= c.n0 && n <= c.n1)
-      if (fell) expect(inBend).toBe(true)
-    }
+  it('takes no speed from him on the launch rail, the arc included', () => {
+    for (let n = frameOf('launch') + 4; n < frameOf('laneOut') - 1; n++) expect(ballAt(n + 1).speed).toBeGreaterThanOrEqual(ballAt(n).speed - 1e-6)
+    expect(take.causes.map((c) => c.name)).toEqual(['cupSpring'])
+  })
+
+  it('takes no speed from him between the launch and the door but by the climb', () => {
+    const top = ballAt(frameOf('launch') + 10).speed
+    for (let n = frameOf('launch') + 4; n < frameOf('doorStrike'); n++) expect(ballAt(n).speed).toBeGreaterThanOrEqual(top - 0.5)
   })
 
   it('names the spring as the cause of his swing in the cup', () => {
