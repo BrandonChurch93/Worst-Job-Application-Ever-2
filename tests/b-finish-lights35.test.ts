@@ -19,20 +19,43 @@ const MOUTH = { x: 1160, y: 590, z: 91 }
 describe('the light of bars 35 to 41 (the finish helper)', () => {
   it('is off as it stands and gives nothing on any frame, whatever is handed in', () => {
     expect(LATE.on).toBe(false)
-    const who: Who = { heavy: [{ x: 900, y: 600, z: 200, u: 0.5 }], landed: [{ frame: at('36.4'), x: 700, y: 650, z: 0 }], bolt: { ...MOUTH, toX: 800, toY: 700, toZ: 60 }, sides: [{ x: 1160, y: 562, z: 91, toX: 1195, toY: 540, toZ: 0 }], palm: { x: 500, y: 600, z: 80 }, plate: { x: 1217, y: 773, z: 120 }, beam: { x: 900, y: 800 } }
+    const who: Who = { heavy: [{ x: 900, y: 600, z: 200, u: 0.5, heading: Math.PI }], landed: [{ frame: at('36.4'), x: 700, y: 650, z: 0 }], bolt: { ...MOUTH, toX: 800, toY: 700, toZ: 60 }, sides: [{ x: 1160, y: 562, z: 91, toX: 1195, toY: 540, toZ: 0 }], palm: { x: 500, y: 600, z: 80 }, plate: { x: 1217, y: 773, z: 120 }, beam: { x: 900, y: 800 } }
     for (let n = 0; n <= 5600; n++) expect(lightsOfLate(n, clock, who)).toEqual([])
   })
   it('switched on with nothing handed in draws nothing on any frame of bars 35 to 41: no place is guessed', () => {
     expect([at('13.1'), at('17.1'), at('46.1'), at('49.2')]).toEqual([914, 1372, 4686, 5058])
     for (let n = at('35.1') - 20; n < at('42.1') + 20; n++) expect(all(n)).toEqual([])
   })
-  it('draws each heavy shot in flight as the kit\'s ball with its lamp out, six at most, and none once it has landed', () => {
-    const heavy = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: 900 - 40 * i, y: 600 + 10 * i, z: 150 + i, u: i === 2 ? 1 : 0.3 }))
+  it('draws each heavy shot in flight as a short streak of the band along its own line of flight, round head in front, lamp out, six at most', () => {
+    const heavy = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: 900 - 40 * i, y: 600 + 10 * i, z: 150 + i, u: i === 2 ? 1 : 0.3, heading: Math.PI, climb: i === 3 ? -0.75 : 0 }))
     const got = all(at('36.3') + 5, { heavy })
     expect(got.map((s) => s.id)).toEqual([0, 1, 3, 4, 5].map((i) => LATE_ID.shot + i))
     expect(got.length).toBeLessThanOrEqual(HEAVY.most)
-    for (const s of got) { expect(s.part).toBe(PART); expect(s.v[LAMPS]).toBe(0); expect(s.v[WHITE_AT]).toBe(0); expect(s.v[ITS]).toBe(0) }
-    expect(got[1]!.v.slice(MID, MID + 6)).toEqual([1, 860, 610, 151, HEAVY.r, HEAVY.alpha])
+    for (const s of got) { expect(s.part).toBe(PART); expect(s.v[LAMPS]).toBe(0); expect(s.v[WHITE_AT]).toBe(0); expect(s.v[ITS]).toBe(1); expect(s.v[SHEATH_ITS]).toBe(1); expect(s.v[SHEATH_ITS + 4]).toBe(HEAVY.core); expect(s.v.length).toBe(LENGTH) }
+    // Flying level toward the low end of x: the tail lies `long` behind the front on the page, the front and the head at the shot's place.
+    const level = got[1]!.v
+    expect(level[ITS + 1]).toBeCloseTo(860 + HEAVY.long, 6)
+    expect(level[ITS + 2]).toBeCloseTo(610, 6)
+    expect(level[ITS + 3]).toBeCloseTo(151, 6)
+    expect(level.slice(ITS + 4, ITS + 6)).toEqual([860, 610])
+    expect(level[ITS + 8]).toBe(151)
+    expect(level.slice(MID, MID + 6)).toEqual([1, 860, 610, 151, HEAVY.head, 1])
+    // Falling: the tail stands higher than the front, and the streak is as long in the room as the level one.
+    const falling = got[2]!.v
+    expect(falling[ITS + 3]!).toBeGreaterThan(falling[ITS + 8]!)
+    expect(Math.hypot(falling[ITS + 1]! - falling[ITS + 4]!, falling[ITS + 2]! - falling[ITS + 5]!, falling[ITS + 3]! - falling[ITS + 8]!)).toBeCloseTo(HEAVY.long, 6)
+    // Just out of the mouth the streak is short, so no tail stands behind the mouth; it is whole after the first of the flight.
+    const long = (u: number): number => { const v = one(at('36.3'), { heavy: [{ x: 1100, y: 600, z: 91, u, heading: Math.PI }] }, LATE_ID.shot + 0)!; return v[ITS + 1]! - v[ITS + 4]! }
+    expect(long(0)).toBeCloseTo(HEAVY.long * HEAVY.least, 6)
+    expect(long(HEAVY.grow)).toBeCloseTo(HEAVY.long, 6)
+    expect(long(0.9)).toBeCloseTo(HEAVY.long, 6)
+    // No heading handed in: the line of flight is not guessed, nothing is drawn.
+    expect(all(at('36.3') + 5, { heavy: [{ x: 900, y: 600, z: 150, u: 0.3 }] })).toEqual([])
+    // The colour of its light is a figure, off: handed in, the list carries it; the side shots and the bolt are as they were.
+    const dressed = lightsOfLate(at('36.3') + 5, clock, { heavy }, true, null, true, { heavy: [1, 0.6, 0.3] }) as Got[]
+    expect(dressed[0]!.v.slice(LENGTH + 1, LENGTH + 4)).toEqual([1, 0.6, 0.3])
+    expect(HEAVY.tint).toBeNull()
+    expect(SIDE.tint).toBeNull()
   })
   it('lays his hand blast\'s own landing where a heavy shot lands, sparks thrown back the way it came, and with no lamp where it lands on him', () => {
     const a = at('36.4')
@@ -146,7 +169,7 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
   })
   it('is a plain function of the frame: asked twice, in any order, it says the same; every shape of a frame has its own name; every number is finite', () => {
     const who = (n: number): Who => ({
-      heavy: [0, 1, 2, 3, 4, 5].map((i) => ({ x: 1100 - 5 * (n % 60), y: 600 + 8 * i, z: 100 + i, u: Math.min(1, Math.max(0, (n - at('36.3') - 6 * i) / 20)) })),
+      heavy: [0, 1, 2, 3, 4, 5].map((i) => ({ x: 1100 - 5 * (n % 60), y: 600 + 8 * i, z: 100 + i, u: Math.min(1, Math.max(0, (n - at('36.3') - 6 * i) / 20)), heading: Math.PI, climb: -0.2 })),
       landed: [0, 1, 2, 3, 4, 5].map((i) => ({ frame: at('36.3') + 20 + 6 * i, x: 700 + 9 * i, y: 640, z: 0, him: i === 3 })),
       bolt: n >= at('39.2') && n < at('39.3+') ? { ...MOUTH, toX: 800, toY: 700, toZ: 60 } : null,
       sides: n >= at('38.4') && n < at('39.2') ? [{ x: 1160, y: 562, z: 91, toX: 1195 + n % 50, toY: 540, toZ: 0 }, { x: 1160, y: 618, z: 91, toX: 1181 + n % 50, toY: 640, toZ: 0 }] : [],

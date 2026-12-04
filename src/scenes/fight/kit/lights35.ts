@@ -1,9 +1,9 @@
 // FIGHT SCENE, THE LATER LIGHT: the light of bars 35 to 41 of the plan of 53 bars, as ONE function of the finish helper's for the thin
 // cell that wiring writes in the new sequence's folder. The cell calls lightsOfLate and nothing else.
-// SCRATCH, UNREAD: behind its switch, off. Tested, not drawn. No new look: the heavy shots are the kit's ball and his hand blast's own
-// landing; the bolt and the two side shots are the kit's band (a white core in its own light) as the machine's beam has it, the bolt with
-// the beam's round head; the flash at his palm and the light on the pillar's foot are the kit's white; the blast of 40.4 is his hand
-// blast's own landing. Only the places, the sizes and the times are set here.
+// SCRATCH, UNREAD: behind its switch, off. Tested, not drawn. No new look: the machine's whole fire here is ONE FAMILY, the kit's band
+// (a white core in its own light) as the machine's beam has it: the bolt and each heavy shot with the round head at its front, the two
+// side shots without; a heavy shot lands as his hand blast lands; the flash at his palm and the light on the pillar's foot are the kit's
+// white; the blast of 40.4 is his hand blast's own landing. Only the places, the sizes and the times are set here.
 // A plain function of the frame: nothing is kept from frame to frame. No frame is typed: every place in the music is asked of the clock the
 // cell stands under, by its name ('39.2+'); a frame that is an owner's (a shot's landing, the pillar's giving) is handed in by its cell.
 // THE PLACES ARE THE OWNERS': each thing is drawn where the cell hands its place in, and not at all where it hands none. One stand-in
@@ -13,8 +13,12 @@ import { STRIKE, lightsOf, seenBy, shapeOf, shotsOf, type Ray, type Sheath } fro
 
 export interface Place { x: number; y: number; z: number }
 export interface Clock { at: (place: string) => number; fps: number }
-/** A heavy shot in flight, as its owner lays it on this frame: its place, and how far it has come (1: it has landed and is drawn no more). */
-export interface Flying extends Place { u: number }
+/**
+ * A heavy shot in flight, as its owner lays it on this frame: its place, how far it has come (1: it has landed and is drawn no more), the
+ * way it flies on the page (`heading`, radians, as Math.atan2(dy, dx) gives it) and how steeply it rises (`climb`: the rise for each
+ * pixel flown on the page; falling is below nought; left out: level). A shot with no heading is not drawn: its line is not guessed.
+ */
+export interface Flying extends Place { u: number; heading?: number; climb?: number }
 /** A heavy shot's landing: its frame (the owner's, from the clock), its place, where it came from on the page, and whether it lands on him. */
 export interface Landed extends Place { frame: number; from?: { x: number; y: number } | null; him?: boolean }
 /** A bar as its owner lays it on this frame: from the mouth to where its head or its end is. */
@@ -46,10 +50,13 @@ export const LATE = { on: false }
 // The names of the shapes: their own, so none takes the place of a beams cell's shape or of a blow's light on the same frame.
 export const LATE_ID = { shot: 'fight-late-shot-', land: 'fight-late-land-', bolt: 'fight-late-bolt', struck: 'fight-late-struck-', side: 'fight-late-side-', palm: 'fight-late-palm', blast: 'fight-late-blast', foot: 'fight-late-foot' } as const
 
-// THE HEAVY SHOTS (36.3 on): the kit's ball, `r` px in radius and `alpha` strong (larger than his hand shot's 15: they are heavy). `lamps`:
-// the share of the ball's own lamp; none, since six of them fly at once and the layer's lamps are five at most. Where one lands: his hand
-// blast's own landing, sparks thrown back the way it came; on him, with no lamp (his face is never brighter). At most `most` are drawn.
-export const HEAVY = { r: 24, alpha: 0.85, lamps: 0, most: 6 } as const
+// THE HEAVY SHOTS (36.3 on): each a SHORT STREAK of the bolt's own make, lying along its line of flight as it arcs: the band, `long` px
+// from its tail to its front (shorter at the start: it grows from `least` of that over the first `grow` of the flight, so no tail stands
+// behind the mouth), a white core `core` px in half width in a light `light` cores wide, `k` strong, ripples running `run` radians a
+// frame, the round head `head` px in radius at its front. Its lamp is out: six fly at once and the layer's lamps are five at most. `tint`:
+// the colour of its light; none: the beams' own. Where one lands: his hand blast's own landing, sparks thrown back the way it came; on
+// him, with no lamp (his face is never brighter). At most `most` are drawn. All PICKED; to be set on a strip in motion.
+export const HEAVY = { long: 64, least: 0.25, grow: 0.12, core: 9, light: 2.2, k: 0.5, run: 0.5, head: 13, most: 6, tint: null as readonly [number, number, number] | null }
 // THE BOLT (39.2+, the blow that puts him in the floor): the kit's band as the machine's beam has it, a white core `core` px in half
 // width in a light `light` cores wide, `k` strong, its ripples running `run` radians a frame, with the beam's round head `head` px in
 // radius at its front. On the landing it is `wide` wider and stronger within `up` frames and falls back over `down`, and the kit's light
@@ -57,8 +64,9 @@ export const HEAVY = { r: 24, alpha: 0.85, lamps: 0, most: 6 } as const
 // light; none: the beams' own, as pass 8 shows the machine's band. All PICKED; to be set on a strip in motion.
 export const BOLT = { on: '39.2+', core: 16, light: 2.4, k: 0.5, run: 0.5, head: 22, up: 2, down: 16, wide: 0.5, tint: null as readonly [number, number, number] | null }
 // THE TWO SIDE SHOTS (38.4, the strafing run): each the same band, thin (`core`, `light`, `k`), from its mouth to the floor, with the
-// sparks of a beam's strike where it meets the floor, thrown back toward the mouth (PICKED).
-export const SIDE = { on: '38.4', core: 7, light: 2.2, k: 0.45, run: 0.5, most: 2 } as const
+// sparks of a beam's strike where it meets the floor, thrown back toward the mouth (PICKED). `tint`: the colour of its light; none: the
+// beams' own.
+export const SIDE = { on: '38.4', core: 7, light: 2.2, k: 0.45, run: 0.5, most: 2, tint: null as readonly [number, number, number] | null }
 // THE FLASH AT HIS PALM (36.1): the kit's white as a blow has it, on the beat's frame and the next, with no lamp and no sparks.
 export const PALM = { on: '36.1' } as const
 // HIS BLAST OF 40.4 (point blank, on the helm's left side): his hand blast's own landing at the plate. `lamp`: its white lights what
@@ -80,17 +88,24 @@ const dark = (shape: Shape): number[] => [...(shape.v ?? []), 1]
 /**
  * The shapes of the light of bars 35 to 41 for a frame of the scene: none, or as many as are alight, each under its own name. `n`: the
  * acted frame. `clock`: the clock's own `at` and frames a second. `who`: the places of the frame (Who). `tint`: the colour of the bolt's
- * light. `lamp`: whether the white of the blast of 40.4 lights what stands near.
+ * light. `lamp`: whether the white of the blast of 40.4 lights what stands near. `fire`: the colours of the heavy shots' and the side
+ * shots' light.
  */
-export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean = LATE.on, tint: readonly [number, number, number] | null = BOLT.tint, lamp: boolean = BLAST.lamp): Shape[] {
+export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean = LATE.on, tint: readonly [number, number, number] | null = BOLT.tint, lamp: boolean = BLAST.lamp, fire: { heavy?: readonly [number, number, number] | null; sides?: readonly [number, number, number] | null } = { heavy: HEAVY.tint, sides: SIDE.tint }): Shape[] {
   if (!on) return []
   const f = clock.at, fps = clock.fps
   const seen = (p: Place): number => seenBy(who.pose, p)
   const out: Shape[] = []
 
-  // THE HEAVY SHOTS in flight, and their landings.
+  // THE HEAVY SHOTS in flight, each a short streak along its own line of flight, and their landings.
   ;(who.heavy ?? []).slice(0, HEAVY.most).forEach((s, i) => {
-    if (s && s.u < 1) out.push({ ...shapeOf({ ...none, ball: { x: s.x, y: s.y, z: s.z, r: HEAVY.r, alpha: HEAVY.alpha }, lamps: HEAVY.lamps }), id: LATE_ID.shot + i })
+    if (!s || s.u >= 1 || s.heading === undefined || !Number.isFinite(s.heading)) return
+    const climb = s.climb ?? 0, flat = 1 / Math.hypot(1, climb)
+    const long = HEAVY.long * mix(HEAVY.least, 1, clamp(s.u / HEAVY.grow, 0, 1))
+    const dx = Math.cos(s.heading) * flat, dy = Math.sin(s.heading) * flat, dz = climb * flat
+    const its: Ray = { x: s.x - dx * long, y: s.y - dy * long, z: s.z - dz * long, toX: s.x, toY: s.y, toZ: s.z, power: 1, open: 1 / 3 }
+    const sheathIts: Sheath = { core: HEAVY.core, half: HEAVY.core * HEAVY.light, k: HEAVY.k, phase: -n * HEAVY.run }
+    out.push({ ...shapeOf({ ...none, its, sheathIts, tintIts: fire.heavy ?? null, lamps: 0, ball: { x: s.x, y: s.y, z: s.z, r: HEAVY.head, alpha: 1 } }), id: LATE_ID.shot + i })
   })
   ;(who.landed ?? []).slice(0, HEAVY.most).forEach((l, i) => {
     if (!l || l.frame > n) return
@@ -117,7 +132,7 @@ export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean
     if (!b || strafes < 0) return
     const its: Ray = { x: b.x, y: b.y, z: b.z, toX: b.toX, toY: b.toY, toZ: b.toZ, power: 1, open: 1 / 3 }
     const sheathIts: Sheath = { core: SIDE.core, half: SIDE.core * SIDE.light, k: SIDE.k, phase: -n * SIDE.run }
-    out.push({ ...shapeOf({ ...none, its, sheathIts, sparks: { x: b.toX, y: b.toY, z: b.toZ, back: Math.atan2(b.y - b.toY, b.x - b.toX), age: strafes / fps, k: 1 } }), id: LATE_ID.side + i })
+    out.push({ ...shapeOf({ ...none, its, sheathIts, tintIts: fire.sides ?? null, sparks: { x: b.toX, y: b.toY, z: b.toZ, back: Math.atan2(b.y - b.toY, b.x - b.toX), age: strafes / fps, k: 1 } }), id: LATE_ID.side + i })
   })
 
   // THE FLASH AT HIS PALM.
