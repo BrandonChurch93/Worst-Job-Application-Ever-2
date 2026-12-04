@@ -1,4 +1,32 @@
 {
- "note": "No border of the 53 bars is typed yet: the pages of the new plan are not written. cut.json names borders as pending, so the generator asks for none.",
- "borders": []
+  "note": "Typed from the border blocks of the planners' rows of December 4. A border out is the next sequence's border in. 5.1 is carried by script from the 55-bar cut, word for word. The borders on 9.1, 21.1, 46.1 and 54.1 are not typed yet, so cut.json still names borders as pending.",
+  "borders": [
+    {
+      "at": "5.1",
+      "head": "BORDER OUT (running 5.1) = BORDER IN of the ENTRANCE",
+      "he": "plain cursor, on the page, his point touching the left end of the Submit button.",
+      "machine": "does not exist. The button is still in its socket.",
+      "damage": "none.",
+      "bare": "the button bare in its socket.",
+      "lens": "the flat page view ends on the last frame before 7004."
+    },
+    {
+      "at": "29.1",
+      "head": "BORDER IN of THE EVEN FIGHT",
+      "he": "at his waking place (275,517), sunk at the knees under the raised leg, his right fist drawn to his hip, in full view from 28.3: the uppercut's wind-up; on this frame his fist meets the underside of the helm.",
+      "machine": "over him, its back to the room.",
+      "damage": "not written yet (the pages of the bars before)",
+      "bare": "not written yet (the pages of the bars before)",
+      "lens": "low beside him, close, he half the frame's height; up from 28.3 and held over the bar line."
+    },
+    {
+      "at": "42.1",
+      "head": "BORDER OUT of THE EVEN FIGHT = BORDER IN of THE HUSH AND THE SHOUT",
+      "he": "lands limp in the power-up's crater (275,517).",
+      "machine": "stands at the lower right by pillar 6's heap (1397,722), eye hot, second form, cannon gone, one knee plate gone, one bore blown.",
+      "damage": "spent by the even fight: pillars 3, 6, 0 and 2 down; the right glass burst; guns 2 and 0 dead; one large crater that lasts at (1283,771). Before it, by the beating: pillar 1 and the left glass.",
+      "bare": "the button bare.",
+      "lens": "the wide of 41.4+, held over the bar line; the next view comes up on the third frame after he lands or later."
+    }
+  ]
 }

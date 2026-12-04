@@ -86,13 +86,36 @@ describe('the second clock of the fight scene (53 bars) beside the first', () =>
     }
     for (let i = 1; i < BARS.length; i++) expect(BARS[i].t - BARS[i - 1].t).toBeCloseTo(GRID.barSeconds, 5)
     expect(GRID.beatSeconds).toBeCloseTo(60 / GRID.bpm, 5)
-    // the five parts of the plan meet bar line on bar line and end where the walk begins; no stop is ruled yet, so the acted frame is the scene frame
+    // the parts of the plan meet bar line on bar line and end where the walk begins
     expect(SEQUENCES.map((s) => [s.from, s.until])).toEqual([['1.1', '5.1'], ['5.1', '9.1'], ['9.1', '21.1'], ['21.1', '29.1'], ['29.1', '42.1'], ['42.1', '46.1'], ['46.1', '54.1']])
     for (const s of SEQUENCES) { expect(s.frame).toBe(at(s.from)); expect(s.frame + s.frames).toBe(at(s.until)); expect(sequenceAt(s.frame)?.id).toBe(s.id); expect(sequenceAt(s.frame + s.frames - 1)?.id).toBe(s.id) }
     expect(sequenceAt(GRID.frames)).toBeNull()
-    for (let f = at('1.1'); f <= GRID.frames; f++) expect(acted(f)).toBe(f)
+    // the one stop (40.4, four frames held after contact, caught up on 40.4+): the acted frame holds, never runs back, and is the scene frame everywhere else
+    expect(p53.STOPS).toEqual([{ at: '40.4', until: '40.4+', frame: at('40.4'), hold: 4, caught: at('40.4+') }])
+    for (let f = at('1.1'); f <= GRID.frames; f++) {
+      if (f <= at('40.4') || f >= at('40.4+')) expect(acted(f)).toBe(f)
+      else { expect(acted(f)).toBeGreaterThanOrEqual(acted(f - 1)); expect(acted(f)).toBeLessThan(f) }
+    }
+    for (let k = 1; k <= 4; k++) expect(acted(at('40.4') + k)).toBe(at('40.4'))
     for (const c of p53.CUES) expect(c.frame, c.at).toBe(at(c.at))
     for (const c of p53.CAPTIONS) { expect(c.frameIn).toBe(at(c.in)); expect(c.frameOut).toBe(at(c.out)) }
+    // the rows of the even fight: 48 in 13 bars, no bar over four, none on 30.1; every row of the plan that claims a hit stands on one in the cut's map
+    const even = p53.CUES.filter((c) => c.seq === 'n4'), perBar = new Map<string, number>()
+    for (const c of even) perBar.set(c.at.split('.')[0]!, (perBar.get(c.at.split('.')[0]!) ?? 0) + 1)
+    expect(even.length).toBe(48)
+    expect([...perBar.keys()].length).toBe(13)
+    expect(Math.max(...perBar.values())).toBe(4)
+    expect(even.some((c) => c.at === '30.1')).toBe(false)
+    const cell = (name: string): string => { const [bar, rest] = name.split('.'); return p53.BARS[+bar! - 1]!.cells[(+rest![0]! - 1) * 2 + (rest!.endsWith('+') ? 1 : 0)]! }
+    for (const c of p53.CUES) if (c.expect === 'any') expect(cell(c.at), c.at).not.toBe('.')
+    for (const c of p53.CUES) if (c.expect === 'quiet') expect(cell(c.at), c.at).toBe('.')
+    // the spoken texts are the sheet of record's, word for word, on the places of the same name; the 55-bar cut's own stand where they stood
+    const said = (rows: readonly { in: string; out: string; text: string }[]): string[] => rows.map((c) => `${c.in}|${c.out}|${c.text}`)
+    expect(said(p53.CAPTIONS.filter((c) => c.seq === 'n5' || c.seq === 'n6'))).toEqual(said(cut55.CAPTIONS.filter((c) => c.in === '45.1' || c.in === '46.1')))
+    expect(said(p53.CAPTIONS.filter((c) => c.seq === 'n5' || c.seq === 'n6')).length).toBe(2)
+    expect(p53.CAPTIONS.length).toBe(9)
+    // the borders typed so far stand on sequence lines
+    expect(p53.BORDERS.map((b) => [b.at, b.out, b.in])).toEqual([['5.1', 'n0', 'n1'], ['29.1', 'n3', 'n4'], ['42.1', 'n4', 'n5']])
   })
 
   it('its bars are the bars of the track the plan names, and where the 55-bar cut plays the same bar the two maps read the same eighths', () => {
