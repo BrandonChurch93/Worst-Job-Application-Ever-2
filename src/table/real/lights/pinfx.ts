@@ -880,20 +880,24 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       const fresh = quick > 0 ? Math.exp(-age / quick) : 0
       const thin = quick > 0 ? 0.3 + 0.7 * fresh : 1
       const lead = quick > 0 ? 0.03 : 0
-      for (let i = 0; i < BLACKOUT.sparks; i++) {
+      // An option (a scene's own; the old film never gives a fourth number): the burst's size as a share, 1 as it was: fewer sparks, flying less
+      // far, smaller, with a smaller flash.
+      const size = v[3] ?? 1
+      const count = size < 1 ? Math.max(4, Math.round(BLACKOUT.sparks * (0.4 + 0.6 * size))) : BLACKOUT.sparks
+      for (let i = 0; i < count; i++) {
         const life = BLACKOUT.sparkLife * (0.4 + 0.6 * chance(i, id * 31 + 91))
         if (age >= life) continue
         const turn = chance(i, id * 31 + 92) * Math.PI * 2
-        const out = span(BLACKOUT.sparkOut, chance(i, id * 31 + 93)) * BALL
-        const up = span(BLACKOUT.sparkUp, chance(i, id * 31 + 94)) * BALL
+        const out = span(BLACKOUT.sparkOut, chance(i, id * 31 + 93)) * BALL * size
+        const up = span(BLACKOUT.sparkUp, chance(i, id * 31 + 94)) * BALL * size
         const vz = up - BLACKOUT.sparkFall * BALL * age
         const zz = at[2] + 0.3 * BALL + up * age - 0.5 * BLACKOUT.sparkFall * BALL * age * age
         if (zz < at[2]) continue
         const a01 = age / life
-        put(at[0] + Math.cos(turn) * out * (age + lead), at[1] + Math.sin(turn) * out * (age + lead), zz, Math.cos(turn) * out * 0.03, Math.sin(turn) * out * 0.03, vz * 0.03, 0.05 * BALL * (0.6 + 0.8 * chance(i, id * 31 + 95)) * (1 + 1.2 * fresh), a01, chance(i, id * 31 + 96), 5, (1 - a01 * a01) * thin, BLACKOUT.sparkColour)
+        put(at[0] + Math.cos(turn) * out * (age + lead), at[1] + Math.sin(turn) * out * (age + lead), zz, Math.cos(turn) * out * 0.03, Math.sin(turn) * out * 0.03, vz * 0.03, 0.05 * BALL * (0.6 + 0.8 * chance(i, id * 31 + 95)) * (1 + 1.2 * fresh) * (size < 1 ? 0.6 + 0.4 * size : 1), a01, chance(i, id * 31 + 96), 5, (1 - a01 * a01) * thin, BLACKOUT.sparkColour)
       }
       const k = Math.max(0, 1 - age / (quick > 0 ? Math.min(0.25, quick * 2) : 0.25))
-      if (k > 0) flashes.push([at[0], at[1], at[2] + 0.5 * BALL, 3 * BALL, k * 0.6, BLACKOUT.sparkColour])
+      if (k > 0) flashes.push([at[0], at[1], at[2] + 0.5 * BALL, 3 * BALL * size, k * 0.6 * size, BLACKOUT.sparkColour])
     } else if (s.id.startsWith('pinfx.bolt.')) {
       // A bolt from one cup to another: bent pieces along an arch, drawn anew many times a second, with forks that die in the air.
       const a01 = v[0]!
