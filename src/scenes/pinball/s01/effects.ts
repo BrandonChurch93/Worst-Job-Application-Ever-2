@@ -17,7 +17,17 @@ export const FX = {
   // this long and dies before lampStreet. His tip is over the flipper 19 frames after lampPlate (measured), the middle of the ring. Flicker only: the
   // flipper does not lift. Behind the scene's switch ringBefore (the lead's ruling, 2:20 AM MT Dec 4).
   streetRing: 20,
-  // The struck wing's sparks live this long (T30 point 3); this many coins burst from the door on each of its turns.
+  // THE SLINGSHOT'S SPARKS (the director, 2:51 AM MT Dec 4, on planner A's reading): at their fullest on sling1's own frame and the one after,
+  // past their peak and thinning by doorStrike, then the second moving thing through the turns, to the throw (T30 point 5). The kit's burst opens
+  // slowly from a point, so the age given to it runs ahead: it opens `slingLead` frames old, rushes `slingRush` frames on within about `slingSettle`
+  // frames, and from there drifts at `slingDrift` of the film's rate, so that its last embers go out at the throw.
+  slingLead: 5,
+  slingRush: 14,
+  slingSettle: 2.5,
+  slingDrift: 0.55,
+  // The struck wing's sparks open this many frames old, so that they are seen leaving the wing on the strike's own frame (T30 point 3), and live
+  // this long; this many coins burst from the door on each of its turns.
+  wingLead: 2,
   wingSparks: 24,
   coins: 5
 }
@@ -41,15 +51,16 @@ export const draw: Draw = (a, out) => {
   // SHOT 1.1: under his passing point the ring flickers on the right Street flipper and dies. He does not notice. Behind the switch ringBefore.
   const street = since('ringStreet', n)
   if (ringBefore && street >= 0 && street < FX.streetRing) fx.ring(out, { round: flipperBox(STREET_FLIPPER, n), state: 'flicker', k: street / FX.streetRing, n })
-  // SHOT 1.3: the left slingshot's kick. Its sparks drift across the frame the whole time he is in the door, to the throw (T30 point 5).
+  // SHOT 1.3: the left slingshot's kick. Its sparks burst on the blow's own frame and drift, thinning, while he is in the door, to the throw.
   if (since('sling1', n) >= 0 && since('doorThrow', n) < 0) {
     const struck = ballAt(f('sling1'))
-    fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: since('sling1', n) })
+    const s = since('sling1', n)
+    fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: FX.slingLead + FX.slingRush * (1 - Math.exp(-s / FX.slingSettle)) + FX.slingDrift * s })
   }
   // The door is seen to start on the strike's own frame (T30 point 3): sparks leave the struck wing.
   if (since('doorStrike', n) >= 0 && since('doorStrike', n) < FX.wingSparks) {
     const struck = ballAt(f('doorStrike'))
-    fx.sparks(out, { id: 2, at: { x: struck.x, y: struck.y }, age: since('doorStrike', n) })
+    fx.sparks(out, { id: 2, at: { x: struck.x, y: struck.y }, age: FX.wingLead + since('doorStrike', n) })
   }
   // SHOT 1.3, THE DOOR (rulings 2, T5 and T21): it stands whole and sharp until he strikes it; while it whirls its wings are streaks with no single
   // wing to count, their angle the kit's one door and their length its rim's speed, and his glass is the one bright thing going round in it.
