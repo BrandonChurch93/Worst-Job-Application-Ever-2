@@ -55,9 +55,9 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the slam of 10.2+ drives its slab down at the place within three frames, holds it, and lets it back by 11.1', () => {
-    const n = first('10.2+'), slab = room.roomDriven(1000, 612, 22, 0.5).slab
-    expect(heightAt(room.roomSlabsAt(n + 3), slab, 1000, 612)).toBeLessThan(-20)
-    expect(heightAt(room.roomSlabsAt(first('10.4') - 1), slab, 1000, 612)).toBeLessThan(-20)
+    const n = first('10.2+'), slab = room.roomDriven(988, 608, 22, 0.5).slab
+    expect(heightAt(room.roomSlabsAt(n + 3), slab, 988, 608)).toBeLessThan(-20)
+    expect(heightAt(room.roomSlabsAt(first('10.4') - 1), slab, 988, 608)).toBeLessThan(-20)
     expect(room.roomSlabsAt(first('11.1') + 1)).toBeUndefined()
     const dust = room.roomDustAt(n + 3), rocks = room.roomRocksAt(n + 3)
     expect(dust?.rings?.length).toBe(1)

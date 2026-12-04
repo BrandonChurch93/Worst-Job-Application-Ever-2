@@ -1010,7 +1010,7 @@ const BEAT = GRID.beatSeconds * GRID.fps
 export interface RoomDrive { name: string; on: boolean; at: string; x: number; y: number; deep: number; turn: number; throw?: number; holds: string; back: string; blow?: Omit<RoomBlow, 'at' | 'x' | 'y'> | false }
 export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // Knock 1, the first slam (planner B's round one; its place ruled 1:28 PM, on the middle slab): the foot stands in the hole until it lifts on 10.4.
-  { name: 'slam', on: true, at: '10.2+', x: 1000, y: 612, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
+  { name: 'slam', on: true, at: '10.2+', x: 988, y: 608, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
   // Knock 2, the three rockets, a beat apart (planner B's mend of 1:31 PM with the fight director's four rulings of 1:34 PM): the first drives him flat
   // where he stands on 11.2, the second takes him there on 11.3 and knocks him along (rocks and dust only, `deep` 0), the third comes down on him at the
   // mark on 11.4 (the mark: the machine helper's measure). Both places lie on the middle slab and no old wound is spent: a small dip each, rocks, dust.
@@ -1061,7 +1061,7 @@ function roomLeanAt(n: number): RoomState['lean'] {
 // floor answers under both, with no pit. The line and the mark are the machine helper's measure; the first run starts a little before the mouth.
 export interface RoomRide { name: string; on: boolean; from: string; to: string; a: { x: number; y: number }; b: { x: number; y: number }; every: number; blow: Omit<RoomBlow, 'at' | 'x' | 'y'> }
 export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
-  { name: 'beam run', on: true, from: '13.1', to: '13.1e', a: { x: 942, y: 477 }, b: { x: 715, y: 399 }, every: 2, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
+  { name: 'beam run', on: true, from: '13.1', to: '13.1e', a: { x: 786, y: 423 }, b: { x: 715, y: 399 }, every: 2, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
   { name: 'his flight', on: true, from: '13.1e', to: '13.1+', a: { x: 690, y: 391 }, b: { x: 642, y: 375 }, every: 3, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } }
 ])
 // The pose a driven slab holds: the place goes down `deep`, `turn` of it by tilting toward the place (never steeper than 0.1), the rest by sinking.
