@@ -7,7 +7,7 @@ import type { PartMaker } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { GRID, exact } from '../clock'
 import { makeWreckBody, type WreckBody } from './wreck-body'
-import { packState, unpackState, wreckStateAt, type WreckState } from './wreck-layer'
+import { BURST_HITS, floorFrameAt, packState, unpackState, wreckStateAt, type WreckState } from './wreck-layer'
 import { SETTLED } from './wreck-ledger'
 
 export const PART = 'fight-wreck'
@@ -15,6 +15,9 @@ export const PART = 'fight-wreck'
 // Seconds of the scene (its acted frame over its rate) and the seconds of a place in the track on the same line: frames come from the clock alone.
 const secondsOf = (place: string): number => exact(place) / GRID.fps
 export const wreckStateOn = (n: number): WreckState => wreckStateAt(n / GRID.fps, secondsOf)
+
+// The floor's frame on each of the five bursts under the last beam: given to the body once, when it is made.
+export const burstsAt = (): number[] => BURST_HITS.map((at) => floorFrameAt(secondsOf(at), secondsOf))
 
 // The wreck of the acted frame `n` as one shape: an anchor over the whole page, with the state as its numbers. The last number: 1 from the place the wreck is settled.
 export function wreckShape(n: number): Shape {
@@ -38,7 +41,7 @@ const maker: PartMaker = {
     const root = new THREE.Group()
     root.name = PART
     // FIRST PASS: a kit of its own (the old arena's stuff, made new). The room's kit takes its place when the room's kit file is in the scene.
-    root.userData.wreck = makeWreckBody(config.seed, room()?.kit ?? makeKit(), root, { sweep: 'left-first' })
+    root.userData.wreck = makeWreckBody(config.seed, room()?.kit ?? makeKit(), root, { sweep: 'left-first', burstsAt: burstsAt() })
     return root
   },
   pose(o, s): void {

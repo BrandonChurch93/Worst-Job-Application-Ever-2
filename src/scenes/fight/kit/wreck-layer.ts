@@ -18,7 +18,22 @@ export interface WreckState {
   // By the index of PILLARS and of PANES.
   pillars: Age[]
   panes: PaneAge[]
+  // Seconds since each of the five bursts of the floor under the last beam (BURST_HITS), and since each of the three heaps of lifted slabs by the furrow (HEAP_HITS). null: not yet.
+  bursts: (number | null)[]
+  heaps: (number | null)[]
+  // Seconds from here to the border, the first fixed frame (nought or less from there on).
+  toBorder: number
 }
+
+// THE LAST BEAM, bars 52 to 54 (the director's polish order 1, 2:35 AM MT, December 4: "nothing lies still before it has fallen: the heaps of 52.1, 52.4, 54.1 land on their hits").
+// The old film threw a burst of pieces off the furrow at each of the old machine's five breaks and tore up three rows of big slabs beside it, all inside one second and a half.
+// The new fight spreads the machine's end over two bars and a half. On the floor's one clock those bursts came between the hits and everything lay still by 54.1. So each burst
+// and each heap has a clock of its own: nothing of it is seen before its hit, it flies from its hit at the film's own rate, and it comes to lie where the old film has it lie.
+// Each old burst is a spray of thirty to seventy pieces thrown off the whole length of the furrow (MEASURED: from x 710 to x 1896), and they come to lie where the first fixed
+// frame shows them. As in the old film, each of the machine's five breaks shakes one of them loose, in the old order: the breaks of the cue sheet.
+export const BURST_HITS = ['52.1', '52.4', '53.1', '53.2', '54.1'] as const
+// The three rows of lifted slabs by the furrow (the ledger's row 21), on the director's three hits.
+export const HEAP_HITS = ['52.1', '52.4', '54.1'] as const
 
 // The floor's clock: a place in the track and the old film's frame shown there; straight between two rows, held before the first and after the last.
 // Old frames, for the reader: pit rows 7984 to 8050; the swept beam's channel 8088 to 8184; the slam 8238; the power-up's blast 8747; the left pit row and the far left gun's hole 8873 to 8875;
@@ -36,7 +51,10 @@ export const FLOOR_CLOCK: readonly (readonly [string, number])[] = [
   ['37.1', 9342], ['37.4', 9386],
   ['39.2', 9458], ['39.3', 9470], ['39.4', 9482], ['40.4', 9506], ['41.2', 9518],
   ['46.1', 9558], ['46.3', 9607], ['51.4+', 9837],
-  ['52.1', 9838], ['54.1', 10046],
+  // The last beam. The furrow opens over the half beat before 52.1 and its head stands at the first burst's place, (1116,614), on 52.1 (old frame 9848), so that no piece is thrown
+  // from floor the furrow has not reached. The old film's fifth and last break (10018) stands on the hull's burst, 54.1, and the old beam's last frame (10046) two beats on, so
+  // that the dust of that burst is seen (the old body takes the beam's dust away with the beam's last frame). The bursts and the heaps have clocks of their own (BURST_HITS).
+  ['52.1', 9848], ['54.1', 10018], ['54.3', 10046],
   [BORDER, 10070]
 ]
 
@@ -58,21 +76,23 @@ export function wreckStateAt(seconds: number, secondsOf: SecondsOf): WreckState 
     if (b.thing === 'pillar') pillars[b.index] = settled ? 'old' : since(b.at)
     if (b.thing === 'pane') panes[b.index] = changed ? { first: 'old', again: null } : { first: since(b.at), again: b.again ? since(b.again) : null }
   }
-  return { floor: floorFrameAt(seconds, secondsOf), pillars, panes }
+  return { floor: floorFrameAt(seconds, secondsOf), pillars, panes, bursts: BURST_HITS.map(since), heaps: HEAP_HITS.map(since), toBorder: secondsOf(BORDER) - seconds }
 }
 
 // For a test and for the reader: the rows of the floor's clock in the order of the track.
 export const floorClockOrdered = (): boolean => FLOOR_CLOCK.every((r, i) => i === 0 || (eighthOf(r[0]) > eighthOf(FLOOR_CLOCK[i - 1]![0]) && r[1] >= FLOOR_CLOCK[i - 1]![1]))
 
-// The state as plain numbers, for the draw list (a shape's `v`), and back. -1: it stands. -2: as the old wreck has it.
+// The state as plain numbers, for the draw list (a shape's `v`), and back. -1: it stands, or not yet. -2: as the old wreck has it.
+// In order: the floor's frame; the count of pillars and each pillar; the count of panes and two numbers for each pane; the five bursts; the three heaps; the seconds to the border.
 const num = (a: Age): number => (a === null ? -1 : a === 'old' ? -2 : a)
 const age = (n: number | undefined): Age => (n === undefined || n === -1 ? null : n === -2 ? 'old' : n)
+const secs = (n: number | undefined): number | null => (n === undefined || n < 0 ? null : n)
 export function packState(s: WreckState): number[] {
-  return [s.floor, s.pillars.length, ...s.pillars.map(num), ...s.panes.flatMap((p) => [num(p.first), num(p.again)])]
+  return [s.floor, s.pillars.length, ...s.pillars.map(num), s.panes.length, ...s.panes.flatMap((p) => [num(p.first), num(p.again)]), ...BURST_HITS.map((_, i) => num(s.bursts[i] ?? null)), ...HEAP_HITS.map((_, i) => num(s.heaps[i] ?? null)), s.toBorder]
 }
 export function unpackState(v: readonly number[]): WreckState {
-  const count = v[1] ?? 0, rest = v.slice(2 + count)
+  const count = v[1] ?? 0, glass = v[2 + count] ?? 0, from = 3 + count, after = from + glass * 2
   const panes: PaneAge[] = []
-  for (let i = 0; i + 1 < rest.length; i += 2) { const again = age(rest[i + 1]); panes.push({ first: age(rest[i]), again: typeof again === 'number' ? again : null }) }
-  return { floor: v[0] ?? 0, pillars: v.slice(2, 2 + count).map(age), panes }
+  for (let i = 0; i < glass; i++) { const again = age(v[from + i * 2 + 1]); panes.push({ first: age(v[from + i * 2]), again: typeof again === 'number' ? again : null }) }
+  return { floor: v[0] ?? 0, pillars: v.slice(2, 2 + count).map(age), panes, bursts: BURST_HITS.map((_, i) => secs(v[after + i])), heaps: HEAP_HITS.map((_, i) => secs(v[after + BURST_HITS.length + i])), toBorder: v[after + BURST_HITS.length + HEAP_HITS.length] ?? 0 }
 }
