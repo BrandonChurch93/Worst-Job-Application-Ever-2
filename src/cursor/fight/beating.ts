@@ -99,7 +99,7 @@ export const BLOW1: readonly PlainKey[] = [
 
 const C = [BEATING_PLACE.burst, BEATING_PLACE.knocked, BEATING_PLACE.mark] as const
 const HOP = 40, ROCKS = 14, STEPS = 3, SLIDE = 12, SPUN = 360, SWAYS = 9, UPS = 20, LIFT = 170, FLOPS = 6, BOUNCES = 6, BOUNCE = 10
-const SHOVE = 6, PEERS = 40, DUCKS = 0.25, HALF = 0.5, RODE = 3
+const SHOVE = 6, PEERS = 40, DUCKS = 0.25, HALF = 0.5, RODE = 3, SHEDS = 0.82
 const UP1 = WHEN.rises + 0.45
 const waddle: PlainKey[] = Array.from({ length: STEPS }, (_, n) => {
   const t = (n + 1) / STEPS
@@ -116,25 +116,19 @@ const skid: PlainKey[] = Array.from({ length: SLIDE }, (_, k) => {
   return { b: TWO + (k + 1) / FRAMES, x: mix(DRIVEN.x, C[1].x, u), y: mix(DRIVEN.y, C[1].y, u), h: F, point: DUCKED.point + SPUN * u, up: 0 }
 })
 const STOOD = { x: C[1].x, y: C[1].y, h: STANDS, point: UPRIGHT + SPUN, up: 1 } as const
-const LINE = BEATING_PLACE.crater, REACH3 = Math.hypot(LINE.x - C[1].x, LINE.y - C[1].y), RIDES = REACH3 / RODE
-const ALONG = (Math.atan2(C[1].y - LINE.y, LINE.x - C[1].x) * 180) / Math.PI + 360 * Math.round(STOOD.point / 360)
-const on3 = (d: number): { x: number; y: number } => ({ x: C[1].x + ((LINE.x - C[1].x) * d) / REACH3, y: C[1].y + ((LINE.y - C[1].y) * d) / REACH3 })
 const WAITS = { x: C[1].x, y: C[1].y, ...prop(HALF), point: STOOD.point } as const
-const rode: PlainKey[] = Array.from({ length: RODE }, (_, k) => {
-  const n = k + 1, t = n / RODE
-  return { b: THREE + n / FRAMES, ...on3(RIDES * n), h: mix(WAITS.h, F, t), point: mix(WAITS.point, ALONG, Math.min(1, n / 2)), up: 0 }
-})
-const RIM = rode[RODE - 1]!
 const TOTTERS = { x: C[2].x, y: C[2].y, h: STANDS, point: UPRIGHT + SPUN, up: 1 } as const
 const SPENT = { ...TOTTERS, h: F, up: 0, point: TOTTERS.point + 360 } as const
 const READY = { ...TOTTERS, point: SPENT.point } as const
 const AIMED = (Math.atan2(C[2].y - PILLAR.y, PILLAR.x - C[2].x) * 180) / Math.PI
 const DOWNED = { ...SPENT, point: AIMED + 360 * Math.round((SPENT.point - AIMED) / 360) } as const
-const lofted: PlainKey[] = Array.from({ length: UPS }, (_, k) => {
-  const n = k + 1, t = n / UPS, d = Math.min(1, Math.max(0, (n - (UPS - FLOPS)) / FLOPS))
+const AIRS = RODE + UPS
+const shed = (n: number): number => (1 - Math.pow(SHEDS, n)) / (1 - Math.pow(SHEDS, AIRS))
+const thrown: PlainKey[] = Array.from({ length: AIRS }, (_, k) => {
+  const n = k + 1, t = n / AIRS, d = Math.min(1, Math.max(0, (n - (AIRS - FLOPS)) / FLOPS))
   return {
-    b: THREE + (RODE + n) / FRAMES, x: mix(RIM.x, C[2].x, t), y: mix(RIM.y, C[2].y, t), h: F + 4 * LIFT * t * (1 - t),
-    point: mix(RIM.point, DOWNED.point, t), up: Math.min(1, n / 3) * (1 - d * d * (3 - 2 * d))
+    b: THREE + n / FRAMES, x: mix(C[1].x, C[2].x, shed(n)), y: mix(C[1].y, C[2].y, shed(n)), h: mix(WAITS.h, F, t) + 4 * LIFT * t * (1 - t),
+    point: mix(WAITS.point, DOWNED.point, t), up: mix(HALF, 1, Math.min(1, n / 3)) * (1 - d * d * (3 - 2 * d))
   }
 })
 const bounced: PlainKey[] = Array.from({ length: BOUNCES }, (_, k) => {
@@ -162,8 +156,7 @@ export const ROCKETS: readonly PlainKey[] = [
   after(TWO, SLIDE + 14, C[1], 0.1, STOOD.point + SWAYS / 2),
   { b: THREE - STILL, ...WAITS, ease: 'smooth' },
   { b: THREE, ...WAITS },
-  ...rode,
-  ...lofted,
+  ...thrown,
   ...bounced,
   { b: THREE + (LANDED + 11) / FRAMES, ...DOWNED },
   after(THREE, LANDED + 16, C[2], 0.25, DOWNED.point + 12),
