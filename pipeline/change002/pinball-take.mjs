@@ -194,7 +194,11 @@ name('doorTurn2', tDoor + W.marks[1], 'cue')
 name('doorTurn3', tDoor + W.marks[2], 'cue')
 const tThrow = tDoor + W.knots[3]
 name('doorThrow', tThrow, 'blow', 'corporate.revolving')
-tracks.door = [{ t: 0, a: [0] }, ...whirl.map((p) => ({ t: p.t, a: [p.a[0] - W.thIn, p.a[1], p.a[2], 0] })), { t: tThrow, a: [W.thOut - W.thIn + rates[2] * P.doorFade], w: [-rates[2] * P.doorFade, 1 / P.doorFade, 0, Math.PI / 2] }]
+const quarter = Math.PI / 2
+const seat = -((((P.doorWingAt / deg - W.thIn - quarter / 2) % quarter) + quarter) % quarter)
+const tSeat = P.doorSeat / fps
+if (tSeat >= W.knots[1]) throw new Error('The door takes its seat about him later than its first even turn lasts')
+tracks.door = [{ t: 0, a: [0] }, { t: tDoor, a: [0, W.w[0] + seat / tSeat, 0, 0] }, { t: tDoor + tSeat, a: [W.w[0] * tSeat + seat, W.w[0], 0, 0] }, ...whirl.slice(1).map((p) => ({ t: p.t, a: [p.a[0] - W.thIn + seat, p.a[1], p.a[2], 0] })), { t: tThrow, a: [W.thOut - W.thIn + seat + rates[2] * P.doorFade], w: [-rates[2] * P.doorFade, 1 / P.doorFade, 0, Math.PI / 2] }]
 legs.push({ t: tThrow, k: 'free', st: 'roll', p: W.X, v: W.vX, acc: [0, g], z: zTop })
 const tTip = tThrow + W.r3.T
 name('tipTouch', tTip, 'blow', flipL.id)
