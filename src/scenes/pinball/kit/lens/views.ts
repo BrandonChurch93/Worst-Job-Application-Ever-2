@@ -1,6 +1,6 @@
 // PINBALL SCENE, THE LENS KIT (pin_lens). The views of the pinball scene, each a plain function of the take and of n: no view keeps memory, none types a
 // frame. Places are in balls as src/table/layout.ts writes them; the numbers of each view stand in ONE table at its head, to be tuned on pictures.
-import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf } from '../../../../table/layout'
+import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf, table } from '../../../../table/layout'
 import type { Take } from './take'
 import { NAMES } from './take'
 import * as SWITCHES from '../../switches'
@@ -463,6 +463,36 @@ const CUPS = {
   // the one move out of the door view: it begins this many frames before the landing's name and is done this many after
   before: 8, after: 14
 }
+// VIEW 5 IN THE CUPS' BUZZ AND ON THE TRIPLE KICK (rulings T127 bx b and T127 by 2; pass 10 of T130 a), two switches, each off until it is read.
+// view05Near: from the storm's first blow the lens stands nearer over him (the same stiff pair, lowered along its own line: no swing), and it is back
+// at its old distance before the triple kick, because at the near distance the kicking cup and he do not both fit the picture.
+// view05Cup: on the triple kick's own frame, and through its stand, the cup that strikes him is whole in the picture with him: the pair's look goes
+// from his evened place to the middle between him and that cup's crown over the last frames before the blow. The cup is the one he lies against on
+// the blow's frame (the table's cups, the nearest to him), so no cup is named here and no frame is typed.
+const BUZZ = {
+  tight: [0.24, 1.24, 2.95] as V3,
+  // nearer: from `lead` frames before the storm's first blow to `settle` after it; back out from `out` frames before the triple kick to `clear` before it
+  lead: 4, settle: 1, out: 9, clear: 3,
+  // the look goes to the pair over the frames from `turn` before the triple kick to one before it; the crown's height over its floor, in balls
+  turn: 5, crown: 0.9, share: 0.5
+}
+export const VIEW05_NEAR: boolean = (SWITCHES as unknown as Record<string, unknown>).view05Near === true
+export const VIEW05_CUP: boolean = (SWITCHES as unknown as Record<string, unknown>).view05Cup === true
+// how near: 0 before the storm, 1 through it, 0 again a few frames before the triple kick. A take whose storm is too short for both moves has none.
+const buzzTight = (take: Take, n: number): number => {
+  const l = at(take, 'storm'), t = at(take, 'triple')
+  if (l + BUZZ.settle > t - BUZZ.out) return 0
+  return eased(n, l - BUZZ.lead, l + BUZZ.settle) * (1 - eased(n, t - BUZZ.out, t - BUZZ.clear))
+}
+// how far the look has gone to the pair of him and his cup: all the way from a frame before the blow and on (the view ends after the blow's stand)
+const buzzCup = (take: Take, n: number): number => { const t = at(take, 'triple'); return eased(n, t - BUZZ.turn, t - 1) }
+// the middle between him and the crown of the cup that kicks him, on the blow's frame
+const buzzPair = (take: Take): V3 => {
+  const b = ball(take, at(take, 'triple'))
+  let cup: V3 = b, far = Infinity
+  for (const u of table.bumpers) { const d = Math.hypot(u.c[0] - b[0], u.c[1] - b[1]); if (d < far) { far = d; cup = [u.c[0], u.c[1], floorZ(u.tier) + BUZZ.crown] } }
+  return mix3(b, cup, BUZZ.share)
+}
 const cupsHigh = (take: Take, n: number): View => {
   const l = at(take, 'storm')
   const land = at(take, 'office')
@@ -470,8 +500,10 @@ const cupsHigh = (take: Take, n: number): View => {
   const k = eased(n, land + CUPS.after + CUPS.back, l + CUPS.close)
   // Its place and its LOOK go together with him, evened over his throws: the look point and the lens's place are one stiff pair, so the picture's
   // upright never wheels round him as he is thrown from cup to cup; he moves in the frame, the frame does not turn.
-  const c = mix3(CUPS.mid, evened(take, n, CUPS.even), CUPS.travel)
-  const off = mix3(mix3(CUPS.landed, CUPS.far, eased(n, land + CUPS.after, land + CUPS.after + CUPS.back)), CUPS.near, k)
+  const c0 = mix3(CUPS.mid, evened(take, n, CUPS.even), CUPS.travel)
+  const off0 = mix3(mix3(CUPS.landed, CUPS.far, eased(n, land + CUPS.after, land + CUPS.after + CUPS.back)), CUPS.near, k)
+  const c = VIEW05_CUP ? mix3(c0, buzzPair(take), buzzCup(take, n)) : c0
+  const off = VIEW05_NEAR ? mix3(off0, BUZZ.tight, buzzTight(take, n)) : off0
   return keep({ eye: add(c, off), at: c, fov: CUPS.fov, sharp: ball(take, n), open: 0 }, ball(take, n))
 }
 // THE ONE MOVE from the door into the cups (T37 point 5): from a few frames before he lands to a few after, the lens goes from the door view's place to
@@ -625,8 +657,57 @@ const fallNear = (take: Take, n: number): View => {
   const own: View = { eye, at: aim(eye, b, mix(NEAR.across[0], NEAR.across[1], eased(n, crack, crack + 6)), NEAR.down, NEAR.fov), fov: NEAR.fov, sharp: b, open: 0 }
   return keep(own, b)
 }
+// VIEW 6 WITH THE SIGN (rulings T127 bu 2 and T127 bx a, its own switch `view06Sign`): the firehouse's sign stands whole and large in the
+// picture from the cut into this view to the slam, and he is in the picture with it the whole time, flying at it. The sign is a plate on the
+// roof's front that leans back and faces the player's end of the table, so it reads only from before the front and from over it: the lens
+// stands THERE, a little to the left of the mouth and high, the sign large in the picture's lower left, and looks past it up the table at him.
+// He is small and far on the cut and grows as he comes: over the Office's edge, off the slingshot, and across the Street at the lens. The lens
+// drifts the whole way (never at rest) and comes down, over the last frames before the mouth's name, to the very place the firehouse's view
+// takes him from, so no cut is seen there. The look bisects the sign and him, and the glass opens just so wide that both stand inside.
+const SIGNV = {
+  // the sign's middle (balls)
+  mid: [4.5, Y2 + 3.54, G2 + 2.12] as V3,
+  // where the lens stands on the cut and where on the slingshot's crack
+  open: [4.0, Y2 + 8.25, G2 + 5.0] as V3, crack: [4.0, Y2 + 7.5, G2 + 4.4] as V3,
+  // the glass: its narrowest and widest, and how far from the picture's middle the sign and he stand (of half the picture's height)
+  fov: [26, 54] as [number, number], fit: 0.9,
+  // where the middle between the two stands in the picture
+  across: 0.58, down: 0.52,
+  // his place evened over so many frames either side; the frames before the mouth's name over which it comes down to the firehouse's view
+  even: 2, join: 6
+}
+// OFF unless the scene's switches say `view06Sign = true` (the line in ../../switches.ts is the wiring helper's); off, every figure is as before
+export const VIEW06_SIGN: boolean = (SWITCHES as unknown as Record<string, unknown>).view06Sign === true
+const fallSign = (take: Take, n: number): View => {
+  const kick = at(take, 'triple'), crack = crackFrame(take), mouth = at(take, 'house')
+  const b = ball(take, n)
+  const evenedAt = (m: number): V3 => {
+    let c: V3 = [0, 0, 0]
+    for (let i = -SIGNV.even; i <= SIGNV.even; i++) c = add(c, ball(take, Math.max(kick, Math.min(mouth, m + i))))
+    return mul(c, 1 / (2 * SIGNV.even + 1))
+  }
+  // the firehouse's view on the mouth's name, and what this view's own figures must be there to give the same picture: how far apart the sign
+  // and he stand in it, and where the middle between them stands
+  const home = firehouse(take, mouth)
+  const between = (eye: V3, c: V3): { mid: V3; apart: number } => {
+    const toSign = unit(sub(SIGNV.mid, eye)), toHim = unit(sub(c, eye))
+    return { mid: add(eye, unit(add(toSign, toHim))), apart: Math.acos(Math.max(-1, Math.min(1, toSign[0] * toHim[0] + toSign[1] * toHim[1] + toSign[2] * toHim[2]))) }
+  }
+  const last = between(home.eye, evenedAt(mouth))
+  const lastAt = seen(home, last.mid)
+  const lastFit = Math.tan(last.apart / 2) / half(home.fov)
+  // from the crack to the mouth the lens comes down to the firehouse's place, and its figures go to the firehouse's with it
+  const u = (eased(n, crack, mouth) + share(n, crack, mouth)) / 2
+  const eye = n <= crack ? mix3(SIGNV.open, SIGNV.crack, share(n, kick, crack)) : mix3(SIGNV.crack, home.eye, u)
+  const now = between(eye, evenedAt(n))
+  const fov = Math.max(SIGNV.fov[0], Math.min(SIGNV.fov[1], (Math.atan(Math.tan(now.apart / 2) / mix(SIGNV.fit, lastFit, u)) * 360) / Math.PI))
+  const own: View = { eye, at: aim(eye, now.mid, mix(SIGNV.across, lastAt.x, u), mix(SIGNV.down, lastAt.y, u), fov), fov, sharp: b, open: 0 }
+  // (what is left between the two on the last frames is taken out evenly, so the firehouse's view begins on this one's own picture)
+  const k = eased(n, mouth - SIGNV.join, mouth)
+  return keep(k <= 0 ? own : { ...mixView(own, home, k), sharp: b, open: 0 }, b)
+}
 // (the far view below stands where the take has no name for the firehouse's mouth: the view then runs on through the hold)
-export const secondFall = (take: Take, n: number): View => (at(take, 'house') <= at(take, 'slam') ? fallNear(take, n) : fallFar(take, n))
+export const secondFall = (take: Take, n: number): View => (at(take, 'house') <= at(take, 'slam') ? (VIEW06_SIGN ? fallSign(take, n) : fallNear(take, n)) : fallFar(take, n))
 const fallFar = (take: Take, n: number): View => {
   const b = ball(take, n)
   const crack = crackFrame(take)
@@ -702,8 +783,14 @@ const HOUSE = {
   // picture's height higher than at rest, evenly from the slam, all of it there on `by` (a name) and from there on; so that his glass keeps room
   // under it when the second thump throws the picture down. 9.5 pixels of 540 and no more: two frames after that thump the picture is thrown the
   // other way, and the gold rim of the sign then has 6 pixels of room left under the picture's top (seen on a drawn frame)
-  lift: { by: 'thump2' as keyof typeof NAMES, up: 9.5 / 540 }
+  lift: { by: 'thump2' as keyof typeof NAMES, up: 9.5 / 540 },
+  // THE SILL (ruling T129 s; switch `view07Sill`, off until it is read), on a take that names the sill's first bounce: each blow of the hammer
+  // drives him more than a ball down the table, AT the lens, and from the old place half his glass then fell under the picture's foot. The lens
+  // stands farther down the table and higher, and he stands higher in the picture at rest, so that the leaf's foot, the sill and his whole glass
+  // are in the picture on every thump and on every bounce; the lens does not follow him, so his way down onto the sill is seen as travel
+  sill: { off: [0.2, 4.6, 2.6] as V3, down: 0.67 }
 }
+export const VIEW07_SILL: boolean = (SWITCHES as unknown as Record<string, unknown>).view07Sill === true
 // the press's own switch: on unless the scene's switches say `holdPress = false` (the line in ../../switches.ts is the wiring helper's)
 // SCRATCH, UNREAD (order 715): the press is pushed but not yet read by the sheet critic, so it is HELD OFF here whatever the switch says; with it
 // off this file gives view 07's frames as they were before the press. On the director's word `PRESS_IS_READ` and its use below go, and nothing else.
@@ -744,9 +831,12 @@ export const firehouse = (take: Take, n: number): View => {
     const room = hammer ? Math.min(HOUSE.beat.length, ...lands.map((f, k) => (f > lands[j]! ? f - lands[j]! : k > j && f === lands[j] ? 0 : HOUSE.beat.length))) : HOUSE.beat.length
     if (i >= 0 && i < room) go = add(go, mul(unit(way), far * HOUSE.beat[i]! * near))
   })
-  const stand: V3 = [rest[0] + HOUSE.off[0], rest[1] + HOUSE.off[1], G2 + HOUSE.off[2]]
+  // the take has the sill where its first bounce stands before the scene's end
+  const sill = VIEW07_SILL && hammer && at(take, 'sill') < at(take, 'out')
+  const off = sill ? HOUSE.sill.off : HOUSE.off
+  const stand: V3 = [rest[0] + off[0], rest[1] + off[1], G2 + off[2]]
   const eye = near === 1 ? stand : add(rest, mul(sub(stand, rest), near))
-  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down - HOUSE.lift.up * lifted(take, n) - (hammer ? HOUSE.rise.up * share(n, slam, at(take, HOUSE.rise.by)) : 0), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
+  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, (sill ? HOUSE.sill.down : HOUSE.down) - HOUSE.lift.up * lifted(take, n) - (hammer ? HOUSE.rise.up * share(n, slam, at(take, HOUSE.rise.by)) : 0), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
 }
 
 // VIEW 9, FROM THE KICK THROUGH THE FIRST CLICK (shots 3.2 and 3.3: ONE view; ruling T34). It looks along his way, low, from beyond the right Street

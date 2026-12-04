@@ -61,6 +61,8 @@ export const NAMES = {
   // (the hammer's last blow, rulings T127 y and bb. A take without the hammer has no such blow: the name then falls on the scene's end, where the
   // firehouse's view holds no frame, and by that the view knows which of its two ways of blows the take asks)
   thump3: first('houseThump.3|out'),
+  // (the first time the hammer drives him onto the sill; a take without it answers with the scene's end, as above)
+  sill: first('sillBounce.1|out'),
   blow3: first('houseOut|houseKick|s04'),
   try3Land: first('try3Land|click1|shot4.1|s04'),
   click1: first('click1|shot4.1|s04'),
