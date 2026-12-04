@@ -9,6 +9,8 @@ probes/wjae      probes of the firehouse's leaf, written for src/scenes/pinball/
                  through the cell's lens), liftdoor (where the Street's lift door stands in the picture).
                  apron (the drawn shapes of the table over a stretch of the page, with their heights), mouth (the old makers' own
                  geometry round the drain's mouth: the tube, its band, the apron's frame).
+                 fall (the leaf's fall onto him, the door's own figures by quarter frames); gap now also gives the slab's lower edge
+                 under the stone head.
 probes/view2     older probes of the same kind from my scratch view on the old take.
 probes/probe720  two older probes (names on the take, the climb).
 replaced         files of my scratch views that stood in for a file of the scene. Each has one line at its top naming the file it would

@@ -41,5 +41,5 @@ for (let n = from; n <= to; n++) {
   const top = h.long > 0 || inMouth ? high : Math.max(high, stone)
   const down = Math.asin((pose.eye[2] - g.at[2]) / dist) * 180 / Math.PI
   if (process.argv[4]) console.error(JSON.stringify({ n, x: c.x, y: c.y, r, low, top }))
-  console.log(n, h.long > 0 ? 'out ' : inMouth ? 'door' : 'slot', 'gap', (c.y - r - low).toFixed(1), 'seen height', (low - top).toFixed(1), '| glass top y', (c.y - r).toFixed(1), 'slab low y', low.toFixed(1), 'lens looks down', down.toFixed(0), 'scale', c.pxPerUnit.toFixed(2))
+  console.log(n, h.long > 0 ? 'out ' : inMouth ? 'door' : 'slot', 'gap', (c.y - r - low).toFixed(1), 'seen height', (low - top).toFixed(1), '| glass top y', (c.y - r).toFixed(1), 'slab low y', low.toFixed(1), 'lens looks down', down.toFixed(0), 'scale', c.pxPerUnit.toFixed(2), '| slab low under the stone head', (low - stone).toFixed(1), 'his glass top under it', (c.y - r - stone).toFixed(1))
 }

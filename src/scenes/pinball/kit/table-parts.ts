@@ -1127,7 +1127,11 @@ const LEAF = {
   // own frame it is back in its slot and down on him. Nothing of it is in the stone; its upper edge never stands more than `over` pixels over the
   // mouth's top. Kit switch `leafKeepsFace` (off: it turns about its slot); it asks for `leafEndsOnCrown`.
   // (`frame`: the stone frame's own face before the wall's; `ring`: how high over the mouth's top the bead stands.)
-  face: { long: 15.7, key: 5.6, bead: 4.6, frame: 3.4, ring: 2.6, hair: 0.3, over: 21, play: 1, clear: 0.517 },
+  face: { long: 15.7, key: 5.6, bead: 4.6, frame: 3.4, ring: 2.6, hair: 0.3, over: 21, play: 1, clear: 0.517, weight: 2 },
+  // T112 gg: IT FALLS AS A THING WITH WEIGHT. Its foot swung out and down onto him in even steps and did not read as falling (the sheet critic's read, 11:03 AM). With
+  // `leafKeepsFace` and `leafEndsOnCrown`, from the frame of his strike on the plate (the name `lands`) the share of its way it has gone is the
+  // share of the fall's time to the power `weight` (2: from rest, as a dropped thing goes), for its foot's way forward and its way down alike:
+  // every step is longer than the one before. It lands on the same frame in the same place; before his strike it is as it was.
   // T112 u (10:05 AM): ITS FOOT RIDES HIS CROWN ON EVERY FRAME. Under the leaf's blows his glass is not on the take's place: the cell drives it down the
   // table on a blow and holds it there two frames (the pose kit's `pinnedJolt`), and a leaf reckoned from the take's place hung off his crown. With
   // `leafKeepsFace` the leaf reads HIS OWN PLACE on the frame (`leafHim`: the pose kit's same reckoning, handed what the cell hands it: the leaf's
@@ -1267,8 +1271,10 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       // shows it plainly on its way), onto him (or onto the sill where he is not under it).
       const u = clamp((n - land + H.down) / H.down)
       const on = leafOnHim(land)
-      raise = Math.max(leafOnHim(n).raise, HANGS + (on.raise - HANGS) * Math.pow(u, H.falls))
-      lean = on.lean * u
+      // With weight (T112 gg), from his strike on: its way down and its foot's way forward both go by the fall's own share.
+      const heavy = KIT_SWITCH.leafKeepsFace && KIT_SWITCH.leafEndsOnCrown && n >= at(H.lands)
+      raise = Math.max(leafOnHim(n).raise, HANGS + (on.raise - HANGS) * Math.pow(u, heavy ? LEAF.face.weight : H.falls))
+      lean = on.lean * (heavy ? Math.pow(u, LEAF.face.weight) : u)
       // On its way out over him it clears his glass as it does lying on him (T112 l).
       if (KIT_SWITCH.leafClears && lean > LEAF.reach && on.raise > 0) raise = Math.max(raise, leafClear(n, lean))
     } else if (n >= land) {

@@ -5,4 +5,5 @@ const probe = process.argv[2]!
 process.argv.splice(2, 1)
 if (probe === 'true') await import('./true')
 else if (probe === 'gap') await import('./gap')
+else if (probe === 'fall') await import('./fall')
 else await import('./jolt')
