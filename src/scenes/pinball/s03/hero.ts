@@ -5,6 +5,7 @@ import { BALL, TIER_Y, floorZ } from '../../../table/layout'
 import { FPS } from '../clock'
 import { homePose, toWorld } from '../../../stage/camera'
 import type { Cursor, Lens } from '../contract'
+import * as poses1 from '../kit/poses-1'
 import { pointClick, pointClickMarks } from '../kit/poses-1'
 import { knocked, pinned, pinnedJolt, ride, type Blow } from '../kit/poses-2'
 import { seatAt as seatBefore } from '../s02/hero'
@@ -49,12 +50,21 @@ const BLOWS = ['kick', 'sling', 'wall'] as const // the kick (with Student Loans
 /** The act the arrow is in on frame n of the scene, and what the act is handed. */
 /** The frame of his jab: the click's frame less HERO.jab. pin_pose_1's act of the point and the click is handed this frame as its click, so his tip
  *  thrusts at the flipper before the flipper's ring goes solid and before the flipper moves (ruling T67 b). */
-export const jabAt = (): number => at('click') - HERO.jab
+export const jabAt = (): number => at('click') - (KIT_JAB ?? HERO.jab)
+// THE JAB IS THE ACT'S OWN from pin_pose_1's kit of 5:58 AM MT December 4 on (it names JAB, and `plant`): such a kit is handed the click's own frame
+// and jabs before it itself; the kit before it is handed the jab's frame as its click, as until now. One file for both, so no base breaks it.
+const KIT_JAB = (poses1 as { JAB?: number }).JAB
+const clickHanded = (): number => (KIT_JAB === undefined ? jabAt() : at('click'))
+// Act 5 with the kit's `plant` off (pin_pose_1, for ruling T92 c): he does not stand planted first, his tip goes from his tumble straight onto the dead flipper.
+const NO_PLANT: object = KIT_JAB === undefined ? {} : { plant: false }
 /** The frame his tip is on the flipper and held there (the act's own mark): the ring under his tip may flicker from here, not before (T66 i). */
-export const tipOnAt = (): number => pointClickMarks(aimAt(), jabAt(), HERO.hold).on
-/** THE CLICK IS SET UP IN THE FALL (ruling T92 c): the frame he stops tumbling and turns his point down onto the dead flipper he is falling to. The top
- *  wall's blow has rung out in him by then (HERO.flat); never later than his landing. */
-export const aimAt = (): number => Math.min(at('land'), at('wall') + HERO.flat)
+export const tipOnAt = (): number => marksAt().on
+/** Act 5's own marks on this take, as the kit in the tree counts them. */
+export const marksAt = (): ReturnType<typeof pointClickMarks> => pointClickMarks(aimAt(), clickHanded(), HERO.hold)
+/** THE CLICK IS SET UP IN THE FALL (ruling T92 c): the frame he begins to turn his point down onto the dead flipper he is falling to: the top wall's
+ *  own frame with the kit that goes straight onto the place (the blow still rings in what he comes from); with the kit before it, when the wall's blow
+ *  has rung out in him (HERO.flat), never later than his landing. */
+export const aimAt = (): number => (KIT_JAB === undefined ? Math.min(at('land'), at('wall') + HERO.flat) : at('wall'))
 export function actAt(n: number): Act {
   if (n < at('slam')) return { act: 'runIn' }
   if (within(n, 'slam', 'kick')) return { act: 'held' }
@@ -68,13 +78,13 @@ export function actAt(n: number): Act {
     return { act: 'tumble', turns: timeAt(n) - timeAt(at(blow) + HERO.flat) }
   }
   // Act 5 is pin_pose_1's (kit/poses-1.ts): its own marks say when he has stopped, stands planted, has his tip on the place, and is done.
-  const m = pointClickMarks(land, jabAt(), HERO.hold)
+  const m = marksAt(), jab = jabAt()
   if (n < m.done) {
     const to = flipperUnder(Math.min(n, click))
-    if (n < m.stand) return { act: 'pointClick', phase: 'plant', k: (n - land) / Math.max(1, m.stand - land), to, land, click }
-    if (n < m.on) return { act: 'pointClick', phase: 'turn', k: (n - m.stand) / Math.max(1, m.on - m.stand), to, land, click }
-    if (n < m.click) return { act: 'pointClick', phase: 'hold', k: (n - m.on) / Math.max(1, m.click - m.on), to, land, click }
-    return { act: 'pointClick', phase: 'dip', k: (n - m.click) / Math.max(1, m.done - m.click), to, land, click }
+    if (KIT_JAB === undefined && n < m.stand) return { act: 'pointClick', phase: 'plant', k: (n - land) / Math.max(1, m.stand - land), to, land, click }
+    if (n < m.on) { const from = KIT_JAB === undefined ? m.stand : land; return { act: 'pointClick', phase: 'turn', k: (n - from) / Math.max(1, m.on - from), to, land, click } }
+    if (n < jab) return { act: 'pointClick', phase: 'hold', k: (n - m.on) / Math.max(1, jab - m.on), to, land, click }
+    return { act: 'pointClick', phase: 'dip', k: (n - jab) / Math.max(1, m.done - jab), to, land, click }
   }
   const b = ballAt(n)
   return { act: 'pointFirst', heading: Math.atan2(b.vy, b.vx) }
@@ -137,7 +147,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   const rest = knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   // AFTER THE CLICK HIS POINT LEADS HIS FLIGHT (ruling T91 A 4): point first along his way, struck by the left slingshot's kick on its own frame; he
   // locks on the sign only from bank.2, in sequence 4. He is handed over the border with his point along his flight.
-  return pointClick({ n, land, click: jabAt(), glass, eye, point: point(Math.min(n, click)), rest, after: flies(n, glass, eye), still: HERO.hold })
+  return pointClick({ n, land, click: clickHanded(), ...NO_PLANT, glass, eye, point: point(Math.min(n, click)), rest, after: flies(n, glass, eye), still: HERO.hold })
 }
 const lensOf = (lensCell as { lens?: Lens }).lens
 export const cursor: Cursor = (c) => {

@@ -17,8 +17,8 @@ const LINTEL = { x0: 4.4, x1: 5.7, y: 3.7, up: 1.5 }
 const JAMB = { x: 4.45, up: 0.5 } // the plate's face at the left jamb, across in balls, and how high over the floor the flash stands
 const CROWN = { back: 0.3, up: 0.85 } // where the leaf's foot meets his crown: balls behind his middle and over the floor
 // The house's ladder (ruling T75 d): the leaf's landing, the two thumps, houseOut: each larger, houseOut's the largest of the firehouse.
-const BLOWS = [{ size: 0.6, light: 0.45 }, { size: 0.8, light: 0.6 }, { size: 1.0, light: 0.8 }, { size: 1.4, light: 1 }] as const
-const SLAM_LIGHT = 0.1 // the slam's flash lifts the picture least of the house's blows: each blow after it is harder by measure (ruling T94 h 3)
+const BLOWS = [{ size: 0.8, light: 0.6 }, { size: 1.0, light: 0.8 }, { size: 1.2, light: 1 }, { size: 1.6, light: 1.3 }] as const
+const SLAM_LIGHT = 0.05 // the slam's flash lifts the picture least of the house's blows: each blow after it is harder by measure (ruling T94 h 3)
 const BANK = { size: 0.5, frames: 6 } // the left slingshot's kick: a slingshot's crack, as sequence 4 calls it on (its E.crack and E.blow)
 const SIGN_RING = 8 // frames the ring on the sign flickers on from the click before it is held (sequence 4's E.flicker)
 // Sequence 4's kit, asked softly: the sign's place is its measure; a tree without the file draws no ring on the sign.
@@ -129,7 +129,7 @@ export const draw: Draw = (c, out) => {
   // his far rim (the touch itself is on his far side from the lens).
   // ONE flash, a thing at his left rim on the plate and no lift of the whole picture (rulings T70 c, T75 d: the kit's `light` 0.3).
   // It holds four frames and more, so a picture of the film carries it, and its sparks are born where he hits, at his left rim (ruling T88 D 2).
-  fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.9, level: 2, light: SLAM_LIGHT, frames: 8 })
+  fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.7, level: 1.2, light: SLAM_LIGHT, frames: 8 })
   if (since(n, 'slam') >= 0 && since(n, 'slam') < 8) fx.sparks(out, { id: 2, at: { x: door.x - 0.5, y: door.y }, age: since(n, 'slam'), size: 0.5, frames: 8, clear: 0.1 })
   // The leaf's landing, each thump and the last blow: a flash where its foot strikes him, larger with each (ruling T41 e); the kick's own flash.
   HAMMER.forEach((e, i) => fx.blow(out, { id: 2 + i, at: { x: door.x, y: door.y - CROWN.back, z: floorZ(2) + CROWN.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), size: BLOWS[i]!.size, light: BLOWS[i]!.light }))

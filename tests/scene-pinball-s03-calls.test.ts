@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { has, span, at as takeAt } from '../src/scenes/pinball/clock'
-import { pointClickMarks } from '../src/scenes/pinball/kit/poses-1'
 import { EVENTS, at, named, ballAt, rateAt, timeAt } from '../src/scenes/pinball/kit/s03-names'
 import { calls, cues } from '../src/scenes/pinball/s03/cues'
-import { HERO, actAt, aimAt, glassAt, jabAt, seatAt, tipOnAt } from '../src/scenes/pinball/s03/hero'
+import { HERO, actAt, aimAt, glassAt, jabAt, marksAt, seatAt, tipOnAt } from '../src/scenes/pinball/s03/hero'
 import { MACHINE, machineAt, roomAt } from '../src/scenes/pinball/s03/table'
 import { FX, fxAt, ringOnAt, draw as drawEffects } from '../src/scenes/pinball/s03/effects'
 import type { DrawList } from '../src/stage/types'
@@ -54,11 +53,14 @@ describe('pinball scene, sequence 3: the hero', () => {
     for (const n of frames) { expect(actAt(n).act, `frame ${n}`).not.toBe('unseen'); expect(actAt(n).act === 'held', `frame ${n}`).toBe(n >= at('slam') && n < at('kick')); expect(actAt(n).act === 'runIn', `frame ${n}`).toBe(n < at('slam')) }
   })
   it('is thrown flat at each of the three blows and tumbles when the last has rung out, until he lands', () => {
-    for (const e of ['kick', 'sling', 'wall'] as const) expect(actAt(at(e)).act).toBe('flat')
+    for (const e of ['kick', 'sling'] as const) expect(actAt(at(e)).act).toBe('flat')
+    // The top wall's blow: thrown flat with the kit that plants him first; with the kit that goes straight onto the place the set-up begins on the wall's
+    // own frame and the blow still rings in what he comes from (pin_pose_1, 5:58 AM MT December 4).
+    expect(actAt(at('wall')).act).toBe(aimAt() === at('wall') ? 'pointClick' : 'flat')
     expect(actAt(at('wall') - 1).act).toBe('tumble')
     // THE CLICK IS SET UP IN THE FALL (T92 c): the wall's blow rings out in him, then his point goes down onto the flipper he is falling to.
     expect(aimAt()).toBeLessThanOrEqual(at('land'))
-    expect(aimAt()).toBeGreaterThan(at('wall'))
+    expect(aimAt()).toBeGreaterThanOrEqual(at('wall'))
     expect(actAt(aimAt() - 1).act).not.toBe('pointClick')
   })
   it('plants, turns and points from his landing, held still before the click, on the film\'s own frames', () => {
@@ -72,12 +74,12 @@ describe('pinball scene, sequence 3: the hero', () => {
     expect(held).toBeGreaterThanOrEqual(Math.min(12, Math.floor((jabAt() - aimAt()) * 0.45)))
     expect(held).toBeGreaterThanOrEqual(3)
     expect(phases.filter((p) => p === 'dip').length).toBe(HERO.jab)
-    expect(phases.join(',')).toMatch(/^(plant,)+(turn,)+(hold,)+(dip,?)+$/)
+    expect(phases.join(',')).toMatch(/^(plant,)*(turn,)+(hold,)+(dip,?)+$/)
   })
   it('his seat is the pose kit\'s: dead still in the frames held still but for the place the slowed ball carries him, never a size', () => {
     const eye: [number, number, number] = [900, -3000, 700]
     // His point stays on the one place on the flipper: on its first frame there and the next his tip's way differs only as his own way turns the line to it.
-    const m = pointClickMarks(aimAt(), jabAt(), HERO.hold)
+    const m = marksAt()
     const a = seatAt(m.on, eye)!, b = seatAt(m.on + 1, eye)!
     expect(Math.hypot(a.tip[0] - b.tip[0], a.tip[1] - b.tip[1], a.tip[2] - b.tip[2])).toBeLessThan(0.25)
     for (const n of frames) {
@@ -91,7 +93,7 @@ describe('pinball scene, sequence 3: the hero', () => {
     const c = actAt(jabAt())
     expect(c.act === 'pointClick' && c.phase === 'dip' && c.k === 0).toBe(true)
     expect(jabAt()).toBe(at('click') - HERO.jab)
-    const done = pointClickMarks(aimAt(), jabAt(), HERO.hold).done
+    const done = marksAt().done
     if (done < until) { expect(actAt(done).act).toBe('pointFirst'); expect(actAt(until - 1).act).toBe('pointFirst') }
   })
 })
