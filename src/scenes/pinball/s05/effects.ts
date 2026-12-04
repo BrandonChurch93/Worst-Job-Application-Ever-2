@@ -66,6 +66,8 @@ export const draw: Draw = (a, out) => {
   // hqStrike, the scene's largest (rulings T66 e, T67 a): the pay-out's gold flash at the door, and the kit's flare as a halo BEHIND AND ROUND his
   // glass, nothing of it over him, its light on all that stands by.
   pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball })
+  // The flash lies over the whole frame on the name's own frame and dies on the three after, open round his glass (ruling T66 e).
+  pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball, fill: 0, life: 1, fade: 3 })
   kit.blow(out, { id: BLOW_ID, at: blowAt(EV.blow), age: n - spanTake.frameOf(EV.blow), size: STRIKE.size, around: true, light: STRIKE.light })
   // The ramp's throw (rulings T73 a, T76 b): a flash at the ramp's lip, a thing there and no lift of the whole picture's light.
   kit.blow(out, { id: BLOW_ID + 1, at: { x: THROWER.lip[0], y: THROWER.lip[1], z: THROWER.lip[2] }, age: n - spanTake.frameOf(EV.throw), size: 1, level: THROW.flash, light: THROW.light })
@@ -94,6 +96,9 @@ export const draw: Draw = (a, out) => {
     const p = spanTake.ballAt(on)
     kit.blow(out, { id: BLOW_ID + 11 + k, at: { x: p.x, y: TOWER.front + CLIMB.before, z: p.z - 0.5 }, age: n - on, size: CLIMB.first + CLIMB.step * k })
   }
+  // The glass of HQ's front flies ahead of him as the roof's burst throws him out through it (rulings T75 h, T80 c; the pay-out kit's, behind its switch).
+  const outAt = spanTake.frameOf(EV.roof)
+  pay.shards(out, { id: 3, at: pay.hqPanes.at, way: wayOf(outAt + 2), age: n - outAt, ball })
   pay.shards(out, { id: 2, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.doorsIn))), way: wayOf(spanTake.frameOf(EV.doorsIn)), age: n - spanTake.frameOf(EV.doorsIn), ball })
   pay.coins(out, { id: 20, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.torn))), age: n - spanTake.frameOf(EV.torn), count: 14, ball })
   if (level(FX.works) > 0) for (const id of [0, 1, 2]) kit.fireworks(out, { id, at: { x: 6 + id * 4, y: spanTake.ballAt(spanTake.frameOf(EV.blow)).y + id }, age: age(FX.works) - id * 8, colour: id })
