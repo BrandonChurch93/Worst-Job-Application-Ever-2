@@ -827,3 +827,8 @@ Decisions, each mine unless a ruling is named:
 ## T103 c, shot4.4 ten frames before the steel ball's blow, 13:35 UTC Dec 4
 
 - On pin_s04's ask of 6:34 AM MT (the director leaves the choice to us two, STATED by pin_s04): the plan's shot44Before 7 to 10, so the cut is tied to steelHit and moves with it. MEASURED against dd807fca: shot4.4 503 to 500, no other name moves, length 678, the speed check's five lists none.
+
+## The speed graph mended for the sheet critic, 13:40 UTC Dec 4
+
+- pinball-law7.mjs, the picture only (the five lists are computed as before): letters 16 px, the title 20; the causes' labels lie flat in up to four rows over the plot, clear of the key and the top edge, each with a line to its band; every free roll up the page is labelled with the plan's climbSaid and its frames (T98 g: the roll after sling1, 151 to 154, reads so); a violet band where a thing holds him (cup, held, bowl, house) with the state in it; names 20 px apart; darker greys. The key is worded anew in the plan (graphKey, keyWide 140).
+- Sent to the sheet critic only, one sheet: sheets/take/pinball-take-speed-410-678-d600ab98.png, 209,286 bytes, 1500 x 764, md5 15724b32; a copy kept in sheets/take/sent/. take.json is unmoved by it (sha256 61298521).
