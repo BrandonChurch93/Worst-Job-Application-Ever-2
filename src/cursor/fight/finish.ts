@@ -39,17 +39,21 @@ const kicks: FigKey[] = BREAKS.flatMap((b, n): FigKey[] => [
 ])
 const DRIVEN: StandPose = { ...POSES.fire, hip: [3, 24], lean: -0.06, feet: [[-44, 0], [20, 0]] }
 const HANG = mixPose(ALONG, POSES.spent, 0.8)
-const SAGS = mixPose(ALONG, POSES.spent, 0.96)
 export const LAST_POSE: StandPose = { ...POSES.spent, hip: [6.991274434156399, 23.3525302211934], lean: -0.253752186213992, stretch: 0.954642232510288, hands: [[-8.56423676185617, 19.392669753086402, 6.5357767489712], [51.08892309051499, 18.392669753086402, 6.5357767489712]], strain: 0.03839441872427999, feet: [[-27.759162808641996, 2.4736040964523593], [26.9912744341564, 0]], toes: [1, 1], knees: [1, 1] }
 export const LAST_FEET = [510.31578947368416, 741.7894736842105] as const
 const LANDS = mixPose(LAST_POSE, POSES.kneesLand, 0.9)
 const DIPS = -0.35
 const HUNG = [LAST_FEET[0] + 110, LAST_FEET[1] - 150] as const
-const LOOK = -1.8
 const LETS_GO = mixPose(ALONG, POSES.spent, 0.3)
 const SWUNG = mixPose(ALONG, POSES.spent, 1)
-const LEAPS = mixPose(SAGS, LANDS, 0.3)
-const SEES: StandPose = { ...mixPose(ALONG, POSES.spent, 0.88), hip: [8, 27], stretch: 1.02 }
+const dived = (deg: number, lead: readonly [number, number], trail: readonly [number, number], stretch: number): StandPose => {
+  const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a)
+  const on = (f: number, n: number): [number, number] => [f * c - n * s, f * s + n * c]
+  return { ...laidOut(deg), stretch, hands: [[...on(trail[0], trail[1]), 8], [...on(lead[0], lead[1]), 14]], feet: [on(-44, 10), on(-32, -6)] }
+}
+const COILS = dived(-40, [84, 10], [14, 44], 0.98)
+const DIVES = dived(-50, [122, 16], [4, 52], 1.06)
+const LEAPS = mixPose(DIVES, LANDS, 0.3)
 
 export const FINISH: readonly FigKey[] = [
   { b: beat(46, 1), pose: POSES.fire, x: REST[0], y: REST[1] },
@@ -89,14 +93,14 @@ export const FINISH: readonly FigKey[] = [
   { b: beat(54, 4.4), pose: HANG, x: UP_AT[0] + 110, y: UP_AT[1] - 46, h: 168, turn: -0.14, ease: 'out' },
   { b: beat(55, 1), pose: HANG, x: HUNG[0], y: HUNG[1], h: 168 },
   { b: beat(55, 2), pose: HANG, x: HUNG[0] - 2, y: HUNG[1] + 4, h: 166 },
-  { b: beat(55, 2.3), pose: SEES, x: HUNG[0] - 4, y: HUNG[1] + 6, h: 164, turn: LOOK, ease: 'out' },
-  { b: beat(55, 3.2), pose: SAGS, x: HUNG[0] - 10, y: HUNG[1] + 15, h: 160, turn: LOOK * 0.8 },
-  { b: beat(55, 3.55), pose: LEAPS, x: LAST_FEET[0] + 72, y: LAST_FEET[1] - 96, h: 116, turn: LOOK * 0.62, ease: 'in' },
+  { b: beat(55, 2.3), pose: COILS, x: HUNG[0] + 4, y: HUNG[1] - 2, h: 172, ease: 'out' },
+  { b: beat(55, 3.2), pose: DIVES, x: HUNG[0] - 10, y: HUNG[1] + 15, h: 160 },
+  { b: beat(55, 3.55), pose: LEAPS, x: LAST_FEET[0] + 72, y: LAST_FEET[1] - 96, h: 116, ease: 'in' },
   { b: beat(55, 4), pose: LANDS, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, turn: DIPS, ease: 'lin' },
   { b: beat(55, 4.2), pose: LANDS, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, turn: DIPS },
   { b: beat(55, 4.5), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0 },
   { b: beat(56, 1), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0 }
 ]
 
-const stood = (b: number): number => (b >= beat(55, 1) ? 0 : smooth(span(b, beat(51, 1), beat(51, 1.75))))
+const stood = (b: number): number => smooth(span(b, beat(51, 1), beat(51, 1.75))) * (1 - smooth(span(b, beat(55, 3.2), beat(55, 4))))
 export const heroFinish = (b: number): StandPose => upright(figAt(FINISH, b), stood(b))
