@@ -232,14 +232,17 @@ float noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.
 `
 // HE IS NOT HIDDEN: a thing that lies between the lens and his glass is drawn smaller the nearer it comes to the line from the lens to him, and not
 // at all on it. `payHero`: his middle against the object's own place and his radius (0: no hero given). Gives `payKeep`, 0 to 1.
+// AND NO COIN FILLS THE PICTURE: a thing that comes nearer the lens than `NEAR[1]` balls is drawn smaller, and not at all nearer than `NEAR[0]`.
+const NEAR = [1.6, 3.4]
 const KEEP = /* glsl */ `
 uniform vec4 payHero;
 float payKeepAt(vec4 thing) {
-  if (payHero.w <= 0.0) return 1.0;
+  float far = smoothstep(${(NEAR[0]! * BALL).toFixed(1)}, ${(NEAR[1]! * BALL).toFixed(1)}, -thing.z);
+  if (payHero.w <= 0.0) return far;
   vec4 him = modelViewMatrix * vec4(payHero.xyz, 1.0);
   float nearer = smoothstep(-0.6 * payHero.w, 0.2 * payHero.w, thing.z - him.z);
   float off = length(thing.xy * (him.z / min(thing.z, -0.001)) - him.xy) / payHero.w;
-  return 1.0 - nearer * (1.0 - smoothstep(1.25, 1.9, off));
+  return far * (1.0 - nearer * (1.0 - smoothstep(1.25, 1.9, off)));
 }
 `
 const quiet = <T extends THREE.Mesh>(m: T, order?: number): T => {
@@ -565,7 +568,9 @@ void main() {
   float ring = exp(-pow((d - ringAt) * 16.0, 2.0)) * die * (1.0 - u);
   float rays = smoothstep(0.5, 0.85, noise(vec2(a * 7.0, 3.0 + floor(uAge) * 1.7))) * pow(max(0.0, 1.0 - d), 1.5) * die;
   float l = (core + rays * 0.9 + ring * 0.8) * hole;
-  vec3 hue = mix(vec3(1.5, 1.45, 1.32), vec3(1.7, 1.22, 0.5), uGold);
+  // The gold flash stays gold: it is never brighter than the gold of the doorway, so it does not burn out to white.
+  l = mix(l, min(l, 0.85), uGold);
+  vec3 hue = mix(vec3(1.5, 1.45, 1.32), vec3(1.0, 0.74, 0.27), uGold);
   gl_FragColor = vec4(hue * l, 0.0);
 }`,
     ...LIGHT
