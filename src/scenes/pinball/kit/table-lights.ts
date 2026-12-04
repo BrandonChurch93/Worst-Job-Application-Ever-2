@@ -187,7 +187,8 @@ const hqGoldAt = (n: number): number => {
 const houseRedAt = (n: number): number => {
   // The bay's red from the leaf's landing (T33, point 4; T50, point 2), on through the hold, thrown up on each thump, each thump brighter than the
   // last (T41 d), and full on the kick.
-  const thumps = many('houseThump'), h = LIGHT.house
+  // The leaf's third blow, the hardest, falls on `houseOut` (T51) where the take names it.
+  const thumps = [...many('houseThump'), ...(has('houseOut') ? [at('houseOut')] : [])], h = LIGHT.house
   let v = n >= f('houseSlam') && n < f('houseKick') ? h.held : 0
   v = Math.max(v, h.first * fall(n, f('houseSlam'), h.fall))
   thumps.forEach((t, i) => { v = Math.max(v, (h.first + ((1 - h.first) * (i + 1)) / thumps.length) * fall(n, t, h.fall)) })
