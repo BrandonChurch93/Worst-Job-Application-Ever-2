@@ -3,6 +3,7 @@
 import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf } from '../../../../table/layout'
 import type { Take } from './take'
 import { NAMES } from './take'
+import * as SWITCHES from '../../switches'
 import { add, aim, eased, len, mix, mix3, mixView, mul, seen, share, smooth, sub, unit, type V3, type View } from './math'
 
 const smoothShare = (v: number): number => smooth(Math.max(0, Math.min(1, v)))
@@ -578,6 +579,9 @@ const fallFar = (take: Take, n: number): View => {
 // NOT EASE INTO THE STOP: until the slam it goes with him at his own pace, frame for frame, and it stops on the frame he stops; from there it stands
 // still but for the blows. Each blow throws the whole picture (the lens and its look together) a measured way and back on the blow's own frame and
 // the three after, so that the film, which shows every second frame, shows two thrown pictures of every blow; each blow is harder than the last.
+// THE PRESS (order 704, its own switch `holdPress`): from the slam to the last blow the lens goes IN on him, straight at him, in one even move, the
+// look as it is, so that he grows in the picture by the lens alone and the picture is never at rest between blows; the throws lie over it. After
+// the last blow the press's pace falls evenly to nothing (no snap). With the switch off the lens stands still between blows, as before.
 const HOUSE = {
   // the lens's place from his place on the slam: balls to his right, balls down the table from him, balls over the street's floor
   off: [0.2, 3.0, 1.9] as V3,
@@ -586,20 +590,41 @@ const HOUSE = {
   // the blows: the name, how far the picture is thrown (balls), and which way (to his right, down the table, up)
   blows: [['slam', 0.07, [-1, 0, 0.3]], ['leaf', 0.1, [0, 0, -1]], ['thump1', 0.14, [0.3, 0, 1]], ['thump2', 0.19, [-0.3, 0, 1]]] as [keyof typeof NAMES, number, V3][],
   // the share of the throw on the blow's frame and on the three after
-  beat: [1, 0.85, -0.5, -0.35]
+  beat: [1, 0.85, -0.5, -0.35],
+  // the press: from the slam to the last blow (`to`, a name) the lens comes in on him evenly until its way to him is `left` of what it was at the
+  // slam; after the last blow its pace falls evenly to rest over `ease` frames
+  press: { to: 'blow3' as keyof typeof NAMES, left: 0.911, ease: 4 }
+}
+// the press's own switch: on unless the scene's switches say `holdPress = false` (the line in ../../switches.ts is the wiring helper's)
+// SCRATCH, UNREAD (order 715): the press is pushed but not yet read by the sheet critic, so it is HELD OFF here whatever the switch says; with it
+// off this file gives view 07's frames as they were before the press. On the director's word `PRESS_IS_READ` and its use below go, and nothing else.
+const PRESS_IS_READ: boolean = false
+export const HOLD_PRESS = PRESS_IS_READ && (SWITCHES as unknown as Record<string, unknown>).holdPress !== false
+// How far the press has come: none at the slam, 1 at the last blow, evenly between; a little over 1 after it, as its pace dies. No memory.
+const pressed = (take: Take, n: number): number => {
+  const from = at(take, 'slam'), to = at(take, HOUSE.press.to)
+  if (!HOLD_PRESS || to <= from || n <= from) return 0
+  if (n <= to) return (n - from) / (to - from)
+  const m = Math.min(n - to, HOUSE.press.ease)
+  return 1 + (m - (m * m) / (2 * HOUSE.press.ease)) / (to - from)
 }
 export const firehouse = (take: Take, n: number): View => {
   const slam = at(take, 'slam')
   const rest = ball(take, slam)
   const c = ball(take, n)
+  // how near the press has brought the lens: 1 where it has not begun or is switched off, so that everything below is then as it was, to the
+  // last figure
+  const near = 1 - (1 - HOUSE.press.left) * pressed(take, n)
   let go: V3 = n < slam ? sub(c, rest) : [0, 0, 0]
   for (const [name, far, way] of HOUSE.blows) {
     // (the throw is the WHOLE FRAME's own: between two frames, where the picture's blur asks, the lens stands where the frame has it, so a frame
-    // of a blow is one sharp picture and never two laid over each other)
+    // of a blow is one sharp picture and never two laid over each other; a nearer lens is thrown the less by as much, so that the throw is the
+    // same in the picture all through the press)
     const i = Math.floor(n - at(take, name) + 1e-6)
-    if (i >= 0 && i < HOUSE.beat.length) go = add(go, mul(unit(way), far * HOUSE.beat[i]!))
+    if (i >= 0 && i < HOUSE.beat.length) go = add(go, mul(unit(way), far * HOUSE.beat[i]! * near))
   }
-  const eye: V3 = [rest[0] + HOUSE.off[0], rest[1] + HOUSE.off[1], G2 + HOUSE.off[2]]
+  const stand: V3 = [rest[0] + HOUSE.off[0], rest[1] + HOUSE.off[1], G2 + HOUSE.off[2]]
+  const eye = near === 1 ? stand : add(rest, mul(sub(stand, rest), near))
   return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down, HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
 }
 

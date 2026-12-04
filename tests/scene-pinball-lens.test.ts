@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SHOTS, lensAt, shotAt, take, viewAt } from '../src/scenes/pinball/kit/lens'
 import { NAMES } from '../src/scenes/pinball/kit/lens/take'
+import { HOLD_PRESS } from '../src/scenes/pinball/kit/lens/views'
 import { seen, type V3 } from '../src/scenes/pinball/kit/lens/math'
 import { lens as cell1 } from '../src/scenes/pinball/s01/lens'
 import { atOf } from '../src/scenes/pinball/contract'
@@ -62,6 +63,26 @@ describe('the lens of the pinball scene', () => {
       expect(far(n - 0.01, n), blow).toBeGreaterThan(0.05)
       // and while the frame's shutter is open the lens does not go on with it
       for (let i = 0; i < 4; i++) expect(far(n + i, n + i + 0.5), `${blow} + ${i}`).toBeLessThan(0.02)
+    }
+  })
+  it('presses in on him through the firehouse hold, by the lens alone, and never past the bound (order 704)', () => {
+    if (!HOLD_PRESS || !has(NAMES.slam) || !has(NAMES.blow3) || !has(NAMES.kick)) return
+    const slam = take.frameOf(NAMES.slam), last = take.frameOf(NAMES.blow3), kick = take.frameOf(NAMES.kick)
+    const rest = middle(slam)
+    const off = (n: number) => {
+      const e = viewAt(take, n)!.eye
+      return Math.hypot(e[0] - rest[0], e[1] - rest[1], e[2] - rest[2])
+    }
+    // one even move in from the slam to the last blow (read two frames before each blow, where no throw lies on the lens)
+    const quiet = [NAMES.thump1, NAMES.thump2, NAMES.blow3].filter((name) => has(name)).map((name) => take.frameOf(name) - 2)
+    for (const n of quiet) expect((off(n) - off(n + 1)) / ((off(slam) - off(last)) / (last - slam)), `the pace on ${n}`).toBeCloseTo(1, 1)
+    expect(off(last)).toBeLessThan(off(slam) * 0.95)
+    // after the last blow the pace dies: each frame's way is less than the one before
+    for (let n = last + 1; n < kick - 1; n++) expect(off(n) - off(n + 1), `the pace on ${n}`).toBeLessThan(off(n - 1) - off(n))
+    // he is never over 41.5 in 100 of the height, his own step on the last blow counted, and he never steps by more than 2
+    for (let n = slam; n < kick; n++) {
+      expect(where(n).ball, `his size on ${n}`).toBeLessThanOrEqual(0.415)
+      if (n > slam) expect(Math.abs(where(n).ball - where(n - 1).ball), `his step on ${n}`).toBeLessThanOrEqual(0.02)
     }
   })
   it('is the same lens in a cell as in the kit', () => {
