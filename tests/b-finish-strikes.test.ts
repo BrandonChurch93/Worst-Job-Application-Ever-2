@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BLOWS, BLOW_ID, LIGHT, PAIRS, PART, STRIKE, lightOfBlows, lightsOf, lightsOfBlows, seenBy, strikesOf, type Blow, type Strike } from '../src/scenes/fight/kit/beams'
+import * as THREE from 'three'
+import { BLOWS, BLOW_ID, CHIPS, LIGHT, PAIRS, PART, STRIKE, lightOfBlows, lightsOf, lightsOfBlows, parts, seenBy, strikesOf, type Blow, type Strike } from '../src/scenes/fight/kit/beams'
 
 // Where the numbers of the white and of the sparks lie in the shape's list (the kit's own order: two beams of 9, the ball, the dome, the white).
 const WHITE = 30, SPARKS = 48, HITS = 63
@@ -124,6 +125,39 @@ describe('the second pair: two contacts on one frame', () => {
     // A blow whose sparks are out leaves its place to an older one still alight.
     const quick: Strike = { ...last, frames: 2 }
     expect(lightsOf(1008, 60, [foot, later, quick]).map((s) => numbers(s)[SPARKS + 1])).toEqual([later.x, foot.x])
+  })
+  it('throws up chips of the floor in place of sparks where a rocket lands by him: the same lumps, laid over the picture in the floor\'s grey, no light in them', () => {
+    expect(BLOWS.filter((b) => b.chips).map((b) => b.on)).toEqual(['11.2', '11.3', '11.4'])
+    for (const b of BLOWS) if (b.chips) expect([...b.chips]).toEqual([...CHIPS.grey])
+    const LENGTH = 78
+    const sparks = numbers(strikesOf(1004, 60, [blow])), chips = numbers(strikesOf(1004, 60, [{ ...blow, chips: CHIPS.grey }]))
+    // A blow with sparks keeps its list to the last number; one with chips has the same list and seven numbers more, its grey last.
+    expect(sparks.length).toBe(LENGTH)
+    expect(chips.length).toBe(LENGTH + 7)
+    expect(chips.slice(0, LENGTH)).toEqual(sparks)
+    expect(chips.slice(LENGTH + 4)).toEqual([...CHIPS.grey])
+    expect(chips[LENGTH]).toBe(0)
+    // On him with no lamp, the lamp's own number stays as it was.
+    expect(numbers(strikesOf(1000, 60, [{ ...blow, him: true, chips: CHIPS.grey }]))[LENGTH]).toBe(1)
+    // As the part draws them: every lump alight is a body in the grey, no brighter than it; a spark is light in its own hot colour.
+    const maker = parts[PART]!, ctx = { time: 0, light: () => undefined } as never
+    const lumps = (list: number[]): { body: number; k: number; colour: number[] }[] => {
+      const o = maker.make({} as never, ctx)
+      maker.pose!(o, { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: list } as never, ctx)
+      const out: { body: number; k: number; colour: number[] }[] = []
+      o.traverse((m) => {
+        const u = ((m as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms
+        if (m.visible && u?.uBody && u.uWay && (u.uWay.value as THREE.Vector3).length() > 0) out.push({ body: u.uBody.value as number, k: u.uK!.value as number, colour: (u.uColour!.value as THREE.Color).toArray().map((c) => Math.round(c * 100) / 100) })
+      })
+      maker.drop?.(o)
+      return out
+    }
+    const lit = lumps(sparks), grey = lumps(chips)
+    expect(lit.length).toBeGreaterThan(3)
+    expect(grey.length).toBe(lit.length)
+    for (const l of lit) { expect(l.body).toBe(0); expect(l.colour).not.toEqual([...CHIPS.grey]) }
+    for (const g of grey) { expect(g.body).toBe(1); expect(g.colour).toEqual([...CHIPS.grey]); expect(g.k).toBeLessThanOrEqual(CHIPS.thick) }
+    expect(Math.max(...CHIPS.grey)).toBeLessThan(0.6)
   })
   it('is off as it stands, and switched on gives the named blows one at a time', () => {
     const clock = { at: (place: string): number => ({ '10.2+': 614, '20.2+': 1757 })[place] ?? -1, fps: 60 }
