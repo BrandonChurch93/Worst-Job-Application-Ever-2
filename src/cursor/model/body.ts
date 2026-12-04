@@ -104,6 +104,7 @@ export class Body implements BodyModel {
     this.deform.fit()
     const u = this.uniforms
     u.uOwn.value = Math.max(0, look.own ?? 0)
+    u.uOwnFace.value = clamp01(look.ownFace ?? 1)
     u.uDeep.value = clamp01(look.deep ?? 0)
     u.uWarm.value = clamp01(look.warm ?? 0)
     u.uEmber.value = clamp01(look.ember ?? 0)

@@ -12,7 +12,7 @@ const pose = (a: At) => {
   return k === 0 ? p : { ...p, puff: p.puff + BREATH.puff * k, hip: [p.hip[0], p.hip[1] + BREATH.hip * k] as [number, number], stretch: p.stretch + BREATH.stretch * k }
 }
 
-const lit = (a: At): number => 1 - Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(55, 4)) / (beat(55, 4.5) - beat(55, 4))))
+const lit = (a: At): number => 1 - Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(55, 3.2)) / (beat(55, 4) - beat(55, 3.2))))
 
 const lamp = (a: At): number => { const t = Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(54, 1)) / (beat(54, 2) - beat(54, 1)))); return t * t * (3 - 2 * t) }
 
