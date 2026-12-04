@@ -11,6 +11,7 @@ import { APRON_Y, FLIP, MID, SPIRAL, TIER_Y, floorZ, table } from '../../../../t
 import { NAMES, take as standing, type Take } from './take'
 import { add, aim, eased, mix, mix3, mixView, mul, poseOf, seen, share, smooth, sub, unit, type V3, type View } from './math'
 import { DOORS } from '../../../../table/draw'
+import { lateViewAt as baseViewAt } from './late-base'
 
 const Y0 = TIER_Y[0]!
 const Y2 = TIER_Y[2]!
@@ -245,6 +246,9 @@ const turnOf = (v: View, w: View): number => {
 // near edge, down the page) the lens rises `lift[1]` balls more (a soft start over the first ball): it looks down on him over the wires, and
 // they cross him only on the frames he rolls under them. The glass narrows as the lens climbs, so his size holds.
 export const RETURN = { off: [-1.5, 0, 5] as V3, with: [0.3, 0.75] as [number, number], quick: 3, size: 0.21, glass: [22, 50] as [number, number], sx: 0.5, sy: 0.56, lift: [42.6, 1.6] as [number, number] }
+// returnHigh (a second lay of returnGoes, read only while it is on): the lens stands higher and nearer over him, so the dead flipper is whole in the
+// picture on flipperOn and the steel ball draws nearer his own size beside him; a longer glass keeps his size. Off, the return is as it was.
+export const RETURN_HIGH = { off: [-2, -1, 8] as V3, glass: [14, 50] as [number, number] }
 const returnOn = (take: Take): boolean =>
   LAYS.returnGoes && LAYS.sweepFromKick && nearOn() && Number.isFinite(asked(take, 'kickBack.2')) && Number.isFinite(asked(take, 'flipperOn')) && asked(take, 'flipperOn') > asked(take, 'kickBack.2')
 const returnPlace = (take: Take, n: number): { eye: V3; look: V3; fov: number } => {
@@ -252,8 +256,9 @@ const returnPlace = (take: Take, n: number): { eye: V3; look: V3; fov: number } 
   const first = ball(take, cut), he = evenedIn(take, m, RETURN.quick, cut, on)
   const carried = (p: V3): V3 => [MID + RETURN.with[0] * (p[0] - MID), first[1] + RETURN.with[1] * (p[1] - first[1]), first[2]]
   const up = Math.max(0, RETURN.lift[0] - he[1]), rise = RETURN.lift[1] * (up < 1 ? (up * up) / 2 : up - 0.5)
-  const look = carried(he), eye = add(add(add(streetFlipper(), RETURN.off), sub(look, carried(first))), [0, 0, rise])
-  return { eye, look, fov: Math.min(RETURN.glass[1], Math.max(RETURN.glass[0], fovFor(gapOf(eye, he), RETURN.size))) }
+  const off = LAYS.returnHigh ? RETURN_HIGH.off : RETURN.off, glass = LAYS.returnHigh ? RETURN_HIGH.glass : RETURN.glass
+  const look = carried(he), eye = add(add(add(streetFlipper(), off), sub(look, carried(first))), [0, 0, rise])
+  return { eye, look, fov: Math.min(glass[1], Math.max(glass[0], fovFor(gapOf(eye, he), RETURN.size))) }
 }
 const catchRun = (take: Take, n: number): View => {
   if (returnOn(take) && n <= asked(take, 'flipperOn')) {
@@ -506,7 +511,10 @@ export const MOUTH = {
 //  towerPasses, from the first window to the sixth: THE FRONT PASSES HIM. The lens closes on him over `into` of the span until he is `size` of the
 //   picture's height, keeps him that size, and gives it back over the last `out` of the span, so HQ's front runs down past him at the pace he
 //   climbs, seen larger.
-export const LAYS = { arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false }
+// ground (T131 cj; ONE word for four things laid before the words were: the dark hold nearer and lower with the flipper whole, the way down from the roof
+// to the mouth, the ramp's foot and the trestle's legs in the picture on the throw, the pipe brought to rest): off, every frame's lens is the base's, read
+// from ./late-base, and no other word is read; on, the lens is this file's. Every other word stands on it.
+export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false }
 // crownMeets (a second lay of towerPasses, read only while towerPasses is on; rulings T125 hh, ll, mm): the lens comes down to `level` degrees over him, `lead`
 // frames before the first window, and stays there to `out` of the way to the sixth, so the front's rail he is about to break stands over his glass's
 // top rim and not inside his disc; `low` is added to his place down the picture while it holds.
@@ -945,6 +953,7 @@ export const lateShotAt = (take: Take, n: number): (typeof LATE_SHOTS)[number] |
 }
 // (pipeLate: on the frames between the take's name for the pipe and the cut, view 16's lens stands on its last picture: he is under the floor)
 export const lateViewAt = (take: Take, n: number): View | null => {
+  if (!LAYS.ground) return baseViewAt(take, n)
   const s = lateShotAt(take, n)
   return s ? s.lens(take, LAYS.pipeLate && s.lens === winRide ? Math.min(n, beginsAt(take, 'tube') - 1) : n) : null
 }

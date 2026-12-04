@@ -1,9 +1,11 @@
 // The lens of sequences 4 and 5 (kit/lens/late.ts): what the rulings ask of the win's one view, counted on every frame of it on the take sequence 5
 // is drawn with (T28, T62, T66, T73, T76), and the shots by the take's names.
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { has } from '../src/scenes/pinball/clock'
+import { lateViewAt as baseViewAt } from '../src/scenes/pinball/kit/lens/late-base'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { DARK, DOORS_TOP, DOORWAY, LATE_NAMES, LATE_SHOTS, MOUTH, PIPE, SHOULDER, darkEye, darkFlipper, darkFrames, holdEye, lateViewAt, shoulder, streetFlipper, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
+import { LAYS, pipeCut, DARK, DOORS_TOP, DOORWAY, LATE_NAMES, LATE_SHOTS, MOUTH, PIPE, SHOULDER, darkEye, darkFlipper, darkFrames, holdEye, lateViewAt, shoulder, streetFlipper, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
 import { spanTake } from '../src/scenes/pinball/kit/s05-standin-take'
 import { steelAt } from '../src/scenes/pinball/kit/standin-s04-take'
 import { railOf } from '../src/table/layout'
@@ -18,6 +20,19 @@ const him = (n: number): [number, number, number] => {
   return [p.x, p.y, p.z + 0.5]
 }
 
+// The words of LAYS are set anew before every count: the ground alone (T131 cj), which is the lens the counts below were written on.
+const words = (...on: string[]): void => { for (const k of Object.keys(LAYS)) (LAYS as Record<string, boolean>)[k] = on.includes(k) }
+beforeEach(() => words('ground'))
+// A LATER LAY of the take (the steel ball strikes twice, the bout at HQ's door) has views the ground was not made for: there the words that ride lay
+// those views anew, the counts of the ground's own views are left out by name, and the lens that rides is counted at the foot of this file.
+const later = has('kickBack.2')
+const RIDES = ['ground', 'arcTravels', 'catchRuns', 'slingOut', 'throwLow', 'pipeCrosses', 'sweepFromKick', 'boutHeld', 'saveWide', 'pipeLate', 'clicksHeld', 'steelNear', 'returnGoes', 'pipeByTurn']
+const turnOf = (v: { eye: number[]; at: number[] }, w: { eye: number[]; at: number[] }): number => {
+  const d = (u: { eye: number[]; at: number[] }) => { const q = [u.at[0]! - u.eye[0]!, u.at[1]! - u.eye[1]!, u.at[2]! - u.eye[2]!], l = Math.hypot(q[0]!, q[1]!, q[2]!); return q.map((x) => x / l) }
+  const p = d(v), q = d(w)
+  return (Math.acos(Math.min(1, p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!)) * 180) / Math.PI
+}
+
 describe('the lens of sequences 4 and 5', () => {
   it('the shots follow one another by the take\'s names from shot4.4 to out, with no hole', () => {
     for (let i = 1; i < LATE_SHOTS.length; i++) expect(LATE_SHOTS[i]!.from).toBe(LATE_SHOTS[i - 1]!.to)
@@ -27,7 +42,7 @@ describe('the lens of sequences 4 and 5', () => {
     expect(lateLensAt(to)).toBeNull()
     for (let n = from; n < to; n++) expect(lateShotAt(take, n), `n ${n}`).not.toBeNull()
   })
-  it('the steel blow and his fall to the flipper are ONE view with no cut: he whole in it on every frame from shot4.4 to the cut, the steel ball about his size, the flipper in the picture; the lens stands at the blow\'s place to the end of the blow\'s rest and at the hold\'s for the still picture, and goes from the one to the other by one move (T103 c, g; T68 e; T113 f)', () => {
+  it.skipIf(later)('the steel blow and his fall to the flipper are ONE view with no cut: he whole in it on every frame from shot4.4 to the cut, the steel ball about his size, the flipper in the picture; the lens stands at the blow\'s place to the end of the blow\'s rest and at the hold\'s for the still picture, and goes from the one to the other by one move (T103 c, g; T68 e; T113 f)', () => {
     const { cut, blow, free, still, click, end } = darkFrames(take)
     expect(end).toBeGreaterThan(cut)
     expect(still).toBeGreaterThan(free)
@@ -82,7 +97,7 @@ describe('the lens of sequences 4 and 5', () => {
       expect(v.fov, `n ${n}`).toBe(held.fov)
     }
   })
-  it('while the steel ball comes the lens does not carry it: the place of the blow keeps its place in the picture from shot4.4 to kickBack, and he crosses the picture to it; from kickBack to six frames after steelHit THE LENS STANDS STILL (T103 j ii, T111 b, T117 D 3)', () => {
+  it.skipIf(later)('while the steel ball comes the lens does not carry it: the place of the blow keeps its place in the picture from shot4.4 to kickBack, and he crosses the picture to it; from kickBack to six frames after steelHit THE LENS STANDS STILL (T103 j ii, T111 b, T117 D 3)', () => {
     const { cut, kick, blow, free } = darkFrames(take)
     expect(blow).toBeGreaterThan(cut + 4)
     expect(kick).toBeGreaterThan(cut)
@@ -110,7 +125,7 @@ describe('the lens of sequences 4 and 5', () => {
       expect(v.fov, `n ${n}`).toBe(held.fov)
     }
   })
-  it('the click that wins is held in one view across the border of sequence 5: for four frames after click3 the lens creeps and does not swing, HQ\'s door stands in the picture on the click, and he is a fifth of the height or more from the click to rampThrow (T103 j vii, T114 d, T119)', () => {
+  it.skipIf(later)('the click that wins is held in one view across the border of sequence 5: for four frames after click3 the lens creeps and does not swing, HQ\'s door stands in the picture on the click, and he is a fifth of the height or more from the click to rampThrow (T103 j vii, T114 d, T119)', () => {
     const click = take.frameOf(NAMES.click3)
     let ramp = click
     try { ramp = take.frameOf(LATE_NAMES.ramp) } catch { /* a take without the name: the hold alone is counted */ }
@@ -131,7 +146,7 @@ describe('the lens of sequences 4 and 5', () => {
       expect(he.y - he.ball / 2, `n ${n}`).toBeGreaterThan(0.03)
     }
   })
-  it('HE CLIMBS IN THE PICTURE up HQ\'s front: low in it three frames before the first window, in its upper third on the frame before the roof, never sinking on the way, in the picture\'s middle across, the lens on his line (T117 B 1, B 8)', () => {
+  it.skipIf(later)('HE CLIMBS IN THE PICTURE up HQ\'s front: low in it three frames before the first window, in its upper third on the frame before the roof, never sinking on the way, in the picture\'s middle across, the lens on his line (T117 B 1, B 8)', () => {
     let first = NaN, second = NaN, roof = NaN
     try { first = take.frameOf('window.1'); second = take.frameOf('window.2'); roof = take.frameOf(LATE_NAMES.roof) } catch { /* a take without the windows' names: nothing to count */ }
     if (!Number.isFinite(first) || !Number.isFinite(second) || !Number.isFinite(roof)) return
@@ -149,7 +164,7 @@ describe('the lens of sequences 4 and 5', () => {
       if (n > second) expect(Math.abs(p.v.eye[0] - p.b.x), `n ${n}`).toBeLessThan(0.6)
     }
   })
-  it('before click 3 he and HQ\'s door are in ONE picture: the door over his crown, whole and clear of the top edge on every frame, he whole and an eighth of the height or more, the lens never at rest (T88 A, T63 d, T28)', () => {
+  it.skipIf(later)('before click 3 he and HQ\'s door are in ONE picture: the door over his crown, whole and clear of the top edge on every frame, he whole and an eighth of the height or more, the lens never at rest (T88 A, T63 d, T28)', () => {
     const cut = take.frameOf(NAMES.shoulder), click = take.frameOf(NAMES.click3)
     expect(click).toBeGreaterThan(cut)
     let wind = click
@@ -196,7 +211,7 @@ describe('the lens of sequences 4 and 5', () => {
     for (let n = a; n < end; n++) expect(lateShotAt(win, n)!.view, `n ${n}`).toBe('16 the-win')
     expect(lateShotAt(win, end)!.view).toBe('20 tube-ride')
   })
-  it('on every frame of it he is whole in the frame and an eighth of its height or more; never much over a third to the landing, and about a half as he comes at the lens into the drain (T28, T108 e)', () => {
+  it.skipIf(later)('on every frame of it he is whole in the frame and an eighth of its height or more; never much over a third to the landing, and about a half as he comes at the lens into the drain (T28, T108 e)', () => {
     const land = win.frameOf('winLand'), drain = win.frameOf('drainIn')
     for (let n = a; n < end; n++) {
       const s = seen(winRide(win, n), him(n))
@@ -228,7 +243,7 @@ describe('the lens of sequences 4 and 5', () => {
       expect(d.ahead && d.x > 0.05 && d.x < 0.95 && d.y > 0.05 && d.y < 0.95, `n ${n}`).toBe(true)
     }
   })
-  it('on the blow he is a quarter of the height or more, and the door\'s gold post never lies over his glass (T66 e, T73 c)', () => {
+  it.skipIf(later)('on the blow he is a quarter of the height or more, and the door\'s gold post never lies over his glass (T66 e, T73 c)', () => {
     const strike = win.frameOf('hqStrike'), first = win.frameOf('windowFirst')
     expect(seen(winRide(win, strike), him(strike)).ball).toBeGreaterThanOrEqual(0.25)
     for (let n = strike - 4; n < first; n++) {
@@ -241,14 +256,14 @@ describe('the lens of sequences 4 and 5', () => {
       if (nearer) expect(Math.abs(p.x - s.x) * (16 / 9), `n ${n}`).toBeGreaterThan(s.ball / 2)
     }
   })
-  it('the lens never rests and does not brake on the blow: from the throw to the first window no step of it is under two thirds of the one before (T63 d, h, T66 e)', () => {
+  it.skipIf(later)('the lens never rests and does not brake on the blow: from the throw to the first window no step of it is under two thirds of the one before (T63 d, h, T66 e)', () => {
     const step = (n: number): number => { const p = winRide(win, n).eye, q = winRide(win, n - 1).eye; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) }
     for (let n = a + 1; n < end; n++) expect(step(n), `n ${n}`).toBeGreaterThan(0.05)
     const strike = win.frameOf('hqStrike')
     for (let n = strike - 6; n <= strike + 4; n++) expect(step(n) / step(n - 1), `n ${n}`).toBeGreaterThan(0.66)
     for (let n = strike - 6; n <= strike + 4; n++) expect(step(n) / step(n - 1), `n ${n}`).toBeLessThan(1.5)
   })
-  it('the lens rises up HQ\'s front at his pace and is at the roof with him on windowsRoof (T66 b)', () => {
+  it.skipIf(later)('the lens rises up HQ\'s front at his pace and is at the roof with him on windowsRoof (T66 b)', () => {
     const first = win.frameOf('windowFirst'), roof = roofAt(win)
     const lens = winRide(win, roof).eye[2] - winRide(win, first + 4).eye[2]
     const he = him(roof)[2] - him(first + 4)[2]
@@ -256,7 +271,7 @@ describe('the lens of sequences 4 and 5', () => {
     expect(Math.abs(lens - he)).toBeLessThan(0.8)
     expect(Math.abs(winRide(win, roof).eye[2] - him(roof)[2])).toBeLessThan(1)
   })
-  it('on the way down the lens looks back up the table from the drain\'s mouth: on his line, low, beyond the tier\'s foot; he comes at it and GROWS on every film picture from winLand to drainIn, HQ\'s front over his crown (T108 e, i)', () => {
+  it.skipIf(later)('on the way down the lens looks back up the table from the drain\'s mouth: on his line, low, beyond the tier\'s foot; he comes at it and GROWS on every film picture from winLand to drainIn, HQ\'s front over his crown (T108 e, i)', () => {
     const land = win.frameOf('winLand'), drain = win.frameOf('drainIn')
     expect(drain).toBeGreaterThan(land + 4)
     for (let n = land; n <= drain; n++) {
@@ -279,7 +294,7 @@ describe('the lens of sequences 4 and 5', () => {
     }
     expect(seen(winRide(win, drain), him(drain)).ball).toBeGreaterThan(0.3)
   })
-  it('the lens comes to the mouth BY A MOVE and no cut: from the roof to the frames after the landing no frame carries it over a ball and a quarter or turns it over 6 degrees (T109 P5), and he is a fifth of the height and over at the top and on the roof, never falling by a quarter from one film picture to the next (T121 B 2)', () => {
+  it.skipIf(later)('the lens comes to the mouth BY A MOVE and no cut: from the roof to the frames after the landing no frame carries it over a ball and a quarter or turns it over 6 degrees (T109 P5), and he is a fifth of the height and over at the top and on the roof, never falling by a quarter from one film picture to the next (T121 B 2)', () => {
     const land = win.frameOf('winLand') + MOUTH.past, from = roofAt(win) + MOUTH.after
     for (let n = roofAt(win) - 4; n <= land; n++) {
       const s = seen(winRide(win, n), him(n)).ball
@@ -332,5 +347,58 @@ describe('the lens of sequences 4 and 5', () => {
     const last = tubeRide(win, to - 1), h = him(to - 1), home = pipeHome(h[2])
     expect(last.eye[0] - PIPE.eye[0]).toBeCloseTo(Math.max(0, h[0] - home[0]), 9)
     expect(last.eye[1] - PIPE.eye[1]).toBeCloseTo(h[1] - home[1], 9)
+  })
+  it('with every word of LAYS false the lens is the base\'s on every frame from shot4.4 to out, whatever the take; and no other word is read without the ground (T131 bo, T131 cj)', () => {
+    const from = take.frameOf(NAMES.dark), to = take.frameOf(NAMES.out)
+    for (const on of [[], RIDES.slice(1)]) {
+      words(...on)
+      for (let n = from - 1; n <= to; n++) expect(lateViewAt(take, n), `n ${n}`).toEqual(baseViewAt(take, n))
+    }
+  })
+  it.skipIf(!later)('ON A LATER LAY, with the words that ride: a view on every frame; he whole in the picture and an eighth of its height or more on every frame to the take\'s name for the pipe (T28); ONE cut only, into the pipe, and before it no frame carries the lens over a ball and a half or turns it 5 degrees', () => {
+    words(...RIDES)
+    const from = take.frameOf(NAMES.dark), tube = take.frameOf(NAMES.tube), cut = pipeCut(take), to = take.frameOf(NAMES.out)
+    expect(cut).toBeGreaterThanOrEqual(tube)
+    expect(cut).toBeLessThan(to)
+    for (let n = from; n < to; n++) {
+      const v = lateViewAt(take, n)
+      expect(v, `n ${n}`).not.toBeNull()
+      if (n >= cut) continue
+      if (n < tube) {
+        const b = take.ballAt(n), he = seen(v!, [b.x, b.y, b.z + 0.5])
+        expect(he.ball, `n ${n}`).toBeGreaterThanOrEqual(1 / 8)
+        expect(he.ball, `n ${n}`).toBeLessThan(0.45)
+        expect(he.x - (he.ball / 2) * (9 / 16), `n ${n}`).toBeGreaterThanOrEqual(0)
+        expect(he.x + (he.ball / 2) * (9 / 16), `n ${n}`).toBeLessThanOrEqual(1)
+        expect(he.y - he.ball / 2, `n ${n}`).toBeGreaterThanOrEqual(0)
+        expect(he.y + he.ball / 2, `n ${n}`).toBeLessThanOrEqual(1)
+      }
+      if (n > from) {
+        const w = lateViewAt(take, n - 1)!
+        expect(Math.hypot(v!.eye[0] - w.eye[0], v!.eye[1] - w.eye[1], v!.eye[2] - w.eye[2]), `n ${n}`).toBeLessThan(1.5)
+        expect(turnOf(w, v!), `n ${n}`).toBeLessThan(5)
+      }
+    }
+  })
+  it.skipIf(!later)('ON A LATER LAY the steel ball\'s return is one move with him: from kickBack to flipperOn he is a fifth of the height or more and the lens turns 4 degrees a frame at most (T82, T128 a, T131 k); with returnHigh on as well', () => {
+    for (const more of [[], ['returnHigh']]) {
+      words(...RIDES, ...more)
+      const from = take.frameOf('kickBack'), to = take.frameOf('flipperOn')
+      expect(to).toBeGreaterThan(from)
+      for (let n = from; n <= to; n++) {
+        const v = lateViewAt(take, n)!, b = take.ballAt(n)
+        expect(seen(v, [b.x, b.y, b.z + 0.5]).ball, `n ${n}`).toBeGreaterThanOrEqual(0.2)
+        if (n > from) expect(turnOf(lateViewAt(take, n - 1)!, v), `n ${n}`).toBeLessThanOrEqual(4)
+      }
+    }
+  })
+  it.skipIf(!later)('ON A LATER LAY, with throwEven on as well, the throw turns the lens 4 degrees a frame at most and he is a fifth of the height or more from s05 to hqStrike (T82)', () => {
+    words(...RIDES, 'throwEven')
+    const from = take.frameOf('s05'), to = has('hqStrike') ? take.frameOf('hqStrike') : from
+    for (let n = from + 1; n <= to; n++) {
+      const v = lateViewAt(take, n)!, b = take.ballAt(n)
+      expect(turnOf(lateViewAt(take, n - 1)!, v), `n ${n}`).toBeLessThanOrEqual(4)
+      expect(seen(v, [b.x, b.y, b.z + 0.5]).ball, `n ${n}`).toBeGreaterThanOrEqual(0.2)
+    }
   })
 })
