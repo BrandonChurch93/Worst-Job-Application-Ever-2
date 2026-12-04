@@ -13,11 +13,11 @@ const HIGH = {
   sling: 50, // src/table/real/models/street/things.ts PLATE.z + PLATE.thick + 2: the road sign that lies on a slingshot's three posts
   bat: 56, // src/table/real/play/flippers.ts BAT.top
   drop: 44, // src/table/real/play/targets.ts PLATE.tall
-  spinner: 77, // src/table/real/play/targets.ts SPINNER.axle + SPINNER.half + 3
-  rampSide: 40, // src/table/real/play/ramps.ts TRACK.sideUp: the side wires over the ramp's floor wires
-  rampHalf: 60 // src/table/real/play/ramps.ts TRACK.side, rounded up: half the ramp's width
+  spinner: 77 // src/table/real/play/targets.ts SPINNER.axle + SPINNER.half + 3
 }
 const px = (v: number): number => v / BALL
+// The four wires of a wire ramp: how far across from the rail's line, how far up (pixels; src/table/real/play/ramps.ts TRACK under, underUp, side, sideUp).
+const RAMP: [number, number][] = [[-36, 10.06], [36, 10.06], [-58.15, 40], [58.15, 40]]
 // How thick a wall and a wire are taken to be (half, balls), and how fine a ray is walked.
 const HALF = { wall: 0.07, wire: 0.05 }
 const STEP = 0.04
@@ -86,8 +86,17 @@ function build(): Thing[] {
   }
   for (const id of ['highway', 'spiral']) {
     const r = table.rails.find((q) => q.id === id)
-    // The ramp: its floor wires along the rail's own line, its side wires over them.
-    if (r) out.push(tube(id, r.points.map((p) => [p[0], p[1], p[2] + px(HIGH.rampSide) / 2] as V3), px(HIGH.rampHalf)))
+    // The ramp AS ITS FOUR WIRES (src/table/real/play/ramps.ts TRACK): two floor wires and two side wires along the rail's own line, each as thick as
+    // a guide wire is taken to be here. Its hoops and the trestles under them are not laid here: a ramp counts for less than it hides.
+    if (!r) continue
+    const pts = r.points as V3[]
+    const side = (i: number): [number, number] => {
+      const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+      return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]
+    }
+    const lines = RAMP.map(([across, up]) => pts.map((q, i) => [q[0] + side(i)[0] * px(across), q[1] + side(i)[1] * px(across), q[2] + px(up)] as V3))
+    out.push({ id, kind: 'wire', has: (q) => lines.some((l) => l.some((e, i) => i > 0 && seg3(q, l[i - 1]!, e) <= HALF.wire)) })
   }
   // The step up to the Office above the Street's top wall.
   out.push(box('office.step', 'solid', 0, Y - 3, 20, 3.3 - HALF.wall, 0, 1))
