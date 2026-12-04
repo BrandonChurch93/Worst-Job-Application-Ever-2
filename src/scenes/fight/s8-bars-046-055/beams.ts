@@ -98,6 +98,19 @@ const seenAt = (at: At, p: Spot): number => {
   return deep > 1 ? 1080 / (2 * deep * Math.tan((pose.fov * Math.PI) / 360)) : 1
 }
 const within = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
+// THE GIANT WHITE, A TRIAL BEHIND ITS SWITCH (the director's ruling of 12:45 PM MT, December 4, for the blast that wins in the fight as it is
+// planned anew). OFF: the flash stands as it stood, to the last number. ON: the same soft round, the same pictures, larger.
+// `wide` is THE ONE NUMBER TO SET: how wide the round is on its fullest picture as a share of the picture's height, by the lens (the round's
+// own radius twice over; its glow is seen past it). The flash as it stands is 0.35 by this measure (190 px of radius in a picture 1080 px high).
+// MEASURED on single stills of the fullest picture, the share of the picture at 230 of 255 or brighter: 0.09 as it stands, 0.44 with 1,
+// 0.99 with 2. `pictures`: how many frames it lasts; 3 is the flash's own three, more draws the same rise and fall out longer.
+const GIANT = { on: false, wide: 2, pictures: 3 }
+// The flash's size and strength on picture `i` of `count`: its own three values where there are three, the same line drawn out where more.
+const drawnOut = (keys: readonly number[], i: number, count: number): number => {
+  if (count <= 1) return keys[1]!
+  const t = (i * (keys.length - 1)) / (count - 1), lo = Math.min(keys.length - 2, Math.floor(t))
+  return mix(keys[lo]!, keys[lo + 1]!, t - lo)
+}
 // THE SPARKS OF THE HIT (the director's polish order 10 of 7:58 AM MT, December 4, point 5: the hit seen to land, sparks, the word clear, no
 // white-out). On 51.3 the kit's sparks are thrown all at once, back toward him (never toward the word, which stands behind the strike): `lead`
 // frames ahead so they stand clear of the flash on its second picture, gone by 51.3+ when the sparks of the strike take over; as the lens sees
@@ -279,12 +292,16 @@ export const draw: Draw = (at: At, out): void => {
   // THE FLASH OF 51.3 (FLASH, above): three pictures at the mouth of the bores, from `late` frames after the hit's own; never hidden by the hull.
   // The acted frame is not always a whole number (the contract's word): the picture of the flash is the whole frame it lies in.
   const lit = Math.floor(n - frameOf('51.3') - FLASH.late + 1e-6)
-  const flash = lit >= 0 && lit < FLASH.r.length ? lit : -1
+  const flash = lit >= 0 && lit < (GIANT.on ? GIANT.pictures : FLASH.r.length) ? lit : -1
   const near = Math.max(0, 1 - FLASH.back / room)
   const strike: Spot = { x: mix(palms.x, bores.x, near), y: mix(palms.y, bores.y, near), z: mix(palms.z, bores.z, near) }
   // Its size is picked as the lens sees it (FLASH.seen, picture px), so a nearer or farther lens leaves the flash the same share of the picture.
   const scale = n >= frameOf('51.3') && n < frameOf('51.3+') ? seenAt(at, strike) : 1
-  const white: Ball | null = flash >= 0 ? { ...strike, r: within(FLASH.seen[flash]! / scale, FLASH.least, FLASH.most), alpha: FLASH.alpha[flash]! } : null
+  // THE GIANT WHITE (GIANT, above), on: sized by the lens on every one of its pictures, with no upper bound but its own number.
+  const full = Math.max(...FLASH.seen)
+  const white: Ball | null = flash < 0 ? null
+    : GIANT.on ? { ...strike, r: Math.max(FLASH.least, (drawnOut(FLASH.seen, flash, GIANT.pictures) / full) * GIANT.wide * 540 / seenAt(at, strike)), alpha: drawnOut(FLASH.alpha, flash, GIANT.pictures) }
+    : { ...strike, r: within(FLASH.seen[flash]! / scale, FLASH.least, FLASH.most), alpha: FLASH.alpha[flash]! }
   // From 52.1, the lens's first picture of the machine's death, his beam is the hot core in its own light, and it flares on each break.
   let flare = 0
   for (const name of SHEATH.breaks) { const t = n - exact(name); if (t >= 0) flare += Math.max(0, 1 - t / SHEATH.frames) ** 2 }
