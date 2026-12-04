@@ -207,9 +207,26 @@ const bat = (): NonNullable<typeof batOf> => {
   batOf = { key, first, last, carried, before, pace: before / frames, start, grow, back: wingAtBack(first) }
   return batOf
 }
+// A TAKE WHOSE OWN TRACK TURNS THE DOOR in the span of the bat: the turning is the take's, and the kit only SEATS it on him: within `near` frames
+// of his blow a wing the track lays in his glass has passed him already; from the blow to the frame before the sling the wing nearest his back
+// is laid on his glass; after the sling the seat is let go over `near` frames.
+const trackTurns = (): boolean => Math.abs(trackAt('door', at(SLING.in)) - trackAt('door', at(SLING.in) - SLING.lead)) > DEG
+const doorSeat = (n: number): number => {
+  const first = at(SLING.in)
+  const last = at(SLING.out) - 1
+  if (n <= first - SLING.near || n >= last + SLING.near) return 0
+  const quarter = (a: number): number => a - Math.round(a / QUARTER) * QUARTER
+  const seat = (m: number): number => quarter(wingAtBack(m) - (OLD_DOOR.rest + trackAt('door', m) + pushedOpen(m)))
+  if (n >= first) return n <= last ? seat(n) : seat(last) * (1 - smooth((n - last) / SLING.near))
+  const [ang, off] = offHim(n)
+  if (off <= 0) return 0
+  const lies = quarter(OLD_DOOR.rest + trackAt('door', n) + pushedOpen(n) - ang)
+  return Math.abs(lies) < off ? off - lies : 0
+}
 /** Radians the door has turned under the bat by a frame (0 with the switch off, on a take with no sling, and before the door starts). */
 const doorBat = (n: number): number => {
   if (!batting()) return 0
+  if (trackTurns()) return doorSeat(n)
   const b = bat()
   if (n <= b.start) return 0
   if (n <= b.first) {
@@ -1466,8 +1483,9 @@ export const leafOnHim = (n: number, lift = 0): { raise: number; lean: number } 
 // frame, the last the hardest. After a blow it is LIFTED for the next: it rises all the way between two blows, slow off him and at its highest
 // on the frame before the blow, so the blow itself is one picture's fall; the lift is `ups` of the way from his crown to `top` (a share of its
 // travel; each lift higher than the one before), and its foot swings `back` of its lean toward its slot as it rises, so each blow comes down
-// AND forward onto his crown. He shoves nothing: the leaf's own give is left out. After the last blow it does as it always did (it lies on him
-// while he is under it and is shut on the sill behind him).
+// AND forward onto his crown. He shoves nothing: the leaf's own give is left out. After the last blow it is lifted once more and is up while he
+// is kicked out from under it, and shuts on the sill behind him. Where the take leaves frames between his strike on the plate and the fall,
+// the strike throws it up to `top` first, so it is never seen hanging as at rest.
 export const HAMMER = { thumps: ['houseThump.1', 'houseThump.2', 'houseThump.3'], fall: 3, top: 1.04, ups: [0.7, 1], back: 0.85 }
 /** True where the leaf is the hammer: the switch on and the take naming every thump. */
 export const hammering = (): boolean => KIT_SWITCH.houseHammer && has(HOUSE.lands) && has('houseKick') && HAMMER.thumps.every((name) => has(name))
@@ -1498,6 +1516,10 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
     const kick = at('houseKick')
     const hammer = hammering()
     const down = hammer ? HAMMER.fall : H.down
+    // The hammer raised by his strike on the plate, where the take leaves frames between that strike and the fall: up from where it hangs to
+    // `top`, there on the frame its fall starts from.
+    const wound = hammer && land - down > at(H.lands)
+    if (wound && n >= at(H.lands) && n < land - down) raise = HANGS + (HAMMER.top - HANGS) * smooth((n - at(H.lands) + 1) / (land - down - at(H.lands) + 1))
     if (n >= land - down && n < land) {
       // Down in four frames (T48, point 6): off the head a little slower than at the end (`falls`; the film's even frame two before the landing
       // shows it plainly on its way), onto him (or onto the sill where he is not under it).
@@ -1505,7 +1527,8 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       const on = leafOnHim(land)
       // With weight (T112 gg), from his strike on: its way down and its foot's way forward both go by the fall's own share.
       const heavy = KIT_SWITCH.leafKeepsFace && KIT_SWITCH.leafEndsOnCrown && n >= at(H.lands)
-      raise = Math.max(leafOnHim(n).raise, HANGS + (on.raise - HANGS) * Math.pow(u, heavy ? LEAF.face.weight : H.falls))
+      const high = wound ? HAMMER.top : HANGS
+      raise = Math.max(leafOnHim(n).raise, high + (on.raise - high) * Math.pow(u, heavy ? LEAF.face.weight : H.falls))
       lean = on.lean * (heavy ? Math.pow(u, LEAF.face.weight) : u)
       // On its way out over him it clears his glass as it does lying on him (T112 l).
       if (KIT_SWITCH.leafClears && lean > LEAF.reach && on.raise > 0) raise = Math.max(raise, leafClear(n, lean))
@@ -1568,6 +1591,14 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
         const up = smooth(gap > 1 ? (n - thumps[next - 1]!) / (gap - 1) : 1)
         const most = on.raise + (HAMMER.top - on.raise) * (HAMMER.ups[next - 1] ?? 1)
         raise = on.raise + (most - on.raise) * up
+        lean = on.lean * (1 - HAMMER.back * up)
+        skew *= 1 - up
+      }
+      // After its last blow it is lifted once more, as between two blows: at its highest on the frame before the kick and held there while he
+      // is under it, so the kick throws him out from under a raised hammer; behind him it comes down on the sill as before.
+      if (hammer && held && n > last) {
+        const up = smooth((n - last) / Math.max(1, kick - last - 1))
+        raise = on.raise + (HAMMER.top - on.raise) * up
         lean = on.lean * (1 - HAMMER.back * up)
         skew *= 1 - up
       }
