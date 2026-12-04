@@ -65,5 +65,5 @@ export const draw: Draw = (c, out) => {
   drawTable(c.n, out)
   all(out, c.n)
 }
-// The ball this sequence draws, for the lens (pin_lens, 3:10 AM MT December 4): the take's path where it is built, the stand-in where not.
-export { ballAt } from '../kit/s03-standin'
+// The ball this sequence draws, for the lens (pin_lens, 3:10 AM MT December 4): the take's path.
+export { ballAt } from '../kit/path'

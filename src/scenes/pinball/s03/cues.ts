@@ -16,8 +16,8 @@ export const calls: readonly Call[] = [
   { name: 'fire-whoomph', on: 'kick' },
   { name: 'fire-roar', on: 'kick', follows: 'speed', note: 'starts here and goes on past the sequence' },
   { name: 'roll', on: 'kick', follows: 'speed', note: 'his roll takes up again' },
+  { name: 'loans-blow', on: 'loans', note: 'on the kick\'s own frame (ruling T40)' },
   { name: 'sling-crack', on: 'sling' },
-  { name: 'loans-blow', on: 'loans', note: 'duller than the first' },
   { name: 'click', on: 'click', duck: true, note: '24 thousandths of a second' },
   { name: 'flipper-crack', on: 'click', note: 'straight after the click: the first flipper sound of the scene' }
 ]

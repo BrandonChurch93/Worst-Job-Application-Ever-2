@@ -1,13 +1,14 @@
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the hero layer, by pin_s03: which act of the arrow is called on which frame. The acts are the pose builders' kit and
 // the pinball's own tumble; this file only says which, from when, and what it is handed. A plain function of n; no memory.
 import { table, FLIP } from '../../../table/layout'
-import { BALL, floorZ } from '../../../table/layout'
+import { BALL, TIER_Y, floorZ } from '../../../table/layout'
 import { FPS } from '../clock'
 import { homePose, toWorld } from '../../../stage/camera'
 import type { Cursor, Lens } from '../contract'
 import { pointClick, pointClickMarks } from '../kit/poses-1'
-import { knocked, ride, type Blow } from '../kit/poses-2'
-import { seatPose, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
+import { knocked, pinned, ride, type Blow } from '../kit/poses-2'
+import { seatAt as seatBefore } from '../s02/hero'
+import { mixSeat, seatPose, smooth, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
 import { at, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
 
@@ -41,7 +42,7 @@ export type Act =
   | { act: 'pointClick'; phase: 'plant' | 'turn' | 'hold' | 'dip'; k: number; to: { x: number; y: number }; land: number; click: number } // act 5
   | { act: 'pointFirst'; heading: number } // act 6: tip along his heading, radians on the table
 
-const BLOWS = ['kick', 'sling', 'slowBegin'] as const // the kick (with Student Loans on its frame), the right slingshot, the top wall (ruling T40)
+const BLOWS = ['kick', 'sling', 'wall'] as const // the kick (with Student Loans on its frame), the right slingshot, the top wall (ruling T40)
 /** The act the arrow is in on frame n of the scene, and what the act is handed. */
 export function actAt(n: number): Act {
   if (within(n, 'slam', 'kick')) return { act: 'held' }
@@ -83,7 +84,9 @@ export const glassAt = (n: number): Glass => {
   return { at: toWorld(px(b.x), px(b.y), px(b.z) + BALL / 2), v: [b.vx * k, -b.vy * k, b.vz * k] }
 }
 const UP_TABLE: V3 = [0, 1, 0]
-const HELD_TURN = 0.5 // his turning in the hold, as a share of the tumble's
+// The leaf's foot where it lies on him: balls down the Street (the leaf's face, the table-parts builder's measure, swung forward onto his crown) and
+// the frames over which his point comes round from sequence 2's last seat onto it.
+const LEAF = { down: 3.74, turn: 5 }
 // The tumble: a turn in the lens's plane that rocks out of it, on the take's true seconds, so it slows with the film.
 const tumbling = (n: number, glass: Glass, eye: V3): Seat => {
   const t = timeAt(n) - timeAt(at('kick'))
@@ -97,11 +100,17 @@ const point = (n: number): V3 => {
   return toWorld(px(to.x), px(to.y), px(floorZ(2)) + HERO.top)
 }
 /** His seat in the glass on frame n for a lens whose eye is `eye`; null while the firehouse holds him. */
-export function seatAt(n: number, eye: V3): Seat | null {
+export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   const a = actAt(n), glass = glassAt(n)
   if (a.act === 'unseen') return null
-  // Held: he turns slowly in his glass through the hold (the director, 3:35 AM MT December 4), into the seat the tumble starts from on the kick's frame.
-  if (a.act === 'held') { const s = turned(UP_TABLE, sub(eye, glass.at), 1); return swung(s, s.face, 2 * Math.PI * HERO.tumble * HELD_TURN * (timeAt(n) - timeAt(at('kick')))) }
+  // THE HOLD (rulings T41 d and e, T50): the leaf has come down on the back of his crown. pin_pose_2's act: his tip on the leaf's foot, rocking and
+  // straining under it, thrown off it by the leaf's landing and by each thump, harder each time; no two frames alike. On the slam's frame his point
+  // is where sequence 2 left it the frame before and comes round from there (T50, point 3).
+  if (a.act === 'held') {
+    const foot = toWorld(px(ballAt(n).x), px(TIER_Y[2]! + LEAF.down), px(floorZ(2)) + BALL)
+    const under = pinned(n, glass, eye, foot, [at('thump1'), at('thump2')], { from: at('slam'), until: at('squeeze') })
+    return before ? mixSeat(before, under, smooth((n - at('slam') + 1) / (LEAF.turn + 1))) : under
+  }
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   const land = at('land'), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
@@ -111,6 +120,7 @@ export function seatAt(n: number, eye: V3): Seat | null {
 const lensOf = (lensCell as { lens?: Lens }).lens
 export const cursor: Cursor = (c) => {
   const eye = lensOf?.(c)?.eye ?? homePose(0).eye
-  const seat = seatAt(c.n, eye)
+  const slam = at('slam')
+  const seat = seatAt(c.n, eye, c.n < slam + LEAF.turn ? seatBefore({ ...c, n: slam - 1 }) : undefined)
   return seat ? seatPose(seat, glassAt(c.n)) : null
 }

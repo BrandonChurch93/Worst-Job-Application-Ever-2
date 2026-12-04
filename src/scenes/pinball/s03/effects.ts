@@ -11,13 +11,16 @@ import { FLIPPER_ID, FLIPPER_INDEX, wakeAt } from './hero'
 import { flipperDeg } from '../kit/table-parts'
 
 const GLOW = 0.6 // balls over the floor the click's glow sits at: on the flipper's top (the effects helper, 3:25 AM MT December 4)
+// The leaf's blows on him, in order, and the lintel the dust falls from (balls: across the bay's mouth, down the Street, above the floor).
+const HAMMER = ['slam', 'thump1', 'thump2', 'squeeze'] as const
+const LINTEL = { x0: 4.4, x1: 5.7, y: 3.7, up: 1.5 }
 const SPARK = 14 // frames a blow's sparks are called for
 const LEAN = 0.3 // of a true frame between two places of his fire's tail
 
 export const FX = {
   steamClear: 6, // frames the steam takes to clear after the kick
   steamThin: 0.06, // how thick the steam stands in the hold, 0 to 1: thin enough that the house, its door and its sign are read through it (ruling T28, point 1)
-  clickRing: 6, // frames of the click's burst and of its glow on the flipper (the effects kit's own life for both): done before the next sequence
+  clickRing: 8, // frames of the click's burst and of its glow on the flipper (the effects kit's own life for both): done before the next sequence
   shake: 6, // frames a thump shakes the lens (for the lens builder: the shake rides on the two thumps only)
   flash: 8, // frames a red flash of the firehouse's windows and lamps takes to die: on the slam and on each thump (rulings 4, N)
   flicker: 0.5 // how far the pointer's ring is lit while it only flickers on the flipper, before his point is on it (ruling T34, point 2)
@@ -92,11 +95,16 @@ export const draw: Draw = (c, out) => {
   if (f.scorch.on) fx.scorch(out, { was, frames: n - f.scorch.from })
   // The pointer's ring round the flipper: flickering from the kick, lit while his point is on the flipper, bursting outward at the click. The click's
   // ring of light over the glass.
-  if (f.ring.state !== 'off' && f.ring.level > 0) fx.flipperRing(out, { flipper: FLIPPER_INDEX, deg: flipperDeg(FLIPPER_INDEX, n), state: f.ring.state, k: f.ring.state === 'burst' ? 1 - f.ring.level : f.ring.level, n, of: f.ring.state === 'flicker' ? 'before' : 'click' })
+  if (f.ring.state !== 'off' && f.ring.level > 0) fx.flipperRing(out, { flipper: FLIPPER_INDEX, deg: flipperDeg(FLIPPER_INDEX, n), state: f.ring.state, k: f.ring.state === 'burst' ? since(n, 'click') / FX.clickRing : f.ring.level, n, of: f.ring.state === 'flicker' ? 'before' : 'click' })
   // The click's glow, on the flipper at the place under him where he strikes it.
   if (f.clickRing.on) fx.clickLight(out, { at: { x: f.clickRing.from[0], y: f.clickRing.from[1], z: floorZ(2) + GLOW }, age: n - click })
-  // Sparks where the door stops him (the slam) and where he strikes the top wall (ruling T40): each a blow, fullest on its own frame.
-  const door = ballAt(at('slam')), wall = ballAt(at('slowBegin'))
+  // Sparks where the leaf lands on him (the slam) and where he strikes the top wall (ruling T40): each a blow, fullest on its own frame.
+  const door = ballAt(at('slam')), wall = ballAt(at('wall')), sling = ballAt(at('sling'))
   if (since(n, 'slam') >= 0 && since(n, 'slam') < SPARK) fx.sparks(out, { id: 0, at: { x: door.x, y: door.y - 0.5 }, age: since(n, 'slam'), quick: 2 })
-  if (since(n, 'slowBegin') >= 0 && since(n, 'slowBegin') < SPARK) fx.sparks(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5 }, age: since(n, 'slowBegin'), quick: 3 })
+  if (since(n, 'wall') >= 0 && since(n, 'wall') < SPARK) fx.sparks(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5 }, age: since(n, 'wall'), quick: 3 })
+  // A blow's flash (in the picture on its own frame and the next: the law of two frames): the right slingshot's crack and the top wall's blow.
+  fx.blow(out, { id: 0, at: { x: sling.x + 0.5, y: sling.y, z: floorZ(2) + GLOW }, age: since(n, 'sling') })
+  fx.blow(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5, z: floorZ(2) + GLOW }, age: since(n, 'wall') })
+  // Dust shaken from the firehouse's lintel by the leaf's landing and by each blow after it, more with each (rulings T41 e, T48 point 8).
+  HAMMER.forEach((e, i) => fx.dust(out, { id: i, from: { x0: LINTEL.x0, x1: LINTEL.x1, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + LINTEL.up }, age: since(n, e), level: (i + 1) / HAMMER.length }))
 }
