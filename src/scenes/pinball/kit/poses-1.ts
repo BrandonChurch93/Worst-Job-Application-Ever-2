@@ -5,7 +5,7 @@
 //
 // Space: the stage's world, as toWorld() of src/stage/camera.ts gives it and as CameraPose.eye is in: x right, y up the page, z off the page, page pixels.
 // Seat, Glass, aimed, mixSeat and seatPose are kit/seat.ts (owner pin_pose_2). The caller turns a Seat into his pose with seatPose(seat, glass).
-import { add, clamp, cross, dot, mixSeat, mul, smooth, sub, swung, unit, aimed, type Glass, type Seat, type V3 } from './seat'
+import { across, add, clamp, cross, dot, len, mixSeat, mul, shown, smooth, spun, sub, swung, unit, aimed, type Glass, type Seat, type V3 } from './seat'
 
 // The angle of his tip on the picture when he stands as a pointer on a screen, radians from the picture's right (src/pages/step3: ROLL.rest).
 export const TIP_REST = 1.992
@@ -46,6 +46,30 @@ const screen = (glass: Glass, eye: V3, up: V3): { e: V3; right: V3; high: V3 } =
   const e = unit(sub(eye, glass.at))
   const right = unit(cross(up, e), [1, 0, 0])
   return { e, right, high: cross(e, right) }
+}
+
+// A TURN FROM ONE SEAT TO ANOTHER THAT NEVER GOES EDGE ON (ruling T28, point 4; T101 c). The plain turn between two seats takes the shortest way, and
+// the shortest way from a tumble to a point may lay his flat side nearly along the lens's line half way (MEASURED: 0.83 of his flat side seen where he
+// comes from, 0.84 where he goes, 0.49 between). Here his tip goes the same way, and his flat side is rolled about his own tip, no further than is
+// needed, so that the lens sees of it at least the lesser of what it sees at the two ends. A turn only: his size and shape are not touched. Where the
+// two ends show the lens opposite sides of him he must pass edge on to turn over, and the plain turn is kept.
+export function turnShown(a: Seat, b: Seat, k: number, glass: Glass, eye: V3): Seat {
+  const m = mixSeat(a, b, k)
+  const e = unit(sub(eye, glass.at))
+  const da = dot(unit(a.face), e), db = dot(unit(b.face), e)
+  if (da * db <= 0) return m
+  const side = da > 0 ? 1 : -1
+  const least = Math.min(shown(a, glass, eye), shown(b, glass, eye))
+  const tip = unit(m.tip)
+  // the lens's line laid into the plane his flat side can turn in, and how much of him the lens can see at the most with his tip where it is
+  const flat = across(mul(e, side), tip), most = len(flat)
+  if (most < 1e-6) return m
+  const best = mul(flat, 1 / most)
+  const face = unit(across(m.face, tip))
+  const off = Math.atan2(dot(cross(best, face), tip), dot(best, face))
+  const room = least >= most ? 0 : Math.acos(least / most)
+  if (Math.abs(off) <= room) return m
+  return { tip: m.tip, face: spun(best, tip, off > 0 ? room : -room), shift: m.shift }
 }
 
 // PLANTED: he stands as the pointer everyone knows, face full to the lens, his tip up and to the left as on a screen.
@@ -104,12 +128,12 @@ export function pointClick(o: PointClick): Seat {
   const m = pointClickMarks(o.land, o.click, o.still)
   const on = aimed(o.glass, o.eye, o.point, o.show)
   if (o.plant === false) {
-    if (o.n < m.on) return mixSeat(rest, on, ease((o.n - o.land + 1) / Math.max(1, m.on - o.land)))
+    if (o.n < m.on) return turnShown(rest, on, ease((o.n - o.land + 1) / Math.max(1, m.on - o.land)), o.glass, o.eye)
   } else {
     const stand = planted(o.glass, o.eye, o.up)
-    if (o.n < m.stop) return mixSeat(rest, stand, arrive((o.n - o.land + 1) / (m.stop - o.land)))
+    if (o.n < m.stop) return turnShown(rest, stand, arrive((o.n - o.land + 1) / (m.stop - o.land)), o.glass, o.eye)
     if (o.n < m.stand) return stand
-    if (o.n < m.on) return mixSeat(stand, on, ease((o.n - m.stand + 1) / (m.on - m.stand)))
+    if (o.n < m.on) return turnShown(stand, on, ease((o.n - m.stand + 1) / (m.on - m.stand)), o.glass, o.eye)
   }
   // The click, as a pointer's tap: over `LIFT_FRAMES` frames his tip draws off the place (a small swing in his own plane and his middle back along his tip),
   // then on the JAB's frame, `JAB` frames before the click (T67 b), it is down on the place, his middle forward, held through the click and three frames; then back to rest on the place.
