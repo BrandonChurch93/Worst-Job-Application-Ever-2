@@ -1,0 +1,662 @@
+diff --git a/src/cursor/body.ts b/src/cursor/body.ts
+index 81fd53e1..28939673 100644
+--- a/src/cursor/body.ts
++++ b/src/cursor/body.ts
+@@ -219,6 +219,7 @@ interface State {
+   size?: number
+   sizeV?: number
+   spread?: { to: number; left: number } | null
++  wet?: { to: number; now: number }
+   held: number
+   sway: { amount: number; hz: number; whole: number; t: number } | null
+   swing: number
+@@ -446,6 +447,12 @@ export class CursorBody {
+     s.sizeV = 0
+   }
+ 
++  // In the film the page may ask for sweat whatever the arrow feels: `amount` of it, eased in and out as a feeling's own sweat is.
++  wet(amount: number): void {
++    const s = this.s
++    s.wet = { to: Math.min(1, Math.max(0, amount)), now: s.wet?.now ?? 0 }
++  }
++
+   // The running reaction stops at the phase it has reached and stays there for `seconds`: a held pose. A new reaction ends the hold.
+   hold(seconds: number): void {
+     if (this.s.reaction !== null) this.s.held = Math.max(0, seconds)
+@@ -653,6 +660,7 @@ export class CursorBody {
+       }
+     }
+     for (const key of FEEL_KEYS) s.feel[key] += (FEEL[s.acting][key] - s.feel[key]) * Math.min(1, (dt * 3) / FEEL_EASE[key])
++    if (s.wet) s.wet.now += (s.wet.to - s.wet.now) * Math.min(1, (dt * 3) / FEEL_EASE.sweat)
+     const pose = s.reaction ? reactionPose(s.reaction, 1 - s.reactionLeft / REACTION_SECONDS[s.reaction], s.dir) : null
+     const dragging = s.acting === 'exhausted' && !s.air && s.taken === null && !s.inBall && now > 30
+     if (dragging) s.drag += (now * dt) / DRAG.stride
+@@ -799,7 +807,7 @@ export class CursorBody {
+       ...(this.hand && s.air ? { rides: true } : {}), x: s.x, y: s.y, z: s.z, squash: softSquash(s.squash), lean: softLean(s.lean), spin: this.hand && s.drawn !== undefined ? s.drawn - softLean(s.lean) : s.spin + s.swing, acting: s.acting, reaction: s.reaction,
+       reactionAt: s.reaction ? 1 - s.reactionLeft / REACTION_SECONDS[s.reaction] : 0,
+       damage: s.damage.map((d) => d.kind), healing, arms: arms && hands !== null, hands: arms && hands ? [{ ...hands[0] }, { ...hands[1] }] : null, onPage: s.onPage, inBall: s.inBall, face: s.inBall && s.face ? { ...s.face } : null, centred: s.inBall && s.centred, taken: s.taken !== null, scale: s.size ?? 1,
+-      bend: s.bend, feel: { ...s.feel }, gulp: s.gulp, ...(s.gulp >= 0 && s.ebb !== undefined ? { gulpSize: 1 - s.ebb / GULP.ebb } : {}),
++      bend: s.bend, feel: s.wet && filmFrameNow() !== null ? { ...s.feel, sweat: Math.max(s.feel.sweat, s.wet.now) } : { ...s.feel }, gulp: s.gulp, ...(s.gulp >= 0 && s.ebb !== undefined ? { gulpSize: 1 - s.ebb / GULP.ebb } : {}),
+       wounds: s.damage.map((d) => ({ kind: d.kind, at: Math.min(1, Math.max(0, 1 - d.left / Math.max(d.whole, dt))), x: d.x, y: d.y })),
+       strips: s.strips ? s.strips.map(emerged) : null,
+       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
+diff --git a/src/pages/step1/real/air.ts b/src/pages/step1/real/air.ts
+index a9bc48cb..2474fc03 100644
+--- a/src/pages/step1/real/air.ts
++++ b/src/pages/step1/real/air.ts
+@@ -5,9 +5,9 @@ import type { Shape } from '../../../stage/types'
+ import { M } from './machineShape'
+ 
+ // The pull of the film's machine made visible, in page pixels about the nip: x east, y north, z up.
+-// Streaks of air lie low on the page and run into the mouth: soft, see through, thin at both ends, and gone `clear` px before the plate, so that none lies on the machine or on the arrow, which rides over them. Dust on the page slides to the mouth by `pull`, the share of the way the machine has drawn the arrow in, smeared along its way by how fast that grows, and is gone before the plate as the streaks are. Scraps of the sheet, thrown from the mouth as the sheet's end whips in, slide back with it and rise over the plate into the cutters. While the arrow is in the cutters, chips of its enamel fly from the nip and fall back in.
++// Streaks of air lie low on the page and run into the mouth: soft, see through, thin at both ends, gone `clear` px before the plate and `keep` px from the arrow's length, which is `body` px to each side, so that none lies on the machine or runs into the arrow. A scratch is a dark line on the page, `scratchWide` px wide and thin at its ends. Dust on the page slides to the mouth by `pull`, the share of the way the machine has drawn the arrow in, smeared along its way by how fast that grows, and is gone before the plate as the streaks are. Scraps of the sheet, thrown from the mouth as the sheet's end whips in, slide back with it and rise over the plate into the cutters. While the arrow is in the cutters, chips of its enamel fly from the nip and fall back in.
+ export const AIR = {
+-  streaks: 60, every: 0.022, life: 0.3, far: [300, 240, 350], long: [170, 120, 210], wide: 6, rows: 12, swirl: 0.45, clear: 30, most: 0.95, z: 0.5,
++  streaks: 60, every: 0.022, life: 0.3, far: [300, 240, 350], long: [170, 120, 210], wide: 6, rows: 12, swirl: 0.45, clear: 30, most: 0.95, z: 0.5, body: 22, keep: 8, keepSoft: 8, scratches: 4, scratchWide: 1.7, scratchMost: 0.5, scratchColour: [0.2, 0.17, 0.15] as [number, number, number],
+   dust: 90, dustIn: 0.1, dustFar: [70, 300] as [number, number], dustR: [1.2, 3.2] as [number, number], dustMost: 0.5, smear: 2.2, lift: 46, fan: 8,
+   bits: 26, burst: 0.22, bitFar: [14, 120] as [number, number], bitSize: [2.6, 5.2] as [number, number], hold: 0.12,
+   chips: 44, chipLife: [0.2, 0.36] as [number, number], chipFar: [16, 58] as [number, number], chipSize: [1.5, 3] as [number, number], chipHigh: 30, half: 17,
+@@ -32,7 +32,8 @@ function plateAt(angle: number): number {
+ 
+ const STREAK_V = (AIR.rows + 1) * 3
+ const DUST_V = AIR.fan + 1
+-const SOFT_V = AIR.streaks * STREAK_V + AIR.dust * DUST_V
++const SCRATCH_0 = AIR.streaks * STREAK_V + AIR.dust * DUST_V
++const SOFT_V = SCRATCH_0 + AIR.scratches * STREAK_V
+ const HARD_Q = (AIR.bits + AIR.chips) * 2
+ 
+ export function makeAir(): THREE.Group {
+@@ -53,6 +54,14 @@ export function makeAir(): THREE.Group {
+     const base = AIR.streaks * STREAK_V + i * DUST_V
+     for (let k = 0; k < AIR.fan; k++) idx.push(base, base + 1 + k, base + 1 + ((k + 1) % AIR.fan))
+   }
++  for (let i = 0; i < AIR.scratches; i++) {
++    const base = SCRATCH_0 + i * STREAK_V
++    for (let j = 0; j < AIR.rows; j++) {
++      const a = base + j * 3
++      const b = a + 3
++      idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2)
++    }
++  }
+   softG.setIndex(idx)
+   const soft = new THREE.Mesh(softG, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+   soft.frustumCulled = false
+@@ -73,10 +82,21 @@ export function makeAir(): THREE.Group {
+   return group
+ }
+ 
+-// v: the nip's place on the page, the seconds since the pull began, the second it ends, the share of the way the arrow has been drawn in, the seed, the seconds since the arrow's tail met the cutters (less than 0 before), the seconds it takes to go through, and how fast that share grows, a second.
++// v: the nip's place on the page, the seconds since the pull began, the second it ends, the share of the way the arrow has been drawn in, the seed, the seconds since the arrow's tail met the cutters (less than 0 before), the seconds it takes to go through, and how fast that share grows, a second; then where the arrow's tip is from the nip while it is on the page (9999 when it is not), how long it lies toward the nip, how far apart two scratches of one hold are, and for each hold where its scratches start and end, from the nip, and how dark they are.
+ export function poseAir(o: THREE.Object3D, s: Shape): void {
+   const air = o.userData.air as Air
+   const [cx, cy, t, end, pull, seed, fed, through, rate] = (s.v ?? []) as [number, number, number, number, number, number, number, number, number]
++  const v = s.v ?? []
++  const tipX = v[9] ?? 9999
++  const tipY = v[10] ?? 9999
++  const reach = Math.hypot(tipX, tipY) || 1
++  const lies = Math.min(reach, v[11] ?? 0)
++  // How far a point on the page is from the arrow's length.
++  const off = (x: number, y: number): number => {
++    if (tipX > 9000) return 9999
++    const k = Math.min(lies, Math.max(0, ((x - tipX) * -tipX + (y - tipY) * -tipY) / reach))
++    return Math.hypot(x - tipX + (tipX / reach) * k, y - tipY + (tipY / reach) * k)
++  }
+   o.position.set(cx - 960, 540 - cy, 0)
+   const pos = air.soft.geometry.getAttribute('position') as THREE.BufferAttribute
+   const col = air.soft.geometry.getAttribute('color') as THREE.BufferAttribute
+@@ -106,7 +126,7 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
+       const half = (AIR.wide / 2) * Math.sin(Math.PI * u) ** 0.5 * (0.7 + 0.6 * h(6))
+       const nx = -Math.sin(at)
+       const ny = Math.cos(at)
+-      const alpha = most * Math.sin(Math.PI * u) ** 1.3 * smooth((r - plate - 2) / AIR.clear)
++      const alpha = most * Math.sin(Math.PI * u) ** 1.3 * smooth((r - plate - 2) / AIR.clear) * smooth((off(x, y) - AIR.body - AIR.keep) / AIR.keepSoft)
+       for (let k = 0; k < 3; k++) {
+         const side = k - 1
+         const p = (base + j * 3 + k) * 3
+@@ -148,6 +168,33 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
+       c.set([AIR.dustColour[0], AIR.dustColour[1], AIR.dustColour[2], 0], (base + 1 + k) * 4)
+     }
+   }
++  for (let i = 0; i < AIR.scratches; i++) {
++    const base = SCRATCH_0 + i * STREAK_V
++    const hold = 13 + Math.floor(i / 2) * 5
++    const side = (i % 2 ? 0.5 : -0.5) * (v[12] ?? 0)
++    const x0 = v[hold] ?? 0
++    const y0 = v[hold + 1] ?? 0
++    const dx = (v[hold + 2] ?? 0) - x0
++    const dy = (v[hold + 3] ?? 0) - y0
++    const long = Math.hypot(dx, dy)
++    const nx = long > 0 ? -dy / long : 0
++    const ny = long > 0 ? dx / long : 0
++    const dark = long > 0.5 ? AIR.scratchMost * (v[hold + 4] ?? 0) : 0
++    const from = i % 2 ? 0.12 : 0
++    const to = i % 2 ? 1 : 0.84
++    for (let j = 0; j <= AIR.rows; j++) {
++      const u = lerp(from, to, j / AIR.rows)
++      const half = (AIR.scratchWide / 2) * Math.sin(Math.PI * (j / AIR.rows)) ** 0.4
++      for (let k = 0; k < 3; k++) {
++        const edge = k - 1
++        const p = (base + j * 3 + k) * 3
++        a[p] = x0 + dx * u + nx * (side + half * edge)
++        a[p + 1] = y0 + dy * u + ny * (side + half * edge)
++        a[p + 2] = AIR.z - 0.3
++        c.set([AIR.scratchColour[0], AIR.scratchColour[1], AIR.scratchColour[2], edge === 0 ? dark : 0], (base + j * 3 + k) * 4)
++      }
++    }
++  }
+   pos.needsUpdate = true
+   col.needsUpdate = true
+ 
+diff --git a/src/pages/step1/real/machine.ts b/src/pages/step1/real/machine.ts
+index f9fff486..441b0c8c 100644
+--- a/src/pages/step1/real/machine.ts
++++ b/src/pages/step1/real/machine.ts
+@@ -5,9 +5,9 @@ import { materials } from '../../../shell/materials'
+ import { circle, plateProfile, profile, roundedRect, sweep } from '../../../shell/solids'
+ import type { Shape } from '../../../stage/types'
+ import { FILM_SLOT } from '../resume/layout'
+-import { LOOK, M } from './machineShape'
++import { LOOK, M, standOf } from './machineShape'
+ import { block, brushed, merge, rod, screws, shade, sheetMetal, steel } from './shredder'
+-import { openOf, riseOf } from './shredderShape'
++import { openOf } from './shredderShape'
+ 
+ const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
+ 
+@@ -44,6 +44,10 @@ function edge(): THREE.MeshPhysicalMaterial {
+ 
+ interface Machine {
+   lift: THREE.Group
++  plate: THREE.Mesh
++  foot: THREE.Mesh
++  body: THREE.Group
++  veil: THREE.Mesh
+   north: THREE.Group
+   south: THREE.Group
+   geometries: THREE.BufferGeometry[]
+@@ -204,8 +208,8 @@ export function makeMachine(): THREE.Group {
+   const east = M.half + c.east / 2
+ 
+   // The plate it stands on, and the dark line a thing lying on the page has round its foot.
+-  add(lift, at(sweep(roundedRect(b.east - b.west, b.north - b.south, b.r, 8), plateProfile(b.thick, 0.8)), (b.east + b.west) / 2, (b.north + b.south) / 2), brushed(), true)
+-  add(lift, plain(at(sweep(roundedRect(b.east - b.west + 0.9, b.north - b.south + 0.9, b.r + 0.45, 8), plateProfile(0.16, 0.01, 0.03)), (b.east + b.west) / 2, (b.north + b.south) / 2)), shade(), false)
++  const plate = add(lift, at(sweep(roundedRect(b.east - b.west, b.north - b.south, b.r, 8), plateProfile(b.thick, 0.8)), (b.east + b.west) / 2, (b.north + b.south) / 2), brushed(), true)
++  const foot = add(lift, plain(at(sweep(roundedRect(b.east - b.west + 0.9, b.north - b.south + 0.9, b.r + 0.45, 8), plateProfile(0.16, 0.01, 0.03)), (b.east + b.west) / 2, (b.north + b.south) / 2)), shade(), false)
+ 
+   // The two cheeks that carry the shafts, the wider one the motor's. Their grain is drawn finer than the page's own, as a small moulded part's is.
+   const cheeks = merge([
+@@ -282,7 +286,17 @@ export function makeMachine(): THREE.Group {
+     }
+   }
+   lift.add(north, southRoll)
+-  const rig: Machine = { lift, north, south: southRoll, geometries }
++  // All that stands on the plate is one body, which lies flat on it and stands up; and the dark it is in while it is down the shaft.
++  const stood = new THREE.Group()
++  for (const part of [...lift.children]) if (part !== plate && part !== foot) stood.add(part)
++  lift.add(stood)
++  const dark = new THREE.PlaneGeometry(b.east - b.west + 2, b.north - b.south + 2)
++  dark.translate((b.east + b.west) / 2, (b.north + b.south) / 2, M.top + 4)
++  geometries.push(dark)
++  const veil = new THREE.Mesh(dark, new THREE.MeshBasicMaterial({ color: srgb(0x15161a), transparent: true, opacity: 0, depthWrite: false }))
++  veil.renderOrder = 4
++  lift.add(veil)
++  const rig: Machine = { lift, plate, foot, body: stood, veil, north, south: southRoll, geometries }
+   root.userData.machine = rig
+   return root
+ }
+@@ -291,9 +305,16 @@ export function poseMachine(o: THREE.Object3D, s: Shape, ctx: RealContext): void
+   const rig = o.userData.machine as Machine
+   o.position.set(FILM_SLOT.cx - 960, 540 - FILM_SLOT.cy, 0)
+   o.rotation.set(0, 0, 0)
+-  const rise = riseOf(openOf(s))
+-  rig.lift.position.z = -(M.top + 6) * (1 - rise)
+-  rig.lift.visible = rise > 0
++  const stand = standOf(openOf(s))
++  rig.lift.visible = stand.seam > 0
++  rig.foot.scale.set(Math.max(0.001, stand.seam), Math.max(1.6 / (M.base.north - M.base.south), stand.gape), 1)
++  rig.plate.visible = stand.fold > 0
++  rig.plate.scale.set(1, Math.max(0.001, stand.fold), 1)
++  rig.body.visible = stand.fold > 0
++  rig.body.scale.set(stand.size, stand.size * Math.max(0.001, stand.fold), stand.rise)
++  rig.veil.visible = stand.fold > 0 && stand.dark > 0.004
++  rig.veil.scale.set(1, Math.max(0.001, stand.fold), 1)
++  ;(rig.veil.material as THREE.MeshBasicMaterial).opacity = stand.dark
+   const turn = s.v && s.v.length > 1 ? s.v[1]! : ctx.time * 9
+   rig.north.rotation.x = turn
+   rig.south.rotation.x = -turn
+diff --git a/src/pages/step1/real/machineShape.ts b/src/pages/step1/real/machineShape.ts
+index ff4c06d4..5b3d66ed 100644
+--- a/src/pages/step1/real/machineShape.ts
++++ b/src/pages/step1/real/machineShape.ts
+@@ -28,6 +28,22 @@ export const M = {
+ }
+ const MARK_KEY = 'copy:step1.resume.shredderLabel'
+ 
++// How the machine comes out of the page and goes back into it, by the share of the way `open` (0 away, 1 standing), from above, where height shows only as shade and size.
++// A seam opens in the page along the line of its mouth (`seam`) and gapes to the outline of the plate (`gape`), a little wider than it (`wide`) until the plate is in it. The plate folds out of the seam (`fold`) with the machine lying flat on it (`flat` of its height), dark as a thing down a shaft is (`dark`), and comes into the light (`veil`). Then the machine stands up off the plate (`rise`), its shadow growing with it, from `small` of its size to `over` more than its size, and settles.
++export const STAND = { seam: [0, 0.16], gape: [0.06, 0.34], fold: [0.12, 0.4], veil: [0.36, 0.6], rise: [0.48, 0.86], flat: 0.03, small: 0.955, over: 0.035, dark: 0.8, wide: 0.03 }
++const share = (open: number, [from, to]: number[]): number => {
++  const u = Math.min(1, Math.max(0, (open - from!) / (to! - from!)))
++  return u * u * (3 - 2 * u)
++}
++export interface Stand { seam: number; gape: number; fold: number; dark: number; rise: number; size: number }
++export function standOf(open: number): Stand {
++  const u = Math.min(1, Math.max(0, (open - STAND.rise[0]!) / (STAND.rise[1]! - STAND.rise[0]!)))
++  const up = 1 - (1 - u) ** 2.4
++  const rest = share(open, [STAND.rise[1]!, 1])
++  const fold = share(open, STAND.fold)
++  return { seam: share(open, STAND.seam), gape: share(open, STAND.gape) * (1 + STAND.wide * (1 - fold)), fold, dark: STAND.dark * (1 - share(open, STAND.veil)), rise: STAND.flat + (1 - STAND.flat) * up, size: u < 1 ? STAND.small + (1 + STAND.over - STAND.small) * up : 1 + STAND.over * (1 - rest) }
++}
++
+ // The crest of the north roller: where a sheet that is fed leaves the air and wraps the steel.
+ export const machineCrest = (rise: number): { x: number; y: number; z: number } => ({ x: FILM_SLOT.cx, y: FILM_SLOT.cy - M.roller.apart, z: (M.roller.z + M.roller.r + 0.7) * rise })
+ 
+@@ -36,10 +52,13 @@ export function machineShapes(v: [number, number, number]): Shape[] {
+   const b = M.base
+   const south = b.south
+   const out: Shape[] = [{ id: 'shredder-machine', part: 'shredder', kind: 'box', x: FILM_SLOT.cx + b.west, y: FILM_SLOT.cy - b.north, w: b.east - b.west, h: b.north - south, z0: 0, z1: M.top, r: b.r, tone: 'metal', mechanism: true, v }]
+-  if (LOOK === 'b' && v[0] >= 1) {
+-    const type = { font: M.mark.font, px: M.mark.px, align: 'centre' as const }
++  const stand = standOf(v[0])
++  // The word is on the cover, so it is there as long as the cover is, and as large.
++  if (LOOK === 'b' && stand.fold >= 1) {
++    const type = { font: M.mark.font, px: M.mark.px * stand.size, align: 'centre' as const }
+     const size = block(type.font, words(MARK_KEY), type.px)
+-    out.push({ id: 'shredder-mark', part: 'type', kind: 'text', x: FILM_SLOT.cx - size.width / 2, y: FILM_SLOT.cy - M.mark.y - size.cap / 2, w: size.width, h: size.cap, z0: M.cover.top + 0.1, z1: M.cover.top + 0.1, tone: 'ink', words: MARK_KEY, type })
++    const high = M.cover.top * stand.rise + 0.1
++    out.push({ id: 'shredder-mark', part: 'type', kind: 'text', x: FILM_SLOT.cx - size.width / 2, y: FILM_SLOT.cy - M.mark.y * stand.size - size.cap / 2, w: size.width, h: size.cap, z0: high, z1: high, tone: 'ink', words: MARK_KEY, type })
+   }
+   return out
+ }
+diff --git a/src/pages/step1/real/paper.ts b/src/pages/step1/real/paper.ts
+index bdc3beb0..335302e7 100644
+--- a/src/pages/step1/real/paper.ts
++++ b/src/pages/step1/real/paper.ts
+@@ -7,7 +7,7 @@ import { PAPER, PAPER_LINES, PAPER_TITLE, SLOT } from '../layout'
+ import { TUG } from '../script'
+ import { DRAWN, GRID, MARGIN, sheetAt, solveSheet, type Sheet, type SheetIn } from './paperSolve'
+ import { INK, STOCK, stock } from './paperStock'
+-import { M, machineCrest } from './machineShape'
++import { M, machineCrest, standOf } from './machineShape'
+ import { UNIT, crest, openOf, riseOf } from './shredderShape'
+ 
+ const TITLE_KEY = 'copy:step1.resume.paperTitle'
+@@ -137,7 +137,7 @@ const smooth = (t: number): number => {
+ export function sheetIn(s: Shape, ctx: RealContext): SheetIn {
+   const machine = ctx.byId.get('shredder-machine')
+   const jaw = machine ?? ctx.byId.get('shredder-jaw-1')
+-  const rise = jaw ? riseOf(openOf(jaw)) : 0
++  const rise = machine ? standOf(openOf(machine)).rise : jaw ? riseOf(openOf(jaw)) : 0
+   const c = machine ? machineCrest(rise) : crest(rise)
+   const q: SheetIn = {
+     w: PAPER.w, l: PAPER.h, x: s.x, y: s.y, bw: s.w, bh: s.h, rot: s.rot ?? 0, z: s.z0,
+diff --git a/src/pages/step1/real/shredder.ts b/src/pages/step1/real/shredder.ts
+index 3c1c0ee0..00b5823d 100644
+--- a/src/pages/step1/real/shredder.ts
++++ b/src/pages/step1/real/shredder.ts
+@@ -9,7 +9,7 @@ import { FILM_SLOT, PAPER, SLOT } from '../layout'
+ import { INK, stock } from './paperStock'
+ import { dropMachine, makeMachine, poseMachine } from './machine'
+ import { dropAir, isAir, makeAir, poseAir } from './air'
+-import { LOOK, M } from './machineShape'
++import { LOOK, M, standOf } from './machineShape'
+ import { dropTwin, isArrow, isShreds, makeTwin, poseTwin } from './shreds'
+ import { CASSETTE as C, GAP, HOOD, K, RAISE, TRAVEL, UNIT, chuteAngle, chuteOf, chuteReach, gapLeft, hoodUnder, housingY, openOf, panelsOf, riseOf, shutOf, smooth } from './shredderShape'
+ 
+@@ -515,8 +515,11 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
+   const rig = o.userData.strips as Strips
+   const machine = ctx.byId.get('shredder-machine')
+   const film = machine !== undefined
+-  // The film's strips lie in the machine's tray, so they go down into the page with it.
+-  o.position.set(0, 0, machine ? -(M.top + 6) * (1 - riseOf(openOf(machine))) : 0)
++  // The film's strips lie in the machine's tray, so they fold into the page with its plate.
++  const fold = machine ? Math.max(0.001, standOf(openOf(machine)).fold) : 1
++  o.position.set(0, (540 - FILM_SLOT.cy) * (1 - fold), 0)
++  o.scale.set(1, fold, 1)
++  o.visible = fold > 0.001
+   o.rotation.set(0, 0, 0)
+   const list = ctx.list.filter(isStrip).slice(0, MAX)
+   const was = list.map((s) => `${s.id}:${s.x.toFixed(2)}:${s.y.toFixed(2)}:${s.h.toFixed(2)}:${s.z0.toFixed(2)}:${(s.rot ?? 0).toFixed(3)}:${s.tone}:${s.v ? s.v.map((n) => n.toFixed(3)).join('/') : ''}`).join(';')
+diff --git a/src/pages/step1/real/shreds.ts b/src/pages/step1/real/shreds.ts
+index 1f6b9f75..1605c667 100644
+--- a/src/pages/step1/real/shreds.ts
++++ b/src/pages/step1/real/shreds.ts
+@@ -2,7 +2,7 @@ import * as THREE from 'three'
+ import { config } from '../../../config'
+ import { hash01 } from '../../../core/random'
+ import { askew, restPose, STRIPS } from '../../../cursor/body'
+-import { STRIP_AXIS, UNIT, type BodyModel, type StripPose } from '../../../cursor/contract'
++import { OUTLINE, STRIP_AXIS, UNIT, type BodyModel, type StripPose } from '../../../cursor/contract'
+ import { lookOf } from '../../../cursor/look'
+ import { makeBody } from '../../../cursor/model/body'
+ import type { RealContext } from '../../../real/types'
+@@ -19,6 +19,40 @@ export const FEED = { tail: [8.25, 18.4] as [number, number], turn: -Math.atan2(
+ const SWING = { far: 0.13, hz: 3.4, apart: 1.3, roll: 0.14 }
+ interface Twin { body: BodyModel; strips: boolean }
+ 
++// From the middle of each strip of the cut body to the end of the arrow's tail, in page pixels with y up the page.
++export const TO_TAIL: [number, number][] = (() => {
++  const across = (p: [number, number]): number => p[0] * STRIP_AXIS[1] - p[1] * STRIP_AXIS[0]
++  const along = (p: [number, number]): number => p[0] * STRIP_AXIS[0] + p[1] * STRIP_AXIS[1]
++  const reach = OUTLINE.map(across)
++  const lo = Math.min(...reach)
++  const width = (Math.max(...reach) - lo) / STRIPS
++  const out: [number, number][] = []
++  for (let i = 0; i < STRIPS; i++) {
++    let from = Infinity
++    let to = -Infinity
++    OUTLINE.forEach((a, n) => {
++      const b = OUTLINE[(n + 1) % OUTLINE.length]!
++      const sa = across(a)
++      const sb = across(b)
++      for (const edge of [lo + i * width, lo + (i + 1) * width, sa, sb]) {
++        if (edge < lo + i * width - 1e-9 || edge > lo + (i + 1) * width + 1e-9 || edge < Math.min(sa, sb) - 1e-9 || edge > Math.max(sa, sb) + 1e-9) continue
++        const u = Math.abs(sb - sa) < 1e-9 ? 0 : (edge - sa) / (sb - sa)
++        const at = along(a) + (along(b) - along(a)) * u
++        from = Math.min(from, at)
++        to = Math.max(to, at)
++        if (Math.abs(sb - sa) < 1e-9) {
++          from = Math.min(from, along(b))
++          to = Math.max(to, along(b))
++        }
++      }
++    })
++    const m = (from + to) / 2
++    const mid = lo + (i + 0.5) * width
++    out.push([(FEED.tail[0] - (m * STRIP_AXIS[0] + mid * STRIP_AXIS[1])) * UNIT, -(FEED.tail[1] - (m * STRIP_AXIS[1] - mid * STRIP_AXIS[0])) * UNIT])
++  }
++  return out
++})()
++
+ export const isArrow = (s: Shape): boolean => s.id === 'shredder-arrow'
+ export const isShreds = (s: Shape): boolean => s.id === 'shredder-shreds'
+ 
+@@ -46,11 +80,11 @@ function lying(i: number, seed: number): StripPose {
+ }
+ 
+ // v: the place of the tip of the whole arrow these strips make, the seconds since its tail met the cutters, the seconds it takes to go through, the second the strips begin to gather and how long that takes.
+-function strips(v: number[]): StripPose[] {
++export function strips(v: number[]): StripPose[] {
+   const [x, y, t, through, zip, zipFor] = v as [number, number, number, number, number, number]
+   const seed = config.seed + 77
+   const lip = y - (FILM_SLOT.cy - M.cover.south)
+-  const out: StripPose[] = []
++  const poses: StripPose[] = []
+   for (let i = 0; i < STRIPS; i++) {
+     const h = (k: number): number => hash01(i, k + 10, seed)
+     const from = SHREDS.start + SHREDS.stagger * h(1)
+@@ -62,28 +96,32 @@ function strips(v: number[]): StripPose[] {
+     const fell = smooth((t - from - (through - SHREDS.start)) / SHREDS.fall)
+     const u = (t - zip) / zipFor
+     if (share < 1) {
+-      out.push({ x: hang.x, y: hang.y, z: 3 + 5 * h(2), rot: start.rot + ((h(3) - 0.5) * 0.08 + SWING.far * Math.sin(t * 2 * Math.PI * SWING.hz + i * 1.9)) * share, tilt: (h(4) - 0.5) * SWING.roll * share, below: lip, out: share })
++      poses.push({ x: hang.x, y: hang.y, z: 3 + 5 * h(2), rot: start.rot + ((h(3) - 0.5) * 0.08 + SWING.far * Math.sin(t * 2 * Math.PI * SWING.hz + i * 1.9)) * share, tilt: (h(4) - 0.5) * SWING.roll * share, below: lip, out: share })
+       continue
+     }
+     const lay: StripPose = { x: lerp(hang.x, to.x, fell), y: lerp(hang.y, to.y, fell), z: lerp(3 + 5 * h(2), to.z, fell) + SHREDS.lift * Math.sin(Math.PI * fell), rot: lerp(start.rot, to.rot, fell), tilt: (h(4) - 0.5) * SWING.roll * (1 - fell) }
+     if (u <= 0) {
+-      out.push(lay)
++      poses.push(lay)
+       continue
+     }
+     if (u >= SHREDS.whole) {
+-      out.push({ x: 0, y: 0, z: 0, rot: 0, tilt: 0 })
++      poses.push({ x: 0, y: 0, z: 0, rot: 0, tilt: 0 })
+       continue
+     }
+-    const begin = (i / STRIPS) * SHREDS.stand
+-    const up = smooth((u - begin) / SHREDS.rise)
+-    const snap = smooth((u - SHREDS.snap) / (SHREDS.whole - SHREDS.snap))
++    const far = Math.abs(side) / ((STRIPS - 1) / 2)
++    const meet = smooth((u - SHREDS.meet * 0.3 * far) / (SHREDS.meet * (1 - 0.3 * far)))
++    const went = clamp01((u - SHREDS.shut - SHREDS.lag * far) / SHREDS.shutFor)
++    const shut = (went + smooth(went)) / 2
+     const stood = askew(i, seed)
+-    out.push({
+-      x: lerp(lay.x, stood.x, up) * (1 - snap), y: lerp(lay.y, stood.y, up) * (1 - snap), z: (lerp(lay.z, stood.z, up) + SHREDS.hop * Math.sin(Math.PI * up)) * (1 - snap),
+-      rot: lerp(lay.rot, stood.rot, up) * (1 - snap), tilt: 0
+-    })
++    const out = (1 - shut) * SHREDS.step
++    const rot = lerp(lay.rot, stood.rot * out - Math.sign(side) * far ** SHREDS.even * SHREDS.open, meet) * (1 - shut)
++    // The strip turns about the end of the arrow's tail, so the strips are a fan hinged there.
++    const [tx, ty] = TO_TAIL[i]!
++    const px = tx - (Math.cos(rot) * tx - Math.sin(rot) * ty)
++    const py = ty - (Math.cos(rot) * ty + Math.sin(rot) * tx)
++    poses.push({ x: lerp(lay.x, px + stood.x * out, meet), y: lerp(lay.y, py + stood.y * out, meet), z: lerp(lay.z, stood.z * out, meet) + SHREDS.hop * Math.sin(Math.PI * meet) * (1 - shut), rot, tilt: 0 })
+   }
+-  return out
++  return poses
+ }
+ 
+ // The arrow's strips as the teeth part them: whole at the tip, apart at the tail.
+diff --git a/src/pages/step1/real/shredsShape.ts b/src/pages/step1/real/shredsShape.ts
+index 8824bddd..b5aa6910 100644
+--- a/src/pages/step1/real/shredsShape.ts
++++ b/src/pages/step1/real/shredsShape.ts
+@@ -1,2 +1,3 @@
+ // The strips: each comes out from under the cover's edge at the pace the arrow goes in, tail end first, a little after its neighbour (`stagger` seconds), then falls open on the tray's floor within `fall` seconds: `apart` px between neighbours, turned up to `fan` radians, `drift` px down the tray.
+-export const SHREDS = { start: 0.05, stagger: 0.05, fall: 0.26, apart: 1.15, fan: 0.21, drift: 9, lift: 5, stand: 0.18, rise: 0.2, snap: 0.8, whole: 0.87, hop: 8 }
++// They gather tail to head: within the first `meet` of the gathering they swing into a fan hinged at the end of the tail, open `open` radians to each side, the strips of the middle more than their share of it (`even`) so that the tip is spread as a brush is, `step` of a step out of line and `hop` px off the floor. From `shut` the fan closes over `shutFor`, shut at the tail first and at the tip last, the strips of the wings up to `lag` later than those of the stem, and at `whole` the arrow is whole.
++export const SHREDS = { start: 0.05, stagger: 0.05, fall: 0.18, apart: 1.15, fan: 0.21, drift: 9, lift: 5, meet: 0.25, open: 0.34, even: 0.5, step: 0.6, shut: 0.16, lag: 0.04, shutFor: 0.66, whole: 0.87, hop: 6 }
+diff --git a/src/pages/step1/resume/index.ts b/src/pages/step1/resume/index.ts
+index 6f55888c..a51ac0b7 100644
+--- a/src/pages/step1/resume/index.ts
++++ b/src/pages/step1/resume/index.ts
+@@ -10,7 +10,7 @@ import { SHREDS } from '../real/shredsShape'
+ import { SNAP_FROM, slotShapes } from '../real/shredderShape'
+ import { browseBox, landing, PAPER, PAPER_LINES, PAPER_REST, PAPER_TITLE, PLATE, resumeNodes, RING, STAGE, TILE, uploadGlyph, WIN, ZONE } from './layout'
+ import { filmFrameNow } from '../../../boss/film/cues'
+-import { FLOW, FRINGE, mouthFor, RESUME, RESUME_TIMES as TIMES, shredFor, TUG, tugCurve, tugReach, WIND } from './script'
++import { FLOW, FRINGE, mouthFor, REAL, RESUME, RESUME_TIMES as TIMES, shredFor, TUG, tugCurve, tugReach, WIND } from './script'
+ 
+ export { resumeNodes, STAGE } from './layout'
+ export { filmCamera, planResume, type Writer } from './script'
+@@ -46,8 +46,9 @@ const FEED = {
+   inside: 7, fall: 0.36, free: [3, 12] as [number, number], freeSeconds: 0.3,
+   tears: [{ at: 1.14, places: [2, 9] }, { at: 1.9, places: [5, 0, 7] }, { at: 2.7, places: [10, 3] }, { at: 3.56, places: [1, 6, 8] }]
+ }
+-// The film's loss, in seconds from the moment the sheet is gone: the sheet's end whips in and takes the hands to the nip until `let`, where they let go, the arrow yanked `yank` of the way there; it flees up and to the west to `far` (from the nip) until `fled` and is held there by the pull until `held`, shaking `shake` px on alternate frames. Then the machine has it in jerks, each `jerk` seconds long: the first takes it `slid[0]` of the way to the mouth, it claws `claw[0]` of the way back until `again`, the second takes it to `slid[1]`, it claws `claw[1]` back until `caught`, and it is dragged the rest of the way, its tail on the nip at the end. All the while its tail is to the mouth and its body lies on the line away from it, drawn out to `long` times its length; it writhes `writhe` radians at `hz`. It is put where this says on every frame, not walked there at its gait, so that a jerk is a jerk. It rides `high` px over the page where its tail is over the cutters. `tail` is where its tail is from its tip.
+-const DRAG = { let: 0.12, yank: 0.2, fled: 0.38, far: { x: -150, y: -112 }, held: 0.48, jerk: 0.07, slid: [0.36, 0.68] as [number, number], claw: [0.1, 0.07] as [number, number], again: 0.7, caught: 0.9, shake: 1.3, tail: { x: 30.4, y: 67.8 }, axis: 0.42, low: 18, high: 40, long: 1.24, writhe: 0.13, hz: 9 }
++// The film's loss, in seconds from the moment the sheet is gone: the sheet's end whips in and takes the hands to the nip until `let`, where they let go, the arrow yanked `yank` of the way there; it flees up and to the west to `far` (from the nip) until `fled` and is held there by the pull until `held`, shaking `shake` px on alternate frames. Then the machine has it in jerks, each `jerk` seconds long: the first takes it `slid[0]` of the way to the mouth, it claws `claw[0]` of the way back until `again`, the second takes it to `slid[1]`, its tail over the throat, where it claws `claw[1]` back. There it slips twice, at the seconds `slips`: `slip` of the way toward the nip within `slipFor` seconds, and catches itself `grip` of the way back. From `caught` it is dragged the rest of the way, its tail on the nip at the end. All the while its tail is to the mouth and its body lies on the line away from it, drawn out to `long` times its length and by `give` more on each jerk, from which it springs back; it writhes `writhe` radians at `hz`, about its tail once the pull has it, and `wild` times more over the throat. It is put where this says on every frame, not walked there at its gait, so that a jerk is a jerk. It rides `high` px over the page where its tail is over the cutters. `tail` is where its tail is from its tip.
++// Where it clawed the page before each jerk it leaves two scratches, `scratch.long` px long and `scratch.apart` px apart, that fade within `scratch.fade` seconds.
++const DRAG = { let: 0.12, yank: 0.2, fled: 0.38, far: { x: -150, y: -112 }, held: 0.48, jerk: 0.07, slid: [0.36, 0.8] as [number, number], claw: [0.1, 0.03] as [number, number], again: 0.7, slips: [0.85, 0.95] as [number, number], slip: 0.05, slipFor: 0.035, grip: 0.012, caught: 1.035, shake: 1.3, tail: { x: 30.4, y: 67.8 }, axis: 0.42, low: 18, high: 40, long: 1.18, give: 0.1, writhe: 0.13, wild: 0.9, hz: 9, scratch: { long: 20, apart: 5, fade: 10 / 60 } }
+ // The pull made visible, drawn by the machine: air, dust and scraps of the sheet that run into the mouth from `from` seconds after the sheet is gone until the arrow is through. `creep` of their way they go evenly while the arrow holds out, the rest in the machine's jerks, and `on` more while the arrow is in the cutters.
+ const DRAFT = { from: 0.1, creep: 0.3, on: 0.8 }
+ // The sweat of the tug: from the second pull of the machine on.
+@@ -83,8 +84,10 @@ const GIVE = { settle: 0.42, hold: 0.2, low: 0.78, press: 0.06, rise: 0.2, back:
+ // The give back on the live site. The mended arrow lies with its tip `under` px beneath the hood's lip and is drawn out to `long` over `strain` seconds before the page lets go.
+ // Then the cassette kicks by `kick`, the arrow is thrown back to where the pile lay inside `fall` seconds, short by `low` for `press` seconds and at its length again by `rise`, swinging `swing` radians at `hz` over `ring` seconds, and `beat` seconds after the kick, having stood, it is the visitor's again, eased over `GIVE.back`.
+ const CAUGHT = { under: 7, long: 1.24, strain: 0.5, kick: 22, low: 0.7, press: 0.034, rise: 0.084, fall: 0.067, swing: 0.3, hz: 12, ring: 0.084, beat: 0.4 }
+-// The slot closes after the tug: the hood folds and the cassette starts down at `seconds` for the whole travel, as far as `down` of it, where the cassette is still half up in its well; from there the two panels snap shut over it in `snap` seconds, three frames, each frame further than the last, the cassette going down under them, and on the step they meet the slot is gone and the tray is thrown `kick` px and comes back. The film's machine has no panels: it goes down the whole way at the same rate, its tray and the strips in it with it, and nothing snaps.
++// The slot closes after the tug: the hood folds and the cassette starts down at `seconds` for the whole travel, as far as `down` of it, where the cassette is still half up in its well; from there the two panels snap shut over it in `snap` seconds, three frames, each frame further than the last, the cassette going down under them, and on the step they meet the slot is gone and the tray is thrown `kick` px and comes back. The film's machine has no panels: it folds back into the page in its own time, its tray and the strips in it with it, and nothing snaps.
+ const SHUT = { seconds: 0.36, down: SNAP_FROM, snap: 0.05, kick: 4 }
++// The film's machine comes out of the page in `up` seconds and goes back into it in `down`; what it does on the way is the machine's own (STAND).
++const STANDS = { up: 0.3, down: 0.25 }
+ // The live loss, after the paper is in: the seconds the empty hands are shed while the arrow is thrown back from the mouth, and how far, in page pixels.
+ const SHED = { seconds: 0.29, back: 16, out: 0.1 }
+ const PANEL = ['resume-zone', 'resume-prompt', 'resume-browse', 'resume-browse-label', 'resume-received']
+@@ -110,6 +113,7 @@ interface State {
+   last: number
+   fed: { x: number; y: number; z: number; turn: number; squash: number; bend: number }
+   lostFrom: { x: number; y: number; ux: number; uy: number }
++  tip: { x: number; y: number }
+   jolt: number
+   joltAmp: number
+   give: number
+@@ -176,7 +180,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
+   const fresh = (mode: Mode, seed: number): State => ({
+     mode, seed, time: 0, phase: 'idle', phaseTime: 0,
+     paper: { on: false, slide: 0, x: PAPER_REST.x, y: PAPER_REST.y, held: false, dx: 0, dy: 0, feed: -1, fx: 0, fy: 0, vx: 0, vy: 0, z: 0, rot: 0 }, flow: { at: 'field', t: 0, win: 0, lit: false, plate: 0, fast: false, cx: 0, cy: 0, cz: 0 }, slot: 0, shut: 0, tug: freshTug(),
+-    lost: -1, last: -1, fed: { x: 0, y: 0, z: 0, turn: 0, squash: 1, bend: 0 }, lostFrom: { x: 0, y: 0, ux: 0, uy: -1 }, jolt: 9, joltAmp: 0, give: -1, spin: 0, turn: 0, shred: 0, emptied: -1, received: false, skipped: false, cleaned: false, brace: -1, cx: 0, cy: 0
++    lost: -1, last: -1, fed: { x: 0, y: 0, z: 0, turn: 0, squash: 1, bend: 0 }, lostFrom: { x: 0, y: 0, ux: 0, uy: -1 }, tip: { x: 0, y: 0 }, jolt: 9, joltAmp: 0, give: -1, spin: 0, turn: 0, shred: 0, emptied: -1, received: false, skipped: false, cleaned: false, brace: -1, cx: 0, cy: 0
+   })
+   let s = fresh('live', config.seed)
+   const enter = (phase: Phase): void => {
+@@ -611,6 +615,32 @@ export function makeResume(host: ResumeHost): ResumeStage {
+   const wet = (io: StepIo, amount: number): void => {
+     ;(io.cursor as unknown as { wet?: (amount: number) => void }).wet?.(amount)
+   }
++  // The share of the way from `far` to the mouth the arrow has lost, by the seconds since the sheet was gone.
++  const slipped = (u: number): number => {
++    const v = Math.min(u, DRAG.caught)
++    const part = (from: number, to: number, at = v): number => clamp((at - from) / (to - from), 0, 1)
++    if (v < DRAG.held) return 0.03 * part(DRAG.fled, DRAG.held)
++    if (v < DRAG.held + DRAG.jerk) return lerp(0.03, DRAG.slid[0], part(DRAG.held, DRAG.held + DRAG.jerk) ** 1.6)
++    if (v < DRAG.again) return DRAG.slid[0] - DRAG.claw[0] * (1 - (1 - part(DRAG.held + DRAG.jerk, DRAG.again)) ** 2)
++    if (v < DRAG.again + DRAG.jerk) return lerp(DRAG.slid[0] - DRAG.claw[0], DRAG.slid[1], part(DRAG.again, DRAG.again + DRAG.jerk) ** 1.6)
++    let at = DRAG.slid[1] - DRAG.claw[1] * (1 - (1 - part(DRAG.again + DRAG.jerk, DRAG.slips[0])) ** 2)
++    for (const from of DRAG.slips) at += DRAG.slip * part(from, from + DRAG.slipFor) ** 1.6 - DRAG.grip * (1 - (1 - part(from + DRAG.slipFor, from + 0.085)) ** 2)
++    return lerp(at, 1, part(DRAG.caught, LOST, u) ** 1.8)
++  }
++  // The scratches its hold leaves on the page, from the nip: each from where it held before a jerk, toward the mouth, and how dark it still is.
++  const scratches = (u: number): number[] => {
++    const far = { x: DRAG.far.x, y: DRAG.far.y }
++    const end = { x: -DRAG.tail.x, y: -DRAG.tail.y * DRAG.long }
++    const way = Math.hypot(end.x - far.x, end.y - far.y)
++    const out: number[] = []
++    ;[[DRAG.held, 0.03], [DRAG.again, DRAG.slid[0] - DRAG.claw[0]]].forEach(([at, from]) => {
++      const done = clamp((slipped(Math.min(u, at! + DRAG.jerk)) - from!) * way / DRAG.scratch.long, 0, 1)
++      const dark = u < at! ? 0 : 1 - clamp((u - at! - DRAG.jerk - 0.03) / DRAG.scratch.fade, 0, 1)
++      const to = from! + (done * DRAG.scratch.long) / way
++      out.push(lerp(far.x, end.x, from!), -lerp(far.y, end.y, from!), lerp(far.x, end.x, to), -lerp(far.y, end.y, to), dark)
++    })
++    return out
++  }
+   // The loss on the film's machine: the hands go to the nip with the sheet's end and let go, the arrow scrambles back, slips, catches itself and is dragged in tail first.
+   const dragged = (io: StepIo, hands: (hold: number) => void): void => {
+     const t = s.tug
+@@ -624,14 +654,16 @@ export function makeResume(host: ResumeHost): ResumeStage {
+       io.cursor.setArms(false)
+       jolt(JOLT.lost)
+     }
+-    const long = lerp(1, DRAG.long, smooth((u - DRAG.let) / (DRAG.fled - DRAG.let)))
++    const kick = (from: number): number => {
++      const k = u - from - DRAG.jerk
++      return u <= from ? 0 : k < 0 ? smooth((u - from) / DRAG.jerk) : Math.exp(-k / 0.035) * Math.cos((k * 2 * Math.PI) / 0.14)
++    }
++    const long = lerp(1, DRAG.long, smooth((u - DRAG.let) / (DRAG.fled - DRAG.let))) * (1 + DRAG.give * (kick(DRAG.held) + kick(DRAG.again)))
+     const end = { x: SLOT.cx - DRAG.tail.x, y: SLOT.cy - DRAG.tail.y * DRAG.long }
+     const yank = { x: lerp(f.x, end.x, DRAG.yank), y: lerp(f.y, end.y, DRAG.yank) }
+     const far = { x: SLOT.cx + DRAG.far.x, y: SLOT.cy + DRAG.far.y }
+     const part = (from: number, to: number): number => clamp((u - from) / (to - from), 0, 1)
+-    // The share of the way from `far` to the mouth it has lost.
+     const shake = (Math.round(u * 60) % 2 ? 1 : -1) * DRAG.shake
+-    let lost = 0
+     let x = 0
+     let y = 0
+     if (u < DRAG.let) {
+@@ -643,22 +675,23 @@ export function makeResume(host: ResumeHost): ResumeStage {
+       x = lerp(yank.x, far.x, k)
+       y = lerp(yank.y, far.y, k)
+     } else {
+-      if (u < DRAG.held) lost = 0.03 * part(DRAG.fled, DRAG.held)
+-      else if (u < DRAG.held + DRAG.jerk) lost = lerp(0.03, DRAG.slid[0], part(DRAG.held, DRAG.held + DRAG.jerk) ** 1.6)
+-      else if (u < DRAG.again) lost = DRAG.slid[0] - DRAG.claw[0] * (1 - (1 - part(DRAG.held + DRAG.jerk, DRAG.again)) ** 2)
+-      else if (u < DRAG.again + DRAG.jerk) lost = lerp(DRAG.slid[0] - DRAG.claw[0], DRAG.slid[1], part(DRAG.again, DRAG.again + DRAG.jerk) ** 1.6)
+-      else if (u < DRAG.caught) lost = DRAG.slid[1] - DRAG.claw[1] * (1 - (1 - part(DRAG.again + DRAG.jerk, DRAG.caught)) ** 2)
+-      else lost = lerp(DRAG.slid[1] - DRAG.claw[1], 1, part(DRAG.caught, LOST) ** 1.8)
++      const lost = slipped(u)
+       const still = u < DRAG.caught ? 1 : 1 - part(DRAG.caught, LOST)
+       x = lerp(far.x, end.x, lost) + shake * still
+       y = lerp(far.y, end.y, lost) - shake * 0.5 * still
+     }
+-    // Its tail to the mouth: the turn that lays its length on the line from its tip to the nip.
+-    const turn = DRAG.axis - Math.atan2(SLOT.cx - x, SLOT.cy - y)
+-    const writhe = DRAG.writhe * Math.sin(u * 2 * Math.PI * DRAG.hz) * smooth((u - DRAG.let) / 0.1)
++    // Its tail to the mouth: the turn that lays its length on the line from its tip to the nip. Once the pull has it, it writhes about its tail, which the pull holds, so that its head thrashes.
++    const aim = Math.atan2(SLOT.cx - x, SLOT.cy - y)
++    const writhe = DRAG.writhe * (1 + DRAG.wild * smooth((u - DRAG.again - DRAG.jerk) / 0.06)) * Math.sin(u * 2 * Math.PI * DRAG.hz) * smooth((u - DRAG.let) / 0.1)
++    const held = smooth((u - DRAG.fled) / 0.08) * (u < DRAG.caught ? 1 : 1 - part(DRAG.caught, LOST))
++    const reach = Math.hypot(DRAG.tail.x, DRAG.tail.y) * long
++    x = lerp(x, x + reach * (Math.sin(aim) - Math.sin(aim - writhe)), held)
++    y = lerp(y, y + reach * (Math.cos(aim) - Math.cos(aim - writhe)), held)
++    const turn = DRAG.axis - aim
+     io.cursor.strike(lerp(io.cursor.pose().lean, turn, smooth(u / DRAG.let)) + writhe, io.dt * 2)
+     const north = SLOT.cy - (y + DRAG.tail.y * long)
+     io.cursor.place(x, y, lerp(DRAG.high, DRAG.low, smooth((north - 4) / 66)))
++    s.tip = { x, y }
+     if (u >= DRAG.let) io.cursor.press(long, io.dt * 2)
+     if (u >= LOST) {
+       const p = io.cursor.pose()
+@@ -692,7 +725,6 @@ export function makeResume(host: ResumeHost): ResumeStage {
+       io.cursor.place(PILE.x, PILE.y, M.dish.floor + 0.4)
+       io.cursor.hurt('reassembled', SHRED.zipSeconds)
+       io.emit('strips-zip', PILE.x + BODY.x, PILE.y + BODY.y, false)
+-      act(io, 'exhausted')
+     }
+     if (crossed(SHRED.zip + SHREDS.whole * SHRED.zipSeconds)) io.cursor.setOnPage(true)
+     if (crossed(SHRED.end)) {
+@@ -836,7 +868,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
+   const drafts = (out: DrawList): void => {
+     const u = s.phase === 'tug' && s.lost >= 0 ? s.lost : s.phase === 'shredded' ? LOST + s.shred : -1
+     if (u < DRAFT.from || u > LOST + SHRED.gone + 0.12) return
+-    out.push({ id: 'shredder-air', part: 'shredder', kind: 'box', x: SLOT.cx, y: SLOT.cy, w: 1, h: 1, z0: 0, z1: 1, tone: 'paper', v: [SLOT.cx, SLOT.cy, u - DRAFT.from, LOST + SHRED.gone - DRAFT.from, pulled(u), s.seed, s.phase === 'shredded' ? s.shred : -1, SHRED.gone, (pulled(u) - pulled(u - 1 / 60)) * 60] })
++    out.push({ id: 'shredder-air', part: 'shredder', kind: 'box', x: SLOT.cx, y: SLOT.cy, w: 1, h: 1, z0: 0, z1: 1, tone: 'paper', v: [SLOT.cx, SLOT.cy, u - DRAFT.from, LOST + SHRED.gone - DRAFT.from, pulled(u), s.seed, s.phase === 'shredded' ? s.shred : -1, SHRED.gone, (pulled(u) - pulled(u - 1 / 60)) * 60, s.phase === 'tug' ? s.tip.x - SLOT.cx : 9999, s.phase === 'tug' ? SLOT.cy - s.tip.y : 9999, DRAG.tail.y * DRAG.long, DRAG.scratch.apart, ...scratches(u)] })
+   }
+ 
+   const strips = (out: DrawList): void => {
+@@ -951,10 +983,10 @@ export function makeResume(host: ResumeHost): ResumeStage {
+       const jaw = film ? FILM_JAW : JAW
+       s.spin += ((eating ? (s.phase === 'tug' && s.lost < 0 ? jaw.tug : jaw.shred) : 0) - s.spin) * Math.min(1, io.dt / jaw.lag)
+       s.turn += s.spin * io.dt
+-      const slotOpen = (s.phase === 'resume' && (s.paper.feed >= 0 || s.flow.at === 'wind')) || s.phase === 'tug' || s.phase === 'shredded' || (s.phase === 'received' && s.phaseTime < TIDY && !s.skipped)
++      const slotOpen = (s.phase === 'resume' && (s.paper.feed >= 0 || s.flow.at === 'wind')) || s.phase === 'tug' || s.phase === 'shredded' || (s.phase === 'received' && s.phaseTime < (look ? REAL.tidy : TIDY) && !s.skipped)
+       const down = look ? 0 : SHUT.down
+       if (slotOpen || s.slot > down) {
+-        s.slot = clamp(s.slot + (slotOpen ? io.dt / 0.25 : -io.dt / SHUT.seconds), slotOpen ? 0 : down, 1)
++        s.slot = clamp(s.slot + (slotOpen ? io.dt / (look ? STANDS.up : 0.25) : -io.dt / (look ? STANDS.down : SHUT.seconds)), slotOpen ? 0 : down, 1)
+         s.shut = 0
+       } else if (s.slot > 0 && s.slot < down) {
+         s.slot = Math.max(0, s.slot - io.dt / SHUT.seconds)
+@@ -1027,7 +1059,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
+     draw(out: DrawList) {
+       if (!s.received) for (const [i, g] of glyph.entries()) out.push({ id: `resume-glyph-${i}`, part: 'shell', kind: 'box', x: g.x, y: g.y + joltNow() * JOLT.panel, w: g.w, h: g.h, z0: heights.card, z1: heights.card + 0.4, r: 1.5, rot: g.rot, tone: 'ink' })
+       if (s.slot > 0) {
+-        const open = smooth(s.slot)
++        const open = look ? s.slot : smooth(s.slot)
+         const rate = s.phase === 'tug' ? s.tug.rate : s.phase === 'shredded' && s.shred < SHRED.pile ? 1 / TIMES.lost : 0
+         const thrown = joltNow()
+         const slot = look ? machineShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate]) : slotShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate])
+diff --git a/src/pages/step1/resume/script.ts b/src/pages/step1/resume/script.ts
+index ef2cc4bb..43f77331 100644
+--- a/src/pages/step1/resume/script.ts
++++ b/src/pages/step1/resume/script.ts
+@@ -9,13 +9,13 @@ import { browseBox, FILM_SLOT, HALF_X, landing, PAPER, PAPER_REST, SLOT as SITE_
+ // How much later than before change note 002 the film's bite and all that follows it come, in seconds: the room the beats before the bite take, with the slower start of change note 012. The tug keeps its shape and its length.
+ export const LATE = 2.6
+ // How long the film holds on "Resume received" before the page turns, in seconds: the room the narrator's line on that message takes. The unit ends half a second after the turn starts.
+-export const HOLD = 4.87
++export const HOLD = 5.47
+ const TURN = config.film.units.find((u) => u.id === 'step1')!.seconds - 0.5
+ 
+ // Seconds of the stage: the sheet's slide in, the bite, the tug in the film, and how long the arrow stays lost, live and in the film.
+ export const RESUME_TIMES = { paperSlide: 0.42, bite: 0.4, tugFilm: 4.52, lost: 0.3, lostFilm: 1.1 }
+-// Change note 012, items 14, 16 and 17, in the film (film mode, so the cut list has the frames the picture has; the live site has none of it): the arrow is dragged to the mouth over `lostFilm` seconds and goes through the cutters in `through`, its strips coming out below in the same frames; they lie `lie` seconds before they gather. The arrow comes back whole in the tray, `off` px north of where it used to, and drags itself as far as it used to.
+-export const REAL = { through: 0.5, lie: 0.4, off: 50 }
++// Change note 012, items 14, 16 and 17, in the film (film mode, so the cut list has the frames the picture has; the live site has none of it): the arrow is dragged to the mouth over `lostFilm` seconds and goes through the cutters in `through`, its strips coming out below in the same frames; they lie `lie` seconds before they gather, which takes `gather`. The arrow comes back whole in the tray, `off` px north of where it used to, and drags itself as far as it used to; the machine stays up `tidy` seconds after the message, until the arrow is off its tray.
++export const REAL = { through: 0.5, lie: 0.14, off: 50, gather: 0.38, tidy: 1.2 }
+ // The beats before the bite, in seconds, in the film and on the live site, where the visitor sets the pace and each beat takes the room it needs: how long Browse stays down, the folder's way up and down, the file lit before the sheet leaves, the sheet's flight to the drop zone, how long it lies there, and the wind. The machine and its plate are up `machine` into the wind. `wait` is how long an idle visitor's folder stands open before the page picks the file itself.
+ export const FLOW = {
+   film: { press: 0.1, pop: 0.25, shut: 0.25, lit: 0.12, fly: 0.45, lie: 0.25, wind: 0.8 },
+@@ -52,8 +52,8 @@ export const HOOD = SITE.HOOD
+ export const FRINGE = { from: 0.12, step: 0.03, rate: 1.2, most: 0.34 }
+ export const PILE = SITE.PILE
+ export const SHRED = { in: 0.3, gone: 0.46, strips: 0.12, pile: 0.64, pileSeconds: 1.14, empty: 1.56, emptySeconds: 0.75, hold: 0.3, zip: 1.78, zipSeconds: 1.0, end: 2.8 }
+-// The film's: the form is wiped from the moment the strips gather, so the arrow stands whole before "Resume received" does, and that stands where the narrator's line on it starts. The message has to come before `end`, where this stage is over.
+-export const FILM_SHRED: typeof SHRED = { in: 0.1, gone: REAL.through, strips: 0, pile: 0, pileSeconds: REAL.through + REAL.lie, empty: REAL.through + REAL.lie, emptySeconds: 0.62, hold: 0.36, zip: REAL.through + REAL.lie, zipSeconds: 1.0, end: REAL.through + REAL.lie + 1.02 }
++// The film's: the strips gather as soon as they lie, so the arrow is whole while the camera is still at the machine; it stands whole and held until "Resume received" does, and that has to come before `end`, where this stage is over.
++export const FILM_SHRED: typeof SHRED = { in: 0.1, gone: REAL.through, strips: 0, pile: 0, pileSeconds: REAL.through + REAL.lie, empty: REAL.through + 0.1, emptySeconds: 0.46, hold: 0.22, zip: REAL.through + REAL.lie, zipSeconds: REAL.gather, end: REAL.through + 0.8 }
+ export const shredFor = (film: boolean): typeof SHRED => (film ? FILM_SHRED : SHRED)
+ export const TRUDGE = { x: 96, y: 84, first: [0.42, 0.62] as [number, number], share: 0.42, second: [0.8, 1.02] as [number, number] }
+ export const END = { sag: 0.03 }
+@@ -190,8 +190,8 @@ const tugFrame = (): { x: number; y: number; w: number; h: number } => {
+   const f = FILM.FRAME
+   return { x: Math.min(TUG_EDGE - f.w, f.mid - f.w / 2), y: f.top, w: f.w, h: (f.w * 9) / 16 }
+ }
+-// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved.
+-export const CAMERA = { in: [21.38, 22.3] as [number, number], key: 24.125, out: [28.9, 29.5] as [number, number] }
++// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved. It starts out when the arrow is whole again.
++export const CAMERA = { in: [21.38, 22.3] as [number, number], key: 24.125, out: [29.14, 29.74] as [number, number] }
+ const glide = (t: number): number => {
+   const u = Math.min(1, Math.max(0, t))
+   return u * u * u * (u * (u * 6 - 15) + 10)

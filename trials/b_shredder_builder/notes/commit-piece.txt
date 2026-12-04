@@ -1,0 +1,18 @@
+Film only, behind CINE.on and switched OFF: the last pull in three stages, the splinters, the flung and the catching hand, the flare dying, as the sheet critic took them at draft
+
+Nothing changes in the film or on the site as committed: CINE.on, DRAG_LONG.on and DRAG_LONG.count.on (src/pages/step1/resume/script.ts) and ANSWER.on (src/pages/step1/real/machine.ts) stay false, and no switch is added. With them off, 20 frames of the film (2440 to 3030), drawn at the draft tier, are the same files as on a4eee659.
+
+What the trial holds once the four are on, each taken at draft as a step by the sheet critic on December 2 (sheets AX-1 to AX-6):
+- the lens holds on the mouth to frame 2916 and rests by 2940, inside the beat, no frame added beyond the 72 of DRAG_LONG;
+- the mouth lit from inside, and the east hand keeps its hold through blows 2 and 3;
+- the last pull (2901 to 2911) in three stages: a third of him and held by his arms, two thirds, the last of him, gone; from 2901 he is plain enamel;
+- the tray under the mouth fills with his strips;
+- the splinters of the last pull: no shadow of any of them on the lid, and near his point no curl larger than half of it (AX-5b);
+- on blow 2 the west hand is torn off, trails behind its wrist with the fingers together and catches again lower; no spread hand;
+- the flare of the mouth dies after the last pull, full to 2912 and out by 2921.
+
+Not in it: the drops of sweat (parked by the Builder's word); anything under src/cursor. With the switches on it needs the acting helper's arms.elbow (its twin patch) to compile its elbows into the arms, and its tug pose for the paper tug to look as on the sheets.
+
+Checks, switches off: tsc clean. The 45 test files of step 1, this scene and the polish files: 297 pass, 4 fail, 33 are skipped, and the same four names fail with the same count on a4eee659 itself (tests/polish-keys2.test.ts, "holds the same events at the same frames in the film as the cut list keeps for step 1"; tests/step1-script.test.ts, "hangs strips of paper under the hood from the first bite, never draws one back in, and frames them at the key picture", "keeps the cursor, the hands and the slot well inside the frame all through the tug", "moves straight in to one frame 590 px of page wide left of the field column, stands dead still there from before the first bite to the pile, and moves straight out"). No test is changed and none goes from green to red.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>

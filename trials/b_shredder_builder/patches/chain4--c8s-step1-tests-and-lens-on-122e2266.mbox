@@ -1,0 +1,548 @@
+From 62bb8f8e0ed409215d00afb3cdbbe5d70e7147dc Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 09:05:36 +0000
+Subject: [PATCH 1/4] Film only: new tests that hold the tug, the pile and the
+ strips of change note 012
+
+Each new file names the item of note 012 it follows and the kept test it stands in for. The kept tests are untouched.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step1/real/shreds.ts           |   4 +-
+ tests/c8s-step1-pile.test.ts             |  63 +++++++++
+ tests/c8s-step1-strips-real-time.test.ts | 165 +++++++++++++++++++++++
+ tests/c8s-step1-tug-poses.test.ts        |  56 ++++++++
+ 4 files changed, 286 insertions(+), 2 deletions(-)
+ create mode 100644 tests/c8s-step1-pile.test.ts
+ create mode 100644 tests/c8s-step1-strips-real-time.test.ts
+ create mode 100644 tests/c8s-step1-tug-poses.test.ts
+
+diff --git a/src/pages/step1/real/shreds.ts b/src/pages/step1/real/shreds.ts
+index 660ab5fd..0e05877f 100644
+--- a/src/pages/step1/real/shreds.ts
++++ b/src/pages/step1/real/shreds.ts
+@@ -80,7 +80,7 @@ function lying(i: number, seed: number): StripPose {
+ }
+ 
+ // v: the place of the tip of the whole arrow these strips make, the seconds since its tail met the cutters, the seconds it takes to go through, the second the strips begin to gather and how long that takes.
+-function strips(v: number[]): StripPose[] {
++export function shredStrips(v: number[]): StripPose[] {
+   const [x, y, t, through, zip, zipFor] = v as [number, number, number, number, number, number]
+   const seed = config.seed + 77
+   const lip = y - (FILM_SLOT.cy - M.cover.south)
+@@ -149,7 +149,7 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+     tip.position.set(0, 0, 0)
+     tip.rotation.set(0, 0, 0)
+     twin.body.root.rotation.set(0, 0, FEED.turn * hung)
+-    const pose = restPose(v[0]!, v[1]!, { acting: 'nervous', damage: ['shredded'], strips: strips(v) })
++    const pose = restPose(v[0]!, v[1]!, { acting: 'nervous', damage: ['shredded'], strips: shredStrips(v) })
+     twin.body.apply(lookOf(pose, ctx.time).body)
+     return
+   }
+diff --git a/tests/c8s-step1-pile.test.ts b/tests/c8s-step1-pile.test.ts
+new file mode 100644
+index 00000000..b6dc0ea2
+--- /dev/null
++++ b/tests/c8s-step1-pile.test.ts
+@@ -0,0 +1,63 @@
++import { describe, expect, it } from 'vitest'
++import { setFilmFrame } from '../src/boss/film/cues'
++import { stepHz, unitStart } from '../src/config'
++import { pages } from '../src/pages'
++import { FILM_SLOT } from '../src/pages/step1/layout'
++import { mouthFor } from '../src/pages/step1/resume/script'
++import { PILE as WAS } from '../src/pages/step1/script'
++import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
++import type { DrawList } from '../src/stage/types'
++
++// Change note 012, items 15 and 16, in the film: the arrow is cut in the machine and its strips lie in the machine's tray, not in a pile on the page.
++// Stands in for tests/polish-keys.test.ts, "draws no held key, no thrown light, and its pile where it lay": the held key and the thrown light are held as that test holds them, and the place of the pile is restated.
++const FIRST = Math.round(unitStart('step1') * 60)
++
++describe('change note 012: the film of step 1', () => {
++  it('draws no held key, no thrown light, and the strips of the arrow in the tray of the machine', () => {
++    const PILE = mouthFor(true).PILE
++    setFilmFrame(FIRST)
++    const s = new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver: new ScriptDriver(), film: filmOptions('step1') })
++    let tray = 0
++    let lay = 0
++    let struck = 0
++    try {
++      while (s.time < 32) {
++        for (let k = 0; k < stepHz / 60; k++) {
++          setFilmFrame(FIRST + (s.step + 1) * 60 / stepHz)
++          s.advance(1)
++        }
++        const list: DrawList = []
++        s.page.draw(list)
++        for (const x of list) {
++          if (x.id.startsWith('key-') && x.kind !== 'text' && x.v) expect(x.v.length).toBe(6)
++          if (/^scorch-9000\d$/.test(x.id)) {
++            expect(x.v!.length).toBe(3)
++            struck++
++          }
++          if (x.id === 'shredder-shreds') {
++            expect(s.page.gag()).toMatch(/^step1\.(tug|shredded)$/)
++            expect(x.x).toBeCloseTo(PILE.x, 5)
++            expect(x.y).toBeCloseTo(PILE.y, 5)
++            lay++
++          }
++        }
++        const c = s.cursor.pose()
++        expect(c.damage.includes('shredded')).toBe(false)
++        if (c.strips) {
++          expect(s.page.gag()).toBe('step1.shredded')
++          expect(c.damage).toEqual(['reassembled'])
++          expect(c.x).toBeCloseTo(PILE.x, 5)
++          expect(c.y).toBeCloseTo(PILE.y, 5)
++          tray++
++        }
++      }
++    } finally {
++      setFilmFrame(null)
++    }
++    expect(PILE).toEqual({ x: FILM_SLOT.cx - 20, y: FILM_SLOT.cy + 62 })
++    expect(PILE.y - WAS.y).toBeCloseTo(129, 5)
++    expect(lay).toBe(58)
++    expect(tray).toBe(23)
++    expect(struck).toBeGreaterThan(0)
++  })
++})
+diff --git a/tests/c8s-step1-strips-real-time.test.ts b/tests/c8s-step1-strips-real-time.test.ts
+new file mode 100644
+index 00000000..4ca4234b
+--- /dev/null
++++ b/tests/c8s-step1-strips-real-time.test.ts
+@@ -0,0 +1,165 @@
++import { beforeAll, describe, expect, it } from 'vitest'
++import type * as THREE from 'three'
++import { setFilmFrame } from '../src/boss/film/cues'
++import { stepHz, unitStart } from '../src/config'
++import { restPose } from '../src/cursor/body'
++import type { StripPose } from '../src/cursor/contract'
++import { lookOf } from '../src/cursor/look'
++import { makeBody } from '../src/cursor/model/body'
++import { pages } from '../src/pages'
++import { FEED, makeTwin, poseTwin, shredStrips } from '../src/pages/step1/real/shreds'
++import { mouthFor, REAL } from '../src/pages/step1/resume/script'
++import type { RealContext } from '../src/real/types'
++import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
++import type { DrawList, Shape } from '../src/stage/types'
++
++// Change note 012, item 16, in the film: the arrow is seen going through the cutters as it happens and its strips come out below in the same frames, with no wait.
++// Stands in for the film's case of the two tests of tests/polish-tug-strips.test.ts, "they show only once the arrow is shredded, and lie low under the hood on their first frame" and "each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall". The cases of the live site stay where they are.
++interface Cut { root: THREE.Object3D; apply(look: unknown): void; cut: THREE.Mesh; set: { strip: ArrayLike<number> } }
++
++// One row for each film frame of step 1: the frame, the beat, the arrow of the page, the arrow in the cutters and its strips as the machine draws them.
++interface Row { frame: number; gag: string; onPage: boolean; damage: string[]; carried: boolean; arrow: Shape | null; shreds: Shape | null }
++
++// For each frame the strips are drawn: the share of each strip's own length that is drawn, how far the highest drawn point stands over the lip of the cover, how many strips still name the lip, the highest strip that names it, the names every strip carries and the middle of each strip on the page.
++interface Out { frame: number; share: number[]; over: number; lip: number; high: number; keys: string; mid: [number, number][] }
++
++// Kept from tests/polish-tug-strips.test.ts as they are: the most of a strip drawn on its first frame, the most a drawn point may stand over the lip, the most a share may fall from one frame to the next, and the most page pixels the middle of a strip may go in one film frame.
++const KEPT = { first: 0.2, over: 0.001, back: 0.02, middle: 8 }
++
++// Restated for note 012. The kept test let a strip take 8 frames to be whole and named the lip for 8.25 frames, the strips being spat out after the arrow had gone. In real time a strip cannot be whole before the arrow that makes it is in.
++// The frames the arrow is drawn in the cutters and the frames its strips are drawn before the page has the arrow back; the frames from the first to the last strip whole and to no lip named; the most of a strip's length the strips may be behind the arrow, drawn share against share gone in; and how high a hanging strip may stand, which is under the film's hood.
++const REALTIME = { arrow: 32, strips: 58, whole: 26, free: 33, behind: 0.001, under: mouthFor(true).HOOD.z }
++
++const FIRST = Math.round(unitStart('step1') * 60)
++
++function film(): Row[] {
++  setFilmFrame(FIRST)
++  const s = new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver: new ScriptDriver(), film: filmOptions('step1') })
++  const rows: Row[] = []
++  try {
++    while (s.time < 32) {
++      for (let k = 0; k < stepHz / 60; k++) {
++        setFilmFrame(FIRST + ((s.step + 1) * 60) / stepHz)
++        s.advance(1)
++      }
++      const list: DrawList = []
++      s.page.draw(list)
++      const c = s.cursor.pose()
++      rows.push({ frame: FIRST + Math.round(s.time * 60), gag: s.page.gag() ?? '', onPage: c.onPage, damage: [...c.damage], carried: c.strips !== null, arrow: list.find((x) => x.id === 'shredder-arrow') ?? null, shreds: list.find((x) => x.id === 'shredder-shreds') ?? null })
++    }
++  } finally {
++    setFilmFrame(null)
++  }
++  return rows
++}
++
++function measure(rows: Row[]): Out[] {
++  const twin = makeTwin(true)
++  const drawn = (twin.userData.twin as { body: Cut }).body
++  const whole = makeBody!() as unknown as Cut
++  const span = (body: Cut, turn: number): { ends: [number, number][]; mid: [number, number][] } => {
++    const a = body.cut.geometry.getAttribute('position').array as Float32Array
++    const ends: [number, number][] = []
++    const sum: [number, number, number][] = []
++    for (let i = 0; i < a.length / 3; i++) {
++      const k = body.set.strip[i]!
++      const h = a[i * 3]! * Math.sin(turn) + a[i * 3 + 1]! * Math.cos(turn)
++      const e = ends[k] ?? (ends[k] = [Infinity, -Infinity])
++      e[0] = Math.min(e[0], h)
++      e[1] = Math.max(e[1], h)
++      const m = sum[k] ?? (sum[k] = [0, 0, 0])
++      m[0] += a[i * 3]! * Math.cos(turn) - a[i * 3 + 1]! * Math.sin(turn)
++      m[1] += h
++      m[2]++
++    }
++    return { ends, mid: sum.map((m) => [m[0] / m[2], m[1] / m[2]]) }
++  }
++  const out: Out[] = []
++  for (const r of rows) {
++    if (!r.shreds) continue
++    const v = r.shreds.v!
++    const poses: StripPose[] = shredStrips(v)
++    poseTwin(twin, r.shreds, { time: 0 } as RealContext)
++    const turn = drawn.root.rotation.z
++    whole.root.rotation.set(0, 0, turn)
++    whole.apply({ ...lookOf(restPose(v[0]!, v[1]!, { acting: 'nervous', damage: ['shredded'], strips: poses.map((p) => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, tilt: p.tilt })) }), 0).body })
++    const d = span(drawn, turn)
++    const w = span(whole, turn).ends
++    const named = poses.filter((p) => p.below !== undefined)
++    out.push({
++      frame: r.frame,
++      share: d.ends.map((e, k) => (e[1] - e[0]) / (w[k]![1] - w[k]![0])),
++      over: Math.max(...d.ends.map((e, k) => (poses[k]!.below === undefined ? -Infinity : e[1] - poses[k]!.below!))),
++      lip: named.length,
++      high: Math.max(-Infinity, ...named.map((p) => p.z)),
++      keys: [...new Set(poses.flatMap((p) => Object.keys(p)))].sort().join(' '),
++      mid: d.mid
++    })
++  }
++  return out
++}
++
++const inOf = (r: Row): number => {
++  const v = r.arrow!.v!
++  return Math.pow(Math.min(1, Math.max(0, (v[6]! - FEED.from) / (v[7]! - FEED.from))), 1.25)
++}
++const mean = (v: number[]): number => v.reduce((a, b) => a + b, 0) / v.length
++
++let rows: Row[] = []
++let outs: Out[] = []
++
++beforeAll(() => {
++  rows = film()
++  outs = measure(rows)
++})
++
++describe('change note 012, item 16: the strips of the shredded arrow in the film', () => {
++  it('show on the very frame the arrow is in the cutters, under the hood and behind the lip, and the page carries none until they gather', () => {
++    const arrow = rows.filter((r) => r.arrow)
++    const shreds = rows.filter((r) => r.shreds)
++    expect(arrow.length).toBe(REALTIME.arrow)
++    expect(shreds.length).toBe(REALTIME.strips)
++    expect(shreds[0]!.frame).toBe(arrow[0]!.frame)
++    const gone = rows.find((r) => !r.onPage)!
++    expect(arrow[0]!.frame).toBe(gone.frame)
++    for (const r of arrow) {
++      expect(r.onPage, `frame ${r.frame}`).toBe(false)
++      expect(r.carried, `frame ${r.frame}`).toBe(false)
++      expect(r.shreds, `frame ${r.frame}`).not.toBeNull()
++    }
++    expect((arrow[0]!.arrow!.v![7] as number)).toBe(REAL.through)
++    for (const r of rows) expect(r.damage.includes('shredded'), `frame ${r.frame}`).toBe(false)
++    const carried = rows.filter((r) => r.carried)
++    expect(carried.length).toBeGreaterThan(0)
++    for (const r of carried) {
++      expect(r.gag, `frame ${r.frame}`).toBe('step1.shredded')
++      expect(r.damage, `frame ${r.frame}`).toEqual(['reassembled'])
++      expect(r.frame, `frame ${r.frame}`).toBeGreaterThan(arrow[arrow.length - 1]!.frame)
++    }
++    const back = rows.find((r) => r.frame > gone.frame && r.onPage)!
++    expect(back.frame).toBe(shreds[shreds.length - 1]!.frame + 1)
++    expect(outs[0]!.lip).toBe(outs[0]!.share.length)
++    for (const o of outs.filter((x) => x.lip > 0)) expect(o.high, `frame ${o.frame}`).toBeLessThan(REALTIME.under)
++  })
++
++  it('come out from the lip of the cover as the arrow goes in, a fifth of each or less at first, never behind the arrow and whole by the frame it is in', () => {
++    const count = outs[0]!.share.length
++    console.log(`the film of step 1: strips first on frame ${outs[0]!.frame}; shares drawn on the first frame ${outs[0]!.share.map((v) => v.toFixed(2)).join(' ')}; ten frames on ${outs[10]!.share.map((v) => v.toFixed(2)).join(' ')}`)
++    expect(Math.max(...outs[0]!.share)).toBeLessThanOrEqual(KEPT.first)
++    expect(Math.max(...outs.map((o) => o.over))).toBeLessThan(KEPT.over)
++    for (let n = 1; n < outs.length; n++) for (let k = 0; k < count; k++) expect(outs[n]!.share[k]!, `frame ${outs[n]!.frame}, strip ${k}`).toBeGreaterThan(outs[n - 1]!.share[k]! - KEPT.back)
++    const middle = outs.slice(1).map((o, n) => Math.max(...o.mid.map((m, k) => Math.hypot(m[0] - outs[n]!.mid[k]![0], m[1] - outs[n]!.mid[k]![1]))))
++    console.log(`the film of step 1: STRIDE middle ${middle.map((v) => v.toFixed(1)).join(' ')}`)
++    expect(Math.max(...middle)).toBeLessThanOrEqual(KEPT.middle)
++    const whole = Array.from({ length: count }, (_, k) => outs.findIndex((o) => o.share[k]! > 0.999))
++    console.log(`the film of step 1: whole after ${whole.join(' ')} frames; no lip named after ${outs.findIndex((o) => o.lip === 0)} frames`)
++    expect(Math.max(...whole)).toBe(REALTIME.whole)
++    expect(outs.findIndex((o) => o.lip === 0)).toBe(REALTIME.free)
++    const arrow = rows.filter((r) => r.arrow)
++    const through = arrow.findIndex((r) => inOf(r) >= 1)
++    expect(through).toBe(Math.round(REAL.through * 60))
++    expect(Math.max(...whole)).toBeLessThanOrEqual(through)
++    arrow.forEach((r, n) => expect(inOf(r) - mean(outs[n]!.share), `frame ${r.frame}`).toBeLessThan(REALTIME.behind))
++    expect(outs[outs.length - 1]!.keys).toBe('rot tilt x y z')
++  })
++})
+diff --git a/tests/c8s-step1-tug-poses.test.ts b/tests/c8s-step1-tug-poses.test.ts
+new file mode 100644
+index 00000000..61aa86b9
+--- /dev/null
++++ b/tests/c8s-step1-tug-poses.test.ts
+@@ -0,0 +1,56 @@
++import crypto from 'node:crypto'
++import { beforeAll, describe, expect, it } from 'vitest'
++import { FILM_SLOT, SLOT } from '../src/pages/step1/layout'
++import { film, type FilmRow } from './polish-tug3-run'
++
++// Change note 012, items 15 and 17, in the film: the machine stands out of the page under the drop zone and the arrow pulls back harder.
++// Stands in for tests/polish-tug3.test.ts, "is as it was, and turns no more than the named degrees in a frame": that test's count of rows, count of strains and limit of the turn are kept as they are, and its hash of the old tug is restated on the new one.
++const HOLD = { film: 9.5, filmTug: 271 }
++
++// The first 12 letters of the sha1 of the frames, poses and events of the film's arrow from its grab to the frame before the slot takes it, MEASURED on 122e2266. On 7b4c3150 it was 6716d2638880.
++const FILM_POSES = '1fb50fcdc21e'
++
++// The row of the grab, counted from the first frame of step 1. On 7b4c3150 it was 1285: the slower start of item 14 puts it 66 frames later.
++const GRAB = 1351
++
++// The strains, as frames after the grab: where they were on 7b4c3150.
++const STRAINS = [34, 88, 142, 197, 251]
++
++// Where the arrow's tip stood on 7b4c3150, every 45th frame from the grab, MEASURED there. The arrow now stands as far from the film's mouth as it stood from the old one, within `near` px.
++const WAS: [number, number][] = [[763.141, 518.262], [756.576, 525.294], [746.342, 538.17], [738.776, 549.116], [746.853, 560.333], [780.204, 557.119], [788.553, 560.778]]
++const EVERY = 45
++const NEAR = 0.05
++
++const deg = (r: number): number => (r * 180) / Math.PI
++
++let shot: FilmRow[]
++
++beforeAll(() => {
++  shot = film()
++})
++
++describe('change note 012: the arrow in the tug of the film', () => {
++  it('is the tug of note 012, pose for pose, and turns no more than the named degrees in a frame', () => {
++    const grab = shot.findIndex((r) => r.events.includes('arms-out'))
++    expect(grab).toBe(GRAB)
++    const rows = shot.slice(grab, grab + HOLD.filmTug)
++    expect(rows.length).toBe(HOLD.filmTug)
++    expect(rows.map((r, n) => (r.events.includes('paper-strain') ? n : -1)).filter((n) => n >= 0)).toEqual(STRAINS)
++    for (let n = 1; n < rows.length; n++) {
++      const turn = Math.abs(deg(rows[n]!.pose.lean + rows[n]!.pose.spin) - deg(rows[n - 1]!.pose.lean + rows[n - 1]!.pose.spin))
++      expect(turn, `film frame ${rows[n]!.frame}`).toBeLessThanOrEqual(HOLD.film)
++    }
++    const sum = crypto.createHash('sha1').update(JSON.stringify(rows.map((r) => [r.frame, r.pose, r.events]))).digest('hex').slice(0, 12)
++    expect(sum).toBe(FILM_POSES)
++  })
++
++  it('stands as far from the mouth as it stood before the mouth was moved', () => {
++    const grab = shot.findIndex((r) => r.events.includes('arms-out'))
++    const moved = { x: FILM_SLOT.cx - SLOT.cx, y: FILM_SLOT.cy - SLOT.cy }
++    WAS.forEach(([x, y], k) => {
++      const p = shot[grab + k * EVERY]!.pose
++      expect(Math.abs(p.x - (x + moved.x)), `x, ${k * EVERY} frames after the grab`).toBeLessThanOrEqual(NEAR)
++      expect(Math.abs(p.y - (y + moved.y)), `y, ${k * EVERY} frames after the grab`).toBeLessThanOrEqual(NEAR)
++    })
++  })
++})
+-- 
+2.53.0
+
+
+From b235b229bb94bf65b5d2dc6c5a78258382622759 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 09:17:45 +0000
+Subject: [PATCH 2/4] Film only: the lens is home from the shredder before the
+ message shows
+
+It leaves when the arrow is whole again, as before, and takes 18 frames for the way home where it took 36: home on film frame 2906, the message on 2906.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step1/resume/script.ts | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/pages/step1/resume/script.ts b/src/pages/step1/resume/script.ts
+index 43f77331..260ca6d9 100644
+--- a/src/pages/step1/resume/script.ts
++++ b/src/pages/step1/resume/script.ts
+@@ -190,8 +190,8 @@ const tugFrame = (): { x: number; y: number; w: number; h: number } => {
+   const f = FILM.FRAME
+   return { x: Math.min(TUG_EDGE - f.w, f.mid - f.w / 2), y: f.top, w: f.w, h: (f.w * 9) / 16 }
+ }
+-// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved. It starts out when the arrow is whole again.
+-export const CAMERA = { in: [21.38, 22.3] as [number, number], key: 24.125, out: [29.14, 29.74] as [number, number] }
++// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved. It starts out when the arrow is whole again and is home before the message shows.
++export const CAMERA = { in: [21.38, 22.3] as [number, number], key: 24.125, out: [29.13, 29.43] as [number, number] }
+ const glide = (t: number): number => {
+   const u = Math.min(1, Math.max(0, t))
+   return u * u * u * (u * (u * 6 - 15) + 10)
+-- 
+2.53.0
+
+
+From 81c19af07d2794c3a69bfc405362eb42a8d77fc1 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 09:17:45 +0000
+Subject: [PATCH 3/4] Film only: the frame of the tug is 676 px of page wide,
+ where it was 700
+
+tests/step1-script.test.ts holds the frame under 680 px of page.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step1/resume/script.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/pages/step1/resume/script.ts b/src/pages/step1/resume/script.ts
+index 260ca6d9..30c8c2c3 100644
+--- a/src/pages/step1/resume/script.ts
++++ b/src/pages/step1/resume/script.ts
+@@ -41,7 +41,7 @@ const mouthOf = (slot: Mouth['SLOT'], film: boolean): Mouth => ({
+   BITE: { x: slot.cx - PAPER.w / 2, y: slot.cy - PAPER.h + 11, jerk: 9, settle: 0.5, snap: 0.72 },
+   HOOD: film ? { y: slot.cy + 46, z: 9 } : { y: slot.cy + 17, z: 26 },
+   PILE: film ? { x: slot.cx - 20, y: slot.cy + 62 } : { x: slot.cx - 20, y: slot.cy + 60 },
+-  FRAME: film ? { w: 700, mid: slot.cx, top: slot.cy - 200 } : { w: 620, mid: slot.cx + 4, top: slot.cy - 205 }
++  FRAME: film ? { w: 676, mid: slot.cx, top: slot.cy - 200 } : { w: 620, mid: slot.cx + 4, top: slot.cy - 205 }
+ })
+ const SITE = mouthOf(SITE_SLOT, false)
+ const FILM = mouthOf(FILM_SLOT, true)
+-- 
+2.53.0
+
+
+From 9be972f62df8fcc8be2601ecdccd3a0c186ee1a5 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 09:21:01 +0000
+Subject: [PATCH 4/4] Film only: new tests for the tug and the drag of change
+ note 012, and the list of the kept tests the new ones stand in for
+
+The kept tests are untouched. Each is named here word for word with the new test that stands in for it, so the swap can be read later. A kept test is switched off in place only by the wiring helper, one for one, once its new test passes.
+
+PINS of the picture of before note 012, each restated in a new test:
+
+1. Kept: tests/polish-keys.test.ts, "polish keys: the film of step 1 is left as it was > draws no held key, no thrown light, and its pile where it lay"
+   New: tests/c8s-step1-pile.test.ts, "change note 012: the film of step 1 > draws no held key, no thrown light, and the strips of the arrow in the tray of the machine"
+
+2. Kept: tests/polish-tug-strips.test.ts, "polish tug: the strips of the shredded arrow come out of the mouth > the film of step 1: they show only once the arrow is shredded, and lie low under the hood on their first frame"
+   New: tests/c8s-step1-strips-real-time.test.ts, "change note 012, item 16: the strips of the shredded arrow in the film > show on the very frame the arrow is in the cutters, under the hood and behind the lip, and the page carries none until they gather"
+
+3. Kept: tests/polish-tug-strips.test.ts, "polish tug: the strips of the shredded arrow come out of the mouth > the film of step 1: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall"
+   New: tests/c8s-step1-strips-real-time.test.ts, "change note 012, item 16: the strips of the shredded arrow in the film > come out from the lip of the cover as the arrow goes in, a fifth of each or less at first, never behind the arrow and whole by the frame it is in"
+   The two cases of the live site in that kept file pass and stay.
+
+4. Kept: tests/polish-tug3.test.ts, "the arrow in the tug of the film > is as it was, and turns no more than the named degrees in a frame"
+   New: tests/c8s-step1-tug-poses.test.ts, "change note 012: the arrow in the tug of the film > is the tug of note 012, pose for pose, and turns no more than the named degrees in a frame" and "stands as far from the mouth as it stood before the mouth was moved"
+
+A RULE whose steps now reach into the drag, restated in two:
+
+5. Kept: tests/step1.test.ts, "the fixes after round 2 of the blockout > fights the tug in every second: paper left, the place of the cursor and the stretch of the arms all change"
+   New: tests/c8s-step1-tug-seconds.test.ts, "change note 012, item 17: the tug and the drag of the film > fights the tug in every second of the tug: paper left, the place of the cursor and the stretch of the arms all change" and "is dragged to the mouth in every second of the drag, its tail on the nip when the cutters take it"
+
+RULES kept as written, not replaced:
+
+6. tests/step1-script.test.ts, "step 1: the script of the film > keeps the cursor, the hands and the slot well inside the frame all through the tug"
+7. tests/step1-script.test.ts, "step 1: the script of the film > hangs strips of paper under the hood from the first bite, never draws one back in, and frames them at the key picture"
+8. tests/step1.test.ts, "the hold after the shredder > lands the reset at least 1.4 s before the page turns, seen front-on from home all the while"
+9. tests/step1-script.test.ts, "step 1: the script of the film > moves straight in to one frame 590 px of page wide left of the field column, stands dead still there from before the first bite to the pile, and moves straight out"
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ tests/c8s-step1-tug-seconds.test.ts | 89 +++++++++++++++++++++++++++++
+ 1 file changed, 89 insertions(+)
+ create mode 100644 tests/c8s-step1-tug-seconds.test.ts
+
+diff --git a/tests/c8s-step1-tug-seconds.test.ts b/tests/c8s-step1-tug-seconds.test.ts
+new file mode 100644
+index 00000000..c296731f
+--- /dev/null
++++ b/tests/c8s-step1-tug-seconds.test.ts
+@@ -0,0 +1,89 @@
++import { beforeAll, describe, expect, it } from 'vitest'
++import { stepHz, unitStart } from '../src/config'
++import { UNIT } from '../src/cursor/contract'
++import { pages } from '../src/pages'
++import { FILM_SLOT } from '../src/pages/step1/layout'
++import { FEED } from '../src/pages/step1/real/shreds'
++import { RESUME_TIMES } from '../src/pages/step1/resume/script'
++import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
++
++// Change note 012, item 17, in the film: after the sheet is gone the arrow is dragged to the mouth for 1.1 s before the cutters have it.
++// The two tests here stand in for tests/step1.test.ts, "fights the tug in every second: paper left, the place of the cursor and the stretch of the arms all change". That test reads every step the page calls the tug; with note 012 those steps reach into the drag, where no paper is left to change.
++// The first holds the kept test's figures, as they are, on the tug itself. The second holds the drag to figures of its own kind.
++
++// Kept from tests/step1.test.ts as they are: in every second of the tug the paper left changes by more than `paper`, the arrow's place by more than `place` px and the stretch of the arms by more than `arms` px; the paper is won back at least `backs` times; and the steps the page calls the tug are more than `seconds` seconds.
++const KEPT = { paper: 0.08, place: 5, arms: 12, backs: 4, seconds: 5 }
++
++// The drag. In every second of it the arrow ends more than `place` px from where it began, MEASURED on 62bb8f8e as 21.6 px at the least. The end of its tail is within `near` px of the nip on film frame `frame` and within `last` px on the last step of the drag, MEASURED as 14.2 px and 8.9 px; on the next step the cutters have it.
++const DRAG = { place: 18, frame: 2828, near: 16, last: 10 }
++
++interface Row { step: number; amount: number; x: number; y: number; arm: number; tail: number }
++
++const FIRST = Math.round(unitStart('step1') * 60)
++const frameOf = (step: number): number => FIRST + (step * 60) / stepHz
++
++let tug: Row[] = []
++let drag: Row[] = []
++let after = ''
++
++beforeAll(() => {
++  const s = new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver: new ScriptDriver(), film: filmOptions('step1') })
++  for (let i = 0; i < 32 * stepHz; i++) {
++    s.advance(1)
++    const st = (s.page.save() as { resume: { phase: string; lost: number; tug: { amount: number; reach: number } } }).resume
++    if (st.phase !== 'tug') {
++      if (drag.length && !after) after = st.phase
++      continue
++    }
++    const c = s.cursor.pose()
++    const turn = -c.lean - c.spin
++    const tx = FEED.tail[0] * UNIT
++    const ty = -FEED.tail[1] * UNIT * c.squash
++    const tail = Math.hypot(c.x + tx * Math.cos(turn) - ty * Math.sin(turn) - FILM_SLOT.cx, c.y - (tx * Math.sin(turn) + ty * Math.cos(turn)) - (FILM_SLOT.cy + FEED.through.y))
++    ;(st.lost < 0 ? tug : drag).push({ step: i + 1, amount: st.tug.amount, x: s.cursor.x, y: s.cursor.y, arm: st.tug.reach, tail })
++  }
++})
++
++describe('change note 012, item 17: the tug and the drag of the film', () => {
++  it('fights the tug in every second of the tug: paper left, the place of the cursor and the stretch of the arms all change', () => {
++    const second = stepHz
++    expect(tug.length).toBe(Math.round(RESUME_TIMES.tugFilm * stepHz))
++    expect(tug.length + drag.length).toBeGreaterThan(KEPT.seconds * second)
++    for (let i = 0; i + second < tug.length; i += 6) {
++      const p = tug[i]!
++      const q = tug[i + second]!
++      expect(q.amount - p.amount, `paper ${i}`).toBeGreaterThan(KEPT.paper)
++      expect(Math.hypot(q.x - p.x, q.y - p.y), `cursor ${i}`).toBeGreaterThan(KEPT.place)
++    }
++    for (let i = 0; i + second < tug.length; i += 6) {
++      const span = tug.slice(i, i + second).map((r) => r.arm)
++      expect(Math.max(...span) - Math.min(...span), `arms ${i}`).toBeGreaterThan(KEPT.arms)
++    }
++    let backs = 0
++    for (let i = 1; i < tug.length; i++) if (tug[i]!.amount < tug[i - 1]!.amount && tug[i - 1]!.amount >= (tug[i - 2]?.amount ?? 0)) backs++
++    expect(backs).toBeGreaterThanOrEqual(KEPT.backs)
++  })
++
++  it('is dragged to the mouth in every second of the drag, its tail on the nip when the cutters take it', () => {
++    const second = stepHz
++    expect(drag.length).toBe(Math.round(RESUME_TIMES.lostFilm * stepHz) + 1)
++    expect(drag[0]!.step).toBe(tug[tug.length - 1]!.step + 1)
++    let place = Infinity
++    let path = Infinity
++    for (let i = 0; i + second < drag.length; i++) {
++      const p = drag[i]!
++      const q = drag[i + second]!
++      place = Math.min(place, Math.hypot(q.x - p.x, q.y - p.y))
++      let went = 0
++      for (let n = i + 1; n <= i + second; n++) went += Math.hypot(drag[n]!.x - drag[n - 1]!.x, drag[n]!.y - drag[n - 1]!.y)
++      path = Math.min(path, went)
++    }
++    const on = drag.find((r) => frameOf(r.step) === DRAG.frame)!
++    const last = drag[drag.length - 1]!
++    console.log(`the drag: ${drag.length} steps, film frames ${frameOf(drag[0]!.step).toFixed(2)} to ${frameOf(last.step).toFixed(2)}; in a second the arrow ends ${place.toFixed(1)} px away at the least and travels ${path.toFixed(0)} px at the least; its tail ${on.tail.toFixed(1)} px from the nip on frame ${DRAG.frame}, ${last.tail.toFixed(1)} px on the last step; then the page is in ${after}`)
++    expect(place).toBeGreaterThan(DRAG.place)
++    expect(on.tail).toBeLessThan(DRAG.near)
++    expect(last.tail).toBeLessThan(DRAG.last)
++    expect(after).toBe('shredded')
++  })
++})
+-- 
+2.53.0
+

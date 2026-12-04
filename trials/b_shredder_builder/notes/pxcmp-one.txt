@@ -1,0 +1,19 @@
+frame-001700-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002440-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002492-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002552-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002700-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002766-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002800-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002826-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002835-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002850-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002870-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002900-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002910-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002960-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-003190-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-003215-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-003234-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+FILES 17 only in A 0 only in B 0 TOTAL px differing 0 files with the same md5 17
+EXIT pxcmp tip against piece, switches off, both with email=one, 17 frames 0 Thu Dec  3 04:45:37 UTC 2026

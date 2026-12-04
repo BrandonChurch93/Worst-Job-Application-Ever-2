@@ -1,0 +1,34 @@
+Film only, behind CINE.on and switched OFF: the lens of the fight and the drag into the cutters, as a trial
+
+One switch, `CINE.on` in src/pages/step1/resume/script.ts, and it is false. With it off the film is the film of the commit before this one, pixel for pixel: sixteen frames drawn at draft before and after (2440, 2492, 2552, 2700, 2766, 2780, 2795, 2800, 2812, 2826, 2835, 2850, 2870, 2890, 2900, 2910), not one pixel different. The live site reads none of it, switch on or off: every part asks for the film's path as well as the switch.
+
+The switch is not to be turned on in a film without the Builder's word. It is committed so that the work stands in one place.
+
+BEHIND THE SWITCH, taken at draft by the critic as steps on December 2 (9:10 and 9:26 AM Mountain Time), not yet by the Builder for the film:
+- The lens. One eased move in through the wind (frames 2419 to 2490) to a near view of the mouth from the south; a near view at the bite (2491) and the held view of the tug (2512 to 2524); the view from the side of the arrow (2533 to 2579) with the word Resume whole; the knock at the loss (2763 to 2765) and the glide after the arrow (to 2784, to 2798); the two-frame knock into the view of the drag (2798 to 2800), where SHREDDER comes into the picture once; the lens home by 2858.
+- In that move in, the top edge of the frame passes over two lines of the drop area, "Drag and drop your resume here" and "Browse files": each stands cut by the edge for five frames in a row (counted at draft on every frame of 2461 to 2465 and of 2476 to 2482). The Builder's bound for a word cut inside a move is four frames; by his word of 9:48 AM Mountain Time on December 2 it is five for these two words in this move, and nowhere else.
+- The drag, version 19 (2790 to 2829, the same frames as before, none added and none from 2830 on moved). Two jerks, then two blows of the cutters that take the arrow's tail into the cut, and after each blow a tooth every four frames: the depth only grows (12, 14.5, 17, 28, 30.5, 33 and 36 page px of its 74), the arrow never comes back up, the mouth lurches and glows on each tooth, and the arrow keeps its sweat until it is through.
+
+BEHIND THE SAME SWITCH BUT NOT TAKEN. These ride here only because one switch carries the whole trial; none is to be shown as taken, and none is to be switched on by itself:
+- the soft start of the bite (the sheet's first frames in the cutters; the critic found no comb in it, and has not taken it as a part);
+- the strained sheet in the tug (the trial named S);
+- the framings of the hauls (the trial named W: the whips at 2525, 2579, 2633, 2688 and 2742 and the drift between them);
+- the shavings the teeth throw off the arrow (not taken as a look);
+- the view from the side on 2551 to 2563 as a look.
+
+NOT IN THIS COMMIT: the acting helper's files under src/cursor (the arms, the hands, the sweat beads).
+
+THE KEPT TESTS, untouched, named as in the note of 9be972f6:
+1. tests/polish-keys.test.ts, "polish keys: the film of step 1 is left as it was > draws no held key, no thrown light, and its pile where it lay"
+2. tests/polish-tug-strips.test.ts, "polish tug: the strips of the shredded arrow come out of the mouth > the film of step 1: they show only once the arrow is shredded, and lie low under the hood on their first frame"
+3. tests/polish-tug-strips.test.ts, "polish tug: the strips of the shredded arrow come out of the mouth > the film of step 1: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall"
+4. tests/polish-tug3.test.ts, "the arrow in the tug of the film > is as it was, and turns no more than the named degrees in a frame"
+5. tests/step1.test.ts, "the fixes after round 2 of the blockout > fights the tug in every second: paper left, the place of the cursor and the stretch of the arms all change"
+6. tests/step1-script.test.ts, "step 1: the script of the film > keeps the cursor, the hands and the slot well inside the frame all through the tug"
+7. tests/step1-script.test.ts, "step 1: the script of the film > hangs strips of paper under the hood from the first bite, never draws one back in, and frames them at the key picture"
+8. tests/step1.test.ts, "the hold after the shredder > lands the reset at least 1.4 s before the page turns, seen front-on from home all the while"
+9. tests/step1-script.test.ts, "step 1: the script of the film > moves straight in to one frame 590 px of page wide left of the field column, stands dead still there from before the first bite to the pile, and moves straight out"
+
+CHECKS with the switch off: tsc clean. The Step 1 test files, the polish files and the files of this scene (tests/step1.test.ts, tests/step1-script.test.ts, tests/b-resume*.test.ts, tests/b-step1-blasts.test.ts, tests/c8s-step1-*.test.ts, tests/polish-*.test.ts): 300 pass and 8 fail. The eight are red with the same messages on the commit before this one and on 9be972f6: the kept tests 1, 2, 3, 4, 6, 7 and 9 above, and tests/polish-keys2.test.ts, "polish keys 2: what is heard on step 1 is what was heard > holds the same events at the same frames in the film as the cut list keeps for step 1". No test is changed in this commit, and none goes from green to red.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>

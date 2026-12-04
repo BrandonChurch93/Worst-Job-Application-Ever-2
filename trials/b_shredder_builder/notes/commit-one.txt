@@ -1,0 +1,26 @@
+Film only, behind CINE.on and switched OFF: the longer drag at the shredder with three blows, his arms, the last pull in three stages and the splinters, a trial taken at draft step by step
+
+Four switches, all false: `CINE.on` and `DRAG_LONG.on` with `DRAG_LONG.count.on` in src/pages/step1/resume/script.ts, and `ANSWER.on` in src/pages/step1/real/machine.ts. The three inner ones do nothing while `CINE.on` is false, and none of them can be on without it. With all four off the film is the film of a4eee659, the commit before this one: twenty frames drawn at the draft tier before and after (2440, 2492, 2552, 2700, 2766, 2780, 2795, 2800, 2812, 2826, 2835, 2850, 2870, 2890, 2900, 2910, 2930, 2960, 2990, 3030) are the same files, not one pixel different.
+
+No switch is to be turned on in a film without the Builder's word. It is committed so that the work stands in one place.
+
+BEHIND THE SWITCHES, with all four on:
+- The longer drag. The cutters have the arrow 72 frames longer, and every frame after it is that much later: the message (2978, where it was 2906), Line 3 (3022, where it was 2950), the machine's leaving, Continue. No second is added to the film by this commit, since it is off; turned on it adds 1.2 s to step 1.
+- Three blows (2798, 2831, 2867) where there were two, each followed by teeth that take him a little deeper; his depth only grows.
+- His arms. He braces both on the machine's blocks; the second blow tears his west hand off, it trails behind its wrist with the fingers together and catches again lower; the third tears both off. They stay black in the cutters' flare. No spread hand.
+- His strips. What the cutters have taken of him comes out under the machine in the same frame, as far out as he is deep in, and fills the tray.
+- The answer of the machine to each blow: a shake, a knock, a flare of the heat in the mouth; the mouth is lit from inside.
+- The last pull (2901 to 2911) in three stages one can see: a third of him and held by his arms, two thirds, the last of him, gone. From 2901 he is plain enamel, with no colour of the heat on him.
+- The splinters of the last pull leave along the cutters to the two sides: none on the word, over the page or before his face, none with a shadow on the lid, and near his point no curl larger than half of it.
+- The flare of the mouth is full to 2912 and out by 2921.
+- The lens holds on the mouth to 2916 and rests by 2940, inside the beat.
+
+WHAT THE SHEET CRITIC HAS SAID OF IT (December 2, sheets AX-1 to AX-6): each item above is taken at draft as a step. The scene as a whole is not yet taken as a scene. Still owed, small: the cut top under the cover on 2900 to 2902, blow 1 on screen (2798), the arms' coming on 2801 to 2803, the light on the under edge of the teeth from the far lens (2920), one frame of the last pull whole at 960.
+
+NOT IN THIS COMMIT:
+- Anything under src/cursor, which is the acting helper's. With the switches on, the braced arms ask for elbows that go where they are told (the acting helper's arms.elbow in src/cursor/act/arms.ts), and the paper tug before the drag asks for its tug pose (src/cursor/body.ts, src/cursor/film/tugged.ts). Without the first the arms bow as they always did; without the second he lies flat and grey in the paper tug. So the frames of the sheets cannot be drawn from this commit alone.
+- The drops of sweat, in the paper tug and at the blows: parked by the Builder's word.
+
+THE KEPT TESTS, untouched. Checks with the switches off: tsc clean. The 45 test files of step 1, of this scene and of the polish (tests/step1.test.ts, tests/step1-script.test.ts, tests/b-resume*.test.ts, tests/c8s-step1-*.test.ts, tests/c8s-vacuum-cut.test.ts, tests/polish-*.test.ts): 297 pass, 4 fail and 33 are skipped, and the same four fail on a4eee659 itself with the same counts: tests/polish-keys2.test.ts, "holds the same events at the same frames in the film as the cut list keeps for step 1", and in tests/step1-script.test.ts "hangs strips of paper under the hood from the first bite, never draws one back in, and frames them at the key picture", "keeps the cursor, the hands and the slot well inside the frame all through the tug" and "moves straight in to one frame 590 px of page wide left of the field column, stands dead still there from before the first bite to the pile, and moves straight out". No test is changed in this commit, and none goes from green to red.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>

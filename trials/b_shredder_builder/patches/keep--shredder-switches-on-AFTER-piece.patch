@@ -1,0 +1,27 @@
+diff -ru a/src/pages/step1/real/machine.ts b/src/pages/step1/real/machine.ts
+--- a/src/pages/step1/real/machine.ts	2026-12-03 04:05:13.066447557 +0000
++++ b/src/pages/step1/real/machine.ts	2026-12-03 04:05:13.066447557 +0000
+@@ -86,7 +86,7 @@
+ // A TRIAL: the machine's shake while it has the arrow by the tail and the page has not let it go: `hold` px to and fro on alternate frames, and `blow` px more from each blow for `full` seconds, dying within `die`. For `gnashFor` seconds from each tooth the heat in the mouth is `gnash` brighter.
+ const RING = { hold: 0.32, blow: 1.83, full: 2 / 60, die: 5 / 60, gnash: 1, gnashFor: 1.5 / 60 }
+ // A TRIAL: a stronger answer to each blow. The shake of the blow is `shake` times as wide, the machine is knocked `kick` px south and is back within `ring` seconds, and the heat in the mouth flares to `flare` times its own and reaches `reach` times as far, dying within `die` seconds.
+-export const ANSWER = { on: false, shake: 2, kick: 3, ring: 0.045, flare: 2.6, reach: 0.9, hold: 2 / 60, die: 9 / 60, walls: { power: 3.5, reach: 46, out: 33, z: 30 }, spill: { late: 100 / 60, at: [{ power: 17, reach: 19.5, east: 0, south: 2, z: 39 }, { power: 40, reach: 26, east: 0, south: 16, z: 29 }] } }
++export const ANSWER = { on: true, shake: 2, kick: 3, ring: 0.045, flare: 2.6, reach: 0.9, hold: 2 / 60, die: 9 / 60, walls: { power: 3.5, reach: 46, out: 33, z: 30 }, spill: { late: 100 / 60, at: [{ power: 17, reach: 19.5, east: 0, south: 2, z: 39 }, { power: 40, reach: 26, east: 0, south: 16, z: 29 }] } }
+ // A TRIAL with the stronger answer: each blow knocks the machine once, its own way, and it settles: px east, px south, px up off its plate, a turn about its middle in radians, the seconds it falls to a third in, and how many times its own the flare is. The fourth is the pull that takes him under. Through it the flare stands for `lastHold` seconds before it dies, so that the last of him is lit until he is gone. Each tooth ticks it `tick` px south for `tickFor` seconds. No to and fro.
+ const KNOCK = { tick: 0.7, tickFor: 2 / 60, blows: [{ east: 0, south: 4.5, up: 0, turn: 0, ring: 2.5 / 60, flare: 0.7 }, { east: 3.5, south: -1, up: 0, turn: 0.04, ring: 3 / 60, flare: 0.85 }, { east: -2, south: 2, up: 3, turn: -0.03, ring: 3 / 60, flare: 1 }, { east: 0, south: 7, up: 0, turn: 0, ring: 3.5 / 60, flare: 1.5 }], lastHold: 11 / 60 }
+ const BITE = { kick: 3.5, ring: 0.04, spit: 7, lead: 0.03, life: 0.115, long: [7, 19] as [number, number], wide: [2.2, 3.4] as [number, number], north: [14, 32] as [number, number], south: [3, 11] as [number, number], high: [8, 24] as [number, number], across: 33, drift: 8, curl: 0.55, turn: 16, fan: 2.2, print: 0.5, tip: 0.4 }
+diff -ru a/src/pages/step1/resume/script.ts b/src/pages/step1/resume/script.ts
+--- a/src/pages/step1/resume/script.ts	2026-12-03 04:05:12.930447557 +0000
++++ b/src/pages/step1/resume/script.ts	2026-12-03 04:05:12.930447557 +0000
+@@ -200,9 +200,9 @@
+   return u * u * u * (u * (u * 6 - 15) + 10)
+ }
+ 
+-export const CINE = { on: false }
++export const CINE = { on: true }
+ // A TRIAL of a longer drag, inside CINE only and off until the Builder's word: the cutters have the arrow `frames` frames longer, three blows for two, and every frame after it is that much later. While it lasts the lens nears the mouth by `near` of its distance in one eased move and its aim goes `sink` px south and `east` px east.
+-export const DRAG_LONG = { on: false, frames: 72, near: 0.16, sink: 50, east: 36, first: 24, low: 5, last: { in: 10, air: 16, held: 12, late: 10, took: [[0, 0], [2, 0.2], [4, 0.23], [5.1, 0.46], [7, 0.48], [8.1, 0.56], [9.95, 0.565], [10, 1]] as [number, number][], up: [2, 0.5] as [number, number], jerk: [0.16, 2, 0.9] as [number, number, number] }, count: { on: false, tilt: [48, 52] as [number, number], far: 0.1, low: 42, near: 0.04, sink: 92 } }
++export const DRAG_LONG = { on: true, frames: 72, near: 0.16, sink: 50, east: 36, first: 24, low: 5, last: { in: 10, air: 16, held: 12, late: 10, took: [[0, 0], [2, 0.2], [4, 0.23], [5.1, 0.46], [7, 0.48], [8.1, 0.56], [9.95, 0.565], [10, 1]] as [number, number][], up: [2, 0.5] as [number, number], jerk: [0.16, 2, 0.9] as [number, number, number] }, count: { on: true, tilt: [48, 52] as [number, number], far: 0.1, low: 42, near: 0.04, sink: 92 } }
+ // The last pull, in three stages one can see: the share of what is left of him the cutters have by the frames since it began. A third and held by his arms, two thirds, the last of him, gone.
+ export const lastTook = (frames: number): number => {
+   const keys = DRAG_LONG.last.took

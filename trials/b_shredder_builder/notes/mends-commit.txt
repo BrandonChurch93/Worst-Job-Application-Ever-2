@@ -1,0 +1,27 @@
+Film only, behind CINE.on and switched OFF: the longer drag with three blows, his arms braced on the machine, his strips coming out as he goes in, as a trial
+
+Four switches, all false: `CINE.on` and `DRAG_LONG.on` with `DRAG_LONG.count.on` in src/pages/step1/resume/script.ts, and `ANSWER.on` in src/pages/step1/real/machine.ts. The three inner ones do nothing while `CINE.on` is false. With all four off the film is the film of the commit before this one, pixel for pixel: twenty frames drawn at draft before and after (2440, 2492, 2552, 2700, 2766, 2780, 2795, 2800, 2812, 2826, 2835, 2850, 2870, 2890, 2900, 2910, 2930, 2960, 2990, 3030), not one pixel different. The live site reads none of it, switches on or off: with them on, 36 pictures of the playable site, one a second on step 1 and around it, did not differ by one pixel from the commit before (one picture a second is the limit of that proof).
+
+No switch is to be turned on in a film without the Builder's word. It is committed so that the work stands in one place. Nothing of it is in a join.
+
+BEHIND THE SWITCHES, with all four on:
+- The longer drag. The cutters have the arrow 72 frames longer (2800 to 2901, where it was 2790 to 2829), and every frame after it is that much later: the message, Line 3 (3022, where it was 2950), the machine's leaving, Continue. No second is added to the film by this commit, since it is off; turned on it adds 1.2 s to step 1, which the Builder has been told and has not taken.
+- Three blows (2799, 2831, 2867) where there were two, each followed by teeth that take him a little deeper; his depth only grows.
+- His arms. He braces both on the machine's blocks; the second blow flings his west hand off and it finds the block again, the third whips both off and they cling again, then they slide and are gone by 2903. They stay black in the cutters' flare, with no lit finger faces. The hands of 2873 to 2876 lie on their blocks and no longer pass through them.
+- His strips. What the cutters have taken of him comes out under the machine in the same frame, as far out as he is deep in, and builds his own shape in the tray.
+- The answer of the machine to each blow: a wider shake, a knock south, a flare of the heat in the mouth that lights the page in front of it and not the letters of the word, the cover's top, the far ends of the blocks or the front face.
+- The lens: from the drag's view it nears the mouth, tilts from 48 to 52 degrees and travels to the tray from 2907 to 2927.
+- The chips of the arrow leave to the two sides along the cutters, none before him and none over the page.
+
+WHAT THE SHEET CRITIC HAS SAID OF IT (December 2, 3:21 PM Mountain Time):
+- Taken at draft as a step: the four mends asked at 1:31 PM (the arms in the flare, the light on the page, the letters' cuts, the chips) and the hands of 2874 to 2876.
+- NOT TAKEN: the pass as a scene, 2798 to 2935. It is below the bar. The worst fault: the moment he is lost (2902 to 2924) is small, far and without light. Further: the three blows are one blow, with a left and right swap on every frame and a flare that dies from blow to blow; he drops and springs back on the second blow like dough; the elbows jump on 2866 to 2873; the arms leave with no last grab; the lens travels in uneven steps; the west arm on 2832 is a black club. None of this is mended here.
+
+NOT IN THIS COMMIT:
+- The acting helper's files under src/cursor. The braced arms ask for elbows that go where they are told; that needs the acting helper's change to src/cursor/act/arms.ts, which is not committed. Without it this commit compiles and the arms bow as they always did, so the frames of the sheets cannot be drawn from this commit alone.
+- The stiff body on the blow (way 1 of sheet AV-1, taken at draft by the critic at 3:51 PM with a rise still to mend).
+- The sweat in the drag.
+
+THE KEPT TESTS, untouched. Checks with the switches off: tsc clean. The Step 1 test files, the polish files and the files of this scene (tests/step1.test.ts, tests/step1-script.test.ts, tests/b-resume*.test.ts, tests/b-step1-blasts.test.ts, tests/c8s-step1-*.test.ts, tests/polish-*.test.ts): 300 pass and 8 fail. The eight that fail are red with the same messages on the commit before this one, and were red before this work began: the kept tests 1, 2, 3, 4, 6, 7 and 9 named in the note of 9be972f6, and tests/polish-keys2.test.ts, "polish keys 2: what is heard on step 1 is what was heard > holds the same events at the same frames in the film as the cut list keeps for step 1". No test is changed in this commit, and none goes from green to red.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>

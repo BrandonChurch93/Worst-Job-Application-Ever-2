@@ -1,0 +1,11 @@
+import sys
+sys.path.insert(0,'/home/user/workspace/scratch')
+import sheetQ as q
+q.h.OUT='/home/user/workspace/scratch/AM/'
+W=(220,220,220); OR=(255,170,60)
+K='/home/user/workspace/scratch/keep/'
+ID='THE LONGER DRAG, TRIAL, second make of the arms: a SET ELBOW (a trial patch on the rig, with the acting helper to read and own), lens 16 in 100. Draft tier, UNCOMMITTED, tree c73385a2 over join cb4be3a6; local commit 928bf136 (CINE off). Length 72 a figure of this tree only.'
+F=sys.argv[1]
+q.row('sheetAM-1.png',[(K+'long7/frame-002820-hd-draft.png','2820 BRACE, whole at 960','Both arms straight and locked from his sides to the two blocks. West: fingers hooked over the block\'s outer edge. East: the wrist under the inner edge, fingers up over it. In 20 px.'),(K+'long10/frame-002836-hd-draft.png','2836 SLIP, whole at 960','Blow 2 (2831, 2832) has torn the west hand off: it is flung up, seen from its back, the fingers hanging behind the wrist. The east fist holds. In 28 px.')],960,540,1,[('AM-1. '+ID,W),(F,OR)],1)
+q.row('sheetAM-2.png',[(K+'long8/frame-002884-hd-draft.png','2884 CAUGHT, whole at 960','After blow 3 both hands have come down open on the blocks. Elbows up and out, forearms down over the lips. In 44 px.'),(K+'long8/frame-002894-hd-draft.png','2894 CAUGHT, whole at 960','Ten frames on, in 47 px of 87.7: the hands have slid toward the mouth with each tooth. East hand between the vents and the button.')],960,540,1,[('AM-2. '+ID,W),(F,OR)],1)
+q.row('sheetAM-3.png',[('/home/user/workspace/scratch/tmp-a2866.png','2866, the frame before blow 3 (cut of the 960 view)','Machine as between blows. FAULT: the arms a dark tangle low in the cutters.'),('/home/user/workspace/scratch/tmp-a2867.png','2867, blow 3, first frame','Mouth heat 3.6 times, light 1.9 times as far, knocked 3 px south, shake doubled.'),('/home/user/workspace/scratch/tmp-a2868.png','2868, blow 3, second frame','Both hands thrown off, open, fingers down.'),('/home/user/workspace/scratch/tmp-a2832.png','2832, blow 2, second frame','The west hand torn from the block; the flare under him.')],640,360,2,[('AM-3. THE MACHINE ANSWERS A BLOW (the two cheap ones: more shake, the mouth flaring). '+ID,W),(F,OR)],1)

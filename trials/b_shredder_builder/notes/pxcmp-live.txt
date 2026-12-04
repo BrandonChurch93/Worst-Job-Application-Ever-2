@@ -1,0 +1,4 @@
+live-00350.png px differing 0 over 8 levels 0 file md5 same
+live-00360.png px differing 0 over 8 levels 0 file md5 same
+FILES 36 only in A 0 only in B 0 TOTAL px differing 0 files with the same md5 36
+EXIT pxcmp live site, tip against piece, 36 pictures 0 Thu Dec  3 04:13:56 UTC 2026

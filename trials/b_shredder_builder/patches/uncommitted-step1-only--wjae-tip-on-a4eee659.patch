@@ -1,0 +1,1055 @@
+diff --git a/src/pages/step1/real/air.ts b/src/pages/step1/real/air.ts
+index 25c12599..71d38ddd 100644
+--- a/src/pages/step1/real/air.ts
++++ b/src/pages/step1/real/air.ts
+@@ -39,8 +39,12 @@ const SCRATCH_0 = AIR.streaks * STREAK_V + AIR.dust * DUST_V
+ const SOFT_V = SCRATCH_0 + AIR.scratches * STREAK_V
+ // At each blow that takes the arrow's tail deeper the cutters throw `each` white chips of it, up and out to the sides, gone after `life` seconds.
+ const BLOWN = { each: 5, life: 0.1, far: [16, 48] as [number, number], west: 0.4, high: 9, size: [3.2, 4.6] as [number, number], big: [5.2, 7.4] as [number, number], half: 4 }
+-// A TRIAL: what the cutters throw off the arrow's stem at each tooth of a strain: `curls` shavings of its face, each a ribbon `wide` px wide wound `turns` times at `round` px and narrowing by `taper` to its end, drawn in `parts` pieces, off-white outside and `under` inside. They are flung `far` px along the cutters and a little north, `high` px up, and fall back between the discs within `life` seconds, turning `spin` radians a second about themselves and tumbling `tumble`. `lit` is where the eye is taken to stand for the two sides.
+-const TOOTH = { teeth: 4, curls: 5, parts: 12, life: [7 / 60, 8 / 60] as [number, number], far: [5, 17] as [number, number], north: [0.15, 0.65] as [number, number], high: [10, 17] as [number, number], sink: 6, round: [1.4, 3.4] as [number, number], turns: [1, 1.7] as [number, number], wide: 1.7, taper: 0.5, narrow: 0.4, pitch: 1.25, spin: 9, tumble: 3, under: [0.6, 0.6, 0.62] as [number, number, number], lit: [0, -0.55, 0.83] as [number, number, number] }
++// A TRIAL: what the cutters throw off the arrow at each tooth of a strain: `curls` shavings of its face, each a strip `wide` px wide and `long` px long bent through `turns` of a round, drawn in `parts` pieces, off-white on the side the light has and `under` on the other. They leave from the two ends of the line where the discs meet its body (v[29] west, v[30] east, `off` px outside it), to both sides, `far` px along the cutters and no nearer than `clear` px to the mouth's end, a little north, `high` px up; from `eaten` of their `life` the cutters draw them in end first. They turn `spin` radians a second about themselves and tumble `tumble`. `lit` is where the eye is taken to stand for the two sides.
++const TOOTH = { teeth: 4, curls: 4, parts: 10, life: [12 / 60, 14 / 60] as [number, number], late: 2 / 60, off: 3, apart: 4, clear: 4, least: 3, far: [9, 20] as [number, number], north: [0.1, 0.35] as [number, number], fan: 0.45, high: [21, 31] as [number, number], sink: 4, long: [12, 17] as [number, number], turns: [0.16, 0.3] as [number, number], wide: 3.3, taper: 0.15, pitch: 0.1, spin: 4, swing: 0.5, tumble: 1.2, grown: 0.1, eaten: 0.7, under: [0.6, 0.6, 0.62] as [number, number, number], lit: [0, -0.55, 0.83] as [number, number, number] }
++// A TRIAL: in the film the chips of the arrow leave to the two sides of it, `from` px from the mouth's middle, `far` px along the cutters in a fan of `fan` radians and `high` px up, so that none is before the arrow and none over the page; a chip of a blow shows once it is `clear` px from the middle.
++const ASIDE = { from: [16, 22] as [number, number], far: [4, 18] as [number, number], fan: 0.6, high: 12, clear: 15 }
++// A TRIAL: what the cutters throw off him in the last pull, when the arrow goes through in less than `under` seconds. `count` splinters leave at the pull's three bites (`at`, each up to `spread` later), from the two sides of him (`from` px from the mouth's middle, `across` px north or south of the nip), and fly `far` px along the cutters and south to `south`, every second pair of them `wide`: further out and on over the cover to the two sides of the word, `size` times as large, all `high` px up on the way, in `life` seconds; each is `size` px long and `thin` of that wide, turns `spin` radians, shrinks from `gone` of its life and is nothing when it comes down. None has a shadow: over the lit mouth it needs none, and on the cover one reads as a speck. With them go four shavings of the kind a tooth throws, one every `late` seconds, from `half` px each side of the mouth's middle, south by `turn` radians, `curlFar` px, `curlHigh` px up, `curlLong` px long, `curlWide` of a tooth's shaving wide and bent through `curlTurns` of a round, each living `curlLife` seconds.
++const SPLIT = { under: 0.2, count: 16, at: [0.5 / 60, 3.8 / 60, 6.4 / 60] as [number, number, number], spread: 1.5 / 60, life: [8 / 60, 11 / 60] as [number, number], from: [11, 16] as [number, number], across: 3, far: [3, 10] as [number, number], south: [-20, -26.5] as [number, number], wide: { far: [13, 23] as [number, number], south: [-29, -39] as [number, number], size: 1.3 }, high: [12, 17] as [number, number], size: [3, 5.6] as [number, number], thin: [0.26, 0.42] as [number, number], spin: 7, gone: 0.88, late: 2 / 60, turn: [-1.05, -0.65] as [number, number], curlFar: [12, 21] as [number, number], curlHigh: [9, 13] as [number, number], curlLong: [6, 8.5] as [number, number], curlWide: 0.55, curlTurns: [0.5, 0.75] as [number, number], curlLife: [10 / 60, 12 / 60] as [number, number], half: 13 }
+ const TOOTH_Q = TOOTH.teeth * TOOTH.curls * TOOTH.parts
+ const HARD_Q = (AIR.bits + AIR.chips + BLOWN.each * 2) * 2 + TOOTH_Q
+ 
+@@ -249,18 +253,37 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
+     else quad(i * 2, x + 0.5, y - 0.5, z - 0.2, size + 0.9, rot, lean, AIR.shade, on)
+     quad(i * 2 + 1, x, y, z, size, rot, lean, AIR.paper, on)
+   }
++  const split = CINE.on && through < SPLIT.under
+   for (let i = 0; i < AIR.chips; i++) {
+     const q = (AIR.bits + i) * 2
+     const h = (k: number): number => hash01(i, k + 70, seed)
++    if (split) {
++      const age = fed < 0 || i >= SPLIT.count ? -1 : (fed - SPLIT.at[i % 3]! - SPLIT.spread * h(1)) / lerp(SPLIT.life[0], SPLIT.life[1], h(2))
++      const on = age > 0 && age < 1
++      const out = 1 - (1 - clamp01(age)) ** 2
++      const side = i % 2 ? -1 : 1
++      const reach = i % 4 < 2 ? SPLIT.wide : SPLIT
++      const x = side * (lerp(SPLIT.from[0], SPLIT.from[1], h(5)) + lerp(reach.far[0], reach.far[1], h(4)) * out)
++      const y = lerp((h(3) - 0.5) * 2 * SPLIT.across, lerp(reach.south[0], reach.south[1], h(9)), out)
++      const up = lerp(SPLIT.high[0], SPLIT.high[1], h(10)) * 4 * clamp01(age) * (1 - clamp01(age))
++      const z = M.roller.z + M.roller.r + 3 + up
++      const size = lerp(SPLIT.size[0], SPLIT.size[1], h(6)) * (i % 4 < 2 ? SPLIT.wide.size : 1) * (1 - clamp01((age - SPLIT.gone) / (1 - SPLIT.gone)))
++      const rot = h(7) * 6.28 + SPLIT.spin * age * side
++      const lean = lerp(SPLIT.thin[0], SPLIT.thin[1], h(8))
++      quad(q, x, y, z, size, rot, lean, AIR.paper, false)
++      quad(q + 1, x, y, z, size, rot, lean, AIR.paper, on)
++      continue
++    }
+     const born = (through * 0.9 * (i + h(1))) / AIR.chips
+     const life = lerp(AIR.chipLife[0], AIR.chipLife[1], h(2))
+     const age = fed < 0 ? -1 : (fed - born) / life
+     const on = age > 0 && age < 1
+-    const angle = 0.35 + 2.44 * h(3)
+-    const far = lerp(AIR.chipFar[0], AIR.chipFar[1], h(4)) * Math.sin(Math.PI * clamp01(age)) ** 0.7
+-    const x = (h(5) - 0.5) * 2 * AIR.half + far * Math.cos(angle)
++    const side = h(3) < 0.5 ? -1 : 1
++    const angle = CINE.on ? (side < 0 ? Math.PI : 0) + ASIDE.fan * (h(9) - 0.5) : 0.35 + 2.44 * h(3)
++    const far = (CINE.on ? lerp(ASIDE.far[0], ASIDE.far[1], h(4)) : lerp(AIR.chipFar[0], AIR.chipFar[1], h(4))) * Math.sin(Math.PI * clamp01(age)) ** 0.7
++    const x = (CINE.on ? side * lerp(ASIDE.from[0], ASIDE.from[1], h(5)) : (h(5) - 0.5) * 2 * AIR.half) + far * Math.cos(angle)
+     const y = far * Math.sin(angle)
+-    const z = M.roller.z + M.roller.r + 3 + AIR.chipHigh * Math.sin(Math.PI * clamp01(age))
++    const z = M.roller.z + M.roller.r + 3 + (CINE.on ? ASIDE.high : AIR.chipHigh) * Math.sin(Math.PI * clamp01(age))
+     const size = lerp(AIR.chipSize[0], AIR.chipSize[1], h(6))
+     const rot = h(7) * 6.28 + 14 * age
+     const lean = 0.4 + 0.6 * Math.abs(Math.cos(h(8) * 6.28 + 16 * age))
+@@ -284,8 +307,9 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
+     const size = big ? lerp(BLOWN.big[0], BLOWN.big[1], h(6)) : lerp(BLOWN.size[0], BLOWN.size[1], h(6))
+     const rot = h(7) * 6.28 + 16 * age
+     const lean = (big ? 0.7 + 0.3 * h(2) : 0.3 + 0.7 * h(2)) * (0.6 + 0.4 * Math.abs(Math.cos(h(8) * 6.28 + 18 * age)))
+-    quad(q, x + 0.45, y - 0.45, z - 0.2, size + 0.8, rot, lean, AIR.shade, on)
+-    quad(q + 1, x, y, z, size, rot, lean, AIR.paper, on)
++    const seen = on && (!CINE.on || Math.abs(x) > ASIDE.clear)
++    quad(q, x + 0.45, y - 0.45, z - 0.2, size + 0.8, rot, lean, AIR.shade, seen)
++    quad(q + 1, x, y, z, size, rot, lean, AIR.paper, seen)
+   }
+   const corner = (p: number, x: number, y: number, z: number, colour: readonly [number, number, number]): void => {
+     b[p] = x
+@@ -296,20 +320,24 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
+     d[p + 2] = colour[2]
+   }
+   const top = M.roller.z + M.roller.r + 1.5
++  const west = v[29] ?? 0
++  const east = v[30] ?? 0
+   for (let n = 0; n < TOOTH.teeth; n++) {
+-    const since = v[25 + n] ?? -1
++    const since = split ? (n === 0 ? fed : -1) : (v[25 + n] ?? -1)
+     for (let piece = 0; piece < TOOTH.curls; piece++) {
+       const h = (k: number): number => hash01(piece + 7 * (n + 2), k + 140, seed)
+-      const t = since < 0 ? -1 : (since + 1 / 60) / lerp(TOOTH.life[0], TOOTH.life[1], h(9))
+-      const on = t > 0 && t < 1
++      const second = piece >> 1
++      const t = since < 0 ? -1 : split ? (since - 1 / 60 - piece * SPLIT.late) / lerp(SPLIT.curlLife[0], SPLIT.curlLife[1], h(9)) : (since + 1 / 60 - second * TOOTH.late) / lerp(TOOTH.life[0], TOOTH.life[1], h(9))
++      const on = t > 0 && t < 1 && (split || east > west)
+       const side = (piece % 2 ? -1 : 1) * (n % 2 ? -1 : 1)
+-      const north = lerp(TOOTH.north[0], TOOTH.north[1], h(3))
+-      const heading = side > 0 ? north : Math.PI - north
+-      const far = lerp(TOOTH.far[0], TOOTH.far[1], h(4)) * (1 - (1 - clamp01(t)) ** 2)
+-      const ox = far * Math.cos(heading)
+-      const oy = far * Math.sin(heading)
+-      const oz = top + lerp(TOOTH.high[0], TOOTH.high[1], h(5)) * 4 * t * (1 - t) - TOOTH.sink * t * t
+-      const turn = h(7) * 6.28 + TOOTH.tumble * t * side
++      const edge = split ? side * SPLIT.half : (side > 0 ? east : west) + side * (TOOTH.off + second * TOOTH.apart)
++      const room = Math.max(TOOTH.least, M.half - TOOTH.clear - Math.abs(edge))
++      const north = split ? lerp(SPLIT.turn[0], SPLIT.turn[1], h(3)) : lerp(TOOTH.north[0], TOOTH.north[1], h(3)) + second * TOOTH.fan
++      const far = Math.min(room, split ? lerp(SPLIT.curlFar[0], SPLIT.curlFar[1], h(4)) : lerp(TOOTH.far[0], TOOTH.far[1], h(4))) * (1 - (1 - clamp01(t)) ** 2)
++      const ox = edge + side * far * Math.cos(north)
++      const oy = far * Math.sin(north)
++      const oz = top + (split ? lerp(SPLIT.curlHigh[0], SPLIT.curlHigh[1], h(5)) : lerp(TOOTH.high[0], TOOTH.high[1], h(5))) * 4 * t * (1 - t) - TOOTH.sink * t * t
++      const turn = (h(7) - 0.5) * 2 * TOOTH.swing + TOOTH.tumble * t * side
+       const tip = (h(8) - 0.5) * 1.2
+       const ax = Math.cos(turn) * Math.cos(tip)
+       const ay = Math.sin(turn) * Math.cos(tip)
+@@ -320,17 +348,20 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
+       const n2x = -az * n1y
+       const n2y = az * n1x
+       const n2z = ax * n1y - ay * n1x
+-      const round = lerp(TOOTH.round[0], TOOTH.round[1], h(6))
+-      const turns = lerp(TOOTH.turns[0], TOOTH.turns[1], h(10))
+-      const at = (k: number): [number, number, number, number, number, number, number] => {
+-        const u = k / TOOTH.parts
++      const turns = split ? lerp(SPLIT.curlTurns[0], SPLIT.curlTurns[1], h(10)) : lerp(TOOTH.turns[0], TOOTH.turns[1], h(10))
++      const length = split ? lerp(SPLIT.curlLong[0], SPLIT.curlLong[1], h(6)) : lerp(TOOTH.long[0], TOOTH.long[1], h(6))
++      const round = length / (6.2832 * turns)
++      const whole = clamp01(t / TOOTH.grown) * (1 - clamp01((t - TOOTH.eaten) / (1 - TOOTH.eaten)) ** 2)
++      const spoke = (u: number): [number, number, number] => {
+         const angle = TOOTH.spin * t * side + 6.2832 * turns * u
+-        const r = round * (1 - TOOTH.narrow * u)
+-        const rx = Math.cos(angle) * n1x + Math.sin(angle) * n2x
+-        const ry = Math.cos(angle) * n1y + Math.sin(angle) * n2y
+-        const rz = Math.sin(angle) * n2z
+-        const along = TOOTH.pitch * round * turns * (u - 0.5)
+-        return [ox + ax * along + rx * r, oy + ay * along + ry * r, oz + az * along + rz * r, TOOTH.wide * (1 - TOOTH.taper * u) * 0.5, rx, ry, rz]
++        return [Math.cos(angle) * n1x + Math.sin(angle) * n2x, Math.cos(angle) * n1y + Math.sin(angle) * n2y, Math.sin(angle) * n2z]
++      }
++      const mid = spoke(0.5)
++      const at = (k: number): [number, number, number, number, number, number, number] => {
++        const u = 0.5 + (k / TOOTH.parts - 0.5) * whole
++        const [rx, ry, rz] = spoke(u)
++        const along = TOOTH.pitch * length * (u - 0.5)
++        return [ox + ax * along + (rx - mid[0]) * round, oy + ay * along + (ry - mid[1]) * round, oz + az * along + (rz - mid[2]) * round, TOOTH.wide * (split ? SPLIT.curlWide : 1) * (1 - TOOTH.taper * Math.abs(u - 0.5) * 2) * 0.5, rx, ry, rz]
+       }
+       for (let k = 0; k < TOOTH.parts; k++) {
+         const q = (AIR.bits + AIR.chips + BLOWN.each * 2) * 2 + (n * TOOTH.curls + piece) * TOOTH.parts + k
+@@ -342,7 +373,7 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
+         const from = at(k)
+         const to = at(k + 1)
+         const seen = (from[4] + to[4]) * 0.5 * TOOTH.lit[0] + (from[5] + to[5]) * 0.5 * TOOTH.lit[1] + (from[6] + to[6]) * 0.5 * TOOTH.lit[2]
+-        const tone = 0.88 + 0.12 * clamp01(seen)
++        const tone = 0.9 + 0.1 * clamp01(seen)
+         const colour: readonly [number, number, number] = seen > 0 ? [AIR.paper[0] * tone, AIR.paper[1] * tone, AIR.paper[2] * tone] : TOOTH.under
+         corner(p, from[0] - ax * from[3], from[1] - ay * from[3], from[2] - az * from[3], colour)
+         corner(p + 3, from[0] + ax * from[3], from[1] + ay * from[3], from[2] + az * from[3], colour)
+diff --git a/src/pages/step1/real/machine.ts b/src/pages/step1/real/machine.ts
+index 45cde6c7..06efa1e4 100644
+--- a/src/pages/step1/real/machine.ts
++++ b/src/pages/step1/real/machine.ts
+@@ -3,7 +3,9 @@ import type { RealContext } from '../../../real/types'
+ import { hash01 } from '../../../core/random'
+ import { studio } from '../../../post/studio'
+ import { materials } from '../../../shell/materials'
++import { Sheet } from '../../../shell/real/type'
+ import { circle, plateProfile, profile, roundedRect, sweep } from '../../../shell/solids'
++import { smooth } from '../../../stage/camera'
+ import type { Shape } from '../../../stage/types'
+ import { FILM_SLOT } from '../resume/layout'
+ import { LOOK, M, standOf } from './machineShape'
+@@ -12,10 +14,30 @@ import { openOf } from './shredderShape'
+ 
+ const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
+ 
++// A TRIAL with the lens of the fight: the heat of the mouth on the cutters. Where a disc is lower than `from` over its shaft it glows `colour`, wholly so at `to`, `gain` strong at the ember's full heat and no stronger than `most`, so that its top stays steel and its under edge is lit from below.
++const HEATED = { colour: [1, 0.3, 0.04], gain: 0.8, most: 1.4, from: 10, to: -2 }
++// A TRIAL of the last pull: while the last of him stands in the mouth the cutters beside him are in his shade, `by` darker within `near` px of the mouth's middle and not at all from `far` px on. It comes over frames `in` of the pull and goes over frames `out`, so that his point is the brightest thing in the mouth.
++const SHADED = { by: 0.62, near: 7, far: 21, in: [4, 6.5] as [number, number], out: [10.5, 17] as [number, number] }
++const heated = { frame: { value: new THREE.Matrix4() }, gain: { value: 0 }, shade: { value: 0 } }
+ // The cutters of the film machine: ground tool steel that takes little of the room, so the round of a disc is lit by the key alone: one bright line along its top, dark toward the gap.
+ let groundMade: THREE.MeshPhysicalMaterial | null = null
+ function ground(): THREE.MeshPhysicalMaterial {
+-  groundMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc4c8ce), roughness: 0.36, metalness: 1, envMapIntensity: 0.5, vertexColors: true }))
++  if (groundMade) return groundMade
++  const material = studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc4c8ce), roughness: 0.36, metalness: 1, envMapIntensity: 0.5, vertexColors: true }))
++  const lit = material.onBeforeCompile
++  const key = material.customProgramCacheKey
++  material.onBeforeCompile = (shader, renderer) => {
++    lit.call(material, shader, renderer)
++    shader.uniforms.heatFrame = heated.frame
++    shader.uniforms.heatGain = heated.gain
++    shader.uniforms.heatShade = heated.shade
++    shader.vertexShader = 'varying float vHeatZ;\nvarying float vHeatX;\nuniform mat4 heatFrame;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 heatAt = heatFrame * modelMatrix * vec4( transformed, 1.0 );\nvHeatZ = heatAt.z;\nvHeatX = heatAt.x;')
++    shader.fragmentShader =
++      'varying float vHeatZ;\nvarying float vHeatX;\nuniform float heatGain;\nuniform float heatShade;\n' +
++      shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${HEATED.colour[0]}, ${HEATED.colour[1]}, ${HEATED.colour[2]} ) * heatGain * vColor.r * smoothstep( ${(M.roller.z + HEATED.from).toFixed(2)}, ${(M.roller.z + HEATED.to).toFixed(2)}, vHeatZ );`).replace('#include <opaque_fragment>', `outgoingLight *= 1.0 - heatShade * ( 1.0 - smoothstep( ${SHADED.near.toFixed(1)}, ${SHADED.far.toFixed(1)}, abs( vHeatX ) ) );\n#include <opaque_fragment>`)
++  }
++  material.customProgramCacheKey = () => key.call(material) + '-heat'
++  groundMade = material
+   return groundMade
+ }
+ 
+@@ -63,6 +85,10 @@ const NIP = { least: 2, most: 4, life: 0.085, long: [0.8, 1.7] as [number, numbe
+ // A TRIAL: the bite. The machine is knocked `kick` px south and is back within `ring` seconds; `spit` strips of the sheet, `long` px long and `wide` wide, each curled by `curl` radians a third, every second one with a line of print `print` px wide, are born at the cutters within `across` px of the mouth's middle and thrown `high` px into the air, three of seven `north` px up over the sheet and the rest `south` px over the open south roller, turning by up to `turn` radians a second and tipping by `tip`; they are back in the mouth `life` seconds after, less the `lead` they have on the first frame. None leaves the width of the mouth or reaches the cover.
+ // A TRIAL: the machine's shake while it has the arrow by the tail and the page has not let it go: `hold` px to and fro on alternate frames, and `blow` px more from each blow for `full` seconds, dying within `die`. For `gnashFor` seconds from each tooth the heat in the mouth is `gnash` brighter.
+ const RING = { hold: 0.32, blow: 1.83, full: 2 / 60, die: 5 / 60, gnash: 1, gnashFor: 1.5 / 60 }
++// A TRIAL: a stronger answer to each blow. The shake of the blow is `shake` times as wide, the machine is knocked `kick` px south and is back within `ring` seconds, and the heat in the mouth flares to `flare` times its own and reaches `reach` times as far, dying within `die` seconds.
++export const ANSWER = { on: true, shake: 2, kick: 3, ring: 0.045, flare: 2.6, reach: 0.9, hold: 2 / 60, die: 9 / 60, walls: { power: 3.5, reach: 46, out: 33, z: 30 }, spill: { late: 100 / 60, at: [{ power: 17, reach: 19.5, east: 0, south: 2, z: 39 }, { power: 40, reach: 26, east: 0, south: 16, z: 29 }] } }
++// A TRIAL with the stronger answer: each blow knocks the machine once, its own way, and it settles: px east, px south, px up off its plate, a turn about its middle in radians, the seconds it falls to a third in, and how many times its own the flare is. The fourth is the pull that takes him under. Through it the flare stands for `lastHold` seconds before it dies, so that the last of him is lit until he is gone. Each tooth ticks it `tick` px south for `tickFor` seconds. No to and fro.
++const KNOCK = { tick: 0.7, tickFor: 2 / 60, blows: [{ east: 0, south: 4.5, up: 0, turn: 0, ring: 2.5 / 60, flare: 0.7 }, { east: 3.5, south: -1, up: 0, turn: 0.04, ring: 3 / 60, flare: 0.85 }, { east: -2, south: 2, up: 3, turn: -0.03, ring: 3 / 60, flare: 1 }, { east: 0, south: 7, up: 0, turn: 0, ring: 3.5 / 60, flare: 1.5 }], lastHold: 11 / 60 }
+ const BITE = { kick: 3.5, ring: 0.04, spit: 7, lead: 0.03, life: 0.115, long: [7, 19] as [number, number], wide: [2.2, 3.4] as [number, number], north: [14, 32] as [number, number], south: [3, 11] as [number, number], high: [8, 24] as [number, number], across: 33, drift: 8, curl: 0.55, turn: 16, fan: 2.2, print: 0.5, tip: 0.4 }
+ const PAPER = new THREE.Color(1, 1, 1)
+ const PRINT = new THREE.Color(0.3, 0.3, 0.32)
+@@ -114,6 +140,8 @@ function prism(x0: number, x1: number, pts: [number, number][]): THREE.BufferGeo
+   return g
+ }
+ 
++// A TRIAL with the lens of the fight, which stands near enough to count the discs: each disc is its own grey, from the first to the second of its plain tone, so that the two combs do not read as a board of squares.
++const UNEVEN: [number, number] = [0.38, 1]
+ // One comb of cutters: thin round discs, a place apart and a place wide less the play, each with hooked teeth cut into its round, the steep face leading, each disc a part of a tooth on from the last.
+ // The round of a disc is lit as a round: from above it shows one bright line along its top and goes dark toward the gap.
+ function comb(first: 0 | 1): THREE.BufferGeometry {
+@@ -177,6 +205,8 @@ function comb(first: 0 | 1): THREE.BufferGeometry {
+   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
++  const each = col.length / Math.ceil((r.combs - first) / 2)
++  g.userData.tones = [g.getAttribute('color'), new THREE.Float32BufferAttribute(col.map((v, i) => v * lerp(UNEVEN[0], UNEVEN[1], hash01(Math.floor(i / each), 3 + first, 57))), 3)]
+   return g
+ }
+ 
+@@ -376,6 +406,55 @@ export function makeMachine(): THREE.Group {
+   return root
+ }
+ 
++// How far the heat in the mouth is flared by a blow, 0 to 1, from the machine's shape.
++export function flareOf(s: Shape | undefined): number {
++  const v = s?.v
++  if (!ANSWER.on || !v || v.length <= 13 || !(v[13]! > 0)) return 0
++  const blown = v[12]!
++  if (blown < 0 || blown >= 9) return 0
++  const hold = Math.round(v[15] ?? 0) === KNOCK.blows.length - 1 ? KNOCK.lastHold : ANSWER.hold
++  const flared = 1 - Math.min(1, Math.max(0, blown - hold) / ANSWER.die)
++  return flared * flared
++}
++
++// While the mouth is flared, and through the whole of the longer drag, the shoulders of the word's letters face straight up as their ink does, so that no lamp under the cover's top lights a cut. True while they do.
++const LEANT = new WeakMap<object, Float32Array>()
++const GRAINED = new WeakMap<object, number>()
++function cuts(o: THREE.Object3D, flat: boolean): boolean {
++  let page = o.parent
++  while (page && !page.children.some((c) => c instanceof Sheet)) page = page.parent
++  if (!page) return false
++  const x = FILM_SLOT.cx - 960
++  const y = 540 - FILM_SLOT.cy + M.mark.y
++  let done = false
++  for (const c of page.children) {
++    if (!(c instanceof Sheet)) continue
++    for (const m of c.members) {
++      if (Math.abs(m.hold.position.x - x) > 40 || Math.abs(m.hold.position.y - y) > 14) continue
++      const lean = LEANT.get(m.data)
++      if (flat && !lean) {
++        LEANT.set(m.data, m.data.normal.slice())
++        for (let i = 0; i < m.data.normal.length; i += 3) m.data.normal.set([0, 0, 1], i)
++        m.at.x = NaN
++      } else if (!flat && lean) {
++        m.data.normal.set(lean)
++        LEANT.delete(m.data)
++        m.at.x = NaN
++      }
++      const grain = GRAINED.get(c.material)
++      if (flat && grain === undefined && c.material.normalMap) {
++        GRAINED.set(c.material, c.material.normalScale.x)
++        c.material.normalScale.setScalar(0)
++      } else if (!flat && grain !== undefined) {
++        c.material.normalScale.setScalar(grain)
++        GRAINED.delete(c.material)
++      }
++      done = flat
++    }
++  }
++  return done
++}
++
+ export function poseMachine(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+   const rig = o.userData.machine as Machine
+   o.position.set(FILM_SLOT.cx - 960, 540 - FILM_SLOT.cy, 0)
+@@ -398,19 +477,34 @@ export function poseMachine(o: THREE.Object3D, s: Shape, ctx: RealContext): void
+   const blown = held ? s.v![12]! : -1
+   const dying = Math.min(1, Math.max(0, (blown - RING.full) / RING.die))
+   const ring = blown >= 0 && blown < 9 ? 1 - dying * dying * (3 - 2 * dying) : 0
+-  const amp = held ? cine * (RING.hold + RING.blow * ring) : cine * (0.25 + 1.9 * surge)
++  const more = ANSWER.on && held && blown >= 0 && blown < 9
++  const amp = held ? cine * (RING.hold + RING.blow * ring * (more ? ANSWER.shake : 1)) : cine * (0.25 + 1.9 * surge)
+   const side = f % 2 ? 1 : -1
+   const bite = cine > 0 && s.v && s.v.length > 9 ? s.v[9]! : -1
+-  const kick = bite >= 0 ? BITE.kick * Math.exp(-bite / BITE.ring) : 0
+-  if (held) rig.lift.position.set(amp * side * (0.65 + 0.35 * Math.abs(Math.sin(f * 12.9898))), -amp * side * 0.7 * (0.65 + 0.35 * Math.abs(Math.sin(f * 78.233 + 1.3))) - kick, 0)
+-  else rig.lift.position.set(amp * Math.sin(f * 12.9898), amp * Math.sin(f * 78.233 + 1.3) * 0.7 - kick, 0)
++  const kick = (bite >= 0 ? BITE.kick * Math.exp(-bite / BITE.ring) : 0) + (more ? cine * ANSWER.kick * Math.exp(-blown / ANSWER.ring) : 0)
++  const flare = flareOf(s)
++  const flat = flare > 0.01 || (ANSWER.on && held)
++  if (flat || rig.body.userData.flat) rig.body.userData.flat = cuts(o, flat)
+   const tooth = held && s.v!.length > 14 ? s.v![14]! : -1
+-  const hot = cine * (0.3 + 0.7 * surge) * (tooth >= 0 && tooth < RING.gnashFor ? 1 + RING.gnash : 1)
++  const knock = KNOCK.blows[Math.round(s.v?.[15] ?? 0)] ?? KNOCK.blows[0]!
++  const live = more ? cine * Math.exp((-blown * Math.log(3)) / knock.ring) : 0
++  const tick = tooth >= 0 && tooth < KNOCK.tickFor ? cine * KNOCK.tick * (1 - tooth / KNOCK.tickFor) : 0
++  if (held && ANSWER.on) rig.lift.position.set(knock.east * live, -knock.south * live - tick - (bite >= 0 ? BITE.kick * Math.exp(-bite / BITE.ring) : 0), knock.up * live)
++  else if (held) rig.lift.position.set(amp * side * (0.65 + 0.35 * Math.abs(Math.sin(f * 12.9898))), -amp * side * 0.7 * (0.65 + 0.35 * Math.abs(Math.sin(f * 78.233 + 1.3))) - kick, 0)
++  else rig.lift.position.set(amp * Math.sin(f * 12.9898), amp * Math.sin(f * 78.233 + 1.3) * 0.7 - kick, 0)
++  rig.lift.rotation.z = held && ANSWER.on ? knock.turn * live : 0
++  const gain = more ? knock.flare : 1
++  const hot = cine * ((0.3 + 0.7 * surge) * (tooth >= 0 && tooth < RING.gnashFor ? 1 + RING.gnash : 1) + ANSWER.flare * flare * gain)
+   ;(rig.ember.userData.glow as THREE.MeshBasicMaterial).color.setScalar(hot * (1 + 0.1 * surge * Math.sin(f * 2.3)))
+   rig.dusk.visible = false
+   rig.ember.visible = cine > 0.004
+   const clear = s.v && s.v.length > 8 ? s.v[8]! : 1
+-  if (cine > 0.01 && clear > 0.01) ctx.light({ x: FILM_SLOT.cx, y: FILM_SLOT.cy + 2, z: 27, colour: [1, 0.4, 0.07], power: 2.4 * hot * clear, reach: 52 })
++  if (cine > 0.01 && clear > 0.01) ctx.light({ x: FILM_SLOT.cx, y: FILM_SLOT.cy + 2, z: 27, colour: [1, 0.4, 0.07], power: 2.4 * hot * clear, reach: 52 * (1 + ANSWER.reach * flare) })
++  if (flare > 0.01) {
++    for (const end of [-1, 1]) ctx.light({ x: FILM_SLOT.cx + end * ANSWER.walls.out, y: FILM_SLOT.cy + 2, z: ANSWER.walls.z, colour: [1, 0.45, 0.09], power: ANSWER.walls.power * flare * gain * cine, reach: ANSWER.walls.reach })
++    const spill = ANSWER.spill.at[(s.v?.[10] ?? 0) > ANSWER.spill.late ? 1 : 0]!
++    ctx.light({ x: FILM_SLOT.cx + spill.east, y: FILM_SLOT.cy + spill.south, z: spill.z, colour: [1, 0.5, 0.14], power: spill.power * flare * gain * cine, reach: spill.reach })
++  }
+   let flown = 0
+   const throwUp = (age: number, count: number, salt: number, long: [number, number], high: [number, number], wide: number): void => {
+     if (age < 0) return
+@@ -498,8 +592,20 @@ export function poseMachine(o: THREE.Object3D, s: Shape, ctx: RealContext): void
+   for (let i = 0; i < flown; i++) rig.fly.setColorAt(i, grey.includes(i) ? PRINT : PAPER)
+   if (rig.fly.instanceColor) rig.fly.instanceColor.needsUpdate = true
+   const turn = s.v && s.v.length > 1 ? s.v[1]! : ctx.time * 9
++  for (const roll of [rig.north, rig.south]) {
++    const discs = (roll.children[0] as THREE.Mesh).geometry
++    const tone = (discs.userData.tones as THREE.BufferAttribute[])[cine > 0.5 ? 1 : 0]!
++    if (discs.getAttribute('color') !== tone) discs.setAttribute('color', tone)
++  }
+   rig.north.rotation.x = turn
+   rig.south.rotation.x = -turn
++  heated.gain.value = cine > 0.5 ? HEATED.gain * Math.min(HEATED.most, hot) : 0
++  const pulled = cine > 0.5 && ANSWER.on && held && Math.round(s.v?.[15] ?? 0) === KNOCK.blows.length - 1 ? s.v![12]! * 60 : -1
++  heated.shade.value = pulled < 0 ? 0 : SHADED.by * smooth((pulled - SHADED.in[0]) / (SHADED.in[1] - SHADED.in[0])) * (1 - smooth((pulled - SHADED.out[0]) / (SHADED.out[1] - SHADED.out[0])))
++  if (heated.gain.value > 0) {
++    rig.body.updateWorldMatrix(true, false)
++    heated.frame.value.copy(rig.body.matrixWorld).invert()
++  }
+ }
+ 
+ export function dropMachine(o: THREE.Object3D): void {
+diff --git a/src/pages/step1/real/shreds.ts b/src/pages/step1/real/shreds.ts
+index 748a37e1..59aac2f7 100644
+--- a/src/pages/step1/real/shreds.ts
++++ b/src/pages/step1/real/shreds.ts
+@@ -2,28 +2,97 @@ import * as THREE from 'three'
+ import { config } from '../../../config'
+ import { hash01 } from '../../../core/random'
+ import { askew, restPose, STRIPS } from '../../../cursor/body'
+-import { OUTLINE, STRIP_AXIS, UNIT, type BodyModel, type EffectsModel, type StripPose } from '../../../cursor/contract'
++import { OUTLINE, SHOULDERS, STRIP_AXIS, UNIT, type BodyModel, type EffectsModel, type StripPose } from '../../../cursor/contract'
+ import { lookOf } from '../../../cursor/look'
++import { makeArms, type Arms, type Turned } from '../../../cursor/act/arms'
+ import { makeBody } from '../../../cursor/model/body'
+ import { makeEffects } from '../../../cursor/model/effects'
+ import type { RealContext } from '../../../real/types'
++import { studio } from '../../../post/studio'
+ import { smooth } from '../../../stage/camera'
+ import type { Shape } from '../../../stage/types'
+ import { FILM_SLOT } from '../resume/layout'
++import { CINE, DRAG_LONG, lastJerk, lastTook, lastUp } from '../resume/script'
++import { flareOf } from './machine'
+ import { M } from './machineShape'
+-import { SHREDS, TWIN } from './shredsShape'
++import { BLUNT, bracedAt, SHREDS, TWIN } from './shredsShape'
+ 
+ // The arrow in the cutters, as the film's machine draws it while the page has the arrow off the page: one body that goes into the nip tail first, and one that comes out under the cover as strips in the same frames.
+ // The body that goes in is the arrow as it stood, white with its dark rim, tipped up `tip` about its tail as the nip takes the tail down and drawn in along its own length; what is under the steel is hidden by the steel. It is cut as it goes: from `from` seconds its strips part toward the teeth, `fan` radians and `gap` px a strip at the outside and more as it goes, every other one `step` px ahead and `rise` px up, and it shudders `shake` px to and fro on alternate frames.
+ export const FEED = { tail: [8.25, 18.4] as [number, number], turn: -Math.atan2(STRIP_AXIS[0], STRIP_AXIS[1]), tip: 0.2, tipIn: 0.14, own: 0.2, through: { y: 2.5, z: 31 }, settle: 0.1, bitIn: 7 / 60, pitch: 0.5, nipZ: 25, long: 80, from: 0.03, shake: 0.85, partIn: 0.12, fan: 0.1, gap: 3.4, more: 0.9, step: 1.6, rise: 0.9, dry: 0.15, low: 0.3 }
+ // As they hang out of the cover the strips stand `apart` px from one another, straight down the tray under the middle of the mouth, rolled no more than `roll` radians so that their white is up, and swing `far` radians to and fro, `hz` times a second, each out of step with its neighbour.
+ const SWING = { far: 0.13, hz: 3.4, apart: 1.3, roll: 0.14 }
+-interface Twin { body: BodyModel; strips: boolean; effects: EffectsModel | null }
++const TALLY = { step: 5, z: 0.3, layer: 0.1, fan: 0.12, lean: 0.03, apart: 0.5, low: 0.09, up: 5, sag: 0.05, calm: 0.25, across: [[4, 0.15, 12], [10, -0.14, 14], [1, 0.1, 10]] as [number, number, number][] }
++interface Twin { body: BodyModel; strips: boolean; effects: EffectsModel | null; arms: Arms | null }
++// A TRIAL of the longer drag: the arms he grows for the tug of war, on the body the machine draws: each leaves `root` of the way in from its shoulder, as on the page, and a hand held is `hold` px over what it holds. Once a shoulder is under the cutters its arm leaves the mouth at the `lip`: px north of the line the rollers meet on and px over it. An arm the cutters have taken whole ends `gone` px over the page, under the line the rollers meet on, where no eye reaches.
++const BRACE = { root: 0.2, hold: 1, beads: 0, bulk: 1.3, glove: 0.8, grain: 0.02, dull: 1, dim: 1, tuck: 0.75, keep: 8, lip: [1.5, 5] as [number, number], gone: 8 }
++// Braced, he rears about the nip: radians more upright than the cutters hold him, by the frames since the loss. Up as the first blow lands, let down as the second throws him across. As the last pull takes him he tips up `last` more, so that what is through the cutters goes down under the cover and none of it shows on the tray; once he is through he is not drawn. His tail bends no more than `bend` while he is braced.
++const REAR = { keys: [[35, 0], [41, 0.21], [67, 0.21], [72, 0]] as [number, number][], bend: 0.03, last: 0.8 }
++const reared = (n: number): number => REAR.keys.reduce((was, [at, far], i) => (i === 0 ? far : was + (far - REAR.keys[i - 1]![1]) * smooth((n - REAR.keys[i - 1]![0]) / (at - REAR.keys[i - 1]![0]))), 0)
++// The red of strain on his tip, in the frames since the loss: while he is braced (`brace`: from, full, until, gone, how much) and while he holds on at the last (`hold`).
++// Through the slip the arms stand as at the frame's start for the whole of the frame, so the flung arm is drawn solid.
++const SOLID = [[68, 80], [131, 146], [155, 162]]
++const STRAIN = { brace: [41, 58, 67, 71, 0], hold: [113, 124, 133, 141, 0] }
++// A TRIAL of the flare on his arms: while it is over `least` of its full a rim of the mouth's amber stands on the edge of each arm that faces the mouth, where the rubber turns from the eye by more than `edge`, and dies with it; the hands take none; the rubber itself takes no light from the flare.
++const RIM = { colour: [1, 0.5, 0.1], gain: 1.4, edge: [0.5, 0.72], facing: [0.05, 0.55], least: 0.125, z: 24 }
++const rim = { mouth: { value: new THREE.Vector3() }, gain: { value: 0 } }
++function rimmed(material: THREE.Material): void {
++  const lit = material.onBeforeCompile
++  const key = material.customProgramCacheKey
++  material.onBeforeCompile = (shader, renderer) => {
++    lit.call(material, shader, renderer)
++    shader.uniforms.rimMouth = rim.mouth
++    shader.uniforms.rimGain = rim.gain
++    shader.vertexShader = 'varying vec3 vRimAt;\nvarying float vRimHand;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvRimAt = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;\nvRimHand = 1.0;\n#else\nvRimAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvRimHand = 0.0;\n#endif')
++    shader.fragmentShader =
++      'varying vec3 vRimAt;\nvarying float vRimHand;\nuniform vec3 rimMouth;\nuniform float rimGain;\n' +
++      shader.fragmentShader.replace(
++        '#include <emissivemap_fragment>',
++        `#include <emissivemap_fragment>
++{
++\tfloat rimEdge = ( 1.0 - vRimHand ) * smoothstep( ${RIM.edge[0]}, ${RIM.edge[1]}, 1.0 - abs( dot( normal, normalize( vViewPosition ) ) ) );
++\tfloat rimFaces = smoothstep( ${RIM.facing[0]}, ${RIM.facing[1]}, dot( inverseTransformDirection( normal, viewMatrix ), normalize( rimMouth - vRimAt ) ) );
++\ttotalEmissiveRadiance += vec3( ${RIM.colour[0]}, ${RIM.colour[1]}, ${RIM.colour[2]} ) * rimGain * rimEdge * rimFaces;
++}`
++      )
++  }
++  material.customProgramCacheKey = () => key.call(material) + '-rim'
++}
++// A TRIAL of the last pull: down in the mouth he takes no colour from its heat. Where his enamel is lit more than `from` coloured, wholly so at `to`, it is drawn without the colour, `bright` of the way from its own light to its brightest part, by `by` of the whole, which comes within `within` frames of the pull.
++const COOL = { from: 0.08, to: 0.3, bright: 1, within: 2 }
++const cool = { by: { value: 0 } }
++function cooled(material: THREE.Material): void {
++  const lit = material.onBeforeCompile
++  const key = material.customProgramCacheKey
++  material.onBeforeCompile = (shader, renderer) => {
++    lit.call(material, shader, renderer)
++    shader.uniforms.coolBy = cool.by
++    shader.fragmentShader =
++      'uniform float coolBy;\n' +
++      shader.fragmentShader.replace(
++        '#include <opaque_fragment>',
++        `{
++\tfloat coolHigh = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) );
++\tfloat coolLow = min( outgoingLight.r, min( outgoingLight.g, outgoingLight.b ) );
++\tfloat coolOwn = dot( outgoingLight, vec3( 0.3, 0.6, 0.1 ) );
++\tfloat coloured = smoothstep( ${COOL.from.toFixed(3)}, ${COOL.to.toFixed(3)}, ( coolHigh - coolLow ) / max( coolHigh, 0.001 ) );
++\toutgoingLight = mix( outgoingLight, vec3( mix( coolOwn, coolHigh, ${COOL.bright.toFixed(3)} ) ), coolBy * coloured );
++}
++#include <opaque_fragment>`
++      )
++  }
++  material.customProgramCacheKey = () => key.call(material) + '-cool'
++}
++const strained = (n: number): number => Math.max(...[STRAIN.brace, STRAIN.hold].map(([a, b, c, d, most]) => most! * smooth((n - a!) / (b! - a!)) * (1 - smooth((n - c!) / (d! - c!)))))
++const reach = { from: [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3], to: [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3], a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), q: new THREE.Quaternion() }
+ 
++// How far from the end of the arrow's tail each strip of the cut body begins and ends, along the tail, in page pixels.
++const RUN: [number, number][] = []
+ // From the middle of each strip of the cut body to the end of the arrow's tail, in page pixels with y up the page.
+ const TO_TAIL: [number, number][] = (() => {
+   const across = (p: [number, number]): number => p[0] * STRIP_AXIS[1] - p[1] * STRIP_AXIS[0]
+   const along = (p: [number, number]): number => p[0] * STRIP_AXIS[0] + p[1] * STRIP_AXIS[1]
++  const tail = along(FEED.tail)
+   const reach = OUTLINE.map(across)
+   const lo = Math.min(...reach)
+   const width = (Math.max(...reach) - lo) / STRIPS
+@@ -47,6 +116,7 @@ const TO_TAIL: [number, number][] = (() => {
+         }
+       }
+     })
++    RUN.push([(tail - to) * UNIT, (tail - from) * UNIT])
+     const m = (from + to) / 2
+     const mid = lo + (i + 0.5) * width
+     out.push([(FEED.tail[0] - (m * STRIP_AXIS[0] + mid * STRIP_AXIS[1])) * UNIT, -(FEED.tail[1] - (m * STRIP_AXIS[1] - mid * STRIP_AXIS[0])) * UNIT])
+@@ -54,6 +124,11 @@ const TO_TAIL: [number, number][] = (() => {
+   return out
+ })()
+ 
++// The arrow's length along its tail. In the longer drag it comes out under the cover as it goes in above, tail first and no faster: as many pixels of it lie under the cover's edge as the cutters have had, so a strip shows only once the arrow is in as far as that strip begins. Its place in the tray is lower than the edge, and it drops to it over the last LAST_DROP of the way through. LIP_FIRST is the share of a strip the body shows at the edge before it comes.
++const WHOLE = Math.max(...RUN.map(([, far]) => far))
++const LAST_DROP = 0.2
++const LIP_FIRST = 0.12
++
+ export const isArrow = (s: Shape): boolean => s.id === 'shredder-arrow'
+ export const isShreds = (s: Shape): boolean => s.id === 'shredder-shreds'
+ 
+@@ -69,7 +144,28 @@ export function makeTwin(strips: boolean): THREE.Group {
+     effects.root.visible = false
+     tip.add(effects.root)
+   }
+-  group.userData.twin = { body, strips, effects } satisfies Twin
++  const arms = !strips && makeArms && CINE.on && DRAG_LONG.on ? makeArms() : null
++  if (arms) {
++    arms.root.visible = false
++    group.add(arms.root)
++    const rubbers = new Map<THREE.MeshPhysicalMaterial, [number, THREE.Color]>()
++    arms.root.traverse((m) => {
++      const rubber = (m as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined
++      if (!rubber?.normalScale) return
++      rubber.normalScale.setScalar(BRACE.grain)
++      if (!rubbers.has(rubber)) rimmed(rubber)
++      rubbers.set(rubber, [rubber.specularIntensity, rubber.color.clone()])
++    })
++    arms.root.userData.rubbers = rubbers
++    const enamels = new Set<THREE.Material>()
++    body.root.traverse((m) => {
++      const enamel = (m as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined
++      if (!enamel || Array.isArray(enamel) || !(enamel as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial || enamels.has(enamel)) return
++      enamels.add(enamel)
++      cooled(enamel)
++    })
++  }
++  group.userData.twin = { body, strips, effects, arms } satisfies Twin
+   return group
+ }
+ 
+@@ -94,18 +190,27 @@ export function shredStrips(v: number[]): StripPose[] {
+   for (let i = 0; i < STRIPS; i++) {
+     const h = (k: number): number => hash01(i, k + 10, seed)
+     const from = SHREDS.start + SHREDS.stagger * h(1)
+-    const share = clamp01((t - from) / (through - SHREDS.start))
++    const had = v[7] ?? 0
++    const share = v[8] ? had : (v[10] ?? 0) > 0 ? had + (1 - had) * lastTook(t * 60) : clamp01(had + (1 - had) * clamp01((t - from) / (through - SHREDS.start)))
++    const sway = v[9] ?? t
+     const to = lying(i, seed)
+     const start = askew(i, seed)
+     const side = i - (STRIPS - 1) / 2
+     const hang = { x: start.x * 0.5 + side * SWING.apart * STRIP_AXIS[1], y: start.y * 0.5 + side * SWING.apart * STRIP_AXIS[0] }
+     const fell = smooth((t - from - (through - SHREDS.start)) / SHREDS.fall)
+     const u = (t - zip) / zipFor
++    const tally = v[7] !== undefined
++    const zig = (h(5) - 0.5) * 2 * TALLY.step
++    const over = TALLY.across.find((a) => a[0] === i)
++    const flat = { x: zig * STRIP_AXIS[0] + side * TALLY.apart * STRIP_AXIS[1], y: -zig * STRIP_AXIS[1] + side * TALLY.apart * STRIP_AXIS[0], z: TALLY.z + ((i * 7) % STRIPS) * TALLY.layer + (over ? over[2] : 0), rot: (side / ((STRIPS - 1) / 2)) * TALLY.fan + (h(6) - 0.5) * 2 * TALLY.lean + (over ? over[1] : 0) }
+     if (share < 1) {
+-      poses.push({ x: hang.x, y: hang.y, z: 3 + 5 * h(2), rot: start.rot + ((h(3) - 0.5) * 0.08 + SWING.far * Math.sin(t * 2 * Math.PI * SWING.hz + i * 1.9)) * share, tilt: (h(4) - 0.5) * SWING.roll * share, below: lip, out: share })
++      if (tally) poses.push({ ...flat, tilt: 0, below: lip, out: clamp01(1 - (WHOLE * (1 - share) + lip * clamp01((1 - share) / LAST_DROP)) / (lip + WHOLE - RUN[i]![0] - LIP_FIRST * (RUN[i]![1] - RUN[i]![0]))) })
++      else poses.push({ x: hang.x, y: hang.y, z: 3 + 5 * h(2), rot: start.rot + ((h(3) - 0.5) * 0.08 + SWING.far * Math.sin(sway * 2 * Math.PI * SWING.hz + i * 1.9)) * share, tilt: (h(4) - 0.5) * SWING.roll * share, below: lip, out: share })
+       continue
+     }
+-    const lay: StripPose = { x: lerp(hang.x, to.x, fell), y: lerp(hang.y, to.y, fell), z: lerp(3 + 5 * h(2), to.z, fell) + SHREDS.lift * Math.sin(Math.PI * fell), rot: lerp(start.rot, to.rot, fell), tilt: (h(4) - 0.5) * SWING.roll * (1 - fell) }
++    const lay: StripPose = tally
++      ? { x: lerp(flat.x, to.x, fell), y: lerp(flat.y, to.y, fell), z: lerp(flat.z, to.z, fell) + SHREDS.lift * Math.sin(Math.PI * fell), rot: lerp(flat.rot, to.rot, fell), tilt: 0 }
++      : { x: lerp(hang.x, to.x, fell), y: lerp(hang.y, to.y, fell), z: lerp(3 + 5 * h(2), to.z, fell) + SHREDS.lift * Math.sin(Math.PI * fell), rot: lerp(start.rot, to.rot, fell), tilt: (h(4) - 0.5) * SWING.roll * (1 - fell) }
+     if (u <= 0) {
+       poses.push(lay)
+       continue
+@@ -131,18 +236,89 @@ export function shredStrips(v: number[]): StripPose[] {
+ }
+ 
+ // The arrow's strips as the teeth part them: whole at the tip, apart at the tail.
+-function parted(t: number, through: number): StripPose[] {
++function parted(t: number, through: number, calm = 1): StripPose[] {
+   const g = smooth((t - FEED.from) / FEED.partIn) * (1 + FEED.more * clamp01(t / through))
+   const out: StripPose[] = []
+   for (let i = 0; i < STRIPS; i++) {
+     const side = (i - (STRIPS - 1) / 2) / ((STRIPS - 1) / 2)
+     const across = side * FEED.gap * g
+-    const along = (i % 2 ? 1 : -1) * FEED.step * g
+-    out.push({ x: along * STRIP_AXIS[0] + across * STRIP_AXIS[1], y: -along * STRIP_AXIS[1] + across * STRIP_AXIS[0], z: (i % 2 ? 1 : -1) * FEED.rise * g, rot: side * FEED.fan * g, tilt: 0 })
++    const along = (i % 2 ? 1 : -1) * FEED.step * g * calm
++    out.push({ x: along * STRIP_AXIS[0] + across * STRIP_AXIS[1], y: -along * STRIP_AXIS[1] + across * STRIP_AXIS[0], z: (i % 2 ? 1 : -1) * FEED.rise * g * calm, rot: side * FEED.fan * g, tilt: 0 })
+   }
+   return out
+ }
+ 
++// His arms while the cutters have him: from his shoulders as the body is drawn to where the hands are asked, in the space of the body the machine draws.
++function braced(o: THREE.Object3D, twin: Twin, arms: Arms, at: number, time: number, tucked: number): void {
++  const n = SOLID.some(([a, b]) => at > a! && at < b!) ? Math.floor(at + 0.3) : at
++  const hands = [bracedAt(0, n), bracedAt(1, n)]
++  arms.root.visible = n >= 0 && (hands[0] !== null || hands[1] !== null)
++  if (!arms.root.visible || !o.parent) return
++  o.updateWorldMatrix(true, true)
++  const grip: [number, number] = [0, 0]
++  const each: [number, number] = [0, 0]
++  const elbow: [[number, number, number] | null, [number, number, number] | null] = [null, null]
++  const turned: [Turned | null, Turned | null] = [null, null]
++  reach.q.copy(o.quaternion).invert()
++  for (let i = 0; i < 2; i++) {
++    const s = SHOULDERS[i]!
++    const other = SHOULDERS[1 - i]!
++    const from = reach.from[i]!
++    const to = reach.to[i]!
++    twin.body.root.localToWorld(twin.body.anchor(s[0] + (other[0] - s[0]) * BRACE.root * (1 - BRACE.tuck * tucked), s[1], from))
++    o.worldToLocal(from)
++    if (from.y < BRACE.lip[0]) from.set(from.x, BRACE.lip[0], Math.max(from.z, BRACE.lip[1]))
++    o.localToWorld(from)
++    const h = hands[i]
++    if (!h) {
++      o.parent.worldToLocal(from)
++      from.z = Math.min(from.z, BRACE.gone)
++      o.worldToLocal(o.parent.localToWorld(from))
++      to.copy(from)
++      continue
++    }
++    o.parent.worldToLocal(reach.a.copy(from))
++    const at = (k: { p: [number, number, number]; rel?: boolean }, out: THREE.Vector3): THREE.Vector3 => (k.rel ? out.set(reach.a.x + k.p[0], reach.a.y + k.p[1], reach.a.z + k.p[2]) : out.set(FILM_SLOT.cx - 960 + k.p[0], 540 - FILM_SLOT.cy + k.p[1], k.p[2] + BRACE.hold))
++    at(h.a, to)
++    at(h.b, reach.b)
++    to.lerp(reach.b, h.u)
++    const el = h.a.el.map((from, k) => lerp(from, h.b.el[k]!, h.u))
++    const pole = Math.hypot(el[2]!, el[3]!, el[4]!) || 1
++    const joint = reach.c.lerpVectors(reach.a, to, el[0]!)
++    joint.set(joint.x + (el[1]! * el[2]!) / pole, joint.y + (el[1]! * el[3]!) / pole, joint.z + (el[1]! * el[4]!) / pole)
++    o.worldToLocal(o.parent.localToWorld(joint))
++    o.parent.localToWorld(to)
++    o.worldToLocal(to)
++    o.worldToLocal(from)
++    grip[i] = lerp(h.a.grip, h.b.grip, h.u)
++    each[i] = lerp(h.a.grown, h.b.grown, h.u)
++    joint.lerpVectors(from, joint, Math.min(1, each[i]!))
++    elbow[i] = [joint.x, joint.y, joint.z]
++    const lay = h.b.lay ?? h.a.lay
++    if (lay) {
++      const along = reach.b.set(...lay.along).applyQuaternion(reach.q)
++      const back = reach.c.set(...lay.back).applyQuaternion(reach.q)
++      turned[i] = { along: [along.x, along.y, along.z], back: [back.x, back.y, back.z], share: h.a.lay && h.b.lay ? 1 : h.b.lay ? h.u : 1 - h.u, claw: lay.claw, ...(lay.hold === undefined ? {} : { hold: lay.hold }) }
++    }
++    to.lerpVectors(from, to, Math.min(1, each[i]!))
++  }
++  arms.grown = 1
++  arms.bulk = BRACE.bulk
++  arms.glove = BRACE.glove
++  arms.each = each
++  arms.bend = null
++  Object.assign(arms, { elbow })
++  arms.inward = [null, null]
++  arms.turned = turned
++  arms.cup = hands.some((h) => (h?.b.lay ?? h?.a.lay)?.blunt) ? BLUNT : null
++  arms.over = 2 * Math.max(reach.from[0]!.z, reach.from[1]!.z)
++  const ax = reach.from[1]!.x - reach.from[0]!.x
++  const ay = reach.from[1]!.y - reach.from[0]!.y
++  const al = Math.hypot(ax, ay) || 1
++  arms.axis = [ax / al, ay / al]
++  arms.apply(reach.from, reach.to, { grip, strain: 0.6, time })
++}
++
+ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+   const twin = o.userData.twin as Twin
+   const v = s.v ?? []
+@@ -150,10 +326,13 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+   o.rotation.set(0, 0, 0)
+   o.scale.setScalar(1)
+   twin.body.lit?.identity()
++  twin.body.root.visible = true
+   if (twin.strips) {
+     const hung = 1 - smooth((v[2]! - v[3]!) / SHREDS.fall)
+-    o.position.set(lerp(v[0]!, FILM_SLOT.cx, hung) - 960, 540 - v[1]!, M.dish.floor + 0.4)
+-    if ((v[6] ?? 0) > 0) o.scale.set(1, 1, lerp(1, FEED.low, hung))
++    const tally = v[7] !== undefined
++    o.position.set(lerp(v[0]!, FILM_SLOT.cx, hung) - 960, 540 - v[1]!, M.dish.floor + 0.4 + (tally ? TALLY.up * hung : 0))
++    if ((v[6] ?? 0) > 0) o.scale.set(1, 1, lerp(1, tally ? TALLY.low : FEED.low, hung))
++    if (tally) o.rotation.set(TALLY.sag * hung, 0, 0)
+     tip.position.set(0, 0, 0)
+     tip.rotation.set(0, 0, 0)
+     twin.body.root.rotation.set(0, 0, FEED.turn * hung)
+@@ -173,26 +352,47 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+     const ny = 540 - FILM_SLOT.cy - FEED.through.y
+     const px = x - 960 - nx
+     const py = 540 - y - ny
+-    const dir = Math.atan2(px, py) * (1 - settle)
+-    const far = lerp(Math.hypot(px, py), Math.hypot(FEED.tail[0] * UNIT, FEED.tail[1] * UNIT * squash) - FEED.long * squash, bit >= 0 ? 0 : Math.pow(clamp01(t / through), 1.25))
++    const jerk = (v[11] ?? 0) > 0 && bit < 0 ? lastJerk(t * 60) : 0
++    const dir = Math.atan2(px, py) * (1 - settle) + jerk
++    const far = lerp(Math.hypot(px, py), Math.hypot(FEED.tail[0] * UNIT, FEED.tail[1] * UNIT * squash) - FEED.long * squash, bit >= 0 ? 0 : (v[11] ?? 0) > 0 && bit < 0 ? lastTook(t * 60) : Math.pow(clamp01(t / through), 1.25))
+     const laid = lerp(turn, lerp(-Math.atan2(px, py) - Math.atan2(FEED.tail[0], FEED.tail[1] * squash), FEED.turn, settle), k)
+     o.position.set(nx + FEED.shake * (Math.round(t * 60) % 2 ? 1 : -1) * settle, ny, lerp(z, FEED.nipZ, k))
+-    o.rotation.set(FEED.pitch * k, 0, 0)
+-    const lc = Math.cos(FEED.pitch * k)
+-    const ls = Math.sin(FEED.pitch * k)
++    const since = (v[10] ?? -1) * 60
++    const quick = bit < 0 ? (v[11] ?? 0) : 0
++    const pitch = FEED.pitch * k + (twin.arms && since >= 0 ? reared(since) : 0) + (quick > 0 ? REAR.last * lastUp(t * 60) : 0)
++    twin.body.root.visible = !(quick > 0 && t > quick + 0.5 / 60)
++    o.rotation.set(pitch, 0, 0)
++    const lc = Math.cos(pitch)
++    const ls = Math.sin(pitch)
+     twin.body.lit?.set(1, 0, 0, 0, lc, -ls, 0, ls, lc)
+     tip.position.set(far * Math.sin(dir), far * Math.cos(dir), 0)
+     tip.rotation.set(0, 0, 0)
+-    twin.body.root.rotation.set(0, 0, laid)
++    twin.body.root.rotation.set(0, 0, laid - jerk)
+     const all = lookOf(TWIN.pose ? { ...TWIN.pose, x, y } : restPose(x, y, { acting: 'nervous', squash, bend }), ctx.time)
+     const look = all.body
+-    if (bit < 0) look.strips = parted(t, through)
++    if (twin.arms) {
++      look.bend = Math.max(-REAR.bend, Math.min(REAR.bend, look.bend))
++    }
++    if (bit < 0) look.strips = parted(t, through, twin.arms && DRAG_LONG.count.on ? TALLY.calm : 1)
+     look.own = bit >= 0 ? 0 : FEED.own * smooth(t / FEED.tipIn)
++    if (twin.arms && since >= 0) look.heat = strained(since)
+     twin.body.apply(look)
+     if (twin.effects) {
+       const wet = bit >= 0 ? 1 : 1 - smooth(t / FEED.dry)
+       twin.effects.root.visible = wet > 0
+-      if (wet > 0) twin.effects.apply({ ...all.effects, sweat: all.effects.sweat * wet }, twin.body, laid)
++      if (wet > 0) twin.effects.apply({ ...all.effects, sweat: all.effects.sweat * wet * (twin.arms ? BRACE.beads : 1) }, twin.body, laid)
++    }
++    if (twin.arms) {
++      const flare = flareOf(ctx.byId.get('shredder-machine'))
++      const shade = Math.min(1, flare * BRACE.keep)
++      for (const [rubber, [sheen, black]] of twin.arms.root.userData.rubbers as Map<THREE.MeshPhysicalMaterial, [number, THREE.Color]>) {
++        rubber.specularIntensity = sheen * (1 - BRACE.dull * shade)
++        rubber.color.copy(black).multiplyScalar(1 - BRACE.dim * shade)
++      }
++      rim.gain.value = RIM.gain * Math.max(0, (flare - RIM.least) / (1 - RIM.least))
++      cool.by.value = quick > 0 ? clamp01((t * 60) / COOL.within) : 0
++      if (o.parent) o.parent.localToWorld(rim.mouth.value.set(FILM_SLOT.cx - 960, 540 - FILM_SLOT.cy, RIM.z))
++      braced(o, twin, twin.arms, (v[10] ?? -1) * 60, ctx.time, flare)
+     }
+     return
+   }
+@@ -229,5 +429,6 @@ export function dropTwin(o: THREE.Object3D): void {
+   if (twin) {
+     twin.body.dispose()
+     twin.effects?.dispose()
++    twin.arms?.dispose()
+   }
+ }
+diff --git a/src/pages/step1/real/shredsShape.ts b/src/pages/step1/real/shredsShape.ts
+index bf9100bd..57125371 100644
+--- a/src/pages/step1/real/shredsShape.ts
++++ b/src/pages/step1/real/shredsShape.ts
+@@ -6,3 +6,96 @@ export const SHREDS = { start: 0.05, stagger: 0.05, fall: 0.18, apart: 1.15, fan
+ 
+ // The arrow as it stood when the cutters first had its tail, for the body the machine draws in its place: none until then.
+ export const TWIN: { pose: CursorPose | null } = { pose: null }
++
++// A TRIAL of the longer drag: what his two hands do while the cutters have him, by the frames since the sheet was lost. Each key: the frame, where the hand is (east of the mouth's middle, north of the line the rollers meet on, up from the page; or, with `rel`, from its own shoulder), how closed it is, how far the arm is grown, which way its elbow goes in the plane of his body, and, where it is laid on the housing, which way its fingers point and its back faces and how hooked it is. First the west hand, then the east.
++// He braces: a fist on the west block and a fist on the apron's crest. He slips: the second blow tears the west hand off, it flies and catches lower on the block's edge by the mouth. He is caught: the third blow tears both off, they come down open on the edges beside his head and slide toward the mouth with each tooth. He is taken: the last pull has him under within four frames and the west hand with him; the east hand catches the inner edge of its block, holds, slips, and is whipped in.
++export interface Lay { along: [number, number, number]; back: [number, number, number]; claw: number; hold?: number; blunt?: boolean }
++// `el`: the elbow, as how far from the shoulder to the hand it stands, how far off that line, and which way (east, north, up).
++export interface HandKey { n: number; p: [number, number, number]; rel?: boolean; grip: number; grown: number; el: [number, number, number, number, number]; lay?: Lay }
++const BLOCK = 42.7
++const FAR = 20
++// A hand on the housing. HOOKED: on the block's top, the fingers over its outer edge and down. UNDER: the wrist below the block's inner edge, the fingers up over it onto the top. FLAT: laid open on the top.
++const HOOKED = (side: number): Lay => ({ along: [side, 0, -0.1], back: [0, 0, 1], claw: 1, hold: 0 })
++const UNDER = (side: number): Lay => ({ along: [side * 0.75, 0, 0.66], back: [-side * 0.66, 0, 0.75], claw: 1, hold: 0 })
++const FLAT = (side: number): Lay => ({ along: [side, -0.15, 0], back: [0, 0, 1], claw: 0.15, hold: 0, blunt: true })
++// The laid hand's fingers: closer together, a little bent, shorter and thicker than the glove's.
++export const BLUNT = { fan: 0.6, thumb: 0.8, root: 0.15, tip: 0.3, in: 0.2, size: 1, long: 0.7, thin: 1.25 }
++// A hand torn off and flung: loose, its fingers trailing behind the wrist against the way it is thrown, its edge to the lens.
++const TRAILED = (side: number): Lay => ({ along: [side * 0.97, 0, -0.24], back: [0, 0.8, 0.6], claw: 0.35 })
++// A hand the cutters draw in after its arm: loose, its fingers trailing up and outward behind the wrist.
++const DRAWN = (side: number): Lay => ({ along: [side * 0.9, 0, 0.44], back: [0, 0.8, 0.6], claw: 0.5 })
++const GRAB = (side: number): Lay => ({ along: [side * 0.8, -0.2, -0.57], back: [side * 0.5, -0.2, 0.84], claw: 0.4 })
++const CLUNG: [number, number, number, number, number] = [0.4, 26, 0, -0.2, 1]
++const THROWN = (side: number): [number, number, number, number, number] => [0.5, 13, -side * 0.55, 0.45, 0.7]
++const PAST = (side: number): [number, number, number, number, number] => [0.5, 12, side * 0.7, 0, 0.7]
++const LOCKED: [number, number, number, number, number] = [0.5, 3, 0, 0.3, 1]
++const WHIPPED = (side: number): [number, number, number, number, number] => [0.45, 18, side * 0.3, -0.1, 0.95]
++const HUNG: [number, number, number, number, number] = [0.45, 22, 0, -0.2, 1]
++const HAULED: [number, number, number, number, number] = [0.4, 32, 0, -0.2, 1]
++const TAUT: [number, number, number, number, number] = [0.45, 9, 0, 0.2, 1]
++const slide = (n: number, p: [number, number, number], by: [number, number], teeth: number[], until: number, lay: Lay): HandKey[] => {
++  const out: HandKey[] = [{ n, p, grip: 0.2, grown: 1, el: HAULED, lay }]
++  teeth.forEach((tooth, i) => {
++    out.push({ n: tooth - 1, p: [p[0] + by[0] * i, p[1] + by[1] * i, p[2]], grip: 0.2, grown: 1, el: HAULED, lay })
++    out.push({ n: tooth + 1, p: [p[0] + by[0] * (i + 1), p[1] + by[1] * (i + 1), p[2]], grip: 0.2, grown: 1, el: HAULED, lay })
++  })
++  out.push({ n: until, p: [p[0] + by[0] * teeth.length, p[1] + by[1] * teeth.length, p[2]], grip: 0.2, grown: 1, el: HAULED, lay })
++  return out
++}
++export const BRACED: [HandKey[], HandKey[]] = [
++  [
++    { n: 36, p: [0, 0, 0], rel: true, grip: 1, grown: 0, el: LOCKED },
++    { n: 44, p: [-BLOCK - FAR, 6, 41], grip: 0.6, grown: 1, el: LOCKED, lay: HOOKED(-1) },
++    { n: 67, p: [-BLOCK - FAR, 6, 41], grip: 0.6, grown: 1, el: LOCKED, lay: HOOKED(-1) },
++    { n: 69, p: [-20, 9, 12], rel: true, grip: 0.4, grown: 1, el: THROWN(-1), lay: TRAILED(-1) },
++    { n: 72, p: [-22, 10, 14], rel: true, grip: 0.35, grown: 1, el: THROWN(-1), lay: TRAILED(-1) },
++    { n: 73, p: [-34, 14, 20], rel: true, grip: 0.3, grown: 1, el: THROWN(-1), lay: TRAILED(-1) },
++    { n: 75, p: [-36, 8, 20], rel: true, grip: 0.32, grown: 1, el: THROWN(-1), lay: GRAB(-1) },
++    { n: 80, p: [-34, -3, 18], rel: true, grip: 0.32, grown: 1, el: WHIPPED(-1), lay: GRAB(-1) },
++    { n: 84, p: [-BLOCK - 6, -12, 45], grip: 0.15, grown: 1, el: HUNG, lay: HOOKED(-1) },
++    { n: 87, p: [-BLOCK - 6, -12, 41], grip: 0.6, grown: 1, el: HUNG, lay: HOOKED(-1) },
++    { n: 104.3, p: [-BLOCK - 6, -12, 41], grip: 0.6, grown: 1, el: HUNG, lay: HOOKED(-1) },
++    { n: 104.9, p: [-34, 5, 22], rel: true, grip: 1, grown: 1, el: WHIPPED(-1) },
++    { n: 106.5, p: [-34, 5, 22], rel: true, grip: 1, grown: 1, el: WHIPPED(-1) },
++    { n: 109, p: [-BLOCK + 1.5, -6, 37], grip: 0.6, grown: 1, el: CLUNG, lay: UNDER(-1) },
++    { n: 111, p: [-BLOCK + 1.5, -6, 37], grip: 0.6, grown: 1, el: CLUNG, lay: UNDER(-1) },
++    { n: 112.2, p: [-BLOCK - 1, -6, 47], grip: 0.6, grown: 1, el: CLUNG, lay: UNDER(-1) },
++    ...slide(115, [-BLOCK - 9, -5, 41], [1.6, 0], [117, 123, 129], 132, FLAT(-1)),
++    { n: 139, p: [-BLOCK - 9 + 4.8, -5, 41], grip: 0.2, grown: 1, el: HAULED, lay: FLAT(-1) },
++    { n: 141, p: [-BLOCK + 1.5, -6, 37], grip: 0.6, grown: 1, el: TAUT, lay: UNDER(-1) },
++    { n: 143, p: [-BLOCK + 1.5, -6, 37], grip: 0.6, grown: 1, el: TAUT, lay: UNDER(-1) },
++    { n: 145.5, p: [-3, 0, 0], rel: true, grip: 0.4, grown: 0, el: PAST(-1), lay: DRAWN(-1) }
++  ],
++  [
++    { n: 36, p: [0, 0, 0], rel: true, grip: 1, grown: 0, el: LOCKED },
++    { n: 45, p: [BLOCK - 1.5, 2, 37], grip: 0.6, grown: 1, el: LOCKED, lay: UNDER(1) },
++    { n: 75, p: [BLOCK - 1.5, 2, 37], grip: 0.6, grown: 1, el: LOCKED, lay: UNDER(1) },
++    { n: 78, p: [BLOCK + 2, 1, 53], grip: 0.3, grown: 1, el: HUNG, lay: HOOKED(1) },
++    { n: 81, p: [BLOCK + 6, 0, 41], grip: 0.6, grown: 1, el: HUNG, lay: HOOKED(1) },
++    { n: 104.3, p: [BLOCK + 6, 0, 41], grip: 0.6, grown: 1, el: HUNG, lay: HOOKED(1) },
++    { n: 104.9, p: [30, 0, 14], rel: true, grip: 1, grown: 1, el: WHIPPED(1) },
++    { n: 106.5, p: [30, 0, 14], rel: true, grip: 1, grown: 1, el: WHIPPED(1) },
++    { n: 109, p: [BLOCK - 1.5, -13, 37], grip: 0.6, grown: 1, el: CLUNG, lay: UNDER(1) },
++    { n: 111.5, p: [BLOCK - 1.5, -13, 37], grip: 0.6, grown: 1, el: CLUNG, lay: UNDER(1) },
++    { n: 112.8, p: [BLOCK - 2.5, -9, 47], grip: 0.35, grown: 1, el: CLUNG, lay: FLAT(1) },
++    ...slide(117, [BLOCK - 1, 1, 41], [-1.6, 0], [123, 129], 137, FLAT(1)),
++    { n: 139, p: [BLOCK - 4.2, 1, 41], grip: 0.2, grown: 1, el: HAULED, lay: FLAT(1) },
++    { n: 141, p: [BLOCK - 1.5, -4, 37], grip: 0.6, grown: 1, el: TAUT, lay: UNDER(1) },
++    { n: 155, p: [BLOCK - 1.5, -4, 37], grip: 0.6, grown: 1, el: TAUT, lay: UNDER(1) },
++    { n: 156.5, p: [BLOCK - 2.7, -4, 37], grip: 0.5, grown: 1, el: TAUT, lay: UNDER(1) },
++    { n: 157.5, p: [BLOCK - 2.7, -4, 37], grip: 0.5, grown: 1, el: TAUT, lay: UNDER(1) },
++    { n: 159, p: [BLOCK - 5, -3, 39], grip: 0.25, grown: 1, el: TAUT, lay: UNDER(1) },
++    { n: 161.5, p: [3, 0, 0], rel: true, grip: 0.4, grown: 0, el: PAST(1), lay: DRAWN(1) }
++  ]
++]
++// The two keys a hand is between at `n` frames since the loss, and how far from the first to the second; null before the first key and after the last.
++export function bracedAt(hand: 0 | 1, n: number): { a: HandKey; b: HandKey; u: number } | null {
++  const keys = BRACED[hand]
++  if (n < keys[0]!.n || n >= keys[keys.length - 1]!.n) return null
++  let i = 1
++  while (i < keys.length - 1 && n >= keys[i]!.n) i++
++  const a = keys[i - 1]!
++  const b = keys[i]!
++  const x = (n - a.n) / (b.n - a.n)
++  return { a, b, u: x * x * (3 - 2 * x) }
++}
+diff --git a/src/pages/step1/resume/index.ts b/src/pages/step1/resume/index.ts
+index de5e0a13..2602c45c 100644
+--- a/src/pages/step1/resume/index.ts
++++ b/src/pages/step1/resume/index.ts
+@@ -1,6 +1,7 @@
+ import { config } from '../../../config'
+ import { hash01 } from '../../../core/random'
+ import { HAND, type Acting } from '../../../cursor/body'
++import { OUTLINE, UNIT } from '../../../cursor/contract'
+ import { boxOf, find } from '../../../shell/layout'
+ import type { LayoutNode } from '../../../copy'
+ import { smooth } from '../../../stage/camera'
+@@ -10,7 +11,7 @@ import { SHREDS, TWIN } from '../real/shredsShape'
+ import { SNAP_FROM, slotShapes } from '../real/shredderShape'
+ import { browseBox, landing, PAPER, PAPER_LINES, PAPER_REST, PAPER_TITLE, PLATE, resumeNodes, RING, STAGE, TILE, uploadGlyph, WIN, ZONE } from './layout'
+ import { filmFrameNow } from '../../../boss/film/cues'
+-import { CINE, FLOW, FRINGE, mouthFor, REAL, RESUME, RESUME_TIMES as TIMES, shredFor, TUG, tugCurve, tugHauls, tugReach, WIND } from './script'
++import { CINE, DRAG_LONG, FLOW, FRINGE, mouthFor, REAL, RESUME, RESUME_TIMES as TIMES, shredFor, TUG, tugCurve, tugHauls, tugReach, WIND } from './script'
+ 
+ export { resumeNodes, STAGE } from './layout'
+ export { filmCamera, planResume, type Writer } from './script'
+@@ -53,6 +54,10 @@ const DRAG_WAS = { let: 0.12, yank: 0.2, fled: 0.38, far: { x: -150, y: -112 },
+ const DRAG_CINE: typeof DRAG_WAS = { let: 0.12, yank: 0.2, fled: 0.38, far: { x: -150, y: -112 }, held: 0.48, jerk: 0.07, slid: [0.36, 0.74] as [number, number], claw: [0.1, 0.03] as [number, number], again: 0.66, jerkLong: 0.085, snap: 1.15, slips: [0.775, 0.905] as [number, number], slip: 0.13, slipFor: 0.03, grip: 0, caught: 1.035, shake: 0.25, whip: 0, whipFor: 0.05, calm: 1, tail: { x: 30.4, y: 67.8 }, axis: 0.42, low: 18, high: 40, long: 1.18, give: 0.1, writhe: 0.065, wild: 0.9, hz: 4.5, scratch: { long: 20, apart: 5, fade: 10 / 60, most: 0 } }
+ // A TRIAL with the lens of the fight, in place of the jerks and slips above: the first jerk takes the arrow at `held` and the second at `again`, and from `rise` its tail is in the cutters. At the seconds `at` a blow, `blow` long, takes it `sunk` px into the cut; after each, every `teeth` seconds, a tooth takes it `jerk` px deeper and it does not come back; from `caught` it is taken to `last` px. The cutters turn `spin` times their speed on a blow, `lurch` on a tooth, `after` the frame after and `labour` between. It swings `swing` radians on a blow, its head whips `whip`, it leans by `lean` under each strain, which comes on within `out` seconds, and shivers by `shiver`.
+ const BITTEN = { held: 0.425, again: 0.5, rise: 30 / 60, at: [35 / 60, 49 / 60] as [number, number], blow: 2 / 60, caught: 63 / 60, sunk: [12, 28] as [number, number], last: 36, out: 5 / 60, nip: 2.5, spin: 3, spinFor: 0.1, swing: 0.09, whip: 0.08, lean: [-0.2, -0.4] as [number, number], shiver: 0.02, teeth: 4 / 60, jerk: 2.5, labour: 0.45, lurch: 2.6, after: 1.3 }
++// A TRIAL of the longer drag (DRAG_LONG): three blows at `at`, each `add` px deeper within its `blow` seconds and each deeper than the one before; after each, `count` teeth `every` seconds apart take `jerk` px each, and it never comes back. Each blow throws it to a lean of its own, `lean`, the second and third across the mouth within `over` seconds from the blow's first frame: braced to the west, thrown across to the east, slammed back west and low.
++// A TRIAL inside the longer drag, off until the Builder's word: what the cutters have taken of the arrow comes out under the machine in the same frame, as far out as it is deep in.
++const COUNT = DRAG_LONG.count
++const BITTEN_LONG = { at: [35 / 60, 67 / 60, 103 / 60], add: [8, 15, 17], count: [4, 3, 3], jerk: [1, 0.5, 0.5], every: 6 / 60, lean: [-0.2, -1.12, -0.12], over: [0, 6 / 60, 8 / 60], blow: [2 / 60, 3 / 60, 2 / 60], last: 47 }
+ // The pull made visible, drawn by the machine: air, dust and scraps of the sheet that run into the mouth from `from` seconds after the sheet is gone until the arrow is through. `creep` of their way they go evenly while the arrow holds out, the rest in the machine's jerks, and `on` more while the arrow is in the cutters.
+ const DRAFT = { from: 0.1, creep: 0.3, on: 0.8 }
+ // The sweat of the tug: from the second pull of the machine on.
+@@ -184,7 +189,9 @@ export function makeResume(host: ResumeHost): ResumeStage {
+   let { SLOT, BITE, HOOD, PILE, film } = mouthFor(false)
+   let DRAG = DRAG_WAS
+   let SHRED = shredFor(false)
+-  const LOST = TIMES.lostFilm
++  let LOST = TIMES.lostFilm
++  let LONG = false
++  let DEEP = 0
+   const freshTug = (): State['tug'] => ({ t: 0, amount: 0, most: 0, cool: 0, gx: SLOT.cx, gy: SLOT.cy - PAPER.h, reach: TUG.reach.rest, rate: 0, pull: 0, vx: 0, vy: 0, hx: SLOT.cx, hy: SLOT.cy - PAPER.h, slack: -1, far: -1, from: 0, into: -1, ax: 0, ay: 0, heave: -1, size: 0, held: 0, px: 0, py: 0, kept: false })
+   const fresh = (mode: Mode, seed: number): State => ({
+     mode, seed, time: 0, phase: 'idle', phaseTime: 0,
+@@ -215,6 +222,8 @@ export function makeResume(host: ResumeHost): ResumeStage {
+   const tune = (mode: Mode): void => {
+     ;({ SLOT, BITE, HOOD, PILE, film } = mouthFor(mode === 'film'))
+     DRAG = CINE.on && film ? DRAG_CINE : DRAG_WAS
++    LONG = CINE.on && film && DRAG_LONG.on
++    LOST = TIMES.lostFilm + (LONG ? DRAG_LONG.frames / 60 : 0)
+     SHRED = shredFor(mode === 'film')
+     windEnd = { x: BITE.x - 10, y: BITE.y - 58 }
+     stand = { x: SLOT.cx + CHASE.x, y: SLOT.cy + CHASE.y }
+@@ -638,6 +647,37 @@ export function makeResume(host: ResumeHost): ResumeStage {
+     const second = BITTEN.jerk * most(b + BITTEN.blow, BITTEN.caught)
+     return -off + (off + BITTEN.sunk[0]) * blow(a) + (BITTEN.sunk[1] - BITTEN.sunk[0] - first) * blow(b) + (BITTEN.last - BITTEN.sunk[1] - second) * last + BITTEN.jerk * (kept(a + BITTEN.blow, b) + kept(b + BITTEN.blow, BITTEN.caught))
+   }
++  const sunkLong = (u: number, off: number): number => {
++    const B = BITTEN_LONG
++    const every = Math.round(B.every * 60)
++    return B.at.reduce((sum, from, i) => {
++      const n = Math.round((u - from - BITTEN.blow - BITTEN.out) * 60) - 1
++      return sum + (i ? B.add[i]! : off + B.add[0]!) * clamp((u - from) / B.blow[i]!, 0, 1) ** 1.6 + B.jerk[i]! * (n < 0 ? 0 : Math.min(B.count[i]!, Math.floor(n / every) + 1))
++    }, -off)
++  }
++  const toothLong = (u: number): [number, number] => {
++    const B = BITTEN_LONG
++    const every = Math.round(B.every * 60)
++    let age = -1
++    let no = -1
++    B.at.forEach((from, i) => {
++      const n = Math.round((u - from - BITTEN.blow - BITTEN.out) * 60) - 1
++      if (n < 0 || u >= (B.at[i + 1] ?? LOST) || Math.floor(n / every) >= B.count[i]!) return
++      age = (n % every) / 60
++      no = i * 8 + Math.floor(n / every)
++    })
++    return [age, no]
++  }
++  const swungLong = (u: number): number => {
++    const B = BITTEN_LONG
++    const blow = (from: number): number => clamp((u - from) / BITTEN.blow, 0, 1) ** 1.6
++    const bump = (from: number): number => {
++      const n = Math.round((u - from) * 60)
++      return n === 1 ? 1 : n === 2 ? 0.35 : 0
++    }
++    const strain = (from: number): number => (u <= from ? 0 : smooth((u - from) / BITTEN.out))
++    return B.at.reduce((sum, from, i) => (i ? sum + (B.lean[i]! - B.lean[i - 1]!) * smooth((u - from) / B.over[i]!) : BITTEN.swing * blow(from) + BITTEN.whip * bump(from) + B.lean[0]! * strain(from + BITTEN.blow)), 0)
++  }
+   // The teeth of the two strains: the seconds since the latest one took a jerk of it, and which one it was; none, -1.
+   const toothAt = (u: number): [number, number] => {
+     const [a, b] = BITTEN.at
+@@ -753,9 +793,10 @@ export function makeResume(host: ResumeHost): ResumeStage {
+       const nip = { x: SLOT.cx, y: SLOT.cy + BITTEN.nip }
+       const way = Math.hypot(nip.x - from.x, nip.y - from.y)
+       const whole = Math.hypot(DRAG.tail.x, DRAG.tail.y) * DRAG.long
+-      sunk = sunkAt(u, way - whole)
++      sunk = LONG ? sunkLong(u, way - whole) : sunkAt(u, way - whole)
++      if (LONG) DEEP = Math.max(0, sunk) / whole
+       const out = whole - sunk
+-      const bearing = Math.atan2(from.x - nip.x, nip.y - from.y) - swungAt(u)
++      const bearing = Math.atan2(from.x - nip.x, nip.y - from.y) - (LONG ? swungLong(u) : swungAt(u))
+       x = nip.x + Math.sin(bearing) * out + shake
+       y = nip.y - Math.cos(bearing) * out - shake * 0.5
+     }
+@@ -783,12 +824,13 @@ export function makeResume(host: ResumeHost): ResumeStage {
+       io.cursor.setOnPage(false)
+     }
+     if (bit) {
+-      const since = Math.min(...BITTEN.at.map((from) => (u >= from ? u - from : 9)))
+-      s.spin = FILM_JAW.shred * (since < BITTEN.blow + 1 / 120 ? BITTEN.spin : toothAt(u)[0] === 0 ? BITTEN.lurch : toothAt(u)[0] > 0 && toothAt(u)[0] < 1.5 / 60 ? BITTEN.after : BITTEN.labour)
++      const since = Math.min(...(LONG ? BITTEN_LONG : BITTEN).at.map((from) => (u >= from ? u - from : 9)))
++      const tooth = (LONG ? toothLong(u) : toothAt(u))[0]
++      s.spin = FILM_JAW.shred * (since < BITTEN.blow + 1 / 120 ? BITTEN.spin : tooth === 0 ? BITTEN.lurch : tooth > 0 && tooth < 1.5 / 60 ? BITTEN.after : BITTEN.labour)
+     }
+     if (u >= LOST) {
+       const p = io.cursor.pose()
+-      s.fed = { x: p.x, y: p.y, z: p.z, turn: -p.lean - p.spin, squash: p.squash, bend: p.bend, bit: -1, sunk: bit ? BITTEN.last : 0 }
++      s.fed = { x: p.x, y: p.y, z: p.z, turn: -p.lean - p.spin, squash: p.squash, bend: p.bend, bit: -1, sunk: bit ? (LONG ? BITTEN_LONG.last : BITTEN.last) : 0 }
+       if (!bit) TWIN.pose = null
+       io.cursor.setOnPage(false)
+       jolt(JOLT.meet)
+@@ -959,11 +1001,30 @@ export function makeResume(host: ResumeHost): ResumeStage {
+     const jerks = DRAG.slid[0] * part(H.held, H.held + DRAG.jerk) ** 1.6 + (DRAG.slid[1] - DRAG.slid[0]) * part(H.again, H.again + DRAG.jerkLong) ** DRAG.snap + (1 - DRAG.slid[1]) * part(DRAG.caught, LOST) ** 1.8
+     return DRAFT.creep * part(DRAFT.from, LOST) + (1 - DRAFT.creep) * jerks + DRAFT.on * part(LOST, LOST + SHRED.gone)
+   }
++  // A TRIAL: where the arrow's outline crosses the line of the cutters while they have it, in page px east of the mouth's middle: its west end and its east end; none, 0 and 0.
++  const lipAt = (): [number, number] => {
++    const nip = { x: SLOT.cx, y: SLOT.cy + BITTEN.nip }
++    const l = Math.hypot(nip.x - s.tip.x, nip.y - s.tip.y) || 1
++    const dx = (nip.x - s.tip.x) / l
++    const dy = (nip.y - s.tip.y) / l
++    const tl = Math.hypot(DRAG.tail.x, DRAG.tail.y)
++    const at = OUTLINE.map(([ox, oy]) => {
++      const along = ((ox * DRAG.tail.x + oy * DRAG.tail.y) * UNIT * DRAG.long) / tl
++      const across = ((ox * DRAG.tail.y - oy * DRAG.tail.x) * UNIT) / tl
++      return [s.tip.x + dx * along + dy * across, s.tip.y + dy * along - dx * across] as [number, number]
++    })
++    const xs: number[] = []
++    at.forEach((a, i) => {
++      const b = at[(i + 1) % at.length]!
++      if ((a[1] - nip.y) * (b[1] - nip.y) < 0) xs.push(lerp(a[0], b[0], (nip.y - a[1]) / (b[1] - a[1])) - SLOT.cx)
++    })
++    return xs.length < 2 ? [0, 0] : [Math.min(...xs), Math.max(...xs)]
++  }
+   // The air the mouth draws in, in the film: one shape the machine draws the streaks, the dust, the scraps and the arrow's chips from.
+   const drafts = (out: DrawList): void => {
+     const u = s.phase === 'tug' && s.lost >= 0 ? s.lost : s.phase === 'shredded' ? LOST + s.shred : -1
+     if (u < DRAFT.from || u > LOST + SHRED.gone + 0.12) return
+-    out.push({ id: 'shredder-air', part: 'shredder', kind: 'box', x: SLOT.cx, y: SLOT.cy, w: 1, h: 1, z0: 0, z1: 1, tone: 'paper', v: [SLOT.cx, SLOT.cy, u - DRAFT.from, LOST + SHRED.gone - DRAFT.from, pulled(u), s.seed, s.phase === 'shredded' ? s.shred : -1, SHRED.gone, (pulled(u) - pulled(u - 1 / 60)) * 60, s.phase === 'tug' ? s.tip.x - SLOT.cx : 9999, s.phase === 'tug' ? SLOT.cy - s.tip.y : 9999, DRAG.tail.y * DRAG.long, DRAG.scratch.apart, ...scratches(u), ...BITTEN.at.map((from) => (CINE.on && film && s.phase === 'tug' && u >= from ? u - from : -1)), ...toothAges(CINE.on && film && s.phase === 'tug' ? u : -1)] })
++    out.push({ id: 'shredder-air', part: 'shredder', kind: 'box', x: SLOT.cx, y: SLOT.cy, w: 1, h: 1, z0: 0, z1: 1, tone: 'paper', v: [SLOT.cx, SLOT.cy, u - DRAFT.from, LOST + (LONG ? DRAG_LONG.last.air / 60 : SHRED.gone) - DRAFT.from, pulled(u), s.seed, s.phase === 'shredded' ? s.shred : -1, LONG ? DRAG_LONG.last.in / 60 : SHRED.gone, (pulled(u) - pulled(u - 1 / 60)) * 60, s.phase === 'tug' ? s.tip.x - SLOT.cx : 9999, s.phase === 'tug' ? SLOT.cy - s.tip.y : 9999, DRAG.tail.y * DRAG.long, DRAG.scratch.apart, ...scratches(u), ...(LONG ? [-1, -1] : BITTEN.at.map((from) => (CINE.on && film && s.phase === 'tug' && u >= from ? u - from : -1))), ...toothAges(CINE.on && film && !LONG && s.phase === 'tug' ? u : -1), ...(CINE.on && film && !LONG && s.phase === 'tug' && u >= BITTEN.at[0] ? lipAt() : [0, 0])] })
+   }
+ 
+   const strips = (out: DrawList): void => {
+@@ -1170,7 +1231,8 @@ export function makeResume(host: ResumeHost): ResumeStage {
+         const surge = s.phase === 'tug' ? clamp(Math.max(0, rate) / 0.6, 0, 1) : s.phase === 'shredded' && s.shred < SHRED.gone ? 1 : 0
+         const clear = s.phase === 'tug' ? clamp((Math.hypot(s.tip.x - SLOT.cx, s.tip.y - SLOT.cy) - 50) / 40, 0, 1) : s.phase === 'shredded' && s.shred < SHRED.gone + 0.1 ? 0 : 1
+         const hauled = s.phase === 'tug' ? tugHauls.filter((x) => x <= s.tug.t) : []
+-        const slot = look ? machineShapes(CINE.on ? [s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate, 1, surge, lossAge, puffAge, puffNo, clear, s.phase === 'tug' ? s.tug.t : -1, hauled.length > 0 ? s.tug.t - hauled[hauled.length - 1]! : -1, hauled.length, s.phase === 'tug' && s.lost >= 0 ? Math.min(...BITTEN.at.map((from) => (s.lost > from + 0.5 / 60 ? s.lost - from - 1 / 60 : 9))) : -1, s.phase === 'tug' && s.lost >= 0 ? 1 : 0, s.phase === 'tug' && s.lost >= 0 ? toothAt(s.lost)[0] : -1] : [s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate]) : slotShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate])
++        const taken = LONG && s.phase === 'shredded' && s.shred < SHRED.gone
++        const slot = look ? machineShapes(CINE.on ? [s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate, 1, surge, lossAge, puffAge, puffNo, clear, s.phase === 'tug' ? s.tug.t : -1, hauled.length > 0 ? s.tug.t - hauled[hauled.length - 1]! : -1, hauled.length, s.phase === 'tug' && s.lost >= 0 ? Math.min(...(LONG ? BITTEN_LONG : BITTEN).at.map((from) => (s.lost > from + 0.5 / 60 ? s.lost - from - 1 / 60 : 9))) : taken ? s.shred : -1, (s.phase === 'tug' && s.lost >= 0) || taken ? 1 : 0, s.phase === 'tug' && s.lost >= 0 ? (LONG ? toothLong(s.lost) : toothAt(s.lost))[0] : -1, taken ? BITTEN_LONG.at.length : LONG && s.phase === 'tug' ? Math.max(0, BITTEN_LONG.at.filter((from) => s.lost > from + 0.5 / 60).length - 1) : 0] : [s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate]) : slotShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate])
+         if (thrown > 0) for (const x of slot) if (x.mechanism) x.y += thrown
+         out.push(...slot)
+       }
+@@ -1183,8 +1245,9 @@ export function makeResume(host: ResumeHost): ResumeStage {
+       strips(out)
+       if (look) {
+         drafts(out)
+-        if ((s.phase === 'shredded' && s.shred < SHRED.gone + 0.04) || (s.phase === 'tug' && s.fed.bit >= 0)) out.push({ id: 'shredder-arrow', part: 'shredder', kind: 'box', x: s.fed.x, y: s.fed.y, w: 1, h: 1, z0: s.fed.z, z1: s.fed.z + 1, tone: 'paper', v: [s.fed.x, s.fed.y, s.fed.z, s.fed.turn, s.fed.squash, s.fed.bend, s.phase === 'tug' ? 0 : s.shred, SHRED.gone, s.fed.bit, s.fed.sunk] })
+-        if (s.phase === 'shredded' && s.shred < SHRED.zip + SHREDS.whole * SHRED.zipSeconds) out.push({ id: 'shredder-shreds', part: 'shredder', kind: 'box', x: PILE.x, y: PILE.y, w: 1, h: 1, z0: M.dish.floor, z1: M.dish.floor + 1, tone: 'paper', v: [PILE.x, PILE.y, s.shred, SHRED.gone, SHRED.zip, SHRED.zipSeconds, CINE.on && film ? 1 : 0] })
++        if ((s.phase === 'shredded' && s.shred < SHRED.gone + 0.04) || (s.phase === 'tug' && s.fed.bit >= 0)) out.push({ id: 'shredder-arrow', part: 'shredder', kind: 'box', x: s.fed.x, y: s.fed.y, w: 1, h: 1, z0: s.fed.z, z1: s.fed.z + 1, tone: 'paper', v: [s.fed.x, s.fed.y, s.fed.z, s.fed.turn, s.fed.squash, s.fed.bend, s.phase === 'tug' ? 0 : s.shred, SHRED.gone, s.fed.bit, s.fed.sunk, LONG ? (s.phase === 'tug' ? s.lost : LOST + s.shred) : -1, LONG ? DRAG_LONG.last.in / 60 : 0] })
++        if (s.phase === 'shredded' && s.shred < SHRED.zip + SHREDS.whole * SHRED.zipSeconds) out.push({ id: 'shredder-shreds', part: 'shredder', kind: 'box', x: PILE.x, y: PILE.y, w: 1, h: 1, z0: M.dish.floor, z1: M.dish.floor + 1, tone: 'paper', v: [PILE.x, PILE.y, s.shred, SHRED.gone, SHRED.zip, SHRED.zipSeconds, CINE.on && film ? 1 : 0, ...(LONG && COUNT.on ? [DEEP, 0, s.shred, DRAG_LONG.last.in / 60] : [])] })
++        if (LONG && COUNT.on && s.phase === 'tug' && s.fed.bit >= 0 && DEEP > 0 && s.lost >= BITTEN_LONG.at[0]) out.push({ id: 'shredder-shreds', part: 'shredder', kind: 'box', x: PILE.x, y: PILE.y, w: 1, h: 1, z0: M.dish.floor, z1: M.dish.floor + 1, tone: 'paper', v: [PILE.x, PILE.y, 0, SHRED.gone, SHRED.zip, SHRED.zipSeconds, 1, DEEP, 1, s.lost] })
+       }
+     },
+     begun: () => s.phase !== 'idle',
+diff --git a/src/pages/step1/resume/script.ts b/src/pages/step1/resume/script.ts
+index 31d18fe7..cac428e5 100644
+--- a/src/pages/step1/resume/script.ts
++++ b/src/pages/step1/resume/script.ts
+@@ -121,7 +121,7 @@ export function planResume(w: Writer): { drop: number; bite: number; lost: numbe
+   // step1.resume: a wind-up, a strut to Browse files, the press, a start at the folder, the pick of the file, a proud strut back to the sheet, a start at the wind, a run after the sheet
+   const { SLOT, PILE } = FILM
+   const SHRED = FILM_SHRED
+-  const lostFor = RESUME_TIMES.lostFilm
++  const lostFor = RESUME_TIMES.lostFilm + (CINE.on && DRAG_LONG.on ? DRAG_LONG.frames / 60 : 0)
+   const land = landing()
+   const chip = browseBox()
+   const browse = { x: chip.x + chip.w / 2 + RESUME.on.x, y: chip.y + chip.h / 2 + RESUME.on.y }
+@@ -200,7 +200,32 @@ const glide = (t: number): number => {
+   return u * u * u * (u * (u * 6 - 15) + 10)
+ }
+ 
+-export const CINE = { on: false }
++export const CINE = { on: true }
++// A TRIAL of a longer drag, inside CINE only and off until the Builder's word: the cutters have the arrow `frames` frames longer, three blows for two, and every frame after it is that much later. While it lasts the lens nears the mouth by `near` of its distance in one eased move and its aim goes `sink` px south and `east` px east.
++export const DRAG_LONG = { on: true, frames: 72, near: 0.16, sink: 50, east: 36, first: 24, low: 5, last: { in: 10, air: 16, held: 12, late: 10, took: [[0, 0], [2, 0.2], [4, 0.23], [5.1, 0.46], [7, 0.48], [8.1, 0.56], [9.95, 0.565], [10, 1]] as [number, number][], up: [2, 0.5] as [number, number], jerk: [0.16, 2, 0.9] as [number, number, number] }, count: { on: true, tilt: [48, 52] as [number, number], far: 0.1, low: 42, near: 0.04, sink: 92 } }
++// The last pull, in three stages one can see: the share of what is left of him the cutters have by the frames since it began. A third and held by his arms, two thirds, the last of him, gone.
++export const lastTook = (frames: number): number => {
++  const keys = DRAG_LONG.last.took
++  if (frames <= 0) return 0
++  for (let i = 1; i < keys.length; i++) {
++    const [at, far] = keys[i]!
++    const [was, from] = keys[i - 1]!
++    if (frames <= at) return from + (far - from) * (1 - (1 - (frames - was) / (at - was)) ** 2)
++  }
++  return 1
++}
++// How far he is tipped up in the last pull, 0 to 1: `up[1]` of it within `up[0]` frames, the rest as the cutters take him.
++export const lastUp = (frames: number): number => {
++  const [within, share] = DRAG_LONG.last.up
++  const first = share * Math.min(1, Math.max(0, frames / within))
++  return first + (1 - first) * lastTook(frames)
++}
++// As the cutters catch him he jerks about the nip: radians to the east, from `jerk[1]` frames on, one swing in two frames and dying.
++export const lastJerk = (frames: number): number => {
++  const [far, from, die] = DRAG_LONG.last.jerk
++  const since = frames - from
++  return since <= 0 || since > 4 ? 0 : far * Math.exp(-since * die) * Math.sin(Math.PI * since)
++}
+ // A TRIAL, off until the Builder's word: the lens of the fight. Through the wind, from frame `wind`, it comes down in one eased move to a near view of the mouth from the south, its aim trailing the arrow north by `trail` and its eye standing back by `widen` on the way; it creeps for `creep` frames from the bite and eases back to a held view by frame `high`, changes its framing on each haul of the machine within `whip` frames and drifts in between, is knocked back at the loss within `knock` frames, glides after the arrow to the frame `fled` and on to the brink of the mouth by `back`, is knocked down with the first blow within `knock` frames and stands on the machine while the arrow is dragged, then holds the mouth and the tray through the cutters and goes home as the film's own does.
+ // Each framing: tilt off straight down, degrees; the eye's turn east of south, degrees; its distance; where it looks, from the mouth, east and north, and how high; the angle of view; the roll; and 1 where up in the picture is up from the page, not page north. While the arrow is dragged the lens stands on the machine and nears it by no more than 1 less `still`.
+ const MOUTH = { x: FILM_SLOT.cx - 960, y: 540 - FILM_SLOT.cy }
+@@ -230,9 +255,14 @@ const rawOf = (v: number[], push = 1): Raw => {
+ }
+ const rawPose = (p: CameraPose): Raw => ({ eye: [...p.eye], target: [...p.target], up: [...(p.up ?? [0, 1, 0])], fov: p.fov })
+ const second = (frame: number): number => (frame - 1140) / 60
+-function cineCamera(time: number): CameraPose {
++function cineCamera(at: number): CameraPose {
+   const c = CINE_AT
+-  if (time <= second(c.wind) || time >= second(c.tray)) return ownCamera(time)
++  const more = DRAG_LONG.on ? DRAG_LONG.frames / 60 : 0
++  const from = second(c.back + c.knock)
++  const span = second(c.into) - from
++  const time = at <= from ? at : at >= from + span + more ? at - more : from + ((at - from) * span) / (span + more)
++  const tray = c.tray + (DRAG_LONG.on ? DRAG_LONG.last.late : 0)
++  if (time <= second(c.wind) || time >= second(tray)) return ownCamera(time)
+   const own = rawOf(VIEWS.pre!)
+   const first = rawOf(VIEWS.first!)
+   if (time <= second(c.bite)) {
+@@ -261,9 +291,13 @@ function cineCamera(time: number): CameraPose {
+   keys.push({ at: c.loss + 1 + c.knock, raw: rawOf(VIEWS.land!), ease: 2 })
+   keys.push({ at: c.fled, raw: rawOf(VIEWS.fled!), ease: 0 })
+   keys.push({ at: c.back, raw: rawOf(VIEWS.brink!), ease: 0 })
+-  keys.push({ at: c.back + c.knock, raw: rawOf(VIEWS.drag!), ease: 2 })
+-  keys.push({ at: c.into, raw: rawOf(VIEWS.drag!, c.still), ease: 1 })
+-  keys.push({ at: c.tray, raw: rawPose(ownCamera(second(c.tray))), ease: c.down })
++  const tally = DRAG_LONG.count
++  const opened = tally.on ? VIEWS.drag!.map((n, j) => (j === 0 ? tally.tilt[0] : j === 2 ? n * (1 + tally.far) : j === 3 ? n + DRAG_LONG.first : j === 4 ? n - tally.low : n)) : VIEWS.drag!.map((n, j) => (j === 3 ? n + DRAG_LONG.first : j === 4 ? n - DRAG_LONG.low : n))
++  keys.push({ at: c.back + c.knock, raw: rawOf(DRAG_LONG.on ? opened : VIEWS.drag!), ease: 2 })
++  const sunk = tally.on ? VIEWS.drag!.map((n, j) => (j === 0 ? tally.tilt[1] : j === 2 ? n * (1 - tally.near) : j === 4 ? n - tally.sink : j === 3 ? n + DRAG_LONG.east : n)) : VIEWS.drag!.map((n, j) => (j === 2 ? n * (1 - DRAG_LONG.near) : j === 4 ? n - DRAG_LONG.sink : j === 3 ? n + DRAG_LONG.east : n))
++  keys.push(DRAG_LONG.on ? { at: c.into, raw: rawOf(sunk), ease: 3 } : { at: c.into, raw: rawOf(VIEWS.drag!, c.still), ease: 1 })
++  if (DRAG_LONG.on) keys.push({ at: c.into + DRAG_LONG.last.held, raw: rawOf(sunk), ease: 1 })
++  keys.push({ at: tray, raw: rawPose(ownCamera(second(tray))), ease: c.down })
+   let i = 1
+   while (i < keys.length - 1 && time > second(keys[i]!.at)) i++
+   const a = keys[i - 1]!

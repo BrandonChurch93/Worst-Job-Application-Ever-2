@@ -1,0 +1,10 @@
+frame-002700-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002740-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002800-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002826-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002833-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002835-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002840-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+frame-002870-hd-draft.png px differing 0 over 8 levels 0 file md5 same
+FILES 8 only in A 0 only in B 0 TOTAL px differing 0 files with the same md5 8
+EXIT pxcmp pose 56159169 against pose 840a5e81 (both on a4eee659 + piece + stack f74f44b8 + twin a5177f38, switches on), 8 frames 0 Thu Dec  3 04:07:26 UTC 2026
