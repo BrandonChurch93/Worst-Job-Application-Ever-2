@@ -4,15 +4,15 @@ import type { CameraPose } from '../../../stage/types'
 import { at as frameOf, ramp } from '../clock'
 import { FOLDERS, atOf, type At, type Cell, type Lens, type Spot } from '../contract'
 
-// The lens kit of the fight scene (camera's file). A row is one shot of the choreography, written in running bars and beats: one glass, or a move from `a` to `b`. A still row stands on the two fighters' places at `hold` (its first frame when left out); a `follow` row reads them on every frame. `side` sets the subject that share of the width right of the middle. `he` is where he is taken to be until the hero cell says where he is: places evenly spaced in time from the row's first frame to its last; the machine's stand-in is the boss helper's table of places, version 3. `pose` is a lens given whole. `out` adds a pillar or pane to the list the room fades and `keep` holds one out of it.
+// The lens kit of the fight scene (camera's file). A row is one shot of the choreography, written in running bars and beats: one glass, or a move from `a` to `b`. A still row stands on the two fighters' places at `hold` (its first frame when left out); a `follow` row reads them on every frame. `side` sets the subject that share of the width right of the middle. `he` is where he is taken to be until the hero cell says where he is: places evenly spaced in time from the row's first frame to its last; the machine's stand-in is the boss helper's table of places, version 4. `pose` is a lens given whole. `out` adds a pillar or pane to the list the room fades and `keep` holds one out of it.
 export type V3 = [number, number, number]
 export interface LensRow { id: string; from: string; until: string; a: Glass; b?: Glass; follow?: boolean; hold?: string; side?: number; out?: readonly string[]; keep?: readonly string[]; he?: readonly V3[]; pose?: CameraPose }
 
 const HERO = import.meta.glob<Cell>('../s*/hero.ts', { eager: true })
 const MACHINE = import.meta.glob<Cell>('../s*/machine.ts', { eager: true })
 
-const MACHINE_STEPS: readonly (readonly [string, number, number])[] = [['5.1', 960, 650], ['9.1', 1150, 560], ['15.4', 1040, 565], ['17.1', 916, 556], ['18.3', 792, 547], ['18.4', 668, 538], ['19.1', 545, 529], ['23.3+', 700, 535], ['26.3+', 750, 537], ['26.4+', 800, 540], ['31.3', 1040, 550], ['36.1', 1000, 565], ['36.2', 1060, 570], ['36.3', 1120, 575], ['36.4', 1215, 585], ['40.4', 1420, 580], ['41.3', 1190, 602], ['41.4', 1150, 609], ['42.3', 1110, 617], ['42.4', 1070, 625], ['50.1', 1020, 635], ['50.3', 970, 645], ['50.4', 920, 655], ['50.4+', 870, 665], ['52.4', 1700, 501], ['53.1', 1740, 493], ['53.2', 1770, 487], ['53.3', 1790, 483], ['54.1', 1800, 481]]
-const RUNS = [{ from: '41.1+', until: '41.3', a: [1420, 580], b: [1190, 602] }, { from: '52.1', until: '52.4', a: [870, 665], b: [1700, 501] }] as const
+const MACHINE_STEPS: readonly (readonly [string, number, number])[] = [['5.1', 960, 650], ['9.1', 1150, 560], ['15.4', 1040, 565], ['17.1', 916, 556], ['18.3', 792, 547], ['18.4', 668, 538], ['19.1', 545, 529], ['23.3+', 700, 535], ['26.3+', 750, 537], ['26.4+', 800, 540], ['31.3', 1040, 550], ['36.1', 1000, 565], ['36.2', 1060, 570], ['36.3', 1120, 575], ['36.4', 1215, 585], ['40.4', 1420, 580], ['41.3', 1110, 617], ['42.3', 1090, 621], ['42.4', 1070, 625], ['50.1', 1020, 635], ['50.3', 970, 645], ['50.4', 920, 655], ['50.4+', 870, 665], ['52.4', 1700, 501], ['53.1', 1740, 493], ['53.2', 1770, 487], ['53.3', 1790, 483], ['54.1', 1800, 481]]
+const RUNS = [{ from: '41.1+', until: '41.3', a: [1420, 580], b: [1110, 617] }, { from: '52.1', until: '52.4', a: [870, 665], b: [1700, 501] }] as const
 
 const world = (x: number, y: number, z: number): V3 => [x - 960, 540 - y, z]
 const ofSpot = (s: Spot): V3 => world(s.x, s.y, s.z)
