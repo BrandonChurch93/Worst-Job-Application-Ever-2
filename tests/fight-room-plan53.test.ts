@@ -98,8 +98,47 @@ describe('the room on the cut of 53 bars', () => {
     expect(room.roomSlabsAt(first('49.1') + 1)).toBeUndefined()
   })
 
+  it('the ladder of the pin: dust drops off the top of pillar 1 on 13.2+, chips fly off it on 13.4, it leans on 14.1 toward where its top will lie', () => {
+    const top = (cue: string, after: number) => (room.roomDustAt(clock.at(cue) + after)?.rings ?? []).find((r) => r.x === 577 && r.y === 352)
+    expect(top('13.2+', -1)).toBeUndefined()
+    expect(top('13.2+', 3)!.up!).toBeGreaterThan(180)
+    expect(top('13.2+', 20)!.up!).toBeLessThan(top('13.2+', 3)!.up!)
+    expect(top('13.4', 3)!.up!).toBeGreaterThan(180)
+    const chips = (after: number) => (room.roomRocksAt(clock.at('13.4') + after) ?? []).filter((r) => Math.hypot(r.x - 577, r.y - 352) < 160 && r.z > 60)
+    expect(chips(-3).length).toBe(0)
+    expect(chips(3).length).toBeGreaterThan(3)
+    expect(chips(3).every((r) => Math.max(...r.size) <= 13)).toBe(true)
+    expect(room.roomStateAt(first('14.1') - 1).lean).toBeUndefined()
+    const tip = room.roomStateAt(first('14.1') + 3).lean!['pillar.1']!
+    expect(Math.hypot(tip[0], tip[1]) * 180 / Math.PI).toBeCloseTo(room.ROOM_PIN.lean.degrees, 5)
+    // Its top goes left and up the page: toward (483,308) from its foot at (577,352).
+    expect(tip[1]).toBeLessThan(0)
+    expect(tip[0]).toBeLessThan(0)
+    expect(room.roomStateAt(first('13.1')).slabs).toEqual(room.roomStateAt(first('14.3')).slabs)
+  })
+
+  it('his shadow, a trial: a dark soft disc beside him in bar 19 alone, wider and fainter the higher he is, and none without his cell', () => {
+    const mid = Math.round((first('19.1') + first('20.1')) / 2)
+    const low = room.roomShadowOf({ x: 1007, y: 871, z: 0 }, mid), high = room.roomShadowOf({ x: 1007, y: 871, z: 300 }, mid)
+    expect(low).toEqual([1007 + 8, 871 + 12, room.ROOM_SHADOW.wide, room.ROOM_SHADOW.dark])
+    expect(high[2]!).toBeGreaterThan(low[2]!)
+    expect(high[3]!).toBeLessThan(low[3]! / 2)
+    expect(room.roomShadowOf({ x: 1007, y: 871, z: 0 }, first('19.1') - 1)).toEqual([])
+    expect(room.roomShadowOf({ x: 1007, y: 871, z: 0 }, first('20.1'))).toEqual([])
+    expect(room.roomShadowOf({ x: 1007, y: 871, z: 0 }, first('19.1'))[3]!).toBeLessThan(room.ROOM_SHADOW.dark / 2)
+    expect(room.roomShadowOf({ x: 1007, y: 871, z: 0 }, first('16.3'))).toEqual([])
+    expect(room.roomStateAt(mid).shadow).toBeUndefined()
+  })
+
+  it('he comes down on 42.1 on flat floor: dust in a ring round him, no rock thrown and no slab moved', () => {
+    const n = clock.at('42.1') + 3
+    expect((room.roomDustAt(n)?.rings ?? []).some((r) => r.x === 275 && r.y === 517)).toBe(true)
+    expect(room.roomRocksAt(n)).toBeUndefined()
+    expect(room.roomSlabsAt(n)).toBeUndefined()
+  })
+
   it('both fire on 46.1: eight slabs jump less the one he stands on', () => {
-    const s = room.roomSlabsAt(first('46.1') + 4)!, his = room.roomDriven(550, 650, 0, 0).slab
+    const s = room.roomSlabsAt(first('46.1') + 4)!, his = room.roomDriven(275, 517, 0, 0).slab
     expect(his).not.toBe(0)
     expect(s[his]!.lift).toBe(0)
     expect(s.filter((p) => (p.lift ?? 0) > 0).length).toBe(7)
@@ -132,7 +171,12 @@ describe('the room on the cut of 53 bars', () => {
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
-    for (const cue of ['13.1+', '13.4', '14.1', '14.2+']) expect((room.roomDustAt(first(cue) + 3)?.rings ?? []).some((r) => r.x === 617 && r.y === 366)).toBe(true)
+    const foot = (frame: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === 617 && r.y === 366)
+    // He strikes the pillar on 13.1e, the sixteenth after 13.1: the first dust at its foot is there within three frames of it, not before.
+    expect([clock.at('13.1'), clock.at('13.1e')]).toEqual([914, 922])
+    expect(foot(clock.at('13.1e') - 1)).toBe(false)
+    expect(foot(clock.at('13.1e') + 3)).toBe(true)
+    for (const cue of ['13.4', '14.1', '14.2+']) expect(foot(clock.at(cue) + 3)).toBe(true)
     expect(room.roomSlabsAt(first('13.4') + 3)).toEqual(room.roomSlabsAt(first('13.1') - 1))
     expect((room.roomRocksAt(first('14.2+') + 3) ?? []).length).toBeLessThanOrEqual(44)
     expect(room.roomRocksAt(first('16.4'))).toBeUndefined()

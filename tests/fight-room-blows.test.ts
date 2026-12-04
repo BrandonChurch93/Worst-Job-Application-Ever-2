@@ -1,6 +1,6 @@
 // The room's blows by list (src/scenes/fight/kit/room.ts, roomBlowsAt): rocks and round dust at any number of places at once, frames in the asker's count.
 import { describe, expect, it } from 'vitest'
-import { ROOM_BLOW, ROOM_BLOWS, roomBlowsAt, roomDustAt, roomRocksAt, type RoomBlow } from '../src/scenes/fight/kit/room'
+import { ROOM_BLOW, ROOM_BLOWS, ROOM_PIN, ROOM_SHADOW, roomBlowsAt, roomDustAt, roomRocksAt, roomShadowOf, roomStateAt, type RoomBlow } from '../src/scenes/fight/kit/room'
 
 const A: RoomBlow = { at: 1000, x: 600, y: 500 }
 const B: RoomBlow = { at: 1000, x: 1300, y: 640 }
@@ -41,6 +41,15 @@ describe('the room answers a list of blows', () => {
     expect(late).toEqual({ rings: [], rocks: [] })
     expect(roomBlowsAt([{ ...A, dust: false }], 1006).rings.length).toBe(0)
     expect(roomBlowsAt([{ ...A, rocks: false }], 1006).rocks.length).toBe(0)
+  })
+
+  it('the 55 bar film has no shadow of his and no pillar that leans', () => {
+    expect(ROOM_SHADOW.on).toBe(false)
+    expect(ROOM_PIN.on).toBe(false)
+    for (let n = 0; n < 5829; n += 11) {
+      expect(roomShadowOf({ x: 1007, y: 871, z: 0 }, n)).toEqual([])
+      expect(roomStateAt(n).lean).toBeUndefined()
+    }
   })
 
   it('never more rocks than the room has bodies', () => {
