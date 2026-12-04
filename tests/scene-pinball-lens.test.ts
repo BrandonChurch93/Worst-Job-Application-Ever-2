@@ -1,0 +1,128 @@
+import fs from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { SHOTS, lensAt, shotAt, take, viewAt } from '../src/scenes/pinball/kit/lens'
+import { NAMES } from '../src/scenes/pinball/kit/lens/take'
+import { seen, type V3 } from '../src/scenes/pinball/kit/lens/math'
+import { lens as cell1 } from '../src/scenes/pinball/s01/lens'
+import { atOf } from '../src/scenes/pinball/contract'
+import { APRON_Y, TIER_Y, floorZ } from '../src/table/layout'
+
+// The lens of the pinball scene (pin_lens): a plain function of n on the take's names.
+const first = take.frameOf(NAMES.in)
+const out = take.frameOf(NAMES.out)
+const middle = (n: number): V3 => {
+  const b = take.ballAt(n)
+  return [b.x, b.y, b.z + 0.5]
+}
+const where = (n: number) => seen(viewAt(take, n)!, middle(n))
+
+describe('the lens of the pinball scene', () => {
+  it('has the shots end to end on the names of the take, from the first frame to the cut to the white page', () => {
+    expect(take.frameOf(NAMES[SHOTS[0]!.from])).toBe(first)
+    expect(take.frameOf(NAMES[SHOTS[SHOTS.length - 1]!.to])).toBe(out)
+    for (let i = 0; i < SHOTS.length; i++) {
+      const s = SHOTS[i]!
+      expect(take.frameOf(NAMES[s.to]), s.view).toBeGreaterThan(take.frameOf(NAMES[s.from]))
+      if (i > 0) expect(s.from, s.view).toBe(SHOTS[i - 1]!.to)
+    }
+  })
+  it('gives a whole view for every frame of the scene, and none from the cut to the white page on', () => {
+    for (let n = first; n < out; n++) {
+      const p = lensAt(n)!
+      expect(p, `n ${n}`).not.toBeNull()
+      for (const v of [...p.eye, ...p.target, p.fov]) expect(Number.isFinite(v), `n ${n}`).toBe(true)
+      expect(Math.hypot(p.eye[0] - p.target[0], p.eye[1] - p.target[1], p.eye[2] - p.target[2]), `n ${n}`).toBeGreaterThan(1)
+      expect(p.fov).toBeGreaterThan(15)
+      expect(p.fov).toBeLessThan(70)
+    }
+    expect(lensAt(out)).toBeNull()
+  })
+  it('keeps no memory: a frame asked again, after others and between two frames, is the same', () => {
+    const asked = [0, 150, 239.5, 243, 288, 700.25, 1100, out - 1]
+    const was = asked.map((n) => JSON.stringify(lensAt(n)))
+    for (let n = out - 1; n >= first; n -= 7) lensAt(n)
+    expect(asked.map((n) => JSON.stringify(lensAt(n)))).toEqual(was)
+  })
+  it('is the same lens in a cell as in the kit', () => {
+    expect(cell1(atOf(200))).toEqual(lensAt(200))
+  })
+  // to the wire only: sequences 4 and 5 are drawn through pin_pose_1's views (kit/lens/late.ts) on their own takes, not through this kit's
+  it('has the ball before the lens on every frame from the launch to the wire, but where he is thrown out past the lens at the door', () => {
+    for (let n = take.frameOf(NAMES.launch); n < take.frameOf(NAMES.wire); n++) {
+      if (n > take.frameOf(NAMES.tipTouch) && n < take.frameOf(NAMES.office)) continue
+      expect(where(n).ahead, `n ${n} (${shotAt(take, n)!.view})`).toBe(true)
+    }
+  })
+})
+
+// The sheet of cut pairs as numbers (lens notes 2, point 12), written when asked: PIN_LENS_SHEET=/path npx vitest run tests/scene-pinball-lens.test.ts
+const file = process.env.PIN_LENS_SHEET
+describe.runIf(!!file)('the sheet of cut pairs', () => {
+  it('is written', () => {
+    const pc = (v: number): string => `${Math.round(v * 100)}`
+    const way = (n: number): string => {
+      const a = where(n)
+      const v = viewAt(take, n)!
+      const b = seen(v, middle(n + 1))
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const d = Math.hypot(dx * 16, dy * 9)
+      if (d < 0.02) return 'still'
+      const parts = [Math.abs(dx * 16) > 0.35 * d ? (dx > 0 ? 'right' : 'left') : '', Math.abs(dy * 9) > 0.35 * d ? (dy > 0 ? 'down' : 'up') : ''].filter(Boolean)
+      return `${parts.join(' and ')}${b.ball > a.ball * 1.03 ? ', nearing' : b.ball < a.ball * 0.97 ? ', leaving' : ''}`
+    }
+    const line = (n: number): string => {
+      const s = where(n)
+      return `n ${n}: at ${pc(s.x)} across, ${pc(s.y)} down, ball ${pc(s.ball)} of 100 of the height, going ${way(n)}${s.x < 0 || s.x > 1 || s.y < 0 || s.y > 1 ? '  OUT OF FRAME' : ''}`
+    }
+    const rows: string[] = []
+    const data: Record<string, unknown>[] = []
+    for (const s of SHOTS) {
+      const a = take.frameOf(NAMES[s.from])
+      const b = take.frameOf(NAMES[s.to])
+      let lo = 9
+      let hi = 0
+      let outOf = 0
+      for (let n = a; n < b; n++) {
+        const w = where(n)
+        lo = Math.min(lo, w.ball)
+        hi = Math.max(hi, w.ball)
+        if (w.x < 0 || w.x > 1 || w.y < 0 || w.y > 1) outOf++
+      }
+      rows.push(`VIEW ${s.view} (shots ${s.shots}), ${NAMES[s.from]} ${a} to ${NAMES[s.to]} ${b}, ${b - a} frames; ball ${pc(lo)} to ${pc(hi)} of 100 of the height; frames with his middle out of frame: ${outOf}`)
+      rows.push(`   first  ${line(a)}`)
+      rows.push(`   last   ${line(b - 1)}`)
+      data.push({ view: s.view, from: a, to: b })
+    }
+    const frames: Record<number, unknown> = {}
+    for (let n = first; n < out; n++) {
+      const w = where(n)
+      frames[n] = [Math.round(w.x * 960), Math.round(w.y * 540), Math.round(w.ball * 540), shotAt(take, n)!.view]
+    }
+    const spot = (label: string, n: number, p: V3): string => {
+      const w = seen(viewAt(take, n)!, p)
+      return `   ${label}, n ${n}: ${pc(w.x)} across, ${pc(w.y)} down${w.ahead && w.x >= 0 && w.x <= 1 && w.y >= 0 && w.y <= 1 ? '' : '  OUT OF FRAME'}`
+    }
+    const f = (name: keyof typeof NAMES): number => take.frameOf(NAMES[name])
+    const Y = TIER_Y as number[]
+    rows.push('PLACES OF THE TABLE IN THE VIEWS')
+    for (const n of [f('lampPlate'), f('lampStreet'), f('cupCatch') + 58]) {
+      rows.push(line(n).replace('n ', '   view 01, he, n '))
+      rows.push(spot('view 01, the right Street flipper, its tip', n, [10.75, Y[2]! + 10.22, floorZ(2) + 0.3]))
+      rows.push(spot('view 01, the right Street flipper, its pivot', n, [13.47, Y[2]! + 8.95, floorZ(2) + 0.3]))
+      rows.push(spot('view 01, the plate Unemployment Office', n, [10, APRON_Y + 0.5, floorZ(2)]))
+    }
+    rows.push(spot('view 01, HQ\'s door as the gold lights', f('lampCorporate'), [10, Y[0]! + 5.02, floorZ(0) + 0.9]))
+    for (const n of [f('doorStrike') + 6, f('doorThrow')]) {
+      rows.push(spot('view 02 at rest, the left Corporate flipper, its tip', n, [9.25, Y[0]! + 10.22, floorZ(0) + 0.3]))
+      rows.push(spot('view 02 at rest, the right Corporate flipper, its tip', n, [10.75, Y[0]! + 10.22, floorZ(0) + 0.3]))
+      rows.push(spot('view 02 at rest, the door\'s circle, left', n, [8.25, Y[0]! + 6.1, floorZ(0) + 0.5]))
+      rows.push(spot('view 02 at rest, the door\'s circle, right', n, [10.75, Y[0]! + 6.1, floorZ(0) + 0.5]))
+    }
+    for (const n of [f('street'), f('signHit')]) rows.push(spot('view 13, the sign You\'re Fired', n, [4.5, Y[2]! + 3.8, floorZ(2) + 1.6]))
+    for (const n of [f('flight'), f('dive'), f('carpet') - 1, f('carpet')]) rows.push(spot('views 16 and 18, HQ\'s door', n, [10, Y[0]! + 5.02, floorZ(0) + 0.9]))
+    fs.writeFileSync(file!, rows.join('\n') + '\n')
+    fs.writeFileSync(file! + '.json', JSON.stringify({ shots: data, frames }))
+    expect(rows.length).toBeGreaterThan(0)
+  })
+})
