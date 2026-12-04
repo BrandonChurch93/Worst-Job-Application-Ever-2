@@ -15,7 +15,7 @@ swap(": t < tClick2 ? add(drop.p, l0.e, along2 * (t - tOn2) + 0.5 * g * l0.e[1] 
 swap("writeFileSync(root + '/src/scenes/pinball/take' + lay + win + '.json',", "writeFileSync(process.env.TAKE_OUT,")
 const copy = dir + 'pinball-take.striker-trial.mjs'
 writeFileSync(copy, s)
-const r = spawnSync('node', [copy, process.argv[2] ?? 'turns', process.argv[3] ?? 'save'], { env: { ...process.env, TAKE_OUT: path.resolve(process.argv[4] ?? '/tmp/take-striker-trial.json') }, encoding: 'utf8' })
+const r = spawnSync('node', [copy, process.argv[2] ?? 'round', process.argv[3] ?? 'pipe'], { env: { ...process.env, TAKE_OUT: path.resolve(process.argv[4] ?? '/tmp/take-striker-trial.json') }, encoding: 'utf8' })
 rmSync(copy)
 process.stdout.write(r.stdout)
 process.stderr.write(r.stderr)

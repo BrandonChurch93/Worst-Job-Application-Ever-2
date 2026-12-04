@@ -18,7 +18,7 @@ const run = (on: boolean): string => {
   const env = { ...process.env }
   delete env.TAKE_STRIKER
   if (on) env.TAKE_STRIKER = '1'
-  const r = spawnSync('node', ['tools/zz-pin_take_6/trial.mjs', 'turns', 'save', out], { env, encoding: 'utf8' })
+  const r = spawnSync('node', ['tools/zz-pin_take_6/trial.mjs', 'round', 'pipe', out], { env, encoding: 'utf8' })
   if (r.status !== 0) throw new Error(r.stderr)
   return readFileSync(out, 'utf8')
 }
@@ -48,7 +48,7 @@ const place = (t: number): number[] => {
 describe('the high striker, behind its word', () => {
   it('is off in its plan, and with it off the take is the take that stands, bit for bit', () => {
     expect(plan.highStriker.v).toBe(false)
-    expect(md5(off)).toBe(md5(readFileSync('src/scenes/pinball/take-turns-save.json', 'utf8')))
+    expect(md5(off)).toBe(md5(readFileSync('src/scenes/pinball/take-round-pipe.json', 'utf8')))
   })
   it('names every blow and cue, each on its frame after the stand, the blows on even frames', () => {
     const n0 = at('bat.1').n
