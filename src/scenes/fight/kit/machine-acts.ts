@@ -5,8 +5,9 @@ import { capNow, capSet } from '../../../boss/film/cap'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { setFightClock } from '../../../boss/fight/score'
 import { railKey, railNow } from '../../../boss/look1/draw'
-import { bossRim } from '../../../boss/look1/kit'
-import { BTN } from '../../../boss/look1/numbers'
+import { bossRim, lookKit } from '../../../boss/look1/kit'
+import { BTN, HULL as SHELL } from '../../../boss/look1/numbers'
+import { GONE, THROW, struck } from '../../../boss/look1/pose'
 import { BIG } from '../../../boss/tune'
 import type { ViewBig, ViewGun } from '../../../boss/view'
 import type { Emitter, PartMaker, RealContext } from '../../../real/types'
@@ -114,6 +115,9 @@ export interface Stance {
   drop?: number
   rides?: number
   shove?: { x: number; y: number }
+  lit?: number
+  whole?: number
+  wounds?: number
   claw?: { foot: string; size: readonly [number, number, number] }
 }
 
@@ -452,11 +456,123 @@ const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
 // `drop` lowers the body and its legs by so many pixels of the room, straight down; its shadow stays on the floor and the cap goes down `rides` pixels
 // of it (all of it if not said). `shove` moves the body so many pixels of the page after it is posed, so the old look, which remembers how it has
 // moved, is told nothing and is home to the last decimal when the shove ends.
+// `lit` (0 to 1): in the beam's light the old look draws every part still standing as one dark shape; this share of them, the ones nearest the cap,
+// is given its own materials back after the pose, and the eye's part always, so a body stands lit until it is told to go dark from its far end.
+// `whole` (1 lit to 0 dark): from its first break the old look hides the hull and stands its seven cut pieces in its place; this shows the hull again
+// after the pose and hides the pieces that have not left yet, so the pieces that fly still fly off a body that stands; its fittings go dark first and
+// its shell last as the number falls.
 const UPRIGHT = new THREE.Vector3(0, 0, 1)
 const SHADE = 'boss-look1-shade'
 const sunk = new WeakMap<Machine, { o: THREE.Object3D; z: number }>()
 const LIFT = new THREE.Vector3()
 const TURNS = new THREE.Matrix3()
+const MIDDLE = new THREE.Vector3()
+const CAP_AT = new THREE.Vector3()
+const relit = (m: Machine, share: number): void => {
+  const body = m.look.object.children[0], dark = lookKit().inBeam
+  if (!body) return
+  body.updateWorldMatrix(true, true)
+  ;(capOf(m) ?? body).getWorldPosition(CAP_AT)
+  let helm: THREE.Object3D | null = null
+  const rest: { me: THREE.Mesh; far: number }[] = []
+  body.traverse((o) => { if (!helm && (o as THREE.Sprite).isSprite) helm = o.parent?.parent ?? null })
+  body.traverse((o) => {
+    const me = o as THREE.Mesh
+    if (!me.isMesh || me.material !== dark || !me.userData.whole) return
+    let up: THREE.Object3D | null = me
+    while (up && up !== helm) up = up.parent
+    if (helm && up === helm) { me.material = me.userData.whole as THREE.Material; return }
+    if (!me.geometry.boundingSphere) me.geometry.computeBoundingSphere()
+    rest.push({ me, far: MIDDLE.copy(me.geometry.boundingSphere!.center).applyMatrix4(me.matrixWorld).distanceTo(CAP_AT) })
+  })
+  rest.sort((a, b) => a.far - b.far)
+  const keep = Math.round(clamp(share) * rest.length)
+  for (let i = 0; i < keep; i++) rest[i]!.me.material = rest[i]!.me.userData.whole as THREE.Material
+}
+const shells = new WeakMap<Machine, { hull: THREE.Object3D; pieces: THREE.Object3D[] } | null>()
+const own = (o: THREE.Object3D | undefined): unknown => (o as THREE.Mesh | undefined)?.userData.whole ?? (o as THREE.Mesh | undefined)?.material
+const shellOf = (m: Machine): { hull: THREE.Object3D; pieces: THREE.Object3D[] } | null => {
+  if (!shells.has(m)) {
+    const kit = lookKit(), groups = capOf(m)?.parent?.children ?? []
+    const cut = (g: THREE.Object3D): THREE.Object3D[] => g.children.filter((c) => (c as THREE.Mesh).isMesh && !c.userData.twin)
+    const hull = groups.find((g) => { const c = cut(g); return c.length === 6 && own(c[0]) === kit.hull && own(c[1]) === kit.dark })
+    const pieces = groups.filter((g) => { const c = cut(g); return c.length === 3 && own(c[0]) === kit.hull && own(c[1]) === kit.under })
+    shells.set(m, hull && pieces.length > 0 ? { hull, pieces } : null)
+  }
+  return shells.get(m) ?? null
+}
+const SEATED = 1e-6
+const stoodWhole = (m: Machine, share: number): void => {
+  const shell = shellOf(m)
+  if (!shell || shell.hull.visible || !shell.pieces.some((g) => g.visible)) return
+  const dark = lookKit().inBeam, parts = shell.hull.children.filter((c) => (c as THREE.Mesh).isMesh && !c.userData.twin) as THREE.Mesh[]
+  shell.hull.visible = true
+  for (const g of shell.pieces) if (Math.abs(g.position.z - shell.hull.position.z - (SHELL.top - SHELL.tall / 2)) < SEATED) g.visible = false
+  const out = Math.round((1 - clamp(share)) * parts.length)
+  parts.forEach((me, i) => {
+    const lone = me.material as THREE.Material & { isMeshBasicMaterial?: boolean }
+    if (lone.isMeshBasicMaterial || lone.transparent) return
+    if (parts.length - i <= out) { me.userData.whole ??= me.material; me.material = dark } else if (me.userData.whole) me.material = me.userData.whole as THREE.Material
+  })
+}
+// `wounds` (a share of the old death, given with `gone` at 0): the old look is posed once on that share before the pose of the frame, and every part
+// the old death has thrown by it (the three peeled plates, the first gun, the bay) is laid after the pose where that share has it, in the old death's
+// own colours, so a figure that is posed whole still loses its parts on their own hits. A part leaves from its seat on the standing body and is on
+// the old death's own way `WOUND.down` seconds of its flight later. The shield and the wings are not on the fight's machine; the legs and the second
+// gun are the tears' (tears.ts of the kit).
+const WOUND = { down: 0.35 } as const
+const GUN = 'look1-gun'
+interface Wound { o: THREE.Object3D; from: number; at: THREE.Matrix4; flown: boolean; on: boolean; skins: { me: THREE.Mesh; as: THREE.Material | THREE.Material[] }[] }
+const wounded = new WeakMap<Machine, Wound[]>()
+const BODY_WAS = new THREE.Vector3()
+const BODY_IS = new THREE.Vector3()
+const woundsOf = (m: Machine): Wound[] => {
+  if (!wounded.has(m)) {
+    const kit = lookKit(), groups = capOf(m)?.parent?.children ?? [], shell = shellOf(m)
+    const cut = (g: THREE.Object3D): THREE.Object3D[] => g.children.filter((c) => (c as THREE.Mesh).isMesh && !c.userData.twin)
+    const found: [THREE.Object3D | undefined, number][] = [
+      [groups.find((g) => g.name === GUN), GONE.guns[0][0]],
+      [groups.find((g) => own(cut(g)[0]) === kit.plate && own(cut(g)[1]) === kit.bed), GONE.bay[0]],
+      ...GONE.peel.map(([i, from]): [THREE.Object3D | undefined, number] => [shell?.pieces[i], from])
+    ]
+    wounded.set(m, found.flatMap(([o, from]) => (o ? [{ o, from, at: new THREE.Matrix4(), flown: false, on: false, skins: [] }] : [])))
+  }
+  return wounded.get(m)!
+}
+const woundsKept = (m: Machine, share: number): void => {
+  const body = capOf(m)?.parent, gone = struck(clamp(share))
+  if (!body) return
+  BODY_WAS.setFromMatrixPosition(inRoom(m, body))
+  for (const w of woundsOf(m)) {
+    w.flown = gone > w.from
+    if (!w.flown) continue
+    w.on = w.o.visible
+    w.at.copy(inRoom(m, w.o))
+    w.skins.length = 0
+    w.o.traverse((c) => { const me = c as THREE.Mesh; if (me.isMesh && !me.userData.twin) w.skins.push({ me, as: me.material }) })
+  }
+}
+const woundsLaid = (m: Machine, share: number): void => {
+  const body = capOf(m)?.parent, gone = struck(clamp(share))
+  if (!body) return
+  BODY_IS.setFromMatrixPosition(inRoom(m, body)).sub(BODY_WAS)
+  let any = false
+  for (const w of woundsOf(m)) {
+    if (!w.flown) continue
+    any = true
+    w.o.visible = w.on
+    if (!w.on) continue
+    const seat = 1 - clamp(((gone - w.from) * THROW.seconds) / WOUND.down)
+    const to = w.at.clone()
+    to.elements[12]! += BODY_IS.x * seat
+    to.elements[13]! += BODY_IS.y * seat
+    to.elements[14]! += BODY_IS.z * seat
+    if (w.o.parent) to.premultiply(inRoom(m, w.o.parent).invert())
+    to.decompose(w.o.position, w.o.quaternion, SIZE)
+    for (const k of w.skins) { k.me.userData.whole ??= k.me.material; k.me.material = k.as }
+  }
+  if (any) body.userData.torn = true
+}
 const dropped = (m: Machine, by: number, rides: number, shove?: { x: number; y: number }): void => {
   const body = m.look.object.children[0], cap = capOf(m)
   if (!body) return
@@ -566,7 +682,9 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     const shown = lent ? shownOf(m) : null
     if (shown) for (const k of shown) k.on = k.o.visible
     if (metals) for (const k of metals) { k.c.copy(k.m.color); if (k.e) { k.e.copy(k.m.emissive); k.v = [k.m.metalness, k.m.roughness, k.m.envMapIntensity, k.m.clearcoat, k.m.specularIntensity] } }
+    const hurt = s.wounds !== undefined && s.wounds > 0 ? s.wounds : null
     setFilmFrame(old)
+    if (hurt !== null) { m.look.pose({ ...view, boss: { ...view.boss, gone: hurt, goneFor: 0 }, ...(s.blast ? { scorch: { x0: s.blast.x, y0: s.blast.y, x1: place.x, y1: place.y } } : {}) }, 1 / GRID.fps); woundsKept(m, hurt) }
     m.look.pose(view, 1 / GRID.fps, lamp)
     if (held !== undefined) glareOf(m)?.scale.setScalar(held)
     if (shown) for (const k of shown) if (!k.on) k.o.visible = false
@@ -600,6 +718,9 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     else level(m)
     shedPlate(m, s.shed ?? shedAt(n))
     if (s.drop || s.shove) dropped(m, s.drop ?? 0, s.rides ?? s.drop ?? 0, s.shove)
+    if (s.lit !== undefined) relit(m, s.lit)
+    if (s.whole !== undefined) stoodWhole(m, s.whole)
+    if (hurt !== null) woundsLaid(m, hurt)
   } finally {
     setFilmFrame(was)
   }
