@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CUES, at } from '../src/scenes/fight/clock'
 import { HERO_CONTACTS, HERO_SPAN, heroAt, heroPoints, heroShots, heroSpot } from '../src/scenes/fight/kit/fight-hero-keys'
 import { machineStand } from '../src/scenes/fight/kit/fight-machine-standin'
+import { MOVES } from '../src/scenes/fight/kit/fight-moves'
 
 // The hero of bars 17 to 41, first pass (blocking): what must hold whatever the poses become.
 const flat = (v: unknown): number[] => (typeof v === 'number' ? [v] : Array.isArray(v) ? v.flatMap(flat) : v && typeof v === 'object' ? Object.values(v).flatMap(flat) : [])
@@ -154,5 +155,25 @@ describe('the hero of bars 17 to 41', () => {
     expect(heroAt(at('22.3') + 10)!.pose.legs).toBe(0)
     // His shaking of bar 22 grows: he is higher off the floor late in 22.2 than on 22.1+.
     expect(heroAt(at('22.2') + 20)!.plain!.high).toBeGreaterThan(heroAt(at('22.1+'))!.plain!.high + 3)
+  })
+
+  it('is never stretched, squashed or puffed by a key of the fight: his length along the arrow is exactly 1 on every quarter frame outside the power-up', () => {
+    // Order 679: the arrow is not stretched, squashed or scaled. Every move of the fight's own carries the rig's `stretch` at exactly 1 and `puff` at 0.
+    for (const [name, m] of Object.entries(MOVES)) { expect(m.stretch, name).toBe(1); expect(m.puff, name).toBe(0) }
+    // And every key laid from them: read every quarter frame from 17.1 to 42.1. The one stretch of frames left out is the power-up, where the keys call
+    // the rig's own two poses by name (POSES.powerDip, POSES.power) and he goes into and out of them: from the key before (23.2) to the key after (24.3).
+    const from = at('23.2'), to = at('24.3')
+    let read = 0
+    for (let n = at('17.1'); n < at('42.1'); n += 0.25) {
+      if (n > from && n < to) continue
+      const p = heroAt(n)!.pose
+      expect(p.stretch, `frame ${n}`).toBe(1)
+      expect(p.puff, `frame ${n}`).toBe(0)
+      read++
+    }
+    expect(read).toBeGreaterThan(10000)
+    // His size is 1 lying and 1.5 standing and nothing between but the frames his legs come out (23.1 less 3 to 23.2): no key scales him.
+    for (let n = at('23.2'); n < at('42.1'); n++) expect(heroAt(n)!.pose.scale, `frame ${n}`).toBeCloseTo(1.5, 9)
+    for (let n = at('17.1'); n <= at('23.1') - 3; n++) expect(heroAt(n)!.pose.scale, `frame ${n}`).toBe(1)
   })
 })

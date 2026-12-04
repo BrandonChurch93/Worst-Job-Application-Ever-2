@@ -36,10 +36,10 @@ const FRONT: Seat = [BODY.lip, 0, BODY.deck]
 const REAR = 75
 // The heave of the cannon (32.3) and the three wrenches after it (32.4, 32.4e, 32.4+): each a step higher and farther back than the one before.
 const HEAVE: readonly Partial<StandPose>[] = [
-  { hip: [-12, 30], lean: 0.6, hands: [[6, 78, 10], [14, 70, 12]], feet: [[-26, 0], [30, 0]], stretch: 1.08, strain: 1, tremble: 0.5 },
-  { hip: [-14, 31], lean: 0.68, hands: [[-4, 83, 10], [4, 75, 12]], feet: [[-26, 0], [30, 0]], stretch: 1.08, strain: 1, tremble: 1 },
-  { hip: [-15, 31], lean: 0.75, hands: [[-10, 86, 10], [-2, 78, 12]], feet: [[-26, 0], [30, 0]], stretch: 1.08, strain: 1, tremble: 1 },
-  { hip: [-16, 31], lean: 0.82, hands: [[-16, 88, 10], [-8, 80, 12]], feet: [[-26, 0], [30, 0]], stretch: 1.08, strain: 1, tremble: 1 }
+  { hip: [-12, 30], lean: 0.6, hands: [[6, 78, 10], [14, 70, 12]], feet: [[-26, 0], [30, 0]], stretch: 1, strain: 1, tremble: 0.5 },
+  { hip: [-14, 31], lean: 0.68, hands: [[-4, 83, 10], [4, 75, 12]], feet: [[-26, 0], [30, 0]], stretch: 1, strain: 1, tremble: 1 },
+  { hip: [-15, 31], lean: 0.75, hands: [[-10, 86, 10], [-2, 78, 12]], feet: [[-26, 0], [30, 0]], stretch: 1, strain: 1, tremble: 1 },
+  { hip: [-16, 31], lean: 0.82, hands: [[-16, 88, 10], [-8, 80, 12]], feet: [[-26, 0], [30, 0]], stretch: 1, strain: 1, tremble: 1 }
 ]
 
 // What leaves his hand: the frame it leaves the palm, the place of the clock it lands on, which hand's side, and the point it lands on.
@@ -243,7 +243,7 @@ function s4(k: Laid): void {
   // as it dies, and on 26.1 his feet are already off the floor.
   k.put('25.4', 'skid', g.x - 74, g.y, 0, 1, 'line')
   k.put(['25.4', 12], 'skid', g.x - 96, g.y, 0, 1, 'out') // the skid ends right of the jagged glass of the left pane (page x 372)
-  k.put(['26.1', -4], 'crouch', g.x - 100, g.y, 0, 1, 'smooth', { lean: -0.5, stretch: 0.86 })
+  k.put(['26.1', -4], 'crouch', g.x - 100, g.y, 0, 1, 'smooth', { lean: -0.5, stretch: 1 })
   // Bar 26, beats 1 and 2: he pushes off and flies back in; 26.2+ the flying side kick into the eye.
   const eye = on('26.2+', BODY.eye), kk = k.feetFor('kick', 1, 'shoe', eye)
   k.put('26.1', 'fly', g.x - 84, g.y, 16, 1, 'in', { lean: -0.8 })
@@ -352,8 +352,8 @@ function s4(k: Laid): void {
   // face out beside the hands"). The blow flattens him, his arms flung wide; then he lies under it for the whole of beat 4 and does not move.
   k.put(['30.4', -6], 'onBack', px + SHORT, py, 0, 1, 'smooth', { ...BACK, hands: [[-56, 26, 4], [-50, -4, 4]] })
   k.put('30.4', 'onBack', px, py, 0, 1, 'line', { ...BACK, hands: [[-40, 32, 4], [-58, 2, 4]] })
-  k.put(['30.4', 2], 'onBack', px, py, 0, 1, 'line', { ...BACK, hands: [[-28, 54, 4], [-28, -36, 4]], feet: [[38, 32], [40, -16]], stretch: 0.92 })
-  k.put(['30.4', 9], 'onBack', px, py, 0, 1, 'smooth', { ...BACK, stretch: 0.94 })
+  k.put(['30.4', 2], 'onBack', px, py, 0, 1, 'line', { ...BACK, hands: [[-28, 54, 4], [-28, -36, 4]], feet: [[38, 32], [40, -16]], stretch: 1 })
+  k.put(['30.4', 9], 'onBack', px, py, 0, 1, 'smooth', { ...BACK, stretch: 1 })
   // He lies so to the last frame of the high lens: his arms stay flung out beyond his point (brought in to the sole they lay across his white:
   // MEASURED on a still of the frame before 31.1, 3:59 AM MT). On the cut of 31.1 to the low lens from the side he is in the upright plane again.
   k.hold(['31.1', -1])
@@ -369,7 +369,7 @@ function s4(k: Laid): void {
   k.put('31.2+', 'pressUp', px, py, 0, 1, 'in', press(41, 35, 9, -5))
   k.put(['31.3', -4], 'pressUp', px, py, 0, 1, 'smooth', press(62, 54, 5, -15))
   // 31.3 he shoves the leg off toward the machine and comes up on one knee behind the shove, both palms out and up: not with his arms in the air.
-  k.put('31.3', { ...MOVES.kneel, lean: -0.42, hands: [[44, 58, 10], [50, 44, 12]], grip: [0, 0], strain: 1, stretch: 1.04 }, px, py, 0, 1, 'in')
+  k.put('31.3', { ...MOVES.kneel, lean: -0.42, hands: [[44, 58, 10], [50, 44, 12]], grip: [0, 0], strain: 1, stretch: 1 }, px, py, 0, 1, 'in')
   hit('31.3', 'punch', [px + 62, py, 95])
   k.held(4)
   // 31.3 to 31.4 he leaps; 31.4 he is in the air over the deck, coming down; 32.1 his fist comes down on the glass over the button. The glass holds.
@@ -389,7 +389,7 @@ function s4(k: Laid): void {
   // THE HEAVE IS A MOVE OF HIS WHOLE BODY (the director's polish order 8 point 5: no heave was seen). He sinks under the pivot first, knees deep and the
   // back bowed over his two hands at his shins; on 32.3 the legs drive straight, the back is thrown over and the hands go from his shins to over his
   // head in seven frames, a step back with it. The pivot's torn end is in his hands from here to 32.4a: the machine's layer may ask where (`holds`).
-  k.put(['32.3', -7], 'catchBoth', REAR + 6, 0, 0, 1, 'smooth', { hip: [6, 13], lean: -0.5, hands: [[38, 24, 10], [44, 16, 12]], feet: [[-28, 0], [26, 0]], stretch: 0.9 })
+  k.put(['32.3', -7], 'catchBoth', REAR + 6, 0, 0, 1, 'smooth', { hip: [6, 13], lean: -0.5, hands: [[38, 24, 10], [44, 16, 12]], feet: [[-28, 0], [26, 0]], stretch: 1 })
   k.put('32.3', 'heave', REAR - 6, 0, 0, 1, 'in', HEAVE[0])
   // 32.4: four ribs hold it yet, and snap one a sixteenth. On each he wrenches it higher and farther back and holds there, shaking; on the
   // fourth nothing holds it, and the wrench becomes the throw: over his head and away past the tail, toward page-right, his whole body after it.
@@ -399,7 +399,7 @@ function s4(k: Laid): void {
     k.put(rib, 'heave', REAR - 6 - 4 * (i + 1), 0, 0, 1, 'in', HEAVE[i + 1]!)
   })
   k.put(['32.4+', 3], 'heave', REAR - 20, 0, 0, 1, 'out', { ...HEAVE[3]!, lean: 0.9, hip: [-18, 29], hands: [[-22, 84, 10], [-14, 76, 12]] })
-  k.put('32.4a', 'heave', REAR - 6, 0, 0, 1, 'in', { hip: [10, 23], lean: -0.5, hands: [[52, 60, 10], [58, 50, 12]], grip: [0, 0], feet: [[-32, 0], [22, 0]], stretch: 1.06, strain: 1, tremble: 0 })
+  k.put('32.4a', 'heave', REAR - 6, 0, 0, 1, 'in', { hip: [10, 23], lean: -0.5, hands: [[52, 60, 10], [58, 50, 12]], grip: [0, 0], feet: [[-32, 0], [22, 0]], stretch: 1, strain: 1, tremble: 0 })
 }
 
 function s5(k: Laid): void {
