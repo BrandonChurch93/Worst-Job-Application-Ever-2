@@ -34,7 +34,7 @@ export const E = {
   // The ring's burst on the flipper runs this many frames from the click (the effects kit's number); the flipper's top lies this high over the floor.
   flipBurst: 8, top: 0.6,
   // A blow's flash: its frames, and the size of a small one (a slingshot's crack), of a ball and a half.
-  blow: 6, crack: 0.5, sling: 0.8, jump: 0.35, jumpDies: 6,
+  blow: 6, crack: 0.5, sling: 0.8, jump: 0.35, jumpDies: 6, holdFire: [0.24, 0.38],
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -105,8 +105,10 @@ export const draw: Draw = (at, out) => {
     // crown of flame on the rim: something gathers on every frame.
     const grow = gather(n)
     fx.coal(out, { ...fire, glow: E.coal + (1 - E.coal) * grow })
-    fx.burn(out, { ...fire, lit: n - f(N.cutShoulder), level: grow })
-    fx.crown(out, { ...fire, k: grow })
+    // T63 k: before the jet his fire is never wider than one and a half of his width: the flame is held under `holdFire`, which itself rises a little on every frame.
+    const held = Math.min(grow, E.holdFire[0]! + (E.holdFire[1]! - E.holdFire[0]!) * clamp((n - f(N.cutShoulder)) / (f(N.click3) - f(N.cutShoulder))))
+    fx.burn(out, { ...fire, lit: n - f(N.cutShoulder), level: held })
+    fx.crown(out, { ...fire, k: held })
   } else {
     // click3: the gathered fire lets go backward as a jet; then the comet's fire behind him to the wire.
     const d = n - f(N.click3)
