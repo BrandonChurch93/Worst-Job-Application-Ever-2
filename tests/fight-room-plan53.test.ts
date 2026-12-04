@@ -54,18 +54,21 @@ describe('the room on the cut of 53 bars', () => {
     for (let n = first('12.1') + 1; n < first('16.3'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
   })
 
-  it('the fling of bar 9: dust and a few small rocks where he lands on 9.3+, dust with his slide, and no slab moves', () => {
-    expect(clock.at('9.3+')).toBe(529)
+  it('the fling of bar 9: dust and three small rocks where his tip bites, dust where he comes down flat and with his slide, and no slab moves', () => {
+    expect(clock.at('9.3')).toBe(514)
     const at = (frame: number, x: number, y: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === x && r.y === y)
-    expect([at(528, 1095, 628), at(532, 1095, 628)]).toEqual([false, true])
-    expect((room.roomDustAt(528)?.rings ?? []).length).toBe(0)
-    const rocks = room.roomRocksAt(532) ?? []
-    expect(rocks.length).toBeGreaterThan(0)
-    expect(rocks.length).toBeLessThanOrEqual(4)
-    // The slide's dust is between its two ends while he slides and reaches the far end with him.
-    expect((room.roomDustAt(540)?.rings ?? []).some((r) => r.x < 1095 && r.x > 1000 && r.y < 628 && r.y > 612)).toBe(true)
-    expect(at(551, 1000, 612)).toBe(true)
-    for (let n = 520; n < 560; n++) expect(room.roomSlabsAt(n)).toBeUndefined()
+    expect((room.roomDustAt(520)?.rings ?? []).length).toBe(0)
+    expect([at(520, 1117, 745), at(521, 1117, 745)]).toEqual([false, true])
+    const rocks = room.roomRocksAt(524) ?? []
+    expect(rocks.length).toBe(3)
+    // No rock flies toward the cap's side of the bite.
+    const toCap = Math.atan2(590 - 745, 1220 - 1117)
+    for (const r of rocks) expect(Math.abs(Math.atan2(Math.sin(Math.atan2(r.y - 745, r.x - 1117) - toCap), Math.cos(Math.atan2(r.y - 745, r.x - 1117) - toCap)))).toBeGreaterThan(1)
+    expect([at(524, 1075, 714), at(525, 1075, 714)]).toEqual([false, true])
+    // The slide's dust is laid at his own places on his own frames, the last two frames before he rests on 539.
+    const slide: [number, number, number][] = [[528, 1041, 683], [531, 1019, 654], [534, 1007, 631], [537, 1001, 616]]
+    for (const [frame, x, y] of slide) expect([at(frame - 1, x, y), at(frame, x, y)], `slide ${frame}`).toEqual([false, true])
+    for (let n = 510; n < 560; n++) expect(room.roomSlabsAt(n)).toBeUndefined()
   })
 
   it('the slam of 10.2+ drives its slab down at the place within three frames, holds it, and lets it back by 11.1', () => {
@@ -304,7 +307,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
-    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['fling slide', true], ['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['his skid turn', true], ['his slide back', true], ['blasted back', true], ['driven back', true], ['his slide', true]])
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['his skid turn', true], ['his slide back', true], ['blasted back', true], ['driven back', true], ['his slide', true]])
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
