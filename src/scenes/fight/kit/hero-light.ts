@@ -9,6 +9,7 @@ export const LIGHT = {
   rim: { k: 0.9, dark: 2.5, high: 600 },
   pool: { r: 150, k: 0.16, falls: 150 },
   shade: 1,
+  face: { y: -17, z: 73, colour: [1, 0.975, 0.945] as [number, number, number], power: 0.8, reach: 160 },
   column: { wide: 260, back: 52, front: 0.06, low: 150, burst: 430, grown: 620, cloud: 1500, pool: 230, floor: 0.1, hot: 190, most: 0.46, core: 0.34, on: 0.55 },
   ring: { seconds: 0.28, k: 0.75 },
   flash: 0.2, rises: 0.14,
