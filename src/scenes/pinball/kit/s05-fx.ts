@@ -35,7 +35,10 @@ export const F = {
   // The fountain from the roof plays to the end of the shot; it comes up in this long.
   fountain: 10,
   // In the tube the fire is off him this long before the cut to the white page (ruling R3 c), and the last smoke is gone with it.
-  bare: 6
+  bare: 6,
+  // His fire itself holds full in the tube until this many frames before the cut and falls evenly over them to none on the span's last frame (the
+  // director's ruling of 6:29 AM MT Dec 4, the effects kit's curve): it does not go in one frame.
+  hold: 4
 }
 
 export interface FxCall { name: string; level: number; age: number; at?: P3 }
@@ -56,7 +59,7 @@ export function fx(n: number, take: Take, breaks: Breaks = SCENE_BREAKS): FxCall
   // His fire: the largest of the scene, following his speed, never under eight tenths. It does not go out as he passes HQ's doorway (ruling T47, point 5);
   // while he climbs the tower he is a glow; thrown out of the roof he burns again; it is stripped off him in the tube.
   const strip = riding ? between(n, f(EV.cutRide), f(EV.cutPage) - F.bare) : 0
-  if (!inside) call(FX.comet, riding ? 1 - strip : Math.max(0.8, clamp01(b.speed / FULL)), f(EV.click3), at)
+  if (!inside) call(FX.comet, riding ? 1 - between(n, f(EV.cutPage) - F.hold, f(EV.cutPage) - 1) : Math.max(0.8, clamp01(b.speed / FULL)), f(EV.click3), at)
   // The wire and the coil are out of this span (ruling T60, point 1): no wire glows and no lip bursts.
   if (inAir) call(FX.tail, 1, f(n >= f(EV.roof) ? EV.roof : EV.throw), at)
   call(FX.wake, n >= f(EV.office) ? pulse(n, f(EV.office), F.wake) : 0, f(EV.office))

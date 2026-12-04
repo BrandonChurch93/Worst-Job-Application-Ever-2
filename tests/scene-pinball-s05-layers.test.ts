@@ -150,7 +150,11 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
 
   it('has every fire and smoke off him before the cut to the white page, and calls nothing after it', () => {
     const cut = take.frameOf(EV.cutPage)
-    for (let n = cut - 6; n < cut; n++) expect(fx(n, take).filter((c) => c.name === FX.comet || c.name === FX.chase || c.name === FX.strip), `frame ${n}`).toEqual([])
+    // The chase and the stripping are off him six frames before the cut; his fire itself holds to four frames before it and is none on the span's last
+    // frame (ruling T91 C 7 ii of 6:29 AM MT Dec 4, which takes the place of R3 c for the fire).
+    for (let n = cut - 6; n < cut; n++) expect(fx(n, take).filter((c) => c.name === FX.chase || c.name === FX.strip), `frame ${n}`).toEqual([])
+    expect(fx(cut - 5, take).find((c) => c.name === FX.comet)?.level).toBe(1)
+    expect(fx(cut - 1, take).filter((c) => c.name === FX.comet)).toEqual([])
     for (let n = cut; n < end; n++) {
       expect(fx(n, take)).toEqual([])
       expect(hero(n, take).today && machine(n, take).today && room(n, take).today).toBe(true)

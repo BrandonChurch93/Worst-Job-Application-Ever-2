@@ -39,6 +39,8 @@ const CLIMB = { core: 0.9, level: 2, light: 0.3, roof: 2.6, glow: 1 }
 // the share of its run it has on drainIn's own frame (a film picture: so the white is seen on its cause's frame and the cut itself lifts little),
 // the frames of the pipe it still stands white, and the frames it falls in after them. Before drainIn only his own light lies on the mouth's rim.
 const WHITE = { lead: 0.5, stand: 2, fade: 2 }
+// The join with Thursday's film: his glass's glow holds until `hold` frames before the span's end and falls evenly over them to none on the last frame, with his fire.
+const JOIN = { hold: 4 }
 const wayOf = (f: number): { x: number; y: number; z: number } => { const p = spanTake.ballAt(f - 1), q = spanTake.ballAt(f); return { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z } }
 
 export const draw: Draw = (a, out) => {
@@ -102,8 +104,11 @@ export const draw: Draw = (a, out) => {
   const gate = spanTake.frameOf(EV.drain)
   const run = (ride - gate) / (1 - WHITE.lead)
   if (n >= gate) pay.flash(out, { at: placeOf(spanTake.ballAt(gate)), age: n - gate + run * WHITE.lead, ball, fill: run, life: run + WHITE.stand, fade: WHITE.fade })
-  // IN THE PIPE HIS GLASS IS FULL OF HIS FIRE'S GLOW (ruling T79 d): his arrow white on the orange of his own glass, from the cut to the span's end.
-  if (n >= ride) kit.glow(out, { n, ball, level: 1 })
+  // IN THE PIPE HIS GLASS IS FULL OF HIS FIRE'S GLOW (ruling T79 d): his arrow white on the orange of his own glass, from the cut on. It holds until
+  // `JOIN.hold` frames before the span's end and falls evenly to none on the last frame, with his fire (the director's ruling of 6:29 AM MT Dec 4): the
+  // white arrow in clear glass is what Thursday's film takes over.
+  const embers = Math.max(0, Math.min(1, (spanTake.frameOf(EV.cutPage) - 1 - n) / (JOIN.hold - 1)))
+  if (n >= ride && embers > 0) kit.glow(out, { n, ball, level: embers })
   // THE RAMP THROWS HIM (ruling T73 a): on the throw's frame and the three after his fire is let go behind him as a jet, sparks leave the ramp's lip
   // and a puff of dust its foot. The ramp's own snap is the parts builder's.
   const thrown = n - spanTake.frameOf(EV.throw)
