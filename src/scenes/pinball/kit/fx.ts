@@ -179,22 +179,31 @@ const GLOW = { wide: 0.43, lift: -0.22 }
  *  dark (rulings T17, T29 points 2 and 4). `lit` as in `burn`. `air`: how many of his newest frames lie in the air, on no wire (0 on a wire), so no
  *  wire glows under a ball that flies. `long`: the most the body is long, in balls (default 8); it is as long as he is fast (full length from about
  *  15 balls a second, 1.2 balls on a slow ball). `near`: the tail thins to nothing toward the lens: gone where a piece is nearer the lens than this
- *  share of the ball's own distance, whole from that share (default [0.5, 0.9]; [0, 0] leaves the tail whole). */
-export function comet(out: DrawList, a: Fire & { lit: number; air?: number; level?: number; long?: number; near?: readonly [number, number] }): void {
+ *  share of the ball's own distance, whole from that share (default [0.5, 0.9]; [0, 0] leaves the tail whole).
+ *  `level` 0 to 1 (default 1) takes THE WHOLE FIRE DOWN IN SIZE, not only in brightness (T91 C 7, the fall in the pipe): the body is shorter and
+ *  slimmer by it, its pieces shorter, the tongues on his glass smaller and orange; at 1 nothing is changed. A call of `crown` on the same frame
+ *  writes his fire anew: give it the same `level`, or the comet's is lost.
+ *  `piece`: how long one piece of the body is, in balls (default 1.6). In a tube that bends give less (about half his way round the bend), or
+ *  the straight pieces stand out of the tube. */
+export function comet(out: DrawList, a: Fire & { lit: number; air?: number; level?: number; long?: number; near?: readonly [number, number]; piece?: number }): void {
   const level = Math.max(0, Math.min(1, a.level ?? 1))
   if (level <= 0 || a.lit < 0) return
   fire(out, a, level, a.lit, 0)
   const b = a.was(3)
   const fast = Math.hypot(a.ball.x - b.x, a.ball.y - b.y, a.ball.z - b.z) * (FPS / 3)
-  const long = Math.max(BODY.short, Math.min(a.long ?? BODY.long, fast * BODY.bySpeed))
+  const size = BODY.least + (1 - BODY.least) * level
+  const long = Math.max(BODY.short, Math.min(a.long ?? BODY.long, fast * BODY.bySpeed)) * level
   const near = a.near ?? BODY.near
-  put(out, mark('kitfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0], BODY.wide[1], BODY.piece, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1) * Math.max(0.4, long / BODY.long)), BODY.aside, BODY.rise, BODY.crownBack, near[0], near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
+  put(out, mark('kitfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0] * size, BODY.wide[1] * level, (a.piece ?? BODY.piece) * size, Math.max(1, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1) * Math.max(0.4 * level, long / BODY.long))), BODY.aside * size, BODY.rise, BODY.crownBack, near[0], near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
   put(out, mark('kitfx.air', 0, TIER_Y[0]!, 0, [Math.max(0, Math.ceil(a.air ?? 0))]))
+  // The tongues that stand on his glass come down with it (the kit's own mark of a small fire: orange, no white, `tongues` of their size at 0).
+  if (level < 1) put(out, mark('kitfx.little', 0, TIER_Y[0]!, 0, [1 - level, BODY.tongues]))
 }
 // The one body of flame, as tried on the flight test of December 4 (side view and a near view from the left of his path): the most it is long in
 // balls; half its width at the ball and at the tail's end; how long one piece is; how many pieces; how far they stray aside; how much they climb;
 // how far the crown is laid back; the age of the piece at the ball (0 white-hot); how the length follows his speed.
-const BODY = { long: 8, short: 1.2, bySpeed: 0.55, wide: [1.25, 0.3] as const, piece: 1.6, pieces: 44, aside: 0.2, rise: 0.2, crownBack: 2, heat: 0.02, near: [0.72, 1.0] as const }
+// `least`, `tongues`: as `level` falls to 0 the body's width at the ball and its pieces' length come down to this share, and the tongues on his glass to that.
+const BODY = { long: 8, short: 1.2, bySpeed: 0.55, wide: [1.25, 0.3] as const, piece: 1.6, pieces: 44, aside: 0.2, rise: 0.2, crownBack: 2, heat: 0.02, near: [0.72, 1.0] as const, least: 0.3, tongues: 0.3 }
 
 /** NOTHING BETWEEN THE LENS AND HIM: paper, steam, sparks and all else that flies thin to nothing as they come nearer the lens than he is: gone where
  *  a piece is nearer than `gone` of the ball's own distance from the lens, whole from `whole` of it (try 0.6 and 0.95). The ball's own shape
@@ -296,17 +305,24 @@ export function coffee(out: DrawList, a: { id: number; cup: string; ball: { x: n
 }
 
 /** A BUILDING OR A SIGN BURNS: flames on the roof of a model of the layout (its id, as `street.firehouse`). `age`: frames since it caught; `level` 0 to 1;
- *  `dying`: true once it goes out. The sign You're Fired stands on the firehouse: its fire is this one on that model until the sign's own is built. */
-export function roofFire(out: DrawList, a: { n: number; clock?: number; model: string; age: number; level?: number; dying?: boolean }): void {
+ *  `dying`: true once it goes out. The sign You're Fired stands on the firehouse: its fire is this one on that model until the sign's own is built.
+ *  `embers` 0 to 1 (T88 M; default 0, the fire as it was): the fire DIES DOWN TO EMBERS, it is not put out: as it rises the flames shorten and thin
+ *  out, and at 1 no flame stands over the roof at all: a small dark red bed that breathes, a few dull coals lying on it, a spark or two that
+ *  hardly rises, next to no light on the table and no column of smoke. Raise it evenly over the frames the fire has to die in and hold 1. */
+export function roofFire(out: DrawList, a: { n: number; clock?: number; model: string; age: number; level?: number; dying?: boolean; embers?: number }): void {
   const m = table.models.findIndex((x) => x.id === a.model)
   const level = Math.max(0, Math.min(1, a.level ?? Math.min(1, a.age / (TOWN.rise * FPS))))
   if (m < 0 || a.age < 0 || level <= 0) return
+  const embers = Math.max(0, Math.min(1, a.embers ?? 0))
   const model = table.models[m]!
   const [x, y, w, h] = model.box
-  const roof: Shape = { id: `kitfx.roof.${m}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m, (a.clock ?? a.n) / FPS, a.age / FPS, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, a.dying ? 1 : 0, 1 + CHAR.on.indexOf(model.id)] }
+  const roof: Shape = { id: `kitfx.roof.${m}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m, (a.clock ?? a.n) / FPS, a.age / FPS, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, a.dying ? 1 : 0, 1 + CHAR.on.indexOf(model.id), embers] }
   add(out, roof)
-  told(out, `pinfx.roof.${m}`, roof, level)
+  // The table's own lamps make room for a fire by this level: for embers they come back.
+  told(out, `pinfx.roof.${m}`, roof, level * (1 - EMBERS.told * embers))
 }
+// `told`: how far the level told to the table's lamps falls at embers 1 (the rest is drawn by the kit's own maker, see EMBERS_LOOK in fire.ts).
+const EMBERS = { told: 0.85 }
 
 /** FIREWORKS over a board (tried at the pay-out, shot 5.5). `age`: frames since it was fired; `colour` 0, 1, 2...; `id`: one for each rocket. Left out of the rough setting. */
 export function fireworks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; colour?: number }): void {
@@ -460,14 +476,18 @@ export function squeeze(out: DrawList, a: { id: number; at: { x: number; y: numb
 // The squeeze: its frames; how far a side runs and how far from his middle it comes out, in balls; how many pieces of flame (both sides together).
 const SQUEEZE = { life: 8, long: 1.8, half: 0.45, pieces: 44 }
 /** THE CROWN, REAL (first build): his coal grown to full fire with a crown of flame on the rim (shot 4.5). `k` 0 to 1 through the half second of
- *  growing: the coal's glow gives way to the whole fire and the rim of his glass goes white-gold, brightest as the fire comes whole. */
-export function crown(out: DrawList, a: Fire & { k: number }): void {
+ *  growing: the coal's glow gives way to the whole fire and the rim of his glass goes white-gold, brightest as the fire comes whole.
+ *  IT WRITES HIS FIRE ANEW: called after `burn` or `comet` on one frame, its level stands and theirs is lost. `level` 0 to 1 (default 1) takes
+ *  all of it down: give the same `level` as the comet's wherever the comet's falls (T91 C 7). */
+export function crown(out: DrawList, a: Fire & { k: number; level?: number }): void {
   const k = Math.max(0, Math.min(1, a.k))
-  if (k < CROWN.coal) { coal(out, { ...a, glow: 1 }); return }
+  const level = Math.max(0, Math.min(1, a.level ?? 1))
+  if (level <= 0) return
+  if (k < CROWN.coal) { coal(out, { ...a, glow: level }); return }
   const up = (k - CROWN.coal) / (1 - CROWN.coal)
   // The fire's own burst of catching (its first 13 frames) is the crown's flare: the crown runs through it and comes out steady.
-  fire(out, a, CROWN.low + (1 - CROWN.low) * up, up * CROWN.lit, 0)
-  glassRing(out, { ball: a.ball, k: CROWN.rim * Math.sin(Math.PI * Math.min(1, up * 1.2)) })
+  fire(out, a, (CROWN.low + (1 - CROWN.low) * up) * level, up * CROWN.lit, 0)
+  glassRing(out, { ball: a.ball, k: CROWN.rim * Math.sin(Math.PI * Math.min(1, up * 1.2)) * level })
 }
 // The crown: the share of its time he is still a coal; the fire's level as it takes; how bright the rim of his glass goes.
 const CROWN = { coal: 0.15, low: 0.35, rim: 0.8, lit: 26 }
