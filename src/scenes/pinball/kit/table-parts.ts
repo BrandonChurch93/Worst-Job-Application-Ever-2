@@ -450,7 +450,7 @@ export const HOUSE = {
   lands: 'houseSlam', out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.045, jolt: 1.7,
   // Seconds it stands flung up after the kick before it comes down to where it hangs, and the seconds that takes (the old door's own).
   flung: 1.4, back: 1.2,
-  // Pixels the leaf's middle sections bow outward at a thump from inside (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
+  // Pixels the leaf's middle sections buckle into the bay at a blow (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
   // line, not as a leaf that bows or jumps), and each section's share of the bow, from the sill up.
   bow: 13, shares: [0.35, 0.8, 1, 0.8, 0.35]
 }
@@ -458,10 +458,11 @@ const HANGS = oldHouseDoor([]).raise
 // THE DOOR ON HIS SHOULDER (T41 d, T41 e). The leaf's front face stands `slot` pixels inside the front wall's line (the old model's own numbers). He
 // stops in front of it; the leaf falls and its foot lands ON HIM, wherever the take has him: reckoned from his place on each frame, so the take's
 // stop alone decides the picture. Where he stands too far out for a fall worth seeing, the foot swings forward on its seal, inside the wall's own
-// thickness and never past its front line, until it stands `seat` pixels behind his middle.
+// thickness and never past the front wall's own face (`reach`: the wall's face stands the old door's `depth` in front of the leaf, the site's line
+// `slot`), until it stands `seat` pixels behind his middle.
 const HOUSE_AT = table.models.find((m) => m.id === 'street.firehouse')!
 const LEAF = {
-  slot: FIREHOUSE_DECK.wall + OLD_LEAF.depth, thick: 2.2, seat: 0.45 * BALL,
+  slot: FIREHOUSE_DECK.wall + OLD_LEAF.depth, reach: OLD_LEAF.depth - 0.5, grace: 4, thick: 2.2, seat: 0.45 * BALL,
   y: HOUSE_AT.box[1] + HOUSE_AT.box[3] - (FIREHOUSE_DECK.wall + OLD_LEAF.depth) / BALL,
   x0: HOUSE_AT.bay?.[0] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2] * 0.46, x1: HOUSE_AT.bay?.[1] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2]
 }
@@ -471,10 +472,10 @@ export const leafOnHim = (n: number): { raise: number; lean: number } => {
   const r = BALL / 2
   if (b.x < LEAF.x0 - 0.5 || b.x > LEAF.x1 + 0.5) return { raise: 0, lean: 0 }
   const d = (b.y - LEAF.y) * BALL
-  const lean = Math.max(0, Math.min(LEAF.slot, d - LEAF.seat))
+  const lean = Math.max(0, Math.min(LEAF.reach, d - LEAF.seat))
   const near = d >= 0 ? d - lean : Math.max(0, -d - LEAF.thick)
-  // (Half a pixel of grace: at the mouth he stands a hair's breadth under the leaned foot, and the leaf is on him there, not past him.)
-  if (near >= r + 0.5) return { raise: 0, lean: 0 }
+  // (`grace` pixels: brought forward to the mouth he stands a hair's breadth clear of the leaned foot, and the leaf is still on his back there, not past him.)
+  if (near >= r + LEAF.grace) return { raise: 0, lean: 0 }
   return { raise: Math.min(HANGS, (r + Math.sqrt(Math.max(0, r * r - near * near))) / OLD_LEAF.travel), lean }
 }
 /** The firehouse's door on a frame: how far it is raised (0 shut on the sill, 1 its whole travel up; it hangs at the old door's rest), its rattle
@@ -571,8 +572,9 @@ const house: PartMaker = {
     const [raise = HANGS, bow = 0, skew = 0, lean = 0] = s.v ?? []
     w.leaf.position.z = w.z + raise * OLD_LEAF.travel
     w.leaf.rotation.y = skew
-    // The leaf bows outward, toward the Street: its middle sections most. Its foot leans forward on its seal, its head staying in the slot.
-    const out = (j: number): number => bow * (HOUSE.shares[j] ?? 0) + lean * (1 - j / (HOUSE.sections - 1))
+    // The leaf buckles INWARD, into the bay, as it hammers: its middle sections most. Its foot leans forward on its seal, its head staying in the
+    // slot. NOTHING PASSES THROUGH A SOLID: no section ever stands forward of the front wall's own face (`LEAF.reach` pixels in front of the leaf).
+    const out = (j: number): number => Math.min(LEAF.reach, lean * (1 - j / (HOUSE.sections - 1)) - bow * (HOUSE.shares[j] ?? 0))
     w.leaf.position.y = w.y - out(0)
     w.more.forEach((section, j) => { section.position.y = out(0) - out(j + 1) })
     // A section is drawn only while it stands in the mouth, under the stone head.
@@ -629,7 +631,7 @@ export interface PartsAt {
   door: number
   smear: number
   scatter: number
-  // The firehouse's door: how far it is raised (0 shut, 1 its whole travel), the pixels its middle bows outward, the radians it lies skewed, the
+  // The firehouse's door: how far it is raised (0 shut, 1 its whole travel), the pixels its middle buckles into the bay, the radians it lies skewed, the
   // pixels its foot leans forward (the last two absent: none).
   house: { raise: number; bow: number; skew?: number; lean?: number }
   // Where he is from the revolving door's middle, balls; seconds since the door was torn off, or -1; radians HQ's leaves stand open.
