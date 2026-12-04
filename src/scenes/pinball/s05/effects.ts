@@ -97,7 +97,8 @@ export const draw: Draw = (a, out) => {
   kit.blow(out, { id: BLOW_ID, at: blowAt(EV.blow), age: n - spanTake.frameOf(EV.blow), size: STRIKE.size, around: true, light: STRIKE.light })
   // The ramp's throw (rulings T73 a, T76 b): a flash at the ramp's lip, a thing there and no lift of the whole picture's light.
   kit.blow(out, { id: BLOW_ID + 1, at: { x: THROWER.lip[0], y: THROWER.lip[1], z: THROWER.lip[2] }, age: n - spanTake.frameOf(EV.throw), size: 1, level: THROW.flash, light: THROW.light })
-  kit.blow(out, { id: BLOW_ID + 2, at: blowAt(EV.roof), age: n - spanTake.frameOf(EV.roof), size: CLIMB.roof })
+  // The roof's burst stands round his glass and not on him (ruling T102 i 5): he is read in it.
+  kit.blow(out, { id: BLOW_ID + 2, at: blowAt(EV.roof), age: n - spanTake.frameOf(EV.roof), size: CLIMB.roof, around: true })
   kit.blow(out, { id: BLOW_ID + 3, at: blowAt(EV.drain), age: n - spanTake.frameOf(EV.drain) })
   // THE CUT INTO THE PIPE COMES OUT OF THE DRAIN'S WHITE (rulings T64 d, T88 E, T93 e): the white begins on drainIn, is whole on the cut, stands
   // on the pipe's first frames and falls from it. By light only; he stands open in it.
