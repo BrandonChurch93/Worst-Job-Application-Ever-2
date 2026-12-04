@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PART, STRIKE } from '../src/scenes/fight/kit/beams'
-import { BLAST, BOLT, FOOT, HEAVY, LATE, LATE_ID, PALM, SIDE, lightsOfLate, type Clock, type Who } from '../src/scenes/fight/kit/lights35'
+import { PART, SEEN_SMALL, STRIKE } from '../src/scenes/fight/kit/beams'
+import { BLAST, BOLT, FOOT, GLOW, HEAVY, LATE, LATE_ID, PALM, SIDE, lightsOfLate, type Clock, type Who } from '../src/scenes/fight/kit/lights35'
 
 // A clock that counts as the 53-bar clock counts (a bar of 114.3 frames from bar 5, a beat of a quarter of it, '+' half a beat on); the
 // cell that calls the function hands in the true one.
@@ -101,6 +101,9 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
     expect(hit.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 800, 700, 60])
     expect(hit[LENGTH]).toBe(1)
     expect(one(a + 1, fly(1), LATE_ID.struck + 0)![WHITE_AT]).toBe(1)
+    // Small on the frame of contact, whole on the next: what strikes him is seen.
+    expect(hit[WHITE_AT + 4]).toBe(SEEN_SMALL[0])
+    expect(one(a + 1, fly(1), LATE_ID.struck + 0)![WHITE_AT + 4]).toBe(SEEN_SMALL[1])
     expect(one(a + 2, fly(1), LATE_ID.struck + 0)![WHITE_AT]).toBe(0)
     expect(one(a + STRIKE.sparks.frames - 1, fly(1), LATE_ID.struck + 0)![SPARKS]).toBe(1)
     expect(one(a + STRIKE.sparks.frames, fly(1), LATE_ID.struck + 0)).toBeUndefined()
@@ -174,6 +177,19 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
     expect(one(gives + 7, own, LATE_ID.foot)!.slice(WHITE_AT + 1, WHITE_AT + 4)).toEqual([570, 930, 2 + FOOT.z])
     // No beam said: no light of a beam.
     for (let n = gives - 20; n < gives + 10; n++) expect(all(n)).toEqual([])
+  })
+  it('draws the light between his cupped hands as strong as it is handed in, and nothing where the strength is nought or no place is given', () => {
+    const palms = { x: 1217.7, y: 773.1, z: 199.9 }, n = at('40.3')
+    const SPARK = 36
+    expect(all(n, { palms })).toEqual([])
+    expect(all(n, { palms, glow: 0 })).toEqual([])
+    expect(all(n, { glow: 1 })).toEqual([])
+    const faint = one(n, { palms, glow: 0.01 }, LATE_ID.glow)!, whole = one(n, { palms, glow: 1 }, LATE_ID.glow)!
+    expect(whole.slice(SPARK, SPARK + 6)).toEqual([1, 1217.7, 773.1, 199.9, GLOW.r[1], GLOW.k[1]])
+    expect(faint[SPARK + 4]!).toBeLessThan(GLOW.r[0] + 1)
+    expect(one(n, { palms, glow: 0.5 }, LATE_ID.glow)![SPARK + 4]).toBeCloseTo((GLOW.r[0] + GLOW.r[1]) / 2, 6)
+    expect(one(n, { palms, glow: 7 }, LATE_ID.glow)).toEqual(whole)
+    expect(whole[WHITE_AT]).toBe(0)
   })
   it('is a plain function of the frame: asked twice, in any order, it says the same; every shape of a frame has its own name; every number is finite', () => {
     const who = (n: number): Who => ({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLOW_ID, PART, STRIKE } from '../src/scenes/fight/kit/beams'
+import { BLOW_ID, PART, SEEN_SMALL, STRIKE } from '../src/scenes/fight/kit/beams'
 import { BLAST, EVEN, EVEN_ID, ROWS, SHOES, lightsOfEven, type Clock, type Who } from '../src/scenes/fight/kit/blows29'
 
 // A clock that counts as the 53-bar clock counts (a bar of 114.3 frames from bar 5, a beat of a quarter of it, '+' half a beat on); the
@@ -39,8 +39,13 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(first.id).not.toBe(PART)
     expect(first.part).toBe(PART)
     expect(first.v.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 734, 538, 179])
+    // The limb is seen: on the frame of contact the white is half its size, on the next it is whole (and weaker, as the kit has it).
+    expect(first.v[WHITE_AT + 4]).toBe(STRIKE.flash.seen[0] / 2)
+    expect(SEEN_SMALL).toEqual([24, 48])
     expect(all(a + 1)[0]!.v[WHITE_AT]).toBe(1)
+    expect(all(a + 1)[0]!.v[WHITE_AT + 4]).toBe(STRIKE.flash.seen[0])
     expect(all(a + 1)[0]!.v[WHITE_AT + 5]!).toBeLessThan(first.v[WHITE_AT + 5]!)
+    for (const row of ROWS) { const got = all(at(row.on), { at: { [row.on]: { x: 600, y: 600, z: 100 } } }).find((s) => s.v[WHITE_AT + 1] === 600)!; expect(got.v[WHITE_AT + 4]).toBe(24) }
     expect(all(a + 2)[0]!.v[WHITE_AT]).toBe(0)
     for (let t = 0; t < STRIKE.sparks.frames; t++) expect(all(a + t)[0]!.v.slice(SPARKS, SPARKS + 4)).toEqual([1, 734, 538, 179])
     expect(all(a + STRIKE.sparks.frames)).toEqual([])
@@ -104,14 +109,13 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
       expect(v[WHITE_AT]).toBe(0)
       expect(Math.hypot(v[MID + 1]! - 444, v[MID + 2]! - 561, v[MID + 3]! - 62)).toBeCloseTo((far * (n - go)) / BLAST.fly, 6)
     }
-    // ON the beat it has landed: no ball, the white at the plate, opening and thinning, and sparks thrown back toward him.
+    // ON the beat it has landed: no ball, the white of a blow at the plate, whole, on that frame; no sparks of this light; and nothing
+    // more on the plate from the frame after (its bursting is the machine's own fire).
     expect(blast(b)![MID]).toBe(0)
-    expect(blast(b)!.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 548, 754, 120])
-    expect(blast(b + 4)![WHITE_AT + 4]!).toBeGreaterThan(blast(b)![WHITE_AT + 4]!)
-    expect(blast(b + 4)![WHITE_AT + 5]!).toBeLessThan(blast(b)![WHITE_AT + 5]!)
-    expect(blast(b)![SPARKS]).toBe(1)
-    expect(Math.sin(blast(b)![SPARKS + 6]!)).toBeLessThan(0)
-    expect(blast(b + 40)).toBeUndefined()
+    expect(blast(b)!.slice(WHITE_AT, WHITE_AT + 6)).toEqual([1, 548, 754, 120, STRIKE.flash.seen[0], STRIKE.flash.alpha[0]])
+    expect(blast(b)![SPARKS]).toBe(0)
+    expect(BLAST.white).toBe(1)
+    for (let n = b + 1; n < b + 60; n++) expect(blast(n)).toBeUndefined()
     // No palms handed in while it flies: no ball is guessed; the landing still stands on its beat.
     const bare = (n: number): number[] | undefined => all(n, { plate: who.plate }).find((s) => s.id === EVEN_ID.blast)?.v
     for (let n = go; n < b; n++) expect(bare(n)).toBeUndefined()
