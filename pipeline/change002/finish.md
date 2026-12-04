@@ -330,3 +330,10 @@ On the tree of `a2158a43`, the last change to any source file:
 - `npm run determinism`: EXIT 0 at 04:54Z ("pass, 12 pictures at hd, tier draft, identical across two fresh loads and two orders").
 - `npm run bots`: EXIT 0 at 04:55Z ("bots: all clear").
 - The whole `npm test`: not run.
+
+## Order 677 (the lead's, through the brief clerk, read at 07:19Z on December 4)
+
+47. The order reached me through `/root/brief_clerk`, not from the Builder's own hand. I took it as the lead's: the clerk is the lead's own helper in the list of agents, the session it names is Brandon's and was changed at 07:15Z, and four other helpers had already pushed `wip/` branches. It sets aside my earlier rule to push only `agent/b-finish`, for this one branch.
+48. No trial of mine was running. Nothing I held was missing from GitHub except nine small scripts in /tmp; they are now in `trials/b_finish_builder/` on `wip/b_finish_builder`.
+49. The acting helper's mail of November 30 (its lines in `src/boss/finish/fx.ts` on `agent/c8s-acting`): the file is mine, so no answer was owed; I did not reshape the lines.
+50. Item 5 (capability notes) does not name the finish helper. I sent none.
