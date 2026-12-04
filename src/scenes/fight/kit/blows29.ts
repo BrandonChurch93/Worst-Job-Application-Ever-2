@@ -61,12 +61,16 @@ export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', s
 //   32.4+ the sole on him: as the machine's owner measured it (STATED to me). The white stands where the cell says the contact is on
 //         each of its two frames, so it goes down with the sole and with him.
 //   34.2+ the barrel across his chest; 34.3 the tear at the pivot: no place in the row.
-interface Row { on: string; him: boolean; frames?: number; way: readonly [number, number]; stand: Place | null }
+// THE THREE FISTS GROW: the white of each is `GROW` times as wide as the white of the fist before it, on both of its frames, so the
+// third reads as the hardest (PICKED; to be set on a strip in motion). `flash` in a row: its white's two sizes, in place of the small one.
+export const GROW = 4 / 3
+const grown = (times: number): readonly [number, number] => [SEEN_SMALL[0] * GROW ** times, SEEN_SMALL[1] * GROW ** times]
+interface Row { on: string; him: boolean; frames?: number; flash?: readonly [number, number]; way: readonly [number, number]; stand: Place | null }
 export const ROWS: readonly Row[] = [
   { on: '29.1', him: false, way: [0, -1], stand: { x: 734, y: 538, z: 179 } },
-  { on: '29.3+', him: false, frames: 12, way: [1, 0], stand: null },
-  { on: '29.4', him: false, frames: 12, way: [1, 0], stand: null },
-  { on: '29.4+', him: false, frames: 12, way: [1, 0], stand: null },
+  { on: '29.3+', him: false, frames: 12, flash: grown(0), way: [1, 0], stand: null },
+  { on: '29.4', him: false, frames: 12, flash: grown(1), way: [1, 0], stand: null },
+  { on: '29.4+', him: false, frames: 12, flash: grown(2), way: [1, 0], stand: null },
   { on: '30.2+', him: false, way: [1, 0], stand: null },
   { on: '31.4+', him: true, way: [-0.82, -0.57], stand: { x: 483, y: 308, z: 115 } },
   { on: '32.1', him: true, way: [-1, 0], stand: null },
@@ -115,7 +119,7 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
     const given = who.at?.[row.on], at = given ?? row.stand
     if (!at) continue
     const from = given?.from ?? { x: at.x - row.way[0] * OFF, y: at.y - row.way[1] * OFF }
-    strikes.push({ frame: f(row.on), x: at.x, y: at.y, z: at.z, from, him: row.him, frames: row.frames, flash: SEEN_SMALL })
+    strikes.push({ frame: f(row.on), x: at.x, y: at.y, z: at.z, from, him: row.him, frames: row.frames, flash: row.flash ?? SEEN_SMALL })
   }
   // THE KNOCKS: a rocket that moves him is a blow on him: its white carries no lamp and is small on its frame. It travels from its
   // burst toward him; where neither a `from` nor his middle is handed in, the way the volley comes (PICKED, the rocket's row).

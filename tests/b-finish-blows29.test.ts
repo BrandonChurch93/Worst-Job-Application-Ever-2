@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BLOW_ID, PART, SEEN_SMALL, STRIKE } from '../src/scenes/fight/kit/beams'
-import { BLAST, EVEN, EVEN_ID, EYE, KNOCK, ROWS, SHOES, lightsOfEven, type Clock, type Who } from '../src/scenes/fight/kit/blows29'
+import { BLAST, EVEN, EVEN_ID, EYE, GROW, KNOCK, ROWS, SHOES, lightsOfEven, type Clock, type Who } from '../src/scenes/fight/kit/blows29'
 
 // A clock that counts as the 53-bar clock counts (a bar of 114.3 frames from bar 5, a beat of a quarter of it, '+' half a beat on); the
 // cell that calls the function hands in the true one.
@@ -45,7 +45,7 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(all(a + 1)[0]!.v[WHITE_AT]).toBe(1)
     expect(all(a + 1)[0]!.v[WHITE_AT + 4]).toBe(STRIKE.flash.seen[0])
     expect(all(a + 1)[0]!.v[WHITE_AT + 5]!).toBeLessThan(first.v[WHITE_AT + 5]!)
-    for (const row of ROWS) { const got = all(at(row.on), { at: { [row.on]: { x: 600, y: 600, z: 100 } } }).find((s) => s.v[WHITE_AT + 1] === 600)!; expect(got.v[WHITE_AT + 4]).toBe(24) }
+    for (const row of ROWS) { const got = all(at(row.on), { at: { [row.on]: { x: 600, y: 600, z: 100 } } }).find((s) => s.v[WHITE_AT + 1] === 600)!; expect(got.v[WHITE_AT + 4]).toBeCloseTo((row.flash ?? SEEN_SMALL)[0], 9); expect((row.flash ?? SEEN_SMALL)[0]).toBeLessThan(STRIKE.flash.seen[0]) }
     expect(all(a + 2)[0]!.v[WHITE_AT]).toBe(0)
     for (let t = 0; t < STRIKE.sparks.frames; t++) expect(all(a + t)[0]!.v.slice(SPARKS, SPARKS + 4)).toEqual([1, 734, 538, 179])
     expect(all(a + STRIKE.sparks.frames)).toEqual([])
@@ -114,6 +114,28 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     }
     expect(at('29.4') - at('29.3+')).toBeGreaterThanOrEqual(14)
     expect(at('29.4+') - at('29.4')).toBeGreaterThanOrEqual(14)
+  })
+  it('makes the white of each of the three fists wider than the one before, on both of its frames, and lays no white before a contact', () => {
+    const who = { at: FISTS }, R = WHITE_AT + 4
+    const wide = (['29.3+', '29.4', '29.4+'] as const).map((on) => [all(at(on), who)[0]!.v[R]!, all(at(on) + 1, who)[0]!.v[R]!])
+    expect(wide[0]).toEqual([SEEN_SMALL[0], SEEN_SMALL[1]])
+    for (let i = 1; i < 3; i++) for (const t of [0, 1]) expect(wide[i]![t]! / wide[i - 1]![t]!).toBeCloseTo(GROW, 6)
+    expect(GROW).toBeGreaterThanOrEqual(4 / 3)
+    expect(wide[2]![1]!).toBeLessThanOrEqual(STRIKE.flash.most)
+    // Under a lens that sees the place 2.4 times larger the three still grow on the page: none but the first lies at the least size.
+    const deep = 1080 / (2 * 2.4 * Math.tan((40 * Math.PI) / 360))
+    const near: Who = { at: FISTS, pose: { eye: [770 - 960, -deep, 250], target: [770 - 960, 0, 250], fov: 40 } }
+    const seen = (['29.3+', '29.4', '29.4+'] as const).map((on) => (lightsOfEven(at(on), clock, near, true) as { v: number[] }[])[0]!.v[R]!)
+    expect(seen[0]!).toBeGreaterThanOrEqual(STRIKE.flash.least)
+    expect(seen[1]!).toBeGreaterThan(seen[0]!)
+    expect(seen[2]!).toBeGreaterThan(seen[1]!)
+    // No white on any frame before a contact, whole or part of a frame, down to the blow before it: every row that has a place.
+    const places: Who = { at: { ...FISTS, '30.2+': { x: 586, y: 567, z: 230 }, '32.1': { x: 185, y: 372, z: 64 }, '34.2+': { x: 667, y: 704, z: 456 }, '34.3': { x: 880, y: 704, z: 190 } } }
+    for (const row of ROWS) {
+      const a = at(row.on)
+      expect(all(a, places).some((s) => s.v[WHITE_AT] === 1)).toBe(true)
+      for (let n = a - 8; n < a; n += 0.25) for (const s of all(n, places)) expect(s.v[WHITE_AT]).toBe(0)
+    }
   })
   it('grows the light between his hands from 33.3, sends ONE ball across from his palms to the plate, and lays his hand blast\'s own landing there on 33.4', () => {
     const who = { palms: { x: 444, y: 561, z: 62 }, plate: { x: 548, y: 754, z: 120 }, he: { x: 444, y: 561 } }
