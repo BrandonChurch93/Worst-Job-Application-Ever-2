@@ -333,7 +333,7 @@ const blown: PartMaker = {
 const PARTS: Record<string, PartMaker> = { [WHIRL.part]: whirl, [BLOWN.part]: blown }
 
 // THE THREE CLICKS (T31 point 1; the director, 2:52 AM): the right Street flipper ANSWERS in the click's own picture. It wakes under his point, lifting
-// a hair as a button does; at click 1 it snaps up and falls back; at click 2 it rises and HOLDS him; at click 3 it dips and snaps. A STAND-IN until
+// a hair as a button does; at click 1 it snaps up and falls back; at click 2 it rises and HOLDS him; at click 3 it winds down under him and swings. A STAND-IN until
 // the take's track of that flipper carries a click: a click the take has measured (it is among the take's names) is the track's alone.
 export const CLICK = {
   flipper: 5,
@@ -341,9 +341,10 @@ export const CLICK = {
   hair: 2.5, wake: 20,
   // The share of the snap that is in the click's own picture; the frames it stays up after click 1 and click 3; the frames it takes to fall back.
   first: 0.6, stay: 8, fall: 12,
-  // Click 3 (T31 b: the swing is in the click's frame and the next, two pictures): the degrees it stands dipped in the click's own picture, the share
-  // of the dip still in it on the next (the snap half done), and the frames after the click on which it is up again.
-  dip: 16, back: 0.5, dipFrames: 2
+  // Click 3 (T46; T31 b: the swing is in the click's frame and the next, two pictures): from the take's `windFrom` (else `wake` frames before) it
+  // WINDS DOWN `wind` degrees under him, slowly, to the eve of the click; then it swings up over `swing` frames, the click's own first, with the
+  // share `back` of the wind still in it on the click's own picture (the swing half done there, done on the next).
+  wind: 18, windFrom: 'doorLit', back: 0.5, swing: 2
 }
 const keyed = (keys: [number, number][], f: number): number => {
   if (f <= keys[0]![0]) return keys[0]![1]
@@ -372,7 +373,10 @@ const clicked = (hangs: number, n: number): number => {
   if (standsIn('click3')) {
     const f = n - at('click3')
     const held = standsIn('click2') ? up : deg
-    if (f >= -0.5) deg = keyed([[-0.5, held], [0, up + C.dip], [C.dipFrames - 1, up + C.dip * C.back], [C.dipFrames, up], [C.dipFrames + C.stay, up], [C.dipFrames + C.stay + C.fall, hangs]], f)
+    const from = has(C.windFrom) && at(C.windFrom) < at('click3') ? at(C.windFrom) - at('click3') : -C.wake
+    const low = held + C.wind
+    const top = C.swing - 1
+    if (f >= from) deg = keyed([[from, held], [-1, low], [0, held + C.wind * C.back], [top, held], [top + C.stay, held], [top + C.stay + C.fall, hangs]], f)
   }
   return deg
 }
