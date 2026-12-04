@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
-import { BEACH, FLIPPER2, HOUSE, leafFoot, ROAD, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
+import { AIM, BEACH, FLIPPER2, HOUSE, leafFoot, ROAD, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
 import { BALL, floorZ, table } from '../src/table/layout'
-import { at, span } from '../src/scenes/pinball/clock'
+import { at, has, span } from '../src/scenes/pinball/clock'
 import { ballAt } from '../src/scenes/pinball/kit/path'
 import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
 
@@ -184,6 +184,15 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     expect(off(ROAD.home - 1)).toBeLessThan(15)
     // Home, he comes round point first down the Street as he rolls.
     expect(deg(rough4(ROAD.home + 14).seat.tip, rough4(ROAD.home + 14).glass.v)).toBeLessThan(40)
+    // The aim click1 bought (ruling T87 i), where the take has it: from three frames after click1 to the frame before he rams the sign his tip is on the sign as the
+    // lens sees it, and the kicks on the way (the take's own bank names between the two) do not take it off.
+    if (AIM !== null) {
+      const sign = rough4(ROAD.sign).glass.at
+      const dir = unit(rough4(ROAD.sign - 1).glass.v)
+      const mark: V3 = [sign[0] + dir[0] * 48, sign[1] + dir[1] * 48, sign[2] + dir[2] * 48]
+      for (let n = AIM + 3; n < ROAD.sign; n++) expect(seen(n, sub(mark, rough4(n).glass.at))).toBeLessThan(6)
+      for (const name of ['bank.1', 'bank.2']) if (has(name) && at(name) > AIM && at(name) < ROAD.sign) expect(deg(rough4(at(name) - 1).seat.tip, rough4(at(name) + 1).seat.tip)).toBeLessThan(25)
+    }
     // Any frame alone, and a fraction of a frame (the film's open shutter asks between whole frames), gives a whole seat.
     for (let n = STEEL.from; n < STEEL.until; n += 0.3) {
       const a = rough4(n).seat
@@ -192,13 +201,13 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
   })
   it('he is never edge on to the lens whose eye he is given: from above or level at the door, sequence 1 and the stand of acts 6 and 7 show over half of his flat side on every frame', () => {
     let least = 1
-    for (let n = 0; n <= 288; n++) {
+    for (let n = 0; n <= span('s01').until; n++) {
       for (const r of [rough(n), roughLow(n)]) least = Math.min(least, shown(r.seat, r.glass, r.lens.eye as V3))
     }
     for (let n = STEEL.from; n <= STEEL.until; n++) least = Math.min(least, shown(rough4(n).seat, rough4(n).glass, rough4(n).lens.eye as V3))
     expect(least).toBeGreaterThan(0.5)
     // Given the eye of another lens, he may be: the eye is the caller's to hand in, frame by frame.
-    const r = roughLow(250)
+    const r = roughLow(at('doorTurn1') - 3)
     expect(shown(aimed(r.glass, [r.glass.at[0], r.glass.at[1], r.glass.at[2] + 5000], [r.glass.at[0] + 500, r.glass.at[1], r.glass.at[2]]), r.glass, r.lens.eye as V3)).toBeLessThan(0.2)
   })
   it('act 2 again, the swing back (T33, point 5): his point comes onto the flipper he knocks, is square on it at the knock and stays back on it as he falls; full size, no jump, never edge on', () => {

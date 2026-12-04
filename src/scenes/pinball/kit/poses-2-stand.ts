@@ -5,7 +5,7 @@ import type { CameraPose, DrawList } from '../../../stage/types'
 import { DOORS, fixedShapes, movingShapes } from '../../../table/draw'
 import { APRON_Y, BALL, COS25, FLIP, FLIP_REACH, floorZ, MID, SIN25, table, TIER_Y } from '../../../table/layout'
 import { Machine } from '../../../table/physics'
-import { at, has, ramp } from '../clock'
+import { at, FPS, has, ramp } from '../clock'
 import { ballAt } from './path'
 import * as road from './path'
 import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, swingBack, want, type Comer, type Mark } from './poses-2'
@@ -208,8 +208,12 @@ const pathSteel = (road as unknown as { steelAt?: (id: string, n: number) => { x
 export const ROAD = pathSteel !== undefined && ['signHit', 'steelOut', 'kickBack', 'steelHit', 'steelHome'].every((x) => has(x))
   ? { sign: at('signHit'), doors: has('houseDoors') ? at('houseDoors') : at('steelOut'), out: at('steelOut'), kick: at('kickBack'), hit: at('steelHit'), home: at('steelHome') }
   : null
-// The frames worth drawing: from 8 frames before the kick back to 14 after the last blow; on the take's own road from 4 before the sign to 20 after the steel ball is home.
-export const STEEL = ROAD ? { from: ROAD.sign - 4, until: ROAD.home + 20, kick: ROAD.kick, hits: [ROAD.hit] as readonly number[] } : { from: KICK - 8, until: HITS[LAST]! + 14, kick: KICK, hits: HITS }
+// THE AIM (ruling T87 i): where the take has click1 a short flight before the sign (the slingshot's kick and no more between them: under a second), his point is on
+// the sign from click1's frame until he rams it. On a take whose click1 is further back (the wire ride, cut by T87) the stand has no aim and begins at the sign.
+export const AIM: number | null = ROAD && has('click1') && at('click1') < ROAD.sign && ROAD.sign - at('click1') < FPS ? at('click1') : null
+// The frames worth drawing: from 8 frames before the kick back to 14 after the last blow; on the take's own road from 4 before the sign (from 4 before the aim, where
+// it has one) to 20 after the steel ball is home.
+export const STEEL = ROAD ? { from: (AIM ?? ROAD.sign) - 4, until: ROAD.home + 20, kick: ROAD.kick, hits: [ROAD.hit] as readonly number[] } : { from: KICK - 8, until: HITS[LAST]! + 14, kick: KICK, hits: HITS }
 const LEGS: { n: number; p: [number, number]; v: [number, number] }[] = (() => {
   const legs = [{ n: HITS[0]! - 50, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
   const kicks: [number, number][] = [[0.045, 0.01], [0.02, -0.04], [0, 0]]
@@ -266,7 +270,8 @@ function road4(n: number): StandFrame {
   // Act 6 with the aim click1 bought (ruling T87 i): his point is on the sign You're Fired until he rams it; the sign's blow knocks him, and his tip stays on
   // what he rammed as he is thrown back from it. The sign's place here is where he touches it (a stand-in for the table's own).
   const sign = add(glassOf(ballAt(R.sign)).at, mul(unit(glassOf(ballAt(R.sign - 1)).v, [-1, 0, 0]), BALL / 2))
-  const came = held(n, glass, eye, sign)
+  // Before the aim he rides point first; on click1's frame his point leaves his heading for the sign and is on it three frames later, and no kick on the way takes it off.
+  const came = AIM === null ? held(n, glass, eye, sign) : want(n, glass, eye, [{ from: AIM, at: sign, over: 3 }], { rest: ride(n, glass, eye, { path: middle }) })
   const struck = knocked(came, n, [{ n: R.sign, way: glassOf(ballAt(R.sign)).v, hard: 0.8, turn: 1 }], { hold: 3, ring: 5, swing: 1.6 })
   // Act 7: the doors bang; two frames on his tip goes to the steel ball and stays on it as it comes after him and as the slingshot throws him back at it. Its blow
   // (the law for every blow: the name's frame and the three after, dying) throws his tip off; he comes back onto where it came from and watches it home; then he
