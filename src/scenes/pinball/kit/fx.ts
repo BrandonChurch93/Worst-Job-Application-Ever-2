@@ -134,10 +134,12 @@ export function dark(out: DrawList, a: { level: number; keep?: readonly string[]
   put(out, mark('pinfx.dark', 0, TIER_Y[0]!, 0, [level]))
 }
 
-/** SPARKS at a place (a rail's turn in the chute, the lamps snapping out). `age`: frames since the event; `id`: any whole number, one for each burst. */
-export function sparks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number }): void {
+/** SPARKS at a place (a rail's turn in the chute, the lamps snapping out). `age`: frames since the event; `id`: any whole number, one for each burst.
+ *  `quick`: in so many frames the burst is past its peak (it is at its fullest on its own frame and the next, then thins to a third and drifts on):
+ *  give 3 for a blow that must not outshine what comes 4 frames later (the slingshot before the door). Left out: the old burst, growing as it flies. */
+export function sparks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; quick?: number }): void {
   if (a.age < 0 || a.age > 90) return
-  out.push(mark(`pinfx.sparks.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.id]))
+  out.push(mark(`pinfx.sparks.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), a.quick && a.quick > 0 ? [a.age / FPS, a.id, a.quick / FPS] : [a.age / FPS, a.id]))
 }
 
 /** STEAM from a place (the firehouse's eaves while it holds him). `age`: frames since it began (it lasts 90); `thin` 1 to 0 blows it away. */
@@ -212,14 +214,16 @@ export function scorch(out: DrawList, a: { was: Was; frames: number; left?: numb
 // STAND-INS: each name can be called today with what it will take; it draws nothing until it is built. A call need not change when it is.
 // Each of the things that break or burn, and the ring on the sign, is its own call: leave the call out and that thing alone is off.
 
-/** A box of the page in balls: a flipper's own outline box, a sign's, a button's. x, y: its top left corner; z: the height of its top face; `turn`:
- *  how far it is turned about its middle, in radians, clockwise as seen (a shape's `rot`); `round`: its corners' radius (default: half its short side). */
-export interface Box { x: number; y: number; w: number; h: number; z: number; turn?: number; round?: number }
+/** A box of the page in balls: a flipper's own outline box, a sign's, a button's. x, y: its top left corner; z: the floor it stands on; `high`: how
+ *  tall it is in balls (default 0.46, a flipper's; give 0 for a thing that lies flat): the ring lies on its TOP and spills light down its sides;
+ *  `turn`: how far it is turned about its middle, in radians, clockwise as seen (a shape's `rot`); `round`: its corners' radius (default: half its
+ *  short side). */
+export interface Box { x: number; y: number; w: number; h: number; z: number; turn?: number; round?: number; high?: number }
 /** THE POINTER'S RING, REAL: the glowing orange line the form's active field wears (the same colours and the same spill of light), laid round a thing
  *  of the table (a flipper, the sign You're Fired), flat on its top. `id`: any whole number, one for each ring on the list at once.
  *  `state`: 'flicker' (it wakes under his point: `k` 0 to 1 through the flicker, stuttering on, steady by 1), 'lit' (held; `k` 0 to 1 eases it in,
  *  give 1 to hold), 'burst' (it runs outward and dies: `k` 0 to 1), 'out' (it dies flickering out, he did not get hold of it: `k` 0 to 1; rulings 4 L). `n`: the scene's frame (the flicker's stutter is read off it).
- *  `wide`: how thick the line is against the form's own (default 1.6; the mend when it is not read, ruling T32 point 6).
+ *  `wide`: how thick the line is against the form's own (default 2.4; the mend when it is not read, ruling T32 point 6).
  *  `of`: which ring it is: 'before' (any ring before the first click: drawn only while the switch ringBefore is on), 'sign' (the ring on the sign
  *  You're Fired; only while ringSign is on), 'click' (the ring at the three clicks; default; behind no switch). */
 export function ring(out: DrawList, a: { id?: number; round: Box; state: 'flicker' | 'lit' | 'burst' | 'out'; k: number; n: number; wide?: number; of?: 'before' | 'sign' | 'click' }): void {
@@ -239,11 +243,13 @@ export function ring(out: DrawList, a: { id?: number; round: Box; state: 'flicke
   }
   if (level <= 0) return
   const b = a.round
-  out.push({ id: `pinball-fx.ring.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: b.x * BALL, y: b.y * BALL, w: b.w * BALL, h: b.h * BALL, z0: b.z * BALL, z1: b.z * BALL, r: (b.round ?? Math.min(b.w, b.h) / 2) * BALL, rot: b.turn ?? 0, tone: 'accent', v: [level, spread, a.wide ?? RING.wide, a.state === 'lit' ? 0 : 0.4] })
+  // The ring lies on the thing's TOP: a ring on the floor under a flipper is hidden by the flipper (MEASURED on a picture).
+  const high = b.high ?? RING.high
+  out.push({ id: `pinball-fx.ring.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: b.x * BALL, y: b.y * BALL, w: b.w * BALL, h: b.h * BALL, z0: (b.z + high) * BALL, z1: (b.z + high) * BALL, r: (b.round ?? Math.min(b.w, b.h) / 2) * BALL, rot: b.turn ?? 0, tone: 'accent', v: [level, spread, a.wide ?? RING.wide, a.state === 'lit' ? 0 : 0.4, high * BALL] })
 }
 // The ring: how thick its line is against the form's own; how far it runs outward in a burst, in balls; the click's light: how many frames it lives,
 // how fast it runs out over the glass in balls a frame, how large it starts.
-const RING = { wide: 1.6, burst: 1.6, clickLife: 14, clickRun: 0.42, clickFrom: 0.3 }
+const RING = { high: 0.46, wide: 2.4, burst: 1.6, clickLife: 14, clickRun: 0.42, clickFrom: 0.3 }
 /** THE CLICK'S LIGHT, REAL: one ring of light running out over the glass from the place of the click, in the ring's own orange gone white-hot.
  *  `at`: the place in balls, z the height it lies at; `age`: frames since the click (it lives 14); `id`: one for each click's light on the list. */
 export function clickLight(out: DrawList, a: { id?: number; at: { x: number; y: number; z: number }; age: number }): void {
@@ -290,27 +296,30 @@ export function doorStreaks(out: DrawList, a: { at: { x: number; y: number; z: n
       sense = Math.sin(head - Math.atan2(-(b.y - a.at.y), b.x - a.at.x)) >= 0 ? 1 : -1
     }
   }
-  const tail = Math.max(0.05, Math.min(0.94, a.tail ?? ((a.turned ?? a.angle ?? 0) / 360 + 0.6) / 3))
+  const tail = Math.max(0.05, Math.min(DRUM.most, a.tail ?? ((a.turned ?? a.angle ?? 0) / 360 + 0.6) / 3))
   const tearAt = a.way ? Math.atan2(-a.way.y, a.way.x) : 0
   const tear = thrown < 0 || !a.way ? 0 : Math.min(1, 0.25 + thrown / DRUM.die)
-  // HIS LIGHT ON THE TWO WINGS THAT HOLD HIM (rulings T30 b point 2 b and of 2:51 AM): the wings stand 45 degrees behind him and ahead of him. The wing
-  // at his back is bright along its whole edge the whole round (it pushes him, and it flings him on the throw); the wing ahead is lit less. Light
-  // alone, as far out as the drum: no mark is left on the door. On the strike's own frames both flash (the struck wing is named by the flash).
+  // HIS LIGHT ON THE WING AT HIS BACK (rulings T30 b point 2 b, T30 d point 2): the wings stand 45 degrees behind him and ahead of him. The wing at
+  // his back is bright along its EDGE, never its face, the whole round (it pushes him, and it flings him on the throw). The wing ahead is the one
+  // he struck: its edge flashes on the strike's frames and is dark after. Light alone, as far out as the drum: no mark is left on the door.
+  // Where he is, from the door's middle: nothing of this light is drawn between him and the lens (ruling T30 d).
+  const hb = a.ball ? px(a.ball) : null
+  const him = hb ? [hb[0] - a.at.x * BALL, -(hb[1] - a.at.y * BALL), hb[2] - a.at.z * BALL, BALL / 2] : [0, 0, 0, 0]
   if (a.ball) {
     const flash = a.since === undefined ? 0 : Math.max(0, 1 - Math.max(0, a.since) / DRUM.flash)
     const fling = thrown < 0 ? 0 : Math.max(0, 1 - thrown / 4)
     const wing = (id: string, at: number, k: number): void => {
-      if (k > 0) out.push({ id: `pinball-fx.wing.${id}`, part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [k, at, DRUM.tall * BALL, r] })
+      if (k > 0) out.push({ id: `pinball-fx.wing.${id}`, part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [k, at, DRUM.tall * BALL, r, ...him] })
     }
-    wing('back', head - (sense * Math.PI) / 4, (DRUM.wing[0] + 1.6 * flash * 0.6 + 0.8 * fling) * dying)
+    wing('back', head - (sense * Math.PI) / 4, (DRUM.wing[0] + 0.8 * fling) * dying)
     wing('fore', head + (sense * Math.PI) / 4, (DRUM.wing[1] + 1.6 * flash) * dying)
   }
-  out.push({ id: 'pinball-fx.drum', part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [level, head, thick, tearAt, tear, DRUM.tall * BALL, sense, tail] })
+  out.push({ id: 'pinball-fx.drum', part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [level, head, thick, tearAt, tear, DRUM.tall * BALL, sense, tail, ...him] })
 }
 // The drum: how far its wall stands outside his round and how tall it is, in balls; the rim's speeds between which it thickens; how bright it is
 // thin and thick; how many frames it takes to die once it is torn open.
 // How bright his light lies on the wing at his back and on the wing ahead; how many frames the struck wing's flash lasts.
-const DRUM = { over: 0.62, tall: 1.2, rate: [6, 30] as const, level: [0.55, 1] as const, die: 10, wing: [1, 0.4] as const, flash: 5 }
+const DRUM = { over: 0.62, tall: 1.2, rate: [6, 30] as const, level: [0.55, 1] as const, die: 10, wing: [1, 0] as const, flash: 5, most: 0.8 }
 /** HIS GLASS AS THE ONE BRIGHT THING going round in the whirling door, REAL: a bright rim on his glass, HIS OWN LIGHT thrown on what is near him
  *  (the two wings that hold him: ruling T30 b point 2 b; no mark is left on the door) and, with `was`, THE SMEAR (ruling T30 point 2): an afterimage
  *  behind the glass along his round, as long as his travel in `frames` frames (default 1); he himself is not stretched. `k` 0 to 1 (give more than
@@ -335,6 +344,26 @@ export function glassRing(out: DrawList, a: { ball: Place; k: number; was?: Was;
 // What changes from frame to frame comes in the shape's `v` and is set in `pose`; the maker reads no clock.
 const hashed = (n: number): string => n.toFixed(1)
 const LIGHT = { transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, toneMapped: false } as const
+// NOTHING LIT BETWEEN HIM AND THE LENS (ruling T30 d): a piece of light that lies on the line from the lens to his glass and nearer than he is
+// is not drawn. uBall: where he is in the thing's own frame, and his radius (0 = no such care).
+const HIM_VERTEX = /* glsl */ `
+uniform vec4 uBall;
+varying vec3 vC;
+varying vec3 vB;
+void seeHim(vec3 c) {
+  vC = c;
+  vB = (modelViewMatrix * vec4(uBall.xyz, 1.0)).xyz;
+}`
+const HIM = /* glsl */ `
+uniform vec4 uBall;
+varying vec3 vC;
+varying vec3 vB;
+float clearOfHim() {
+  if (uBall.w <= 0.0) return 1.0;
+  float d = length(cross(normalize(vC), vB));
+  float nearer = 1.0 - smoothstep(length(vB) - uBall.w * 0.3, length(vB) + uBall.w * 0.6, length(vC));
+  return 1.0 - (1.0 - smoothstep(uBall.w * 1.05, uBall.w * 1.6, d)) * nearer;
+}`
 const NOISE = /* glsl */ `
 float hash1(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(hash1(i), hash1(i + vec2(1.0, 0.0)), u.x), mix(hash1(i + vec2(0.0, 1.0)), hash1(i + vec2(1.0, 1.0)), u.x), u.y); }
@@ -352,8 +381,8 @@ function ringObject(s: Shape): THREE.Object3D {
   // How far from the line, how much light, how much of the solid core.
   const bands: [number, number, number][] = [[-17, 0, 0], [-10, 0.07, 0], [-5.5, 0.2, 0], [-2.6, 0.5, 0], [-1.2, 1, 1], [1.2, 1, 1], [2.6, 0.5, 0], [5.5, 0.2, 0], [10, 0.07, 0], [17, 0, 0]]
   const n = line.length
-  const at = new Float32Array(n * bands.length * 3)
-  const way = new Float32Array(n * bands.length * 4)
+  const at = new Float32Array(n * (bands.length + 2) * 3)
+  const way = new Float32Array(n * (bands.length + 2) * 4)
   const idx: number[] = []
   bands.forEach(([off, light, core], k) => {
     line.forEach(([x, y, nx, ny], i) => {
@@ -362,21 +391,33 @@ function ringObject(s: Shape): THREE.Object3D {
       if (k + 1 < bands.length) { const j = (i + 1) % n; idx.push(k * n + i, k * n + j, (k + 1) * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i) }
     })
   })
+  // The light it spills down the thing's sides: a curtain from the line down to the floor the thing stands on, dying on the way, so that the ring is
+  // read from a low lens too. Its foot's height comes in `pose` (a height under 0 here is the foot).
+  const base = n * bands.length
+  line.forEach(([x, y, nx, ny], i) => {
+    at.set([x, y, 0.6], (base + i) * 3)
+    way.set([nx, ny, 1.2, 0.62], (base + i) * 4)
+    at.set([x, y, -1], (base + n + i) * 3)
+    way.set([nx, ny, 1.2, 0], (base + n + i) * 4)
+    const j = (i + 1) % n
+    idx.push(base + i, base + j, base + n + i, base + j, base + n + j, base + n + i)
+  })
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(at, 3))
   geo.setAttribute('aWay', new THREE.BufferAttribute(way, 4))
   geo.setIndex(idx)
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uSpread: { value: 0 }, uWide: { value: 1 }, uHot: { value: 0 } },
+    uniforms: { uLevel: { value: 1 }, uSpread: { value: 0 }, uWide: { value: 1 }, uHot: { value: 0 }, uHigh: { value: 0 } },
     vertexShader: /* glsl */ `
 attribute vec4 aWay;
 uniform float uSpread;
 uniform float uWide;
+uniform float uHigh;
 varying vec2 vL;
 void main() {
   float core = step(1.5, aWay.w);
   vL = vec2(aWay.w - 2.0 * core, core);
-  vec3 p = position + vec3(aWay.xy * (aWay.z * uWide + uSpread), 0.0);
+  vec3 p = vec3(position.xy, position.z < 0.0 ? -uHigh : position.z) + vec3(aWay.xy * (aWay.z * uWide + uSpread), 0.0);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`,
     fragmentShader: /* glsl */ `
@@ -420,13 +461,15 @@ function drumObject(): THREE.Object3D {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
   geo.setIndex(idx)
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uHead: { value: new THREE.Vector3(0, 1, 0.3) }, uThick: { value: 0 }, uTear: { value: new THREE.Vector2(0, 0) } },
+    uniforms: { uLevel: { value: 1 }, uHead: { value: new THREE.Vector3(0, 1, 0.3) }, uThick: { value: 0 }, uTear: { value: new THREE.Vector2(0, 0) }, uBall: { value: new THREE.Vector4() } },
     vertexShader: /* glsl */ `
 varying vec2 vUv;
 varying float vFace;
+${HIM_VERTEX}
 void main() {
   vUv = uv;
   vec4 c = modelViewMatrix * vec4(position, 1.0);
+  seeHim(c.xyz);
   // How squarely this piece of the wall faces the lens: its rims, seen edge on, are where the light gathers.
   vec3 nrm = normalize((modelViewMatrix * vec4(position.xy, 0.0, 0.0)).xyz);
   vFace = abs(dot(nrm, normalize(-c.xyz)));
@@ -440,6 +483,7 @@ uniform vec2 uTear;
 varying vec2 vUv;
 varying float vFace;
 ${NOISE}
+${HIM}
 void main() {
   // How far behind him this piece of the wall lies, in rounds: 0 at him, growing against the way he goes.
   float g = fract((uHead.x - vUv.x) * uHead.y / 6.2831853);
@@ -449,13 +493,13 @@ void main() {
   float lines = noise(vec2(a * 0.9, y * 46.0)) * 0.65 + noise(vec2(a * 2.3 + 7.0, y * 19.0)) * 0.35;
   float streak = smoothstep(0.62 - 0.3 * uThick, 0.9 - 0.15 * uThick, lines);
   // A head and a tail, never an even ring: brightest at him, dying behind him round the post; a short soft lead ahead of him so the head has no edge.
-  float body = max(pow(max(0.0, 1.0 - g / uHead.z), 1.6), 1.0 - smoothstep(0.0, 0.05, 1.0 - g));
+  float body = max(pow(max(0.0, 1.0 - g / uHead.z), 2.2), 1.0 - smoothstep(0.0, 0.05, 1.0 - g));
   float ends = smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.8, 1.0, y));
   // Torn open on the side he leaves by: a ragged gap that widens.
   float d = abs(mod(vUv.x - uTear.x + 3.14159265, 6.2831853) - 3.14159265);
   float open = uTear.y <= 0.0 ? 1.0 : smoothstep(uTear.y * 2.2, uTear.y * 2.2 + 0.5, d + (noise(vec2(y * 9.0, uHead.x * 3.0)) - 0.5) * 0.7);
   float rim = 1.0 + 1.6 * pow(1.0 - vFace, 3.0);
-  float l = (streak * 0.75 + 0.35) * body * ends * open * rim * uLevel * (gl_FrontFacing ? 0.5 : 1.0);
+  float l = (streak * 0.75 + 0.35) * body * ends * open * rim * uLevel * (gl_FrontFacing ? 0.5 : 1.0) * clearOfHim();
   // The lobby's own gold light, white where it is thickest.
   vec3 rgb = mix(vec3(1.25, 0.95, 0.5), vec3(1.5, 1.4, 1.15), streak * uThick) * l;
   gl_FragColor = vec4(rgb, 0.1 * l);
@@ -470,28 +514,33 @@ void main() {
   mesh.renderOrder = 8
   return mesh
 }
-// A wing lit by him: an upright sheet of light from the post out to the drum, bright along its outer edge and its top, thin within.
+// A wing lit by him: the outline of an upright sheet from the post out to the drum: a line of light up its outer edge and along its top.
 function wingObject(): THREE.Object3D {
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3])
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uAt: { value: new THREE.Vector3(0, 1, 1) } },
+    uniforms: { uLevel: { value: 1 }, uAt: { value: new THREE.Vector3(0, 1, 1) }, uBall: { value: new THREE.Vector4() } },
     vertexShader: /* glsl */ `
 uniform vec3 uAt;
 varying vec2 vUv;
+${HIM_VERTEX}
 void main() {
   vUv = position.xz;
   vec3 p = vec3(cos(uAt.x) * position.x * uAt.y, sin(uAt.x) * position.x * uAt.y, position.z * uAt.z);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  vec4 c = modelViewMatrix * vec4(p, 1.0);
+  seeHim(c.xyz);
+  gl_Position = projectionMatrix * c;
 }`,
     fragmentShader: /* glsl */ `
 uniform float uLevel;
 varying vec2 vUv;
+${HIM}
 void main() {
-  float edge = smoothstep(0.86, 0.985, vUv.x) + smoothstep(0.9, 0.99, vUv.y) * smoothstep(0.1, 0.4, vUv.x);
+  // The wing's EDGE alone, never its face: a line of light up its outer edge and along its top.
+  float edge = smoothstep(0.93, 0.975, vUv.x) * (1.0 - smoothstep(0.985, 1.0, vUv.x)) + smoothstep(0.94, 0.98, vUv.y) * smoothstep(0.1, 0.4, vUv.x);
   float foot = smoothstep(0.0, 0.06, vUv.y);
-  float l = (min(1.0, edge) * 0.9 + 0.16 * smoothstep(0.08, 0.6, vUv.x)) * foot * uLevel;
+  float l = min(1.0, edge) * foot * uLevel * clearOfHim();
   gl_FragColor = vec4(vec3(1.4, 1.32, 1.15) * l, 0.12 * l);
 }`,
     ...LIGHT
@@ -516,12 +565,14 @@ uniform vec3 uAxis;
 uniform float uR;
 varying vec2 vUv;
 varying float vRound;
+varying float vLong;
 void main() {
   vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   vec3 ax = (modelViewMatrix * vec4(uAxis, 0.0)).xyz;
   vec3 toEye = normalize(-c.xyz);
   ax -= toEye * dot(ax, toEye);
   float len = length(ax);
+  vLong = len / uR;
   vRound = step(dot(uAxis, uAxis), 0.000001);
   vec3 dir = len > 0.0001 ? ax / len : vec3(0.0, 1.0, 0.0);
   vec3 side = normalize(cross(dir, toEye)) * uR;
@@ -535,17 +586,20 @@ uniform float uLevel;
 uniform vec2 uSpan;
 varying vec2 vUv;
 varying float vRound;
+varying float vLong;
 void main() {
   float l;
   if (vRound > 0.5) {
     // A bright rim on the glass: brightest just inside its edge, a little light spilled outside it.
     float d = length(vec2(vUv.x, vUv.y * 2.0 - 1.0)) * 1.5;
-    l = smoothstep(0.62, 0.94, d) * (1.0 - smoothstep(0.98, 1.45, d)) * 0.9;
+    l = smoothstep(0.86, 0.98, d) * (1.0 - smoothstep(1.0, 1.3, d)) * 0.7;
   } else {
     // The smear: as wide as the glass, brightest along its two edges (a glass ball's afterimage), dying toward where he was.
     float x = abs(vUv.x);
     float along = mix(uSpan.x, uSpan.y, vUv.y);
     l = (0.35 + 0.65 * smoothstep(0.5, 0.92, x)) * (1.0 - smoothstep(0.9, 1.0, x)) * (1.0 - along) * (1.0 - along) * 0.6;
+    // The smear begins at his glass's edge and lies behind it: none of it over him or his arrow.
+    if (uSpan.x <= 0.0) l *= smoothstep(1.0, 1.4, length(vec2(vUv.x, vUv.y * vLong)));
   }
   l *= uLevel;
   gl_FragColor = vec4(vec3(1.35, 1.3, 1.2) * l, 0.15 * l);
@@ -583,18 +637,22 @@ const maker: PartMaker = {
       u.uSpread!.value = v[1] ?? 0
       u.uWide!.value = v[2] ?? 1
       u.uHot!.value = v[3] ?? 0
+      u.uHigh!.value = v[4] ?? 0
     } else if (kind === 'wing') {
       u.uLevel!.value = v[0] ?? 0
       ;(u.uAt!.value as THREE.Vector3).set(v[1] ?? 0, v[3] ?? BALL, v[2] ?? BALL)
+      ;(u.uBall!.value as THREE.Vector4).set(v[4] ?? 0, v[5] ?? 0, v[6] ?? 0, v[7] ?? 0)
     } else if (kind === 'drum') {
       o.scale.set(s.w / 2, s.w / 2, v[5] ?? BALL)
       u.uLevel!.value = v[0] ?? 0
       ;(u.uHead!.value as THREE.Vector3).set(v[1] ?? 0, v[6] ?? 1, v[7] ?? 0.3)
       u.uThick!.value = v[2] ?? 0
       ;(u.uTear!.value as THREE.Vector2).set(v[3] ?? 0, v[4] ?? 0)
+      // He, in the drum's own frame (it is scaled to its radius and its height).
+      ;(u.uBall!.value as THREE.Vector4).set((v[8] ?? 0) / (s.w / 2), (v[9] ?? 0) / (s.w / 2), (v[10] ?? 0) / (v[5] ?? BALL), v[11] ?? 0)
     } else {
       // His own light on what is near him: the wings that hold him.
-      if (kind === 'glass' && (v[0] ?? 0) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.94, 0.82], power: 5 * v[0]!, reach: 2 * BALL })
+      if (kind === 'glass' && (v[0] ?? 0) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.94, 0.82], power: 2 * v[0]!, reach: 2 * BALL })
       u.uLevel!.value = v[0] ?? 0
       ;(u.uAxis!.value as THREE.Vector3).set(v[1] ?? 0, v[2] ?? 0, v[3] ?? 0)
       u.uR!.value = v[4] ?? BALL / 2
