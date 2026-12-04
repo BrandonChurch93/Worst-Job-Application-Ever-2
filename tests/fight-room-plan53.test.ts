@@ -92,6 +92,9 @@ describe('the room on the cut of 53 bars', () => {
     expect([third(clock.at('11.4') + 2), third(clock.at('11.4') + 5)]).toEqual([false, true])
     expect(room.roomDriven(731, 410, 7, 0.5).slab).toBe(0)
     expect(room.roomDustAt(clock.at('11.2') - 1)?.rings ?? []).toEqual([])
+    // Dust runs with him as the second rocket knocks him along, between the two ends, and is at the far end when he rests.
+    expect((room.roomDustAt(750)?.rings ?? []).some((r) => r.x < 914 && r.x > 788 && r.y < 584.5 && r.y > 510)).toBe(true)
+    expect((room.roomDustAt(757)?.rings ?? []).some((r) => r.x === 788 && r.y === 510)).toBe(true)
     expect(heightAt(room.roomSlabsAt(clock.at('11.2') + 3), 0, 920, 585)).toBeLessThan(-6)
     const both = room.roomSlabsAt(first('11.4') + 6)
     for (const [x, y] of [[920, 585], [731, 410]] as const) {
@@ -219,7 +222,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
-    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['fling slide', true], ['beam run', true], ['his flight', true], ['recoil', true], ['skid', true], ['his slide', true]])
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['fling slide', true], ['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['his slide', true]])
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
