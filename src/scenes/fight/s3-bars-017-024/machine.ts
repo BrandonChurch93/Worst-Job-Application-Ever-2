@@ -1,3 +1,32 @@
-// FIGHT SCENE, WALK UP AND WAKING, the machine layer. An empty cell: it gives nothing yet. Its owner writes it and nobody else does.
-// What it may export (draw, spot) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
-export {}
+import { at, ramp, since } from '../clock'
+import type { Where } from '../contract'
+import { HIT, HULL, LEFT, OLD, SPEAR, act, along, type Stance, type Stand, type Way } from '../kit/machine-acts'
+import { machineDraw, type MachinePose } from '../kit/machine-stand'
+
+// FIGHT SCENE, THE WALK UP AND THE WAKING, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v2.md.
+const WAY: Way = [['17.1', 916, 556], ['18.2', 916, 556], ['18.3', 792, 547], ['18.4', 668, 538], ['19.1', 545, 529], ['23.3+', 545, 529], ['23.4', 700, 535]]
+const NOTCHES = ['20.1', '20.2', '20.3', '20.4'] as const
+const FALLS = SPEAR.lands - SPEAR.wound
+
+const spear = (n: number): number | null => {
+  if (n < at(NOTCHES[0])) return null
+  if (n >= at('23.3+')) return null
+  if (n >= at('23.1')) return SPEAR.lands + (SPEAR.from - SPEAR.lands) * ramp(n, '23.1', '23.3+')
+  if (n >= at('21.1')) return SPEAR.lands
+  if (n >= at('21.1') - FALLS) return SPEAR.lands + since(n, '21.1')
+  let up = 0
+  for (const b of NOTCHES) up += ramp(n, b, `${b}+`) / NOTCHES.length
+  return SPEAR.from + (SPEAR.wound - SPEAR.from) * up
+}
+
+const stance = (n: number): Stance => {
+  const p = along(n, WAY)
+  const back = n >= at('23.3+') ? OLD.recoil(0.5 * ramp(n, '23.3+', '23.4')) : null
+  return { ...p, heading: LEFT, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? OLD.calm, him: { x: 275, y: 517 }, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1 } }
+}
+
+// Where it stands and faces on an acted frame: the other layers read its parts from this through PLACES of the kit.
+export const stand = (n: number): Stand => { const s = stance(n); return { x: s.x, y: s.y, heading: s.heading } }
+export const draw = machineDraw
+export const pose: MachinePose = (n, m, light) => act(n, m, stance(n), light)
+export const spot: Where = (a) => { const s = stance(a.n); return { x: s.x, y: s.y, z: HULL.z } }
