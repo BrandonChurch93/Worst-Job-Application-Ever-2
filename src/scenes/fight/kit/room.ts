@@ -17,7 +17,9 @@ import { ROOM as DUSK, roomLightApply } from '../../../arena/roomlight'
 import { groundSteps, type Wounds } from '../../../arena/ground'
 import { makeBodies } from '../../../arena/lava/bodies'
 import { SLAB_MIDDLES, slabAt, slabPose } from '../../../arena/lava/slabs'
-import { CUE } from '../../../boss/film/cues'
+import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
+import { makeLava, type Lava } from '../../../arena/lava'
+import { lavaDay, lavaFill, lavaNear } from '../../../arena/lava/under'
 import { ARENA, EYE, PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
 import { gunsSteps, makeKit, makePanes, makePillars, poseGun, type Kit } from '../../../arena/props'
 import { GRID, exact, ramp } from '../clock'
@@ -71,6 +73,8 @@ export interface RoomState {
   rocks?: readonly RoomRock[] | null
   // 0 to 1: how far the light of the seams' bed is banked where slabs stand apart (the floor broken for good). Nothing is banked while the floor lies at rest.
   bed?: number
+  // The lava's light of the first fixed frame: the old film's frame the old lava is posed at (the old body is called, not changed). Left out: none.
+  lava?: number | null
   // Dust lying low on the floor: one ring that runs out from a place, and a puff along the seams of each slab (in the order of SLABS). Left out: none.
   dust?: RoomDust | null
 }
@@ -227,16 +231,29 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   const dustColour = new THREE.Vector3(ROOM_DUST.colour[0], ROOM_DUST.colour[1], ROOM_DUST.colour[2])
   const ringStuff = new THREE.ShaderMaterial({
     uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 } },
-    vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    // No straight line anywhere in it (the director, 5:21 AM MT Dec 4, of the pale box round him on 8.2): the wall thins to nothing at its foot as at
+    // its top, it thins to nothing where the lens sees it edge-on (`vFace`), and its grain is clouds, not upright streaks.
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying float vFace;
+      void main() {
+        vUv = uv;
+        vec4 mv = modelViewMatrix * vec4( position, 1.0 );
+        vFace = abs( dot( normalize( normalMatrix * vec3( position.xy, 0.0 ) ), normalize( - mv.xyz ) ) );
+        gl_Position = projectionMatrix * mv;
+      }`,
     fragmentShader: /* glsl */ `
       uniform float uDim, uThick;
       uniform vec3 uDust;
       varying vec2 vUv;
+      varying float vFace;
       ${dustNoise}
       void main() {
-        float low = 1.0 - vUv.y;
-        float grain = 0.45 + 0.55 * dustNoise( vec2( vUv.x * 110.0, vUv.y * 2.5 ) );
-        gl_FragColor = vec4( uDust * ( 0.22 + 0.78 * uDim ), uThick * low * grain );
+        float h = vUv.y;
+        float body = 1.6 * smoothstep( 0.0, 0.3, h ) * pow( 1.0 - h, 1.2 );
+        float cloud = 0.6 * dustNoise( vec2( vUv.x * 70.0, h * 3.0 ) ) + 0.4 * dustNoise( vec2( vUv.x * 23.0 + 7.0, h * 1.5 + 3.0 ) );
+        float grain = 0.3 + 0.7 * smoothstep( 0.15, 0.85, cloud );
+        gl_FragColor = vec4( uDust * ( 0.22 + 0.78 * uDim ), uThick * body * grain * smoothstep( 0.0, 0.45, vFace ) );
       }`,
     side: THREE.DoubleSide,
     transparent: true,
@@ -297,6 +314,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   })
   ground.slabs.top.parent!.add(rocks)
   const AT_REST = -1
+  let lava: Lava | null = null
   const pillarSlab = PILLARS.map((p) => slabAt(p.x, p.y))
   const paneSlab = PANES.map((p) => slabAt(p.x, (p.y0 + p.y1) / 2))
   const gunSlab = ARENA.corners.map((c) => slabAt(c.x, c.y))
@@ -448,6 +466,24 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       m.rotation.set(0, 0, r.turn[2])
     })
 
+    // The lava's light of the first fixed frame: the old film's own lava, made when it is first wanted, posed at the old film's frame the state names over
+    // the slabs as they now lie. That frame is set just before its pose and set back straight after it, inside this call (the contract's rule 4). On every
+    // other frame the body is hidden and the three numbers of the old lava that the scene does not itself put back at rest are put back here.
+    if (s.lava != null) {
+      if (!lava) {
+        lava = makeLava(ROOM_LAVA.seed)
+        root.add(lava.object)
+      }
+      const before = filmFrameNow()
+      setFilmFrame(s.lava)
+      try { lava.pose(light, by, ROOM_LAVA.boss, null, ROOM_LAVA.button) } finally { setFilmFrame(before) }
+    } else {
+      if (lava) lava.object.visible = false
+      lavaFill.value = 0
+      lavaDay.value = 0
+      lavaNear.value.w = 0
+    }
+
     // The dust.
     const dust = s.dust
     const ringOn = !!dust?.ring && dust.ring.thick > 0.004
@@ -487,6 +523,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     pose,
     dispose(): void {
       ground.dispose()
+      lava?.dispose()
       for (const g of rockGeos) g.dispose()
       rockStuff.dispose()
       holeStuff.dispose()
@@ -544,6 +581,24 @@ export const ROOM_IDS: readonly string[] = [...PILLARS.map((p) => p.id), ...PANE
 const from = (n: number, place: string | undefined): boolean => place !== undefined && n >= exact(place)
 // A gun at rest looks to the middle of the room. 0 is along +x, growing clockwise on the page.
 const REST_AIM = ARENA.corners.map((c) => Math.atan2(PAGE.h / 2 - c.y, PAGE.w / 2 - c.x))
+
+// THE LAVA'S LIGHT OF THE FIRST FIXED FRAME (the director, 5:05 AM MT Dec 4: what gives film 12833 its warm brown haze that the scene's last frame
+// lacks). MEASURED by the arena helper on wiring's join adead8bf, 5:19 AM MT: on film 12833 the old lava lights the floor from below and from the seams
+// (its soot, its bounce, its glow on the walls, five warm lamps of 1,400 to 18,000) and on film 12832 every one of those numbers was 0. The room calls
+// that same body (src/arena/lava, not changed) as an event: from `from`, behind the white of the last burst, it stands at the old film's frame CUE.GONE,
+// and from `runs` its clock walks the wreck helper's own line (CUE.GONE on 54.3 to CUE.WALK on `border`, straight between), so the cut to the fixed
+// frame finds lava, soot and lamps as it left them. Nothing at rest, nothing before `from`. `on`: false leaves it out. `seed`, `boss` and `button` are
+// the old film's own at its frame CUE.WALK, MEASURED by the arena helper from the old film's view on film 12833: the button's box keeps the old lava's
+// fire and smoke clear of the Submit button and its word, as on the fixed frame.
+export const ROOM_LAVA = {
+  on: true, from: '54.1', runs: '54.3', border: '56.1', seed: 20261124, boss: { x: 829, y: 544 },
+  button: { x: 960, y: 650, w: 176.96949152542373, h: 57.45762711864407, rot: 0, top: 9.493220338983052 }
+} as const
+export function roomLavaAt(n: number): number | undefined {
+  if (!ROOM_LAVA.on || n <= exact(ROOM_LAVA.from)) return undefined
+  const a = exact(ROOM_LAVA.runs), b = exact(ROOM_LAVA.border)
+  return CUE.GONE + (CUE.WALK - CUE.GONE) * Math.min(1, Math.max(0, (n - a) / (b - a)))
+}
 
 // THE FLOOR'S NINE SLABS. At rest until an event; from the event on each stands as the event left it.
 // `last`: the floor of the first fixed frame, which is the old film's own table of slabs at its cue WALK, called and not copied. The nine go to it
@@ -678,7 +733,7 @@ export function roomStateAt(n: number, low = 0, fade: readonly number[] = []): R
   const faded: Record<string, number> = {}
   ROOM_IDS.forEach((id, i) => { if ((fade[i] ?? 0) > 0) faded[id] = fade[i]! })
   const guns = ROOM_GUNS.map((g, i) => ({ aim: REST_AIM[i]!, dead: from(n, g.dead), gone: from(n, g.gone) })) as unknown as RoomState['guns']
-  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]), rocks: roomRocksAt(n), dust: roomDustAt(n) }
+  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]), rocks: roomRocksAt(n), dust: roomDustAt(n), lava: roomLavaAt(n) }
 }
 
 // How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor): what stands is stood upright and in shade by it.
