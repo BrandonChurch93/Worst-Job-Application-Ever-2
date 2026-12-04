@@ -1,0 +1,270 @@
+{
+  "made": "2026-11-27T23:23:30.136Z",
+  "browser": "159.0.8154.6",
+  "query": "mode=live&step=3&bot=keen&seed=1&video=trace&quality=low",
+  "results": [
+    {
+      "size": "1280x720@1",
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "buffer": [
+          1280,
+          720
+        ],
+        "video": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "dpr": 1
+      },
+      "stepsToJoin": 781,
+      "load": {
+        "width": 1280,
+        "height": 720,
+        "mean": [
+          1.278,
+          1.26,
+          1.245
+        ],
+        "largest": [
+          244,
+          245,
+          241
+        ],
+        "shareOver8": 0.01716
+      },
+      "in": {
+        "width": 1280,
+        "height": 720,
+        "mean": [
+          6.04,
+          6.594,
+          6.839
+        ],
+        "largest": [
+          179,
+          180,
+          179
+        ],
+        "shareOver8": 0.23094
+      },
+      "out": {
+        "width": 1280,
+        "height": 720,
+        "mean": [
+          4.868,
+          5.418,
+          5.735
+        ],
+        "largest": [
+          116,
+          116,
+          109
+        ],
+        "shareOver8": 0.19099
+      },
+      "back": {
+        "arrow": [
+          {
+            "x": 293.0036207489616,
+            "y": 5316.003461370684,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 293.3181158177457,
+            "y": 5316.298658602618,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 295.06903918619685,
+            "y": 5317.905236023946,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 299.5910695380167,
+            "y": 5321.93977667806,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 307.86379619758105,
+            "y": 5329.074542834918,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 320.3129102008508,
+            "y": 5339.377126449757,
+            "control": "pointer",
+            "opacity": "0"
+          }
+        ],
+        "first": {
+          "width": 1280,
+          "height": 720,
+          "mean": [
+            0.901,
+            0.901,
+            0.901
+          ],
+          "largest": [
+            40,
+            39,
+            45
+          ],
+          "shareOver8": 0.00001
+        }
+      },
+      "problems": [],
+      "timing": {
+        "asked": 66940.59999999963,
+        "fadeInFrom": 68385.8,
+        "playAsked": 69852.5,
+        "firstFrameShown": 69951.2,
+        "firstFrameMedia": 0,
+        "askedToFadeMs": 1445.2,
+        "fadeInMs": 1466.7,
+        "liveFramesWhileWaiting": 2,
+        "playToMovingMs": 150,
+        "playToMovingDisplayFrames": 9,
+        "firstMovingMedia": 0.033333,
+        "videoFramesSeen": 1737,
+        "presented": 2165,
+        "total": 2184,
+        "dropped": 47,
+        "frameGapMs": {
+          "median": 16.7,
+          "p99": 33.4,
+          "largest": 2033.2
+        },
+        "lastFrameMedia": 36.2,
+        "lastFrameShown": 108351.9,
+        "faded": 111634.2,
+        "left": 111644.5,
+        "lastFrameToFadeMs": 1896.6,
+        "fadeOutMs": 1385.7,
+        "fadedToLeftMs": 10.3,
+        "fadedToLeftDisplayFrames": 0.62,
+        "cuesLateMs": {
+          "start": {
+            "n": 19,
+            "mean": -0.64,
+            "meanAbs": 3.82,
+            "worst": 7.53
+          },
+          "middle": {
+            "n": 20,
+            "mean": -3.86,
+            "meanAbs": 5.02,
+            "worst": 7.9
+          },
+          "end": {
+            "n": 20,
+            "mean": 0.91,
+            "meanAbs": 4.87,
+            "worst": 9.63
+          },
+          "all": {
+            "n": 59,
+            "mean": -1.21,
+            "meanAbs": 4.58,
+            "worst": 9.63
+          },
+          "afterHidden": {
+            "n": 46,
+            "mean": -1.29,
+            "meanAbs": 4.76,
+            "worst": 9.63
+          }
+        },
+        "hidden": {
+          "hiddenAtVideoSecond": 12.0774,
+          "shownAtVideoSecond": 12.0774,
+          "pausedWhileHidden": false,
+          "cuesBefore": 13
+        },
+        "cues": 59,
+        "screencastPictures": 132,
+        "screencastLight": [
+          76.15,
+          204.12
+        ]
+      },
+      "screen": {
+        "in": {
+          "pictures": 55,
+          "light": [
+            193.05,
+            203.63
+          ],
+          "largestStep": 28.04,
+          "row": [
+            {
+              "ms": -3499.8,
+              "light": 203.52,
+              "step": 0.55
+            },
+            {
+              "ms": -1433.2,
+              "light": 203.52,
+              "step": 0.54
+            },
+            {
+              "ms": 0.1,
+              "light": 203.63,
+              "step": 0.72
+            },
+            {
+              "ms": 1500,
+              "light": 203.44,
+              "step": 0.2
+            },
+            {
+              "ms": 1550,
+              "light": 201.51,
+              "step": 1.96
+            }
+          ]
+        },
+        "out": {
+          "pictures": 24,
+          "light": [
+            204.06,
+            204.12
+          ],
+          "largestStep": 0.52,
+          "row": [
+            {
+              "ms": -2943.6,
+              "light": 204.08,
+              "step": 0.02
+            },
+            {
+              "ms": -2676.9,
+              "light": 204.08,
+              "step": 0.01
+            },
+            {
+              "ms": -1393.6,
+              "light": 204.08,
+              "step": 0
+            },
+            {
+              "ms": 6.3,
+              "light": 204.06,
+              "step": 0.19
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

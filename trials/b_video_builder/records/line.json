@@ -1,0 +1,19 @@
+{
+  "made": "2026-11-27T22:51:40.092Z",
+  "browser": "159.0.8154.6",
+  "query": "mode=live&bot=keen&seed=1&video=trace&quality=low&step=3",
+  "results": [
+    {
+      "megabits": 0.5,
+      "fetchBeganS": null,
+      "fetchEndedS": null,
+      "megabytes": null,
+      "joinS": 242.84,
+      "readyBeforeJoinS": null,
+      "heldSteps": 0,
+      "heldSeconds": 0,
+      "sees": "the page held the shut ball, then played the table itself, as before there was a video",
+      "control": null
+    }
+  ]
+}

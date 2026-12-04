@@ -313,3 +313,10 @@ Times by `date -u`, 02:12Z to 02:45Z. Branch `agent/b-video2`, on top of `1df913
 - `npm test` (whole): EXIT 1, 53 failed, 2197 passed, 29 skipped, in 24 files (02:38Z). None is in a file of this unit. MEASURED: the same 24 files run on a clean checkout of `1df91334` (before the mend) fail the same 53 tests, name for name (`diff` of the two lists of failed tests is empty); 26 of them are in `tests/config.test.ts`. So the push in made no test untrue, and the 53 belong to the base of the branch (STATED: not looked into, not in my files).
 - `npm run bots`: EXIT 0, "bots: all clear", keen reached every one of the 37 gags on every seed (02:40Z).
 - `npx tsc --noEmit -p .`: EXIT 0 (02:40Z), run last.
+
+## Order 677 (2026-12-04)
+
+- 07:21Z: no trial was running (`ps`), the working tree was clean at `41949a5e` on `agent/b-video2`. Nothing to stop, no patch to save.
+- Branch `wip/b_video_builder` from `41949a5e`: adds `trials/b_video_builder/` (a page of facts on the video path, the measurement files copied from `out/work/`, the md5 and sha256 of the stand-in pieces) and this section. `npx vitest run tests/b-video.test.ts` 21 of 21, EXIT 0; `npx tsc --noEmit -p .` EXIT 0 (07:23Z).
+- Decisions. The stand-in pieces stay out of git (the Builder's mail of 01:36Z, 2026-11-28, "not pieces", was not withdrawn) and one copy stays on this machine in `src/pages/step3/video/`. The order's item 5 names the pinball builder and the pinball effects helper, not this unit; the page of facts on the video path goes LOW to the pinball builder, who may use it or not. The boss helper's two mails of 2026-12-02 were for the helper who draws the whole-film preview, which this unit is not, and concern the old fight, which the order stops: no answer (mail rule of the order).
+- Deleted from this machine: `out/work/`, `dist/`, the copies and proof frames in `/tmp`, the browser profiles in `/tmp`, the npm cache. Kept: the repo and its `.git`, `node_modules`, the browser, the pieces of the stand-in, `out/preview-b.mp4`, `out/roughcut.mp4`, `out/stills` (given with the workspace, not made here), the brief, the site's sound files.

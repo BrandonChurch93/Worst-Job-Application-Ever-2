@@ -1,0 +1,300 @@
+{
+  "made": "2026-11-28T02:19:39.424Z",
+  "browser": "159.0.8154.6",
+  "query": "mode=live&step=3&bot=keen&seed=1&video=trace&quality=low",
+  "results": [
+    {
+      "size": "1280x720@1",
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "buffer": [
+          1280,
+          720
+        ],
+        "video": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "dpr": 1
+      },
+      "stepsToJoin": 1128,
+      "load": {
+        "width": 1280,
+        "height": 720,
+        "mean": [
+          1.804,
+          1.808,
+          1.804
+        ],
+        "largest": [
+          237,
+          237,
+          238
+        ],
+        "shareOver8": 0.0098
+      },
+      "in": {
+        "width": 1280,
+        "height": 720,
+        "mean": [
+          4.89,
+          5.236,
+          5.309
+        ],
+        "largest": [
+          215,
+          214,
+          216
+        ],
+        "shareOver8": 0.19158
+      },
+      "out": {
+        "width": 1280,
+        "height": 720,
+        "mean": [
+          4.826,
+          5.403,
+          5.743
+        ],
+        "largest": [
+          117,
+          116,
+          106
+        ],
+        "shareOver8": 0.17348
+      },
+      "back": {
+        "arrow": [
+          {
+            "x": 293.0036207489616,
+            "y": 5316.003461370684,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 293.3181158177457,
+            "y": 5316.298658602618,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 295.06903918619685,
+            "y": 5317.905236023946,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 299.5910695380167,
+            "y": 5321.93977667806,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 307.86379619758105,
+            "y": 5329.074542834918,
+            "control": "pointer",
+            "opacity": "0"
+          },
+          {
+            "x": 320.3129102008508,
+            "y": 5339.377126449757,
+            "control": "pointer",
+            "opacity": "0"
+          }
+        ],
+        "first": {
+          "width": 1280,
+          "height": 720,
+          "mean": [
+            0.901,
+            0.901,
+            0.901
+          ],
+          "largest": [
+            40,
+            39,
+            45
+          ],
+          "shareOver8": 0.00001
+        }
+      },
+      "problems": [],
+      "timing": {
+        "asked": 89988.79999999702,
+        "fadeInFrom": 93053.2,
+        "playAsked": 94553.2,
+        "firstFrameShown": 94702.2,
+        "firstFrameMedia": 0,
+        "askedToFadeMs": 3064.4,
+        "fadeInMs": 1500,
+        "liveFramesWhileWaiting": 2,
+        "playToMovingMs": 183.3,
+        "playToMovingDisplayFrames": 11,
+        "firstMovingMedia": 0.016667,
+        "videoFramesSeen": 1447,
+        "presented": 1911,
+        "total": 1928,
+        "dropped": 47,
+        "frameGapMs": {
+          "median": 16.7,
+          "p99": 33.4,
+          "largest": 2033.2
+        },
+        "lastFrameMedia": 31.933333,
+        "lastFrameShown": 128852.2,
+        "faded": 132351.6,
+        "left": 132362.8999999985,
+        "lastFrameToFadeMs": 2111.3,
+        "fadeOutMs": 1388.1,
+        "fadedToLeftMs": 11.3,
+        "fadedToLeftDisplayFrames": 0.68,
+        "cuesLateMs": {
+          "start": {
+            "n": 81,
+            "mean": -1.55,
+            "meanAbs": 4.78,
+            "worst": 34.4
+          },
+          "middle": {
+            "n": 81,
+            "mean": -1.48,
+            "meanAbs": 3.77,
+            "worst": 7.97
+          },
+          "end": {
+            "n": 81,
+            "mean": 0.62,
+            "meanAbs": 6.2,
+            "worst": 200
+          },
+          "all": {
+            "n": 243,
+            "mean": -0.8,
+            "meanAbs": 4.91,
+            "worst": 200
+          },
+          "afterHidden": {
+            "n": 201,
+            "mean": -0.83,
+            "meanAbs": 4.84,
+            "worst": 200
+          },
+          "latest": [
+            {
+              "index": 242,
+              "name": "peel-up",
+              "at": 31.8,
+              "clock": 32,
+              "ms": 200
+            },
+            {
+              "index": 0,
+              "name": "tube-run",
+              "at": 0.05,
+              "clock": 0.0844,
+              "ms": 34.4
+            },
+            {
+              "index": 186,
+              "name": "strike:street.rail:3",
+              "at": 20.9083,
+              "clock": 20.917,
+              "ms": 8.67
+            },
+            {
+              "index": 239,
+              "name": "drain",
+              "at": 30.1083,
+              "clock": 30.1,
+              "ms": -8.33
+            }
+          ]
+        },
+        "hidden": {
+          "hiddenAtVideoSecond": 12.1029,
+          "shownAtVideoSecond": 12.1029,
+          "pausedWhileHidden": false,
+          "cuesBefore": 42
+        },
+        "cues": 243,
+        "screencastPictures": 142,
+        "screencastLight": [
+          165.59,
+          204.27
+        ]
+      },
+      "screen": {
+        "in": {
+          "pictures": 51,
+          "light": [
+            165.59,
+            176.27
+          ],
+          "largestStep": 56.72,
+          "row": [
+            {
+              "ms": -3066.6,
+              "light": 171.28,
+              "step": 7.28
+            },
+            {
+              "ms": -1516.6,
+              "light": 169.3,
+              "step": 5.59
+            },
+            {
+              "ms": 16.7,
+              "light": 168.47,
+              "step": 2.47
+            },
+            {
+              "ms": 1516.6,
+              "light": 168.31,
+              "step": 0.65
+            },
+            {
+              "ms": 1566.6,
+              "light": 165.6,
+              "step": 4.26
+            }
+          ]
+        },
+        "out": {
+          "pictures": 13,
+          "light": [
+            204.06,
+            204.14
+          ],
+          "largestStep": 0.48,
+          "row": [
+            {
+              "ms": -3127.8,
+              "light": 204.08,
+              "step": 0.02
+            },
+            {
+              "ms": -2861.2,
+              "light": 204.09,
+              "step": 0.01
+            },
+            {
+              "ms": -1394.6,
+              "light": 204.09,
+              "step": 0
+            },
+            {
+              "ms": 5.4,
+              "light": 204.06,
+              "step": 0.29
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

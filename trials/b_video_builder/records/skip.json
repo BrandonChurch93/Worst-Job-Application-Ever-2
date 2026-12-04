@@ -1,0 +1,42 @@
+{
+  "made": "2026-11-27T23:40:10.070Z",
+  "browser": "159.0.8154.6",
+  "results": [
+    {
+      "pressAtVideoSecond": 2.39,
+      "videoStoodAtSecond": 0,
+      "videoSeconds": 36.27,
+      "linkOnScreenFromVideoSecond": 0,
+      "elementUnderThePress": "svg",
+      "pressToVideoStoppedMs": 95,
+      "pressToFadedMs": 1576.2,
+      "pressToVideoGoneMs": 1583.4,
+      "videoOpacityAfter": "0",
+      "backingOfTheRow": "page"
+    },
+    {
+      "pressAtVideoSecond": 18.43,
+      "videoStoodAtSecond": 0,
+      "videoSeconds": 36.27,
+      "linkOnScreenFromVideoSecond": 0,
+      "elementUnderThePress": "svg",
+      "pressToVideoStoppedMs": 21.1,
+      "pressToFadedMs": 1211.1,
+      "pressToVideoGoneMs": 1222,
+      "videoOpacityAfter": "0",
+      "backingOfTheRow": "page"
+    },
+    {
+      "pressAtVideoSecond": 34.48,
+      "videoStoodAtSecond": 0,
+      "videoSeconds": 36.27,
+      "linkOnScreenFromVideoSecond": 0,
+      "elementUnderThePress": "svg",
+      "pressToVideoStoppedMs": 25.1,
+      "pressToFadedMs": 1330.2,
+      "pressToVideoGoneMs": 1346.9,
+      "videoOpacityAfter": "0",
+      "backingOfTheRow": "page"
+    }
+  ]
+}
