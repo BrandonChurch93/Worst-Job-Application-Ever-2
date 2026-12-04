@@ -1,0 +1,81 @@
+diff --git a/src/config.ts b/src/config.ts
+index a4a8196b..e19d9e2c 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -78,12 +78,19 @@ const WAIT_SECONDS = DECISION_WAIT.frames / raw.film.fps
+ const WAIT_FIRST = raw.film.beats.find((b) => b.unit === DECISION_WAIT.unit)!
+ const later = (s: number): number => Number((s + WAIT_SECONDS).toFixed(9))
+ const waited = <B extends { id: string; unit: string; from: number; to: number }>(b: B): B => (WAIT_SECONDS > 0 && b.unit === DECISION_WAIT.unit ? { ...b, from: b.id === WAIT_FIRST.id ? b.from : later(b.from), to: later(b.to) } : b)
++// The frames the film gives step 1 more at its end for the longer drag of the shredder, also of src/film-order.json (film only; 0 when off).
++// The unit is that much longer here and its last beat ends that much later; film.units of the file keeps its number.
++export const STEP1_LONG = { unit: order.step1Long.unit, frames: order.step1Long.on ? order.step1Long.frames : 0 } as const
++const DRAG_SECONDS = STEP1_LONG.frames / raw.film.fps
++const DRAG_LAST = raw.film.beats.filter((b) => b.unit === STEP1_LONG.unit).pop()!
++const dragged = <B extends { id: string; to: number }>(b: B): B => (DRAG_SECONDS > 0 && b.id === DRAG_LAST.id ? { ...b, to: Number((b.to + DRAG_SECONDS).toFixed(9)) } : b)
+ const uncutUnits = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : LONGER > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + LONGER } : FIGHT_LONG && u.id === FIGHT_UNIT ? { ...u, seconds: u.seconds + FIGHT_EXTRA / raw.film.fps } : u))
+   .map((u) => (WAIT_SECONDS > 0 && u.id === DECISION_WAIT.unit ? { ...u, seconds: later(u.seconds) } : u))
++  .map((u) => (DRAG_SECONDS > 0 && u.id === STEP1_LONG.unit ? { ...u, seconds: Number((u.seconds + DRAG_SECONDS).toFixed(9)) } : u))
+ export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
+ const units = uncutUnits.map((u) => (CUT_SECONDS > 0 && u.id === VACUUM_CUT.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
+-const uncutBeats = raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long).map(waited)
+-const CHANGED = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS || CUT_SECONDS > 0 || WAIT_SECONDS > 0
++const uncutBeats = raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long).map(waited).map(dragged)
++const CHANGED = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS || CUT_SECONDS > 0 || WAIT_SECONDS > 0 || DRAG_SECONDS > 0
+ export const config: Config = CHANGED ? { ...raw, film: { ...raw.film, units, beats: uncutBeats.map(cutOut) } } : raw
+ // The film's units and beats before the vacuum's cut: the seconds of the cut page itself, which runs every one of them. The film itself where the cut is off.
+ export const filmUncut: Pick<Config['film'], 'units' | 'beats'> = CUT_SECONDS > 0 ? { units: uncutUnits, beats: uncutBeats } : config.film
+diff --git a/src/film-order.json b/src/film-order.json
+index 4b6f539c..93b86b79 100644
+--- a/src/film-order.json
++++ b/src/film-order.json
+@@ -181,10 +181,10 @@
+       },
+       "step1.tug": {
+         "from": 22.5,
+-        "to": 28.65
++        "to": 29.85
+       },
+       "step1.shredded": {
+-        "from": 28.65
++        "from": 29.85
+       }
+     }
+   },
+@@ -192,5 +192,10 @@
+     "on": false,
+     "unit": "decision",
+     "frames": 68
++  },
++  "step1Long": {
++    "on": false,
++    "unit": "step1",
++    "frames": 72
+   }
+ }
+diff --git a/tools/lib/paths.mjs b/tools/lib/paths.mjs
+index a86d7683..68bd820a 100644
+--- a/tools/lib/paths.mjs
++++ b/tools/lib/paths.mjs
+@@ -65,7 +65,12 @@ export const config = () => {
+   const waitFirst = wait ? c.film.beats.find((b) => b.unit === wait.unit).id : null
+   const later = (s) => Number((s + wait.frames / c.film.fps).toFixed(9))
+   const waited = (film) => (wait ? { ...film, units: film.units.map((u) => (u.id === wait.unit ? { ...u, seconds: later(u.seconds) } : u)), beats: film.beats.map((b) => (b.unit === wait.unit ? { ...b, from: b.id === waitFirst ? b.from : later(b.from), to: later(b.to) } : b)) } : film)
+-  if (!order.cutStep2 && !way && !rest && !long && !vacuum) return wait ? { ...c, film: waited(c.film) } : c
++  // The longer drag of step 1, as src/config.ts has it: the unit that much longer, its last beat ending that much later.
++  const drag = order.step1Long && order.step1Long.on ? order.step1Long : null
++  const dragLast = drag ? c.film.beats.filter((b) => b.unit === drag.unit).pop().id : null
++  const more = (s) => Number((s + drag.frames / c.film.fps).toFixed(9))
++  const dragged = (film) => (drag ? { ...film, units: film.units.map((u) => (u.id === drag.unit ? { ...u, seconds: more(u.seconds) } : u)), beats: film.beats.map((b) => (b.id === dragLast ? { ...b, to: more(b.to) } : b)) } : film)
++  if (!order.cutStep2 && !way && !rest && !long && !vacuum) return wait || drag ? { ...c, film: dragged(waited(c.film)) } : c
+   const out = order.cutStep2 ? ['step2'] : []
+   const first = c.film.units[0]
+   const firstBeats = c.film.beats.filter((b) => b.unit === first.id)
+@@ -88,7 +93,7 @@ export const config = () => {
+   const units = c.film.units.filter((u) => !out.includes(u.id)).map((u) => (way && u.id === first.id ? { ...u, seconds: way.seconds } : rest && u.id === 'pinball' ? { ...u, seconds: u.seconds + rest } : long && u.id === long.unit ? { ...u, seconds: u.seconds + long.extra / fps } : u))
+     .map((u) => (vacuum && u.id === vacuum.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
+   const played = long ? beats.map((b) => (b.unit === long.unit ? { ...b, from: fought(b.from), to: fought(b.to) } : b)) : beats
+-  return { ...c, film: waited({ ...c.film, units, beats: vacuum ? played.map((b) => (b.unit === vacuum.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)) : played }) }
++  return { ...c, film: dragged(waited({ ...c.film, units, beats: vacuum ? played.map((b) => (b.unit === vacuum.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)) : played })) }
+ }
+ export const args = (argv = process.argv.slice(2)) => {
+   const out = { _: [] }
