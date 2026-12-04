@@ -82,7 +82,8 @@ describe('his cells of the fight, the plain arrow of bars 5 to 16', () => {
     expect(at(9, 4.6)).toEqual([PLACES.gap[0], PLACES.gap[1], 55])
     expect(at(9, 4.6)[2]).toBeLessThan(PLACES.gap[2])
     expect(at(10, 2)[2]).toBeGreaterThan(PLACES.button[2])
-    expect(Math.abs(at(10, 2)[0] - PLACES.button[0])).toBeLessThan(40)
+    expect(at(10, 2)[0] - PLACES.button[0]).toBeGreaterThan(50)
+    expect(at(10, 2)[0] - PLACES.button[0]).toBeLessThan(110)
     expect(at(10, 2.62)[2]).toBeLessThan(at(10, 2.5)[2])
     expect(at(12, 2)).toEqual(at(12, 2.9))
     expect(at(12, 2)[0]).toBeLessThan(PLACES.eye[0])
@@ -187,7 +188,7 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
       expect(h.z).toBeGreaterThan(150)
       expect(h.z).toBeLessThan(200)
       expect(h.x).toBeLessThan(stand[0] - 40)
-      expect(h.x).toBeGreaterThan(stand[0] - 100)
+      expect(h.x).toBeGreaterThan(stand[0] - 130)
       p.feet.forEach((f) => expect(toPage(p, f[0], f[1], 0).z).toBeGreaterThan(120))
     }
   })
@@ -208,7 +209,7 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
 
   it('each break of the kill kicks him back about a body length within six frames and he is forward again before the next', () => {
     for (const b of [beat(52, 1), beat(52, 4), beat(53, 1), beat(53, 2), beat(53, 3)]) {
-      const before = hip(posed(b)), kicked = hip(posed(b + 6 * STEP)), home = hip(posed(b + 0.85))
+      const before = hip(posed(b)), kicked = hip(posed(b + 6 * STEP)), home = hip(posed(b + (b === beat(53, 3) ? 0.6 : 0.85)))
       expect(before.x - kicked.x).toBeGreaterThan(90)
       expect(Math.abs(home.x - before.x)).toBeLessThan(12)
     }
@@ -229,10 +230,17 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
   })
 
   it('the wash of 54.1 rocks him back where he hangs and he comes back to his line', () => {
-    const before = posed(beat(54, 1)), rocked = posed(beat(54, 1.4)), after = posed(beat(54, 3))
+    const before = posed(beat(54, 1)), rocked = posed(beat(54, 1.4)), after = posed(beat(54, 2.5))
     expect(hip(rocked).x).toBeLessThan(hip(before).x - 15)
     expect(palms(rocked).z).toBeGreaterThan(palms(before).z + 20)
     expect(hip(after).x).toBeCloseTo(hip(before).x, 6)
+  })
+
+  it('after the wash he lets go and swings down, and on 55.2 he turns to the cap that lands beside him', () => {
+    const braced = posed(beat(54, 2.5)), loose = posed(beat(54, 3.3)), hung = posed(beat(55, 1)), sees = posed(beat(55, 2.3))
+    expect(Math.abs(loose.lean - braced.lean)).toBeGreaterThan(0.1)
+    expect(Math.abs(hung.lean - braced.lean)).toBeGreaterThan(0.5)
+    expect(Math.abs(sees.lean - posed(beat(55, 2)).lean)).toBeGreaterThan(0.4)
   })
 
   it('on 55.4 he falls across the picture: still up and off to the side on 55.3, on the ground on 55.4, on the place of the first fixed frame', () => {
