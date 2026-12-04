@@ -23,6 +23,9 @@ for x in a['names']:
 print('names before the door unchanged and after it moved by', add, ': faults', bad[:12], len(bad))
 new = [x['name'] for x in b['names'] if x['name'] not in na]
 print('new names:', ' '.join(new))
+blows = [x for x in b['names'] if x['kind'] == 'blow' and n1 <= x['n'] <= n2]
+print('blows on odd frames:', [x['name'] for x in blows if x['n'] % 2], '| cuts:', [(x['name'], x['n'], 'even' if x['n'] % 2 == 0 else 'ODD', 'frames after the blow before it', x['n'] - max(y['n'] for y in blows if y['n'] <= x['n'])) for x in b.get('leaps', [])])
+print('stands:', [(c['n'], d['n'] - c['n']) for c, d in zip(b['clock'], b['clock'][1:]) if c['r1'] == 0 and d['n'] > c['n'] and n1 <= c['n'] <= n2], '| slowest clock outside a stand:', min(c['r1'] for c in b['clock'] if c['r1'] > 0 and n1 <= c['n'] <= n2))
 # legs after: the same, moved by dt
 la = [l for l in a['legs'] if l['t'] >= na['doorStrike']['t'] - 1e-9]
 lb = [l for l in b['legs'] if l['t'] >= nb['doorStrike.2']['t'] - 1e-9]

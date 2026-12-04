@@ -1,9 +1,10 @@
-// SCRATCH, a find, laid in no take of the film (rulings T130 w, T130 an). BACK TO START: at the first revolving door the door, having caught him,
-// slings him at its own rate straight back at the lane's mouth; the mouth's wall turns him into the lane; the table's slope alone speeds him down
-// it; a cut leaps the lane's middle; he lands in the cup at the pace the slope gives, the plunger strikes him as the first time; he goes up the lane past
-// the Street's dark lamp, a cut leaps the middle again, he strikes the outer wall of the lane's top corner, comes out of the mouth and to the door as
-// the first time. Called by a patched copy of the take's tool (lay.sh beside this file) with that tool's own things; it returns the moment of the
-// second strike on the door, the leaps with the time each skips, and the door's track.
+// SCRATCH, a find, laid in no take of the film (rulings T130 w, T130 an, T130 bd 1). BACK TO START in three shown stretches, each ending on a blow
+// and the two cuts between them leaping time in the open lane. One: at the first revolving door the door, having caught him, slings him at its own
+// rate straight back at the lane's mouth and the mouth's wall strikes him; the blow stands, then the cut. Two: he comes down the last of the lane at
+// the pace the table's slope alone has given him and lands in the cup, which dips deeper in the measure of his pace; the plunger is drawn and fired
+// as the first time and strikes him; the blow stands, then the cut. Three: he is seen coming for two film pictures, strikes the outer wall of the
+// lane's top corner, comes out of the mouth and to the door as the first time. Called by a patched copy of the take's tool (lay.sh beside this file)
+// with that tool's own things; it returns the moment of the second strike on the door, the leaps with the time each skips, and the door's track.
 export const back = (C, tDoor1) => {
   const { P, fps, g, legs, causes, notes, tracks, name, root1, f3, launch, railLen, cup, zStreet, zTop, door, E, W, slingL, kickAcc, wait, frame } = C
   const B = P.backToStart
@@ -95,7 +96,7 @@ export const back = (C, tDoor1) => {
   legs.push({ t: tGo, k: 'free', st: 'roll', p: w.Q, v: w.v, acc: [0, g], z: zTop })
   const tMouth = tGo + w.T
 
-  // 2 the mouth's wall turns him into the lane at the pace he has; so many frames on under the slope alone; the first leap; the slope's way down
+  // 2 the mouth's wall turns him into the lane at the pace he has; so many frames on, off the film's pictures; the first leap; the slope's way down
   const vE = [w.v[0], w.v[1] + g * w.T]
   const lineUp = [pts[pts.length - 2][0] - pts[pts.length - 1][0], pts[pts.length - 2][1] - pts[pts.length - 1][1]]
   const turnM = Math.acos((vE[0] * lineUp[0] + vE[1] * lineUp[1]) / (len(vE) * len(lineUp)))
@@ -141,7 +142,7 @@ export const back = (C, tDoor1) => {
   const tRail2 = tLaunch2 + tStroke2
   tracks.plunger.push({ t: tLaunch2, a: [1, 0, (-0.5 * kickAcc) / P.pull] }, { t: tRail2, a: [0] })
 
-  // 4 up the lane at full pace past the Street's dark lamp; the second leap; the blow on the outer wall of the lane's top corner; out of the mouth
+  // 4 onto the lane at full pace, off the film's pictures; the second leap; the blow on the outer wall of the lane's top corner; out of the mouth
   // (the leap so many whole frames after the blow, so that it falls on a picture with no change of the clock's pace)
   const tL2 = tBlow2 + B.upFrames / fps
   const sL2 = full * (tL2 - tRail2)
