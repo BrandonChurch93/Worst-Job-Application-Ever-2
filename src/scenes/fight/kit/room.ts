@@ -822,9 +822,9 @@ export const ROOM_DUST = {
 // `dip`: the slab it lands on (`slab`) sinks `deep` pixels at once, holds until `held` and is back by `back`, in step with the floor's own settling
 // behind the white of the burst. OFF: with the boss helper's drop of 24 the belly rests on the floor (STATED by it, 9:07 AM).
 // `heave`: one slab is thrown up and lies again on its `down` (the director, 8:55 AM: away from the line between lens and fighters, clear of his
-// beam's way in from the left). OFF: the death row's eye was ruled anew at 9:16 AM (the camera's profile, az -84, 20 degrees up) and the slab is
-// picked for it by reckoning only: slab 2 lies beyond the stand from that lens, the beam's way (slabs 7, 0, 3) and the lens's side (slab 4) are
-// left alone. RECKONED by the arena helper, NOT DRAWN in that eye; it goes on only after a drawn still.
+// beam's way in from the left). Slab 2, picked for the death row's eye as ruled at 9:16 AM (the camera's profile, az -84, 20 degrees up, head
+// c14f5617): it lies beyond the stand from that lens; the beam's way (slabs 7, 0, 3) and the lens's side (slab 4) are left alone. Drawn once in
+// that eye by the arena helper, without the falling figure; a PICK, ruled by nobody yet.
 // `on`: false leaves all of it out. OFF until the director's word: it goes on only together with the boss helper's falling figure.
 export const ROOM_HULL = {
   on: false, lands: '53.3+', at: { x: 1792, y: 483 },
