@@ -275,12 +275,14 @@ function s4(k: Laid): void {
   // THE PIN (the director's order 5 line W): he is UNDER the foot and fights it, and it reads as strain. 31.1 both hands and one shoe are under the
   // sole, low; to 31.2 he gets it a hand up, shaking; on 31.2+ it presses him back down; just before 31.3 he has it highest. The boss's foot rides
   // on his two hands (`heroPoints(n).guard`), which are over his hips: his point and his face stay out from under it, toward the lens.
-  const press = (hand: number, shoe: number, shake = 1): Partial<StandPose> => ({ hands: [[14, hand, 6], [28, hand - 2, 8]], feet: [[36, shoe], [40, 4]], strain: 1, tremble: shake })
-  k.put('31.1', 'pressUp', px, py, 0, 1, 'hold', press(36, 30, 0.6))
-  k.put('31.2', 'pressUp', px, py, 0, 1, 'smooth', press(50, 44))
-  k.put(['31.2', 6], 'pressUp', px, py, 0, 1, 'line', press(47, 41))
-  k.put('31.2+', 'pressUp', px, py, 0, 1, 'in', press(41, 35))
-  k.put(['31.3', -4], 'pressUp', px, py, 0, 1, 'smooth', press(62, 54))
+  // The sole drifts toward the machine's body as it rises (the boss, 4:19 AM MT: page (520,660) at 53 up, (516,650) at 74, (512,642) at 92):
+  // `mid` is where between his hands the sole's middle sits along him, `deep` how far behind his own plane.
+  const press = (hand: number, shoe: number, mid: number, deep: number, shake = 1): Partial<StandPose> => ({ hands: [[mid - 7, hand, deep], [mid + 7, hand - 2, deep]], feet: [[24, shoe], [40, 4]], strain: 1, tremble: shake })
+  k.put('31.1', 'pressUp', px, py, 0, 1, 'hold', press(36, 30, 10, -3, 0.6))
+  k.put('31.2', 'pressUp', px, py, 0, 1, 'smooth', press(50, 44, 7, -9))
+  k.put(['31.2', 6], 'pressUp', px, py, 0, 1, 'line', press(47, 41, 8, -8))
+  k.put('31.2+', 'pressUp', px, py, 0, 1, 'in', press(41, 35, 9, -5))
+  k.put(['31.3', -4], 'pressUp', px, py, 0, 1, 'smooth', press(62, 54, 5, -15))
   // 31.3 he shoves the leg off toward the machine and comes up on one knee behind the shove, both palms out and up: not with his arms in the air.
   k.put('31.3', { ...MOVES.kneel, lean: -0.42, hands: [[44, 58, 10], [50, 44, 12]], grip: [0, 0], strain: 1, stretch: 1.04 }, px, py, 0, 1, 'in')
   hit('31.3', 'punch', [px + 62, py, 95])
