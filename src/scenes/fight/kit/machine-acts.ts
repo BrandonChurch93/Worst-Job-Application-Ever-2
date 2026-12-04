@@ -72,11 +72,26 @@ export const rearThenSlam = (n: number, up: string, land: string): number | null
   const down = HIT.slam(n, land)
   return down !== null && down >= SLAM_TOP + SLAMS.held ? down : Math.min(SLAM_TOP + SLAMS.held, SLAM_FROM + n - at(up))
 }
+// The foot is on the floor until the beat `up`, rises from it and is at its top `hangs` frames before it falls; the fall is the old one, its hit on the beat.
+export const risenThenSlam = (n: number, up: string, hangs: number, land: string): number | null => {
+  const a = at(up), hit = at(land), falls = hit - SLAMS.strike, top = falls - hangs + 1
+  if (n < a || n > hit + SLAMS.settle) return null
+  return n >= falls ? SLAM_HIT + n - hit : mix(SLAM_FROM, SLAM_TOP, clamp((n - a) / (top - a)))
+}
 // Wound and held from one beat, cut so that its hit falls on another: the leg is seen drawn back and waiting.
 export const woundThenSwipe = (n: number, up: string, cut: string): number | null => {
   if (n < at(up) || n > at(cut) + SWIPE.down - SWIPE_HIT) return null
   const down = HIT.swipe(n, cut)
   return down !== null && down >= SWIPE.wound ? down : Math.min(SWIPE.wound, SWIPE.from + n - at(up))
+}
+// Wound in notches, each drawn within `over` frames of its beat and held, then cut so that its hit falls on another beat.
+export const notchedThenSwipe = (n: number, notches: readonly string[], over: number, cut: string): number | null => {
+  if (notches.length === 0 || n < at(notches[0]!) || n > at(cut) + SWIPE.down - SWIPE_HIT) return null
+  const down = HIT.swipe(n, cut)
+  if (down !== null && down >= SWIPE.wound) return down
+  let drawn = 0
+  for (const b of notches) drawn += ease((n - at(b) + 1) / over) / notches.length
+  return mix(SWIPE.from, SWIPE.wound, drawn)
 }
 export const SPEAR = { from: STAB.from, wound: STAB.wound, lands: STAB.lands, held: STAB.held, down: STAB.down } as const
 

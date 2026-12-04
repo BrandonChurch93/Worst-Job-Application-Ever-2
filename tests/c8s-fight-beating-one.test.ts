@@ -4,8 +4,8 @@ import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1/index'
 import { at } from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
-import { SHED, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
-import { ROUND_ONE, bound53, parts, roundOne } from '../src/scenes/fight/kit/machine-beating'
+import { MEETS, SHED, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
+import { ROUND_ONE, bound53, parts, roundOne, type Tell } from '../src/scenes/fight/kit/machine-beating'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 
 const figure = () => {
@@ -26,6 +26,23 @@ const boxOf = (o: THREE.Object3D): { x: number; y: number; low: number; top: num
   })
   return { x: (x0 + x1) / 2 + 960, y: 540 - (y0 + y1) / 2, low: z0, top: z1 }
 }
+const printOf = (o: THREE.Object3D): { x: number; y: number; wide: number; tall: number } => {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
+  o.traverse((k) => {
+    const mesh = k as THREE.Mesh, p = mesh.isMesh ? mesh.geometry.getAttribute('position') : null
+    if (!p) return
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p as THREE.BufferAttribute, i).applyMatrix4(mesh.matrixWorld)
+      if (v.z < 4) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y) }
+    }
+  })
+  return { x: (x0 + x1) / 2 + 960, y: 540 - (y0 + y1) / 2, wide: x1 - x0, tall: y1 - y0 }
+}
+const stillAtTop = (low: (n: number) => number, from: number, to: number): number => {
+  let most = 0, run = 0
+  for (let n = from + 1; n <= to; n++) { if (low(n) > 100 && Math.abs(low(n) - low(n - 1)) < 0.01) run++; else run = 0; most = Math.max(most, run) }
+  return most + 1
+}
 
 describe('the beating, round one: the machine of bars 9 to 12', () => {
   const one = roundOne(), S = ROUND_ONE.slam, hit = at(S.lands)
@@ -41,19 +58,67 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     expect(home.x).toBe(ROUND_ONE.home.x); expect(home.y).toBe(ROUND_ONE.home.y)
     for (let n = at('10.1'); n <= at('11.4+'); n++) { const s = one.stand(n); expect(Math.hypot(s.x - S.stand.x, s.y - S.stand.y)).toBeLessThan(1e-9); expect((s.heading * 180) / Math.PI).toBeCloseTo(S.heading) }
   })
-  it('the slam foot waits high, is last in the air on the beat of contact and on the floor on the place the frame after', () => {
+  it('the slam foot is down until its beat, rises through the beat before, hangs at its top no longer than the table says, and its sole is on his place on the beat of contact', () => {
     const rows: string[] = []
-    for (let n = hit - 3; n <= hit + 3; n++) { const b = footAt(n); rows.push(`${n}: middle (${b.x.toFixed(0)},${b.y.toFixed(0)}) underside ${b.low.toFixed(0)}`) }
-    console.log(`PRINT slam, contact ${hit}, his place (${S.on.x},${S.on.y}): ${rows.join('; ')}`)
-    for (let n = at('10.1'); n < hit; n++) { const b = footAt(n); expect(b.low).toBeGreaterThan(100); expect(Math.hypot(b.x - S.on.x, b.y - S.on.y)).toBeLessThan(70) }
-    const on = footAt(hit), after = footAt(hit + 1)
-    expect(on.low).toBeGreaterThan(60); expect(on.low).toBeLessThan(100)
-    expect(after.low).toBeLessThan(3)
-    expect(Math.hypot(after.x - S.on.x, after.y - S.on.y)).toBeLessThan(14)
-    for (let n = hit + 1; n < at(S.lifts[0]); n++) expect(footAt(n).low).toBeLessThan(3)
+    for (let n = hit - 3; n <= hit + 1; n++) { const b = footAt(n); rows.push(`${n}: middle (${b.x.toFixed(0)},${b.y.toFixed(0)}) underside ${b.low.toFixed(0)}`) }
+    const print = printOf(f.look.object.getObjectByName('foot.1')!), whole = footAt(hit)
+    console.log(`PRINT slam, contact ${hit}, his place (${S.on.x},${S.on.y}): ${rows.join('; ')}; the print on the floor: middle (${print.x.toFixed(0)},${print.y.toFixed(0)}), ${print.wide.toFixed(0)} by ${print.tall.toFixed(0)}`)
+    for (let n = at(S.walks[1]) + 2; n <= at(S.rises); n += 4) expect(footAt(n).low).toBeLessThan(3)
+    const top = hit - 2 - S.hangs + 1
+    for (let n = at(S.rises) + 3; n <= top; n++) expect(footAt(n).low).toBeGreaterThan(footAt(n - 1).low)
+    const still = stillAtTop((n) => footAt(n).low, at(S.rises), hit)
+    console.log(`PRINT slam: rises from ${at(S.rises)}, at its top from ${top}, still ${still} frames, falls from ${hit - 2}`)
+    expect(still).toBeLessThanOrEqual(S.hangs)
+    expect(footAt(hit - 2).low).toBeGreaterThan(100)
+    expect(footAt(hit - 1).low).toBeGreaterThan(60)
+    expect(whole.low).toBeLessThan(3)
+    expect(Math.hypot(print.x - S.on.x, print.y - S.on.y)).toBeLessThan(10)
+    for (let n = hit; n < at(S.lifts[0]); n++) expect(footAt(n).low).toBeLessThan(3)
     for (let n = at(S.lifts[1]); n <= at(S.sets[0]); n += 7) expect(footAt(n).low).toBeGreaterThan(100)
     expect(footAt(at(S.sets[1])).low).toBeLessThan(3)
-    for (const n of [at('10.1'), hit - 1, hit, hit + 1, at(S.lifts[0]), at(S.lifts[1]), at('11.2')]) for (const name of ['foot.0', 'foot.2', 'foot.3']) expect(footAt(n, name).low).toBeLessThan(3)
+    for (const n of [at(S.walks[1]) + 2, at('10.1'), hit - 1, hit, hit + 1, at(S.lifts[0]), at(S.lifts[1]), at('11.2'), at(S.sets[1])]) for (const name of ['foot.0', 'foot.2', 'foot.3']) expect(footAt(n, name).low).toBeLessThan(3)
+  })
+  it('the button dips under him and stays down, the hull lamps rise, the lid leans in by steps, swings fastest round the beat of the fling and is shut two frames after; the edge told is the edge of the figure', () => {
+    const Q = ROUND_ONE.press, dips = at(Q.dips), fling = at(Q.glass), shut = fling + Q.swing.length - 1
+    const st = (n: number) => one.stance(n).states!
+    expect(st(dips - 1).press).toBe(0); expect(st(dips - 1).glass).toBe(0); expect(st(dips - 1).lamps![2]).toBe(1)
+    for (let n = dips + 2; n <= shut; n++) expect(st(n).press).toBe(1)
+    for (let n = dips; n < shut; n++) expect(st(n + 1).glass!).toBeGreaterThanOrEqual(st(n).glass!)
+    expect(st(fling - 1).glass).toBeCloseTo(Q.leans, 6)
+    let stills = 0
+    for (let n = dips; n < fling - 1; n++) if (st(n + 1).glass === st(n).glass) stills++
+    expect(stills).toBeGreaterThanOrEqual(Q.steps - 1)
+    const step = (n: number): number => st(n).glass! - st(n - 1).glass!
+    for (let n = dips; n <= shut + 3; n++) if (n !== fling && n !== fling + 1) { expect(step(n)).toBeLessThan(step(fling)); expect(step(n)).toBeLessThan(step(fling + 1)) }
+    expect(st(shut).glass).toBe(1)
+    expect(st(fling - 1).lamps![2]!).toBeGreaterThan(st(dips + 5).lamps![2]!)
+    expect(st(dips + 5).lamps![2]!).toBeGreaterThan(1)
+    expect(st(shut + Q.over).lamps![2]).toBe(1)
+    let pane: THREE.Mesh | null = null
+    f.look.object.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.userData.order === 60) pane = o as THREE.Mesh })
+    const verts = (n: number, glass?: number): THREE.Vector3[] => {
+      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0)
+      const s = one.stance(n)
+      act(n, f.m as never, glass === undefined ? s : { ...s, states: { ...s.states, glass } })
+      f.room.updateMatrixWorld(true)
+      const p = pane!.geometry.getAttribute('position'), out: THREE.Vector3[] = []
+      for (let j = 0; j < p.count; j++) out.push(new THREE.Vector3().fromBufferAttribute(p as THREE.BufferAttribute, j).applyMatrix4(pane!.matrixWorld))
+      return out
+    }
+    const open = verts(dips, 0), closed = verts(dips, 1), swept = open.map((a, j) => a.distanceTo(closed[j]!)), far = Math.max(...swept)
+    const rows: string[] = []
+    for (let n = dips - 1; n <= shut + 1; n++) {
+      const e = new THREE.Vector3(), V = verts(n)
+      let k = 0, x0 = 1e9, x1 = -1e9
+      V.forEach((q, j) => { if (swept[j]! > 0.985 * far) { e.add(q); k++; x0 = Math.min(x0, q.x + 960); x1 = Math.max(x1, q.x + 960) } })
+      e.divideScalar(k)
+      const told = one.lid(n)
+      expect(Math.hypot(e.x + 960 - told.edge.x, 540 - e.y - told.edge.y, e.z - told.edge.z)).toBeLessThan(1)
+      expect(Math.abs(Math.min(told.ends[0].x, told.ends[1].x) - x0)).toBeLessThan(4)
+      expect(Math.abs(Math.max(told.ends[0].x, told.ends[1].x) - x1)).toBeLessThan(4)
+      rows.push(`${n}: shut ${told.shut.toFixed(2)} edge (${told.edge.x.toFixed(0)},${told.edge.y.toFixed(0)}) ${told.edge.z.toFixed(0)} up`)
+    }
+    console.log(`PRINT lid, its edge runs along the page's width from ${one.lid(fling).ends[1].x.toFixed(0)} to ${one.lid(fling).ends[0].x.toFixed(0)}: ${rows.join('; ')}`)
   })
   it('no foot stands in the plate of a pillar from the stand of the slam to the shot', () => {
     const plates = [[185, 372], [577, 352], [157, 712], [563, 925], [1384, 352], [1775, 373], [1397, 722], [1802, 712]] as const
@@ -66,23 +131,35 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
       }
     }
   })
-  it('each rocket leaves the back on its beat, its nose is on its place on its contact and its own light is out before it', () => {
+  it('each rocket leaves the back on its beat, comes in on a straight line at one pace for its last frames with its light lit, and its nose is on its place on its contact; the third goes on into the floor', () => {
     const R = ROUND_ONE.rockets
     R.shots.forEach((shot, i) => {
       const lands = at(shot.lands), leaves = at(shot.leaves), pod = pointOf(one.stand(leaves), R.pod[0], R.pod[1], R.pod[2])
       const first = one.nose(i, leaves)!, last = one.nose(i, lands)!
       expect(Math.hypot(first.x - pod.x, first.y - pod.y, first.z - pod.z)).toBeLessThan(1e-9)
       expect(Math.hypot(last.x - shot.on.x, last.y - shot.on.y, last.z - (shot.on.z ?? 0))).toBeLessThan(1e-9)
-      expect(one.nose(i, lands + 1)).toBeNull()
+      expect(one.nose(i, lands - R.down - 1)).toBeNull()
+      const sink = (shot.high - (shot.on.z ?? 0)) / R.down
+      for (let n = lands - R.down + 1; n <= lands; n++) {
+        const a = one.nose(i, n - 1)!, b = one.nose(i, n)!
+        expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(R.pace, 6)
+        expect(a.z - b.z).toBeCloseTo(sink, 6)
+        expect((((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI) + 360) % 360).toBeCloseTo(shot.heading, 6)
+      }
+      for (let n = lands - R.down; n <= lands + (shot.ends?.frames ?? 0); n++) {
+        const p = one.nose(i, n)!
+        expect(one.fire(n).filter((x) => x.kind === 'glow' && Math.hypot(x.at.x - p.x, x.at.y - p.y, x.at.z - p.z) < 1e-6).length).toBe(1)
+        expect(one.fire(n).filter((x) => x.kind === 'bar').length).toBeGreaterThanOrEqual(5)
+      }
+      const end = lands + (shot.ends?.frames ?? 0)
+      if (shot.ends) { const p = one.nose(i, end)!; expect(Math.hypot(p.x - shot.ends.x, p.y - shot.ends.y, p.z)).toBeLessThan(1e-9); for (let n = lands + 1; n <= end; n++) expect(one.nose(i, n)!.z).toBeLessThan(one.nose(i, n - 1)!.z) }
+      expect(one.nose(i, end + 1)).toBeNull()
       const rows: string[] = []
-      for (let n = lands - 3; n <= lands; n++) { const p = one.nose(i, n)!; rows.push(`${n}: (${p.x.toFixed(0)},${p.y.toFixed(0)}) ${p.z.toFixed(0)} up`) }
-      console.log(`PRINT rocket ${i + 1}, contact ${lands}: ${rows.join('; ')}; none after`)
-      const lit = (n: number): number => { const p = one.nose(i, n)!; return one.fire(n).filter((x) => x.kind === 'glow' && Math.hypot(x.at.x - p.x, x.at.y - p.y, x.at.z - p.z) < 1e-6).length }
-      expect(lit(lands - R.dark - 1)).toBe(1)
-      for (let n = lands - R.dark; n <= lands; n++) expect(lit(n)).toBe(0)
+      for (const n of [lands - R.down, lands - 2, lands - 1, lands, ...(shot.ends ? [end] : [])]) { const p = one.nose(i, n)!; rows.push(`${n}: (${p.x.toFixed(0)},${p.y.toFixed(0)}) ${p.z.toFixed(0)} up`) }
+      console.log(`PRINT rocket ${i + 1}, leaves ${leaves} from (${pod.x.toFixed(0)},${pod.y.toFixed(0)}) ${pod.z.toFixed(0)} up, contact ${lands}: ${rows.join('; ')}; none after ${end}`)
     })
     for (let n = at('9.1'); n < at(R.shots[0]!.leaves); n++) expect(one.fire(n).length).toBe(0)
-    for (let n = at(R.shots[2]!.lands) + 1; n <= at('13.1'); n++) expect(one.fire(n).length).toBe(0)
+    for (let n = at(R.shots[2]!.lands) + R.shots[2]!.ends!.frames + 1; n <= at('13.1'); n++) expect(one.fire(n).length).toBe(0)
     for (let n = at('9.1'); n <= at('13.1'); n++) expect(one.fire(n).filter((x) => x.kind === 'ring' || x.kind === 'ball').length).toBe(0)
   })
   it('it walks down the line of the cannon, turns onto it in steps with the hatch shut, then the cannon comes up', () => {
@@ -102,7 +179,7 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
   })
   it('the lamps of the legs and the eye rise through the wait and are at rest from the strike', () => {
     const lamp = (n: number): number => one.stance(n).states!.lamps![0]!
-    expect(lamp(at(S.rises))).toBeCloseTo(1, 2)
+    expect(lamp(at(S.tells))).toBeCloseTo(1, 2)
     expect(lamp(hit - 1)).toBeGreaterThan(lamp(hit - 30))
     expect(lamp(hit)).toBeCloseTo(ROUND_ONE.tell.lamps, 1)
     expect(lamp(hit + 1)).toBe(1)
@@ -186,6 +263,117 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     hullPart.pose!(o, back[0]!, ctx)
     expect(calls).toEqual([1234])
     hullPart.drop?.(o); firePart.drop?.(fl)
+  })
+})
+
+describe('the beating, round one: the machine of bars 13 to 20', () => {
+  const one = roundOne(), C = ROUND_ONE.cannon, P = ROUND_ONE.second, W = ROUND_ONE.swipe, A = ROUND_ONE.after, hit = at(P.lands), cut = at(W.cuts)
+  const f = figure()
+  const footAt = (n: number, name = 'foot.1'): ReturnType<typeof boxOf> => {
+    f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0)
+    one.pose(n, f.m as never)
+    f.room.updateMatrixWorld(true)
+    return boxOf(f.look.object.getObjectByName(name)!)
+  }
+  const deg = (n: number): number => (((one.stand(n).heading * 180) / Math.PI) % 360 + 360) % 360
+  const pace = (n: number): number => { const a = one.stand(n - 1), b = one.stand(n); return Math.hypot(b.x - a.x, b.y - a.y) }
+  const swipes = { x: W.stand.x, y: W.stand.y, heading: (W.heading * Math.PI) / 180 }
+  it('the cannon stays out on the stand of the shot through the pin, folds on its beats and gives no mouth after', () => {
+    const T = ROUND_ONE.turn
+    for (let n = at(C.fires) + 30; n <= at(C.folds[0]); n += 5) { const s = one.stance(n); expect(s.turret).toBe(1); expect(Math.hypot(s.x - T.to.x, s.y - T.to.y)).toBeLessThan(1e-6); expect(one.muzzle(n - 1)).not.toBeNull() }
+    expect(one.stance(at(C.folds[0]) + 5).turret!).toBeLessThan(1)
+    for (let n = at(C.folds[1]); n <= at('21.1'); n += 9) { expect(one.stance(n).turret).toBe(0); expect(one.stance(n).big).toBeNull(); expect(one.muzzle(n)).toBeNull() }
+  })
+  it('it turns in steps and walks to its second stand, there before the stamp, never faster than 6 a frame', () => {
+    const end = one.stand(at(P.walks[1]) + 1)
+    expect(Math.hypot(end.x - P.stand.x, end.y - P.stand.y)).toBeLessThan(1e-6)
+    expect(deg(at(P.until))).toBeCloseTo(P.heading, 1)
+    let still = 0, fastest = 0
+    for (let n = at(P.from); n < at(P.until); n++) if (one.stand(n + 1).heading === one.stand(n).heading) still++
+    expect(still).toBeGreaterThanOrEqual(P.steps - 1)
+    for (let n = at(P.walks[0]) + 1; n <= at(P.walks[1]); n++) fastest = Math.max(fastest, pace(n))
+    console.log(`PRINT second stand (${P.stand.x},${P.stand.y}) heading ${P.heading}: fastest ${fastest.toFixed(2)} a frame`)
+    expect(fastest).toBeLessThan(6)
+    for (let n = at(P.walks[1]) + 2; n < at(W.walks[0]); n++) expect(pace(n)).toBe(0)
+  })
+  it('one forefoot is lifted and comes down on the beat of the stamp; then it rises, hangs at its top no longer than the table says, and its sole is down on the beat of the slam', () => {
+    expect(footAt(at(P.stamps[1])).low).toBeGreaterThan(20)
+    expect(footAt(at(P.stamps[2]) - 3).low).toBeGreaterThan(3)
+    expect(footAt(at(P.stamps[2])).low).toBeLessThan(3)
+    const rows: string[] = []
+    for (let n = hit - 3; n <= hit + 1; n++) { const b = footAt(n); rows.push(`${n}: middle (${b.x.toFixed(0)},${b.y.toFixed(0)}) underside ${b.low.toFixed(0)}`) }
+    const whole = footAt(hit), print = printOf(f.look.object.getObjectByName('foot.1')!)
+    console.log(`PRINT second slam, contact ${hit}, the ring (${P.on.x},${P.on.y}): ${rows.join('; ')}; the print on the floor: middle (${print.x.toFixed(0)},${print.y.toFixed(0)}), ${print.wide.toFixed(0)} by ${print.tall.toFixed(0)}`)
+    for (let n = at(P.stamps[2]); n <= at(P.rises); n += 4) expect(footAt(n).low).toBeLessThan(3)
+    const top = hit - 2 - P.hangs + 1
+    for (let n = at(P.rises) + 3; n <= top; n++) expect(footAt(n).low).toBeGreaterThan(footAt(n - 1).low)
+    expect(stillAtTop((n) => footAt(n).low, at(P.rises), hit)).toBeLessThanOrEqual(P.hangs)
+    expect(footAt(hit - 2).low).toBeGreaterThan(100)
+    expect(footAt(hit - 1).low).toBeGreaterThan(60)
+    expect(whole.low).toBeLessThan(3)
+    expect(Math.hypot(print.x - P.on.x, print.y - P.on.y)).toBeLessThan(10)
+    for (const n of [at('16.4'), hit - 1, hit, hit + 1, hit + 20]) for (const name of ['foot.0', 'foot.2', 'foot.3']) expect(footAt(n, name).low).toBeLessThan(3)
+  })
+  it('it walks to the stand of the swipe and is seen walking: it moves on every frame of the walk and its feet are set by its end', () => {
+    for (let n = at(W.walks[0]) + 2; n < at(W.walks[1]) - 1; n++) expect(pace(n)).toBeGreaterThan(0.05)
+    let fastest = 0
+    for (let n = at(W.walks[0]) + 1; n <= at(W.walks[1]); n++) fastest = Math.max(fastest, pace(n))
+    console.log(`PRINT walk to the swipe: fastest ${fastest.toFixed(2)} a frame, stand (${swipes.x.toFixed(0)},${swipes.y.toFixed(0)}) heading ${((swipes.heading * 180) / Math.PI).toFixed(1)}`)
+    expect(fastest).toBeLessThan(6.5)
+    for (let n = at(W.walks[1]) + 1; n <= cut + 14; n++) { const s = one.stand(n); expect(Math.hypot(s.x - swipes.x, s.y - swipes.y)).toBeLessThan(1e-6); expect(s.heading).toBeCloseTo(swipes.heading, 9) }
+  })
+  it('the left foreleg is wound in three notches, each within four frames of its beat, held, and its foot is over his place on the beat of the cut', () => {
+    const high = (n: number): number => footAt(n, 'foot.0').low
+    expect(high(at(W.notches[0]!) - 1)).toBeLessThan(20)
+    let last = high(at(W.notches[0]!) - 1)
+    for (let i = 0; i < W.notches.length; i++) {
+      const b = at(W.notches[i]!), next = i + 1 < W.notches.length ? at(W.notches[i + 1]!) : cut - 6
+      expect(high(b + W.over)).toBeGreaterThan(last + 10)
+      for (let n = b + W.over; n < next; n += 3) expect(high(n)).toBeCloseTo(high(b + W.over), 6)
+      last = high(b + W.over)
+    }
+    const on = footAt(cut, 'foot.0')
+    console.log(`PRINT swipe, cut ${cut}: wound ${last.toFixed(0)} up; foot on the cut (${on.x.toFixed(0)},${on.y.toFixed(0)}) underside ${on.low.toFixed(0)}`)
+    expect(Math.hypot(on.x - W.on.x, on.y - W.on.y)).toBeLessThan(12)
+    expect(Math.abs((on.low + on.top) / 2 - MEETS.swipe.high)).toBeLessThan(15)
+    for (const name of ['foot.1', 'foot.2', 'foot.3']) expect(footAt(cut, name).low).toBeLessThan(20)
+  })
+  it('where it rests between its moves all four feet are on the floor', () => {
+    for (const n of [at(C.folds[0]), at(P.walks[1]) + 2, at(P.lands) + 20, at(W.walks[1]) + 2, at(W.notches[0]!) - 1]) for (const name of ['foot.0', 'foot.1', 'foot.2', 'foot.3']) expect(footAt(n, name).low).toBeLessThan(3)
+  })
+  it('no foot stands in the plate of a pillar from the fold to the bar line', () => {
+    const plates = [[185, 372], [577, 352], [157, 712], [563, 925], [1384, 352], [1775, 373], [1397, 722], [1802, 712]] as const
+    const w = new THREE.Vector3()
+    for (let n = at(C.folds[0]); n <= at('21.1'); n += 3) {
+      footAt(n)
+      for (const name of ['foot.0', 'foot.1', 'foot.2', 'foot.3']) {
+        f.look.object.getObjectByName(name)!.getWorldPosition(w)
+        for (const [px, py] of plates) expect(Math.max(Math.abs(w.x + 960 - px), Math.abs(540 - w.y - py))).toBeGreaterThan(38 + 20)
+      }
+    }
+  })
+  it('after the cut it walks to where the carried bars have it on their first frame', () => {
+    const s = one.stand(at(A.walks[1]))
+    expect(Math.hypot(s.x - A.to.x, s.y - A.to.y)).toBeLessThan(0.05)
+    expect(deg(at(A.walks[1]))).toBeCloseTo(A.heading, 1)
+    expect(pace(at(A.walks[0]) - 1)).toBe(0)
+  })
+  it('with a tell handed in it lifts no lamp of its own: the forelegs are told through each wait of a slam and the left foreleg through the notches', () => {
+    const calls: { kind: string; legs: readonly number[]; n: number; from: number | readonly number[]; contact: number }[] = []
+    const tell: Tell = {
+      told: (s, legs, n, from, contact) => { calls.push({ kind: 'told', legs, n, from, contact }); return s },
+      notched: (s, legs, n, notches, contact) => { calls.push({ kind: 'notched', legs, n, from: notches, contact }); return s },
+      forelegs: [0, 1], left: [0]
+    }
+    const told = roundOne({ tell }), S = ROUND_ONE.slam
+    for (const n of [at(S.lands) - 1, hit - 1, cut - 1]) expect(told.stance(n).states!.lamps).toEqual([1, 1, 1, 1, 1])
+    expect(calls.map((c) => c.kind)).toEqual(['told', 'told', 'notched'])
+    expect(calls[0]).toMatchObject({ legs: [0, 1], from: at(S.tells), contact: at(S.lands) })
+    expect(calls[1]).toMatchObject({ legs: [0, 1], from: at(P.tells), contact: hit })
+    expect(calls[2]).toMatchObject({ legs: [0], from: W.notches.map((b) => at(b)), contact: cut })
+    expect(one.stance(hit - 1).states!.lamps![0]!).toBeGreaterThan(2)
+    expect(one.stance(cut - 1).states!.lamps![0]!).toBeGreaterThan(2)
+    expect(one.stance(cut).states!.lamps![0]!).toBe(1)
   })
 })
 

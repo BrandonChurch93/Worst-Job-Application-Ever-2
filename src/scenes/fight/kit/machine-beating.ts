@@ -4,41 +4,62 @@ import { TIMES, kick } from '../../../boss/look1/pose'
 import { setBossWounds } from '../../../boss/look1/dread'
 import type { PartMaker, RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
-import { at, ramp, since, within } from '../clock'
+import { at, ramp, since } from '../clock'
 import { atOf, type Draw, type Spot, type Where } from '../contract'
-import { HIT, HOT, HULL, OLD, ROCKET, SLAM_FOOT, act, beam, calmShare, drawWith, ease, first, mix, moved, parts as kitParts, pointOf, rearThenSlam, secondsOf, type Fire, type Flame, type Him, type Stance, type Stand } from './machine-acts'
+import { HIT, HOT, HULL, OLD, ROCKET, SLAM_FOOT, act, beam, calmShare, drawWith, ease, first, mix, moved, notchedThenSwipe, parts as kitParts, pointOf, risenThenSlam, secondsOf, type Fire, type Flame, type Him, type Stance, type Stand } from './machine-acts'
 import type { Machine, MachinePose } from './machine-stand'
-import { LAMP, machineStates } from './machine-states'
+import { LAMP, LID, machineStates, type MachineStates } from './machine-states'
 
 // The machine of the first round of the beating, for a thin cell: a cell calls `roundOne` and exports what it gives.
 // Every place and beat is in the table `ROUND_ONE`; frames come from the clock. Pixels on the page, heights over the floor, headings in degrees.
 // No burst, no dust and no light on a place where a rocket will land is drawn here.
 // The cannon fires on its beat with the look's own flash, smoke and recoil of the body and with no bar of its own: `muzzle` gives the mouth's place by frame.
-export interface Rocket { leaves: string; lands: string; on: { x: number; y: number; z?: number }; slant?: { far: number; high: number; along: readonly [number, number] } }
+// Bars 13 to 20: the cannon folds, it turns and walks to its second stand, one forefoot stamps down, the slam, the walk to the swipe's stand, the wind
+// in notches, the cut, and the walk to where the carried bars begin. A stand where it rests is one on which all four feet are on the floor: the look
+// sets each foot on a row of holds 40 apart and lifts it between two.
+// The lid of the button: `lid` gives the middle and the two ends of the straight run of its free edge by frame; its three rows are the edge's place
+// in the machine's own frame (ahead, to its left, up) as a base, a share of the cosine and a share of the sine of the lid's angle, measured on the figure.
+// The tell of a blow, handed in by the cell: the lamps of the listed legs and the eye rise through a wait and are at rest on the frame of contact.
+// Given, the round lifts no lamp of its own for a blow; not given, it lifts the greave and knee lamps of all the legs as before.
+export interface Tell {
+  told: (s: Partial<MachineStates>, legs: readonly number[], n: number, from: number, contact: number) => Partial<MachineStates>
+  notched: (s: Partial<MachineStates>, legs: readonly number[], n: number, notches: readonly number[], contact: number) => Partial<MachineStates>
+  forelegs: readonly number[]
+  left: readonly number[]
+}
+export interface Rocket { leaves: string; lands: string; on: { x: number; y: number; z?: number }; heading: number; high: number; ends?: { x: number; y: number; frames: number } }
 export interface RoundOne {
   home: { x: number; y: number; heading: number }
-  press: { dips: string; until: string; glass: string; over: number }
-  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; rises: string; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number }
+  press: { dips: string; glass: string; leans: number; steps: number; moves: number; swing: readonly number[]; lamps: number; over: number }
+  lid: { fore: readonly [number, number, number]; left: readonly [number, number, number]; high: readonly [number, number, number]; run: number }
+  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number }
   tell: { lamps: number; eye: number }
-  rockets: { pod: readonly [number, number, number]; sky: number; up: number; down: number; dark: number; long: number; shots: readonly Rocket[] }
+  rockets: { pod: readonly [number, number, number]; sky: number; up: number; down: number; pace: number; long: number; shots: readonly Rocket[] }
   turn: { to: { x: number; y: number }; heading: number; walks: readonly [string, string]; from: string; until: string; steps: number; moves: number; trod: number }
-  cannon: { opens: string; up: string; eye: number; far: number; fires: string; mouth: readonly [number, number]; kicks: readonly [number, number]; stub: number }
+  cannon: { opens: string; up: string; eye: number; far: number; fires: string; mouth: readonly [number, number]; kicks: readonly [number, number]; stub: number; folds: readonly [string, string] }
+  second: { stand: { x: number; y: number }; heading: number; walks: readonly [string, string]; from: string; until: string; steps: number; moves: number; trod: number; on: { x: number; y: number }; stamps: readonly [string, string, string]; high: number; tells: string; rises: string; hangs: number; lands: string; legs: number }
+  swipe: { stand: { x: number; y: number }; heading: number; on: { x: number; y: number }; walks: readonly [string, string]; notches: readonly string[]; over: number; cuts: string; legs: number }
+  after: { to: { x: number; y: number }; heading: number; walks: readonly [string, string] }
 }
 export const ROUND_ONE: RoundOne = {
   home: { x: 1150, y: 560, heading: 180 },
-  press: { dips: '9.2+', until: '9.3', glass: '9.3', over: 4 },
-  slam: { stand: { x: 1210, y: 555 }, on: { x: 1000, y: 612 }, heading: 130, walks: ['9.3', '9.4'], rises: '9.4', lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6 },
+  press: { dips: '9.2+', glass: '9.3', leans: 0.36, steps: 3, moves: 0.5, swing: [0.8, 1], lamps: 2.2, over: 4 },
+  lid: { fore: [9.97, 0.25, 8.99], left: [-34.86, 69.31, -1.91], high: [132.28, 1.89, 68.71], run: 69 },
+  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6 },
   tell: { lamps: 2.2, eye: 1.8 },
   rockets: {
-    pod: [-70, 0, 190], sky: 1500, up: 16, down: 12, dark: 4, long: 0.16,
+    pod: [-70, 0, 190], sky: 1500, up: 16, down: 10, pace: 40, long: 0.3,
     shots: [
-      { leaves: '11.1', lands: '11.2', on: { x: 920, y: 585, z: 150 } },
-      { leaves: '11.1e', lands: '11.3', on: { x: 920, y: 585, z: 3 }, slant: { far: 300, high: 600, along: [-205, -186] } },
-      { leaves: '11.1+', lands: '11.4', on: { x: 689, y: 399, z: 106 } }
+      { leaves: '11.1', lands: '11.2', on: { x: 920, y: 585, z: 150 }, heading: 185, high: 550 },
+      { leaves: '11.1e', lands: '11.3', on: { x: 920, y: 585, z: 20 }, heading: 210, high: 240 },
+      { leaves: '11.1+', lands: '11.4', on: { x: 788, y: 510, z: 40 }, heading: 240, high: 140, ends: { x: 731, y: 410, frames: 3 } }
     ]
   },
   turn: { to: { x: 1033, y: 507 }, heading: 198.8, walks: ['12.1', '12.2+'], from: '12.2', until: '12.3+', steps: 4, moves: 0.7, trod: 240 },
-  cannon: { opens: '12.4', up: '13.1', eye: 2, far: 700, fires: '13.1', mouth: [278.5, 128.3], kicks: [38.6, 17.5], stub: 0.02 }
+  cannon: { opens: '12.4', up: '13.1', eye: 2, far: 700, fires: '13.1', mouth: [278.5, 128.3], kicks: [38.6, 17.5], stub: 0.02, folds: ['15.3', '15.4'] },
+  second: { stand: { x: 931, y: 280 }, on: { x: 773, y: 460 }, heading: 94.5, walks: ['15.4', '16.2+'], from: '15.3+', until: '16.2', steps: 6, moves: 0.7, trod: 240, stamps: ['16.2+', '16.2a', '16.3'], high: 0.5, tells: '16.3', rises: '16.4', hangs: 8, lands: '17.1', legs: 6 },
+  swipe: { stand: { x: 1094, y: 614 }, heading: 111.8, on: { x: 1025, y: 880 }, walks: ['17.2', '18.2'], notches: ['18.2+', '18.3', '18.4'], over: 4, cuts: '20.2+', legs: 6 },
+  after: { to: { x: 916, y: 556 }, heading: 180, walks: ['20.3', '21.1'] }
 }
 
 // The parts of the machine of the new count: they ask no folder and no span, only the function whose draw was last called.
@@ -94,39 +115,59 @@ const RAD = Math.PI / 180
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 const unit = (u: number): number => Math.min(1, Math.max(0, u))
 
-export interface Beating { pose: MachinePose; stand: (n: number) => Stand; spot: Where; fire: Fire; draw: Draw; parts: Record<string, PartMaker>; stance: (n: number) => Stance; old: (n: number) => number | null; nose: (i: number, n: number) => Spot | null; muzzle: (n: number) => Spot | null }
+export interface Beating { pose: MachinePose; stand: (n: number) => Stand; spot: Where; fire: Fire; draw: Draw; parts: Record<string, PartMaker>; stance: (n: number) => Stance; old: (n: number) => number | null; nose: (i: number, n: number) => Spot | null; muzzle: (n: number) => Spot | null; lid: (n: number) => { edge: Spot; ends: readonly [Spot, Spot]; shut: number } }
 
 // `him`: where he is on a frame, for the eye; `on`: the rockets' places as numbers, which overrule the table's.
-export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x: number; y: number; z?: number } | null)[] } = {}): Beating {
+export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x: number; y: number; z?: number } | null)[]; tell?: Tell } = {}): Beating {
   const L = given.lay ?? ROUND_ONE, him = given.him
   const home: Stand = { x: L.home.x, y: L.home.y, heading: L.home.heading * RAD }
   const slams: Stand = { x: L.slam.stand.x, y: L.slam.stand.y, heading: L.slam.heading * RAD }
+  const again: Stand = { x: L.second.stand.x, y: L.second.stand.y, heading: L.second.heading * RAD }
+  const swipes: Stand = { x: L.swipe.stand.x, y: L.swipe.stand.y, heading: L.swipe.heading * RAD }
 
   const old = (n: number): number | null => {
-    const S = L.slam, k = n - 1
-    if (k < at(S.rises)) return null
-    if (k <= at(S.lands)) return rearThenSlam(k, S.rises, S.lands)
+    const S = L.slam, P = L.second, W = L.swipe
+    if (n < at(S.rises)) return null
+    if (n <= at(S.lands)) return risenThenSlam(n, S.rises, S.hangs, S.lands)
     if (n < at(S.lifts[0])) return HIT.lifted(0)
     if (n < at(S.sets[0])) return HIT.lifted(SLAM_FOOT.top * ease(ramp(n, S.lifts[0], S.lifts[1])))
     if (n < at(S.sets[1])) return OLD.rear(1 - ramp(n, S.sets[0], S.sets[1]))
-    return null
+    if (n < at(P.stamps[0])) return null
+    if (n <= at(P.stamps[2])) return OLD.rear(P.high * ease(ramp(n, P.stamps[0], P.stamps[1])) * (1 - ramp(n, P.stamps[1], P.stamps[2])))
+    return risenThenSlam(n, P.rises, P.hangs, P.lands) ?? notchedThenSwipe(n, W.notches, W.over, W.cuts)
   }
-  const turned = (n: number): number => {
-    const T = L.turn, a = at(T.from), each = (at(T.until) - a) / T.steps
+  const turned = (n: number, T: { from: string; until: string; steps: number; moves: number }): number => {
+    const a = at(T.from), each = (at(T.until) - a) / T.steps
     let t = 0
     for (let i = 0; i < T.steps; i++) t += ease(unit((n - a - i * each) / (each * T.moves))) / T.steps
     return t
   }
   const stand = (n: number): Stand & { walked: number } => {
-    const T = L.turn, p = moved({ ...home, walked: 0 }, slams, ease(ramp(n, L.slam.walks[0], L.slam.walks[1])))
+    const T = L.turn, P = L.second, p = moved({ ...home, walked: 0 }, slams, ease(ramp(n, L.slam.walks[0], L.slam.walks[1])))
     const q = moved(p, { x: T.to.x, y: T.to.y, heading: p.heading }, ease(ramp(n, T.walks[0], T.walks[1])))
-    const t = turned(n)
-    return { ...q, heading: q.heading + wrap(T.heading * RAD - q.heading) * t, walked: q.walked + T.trod * t }
+    const t = turned(n, T)
+    const r = { ...q, heading: q.heading + wrap(T.heading * RAD - q.heading) * t, walked: q.walked + T.trod * t }
+    if (n <= at(P.walks[0])) return r
+    const s = moved(r, { x: again.x, y: again.y, heading: r.heading }, ease(ramp(n, P.walks[0], P.walks[1])))
+    const u = turned(n, P)
+    const v = { ...s, heading: s.heading + wrap(again.heading - s.heading) * u, walked: s.walked + P.trod * u }
+    const w = moved(v, swipes, ease(ramp(n, L.swipe.walks[0], L.swipe.walks[1])))
+    return moved(w, { x: L.after.to.x, y: L.after.to.y, heading: L.after.heading * RAD }, ease(ramp(n, L.after.walks[0], L.after.walks[1])))
+  }
+  const glass = (n: number): number => {
+    const Q = L.press, k = n - at(Q.glass)
+    return k < 0 ? Q.leans * turned(n, { from: Q.dips, until: Q.glass, steps: Q.steps, moves: Q.moves }) : Q.swing[Math.min(k, Q.swing.length - 1)]!
+  }
+  const lid = (n: number): { edge: Spot; ends: readonly [Spot, Spot]; shut: number } => {
+    const D = L.lid, p = stand(n), shut = glass(n), a = LID.open * (1 - shut), c = Math.cos(a), k = Math.sin(a)
+    const of = (q: readonly [number, number, number]): number => q[0] + q[1] * c + q[2] * k
+    const fore = of(D.fore), left = of(D.left), high = of(D.high)
+    return { edge: pointOf(p, fore, left, high), ends: [pointOf(p, fore - D.run, left, high), pointOf(p, fore + D.run, left, high)], shut }
   }
   const recoil = (n: number): number => kick(secondsOf(n) - secondsOf(at(L.cannon.fires)), TIMES.recoil)
   const muzzle = (n: number): Spot | null => {
     const C = L.cannon, k = recoil(n)
-    return n < at(C.up) ? null : pointOf(stand(n), C.mouth[0] - C.kicks[0] * k, 0, C.mouth[1] - C.kicks[1] * k)
+    return n < at(C.up) || n >= at(C.folds[0]) ? null : pointOf(stand(n), C.mouth[0] - C.kicks[0] * k, 0, C.mouth[1] - C.kicks[1] * k)
   }
   const blast = (n: number, p: Stand): Stance['big'] => {
     const C = L.cannon, tell = beam(n, p, pointOf(p, C.far, 0, 0), false)
@@ -136,23 +177,31 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
   }
   const stance = (n: number): Stance => {
     const p = stand(n), o = old(n), he = him?.(n) ?? null
-    const waits = n <= at(L.slam.lands) ? ease(ramp(n, L.slam.rises, L.slam.lands)) : 0
-    const up = ease(ramp(n, L.cannon.opens, L.cannon.up))
+    const S = L.slam, P = L.second, W = L.swipe, C = L.cannon, Q = L.press, tell = given.tell, shuts = at(Q.glass) + Q.swing.length - 1
+    const waits = tell ? 0 : n <= at(S.lands) ? ease(ramp(n, S.tells, S.lands)) : n <= at(P.lands) ? ease(ramp(n, P.tells, P.lands)) : n < at(W.cuts) ? ease(ramp(n, W.notches[0]!, W.notches[W.notches.length - 1]!)) : 0
+    const up = ease(ramp(n, C.opens, C.up)) * (1 - ease(ramp(n, C.folds[0], C.folds[1])))
     const lamp = mix(1, L.tell.lamps, waits)
     const lamps = [1, 1, 1, 1, 1]
     lamps[LAMP.greaves] = lamp
     lamps[LAMP.knees] = lamp
+    lamps[LAMP.hull] = mix(1, Q.lamps, ease(ramp(n, Q.dips, Q.glass)) * (1 - unit((n - shuts) / Q.over)))
+    const calm = o === null ? null : n < at(P.stamps[0]) ? calmShare(o, OLD.rear(0), Infinity, S.legs) : n < at(W.notches[0]!) ? calmShare(o, OLD.rear(0), OLD.slam(1), P.legs) : calmShare(o, OLD.swipe(0), OLD.swipe(1), W.legs)
+    const plain: Partial<MachineStates> = {
+      lamps, eye: Math.max(mix(1, L.tell.eye, waits), mix(1, C.eye, up)),
+      glass: glass(n),
+      press: n < at(Q.dips) ? 0 : Math.min(1, (since(n, Q.dips) + 1) / 3) * (1 - unit((n - shuts) / Q.over))
+    }
+    const states = !tell ? plain
+      : n <= at(S.lands) ? tell.told(plain, tell.forelegs, n, at(S.tells), at(S.lands))
+      : n <= at(P.lands) ? tell.told(plain, tell.forelegs, n, at(P.tells), at(P.lands))
+      : tell.notched(plain, tell.left, n, W.notches.map((b) => at(b)), at(W.cuts))
     return {
       ...p, old: first(o),
-      ...(o !== null ? { calm: calmShare(o, OLD.rear(0), Infinity, L.slam.legs) } : {}),
+      ...(calm !== null ? { calm } : {}),
       ...(he ? { him: { x: he.x, y: he.y } } : {}),
       turret: up,
       big: up > 0 ? blast(n, p) : null,
-      states: {
-        lamps, eye: Math.max(mix(1, L.tell.eye, waits), mix(1, L.cannon.eye, up)),
-        glass: unit(since(n, L.press.glass) / L.press.over),
-        press: within(n, L.press.dips, L.press.until) ? Math.min(1, since(n, L.press.dips) / 3) * (1 - ramp(n, L.press.dips, L.press.until)) : 0
-      }
+      states
     }
   }
 
@@ -161,31 +210,31 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     return { x: to.x, y: to.y, z: to.z ?? 0 }
   }
   const pod = (n: number): Spot => pointOf(stand(n), L.rockets.pod[0], L.rockets.pod[1], L.rockets.pod[2])
-  const flown = (i: number, n: number): { p: (back: number) => Spot; lit: boolean } | null => {
+  const flown = (i: number, n: number): ((back: number) => Spot) | null => {
     const R = L.rockets, shot = R.shots[i]!, leaves = at(shot.leaves), lands = at(shot.lands)
     if (n >= leaves && n < leaves + R.up) {
       const from = pod(leaves)
-      return { p: (back) => { const u = Math.max(0, (n - leaves) / R.up - back); return { x: from.x, y: from.y, z: mix(from.z, R.sky, u * u) } }, lit: true }
+      return (back) => { const u = Math.max(0, (n - leaves) / R.up - back); return { x: from.x, y: from.y, z: mix(from.z, R.sky, u * u) } }
     }
-    if (n <= lands - R.down || n > lands) return null
-    const to = target(i)
-    if (shot.slant) {
-      const S = shot.slant, far = Math.hypot(S.along[0], S.along[1]) || 1, dx = S.along[0] / far, dy = S.along[1] / far
-      return { p: (back) => { const u = Math.max(0, (n - (lands - R.down)) / R.down - back), w = 1 - u; return { x: to.x - dx * S.far * w, y: to.y - dy * S.far * w, z: to.z + S.high * w * w } }, lit: n < lands - R.dark }
+    const to = target(i), E = shot.ends
+    if (n < lands - R.down || n > lands + (E?.frames ?? 0)) return null
+    const dx = Math.cos(shot.heading * RAD), dy = Math.sin(shot.heading * RAD)
+    return (back) => {
+      const t = n - lands - back * R.down
+      if (E && t > 0) { const w = t / E.frames; return { x: to.x + (E.x - to.x) * w, y: to.y + (E.y - to.y) * w, z: to.z * (1 - w) } }
+      return { x: to.x + dx * R.pace * t, y: to.y + dy * R.pace * t, z: to.z - ((shot.high - to.z) * t) / R.down }
     }
-    return { p: (back) => { const u = Math.max(0, (n - (lands - R.down)) / R.down - back); return { x: to.x, y: to.y, z: mix(R.sky, to.z, u) } }, lit: n < lands - R.dark }
   }
-  const nose = (i: number, n: number): Spot | null => flown(i, n)?.p(0) ?? null
+  const nose = (i: number, n: number): Spot | null => flown(i, n)?.(0) ?? null
   const fire: Fire = (n) => {
     const out: Flame[] = [], R = L.rockets
     for (let i = 0; i < R.shots.length; i++) {
-      const f = flown(i, n)
-      if (!f) continue
+      const p = flown(i, n)
+      if (!p) continue
       const k = R.long / 0.2
-      for (const [a, b, wide, power] of ROCKET.tail) out.push({ kind: 'bar', from: f.p(b * k), to: f.p(a * k), wide, colour: HOT, k: power })
-      out.push({ kind: 'bar', from: f.p(ROCKET.body * k), to: f.p(0), wide: ROCKET.wide, colour: ROCKET.dark, k: 1 })
-      out.push({ kind: 'puff', at: f.p(0), r: ROCKET.nose, colour: HOT, k: 1, add: true })
-      if (f.lit) out.push({ kind: 'glow', at: f.p(0), colour: HOT, power: 0.6, reach: 500 })
+      for (const [a, b, wide, power] of ROCKET.tail) out.push({ kind: 'bar', from: p(b * k), to: p(a * k), wide, colour: HOT, k: power })
+      out.push({ kind: 'bar', from: p(ROCKET.body * k), to: p(0), wide: ROCKET.wide, colour: ROCKET.dark, k: 1 })
+      out.push({ kind: 'puff', at: p(0), r: ROCKET.nose, colour: HOT, k: 1, add: true }, { kind: 'glow', at: p(0), colour: HOT, power: 0.6, reach: 500 })
     }
     return out
   }
@@ -195,6 +244,6 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     pose, parts,
     stand: (n) => { const s = stand(n); return { x: s.x, y: s.y, heading: s.heading } },
     spot: (a) => { const s = stand(a.n); return { x: s.x, y: s.y, z: HULL.z } },
-    fire, draw, stance, old, nose, muzzle
+    fire, draw, stance, old, nose, muzzle, lid
   }
 }
