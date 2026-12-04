@@ -91,7 +91,7 @@ const JACKPOT = {
   // Each step gives its own coins once, few, flung outward and falling away (ruling T64 c): none keeps coming, so that no cloud stands before HQ.
   lobby: { burst: 8, flow: 0, way: { x: 0, y: 0.085, z: 0 }, up: 0.2, spread: 0.28 },
   // A floor's coins are seen `life` frames and are gone: with a floor every four frames no more than two floors' coins are in the air, so the
-  // tower's face is seen through them on every frame (the sheet critic, 4:54 AM MT, December 4: "from 956 all coins are one cloud").
+  // tower's face is seen through them on every frame (the sheet critic, 4:54 AM MT, December 4: "all coins are one cloud over the tower's face").
   // They are flung OUTWARD AND DOWN, never up across the floors above (ruling T79 c).
   floor: { burst: 9, flow: 0, way: { x: 0, y: 0.075, z: -0.06 }, up: 0.04, spread: 0.24, fan: 0.2, life: 8 },
   // THE RISING LADDER (ruling T66 c): every step is a blow, each larger than the one before it and the roof's the largest: step k (0 the lobby, 4
