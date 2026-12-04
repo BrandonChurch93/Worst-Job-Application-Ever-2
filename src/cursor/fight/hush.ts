@@ -1,12 +1,14 @@
-import { POSES } from '../stand/rig'
+import { POSES, type StandPose } from '../stand/rig'
 import { LAID, figAt, type FigKey } from './figure'
 import { beat } from './plain'
 import { PLACES } from './places'
 
-// Running bars 42 to 45. HU-01: he comes down into the crater of his own power-up, strikes its far lip and tumbles on to the line; he lies. HU-03: the fist on 44.1+, the knee on 44.2. HU-04: he stands over 44.3 and 44.4. HU-05: his hands are together on 45.1 and stay so to the border.
+// Running bars 42 to 45. HU-01: he comes down into the crater of his own power-up, strikes its far lip and tumbles on to the line; he lies. HU-03: the fist on 44.1+, the knee on 44.2. HU-04: he stands over 44.3 and 44.4. HU-05: his arms swing out wide on 44.4+ and his hands come together on the beat of 45.1 and stay so to the border.
 const C = PLACES.waking
 const REST = PLACES.rest
 const TURN = Math.PI * 2
+
+const WIDE: StandPose = { ...POSES.ready, hip: [0, 32], hands: [[-50, 42, 5], [54, 44, 5]], stretch: 1.03 }
 
 export const HUSH: readonly FigKey[] = [
   { b: beat(42, 1), pose: POSES.spent, x: C[0] - 5, y: C[1] - 57, h: 160, turn: 1.9 },
@@ -17,7 +19,8 @@ export const HUSH: readonly FigKey[] = [
   { b: beat(44, 2), pose: POSES.knees, x: REST[0], y: REST[1], h: 0, turn: TURN, ease: 'in' },
   { b: beat(44, 3), pose: POSES.knees, x: REST[0], y: REST[1], h: 0, turn: TURN },
   { b: beat(44, 4), pose: POSES.ready, x: REST[0], y: REST[1], h: 0, turn: TURN },
-  { b: beat(45, 1), pose: POSES.charge0, x: REST[0], y: REST[1], h: 0, turn: TURN },
+  { b: beat(44, 4.6), pose: WIDE, x: REST[0], y: REST[1], h: 0, turn: TURN, ease: 'out' },
+  { b: beat(45, 1), pose: POSES.charge0, x: REST[0], y: REST[1], h: 0, turn: TURN, ease: 'in' },
   { b: beat(46, 1), pose: POSES.charge1, x: REST[0], y: REST[1], h: 0, turn: TURN, ease: 'lin' }
 ]
 
