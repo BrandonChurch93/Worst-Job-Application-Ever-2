@@ -1,4 +1,4 @@
-// FIGHT SCENE, THE BLAST: the beams layer of bars 46 to 49 of the plan of 53 bars (planner A's rows of December 4), as ONE function of the
+// FIGHT SCENE, THE BLAST: the beams layer of bars 46 to 49 of the plan of 53 bars (the plan's rows), as ONE function of the
 // finish helper's for the thin cell that wiring writes in the new sequence's folder. The cell calls beamsOfBlast and nothing else.
 // SCRATCH, UNREAD: behind its switch, off. Tested, not drawn. Every look is one the film already has (the band of bars 46 and 52, the ball, the
 // dome, the white, the sparks); only the places, the sizes and the times are new. No braid: the machine's one band goes twice as thick.
@@ -18,13 +18,19 @@ export interface Clock { at: (place: string) => number; fps: number }
 export interface Who { palms?: Place | null; heels?: Place | null; bores?: Place | null; hull?: Place | null; it?: Place | null; pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null }
 
 export const BLAST = { on: false }
-// THE WHITE OF THE HIT (49.2). `late`: contact is seen this many frames before any white (planner A's row). As it stands the white is the
-// small flash of the film's hit that wins (three pictures at the place of contact). `giant` (off; the lead's word is asked, since at wide 2
-// the button's cap and word are hidden): the white is `wide` times the picture's half height on its fullest picture and stands `pictures`
-// frames. The director's first numbers: wide 2, 14 pictures; planner A's second way: wide 1.
+// THE WHITE OF THE HIT (49.2). `late`: contact is seen this many frames before any white (the plan's row). As it stands the white is the
+// small flash of the film's hit that wins (three pictures at the place of contact). `giant` (off; a trial, since at wide 2 the white hides the button's cap and word while it stands): the white is `wide` times the picture's half height on its fullest picture and stands `pictures`
+// frames. The two ways of the trial are WAYS, below.
+// THE TRIAL'S BOUNDS, kept here: never more than MOST pictures, whatever number is set; at the hit of 49.2
+// only; nothing of this file is drawn from 50.1 on, so the carried bars, the button left on the ground and the walk are the same lists
+// with the switch on and off.
 export const WHITE = { giant: false, wide: 2, pictures: 14, late: 4 }
-// HIS BEAM FROM THE HIT ON: `times` the band of the carried bars (half width of its light 110, of its core 26). The director's stills are
-// asked at 4 and at 5; 4 until they are judged (PICKED).
+export const MOST = 14
+// THE TWO WAYS, for one strip side by side: the giant white, and the smaller white of about a tenth of the picture. The smaller's width is
+// PICKED from two measures of the white's share of the picture (about a fifth at wide 1, about a half at wide 2): the share goes with the
+// square of the width. Both stand the same pictures, so only the size differs between them.
+export const WAYS = { giant: { giant: true, wide: 2, pictures: 14, late: 4 }, smaller: { giant: true, wide: 0.7, pictures: 14, late: 4 } } as const
+// HIS BEAM FROM THE HIT ON: `times` the band of the carried bars (half width of its light 110, of its core 26). Stills are asked at 4 and at 5; 4 until they are judged (PICKED).
 export const THICK = { times: 4 }
 
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
@@ -38,7 +44,7 @@ const drawnOut = (keys: readonly number[], i: number, count: number): number => 
 const between = (a: Place, b: Place, k: number): Place => ({ x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), z: mix(a.z, b.z, k) })
 const apart = (a: Place, b: Place): number => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
 
-// THE STAND-INS, from planner A's rows as mended at 1:16 PM MT, December 4 (his places are today's keys and the rows' NEW ones; the machine's
+// THE STAND-INS, from the plan's rows of bars 42 to 53 (his places are today's keys and the rows' NEW ones; the machine's
 // are the rows'; SINK is PICKED): where each is ON a place of the music, straight between. He fires in his crater, is driven back on his heels
 // from 46.4 to his stand on 47.3+, leaves the ground there on 49.1, is highest on the hit of 49.2, and hangs from 49.4 where the carried bars
 // begin with him (MEASURED on acting's keys). The machine stands on the middle slab, goes down through it on 48.4+ and is driven up the room
@@ -62,7 +68,7 @@ function along(keys: readonly Key[], n: number, at: (place: string) => number): 
 // THE BAND. Before the hit both beams are the band of bar 46: a white core `core` px in half width in a light `light` cores wide, `k` strong.
 // On each hit of bar 46 (the clock's map of the track: 46.1, 46.1+, 46.3+, 46.4, 46.4+) within `up` frames and gone again over `down`:
 // the ball `more` larger, jolted `kick` of the way toward him, the bands `wide` wider and stronger. The machine's band is TWICE as thick from
-// 46.3+ (the director's ruling of 1:08 PM MT, December 4: no braid); his is doubled on 49.1+ (planner A's row); each within JOLT frames.
+// 46.3+ (one band, no braid); his is doubled on 49.1+ (the plan's row); each within JOLT frames.
 const BAND = { core: 14, light: 2.2, k: 0.4, run: 0.5, hits: ['46.1', '46.1+', '46.3+', '46.4', '46.4+'], up: 2, down: 16, more: 0.5, kick: 0.05, wide: 0.35, twice: 2 } as const
 // The band of the carried bars (the finish cell's SHEATH), which bar 50 begins with, flared by its first break: the join.
 const CARRIED = { half: 110, core: 26, k: 0.55, flare: { wider: 0.35, stronger: 0.6 }, open: 0.55, head: 22, deep: 0.4 } as const
@@ -191,7 +197,7 @@ export function beamsOfBlast(n: number, clock: Clock, who: Who = {}, on: boolean
     const strike = between(palms, hull, Math.max(0, 1 - FLASH.back / room))
     const scale = seen(strike)
     const picture = Math.floor(since('49.2') - white.late + 1e-6)
-    const pictures = white.giant ? white.pictures : FLASH.seen.length
+    const pictures = white.giant ? Math.min(MOST, white.pictures) : FLASH.seen.length
     if (picture >= 0 && picture < pictures) {
       // The giant white keeps the small flash's own rise and fall, drawn out over its pictures, and no upper bound but its own number.
       const full = Math.max(...FLASH.seen)

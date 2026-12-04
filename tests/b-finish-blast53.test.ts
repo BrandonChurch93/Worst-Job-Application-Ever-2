@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLAST, beamsOfBlast, THICK, WHITE, type Clock } from '../src/scenes/fight/kit/blast53'
+import { BLAST, beamsOfBlast, MOST, THICK, WAYS, WHITE, type Clock } from '../src/scenes/fight/kit/blast53'
 
 // A clock of the test's own, shaped as the clock of 53 bars is: bar 46 begins on scene frame 4686, a beat is 28.575 frames, 60 a second.
 // The cell that calls the function hands in the true clock; here only the order and the spacing of the places matter.
@@ -100,5 +100,29 @@ describe('the beams of bars 46 to 49 under the clock of 53 bars (the finish help
     expect([list[ITS + 1], list[ITS + 2], list[ITS + 3]]).toEqual([1000, 560, 120])
     expect(list[LAMPS]).toBeCloseTo(0.25, 6)
     expect(v(at('49.1'), { palms, bores })[LAMPS]).toBe(1)
+  })
+  it('keeps the giant white inside its bounds: never more than fourteen pictures, at the hit only, and nothing from bar 50 to past the walk', () => {
+    expect(MOST).toBe(14)
+    const giant = { giant: true, wide: 2, pictures: 40, late: 4 }
+    let white = 0
+    for (let n = at('46.1'); n < at('50.1'); n++) {
+      const big = v(n, {}, giant)[WHITE_AT + 4]!, small = v(n)[WHITE_AT + 4]!
+      // Before the hit and after its pictures the two lists are one and the same.
+      if (n < at('49.2') + 4 || n >= at('49.2') + 4 + MOST) expect(v(n, {}, giant)).toEqual(v(n))
+      else { white++; expect(big).toBeGreaterThan(small) }
+    }
+    expect(white).toBe(MOST)
+    // The two ways of the strip differ in the white's size alone, on the same pictures.
+    for (let n = at('49.2') + 4; n < at('49.2') + 4 + MOST; n++) {
+      const g = v(n, {}, WAYS.giant), w = v(n, {}, WAYS.smaller)
+      expect(w[WHITE_AT + 4]!).toBeLessThan(g[WHITE_AT + 4]!)
+      expect(w[WHITE_AT + 5]).toBe(g[WHITE_AT + 5])
+      expect(w.filter((x, i) => i !== WHITE_AT + 4)).toEqual(g.filter((x, i) => i !== WHITE_AT + 4))
+    }
+    // From the bar line of 50 on (the carried bars, the button on the ground, the walk) the function gives nothing, switch on or off.
+    for (let n = at('50.1'); n <= at('50.1') + 2400; n++) {
+      expect(beamsOfBlast(n, clock, {}, true, giant)).toBeNull()
+      expect(beamsOfBlast(n, clock, {}, true)).toBeNull()
+    }
   })
 })
