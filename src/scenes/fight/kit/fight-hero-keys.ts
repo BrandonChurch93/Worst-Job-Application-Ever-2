@@ -34,6 +34,13 @@ const GLASS: Seat = BODY.button
 const FRONT: Seat = [BODY.lip, 0, BODY.deck]
 // On the glass he stands at its rear end when he takes the cannon: pixels from the glass's middle toward the machine's rear (the glass is 190 long).
 const REAR = 75
+// The heave of the cannon (32.3) and the three wrenches after it (32.4, 32.4e, 32.4+): each a step higher and farther back than the one before.
+const HEAVE: readonly Partial<StandPose>[] = [
+  { hip: [-12, 30], lean: 0.6, hands: [[6, 78, 10], [14, 70, 12]], feet: [[-26, 0], [30, 0]], stretch: 1.08, strain: 1, tremble: 0.5 },
+  { hip: [-14, 31], lean: 0.68, hands: [[-4, 83, 10], [4, 75, 12]], feet: [[-26, 0], [30, 0]], stretch: 1.08, strain: 1, tremble: 1 },
+  { hip: [-15, 31], lean: 0.75, hands: [[-10, 86, 10], [-2, 78, 12]], feet: [[-26, 0], [30, 0]], stretch: 1.08, strain: 1, tremble: 1 },
+  { hip: [-16, 31], lean: 0.82, hands: [[-16, 88, 10], [-8, 80, 12]], feet: [[-26, 0], [30, 0]], stretch: 1.08, strain: 1, tremble: 1 }
+]
 
 // What leaves his hand: the frame it leaves the palm, the place of the clock it lands on, which hand's side, and the point it lands on.
 interface Shot { leaves: number; lands: number; to: V3 }
@@ -200,17 +207,27 @@ function s4(k: Laid): void {
   const sw = { x: last[0] - 40, y: last[1], lift: last[2] + 40 }
   k.put('27.3', 'fly', sw.x, sw.y, sw.lift, 1, 'in')
   hit('27.3', 'taken', [sw.x + 40, sw.y, sw.lift + 40])
-  k.put(['27.3', 2], 'splat', sw.x - 30, sw.y, sw.lift, 1, 'line', {}, 0.25)
-  // THE FLIGHT (order 5 line Z): half a beat from the swat to the glass, seen: he goes over in a low arc, flat, arms and legs trailing, and turns
-  // once and a quarter on the way, so that he comes to the glass back first.
-  k.put(['27.3', 8], 'rag', (sw.x - 30 + 372) / 2 + 10, (sw.y + WAKE.y + 4) / 2, (sw.lift + 38) / 2 + 34, 1, 'line', { hands: [[-46, 40, 4], [40, 44, 4]], feet: [[-30, 10], [30, 8]] }, 0.75)
-  // 27.3+ he goes through the jagged glass left standing at the foot of the LEFT pane (the wall on page x 372) and comes down at the lip of his crater.
-  k.put('27.3+', 'splat', 372, WAKE.y + 4, 38, 1, 'line', {}, 1.25)
+  // THE FLIGHT (orders 5 line Z and 8 point 6: it was not seen). Half a beat from the swat to the glass. These keys are laid by the MIDDLE of his body,
+  // which goes from the swat to the pane at one even speed in a low arc (it stood still for six frames while he spun, and his point went under the
+  // floor after the glass: MEASURED on the keys of pass 4). He does not spin: the blow folds him and he is flung back first, hips leading, his point
+  // and his arms and legs streaming behind him toward the machine; he sinks a little head-down on the way.
+  const off = k.feetFor('fly', 1, 'middle', [0, 0, 0]) // from the middle of his body to the place of his key, in the dive he is struck out of
+  const swat: V3 = [sw.x - off[0], sw.y - off[1], sw.lift - off[2]], pane: V3 = [372, WAKE.y + 4, 80]
+  const FLUNG: Partial<StandPose> = { hip: [0, 30], hands: [[56, 44, 4], [60, 28, 4]], grip: [0, 0], feet: [[36, 14], [42, 34]], pitch: [0.6, 0.6] }
+  const flung = (when: When, mid: V3, turn: number, e: 'line' | 'in' | 'out' = 'line', o: Partial<StandPose> = FLUNG): void => {
+    const lean = turn * Math.PI * 2, f = k.feetFor('rag', 1, 'middle', mid, { ...o, lean })
+    k.put(when, 'rag', f[0], f[1], f[2], 1, e, { ...o, lean })
+  }
+  const way27 = (u: number, bump = 22): V3 => [swat[0] + (pane[0] - swat[0]) * u, swat[1] + (pane[1] - swat[1]) * u, swat[2] + (pane[2] - swat[2]) * u + bump * 4 * u * (1 - u)]
+  const FLIGHT = 14 // frames from 27.3 to 27.3+ (the clock's eighth)
+  ;[2, 5, 8, 11].forEach((d) => flung(['27.3', d], way27(d / FLIGHT), -0.16 - 0.12 * (d / FLIGHT)))
+  // 27.3+ he goes through the jagged glass left standing at the foot of the LEFT pane (the wall on page x 372), back first, and comes down at the lip
+  // of his crater: past the glass he comes upright again as he falls, onto his knees.
+  flung('27.3+', pane, -0.28)
   hit('27.3+', 'land', [372, WAKE.y + 4, 60])
-  k.unwind(-1)
-  // Through it he still turns, low, and comes down on his side at the lip of his crater.
-  k.put(['27.3+', 5], 'rag', 350, WAKE.y + 4, 24, 1, 'line', {}, 0.55)
-  k.put(['27.3+', 10], 'slide', WAKE.x + 58, WAKE.y + 3, 0, 1, 'in', {}, 0)
+  flung(['27.3+', 3], [346, WAKE.y + 4, 58], -0.2)
+  flung(['27.3+', 6], [326, WAKE.y + 4, 44], -0.08, 'line', { ...FLUNG, hands: [[40, 50, 4], [48, 34, 4]], feet: [[24, 24], [36, 30]] })
+  k.put(['27.3+', 10], 'slide', WAKE.x + 58, WAKE.y + 3, 0, 1, 'line', {}, 0)
   k.put('28.1', 'slide', WAKE.x + 26, WAKE.y + 2, 0, 1, 'out')
   // 28.1 he slides out of the shards on one knee and one hand. WHAT IT COSTS HIM: to 28.2+ he only gets his head up and one foot under him.
   k.put(['28.1', 8], 'down', WAKE.x + 22, WAKE.y + 2, 0, 1, 'smooth')
@@ -220,7 +237,9 @@ function s4(k: Laid): void {
   const knee = on('29.1', BODY.knee), from = { x: WAKE.x + 22, y: WAKE.y + 2 }, fore29 = on('29.1', BODY.forefoot)
   // IN FRONT OF THE FORELEG (the director, 4:02 AM MT: from every near-side eye he flew behind it for about 14 frames): his whole path of bar 29
   // lies `SOUTH` floor pixels toward the lower edge of the page from the near forefoot, until he is up over the leg.
-  const SOUTH = 80, to = { x: knee[0] - 150, y: fore29[1] + SOUTH }
+  // (The knee is the boss's MEASURED joint, page (671,686), 160 up: both shots leave his hands while they are still short of it, so each flies
+  // forward and across to it, not back.)
+  const SOUTH = 80, to = { x: knee[0] - 196, y: fore29[1] + SOUTH }
   const way = (t: number, side: number): [number, number] => [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t + side * 34]
   k.put('28.3', 'fly', ...way(0.06, 0), 26, 1, 'in')
   k.put('28.3+', 'fly', ...way(0.3, 1), 34, 1, 'smooth', { lean: -1.05 })
@@ -301,9 +320,20 @@ function s4(k: Laid): void {
   k.put('32.2+', 'catchBoth', REAR, 0, 0, 1, 'line')
   hit('32.2+', 'block', on('32.2+', BODY.pivot))
   k.held(3)
-  k.put('32.3', 'heave', REAR, 0, 0, 1, 'in')
-  k.put('32.4', 'heave', REAR - 6, 0, 0, 1, 'smooth', { lean: 0.62, tremble: 1 })
-  k.put('32.4a', 'lift', REAR - 8, 0, 0, 1, 'in', { lean: 0.3 })
+  // THE HEAVE IS A MOVE OF HIS WHOLE BODY (the director's polish order 8 point 5: no heave was seen). He sinks under the pivot first, knees deep and the
+  // back bowed over his two hands at his shins; on 32.3 the legs drive straight, the back is thrown over and the hands go from his shins to over his
+  // head in seven frames, a step back with it. The pivot's torn end is in his hands from here to 32.4a: the machine's layer may ask where (`holds`).
+  k.put(['32.3', -7], 'catchBoth', REAR + 6, 0, 0, 1, 'smooth', { hip: [6, 13], lean: -0.5, hands: [[38, 24, 10], [44, 16, 12]], feet: [[-28, 0], [26, 0]], stretch: 0.9 })
+  k.put('32.3', 'heave', REAR - 6, 0, 0, 1, 'in', HEAVE[0])
+  // 32.4: four ribs hold it yet, and snap one a sixteenth. On each he wrenches it higher and farther back and holds there, shaking; on the
+  // fourth nothing holds it, and the wrench becomes the throw: over his head and away past the tail, toward page-right, his whole body after it.
+  const ribs = ['32.4', '32.4e', '32.4+'] as const
+  ribs.forEach((rib, i) => {
+    if (i > 0) k.put([ribs[i - 1]!, 4], 'heave', REAR - 6 - 4 * i, 0, 0, 1, 'hold', HEAVE[i]!)
+    k.put(rib, 'heave', REAR - 6 - 4 * (i + 1), 0, 0, 1, 'in', HEAVE[i + 1]!)
+  })
+  k.put(['32.4+', 3], 'heave', REAR - 20, 0, 0, 1, 'out', { ...HEAVE[3]!, lean: 0.9, hip: [-18, 29], hands: [[-22, 84, 10], [-14, 76, 12]] })
+  k.put('32.4a', 'heave', REAR - 6, 0, 0, 1, 'in', { hip: [10, 23], lean: -0.5, hands: [[52, 60, 10], [58, 50, 12]], grip: [0, 0], feet: [[-32, 0], [22, 0]], stretch: 1.06, strain: 1, tremble: 0 })
 }
 
 function s5(k: Laid): void {

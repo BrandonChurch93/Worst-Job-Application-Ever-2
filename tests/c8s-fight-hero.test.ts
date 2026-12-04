@@ -80,4 +80,37 @@ describe('the hero of bars 17 to 41', () => {
     expect(heroAt(at('37.4') - 1)!.lowArm).toBe(false)
     expect(heroAt(at('41.1'))!.spent).toBe(true)
   })
+
+  it('is flung from the swat of 27.3 to the glass of 27.3+ at one even speed, back first, and no part of him goes under the floor on the way down', () => {
+    const a = at('27.3'), b = at('27.3+')
+    const step = (n: number): number => heroPoints(n + 1)!.middle[0] - heroPoints(n)!.middle[0]
+    // Every frame of the flight he goes left, and no frame's step is under half or over twice the mean step: he neither stands in the air nor jumps.
+    const mean = (heroPoints(b)!.middle[0] - heroPoints(a)!.middle[0]) / (b - a)
+    expect(mean).toBeLessThan(-6)
+    for (let n = a; n < b; n++) { expect(step(n) / mean, `frame ${n}`).toBeGreaterThan(0.5); expect(step(n) / mean, `frame ${n}`).toBeLessThan(2) }
+    // His middle is on the pane's line on the beat, and he does not spin on the way: his point trails toward the machine.
+    expect(Math.abs(heroPoints(b)!.middle[0] - 372)).toBeLessThan(1)
+    for (let n = a; n <= b; n++) expect(heroPoints(n)!.head[0], `frame ${n}`).toBeGreaterThan(heroPoints(n)!.middle[0])
+    for (let n = a; n <= at('28.1'); n++) {
+      const p = heroPoints(n)!
+      for (const v of [p.head, p.middle, p.feet, p.hands[0], p.hands[1]]) expect(v[2], `frame ${n}`).toBeGreaterThanOrEqual(-1)
+    }
+  })
+
+  it('heaves the cannon with his whole body: his hands go from under his chest to over his head by 32.3, higher on each rib, and are empty on 32.4a', () => {
+    const hands = (n: number): number => heroPoints(n)!.guard[2] - heroPoints(n)!.feet[2]
+    const head = (n: number): number => heroPoints(n)!.head[2] - heroPoints(n)!.feet[2]
+    const low = at('32.3') - 7
+    expect(hands(low)).toBeLessThan(head(low) - 30)
+    expect(hands(at('32.3'))).toBeGreaterThan(head(at('32.3')) + 10)
+    expect(hands(at('32.3')) - hands(low)).toBeGreaterThan(70)
+    // The body swings back over his heels with it: his point travels more than 80 pixels along the hull.
+    expect(heroPoints(low)!.head[0] - heroPoints(at('32.3'))!.head[0]).toBeGreaterThan(80)
+    const ribs = ['32.3', '32.4', '32.4e', '32.4+'].map((b) => hands(at(b)))
+    for (let i = 1; i < ribs.length; i++) expect(ribs[i]!).toBeGreaterThan(ribs[i - 1]!)
+    expect(heroAt(at('32.4+'))!.pose.grip).toEqual([1, 1])
+    expect(heroAt(at('32.4a'))!.pose.grip).toEqual([0, 0])
+    // The throw goes the other way: toward the tail, his hands ahead of his feet again.
+    expect(heroPoints(at('32.4a'))!.guard[0]).toBeGreaterThan(heroPoints(at('32.4+'))!.guard[0] + 80)
+  })
 })
