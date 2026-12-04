@@ -1,3 +1,4 @@
+// scratch, unread: would replace src/scenes/pinball/s05/hero.ts (md5 5e90e4d2fd984dab9075e97a4f76c314); under this line the trial byte for byte
 // PINBALL SCENE, THE COMET, the hero layer: the arrow sealed in his ball, and which act of the pose kit he does on which frame. A plain function of the frame.
 // The acts are the pose builders' (kit/poses-2.ts, kit/seat.ts): a seat is a turn and a place in the glass, never a size, so nothing here stretches, squashes
 // or scales him. The eye handed to every act is the eye of the lens that draws the frame (this sequence's own lens cell), on every frame, never another.
@@ -5,7 +6,7 @@ import { AXIS } from '../../../cursor/model/shape'
 import * as clock from '../clock'
 import type { Cursor } from '../contract'
 import { SHOW, glassOf, held, knocked, ride } from '../kit/poses-2'
-import { add, cross, dot, drooped, mixSeat, mul, seatPose, smooth, SPEND_OVER, spending, spentLean, sub, turned, unit, type V3 } from '../kit/seat'
+import { add, cross, dot, mixSeat, mul, seatPose, smooth, sub, turned, unit, type V3 } from '../kit/seat'
 import { hero } from '../kit/s05-hero'
 import { EV, type P3 } from '../kit/s05-shape'
 import { spanTake } from '../kit/s05-standin-take'
@@ -65,14 +66,12 @@ const angleIn = (at: Parameters<Cursor>[0], v: V3): number => {
   const right = unit(cross(fwd, (l.up ?? [0, 1, 0]) as V3))
   return Math.atan2(dot(v, cross(right, fwd)), dot(v, right))
 }
-// WAY 1 (D): the power by which the rate of his turn grows from rest after his lowest point (1 is an even growth; over 1 it begins slower).
-const START = 1.5
 // A turn brought into one round, 0 and over.
 const round1 = (a: number): number => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
 // HIS POINT'S ANGLE IN THE PICTURE FROM THE PIPE'S FIRST BLOW TO THE CUT (see H.join). From the second blow: Thursday's spin carried back from the cut.
 // Before it: his heading's angle less the turn he has made off it with the clock, which is none on the first blow and grows as a power of the way
 // between the two blows; the power is the one that hands him to Thursday's spin at Thursday's rate on the second blow's frame.
-const joined = (at: Parameters<Cursor>[0], headed: (m: number) => { tip: V3 }, drops = false): number => {
+const joined = (at: Parameters<Cursor>[0], headed: (m: number) => { tip: V3 }): number => {
   const t1 = clock.at(EV.turn1), t2 = clock.at(EV.turn2), n = at.n
   const line = (m: number): number => H.join.turn + POINTS + H.join.spin * (spanTake.frameOf(EV.cutPage) - m)
   if (n >= t2) return line(n)
@@ -82,20 +81,7 @@ const joined = (at: Parameters<Cursor>[0], headed: (m: number) => { tip: V3 }, d
   const bend = Math.asin(Math.sin(way(t2 - 1) - way(t2)))
   const share = 1 - (H.join.spin - bend) / whole
   const power = share > 0 && share < 1 ? Math.log(share) / Math.log(1 - 1 / (t2 - t1)) : 1
-  if (!drops) return way(n) - whole * Math.pow((n - t1) / (t2 - t1), power)
-  // WAY 1, THE DROP FIRST (ruling T91 C 27, way D): `headed` is then his DROOPED seat (the kit's `drooped` with the kit's `spending`: his point sinks as he
-  // spends himself and is at its lowest on the frame the share is whole), so no angle of the droop is typed here. Until that frame he makes no turn of
-  // this hero's at all. From it the turn takes him, from rest and from that lowest angle (his heading is not followed any more: he is spent and tumbles):
-  // its rate grows from none to Thursday's (as the frames gone to the power `START`: the lowest point is as good as held one frame and nothing snaps) and
-  // is Thursday's from then to the second blow, where he lies on Thursday's spin. The rate never falls and is never over Thursday's.
-  const low = Math.min(t1 + SPEND_OVER, t2 - 1), span = t2 - low, most = H.join.spin
-  if (n <= low) return way(n)
-  const from = way(low), all = round1(from - line(t2)), k = n - low
-  // The frames the rate takes to grow to Thursday's: what the span leaves over when the whole turn is made (told, none typed).
-  const grow = ((span - all / most) * (START + 1)) / START
-  // A span too short or too long for that shape: one power of the way, as with the switch off.
-  if (!(grow > 0) || grow > span) return from - all * Math.pow(k / span, all > most && span > 1 ? Math.max(1, Math.log(1 - most / all) / Math.log(1 - 1 / span)) : 1)
-  return from - (k < grow ? (most * Math.pow(k, START + 1)) / ((START + 1) * Math.pow(grow, START)) : most * (k - (grow * START) / (START + 1)))
+  return way(n) - whole * Math.pow((n - t1) / (t2 - t1), power)
 }
 
 export const cursor: Cursor = (at) => {
@@ -121,7 +107,7 @@ export const cursor: Cursor = (at) => {
   const rideAt = (m: number, on: Parameters<Cursor>[0]): ReturnType<typeof ride> => ride(m, glassAt(m), lens(on)!.eye as V3, { path: (j) => (m >= cut && j < cut ? back(j) : glassAt(j)).at })
   const rode = ride(n, glass, eye, { path: (m) => (n >= cut && m < cut ? back(m) : glassAt(m)).at, show: SHOW + (H.open - SHOW) * open })
   // In the pipe he comes round to the turn Thursday's film takes him over with: a way in the picture's own plane, told from the lens of this frame.
-  const first = n >= cut && clock.has(EV.turn1) && clock.has(EV.turn2) && n > clock.at(EV.turn1) ? turned(inPicture(at, joined(at, (m) => drooped(rideAt(m, { ...at, n: m }), spending(m, clock.at(EV.turn1))), spentLean() > 0)), sub(eye, glass.at)) : rode
+  const first = n >= cut && clock.has(EV.turn1) && clock.has(EV.turn2) && n > clock.at(EV.turn1) ? turned(inPicture(at, joined(at, (m) => rideAt(m, { ...at, n: m }))), sub(eye, glass.at)) : rode
   // At the roof he turns over in the picture, from point up to point down.
   const t = (n - (roof - H.over.half)) / (2 * H.over.half)
   const round = t > 0 && t < 1 ? mixSeat(first, turned(inPicture(at, Math.PI * (0.5 - t)), sub(eye, glass.at), 1), Math.min(1, H.over.edge * t, H.over.edge * (1 - t))) : first
@@ -129,6 +115,5 @@ export const cursor: Cursor = (at) => {
   const seat = h.want > 0 ? mixSeat(round, held(n, glass, eye, world(h.aim)), h.want) : round
   // The one blow: the revolving door, struck along his own way.
   const blow = spanTake.frameOf(EV.blow)
-  // WAY 1 (T91 C 19, C 22): the share of Thursday's exhausted state begins on the cap's blow and runs on over the frames where he is first seen (the kit's count).
-  return seatPose(knocked(seat, n, [{ n: blow, way: glassAt(blow).v, hard: H.blow }], { ring: H.ring }), glass, {}, clock.has(EV.turn1) ? spending(n, clock.at(EV.turn1)) : 0)
+  return seatPose(knocked(seat, n, [{ n: blow, way: glassAt(blow).v, hard: H.blow }], { ring: H.ring }), glass)
 }

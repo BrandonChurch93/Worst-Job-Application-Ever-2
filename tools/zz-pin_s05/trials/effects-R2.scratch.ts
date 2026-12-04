@@ -1,3 +1,4 @@
+// scratch, unread: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial byte for byte
 // PINBALL SCENE, THE COMET, the effects layer. The effects are the effects builder's (kit/fx.ts); this cell calls them, at the levels and ages
 // ../kit/s05-fx.ts gives for the frame. Each thing that breaks is its own call, so each is off alone by its switch (../kit/s05-shape.ts, Breaks).
 // A call the kit has not built yet draws nothing and need not change when it is built. What breaks and what pays (shards, the flash, the gold flood,
@@ -51,11 +52,11 @@ const PIPE = { long: 16, piece: 0.7, flash: 2, light: 0.6, down: 4, out: 2, thre
 // HE CLIMBING HQ (rulings T85 b 4, T93 a, T117 B 4). The floors' white flashes and their gold are the pay-out kit's and the light kit's (T85 b 2).
 // HE STRIKES THE ROOF FROM INSIDE (ruling T121 N 1): on the last frame he still rises (told from the take, no frame typed) his crown is at the
 // roof's underside. The blow is seen there and is the largest thing in that picture: a flare whose heart lies `over` balls above his crown, on the
-// roof, so that nothing of its heart is over his glass; `roof`: its size against the kit's flare (1 is a ball and a half), `light`: the share of
+// roof and `fore` balls before the front's face (behind the front it is hidden by the house), so that nothing of its heart is over his glass; `roof`: its size against the kit's flare (1 is a ball and a half), `light`: the share of
 // its light on what stands by; sparks from his crown (`sparks`, `quick`, none born within `clear` balls of it); dust shaken from the roof's edge to
 // both sides of his column (`dust` its level, `reach` how far each fall runs along the edge and `gap` how far from his middle it begins, in
 // balls; `drop` how far it falls). Effects only: no part is moved. It is what turns him over and sends him out through the front.
-const CLIMB = { roof: 2.6, over: 1.1, light: 2, sparks: 1, quick: 3, clear: 1.05, dust: 2, gap: 0.7, reach: 2.5, drop: 2 }
+const CLIMB = { roof: 2.6, over: 1.1, fore: 0.3, light: 2, sparks: 1, quick: 3, clear: 1.05, dust: 2, gap: 0.7, reach: 2.5, drop: 2 }
 // The frame of that blow: the last before the roof's name on which he still rises.
 const roofStruck = (): number => { let f = spanTake.frameOf(EV.roof); const low = spanTake.frameOf(EV.window); while (f > low && !(spanTake.ballAt(f).vz > 0)) f--; return f }
 // IN THE RISER (rulings T118 beside, T120 R2): on the pipe's first frames he is under the old page's riser cap, unseen, and what stands is that cap
@@ -142,9 +143,9 @@ export const draw: Draw = (a, out) => {
   kit.blow(out, { id: BLOW_ID + 1, at: { x: THROWER.lip[0], y: THROWER.lip[1], z: THROWER.lip[2] }, age: n - spanTake.frameOf(EV.throw), size: 1, level: THROW.flash, light: THROW.light })
   // He strikes the roof from inside (see CLIMB): the flare on the roof over his crown, sparks from his crown, dust from the roof's edge.
   const top = roofStruck(), crown = spanTake.ballAt(top), hit = n - top
-  kit.blow(out, { id: BLOW_ID + 2, at: { x: crown.x, y: crown.y, z: crown.z + 0.5 + CLIMB.over }, age: hit, size: CLIMB.roof, light: CLIMB.light })
-  kit.sparks(out, { id: BLOW_ID + 7, at: { x: crown.x, y: crown.y, z: crown.z + 0.5 }, age: hit, quick: CLIMB.quick, size: CLIMB.sparks, clear: CLIMB.clear })
-  for (const side of [-1, 1]) kit.dust(out, { id: BLOW_ID + 8 + (side + 1) / 2, from: { x0: crown.x + side * CLIMB.gap, x1: crown.x + side * (CLIMB.gap + CLIMB.reach), y: pay.hqPanes.at.y, z: crown.z + 0.5 }, age: hit, level: CLIMB.dust, grit: true, drop: CLIMB.drop })
+  kit.blow(out, { id: BLOW_ID + 2, at: { x: crown.x, y: pay.hqPanes.at.y + CLIMB.fore, z: crown.z + 0.5 + CLIMB.over }, age: hit, size: CLIMB.roof, light: CLIMB.light })
+  kit.sparks(out, { id: BLOW_ID + 7, at: { x: crown.x, y: pay.hqPanes.at.y + CLIMB.fore, z: crown.z + 0.5 }, age: hit, quick: CLIMB.quick, size: CLIMB.sparks, clear: CLIMB.clear })
+  for (const side of [-1, 1]) kit.dust(out, { id: BLOW_ID + 8 + (side + 1) / 2, from: { x0: crown.x + side * CLIMB.gap, x1: crown.x + side * (CLIMB.gap + CLIMB.reach), y: pay.hqPanes.at.y + CLIMB.fore, z: crown.z + 0.5 }, age: hit, level: CLIMB.dust, grit: true, drop: CLIMB.drop })
   // The gate's blow stands round his glass as a halo, nothing of it over him (ruling T91 C 29: his glass is seen at the mouth).
   kit.blow(out, { id: BLOW_ID + 3, at: blowAt(EV.drain), age: n - spanTake.frameOf(EV.drain), around: true })
   // NOTHING BRIGHT LIES OVER THE MOUTH (ruling T91 C 29): on drainIn and the frame after, the mouth he goes into and his glass are seen; the

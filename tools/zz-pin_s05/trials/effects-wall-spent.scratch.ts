@@ -1,3 +1,4 @@
+// scratch, unread: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial byte for byte
 // PINBALL SCENE, THE COMET, the effects layer. The effects are the effects builder's (kit/fx.ts); this cell calls them, at the levels and ages
 // ../kit/s05-fx.ts gives for the frame. Each thing that breaks is its own call, so each is off alone by its switch (../kit/s05-shape.ts, Breaks).
 // A call the kit has not built yet draws nothing and need not change when it is built. What breaks and what pays (shards, the flash, the gold flood,
@@ -48,12 +49,19 @@ const STRIKE = { size: 1.8, light: 3 }
 // the fire is down; `out`: the frames after the blow at which his rim comes out from under the cap, the thread with it. `sparks`, `quick`, `dust`: what flies off the cap's inside at his crown on that blow, as the ramp's throw has them.
 // `wall`: how far from his middle the last bend's flare lies, on the bend's outer wall, in balls; `knock`, `dim`: that flare's size against the kit's
 // and the share of its light on what stands by. `flash` and `light` are the lid's alone: he is under the cap there.
-const PIPE = { long: 16, piece: 0.7, flash: 2, light: 0.6, down: 4, out: 2, thread: 0.02, smoke: 4, sparks: 0.6, quick: 3, dust: 1, wall: 0.5, knock: 0.4, dim: 0.15 }
+const PIPE = { long: 16, piece: 0.7, flash: 2, light: 0.6, down: 4, out: 2, thread: 0.02, smoke: 4, sparks: 0.6, quick: 3, dust: 1, wall: 0.9, knock: 0.4, dim: 0.15 }
 // HE CLIMBING HQ (rulings T85 b 4, T93 a, T117 B 4). The floors' white flashes round him and their gold are the pay-out kit's and the light kit's
 // (T85 b 2); the roof's burst is the largest blow of the tower: `roof`, its size against the kit's flare (1 is a ball and a half).
 // `behind`: how far behind his middle, away from the lens, the roof's burst is laid, in balls: behind him, not round him with a hole (ruling
 // T117 B 4).
 const CLIMB = { roof: 2.6, behind: 3 }
+// THE DRAIN'S WHITE (rulings T88 E, T117 A 4, T118 Q5, T120 R2): a torn round burst at the mouth, never a card. It begins on drainIn, never
+// before its cause, rises over the frames to the cut and is GONE on the cut: `stand`, the frames of the pipe it still stands, is none.
+// `lead`: the share of its run it has on drainIn's own frame (none: the pay-out kit's fill holds the lead). `life`: the frames past its run the
+// kit measures the flash's own light over (shorter is brighter on the last frame before the cut). Before drainIn only his own light lies on the
+// mouth's rim. `tail`: the white stands open along his fire from his glass back to where he was so many frames before (ruling T115 g): his fire
+// is seen going into the mouth on the last frame before the cut.
+const WHITE = { lead: 0, stand: 0, life: 2, tail: 2 }
 // IN THE RISER (rulings T118 beside, T120 R2): on the pipe's first frames he is under the old page's riser cap, unseen, and what stands is that cap
 // with HIS LIGHT COMING UP IN IT: a small flare at his own place, whole on each frame, rising to the lid's blow. `size` against the kit's flare,
 // `from` and `to` its level on the cut's frame and on the last before the blow, `light` the share of its light on the cap round it.
@@ -65,10 +73,8 @@ const JOIN = { hold: 4 }
 const DOWN = { long: 2.5 }
 // WAY 1 (rulings T91 C 19, C 24 (2); the scene's switch `pipeSpent`, on where the word is not there): he spends himself from the lid's blow, and the
 // orange in his glass falls with that same share (the pose kit's `spending`), none left when he is wholly spent. `rise`: the frames over which it
-// comes up as he comes out from under the cap, so that it does not stand whole on its first frame. `seen`: the kit's glow is not seen under about
-// this level (SEEN on the drawn frames: a fifth of it left no orange), so what is left of it is laid over the levels that are seen and it steps
-// down frame by frame to the last.
-const SPENT = { rise: 2, seen: 0.2 }
+// comes up as he comes out from under the cap, so that it does not stand whole on its first frame.
+const SPENT = { rise: 2 }
 const spentOn = (): boolean => (switches as Record<string, unknown>).pipeSpent !== false
 const wayOf = (f: number): { x: number; y: number; z: number } => { const p = spanTake.ballAt(f - 1), q = spanTake.ballAt(f); return { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z } }
 
@@ -99,7 +105,7 @@ export const draw: Draw = (a, out) => {
   // his way out of the cap until he is nearly spent, so it would lie on the cap's steel or light anew.
   const lidAt = has(EV.turn1) ? at(EV.turn1) : n + 1
   const left = spentOn() && n >= lidAt + PIPE.out ? (1 - spending(n, lidAt)) * Math.min(1, (n - lidAt - PIPE.out + 1) / SPENT.rise) : 0
-  if (left > 0) kit.glow(out, { n, ball, level: SPENT.seen + (1 - SPENT.seen) * left })
+  if (left > 0) kit.glow(out, { n, ball, level: left })
   if (fire > 0) {
     kit.comet(out, { n, ball, was, lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
     // The crown burns at his fire's own level (the kit writes his fire anew on this call: one level for both).
@@ -154,10 +160,12 @@ export const draw: Draw = (a, out) => {
   const roofAt = spanTake.ballAt(spanTake.frameOf(EV.roof))
   const away = eye ? unit(sub(glassOf({ ...roofAt, z: roofAt.z - 0.5 }).at, eye)) : ([0, 0, 0] as V3)
   kit.blow(out, { id: BLOW_ID + 2, at: { x: roofAt.x + away[0] * CLIMB.behind, y: roofAt.y - away[1] * CLIMB.behind, z: roofAt.z + away[2] * CLIMB.behind }, age: n - spanTake.frameOf(EV.roof), size: CLIMB.roof })
-  // The gate's blow stands round his glass as a halo, nothing of it over him (ruling T91 C 29: his glass is seen at the mouth).
-  kit.blow(out, { id: BLOW_ID + 3, at: blowAt(EV.drain), age: n - spanTake.frameOf(EV.drain), around: true })
-  // NOTHING BRIGHT LIES OVER THE MOUTH (ruling T91 C 29): on drainIn and the frame after, the mouth he goes into and his glass are seen; the
-  // drain's burst of light that stood over them is out. The gate's own blow, above, is all that is drawn there.
+  kit.blow(out, { id: BLOW_ID + 3, at: blowAt(EV.drain), age: n - spanTake.frameOf(EV.drain) })
+  // THE CUT INTO THE PIPE COMES OUT OF THE DRAIN'S WHITE (rulings T64 d, T88 E, T117 A 4, T120 R2): the white begins on drainIn, is at its largest
+  // on the last frame before the cut and does not stand in the pipe. By light only; he stands open in it.
+  const gate = spanTake.frameOf(EV.drain)
+  const run = (ride - gate) / (1 - WHITE.lead)
+  if (n >= gate && n < ride + WHITE.stand) pay.flash(out, { at: placeOf(spanTake.ballAt(gate)), age: n - gate + run * WHITE.lead, ball, tail: was(WHITE.tail), fill: run, life: run + WHITE.life, fade: 0 })
   // IN THE PIPE HIS GLASS IS FULL OF HIS FIRE'S GLOW (ruling T79 d): his arrow white on the orange of his own glass, from the cut on. It holds until
   // `JOIN.hold` frames before the span's end and falls evenly to none on the last frame, with his fire (the director's ruling of 6:29 AM MT Dec 4): the
   // white arrow in clear glass is what Thursday's film takes over.

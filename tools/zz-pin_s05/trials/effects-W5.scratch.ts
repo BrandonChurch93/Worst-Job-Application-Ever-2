@@ -1,3 +1,4 @@
+// scratch, unread: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial byte for byte
 // PINBALL SCENE, THE COMET, the effects layer. The effects are the effects builder's (kit/fx.ts); this cell calls them, at the levels and ages
 // ../kit/s05-fx.ts gives for the frame. Each thing that breaks is its own call, so each is off alone by its switch (../kit/s05-shape.ts, Breaks).
 // A call the kit has not built yet draws nothing and need not change when it is built. What breaks and what pays (shards, the flash, the gold flood,
@@ -11,7 +12,7 @@ import { machine } from '../kit/s05-machine'
 import { EV, FULL, type BallAt } from '../kit/s05-shape'
 import { THROWER, spanTake } from '../kit/s05-standin-take'
 import { glassOf } from '../kit/poses-2'
-import { sub, unit, type V3 } from '../kit/seat'
+import { SPEND_OVER, spending, spentLean, sub, unit, type V3 } from '../kit/seat'
 import { lens } from './lens'
 import { floorZ, table } from '../../../table/layout'
 
@@ -73,6 +74,13 @@ const JOIN = { hold: 4 }
 // THE WAY DOWN (ruling T121 B 3): he rolls at the lens, so a long fire behind him stands far up the table over HQ's door, loose from him. From
 // the landing his fire's body is no longer than `long` balls: it stands at his back, over his glass.
 const DOWN = { long: 2.5 }
+// WAY 1 (rulings T91 C 19, C 24 (2), C 30; the scene's switch `pipeSpent`, read through the pose kit's `spentLean`: on where the word is not there):
+// he spends himself from the lid's blow, and the orange in his glass falls with that same share (the pose kit's `spending`), none left when he is
+// wholly spent. `rise`: the frames over which it comes up as he comes out from under the cap, so that it does not stand whole on its first frame.
+// `seen`: the kit's glow is not seen under about this level (SEEN on the drawn frames: a fifth of it left no orange), so what is left of it is laid
+// over the levels that are seen and it steps down frame by frame to the last. With the switch off nothing of it is drawn.
+const SPENT = { rise: 2, seen: 0.2 }
+const spentOn = (): boolean => spentLean() > 0
 const wayOf = (f: number): { x: number; y: number; z: number } => { const p = spanTake.ballAt(f - 1), q = spanTake.ballAt(f); return { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z } }
 
 export const draw: Draw = (a, out) => {
@@ -102,6 +110,12 @@ export const draw: Draw = (a, out) => {
     // The crown burns at his fire's own level (the kit writes his fire anew on this call: one level for both).
     kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL), level: fire })
   }
+  // WAY 1: in the pipe, from the frame his rim comes out from under the cap, the orange of his fire stands in his glass and falls with his spending.
+  // The fire behind him stays down from the lid's blow (ruling T118 Q3: one event, no relighting): the kit's shortest body of fire is longer than
+  // his way out of the cap until he is nearly spent, so it would lie on the cap's steel or light anew.
+  const lidAt = has(EV.turn1) ? at(EV.turn1) : n + 1
+  const left = spentOn() && n >= lidAt + PIPE.out ? (1 - spending(n, lidAt)) * Math.min(1, (n - lidAt - PIPE.out + 1) / SPENT.rise) : 0
+  if (left > 0) kit.glow(out, { n, ball, level: SPENT.seen + (1 - SPENT.seen) * left })
   // The flip's jet runs out behind him, and his glass is held as sequence 4 hands it over, until the ramp throws him.
   if (flip >= 0 && flip < HANDED.jet) kit.jet(out, { n, ball, was, age: flip, frames: HANDED.jet })
   if (flip >= 0 && flip < BORDER.frames) {
@@ -189,7 +203,9 @@ export const draw: Draw = (a, out) => {
     const struck = n - at(EV.turn1)
     kit.sparks(out, { id: BLOW_ID + 13, at: { x: lid.x, y: lid.y }, age: struck, quick: PIPE.quick, size: PIPE.sparks, frames: PIPE.down })
     kit.dust(out, { id: BLOW_ID + 14, from: { x0: lid.x, x1: lid.x, y: lid.y, z: lid.z }, age: struck, level: PIPE.dust, puff: true })
-    if (struck >= PIPE.out && struck < PIPE.down + PIPE.smoke) kit.coal(out, { n, ball, was, glow: PIPE.thread })
+    // With way 1 the thread stands after his spending is whole; without it, after the lid has put his fire down.
+    const smokes = spentOn() ? struck >= SPEND_OVER && struck < SPEND_OVER + PIPE.smoke : struck >= PIPE.out && struck < PIPE.down + PIPE.smoke
+    if (smokes) kit.coal(out, { n, ball, was, glow: PIPE.thread })
   }
   // THE RAMP THROWS HIM (ruling T73 a): on the throw's frame and the three after his fire is let go behind him as a jet, sparks leave the ramp's lip
   // and a puff of dust its foot. The ramp's own snap is the parts builder's.

@@ -1,3 +1,4 @@
+// scratch, unread, NOT DRAWN: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial as it stands in work
 // PINBALL SCENE, THE COMET, the effects layer. The effects are the effects builder's (kit/fx.ts); this cell calls them, at the levels and ages
 // ../kit/s05-fx.ts gives for the frame. Each thing that breaks is its own call, so each is off alone by its switch (../kit/s05-shape.ts, Breaks).
 // A call the kit has not built yet draws nothing and need not change when it is built. What breaks and what pays (shards, the flash, the gold flood,
@@ -51,23 +52,29 @@ const STRIKE = { size: 1.8, light: 3 }
 // and the share of its light on what stands by. `flash` and `light` are the lid's alone: he is under the cap there.
 const PIPE = { long: 16, piece: 0.7, flash: 2, light: 0.6, down: 4, out: 2, thread: 0.02, smoke: 4, sparks: 0.6, quick: 3, dust: 1, wall: 0.5, knock: 0.4, dim: 0.15 }
 // HE CLIMBING HQ (rulings T85 b 4, T93 a, T117 B 4). The floors' white flashes and their gold are the pay-out kit's and the light kit's (T85 b 2).
-// HE STRIKES THE ROOF FROM INSIDE (ruling T121 N 1): on the last frame he still rises (told from the take, no frame typed) his crown is at the
-// roof's underside. The blow is seen there and is the largest thing in that picture. Round him: the kit's flare as a light behind him with no edge
-// and nothing of it over his glass (`roof` its size against the kit's flare, `level` its brightness, `light` the share of its light on what stands
-// by). On the roof over his crown: a white heart (`heart` its size, `over` balls above his crown and `fore` balls before the front's face: behind
-// the front it is hidden by the house) and sparks out of it (`sparks`, `quick`, none born within `clear` balls of the place, all gone in `gone`
-// frames). Dust shaken from the roof's edge to both sides of his column (`dust` its level, `gap` how far from his middle it begins and `reach`
-// how far it runs along the edge, in balls; `drop` how far it falls). Effects only: no part is moved. It is what turns him over and sends him
-// out through the front; no other flare of this cell stands on the roof.
-const CLIMB = { roof: 3, level: 2, light: 2, heart: 1.2, over: 1.1, fore: 0.3, sparks: 1, quick: 3, clear: 0.55, gone: 5, dust: 2, gap: 0.7, reach: 2.5, drop: 2 }
-// The frame of that blow: the last before the roof's name on which he still rises.
+// THE TOP OF HQ IN THREE BEATS (rulings T121 Q, R, by the take). No frame is typed: each is told from the take.
+// 1. THE STRIKE: on the take's last window (`name`; a take without it: the first frame he no longer rises) his crown is at the roof's underside.
+// A small flash on the underside at his crown and sparks out of it: a true touch, small, not the picture's largest thing. `flash` its size against
+// the kit's flare, `level` its brightness, `light` the share of its light on what stands by, `touch` how far over his crown its middle lies (it
+// lies from his crown up onto the roof), `sparks`, `quick`, none born within `clear` balls of the place, all gone in `gone` frames; `fore`: the
+// sparks are born so far before the front's face (behind the front they are hidden by the house).
+// 2. HE DROPS: the strike's flash stays on the roof, above him, and dies there.
+const TOP = { name: 'window.6', flash: 0.5, level: 2, light: 0.3, touch: 0.08, fore: 0.3, sparks: 0.45, quick: 3, clear: 0.55, gone: 4 }
+// 3. THE ROOF'S BURST, on the roof's own name: the largest and brightest thing of the top of HQ, ABOVE AND BEHIND HIM at the roof's back, and he
+// leaves it downward and to the front. `size`, `level`, `light`: the kit's flare there; `back`: how far up the table from the front's face it
+// lies, as a share of the house's depth; `sparks`, `quick`: the kit's largest burst of sparks out of it. The coins, the gold flash and the hole in
+// the front are the pay-out kit's, on the same frame.
+const BURST = { size: 4, level: 2, light: 3, back: 0.7, sparks: 1, quick: 3 }
+const HQ = table.models.find((x) => x.id === 'corporate.hq')!
+// The last frame before the roof's name on which he still rises, and the frame of the strike.
 const roofStruck = (): number => { let f = spanTake.frameOf(EV.roof); const low = spanTake.frameOf(EV.window); while (f > low && !(spanTake.ballAt(f).vz > 0)) f--; return f }
+const strikeAt = (): number => (has(TOP.name) ? spanTake.frameOf(TOP.name) : roofStruck() + 1)
 // IN THE RISER (rulings T118 beside, T120 R2): on the pipe's first frames he is under the old page's riser cap, unseen, and what stands is that cap
 // with HIS LIGHT COMING UP IN IT: a small flare at his own place, whole on each frame, rising to the lid's blow. `size` against the kit's flare,
 // `from` and `to` its level on the cut's frame and on the last before the blow, `light` the share of its light on the cap round it.
 const RISER = { size: 0.6, from: 0.4, to: 0.8, light: 0.6 }
-// The gate of Corporate's drain: the sparks of his blow on it, as the ramp's throw has them; none born within `clear` balls of his middle; all gone in `gone` frames.
-const GATE = { sparks: 0.6, quick: 3, clear: 0.6, gone: 4 }
+// The gate of Corporate's drain: the sparks of his blow on it, as the ramp's throw has them; none born within `clear` balls of his middle (none on his glass's rim); all gone in `gone` frames.
+const GATE = { sparks: 0.6, quick: 3, clear: 0.9, gone: 4 }
 // The join with Thursday's film: his glass's glow holds until `hold` frames before the span's end and falls evenly over them to none on the last frame, with his fire.
 const JOIN = { hold: 4 }
 // THE WAY DOWN (ruling T121 B 3): he rolls at the lens, so a long fire behind him stands far up the table over HQ's door, loose from him. From
@@ -161,12 +168,14 @@ export const draw: Draw = (a, out) => {
   // It stands round his glass as a halo and goes with him, nothing of it over him (he is at the lip on that frame: his arrow is read in it), and is
   // out with the sparks.
   if (n - spanTake.frameOf(EV.throw) < THROW.gone) kit.blow(out, { id: BLOW_ID + 1, at: { x: b.x, y: b.y, z: b.z }, age: n - spanTake.frameOf(EV.throw), size: 1, level: THROW.flash, light: THROW.light, around: true })
-  // He strikes the roof from inside (see CLIMB): the light behind him, the white heart and the sparks on the roof over his crown, dust from the roof's edge.
-  const top = roofStruck(), crown = spanTake.ballAt(top), hit = n - top
-  kit.blow(out, { id: BLOW_ID + 2, at: { x: crown.x, y: crown.y, z: crown.z }, age: hit, size: CLIMB.roof, level: CLIMB.level, light: CLIMB.light, around: true, wash: 1 })
-  kit.blow(out, { id: BLOW_ID + 10, at: { x: crown.x, y: pay.hqPanes.at.y + CLIMB.fore, z: crown.z + 0.5 + CLIMB.over }, age: hit, size: CLIMB.heart, level: CLIMB.level, light: 0 })
-  kit.sparks(out, { id: BLOW_ID + 7, at: { x: crown.x, y: pay.hqPanes.at.y + CLIMB.fore, z: crown.z + 0.5 }, age: hit, quick: CLIMB.quick, size: CLIMB.sparks, clear: CLIMB.clear, frames: CLIMB.gone })
-  for (const side of [-1, 1]) kit.dust(out, { id: BLOW_ID + 8 + (side + 1) / 2, from: { x0: crown.x + side * CLIMB.gap, x1: crown.x + side * (CLIMB.gap + CLIMB.reach), y: pay.hqPanes.at.y + CLIMB.fore, z: crown.z + 0.5 }, age: hit, level: CLIMB.dust, grit: true, drop: CLIMB.drop })
+  // The top of HQ (see TOP, BURST). The strike: a small flash on the roof's underside at his crown, sparks out of it; it stays there as he drops.
+  const top = strikeAt(), crown = spanTake.ballAt(top), slab = Math.max(crown.z, spanTake.ballAt(top - 1).z) + 0.5, hit = n - top
+  kit.blow(out, { id: BLOW_ID + 10, at: { x: crown.x, y: crown.y, z: crown.z + 0.5 + TOP.touch }, age: hit, size: TOP.flash, level: TOP.level, light: TOP.light })
+  kit.sparks(out, { id: BLOW_ID + 7, at: { x: crown.x, y: pay.hqPanes.at.y + TOP.fore, z: slab }, age: hit, quick: TOP.quick, size: TOP.sparks, clear: TOP.clear, frames: TOP.gone })
+  // The roof's burst, above and behind him at the roof's back.
+  const burst = n - spanTake.frameOf(EV.roof), back = { x: crown.x, y: HQ.box[1] + HQ.box[3] * (1 - BURST.back), z: floorZ(HQ.tier) + (HQ.base ?? 0) + HQ.h }
+  kit.blow(out, { id: BLOW_ID + 2, at: back, age: burst, size: BURST.size, level: BURST.level, light: BURST.light })
+  kit.sparks(out, { id: BLOW_ID + 8, at: back, age: burst, quick: BURST.quick, size: BURST.sparks })
   // The gate's blow (rulings T91 C 29 and the critic's read of sheet 8e644086: even rounds on him read as rings): sparks broken off the gate where
   // his glass strikes it, thrown outward, none born over his glass, gone in the blow's four frames. No flare and no halo: his glass is seen at the mouth.
   kit.sparks(out, { id: BLOW_ID + 16, at: { ...blowAt(EV.drain) }, age: n - spanTake.frameOf(EV.drain), quick: GATE.quick, size: GATE.sparks, clear: GATE.clear, frames: GATE.gone })
