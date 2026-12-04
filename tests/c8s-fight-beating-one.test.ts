@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1/index'
 import { at } from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
-import { pointOf } from '../src/scenes/fight/kit/machine-acts'
+import { SHED, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
 import { ROUND_ONE, parts, roundOne } from '../src/scenes/fight/kit/machine-beating'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 
@@ -168,5 +168,64 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     firePart.pose!(fl, still[1]!, ctx)
     expect(fl.children.filter((k) => k.visible).length).toBe(0)
     hullPart.drop?.(o); firePart.drop?.(fl)
+  })
+})
+
+describe('the kit: what the machine has lost, said by the cell as numbers', () => {
+  const f = figure()
+  const early = at('9.1'), late = at('40.1')
+  const gun = (): THREE.Object3D => {
+    const body = f.look.object.getObjectByName('boss-button')!.parent!
+    return body.children.find((c) => c.type === 'Group' && c.children.length === 1 && c.children[0]!.type === 'Group' && c.children[0]!.rotation.order === 'ZYX')!
+  }
+  const shown = (o: THREE.Object3D): boolean => { let k: THREE.Object3D | null = o; while (k) { if (!k.visible) return false; k = k.parent } return true }
+  const print = (n: number, s: Stance): string => {
+    f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0)
+    act(n, f.m as never, s)
+    f.room.updateMatrixWorld(true)
+    const out: string[] = []
+    f.look.object.traverse((o) => { out.push(`${o.matrixWorld.elements.map((e) => e.toFixed(4)).join(',')}${shown(o) ? 1 : 0}`) })
+    return out.join(';')
+  }
+  const stance = (state: NonNullable<Stance['state']>): Stance => ({ x: 960, y: 540, heading: Math.PI, turret: 1, state })
+  const whole = { frame: early, shed: null, carriage: true, shut: false, bare: 0 } as const
+  it('with the numbers given the frame handed in changes nothing: the same picture early and late', () => {
+    expect(print(late, stance(whole))).toBe(print(early, stance(whole)))
+    expect(print(late, stance({ ...whole, bare: 1 }))).toBe(print(early, stance({ ...whole, bare: 1 })))
+    expect(print(late, stance(whole))).not.toBe(print(late, { x: 960, y: 540, heading: Math.PI, turret: 1 }))
+  })
+  it('the carriage is on or gone, the turret shut or not, and the cap bare by its number, as said', () => {
+    print(late, stance(whole))
+    expect(shown(gun())).toBe(true)
+    print(early, stance({ ...whole, carriage: false }))
+    expect(shown(gun())).toBe(false)
+    print(early, stance({ ...whole, shut: true }))
+    expect(shown(gun())).toBe(false)
+    const glow = (n: number, bare: number): string => {
+      print(n, stance({ ...whole, bare }))
+      const out: string[] = []
+      f.look.object.getObjectByName('boss-button')!.traverse((o) => {
+        const mesh = o as THREE.Mesh
+        if (mesh.isMesh) for (const k of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) { const e = (k as THREE.MeshStandardMaterial).emissive; if (e) out.push(e.toArray().map((c) => c.toFixed(4)).join(',')) }
+      })
+      return out.join(';')
+    }
+    expect(glow(early, 1)).not.toBe(glow(early, 0))
+    expect(glow(late, 1)).toBe(glow(early, 1))
+    expect(glow(late, 0)).toBe(glow(early, 0))
+  })
+  it('the knee plate sits on the leg or lies where it was thrown, as said', () => {
+    const plate = (state: NonNullable<Stance['state']>, n: number): string => {
+      print(n, stance(state))
+      const leg = f.look.object.getObjectByName(SHED.leg)!, out: string[] = []
+      leg.traverse((o) => { o.getWorldPosition(v); out.push(`${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`) })
+      return out.join(';')
+    }
+    const on = plate(whole, early), to = pointOf({ x: 960, y: 540, heading: Math.PI }, 200, 150, 0)
+    expect(plate(whole, late)).toBe(on)
+    const off = plate({ ...whole, shed: { since: SHED.flight, to } }, early)
+    expect(off).not.toBe(on)
+    expect(plate({ ...whole, shed: { since: SHED.flight, to } }, late)).toBe(off)
+    expect(plate(whole, early)).toBe(on)
   })
 })

@@ -125,6 +125,10 @@ export interface Stance {
   whole?: number
   wounds?: number
   claw?: { foot: string; size: readonly [number, number, number] }
+  // What the machine has lost, said by the cell as numbers. When given, nothing is read off the frame handed in: the look's own time is `frame`
+  // (the frame handed in when left out), the knee plate is on the leg (`shed` null) or thrown, the cannon's carriage is on or gone (`torn` stands
+  // as it is), the turret is shut or not, and the cap is bare by `bare`. Not given: every cell as before.
+  state?: { frame?: number; shed: { since: number; to: Spot } | null; carriage: boolean; shut: boolean; bare: number }
 }
 
 const TIME = 60
@@ -667,7 +671,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     m.group.position.set(s.x - 960 - (rc * wx - rk * wy), 540 - s.y - (rk * wx + rc * wy), 0)
   }
   const place = pin ?? s
-  const view = viewOf({ x: place.x, y: place.y, heading: place.heading, form: 1, turret: s.turret ?? 0, rise: 1, stage: s.stage ?? 0, him, time: secondsOf(n) })
+  const view = viewOf({ x: place.x, y: place.y, heading: place.heading, form: 1, turret: s.turret ?? 0, rise: 1, stage: s.stage ?? 0, him, time: secondsOf(s.state?.frame ?? n) })
   view.boss.walked = s.walked ?? 0
   view.boss.vx = s.vx ?? 0
   view.boss.vy = s.vy ?? 0
@@ -731,14 +735,15 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
       const back = new THREE.Matrix4().multiplyMatrices(m.group.matrix, m.look.object.matrix).invert().multiply(m.look.object.matrix)
       for (const k of pools) new THREE.Matrix4().compose(k.p, k.q, k.s).premultiply(back).decompose(k.o.position, k.o.quaternion, k.o.scale)
     }
-    m.states.set({ ...CALM, bare: bareAt(n), ...s.states }, lamp)
-    if (n >= at('33.1')) m.states.turret.shut()
+    const lost = s.state
+    m.states.set({ ...CALM, bare: lost ? lost.bare : bareAt(n), ...s.states }, lamp)
+    if (lost ? lost.shut : n >= at('33.1')) m.states.turret.shut()
     else if (s.torn) tear(m, s.torn)
-    else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
+    else if (lost ? !lost.carriage : n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
     if (s.glare !== undefined) { const g = glareOf(m); if (g && g.scale.x > s.glare) g.scale.setScalar(s.glare) }
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
     else level(m)
-    shedPlate(m, s.shed ?? shedAt(n))
+    shedPlate(m, lost ? lost.shed ?? undefined : s.shed ?? shedAt(n))
     if (s.drop || s.shove) dropped(m, s.drop ?? 0, s.rides ?? s.drop ?? 0, s.shove)
     if (s.lit !== undefined) relit(m, s.lit)
     if (s.whole !== undefined) stoodWhole(m, s.whole)
