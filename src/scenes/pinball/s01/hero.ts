@@ -28,7 +28,10 @@ export const HERO = {
   beachReach: 7,
   // ACT 3: how hard he strains at the lobby as the door takes him, rising to full by the third turn.
   strainFrom: 0.35,
-  // How hard the slingshot and the door's throw knock him off his line, 0 to 1.
+  // Before the catch his heading is the way he has gone over this many frames.
+  fallEase: 6,
+  // How hard the launch, the slingshot and the door's throw knock him in his glass, 0 to 1.
+  launchHard: 0.7,
   slingHard: 0.5,
   throwHard: 0.6,
   // Heights over their floors of the places his tip goes to.
@@ -69,16 +72,21 @@ export function seatAt(n: number, eye: V3): Seat {
     { from: f('lampPlate') + HERO.leave, at: PLACES.flipper, over: HERO.pass },
     { from: f('lampPlate') + HERO.climb, at: PLACES.gold, over: HERO.set - HERO.climb }
   ]
-  const looks = want(n, glass, eye, marks, { rest: ride(n, glass, eye) })
+  // Before the catch he falls and rolls point first, his tip coming round with his path; from the catch on the cup's spring bobs him and his tip takes
+  // no heading from that: it leaves the heading he was caught on for the plate (pin_pose_2, 2:33 AM MT Dec 4).
+  const fall = Math.min(n, f('cupCatch'))
+  const looks = want(n, glass, eye, marks, { rest: ride(fall, { at: glass.at, v: glassOf(ballAt(fall)).v }, eye, { path: middle, ease: HERO.fallEase }) })
   if (n < f('launch')) return looks
   // SHOT 1.2: fired up the lane point first; on the arc the Retirement beach draws his tip and he trails it as he is carried by (ACT 2).
-  const rides = ride(n, glass, eye, { since: f('launch'), from: looks, over: HERO.fired })
+  const rides = ride(n, glass, eye, { since: f('launch'), from: looks, over: HERO.fired, path: middle })
   const passes = passing(n, glass, eye, PLACES.beach, middle, { reach: px(HERO.beachReach), else: rides })
   // SHOT 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn (ACT 3); thrown out, his tip
   // is still on the door (rulings 2, T2). He does not notice the ring on the flipper he clips.
   const strains = strain(n, glass, eye, PLACES.lobby, HERO.strainFrom + (1 - HERO.strainFrom) * ramp(n, E.doorStrike, E.doorTurn3))
   const door = mixSeat(passes, strains, ramp(n, E.sling1, E.doorStrike))
+  // The blows that throw him in his glass: the launch (flat against the back of the glass as he goes away up the lane), the slingshot, the throw.
   return knocked(door, n, [
+    { n: f('launch'), way: glassOf(ballAt(f('launch') + 1)).v, hard: HERO.launchHard },
     { n: f('sling1'), way: glassOf(ballAt(f('sling1') + 1)).v, hard: HERO.slingHard },
     { n: f('doorThrow'), way: glassOf(ballAt(f('doorThrow') + 1)).v, hard: HERO.throwHard }
   ])

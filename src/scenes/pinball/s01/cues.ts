@@ -1,5 +1,5 @@
 // PINBALL SCENE, sequence 1 HIRED, the cue layer: a sound's name on a name of the take. Owner: pin_s01. No sound is made here and none is in git.
-// The sounds' names are the sound helper's (list 3, 2:15 AM MT Dec 4); the places are the take's, through the table of names in table.ts.
+// The sounds' names are the sound helper's (list 4, 2:39 AM MT Dec 4); the places are the take's, through the table of names in table.ts.
 import type { Cue } from '../contract'
 import { ringBefore } from '../switches'
 import { E } from './table'
