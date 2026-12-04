@@ -1,8 +1,8 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { SHOTS, lensAt, shotAt, take, viewAt } from '../src/scenes/pinball/kit/lens'
-import { NAMES } from '../src/scenes/pinball/kit/lens/take'
-import { HOLD_PRESS } from '../src/scenes/pinball/kit/lens/views'
+import { SHOTS, cutAt, lensAt, shotAt, take, viewAt } from '../src/scenes/pinball/kit/lens'
+import { BACK_TO_START, KICK_CUT_AFTER_STAND, KICK_CUT_LATER, NAMES, afterBlow, kickCut } from '../src/scenes/pinball/kit/lens/take'
+import { HOLD_PRESS, VIEW06_SIGN } from '../src/scenes/pinball/kit/lens/views'
 import { seen, type V3 } from '../src/scenes/pinball/kit/lens/math'
 import { lens as cell1 } from '../src/scenes/pinball/s01/lens'
 import { atOf } from '../src/scenes/pinball/contract'
@@ -97,15 +97,46 @@ describe('the lens of the pinball scene', () => {
   })
   // view 6 where the firehouse has its own view (rulings T117 E, T113 q): close on him, with him at his own pace
   it.runIf(has('houseMouth') && has('streetLand'))('goes with him from the triple kick to the firehouse\'s mouth: he a fifth of the height and over, the lens never thrown', () => {
-    const from = take.frameOf(NAMES.triple), to = take.frameOf(NAMES.house)
+    // (the view's own frames: each of its two cuts may stand off its name behind a switch. With the sign's switch on the lens draws back and
+    // stands for the firehouse's sign, ruling T130 r: he is then an eighth of the height and over, and anywhere inside the picture)
+    const from = cutAt(take, 'triple'), to = cutAt(take, 'house')
+    const least = VIEW06_SIGN ? 0.125 : 0.2, edge = VIEW06_SIGN ? 0.05 : 0.3
     let before: V3 | null = null
     for (let n = from; n < to; n++) {
       const v = viewAt(take, n)!, m = middle(n), w = where(n)
       const tall = 1 / (2 * Math.hypot(m[0] - v.eye[0], m[1] - v.eye[1], m[2] - v.eye[2]) * Math.tan((v.fov * Math.PI) / 360))
-      expect(tall, `n ${n}: his height in the picture`).toBeGreaterThanOrEqual(0.2)
-      expect(w.ahead && w.x > 0.3 && w.x < 0.7 && w.y > 0.3 && w.y < 0.7, `n ${n}: he in the middle of the picture`).toBe(true)
-      if (before) expect(Math.hypot(v.eye[0] - before[0], v.eye[1] - before[1], v.eye[2] - before[2]), `n ${n}: the lens's way in one frame, balls`).toBeLessThan(1.2)
+      expect(tall, `n ${n}: his height in the picture`).toBeGreaterThanOrEqual(least)
+      expect(w.ahead && w.x > edge && w.x < 1 - edge && w.y > edge && w.y < 1 - edge, `n ${n}: he in the middle of the picture`).toBe(true)
+      if (before) expect(Math.hypot(v.eye[0] - before[0], v.eye[1] - before[1], v.eye[2] - before[2]), `n ${n}: the lens's way in one frame, balls`).toBeLessThan(VIEW06_SIGN ? 2 : 1.2)
       before = v.eye
+    }
+  })
+  // the kick's cut (rulings T127 bb, T131 l 1): on the kick's name, or behind its switches on a film picture after the blow's stand
+  it('lets the kick\'s cut fall on the kick\'s name, or on a film picture after its stand, never on the blow', () => {
+    const kick = take.frameOf(NAMES.kick), cut = kickCut(take)
+    expect(cutAt(take, 'kick')).toBe(cut)
+    if (!KICK_CUT_AFTER_STAND) expect(cut).toBe(kick)
+    else {
+      expect(cut).toBe(afterBlow(take, kick) + (KICK_CUT_LATER ? 2 : 0))
+      expect(cut % 2).toBe(0)
+      expect(cut).toBeGreaterThan(kick)
+      // the firehouse's view holds him in the picture up to the cut
+      for (let n = kick; n < cut; n++) expect(where(n).ahead && where(n).x > 0 && where(n).x < 1, `n ${n}`).toBe(true)
+    }
+  })
+  // back to start (ruling T130 bd 1): only a take that names the two leaps has the three views; on any other they hold no frame
+  it('reads back to start off the take\'s names alone: no frame of it on a take without them, whole views and even cuts on one with them', () => {
+    const cuts = (['leap1', 'leap2', 'door2'] as const).map((name) => cutAt(take, name))
+    if (!BACK_TO_START) {
+      for (const c of cuts) expect(c).toBe(cutAt(take, 'office'))
+      return
+    }
+    expect(cuts[0]! < cuts[1]! && cuts[1]! < cuts[2]! && cuts[2]! < cutAt(take, 'office')).toBe(true)
+    for (const c of cuts) expect(c % 2, `the cut on ${c} is a film picture`).toBe(0)
+    for (let n = cutAt(take, 'door'); n < cutAt(take, 'office'); n++) {
+      if (n > take.frameOf(NAMES.tipTouch)) continue
+      const w = where(n)
+      expect(w.ahead && w.x > 0 && w.x < 1 && w.y > 0 && w.y < 1, `n ${n} (${shotAt(take, n)!.shots}): he in the picture`).toBe(true)
     }
   })
 })
