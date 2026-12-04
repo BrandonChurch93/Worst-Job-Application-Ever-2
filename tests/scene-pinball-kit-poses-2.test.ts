@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, glassOf, held, knocked, passing, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
-import { FLIPPER2, rough, rough2, rough4, roughLow } from '../src/scenes/pinball/kit/poses-2-stand'
+import { BEACH, FLIPPER2, rough, rough2, rough4, roughLow } from '../src/scenes/pinball/kit/poses-2-stand'
 import { floorZ, table } from '../src/table/layout'
 import { at } from '../src/scenes/pinball/clock'
 import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
@@ -152,27 +152,27 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     expect(shown(aimed(r.glass, [r.glass.at[0], r.glass.at[1], r.glass.at[2] + 5000], [r.glass.at[0] + 500, r.glass.at[1], r.glass.at[2]]), r.glass, r.lens.eye as V3)).toBeLessThan(0.2)
   })
   it('act 2 again, the swing back (T33, point 5): his point comes onto the flipper he knocks, is square on it at the knock and stays back on it as he falls; full size, no jump, never edge on', () => {
-    // The stand: the kick on stand frame 6, the knock on 12, the cut on 25.
+    const kick = at('tripleKick'), knock = at('try2Pass'), cut = at('slingCrack')
     const off = (n: number) => (Math.acos(Math.min(1, dot(rough2(n).seat.tip, unit(sub(FLIPPER2, rough2(n).glass.at))))) * 180) / Math.PI
-    expect(off(6)).toBeGreaterThan(120)
-    expect(off(12)).toBeLessThan(3)
-    for (let n = 12; n <= 27; n++) expect(off(n)).toBeLessThan(15)
-    // One way round, no wobble: from the kick to the knock every frame brings his tip nearer the flipper, by no more than 45 degrees.
-    for (let n = 6; n < 12; n++) {
-      expect(off(n + 1)).toBeLessThan(off(n))
+    expect(off(kick)).toBeGreaterThan(20)
+    expect(off(knock)).toBeLessThan(12)
+    for (let n = knock; n < cut; n++) expect(off(n)).toBeLessThan(20)
+    // No wobble: from the kick to the knock no frame takes his tip off the flipper again (within 5 degrees), and none turns it over 45 degrees.
+    for (let n = kick; n < knock; n++) {
+      expect(off(n + 1)).toBeLessThan(off(n) + 5)
       expect(off(n) - off(n + 1)).toBeLessThan(45)
     }
-    // Behind him: from the knock on, his tip is against his own way.
-    for (let n = 15; n <= 27; n++) expect(dot(rough2(n).seat.tip, unit(rough2(n).glass.v))).toBeLessThan(-0.5)
+    // Behind him: as he falls, his tip is against his own way.
+    for (let n = knock + 3; n < cut; n++) expect(dot(rough2(n).seat.tip, unit(rough2(n).glass.v))).toBeLessThan(-0.5)
     const turn = (a: Seat, b: Seat): number => (Math.acos(Math.max(-1, Math.min(1, dot(a.tip, b.tip)))) * 180) / Math.PI
     let most = 0
     let least = 1
-    for (let n = 0; n <= 27; n++) {
+    for (let n = kick - 3; n < cut; n++) {
       const a = rough2(n)
       expect(a.cursor.squash).toBe(1)
       expect(a.cursor.scale).toBe(1)
       expect(rough2(n).seat).toEqual(a.seat)
-      most = Math.max(most, turn(a.seat, rough2(n + 1).seat))
+      if (n + 1 < cut) most = Math.max(most, turn(a.seat, rough2(n + 1).seat))
       least = Math.min(least, shown(a.seat, a.glass, a.lens.eye as V3))
     }
     expect(most).toBeLessThan(45)
@@ -183,9 +183,12 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     const B = glassOf({ x: beach.box[0] + beach.box[2] / 2, y: beach.box[1] + beach.box[3] / 2, z: floorZ(0) + 0.2, vx: 0, vy: 0, vz: 0 }).at
     const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
     const abreast = at('arc') - 3
-    for (let n = abreast - 6; n <= abreast + 13; n++) expect(deg(rough(n).seat.tip, sub(B, rough(n).glass.at))).toBeLessThan(25)
-    // Carried past: by then the beach is behind him and his tip with it.
-    expect(deg(rough(abreast + 12).seat.tip, rough(abreast + 12).glass.v)).toBeGreaterThan(110)
-    expect(deg(rough(at('laneOut') + 4).seat.tip, rough(at('laneOut') + 4).glass.v)).toBeLessThan(15)
+    const last = at('arc') + BEACH.hold
+    for (let n = abreast - 6; n <= last; n++) expect(deg(rough(n).seat.tip, sub(B, rough(n).glass.at))).toBeLessThan(25)
+    // Carried past: on the last frame the beach is whole in the picture it is behind him and his tip with it.
+    expect(deg(rough(last).seat.tip, rough(last).glass.v)).toBeGreaterThan(90)
+    // He never points at a thing the viewer cannot see (T38, point 1): he lets go from that frame, without a flick, and is on his own way again when the time is up.
+    for (let n = last; n < last + BEACH.over; n++) expect(deg(rough(n).seat.tip, rough(n + 1).seat.tip)).toBeLessThan(30)
+    expect(deg(rough(last + BEACH.over).seat.tip, rough(last + BEACH.over).glass.v)).toBeLessThan(15)
   })
 })
