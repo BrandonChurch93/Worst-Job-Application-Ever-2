@@ -153,7 +153,7 @@ export function seatPose(seat: Seat, glass: Glass, extra: Partial<CursorPose> = 
   const flat = tilt > 1e-9 ? spun(seat.tip, axis, -Math.atan2(tilt, face[2])) : face[2] < 0 ? [seat.tip[0], -seat.tip[1], 0] as V3 : seat.tip
   const lean = POINTS - Math.atan2(flat[1], flat[0])
   const at = add(glass.at, kept(seat.shift, face))
-  const pose = restPose(at[0] + 960, 540 - at[1], { ...extra, z: at[2] - HALF - 1, inBall: true, centred: true, taken: true, onPage: false, acting: 'plain', lean, spin: 0, face: { x: face[0], y: face[1], z: face[2], back: ROOM.thick / 2 } })
+  const pose = restPose(at[0] + 960, 540 - at[1], { ...extra, z: at[2] - HALF - 1, inBall: true, centred: true, taken: true, onPage: true, acting: 'plain', lean, spin: 0, face: { x: face[0], y: face[1], z: face[2], back: ROOM.thick / 2 } })
   pose.squash = 1
   pose.scale = 1
   return pose
