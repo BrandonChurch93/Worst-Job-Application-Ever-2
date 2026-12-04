@@ -194,7 +194,7 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
 // when it has run down. The ribs of the sweep lie at another place in every picture (a drum of even ribs would itself stand still).
 // T30 d (he is never lost in it): the sweep is thin, three ribs of glass over 36 degrees behind each wing and each rib lower than the one before it, so
 // that there is no drum, no rim and no flat top: post and arrow are read through it, and the sweep of the wing ahead of him ends short of him.
-export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6 }
+export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6, far: [1, 0.85, 0.7, 0.55], bay: 0.7 }
 /** This kit's own picture switches, each on by default and each off alone (they lie here until wiring gives them a home in ../switches):
  *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
@@ -270,7 +270,7 @@ const wingOf = (glass: THREE.BufferGeometry, k: number): THREE.BufferGeometry =>
   g.boundingBox = glass.boundingBox
   return g
 }
-interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[] }
+interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[] }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[] }
 const WING_MID = [(OLD_DOOR.post + 4 + OLD_DOOR.reach) / 2, OLD_DOOR.foot + OLD_DOOR.tall / 2]
 const rip = { q: new THREE.Quaternion(), z: new THREE.Vector3(0, 0, 1), axis: new THREE.Vector3(), mid: new THREE.Vector3() }
 const whirling = new WeakMap<THREE.Object3D, Whirling>()
@@ -295,12 +295,23 @@ const whirl: PartMaker = {
       // (`bold`; pin_s01, 5:34 AM: the lone sharp wing ahead of him was not found between him and the next fan). None at rest.
       for (let j = 0; j < WHIRL.ribs; j++) {
         const rib = new THREE.Mesh(j === 0 ? wing : pale, glass.material)
+        // (5:46 AM, seen: the brightest things of the whirling door were the two sharp wings AWAY from him, the page's glass with its bright edge.
+        // While it whirls the wings of his bay keep their colour and stand bolder; a wing away from him is drawn in its own glass at a share
+        // `far` of its colour, the lower the faster the door turns, and at its own thickness. At rest the old glass of four, untouched.)
+        const tones = j !== 0 ? undefined : WHIRL.far.map((level) => {
+          if (level >= 1) return wing
+          const g = wing.clone()
+          const c = g.getAttribute('color') as THREE.BufferAttribute | undefined
+          if (c) for (let i = 0; i < c.array.length; i++) (c.array as Float32Array)[i] = c.array[i]! * level
+          made.push(g)
+          return g
+        })
         rib.name = `${WHIRL.part}.rib.${k}.${j}`
         rib.renderOrder = glass.renderOrder
         rib.receiveShadow = glass.receiveShadow
         rib.userData = { ...glass.userData }
         rotor.add(rib)
-        ribs.push({ wing: k, j, mesh: rib })
+        ribs.push({ wing: k, j, mesh: rib, tones })
       }
     }
     // Each wing once more, alone (hidden until a wing is torn away: then the old glass of four is not drawn and each wing is drawn by itself).
@@ -356,7 +367,12 @@ const whirl: PartMaker = {
     const count = Math.max(1, Math.min(WHIRL.ribs, Math.ceil(share * WHIRL.ribs)))
     for (const rib of w.ribs) {
       if (rib.j === 0) {
-        const across = 1 + (WHIRL.bold - 1) * Math.min(1, share)
+        // A wing of his bay: it passes within `bay` balls of his middle (the part's own frame: x as the page's, y against the page's).
+        const a = w.rotor.rotation.z + rib.wing * QUARTER
+        const near = CLEAR.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < WHIRL.bay)
+        const across = near ? 1 + (WHIRL.bold - 1) * Math.min(1, share) : 1
+        const tones = rib.tones ?? []
+        rib.mesh.geometry = (near ? tones[0] : tones[Math.round(Math.min(1, share) * (tones.length - 1))]) ?? rib.mesh.geometry
         rib.mesh.scale.set(rib.wing % 2 === 0 ? 1 : across, rib.wing % 2 === 0 ? across : 1, 1)
         rib.mesh.visible = smear > WHIRL.least && torn < 0 && (wings[rib.wing] ?? -1) < 0
         continue
@@ -383,7 +399,7 @@ const whirl: PartMaker = {
     }
     // The wings torn away: the old glass of four gives way to each wing alone, a held one on the post as it stood, a torn one in flight.
     const any = wings.slice(0, 4).some((t) => t >= 0)
-    w.glass.visible = !any
+    w.glass.visible = !any && !(smear > WHIRL.least && torn < 0)
     w.loose.forEach((holder, k) => {
       holder.visible = any
       if (!any) return
