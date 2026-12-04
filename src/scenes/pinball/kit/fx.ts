@@ -115,11 +115,15 @@ const pace = (a: Fire): number => {
 
 /** HE BURNS: the fire on his ball, its flames leaning back along the way he came. `lit`: frames since he caught fire (the burst of catching is its first
  *  13 frames); `level` 0 to 1 takes the whole fire up or down (default 1). His fire follows his speed (FOLLOW): a coal no larger than he while he is
- *  slow, the whole fire when he flies; `follow: false` keeps the whole fire at any speed. */
-export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean; most?: number }): void {
+ *  slow, the whole fire when he flies; `follow: false` keeps the whole fire at any speed.
+ *  `held: true` (the critic on the wind-up, 9:19 AM MT December 4: "a white ring round his glass"; ruled: none round his rim while he is held):
+ *  HE IS HELD, whatever way the call tells for his flame to lean by: the fire that hugs his rim (the corona) is no crown round him: it stands on
+ *  one shoulder and over his top alone, the other side of his rim bare. Without it every picture is as it was. */
+export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean; most?: number; held?: boolean }): void {
   const level = Math.max(0, Math.min(1, a.level ?? 1))
   if (level <= 0 || a.lit < 0) return
   fire(out, a, level, a.lit, 0)
+  if (a.held === true) put(out, mark('kitfx.held', 0, TIER_Y[0]!, 0, [1]))
   if (a.follow === false) return
   // `most` 0 to 1 (T117 D 3: his fire smaller than he before the steel ball's blow): however fast he is, his fire is no more than this share of
   // the way from the coal no larger than he (0) to the whole streaming fire (1).

@@ -321,6 +321,9 @@ void main() {
     vec2 way = q / max(r, 0.001);
     // Broken arcs of flame of unequal length, never a closed round: the side the ball travels toward (the top of it when it stands) is the brightest, and the third of the round opposite it carries nothing at all.
     vec2 fav = normalize(mix(vec2(0.0, 1.0), vGo, vQ.z) + vec2(0.0, 0.0001));
+    // HELD (the option held of burn; the slot is 0 on every other call): he does not travel, so nothing is favoured but one shoulder, and the
+    // flame stands on that side and over his top alone: the other side of his rim is bare, it is never an even crown.
+    if (steel > 0.5) fav = normalize(vec2(-0.62, 1.0));
     float front = dot(way, fav);
     // Each arc is a flame that bends as it leaves the ball, not a ray: the further out, the more the noise is read from a turned direction.
     float bend = (r - 1.0) * 1.1 * sin(atan(way.y, way.x) * 3.0 + uTime * 2.3 + seed * 9.0);
@@ -328,7 +331,7 @@ void main() {
     float arcs = fbm(wv * 1.9 + vec2(seed * 13.0 + uTime * 0.35, -uTime * 0.5));
     float fine = fbm(wv * 3.4 + vec2(seed * 3.0, -uTime * 1.9));
     float lobe = fbm(vec2(wv.x * 2.4 + seed * 13.0, wv.y * 1.1 - uTime * 1.4));
-    float gate = smoothstep(0.5, 0.62, arcs + 0.11 * front + 0.2 * (fine - 0.5)) * smoothstep(-0.5, -0.2, front);
+    float gate = smoothstep(0.5, 0.62, arcs + 0.11 * front + 0.2 * (fine - 0.5)) * smoothstep(-0.5, -0.2, front) * mix(1.0, smoothstep(0.05, 0.6, front), step(0.5, steel));
     float bright = 0.5 + 0.6 * smoothstep(-0.2, 0.9, front);
     float reach = 1.0 + (vQ.w - 1.0) * gate * (0.2 + 1.5 * lobe * lobe + 0.6 * (fine - 0.5)) * (0.5 + 0.5 * bright);
     float there = smoothstep(1.02, 1.25, reach);
@@ -596,6 +599,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     const bodied = body ? Math.max(0, Math.min(1, body[0]!)) : 0
     // The option `kitfx.tail` (the kit's, T112 k, T114 h: no flame of his tail stands alone on the floor more than two balls behind him): no
     // tongue of the clear ball's tail is drawn farther back along his way than so many balls; they thin out over the last third before it.
+    // The option `kitfx.held` (burn with held: true): he is held, and his fire is no crown round his rim: one flame off one shoulder and over his top.
+    const heldBall = ball === 0 && (ctx.byId.get('kitfx.held')?.v?.[0] ?? 0) > 0
     const tailMost = ball === 0 && level > 0 && comet === 0 ? (ctx.byId.get('kitfx.tail')?.v?.[0] ?? 0) * BALL : 0
     // The tongues.
     for (let i = 0; i < FIRE.flames && level > 0; i++) {
@@ -795,7 +800,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
         const long = COMET.fringeLong * BALL / fl
         put(0, P[0], P[1], P[2] + 0.15 * BALL, (B[0] - P[0]) * long, (B[1] - P[1]) * long, (B[2] - P[2]) * long, span(COMET.fringeWide, k / COMET.fringe) * BALL, 0.15 + 0.55 * k / COMET.fringe, chance(k, 71), 0, 1, 0, COMET.fringeDark * comet, 2)
       }
-      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * Math.max(0, 1 - comet * COMET.coronaOut), 0, moving, FIRE.corona)
+      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * Math.max(0, 1 - comet * COMET.coronaOut), heldBall ? 1 : 0, moving, FIRE.corona)
       // A white light on the arrow from the camera's side, so the arrow in the burning ball is never a dark mark.
       // Not while the ball stands: there the table's own lamp is on the arrow, and the two together burn its face out.
       const h = ctx.byId.get('fx.hero')
