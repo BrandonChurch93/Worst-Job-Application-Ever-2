@@ -168,7 +168,7 @@ const overOn = (): boolean => (switches as Record<string, unknown>)[OVER.word] =
 // the kit's flare, `level` its brightness), `low` of a ball under his middle; `sparks` their size (none at nought); `dust` the level of a pale
 // puff off the struck thing (none at nought), `wide` its half width in balls, `life` its frames. The flipper's is dull: dust and no sparks.
 const KNOCKS = [
-  { word: 'flipperThudSeen', name: 'flipperThud', size: 0.45, level: 1.6, low: 0.4, sparks: 0, dust: 3, wide: 0.6, life: 8 },
+  { word: 'flipperThudSeen', name: 'flipperThud', size: 0.45, level: 1.6, low: 0.4, sparks: 0, dust: 2, wide: 0.6, life: 8 },
   { word: 'globeKnockSeen', name: 'globeKnock', size: 0.5, level: 2, low: 0, sparks: 0.5, dust: 0, wide: 0, life: 0 }
 ] as const
 const KNOCK_ID = 28
@@ -177,6 +177,12 @@ const KNOCK_ID = 28
 // the table and is thrown `far` balls back up his way. Off: at the gate as before.
 const CHUTE = { word: 'smokeFromChute', far: 0.3 }
 const chuteOn = (): boolean => (switches as Record<string, unknown>)[CHUTE.word] === true
+// THE SMOKE OF THE PIPE'S FIRST KNOCK (ruling T131 dr), a trial behind a word of its own (`word`): the cap's blow puts his fire out, and its
+// smoke is left in the pipe behind him. It leaves his place `after` frames past the blow, when the cap's own dust is done, `far` balls behind
+// him on the way he came (`wide` its half width in balls, `level` its strength) and thins to nothing in `life` frames. Nothing follows it before the last bend. A take without the blow's name
+// draws none of it; it is for a pass whose lens shows the blow itself, for it has no cause to show without that.
+const WAKE = { word: 'pipeKnockSmoke', after: 4, far: 0.8, wide: 0.3, level: 2, life: 8, id: 25 }
+const wakeOn = (): boolean => (switches as Record<string, unknown>)[WAKE.word] === true
 // The frames of every blow of the bout and the save, the door's first among them.
 const boutFrames = (): number[] => [spanTake.frameOf(EV.blow), ...DOOR_BLOWS.flatMap((B) => rounds(B.family, has).map(at))]
 // `off`: the place of contact lies so many balls from his middle, clear of his rim as the lens sees it.
@@ -533,6 +539,12 @@ export const draw: Draw = (a, out) => {
     const struck = n - at(EV.turn1)
     kit.sparks(out, { id: BLOW_ID + 13, at: { x: lid.x, y: lid.y }, age: struck, quick: PIPE.quick, size: slung() ? SLING.lid : PIPE.sparks, frames: PIPE.down })
     kit.dust(out, { id: BLOW_ID + 14, from: { x0: lid.x, x1: lid.x, y: lid.y, z: lid.z }, age: struck, level: PIPE.dust, puff: true })
+    if (wakeOn()) {
+      const g = at(EV.turn1) + WAKE.after, from = spanTake.ballAt(g), back = wayOf(g)
+      // The kit's pale puff is not seen on the pale board under the table; its dust is, so the smoke is the kit's dust, left where he was.
+      const bl = Math.hypot(back.x, back.y) || 1, x = from.x - (back.x / bl) * WAKE.far, y = from.y - (back.y / bl) * WAKE.far
+      kit.dust(out, { id: BLOW_ID + WAKE.id, from: { x0: x - WAKE.wide, x1: x + WAKE.wide, y, z: from.z }, age: n - g, level: WAKE.level, puff: true, frames: WAKE.life })
+    }
     // With way 1 the thread stands after his spending is whole; without it, after the lid has put his fire down.
     const smokes = spentOn() ? struck >= SPEND_OVER && struck < SPEND_OVER + PIPE.smoke : struck >= PIPE.out && struck < PIPE.down + PIPE.smoke
     if (smokes) kit.coal(out, { n, ball, was, glow: PIPE.thread })
