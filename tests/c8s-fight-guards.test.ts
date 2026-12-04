@@ -84,7 +84,7 @@ describe('the guards of c8s-fight-seats, on the fight of the track', () => {
     expect(heavy.length).toBeGreaterThanOrEqual(10)
     for (const b of heavy) {
       const still = b.frame === frameAt('55.3') ? 0.05 : 0.01
-      // One more named, the straight right of 43.3 (the sheet critic on sheet 1g, December 2: "9039 and 9040 are one picture", asked unlike): the fist that
+      // One more named, the straight right of 43.3 (asked unlike at review of December 2: two frames after it were one picture): the fist that
       // landed keeps its place on him to 0.01 px while he presses in behind it and goes on with the boss's plate as it gives, 16 px a frame at most.
       if (b.frame === frameAt('43.3')) {
         // (The Builder, 3:08 AM MT: he stays on the plate while it tips away: five frames after the contact; the critic on strip 1k: the plate goes 30 px or
@@ -172,7 +172,7 @@ describe('the guards of c8s-fight-end, on the end of the fight on the track', ()
   it('once he has landed his feet do not move, but for two shifts of his weight under 2 px a frame and the drop into the stance of 79.1; from the stance to ARMS neither foot moves at all', () => {
     const step = (f: number): number => { const a = feet(f), b = feet(f + 1); return Math.max(...a.map((t, i) => Math.hypot(t[0] - b[i]![0], t[1] - b[i]![1], t[2] - b[i]![2]))) }
     for (let f = LAND; f < LAND + 16; f++) expect(step(f), `settling ${f}`).toBeLessThan(2)
-    // By the Builder's word of December 2 ("the picture answers the hits" of the track under film bars 70 and 71) he sets each shoe down on a hit: 71.2 the
+    // By the lead's ruling of December 2 (the picture is to answer the hits of the track under film bars 70 and 71) he sets each shoe down on a hit: 71.2 the
     // rear shoe, 71.2+ the fore shoe. Named: in the nine frames before its hit that ONE shoe moves, off the floor for the whole of its way and under 6 px a
     // frame; the other shoe does not move at all, and outside those frames neither does.
     const moved = (f: number, i: number): number => { const a = feet(f)[i]!, b = feet(f + 1)[i]!; return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) }

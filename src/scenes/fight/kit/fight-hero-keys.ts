@@ -179,7 +179,7 @@ function s3(k: Laid): void {
   lies(['19.4+', 5], W.x, W.y, 0.54 * T, 0, 'in')
   k.hold(['20.1', -6])
   k.put('20.1', 'lying', ...D, LOW, 1, 'smooth', far)
-  // THE SAME RULE ON TO 22.2 (the director, 6:48 AM MT Dec 4, on pass 5: "he lies through five and a half bars, nothing happens to him"): never still
+  // THE SAME RULE ON TO 22.2 (ruled December 4 on pass 5: lying that long with nothing done to him or by him is not allowed): never still
   // over half a beat, and on each bar something is done by him. No cue is moved and he is the plain arrow: no limb, no tip up (flat on the floor).
   // `fled` is a place `d` pixels from his waking place along the way his point shows, away from the machine.
   const fled = (d: number): [number, number] => [W.x - Math.sin(AWAY) * d, W.y - Math.cos(AWAY) * d]
@@ -381,8 +381,8 @@ function s4(k: Laid): void {
   k.put('30.3+', 'onBack', px + SHORT, py, 0, 1, 'in', BACK, 1)
   k.unwind(-1)
   // 30.4 the third stamp pins him. He drags himself on by his arms and is `SHORT` of clear: the foot comes down on where his middle was six frames
-  // before, so it has him by the hips and legs, and his point, his face and his arms are OUT from under it (the critic, 3:46 AM MT: "his tip or
-  // face out beside the hands"). The blow flattens him, his arms flung wide; then he lies under it for the whole of beat 4 and does not move.
+  // before, so it has him by the hips and legs, and his point, his face and his arms are OUT from under it (asked at review: his point or his face is
+  // seen beside his hands). The blow flattens him, his arms flung wide; then he lies under it for the whole of beat 4 and does not move.
   k.put(['30.4', -6], 'onBack', px + SHORT, py, 0, 1, 'smooth', { ...BACK, hands: [[-56, 26, 4], [-50, -4, 4]] })
   k.put('30.4', 'onBack', px, py, 0, 1, 'line', { ...BACK, hands: [[-40, 32, 4], [-58, 2, 4]] })
   k.put(['30.4', 2], 'onBack', px, py, 0, 1, 'line', { ...BACK, hands: [[-28, 54, 4], [-28, -36, 4]], feet: [[38, 32], [40, -16]], stretch: 0.92 })

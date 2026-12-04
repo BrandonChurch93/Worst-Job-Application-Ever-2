@@ -216,7 +216,7 @@ describe('the hero of bars 17 to 41', () => {
   })
 
   it('is never stretched or squashed beyond what the approved figure shows: his length is 0.88 to 1.08 on every quarter frame, his chest 0.35 at most', () => {
-    // Order 679 as the lead read it (8:01 AM MT Dec 4): the measure is the approved figure's own range, not 1.00.
+    // The standing rule on his length (ruled December 4): the measure is the approved figure's own range, not 1.00.
     expect(LENGTH).toMatchObject({ least: 0.88, most: 1.08, chest: 0.35 })
     for (const [name, m] of Object.entries(MOVES)) {
       expect(m.stretch, name).toBeGreaterThanOrEqual(0.88)

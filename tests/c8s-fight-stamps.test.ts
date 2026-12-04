@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { frameAt } from '../src/boss/fight/score'
 import { fightContacts, fightLimbsIn, fightPlaceIn, fightPoseIn, fightSkids } from '../src/boss/fight/choreo'
 
-// The sheet critic, 5:13 PM MT December 2: "he moves on each of the four, 40 px or more at 960 between gather (9408, 9415, 9422, 9429) and contact (9411, 9418,
-// 9425, 9432), no two moves alike"; "one of the four is met and not dodged: the foot stops on his gloves and he is driven back 20 px or more". The owner, note
-// 013: "some of the scenes look like an exact copy from one another". As committed before he hopped back 34 px four times.
+// Asked at review, December 2: he moves on each of the four, 40 px or more at 960 between gather (9408, 9415, 9422, 9429) and contact (9411, 9418,
+// 9425, 9432), no two moves alike; one of the four is met and not dodged: the foot stops on his gloves and he is driven back 20 px or more. No scene is to
+// look like a copy of another. As committed before he hopped back 34 px four times.
 describe('round two: the four stamps (46.4 to 46.4a) answered four unlike ways', () => {
   const S = ['46.4', '46.4e', '46.4+', '46.4a'].map((b) => frameAt(b))
   const at = (f: number): [number, number, number] => fightPlaceIn(f)!
