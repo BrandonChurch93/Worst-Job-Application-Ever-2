@@ -1,0 +1,27 @@
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 4247232..04fa39e 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -44,6 +44,7 @@ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricoc
+ import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+ import { mountVideo } from './video/player'
++import { pinPoseSheet } from '../../scenes/pinball/kit/poses-1-sheet/sheet'
+ 
+ export const prepare = (): Promise<void> => {
+   mountVideo()
+@@ -1835,6 +1836,14 @@ export function makePage(): PageLogic {
+       return out
+     },
+     sheet(id: string): SheetFrame | null {
++      if (id.startsWith('pin-pose.')) {
++        const mc = machine()
++        const list: DrawList = []
++        drawLayout(list, layout, { states: ['play', 'on', 'mode0', 'score0', 'score2'], runtime: { score: scoreText() }, over: stood })
++        for (const shape of fixedShapes()) list.push(shape)
++        for (const shape of movingShapes(mc, table.inserts.map(() => true), true, [true, true, true], 0, false, DUSK)) list.push(shape)
++        return pinPoseSheet(id, list)
++      }
+       if (id === 'clear-ball') {
+         const mc = machine()
+         const list: DrawList = []
