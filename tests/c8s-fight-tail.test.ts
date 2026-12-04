@@ -3,7 +3,7 @@ import { BLASTS, FIGHT, MARK, fightFxIn, fightPlaceIn, fightPoseIn, fightTail } 
 import { fightEventCounts, fightEvents } from '../src/boss/fight/events'
 import { frameAt } from '../src/boss/fight/score'
 
-// The Builder's ruling "(Z)" (9:58 PM MT, December 1): the film joins the track again at bar 79 on the frame bar 72 beat 1 had. Ten beats are the fight's:
+// The join: the film joins the track again at bar 79 on the frame bar 72 beat 1 had. Ten beats are the fight's:
 // the stance on 79.1 with dust at both shoes, the breath in on 80.1, the hold from 80.3 to 81.2, the spark on 81.2. ARMS is 81.3.
 const Z = { stance: frameAt('79.1'), sets: frameAt('79.3'), breath: frameAt('80.1'), hold: frameAt('80.3'), spark: frameAt('81.2'), arms: frameAt('81.3') }
 const wide = (f: number): number => { const p = fightPoseIn(f)!; return p.feet[1][0] - p.feet[0][0] }

@@ -1,4 +1,4 @@
-// Order C8-S9, the floor ruling: the film's floor is slabs that heave and lift, and the fight's poses are drawn on a flat one. The fight lifts what it plants.
+// The floor: the film's floor is slabs that heave and lift, and the fight's poses are drawn on a flat one. The fight lifts what it plants.
 import { describe, expect, it } from 'vitest'
 import { FIGHT, RIDE, TOE_STAR, fightCarryAt, fightContacts, fightFxIn, fightLiftIn, fightPlaceIn, fightPoseIn } from '../src/boss/fight/choreo'
 import { floorHigh, toPage } from '../src/boss/finish/acting'

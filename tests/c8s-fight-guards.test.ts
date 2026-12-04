@@ -1,5 +1,5 @@
 // The guards of the four test files of the old choreography (c8s-fight-seats, -bolt, -end, -leg), carried over to the fight on the track
-// (the Builder's word of December 1, 10:30 PM MT). Each test says which old guard it carries and where it is less than the old one.
+// Each test says which old guard it carries and where it is less than the old one.
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -73,7 +73,7 @@ describe('the guards of c8s-fight-seats, on the fight of the track', () => {
     const off: string[] = []
     for (const b of BLOWS) { if (OWED.has(b.frame)) continue; const g = gap(drawn(b.frame, [b.x, b.y, b.z])); if (g > 14) off.push(`${b.frame} ${b.kind}: ${g.toFixed(0)} px off the drawn body`) }
     expect(off).toEqual([])
-    // What is not owed today: the straight right alone of the first phrase (the boss helper, December 2, 09:40Z: the sheet critic took at draft only the
+    // What is not owed today: the straight right alone of the first phrase (at draft only the
     // plate's rock on 43.3, so the flurry of four and the spin kick are owed again; a bar comes off the list as its answer is taken).
     expect(BLOWS.length - OWED.size).toBeGreaterThanOrEqual(1)
   })
@@ -87,7 +87,7 @@ describe('the guards of c8s-fight-seats, on the fight of the track', () => {
       // One more named, the straight right of 43.3 (asked unlike at review of December 2: two frames after it were one picture): the fist that
       // landed keeps its place on him to 0.01 px while he presses in behind it and goes on with the boss's plate as it gives, 16 px a frame at most.
       if (b.frame === frameAt('43.3')) {
-        // (The Builder, 3:08 AM MT: he stays on the plate while it tips away: five frames after the contact; the critic on strip 1k: the plate goes 30 px or
+        // (He stays on the plate while it tips away: five frames after the contact; on strip 1k the plate goes 30 px or
         // more at 960 and he goes with it. 24 px a frame at most.)
         for (const k of [1, 2, 3, 4, 5]) {
           const p = fightPoseIn(b.frame)!, q = fightPoseIn(b.frame + k)!
@@ -136,7 +136,7 @@ describe('the guards of c8s-fight-seats, on the fight of the track', () => {
     }
   })
 
-  // Old guard 7 asked for after-images in the dash. They are FORBIDDEN now (the critic's list; the Builder's ruling of December 1): the guard is turned round.
+  // Old guard 7 asked for after-images in the dash. They are FORBIDDEN now (none is wanted on any frame): the guard is turned round.
   it('no after-image is drawn on any frame of the fight', () => {
     let n = 0
     for (let f = FIGHT.from; f < FIGHT.until; f++) n += fightFxIn(f).ghosts.length
@@ -167,12 +167,12 @@ describe('the guards of c8s-fight-bolt, on the second beam (63.1)', () => {
 
 describe('the guards of c8s-fight-end, on the end of the fight on the track', () => {
   const FALL = frameAt('69.3'), LEAP = frameAt('70.3'), LAND = frameAt('71.1'), STANCE = frameAt('79.1')
-  // Old guard 2 (still to ARMS, place and each foot). By the Builder's ruling "(Z)" he moves once more, at 79.1 (off both feet into the wide stance): named.
-  // Two steps are named as well (December 2, 06:30Z), see below. Two short shifts of his weight are named too, each under 2 px a frame (the old file's own bound for a step): the 16 frames in which the landing settles, and the 22 in which he gathers before the drop.
+  // Old guard 2 (still to ARMS, place and each foot). Since the join at bar 79 he moves once more, at 79.1 (off both feet into the wide stance): named.
+  // Two steps are named as well (see below). Two short shifts of his weight are named too, each under 2 px a frame (the old file's own bound for a step): the 16 frames in which the landing settles, and the 22 in which he gathers before the drop.
   it('once he has landed his feet do not move, but for two shifts of his weight under 2 px a frame and the drop into the stance of 79.1; from the stance to ARMS neither foot moves at all', () => {
     const step = (f: number): number => { const a = feet(f), b = feet(f + 1); return Math.max(...a.map((t, i) => Math.hypot(t[0] - b[i]![0], t[1] - b[i]![1], t[2] - b[i]![2]))) }
     for (let f = LAND; f < LAND + 16; f++) expect(step(f), `settling ${f}`).toBeLessThan(2)
-    // By the lead's ruling of December 2 (the picture is to answer the hits of the track under film bars 70 and 71) he sets each shoe down on a hit: 71.2 the
+    // The picture answers the hits of the track under film bars 70 and 71: he sets each shoe down on a hit: 71.2 the
     // rear shoe, 71.2+ the fore shoe. Named: in the nine frames before its hit that ONE shoe moves, off the floor for the whole of its way and under 6 px a
     // frame; the other shoe does not move at all, and outside those frames neither does.
     const moved = (f: number, i: number): number => { const a = feet(f)[i]!, b = feet(f + 1)[i]!; return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) }

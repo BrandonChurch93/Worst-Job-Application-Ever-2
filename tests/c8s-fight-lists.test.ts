@@ -58,7 +58,7 @@ describe('the lists of the hand-to-hand fight on the track', () => {
       expect(p.x > 60 && p.x < 1860 && p.y > 60 && p.y < 1020, `frame ${f} is on the slab: ${p.x}, ${p.y}`).toBe(true)
       // His middle is over the floor as it lies under him (the slabs heave and sink: tests/c8s-fight-floor holds his soles to them).
       expect(fightPlaceIn(f)![2], `frame ${f}`).toBeGreaterThanOrEqual(floorHigh(p.x, p.y, f))
-      // No after-image on any frame (the Builder's ruling of December 1).
+      // No after-image on any frame.
       expect(fightFxIn(f).ghosts.length, `frame ${f}`).toBe(0)
     }
     expect(fightPoseIn(FIGHT.from + 32.5)).not.toBeNull()
@@ -70,7 +70,7 @@ describe('the lists of the hand-to-hand fight on the track', () => {
     const end = FIGHT.until - 1, p = fightPoseIn(end)!
     const up = fightLiftIn(end), mean = (up[0] + up[1]) / 2, k = p.scale ?? 1
     expect([p.x, p.y]).toEqual([MARK.x, MARK.y])
-    // The Builder's ruling "(Z)": he does not wait in the ready pose. The charge takes him at ARMS from the held stance, the spark between his palms.
+    // The join at bar 79: he does not wait in the ready pose. The charge takes him at ARMS from the held stance, the spark between his palms.
     const stance = fightPoseIn(frameAt('79.1'))!
     expect(p.hip[1]).toBeLessThan(POSES.ready.hip[1] - 10)
     expect(p.feet[1][0] - p.feet[0][0]).toBeGreaterThan(2 * (POSES.ready.feet[1]![0] - POSES.ready.feet[0]![0]))

@@ -190,7 +190,7 @@ describe('the hero of bars 17 to 41', () => {
       expect(toPage(p, p.feet[1][0], 0, 0).x - toPage(p, p.feet[0][0], 0, 0).x, `frame ${n}`).toBeGreaterThanOrEqual(45)
     }
   })
-  it('lies in a pose of its own on each of the four pictures of bar 17 the critic read as one: turned 25 degrees and more apart, pair by pair', () => {
+  it('lies in a pose of its own on each of the four pictures of bar 17: turned 25 degrees and more apart, pair by pair', () => {
     // Thrown up by the shock (17.1 and 6 frames), the hop after it (17.1+ and 6), dragged long in the first pull (17.2 and 12), fallen across after the first try (17.3 and 23).
     const four = [at('17.1') + 6, at('17.1+') + 6, at('17.2') + 12, at('17.3') + 23].map((n) => heroAt(n)!)
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) expect(Math.abs(four[i]!.plain!.point - four[j]!.plain!.point), `${i} against ${j}`).toBeGreaterThanOrEqual(25)
@@ -216,7 +216,7 @@ describe('the hero of bars 17 to 41', () => {
   })
 
   it('is never stretched or squashed beyond what the approved figure shows: his length is 0.88 to 1.08 on every quarter frame, his chest 0.35 at most', () => {
-    // The standing rule on his length (ruled December 4): the measure is the approved figure's own range, not 1.00.
+    // The standing rule on his length (a standing rule): the measure is the approved figure's own range, not 1.00.
     expect(LENGTH).toMatchObject({ least: 0.88, most: 1.08, chest: 0.35 })
     for (const [name, m] of Object.entries(MOVES)) {
       expect(m.stretch, name).toBeGreaterThanOrEqual(0.88)

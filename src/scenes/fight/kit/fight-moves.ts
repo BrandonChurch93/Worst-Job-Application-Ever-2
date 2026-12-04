@@ -11,7 +11,7 @@ export type Ease = 'smooth' | 'out' | 'in' | 'line' | 'hold'
 
 // His size in the fight: 1.5 of the cursor's own, never changed (a standing rule).
 export const SCALE = 1.5
-// HIS LENGTH (a standing rule, ruled December 4: he keeps the range the approved figure itself shows): the approved figure's own poses run from 0.88
+// HIS LENGTH (a standing rule: he keeps the range the approved figure itself shows): the approved figure's own poses run from 0.88
 // to 1.08 of his length along the arrow, and no move or key of the fight goes outside
 // that. The give on the frame before a blow (his length times 1.16) is kept, capped at 1.08. His chest swells no more than the rig's own 0.35.
 export const LENGTH = { least: 0.88, most: 1.08, chest: 0.35, give: 1.16 } as const

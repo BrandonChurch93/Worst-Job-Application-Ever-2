@@ -3,7 +3,7 @@
 // border is one frame of one track: what s3 ends on is what s4 begins on. The four hero cells ask this file and nothing else.
 // A plain function of the frame: the keys are laid once when the file is read, from the clock's places (never a typed frame), and never changed.
 //
-// WHO AIMS AT WHOM (agreed with the boss helper, 1:44 AM MT Dec 4): whoever STRIKES aims at the other; the struck one reads nobody. So where HE strikes,
+// WHO AIMS AT WHOM: whoever STRIKES aims at the other; the struck one reads nobody. So where HE strikes,
 // his place is found from a point of the machine (STAND-IN, kit/fight-machine-standin.ts, until the machine's kit exports them); where IT strikes, his
 // place is his own, written here, and the machine reads `heroSpot`.
 // While he stands on the machine (32.1 to 35.1, 38.3 to 39.1) his place is read from the machine at every frame: he goes where it goes.
@@ -17,7 +17,7 @@ import { at } from '../clock'
 import { BODY, machineHull, machineStand } from './fight-machine'
 import { MOVES, SCALE, frameOf, lay, points, sample, type Key, type Laid, type Move, type Seat, type StandPose, type V3, type When } from './fight-moves'
 
-// Where he lies, wakes and powers up: fixed by the walk after the fight (RULED by the director; MEASURED by the wreck helper as the crater's place).
+// Where he lies, wakes and powers up: fixed by the walk after the fight (MEASURED as the crater's place).
 export const WAKE = { x: 275, y: 517 } as const
 // A hand's breadth on the page, pixels (acting's: he is handed over 55 short of his waking place, two hand's breadths), and how high the lying arrow floats.
 const HAND = 27.5
@@ -33,16 +33,16 @@ const stood = (when: When): { x: number; y: number } => machineStand(frameOf(whe
 const GLASS: Seat = BODY.button
 const FRONT: Seat = [BODY.lip, 0, BODY.deck]
 // On the glass he stands at its rear end when he takes the cannon: pixels from the glass's middle toward the machine's rear (the glass is 190 long).
-// THE WORD'S END (the director, 6:58 AM MT Dec 4, from the critic on the boss's cannon sheet: his back foot stood on the cap over the word's end, it
+// THE WORD'S END (on a sheet of the cannon his back foot stood on the cap over the word's end, it
 // read "Subm" on film 10186 to 10200 and "Submi" on 10203). MEASURED on a still of 34.4: the word reaches 37 pixels to either side of the glass's
 // middle, the cap 68. At 75 his back foot's middle was 18 to 40 pixels behind the glass's middle, on the last letters. At 117 it is 58 to 82 behind:
 // off the word by 20 pixels and more, from the catch of 32.2+ to the last frame of bar 33. No cue is moved; his hands come 42 nearer the pivot.
 const REAR = 117
-// THE CAP'S END (the critic on the sheet 83d5685c, 8:27 AM MT Dec 4: the word read whole on all five, but his shoe and shin lay on the cap's right
+// THE CAP'S END (on the sheet 83d5685c the word read whole on all five, but his shoe and shin lay on the cap's right
 // end, on the orange right of the t, on film 10190, 10197 and 10203). His shoe is 17 pixels to either side of the foot's middle and the cap reaches 68
 // from the glass's middle; his front foot stood 58 to 82 behind it and slid toward the word with every wrench. Now the front foot is PLANTED 96
 // behind the glass's middle from the catch to the throw, its shoe's end 11 behind the cap's end, and his body goes back over it as before; the back
-// foot is where it was (the critic: both shoes on something). His hands, his body and the pivot's torn end (`holds`) are not moved.
+// foot is where it was (both shoes on something). His hands, his body and the pivot's torn end (`holds`) are not moved.
 const HEEL = 96
 const stand = (x: number, back: number): StandPose['feet'] => [[(HEEL - x) / SCALE, 0], [back, 0]]
 // The heave of the cannon (32.3) and the three wrenches after it (32.4, 32.4e, 32.4+): each a step higher and farther back than the one before.
@@ -70,7 +70,7 @@ const low = (move: Move): StandPose => { const m = MOVES[move]; return { ...m, h
 
 // THE TWO TRIES TO RISE of the plain arrow (17.3 and 18.1): how far his plane tips up off the floor, 0 flat and 1 upright, higher the second time.
 // The share of it on each frame after the beat: up, a shake, the top, a shake, and down. A plain function of the frame.
-// EACH LYING POSE ITS OWN (the director, 8:48 AM MT Dec 4, from the critic on the sheet 62219738: turns of 12 and 21 degrees are too small to see).
+// EACH LYING POSE ITS OWN (sheet 62219738: turns of 12 and 21 degrees are too small to see).
 // Two more tips of his plane, each with its own share by frame: the shock of 17.1 throws him up tumbling (THROWN), and on his third and hardest pull
 // (18.2) his point rears up off the floor before it bites (REARED).
 type Share = readonly (readonly [number, number])[]
@@ -97,7 +97,7 @@ const lyingAt = (mx: number, my: number, lean: number): [number, number] => {
 }
 
 function s3(k: Laid): void {
-  // BORDER IN 17.1 (acting hands him over so, STATED 1:53 AM MT): the plain arrow, no limbs, flat, his middle at page (330,522), 3 pixels over the
+  // BORDER IN 17.1 (acting hands him over so): the plain arrow, no limbs, flat, his middle at page (330,522), 3 pixels over the
   // floor, two hand's breadths short of his waking place, his point toward the machine.
   const x0 = WAKE.x + 2 * HAND, y0 = WAKE.y + 5, lie = { lean: EAST }, far = { lean: AWAY }
   const A = lyingAt(x0, y0, EAST), D = lyingAt(WAKE.x, WAKE.y, AWAY)
@@ -111,13 +111,13 @@ function s3(k: Laid): void {
   lies('17.1+', x0, y0, EAST + 0.3, 0, 'in', 0.88)
   lies(['17.1+', 4], x0, y0, EAST + 0.7, 8, 'out', 0.9)
   lies(['17.1+', 9], x0, y0, EAST + 0.1, 0, 'in')
-  // HE IS NEVER STILL FOR MORE THAN HALF A BEAT (the director, 6:29 AM MT Dec 4, on pass 5: he lay still in two held pictures; before it, polish
-  // order 2 line C and order 4 line T). No cue is moved: the shocks of 17.1 and 17.1+ stand, the steps of 18.3 and 18.4 stand. Between them he
+  // HE IS NEVER STILL FOR MORE THAN HALF A BEAT (in pass 5 he lay still in two held pictures).
+  // No cue is moved: the shocks of 17.1 and 17.1+ stand, the steps of 18.3 and 18.4 stand. Between them he
   // fights to get away and cannot. He is the plain arrow, so it is his point that does it: on beats 2 and 4 of bar 17 and beat 2 of bar 18 he PULLS
   // (the point swings out, bites, the tail is dragged after it toward his waking place); on 17.3 and 18.1 he TRIES TO RISE (the point comes up,
   // shakes, higher the second time) and it fails: he drops and SLIPS back what he had won. `d` is how far he has got along the line to that place.
   const got = (d: number): [number, number] => [x0 - d, y0 - (d * 5) / (2 * HAND)]
-  // NO POSE COMES TWICE (the critic on the sheet 08a964ea, the director 7:04 AM MT): each pull swings his point to its own side and by its own angle
+  // NO POSE COMES TWICE (seen on the sheet 08a964ea): each pull swings his point to its own side and by its own angle
   // (`swing`), lifts him its own height, and leaves him lying a little askew in its own way (`rest`); each try to rise ends askew in its own way too.
   const pull = (beat: string, d0: number, d1: number, swing: number, rest: number, lift: number): void => {
     const half = `${beat}+`
@@ -133,7 +133,7 @@ function s3(k: Laid): void {
   const rise = (beat: string, d0: number, d1: number, turn: number, drop: number, rest: number): void => {
     const down = TRY[TRY.length - 1]![0]
     TRY.forEach(([f, share], i) => { if (i > 0 && i < TRY.length - 1) lies([beat, f], ...got(d0), EAST + turn * (0.55 + 0.6 * share), 0, i === 1 ? 'out' : 'line') })
-    // The fall takes its four frames at one even speed (the critic on the sheet a6cdd4ea: eased in, it was a quarter turn on its last frame, a jump).
+    // The fall takes its four frames at one even speed (on the sheet a6cdd4ea, eased in, it was a quarter turn on its last frame, a jump).
     lies([beat, down], ...got(d0), EAST + drop, 0, 'line', 0.9) // he drops across
     lies([beat, down + 3], ...got(d0 + (d1 - d0) * 0.3), EAST + drop * 0.96, 0, 'line')
     lies([beat, down + 6], ...got(d1), EAST + rest, 0, 'out') // and slips back
@@ -179,7 +179,7 @@ function s3(k: Laid): void {
   lies(['19.4+', 5], W.x, W.y, 0.54 * T, 0, 'in')
   k.hold(['20.1', -6])
   k.put('20.1', 'lying', ...D, LOW, 1, 'smooth', far)
-  // THE SAME RULE ON TO 22.2 (ruled December 4 on pass 5: lying that long with nothing done to him or by him is not allowed): never still
+  // THE SAME RULE ON TO 22.2 (in pass 5 he lay that long with nothing done to him or by him): never still
   // over half a beat, and on each bar something is done by him. No cue is moved and he is the plain arrow: no limb, no tip up (flat on the floor).
   // `fled` is a place `d` pixels from his waking place along the way his point shows, away from the machine.
   const fled = (d: number): [number, number] => [W.x - Math.sin(AWAY) * d, W.y - Math.cos(AWAY) * d]
@@ -239,7 +239,7 @@ function s3(k: Laid): void {
   k.hold(['22.3', -4])
   // 22.3 the first arm punches out and grips the point; 22.4 the second; 22.4+ the two shove it up a hand's breadth.
   k.strike('22.3', 'gripOne', ...D, LOW, 1, 2, far)
-  // The one arm that holds the point TREMBLES under it (the director, 6:53 AM MT Dec 4): hand and body a pixel or two to and fro every four frames.
+  // The one arm that holds the point TREMBLES under it: hand and body a pixel or two to and fro every four frames.
   for (let i = 0; i < 5; i++) {
     const w = i % 2 ? -1 : 1
     k.put(['22.3', 6 + 4 * i], 'gripOne', ...D, LOW, 1, 'line', { lean: AWAY + 0.025 * w, hands: [[-12, 44, 3], [4 + 1.5 * w, 40, 30 - w]] })
@@ -251,7 +251,7 @@ function s3(k: Laid): void {
   // 23.1 the legs punch out as a pair and he starts to rise under the leg, lifting it: by 23.2 he stands, both hands up under it.
   k.put('23.1', 'gripBoth', ...D, LOW, 1, 'in', { ...far, legs: 1, feet: [[-14, 0], [14, 0]], hands: [[-4, 40, 50], [6, 40, 50]] })
   k.put('23.2', 'lift', WAKE.x, WAKE.y, 0, 1, 'smooth')
-  // 23.2 to 24.3: the power-up stands in its approved pose (POSES.power of his body, with the dip before it; NAMED by acting 1:55 AM MT). Its flame is acting's.
+  // 23.2 to 24.3: the power-up stands in its approved pose (POSES.power of his body, with the dip before it). Its flame is acting's.
   k.put(['23.3+', -6], POSES.powerDip, WAKE.x, WAKE.y, 0, 1, 'smooth')
   k.put('23.3+', POSES.power, WAKE.x, WAKE.y, 0, 1, 'out')
   k.hold('24.2+')
@@ -298,7 +298,7 @@ function s4(k: Laid): void {
   k.put(['27.1', -4], 'guard', last[0] - 6, last[1], last[2], 1, 'smooth')
   k.put('27.1', 'rag', last[0] - 14, last[1], last[2], 1, 'line')
   hit('27.1', 'taken', [last[0] + 20, last[1], last[2] + 50])
-  // (How high: so that his point stays under the top edge of the wide lens of this shot; he was cut by it, the director's order 5 line Z.)
+  // (How high: so that his point stays under the top edge of the wide lens of this shot; he was cut by it before.)
   k.put('27.2', 'rag', last[0] - 190, last[1], last[2] + 90, 1, 'out', {}, 0.4)
   k.unwind(-0.4)
   // Beat 2: he rights himself and comes straight back in a dive; 27.3 the wing swat takes him out of it, leftward, flat and fast.
@@ -334,7 +334,7 @@ function s4(k: Laid): void {
   k.hold(['28.3', -3])
   // 28.3 he leaves the floor, late; 28.3+, 28.4, 28.4+: a low slalom, three leans, toward the machine's near foreleg, each blast behind him.
   const knee = on('29.1', BODY.knee), from = { x: WAKE.x + 22, y: WAKE.y + 2 }, fore29 = on('29.1', BODY.forefoot)
-  // IN FRONT OF THE FORELEG (the director, 4:02 AM MT: from every near-side eye he flew behind it for about 14 frames): his whole path of bar 29
+  // IN FRONT OF THE FORELEG (from every near-side eye he flew behind it for about 14 frames): his whole path of bar 29
   // lies `SOUTH` floor pixels toward the lower edge of the page from the near forefoot, until he is up over the leg.
   // (The knee is the boss's MEASURED joint, page (671,686), 160 up: both shots leave his hands while they are still short of it, so each flies
   // forward and across to it, not back.)
@@ -368,12 +368,12 @@ function s4(k: Laid): void {
   k.unwind(-0.3)
   // ON THE FLOOR he lies in the floor's own plane (`rise: 0`), spread on his back, not in the upright plane of the standing figure: the high lens
   // of this shot (R2-05) looks along that upright plane, and he was a white sliver under a black edge there (MEASURED on stills of 30.3, 30.4 and
-  // the frame before 31.1, 3:54 AM MT). Flat, his whole white shows to it, his four limbs flung clear of it.
+  // the frame before 31.1). Flat, his whole white shows to it, his four limbs flung clear of it.
   const BACK: Partial<StandPose> = { rise: 0, hands: [[-38, 42, 4], [-38, -22, 4]], feet: [[30, 30], [32, -12]] }
   k.put('30.2+', 'onBack', lain.x, lain.y, 0, 1, 'in', BACK)
   hit('30.2+', 'land', [lain.x, lain.y, 0])
   k.hold(['30.3', -8])
-  // WHERE HE ROLLS: out from under the foot toward the lower edge of the page, by more than the foot is wide: on a still of 30.3 (3:39 AM MT) the
+  // WHERE HE ROLLS: out from under the foot toward the lower edge of the page, by more than the foot is wide: on a still of 30.3 the
   // foreleg stood on his place and hid him. Half a turn over, his point shows the other way and his limbs with it, so no limb lies across his white.
   // The second roll is shorter and slower: the second stamp clips him.
   k.put('30.3', 'onBack', lain.x - 62, lain.y + 56, 18, 1, 'in', { rise: 0, hands: [[40, 40, 4], [40, -22, 4]], feet: [[-28, 28], [-30, -10]] }, 0.5)
@@ -388,12 +388,12 @@ function s4(k: Laid): void {
   k.put(['30.4', 2], 'onBack', px, py, 0, 1, 'line', { ...BACK, hands: [[-28, 54, 4], [-28, -36, 4]], feet: [[38, 32], [40, -16]], stretch: 0.92 })
   k.put(['30.4', 9], 'onBack', px, py, 0, 1, 'smooth', { ...BACK, stretch: 0.94 })
   // He lies so to the last frame of the high lens: his arms stay flung out beyond his point (brought in to the sole they lay across his white:
-  // MEASURED on a still of the frame before 31.1, 3:59 AM MT). On the cut of 31.1 to the low lens from the side he is in the upright plane again.
+  // MEASURED on a still of the frame before 31.1). On the cut of 31.1 to the low lens from the side he is in the upright plane again.
   k.hold(['31.1', -1])
-  // THE PIN (the director's order 5 line W): he is UNDER the foot and fights it, and it reads as strain. 31.1 both hands and one shoe are under the
+  // THE PIN: he is UNDER the foot and fights it, and it reads as strain. 31.1 both hands and one shoe are under the
   // sole, low; to 31.2 he gets it a hand up, shaking; on 31.2+ it presses him back down; just before 31.3 he has it highest. The boss's foot rides
   // on his two hands (`heroPoints(n).guard`), which are over his hips: his point and his face stay out from under it, toward the lens.
-  // The sole drifts toward the machine's body as it rises (the boss, 4:19 AM MT: page (520,660) at 53 up, (516,650) at 74, (512,642) at 92):
+  // The sole drifts toward the machine's body as it rises (its keeper's figures: page (520,660) at 53 up, (516,650) at 74, (512,642) at 92):
   // `mid` is where between his hands the sole's middle sits along him, `deep` how far behind his own plane.
   const press = (hand: number, shoe: number, mid: number, deep: number, shake = 1): Partial<StandPose> => ({ hands: [[mid - 7, hand, deep], [mid + 7, hand - 2, deep]], feet: [[24, shoe], [40, 4]], strain: 1, tremble: shake })
   k.put('31.1', 'pressUp', px, py, 0, 1, 'hold', press(36, 30, 10, -3, 0.6))
@@ -419,7 +419,7 @@ function s4(k: Laid): void {
   k.put('32.2+', 'catchBoth', REAR, 0, 0, 1, 'line', { feet: stand(REAR, 24) })
   hit('32.2+', 'block', on('32.2+', BODY.pivot))
   k.held(3)
-  // THE HEAVE IS A MOVE OF HIS WHOLE BODY (the director's polish order 8 point 5: no heave was seen). He sinks under the pivot first, knees deep and the
+  // THE HEAVE IS A MOVE OF HIS WHOLE BODY (no heave was seen before). He sinks under the pivot first, knees deep and the
   // back bowed over his two hands at his shins; on 32.3 the legs drive straight, the back is thrown over and the hands go from his shins to over his
   // head in seven frames, a step back with it. The pivot's torn end is in his hands from here to 32.4a: the machine's layer may ask where (`holds`).
   k.put(['32.3', -7], 'catchBoth', REAR + 6, 0, 0, 1, 'smooth', { hip: [6, 13], lean: -0.5, hands: [[38, 24, 10], [44, 16, 12]], feet: stand(REAR + 6, 26), stretch: 0.9 })
@@ -437,21 +437,21 @@ function s4(k: Laid): void {
 
 function s5(k: Laid): void {
   // BORDER 33.1: standing on the glass at the cannon's pivot, his hands empty. He lowers his arms on 33.3 and turns to the glass.
-  // HIS LEGS AT REST ARE THE RIG'S OWN (the director, 8:48 AM MT Dec 4, from the critic on film 10214: his legs read as one black knot, two shoes
+  // HIS LEGS AT REST ARE THE RIG'S OWN (on film 10214 his legs read as one black knot, two shoes
   // could not be counted). The fight's moves bow both knees toward the enemy, which is right for a crouch; standing still and tall it laid one leg
   // along the glass and threw the other knee up. Standing here he has the legs of the rig's own `ready`: hip 31 high, one knee bowed to each side,
   // one shoe turned to each side, the feet 38 apart (57 pixels). His front foot stays 94 behind the glass's middle. (`REST`, above; bar 41 has it too.)
   k.put('33.1', 'hand', REAR + 4, 0, 0, 1, 'smooth', { ...REST, hip: [1, 31], feet: [[-18, 0], [20, 0]], hands: [[-22, 40, 4], [34, 55, 10]], grip: [0, 0] })
   k.hold('33.3')
   k.put('33.4', 'hang', REAR, 0, 0, 1, 'smooth', { ...REST, hip: [2, 30], feet: [[-15, 0], [17, 0]], hands: [[-20, 19, 5], [22, 18, 5]] })
-  // BAR 34 IS SEEN FROM STRAIGHT ABOVE (the lens FW-02, 34.1 to 35.1). Upright he was a black line across the word to that eye (the director's polish
-  // order 2 line D). So for this bar he is laid in the plane of the deck, as a figure lies on a page: he kneels at the tail end of the glass, BESIDE the
+  // BAR 34 IS SEEN FROM STRAIGHT ABOVE (the lens FW-02, 34.1 to 35.1). Upright he was a black line across the word to that eye
+  // (seen before). So for this bar he is laid in the plane of the deck, as a figure lies on a page: he kneels at the tail end of the glass, BESIDE the
   // word and facing it, whole and white to the eye above, and no limb of his lies over the word. He kneels down where he stands in the last frames of
   // 33.4 (seen from the side by FW-01), and is laid on the cut. Places are pixels from the glass's middle (the word's middle), page-right and page-down.
   const FLAT = { rise: 0, feet: [[-14, 0], [14, 0]] as StandPose['feet'] }, UPH: StandPose['hands'] = [[-8, 22, 5], [30, 50, 10]], DOWN: StandPose['hands'] = [[-8, 22, 5], [29, 33, 10]]
-  // His open hand starts up by his head and comes down slowly; on 34.4 it is at the cap's rim, a hair short of the word's last letter (RULED by the
-  // lead 3:05 AM MT: its word is read whole before his hand lands and after; no limb lies across the word).
-  // MEASURED on a still of 34.4 (3:16 AM MT): the word reaches 37 pixels to either side of the glass's middle and 8 up and down, the cap 68 and 23;
+  // His open hand starts up by his head and comes down slowly; on 34.4 it is at the cap's rim, a hair short of the word's last letter (its
+  // word is read whole before his hand lands and after; no limb lies across the word).
+  // MEASURED on a still of 34.4: the word reaches 37 pixels to either side of the glass's middle and 8 up and down, the cap 68 and 23;
   // his open hand is 36 across with its fingers and they reach 22 ahead of its middle. So the hand comes down on the rim at the cap's tail end, its
   // fingers short of the word's last letter, and he kneels below and behind that end, his feet close and his other hand in, to stay in the frame.
   const RIM: V3 = [74, 5, 0], knelt = k.feetFor('layHand', -1, 'fist', RIM, { ...FLAT, hands: DOWN })
@@ -574,7 +574,7 @@ function s6(k: Laid): void {
   k.unwind(-1)
   k.put('41.1', 'skid', land.x + 10, land.y, 0, 1, 'line', { hands: [[-20, 16, 5], [22, 15, 5]], grip: [0, 0] })
   hit('41.1', 'land', [land.x + 10, land.y, 0])
-  // His stand here has the legs of the mended stand on the glass (the director, 8:57 AM MT Dec 4): the rig's own, parted, both shoes to be counted.
+  // His stand here has the legs of the mended stand on the glass: the rig's own, parted, both shoes to be counted.
   const atRest: Partial<StandPose> = { ...REST, hip: [2, 30], feet: [[-15, 0], [17, 0]] }
   k.put(['41.1', 12], 'hang', land.x, land.y, 0, 1, 'out', { ...atRest, hands: [[-20, 19, 5], [22, 18, 5]] })
   k.hold(['41.3', -6])
@@ -602,7 +602,7 @@ export interface HeroState {
   limbs: number
   /** The crater of his power-up is under him from 23.3+ (drawn by the hero's kit). */
   crater: boolean
-  /** His wear, 0 to 3: 3 in every frame of bars 17 to 41 (RULED 1:48 AM MT Dec 4). */
+  /** His wear, 0 to 3: 3 in every frame of bars 17 to 41. */
   wear: number
   /** One arm hangs low from 37.4; both hang from 41.1. */
   lowArm: boolean

@@ -5,7 +5,7 @@ describe('the score of round two: the fight on the bars of the track', () => {
   it('the grid: bar 42 beat 1 is the base, 30 bars are 3,429 frames, the ten beats after the join make 3,715, and a beat is 28 or 29 frames', () => {
     expect(beatAt('42.1')).toBe(0)
     expect(frameAt('42.1')).toBe(SCORE.base)
-    // The join (the Builder's ruling "(Z)"): after bar 71 the film goes on at bar 79, on the frame bar 72 beat 1 had; ten beats; ARMS on 81.3 is the end.
+    // The join: after bar 71 the film goes on at bar 79, on the frame bar 72 beat 1 had; ten beats; ARMS on 81.3 is the end.
     expect(beatAt('79.1')).toBe(3429)
     expect([SCORE.tailBar, SCORE.tailBeats]).toEqual([79, 10])
     expect(beatAt('81.3')).toBe(SCORE.frames)

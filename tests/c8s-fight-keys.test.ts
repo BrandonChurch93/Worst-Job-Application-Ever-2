@@ -3,7 +3,7 @@ import { SCORE, beatAt, breathAt, breathSilence, fightClock, fightFrames, frameA
 import { FIGHT, fightContacts, fightFxAt, fightFxIn, fightLiftAt, fightLiftIn, fightLimbGapIn, fightLimbsIn, fightPlaceAt, fightPlaceIn, fightPoseAt, fightPoseIn, fightSkids, fightSpanIn } from '../src/boss/fight/choreo'
 import { fightEventCounts, fightEvents, fightEventsIn } from '../src/boss/fight/events'
 
-// The keys the critic asked for on the first sheet of the fight in the film's light, and the one number of the Breath.
+// The keys that were missing on the first sheet of the fight in the film's light, and the one number of the Breath.
 describe('round two: the keys of the first exchange, the skid, the open hand, and the Breath as one number', () => {
   afterEach(() => { setBreathSilence(0); setFightClock(null) })
 
@@ -70,9 +70,9 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     expect(fightPlaceIn(hit)![0] - fightPlaceIn(hit - 1)![0]).toBeLessThanOrEqual(10)
     expect(fightPoseIn(hit - 1)!.hands[1]).toEqual(fightPoseIn(hit)!.hands[1])
     expect(fightPlaceIn(hit)![1]).toBeCloseTo(fightPlaceIn(hit - 1)![1], 5)
-    // THE THROW, as it stands after trial 4 (the sheet critic on sheets 1q-a, 14:07Z, and 1r-a, 14:51Z, 16:54Z and 18:05Z of December 2; the older claims of
+    // THE THROW, as it stands after trial 4 (read on sheets 1q-a and 1r-a; the older claims of
     // this test, with what they asked and why they went, are listed by date at the foot of FIGHT-CUES.md). All of it is measured at his MIDDLE, the middle
-    // of the card, as the critic measures the middle of his white (strip 1m, 12:08Z); px at 960 are px of the page times 1.42, as the side lens draws them.
+    // of the card, as the middle of his white is measured (strip 1m); px at 960 are px of the page times 1.42, as the side lens draws them.
     const middle = (f: number): [number, number] => {
       const p = fightPoseIn(f)!, at = fightPlaceIn(f)!, tall = 25.8 * (p.stretch ?? 1)
       return [at[0] + (-1.8 * Math.cos(p.lean) - tall * Math.sin(p.lean)) * 1.5, at[2] + (-1.8 * Math.sin(p.lean) + tall * Math.cos(p.lean)) * 1.5]
@@ -119,7 +119,7 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     expect(fightFxIn(landed).sparks.filter((s) => s.dust).length, 'dust where he lands').toBeGreaterThanOrEqual(2)
     // He does not stand there: the frame after the landing is another picture, and on the spear's cue he is in the air again.
     expect(fightPoseIn(landed + 1)!.hip).not.toEqual(fightPoseIn(landed)!.hip)
-    // He goes over backwards once, without a stop, from the frame he is struck until his shoes are down (1r-a, 14:51Z, as above): the most on 9046, 45
+    // He goes over backwards once, without a stop, from the frame he is struck until his shoes are down (1r-a, as above): the most on 9046, 45
     // degrees at the most, no more on any frame than on the frame before it, and 10 degrees or more on every frame.
     expect(turn(thrown + 1)).toBeLessThanOrEqual(45)
     expect(turn(thrown + 1)).toBeGreaterThan(turn(thrown))
@@ -185,7 +185,7 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     // fist is 30 px of the page or more on the boss's side of his middle and under it, and on 9046 no higher than on 9045.
     for (const f of [thrown + 1, thrown + 2]) { expect(fist(f)[0] - middle(f)[0], `trails toward the boss, ${f}`).toBeGreaterThanOrEqual(30); expect(fist(f)[1], `under his middle, ${f}`).toBeLessThan(middle(f)[1]) }
     expect(fist(thrown + 1)[1]).toBeLessThanOrEqual(fist(thrown)[1])
-    // THE GUN (asked at review: fist, arm and barrel were one black line; the fist on the barrel stays forbidden). MEASURED on the draw of 14:03Z: the
+    // THE GUN (asked at review: fist, arm and barrel were one black line; the fist on the barrel stays forbidden). MEASURED on a draw: the
     // barrel's underside is 183 px up and its muzzle ends at page x 677. The arm is dragged after him
     // UNDER the barrel: 20 degrees or more below the gun's level line on the three frames after he is struck, and on every frame of the flight the fist
     // (12.5 px of the page across its half) is 10 px of the page or more clear of the barrel (all that is east of the muzzle's end and over its underside).
@@ -427,7 +427,7 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
   })
 })
 
-// The sheet critic on the clip, 5:31 PM MT (b) and (c), (b) as re-set at 6:41 PM MT; sheet 1r-b8 taken at draft as a step, 7:07 PM MT.
+// From a read of the clip, its points (b) and (c); sheet 1r-b8 was the draft of this step.
 describe('round two: the rise after the throw', () => {
   it('he is lowest on the frame after he lands and climbs on every frame after it, no step of his middle smaller than the one before by more than 3 px of the page nor over 1.7 times it; the fore fist bears on the floor beside his card on the two frames after the landing', () => {
     const landed = frameAt('43.3') + 24
@@ -450,7 +450,7 @@ describe('round two: the rise after the throw', () => {
     expect(Math.max(...fightPoseIn(landed + 3)!.hands.map((h) => h[1]))).toBeGreaterThan(40)
     // Nothing of the landing or of the leap has moved: the frame he lands on and the first of the leap are as they were.
     // His height is pinned above the ground under him, not above the page's flat floor: the slabs lie at other heights on other trees (wiring MEASURED 44 for
-    // 42 on a4eee659, 9:34 PM MT; his height less the ground is 40.5 on both).
+    // 42 on a4eee659; his height less the ground is 40.5 on both).
     expect(fightPlaceIn(landed)!.slice(0, 2).map((v) => Math.round(v))).toEqual([463, 590])
     expect(fightPlaceIn(landed)![2] - fightPoseIn(landed)!.ground).toBeCloseTo(40.5, 1)
     expect(fightPlaceIn(landed + 4)!.map((v) => Math.round(v))).toEqual([476, 597, 81])

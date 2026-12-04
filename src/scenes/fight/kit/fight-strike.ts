@@ -1,4 +1,4 @@
-// THE STRIKE TEST BY NUMBERS, for the owner of a struck body (the fight helper's file). A blow is laid for a strip only when its numbers hold, so this file
+// THE STRIKE TEST BY NUMBERS, for the keeper of a struck body (the fight helper's file). A blow is laid for a strip only when its numbers hold, so this file
 // reckons them from plain functions of the frame and prints them: for the seven frames about contact (three before to three after) the place of the struck
 // body, its speed a frame, the place of the striking point and the gap between the two. Places are page pixels with the height over the floor as the third
 // number, because depth cannot be read from a picture. Nothing here draws, and nothing is kept from frame to frame.
@@ -11,7 +11,7 @@ export interface StrikeRow {
   /** The middle of the struck body and how far it went since the frame before, in pixels a frame. */
   body: P3
   speed: number
-  /** The striking point, where its owner gives one, and how far it lies from the nearest place of the body's line (less the two reaches; never under 0). */
+  /** The striking point, where its keeper gives one, and how far it lies from the nearest place of the body's line (less the two reaches; never under 0). */
   striker: P3 | null
   gap: number | null
 }
@@ -22,7 +22,7 @@ export interface StrikeAsk {
   /** The line of the struck body on a frame: its places from end to end (the first is taken as its middle unless `middle` is given). */
   body: (frame: number) => readonly P3[]
   middle?: (frame: number) => P3
-  /** The striking point on a frame, by its owner; null where it is not out. */
+  /** The striking point on a frame, by its keeper; null where it is not out. */
   striker?: (frame: number) => P3 | null
   /** How far the body reaches about its line and the striking point about its place (half their thickness), in pixels. 0 is the strictest. */
   reach?: number
@@ -86,7 +86,7 @@ export function strikeVerdict(rows: readonly StrikeRow[]): StrikeVerdict {
 
 const n1 = (v: number): string => (Number.isFinite(v) ? `${v.toFixed(1)} times` : 'from rest')
 const p3 = (p: P3 | null): string => (p ? `${p[0].toFixed(0)} by ${p[1].toFixed(0)}, ${p[2].toFixed(0)} up` : 'none given')
-/** The print for the mail: one line a frame and the verdict, in plain words. `plan` is the count the frames are of ("plan53" or "cut55"); `who` is the
+/** The print for a report: one line a frame and the verdict, in plain words. `plan` is the count the frames are of ("plan53" or "cut55"); `who` is the
  *  word for the struck body in the lines ("he" unless it is the machine or a point of it). */
 export function strikePrint(name: string, plan: string, rows: readonly StrikeRow[], who = 'he'): string {
   const v = strikeVerdict(rows)

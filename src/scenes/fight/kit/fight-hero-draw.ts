@@ -1,5 +1,5 @@
 // The hero cells of bars 17 to 41 (s3 to s6) are this one call each: his pose of the frame, handed to his body. Kept by the fight helper.
-// His body is acting's (kit/hero.ts: heroShape, heroPlain, heroCrater; STATED by acting, 1:53 AM MT Dec 4). It is found by its place, not imported by
+// His body is acting's (kit/hero.ts: heroShape, heroPlain, heroCrater). It is found by its place, not imported by
 // name, so that this file builds before acting's kit is laid beside it: without that file the cells give his place (`spot`) and draw nothing.
 import type { StandPose } from '../../../cursor/stand/rig'
 import type { DrawList } from '../../../stage/types'
@@ -21,7 +21,7 @@ export function drawHero(a: At, out: DrawList): void {
   const s = heroAt(a.n)
   if (!s) return
   // The light of his power-up (from 23.2) and the crater under him from 23.3+ to the last frame: one call, acting's, on every frame (asked by acting,
-  // 3:11 AM MT Dec 4; STATED by acting: it draws nothing before 23.2 and the crater only where the frames since 23.3+ are 0 or more).
+  // acting's file: it draws nothing before 23.2 and the crater only where the frames since 23.3+ are 0 or more).
   BODY.heroCrater?.(since(a.n, '23.3+'), out)
   if (!BODY.heroShape) return
   // His size is the kit's to set: the pose goes over without it.

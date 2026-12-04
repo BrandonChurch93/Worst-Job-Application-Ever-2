@@ -76,7 +76,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     fx.dispose()
   })
   it('a held contact throws short streaks off it and a heavy one has a small hot core at the knuckles: 8 to 20 px long at 960, clear of the glove, away from the thing struck, gone within 4 frames', () => {
-    // The Builder's ruling on strip 1h (December 2, 1:29 AM MT) and the sheet critic's: round dots lay on the glove like beads.
+    // Seen on strip 1h: round dots lay on the glove like beads.
     const b = BLOWS.find((k) => k.frame === 9039)!
     expect(fightFxIn(b.frame - 1).sparks.filter((k) => k.line)).toEqual([])
     // Born on 9039 and 9040 only, each living 2 frames: none of them is left on 9042, when he has gone (the sheet critic on strip 1i).
@@ -106,7 +106,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
       }
     }
     expect(fightFxIn(b.frame + 3).sparks.filter((k) => k.line)).toEqual([])
-    // The plate springs back and throws him on the sixth frame (ruled after a view of the sheet: no star there; in its place 3 to 5 sparks thrown off the
+    // The plate springs back and throws him on the sixth frame (after a view of the sheet: no star there; in its place 3 to 5 sparks thrown off the
     // plate toward him, gone in 3 frames): no star on that frame; 3 to 5 streaks from where the knuckles stood, each toward him,
     // no two within 15 degrees of each other, of unlike length, on that frame and the two after and on none later; none along his struck arm (which trails
     // toward the plate within 45 degrees of level): each 30 degrees or more off the level.

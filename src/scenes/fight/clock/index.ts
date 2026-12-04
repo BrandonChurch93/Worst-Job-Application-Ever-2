@@ -1,4 +1,4 @@
-// The clock of the fight scene: the one place where a bar and beat of the owner's cut track becomes a frame. Kept by the fight helper (keeper of the sheet).
+// The clock of the fight scene: the one place where a bar and beat of the film's cut track becomes a frame. Kept by the fight helper (keeper of the sheet).
 // A place is written as the choreography writes it: '26.2' is beat 2 of running bar 26, '26.2+' the eighth after it, '26.2e' and '26.2a' the sixteenths
 // before and after that eighth; '56.1' is the bar line on which the fixed part begins. Bar numbers never change, whatever bars the cut drops.
 // Scene frame 0 is running 5.1 (the page breaks); bars 1 to 4 are negative, for sound only. Every function is plain: the same frame in gives the same
