@@ -294,6 +294,47 @@ export const jackpotWide = (_take: Take, _n: number): View => {
   return { eye, at: aim(eye, HQ.mid, J.sx, J.sy, J.fov), fov: J.fov, sharp: HQ.mid, open: 0 }
 }
 
+// VIEW 19 b, the pay-out's way down the table (shot 5.5 from the roof's burst to the cut into the pipe; rulings T47 point 3 and T52 a): ONE view, no
+// cut. On the frame the roof bursts it IS the standing view, he at the place that view has him; from there the lens leaves its stand and flies down
+// the table AHEAD of him, backward, a little to his left and over him, looking back up the table at him with HQ paying out behind him: he comes AT the
+// lens with the coins and gains on it, so he grows. From his fall on, the lens swings round his left side and climbs, so that by the pipe's cap it
+// looks down on him from behind his left shoulder: he and the coins the bright things on the dark table, the drain and the pipe's cap in the picture
+// with him. Every moment is a name of the take (windowsRoof, winLand, shot5.6); his place is the take's ballAt; nothing of a path is written here.
+export const LATE_NAMES = { roof: 'windowsRoof', land: 'winLand' } as const
+export const PAYOUT = {
+  // frames over which the lens leaves its stand
+  leave: 18,
+  // where the lens rides from him, ahead and at the end: degrees round from the way down the table toward his left (0 is straight ahead of him down
+  // the table, 90 at his left, 180 behind him), degrees up, balls
+  ahead: { round: 18, up: 14, far: 4.6 },
+  last: { round: 112, up: 38, far: 4.8 },
+  // the swing round him begins so many frames before he lands
+  swing: 14,
+  // the glass, and where he sits in the frame once the lens rides
+  fov: 40, sx: 0.5, sy: 0.46
+}
+export const roofAt = (take: Take): number => Math.min(at(take, 'tube'), Math.max(at(take, 'jackpot'), take.frameOf(LATE_NAMES.roof)))
+export const payOut = (take: Take, n: number): View => {
+  const P = PAYOUT
+  const roof = roofAt(take)
+  const end = at(take, 'tube')
+  const land = Math.min(end, Math.max(roof, take.frameOf(LATE_NAMES.land)))
+  const stand = jackpotWide(take, roof)
+  // his place, evened over two frames either side, never read past the cut into the pipe (a path may jump there)
+  let c: V3 = [0, 0, 0]
+  for (let i = -2; i <= 2; i++) c = add(c, mul(ball(take, Math.min(end - 1, Math.max(roof, n + i))), 0.2))
+  const t = eased(n, land - P.swing, end - 1)
+  const round = mix(P.ahead.round, P.last.round, t)
+  const up = mix(P.ahead.up, P.last.up, t)
+  const far = mix(P.ahead.far, P.last.far, t)
+  // `off` counts its round from straight UP the table; ahead of him down the table and to his left is 180 plus the round
+  const ride = off(c, 180 + round, up, far)
+  const w = eased(n, roof, roof + P.leave)
+  const eye = mix3(stand.eye, ride, w)
+  const was = seen(stand, ball(take, roof))
+  return { eye, at: aim(eye, c, mix(was.x, P.sx, w), mix(was.y, P.sy, w), P.fov), fov: mix(stand.fov, P.fov, w), sharp: c, open: 0 }
+}
+
 // VIEW 20, in the outlet pipe (shot 5.6; rulings T24 and T27, the border's measures of 2:38 AM): the lens rides OVER him and a little ahead of him,
 // looking almost straight down, and holds him at one place of the frame, the place today's played frame has him on its first picture, (472, 312) of 960
 // by 540. The lens is turned so that the way he goes is DOWN the screen: his tip is down and the pipe's walls stream up the screen past him. On the last
@@ -334,7 +375,7 @@ export const tubeRide = (take: Take, n: number): View => {
 }
 
 // THE SHOTS of sequences 4 and 5: each view, the name it begins on and the name it ends on (the next one's beginning).
-export const LATE_SHOTS: { view: string; shots: string; from: keyof typeof NAMES; to: keyof typeof NAMES; lens: (take: Take, n: number) => View }[] = [
+export const LATE_SHOTS: { view: string; shots: string; from: keyof typeof NAMES | 'roof'; to: keyof typeof NAMES | 'roof'; lens: (take: Take, n: number) => View }[] = [
   { view: '11 wire-ride', shots: '4.1', from: 'wire', to: 'coil', lens: wireRide },
   { view: '12 coil', shots: '4.2', from: 'coil', to: 'street', lens: coil },
   { view: '13 street-mid', shots: '4.2 4.3', from: 'street', to: 'dark', lens: streetMid },
@@ -342,11 +383,12 @@ export const LATE_SHOTS: { view: string; shots: string; from: keyof typeof NAMES
   { view: '15 shoulder-ride', shots: '4.5 5.1', from: 'shoulder', to: 'flight', lens: shoulder },
   { view: '16 flight', shots: '5.2 5.3', from: 'flight', to: 'carpet', lens: flight },
   { view: '18 carpet-gold', shots: '5.4 5.5', from: 'carpet', to: 'jackpot', lens: carpetGold },
-  { view: '19 jackpot-wide', shots: '5.5', from: 'jackpot', to: 'tube', lens: jackpotWide },
+  { view: '19 jackpot-wide', shots: '5.5', from: 'jackpot', to: 'roof', lens: jackpotWide },
+  { view: '19b pay-out', shots: '5.5', from: 'roof', to: 'tube', lens: payOut },
   { view: '20 tube-ride', shots: '5.6', from: 'tube', to: 'out', lens: tubeRide }
 ]
 // The frame a shot begins on: the take's frame for its name, save the cut into the door view, which is counted back from the blow (T49 a).
-const beginsAt = (take: Take, name: keyof typeof NAMES): number => (name === 'carpet' ? doorCut(take) : at(take, name))
+const beginsAt = (take: Take, name: keyof typeof NAMES | 'roof'): number => (name === 'carpet' ? doorCut(take) : name === 'roof' ? roofAt(take) : at(take, name))
 export const lateShotAt = (take: Take, n: number): (typeof LATE_SHOTS)[number] | null => {
   for (const s of LATE_SHOTS) if (n >= beginsAt(take, s.from) && n < beginsAt(take, s.to)) return s
   return null
