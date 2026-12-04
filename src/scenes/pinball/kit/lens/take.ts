@@ -54,6 +54,9 @@ export const NAMES = {
   leaf: first('houseLeaf|houseSlam|s03'),
   thump1: first('houseThump.1|houseSlam|s03'),
   thump2: first('houseThump.2|houseThump.1|houseSlam|s03'),
+  // (the hammer's last blow, rulings T127 y and bb. A take without the hammer has no such blow: the name then falls on the scene's end, where the
+  // firehouse's view holds no frame, and by that the view knows which of its two ways of blows the take asks)
+  thump3: first('houseThump.3|out'),
   blow3: first('houseOut|houseKick|s04'),
   try3Land: first('try3Land|click1|shot4.1|s04'),
   click1: first('click1|shot4.1|s04'),

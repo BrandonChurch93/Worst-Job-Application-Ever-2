@@ -153,8 +153,53 @@ const wakingIn = (take: Take, n: number): View => {
   const side = moved(add(mul(p1, (wx * b2 - wy * b1) / det), mul(p2, (a1 * wy - a2 * wx) / det)))
   return mixView(side, aimed, eased(n, caught, caught + WAKING.upright))
 }
+// VIEW 1 ON A TAKE WITH NO WAIT (rulings T127 y, T127 bb): he lands in the cup and the plunger strikes him within a few frames. The view above has
+// no place there: its draw back and its come in need the wait. This one is ONE MOVE from the scene's first frame to the frame before the launch:
+// it opens on the same match to the old film's last picture, rides down the tube with him from over him, and comes down behind his left shoulder
+// as he lands, so that on the launch it stands where the ride (below) leaves from, with the plunger's rod at his back rim. It is never at rest and
+// it slows on nothing: its way is even in time from the first frame to the blow. Which of the two answers is read off the take's own names (the
+// frames between the catch and the launch), so the old take draws as it did, to the last figure, and a take with no wait needs no word here.
+const STRUCK = {
+  // the view above needs so many frames between the catch and the launch (8 after the one, 9 before the other); a take with fewer has no wait
+  room: 17,
+  // it stays high over him by this power of its way (he passes under the apron's edge in the tube and is whole only from over him)
+  stayHigh: 2.5,
+  // the look is MOVED, not turned, while the lens stands more than `steep` degrees over him (a turned look loses its upright there); it is all
+  // turned by `flat` degrees
+  steep: 74, flat: 56
+}
+const waitGone = (take: Take): boolean => at(take, 'launch') - at(take, 'cupCatch') < STRUCK.room
+const wakingStruck = (take: Take, n: number): View => {
+  const c = evened(take, n, 2)
+  // its way: none on the scene's first frame, all of it on the frame before the launch, even in time
+  const w = share(n, at(take, 'in'), at(take, 'launch') - 1)
+  const round: V3 = mix3(WAKING.open, WAKING.launch, w)
+  round[1] = mix(WAKING.open[1], WAKING.launch[1], Math.pow(w, STRUCK.stayHigh))
+  // his size goes evenly from the first key to the last, and the glass with it; how far off the lens stands follows from the two
+  const tall = (i: number): number => TALL / ([WAKING.open, WAKING.launch][i]![2] * half(WAKING.fov[i * 3]!))
+  const fov = mix(WAKING.fov[0]!, WAKING.fov[3]!, w)
+  round[2] = TALL / (mix(tall(0), tall(1), w) * half(fov))
+  const across = mix(WAKING.across[0]!, WAKING.across[3]!, w), down = mix(WAKING.down[0]!, WAKING.down[3]!, w)
+  const eye = roundHim(c, round)
+  const aimed: View = { eye, at: aim(eye, c, across, down, fov), fov, sharp: c, open: 0 }
+  const turned = smoothShare((STRUCK.steep - round[1]) / (STRUCK.steep - STRUCK.flat))
+  if (turned >= 1) return aimed
+  // from steep over him the look is moved sideways on its line until he stands at his place in the frame (as in the view above)
+  const high = roundHim(c, [WAKING.rideOff, round[1], round[2]])
+  const f = unit(sub(c, high))
+  const p1 = unit([f[1], -f[0], 0])
+  const p2: V3 = [f[1] * p1[2] - f[2] * p1[1], f[2] * p1[0] - f[0] * p1[2], f[0] * p1[1] - f[1] * p1[0]]
+  const moved = (v: V3): View => ({ eye: add(high, v), at: add(c, v), fov, sharp: c, open: 0 })
+  const q0 = seen(moved([0, 0, 0]), c), q1 = seen(moved(p1), c), q2 = seen(moved(p2), c)
+  const a1 = q1.x - q0.x, b1 = q2.x - q0.x, a2 = q1.y - q0.y, b2 = q2.y - q0.y
+  const wx = across - q0.x, wy = down - q0.y
+  const det = a1 * b2 - a2 * b1 || 1
+  const side = moved(add(mul(p1, (wx * b2 - wy * b1) / det), mul(p2, (a1 * wy - a2 * wx) / det)))
+  return mixView(side, aimed, turned)
+}
+const wakingBefore = (take: Take, n: number): View => (waitGone(take) ? wakingStruck(take, n) : wakingIn(take, n))
 // Where view 1 stands on its last frame in the cup (the jackpot's last picture comes back to it).
-export const wakingHome = (take: Take): View => wakingIn(take, at(take, 'launch') - 1)
+export const wakingHome = (take: Take): View => wakingBefore(take, at(take, 'launch') - 1)
 // VIEWS 1 AND 2 FROM THE LAUNCH TO THE LANE'S END (rulings T88 B, T103 a): ONE ride behind him on his own way. The lens LEAVES WITH HIM and closes
 // on him, low, so that he is the largest thing while he passes the garage's tower; then it falls back and rises over the rail's top for the open
 // table and rides behind him to the name the lane ends on. Its place is his own place so many balls BACK ALONG HIS WAY (before the cup: straight
@@ -246,7 +291,7 @@ const ride = (take: Take, n: number): View => {
   const sx = mix(mix(WAKING.across[3]!, RIDE.ahead, eased(t, 0, RIDE.in)), RIDE.across, gone), sy = mix(mix(WAKING.down[3]!, RIDE.room, eased(t, 1, 1 + RIDE.struck)), RIDE.down, eased(t, 3 + RIDE.struck, 1 + RIDE.gone))
   return keep({ eye, at: aim(eye, c, sx, sy, fov), fov, sharp: c, open: 0 }, ball(take, n))
 }
-export const waking = (take: Take, n: number): View => (n < at(take, 'launch') ? keep(wakingIn(take, n), ball(take, n)) : ride(take, n))
+export const waking = (take: Take, n: number): View => (n < at(take, 'launch') ? keep(wakingBefore(take, n), ball(take, n)) : ride(take, n))
 // VIEW 2, the lane and the arc (shot 1.2): the same ride goes on over the top bend to the lane's end; no cut is seen on the name between them.
 export const laneCrane = (take: Take, n: number): View => ride(take, n)
 
@@ -591,6 +636,10 @@ const HOUSE = {
   blows: [['slam', 0.07, [-1, 0, 0.3]], ['leaf', 0.1, [0, 0, -1]], ['thump1', 0.14, [0.3, 0, 1]], ['thump2', 0.19, [-0.3, 0, 1]]] as [keyof typeof NAMES, number, V3][],
   // the share of the throw on the blow's frame and on the three after
   beat: [1, 0.85, -0.5, -0.35],
+  // THE HAMMER (rulings T127 y, T127 bb), on a take that has the hammer's last blow by name: four blows a few frames apart, each harder than
+  // the one before and the last the hardest. A blow's throw there ENDS BEFORE THE NEXT BLOW LANDS (it holds as many frames of `beat` as lie
+  // before the next blow's name, so two throws never lie over each other however near the blows stand), and the leaf's own lean throws nothing
+  hammer: [['slam', 0.07, [-1, 0, 0.3]], ['thump1', 0.1, [0.3, 0, 1]], ['thump2', 0.14, [-0.3, 0, 1]], ['thump3', 0.19, [0.3, 0, 1]]] as [keyof typeof NAMES, number, V3][],
   // the press: from the slam to the last blow (`to`, a name) the lens comes in on him evenly until its way to him is `left` of what it was at the
   // slam; after the last blow its pace falls evenly to rest over `ease` frames
   press: { to: 'blow3' as keyof typeof NAMES, left: 0.911, ease: 4 },
@@ -627,13 +676,19 @@ export const firehouse = (take: Take, n: number): View => {
   // last figure
   const near = 1 - (1 - HOUSE.press.left) * pressed(take, n)
   let go: V3 = n < slam ? sub(c, rest) : [0, 0, 0]
-  for (const [name, far, way] of HOUSE.blows) {
+  // the take has the hammer where its last blow stands before the scene's end (the one table of names, ./take.ts)
+  const hammer = at(take, 'thump3') < at(take, 'out')
+  const blows = hammer ? HOUSE.hammer : HOUSE.blows
+  const lands = blows.map(([name]) => at(take, name))
+  blows.forEach(([, far, way], j) => {
     // (the throw is the WHOLE FRAME's own: between two frames, where the picture's blur asks, the lens stands where the frame has it, so a frame
     // of a blow is one sharp picture and never two laid over each other; a nearer lens is thrown the less by as much, so that the throw is the
     // same in the picture all through the press)
-    const i = Math.floor(n - at(take, name) + 1e-6)
-    if (i >= 0 && i < HOUSE.beat.length) go = add(go, mul(unit(way), far * HOUSE.beat[i]! * near))
-  }
+    const i = Math.floor(n - lands[j]! + 1e-6)
+    // on the hammer: the frames this throw has before the next blow lands (none where a later blow of the table stands on the same frame)
+    const room = hammer ? Math.min(HOUSE.beat.length, ...lands.map((f, k) => (f > lands[j]! ? f - lands[j]! : k > j && f === lands[j] ? 0 : HOUSE.beat.length))) : HOUSE.beat.length
+    if (i >= 0 && i < room) go = add(go, mul(unit(way), far * HOUSE.beat[i]! * near))
+  })
   const stand: V3 = [rest[0] + HOUSE.off[0], rest[1] + HOUSE.off[1], G2 + HOUSE.off[2]]
   const eye = near === 1 ? stand : add(rest, mul(sub(stand, rest), near))
   return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down - HOUSE.lift.up * lifted(take, n), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
