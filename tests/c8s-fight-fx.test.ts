@@ -3,6 +3,7 @@ import type * as THREE from 'three'
 import { makeFightFx } from '../src/boss/fight/fx'
 import { BLASTS, FIGHT, fightCarryAt, fightFxAt } from '../src/boss/fight/choreo'
 import { BLOWS } from '../src/cursor/film/blows'
+import { frameAt } from '../src/boss/fight/score'
 
 // Sheet A-film2 (the sheet critic, December 2): at each contact the limb that lands stands against something light. A heavy blow of a fist or a shoe
 // (force 0.6 or more) is told with a wide flash BEHIND the limb; a light one with a small star at the knuckles or the sole. Never a flash over glove or shoe.
@@ -70,24 +71,56 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     const b = BLOWS.find((k) => k.frame === 9039)!
     expect(fightFxAt(b.frame - 1).sparks.filter((k) => k.line)).toEqual([])
     // Born on 9039 and 9040 only, each living 2 frames: none of them is left on 9042, when he has gone (the sheet critic on strip 1i).
+    // The sheet critic on strip 1o (12:27Z): "a rain of straight upright strokes of one length"; asked: "unlike length and slant, a few thrown outward from the
+    // contact": 2 to 11 px long, the longest 2.5 times the shortest or more on each frame, and 2 or more of them (1 on the last frame, as they fall) thrown OUTWARD (back along the blow
+    // by 6 in 10 or more of their up or down), the rest up or down the struck face.
     for (let f = b.frame; f < b.frame + 3; f++) {
       const lines = fightFxAt(f).sparks.filter((k) => k.line)
       expect(lines.length, `streaks ${f}`).toBeGreaterThanOrEqual(8)
+      const longs = lines.map((k) => Math.hypot(...k.line!))
+      expect(Math.max(...longs) / Math.min(...longs), `unlike length ${f}`).toBeGreaterThanOrEqual(2.5)
+      const outward = lines.filter((k) => Math.abs(k.line![0]) >= 0.6 * Math.abs(k.line![2]))
+      expect(outward.length, `thrown outward ${f}`).toBeGreaterThanOrEqual(f === b.frame + 2 ? 1 : 2)
+      expect(lines.length - outward.length, `up or down ${f}`).toBeGreaterThanOrEqual(6)
       for (const k of lines) {
-        const long = Math.hypot(...k.line!)
-        expect(long, `long ${f}`).toBeGreaterThanOrEqual(2.9)
-        expect(long, `long ${f}`).toBeLessThanOrEqual(7.1)
+        const long = Math.hypot(...k.line!), out = outward.includes(k)
+        expect(long, `long ${f}`).toBeGreaterThanOrEqual(1.9)
+        expect(long, `long ${f}`).toBeLessThanOrEqual(11.1)
         expect(k.r, `thin ${f}`).toBeLessThanOrEqual(2)
         // Clear of the glove and the arm (trial 1i: begun at the row, they lay on the glove): 17 px or more above or below the middle of the fist (6 px above
         // the wrist), and never further back than 12 px behind the knuckles, which are 17 px or more past the row.
         expect(Math.abs(k.z - (b.z + 6)), `off the glove ${f}`).toBeGreaterThanOrEqual(17)
-        expect(k.x, `off the arm ${f}`).toBeGreaterThanOrEqual(b.x + 5)
+        expect(k.x, `off the arm ${f}`).toBeGreaterThanOrEqual(b.x + (out ? -4 : 5))
         // It flies away from the thing struck (the blow goes east here), up or down.
         expect(k.line![0], `away ${f}`).toBeLessThan(0)
-        expect(Math.abs(k.line![2]), `up or down ${f}`).toBeGreaterThan(Math.abs(k.line![0]))
+        if (!out) expect(Math.abs(k.line![2]), `up or down ${f}`).toBeGreaterThan(Math.abs(k.line![0]))
       }
     }
     expect(fightFxAt(b.frame + 3).sparks.filter((k) => k.line)).toEqual([])
+    // The plate springs back and throws him on the sixth frame (the Builder, 5:31 AM MT, after his own view of sheet 1m-w: "WITHOUT the star. ... In its place
+    // 3 to 5 sparks thrown off the plate toward him, gone in 3 frames"): no star on that frame; 3 to 5 streaks from where the knuckles stood, each toward him,
+    // no two within 15 degrees of each other, of unlike length, on that frame and the two after and on none later; none along his struck arm (which trails
+    // toward the plate within 45 degrees of level): each 30 degrees or more off the level.
+    // (The sheet critic on sheet 1q-a, 14:07Z: "Sparks 35 to 50 px long on 9045, to nothing by 9047, warm so they tell against the pale card. Still no
+    // star." So they live two frames, not three, and the longest is no more than twice the shortest: 18 to 35 px of the page, 25 to 50 at 960 in the side lens.)
+    const thrown = b.frame + 6
+    expect(fightFxAt(thrown).hits).toEqual([])
+    for (const f of [thrown, thrown + 1]) {
+      const off = fightFxAt(f).sparks.filter((k) => k.line)
+      expect(off.length, `sparks off the plate ${f}`).toBeGreaterThanOrEqual(3)
+      expect(off.length, `sparks off the plate ${f}`).toBeLessThanOrEqual(5)
+      for (const k of off) expect(k.x, `toward him ${f}`).toBeLessThan(b.x + 25)
+      if (f > thrown) continue
+      const slant = off.map((k) => (Math.atan2(k.line![2], -k.line![0]) * 180) / Math.PI).sort((p, q) => p - q)
+      for (let i = 1; i < slant.length; i++) expect(slant[i]! - slant[i - 1]!, 'unlike slant').toBeGreaterThanOrEqual(15)
+      for (const a of slant) expect(Math.abs(a), 'off the arm').toBeGreaterThanOrEqual(30)
+      const long = off.map((k) => Math.hypot(...k.line!))
+      expect(Math.max(...long) / Math.min(...long), 'unlike length').toBeGreaterThanOrEqual(1.5)
+      expect(Math.max(...long), 'the longest').toBeGreaterThanOrEqual(25)
+      expect(Math.max(...long), 'the longest').toBeLessThanOrEqual(36)
+      for (const k of off) expect(k.heat, 'warm').toBe(1)
+    }
+    expect(fightFxAt(thrown + 2).sparks.filter((k) => k.line)).toEqual([])
     // The lower ones fly toward the south (the film's lens) and are told nearer the lens: they come out from under the plate's foot.
     const low = fightFxAt(b.frame + 1).sparks.filter((k) => k.line && k.line[2] < 0)
     expect(low.length).toBeGreaterThanOrEqual(4)
@@ -101,8 +134,9 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     for (const c of cores) { expect(c[0]!.splat![0]).toBeGreaterThan(0.9); expect(Math.hypot(...c[0]!.splat!)).toBeCloseTo(1, 5) }
     expect(cores[0]![0]!.x - b.x).toBeGreaterThanOrEqual(14)
     expect(cores[0]![0]!.x - b.x).toBeLessThanOrEqual(20)
-    expect(cores[1]![0]!.x - cores[0]![0]!.x).toBeCloseTo(8, 0)
-    expect(cores[2]![0]!.x - cores[1]![0]!.x).toBeCloseTo(5, 0)
+    // (The boss helper's plate holds one frame and then goes 6 px a frame: the core stays between fist and plate.)
+    expect(cores[1]![0]!.x - cores[0]![0]!.x).toBeCloseTo(0.5, 1)
+    expect(cores[2]![0]!.x - cores[1]![0]!.x).toBeCloseTo(6, 1)
     expect(cores[0]![0]!.z - b.z).toBeGreaterThanOrEqual(3)
     expect(cores[0]![0]!.z - b.z).toBeLessThanOrEqual(8)
     expect(fightFxAt(b.frame + 3).sparks.filter((s) => !s.line && !s.dust)).toEqual([])
@@ -117,8 +151,12 @@ describe('the balls and flashes of the fight as they are drawn', () => {
       expect(first.length, `flash ${b.frame}`).toBe(1)
       const wide = first[0]!.material.uniforms.uSize!.value as number
       // 200 to 260 px of the page across (the sheet critic on sheet 1g-b: at 111 the star was 50 px at 960; asked 100 or more on the contact, half on the next).
-      expect(wide, `width ${b.frame}`).toBeGreaterThanOrEqual(200)
-      expect(wide, `width ${b.frame}`).toBeLessThanOrEqual(260)
+      // A knee's flash is small (the sheet critic on strip 2e-a: the star on 9097 was larger than he is; "60 px or less at 960 on 9097 ... half of that or
+      // sparks only on 9098; none on 9099"): 36 to 44 px of the page across, two frames.
+      const knee = b.frame === frameAt('44.1')
+      expect(wide, `width ${b.frame}`).toBeGreaterThanOrEqual(knee ? 36 : 200)
+      expect(wide, `width ${b.frame}`).toBeLessThanOrEqual(knee ? 44 : 260)
+      if (knee) expect(told.life).toBe(2)
       expect(first[0]!.material.uniforms.uBack!.value, `behind ${b.frame}`).toBe(told.back ?? 40)
       expect(told.back ?? 40, `behind ${b.frame}`).toBeGreaterThanOrEqual(12)
       expect(told.life, `life ${b.frame}`).toBeGreaterThanOrEqual(1)
@@ -131,7 +169,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
         const w = next[0]!.material.uniforms.uSize!.value as number
         expect(w, `held width ${b.frame + k}`).toBeLessThan(was)
         if (k === 1) expect(w, `half on the second frame ${b.frame + k}`).toBeCloseTo(wide / 2, 5)
-        expect(w, `held width ${b.frame + k}`).toBeGreaterThanOrEqual(40)
+        expect(w, `held width ${b.frame + k}`).toBeGreaterThanOrEqual(knee ? 18 : 40)
         was = w
       }
       expect(flashes(fx, b.frame + told.life).filter((m) => off(m, b) < 30).length, `after ${b.frame}`).toBe(0)
