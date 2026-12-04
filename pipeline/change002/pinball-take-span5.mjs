@@ -8,6 +8,9 @@
 // post and throws him back down the carpet, through the same gap, into Corporate's drain; he never goes into HQ, and the tower pays out behind him as
 // cues with no ball in them. In the pipe the riser's lid is the tube's round wall, and the last bend's wall gives under his blow so that he comes to
 // the take's end at the old film's pace. Found from the plan's numbers and the layout, nothing set.
+// THE THIRD PLAN (take-plan-span5-backhand.json, the second with its switch hqBackhand on): before the sling the wing lets him go at the left Corporate
+// slingshot, the slingshot kicks him back, the next wing meets him head on, and only then is he thrown down the carpet. The take stands a few frames on
+// the strike and on the catch; those stands are the take's own clock's (the caller's stop), not a leg of his.
 import { readFileSync } from 'node:fs'
 
 // The plan's numbers: called as it always was the span reads its first plan and lays the first take's span bit for bit; called with a plan's file name
@@ -176,28 +179,104 @@ export const span5 = (H, at, planFile = PLAN) => {
     const own = dot(vStrike, tan0)
     const sense = Q.slingSense === 0 ? Math.sign(own) : Q.slingSense
     const vOut = Q.slingOut * P.full
+    // where the last turn begins: at the strike, or (the backhand) where the next wing takes him
+    let t0 = tStrike, th0 = thIn, z0 = Q.slingHigh ? zStrike : zTop, back = null
     // where the wing lets him go: the one place on its circle from which, thrown along the circle at that speed, he rolls to the drain's head
     const shot = (d) => {
-      const th = thIn + sense * d
+      const th = th0 + sense * d
       const X = [door[0] + r * Math.cos(th), door[1] + r * Math.sin(th)]
       const v = [-Math.sin(th) * vOut * sense, Math.cos(th) * vOut * sense]
       if (v[1] <= 0) return { ok: false }
       const u = (-v[1] + Math.sqrt(v[1] * v[1] + 2 * g * (head[1] - X[1]))) / g
       return { ok: true, th, X, v, u, miss: X[0] + v[0] * u - head[0] }
     }
+    // 5.4b THE BACKHAND (behind the plan's switch hqBackhand, on only in take-plan-span5-backhand.json; rulings T128 a and c): the wing that bats him lets
+    // him go at the left Corporate slingshot (doorFling); the slingshot kicks him back at the door (slingBack) so that he meets the next wing head on,
+    // against its turning (doorCatch); that wing takes him round and throws him down the carpet (doorSling, as in the sling). The two blows that stand
+    // a moment (the strike and the catch) are handed to the take's own clock, H.stop, which stops the whole take on the touch.
+    if (Q.hqBackhand) {
+      const stop = (t, n) => { if (n > 0 && typeof H.stop === 'function') H.stop(t, n) }
+      const deg = 180 / Math.PI
+      const skipDoor = S.thing(0, 'corporate.revolving') ?? null
+      const vS = Q.slingIn * P.full, vA = Q.backOut * P.full
+      if (vS > vA + 1e-9) throw new Error('The backhand: the first wing would let him go slower than its blow leaves him')
+      // the first wing: from the strike round to the place from which, let go along the circle, he strikes the slingshot's face the plan's frames after the strike
+      const wayA = (d) => {
+        const th = thIn + sense * d
+        const X = [door[0] + r * Math.cos(th), door[1] + r * Math.sin(th)]
+        const v = [-Math.sin(th) * vA * sense, Math.cos(th) * vA * sense]
+        const Tc = (2 * d * r) / (vS + vA)
+        const h = S.fly(X, v, 0, tStrike + Tc, 1, skipDoor)
+        return { d, th, X, v, Tc, h, ok: !!h && h.th.id === Q.backOn, T: h ? Tc + h.T : null }
+      }
+      const aim = Q.backSlingFrames / fps
+      let dA = null, seen = []
+      for (let d = 0.2; d < 2 * Math.PI; d += 0.005) {
+        const a = wayA(d - 0.005), b = wayA(d)
+        if (b.ok) seen.push(b.T * fps)
+        if (a.ok && b.ok && (a.T - aim) * (b.T - aim) <= 0) { dA = root1((x) => wayA(x).T - aim, d - 0.005, d); break }
+      }
+      if (dA === null) throw new Error('The backhand: no place on the door\'s circle sends him onto ' + Q.backOn + ' ' + Q.backSlingFrames + ' frames after the strike; the clean places take ' + (seen.length ? f3(Math.min(...seen)) + ' to ' + f3(Math.max(...seen)) : 'no') + ' frames')
+      const A = wayA(dA)
+      if (!A.ok) throw new Error('The backhand: let go at ' + f3(A.th * deg) + ' degrees he meets ' + (A.h ? A.h.th.id : 'nothing'))
+      const tA = tStrike + A.Tc, tB = tStrike + A.T
+      const wS = (sense * vS) / r, wA = (sense * vA) / r
+      stop(tStrike, Q.backStrikeStop)
+      legs.push({ t: tStrike, k: 'carry', st: 'door', c: door, r, z: z0, th: [{ t: tStrike, a: [thIn, wS, (wA - wS) / (2 * A.Tc), 0] }] })
+      causes.push({ name: 'doorFling', t0: tStrike, t1: tA })
+      name('doorFling', tA, 'blow', 'corporate.revolving')
+      legs.push({ t: tA, k: 'free', st: 'roll', p: A.X, v: A.v, acc: [0, g], z: zTop })
+      // the slingshot's kick: off its square by the plan's degrees, at the plan's pace or at the pace that brings him to the door's circle on the plan's frame
+      const F = A.h.p, nF = A.h.n
+      if (Math.abs(Q.backOff) > P.kickCone) throw new Error('The backhand: the kick lies ' + Q.backOff + ' degrees off the slingshot\'s square')
+      const aB = Math.atan2(nF[1], nF[0]) + Q.backOff / deg
+      const wayB = (vB) => {
+        const w = [Math.cos(aB) * vB, Math.sin(aB) * vB]
+        const at2 = (u) => [F[0] + w[0] * u, F[1] + w[1] * u + 0.5 * g * u * u]
+        const gap = (u) => len(sub(at2(u), door)) - r
+        let u1 = 1 / (fps * 16)
+        while (gap(u1) > 0) { u1 += 1 / (fps * 16); if (u1 > 1) return null }
+        const T = root1(gap, u1 - 1 / (fps * 16), u1)
+        return { vB, w, T, C: at2(T), vC: [w[0], w[1] + g * T] }
+      }
+      let B
+      if (Q.backKick === null) {
+        const miss = (v) => { const b = wayB(v); return b ? b.T - Q.backCatchFrames / fps : 1 }
+        if (miss(P.full / 2) * miss(P.full) > 0) throw new Error('The backhand: kicked between half and full pace he is at the door after ' + f3(wayB(P.full).T * fps) + ' to ' + f3((wayB(P.full / 2)?.T ?? NaN) * fps) + ' frames, not ' + Q.backCatchFrames)
+        B = wayB(root1(miss, P.full / 2, P.full))
+      } else B = wayB(Q.backKick * P.full)
+      if (!B) throw new Error('The backhand: kicked back he does not come to the door')
+      const hitB = S.fly(F, B.w, 0, tB, B.T - 1 / (fps * 8), S.thing(0, Q.backOn) ?? null)
+      if (hitB) throw new Error('The backhand: kicked back, on the way to the door he strikes ' + hitB.th.id + ' at ' + hitB.p.map(f3))
+      const tC = tB + B.T
+      const thC = Math.atan2(B.C[1] - door[1], B.C[0] - door[0])
+      const against = -dot(unit(B.vC), [-Math.sin(thC) * sense, Math.cos(thC) * sense])
+      if (against < Q.backHeadOn) throw new Error('The backhand: he meets the wing with only ' + f3(against) + ' of his way against its turning')
+      name('slingBack', tB, 'blow', Q.backOn)
+      legs.push({ t: tB, k: 'free', st: 'roll', p: F, v: B.w, acc: [0, g], z: zTop })
+      name('doorCatch', tC, 'blow', 'corporate.revolving')
+      stop(tC, Q.backCatchStop)
+      t0 = tC
+      th0 = thC
+      z0 = zTop
+      back = { fling: { t: tA, th: A.th, p: A.X, v: A.v }, sling: { t: tB, p: F, share: dot(sub(F, L.table.slings.find((x) => x.id === Q.backOn).a), unit(sub(L.table.slings.find((x) => x.id === Q.backOn).c, L.table.slings.find((x) => x.id === Q.backOn).a))) / len(sub(L.table.slings.find((x) => x.id === Q.backOn).c, L.table.slings.find((x) => x.id === Q.backOn).a)), v: B.w, pace: B.vB }, catch: { t: tC, th: thC, p: B.C, v: B.vC, against }, stops: [[tStrike, Q.backStrikeStop], [tC, Q.backCatchStop]], first: { t0: tStrike, t1: tA, c: door, r, th: [{ t: tStrike, a: [thIn, wS, (wA - wS) / (2 * A.Tc), 0] }], w0: wS, w1: wA, wingBehind: Math.asin(R / r) } }
+      notes.push(['span 5, THE BACKHAND: let go at degrees', f3(A.th * deg), 'frames after the strike', f3(A.Tc * fps), 'at', f3(vA), 'onto', Q.backOn, 'part of its face', f3(back.sling.share), 'frames after the strike', f3(A.T * fps), 'kicked back degrees off its square', Q.backOff, 'at', f3(B.vB), 'parts of full', f3(B.vB / P.full), 'balls', f3(len(sub(B.C, F))), 'frames', f3(B.T * fps), 'meets the door\'s circle at degrees', f3(((thC * deg) + 360) % 360), 'part of his way against the turning', f3(against)])
+    }
     let dOut = null
     for (let d = 0.02; d < 2 * Math.PI; d += 0.01) { const a = shot(d - 0.01), b = shot(d); if (a.ok && b.ok && a.miss * b.miss <= 0) { dOut = root1((x) => shot(x).miss, d - 0.01, d); break } }
     if (dOut === null) throw new Error('No place on the door\'s circle throws him at Corporate\'s drain')
     const W = shot(dOut)
     // the turn: his pace along the circle rises evenly from what the wing's blow leaves him to the throw's speed
+    const turnFrames = back ? Q.backFrames : Q.slingFrames, turnIn = back ? Q.backIn : Q.slingIn
     let T, vIn
-    if (Q.slingFrames !== null) { T = Q.slingFrames / fps; vIn = (2 * dOut * r) / T - vOut } else { vIn = Q.slingIn === 'own' ? Math.abs(own) : Q.slingIn * P.full; T = (2 * dOut * r) / (vIn + vOut) }
+    if (turnFrames !== null) { T = turnFrames / fps; vIn = (2 * dOut * r) / T - vOut } else { vIn = turnIn === 'own' ? Math.abs(own) : turnIn * P.full; T = (2 * dOut * r) / (vIn + vOut) }
     if (vIn < 0) throw new Error('The turn\'s frames are more than the way round takes from a stand')
     if (vIn > vOut + 1e-9) throw new Error('Round the post in ' + f3(T * fps) + ' frames he would start at ' + f3(vIn) + ' and be thrown slower, at ' + f3(vOut))
     const w0 = (sense * vIn) / r, w1 = (sense * vOut) / r
-    legs.push({ t: tStrike, k: 'carry', st: 'door', c: door, r, z: Q.slingHigh ? zStrike : zTop, th: [{ t: tStrike, a: [thIn, w0, (w1 - w0) / (2 * T), 0] }] })
-    const tSling = tStrike + T
-    causes.push({ name: 'doorSling', t0: tStrike, t1: tSling })
+    if (back && vIn < P.full / 2 - 1e-9) throw new Error('The backhand: the wing\'s blow would leave him at ' + f3(vIn / P.full) + ' of full')
+    legs.push({ t: t0, k: 'carry', st: 'door', c: door, r, z: z0, th: [{ t: t0, a: [th0, w0, (w1 - w0) / (2 * T), 0] }] })
+    const tSling = t0 + T
+    causes.push({ name: 'doorSling', t0, t1: tSling })
     name('doorSling', tSling, 'blow', 'corporate.revolving')
     const hit8 = S.fly(W.X, W.v, 0, tSling, W.u - 1 / (fps * 8), S.thing(0, 'corporate.revolving') ?? null)
     if (hit8 && !Q.outThrough.includes(hit8.th.id)) throw new Error('Slung, on the way down to Corporate\'s drain he strikes ' + hit8.th.id + ' at ' + hit8.p.map(f3) + ' frames after the throw ' + f3((hit8.t - tSling) * fps))
@@ -209,14 +288,14 @@ export const span5 = (H, at, planFile = PLAN) => {
     name('drainIn', tGate, 'blow', 'corporate.gate')
     // the tower pays out behind him: its steps and the roof's burst are names on HQ, no ball in them
     const hqId = L.table.models.find((m) => m.id === 'corporate.hq').id
-    const t1 = tStrike + Q.payAfter / fps
+    const t1 = (back && Q.payFromCatch ? t0 : tStrike) + Q.payAfter / fps
     const steps = Q.glassFloors + 2
     for (let k = 1; k <= steps; k++) name('window.' + k, t1 + ((k - 1) * Q.payEvery) / fps, 'cue', hqId)
     name('windowFirst', t1, 'cue', hqId)
     const tPay = t1 + ((steps - 1) * Q.payEvery + Q.payRoofAfter) / fps
     name('windowsRoof', tPay, 'cue', hqId)
     // for the door's own turning track (the take's generator lays it): his angle round the post through the turn, as the carried leg has it
-    slung = { r, thIn, sense, own, dOut, W, T, vIn, vOut, tSling, tPay, vEnd, hit: hit8 ? hit8.th.id : 'nothing', turn: { t0: tStrike, t1: tSling, c: door, r, th: [{ t: tStrike, a: [thIn, w0, (w1 - w0) / (2 * T), 0] }], w0, w1, wingBehind: Math.asin(R / r) } }
+    slung = { r, thIn, sense, own, dOut, W, T, vIn, vOut, tSling, tPay, vEnd, hit: hit8 ? hit8.th.id : 'nothing', turn: { t0, t1: tSling, c: door, r, th: [{ t: t0, a: [th0, w0, (w1 - w0) / (2 * T), 0] }], w0, w1, wingBehind: Math.asin(R / r) }, ...(back ? { back } : {}) }
     notes.push(['span 5, THE SLING: balls from the post', f3(r), 'he strikes at degrees round it', f3(thIn * 180 / Math.PI), 'his own pace along the circle', f3(own), 'sense', sense, 'degrees round', f3(dOut * 180 / Math.PI), 'balls round', f3(dOut * r), 'frames', f3(T * fps), 'pace at the start', f3(vIn), 'of full', f3(vIn / P.full), 'at the throw', f3(vOut), 'thrown at', W.X.map(f3), 'way', W.v.map(f3), 'degrees off straight down', f3(Math.atan2(W.v[0], W.v[1]) * 180 / Math.PI), 'doorSling', frame(tSling), 'at frames', f3(tSling * fps), 'frames to the gate', f3(W.u * fps), 'drainIn', frame(tGate), 'at frames', f3(tGate * fps), 'pace at the gate', f3(len(vEnd)), 'down the page', f3(vEnd[1]), 'he passes', slung.hit, 'frames from hqStrike to drainIn', f3((tGate - tStrike) * fps), 'window.1', frame(t1), 'windowsRoof', frame(tPay)])
   } else {
   // 5.4 the revolving door: it turns against him while he pushes through its reach, the frames the plan gives it; then it is torn off its post (doorTorn).
