@@ -35,6 +35,9 @@ t8    the door's sling, a trial behind the plan switch hqSling, OFF as committed
       The same two trial files hold way D of the pipe behind the plan switch pipeGive, OFF as committed (the lid read as
       the tube's round wall, the last bend's wall giving so that he joins at the old film's pace). bend.mjs: the pipe's last
       bend through the old film's lens on its first played frame.
+      b-pinball-span5-sling.test.ts: the trial of my test for the sling and way D (named .scratch.ts, top line as above);
+      as run it lay in out/t8/test, read the trial generator, the trial plan with both switches on (out/t8/plan5.on.json)
+      and, through vitest.config.mts, a scratch take in place of the take's own file.
 
 Left on the machine only (not code, or made again by the tools above): pictures (png), run logs, one test run's output
 (vitest.json), and the scratch folders the harness writes (a copy of the generator, of the check, a plan and a take each).

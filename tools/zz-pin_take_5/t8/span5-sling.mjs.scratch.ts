@@ -207,7 +207,8 @@ export const span5 = (H, at) => {
     name('windowFirst', t1, 'cue', hqId)
     const tPay = t1 + ((steps - 1) * Q.payEvery + Q.payRoofAfter) / fps
     name('windowsRoof', tPay, 'cue', hqId)
-    slung = { r, thIn, sense, own, dOut, W, T, vIn, vOut, tSling, tPay, vEnd, hit: hit8 ? hit8.th.id : 'nothing' }
+    // for the door's own turning track (the take's generator lays it): his angle round the post through the turn, as the carried leg has it
+    slung = { r, thIn, sense, own, dOut, W, T, vIn, vOut, tSling, tPay, vEnd, hit: hit8 ? hit8.th.id : 'nothing', turn: { t0: tStrike, t1: tSling, c: door, r, th: [{ t: tStrike, a: [thIn, w0, (w1 - w0) / (2 * T), 0] }], w0, w1, wingBehind: Math.asin(R / r) } }
     notes.push(['span 5, THE SLING: balls from the post', f3(r), 'he strikes at degrees round it', f3(thIn * 180 / Math.PI), 'his own pace along the circle', f3(own), 'sense', sense, 'degrees round', f3(dOut * 180 / Math.PI), 'balls round', f3(dOut * r), 'frames', f3(T * fps), 'pace at the start', f3(vIn), 'of full', f3(vIn / P.full), 'at the throw', f3(vOut), 'thrown at', W.X.map(f3), 'way', W.v.map(f3), 'degrees off straight down', f3(Math.atan2(W.v[0], W.v[1]) * 180 / Math.PI), 'doorSling', frame(tSling), 'at frames', f3(tSling * fps), 'frames to the gate', f3(W.u * fps), 'drainIn', frame(tGate), 'at frames', f3(tGate * fps), 'pace at the gate', f3(len(vEnd)), 'down the page', f3(vEnd[1]), 'he passes', slung.hit, 'frames from hqStrike to drainIn', f3((tGate - tStrike) * fps), 'window.1', frame(t1), 'windowsRoof', frame(tPay)])
   } else {
   // 5.4 the revolving door: it turns against him while he pushes through its reach, the frames the plan gives it; then it is torn off its post (doorTorn).
