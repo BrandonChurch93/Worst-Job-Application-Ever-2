@@ -103,3 +103,21 @@ most; he 0.39 across the picture on the click and 0.29 two frames after; D7 and 
 The sheet critic took the strip with D9 as a step at 2:59 PM and named one fault before the click: on two film pictures ten and
 eight frames before it the table's lamps slide about twice as far across the picture as he moves. Switch: farBall set to D9; off
 as committed. probes/fl.ts and fl2.ts print where the flipper's pivot and tip stand in the picture about the click and try a place.
+
+The way past the sign, two lays behind one switch (rulings T130 am, T131 k and T131 l, 4 December, 3:41 PM Mountain Time):
+lays/click.sign.scratch.ts is the D9 file with K.sign and the switch signWay, off as committed. Its word `low` (or plain true) lays
+the lens before the sign's face, two to four balls over the floor; its word `high` lifts the lens to six balls while he flies to the
+top wall, so that it looks down over the highway's wire ramp. Both run from the blow after the click to the frame before the next
+shot and are keyed to the take's names only. A second switch, signOneView, would hold the view on to the catch; it stays off, since
+the stretch after the slingshot's kick has another owner. Measured by projection on the eighth lay of the take: with the switch off
+the file answers as the D9 file on every frame; on, 45 frames differ. Points of 29 on his glass and rim crossed by the ramp's
+wires, even frames: low way on 12 frames, worst 15 points, in his flight behind the ramp; high way on 10 frames, worst 10, about
+the top wall's blow, and none from six frames before the sign's blow to two after it; without the switch on 9 frames, worst 9,
+after the sign. The sign on its stand: low 0.39 to 0.44 of the picture's width and 17 to 18 degrees off its face; high 0.40 to 0.41
+wide and 41 to 49 degrees off, seen from above. He is 0.215 of the height at the least; the lens turns 2.63 degrees a frame at
+the most. The steel ball is crossed by nothing on its way out and is larger than he on its first four frames. No way found is
+clear on every frame: a map of standpoints showed that no low place clears him both behind the ramp and under its low end.
+probes/so.ts reckons and tunes the way; wh.ts names what crosses him; trials/sign_low_eighth_lay.json and sign_high_eighth_lay.json
+are the tuned places. The fault before the click is not mended: probes/lk2.ts tries the far lay's places in memory and prints the
+floor's slide under his landing beside his own step; evening the lens's sinking brings the slide from 115 draft pixels a frame to
+100 at best. probes/sheet11.py lays the sheets with labels 16 pixels high; chain11.sh ran the draws one after another.
