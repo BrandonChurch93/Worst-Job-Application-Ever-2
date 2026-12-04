@@ -655,3 +655,29 @@ A true fault among the 19: none found.
 - MEASURED on the draft picture, share of the ball's inner disc (0.8 of its radius) with every channel over 235, as it is to trial: 5420 0.0 to 2.1; 5440 0.5 to 0.5; 5460 0.7 to 1.5; 5480 1.1 to 17.3; 5500 1.4 to 25.5; 5510 1.3 to 16.1; 5520 0.0 to 31.8; 5530 0.0 to 0.7; 5756 1.4 to 3.3; 5759 1.7 to 4.1 percent. At half strength 5500 still gives 811 of 4445 px against 1078 at full and 38 as it is. So the lamp at full strength breaks the rule on the arrow's face (none over 235) from about 5480 to 5520.
 - Halo band alone on 5762 (dark disc off, lamp off): built as a throwaway edit, rendered, reverted; the tree equals the lamp trial again (cmp).
 - Sheet /tmp/marks-sheet.png, 1500 by 766. Chain and live check not run on the trial.
+
+## December 4: the take (the ball's whole path, before any picture)
+
+Decisions, each mine unless a ruling is named.
+
+1. THE TAKE IS DATA. `pipeline/change002/pinball-take.mjs` runs once, off line, reads the table's layout and the named numbers in `src/scenes/pinball/take-plan.json`, and writes `src/scenes/pinball/take.json`. `src/scenes/pinball/take.ts` reads it: a plain function of n, no memory. The take is kept as legs in true time (rail, free roll under the slope, carry round the door, hold), so a frame's place and velocity are exact and a blow may fall between two frames; a name's frame is the first frame on which the thing has happened.
+2. ONE SLOPE: 8 balls a second each second, the whole take (director, 1:32 AM). 10 of 10 is 36 balls a second (director, 1:34 AM).
+3. A KICKER (slingshot, cup) keeps what he brings along its face and adds its push square to the face, as the machine's own unaimed slingshot does (`physics.ts`: velocity plus the face's square times the kick). A dead thing gives back a named share.
+4. SEQUENCE 1 AS SEARCHED. Feed tube into the cup in 14 frames; rest on the spring to the launch at 2.5 s; the launch rail at 36, 36 to 32.4 round the arc; out of the lane's mouth onto the left Corporate slingshot's face; its kick, 4 degrees off the face's square, sends him into the revolving door along its turning; the door carries him three whole turns of 12, 10 and 8 frames and three frames more, and lets him go straight down past the carpet's foot; he strikes the left Corporate flipper's tip a glancing blow (75 degrees off its square), the tip is knocked and hangs; through the gap, over the board's edge, through the air onto the cup `office.bumper.2`.
+5. NO RIGHT SLINGSHOT IN 1.4. MEASURED on the layout: the door stands level with both slingshots, so he reaches either face square on and its kick throws him up the table; a kick from a face toward a flipper would leave the face 79 degrees off its square or more. A landing on a flipper from the far side goes against the flipper's slope. Only a fall down a lane or down a slingshot's own face lands on a flipper with its slope, and neither can be reached from the door. So the door throws him at the tip. Reported to the director.
+6. HE ARRIVES EARLY: officeLand at n 288, not 480 (director, 1:34 AM: the take is the clock).
+7. The lane's mouth turns him 28.7 degrees from the rail's last stretch to the slingshot's face. The machine's own exit throws him 57 degrees today (`launch` rail, out [4.55, 3]).
+8. Over a board's edge he is in the air under the real fall for a ball of this size (363 balls a second each second).
+
+## The checks
+
+`node pipeline/change002/pinball-law7.mjs <folder> "<title>"` prints the frames that fail the law of the ball (speed falls with no seen cause, rests outside the allowed places, a move faster than his own speed, a cut into a solid thing) and writes the per-frame table, the names and the speed curve.
+
+Branch for the take: `wip/b_pinball_builder-pinball` (order 680 point 2), cut from `laid-940b6514`; the old record stays on `wip/b_pinball_builder`. The scene base `wip/scene-pinball` was not on GitHub at 08:59Z.
+
+### 09:06Z: onto the scene base, and the director's rulings 2
+
+- The scene base `wip/scene-pinball` (eb671634) is merged in. Its `take.json` held the choreography's first targets as a flat map `frames`; the wiring helper's `clock.ts` reads that map. My take keeps that map at its head and holds the path under it, so one file is the clock and the path. The reader moved to `src/scenes/pinball/kit/path.ts`, the place the base names for it.
+- `src/scenes/pinball/take-targets.json` is the one list of event names in machine form: each name with the choreography's frame, its sequence and kind. The generator writes measured frames for the built sequences and, for the rest, the target moved up by the frames he arrives early (192 after sequence 1).
+- Names: events in camelCase, lists as `cupHit.1`, cuts `shot1.2`, borders `s01` to `s05` and `out` (the wiring helper's clock asks for those six). `try1Land` became `tipTouch` and `shot1.4` fell away (rulings 2, T2 and T8); `shot2.1` is the cut on his landing.
+- Rulings 2: the first span stands at 288 frames; no way is bent for a half second (T6); span 5 takes the low fast arc (T9); the scene ends on the cut to the white page, `out` (T10).
