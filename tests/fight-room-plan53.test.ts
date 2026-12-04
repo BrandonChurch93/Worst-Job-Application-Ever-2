@@ -164,10 +164,10 @@ describe('the room on the cut of 53 bars', () => {
     const rows: [string, number, number, string, string][] = [['30.3', 1048.5, 568, '31.3', '32.1'], ['32.4+', 444, 561, '33.2+', '33.3'], ['33.4+', 484, 561, '34.1', '34.2']]
     for (const [cue, x, y, holds, back] of rows) {
       const slab = room.roomDriven(x, y, 12, 0.5).slab
-      expect(room.roomSlabsAt(first(cue) - (cue === '32.4+' ? 2 : 1)), `flat before ${cue}`).toBeUndefined()
+      expect(heightAt(room.roomSlabsAt(first(cue) - (cue === '32.4+' ? 2 : 1)), slab, x, y), `flat before ${cue}`).toBeCloseTo(0, 5)
       expect(heightAt(room.roomSlabsAt(first(cue) + 3), slab, x, y), `down on ${cue}`).toBeLessThan(-10)
       expect(heightAt(room.roomSlabsAt(first(holds) - 1), slab, x, y), `held to ${holds}`).toBeLessThan(-10)
-      expect(room.roomSlabsAt(first(back) + 1), `flat by ${back}`).toBeUndefined()
+      expect(heightAt(room.roomSlabsAt(first(back) + 1), slab, x, y), `flat by ${back}`).toBeCloseTo(0, 5)
     }
     const dust = (cue: string, x: number, y: number) => (room.roomDustAt(first(cue) + 3)?.rings ?? []).some((r) => r.x === x && r.y === y)
     expect([(room.roomDustAt(first('29.1') + 4)?.rings ?? []).some((r) => r.y === 530 && r.x >= 701 && r.x <= 741), dust('30.3', 1021, 767), dust('30.3', 1076, 369), dust('32.1', 185, 372), dust('33.2+', 444, 561)]).toEqual([true, true, true, true, true])
@@ -209,13 +209,38 @@ describe('the room on the cut of 53 bars', () => {
     expect([at(613, 1000, 612), at(614, 1000, 612)]).toEqual([false, true])
     expect(clock.at('32.4+')).toBe(3186)
     const slab = room.roomDriven(444, 561, 22, 0.5).slab
-    expect(room.roomSlabsAt(3185)).toBeUndefined()
+    expect(heightAt(room.roomSlabsAt(3185), slab, 444, 561)).toBeCloseTo(0, 5)
     expect(heightAt(room.roomSlabsAt(3186), slab, 444, 561)).toBeLessThan(-15)
     expect(heightAt(room.roomSlabsAt(clock.at('33.2+') - 1), slab, 444, 561)).toBeLessThan(-21)
     expect([at(3185, 444, 561), at(3186, 444, 561)]).toEqual([false, true])
     expect(clock.at('38.2')).toBe(3800)
     expect([at(3800, 1470, 640), at(3801, 1470, 640)]).toEqual([false, true])
     expect(at(clock.at('38.4'), 1470, 640)).toBe(true)
+  })
+
+  it('bars 31 and 32: dust under the thirteenth, the pieces of pillar 0 fly to its far side, the slab shakes where its top lands', () => {
+    const rings = (frame: number) => room.roomDustAt(frame)?.rings ?? []
+    const at = (frame: number, x: number, y: number) => rings(frame).some((r) => r.x === x && r.y === y)
+    expect([at(3071, 483, 308), at(3072, 483, 308)]).toEqual([false, true])
+    expect([at(3085, 185, 372), at(3086, 185, 372)]).toEqual([false, true])
+    // Every rock of the pillar that is out of its foot lies on the far side of it from where he came: left of the pillar.
+    const far = (room.roomRocksAt(3094) ?? []).filter((r) => Math.hypot(r.x - 185, r.y - 372) < 260 && Math.hypot(r.x - 483, r.y - 308) > 260)
+    expect(far.length).toBeGreaterThan(5)
+    expect(far.every((r) => r.x < 185)).toBe(true)
+    expect([at(3110, 101, 325), at(3111, 101, 325)]).toEqual([false, true])
+    const low = room.roomDriven(101, 325, 4, 0.5).slab, top = room.roomDriven(483, 308, 8, 0.5).slab
+    expect(low).not.toBe(top)
+    expect(heightAt(room.roomSlabsAt(3110), low, 101, 325)).toBeCloseTo(0, 5)
+    expect(heightAt(room.roomSlabsAt(3114), low, 101, 325)).toBeLessThan(-3)
+    expect(heightAt(room.roomSlabsAt(3131), low, 101, 325)).toBeCloseTo(0, 5)
+    // The knock on 31.1+ and the throw on 31.3: the slab under each goes down on the burst with dust; the slab under the thirteenth is held to 32.4.
+    expect(clock.at('31.1+')).toBe(2986)
+    expect(heightAt(room.roomSlabsAt(2985), low, 408, 674)).toBeCloseTo(0, 5)
+    expect([at(2985, 408, 674), at(2986, 408, 674), at(3028, 521, 211), at(3029, 521, 211)]).toEqual([false, true, false, true])
+    expect(heightAt(room.roomSlabsAt(2990), low, 408, 674)).toBeLessThan(-7)
+    expect(heightAt(room.roomSlabsAt(3033), top, 521, 211)).toBeLessThan(-7)
+    expect(heightAt(room.roomSlabsAt(3140), top, 483, 308)).toBeLessThan(-7)
+    expect(heightAt(room.roomSlabsAt(3140), low, 408, 674)).toBeCloseTo(0, 5)
   })
 
   it('the seesaw of 16.3: the upper end of the middle slab dips, the far end lifts, and it is held to the slam of 17.1', () => {

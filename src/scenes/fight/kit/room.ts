@@ -1048,7 +1048,18 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
   { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
-  { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
+  // BAR 31, the rockets that chase him. Two of them move him and break the floor: the knock beside him on 31.1+ and the throw at his heels on 31.3.
+  // Under each the slab is driven down and tilted, with dust and small rocks, and comes back within the bar (the holes are the wreck's).
+  { name: 'the knock', on: true, at: '31.1+', x: 408, y: 674, deep: 8, turn: 0.5, holds: '31.3', back: '31.4', blow: { dust: { reach: 150 }, rocks: { count: 4, large: { count: 0, size: [28, 38] } } } },
+  { name: 'the throw', on: true, at: '31.3', x: 521, y: 211, deep: 8, turn: 0.5, holds: '31.4+', back: '32.1', blow: { dust: { reach: 150 }, rocks: { count: 4, large: { count: 0, size: [28, 38] } } } },
+  // The thirteenth rocket bursts on him where he stands on the fallen top of pillar 1 on 31.4+: the slab at the top's foot is driven down and held
+  // tilted until the lens leaves the high view, with dust and small rocks from the floor under the blast.
+  { name: 'under the thirteenth', on: true, at: '31.4+', x: 483, y: 308, deep: 8, turn: 0.5, holds: '32.4', back: '32.4+', blow: { dust: { reach: 150 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  // He meets pillar 0 on 32.1 coming from (483,308): the pieces are thrown out of its far side, ahead of him (`clear` is the side he comes from, left
+  // free), with dust on that frame. The pillar's top comes down beside him about twenty-five frames on, its middle at (101,325): the slab is shaken, with dust
+  // (the top, its place and its frame are the wreck's).
+  { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { clear: { x: 483, y: 308 }, dust: { reach: 200 }, rocks: { count: 9, open: 1.9, large: { count: 0, size: [28, 38] } } } },
+  { name: 'top of pillar 0 lands', on: true, at: '32.1', after: 25, x: 101, y: 325, deep: 4, turn: 0.5, holds: '32.2', back: '32.2+', blow: { dust: { reach: 160 }, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
   // The slam of 32.4+ drives him down under the sole: his slab is down on the contact's own frame, as deep as under the first slam, and stays down.
   { name: 'stamped flat', on: true, at: '32.4+', after: -1, x: 444, y: 561, deep: 22, turn: 0.5, holds: '33.2+', back: '33.3' },
   { name: 'heaved off', on: true, at: '33.2+', x: 444, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
