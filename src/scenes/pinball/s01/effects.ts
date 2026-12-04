@@ -101,14 +101,31 @@ export const FX = {
   slingAt: 0.7,
   slingLead: 2,
   slingOff: 0.7,
+  // The slinger's sparks are a small burst kept by the rubber and gone within four frames of the kick (the sheet critic's read of 3:09 PM MT
+  // Dec 4: drifting on through the door they lay as gold flakes over the whole picture and took the eye from the door's strike): the burst's
+  // size against the kit's whole one, and the frames it lives, its lead counted in.
+  slingBurst: 1,
+  slingFrames: 6,
   // The door's two flashes stand bright on the edge of his glass where the wing at his back lies on it: the throw's size, their brightness (the strike's, seen in the widest view, at the kit's most and at `strikeSize`),
   // and how far from his middle toward the wing, in balls (his glass is half a ball; nearer than a hair over it the kit draws no light). His rim's light on a blow's own frame is this, not the
   // kit's full: at full it was a halo all round him and told no side.
   touchSize: 0.6,
   touchLevel: 1.8,
   strikeLevel: 2,
-  touchOff: 0.8,
+  touchOff: 0.6,
+  throwOff: 0.8,
+  // The strike's flash stands this many balls from the door's post along the wing at his back: past the wing's end, outside the round the
+  // wings sweep. The throw's stands at the touch itself, `throwOff` balls from his middle.
+  touchReach: 1,
+  // The struck wing's sparks with blowsSeen: a small burst at the flash's place, born this many frames old, this size, gone in this many frames.
+  wingLeadSeen: 2,
+  wingBurst: 0.5,
+  wingFrames: 6,
+  // The strike's flash throws this share of a blow's light on what stands by (at the whole of it the red carpet beside him lit up and that was
+  // read as the flash: the critic, 3:09 PM). His rim on the strike's own frame, and on the throw's (none: his glass as it is at rest).
+  strikeLight: 0.3,
   rimBlow: 0.65,
+  rimThrow: 0,
   // The dead flipper's tip: its flash's size and brightness.
   tipSeen: 0.8,
   tipLevel: 1.6,
@@ -129,20 +146,24 @@ const blowAt = (frame: number, side: 1 | -1, off: number = FX.blowOff): { x: num
   const d = Math.hypot(b1.x - b0.x, b1.y - b0.y) || 1
   return { x: b0.x + ((b1.x - b0.x) / d) * off * side, y: b0.y + ((b1.y - b0.y) / d) * off * side, z: b0.z + 0.5 }
 }
-// WHERE THE WING AT HIS BACK LIES ON HIS GLASS (T130 ae: the door's flash on the side the wing is on). The wing is a line from the door's post that
-// touches his glass on the side he came from, as the door turns; the place is `off` balls from his middle toward that touch.
-const wingTouch = (n: number, off: number): { x: number; y: number; z: number } => {
+// WHERE THE WING AT HIS BACK MEETS HIS GLASS (T130 ae: the door's flash on the side the wing is on). The wing is a line from the door's post that
+// touches his glass on the side he came from, as the door turns. The place is `off` balls from his middle or more, toward the point of that
+// wing's line where it touches his glass, or toward the point `past` balls from the post if that is farther out: past the wing's end, outside
+// the round the wings sweep, where the post and the wings do not hide a flash (SEEN on doorStrike's frame in the wide view: at the touch itself
+// it was a soft glow under the glass of the wings; on doorThrow's frame, in the near view, it is seen whole at the touch).
+const wingTouch = (n: number, off: number, past = 0): { x: number; y: number; z: number } => {
   const b = ballAt(n)
   const dx = b.x - door.c[0]
   const dy = b.y - door.c[1]
   const d = Math.hypot(dx, dy)
   if (d <= 0.5) return { x: b.x, y: b.y, z: b.z + 0.5 }
   const bearing = Math.atan2(dy, dx) - (doorRate(n) < 0 ? -1 : 1) * Math.asin(0.5 / d)
-  const reach = Math.sqrt(d * d - 0.25)
+  const reach = Math.max(past, Math.sqrt(d * d - 0.25))
   const tx = door.c[0] + Math.cos(bearing) * reach - b.x
   const ty = door.c[1] + Math.sin(bearing) * reach - b.y
   const t = Math.hypot(tx, ty) || 1
-  return { x: b.x + (tx / t) * off, y: b.y + (ty / t) * off, z: b.z + 0.5 }
+  const far = Math.max(off, t)
+  return { x: b.x + (tx / t) * far, y: b.y + (ty / t) * far, z: b.z + 0.5 }
 }
 
 export const draw: Draw = (a, out) => {
@@ -161,10 +182,18 @@ export const draw: Draw = (a, out) => {
   // SHOT 1.3: the left slingshot's kick. Its sparks burst on the blow's own frame and drift, thinning, while he is in the door, to the throw.
   if (since('sling1', n) >= 0 && since('doorThrow', n) < 0) {
     const struck = FX.blowsSeen ? blowAt(f('sling1'), -1, FX.slingOff) : ballAt(f('sling1'))
-    fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: since('sling1', n) + (FX.blowsSeen ? FX.slingLead : 0), quick: FX.slingQuick })
+    if (FX.blowsSeen) fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: since('sling1', n) + FX.slingLead, quick: FX.slingQuick, size: FX.slingBurst, frames: FX.slingFrames })
+    else fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: since('sling1', n), quick: FX.slingQuick })
   }
   // The door is seen to start on the strike's own frame (T30 point 3): sparks leave the struck wing.
-  if (since('doorStrike', n) >= 0 && since('doorStrike', n) < FX.wingSparks) {
+  if (FX.blowsSeen) {
+    // With blowsSeen: a small burst at the wing's end, where the flash is, gone within four frames (the critic, 3:09 PM: the wide burst lay as
+    // flakes over the whole picture on the strike's frames).
+    if (since('doorStrike', n) >= 0 && since('doorStrike', n) + FX.wingLeadSeen < FX.wingFrames) {
+      const at = wingTouch(f('doorStrike'), FX.touchOff, FX.touchReach)
+      fx.sparks(out, { id: 2, at: { x: at.x, y: at.y }, age: FX.wingLeadSeen + since('doorStrike', n), quick: FX.slingQuick, size: FX.wingBurst, frames: FX.wingFrames })
+    }
+  } else if (since('doorStrike', n) >= 0 && since('doorStrike', n) < FX.wingSparks) {
     const struck = ballAt(f('doorStrike'))
     fx.sparks(out, { id: 2, at: { x: struck.x, y: struck.y }, age: FX.wingLead + since('doorStrike', n) })
   }
@@ -195,11 +224,11 @@ export const draw: Draw = (a, out) => {
   // THE FLASH LIES ON THE SIDE THE WING IS ON (T130 ae): from the name's frame the wing at his back is on his glass, and the flash stands tight on
   // that edge and rides with it; on the frame before the name (not a shown one) it is ahead of him, where he first touches.
   else if (whole - f('doorStrike') >= -1 && whole - f('doorStrike') < FX.markFrames)
-    fx.blow(out, { id: 1, at: whole < f('doorStrike') ? blowAt(n, 1) : wingTouch(n, FX.touchOff), age: Math.max(0, struck), size: FX.strikeSize, level: FX.strikeLevel })
+    fx.blow(out, { id: 1, at: whole < f('doorStrike') ? blowAt(n, 1) : wingTouch(n, FX.touchOff, FX.touchReach), age: Math.max(0, struck), size: FX.strikeSize, level: FX.strikeLevel, light: FX.strikeLight })
   // THE SLINGSHOT'S KICK IS A BLOW WITH ITS FLASH (T128 l): at his back where the rubber met his glass, on sling1 and the three after.
   if (FX.blowsSeen) {
     fx.blow(out, { id: 6, at: blowAt(f('sling1'), -1, FX.slingAt), age: since('sling1', n), size: FX.slingSize, level: FX.slingLevel })
-    fx.blow(out, { id: 2, at: wingTouch(f('doorThrow'), FX.touchOff), age: thrown, size: FX.touchSize, level: FX.touchLevel })
+    fx.blow(out, { id: 2, at: wingTouch(f('doorThrow'), FX.throwOff), age: thrown, size: FX.touchSize, level: FX.touchLevel })
   } else fx.blow(out, { id: 2, at: blowAt(f('doorThrow'), -1), age: thrown, size: FX.blowSize })
   // EVERY BLOW'S FLASH HOLDS ON ITS NAME'S FRAME AND THE THREE AFTER, DYING (T48 point 6 made exact, 4:13 AM MT Dec 4): the plunger's blow at the
   // launch, at his back as he goes; the dead flipper's tip he clips, small, on the side the knock came from (against the way it turned him).
@@ -265,7 +294,7 @@ export const draw: Draw = (a, out) => {
     })
   }
   // THE THROW marks him the same way (T48 point 6): his rim full on doorThrow's own frame and the three after, dying, his smear behind him.
-  if (thrown >= 0 && dying(thrown) > 0) fx.glassRing(out, { ball, k: FX.blowsSeen ? FX.rimBlow * dying(thrown) : dying(thrown), was })
+  if (thrown >= 0 && dying(thrown) > 0) fx.glassRing(out, { ball, k: FX.blowsSeen ? FX.rimThrow * dying(thrown) : dying(thrown), was })
   // NO RING ON THE LEFT CORPORATE FLIPPER (rulings 3 point 1, T30 c point 3): its tip comes into the frame 3 frames before he clips it, too late
   // for the echo to be lit, so the echo is left out of the shot. The tip is still knocked limp (the table-parts kit).
 }
