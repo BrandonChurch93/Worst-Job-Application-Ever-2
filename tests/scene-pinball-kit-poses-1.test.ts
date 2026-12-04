@@ -92,4 +92,11 @@ describe('the pinball kit, acts 5 and 8 of the arrow', () => {
       expect(JSON.stringify(act8(n))).toBe(JSON.stringify(s))
     }
   })
+  test('a click set up on his way to the flipper (T92 c): with no planting his tip goes straight onto the place and is on it as it is on the planted pointer when the draw-off begins', () => {
+    const at = (n: number) => pointClick({ n, land: 972, click, glass, eye, point, plant: false, still: 6 })
+    const m = pointClickMarks(972, click, 6)
+    expect(m.on).toBeLessThanOrEqual(m.lift)
+    expect(JSON.stringify(at(m.on))).toBe(JSON.stringify(pointClick({ n: m.on, land: 972, click, glass, eye, point, still: 6 })))
+    for (let n = 972; n <= click + 10; n++) expect(len(at(n).tip)).toBeCloseTo(1, 6)
+  })
 })
