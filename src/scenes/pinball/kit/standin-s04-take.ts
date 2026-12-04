@@ -236,7 +236,10 @@ const place = (n: number): P => {
   if (n < f('click2')) { const u = span(n, 'flipperOn', 'click2'); return onFlipper(n, LAND + (CLICKED - LAND) * u * u) }
   if (n < f('click3')) return onFlipper(n, CLICKED + (CROOK - CLICKED) * span(n, 'click2', 'catchHeld'))
   // T60: click3 bats him STRAIGHT UP THE MIDDLE, at the door he points at: up the Street's road toward the chute's mouth in its top wall.
-  const from = onFlipper(f('click3'), CROOK), way = PLAN.thrown * Math.max(0, n - f('click3')), reach = Math.hypot(CHUTE[0] - from[0], CHUTE[1] - from[1])
+  // On the click's frame + 1 the flipper's swing carries him (T67 b: it moves from that frame, not before; T74: this span's last frame); from the
+  // next he is the fifth piece's, one frame of his way out of the crook.
+  if (n < f('click3') + 2) return onFlipper(n, CROOK)
+  const from = onFlipper(f('click3'), CROOK), way = PLAN.thrown * Math.max(0, n - f('click3') - 1), reach = Math.hypot(CHUTE[0] - from[0], CHUTE[1] - from[1])
   return mix(from, CHUTE, way / reach)
 }
 const stateOf = (n: number): string => {
