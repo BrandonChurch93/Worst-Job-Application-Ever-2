@@ -1,6 +1,6 @@
 {
  "about": "THE TAKE IS THE CLOCK of the pinball scene: every event, cut and border by name with its frame of the scene, 60 a second, 0 on the scene's first, in frames; and under it the ball's whole path as legs in true time, the moving parts' tracks and the clock's spans, read by kit/path.ts. Written by pipeline/change002/pinball-take.mjs; no hand edits.",
- "state": "sequences 1 and 2 measured from the path; sequences 3 to 5 are targets, each span beginning where the one before ends",
+ "state": "sequences 1 to 3 measured from the path; sequences 4 and 5 are targets, each span beginning where the one before ends",
  "frames": {
   "s01": 0,
   "cupCatch": 14,
@@ -89,68 +89,69 @@
   "houseThump.1": 482,
   "houseThump.2": 492,
   "houseKick": 502,
-  "shot3.2": 509,
-  "slingHazard": 532,
-  "loansBlow": 592,
-  "shot3.3": 592,
-  "slowBegin": 640,
-  "slowFull": 658,
-  "try3Land": 664,
-  "slowEnd": 711,
-  "click1": 712,
-  "shot4.1": 727,
-  "s04": 727,
-  "wireOn": 742,
-  "coilIn": 787,
-  "shot4.2": 787,
-  "coilOut": 827,
-  "shot4.3": 827,
-  "bank.1": 840,
-  "bank.2": 851,
-  "signHit": 862,
-  "kickBack": 892,
-  "houseDoors": 892,
-  "steelOut.1": 894,
-  "steelOut.2": 906,
-  "steelOut.3": 918,
-  "steelHit.1": 922,
-  "steelHit.2": 937,
-  "shot4.4": 945,
-  "steelHit.3": 952,
-  "lampsOut": 964,
-  "heRolls": 972,
-  "steelDrain.1": 982,
-  "steelDrain.2": 997,
-  "steelDrain.3": 1012,
-  "flipperOn": 1022,
-  "click2": 1042,
-  "catchHeld": 1050,
-  "shot4.5": 1051,
-  "doorLit": 1072,
-  "click3": 1102,
-  "wireOn2": 1117,
-  "s05": 1117,
-  "coilSmash": 1177,
-  "burstStreet": 1177,
-  "shot5.2": 1187,
-  "burstOffice": 1207,
-  "shot5.3": 1222,
-  "arcTop": 1237,
-  "burstCorporate": 1252,
-  "shot5.4": 1267,
-  "hqAir": 1276,
-  "hqStrike": 1282,
-  "doorTorn": 1286,
-  "hqDoorsIn": 1291,
-  "shot5.5": 1297,
-  "windowFirst": 1312,
-  "windowsRoof": 1372,
-  "tubeIn": 1377,
-  "shot5.6": 1387,
-  "out": 1417
+  "loansBlow": 502,
+  "shot3.2": 502,
+  "slingHazard": 516,
+  "wallTop": 525,
+  "slowBegin": 525,
+  "slowFull": 543,
+  "try3Land": 574,
+  "shot3.3": 574,
+  "slowEnd": 617,
+  "click1": 618,
+  "shot4.1": 627,
+  "s04": 627,
+  "wireOn": 642,
+  "coilIn": 687,
+  "shot4.2": 687,
+  "coilOut": 727,
+  "shot4.3": 727,
+  "bank.1": 740,
+  "bank.2": 751,
+  "signHit": 762,
+  "kickBack": 792,
+  "houseDoors": 792,
+  "steelOut.1": 794,
+  "steelOut.2": 806,
+  "steelOut.3": 818,
+  "steelHit.1": 822,
+  "steelHit.2": 837,
+  "shot4.4": 845,
+  "steelHit.3": 852,
+  "lampsOut": 864,
+  "heRolls": 872,
+  "steelDrain.1": 882,
+  "steelDrain.2": 897,
+  "steelDrain.3": 912,
+  "flipperOn": 922,
+  "click2": 942,
+  "catchHeld": 950,
+  "shot4.5": 951,
+  "doorLit": 972,
+  "click3": 1002,
+  "wireOn2": 1017,
+  "s05": 1017,
+  "coilSmash": 1077,
+  "burstStreet": 1077,
+  "shot5.2": 1087,
+  "burstOffice": 1107,
+  "shot5.3": 1122,
+  "arcTop": 1137,
+  "burstCorporate": 1152,
+  "shot5.4": 1167,
+  "hqAir": 1176,
+  "hqStrike": 1182,
+  "doorTorn": 1186,
+  "hqDoorsIn": 1191,
+  "shot5.5": 1197,
+  "windowFirst": 1212,
+  "windowsRoof": 1272,
+  "tubeIn": 1277,
+  "shot5.6": 1287,
+  "out": 1317
  },
  "fps": 60,
- "length": 472,
+ "length": 628,
  "slope": 8,
  "full": 36,
  "edge": 0.000001,
@@ -158,6 +159,20 @@
   {
    "n": 0,
    "t": 0,
+   "r0": 1,
+   "r1": 1,
+   "len": 0
+  },
+  {
+   "n": 525,
+   "t": 8.75,
+   "r0": 1,
+   "r1": 0.1,
+   "len": 18
+  },
+  {
+   "n": 618,
+   "t": 9.04,
    "r0": 1,
    "r1": 1,
    "len": 0
@@ -1364,10 +1379,146 @@
   {
    "t": 7.8654,
    "k": "hold",
-   "st": "end",
+   "st": "house",
    "p": [
     5.05,
     42.05,
+    -3
+   ]
+  },
+  {
+   "t": 8.358333,
+   "k": "free",
+   "st": "roll",
+   "p": [
+    5.05,
+    42.05
+   ],
+   "v": [
+    -35.077322,
+    8.098238
+   ],
+   "acc": [
+    0,
+    8
+   ],
+   "z": -3
+  },
+  {
+   "t": 8.361184,
+   "k": "free",
+   "st": "roll",
+   "p": [
+    4.95,
+    42.073119
+   ],
+   "v": [
+    35.077322,
+    8.121045
+   ],
+   "acc": [
+    0,
+    8
+   ],
+   "z": -3
+  },
+  {
+   "t": 8.585048,
+   "k": "free",
+   "st": "roll",
+   "p": [
+    12.802551,
+    44.09159
+   ],
+   "v": [
+    -2.272784,
+    -35.928185
+   ],
+   "acc": [
+    0,
+    8
+   ],
+   "z": -3
+  },
+  {
+   "t": 8.742033,
+   "k": "free",
+   "st": "roll",
+   "p": [
+    12.445759,
+    38.55
+   ],
+   "v": [
+    -2.272784,
+    34.672309
+   ],
+   "acc": [
+    0,
+    8
+   ],
+   "z": -3
+  },
+  {
+   "t": 8.965413,
+   "k": "free",
+   "st": "roll",
+   "p": [
+    11.938065,
+    46.494695
+   ],
+   "v": [
+    -2.272784,
+    36.459349
+   ],
+   "acc": [
+    -1553.48785,
+    -2956.507723
+   ],
+   "z": -3
+  },
+  {
+   "t": 8.974142,
+   "k": "free",
+   "st": "roll",
+   "p": [
+    11.859031,
+    46.70032
+   ],
+   "v": [
+    -15.834156,
+    10.650134
+   ],
+   "acc": [
+    -3.704799,
+    2.491866
+   ],
+   "z": -3
+  },
+  {
+   "t": 9.0397,
+   "k": "free",
+   "st": "roll",
+   "p": [
+    10.813018,
+    47.403874
+   ],
+   "v": [
+    -25.455844,
+    -25.455844
+   ],
+   "acc": [
+    0,
+    8
+   ],
+   "z": -3
+  },
+  {
+   "t": 9.198916,
+   "k": "hold",
+   "st": "end",
+   "p": [
+    6.760031,
+    43.452286,
     -3
    ]
   }
@@ -1433,7 +1584,7 @@
   {
    "name": "shot1.2",
    "n": 172,
-   "t": 2.8666666666666667,
+   "t": 2.866667,
    "kind": "cut"
   },
   {
@@ -1457,7 +1608,7 @@
   {
    "name": "shot1.3",
    "n": 230,
-   "t": 3.8333333333333335,
+   "t": 3.833333,
    "kind": "cut"
   },
   {
@@ -1529,13 +1680,13 @@
   {
    "name": "shot2.1",
    "n": 286,
-   "t": 4.766666666666667,
+   "t": 4.766667,
    "kind": "cut"
   },
   {
    "name": "s02",
    "n": 286,
-   "t": 4.766666666666667,
+   "t": 4.766667,
    "kind": "border"
   },
   {
@@ -1865,7 +2016,7 @@
   {
    "name": "shot2.4",
    "n": 439,
-   "t": 7.316666666666666,
+   "t": 7.316667,
    "kind": "cut"
   },
   {
@@ -1924,13 +2075,109 @@
   {
    "name": "shot3.1",
    "n": 472,
-   "t": 7.866666666666666,
+   "t": 7.866667,
    "kind": "cue"
   },
   {
    "name": "s03",
    "n": 472,
-   "t": 7.866666666666666,
+   "t": 7.866667,
+   "kind": "border"
+  },
+  {
+   "name": "houseThump.1",
+   "t": 8.033333,
+   "kind": "cue",
+   "n": 482
+  },
+  {
+   "name": "houseThump.2",
+   "t": 8.2,
+   "kind": "cue",
+   "n": 492
+  },
+  {
+   "name": "houseKick",
+   "t": 8.358333,
+   "kind": "blow",
+   "id": "street.firehouse",
+   "n": 502
+  },
+  {
+   "name": "loansBlow",
+   "t": 8.361184,
+   "kind": "blow",
+   "id": "street.bank.drop.3",
+   "n": 502
+  },
+  {
+   "name": "shot3.2",
+   "n": 502,
+   "t": 8.366667,
+   "kind": "cut"
+  },
+  {
+   "name": "slingHazard",
+   "t": 8.585048,
+   "kind": "blow",
+   "id": "street.sling.right",
+   "n": 516
+  },
+  {
+   "name": "wallTop",
+   "t": 8.742033,
+   "kind": "blow",
+   "id": "street.top",
+   "n": 525
+  },
+  {
+   "name": "slowBegin",
+   "t": 8.75,
+   "kind": "cue",
+   "n": 525
+  },
+  {
+   "name": "slowFull",
+   "t": 8.915,
+   "kind": "cue",
+   "n": 543
+  },
+  {
+   "name": "try3Land",
+   "t": 8.965413,
+   "kind": "blow",
+   "id": "street.flipper.right",
+   "n": 574
+  },
+  {
+   "name": "shot3.3",
+   "n": 574,
+   "t": 8.966667,
+   "kind": "cue"
+  },
+  {
+   "name": "slowEnd",
+   "t": 9.038333,
+   "kind": "cue",
+   "n": 617
+  },
+  {
+   "name": "click1",
+   "t": 9.0397,
+   "kind": "blow",
+   "id": "street.flipper.right",
+   "n": 618
+  },
+  {
+   "name": "shot4.1",
+   "n": 627,
+   "t": 9.19,
+   "kind": "cut"
+  },
+  {
+   "name": "s04",
+   "n": 627,
+   "t": 9.19,
    "kind": "border"
   }
  ],
@@ -1982,6 +2229,15 @@
     "t": 4.001686,
     "a": [
      0,
+     21.527696,
+     0,
+     0
+    ]
+   },
+   {
+    "t": 4.068352,
+    "a": [
+     1.43518,
      31.415927,
      0,
      0
@@ -1990,7 +2246,7 @@
    {
     "t": 4.235019,
     "a": [
-     7.330383,
+     6.671168,
      31.415927,
      58.904862,
      0
@@ -1999,7 +2255,7 @@
    {
     "t": 4.368352,
     "a": [
-     12.566371,
+     11.907155,
      47.12389,
      0,
      0
@@ -2008,7 +2264,7 @@
    {
     "t": 4.551686,
     "a": [
-     49.480084
+     48.820869
     ],
     "w": [
      -28.274334,
@@ -2088,6 +2344,47 @@
     "a": [
      25
     ]
+   },
+   {
+    "t": 8.965413,
+    "a": [
+     25,
+     1426.90744,
+     -90178.767554,
+     625067.745091
+    ]
+   },
+   {
+    "t": 8.974142,
+    "a": [
+     31
+    ]
+   },
+   {
+    "t": 9.0397,
+    "a": [
+     31,
+     -800
+    ]
+   },
+   {
+    "t": 9.1097,
+    "a": [
+     -25
+    ]
+   },
+   {
+    "t": 9.2397,
+    "a": [
+     -25,
+     357.142857
+    ]
+   },
+   {
+    "t": 9.3797,
+    "a": [
+     25
+    ]
    }
   ]
  },
@@ -2104,7 +2401,14 @@
    "n0": 472,
    "n1": 501,
    "t0": 7.8654,
-   "t1": 8.3654
+   "t1": 8.358333
+  },
+  {
+   "name": "flipperSag",
+   "n0": 574,
+   "n1": 578,
+   "t0": 8.965413,
+   "t1": 8.974142
   }
  ],
  "fire": [
