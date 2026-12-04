@@ -57,7 +57,7 @@ const STEP = { on: '48.4', far: 60, out: 8, home: ['49.1', '49.2'] } as const
 // hops once and lies by 53.4; the cap goes down `rides` pixels of it (in the held view of these beats the room's lifted slabs cut its word as soon
 // as it comes lower, so it keeps its place and the body falls from round it); from the burst of 54.1 what is left comes back up to where the old
 // death drops it, by 54.3, and the thrown cap's own way is not moved by it.
-const FALL = { on: false, from: '53.3', strikes: '53.3+', lies: '53.4', hop: 9, deep: 60, rides: 0, back: ['54.1', '54.3'] } as const
+const FALL = { on: true, from: '53.3', strikes: '53.3+', lies: '53.4', hop: 9, deep: 60, rides: 0, back: ['54.1', '54.3'] } as const
 const fallen = (n: number): number => {
   if (!FALL.on || n <= at(FALL.from) || n >= at(FALL.back[1])) return 0
   if (n < at(FALL.strikes)) { const u = ramp(n, FALL.from, FALL.strikes); return FALL.deep * u * u }
