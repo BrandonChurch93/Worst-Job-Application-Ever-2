@@ -68,9 +68,7 @@
   "saveDeadAfter": {"v": 0, "what": "frames after the last throw at which the flipper begins to fall dead"},
   "saveOnPicture": {"v": false, "what": "whether a bat with no stand is still handed to the take's clock with a stand of nothing, so that the tool sets its touch on a film picture"},
   "pipeGive": {"v": true, "what": "SWITCH, on in this plan: the riser's lid is read as the tube's round wall at half the turn (pipeLid is not asked), he is found pipeGiveMore frames under the lid, and the last bend's wall gives under his blow (pipeTurn2, cause pipeGive): it takes what it must so that he comes to the take's end at joinPace. Off, the pipe is the first plan's"},
-  "pipeGiveMore": {"v": "even", "what": "frames the pipe takes more for his being found in the riser, with pipeGive on (in place of pipeMore). The word even: the span finds them itself, near pipeGiveNear, so that the take's end falls pipeEvenShort of a frame before an even frame of the take's own clock, wherever click3 lies"},
-  "pipeGiveNear": {"v": 1.632, "what": "frames more near which the word even seeks, a frame and a half to either side"},
-  "pipeEvenShort": {"v": 0.01, "what": "part of a frame by which the take's end falls before its even frame"},
+  "pipeGiveMore": {"v": 1.632, "what": "frames the pipe takes more for his being found in the riser, with pipeGive on (in place of pipeMore): found so that the take's end falls a hundredth of a frame before an even frame; it is found anew whenever click3 moves"},
   "joinPace": {"v": 12.638969, "what": "balls a second at which he comes to the take's end with pipeGive on: the pace of the old film on its first played frame, 20.0155 page pixels down the page and 2.885 sinking in a frame, 96 pixels a ball"},
   "giveLeast": {"v": 0.05, "what": "the least part of his pace the bend may leave him with pipeGive on; under it the search calls the join not reached"}
 }

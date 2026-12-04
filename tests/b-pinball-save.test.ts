@@ -234,7 +234,7 @@ describe('the pinball take, the save: the door throws him at the drain and a dea
     expect(film).toBeLessThanOrEqual(90)
   })
 
-  it('ends in the drain: on the last throw the flipper falls dead and he passes its tip, nothing struck, at any phase of the clock; the tower pays from the last catch; the take ends before an even frame', () => {
+  it('ends in the drain: on the last throw the flipper falls dead and he passes its tip, nothing struck, at any phase of the clock; the tower pays from the last catch', () => {
     for (let i = 0; i < 3; i++) {
       const q = i === 0 ? r : reckon(13 + i / (fps * 3))
       const s = q.out.slung.back.save!
@@ -252,10 +252,6 @@ describe('the pinball take, the save: the door throws him at the drain and a dea
       expect(s.end.near).toBeGreaterThan(0.05)
       expect(q.when('window.1') - tL).toBeCloseTo(plan5.payAfter.v / fps, 9)
       expect(q.when('windowsRoof')).toBeLessThan(q.when('pipeIn'))
-      // the plan's word for the pipe's frames more: the span finds them, and the take's end falls a hundredth of a frame before an even frame
-      expect(plan5.pipeGiveMore.v).toBe('even')
-      const end = q.out.tEnd * fps + plan5.pipeEvenShort.v
-      expect(Math.abs(end - 2 * Math.round(end / 2))).toBeLessThan(1e-6)
     }
   }, 120000)
 

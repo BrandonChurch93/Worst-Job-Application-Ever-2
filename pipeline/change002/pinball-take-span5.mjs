@@ -444,7 +444,11 @@ export const span5 = (H, at, planFile = PLAN) => {
   const line = [...bare.slice(0, iR), pR]
   const iBend0 = line.length
   for (let k = 0; k <= Q.tubeChords; k++) { const u = k / Q.tubeChords; line.push([0, 1, 2].map((i) => c0[i] * (1 - u) * (1 - u) + pB[i] * 2 * u * (1 - u) + c1[i] * u * u)) }
-  const iBlow2 = iBend0 + Q.tubeChords / 2
+  // the bend's blow lies at the bend's middle; a plan may name another of the bend's drawn points for it (pipeBlowChord, counted from the bend's
+  // first: the same wall, struck further round)
+  const chord2 = Q.pipeBlowChord === undefined ? Q.tubeChords / 2 : Q.pipeBlowChord
+  if (!Number.isInteger(chord2) || chord2 < 1 || chord2 > Q.tubeChords) throw new Error('The bend\'s blow does not lie on a drawn point of the bend')
+  const iBlow2 = iBend0 + chord2
   line.push(pO)
   const along = [0]
   for (let i = 1; i < line.length; i++) along.push(along[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]))
