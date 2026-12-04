@@ -137,7 +137,7 @@ function bareOf(tube: Tube): Bare {
 }
 
 // The soft rounds: how many radii of its body each is wide, how strong at its middle, and how fast it falls off (PICKED, first pass).
-const GLOW = { ball: [1.9, 2.1, 3.6], white: [1.7, 4, 2], spark: [2.6, 2, 3.4], dome: [1, 1, 1.3] } as const
+const GLOW = { ball: [1.9, 2.1, 3.6], white: [1.7, 4, 2], spark: [2.6, 2, 3.4], core: [0.8, 2, 2], dome: [1, 1, 1.3] } as const
 // The smoke: how many lumps go round, the life of one in seconds, its grey, which way it drifts on the page (the lens of the last frames looks
 // straight down, so a rise over the floor is not seen: the old film let its smoke drift up the page too), how far from the fist it is born and how
 // far it drifts, px, its radius from birth to its end, px, and where in its round the first lump is when the beam goes out (PICKED by measure
@@ -150,19 +150,25 @@ const WISP = { puffs: 4, life: 1.8, grey: 0.6, thick: 0.62, fall: 1.7, way: [-0.
 const FLECK = { most: 16, life: 0.5, speed: [200, 560], up: [150, 430], fall: 1100, r: 6 } as const
 const HOT: [number, number, number] = [1, 0.62, 0.22]
 const LAMP = { out: 110, low: 24, most: 1.2 } as const
+// THE LIGHT BEHIND HIS HANDS (the picture critic's word of 4:46 AM MT, December 4, on bar 45: the white lay ON him, his face flat white, cracks and
+// rim lost; asked: the light behind and between the hands, his cracks kept). The wide glow of the gathering is drawn BEHIND px further from the lens
+// than the ball stands, so his body hides it and stands before it; only the small hot core (GLOW.core) is drawn where the ball is, between his hands (PICKED).
+const BEHIND = 60
 const hash01 = (a: number, b: number): number => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x) }
 // `depth`: whether what stands before it hides it. The ball's and the hand light's do (no light through a slab in front); the white's does not: it is
 // the flash that eats the picture.
 const soft = (order: number, depth: boolean): THREE.Mesh => {
   const m = new THREE.Mesh(undefined, new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 1 }, uTall: { value: 1 }, uColour: { value: new THREE.Color(1, 1, 1) }, uK: { value: 0 }, uFall: { value: 2 }, uBody: { value: 0 } },
+    uniforms: { uSize: { value: 1 }, uTall: { value: 1 }, uBack: { value: 0 }, uColour: { value: new THREE.Color(1, 1, 1) }, uK: { value: 0 }, uFall: { value: 2 }, uBody: { value: 0 } },
     vertexShader: `
       uniform float uSize;
       uniform float uTall;
+      uniform float uBack;
       varying vec2 vAt;
       void main() {
         vAt = position.xy * 2.0;
         vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        mv.z -= uBack;
         mv.xy += position.xy * 2.0 * uSize * vec2(1.0, uTall);
         gl_Position = projectionMatrix * mv;
       }`,
@@ -244,13 +250,14 @@ function poseSheath(m: THREE.Mesh, v: readonly number[]): void {
   u.uPhase!.value = v[SHEATH + 3]!
   u.uCore!.value = Math.max(0.02, v[SHEATH + 4]! / Math.max(1, v[SHEATH + 1]!))
 }
-function poseGlow(m: THREE.Mesh, v: readonly number[], i: number, look: readonly [number, number, number], tint: readonly [number, number, number]): void {
+function poseGlow(m: THREE.Mesh, v: readonly number[], i: number, look: readonly [number, number, number], tint: readonly [number, number, number], back = 0): void {
   m.visible = !!v[i] && v[i + 4]! > 0.5 && v[i + 5]! > 0.004
   if (!m.visible) return
   m.position.set(v[i + 1]! - 960, 540 - v[i + 2]!, v[i + 3]!)
   const u = (m.material as THREE.ShaderMaterial).uniforms
   u.uSize!.value = v[i + 4]! * look[0]
   u.uTall!.value = 1
+  u.uBack!.value = back
   u.uK!.value = look[1] * Math.min(1, v[i + 5]!)
   u.uFall!.value = look[2]
   u.uBody!.value = 0
@@ -346,7 +353,7 @@ export const parts: Record<string, PartMaker> = {
     make(): THREE.Object3D {
       const object = new THREE.Group()
       const flat = new THREE.PlaneGeometry(1, 1)
-      const made: Made = { his: makeTube(), its: makeTube(), glows: [soft(TONGUE.over + 8, true), soft(TONGUE.over + 9, false), soft(TONGUE.over + 8.5, true), soft(TONGUE.over + 5, true)], puffs: Array.from({ length: Math.max(WISP.puffs, FLECK.most) }, () => soft(TONGUE.over + 4, true)), sheath: band(TONGUE.over + 2), flat, bare: [] }
+      const made: Made = { his: makeTube(), its: makeTube(), glows: [soft(TONGUE.over + 8, true), soft(TONGUE.over + 9, false), soft(TONGUE.over + 8.5, true), soft(TONGUE.over + 5, true), soft(TONGUE.over + 8.6, true)], puffs: Array.from({ length: Math.max(WISP.puffs, FLECK.most) }, () => soft(TONGUE.over + 4, true)), sheath: band(TONGUE.over + 2), flat, bare: [] }
       made.bare.push(bareOf(made.his), bareOf(made.its))
       for (const m of [...made.glows, ...made.puffs, made.sheath]) { m.geometry = flat; object.add(m) }
       ;[made.its, made.his].forEach((tube, t) => tube.meshes.forEach((m, i) => {
@@ -376,7 +383,8 @@ export const parts: Record<string, PartMaker> = {
       poseGlow(made.glows[1]!, v, WHITE_AT, GLOW.white, WHITE)
       ;(made.glows[1]!.material as THREE.ShaderMaterial).uniforms.uTall!.value = v[TALL]! || 1
       poseSheath(made.sheath, v)
-      poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD)
+      poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD, BEHIND)
+      poseGlow(made.glows[4]!, v, SPARK, GLOW.core, COLD)
       // The lumps are the smoke's when there is smoke; else they are the sparks of the strike.
       if (!poseSmoke(made.puffs, v, SMOKE)) poseSparks(made.puffs, v, SPARKS)
       // The light of the layer: the beams and the ball are the light of the finish. Five lamps at most. A beam drawn narrow (low power) lights
