@@ -30,3 +30,11 @@ export const breakHqColumn = true
 // The rock of his glass between the firehouse leaf's blows (ruling T97 c; kit/poses-2.ts pinnedRock, pin_pose_2's). Nothing is drawn by it unless
 // sequence 3 hands `push` in.
 export const holdRock = true
+// The shove of his glass under the firehouse's leaf (ruling T112 a; kit/poses-2.ts, pin_pose_2's). Off: nothing is added to the jolt.
+export const holdShove = true
+// The press on the firehouse hold (order 704; kit/lens/views.ts view 07, pin_lens's): the lens goes in on him evenly from houseSlam to houseOut. Off: the lens stands still between the blows.
+export const holdPress = true
+// The grit shaken out of the firehouse doorway's head by each blow of the leaf (order 704; kit/fx.ts dust grit, effects'; pin_s03 calls it).
+export const houseGrit = true
+// The table's lamps run from HQ down to the Corporate drain's mouth ahead of him, from windowsRoof (ruling T121 K d; kit/table-lights.ts, the light kit's). Off: no lamp of the run is laid.
+export const lampsRunDown = true
