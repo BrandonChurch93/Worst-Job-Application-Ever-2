@@ -74,6 +74,14 @@ export const EV = {
 // point and a count. `rounds` gives the names of one family that the take in hand carries, in the take's order; `most` bounds the count asked.
 export const BOUT = { fling: 'doorFling', kick: 'slingBack', catch: 'doorCatch', hurl: 'doorHurl', bat: 'saveBat', most: 12 } as const
 export const rounds = (family: string, has: (name: string) => boolean): string[] => [family, ...Array.from({ length: BOUT.most }, (_, i) => `${family}.${i + 1}`)].filter(has)
+// The frames after `f` on which he keeps the place he has on `f`: the take's stand on a blow, `most` at the most (two places nearer than
+// `near` balls are one place).
+export const standOn = (take: Take, f: number, most: number, near: number): number => {
+  const p = take.ballAt(f)
+  let s = 0
+  while (s < most && Math.hypot(take.ballAt(f + s + 1).x - p.x, take.ballAt(f + s + 1).y - p.y, take.ballAt(f + s + 1).z - p.z) < near) s++
+  return s
+}
 export const clamp01 = (u: number): number => Math.max(0, Math.min(1, u))
 export const ramp = (n: number, a: number, len: number): number => (len <= 0 ? (n >= a ? 1 : 0) : clamp01((n - a) / len))
 export const between = (n: number, a: number, b: number): number => ramp(n, a, b - a)

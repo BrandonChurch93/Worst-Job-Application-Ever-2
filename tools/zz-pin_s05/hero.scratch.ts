@@ -9,10 +9,11 @@ import { drawBack } from '../kit/poses-1'
 import { SHOW, glassOf, held, knocked, ride } from '../kit/poses-2'
 import { SPEND_OVER, add, cross, dot, drooped, mixSeat, mul, seatPose, smooth, spending, spentLean, sub, turned, unit, type V3 } from '../kit/seat'
 import { hero } from '../kit/s05-hero'
-import { BOUT, EV, rounds, type P3 } from '../kit/s05-shape'
+import { BOUT, EV, rounds, standOn, type P3 } from '../kit/s05-shape'
 import { spanTake } from '../kit/s05-standin-take'
 import { hqDoor } from '../kit/standin-s04'
 import { lens } from './lens'
+import * as switches from '../switches'
 
 // The ball's middle over its foot, balls.
 const HALF = 0.5
@@ -54,7 +55,10 @@ export const H = {
   // Down the carpet from the bat he comes at the lens and point first would be seen end on, his dark side to it: he opens to the lens as on
   // the old way down (see `open`), over `turn` frames from the bat, and keeps it to the cut into the pipe.
   // The backhand's two blows before it (the slingshot's kick `kick`, the wing that meets him `meet`, the hardest) ring in him along the way he came.
-  sling: { hard: 0.6, ring: 4, lid: 0.4, bend: 0.7, turn: 3, kick: 0.5, meet: 0.8 }
+  sling: { hard: 0.6, ring: 4, lid: 0.4, bend: 0.7, turn: 3, kick: 0.5, meet: 0.8 },
+  // The take's stand on a blow, as the effects read it (`most` frames at the most, two places nearer than `near` balls are one); `word`: the
+  // switch of the trial that turns him point first off every blow.
+  stand: { word: 'pointFirstOffBlows', most: 4, near: 1e-6 }
 }
 // A place of the table (balls) in the stage's world, as the pose kit lays the ball's middle there.
 const world = (p: P3): V3 => glassOf({ x: p[0], y: p[1], z: p[2] - HALF, vx: 0, vy: 0, vz: 0 }).at
@@ -109,6 +113,7 @@ const tumbled = (at: Parameters<Cursor>[0], headed: (m: number) => { tip: V3 }):
   return from - (k < grow ? (most * Math.pow(k, start + 1)) / ((start + 1) * Math.pow(grow, start)) : most * (k - (grow * start) / (start + 1)))
 }
 
+const pointOn = (): boolean => (switches as Record<string, unknown>)[H.stand.word] === true
 export const cursor: Cursor = (at) => {
   const n = at.n
   const h = hero(n, spanTake)
@@ -134,7 +139,12 @@ export const cursor: Cursor = (at) => {
   const land = spanTake.frameOf(EV.winLand)
   // On the way down he is open to the lens (see `open`) from his landing, where his turn ends.
   const open = has(EV.sling) || has(EV.meet) ? (n >= cut ? 0 : smooth(Math.max(0, Math.min(1, (n - frameAt(EV.blow) + H.sling.turn) / H.sling.turn)))) : n >= cut || n < land ? 0 : 1
-  const rode = ride(n, glass, eye, { path: (m) => (n >= cut && m < cut ? back(m) : glassAt(m)).at, show: SHOW + (H.open - SHOW) * open })
+  // POINT FIRST INTO AND OFF EVERY BLOW OF THE BOUT (ruling T130 aq 1, point 3), behind its own word: on a blow's own frame and through its
+  // stand he still points the way he came in; from the frame after, his heading does not look back past the blow, so he is point first on
+  // his new way from the first frame he is off it.
+  const blows = pointOn() && (has(EV.sling) || has(EV.meet)) ? [frameAt(EV.blow), ...[BOUT.fling, BOUT.kick, BOUT.catch, BOUT.hurl, BOUT.bat].flatMap((fam) => rounds(fam, has).map(frameAt))].map((f) => f + standOn(spanTake, f, H.stand.most, H.stand.near) + 1).filter((f) => f <= n) : []
+  const since = blows.length && n < cut ? { since: Math.max(...blows) } : {}
+  const rode = ride(n, glass, eye, { ...since, path: (m) => (n >= cut && m < cut ? back(m) : glassAt(m)).at, show: SHOW + (H.open - SHOW) * open })
   // In the pipe's bend he comes round to the turn Thursday's film takes him over with: a way in the picture's own plane, told from the lens of this frame.
   const left = spanTake.frameOf(EV.cutPage) - n
   const k = n >= cut ? smooth(Math.max(0, Math.min(1, 1 - (left - H.join.run) / H.join.over))) : 0

@@ -112,6 +112,27 @@ const PIPE = { long: 16, piece: 0.7, flash: 2, light: 0.6, down: 4, out: 2, thre
 // off the pipe's cap and off its last bend on this way, the bend's the larger and living `bendLife` frames: the scene's last blow.
 const SLING = { behind: 0.6, size: 1.5, level: 2, light: 0.3, lid: 1, bend: 1.4, bendLife: 6, bendDust: 2, ember: 0.6, tail: 2.5, sparks: 0.7, quick: 3, clear: 0.2, gone: 4, puff: 0.8, far: 0.6, life: 5, pay: true }
 const slung = (): boolean => has(EV.sling) || has(EV.meet)
+// HE IS FOUND INSIDE THE DOOR'S WINGS (ruling T130 aq 1, point 1), a trial behind a word of its own: on the frames the take has the door
+// carry him, his fire's glow fills his glass and lights his rim, light only. Off: nothing of it.
+const WINGS = { word: 'glowThroughWings', glow: 1, rim: 1, rise: [0.5, 0.8] as const, far: 16 }
+const wingsOn = (): boolean => (switches as Record<string, unknown>)[WINGS.word] === true
+// THE DOOR'S FIRST BLOW LARGER (the same ruling, point 2), behind its own word: `strike` and `sparks` stand in for the plain sizes.
+// THE RAMP IS SEEN TO THROW HIM (ruling T130 aq 1, point 5), a trial behind a word of its own: the flash on the ramp's lip is larger by
+// `size` and kept off his glass, the lip's sparks larger by `sparks`, and a second burst (`burst`, a share of the kit's) leaves the ramp's
+// face under him where it struck him. Off: the throw as before.
+const KICK = { word: 'rampKickSeen', size: 2, sparks: 1.8, burst: 0.9 }
+const kickOn = (): boolean => (switches as Record<string, unknown>)[KICK.word] === true
+// THE CARRIED FLAME LIES BACK ALONG HIS WAY (the critic's read of the throw: an upright flame on a ball that runs), a trial behind a word
+// of its own: from this span's first frame the flame sequence 4 hands over leans back against his way, more each frame over `over` frames
+// and by his pace, to `most` of its length laid back for each length it stands up. Off: upright as it is handed over.
+const LEAN = { word: 'flameLeansBack', over: 6, most: 2.5 }
+const leanOn = (): boolean => (switches as Record<string, unknown>)[LEAN.word] === true
+// IN THE FLIGHT THE FAINT OUTER LIGHT OF HIS FIRE IS LEFT OUT (the effects kit's field for the dim folds round him in the dark), a trial
+// behind a word of its own, from the throw to the door's blow. Off: the kit's fire as before.
+const SKIRT = { word: 'flightSkirtOff' }
+const skirtOff = (): boolean => (switches as Record<string, unknown>)[SKIRT.word] === true
+const HARD = { word: 'doorBlowLarger', strike: 1.6, sparks: 1.2 }
+const hardOn = (): boolean => (switches as Record<string, unknown>)[HARD.word] === true
 // The door's last throw of him, at the drain: the sling's frame, or the last hurl of a take that names its hurls; none on a take with neither.
 const lastThrow = (): number => { const h = rounds(BOUT.hurl, has); return has(EV.sling) ? at(EV.sling) : h.length ? Math.max(...h.map(at)) : -1 }
 // THE BLOWS AT THE DOOR ON THAT WAY, each a flash and sparks AT THE PLACE OF CONTACT and nowhere else, the flash cut clear of his glass and held
@@ -129,6 +150,11 @@ const DOOR_BLOWS = [
   { family: BOUT.bat, size: 0.5, sparks: 0.6, low: 0.5 }
 ] as const
 const BOUT_ID = 60
+// EVERY FLASH OF THE BOUT ON ITS CONTACT AND SMALLER THAN HE (ruling T131 i), a trial behind a word of its own (`word`). `off`: the place of contact
+// in balls from his middle, at his rim; `most`: the largest flash against the kit's. A striker that stops or turns him (`before`) is before him on
+// the way he came, whatever way he is carried on after it; one that throws him is behind him on the way he leaves.
+const CONTACT = { word: 'flashOnContact', off: 0.55, most: 0.55, before: [BOUT.kick, BOUT.catch, BOUT.bat] as readonly string[] }
+const contactOn = (): boolean => (switches as Record<string, unknown>)[CONTACT.word] === true
 // The frames of every blow of the bout and the save, the door's first among them.
 const boutFrames = (): number[] => [spanTake.frameOf(EV.blow), ...DOOR_BLOWS.flatMap((B) => rounds(B.family, has).map(at))]
 // `off`: the place of contact lies so many balls from his middle, clear of his rim as the lens sees it.
@@ -192,6 +218,11 @@ const RISER = { size: 0.6, from: 0.4, to: 0.8, light: 0.6 }
 const GATE = { sparks: 0.6, quick: 3, clear: 0.9, gone: 4 }
 // The puff out of the drain's mouth after he has gone in: `puff` its level, `far` how far it is thrown in balls, `life` its frames.
 const MOUTH = { puff: 1, far: 0.8, life: 6 }
+// THE MOUTH IS NOT EMPTY AFTER HIM (the critic's read of pass 10's drop: a burst, then an empty chute), a trial behind a word of its own:
+// the puff stays over the mouth (`far`), and his light is seen down in it from the frame he is in the pipe, dying over `glow` (its levels
+// by frame; `size` against the kit's flare, `deep` balls under the gate, `light` its share on the chute round it). Off: the puff as before.
+const HOLE = { word: 'mouthGlows', far: 0.15, glow: [0.6, 1, 0.8, 0.55, 0.35, 0.2] as const, size: 0.5, deep: 0.5, light: 0.4 }
+const holeOn = (): boolean => (switches as Record<string, unknown>)[HOLE.word] === true
 // The join with Thursday's film: his glass's glow holds until `hold` frames before the span's end and falls evenly over them to none on the last frame, with his fire.
 const JOIN = { hold: 4 }
 // THE WAY DOWN (ruling T121 B 3): he rolls at the lens, so a long fire behind him stands far up the table over HQ's door, loose from him. From
@@ -262,7 +293,10 @@ export const draw: Draw = (a, out) => {
     const share = CARRY.last * (unbrokenOn() ? 1 - risen : CARRY.fall[over]!), reach = CARRY.reach * CARRY.last
     const t3 = spanTake.frameOf(HANDED.click), p0 = spanTake.ballAt(t3), p1 = spanTake.ballAt(t3 + 3)
     const fl = Math.hypot(p1.x - p0.x, p1.y - p0.y), wl = Math.hypot(CARRY.up, 1)
-    const w = { x: (p1.x - p0.x) / fl / wl, y: (p1.y - p0.y) / fl / wl, z: CARRY.up / wl }
+    const up = { x: (p1.x - p0.x) / fl / wl, y: (p1.y - p0.y) / fl / wl, z: CARRY.up / wl }
+    const flat = Math.hypot(b.vx, b.vy), back = leanOn() && flat > 0 ? LEAN.most * Math.min(1, over / LEAN.over) * Math.min(1, b.speed / FULL) : 0
+    const lw = Math.hypot(up.x - (b.vx / (flat || 1)) * back, up.y - (b.vy / (flat || 1)) * back, up.z)
+    const w = { x: (up.x - (b.vx / (flat || 1)) * back) / lw, y: (up.y - (b.vy / (flat || 1)) * back) / lw, z: up.z / lw }
     const behind = (back: number): kit.Place => { const d = Math.min(reach, CARRY.lag * back) + CARRY.slip * back; return { x: ball.x + w.x * d, y: ball.y + w.y * d, z: ball.z + w.z * d } }
     kit.comet(out, { n, ball, was: behind, lit: since(n, LIT), level: CARRY.level * share, long: CARRY.reach / CARRY.level, near: [0, 0] })
   }
@@ -273,7 +307,7 @@ export const draw: Draw = (a, out) => {
     kit.sparks(out, { id: BLOW_ID + S.id + (f - rampAt), at: placeOf(spanTake.ballAt(f - S.behind)), age: n - f, quick: S.quick, size: S.size[0] + (S.size[1] - S.size[0]) * k, frames: S.gone, clear: S.clear })
   }
   if (fire > 0) {
-    kit.comet(out, { n, ball, was: tower ? down : was, ...(tower ? { long: reach / fire, near: [0, 0] as const } : {}), lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: climb ? n - spanTake.frameOf(EV.blow) + 1 : b.st === 'air' ? n - spanTake.frameOf(!slung() && n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(slung() && n >= spanTake.frameOf(EV.blow) && n < lastThrow() ? { long: SLING.tail } : {}), ...(tossOn() && kitStreak && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { warm: 1 } : {}), ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
+    kit.comet(out, { n, ball, was: tower ? down : was, ...(tower ? { long: reach / fire, near: [0, 0] as const } : {}), lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: climb ? n - spanTake.frameOf(EV.blow) + 1 : b.st === 'air' ? n - spanTake.frameOf(!slung() && n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(slung() && n >= spanTake.frameOf(EV.blow) && n < lastThrow() ? { long: SLING.tail } : {}), ...(tossOn() && kitStreak && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { warm: 1 } : {}), ...(skirtOff() && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { skirt: 0 } : {}), ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
     // The crown burns at his fire's own level (the kit writes his fire anew on this call: one level for both).
     if (!tower) kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL), level: fire })
   }
@@ -351,9 +385,9 @@ export const draw: Draw = (a, out) => {
     const f = spanTake.frameOf(EV.blow), p = spanTake.ballAt(f), w = wayOf(f), L = CLIMB.leaf, wl = Math.hypot(w.x, w.y) || 1
     // On the batted way the flash is ON the contact: the leaf's face before him on his way, at his middle's height (not up at the leaf's top).
     const edge = slung() ? { x: p.x + (w.x / wl) * STAND.off, y: p.y + (w.y / wl) * STAND.off, z: p.z } : { x: p.x + (w.x / wl) * L.ahead, y: p.y + (w.y / wl) * L.ahead, z: p.z + L.up }
-    kit.blow(out, { id: BLOW_ID + CLIMB.id + 2, at: edge, age: slung() ? heldAge(n, f) : n - f, size: slung() ? STAND.strike : L.size, level: CLIMB.level, light: L.light, ...(slung() ? { clear: [b] } : {}) })
+    kit.blow(out, { id: BLOW_ID + CLIMB.id + 2, at: edge, age: slung() ? heldAge(n, f) : n - f, size: slung() ? (hardOn() ? HARD.strike : STAND.strike) : L.size, level: CLIMB.level, light: L.light, ...(slung() ? { clear: [b] } : {}) })
     // On the way on which the door bats him: sparks out of that place too, on the strike's frame and the frames after.
-    if (slung()) kit.sparks(out, { id: BLOW_ID + 22, at: edge, age: n - f, quick: SLING.quick, size: SLING.sparks, clear: SLING.clear, frames: SLING.gone + standOf(f) })
+    if (slung()) kit.sparks(out, { id: BLOW_ID + 22, at: edge, age: n - f, quick: SLING.quick, size: hardOn() ? HARD.sparks : SLING.sparks, clear: SLING.clear, frames: SLING.gone + standOf(f) })
     kit.dust(out, { id: BLOW_ID + CLIMB.id + 3, from: { x0: edge.x - L.wide, x1: edge.x + L.wide, y: edge.y, z: edge.z }, age: n - f, level: L.dust, grit: true, frames: L.frames, drop: L.up + 0.5 })
     // Dust off the place his rim meets the leaf, flung back along his way in (ruling T125 kk 3).
     kit.snuff(out, { id: BLOW_ID + CLIMB.id + 4, at: { x: p.x - (w.x / wl) * L.behind, y: p.y - (w.y / wl) * L.behind, z: p.z - 0.5 }, way: { x: -w.x, y: -w.y }, age: n - f, far: L.back, level: L.puff, frames: L.puffLife })
@@ -387,13 +421,24 @@ export const draw: Draw = (a, out) => {
   if (slung()) for (const [k, B] of DOOR_BLOWS.entries()) for (const [r, name] of rounds(B.family, has).entries()) {
     const id = BLOW_ID + BOUT_ID + (k * (BOUT.most + 1) + r) * 2
     // Where the striker is: before him on the way he came if he turns on this frame; behind him on the way he leaves if he has turned already.
-    const f = at(name), p = spanTake.ballAt(f), stand = standOf(f), came = wayOf(f), goes = wayOf(f + stand + 1), ahead = came.x * goes.x + came.y * goes.y < 0
-    const w = ahead ? came : goes, wl = Math.hypot(w.x, w.y) || 1, side = ahead ? 1 : -1
-    const touch = { x: p.x + side * (w.x / wl) * STAND.off, y: p.y + side * (w.y / wl) * STAND.off, z: p.z - B.low }
-    kit.blow(out, { id, at: touch, age: heldAge(n, f), size: B.size, level: SLING.level, light: SLING.light, clear: [b] })
+    const f = at(name), p = spanTake.ballAt(f), stand = standOf(f), came = wayOf(f), goes = wayOf(f + stand + 1), ahead = contactOn() ? CONTACT.before.includes(B.family) : came.x * goes.x + came.y * goes.y < 0
+    const w = ahead ? came : goes, wl = Math.hypot(w.x, w.y) || 1, side = ahead ? 1 : -1, off = contactOn() ? CONTACT.off : STAND.off
+    const touch = { x: p.x + side * (w.x / wl) * off, y: p.y + side * (w.y / wl) * off, z: p.z - B.low }
+    kit.blow(out, { id, at: touch, age: heldAge(n, f), size: contactOn() ? Math.min(B.size, CONTACT.most) : B.size, level: SLING.level, light: SLING.light, clear: [b] })
     kit.sparks(out, { id: id + 1, at: touch, age: n - f, quick: SLING.quick, size: B.sparks, clear: SLING.clear, frames: SLING.gone + stand })
   }
   // THE BAT (see SLING): the door lets him go on the sling's frame, a blow whose cause is the leaf behind him.
+  // HE IS FOUND INSIDE THE WINGS (ruling T130 aq 1, point 1), behind its own word: on every frame a wing carries him his glass is full of
+  // his fire's glow and its rim is bright, his own light on the wings that hold him. It comes up over the carry's first frames (`rise`,
+  // counted from the frame the wing takes him) and is gone on the frame the wing lets him go.
+  if (slung() && wingsOn() && b.st === 'door') {
+    const m = Math.floor(n + 1e-6)
+    let from = m
+    while (from > m - WINGS.far && spanTake.ballAt(from - 1).st === 'door') from--
+    const k = WINGS.rise[m - from] ?? 1
+    kit.glow(out, { n, ball, level: WINGS.glow * k })
+    kit.glassRing(out, { ball, k: WINGS.rim * k })
+  }
   if (slung() && lastThrow() >= 0) {
     const f = lastThrow(), p = spanTake.ballAt(f), w = wayOf(f + 1), wl = Math.hypot(w.x, w.y) || 1, t = n - f
     const leaf = { x: p.x - (w.x / wl) * SLING.behind, y: p.y - (w.y / wl) * SLING.behind, z: p.z }
@@ -408,7 +453,9 @@ export const draw: Draw = (a, out) => {
   // frames after he has gone in; a puff of his fire's smoke comes back out of the mouth, thrown up the way he came, from the frame he is in the pipe.
   if (slung() && has(EV.cutRide)) {
     const m = spanTake.ballAt(spanTake.frameOf(EV.drain)), w = wayOf(spanTake.frameOf(EV.drain))
-    kit.snuff(out, { id: BLOW_ID + 24, at: { x: m.x, y: m.y, z: m.z }, way: { x: -w.x, y: -w.y }, age: n - at(EV.cutRide), far: MOUTH.far, level: MOUTH.puff, frames: MOUTH.life })
+    kit.snuff(out, { id: BLOW_ID + 24, at: { x: m.x, y: m.y, z: m.z }, way: { x: -w.x, y: -w.y }, age: n - at(EV.cutRide), far: holeOn() ? HOLE.far : MOUTH.far, level: MOUTH.puff, frames: MOUTH.life })
+    const lit = holeOn() ? HOLE.glow[Math.floor(n - at(EV.cutRide) + 1e-6)] ?? 0 : 0
+    if (lit > 0) kit.blow(out, { id: BLOW_ID + 27, at: { x: m.x, y: m.y, z: m.z - HOLE.deep }, age: 0, size: HOLE.size, level: lit, light: HOLE.light })
   }
   // NOTHING BRIGHT LIES OVER THE MOUTH (ruling T91 C 29): on drainIn and the frame after, the mouth he goes into and his glass are seen; the
   // drain's burst of light that stood over them is out. The gate's own blow, above, is all that is drawn there.
@@ -473,8 +520,9 @@ export const draw: Draw = (a, out) => {
   // With the one fire across the border the throw's cause is a flash on the ramp's face at its lip, under and behind him where he left it, and not on his glass.
   if (!handed && !tossOn()) kit.blow(out, { id: BLOW_ID + CARRY.struck.id + 9, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.throw) - CARRY.struck.behind)), age: thrown, size: CARRY.lip[0], level: CARRY.lip[1], light: CARRY.lip[2] })
   const lipShare = tossOn() && thrown >= 0 ? TOSS.glow[Math.floor(thrown + 1e-6)] ?? 0 : 0
-  if (lipShare > 0) kit.blow(out, { id: BLOW_ID + CARRY.struck.id + 9, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.throw) - TOSS.near)), age: thrown, size: CARRY.lip[0] * lipShare, level: CARRY.lip[1], light: CARRY.lip[2] })
-  kit.sparks(out, { id: BLOW_ID + 4, at: { x: THROWER.lip[0], y: THROWER.lip[1] }, age: thrown, quick: THROW.quick, size: THROW.sparks, frames: THROW.gone })
+  if (lipShare > 0) kit.blow(out, { id: BLOW_ID + CARRY.struck.id + 9, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.throw) - TOSS.near)), age: thrown, size: CARRY.lip[0] * lipShare * (kickOn() ? KICK.size : 1), level: CARRY.lip[1], light: CARRY.lip[2], ...(kickOn() ? { clear: [b] } : {}) })
+  kit.sparks(out, { id: BLOW_ID + 4, at: { x: THROWER.lip[0], y: THROWER.lip[1] }, age: thrown, quick: THROW.quick, size: THROW.sparks * (kickOn() ? KICK.sparks : 1), frames: THROW.gone })
+  if (kickOn()) kit.sparks(out, { id: BLOW_ID + 26, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.throw) - TOSS.near)), age: thrown, quick: THROW.quick, size: KICK.burst, frames: THROW.gone + 2 })
   if (handed) kit.dust(out, { id: BLOW_ID + 5, from: { x0: THROWER.foot[0], x1: THROWER.foot[0], y: THROWER.foot[1], z: THROWER.foot[2] - 0.5 }, age: thrown, level: THROW.puff, puff: true })
   // He comes down on the red carpet (winLand): a puff of dust where he lands, the cause of what the landing costs him.
   const land = spanTake.ballAt(spanTake.frameOf(EV.winLand))
