@@ -18,7 +18,8 @@ export interface Place { x: number; y: number; z: number }
 export interface Clock { at: (place: string) => number; fps: number }
 /**
  * Where things are on this frame, as the owners' cells say it (the thin cell hands them over); what is left out is stood in for (PICKED,
- * below). `muzzle`: the mouth of the cannon. `he`: his middle.
+ * below). `muzzle`: the mouth of the cannon. `he`: his middle, on the page and over the floor: the beam runs straight from the mouth
+ * to it. Left out: the stand-in, level with the mouth.
  */
 export interface Who { muzzle?: Place | null; he?: Place | null }
 
@@ -29,24 +30,24 @@ export const PIN_ID = 'fight-pin'
 export const CANNON: readonly [number, number, number] = [1, 0.42, 0.1]
 // THE BAND: a white core `core` px in half width in a light `light` cores wide, `k` strong; its ripples run `run` radians a frame. On a
 // kick it is `wide` wider and stronger for `up` frames and falls back over `down`. From 14.2+ it is `swell` times as thick, within `jolt`
-// frames. From 14.4 it thins to nothing over `out` frames. `past`: the head ends this far past his middle along the beam's way, so the
-// band runs behind him on to what he is held against. All PICKED; to be set on a strip in motion.
+// frames. From 14.4 it thins to nothing over `out` frames. `past`: how far past his middle the head ends along the beam's way: nought,
+// so the beam's END LIES ON HIM on every frame from the one it takes him, at his own height where his place is handed in, and it is
+// he the beam pushes, not what stands behind him. All PICKED; to be set on a strip in motion.
 // THE SHORT WAY (the mouth is near him): on the shot the band is a bud `bud` px long at the mouth, `small` of its thickness, swelling to
 // `big`; its head leaves late and is on him on 13.1e, never slower than `least` px a frame. Nothing in the beam moves slower than he does.
-export const BAND = { core: 18, light: 2.4, k: 0.5, run: 0.5, kicks: ['13.1', '13.2+', '13.4', '14.1'], up: 2, down: 16, wide: 0.35, swell: 1.5, jolt: 3, out: 6, past: 24, bud: 20, small: 0.7, big: 1.5, least: 35 } as const
+export const BAND = { core: 18, light: 2.4, k: 0.5, run: 0.5, kicks: ['13.1', '13.2+', '13.4', '14.1'], up: 2, down: 16, wide: 0.35, swell: 1.5, jolt: 3, out: 6, past: 0, bud: 20, small: 0.7, big: 1.5, least: 35 } as const
 // THE STAND-INS: the mouth of the cannon by frames after the shot, its recoil in it, straight between the rows (MEASURED by the machine's
 // owner on the built figure and STATED to me; the cell hands in the true one on every frame; the beam's start and its level are the
 // mouth's of that frame, no fixed level); he at the mark until he is taken, then straight to the hold by the pillar, and on along the line when the pillar gives (PICKED
 // from acting's keys of bar 13 and the plan's rows).
-// THE OTHER WAY OF THE SAME BEAM (`PIN.bars`, off): the cannon's blast as the film already shows it, three flat bars lying level, one over
-// the other, in the film's own colours, order and strengths (orange outside, pale, white core), each with the film's own soft edge; only
-// NARROWER: `across` px is the measure the film's blast has as 130, and each bar is its own share of it (`bars`: share, colour, strength).
-// Nothing else differs from the band above: the same head, bud, kicks, swell and going out. No lamp.
+// THE OTHER WAY OF THE SAME BEAM (`PIN.bars`, off): the cannon's blast in the film's three colours as three flat bars lying one over the
+// other along the beam: the BODY orange, a narrow pale band inside it, a white core at its middle no wider than a fifth of the body.
+// Each is LAID OVER what lies behind it in its own colour (none adds its light, so a pale floor cannot pale the orange and the inner
+// bars cannot whiten it). `across` px is the measure the film's blast has as 130; each bar is its own share of it (`bars`: share,
+// colour, how much of its breadth is whole before its edge thins: 0 is the film's own soft edge). The same head, bud, kicks, swell and
+// going out as the band above. No lamp.
 export const PIN_BARS = 'fight-pin-bars'
-export const FLAT = { across: 39, bars: [[2.3, [1, 0.42, 0.1], 1.5], [1.25, [1, 0.8, 0.5], 3.2], [0.8, [1, 1, 1], 7]], order: 52 } as const
-// A TRIAL WITHIN THE TRIAL (off): the film's bars ADD their light to what lies behind, so over a pale floor the orange bar can only pale
-// it further. With `on` the orange bar alone is LAID OVER the floor instead (its own colour, the same soft edge); the two inner bars still add.
-export const LAID = { on: false }
+export const FLAT = { across: 39, bars: [[2.3, [1, 0.42, 0.1], 0.6], [0.64, [1, 0.8, 0.5], 0], [0.44, [1, 1, 1], 0.6]], order: 52, step: 0.1 } as const
 const MOUTH: readonly (readonly [number, number, number, number])[] = [[0, 806, 430, 107], [1, 803, 429, 113], [4, 795, 426, 116], [6, 791, 425, 118], [12, 780, 421, 122], [16, 775, 419, 124], [21, 771, 418, 128], [26, 769, 417, 128]]
 function mouth(t: number): Place {
   let a = MOUTH[0]!
@@ -73,13 +74,13 @@ export function beamsOfPin(n: number, clock: Clock, who: Who = {}, on: boolean =
   const muzzle: Place = who.muzzle ?? mouth(n - fires)
 
   // WHERE HE IS (his middle, on the floor plan).
-  let he: { x: number; y: number }
+  let he: { x: number; y: number; z?: number }
   if (who.he) he = who.he
   else if (n <= takes) he = STAND.mark
   else if (n <= gives) { const k = stops > takes ? clamp((n - takes) / (stops - takes), 0, 1) : 1; he = { x: mix(STAND.mark.x, STAND.hold.x, k), y: mix(STAND.mark.y, STAND.hold.y, k) } }
   else { const far = Math.hypot(STAND.hold.x - muzzle.x, STAND.hold.y - muzzle.y) || 1; he = { x: STAND.hold.x + ((STAND.hold.x - muzzle.x) / far) * STAND.on * (n - gives), y: STAND.hold.y + ((STAND.hold.y - muzzle.y) / far) * STAND.on * (n - gives) } }
 
-  // THE HEAD. Level with the mouth. It ends a little past his middle along its own way. Before it leaves it is the bud at the mouth; it
+  // THE HEAD. Straight from the mouth to his middle (level with the mouth where his height is not handed in). It ends on him. Before it leaves it is the bud at the mouth; it
   // leaves as late as its least speed lets it and is on him on the frame he is taken.
   const far = Math.hypot(he.x - muzzle.x, he.y - muzzle.y) || 1
   const ux = (he.x - muzzle.x) / far, uy = (he.y - muzzle.y) / far
@@ -90,7 +91,7 @@ export function beamsOfPin(n: number, clock: Clock, who: Who = {}, on: boolean =
   const long = mix(bud, full, gone)
   if (long < 1) return null
   const budded = n <= leaves ? mix(BAND.small, BAND.big, leaves > fires ? clamp((n - fires) / (leaves - fires), 0, 1) : 1) : mix(BAND.big, 1, gone)
-  const its: Ray = { x: muzzle.x, y: muzzle.y, z: muzzle.z, toX: muzzle.x + ux * long, toY: muzzle.y + uy * long, toZ: muzzle.z, power: 1, open: 1 / 3 }
+  const its: Ray = { x: muzzle.x, y: muzzle.y, z: muzzle.z, toX: muzzle.x + ux * long, toY: muzzle.y + uy * long, toZ: mix(muzzle.z, he.z ?? muzzle.z, clamp(long / full, 0, 1)), power: 1, open: 1 / 3 }
 
   // THE BAND: the kicks, the swell, the going out.
   let fire = 0
@@ -104,22 +105,24 @@ export function beamsOfPin(n: number, clock: Clock, who: Who = {}, on: boolean =
   const sheathIts: Sheath = { core, half: core * BAND.light, k: BAND.k * (1 + BAND.wide * fire) * left, phase: -n * BAND.run }
 
   // As flat bars: the line, the height, the breadth and the strength, each as the band has them on this frame.
-  if (bars) return { id: PIN_ID, part: PIN_BARS, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [its.x, its.y, its.toX, its.toY, its.z, FLAT.across * (core / BAND.core), sheathIts.k / BAND.k] }
+  if (bars) return { id: PIN_ID, part: PIN_BARS, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [its.x, its.y, its.toX, its.toY, its.z, FLAT.across * (core / BAND.core), sheathIts.k / BAND.k, its.toZ ?? its.z] }
   const state: BeamsState = { his: null, its, ball: null, dome: null, white: null, spark: null, sheathIts, tintIts: CANNON, lamps: 0 }
   return { ...shapeOf(state), id: PIN_ID }
 }
 
-// THE MAKER OF THE FLAT BARS: three planes lying level, drawn as the film draws its blast (the same soft edge across, light added to what
-// lies behind, hidden by what stands nearer the lens).
+// THE MAKER OF THE FLAT BARS: three planes lying along the beam, level across it, each laid over what lies behind in its own colour, in
+// their order (body, pale, core), hidden by what stands nearer the lens. `whole`: the share of a bar's breadth that is whole before its
+// edge thins to nothing; 0: the film's own soft edge.
 const EDGE = 32
-function edge(): THREE.DataTexture {
+function edge(whole: number): THREE.DataTexture {
   const data = new Uint8Array(EDGE * EDGE * 4)
   for (let j = 0; j < EDGE; j++) for (let i = 0; i < EDGE; i++) {
     const v = ((j + 0.5) / EDGE) * 2 - 1, k = (j * EDGE + i) * 4
     data[k] = 255
     data[k + 1] = 255
     data[k + 2] = 255
-    data[k + 3] = Math.round(Math.pow(Math.max(0, 1 - v * v), 1.5) * 255)
+    const out = whole > 0 ? clamp((1 - Math.abs(v)) / (1 - whole), 0, 1) : 0
+    data[k + 3] = Math.round((whole > 0 ? out * out * (3 - 2 * out) : Math.pow(Math.max(0, 1 - v * v), 1.5)) * 255)
   }
   const t = new THREE.DataTexture(data, EDGE, EDGE, THREE.RGBAFormat)
   t.magFilter = THREE.LinearFilter
@@ -127,47 +130,53 @@ function edge(): THREE.DataTexture {
   t.needsUpdate = true
   return t
 }
-interface Flat { map: THREE.DataTexture; geo: THREE.PlaneGeometry; bars: THREE.Mesh[] }
+interface Flat { maps: THREE.DataTexture[]; geo: THREE.PlaneGeometry; bars: THREE.Mesh[] }
+const ALONG = new THREE.Vector3(), ACROSS = new THREE.Vector3(), OVER = new THREE.Vector3(), BASIS = new THREE.Matrix4()
 export const parts: Record<string, PartMaker> = {
   [PIN_BARS]: {
     key: (s: Shape): string | null => (s.kind === 'anchor' ? PIN_BARS : ''),
     make(): THREE.Object3D {
       const object = new THREE.Group()
-      const map = edge(), geo = new THREE.PlaneGeometry(1, 1)
+      const maps = FLAT.bars.map((b) => edge(b[2])), geo = new THREE.PlaneGeometry(1, 1)
       const bars = FLAT.bars.map((_, i) => {
-        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, depthTest: true, blending: LAID.on && i === 0 ? THREE.NormalBlending : THREE.AdditiveBlending, toneMapped: true }))
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: maps[i]!, transparent: true, depthWrite: false, depthTest: true, blending: THREE.NormalBlending, toneMapped: true }))
         m.frustumCulled = false
         m.castShadow = false
         m.receiveShadow = false
-        m.renderOrder = FLAT.order
-        m.userData.order = true
+        m.renderOrder = FLAT.order + i * FLAT.step
+        m.userData.order = m.renderOrder
         object.add(m)
         return m
       })
-      object.userData.flat = { map, geo, bars } satisfies Flat
+      object.userData.flat = { maps, geo, bars } satisfies Flat
       return object
     },
     pose(o: THREE.Object3D, s: Shape): void {
       const made = o.userData.flat as Flat, v = s.v ?? []
       if (v.length < 7) { o.visible = false; return }
-      const x0 = v[0]! - 960, y0 = 540 - v[1]!, x1 = v[2]! - 960, y1 = 540 - v[3]!
-      const long = Math.hypot(x1 - x0, y1 - y0)
-      o.visible = long > 0 && v[5]! > 0 && v[6]! > 0.003
+      const x0 = v[0]! - 960, y0 = 540 - v[1]!, z0 = v[4]!, x1 = v[2]! - 960, y1 = 540 - v[3]!, z1 = v[7] ?? v[4]!
+      const flat = Math.hypot(x1 - x0, y1 - y0), long = Math.hypot(x1 - x0, y1 - y0, z1 - z0)
+      o.visible = flat > 0 && v[5]! > 0 && v[6]! > 0.003
       if (!o.visible) return
+      // Along the beam, level across it, its face up.
+      ALONG.set(x1 - x0, y1 - y0, z1 - z0).divideScalar(long)
+      ACROSS.set(-(y1 - y0), x1 - x0, 0).divideScalar(flat)
+      OVER.crossVectors(ALONG, ACROSS)
+      BASIS.makeBasis(ALONG, ACROSS, OVER)
       made.bars.forEach((m, i) => {
-        const [share, colour, strength] = FLAT.bars[i]!
-        m.position.set((x0 + x1) / 2, (y0 + y1) / 2, v[4]! + i * 0.5)
-        m.rotation.set(0, 0, Math.atan2(y1 - y0, x1 - x0))
+        const [share, colour] = FLAT.bars[i]!
+        m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2 + i * 0.5)
+        m.quaternion.setFromRotationMatrix(BASIS)
         m.scale.set(long, v[5]! * share, 1)
-        const mat = m.material as THREE.MeshBasicMaterial, k = mat.blending === THREE.NormalBlending ? 1 : strength * v[6]!
-        mat.color.setRGB(colour[0] * k, colour[1] * k, colour[2] * k)
-        if (mat.blending === THREE.NormalBlending) mat.opacity = Math.min(1, v[6]!)
+        const mat = m.material as THREE.MeshBasicMaterial
+        mat.color.setRGB(colour[0], colour[1], colour[2])
+        mat.opacity = Math.min(1, v[6]!)
       })
     },
     drop(o: THREE.Object3D): void {
       const made = o.userData.flat as Flat | undefined
       if (!made) return
-      made.map.dispose()
+      for (const t of made.maps) t.dispose()
       made.geo.dispose()
       for (const m of made.bars) (m.material as THREE.Material).dispose()
     }

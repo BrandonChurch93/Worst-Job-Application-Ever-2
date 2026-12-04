@@ -1,6 +1,7 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { PART } from '../src/scenes/fight/kit/beams'
-import { BAND, CANNON, FLAT, LAID, PIN, PIN_BARS, PIN_ID, beamsOfPin, parts, type Clock } from '../src/scenes/fight/kit/pin13'
+import { BAND, CANNON, FLAT, PIN, PIN_BARS, PIN_ID, beamsOfPin, parts, type Clock } from '../src/scenes/fight/kit/pin13'
 
 // A clock that says what the 53-bar clock says of these places (the clock keeper's table); the cell that calls the function hands in the true one.
 const PLACES: Record<string, number> = { '13.1': 914, '13.1e': 922, '13.1+': 929, '13.2+': 957, '13.4': 1000, '14.1': 1029, '14.2+': 1071, '14.4': 1114 }
@@ -53,9 +54,9 @@ describe('the pin: the cannon\'s beam of bars 13 and 14', () => {
     for (let n = left; n <= 922; n++) expect(long(n) - long(n - 1)).toBeGreaterThanOrEqual(BAND.least)
     expect(long(923) - long(922)).toBeGreaterThan(0)
     const l = v(922)
-    // On the frame it takes him its head lies just past his middle at the mark, at the mouth's height.
+    // On the frame it takes him its head lies on his middle at the mark, at the mouth's height where his own is not handed in.
     expect(Math.hypot(l[ITS + 4]! - 715, l[ITS + 5]! - 399)).toBeCloseTo(BAND.past, 3)
-    expect(l[ITS + 4]!).toBeLessThan(715)
+    expect(BAND.past).toBe(0)
     expect(l[ITS + 8]).toBe(l[ITS + 3])
     // The stand-in mouth rides the recoil: 118 up six frames after the shot, 122 up twelve after.
     expect(l[ITS + 8]!).toBeGreaterThan(118)
@@ -74,8 +75,16 @@ describe('the pin: the cannon\'s beam of bars 13 and 14', () => {
     const who = { muzzle: { x: 1100, y: 500, z: 120 }, he: { x: 700, y: 400, z: 15 } }
     const l = v(940, who)
     expect([l[ITS + 1], l[ITS + 2], l[ITS + 3]]).toEqual([1100, 500, 120])
-    expect(l[ITS + 8]).toBe(120)
-    expect(Math.hypot(l[ITS + 4]! - 700, l[ITS + 5]! - 400)).toBeCloseTo(BAND.past, 3)
+    // Its end lies on him: on his place and at his own height.
+    expect([l[ITS + 4], l[ITS + 5]].map((x) => Math.round(x! * 1000) / 1000)).toEqual([700, 400])
+    expect(l[ITS + 8]).toBeCloseTo(15, 6)
+  })
+  it('ends on him on every frame from the one it takes him, wherever he is that frame, and never beyond him', () => {
+    for (let n = 922; n <= 1113; n++) {
+      const he = { x: 715 - (n - 922) * 3, y: 399 - (n - 922), z: 15 + Math.min(101, (n - 922) * 14) }
+      const l = v(n, { he })
+      expect(Math.hypot(l[ITS + 4]! - he.x, l[ITS + 5]! - he.y, l[ITS + 8]! - he.z)).toBeLessThan(1e-6)
+    }
   })
   it('flares on the kicks, swells from 14.2+ and thins to nothing from 14.4', () => {
     const core = (n: number): number => v(n)[SHEATH_ITS + 4]!
@@ -86,11 +95,12 @@ describe('the pin: the cannon\'s beam of bars 13 and 14', () => {
     for (let n = 1114; n < 1114 + BAND.out; n++) { expect(core(n)).toBeLessThanOrEqual(last); last = core(n) }
     expect(v(1114 + BAND.out - 1)[SHEATH_ITS + 2]!).toBeLessThan(BAND.k * 0.2)
   })
-  it('as flat bars (off as it stands): the same line, height and times as the band, in the film\'s three colours and shares, only narrower', () => {
+  it('as flat bars (off as it stands): the same line, height and times as the band, in the film\'s three colours, the body orange and the white core no wider than a fifth of it', () => {
     expect(PIN.bars).toBe(false)
-    expect(LAID.on).toBe(false)
     expect(Object.keys(parts)).toEqual([PIN_BARS])
-    expect(FLAT.bars.map((b) => b[0])).toEqual([2.3, 1.25, 0.8])
+    expect(FLAT.bars.map((b) => b[1])).toEqual([[1, 0.42, 0.1], [1, 0.8, 0.5], [1, 1, 1]])
+    expect(FLAT.bars[2]![0]).toBeLessThanOrEqual(FLAT.bars[0]![0] / 5)
+    expect(FLAT.bars[1]![0]).toBeLessThan(FLAT.bars[0]![0] / 3)
     expect(FLAT.bars[0]![1]).toEqual([...CANNON])
     expect(FLAT.across).toBeLessThan(130)
     for (let n = 0; n <= 5600; n += 7) {
@@ -100,11 +110,38 @@ describe('the pin: the cannon\'s beam of bars 13 and 14', () => {
       expect(flat.id).toBe(PIN_ID)
       expect(flat.part).toBe(PIN_BARS)
       const l = band.v!, b = flat.v!
-      expect(b.length).toBe(7)
+      expect(b.length).toBe(8)
+      expect(b[7]).toBe(l[ITS + 8])
       expect([b[0], b[1], b[2], b[3], b[4]]).toEqual([l[ITS + 1], l[ITS + 2], l[ITS + 4], l[ITS + 5], l[ITS + 3]])
       expect(b[5]! / FLAT.across).toBeCloseTo(l[SHEATH_ITS + 4]! / BAND.core, 6)
       expect(b[6]! * BAND.k).toBeCloseTo(l[SHEATH_ITS + 2]!, 6)
     }
+  })
+  it('lays each bar over what lies behind in its own colour, body first and core last, along the beam down to him', () => {
+    const maker = parts[PIN_BARS]!
+    const o = maker.make({} as never, {} as never)
+    const flat = beamsOfPin(940, clock, { muzzle: { x: 1100, y: 500, z: 120 }, he: { x: 700, y: 400, z: 20 } }, true, true)!
+    maker.pose!(o, flat as never, {} as never)
+    expect(o.visible).toBe(true)
+    const bars = o.children as THREE.Mesh[]
+    expect(bars.length).toBe(3)
+    const mats = bars.map((m) => m.material as THREE.MeshBasicMaterial)
+    for (const m of mats) { expect(m.blending).toBe(THREE.NormalBlending); expect(m.depthTest).toBe(true); expect(m.depthWrite).toBe(false); expect(m.opacity).toBe(1) }
+    expect(mats.map((m) => m.color.toArray().map((c) => Math.round(c * 100) / 100))).toEqual([[1, 0.42, 0.1], [1, 0.8, 0.5], [1, 1, 1]])
+    expect(bars[0]!.renderOrder).toBeLessThan(bars[1]!.renderOrder)
+    expect(bars[1]!.renderOrder).toBeLessThan(bars[2]!.renderOrder)
+    // The body is whole over most of its breadth: its middle and three fifths out are solid, its rim is not.
+    const alpha = (m: THREE.MeshBasicMaterial, row: number): number => ((m.map!.image as { data: Uint8Array }).data)[(row * 32 + 0) * 4 + 3]!
+    expect(alpha(mats[0]!, 16)).toBe(255)
+    expect(alpha(mats[0]!, 8)).toBe(255)
+    expect(alpha(mats[0]!, 0)).toBeLessThan(40)
+    // The plane runs from the mouth to him in height too: its long side points down along the beam, its breadth stays level.
+    const along = new THREE.Vector3(1, 0, 0).applyQuaternion(bars[0]!.quaternion), across = new THREE.Vector3(0, 1, 0).applyQuaternion(bars[0]!.quaternion)
+    expect(along.z).toBeLessThan(-0.1)
+    expect(across.z).toBeCloseTo(0, 6)
+    expect(bars[0]!.scale.x).toBeCloseTo(Math.hypot(400, 100, 100), 3)
+    expect(bars[2]!.scale.y).toBeLessThanOrEqual(bars[0]!.scale.y / 5)
+    maker.drop!(o)
   })
   it('is plain: the same frame gives the same list, asked twice or after any other frame', () => {
     const first = v(1000)

@@ -54,8 +54,8 @@ export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', s
 //   29.3+, 29.4, 29.4+  the three fists on the leaned helm beside the eye: no place in the row.
 //   30.2+ the kick in the eye: no place in the row.
 //   31.4+ the rocket on his crossed forearms: where the two bodies' owners have it (STATED to me).
-//   32.1  he meets the pillar and it stops half of him: the flash at his height on the pillar; no place in the row. He flies on the
-//         way the rocket threw him (RECKONED).
+//   32.1  he meets the pillar and it stops half of him: the flash at his height on the pillar; no place in the row. He comes to it
+//         backward, to the left along the page's width (the row's own way).
 //   32.4+ the sole on him: as the machine's owner measured it (STATED to me). The white stands where the cell says the contact is on
 //         each of its two frames, so it goes down with the sole and with him.
 //   34.2+ the barrel across his chest; 34.3 the tear at the pivot: no place in the row.
@@ -67,7 +67,7 @@ export const ROWS: readonly Row[] = [
   { on: '29.4+', him: false, frames: 12, way: [1, 0], stand: null },
   { on: '30.2+', him: false, way: [1, 0], stand: null },
   { on: '31.4+', him: true, way: [-0.82, -0.57], stand: { x: 483, y: 308, z: 115 } },
-  { on: '32.1', him: true, way: [-0.82, -0.57], stand: null },
+  { on: '32.1', him: true, way: [-1, 0], stand: null },
   { on: '32.4+', him: true, way: [0, 1], stand: { x: 470, y: 527, z: 89 } },
   { on: '34.2+', him: true, way: [-1, 0], stand: null },
   { on: '34.3', him: false, way: [1, 0], stand: null }
