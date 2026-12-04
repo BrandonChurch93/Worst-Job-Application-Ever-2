@@ -23,6 +23,8 @@
 //                             houseKick's own frame, flung up once more at houseDoors; it hangs where the old door hangs at every other time
 //   houseShut(n), houseSince(n)    true from the slam to the kick; seconds since slam, thump 1, thump 2, kick
 //   hqGlassOut(n), hqHole()        HQ's front blown out where he goes through it on panesOut (T80 c): [seconds since]; the hole's place in balls
+//   hqColumnOut(n), hqColumn()     his column of HQ's front broken ahead of him, floor by floor (T95): [seconds since each floor went, or -1]; each
+//                                  floor's opening in balls (the shards are the pay-out helper's)
 //   rampSnap(n)                    the share of its kick the Office drain's ramp stands snapped up at on rampThrow and the three frames after
 //   leafLands()                    the frame the firehouse's leaf lands on him (T70 b: after his strike on the plate), or -1
 //   houseDoors(n)             0 to 1 since the doors banged open (for the steel balls' way out)
@@ -203,7 +205,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  runs into on houseSlam shuddering and standing (off: it stands still); wingsTorn: the revolving door's wings on the lens's side of the post torn
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true }
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -457,12 +459,17 @@ export const hqLeaves = (n: number): number => {
 // cut in this part's own copies of its meshes, by the old model's own numbers (`bay`, `inset`, `under`, `of`: src/table/real/models/corporate/hq.ts).
 // A cell whose ball is a stand-in of its own hands the moment in: drawTable's last word { glass: [seconds since the name] }.
 export const GLASS_OUT = {
-  name: 'panesOut', bays: 4, floors: 3, of: 4, bay: 31, inset: 6, under: 6, glass: 2, rail: 3.2, lead: 1, drag: 8, fall: 60,
+  name: 'panesOut', else: 'windowsRoof', bays: 4, floors: 3, of: 4, bay: 31, inset: 6, under: 6, glass: 2, rail: 3.2, lead: 1, drag: 8, fall: 60,
   // The three mullions (left, middle, right), then the lower and the upper rail.
   flung: [[-9, 30, 5, 1.5], [7, 34, 9, 2.5], [11, 28, 3, 1.5], [-12, 25, 1, 1], [13, 31, 7, 2]] as [number, number, number, number][]
 }
 /** HQ's front blown out: [seconds since the name]; absent before it and with the switch off. */
-export const hqGlassOut = (n: number): number[] | undefined => (!SWITCH.breakHqPanes || !has(GLASS_OUT.name) || n < at(GLASS_OUT.name) ? undefined : [secondsSince(GLASS_OUT.name, n)])
+// The name it goes on: the take's `name`; a take that has no such name yet gives the roof's own burst (`else`), the frame ruling T75 h sets it on.
+const glassOutOn = (): string | null => (has(GLASS_OUT.name) ? GLASS_OUT.name : has(GLASS_OUT.else) ? GLASS_OUT.else : null)
+export const hqGlassOut = (n: number): number[] | undefined => {
+  const name = SWITCH.breakHqPanes ? glassOutOn() : null
+  return name === null || n < at(name) ? undefined : [secondsSince(name, n)]
+}
 /** The hole in HQ's front, in balls as the layout gives places: its middle across, the front it lies in, its width, and its foot and top over Corporate's floor. */
 export const hqHole = (): { x: number; y: number; wide: number; foot: number; top: number } => {
   const m = table.models.find((x) => x.id === 'corporate.hq')!
@@ -473,11 +480,32 @@ export const hqHole = (): { x: number; y: number; wide: number; foot: number; to
 }
 const oldHq = CORPORATE[BLOWN.old]!
 const UP_Z = new THREE.Vector3(0, 0, 1)
-interface Holed { mesh: THREE.Mesh; whole: Float32Array; holed: Float32Array }
-interface Flung { o: THREE.Object3D; c: THREE.Vector3; v: [number, number, number, number]; upright: boolean }
-const blownOut = new WeakMap<THREE.Object3D, { cut: Holed[]; flung: Flung[]; out: boolean; floor: number; made: THREE.BufferGeometry[] }>()
+// HIS COLUMN BREAKS AHEAD OF HIM, FLOOR BY FLOOR (T95 a, h to j). He climbs inside HQ on the front's middle, 0.6 ball behind its glass, and the
+// front's own panes all but hid him. So the shock runs one floor ahead of him: the panes of the hole's own `bays` middle bays on glass floor k go
+// on the take's name `names[k - 1]` (MEASURED on the take 14ea23ef: his crown reaches each floor one to three frames after that name), and with
+// them the three inner mullions over that floor. The two mullions at the column's edges, the rails, the transoms and the lit sills stand until
+// the hole's own name. ONE switch of its own (the scene's breakHqColumn, read as on where the scene has none yet, and this kit's own); off, HQ
+// stands whole to the hole's name and the three inner mullions are flung there as before. The shards are the pay-out helper's (T95 m).
+export const COLUMN = { names: ['window.1', 'window.2', 'window.3', 'window.4'] }
+const columnOn = (): boolean => KIT_SWITCH.breakHqColumn && (SWITCH as { breakHqColumn?: boolean }).breakHqColumn !== false
+/** Seconds since each glass floor of his column went (lowest first; -1: it stands), or nothing while all stand or with the switch off. */
+export const hqColumnOut = (n: number): number[] | undefined => {
+  if (!columnOn()) return undefined
+  const since = COLUMN.names.map((name) => (has(name) && n >= at(name) ? secondsSince(name, n) : -1))
+  return since.some((v) => v >= 0) ? since : undefined
+}
+/** The opening of each glass floor of his column (lowest first), in balls: middle x, front y, how wide, foot and top over HQ's floor. */
+export const hqColumn = (): { x: number; y: number; wide: number; foot: number; top: number }[] => {
+  const h = hqHole()
+  const floor = (h.top - h.foot) / GLASS_OUT.floors
+  return COLUMN.names.map((_, k) => ({ x: h.x, y: h.y, wide: h.wide, foot: h.foot + k * floor, top: h.foot + (k + 1) * floor }))
+}
+// `floors`: the triangles that are nothing when a floor of his column is out; `lift`: the triangles (the inner mullions) cut off under the column's top.
+interface Holed { mesh: THREE.Mesh; whole: Float32Array; holed: Float32Array; floors?: number[][]; lift?: number[] }
+interface Flung { o: THREE.Object3D; c: THREE.Vector3; v: [number, number, number, number]; upright: boolean; inner: boolean }
+const blownOut = new WeakMap<THREE.Object3D, { cut: Holed[]; flung: Flung[]; out: boolean; column: number; floor: number; foot: number; rise: number; made: THREE.BufferGeometry[] }>()
 const blown: PartMaker = {
-  key: (s, ctx) => { const k = oldHq.key(s, ctx); return k ? `blown-2|${k}` : k },
+  key: (s, ctx) => { const k = oldHq.key(s, ctx); return k ? `blown-3|${k}` : k },
   make(s, ctx) {
     const o = oldHq.make(s, ctx)
     const z = zoneOf(s)
@@ -550,7 +578,7 @@ const blown: PartMaker = {
       bar.userData = { ...mesh.userData }
       bar.visible = false
       o.add(bar)
-      flung.push({ o: bar, c: new THREE.Vector3(...c), v: GLASS_OUT.flung[flung.length] ?? [0, 20, 0, 1], upright })
+      flung.push({ o: bar, c: new THREE.Vector3(...c), v: GLASS_OUT.flung[flung.length] ?? [0, 20, 0, 1], upright, inner: upright })
     }
     // A long bar across the whole front (a rail, a transom): the triangles `tris` stay as its left length, and are laid once more as its right.
     const split = (mesh: THREE.Mesh, whole: Float32Array, holed: Float32Array, count: number, tris: number[], used: number): number => {
@@ -577,8 +605,10 @@ const blown: PartMaker = {
       if (!mesh) continue
       const { pos, count } = own(mesh, 0)
       const whole = pos.slice()
+      // The panes of his column, floor by floor (the glass alone: the sills stand until the hole).
+      const floors = name === 'hq.glass.' ? COLUMN.names.map((_, j) => trisIn(pos, count, [xa - 0.5, xb + 0.5, yG - 0.5, yG + 0.5, zA + j * fh - 0.5, zA + (j + 1) * fh + 0.5])) : undefined
       for (const t of trisIn(pos, count, box)) collapse(pos, t)
-      cut.push({ mesh, whole, holed: pos.slice() })
+      cut.push({ mesh, whole, holed: pos.slice(), floors })
       pos.set(whole)
     }
     // The steel: three mullions cut off under the rail of the highest floor that stands, two rails cut to the two mullions that stand.
@@ -591,8 +621,10 @@ const blown: PartMaker = {
       const { pos, count } = own(solid, rails[0]!.length + rails[1]!.length)
       const whole = pos.slice()
       const stub = zB - GLASS_OUT.rail
+      const lift: number[] = []
       for (const k of [-1, 0, 1]) {
         const tris = trisIn(pos, count, [cx + k * bay - 2.4, cx + k * bay + 2.4, yG - 6.3, yG + 0.8, zA - 0.3, zR + 0.3])
+        lift.push(...tris)
         piece(solid, tris, (x, y, zz) => [x, y, Math.min(zz, stub)], [cx + k * bay, yG - 2.7, (zA + stub) / 2], true)
         for (const t of tris) for (let i = t; i < t + 3; i++) pos[i * 3 + 2] = Math.max(pos[i * 3 + 2]!, stub)
       }
@@ -601,7 +633,7 @@ const blown: PartMaker = {
         piece(solid, tris, (x, y, zz) => [Math.max(xa, Math.min(xb, x)), y, zz], [cx, yG - 1.5, zA + (j + 1) * fh], false)
         used = split(solid, whole, pos, count, tris, used)
       })
-      cut.push({ mesh: solid, whole, holed: pos.slice() })
+      cut.push({ mesh: solid, whole, holed: pos.slice(), lift })
       pos.set(whole)
     }
     // The slim transoms between the rails, cut the same way; they are too slight to be seen flying and go with the glass.
@@ -616,26 +648,35 @@ const blown: PartMaker = {
       cut.push({ mesh: frame, whole, holed: pos.slice() })
       pos.set(whole)
     }
-    blownOut.set(o, { cut, flung, out: false, floor: p0[2], made })
+    blownOut.set(o, { cut, flung, out: false, column: 0, floor: p0[2], foot: zA, rise: fh, made })
     return o
   },
   pose(o, s, ctx) {
     oldHq.pose?.(o, s, ctx)
-    const [open = 0, since = -1] = s.v ?? []
+    const [open = 0, since = -1, column = 0] = s.v ?? []
     const w = blownOut.get(o)
     if (w) {
       const out = since >= 0
-      if (w.out !== out) {
+      if (w.out !== out || w.column !== column) {
+        // The column's top: the foot of the lowest glass floor that still stands whole over the floors that went.
+        const top = w.foot + column * w.rise
         for (const c of w.cut) {
           const a = c.mesh.geometry.getAttribute('position') as THREE.BufferAttribute
-          ;(a.array as Float32Array).set(out ? c.holed : c.whole)
+          const arr = a.array as Float32Array
+          arr.set(out ? c.holed : c.whole)
+          if (column > 0) {
+            c.floors?.slice(0, column).forEach((tris) => { for (const t of tris) for (let i = t + 1; i < t + 3; i++) for (let k = 0; k < 3; k++) arr[i * 3 + k] = arr[t * 3 + k]! })
+            if (c.lift) for (const t of c.lift) for (let i = t; i < t + 3; i++) arr[i * 3 + 2] = Math.max(arr[i * 3 + 2]!, top)
+          }
           a.needsUpdate = true
         }
         w.out = out
+        w.column = column
       }
       for (const f of w.flung) {
-        f.o.visible = out
-        if (!out) continue
+        // An inner mullion his column has already broken is not flung once more.
+        f.o.visible = out && !(f.inner && column > 0)
+        if (!f.o.visible) continue
         // Flung outward (toward the lesser y of the part's frame) ahead of him, slowed by the air, dropped by its weight; it lies where it lands.
         const [vx, vy, vz, turns] = f.v
         const g = GLASS_OUT.fall * BALL
@@ -1024,6 +1065,8 @@ export interface PartsAt {
   hq: number
   // HQ's panes blown out (absent: whole): seconds since, then his middle on each half frame of his way out (x, y, height, balls).
   glass?: number[]
+  // How many glass floors of his column of HQ's front are broken out, from the lowest (absent or 0: none).
+  column?: number
   // Radians the door had turned when it met HQ's shut doors (only with the doors left shut; absent: as `door`).
   lie?: number
   // The drop plate he runs into, shuddering: the layout's index of the target and the share of its lean (absent: none).
@@ -1252,7 +1295,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), glass: hqGlassOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, wings: wingsTorn(n), front: doorFromFront(n), since, steel }
 }
 
 // THE PAGE'S OWN SIGNS ON THE MODELS (T78 d). The page lays each model's sign as a shape of words on its roof (sign.<the model>), and the old model
@@ -1301,7 +1344,7 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   const stands: Record<string, { part: string; v: number[] }> = {}
   const wings = s.wings ?? [-1, -1, -1, -1, 0, 0, 0, 0]
   if (s.smear > WHIRL.least || s.torn >= 0 || wings.slice(0, 4).some((t) => t >= 0)) stands[WHIRL.old] = { part: WHIRL.part, v: [s.door, s.smear, s.scatter, s.ball[0], s.ball[1], s.torn, SWITCH.breakHqDoors ? 1 : 0, s.lie ?? s.door, s.front === false ? 0 : 1, ...wings] }
-  if (s.hq > 0 || s.glass) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq, ...(s.glass ?? [-1])] }
+  if (s.hq > 0 || s.glass || s.column) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq, s.glass?.[0] ?? -1, s.column ?? 0] }
   const slings = [s.since['street.sling.left'] ?? LONG_AGO, s.since['street.sling.right'] ?? LONG_AGO]
   if (KIT_SWITCH.slingJolt && Math.min(...slings) < JOLT.seconds) stands[JOLT.old] = { part: JOLT.part, v: slings }
   if (s.ramp) stands[RAMP.old] = { part: RAMP.part, v: [s.ramp] }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { drawBack, planted, pointClick, pointClickMarks, SLACK } from '../src/scenes/pinball/kit/poses-1'
+import { drawBack, drawBackMarks, JAB, planted, pointClick, pointClickMarks, SLACK } from '../src/scenes/pinball/kit/poses-1'
 import { dot, len, ROOM, seatPose, sub, unit, type Glass, type V3 } from '../src/scenes/pinball/kit/seat'
 
 // The arrow's acts 5 and 8 in the pinball scene (owner pin_pose_1): plain functions of the frame, no size and no shape in them.
@@ -35,25 +35,29 @@ describe('the pinball kit, acts 5 and 8 of the arrow', () => {
       expect(p.arms).toBe(false)
     }
   })
-  test('act 5: planted as a pointer after the landing, his tip on the place and dead still for the last 20 frames, then the tap on the click', () => {
+  test('act 5: planted as a pointer after the landing, his tip on the place and dead still for 20 frames, then the draw-off and THE JAB two frames before the click (T67 b), held through the click', () => {
     const m = pointClickMarks(land, click)
-    expect(m.on).toBe(click - 20)
+    expect(m.jab).toBe(click - JAB)
+    expect(m.on).toBe(m.jab - 20)
     expect(JSON.stringify(act5(m.stop))).toBe(JSON.stringify(planted(glass, eye)))
     const way = unit(sub(point, glass.at))
     const held = act5(m.on)
     // The place is seen from the side by this lens, so his tip lies on the way to it.
     expect(dot(held.tip, way)).toBeGreaterThan(0.999)
     for (let n = m.on; n < m.lift; n++) expect(JSON.stringify(act5(n))).toBe(JSON.stringify(held))
-    // Drawn off the place just before the click, down on it and forward on the click's own frame.
-    const before = act5(click - 1)
-    const on = act5(click)
+    // His point is on the place no less than 6 frames before the draw-off (T67 b, point 1).
+    expect(m.lift - m.on).toBeGreaterThanOrEqual(6)
+    // Drawn off the place just before the jab; down on it and forward on the jab's own frame, two before the click, and held so through the click.
+    const before = act5(m.jab - 1)
+    const on = act5(m.jab)
     expect(dot(before.tip, way)).toBeLessThan(0.99)
     expect(dot(before.shift, way)).toBeLessThan(-2)
     expect(dot(on.tip, way)).toBeGreaterThan(0.999)
     expect(dot(on.shift, way)).toBeGreaterThan(2)
+    for (let n = m.jab; n <= click + 2; n++) expect(JSON.stringify(act5(n))).toBe(JSON.stringify(on))
     expect(len(act5(m.done).shift)).toBeLessThan(1e-9)
   })
-  test('act 8: his tip on the far place, then leant back off it more and more with his middle at the rear of the glass, and down on it, still and forward, on the click', () => {
+  test('act 8: his tip on the far place, then rocked back off it and forward onto it again with his middle at the rear of the glass (T63 c), still on the line before the click, and down on it and forward on the click', () => {
     const door: V3 = [0, -900, -60]
     const act8 = (n: number) => drawBack({ n, aim: 1329, draw: 1350, click: 1380, glass, eye, point: door })
     const way = unit(sub(door, glass.at))
@@ -61,12 +65,18 @@ describe('the pinball kit, acts 5 and 8 of the arrow', () => {
     const on = act8(1345)
     expect(dot(on.tip, way)).toBeGreaterThan(0.999)
     expect(JSON.stringify(act8(1349))).toBe(JSON.stringify(on))
-    // Further off his aim late than early; his middle back.
     const off = (n: number) => Math.acos(Math.min(1, dot(act8(n).tip, way)))
-    expect(off(1378)).toBeGreaterThan(off(1360))
-    expect(off(1378)).toBeGreaterThan(0.1)
-    expect(off(1378)).toBeLessThan(0.3)
-    expect(dot(act8(1370).shift, act8(1370).tip)).toBeLessThan(-2)
+    // He rocks back far enough to be seen (a quarter of a radian and more at the fullest), never as far as he once stayed (T63 c: level at the plate).
+    const most = Math.max(...Array.from({ length: 30 }, (_, i) => off(1350 + i)))
+    expect(most).toBeGreaterThan(0.25)
+    expect(most).toBeLessThan(0.6)
+    // The lean ENDS on the door's line: over the last fifth of the wind-up he is within the tremble of it, and on the frame before the click still and on it.
+    for (let n = 1374; n < 1380; n++) expect(off(n)).toBeLessThan(0.2)
+    expect(off(1379)).toBeLessThan(0.07)
+    // The bowstring (T63 j): his middle goes back along his own line a little more on every frame of the wind-up.
+    for (let n = 1351; n < 1380; n++) expect(dot(act8(n).shift, act8(n).tip)).toBeLessThan(dot(act8(n - 1).shift, act8(n - 1).tip) - 0.05)
+    expect(dot(act8(1379).shift, act8(1379).tip)).toBeLessThan(-2.5)
+    expect(drawBackMarks(832)).toEqual({ aim: 834, turn: 8, draw: 842 })
     const loosed = act8(1380)
     expect(dot(loosed.tip, way)).toBeGreaterThan(0.999)
     expect(dot(loosed.shift, way)).toBeGreaterThan(2)
@@ -81,5 +91,12 @@ describe('the pinball kit, acts 5 and 8 of the arrow', () => {
       expect(p.acting).toBe('plain')
       expect(JSON.stringify(act8(n))).toBe(JSON.stringify(s))
     }
+  })
+  test('a click set up on his way to the flipper (T92 c): with no planting his tip goes straight onto the place and is on it as it is on the planted pointer when the draw-off begins', () => {
+    const at = (n: number) => pointClick({ n, land: 972, click, glass, eye, point, plant: false, still: 6 })
+    const m = pointClickMarks(972, click, 6)
+    expect(m.on).toBeLessThanOrEqual(m.lift)
+    expect(JSON.stringify(at(m.on))).toBe(JSON.stringify(pointClick({ n: m.on, land: 972, click, glass, eye, point, still: 6 })))
+    for (let n = 972; n <= click + 10; n++) expect(len(at(n).tip)).toBeCloseTo(1, 6)
   })
 })

@@ -266,13 +266,20 @@ export const span5 = (H, at) => {
   const more = (from) => whole(from) - whole(bend) - Q.pipeMore / fps
   if (more(0) < 0) throw new Error('The pipe above its bend is shorter than the plan\'s frames more')
   const cap = root1(more, 0, bend - 1e-6)
-  const ride9 = rideRail(H, pipe, down.v1, tPipe, false, cap)
+  // the take ends on the pipe's rail short of its end, he still going: the place that lies on the pixel where Thursday's film has him (ruling T91 C)
+  const pp = pipe.points
+  const last = pp[pp.length - 1]
+  const prev = pp[pp.length - 2]
+  const lastFlat = Math.hypot(last[0] - prev[0], last[1] - prev[1])
+  if (Q.pipeEndBefore < 0 || Q.pipeEndBefore >= lastFlat) throw new Error('The take\'s end does not lie on the pipe\'s last stretch')
+  const endAt = rideRail(H, pipe, down.v1, tPipe, false, 0).far - Q.pipeEndBefore
+  const pEnd = [0, 1, 2].map((i) => last[i] + ((prev[i] - last[i]) * Q.pipeEndBefore) / lastFlat)
+  const ride9 = rideRail(H, pipe, down.v1, tPipe, false, cap, endAt)
   const tBend = tPipe + rideRail(H, pipe, down.v1, tPipe, false, cap, bend).T
   legs.push({ t: tPipe, k: 'rail', st: 'pipe', id: pipe.id, s: ride9.pieces })
   name('pipeIn', tPipe, 'blow', pipe.id)
   const tOut = tPipe + ride9.T
   causes.push({ name: 'pipeClimb', t0: tPipe, t1: tOut })
-  const last = pipe.points[pipe.points.length - 1]
 
   // the border of the sequence lies on burstStreet (ruling T62 C1). From rampThrow to the roof there is at most ONE cut, on burstCorporate's own frame
   // (ruling T76 d); if the flight's view can arrive at the door with no cut, the plan's switch takes it out.
@@ -288,6 +295,6 @@ export const span5 = (H, at) => {
   notes.push(['span 5, the door: he pushes through its reach, balls', f3(through), 'in frames', Q.doorTurnFrames, 'at of 10', f3(vDoor / tenth), 'doorTorn', frame(tTorn), 'he meets HQ\'s doors at', f3(yDoors), 'frames after doorTorn', f3(uDoors * fps), 'hqDoorsIn', frame(tDoors), 'at of 10', f3(vIn / tenth)])
   notes.push(['span 5, the tower: the lift\'s foot at', f3(yFoot), 'frames from HQ\'s doors', f3((tLiftOn - tDoors) * fps), 'through the lobby of 10', f3(vLobby / tenth), 'through the glass floors of 10', f3(vLift / tenth), 'balls a second', f3(vLift), 'balls a glass floor', f3(floorHigh), 'frames a floor', Q.floorFrames, 'window.1', frame(tLiftOn), 'the roof\'s slab struck', frame(tSlab), 'falls back balls', f3(zUnder - zBurst), 'windowsRoof', frame(tRoof), 'frames from hqStrike to windowsRoof', f3((tRoof - tStrike) * fps), 'frames HQ holds him', f3((tRoof - tDoors) * fps)])
   notes.push(['span 5, the roof: thrown at of 10', 10, 'from balls under the roof (his top)', f3(zRoof - zBurst - 2 * R), 'degrees under level', f3(dive), 'frames in the air', f3(out5.T * fps), 'his centre goes through the front glass, balls under the roof', f3(glass.under), 'balls from HQ\'s left side', f3(glass.across), 'his foot over the band over the doors', f3(hq.h - glass.under - R - Q.lobbyHigh), 'frames after windowsRoof', f3(glass.frames), 'winLand', frame(tLand), 'at', pLand.map(f3), 'of 10 whole', f3(Math.hypot(out5.vEnd[1], out5.vzEnd) / tenth), 'of 10 along the ground', f3(out5.vEnd[1] / tenth)])
-  notes.push(['span 5, the way out: frames down the carpet to the drain', f3(uGate * fps), 'drainIn', frame(tGate), 'of 10', f3(vGate / tenth), 'frames in the drain', f3(down.T * fps), 'pipeIn', frame(tPipe), 'of 10', f3(down.v1 / tenth), 'found balls above the pipe\'s bend', f3(bend - cap), 'takes the bend on', frame(tBend), 'frames after pipeIn', f3((tBend - tPipe) * fps), 'frames in the pipe', f3(ride9.T * fps), 'out', frame(tOut), 'of 10', f3(ride9.v1 / tenth), 'frames from hqStrike to out', f3((tOut - tStrike) * fps)])
-  return { tEnd: tOut, pEnd: [last[0], last[1], last[2]], cuts, strike: { t: tStrike, p: [pStrike[0], pStrike[1], zStrike], v: [vStrike[0], vStrike[1], vzStrike] }, roof: { t: tRoof, p: [top5[0], top5[1], zBurst] }, glass, bend: { t: tBend, from: bend - cap } }
+  notes.push(['span 5, the way out: frames down the carpet to the drain', f3(uGate * fps), 'drainIn', frame(tGate), 'of 10', f3(vGate / tenth), 'frames in the drain', f3(down.T * fps), 'pipeIn', frame(tPipe), 'of 10', f3(down.v1 / tenth), 'found balls above the pipe\'s bend', f3(bend - cap), 'takes the bend on', frame(tBend), 'frames after pipeIn', f3((tBend - tPipe) * fps), 'frames in the pipe', f3(ride9.T * fps), 'out', frame(tOut), 'of 10', f3(ride9.v1 / tenth), 'the take ends at', pEnd.map(f3), 'balls before the rail\'s end', Q.pipeEndBefore, 'frames from hqStrike to out', f3((tOut - tStrike) * fps)])
+  return { tEnd: tOut, pEnd, cuts, strike: { t: tStrike, p: [pStrike[0], pStrike[1], zStrike], v: [vStrike[0], vStrike[1], vzStrike] }, roof: { t: tRoof, p: [top5[0], top5[1], zBurst] }, glass, bend: { t: tBend, from: bend - cap } }
 }
