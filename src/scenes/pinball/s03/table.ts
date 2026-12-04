@@ -1,9 +1,8 @@
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the table layer, by pin_s03: which behaviour of the table is called on which frame. The behaviours are the
 // pinball builder's; this file says which, when and how far. A plain function of n; no memory. What moves with the world runs on the take's true
 // seconds (timeAt), so it slows with the film in shot 3.3.
-import { FLIP } from '../../../table/layout'
-import { fixedShapes, movingShapes } from '../../../table/draw'
-import type { Machine } from '../../../table/physics'
+import { drawTable } from '../kit/table-parts'
+import { all } from '../kit/table-lights'
 import type { Draw } from '../contract'
 import { at, fall, since, within, timeAt, trackAt } from '../kit/s03-names'
 import { FLIPPER_ID, FLIPPER_INDEX, wakeAt } from './hero'
@@ -59,22 +58,12 @@ export interface RoomCalls {
 /** The room on frame n of the scene. */
 export const roomAt = (n: number): RoomCalls => ({ street: 1, office: 1, firehouseRed: within(n, 'slam', 'kick') ? 1 : n < at('sling') ? 0.6 : 0.4, dark: 1 })
 
-// THE ROUGH TABLE, until the pinball builder's kit draws the table from the take: today's table as the old page draws it, standing, asked for its
-// state by the old names. Nothing of the old table is edited and none of its clocks runs: every "seconds since" it asks for is answered here from
-// the take's true seconds. Only the right Street flipper moves; the other five hang.
-const NEVER = 99
-const stateAt = (n: number, right: number): Machine => {
-  const m = machineAt(n), secs = (e: Parameters<typeof at>[0]): number => (n >= at(e) ? timeAt(n) - timeAt(at(e)) : NEVER)
-  const held = within(n, 'slam', 'kick')
-  const sinces: Record<string, number> = { 'scoop-in:street.firehouse': secs('slam'), 'scoop-kick:street.firehouse': secs('kick'), 'street.sling.left': secs('sling'), 'flash.2': Math.min(secs('thump1'), secs('thump2'), secs('kick')), 'street.bank': secs('loans') }
-  void m
-  return { balls: held ? [{ mode: 'hold', hold: 'street.firehouse', tier: 2, x: 0, y: 0, z: 0 }] : [], on: {}, gate: [], down: [], live: false, taken: 0, mom: false, since: (name: string) => sinces[name] ?? NEVER, flipperAngle: (side: string) => (side === 'right' ? right : FLIP.rest) } as unknown as Machine
-}
+// THE TABLE: the table-parts kit draws it from the take's names (the firehouse's door shut on houseSlam, shuddering on the thumps, up on houseKick;
+// the right Street flipper answering click1), and the table-lights kit sets every lamp and the room's own light after it. One line each; no level
+// of this cell's own for the dark (the table-lights builder, 3:07 AM MT December 4).
 export const draw: Draw = (c, out) => {
-  const m = machineAt(c.n), id = `flipper.${m.flipper.id}`
-  out.push(...fixedShapes())
-  for (const s of movingShapes(stateAt(c.n, FLIP.rest), [], true)) if (s.id !== id) out.push(s)
-  for (const s of movingShapes(stateAt(c.n, m.flipper.degrees), [], true)) if (s.id === id) out.push(s)
+  drawTable(c.n, out)
+  all(out, c.n)
 }
 // The ball this sequence draws, for the lens (pin_lens, 3:10 AM MT December 4): the take's path where it is built, the stand-in where not.
 export { ballAt } from '../kit/s03-standin'

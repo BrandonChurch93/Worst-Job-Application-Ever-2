@@ -55,16 +55,14 @@ export function fxAt(n: number): FxCalls {
 // THE CALLS, MADE: each effect of the kit (kit/fx.ts, the effects helper's) with what this sequence hands it. The kit draws; this file only calls.
 // A call the kit has as a stand-in (the ring, the click's light) draws nothing today and need not change when it is built.
 const EAVES = [{ x: 3.35, y: TIER_Y[2]! + 3.75 }, { x: 5.65, y: TIER_Y[2]! + 3.75 }] // the two outer ends of the firehouse's front eaves, in balls: clear of the door and of the sign
-const RED = 0.8 // how far the slam and each thump flash the Street's lamps, 0 to 1
 // The right Street flipper's own outline box, in balls, a hair wider than the flipper, flat on its top face, turned about its middle as the flipper
 // hangs on frame n (the box the kit's ring is laid round).
-const TOP = 44 / BALL // the flipper's height over its floor, as the old table draws it
 const PAD = 0.1
 const flipperBox = (n: number): fx.Box => {
   const f = table.flippers[FLIPPER_INDEX]!, a = (trackAt(`flipper.${FLIPPER_INDEX}`, n) * Math.PI) / 180
   const tip = [f.pivot[0] - FLIP_REACH * Math.cos(a), f.pivot[1] + FLIP_REACH * Math.sin(a)], mid = [(f.pivot[0] + tip[0]!) / 2, (f.pivot[1] + tip[1]!) / 2]
   const w = FLIP_REACH + 2 * FLIP.radius + 2 * PAD, h = 2 * FLIP.radius + 2 * PAD
-  return { x: mid[0]! - w / 2, y: mid[1]! - h / 2, w, h, z: floorZ(2) + TOP, turn: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]) }
+  return { x: mid[0]! - w / 2, y: mid[1]! - h / 2, w, h, z: floorZ(2), turn: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]) }
 }
 export const draw: Draw = (c, out) => {
   const n = c.n, f = fxAt(n), ball = ballAt(n), click = at('click')
@@ -72,8 +70,7 @@ export const draw: Draw = (c, out) => {
   const clock = timeAt(n) * FPS // the take's slowed clock, in frames: flames, steam and lamps run on it (ruling R8)
   // Steam from the eaves while the house holds him, blown away at the bang.
   if (f.steam.level > 0) EAVES.forEach((e, i) => fx.steam(out, { id: i, at: e, age: since(n, 'slam'), thin: FX.steamThin * (n < at('kick') ? 1 : f.steam.level) }))
-  // The windows and lamps flash red on the slam's own frame and on the two thumps.
-  fx.lamps(out, { banks: [1, 1, 1], flash: [0, 0, RED * f.flash] })
+  // The red flash of windows and lamps on the slam and the thumps is the table-lights kit's (all, called in the table cell): no lamp call here.
   // He burns from the bang on, and his fire draws the scorch trail where he rolls.
   if (f.fire.on) fx.burn(out, { n, clock, ball, was, lit: f.fire.seconds * FPS })
   if (f.scorch.on) fx.scorch(out, { was, frames: n - f.scorch.from })
