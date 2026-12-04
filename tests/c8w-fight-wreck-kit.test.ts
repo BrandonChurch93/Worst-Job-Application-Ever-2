@@ -9,7 +9,7 @@ import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/fil
 import { rigOf } from '../src/boss/film/shots'
 import { poseOf } from '../src/boss/finish/camera'
 import { GRID, exact } from '../src/scenes/fight/clock'
-import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, DUST_APART, DUST_BY, DUST_LATE, DUST_LESS, DUST_PARTS, DUST_SIZE, DUST_THIN_HIT, KILL_EYES, LOW_HITS, LOW_TALL, LOW_WIDE, MACHINE_CARRY, PART, capLater, burstsAfter, burstsAt, dustThin, farAfter, farAt, killEye, killLow, killMachine, killSees, killSight, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, DUST_APART, DUST_BY, DUST_LATE, DUST_LESS, DUST_PARTS, DUST_SIZE, DUST_THIN_HIT, KILL_EYES, LOW_EASE, LOW_HITS, LOW_TALL, LOW_WIDE, MACHINE_CARRY, PART, capLater, burstsAfter, burstsAt, dustThin, farAfter, farAt, killEye, killHolds, killLow, killMachine, killSees, killSight, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { DUSK_FALLS, PIECE_OLD, STONE_KEY, makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
@@ -653,7 +653,7 @@ describe('the wreck body', () => {
   it('keeps the lens\'s sight on the kill clear: a large piece of the wreck that stands in it on a frame of the camera\'s five views, 52.1 to 54.2, is not drawn while that lens holds, and every other piece on every frame is as it was', () => {
     const open = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), sight: null }), clear = last()
     try {
-      // Each eye where the camera's own rig puts it: the old film's rigOf and poseOf, called with the row as the camera's heads a4eba4e9 and 21199c76 (53.1 to 53.2) write it.
+      // Each eye where the camera's own rig puts it: the old film's rigOf and poseOf, called with the row as the camera's head 07cabcea writes it.
       for (const r of KILL_EYES) {
         const e = poseOf(rigOf({ on: 'arena', at: r.at, az: r.az, el: r.el, lift: r.lift, tall: r.tall, fov: r.fov, open: 0 }, [0, 0, 0], [0, 0, 0])).eye, mine = killEye(r)
         expect(Math.abs(mine[0] - (e[0] + 960))).toBeLessThan(0.01)
@@ -668,10 +668,14 @@ describe('the wreck body', () => {
       expect(killMachine(exact('54.1') + 1)).toEqual([1800, 481])
       // One line of sight a frame through the camera's five views of the kill, 52.1 to 54.2, cut to cut.
       expect(KILL_EYES.map((r) => [...r.shot])).toEqual([['52.1', '52.4'], ['52.4', '53.1'], ['53.1', '53.2'], ['53.2', '53.3'], ['53.3', '54.2']])
-      const sight = killSight(), t0 = secondsOf(BURST_HITS[0]), holds = KILL_EYES.map((r) => [secondsOf(r.shot[0]) - t0, secondsOf(r.shot[1]) - t0])
+      // Rows that follow one another with the same eye are one held view: 52.1 to 53.3 is one glass on the camera's head, and the death row its own.
+      expect(killHolds()).toEqual([['52.1', '53.3'], ['52.1', '53.3'], ['52.1', '53.3'], ['52.1', '53.3'], ['53.3', '54.2']])
+      const sight = killSight(), t0 = secondsOf(BURST_HITS[0]), holds = killHolds().map(([from, until]) => [secondsOf(from) - t0, secondsOf(until) - t0])
+      const rowLines = KILL_EYES.map((r, k) => { const before = KILL_EYES.slice(0, k).reduce((t, q) => t + Math.ceil(exact(q.shot[1])) - Math.ceil(exact(q.shot[0])), 0); return sight.lines.slice(before, before + Math.ceil(exact(r.shot[1])) - Math.ceil(exact(r.shot[0]))) })
+      rowLines.forEach((list, k) => { for (const l of list) expect([l.from, l.until]).toEqual(holds[k]) })
       expect(sight.lines.length).toBe(KILL_EYES.reduce((t, r) => t + Math.ceil(exact(r.shot[1])) - Math.ceil(exact(r.shot[0])), 0))
       expect(sight.lines.every((l) => l.to.length >= 1 && l.core <= 2 && l.round.length === l.to.length)).toBe(true)
-      console.log(`EYES: ${KILL_EYES.map((r, k) => { const mine = sight.lines.filter((l) => l.from === holds[k]![0]); return `${r.shot.join(' to ')}: eye page (${killEye(r).map((v) => v.toFixed(0)).join(', ')}), ${mine.length} lines, places seen ${Math.min(...mine.map((l) => l.to.length))} to ${Math.max(...mine.map((l) => l.to.length))}, core ${Math.min(...mine.map((l) => l.core))} to ${Math.max(...mine.map((l) => l.core))}, he in it ${killSees(r, [515, 650, 150])}, the machine in it first ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[0]))), 68])} last ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[1])) - 1), 68])}` }).join('; ')}`)
+      console.log(`EYES: ${KILL_EYES.map((r, k) => { const mine = rowLines[k]!; return `${r.shot.join(' to ')}: eye page (${killEye(r).map((v) => v.toFixed(0)).join(', ')}), ${mine.length} lines, places seen ${Math.min(...mine.map((l) => l.to.length))} to ${Math.max(...mine.map((l) => l.to.length))}, core ${Math.min(...mine.map((l) => l.core))} to ${Math.max(...mine.map((l) => l.core))}, he in it ${killSees(r, [515, 650, 150])}, the machine in it first ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[0]))), 68])} last ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[1])) - 1), 68])}` }).join('; ')}`)
       expect(open.hidden.length).toBe(0)
       const hid = clear.hidden
       const a = many(open.object), b = many(clear.object), where = new Map(b.map((m, n) => [m, n] as const))
@@ -708,6 +712,9 @@ describe('the wreck body', () => {
       expect(low.from).toBeCloseTo(secondsOf('52.4') - t0, 9)
       expect(low.until).toBeCloseTo(secondsOf('54.2') - t0, 9)
       expect(low.lines.length).toBe(Math.ceil(exact('54.2')) - Math.ceil(exact('52.4')))
+      // 52.4 is no cut in the held view of 52.1 to 53.3: the sink comes in over LOW_EASE seconds, six frames, under the hit.
+      expect(low.ease).toBe(LOW_EASE)
+      expect(LOW_EASE).toBeCloseTo(6 / 60, 9)
       // The hull's place on every frame of it is the far end's: the machine has been carried there.
       for (const l of low.lines) expect(Math.hypot(l.at[0] - 1800, l.at[1] - 481)).toBeLessThanOrEqual(102)
       expect(high.lowered.length).toBe(0)
@@ -734,7 +741,7 @@ describe('the wreck body', () => {
       expect(fly).toBeLessThan(flat.fliers.length / 10)
       let low2 = 0
       for (const at of ['51.4', '52.1', '52.3', '52.4', '52.4+', '53.1', '53.1+', '53.2', '53.2+', '53.3', '53.3+', '54.1', '54.1+', '54.2', '54.3', '55.1']) for (const more of [0.02, 0.2]) {
-        const sec = secondsOf(at) + more, s = wreckStateAt(sec, secondsOf), on = sec - t0 >= low.from && sec - t0 < low.until
+        const sec = secondsOf(at) + more, s = wreckStateAt(sec, secondsOf), on = sec - t0 >= low.from && sec - t0 < low.until, share = Math.min(1, (sec - t0 - low.from) / LOW_EASE)
         high.pose(s); flat.pose(s)
         b.forEach((m, n) => {
           const x = a[n]!.instanceMatrix.array, y = m.instanceMatrix.array
@@ -743,13 +750,37 @@ describe('the wreck body', () => {
             if (h && there(x, i)) {
               // In the stretch: where it is drawn, the same turn and size, and its place lower by its drop and no other way.
               for (let j = 0; j < 16; j++) if (j < 12 || j === 15) { if (x[i * 16 + j] !== y[i * 16 + j]) throw new Error(`a piece kept low is turned: mesh ${n} #${i} at ${at} + ${more}`) }
-              if ([12, 13, 14].some((j) => Math.abs(y[i * 16 + j]! - x[i * 16 + j]! - h.down[j - 12]!) > 1e-3)) throw new Error(`a piece kept low is not sunk by its drop: mesh ${n} #${i} at ${at} + ${more}: ${[12, 13, 14].map((j) => (y[i * 16 + j]! - x[i * 16 + j]!).toFixed(3)).join(', ')} against ${h.drop.toFixed(3)}, down ${h.down.map((v) => v.toFixed(3)).join(', ')}, flier ${flat.fliers.some((f) => f.mesh === m && f.at === i)}, ride ${flat.rides.filter((r) => r.pieces.some((q) => q.mesh === m && q.at === i)).map((r) => `${r.heap ? 'heap' : 'burst'} ${r.index}`).join('/')}, high at ${[12, 13, 14].map((j) => x[i * 16 + j]!.toFixed(2)).join(', ')}`)
+              if ([12, 13, 14].some((j) => Math.abs(y[i * 16 + j]! - x[i * 16 + j]! - h.down[j - 12]! * share) > 1e-3)) throw new Error(`a piece kept low is not sunk by its drop: mesh ${n} #${i} at ${at} + ${more}: ${[12, 13, 14].map((j) => (y[i * 16 + j]! - x[i * 16 + j]!).toFixed(3)).join(', ')} against ${h.drop.toFixed(3)}, down ${h.down.map((v) => v.toFixed(3)).join(', ')}, flier ${flat.fliers.some((f) => f.mesh === m && f.at === i)}, ride ${flat.rides.filter((r) => r.pieces.some((q) => q.mesh === m && q.at === i)).map((r) => `${r.heap ? 'heap' : 'burst'} ${r.index}`).join('/')}, high at ${[12, 13, 14].map((j) => x[i * 16 + j]!.toFixed(2)).join(', ')}`)
               low2++
             } else if (!flat.hidden.some((q) => q.mesh === m && q.at === i) && !high.hidden.some((q) => q.mesh === a[n] && q.at === i)) for (let j = 0; j < 16; j++) if (x[i * 16 + j] !== y[i * 16 + j]) throw new Error(`a piece differs: mesh ${n} #${i} at ${at} + ${more}`)
           }
         })
       }
       expect(low2).toBeGreaterThan(0)
+      // A pillar's fallen top that lies by the hull (the director, 8:19 AM MT, December 4): its fall is as it was; from the frame it lies it sinks over LOW_EASE seconds to
+      // LOW_TALL, while the stretch lasts; it is not turned or moved aside; after the cut of 54.2 it lies as it always did.
+      expect(high.loweredTops.length).toBe(0)
+      console.log(`LOW: ${flat.loweredTops.length} fallen tops kept low once they lie: ${flat.loweredTops.map((h) => `pillar ${h.index} at page (${h.x.toFixed(0)},${h.y.toFixed(0)}), top ${h.top.toFixed(0)}, sunk ${h.drop.toFixed(0)}, lies ${landed(pillarCuts().find((c) => c.index === h.index)!).toFixed(2)} s after its beat`).join('; ')}`)
+      for (const h of flat.loweredTops) {
+        expect(h.top).toBeGreaterThan(LOW_TALL)
+        expect(h.drop).toBeCloseTo(h.top - LOW_TALL, 6)
+        const cut = pillarCuts().find((c) => c.index === h.index)!, lies = landed(cut), old = high.tops.find((q) => q.index === h.index)!.half, beat = LEDGER.find((b) => b.thing === 'pillar' && b.index === h.index)!.at
+        let fell = 0, lay = 0
+        for (let sec = secondsOf('52.1'); sec < secondsOf('54.3'); sec += 1 / 60) {
+          const s = wreckStateAt(sec, secondsOf), age = s.pillars[h.index]
+          high.pose(s); flat.pose(s)
+          expect(h.half.position.x).toBe(old.position.x)
+          expect(h.half.position.y).toBe(old.position.y)
+          expect(h.half.quaternion.toArray()).toEqual(old.quaternion.toArray())
+          const on = typeof age === 'number' && age >= lies && sec - t0 >= low.from && sec - t0 < low.until
+          const want = on ? h.drop * Math.min(1, ((age as number) - lies) / LOW_EASE, (sec - t0 - low.from) / LOW_EASE) : 0
+          expect(old.position.z - h.half.position.z).toBeCloseTo(want, 4)
+          if (typeof age === 'number' && age < lies) fell++
+          if (on && want === h.drop) lay++
+        }
+        // Seen falling as it was, and seen lying low, inside the stretch (else this checks nothing).
+        if (secondsOf(beat) + lies < secondsOf('54.2')) { expect(fell).toBeGreaterThan(0); expect(lay).toBeGreaterThan(0) }
+      }
       // Kept low, fewer pieces stand in the lens's way: the sight hides no more than it did.
       console.log(`LOW: the sight hides ${flat.hidden.length} with the rubble kept low, ${high.hidden.length} without`)
       expect(flat.hidden.length).toBeLessThanOrEqual(high.hidden.length)
