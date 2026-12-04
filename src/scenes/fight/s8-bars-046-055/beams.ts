@@ -111,6 +111,11 @@ const within = (x: number, least: number, most: number): number => Math.min(most
 // bright; none across the cap's orange): they dim more slowly (`glow`), and the two fans leave the head sideways, from square to the beam's way
 // (`split`) to `fan` radians back of square, so none flies on over the cap, which lies ahead of the head.
 const HIT = { lead: 3, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: Math.PI / 2, fan: 0.5, glow: 0.8, heavy: 3, streak: 2 } as const
+// TRIAL 3, SCRATCH (the director's word of 10:58 AM MT, December 4: with the boss helper's lifted hull the machine falls from 53.3, strikes the
+// floor on 53.4 and lies dark, and his beam still burned into it up to the burst of 54.1). Behind this switch, OFF: his beam thins from `from`
+// and is out by `by`, down to `least` of its width as it goes; with it go the round at its head, the sparks of the strike and its light. From
+// `by` to the burst this layer draws nothing; the smoke of 54.1 is as built. With the switch off nothing here is read.
+const OUT: { on: boolean; from: string; by: string; least: number } = { on: false, from: '53.3', by: '53.4', least: 0.3 }
 // HIS BEAM IN BARS 52 AND 53 (the kit's sheath, a body of the finish helper's own in place of the old tube): the half width of its light and of
 // its white-hot core in px, how strong the light is; on each of the breaks (the wreck's beats 52.1, 52.4, 53.1, 53.2, 53.3) it flares: wider by
 // `wider`, stronger by `stronger`, gone again in `frames` frames; its ripples run `run` radians a frame down the beam (PICKED).
@@ -228,6 +233,8 @@ export const draw: Draw = (at: At, out): void => {
   const far = Math.hypot(it.x - he.x, it.y - he.y) || 1
   const ux = (it.x - he.x) / far, uy = (it.y - he.y) / far
   const palms: Spot = hero.palms?.(at) ?? { x: he.x + ux * PALM.out, y: he.y + uy * PALM.out, z: he.z + PALM.up }
+  // Trial 3 (OUT, above): from the strike to the burst his beam is out and nothing of this layer is drawn.
+  if (OUT.on && n >= frameOf(OUT.by)) return
   // The mouth of the machine's beam: the middle one of the three bores the machine's cell gives (the boss helper's `bores`, PICKED by him from the hull's
   // measures); while the cell gives none, a place before its middle.
   const three = machine.bores?.(n) ?? []
@@ -306,5 +313,14 @@ export const draw: Draw = (at: At, out): void => {
 
   // How near the lens stands to the ball through bar 46 (FIRE.near, picture px to a page px at the ball: none at the first, whole at the second).
   const close = n < frameOf('47.1') ? within((seenAt(at, mid) - FIRE.near[0]) / (FIRE.near[1] - FIRE.near[0]), 0, 1) : 0
-  out.push(shapeOf({ his, its, ball, dome, white, sheath, sheathIts, spark, sparks, lamps: n < frameOf('47.1') ? mix(FIRE.lamps[0], FIRE.lamps[1], close) : 1, cool: mix(1, FIRE.cool, close) }))
+  const lamps = n < frameOf('47.1') ? mix(FIRE.lamps[0], FIRE.lamps[1], close) : 1
+  // Trial 3 (OUT, above): how much of his beam is left through the drop, 1 to 0, and how wide what is left is.
+  const left = OUT.on ? 1 - ramp(n, OUT.from, OUT.by) : 1
+  if (left < 1) {
+    // Its white core is not dimmed by the band's strength, only by the kit's share on its white (`cool`): so that share falls with it.
+    const wide = OUT.least + (1 - OUT.least) * left
+    out.push(shapeOf({ his: { ...his, power: his.power * left }, its, ball: { ...ball, alpha: ball.alpha * left }, dome, white, sheath: sheath ? { ...sheath, half: sheath.half * wide, core: sheath.core * wide, k: sheath.k * left } : null, sheathIts, spark, sparks: sparks ? { ...sparks, k: sparks.k * left } : null, lamps: lamps * left, cool: mix(1, FIRE.cool, close) * left }))
+    return
+  }
+  out.push(shapeOf({ his, its, ball, dome, white, sheath, sheathIts, spark, sparks, lamps, cool: mix(1, FIRE.cool, close) }))
 }
