@@ -6,7 +6,7 @@ import { arrowAt, fightAt, bossIn, fightBlows, fightIn } from './path'
 type V3 = [number, number, number]
 export type Subject = 'arrow' | 'boss' | 'mid' | 'arena'
 // `drop` sets the picture down by that share of its height (UNDER_BAR when it is not given). `az` is where the eye stands from the subject in degrees (-90 south, the bottom of the page); with `rel` it is counted from the line of the two fighters, so that 0 is behind the subject and 180 is before it. `ease`: the row moves as the given stretch of one smooth move that starts and ends at rest, 0 its start and 1 its end, so that two rows in a line make one move. `tall` is the height seen at the subject, plus `span` times the distance between the two.
-export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number]; out?: readonly string[]; ease?: readonly [number, number] }
+export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number]; out?: readonly string[]; ease?: readonly [number, number]; pull?: readonly [number, number] }
 // A row with no lens is the page seen straight down. `todo` names what the row waits for.
 export interface Row { name: string; from: number; until: number; a: Lens | null; b?: Lens; todo?: string }
 
@@ -98,11 +98,11 @@ const WHOLE: Lens = lens('mid', -90, 20, 420, 46, { span: 0.6 })
 export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Lens, Lens]>> = {
   A1: [lens('arrow', -105, 24, 300, 50)],
   A2: [lens('arrow', -125, 12, 480, 46)],
-  A3: [lens('mid', -135, 10, 180, 46, { span: 0.8, lift: 55 }), lens('arrow', -135, 10, 330, 46, { lift: -40 })],
+  A3: [lens('mid', -135, 10, 70, 46, { span: 0.8, at: [710, 569], lift: 60, ease: [0.2, 1], drop: 0.07 }), lens('arrow', -94, -8, 310, 46, { lift: 30, pull: [0.1, 0.4], open: 0.5 })],
   A4: [lens('arrow', -105, 6, 380, 46)],
   A5: [lens('mid', -115, 30, 340, 40)],
   A6: [lens('arrow', -80, 12, 400, 50, { at: [770, 505], lift: 90 })],
-  A7: [lens('arrow', -138, 4, 150, 40)],
+  A7: [lens('arrow', -138, 4, 205, 40, { lift: 8 })],
   B1: [lens('mid', -90, 3, 520, 46)],
   B2: [lens('arrow', -120, 18, 300, 40)],
   B3: [lens('mid', -90, 86, 520, 40)],
@@ -110,16 +110,16 @@ export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Len
   B5: [lens('arrow', -95, 32, 260, 40)],
   B6: [lens('arrow', -115, -8, 320, 55)],
   B7: [lens('mid', -90, 14, 620, 46)],
-  B8: [lens('arrow', -138, 3, 180, 60)],
+  B8: [lens('arrow', -112, 9, 220, 60, { lift: -8 })],
   B9: closer(lens('boss', -55, 20, 420, 40, { lift: 120 }), 0.85),
   C1: [lens('mid', -90, 68, 760, 35)],
   C2: [lens('arrow', -138, 4, 320, 60)],
   C3: [lens('arrow', -60, 12, 520, 46)],
   C4: [lens('arrow', -100, -15, 380, 50, { at: [693, 456], lift: 130 })],
-  C5: [lens('boss', -150, 14, 420, 46, { lift: 120 })],
+  C5: [lens('boss', -150, 14, 640, 46, { lift: 60 })],
   C6: [lens('arrow', -115, 6, 340, 46)],
   C7: [lens('arrow', -42, 8, 420, 50)],
-  C8: [lens('arrow', -75, 20, 200, 40)],
+  C8: [lens('arrow', -75, 10, 195, 40, { ease: [0.3, 0.9] }), lens('arrow', -75, 2, 195, 40)],
   D1: closer(lens('boss', -100, -10, 440, 38, { lift: 150 }), 1, { lift: 190 }),
   D2: [lens('arrow', -70, 30, 300, 46)],
   D3: closer(lens('arrow', -42, 4, 110, 46), 3),
@@ -131,7 +131,7 @@ export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Len
   D9: [lens('mid', -110, 8, 260, 46)],
   E1: [lens('boss', -105, -14, 420, 55, { lift: 130 })],
   E2: closer(lens('arrow', -110, 20, 520, 46), 0.85),
-  E3: [lens('arrow', -60, 2, 160, 60)],
+  E3: [lens('arrow', -60, 2, 260, 60)],
   E4: [lens('boss', -90, 70, 520, 40)],
   E5: [lens('arrow', -90, 4, 720, 46, { lift: 320 })],
   E6: [lens('arrow', -55, -18, 460, 60, { lift: 100 })],
@@ -141,9 +141,9 @@ export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Len
   F3: [lens('arrow', -110, 35, 360, 46)],
   F4: [lens('arrow', -50, -10, 300, 55, { lift: 40 })],
   F5: [lens('arrow', -75, 10, 350, 40)],
-  F6: [lens('arrow', -75, 10, 560, 40, { lift: 230 })],
+  F6: [lens('arrow', -108, 10, 300, 40, { lift: 65 })],
   F7: [lens('boss', -45, -15, 540, 60, { lift: 190 })],
-  F8: [lens('boss', -78, 3, 380, 55, { lift: 100 })],
+  F8: [lens('boss', -66, 12, 620, 50, { lift: 100 })],
   G1: [lens('arrow', -138, 24, 340, 50)],
   G2: [lens('arrow', -100, 6, 240, 46)],
   G3: closer(lens('arrow', -165, 14, 260, 50, { lift: 40 }), 0.85),
@@ -152,7 +152,7 @@ export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Len
   G6: [lens('arrow', -75, 6, 380, 46)],
   G7: [lens('arrow', -138, -6, 220, 50)],
   G8: [lens('mid', -100, 45, 700, 40)],
-  H1: [lens('arrow', -50, 1, 120, 46)],
+  H1: [lens('arrow', -72, 1, 190, 46, { lift: -9 })],
   H2: [lens('arrow', -140, 10, 420, 50)],
   H4: [lens('arrow', -75, 4, 560, 50, { at: [430, 600], lift: 110 })],
   H3: closer(lens('mid', -55, 8, 440, 46, { span: 0.3, lift: 60 }), 0.85)
@@ -161,11 +161,11 @@ const FIGHT_CUTS: Score['CUES'] = [{ at: '70.3a', shot: 'H4' }]
 function heldAt(l: Lens, own: number): Lens | null {
   const p = fightIn(own)
   const q = bossIn(own)
-  if (l.at) return { ...l, ease: [0, 1] }
+  if (l.at) return { ...l, ease: l.ease ?? [0, 1] }
   if (!p || !q) return null
   const at: readonly [number, number] = l.on === 'arrow' ? [p[0], p[1]] : l.on === 'boss' ? q : l.on === 'mid' ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : [960, 570]
   const high = l.on === 'arrow' ? p[2] : l.on === 'mid' ? p[2] / 2 : 0
-  return { ...l, at, lift: (l.lift ?? 0) + high, ease: [0, 1] }
+  return { ...l, at, lift: (l.lift ?? 0) + high, ease: l.ease ?? [0, 1] }
 }
 let laid: { stamp: number; rows: Row[] } | null = null
 export function fightRows(): readonly Row[] {
@@ -229,6 +229,8 @@ const fighter = (at: number): V3 | null => inRoom(fightAt(at))
 const smooth = (x: number): number => x * x * (3 - 2 * x)
 const eased = (e: readonly [number, number] | undefined, t: number): number => (e ? (smooth(e[0] + (e[1] - e[0]) * t) - smooth(e[0])) / (smooth(e[1]) - smooth(e[0])) : t)
 
+const pulled = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+
 export function sceneRow(frame: number): Row | null {
   if (!SHOTS_ON) return null
   const own = ownOf(frame)
@@ -239,10 +241,12 @@ function shotIn(r: Row, a0: Lens, t: number, arrow: V3, boss: V3): Shot {
   const a = rigOf(a0, arrow, boss)
   const drop = a0.drop ?? UNDER_BAR
   if (!r.b) return leant(rigShot(a, [0, a.tall * drop]), a0.roll ?? 0)
-  const k = eased(a0.ease, Math.min(1, Math.max(0, (t - r.from) / (r.until - r.from))))
+  const x = Math.min(1, Math.max(0, (t - r.from) / (r.until - r.from)))
+  const k = eased(a0.ease, x)
   const m = mixRig(a, rigOf(r.b, arrow, boss), k)
   const open = a0.open === undefined && r.b.open === undefined ? {} : { open: (a0.open ?? 1) + ((r.b.open ?? 1) - (a0.open ?? 1)) * k }
-  return leant(rigShot({ ...m, sharp: a.sharp, ...open }, [0, m.tall * drop]), (a0.roll ?? 0) + ((r.b.roll ?? 0) - (a0.roll ?? 0)) * k)
+  const sharp = r.b.pull && a.sharp ? pulled(a.sharp, arrow, smooth(Math.min(1, Math.max(0, (x - r.b.pull[0]) / (r.b.pull[1] - r.b.pull[0]))))) : a.sharp
+  return leant(rigShot({ ...m, sharp, ...open }, [0, m.tall * drop]), (a0.roll ?? 0) + ((r.b.roll ?? 0) - (a0.roll ?? 0)) * k)
 }
 
 // `frame`: the film frame being drawn, whole, so that every step of one shutter is in the same row. `at`: the step's own place in the film, by which the lens moves inside the row.

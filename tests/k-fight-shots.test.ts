@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { poseOf } from '../src/boss/finish/camera'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { wordPale } from '../src/boss/film/screen'
-import { ROWS, SKY_ROWS, filmLens, horizonIn, rigOf, sceneFades, sceneRow, sceneShot, south, NORTH_TRY } from '../src/boss/film/shots'
+import { ROWS, SKY_ROWS, fightLong, filmLens, horizonIn, rigOf, sceneFades, sceneRow, sceneShot, south, NORTH_TRY } from '../src/boss/film/shots'
 
 const arrow = [-500, -150, 0] as [number, number, number]
 const boss = [0, -110, 0] as [number, number, number]
@@ -63,7 +63,8 @@ describe('the shot table of the boss scene', () => {
     expect(at.STAGE2 - CUE.STAGE2).toBeLessThan(40)
     for (const k of ['SLAM', 'STAGE2', 'BEAMS3', 'FALL'] as const) {
       const l = filmLens(at[k])!
-      expect(l.row).toBe(SKY_ROWS[k])
+      if (k === 'SLAM' || !fightLong()) expect(l.row).toBe(SKY_ROWS[k])
+      else expect(l.row).toMatch(/^fight-[A-H]\d+$/)
       const h = horizonIn(l)
       expect(h).not.toBeNull()
       expect(h!).toBeGreaterThan(0.1)
