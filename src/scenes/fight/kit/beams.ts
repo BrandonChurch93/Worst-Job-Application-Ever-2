@@ -433,12 +433,14 @@ export const parts: Record<string, PartMaker> = {
       if (v[MID] && v[MID + 5]! > 0.004) ctx.light({ x: v[MID + 1]!, y: v[MID + 2]!, z: v[MID + 3]! + 6, colour: WHITE, power: 3 * dim * Math.min(1, v[MID + 5]!), reach: 1100, shadow: true })
       if (v[HIS]) ctx.light({ x: v[HIS + 1]! + (v[HIS + 4]! - v[HIS + 1]!) * 0.12, y: v[HIS + 2]! + (v[HIS + 5]! - v[HIS + 2]!) * 0.12, z: v[HIS + 3]! + (v[HIS + 8]! - v[HIS + 3]!) * 0.12 + 6, colour: COLD, power: 1.1 * dim * Math.max(0.6, v[HIS + 6]!), reach: 620 })
       // Alone (the machine's beam swallowed), his beam lights what it strikes: a lamp a little before its end, over the floor it runs along.
+      // These two take the cell's share on the lamps as the others do (trial 3 of 11:18 AM MT, December 4: a beam that thins and goes out takes
+      // its light on the room with it, no cut in one frame). Wherever his beam stands alone the share has been 1, so nothing else moves.
       if (v[HIS] && !v[ITS]) {
         const dx = v[HIS + 4]! - v[HIS + 1]!, dy = v[HIS + 5]! - v[HIS + 2]!, dz = v[HIS + 8]! - v[HIS + 3]!
         const k = Math.max(0.5, 1 - 200 / Math.max(1, Math.hypot(dx, dy, dz)))
-        ctx.light({ x: v[HIS + 1]! + dx * k, y: v[HIS + 2]! + dy * k, z: v[HIS + 3]! + dz * k + 30, colour: COLD, power: 2.4, reach: 900 })
+        ctx.light({ x: v[HIS + 1]! + dx * k, y: v[HIS + 2]! + dy * k, z: v[HIS + 3]! + dz * k + 30, colour: COLD, power: 2.4 * dim, reach: 900 })
         // A long beam (bars 52 and 53) also lights what it passes: a lamp at its middle, low over the floor it runs along.
-        if (Math.hypot(dx, dy, dz) > 600) ctx.light({ x: v[HIS + 1]! + dx * 0.5, y: v[HIS + 2]! + dy * 0.5, z: v[HIS + 3]! + dz * 0.5 + 20, colour: COLD, power: 2, reach: 800 })
+        if (Math.hypot(dx, dy, dz) > 600) ctx.light({ x: v[HIS + 1]! + dx * 0.5, y: v[HIS + 2]! + dy * 0.5, z: v[HIS + 3]! + dz * 0.5 + 20, colour: COLD, power: 2 * dim, reach: 800 })
       }
       if (v[ITS]) ctx.light({ x: v[ITS + 1]! + (v[ITS + 4]! - v[ITS + 1]!) * 0.12, y: v[ITS + 2]! + (v[ITS + 5]! - v[ITS + 2]!) * 0.12, z: v[ITS + 3]! + (v[ITS + 8]! - v[ITS + 3]!) * 0.12 + 6, colour: WHITE, power: 1.1 * dim * Math.max(0.6, v[ITS + 6]!), reach: 620 })
       if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 3 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
