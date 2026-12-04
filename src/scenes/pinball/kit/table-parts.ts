@@ -22,7 +22,7 @@
 //   houseDoor(n)              the firehouse's door: { raise, rattle }: shut ON him on houseSlam's own frame, shuddering on each thump, flung up on
 //                             houseKick's own frame, flung up once more at houseDoors; it hangs where the old door hangs at every other time
 //   houseShut(n), houseSince(n)    true from the slam to the kick; seconds since slam, thump 1, thump 2, kick
-//   hqGlassOut(n)                  HQ's panes his way crosses blown out on panesOut: seconds since, then his places on his way out
+//   hqGlassOut(n), hqHole()        HQ's front blown out where he goes through it on panesOut (T80 c): [seconds since]; the hole's place in balls
 //   rampSnap(n)                    the share of its kick the Office drain's ramp stands snapped up at on rampThrow and the three frames after
 //   leafLands()                    the frame the firehouse's leaf lands on him (T70 b: after his strike on the plate), or -1
 //   houseDoors(n)             0 to 1 since the doors banged open (for the steel balls' way out)
@@ -40,7 +40,7 @@ import { block } from '../../../shell/metrics'
 import { words } from '../../../shell/words'
 import type { DrawList, Shape } from '../../../stage/types'
 import { DOORS, anchorId, fixedShapes, movingShapes } from '../../../table/draw'
-import { BALL, FLIP, FLIP_REACH, TIER_Y, floorZ, holdOf, railOf, table } from '../../../table/layout'
+import { BALL, FLIP, FLIP_REACH, MID, TIER_Y, floorZ, holdOf, railOf, table } from '../../../table/layout'
 import type { Machine } from '../../../table/physics'
 import { parts as HARDWARE } from '../../../table/real/hardware'
 import { parts as PLAY } from '../../../table/real/play'
@@ -194,17 +194,16 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
 // when it has run down. The ribs of the sweep lie at another place in every picture (a drum of even ribs would itself stand still).
 // T30 d (he is never lost in it): the sweep is thin, three ribs of glass over 36 degrees behind each wing and each rib lower than the one before it, so
 // that there is no drum, no rim and no flat top: post and arrow are read through it, and the sweep of the wing ahead of him ends short of him.
-export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4 }
+export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6, far: [1, 0.85, 0.7, 0.55], bay: 0.7 }
 /** This kit's own picture switches, each on by default and each off alone (they lie here until wiring gives them a home in ../switches):
  *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
  *  slingJolt: a Street slingshot's plate leaping on a blow (off: the old plate's own small lift); plateShudder: the Student Loans plate he
- *  hqGlassOut: the panes of HQ's front his way crosses blown out with the roof's burst on panesOut (off: HQ's glass stands whole);
  *  rampSnap: the Office drain's ramp snapping up under him on rampThrow (off: the ramp stands still);
  *  runs into on houseSlam shuddering and standing (off: it stands still); wingsTorn: the revolving door's wings on the lens's side of the post torn
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, hqGlassOut: true }
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -216,7 +215,7 @@ const scatter = (n: number): number => { const x = Math.sin(n * 12.9898 + 4.1414
 // THE SWEEP IS NOT DRAWN BETWEEN HIM AND THE LENS (T30 d point 1). Every view of the door looks up the table from the player's end (the door view,
 // the choreography's shot 1.3): a rib of the sweep that stands before him as seen from there is left out. The four sharp wings are the old door's own
 // and always stand. `before` and `beside` are balls: how far a rib may stand toward the lens of his middle, and beside it, and still be drawn.
-export const CLEAR = { from: [0, 1] as [number, number], before: -0.3, beside: 0.75, at: [0.3, 0.62], front: 'shot5.4', along: [0.2, 0.32, 0.44, 0.56, 0.66], over: 0.6 }
+export const CLEAR = { from: [0, 1] as [number, number], before: -0.3, beside: 0.75, at: [0.3, 0.62], front: 'shot5.4', along: [0.2, 0.32, 0.44, 0.56, 0.66], over: 0.52 }
 // T65 a (4:22 AM): the door view of shot 1.3 is FROM ABOVE (T30 g, T53 f): nothing of the door stands between him and that lens, so before the
 // front view of the win (the name `front`) a rib is left out only where it would lie over his own glass (within `over` balls of his middle at one
 // of the places `along` it): the sweep then fans evenly behind all four wings, the wing he pushes ahead of him and the wing at his back both seen.
@@ -271,7 +270,7 @@ const wingOf = (glass: THREE.BufferGeometry, k: number): THREE.BufferGeometry =>
   g.boundingBox = glass.boundingBox
   return g
 }
-interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[] }
+interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[] }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[] }
 const WING_MID = [(OLD_DOOR.post + 4 + OLD_DOOR.reach) / 2, OLD_DOOR.foot + OLD_DOOR.tall / 2]
 const rip = { q: new THREE.Quaternion(), z: new THREE.Vector3(0, 0, 1), axis: new THREE.Vector3(), mid: new THREE.Vector3() }
 const whirling = new WeakMap<THREE.Object3D, Whirling>()
@@ -286,14 +285,33 @@ const whirl: PartMaker = {
     for (let k = 0; k < 4; k++) {
       const wing = wingOf(glass.geometry, k)
       made.push(wing)
-      for (let j = 1; j < WHIRL.ribs; j++) {
-        const rib = new THREE.Mesh(wing, glass.material)
+      // A rib is no brighter than the sharp wing it trails (pin_s01, 5:12 AM: the fans stood brighter than his arrow): the wing's own glass, its
+      // colour at `dim` of the wing's.
+      const pale = wing.clone()
+      const tint = pale.getAttribute('color') as THREE.BufferAttribute | undefined
+      if (tint) for (let i = 0; i < tint.array.length; i++) (tint.array as Float32Array)[i] = tint.array[i]! * WHIRL.dim
+      made.push(pale)
+      // Rib 0 is the wing itself once more, at its own place and in its own colour, a little thicker across its glass while the door whirls
+      // (`bold`; pin_s01, 5:34 AM: the lone sharp wing ahead of him was not found between him and the next fan). None at rest.
+      for (let j = 0; j < WHIRL.ribs; j++) {
+        const rib = new THREE.Mesh(j === 0 ? wing : pale, glass.material)
+        // (5:46 AM, seen: the brightest things of the whirling door were the two sharp wings AWAY from him, the page's glass with its bright edge.
+        // While it whirls the wings of his bay keep their colour and stand bolder; a wing away from him is drawn in its own glass at a share
+        // `far` of its colour, the lower the faster the door turns, and at its own thickness. At rest the old glass of four, untouched.)
+        const tones = j !== 0 ? undefined : WHIRL.far.map((level) => {
+          if (level >= 1) return wing
+          const g = wing.clone()
+          const c = g.getAttribute('color') as THREE.BufferAttribute | undefined
+          if (c) for (let i = 0; i < c.array.length; i++) (c.array as Float32Array)[i] = c.array[i]! * level
+          made.push(g)
+          return g
+        })
         rib.name = `${WHIRL.part}.rib.${k}.${j}`
         rib.renderOrder = glass.renderOrder
         rib.receiveShadow = glass.receiveShadow
         rib.userData = { ...glass.userData }
         rotor.add(rib)
-        ribs.push({ wing: k, j, mesh: rib })
+        ribs.push({ wing: k, j, mesh: rib, tones })
       }
     }
     // Each wing once more, alone (hidden until a wing is torn away: then the old glass of four is not drawn and each wing is drawn by itself).
@@ -348,6 +366,17 @@ const whirl: PartMaker = {
     const share = smear / WHIRL.full
     const count = Math.max(1, Math.min(WHIRL.ribs, Math.ceil(share * WHIRL.ribs)))
     for (const rib of w.ribs) {
+      if (rib.j === 0) {
+        // A wing of his bay: it passes within `bay` balls of his middle (the part's own frame: x as the page's, y against the page's).
+        const a = w.rotor.rotation.z + rib.wing * QUARTER
+        const near = CLEAR.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < WHIRL.bay)
+        const across = near ? 1 + (WHIRL.bold - 1) * Math.min(1, share) : 1
+        const tones = rib.tones ?? []
+        rib.mesh.geometry = (near ? tones[0] : tones[Math.round(Math.min(1, share) * (tones.length - 1))]) ?? rib.mesh.geometry
+        rib.mesh.scale.set(rib.wing % 2 === 0 ? 1 : across, rib.wing % 2 === 0 ? across : 1, 1)
+        rib.mesh.visible = smear > WHIRL.least && torn < 0 && (wings[rib.wing] ?? -1) < 0
+        continue
+      }
       // Each rib lies where the wing was a little earlier: behind it, against the turn.
       const back = ((rib.j + u * share) * smear) / count
       rib.mesh.rotation.z = back
@@ -370,7 +399,7 @@ const whirl: PartMaker = {
     }
     // The wings torn away: the old glass of four gives way to each wing alone, a held one on the post as it stood, a torn one in flight.
     const any = wings.slice(0, 4).some((t) => t >= 0)
-    w.glass.visible = !any
+    w.glass.visible = !any && !(smear > WHIRL.least && torn < 0)
     w.loose.forEach((holder, k) => {
       holder.visible = any
       if (!any) return
@@ -417,63 +446,214 @@ export const hqLeaves = (n: number): number => {
   const swung = clamp(BLOWN.first + ((1 - BLOWN.first) * f) / (BLOWN.frames - 1))
   return BLOWN.open * swung + (swung >= 1 ? BLOWN.over * Math.exp(-BLOWN.die * s) * Math.cos(BLOWN.beat * (s - (BLOWN.frames - 1) / take.fps)) : 0)
 }
-// HQ'S TOP GLASS BLOWN OUT (T75 h, 4:45 AM; switch hqGlassOut). The roof's burst throws him out THROUGH THE TOP OF HQ'S FRONT. From the take's name
-// `name` every pane of HQ's glass that his glass crosses on his way out is gone (the panes the old model laid one by one; no pane is named and no
-// floor is typed: they are found from his places on the `frames` frames from the name, read every half frame, a pane going where it comes within
-// `reach` balls of his middle). The steel between the panes stays. The shards, the burst's light and the dust are the effects'. A cell whose ball
-// is a stand-in of its own hands his places in (drawTable's last word: { glass: [seconds since the name, x, y, height, x, y, height ...] }, balls).
-// (The scene's switch is wiring's breakHqPanes and the name wiring's panesOut, on the roof's burst; the kit's own switch stands beside it.)
-export const GLASS_OUT = { name: 'panesOut', frames: 4, reach: 0.56 }
-/** HQ's panes blown out: seconds since the name, then his middle (x, y down the table, height, in balls) on each half frame of his way out; absent before it. */
+// HQ'S FRONT BLOWN OUT WHERE HE GOES THROUGH IT (T80 c, T85 d; pin_take_5's measure, 4:58 AM). The roof's burst throws him out through the MIDDLE
+// of HQ's front, over the three lowest of its four glass floors; he is a ball across and a bay is a third of a ball, so he does not fit between
+// the mullions. From the take's name `name` (wiring's panesOut, on the roof's burst) behind the scene's switch breakHqPanes (ONE switch, the
+// director's word: the effects' shards read the same one) there GO, and are seen to go: the panes of the `bays` bays about the middle on the
+// lowest `floors` glass floors, the three mullions between the two that stand, the two floor rails and the slim transoms between them there, and
+// the lit sills of those panes. Nothing else of the front; the top floor's panes stand. The steel that goes is FLUNG OUTWARD AHEAD OF HIM, each
+// length alone (`flung`: balls a second across, outward and up, and turns; `lead` frames of flight on the name's own frame; `drag` and `fall`
+// slow and drop it; it lies where it lands). The shards, the burst's light and the dust are the effects'. The old HQ is not touched: the hole is
+// cut in this part's own copies of its meshes, by the old model's own numbers (`bay`, `inset`, `under`, `of`: src/table/real/models/corporate/hq.ts).
+// A cell whose ball is a stand-in of its own hands the moment in: drawTable's last word { glass: [seconds since the name] }.
+export const GLASS_OUT = {
+  name: 'panesOut', else: 'windowsRoof', bays: 4, floors: 3, of: 4, bay: 31, inset: 6, under: 6, glass: 2, rail: 3.2, lead: 1, drag: 8, fall: 60,
+  // The three mullions (left, middle, right), then the lower and the upper rail.
+  flung: [[-9, 30, 5, 1.5], [7, 34, 9, 2.5], [11, 28, 3, 1.5], [-12, 25, 1, 1], [13, 31, 7, 2]] as [number, number, number, number][]
+}
+/** HQ's front blown out: [seconds since the name]; absent before it and with the switch off. */
+// The name it goes on: the take's `name`; a take that has no such name yet gives the roof's own burst (`else`), the frame ruling T75 h sets it on.
+const glassOutOn = (): string | null => (has(GLASS_OUT.name) ? GLASS_OUT.name : has(GLASS_OUT.else) ? GLASS_OUT.else : null)
 export const hqGlassOut = (n: number): number[] | undefined => {
-  if (!KIT_SWITCH.hqGlassOut || !SWITCH.breakHqPanes || !has(GLASS_OUT.name) || n < at(GLASS_OUT.name)) return undefined
-  const out = [secondsSince(GLASS_OUT.name, n)]
-  for (let k = 0; k <= GLASS_OUT.frames * 2; k++) { const b = ballAt(at(GLASS_OUT.name) + k / 2); out.push(b.x, b.y, b.z) }
-  return out
+  const name = SWITCH.breakHqPanes ? glassOutOn() : null
+  return name === null || n < at(name) ? undefined : [secondsSince(name, n)]
+}
+/** The hole in HQ's front, in balls as the layout gives places: its middle across, the front it lies in, its width, and its foot and top over Corporate's floor. */
+export const hqHole = (): { x: number; y: number; wide: number; foot: number; top: number } => {
+  const m = table.models.find((x) => x.id === 'corporate.hq')!
+  const cols = Math.round((m.box[2] * BALL - 2 * GLASS_OUT.inset) / GLASS_OUT.bay)
+  const foot = DOORS.plate + DOORS.plateH
+  const floor = (m.h - GLASS_OUT.under / BALL - foot) / GLASS_OUT.of
+  return { x: m.box[0] + m.box[2] / 2, y: m.box[1] + m.box[3], wide: (GLASS_OUT.bays * (m.box[2] - (2 * GLASS_OUT.inset) / BALL)) / cols, foot, top: foot + GLASS_OUT.floors * floor }
 }
 const oldHq = CORPORATE[BLOWN.old]!
-const paneOf = (o: THREE.Object3D): THREE.Mesh | undefined => o.children.find((c) => c.name.startsWith('hq.glass.')) as THREE.Mesh | undefined
 const UP_Z = new THREE.Vector3(0, 0, 1)
+interface Holed { mesh: THREE.Mesh; whole: Float32Array; holed: Float32Array }
+interface Flung { o: THREE.Object3D; c: THREE.Vector3; v: [number, number, number, number]; upright: boolean }
+const blownOut = new WeakMap<THREE.Object3D, { cut: Holed[]; flung: Flung[]; out: boolean; floor: number; made: THREE.BufferGeometry[] }>()
 const blown: PartMaker = {
-  key: (s, ctx) => { const k = oldHq.key(s, ctx); return k ? `blown-1|${k}` : k },
+  key: (s, ctx) => { const k = oldHq.key(s, ctx); return k ? `blown-2|${k}` : k },
   make(s, ctx) {
     const o = oldHq.make(s, ctx)
-    // The glass is this part's own copy, so a pane taken out here is taken out of nothing else.
-    const pane = paneOf(o)
-    if (pane) {
-      pane.geometry = pane.geometry.clone()
-      pane.userData.whole = (pane.geometry.getAttribute('position').array as Float32Array).slice()
-      pane.userData.out = ''
+    const z = zoneOf(s)
+    const m = table.models.find((x) => x.id === 'corporate.hq')!
+    const p0 = localBalls(z, m.box[0], m.box[1])
+    const p1 = localBalls(z, m.box[0] + m.box[2], m.box[1] + m.box[3])
+    const cx = (p0[0] + p1[0]) / 2
+    const half = Math.abs(p1[0] - p0[0]) / 2 - GLASS_OUT.inset
+    const cols = Math.round((2 * half) / GLASS_OUT.bay)
+    const bay = (2 * half) / cols
+    // The front glass stands `glass` pixels inside the model's front; the outside is toward the lesser y of the part's frame.
+    const yG = p1[1] + GLASS_OUT.glass
+    const zA = p0[2] + (DOORS.plate + DOORS.plateH) * BALL
+    const zR = p0[2] + m.h * BALL - GLASS_OUT.under
+    const fh = (zR - zA) / GLASS_OUT.of
+    const zB = zA + GLASS_OUT.floors * fh
+    const xa = cx - (GLASS_OUT.bays / 2) * bay
+    const xb = cx + (GLASS_OUT.bays / 2) * bay
+    const xL = cx - half
+    const xR = cx + half
+    const made: THREE.BufferGeometry[] = []
+    const cut: Holed[] = []
+    const flung: Flung[] = []
+    const meshOfName = (name: string): THREE.Mesh | undefined => o.children.find((c) => c.name.startsWith(name)) as THREE.Mesh | undefined
+    type Box = [number, number, number, number, number, number]
+    // This part's own copy of a mesh's metal, one triangle after another, with room for `more` triangles laid after it.
+    const own = (mesh: THREE.Mesh, more: number): { pos: Float32Array; count: number } => {
+      const from = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry
+      const g = new THREE.BufferGeometry()
+      const count = from.getAttribute('position').count
+      for (const name of Object.keys(from.attributes)) {
+        const a = from.getAttribute(name) as THREE.BufferAttribute
+        const arr = new Float32Array((count + more * 3) * a.itemSize)
+        arr.set(a.array as Float32Array)
+        g.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize))
+      }
+      g.boundingSphere = from.boundingSphere?.clone() ?? null
+      g.boundingBox = from.boundingBox?.clone() ?? null
+      mesh.geometry = g
+      made.push(g)
+      return { pos: g.getAttribute('position').array as Float32Array, count }
     }
+    const trisIn = (pos: Float32Array, count: number, b: Box): number[] => {
+      const hit: number[] = []
+      for (let t = 0; t + 2 < count; t += 3) {
+        let all = true
+        for (let i = t; i < t + 3 && all; i++) all = pos[i * 3]! >= b[0] && pos[i * 3]! <= b[1] && pos[i * 3 + 1]! >= b[2] && pos[i * 3 + 1]! <= b[3] && pos[i * 3 + 2]! >= b[4] && pos[i * 3 + 2]! <= b[5]
+        if (all) hit.push(t)
+      }
+      return hit
+    }
+    const collapse = (pos: Float32Array, t: number): void => { for (let i = t + 1; i < t + 3; i++) for (let a = 0; a < 3; a++) pos[i * 3 + a] = pos[t * 3 + a]! }
+    // A length of steel that goes, as a thing of its own: the triangles `tris` of a mesh, each place bent by `bend`, about their middle `c`.
+    const piece = (mesh: THREE.Mesh, tris: number[], bend: (x: number, y: number, z: number) => [number, number, number], c: [number, number, number], upright: boolean): void => {
+      const g = new THREE.BufferGeometry()
+      for (const name of Object.keys(mesh.geometry.attributes)) {
+        const a = mesh.geometry.getAttribute(name) as THREE.BufferAttribute
+        const arr = new Float32Array(tris.length * 3 * a.itemSize)
+        tris.forEach((t, k) => arr.set((a.array as Float32Array).subarray(t * a.itemSize, (t + 3) * a.itemSize), k * 3 * a.itemSize))
+        g.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize))
+      }
+      const pos = g.getAttribute('position').array as Float32Array
+      for (let i = 0; i < pos.length; i += 3) { const q = bend(pos[i]!, pos[i + 1]!, pos[i + 2]!); pos[i] = q[0] - c[0]; pos[i + 1] = q[1] - c[1]; pos[i + 2] = q[2] - c[2] }
+      g.computeBoundingSphere()
+      made.push(g)
+      const bar = new THREE.Mesh(g, mesh.material)
+      bar.name = `hq.flung.${flung.length}`
+      bar.castShadow = true
+      bar.receiveShadow = true
+      bar.userData = { ...mesh.userData }
+      bar.visible = false
+      o.add(bar)
+      flung.push({ o: bar, c: new THREE.Vector3(...c), v: GLASS_OUT.flung[flung.length] ?? [0, 20, 0, 1], upright })
+    }
+    // A long bar across the whole front (a rail, a transom): the triangles `tris` stay as its left length, and are laid once more as its right.
+    const split = (mesh: THREE.Mesh, whole: Float32Array, holed: Float32Array, count: number, tris: number[], used: number): number => {
+      for (const t of tris) {
+        for (const name of Object.keys(mesh.geometry.attributes)) {
+          const a = mesh.geometry.getAttribute(name) as THREE.BufferAttribute
+          const arr = name === 'position' ? holed : (a.array as Float32Array)
+          arr.copyWithin((count + used * 3) * a.itemSize, t * a.itemSize, (t + 3) * a.itemSize)
+        }
+        for (let i = 0; i < 3; i++) {
+          holed[(t + i) * 3] = Math.min(holed[(t + i) * 3]!, xa)
+          holed[(count + used * 3 + i) * 3] = Math.max(holed[(count + used * 3 + i) * 3]!, xb)
+          // Whole, the second laying is nothing: its three corners in one place.
+          for (let a = 0; a < 3; a++) whole[(count + used * 3 + i) * 3 + a] = whole[t * 3 + a]!
+        }
+        used++
+      }
+      return used
+    }
+    const across: Box = [xL - 0.3, xR + 0.3, 0, 0, 0, 0]
+    // The glass and the lit sills: each pane and each sill of the hole is nothing.
+    for (const [name, box] of [['hq.glass.', [xa - 0.5, xb + 0.5, yG - 0.5, yG + 0.5, zA - 0.5, zB + 0.5]], ['hq.glow.', [xa - 0.5, xb + 0.5, yG - 3, yG + 0.2, zA + 3, zB - 1]]] as [string, Box][]) {
+      const mesh = meshOfName(name)
+      if (!mesh) continue
+      const { pos, count } = own(mesh, 0)
+      const whole = pos.slice()
+      for (const t of trisIn(pos, count, box)) collapse(pos, t)
+      cut.push({ mesh, whole, holed: pos.slice() })
+      pos.set(whole)
+    }
+    // The steel: three mullions cut off under the rail of the highest floor that stands, two rails cut to the two mullions that stand.
+    const solid = meshOfName('hq.solid.')
+    if (solid) {
+      const before = solid.geometry.index ? solid.geometry.toNonIndexed() : solid.geometry
+      const first = before.getAttribute('position').array as Float32Array
+      const n0 = before.getAttribute('position').count
+      const rails = [1, 2].map((j) => trisIn(first, n0, [across[0], across[1], yG - 3.9, yG + 0.8, zA + j * fh - GLASS_OUT.rail - 0.2, zA + j * fh + GLASS_OUT.rail + 0.2]))
+      const { pos, count } = own(solid, rails[0]!.length + rails[1]!.length)
+      const whole = pos.slice()
+      const stub = zB - GLASS_OUT.rail
+      for (const k of [-1, 0, 1]) {
+        const tris = trisIn(pos, count, [cx + k * bay - 2.4, cx + k * bay + 2.4, yG - 6.3, yG + 0.8, zA - 0.3, zR + 0.3])
+        piece(solid, tris, (x, y, zz) => [x, y, Math.min(zz, stub)], [cx + k * bay, yG - 2.7, (zA + stub) / 2], true)
+        for (const t of tris) for (let i = t; i < t + 3; i++) pos[i * 3 + 2] = Math.max(pos[i * 3 + 2]!, stub)
+      }
+      let used = 0
+      rails.forEach((tris, j) => {
+        piece(solid, tris, (x, y, zz) => [Math.max(xa, Math.min(xb, x)), y, zz], [cx, yG - 1.5, zA + (j + 1) * fh], false)
+        used = split(solid, whole, pos, count, tris, used)
+      })
+      cut.push({ mesh: solid, whole, holed: pos.slice() })
+      pos.set(whole)
+    }
+    // The slim transoms between the rails, cut the same way; they are too slight to be seen flying and go with the glass.
+    const frame = meshOfName('hq.frame.')
+    if (frame) {
+      const before = frame.geometry.index ? frame.geometry.toNonIndexed() : frame.geometry
+      const first = before.getAttribute('position').array as Float32Array
+      const tris = Array.from({ length: GLASS_OUT.floors }, (_, j) => trisIn(first, before.getAttribute('position').count, [across[0], across[1], yG - 1.7, yG + 0.7, zA + (j + 0.5) * fh - 0.9, zA + (j + 0.5) * fh + 0.9])).flat()
+      const { pos, count } = own(frame, tris.length)
+      const whole = pos.slice()
+      split(frame, whole, pos, count, tris, 0)
+      cut.push({ mesh: frame, whole, holed: pos.slice() })
+      pos.set(whole)
+    }
+    blownOut.set(o, { cut, flung, out: false, floor: p0[2], made })
     return o
   },
   pose(o, s, ctx) {
     oldHq.pose?.(o, s, ctx)
-    const [open = 0, since = -1, ...way] = s.v ?? []
-    const pane = paneOf(o)
-    const want = since >= 0 ? way.join(',') : ''
-    if (pane && pane.userData.out !== want) {
-      const pos = pane.geometry.getAttribute('position') as THREE.BufferAttribute
-      ;(pos.array as Float32Array).set(pane.userData.whole as Float32Array)
-      if (want) {
-        const z = zoneOf(s)
-        const mids: [number, number, number][] = []
-        for (let i = 0; i + 2 < way.length; i += 3) mids.push(localBalls(z, way[i]!, way[i + 1]!, way[i + 2]!))
-        const index = pane.geometry.getIndex()
-        const count = index ? index.count : pos.count
-        const reach = GLASS_OUT.reach * BALL
-        for (let t = 0; t + 2 < count; t += 3) {
-          const v = [0, 1, 2].map((j) => (index ? index.getX(t + j) : t + j))
-          const lo = [Infinity, Infinity, Infinity]
-          const hi = [-Infinity, -Infinity, -Infinity]
-          for (const i of v) [pos.getX(i), pos.getY(i), pos.getZ(i)].forEach((c, a) => { lo[a] = Math.min(lo[a]!, c); hi[a] = Math.max(hi[a]!, c) })
-          // A pane goes where his glass comes to it: the nearest point of the pane's own box to his middle within his reach.
-          if (!mids.some((m) => Math.hypot(...m.map((c, a) => c - Math.max(lo[a]!, Math.min(hi[a]!, c)))) < reach)) continue
-          for (const i of v) pos.setXYZ(i, pos.getX(v[0]!), pos.getY(v[0]!), pos.getZ(v[0]!))
+    const [open = 0, since = -1] = s.v ?? []
+    const w = blownOut.get(o)
+    if (w) {
+      const out = since >= 0
+      if (w.out !== out) {
+        for (const c of w.cut) {
+          const a = c.mesh.geometry.getAttribute('position') as THREE.BufferAttribute
+          ;(a.array as Float32Array).set(out ? c.holed : c.whole)
+          a.needsUpdate = true
         }
+        w.out = out
       }
-      pos.needsUpdate = true
-      pane.userData.out = want
+      for (const f of w.flung) {
+        f.o.visible = out
+        if (!out) continue
+        // Flung outward (toward the lesser y of the part's frame) ahead of him, slowed by the air, dropped by its weight; it lies where it lands.
+        const [vx, vy, vz, turns] = f.v
+        const g = GLASS_OUT.fall * BALL
+        const up = vz * BALL
+        const drop = f.c.z - (w.floor + 3)
+        const lands = (up + Math.sqrt(up * up + 2 * g * drop)) / g
+        const t = Math.min(since + GLASS_OUT.lead / take.fps, lands)
+        const gone = (1 - Math.exp(-GLASS_OUT.drag * t)) / GLASS_OUT.drag
+        f.o.position.set(f.c.x + vx * BALL * gone, f.c.y - vy * BALL * gone, f.c.z + up * t - 0.5 * g * t * t)
+        const u = t / lands
+        // An upright length tumbles forward and lies along its flight; a level one rolls and lies as it flew.
+        f.o.rotation.set(f.upright ? -(Math.PI / 2) * (1 + 2 * Math.floor(turns)) * u : Math.PI * 2 * Math.floor(turns) * u, 0, (f.upright ? 0.5 : 0.9) * Math.sign(vx) * u * turns)
+      }
     }
     const M = new THREE.Matrix4()
     const P = new THREE.Vector3()
@@ -492,7 +672,10 @@ const blown: PartMaker = {
       leaves.instanceMatrix.needsUpdate = true
     }
   },
-  drop: (o) => oldHq.drop?.(o)
+  drop(o) {
+    for (const g of blownOut.get(o)?.made ?? []) g.dispose()
+    oldHq.drop?.(o)
+  }
 }
 /** The makers of this kit's parts of the scene (found by the scene's page by their place). */
 const PARTS: Record<string, PartMaker> = { [WHIRL.part]: whirl, [BLOWN.part]: blown }
@@ -614,7 +797,7 @@ export const HOUSE = {
   // skewed on him and how much more on a blow's own frame.
   // T70 b (4:38 AM): STRUCK, THEN PINNED. On `lands` he strikes the plate and nothing else lands; the leaf lands `after` frames later (seen falling
   // half way two frames after the strike, on his crown three after), or on the take's own name `leaf` once the take has one.
-  lands: 'houseSlam', leaf: 'leafLand', after: 3, out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.15, jolt: 1.3, deeper: 0.12, sway: 0.2, quiver: 2.6,
+  lands: 'houseSlam', leaf: 'leafLand', cue: 'houseLeaf', after: 3, out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.15, jolt: 1.3, deeper: 0.12, sway: 0.2, quiver: 2.6,
   // (T72 e, 4:42 AM: ASKEW ON HIM FROM ITS LANDING, one corner down on his crown: a level leaf read as a lintel above his glass. The skew it had
   // only on its last blow is its skew from the landing, a little deeper after each blow.)
   // Seconds it stands flung up after the kick before it comes down to where it hangs, and the seconds that takes (the old door's own).
@@ -632,6 +815,11 @@ const HANGS = oldHouseDoor([]).raise
 const HOUSE_AT = table.models.find((m) => m.id === 'street.firehouse')!
 const LEAF = {
   slot: FIREHOUSE_DECK.wall + OLD_LEAF.depth, reach: OLD_LEAF.depth - 0.5, grace: 4, thick: 2.2, seat: 0.45 * BALL,
+  // T88 D 1, T91 E (5:33 AM): THE LEAF LIES ON HIM, IN FRONT OF HIS GLASS. Held `seat` behind his middle and inside the wall's face, its foot stood
+  // behind his glass from every lens in front. Below the stone head the mouth is open air: the leaf LEANS OUT of it, its head in its slot under the
+  // head (`under` pixels below the head's own line), its foot on his crown `ahead` pixels in front of his middle, as far out as `far`. No rail, no
+  // new part: what the lens sees along its foot is the leaf's own underside.
+  ahead: 0.28 * BALL, far: 1.3 * BALL, under: 0.5,
   y: HOUSE_AT.box[1] + HOUSE_AT.box[3] - (FIREHOUSE_DECK.wall + OLD_LEAF.depth) / BALL,
   x0: HOUSE_AT.bay?.[0] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2] * 0.46, x1: HOUSE_AT.bay?.[1] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2]
 }
@@ -643,7 +831,7 @@ export const leafOnHim = (n: number): { raise: number; lean: number } => {
   const r = BALL / 2
   if (b.x < LEAF.x0 - 0.5 || b.x > LEAF.x1 + 0.5) return { raise: 0, lean: 0 }
   const d = (b.y - LEAF.y) * BALL
-  const lean = Math.max(0, Math.min(LEAF.reach, d - LEAF.seat))
+  const lean = KIT_SWITCH.leafLeansOut ? Math.max(0, Math.min(LEAF.far, d + LEAF.ahead)) : Math.max(0, Math.min(LEAF.reach, d - LEAF.seat))
   const near = d >= 0 ? d - lean : Math.max(0, -d - LEAF.thick)
   // (`grace` pixels: brought forward to the mouth he stands a hair's breadth clear of the leaned foot, and the leaf is still on his back there, not past him.)
   if (near >= r + LEAF.grace) return { raise: 0, lean: 0 }
@@ -652,7 +840,7 @@ export const leafOnHim = (n: number): { raise: number; lean: number } => {
 /** The firehouse's door on a frame: how far it is raised (0 shut on the sill, 1 its whole travel up; it hangs at the old door's rest), its rattle
  *  0 to 1, radians it lies skewed, pixels its foot leans forward. */
 /** The frame the firehouse's leaf lands on him (for the light that comes up with it and the flash where its foot meets his crown), or -1. */
-export const leafLands = (): number => (has(HOUSE.leaf) ? at(HOUSE.leaf) : has(HOUSE.lands) ? at(HOUSE.lands) + HOUSE.after : -1)
+export const leafLands = (): number => (has(HOUSE.leaf) ? at(HOUSE.leaf) : has(HOUSE.cue) ? at(HOUSE.cue) : has(HOUSE.lands) ? at(HOUSE.lands) + HOUSE.after : -1)
 export const houseDoor = (n: number): { raise: number; rattle: number; skew: number; lean: number } => {
   const H = HOUSE
   let raise = HANGS
@@ -752,6 +940,26 @@ const house: PartMaker = {
     w.leaf.rotation.y = skew
     // The leaf buckles INWARD, into the bay, as it hammers: its middle sections most. Its foot leans forward on its seal, its head staying in the
     // slot. NOTHING PASSES THROUGH A SOLID: no section ever stands forward of the front wall's own face (`LEAF.reach` pixels in front of the leaf).
+    w.leaf.rotation.x = 0
+    w.leaf.scale.z = 1
+    w.more.forEach((section) => { section.scale.z = 1 })
+    if (lean > LEAF.reach) {
+      // LEANING OUT OF THE MOUTH (T91 E): one straight leaf from its slot under the stone head to its foot on him. Its sections lie along that
+      // line from the foot up; the one that meets the slot is cut to end there, and none stands past it: nothing of it is inside the stone.
+      const foot = raise * OLD_LEAF.travel
+      const drop = Math.max(0, MOUTH.h - LEAF.under - foot)
+      const long = Math.hypot(lean, drop)
+      w.leaf.position.y = w.y - lean
+      w.leaf.rotation.x = -Math.atan2(lean, drop)
+      w.leaf.scale.z = Math.min(1, long / OLD_LEAF.h)
+      w.more.forEach((section, j) => {
+        const from = (j + 1) * OLD_LEAF.h
+        section.position.y = bow * ((HOUSE.shares[j + 1] ?? 0) - (HOUSE.shares[0] ?? 0)) * 0.3
+        section.visible = from < long - 0.5
+        section.scale.z = Math.min(1, Math.max(0.02, (long - from) / OLD_LEAF.h))
+      })
+      return
+    }
     const out = (j: number): number => Math.min(LEAF.reach, lean * (1 - j / (HOUSE.sections - 1)) - bow * (HOUSE.shares[j] ?? 0))
     w.leaf.position.y = w.y - out(0)
     w.more.forEach((section, j) => { section.position.y = out(0) - out(j + 1) })
@@ -1058,7 +1266,7 @@ export const partsAt = (n: number): PartsAt => {
 // place, lift and turn; the numbers of its SIGN are the page's, which does not hand them out), for the models named in `of`: EVERY model the
 // page signs (T84 b: the firehouse, the bank, the police, Mom's, the coffee machine, HQ, the beach). It is the look at rest: behind no switch,
 // the same on every frame. A sign may lie between a lens and him: the view moves, never the sign (T84 c).
-export const SIGNS = { of: table.models.filter((m) => m.sign).map((m) => m.id), turn: 0.5235987755982988, cos: 0.8660254037844387, sin: 0.5, inset: 8, lift: 6, back: ['corporate.beach'], px: 32 }
+export const SIGNS = { of: table.models.filter((m) => m.sign).map((m) => m.id), turn: 0.5235987755982988, cos: 0.8660254037844387, sin: 0.5, inset: 8, lift: 6, back: ['corporate.beach'], px: 32, plate: 'copy:step3.table.buildings.hq', platePx: 30 }
 let signsMade: Shape[] | null = null
 /** The page's sign shapes of the models this kit lists (every signed model of the table), as the page stands them. */
 export const signShapes = (): Shape[] => {
@@ -1075,6 +1283,13 @@ export const signShapes = (): Shape[] => {
     const z = (floorZ(m.tier) + (m.base ?? 0) + m.h) * BALL + SIGNS.lift + (b.height / 2) * SIGNS.sin
     signsMade.push({ id: `sign.${m.id}`, part: m.part, kind: 'text', x: (m.box[0] + (m.signAt ? m.signAt[0] : m.box[2] / 2)) * BALL - b.width / 2, y: foot - (b.height / 2) * SIGNS.cos - b.height / 2, w: b.width, h: b.height, z0: z, z1: z, tone: 'ink', words: m.sign, type, turnX: SIGNS.turn })
   }
+  // HQ's name once more on the plate over its doors, as the page lays it there on every frame (T85 d): upright, the page's own type.
+  try {
+    const type = { font: 'inter-600', px: SIGNS.platePx, align: 'centre' as const }
+    const b = block(type.font, words(SIGNS.plate, ''), type.px)
+    const z = (floorZ(0) + DOORS.plate + DOORS.plateH / 2) * BALL
+    signsMade.push({ id: 'sign.corporate.hq.plate', part: 'model-hq', kind: 'text', x: MID * BALL - b.width / 2, y: (TIER_Y[0]! + DOORS.y + 0.1) * BALL + 1 - b.height / 2, w: b.width, h: b.height, z0: z, z1: z, tone: 'ink', words: SIGNS.plate, type, turnX: Math.PI / 2 })
+  } catch { signsMade = null; return [] }
   return signsMade
 }
 
