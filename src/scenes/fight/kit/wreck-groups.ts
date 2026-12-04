@@ -28,6 +28,8 @@ export interface GroupsMake {
   turn?: ((root: THREE.Object3D) => unknown) | null
   // The body's own number for the room light on broken pieces (the dusk), read by each group's pieces as by the body's.
   pieceDim?: { value: number } | null
+  // A puff that is no group's, whatever frame it is made on: the body keeps it. Asked of each puff by its place and size (aAt) and its life (aLife).
+  loose?: ((at: THREE.BufferAttribute, life: THREE.BufferAttribute, i: number) => boolean) | null
 }
 export interface GroupsPose { upright: number; faded: Readonly<Record<string, number>> | null; slabs: readonly THREE.Matrix4[] | null }
 export interface GroupBodies {
@@ -86,11 +88,11 @@ const isMany = (o: THREE.Object3D): o is THREE.InstancedMesh => (o as THREE.Inst
 const isDrawn = (o: THREE.Object3D): o is THREE.Mesh => (o as THREE.Mesh).isMesh === true && !isMany(o)
 
 // Whose each triangle of a drawing is (its first corner's), or each puff of a mesh of puffs.
-function whoseOf(g: THREE.BufferGeometry, groups: readonly GroupOf[]): { puffs: boolean; of: Int16Array } {
+function whoseOf(g: THREE.BufferGeometry, groups: readonly GroupOf[], loose?: GroupsMake['loose']): { puffs: boolean; of: Int16Array } {
   const life = g.getAttribute('aLife') as THREE.BufferAttribute | undefined, c = g.getAttribute('aC') as THREE.BufferAttribute | undefined, at = g.getAttribute('aAt') as THREE.BufferAttribute | undefined
   if (at && life && (g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) {
     const of = new Int16Array(life.count)
-    for (let i = 0; i < life.count; i++) of[i] = groupOf(groups, life.getX(i), at.getX(i), at.getY(i))
+    for (let i = 0; i < life.count; i++) of[i] = loose?.(at, life, i) ? -1 : groupOf(groups, life.getX(i), at.getX(i), at.getY(i))
     return { puffs: true, of }
   }
   const index = g.getIndex(), pos = g.getAttribute('position') as THREE.BufferAttribute | undefined
@@ -212,7 +214,7 @@ export function makeGroupBodies(seed: number, kit: Kit, into: THREE.Object3D, ma
       const g = o.geometry
       if (done.has(g)) return
       done.add(g)
-      const whose = whoseOf(g, groups)
+      const whose = whoseOf(g, groups, make.loose)
       if (whose.puffs) {
         const a = g.getAttribute('aLife') as THREE.BufferAttribute, full = Float32Array.from(a.array as ArrayLike<number>), kept = Float32Array.from(full)
         for (let i = 0; i < whose.of.length; i++) if (whose.of[i] === who) tally.puffs++; else kept[i * 4] = NEVER

@@ -552,6 +552,12 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
     try {
       a = part.make(w.shape(0), {} as never)
       const body = a.userData.wreck as WreckBody, g = body.groups!
+      // Without the dust's own switch no puff is marked as its thing's own and no stuff reads such a mark.
+      expect(body.standDust).toEqual([])
+      for (const o of [body.object, ...g.bodies.map((q) => q.object)]) {
+        expect(stuffs(o).some((m) => m.vertexShader.includes('uOwn') || m.vertexShader.includes('aOwn') || !!m.uniforms.uOwn)).toBe(false)
+        o.traverse((x) => expect(!!((x as THREE.Mesh).geometry as THREE.BufferGeometry | undefined)?.getAttribute?.('aOwn')).toBe(false))
+      }
       // The body's own smoke and each group's are written anew, each with a lag of its own; nothing else of the stuff is changed.
       const lagOf = (o: THREE.Object3D): number => { const l = lagsOf(o); expect(l.length).toBeGreaterThan(0); expect(new Set(l).size).toBe(1); return l[0]! }
       for (const o of [body.object, ...g.bodies.map((q) => q.object)]) {
@@ -585,6 +591,144 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
         for (const o of [body.object, ...g.bodies.map((q) => q.object)]) expect(dustIn(o)).toEqual({ aged: 0, spent: -1 })
         expect(all(a)).toEqual(seen.at.get(border + k))
       }
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (a) part.drop?.(a) }
+  })
+
+  // THE DUST OF THE STANDS ON ITS OWN FALLS (Switches53.dust 'falls'): where a pillar breaks, where its top lands, where a pane breaks and where its rest bursts.
+  // And the dust of a pane's rest on the change-over, by a switch of its own (Switches53.glassDust 'bursts').
+  const FALLS = { smoke: 'runs', dust: 'falls', glassDust: 'bursts' } as const, FALLS_ONLY = { smoke: 'runs', dust: 'falls' } as const
+  it('with the dust of the stands on its own falls: wants the smoke on the running frame, and changes no number of any shape', () => {
+    expect(() => wreck53(CLOCK, {}, { dust: 'falls' })).toThrow()
+    expect(() => wreck53(CLOCK, {}, { smoke: 'old', dust: 'falls' })).toThrow()
+    expect(() => wreck53(CLOCK, {}, { smoke: 'runs', glassDust: 'bursts' })).toThrow()
+    expect(() => wreck53(CLOCK, {}, { smoke: 'runs', dust: 'old', glassDust: 'bursts' })).toThrow()
+    const runs = wreck53(CLOCK, {}, { smoke: 'runs' }), old = wreck53(CLOCK, {}, { smoke: 'runs', dust: 'old', glassDust: 'old' }), falls = wreck53(CLOCK, {}, FALLS)
+    const hashShapes = (w: ReturnType<typeof wreck53>): string => { const h = createHash('sha256'); for (let n = 0; n <= first(w.frameOf(BORDER53)) + 330; n += 7) h.update(JSON.stringify(w.shape(n))); return h.digest('hex') }
+    expect(hashShapes(old)).toBe(hashShapes(runs))
+    expect(hashShapes(falls)).toBe(hashShapes(runs))
+    expect(hashShapes(wreck53(CLOCK, {}, FALLS_ONLY))).toBe(hashShapes(runs))
+  })
+  it('with the dust of the stands on its own falls: each such puff is the one body\'s alone, born on its own thing\'s break of the table, and all of it is gone before the border', () => {
+    expect(seen.at.size).toBeGreaterThan(0)
+    const w = wreck53(CLOCK, {}, FALLS), part = w.parts[PART53]!
+    const border = w.frameOf(BORDER53), last = FLOOR53[FLOOR53.length - 1]![1]
+    // The running frame of a frame of the scene (the stand-in clock runs at the old film's rate).
+    const run = (f: number): number => last - (border - f)
+    const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    let a: THREE.Object3D | null = null
+    try {
+      a = part.make(w.shape(0), {} as never)
+      const body = a.userData.wreck as WreckBody, g = body.groups!
+      const cuts = pillarCuts()
+      // THE BIRTHS. A pillar's dust at its break (at the waist) on the frame of its hit; the dust where its top lands (on the floor) as long after it as the old
+      // film has it, and for a top that is down sooner as much sooner; a pane's on its hit, and its rest's on the change-over.
+      const wanted = new Map<string, number[]>()
+      for (const b of LEDGER53) {
+        const on = run(w.frameOf(b.at))
+        if (b.thing === 'pillar') {
+          const c = cuts.find((x) => x.index === b.index)!
+          const quick = TOPS53[b.index] === undefined ? 1 : (c.slide + CUT.fall) / (TOPS53[b.index]! / CLOCK.fps)
+          wanted.set(`pillar.${b.index}`, [on, on + Math.round((c.slide + CUT.fall) * 60) / quick])
+        }
+        if (b.thing === 'pane') wanted.set(`pane.${b.index}`, [on, run(w.frameOf(CHANGE_OVER53))])
+      }
+      expect(wanted.size).toBe(10)
+      // (Pillar 0's top is down 25 frames after its hit. The old film's dust comes on a whole frame, a fifth of a frame before its top touches; played 2.2 times
+      // as fast that is 24.9 frames after the hit, within a tenth of a frame of the touch.)
+      expect(Math.abs(wanted.get('pillar.0')![1]! - wanted.get('pillar.0')![0]! - 25)).toBeLessThan(0.1)
+      // (The old film makes 88 such puffs and leaves 13 of them out where its own arrow is near: 75 are in its wounds.)
+      expect(body.standDust.length).toBe(75)
+      const got = new Map<string, Set<number>>()
+      for (const q of body.standDust) {
+        const k = `${q.thing}.${q.index}`, want = wanted.get(k)
+        expect([k, !!want, q.born !== null]).toEqual([k, true, true])
+        const p = { ...q, born: q.born! }
+        const which = p.thing === 'pillar' ? (p.z > 0 ? 0 : 1) : want!.findIndex((x) => Math.abs(x - p.born) < 1e-6)
+        expect([k, which >= 0]).toEqual([k, true])
+        expect(p.born).toBeCloseTo(want![which]!, 6)
+        got.set(k, (got.get(k) ?? new Set()).add(which))
+        // None is born before its thing breaks, and each has died (it lives 96 old frames) before the border.
+        expect(p.born).toBeGreaterThanOrEqual(want![0]!)
+        expect(p.born + 96).toBeLessThan(run(border))
+      }
+      // Every thing of the ledger that breaks has dust of its own; all but the two tops the old arrow lies by have both kinds.
+      expect([...got.keys()].sort()).toEqual([...wanted.keys()].sort())
+      expect([...got].filter(([, v]) => v.size < 2).map(([k]) => k).sort()).toEqual(['pillar.0', 'pillar.7'])
+      // ONE BODY EACH. In the one body each such puff is marked with its birth; in every group's body the same puff is never born.
+      const puffsOf = (o: THREE.Object3D): THREE.InstancedBufferGeometry[] => {
+        const out = new Set<THREE.InstancedBufferGeometry>()
+        o.traverse((x) => { const q = (x as THREE.Mesh).geometry as THREE.InstancedBufferGeometry | undefined; if (q?.isInstancedBufferGeometry && q.getAttribute('aLife') && q.getAttribute('aAt') && q.getAttribute('aWay')) out.add(q) })
+        return [...out]
+      }
+      const keyOf = (q: THREE.InstancedBufferGeometry, i: number): string => { const at = q.getAttribute('aAt') as THREE.BufferAttribute, life = q.getAttribute('aLife') as THREE.BufferAttribute; return [at.getX(i), at.getY(i), at.getZ(i), at.getW(i), life.getY(i), life.getZ(i), life.getW(i)].join(',') }
+      const marked = new Map<string, number>()
+      for (const q of puffsOf(body.object)) {
+        const own = q.getAttribute('aOwn') as THREE.BufferAttribute | undefined, life = q.getAttribute('aLife') as THREE.BufferAttribute
+        expect(!!own).toBe(true)
+        for (let i = 0; i < life.count; i++) {
+          if (own!.getX(i) !== 1) { expect([own!.getX(i), own!.getY(i)]).toEqual([0, 0]); continue }
+          expect(life.getY(i)).toBeLessThan(0.5)
+          expect(marked.has(keyOf(q, i))).toBe(false)
+          marked.set(keyOf(q, i), own!.getY(i))
+          // (Where the old film has it: dead long before the old film's frame of the border, so the walk shows none of it either way.)
+          expect(life.getX(i) + 96).toBeLessThan(last)
+        }
+      }
+      expect(marked.size).toBe(body.standDust.length)
+      expect([...marked.values()].sort((x, y) => x - y).map((x) => x.toFixed(2))).toEqual(body.standDust.map((p) => p.born!).sort((x, y) => x - y).map((x) => Math.fround(x).toFixed(2)))
+      g.bodies.forEach((q, k) => {
+        let found = 0
+        for (const geo of puffsOf(q.object)) {
+          expect(!!geo.getAttribute('aOwn')).toBe(false)
+          const life = geo.getAttribute('aLife') as THREE.BufferAttribute
+          for (let i = 0; i < life.count; i++) if (marked.has(keyOf(geo, i))) { found++; expect([k, life.getX(i) >= 1e9]).toEqual([k, true]) }
+        }
+        expect([k, found]).toEqual([k, marked.size])
+        expect(stuffs(q.object).some((m) => m.vertexShader.includes('uOwn') || !!m.uniforms.uOwn)).toBe(false)
+      })
+      // THE ONE BODY'S DUST READS THE MARK through the fight, and not from the border on: there every puff is the old film's again.
+      const ownsOf = (): number[] => stuffs(body.object).filter((m) => m.uniforms.uOwn).map((m) => m.uniforms.uOwn!.value as number)
+      expect(ownsOf().length).toBeGreaterThan(0)
+      for (const m of stuffs(body.object)) expect(!!m.uniforms.uOwn).toBe(m.vertexShader.includes('uOwn'))
+      for (const at of RUNS_AT) {
+        const n = first(w.frameOf(at))
+        part.pose!(a, w.shape(n), {} as never)
+        expect([at, new Set(ownsOf())]).toEqual([at, new Set([1])])
+        // Everything but the dust's and the smoke's own numbers is the plain wreck's picture on that frame.
+        expect([at, all(a)]).toEqual([at, seen.at.get(n)])
+      }
+      for (const k of WALK) {
+        part.pose!(a, w.shape(first(border) + k), {} as never)
+        expect(new Set(ownsOf())).toEqual(new Set([0]))
+        expect(all(a)).toEqual(seen.at.get(first(border) + k))
+      }
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (a) part.drop?.(a) }
+  })
+  it('with the dust of the stands on its own falls and the dust of a pane\'s rest not asked for: that dust alone never comes before the border, the rest is as with both', () => {
+    const w = wreck53(CLOCK, {}, FALLS_ONLY), part = w.parts[PART53]!
+    const border = w.frameOf(BORDER53), last = FLOOR53[FLOOR53.length - 1]![1]
+    const over = last - (border - w.frameOf(CHANGE_OVER53))
+    const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    let a: THREE.Object3D | null = null
+    try {
+      a = part.make(w.shape(0), {} as never)
+      const body = a.userData.wreck as WreckBody
+      expect(body.standDust.length).toBe(75)
+      // Six puffs have no birth: four of the right pane's rest and two of the left's. No other puff is born on the change-over.
+      const none = body.standDust.filter((p) => p.born === null)
+      expect(none.map((p) => `${p.thing}.${p.index}`).sort()).toEqual(['pane.0', 'pane.0', 'pane.1', 'pane.1', 'pane.1', 'pane.1'])
+      expect(body.standDust.filter((p) => p.born !== null && Math.abs(p.born - over) < 1e-6)).toEqual([])
+      // In the one body's shapes those six are marked with a birth that no running frame reaches; every other mark is a frame before the border.
+      const births: number[] = []
+      body.object.traverse((x) => {
+        const own = ((x as THREE.Mesh).geometry as THREE.BufferGeometry | undefined)?.getAttribute?.('aOwn') as THREE.BufferAttribute | undefined
+        if (own) for (let i = 0; i < own.count; i++) if (own.getX(i) === 1) births.push(own.getY(i))
+      })
+      expect(births.length).toBeGreaterThanOrEqual(75)
+      expect(new Set(births.filter((b) => b >= last)).size).toBe(1)
+      expect(Math.min(...births.filter((b) => b >= last))).toBeGreaterThanOrEqual(1e9)
     } finally { wreckRoomIs(null); setFilmFrame(null); if (a) part.drop?.(a) }
   })
 })

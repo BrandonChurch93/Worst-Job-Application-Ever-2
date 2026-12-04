@@ -49,6 +49,9 @@ export interface WreckBody {
   lowered: readonly { mesh: THREE.InstancedMesh; at: number; drop: number; down: readonly [number, number, number]; from: number; until: number; x: number; y: number; top: number }[]
   // The cracks of light in the floor (CRACK_SETS): hung in the old wounds' own space, so they lean as the floor leans.
   cracks: readonly Cracks[]
+  // The puffs of dust of the old stands that rise on their own thing's break (see WreckMake.standDust; none when the body is made without it): whose each is, the
+  // running frame it is born on (null: it never comes while a running frame is handed in), and its place as the old film has it (from the page's middle, y up).
+  standDust: readonly { thing: 'pillar' | 'pane'; index: number; born: number | null; x: number; y: number; z: number }[]
 }
 
 // What one pane is made of in a set of stands, in the order stands.ts places it: two groups of standing shards, two meshes of lying shards, three of the burst.
@@ -196,6 +199,16 @@ export interface WreckMake {
   // stump, tips and falls, then rocks once) is played that much faster, the same way and to the same place; the stump and its face are as they were.
   // Left out, null or no number: the old film's own time (0.92 seconds for a top cut off, 0.64 for one shot off).
   tops?: readonly (number | null | undefined)[] | null
+  // The dust the old stands throw (arena/wounds/stands.ts): four puffs where a pillar is broken and five where its top lands, four where a pane breaks and four
+  // where its jagged rest bursts. Left out: each of those puffs is a wound of the old film's frame it is born on, drawn by the group that frame falls to, on that
+  // group's own frame; so it rises when its group is made, wherever the thing itself stands or lies by then.
+  // Given: each rises on its own thing's break, in this body alone, and no group draws it. `pillars`: by the pillar's index, the running frame (WreckPose.run) on
+  // which that pillar is broken; `panes`: by the pane's index, the running frame of its first break and of the burst of its rest. A puff is born as many old frames
+  // after that frame as the old film has it after the old break, and lives as long as it does there. null, or no number: that thing's dust is left as above.
+  // 'none' in place of a frame: none of that dust comes while a running frame is handed in.
+  // Where a top is down sooner (`tops`) the dust of its landing is as much sooner after the break as the top is.
+  // With no running frame in the pose every puff is the old film's again. Needs smoke 'runs'; the smoke off a hot cut face is not touched.
+  standDust?: { pillars: readonly (number | null | 'none')[]; panes: readonly { first: number | null | 'none'; again: number | null | 'none' }[] } | null
 }
 // The old film's line for where a puff of smoke is on its way up (arena/wounds/stuff.ts, the puffs), and ours for 'runs': the same with the body's lag behind the
 // running frame added to the wound's age. Changed in this body's own stuff only; the old file is not touched, and a body made without 'runs' is the old film's.
@@ -208,6 +221,37 @@ const DUST_DRIFT_OLD = 'float k = 1.0 - exp( -3.2 * age );'
 const DUST_DRIFT_RUNS = 'float k = 1.0 - exp( -3.2 * ( age + uAged / 60.0 ) );'
 const DUST_FADE_OLD = 'pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );'
 const DUST_FADE_RUNS = 'pow( max( 0.0, 1.0 - ( age + uAged / 60.0 ) / 1.6 ), 1.6 ) * step( uSpent, aLife.x );'
+// The same stuff once more, for the dust of the old stands (WreckMake.standDust): a puff marked as its thing's own (aOwn: 1, and the running frame it is born on)
+// has its age from the running frame, takes none of the body's `aged` and is not `spent`. With uOwn nought, or a puff not marked, each line gives the line above it.
+const AGE_OLD = 'float age = ( uFrame - aLife.x ) / 60.0;'
+const AGE_OWN = 'float own = aOwn.x * uOwn;\n  float age = ( uFrame - aLife.x + own * ( aLife.x + uLag - aOwn.y ) ) / 60.0;'
+const DUST_DRIFT_OWN = 'float k = 1.0 - exp( -3.2 * ( age + uAged * ( 1.0 - own ) / 60.0 ) );'
+const DUST_FADE_OWN = 'pow( max( 0.0, 1.0 - ( age + uAged * ( 1.0 - own ) / 60.0 ) / 1.6 ), 1.6 ) * max( own, step( uSpent, aLife.x ) );'
+const OWN_HEAD = 'uniform float uSpent;'
+function dustOwn(root: THREE.Object3D): { value: number }[] {
+  const owns: { value: number }[] = []
+  const done = new Set<THREE.Material>()
+  root.traverse((o) => {
+    const of = (o as THREE.Mesh).material
+    for (const m of Array.isArray(of) ? of : of ? [of] : []) {
+      const stuff = m as THREE.ShaderMaterial
+      if (done.has(m) || !stuff.isShaderMaterial || !stuff.vertexShader.includes(DUST_FADE_RUNS)) continue
+      done.add(m)
+      for (const line of [AGE_OLD, DUST_DRIFT_RUNS, DUST_FADE_RUNS, OWN_HEAD]) if (stuff.vertexShader.split(line).length !== 2) throw new Error('wreck body: the dust on the running frame is not written as read')
+      const own = { value: 0 }
+      stuff.vertexShader = stuff.vertexShader.replace(AGE_OLD, AGE_OWN).replace(DUST_DRIFT_RUNS, DUST_DRIFT_OWN).replace(DUST_FADE_RUNS, DUST_FADE_OWN).replace(OWN_HEAD, `${OWN_HEAD}\nuniform float uOwn;\nattribute vec2 aOwn;`)
+      stuff.uniforms.uOwn = own
+      stuff.needsUpdate = true
+      owns.push(own)
+    }
+  })
+  return owns
+}
+// A puff of the old film by what does not change when its birth is moved: its place, its size, what it is, its own number and how far it goes.
+const puffKey = (x: number, y: number, z: number, size: number, smoke: boolean, seed: number, far: number): string => `${[x, y, z, size, seed, far].map(Math.fround).join(',')},${smoke ? 's' : 'd'}`
+// The running frame of a puff that never comes.
+const NO_BIRTH = 1e9
+const puffKeyAt = (at: THREE.BufferAttribute, life: THREE.BufferAttribute, i: number): string => puffKey(at.getX(i), at.getY(i), at.getZ(i), at.getW(i), life.getY(i) >= 0.5, life.getZ(i), life.getW(i))
 interface Runs { lag: { value: number }; aged: { value: number }; spent: { value: number } }
 function smokeRuns(root: THREE.Object3D): Runs[] {
   const lags: Runs[] = []
@@ -605,6 +649,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     if (lags) {
       const run = how.run ?? null, dust = run === null ? null : how.dust ?? null
       for (const u of lags.mine) { u.lag.value = run === null ? 0 : run - state.floor; u.aged.value = dust?.aged[0] ?? 0; u.spent.value = dust?.spent[0] ?? -1 }
+      for (const u of owns) u.value = run === null ? 0 : 1
       lags.theirs.forEach((l, n) => {
         const f = groupBodies!.bodies[n]!.frame
         for (const u of l) { u.lag.value = run === null || f === null ? 0 : run - f; u.aged.value = f === null ? 0 : dust?.aged[n + 1] ?? 0; u.spent.value = f === null ? -1 : dust?.spent[n + 1] ?? -1 }
@@ -703,11 +748,59 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     hidden.push(...found.values())
   }
 
-  if (make.groups && make.groups.length) groupBodies = makeGroupBodies(seed, kit, into, wounds.object, { groups: make.groups, turn: make.sweep === 'left-first' ? turnSweepRound : null, pieceDim })
+  // THE DUST OF THE OLD STANDS ON EACH THING'S OWN BREAK (WreckMake.standDust): the old stands' own list of puffs, read in the order the old stands write it (each
+  // pane's first break and the burst of its rest, four each; then each pillar's four at the break, the two of smoke off a hot face, the five where its top lands).
+  const ownBorn = new Map<string, { thing: 'pillar' | 'pane'; index: number; born: number | null }>()
+  if (make.standDust) {
+    const list = own[0]?.stands.puffs, told = make.standDust
+    if (make.smoke !== 'runs' || make.dust?.thin || !list) throw new Error('wreck body: the stands\' dust on its own break wants the smoke on the running frame, no thinned dust and a pane')
+    let k = 0
+    // (`per`: how many times as fast that pillar's top falls, WreckMake.tops: the dust where it lands comes that much sooner after the break, with the top.)
+    const take = (thing: 'pillar' | 'pane', index: number, on: number | null | 'none' | undefined, from: number, smoke: boolean, exact: boolean, per = 1): void => {
+      const p = list[k++]?.puff
+      if (!p || p.smoke !== smoke || (exact ? p.born !== from : p.born < from)) throw new Error('wreck body: the dust of the old stands is not made as read')
+      if (smoke || on === null || on === undefined) return
+      const key = puffKey(p.x, p.y, p.z, p.size, false, p.seed, p.far)
+      if (ownBorn.has(key)) throw new Error('wreck body: two puffs of the old stands are alike')
+      ownBorn.set(key, { thing, index, born: on === 'none' ? null : on + (p.born - from) / per })
+    }
+    for (const g of paneCuts()) for (const [old, on] of [[g.shot, told.panes[g.index]?.first], [g.blown, told.panes[g.index]?.again]] as const) if (Number.isFinite(old)) for (let j = 0; j < 4; j++) take('pane', g.index, on, old, false, true)
+    for (const c of pillarCuts()) {
+      const on = told.pillars[c.index]
+      for (let j = 0; j < 4; j++) take('pillar', c.index, on, c.born, false, true)
+      if (c.how === 'cut') for (let j = 0; j < 2; j++) take('pillar', c.index, on, c.born, true, false)
+      for (let j = 0; j < 5; j++) take('pillar', c.index, on, c.born, false, false, quick[inner.bodies.findIndex((x) => x.c.index === c.index)] ?? 1)
+    }
+    if (k !== list.length) throw new Error('wreck body: the old stands have dust that is not read')
+  }
+  const loose = ownBorn.size ? (at: THREE.BufferAttribute, life: THREE.BufferAttribute, i: number): boolean => ownBorn.has(puffKeyAt(at, life, i)) : null
+  if (make.groups && make.groups.length) groupBodies = makeGroupBodies(seed, kit, into, wounds.object, { groups: make.groups, turn: make.sweep === 'left-first' ? turnSweepRound : null, pieceDim, loose })
   if (make.smoke === 'runs') {
     const theirs = groupBodies ? groupBodies.bodies.map((b) => smokeRuns(b.object)) : [], mine = smokeRuns(wounds.object)
     if (!mine.length || theirs.some((l) => !l.length)) throw new Error('wreck body: no smoke of the old film is found to run')
     lags = { mine, theirs }
+  }
+  // Each such puff marked in this body's own shapes, and this body's dust told to read the mark.
+  const standDust: { thing: 'pillar' | 'pane'; index: number; born: number | null; x: number; y: number; z: number }[] = []
+  let owns: { value: number }[] = []
+  if (ownBorn.size) {
+    const seen = new Set<unknown>()
+    wounds.object.traverse((o) => {
+      const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry | undefined
+      const life = g?.getAttribute?.('aLife') as THREE.BufferAttribute | undefined, at = g?.getAttribute?.('aAt') as THREE.BufferAttribute | undefined
+      if (!g || !g.isInstancedBufferGeometry || !life || !at || life.itemSize !== 4 || !g.getAttribute('aWay') || seen.has(g)) return
+      seen.add(g)
+      const mark = new Float32Array(life.count * 2)
+      for (let i = 0; i < life.count; i++) {
+        const mine = ownBorn.get(puffKeyAt(at, life, i))
+        if (!mine) continue
+        mark[i * 2] = 1; mark[i * 2 + 1] = mine.born ?? NO_BIRTH
+        standDust.push({ ...mine, x: at.getX(i), y: at.getY(i), z: at.getZ(i) })
+      }
+      g.setAttribute('aOwn', new THREE.InstancedBufferAttribute(mark, 2))
+    })
+    owns = dustOwn(wounds.object)
+    if (!standDust.length || !owns.length) throw new Error('wreck body: no dust of the old stands is found in the old wounds')
   }
 
   return {
@@ -719,6 +812,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     hidden: hidden.map((h) => ({ ...h })),
     lowered: lowered.map((h) => ({ ...h, down: [h.down[0], h.down[1], h.down[2]] as const })),
     cracks,
+    standDust,
     dispose(): void { groupBodies?.dispose(); wounds.dispose(); for (const c of cracks) c.dispose(); for (const o of own) o.stands.dispose() }
   }
 }

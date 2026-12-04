@@ -28,7 +28,11 @@ export type Moments53 = Partial<Record<Moment53, number | null>>
 // smoke 'runs': the smoke over the big holes rises at the old film's own rate through the whole fight, the same in every group (wreck-body.ts, WreckMake.smoke).
 // With it the dust blows away at the old film's own rate too: where a group rests its dust dies, where a group waits it has none, and none comes back when the
 // floor takes a group over (wreck-body.ts, WreckPose.dust).
-export interface Switches53 { smoke?: 'old' | 'runs' }
+// dust 'falls' (only with smoke 'runs'): the dust the old stands throw (where a pillar breaks, where its top lands, where a pane breaks, where its rest bursts)
+// rises on that thing's own break of this table and nowhere else; without it each such puff rises when the group its old frame falls to is made (wreck-body.ts,
+// WreckMake.standDust). With it none of the dust of a pane's jagged rest comes before the border, unless the next is asked for too.
+// glassDust 'bursts' (only with dust 'falls'): the dust of each pane's rest rises on CHANGE_OVER53, where the rest bursts under the white.
+export interface Switches53 { smoke?: 'old' | 'runs'; dust?: 'old' | 'falls'; glassDust?: 'old' | 'bursts' }
 // Old frames longer than any puff of dust lives (it lives 96): the age handed to the dust of a group that waits for its place.
 export const DUST_GONE53 = 1e6
 // The least step past a resting frame that the drawing's numbers keep apart from it: dust born on that frame is spent, dust born after it is not.
@@ -127,7 +131,8 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
       cap: null, dust: { far: FAR_HITS53.map(floorOn), thin: null }, dusk: { from: floorOn(DUSK_HIT53) }, sight: null, low: null,
       // (The tops that are down sooner: the table's frames of the scene, as seconds.)
       tops: LEDGER53.reduce<(number | null)[]>((list, b) => { if (b.thing === 'pillar') list[b.index] = TOPS53[b.index] === undefined ? null : TOPS53[b.index]! / clock.fps; return list }, []),
-      ...(runs ? { smoke: 'runs' as const } : {})
+      ...(runs ? { smoke: 'runs' as const } : {}),
+      ...(falls ? { standDust: standDust() } : {})
     }
   }
   const settled = frameOf(SETTLED53)
@@ -135,6 +140,21 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
   // border on there is none (-1): there the floor's own clock stands on that frame, and the smoke is the old film's.
   const runs = switches.smoke === 'runs', border = frameOf(BORDER53), last = FLOOR53[FLOOR53.length - 1]![1]
   const runOn = (n: number): number => (n >= border ? -1 : last - (border - n) * rate)
+  // The dust of the stands on its own breaks: the running frame of each pillar's hit and of each pane's, as the ledger has them; a pane's rest on the change-over
+  // where that is asked for, and else not at all.
+  const falls = switches.dust === 'falls', bursts = switches.glassDust === 'bursts'
+  if (falls && !runs) throw new Error('wreck53: the dust on its own falls wants the smoke on the running frame')
+  if (bursts && !falls) throw new Error('wreck53: the dust of a pane\'s rest wants the dust on its own falls')
+  const standDust = (): NonNullable<WreckMake['standDust']> => {
+    const pillars: (number | null)[] = [], panes: { first: number | null; again: number | null | 'none' }[] = []
+    for (const b of LEDGER53) {
+      if (b.thing === 'pillar') pillars[b.index] = runOn(frameOf(b.at))
+      if (b.thing === 'pane') panes[b.index] = { first: runOn(frameOf(b.at)), again: bursts ? runOn(frameOf(CHANGE_OVER53)) : 'none' }
+    }
+    for (let i = 0; i < pillars.length; i++) pillars[i] ??= null
+    for (let i = 0; i < panes.length; i++) panes[i] ??= { first: null, again: null }
+    return { pillars, panes }
+  }
   // The dust with it, for the body and then each group (wreck-body.ts, WreckPose.dust), a plain reading of the clocks on the scene's frame `n`:
   //   a group that waits for its place shows none of its dust (the old film's dust of the frames before its first is not of its making here);
   //   a group that rests on its last frame has dust that goes on blowing away at the old film's own rate, by the frames it has rested;
