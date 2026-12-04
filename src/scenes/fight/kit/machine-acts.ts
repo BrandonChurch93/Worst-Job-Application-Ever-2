@@ -112,6 +112,8 @@ export interface Stance {
   glare?: number
   glareAs?: number
   drop?: number
+  rides?: number
+  shove?: { x: number; y: number }
   claw?: { foot: string; size: readonly [number, number, number] }
 }
 
@@ -447,14 +449,24 @@ const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
 // Its yoke and hoses stay on the hull where they sat: the torn seat. Gone: the seat alone is left.
 // The eye's own glare swells on a blow; `glare` holds it to so many pixels across where the foot is to be the loud thing.
 // `glareAs` draws the glare as large as another frame of the old film would, so a move changed behind a switch leaves the glare as it was.
-// `drop` lowers the body and its legs by so many pixels of the room, straight down; its shadow stays on the floor.
+// `drop` lowers the body and its legs by so many pixels of the room, straight down; its shadow stays on the floor and the cap goes down `rides` pixels
+// of it (all of it if not said). `shove` moves the body so many pixels of the page after it is posed, so the old look, which remembers how it has
+// moved, is told nothing and is home to the last decimal when the shove ends.
 const UPRIGHT = new THREE.Vector3(0, 0, 1)
 const SHADE = 'boss-look1-shade'
 const sunk = new WeakMap<Machine, { o: THREE.Object3D; z: number }>()
-const dropped = (m: Machine, by: number): void => {
-  const body = m.look.object.children[0]
+const LIFT = new THREE.Vector3()
+const TURNS = new THREE.Matrix3()
+const dropped = (m: Machine, by: number, rides: number, shove?: { x: number; y: number }): void => {
+  const body = m.look.object.children[0], cap = capOf(m)
   if (!body) return
+  if (shove) { const c = Math.cos(m.group.rotation.z), k = Math.sin(m.group.rotation.z); body.position.x += c * shove.x - k * shove.y; body.position.y += -k * shove.x - c * shove.y }
+  if (by === 0) return
   body.position.z -= by
+  if (cap?.parent && rides < by) {
+    cap.parent.updateWorldMatrix(true, false)
+    cap.position.add(LIFT.set(0, 0, by - rides).applyMatrix3(TURNS.setFromMatrix4(cap.parent.matrixWorld).invert()))
+  }
   const shade = body.getObjectByName(SHADE)
   if (!shade) return
   sunk.set(m, { o: shade, z: shade.position.z })
@@ -587,7 +599,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
     else level(m)
     shedPlate(m, s.shed ?? shedAt(n))
-    if (s.drop) dropped(m, s.drop)
+    if (s.drop || s.shove) dropped(m, s.drop ?? 0, s.rides ?? s.drop ?? 0, s.shove)
   } finally {
     setFilmFrame(was)
   }

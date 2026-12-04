@@ -54,9 +54,10 @@ const thrown = (n: number): NonNullable<Stance['cap']> | null => {
 const STEP = { on: '48.4', far: 60, out: 8, home: ['49.1', '49.2'] } as const
 
 // THE FALL OF 53.3, a switch that is OFF: with its legs torn off the body falls `deep` pixels to the floor as a dropped thing, strikes on 53.3+,
-// hops once and lies by 53.4, the cap riding it; from the burst of 54.1 what is left comes back up to where the old death drops it, by 54.3, and the
-// thrown cap's own way is not moved by it.
-const FALL = { on: false, from: '53.3', strikes: '53.3+', lies: '53.4', hop: 9, deep: 60, back: ['54.1', '54.3'] } as const
+// hops once and lies by 53.4; the cap goes down `rides` pixels of it (in the held view of these beats the room's lifted slabs cut its word as soon
+// as it comes lower, so it keeps its place and the body falls from round it); from the burst of 54.1 what is left comes back up to where the old
+// death drops it, by 54.3, and the thrown cap's own way is not moved by it.
+const FALL = { on: false, from: '53.3', strikes: '53.3+', lies: '53.4', hop: 9, deep: 60, rides: 0, back: ['54.1', '54.3'] } as const
 const fallen = (n: number): number => {
   if (!FALL.on || n <= at(FALL.from) || n >= at(FALL.back[1])) return 0
   if (n < at(FALL.strikes)) { const u = ramp(n, FALL.from, FALL.strikes); return FALL.deep * u * u }
@@ -65,6 +66,7 @@ const fallen = (n: number): number => {
 }
 // THE KICK OF 51.3, a switch that is OFF: on the hit of his blast the body is thrown `far` pixels back along the blast's line, away from where he
 // stands, and is home again `frames` frames after.
+// It is a shove after the pose: the stance the old look is posed on does not move, and `stand`, `spot` and `bores` give the shoved place.
 const KICK = { on: false, at: '51.3', far: 30, frames: 4 } as const
 const kicked = (n: number): number => {
   const k = n - at(KICK.at)
@@ -75,20 +77,22 @@ const kicked = (n: number): number => {
 
 const stance = (asked: number): Stance => {
   const n = opened(asked)
-  const stood = backed(leaned(n, BLOWS, him, WAKE), STEP.far * stepped(n, STEP.on, STEP.out, STEP.home)), kick = kicked(n), drop = fallen(n), up = thrown(n)
-  const q = kick > 0 ? { ...backed({ ...stood, him: WAKE }, kick), him: stood.him, walked: stood.walked } : stood
+  const q = backed(leaned(n, BLOWS, him, WAKE), STEP.far * stepped(n, STEP.on, STEP.out, STEP.home)), kick = kicked(n), drop = fallen(n), up = thrown(n)
   const cap = up && drop > 0 ? { ...up, z: up.z + drop } : up
+  const far = Math.hypot(q.x - WAKE.x, q.y - WAKE.y) || 1
+  const shove = kick > 0 ? { x: ((q.x - WAKE.x) / far) * kick, y: ((q.y - WAKE.y) / far) * kick } : undefined
   const p = cap ? { ...q, heading: mix(q.heading, LEFT, ease(ramp(n, '54.1', '54.3'))), cap } : q
   const old = first(HIT.recoil(n, '46.1'), HIT.recoil(n, '49.3'), HIT.recoil(n, '52.1'), HIT.recoil(n, '52.4'), HIT.recoil(n, '53.1'), HIT.recoil(n, '53.2'))
   const seams = n >= at('51.4') ? LAMPS.seams : 1
   return {
-    ...p, old, stage: 1, ...(drop > 0 ? { drop } : {}), gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
+    ...p, old, stage: 1, ...(drop > 0 ? { drop, rides: cap ? drop : Math.min(drop, FALL.rides) } : {}), ...(shove ? { shove } : {}), gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
     states: { glass: 0, core: 1, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [BORES.full, BORES.full, BORES.full], lamps: [seams, seams, seams, seams, seams] }
   }
 }
 
 // Where it stands and faces on an acted frame: the other layers read its parts from this through PLACES of the kit.
-export const stand = (n: number): Stand => { const s = stance(n); return { x: s.x, y: s.y, heading: s.heading } }
+const placed = (n: number): Stance => { const s = stance(n); return s.shove ? { ...s, x: s.x + s.shove.x, y: s.y + s.shove.y } : s }
+export const stand = (n: number): Stand => { const s = placed(n); return { x: s.x, y: s.y, heading: s.heading } }
 // What its blow of the frame aims at and how far off him it lands, pixels on the page: for the measure of the hits.
 export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 // THE TEARS OF THE KILL are the second hand's (tears.ts of the kit, read only if it is there): after the pose of the frame it is handed the
@@ -96,7 +100,7 @@ export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number }) => void; flames?: (n: number) => readonly Flame[] }>('../kit/tears.ts', { eager: true })
 const torn = Object.values(TEARS)[0]
 export const draw = drawWith((n) => torn?.flames?.(n) ?? [])
-export const pose: MachinePose = (n, m, light) => { const s = stance(n); act(n, m, s, light); torn?.tear?.(n, m, { x: s.x, y: s.y, heading: s.heading, gone: s.gone ?? 0 }) }
-export const spot: Where = (a) => { const s = stance(a.n); return a.n >= at('54.1') ? null : { x: s.x, y: s.y, z: HULL.z } }
+export const pose: MachinePose = (n, m, light) => { const s = stance(n), stood = placed(n); act(n, m, s, light); torn?.tear?.(n, m, { x: stood.x, y: stood.y, heading: stood.heading, gone: s.gone ?? 0 }) }
+export const spot: Where = (a) => { const s = placed(a.n); return a.n >= at('54.1') ? null : { x: s.x, y: s.y, z: HULL.z } }
 // The mouths of the three bores, top to bottom of the page as it faces left: page pixels and pixels over the floor.
-export const bores = (n: number): Spot[] => { const s = stance(n); return [-1, 0, 1].map((k) => pointOf(s, HULL.bores.fore, k * HULL.bores.side, HULL.bores.z)) }
+export const bores = (n: number): Spot[] => { const s = placed(n); return [-1, 0, 1].map((k) => pointOf(s, HULL.bores.fore, k * HULL.bores.side, HULL.bores.z)) }
