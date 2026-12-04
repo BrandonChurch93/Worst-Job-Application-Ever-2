@@ -510,8 +510,8 @@ export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: num
   out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(2, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life, 0, 0, a.grit && !a.puff ? Math.max(0.25, a.drop ?? GRIT.drop) * BALL : 0] })
 }
 const DUST = { life: 20, puffLife: 6, puffs: 14 }
-// A floor puff's piece: how high it is for its width.
-const PUFF = { low: 0.5 }
+// A floor puff's piece: how high it is for its width; the dust's colour at a piece's middle (darker than its rim).
+const PUFF = { low: 0.34, core: [0.05, 0.045, 0.04], rim: [0.4, 0.35, 0.29], fore: 0.45, strong: 1.4 }
 // Grit (the sheet critic, 8:26 AM MT December 4: "small sharp grains in the brick's own dusty colour, each with a short streak downward ... a
 // thin dust fall behind them"): a piece's half width and half length in pixels of the table, a grain's half length (its four sizes), its streak.
 const GRIT = { wide: 30, long: 36, grain: [0.9, 1.4, 2.1, 2.9], streak: 4, drop: 1.5, life: 8 }
@@ -1003,9 +1003,11 @@ varying float vHigh;
 varying float vSeed;
 varying float vFall;
 varying float vFast;
+varying float vMid;
 void main() {
   float t = uAge / 60.0;
   vFast = aSeed.z;
+  vMid = 9.0;
   // Each puff leaves a little after the blow, falls at its own speed and drifts out from the wall.
   float mine = max(0.0, t - aSeed.y * mix(0.06, 0.01 * uLife, step(0.5, uGrit)));
   vec3 p = vec3((aSeed.x - 0.5) * uW, -(4.0 + 46.0 * aSeed.z) * mine, -(30.0 + 70.0 * aSeed.z) * mine - 260.0 * mine * mine);
@@ -1020,8 +1022,12 @@ void main() {
     // STRUCK UP BY THE BLOW (T113 r): largest and brightest on the blow's own frame, lying on the floor under his foot, thrown out low to
     // both sides; on each frame after it has run a little farther out and is thinner. It does not rise to his middle.
     float far = (34.0 + 62.0 * aSeed.z) * (0.72 + 0.28 * sqrt(min(1.0, max(0.0, t) * 15.0)));
-    size = (30.0 + 14.0 * aSeed.y) * (1.0 + 1.5 * t);
-    p = vec3(cos(turn) * far, sin(turn) * far * 0.4 - 10.0, ${PUFF.low.toFixed(2)} * size + 10.0 * aSeed.y * t);
+    size = (17.0 + 30.0 * aSeed.y * aSeed.y) * (1.0 + 1.5 * t);
+    p = vec3(cos(turn) * far, sin(turn) * far * 0.4 - 4.0, ${PUFF.low.toFixed(2)} * size * 0.8);
+    vMid = length(vec2(p.x + position.x * size, p.y * 2.5)) / 96.0;
+    // Toward the lens along the floor (the way that is down the picture, laid on the table).
+    vec2 fore = -vec2(modelViewMatrix[0][1], modelViewMatrix[1][1]);
+    p.xy += fore / max(0.0001, length(fore)) * ${(PUFF.fore * BALL).toFixed(1)};
   }
   if (uPuff > 1.5) {
     // Smoke knocked off him by a blow: thrown the way he is thrown (uWay, in pixels: how far its front has gone when it has stopped), fast at
@@ -1060,10 +1066,18 @@ varying float vHigh;
 varying float vSeed;
 varying float vFall;
 varying float vFast;
+varying float vMid;
 void main() {
   float d = length(vUv);
+  // A puff on the floor is DUST, not a pool of light: each piece has its own ragged, lobed rim and its own strength, and is darker at
+  // its middle than at its rim.
+  float lone = uPuff > 0.5 && uPuff < 1.5 ? 1.0 : 0.0;
+  float th = atan(vUv.y, vUv.x);
+  float core = lone * (1.0 - smoothstep(0.3, 0.95, vMid));
+  d *= 1.0 + lone * (0.28 * sin(3.0 * th + vSeed) + 0.16 * sin(7.0 * th + vSeed * 2.3));
   // A puff on the floor is there on its own frame (no fade in) and paler than the fall from a ledge: it lies on a dark floor.
   float a = (1.0 - smoothstep(0.15, 1.0, d)) * mix(smoothstep(0.0, 0.08, vK), 1.0, uPuff) * (1.0 - vK) * mix(1.0, 1.0 - vK, step(0.5, uPuff) * (1.0 - step(1.5, uPuff))) * uLevel * smoothstep(0.0, uPuff > 0.5 && uPuff < 1.5 ? 10.0 : 14.0, vHigh);
+  a *= mix(1.0, (0.55 + 0.9 * fract(vSeed * 0.37)) * ${PUFF.strong.toFixed(2)}, lone);
   // Smoke (uPuff 2) is grey and covers what lies behind it more than dust does.
   if (uPuff > 1.5) { gl_FragColor = vec4(vec3(0.36, 0.35, 0.34) * a * 0.9, 0.75 * a); return; }
   // Grit is brick-warm and covers what lies behind it: it reads small, on a pale wall as on a dark one.
@@ -1097,6 +1111,7 @@ void main() {
     gl_FragColor = vec4(mix(vec3(0.66, 0.15, 0.07), vec3(0.56, 0.43, 0.35), step(0.62, h2)) * ga + vec3(0.3, 0.2, 0.16) * veil * 0.5, min(1.0, 0.95 * ga + veil * 0.4));
     return;
   }
+  if (lone > 0.5) { gl_FragColor = vec4(mix(vec3(${PUFF.rim.map((c) => c.toFixed(2)).join(', ')}), vec3(${PUFF.core.map((c) => c.toFixed(3)).join(', ')}), core) * a, min(1.0, mix(0.55, 1.0, core) * a)); return; }
   gl_FragColor = vec4(vec3(0.5, 0.45, 0.39) * a * mix(0.55, 1.7, uPuff), mix(0.3, 0.6, uPuff) * a);
 }`,
     ...LIGHT
