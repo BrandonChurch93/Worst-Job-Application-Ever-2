@@ -60,6 +60,12 @@ export const cardsOf = (burst: number, struck?: number): number => {
   return k >= at(DEATH.late.back) - at(DEATH.late.at) ? 1 : 1 - part(k, DEATH.late.lamps[0], DEATH.late.lamps[1])
 }
 export const CARDS = [50, 52] as const
+export const FOLD = { on: false as boolean, blade: 0, up: 18, from: '53.3', over: 6, until: '54.1' } as const
+export const foldOf = (burst: number): number => {
+  if (!FOLD.on || past(burst, FOLD.until) >= 0) return 0
+  const k = part(past(burst, FOLD.from) + FOLD.over, 0, FOLD.over)
+  return FOLD.up * k * k * (3 - 2 * k)
+}
 export const LIFT = { reach: 0.8 } as const
 export const EYE_OUT = { on: true as boolean, line: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
 export const shutOf = (burst: number): number => EYE_OUT.on && !(DEATH.on && DEATH.strike) ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(EYE_OUT.by) - at(EYE_OUT.from)) + EYE_OUT.over) / EYE_OUT.over)) : 0
@@ -110,6 +116,11 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const halves = helmEdges.map((m) => m.parent!).filter((g, i, a) => a.indexOf(g) === i)
   if (halves.length !== 2) throw new Error('machine states: helm halves not found')
   const helm = halves[0]!.parent!
+  const crown = ARMOUR.helm.crown[FOLD.blade]!
+  const folded = halves.flatMap((h) => h.children).flatMap((h) => h.children).find((g) => Math.abs(g.position.x - crown.at[0]) < 1e-6 && Math.abs(g.position.y - crown.at[1]) < 1e-6 && Math.abs(g.position.z - crown.at[2]) < 1e-6)
+  if (!folded) throw new Error('machine states: the crown blade not found')
+  const hinge = new THREE.Vector3(0, 0, 1).cross(new THREE.Vector3(crown.aim[0], crown.aim[1], crown.aim[2])).normalize()
+  const fold = new THREE.Quaternion()
   const eyeGroup = helm.children.find((c) => c.children.some((s) => (s as THREE.Sprite).isSprite))
   if (!eyeGroup) throw new Error('machine states: eye not found')
   const pupil = one('pupil', eyeGroup.children[0] as THREE.Mesh)
@@ -238,6 +249,8 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       coreMat.color.setRGB(C.dim[0] * base + (C.white[0] - C.dim[0]) * c, C.dim[1] * base + (C.white[1] - C.dim[1]) * c, C.dim[2] * base + (C.white[2] - C.dim[2]) * c)
     }
     if (s.chips !== true) chips.visible = false
+    const up = foldOf(s.burst)
+    if (up > 0) folded.quaternion.premultiply(fold.setFromAxisAngle(hinge, (-up * Math.PI) / 180))
     const burn = cardsOf(s.burst, s.struck)
     if (burn < 1) for (const c of cards) {
       const a = c!.instanceColor
