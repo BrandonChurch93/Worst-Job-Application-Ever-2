@@ -44,6 +44,23 @@ export function tableShapes(n: number, take: Take, m: MachineAt): Shape[] {
   return [...fixedShapes(), ...movingShapes(still, lit, true, level, 0, n < f(EV.doorsIn), website)]
 }
 
+// THIS SPAN'S OWN EVENTS ON HQ'S TWO DOORS, laid over the parts kit's table (kit/table-parts.ts) until the kit draws them itself (its doorTorn and
+// hqDoorsIn are numbers yet, and its door's track ends before this span): from the blow the revolving door whirls on the old model's own turn; once it
+// is torn off (switch breakDoor) it is gone from its post; HQ's own doors are blown in on hqDoorsIn. Before the blow the kit's table stands untouched.
+const DOOR_PART = 'model-revolving-door'
+const DOOR_POST = 'hold.corporate.revolving.post'
+const DOOR_IDS = ['hold.corporate.revolving', 'hq.door.left', 'hq.door.right']
+export function doorEvents(out: Shape[], n: number, take: Take, m: MachineAt): void {
+  if (n < take.frameOf(EV.blow)) return
+  const mine = new Map(tableShapes(n, take, m).filter((s) => DOOR_IDS.includes(s.id)).map((s) => [s.id, s]))
+  for (let i = out.length - 1; i >= 0; i--) {
+    const s = out[i]!
+    if (m.revolving.torn && s.part === DOOR_PART && s.id !== DOOR_POST) { out.splice(i, 1); continue }
+    const own = mine.get(s.id)
+    if (own) out[i] = { ...s, v: own.v }
+  }
+}
+
 // The glass ball on the ball's place. The take's z is the ball's middle.
 export const ballShape = (b: BallAt): Shape => ({ id: 'ball.clear', part: 'clear-ball', kind: 'ball', x: px(b.x - 0.5), y: px(b.y - 0.5), w: BALL, h: BALL, z0: px(b.z - 0.5), z1: px(b.z + 0.5), tone: 'glass', v: [1, LONG, 0, 0, 0, LONG] })
 
