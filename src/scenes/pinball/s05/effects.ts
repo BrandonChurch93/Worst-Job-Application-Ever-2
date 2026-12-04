@@ -20,6 +20,7 @@ const LIT = 'houseKick'
 // glass full of his fire's glow, its rim white-gold and the jet of the flip behind him; this span takes him up so and lets it fall only with a
 // cause the viewer sees: the ramp throws him and his fire is let go behind him. `jet`: the frames of the flip's jet, counted from click3;
 // `glow`, `rim`: his glass as sequence 4 leaves it; `fall`: the frames from the ramp's throw over which the two fall away in the air.
+// The comet counts his frames off the flipper as sequence 4 does while he rolls to the ramp.
 const HANDED = { click: 'click3', lit: 'doorLit', jet: 6, glow: 1, rim: 0.8, fall: 8 }
 // The first of the kit's ids for this span's blows.
 const BLOW_ID = 50
@@ -54,13 +55,14 @@ export const draw: Draw = (a, out) => {
   const was = (back: number): kit.Place => (n >= ride && n - back < ride ? { x: ball.x - b.vx * lapse(back), y: ball.y - b.vy * lapse(back), z: ball.z - b.vz * lapse(back) } : placeOf(spanTake.ballAt(n - back)))
   const m = machine(n, spanTake)
   // The lamps and the dark are the light kit's (the table cell's one call); this cell draws only what burns and breaks.
+  // Frames since the last flip (sequence 4's click3), by the take's name.
+  const flip = has(HANDED.click) ? n - at(HANDED.click) : HANDED.jet
   const fire = level(FX.comet)
   if (fire > 0) {
-    kit.comet(out, { n, ball, was, lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true } : {}), ...(n >= ride ? { long: PIPE.long, near: [0, 0] as const } : {}) })
+    kit.comet(out, { n, ball, was, lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true } : {}), ...(n >= ride ? { long: PIPE.long, near: [0, 0] as const } : {}) })
     kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL) })
   }
   // The flip's jet runs out behind him, and his glass is held as sequence 4 hands it over, until the ramp throws him.
-  const flip = has(HANDED.click) ? n - at(HANDED.click) : HANDED.jet
   if (flip >= 0 && flip < HANDED.jet) kit.jet(out, { n, ball, was, age: flip, frames: HANDED.jet })
   const held = Math.max(0, Math.min(1, 1 - (n - spanTake.frameOf(EV.throw)) / HANDED.fall))
   if (held > 0) {
