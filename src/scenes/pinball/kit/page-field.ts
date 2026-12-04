@@ -24,13 +24,13 @@ export const READ: readonly [number, number, number] = [224, 220, 215]
 export const SENT: readonly [number, number, number] = [0.745, 0.719, 0.678]
 // Where it lies, in balls: where the page will be. From the table's last edge to the page's end, from the page's left edge to its right one (the page is
 // 1920 pixels wide), and how far under the page's face.
-// `deep` is how far under the page's face it lies ON THE LAST FRAME, the join to Thursday: order 681's, never changed (what is drawn there is what was drawn).
-// `pipe` and `rise` (ruling T99 c: he is read in the pipe, and the field's level at the join is not changed on the last frame by any cell): in the pipe
-// his middle rides at the page's face and his rail half a ball under it, so a field just under the face cut his glass and the pipe in half and hid his arrow
-// (pin_s05, measured). While he is in the pipe the field lies under the pipe's underside, `pipe` of a ball under the face (0.62 held on pin_s05's draw); over
-// the scene's last `rise` frames, where he is over the drain's ring and no longer over the white, it comes up to `deep` and is there on the last frame.
-// One flat white that takes no light: its level in the picture is the same at any depth; only its edge moves.
-export const FIELD = { left: 0, right: 1920 / BALL, top: LAST_Y, bottom: PAGE_BALLS, deep: 0.02, pipe: 0.62, rise: 4 }
+// `deep` is how far under the page's face its EDGE lies, on every frame: order 681's. The page's edges stand where that order built them.
+// A TRAY (rulings T99 c, g, h): in the pipe his middle rides at the page's face and his rail half a ball under it, so a flat field just under the face cut
+// his glass and the pipe in half and hid his arrow (pin_s05, measured). The field is a tray, the same on every frame: its rim, `rim` of a ball wide on all
+// four edges, at `deep`; its floor inside the rim under the pipe's underside, `pipe` of a ball under the face (0.62 held on pin_s05's draw); four walls
+// between. Rim, walls and floor are the one flat white that takes no light, so the step is not seen: the white's level and the page's edges are as built,
+// and what changes in the picture lies inside his glass and the pipe.
+export const FIELD = { left: 0, right: 1920 / BALL, top: LAST_Y, bottom: PAGE_BALLS, deep: 0.02, pipe: 0.62, rim: 0.5 }
 // The first name it is drawn on, and the name it ends before.
 export const FROM = 'shot5.6'
 export const UNTIL = 'out'
@@ -39,18 +39,11 @@ const on = (): boolean => (switches as Record<string, unknown>).pageField !== fa
 /** Is the field drawn on the scene's frame n. */
 export const fieldShown = (n: number): boolean => on() && has(FROM) && n >= frameAt(FROM) && n < frameAt(UNTIL)
 
-/** How far under the page's face the field lies on the scene's frame n, in balls: `pipe` until `rise` frames before the last, `deep` on the last. */
-export const deepAt = (n: number): number => {
-  const t = Math.min(1, Math.max(0, (n - (frameAt(UNTIL) - 1 - FIELD.rise)) / FIELD.rise))
-  const k = t * t * (3 - 2 * t)
-  // Exact at both ends: the last frame's depth is the built one to the last figure.
-  return FIELD.pipe * (1 - k) + FIELD.deep * k
-}
-/** THE WHITE FIELD for the scene's frame n, pushed on the draw list: nothing before `shot5.6`, the one flat field from it to `out`. A plain function of n. */
+/** THE WHITE FIELD for the scene's frame n, pushed on the draw list: nothing before `shot5.6`, the one field from it to `out`, the same on every frame. */
 export function pageField(out: DrawList, n: number): void {
   if (!fieldShown(n)) return
   const f = FIELD
-  out.push({ id: `${PART}.field`, part: PART, kind: 'box', x: f.left * BALL, y: f.top * BALL, w: (f.right - f.left) * BALL, h: (f.bottom - f.top) * BALL, z0: -deepAt(n) * BALL, z1: -deepAt(n) * BALL, tone: 'light' })
+  out.push({ id: `${PART}.field`, part: PART, kind: 'box', x: f.left * BALL, y: f.top * BALL, w: (f.right - f.left) * BALL, h: (f.bottom - f.top) * BALL, z0: -f.deep * BALL, z1: -f.deep * BALL, tone: 'light' })
 }
 
 const maker: PartMaker = {
@@ -58,9 +51,28 @@ const maker: PartMaker = {
     return `field:${Math.round(s.w)}:${Math.round(s.h)}`
   },
   make(s: Shape): THREE.Object3D {
-    // One flat colour that no light, fog or tone of the scene changes; it throws and takes no shadow.
-    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(SENT[0], SENT[1], SENT[2]), fog: false })
-    const o = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), m)
+    // One flat colour that no light, fog or tone of the scene changes; it throws and takes no shadow. Seen from either side: the walls face inward.
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(SENT[0], SENT[1], SENT[2]), fog: false, side: THREE.DoubleSide })
+    // A TRAY in one piece: the rim at the shape's own depth (its four outer corners are the flat field's own corners, so the page's edges are drawn
+    // from the same four points as before), four walls down from the rim's inner edge, and the floor.
+    const r = FIELD.rim * BALL
+    const d = (FIELD.pipe - FIELD.deep) * BALL
+    const W = s.w / 2
+    const H = s.h / 2
+    const ring = (w: number, h: number, z: number): number[][] => [[-w, -h, z], [w, -h, z], [w, h, z], [-w, h, z]]
+    const points = [...ring(W, H, 0), ...ring(W - r, H - r, 0), ...ring(W - r, H - r, -d)]
+    const faces: number[] = []
+    const quad = (a: number, b: number, c: number, e: number): void => { faces.push(a, b, c, a, c, e) }
+    for (let i = 0; i < 4; i++) {
+      const k = (i + 1) % 4
+      quad(i, k, 4 + k, 4 + i)
+      quad(4 + i, 4 + k, 8 + k, 8 + i)
+    }
+    quad(8, 9, 10, 11)
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3))
+    g.setIndex(faces)
+    const o = new THREE.Mesh(g, m)
     o.castShadow = false
     o.receiveShadow = false
     return o
