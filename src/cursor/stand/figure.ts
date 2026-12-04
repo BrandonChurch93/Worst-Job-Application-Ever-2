@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { makeArms, unseated, ARM, type Arms } from '../act/arms'
 import { OUTLINE, OUTLINE_BOX, UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
-import { wornBody } from '../act/pain'
+import { wearBody, wornBody } from '../act/pain'
 import { FLAME, makeFlame } from './flame'
 import { makeOrb } from './orb'
 import { makeLimbLight } from './edge'
@@ -588,6 +588,7 @@ export function makeStand(): Stand {
     look.body.puff = p.puff
     look.body.tremble = p.tremble
     wornBody(look.body)
+    if (p.wear !== undefined) wearBody(look.body, p.wear)
     body.root.rotation.set(0, 0, p.lean)
     body.root.position.set(0, 0, 0)
     body.apply(look.body)
