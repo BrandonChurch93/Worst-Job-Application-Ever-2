@@ -1,21 +1,23 @@
-// STAND-IN LENS of pin_s03 for his own rough draws. NOT pin_lens's file and NEVER COMMITTED in its place. The three views are copied by hand from pin_lens's
-// kit as it stood on wip/pin_lens ad98c446 (views 8, 9 and 10: where the eye is, where it looks, how wide), on my own stand-in of the path.
+// STAND-IN LENS of pin_s03 for his own rough draws. NOT pin_lens's file and NEVER COMMITTED in its place (it is kept as text under trials/pin_s03).
+// Two views, after the rulings of 2:26 to 2:41 AM MT December 4 (T28, T29, T31, T34, T35), on my own stand-in of the path:
+//   shot 3.1          at rest, square on the firehouse's front while it holds him, the door in the middle of the frame;
+//   shots 3.2 and 3.3 ONE view from the kick's own frame through the click (T34): the eye stands off the pivot end of the right Street flipper, raised,
+//                     and looks back along his way: the firehouse's door far off, the flipper in the foreground. He comes at the lens and grows.
+//                     As he flies from Student Loans the eye turns a little to the flipper (on the take's true seconds: the turn slows with him) and
+//                     is still from his landing to the end.
 import { BALL, TIER_Y, floorZ } from '../../../table/layout'
 import { toWorld } from '../../../stage/camera'
 import type { Lens } from '../contract'
-import { at, ballAt } from '../kit/s03-names'
+import { at, timeAt } from '../kit/s03-names'
 
 const S = TIER_Y[2]!, F = floorZ(2)
 const w = (x: number, y: number, z: number): [number, number, number] => toWorld(x * BALL, y * BALL, z * BALL)
+const HOUSE = { eye: [5.35, 8.4, 1.0], target: [5.05, 3.8, 1.0], fov: 35 }
+// The one view: where the eye stands (inside the table's right wall, down the page from the garage, over the right inlane), where it looks at the kick (far) and from his landing (near).
+const ONE = { eye: [16.2, 8.6, 1.8], far: [6.23, 7.82, 0.22], near: [11.21, 8.95, 0.46], fov: 36 }
+const mix = (a: number[], b: number[], u: number): [number, number, number] => w(a[0]! + (b[0]! - a[0]!) * u, S + a[1]! + (b[1]! - a[1]!) * u, F + a[2]! + (b[2]! - a[2]!) * u)
 export const lens: Lens = (c) => {
-  if (c.n < at('cut2')) {
-    const k = Math.min(1, Math.max(0, (c.n - at('cutIn')) / (at('kick') - at('cutIn')))), d = 5.6 + (4.6 - 5.6) * k
-    return { eye: w(5.35, S + 3.8 + d, F + 1.0), target: w(5.05, S + 3.8, F + 1.0), up: [0, 0, 1], fov: 35 }
-  }
-  if (c.n < at('cut3')) {
-    let x = 0, y = 0, z = 0
-    for (let i = -2; i <= 2; i++) { const b = ballAt(c.n + i * 2.5); x += b.x / 5; y += b.y / 5; z += (b.z + 0.5) / 5 }
-    return { eye: w(x - 6.2, y + 0.9, z + 3.6), target: w(x, y, z), up: [0, 0, 1], fov: 36 }
-  }
-  return { eye: w(16.2, S + 10.3, F + 1.3), target: w(9.5, S + 7.6, F + 0.4), up: [0, 0, 1], fov: 44 }
+  if (c.n < at('cut2')) return { eye: mix(HOUSE.eye, HOUSE.eye, 0), target: mix(HOUSE.target, HOUSE.target, 0), up: [0, 0, 1], fov: HOUSE.fov }
+  const t0 = timeAt(at('loans')), t1 = timeAt(at('land')), k = Math.min(1, Math.max(0, (timeAt(c.n) - t0) / (t1 - t0))), u = k * k * (3 - 2 * k)
+  return { eye: mix(ONE.eye, ONE.eye, 0), target: mix(ONE.far, ONE.near, u), up: [0, 0, 1], fov: ONE.fov }
 }

@@ -4,7 +4,7 @@ import { pointClickMarks } from '../src/scenes/pinball/kit/poses-1'
 import { EVENTS, at, ballAt, rateAt, timeAt } from '../src/scenes/pinball/kit/s03-names'
 import { calls, cues } from '../src/scenes/pinball/s03/cues'
 import { HERO, actAt, glassAt, seatAt, wakeAt } from '../src/scenes/pinball/s03/hero'
-import { machineAt, roomAt } from '../src/scenes/pinball/s03/table'
+import { MACHINE, machineAt, roomAt } from '../src/scenes/pinball/s03/table'
 import { FX, fxAt, draw as drawEffects } from '../src/scenes/pinball/s03/effects'
 import type { DrawList } from '../src/stage/types'
 
@@ -15,17 +15,31 @@ const frames = Array.from({ length: until - first }, (_, i) => first + i)
 
 describe('pinball scene, sequence 3: the take has what the sequence reads', () => {
   it('every event of the table of names is in the take, and they fall in order', () => {
-    const order = ['cutIn', 'slam', 'thump1', 'thump2', 'kick', 'cut2', 'sling', 'loans', 'cut3', 'slowBegin', 'slowFull', 'land', 'click', 'out'] as const
+    const order = ['cutIn', 'slam', 'thump1', 'thump2', 'kick', 'cut2', 'sling', 'loans', 'slowBegin', 'slowFull', 'land', 'click', 'out'] as const
     expect(Object.keys(EVENTS).sort()).toEqual([...order].sort())
     for (let i = 1; i < order.length; i++) expect(at(order[i]!), `${order[i - 1]} before ${order[i]}`).toBeGreaterThanOrEqual(at(order[i - 1]!))
   })
-  it('the cut out of the firehouse falls after the kick and before the slingshot, which is struck inside shot 3.2 (lens notes 2, point 2)', () => {
-    expect(at('cut2')).toBeGreaterThan(at('kick'))
-    expect(at('cut2')).toBeLessThan(at('sling'))
-    expect(at('cut3')).toBe(at('loans'))
+  it('the cut out of the firehouse falls on the kick\'s own frame, and it is the sequence\'s one cut: one view from the kick through the click (T34)', () => {
+    expect(at('cut2')).toBe(at('kick'))
+    expect(at('sling')).toBeGreaterThan(at('cut2'))
+    expect(Object.keys(EVENTS).filter((e) => e.startsWith('cut'))).toEqual(['cutIn', 'cut2'])
   })
-  it('the sequence starts on its border and ends on the frame before the next', () => {
-    expect(span('s03')).toEqual({ from: first, until })
+  it('the door shuts on him at the firehouse\'s mouth and he does not move while it holds him (T33, point 4)', () => {
+    const a = ballAt(at('slam')), b = ballAt(at('kick') - 1), c = ballAt(at('kick'))
+    expect([b.x, b.y]).toEqual([a.x, a.y])
+    expect([c.x, c.y]).toEqual([a.x, a.y])
+  })
+  it('the sequence starts on the take\'s border; the firehouse holds him no longer than 30 frames; a stand-in ends early, never late (T28, T29 b)', () => {
+    expect(span('s03').from).toBe(first)
+    expect(until).toBeLessThanOrEqual(span('s03').until)
+    expect(at('kick') - at('slam')).toBeLessThanOrEqual(30)
+  })
+  it('HE KEEPS HIS SPEED: from the kick to the end he is never under 8 of 10 in true balls a second, and nowhere does he stand', () => {
+    for (const n of frames) if (n >= at('kick')) expect(ballAt(n).speed, `frame ${n}`).toBeGreaterThanOrEqual(0.8 * 36)
+  })
+  it('the film slows from a blow\'s own frame (T29, point 5)', () => {
+    expect(at('slowBegin')).toBe(at('loans'))
+    expect(at('slowFull')).toBeLessThan(at('land'))
   })
   it('the film is slow only from the slowing to the click, and at full speed on the click', () => {
     for (const n of frames) {
@@ -42,11 +56,9 @@ describe('pinball scene, sequence 3: the hero', () => {
   it('is not seen while the firehouse holds him and is seen on every frame after', () => {
     for (const n of frames) expect(actAt(n).act === 'unseen', `frame ${n}`).toBe(n < at('kick'))
   })
-  it('is thrown flat at each of the three blows and tumbles between, until he lands', () => {
-    for (const e of ['kick', 'sling', 'loans'] as const) {
-      expect(actAt(at(e)).act).toBe('flat')
-      expect(actAt(at(e) + HERO.flat).act).toBe('tumble')
-    }
+  it('is thrown flat at each of the three blows and tumbles when the last has rung out, until he lands', () => {
+    for (const e of ['kick', 'sling', 'loans'] as const) expect(actAt(at(e)).act).toBe('flat')
+    expect(actAt(at('loans') + HERO.flat).act).toBe('tumble')
     expect(actAt(at('land') - 1).act).toBe('tumble')
   })
   it('plants, turns and points from his landing, held still for the 20 frames before the click, on the film\'s own frames', () => {
@@ -106,9 +118,10 @@ describe('pinball scene, sequence 3: the machine', () => {
     expect(machineAt(at('loans') - 1).drainChase.on).toBe(false)
     expect(machineAt(at('loans')).drainChase.on).toBe(true)
     expect(machineAt(at('click')).drainChase.on).toBe(false)
-    const fast = machineAt(at('loans') + 10).drainChase.lamps - machineAt(at('loans') + 9).drainChase.lamps
+    const first2 = machineAt(at('loans') + 1).drainChase.lamps - machineAt(at('loans')).drainChase.lamps
     const slow = machineAt(at('click') - 1).drainChase.lamps - machineAt(at('click') - 2).drainChase.lamps
-    expect(slow / fast).toBeCloseTo(0.1, 6)
+    expect(slow).toBeCloseTo((0.1 * MACHINE.chase) / 60, 6)
+    expect(first2 / slow).toBeGreaterThan(9)
   })
 })
 
@@ -124,7 +137,15 @@ describe('pinball scene, sequence 3: the effects, the room and the cues', () => 
   })
   it('the ring is whole through the frames held still, and the click\'s ring of light has run out before the next sequence', () => {
     for (let n = at('click') - HERO.hold; n < at('click'); n++) expect(fxAt(n).ring.level).toBe(1)
-    expect(fxAt(at('land')).ring.level).toBe(0)
+    // Before his point is on the flipper the ring only flickers, from the first picture of the one view, behind the switch ringBefore (T34; rulings 4, M).
+    expect(fxAt(at('kick') - 1).ring.state).toBe('off')
+    expect(fxAt(at('kick')).ring.state).toBe('flicker')
+    expect(fxAt(at('land')).ring.state).toBe('flicker')
+    expect(fxAt(at('click') - 1).ring).toMatchObject({ state: 'lit', level: 1 })
+    expect(fxAt(at('click')).ring.state).toBe('burst')
+    // The firehouse's windows and lamps flash red on the slam's own frame and on each thump (rulings 4, N).
+    for (const e of ['slam', 'thump1', 'thump2'] as const) expect(fxAt(at(e)).flash).toBe(1)
+    expect(fxAt(at('kick')).flash).toBe(0)
     expect(fxAt(at('click')).clickRing).toMatchObject({ on: true, k: 0 })
     expect(at('click') + FX.clickRing).toBeLessThanOrEqual(until)
     expect(fxAt(until - 1).clickRing.on && at('click') + FX.clickRing < until).toBe(false)
@@ -151,6 +172,9 @@ describe('pinball scene, sequence 3: the effects, the room and the cues', () => 
     expect(ids(at('kick') - 1).some((i) => i.startsWith('pinfx.fire'))).toBe(false)
     expect(ids(at('kick') - 1).filter((i) => i.startsWith('pinfx.steam')).length).toBe(2)
     expect(ids(at('sling')).filter((i) => i.startsWith('pinfx.fire')).length).toBe(1)
+    // The click is seen whole in one view: the view is at the flipper 12 frames or more before the click and 9 or more after it (T31, point 1).
+    expect(at('click') - at('land')).toBeGreaterThanOrEqual(12)
+    expect(until - at('click')).toBeGreaterThanOrEqual(9)
     expect(ids(at('land')).includes('pinfx.trail')).toBe(true)
     // The fire is handed the path he came by, newest first: it streams back along his path, never ahead of him.
     const fire = drawn(at('sling') - 1).find((s) => s.id === 'pinfx.fire.0')!
