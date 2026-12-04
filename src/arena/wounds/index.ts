@@ -1031,9 +1031,25 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     })
   }
 
+  // SCRATCH-DBG: the draw tool's layers off (window.__woundOff: marks, glow, over, dust, bodies, olds). Out before any commit.
+  const dbgHid = new Set<THREE.Object3D>() // SCRATCH-DBG
+  const dbgPose: FilmWounds['pose'] = (view, upright, light, faded) => { // SCRATCH-DBG
+    for (const o of dbgHid) o.visible = true // SCRATCH-DBG
+    dbgHid.clear() // SCRATCH-DBG
+    pose(view, upright, light, faded) // SCRATCH-DBG
+    const offs = String((globalThis as { __woundOff?: string }).__woundOff ?? '').split(',').filter(Boolean) // SCRATCH-DBG
+    if (!offs.length) return // SCRATCH-DBG
+    if (offs.includes('all')) { root.visible = false; return } // SCRATCH-DBG
+    root.traverse((o) => { // SCRATCH-DBG
+      const m = o as THREE.Mesh, n = m.userData.order as number | undefined // SCRATCH-DBG
+      if (!m.isMesh || !m.visible) return // SCRATCH-DBG
+      const tag = olds.includes(m) ? 'olds' : n === undefined ? 'bodies' : n === WOUND_ORDER.marks ? 'marks' : n === WOUND_ORDER.glow ? 'glow' : n === WOUND_ORDER.dust ? 'dust' : n === WOUND_ORDER.over.marks ? 'omarks' : n === WOUND_ORDER.over.cut ? 'ocut' : n === WOUND_ORDER.over.glow ? 'oglow' : 'over' // SCRATCH-DBG
+      if (offs.includes(tag) || (offs.includes('over') && tag[0] === 'o' && tag !== 'olds')) { m.visible = false; dbgHid.add(m) } // SCRATCH-DBG
+    }) // SCRATCH-DBG
+  } // SCRATCH-DBG
   return {
     object: root,
-    pose,
+    pose: dbgPose, // SCRATCH-DBG (was: pose,)
     dispose(): void { made.forEach((x) => x.dispose()) }
   }
 }
