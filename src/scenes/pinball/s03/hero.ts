@@ -10,7 +10,7 @@ import { knocked, pinned, pinnedJolt, ride, type Blow } from '../kit/poses-2'
 import { seatAt as seatBefore } from '../s02/hero'
 import { add, seatPose, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
-import { at, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
+import { at, leafLandAt, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
 
 // MY OWN BEATS, each a length in frames counted from a named event. His act 5 runs on n, the film's own frames (ruling R8): in the slowed picture
 // he alone moves at his own pace.
@@ -100,7 +100,7 @@ const thumps = (): number[] => [at('thump1'), at('thump2'), at('squeeze')]
  *  while the take holds him at rest, houseSlam to houseOut, behind the pose kit's switch holdJolt; nowhere else does a cell move him. */
 // The way he was going when the Student Loans plate stopped him (ruling T59 f): from his place two frames before the slam to his place on it, off the take.
 const into = (): V3 => sub(takenAt(at('slam')).at, takenAt(at('slam') - 2).at)
-export const joltAt = (n: number): V3 => (within(n, 'slam', 'squeeze') ? pinnedJolt(n, takenAt(n), leafFoot(n), thumps(), { from: at('slam'), until: at('squeeze'), into: into() }) : [0, 0, 0])
+export const joltAt = (n: number): V3 => (within(n, 'slam', 'squeeze') ? pinnedJolt(n, takenAt(n), leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('squeeze'), into: into() }) : [0, 0, 0])
 /** His glass on frame n where it is drawn: the take's place, with the jolt under the leaf's blows. */
 export const glassAt = (n: number): Glass => { const g = takenAt(n); return { ...g, at: add(g.at, joltAt(n)) } }
 const UP_TABLE: V3 = [0, 1, 0]
@@ -127,7 +127,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   // THE HOLD (rulings T41 d and e, T50): the leaf has come down on the back of his crown. pin_pose_2's act: his tip on the leaf's foot, rocking and
   // straining under it, thrown off it by the leaf's landing and by each thump, harder each time; no two frames alike. On the slam's frame his point
   // is where sequence 2 left it the frame before and comes round from there (T50, point 3).
-  if (a.act === 'held') return pinned(n, glass, eye, leafFoot(n), thumps(), { from: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into() })
+  if (a.act === 'held') return pinned(n, glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into() })
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   const land = at('land'), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
