@@ -206,6 +206,11 @@ function s3(k: Laid): void {
   k.hold(['22.3', -4])
   // 22.3 the first arm punches out and grips the point; 22.4 the second; 22.4+ the two shove it up a hand's breadth.
   k.strike('22.3', 'gripOne', ...D, LOW, 1, 2, far)
+  // The one arm that holds the point TREMBLES under it (the director, 6:53 AM MT Dec 4): hand and body a pixel or two to and fro every four frames.
+  for (let i = 0; i < 5; i++) {
+    const w = i % 2 ? -1 : 1
+    k.put(['22.3', 6 + 4 * i], 'gripOne', ...D, LOW, 1, 'line', { lean: AWAY + 0.025 * w, hands: [[-12, 44, 3], [4 + 1.5 * w, 40, 30 - w]] })
+  }
   k.hold(['22.4', -4])
   k.strike('22.4', 'gripBoth', ...D, LOW, 1, 2, far)
   k.put('22.4+', 'gripBoth', ...D, LOW, 1, 'out', { ...far, hands: [[-4, 40, 50], [6, 40, 50]] })

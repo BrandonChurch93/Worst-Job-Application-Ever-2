@@ -147,6 +147,11 @@ describe('the hero of bars 17 to 41', () => {
     const far = (from: number, to: number): number => Math.max(...Array.from({ length: to - from }, (_, i) => { const p = heroAt(from + i)!.plain!; return Math.hypot(p.x - 275, p.y - 517) }))
     for (const [x, y] of [['20.1', '20.2'], ['20.2', '20.3'], ['20.3', '20.4'], ['21.2', '21.3']] as const) expect(far(at(x), at(y)), x).toBeGreaterThan(6)
     expect(far(at('19.1'), b)).toBeLessThan(13.75)
+    // The one arm that grips the point on 22.3 trembles: no pose is held over half a beat up to the second arm, and both arms are out by 22.4.
+    let held = 0
+    for (let n = at('22.3') + 1; n <= at('22.4') - 4; n++) { held = JSON.stringify(heroAt(n)!.pose) === JSON.stringify(heroAt(n - 1)!.pose) ? held + 1 : 0; expect(held, `frame ${n}`).toBeLessThanOrEqual(half) }
+    expect(heroAt(at('22.3') + 10)!.pose.arms).toBe(1)
+    expect(heroAt(at('22.3') + 10)!.pose.legs).toBe(0)
     // His shaking of bar 22 grows: he is higher off the floor late in 22.2 than on 22.1+.
     expect(heroAt(at('22.2') + 20)!.plain!.high).toBeGreaterThan(heroAt(at('22.1+'))!.plain!.high + 3)
   })
