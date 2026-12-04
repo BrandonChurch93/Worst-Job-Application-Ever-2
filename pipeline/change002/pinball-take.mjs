@@ -34,6 +34,7 @@ const legs = []
 const names = []
 const tracks = {}
 const notes = []
+const causes = []
 const name = (n, t, kind, id) => names.push({ name: n, t, kind, ...(id ? { id } : {}) })
 
 // A free roll under the slope from a to b at about `speed`: the time, the first velocity, the last velocity.
@@ -92,6 +93,7 @@ const feedLen = L.railLength(feed)
 const dropFrom = root1((s) => ride(feed, s, feedLen, feed.speed, P.dropSpeed, 0).T - tCup, 0, feedLen - 0.01)
 legs.push({ t: 0, k: 'rail', st: 'rail', id: 'feed', s: ride(feed, dropFrom, feedLen, feed.speed, P.dropSpeed, 0).pieces })
 name('cupCatch', tCup, 'blow', 'plunger')
+causes.push({ name: 'cupSpring', t0: tCup, t1: P.launchSecond })
 const tLaunch = P.launchSecond
 const wait = tLaunch - tCup
 legs.push({ t: tCup, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup, a: [0, 0, P.pull / (wait * wait)], w: [P.cupDip, P.cupDipFade, P.cupDipSwing, 0] }] })
@@ -108,7 +110,17 @@ const tRail = tLaunch + tStroke
 const railLen = L.railLength(launch)
 const up = ride(launch, 0, P.arcFrom, P.launchSpeed, P.launchSpeed, tRail)
 const tArc = tRail + up.T
-const over = ride(launch, P.arcFrom, railLen, P.launchSpeed, P.arcOut, tArc)
+const farAt = (i) => { let d = 0; for (let j = 1; j <= i; j++) d += Math.hypot(launch.points[j][0] - launch.points[j - 1][0], launch.points[j][1] - launch.points[j - 1][1]); return d }
+const bends = P.arcBends.map(([a, b]) => [farAt(a), farAt(b)])
+const arcMid = (P.launchSpeed + P.arcOut) / 2
+const arcRuns = [[P.arcFrom, bends[0][1], P.launchSpeed, arcMid, 'arcBend.1'], [bends[0][1], bends[1][0], arcMid, arcMid], [bends[1][0], bends[1][1], arcMid, P.arcOut, 'arcBend.2'], [bends[1][1], railLen, P.arcOut, P.arcOut]]
+const over = { pieces: [], T: 0 }
+for (const [a, b, v0, v1, cause] of arcRuns) {
+  const q = ride(launch, a, b, v0, v1, tArc + over.T)
+  over.pieces.push(...q.pieces)
+  if (cause) causes.push({ name: cause, t0: tArc + over.T, t1: tArc + over.T + q.T })
+  over.T += q.T
+}
 legs.push({ t: tRail, k: 'rail', st: 'rail', id: 'launch', s: [...up.pieces, ...over.pieces] })
 name('arc', tArc, 'cue')
 for (const [k, n] of [[2, 'laneOffice'], [1, 'laneCorporate']]) name(n, tRail + ride(launch, 0, cup[1] - L.TIER_Y[k], P.launchSpeed, P.launchSpeed, 0).T, 'cue')
@@ -145,11 +157,13 @@ const route = (u1) => {
   const Q = add(door, [Math.cos(thIn), Math.sin(thIn)], P.doorReach)
   const r2 = roll(A, Q, P.sling1Out)
   const more = P.doorLast / fps
-  const knots = [0, turns[0], turns[0] + turns[1], turns[0] + turns[1] + turns[2], turns[0] + turns[1] + turns[2] + more]
-  const th = [thIn, thIn + 2 * Math.PI, thIn + 4 * Math.PI, thIn + 6 * Math.PI, thIn + 6 * Math.PI + rates[2] * more]
-  const lean = (a, b) => (a + 2 * b) / 3
-  const m = [(3 * rates[0] - lean(rates[0], rates[1])) / 2, lean(rates[0], rates[1]), lean(rates[1], rates[2]), rates[2], rates[2]]
-  const thOut = th[4]
+  const even = ((rates[0] + rates[2]) / 2 - rates[1]) / ((rates[2] - rates[0]) / 2)
+  const knots = [0, turns[0] + even * turns[1], turns[0] + turns[1], turns[0] + turns[1] + turns[2] + more]
+  const w = [rates[0], rates[0], rates[2], rates[2]]
+  const th = [thIn]
+  for (let i = 1; i < 4; i++) th.push(th[i - 1] + ((w[i - 1] + w[i]) / 2) * (knots[i] - knots[i - 1]))
+  const marks = [turns[0], turns[0] + turns[1], turns[0] + turns[1] + turns[2]]
+  const thOut = th[3]
   const X = add(door, [Math.cos(thOut), Math.sin(thOut)], P.doorReach)
   const vX = [-Math.sin(thOut) * P.doorReach * rates[2], Math.cos(thOut) * P.doorReach * rates[2]]
   let r3
@@ -162,7 +176,7 @@ const route = (u1) => {
   const vT = add(r3.v, n, -(1 + P.tipGive) * into)
   const tEdge = root1((t) => r3.p[1] + vT[1] * t + 0.5 * g * t * t - P.edgeY, 0, 0.5)
   const cross = r3.p[0] + vT[0] * tEdge
-  return { u1, A, r1, thIn, Q, r2, knots, th, m, thOut, X, vX, r3, n, into, vT, tEdge, cross }
+  return { u1, A, r1, thIn, Q, r2, knots, th, w, marks, thOut, X, vX, r3, n, into, vT, tEdge, cross }
 }
 let hi = null
 let was = null
@@ -181,19 +195,14 @@ name('sling1', tS1, 'blow', slingL.id)
 legs.push({ t: tS1, k: 'free', st: 'roll', p: W.A, v: W.r2.v0, acc: [0, g], z: zTop })
 const tDoor = tS1 + W.r2.T
 name('doorStrike', tDoor, 'blow', 'corporate.revolving')
-const herm = (i) => {
-  const h = W.knots[i + 1] - W.knots[i]
-  const d = (W.th[i + 1] - W.th[i]) / h
-  return { t: tDoor + W.knots[i], a: [W.th[i], W.m[i], (3 * d - 2 * W.m[i] - W.m[i + 1]) / h, (W.m[i] + W.m[i + 1] - 2 * d) / (h * h)] }
-}
-const whirl = [0, 1, 2, 3].map(herm)
+const whirl = [0, 1, 2].map((i) => ({ t: tDoor + W.knots[i], a: [W.th[i], W.w[i], (W.w[i + 1] - W.w[i]) / (2 * (W.knots[i + 1] - W.knots[i])), 0] }))
 legs.push({ t: tDoor, k: 'carry', st: 'door', c: door, r: P.doorReach, z: zTop, th: whirl })
-name('doorTurn1', tDoor + W.knots[1], 'cue')
-name('doorTurn2', tDoor + W.knots[2], 'cue')
-name('doorTurn3', tDoor + W.knots[3], 'cue')
-const tThrow = tDoor + W.knots[4]
+name('doorTurn1', tDoor + W.marks[0], 'cue')
+name('doorTurn2', tDoor + W.marks[1], 'cue')
+name('doorTurn3', tDoor + W.marks[2], 'cue')
+const tThrow = tDoor + W.knots[3]
 name('doorThrow', tThrow, 'blow', 'corporate.revolving')
-tracks.door = [{ t: 0, a: [0] }, ...whirl.map((p) => ({ t: p.t, a: [p.a[0] - W.thIn, p.a[1], p.a[2], p.a[3]] })), { t: tThrow, a: [W.thOut - W.thIn + rates[2] * P.doorFade], w: [-rates[2] * P.doorFade, 1 / P.doorFade, 0, Math.PI / 2] }]
+tracks.door = [{ t: 0, a: [0] }, ...whirl.map((p) => ({ t: p.t, a: [p.a[0] - W.thIn, p.a[1], p.a[2], 0] })), { t: tThrow, a: [W.thOut - W.thIn + rates[2] * P.doorFade], w: [-rates[2] * P.doorFade, 1 / P.doorFade, 0, Math.PI / 2] }]
 legs.push({ t: tThrow, k: 'free', st: 'roll', p: W.X, v: W.vX, acc: [0, g], z: zTop })
 const tTip = tThrow + W.r3.T
 name('tipTouch', tTip, 'blow', flipL.id)
@@ -219,7 +228,7 @@ legs.push({ t: tOffice, k: 'hold', st: 'end', p: [r4.p[0], r4.p[1], zTop - 0.5 *
 notes.push(['slope', g], ['sling1 place along its face', f3(u1), W.A.map(f3)])
 notes.push(['lane mouth turns him, degrees', f3(angle([end.dx, end.dy], W.r1.v0))])
 notes.push(['sling1: he comes in at degrees to the face', f3(90 - angle(W.r1.v1, [-fL.n[0], -fL.n[1]])), 'kick leaves at degrees off the face square', f3(angle(W.r2.v0, fL.n))])
-notes.push(['door: in at degrees', f3((W.thIn * deg) % 360), 'out at degrees', f3((W.thOut * deg) % 360), 'first rate balls a second', f3(W.m[0] * P.doorReach), 'last', f3(rates[2] * P.doorReach), 'speed into the wing', f3(len(W.r2.v1))])
+notes.push(['door: in at degrees', f3((W.thIn * deg) % 360), 'out at degrees', f3((W.thOut * deg) % 360), 'first rate balls a second', f3(W.w[0] * P.doorReach), 'last', f3(rates[2] * P.doorReach), 'speed into the wing', f3(len(W.r2.v1))])
 notes.push(['tip: degrees between his way and the square of the tip', f3(angle(W.r3.v, [-W.n[0], -W.n[1]])), 'speed in', f3(len(W.r3.v)), 'out', f3(len(W.vT)), 'tip square', W.n.map(f3)])
 notes.push(['edge crossed at x', f3(W.cross), 'cup met at', r4.p.map(f3), 'speed', f3(len(r4.v)), 'cup square', unit(sub(r4.p, cupTo.c)).map(f3)])
 
@@ -240,6 +249,7 @@ const out = {
   legs: legs.map((l) => JSON.parse(JSON.stringify(l, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)))),
   names: [...names.map((e) => ({ ...e, n: frame(e.t), t: Math.round(e.t * 1e6) / 1e6 })), ...cuts.map(([n, f, kind]) => ({ name: n, n: f, t: f / fps, kind }))].sort((a, b) => a.n - b.n),
   tracks: JSON.parse(JSON.stringify(tracks, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))),
+  causes: causes.map((c) => ({ name: c.name, n0: frame(c.t0), n1: Math.floor(c.t1 * fps + 1e-6), t0: Math.round(c.t0 * 1e6) / 1e6, t1: Math.round(c.t1 * 1e6) / 1e6 })),
   fire: [{ n: 0, state: 'none' }]
 }
 writeFileSync(root + '/src/scenes/pinball/take.json', JSON.stringify(out, null, 1) + '\n')
