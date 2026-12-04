@@ -1,0 +1,218 @@
+scratch, unread (order 715 of the lead, December 4 2026): files of the effects helper (b_pinfx_builder) that lay in no pushed line.
+Nothing here is imported by anything; nothing under src or tests is changed by these commits. Each line: bytes and md5 of the body as it lay on my machine, where it lies here, where it lay, what it would replace.
+Order 716: a quoted phrase in a comment was taken out of the copy here (count at the line's end); the body's bytes and md5 are those of the file as it lay, which stays on my machine.
+111430 f6e7756058293d5696f1cf6e1c107da3 solid/kit-fx.scratch.ts <- t2/src/scenes/pinball/kit/fx.ts; replaces src/scenes/pinball/kit/fx.ts; 7 quoted phrases taken out
+112807 055164ea69997f5f714a15ba91d367b2 solid/kit-fire.scratch.ts <- t2/src/scenes/pinball/kit/fire.ts; replaces src/scenes/pinball/kit/fire.ts; 1 quoted phrases taken out
+19202 024ce28acd3b58c442a582d7d94a4959 solid/s04-effects.scratch.ts <- t2/src/scenes/pinball/s04/effects.ts; replaces src/scenes/pinball/s04/effects.ts
+114522 079746e169516f98fe9af2fc5dc9a7f6 tail-end/kit-fire.scratch.ts <- t1/src/scenes/pinball/kit/fire.ts; replaces src/scenes/pinball/kit/fire.ts; 1 quoted phrases taken out
+113351 b630be8f607327abf85f8ff4082cceda tail-end/kit-fire.held2-end.scratch.ts <- keep-pb-scratch/mend11/fire.held2-end.ts; replaces src/scenes/pinball/kit/fire.ts; 1 quoted phrases taken out
+113628 859ebd378a5b81a3c155e4049fa18f21 tail-end/kit-fire.held2-end2.scratch.ts <- keep-pb-scratch/mend11/fire.held2-end2.ts; replaces src/scenes/pinball/kit/fire.ts; 1 quoted phrases taken out
+114183 3a71566fd5f9340476a5464ac8cce2c5 tail-end/kit-fire.held2-end3.scratch.ts <- keep-pb-scratch/mend11/fire.held2-end3.ts; replaces src/scenes/pinball/kit/fire.ts; 1 quoted phrases taken out
+16582 43a5263e32991265942fc20ddfe575ac tail-end/s03-effects.scratch.ts <- t1/src/scenes/pinball/s03/effects.ts; replaces src/scenes/pinball/s03/effects.ts; 2 quoted phrases taken out
+16576 bb433ba61aa8f561c1664134797daf42 tail-end/s04-effects.scratch.ts <- t1/src/scenes/pinball/s04/effects.ts; replaces src/scenes/pinball/s04/effects.ts
+13021 b58be70dc2d74cb9db75cfbf64165d6a tail-end/s05-effects.scratch.ts <- t1/src/scenes/pinball/s05/effects.ts; replaces src/scenes/pinball/s05/effects.ts
+355 fb782e641fbab0d20abb000a982c109c tail-end/zz-w.test.scratch.ts <- t1/tests/zz-w.test.ts; replaces tests/zz-w.test.ts
+422 ca411e3cb5def2781b73ea621daf5322 machine/root/bed.sh <- bed.sh; replaces UNKNOWN or nothing
+1792 d16ee4a4097f5e8fb86a13ef3443d407 machine/root/burst_sheet.py <- burst_sheet.py; replaces UNKNOWN or nothing
+1284 f424dd4f95d2a6962861d233d2bce7de machine/root/chain.sh <- chain.sh; replaces UNKNOWN or nothing
+742 c0c968622f2617a127249d1f114c9852 machine/root/chain10.sh <- chain10.sh; replaces UNKNOWN or nothing
+290 f9965a98ababb8d3f88021d0ac085af0 machine/root/chain11.sh <- chain11.sh; replaces UNKNOWN or nothing
+292 f3bcfb9c98714e1dfee6d2fcf43a66ff machine/root/chain12.sh <- chain12.sh; replaces UNKNOWN or nothing
+712 f79c3c4f6c9dd8ef9a2e8b975cf958e6 machine/root/chain13.sh <- chain13.sh; replaces UNKNOWN or nothing
+333 dfa07cddd408f6e1edc171396a3ad6d7 machine/root/chain14.sh <- chain14.sh; replaces UNKNOWN or nothing
+382 49e31eeb1e804fc4fe4b6167604db596 machine/root/chain15.sh <- chain15.sh; replaces UNKNOWN or nothing
+352 5b5b48e32a345f12b4bc85ce4568fa8b machine/root/chain16.sh <- chain16.sh; replaces UNKNOWN or nothing
+700 b8fdcb6f81a980b61ab9be2af1d6f963 machine/root/chain17.sh <- chain17.sh; replaces UNKNOWN or nothing
+327 86b7450bb090dc91283ff3eefc925ca4 machine/root/chain18.sh <- chain18.sh; replaces UNKNOWN or nothing
+510 17404b197ed1a662cce779d80db480a6 machine/root/chain19.sh <- chain19.sh; replaces UNKNOWN or nothing
+456 766cb2248672f51000d956b9d8a52383 machine/root/chain2.sh <- chain2.sh; replaces UNKNOWN or nothing
+986 280c3b7d8125bf7dc171a0892a9820a4 machine/root/chain20.sh <- chain20.sh; replaces UNKNOWN or nothing
+744 54b773db0441d134f1ab224ddcea7aec machine/root/chain21.sh <- chain21.sh; replaces UNKNOWN or nothing
+680 a14a6d7a62058982804db8f6e8b89e59 machine/root/chain22.sh <- chain22.sh; replaces UNKNOWN or nothing
+695 b34b0a66659640fc18466bb0517225bc machine/root/chain23.sh <- chain23.sh; replaces UNKNOWN or nothing
+523 711c5695b9f4eba17eef5a635499b9cd machine/root/chain24.sh <- chain24.sh; replaces UNKNOWN or nothing
+549 92fc18331a5872e506780e36cd0b513a machine/root/chain25.sh <- chain25.sh; replaces UNKNOWN or nothing
+766 2c354b0c035d6799ce90b3f81f69add0 machine/root/chain26.sh <- chain26.sh; replaces UNKNOWN or nothing
+756 f0199ff99d613a66aa53f13aff6d21ca machine/root/chain27.sh <- chain27.sh; replaces UNKNOWN or nothing
+566 974f967036f23537f84f1b5da715f179 machine/root/chain28.sh <- chain28.sh; replaces UNKNOWN or nothing
+741 1e09cda4f9aeafe98b04e161ebe04033 machine/root/chain29.sh <- chain29.sh; replaces UNKNOWN or nothing
+664 7e167d2c6d7f27e40960287a687c93a1 machine/root/chain3.sh <- chain3.sh; replaces UNKNOWN or nothing
+464 46214d45f517e8666b15205de6ebdafc machine/root/chain30.sh <- chain30.sh; replaces UNKNOWN or nothing
+309 1bdae92b9342ab32d35b7537e5947c65 machine/root/chain31.sh <- chain31.sh; replaces UNKNOWN or nothing
+757 226b8ca3deff6ab2e71e69e65ae5da07 machine/root/chain32.sh <- chain32.sh; replaces UNKNOWN or nothing
+431 64bba82b81ab8214356cad24d1da1fbb machine/root/chain33.sh <- chain33.sh; replaces UNKNOWN or nothing
+487 206b6a7f0c21b0f3b34d7a0bde1d8325 machine/root/chain34.sh <- chain34.sh; replaces UNKNOWN or nothing
+502 f4bddff6872f4be0555ecc315cba0f54 machine/root/chain35.sh <- chain35.sh; replaces UNKNOWN or nothing
+300 b8b4666eb368438ae85b2b85c2728be0 machine/root/chain36.sh <- chain36.sh; replaces UNKNOWN or nothing
+1441 22905e32e8fec66789de61b31e5a34ce machine/root/chain37.sh <- chain37.sh; replaces UNKNOWN or nothing
+300 0345e48f47942cd34ab9beed3390b125 machine/root/chain38.sh <- chain38.sh; replaces UNKNOWN or nothing
+1352 86fbb388abd434a0d8da63564cf2597c machine/root/chain39.sh <- chain39.sh; replaces UNKNOWN or nothing
+371 2c22d0ef55e40f9857aa7d590cf6d1e3 machine/root/chain4.sh <- chain4.sh; replaces UNKNOWN or nothing
+1307 c2d792375ee5881cca1796dd233a30ec machine/root/chain40.sh <- chain40.sh; replaces UNKNOWN or nothing
+438 e7e7e1715c0b9659e246d5fc7e5f3db0 machine/root/chain41.sh <- chain41.sh; replaces UNKNOWN or nothing
+297 f752d04441ba5b5b165aafd1ad07a48d machine/root/chain42.sh <- chain42.sh; replaces UNKNOWN or nothing
+300 a8d559d574fed3b4f1459037ad7ba6e2 machine/root/chain43.sh <- chain43.sh; replaces UNKNOWN or nothing
+297 8e07884c29b73ae35b3ad9c5ef9d67fb machine/root/chain44.sh <- chain44.sh; replaces UNKNOWN or nothing
+300 d4bb554f255f22addf8b6028d740b3db machine/root/chain45.sh <- chain45.sh; replaces UNKNOWN or nothing
+297 3c4c1a2412eae8b840bc3b14f1e6e9c3 machine/root/chain46.sh <- chain46.sh; replaces UNKNOWN or nothing
+300 ef2bd72173a5bb423ae70bfa0de43514 machine/root/chain47.sh <- chain47.sh; replaces UNKNOWN or nothing
+325 9cd49e9d726f9efed4b7c5e71842f71e machine/root/chain48.sh <- chain48.sh; replaces UNKNOWN or nothing
+702 0449b5e06831302944b52552c7284305 machine/root/chain49.sh <- chain49.sh; replaces UNKNOWN or nothing
+429 3e71003aaad0ad224b6227968a5b84ff machine/root/chain5.sh <- chain5.sh; replaces UNKNOWN or nothing
+325 e934d58f2858751b6bc5859e25126114 machine/root/chain50.sh <- chain50.sh; replaces UNKNOWN or nothing
+310 99d96576021babac049421e7e9a73ecb machine/root/chain51.sh <- chain51.sh; replaces UNKNOWN or nothing
+290 0267b3d8ebdf8c0e4b151daa1ca29ba1 machine/root/chain52.sh <- chain52.sh; replaces UNKNOWN or nothing
+323 83b7e6ed33ef97fc0a4e2bebb16ae6b4 machine/root/chain53.sh <- chain53.sh; replaces UNKNOWN or nothing
+325 15335e6caf7e96455b3d3f527e715200 machine/root/chain54.sh <- chain54.sh; replaces UNKNOWN or nothing
+301 2e1d59bc2ac8f590739269b6f715ef92 machine/root/chain55.sh <- chain55.sh; replaces UNKNOWN or nothing
+325 3a4fedda2607ded3d451c79e4507c6af machine/root/chain56.sh <- chain56.sh; replaces UNKNOWN or nothing
+358 7f33929cb1bc2e9c9f105a9833953338 machine/root/chain57.sh <- chain57.sh; replaces UNKNOWN or nothing
+358 edc5b37077fc66191651db8b760be39b machine/root/chain58.sh <- chain58.sh; replaces UNKNOWN or nothing
+323 3bf30a0d9c1734ffc436f2f25defa309 machine/root/chain59.sh <- chain59.sh; replaces UNKNOWN or nothing
+494 8e7a9367ea1adb699efc9e18fa0abc2a machine/root/chain6.sh <- chain6.sh; replaces UNKNOWN or nothing
+329 342a6a05aa3ab8e754992f9210cba35d machine/root/chain60.sh <- chain60.sh; replaces UNKNOWN or nothing
+354 b6edeff3750d10a6be497fad55f7269c machine/root/chain7.sh <- chain7.sh; replaces UNKNOWN or nothing
+876 d1a083fafba6ed8fa3d72175e127cc85 machine/root/chain8.sh <- chain8.sh; replaces UNKNOWN or nothing
+313 6220aff54de091c37372fa96265ea67d machine/root/chain9.sh <- chain9.sh; replaces UNKNOWN or nothing
+1987 a07b2d181842643eff85cd2a64f5b0fe machine/root/docs8.py <- docs8.py; replaces UNKNOWN or nothing
+1242 667788e279dce3723ad97a27b3dd99cf machine/root/e.sh <- e.sh; replaces UNKNOWN or nothing
+534 6aadd833fe267f9cf322ecb3c6e94bc6 machine/root/filmproof.sh <- filmproof.sh; replaces UNKNOWN or nothing
+768 a367c0eb2c5cc4fe662d2793d70d309c machine/root/filmproof2.sh <- filmproof2.sh; replaces UNKNOWN or nothing
+542 1212b03128954ab2894baaf131767015 machine/root/filmproof3.sh <- filmproof3.sh; replaces UNKNOWN or nothing
+158350 6b0f1a9f4d0ffd22808ffcd8cd56f6ce machine/handoff/pinfx-172-on-ea302538.patch <- handoff/pinfx-172-on-ea302538.patch; replaces UNKNOWN or nothing
+1167 f01b6d3d3177499f1f950698479a6805 machine/handoff/pinfx-seam2-on-cb4be3a6.patch <- handoff/pinfx-seam2-on-cb4be3a6.patch; replaces UNKNOWN or nothing
+165862 c8580faecf45c4e84cd80a4be966968c machine/handoff/pinfx-174coil-on-ea302538.patch <- handoff/pinfx-174coil-on-ea302538.patch; replaces UNKNOWN or nothing
+169247 8852fe8c8deeb634f217c6d4b6d9310a machine/handoff/pinfx-175-on-ea302538.patch <- handoff/pinfx-175-on-ea302538.patch; replaces UNKNOWN or nothing
+2614 2fbd5dd46064f5ac8e31cfb33382de4a machine/keep-pb-scratch/puff_patch.py <- keep-pb-scratch/puff_patch.py; replaces UNKNOWN or nothing
+649 b7e05651ad56b38eea07de23d403c340 machine/keep-pb-scratch/face.py <- keep-pb-scratch/face.py; replaces UNKNOWN or nothing
+740 f5748687aff912274154a9a13c79d0c7 machine/keep-pb-scratch/sheet10.py <- keep-pb-scratch/sheet10.py; replaces UNKNOWN or nothing
+1836 1624f2f56dc0e0f1a4af6b8e09754bb9 machine/keep-pb-scratch/fx-hash.mjs <- keep-pb-scratch/fx-hash.mjs; replaces src/scenes/pinball/kit/fx.ts
+2691 4dbc20dd6e52c6e30c7c256f7794321c machine/keep-pb-scratch/sheet8.py <- keep-pb-scratch/sheet8.py; replaces UNKNOWN or nothing
+1654 03ddab1c8f61af351cf14e0890acebc5 machine/keep-pb-scratch/puff2_patch.py <- keep-pb-scratch/puff2_patch.py; replaces UNKNOWN or nothing
+725 72d3d8612c1cabc4cc29632bf9d9acba machine/keep-pb-scratch/fx-plan.mjs <- keep-pb-scratch/fx-plan.mjs; replaces src/scenes/pinball/kit/fx.ts
+3742 d399ee0abbbf3250512045071c9542ac machine/keep-pb-scratch/grit6_patch.py <- keep-pb-scratch/grit6_patch.py; replaces UNKNOWN or nothing
+501 3aa862aec9154f69f8e1d84936221870 machine/keep-pb-scratch/zz.py <- keep-pb-scratch/zz.py; replaces UNKNOWN or nothing
+1618 7703619555e453d6d1cf08c48aa5bb60 machine/keep-pb-scratch/puff3_patch.py <- keep-pb-scratch/puff3_patch.py; replaces UNKNOWN or nothing
+331 6acfdf31f3ba83ee7192f5190b4e37e0 machine/keep-pb-scratch/px.py <- keep-pb-scratch/px.py; replaces UNKNOWN or nothing
+555 c52cbad82a2357ad4d4ed784f3398ca5 machine/keep-pb-scratch/zoom.py <- keep-pb-scratch/zoom.py; replaces UNKNOWN or nothing
+3742 d399ee0abbbf3250512045071c9542ac machine/keep-pb-scratch/grit7_patch.py <- keep-pb-scratch/grit7_patch.py; replaces UNKNOWN or nothing
+2230 1c8904e28255ce293a2b379d00eac353 machine/keep-pb-scratch/sheet9.py <- keep-pb-scratch/sheet9.py; replaces UNKNOWN or nothing
+107693 1fb1491f2b200fbe15eafe4114ffef34 machine/keep-pb-scratch/mend11/fx.next3.scratch.ts <- keep-pb-scratch/mend11/fx.next3.ts; replaces src/scenes/pinball/kit/fx.ts; 6 quoted phrases taken out
+107861 574f5c810fa02fc50ce1711b042c9a8e machine/keep-pb-scratch/mend11/fx.next4.scratch.ts <- keep-pb-scratch/mend11/fx.next4.ts; replaces src/scenes/pinball/kit/fx.ts; 6 quoted phrases taken out
+106460 f0c22bf6e8587bfd45bd53ebdd6ccf45 machine/keep-pb-scratch/mend11/fx.grit7.scratch.ts <- keep-pb-scratch/mend11/fx.grit7.ts; replaces src/scenes/pinball/kit/fx.ts; 5 quoted phrases taken out
+105238 6841ced09619357b73a78ef692d639f0 machine/keep-pb-scratch/mend11/fx.next.scratch.ts <- keep-pb-scratch/mend11/fx.next.ts; replaces src/scenes/pinball/kit/fx.ts; 5 quoted phrases taken out
+106860 bd0e3da80755a0a269cb8e22d885f0b7 machine/keep-pb-scratch/mend11/fx.next2.scratch.ts <- keep-pb-scratch/mend11/fx.next2.ts; replaces src/scenes/pinball/kit/fx.ts; 5 quoted phrases taken out
+105857 10f91753f06f29331798cb75d7ccb526 machine/keep-pb-scratch/mend11/fx.tail-held.scratch.ts <- keep-pb-scratch/mend11/fx.tail-held.ts; replaces src/scenes/pinball/kit/fx.ts; 6 quoted phrases taken out
+112307 1699a9e8339f5926233d4d9f31389220 machine/keep-pb-scratch/mend11/fire.tail-held.scratch.ts <- keep-pb-scratch/mend11/fire.tail-held.ts; replaces src/scenes/pinball/kit/fire.ts; 1 quoted phrases taken out
+106592 dadd86859446a28d084776c400f639b4 machine/keep-pb-scratch/mend11/fx.puff2.scratch.ts <- keep-pb-scratch/mend11/fx.puff2.ts; replaces src/scenes/pinball/kit/fx.ts; 6 quoted phrases taken out
+107689 793d394e0f1e09a5034021d693dbeb36 machine/keep-pb-scratch/mend11/fx.next5.bad.scratch.ts <- keep-pb-scratch/mend11/fx.next5.bad.ts; replaces src/scenes/pinball/kit/fx.ts; 6 quoted phrases taken out
+104069 d30cbdaa29fbee644f71e98b1a7887fc machine/keep-pb-scratch/mend9/fx.scratch.ts <- keep-pb-scratch/mend9/fx.ts; replaces src/scenes/pinball/kit/fx.ts; 5 quoted phrases taken out
+110676 d5393c8d158ef7e2698c5c466b93381a machine/keep-pb-scratch/solid1/fx.scratch.ts <- keep-pb-scratch/solid1/fx.ts; replaces src/scenes/pinball/kit/fx.ts; 7 quoted phrases taken out
+19202 024ce28acd3b58c442a582d7d94a4959 machine/keep-pb-scratch/solid1/effects.scratch.ts <- keep-pb-scratch/solid1/effects.ts; replaces src/scenes/pinball/s04/effects.ts
+112807 055164ea69997f5f714a15ba91d367b2 machine/keep-pb-scratch/solid1/fire.scratch.ts <- keep-pb-scratch/solid1/fire.ts; replaces src/scenes/pinball/kit/fire.ts; 1 quoted phrases taken out
+104764 526c161142269ddc8796bac394ed5f29 machine/keep-pb-scratch/mend10/fx.puff-scratch.scratch.ts <- keep-pb-scratch/mend10/fx.puff-scratch.ts; replaces src/scenes/pinball/kit/fx.ts; 5 quoted phrases taken out
+99790 bb1416e0f941d9f29ce12f42e26f55e6 machine/keep-pb-scratch/mend8/fx.scratch.ts <- keep-pb-scratch/mend8/fx.ts; replaces src/scenes/pinball/kit/fx.ts; 3 quoted phrases taken out
+110320 dd434774d8529e30367cfb35964bfaaf machine/keep-pb-scratch/mend8/fire.scratch.ts <- keep-pb-scratch/mend8/fire.ts; replaces src/scenes/pinball/kit/fire.ts
+106460 f0c22bf6e8587bfd45bd53ebdd6ccf45 machine/keep-pb-scratch/hand7/fx.scratch.ts <- keep-pb-scratch/hand7/fx.ts; replaces src/scenes/pinball/kit/fx.ts; 5 quoted phrases taken out
+94977 39afcd1e84900781f668371e04b4113b machine/root/lights.keep117.scratch.ts <- lights.keep117.ts; replaces UNKNOWN or nothing
+95911 a0282d06e2c035d895eb83dc33978048 machine/root/lights.keep118.scratch.ts <- lights.keep118.ts; replaces UNKNOWN or nothing
+98821 983eae1f49097656dcb822a1fbc56ce3 machine/root/lights.keep119.scratch.ts <- lights.keep119.ts; replaces UNKNOWN or nothing
+73082 c8bbd0bff8a0353aa9d0c07dbae215df machine/root/lights.keep31.scratch.ts <- lights.keep31.ts; replaces UNKNOWN or nothing
+87913 2133ec0c46df4c7f4dadf4c8336a774a machine/root/lights.ropes96.scratch.ts <- lights.ropes96.ts; replaces UNKNOWN or nothing
+98821 983eae1f49097656dcb822a1fbc56ce3 machine/root/lights.stand118.scratch.ts <- lights.stand118.ts; replaces UNKNOWN or nothing
+98386 21b3638d8c0288afde32f0173038ed68 machine/root/lights.wip118.scratch.ts <- lights.wip118.ts; replaces UNKNOWN or nothing
+84050 61ea1809225a64b7d84b95eb64c8b9f1 machine/root/lights.wip89.scratch.ts <- lights.wip89.ts; replaces UNKNOWN or nothing
+1327 b555846a122565174858c224d4bbd815 machine/root/measure.py <- measure.py; replaces UNKNOWN or nothing
+6097 bb042cee33e3c694df1ac097a6f5789c machine/root/mend4.py <- mend4.py; replaces UNKNOWN or nothing
+5337 157492cd9b54044ef6183c1c80e7112f machine/root/mend6.py <- mend6.py; replaces UNKNOWN or nothing
+3587 83fd8a571043d8172241083b256bf0c1 machine/notes/pinball-effects-capability-note.md <- notes/pinball-effects-capability-note.md; replaces UNKNOWN or nothing
+25636 1d6ed0531fc0467661e39c893f58e0a5 machine/root/page.keep117.scratch.ts <- page.keep117.ts; replaces UNKNOWN or nothing
+25827 3232ed10adadf305c43c3028b2f65988 machine/root/page.keep119.scratch.ts <- page.keep119.ts; replaces UNKNOWN or nothing
+25827 3232ed10adadf305c43c3028b2f65988 machine/root/page.stand118.scratch.ts <- page.stand118.ts; replaces UNKNOWN or nothing
+795 a76db7d1b03da8e13139c6f5cd1c28aa machine/root/pinfx-hook-rim.patch <- pinfx-hook-rim.patch; replaces UNKNOWN or nothing
+58543 fe80cb60460ee4fa437df035208cf9a5 machine/root/pinfx-lights.before11.scratch.ts <- pinfx-lights.before11.ts; replaces UNKNOWN or nothing
+68894 8c475e4e9ac5e3638f068b09e6d9c42d machine/root/pinfx-lights.keep37.scratch.ts <- pinfx-lights.keep37.ts; replaces UNKNOWN or nothing
+69221 c2455a26e7112606efe61c0efb126c73 machine/root/pinfx-lights.keep39.scratch.ts <- pinfx-lights.keep39.ts; replaces UNKNOWN or nothing
+69221 c2455a26e7112606efe61c0efb126c73 machine/root/pinfx-lights.keep40.scratch.ts <- pinfx-lights.keep40.ts; replaces UNKNOWN or nothing
+15409 1fae40611e3e9eaa74fa97ffed5c2a3f machine/root/pinfx-table.before11.scratch.ts <- pinfx-table.before11.ts; replaces UNKNOWN or nothing
+2828 64f4d9b142e310d8b2ecc1350ccae803 machine/root/pinfx-test-proposal.patch <- pinfx-test-proposal.patch; replaces UNKNOWN or nothing
+26082 795565d5b814a5a6bc8c897493ec07ad machine/root/pinfx.keep117.scratch.ts <- pinfx.keep117.ts; replaces UNKNOWN or nothing
+26609 79e2a5a42918352b75a09c1fb29f3419 machine/root/pinfx.keep118.scratch.ts <- pinfx.keep118.ts; replaces UNKNOWN or nothing
+27403 58a7fb11958033969ac1993ef9ddddd1 machine/root/pinfx.keep119.scratch.ts <- pinfx.keep119.ts; replaces UNKNOWN or nothing
+27403 58a7fb11958033969ac1993ef9ddddd1 machine/root/pinfx.stand118.scratch.ts <- pinfx.stand118.ts; replaces UNKNOWN or nothing
+21040 1c724a393af246ee15b0edd5b6db5b21 machine/root/pinfx.trial78.scratch.ts <- pinfx.trial78.ts; replaces UNKNOWN or nothing
+21644 5e1455b510832e0fff32caec7d9089ae machine/root/pinfx.wip89.scratch.ts <- pinfx.wip89.ts; replaces UNKNOWN or nothing
+281 9954208e0cc565c5b3444e6400ceff91 machine/root/q.test.scratch.ts <- q.test.ts; replaces UNKNOWN or nothing
+10752 8e4befa78a59e04dc37176e03ba4971e machine/root/rail113.patch <- rail113.patch; replaces UNKNOWN or nothing
+25827 3232ed10adadf305c43c3028b2f65988 machine/rail119/page.scratch.ts <- rail119/page.ts; replaces UNKNOWN or nothing
+106115 506d32ac8112347bcd64d64031b59346 machine/rail119/lights.scratch.ts <- rail119/lights.ts; replaces UNKNOWN or nothing
+28853 c2cdea5770bfd283d18a47036c2d4971 machine/rail119/pinfx.scratch.ts <- rail119/pinfx.ts; replaces UNKNOWN or nothing
+265 772b64107305143f4092dd17c3494e5d machine/root/railA.sh <- railA.sh; replaces UNKNOWN or nothing
+263 5cc4362176868bbb485d2d751804693f machine/root/railB.sh <- railB.sh; replaces UNKNOWN or nothing
+258 fe21ff4402889b11273a99a21c127408 machine/root/roofB.sh <- roofB.sh; replaces UNKNOWN or nothing
+500 ae99b8e3b3ec2b7dbc2b440d3a290f8d machine/root/roofpair.sh <- roofpair.sh; replaces UNKNOWN or nothing
+2525 0c92c4daca6dfc4631cb4a192ce6459a machine/root/sheet117.py <- sheet117.py; replaces UNKNOWN or nothing
+2389 0b7825ba887f73edd6beb87ca49bc461 machine/root/sheet118.py <- sheet118.py; replaces UNKNOWN or nothing
+2220 94f0495e3c3897b6963762c7f9488000 machine/root/sheet119.py <- sheet119.py; replaces UNKNOWN or nothing
+2211 b1082139bced8fd6e8e965e9ed67e0e1 machine/root/sheet123.py <- sheet123.py; replaces UNKNOWN or nothing
+601 7ef3f8d2e7432b6c9f583de4fb90be46 machine/root/smo.sh <- smo.sh; replaces UNKNOWN or nothing
+542 70bd2153670ebba7f901f6ce15baec72 machine/root/st.sh <- st.sh; replaces UNKNOWN or nothing
+26190 3cc02d3c16a298f04d287297744624ec machine/root/stand118.patch <- stand118.patch; replaces UNKNOWN or nothing
+397 4ca2569189ae111766206e3cef7631a7 machine/root/step112.sh <- step112.sh; replaces UNKNOWN or nothing
+446 0d220f38f73f2971b36428d5d7e726e8 machine/root/step115.sh <- step115.sh; replaces UNKNOWN or nothing
+922 7f592a08b4a674dc9383a43e0f829a06 machine/root/t3.sh <- t3.sh; replaces UNKNOWN or nothing
+18162 884beb9c9ab896a3cc3a4ad2d3e7cd17 machine/root/test.keep117.scratch.ts <- test.keep117.ts; replaces UNKNOWN or nothing
+18162 884beb9c9ab896a3cc3a4ad2d3e7cd17 machine/root/test.keep118.scratch.ts <- test.keep118.ts; replaces UNKNOWN or nothing
+18766 1fd96363d33ba03c9c1eb5e56f49b1f5 machine/tmp/maker-pb.patch <- tmp/maker-pb.patch; replaces UNKNOWN or nothing
+37237 9e1c83f4052430123aa0428937ed359d machine/tmp/fx.scratch.ts <- tmp/fx.ts; replaces UNKNOWN or nothing
+3559 809aaee05b406223fd96a10182e8bb7f machine/tmp/t1-ringtest.patch <- tmp/t1-ringtest.patch; replaces UNKNOWN or nothing
+16856 348812157ed2d60660ec5c30d0f7c3ed machine/tmp/maker.patch <- tmp/maker.patch; replaces UNKNOWN or nothing
+957 7c432c4ecf5280902cd9d4ea84a98c42 machine/tmp/sheet.py <- tmp/sheet.py; replaces UNKNOWN or nothing
+1893 63b32611897f9d661417c90145f5a08e machine/tmp/mock/v8.py <- tmp/mock/v8.py; replaces UNKNOWN or nothing
+2160 9cbae8e14445325f9fa65cca3fac6118 machine/tmp/mock/v7c.py <- tmp/mock/v7c.py; replaces UNKNOWN or nothing
+1100 7810a8c5853b2c7a497355e500068817 machine/tmp/mock/v12.py <- tmp/mock/v12.py; replaces UNKNOWN or nothing
+2016 25cfbe7eb1e928dbedf37e83167e6786 machine/tmp/mock/v7b.py <- tmp/mock/v7b.py; replaces UNKNOWN or nothing
+1395 c888367d90dfa4ae1003468902269206 machine/tmp/mock/v4.py <- tmp/mock/v4.py; replaces UNKNOWN or nothing
+536 e120fae333230ce72731e55bd563e6cc machine/tmp/mock/v2.py <- tmp/mock/v2.py; replaces UNKNOWN or nothing
+13650 21e12ebb78812356a871a98f35aa336a machine/tmp/mock/crown.py <- tmp/mock/crown.py; replaces UNKNOWN or nothing
+1144 1c309b172d8cececd150d4991c1eaa65 machine/tmp/mock/v6.py <- tmp/mock/v6.py; replaces UNKNOWN or nothing
+1407 a8ef80ea83174db147664a109e68409f machine/tmp/mock/v17.py <- tmp/mock/v17.py; replaces UNKNOWN or nothing
+850 f991d95aa61b8b5dd20a74a2a2d00d7a machine/tmp/mock/v9.py <- tmp/mock/v9.py; replaces UNKNOWN or nothing
+1278 3af2ecc89fe29e1a4fd975456c1565c8 machine/tmp/mock/var.py <- tmp/mock/var.py; replaces UNKNOWN or nothing
+213 9662c15fb5911f1ac09cdbb711f24d52 machine/tmp/mock/v1.py <- tmp/mock/v1.py; replaces UNKNOWN or nothing
+1594 c98663624ae7b9b5f106be70f7d73de6 machine/tmp/mock/mock.py <- tmp/mock/mock.py; replaces UNKNOWN or nothing
+1214 d4893a9c15741eeddbf77a28cd2993fb machine/tmp/mock/v3.py <- tmp/mock/v3.py; replaces UNKNOWN or nothing
+1177 26bbcbc98e0cf2c4df8aa86fc51ac2d9 machine/tmp/mock/v13.py <- tmp/mock/v13.py; replaces UNKNOWN or nothing
+776 78b7f0cc28091e49028c721419791dc5 machine/tmp/mock/v18.py <- tmp/mock/v18.py; replaces UNKNOWN or nothing
+1191 195277dcb98cc8cf16e6e8c9e73f9898 machine/tmp/mock/v5.py <- tmp/mock/v5.py; replaces UNKNOWN or nothing
+1253 93f9796f3deb627b14f9401c9c43bda4 machine/tmp/mock/v15.py <- tmp/mock/v15.py; replaces UNKNOWN or nothing
+1387 8b1a243b1957955ebf87f96fdf127715 machine/tmp/mock/v16.py <- tmp/mock/v16.py; replaces UNKNOWN or nothing
+873 a09828aad30a3fd7a9f4209c86f30e64 machine/tmp/mock/v10.py <- tmp/mock/v10.py; replaces UNKNOWN or nothing
+2095 28b59176271d48ec00ce86add0f68c6a machine/tmp/mock/v7.py <- tmp/mock/v7.py; replaces UNKNOWN or nothing
+1045 1a452ed724b5f5597efeb41aecd42e5a machine/tmp/mock/v14.py <- tmp/mock/v14.py; replaces UNKNOWN or nothing
+1071 d8c7dccc9fb7e01f2190307305725064 machine/tmp/mock/v11.py <- tmp/mock/v11.py; replaces UNKNOWN or nothing
+54297 70af28cc285cd148c4b23e8b40a7b0a8 machine/tmp/chk/src/table/pinfx.scratch.ts <- tmp/chk/src/table/pinfx.ts; replaces UNKNOWN or nothing
+163054 c62f824aade7008b9fdf2d1ece9e7379 machine/tmp/chk/src/table/real/lights/pinfx.scratch.ts <- tmp/chk/src/table/real/lights/pinfx.ts; replaces UNKNOWN or nothing
+176706 662009668e4d5bf3d4ecfbd6f0e10bdb machine/tmp/pc/out/lights.scratch.ts <- tmp/pc/out/lights.ts; replaces UNKNOWN or nothing
+32069 e6cf62b01d42c8de602107cef6cbd0fb machine/tmp/pc/out/step3.scratch.ts <- tmp/pc/out/step3.ts; replaces UNKNOWN or nothing
+59515 b08c2000f8ef552d863e1ddbd83a7313 machine/tmp/pc/out/consts.scratch.ts <- tmp/pc/out/consts.ts; replaces UNKNOWN or nothing
+7003 a7563fe7bf2b8e891f4640795e1e9741 machine/trees/t3/src/scenes/pinball/s02/effects.scratch.ts <- t3/src/scenes/pinball/s02/effects.ts; replaces src/scenes/pinball/s02/effects.ts
+11797 8088be606e4de8dc46d4d4629592d5f6 machine/trees/t3/src/scenes/pinball/s03/effects.scratch.ts <- t3/src/scenes/pinball/s03/effects.ts; replaces src/scenes/pinball/s03/effects.ts
+127245 0fcdc1e365c6a60cdfb715f77615f492 machine/trees/fly/src/pages/step3/index.scratch.ts <- fly/src/pages/step3/index.ts; replaces src/pages/step3/index.ts
+6112 fe7b6beeba74c685bc95afe866135a01 machine/trees/fly/src/pages/step3/fly-standin.scratch.ts <- fly/src/pages/step3/fly-standin.ts; replaces src/pages/step3/fly-standin.ts
+2036 fe4a69bd966eafcfbe3289da01032a48 machine/trees/fly/pipeline/change002/fly-test.mjs <- fly/pipeline/change002/fly-test.mjs; replaces pipeline/change002/fly-test.mjs
+1836 1624f2f56dc0e0f1a4af6b8e09754bb9 machine/trees/pb/pipeline/change002/fx-hash.mjs <- pb/pipeline/change002/fx-hash.mjs; replaces pipeline/change002/fx-hash.mjs
+725 72d3d8612c1cabc4cc29632bf9d9acba machine/trees/pb/pipeline/change002/fx-plan.mjs <- pb/pipeline/change002/fx-plan.mjs; replaces pipeline/change002/fx-plan.mjs
+51873 ef5d46a157add6a640f2d9a837dfe157 machine/stash0/src/scenes/pinball/kit/fx.scratch.ts <- git stash@{0} of my repo: src/scenes/pinball/kit/fx.ts; replaces src/scenes/pinball/kit/fx.ts
+6093 2dcfaf1a69af78ffb80cf7fe9d80f1b6 machine/stash0/src/scenes/pinball/s01/effects.scratch.ts <- git stash@{0} of my repo: src/scenes/pinball/s01/effects.ts; replaces src/scenes/pinball/s01/effects.ts
+79847 56717d82a7a08eb331b3f48beff0d945 machine/stash1/src/scenes/pinball/kit/fx.scratch.ts <- git stash@{1} of my repo: src/scenes/pinball/kit/fx.ts; replaces src/scenes/pinball/kit/fx.ts; 1 quoted phrases taken out
+6477 61bdee60b922aefc1d282c0591219fb0 machine/stash1/src/scenes/pinball/s01/effects.scratch.ts <- git stash@{1} of my repo: src/scenes/pinball/s01/effects.ts; replaces src/scenes/pinball/s01/effects.ts
+601 1d9ae499aa5946fced56bee964e3f091 machine/slash-tmp/strip.py <- /tmp/strip.py; replaces UNKNOWN or nothing
+867 4ffec6f338328fd99b3dbf827e920b5b machine/slash-tmp/meas.py <- /tmp/meas.py; replaces UNKNOWN or nothing
+1300 e7cf115d1ea047641f11e92359bf6dae machine/slash-tmp/inv.py <- /tmp/inv.py; replaces UNKNOWN or nothing
+3949 b6187fba8d1c76ee1edde76d8df6fc96 machine/slash-tmp/arch.py <- /tmp/arch.py; replaces UNKNOWN or nothing
+Held off under order 716, not here, on my machine only (bytes, md5, where it lies):
+4491 894e62a1a3be7dc2a8f3193e01caf676 keep-pb-scratch/mend11/puff-as-read.patch
+1264 4ed41c466bcc60dee0bdfc9f464bf4ac keep-pb-scratch/puff4_patch.py
+4956 d8f110b528f0db11ebc628ac7f6f0bc0 keep-pb-scratch/solid_patch_since.py
+4949 6dd99691fcd780c617c0be59b5df5ddd keep-pb-scratch/solid_patch.py

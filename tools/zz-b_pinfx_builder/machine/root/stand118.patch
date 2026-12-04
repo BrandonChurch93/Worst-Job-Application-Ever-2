@@ -1,0 +1,185 @@
+diff --git a/src/pages/step3/pinfx.ts b/src/pages/step3/pinfx.ts
+index 3de047ab..45f3835f 100644
+--- a/src/pages/step3/pinfx.ts
++++ b/src/pages/step3/pinfx.ts
+@@ -351,7 +351,8 @@ function beats(out: Shape[], time: number): void {
+     out.push({ id: `pinfx.roof.${m!}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m!, time, time - from!, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, time > to! ? 1 : 0, 1 + CHAR.on.indexOf(model.id)] })
+   }
+   for (const w of WORKED) {
+-    const age = time - w[0]! + (w[6] ? 0 : 0)
++    // An event's second is written to a thousandth: the step it happened in may lie that half thousandth before it, and the burst of a ball starts in that step, not one step late.
++    const age = time - w[0]! + (w[6] ? WORKS.slack : 0)
+     if (age < 0 || age >= WORKS.climb * (w[6] ? 0 : 1) + WORKS.seconds) continue
+     out.push(mark(`pinfx.works.${w[4]!}`, w[1]!, clampY(w[2]!), floorZ(w[3]!), [age, w[4]!, w[5]!, w[6]!]))
+   }
+diff --git a/src/table/pinfx.ts b/src/table/pinfx.ts
+index 99b64d80..073c1f42 100644
+--- a/src/table/pinfx.ts
++++ b/src/table/pinfx.ts
+@@ -116,8 +116,8 @@ export const CHAR = { on: ['street.firehouse'], small: 0.15, grow: 5, reach: 1.1
+ // The ride on the wire. From each event `from` of the clear ball to the next event `to` after it (eased in and out over `ease` seconds) its fire is one body of flame from the ball backwards: `pieces` broad tongues that overlap, laid along the way the ball came from `clear` balls behind its middle to `long` balls behind it, sliding back from the ball to the tail `flow` of them a second, each `tall` balls long, `wide` across (half widths, at the ball and at the tail's end), set up to `spread` balls to the side and leaning up by `rise`; hottest at the ball, thinning to the tail. None is taller than a tongue of the ball's own fire, and the cap on a flame's height in the picture holds for them too. The tail thins toward its end: the width runs from the first to the second number of `wide` by the way along the tail to the power `taper`, the pieces grow shorter by `shorter` and weaker by `fade`, and up to `torn` of them are missing at the very end, so it ends in scraps. On the wire the crown of the ball's own fire is drawn in by `tuck`: a tongue born beside the ball stands close to it and splays less, so no lump of fire stands left and right of the ball.
+ export const RIDE = { from: 'ramp-roll', to: 'spiral', ease: 0.08, pieces: 22, clear: 0.1, long: 3.7, flow: 30, tall: 1.5, wide: [0.86, 0.16], spread: 0.2, rise: 0.25, taper: 0.8, shorter: 0.45, torn: 0.75, fade: 0.35, tuck: 0.75 }
+ 
+-// The stand. Over `before` film frames, ending `full` frames ahead of the event `at`, the clear ball's fire is taken down to the fire of a ball at rest (under one ball high), so it never lies over what is behind the ball when it comes to a stand; `hold` frames after it that is let go (the ball stands by then). A ball slower than `still` balls a second stands; when it leaves, its fire grows back over `ease` film frames. While it stands a soft white-gold bloom lies above and behind it, its middle `bloomUp` ball radii over the ball's in the picture, on a piece `bloom` ball radii across (half width), gone at `bloomGone` balls a second; and gone where the lens stands close, where it would be one even pale field across the picture and no bloom (`close`: the ball's width as a share of half the frame's height, from which the bloom thins and where it is gone). The glass at the stand: from `glass[0]` film frames before the event `at` to `glass[1]` frames after it (eased over `glass[2]` frames outside both ends) nothing of the effects is drawn inside the outline of the ball with the arrow but what lies wholly behind the ball, and that at `through` of its strength at most; the arrow hides what is behind it, so nothing lies over the arrow's face. Outside the outline the fire is cooled for those frames, for the lens is close and the fire large in the picture: every tongue of the ball's own fire burns at `cool[0]` of its heat (orange-yellow heart, orange body, dark red tip; white only in the thin rim that hugs the ball) the white-gold corona at `cool[1]` of itself and the soft heat round it at `cool[2]`, so the fire is flames against the dark and no pale field.
+-export const CALM = { at: 'flipper-save', before: 6, full: 3, hold: 3, still: 0.3, ease: 4, bloom: 2.7, bloomUp: 0.9, bloomGone: 0.6, close: [0.45, 0.65], glass: [1, 11, 2], through: 0.25, cool: [0.58, 0.4, 0.5] }
++// The stand. Over `before` film frames, ending `full` frames ahead of the event `at`, the clear ball's fire is taken down to the fire of a ball at rest (under one ball high), so it never lies over what is behind the ball when it comes to a stand; `hold` frames after it that is let go (the ball stands by then). A ball slower than `still` balls a second stands; when it leaves, its fire grows back over `ease` film frames. While it stands a soft white-gold bloom lies above and behind it, its middle `bloomUp` ball radii over the ball's in the picture, on a piece `bloom` ball radii across (half width), gone at `bloomGone` balls a second; and gone where the lens stands close, where it would be one even pale field across the picture and no bloom (`close`: the ball's width as a share of half the frame's height, from which the bloom thins and where it is gone). The glass at the stand: from `glass[0]` film frames before the event `at` to `glass[1]` frames after it (eased over `glass[2]` frames outside both ends) nothing of the effects is drawn inside the outline of the ball with the arrow but what lies wholly behind the ball, and that at `through` of its strength at most; the arrow hides what is behind it, so nothing lies over the arrow's face. Outside the outline the fire is cooled for those frames, for the lens is close and the fire large in the picture: every tongue of the ball's own fire has its own fall of heat, `cool[0]` at the most (a yellow heart in the middle of its root, an orange body, a dark red tip that breaks into scraps; white only in the thin rim that hugs the ball), the white-gold corona at `cool[1]` of itself and the soft heat round it at `cool[2]`, so the fire is flames against the dark and no pale field. And no ember is wider in the picture there than `ember` of half the frame's height, and it is orange and dies red: a spark, no pale disc before the lens.
++export const CALM = { at: 'flipper-save', before: 6, full: 3, hold: 3, still: 0.3, ease: 4, bloom: 2.7, bloomUp: 0.9, bloomGone: 0.6, close: [0.45, 0.65], glass: [1, 11, 2], through: 0.25, cool: [0.86, 0.4, 0.5], ember: 0.011 }
+ 
+ // The comet: from the event `at` (the last shot) the clear ball's fire grows to this: its tongues live `life` times as long, are `wide` times as wide and burn `hot` hotter, `rise` seconds in. Its light on the table is `light` times the fire's and reaches `reach` times as far, its pool on the floor `pool` times as far. Behind its fire lies a dark edge of smoke so that it reads on a pale ground: `fringe` broad pieces, one every `fringeEvery` seconds of the way it came, `fringeLong` balls long, `fringeWide` across (half widths, from the ball to the end), `fringeDark` thick. Where its fire lies under the ball's rim a thin dark line just inside the rim keeps the rim readable, `rimLine` strong at the most in each tongue. Every `edgeEvery`-th tongue of the comet lays soot under itself, `edgeWide` times as wide and `edgeLong` times as long as it is, `edgeDark` thick: it shows only where no flame covers it. And its tongues end in a harder edge, by `edgeHard`, so their dark red tips are solid.
+ export const COMET = { at: 'last-shot', rise: 0.3, life: 1.6, wide: 2.3, hot: 1, light: 3.2, reach: 2.4, pool: 2.2, fringe: 6, fringeEvery: 0.03, fringeLong: 1.6, fringeWide: [2.4, 3.2], fringeDark: 0.55, coronaOut: 6, rimLine: 0.55, edgeEvery: 1, edgeWide: 1.3, edgeLong: 1.12, edgeOut: 0.04, edgeDark: 0.9, edgeHard: 0.8 }
+@@ -206,7 +206,7 @@ export const STORM = {
+ // The cups answer a hit in the storm: at every strike on a cup (an id that starts with `STORM.cups`) from the storm's start until the first event `until` after it, the lamp in the cup's steel ring flashes for `lamp` seconds and throws `light` on the floor within `reach` balls from `lampHigh` balls up, and coffee splashes over the rim on the side away from the ball: `drops` drops (a soft hit to a hard one), thrown `out` and `up` balls a second, `side` to the sides, falling at `fall`, each `wide` across and drawn out `long` seconds of its flight, from `rim` of the lid's radius out, at the height the rim has at that moment (the cup hops); gone after `life` seconds. The lamp's light is also laid on the floor as a warm pool (added light hardly shows on a pale floor): for `pool` seconds, `poolWide` balls across (half width), `poolOff` of the cup's radius toward the ball, `poolLevel` thick in `poolColour` (no channel of it at full, so it clips nothing), thinner under the cup's plate, for the `pools` newest hits at most.
+ export const CUP = { until: 'tier-fall', life: 0.5, lamp: 0.16, light: 1.3, reach: 2.6, lampHigh: 0.2, lampColour: [1, 0.84, 0.58], lampWide: 0.85, drops: [9, 17], out: [1, 4.4], side: 1.3, up: [2.5, 7.5], fall: 26, wide: [0.012, 0.045], long: 0.045, rim: 0.88, coffee: [0.1, 0.045, 0.018], foam: [0.42, 0.27, 0.14], pool: 0.085, pools: 6, poolWide: 1.6, poolOff: 0.25, poolLevel: 0.85, poolColour: [0.92, 0.5, 0.1] }
+ 
+-// The fireworks of the riot. Over the roofs: one at every `tenth` strike after the event `from` (the riot), `most` of them at most and none before it (none at all now: no coloured firework stands over the burning town), at a place over the tier the strike was on, `high` over its floor, after a rocket has climbed for `climb` seconds. And a burning steel ball bursts into one where it goes (`gone`). Each has `stars` stars thrown `out`, slowed by `drag`, falling at `fall`, living `seconds`, `wide` across and drawn `long` seconds of their speed long, in one of `colours`; its flash lights the table by `light`. At `gone` no stars are drawn (the pinball scene's own burst is the burst there): `embers` embers leave the place instead, thrown `emberOut` sideways and `emberUp` upward, falling at `emberFall`, living `emberLife` seconds, `emberWide` across and drawn `emberLong` seconds of their speed long, so they arc, fall and die; no two are a size (many small, a few large) and they are nearly round. With them goes the flash of the burst, at the steel ball's place: full for `burst[0]` film frames, dead `burst[1]` frames later; a white-hot heart `heart` balls across (half width) in `heartColour` inside an orange glow `glow` balls across in `glowColour`, each at its `level`, falling off outward with no edge, and neither wider in the picture than `most8` of half the frame's height (heart, glow), however close to the lens the ball bursts; and for those frames a true light of `burstLight` within `burstReach` balls on the table, the chrome and the glass.
++// The fireworks of the riot. Over the roofs: one at every `tenth` strike after the event `from` (the riot), `most` of them at most and none before it (none at all now: no coloured firework stands over the burning town), at a place over the tier the strike was on, `high` over its floor, after a rocket has climbed for `climb` seconds. And a burning steel ball bursts into one where it goes (`gone`). Each has `stars` stars thrown `out`, slowed by `drag`, falling at `fall`, living `seconds`, `wide` across and drawn `long` seconds of their speed long, in one of `colours`; its flash lights the table by `light`. At `gone` no stars are drawn (the pinball scene's own burst is the burst there): `embers` embers leave the place instead, thrown `emberOut` sideways and `emberUp` upward, falling at `emberFall`, living `emberLife` seconds, `emberWide` across and drawn `emberLong` seconds of their speed long, so they arc, fall and die; no two are a size (many small, a few large) and they are nearly round. With them goes the flash of the burst, at the steel ball's place: full for `burst[0]` film frames from the step of the event (`slack` seconds are allowed for the rounding of the event's second), dead `burst[1]` frames later; a solid piece `heart` balls across (half width), drawn `before` balls nearer the lens than the ball's middle so the steel does not hide it, with a white-hot middle in `heartColour`, an orange body and a dark red torn edge, which shrinks as it dies, inside an orange glow `glow` balls across in `glowColour` at `level[1]`, falling off outward with no edge, and neither wider in the picture than `most8` of half the frame's height (heart, glow), however close to the lens the ball bursts; and for those frames a true light of `burstLight` within `burstReach` balls on the table, the chrome and the glass.
+ export const WORKS = {
+   tenth: 10,
+   from: 'riot-blackout',
+@@ -228,13 +228,15 @@ export const WORKS = {
+   emberFall: 30,
+   emberLong: 0.008,
+   emberWide: 0.075,
+-  burst: [2, 3],
+-  heart: 0.55,
++  burst: [2, 2],
++  slack: 0.0006,
++  heart: 1.15,
++  before: 0.55,
+   heartColour: [1.5, 1.35, 1.0],
+-  glow: 1.5,
++  glow: 2.2,
+   glowColour: [1.1, 0.5, 0.1],
+   level: [1.1, 0.6],
+-  most8: [0.6, 1.2],
++  most8: [0.5, 1.0],
+   burstLight: 1.6,
+   burstReach: 6,
+   colours: [[1.5, 0.3, 0.08], [1.5, 1.0, 0.25], [0.25, 1.2, 1.5], [1.5, 0.25, 0.8], [0.45, 1.5, 0.4], [1.3, 1.3, 1.5]],
+diff --git a/src/table/real/lights/pinfx.ts b/src/table/real/lights/pinfx.ts
+index 88d498fb..ce0d260e 100644
+--- a/src/table/real/lights/pinfx.ts
++++ b/src/table/real/lights/pinfx.ts
+@@ -43,6 +43,8 @@ uniform float uLean;
+ uniform float uTall;
+ uniform float uBall;
+ uniform vec3 uWay;
++uniform float uStand;
++uniform float uEmber;
+ varying vec2 vUv;
+ varying vec4 vP;
+ varying vec4 vQ;
+@@ -75,16 +77,20 @@ void main() {
+   // How much of the piece's length the camera sees: 1 from the side, 0 when it points at the camera.
+   vFore = mix(full > 0.0001 ? min(1.0, len / full) : 1.0, 1.0, round);
+   vec3 dir = len > 0.0001 ? ax / len : vec3(0.0, 1.0, 0.0);
+-  len = max(len, aP.x * 1.7);
++  // At the stand the lens is close: there no ember is wider in the picture than uEmber (a share of half the frame's height) or longer than five times that, so an ember right before the lens is a spark and no disc.
++  float ember = step(1.5, aP.w) * step(aP.w, 2.5) * uStand;
++  float wideE = mix(aP.x, min(aP.x, uEmber * max(-c.z, 1.0) / projectionMatrix[1][1]), ember);
++  len = max(len, wideE * 1.7);
++  len = mix(len, min(len, wideE * 5.0), ember);
+   // Seen from close, no tongue of a ball's fire is taller in the picture than uTall of its height: the fire does not fill the frame and hide the scene. The comet's tail is left as it is.
+   float tongue = step(0.5, aP.w) * step(aP.w, 1.5) * (1.0 - clamp(aQ.w, 0.0, 1.0));
+   float capped = min(len, 2.0 * uTall * max(-c.z, 1.0) / projectionMatrix[1][1]);
+   // A tongue cut short is made slimmer with it, so it stays a tongue and is no patch.
+   float slim = mix(1.0, sqrt(capped / max(len, 0.0001)), tongue);
+   len = mix(len, capped, tongue);
+-  vec3 side = normalize(cross(dir, toEye)) * aP.x * slim;
+-  // A flash that carries a cap (kind 8, aP.y: a share of half the frame's height) is never wider in the picture than that, however close to the lens it stands: a burst right before the lens does not white the frame out.
+-  float capWide = aP.w > 7.5 && aP.w < 8.5 && aP.y > 0.0 ? min(aP.x, aP.y * max(-c.z, 1.0) / projectionMatrix[1][1]) : aP.x;
++  vec3 side = normalize(cross(dir, toEye)) * wideE * slim;
++  // A flash or a burst that carries a cap (kinds 8 and 14, aP.y: a share of half the frame's height) is never wider in the picture than that, however close to the lens it stands: a burst right before the lens does not white the frame out.
++  float capWide = ((aP.w > 7.5 && aP.w < 8.5) || aP.w > 13.5) && aP.y > 0.0 ? min(aP.x, aP.y * max(-c.z, 1.0) / projectionMatrix[1][1]) : aP.x;
+   vec3 p = mix(c.xyz + dir * len * position.y + side * position.x, c.xyz + vec3(position.x, position.y * 2.0 - 1.0, 0.0) * capWide, round);
+   vUv = position.xy;
+   vP = aP;
+@@ -124,6 +130,7 @@ uniform float uStand;
+ uniform float uThrough;
+ uniform vec2 uClose;
+ uniform float uCool;
++uniform vec3 uBurst;
+ varying vec2 vUv;
+ varying vec4 vP;
+ varying vec4 vQ;
+@@ -197,6 +204,8 @@ void main() {
+     float cut = 0.45 + 0.4 * fract(seed * 3.7 + uTime * 0.9);
+     dens -= step(0.5, fract(seed * 9.1)) * (1.0 - smoothstep(0.0, 0.08, abs(y - cut))) * 0.9;
+     float lick = fbm(vec2(x * 4.4 + seed * 29.0, y * 2.6 - t * 2.4));
++    // At the stand the upper half of every tongue of the ball with the arrow is eaten by a finer noise, so its tip breaks into scraps and it is no leaf.
++    dens -= uStand * (1.0 - steel) * (1.0 - clamp(cw, 0.0, 1.0)) * smoothstep(0.3, 0.85, y) * (0.1 + 0.85 * fbm(vec2(x * 3.3 + seed * 17.0, y * 5.5 - t * 3.1 + seed * 5.0)));
+     float tail = vQ.z;
+     // Yellow at the ball, orange behind it, red and dark at the tips and at the far end of the tail.
+     // The fire is hottest right at the ball, as the camera sees it: the ball keeps the roots of the tongues clear, so what shows round its edge must carry the yellow.
+@@ -219,10 +228,14 @@ void main() {
+     heat = mix(heat, heat * max(cap, zone), cm);
+     // At the stand the lens is close and the ball's own fire is large in the picture: there every tongue is taken down to uCool of its heat, so its heart is orange-yellow, its body orange and its tip dark red, and the fire is flames against the dark and no pale field. White is left only in the thin torn rim that hugs the ball.
+     float calm = uStand * (1.0 - steel) * (1.0 - cm);
+-    heat *= mix(1.0, uCool, calm);
++    // In place of one flat heat each tongue there has its own fall: a yellow heart in the middle of its root (uCool at the most), orange in its body, dark red where it thins and toward its tip.
++    float own = smoothstep(0.08, 0.85, dens) * (1.0 - 0.8 * smoothstep(0.1, 0.85, y)) * (0.55 + 0.75 * lick) * (1.0 - 0.5 * age) * (1.0 - 0.7 * smoothstep(0.05, 0.5, tail));
++    heat = mix(heat, clamp(own, 0.0, 1.0) * uCool, calm);
+     // The edge is soft, and softer on a tongue that comes at the camera, which is large in the picture.
+     // The comet's tongues end in a harder edge, so their dark red tips are solid and stand on a pale ground.
+     a = smoothstep(0.0, mix(mix(0.5, 0.36, smoothstep(0.2, 0.8, vFore)) + 0.45 * far, 0.2, cm * uEdge), dens);
++    // At the stand a tongue's root fades in and is no hard point, or a row of roots where the ball has just been reads as a comb.
++    a *= mix(1.0, smoothstep(0.0, 0.24, y), calm);
+     rgb = steel > 0.5 ? ramp(uSteel, heat) : ramp(uClear, heat);
+     // White only in the small heart at the ball.
+     float heart = smoothstep(0.66, 0.98, bare) * (1.0 - smoothstep(0.05, 0.3, age)) * (1.0 - smoothstep(0.1, 0.45, y));
+@@ -235,7 +248,8 @@ void main() {
+     float hung = cm * zone * smoothstep(0.15, 0.55, dens) * (1.0 - smoothstep(0.45, 1.1, backBy)) * 0.85;
+     heart *= 1.0 - calm;
+     head *= mix(1.0, 1.0 - smoothstep(uBerth.x, uBerth.x * 1.3, off), calm);
+-    rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone * (1.0 - smoothstep(0.6, 1.1, backBy)), cm), hung));
++    // At the stand the rim that hugs the ball is yellow-hot, not white: a white rim smeared by the film's blur is a pale band.
++    rgb = mix(rgb, mix(vec3(1.5, 1.5, 1.4), vec3(1.5, 1.02, 0.34), calm), max(max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone * (1.0 - smoothstep(0.6, 1.1, backBy)), cm), hung));
+     rgb *= mix(1.0, uSteelDim, steel);
+     // Only the first third of the tail is solid; the rest thins to nothing.
+     a *= mix(0.85, 1.0, smoothstep(0.1, 0.5, heat)) * level * (1.0 - mix(0.55 * tail * tail, 0.95 * smoothstep(0.33, 1.0, tail), uCrowd));
+@@ -247,6 +261,8 @@ void main() {
+     float d = 1.0 - length(vec2(vUv.x, (vUv.y * 2.0 - 1.0)));
+     float core = smoothstep(0.0, 0.6, d);
+     vec3 hot = steel > 0.5 ? mix(uSteel[3], uSteel[1], age) : mix(uClear[3], uClear[1], age);
++    // At the stand an ember is orange and dies red: no pale disc before the lens.
++    hot = mix(hot, mix(vec3(1.5, 0.62, 0.1), vec3(0.8, 0.1, 0.02), smoothstep(0.0, 0.7, age)), uStand);
+     float fade = (1.0 - smoothstep(0.55, 1.0, age)) * level;
+     rgb = hot * core * fade;
+     a = smoothstep(0.35, 0.8, d) * fade;
+@@ -282,6 +298,17 @@ void main() {
+     float ends = smoothstep(0.0, 0.05, vUv.y) * (1.0 - smoothstep(0.95, 1.0, vUv.y));
+     a = core * level;
+     rgb = (vec3(1.6, 1.6, 1.7) * core + uBolt * glow * (1.0 - core) * mix(0.75, 1.0, ends)) * level;
++  } else if (kind > 13.5) {
++    // The burst of a burning steel ball: a solid piece, since light that is only added does not show before flames. A white-yellow heart, an orange body and a dark red torn edge that reaches out unevenly round its middle, so it is no disc and no star. As it dies (level) it shrinks, loses its white first and ends as a red scrap.
++    vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
++    float r = length(q);
++    vec2 way = q / max(r, 0.001);
++    float lobes = fbm(way * 1.6 + seed * 19.0);
++    float fine = fbm(q * 4.1 + vec2(seed * 7.0, -uTime * 2.0));
++    float reach = clamp(0.42 + 0.95 * lobes, 0.3, 0.97);
++    float d = 1.0 - r / reach - 0.4 * (fine - 0.5) - (1.0 - level) * 0.8;
++    a = smoothstep(0.0, 0.22, d) * smoothstep(0.0, 0.3, level);
++    rgb = mix(mix(vec3(0.5, 0.06, 0.01), vec3(1.5, 0.6, 0.08), smoothstep(0.05, 0.4, d)), uBurst, smoothstep(0.42, 0.66, d) * smoothstep(0.45, 0.9, level)) * a;
+   } else if (kind > 12.5) {
+     // A drop of coffee: a thin dark thread of liquid drawn out along its flight, pointed at both ends, solid at its heart and amber at its edge where the coffee is thin, so it reads on a bright floor and on a white lid. No glint: a bright dot on a brown bead reads as an eye.
+     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
+@@ -427,7 +454,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire',
+   const mat = new THREE.ShaderMaterial({
+     vertexShader: VERT,
+     fragmentShader: FRAG,
+-    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uStand: { value: 0 }, uThrough: { value: CALM.through }, uCool: { value: CALM.cool[0]! }, uClose: { value: new THREE.Vector2(CALM.close[0]!, CALM.close[1]!) }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
++    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uStand: { value: 0 }, uThrough: { value: CALM.through }, uCool: { value: CALM.cool[0]! }, uEmber: { value: CALM.ember }, uBurst: { value: vec(WORKS.heartColour as [number, number, number]) }, uClose: { value: new THREE.Vector2(CALM.close[0]!, CALM.close[1]!) }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
+     transparent: true,
+     depthWrite: false,
+     depthTest: true,
+@@ -1055,7 +1082,8 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
+         const k = frames < WORKS.burst[0]! ? 1 : Math.max(0, 1 - (frames - WORKS.burst[0]! + 1) / (WORKS.burst[1]! + 1)) ** 2
+         if (k > 0) {
+           put(at[0], at[1], at[2] + 0.5 * BALL, 0, 0, 0, WORKS.glow * BALL, WORKS.most8[1]!, id * 0.13, 8, k * WORKS.level[1]!, WORKS.glowColour)
+-          put(at[0], at[1], at[2] + 0.5 * BALL, 0, 0, 0, WORKS.heart * BALL, WORKS.most8[0]!, id * 0.29, 8, k * WORKS.level[0]!, WORKS.heartColour)
++          // The solid heart is drawn before the ball that bursts, not in its middle, or the steel hides it.
++          put(at[0], at[1], at[2] + 0.5 * BALL, 0, 0, 0, WORKS.heart * BALL, WORKS.most8[0]!, id * 0.29, 14, k, [0, 0, WORKS.before * BALL])
+           ctx.light({ x: s.x, y: s.y, z: s.z0 + 0.5 * BALL, colour: [1, 0.8, 0.5], power: WORKS.burstLight * k, reach: WORKS.burstReach * BALL })
+         }
+         for (let i = 0; i < WORKS.embers; i++) {

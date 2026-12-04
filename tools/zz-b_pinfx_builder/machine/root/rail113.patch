@@ -1,0 +1,89 @@
+diff --git a/src/table/pinfx.ts b/src/table/pinfx.ts
+index a70dae0d..39d940fc 100644
+--- a/src/table/pinfx.ts
++++ b/src/table/pinfx.ts
+@@ -113,8 +113,8 @@ export const TOWN = { on: ['street.firehouse', 'street.garage', 'street.police']
+ // The roof under a fire burns black (film only, on the buildings of `on`): a burnt patch drawn by the floor mesh, laid `lift` over the sunken deck of the roof and no larger than the deck's rectangle, so no pixel of the building itself is changed. The burn starts `small` across under the middle of the flames and spreads over the first `grow` seconds of the fire to `reach` (both in half widths of the deck) behind a ragged front; `dark` at its darkest, its front and its cracks glowing by `glow` while the fire burns. As it spreads the bed of glowing roof under the flames falls to `bed` of itself where the lens looks down onto the deck, or its light would wash the black out; a low lens, which sees no deck, keeps the whole glow (`down`: how much the lens looks down, 0 level and 1 from straight above, where the fall begins and where it is whole; the film's front views stand under the first number, its views from above over the second). The patch goes out with the fire. Where the deck lies (how far under the building's top, how far inside its outline) is read from the roof's own file, `FIREHOUSE_DECK` in src/table/real/models/street/firehouse.ts.
+ export const CHAR = { on: ['street.firehouse'], small: 0.15, grow: 5, reach: 1.1, dark: 0.97, glow: 0.45, lift: 2.5, bed: 0.1, down: [0.45, 0.55] }
+ 
+-// The ride on the wire. From each event `from` of the clear ball to the next event `to` after it (eased in and out over `ease` seconds) its fire is one body of flame from the ball backwards: `pieces` broad tongues that overlap, laid along the way the ball came from `clear` balls behind its middle to `long` balls behind it, sliding back from the ball to the tail `flow` of them a second, each `tall` balls long, `wide` across (half widths, at the ball and at the tail's end), set up to `spread` balls to the side and leaning up by `rise`; hottest at the ball, thinning to the tail. None is taller than a tongue of the ball's own fire, and the cap on a flame's height in the picture holds for them too.
+-export const RIDE = { from: 'ramp-roll', to: 'spiral', ease: 0.08, pieces: 22, clear: 0.1, long: 3.7, flow: 30, tall: 1.5, wide: [0.86, 0.4], spread: 0.2, rise: 0.25 }
++// The ride on the wire. From each event `from` of the clear ball to the next event `to` after it (eased in and out over `ease` seconds) its fire is one body of flame from the ball backwards: `pieces` broad tongues that overlap, laid along the way the ball came from `clear` balls behind its middle to `long` balls behind it, sliding back from the ball to the tail `flow` of them a second, each `tall` balls long, `wide` across (half widths, at the ball and at the tail's end), set up to `spread` balls to the side and leaning up by `rise`; hottest at the ball, thinning to the tail. None is taller than a tongue of the ball's own fire, and the cap on a flame's height in the picture holds for them too. The tail thins toward its end: the width runs from the first to the second number of `wide` by the way along the tail to the power `taper`, the pieces grow shorter by `shorter` and weaker by `fade`, and up to `torn` of them are missing at the very end, so it ends in scraps. On the wire the crown of the ball's own fire is drawn in by `tuck`: a tongue born beside the ball stands close to it and splays less, so no lump of fire stands left and right of the ball.
++export const RIDE = { from: 'ramp-roll', to: 'spiral', ease: 0.08, pieces: 22, clear: 0.1, long: 3.7, flow: 30, tall: 1.5, wide: [0.86, 0.16], spread: 0.2, rise: 0.25, taper: 0.8, shorter: 0.45, torn: 0.75, fade: 0.35, tuck: 0.75 }
+ 
+ // The stand. Over `before` film frames, ending `full` frames ahead of the event `at`, the clear ball's fire is taken down to the fire of a ball at rest (under one ball high), so it never lies over what is behind the ball when it comes to a stand; `hold` frames after it that is let go (the ball stands by then). A ball slower than `still` balls a second stands; when it leaves, its fire grows back over `ease` film frames. While it stands a soft white-gold bloom lies above and behind it, its middle `bloomUp` ball radii over the ball's in the picture, on a piece `bloom` ball radii across (half width), gone at `bloomGone` balls a second.
+ export const CALM = { at: 'flipper-save', before: 6, full: 3, hold: 3, still: 0.3, ease: 4, bloom: 2.7, bloomUp: 0.9, bloomGone: 0.6 }
+diff --git a/src/table/real/lights/pinfx.ts b/src/table/real/lights/pinfx.ts
+index 7ebc2b56..0a502239 100644
+--- a/src/table/real/lights/pinfx.ts
++++ b/src/table/real/lights/pinfx.ts
+@@ -531,6 +531,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
+     const lives = FIRE.slowLife + (1 - FIRE.slowLife) * fast
+     // A ball at rest burns low: its fire stands about 1.2 balls high, behind and round it.
+     const low = FIRE.restTall + (1 - FIRE.restTall) * fast
++    // How much the clear ball rides the wire (0 off it).
++    const ride = ball === 0 && level > 0 && comet === 0 ? (ctx.byId.get('pinfx.ride')?.v?.[0] ?? 0) : 0
+     // The tongues.
+     for (let i = 0; i < FIRE.flames && level > 0; i++) {
+       // A share of the tongues is the crown: it stays on the ball and stands up, so the ball is seen to burn from every side. The rest is the tail: left where the ball was, thinning and cooling to its end.
+@@ -571,8 +573,14 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
+       const shell = FIRE.shell * BALL * (0.5 + 0.6 * chance(key, 5)) * (crown ? 1 : 1 + 1.2 * a01)
+       const rise = FIRE.climb * BALL * age * (0.5 + chance(key, 6)) * (crown ? 1.5 : 1) * low
+       const sway = Math.sin(time * FIRE.swayHz * 2 * Math.PI * (0.6 + 0.8 * chance(i, 7)) + chance(i, 8) * 6.3) * FIRE.sway * BALL * a01
+-      const x = P[0] + Math.cos(turn) * flat * shell + sway
+-      const y = P[1] + Math.sin(turn) * flat * shell
++      // On the wire the crown is drawn in to the ball's sides: a tongue born beside the ball stands close to it and splays less, so no lump of fire stands left and right of the ball.
++      const bl = Math.hypot(bx, by)
++      const across = crown && ride > 0 && bl > 0.0001 ? (Math.sin(turn) * bx - Math.cos(turn) * by) / bl : 0
++      const tuck = RIDE.tuck * ride * across
++      const tx = Math.cos(turn) + (by / (bl || 1)) * tuck
++      const ty = Math.sin(turn) - (bx / (bl || 1)) * tuck
++      const x = P[0] + tx * flat * shell + sway * (1 - RIDE.tuck * ride * (crown ? 1 : 0))
++      const y = P[1] + ty * flat * shell
+       const zz = P[2] + up * shell + rise
+       // No two tongues are a size: many small, a few large.
+       const big = chance(key, 9)
+@@ -583,8 +591,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
+       const lean = FIRE.lean * (crown ? FIRE.crownLean : 1)
+       // The crown splays out from the ball, so the fire is seen round it from straight above too; more so in the burst of catching fire.
+       const splay = (crown ? FIRE.splay : FIRE.splay * 0.3) * (1 + FIRE.splayBurst * burst) * FIRE.climb * BALL
+-      let ax = bx * lean + (chance(key, 14) - 0.5) * FIRE.climb * BALL + Math.cos(turn) * splay
+-      let ay = by * lean + (chance(key, 15) - 0.5) * FIRE.climb * BALL + Math.sin(turn) * splay
++      let ax = bx * lean + (chance(key, 14) - 0.5) * FIRE.climb * BALL + tx * splay
++      let ay = by * lean + (chance(key, 15) - 0.5) * FIRE.climb * BALL + ty * splay
+       let az = bz * lean + FIRE.climb * BALL
+       const al = Math.hypot(ax, ay, az) || 1
+       ax = (ax / al) * long
+@@ -599,7 +607,6 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
+       if (comet > 0 && !steel && i % COMET.edgeEvery === 0) put(0, x - ax * 0.18 - ax * COMET.edgeOut, y - ay * 0.18 - ay * COMET.edgeOut, zz - az * 0.18 - az * COMET.edgeOut, ax * COMET.edgeLong, ay * COMET.edgeLong, az * COMET.edgeLong, fat * COMET.edgeWide, a01, chance(key, 11), 1, level * COMET.edgeDark, 0, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet + 2)
+     }
+     // On the wire the clear ball's fire is one body of flame: broad tongues that overlap, laid along the way it came and sliding back from the ball to the tail, hottest at the ball and thinning to the tail's end.
+-    const ride = ball === 0 && level > 0 && comet === 0 ? (ctx.byId.get('pinfx.ride')?.v?.[0] ?? 0) : 0
+     if (ride > 0) {
+       const flow = time * RIDE.flow
+       const first = Math.floor(flow)
+@@ -612,6 +619,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
+         if (far[j]! < want) continue
+         const back = (j - (far[j]! - want) / Math.max(far[j]! - far[j - 1]!, 0.000001)) / TRACK.hz
+         if (back > since) continue
++        // The tail is torn toward its end: more and more of its pieces are missing, so it ends in scraps and not in a cut.
++        if (chance(key, 206) < RIDE.torn * u * u) continue
+         along(path, back, P)
+         along(path, back + 2 / TRACK.hz, B)
+         const dx = B[0] - P[0]
+@@ -619,10 +628,12 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
+         const dz = B[2] - P[2]
+         const dl = Math.hypot(dx, dy, dz) || 1
+         const fl = Math.hypot(dx, dy) || 1
+-        const long = RIDE.tall * BALL * (0.8 + 0.4 * chance(key, 201))
++        // It thins toward its end: narrower and shorter pieces, the narrowing strongest in its last part.
++        const thin = Math.pow(u, RIDE.taper)
++        const long = RIDE.tall * BALL * (0.8 + 0.4 * chance(key, 201)) * (1 - RIDE.shorter * thin)
+         const side = (chance(key, 202) - 0.5) * 2 * RIDE.spread * BALL * (0.35 + 0.65 * u)
+-        const wide = span(RIDE.wide, u) * BALL * (0.85 + 0.3 * chance(key, 203))
+-        put(1, P[0] - (dy / fl) * side, P[1] + (dx / fl) * side, P[2] + (chance(key, 204) - 0.4) * 0.3 * BALL, (dx / dl) * long, (dy / dl) * long, (dz / dl) * long + RIDE.rise * long, wide, 0.1 + 0.6 * u, chance(key, 205), 1, level * ride, 0, u * 0.9, 0)
++        const wide = span(RIDE.wide, thin) * BALL * (0.85 + 0.3 * chance(key, 203))
++        put(1, P[0] - (dy / fl) * side, P[1] + (dx / fl) * side, P[2] + (chance(key, 204) - 0.4) * 0.3 * BALL, (dx / dl) * long, (dy / dl) * long, (dz / dl) * long + RIDE.rise * long, wide, 0.1 + 0.6 * u, chance(key, 205), 1, level * ride * (1 - RIDE.fade * thin), 0, u * 0.9, 0)
+       }
+     }
+     // Where the ball rode a wire ramp the two wires under it glow dull red and cool: a piece for each film frame of the way it came.

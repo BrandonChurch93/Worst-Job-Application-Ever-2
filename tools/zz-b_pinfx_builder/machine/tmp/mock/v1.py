@@ -1,0 +1,1 @@
+run('v1',[('A',dict(h0=0.22,deep=0.8,h1=0.45)),('B',dict(h0=0.22,deep=0.8,h1=0.45,gaps=[],edge=0.45)),('C',dict(h0=0.25,deep=0.6,h1=0.4,gaps=[],torn=[1.3,1.0,1.8],heartW=0.35,heartH=0.3))], box=(680,40,1240,500))

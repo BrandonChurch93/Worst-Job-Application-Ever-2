@@ -1,0 +1,47 @@
+diff --git a/src/scenes/pinball/s01/effects.ts b/src/scenes/pinball/s01/effects.ts
+index 8d397e7c..7ad200a4 100644
+--- a/src/scenes/pinball/s01/effects.ts
++++ b/src/scenes/pinball/s01/effects.ts
+@@ -41,10 +41,24 @@ export const draw: Draw = (a, out) => {
+   // SHOT 1.1: under his passing point the ring flickers on the right Street flipper and dies. He does not notice. Behind the switch ringBefore.
+   const street = since('ringStreet', n)
+   if (ringBefore && street >= 0 && street < FX.streetRing) fx.ring(out, { round: flipperBox(STREET_FLIPPER, n), state: 'flicker', k: street / FX.streetRing, n })
++  // SCRATCH TEST, never committed: the ring on the left Corporate flipper, near the lens: flicker, lit, burst with the click's light.
++  {
++    const fl = table.flippers[0]! as typeof STREET_FLIPPER
++    const box = flipperBox(fl, n)
++    const tip = { x: fl.pivot[0] + FLIP_REACH * 0.8, y: fl.pivot[1] + 0.3, z: floorZ(fl.tier) + 0.6 }
++    const deg = flipperDeg(fl.index, n)
++    void box
++    if (n >= 244 && n < 256) fx.flipperRing(out, { id: 7, flipper: fl, deg, state: 'flicker', k: (n - 244) / 12, n })
++    if (n >= 256 && n < 268) fx.flipperRing(out, { id: 7, flipper: fl, deg, state: 'lit', k: 1, n })
++    if (n >= 268 && n < 274) {
++      fx.flipperRing(out, { id: 7, flipper: fl, deg, state: 'burst', k: (n - 268) / 6, n })
++      fx.clickLight(out, { id: 7, at: tip, age: n - 268 })
++    }
++  }
+   // SHOT 1.3: the left slingshot's kick. Its sparks drift across the frame the whole time he is in the door, to the throw (T30 point 5).
+   if (since('sling1', n) >= 0 && since('doorThrow', n) < 0) {
+     const struck = ballAt(f('sling1'))
+-    fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: since('sling1', n) })
++    fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: since('sling1', n), quick: 3 })
+   }
+   // The door is seen to start on the strike's own frame (T30 point 3): sparks leave the struck wing.
+   if (since('doorStrike', n) >= 0 && since('doorStrike', n) < FX.wingSparks) {
+@@ -53,11 +67,13 @@ export const draw: Draw = (a, out) => {
+   }
+   // SHOT 1.3, THE DOOR (rulings 2, T5 and T21): it stands whole and sharp until he strikes it; while it whirls its wings are streaks with no single
+   // wing to count, their angle the kit's one door and their length its rim's speed, and his glass is the one bright thing going round in it.
+-  if (since('doorStrike', n) >= 0 && since('doorThrow', n) < 0) {
++  if (since('doorStrike', n) >= 0 && since('doorThrow', n) < 10) {
+     const k = clamp(since('doorStrike', n) / (f('doorThrow') - f('doorStrike')))
+     const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
+-    fx.doorStreaks(out, { at, angle: doorTurn(n) / DEG, rate: rimSpeed(n), n })
+-    fx.glassRing(out, { ball, k: 1 })
++    const thrown = since('doorThrow', n)
++    const tb = ballAt(f('doorThrow') + 2), ta = ballAt(f('doorThrow'))
++    fx.doorStreaks(out, { at, ball, was: (k2) => ballAt(n - k2), turned: (doorTurn(n) - doorTurn(f('doorStrike'))) / DEG, rate: rimSpeed(n), n, since: since('doorStrike', n), ...(thrown >= 0 ? { thrown, way: { x: tb.x - ta.x, y: tb.y - ta.y } } : {}) })
++    fx.glassRing(out, { ball, k: 1, was: (k2) => ballAt(n - k2) })
+     fx.goldFlood(out, { from: { x: door.c[0] - door.r, y: door.c[1] - door.r, w: door.r * 2, h: door.r * 2, z: floorZ(door.tier) }, k })
+     ;(['doorTurn1', 'doorTurn2', 'doorTurn3'] as const).forEach((turn, i) => {
+       if (since(turn, n) >= 0) fx.coins(out, { id: i + 1, at, age: since(turn, n), count: FX.coins })
