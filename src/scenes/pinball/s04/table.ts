@@ -14,7 +14,7 @@ export const N = {
   cutNear: 'shot4.4', heRolls: 'heRolls', lampsOut: 'lampsOut', flipperOn: 'flipperOn', click2: 'click2', held: 'catchHeld', cutShoulder: 'shot4.5',
   doorLit: 'doorLit', click3: 'click3', out: 's05',
   // T56: the left Street slingshot's top kicks him onto the wire's foot after click1. T61: he leaves the held flipper's tip.
-  slingWire: 'slingWire', rampOff: 'rampOff',
+  slingWire: 'slingWire', heldOff: 'heldOff',
   // T63 a: the wind-up begins when he has answered the door's light.
   windUp: 'windUp'
 } as const

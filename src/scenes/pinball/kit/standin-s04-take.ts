@@ -34,7 +34,7 @@ export const PLAN = {
   // Thrown by click3 he goes this many balls a frame (speed 10), and is the fifth piece's this long after it. The cut into the near view of 4.1
   // lies this long after slingWire (T56 b). The take has him this long after coilOut, down the lane (T56). The held flipper drops over this many
   // frames when he has left its tip (T61).
-  thrown: 0.6, out: 12, cutAfter: 4, lane: 2, fall: 4,
+  thrown: 0.6, out: 2, cutAfter: 4, lane: 2, fall: 4,
   // The held flipper gives this many degrees under him (T61's give, the builder's plan number). HQ's door lights this long after the cut into the
   // hold, and the wind-up begins this long after the light, when he has answered it (T63 a).
   give: 3, light: 8, answer: 10,
@@ -74,8 +74,8 @@ const frames = (): Record<string, number> => {
   }
   // T61: THE HELD FLIPPER IS A RAMP. Out of the lane's mouth onto the raised right Street flipper, along it, off its tip onto the left slingshot's face.
   const ramp = rampWay()
-  F['rampOn'] = n + framesFor(way(ramp[0]!, ramp[1]!), PLAN.shot)
-  F['rampOff'] = n + framesFor(way(ramp[0]!, ramp[1]!) + way(ramp[1]!, ramp[2]!), PLAN.shot)
+  F['heldOn'] = n + framesFor(way(ramp[0]!, ramp[1]!), PLAN.shot)
+  F['heldOff'] = n + framesFor(way(ramp[0]!, ramp[1]!) + way(ramp[1]!, ramp[2]!), PLAN.shot)
   F['bank.1'] = n += framesFor(way(ramp[0]!, ramp[1]!) + way(ramp[1]!, ramp[2]!) + way(ramp[2]!, ramp[3]!), PLAN.shot)
   F['bank.2'] = n += framesFor(way(BANK1, BANK2), PLAN.shot)
   F['signHit'] = n += framesFor(way(BANK2, SIGN), PLAN.shot)
@@ -98,7 +98,7 @@ const frames = (): Record<string, number> => {
   // T63 a: he lands pointing as he came; THEN the door lights, he answers it, and from `windUp` the wind-up builds to click3.
   F['doorLit'] = F['shot4.5']! + PLAN.light
   F['windUp'] = F['doorLit']! + PLAN.answer
-  // T60: click3 bats him straight up the middle; the fifth piece takes him this long after it, on the road.
+  // T60: click3 bats him straight up the middle. T74: the border lies on click3 + 2 (burstStreet): this span ends on the bat's first frame.
   F['s05'] = F['click3']! + PLAN.out
   counted = F
   return F
@@ -169,12 +169,12 @@ const onRail = (id: string, share: number): P => {
 const flipper5 = (n: number): number => {
   const c1 = frameOf('click1'), c2 = frameOf('click2'), c3 = frameOf('click3')
   // T61: click1's press is HELD: up from click1 until he has ridden it off its tip; then it drops, dead.
-  if (n < c2) return n < c1 ? FLIP.rest : FLIP.up + (FLIP.rest - FLIP.up) * clamp((n - frameOf('rampOff') + 1) / PLAN.fall) + PLAN.give * Math.sin(Math.PI * clamp((n - frameOf('rampOn') + 1) / (frameOf('rampOff') - frameOf('rampOn') + 1))) * (n < frameOf('rampOff') ? 1 : 0)
+  if (n < c2) return n < c1 ? FLIP.rest : FLIP.up + (FLIP.rest - FLIP.up) * clamp((n - frameOf('heldOff') + 1) / PLAN.fall) + PLAN.give * Math.sin(Math.PI * clamp((n - frameOf('heldOn') + 1) / (frameOf('heldOff') - frameOf('heldOn') + 1))) * (n < frameOf('heldOff') ? 1 : 0)
   // click3: THE FLIPPER ANSWERS ON THE CLICK'S OWN FRAME (T31): wound down under him through the hold, it swings up over the click's frame and the next, and the swing throws him (T31 b).
   const lit = frameOf('windUp')
-  if (n < lit) return FLIP.rest + (FLIP.up - FLIP.rest) * clamp((n - c2 + 1) / PLAN.rise)
+  if (n < lit) return FLIP.rest + (FLIP.up - FLIP.rest) * clamp((n - c2) / PLAN.rise)
   if (n < c3) { const u = clamp((n - lit + 1) / (c3 - lit)); return FLIP.up + PLAN.wind * u * u * (3 - 2 * u) }
-  return FLIP.up + PLAN.wind * (1 - clamp((n - c3 + 1) / PLAN.swing))
+  return FLIP.up + PLAN.wind * (1 - clamp((n - c3) / PLAN.swing))
 }
 const RIGHT = table.flippers.find((f) => f.tier === 2 && f.side === 'right')!
 // Where a ball lies on the right Street flipper, `along` balls from its pivot, at the flipper's angle on that frame.
@@ -188,7 +188,8 @@ const W0 = onRail('highway', 0)
 const FOOT = onRail('spiral', 1)
 // The floor of the right inlane's mouth, where the take's first half leaves him (T56), and the mouth of the chute in the Street's top wall (T60).
 const MOUTH: P = [14.6, Y2 + 7.72, F2]
-const CHUTE: P = [10, Y2 + 0.3, F2]
+// (the foot of the ramp in the Street's top wall, as the fifth piece's stand-in has it)
+const CHUTE: P = [10, Y2 + 0.9, F2]
 // T61's way: from the lane's mouth (the take's own place there once it is laid) onto the raised flipper at its pivot's end, to its tip, to the left
 // slingshot's face.
 const rampWay = (): P[] => [lawful() ? taken(path.take.frames['coilOut']! + PLAN.lane) : MOUTH, flipperSpot(FLIP.up, 0), flipperSpot(FLIP.up, FLIP_REACH), BANK1]
@@ -205,7 +206,7 @@ const DRAIN: P = [10, Y2 + 10.9, F2 - 0.6]
 // A steel ball's way past him: left of the right flipper's tip, then the gap between the two flippers' tips.
 const PAST: P = [10.3, Y2 + 8.6, F2]
 const GATE: P = [10, Y2 + 10.0, F2]
-const CROOK = 0.95
+const CROOK = 1.9
 // How far from its pivot he lands on the dead flipper, and how far he has rolled along it at the click, in balls.
 const LAND = 1.0
 const CLICKED = 1.9
