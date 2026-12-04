@@ -31,6 +31,9 @@ export const FX = {
   coins: 5,
   // The door's coins against the old table's coin (at 1 each was half his glass across and the eye went to them), and none is drawn over him.
   coinSize: 0.5,
+  // The blows of the door: how far behind his middle the flash stands, in balls, and its size against the kit's (1 is a ball and a half across).
+  blowBack: 0.6,
+  blowSize: 0.6,
   // The lobby's gold light at its fullest, against the kit's full flood, and how deep its doorway's box is, in balls.
   gold: 0.5,
   lobbyDeep: 0.3,
@@ -79,6 +82,17 @@ export const draw: Draw = (a, out) => {
     fx.doorStreaks(out, { at, ball, was, turned: (doorTurn(n) - doorTurn(f('doorStrike'))) / DEG, rate: rimSpeed(n), n, since: struck,
       ...(thrown >= 0 ? { thrown, way: { x: out1.x - out0.x, y: out1.y - out0.y } } : {}) })
   }
+  // THE TWO BLOWS OF THE DOOR (T57 b, the director at 4:06 AM MT Dec 4; the law of two frames): his blow on the leaf's tip, which is the touch on the
+  // frame before doorStrike and on doorStrike, and the wing at his back slinging him out on doorThrow. Each is the kit's blow's flash, standing where
+  // the leaf meets his glass: at his back, `blowBack` balls behind his middle against the way he goes, so that it does not lie over his arrow.
+  const blowAt = (frame: number): { x: number; y: number; z: number } => {
+    const b0 = ballAt(frame - 1)
+    const b1 = ballAt(frame)
+    const d = Math.hypot(b1.x - b0.x, b1.y - b0.y) || 1
+    return { x: b1.x - ((b1.x - b0.x) / d) * FX.blowBack, y: b1.y - ((b1.y - b0.y) / d) * FX.blowBack, z: b1.z + 0.5 }
+  }
+  fx.blow(out, { id: 1, at: blowAt(f('doorStrike') - 1), age: struck + 1, size: FX.blowSize })
+  fx.blow(out, { id: 2, at: blowAt(f('doorThrow')), age: thrown, size: FX.blowSize })
   // HIS GLASS is the one bright thing the eye follows round, and it smears along its round (T30 point 2: a trail, he is not stretched).
   if (struck >= 0 && thrown < 0) {
     const k = clamp(struck / (f('doorThrow') - f('doorStrike')))
