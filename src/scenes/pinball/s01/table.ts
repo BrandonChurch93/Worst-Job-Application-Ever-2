@@ -1,3 +1,53 @@
-// PINBALL SCENE, HIRED, the table layer. An empty cell: it gives nothing yet. Its owner writes it and nobody else does.
-// What it may export (draw) and the rules of a cell: ../contract.ts. A frame is asked of the take by its name; no frame is typed by hand.
-export {}
+// PINBALL SCENE, sequence 1 HIRED (shots 1.1 to 1.3), the table layer: which behaviour of the table on which frame. Owner: pin_s01.
+// A plain function of the scene's frame: no memory, any frame alone. No frame is typed here: every frame is read from the take by its name.
+// The moving parts are the table-parts kit's (the plunger and the cup's spring, the slingshot's kick, the one revolving door, the flipper's tip
+// knocked limp); the light is the table-lights kit's (the dark, the four banks waking, the plate, HQ's gold, the lamp over the door).
+import { at, has } from '../clock'
+import type { Draw } from '../contract'
+import { ballAt } from '../kit/path'
+import { all } from '../kit/table-lights'
+import { drawTable } from '../kit/table-parts'
+
+// THE ONE TABLE OF NAMES of this sequence (rulings 1, R4): the take's names of the pinball builder's lists (2:07 and 2:26 AM MT Dec 4). A changed name is one
+// edit here; every file of this sequence asks through `f` and `since`.
+export const E = {
+  first: 's01', cupCatch: 'cupCatch', lampPlate: 'lampPlate', ringStreet: 'ringStreet', lampStreet: 'lampStreet', lampOffice: 'lampOffice', lampCorporate: 'lampCorporate',
+  launch: 'launch', laneOffice: 'laneOffice', laneCorporate: 'laneCorporate', arc: 'arc', laneOut: 'laneOut', sling1: 'sling1',
+  doorStrike: 'doorStrike', doorTurn1: 'doorTurn1', doorTurn2: 'doorTurn2', doorTurn3: 'doorTurn3', doorThrow: 'doorThrow',
+  tipTouch: 'tipTouch', edge1: 'edge1', until: 's02'
+} as const
+export type Name = keyof typeof E
+/** The names of this sequence the take does not answer to on this clock (order 698: every name is asked before it is read). The count wanted is 0. */
+export const gone = (): Name[] => (Object.keys(E) as Name[]).filter((k) => !has(E[k]))
+/** The frame of a name of this sequence. A name the take no longer answers to falls on the sequence's last name, so what hangs on it does not happen. */
+export const f = (name: Name): number => (has(E[name]) ? at(E[name]) : has(E.until) ? at(E.until) : Infinity)
+/** Frames since a name (negative before it). */
+export const since = (name: Name, n: number): number => n - f(name)
+
+// THE FRAME THE PLUNGER'S TIP MEETS HIM (T103 h, the director's yes of 6:43 AM MT Dec 4). MEASURED on the take: its name `launch` is the plunger's
+// RELEASE (the knob at full draw, the tip away from him in the housing); the tip comes home over the next frames and the take holds him still till it
+// meets him. The blow is on the last whole frame after `launch` on which he still lies where the release found him: the tip is on his back rim there
+// and he is away on the next. Read from the take's ball, no frame typed. `STRUCK.scan`: how many frames after the name it is looked for (if he has not
+// left by then, the blow is the name's own frame); `STRUCK.moved`: how far, in balls, counts as having left.
+// FROM THE 694 CLOCK ON THE TAKE NAMES THAT FRAME ITSELF (the builder's def787ed, 7:40 AM MT Dec 4: `plungerBlow`, the last frame he is at rest).
+// It is asked with has() first: where the take answers to it, it is the blow; on an older clock the frame is read from the ball as before. It is
+// kept out of `E` so that an older clock does not count it as a name gone.
+export const LATER = { plungerBlow: 'plungerBlow' } as const
+const STRUCK = { scan: 12, moved: 0.01 }
+export const launchStruck = (): number => {
+  if (has(LATER.plungerBlow)) return at(LATER.plungerBlow)
+  const n0 = f('launch')
+  if (!Number.isFinite(n0)) return n0
+  const b0 = ballAt(n0)
+  for (let k = 1; k <= STRUCK.scan; k++) {
+    const b = ballAt(n0 + k)
+    if (Math.hypot(b.x - b0.x, b.y - b0.y) > STRUCK.moved) return n0 + k - 1
+  }
+  return n0
+}
+
+// The room's own light is the lights kit's too (the dark has one home, the director's yes of 2:50 AM MT Dec 4): this cell hands in no level.
+export const draw: Draw = (a, out) => {
+  drawTable(a.n, out)
+  all(out, a.n)
+}

@@ -1,3 +1,169 @@
-// PINBALL SCENE, HIRED, the effects layer. An empty cell: it gives nothing yet. Its owner writes it and nobody else does.
-// What it may export (draw) and the rules of a cell: ../contract.ts. A frame is asked of the take by its name; no frame is typed by hand.
-export {}
+// PINBALL SCENE, sequence 1 HIRED, the effects layer: which effect of the effects helper's kit (kit/fx.ts) on which frame. Owner: pin_s01.
+// A plain function of the frame; frames are counted from names of the take. Every call stands alone: leave one out and that thing alone is off.
+// Every effect here is drawn by the kit today (the ring, the sparks, the door's drum, his glass's ring) or passed through it from the pay-out kit
+// (the gold light, the coins).
+import { DOORS } from '../../../table/draw'
+import { FLIP, FLIP_REACH, floorZ, table, TIER_Y } from '../../../table/layout'
+import type { Draw } from '../contract'
+import * as fx from '../kit/fx'
+import { ballAt } from '../kit/path'
+import { doorRate, doorTurn, flipperDeg } from '../kit/table-parts'
+import { STREET_FLIPPER } from './hero'
+import { ringBefore } from '../switches'
+import { f, launchStruck, since } from './table'
+
+// NAMED NUMBERS (frames).
+export const FX = {
+  // THE RING ON THE RIGHT STREET FLIPPER (rulings 2, T18): it wakes on the take's name ringStreet (lampPlate + 9, the pinball builder's), flickers
+  // this long and dies before lampStreet. His tip is over the flipper 19 frames after lampPlate (measured), the middle of the ring. Flicker only: the
+  // flipper does not lift. Behind the scene's switch ringBefore (the lead's ruling, 2:20 AM MT Dec 4).
+  streetRing: 20,
+  // THE SLINGSHOT'S SPARKS (the director, 2:51 AM MT Dec 4, on planner A's reading): at their fullest on sling1's own frame and the one after,
+  // past their peak and thinning by doorStrike, then the second moving thing through the turns, to the throw (T30 point 5). The effects kit's
+  // `quick`: in so many frames the burst is past its peak, thins to a third and drifts on.
+  slingQuick: 3,
+  // The struck wing's sparks (T30 point 3) open this many frames old: the kit's burst carries a flash of its own, three balls wide, for its first
+  // 15 frames, and that flash lay over him on the strike's frames (seen on the every-frame strip, 241 to 243). Opened past it, the sparks are seen
+  // leaving the wing on the strike's own frame and the wing's flash is the effects kit's one alone (in its doorStreaks). They live this long; this
+  // many coins burst from the door on each of its turns.
+  wingLead: 15,
+  wingSparks: 24,
+  coins: 5,
+  // The door's coins against the old table's coin (at 1 each was half his glass across and the eye went to them), and none is drawn over him.
+  coinSize: 0.5,
+  // The blows of the door: how far from his middle the flash stands, in balls, and its size against the kit's (1 is a ball and a half across).
+  blowOff: 0.6,
+  blowSize: 0.6,
+  tipSize: 0.5,
+  // THE WIND-UP, HIS LIGHT GATHERING (T72 d, 4:42 AM MT Dec 4): the light on his glass at its fullest, on the frame before the launch, against the
+  // door's whole light on it; it rises from the catch as the square of the way through the plunger's draw, so it quickens with the ratchet.
+  gather: 0.7,
+  // The strike on the door's wing and the plunger's blow, larger (at 0.6 the strike's flash was a pale rim on him, T65 c). No burst of sparks
+  // beside it: drawn, a burst born where he meets the wing lay over his glass two frames later, since he goes on through that place.
+  strikeSize: 1,
+  // The rim of light on his glass in the door: his usual as he is taken, his usual by the last turn (1 is the kit's full, kept for the two blows).
+  ringUsual: 0.4,
+  ringLast: 0.6,
+  // A blow's mark holds on its own frame and so many after, dying (T48 point 6).
+  markFrames: 4,
+  launchSize: 0.8,
+  launchLight: 0.3,
+  // THE LAUNCH IS SEEN (T103 a, 6:32 AM MT Dec 4: "no flash at his back rim"; on launch and the two film pictures after, the plunger's tip strikes
+  // his back rim with a flash and sparks there): the flare this bright against the kit's usual (up to 2), living this many frames, so it is still
+  // in the picture four frames after the blow; a burst of sparks of this size at the same place, past its peak in `launchQuick` frames and gone by
+  // `launchSparks`. They stand where the tip struck: he flies on out of them. Its light on what stands by stays small (T75 d).
+  // SEEN at 6:36: at the usual `blowOff` the flare lay over his arrow on launch's frame and the next (the lens stands behind him there), so the
+  // launch's flare and sparks stand this many balls behind his middle, on the plunger's tip itself, clear of his arrow.
+  launchOff: 0.7,
+  // THE SPARKS LIE BEHIND OR BESIDE HIM, NEVER OVER HIS GLASS (the director, 6:38 AM MT Dec 4): the burst is born this many balls behind his
+  // middle at his back rim, on the frame the tip meets him (T103 h), and he is away from it on the next. (The kit holds a burst's place above the
+  // apron's line, 0.59 balls behind him here: it cannot stand farther down the rod.)
+  sparksOff: 0.56,
+  launchLevel: 1.6,
+  launchFrames: 8,
+  launchBurst: 0.8,
+  launchQuick: 3,
+  launchSparks: 12,
+  // The lobby's gold light at its fullest, against the kit's full flood, and how deep its doorway's box is, in balls.
+  gold: 0.5,
+  lobbyDeep: 0.3,
+  // The drum of light dies this many frames after the throw (the effects helper's word, 2:57 AM MT Dec 4); the way he leaves by is read off the
+  // take over this many frames from the throw.
+  drumAfter: 10,
+  wayFrames: 2
+}
+const DEG = Math.PI / 180
+const door = table.holds.find((h) => h.id === 'corporate.revolving')!
+const clamp = (v: number): number => Math.max(0, Math.min(1, v))
+// A blow's mark: 1 on the blow's own frame, dying over `markFrames`, 0 before it and after (age in frames, whole or not).
+const dying = (age: number): number => (age < 0 ? 0 : clamp(1 - age / FX.markFrames))
+// The door's rim, in balls a second: the table-parts kit's one door (the take's track, seated on him).
+const rimSpeed = (n: number): number => doorRate(n) * door.r
+
+export const draw: Draw = (a, out) => {
+  const n = a.n
+  const ball = ballAt(n)
+  // SHOT 1.1: under his passing point the ring flickers on the right Street flipper and dies. He does not notice. Behind the switch ringBefore.
+  const street = since('ringStreet', n)
+  if (ringBefore && street >= 0 && street < FX.streetRing) {
+    // It stutters on through the first half of its life and dies flickering out through the second: he did not get hold of it.
+    const k = street / FX.streetRing
+    fx.flipperRing(out, { id: 1, flipper: STREET_FLIPPER, deg: flipperDeg(STREET_FLIPPER.index, n), state: k < 0.5 ? 'flicker' : 'out', k: k < 0.5 ? k * 2 : k * 2 - 1, n, of: 'before' })
+  }
+  // SHOT 1.3: the left slingshot's kick. Its sparks burst on the blow's own frame and drift, thinning, while he is in the door, to the throw.
+  if (since('sling1', n) >= 0 && since('doorThrow', n) < 0) {
+    const struck = ballAt(f('sling1'))
+    fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: since('sling1', n), quick: FX.slingQuick })
+  }
+  // The door is seen to start on the strike's own frame (T30 point 3): sparks leave the struck wing.
+  if (since('doorStrike', n) >= 0 && since('doorStrike', n) < FX.wingSparks) {
+    const struck = ballAt(f('doorStrike'))
+    fx.sparks(out, { id: 2, at: { x: struck.x, y: struck.y }, age: FX.wingLead + since('doorStrike', n) })
+  }
+  // SHOT 1.3, THE DOOR (T21, T30, T30 b, the director's mails of 2:51 AM): it stands whole and sharp until he strikes it. From the strike's own
+  // frame the effects kit's one call draws the drum of light round the post with its head AT HIM and its tail behind him (a third of the round, two
+  // thirds, nearly closed by the turns), his light on the wing at his back and, less, on the wing ahead, the struck wing's flash, and the drum torn
+  // open on the side he leaves by, dying `drumAfter` frames after the throw.
+  const struck = since('doorStrike', n)
+  const thrown = since('doorThrow', n)
+  const was = (k: number) => ballAt(n - k)
+  if (struck >= 0 && thrown < FX.drumAfter) {
+    const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
+    const out0 = ballAt(f('doorThrow'))
+    const out1 = ballAt(f('doorThrow') + FX.wayFrames)
+    fx.doorStreaks(out, { at, ball, was, turned: (doorTurn(n) - doorTurn(f('doorStrike'))) / DEG, rate: rimSpeed(n), n, since: struck,
+      ...(thrown >= 0 ? { thrown, way: { x: out1.x - out0.x, y: out1.y - out0.y } } : {}) })
+  }
+  // THE TWO BLOWS OF THE DOOR (T57 b, the director at 4:06 and 4:08 AM MT Dec 4; the law of two frames): his blow on the wing, on the frame he
+  // first touches it (the frame before doorStrike, by the take), and the wing at his back slinging him out on doorThrow. Each is the kit's blow's
+  // flash, standing where the wing meets his glass, `blowOff` balls from his middle along the way he goes: AHEAD of him at the strike (he pushes the
+  // wing he strikes open ahead of him: the parts kit's doorPushed), BEHIND him at the throw. So it never lies over his arrow.
+  const blowAt = (frame: number, side: 1 | -1, off: number = FX.blowOff): { x: number; y: number; z: number } => {
+    const b0 = ballAt(frame)
+    const b1 = ballAt(frame + 1)
+    const d = Math.hypot(b1.x - b0.x, b1.y - b0.y) || 1
+    return { x: b0.x + ((b1.x - b0.x) / d) * off * side, y: b0.y + ((b1.y - b0.y) / d) * off * side, z: b0.z + 0.5 }
+  }
+  fx.blow(out, { id: 1, at: blowAt(f('doorStrike') - 1, 1), age: struck + 1, size: FX.strikeSize })
+  fx.blow(out, { id: 2, at: blowAt(f('doorThrow'), -1), age: thrown, size: FX.blowSize })
+  // EVERY BLOW'S FLASH HOLDS ON ITS NAME'S FRAME AND THE THREE AFTER, DYING (T48 point 6 made exact, 4:13 AM MT Dec 4): the plunger's blow at the
+  // launch, at his back as he goes; the dead flipper's tip he clips, small, on the side the knock came from (against the way it turned him).
+  // THE LAUNCH'S BLOW IS ON THE FRAME THE TIP MEETS HIM (T103 h): `launchStruck`, read from the take; the name `launch` is the release.
+  const hit = launchStruck()
+  const tip = blowAt(hit, -1, FX.launchOff)
+  fx.blow(out, { id: 3, at: tip, age: n - hit, size: FX.launchSize, light: FX.launchLight, level: FX.launchLevel, frames: FX.launchFrames })
+  if (n - hit >= 0 && n - hit < FX.launchSparks) {
+    const back = blowAt(hit, -1, FX.sparksOff)
+    fx.sparks(out, { id: 3, at: { x: back.x, y: back.y }, age: n - hit, quick: FX.launchQuick, size: FX.launchBurst, frames: FX.launchSparks })
+  }
+  const t0 = f('tipTouch')
+  const before = { x: ballAt(t0).x - ballAt(t0 - 1).x, y: ballAt(t0).y - ballAt(t0 - 1).y }
+  const after = { x: ballAt(t0 + 1).x - ballAt(t0).x, y: ballAt(t0 + 1).y - ballAt(t0).y }
+  const turn = Math.hypot(after.x - before.x, after.y - before.y) || 1
+  const touch = ballAt(t0)
+  fx.blow(out, { id: 4, at: { x: touch.x - ((after.x - before.x) / turn) * FX.blowOff, y: touch.y - ((after.y - before.y) / turn) * FX.blowOff, z: touch.z + 0.5 }, age: since('tipTouch', n), size: FX.tipSize })
+  // THE WIND-UP IS READ BY HIS LIGHT GATHERING (T72 d): from the catch to the launch the light on his glass rises, quickening; the launch spends it.
+  if (since('cupCatch', n) >= 0 && n < hit) {
+    const u = clamp(since('cupCatch', n) / (f('launch') - f('cupCatch')))
+    fx.glassRing(out, { ball, k: FX.gather * u * u })
+  }
+  // HIS GLASS is the one bright thing the eye follows round, and it smears along its round (T30 point 2: a trail, he is not stretched).
+  if (struck >= 0 && thrown < 0) {
+    const k = clamp(struck / (f('doorThrow') - f('doorStrike')))
+    const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
+    // THE STRIKE IS A MARK ON HIM, NOT A STATE (T65 c; the sheet critic, 5:06 AM MT Dec 4: "a white halo that then stays 33 frames"): the rim of his
+    // glass is at its full on doorStrike's own frame and the three after, dying to his usual in the door, which rises a little with the turns.
+    fx.glassRing(out, { ball, k: FX.ringUsual + (FX.ringLast - FX.ringUsual) * k + (1 - FX.ringUsual - (FX.ringLast - FX.ringUsual) * k) * dying(struck), was })
+    // GOLD LIGHT FROM THE LOBBY (shot 1.3's room): it stands in HQ's own doorway BEHIND the whirling door and lies on the floor under it, rising with
+    // the turns to `gold` of the kit's full flood. It is not laid on the whirling door itself: there it stood as a wall of light over him (seen on
+    // frames 23 and 31 after doorStrike with the pay-out kit's flood drawing for the first time).
+    fx.goldFlood(out, { from: { x: DOORS.x, y: TIER_Y[door.tier]! + DOORS.y - FX.lobbyDeep, w: DOORS.w, h: FX.lobbyDeep, z: floorZ(door.tier) }, k: k * FX.gold })
+    ;(['doorTurn1', 'doorTurn2', 'doorTurn3'] as const).forEach((turn, i) => {
+      if (since(turn, n) >= 0) fx.coins(out, { id: i + 1, at, age: since(turn, n), count: FX.coins, size: FX.coinSize, ball })
+    })
+  }
+  // THE THROW marks him the same way (T48 point 6): his rim full on doorThrow's own frame and the three after, dying, his smear behind him.
+  if (thrown >= 0 && dying(thrown) > 0) fx.glassRing(out, { ball, k: dying(thrown), was })
+  // NO RING ON THE LEFT CORPORATE FLIPPER (rulings 3 point 1, T30 c point 3): its tip comes into the frame 3 frames before he clips it, too late
+  // for the echo to be lit, so the echo is left out of the shot. The tip is still knocked limp (the table-parts kit).
+}

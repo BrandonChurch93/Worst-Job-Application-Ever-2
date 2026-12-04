@@ -5,6 +5,7 @@ import * as L from '../src/table/layout'
 import { ballAt, frameOf, take } from '../src/scenes/pinball/kit/path'
 import { makeSim } from '../pipeline/change002/pinball-sim.mjs'
 import { span5 } from '../pipeline/change002/pinball-take-span5.mjs'
+import { drainWay, TUBE } from '../src/table/real/frame/loader'
 
 // The flight of the win, reckoned here by the span's own module from a stand-in click3 on the Street (the true click3 is span 4's);
 // and, once the take holds the flight, the same laws read from the take.
@@ -28,7 +29,7 @@ const roll = (a: V, b: V, speed: number) => {
   const v0 = [d[0]! / T, d[1]! / T - 0.5 * g * T]
   return { T, v0, v1: [v0[0]!, v0[1]! + g * T] }
 }
-interface Leg { t: number; k: string; st: string; id?: string; p?: V; v?: V; acc?: V; z?: number; zy?: V[] }
+interface Leg { t: number; k: string; st: string; id?: string; p?: V; v?: V; acc?: V; z?: number; zy?: V[]; s?: { t: number; a: number[] }[] }
 const reckon = (t0: number) => {
   const legs: Leg[] = []
   const names: { name: string; t: number; kind: string; id?: string }[] = []
@@ -198,7 +199,7 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     expect(land[0]! - 0.5).toBeGreaterThan(hq.box[1]! + hq.box[3]!)
   })
 
-  it('rolls from the carpet through the gap of the dead flippers into Corporate\'s drain without a turn, and the cut finds him in the pipe at the same speed', () => {
+  it('rolls from the carpet through the gap of the dead flippers into Corporate\'s drain without a turn, and the cut finds him in the pipe\'s riser', () => {
     const rollOut = r.legs.find((x) => x.st === 'roll' && x.t === r.when('winLand'))!
     expect(rollOut.v![0]).toBe(0)
     expect(rollOut.acc).toEqual([0, g])
@@ -206,29 +207,163 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     expect(Math.min(...gap)).toBeLessThan(rollOut.p![0]!)
     expect(Math.max(...gap)).toBeGreaterThan(rollOut.p![0]!)
     const chute = r.legs.find((x) => x.k === 'rail' && x.id === plan5.outRail.v)!
-    const pipe = r.legs.find((x) => x.k === 'rail' && x.st === 'pipe')!
+    const pipes = r.legs.filter((x) => x.st === 'pipe')
     expect(chute.t).toBe(r.when('drainIn'))
-    expect(pipe.t).toBe(r.when('pipeIn'))
-    expect(pipe.id).toBe(plan5.pipeRail.v)
+    expect(pipes[0]!.t).toBe(r.when('pipeIn'))
     expect(r.when('winLand')).toBeLessThan(r.when('drainIn'))
     expect(r.when('drainIn')).toBeLessThan(r.when('pipeIn'))
     expect(r.when('pipeIn')).toBeLessThan(r.out.tEnd)
-    // no leg after the landing has any speed across the table: no turn on the way out (ruling T66 k)
     const names = r.names.filter((x) => ['winLand', 'drainIn', 'pipeIn'].includes(x.name))
     expect(names.map((x) => x.kind)).toEqual(['blow', 'blow', 'blow'])
     expect(names.map((x) => x.id)).toEqual(['corporate.carpet', 'corporate.gate', plan5.pipeRail.v])
-    // found above the bend going down the page, as he went into the drain, and takes the bend the plan's frames later (ruling T80 d)
+    // found in the riser going down the page, as he went into the drain, under its top (ruling T80 d)
     const rail = L.railOf(plan5.pipeRail.v).points
     const knee = rail[plan5.pipeBend.v]!
     expect(rail[plan5.pipeBend.v - 1]![0]).toBe(knee[0])
     expect(rail[plan5.pipeBend.v - 1]![1]!).toBeLessThan(knee[1]!)
     expect(knee[0]).toBe(rollOut.p![0])
-    expect(r.out.bend.t).toBeGreaterThan(r.when('pipeIn') + 2 / fps)
+    expect(r.out.bend.t).toBeGreaterThan(r.when('pipeIn') + 1 / fps)
     expect(r.out.bend.t).toBeLessThan(r.when('pipeIn') + plan5.pipeMore.v / fps)
     expect(r.out.bend.from).toBeGreaterThan(0)
     expect(r.out.bend.from).toBeLessThan(knee[1]! - rail[plan5.pipeBend.v - 1]![1]!)
-    const end = L.railOf(plan5.pipeRail.v).points.at(-1)!
-    expect(r.out.pEnd).toEqual([end[0], end[1], end[2]])
+  })
+
+  // THE PIPE (ruling T106). His place and his speed in it, read from the legs as the take's reader reads them (kit/path.ts: a free leg, its height by
+  // the knots of zy against the page's y).
+  const pipes = r.legs.filter((x) => x.st === 'pipe')
+  const inPipe = (t: number): { at: number[]; speed: number } => {
+    let leg = pipes[0]!
+    for (const x of pipes) if (x.t <= t + 1e-12) leg = x
+    const u = t - leg.t
+    const a = leg.acc ?? [0, 0]
+    const y = leg.p![1]! + leg.v![1]! * u + 0.5 * a[1]! * u * u
+    const vx = leg.v![0]! + a[0]! * u
+    const vy = leg.v![1]! + a[1]! * u
+    const [k0, k1] = [leg.zy![0]!, leg.zy![1]!]
+    const slope = (k1[1]! - k0[1]!) / (k1[0]! - k0[0]!)
+    const z = y <= k0[0]! ? k0[1]! : y >= k1[0]! ? k1[1]! : k0[1]! + slope * (y - k0[0]!)
+    return { at: [leg.p![0]! + leg.v![0]! * u + 0.5 * a[0]! * u * u, y, z], speed: Math.hypot(vx, vy, slope * vy) }
+  }
+  const step3 = (a: number[], b: number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)
+  // THURSDAY'S FILM on its first three played frames (5334, 5335, 5336), from the old film's own pose (MEASURED by pin_take_5, December 4, with the
+  // scene laid and Thursday's list): his place in page pixels on 5334, and what he goes a frame down the page and sinks. 96 page pixels a ball; his
+  // middle is drawn 49 pixels over the pose's height, the take's height is the floor under him, half a ball under his middle.
+  const THURSDAY = { x: 293, y: 5194.481471493955, z: -21.815, down: 20.0155, sinks: 2.885 }
+  const pace = Math.hypot(THURSDAY.down, THURSDAY.sinks) / L.BALL
+
+  it('rides the drawn tube from the riser to the take\'s end: legs of the pipe, two blows on its turns, by name', () => {
+    expect(pipes.length).toBeGreaterThan(3)
+    for (const x of pipes) {
+      expect(x.k).toBe('free')
+      expect(x.zy!.length).toBe(2)
+    }
+    expect(r.legs.some((x) => x.k === 'rail' && x.id === plan5.pipeRail.v)).toBe(false)
+    const turns = ['pipeTurn1', 'pipeTurn2'].map((n) => r.names.find((x) => x.name === n)!)
+    expect(turns.map((x) => x.kind)).toEqual(['blow', 'blow'])
+    expect(turns.map((x) => x.id)).toEqual([plan5.pipeRail.v, plan5.pipeRail.v])
+    expect(r.when('pipeIn')).toBeLessThan(turns[0]!.t)
+    expect(turns[0]!.t).toBeLessThan(turns[1]!.t)
+    expect(turns[1]!.t).toBeLessThan(r.out.tEnd)
+    expect(turns[0]!.t).toBe(r.out.bend.t)
+    expect(r.names.filter((x) => x.name.startsWith('pipeTurn')).length).toBe(2)
+    const climb = r.causes.find((c) => c.name === 'pipeClimb')!
+    expect(climb.t0).toBe(r.when('pipeIn'))
+    expect(climb.t1).toBeCloseTo(r.out.tEnd, 9)
+  })
+
+  it('lies on the middle line of the tube as the page draws it, from the riser\'s top to the end (ruling T106 a)', () => {
+    expect(plan5.tubeBend.v * L.BALL).toBeCloseTo(TUBE.bend, 9)
+    expect(plan5.tubeChords.v % 2).toBe(0)
+    const way: number[][] = []
+    for (let i = 0; i <= 4000; i++) { const w = drainWay(i / 4000); way.push([w.x, w.y, w.z]) }
+    const off = (q: number[]): number => {
+      let best = Infinity
+      for (let i = 1; i < way.length; i++) {
+        const a = way[i - 1]!
+        const b = way[i]!
+        const d = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!]
+        const dd = d[0]! * d[0]! + d[1]! * d[1]! + d[2]! * d[2]!
+        const k = dd > 0 ? Math.max(0, Math.min(1, ((q[0]! - a[0]!) * d[0]! + (q[1]! - a[1]!) * d[1]! + (q[2]! - a[2]!) * d[2]!) / dd)) : 0
+        best = Math.min(best, step3(q, [a[0]! + d[0]! * k, a[1]! + d[1]! * k, a[2]! + d[2]! * k]))
+      }
+      return best
+    }
+    const t0 = r.when('pipeTurn1')
+    let worst = 0
+    for (let i = 0; i <= 600; i++) {
+      const q = inPipe(t0 + ((r.out.tEnd - t0) * i) / 600).at
+      worst = Math.max(worst, off([q[0]! * L.BALL, q[1]! * L.BALL, (q[2]! + 0.5) * L.BALL]))
+    }
+    expect(worst / L.BALL).toBeLessThan(2e-3)
+    // under the riser's top he comes up the rail's own riser, under the page, never off its line across the table
+    const rail = L.railOf(plan5.pipeRail.v).points
+    for (let i = 0; i <= 20; i++) {
+      const q = inPipe(r.when('pipeIn') + ((t0 - r.when('pipeIn')) * i) / 20).at
+      expect(q[0]).toBeCloseTo(rail[plan5.pipeBend.v]![0]!, 9)
+      expect(q[1]!).toBeLessThanOrEqual(rail[plan5.pipeBend.v]![1]! + 1e-9)
+      expect(q[2]!).toBeLessThanOrEqual(plan5.tubeFloor.v + 1e-9)
+    }
+  })
+
+  it('goes in at the drain\'s pace and loses speed only at the two turns, each a named blow; between the turns he does not slow (ruling T106 b, g)', () => {
+    const eps = 1e-7
+    const [t1, t2] = [r.when('pipeTurn1'), r.when('pipeTurn2')]
+    const rail = L.railOf(plan5.pipeRail.v).points
+    const [foot, top, corner, mouth] = [rail[plan5.pipeBend.v - 1]!, [rail[plan5.pipeBend.v]![0]!, rail[plan5.pipeBend.v]![1]!, plan5.tubeFloor.v], [rail[plan5.pipeBend.v + 1]![0]!, rail[plan5.pipeBend.v + 1]![1]!, plan5.tubeFloor.v], rail[plan5.pipeBend.v + 2]!]
+    // the first frames in the pipe have the speed the drain left him, less only what the riser's rise takes
+    const chute = r.legs.find((x) => x.k === 'rail' && x.id === plan5.outRail.v)!
+    const s = chute.s!.at(-1)!
+    const u = r.when('pipeIn') - s.t
+    const drop = L.railOf(plan5.outRail.v).points.slice(-2)
+    const steep = step3(drop[1]!, drop[0]!) / Math.hypot(drop[1]![0]! - drop[0]![0]!, drop[1]![1]! - drop[0]![1]!)
+    expect(inPipe(r.when('pipeIn')).speed).toBeCloseTo((s.a[1]! + 2 * s.a[2]! * u) * steep, 6)
+    expect(inPipe(r.when('pipeIn')).speed).toBeGreaterThan(full / 2)
+    expect(inPipe(t1 - eps).speed).toBeGreaterThan(0.9 * inPipe(r.when('pipeIn')).speed)
+    // the riser's lid, level over him, takes his rise: he keeps his level part (ruling T106 g)
+    expect(plan5.pipeLid.v).toBe(true)
+    expect(plan5.pipeTurnBounce.v).toBe(0)
+    const level = Math.hypot(top[0]! - foot[0]!, top[1]! - foot[1]!) / step3(top, foot)
+    expect(inPipe(t1 + eps).speed / inPipe(t1 - eps).speed).toBeCloseTo(level, 4)
+    // the last bend's outer wall stands at half the turn: he keeps what he has along it
+    const e0 = [corner[0]! - top[0]!, corner[1]! - top[1]!, corner[2]! - top[2]!].map((v) => v / step3(corner, top))
+    const e1 = [mouth[0]! - corner[0]!, mouth[1]! - corner[1]!, mouth[2]! - corner[2]!].map((v) => v / step3(mouth, corner))
+    const turn = Math.acos(e0[0]! * e1[0]! + e0[1]! * e1[1]! + e0[2]! * e1[2]!)
+    expect(inPipe(t2 + eps).speed / inPipe(t2 - eps).speed).toBeCloseTo(Math.cos(turn / 2), 4)
+    // each blow takes more than a fifth: a fall a viewer sees, at a named cause
+    expect(inPipe(t1 + eps).speed).toBeLessThan(0.8 * inPipe(t1 - eps).speed)
+    expect(inPipe(t2 + eps).speed).toBeLessThan(0.8 * inPipe(t2 - eps).speed)
+    // from the first blow on he never slows but at the second: level on the level run, faster down the bend and the outlet
+    let before = inPipe(t1 + eps).speed
+    const level0 = before
+    for (let i = 1; i <= 2000; i++) {
+      const t = t1 + eps + ((r.out.tEnd - t1 - eps) * i) / 2000
+      const now = inPipe(t).speed
+      if (!(t - (r.out.tEnd - t1) / 2000 <= t2 && t > t2)) expect(now).toBeGreaterThanOrEqual(before - 1e-9)
+      if (inPipe(t).at[1]! < corner[1]! - plan5.tubeBend.v && t < t2) expect(now).toBeCloseTo(level0, 9)
+      before = now
+    }
+  })
+
+  it('ends at Thursday\'s own place of its first played frame, at Thursday\'s pace within a tenth (rulings T106 a, b, l)', () => {
+    // the place: the pose of 5334 in the page's own count
+    expect(r.out.pEnd[0]).toBeCloseTo(THURSDAY.x / L.BALL, 3)
+    expect(r.out.pEnd[1]).toBeCloseTo(THURSDAY.y / L.BALL, 5)
+    expect(Math.abs(r.out.pEnd[2]! - ((THURSDAY.z + 49) / L.BALL - 0.5))).toBeLessThan(0.002)
+    const here = inPipe(r.out.tEnd)
+    expect(step3(here.at, r.out.pEnd)).toBeLessThan(1e-6)
+    const rail = L.railOf(plan5.pipeRail.v).points
+    expect(rail.at(-1)![1]! - r.out.pEnd[1]!).toBeCloseTo(plan5.pipeEndBefore.v, 9)
+    expect(r.out.pEnd[1]!).toBeGreaterThan(rail.at(-2)![1]! + plan5.tubeBend.v)
+    // the pace: his speed at the end and each of his last three steps, against what Thursday goes a frame on 5334 to 5336
+    expect(Math.abs(here.speed / fps / pace - 1)).toBeLessThan(0.1)
+    for (let k = 0; k < 3; k++) {
+      const step = step3(inPipe(r.out.tEnd - k / fps).at, inPipe(r.out.tEnd - (k + 1) / fps).at)
+      expect(Math.abs(step / pace - 1)).toBeLessThan(0.1)
+    }
+    // and he goes the way Thursday goes: straight down the page, sinking as Thursday sinks
+    const back = inPipe(r.out.tEnd - 1 / fps).at
+    expect(here.at[0]! - back[0]!).toBeCloseTo(0, 9)
+    expect((back[2]! - here.at[2]!) / (here.at[1]! - back[1]!)).toBeCloseTo(THURSDAY.sinks / THURSDAY.down, 3)
   })
 
   // read from the take itself as soon as it holds the flight
@@ -240,5 +375,22 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     expect(frameOf('s05')).toBe(frameOf('burstStreet'))
     for (let n = frameOf('hqDoorsIn') + 1; n < frameOf('window.6'); n++) expect(ballAt(n).st).toBe('house')
     for (let n = frameOf('hqStrike'); n < frameOf('out'); n++) expect(ballAt(n).speed).toBeGreaterThan(full / 7)
+  })
+  // read from the take as soon as it holds the pipe's two blows (the 694 clock, ruling T106 f)
+  const turned = take.names.some((x) => x.name === 'pipeTurn1')
+  it.skipIf(!turned)('holds in the take: both blows of the pipe before the end, the end on an even frame at Thursday\'s place and pace', () => {
+    expect(frameOf('pipeIn')).toBeLessThan(frameOf('pipeTurn1'))
+    expect(frameOf('pipeTurn1')).toBeLessThan(frameOf('pipeTurn2'))
+    expect(frameOf('pipeTurn2')).toBeLessThan(frameOf('out') - 3)
+    expect(frameOf('out') % 2).toBe(0)
+    const end = ballAt(frameOf('out'))
+    expect(end.y).toBeCloseTo(THURSDAY.y / L.BALL, 2)
+    expect(Math.abs(end.z - ((THURSDAY.z + 49) / L.BALL - 0.5))).toBeLessThan(0.003)
+    for (let n = frameOf('out') - 2; n <= frameOf('out'); n++) {
+      const a = ballAt(n - 1)
+      const b = ballAt(n)
+      expect(Math.abs(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / pace - 1)).toBeLessThan(0.1)
+    }
+    for (let n = frameOf('pipeTurn1') + 1; n < frameOf('pipeTurn2'); n++) expect(ballAt(n).speed).toBeGreaterThanOrEqual(ballAt(n - 1).speed - 1e-6)
   })
 })
