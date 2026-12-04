@@ -88,7 +88,7 @@ const WAKING = {
   // its glass, and where he stands in the frame, on the same four frames
   fov: [54, 54, 19, 44], across: [0.78, 0.75, 0.82, 0.66], down: [0.6, 0.55, 0.88, 0.7],
   // the lens is back at `far` so many frames before HQ's lamp wakes, so that HQ is whole and large in the picture as it lights
-  lead: 4,
+  lead: 4, slow: 0.3,
   // while the plunger draws him back the lens and its look go only this share of his way with him, so he is SEEN to ride back toward the lens
   follow: 0.45, settle: 16,
   // over so many frames after he sits the moved look gives way to the turned one
@@ -119,22 +119,23 @@ const wakingIn = (take: Take, n: number): View => {
   const back = wakingBack(take)
   // three legs: down the tube; drawing back as the banks wake; coming in on him (half evenly, half eased, so the picture is never still)
   const leg = n <= caught ? 0 : n <= back ? 1 : 2
-  const w = leg === 0 ? ride : leg === 1 ? eased(n, caught, back) : (share(n, back, at(take, 'launch') - 1) + eased(n, back, at(take, 'launch') - 1)) / 2
+  // (coming in, its way is nearly even in time: it slows only by `slow` toward the launch, so that no two film pictures of the wait are one)
+  const u = share(n, back, at(take, 'launch') - 1)
+  const w = leg === 0 ? ride : leg === 1 ? eased(n, caught, back) : (1 + WAKING.slow) * u - WAKING.slow * u * u
   const pick = (v: number[]): number => mix(v[leg]!, v[leg + 1]!, w)
   const keys = [WAKING.open, WAKING.sit, WAKING.far, WAKING.launch]
   const round: V3 = mix3(keys[leg]!, keys[leg + 1]!, w)
   // how far off it stands goes with how large he is: his size goes evenly from one key to the next, whatever the glass does between them
-  if (leg > 0) {
-    const tall = (i: number): number => TALL / (keys[i]![2] * half(WAKING.fov[i]!))
-    round[2] = TALL / (mix(tall(leg), tall(leg + 1), w) * half(pick(WAKING.fov)))
-  }
+  const tall = (i: number): number => TALL / (keys[i]![2] * half(WAKING.fov[i]!))
+  if (leg === 1) round[2] = TALL / (mix(tall(leg), tall(leg + 1), w) * half(pick(WAKING.fov)))
   // down the tube it stays high over him (the apron's corner block stands between him and any lower place) and comes down as he sits
   if (n <= caught) round[1] = mix(WAKING.open[1], WAKING.sit[1], Math.pow(ride, WAKING.stayHigh))
   // the place the lens goes round: he himself down the tube; while he is drawn back, a place a part of the way ahead of him toward where the draw
   // ends, so that he comes back to it (and toward the lens) as the plunger draws
   const k = add(c, mul(sub(last, c), (1 - WAKING.follow) * eased(n, caught, caught + WAKING.settle)))
   const eye = roundHim(k, round)
-  const fov = pick(WAKING.fov)
+  // coming in, the glass follows from his size (even in time) and from how far off the lens stands (even along its way)
+  const fov = leg === 2 ? (Math.atan(TALL / (mix(tall(2), tall(3), u) * round[2])) * 360) / Math.PI : pick(WAKING.fov)
   const aimed: View = { eye, at: aim(eye, k, pick(WAKING.across), pick(WAKING.down), fov), fov, sharp: c, open: 0 }
   if (n >= caught + WAKING.upright) return aimed
   // DOWN THE TUBE the lens looks almost straight down, where a turned look loses its upright: there it is not turned but MOVED sideways, the look
