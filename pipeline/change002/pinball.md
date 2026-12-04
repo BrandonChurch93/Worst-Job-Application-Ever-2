@@ -719,3 +719,21 @@ Branch for the take: `wip/b_pinball_builder-pinball` (order 680 point 2), cut fr
 - His path did not move: only the track `door` differs in the take (MEASURED by comparing the two files key by key). No name's frame moved. Both lists of the check read none.
 - New named numbers: `doorWingAt` 45, `doorSeat` 4. New test file `tests/b-pinball-door-seat.test.ts`. My own older test held the door to whole turns from the strike; it now holds the second and third turn whole and the first short by less than a quarter.
 - The table-parts builder's lead is 0 from this head on.
+
+## Span 3: from the firehouse to the first click (ruling T40, 3:23 AM MT, December 4)
+
+Decisions, each mine unless a ruling is named:
+
+- The planned way (kick, hazard slingshot, Student Loans, down the flipper to its tip at 9 of 10) cannot be had: MEASURED 8,243 free rolls from the firehouse's mouth, none goes from Student Loans to the right Street flipper. T40 took my lawful way: kick, right Street slingshot, top wall, fall down the middle, landing on the right Street flipper, the flipper sags, he rolls to the tip, click 1.
+- The hold: 30 frames (472 to 501), `st` is `house`, the thumps on slam plus 10 and plus 20 (`thumpFrames`). The kick falls half a frame before frame 502's picture (`kickLead`) so that the kick and the Student Loans blow, 0.17 frames later, share frame 502 (T40, 3).
+- Student Loans has its own switch, `loansOn` in take-plan.json. On: the kick goes at 167 degrees into `street.bank.drop.3` and he comes off it like a mirror. Off: the kick goes at 13 degrees (`houseKickPlain`) straight at the slingshot.
+- The right Street slingshot (`slingHazard`) kicks him 52 degrees off its square (`hazardKick`), which is 3.6 degrees off straight up the page. Chosen from a search of kick 150 to 174 by 1 and slingshot 40 to 56 by 0.5 (123 rolls reach the flipper) for the longest roll on the flipper that still clears the slingshot's post.
+- The top wall's blow is named `wallTop` (the sound helper reads the first name that holds "wall").
+- The slowed film: a second span of the take's `clock` begins on `wallTop`'s frame, 1 to 0.1 over 18 frames (`slowFrames`, `slowRate`), a third span at `click1`'s frame runs true. The generator's `frame(t)` now inverts the clock, so every name, cause and cut after `slowBegin` is in film frames; `until(t)` gives the last frame not after a time.
+- The landing: the flipper takes the part of his speed that goes into its face and yields 6 degrees (`landSag`); he keeps the part along its face (19.08 balls a second, 5.3 of 10). The fall of speed lies in the named cause `flipperSag` (rule 1's third kind, ruled seen by T40, 2). The track `flipper.5` is fitted so its face stays under his middle while it yields.
+- The click: 0.1 balls short of the flipper's end along it (`clickShort`). The flipper snaps to its up angle in the layout's 0.07 seconds, stands up to 12 frames after the click (`flipUp`), falls back in 0.14 seconds (`flipFall`).
+- The bat after the click belongs to span 4 and is a first setting: 135 degrees up and left (`batAt`), 14 degrees off the hanging flipper's square, toward the top of the left Street slingshot. What exists ends where he first meets it.
+- `s04` and `shot4.1`: 9 frames after `click1` (`s04After`; T31, point 1: no earlier than 9). The old target was 15; at 15 he would be past the next blow.
+- `shot3.3` marks no cut (T34): a cue on `try3Land`'s frame.
+- Not on a half second: `click1` falls on 618. The hold is ruled at 30 and the way is the lawful one; law (a) wins over (c).
+- The fire states are left as they were (`none`): no ruling names them yet.
