@@ -1056,6 +1056,8 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
           lightY = s.y + (lens.v[1]! - s.y) * 0.5
         }
       }
+      // The option `via` of the bolt (T127 bi 2; slots 8 to 11, absent on every call that leaves it out): the place it passes through.
+      const via = !over && (v[11] ?? 0) > 0.5 ? local(z, v[8]!, v[9]!, v[10]!) : undefined
       const len = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) || 1
       const sx = -(to[1] - from[1]) / len
       const sy = (to[0] - from[0]) / len
@@ -1066,6 +1068,24 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         to3[0] = from[0] + (to[0] - from[0]) * u + sx * side
         to3[1] = from[1] + (to[1] - from[1]) * u + sy * side
         to3[2] = from[2] + (to[2] - from[2]) * u + STORM.high * BALL + bend * arch * len + (chance(key, 103) - 0.5) * (over ? STORM.overJag * 0.6 : STORM.jag) * len * bend
+        if (via) {
+          // Through him: the whole line is drawn aside toward his middle, most at its half, and its kinks die toward him so it meets him.
+          const meet = Math.min(1, Math.abs(u - 0.5) * 4)
+          to3[0] = from[0] + (to[0] - from[0]) * u + bend * (via[0] - (from[0] + to[0]) / 2) + sx * side * meet
+          to3[1] = from[1] + (to[1] - from[1]) * u + bend * (via[1] - (from[1] + to[1]) / 2) + sy * side * meet
+          to3[2] = from[2] + (to[2] - from[2]) * u + STORM.high * BALL * (1 - bend) + bend * (via[2] - (from[2] + to[2]) / 2) + (chance(key, 103) - 0.5) * STORM.jag * len * bend * meet
+        }
+      }
+      // With `via`: is this place over his glass as the lens sees him (or inside his ball where no lens is known)?
+      const onHim = (x: number, y: number, zz: number): boolean => {
+        if (!via) return false
+        const R = (BALL / 2) * 1.04
+        if (!seen) return Math.hypot(x - via[0], y - via[1], zz - via[2]) < R
+        const dx = x - eye[0], dy = y - eye[1], dz = zz - eye[2]
+        const dl = Math.hypot(dx, dy, dz) || 1
+        const hx = via[0] - eye[0], hy = via[1] - eye[1], hz = via[2] - eye[2]
+        const cx = hy * dz - hz * dy, cy = hz * dx - hx * dz, cz2 = hx * dy - hy * dx
+        return Math.hypot(cx, cy, cz2) / dl < R
       }
       // A bolt over the lens is cut into more pieces: near the lens one piece would cross the whole picture as a straight bar.
       const pieces = over ? STORM.overPieces : STORM.pieces
@@ -1079,6 +1099,18 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         const thick = seen ? Math.min(STORM.wide * BALL * (over ? STORM.overWide : 1) * nearLens, far * STORM.seenWide) : STORM.wide * BALL
         const pl = Math.hypot(B[0] - P[0], B[1] - P[1], B[2] - P[2])
         const cuts = seen ? Math.min(STORM.overCuts, Math.max(1, Math.ceil(pl / (STORM.overPiece * far)))) : 1
+        if (via && (onHim(P[0], P[1], P[2]) || onHim(B[0], B[1], B[2]) || onHim((P[0] + B[0]) / 2, (P[1] + B[1]) / 2, (P[2] + B[2]) / 2))) {
+          // A piece that reaches his glass is cut short and straight, and only what lies outside his rim is drawn.
+          const steps = 12
+          for (let c = 0; c < steps; c++) {
+            const u0 = c / steps, u1 = (c + 1) / steps
+            const ax = P[0] + (B[0] - P[0]) * u0, ay = P[1] + (B[1] - P[1]) * u0, az = P[2] + (B[2] - P[2]) * u0
+            const bx = P[0] + (B[0] - P[0]) * u1, by = P[1] + (B[1] - P[1]) * u1, bz = P[2] + (B[2] - P[2]) * u1
+            if (onHim(ax, ay, az) || onHim(bx, by, bz)) continue
+            put(ax, ay, az, bx - ax, by - ay, bz - az, thick, a01, chance(shape, 104 + i + c * 7), 7, level, [])
+          }
+          continue
+        }
         if (cuts === 1) put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], thick, a01, chance(shape, 104 + i), 7, level, [])
         else {
           let qx = P[0], qy = P[1], qz = P[2]

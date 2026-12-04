@@ -132,7 +132,7 @@ const pace = (a: Fire): number => {
  *  along his own way, his tail lay where he had been, which was now BEFORE him, a pale crescent and an orange arc at his leading rim). With it his
  *  fire knows nothing of his way before that blow: it starts anew at the blow's place and lies behind him from the first frame. Left out, every
  *  picture is as it was. */
-export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean; most?: number; held?: boolean; since?: number; bow?: number }): void {
+export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean; most?: number; least?: number; held?: boolean; since?: number; bow?: number }): void {
   const level = Math.max(0, Math.min(1, a.level ?? 1))
   if (level <= 0 || a.lit < 0) return
   if (a.since !== undefined && a.since >= 0) { const far = a.since, was = a.was; a = { ...a, was: (back) => was(Math.min(back, far)) } }
@@ -142,7 +142,11 @@ export function burn(out: DrawList, a: Fire & { lit: number; level?: number; fol
   if (a.follow === false) return
   // `most` 0 to 1 (T117 D 3: his fire smaller than he before the steel ball's blow): however fast he is, his fire is no more than this share of
   // the way from the coal no larger than he (0) to the whole streaming fire (1).
-  const k = Math.min(Math.max(0, Math.min(1, a.most ?? 1)), Math.max(0, Math.min(1, (pace(a) - FOLLOW.slow) / (FOLLOW.fly - FOLLOW.slow))))
+  const byPace = Math.min(Math.max(0, Math.min(1, a.most ?? 1)), Math.max(0, Math.min(1, (pace(a) - FOLLOW.slow) / (FOLLOW.fly - FOLLOW.slow))))
+  // `least` 0 to 1 (T127 bz 2: no flame was seen on him where he flew slowly at a wall and stood on the blow; left out, every picture is as it
+  // was): however slow he is, his fire is at least this share of the same way, so a fire that is called is a flame and not a coal alone. It is
+  // never more than `most`.
+  const k = (a.least ?? 0) > 0 ? Math.min(Math.max(0, Math.min(1, a.most ?? 1)), Math.max(Math.min(1, a.least!), byPace)) : byPace
   // On every frame (T88 C 3): a fire that is lit on a slow ball is a coal from its first frame, it does not grow while he sits; struck, it
   // jumps (his speed over the last frame counts at once).
   const little = 1 - k * k * (3 - 2 * k)
@@ -340,14 +344,17 @@ const cupOf = (id: string): { c: readonly [number, number]; r: number; tier: num
 /** A BOLT of lightning from one cup to another (ids of the layout, as the take's event gives them). `age`: frames since the blow (it lives 8 or so);
  *  `id`: any whole number, one for each bolt. For the one bolt joining three cups call it for each pair. `light`: the share of the cold light the
  *  bolt throws on the floor and on what stands by (default BOLT.light: T68 h, no flash before hqStrike lifts the picture more than hqStrike's own; 1 is
- *  the bolt's light as it was). The bolt itself is drawn as it was. */
+ *  the bolt's light as it was). The bolt itself is drawn as it was.
+ *  `via` (T127 bi 2; left out, the bolt is as it was): a place the bolt passes through on its way, given as a place of the ball (his middle is
+ *  taken): the bolt runs from the one cup to him and from him to the other, meeting him without a kink aside, and none of it is drawn over his
+ *  glass as the lens sees him: it ends on his rim on both sides. */
 export const BOLT = { light: 0.5 }
-export function bolt(out: DrawList, a: { n: number; id: number; from: string; to: string; age: number; light?: number }): void {
+export function bolt(out: DrawList, a: { n: number; id: number; from: string; to: string; age: number; light?: number; via?: Place }): void {
   const p = cupOf(a.from)
   const q = cupOf(a.to)
   const life = STORM.bolt * FPS
   if (!p || !q || a.age < 0 || a.age >= life) return
-  add(out, mark(`kitfx.bolt.${a.id}`, p.c[0], p.c[1], floorZ(p.tier), [a.age / life, a.id, a.n / FPS, q.c[0] * BALL, q.c[1] * BALL, floorZ(q.tier) * BALL, 0, Math.max(0, a.light ?? BOLT.light)]))
+  add(out, mark(`kitfx.bolt.${a.id}`, p.c[0], p.c[1], floorZ(p.tier), [a.age / life, a.id, a.n / FPS, q.c[0] * BALL, q.c[1] * BALL, floorZ(q.tier) * BALL, 0, Math.max(0, a.light ?? BOLT.light), ...(a.via ? [...px(a.via), 1] : [])]))
 }
 
 /** COFFEE jumps from a struck cup, away from the ball. `cup`: the cup's id; `ball`: his place at the blow; `age`: frames since the blow; `hard` 0 to 1. */
