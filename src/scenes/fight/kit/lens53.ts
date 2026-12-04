@@ -46,6 +46,14 @@ const LEAP: Glass = { ...FOOT, at: [300, 545], lift: 110, el: 8, tall: 375 }
 const HIT: Glass = { ...FOOT, at: [665, 590], lift: 215, el: 8, tall: 545 }
 const ROOM: Glass = { on: 'arena', at: [960, 540], lift: 60, az: -90, el: 30, tall: 1100, fov: 36, open: 0 }
 const FAR: Glass = { on: 'arena', at: [1200, 560], lift: 87, az: -152, el: 19.7, tall: 590, fov: 6, open: 0 }
+const HELM: Glass = { on: 'arena', at: [528, 538], lift: 150, az: -108, el: -6, tall: 345, fov: 30, open: 0 }
+const WHOLE: Glass = { on: 'arena', at: [800, 567], lift: 160, az: -108, el: -6, tall: 440, fov: 30, open: 0 }
+const HIGH: Glass = { on: 'arena', at: [960, 575], lift: 40, az: -90, el: 55, tall: 1180, fov: 40, open: 0 }
+const PILLAR: Glass = { on: 'arena', at: [334, 340], lift: 120, az: -97, el: 10, tall: 560, fov: 34, open: 0 }
+const SOLE: Glass = { on: 'arena', at: [440, 560], lift: 120, az: -135, el: 8, tall: 300, fov: 46, open: 0 }
+const KNEE: Glass = { on: 'arena', at: [445, 565], lift: 120, az: -135, el: 8, tall: 240, fov: 46, open: 0 }
+const DECK: Glass = { on: 'arena', at: [790, 704], lift: 200, az: -75, el: 10, tall: 330, fov: 36, open: 0 }
+const PANE: Glass = { on: 'arena', at: [1560, 550], lift: 100, az: -150, el: 38, tall: 560, fov: 40, open: 0 }
 
 export const ROWS53: readonly Row53[] = [
   { id: 'B1-click', from: '9.1', until: '10.1', a: { on: 'arena', at: [1150, 560], lift: 130, az: -100, el: 55, tall: 380, fov: 40, open: 0 } },
@@ -64,6 +72,19 @@ export const ROWS53: readonly Row53[] = [
   { id: 'KD-leg', from: '20.1', until: '20.2+', a: { ...LEG_HIGH, over: [0, 0.9], ease: [0.5, 1] }, b: LEG },
   { id: 'KD-flight', from: '20.2+', until: '20.4', a: { ...LEG, over: [0.07, 1], ease: [0, 1] }, via: ARC, b: GLASS },
   { id: 'KD-glass', from: '20.4', until: '21.3', a: GLASS },
+  { id: 'V1-helm', from: '28.4+', until: '30.2+', a: HELM },
+  { id: 'V1-back', from: '30.2+', until: '30.3', a: { ...HELM, over: [0.14, 0.9], ease: [0, 1] }, b: WHOLE },
+  { id: 'V1-whole', from: '30.3', until: '31.1', a: WHOLE },
+  { id: 'V2-room', from: '31.1', until: '31.3', a: HIGH },
+  { id: 'V2-down', from: '31.3', until: '31.4', a: { ...HIGH, over: [0, 0.9], ease: [0, 1] }, b: PILLAR },
+  { id: 'V2-pillar', from: '31.4', until: '32.3', a: PILLAR },
+  { id: 'V3-in', from: '32.3', until: '32.4', a: { ...PILLAR, over: [0, 0.9], ease: [0, 1] }, b: SOLE },
+  { id: 'V3-pin', from: '32.4', until: '33.2+', a: SOLE },
+  { id: 'V3-rise', from: '33.2+', until: '33.3', a: { ...SOLE, over: [0, 0.9], ease: [0, 1] }, b: KNEE },
+  { id: 'V3-knee', from: '33.3', until: '34.1', a: KNEE },
+  { id: 'V4-deck', from: '34.1', until: '34.3+', a: DECK },
+  { id: 'V4-throw', from: '34.3+', until: '34.4', a: { ...DECK, over: [0.14, 0.72], ease: [0, 1] }, b: PANE },
+  { id: 'V4-pane', from: '34.4', until: '35.1', a: PANE },
   { id: 'S1-lies', from: '42.1e', until: '43.1', a: LIES },
   { id: 'S2-bores', from: '43.1', until: '44.1', a: BORES },
   { id: 'S3-kneel', from: '44.1', until: '45.1', a: KNEEL },
