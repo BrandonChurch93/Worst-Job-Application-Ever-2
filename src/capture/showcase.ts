@@ -33,8 +33,9 @@ export interface Showcase {
   stillState(spec: StillSpec): { layout: { id: string; kind: string; planned: number[]; drawn: number[]; screen: number[]; plannedHeight: number | null; height: number; mechanism: boolean; moved: boolean }[]; type: { key: string; text: string; box: number[]; screen: number[]; px: number; contrast: number; ink: number; ground: number; contrastFrom: ContrastFrom }[]; shapes: { id: string; kind: string; part: string; screen: number[] }[]; cursor: CursorState }
   tableState(): TableState
   film(): { frameCount: number; units: { id: string; first: number; last: number }[]; beats: { id: string; first: number; last: number }[]; lines: { beat: string; first: number; last: number }[] }
-  // The scenes that are pages of their own and switched on: the film's frame each starts on, its frames, the frames its track starts before its picture, its sequences.
-  scenes(): { id: string; unit: string; first: number; frames: number; trackLead: number; spans: { id: string; name: string; first: number; until: number }[] }[]
+  // The scenes that are pages of their own and switched on: the film's frame each starts on, its frames, the frames its track starts before its picture, the second of its
+  // track's file that sounds on its frame 0 (null where it has no track), its sequences.
+  scenes(): { id: string; unit: string; first: number; frames: number; trackLead: number; trackSecondsAtZero: number | null; spans: { id: string; name: string; first: number; until: number }[] }[]
   // The scene's own frame of a place of its clock (the fight: bar.beat of the cut).
   scenePlace(id: string, at: string): number
   filmState(frameIndex: number): { unit: string; beat: string; camera: number[]; cursor: CursorState; events: { name: string; x: number; y: number; hitsCursor: boolean }[]; standIns: string[] }
@@ -647,7 +648,7 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
     scenes() {
       return PLACED.stretches.map((s) => {
         const hit = sceneAt(s.first)!
-        return { id: s.id, unit: hit.unit, first: s.first, frames: s.frames, trackLead: hit.scene.trackLead, spans: hit.scene.spans.map((x) => ({ id: x.id, name: x.name, first: x.first, until: x.until })) }
+        return { id: s.id, unit: hit.unit, first: s.first, frames: s.frames, trackLead: hit.scene.trackLead, trackSecondsAtZero: hit.scene.trackSecondsAt?.(0) ?? null, spans: hit.scene.spans.map((x) => ({ id: x.id, name: x.name, first: x.first, until: x.until })) }
       })
     },
     scenePlace(id, at) {

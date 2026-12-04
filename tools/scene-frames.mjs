@@ -8,6 +8,10 @@
 // --step: every how many frames (6). --tier (draft), --format (preview: 960 by 540; hd). --film: also DIR/span.mp4 at the frames' own rate.
 // --settings FILE: the settings the scene is switched on over (tools/scenes/thursday.json: Thursday's settings, on which the scenes' places were measured).
 // --list: say where the scene lies and stop.
+// --track FILE (with --film): the scene's track, a sound file that lies outside git, laid under span.mp4 from the second of it that sounds on the span's
+// first frame. No sound file goes into git.
+// --drop 45 or --drop 1,2,3,4,45 (the fight): the bars the clock drops for this run. The clock's cut.json and table.ts are written for the run by the
+// keeper's own generator and are as they were once it ends.
 // The switch file src/film-order.json is laid while this runs and is as it was once it ends: a switch that is on is never left in the tree and never
 // committed. Run one of these at a time in a tree, and no test beside it.
 import { spawnSync } from 'node:child_process'
@@ -31,13 +35,28 @@ const committed = JSON.parse(was).scenes ?? {}
 if (!committed[id]) stop(`src/film-order.json has no scene called "${id}"`)
 const settings = readJson(typeof a.settings === 'string' ? a.settings : at('tools', 'scenes', 'thursday.json'))
 const scenes = Object.fromEntries(Object.entries({ ...committed, ...(settings.scenes ?? {}) }).map(([k, v]) => [k, { ...v, on: k === id ? true : v.on }]))
-const back = () => fs.writeFileSync(file, was)
+// The bars the clock drops for this run: the keeper's generator writes the table from cut.json with them, and both files are put back at the end.
+const clock = at('src', 'scenes', id, 'clock')
+const kept = a.drop === undefined ? null : ['cut.json', 'table.ts'].map((f) => [path.join(clock, f), fs.readFileSync(path.join(clock, f), 'utf8')])
+const back = () => {
+  fs.writeFileSync(file, was)
+  for (const [f, text] of kept ?? []) fs.writeFileSync(f, text)
+}
 process.on('exit', back)
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(1))
 fs.writeFileSync(file, JSON.stringify({ ...settings, scenes }, null, 2) + '\n')
+if (kept) {
+  const dropped = String(a.drop).split(',').map(Number)
+  if (dropped.some((b) => !Number.isInteger(b))) stop('--drop takes bar numbers, as 45 or 1,2,3,4,45')
+  fs.writeFileSync(kept[0][0], JSON.stringify({ ...JSON.parse(kept[0][1]), dropped }, null, 1) + '\n')
+  const g = spawnSync('node', [path.join(clock, 'generate.mjs')], { cwd: at(), stdio: ['ignore', 'ignore', 'inherit'] })
+  if (g.status !== 0) stop('the clock could not be generated with these bars dropped')
+  console.log(`scene-frames: the clock drops bar ${dropped.join(', ')} for this run`)
+}
 
 const session = await openSession({ format: String(a.format ?? 'preview'), assets: 'full' })
 let frames = []
+let trackAt = null
 try {
   const all = await session.page.evaluate(() => window.showcase.scenes())
   const scene = all.find((s) => s.id === id)
@@ -53,6 +72,7 @@ try {
       const to = seq ? seq.until - 1 : a.to === undefined ? scene.frames - 1 : await place(a.to)
       if (from < 0 || to >= scene.frames || to < from) stop(`frames ${from} to ${to} are not frames of the scene's picture`)
       for (let n = from; n <= to; n += step) frames.push(scene.first + n)
+      if (scene.trackSecondsAtZero !== null) trackAt = scene.trackSecondsAtZero + from / readJson(at('config', 'showcase.json')).film.fps
     }
     fs.mkdirSync(out, { recursive: true })
     for (const f of frames) {
@@ -69,8 +89,15 @@ try {
 }
 if (a.film && frames.length) {
   const fps = readJson(at('config', 'showcase.json')).film.fps
-  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', `${fps}/${step}`, '-pattern_type', 'glob', '-i', path.join(out, 'f*.png'), '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', path.join(out, 'span.mp4')], { stdio: 'inherit' })
+  const film = path.join(out, 'span.mp4')
+  const picture = ['-framerate', `${fps}/${step}`, '-pattern_type', 'glob', '-i', path.join(out, 'f*.png')]
+  const coded = ['-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p']
+  const track = typeof a.track === 'string' ? a.track : null
+  if (track && trackAt === null) stop('--track goes with a span of a scene that has a track (not with --film-frames)')
+  if (track && trackAt < 0) stop('the span starts before the first second of the track')
+  const sound = track ? ['-ss', trackAt.toFixed(6), '-t', ((frames.length * step) / fps).toFixed(6), '-i', track, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k'] : []
+  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...picture, ...sound, ...coded, film], { stdio: 'inherit' })
   if (r.status !== 0) stop('ffmpeg could not lay the film')
-  console.log(`scene-frames: ${path.join(out, 'span.mp4')}`)
+  console.log(`scene-frames: ${film}${track ? `, with the track from its second ${trackAt.toFixed(3)}` : ''}`)
 }
 process.exit(0)
