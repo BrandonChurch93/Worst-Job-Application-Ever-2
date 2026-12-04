@@ -85,8 +85,8 @@ function face(side: number, z: (u: number, v: number) => number, drop: number, t
 }
 
 // A shard of broken glass, one unit long and one unit thick: a flat piece with three or five sharp corners and straight edges. Its face is frosted and pale; the edges that look toward the light are bright, the others in shade; one glint at a corner.
-// (The Builder, 8:38 AM MT. Its first outline stands on a flat foot with a point up, for the shards left in the rail.)
-// (The Builder, 9:14 AM MT: sea-green like the glass in his picture, not grey; a body: the shade side dark enough to read against a pale sky, a bright rim, a little of what is behind seen through.)
+// (Its first outline stands on a flat foot with a point up, for the shards left in the rail.)
+// (Sea-green like the glass in the approved picture, not grey; a body: the shade side dark enough to read against a pale sky, a bright rim, a little of what is behind seen through.)
 export const FROST = { face: [0.42, 0.78, 0.66], deep: 0.5, shade: [0.07, 0.25, 0.22], edge: [0.82, 1, 0.94], glint: [1, 1, 1], light: [-0.5, 0.86], rim: 0.085 } as const
 // What stands in the rail is a splinter: a flat foot, its point well off to one side, one of the two with a second lower tooth.
 const OUTLINE: Record<'three' | 'five' | 'blade' | 'fang' | 'pane', [number, number][]> = {
@@ -131,10 +131,10 @@ function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
   return g
 }
 
-// The faces of a broken pillar (the Builder, 8:22 and 8:38 AM MT: no flat face; the column's grain running up it, panel seams, cracks running down from the break, soot rising from the foot, an orange rim low down toward the lava, a cool pale rim at the break toward the sky).
+// The faces of a broken pillar (no flat face; the column's grain running up it, panel seams, cracks running down from the break, soot rising from the foot, an orange rim low down toward the lava, a cool pale rim at the break toward the sky).
 // All of it is laid in the body's own frame, so it rides with the body; the soot and the orange rim go by the height over the floor.
-// lit: the share of the lava's glow a broken column's skin takes (the Builder, 9:14 AM MT: less orange). chip: how far in from a corner the skin is chipped pale, px.
-// (The Builder, 9:56 AM MT: seams and cracks on its faces, the glow only on the cut edge. So: no orange rim at the foot, next to none of the lava's glow on the skin, soot only low down, and each seam a dark groove with a pale lip under it that reads on a face in shade.)
+// lit: the share of the lava's glow a broken column's skin takes (less orange than at first). chip: how far in from a corner the skin is chipped pale, px.
+// (Seams and cracks on its faces, the glow only on the cut edge. So: no orange rim at the foot, next to none of the lava's glow on the skin, soot only low down, and each seam a dark groove with a pale lip under it that reads on a face in shade.)
 const SCAR = { lip: 0.2, dark: 0.9, crack: [20, 46], soot: 22, sooty: 0.85, rim: 4, rimPower: 0, up: 60, upPower: 0, burnt: 0.6, lit: 0.12, corner: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
 function scarred<T extends THREE.MeshStandardMaterial>(material: T): T {
   const before = material.onBeforeCompile
@@ -345,7 +345,7 @@ export function makeStands(kit: Kit): Stands {
         }
       }
       for (const b of bodies) {
-        // (The camera helper, 6:47 PM MT: a grey slab stood close behind him at 9842 to 9858.) A cut pillar's stump and its fallen half follow the lens: where the camera has faded that pillar
+        // (A grey slab stood close behind him at 9842 to 9858.) A cut pillar's stump and its fallen half follow the lens: where the camera has faded that pillar
         // out of a low lens's way (the arena's `fade`, by the pillar's id) they are not drawn either, from STUMP_FADE of the fade on.
         const on = frame >= b.c.born && (faded?.[PILLARS[b.c.index]!.id] ?? 0) < STUMP_FADE
         b.stump.visible = on

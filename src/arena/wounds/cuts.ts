@@ -10,12 +10,12 @@ import { ARROW, SIGHT, arrowHalts, inSight, nearArrow, offArrow } from './arrow'
 
 export const CUT = {
   // The waist: the share of a pillar's height the cut goes through at its middle.
-  // (The Builder, 8:38 AM MT: no face of a stump over a tenth of the film's frame; a shot pillar's stump is low, and the shot takes `gone` px of the column with it, so the fallen part is shorter too.)
+  // (No face of a stump may stand over a tenth of the film's frame; a shot pillar's stump is low, and the shot takes `gone` px of the column with it, so the fallen part is shorter too.)
   waist: { cut: [0.42, 0.56], shot: [0.2, 0.3] }, gone: { cut: 0, shot: 44 },
-  // A shot pillar beside a place the arrow rests under a close lens (the Builder, 10:28 AM MT: beside the arrow the stump filled the frame): broken lower, to `share` of the height, with a steep torn top; the upper part is thrown to the far side from the lens of that rest, `off` px and more, `arc` px high on its way.
+  // A shot pillar beside a place the arrow rests under a close lens (beside the arrow such a stump filled the frame): broken lower, to `share` of the height, with a steep torn top; the upper part is thrown to the far side from the lens of that rest, `off` px and more, `arc` px high on its way.
   // near: how close to the resting arrow that is, px. least: the lowest point of the torn top, px. rubble: how many lumps stay at its foot, how far from its middle, their sizes, px.
-  // (The Builder, 5:22 PM MT, December 2: "the top of cut pillar 4 lies as the new lens asks"; "the stump's torn face STAYS AS IT IS ON THE TIP, so that nothing can change
-  // from ARMS to the press by construction". MEASURED by the wiring helper with the face following the lens: 77 and 141 px at the picture's top right corner on two frames of
+  // (Cut pillar 4's fallen top is laid where the later lens wants it, while the slope of its stump's torn face is pinned to what the tip showed: so the stretch
+  // from ARMS to the press cannot differ. MEASURED with the face following the lens instead: 77 and 141 px at the picture's top right corner on two frames of
   // the walk.) face: the way a low stump's torn face slopes, by the pillar's index, radians, arena frame: the way its top went on the join. It is kept here as a number and
   // does not follow the lens of the arrow's rest, which only says where the top lies; so a lens that is moved moves the top and never the stump.
   low: { near: 120, share: 1 / 3, slope: 0.5, jag: 5, least: 4, off: 80, arc: 46, rubble: 12, far: [36, 74], size: [5, 15], face: { 4: 0.9434230552347144 } },
@@ -142,7 +142,7 @@ export function halfAt(c: PillarCut, age: number): { x: number; y: number; z: nu
 }
 
 // The panes of glass. A shot goes through a pane and it bursts round the hole: a few upright jagged shards stay in its rail, with gaps. The blast of the second stage breaks those lower. The shards lie where they fall.
-// (The Builder, 8:38 AM MT: shards. Flat pieces with 3 to 5 sharp corners and straight edges, an edge 6 to 8 px thick on the film's frame, pale frosted grey-green at 55 to 65 per cent so the floor and the fire show through; most 18 to 40 px long on the frame, at most three up to 70; under 14 in view; none over the boss's helm or core or the health bar; none at rest within 80 px of the arrow. The film's lenses stand some 250 to 450 px from the glass and show a px of the floor as 3 to 5 px of the frame: so the sizes here are small.)
+// (Shards: flat pieces with 3 to 5 sharp corners and straight edges, an edge 6 to 8 px thick on the film's frame, pale frosted grey-green at 55 to 65 per cent so the floor and the fire show through; most 18 to 40 px long on the frame, at most three up to 70; under 14 in view; none over the boss's helm or core or the health bar; none at rest within 80 px of the arrow. The film's lenses stand some 250 to 450 px from the glass and show a px of the floor as 3 to 5 px of the frame: so the sizes here are small.)
 export const GLASS = {
   // How thick the glass is, px.
   thick: 1.7,
@@ -158,13 +158,13 @@ export const GLASS = {
   // A shot's shards leave the rim of the hole, at its two sides: how far from the hole's middle, px, how high that middle is, and the most of a turn up or down from level, radians.
   // (The lens of that moment looks through the hole at the boss: what leaves the sides and goes on outward crosses neither the boss's helm and core nor the bar.)
   ring: { r: [90, 115], high: 100, tilt: 0.5 },
-  // The burst itself (the Builder, 9:14 AM MT: 20 to 30 pieces in the first 12 frames, the nearest six 60 to 120 px long on the film's frame, the rest 20 to 50; they fan outward from the two sides of the hole and spin).
+  // The burst itself (20 to 30 pieces in the first 12 frames, the nearest six 60 to 120 px long on the film's frame, the rest 20 to 50; they fan outward from the two sides of the hole and spin).
   // These fly and do not stay: each breaks to dust where it lands. count: how many a shot throws beside the shards that stay; big: how many of them are large; sizes, px; out: how far along the rail, away from the hole; off: how far from the pane, away from the boss; fly: seconds; spin: radians; up, down: the most of a turn up and down from level they leave at.
-  // panes: how many of the large ones are whole pieces of pane, and their length (the Builder, 9:56 AM MT: for the first 10 frames a few large panes turning near the lens, at least twice the size, each with one bright rim).
+  // panes: how many of the large ones are whole pieces of pane, and their length (for the first 10 frames a few large panes turning near the lens, at least twice the size, each with one bright rim).
   burst: { count: 16, big: 6, panes: 4, pane: [34, 48], bigger: [14, 22], size: [5, 10], out: [50, 190], off: [20, 150], fly: 0.6, spin: 5, up: 0.08, down: 0.5 },
-  // The clear ground round a resting arrow for glass, px (the Builder, 8:38 AM MT: 80, in every row).
+  // The clear ground round a resting arrow for glass, px (80, in every row).
   clear: 80,
-  // Round the arrow (the Builder, 7:33 AM MT): within `near` px of any place the film rests it lie at most `few` pieces, none longer than `small` (half the arrow, which is 74 px from corner to corner).
+  // Round the arrow: within `near` px of any place the film rests it lie at most `few` pieces, none longer than `small` (half the arrow, which is 74 px from corner to corner).
   near: 150, few: 2, small: 36,
   // Half the width of the lane the thrown arrow keeps clear of shards, px.
   lane: 46
