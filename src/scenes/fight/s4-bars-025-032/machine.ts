@@ -31,7 +31,7 @@ const eyeAt = (n: number): number => (n < at(EYE.from) ? 1 : mix(EYE.hot, 1, eas
 
 // THE CANNON OF BAR 32 LEAVES IN VIEW: from his catch (32.2+) it goes with his hands (the fight builder's `holds`), its seat tears on 32.3 and a coil
 // snaps on each later mark; on 32.4a he throws it to page-right and up, turning, and it flies out of the picture. Off: it is gone on 32.4a as before.
-const TEAR = { on: true, catch: '32.2+', snaps: ['32.3', '32.4', '32.4e', '32.4+', '32.4a'], thrown: '32.4a', flies: [60, -3, 26], spin: 0.35, seat: [1229, 550, 146] } as const
+const TEAR = { on: false, catch: '32.2+', snaps: ['32.3', '32.4', '32.4e', '32.4+', '32.4a'], thrown: '32.4a', flies: [60, -3, 26], spin: 0.35, seat: [1229, 550, 146] } as const
 const held = (hero as { holds?: Where }).holds
 const torn = (n: number): Stance['torn'] => {
   if (!TEAR.on || !held || n < at(TEAR.catch)) return undefined
