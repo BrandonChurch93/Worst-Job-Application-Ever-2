@@ -11,7 +11,7 @@ export interface Place { x: number; y: number; z: number }
 export interface Clock { at: (place: string) => number; fps: number }
 /**
  * Where the two of them are on this frame, as the owners' cells say it (the thin cell hands them over); what is left out is stood in for from
- * planner A's rows (PICKED, below). `palms`: the place between his hands. `heels`: his heels on the floor. `bores`: the mouth of the machine's
+ * the plan's rows (PICKED, below). `palms`: the place between his hands. `heels`: his heels on the floor. `bores`: the mouth of the machine's
  * beam. `hull`: the place on the hull beside the button where the ball is pressed and his beam strikes. `it`: the machine's middle. `pose`:
  * the camera of the frame (the flashes and the sparks keep their size in the picture).
  */
