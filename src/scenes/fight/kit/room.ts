@@ -566,7 +566,10 @@ export const ROOM_HITS: readonly { slab: number; at: string; back: string; gone:
 export const ROOM_DUST = {
   colour: [0.96, 0.87, 0.74],
   ring: { at: { x: 1150, y: 560 }, hit: '8.1', over: '8.2', him: 510, past: '8.2+', gone: '8.4', from: 140, wide: 110, thick: 0.85, walls: 4, deep: 26 },
-  seam: { wide: 80, thick: 1 }
+  seam: { wide: 80, thick: 1 },
+  // 21.1, the spear leg comes down on him: dust at the spear's point (the crater's middle), which the cue sheet has thinning at 22.1. It bursts out to
+  // `reach` fast and then hangs; `wide` is how high it stands.
+  puff: { at: { x: 275, y: 517 }, hit: '21.1', gone: '22.1', from: 24, reach: 190, wide: 120, thick: 0.9 }
 } as const
 export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
   { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
@@ -599,6 +602,11 @@ export function roomDustAt(n: number): RoomDust | undefined {
   if (n > hit && n < exact(g.gone)) {
     const u = (n - hit) / (exact(g.over) - hit)
     out.ring = { x: g.at.x, y: g.at.y, r: g.from + (g.him - g.from) * u, wide: g.wide, thick: g.thick * clamp((n - hit) / 3) * (1 - ramp(n, g.past, g.gone)) }
+  }
+  const f = ROOM_DUST.puff
+  if (!out.ring && n >= exact(f.hit) && n < exact(f.gone)) {
+    const u = (n - exact(f.hit)) / (exact(f.gone) - exact(f.hit)), burst = 1 - (1 - u) ** 4
+    out.ring = { x: f.at.x, y: f.at.y, r: f.from + (f.reach - f.from) * burst, wide: f.wide * (0.5 + 0.5 * burst), thick: f.thick * (1 - u) * (1 - u) }
   }
   for (const h of ROOM_HITS) {
     const a = exact(h.at), b = exact(h.gone)
