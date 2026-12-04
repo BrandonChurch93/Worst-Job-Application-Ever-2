@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1'
 import { LEG } from '../src/boss/look1/numbers'
 import { act, type Stance } from '../src/scenes/fight/kit/machine-acts'
-import { OFFFEET, offFeet, offFeetAt } from '../src/scenes/fight/kit/machine-offfeet'
+import { OFFFEET, offFeet, offFeetAt, offFeetBore } from '../src/scenes/fight/kit/machine-offfeet'
 import { type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 
@@ -95,10 +95,26 @@ describe('the machine off its feet: one function, its own switch', () => {
     offFeet(CLOCK.lands + OFFFEET.bounce.frames, m, second(0, 0), CLOCK, WAY)
     expect(tilt()).toBeGreaterThan(1.05)
     expect(tilt()).toBeCloseTo(OFFFEET.lies, 0)
-    expect(p.legs.filter((l) => l.foot.position.z < 40).length).toBe(2)
+    expect(p.legs.filter((l) => l.foot.position.z < OFFFEET.down.z + 5).length).toBe(2)
     offFeet(CLOCK.stands - 1, m, second(0, 0), CLOCK, WAY)
     expect(Math.abs(tilt() - rest)).toBeLessThan(0.05)
     p.legs.forEach((l, i) => expect(l.foot.position.distanceTo(stoodAt[i]!)).toBeLessThan(25))
     m.look.dispose()
+  })
+
+  it('the middle bore is where the function says it is on every frame, so a beam can leave it lying', () => {
+    if (!OFFFEET.on) return
+    const m = make(), p = parts(m), at = new THREE.Vector3()
+    const lamp = p.body.children.flatMap((g) => g.children).find((c) => (c as THREE.Mesh).isMesh && (c as THREE.Mesh).geometry.type === 'CircleGeometry' && Math.abs(c.position.y) < 1e-6 && c.position.x > 250)!
+    let worst = 0
+    for (let n = CLOCK.blow; n < CLOCK.stands; n++) {
+      offFeet(n, m, second(0, 0), CLOCK, WAY)
+      m.group.updateMatrixWorld(true)
+      lamp.getWorldPosition(at)
+      const say = offFeetBore(n, CLOCK, WAY)!
+      worst = Math.max(worst, Math.hypot(at.x + 960 - say.x, 540 - at.y - say.y, at.z - say.z))
+    }
+    expect(worst).toBeLessThan(3)
+    expect(offFeetBore(CLOCK.stands, CLOCK, WAY)).toBeNull()
   })
 })

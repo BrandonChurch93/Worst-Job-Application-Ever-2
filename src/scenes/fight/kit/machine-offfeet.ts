@@ -3,7 +3,8 @@ import { FURNACE } from '../../../boss/look1/dread'
 import { HIPS, HULL, LEG } from '../../../boss/look1/numbers'
 import { K, legIk } from '../../../boss/look1/pose'
 import type { Emitter } from '../../../real/types'
-import { act, type Stance } from './machine-acts'
+import type { Spot } from '../contract'
+import { HULL as PLACE, act, bared, opened, pointOf, type Stance } from './machine-acts'
 import type { Machine } from './machine-stand'
 
 export const OFFFEET = {
@@ -14,15 +15,16 @@ export const OFFFEET = {
   yaw: 0,
   pivot: (HULL.top + HULL.belly) / 2,
   low: 300,
-  high: 150,
+  high: 90,
   bounce: { frames: 8, high: 22, rock: 0.1 },
   hop: 40,
   reach: 0.95,
   air: { fore: 420, out: 520, down: 150, in: 0.25, out2: 0.25 },
-  down: { fore: [420, -400], belly: [300, 340], z: 14 },
+  down: { fore: [420, -400], belly: [300, 340], z: 100 },
   fold: { fore: 230, out: 160, down: 380 },
   rise: { low: 0.6, high: 0.25 },
   fire: 0.2,
+  bore: 14.8,
   floor: 0
 } as const
 
@@ -46,6 +48,13 @@ export function offFeetAt(n: number, c: OffFeetClock, w: OffFeetWay): OffFeetAt 
   }
   const r = (n - c.up) / Math.max(1, c.stands - c.up), e = ease(r)
   return { side, x: w.to.x, y: w.to.y, rest: 1 - e, lift: O.hop * Math.sin(Math.PI * r), roll: side * O.lies * (1 - e), yaw: O.yaw * (1 - e), off: 1 - e, air: 0, down: 1, rise: r }
+}
+
+export const offFeetBore = (n: number, c: OffFeetClock, w: OffFeetWay): Spot | null => {
+  const a = offFeetAt(n, c, w)
+  if (!a) return null
+  const d = OFFFEET.bore, stood = PLACE.bores.z + d, pivot = stood + (OFFFEET.low * K - stood) * a.rest + a.lift
+  return pointOf({ x: a.x, y: a.y, heading: w.heading - a.yaw }, PLACE.bores.fore, d * Math.sin(a.roll), pivot - d * Math.cos(a.roll))
 }
 
 interface Parts { body: THREE.Object3D; figure: THREE.Object3D; legs: { upper: THREE.Object3D; lower: THREE.Object3D; foot: THREE.Object3D }[]; fire: THREE.Object3D | null; flats: THREE.Material[]; sparks: THREE.Material[] }
@@ -118,6 +127,7 @@ export function offFeet(n: number, m: Machine, s: Stance, c: OffFeetClock, w: Of
     l.foot.position.copy(T).applyQuaternion(Q).add(P1)
     l.foot.quaternion.premultiply(Q)
   })
+  if (s.shed === undefined) bared(opened(n), m)
   const lit = 1 - at.off
   if (p.fire) p.fire.scale.z *= O.fire + (1 - O.fire) * lit
   for (const f of p.flats) f.opacity *= O.floor + (1 - O.floor) * lit
