@@ -32,6 +32,9 @@ export const H = {
   // Act 5 begins this many frames before the flipper has him: he plants while he still rolls onto it, so that the act has the room it asks for
   // (pin_pose_1: 35 frames or more from its beginning to the click).
   plant: 2, told: 8,
+  // Knocked on by the steel ball (T98 c), his point comes off his fall and finds the flipper over this many frames before `told`, with no plant
+  // (pin_pose_2's call: the same number as his stand's FALL.find).
+  find: 8,
   // He begins to turn onto HQ's door this many frames after it lights (T63 a: he answers the light).
   sees: 1,
   // The flipper's top lies this high over the floor, in balls.
@@ -94,7 +97,9 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   // (T68 d). He has come round before he plants.
   // (However short the take makes the drop, his point is on the flipper `told` frames before the click: T67 b asks six.)
   const land = Math.min(f(N.click2) - H.told, Math.max(home + H.round, Math.min(hasFrame(N.flipperOn) ? f(N.flipperOn) + H.plant : f(N.click2), f(N.click2) - H.room)))
-  const five = pointClick({ n, land, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
+  const five = glance
+    ? pointClick({ n, land: f(N.click2) - H.told - H.find, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still, plant: false })
+    : pointClick({ n, land, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
   // 4.5: THE DECISION (T63 a). He lands pointing as he came; HQ's door lights; he ANSWERS it, his tip swinging onto the lit door; then he is drawn like an arrow on a
   // string (act 8): he leans back off his aim and the tremble grows; click3 looses him, point first (act 6).
   // (The marks are the take's names, T89: he begins to turn `sees` frames after the door lights and is on it by windUp, where the wind-up begins.)
