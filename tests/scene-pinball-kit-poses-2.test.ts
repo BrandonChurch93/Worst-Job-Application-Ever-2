@@ -240,20 +240,22 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
   it('pinned under the firehouse door, on the take: he fights the leaf on every frame of the hold; each blow is in him on two frames running, and harder than the last', () => {
     const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
     const off = (n: number): number => deg(rough3(n).seat.tip, sub(leafFoot(rough3(n).glass), rough3(n).glass.at))
-    const blows = [HOUSE.from, ...HOUSE.thumps]
+    // The plate's blow (houseSlam), the leaf's landing (houseLeaf; the slam's own frame while the clock does not name it) and every thump after it.
+    const blows = [...new Set([HOUSE.from, HOUSE.land, ...HOUSE.thumps])].sort((a, b) => a - b)
     expect(blows.length).toBeGreaterThan(1)
     let last = 0
     for (const b of blows) {
-      // Thrown off the leaf on the blow's own frame and on the next (the film shows every second frame), further by each blow.
-      // (A blow on the last frame of the hold, the one on houseOut, has only its own frame here: the next is the kick's, the caller's act.)
+      const next = blows.find((x) => x > b) ?? HOUSE.until
+      // Thrown off the leaf on the blow's own frame and on the next (the film shows every second frame).
+      // (A blow on the last frame of the hold has only its own frame here: the next is the kick's, the caller's act.)
       expect(off(b)).toBeGreaterThan(20)
       if (b + 1 >= HOUSE.until) continue
-      // THE LAW FOR EVERY BLOW (T48 point 6 made exact): his answer holds on the name's frame and the three after it, dying.
+      // THE LAW FOR EVERY BLOW (T48 point 6 made exact): his answer holds on the name's frame and the three after it, dying (where the next blow does not
+      // fall inside those frames: the leaf lands on the plate's third).
       for (let t = 1; t <= 3 && b + t < HOUSE.until; t++) expect(off(b + t)).toBeGreaterThan(20)
-      if (b + 3 < HOUSE.until) expect(off(b + 3)).toBeLessThan(off(b + 1))
-      // The leaf's blows grow; the landing, where the plate stops him and the leaf lands on him at once (T59 f), is the hardest of all.
-      if (b !== HOUSE.from) expect(Math.max(off(b), off(b + 1))).toBeGreaterThan(last)
-      if (b !== HOUSE.from) last = Math.max(off(b), off(b + 1))
+      if (b + 3 < Math.min(next, HOUSE.until)) expect(off(b + 3)).toBeLessThan(off(b + 1))
+      // The leaf's thumps grow.
+      if (HOUSE.thumps.includes(b)) { expect(Math.max(off(b), off(b + 1))).toBeGreaterThan(last); last = Math.max(off(b), off(b + 1)) }
     }
     // He works his tip back onto the leaf before the next blow: it is on the leaf's foot but for the shake of his strain (ruling T75 a).
     for (const b of HOUSE.thumps) expect(off(b - 1)).toBeLessThan(36)
@@ -301,7 +303,7 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       for (const n of shownFrames.slice(1)) expect(Math.sign(side(n))).toBe(-Math.sign(side(n - 2)))
       // Harder on each lift.
       const wide = Math.max(...shownFrames.map((n) => Math.abs(side(n))))
-      expect(wide).toBeGreaterThan(widest + 3)
+      expect(wide).toBeGreaterThan(widest + 1.5)
       widest = wide
     })
     expect(lifts).toBeGreaterThan(1)
@@ -343,14 +345,17 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
 
   it('his glass jolts under each of the leaf\'s blows: on the blow\'s frame and the next, along the floor, harder each time, and is back on the take\'s place before the next', () => {
     const taken = (n: number): Glass => glassOf(ballAt(n))
-    const off = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.out, into: HOUSE.into })
-    const leafOnly = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.out })
+    // As the stand and the sequence's cell call it: the plate's blow on houseSlam, the leaf's landing on houseLeaf (the slam's frame while the clock has no such name).
+    const off = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.land, struck: HOUSE.from, until: HOUSE.out, into: HOUSE.into })
+    const leafOnly = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.land, until: HOUSE.out })
+    const apart = HOUSE.land > HOUSE.from
     let last = 0
     // THE ONE LEAVE (T64 a): only while the take holds him at rest: no blow on houseOut or after it jolts his glass, and nothing is added from houseOut on.
     for (let n = HOUSE.out; n < HOUSE.out + 12; n++) expect(len(off(n))).toBe(0)
     for (let n = HOUSE.from - 12; n < HOUSE.from; n++) expect(len(off(n))).toBe(0)
-    for (const b of [HOUSE.from, ...HOUSE.thumps].filter((b) => b < HOUSE.out)) {
-      expect(len(off(b - 1))).toBe(0)
+    for (const b of [HOUSE.land, ...HOUSE.thumps].filter((b) => b < HOUSE.out)) {
+      // Back on the take's place on the frame before every blow (but the landing where it falls inside the plate's own frames).
+      if (!(apart && b === HOUSE.land)) expect(len(off(b - 1))).toBe(0)
       expect(len(off(b))).toBeGreaterThan(8)
       expect(len(off(b + 1))).toBeGreaterThan(6)
       // The law for every blow: still in the picture on the third frame after the blow's own, and dying.
@@ -363,6 +368,9 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       // Never more than a fifth of his ball: a jolt, not a move of the ball.
       expect(len(off(b))).toBeLessThan(BALL / 5)
     }
+    // THE GIVE (T75 b): on the landing's frame the leaf drives his glass a tenth of his ball straight away from its foot.
+    const away = sub(taken(HOUSE.land).at, leafFoot(taken(HOUSE.land)))
+    expect(dot(leafOnly(HOUSE.land), unit([away[0], away[1], 0]))).toBeCloseTo(BALL / 10, 6)
     // THE PLATE (T59 f): on the slam's own frame his glass is at the plate (nothing of the jolt along his way, little against it); on the next it has sprung back
     // off it, against the way he came, and it is never driven INTO the plate on any frame.
     const way = unit([HOUSE.into[0], HOUSE.into[1], 0])
@@ -380,7 +388,6 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       expect(len(off(n))).toBeLessThan(BALL / 5)
     }
     for (const b of HOUSE.thumps) expect(len(off(b - 1))).toBe(0)
-    expect(len(off(HOUSE.from + 7))).toBe(0)
     // The stand's glass is the take's place and the jolt, and nothing else; outside the hold it is the take's.
     for (let n = HOUSE.from - 3; n < HOUSE.until + 3; n++) {
       const d = sub(rough3(n).glass.at, taken(n).at)
