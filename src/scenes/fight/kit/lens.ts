@@ -74,7 +74,7 @@ export const lensOf = (rows: readonly LensRow[]): Lens => (at) => {
 const HIS: readonly [number, number] = [40, 150]
 const ITS: readonly [number, number] = [160, 260]
 const LEDGER = import.meta.glob<{ LEDGER: readonly { id: string; at: string; end: string }[] }>('./wreck-ledger.ts', { eager: true })
-export const STUMPS_OUT: readonly string[] = ['pillar.0', 'pillar.1', 'pillar.2', 'pillar.3', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7']
+export const STUMPS_OUT: readonly string[] = []
 const fallen = (id: string, n: number): boolean => Object.values(LEDGER).some((m) => m.LEDGER.some((b) => b.id === id && b.end === 'down' && n >= frameOf(b.at)))
 const asked = (ids: Iterable<string>, n: number): string[] => [...ids].filter((id) => !id.startsWith('pillar.') || STUMPS_OUT.includes(id) || !fallen(id, n))
 export const fadesOf = (rows: readonly LensRow[]) => (at: At): readonly string[] => {
