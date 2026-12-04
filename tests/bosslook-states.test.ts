@@ -6,7 +6,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
-import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, FORELEGS, LAMP, LEFT_FORELEG, LID, PRESS, TELL, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, notched, shutOf, told } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, FORELEGS, LAMP, LEFT_FORELEG, LID, LID_SHOWN, PRESS, TELL, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, notched, shutOf, told } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -114,6 +114,34 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     expect(entrance(at('7.1')).states.chips).toBe(false)
     m.look.dispose()
   })
+  it('the glass over the button has a switch of its own: on, it stands open at rest, lies shut when asked and is flung from either on the burst; off, it shows on no frame and nothing else changes', () => {
+    const m = make()
+    const a = falseWin(at('33.1'))
+    const lid = m.look.object.getObjectByName('fight-machine-lid')!
+    const tilt = (more: object): [boolean, number] => { stand(m, a.stand, { ...a.states, ...more }); return [lid.visible, lid.rotation.x] }
+    expect(LID_SHOWN.on).toBe(true)
+    expect(tilt({ glass: 0 })).toEqual([true, -LID.side * LID.open])
+    expect(tilt({ glass: 1 })[0]).toBe(true)
+    expect(Math.abs(tilt({ glass: 1 })[1])).toBe(0)
+    const open = tilt({ glass: 0, burst: 0 }), shut = tilt({ glass: 1, burst: 0 })
+    expect(open).toEqual([true, -LID.side * LID.open])
+    expect(Math.abs(shut[1])).toBe(0)
+    expect(tilt({ glass: 0, burst: 0.5 })[0]).toBe(true)
+    expect(tilt({ glass: 0, burst: 0.5 })[1]).not.toBe(open[1])
+    expect(tilt({ glass: 0, burst: 2 })[0]).toBe(false)
+    const hide = (): string => { lid.visible = false; return sums(m.look.object) }
+    stand(m, a.stand, { ...a.states, glass: 1 })
+    const rest = hide()
+    const flip = LID_SHOWN as { on: boolean }
+    flip.on = false
+    try {
+      for (const more of [{ glass: 0 }, { glass: 1 }, { glass: 0.5 }, { glass: 0, burst: 0 }, { glass: 1, burst: 0.5 }]) expect(tilt(more)[0]).toBe(false)
+      stand(m, a.stand, { ...a.states, glass: 1 })
+      expect(sums(m.look.object)).toBe(rest)
+    } finally { flip.on = true }
+    expect(tilt({ glass: 0 })).toEqual([true, -LID.side * LID.open])
+  })
+
   it('the turret is inside at rest and out only in bar 8: hatch shut on 7.2+, flat by 8.3+, in again at 9.1', () => {
     const t = (place: string, off = 0): number => entrance(at(place) + off).stand.turret
     expect(t('7.2+')).toBe(0)

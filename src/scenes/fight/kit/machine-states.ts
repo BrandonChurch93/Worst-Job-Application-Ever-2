@@ -32,6 +32,7 @@ export interface MachineStates {
 
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
 
+export const LID_SHOWN = { on: true as boolean }
 export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 20, lean: 0.5, at: -0.32, colour: [0.1, 0.11, 0.11], dark: 0.3 } } as const
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
@@ -182,6 +183,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
 
   const outer = pillOutline(BTN.w + 2 * LID.over, BTN.h + 2 * LID.over, BTN.r + LID.over, 8)
   const lid = new THREE.Group()
+  lid.name = 'fight-machine-lid'
   const leaf = new THREE.Group()
   const clear = new THREE.MeshBasicMaterial({ color: new THREE.Color(...LID.tint), transparent: true, opacity: LID.clear, depthWrite: false })
   const pane = new THREE.Mesh(plateAt(outer, 0, LID.thick, 3), clear)
@@ -286,7 +288,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     const t = s.burst
     const thrown = t >= 0
     const shown = figure.visible && body.visible && button.visible
-    lid.visible = shown && live && (!thrown || t < BURST.gone)
+    lid.visible = LID_SHOWN.on && shown && live && (!thrown || t < BURST.gone)
     lid.position.set(button.position.x, button.position.y + LID.side * (BTN.h / 2 + LID.over), button.position.z + BTN.tall + LID.gap)
     const shut = Math.min(1, Math.max(0, s.glass))
     lid.rotation.set(-LID.side * LID.open * (1 - shut), 0, 0)
