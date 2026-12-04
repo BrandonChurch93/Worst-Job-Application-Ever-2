@@ -15,6 +15,7 @@ Nothing in this folder was tested as a whole; the suite was not run on this bran
 | wjae-scr-bd814772-untracked.tgz | Three scratch tests (turn, legend, tug) | bd814772 |
 | wjae-slice-a4eee659-overlay.patch | The film-order overlay of the slice tree | a4eee659 |
 | scratch-tools.tgz | The helper's draw, gate and sheet scripts and their logs | none |
+| scratch-v-notes-and-patches.tgz | Every scratch file of the helper that is not a picture: 25 earlier trial patches (their base commit is in each name where known), source snapshots, cut dumps, scripts, logs | see each name |
 | draw-records.tgz | Start, done and sha256 lists and logs of every frame session the helper drew; the frames themselves were cleared | none |
 
 Apply a patch with `git apply <file>` on the commit named. MD5SUMS holds the md5 of every file here.
