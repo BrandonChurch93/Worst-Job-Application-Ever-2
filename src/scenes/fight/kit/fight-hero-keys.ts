@@ -133,16 +133,18 @@ function s3(k: Laid): void {
   const rise = (beat: string, d0: number, d1: number, turn: number, drop: number, rest: number): void => {
     const down = TRY[TRY.length - 1]![0]
     TRY.forEach(([f, share], i) => { if (i > 0 && i < TRY.length - 1) lies([beat, f], ...got(d0), EAST + turn * (0.55 + 0.6 * share), 0, i === 1 ? 'out' : 'line') })
-    lies([beat, down], ...got(d0), EAST + drop, 0, 'in', 0.9) // he drops across
+    // The fall takes its four frames at one even speed (the critic on the sheet a6cdd4ea: eased in, it was a quarter turn on its last frame, a jump).
+    lies([beat, down], ...got(d0), EAST + drop, 0, 'line', 0.9) // he drops across
     lies([beat, down + 3], ...got(d0 + (d1 - d0) * 0.3), EAST + drop * 0.96, 0, 'line')
     lies([beat, down + 6], ...got(d1), EAST + rest, 0, 'out') // and slips back
   }
   k.hold('17.2')
   pull('17.2', 0, 8, -0.5, 0.1, 3)
   k.hold('17.3')
-  rise('17.3', 8, 0, -0.2, 1.5, 0.35)
+  // He goes down ONCE and stays down across his line until the pull of 17.4 swings him out of it (the same sheet: he was propped again 14 frames on).
+  rise('17.3', 8, 0, -0.2, 1.5, 1.4)
   k.hold('17.4')
-  pull('17.4', 0, 12, 0.85, -0.1, 4)
+  pull('17.4', 0, 12, 1.35, -0.1, 4)
   k.hold('18.1')
   rise('18.1', 12, 2, 0.3, -1.2, -0.5)
   k.hold('18.2')
