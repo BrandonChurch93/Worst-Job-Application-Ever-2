@@ -50,13 +50,31 @@ describe('the sky of the fight scene: a plain function of the frame', () => {
     for (const names of [[...SKY.dusk.map((k) => k[0]), SKY.settles[0]], SKY.whites.map((w) => w.at), [...SKY.comes], [...SKY.ring.opens, ...SKY.ring.closes]])
       for (let i = 1; i < names.length; i++) expect(exact(names[i]!), names[i]).toBeGreaterThanOrEqual(exact(names[i - 1]!))
   })
+  it('wears the storm\'s own slate through round one, takes it back as the dusk deepens, and holds the old film\'s cloud from the night to the last frame', () => {
+    expect(skyAt(at(SKY.comes[0]) - 1)).toMatchObject({ heavy: 0, hard: 0 })
+    for (const p of ['9.3', '12.2', '15.2', '23.3', '36.1', '43.1']) expect(skyAt(at(p)).heavy, p).toBeCloseTo(1, 6)
+    expect(skyAt(at('24.2')).heavy).toBeLessThan(0.2)
+    for (let n = at(SKY.night[1]) + 1; n < at('56.1'); n += 5) expect(skyAt(n).heavy, `frame ${n}`).toBe(0)
+    expect(skyAt(at(SKY.leaves[0]) - 1).hard).toBe(1)
+    for (let n = at(SKY.leaves[1]) + 1; n < at('56.1'); n += 5) expect(skyAt(n).hard, `frame ${n}`).toBe(0)
+    let was = skyAt(at('5.1'))
+    for (let n = at('5.1'); n < at('56.1'); n++) {
+      const s = skyAt(n)
+      expect(Math.abs(s.heavy - was.heavy), `frame ${n}`).toBeLessThan(0.08)
+      expect(Math.abs(s.hard - was.hard), `frame ${n}`).toBeLessThan(0.08)
+      was = s
+    }
+    expect(SKY.edge[1] - SKY.edge[0]).toBeLessThan(BEYOND.deck.open[1] - BEYOND.deck.open[0])
+    expect(Math.max(...SKY.slate)).toBeLessThan(Math.min(...BEYOND.day.gap))
+    expect(SKY.warm).toBeLessThan(1)
+  })
   it('asks the old sky for the storm it means', () => {
     for (const k of [0, 0.2, 0.5, 0.8, 1]) expect(stormOf(viewFor(k, 0)).amount).toBeCloseTo(k, 3)
   })
   it('lays one shape of its own part, and looks straight down where the camera gives no lens', () => {
     const s = skyShape({ n: at('10.1'), seq: 's0' } as never)
     expect(s.part).toBe('fight-sky')
-    expect(s.v).toHaveLength(10)
+    expect(s.v).toHaveLength(12)
     expect(skyLow({ n: 0, seq: 's0' } as never)).toBe(0)
   })
 })
