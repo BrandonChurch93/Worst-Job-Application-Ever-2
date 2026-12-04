@@ -208,6 +208,21 @@ export const leaned = (n: number, blows: readonly Blow[], him: Him, rest?: { x: 
   const p = wayAt(n), s = standAt(n), a = aimed(n, blows, him), h = him(n)
   return { x: s.x + a.dx, y: s.y + a.dy, heading: s.heading + a.turn, walked: p.walked, vx: p.vx, vy: p.vy, him: h ? { x: h.x, y: h.y } : rest }
 }
+// A step back from him: the stance moved `far` pixels straight away from him, its legs walking the way.
+export const backed = <S extends Pick<Stance, 'x' | 'y' | 'walked' | 'him'>>(p: S, far: number): S => {
+  if (!p.him || far === 0) return p
+  const dx = p.x - p.him.x, dy = p.y - p.him.y, d = Math.hypot(dx, dy) || 1
+  return { ...p, x: p.x + (dx / d) * far, y: p.y + (dy / d) * far, walked: (p.walked ?? 0) + far }
+}
+// How far of a step back the frame is: out in `out` frames from a beat, held, and home between two later beats.
+export const stepped = (n: number, on: string, out: number, home?: readonly [string, string]): number => {
+  const k = n - at(on)
+  if (k < 0) return 0
+  const back = home ? clamp((n - at(home[0])) / Math.max(1, at(home[1]) - at(home[0]))) : 0
+  return ease(Math.min(1, k / out)) * (1 - ease(back))
+}
+// The three bores at their brightest, from the third one's lighting to the last shot.
+export const BORES = { full: 1.8 } as const
 // The swept beam is the old body's own blast. It is asked half way through the time the blast stands and at half the width of this morning's first
 // pass: the old code then draws its glare at the mouth four tenths as large and the bar six tenths as wide, so the bar is seen to its foot.
 const BLAST = { wide: BIG.wide, age: BIG.beam / 2 } as const
