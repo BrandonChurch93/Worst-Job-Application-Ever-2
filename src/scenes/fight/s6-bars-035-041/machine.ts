@@ -1,7 +1,7 @@
 import { GRID, at, since } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HOT, HULL, PLACES, RED, WHITE, act, aimed, drawWith, last, leaned, pointOf, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HOT, HULL, PILLARS, PLACES, RED, WHITE, act, aimed, drawWith, last, leaned, pointOf, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, THE FRENZY, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -32,7 +32,6 @@ export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 
 // THE THREE BEAMS OF THE BORES (37.1, 37.2, 37.3 to 37.4), PLAIN STAND-INS. One from the top bore over him, to the left far outer pillar; one low
 // under him, to the left near inner pillar; the third takes him in the guard and stays on him till he throws it off on 37.4.
-const PILLARS = { far: { x: 185, y: 372 }, near: { x: 563, y: 925 } } as const
 const BORE = { tell: 6, held: 12, past: 1.25, wide: 16, core: 6, high: 150, low: 24, guard: 60, spark: 26 } as const
 const shot = (n: number, from: Spot, to: Spot, on: number, off: number, out: Flame[]): void => {
   if (n >= on - BORE.tell && n < on) out.push({ kind: 'bar', from, to, wide: 2, colour: RED, k: 0.25 + 0.5 * ((n - on + BORE.tell) / BORE.tell) })

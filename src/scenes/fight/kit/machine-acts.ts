@@ -125,7 +125,10 @@ export const WAY: Way = [
 ]
 // The foot of the swept beam: the horseshoe of the old channel from its left end to its right (the director's rulings of 2:04 and 2:11 AM, December 4: five beats, on the fixed channel).
 export const SWEPT: Way = [['13.2', 601, 149], ['13.2+', 601, 149], ['13.3', 432, 283], ['13.4', 382, 679], ['14.1', 824, 1037], ['14.2', 1390, 959], ['14.2+', 1525, 699], ['14.3', 1523, 376]]
-const TURN = { far: (24 * Math.PI) / 180, near: (-32 * Math.PI) / 180 } as const
+// The two left pillars the beams of 37.1 and 37.2 cut (the choreography's ledger): the hull turns onto each beam's line on its hit.
+export const PILLARS = { far: { x: 185, y: 372 }, near: { x: 563, y: 925 } } as const
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+const onto = (beat: string, p: { x: number; y: number }): number => { const w = along(at(beat), WAY); return wrap(Math.atan2(p.y - w.y, p.x - w.x) - LEFT) }
 const round = (a: number): number => (a < -Math.PI / 2 ? a + 2 * Math.PI : a)
 export const wayAt = (n: number): ReturnType<typeof along> => along(n, WAY)
 export const sweptAt = (n: number): { x: number; y: number } => along(n, SWEPT)
@@ -134,7 +137,7 @@ export const sweptAt = (n: number): { x: number; y: number } => along(n, SWEPT)
 export const standAt = (n: number): Stand => {
   const p = wayAt(n), to = sweptAt(n)
   const sweep = (round(Math.atan2(to.y - p.y, to.x - p.x)) - LEFT) * ease(ramp(n, '13.1', '13.2')) * (1 - ease(ramp(n, '15.2+', '15.4')))
-  const frenzy = TURN.far * ease(ramp(n, '36.4+', '37.1')) * (1 - ease(ramp(n, '37.1+', '37.2'))) + TURN.near * ease(ramp(n, '37.1+', '37.2')) * (1 - ease(ramp(n, '37.2+', '37.3')))
+  const frenzy = onto('37.1', PILLARS.far) * ease(ramp(n, '36.4+', '37.1')) * (1 - ease(ramp(n, '37.1+', '37.2'))) + onto('37.2', PILLARS.near) * ease(ramp(n, '37.1+', '37.2')) * (1 - ease(ramp(n, '37.2+', '37.3')))
   return { x: p.x, y: p.y, heading: LEFT + sweep + frenzy }
 }
 
@@ -162,7 +165,6 @@ export const LANDS = {
 export const REACH = { commit: 6, turn: (70 * Math.PI) / 180, lean: 150, back: 120 } as const
 // A blow: its kind, the beat its hit falls on, the beat it rises on where it is held up first, the beat it stays down to where it stays down.
 export type Blow = readonly [kind: keyof typeof LANDS, hit: string, from?: string, until?: string]
-const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 export interface Aim { dx: number; dy: number; turn: number; on: number; blow: Blow | null; lands: { x: number; y: number } | null; him: { x: number; y: number } | null; miss: number | null }
 // The lean of the frame: the body turns and leans from its stand of the table so that the blow lands where he was six frames before the hit.
 // A blow he has left by then lands where he stood; a blow that takes him lands on him. Null places (no hero cell yet): no lean.
