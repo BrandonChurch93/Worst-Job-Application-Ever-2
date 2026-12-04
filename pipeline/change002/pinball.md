@@ -816,3 +816,19 @@ Decisions, each mine unless a ruling is named:
 ## T91 C 4, the end's mend, 12:54 UTC Dec 4
 
 - On the director's word of 5:52 AM MT: pin_take_5's two files taken AS FILES from wip/pin_take_5 aeb9df20 (take-plan-span5.json 22d187b4, pipeEndBefore 1.3 and pipeMore 3.76; tests/b-pinball-span5.test.ts b8a91868), no merge; the take made again. MEASURED against 14ea23ef: length 720, no name moves, the speed check's five lists none; take.json sha256 03e22c8c, the one he foretold. Only his places from pipeIn on change.
+
+## T98, the glancing steel blow, 13:23 UTC Dec 4
+
+- On the director's word of 6:18 AM MT: pin_take_5's patch of 16 lines (md5 61a7c502) laid in the steel block, and three plan numbers: steelAim 11.5 (was 8.6), steelSpeed 18 (was 16), glance 16.8 (new). The search picks the kick back whose blow lies nearest the plan's glance among those that leave him going down the page; the steel ball takes home the part of his speed along the line of the two middles, he keeps the part across it.
+- MEASURED (generator's log): before the blow 6.998 of 10, after it 2.023 of 10 toward [-2.196, 6.942]; the kick back lies 32.8 degrees off the slingshot's square (was 19.7; the plan's kickCone is 80); the steel ball is home in 15.007 frames; he lands on the flipper 21.966 frames after the blow and rolls along it at 1.82 of 10 (6.563 balls a second) for the 1.94 frames to click2: under 2 of 10 there, within 3 frames of flipperOn's blow.
+- MEASURED against a8e34fb6: length 720 to 678. shot4.4 503, steelHit and heRolls 510, lampsOut 522, steelHome 525, flipperOn 532, click2 534, click3 560, s05 562, hqStrike 608, out 678; every name before shot4.4 unmoved; from flipperOn on every name 42 frames sooner. click1 456, click2 534, click3 560, hqStrike 608: all even. The speed check's five lists none. take.json sha256 09d8e129, the one pin_take_5's scratch run gave.
+- Tests: none of mine asked for the stand after the blow (169 of 169 passed on the new take before any test was touched). One test added in b-pinball-span4 for the new blow: no stand, down the page on every frame, the steel ball home before he lands, the save within 30 frames. Worded anew in the generator: the block's comment, two thrown texts, two notes; in the plan the what of stopSquare and of kickFan.
+
+## T103 c, shot4.4 ten frames before the steel ball's blow, 13:35 UTC Dec 4
+
+- On pin_s04's ask of 6:34 AM MT (the director leaves the choice to us two, STATED by pin_s04): the plan's shot44Before 7 to 10, so the cut is tied to steelHit and moves with it. MEASURED against dd807fca: shot4.4 503 to 500, no other name moves, length 678, the speed check's five lists none.
+
+## The speed graph mended for the sheet critic, 13:40 UTC Dec 4
+
+- pinball-law7.mjs, the picture only (the five lists are computed as before): letters 16 px, the title 20; the causes' labels lie flat in up to four rows over the plot, clear of the key and the top edge, each with a line to its band; every free roll up the page is labelled with the plan's climbSaid and its frames (T98 g: the roll after sling1, 151 to 154, reads so); a violet band where a thing holds him (cup, held, bowl, house) with the state in it; names 20 px apart; darker greys. The key is worded anew in the plan (graphKey, keyWide 140).
+- Sent to the sheet critic only, one sheet: sheets/take/pinball-take-speed-410-678-d600ab98.png, 209,286 bytes, 1500 x 764, md5 15724b32; a copy kept in sheets/take/sent/. take.json is unmoved by it (sha256 61298521).
