@@ -1,0 +1,704 @@
+{
+ "schema": "beat-sync/cues 1",
+ "fps": 60,
+ "scenes": [
+  {
+   "id": 1,
+   "name": "Omen",
+   "cues": [
+    {
+     "at": "1.1",
+     "do": "He ticks \"I am not a robot\"",
+     "expect": "any"
+    },
+    {
+     "at": "2.4",
+     "do": "A second thud, and a third on 3.1",
+     "expect": "any"
+    },
+    {
+     "at": "3.1",
+     "do": "Third thud; the crack runs out from under Submit",
+     "expect": "any"
+    },
+    {
+     "at": "4.1",
+     "do": "He ignores the warning and crosses the page to the Submit button, as today.",
+     "expect": "any"
+    }
+   ],
+   "captions": [
+    {
+     "in": "1.2",
+     "out": "2.4",
+     "text": "Security flags this as unusual activity."
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Entrance",
+   "cues": [
+    {
+     "at": "5.1",
+     "do": "His point touches the button",
+     "expect": "any"
+    },
+    {
+     "at": "6.4",
+     "do": "Pillars, glass panes and the four corner guns come up",
+     "expect": "any"
+    },
+    {
+     "at": "7.1",
+     "do": "The machine builds itself round the risen button and unfolds: legs, wings, back cannon (the cannon locks on 7.",
+     "expect": "any"
+    },
+    {
+     "at": "7.2+",
+     "do": "The back cannon locks",
+     "expect": "any"
+    },
+    {
+     "at": "8.1",
+     "do": "It roars",
+     "expect": "any"
+    },
+    {
+     "at": "8.4",
+     "do": "He goes",
+     "expect": "any"
+    }
+   ],
+   "captions": [
+    {
+     "in": "5.2",
+     "out": "6.4",
+     "text": "Two-factor authentication engages!"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Round One",
+   "cues": [
+    {
+     "at": "9.1",
+     "do": "Its guns open up and stitch rows of pits toward him",
+     "expect": "any"
+    },
+    {
+     "at": "9.3",
+     "do": "He stops dead a hair from a bullet row, then darts",
+     "expect": "any"
+    },
+    {
+     "at": "10.1",
+     "do": "Under the hull, between the legs, up over the deck",
+     "expect": "any"
+    },
+    {
+     "at": "10.2+",
+     "do": "He clicks",
+     "expect": "any"
+    },
+    {
+     "at": "10.3",
+     "do": "A glass arc snaps shut over the button under his point and flings him off",
+     "expect": "any"
+    },
+    {
+     "at": "10.4",
+     "do": "Leg swipe bats him to the floor",
+     "expect": "any"
+    },
+    {
+     "at": "11.1",
+     "do": "Twelve red target marks bloom on the floor round him",
+     "expect": "any"
+    },
+    {
+     "at": "11.3",
+     "do": "He looks at the marks",
+     "expect": "any"
+    },
+    {
+     "at": "11.4",
+     "do": "Rockets land: craters",
+     "expect": "any"
+    },
+    {
+     "at": "12.1",
+     "do": "He sees that the marks follow him",
+     "expect": "any"
+    },
+    {
+     "at": "12.3",
+     "do": "Rockets 1 and 2 land on its own hull",
+     "expect": "any"
+    },
+    {
+     "at": "12.4",
+     "do": "Rockets 3 and 4: dents, stagger, hot eye",
+     "expect": "any"
+    },
+    {
+     "at": "13.1",
+     "do": "It rears in rage",
+     "expect": "any"
+    },
+    {
+     "at": "13.3",
+     "do": "A glass pane bursts",
+     "expect": "any"
+    },
+    {
+     "at": "14.2+",
+     "do": "The beam catches his tail",
+     "expect": "any"
+    },
+    {
+     "at": "14.3",
+     "do": "He skips over a slab",
+     "expect": "any"
+    },
+    {
+     "at": "15.1",
+     "do": "It rears and drops both forelegs: the ring lifts the slabs and throws him into the air",
+     "expect": "any"
+    },
+    {
+     "at": "15.3",
+     "do": "He hangs at the top of the throw",
+     "expect": "any"
+    },
+    {
+     "at": "16.1",
+     "do": "A leg bats him out of the air",
+     "expect": "any"
+    },
+    {
+     "at": "16.2+",
+     "do": "Through the foot of a pillar",
+     "expect": "any"
+    },
+    {
+     "at": "16.3",
+     "do": "Nothing moves",
+     "expect": "quiet"
+    }
+   ],
+   "captions": []
+  },
+  {
+   "id": 4,
+   "name": "The Walk Up And The Waking",
+   "cues": [
+    {
+     "at": "17.1",
+     "do": "Its foot comes down beside the pillar",
+     "expect": "any"
+    },
+    {
+     "at": "18.3",
+     "do": "Two more steps, on beats 3 and 4",
+     "expect": "any"
+    },
+    {
+     "at": "18.4",
+     "do": "Second step; the shadow covers him",
+     "expect": "any"
+    },
+    {
+     "at": "19.1",
+     "do": "It stops over him and lowers its eye to look",
+     "expect": "any"
+    },
+    {
+     "at": "20.1",
+     "do": "It lifts one foreleg, slowly, the spear point over him",
+     "expect": "any"
+    },
+    {
+     "at": "20.4",
+     "do": "The x turns red",
+     "expect": "any"
+    },
+    {
+     "at": "21.1",
+     "do": "The foreleg comes down to end it",
+     "expect": "any"
+    },
+    {
+     "at": "22.3",
+     "do": "The dust clears: the spear point stands a finger above him",
+     "expect": "any"
+    },
+    {
+     "at": "22.4",
+     "do": "Second arm: he shoves the spear up",
+     "expect": "any"
+    },
+    {
+     "at": "23.1",
+     "do": "The scream starts",
+     "expect": "any"
+    },
+    {
+     "at": "23.3+",
+     "do": "The machine is driven back a step",
+     "expect": "any"
+    },
+    {
+     "at": "24.1",
+     "do": "The fire climbs in a column into the cloud; lightning; his cracks glow gold",
+     "expect": "any"
+    },
+    {
+     "at": "24.3",
+     "do": "He sinks into the crouch",
+     "expect": "any"
+    }
+   ],
+   "captions": [
+    {
+     "in": "17.2",
+     "out": "18.3",
+     "text": "The applicant has nothing left."
+    },
+    {
+     "in": "19.2",
+     "out": "21.1",
+     "text": "They consider closing the Chrome tab."
+    },
+    {
+     "in": "21.2",
+     "out": "22.3",
+     "text": "But then they remember their..."
+    },
+    {
+     "in": "23.1",
+     "out": "25.1",
+     "text": "STUUUUUDENT LOOOOOOOOOOAAAAAAANS!!!!"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Round Two",
+   "cues": [
+    {
+     "at": "25.1",
+     "do": "He is gone from the crouch: a flying uppercut under the helm lifts the front of the hull off its forelegs.",
+     "expect": "any"
+    },
+    {
+     "at": "25.3",
+     "do": "It answers at once: a foreleg swat",
+     "expect": "none"
+    },
+    {
+     "at": "26.2+",
+     "do": "He is back in the air: a flying side kick into the eye (hot eye), then on beats 3 and 4 a flurry of four on th",
+     "expect": "any"
+    },
+    {
+     "at": "26.3",
+     "do": "Flurry: blows 1 and 2",
+     "expect": "any"
+    },
+    {
+     "at": "26.4",
+     "do": "Flurry: blows 3 and 4",
+     "expect": "any"
+    },
+    {
+     "at": "27.1",
+     "do": "A helm butt throws him back; on beat 3 a wing swats him out of the air through a glass pane.",
+     "expect": "any"
+    },
+    {
+     "at": "27.3",
+     "do": "Wing swat: through the glass pane",
+     "expect": "any"
+    },
+    {
+     "at": "28.1",
+     "do": "He skids out of the glass",
+     "expect": "any"
+    },
+    {
+     "at": "28.3",
+     "do": "Rockets: he runs, then flies the slalom",
+     "expect": "any"
+    },
+    {
+     "at": "29.1",
+     "do": "He bursts out of the smoke flying low, afterimages behind him, and puts three hand blasts into a knee joint",
+     "expect": "any"
+    },
+    {
+     "at": "29.3",
+     "do": "The knee gives",
+     "expect": "any"
+    },
+    {
+     "at": "30.1",
+     "do": "A heel drop dents its deck",
+     "expect": "any"
+    },
+    {
+     "at": "30.3",
+     "do": "Stamps 1 and 2",
+     "expect": "any"
+    },
+    {
+     "at": "30.4",
+     "do": "Stamps 3 and 4: pinned",
+     "expect": "any"
+    },
+    {
+     "at": "31.1",
+     "do": "Under the foot he gets his hands on it and lifts; on beat 3 he throws the leg off",
+     "expect": "any"
+    },
+    {
+     "at": "31.3",
+     "do": "He throws the leg off",
+     "expect": "any"
+    },
+    {
+     "at": "32.1",
+     "do": "He lands on its deck, on the glass over the button, and takes the back cannon at its pivot",
+     "expect": "any"
+    },
+    {
+     "at": "32.3",
+     "do": "He heaves at the cannon",
+     "expect": "any"
+    },
+    {
+     "at": "32.4",
+     "do": "Four coil ribs snap; the cannon comes away",
+     "expect": "any"
+    }
+   ],
+   "captions": []
+  },
+  {
+   "id": 6,
+   "name": "The False Win",
+   "cues": [
+    {
+     "at": "33.1",
+     "do": "The machine sags",
+     "expect": "quiet"
+    },
+    {
+     "at": "34.1",
+     "do": "His point comes down toward the glass over the button, slowly",
+     "expect": "quiet"
+    },
+    {
+     "at": "34.4",
+     "do": "Under the glass the core turns white",
+     "expect": "any"
+    }
+   ],
+   "captions": []
+  },
+  {
+   "id": 7,
+   "name": "The Frenzy",
+   "cues": [
+    {
+     "at": "35.1",
+     "do": "SECOND FORM",
+     "expect": "any"
+    },
+    {
+     "at": "35.2",
+     "do": "Bore 1 opens: the bolt hits him",
+     "expect": "any"
+    },
+    {
+     "at": "35.3",
+     "do": "Bore 2: he twists past",
+     "expect": "any"
+    },
+    {
+     "at": "35.4",
+     "do": "Bore 3: he bats the bolt away",
+     "expect": "any"
+    },
+    {
+     "at": "36.1",
+     "do": "He rights himself in the air and dives; it charges along the ground",
+     "expect": "any"
+    },
+    {
+     "at": "36.2",
+     "do": "Blow",
+     "expect": "any"
+    },
+    {
+     "at": "36.3",
+     "do": "Block",
+     "expect": "any"
+    },
+    {
+     "at": "36.4",
+     "do": "Blow; a pillar breaks",
+     "expect": "any"
+    },
+    {
+     "at": "37.1",
+     "do": "Three beams from the open bores",
+     "expect": "any"
+    },
+    {
+     "at": "37.2",
+     "do": "He slips the second beam",
+     "expect": "any"
+    },
+    {
+     "at": "37.3",
+     "do": "The third beam takes him",
+     "expect": "any"
+    },
+    {
+     "at": "38.1",
+     "do": "He comes back up the line of fire in a spiral, beating the bolts aside with a hand blast on each beat; on beat",
+     "expect": "any"
+    },
+    {
+     "at": "38.2",
+     "do": "Hand blast",
+     "expect": "any"
+    },
+    {
+     "at": "38.3",
+     "do": "Hammer blow on the helm",
+     "expect": "none"
+    },
+    {
+     "at": "38.4",
+     "do": "On the deck: the reach for the bare button",
+     "expect": "any"
+    },
+    {
+     "at": "39.1",
+     "do": "A leg stabs down between his hand and the button",
+     "expect": "any"
+    },
+    {
+     "at": "39.2",
+     "do": "Swipe",
+     "expect": "any"
+    },
+    {
+     "at": "39.3",
+     "do": "Stab",
+     "expect": "none"
+    },
+    {
+     "at": "39.4",
+     "do": "Low stab lifts him",
+     "expect": "any"
+    },
+    {
+     "at": "40.3",
+     "do": "Both go all in on the same beat: his straight right into the eye, its foreleg into him",
+     "expect": "any"
+    },
+    {
+     "at": "40.4",
+     "do": "Both driven apart",
+     "expect": "none"
+    },
+    {
+     "at": "41.1",
+     "do": "He lands in a skid, spent, arms hanging",
+     "expect": "any"
+    },
+    {
+     "at": "41.3",
+     "do": "He blocks the charge",
+     "expect": "any"
+    },
+    {
+     "at": "41.4",
+     "do": "Backhand",
+     "expect": "any"
+    }
+   ],
+   "captions": []
+  },
+  {
+   "id": 8,
+   "name": "The Hush",
+   "cues": [
+    {
+     "at": "42.1",
+     "do": "He comes down on his back at the left edge of the arena",
+     "expect": "any"
+    },
+    {
+     "at": "42.3",
+     "do": "Step",
+     "expect": "none"
+    },
+    {
+     "at": "42.4",
+     "do": "Step",
+     "expect": "none"
+    },
+    {
+     "at": "43.1",
+     "do": "It plants all four feet and braces",
+     "expect": "any"
+    },
+    {
+     "at": "44.1",
+     "do": "His hand closes (on the soft hit of 81.1+)",
+     "expect": "quiet"
+    },
+    {
+     "at": "44.2",
+     "do": "A knee under him",
+     "expect": "none"
+    },
+    {
+     "at": "44.3",
+     "do": "He stands as the sound goes out",
+     "expect": "quiet"
+    },
+    {
+     "at": "45.1",
+     "do": "His hands come together",
+     "expect": "quiet"
+    }
+   ],
+   "captions": [
+    {
+     "in": "45.1",
+     "out": "46.1",
+     "text": "I HAAAAVE..."
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "name": "The Finish",
+   "cues": [
+    {
+     "at": "46.1",
+     "do": "Both fire",
+     "expect": "any"
+    },
+    {
+     "at": "46.3+",
+     "do": "The three beams braid into one",
+     "expect": "any"
+    },
+    {
+     "at": "47.1",
+     "do": "He is pushed back, both shoes cutting grooves, the ball a body length from his hands",
+     "expect": "any"
+    },
+    {
+     "at": "48.1",
+     "do": "He plants his back foot",
+     "expect": "any"
+    },
+    {
+     "at": "48.4",
+     "do": "He shoves the ball back to the middle",
+     "expect": "any"
+    },
+    {
+     "at": "49.1",
+     "do": "The ball runs on toward the machine",
+     "expect": "any"
+    },
+    {
+     "at": "49.3",
+     "do": "The machine plants a foreleg into the beam",
+     "expect": "any"
+    },
+    {
+     "at": "50.1",
+     "do": "The machine walks into the beam: a step on beat 1, a step on beat 3, two on beat 4",
+     "expect": "any"
+    },
+    {
+     "at": "50.3",
+     "do": "Second step into the beam",
+     "expect": "any"
+    },
+    {
+     "at": "50.4",
+     "do": "Third and fourth step; his beam thins",
+     "expect": "any"
+    },
+    {
+     "at": "51.1",
+     "do": "Without a sound he leaves the ground: the fly pose, his whole body behind his two hands, the gold fire turned ",
+     "expect": "any"
+    },
+    {
+     "at": "51.3",
+     "do": "The ball goes into the core: white-out",
+     "expect": "any"
+    },
+    {
+     "at": "52.1",
+     "do": "The blast carries the machine backward up the furrow, upright, legs gouging, breaking as it goes: the first br",
+     "expect": "any"
+    },
+    {
+     "at": "52.4",
+     "do": "Second break",
+     "expect": "any"
+    },
+    {
+     "at": "53.1",
+     "do": "The third break on 89.1, the fourth on 89.2",
+     "expect": "any"
+    },
+    {
+     "at": "53.2",
+     "do": "Fourth break",
+     "expect": "any"
+    },
+    {
+     "at": "53.3",
+     "do": "Legs and plating fall behind",
+     "expect": "any"
+    },
+    {
+     "at": "54.1",
+     "do": "The fifth break: the hull bursts",
+     "expect": "any"
+    },
+    {
+     "at": "55.1",
+     "do": "The last pieces land",
+     "expect": "any"
+    },
+    {
+     "at": "55.3",
+     "do": "The last pieces land on beats 1 and 2",
+     "expect": "any"
+    }
+   ],
+   "captions": [
+    {
+     "in": "46.1",
+     "out": "49.4",
+     "text": "TEN YEEEEARS OF EXPERIEEEEEEEENCE"
+    }
+   ]
+  }
+ ]
+}
