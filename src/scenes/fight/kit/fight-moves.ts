@@ -11,8 +11,8 @@ export type Ease = 'smooth' | 'out' | 'in' | 'line' | 'hold'
 
 // His size in the fight: 1.5 of the cursor's own, never changed (a standing rule).
 export const SCALE = 1.5
-// HIS LENGTH (order 679 as the lead read it 8:01 AM MT Dec 4: not stretched or squashed beyond what the approved pictures show; the fight director
-// 8:09 AM MT): the approved figure's own poses run from 0.88 to 1.08 of his length along the arrow, and no move or key of the fight goes outside
+// HIS LENGTH (a standing rule, ruled December 4: he keeps the range the approved figure itself shows): the approved figure's own poses run from 0.88
+// to 1.08 of his length along the arrow, and no move or key of the fight goes outside
 // that. The give on the frame before a blow (his length times 1.16) is kept, capped at 1.08. His chest swells no more than the rig's own 0.35.
 export const LENGTH = { least: 0.88, most: 1.08, chest: 0.35, give: 1.16 } as const
 const fit = (v: number): number => Math.min(LENGTH.most, Math.max(LENGTH.least, v))
@@ -128,7 +128,7 @@ export const MOVES = {
   kneeWind: S([0, 30], 0.12, [[-22, 46, 6], [18, 52, 9]], [1, 1], [[-24, 6], [10, 14]], { pitch: [0.8, 0.6], strain: 0.5 }),
   // The knee LEADS him (strip 2c, my own reading: with the body tipped 24 degrees into the blow its wing covered the knee, and the shin hung black on the
   // black plate): the body tips back 10 degrees, the hips are thrust forward, the shin is folded back under the thigh and the rear leg trails long.
-  // (The sheet critic on strip 2e-a, 10:22Z: "there is no knee in the picture at all ... a barge". The shape first: thigh and shin at about 75 degrees with the
+  // (Asked at review of the knee's strip, where no knee was seen and it read as a barge. The shape first: thigh and shin at about 75 degrees with the
   // knee's point leading and the shoe tucked under it, the other leg stretched back, the body leaning BACK from the knee, both fists behind him and neither
   // arm longer than his body.)
   knee: S([8, 32], 0.42, [[-32, 32, 5], [-16, 58, 9]], [1, 1], [[-37, 13.5], [28, 5]], { pitch: [1.0, 0.5], strain: 1 }),

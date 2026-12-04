@@ -42,7 +42,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     fx.dispose()
   })
 
-  // The wiring helper, 11:09Z (tests/b-boss-warm: "played: expected 37 to be +0"): the page's warm-up asks the renderer for one program for every material made
+  // A failure of tests/b-boss-warm (it counted 37 programs played where none was expected): the page's warm-up asks the renderer for one program for every material made
   // with the page. The live page never has a film frame, so it must make no more of these cards than it did before round two was written (28: 12 for the
   // balls, 8 flashes, 8 rings); the sparks, streaks, cores and dust are made by the first film frame that draws one, once, and let go with the rest.
   it('the live page makes the 28 cards of old and no more; the film makes the others once, at the first frame that needs one', () => {
@@ -80,8 +80,8 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     const b = BLOWS.find((k) => k.frame === 9039)!
     expect(fightFxIn(b.frame - 1).sparks.filter((k) => k.line)).toEqual([])
     // Born on 9039 and 9040 only, each living 2 frames: none of them is left on 9042, when he has gone (the sheet critic on strip 1i).
-    // The sheet critic on strip 1o (12:27Z): "a rain of straight upright strokes of one length"; asked: "unlike length and slant, a few thrown outward from the
-    // contact": 2 to 11 px long, the longest 2.5 times the shortest or more on each frame, and 2 or more of them (1 on the last frame, as they fall) thrown OUTWARD (back along the blow
+    // Asked at review of the strip: the sparks were upright strokes of one length; they are to be unlike in length and slant, a few thrown outward from the
+    // contact: 2 to 11 px long, the longest 2.5 times the shortest or more on each frame, and 2 or more of them (1 on the last frame, as they fall) thrown OUTWARD (back along the blow
     // by 6 in 10 or more of their up or down), the rest up or down the struck face.
     for (let f = b.frame; f < b.frame + 3; f++) {
       const lines = fightFxIn(f).sparks.filter((k) => k.line)
@@ -106,15 +106,14 @@ describe('the balls and flashes of the fight as they are drawn', () => {
       }
     }
     expect(fightFxIn(b.frame + 3).sparks.filter((k) => k.line)).toEqual([])
-    // The plate springs back and throws him on the sixth frame (the Builder, 5:31 AM MT, after his own view of sheet 1m-w: "WITHOUT the star. ... In its place
-    // 3 to 5 sparks thrown off the plate toward him, gone in 3 frames"): no star on that frame; 3 to 5 streaks from where the knuckles stood, each toward him,
+    // The plate springs back and throws him on the sixth frame (ruled after a view of the sheet: no star there; in its place 3 to 5 sparks thrown off the
+    // plate toward him, gone in 3 frames): no star on that frame; 3 to 5 streaks from where the knuckles stood, each toward him,
     // no two within 15 degrees of each other, of unlike length, on that frame and the two after and on none later; none along his struck arm (which trails
     // toward the plate within 45 degrees of level): each 30 degrees or more off the level.
-    // (The sheet critic on sheet 1q-a, 14:07Z: "Sparks 35 to 50 px long on 9045, to nothing by 9047, warm so they tell against the pale card. Still no
-    // star." So they live two frames, not three, and the longest is no more than twice the shortest: 18 to 35 px of the page, 25 to 50 at 960 in the side lens.)
-    // (The sheet critic on sheet 1r-a, round two, 16:54Z: "The sparks on 9045 by the Builder's rule (4 short, no star): 20 to 30 px at 960, seen in the whole
-    // frame; fewer on 9046; one or two on 9047"; round three, 18:05Z: taken at draft, "Four sparks, no star, of the asked length"; STAYS FORBIDDEN "more than
-    // 4 short sparks on 9045". So: 3 or 4 on the frame he is struck, fewer on the next, one or two on the third, none after; each 20 to 30 px at 960, which
+    // (Asked at review later: sparks 35 to 50 px long on the frame he is struck, gone two frames on, warm against the pale card, still no star. So they
+    // live two frames, not three, and the longest is no more than twice the shortest: 18 to 35 px of the page, 25 to 50 at 960 in the side lens.)
+    // (Asked at the next two reviews and taken at draft: four short sparks and no star, 20 to 30 px at 960, seen in the whole frame; fewer on the next
+    // frame, one or two on the third; more than four stays forbidden. So: 3 or 4 on the frame he is struck, fewer on the next, one or two on the third, none after; each 20 to 30 px at 960, which
     // is 14.08 to 21.13 px of the page in the side lens; with those bounds the longest can be no more than 1.5 times the shortest: 1.4 times or more. The
     // older figures of this claim (35 to 50 px, two frames) are in the dated list at the foot of FIGHT-CUES.md.)
     const thrown = b.frame + 6
@@ -168,8 +167,8 @@ describe('the balls and flashes of the fight as they are drawn', () => {
       expect(first.length, `flash ${b.frame}`).toBe(1)
       const wide = first[0]!.material.uniforms.uSize!.value as number
       // 200 to 260 px of the page across (the sheet critic on sheet 1g-b: at 111 the star was 50 px at 960; asked 100 or more on the contact, half on the next).
-      // A knee's flash is small (the sheet critic on strip 2e-a: the star on 9097 was larger than he is; "60 px or less at 960 on 9097 ... half of that or
-      // sparks only on 9098; none on 9099"): 36 to 44 px of the page across, two frames.
+      // A knee's flash is small (asked at review: the star was larger than he is; 60 px or less at 960 on the frame of contact, half of that or sparks
+      // only on the next, none after): 36 to 44 px of the page across, two frames.
       const knee = b.frame === frameAt('44.1')
       expect(wide, `width ${b.frame}`).toBeGreaterThanOrEqual(knee ? 36 : 200)
       expect(wide, `width ${b.frame}`).toBeLessThanOrEqual(knee ? 44 : 260)
