@@ -5,8 +5,8 @@ import { machineDraw, type MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, ROUND ONE, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
 const WAY: Way = [['9.1', 1150, 560], ['15.3', 1150, 560], ['15.4', 1040, 565], ['16.4', 1040, 565], ['17.1', 916, 556]]
-// The foot of the swept beam: the horseshoe of the old channel from its left end to its right (the director's ruling of 2:04 AM, December 4: five beats).
-const SWEPT: Way = [['13.2', 601, 149], ['13.2+', 601, 149], ['13.3', 456, 293], ['13.4', 382, 679], ['14.1', 824, 1037], ['14.2', 1390, 959], ['14.2+', 1453, 681], ['14.3', 1523, 376]]
+// The foot of the swept beam: the horseshoe of the old channel from its left end to its right (the director's rulings of 2:04 and 2:11 AM, December 4: five beats, on the fixed channel).
+const SWEPT: Way = [['13.2', 601, 149], ['13.2+', 601, 149], ['13.3', 432, 283], ['13.4', 382, 679], ['14.1', 824, 1037], ['14.2', 1390, 959], ['14.2+', 1525, 699], ['14.3', 1523, 376]]
 const round = (a: number): number => (a < -Math.PI / 2 ? a + 2 * Math.PI : a)
 
 const stance = (n: number): Stance => {
