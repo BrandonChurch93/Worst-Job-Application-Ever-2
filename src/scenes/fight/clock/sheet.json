@@ -224,77 +224,77 @@
     },
     {
      "at": "13.1",
-     "do": "It rears in rage; the back cannon swings over the helm",
+     "do": "It rears in rage, the back cannon swings over the helm; he bolts to the far left",
      "expect": "any"
     },
     {
      "at": "13.2",
-     "do": "The beam fires and sweeps after him; he bolts along the rim",
+     "do": "The beam's foot lands at the far left (601,149) where he just was; he flees down the left side",
      "expect": "any"
     },
     {
      "at": "13.2+",
-     "do": "The beam's foot reaches the far rim behind him; a slab edge bursts",
+     "do": "The foot bites into the slab and starts down the left side after him",
      "expect": "any"
     },
     {
      "at": "13.3",
-     "do": "The beam cuts the left far outer pillar (185,372) just behind him",
+     "do": "The beam cuts the left far inner pillar (577,352) a body length behind him",
      "expect": "any"
     },
     {
      "at": "13.4",
-     "do": "The pillar's top slides off and lands beside its stump",
+     "do": "The pillar's top lands by its stump; he passes the left pane, whole, lit by the beam",
      "expect": "any"
     },
     {
      "at": "14.1",
-     "do": "He rounds the far-left corner; the beam is one body length behind him",
+     "do": "He crosses the near side in front of the machine, left to right, the foot a body length behind",
      "expect": "any"
     },
     {
      "at": "14.2+",
-     "do": "The beam catches his tail; he spins out",
+     "do": "On the right side the beam catches his tail: first step of wear; he is knocked outward",
      "expect": "any"
     },
     {
      "at": "14.3",
-     "do": "He skips over a slab like a stone",
+     "do": "He skips once like a stone; the beam runs out at the horseshoe's end (1523,376) and dies",
      "expect": "any"
     },
     {
      "at": "14.4",
-     "do": "He slides to a stop; it rears for the slam",
+     "do": "He slides to a stop before the right pane; it rears for the slam",
      "expect": "any"
     },
     {
      "at": "15.1",
-     "do": "Both forelegs land: the ring; he darts up and away",
+     "do": "Both forelegs land: the ring; he darts up and away along the right pane",
      "expect": "any"
     },
     {
      "at": "15.1+",
-     "do": "A slab heaves",
+     "do": "A slab heaves between the two",
      "expect": "any"
     },
     {
      "at": "15.2",
-     "do": "A second slab heaves; the ring bursts the right pane (x 1592)",
+     "do": "The ring bursts the right pane (x 1592), large and close behind him; a second slab heaves",
      "expect": "any"
     },
     {
      "at": "15.2+",
-     "do": "The slab under him heaves, catches him and throws him up",
+     "do": "The slab under him heaves and throws him up and back over the machine to the left",
      "expect": "any"
     },
     {
      "at": "15.3",
-     "do": "He hangs at the top, limp, turning",
+     "do": "He hangs at the top of his arc over the machine's back, limp, turning, drifting left",
      "expect": "any"
     },
     {
      "at": "15.4",
-     "do": "It steps in under him, foreleg drawn back",
+     "do": "It has turned back under him and faces left, foreleg drawn back",
      "expect": "any"
     },
     {
@@ -738,7 +738,7 @@
     },
     {
      "at": "37.1",
-     "do": "Beam 1 from the top bore; he rolls over it; it cuts the left far inner pillar",
+     "do": "Beam 1 from the top bore; he rolls over it; it cuts the left far outer pillar (185,372)",
      "expect": "any"
     },
     {
