@@ -45,16 +45,22 @@ describe('the light of a blow', () => {
     expect(LIGHT.on).toBe(false)
     for (let n = 0; n <= 5828; n++) expect(lightOfBlows(n, clock)).toBeNull()
   })
-  it('names the two blows of the beating that have been named, each on him, on eighths the clock can read', () => {
-    expect(BLOWS.map((b) => b.on)).toEqual(['10.2+', '20.2+'])
-    for (const b of BLOWS) expect(b.him).toBe(true)
-    // Under the 53-bar clock those two eighths are scene frames 614 and 1757 (the clock keeper's table); here a clock that says so.
-    const clock = { at: (place: string): number => ({ '10.2+': 614, '20.2+': 1757 })[place] ?? -1, fps: 60 }
+  it('names the blows of round one, each on him, on places the clock can read', () => {
+    const PLACES: Record<string, number> = { '10.2+': 614, '11.2': 714, '11.3': 743, '11.4': 772, '13.1e': 922, '13.1+': 929, '14.4': 1114, '20.2+': 1757 }
+    expect(BLOWS.map((b) => b.on)).toEqual(Object.keys(PLACES))
+    for (const b of BLOWS) { expect(b.him).toBe(true); expect(b.on).toMatch(/^[0-9]+\.[1-4][+ea]?$/) }
+    // Under the 53-bar clock those places are these scene frames (the clock keeper's table); here a clock that says so.
+    const clock = { at: (place: string): number => PLACES[place] ?? -1, fps: 60 }
     const lit: number[] = []
-    for (let n = 0; n <= 5600; n++) if (lightOfBlows(n, clock, null, BLOWS, true)) lit.push(n)
+    for (let n = 0; n <= 5600; n++) if (lightsOfBlows(n, clock, null, BLOWS, true).length) lit.push(n)
+    // Each is alight from its own frame and on no frame before it; between two blows the light is out, so a gap shows.
+    for (const f of Object.values(PLACES)) { expect(lit).toContain(f); expect(lit).toContain(f + STRIKE.sparks.frames - 1) }
     expect(lit[0]).toBe(614)
-    expect(lit.filter((n) => n >= 1757)[0]).toBe(1757)
-    expect(lit.length).toBe(2 * STRIKE.sparks.frames)
+    for (const f of [713, 742, 771, 913, 1113, 1756]) expect(lit).not.toContain(f)
+    // The beam's taking him and his strike on the pillar are seven frames apart: both are alight together, each a shape of its own.
+    expect(lightsOfBlows(930, clock, null, BLOWS, true).length).toBe(2)
+    // The single-shape call still gives the last landed alone.
+    expect(lightOfBlows(1757, clock, null, BLOWS, true)).not.toBeNull()
   })
   it('puts the lamp of the white out where the blow lands on him, and leaves every other list as long as it was', () => {
     const onHim = numbers(strikesOf(1000, 60, [{ ...blow, him: true }])), onIt = numbers(strikesOf(1000, 60, [blow]))
@@ -68,9 +74,11 @@ describe('the light of a blow', () => {
     expect(plain[HITS + 4]).toBeCloseTo(Math.PI / 2)
     expect(swept[HITS + 4]).toBeLessThan(0.01)
     expect(swept[HITS + 7]).toBe(STRIKE.sparks.sweep)
-    expect(BLOWS[1]!.sweep).toBe(true)
-    // The knockdown's sparks head for the left of the page (the left pane), and up it a little.
-    expect(BLOWS[1]!.from.x).toBeGreaterThan(BLOWS[1]!.x)
+    const down = BLOWS.find((b) => b.on === '20.2+')!
+    expect(down.sweep).toBe(true)
+    // The knockdown's sparks head for the left of the page and up it, the way the foot is travelling.
+    expect(down.from.x).toBeGreaterThan(down.x)
+    expect(down.from.y).toBeGreaterThan(down.y)
   })
   it('lets a blow say how long its sparks live', () => {
     const quick: Strike = { ...blow, frames: 12 }
