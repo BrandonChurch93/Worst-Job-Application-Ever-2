@@ -213,6 +213,18 @@ export const burst = (n: number, from: string, until: string, aim: number): [Vie
   return [gun(0), gun(1)]
 }
 
+// The turret stands as the stance's own number says on every frame, whatever the borrowed frame of the old film shows (boss-look's keep and put).
+// The cannon is torn off on the fourth sixteenth of 32.4 and is on no later picture.
+export const shornAt = (): number => Math.round((at('32.4+') + at('33.1')) / 2)
+const carriages = new WeakMap<Machine, THREE.Object3D | null>()
+const carriageOf = (m: Machine): THREE.Object3D | null => {
+  if (!carriages.has(m)) {
+    const body = m.look.object.getObjectByName('boss-button')?.parent
+    carriages.set(m, body?.children.find((c) => c.type === 'Group' && c.children.length === 1 && c.children[0]!.type === 'Group' && c.children[0]!.rotation.order === 'ZYX') ?? null)
+  }
+  return carriages.get(m) ?? null
+}
+
 export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): void {
   m.group.visible = s.hidden !== true
   if (s.hidden === true) return
@@ -241,11 +253,16 @@ export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => vo
   const was = filmFrameNow()
   const things = m.look.object.children
   for (const o of things) if (o.userData.fightHid === true) { o.visible = true; o.userData.fightHid = false }
-  setFilmFrame(old)
+  const lent = old !== OLD.calm
   try {
+    if (lent) { setFilmFrame(OLD.calm); m.look.pose(view, 1 / GRID.fps); m.states.turret.keep() }
+    setFilmFrame(old)
     m.look.pose(view, 1 / GRID.fps, lamp)
+    if (lent) m.states.turret.put()
     if (old >= CUE.STRAFE) things.forEach((o, i) => { if (i > 0 && o.visible) { o.visible = false; o.userData.fightHid = true } })
     m.states.set({ ...CALM, ...s.states })
+    if (n >= at('33.1')) m.states.turret.shut()
+    else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
   } finally {
     setFilmFrame(was)
   }
