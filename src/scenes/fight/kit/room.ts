@@ -114,7 +114,7 @@ export interface Room {
   wounds: Wounds
   slabs: readonly THREE.Matrix4[]
   // By id, 0 to 1: how far each pillar or pane is faded out of the way of the lens, as last posed (RoomState.fade as it came; null when nothing is
-  // faded or the room is not posed). Asked by the wreck helper, 8:14 AM MT Dec 4, on the director's YES of 7:20 and 7:25 AM as that helper STATED it:
+  // faded or the room is not posed). For the wreck's layer:
   // its layer may leave a FALLEN pillar's stump out of a lens's way by this record. The room itself draws nothing new by it. Read, never written.
   faded: Readonly<Record<string, number>> | null
   pose(state: RoomState, light?: RoomLight): void
@@ -144,7 +144,7 @@ const SEAM_LAMPS: { x: number; y: number }[] = [{ x: 598, y: 438 }, { x: 1368, y
 const REST: RoomGun = { aim: 0 }
 // The bed under a broken floor. `banked`: the share of the seam bed's light taken where slabs stand apart. `z`: how deep the dark crust lies, just under the
 // seams' bed. `wide`, `high`: its size about the page's middle: the page's own, so nothing of it lies under the apron or shows past the floor's edge.
-// `crust`: its colour, a dark brown: MEASURED by the arena helper (4:09 AM MT Dec 4, film 12832 beside 12833 on the join with the lens's roll laid) the
+// `crust`: its colour, a dark brown: MEASURED (film 12832 beside 12833 on the join with the lens's roll laid) the
 // gaps stood at about (79,65,56) and (89,66,47) where the first fixed frame has (43,33,31) and (47,37,33), so the first PICK (0.58, 0.3, 0.14) was cut until the gaps stood near the fixed frame's.
 const BED = { banked: 0.985, z: -ARENA.seamDepth - 1, wide: PAGE.w, high: PAGE.h, crust: [0.13, 0.065, 0.04] } as const
 
@@ -255,16 +255,16 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   const ringStuff = new THREE.ShaderMaterial({
     uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 }, uBack: { value: 0 }, uCloud: { value: 0 }, uTone: { value: 1 }, uSide: { value: 0 }, uFar: { value: 1 }, uNear: { value: 1 }, uEdge: { value: 0 }, uRag: { value: 0 } },
     // `uBack` 1: only the half of the ring behind its middle, as the lens sees it, is drawn, so nothing of it stands between the lens and what stands
-    // at its middle (the hull's fall, order 10). `uCloud` 1: its grain is wide billows, darker at the foot than at the top, so it reads on a pale slab (the sheet critic, 8:06 AM MT Dec 4: with
+    // at its middle (the hull's fall). `uCloud` 1: its grain is wide billows, darker at the foot than at the top, so it reads on a pale slab (with
     // pale dust alone nothing showed that anything struck). `uTone`: how many times as pale it is (1: the room's dust as it was). `uSide`, with `uBack`: 0 to 1, how far the
     // drawn half reaches round to the ring's two sides, so dust thrown out along the floor to left and right of the middle is seen (0: the far half alone, as it was). Back, cloud and side 0 and tone 1: the ring as it was, to the last number.
     // `uNear`: how high the ring's NEAR half stands, as a share of its far half (1: as high all round, as it was): a ring drawn on all sides stands low before what
     // stands at its middle and higher behind it (the hull's fall, trial 3).
     // `uEdge`: over 0, the wall is nothing where the lens sees it nearly edge-on (a facing under `uEdge`), so the walls of a ring seen whole do not stand side
-    // by side as even strokes at its two ends (the sheet critic's comb, 11:16 AM MT Dec 4); 0: as it was. `uRag`: 0 to 1, the ring is broken into wisps of unlike
+    // by side as even strokes at its two ends (a comb); 0: as it was. `uRag`: 0 to 1, the ring is broken into wisps of unlike
     // lengths, gaps and paleness round its rim; with it each wall is turned its own way round, stands its own way out and its own height (the pose below), so no
     // two walls carry the same wisps; 0: as it was.
-    // No straight line anywhere in it (the director, 5:21 AM MT Dec 4, of the pale box round him on 8.2): the wall thins to nothing at its foot as at
+    // No straight line anywhere in it (it read as a pale box round him on 8.2): the wall thins to nothing at its foot as at
     // its top, it thins to nothing where the lens sees it edge-on (`vFace`), and its grain is clouds, not upright streaks.
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -333,7 +333,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     return { stuff, walls }
   }
   // A STAMP'S PUFF (`flat`): dust lying low over the floor round the foot, thick at the foot and thinning to a ragged rim with no round line in it
-  // (the sheet critic, 7:11 and 7:23 AM MT Dec 4: a smooth ring read as a drawn ripple; a puff as pale as the floor did not read at all). It is the
+  // (a smooth ring reads as a drawn ripple and a puff as pale as the floor does not show). It is the
   // pale dust at the foot and a warm dark brown toward its rim, so it reads on a pale slab; `uGrain` throws dark grains out along rays on the landing's
   // first frames only.
   const flatStuff = new THREE.ShaderMaterial({
@@ -405,7 +405,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   rocks.add(shadow)
   // Ash adrift (bars 17 and 18, while he lies): a few small flecks that rise slowly and are carried one way, each born small, grown and gone again.
   // Where each fleck is comes from the seconds drifted alone; nothing is kept from frame to frame.
-  // Each fleck is a small card that faces the lens, soft at its rim and of no even shape (the sheet critic, 7:11 AM MT Dec 4: flat hexagons with hard
+  // Each fleck is a small card that faces the lens, soft at its rim and of no even shape (flat hexagons with hard
   // edges read as holes in the picture). Its size is a share of the picture's height, far as near; it is paler the nearer it drifts to the lens, and
   // some are lit orange by the fires. A fleck's card carries its size, its own shape and its thickness in the three scales of its place.
   const ashGeo = new THREE.PlaneGeometry(2, 2)
@@ -667,7 +667,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       setFilmFrame(s.lava)
       lava.object.visible = true
       try { lava.pose(light, by, ROOM_LAVA.boss, null, ROOM_LAVA.button) } finally { setFilmFrame(before) }
-      // The old lava's smoke columns (the director, 5:36 AM MT Dec 4: none on 54.3, they grow ragged from nothing to the old film's own size at the
+      // The old lava's smoke columns (none on 54.3, they grow ragged from nothing to the old film's own size at the
       // border): the old body sets how high they stand on every pose; the room takes its share of that height straight after, so they rise from the foot
       // with the old film's own ragged top. Nothing is kept: the next pose sets the height anew.
       const cols = lava.object.getObjectByName('arena-fire-smoke-columns') as THREE.Mesh | undefined
@@ -837,7 +837,7 @@ export const roomTime = (n: number): number => (n < 0 ? -1 : 0.66 * ramp(n, '5.2
 // What stands shoots up from 6.4 (EN-02): pillars and panes first, the corner guns last, all up by 7.1.
 export const roomRise = (n: number): number => 1.0 + 0.9 * ramp(n, '6.4', '7.1')
 
-// THE LEDGER'S ROWS OF THE ROOM (wreck helper's ledger v1 with the director's rulings of 1:42 AM and 1:59 AM, December 4: the swept beam of bar 13
+// THE LEDGER'S ROWS OF THE ROOM (the wreck's ledger: the swept beam of bar 13
 // cuts the left far inner pillar, the left far outer one falls to the first beam of 37.1): from its place on, the room no longer draws the thing.
 export const ROOM_FALLS: readonly { id: string; at: string; early?: number }[] = two<readonly { id: string; at: string; early?: number }[]>([
   { id: 'pillar.1', at: '13.3' },
@@ -851,7 +851,7 @@ export const ROOM_FALLS: readonly { id: string; at: string; early?: number }[] =
   { id: 'pillar.5', at: '52.4' },
   { id: 'pillar.7', at: '54.1' }
 ], [
-  // The cut of 53 bars (the fight director's count of 1:05 PM MT Dec 4 and planner B's rows of round one): each piece is spent once. `early`: frames
+  // The cut of 53 bars (the plan's count): each piece is spent once. `early`: frames
   // before its place on which the thing already stops standing (he is through the left glass about four frames before he lands on 21.1).
   { id: 'pillar.1', at: '14.4' },
   { id: 'pane.0', at: '21.1', early: 4 },
@@ -877,14 +877,14 @@ const from = (n: number, place: string | undefined, early = 0): boolean => place
 // A gun at rest looks to the middle of the room. 0 is along +x, growing clockwise on the page.
 const REST_AIM = ARENA.corners.map((c) => Math.atan2(PAGE.h / 2 - c.y, PAGE.w / 2 - c.x))
 
-// THE LAVA'S LIGHT OF THE FIRST FIXED FRAME (the director, 5:05 AM MT Dec 4: what gives film 12833 its warm brown haze that the scene's last frame
-// lacks). MEASURED by the arena helper on wiring's join adead8bf, 5:19 AM MT: on film 12833 the old lava lights the floor from below and from the seams
+// THE LAVA'S LIGHT OF THE FIRST FIXED FRAME (what gives film 12833 its warm brown haze that the scene's last frame
+// lacks). MEASURED on the join adead8bf: on film 12833 the old lava lights the floor from below and from the seams
 // (its soot, its bounce, its glow on the walls, five warm lamps of 1,400 to 18,000) and on film 12832 every one of those numbers was 0. The room calls
 // that same body (src/arena/lava, not changed) as an event: from `from`, behind the white of the last burst, it stands at the old film's frame CUE.GONE,
 // and from `runs` its clock walks the wreck helper's own line (CUE.GONE on 54.3 to CUE.WALK on `border`, straight between), so the cut to the fixed
 // frame finds lava, soot and lamps as it left them. Nothing at rest, nothing before `from`. `on`: false leaves it out. `smoke`: the old lava's smoke
 // columns stand from the first of these two cues and reach the old film's own size on the second; before the first there is none. `seed`, `boss` and `button` are
-// the old film's own at its frame CUE.WALK, MEASURED by the arena helper from the old film's view on film 12833: the button's box keeps the old lava's
+// the old film's own at its frame CUE.WALK, MEASURED from the old film's view on film 12833: the button's box keeps the old lava's
 // fire and smoke clear of the Submit button and its word, as on the fixed frame.
 export const ROOM_LAVA = {
   on: true, from: two('54.1', '52.1'), runs: two('54.3', '52.3'), border: two('56.1', '54.1'), smoke: [two('55.1', '53.1'), two('56.1', '54.1')], seed: 20261124, boss: { x: 829, y: 544 },
@@ -903,8 +903,8 @@ export const ROOM_FLOOR = { last: CUE.WALK, settles: [two('54.1', '52.1'), two('
 // The nine are THROWN on the hit of the first place of `settles`: most of the way in the first frames, then to rest by the second place. Nothing moves before the hit.
 const thrown = (k: number): number => 1 - (1 - k) * (1 - k) * (1 - k)
 // THE HEAVES. A slab is thrown up on the hit of `at` (whole within `throw` frames), hangs, drops from `falls` and lies at rest again on `down`: so nobody
-// who walks the floor later finds it moved. Only slabs on which neither he nor the machine stands at that time (the boss helper's table of its feet,
-// 2:53 AM MT Dec 4: at the power-up they stand on slabs 7, 0, 8 and 6), and only away from the line between lens and fighters.
+// who walks the floor later finds it moved. Only slabs on which neither he nor the machine stands at that time (the machine's table of its feet:
+// at the power-up they stand on slabs 7, 0, 8 and 6), and only away from the line between lens and fighters.
 // The blows that land on the floor in bars 17 to 21, by the cue sheet: 17.1 its foot comes down (its four feet are on slab 0); 18.3 a step and 18.4 a
 // second step (its forefeet are on slabs 8 and 6); 19.1 the last foot plants over him (slab 7); 21.1 the spear leg comes down on him (slab 7): dust, which
 // the sheet has thinning at 22.1. `dip`: pixels down on the hit. `back`: when the slab is level again. `gone`: when its dust is gone.
@@ -928,90 +928,90 @@ export const ROOM_DUST = {
   seam: { wide: 80, thick: 1 },
   // 21.1, the spear leg comes down on him: dust at the spear's point (the crater's middle), which the cue sheet has thinning at 22.1. It bursts out to
   // `reach` fast and then hangs; `wide` is how high it stands.
-  // THE CURE OF 8:02 AM MT Dec 4 (the director, on the sheet critic's find of a curtain of pale upright streaks over him on films 8847 to 8875): it
+  // THE CURE (of a curtain of pale upright streaks over him on films 8847 to 8875): it
   // stands half as high (`wide` 60, was 120), its grain is billows and not streaks, and only its half BEHIND its middle as the lens sees it is drawn,
   // so no part of it stands between the lens and him, who lies at its middle.
   puff: { at: { x: 275, y: 517 }, hit: two('21.1', '25.1'), gone: two('22.1', '26.1'), from: 24, reach: 190, wide: 60, thick: 0.9 },
-  // THE THREE STAMPS (the director's order 9, 6:30 AM MT Dec 4): each landing of the foot gets an answer from the ground.
-  // First drawn as a ring (refused by the sheet critic 7:11 AM: a drawn ripple), now a PUFF as the critic asked 7:11 and 7:23 AM: on from the landing's
+  // THE THREE STAMPS: each landing of the foot gets an answer from the ground.
+  // First drawn as a ring (it read as a drawn ripple), now a PUFF: on from the landing's
   // own frame, grown from `from` to `reach` pixels over `grows` frames with grains thrown out on those frames only, then creeping `creep` pixels on and
   // thinning to nothing by the next half beat. `hits`: the cue each foot lands on, the cue its puff is gone by, and where the foot lands on the page
-  // (MEASURED by the arena helper, 6:37 AM MT, from the machine's own aim on wiring's join 0811367c: if a foot moves, these move). `wide`: how high its
+  // (MEASURED from the machine's own aim on the join 0811367c: if a foot moves, these move). `wide`: how high its
   // low walls stand; `walls`: how far out the outermost wall stands as a share of the puff; `deep`: how far apart the walls stand as a share of that;
   // `lies`: how high over the floor the flat puff lies; `grit`: the dark of the grains; `warm`: the brown of its rim. `on`: false leaves the three out.
   stamps: {
     on: false, from: 110, reach: 300, grows: 3, creep: 40, wide: 50, thick: 1, deep: 0.22, walls: 0.62, lies: 10, grit: [0.2, 0.17, 0.15], warm: [0.3, 0.19, 0.1],
     hits: [{ at: '30.3', gone: '30.3+', x: 547, y: 571 }, { at: '30.3+', gone: '30.4', x: 534, y: 617 }, { at: '30.4', gone: '30.4+', x: 537, y: 648 }]
   },
-  // ASH ADRIFT WHILE HE LIES (order 9, point 2: bars 17 to 18, nothing moves in the picture for three seconds): from `from` until `until`, the two cuts
-  // of that lens, `count` flecks drift round `at` (where he lies, MEASURED by the arena helper from the hero cell on join 0811367c): born `reach` pixels
+  // ASH ADRIFT WHILE HE LIES (bars 17 to 18, nothing moves in the picture for three seconds): from `from` until `until`, the two cuts
+  // of that lens, `count` flecks drift round `at` (where he lies, MEASURED from the hero cell on join 0811367c): born `reach` pixels
   // from it and `high` over the floor, rising `rise` and carried `drift` pixels a second, swaying `sway`, each living `life` seconds, `size`: how wide
   // a fleck is as a share of the picture's height, its soft rim included (its body reads 3 to 7 pixels of the draft's 540); `colour`: its grey far from the lens, `near`: its paler grey near (both darker than the pale slab he lies on, or they are lost on it)
   //
   // the lens, `deep`: over how many pixels of depth round him the one turns into the other; `lit`: the orange of the `fires` share that the fires light. `on`: false leaves it out.
   ash: { on: false, from: two('17.1', '21.1'), until: two('18.3', '22.3'), at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 22, drift: [34, -10], sway: 10, life: 3.4, size: [0.012, 0.026], thick: 1, colour: [0.05, 0.05, 0.05], near: [0.16, 0.155, 0.15], lit: [0.95, 0.5, 0.16], fires: 0.3, deep: 220 }
 } as const
-// THE MACHINE COMES DOWN (the director's polish order 10, 7:58 AM MT Dec 4: the machine is not seen to die; the room: a heave and dust where it
-// lands, never over the word; and his trial 2 of 9:05 AM: the dust rises from the figure's foot on the strike, the dip only if the figure's belly
-// needs it, the heave behind its own switch, clear of his beam). The strike is the boss helper's: 53.3+, first whole frame film 12562 (STATED by it,
-// 8:06, 8:27 and 9:03 AM); its stand, about page (1792, 483), lies wholly on slab 3 (MEASURED by the arena helper with the old floor's own slabAt)
-// and does not move on the page as it falls (MEASURED by the boss helper). On `lands`, three things, each behind a switch of its own:
+// THE MACHINE COMES DOWN (the machine was not seen to die; the room gives a heave and dust where it
+// lands, never over the word; in trial 2 the dust rises from the figure's foot on the strike, the dip only if the figure's belly
+// needs it, the heave behind its own switch, clear of his beam). The strike is the machine's: 53.3+, first whole frame film 12562;
+// its stand, about page (1792, 483), lies wholly on slab 3 (MEASURED with the old floor's own slabAt)
+// and does not move on the page as it falls (MEASURED on the machine's side). On `lands`, three things, each behind a switch of its own:
 // `dust`: dust bursts from the foot out to `reach` pixels, standing `wide` high, `tone` times as pale as the room's other dust (in the camera's death
 // row it stands against the dusk sky), drawn only BEHIND the figure's middle as the lens sees it, so it can lie over neither the cap nor its word,
 // and is nothing by `gone`.
 // `dip`: the slab it lands on (`slab`) sinks `deep` pixels at once, holds until `held` and is back by `back`, in step with the floor's own settling
-// behind the white of the burst. OFF: with the boss helper's drop of 24 the belly rests on the floor (STATED by it, 9:07 AM).
-// `heave`: one slab is thrown up and lies again on its `down` (the director, 8:55 AM: away from the line between lens and fighters, clear of his
-// beam's way in from the left). Slab 2, picked for the death row's eye as ruled at 9:16 AM (the camera's profile, az -84, 20 degrees up, head
+// behind the white of the burst. OFF: with the machine's drop of 24 the belly rests on the floor (the machine's own number).
+// `heave`: one slab is thrown up and lies again on its `down` (away from the line between lens and fighters, clear of his
+// beam's way in from the left). Slab 2, picked for the death row's eye (the camera's profile, az -84, 20 degrees up, head
 // c14f5617): it lies beyond the stand from that lens; the beam's way (slabs 7, 0, 3) and the lens's side (slab 4) are left alone. Drawn once in
-// that eye by the arena helper, without the falling figure; a PICK, ruled by nobody yet.
-// `on`: false leaves all of it out. OFF until the director's word: it goes on only together with the boss helper's falling figure.
-// ONE PLACE OF THE CLOCK SETS ALL OF IT (the director, 10:12 AM MT Dec 4: the strike may move to 53.4 in a trial 3, a body that comes down about 180
+// that eye, without the falling figure; a PICK.
+// `on`: false leaves all of it out. OFF: it goes on only together with the boss helper's falling figure.
+// ONE PLACE OF THE CLOCK SETS ALL OF IT (the strike may move to 53.4 in a trial 3, a body that comes down about 180
 // units fast, seen from a low eye with the sky behind): `lands`. Everything else is counted in BEATS from it: the dust is at its full `reach` after
 // `grows` beats and is nothing after `lasts`, or by `gone` (the cut that ends the death's view) if that comes sooner; the dip holds `held` beats and is back after `back`; the heaved slab starts to fall after `hangs` beats
 // and lies again after `lies`. The dust's first frame is the clock's own at(`lands`), the nearest whole frame (53.3+: film 12562; 53.4: film 12576). The dust is thrown out low along the ground (`wide`: how high it stands) and far, a PICK made without a drawn frame
-// (the director's word: tested, not drawn, until the boss helper's numbers are in); it was 70 to 260 pixels out and 120 high for trial 2.
-// TRIAL 3's DUST (the director, 10:55 and 10:58 AM MT Dec 4, on the boss helper's count and the sheet critic's read of no dust at the strike): `round`: the
+// (tested, not drawn, until the machine's numbers are in); it was 70 to 260 pixels out and 120 high for trial 2.
+// TRIAL 3's DUST (trial 2 showed no dust at the strike): `round`: the
 // ring stands on ALL sides of the foot, its near half `near` times as high as its far half, so it lies low before the foot; it starts `from` pixels out, about
 // the hull's own half width in the death's view, is `first` of its way to `reach` after `quick` frames (the strike's own frame counts as the first of them) and
 // runs on from there; `deep`: how far apart its walls stand; `tone` 1.4 times as pale as the room's other dust, read against the floor by its own shade (darker at
-// its foot) and its pale top, the room not dimmed. `round` false: the far half alone, as trial 2 had it. MEASURED by the arena helper on scratch frames of the
+// its foot) and its pale top, the room not dimmed. `round` false: the far half alone, as trial 2 had it. MEASURED on scratch frames of the
 // boss helper's trial 3 (470a6a2d, TALL on) under the camera's 27f0b0a1, draft 960 by 540, pixels that differ by more than 3 levels with the dust on and off:
 // 3.2 percent of the frame on film 12576, 6.3 on 12580, 9.6 on 12588 (box x 234 to 718 on 12576). By eye, not measured: a pale ring behind and beside the hull.
 export const ROOM_HULL = {
   on: false, lands: two('53.4', '51.4'), at: { x: 1792, y: 483 },
-  // The mend of 11:16 AM MT (the sheet critic: faint on the strike's frame, the far side only, even strokes at the ring's two ends): `ahead`: the dust is
+  // A mend (it was faint on the strike's frame, on the far side only, with even strokes at the ring's two ends): `ahead`: the dust is
   // already that many frames into its burst on the strike's frame; `low`: its height there, as a share of its full height; `near` 1: the near half stands as
   // high as the far half; `edge` and `rag`: the walls seen edge-on are left out and the ring is broken into uneven wisps (the ring's stuff above).
   dust: { on: true, round: true, near: 1, edge: 0.25, rag: 1, quick: 4, ahead: 2, low: 0.7, first: 0.6, grows: 1.5, lasts: 2.5, gone: two('54.2', '52.2'), from: 150, reach: 400, wide: 100, deep: 30, thick: 3, tone: 1.4, side: 1 },
   dip: { on: false, slab: 3, deep: 18, held: 1.5, back: 2.5 },
   heave: { on: true, slab: 2, hangs: 0.5, lies: 1, throw: 8, pose: { lift: 14, tiltY: 0.03, tiltX: 0.03 } },
-  // THE THROWN ROCKS (the director, 10:58 and 11:08 AM MT Dec 4, on the sheet critic's read of trial 3: no slabs leave its foot): `count` of the power-up's
+  // THE THROWN ROCKS (in trial 3 no slabs left its foot): `count` of the power-up's
   // rocks, the same grey bodies, are thrown from the dust ring's rim (`dust.from` pixels out) on the strike's frame, each up to `late` frames after it, to
   // the hull's two sides and behind it: the half angle `open` round the way to `clear` (where he stands, with the lens on that side) is left free, so none
   // flies between the lens and the cap's word or the eye. Each flies `flies` beats (a least and a most), rises `high` pixels, comes down `out` pixels
   // further out and breaks up there over `breaks` frames as the power-up's do; one whose way ends off the page falls on past the floor's edge. All are
   // nothing by `gone`. They leave no hole: the floor at rest is not changed. `size`: their half sizes. The floor's nine slabs are not thrown.
-  // The mend of 11:20 AM MT (the sheet critic: they came three frames late, all small, all on the far side): `lead`: each is already that many frames on
+  // A mend (they came three frames late, all small, all on the far side): `lead`: each is already that many frames on
   // its way on the strike's frame and stands whole there, so the first are seen on the strike's frame itself, low at the foot; `start`: how far from the
   // foot they begin, clear of the first dust; `large`: that many of them, spread round, are of these larger sizes; `open` is narrower, so some fly to the
-  // near side, still clear of the cap's word and the eye in the boss helper's death view (RECKONED by the arena helper from one drawn still, not measured).
+  // near side, still clear of the cap's word and the eye in the boss helper's death view (RECKONED from one drawn still, not measured).
   rocks: { on: false, count: 18, lead: 2, late: 2, clear: { x: 515, y: 650 }, open: 1.1, start: 300, flies: [0.45, 0.65], high: [80, 200], out: [100, 300], size: [12, 40], large: { count: 3, size: [44, 56] }, breaks: 8, gone: two('54.1', '52.1') }
 } as const
 const BEAT = GRID.beatSeconds * GRID.fps
 
 // `falls` and `down`: a place of the clock, or (the hull's two alone) a count of beats after `at`.
-// A SLAB DRIVEN DOWN AND HELD TILTED (the cut of 53 bars only; the fight director, 12:45 PM MT Dec 4: the nine stay whole bodies). Something strikes the
+// A SLAB DRIVEN DOWN AND HELD TILTED (the cut of 53 bars only; no slab is split). Something strikes the
 // floor at a place: the slab under it sinks and tips toward the place, whole, stays so through the held picture and comes back. `deep`: how far the
 // place itself goes down, page pixels. `turn`: the share of that depth the tilt gives (1: the slab only turns about its middle, so its far edge kicks up,
 // the seesaw of 17.1; 0: it only sinks). `throw`: frames from the strike to the full dip (left out: 2, a blow; the bow of 48.3 takes a whole beat).
 // `holds`, `back`: the places it starts back from and is flat again by. `blow`: rocks and round dust at the place on the strike (ROOM_BLOW's numbers,
-// changed where the row says; a row of `deep` 0 moves no slab and is the blow alone). `on`: false leaves the one row out. Every number is a PICK by the arena helper, NOT DRAWN.
+// changed where the row says; a row of `deep` 0 moves no slab and is the blow alone). `on`: false leaves the one row out. Every number is a PICK, NOT DRAWN.
 export interface RoomDrive { name: string; on: boolean; at: string; x: number; y: number; deep: number; turn: number; throw?: number; holds: string; back: string; blow?: Omit<RoomBlow, 'at' | 'x' | 'y'> | false }
 export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
-  // Knock 1, the first slam (planner B's round one; its place ruled 1:28 PM, on the middle slab): the foot stands in the hole until it lifts on 10.4.
+  // Knock 1, the first slam (on the middle slab): the foot stands in the hole until it lifts on 10.4.
   { name: 'slam', on: true, at: '10.2+', x: 988, y: 608, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
-  // Knock 2, the three rockets, a beat apart (planner B's mend of 1:31 PM with the fight director's four rulings of 1:34 PM): the first drives him flat
+  // Knock 2, the three rockets, a beat apart: the first drives him flat
   // where he stands on 11.2, the second takes him there on 11.3 and knocks him along (rocks and dust only, `deep` 0), the third comes down on him at the
   // mark on 11.4 (the mark: the machine helper's measure). Both places lie on the middle slab and no old wound is spent: a small dip each, rocks, dust.
   // The light that dies there is the wreck helper's; the room puts no ring and no light on the floor.
@@ -1026,20 +1026,20 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'pin four', on: true, at: '14.2+', x: 617, y: 366, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   // Knock 4, the seesaw: the foot on the ring drives its end of the middle slab down; the far edge, toward (1319,710), kicks up 1.6 times as far.
   { name: 'seesaw', on: true, at: '17.1', x: 773, y: 460, deep: 20, turn: 1, holds: '17.3', back: '17.4', blow: { dust: { reach: 130 }, rocks: { count: 6 } } },
-  // The crater of 40.4+ (planner B's even fight): the wound is the wreck helper's; the room gives the dip, the rocks and the dust.
+  // The crater of 40.4+: the wound is the wreck helper's; the room gives the dip, the rocks and the dust.
   { name: 'crater', on: true, at: '40.4+', x: 1283, y: 771, deep: 18, turn: 0.5, holds: '41.1+', back: '41.3' },
-  // He comes down on 42.1 where he rose (planner A's mends 4 and 5 to issue 3): flat floor there (MEASURED by the wreck helper), so no slab moves and
+  // He comes down on 42.1 where he rose: flat floor there (MEASURED on the wreck's side), so no slab moves and
   // no rock is thrown: dust jumps in a ring round him and nothing lasts.
   { name: 'lands', on: true, at: '42.1', x: 275, y: 517, deep: 0, turn: 0, holds: '42.2', back: '42.3', blow: { rocks: false } },
-  // The middle slab bows under the machine from 48.3, is 20 down and tilted on 48.4 and gives on 48.4+ (the fight director, 1:15 PM): flat again by 49.1,
+  // The middle slab bows under the machine from 48.3, is 20 down and tilted on 48.4 and gives on 48.4+: flat again by 49.1,
   // which is already its lay on the walk. No blow: what flies there is the wreck helper's.
   { name: 'bow', on: true, at: '48.3', x: 829, y: 544, deep: 20, turn: 0.4, throw: 28, holds: '48.4+', back: '49.1', blow: false }
 ])
-// THE PIN'S LADDER (the cut of 53 bars only; the fight director, 1:38 PM MT Dec 4): he is held against pillar 1 by the beam from 13.1+ and the pillar
+// THE PIN'S LADDER (the cut of 53 bars only): he is held against pillar 1 by the beam from 13.1+ and the pillar
 // answers on every kick until it gives on 14.4. Dust at its foot is in the rows above; here is what the pillar itself does. `dust`: dust drops off its
 // top on 13.2+. `chips`: small rocks fly off its top on 13.4, with dust. `lean`: on 14.1 the whole pillar turns `degrees` about its foot within `throw`
 // frames, its top toward `toward` (where its top will lie, the wreck helper's measure), and stays so until it falls; 0 leaves it upright. `on`: false
-// leaves the ladder out. Every number is a PICK by the arena helper, NOT DRAWN.
+// leaves the ladder out. Every number is a PICK, NOT DRAWN.
 export const ROOM_PIN = {
   on: two(false, true), id: 'pillar.1',
   dust: { at: '13.2+', top: ARENA.pillar.high, drops: 150, from: 20, reach: 80, wide: 45, lasts: 1.5 },
@@ -1071,8 +1071,8 @@ export function roomDriven(x: number, y: number, deep: number, turn: number): { 
   return { slab, pose: { lift: -(deep - tilted), tiltX: k * dy, tiltY: k * dx } }
 }
 
-// The slab he stands on when both fire on 46.1 (his crater, where he fights from in bars 42 to 49 by planner A's mend 4): left out of the jump under the
-// cut of 53 bars (the fight director, 1:07 PM).
+// The slab he stands on when both fire on 46.1 (his crater, where he fights from in bars 42 to 49): left out of the jump under the
+// cut of 53 bars.
 const HIS_STAND = { x: 275, y: 517 } as const
 
 export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string | number; down: string | number; throw: number; pose: RoomSlab }[] = [
@@ -1084,8 +1084,8 @@ export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string | n
   ] : []),
   { slab: 1, at: two('23.3+', '27.3+'), falls: two('24.4+', '28.4+'), down: two('25.1', '29.1'), throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
   { slab: 5, at: two('23.3+', '27.3+'), falls: two('24.4+', '28.4+'), down: two('25.1', '29.1'), throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: 0.03 } },
-  // 15.1+ and 15.2 (a slab heaves, a second slab heaves): he is in the air over slab 3 and the machine's four feet are on slab 0 (MEASURED by the arena
-  // helper from the hero cell and the boss helper's places, 3:04 AM MT Dec 4), so the two slabs beside his are the ones that heave.
+  // 15.1+ and 15.2 (a slab heaves, a second slab heaves): he is in the air over slab 3 and the machine's four feet are on slab 0 (MEASURED
+  // from the hero cell and the machine's places), so the two slabs beside his are the ones that heave.
   // (The cut of 53 bars has neither: its knock 4 is the seesaw of 17.1, a row of ROOM_DRIVES.)
   ...two<{ slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[]>([
     { slab: 2, at: '15.1+', falls: '15.2+', down: '15.3', throw: 10, pose: { lift: 16, tiltY: 0.05, tiltX: -0.04 } },
@@ -1106,12 +1106,12 @@ export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string | n
   }),
   // THE DRIVEN SLABS of the cut of 53 bars (ROOM_DRIVES above).
   ...ROOM_DRIVES.filter((d) => d.on && d.deep > 0).map((d) => ({ ...roomDriven(d.x, d.y, d.deep, d.turn), at: d.at, falls: d.holds, down: d.back, throw: d.throw ?? 2 })),
-  // THE HITS OF BARS 17 TO 21 (the director, 2:59 AM MT Dec 4): the struck slab dips a few pixels on the hit and is back by the next half beat.
+  // THE HITS OF BARS 17 TO 21: the struck slab dips a few pixels on the hit and is back by the next half beat.
   ...ROOM_HITS.map((h) => ({ slab: h.slab, at: h.at, falls: h.at, down: h.back, throw: 2, pose: { lift: -h.dip } }))
 ]
-// DUST. `colour`: a warm pale cream, a PICK by eye. `ring`: the roar of 8.1 (the director, 3:03 AM MT Dec 4): from
+// DUST. `colour`: a warm pale cream, a PICK by eye. `ring`: the roar of 8.1: from
 // the frame after the hit a ring runs out over the floor from the machine's stand, is over him on `over` (he stands `him` pixels from that stand through bar
-// 8, MEASURED by the arena helper from the hero cell, 3:13 AM MT Dec 4), runs on past him, thins from `past` and is nothing by `gone`. `walls`, `deep`: how
+// 8, MEASURED from the hero cell), runs on past him, thins from `past` and is nothing by `gone`. `walls`, `deep`: how
 // many walls of dust stand one behind the other and how far apart, which gives the ring a body.
 // `wide`: how high the ring stands. `seam`: the puff along a struck slab's seams: how high it stands at the last (`wide`) and how thick it is at the first.
 export function roomDustAt(n: number): RoomDust | undefined {
@@ -1186,7 +1186,7 @@ export const ROOM_ROCKS = {
   count: [24, 20], ring: [95, 380], near: 170, open: 0.9, high: [50, 270], size: [6, 54], rise: 34, grey: [0.5, 0.52, 0.56]
 } as const
 const part = (i: number, salt: number): number => { const h = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return h - Math.floor(h) }
-// A BLOW ON THE FLOOR, as a body any list can ask for (the director, 1:05 PM MT Dec 4: the rocks and the round dust take a list of places). The dust
+// A BLOW ON THE FLOOR, as a body any list can ask for (the rocks and the round dust take a list of places). The dust
 // ring and the thrown rocks of the hull's fall (ROOM_HULL above) are these two bodies, asked with the hull's own numbers; a list of blows (RoomBlow)
 // asks them with the numbers of ROOM_BLOW, changed row by row where a row says so. `struck` and `gone` are FRAMES in the count of whoever asks, the same
 // count as the frame asked for: the bodies know no clock. Nothing before the strike and nothing from `gone`; nothing at rest is changed.
@@ -1236,8 +1236,8 @@ function roomHullRocksAt(n: number): RoomRock[] | undefined {
 // numbers given there stand in place of ROOM_BLOW's for this row alone. `clear`: the side the rocks leave free (where the lens or a fighter's face is).
 // `gone`: the frame by which rocks and dust are nothing; with none, the dust lasts its own `lasts` beats and the rocks ROOM_BLOW.gone beats.
 export interface RoomBlow { at: number; x: number; y: number; clear?: { x: number; y: number }; gone?: number; dust?: Partial<BlowDust> | false; rocks?: Partial<BlowRocks> | false }
-// The numbers of a blow that is not the hull's: a foot, a body. The hull's footprint is about 475 by 665 page units (MEASURED by the boss helper, 11:33
-// AM MT Dec 4) and its numbers stand in ROOM_HULL; these are for something about a quarter as wide. Each is a PICK by the arena helper, NOT YET DRAWN.
+// The numbers of a blow that is not the hull's: a foot, a body. The hull's footprint is about 475 by 665 page units (MEASURED on its
+// own cell) and its numbers stand in ROOM_HULL; these are for something about a quarter as wide. Each is a PICK, NOT YET DRAWN.
 export const ROOM_BLOW: { dust: BlowDust; rocks: BlowRocks; gone: number } = {
   dust: { round: true, near: 1, edge: 0.25, rag: 1, quick: 4, ahead: 2, low: 0.7, first: 0.6, grows: 1, lasts: 1.5, from: 45, reach: 170, wide: 55, deep: 14, thick: 3, tone: 1.4, side: 1 },
   rocks: { count: 9, lead: 2, late: 2, open: 1.1, start: 70, flies: [0.4, 0.6], high: [45, 130], out: [40, 170], size: [8, 26], large: { count: 2, size: [28, 38] }, breaks: 8 },
@@ -1335,8 +1335,8 @@ export function roomFades(at: At): number[] {
   return ROOM_IDS.map((id) => (ids.includes(id) ? 1 : 0))
 }
 
-// THE FORM PAGE AS THE FILM LEAVES IT: the draw list of the film's frame 7003, the frame before the scene's first (MEASURED by the arena helper on
-// December 4: read by script from the film's own frame, the page step4, 29 shapes; left out here are the Submit button's cap and its word, which are the
+// THE FORM PAGE AS THE FILM LEAVES IT: the draw list of the film's frame 7003, the frame before the scene's first (MEASURED:
+// read by script from the film's own frame, the page step4, 29 shapes; left out here are the Submit button's cap and its word, which are the
 // machine's from 5.1 on, and the three anchors of the old fight). The scene's page is bare, so the room lays these on it. They are the old page's own
 // shapes and are made real by the old page's own makers.
 const FORM_PAGE: readonly Shape[] = [
@@ -1382,16 +1382,16 @@ function formShapes(at: At, out: DrawList): void {
 // THE ROOM'S ONE LIGHT. In the old film the room's light went down with the storm by the old film's frame (src/arena/roomlight.ts); in the scene the old
 // clocks are unset, so the room says it here, with the old film's own numbers: how much of the light the dusk takes, and the cold tint of what is left.
 // It is the light of the whole picture, so every layer stands in the same dusk, as in the old film. The scene puts day back at the start of every frame.
-// `on`: false leaves the whole fight in daylight. `last`: the dusk of the first fixed frame (0.78, MEASURED by the arena helper on the old film's frame
+// `on`: false leaves the whole fight in daylight. `last`: the dusk of the first fixed frame (0.78, MEASURED on the old film's frame
 // 10070), which the room takes behind the white of the last burst, between the two places of `settles`. `floor`: true holds the whole fight at or above
 // that dusk; false lets the hush go as dark as the sky says.
 export const ROOM_LIGHT = { on: true, last: 0.78, floor: true, settles: [two('54.1', '52.1'), two('54.2', '52.2')] } as const
-// The sky helper's own tale of the storm, where his kit is laid: the room's dusk is the sky's dark. Without it, the same numbers as he states them.
+// The sky helper's own tale of the storm, where his kit is laid: the room's dusk is the sky's dark. Without it, the same numbers.
 const SKY = import.meta.glob<{ skyAt?: (n: number) => { dark: number; flash: number } }>('./sky.ts', { eager: true })
 export function roomDusk(n: number): { dusk: number; stroke: number } {
   const sky = SKY['./sky.ts']?.skyAt?.(n)
   const told = sky ? sky.dark : ramp(n, '6.1', '6.3') * (0.8 + 0.2 * ramp(n, '43.1', '44.1'))
-  // ONE FLOOR in the first pass (the director, 2:06 AM MT Dec 4): nothing in the fight is darker than the first fixed frame's dusk, the hush included.
+  // ONE FLOOR in the first pass: nothing in the fight is darker than the first fixed frame's dusk, the hush included.
   const dark = ROOM_LIGHT.floor ? Math.min(ROOM_LIGHT.last, told) : told
   return { dusk: dark + (ROOM_LIGHT.last - dark) * ramp(n, ROOM_LIGHT.settles[0], ROOM_LIGHT.settles[1]), stroke: sky?.flash ?? 0 }
 }
@@ -1415,12 +1415,12 @@ function roomLightSet(n: number): void {
 // is gone behind the white of the last burst (the first fixed frame has no such lamp). `on`: false hangs none. Each number is a PICK, not an approved look.
 export const ROOM_HIS_LIGHT = { on: true, lift: 190, power: 0.75, reach: 560, colour: [1, 0.97, 0.93] as [number, number, number], ends: [two('54.1', '52.1'), two('54.2', '52.2')] } as const
 const HEROES = import.meta.glob<Cell>(['../s*/hero.ts', '../n*/hero.ts'], { eager: true })
-// HIS SHADOW ON THE FLOOR, A TRIAL (the cut of 53 bars only; the fight director, 1:38 PM MT Dec 4): a dark soft disc on the floor under him and beside
+// HIS SHADOW ON THE FLOOR, A TRIAL (the cut of 53 bars only): a dark soft disc on the floor under him and beside
 // him while he falls in bar 19. No lamp. It takes his place and his height from the acting helper's cell on every frame: `wide` its reach when he
 // lies on the floor and `grows` more for every pixel he is up; `dark` its strength at its middle when he lies, halved when he is `thins` up; `aside`
 // how far its middle lies from the place under him (page pixels, so it shows beside him) and `drift` more for every pixel he is up; `soft` where its
 // rim begins to thin; `lies` its height over the slab. `spans`: the places of the music it lies between; `eases`: the frames it comes and goes in.
-// `on`: false leaves it out, and with it out the room's anchor is as it was. Every number is a PICK by the arena helper, NOT DRAWN.
+// `on`: false leaves it out, and with it out the room's anchor is as it was. Every number is a PICK, NOT DRAWN.
 export const ROOM_SHADOW = {
   on: two(false, true), spans: [['19.1', '20.1']] as readonly (readonly [string, string])[], eases: 4,
   wide: 46, grows: 0.3, dark: 0.42, thins: 170, aside: [8, 12] as readonly [number, number], drift: [0.1, 0.22] as readonly [number, number], soft: 0.35, lies: 1.5
