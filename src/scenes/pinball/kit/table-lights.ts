@@ -48,7 +48,9 @@ export const LIGHT = {
   room: { dark: 0.2, lit: 0.05 },
   // The dark at the cup: a low cool light with no body over the plunger cup while the table is dark, so the cup he sits in is found.
   apron: { dark: 0.07 },
-  cup: { power: 1.2, reach: 3.5, lift: 1.6, colour: [0.55, 0.66, 0.9] as RGB },
+  // `tie`: on `lampPlate` the cup's light is thrown up with the plate's own, on the same frame and with the same burst, so he and the plate are tied
+  // by light across the frame (T58 A 3).
+  cup: { power: 1.2, reach: 3.5, lift: 1.6, colour: [0.55, 0.66, 0.9] as RGB, tie: 1.4 },
   // A bank waking: it comes up over `rise` frames and throws a burst that dies over `burst` frames.
   wake: { rise: 5, burst: 14, flash: 0.55 },
   // The Office in the storm: each frame its lamps stand between `low` and 1; one frame in `dip` they fall to `deep`. After the storm they are left at `left`.
@@ -57,8 +59,10 @@ export const LIGHT = {
   // after the last burst does not burst (the thunder's own rule), so the rattle is flashes with dark between and he stays the brightest thing.
   cups: { fall: 6, gap: 10, calm: 0.4, storm: 0.75 },
   // The firehouse's bay while it holds him: its red stands at `held` from the leaf's landing and is thrown up on each thump (the first at `first` of
-  // the last) and on the kick, dying over `fall` frames. The light stands `in` balls inside the mouth and `low` balls over the floor.
-  house: { held: 0.45, fall: 9, power: 3.2, reach: 2.2, in: 0.45, low: 0.2, first: 0.7 },
+  // the last) and on the kick, dying over `fall` frames. The light stands `in` balls inside the mouth and `low` balls over the floor. `lamps`: how
+  // much of it the old table's own red lamps take (the beacon, the lamp before the mouth): none, for that lamp stands before the house's face and
+  // paints the stone beside the mouth (T59 d); they keep their look at rest.
+  house: { held: 0.45, fall: 9, power: 4.2, reach: 1.45, in: 0.45, low: 0.2, first: 0.7, lamps: 0 },
   // The drain's chase: a step every `step` seconds of the take's own clock, three steps inward (outer lamps, inner lamps, the plate); the lamps that are not lit stand at `rest`.
   chase: { step: 0.1, rest: 0.22 },
   // The plate Unemployment Office: its light, and the flash at each plunk dying over `fall` frames.
@@ -75,24 +79,30 @@ export const LIGHT = {
   // slab under HQ's top; `behind`: how far behind the front glass the light stands, inside the room; `flash`: the spike on the frame a floor lights.
   // `steps`: the pay's own count (the coins' builder, 3:38 AM): step 0 the doorway on `windowFirst`, steps 1 to `floors` the tower's floors, the
   // last step the roof on `windowsRoof`, evenly between. `pane`: the glow behind a lit floor's glass (its level, the pixels it stands inside the
-  // tower's sides and front, the pixels its top stays under the next floor).
-  windows: { floors: 4, steps: 5, power: 1.8, reach: 1.9, first: 2.15, under: 0.0625, behind: 0.2, flash: 1.5, fall: 8, pane: 0.5, side: 9, front: 7, slab: 5, roof: 1.2 },
+  // tower's sides and front, the pixels its top stays under the next floor); the glow is by light only, `foot` of its level at the floor's foot and
+  // `head` at its top, so a room reads behind the glass (T55 c). `roof`: how far the roof's burst on `windowsRoof` throws every lit floor up, dying
+  // over `burst` frames: the largest light of the pay-out (T55 b).
+  windows: { floors: 4, steps: 5, power: 1.8, reach: 1.9, first: 2.15, under: 0.0625, behind: 0.2, flash: 0.9, fall: 8, pane: 0.34, foot: 0.22, head: 1.25, side: 9, front: 7, slab: 5, roof: 3.4, burst: 14 },
   // A board's burst also throws light onto the NEXT board's near edge while it lives (the director, 3:28 AM), so a view looking ahead of him sees
   // the light coming: `in` balls into that board, `lift` over its floor.
   spill: { power: 3, reach: 6, in: 1.4, lift: 1.3 },
-  // The jackpot: every lamp strobes, one round every `period` frames (3 a second), each board a third of a round after the one above, never under `low`.
-  jackpot: { period: 20, low: 0.3, flash: 0.5 },
+  // The jackpot: every lamp strobes, one round every `period` frames (3 a second), each board a third of a round after the one above. The strobe
+  // only ADDS: no lamp and no light goes under its lit level in it (`low` 1; T55 a: the table does not blink darker).
+  jackpot: { period: 20, low: 1, flash: 0.5 },
   // The flipper lit at a click: from `before` frames before the click to `after` frames after it.
   // `glow`: the flipper's own top going light on the click's frame and dying over `click` frames (the director, 3:28 AM); `top`: the pixels the
   // bat's moulded top stands over its floor.
   flipper: { before: 12, after: 12, power: 4, lit: 2.6, reach: 1.8, lift: 0.9, colour: [1, 0.93, 0.8] as RGB, glow: 0.85, click: 6, inset: 0.78, top: 63 },
   // A blow read by what it leaves behind: the thing he struck stays lit for `frames` frames after he has gone (T34, point 3).
   // `sign`: a slingshot struck has its own plate going light for the blow's frames (T48, point 1); `plate`: the pixels the plate's top stands over
-  // the floor; `near`: the balls from the blow within which a slingshot counts as the thing struck.
-  blow: { frames: 12, power: 4.5, reach: 2, lift: 0.6, sign: 0.8, plate: 50, near: 2.2 }
+  // the floor; `near`: the balls from the blow within which a slingshot counts as the thing struck; `on`: the reach of a light that stands on a
+  // struck thing he is not at, kept short so it lights the thing and not the house beside it.
+  blow: { frames: 12, power: 4.5, reach: 2, lift: 0.6, sign: 0.8, plate: 50, near: 2.2, on: 1.1 }
 }
 // The blows that stay lit behind him, in the order of his line.
-export const BLOWS_LIT = ['slingCrack', 'slingHazard', 'wallTop', 'loansBlow'] as const
+/** The thing a blow is struck on, where it is not the thing he stands at on the blow's frame. */
+const BLOW_ON: Record<string, string> = { loansBlow: 'street.bank.drop.3' }
+export const BLOWS_LIT = ['slingCrack', 'slingHazard', 'wallTop', 'loansBlow', 'slingWire'] as const
 
 // ───────────────────────────── small tools ─────────────────────────────
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v))
@@ -180,7 +190,7 @@ const doorLampAt = (n: number): Lamp1 => {
 }
 const hqGoldAt = (n: number): number => {
   // The gold floods from the blow and bursts at the roof on `windowsRoof` (T44).
-  if (n >= f('hqStrike')) return 1 + LIGHT.gold.flood * ease((n - f('hqStrike')) / 12) + LIGHT.gold.roof * fall(n, f('windowsRoof'), 14)
+  if (n >= f('hqStrike')) return 1 + LIGHT.gold.flood * ease((n - f('hqStrike')) / 12) + LIGHT.gold.roof * fall(n, f('windowsRoof'), LIGHT.windows.burst)
   if (n >= f('lampsOut')) return n >= f('burstCorporate') ? 1 : 0
   return ease((n - f('lampCorporate') + 1) / LIGHT.wake.rise)
 }
@@ -329,7 +339,7 @@ function apronShade(out: DrawList, dark: number): void {
 function cupLight(out: DrawList, n: number, dark: number): void {
   if (dark <= 0 || n >= f('lampCorporate') + LIGHT.wake.rise) return
   const c = ballAt(f('cupCatch'))
-  light(out, 'cup', c.x - 0.4, c.y - 0.5, px(c.z + LIGHT.cup.lift), LIGHT.cup.power * dark, LIGHT.cup.colour, LIGHT.cup.reach)
+  light(out, 'cup', c.x - 0.4, c.y - 0.5, px(c.z + LIGHT.cup.lift), LIGHT.cup.power * dark * (1 + LIGHT.cup.tie * fall(n, f('lampPlate'), LIGHT.wake.burst)), LIGHT.cup.colour, LIGHT.cup.reach)
 }
 function plateLight(out: DrawList, level: number): void {
   light(out, 'plate', PLATE.x, PLATE.y, top(out, 'drain.plate', px(floorZ(2)) + 24) + px(LIGHT.plate.lift), LIGHT.plate.power * level, STREET_SODIUM, LIGHT.plate.reach)
@@ -356,11 +366,11 @@ export const floorPlaces = (): { x: number; y: number; z: number }[] => {
 // of it exists at rest). Both spike on the floor's frame and again when the roof bursts. The old lights file is untouched.
 function windowLights(out: DrawList, n: number): void {
   const w = LIGHT.windows, frames = floorFrames(), high = ((HQ.h - w.under - w.first) / w.floors) * BALL
-  const colour = mix(CORPORATE_WINDOW, CORPORATE_GOLD, 0.6)
+  const colour = mix(CORPORATE_WINDOW, CORPORATE_GOLD, 0.75)
   floorPlaces().forEach((p, i) => {
     const t = frames[i]!
     if (n < t) return
-    const level = 1 + w.flash * fall(n, t, w.fall) + w.roof * fall(n, f('windowsRoof'), 14)
+    const level = 1 + w.flash * fall(n, t, w.fall) + w.roof * fall(n, f('windowsRoof'), w.burst)
     light(out, `window.${i + 1}`, p.x, p.y - w.behind, p.z, w.power * level, colour, w.reach)
     put(out, { id: `${PART}.pane.${i + 1}`, part: PART, kind: 'box', x: px(HQ.box[0]), y: px(HQ.box[1]), w: px(HQ.box[2]), h: px(HQ.box[3]), z0: p.z - high / 2, z1: p.z + high / 2 - w.slab, tone: 'light', v: [w.pane * level, colour[0], colour[1], colour[2]] })
   })
@@ -391,12 +401,16 @@ function flipperLight(out: DrawList, level: number, n = -Infinity): void {
 }
 // A blow left lit: a light where he was on the blow's own frame (the path's place, so it is on the thing he struck), dying over the frames after.
 function blowLights(out: DrawList, n: number): void {
-  BLOWS_LIT.forEach((name, i) => {
-    const t = f(name)
+  // Each name, and the numbered names after it where the take gives a blow more than once (`slingWire.2`).
+  const blows = BLOWS_LIT.flatMap((name) => [...(has(name) ? [at(name)] : []), ...many(name)].map((t) => ({ name, t })))
+  blows.forEach(({ name, t }, i) => {
     if (n < t || n >= t + LIGHT.blow.frames) return
-    const b = ballAt(t)
+    let b: { x: number; y: number; z: number; st?: string } = ballAt(t)
     // The path does not reach this blow yet: no place to light.
     if (b.st === 'end') return
+    // A blow struck on a thing he is not at (Student Loans falls on the kick's frame, T40): the light stands on the thing, not on him.
+    const thing = table.targets.find((x) => x.id === BLOW_ON[name])
+    if (thing) b = { x: thing.box[0] + thing.box[2] / 2 + 0.3 * thing.n[0], y: thing.box[1] + thing.box[3] / 2 + 0.3 * thing.n[1], z: floorZ(thing.tier) }
     const lit = 0.4 + 0.6 * fall(n, t, LIGHT.blow.frames)
     let sling: (typeof table.slings)[number] | undefined, best = LIGHT.blow.near
     if (name.startsWith('sling')) for (const s of table.slings) {
@@ -411,7 +425,7 @@ function blowLights(out: DrawList, n: number): void {
       const corners = [0, 1, 2].flatMap((k) => [xs[k]! - (x + w / 2), -(ys[k]! - (y + h / 2))])
       put(out, { id: `${PART}.glow.blow.${i + 1}`, part: PART, kind: 'box', x, y, w, h, z0: z, z1: z + 1, tone: 'light', v: [LIGHT.blow.sign * lit, c[0], c[1], c[2], ...corners] })
     }
-    light(out, `blow.${i + 1}`, b.x, b.y, px(b.z + LIGHT.blow.lift), LIGHT.blow.power * (0.4 + 0.6 * fall(n, t, LIGHT.blow.frames)), STREET_SODIUM, LIGHT.blow.reach)
+    light(out, `blow.${i + 1}`, b.x, b.y, px(b.z + LIGHT.blow.lift), LIGHT.blow.power * (0.4 + 0.6 * fall(n, t, LIGHT.blow.frames)), STREET_SODIUM, thing ? LIGHT.blow.on : LIGHT.blow.reach)
   })
 }
 // The chase's lamps: the lit step at the board's level, the others at rest. Call after the lamps have their board's level.
@@ -432,7 +446,7 @@ export function all(out: DrawList, n: number): void {
   const share = (most > 0 ? l.banks.map((b) => b / most) : NONE) as Triple
   bank(out, l.dark > 0 ? share : l.banks, l.flash)
   if (l.dark > 0) fx.dark(out, { level: l.dark, keep: ANCHORS })
-  general(out, l.banks, l.flash, l.houseRed * (most > 0 ? 1 : 0), l.room)
+  general(out, l.banks, l.flash, l.houseRed * LIGHT.house.lamps * (most > 0 ? 1 : 0), l.room)
   chaseLamps(out, l.chase)
   cupLight(out, n, l.dark)
   apronShade(out, l.dark)
@@ -478,7 +492,7 @@ export function storm(out: DrawList, n: number): void { scale(out, [1, stormAt(n
 export function houseFlash(out: DrawList, n: number): void {
   const r = houseRedAt(n)
   if (r <= 0) return
-  scale(out, ONE, NONE, r)
+  scale(out, ONE, NONE, r * LIGHT.house.lamps)
   houseLight(out, r)
 }
 /** THE DRAIN'S LAMPS CHASING INWARD, from `loansBlow` to `click1`, on the take's slowed clock. */
@@ -527,10 +541,18 @@ const isGlow = (s: Shape): boolean => s.id.startsWith(`${PART}.glow.`)
 // its foot. Light is added to what is behind; the glass and its bars stay in front of it.
 function pane(s: Shape): THREE.Object3D {
   const w = LIGHT.windows, high = s.z1 - s.z0
-  const glow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  const glow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, vertexColors: true })
   const o = new THREE.Group()
   const sheet = (wide: number, x: number, y: number, turn: number): void => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), glow)
+    // Darker at the foot, brighter at the top: by light only.
+    const g = new THREE.PlaneGeometry(wide, high, 1, 6)
+    const at = g.getAttribute('position'), shade = new Float32Array(at.count * 3)
+    for (let i = 0; i < at.count; i++) {
+      const up = at.getY(i) / high + 0.5, v = w.foot + (w.head - w.foot) * up ** 1.4
+      shade[3 * i] = v; shade[3 * i + 1] = v; shade[3 * i + 2] = v
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(shade, 3))
+    const m = new THREE.Mesh(g, glow)
     m.rotation.set(Math.PI / 2, turn, 0)
     m.position.set(x, y, high / 2)
     o.add(m)
