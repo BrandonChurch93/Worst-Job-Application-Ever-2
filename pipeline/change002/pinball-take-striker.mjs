@@ -1,6 +1,6 @@
-// THE HIGH STRIKER (unit 2 of the Street's beating): from the stand on the right Street flipper, where the take's second click would catch him, that one
-// flipper bats him up the Street, round after round, to a mark that stands higher each time, and each mark sends him back down onto the flipper, onto the
-// very place he was batted from: his landing is the next bat. The last return lands him there for the take's own double click, which stands as it was.
+// THE HIGH STRIKER (unit 2 of the Street's beating): from the stand on the right Street flipper, where the take's second click would catch him, a
+// flipper bats him up the Street, round after round, to a mark that stands higher each time, and he comes back down onto a flipper, either one of the
+// Street's two: his landing is the next bat. The last round brings him home to the stand for the take's own double click, which stands as it was.
 // This file is called by the take's tool with the stand; behind the word highStriker of its own plan (take-plan-striker.json), which is off: without the
 // word it returns nothing, lays nothing, and every take is as it was. TAKE_STRIKER=1 in the environment turns the word on for a trial.
 // Every blow is named so that a sound can answer it. The bats stand batStand frames; a mark stands the frames its round gives it. A round's two ways
