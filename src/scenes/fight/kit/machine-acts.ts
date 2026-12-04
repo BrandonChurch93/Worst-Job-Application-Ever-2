@@ -96,7 +96,7 @@ export interface Stance {
   hidden?: boolean
   gone?: number
   after?: number
-  lift?: number
+  cap?: { x: number; y: number; z: number }
   blast?: { x: number; y: number }
 }
 
@@ -231,6 +231,20 @@ const carriageOf = (m: Machine): THREE.Object3D | null => {
   return carriages.get(m) ?? null
 }
 
+// The bare button alone is carried off its seat by a way in page pixels (x, y) and pixels over the floor (z): what is left of the body stays where it fell.
+const CAP = 'boss-button'
+const SEAT = new THREE.Vector3(), GONE_TO = new THREE.Vector3(), BACK_IN = new THREE.Matrix4()
+const carry = (m: Machine, by: { x: number; y: number; z: number }): void => {
+  const cap = m.look.object.getObjectByName(CAP), body = cap?.parent, room = m.group.parent
+  if (!cap || !body) return
+  body.updateWorldMatrix(true, false)
+  BACK_IN.copy(body.matrixWorld).invert()
+  SEAT.set(0, 0, 0)
+  GONE_TO.set(by.x, -by.y, by.z)
+  if (room) { SEAT.applyMatrix4(room.matrixWorld); GONE_TO.applyMatrix4(room.matrixWorld) }
+  cap.position.add(GONE_TO.applyMatrix4(BACK_IN).sub(SEAT.applyMatrix4(BACK_IN)))
+}
+
 // With Thursday's long fight on, the old body adds that fight's own answers (a place, a turn, feet) to every old frame past the old round two. A borrowed
 // frame is posed with that fight's clock held before the fight, so the old move plays plain on the stand of the table, and the clock is put back.
 const BEFORE_FIGHT = (): number => 0
@@ -279,7 +293,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     m.states.set({ ...CALM, ...s.states })
     if (n >= at('33.1')) m.states.turret.shut()
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
-    if (s.lift) m.group.position.z += s.lift
+    if (s.cap) carry(m, s.cap)
   } finally {
     setFilmFrame(was)
   }
