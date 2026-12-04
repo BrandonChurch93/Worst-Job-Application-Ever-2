@@ -170,11 +170,13 @@ export const FLIGHT = {
   // where he is in the frame on the first frame (0 to 1 across, 0 to 1 down)
   from: [0.93, 0.78] as [number, number],
   // the least he crosses, of the frame's width (T29, point 3; T36, point 1: half the width wins)
-  cross: 0.52,
+  cross: 0.5,
   // the nearest the lens comes to him at the flight's end, in balls (the ball then about a third of the frame's height)
   nearest: 3.9,
+  // and the farthest it stays from him there (the ball then a sixth)
+  farthest: 7.8,
   // on the last frame he is this far under the place where the door view takes him up, so he is still going up the screen over the cut (T36, point 2)
-  under: 0.06
+  under: 0.03
 }
 export const flight = (take: Take, n: number): View => {
   const c = evened(take, n, 2)
@@ -190,7 +192,7 @@ export const flight = (take: Take, n: number): View => {
   // Where the door view takes him up on the cut, and how large (read from the take and pin_lens's door view; no memory).
   const next = seen(carpetGold(take, b), ball(take, b))
   // The lens closes on him to the size the door view takes him up at (T36, point 2: about the same size over the cut).
-  const lastFar = Math.min(FLIGHT.last.far, Math.max(FLIGHT.nearest, farFor(next.ball, FLIGHT.last.fov)))
+  const lastFar = Math.min(FLIGHT.farthest, Math.max(FLIGHT.nearest, farFor(next.ball, FLIGHT.last.fov)))
   const far = mix(FLIGHT.first.far, lastFar, k)
   const fov = mix(FLIGHT.first.fov, FLIGHT.last.fov, k)
   const flat = add(mul(h, -Math.cos(round)), mul(left, Math.sin(round)))
@@ -209,12 +211,13 @@ export const flight = (take: Take, n: number): View => {
 // so the door stays ahead of him and above over the cut (T36 b, point 2), and turns back to its own framing by the blow. HOW FAR it opens turned is
 // read from where he is on the view's first frame: it is turned so that HE opens at `he` across the frame (T36 b: about 0.45), the door then about 0.35
 // across where he lands in front of it; the door is never further left than `least` nor right of `most`. A sum over the take's names; no memory.
-export const DOORCALL = { door: 0.35, he: 0.45, least: 0.15, most: 0.45 }
+export const DOORCALL = { door: 0.35, he: 0.45, least: 0.12, most: 0.45 }
 const doorCall = (take: Take, turned: number) => ({ open: at(take, 'carpet'), strike: at(take, 'hqStrike'), thrown: at(take, 'jackpot'), end: at(take, 'jackpot'), out: false, turned })
 export const carpetGold = (take: Take, n: number): View => {
   const open = at(take, 'carpet')
-  const x = seen(doorPress(take, open, doorCall(take, DOORCALL.door)), ball(take, open)).x
-  const turned = Math.min(DOORCALL.most, Math.max(DOORCALL.least, DOORCALL.door - (x - DOORCALL.he)))
+  const here = ball(take, open)
+  let turned = DOORCALL.door
+  for (let i = 0; i < 3; i++) turned = Math.min(DOORCALL.most, Math.max(DOORCALL.least, turned - (seen(doorPress(take, open, doorCall(take, turned)), here).x - DOORCALL.he)))
   return doorPress(take, n, doorCall(take, turned))
 }
 
@@ -256,8 +259,15 @@ export const jackpotWide = (take: Take, n: number): View => {
 // the old page holds him on its first frame), so the tube's walls stream past him up the screen and he is cut to the pipe's mouth on that motion.
 const TUBE = { lead: 4.2, up: 3.4, fov: 40, sx: 0.49, sy: 0.58, open: 4 }
 export const tubeRide = (take: Take, n: number): View => {
-  const c = evened(take, n, 2)
-  const h = heading(take, n)
+  // His place and his way are read inside the shot only: before it he is in HQ, far off.
+  const a = at(take, 'tube')
+  const b = at(take, 'out') - 1
+  const inShot = (m: number): V3 => ball(take, Math.min(b, Math.max(a, m)))
+  let c: V3 = [0, 0, 0]
+  for (let i = -2; i <= 2; i++) c = add(c, inShot(n + i))
+  c = mul(c, 1 / 5)
+  const d = sub(inShot(n + 6), inShot(n - 6))
+  const h: V3 = Math.hypot(d[0], d[1]) > 1e-6 ? unit([d[0], d[1], 0]) : [0, 1, 0]
   const eye = add(add(c, mul(h, TUBE.lead)), [0, 0, TUBE.up])
   return { eye, at: aim(eye, c, TUBE.sx, TUBE.sy, TUBE.fov), fov: TUBE.fov, sharp: c, open: TUBE.open }
 }
