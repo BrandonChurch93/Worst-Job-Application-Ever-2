@@ -13,6 +13,9 @@ trap back EXIT
 python3 -I $d/patch.py $lay || exit 1
 node pipeline/change002/zz-back-take.mjs ${lay}back $win > $d/gen.log 2>&1 || { tail -5 $d/gen.log | cut -c1-900; exit 1; }
 cp src/scenes/pinball/take-${lay}back-$win.json $d/take.json
+# the proof: the patched tool with the plan as it stands, no way back in it, against the take as the head holds it
+git show $h:src/scenes/pinball/take-$lay-$win.json > $d/base.json
+node pipeline/change002/zz-back-take.mjs $lay $win > $d/gen0.log 2>&1 && echo "without the way back: $(md5sum < src/scenes/pinball/take-$lay-$win.json | cut -c1-32) the head's: $(md5sum < $d/base.json | cut -c1-32) $(cmp -s src/scenes/pinball/take-$lay-$win.json $d/base.json && echo SAME || echo DIFFERENT)"
 cp src/scenes/pinball/take-plan-${lay}back.json $d/plan.json
 md5sum $d/take.json
 grep "BACK TO START" $d/gen.log | cut -c1-1500
