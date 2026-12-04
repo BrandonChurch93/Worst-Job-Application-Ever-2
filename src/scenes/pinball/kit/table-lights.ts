@@ -55,6 +55,12 @@ export const LIGHT = {
   // `tie`: on `lampPlate` the cup's light is thrown up with the plate's own, on the same frame and with the same burst, so he and the plate are tied
   // by light across the frame (T58 A 3).
   cup: { power: 1.2, reach: 3.5, lift: 1.6, colour: [0.55, 0.66, 0.9] as RGB, tie: 1.4 },
+  // THE DARK HOLD IS DARK, NOT BLACK (T102 d, T114 b): from `lampsOut` until the Street bursts on, three low cool lights with no body, one over
+  // the middle of each board, `lift` balls up and reaching `reach` balls: the Street's stands `down` balls below the board's head, over the two
+  // flippers and the drain's mouth (`street`), the two boards above it get `upper` from `mid` balls below theirs. They come and go with the dark
+  // itself (as the lamps die and as the Street bursts), throw no shadow and show no lamp. Through the same frames he keeps the level of the lit
+  // rooms (`room.lit`), so his white arrow does not sink as the lamps go out.
+  hold: { street: 16, upper: 6, lift: 5, reach: 16, down: 7.75, mid: 5.6, colour: [0.55, 0.66, 0.9] as RGB },
   // A bank waking: it comes up over `rise` frames and throws a burst that dies over `burst` frames.
   // THE WAKING IS A WAVE UP THE TABLE, LAMP BY LAMP (T88 B 2, T91 B): it starts where he lands (`lampPlate`, else `cupCatch`) and each board's
   // lamps come on one after another from the board's foot to its head, the last of them on the board's own name (`lampStreet`, `lampOffice`,
@@ -486,6 +492,11 @@ function cupLight(out: DrawList, n: number, dark: number): void {
   const c = ballAt(f('cupCatch'))
   light(out, 'cup', c.x - 0.4, c.y - 0.5, px(c.z + LIGHT.cup.lift), LIGHT.cup.power * dark * (1 + LIGHT.cup.tie * LIGHT.wake.plate * fall(n, f('lampPlate'), LIGHT.wake.burst)), LIGHT.cup.colour, LIGHT.cup.reach)
 }
+function holdLight(out: DrawList, n: number, dark: number): void {
+  if (dark <= 0 || n < f('lampsOut')) return
+  const h = LIGHT.hold
+  TIERS.forEach((t, k) => light(out, `hold.${t}`, PLATE.x, TIER_Y[k]! + (k === 2 ? h.down : h.mid), px(floorZ(k) + h.lift), (k === 2 ? h.street : h.upper) * dark, h.colour, h.reach))
+}
 function tubeLight(out: DrawList, n: number, dark: number): void {
   const t = LIGHT.tube, end = f('cupCatch')
   if (dark <= 0 || n < 0 || !(n < end + t.fall)) return
@@ -659,10 +670,11 @@ export function all(out: DrawList, n: number): void {
   bank(out, l.dark > 0 ? share : l.banks, l.flash)
   if (l.dark > 0) fx.dark(out, { level: l.dark, keep: ANCHORS })
   if (was) wakeLamps(out, n, was, l.flash)
-  general(out, l.banks, l.flash, l.houseRed * LIGHT.house.lamps * (most > 0 ? 1 : 0), l.room, n >= f('hqStrike') ? HIS_ROOM : l.room)
+  general(out, l.banks, l.flash, l.houseRed * LIGHT.house.lamps * (most > 0 ? 1 : 0), l.room, n >= f('hqStrike') ? HIS_ROOM : n >= f('lampsOut') ? Math.min(l.room, LIGHT.room.lit) : l.room)
   chaseLamps(out, l.chase)
   cupLight(out, n, l.dark)
   tubeLight(out, n, l.dark)
+  holdLight(out, n, l.dark)
   flightLight(out, n)
   // The apron: in shade through the opening (never the brightest and largest thing there: span 1's builder, 5:11 AM; T88 B 3), dark in the dark.
   apronShade(out, apronAt(n, l.banks, l.dark))
