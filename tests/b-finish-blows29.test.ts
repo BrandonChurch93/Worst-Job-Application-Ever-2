@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BLOW_ID, PART, SEEN_SMALL, STRIKE } from '../src/scenes/fight/kit/beams'
-import { BLAST, EVEN, EVEN_ID, KNOCK, ROWS, SHOES, lightsOfEven, type Clock, type Who } from '../src/scenes/fight/kit/blows29'
+import { BLAST, EVEN, EVEN_ID, EYE, KNOCK, ROWS, SHOES, lightsOfEven, type Clock, type Who } from '../src/scenes/fight/kit/blows29'
 
 // A clock that counts as the 53-bar clock counts (a bar of 114.3 frames from bar 5, a beat of a quarter of it, '+' half a beat on); the
 // cell that calls the function hands in the true one.
@@ -180,6 +180,30 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(shoes(a)![SPARKS + 6]).toBeCloseTo(0, 6)
     expect(shoes(a + SHOES.frames)).toBeUndefined()
     expect(shoes(a + 3, { shoes: { x: 500, y: 690, z: 30 } })).toBeUndefined()
+  })
+  it('throws sparks from its eye on each frame it gutters, at the eye of that frame, sparks alone, and none where no frame is handed in', () => {
+    const a = at('30.2+') + 15
+    const gutters = [{ frame: a, x: 905, y: 540, z: 230 }, { frame: a + 4, x: 909, y: 541, z: 228 }, { frame: a + 8, x: 911, y: 540, z: 231 }]
+    const eyes = (n: number, who: Who = { gutters }): { id: string; v: number[] }[] => all(n, who).filter((s) => s.id.startsWith(EVEN_ID.eye))
+    expect(eyes(a - 1)).toEqual([])
+    const first = eyes(a)
+    expect(first.map((s) => s.id)).toEqual([EVEN_ID.eye + 0])
+    expect(first[0]!.v.slice(SPARKS, SPARKS + 4)).toEqual([1, 905, 540, 230])
+    expect(first[0]!.v[SPARKS + 4]).toBe(0)
+    expect(first[0]!.v[SPARKS + 5]).toBeCloseTo(EYE.k, 6)
+    // No white, no lamp: sparks alone, the list as long as the kit's own.
+    expect(first[0]!.v[WHITE_AT]).toBe(0)
+    expect(first[0]!.v.length).toBe(LENGTH)
+    // Toward the page's left where his middle is not handed in; toward him where it is.
+    expect(Math.cos(first[0]!.v[SPARKS + 6]!)).toBeCloseTo(-1, 6)
+    expect(Math.sin(eyes(a, { gutters, he: { x: 905, y: 340 } })[0]!.v[SPARKS + 6]!)).toBeCloseTo(-1, 6)
+    // Each burst is its own, at its own frame's eye; each thins and is gone.
+    expect(eyes(a + 4).map((s) => s.id)).toEqual([EVEN_ID.eye + 0, EVEN_ID.eye + 1])
+    expect(eyes(a + 8).map((s) => [s.v[SPARKS + 1], s.v[SPARKS + 2]])).toEqual([[905, 540], [909, 541], [911, 540]])
+    expect(eyes(a + EYE.frames - 1)[0]!.v[SPARKS + 5]!).toBeLessThan(EYE.k * 0.2)
+    expect(eyes(a + EYE.frames).map((s) => s.id)).toEqual([EVEN_ID.eye + 1, EVEN_ID.eye + 2])
+    expect(eyes(a + 8 + EYE.frames)).toEqual([])
+    for (let n = at('30.2+'); n < at('31.1'); n++) expect(eyes(n, {})).toEqual([])
   })
   it('is a plain function of the frame: asked twice, in any order, it says the same; every shape of a frame has its own name; every number is finite', () => {
     const who = { at: { ...FISTS, '30.2+': { x: 700, y: 567, z: 230 }, '34.2+': { x: 520, y: 690, z: 70 }, '34.3': { x: 640, y: 700, z: 110 } }, palms: { x: 590, y: 700, z: 62 }, plate: { x: 612, y: 702, z: 60 }, shoes: { x: 500, y: 690, z: 0 }, pose: { eye: [0, -300, 900], target: [0, 0, 0], fov: 30 } }
