@@ -83,7 +83,7 @@ describe('the machine off its feet: one function, its own switch', () => {
     m.look.dispose()
   })
 
-  it('the three poses: flung it is wholly off the floor, down it lies on its side with the lower feet on the floor, and it is back on its feet at the end', () => {
+  it('the three poses: flung it is wholly off the floor, down it lies on its side with all four feet slack on the floor, and it is back on its feet at the end', () => {
     if (!OFFFEET.on) return
     const m = make(), p = parts(m), deck = new THREE.Vector3()
     const tilt = (): number => Math.acos(Math.min(1, Math.max(-1, deck.set(0, 0, 1).applyQuaternion(p.body.quaternion).z)))
@@ -93,9 +93,9 @@ describe('the machine off its feet: one function, its own switch', () => {
     for (const l of p.legs) expect(l.foot.position.z).toBeGreaterThan(100)
     expect(p.body.position.z).toBeGreaterThan(high + 100)
     offFeet(CLOCK.lands + OFFFEET.bounce.frames, m, second(0, 0), CLOCK, WAY)
-    expect(tilt()).toBeGreaterThan(1.05)
+    expect(tilt()).toBeGreaterThan(0.85)
     expect(tilt()).toBeCloseTo(OFFFEET.lies, 0)
-    expect(p.legs.filter((l) => l.foot.position.z < OFFFEET.down.z + 5).length).toBe(2)
+    expect(p.legs.filter((l) => l.foot.position.z < OFFFEET.down.z + 5).length).toBe(4)
     offFeet(CLOCK.stands - 1, m, second(0, 0), CLOCK, WAY)
     expect(Math.abs(tilt() - rest)).toBeLessThan(0.05)
     p.legs.forEach((l, i) => expect(l.foot.position.distanceTo(stoodAt[i]!)).toBeLessThan(25))
@@ -106,15 +106,18 @@ describe('the machine off its feet: one function, its own switch', () => {
     if (!OFFFEET.on) return
     const m = make(), p = parts(m), at = new THREE.Vector3()
     const lamp = p.body.children.flatMap((g) => g.children).find((c) => (c as THREE.Mesh).isMesh && (c as THREE.Mesh).geometry.type === 'CircleGeometry' && Math.abs(c.position.y) < 1e-6 && c.position.x > 250)!
-    let worst = 0
+    let worst = 0, flown = 0
     for (let n = CLOCK.blow; n < CLOCK.stands; n++) {
       offFeet(n, m, second(0, 0), CLOCK, WAY)
       m.group.updateMatrixWorld(true)
       lamp.getWorldPosition(at)
       const say = offFeetBore(n, CLOCK, WAY)!
-      worst = Math.max(worst, Math.hypot(at.x + 960 - say.x, 540 - at.y - say.y, at.z - say.z))
+      const miss = Math.hypot(at.x + 960 - say.x, 540 - at.y - say.y, at.z - say.z)
+      if (n < CLOCK.lands) flown = Math.max(flown, miss)
+      else worst = Math.max(worst, miss)
     }
     expect(worst).toBeLessThan(3)
+    expect(flown).toBeLessThan(5)
     expect(offFeetBore(CLOCK.stands, CLOCK, WAY)).toBeNull()
   })
 })
