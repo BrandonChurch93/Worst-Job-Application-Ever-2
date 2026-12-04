@@ -115,8 +115,9 @@ void main() {
 // The option kitfx.soft, the fire that hugs his rim: `down`, how much the lens looks down on the table (0 level with it, 1 from straight above)
 // where the closer ending begins and where it is whole; `low`, `high`: from how far from his middle its light begins to fall and where it is
 // nothing, in his own radii (his rim is 1, the piece's square ends at 2.6 and its own fade begins at 2.03), for a low lens and for one above him;
+// `side`: looking down, from where round his rim its weak side begins to show and where it is whole (1 the favoured side, -1 opposite it);
 // `warm`: the colour its thick takes in place of white gold, by how much the lens looks down, or by the share the option kitfx.warm gives.
-const SOFT = { down: [0.28, 0.5] as const, low: [1.6, 2.03] as const, high: [1.0, 1.6] as const, warm: [1.5, 0.8, 0.18] as const }
+const SOFT = { down: [0.28, 0.5] as const, low: [1.6, 2.03] as const, high: [1.0, 1.6] as const, warm: [1.5, 0.8, 0.18] as const, side: [0.05, 0.4] as const }
 const FRAG = /* glsl */ `
 precision highp float;
 uniform float uTime;
@@ -333,6 +334,7 @@ void main() {
     if (steel > 0.5) fav = normalize(vec2(-0.62, 1.0));
     float front = dot(way, fav);
     // Each arc is a flame that bends as it leaves the ball, not a ray: the further out, the more the noise is read from a turned direction.
+    float lookDown = smoothstep(${SOFT.down[0].toFixed(2)}, ${SOFT.down[1].toFixed(2)}, vDown);
     float bend = (r - 1.0) * 1.1 * sin(atan(way.y, way.x) * 3.0 + uTime * 2.3 + seed * 9.0);
     vec2 wv = vec2(way.x * cos(bend) - way.y * sin(bend), way.x * sin(bend) + way.y * cos(bend));
     float arcs = fbm(wv * 1.9 + vec2(seed * 13.0 + uTime * 0.35, -uTime * 0.5));
@@ -351,7 +353,6 @@ void main() {
     // With the option kitfx.soft, and only as far as the lens looks down on the table, the thick of it is the tail's orange gold and not
     // white gold (SOFT.warm): from above it lay on the floor as a cream patch beside an orange tail and read as a second thing. The option
     // kitfx.warm does the same from any lens, by its share (T127 bn: seen from behind him it stood over him as a cream fan paler than his fire).
-    float lookDown = smoothstep(${SOFT.down[0].toFixed(2)}, ${SOFT.down[1].toFixed(2)}, vDown);
     vec3 thick = mix(vec3(1.65, 1.45, 0.95), vec3(${SOFT.warm[0].toFixed(2)}, ${SOFT.warm[1].toFixed(2)}, ${SOFT.warm[2].toFixed(2)}), max(uSoft * lookDown, uWarm));
     rgb = mix(vec3(1.4, 0.6, 0.12), thick, smoothstep(0.25, 0.85, dens) * min(1.0, bright)) * a + vec3(1.2, 0.75, 0.25) * exp(-max(0.0, r - 1.0) * 2.6) * inner * level * 0.45 * there * (0.3 + lobe) * bright;
     // The option kitfx.soft (T127 vv; 0 on every call that leaves it out, and then nothing here changes): seen from above, this piece lay on
@@ -359,7 +360,9 @@ void main() {
     // arcs end. With the option its light falls to nothing by its distance from his middle, well inside its square: from a low lens only the
     // faint skirt beyond SOFT.low goes; the more the lens looks down on the table, the closer to his rim it ends (SOFT.high).
     float fallOut = 1.0 - smoothstep(mix(${SOFT.low[0].toFixed(2)}, ${SOFT.high[0].toFixed(2)}, lookDown), mix(${SOFT.low[1].toFixed(2)}, ${SOFT.high[1].toFixed(2)}, lookDown), r);
-    float softened = mix(1.0, fallOut, uSoft);
+    // And as far as the lens looks down, its weak side goes (SOFT.side, by how far a place lies round from the favoured side): from above the
+    // thin ends of the arcs there lay at his rim as pale combed rays with no orange in them, which read as a fault and not as fire.
+    float softened = mix(1.0, fallOut, uSoft) * mix(1.0, smoothstep(${SOFT.side[0].toFixed(2)}, ${SOFT.side[1].toFixed(2)}, front), uSoft * lookDown);
     a *= softened;
     rgb *= softened;
   } else if (kind > 9.5) {
@@ -865,7 +868,10 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       }
     }
     const behind = steel ? 0 : gone / (LIGHT_BACK.back * BALL)
-    if (cheap[3]) ctx.light({ x: lx, y: ly, z: lz + (FIRE.lightHigh + (LIGHT_BACK.high - FIRE.lightHigh) * behind) * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power, reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
+    // The option kitfx.lamp (T127 bv 2; left out, the lamp is as it was): the share of this light a piece keeps, so the glint it lays on a wet
+    // floor under him can be dimmed without touching the flame.
+    const lampShare = ctx.byId.get('kitfx.lamp')?.v?.[0]
+    if (cheap[3]) ctx.light({ x: lx, y: ly, z: lz + (FIRE.lightHigh + (LIGHT_BACK.high - FIRE.lightHigh) * behind) * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power: lampShare === undefined ? power : power * Math.max(0, Math.min(1, lampShare)), reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
     if (cheap[4]) pools.push([path[0]!, path[1]!, path[2]!, glow * flick * (1 + 0.2 * burst) * (1 + (COMET.pool - 1) * comet), steel, ball])
   }
   // The order they are drawn in: smoke, then the tongues from the oldest, then the embers and the heat. The pieces are moved into that order in place.
