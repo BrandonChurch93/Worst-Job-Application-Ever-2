@@ -111,41 +111,53 @@ const off = (p: V3, round: number, up: number, far: number): V3 => {
 // How far the lens stands from him for the ball to be `size` of the frame's height.
 const farFor = (size: number, fov: number): number => 1 / (2 * size * Math.tan((fov * Math.PI) / 360))
 
-// VIEW 14, THE DARK (shot 4.4; T28, T31, T31 b): ONE STANDING LENS up the table from the right Street flipper, over the Street and left of the garage
-// under the coil (from the right of x 13.7 the garage's wall hides him: SEEN by pin_s04 on 7 pictures of my first build), looking down the table: he in
-// front of the flipper, the flipper across the picture behind him, the gap and the lit plate beyond. The eye is pin_s04's trial (STATED by pin_s04 as
-// seen clear on his pictures). It tilts with him and closes in by its glass alone (the lens does not travel) as he rolls down onto the flipper. From
-// `before` frames before click 2 to the cut THE PICTURE STANDS STILL (T31 b, point 2: the flipper's answer is seen against a still picture), framed to
-// hold both the place he has at the click and the place the raised flipper holds him after it. Over the cut from the Street he keeps his place.
+// VIEW 14, THE STEEL BLOW AND HIS FALL TO THE FLIPPER (shot 4.4; T98, T103 c, T28, T31 b): ONE STANDING LENS outside the table's right wall, level
+// with the foot of the Street's right flipper and over it, looking across and up the table. Why there: the steel ball comes at him from the firehouse
+// on the table's left, so from the right he is always the nearer of the two and so the larger or the equal (T68 e), the steel ball comes in from the
+// picture's left with the burning firehouse behind it, the slingshot that kicks him back stands this side of him, and his fall down the page after
+// the blow comes TOWARD the lens and to the left, onto the flipper, which lies whole across the foreground. The lens's place hangs on the flipper's
+// pivot (the table's layout), not on his path. It turns with him and closes in by its glass alone (the lens does not travel). From `before` frames
+// before click 2 to the cut THE PICTURE STANDS STILL (T31 b, point 2: the flipper's answer is seen against a still picture), framed to hold both the
+// place he has at the click and the place the raised flipper holds him after it.
 export const DARK = {
-  eye: [12.3, Y2 + 5.4, G2 + 3.6] as V3,
-  // the glass while the steel balls go down, and on the still picture; it closes from `heRolls` to `by` frames before `flipperOn`, over `least` frames or more (T46: he is driven onto the flipper in a few frames)
-  wide: 46, near: 38, by: 0, least: 10,
-  // his place in the frame where the Street's view left him; and, on the still picture, the place of the point half way between his two rests
-  sx: [MIDST.sx, 0.47] as [number, number], sy: [MIDST.sy, 0.56] as [number, number],
+  // the lens from the pivot of the Street's right flipper: to the table's right, down the table, up, in balls
+  off: [1.2, 4.0, 3.0] as V3,
+  // the glass on the cut, and on the still picture; it closes from the cut to `flipperOn`
+  wide: 36, near: 32,
+  // his place in the frame while the steel ball comes (he right of the middle: the steel ball has the picture's left half); and, on the still
+  // picture, the place of the point half way between his two rests
+  sx: [0.6, 0.5] as [number, number], sy: [0.43, 0.47] as [number, number],
   // the ball's greatest size at any frame of the view, of the frame's height: the glass widens rather than let him be larger
   most: 0.36,
-  // the picture stands still from this many frames before the click (T31 asks 12); it comes to rest over `settle` frames
-  before: 13, settle: 10
+  // the picture stands still from this many frames before the click; it comes to rest over `settle` frames
+  before: 8, settle: 10
 }
 const fovFor = (d: number, size: number) => (2 * Math.atan(1 / (2 * d * size)) * 180) / Math.PI
 const gapOf = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+// The pivot of the Street's right flipper, on the Street's floor.
+export const streetFlipper = (): V3 => {
+  const f = table.flippers.find((x) => x.id === 'street.flipper.right')
+  const p = f ? f.pivot : [MID + (MID - FLIP.pivotU), Y2 + FLIP.pivotV]
+  return [p[0]!, p[1]!, G2]
+}
+export const darkEye = (): V3 => add(streetFlipper(), DARK.off)
 export const darkFlipper = (take: Take, n: number): View => {
-  const click = row(take, 'click2|shot4.5|s05')
-  const k = eased(n, row(take, 'heRolls|steelHit|shot4.4|shot4.5|s05'), Math.max(row(take, 'heRolls|steelHit|shot4.4|shot4.5|s05') + DARK.least, row(take, 'flipperOn|click2|shot4.5|s05') - DARK.by))
+  const eye = darkEye()
+  const cut = at(take, 'dark'), click = row(take, 'click2|shot4.5|s05')
+  const k = eased(n, cut, Math.max(cut + 1, row(take, 'flipperOn|click2|shot4.5|s05')))
   // His two rests in the still picture: on the flipper at the click, and where the raised flipper holds him on the view's last frame.
   const a = ball(take, click)
   const b = ball(take, at(take, 'shoulder') - 1)
   const mid = mix3(a, b, 0.5)
-  const c = evened(take, n, 3)
+  const c = evenedIn(take, n, 3, cut, at(take, 'shoulder') - 1)
   const s = eased(n, click - DARK.before - DARK.settle, click - DARK.before)
   const p = mix3(c, mid, s)
   // The glass: never so near that the ball is over `most`: with him now while the lens goes with him; on the still picture at the nearest place he
   // has from the click to the cut, so the still picture's glass does not change.
   let nearest = Infinity
-  for (let m = click; m < at(take, 'shoulder'); m++) nearest = Math.min(nearest, gapOf(DARK.eye, ball(take, m)))
-  const fov = Math.max(mix(DARK.wide, DARK.near, k), mix(fovFor(gapOf(DARK.eye, c), DARK.most), fovFor(nearest, DARK.most), s))
-  return { eye: DARK.eye, at: aim(DARK.eye, p, mix(DARK.sx[0], DARK.sx[1], k), mix(DARK.sy[0], DARK.sy[1], k), fov), fov, sharp: c, open: 0 }
+  for (let m = click; m < at(take, 'shoulder'); m++) nearest = Math.min(nearest, gapOf(eye, ball(take, m)))
+  const fov = Math.max(mix(DARK.wide, DARK.near, k), mix(fovFor(gapOf(eye, c), DARK.most), fovFor(nearest, DARK.most), s))
+  return { eye, at: aim(eye, p, mix(DARK.sx[0], DARK.sx[1], s), mix(DARK.sy[0], DARK.sy[1], s), fov), fov, sharp: c, open: 0 }
 }
 
 // VIEW 15, HE AND HQ'S DOOR IN ONE PICTURE, THEN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31, T43, T63 b, d, e; T62 C2: it holds to the border

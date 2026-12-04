@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { DOORS_TOP, DOORWAY, LATE_SHOTS, PIPE, SHOULDER, shoulder, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
+import { DARK, DOORS_TOP, DOORWAY, LATE_SHOTS, PIPE, SHOULDER, darkEye, darkFlipper, shoulder, streetFlipper, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
 import { spanTake } from '../src/scenes/pinball/kit/s05-standin-take'
 import { railOf } from '../src/table/layout'
 
@@ -25,6 +25,31 @@ describe('the lens of sequences 4 and 5', () => {
     expect(lateLensAt(from - 1)).toBeNull()
     expect(lateLensAt(to)).toBeNull()
     for (let n = from; n < to; n++) expect(lateShotAt(take, n), `n ${n}`).not.toBeNull()
+  })
+  it('the steel blow is in ONE picture of a standing lens: he whole in it on every frame from shot4.4 to the cut, the nearer to the lens of the two balls, the flipper under the picture whole (T103 c, g; T68 e)', () => {
+    const from = take.frameOf(NAMES.dark), to = take.frameOf(NAMES.shoulder)
+    expect(to).toBeGreaterThan(from)
+    const eye = darkEye(), pivot = streetFlipper()
+    for (let n = from; n < to; n += 0.5) {
+      const v = darkFlipper(take, n), b = take.ballAt(n)
+      // the lens stands: it turns and closes its glass, it does not travel
+      expect(v.eye).toEqual(eye)
+      const he = seen(v, [b.x, b.y, b.z + 0.5])
+      expect(he.ball, `n ${n}`).toBeGreaterThanOrEqual(1 / 8)
+      expect(he.ball, `n ${n}`).toBeLessThanOrEqual(DARK.most + 0.01)
+      expect(he.x - (he.ball / 2) * (9 / 16), `n ${n}`).toBeGreaterThan(0.03)
+      expect(he.x + (he.ball / 2) * (9 / 16), `n ${n}`).toBeLessThan(0.97)
+      expect(he.y - he.ball / 2, `n ${n}`).toBeGreaterThan(0.03)
+      expect(he.y + he.ball / 2, `n ${n}`).toBeLessThan(0.97)
+      // the steel ball comes from the firehouse, on the table's left: a ball one ball to his left is further from the lens than he, so never larger
+      const d = (p: number[]) => Math.hypot(p[0]! - eye[0], p[1]! - eye[1], p[2]! - eye[2])
+      expect(d([b.x - 1, b.y, b.z + 0.5]), `n ${n}`).toBeGreaterThan(d([b.x, b.y, b.z + 0.5]))
+      // the flipper's pivot in the picture (its foot on the floor; the drawn flipper stands some 50 pixels higher: SEEN on drawn frames)
+      const f = seen(v, [pivot[0], pivot[1], pivot[2] + 0.3])
+      expect(f.x, `n ${n}`).toBeGreaterThan(0.05)
+      expect(f.x, `n ${n}`).toBeLessThan(0.95)
+      expect(f.y, `n ${n}`).toBeLessThan(0.97)
+    }
   })
   it('before click 3 he and HQ\'s door are in ONE picture: the door over his crown, whole and clear of the top edge on every frame, he whole and an eighth of the height or more, the lens never at rest (T88 A, T63 d, T28)', () => {
     const cut = take.frameOf(NAMES.shoulder), click = take.frameOf(NAMES.click3)
