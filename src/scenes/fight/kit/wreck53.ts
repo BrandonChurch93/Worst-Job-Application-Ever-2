@@ -14,7 +14,7 @@ import { makeWreckBody, type WreckBody, type WreckMake } from './wreck-body'
 import type { CrackSet } from './wreck-cracks'
 import { groupOf, type GroupOf } from './wreck-groups'
 import { clockFrameAt, packState, unpackState, wreckStateAt, type FloorGroup, type WreckPlan, type WreckState } from './wreck-layer'
-import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, DUSK_HIT53, FAR_HITS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, SETTLED53, type GroupSpec53, type Moment53 } from './wreck-plan53'
+import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, DUSK_HIT53, FAR_HITS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, SETTLED53, TOPS53, type GroupSpec53, type Moment53 } from './wreck-plan53'
 
 export const PART53 = 'fight-wreck-53'
 // How much wider than a hole's radius the round is that the light that dies keeps off.
@@ -125,6 +125,8 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
       sweep: 'left-first', groups: apart, cracks,
       burstsAt: BURST_HITS53.map(floorOn), after: BURST_HITS53.map((at) => secondsOf(at) - first), far: FAR_HITS53.map((at) => secondsOf(at) - first), carry: MACHINE_CARRY, stone: 'side',
       cap: null, dust: { far: FAR_HITS53.map(floorOn), thin: null }, dusk: { from: floorOn(DUSK_HIT53) }, sight: null, low: null,
+      // (The tops that are down sooner: the table's frames of the scene, as seconds.)
+      tops: LEDGER53.reduce<(number | null)[]>((list, b) => { if (b.thing === 'pillar') list[b.index] = TOPS53[b.index] === undefined ? null : TOPS53[b.index]! / clock.fps; return list }, []),
       ...(runs ? { smoke: 'runs' as const } : {})
     }
   }
