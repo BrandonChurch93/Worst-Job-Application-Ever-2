@@ -166,7 +166,7 @@ const DOORF = {
   // the wide place it opens on, the near place at the throw, and how far it gives way after the throw (added to the near place)
   wide: [4.2, Y0 + 11.4, G0 + 3.2] as V3, near: [7.4, Y0 + 10.45, G0 + 2.9] as V3, back: [0.3, 5.6, -0.6] as V3,
   // by the third turn the door's outline is about half the frame's height, his whole round in frame (T37 point 1)
-  fovWide: 44, fovNear: 30, fovOut: 40,
+  fovWide: 40, fovNear: 30, fovOut: 40,
   // the share of the press done as a creep before the blow, and how much of the rest is front-loaded into the first turn
   creep: 0.1, early: 0.6,
   // how far the look goes with him: on his run in, round the door, and coming out; and where the look sits in the frame (down from the top)
@@ -175,7 +175,7 @@ const DOORF = {
   lead: 3.0, rise: 0, catch: 4,
   // the look hands over from him to the door from so many frames before the blow to so many after (slowly, so the picture does not brake on the blow);
   // the move back over the edge begins so many frames before the third turn's name
-  hand: [2, 9] as [number, number], ahead: 1, even: 4,
+  hand: [2, 9] as [number, number], ahead: 1,
   open: 0
 }
 const doorFront = (take: Take, n: number, c: DoorCall): View => {
@@ -217,39 +217,37 @@ const DOORV = {
   fovWide: 44, fovNear: 30, fovOut: 40,
   // the share of the press done as a creep before the blow, and how much of the rest is front-loaded into the first turn
   creep: 0.1, early: 0,
-  // how far the look goes with him: on his run in, round the door, and coming out; and where the look sits in the frame (down from the top)
-  followIn: 0, followDoor: 0, followOut: 1, sy: 0.5, syOut: 0.5,
   // on the cut the door stands so far down the frame, so that he, coming in from up the table, is whole in it with no turn of the lens toward him
   // (a look that leaned to him here wheeled the picture's upright 30 degrees and braked on the blow: planner A's measure); it rises to the middle
-  syOpen: 0.6,
-  // the look catches him from so many frames before the throw to so many after
-  catch: [1, 8] as [number, number],
-  // the look hands over from him to the door from so many frames before the blow to so many after (slowly, so the picture does not brake on the blow);
-  // the move back over the edge begins so many frames before the third turn's name
-  hand: [2, 9] as [number, number], ahead: 1, even: 4,
+  // by so many frames after the blow
+  sy: 0.5, syOpen: 0.6, hand: 9,
+  // the catch: his place is evened over so many frames either side, let in from so many frames before that reach; the move out to the place over
+  // the edge begins so many frames before the third turn's name and ends so many after the throw
+  even: 4, catch: [0, 6] as [number, number], ahead: 1,
   open: 0
 }
 export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
   if (call) return doorFront(take, n, call)
   const c: DoorCall = { open: at(take, 'door'), strike: at(take, 'doorStrike'), thrown: at(take, 'doorThrow'), end: at(take, 'office'), out: true, back: at(take, 'doorTurn3') - DOORV.ahead }
   const b = ball(take, n)
-  const e = evened(take, n, 2)
   // How far in: a creep from the cut to the blow; then the push, which BEGINS ON THE BLOW'S FRAME and is strongest in the first turn (T37 b point 2): a
   // steady glide in and round, never braking to a stand, still moving at the throw.
   const s = share(n, c.strike, c.thrown)
   const k = n < c.strike ? DOORV.creep * Math.pow(share(n, c.open, c.strike), 2) : DOORV.creep + (1 - DOORV.creep) * (DOORV.early * (1 - (1 - s) * (1 - s)) + (1 - DOORV.early) * s)
-  // The move back and over the edge begins on the third turn and is spread to the landing, so that its top speed is low (T37 c point 1: a fast move
-  // of the lens smears under the film's open shutter).
+  // The move back and over the edge begins before the throw and is spread past it, so that its top speed is low (T37 c point 1: a fast move of the
+  // lens smears under the film's open shutter).
   const out = c.out === false ? 0 : eased(n, c.back ?? c.thrown, c.thrown + DOORV.catch[1])
-  // the LOOK catches him within a few frames of the throw (he is never out of the frame), and the lens's place goes with its look
-  // (quickest at the throw and settling on him, so that he is never far down the frame and the lens gathers speed evenly)
-  const go = c.out === false ? 0 : 1 - Math.pow(1 - share(n, c.thrown - DOORV.catch[0], c.thrown + DOORV.catch[1]), 2)
-  // (its place goes with his EVENED place, so that it does not stand still for a frame when a cup throws him back)
-  const eye = add(mix3(DOORV.door, evened(take, n, DOORV.even), go), mix3(mix3(DOORV.wide, DOORV.near, k), DOORV.out, out))
-  const follow = mix(mix(DOORV.followIn, DOORV.followDoor, eased(n, c.strike - DOORV.hand[0], c.strike + DOORV.hand[1])), DOORV.followOut, go)
+  // THE CATCH (T57 c): the lens's place rides his place EVENED over so many frames either side, so that it gathers speed from before the throw and
+  // never goes faster than he does (a lens that waited for the throw had to overtake him, and lurched). The evened place is let in over the last
+  // frames before the throw; until then the lens stands over the door.
+  const go = c.out === false ? 0 : eased(n, c.thrown - DOORV.even - DOORV.catch[0], c.thrown - 1)
+  const base = mix3(DOORV.door, evened(take, n, DOORV.even), go)
+  const eye = add(base, mix3(mix3(DOORV.wide, DOORV.near, k), DOORV.out, out))
   const fov = mix(mix(DOORV.fovWide, DOORV.fovNear, k), DOORV.fovOut, out)
+  // THE LOOK and the lens's place are one stiff pair: the look stays on the point the lens stands over, so the picture's upright never wheels as he
+  // passes under it, on his run in, round the door or thrown. He moves in the frame; the frame does not turn to him.
   const across = c.turned === undefined ? 0.5 : mix(c.turned, 0.5, eased(n, c.open, c.strike))
-  const look = aim(eye, mix3(DOORV.door, mix3(e, b, go), c.turned === undefined ? follow : follow * eased(n, c.open, c.strike)), across, mix(mix(DOORV.syOpen, DOORV.sy, eased(n, c.open, c.strike + DOORV.hand[1])), DOORV.syOut, go), fov)
+  const look = aim(eye, base, across, mix(DOORV.syOpen, DOORV.sy, eased(n, c.open, c.strike + DOORV.hand)), fov)
   return keep({ eye, at: look, fov, sharp: b, open: DOORV.open }, b)
 }
 
@@ -310,7 +308,9 @@ const FALL = {
   // The lens's places, high and ahead of him down the table, looking back up (pin_s02's model, SEEN by him on an every-frame strip): as he is kicked,
   // as he goes over the edge, on the crack, and at rest before the firehouse's front.
   kick: [MID + 2.4, Y1 + 11.4, G1 + 2.8] as V3, edge: [MID + 2.8, Y2 + 4.6, G2 + 3.2] as V3, crack: [MID + 2.4, Y2 + 10.9, G2 + 3.2] as V3,
-  rest: [MID - 2.9, Y2 + 9.2, G2 + 2.0] as V3, fov: 36, fovCrack: 42,
+  // AT REST (T59 f): on his right, 78 degrees off the house's front and 41 above him, 5 balls from him, so that the leaf's foot is seen to come down
+  // ON his crown with the mouth open under it (from the front the place where they meet lies behind him)
+  rest: [MID - 1.0, Y2 + 5.05, G2 + 4.0] as V3, fov: 36, fovCrack: 42,
   // his places down the table at which it stands on the first three; the last is reached on the slam
   kickY: Y1 + 3.85, edgeY: Y1 + 11.25, crackY: Y2 + 6.0,
   // the look leans from him toward the dead left Office flipper, more as he falls away from it, so that the flipper stays whole in the frame above
