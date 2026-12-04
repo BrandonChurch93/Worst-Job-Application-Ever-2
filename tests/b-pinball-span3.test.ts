@@ -31,6 +31,11 @@ describe('the pinball take, from the firehouse to the first click', () => {
     const mouth = door.a[1]! + 0.5
     for (let n = slam; n <= out - plan.houseOutFrames.v; n++) expect(ballAt(n).y).toBeCloseTo(mouth - plan.houseIn.v, 4)
     expect(ballAt(out).y).toBeCloseTo(mouth, 4)
+    const stop = table.targets.find((o) => o.id === plan.houseStop.v)!
+    expect(ballAt(slam).x).toBeCloseTo(stop.box[0]! + stop.box[2]! + 0.5, 4)
+    expect(ballAt(slam - 1).speed).toBeGreaterThan(take.full * 0.95)
+    expect(ballAt(out).x).toBeCloseTo((door.a[0]! + door.b[0]!) / 2, 4)
+    expect(frameOf('s03')).toBe(slam - plan.slamAfter.v)
     expect(out).toBe(frameOf('houseKick') - plan.houseOut.v + plan.houseOutFrames.v)
     expect(out).toBeLessThan(frameOf('houseKick'))
   })
