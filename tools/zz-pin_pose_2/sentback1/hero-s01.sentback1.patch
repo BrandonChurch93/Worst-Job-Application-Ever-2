@@ -1,0 +1,45 @@
+scratch of pin_pose_2, unread: the pose lines of the way back to the start in pin_s01's scratch s01/hero.ts (his file md5 2b4bb84828d727e3afd0d00c44943cf5 gives 2b29df2d4e32f3461342f2f7ae04d14d). Not for the base.
+--- a/src/scenes/pinball/s01/hero.ts
++++ b/src/scenes/pinball/s01/hero.ts
+@@ -11,2 +11,2 @@
+-import { glassOf, knocked, passing, ride, strain, trembling, want, type Mark } from '../kit/poses-2'
+-import { add, kept, mixSeat, mul, seatPose, smooth, sub, swung, turned, unit, type Seat, type V3 } from '../kit/seat'
++import { glassOf, knocked, passing, ride, seenHeading, strain, trembling, want, type Mark } from '../kit/poses-2'
++import { add, aimed, kept, mixSeat, mul, seatPose, smooth, sub, swung, turned, unit, type Seat, type V3 } from '../kit/seat'
+@@ -78,2 +78,3 @@
+-  // Sent back from the door on such a take, his point comes round to his way over this many frames from the frame after the door's blow.
+-  backOver: 2,
++  // The door's blow back and the lane's mouth (T131 bx): on its own frame his point is this share of the way round to the way it sends him; its press in his glass
++  // is held this many frames and rings out over this many more.
++  backStruck: 0.7, backHold: 3, backRing: 5,
+@@ -129,0 +131,19 @@
++// SENT BACK FROM THE DOOR, his seat from the door's blow back on (table.ts, again(); keyed to its names). `first`: his seat without it.
++// The two blows of the way back down, the door's and the lane's mouth, by one law. On a blow's own frame, and as long as he stands on it, his
++// point is thrown round in the picture `backStruck` of the way from where it was to the way the blow sends him (the one struck pose, his largest
++// step); from the first frame he moves again his point IS his way, read on his road. The blow presses him in his glass as every blow does, held
++// and dying. Nothing turns him but a blow, and nothing of him waits; his size and his shape are not touched.
++const sentBack = (n: number, glass: ReturnType<typeof glassOf>, eye: V3, first: Seat): Seat => {
++  const blows = ([['back', HERO.throwHard], ['mouth', HERO.slingHard]] as const).map(([name, hard]) => ({ k: g(name), since: g(name) + rests(g(name)), hard }))
++  const door = blows[0]!, b = n >= blows[1]!.k ? blows[1]! : door
++  const way = glassOf(ballAt(b.since + 1)).v, far = Math.hypot(way[0], way[1], way[2]) || 1
++  const struck = (): Seat => {
++    // Where his point was as the blow found him: on the door at the door's blow, on his way at the mouth's.
++    const was = b === door ? first : ride(b.k, glassOf(ballAt(b.k)), eye, { since: door.since, path: road })
++    const on = aimed(glass, eye, add(glass.at, mul(way, BALL / far))), turn = seenHeading(on, glass, eye) - seenHeading(was, glass, eye)
++    return swung(on, unit(sub(eye, glass.at), [0, 0, 1]), (turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI))) * (1 - HERO.backStruck))
++  }
++  const line = n < b.since + 1 ? struck() : ride(n, glass, eye, { since: b.since, path: road })
++  return knocked(line, n - Math.min(b.since - b.k, Math.max(0, n - b.k)), [{ n: b.k, way, hard: b.hard }], { hold: HERO.backHold, ring: HERO.backRing, swing: 0 })
++}
++
+@@ -197 +217,3 @@
+-  const back = again() && n > g('back') ? ride(n, glass, eye, { since: g('back'), from: first, over: HERO.backOver, path: road }) : first
++  // (The pose builder's lines, T131 bx: `sentBack` above. The door's blow back is a blow as every other: struck on its own frame, point first
++  // from the frame after.)
++  const back = again() && n >= g('back') ? sentBack(n, glass, eye, first) : first
+@@ -207,2 +229,3 @@
+-    // stand; the plunger's second blow harder than its first.
+-    ...(again() ? ([['mouth', HERO.slingHard], ['blow', HERO.launchHard * HERO.againHarder], ['top', HERO.slingHard], ['sling', HERO.slingHard], ['strike', HERO.strikeHard]] as const)
++    // stand; the plunger's second blow harder than its first. (The door's blow back and the lane's mouth: `sentBack`;
++    // the mouth keeps its place in this list at no hardness, so that every blow after it is thrown to the side it was.)
++    ...(again() ? ([['mouth', 0], ['blow', HERO.launchHard * HERO.againHarder], ['top', HERO.slingHard], ['sling', HERO.slingHard], ['strike', HERO.strikeHard]] as const)
