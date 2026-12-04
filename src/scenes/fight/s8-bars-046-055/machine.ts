@@ -4,6 +4,7 @@ import * as hero from './hero'
 import { BORES, HIT, HULL, LEFT, OLD, act, aimed, along, backed, drawWith, ease, first, leaned, mix, opened, pointOf, stepped, whereOf, type Aim, type Blow, type Flame, type Stance, type Stand, type Way } from '../kit/machine-acts'
 import type { Machine, MachinePose } from '../kit/machine-stand'
 import { BREAKS } from '../../../boss/look1/pose'
+import { trial3 } from '../switches'
 
 // FIGHT SCENE, THE FINISH, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
 const WAKE = { x: 275, y: 517 } as const
@@ -81,7 +82,7 @@ const fallen = (n: number): number => {
 // let go and falls straight down by the square of time, `lift` and `sag` together, strikes on 53.4 and hops once, whole and level: `hop` pixels up within the first of `hops` frames and down again by the second; from the burst of
 // 54.1 the old death's own remains take it as built. `aim`: while it is lifted the place his beam ends on rises with it. The lift needs the look
 // helper's states to take a drop below zero; the going dark on the strike is the look helper's.
-const TALL = { on: false, from: '51.3', lifts: '52.4', hangs: '53.2', lift: 125, shake: 2, drops: '53.3', strikes: '53.4', until: '54.1', sag: 56, hop: 12, hops: [3, 8], aim: true } as const
+const TALL = { on: trial3('tall'), from: '51.3', lifts: '52.4', hangs: '53.2', lift: 125, shake: 2, drops: '53.3', strikes: '53.4', until: '54.1', sag: 56, hop: 12, hops: [3, 8], aim: true } as const
 const tall = (n: number): boolean => TALL.on && n >= at(TALL.from) && n < at(TALL.until)
 const sagged = (n: number): number => {
   if (n <= at(TALL.lifts)) return 0

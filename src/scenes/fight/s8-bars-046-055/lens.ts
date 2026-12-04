@@ -2,6 +2,7 @@
 import { fadesOf, lensOf, type LensRow } from '../kit/lens'
 import type { At, Lens } from '../contract'
 import { FIXED_LENS } from '../fixed'
+import { trial3 } from '../switches'
 
 const SIDE: LensRow['a'] = { on: 'arrow', az: -90, el: 0, lift: 60, tall: 190, fov: 40, open: 0 }
 const ROWS: readonly LensRow[] = [
@@ -27,7 +28,7 @@ const ROWS: readonly LensRow[] = [
 ]
 
 // The death trial, a switch that is OFF: with it on, a row below stands in for the row above of the same beats.
-export const DEATH_TRIAL: { on: boolean } = { on: false }
+export const DEATH_TRIAL: { on: boolean } = { on: trial3('lens') }
 const TRIAL: readonly LensRow[] = [
   { id: 'FI-07', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '52.1', until: '52.4', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1250, 560], az: -150, el: 10, lift: 262, tall: 640, fov: 5, open: 0 } },
   { id: 'FI-07', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '52.4', until: '53.1', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1250, 560], az: -150, el: 10, lift: 262, tall: 640, fov: 5, open: 0 } },

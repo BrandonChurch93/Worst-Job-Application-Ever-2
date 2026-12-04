@@ -6,6 +6,7 @@ import { K, legIk } from '../../../boss/look1/pose'
 import { lookKit, pillOutline, plateAt, ringPlate } from '../../../boss/look1/kit'
 import type { Emitter } from '../../../real/types'
 import { GRID, at } from '../clock'
+import { trial3 } from '../switches'
 
 export const LAMP = { greaves: 0, knees: 1, hull: 2, blades: 3, helm: 4 } as const
 
@@ -48,7 +49,7 @@ export const bareAt = (n: number): number => {
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const LEAN = { on: false as boolean } as const
-export const DEATH = { on: true as boolean, strike: false as boolean, from: '35.1', at: '53.3', over: 6, late: { at: '53.4', lamps: [0, 6], eye: [6, 12], back: '54.1' } } as const
+export const DEATH = { on: true as boolean, strike: trial3('strike'), from: '35.1', at: '53.3', over: 6, late: { at: '53.4', lamps: [0, 6], eye: [6, 12], back: '54.1' } } as const
 const part = (k: number, a: number, b: number): number => Math.min(1, Math.max(0, (k - a) / (b - a)))
 const past = (burst: number, beat: string): number => burst * GRID.fps - (at(beat) - at(DEATH.from))
 const late = (burst: number, struck?: number): number => struck ?? past(burst, DEATH.late.at)
@@ -60,7 +61,7 @@ export const cardsOf = (burst: number, struck?: number): number => {
   return k >= at(DEATH.late.back) - at(DEATH.late.at) ? 1 : 1 - part(k, DEATH.late.lamps[0], DEATH.late.lamps[1])
 }
 export const CARDS = [50, 52] as const
-export const FOLD = { on: false as boolean, blade: 0, up: 18, from: '53.3', over: 6, until: '54.1' } as const
+export const FOLD = { on: trial3('fold'), blade: 0, up: 18, from: '53.3', over: 6, until: '54.1' } as const
 export const foldOf = (burst: number): number => {
   if (!FOLD.on || past(burst, FOLD.until) >= 0) return 0
   const k = part(past(burst, FOLD.from) + FOLD.over, 0, FOLD.over)

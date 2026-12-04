@@ -24,6 +24,7 @@ import { ARENA, EYE, PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
 import { gunsSteps, makeKit, makePanes, makePillars, poseGun, type Kit } from '../../../arena/props'
 import { GRID, exact, ramp } from '../clock'
 import { FOLDERS, type At, type Cell } from '../contract'
+import { trial3 } from '../switches'
 
 // One corner gun as the room is told it. `dead`: struck dead, the body stays where it stands, dark and still. `gone`: blown down, the room draws nothing of it.
 export interface RoomGun { aim: number; tell?: number; firedAt?: number | null; dead?: boolean; gone?: boolean }
@@ -858,7 +859,7 @@ export const ROOM_DUST = {
 // boss helper's trial 3 (470a6a2d, TALL on) under the camera's 27f0b0a1, draft 960 by 540, pixels that differ by more than 3 levels with the dust on and off:
 // 3.2 percent of the frame on film 12576, 6.3 on 12580, 9.6 on 12588 (box x 234 to 718 on 12576). By eye, not measured: a pale ring behind and beside the hull.
 export const ROOM_HULL = {
-  on: false, lands: '53.4', at: { x: 1792, y: 483 },
+  on: trial3('hull'), lands: '53.4', at: { x: 1792, y: 483 },
   // The mend of 11:16 AM MT (the sheet critic: faint on the strike's frame, the far side only, even strokes at the ring's two ends): `ahead`: the dust is
   // already that many frames into its burst on the strike's frame; `low`: its height there, as a share of its full height; `near` 1: the near half stands as
   // high as the far half; `edge` and `rag`: the walls seen edge-on are left out and the ring is broken into uneven wisps (the ring's stuff above).
@@ -875,7 +876,7 @@ export const ROOM_HULL = {
   // its way on the strike's frame and stands whole there, so the first are seen on the strike's frame itself, low at the foot; `start`: how far from the
   // foot they begin, clear of the first dust; `large`: that many of them, spread round, are of these larger sizes; `open` is narrower, so some fly to the
   // near side, still clear of the cap's word and the eye in the boss helper's death view (RECKONED by the arena helper from one drawn still, not measured).
-  rocks: { on: false, count: 18, lead: 2, late: 2, clear: { x: 515, y: 650 }, open: 1.1, start: 300, flies: [0.45, 0.65], high: [80, 200], out: [100, 300], size: [12, 40], large: { count: 3, size: [44, 56] }, breaks: 8, gone: '54.1' }
+  rocks: { on: trial3('rocks'), count: 18, lead: 2, late: 2, clear: { x: 515, y: 650 }, open: 1.1, start: 300, flies: [0.45, 0.65], high: [80, 200], out: [100, 300], size: [12, 40], large: { count: 3, size: [44, 56] }, breaks: 8, gone: '54.1' }
 } as const
 const BEAT = GRID.beatSeconds * GRID.fps
 
