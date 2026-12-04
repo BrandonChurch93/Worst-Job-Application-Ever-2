@@ -55,11 +55,11 @@ export const LIGHT = {
   // `tie`: on `lampPlate` the cup's light is thrown up with the plate's own, on the same frame and with the same burst, so he and the plate are tied
   // by light across the frame (T58 A 3).
   cup: { power: 1.2, reach: 3.5, lift: 1.6, colour: [0.55, 0.66, 0.9] as RGB, tie: 1.4 },
-  // HIS OWN LIGHT IN THE DARK HOLD (T114 k, m: way b; T118 Q2: no light without a thing seen to give it): HE SHINES. From `lampsOut` until the
-  // Street bursts on, the old ball's inner lamp is OFF and ONE white light with no body rides on him instead, `lift` balls over his middle and
-  // `near` balls down the page from it (the side the lens stands on), reaching `reach` balls: his white arrow, and his glow on the floor, the
-  // flipper and the rails round him: the light the dark table is found by. The room stays at `room.dark`. Up over `rise` frames after `lampsOut`,
-  // down over as many from `burstStreet`, where the lamp and the Street's own light take him again.
+  // HIS OWN LIGHT IN THE DARK HOLD (T114 k, m: way b; T114 q: his face is the old lamp's; T118 Q2: no light without a thing seen to give it): HE
+  // SHINES. From `lampsOut` until the Street bursts on, ONE white light with no body rides on him, `lift` balls over his middle and `near` balls
+  // down the page from it (the side the lens stands on), reaching `reach` balls: his glow on the floor, the flipper and the rails round him: the
+  // light the dark table is found by. His own face stays the old ball's inner lamp's (see `general`). The room stays at `room.dark`. Up over `rise`
+  // frames after `lampsOut`, down over as many from `burstStreet`, where the Street's own light takes the floor again.
   him: { power: 5, reach: 6, lift: 1.2, near: 1, rise: 3, colour: [1, 1, 1] as RGB },
   // A bank waking: it comes up over `rise` frames and throws a burst that dies over `burst` frames.
   // THE WAKING IS A WAVE UP THE TABLE, LAMP BY LAMP (T88 B 2, T91 B): it starts where he lands (`lampPlate`, else `cupCatch`) and each board's
@@ -426,19 +426,18 @@ const CHASE_LAMPS: string[][] = [
 
 // The boards' general light, each board its own: the anchors of the old table's lights carry it ([general, website, flash, red, blue]).
 // The second number is the room's own light: the level the dark is set by.
-const HIS_ROOM = 1
-function general(out: DrawList, banks: Triple, flash: Triple, red: number, room: number, his: number): void {
+function general(out: DrawList, banks: Triple, flash: Triple, red: number, room: number): void {
   for (const s of out) {
     if (s.part !== 'table-lights' || s.kind !== 'anchor' || !s.v) continue
     const k = (TIERS as readonly string[]).indexOf(s.id.slice(s.id.lastIndexOf('.') + 1))
     const g = k < 0 ? Math.max(...banks) : banks[k]!
     const idle = k === 2 ? g * BEACON_IDLE : 0
-    // HIS OWN LOOK (T96): the clear ball reads the room's light from the marquee's anchor alone (src/table/real/ball/lamps.ts), and under the
-    // room's rest level the old ball holds his arrow to its own inner lamp, which leaves the arrow's walls and its far face black. So the marquee's
-    // anchor keeps the room's light AT REST on every frame, and the boards' anchors carry the dark: he stands in his approved look, the table in its.
-    // BEFORE THE STRIKE ON HQ the marquee's anchor carries the room's light as the boards' do (7:12 AM, MEASURED by pin_s02 and effects: at rest
-    // there the inner lamp is off and his white face goes dark grey wherever no fire lights him); from `hqStrike` on it is at rest (T96).
-    s.v = [g, k < 0 ? his : room, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
+    // HIS OWN LOOK (T114 q, 8:42 AM; before it T96): the clear ball reads the room's light from the marquee's anchor alone
+    // (src/table/real/ball/lamps.ts) and lights his arrow with its own inner lamp by what that number leaves: the lamp lights his FACE and leaves his
+    // outline and sides dark, which no light of this file can do. So the marquee's anchor carries THE ROOM'S OWN LIGHT, as the boards' anchors do, on
+    // every frame up to the pipe: the old lamp is on at the room's level and he is one white arrow from the hold to the drain. (With the anchor at
+    // rest the lamp is off: his face went steel-grey from the strike on HQ and blew white with pale sides under the riding light of the hold.)
+    s.v = [g, room, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
   }
 }
 // The lamps and inserts through the effects kit; the anchors are kept from it, for `general` sets them board by board.
@@ -671,7 +670,7 @@ export function all(out: DrawList, n: number): void {
   bank(out, l.dark > 0 ? share : l.banks, l.flash)
   if (l.dark > 0) fx.dark(out, { level: l.dark, keep: ANCHORS })
   if (was) wakeLamps(out, n, was, l.flash)
-  general(out, l.banks, l.flash, l.houseRed * LIGHT.house.lamps * (most > 0 ? 1 : 0), l.room, n >= f('hqStrike') ? HIS_ROOM : l.room + (HIS_ROOM - l.room) * himAt(n))
+  general(out, l.banks, l.flash, l.houseRed * LIGHT.house.lamps * (most > 0 ? 1 : 0), l.room)
   chaseLamps(out, l.chase)
   cupLight(out, n, l.dark)
   tubeLight(out, n, l.dark)
