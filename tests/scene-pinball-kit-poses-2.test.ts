@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, held, knocked, passing, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
-import { rough, rough4 } from '../src/scenes/pinball/kit/poses-2-stand'
-import { aimed, dot, kept, len, seatPose, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
+import { rough, rough4, roughLow } from '../src/scenes/pinball/kit/poses-2-stand'
+import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
 
 // A stand-in take: the ball's middle at any frame. The steel balls come at him from his right, strike at a ball's width and glance off.
 const path = (n: number): V3 => [-300 + n * 4, -3300 + 40 * Math.sin(n / 20), -240]
@@ -137,5 +137,16 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       most4 = Math.max(most4, turn(a.seat, rough4(n + 1).seat))
     }
     expect(most4).toBeLessThan(75)
+  })
+  it('he is never edge on to the lens whose eye he is given: from above or level at the door, sequence 1 and the stand of acts 6 and 7 show over half of his flat side on every frame', () => {
+    let least = 1
+    for (let n = 0; n <= 288; n++) {
+      for (const r of [rough(n), roughLow(n)]) least = Math.min(least, shown(r.seat, r.glass, r.lens.eye as V3))
+    }
+    for (let n = 0; n <= 78; n++) least = Math.min(least, shown(rough4(n).seat, rough4(n).glass, rough4(n).lens.eye as V3))
+    expect(least).toBeGreaterThan(0.5)
+    // Given the eye of another lens, he may be: the eye is the caller's to hand in, frame by frame.
+    const r = roughLow(250)
+    expect(shown(aimed(r.glass, [r.glass.at[0], r.glass.at[1], r.glass.at[2] + 5000], [r.glass.at[0] + 500, r.glass.at[1], r.glass.at[2]]), r.glass, r.lens.eye as V3)).toBeLessThan(0.2)
   })
 })
