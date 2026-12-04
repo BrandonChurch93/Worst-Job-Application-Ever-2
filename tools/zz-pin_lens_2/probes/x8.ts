@@ -83,7 +83,7 @@ const arrow = (n: number, v: View): number => {
 const FORE: Record<number, number> = {}
 const wrap = (a: number): number => Math.abs(((a + 540) % 360) - 180)
 const SIZE: Record<number, number> = o.sizes ?? { [W - 2]: 0.205, [W - 1]: 0.187, [W]: 0.172, [W + 1]: 0.185, [W + 2]: 0.198, [W + 3]: 0.214, [W + 4]: 0.223, [W + 5]: 0.233, [W + 6]: 0.243 }
-const FLOOR = (n: number): number => (n >= W - 1 && n <= W + 2 ? 0.16 : 0.205)
+const FLOOR = (n: number): number => (n >= W - 1 && n <= W + 2 ? (o.floorW ?? 0.16) : 0.205)
 const evalP = (p: Pm | null, full: boolean, say = false) => {
   let pen = 0, mt = 0, mtAt = 0, least = 9, rods = 0, minMove = 9, minAt = 0, maxArrow = 0, arAt = 0, fifth = 0
   const rows: string[] = []
@@ -99,7 +99,7 @@ const evalP = (p: Pm | null, full: boolean, say = false) => {
       if (e[0] < 3.6 || e[0] > 16.4) pen += 500
       const td = tube(v.eye); if (td < (o.tubeMin ?? 0.72) && n <= (o.tubeTo ?? (o.thru ? END : C - 5))) pen += ((o.tubeMin ?? 0.72) - td) * 3000; if (o.tubeLast && n === C - 1 && td < o.tubeLast) pen += (o.tubeLast - td) * 3000; if (say) note += ` tube ${td.toFixed(2)}`; if (td < 0.62) note += ` within ${td.toFixed(2)} of the tube's middle line`
       least = Math.min(least, s.ball)
-      pen += Math.max(0, FLOOR(n) - s.ball) * 8000
+      pen += Math.max(0, FLOOR(n) - s.ball) * (o.floorw ?? 8000)
       if (SIZE[n] !== undefined) pen += Math.max(0, Math.abs(s.ball - SIZE[n]!) - 0.003) * (o.sw ?? 3000)
       else if (n > W + 6) pen += Math.max(0, 0.235 - s.ball) * 4000 + Math.max(0, s.ball - 0.45) * 1000
       const r = s.ball / 2, top = s.y - r, bot = s.y + r
@@ -111,6 +111,7 @@ const evalP = (p: Pm | null, full: boolean, say = false) => {
       { const ft = seen(v, FOOT(n)), wt = seen(v, WTOP(n)), dimg = (s.y - ft.y) / s.ball; const wn = WANT[n]; if (wn) { pen += (Math.max(0, wn[0] - dimg) + Math.max(0, dimg - wn[1])) * (o.ww ?? 3000); if (n === W) pen += Math.max(0, wt.y - (top - 0.03)) * 4000 + Math.max(0, 0.02 - wt.y) * 4000 } if (say && n >= W - 3 && n <= W + 4) note += ` | wall's foot ${dimg.toFixed(2)} of him over his middle (0.5 = at his rim), wall's top ${wt.y.toFixed(2)} down, look down ${(-s0[4]!).toFixed(1)}` }
       if (e[2] > (o.high ?? 9)) pen += (e[2] - (o.high ?? 9)) * 1000
       if (o.gmax && s0[5]! > o.gmax) pen += (s0[5]! - o.gmax) * 150
+      if (o.gstep && pv && n > J) pen += Math.max(0, Math.abs(v.fov - pv.fov) - o.gstep) * (o.gsw ?? 600)
       if (o.clickSize && n >= LAND && n <= C + 2) pen += Math.max(0, o.clickSize - s.ball) * 6000
       if (o.flame && n >= W + 1 && n <= W + 9) pen += Math.max(0, 0.02 - (s.y - o.flame * s.ball)) * 6000
       if (o.xmax && n >= (o.xFrom ?? W + 1) && s.x > o.xmax) pen += (s.x - o.xmax) * 6000

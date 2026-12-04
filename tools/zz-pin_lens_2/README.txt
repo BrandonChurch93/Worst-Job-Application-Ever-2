@@ -64,3 +64,9 @@ probes/x8.ts   new terms: `flipw`, `flipM` (the weight and the margin of the fli
           than he flies, from the landing to the click), `yw` (the lens's bound up the Street).
 probes/ld.ts   asks the lens file on every half frame from the kick to the view's end and counts answers that throw or are not finite;
           0 on all three takes, with the far ball's switch off and on D4. rows.sh: x8's rows in short. strip4.py: strip3.py for D4.
+
+D6 (ruling T127 bl, 4 December, 1:58 PM Mountain Time): lays/click.D6.scratch.ts is the D4 file with one lay more, D6: D4 reckoned
+anew on the take that holds the blows' stands (far stretch 14 and 18 frames). Measured by projection on that take: lens turn 3.43
+degrees a frame at the most, he 0.203 of the picture's height at the least, the glass widening evenly at 1.7 degrees a frame at
+the most. Switch: farBall set to D6 in the scene's switches; off as committed. No picture of it was drawn on this machine.
+trials/far_D6_T127bl.json is the reckoned lay, trials/far_D6_terms.txt its terms; probes/rows2.sh prints what the file itself gives.

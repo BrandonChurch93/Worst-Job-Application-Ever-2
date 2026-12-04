@@ -1,0 +1,4 @@
+"turn":3.4,"fast":0.93,"moveFrom":430,"moveTo":456,"move":0.018,"aw":20,"arrow":33,"arTo":465,"tubeTo":466,"sw":0,"rw":6000,"railFrom":438,"railTo":440,"sliver":0.075,"garFrom":435,"garTo":449,"hw":150,"slingIn":0.07,"bw":20000,"xmax":0.72,"xFrom":435,"flame":2.5,"fsoft":0.1,"want":{"439":[-0.3,0.3],"440":[0.1,0.62],"441":[0.4,9],"442":[0.62,9]},"tubeMin":0.72,"thru":1,"clickGo":0.25,"gmax":50,"clickSize":0.3,"rodw":400,"ride":0.03,"flipw":3,"ridew":80000,"gar":20000,"closew":20000,"yw":40000,"flipM":0.075,"back":14,"gstep":1.7,"floorW":0.203,"floorw":60000,"turn":3.3,"kn":[-6,0,3,6,10,15]
+
+knots (frames from the top wall): -6, 0, 3, 6, 10, 15, then the click and the next blow; the lay leaves the old view 14 frames before the wall
+reached in two runs of the probe x8.ts from the D4 lay with the glass evened; the least size about the wall was held at 0.203
