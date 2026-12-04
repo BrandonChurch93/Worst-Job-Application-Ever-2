@@ -56,6 +56,14 @@ const HEAVE: readonly Partial<StandPose>[] = [
 // The legs of a stand at rest: the rig's own, a knee bowed to each side and a shoe turned to each side (bar 33 on the glass, bar 41 on the floor).
 const REST: Partial<StandPose> = { knees: [-1, 1], toes: [-1, 1] }
 const heave = (i: number): Partial<StandPose> => ({ ...HEAVE[i]!, feet: stand(REAR - 6 - 4 * i, 30) })
+// HIS STAND ON THE GLASS IN BAR 33, trials for the pass after pass 8 (the director, 10:49 AM MT Dec 4, from the critic on the sheet a6cdd4ea). Each
+// trial has its own number here and is left out alone by setting it to 0.
+// (1) Film 10214, one shoe counted where two stand: his rear foot is up on its toe, the heel 8 off the glass, and 8 further back along his line
+// (12 pixels), so the two shoes are unlike and further apart. His feet lie in his one plane: no key can set one foot nearer the lens than the other.
+const REAR_TOE = 1
+const rest33 = (hip: StandPose['hip'], front: number, rear: number): Partial<StandPose> => ({
+  ...REST, hip, feet: [[front, 0], [rear + 8 * REAR_TOE, 8 * REAR_TOE]], pitch: [0, 0.6 * REAR_TOE]
+})
 
 // What leaves his hand: the frame it leaves the palm, the place of the clock it lands on, which hand's side, and the point it lands on.
 interface Shot { leaves: number; lands: number; to: V3 }
@@ -441,9 +449,9 @@ function s5(k: Laid): void {
   // could not be counted). The fight's moves bow both knees toward the enemy, which is right for a crouch; standing still and tall it laid one leg
   // along the glass and threw the other knee up. Standing here he has the legs of the rig's own `ready`: hip 31 high, one knee bowed to each side,
   // one shoe turned to each side, the feet 38 apart (57 pixels). His front foot stays 94 behind the glass's middle. (`REST`, above; bar 41 has it too.)
-  k.put('33.1', 'hand', REAR + 4, 0, 0, 1, 'smooth', { ...REST, hip: [1, 31], feet: [[-18, 0], [20, 0]], hands: [[-22, 40, 4], [34, 55, 10]], grip: [0, 0] })
+  k.put('33.1', 'hand', REAR + 4, 0, 0, 1, 'smooth', { ...rest33([1, 31], -18, 20), hands: [[-22, 40, 4], [34, 55, 10]], grip: [0, 0] })
   k.hold('33.3')
-  k.put('33.4', 'hang', REAR, 0, 0, 1, 'smooth', { ...REST, hip: [2, 30], feet: [[-15, 0], [17, 0]], hands: [[-20, 19, 5], [22, 18, 5]] })
+  k.put('33.4', 'hang', REAR, 0, 0, 1, 'smooth', { ...rest33([2, 30], -15, 17), hands: [[-20, 19, 5], [22, 18, 5]] })
   // BAR 34 IS SEEN FROM STRAIGHT ABOVE (the lens FW-02, 34.1 to 35.1). Upright he was a black line across the word to that eye (the director's polish
   // order 2 line D). So for this bar he is laid in the plane of the deck, as a figure lies on a page: he kneels at the tail end of the glass, BESIDE the
   // word and facing it, whole and white to the eye above, and no limb of his lies over the word. He kneels down where he stands in the last frames of
