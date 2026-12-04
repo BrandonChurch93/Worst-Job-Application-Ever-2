@@ -1,10 +1,14 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ENTRANCE, heroEntrance } from '../src/cursor/fight/entrance'
 import { PLACES } from '../src/cursor/fight/places'
 import { CURSOR, HERO, beat, keyAt, plainPose } from '../src/cursor/fight/plain'
 import { ROUND1, heroRound1 } from '../src/cursor/fight/round1'
-import { STAND, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
-import { LAST_FEET, LAST_POSE, heroFinish } from '../src/cursor/fight/finish'
+import { POSES, STAND, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
+import { FINISH, LAST_FEET, LAST_POSE, heroFinish } from '../src/cursor/fight/finish'
+import { HUSH, heroHush } from '../src/cursor/fight/hush'
+import { laidOut } from '../src/cursor/fight/figure'
 import { FIRE, finishState } from '../src/boss/finish/acting'
 import { BUTTON } from '../src/boss/finish/line'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
@@ -250,5 +254,44 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
     expect(Math.hypot(up.x - LAST_FEET[0], up.y - LAST_FEET[1])).toBeGreaterThan(60)
     expect([down.x, down.y]).toEqual([LAST_FEET[0], LAST_FEET[1]])
     expect(tilt(down)).toBeCloseTo(tilt({ rise: down.rise }), 9)
+  })
+})
+
+describe('his length in bars 42 to 55: no key of the fight makes him longer or shorter', () => {
+  const src = (...at: string[]): string => readFileSync(join(__dirname, '..', 'src', ...at), 'utf8')
+  const mine = [['cursor', 'fight', 'figure.ts'], ['cursor', 'fight', 'hush.ts'], ['cursor', 'fight', 'finish.ts'], ['scenes', 'fight', 's7-bars-042-045', 'hero.ts'], ['scenes', 'fight', 's8-bars-046-055', 'hero.ts']]
+  const rig = Object.values(POSES).map((p) => p.stretch)
+  const own = (v: number): boolean => v === 1 || rig.includes(v)
+  const keys = [...HUSH, ...FINISH]
+
+  it('the fight writes no length of its own: the only length written in his files of the fight is 1, and the one of the pinned last pose', () => {
+    const written = mine.flatMap((f) => [...src(...f).matchAll(/stretch: ([^,} ]+)/g)].map((m) => m[1]))
+    expect(written.filter((v) => v !== '1')).toEqual([String(LAST_POSE.stretch)])
+    expect(src('scenes', 'fight', 's8-bars-046-055', 'hero.ts')).not.toMatch(/stretch|puff/)
+    expect(src('scenes', 'fight', 's7-bars-042-045', 'hero.ts')).not.toMatch(/stretch|puff/)
+  })
+
+  it('every key is at length 1, at the length of one of his standing figure\'s own poses, between two of those where two are blended, or the last pose', () => {
+    const blends = keys.filter((k) => !own(k.pose.stretch) && k.pose !== LAST_POSE)
+    for (const k of blends) {
+      expect(k.pose.stretch).toBeGreaterThan(POSES.kneesLand.stretch)
+      expect(k.pose.stretch).toBeLessThan(POSES.fire.stretch)
+    }
+    expect(keys.filter((k) => k.pose.stretch > 1).every((k) => k.pose.stretch <= POSES.fire.stretch && k.b < beat(51, 1.75))).toBe(true)
+    expect(keys.filter((k) => k.pose === LAST_POSE).map((k) => k.b)).toEqual([beat(55, 4.5), beat(56, 1)])
+  })
+
+  it('laid out along his beam he is exactly his own length, at every slant, and so on every frame from 51.2 to 54.2+', () => {
+    for (const deg of [-40, -22, -10, 2]) expect(laidOut(deg).stretch).toBe(1)
+    for (let b = beat(51, 1.75); b <= beat(54, 2.5); b += 0.02) expect(heroFinish(b).stretch).toBe(1)
+  })
+
+  it('played, he is never longer than his own firing pose and never shorter than his own landing pose, and he is his own length on 44.4+', () => {
+    for (let b = beat(42, 1); b < beat(56, 1); b += 0.02) {
+      const s = (b < beat(46, 1) ? heroHush(b) : heroFinish(b)).stretch
+      expect(s).toBeLessThanOrEqual(POSES.fire.stretch + 1e-12)
+      expect(s).toBeGreaterThanOrEqual(POSES.kneesLand.stretch - 1e-12)
+    }
+    expect(heroHush(beat(44, 4.6)).stretch).toBe(1)
   })
 })

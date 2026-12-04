@@ -19,6 +19,7 @@ export interface HeroLook {
   wear?: number
   rim?: number
   own?: number
+  ownShare?: number
   lamp?: number
   leftArmLow?: boolean
   spent?: boolean
@@ -34,6 +35,7 @@ export function heroPosed(pose: StandPose, state: HeroLook = {}): StandPose {
   const limbs = state.limbs ?? 1
   const p: StandPose = { ...pose, scale: pose.scale ?? HERO.scale, arms: pose.arms * limbs, legs: pose.legs * limbs, fist: state.fist ?? 0, edge: state.edge ?? (limbs > 0 ? 1 : 0), wear: state.wear ?? 0 }
   if (state.own !== undefined) p.own = state.own
+  if (state.ownShare !== undefined && state.ownShare < 1) p.ownFace = state.ownShare
   if (state.leftArmLow) {
     p.hands = [[p.hip[0] + LOW.hand[0], p.hip[1] + LOW.hand[1], LOW.hand[2]], p.hands[1]]
     p.grip = [LOW.grip, p.grip[1]]

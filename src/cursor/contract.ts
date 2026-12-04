@@ -27,6 +27,8 @@ export interface StripPose { x: number; y: number; z: number; rot: number; tilt:
 export interface BodyLook {
   // The face's own light in the film's dark room, as a share of its colour. None when absent.
   own?: number
+  // How much of that light the white of the face keeps, the outline keeping all of it. Whole when absent.
+  ownFace?: number
   // The film's hairline cracks from the place of each hit: a third for each hit taken. None when absent.
   deep?: number
   // The film's result screen: how much the crazing keeps one weight at any size and from any side. None when absent.

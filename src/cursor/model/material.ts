@@ -11,6 +11,8 @@ export const MAX_HOLES = 4
 export interface BodyUniforms {
   // The face's own light, as a share of its colour: 0 everywhere but in the film's dark room.
   uOwn: { value: number }
+  // The share of it the white keeps, the outline keeping all: 1 everywhere but where a scene of the film says.
+  uOwnFace: { value: number }
   // The film's hairline cracks: thirds of it are the hits taken, 0 everywhere but in the film's fight.
   uDeep: { value: number }
   // How much of the gold's warmth the edge takes: 0 everywhere but in the film's fight.
@@ -74,6 +76,7 @@ outgoingLight += wjaSealed * clamp( 1.0 - dot( outgoingLight, vec3( 0.2126, 0.71
 export function bodyUniforms(): BodyUniforms {
   return {
     uOwn: { value: 0 },
+    uOwnFace: { value: 1 },
     uDeep: { value: 0 },
     uWarm: { value: 0 },
     uEmber: { value: 0 },
@@ -195,6 +198,7 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
   ink *= 1.0 - lifted * smoothstep( 0.3, 0.75, vRest.z );
   wjaOwn = 1.0 - 0.6 * lifted * ( 1.0 - smoothstep( 1.3, 1.55, vRest.z ) );
   float face = 1.0 - ink;
+  wjaOwn *= 1.0 - face * ( 1.0 - uOwnFace );
   vec3 col = mix( enamel, mix( mix( edge * 0.62, vec3( 0.47, 0.475, 0.49 ), clamp( uOwn * 1.25, 0.0, 1.0 ) * 0.85 * ( 1.0 - uShape.x ) ), vec3( 0.93, 0.66, 0.3 ), 0.8 * uWarm ), ink );
   wjaRough = mix( 0.3, 0.46, ink );
   wjaCoatRough = mix( 0.09, 0.26, ink );
@@ -436,7 +440,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       '#include <begin_vertex>',
       '#include <begin_vertex>\nvRest = aRest;\nvInk = aInk;\nvInset = aInset;\nvAcross = normalize( normalMatrix * vec3( 1.0, 0.0, 0.0 ) );\nvDown = normalize( normalMatrix * vec3( 0.0, -1.0, 0.0 ) );'
     )
-    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform float uWarm;\nuniform float uEmber;\nuniform float uSoot;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
+    shader.fragmentShader = ('uniform float uOwn;\nuniform float uOwnFace;\nuniform float uDeep;\nuniform float uWarm;\nuniform float uEmber;\nuniform float uSoot;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
       .replace(ROOM_LIGHT, LIT)
       .replace('#include <lights_fragment_end>', SEALED + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', SEALED_TOP + '#include <opaque_fragment>')
