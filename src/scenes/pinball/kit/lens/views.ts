@@ -184,7 +184,11 @@ const RIDE = {
   // OVER THE TOP BEND the beach house and its sign stand in the corner the lens cuts: there it closes on him to so many balls behind and rises to so
   // many over him, and its place is evened over so much less, from so many frames before the bend's name to so many after it (eased in and out over
   // `ease` frames)
-  bend: { back: 3.4, up: 3.8, tight: 0.5, from: -10, to: 10, ease: 12 }
+  bend: { back: 3.4, up: 3.8, tight: 0.5, from: -10, to: 10, ease: 12 },
+  // THE CRANE (view 2's own name): behind HQ's tower, from `from` frames after the bend's name to the lane's end, the lens RISES over him to so many balls and looks
+  // down on him, he no smaller, so that the table's far wall and the dark beyond it leave the picture and the cut to the door's view from above is
+  // made from above. It is still rising on the cut (it would be done so many frames after it)
+  crane: { up: 4.7, from: 4, past: 2 }
 }
 // His place `s` balls back along his own way from n.
 const behind = (take: Take, n: number, s: number): V3 => {
@@ -211,7 +215,8 @@ const ride = (take: Take, n: number): View => {
   const side = mix(-home[0], RIDE.side, eased(t, 0, RIDE.in))
   // closing on him from `leave` to `close`, falling back and rising from `fall` to `far`
   const near = eased(t, RIDE.leave, RIDE.close), off0 = eased(t, RIDE.fall, RIDE.far)
-  const low = mix(mix(mix(home[2], RIDE.near, near), RIDE.up, off0), RIDE.bend.up, bend)
+  const crane = eased(n, arc + RIDE.crane.from, at(take, 'door') + RIDE.crane.past)
+  const low = mix(mix(mix(mix(home[2], RIDE.near, near), RIDE.up, off0), RIDE.bend.up, bend), RIDE.crane.up, crane)
   // once it has fallen back it flies level over the rail's top (so high over the garage's own top) until he has climbed to within `up` of it
   const his = evened(take, n, RIDE.evenZ)[2]
   const up = Math.max(low, mix(his + low, G2 + SPIRAL_TOP + 0.2 + RIDE.over, off0) - his)
