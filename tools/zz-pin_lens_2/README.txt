@@ -82,3 +82,13 @@ more, D7: D6 with the end of the look round eased about the click and him 0.39 a
 the take with the stands: lens turn 3.49 degrees a frame at the most, he 0.203 of the height at the least, the look round's pace
 2.5, 2.0, 1.1, 0.1, -0.9, -1.4 degrees a frame over the six frames about the click. Switch: farBall set to D7; off as committed.
 trials/far_D7_T127bw.json is the reckoned lay, trials/far_D7_terms.txt its terms.
+
+The kick's cut clear of the slingshot (ruling T127 ca, 4 December, 2:30 PM Mountain Time): lays/click.D7c.scratch.ts is the D7 file
+with one switch more, kickCutClear, off as committed and read only where the kick's cut falls after the kick's stand. On, the low
+view starts 0.5 of a ball back, 1.5 nearer and 2.4 higher than its laid way and comes down to that way over 14 frames, the look kept
+on his place. Measured by projection on the take named in ruling T130 a: of 53 places on his glass and rim the Street crosses none
+on any frame from the cut on (17 and 11 on the first two frames without the switch); lens turn 3.55 degrees a frame at the most on
+those frames, travel 0.15 of a ball at the least, he 0.223 of the height at the least. With the switch off the file answers as the
+D7 file does on every frame; on, it differs on the 14 frames from the cut only. probes/kc2.ts and kc3.ts count what crosses him and
+try starts; probes/dv.ts writes every view out as figures to compare two files; probes/rows3.sh is rows2.sh with the switches' base
+and extra lines handed in. Drawn at draft on this machine for the lay before (15 pictures, not sent).
