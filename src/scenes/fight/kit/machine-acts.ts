@@ -5,7 +5,7 @@ import { capNow, capSet } from '../../../boss/film/cap'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { setFightClock } from '../../../boss/fight/score'
 import { railKey, railNow } from '../../../boss/look1/draw'
-import { bossRim } from '../../../boss/look1/kit'
+import { bossRim, lookKit } from '../../../boss/look1/kit'
 import { BTN } from '../../../boss/look1/numbers'
 import { BIG } from '../../../boss/tune'
 import type { ViewBig, ViewGun } from '../../../boss/view'
@@ -114,6 +114,7 @@ export interface Stance {
   drop?: number
   rides?: number
   shove?: { x: number; y: number }
+  lit?: number
   claw?: { foot: string; size: readonly [number, number, number] }
 }
 
@@ -452,11 +453,36 @@ const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
 // `drop` lowers the body and its legs by so many pixels of the room, straight down; its shadow stays on the floor and the cap goes down `rides` pixels
 // of it (all of it if not said). `shove` moves the body so many pixels of the page after it is posed, so the old look, which remembers how it has
 // moved, is told nothing and is home to the last decimal when the shove ends.
+// `lit` (0 to 1): in the beam's light the old look draws every part still standing as one dark shape; this share of them, the ones nearest the cap,
+// is given its own materials back after the pose, and the eye's part always, so a body stands lit until it is told to go dark from its far end.
 const UPRIGHT = new THREE.Vector3(0, 0, 1)
 const SHADE = 'boss-look1-shade'
 const sunk = new WeakMap<Machine, { o: THREE.Object3D; z: number }>()
 const LIFT = new THREE.Vector3()
 const TURNS = new THREE.Matrix3()
+const MIDDLE = new THREE.Vector3()
+const CAP_AT = new THREE.Vector3()
+const relit = (m: Machine, share: number): void => {
+  const body = m.look.object.children[0], dark = lookKit().inBeam
+  if (!body) return
+  body.updateWorldMatrix(true, true)
+  ;(capOf(m) ?? body).getWorldPosition(CAP_AT)
+  let helm: THREE.Object3D | null = null
+  const rest: { me: THREE.Mesh; far: number }[] = []
+  body.traverse((o) => { if (!helm && (o as THREE.Sprite).isSprite) helm = o.parent?.parent ?? null })
+  body.traverse((o) => {
+    const me = o as THREE.Mesh
+    if (!me.isMesh || me.material !== dark || !me.userData.whole) return
+    let up: THREE.Object3D | null = me
+    while (up && up !== helm) up = up.parent
+    if (helm && up === helm) { me.material = me.userData.whole as THREE.Material; return }
+    if (!me.geometry.boundingSphere) me.geometry.computeBoundingSphere()
+    rest.push({ me, far: MIDDLE.copy(me.geometry.boundingSphere!.center).applyMatrix4(me.matrixWorld).distanceTo(CAP_AT) })
+  })
+  rest.sort((a, b) => a.far - b.far)
+  const keep = Math.round(clamp(share) * rest.length)
+  for (let i = 0; i < keep; i++) rest[i]!.me.material = rest[i]!.me.userData.whole as THREE.Material
+}
 const dropped = (m: Machine, by: number, rides: number, shove?: { x: number; y: number }): void => {
   const body = m.look.object.children[0], cap = capOf(m)
   if (!body) return
@@ -600,6 +626,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     else level(m)
     shedPlate(m, s.shed ?? shedAt(n))
     if (s.drop || s.shove) dropped(m, s.drop ?? 0, s.rides ?? s.drop ?? 0, s.shove)
+    if (s.lit !== undefined) relit(m, s.lit)
   } finally {
     setFilmFrame(was)
   }

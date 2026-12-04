@@ -53,6 +53,10 @@ const thrown = (n: number): NonNullable<Stance['cap']> | null => {
 // THE STEP of 48.4: it gives one step back from him and is home again by 49.2, before the next hit.
 const STEP = { on: '48.4', far: 60, out: 8, home: ['49.1', '49.2'] } as const
 
+// THE LIT BODY, a switch that is OFF: the breaks shed on their own hits as built, but what still stands keeps its own materials in the beam's light
+// from 51.3 to the strike of the fall, then goes dark over `dims` frames from its far end toward the cap; the eye's part keeps its light to 54.1.
+const LIT = { on: false, from: '51.3', to: '53.3+', dims: 6, until: '54.1' } as const
+const litShare = (n: number): number | undefined => (!LIT.on || n < at(LIT.from) || n >= at(LIT.until) ? undefined : 1 - (n - at(LIT.to)) / LIT.dims)
 // THE FALL OF 53.3, a switch that is OFF: with its legs torn off the body falls `deep` pixels to the floor as a dropped thing, strikes on 53.3+,
 // hops once and lies by 53.4; the cap goes down `rides` pixels of it (in the held view of these beats the room's lifted slabs cut its word as soon
 // as it comes lower, so it keeps its place and the body falls from round it); from the burst of 54.1 what is left comes back up to where the old
@@ -77,7 +81,7 @@ const kicked = (n: number): number => {
 
 const stance = (asked: number): Stance => {
   const n = opened(asked)
-  const q = backed(leaned(n, BLOWS, him, WAKE), STEP.far * stepped(n, STEP.on, STEP.out, STEP.home)), kick = kicked(n), drop = fallen(n), up = thrown(n)
+  const q = backed(leaned(n, BLOWS, him, WAKE), STEP.far * stepped(n, STEP.on, STEP.out, STEP.home)), kick = kicked(n), drop = fallen(n), up = thrown(n), lit = litShare(n)
   const cap = up && drop > 0 ? { ...up, z: up.z + drop } : up
   const far = Math.hypot(q.x - WAKE.x, q.y - WAKE.y) || 1
   const shove = kick > 0 ? { x: ((q.x - WAKE.x) / far) * kick, y: ((q.y - WAKE.y) / far) * kick } : undefined
@@ -85,7 +89,7 @@ const stance = (asked: number): Stance => {
   const old = first(HIT.recoil(n, '46.1'), HIT.recoil(n, '49.3'), HIT.recoil(n, '52.1'), HIT.recoil(n, '52.4'), HIT.recoil(n, '53.1'), HIT.recoil(n, '53.2'))
   const seams = n >= at('51.4') ? LAMPS.seams : 1
   return {
-    ...p, old, stage: 1, ...(drop > 0 ? { drop, rides: cap ? drop : Math.min(drop, FALL.rides) } : {}), ...(shove ? { shove } : {}), gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
+    ...p, old, stage: 1, ...(drop > 0 ? { drop, rides: cap ? drop : Math.min(drop, FALL.rides) } : {}), ...(shove ? { shove } : {}), ...(lit !== undefined ? { lit } : {}), gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
     states: { glass: 0, core: 1, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [BORES.full, BORES.full, BORES.full], lamps: [seams, seams, seams, seams, seams] }
   }
 }
