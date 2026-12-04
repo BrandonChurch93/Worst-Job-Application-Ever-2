@@ -54,7 +54,8 @@ import { Geo, type V3 } from '../../../table/real/hardware/geo'
 import { rounded } from '../../../table/real/hardware/kit'
 import { FIN, TONE, mesh as meshOf, metalOf, shade } from '../../../table/real/hardware/mats'
 import { local, localBalls, zoneOf } from '../../../table/real/zone'
-import { at, has } from '../clock'
+import { toWorld } from '../../../stage/camera'
+import { FPS, at, has } from '../clock'
 import * as SWITCH from '../switches'
 import { ballAt, take, timeAt, trackAt } from './path'
 import * as POSES from './poses-2'
@@ -213,7 +214,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  houseDoorOpens: the firehouse's shut door seen on its way up before it bangs open on houseDoors (off: it is up at once on houseDoors);
  *  leafKeepsFace: the firehouse's leaf heaved out of its slot between its blows, one face as on a blow (off: it turns about its slot, edge on);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: true }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1126,13 +1127,50 @@ const LEAF = {
   // own frame it is back in its slot and down on him. Nothing of it is in the stone; its upper edge never stands more than `over` pixels over the
   // mouth's top. Kit switch `leafKeepsFace` (off: it turns about its slot); it asks for `leafEndsOnCrown`.
   // (`frame`: the stone frame's own face before the wall's; `ring`: how high over the mouth's top the bead stands.)
-  face: { long: 15, key: 5.6, bead: 4.6, frame: 3.4, ring: 2.6, hair: 0.3, over: 21 },
+  face: { long: 15.7, key: 5.6, bead: 4.6, frame: 3.4, ring: 2.6, hair: 0.3, over: 21, play: 1, clear: 0.517 },
+  // T112 u (10:05 AM): ITS FOOT RIDES HIS CROWN ON EVERY FRAME. Under the leaf's blows his glass is not on the take's place: the cell drives it down the
+  // table on a blow and holds it there two frames (the pose kit's `pinnedJolt`), and a leaf reckoned from the take's place hung off his crown. With
+  // `leafKeepsFace` the leaf reads HIS OWN PLACE on the frame (`leafHim`: the pose kit's same reckoning, handed what the cell hands it: the leaf's
+  // foot `down` balls down the Street and the rock's `push`, the cell's own figures), in its slot and out of it; out of its slot it is one stiff
+  // board, the same length and lean on every frame, set on him; it no longer springs off him after a blow, and it quivers `play` pixels at most.
+  // (`clear`: with the switch no point of it stands nearer his middle than this, balls: its lower edge at his glass's top line in the picture.)
+  him: { down: 3.74, push: 4 },
+
   y: HOUSE_AT.box[1] + HOUSE_AT.box[3] - (FIREHOUSE_DECK.wall + OLD_LEAF.depth) / BALL,
   x0: HOUSE_AT.bay?.[0] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2] * 0.46, x1: HOUSE_AT.bay?.[1] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2]
 }
 /** A number from 0 to 1 that is another on every frame (`k`: which of several). */
 const noise = (n: number, k: number): number => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
 /** Where the leaf's foot is held by him on a frame: the share of its travel it stands raised (0: he is not under it), the pixels its foot leans forward. */
+/** T112 u (switch leafKeepsFace): HIS OWN PLACE under the leaf on a frame: the pixels his glass is drawn off the take's place, across the table, down
+ *  it (forward of the door's slot) and up, as the pose kit reckons them for the cell (`pinnedJolt`: the blows' jolt, the landing's give, the plate's
+ *  spring, his shove), handed what the cell hands it. A pose kit without the word, or the switch off: nothing but his shove's rise. */
+export const leafHim = (n: number): [number, number, number] => {
+  type G = { at: V3; v: V3 }
+  const jolt = (POSES as unknown as { pinnedJolt?: (n: number, glass: G, at: V3, thumps: readonly number[], opts: { from: number; struck?: number; until?: number; into?: V3; push?: number; shove?: number }) => V3 }).pinnedJolt
+  if (!KIT_SWITCH.leafKeepsFace || !jolt || !has(HOUSE.lands) || !has(HOUSE.out) || !has('houseThump.1') || !has('houseThump.2')) return [0, 0, leafGive(n)]
+  const slam = at(HOUSE.lands)
+  const out = at(HOUSE.out)
+  if (n < slam || n >= out) return [0, 0, 0]
+  const land = leafLands() >= 0 ? leafLands() : slam
+  const glass = (m: number): G => { const b = ballAt(m), k = (BALL * b.rate) / FPS; return { at: toWorld(b.x * BALL, b.y * BALL, b.z * BALL + BALL / 2), v: [b.vx * k, -b.vy * k, b.vz * k] } }
+  const whole = has('houseKick') && n >= land && n < at('houseKick') ? Math.floor(n + 1e-6) : n
+  const seen = KIT_SWITCH.leafLeansOut && n >= land
+  const foot = toWorld(ballAt(n).x * BALL, (TIER_Y[2]! + LEAF.him.down) * BALL, floorZ(2) * BALL + BALL)
+  const a = glass(slam).at, b = glass(slam - 2).at
+  const j = jolt(whole, glass(n), foot, [at('houseThump.1'), at('houseThump.2'), out], { from: land, struck: slam, until: out, into: [a[0] - b[0], a[1] - b[1], a[2] - b[2]], ...(seen ? { push: LEAF.him.push, ...(KIT_SWITCH.leafGives ? { shove: HOUSE.gives } : {}) } : {}) })
+  return [j[0], -j[1], j[2]]
+}
+/** The least distance kept between any point of the leaf and his middle, pixels. */
+const leafRoom = (): number => (KIT_SWITCH.leafKeepsFace ? LEAF.face.clear : LEAF.clear) * BALL
+/** Where his middle is for the leaf on a frame: pixels forward of the slot's line and over the floor (`lift`: his shove's rise, for a kit that does
+ *  not read his own place). */
+const leafUnder = (n: number, lift: number): { d: number; high: number } => {
+  const d = (ballAt(n).y - LEAF.y) * BALL
+  if (!KIT_SWITCH.leafKeepsFace) return { d, high: BALL / 2 + lift }
+  const j = leafHim(n)
+  return { d: d + j[1], high: BALL / 2 + j[2] }
+}
 // The least distance from his middle (`d` pixels in front of the slot's line, `high` over the floor) to the leaf leaning out with its foot `foot`
 // pixels over the sill and `lean` pixels forward, in pixels: the leaf's own section from the slot to the foot, with its thickness and its seal.
 const leafNear = (d: number, high: number, foot: number, lean: number, out?: { tilt: number; long: number }): number => {
@@ -1157,19 +1195,17 @@ const leafNear = (d: number, high: number, foot: number, lean: number, out?: { t
  *  raised for its upper edge to stay under `over`. */
 export const leafOut = (n: number, lean: number, give: number): { raise: number; long: number; tilt: number; skew: number; most: number } => {
   const F = LEAF.face
-  const b = ballAt(n)
-  const d = (b.y - LEAF.y) * BALL
-  const high = BALL / 2 + give
+  const { d, high } = leafUnder(n, give)
   const long = F.long
-  const run = lean - (OLD_LEAF.depth + F.key + F.hair)
+  // (One stiff board: its lean is the lean that sets its upper edge at the keystone with him on the take's place; where the cell has him further
+  // down the table the board goes with him and its upper edge stands that much before the stone.)
+  const run = lean - (d - (ballAt(n).y - LEAF.y) * BALL) - (OLD_LEAF.depth + F.key + F.hair)
   const tilt = Math.asin(Math.max(-1, Math.min(1, run / Math.hypot(long, LEAF.back)))) - Math.atan2(LEAF.back, long)
   const out = { tilt, long }
-  let lo = leafClear(n, lean, 0) * OLD_LEAF.travel + give
-  if (leafNear(d, high, lo, lean, out) < LEAF.clear * BALL) {
-    let hi = lo + BALL
-    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (leafNear(d, high, mid, lean, out) >= LEAF.clear * BALL) hi = mid; else lo = mid }
-    lo = hi
-  }
+  // Its foot as low as it may stand: no point of the board nearer his middle than `LEAF.clear`.
+  let lo = high, hi = high + BALL
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (leafNear(d, high, mid, lean, out) >= leafRoom()) hi = mid; else lo = mid }
+  lo = hi
   const half = ((LEAF.x1 - LEAF.x0) * BALL) / 2
   const most = Math.max(lo, MOUTH.h + F.over - long * Math.cos(tilt) - LEAF.proud * Math.sin(tilt))
   const room = Math.max(0, most - Math.min(most, lo + HOUSE.quiver))
@@ -1180,19 +1216,17 @@ export const leafOut = (n: number, lean: number, give: number): { raise: number;
 /** The least raise of the leaning leaf on a frame that keeps every point of it `LEAF.clear` balls from his middle (T112 l); `lift`: pixels his
  *  glass stands over the take's place (his shove). Never under the height its foot would sit on his glass at. */
 export const leafClear = (n: number, lean: number, lift = 0): number => {
-  const b = ballAt(n)
-  const d = (b.y - LEAF.y) * BALL
-  const high = BALL / 2 + lift
+  const { d, high } = leafUnder(n, lift)
   let lo = high, hi = high + 2 * BALL
-  if (leafNear(d, high, lo, lean) >= LEAF.clear * BALL) return lo / OLD_LEAF.travel
-  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (leafNear(d, high, mid, lean) >= LEAF.clear * BALL) hi = mid; else lo = mid }
+  if (leafNear(d, high, lo, lean) >= leafRoom()) return lo / OLD_LEAF.travel
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (leafNear(d, high, mid, lean) >= leafRoom()) hi = mid; else lo = mid }
   return hi / OLD_LEAF.travel
 }
 export const leafOnHim = (n: number, lift = 0): { raise: number; lean: number } => {
   const b = ballAt(n)
   const r = BALL / 2
   if (b.x < LEAF.x0 - 0.5 || b.x > LEAF.x1 + 0.5) return { raise: 0, lean: 0 }
-  const d = (b.y - LEAF.y) * BALL
+  const d = leafUnder(n, lift).d
   const lean = KIT_SWITCH.leafLeansOut ? Math.max(0, Math.min(LEAF.far, d + (KIT_SWITCH.leafEndsOnCrown && KIT_SWITCH.leafClears ? LEAF.crown : LEAF.ahead))) : Math.max(0, Math.min(LEAF.reach, d - LEAF.seat))
   const near = d >= 0 ? d - lean : Math.max(0, -d - LEAF.thick)
   // (`grace` pixels: brought forward to the mouth he stands a hair's breadth clear of the leaned foot, and the leaf is still on his back there, not past him.)
@@ -1241,7 +1275,7 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       // From its landing the leaf is taken on the whole frame: each picture shows the leaf whole in one place (a leaf caught at two places inside
       // one picture read as doubled lines along its planks: the sheet critic, 3:11 AM).
       n = Math.floor(n + 1e-6)
-      const give = leafOnHim(n).raise > 0 ? leafGive(n) : 0
+      const give = leafOnHim(n).raise > 0 ? (KIT_SWITCH.leafKeepsFace ? leafHim(n)[2] : leafGive(n)) : 0
       // At his rim (leafClears) the leaf lies along his crown wherever his shove has it; else its foot is raised by his rise after all else.
       const rides = KIT_SWITCH.leafClears && give > 0
       let on = leafOnHim(n, rides ? give : 0)
@@ -1280,6 +1314,8 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
         skew = lies * (hit ? H.jolt : 1 + H.sway * (2 * noise(n, 1) - 1))
         if (!hit && n < kick) raise += (H.quiver / OLD_LEAF.travel) * (0.35 + 0.65 * noise(n, 2))
         if (out) { skew = Math.sign(skew) * Math.min(Math.abs(skew), out.skew); raise = Math.min(raise, out.most) }
+        // Its foot rides his crown up to the last blow (T112 u): no spring off him, a quiver of `play` at most.
+        if (KIT_SWITCH.leafKeepsFace && KIT_SWITCH.leafEndsOnCrown && n < last) raise = Math.min(raise, on.raise + LEAF.face.play / OLD_LEAF.travel)
       }
       if (!rides) raise += give / OLD_LEAF.travel
       if (n >= kick && !has('houseDoors')) {
