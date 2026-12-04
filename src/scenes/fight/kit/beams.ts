@@ -58,6 +58,8 @@ export interface BeamsState {
   sheath?: Sheath | null
   // The machine's beam as the same hot core in its own light (on bar 46 his band and the machine's old tube did not match where they met). While it is given the old tube of its beam is not drawn. Left out: the old tube.
   sheathIts?: Sheath | null
+  // The colour of the light of the machine's band (red, green, blue, each 0 to 1); its core stays white. Left out: the beams' own blue.
+  tintIts?: readonly [number, number, number] | null
   // How strong the layer's lamps are on this frame, as a share of their own power (a near lens needs less). Left out: whole.
   lamps?: number
   // How hot the layer's own white is on this frame, as a share: the band, the ball and the light at his hands. Under a near lens they fill the
@@ -94,7 +96,8 @@ export function shapeOf(state: BeamsState): Shape {
   const s = state.spark, k = state.smoke, f = state.sparks
   const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life, f.burst.split ?? 0, f.burst.heavy ?? 1, f.burst.streak ?? 0, f.burst.fan ?? -1, f.burst.glow ?? 1.2] : [0, 1, 1, 0, 0, 1, 0, -1, 1.2]), state.cool ?? 1, ...(state.sheathIts ? [1, state.sheathIts.half, state.sheathIts.k, state.sheathIts.phase, state.sheathIts.core] : [0, 0, 0, 0, 0]),
     // One number more, past the list's own length, only where the white's lamp is put out: every other frame's list is as it was.
-    ...(state.whiteLamp === false ? [1] : [])]
+    // And three more past that, only where the machine's band has a colour of its own.
+    ...(state.whiteLamp === false || state.tintIts ? [state.whiteLamp === false ? 1 : 0] : []), ...(state.tintIts ? [state.tintIts[0], state.tintIts[1], state.tintIts[2]] : [])]
   return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
 }
 
@@ -531,6 +534,7 @@ export const parts: Record<string, PartMaker> = {
       ;(made.glows[1]!.material as THREE.ShaderMaterial).uniforms.uTall!.value = v[TALL]! || 1
       poseSheath(made.sheath, v)
       poseSheath(made.sheathIts, v, ITS, SHEATH_ITS)
+      ;((made.sheathIts.material as THREE.ShaderMaterial).uniforms.uColour!.value as THREE.Color).setRGB(v[LENGTH + 1] ?? BLUE[0], v[LENGTH + 2] ?? BLUE[1], v[LENGTH + 3] ?? BLUE[2])
       poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD, BEHIND, cool)
       poseGlow(made.glows[4]!, v, SPARK, GLOW.core, COLD, -FRONT, cool)
       // The lumps are the smoke's when there is smoke; else they are the sparks of the strike.
