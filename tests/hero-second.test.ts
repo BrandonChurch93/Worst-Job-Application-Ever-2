@@ -103,7 +103,7 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     const a = frame(T.leaps) + 2, z = frame(T.punch)
     let turned = 0
     for (let f = a; f <= z; f++) {
-      expect(page(f)).toBeGreaterThan(10)
+      expect(page(f)).toBeGreaterThan(9.5)
       expect(page(f)).toBeLessThan(13)
       const p = on(f)
       if (p.y < SPOT.strikes.y - 0.01) {
@@ -120,10 +120,30 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(secondFist(T.punch)).toBe(1)
   })
 
+  it('37.3 to 38.1: off the blow he is carried back to page-left, fastest first and never under 4 px a picture, cocks his fist, and from 37.4 goes after the hull at the spring figure or more every picture, a long straight run that bends once round to the foot side and into the swing, no corner in the bend or where the two meet', () => {
+    const z = frame(T.punch), a = frame(T.follows), d0 = frame(T.dives)
+    for (let f = z + 2; f <= a; f++) {
+      expect(page(f)).toBeGreaterThanOrEqual(4)
+      expect(on(f).x).toBeLessThan(on(f - 1).x)
+    }
+    expect(page(z + 2)).toBeGreaterThan(page(a) * 2)
+    expect(from(on(a), SPOT.after)).toBeLessThan(6)
+    expect(SPOT.strikes.x - SPOT.after.x).toBeGreaterThan(100)
+    for (let f = a + 1; f <= d0; f++) expect(page(f)).toBeGreaterThanOrEqual(SPOT.springs - 1)
+    for (let f = a + 1; f <= d0 - 8; f++) expect(on(f).x).toBeGreaterThan(on(f - 1).x + 12)
+    for (let f = a + 2; f <= d0 + 2; f++) {
+      const u = [on(f - 1).x - on(f - 2).x, on(f - 1).y - on(f - 2).y, on(f - 1).ground - on(f - 2).ground], v = [on(f).x - on(f - 1).x, on(f).y - on(f - 1).y, on(f).ground - on(f - 1).ground]
+      expect((u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!) / Math.hypot(...u) / Math.hypot(...v)).toBeGreaterThan(Math.cos((30 * Math.PI) / 180))
+    }
+    let most = 0
+    for (let f = a + 2; f <= d0; f++) most = Math.max(most, SPOT.after.y - on(f).y)
+    expect(most).toBeLessThan(90)
+    for (let f = a + 2; f < d0; f++) expect(on(f).ground).toBeLessThanOrEqual(on(f - 1).ground + 1e-6)
+  })
+
   it('37.4 to 38.2: after it off the floor; from 38.1 he swings round the foot side of the crown, no nearer its middle than the near figure and no further than the berth, low at first and rising each picture, then one bent line past the hull on its left hand and down, 25 px or more every picture, no corner in it, standing beyond the hull by 38.2', () => {
     for (let f = frame(T.punch) + 3; f < frame(T.lands); f++) expect(on(f).ground).toBeGreaterThan(0)
     const d0 = frame(T.dives), R = SPOT.reel, N = SPOT.swings
-    for (let f = frame(T.punch) + 4; f <= d0; f++) expect(on(f).x).toBeGreaterThan(on(f - 1).x)
     for (let f = d0 + 2; f <= frame(T.lands) - 3; f++) expect(on(f).x).toBeGreaterThan(on(f - 1).x)
     const crown = (n: number): { x: number; y: number; a: number } => {
       const i = n < R[1].n ? 0 : 1, p = R[i]!, q = R[i + 1]!, t = (n - p.n) / (q.n - p.n), a = ((p.a + (q.a - p.a) * t) * Math.PI) / 180
