@@ -45,6 +45,9 @@ const BORE = { out: 90, up: 110 }
 // THE BALL'S PLACE between his palms (0) and the bores (1), by the choreography's hits. A row is a place the ball is AT from `on`; it comes there in
 // JOLT frames (PICKED); a row with `over` travels there from `on` to `over` instead.
 const JOLT = 3
+// The tube at a third open is half its full width: 62 px across where his whole beam is 124. The ball: at most one and a half of those beams across.
+const SLIM = 1 / 3
+const BALL_MOST = 46
 const NEAR_HIM = 0.2, NEAR_IT = 0.86
 const TABLE: readonly { on: string; share: number; over?: string }[] = [
   { on: '46.1', share: 0.5 },
@@ -102,14 +105,17 @@ export const draw: Draw = (at: At, out): void => {
   const thin = ramp(n, '50.4', '51.1') * (1 - ramp(n, '51.1', '51.1+'))
   const power = 1 - 0.55 * thin
   const end = struggle ? mid : bores
-  const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, power, open: 1 }
-  const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: 1 } : null
-  // The ball: there from 46.1; it grows a little as it swallows the machine's beam.
-  // Its size: 70 px where there is room; where the bores stand close before his palms (the places of record leave 130 to 270 px between them) it is
-  // a fifth of the way between them, so that both beams are still seen (PICKED).
+  // THE WIDTH (the director's ruling of 2:07 AM MT, December 4): while both push, 46.1 to 51.3, each beam is about half as wide as his beam is (about
+  // 60 px), so the ball has room to travel; on 51.3, when he wins, his beam swells to its full width with the white. The old tube is half as wide at
+  // a third open, and no dimmer for it.
+  const open = SLIM + (1 - SLIM) * ramp(n, '51.3', '51.3+')
+  const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, power, open }
+  const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: SLIM } : null
+  // The ball: there from 46.1 until it goes into the core.
+  // Its size: no wider than one and a half beams (the same ruling), and a fifth of the way between palms and bores where they stand closer (PICKED).
   const room = Math.hypot(bores.x - palms.x, bores.y - palms.y)
-  const size = Math.min(70, Math.max(26, 0.2 * room))
-  const ball: Ball | null = struggle ? { ...mid, r: size * (1 + 0.4 * ramp(n, '51.2', '51.3')), alpha: 1 } : null
+  const size = Math.min(BALL_MOST, Math.max(20, 0.2 * room))
+  const ball: Ball | null = struggle ? { ...mid, r: size, alpha: 1 } : null
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.
   const d = ramp(n, '46.1', '46.3')
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: 0.4 * (1 - d) } : null
