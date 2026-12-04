@@ -39,21 +39,19 @@ const eyeAt = (n: number): number => { const r = EYE.held.on ? EYE.held.rest : E
 
 // THE CANNON OF BAR 32 LEAVES IN VIEW: from his catch (32.2+) it goes with his hands (the fight builder's `holds`) and its yoke and hoses stay on the
 // hull, the torn seat; four hoses stretch from the seat to its end and one snaps on each mark from 32.3a to 32.4+, thin sparks at the root only; one
-// frame before 32.4a it leaves his hands up the page to the right, fastest first, turning, at its own size, and stands in ONE place for the whole of
-// each frame (a thing this fast drawn at two moments of a frame is two see-through cannons); thin grey lines lie behind it along its length over
-// the way of its last two frames, none over the way of his hands; it is past the picture's top edge on the last of its `seen` pictures, and then it is on none.
+// frame before 32.4a it leaves his hands up the page to the right, fastest first, turning, at its own size, drawn as the tier draws a fast thing,
+// with no streak; it is past the picture's top edge on the last of its `seen` pictures, and then it is on none.
 // Off: gone on 32.4a as before.
 const TEAR = {
-  on: false, catch: '32.2+', tears: '32.3', snaps: ['32.3a', '32.4', '32.4e', '32.4+'], thrown: '32.4a', leaves: 1, seen: 4, flies: [55, -97, 72.5], slows: 0.95, spin: 0.4, streak: { lies: [-20, -70, -120, -170, -220, -270, -320, -370, -420], wide: [3, 2], k: [0.3, 0.12], colour: [0.8, 0.8, 0.86] },
+  on: false, catch: '32.2+', tears: '32.3', snaps: ['32.3a', '32.4', '32.4e', '32.4+'], thrown: '32.4a', leaves: 1, seen: 4, flies: [55, -97, 72.5], slows: 0.95, spin: 0.4,
   seat: [1229, 550, 146], hose: { lies: [-15, -4, 3, 14], sags: [10, 24, 6, 17], cuts: 6, wide: 3, stub: 0.24, droop: 22, colour: [0.5, 0.19, 0.04] }
 } as const
 const held = (hero as { holds?: Where }).holds
-const WHOLE = 1e-6
 const torn = (n: number): NonNullable<Stance['torn']> | undefined => {
   if (!TEAR.on || !held || n < at(TEAR.catch)) return undefined
   const a = held({ n: at(TEAR.catch) } as Parameters<Where>[0]), z = at(TEAR.thrown) - TEAR.leaves, b = held({ n: Math.min(n, z) } as Parameters<Where>[0])
   if (!a || !b) return undefined
-  const k = Math.max(0, Math.floor(n + WHOLE) - z), far = (1 - Math.pow(TEAR.slows, k)) / (1 - TEAR.slows)
+  const k = Math.max(0, n - z), far = (1 - Math.pow(TEAR.slows, k)) / (1 - TEAR.slows)
   return { by: { x: b.x - a.x + TEAR.flies[0] * far, y: b.y - a.y + TEAR.flies[1] * far, z: b.z - a.z + TEAR.flies[2] * far }, spin: TEAR.spin * k, gone: k >= TEAR.seen }
 }
 // THE TREAD OF THE THREE STAMPS: as built the first stamp's foot never lands (the second blow's rise takes it a frame after its beat) and the foot
@@ -129,14 +127,6 @@ const fire: Fire = (n) => {
     const was = stance(at(TEAR.catch)), now = stance(n), dx = TEAR.seat[0] - was.x, dy = TEAR.seat[1] - was.y, c = Math.cos(was.heading), k = Math.sin(was.heading)
     const seat = pointOf(now, c * dx + k * dy, k * dx - c * dy, TEAR.seat[2]), cap = PLACES.button(now), away = Math.atan2(seat.y - cap.y, seat.x - cap.x)
     const H = TEAR.hose
-    const S = TEAR.streak, frame = Math.floor(n + WHOLE)
-    if (frame > at(TEAR.thrown) - TEAR.leaves && !flown?.gone) {
-      const left = at(TEAR.thrown) - TEAR.leaves, ends = [0, 1, 2].map((i) => torn(Math.max(left, frame - i))?.by ?? by)
-      for (const lies of S.lies) S.wide.forEach((wide, i) => {
-        const a = ends[i]!, b = ends[i + 1]!
-        out.push({ kind: 'bar', from: { x: seat.x + lies + a.x, y: seat.y + a.y, z: seat.z + a.z }, to: { x: seat.x + lies + b.x, y: seat.y + b.y, z: seat.z + b.z }, wide, colour: S.colour, k: S.k[i]! })
-      })
-    }
     shower(n, at(TEAR.tears), seat, away, out)
     TEAR.snaps.forEach((beat, i) => {
       const from = { x: seat.x, y: seat.y + H.lies[i]!, z: seat.z }, to = { x: from.x + by.x, y: from.y + by.y, z: from.z + by.z }, whole = n < at(beat)
