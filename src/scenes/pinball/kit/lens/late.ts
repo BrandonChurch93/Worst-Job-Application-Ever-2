@@ -221,7 +221,7 @@ export const shoulder = (take: Take, n: number): View => {
 
 // THE NAMES OF SEQUENCE 5 THE LENS MOVES ON (pin_s05's list of 4:24 AM, T74 d). A name the take does not carry yet falls to a share of the way between
 // the two cuts round it, so every view stands on any take; no frame is typed.
-export const LATE_NAMES = { ramp: 'rampThrow', top: 'arcTop', torn: 'doorTorn', roof: 'windowsRoof', land: 'winLand', drain: 'drainIn' } as const
+export const LATE_NAMES = { on: 'rampOn', ramp: 'rampThrow', top: 'arcTop', torn: 'doorTorn', roof: 'windowsRoof', land: 'winLand', drain: 'drainIn' } as const
 const named = (take: Take, name: string, lo: number, hi: number, part: number): number => {
   let n = NaN
   try { n = take.frameOf(name) } catch { n = NaN }
@@ -259,8 +259,10 @@ export const HQ = {
 // table's RIGHT of his way; every number of it runs from one name of the take to the next at an even pace, so no picture changes much more than the
 // one before it, and the lens never rests and never brakes on a blow. It is laid from his place alone and never turns with his heading.
 //  s05: it opens where the view over his shoulder stood on the click (the same place from him, the same glass), so the border is no jump.
-//  THE ROAD AND THE RAMP: it widens and comes round to his side. He is held so that the Office drain's ramp, which lies nearer the lens than he,
-//   stands whole under him on rampThrow and the three frames after (T62 C2, T73 a).
+//  THE ROAD AND THE RAMP (T91, the director 6:09): a LONG GLASS LOW BEHIND HIM, a little to the table's right of his road and under the level of the
+//   Street's highway wire, so that from rampOn to rampThrow the picture is his road: he, the ramp ahead of him, and HQ's door at its end, beside his
+//   crown and not behind him when the ramp throws him up into its line. The ramp stands whole under him on rampThrow and the three frames after
+//   (T62 C2, T73 a). After the throw the lens goes under the wire through the gap he went through.
 //  THE FLIGHT (T76 c): the lens LAGS HIS CLIMB: it stays low and from the side, so the table's face falls away under him and HE RISES IN THE FRAME
 //   by over a quarter of its height to arcTop, HQ standing ahead of him as the goal; on the way down it catches him and closes on him.
 //  THE DOOR: low behind him on the right. The door's gold post stands half a ball to the LEFT of his way (9.5 across, he at 10): from the right the
@@ -272,20 +274,20 @@ export const HQ = {
 //   down at him: HQ paying out behind him, the carpet, the gap of the dead Corporate flippers and the drain's gate under him as he reaches them
 //   (T66 k), and he is seen going INTO the drain from above.
 export const WIN = {
-  // at: s05 (the first four are read from the view over his shoulder), rampThrow, three frames after it, arcTop, the blow, the first window, the roof, the landing, the last frame before the pipe
+  // at: s05 (the first four are read from the view over his shoulder), rampOn, rampThrow, three frames after it, arcTop, the blow, the first window, the roof, the landing, the last frame before the pipe
   // degrees round (180 is straight down the table from him; less is to the table's right)
-  round: [0, 170, 170, 146, 148, 156, 162, 174, 178],
+  round: [0, 168.5, 169, 176, 146, 148, 156, 162, 174, 178],
   // degrees up from him (under 0: the lens is lower than he. To the ramp and three frames on it stays LOW, under the Street's highway wire, which crosses the
   // whole Street 2 to 4 balls over its floor on trestles, and goes through the gap between two trestles that he goes through: from over the wire the wire lay
   // across him on 5 frames, and from further right a trestle's legs on 3, SEEN drawn)
-  up: [0, 2, -11, 0, 18, 12, 4, 40, 58],
+  up: [0, 6.7, -1.9, -11, 0, 18, 12, 4, 40, 58],
   // balls off
-  far: [0, 7, 8, 6.2, 4.7, 4.1, 5.2, 7.0, 6.4],
+  far: [0, 7.5, 7.5, 7.5, 6.2, 4.7, 4.1, 5.2, 7.0, 6.4],
   // the glass
-  fov: [0, 38, 40, 50, 40, 40, 46, 48, 46],
+  fov: [0, 34, 34, 43, 50, 40, 40, 46, 48, 46],
   // his place in the frame, across and down
-  sx: [0, 0.5, 0.48, 0.46, 0.48, 0.5, 0.5, 0.5, 0.5],
-  sy: [0, 0.57, 0.26, 0.25, 0.54, 0.56, 0.52, 0.3, 0.42],
+  sx: [0, 0.42, 0.42, 0.46, 0.46, 0.48, 0.5, 0.5, 0.5, 0.5],
+  sy: [0, 0.70, 0.5, 0.2, 0.2, 0.54, 0.56, 0.52, 0.3, 0.42],
   // the ramp stands whole so many frames after the throw; his place is evened over so many frames either side
   after: 3, even: 2,
   // the frames over which the ride grows out of the view over his shoulder (measured: a snap onto him on the border moved the lens 91 pixels in one frame, 2 before and 37 after)
@@ -298,7 +300,8 @@ export const winRide = (take: Take, n: number): View => {
   const strike = Math.min(end, Math.max(a, at(take, 'hqStrike'))), first = Math.min(end, Math.max(strike, at(take, 'jackpot')))
   const ramp = named(take, LATE_NAMES.ramp, a, strike, 0.3), top = named(take, LATE_NAMES.top, Math.min(strike, ramp + W.after), strike, 0.55)
   const roof = Math.max(first, roofAt(take)), land = named(take, LATE_NAMES.land, roof, end, 0.45)
-  const keys = [a, ramp, Math.min(top, ramp + W.after), top, strike, first, roof, land, end]
+  const on = named(take, LATE_NAMES.on, a, ramp, 0.75)
+  const keys = [a, on, ramp, Math.min(top, ramp + W.after), top, strike, first, roof, land, end]
   // where the view over his shoulder stood from him on the click
   const click = at(take, 'click3'), home = ball(take, click)
   const st = shoulderStand(home, SHOULDER.far), gap = sub(st.eye, home), reach = Math.hypot(gap[0], gap[1], gap[2])
