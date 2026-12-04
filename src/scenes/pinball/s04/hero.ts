@@ -8,7 +8,7 @@ import { ballAt, frameOf, steelAt, trackAt } from '../kit/standin-s04-take'
 import { F2, firedSign, hqDoor } from '../kit/standin-s04'
 import { seatPose, type Glass, type Seat, type V3 } from '../kit/seat'
 import { facing, glassOf, held, knocked, ride, want, type Comer } from '../kit/poses-2'
-import { drawBack, pointClick } from '../kit/poses-1'
+import { drawBack, drawBackMarks, pointClick } from '../kit/poses-1'
 import { lens } from './lens'
 import { N } from './table'
 
@@ -20,8 +20,6 @@ export const H = {
   ram: 0.8, blows: [0.8, 0.9, 1],
   // He turns to face a steel ball this many frames after the blow before it (the first: as it leaves the doors).
   turn: 3,
-  // He answers the door's light this many frames after it lights (T63 a).
-  answer: 2,
   // Act 5 at the flipper: the last frames before the click in which he is held dead still (the pose sheet: 20; the kit shortens it to the room there is).
   still: 20,
   // Act 5 begins this many frames before the flipper has him: he plants while he still rolls onto it, so that the act has the room it asks for
@@ -77,7 +75,7 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   const five = pointClick({ n, land: f(N.flipperOn) + H.plant, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
   // 4.5: THE DECISION (T63 a). He lands pointing as he came; HQ's door lights; he ANSWERS it, his tip swinging onto the lit door; then he is drawn like an arrow on a
   // string (act 8): he leans back off his aim and the tremble grows; click3 looses him, point first (act 6).
-  return done(drawBack({ n, aim: f(N.doorLit) + H.answer, turn: f(N.windUp) - f(N.doorLit) - H.answer, draw: f(N.windUp), click: f(N.click3), glass, eye, point: DOOR, from: five, after: rides }))
+  return done(drawBack({ n, ...drawBackMarks(f(N.doorLit)), click: f(N.click3), glass, eye, point: DOOR, from: five, after: rides }))
 }
 // The eye handed to the acts is the eye of the lens that draws the frame, on every frame (ruling T28, point 4 b): this sequence's lens cell, and where
 // that cell gives nothing, the standing lens the scene then draws with. No other eye is made up here. A frame on which the cell gives nothing is a fault:
