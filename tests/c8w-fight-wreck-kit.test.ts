@@ -6,8 +6,10 @@ import { makeFilmWounds } from '../src/arena/wounds'
 import { halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
 import { now as woundsNow } from '../src/arena/wounds/stuff'
 import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+import { rigOf } from '../src/boss/film/shots'
+import { poseOf } from '../src/boss/finish/camera'
 import { GRID, exact } from '../src/scenes/fight/clock'
-import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, MACHINE_CARRY, PART, capLater, burstsAfter, burstsAt, farAfter, farAt, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, DUST_BY, DUST_SIZE, DUST_THIN_HIT, KILL_EYES, MACHINE_CARRY, PART, capLater, burstsAfter, burstsAt, dustThin, farAfter, farAt, killEye, killMachine, killSees, killSight, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { DUSK_FALLS, PIECE_OLD, STONE_KEY, makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
@@ -17,6 +19,8 @@ await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn(
 
 // Seconds of the scene from the clock folder (the fight helper's), as the kit reads them.
 const secondsOf = (at: string): number => exact(at) / GRID.fps
+// The frames of a thrown piece's old flight (the body's FLIGHT).
+const FLIGHT_LONG = 60
 
 describe('the wreck ledger', () => {
   it('names every pillar, pane and gun once, in the order of the track', () => {
@@ -287,7 +291,10 @@ describe('the wreck body', () => {
         expect(Math.max(...up.map((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]!))).toBeGreaterThan(20)
         // In flight it is the old film's own flight, at the film's own rate: the old picture of the old break and twelve frames.
         oldAt(c, r.lo + 12)
-        for (const p of r.pieces) expect(piece(p.mesh, p.at)).toEqual(piece(olds[mine.indexOf(p.mesh)]!, p.at))
+        // A piece kept out of the lens's sight on that frame is not drawn (its own test, below); every other piece of the heap flies as the old film has it.
+        const t0 = secondsOf(BURST_HITS[0]), out = new Set(w.hidden.filter((h) => hit + 0.2 - t0 >= h.from && hit + 0.2 - t0 < h.until).map((h) => `${mine.indexOf(h.mesh)}:${h.at}`))
+        expect(r.pieces.filter((p) => out.has(`${mine.indexOf(p.mesh)}:${p.at}`)).length).toBeLessThan(r.pieces.length / 2)
+        for (const p of r.pieces) if (!out.has(`${mine.indexOf(p.mesh)}:${p.at}`)) expect(piece(p.mesh, p.at)).toEqual(piece(olds[mine.indexOf(p.mesh)]!, p.at))
         // Four seconds on all of it lies: as the old film has it on the frame where all of it lies, or on the floor's own frame when that is later.
         const s = wreckStateAt(hit + 4, secondsOf)
         w.pose(s)
@@ -556,6 +563,101 @@ describe('the wreck body', () => {
       for (const f of on) expect(hits.some((h) => Math.abs(Math.fround(h) - f) < 1e-3)).toBe(true)
       expect(far.every((f, i) => f === floorFrameAt(secondsOf(['52.4', '53.1', '53.2', '53.2', '54.1'][i]!), secondsOf))).toBe(true)
     } finally { setFilmFrame(null); a.dispose(); b.dispose(); plain.dispose(); whole.dispose() }
+  })
+
+  it('thins the dust born from 53.3 on, to half the width and three tenths of the strength, with the smoke and every earlier puff as the old film has them; a body made without it is not touched', () => {
+    const thick = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), dust: { far: farAt() } }), thin = last(), plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
+    try {
+      const from = dustThin().from
+      expect(from).toBeCloseTo(floorFrameAt(secondsOf(DUST_THIN_HIT), secondsOf), 6)
+      expect(from).toBeGreaterThan(BREAKS[0]!)
+      expect(from).toBeLessThan(BREAKS[BREAKS.length - 1]!)
+      expect(DUST_BY).toBeGreaterThan(0)
+      expect(DUST_BY).toBeLessThanOrEqual(0.35)
+      expect(DUST_SIZE).toBeLessThanOrEqual(0.5)
+      const puffs = (o: THREE.Object3D): number[][] => { const out: number[][] = []; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'), p = g?.getAttribute?.('aAt'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) for (let i = 0; i < at.count; i++) out.push([at.getX(i), at.getY(i), at.getZ(i), at.getW(i), p.getX(i) + 960, 540 - p.getY(i), p.getZ(i), p.getW(i)]) }); return out }
+      const shaders = (o: THREE.Object3D): string[] => { const out = new Set<string>(); o.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.ShaderMaterial | undefined, g = (x as THREE.Mesh).geometry; if (m?.isShaderMaterial && g?.getAttribute?.('aWay')) out.add(m.vertexShader) }); return [...out] }
+      const A = puffs(thick.object), B = puffs(thin.object)
+      expect(B.length).toBe(A.length)
+      let thinned = 0, byCap = 0, byHim = 0, smoke = 0, early = 0
+      A.forEach((a, i) => {
+        const b = B[i]!
+        // Its birth, its seed, its reach and its place are never changed.
+        expect([b[0], b[2], b[3], b[4], b[5], b[6]]).toEqual([a[0], a[2], a[3], a[4], a[5], a[6]])
+        if (a[1]! >= 0.5) { smoke++; expect(b).toEqual(a); return }
+        expect(a[1]).toBe(0)
+        if (a[0]! < from) { early++; expect(b).toEqual(a); return }
+        thinned++
+        expect(b[1]).toBeCloseTo((1 - DUST_BY) / 2, 6)
+        expect(b[1]).toBeLessThan(0.5)
+        expect(b[7]).toBeCloseTo(a[7]! * DUST_SIZE, 4)
+        if (Math.hypot(a[4]! - CAP_FROM[0], a[5]! - CAP_FROM[1]) < 260) byCap++
+        if (Math.hypot(a[4]! - 760, a[5]! - 680) < 160) byHim++
+      })
+      // The puffs of the fifth break by the machine's last place, and the ones in front of him, are among the thinned; smoke and earlier dust exist and are whole.
+      expect(byCap).toBeGreaterThanOrEqual(5)
+      expect(byHim).toBeGreaterThanOrEqual(5)
+      expect(smoke).toBeGreaterThan(0)
+      expect(early).toBeGreaterThan(thinned)
+      // The strength is read by the thinned body's own stuff only: the other bodies, made before and after it, keep the old film's line.
+      const line = 'a = 0.55 * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );', own = 'a = 0.55 * ( 1.0 - 2.0 * aLife.y ) * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );'
+      expect(shaders(thin.object).length).toBeGreaterThan(0)
+      for (const s of shaders(thin.object)) { expect(s.includes(own)).toBe(true); expect(s.includes(line)).toBe(false) }
+      for (const o of [thick, plain]) { expect(shaders(o.object).length).toBeGreaterThan(0); for (const s of shaders(o.object)) { expect(s.includes(line)).toBe(true); expect(s.includes('aLife.y )')).toBe(false) } }
+      // The old film's own dust: no second number but 0 or 1 in a body made without the option.
+      for (const a of puffs(plain.object)) expect(a[1] === 0 || a[1] === 1).toBe(true)
+      expect(() => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), dust: { far: farAt(), thin: { from, by: 0, size: 0.5 } } })).toThrow()
+    } finally { thick.dispose(); thin.dispose(); plain.dispose() }
+  })
+
+  it('keeps the lens\'s sight on the kill clear: a large piece of the wreck that stands in it on a frame of the camera\'s five views, 52.1 to 54.2, is not drawn while that lens holds, and every other piece on every frame is as it was', () => {
+    const open = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), sight: null }), clear = last()
+    try {
+      // Each eye where the camera's own rig puts it: the old film's rigOf and poseOf, called with the row as the camera's heads a4eba4e9 and 21199c76 (53.1 to 53.2) write it.
+      for (const r of KILL_EYES) {
+        const e = poseOf(rigOf({ on: 'arena', at: r.at, az: r.az, el: r.el, lift: r.lift, tall: r.tall, fov: r.fov, open: 0 }, [0, 0, 0], [0, 0, 0])).eye, mine = killEye(r)
+        expect(Math.abs(mine[0] - (e[0] + 960))).toBeLessThan(0.01)
+        expect(Math.abs(mine[1] - (540 - e[1]))).toBeLessThan(0.01)
+        expect(Math.abs(mine[2] - e[2])).toBeLessThan(0.01)
+        // The place the lens looks at is in the middle of its own picture, and a place behind the eye is not in it.
+        expect(killSees(r, [r.at[0], r.at[1], r.lift])).toBe(true)
+        expect(killSees(r, [2 * mine[0] - r.at[0], 2 * mine[1] - r.at[1], 2 * mine[2] - r.lift])).toBe(false)
+      }
+      expect(killMachine(exact('52.1'))).toEqual([870, 665])
+      expect(killMachine(exact('53.2') + 1)).toEqual([1770, 487])
+      expect(killMachine(exact('54.1') + 1)).toEqual([1800, 481])
+      // One line of sight a frame through the camera's five views of the kill, 52.1 to 54.2, cut to cut.
+      expect(KILL_EYES.map((r) => [...r.shot])).toEqual([['52.1', '52.4'], ['52.4', '53.1'], ['53.1', '53.2'], ['53.2', '53.3'], ['53.3', '54.2']])
+      const sight = killSight(), t0 = secondsOf(BURST_HITS[0]), holds = KILL_EYES.map((r) => [secondsOf(r.shot[0]) - t0, secondsOf(r.shot[1]) - t0])
+      expect(sight.lines.length).toBe(KILL_EYES.reduce((t, r) => t + Math.ceil(exact(r.shot[1])) - Math.ceil(exact(r.shot[0])), 0))
+      expect(sight.lines.every((l) => l.to.length >= 1 && l.core <= 2 && l.round.length === l.to.length)).toBe(true)
+      console.log(`EYES: ${KILL_EYES.map((r, k) => { const mine = sight.lines.filter((l) => l.from === holds[k]![0]); return `${r.shot.join(' to ')}: eye page (${killEye(r).map((v) => v.toFixed(0)).join(', ')}), ${mine.length} lines, places seen ${Math.min(...mine.map((l) => l.to.length))} to ${Math.max(...mine.map((l) => l.to.length))}, core ${Math.min(...mine.map((l) => l.core))} to ${Math.max(...mine.map((l) => l.core))}, he in it ${killSees(r, [515, 650, 150])}, the machine in it first ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[0]))), 68])} last ${killSees(r, [...killMachine(Math.ceil(exact(r.shot[1])) - 1), 68])}` }).join('; ')}`)
+      expect(open.hidden.length).toBe(0)
+      const hid = clear.hidden
+      const a = many(open.object), b = many(clear.object), where = new Map(b.map((m, n) => [m, n] as const))
+      expect(b.length).toBe(a.length)
+      console.log(`SIGHT: ${hid.length} pieces kept out of the lens's sight: ${hid.map((h) => `mesh ${where.get(h.mesh)} ${h.mesh.parent?.name} #${h.at} ${h.from.toFixed(3)}-${h.until.toFixed(3)} s, reach ${h.reach.toFixed(0)}, first found at page (${h.x.toFixed(0)},${h.y.toFixed(0)}) ${h.up.toFixed(0)} up`).join('; ')}`)
+      // Some, and few for five views: the bursts keep their stones.
+      expect(hid.length).toBeGreaterThan(0)
+      expect(hid.length).toBeLessThanOrEqual(40)
+      for (const h of hid) { expect(holds).toContainEqual([h.from, h.until]); expect(h.reach).toBeGreaterThanOrEqual(sight.least) }
+      let gone = 0
+      for (const at of ['51.4', '52.1', '52.2', '52.3', '52.4', '52.4+', '53.1', '53.1+', '53.2', '53.2+', '53.3', '53.3+', '54.1', '54.1+', '54.2', '54.3', '55.1']) for (const more of [0.02, 0.2]) {
+        const sec = secondsOf(at) + more, s = wreckStateAt(sec, secondsOf)
+        open.pose(s); clear.pose(s)
+        const out = new Set(hid.filter((h) => sec - t0 >= h.from && sec - t0 < h.until).map((h) => `${where.get(h.mesh)}:${h.at}`))
+        gone += out.size
+        b.forEach((m, n) => {
+          const x = a[n]!.instanceMatrix.array, y = m.instanceMatrix.array
+          for (let i = 0; i < m.count; i++) {
+            // While its lens holds: nothing of it. Every other piece, and it on every other frame: the same as in the body made without the sight.
+            if (out.has(`${n}:${i}`)) { for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) if (y[i * 16 + k] !== 0) throw new Error(`a hidden piece is drawn: mesh ${n} #${i} at ${at} + ${more}`) }
+            else for (let j = 0; j < 16; j++) if (x[i * 16 + j] !== y[i * 16 + j]) throw new Error(`a piece differs: mesh ${n} #${i} at ${at} + ${more}`)
+          }
+        })
+      }
+      expect(gone).toBeGreaterThan(0)
+    } finally { open.dispose(); clear.dispose() }
   })
 })
 
