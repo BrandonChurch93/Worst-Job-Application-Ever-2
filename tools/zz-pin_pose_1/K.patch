@@ -1,0 +1,94 @@
+--- /tmp/late.e4.keep.ts	2026-12-04 15:56:41.573441673 +0000
++++ /home/user/.perplexity/attachments/073a184bd9934fdf81102058c44e45f1/late.K.ts	2026-12-04 16:12:57.061441673 +0000
+@@ -353,24 +353,33 @@
+ // dead flippers lie edge on from the picture's sides. The lens does not follow his drop into the mouth: he sinks into it.
+ // Every place is the layout's: the middle line, the Corporate tier's foot, its floor.
+ export const MOUTH = {
+-  // how high over the carpet the lens is, in balls; how far beyond the tier's foot it stands on the landing and on the last frame before the pipe
+-  over: 0.8, beyond: [1.4, 2.18] as [number, number],
+-  // the glass; his place in the picture, across, and down on the landing and at the end (he on the carpet: on the way into the mouth he sinks under it)
+-  fov: 54, sx: 0.5, sy: [0.66, 0.55] as [number, number],
++  // how high over the carpet the lens is, in balls; how far beyond the tier's foot it stands on the landing and on the last frame before the pipe,
++  // and the power of the way's share by which it gives way (over 1: little on the landing's blow, more as he closes in).
++  // T121 K c: from 1.6 balls up the SHUT gate's wire lies under his glass to 653 and no carpet red stands behind his arrow from 652 (from 0.8 the
++  // wire crossed his glass from 652 and the carpet stood behind his middle on 652 to 655). On 654, 655 his glass is IN the gate: no lens cures that.
++  over: 1.6, beyond: [0.6, 3.0] as [number, number], give: 1.4,
++  // the glass on the landing and `wide` frames after it; his place in the picture, across, and down on the landing and at the end (he on the
++  // carpet: on the way into the mouth he sinks under it, and his glass is whole in the picture on the last frame)
++  fov: [54, 60] as [number, number], wide: 5, sx: 0.5, sy: [0.6, 0.6] as [number, number],
+   // THE ROOF IS SEEN NEAR (T121 B 2): the ride holds through the roof and so many frames after it; then ONE move takes the lens to the mouth and is
+   // there so many frames after the landing, so his size never falls by a quarter from one film picture to the next and there is no leap back
+   after: -1, past: 0,
+-  // T121 J: how much of the pace at which he comes at the mouth's lens after the landing is already in the move's last frames; the glass opens late (its
+-  // share of the way to the power `glass`), so his size falls evenly
+-  ride: { lead: 0.5, even: true, glass: 1.4, fall: 1 }
++  // T121 J, K b: how much of the pace at which he comes at the mouth's lens after the landing is already in the move's last frame; the glass opens late
++  // (its share of the way to the power `glass`); the lens does NOT go with him for `stay` frames from the roof's (its last step dies by `die` a frame: it
++  // is never at rest); how much of his pace in the held picture is carried into the move that takes him up
++  ride: { lead: 0.5, glass: 1.4, stay: 3, die: 0.6, run: 1 }
+ }
+ const mouthView = (take: Take, n: number, here: V3, land: number, end: number): View => {
+   const w = share(n, land, end)
+-  const eye: V3 = [MID, TIER_Y[1]! + mix(MOUTH.beyond[0], MOUTH.beyond[1], w), G0 + MOUTH.over]
++  const eye: V3 = [MID, TIER_Y[1]! + mix(MOUTH.beyond[0], MOUTH.beyond[1], Math.pow(w, MOUTH.give)), G0 + MOUTH.over]
+   // his place on the carpet: not lower, so the picture does not fall with him into the mouth; before the landing he is over it and is held as he is
+   const p: V3 = [here[0], here[1], Math.max(here[2], G0 + 0.5)]
+-  return { eye, at: aim(eye, p, MOUTH.sx, mix(MOUTH.sy[0], MOUTH.sy[1], w), MOUTH.fov), fov: MOUTH.fov, sharp: here, open: 0 }
++  const fov = mix(MOUTH.fov[0], MOUTH.fov[1], Math.min(1, Math.max(0, (n - land) / MOUTH.wide)))
++  return { eye, at: aim(eye, p, MOUTH.sx, mix(MOUTH.sy[0], MOUTH.sy[1], w), fov), fov, sharp: here, open: 0 }
+ }
++// HQ's front and its height, as the layout has them
++const HQ_MODEL = table.models.find((m) => m.id === 'corporate.hq')!
++const HQ_FRONT = HQ_MODEL.box[1] + HQ_MODEL.box[3], HQ_TALL = HQ_MODEL.h
+ export const roofAt = (take: Take): number => named(take, LATE_NAMES.roof, at(take, 'jackpot'), at(take, 'tube') - 1, 0.6)
+ const winRideAt = (take: Take, n: number): View => winRide(take, n)
+ export const winRide = (take: Take, n: number): View => {
+@@ -405,17 +414,37 @@
+   // picture and the glass. On the landing the lens is the mouth's; `lead` of the pace at which he comes at the mouth's lens after the landing is already
+   // in the move's last frames, so the lens does not stop dead on the blow.
+   const J = MOUTH.ride
+-  const b0 = ball(take, go), b1 = ball(take, there0)
+-  const r0 = winRideAt(take, go), m1 = mouthView(take, there0, b1, land, end), m2 = mouthView(take, there0 + 1, ball(take, there0 + 1), land, end)
+-  const d0 = sub(r0.eye, b0), d1 = sub(m1.eye, b1)
+-  const span = there0 - go, u = (n - go) / span
+-  const slope = mul(sub(sub(m2.eye, ball(take, there0 + 1)), d1), J.lead * span)
+-  const h00 = 2 * u * u * u - 3 * u * u + 1, h01 = -2 * u * u * u + 3 * u * u, h11 = u * u * u - u * u
+-  const e = add(here, add(add(mul(d0, h00), mul(d1, h01)), mul(slope, h11)))
+-  const w = J.even ? u : smooth(u), wf = Math.pow(u, J.glass)
+-  const f = mix(r0.fov, m1.fov, wf)
+-  const was = seen(r0, b0), to = seen(m1, b1)
+-  return { eye: e, at: aim(e, here, mix(was.x, to.x, w), mix(was.y, to.y, Math.pow(w, J.fall)), f), fov: f, sharp: here, open: 0 }
++  // THE THROW IS SEEN AGAINST A HOUSE THAT STANDS (T121 K b): from `go` the lens does not go with him: it runs out on its own last step, dying
++  // (never at rest), and its look is laid on THE ROOF'S FRONT EDGE, held where that edge stands in the picture on `go`; so the house keeps its
++  // place and he travels away from it. That lasts to `stay` frames after the roof's frame.
++  const hold = Math.min(there0 - 1, roof + J.stay - 1)
++  const r0 = winRideAt(take, go), step0 = sub(r0.eye, winRideAt(take, go - 1).eye)
++  const edge: V3 = [MID, HQ_FRONT, G0 + HQ_TALL]
++  const pin = seen(r0, edge)
++  const held = (m: number): View => {
++    const k = m - go
++    const e = add(r0.eye, mul(step0, (J.die * (1 - Math.pow(J.die, k))) / (1 - J.die)))
++    return { eye: e, at: aim(e, edge, pin.x, pin.y, r0.fov), fov: r0.fov }
++  }
++  if (n <= hold) return { ...held(n), sharp: here, open: 0 }
++  // THEN IT TAKES HIM UP WITHOUT A LEAP: what is carried from the hold's last frame to the landing is the lens's place AS SEEN FROM HIM (one
++  // Hermite span, begun at the pace the two have against each other on the hold's last frame), his place in the picture (begun at the pace he
++  // has in the held picture) and the glass. On the landing the lens is the mouth's; `lead` of the pace at which he comes at the mouth's lens
++  // after the landing is already in the move's last frame: the lens brakes ON the landing's blow (the director's word of 8:41 AM).
++  const b0 = ball(take, hold), b1 = ball(take, there0)
++  const h0 = held(hold), hm = held(hold - 1)
++  const m1 = mouthView(take, there0, b1, land, end), m2 = mouthView(take, there0 + 1, ball(take, there0 + 1), land, end)
++  const d0 = sub(h0.eye, b0), d1 = sub(m1.eye, b1)
++  const span = there0 - hold, u = (n - hold) / span
++  const s0 = mul(sub(sub(h0.eye, hm.eye), sub(b0, ball(take, hold - 1))), span)
++  const s1 = mul(sub(sub(m2.eye, ball(take, there0 + 1)), d1), J.lead * span)
++  const h00 = 2 * u * u * u - 3 * u * u + 1, h10 = u * u * u - 2 * u * u + u, h01 = -2 * u * u * u + 3 * u * u, h11 = u * u * u - u * u
++  const e = add(here, add(add(mul(d0, h00), mul(s0, h10)), add(mul(d1, h01), mul(s1, h11))))
++  const f = mix(h0.fov, m1.fov, Math.pow(u, J.glass))
++  const was = seen(h0, b0), before = seen(hm, ball(take, hold - 1)), to = seen(m1, b1), next = seen(m2, ball(take, there0 + 1))
++  const px = was.x * h00 + (was.x - before.x) * span * J.run * h10 + to.x * h01 + (next.x - to.x) * span * h11
++  const py = was.y * h00 + (was.y - before.y) * span * J.run * h10 + to.y * h01 + (next.y - to.y) * span * h11
++  return { eye: e, at: aim(e, here, px, py, f), fov: f, sharp: here, open: 0 }
+ }
+ 
+ // VIEW 20, in the outlet pipe (shot 5.6; rulings T24, T27, T62, T80 d): THURSDAY'S LENS, CARRIED. The lens is the old film's own lens of its first

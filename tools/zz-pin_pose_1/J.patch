@@ -1,0 +1,58 @@
+--- /tmp/late.scratch.ts	2026-12-04 15:32:55.097441673 +0000
++++ /home/user/.perplexity/attachments/e6a7918a711d4ea49afdef33be1783a4/late.J.ts	2026-12-04 15:41:19.261441673 +0000
+@@ -337,7 +337,7 @@
+   fov: [0, 34, 34, 42, 44, 40, 40, 42, 46, 48, 46],
+   // his place in the frame, across and down
+   sx: [0, 0.42, 0.42, 0.46, 0.46, 0.48, 0.5, 0.5, 0.5, 0.5, 0.5],
+-  sy: [0, 0.70, 0.5, 0.21, 0.22, 0.54, 0.66, 0.54, 0.32, 0.3, 0.42],
++  sy: [0, 0.70, 0.5, 0.21, 0.22, 0.54, 0.74, 0.53, 0.30, 0.3, 0.42],
+   // the ramp stands whole so many frames after the throw; his place is evened over so many frames either side
+   after: 3, even: 2,
+   // the frames over which the ride grows out of the view over his shoulder (measured: a snap onto him on the border moved the lens 91 pixels in one frame, 2 before and 37 after)
+@@ -357,7 +357,10 @@
+   fov: 54, sx: 0.5, sy: [0.66, 0.55] as [number, number],
+   // THE ROOF IS SEEN NEAR (T121 B 2): the ride holds through the roof and so many frames after it; then ONE move takes the lens to the mouth and is
+   // there so many frames after the landing, so his size never falls by a quarter from one film picture to the next and there is no leap back
+-  after: -1, past: 0
++  after: -1, past: 0,
++  // T121 J: how much of the pace at which he comes at the mouth's lens after the landing is already in the move's last frames; the glass opens late (its
++  // share of the way to the power `glass`), so his size falls evenly
++  ride: { lead: 0.5, even: true, glass: 1.4, fall: 1 }
+ }
+ const mouthView = (take: Take, n: number, here: V3, land: number, end: number): View => {
+   const w = share(n, land, end)
+@@ -367,6 +370,7 @@
+   return { eye, at: aim(eye, p, MOUTH.sx, mix(MOUTH.sy[0], MOUTH.sy[1], w), MOUTH.fov), fov: MOUTH.fov, sharp: here, open: 0 }
+ }
+ export const roofAt = (take: Take): number => named(take, LATE_NAMES.roof, at(take, 'jackpot'), at(take, 'tube') - 1, 0.6)
++const winRideAt = (take: Take, n: number): View => winRide(take, n)
+ export const winRide = (take: Take, n: number): View => {
+   const W = WIN
+   const a = at(take, 'flight'), end = at(take, 'tube') - 1
+@@ -394,10 +398,22 @@
+   if (n <= go) return ride
+   const here = ball(take, Math.min(end, Math.max(a, n)))
+   if (n >= there0) return mouthView(take, n, here, land, end)
+-  const w = eased(n, go, there0), there = mouthView(take, n, here, land, end), was = seen(ride, here)
+-  const e = mix3(ride.eye, there.eye, w), f = mix(ride.fov, there.fov, w)
+-  const to = seen(there, here)
+-  return { eye: e, at: aim(e, here, mix(was.x, to.x, w), mix(was.y, to.y, w), f), fov: f, sharp: here, open: 0 }
++  // THE ROOF TO THE MOUTH (T121 J): the lens goes WITH HIM. What is carried from the roof's frame to the landing is not the lens's place but the lens's
++  // place AS SEEN FROM HIM (so his size goes evenly from the roof's to the landing's and never dips under the landing's: no leap back), his place in the
++  // picture and the glass. On the landing the lens is the mouth's; `lead` of the pace at which he comes at the mouth's lens after the landing is already
++  // in the move's last frames, so the lens does not stop dead on the blow.
++  const J = MOUTH.ride
++  const b0 = ball(take, go), b1 = ball(take, there0)
++  const r0 = winRideAt(take, go), m1 = mouthView(take, there0, b1, land, end), m2 = mouthView(take, there0 + 1, ball(take, there0 + 1), land, end)
++  const d0 = sub(r0.eye, b0), d1 = sub(m1.eye, b1)
++  const span = there0 - go, u = (n - go) / span
++  const slope = mul(sub(sub(m2.eye, ball(take, there0 + 1)), d1), J.lead * span)
++  const h00 = 2 * u * u * u - 3 * u * u + 1, h01 = -2 * u * u * u + 3 * u * u, h11 = u * u * u - u * u
++  const e = add(here, add(add(mul(d0, h00), mul(d1, h01)), mul(slope, h11)))
++  const w = J.even ? u : smooth(u), wf = Math.pow(u, J.glass)
++  const f = mix(r0.fov, m1.fov, wf)
++  const was = seen(r0, b0), to = seen(m1, b1)
++  return { eye: e, at: aim(e, here, mix(was.x, to.x, w), mix(was.y, to.y, Math.pow(w, J.fall)), f), fov: f, sharp: here, open: 0 }
+ }
+ 
+ // VIEW 20, in the outlet pipe (shot 5.6; rulings T24, T27, T62, T80 d): THURSDAY'S LENS, CARRIED. The lens is the old film's own lens of its first
