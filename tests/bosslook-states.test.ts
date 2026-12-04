@@ -5,7 +5,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { at } from '../src/scenes/fight/clock'
-import { BARE, CALM, LAMP, LID, PRESS, machineStates } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, LAMP, LID, PRESS, bareAt, machineStates } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -149,4 +149,14 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     expect(filmFrameNow()).toBeNull()
     m.look.dispose()
   })
+  it('the bare face is on through the fight from 5.1, off on the three spans of the cannon, and on where the button lies', () => {
+    expect(bareAt(at('5.1') - 1)).toBe(0)
+    expect([at('5.1'), at('7.1'), at('10.1'), at('20.1'), at('34.1'), at('46.1'), at('55.3'), at('55.4')].map(bareAt)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
+    for (const [a, b] of BARE.not) for (let n = at(a); n <= at(b); n++) expect(bareAt(n)).toBe(0)
+    expect(bareAt(at('8.1') - BARE.blend)).toBe(1)
+    expect(bareAt(at('9.1') + BARE.blend)).toBe(1)
+    expect(entrance(at('8.2')).states.bare).toBe(0)
+    expect(falseWin(at('34.1')).states.bare).toBe(1)
+  })
+
 })

@@ -1,6 +1,6 @@
 import { since } from '../clock'
 import type { Where } from '../contract'
-import { CALM, LAMP, type MachineStates } from '../kit/machine-states'
+import { CALM, LAMP, bareAt, type MachineStates } from '../kit/machine-states'
 import { glassTop, machineDraw, stand, type MachinePose, type Stand } from '../kit/machine-stand'
 
 export const FALSE_WIN = {
@@ -30,7 +30,7 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
   const white = smooth(Math.min(1, Math.max(0, since(n, W.steps.white) / W.white)))
   return {
     stand: { x: W.stand.x, y: W.stand.y, heading: W.stand.heading, form: 1, turret: 0, rise: 1, stage: 0, him: { x: W.stand.x, y: W.stand.y }, time: n / 60 },
-    states: { ...CALM, lamps, eye: left(W.steps.eye), core: Math.max(CALM.core * left(W.steps.hull), white), white, glass: 1, sag: sagAt(n) }
+    states: { ...CALM, lamps, eye: left(W.steps.eye), core: Math.max(CALM.core * left(W.steps.hull), white), white, glass: 1, bare: bareAt(n), sag: sagAt(n) }
   }
 }
 
