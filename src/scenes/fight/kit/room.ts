@@ -827,7 +827,7 @@ export const ROOM_DUST = {
 // that eye by the arena helper, without the falling figure; a PICK, ruled by nobody yet.
 // `on`: false leaves all of it out. OFF until the director's word: it goes on only together with the boss helper's falling figure.
 export const ROOM_HULL = {
-  on: false, lands: '53.3+', at: { x: 1792, y: 483 },
+  on: true, lands: '53.3+', at: { x: 1792, y: 483 },
   dust: { on: true, gone: '54.2', from: 70, reach: 260, wide: 120, thick: 2.2, tone: 1.3, side: 1 },
   dip: { on: false, slab: 3, deep: 18, held: '54.1', back: '54.2' },
   heave: { on: true, slab: 2, falls: '53.4', down: '53.4+', throw: 8, pose: { lift: 14, tiltY: 0.03, tiltX: 0.03 } }
