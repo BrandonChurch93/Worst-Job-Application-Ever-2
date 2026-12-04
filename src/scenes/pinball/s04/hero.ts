@@ -49,7 +49,9 @@ const flipperPlace = (n: number): V3 => {
   const along = Math.min(FLIP_REACH, Math.max(0, (b.x - RIGHT.pivot[0]) * ux + (b.y - RIGHT.pivot[1]) * uy))
   return world([RIGHT.pivot[0] + ux * along, RIGHT.pivot[1] + uy * along, F2 + H.top])
 }
-const SIGN = (): V3 => world(firedSign().c)
+// WHERE HIS POINT IS IN THE CALLED SHOT (T105 N6, pin_pose_2's call): on the HOUSE along his way, the place on the firehouse's wall he strikes on
+// signHit, read off the take (half a ball before his middle along the way he comes in). The pointer's ring, the flash and the fire stay on the sign.
+const RAM = (): V3 => { const s = frameOf(N.signHit), g = glassOf(ballAt(s)), w = glassOf(ballAt(s - 1)).v, l = Math.hypot(...w) || 1; return [g.at[0] + (w[0] / l) * (BALL / 2), g.at[1] + (w[1] / l) * (BALL / 2), g.at[2] + (w[2] / l) * (BALL / 2)] }
 const DOOR = world(hqDoor)
 // Which way a ball was going just after a frame, in the stage's world.
 const wayOf = (b: { vx: number; vy: number; vz: number }): V3 => [b.vx, -b.vy, b.vz]
@@ -68,7 +70,7 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   if (hasFrame(N.coilOut) && n < f(N.coilOut)) return done(struck(rides, [N.slingWire], H.sling))
   // HE CALLS HIS SHOT (T91 A 4): his point leads his flight on the legs up the Street and locks on the sign You're Fired from bank.2 (act 1, one
   // mark); each bank knocks it off and he brings it back.
-  if (n < f(N.signHit)) return done(struck(want(n, glass, eye, [{ from: f(lockFrom()), at: SIGN(), over: H.call }], { rest: rides }), [N.bank1, N.bank2], H.sling))
+  if (n < f(N.signHit)) return done(struck(want(n, glass, eye, [{ from: f(lockFrom()), at: RAM(), over: H.call }], { rest: rides }), [N.bank1, N.bank2], H.sling))
   // ACTS 6 AND 7 ON THE TAKE'S OWN ROAD (the pose kit's call: pin_pose_2's call sheet 4). He rams the sign: signHit throws his point off and it stays
   // on what he rammed as he is thrown back. From the doors' bang + `turn` his point goes to the ONE steel ball and stays on it as it comes after him
   // and through the kick back (no knock there: the slingshot's flash tells the kick). steelHit, square on him, throws his point off (the law of every
@@ -76,7 +78,7 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   // round, point first down the Street as he begins to roll (a coal, T81).
   const hit = f(N.stop), k = N.steelHit.length, out0 = f(N.steelOut[k - 1]!)
   const doors = hasFrame(N.houseDoors) ? f(N.houseDoors) : out0, home = hasFrame(N.steelHome) ? f(N.steelHome) : hit + H.home
-  const rammed = knocked(held(n, glass, eye, SIGN()), n, [{ n: f(N.signHit), way: glassOf(ballAt(f(N.signHit))).v, hard: H.ram, turn: 1 }], { hold: H.hold, ring: 5, swing: 1.6 })
+  const rammed = knocked(held(n, glass, eye, RAM()), n, [{ n: f(N.signHit), way: glassOf(ballAt(f(N.signHit))).v, hard: H.ram, turn: 1 }], { hold: H.hold, ring: 5, swing: 1.6 })
   // The steel ball's place: while it is not on the table, where it left the doors (before) and where it went home (after).
   const s = steelAt(k, n) ?? (n < hit ? steelAt(k, out0) ?? steelAt(k, out0 + 1) : steelAt(k, home - 1) ?? steelAt(k, hit)) ?? steelAt(k, hit - 1)!
   const b = steelAt(k, hit - 1)!, long = Math.hypot(b.vx, b.vy) || 1, way: V3 = [b.vx / long, -b.vy / long, 0]
