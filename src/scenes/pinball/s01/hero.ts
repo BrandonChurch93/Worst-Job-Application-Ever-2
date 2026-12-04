@@ -13,7 +13,7 @@ import { glassOf, knocked, passing, ride, strain, trembling, want, type Mark } f
 import { add, kept, mixSeat, mul, seatPose, smooth, sub, swung, turned, unit, type Seat, type V3 } from '../kit/seat'
 import { plungerDraw } from '../kit/table-parts'
 import * as lensCell from './lens'
-import { E, f, since } from './table'
+import { E, f, launchStruck, since } from './table'
 
 // NAMED NUMBERS (frames at the take's rate; lengths in balls unless said).
 export const HERO = {
@@ -161,8 +161,12 @@ function actAt(n: number, eye: V3): Seat {
     const wound = swung(trembles, trembles.face, HERO.windShake * drawn * drawn * Math.sin(n * HERO.windBeat))
     return { ...wound, shift: kept(wound.shift, wound.face) }
   }
+  // FROM THE RELEASE TO THE BLOW (T103 h, 6:43 AM MT Dec 4): the take's `launch` is the plunger's release; till the tip meets him he lies still, his
+  // point on HQ. His answer, the ride up the lane and the knock in his glass hang on the frame the tip meets him (`launchStruck`, read from the take).
+  const hit = launchStruck()
+  if (n < hit) return caught
   // SHOT 1.2: fired up the lane point first; on the arc the Retirement beach draws his tip and he trails it as he is carried by (ACT 2).
-  const rides = ride(n, glass, eye, { since: f('launch'), from: caught, over: HERO.fired, path: middle })
+  const rides = ride(n, glass, eye, { since: hit, from: caught, over: HERO.fired, path: middle })
   const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: HERO.beachLag, reach: px(HERO.beachReach), until: f('arc') + HERO.beachHold, over: HERO.beachBack, else: rides })
   // SHOT 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn (ACT 3); thrown out, his tip
   // is still on the door (rulings 2, T2). He does not notice the ring on the flipper he clips.
@@ -170,15 +174,15 @@ function actAt(n: number, eye: V3): Seat {
   const door = mixSeat(passes, strains, ramp(n, E.sling1, E.doorStrike))
   // The blows that throw him in his glass: the launch (flat against the back of the glass as he goes away up the lane), the slingshot, the throw.
   const struck = knocked(door, n, [
-    { n: f('launch'), way: glassOf(ballAt(f('launch') + 1)).v, hard: HERO.launchHard },
+    { n: hit, way: glassOf(ballAt(hit + 1)).v, hard: HERO.launchHard },
     { n: f('sling1'), way: glassOf(ballAt(f('sling1') + 1)).v, hard: HERO.slingHard },
     { n: f('doorStrike'), way: glassOf(ballAt(f('doorStrike') + 1)).v, hard: HERO.strikeHard },
     { n: f('doorThrow'), way: glassOf(ballAt(f('doorThrow') + 1)).v, hard: HERO.throwHard },
     { n: f('tipTouch'), way: glassOf(ballAt(f('tipTouch') + 1)).v, hard: HERO.tipHard }
   ])
-  // ON THE LAUNCH'S OWN FRAME HIS POINT IS AT HQ (T72 b): the blow presses him flat against the back of his glass on that frame (his answer, on the
-  // name's frame) and his point is not yet thrown off its line; the spin comes from the next frame.
-  return since('launch', n) >= 0 && since('launch', n) < 1 ? { ...door, shift: struck.shift } : struck
+  // ON THE BLOW'S OWN FRAME HIS POINT IS AT HQ (T72 b): the blow presses him flat against the back of his glass on that frame (his answer, on the
+  // blow's frame) and his point is not yet thrown off its line; the spin comes from the next frame.
+  return n >= hit && n < hit + 1 ? { ...door, shift: struck.shift } : struck
 }
 
 export const cursor: Cursor = (a): CursorPose | null => {

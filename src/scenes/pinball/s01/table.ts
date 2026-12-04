@@ -4,6 +4,7 @@
 // knocked limp); the light is the table-lights kit's (the dark, the four banks waking, the plate, HQ's gold, the lamp over the door).
 import { at, has } from '../clock'
 import type { Draw } from '../contract'
+import { ballAt } from '../kit/path'
 import { all } from '../kit/table-lights'
 import { drawTable } from '../kit/table-parts'
 
@@ -22,6 +23,23 @@ export const gone = (): Name[] => (Object.keys(E) as Name[]).filter((k) => !has(
 export const f = (name: Name): number => (has(E[name]) ? at(E[name]) : has(E.until) ? at(E.until) : Infinity)
 /** Frames since a name (negative before it). */
 export const since = (name: Name, n: number): number => n - f(name)
+
+// THE FRAME THE PLUNGER'S TIP MEETS HIM (T103 h, the director's yes of 6:43 AM MT Dec 4). MEASURED on the take: its name `launch` is the plunger's
+// RELEASE (the knob at full draw, the tip away from him in the housing); the tip comes home over the next frames and the take holds him still till it
+// meets him. The blow is on the last whole frame after `launch` on which he still lies where the release found him: the tip is on his back rim there
+// and he is away on the next. Read from the take's ball, no frame typed. `STRUCK.scan`: how many frames after the name it is looked for (if he has not
+// left by then, the blow is the name's own frame); `STRUCK.moved`: how far, in balls, counts as having left.
+const STRUCK = { scan: 12, moved: 0.01 }
+export const launchStruck = (): number => {
+  const n0 = f('launch')
+  if (!Number.isFinite(n0)) return n0
+  const b0 = ballAt(n0)
+  for (let k = 1; k <= STRUCK.scan; k++) {
+    const b = ballAt(n0 + k)
+    if (Math.hypot(b.x - b0.x, b.y - b0.y) > STRUCK.moved) return n0 + k - 1
+  }
+  return n0
+}
 
 // The room's own light is the lights kit's too (the dark has one home, the director's yes of 2:50 AM MT Dec 4): this cell hands in no level.
 export const draw: Draw = (a, out) => {

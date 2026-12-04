@@ -10,7 +10,7 @@ import { ballAt } from '../kit/path'
 import { doorRate, doorTurn, flipperDeg } from '../kit/table-parts'
 import { STREET_FLIPPER } from './hero'
 import { ringBefore } from '../switches'
-import { f, since } from './table'
+import { f, launchStruck, since } from './table'
 
 // NAMED NUMBERS (frames).
 export const FX = {
@@ -54,7 +54,11 @@ export const FX = {
   // `launchSparks`. They stand where the tip struck: he flies on out of them. Its light on what stands by stays small (T75 d).
   // SEEN at 6:36: at the usual `blowOff` the flare lay over his arrow on launch's frame and the next (the lens stands behind him there), so the
   // launch's flare and sparks stand this many balls behind his middle, on the plunger's tip itself, clear of his arrow.
-  launchOff: 1,
+  launchOff: 0.7,
+  // THE SPARKS LIE BEHIND OR BESIDE HIM, NEVER OVER HIS GLASS (the director, 6:38 AM MT Dec 4): the burst is born this many balls behind his
+  // middle at his back rim, on the frame the tip meets him (T103 h), and he is away from it on the next. (The kit holds a burst's place above the
+  // apron's line, 0.59 balls behind him here: it cannot stand farther down the rod.)
+  sparksOff: 0.56,
   launchLevel: 1.6,
   launchFrames: 8,
   launchBurst: 0.8,
@@ -124,9 +128,14 @@ export const draw: Draw = (a, out) => {
   fx.blow(out, { id: 2, at: blowAt(f('doorThrow'), -1), age: thrown, size: FX.blowSize })
   // EVERY BLOW'S FLASH HOLDS ON ITS NAME'S FRAME AND THE THREE AFTER, DYING (T48 point 6 made exact, 4:13 AM MT Dec 4): the plunger's blow at the
   // launch, at his back as he goes; the dead flipper's tip he clips, small, on the side the knock came from (against the way it turned him).
-  const tip = blowAt(f('launch'), -1, FX.launchOff)
-  fx.blow(out, { id: 3, at: tip, age: since('launch', n), size: FX.launchSize, light: FX.launchLight, level: FX.launchLevel, frames: FX.launchFrames })
-  if (since('launch', n) >= 0 && since('launch', n) < FX.launchSparks) fx.sparks(out, { id: 3, at: { x: tip.x, y: tip.y }, age: since('launch', n), quick: FX.launchQuick, size: FX.launchBurst, frames: FX.launchSparks })
+  // THE LAUNCH'S BLOW IS ON THE FRAME THE TIP MEETS HIM (T103 h): `launchStruck`, read from the take; the name `launch` is the release.
+  const hit = launchStruck()
+  const tip = blowAt(hit, -1, FX.launchOff)
+  fx.blow(out, { id: 3, at: tip, age: n - hit, size: FX.launchSize, light: FX.launchLight, level: FX.launchLevel, frames: FX.launchFrames })
+  if (n - hit >= 0 && n - hit < FX.launchSparks) {
+    const back = blowAt(hit, -1, FX.sparksOff)
+    fx.sparks(out, { id: 3, at: { x: back.x, y: back.y }, age: n - hit, quick: FX.launchQuick, size: FX.launchBurst, frames: FX.launchSparks })
+  }
   const t0 = f('tipTouch')
   const before = { x: ballAt(t0).x - ballAt(t0 - 1).x, y: ballAt(t0).y - ballAt(t0 - 1).y }
   const after = { x: ballAt(t0 + 1).x - ballAt(t0).x, y: ballAt(t0 + 1).y - ballAt(t0).y }
@@ -134,7 +143,7 @@ export const draw: Draw = (a, out) => {
   const touch = ballAt(t0)
   fx.blow(out, { id: 4, at: { x: touch.x - ((after.x - before.x) / turn) * FX.blowOff, y: touch.y - ((after.y - before.y) / turn) * FX.blowOff, z: touch.z + 0.5 }, age: since('tipTouch', n), size: FX.tipSize })
   // THE WIND-UP IS READ BY HIS LIGHT GATHERING (T72 d): from the catch to the launch the light on his glass rises, quickening; the launch spends it.
-  if (since('cupCatch', n) >= 0 && since('launch', n) < 0) {
+  if (since('cupCatch', n) >= 0 && n < hit) {
     const u = clamp(since('cupCatch', n) / (f('launch') - f('cupCatch')))
     fx.glassRing(out, { ball, k: FX.gather * u * u })
   }
