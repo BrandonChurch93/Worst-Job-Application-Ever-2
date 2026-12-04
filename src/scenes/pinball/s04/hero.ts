@@ -24,9 +24,8 @@ export const H = {
   still: 20,
   // Act 5 begins this many frames before the flipper has him: he plants while he still rolls onto it, so that the act has the room it asks for
   // (pin_pose_1: 35 frames or more from its beginning to the click).
-  plant: 22,
-  // Act 8, drawn like an arrow on a string (the director, 2:16 AM: a lean back and a growing tremble, turns only): the lean in radians at its fullest.
-  lean: 0.2
+  plant: 22
+  // Act 8's lean is the pose kit's own number (pin_pose_1, T31 b point 3): none is handed in here.
 }
 const world = (p: readonly number[]): V3 => [p[0]! * BALL - 960, 540 - p[1]! * BALL, p[2]! * BALL]
 const RIGHT = table.flippers.find((x) => x.tier === 2 && x.side === 'right')!
@@ -69,7 +68,7 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   const five = pointClick({ n, land: f(N.flipperOn) - H.plant, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
   // 4.5: THE DECISION. From the cut he turns his tip up the wire onto HQ's door (act 1's point); when the door has lit he is drawn like an arrow on a
   // string (act 8): he leans back off his aim and the tremble grows; click3 looses him, point first (act 6).
-  return done(drawBack({ n, aim: f(N.cutShoulder), draw: f(N.doorLit), click: f(N.click3), glass, eye, point: DOOR, from: five, after: rides, lean: H.lean }))
+  return done(drawBack({ n, aim: f(N.cutShoulder), draw: f(N.doorLit), click: f(N.click3), glass, eye, point: DOOR, from: five, after: rides }))
 }
 // The eye handed to the acts is the eye of the lens that draws the frame, on every frame (ruling T28, point 4 b): this sequence's lens cell, and where
 // that cell gives nothing, the standing lens the scene then draws with. No other eye is made up here. A frame on which the cell gives nothing is a fault:
