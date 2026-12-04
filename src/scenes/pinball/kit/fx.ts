@@ -67,8 +67,8 @@ const add = (out: DrawList, s: Shape): void => {
 const told = (out: DrawList, id: string, at: Shape, level: number): void => put(out, { id, part: 'table-lights', kind: 'box', x: at.x, y: at.y, w: 0, h: 0, z0: at.z0, z1: at.z1, tone: 'light', v: [level] })
 const px = (p: Place): [number, number, number] => [p.x * BALL, p.y * BALL, p.z * BALL + BALL / 2]
 
-interface Fire { n: number; clock?: number; ball: Place; was: Was }
-// His light on the table under him in the air: from so many balls over the floor it is drawn, at `gone` balls it is at its least (a share `least` of
+interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean }
+// His light on the table under him in the air (only with `under: true` in the call of burn, comet or jet): from so many balls over the floor it is drawn, at `gone` balls it is at its least (a share `least` of
 // its power, under half its reach); it stands `high` balls over the floor under him. A light alone: nothing is drawn but what it lights.
 export const UNDER = { from: 0.6, gone: 9, high: 0.8, power: 2.2, reach: 4, least: 0.15 }
 const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number): void => {
@@ -80,7 +80,9 @@ const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number
   told(out, 'pinfx.fire.0', fire, v[0] ?? 0)
   // HIS OWN LIGHT ON THE TABLE UNDER HIM while he is in the air (T76 c): it leaves him as he rises, shrinks and dims, and comes back as he falls.
   const high = a.ball.z - floorAt(a.ball.y)
-  if (level > 0 && high > UNDER.from) {
+  // OFF unless the call gives `under: true` (the director, 5:03 AM MT Dec 4: in the flight the table lights' own light stands; this one is used by
+  // no one until he says).
+  if (a.under === true && level > 0 && high > UNDER.from) {
     const f = Math.max(0, Math.min(1, 1 - (high - UNDER.from) / (UNDER.gone - UNDER.from)))
     const z = (floorAt(a.ball.y) + UNDER.high) * BALL
     put(out, { id: 'pinball-fx.under', part: 'pinball-fx', kind: 'box', x: head[0], y: head[1], w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [UNDER.power * level * (UNDER.least + (1 - UNDER.least) * f * f), UNDER.reach * BALL * (0.45 + 0.55 * f)] })
