@@ -1,14 +1,16 @@
-import { FORM, TURRET } from '../../../boss/look1/pose'
+import { FORM, TIMES, TURRET } from '../../../boss/look1/pose'
 import { at, ramp, since } from '../clock'
 import type { Where } from '../contract'
 import { CALM, type MachineStates } from '../kit/machine-states'
-import { CANNON, cannonRest, machineDraw, stand, type MachinePose, type Stand } from '../kit/machine-stand'
+import { CANNON_UP_AT_REST, cannonRest, machineDraw, stand, type MachinePose, type Stand } from '../kit/machine-stand'
 
 export const ENTRANCE = {
   socket: { x: 960, y: 960 },
   stand: { x: 1150, y: 560, heading: Math.PI },
   him: { x: 420, y: 600 },
-  form: { tear: FORM.launch, bare: FORM.clamp[0], clad: 0.2, land: FORM.land, built: 1 },
+  flash: { seconds: 0.12, frames: 8 },
+  slam: { frames: 8, legs: FORM.legs[3] + FORM.legTime },
+  form: { tear: FORM.launch, bare: FORM.clamp[0] + 0.006, clad: 0.2, land: FORM.land, built: 1 },
   roar: { in: 5, held: 20, out: 26, eye: 1.7, hot: 1.35 }
 } as const
 
@@ -17,12 +19,16 @@ const smooth = (k: number): number => k * k * (3 - 2 * k)
 
 export function machineAt(n: number): { stand: Stand; states: MachineStates } {
   const E = ENTRANCE, F = E.form
-  const form = n < at('6.1') ? mix(F.tear, F.bare, ramp(n, '5.1', '6.1'))
+  const torn = F.tear + E.flash.seconds / TIMES.form + 0.001
+  const k5 = since(n, '5.1'), k7 = since(n, '7.1')
+  const form = k5 < E.flash.frames ? mix(F.tear, torn, Math.max(0, k5) / E.flash.frames)
+    : n < at('6.1') ? mix(torn, F.bare, (k5 - E.flash.frames) / (at('6.1') - at('5.1') - E.flash.frames))
     : n < at('6.4') ? mix(F.bare, F.clad, ramp(n, '6.1', '6.4'))
     : n < at('7.1') ? mix(F.clad, F.land, ramp(n, '6.4', '7.1') ** 2)
-    : mix(F.land, F.built, ramp(n, '7.1', '7.2'))
+    : k7 < E.slam.frames ? mix(F.land, E.slam.legs, k7 / E.slam.frames)
+    : mix(E.slam.legs, F.built, smooth(Math.min(1, (k7 - E.slam.frames) / (at('7.2') - at('7.1') - E.slam.frames))))
   const flown = Math.min(1, Math.max(0, (form - FORM.launch) / (FORM.land - FORM.launch)))
-  const turret = CANNON.rest === 'back' ? cannonRest() * ramp(n, '7.1', '7.2+')
+  const turret = CANNON_UP_AT_REST.on ? cannonRest() * ramp(n, '7.1', '7.2+')
     : n < at('7.2+') ? TURRET.lock * ramp(n, '7.1', '7.2+') : mix(TURRET.lock, 1, Math.min(1, since(n, '7.2+') / 4))
   const rise = smooth(ramp(n, '7.1', '7.2+'))
   const k = since(n, '8.1')

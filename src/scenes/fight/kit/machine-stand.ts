@@ -20,8 +20,9 @@ export interface Stand {
   time: number
 }
 
-export const CANNON: { down: number; back: number; rest: 'down' | 'back' } = { down: 1, back: (TURRET.rise[1] + TURRET.swing[0]) / 2, rest: 'down' }
-export const cannonRest = (): number => CANNON[CANNON.rest]
+export const CANNON = { down: 1, back: (TURRET.rise[1] + TURRET.swing[0]) / 2 } as const
+export const CANNON_UP_AT_REST = { on: false }
+export const cannonRest = (): number => (CANNON_UP_AT_REST.on ? CANNON.back : CANNON.down)
 
 export const BORROWED = { low: CUE.FORMED - RISEN.from, calm: CUE.FORMED - 1 } as const
 export const borrowedFrame = (rise: number): number => BORROWED.low + (BORROWED.calm - BORROWED.low) * Math.min(1, Math.max(0, rise))

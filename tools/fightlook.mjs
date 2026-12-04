@@ -36,6 +36,14 @@ const SETS = {
     { label: `${label}, high eye`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: low(1150, 560, 2.4, 38, -50) },
     { label: `${label}, straight down`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: top(1150, 560, 2.4) }
   ]) },
+  up: { cols: 4, w: 640, h: 360, shots: ['7.1+', '7.2', '7.2+', '7.4', '8.1+', '9.1'].flatMap((place) => [false, true].map((cannonUp) => ({ label: `${place}, cannon ${cannonUp ? 'UP AT REST (the pick)' : 'down (base)'}`, layer: 's1', place, cannonUp, cam: low(1150, 560, 2.2, 42, 140) }))) },
+  inside: { cols: 3, w: 640, h: 360, shots: [[0, 'turret 0 (inside)'], [0.01, 'turret 0.01'], [0.16, 'turret 0.16 (hatch slid)']].flatMap(([turret, label]) => [
+    { label: `${label}, straight down`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: top(1150, 560, 2.4) }
+  ]).concat([[0, 'turret 0 (inside)']].flatMap(([turret, label]) => [
+    { label: `${label}, straight down, near the hatch`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: top(1270, 560, 6) },
+    { label: `${label}, high eye from the rear`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: low(1230, 560, 4, 40, 90) },
+    { label: `${label}, high eye from the side`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: low(1200, 560, 3.2, 40, 0) }
+  ])) },
   kit: { cols: 4, w: 640, h: 360, shots: [
     ...[0, 0.5, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) })),
     { label: 'guard on', layer: 's5', place: '33.1', more: { glass: 1, guard: true, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) },
