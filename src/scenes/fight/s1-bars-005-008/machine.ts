@@ -30,7 +30,7 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
     : n < at('7.1') ? mix(F.clad, F.land, ramp(n, '6.4', '7.1') ** 2)
     : k7 < E.slam.frames ? mix(F.land, E.slam.legs, k7 / E.slam.frames)
     : mix(E.slam.legs, F.built, smooth(Math.min(1, (k7 - E.slam.frames) / (at('7.2') - at('7.1') - E.slam.frames))))
-  const flown = Math.min(1, Math.max(0, (form - FORM.launch) / (FORM.land - FORM.launch)))
+  const flown = Math.min(1, Math.max(0, (form - torn) / (FORM.land - torn)))
   const T = E.turret, R = E.roar
   const sunk = Math.min(1, Math.max(0, since(n, T.down[0]) / (at(T.down[1]) - at(T.down[0]) - T.early)))
   const turret = n < at('7.2+') ? E.hatch.open * smooth(ramp(n, '7.1', '7.1+')) * (1 - ramp(n, '7.2', '7.2+') ** 2)
