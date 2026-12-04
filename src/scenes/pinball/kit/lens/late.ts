@@ -296,22 +296,24 @@ export const jackpotWide = (_take: Take, _n: number): View => {
 
 // VIEW 19 b, the pay-out's way down the table (shot 5.5 from the roof's burst to the cut into the pipe; rulings T47 point 3 and T52 a): ONE view, no
 // cut. On the frame the roof bursts it IS the standing view, he at the place that view has him; from there the lens leaves its stand and flies down
-// the table AHEAD of him, backward, a little to his left and over him, looking back up the table at him with HQ paying out behind him: he comes AT the
-// lens with the coins and gains on it, so he grows. From his fall on, the lens swings round his left side and climbs, so that by the pipe's cap it
-// looks down on him from behind his left shoulder: he and the coins the bright things on the dark table, the drain and the pipe's cap in the picture
-// with him. Every moment is a name of the take (windowsRoof, winLand, shot5.6); his place is the take's ballAt; nothing of a path is written here.
+// the table AHEAD of him, backward, over him, looking back up the table and down at him with HQ paying out behind him: he comes AT the lens with the
+// coins and gains on it, so he grows. As he falls it climbs until it looks steeply down on him (so it passes well over the wire that crosses the
+// Street, and that wire is between them for the shortest time as he rolls under it), and it turns round him by the table's left side until it is
+// behind him at the drain: it looks down on him and on the pipe's cap from up the table, he high in the picture, so that the table and not the dark
+// beyond its foot fills it: he and the coins the bright things on the dark table. Every moment is a name of the take (windowsRoof, winLand,
+// shot5.6); his place is the take's ballAt; nothing of a path is written here.
 export const LATE_NAMES = { roof: 'windowsRoof', land: 'winLand' } as const
 export const PAYOUT = {
   // frames over which the lens leaves its stand
-  leave: 18,
-  // where the lens rides from him, ahead and at the end: degrees round from the way down the table toward his left (0 is straight ahead of him down
-  // the table, 90 at his left, 180 behind him), degrees up, balls
-  ahead: { round: 18, up: 14, far: 4.6 },
-  last: { round: 112, up: 38, far: 4.8 },
-  // the swing round him begins so many frames before he lands
-  swing: 14,
-  // the glass, and where he sits in the frame once the lens rides
-  fov: 40, sx: 0.5, sy: 0.46
+  leave: 12,
+  // where the lens rides from him, in the air and at the drain: degrees round from the way down the table toward the table's LEFT edge (0 is
+  // straight ahead of him down the table, 90 beside him on the left edge's side, 180 behind him), degrees up, balls
+  ahead: { round: 5, up: 28, far: 4.6 },
+  last: { round: 125, up: 52, far: 4.6 },
+  // the turn round him and the climb begin so many frames before he lands; how steeply it looks down on him as he lands
+  swing: 14, landUp: 58,
+  // the glass, and where he sits in the frame: once the lens rides, and at the drain
+  fov: 40, sx: 0.5, sy: 0.46, syLast: 0.38
 }
 export const roofAt = (take: Take): number => Math.min(at(take, 'tube'), Math.max(at(take, 'jackpot'), take.frameOf(LATE_NAMES.roof)))
 export const payOut = (take: Take, n: number): View => {
@@ -325,14 +327,14 @@ export const payOut = (take: Take, n: number): View => {
   for (let i = -2; i <= 2; i++) c = add(c, mul(ball(take, Math.min(end - 1, Math.max(roof, n + i))), 0.2))
   const t = eased(n, land - P.swing, end - 1)
   const round = mix(P.ahead.round, P.last.round, t)
-  const up = mix(P.ahead.up, P.last.up, t)
+  const up = mix(mix(P.ahead.up, P.landUp, eased(n, land - P.swing, land)), P.last.up, eased(n, land, end - 1))
   const far = mix(P.ahead.far, P.last.far, t)
-  // `off` counts its round from straight UP the table; ahead of him down the table and to his left is 180 plus the round
+  // `off` counts its round from straight UP the table; ahead of him down the table is 180, and the round is added to it
   const ride = off(c, 180 + round, up, far)
   const w = eased(n, roof, roof + P.leave)
   const eye = mix3(stand.eye, ride, w)
   const was = seen(stand, ball(take, roof))
-  return { eye, at: aim(eye, c, mix(was.x, P.sx, w), mix(was.y, P.sy, w), P.fov), fov: mix(stand.fov, P.fov, w), sharp: c, open: 0 }
+  return { eye, at: aim(eye, c, mix(was.x, P.sx, w), mix(was.y, mix(P.sy, P.syLast, t), w), P.fov), fov: mix(stand.fov, P.fov, w), sharp: c, open: 0 }
 }
 
 // VIEW 20, in the outlet pipe (shot 5.6; rulings T24 and T27, the border's measures of 2:38 AM): the lens rides OVER him and a little ahead of him,
