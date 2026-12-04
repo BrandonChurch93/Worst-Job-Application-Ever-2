@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { DARK, DOORS_TOP, DOORWAY, LATE_SHOTS, PIPE, SHOULDER, darkEye, darkFlipper, shoulder, streetFlipper, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
+import { DARK, DOORS_TOP, DOORWAY, LATE_SHOTS, MOUTH, PIPE, SHOULDER, darkEye, darkFlipper, shoulder, streetFlipper, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
 import { spanTake } from '../src/scenes/pinball/kit/s05-standin-take'
 import { railOf } from '../src/table/layout'
 
@@ -51,6 +51,24 @@ describe('the lens of sequences 4 and 5', () => {
       expect(f.y, `n ${n}`).toBeLessThan(0.97)
     }
   })
+  it('while the steel ball comes the lens does not carry it: the place of the blow keeps its place in the picture from shot4.4 to steelHit, and he crosses the picture to it (T103 j ii, T111 b)', () => {
+    const from = take.frameOf(NAMES.dark), blow = take.frameOf('steelHit')
+    expect(blow).toBeGreaterThan(from + 4)
+    const b = take.ballAt(blow), place: [number, number, number] = [b.x, b.y, b.z + 0.5]
+    let far = 0
+    for (let n = from; n < blow; n += 0.5) {
+      const p = seen(darkFlipper(take, n), place), q = seen(darkFlipper(take, n + 0.5), place)
+      // a thing that stands on the table goes under a hundredth of the picture's width a frame: what moves is the balls, not the picture
+      expect(Math.abs(q.x - p.x) * 2, `n ${n}`).toBeLessThan(0.01)
+      expect(Math.abs(q.y - p.y) * 2, `n ${n}`).toBeLessThan(0.01)
+      // yet the lens is never at rest
+      expect(Math.abs(q.x - p.x) + Math.abs(q.y - p.y), `n ${n}`).toBeGreaterThan(0)
+      const h = take.ballAt(n)
+      far = Math.max(far, Math.abs(seen(darkFlipper(take, n), [h.x, h.y, h.z + 0.5]).x - p.x))
+    }
+    // he comes to the place from over a tenth of the picture's width off
+    expect(far).toBeGreaterThan(0.1)
+  })
   it('before click 3 he and HQ\'s door are in ONE picture: the door over his crown, whole and clear of the top edge on every frame, he whole and an eighth of the height or more, the lens never at rest (T88 A, T63 d, T28)', () => {
     const cut = take.frameOf(NAMES.shoulder), click = take.frameOf(NAMES.click3)
     expect(click).toBeGreaterThan(cut)
@@ -84,13 +102,16 @@ describe('the lens of sequences 4 and 5', () => {
     for (let n = a; n < end; n++) expect(lateShotAt(win, n)!.view, `n ${n}`).toBe('16 the-win')
     expect(lateShotAt(win, end)!.view).toBe('20 tube-ride')
   })
-  it('on every frame of it he is whole in the frame, an eighth of its height or more and never much over a third (T28)', () => {
+  it('on every frame of it he is whole in the frame and an eighth of its height or more; never much over a third to the landing, and about a half as he comes at the lens into the drain (T28, T108 e)', () => {
+    const land = win.frameOf('winLand'), drain = win.frameOf('drainIn')
     for (let n = a; n < end; n++) {
       const s = seen(winRide(win, n), him(n))
       const r = s.ball / 2
       expect(s.ahead, `n ${n}`).toBe(true)
       expect(s.ball, `n ${n}`).toBeGreaterThanOrEqual(0.125)
-      expect(s.ball, `n ${n}`).toBeLessThanOrEqual(0.36)
+      // after drainIn he sinks into the mouth under the picture's foot: the lens does not fall with him
+      if (n > drain) continue
+      expect(s.ball, `n ${n}`).toBeLessThanOrEqual(n < land ? 0.36 : 0.52)
       expect(s.x - (r * 9) / 16 > 0.02 && s.x + (r * 9) / 16 < 0.98 && s.y - r > 0.02 && s.y + r < 0.98, `n ${n}`).toBe(true)
     }
   })
@@ -139,11 +160,35 @@ describe('the lens of sequences 4 and 5', () => {
     expect(Math.abs(lens - he)).toBeLessThan(0.8)
     expect(Math.abs(winRide(win, roof).eye[2] - him(roof)[2])).toBeLessThan(1)
   })
-  it('on the way out the drain\'s gate is in the picture under him from three frames after he lands (T66 k)', () => {
-    const land = win.frameOf('winLand')
-    for (let n = land + 3; n < end; n++) {
-      const g = seen(winRide(win, n), [10, 26.3, -1])
-      expect(g.ahead && g.x > 0.05 && g.x < 0.95 && g.y > 0.05 && g.y < 0.95, `n ${n}`).toBe(true)
+  it('on the way down the lens looks back up the table from the drain\'s mouth: on his line, low, beyond the tier\'s foot; he comes at it and GROWS on every film picture from winLand to drainIn, HQ\'s front over his crown (T108 e, i)', () => {
+    const land = win.frameOf('winLand'), drain = win.frameOf('drainIn')
+    expect(drain).toBeGreaterThan(land + 4)
+    for (let n = land; n <= drain; n++) {
+      const v = winRide(win, n), he = him(n), s = seen(v, he)
+      // on his own line (the table's middle), under a ball over the carpet, down the table from him and beyond the Corporate tier's foot
+      expect(v.eye[0], `n ${n}`).toBeCloseTo(he[0], 6)
+      expect(v.eye[2] - (him(land)[2] - 0.5), `n ${n}`).toBeCloseTo(MOUTH.over, 6)
+      expect(MOUTH.over).toBeLessThanOrEqual(1)
+      expect(v.eye[1], `n ${n}`).toBeGreaterThan(he[1] + 1)
+      // the lens is never at rest: it gives way before him
+      const was = winRide(win, n - 1).eye
+      expect(Math.hypot(v.eye[0] - was[0], v.eye[1] - was[1], v.eye[2] - was[2]), `n ${n}`).toBeGreaterThan(0.05)
+      // a film picture is every second frame: on each he is larger than on the one before
+      if (n + 2 <= drain) expect(seen(winRide(win, n + 2), him(n + 2)).ball, `n ${n}`).toBeGreaterThan(s.ball * 1.05)
+      // his win behind him: the top of HQ's front (the doorway's wall, four balls up) is in the picture over his crown
+      const top = seen(v, [DOORWAY[0], DOORWAY[1], him(land)[2] - 0.5 + 4])
+      expect(top.ahead && top.y > 0.02 && top.y < s.y - s.ball / 2, `n ${n}`).toBe(true)
+    }
+    expect(seen(winRide(win, drain), him(drain)).ball).toBeGreaterThan(0.45)
+  })
+  it('the lens comes to the mouth BY A MOVE and no cut: from two frames before the roof to the landing no frame carries it over a ball and a quarter or turns it over 6 degrees (T109 P5)', () => {
+    const land = win.frameOf('winLand'), from = roofAt(win) - MOUTH.before
+    const look = (n: number): [number, number, number] => { const v = winRide(win, n); const d = [v.at[0] - v.eye[0], v.at[1] - v.eye[1], v.at[2] - v.eye[2]]; const l = Math.hypot(d[0]!, d[1]!, d[2]!); return [d[0]! / l, d[1]! / l, d[2]! / l] }
+    for (let n = from; n <= land + 1; n += 0.5) {
+      const p = winRide(win, n - 0.5).eye, q = winRide(win, n + 0.5).eye
+      expect(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), `n ${n}`).toBeLessThan(1.25)
+      const u = look(n - 0.5), w = look(n + 0.5)
+      expect((Math.acos(Math.min(1, u[0] * w[0] + u[1] * w[1] + u[2] * w[2])) * 180) / Math.PI, `n ${n}`).toBeLessThan(6)
     }
   })
   it('keeps no memory, and follows the path it is handed', () => {
