@@ -169,7 +169,7 @@ export const darkFlipper = (take: Take, n: number): View => {
   // and the steel ball both CROSS the picture to that place. From kickBack to the end of the blow's rest nothing of the lens changes (T117 D 3).
   const stand = mix3(ball(take, cut), ball(take, blow), mix(DARK.lead, 1, share(n, cut, Math.max(cut + 1, kick))))
   // the move from the blow's place to the hold's: 0 while the lens stands on the blow, 1 on the still picture; eased at both ends and as long as the
-  // still picture lets it be (the critic's read of the first strip, twelve frames long: "a sweep that starts with a jerk")
+  // still picture lets it be (the critic's read of the first strip, twelve frames long: the sweep set off with a jolt)
   const s = eased(n, free, still)
   const eye = mix3(darkEye(), holdEye(), s)
   const p = mix3(stand, mix3(c, mid, s), s)
@@ -210,8 +210,8 @@ export const SHOULDER = {
   // table's foot, and from nearer it fills the picture's lower left corner (SEEN on drawn frames of the take of 720, where he rests 0.74 of a ball
   // further left than on the take before; clear at 2.1). The lens is slid across, level, and he and the door share the shift between them.
   clear: 2.1,
-  // THE COMING IN (T103 d: "from windUp the lens comes in on him, one move, no cut, so that on click3 he is a QUARTER of the height with the flipper
-  // under him whole; the door may stand small above him or leave the picture's top on the last two film pictures"): his size of the frame's height on
+  // THE COMING IN (T103 d: the lens closes on him from windUp in a single unbroken move and ends on click3 with him at a QUARTER of the height, the flipper
+  // entire beneath him; the door is free to be small over him or to pass out of the top on the last two film pictures): his size of the frame's height on
   // the click, the glass it is reached with (wider than `fov`: the nearer lens with the wider glass keeps HQ's door over his crown longer), and the
   // lowest he may stand in the frame (lower, and the flipper that holds him is cut by the bottom edge: the door then yields and leaves by the top).
   near: 0.3, fovNear: 30, low: 0.68,

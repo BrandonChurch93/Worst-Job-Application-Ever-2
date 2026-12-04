@@ -261,7 +261,7 @@ describe('the lens of sequences 4 and 5', () => {
     expect(drain).toBeGreaterThan(land + 4)
     for (let n = land; n <= drain; n++) {
       const v = winRide(win, n), he = him(n), s = seen(v, he)
-      // on his own line (the table's middle), 1.6 balls over the carpet at most (T121 L: T108 e's "low" and "about a half" are withdrawn for these frames),
+      // on his own line (the table's middle), 1.6 balls over the carpet at most (T121 L: T108 e's terms for the lens's height and for his size are withdrawn for these frames),
       // down the table from him and beyond the Corporate tier's foot
       expect(v.eye[0], `n ${n}`).toBeCloseTo(he[0], 6)
       expect(v.eye[2] - (him(land)[2] - 0.5), `n ${n}`).toBeCloseTo(MOUTH.over, 6)

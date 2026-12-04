@@ -169,7 +169,7 @@ export const darkFlipper = (take: Take, n: number): View => {
   // and the steel ball both CROSS the picture to that place. From kickBack to the end of the blow's rest nothing of the lens changes (T117 D 3).
   const stand = mix3(ball(take, cut), ball(take, blow), mix(DARK.lead, 1, share(n, cut, Math.max(cut + 1, kick))))
   // the move from the blow's place to the hold's: 0 while the lens stands on the blow, 1 on the still picture; eased at both ends and as long as the
-  // still picture lets it be (the critic's read of the first strip, twelve frames long: "a sweep that starts with a jerk")
+  // still picture lets it be (the critic's read of the first strip, twelve frames long: the sweep set off with a jolt)
   const s = eased(n, free, still)
   const eye = mix3(darkEye(), holdEye(), s)
   const p = mix3(stand, mix3(c, mid, s), s)
@@ -187,7 +187,7 @@ export const darkFlipper = (take: Take, n: number): View => {
 // HQ's door through him, and looks up the dark table: he is a quarter of the height and over (0.26 on the cut, 0.30 on the click), left of the
 // picture's middle on the flipper's tip; THE RAISED FLIPPER UNDER HIM IS WHOLE on every frame to the click, its round end inside the right edge; HQ's
 // lit door stands far ahead over him at the head of the picture, its top held `top` of the height under the top edge (it need not read as a door
-// here, and the mouth is not asked: T114 r). SEEN on drawn frames, why these numbers: from higher or further off he is "small in a black picture"
+// here, and the mouth is not asked: T114 r). SEEN on drawn frames, why these numbers: from higher or further off he is too small and the picture round him mostly black
 // (the critic on the view before); lower than about 12 degrees the display's bar with its blinking point comes into the picture's foot; a long glass
 // from 20 balls and more behind him lets the dome fill the left and the apron cut the flipper. THE LENS IS NEVER AT REST (T63 d): from the cut it
 // creeps toward him, and faster from the frame the door lights. From `hold` frames after click 3 it goes with him (T63 e): it travels up the table
@@ -211,8 +211,8 @@ export const SHOULDER = {
   // table's foot, and from nearer it fills the picture's lower left corner (SEEN on drawn frames of the take of 720, where he rests 0.74 of a ball
   // further left than on the take before; clear at 2.1). The lens is slid across, level, and he and the door share the shift between them.
   clear: 2.1,
-  // THE COMING IN (T103 d: "from windUp the lens comes in on him, one move, no cut, so that on click3 he is a QUARTER of the height with the flipper
-  // under him whole; the door may stand small above him or leave the picture's top on the last two film pictures"): his size of the frame's height on
+  // THE COMING IN (T103 d: the lens closes on him from windUp in a single unbroken move and ends on click3 with him at a QUARTER of the height, the flipper
+  // entire beneath him; the door is free to be small over him or to pass out of the top on the last two film pictures): his size of the frame's height on
   // the click, the glass it is reached with (wider than `fov`: the nearer lens with the wider glass keeps HQ's door over his crown longer), and the
   // lowest he may stand in the frame (lower, and the flipper that holds him is cut by the bottom edge: the door then yields and leaves by the top).
   near: 0.3035, fovNear: 28, low: 0.6,
