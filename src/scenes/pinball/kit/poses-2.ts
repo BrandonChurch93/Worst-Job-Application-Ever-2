@@ -379,7 +379,8 @@ const round = (a: Seat, b: Seat, k: number, sense?: 1 | -1): Seat => {
 // where the next comer's `from` falls before he has let the last one go, he does not go back to his rest between them: his tip goes straight from the one to the other
 // (the short way; `round` only where that is in doubt) and he lets go after the last of them. So three blows ten frames apart are three looks and three knocks, not a spin.
 // `ring`: the frames a blow rings in him (left out: 14). Hands in: the frame, the ball, the lens's eye, the comers in order. Comes back: his seat.
-export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer[], opts: { rest?: Seat; back?: number; ring?: number; swing?: number; show?: number } = {}): Seat {
+// `hold`: the law for every blow, as `knocked` takes it (3: his throw holds on the blow's frame and the three after, dying). Left out: the old shape.
+export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer[], opts: { rest?: Seat; back?: number; ring?: number; swing?: number; show?: number; hold?: number } = {}): Seat {
   const show = opts.show ?? SHOW
   const back = Math.max(1, opts.back ?? 10)
   let seat = opts.rest ?? ride(n, glass, eye, { show })
@@ -405,5 +406,5 @@ export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer
   // after the hardest blow): among three dark balls a small jolt of a small arrow is not seen.
   // Every comer throws his tip the SAME way round as the lens sees it unless the caller says otherwise (`turn`, left out: 1, against the clock): one blow thrown
   // one way and the next the other read as a throw and a glance. The caller picks the way that takes his tip DOWN the picture in his lens.
-  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn ?? 1 })), { ring: opts.ring, swing: opts.swing ?? 2.2 })
+  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn ?? 1 })), { ring: opts.ring, swing: opts.swing ?? 2.2, hold: opts.hold })
 }

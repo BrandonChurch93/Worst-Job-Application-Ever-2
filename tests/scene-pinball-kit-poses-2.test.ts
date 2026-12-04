@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
-import { BEACH, FLIPPER2, HOUSE, leafFoot, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
+import { BEACH, FLIPPER2, HOUSE, leafFoot, ROAD, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
 import { BALL, floorZ, table } from '../src/table/layout'
 import { at } from '../src/scenes/pinball/clock'
 import { ballAt } from '../src/scenes/pinball/kit/path'
@@ -151,9 +151,43 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       const a = rough4(n)
       expect(a.cursor.squash).toBe(1)
       expect(a.cursor.scale).toBe(1)
-      most4 = Math.max(most4, turn(a.seat, rough4(n + 1).seat))
+      // A blow's own frame may throw him further in one frame (the law for every blow: seven tenths of the throw on the name's frame).
+      if (!STEEL.hits.includes(n + 1) && !(ROAD && n + 1 === ROAD.sign)) most4 = Math.max(most4, turn(a.seat, rough4(n + 1).seat))
+      else expect(turn(a.seat, rough4(n + 1).seat)).toBeLessThan(125)
     }
     expect(most4).toBeLessThan(75)
+  })
+  it("acts 6 and 7 on the take's own road, where it has the one steel ball: his tip is on it as it comes, its blow throws him and holds four frames, he watches it home, then rides point first", () => {
+    if (!ROAD) return
+    const deg = (a: V3, b: V3): number => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
+    // What the lens sees: the angle between his tip and a way, both laid flat against the picture.
+    const seen = (n: number, way: V3): number => {
+      const r = rough4(n)
+      const look = unit(sub(r.glass.at, r.lens.eye as V3))
+      const flat = (v: V3): V3 => sub(v, [look[0] * dot(v, look), look[1] * dot(v, look), look[2] * dot(v, look)])
+      return deg(flat(r.seat.tip), flat(way))
+    }
+    const steel = (n: number): V3 => {
+      const b = rough4(n).list.find((x) => x.id === 'ball.steel.1')!
+      return [b.x! - 960 + b.w! / 2, 540 - b.y! - b.h! / 2, (b.z0! + b.z1!) / 2]
+    }
+    // From seven frames after the doors bang until the frame before the blow his tip is on the steel ball, through the slingshot's kick.
+    for (let n = ROAD.doors + 7; n < ROAD.hit; n++) expect(seen(n, sub(steel(n), rough4(n).glass.at))).toBeLessThan(12)
+    // The blow came along the steel ball's way; it throws his tip off that line on its own frame and the three after, dying, and he is back on it before the ball is home.
+    const came = sub(steel(ROAD.hit - 2), steel(ROAD.hit - 1))
+    const off = (n: number): number => seen(n, came)
+    expect(off(ROAD.hit)).toBeGreaterThan(50)
+    expect(off(ROAD.hit + 1)).toBeGreaterThan(off(ROAD.hit))
+    expect(off(ROAD.hit + 3)).toBeGreaterThan(30)
+    expect(off(ROAD.hit + 3)).toBeLessThan(off(ROAD.hit + 1))
+    expect(off(ROAD.home - 1)).toBeLessThan(15)
+    // Home, he comes round point first down the Street as he rolls.
+    expect(deg(rough4(ROAD.home + 14).seat.tip, rough4(ROAD.home + 14).glass.v)).toBeLessThan(40)
+    // Any frame alone, and a fraction of a frame (the film's open shutter asks between whole frames), gives a whole seat.
+    for (let n = STEEL.from; n < STEEL.until; n += 0.3) {
+      const a = rough4(n).seat
+      for (const v of [...a.tip, ...a.face, ...a.shift]) expect(Number.isFinite(v)).toBe(true)
+    }
   })
   it('he is never edge on to the lens whose eye he is given: from above or level at the door, sequence 1 and the stand of acts 6 and 7 show over half of his flat side on every frame', () => {
     let least = 1
