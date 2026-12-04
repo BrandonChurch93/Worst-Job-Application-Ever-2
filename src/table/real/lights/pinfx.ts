@@ -874,6 +874,12 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       const age = v[0]!
       const id = Math.round(v[1]!)
       const at = local(z, s.x, s.y, s.z0)
+      // An option (a scene's own; the old film never gives a third number): the burst is at its fullest on its own frame and the next and thins from
+      // there, in so many seconds; without it every number is as it was.
+      const quick = v[2] ?? 0
+      const fresh = quick > 0 ? Math.exp(-age / quick) : 0
+      const thin = quick > 0 ? 0.3 + 0.7 * fresh : 1
+      const lead = quick > 0 ? 0.03 : 0
       for (let i = 0; i < BLACKOUT.sparks; i++) {
         const life = BLACKOUT.sparkLife * (0.4 + 0.6 * chance(i, id * 31 + 91))
         if (age >= life) continue
@@ -884,9 +890,9 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         const zz = at[2] + 0.3 * BALL + up * age - 0.5 * BLACKOUT.sparkFall * BALL * age * age
         if (zz < at[2]) continue
         const a01 = age / life
-        put(at[0] + Math.cos(turn) * out * age, at[1] + Math.sin(turn) * out * age, zz, Math.cos(turn) * out * 0.03, Math.sin(turn) * out * 0.03, vz * 0.03, 0.05 * BALL * (0.6 + 0.8 * chance(i, id * 31 + 95)), a01, chance(i, id * 31 + 96), 5, 1 - a01 * a01, BLACKOUT.sparkColour)
+        put(at[0] + Math.cos(turn) * out * (age + lead), at[1] + Math.sin(turn) * out * (age + lead), zz, Math.cos(turn) * out * 0.03, Math.sin(turn) * out * 0.03, vz * 0.03, 0.05 * BALL * (0.6 + 0.8 * chance(i, id * 31 + 95)) * (1 + 1.2 * fresh), a01, chance(i, id * 31 + 96), 5, (1 - a01 * a01) * thin, BLACKOUT.sparkColour)
       }
-      const k = Math.max(0, 1 - age / 0.25)
+      const k = Math.max(0, 1 - age / (quick > 0 ? Math.min(0.25, quick * 2) : 0.25))
       if (k > 0) flashes.push([at[0], at[1], at[2] + 0.5 * BALL, 3 * BALL, k * 0.6, BLACKOUT.sparkColour])
     } else if (s.id.startsWith('pinfx.bolt.')) {
       // A bolt from one cup to another: bent pieces along an arch, drawn anew many times a second, with forks that die in the air.
