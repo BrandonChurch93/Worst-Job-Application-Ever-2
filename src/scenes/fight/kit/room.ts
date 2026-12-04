@@ -852,15 +852,15 @@ export const ROOM_FALLS: readonly { id: string; at: string; early?: number }[] =
   { id: 'pillar.7', at: '54.1' }
 ], [
   // The cut of 53 bars (the plan's count): each piece is spent once. `early`: frames
-  // before its place on which the thing already stops standing (he is through the left glass about four frames before he lands on 21.1; the swept
-  // beam's wash reaches pillar 3 about five frames before 38.2, by an even rate along its run).
+  // before its place on which the thing already stops standing (he is through the left glass about four frames before he lands on 21.1). Below 0: frames
+  // after it (the swept beam, on from 37.4+, cuts pillar 3 thirty-six frames later, about seven before 38.2: the wreck's own clock).
   { id: 'pillar.1', at: '14.4' },
   { id: 'pane.0', at: '21.1', early: 4 },
   { id: 'pillar.2', at: '21.1' },
   { id: 'pillar.0', at: '32.1' },
   { id: 'pane.1', at: '34.4' },
   { id: 'pillar.6', at: '37.4' },
-  { id: 'pillar.3', at: '38.2', early: 5 },
+  { id: 'pillar.3', at: '37.4+', early: -36 },
   { id: 'pillar.4', at: '49.3' },
   { id: 'pillar.5', at: '50.4' },
   { id: 'pillar.7', at: '52.1' }
@@ -1025,15 +1025,23 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'pin two', on: true, at: '13.4', x: 617, y: 366, deep: 0, turn: 0, holds: '13.4+', back: '14.1', blow: { dust: { reach: 110 }, rocks: false } },
   { name: 'pin three', on: true, at: '14.1', x: 617, y: 366, deep: 0, turn: 0, holds: '14.1+', back: '14.2', blow: { dust: { reach: 110 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   { name: 'pin four', on: true, at: '14.2+', x: 617, y: 366, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  // The machine walks up the middle slab after him and its forefeet come down on the slab's upper end on 16.3: that end dips a hand's breadth, the far
+  // end lifts under his shoes near (1270,690) and dust runs off the lifted edge. It is held until the slam of 17.1 takes the slab over. The forefeet's
+  // place is RECKONED from the machine's stand; the machine's own print sets it true.
+  { name: 'tips', on: true, at: '16.3', x: 892, y: 353, deep: 8, turn: 1, throw: 6, holds: '17.1', back: '17.1+', blow: { dust: { reach: 110 }, rocks: false } },
+  { name: 'far end lifts', on: true, at: '16.3', x: 1290, y: 700, deep: 0, turn: 0, holds: '16.3+', back: '16.4', blow: { dust: { reach: 130 }, rocks: false } },
   // Knock 4, the seesaw: the foot on the ring drives its end of the middle slab down; the far edge, toward (1319,710), kicks up 1.6 times as far.
   { name: 'seesaw', on: true, at: '17.1', x: 773, y: 460, deep: 20, turn: 1, holds: '17.3', back: '17.4', blow: { dust: { reach: 130 }, rocks: { count: 6 } } },
   // BARS 29 TO 34. The machine is knocked back with its feet planted: low dust round it on the recoil of 29.1+ and along the skid of 30.2+ (the ride
   // below); where the skid ends on 30.3 its hind feet bite and their end of the middle slab is driven down and held until it walks off. `deep` is small
-  // there because the whole machine stands on that slab. He is thrown through pillar 0 on 32.1: dust and rocks at its foot. The slam of 32.4+ stamps him
+  // there because the whole machine stands on that slab: the place is the middle of the two hind prints (the machine's own measure) and `turn` is set
+  // so the slab hinges near the forefeet, which keep the floor. Dust and a few rocks rise at each hind print. He is thrown through pillar 0 on 32.1: dust and rocks at its foot. The slam of 32.4+ stamps him
   // flat under the landed sole at (404,561): his slab is driven down and held tilted under the pin, and settles in dust when he heaves the foot off on 33.2+. The foot comes
   // down a foothold back on 33.4+ and stamps the same slab down again, held to the bar line.
   { name: 'recoil', on: true, at: '29.1+', x: 740, y: 535, deep: 0, turn: 0, holds: '29.2', back: '29.2+', blow: { dust: { reach: 240 }, rocks: false } },
-  { name: 'skid ends', on: true, at: '30.3', x: 1110, y: 567, deep: 12, turn: 0.5, holds: '31.3', back: '32.1', blow: { dust: { reach: 200 }, rocks: { count: 6 } } },
+  { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
+  { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
+  { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
   { name: 'stamped flat', on: true, at: '32.4+', x: 404, y: 561, deep: 14, turn: 0.5, holds: '33.2+', back: '33.3' },
   { name: 'heaved off', on: true, at: '33.2+', x: 404, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
