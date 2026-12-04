@@ -17,6 +17,7 @@ import { roomDimNow, roomLightApply } from './roomlight'
 import { ARENA, EYE, PAGE, PANES, PILLARS } from './layout'
 import { gunsSteps, makeBar, makeKit, makePanes, makePillars, poseBar, poseGun } from './props'
 import { makeWreck } from './wreck'
+import { makeFilmWounds } from './wounds'
 
 export { ARENA, MIDDLE, PANES, PILLARS, SEAMS, SLABS } from './layout'
 export { solids, standing, brokenBy, breaksBox } from './solids'
@@ -76,7 +77,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   const wreck = makeWreck(seed, kit, ground.wounds, pillars.list, panes.list)
   yield
   const finish = makeFinish(seed, kit, ground.wounds)
-  root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object)
+  const filmWounds = makeFilmWounds(seed, kit)
+  root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object, filmWounds.object)
   let beyond: Beyond | null = null
   let dimmed = false
 
@@ -104,6 +106,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     guns.list.forEach((g, i) => poseGun(g, view.corners[i]!, t, light))
     poseBar(bar.bar, view)
     const faded = o.fade?.() ?? null
+    filmWounds.pose(view, o.upright?.() ?? 0, light)
     wreck.pose(view, light, faded)
     finish.pose(view, light, o.beam)
     if (filmFrameNow() !== null && root.parent) {
@@ -195,6 +198,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       guns.dispose()
       bar.dispose()
       wreck.dispose()
+      filmWounds.dispose()
       finish.dispose()
       beyond?.object.removeFromParent()
       beyond?.dispose()
