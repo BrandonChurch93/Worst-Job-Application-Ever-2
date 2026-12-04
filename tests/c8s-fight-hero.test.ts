@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { CUES, at } from '../src/scenes/fight/clock'
 import { HERO_CONTACTS, HERO_SPAN, heroAt, heroPoints, heroShots, heroSpot } from '../src/scenes/fight/kit/fight-hero-keys'
-import { machineStand } from '../src/scenes/fight/kit/fight-machine-standin'
+import { BODY, machineHull, machineStand } from '../src/scenes/fight/kit/fight-machine-standin'
+import { toPage } from '../src/cursor/stand/rig'
+import { LENGTH, MOVES } from '../src/scenes/fight/kit/fight-moves'
 
 // The hero of bars 17 to 41, first pass (blocking): what must hold whatever the poses become.
 const flat = (v: unknown): number[] => (typeof v === 'number' ? [v] : Array.isArray(v) ? v.flatMap(flat) : v && typeof v === 'object' ? Object.values(v).flatMap(flat) : [])
@@ -37,7 +39,8 @@ describe('the hero of bars 17 to 41', () => {
   it('stays left of the middle of the machine, inside the page, and never under the floor', () => {
     for (let n = at('17.1'); n < at('42.1'); n++) {
       const p = heroPoints(n)!, m = machineStand(n)
-      expect(p.middle[0], `frame ${n}`).toBeLessThan(m.x + 120)
+      // On the glass in bars 32 and 33 he stands behind the word's end, toward the pivot (79 pixels short of it): 150, where it was 120.
+      expect(p.middle[0], `frame ${n}`).toBeLessThan(m.x + 150)
       expect(p.middle[0], `frame ${n}`).toBeGreaterThan(60)
       expect(p.feet[2], `frame ${n}`).toBeGreaterThan(-1)
       expect(p.middle[2], `frame ${n}`).toBeLessThan(640)
@@ -154,5 +157,52 @@ describe('the hero of bars 17 to 41', () => {
     expect(heroAt(at('22.3') + 10)!.pose.legs).toBe(0)
     // His shaking of bar 22 grows: he is higher off the floor late in 22.2 than on 22.1+.
     expect(heroAt(at('22.2') + 20)!.plain!.high).toBeGreaterThan(heroAt(at('22.1+'))!.plain!.high + 3)
+  })
+
+  it('keeps both shoes off the button\'s cap from the catch of 32.2+ to the end of bar 33: each foot 90 pixels and more behind the glass\'s middle', () => {
+    // MEASURED on a still of 34.4: the word reaches 37 pixels to either side of the glass's middle and the cap 68. A shoe is 17 to either side of the
+    // foot's middle (11.5 of the rig's units at his size 1.5): a foot's middle 90 behind the glass's middle keeps the shoe's end 5 behind the cap's end.
+    for (let n = at('32.2+'); n < at('34.1') - 8; n++) {
+      const p = heroAt(n)!.pose, glass = machineHull(n, BODY.button[0], BODY.button[1], BODY.button[2])
+      for (const f of p.feet) expect(toPage(p, f[0], f[1], 0).x - glass[0], `frame ${n}`).toBeGreaterThanOrEqual(90)
+    }
+  })
+  it('never lies twice in one pose in bars 17 and 18: each pull swings his point by its own angle and each rest is askew in its own way', () => {
+    const point = (beat: string, k: number): number => heroAt(at(beat) + k)!.plain!.point
+    const apart = (v: number[], by: number): void => { for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) expect(Math.abs(v[i]! - v[j]!), `${i} against ${j}`).toBeGreaterThan(by) }
+    // The swing of each pull (5 frames after its beat), where it bites (9 after) and how he lies after it (2 frames before the next beat), in degrees.
+    apart(['17.2', '17.4', '18.2'].map((b) => point(b, 5)), 8)
+    apart(['17.2', '17.4', '18.2'].map((b) => point(b, 9)), 6)
+    apart(['17.3', '17.4', '18.1', '18.2', '18.3'].map((b) => point(b, -2)), 2)
+    // The shock of 17.1 twists him: thrown up he is turned against the way he lands half a beat later.
+    expect(Math.abs(point('17.1', 6) - point('17.1+', 5))).toBeGreaterThan(5)
+    // And the three crawls of bar 20 and the pull of 21.2: each its own swing.
+    apart([['20.1', 14], ['20.2', 14], ['20.3', 14], ['21.2', 4]].map(([b, k]) => point(b as string, k as number)), 2)
+  })
+
+  it('is never stretched or squashed beyond what the approved figure shows: his length is 0.88 to 1.08 on every quarter frame, his chest 0.35 at most', () => {
+    // Order 679 as the lead read it (8:01 AM MT Dec 4): the measure is the approved figure's own range, not 1.00.
+    expect(LENGTH).toMatchObject({ least: 0.88, most: 1.08, chest: 0.35 })
+    for (const [name, m] of Object.entries(MOVES)) {
+      expect(m.stretch, name).toBeGreaterThanOrEqual(0.88)
+      expect(m.stretch, name).toBeLessThanOrEqual(1.08)
+      expect(m.puff, name).toBeLessThanOrEqual(0.35)
+    }
+    let read = 0, least = 1, most = 1
+    for (let n = at('17.1'); n < at('42.1'); n += 0.25) {
+      const p = heroAt(n)!.pose
+      expect(p.stretch, `frame ${n}`).toBeGreaterThanOrEqual(0.88)
+      expect(p.stretch, `frame ${n}`).toBeLessThanOrEqual(1.08)
+      expect(p.puff, `frame ${n}`).toBeLessThanOrEqual(0.35)
+      least = Math.min(least, p.stretch)
+      most = Math.max(most, p.stretch)
+      read++
+    }
+    expect(read).toBeGreaterThan(11000)
+    // The give before a blow is kept, at the cap: one frame before the uppercut of 25.1 and before the blow of 40.3 he is at 1.08, no more.
+    expect(most).toBe(1.08)
+    expect(heroAt(at('25.1') - 1)!.pose.stretch).toBe(1.08)
+    expect(heroAt(at('40.3') - 1)!.pose.stretch).toBe(1.08)
+    expect(least).toBeGreaterThanOrEqual(0.88)
   })
 })
