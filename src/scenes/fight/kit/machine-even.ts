@@ -81,11 +81,11 @@ const VOLLEY = {
   high: [400, 0.25], glow: 6
 } as const
 
-// ---- 31.3 TO 32.4+: IT COMES FOR HIM ----
-// It walks to the stand its blow is struck from, at the built pace (the pace eases in and out over `eases` frames); there its right forefoot
-// rises and WAITS, the legs' lamps and the eye rising through the wait; on `lands` the falling sole meets him in the air, and on the frame after
+// ---- 31.2 TO 32.4+: IT COMES FOR HIM ----
+// It sets off while its own rockets are still coming down, so that the last of them falls well behind it, and walks to the stand its blow is
+// struck from, under the built pace (the pace eases in and out over `eases` frames); it stands a beat; then its right forefoot rises and WAITS, the legs' lamps and the eye rising through the wait; on `lands` the falling sole meets him in the air, and on the frame after
 // it is down, the lamps at rest, and stays down: the pin.
-const WALK = { from: '31.3', to: '32.2', stand: { x: 620, y: 704 }, eases: 10 } as const
+const WALK = { from: '31.2', to: '32.1', stand: { x: 660, y: 704 }, eases: 10 } as const
 // `over`: the frames the legs take from where the walk left them to the borrowed move's own. `lamps`: the groups of the legs' lamps.
 const SLAM = { up: '32.2', waits: '32.3', lands: '32.4+', over: 6, lamps: [0, 1], lit: 1.8, eye: 3, drops: 3 } as const
 // The slam foot, read off the posed figure on its stand: ahead of the hull's middle, to its left, over the floor. `walked` is where the walk
