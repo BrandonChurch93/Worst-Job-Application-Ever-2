@@ -25,3 +25,8 @@ export const rampSnap = true
 // HQ's top front panes blow out with the roof's burst, on the clock's panesOut (ruling T75 h). The parts builder leaves the panes out from it; the
 // shards and dust hang on it.
 export const breakHqPanes = true
+// The column of HQ's front breaks ahead of him (ruling T95 b; kit/table-parts.ts, the parts builder's). Off: HQ's front stands whole.
+export const breakHqColumn = true
+// The rock of his glass between the firehouse leaf's blows (ruling T97 c; kit/poses-2.ts pinnedRock, pin_pose_2's). Nothing is drawn by it unless
+// sequence 3 hands `push` in.
+export const holdRock = true

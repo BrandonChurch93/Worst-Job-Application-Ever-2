@@ -25,7 +25,8 @@ export const NAMES = {
   office: first('shot2.1|s02'),
   triple: first('tripleKick|s03'),
   kick: first('houseKick|s04'),
-  wire: first('shot4.1|s04'),
+  // (the way of T87 has no cut from the firehouse's kick to shot4.4: where shot4.1 is gone the low view runs on to shot4.4 and views 11 to 13 hold no frame)
+  wire: first('shot4.1|shot4.4|shot4.5|s05'),
   coil: first('shot4.2|shot4.3|shot4.4|shot4.5|s05'),
   street: first('shot4.3|shot4.4|shot4.5|s05'),
   dark: first('shot4.4|shot4.5|s05'),

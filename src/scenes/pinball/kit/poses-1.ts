@@ -21,6 +21,9 @@ export const SLACK = 2.7
 // It is spread over 6 frames and eased at both ends (the director, 3:28 AM: a lean and not a flick).
 export const LIFT = 0.6
 export const LIFT_FRAMES = 6
+// THE JAB (ruling T67 b: cause before effect): his tip comes down on the place this many frames BEFORE the click's own frame, so he is seen to jab
+// before the flipper's ring goes solid (the click's frame) and before the flipper moves (the frame after it). The draw-off ends where the jab begins.
+export const JAB = 2
 // Act 8: how far his tip is drawn off his aim at the fullest, radians, where the caller names none, and the least it may be (so a caller's small number
 // cannot make the lean unseen); and how far the tremble swings him at its fullest, radians. THE LEAN ENDS ON HIS AIM (ruling T63 c: his point stays on
 // the door to the click; it had gone down to the right and stayed there): he rocks back off the door's line and comes forward onto it again, as an
@@ -75,19 +78,22 @@ export interface PointClick {
   after?: Seat
   // Frames he holds his point dead still before the click (lens notes 1: 20).
   still?: number
+  // Whether he first stands planted as a pointer (left out: yes). No: he goes from what he does before straight onto the place, for a click set up
+  // while he is still on his way to the flipper (ruling T92 c: five frames on the flipper are too few; `land` is then the frame the set-up begins).
+  plant?: boolean
   // The least share of his length the lens is to see (seat.ts: aimed). Left out: 0.6.
   show?: number
   up?: V3
 }
 
 // The parts of act 5 in frames from the landing, for a landing-to-click span of L frames: he has stopped by `stop`, stands planted to `stand`, has his tip on the place by `on`, and is dead still from there to the click.
-export function pointClickMarks(land: number, click: number, still = 20): { stop: number; stand: number; on: number; lift: number; click: number; up: number; done: number } {
-  const L = Math.max(4, click - land)
+export function pointClickMarks(land: number, click: number, still = 20): { stop: number; stand: number; on: number; lift: number; jab: number; click: number; up: number; done: number } {
+  const L = Math.max(4, click - JAB - land)
   const hold = Math.min(still, Math.floor(L * 0.45))
   const free = L - hold
   const stop = Math.max(1, Math.round(free * 0.3))
   const stand = Math.max(stop, Math.round(free * 0.55))
-  return { stop: land + stop, stand: land + stand, on: click - hold, lift: click - LIFT_FRAMES, click, up: click + 3, done: click + 9 }
+  return { stop: land + stop, stand: land + stand, on: click - JAB - hold, lift: click - JAB - LIFT_FRAMES, jab: click - JAB, click, up: click + 3, done: click + 9 }
 }
 
 // ACT 5, THE POINT AND THE CLICK. From the landing: he stops tumbling and stands planted as a pointer; he turns his tip onto the flipper under him and holds it dead still; on the click his tip dips, sharp and small, and comes back.
@@ -96,19 +102,23 @@ export function pointClick(o: PointClick): Seat {
   const rest = o.rest ?? tumbleStandIn(o.n, o.glass, o.eye, undefined, o.up)
   if (o.n < o.land) return rest
   const m = pointClickMarks(o.land, o.click, o.still)
-  const stand = planted(o.glass, o.eye, o.up)
-  if (o.n < m.stop) return mixSeat(rest, stand, arrive((o.n - o.land + 1) / (m.stop - o.land)))
-  if (o.n < m.stand) return stand
   const on = aimed(o.glass, o.eye, o.point, o.show)
-  if (o.n < m.on) return mixSeat(stand, on, ease((o.n - m.stand + 1) / (m.on - m.stand)))
+  if (o.plant === false) {
+    if (o.n < m.on) return mixSeat(rest, on, ease((o.n - o.land + 1) / Math.max(1, m.on - o.land)))
+  } else {
+    const stand = planted(o.glass, o.eye, o.up)
+    if (o.n < m.stop) return mixSeat(rest, stand, arrive((o.n - o.land + 1) / (m.stop - o.land)))
+    if (o.n < m.stand) return stand
+    if (o.n < m.on) return mixSeat(stand, on, ease((o.n - m.stand + 1) / (m.on - m.stand)))
+  }
   // The click, as a pointer's tap: over `LIFT_FRAMES` frames his tip draws off the place (a small swing in his own plane and his middle back along his tip),
-  // then on the click's own frame it is down on the place, his middle forward, held three frames; then back to rest on the place.
+  // then on the JAB's frame, `JAB` frames before the click (T67 b), it is down on the place, his middle forward, held through the click and three frames; then back to rest on the place.
   // The swing is a turn about the LENS'S OWN LINE OF SIGHT (T31 b, point 3: the turn's plane faces the lens), so it reads on the screen at its full
   // angle whatever way his point lies; his flat side stays turned to the lens as it was.
   const { e, high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
   const side = dot(cross(e, on.tip), high) >= 0 ? 1 : -1
-  const off = o.n < m.lift ? 0 : o.n < m.click ? ease((o.n - m.lift + 1) / (m.click - m.lift)) : 0
-  const push = o.n < m.click ? -off : o.n < m.up ? 1 : 1 - ease((o.n - m.up + 1) / (m.done - m.up))
+  const off = o.n < m.lift ? 0 : o.n < m.jab ? ease((o.n - m.lift + 1) / (m.jab - m.lift)) : 0
+  const push = o.n < m.jab ? -off : o.n < m.up ? 1 : 1 - ease((o.n - m.up + 1) / (m.done - m.up))
   const drawn = off > 0 ? swung(on, e, side * LIFT * off) : on
   const pressed: Seat = { ...drawn, shift: mul(drawn.tip, SLACK * push) }
   if (o.after && o.n >= m.up) return mixSeat(pressed, o.after, ease((o.n - m.up + 1) / (m.done - m.up)))
