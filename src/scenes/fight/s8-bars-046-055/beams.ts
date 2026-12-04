@@ -4,6 +4,7 @@
 // What it may export (draw) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
 import { at as frameOf, exact, GRID, ramp, since } from '../clock'
 import type { At, Cell, Draw, Spot, Where } from '../contract'
+import { atOf } from '../contract'
 import { shapeOf, type Ball, type Ray } from '../kit/beams'
 import * as heroCell from './hero'
 import * as lensCell from './lens'
@@ -104,7 +105,12 @@ const within = (x: number, least: number, most: number): number => Math.min(most
 // THROWN FROM THE BEAM'S HEAD, AWAY FROM HIM, FALLING (the picture critic's word of 8:35 AM MT, December 4: the cluster hung above the beam near
 // his end and read as motes): they leave the mouth of the bores along the beam's own way, in two fans that keep `split` radians clear of that
 // line (the cap and its word lie on it), smaller and hotter, and fall `heavy` times as fast as the kit's, so they are down by the end.
-const HIT = { lead: 3, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: 0.5, heavy: 3 } as const
+// EACH A SHORT STREAK ALONG ITS PATH (the picture critic's word of 8:48 AM MT, December 4: about fifteen points, no direction told): a spark is
+// drawn as long as it flies in `streak` frames (PICKED).
+// BRIGHT TO THE END, NONE ACROSS THE CAP (the picture critic's word of 9:00 AM MT, December 4: the strokes of 12326 to 12328 half again as
+// bright; none across the cap's orange): they dim more slowly (`glow`), and the two fans leave the head sideways, from square to the beam's way
+// (`split`) to `fan` radians back of square, so none flies on over the cap, which lies ahead of the head.
+const HIT = { lead: 3, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: Math.PI / 2, fan: 0.5, glow: 0.8, heavy: 3, streak: 2 } as const
 // HIS BEAM IN BARS 52 AND 53 (the kit's sheath, a body of the finish helper's own in place of the old tube): the half width of its light and of
 // its white-hot core in px, how strong the light is; on each of the breaks (the wreck's beats 52.1, 52.4, 53.1, 53.2, 53.3) it flares: wider by
 // `wider`, stronger by `stronger`, gone again in `frames` frames; its ripples run `run` radians a frame down the beam (PICKED).
@@ -244,7 +250,11 @@ export const draw: Draw = (at: At, out): void => {
   const narrow = Math.max(0, (half / NARROW.most - 0.35) / 0.65)
   const power = (1 - 0.55 * thin) * narrow
   const ride = ramp(n, CAP.from, CAP.by)
-  const head: Spot = { x: mix(bores.x, it.x - ux * CAP.near, ride), y: mix(bores.y, it.y - uy * CAP.near, ride), z: mix(bores.z, CAP.z, ride) }
+  // THE LIFTED HULL (the boss helper's word of 10:19 AM MT, December 4, by the director's ruling that his beam follows it up): where the machine's
+  // cell lifts its place over the height it stood at on the hit of 51.3, the beam's head, its round and its sparks rise by as much. While the cell
+  // lifts nothing this is 0 and the head stands where it stood.
+  const lift = it.z - (machine.spot?.(atOf(frameOf('51.3')))?.z ?? it.z)
+  const head: Spot = { x: mix(bores.x, it.x - ux * CAP.near, ride), y: mix(bores.y, it.y - uy * CAP.near, ride), z: mix(bores.z, CAP.z + lift, ride) }
   const end = struggle ? mid : { x: mix(mix(bores.x, it.x, DEEP), head.x, ride), y: mix(mix(bores.y, it.y, DEEP), head.y, ride), z: head.z }
   // THE WIDTH (the director's ruling of 2:07 AM MT, December 4): while both push, 46.1 to 51.3, each beam is about half as wide as his beam is (about
   // 60 px), so the ball has room to travel; on 51.3, when he wins, his beam swells to its full width with the white. The old tube is half as wide at
@@ -291,7 +301,7 @@ export const draw: Draw = (at: At, out): void => {
   // On the hit itself, 51.3 to 51.3+: the sparks of the hit (HIT), all at once.
   const hit = n >= frameOf('51.3') && n < frameOf('51.3+')
   const sparks = struggle ? null : hit
-    ? { ...bores, back: back + Math.PI, age: (since(n, '51.3') + HIT.lead) / GRID.fps, k: 1, burst: { split: HIT.split, heavy: HIT.heavy, fast: within(HIT.speed / (200 * scale), HIT.fast[0], HIT.fast[1]), big: within(HIT.r / (6 * scale), HIT.big[0], HIT.big[1]), life: (frameOf('51.3+') - frameOf('51.3') + HIT.lead) / GRID.fps } }
+    ? { ...bores, back: back + Math.PI, age: (since(n, '51.3') + HIT.lead) / GRID.fps, k: 1, burst: { streak: HIT.streak / GRID.fps, split: HIT.split, fan: HIT.fan, glow: HIT.glow, heavy: HIT.heavy, fast: within(HIT.speed / (200 * scale), HIT.fast[0], HIT.fast[1]), big: within(HIT.r / (6 * scale), HIT.big[0], HIT.big[1]), life: (frameOf('51.3+') - frameOf('51.3') + HIT.lead) / GRID.fps } }
     : { ...head, back, age: since(n, '51.3') / GRID.fps, k: ramp(n, '51.3+', '52.1') }
 
   // How near the lens stands to the ball through bar 46 (FIRE.near, picture px to a page px at the ball: none at the first, whole at the second).
