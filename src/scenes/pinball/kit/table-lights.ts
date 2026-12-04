@@ -56,9 +56,10 @@ export const LIGHT = {
   // A bank waking: it comes up over `rise` frames and throws a burst that dies over `burst` frames.
   wake: { rise: 5, burst: 14, flash: 0.55 },
   // The Office in the storm: each frame its lamps stand between `low` and `top`; one frame in `dip` they fall to `deep`. After the storm they are left at `left`.
-  // `top` and `low` stand at HALF their old lift over `deep` (they were 1 and 0.62): a flash of the storm lifted the picture more than HQ's own
-  // blow (T68 h, MEASURED by span 2's builder: 0.90 against 0.18), and no flash before `hqStrike` may.
-  storm: { low: 0.4, top: 0.59, deep: 0.18, dip: 7, left: 0.8 },
+  // `top` and `low` stand low over `deep` (they were 1 and 0.62): a flash of the storm lifted the picture more than HQ's own blow (T68 h, MEASURED
+  // by span 2's builder: 59.8 of the picture's mean at 0.90 against 0.18, still 41.6 at 0.54, for the bright cups clip), and no flash before
+  // `hqStrike` may: the picture's lift is to be half the old one.
+  storm: { low: 0.3, top: 0.42, deep: 0.18, dip: 7, left: 0.8 },
   // The Office's bank bursts on a blow of a cup (`cupHit.N`) and dies in `fall` frames; brighter while the storm blows. A blow less than `gap` frames
   // after the last burst does not burst (the thunder's own rule), so the rattle is flashes with dark between and he stays the brightest thing.
   cups: { fall: 6, gap: 10, calm: 0.4, storm: 0.75 },
@@ -81,9 +82,10 @@ export const LIGHT = {
   // From the blow it comes down with HQ's gold to `low` balls over the floor with the reach `short`, off HQ's sign.
   // `far`: from `doorLit` the door's light REACHES DOWN THE TABLE toward him in the dark (T63 f): a light of the door's own colour before the door,
   // `out` balls before it and `high` balls up, reaching `far` balls, rising over `rise` frames; it is out again when the Street bursts on.
+  // `down`: the same light again further down the table (balls before the door, share of `farPower`), so the dark between the door and him is lit.
   // `wake`: the door's light is the LAST to wake and the only gold of the waking (T66 h): gold from `lampCorporate` at this level, its waking
   // thrown up by `wakeSpike` dying over the wake's burst; red from the strike as before.
-  door: { wake: 1, wakeSpike: 1.6, power: 3.2, white: 0, reach: 2.4, lift: 1.7, spike: 0.8, fall: 10, gold: 1.2, thrown: 0.8, low: 0.5, short: 1.9, far: 60, farPower: 40, out: 5, high: 4.5, rise: 10 },
+  door: { wake: 1, wakeSpike: 1.6, power: 3.2, white: 0, reach: 2.4, lift: 1.7, spike: 0.8, fall: 10, gold: 1.2, thrown: 0.8, low: 0.5, short: 1.9, far: 60, farPower: 40, out: 5, high: 4.5, rise: 10, down: [[15, 0.7], [26, 0.5], [35, 0.35]] as [number, number][] },
   // HQ's gold: the light on its front. From the blow it floods, and it comes DOWN to the doorway's height (`low` balls over the floor, `near` balls
   // before the front) over `drop` frames, so the flood falls on the door and the carpet and not on HQ's sign over them, which then stands under the
   // coins (the director, 4:14 AM). At rest and until the blow it stands where it stood.
@@ -121,9 +123,10 @@ export const LIGHT = {
   // `held`: the level the top and its light STAY at while the click's press is held (T61): from the click to the frame the flipper drops, and out
   // over `drop` frames as it drops (two pictures of the film). The press is held to the name in FLIPPER_HELD and `after` frames more, until the
   // take names the drop itself.
+  // `last`: the share of the flare on `click3`, where the flipper's top is never brighter than he (T62).
   // Nothing of the flipper is lit before the click (T66 i): its light and its top's flare come from the click's frame + `late` (T67 b: the ring goes
   // solid on the click's frame, the flipper flares after his jab, never before).
-  flipper: { late: 1, after: 12, power: 4, lit: 2.6, reach: 1.8, lift: 0.9, colour: [1, 0.93, 0.8] as RGB, glow: 0.5, click: 6, inset: 0.78, top: 63, held: 0.5, drop: 4 },
+  flipper: { late: 1, after: 12, power: 4, lit: 2.6, reach: 1.8, lift: 0.9, colour: [1, 0.93, 0.8] as RGB, glow: 0.5, click: 6, inset: 0.78, top: 63, held: 0.5, drop: 4, last: 0.5 },
   // In the dark of the feed tube he lights what he passes (T65 h): a light with no body AT him from the scene's first frame, so the tube's ribs take
   // his light as he goes by; it dies over `fall` frames from the cup's catch, where the cup's own light has him.
   // It rides `lift` balls over his middle so his arrow's face takes it too (span 1's builder, 4:25 AM).
@@ -269,10 +272,10 @@ export const floorFrames = (): number[] => {
   return Array.from({ length: w.floors }, (_, i) => (b > a ? Math.round(a + ((b - a) * (i + 1)) / w.steps) : a))
 }
 const windowsAt = (n: number): number => floorFrames().filter((t) => n >= t).length / LIGHT.windows.floors
-/** The press of a click held (T61): the name the flipper stays up to after each click, and the names of its drop where the take has one (`heldOff`
- *  on the clock of 4:54 AM; the first the take carries is read). Only
+/** The press of a click held (T61): the name the flipper stays up to after each click, and the names of its drop where the take has one (`pressOff`,
+ *  the pinball builder's cue, 5:03 AM, else `heldOff`; the first the take carries is read). Only
  *  click1's press is held so far; a click with no name here is a flash and no more. */
-export const FLIPPER_HELD: Record<string, { to: string; drop?: string[] }> = { click1: { to: 'coilOut', drop: ['heldOff', 'rampOff'] } }
+export const FLIPPER_HELD: Record<string, { to: string; drop?: string[] }> = { click1: { to: 'coilOut', drop: ['pressOff', 'heldOff', 'rampOff'] } }
 /** How far a click's press is held on a frame: 1 from the click to the drop, dying over the drop's frames, 0 before and after. */
 const heldAt = (n: number): number => {
   let v = 0
@@ -288,7 +291,7 @@ const flipperAt = (n: number): number => {
   let v = heldAt(n) * (0.35 + 0.65 * LIGHT.flipper.held)
   for (const c of ['click1', 'click2', 'click3']) {
     const t = f(c) + LIGHT.flipper.late
-    if (n >= t && n < t + LIGHT.flipper.after) v = Math.max(v, 0.35 + 0.65 * fall(n, t, LIGHT.flipper.after))
+    if (n >= t && n < t + LIGHT.flipper.after) v = Math.max(v, (0.35 + 0.65 * fall(n, t, LIGHT.flipper.after)) * (c === 'click3' ? LIGHT.flipper.last : 1))
   }
   return v
 }
@@ -449,6 +452,8 @@ function doorLight(out: DrawList, l: Lamp1, down = 0, far = 0): void {
   const d = LIGHT.door, to = (a: number, b: number): number => a + (b - a) * down
   light(out, 'door', DOOR.x, DOOR.y, px(floorZ(0) + to(d.lift, d.low)), d.power * l.level, l.colour, to(d.reach, d.short))
   light(out, 'door.far', DOOR.x, DOOR.y + d.out, px(floorZ(0) + d.high), d.farPower * far, l.colour, d.far)
+  // The same light carried on down the table, pool after pool toward him, each weaker than the last (T63 f: the hold is too black).
+  d.down.forEach(([y, share], i) => light(out, `door.far.${i + 2}`, DOOR.x, DOOR.y + y, px(floorZ(tierAt(DOOR.y + y)) + d.high), d.farPower * share * far, l.colour, d.far))
 }
 function goldLight(out: DrawList, level: number, down = 0): void {
   const g = LIGHT.gold, to = (a: number, b: number): number => a + (b - a) * down
@@ -517,7 +522,7 @@ function flipperLight(out: DrawList, level: number, n = -Infinity): void {
   // The flipper's own top going light at the click: a sheet of light lying on the flipper as the draw list has it on this frame (so it turns with
   // it), there only for the click's frames.
   let click = 0
-  for (const c of ['click1', 'click2', 'click3']) click = Math.max(click, fall(n, f(c) + LIGHT.flipper.late, LIGHT.flipper.click))
+  for (const c of ['click1', 'click2', 'click3']) click = Math.max(click, fall(n, f(c) + LIGHT.flipper.late, LIGHT.flipper.click) * (c === 'click3' ? LIGHT.flipper.last : 1))
   // The top stays lit while the press is held and goes out as the flipper drops (T61).
   click = Math.max(click, LIGHT.flipper.held * heldAt(n))
   const body = out.find((s) => s.id === `flipper.${FLIPPER.id}`)
@@ -593,7 +598,7 @@ export function all(out: DrawList, n: number): void {
   coreLight(out, n)
   spillLights(out, n)
   // With the Street's lamps on the click's light must be stronger to be read (the director, 3:28 AM).
-  flipperLight(out, l.flipper * (l.dark > 0 ? 1 : LIGHT.flipper.lit), n)
+  flipperLight(out, l.flipper * (1 + (LIGHT.flipper.lit - 1) * (1 - l.dark)), n)
   blowLights(out, n)
 }
 
