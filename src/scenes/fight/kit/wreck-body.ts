@@ -26,6 +26,11 @@ export interface WreckPose {
   // The smoke's running frame (WreckMake.smoke 'runs'): a frame of the old film that goes on at the old film's own rate while the floor's is slowed or a group's
   // rests. Left out, or null: the smoke of each body runs on that body's own frame, as the old film has it.
   run?: number | null
+  // The dust under the same switch, for the body first and then each group in its order. aged: the old frames a body's dust has aged beyond that body's own frame
+  // (a group resting on a frame: as long as it has rested; a group waiting for its place: longer than any dust lives). spent: the old frame before which a body's
+  // dust was born that is drawn no more, -1 for none (what a group had before the floor took it over has blown away while it stood). Left out, null, or no running frame:
+  // the dust of each body is the old film's on that body's own frame.
+  dust?: { aged: readonly number[]; spent: readonly number[] } | null
 }
 export interface WreckBody {
   object: THREE.Group
@@ -193,8 +198,15 @@ export interface WreckMake {
 const SMOKE_OLD = 'float ph = fract( age / period + aLife.z * 7.31 );'
 const SMOKE_RUNS = 'float ph = fract( ( age + uLag / 60.0 ) / period + aLife.z * 7.31 );'
 const SMOKE_HEAD = 'uniform vec2 uDust;'
-function smokeRuns(root: THREE.Object3D): { value: number }[] {
-  const lags: { value: number }[] = []
+// The same for the dust, in the same stuff: how far a puff of dust has drifted and how strong it is, each by its age. Ours: the age with the body's `aged` frames
+// added, and nothing of a puff born before the body's `spent` frame. With nought and -1 both lines give the old film's numbers.
+const DUST_DRIFT_OLD = 'float k = 1.0 - exp( -3.2 * age );'
+const DUST_DRIFT_RUNS = 'float k = 1.0 - exp( -3.2 * ( age + uAged / 60.0 ) );'
+const DUST_FADE_OLD = 'pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );'
+const DUST_FADE_RUNS = 'pow( max( 0.0, 1.0 - ( age + uAged / 60.0 ) / 1.6 ), 1.6 ) * step( uSpent, aLife.x );'
+interface Runs { lag: { value: number }; aged: { value: number }; spent: { value: number } }
+function smokeRuns(root: THREE.Object3D): Runs[] {
+  const lags: Runs[] = []
   const done = new Set<THREE.Material>()
   root.traverse((o) => {
     const of = (o as THREE.Mesh).material
@@ -202,11 +214,14 @@ function smokeRuns(root: THREE.Object3D): { value: number }[] {
       const own = m as THREE.ShaderMaterial
       if (done.has(m) || !own.isShaderMaterial || !own.vertexShader.includes(SMOKE_OLD) || !own.vertexShader.includes(SMOKE_HEAD)) continue
       done.add(m)
-      const lag = { value: 0 }
-      own.vertexShader = own.vertexShader.replace(SMOKE_OLD, SMOKE_RUNS).replace(SMOKE_HEAD, `${SMOKE_HEAD}\nuniform float uLag;`)
+      if (own.vertexShader.split(DUST_DRIFT_OLD).length !== 2 || own.vertexShader.split(DUST_FADE_OLD).length !== 2) throw new Error('wreck body: the dust of the old film is not written as read')
+      const lag = { value: 0 }, aged = { value: 0 }, spent = { value: -1 }
+      own.vertexShader = own.vertexShader.replace(SMOKE_OLD, SMOKE_RUNS).replace(DUST_DRIFT_OLD, DUST_DRIFT_RUNS).replace(DUST_FADE_OLD, DUST_FADE_RUNS).replace(SMOKE_HEAD, `${SMOKE_HEAD}\nuniform float uLag;\nuniform float uAged;\nuniform float uSpent;`)
       own.uniforms.uLag = lag
+      own.uniforms.uAged = aged
+      own.uniforms.uSpent = spent
       own.needsUpdate = true
-      lags.push(lag)
+      lags.push({ lag, aged, spent })
     }
   })
   return lags
@@ -577,14 +592,17 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     groupBodies?.main(apart)
     // The smoke's running frame: each body's lag behind it, on this frame.
     if (lags) {
-      const run = how.run ?? null
-      for (const u of lags.mine) u.value = run === null ? 0 : run - state.floor
-      lags.theirs.forEach((l, n) => { const f = groupBodies!.bodies[n]!.frame; for (const u of l) u.value = run === null || f === null ? 0 : run - f })
+      const run = how.run ?? null, dust = run === null ? null : how.dust ?? null
+      for (const u of lags.mine) { u.lag.value = run === null ? 0 : run - state.floor; u.aged.value = dust?.aged[0] ?? 0; u.spent.value = dust?.spent[0] ?? -1 }
+      lags.theirs.forEach((l, n) => {
+        const f = groupBodies!.bodies[n]!.frame
+        for (const u of l) { u.lag.value = run === null || f === null ? 0 : run - f; u.aged.value = f === null ? 0 : dust?.aged[n + 1] ?? 0; u.spent.value = f === null ? -1 : dust?.spent[n + 1] ?? -1 }
+      })
     }
   }
   // (Made last of all, further down; the pose reads it, so it stands here, empty, before anything is posed.)
   let groupBodies: GroupBodies | null = null
-  let lags: { mine: { value: number }[]; theirs: { value: number }[][] } | null = null
+  let lags: { mine: Runs[]; theirs: Runs[][] } | null = null
 
   // (The list of the pieces kept out of the lens's sight is filled further down; the pose reads it, so it stands here, empty, before anything is posed.)
   const hidden: { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[] = []

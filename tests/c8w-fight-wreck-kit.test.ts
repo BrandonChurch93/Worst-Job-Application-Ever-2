@@ -267,7 +267,7 @@ describe('the wreck body', () => {
       expect(w.rides.filter((r) => !r.heap && r.index >= 0).length).toBe(0)
       expect(w.rides.filter((r) => r.heap).map((r) => r.index)).toEqual([0, 1, 2])
       for (const r of w.rides) expect(r.pieces.length).toBeGreaterThan(2)
-      // (MEASURED 2:58 AM MT, December 4: 253 thrown pieces in the five old sprays.)
+      // (Counted on the old film: 253 thrown pieces in the five old sprays.)
       expect(w.fliers.length).toBeGreaterThan(200)
       const seen = new Set<string>(), list = many(w.object)
       for (const p of [...w.rides.flatMap((r) => r.pieces), ...w.fliers]) { const k = `${list.indexOf(p.mesh)}:${p.at}`; expect(seen.has(k)).toBe(false); seen.add(k) }
@@ -809,7 +809,7 @@ describe('the wreck body', () => {
       const far = farAfter(), by = none.fliers.filter((f) => f.x >= 1600 && f.after >= far[4]! - 1e-9 && Math.hypot(f.x - CAP_FROM[0], f.y - CAP_FROM[1]) < CAP_CLEAR)
       expect(by.length).toBe(CAP_LANDS.length)
       for (const f of by) expect(f.long).toBe(FLIGHT_LONG)
-      // ALL ON: the counts of head ccfa9af0 (MEASURED 8:13 AM MT, December 4: 17 kept out, 107 sunk; five stones on arcs of their own).
+      // ALL ON: the counts of head ccfa9af0 (17 kept out, 107 sunk; five stones on arcs of their own).
       const whole = count(all)
       expect(whole.slice(0, 3)).toEqual([17, 107, CAP_LANDS.length])
       expect(whole[3]).toBeGreaterThan(0)

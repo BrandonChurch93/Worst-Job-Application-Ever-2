@@ -13,7 +13,7 @@ import type { WreckBody } from '../src/scenes/fight/kit/wreck-body'
 import { makeCracks } from '../src/scenes/fight/kit/wreck-cracks'
 import { eraOf, groupOf, type GroupOf } from '../src/scenes/fight/kit/wreck-groups'
 import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, REST53, SETTLED53 } from '../src/scenes/fight/kit/wreck-plan53'
-import { PART53, clockOf, placeOf, wreck53, type Clock53 } from '../src/scenes/fight/kit/wreck53'
+import { DUST_GONE53, DUST_NEXT53, PART53, clockOf, placeOf, wreck53, type Clock53 } from '../src/scenes/fight/kit/wreck53'
 
 await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
 
@@ -361,6 +361,13 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
   const hashOf = (o: THREE.Object3D): string => createHash('sha256').update(stuffs(o).map((m) => `${m.vertexShader}\u0000${m.fragmentShader}\u0000${Object.keys(m.uniforms).sort().join(',')}`).join('\u0001')).digest('hex')
   const OLD_LINE = 'float ph = fract( age / period + aLife.z * 7.31 );'
   const lagsOf = (o: THREE.Object3D): number[] => stuffs(o).filter((m) => m.uniforms.uLag).map((m) => m.uniforms.uLag!.value as number)
+  // The dust's two lines as the old film writes them, and the dust's numbers at the end of a shape: for the body and then each group, how far its dust has aged
+  // beyond its own frame and the old frame up to which its dust is drawn no more.
+  const DUST_OLD_LINES = ['float k = 1.0 - exp( -3.2 * age );', 'pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );']
+  const MANY = GROUPS53.length + 1
+  const dustOf = (w: ReturnType<typeof wreck53>, n: number): { aged: number[]; spent: number[] } => { const v = w.shape(n).v!; return { aged: v.slice(v.length - 2 * MANY, v.length - MANY), spent: v.slice(v.length - MANY) } }
+  const who = (name: string): number => { const k = GROUPS53.findIndex((g) => g.name === name); expect(k).toBeGreaterThanOrEqual(0); return k + 1 }
+  const dustIn = (o: THREE.Object3D): { aged: number; spent: number } => { const m = stuffs(o).filter((x) => x.uniforms.uLag); expect(m.length).toBeGreaterThan(0); expect(new Set(m.map((x) => `${x.uniforms.uAged!.value} ${x.uniforms.uSpent!.value}`)).size).toBe(1); return { aged: m[0]!.uniforms.uAged!.value as number, spent: m[0]!.uniforms.uSpent!.value as number } }
 
   // The plain wreck's body, made once: what its stuff is and what its picture is on each frame the tests below look at. (Each test below makes one wreck of
   // eleven bodies; the plain one's is kept here, by its hash and its pictures, for the two that are held against it.)
@@ -383,7 +390,8 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
       a = plain.parts[PART53]!.make(plain.shape(0), {} as never)
       expect(lagsOf(a)).toEqual([])
       expect(stuffs(a).filter((m) => m.vertexShader.includes(OLD_LINE)).length).toBeGreaterThan(0)
-      expect(stuffs(a).some((m) => m.vertexShader.includes('uLag'))).toBe(false)
+      expect(stuffs(a).some((m) => m.vertexShader.includes('uLag') || m.vertexShader.includes('uAged') || m.vertexShader.includes('uSpent'))).toBe(false)
+      for (const line of DUST_OLD_LINES) expect(stuffs(a).filter((m) => m.vertexShader.includes(line)).length).toBeGreaterThan(0)
       seen.hash = hashOf(a)
       for (const n of framesOf(plain)) { plain.parts[PART53]!.pose!(a, plain.shape(n), {} as never); seen.at.set(n, all(a)) }
     } finally { wreckRoomIs(null); setFilmFrame(null); if (a) plain.parts[PART53]!.drop?.(a) }
@@ -399,7 +407,7 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
       expect(hashOf(b)).toBe(seen.hash)
       expect(lagsOf(b)).toEqual([])
       expect(stuffs(b).filter((m) => m.vertexShader.includes(OLD_LINE)).length).toBeGreaterThan(0)
-      expect(stuffs(b).some((m) => m.vertexShader.includes('uLag'))).toBe(false)
+      expect(stuffs(b).some((m) => m.vertexShader.includes('uLag') || m.vertexShader.includes('uAged') || m.vertexShader.includes('uSpent'))).toBe(false)
       for (const at of OFF_AT) {
         const n = first(off.frameOf(at))
         off.parts[PART53]!.pose!(b, off.shape(n), {} as never)
@@ -410,11 +418,11 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
   it('asked for, carries one running frame in its shape: the old film\'s rate through the fight, the old film\'s frame of the border on the border', () => {
     const w = wreck53(CLOCK, {}, { smoke: 'runs' }), plain = wreck53(CLOCK)
     const border = first(w.frameOf(BORDER53)), rate = 60 / CLOCK.fps, end = FLOOR53[FLOOR53.length - 1]![1]
-    // The shape carries the running frame as its second number and is otherwise the plain one's.
+    // The shape carries the running frame as its second number and the dust's numbers as its last, and is otherwise the plain one's.
     for (const n of [0, 911, 3333, border - 1, border, border + 90]) {
       const v = w.shape(n).v!, p = plain.shape(n).v!
-      expect(v.length).toBe(p.length + 1)
-      expect([v[0], ...v.slice(2)]).toEqual([...p])
+      expect(v.length).toBe(p.length + 1 + 2 * MANY)
+      expect([v[0], ...v.slice(2, v.length - 2 * MANY)]).toEqual([...p])
       if (n >= border) expect(v[1]).toBe(-1)
       else expect(v[1]).toBeCloseTo(end - (w.frameOf(BORDER53) - n) * rate, 9)
     }
@@ -422,6 +430,60 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
     expect(w.shape(2000).v![1]! - w.shape(1999).v![1]!).toBeCloseTo(rate, 9)
     expect(Math.abs(end - w.shape(border - 1).v![1]!)).toBeLessThanOrEqual(2 * rate)
     expect([w.stateOn(border).floor, w.stateOn(border + 60).floor]).toEqual([end, end])
+  })
+  it('asked for, carries the dust\'s numbers: none in a group that waits, dying where a group rests, none come back where the floor takes a group over, the old film\'s from the border', () => {
+    const w = wreck53(CLOCK, {}, { smoke: 'runs' })
+    const border = first(w.frameOf(BORDER53)), rate = 60 / CLOCK.fps
+    const beam = who('beam'), volley = who('volley'), barrage = who('barrage'), gun3 = who('gun-3'), ring = who('ring')
+    // A GROUP THAT WAITS has no dust: the beam's, from the first frame to the frame before its place; on its place its dust is its own frame's.
+    for (const at of ['5.1', '9.1', '17.1', '29.1', '37.4']) { const d = dustOf(w, first(w.frameOf(at))); expect([at, d.aged[beam], d.spent[beam]]).toEqual([at, DUST_GONE53, -1]) }
+    expect(dustOf(w, first(w.frameOf('37.4+')) - 1).aged[beam]).toBe(DUST_GONE53)
+    for (const k of [0, 1, 40]) { const d = dustOf(w, first(w.frameOf('37.4+')) + k); expect([k, d.aged[beam], d.spent[beam]]).toEqual([k, 0, -1]) }
+    expect(DUST_GONE53).toBeGreaterThan(96)
+    // A GROUP THAT PLAYS has the old film's dust: the volley while its craters open.
+    for (const k of [0, 30, 98]) { const d = dustOf(w, first(w.frameOf('36.3')) + k); expect([k, d.aged[volley], d.spent[volley]]).toEqual([k, 0, -1]) }
+    // A GROUP THAT RESTS: its dust goes on ageing at the old film's own rate, by the frames it has rested. The volley rests from 99 frames after 36.3.
+    const rested = w.frameOf('36.3~99')
+    for (const k of [100, 130, 195, 400]) {
+      const n = first(w.frameOf('36.3')) + k, d = dustOf(w, n)
+      expect(d.aged[volley]).toBeCloseTo((n - rested) * rate, 6)
+      expect(d.spent[volley]).toBe(-1)
+      expect(w.stateOn(n).floors![volley - 1]).toBe(REST53)
+    }
+    // (A puff of dust lives 96 old frames: 96 frames at this rate after the rest began, nothing of the volley's dust is left, whenever it was born.)
+    expect(dustOf(w, Math.ceil(rested + 96 / rate)).aged[volley]).toBeGreaterThanOrEqual(96)
+    expect(dustOf(w, first(w.frameOf('40.1'))).aged[volley]).toBeGreaterThan(96)
+    // WHERE THE FLOOR TAKES A GROUP OVER, what the group had before is drawn no more: the three that rest on the frame before the old fall, and the body, which
+    // draws every group from there. On 48.3 they still stand apart and the body's own dust is the old film's.
+    { const d = dustOf(w, first(w.frameOf('48.3'))); expect([d.aged[0], d.spent[0], d.spent[volley], d.spent[barrage], d.spent[gun3]]).toEqual([0, -1, -1, -1, -1]) }
+    for (const at of ['48.4', '48.4+', '49.2', '51.2', '53.1']) {
+      const d = dustOf(w, first(w.frameOf(at)))
+      expect([at, d.aged]).toEqual([at, Array.from({ length: MANY }, () => 0)])
+      // (Dust born ON the resting frame is spent with the rest; the least step after it is not.)
+      expect([at, d.spent[volley], d.spent[barrage], d.spent[gun3]]).toEqual([at, REST53 + DUST_NEXT53, REST53 + DUST_NEXT53, REST53 + DUST_NEXT53])
+      // The body's figure is the last hand-over's: the three groups that play until 48.4 are the floor's from the old fall's own frame, and the dust born on that
+      // frame, the fall's own, is drawn.
+      expect([at, d.spent[0], Math.max(...d.spent)]).toEqual([at, CUE.FALL, CUE.FALL])
+      expect(Math.fround(REST53 + DUST_NEXT53)).toBe(REST53 + DUST_NEXT53)
+    }
+    // A group that plays until a place and is the floor's from there (the beam's, from 42.1): its dust of before is drawn no more, up to the floor's frame of that place.
+    { const n = first(w.frameOf('42.1')), d = dustOf(w, n), floor = w.stateOn(n).floor; expect(d.aged[beam]).toBe(0); expect(d.spent[beam]).toBeLessThanOrEqual(floor); expect(d.spent[beam]).toBeGreaterThan(floor - 1); expect(d.spent[0]).toBe(-1) }
+    // The ring rests until the floor comes up to its resting frame, long after its dust has died: resting, not waiting, and then the floor's.
+    for (const at of ['23.1', '25.1']) { const n = first(w.frameOf(at)), d = dustOf(w, n), s = w.stateOn(n); expect([at, s.floors![ring - 1], s.floor < s.floors![ring - 1]!]).toEqual([at, w.groups[ring - 1]!.clock.at(-1)![1], true]); expect(d.aged[ring]).toBeGreaterThan(96); expect(d.aged[ring]).toBeLessThan(DUST_GONE53); expect(d.spent[ring]).toBe(-1) }
+    { const n = first(w.frameOf('29.1')), d = dustOf(w, n), s = w.stateOn(n); expect([s.floors![ring - 1], d.aged[ring], d.spent[ring]]).toEqual([s.floor, 0, w.groups[ring - 1]!.clock.at(-1)![1] + DUST_NEXT53]) }
+    // ON EVERY FRAME: dust is drawn no more only in a group the floor has, and aged only in a group that waits or rests; the body's own is never aged.
+    for (let n = 0; n < border; n += 3) {
+      const d = dustOf(w, n), s = w.stateOn(n)
+      expect(d.aged[0]).toBe(0)
+      GROUPS53.forEach((g, k) => {
+        const rows = w.groups[k]!.clock, f = s.floors![k]!
+        if (d.spent[k + 1]! >= 0) { expect([n, g.name, f]).toEqual([n, g.name, s.floor]); expect(d.spent[k + 1]!).toBeLessThanOrEqual(s.floor + DUST_NEXT53); expect(d.aged[k + 1]).toBe(0) }
+        if (d.aged[k + 1]! > 0) expect([n, g.name, f === rows[rows.length - 1]![1] || f <= rows[0]![1] - 1]).toEqual([n, g.name, true])
+      })
+      if (d.spent[0]! >= 0) expect([n, s.floors!.every((f) => f === s.floor)]).toEqual([n, true])
+    }
+    // FROM THE BORDER ON there is none of it: the dust is the old film's.
+    for (const k of [0, 1, 45, 329]) { const d = dustOf(w, border + k); expect(d.aged).toEqual(Array.from({ length: MANY }, () => 0)); expect(d.spent).toEqual(Array.from({ length: MANY }, () => -1)) }
   })
   it('asked for, hands every body its lag behind that running frame: the same moment of the smoke in the body and in every group, and none from the walk on', () => {
     expect(seen.at.size).toBeGreaterThan(0)
@@ -437,6 +499,11 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
       const lagOf = (o: THREE.Object3D): number => { const l = lagsOf(o); expect(l.length).toBeGreaterThan(0); expect(new Set(l).size).toBe(1); return l[0]! }
       for (const o of [body.object, ...g.bodies.map((q) => q.object)]) {
         for (const m of stuffs(o)) { expect(m.vertexShader.includes(OLD_LINE)).toBe(false); expect(!!m.uniforms.uLag).toBe(m.vertexShader.includes('uLag')) }
+        // The dust of the same stuff is written anew with it, both its lines, and reads its two numbers.
+        for (const m of stuffs(o).filter((x) => x.uniforms.uLag)) {
+          for (const line of DUST_OLD_LINES) expect(m.vertexShader.includes(line)).toBe(false)
+          expect([m.vertexShader.split('uAged').length, m.vertexShader.split('uSpent').length, !!m.uniforms.uAged, !!m.uniforms.uSpent]).toEqual([4, 3, true, true])
+        }
         expect(stuffs(o).filter((m) => m.uniforms.uLag).length).toBeGreaterThan(0)
       }
       for (const at of RUNS_AT) {
@@ -446,6 +513,10 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
         expect([at, g.apart]).toEqual([at, at !== '48.4' && at !== '51.2'])
         expect(lagOf(body.object) + s.floor).toBeCloseTo(run, 6)
         if (g.apart) g.bodies.forEach((q, k) => expect(lagOf(q.object) + s.floors![k]!).toBeCloseTo(run, 6))
+        // The dust's numbers of the shape are in the body's stuff and in each group's.
+        const d = dustOf(w, n)
+        expect([at, dustIn(body.object)]).toEqual([at, { aged: d.aged[0], spent: d.spent[0] }])
+        if (g.apart) g.bodies.forEach((q, k) => expect([at, k, dustIn(q.object)]).toEqual([at, k, { aged: d.aged[k + 1], spent: d.spent[k + 1] }]))
         // Everything but the smoke's lag is the plain wreck's picture on that frame.
         expect([at, all(a)]).toEqual([at, seen.at.get(n)])
       }
@@ -454,6 +525,7 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
         part.pose!(a, w.shape(border + k), {} as never)
         expect(lagOf(body.object)).toBe(0)
         for (const q of g.bodies) expect(lagOf(q.object)).toBe(0)
+        for (const o of [body.object, ...g.bodies.map((q) => q.object)]) expect(dustIn(o)).toEqual({ aged: 0, spent: -1 })
         expect(all(a)).toEqual(seen.at.get(border + k))
       }
     } finally { wreckRoomIs(null); setFilmFrame(null); if (a) part.drop?.(a) }

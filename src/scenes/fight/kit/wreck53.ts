@@ -26,7 +26,13 @@ export interface Clock53 { fps: number; exact(at: string): number }
 export type Moments53 = Partial<Record<Moment53, number | null>>
 // What is switched, each off unless asked for; with all of it off the wreck is as it is without this argument, to the last number.
 // smoke 'runs': the smoke over the big holes rises at the old film's own rate through the whole fight, the same in every group (wreck-body.ts, WreckMake.smoke).
+// With it the dust blows away at the old film's own rate too: where a group rests its dust dies, where a group waits it has none, and none comes back when the
+// floor takes a group over (wreck-body.ts, WreckPose.dust).
 export interface Switches53 { smoke?: 'old' | 'runs' }
+// Old frames longer than any puff of dust lives (it lives 96): the age handed to the dust of a group that waits for its place.
+export const DUST_GONE53 = 1e6
+// The least step past a resting frame that the drawing's numbers keep apart from it: dust born on that frame is spent, dust born after it is not.
+export const DUST_NEXT53 = 1 / 512
 
 const PLACE = /^(@[a-z]+|\d+\.[1-4]\+?)(?:~(-?\d+))?$/
 // A place of the table cut into its bar and beat (or its moment) and its frames after it.
@@ -127,6 +133,28 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
   // border on there is none (-1): there the floor's own clock stands on that frame, and the smoke is the old film's.
   const runs = switches.smoke === 'runs', border = frameOf(BORDER53), last = FLOOR53[FLOOR53.length - 1]![1]
   const runOn = (n: number): number => (n >= border ? -1 : last - (border - n) * rate)
+  // The dust with it, for the body and then each group (wreck-body.ts, WreckPose.dust), a plain reading of the clocks on the scene's frame `n`:
+  //   a group that waits for its place shows none of its dust (the old film's dust of the frames before its first is not of its making here);
+  //   a group that rests on its last frame has dust that goes on blowing away at the old film's own rate, by the frames it has rested;
+  //   a group the floor has taken over shows no dust born before the old frame it was handed over on (one that rested: none born on its resting frame either,
+  //   and all that is born after it); and the body, once it draws every group, the same, by the last of them.
+  // From the border on: none of it, the dust is the old film's.
+  const dustOn = (n: number): { aged: number[]; spent: number[] } => {
+    const aged = [0], spent = [-1]
+    if (n >= border) { groups.forEach(() => { aged.push(0); spent.push(-1) }); return { aged, spent } }
+    const t = n / clock.fps, floor = clockFrameAt(FLOOR53, t, secondsOf)
+    let every = true, most = -1
+    for (const g of groups) {
+      const rows = g.clock, lastRow = rows[rows.length - 1]!, t0 = secondsOf(rows[0]![0]), t1 = secondsOf(lastRow[0])
+      if (t < t0) { aged.push(DUST_GONE53); spent.push(-1); if (floor > rows[0]![1] - 1) every = false; continue }
+      if (t >= t1 && floor >= lastRow[1]) { const came = clockFrameAt(FLOOR53, t1, secondsOf), handed = came < lastRow[1] ? lastRow[1] + DUST_NEXT53 : came; aged.push(0); spent.push(handed); most = Math.max(most, handed); continue }
+      every = false
+      aged.push(t >= t1 ? (t - t1) * OLD_FPS : 0)
+      spent.push(-1)
+    }
+    if (every) spent[0] = most
+    return { aged, spent }
+  }
   const maker: PartMaker = {
     key: (s) => (s.kind === 'anchor' ? PART53 : ''),
     make(): THREE.Object3D {
@@ -140,14 +168,17 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
       if (!v || v.length < 3) { o.visible = false; return }
       o.visible = true
       const run = runs ? v[1]! : -1
-      body.pose(unpackState(v.slice(runs ? 2 : 1), CRACKS53.length), { slabs: wreckRoom()?.slabs ?? (v[0] ? null : AT_REST), faded: wreckRoom()?.faded ?? null, run: run < 0 ? null : run })
+      // (The dust's numbers are the last of the shape: one for the body and one for each group, twice.)
+      const many = groups.length + 1, tail = runs ? v.length - 2 * many : v.length
+      const dust = runs ? { aged: v.slice(tail, tail + many), spent: v.slice(tail + many) } : null
+      body.pose(unpackState(v.slice(runs ? 2 : 1, tail), CRACKS53.length), { slabs: wreckRoom()?.slabs ?? (v[0] ? null : AT_REST), faded: wreckRoom()?.faded ?? null, run: run < 0 ? null : run, dust })
     },
     drop(o): void { (o.userData.wreck as WreckBody | undefined)?.dispose() }
   }
   return {
     part: PART53,
     parts: { [PART53]: maker },
-    shape: (n) => ({ id: PART53, part: PART53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= settled ? 1 : 0, ...(runs ? [runOn(n)] : []), ...packState(stateOn(n), CRACKS53.length)] }),
+    shape: (n) => ({ id: PART53, part: PART53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= settled ? 1 : 0, ...(runs ? [runOn(n)] : []), ...packState(stateOn(n), CRACKS53.length), ...(runs ? [...dustOn(n).aged, ...dustOn(n).spent] : [])] }),
     stateOn, frameOf, plan, groups, cracks
   }
 }
