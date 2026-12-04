@@ -364,7 +364,7 @@ if (hC.th.id !== 'street.sling.right') throw new Error('On the Street he first m
 const tCrack = cur.t
 name('slingCrack', tCrack, 'blow', hC.th.id)
 const mouth = L.table.openings.find((o) => o.id === 'street.firehouse.door')
-const front = [(mouth.a[0] + mouth.b[0]) / 2, mouth.a[1] + R]
+const front = [(mouth.a[0] + mouth.b[0]) / 2, mouth.a[1] + R - P.houseIn]
 const rC = roll(cur.p, front, P.full)
 if (angle(rC.v0, cur.n) > P.kickCone) throw new Error('The crack lies too far off the slingshot\'s square')
 legs.push({ t: tCrack, k: 'free', st: 'roll', p: cur.p, v: rC.v0, acc: [0, g], z: zStreet })
@@ -396,7 +396,12 @@ const meet = (p, v, t, skip, want) => {
 }
 const turned = (h) => add(h.v, h.n, -2 * dot(h.v, h.n))
 const aKick = (P.loansOn ? P.houseKickAt : P.houseKickPlain) / deg
-let at3 = { t: tKick3, p: front, v: [Math.cos(aKick) * P.full, Math.sin(aKick) * P.full], th: null }
+const out3 = [front[0], front[1] + P.houseIn]
+const tOut3 = (nSlam + P.houseHold - P.houseOut) / fps
+legs.push({ t: tOut3, k: 'free', st: 'house', p: front, v: [0, (P.houseIn * fps) / P.houseOutFrames], acc: [0, 0], z: zStreet })
+legs.push({ t: tOut3 + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [out3[0], out3[1], zStreet] })
+name('houseOut', tOut3 + P.houseOutFrames / fps, 'cue', 'street.firehouse')
+let at3 = { t: tKick3, p: out3, v: [Math.cos(aKick) * P.full, Math.sin(aKick) * P.full], th: null }
 if (P.loansOn) {
   const hL = meet(at3.p, at3.v, at3.t, null, P.loansDrop)
   name('loansBlow', at3.t + hL.T, 'blow', hL.th.id)
