@@ -28,6 +28,10 @@ t7    the highway's wires, hoops and trestle legs as rods (model.mjs) and the se
       gen694.mjs (the builder's generator of 8996abc2, unchanged), gen-35.02.mjs and gen-36.mjs (the same with the steel
       ball's speed home set by hand: a trial, not laid).
 take  the take's frames and names as a sheet (csv, json) of an earlier run.
+t8    the door's sling, a trial behind the plan switch hqSling, OFF as committed (off, the take comes out as the one laid, by
+      md5): span5-sling.mjs and plan5-sling.json (trial copies of my generator and my plan, named .scratch.ts with the top
+      line as above), run.sh (lays a take into a scratch folder from them with the harness of t6 and gen694 of t7) and p8.mjs
+      (his way and speed frame by frame from such a take). As run they lay in out/t8 as span5.mjs and plan5.json.
 
 Left on the machine only (not code, or made again by the tools above): pictures (png), run logs, one test run's output
 (vitest.json), and the scratch folders the harness writes (a copy of the generator, of the check, a plan and a take each).
