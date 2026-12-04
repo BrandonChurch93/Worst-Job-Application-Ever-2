@@ -115,8 +115,9 @@ export function burn(out: DrawList, a: Fire & { lit: number; level?: number; fol
   fire(out, a, level, a.lit, 0)
   if (a.follow === false) return
   const k = Math.max(0, Math.min(1, (pace(a) - FOLLOW.slow) / (FOLLOW.fly - FOLLOW.slow)))
-  // The burst of catching fire is whole at any speed (its first 13 frames; it comes down to the coal over the 8 after, if he is slow).
-  const little = (1 - k * k * (3 - 2 * k)) * Math.max(0, Math.min(1, (a.lit - 13) / 8))
+  // On every frame (T88 C 3): a fire that is lit on a slow ball is a coal from its first frame, it does not grow while he sits; struck, it
+  // jumps (his speed over the last frame counts at once).
+  const little = 1 - k * k * (3 - 2 * k)
   if (little > 0) put(out, mark('kitfx.little', 0, TIER_Y[0]!, 0, [little, FOLLOW.size]))
   if (little > 0) ember(out, a, 0.7 * little * level)
 }
@@ -128,16 +129,35 @@ export function coal(out: DrawList, a: Fire & { glow: number }): void {
   // In a rough pass the fire is cheap (no smoke, no embers): the coal keeps its thread of smoke and its few embers, or nothing of it is seen.
   if (ROUGH) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [3, 1, 1, 1, 0, 1.6, 1]))
   ember(out, a, Math.min(1, a.glow))
+  // Its one thread of smoke, from his glass's top.
+  const h = px(a.ball)
+  put(out, { id: 'pinball-fx.thread', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2] + 0.45 * BALL, z1: h[2] + 0.45 * BALL, tone: 'light', v: [Math.min(1, a.glow) * EMBER.thread, EMBER.threadWide * BALL, EMBER.threadTall * BALL, (a.clock ?? a.n) / FPS] })
 }
 // THE COAL SEEN IN HIS GLASS: a deep orange glow inside his glass, smaller than he, breathing; his arrow stays white over it (light is added, nothing
 // is hidden). `wide`: its half width in balls; `level`: how bright at glow 1; `lift`: how far before his middle it is drawn, toward the lens.
-const EMBER = { wide: 0.46, level: 0.75, lift: 0.6 }
+// `low` and `heart`: how far under his middle the red heart lies and its half width, as shares of `wide` (written with a point: they go into the
+// shader as they stand).
+// `thread`: how strong the coal's thread of smoke is at glow 1; `threadWide`, `threadTall`: its half width and its height in balls.
+const EMBER = { wide: 0.5, level: 0.75, lift: 0.6, low: '0.62', heart: '0.38', heartLift: -0.15, thread: 1, threadWide: 0.45, threadTall: 1.6 }
 const ember = (out: DrawList, a: Fire, glow: number): void => {
   const h = px(a.ball)
   const t = a.clock ?? a.n
   const breath = 0.85 + 0.15 * Math.sin(t * 0.61) * Math.sin(t * 0.23 + 1.3)
   put(out, { id: 'pinball-fx.flare.coal', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2], z1: h[2], tone: 'light', v: [EMBER.level * glow * breath, EMBER.wide * BALL, 1, 0, 0, 1] })
+  put(out, { id: 'pinball-fx.flare.heart', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2], z1: h[2], tone: 'light', v: [EMBER.level * glow * breath, EMBER.wide * BALL, 1, 0, 0, 2] })
 }
+
+/** HIS GLASS FULL OF THE FIRE'S GLOW (ruling T79 d): the whole round of his glass orange, his arrow white on it, on any ground; nothing outside
+ *  his glass, no flame, no smoke. `level` 0 to 1. It writes nothing of the fire, so it may be called beside burn, comet, jet or coal (in the pipe,
+ *  while the fire is stripped off him). */
+export function glow(out: DrawList, a: { n: number; ball: Place; level: number }): void {
+  if (a.level <= 0) return
+  const h = px(a.ball)
+  put(out, { id: 'pinball-fx.flare.glow', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2], z1: h[2], tone: 'light', v: [Math.min(1, a.level), GLOW.wide * BALL, 1, 0, 0, 3] })
+}
+// The glow's half width in balls (his glass is half a ball; a little inside it, soft at its edge) and how far it stands from his middle toward
+// the lens (less than nothing: behind his arrow).
+const GLOW = { wide: 0.43, lift: -0.22 }
 
 /** THE COMET: ONE BODY OF FIRE streaming back along the way he came: widest and white-hot at the ball, thinning along the path, no loose tongues
  *  behind him, no torch standing on him, nothing of it ahead of him; the white-gold rim of his glass is kept. For the flight, the last wire and the
@@ -507,8 +527,8 @@ export function doorStreaks(out: DrawList, a: { at: { x: number; y: number; z: n
 // his light on the wing at his back (0.6): thin 0.35, thick 0.5.
 // 4:40 AM MT Dec 4 (pin_s01's strip from above): the lit edges were upright pieces, a hair's width from above, and the leaf ahead was dark after
 // the strike. Now a strip of light lies along each of the two leaves' top edges (`top`: its half width as a share of the radius) and both are lit
-// steadily, the one at his back the stronger (wing 0.7 and 0.45).
-const DRUM = { over: 0, tall: 0.9, band: 0.3, bandHigh: 0.5, rate: [6, 30] as const, level: [0.35, 0.5] as const, die: 10, wing: [0.7, 0.45] as const, top: 0.14, flash: 3, flashLevel: 0.8, fling: 0.6, most: 0.8 }
+// steadily, the one at his back the stronger (wing 1 and 0.6: the back one's bar whole, the one ahead six tenths of it).
+const DRUM = { over: 0, tall: 0.9, band: 0.3, bandHigh: 0.5, rate: [6, 30] as const, level: [0.35, 0.5] as const, die: 10, wing: [1, 0.6] as const, top: 0.16, flash: 3, flashLevel: 0.8, fling: 0.6, most: 0.8 }
 /** HIS GLASS AS THE ONE BRIGHT THING going round in the whirling door, REAL: a bright rim on his glass, HIS OWN LIGHT thrown on what is near him
  *  (the two wings that hold him: ruling T30 b point 2 b; no mark is left on the door) and, with `was`, THE SMEAR (ruling T30 point 2): an afterimage
  *  behind the glass along his round, as long as his travel in `frames` frames (default 1); he himself is not stretched. `k` 0 to 1 (give more than
@@ -731,7 +751,7 @@ function wingObject(): THREE.Object3D {
   const geo = new THREE.BufferGeometry()
   // The wing's upright face (y 0) and a narrow strip lying along its TOP EDGE (y -1 to 1 across it), so that the lit edge is seen from above too
   // (T65 a: from above an upright piece is a hair's width).
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0.25, -1, 1, 1, -1, 1, 1, 1, 1, 0.25, 1, 1]), 3))
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0.12, -1, 1, 1, -1, 1, 1, 1, 1, 0.12, 1, 1]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7])
   const mat = new THREE.ShaderMaterial({
     uniforms: { uLevel: { value: 1 }, uAt: { value: new THREE.Vector3(0, 1, 1) }, uBall: { value: new THREE.Vector4() } },
@@ -760,11 +780,13 @@ void main() {
   float edge = smoothstep(0.93, 0.975, vUv.x) * (1.0 - smoothstep(0.985, 1.0, vUv.x)) + smoothstep(0.94, 0.98, vUv.y) * smoothstep(0.6, 0.95, vUv.x) * 0.7;
   // The strip along the top edge: lit along its whole length, stronger outward, soft at its two sides.
   float top = step(0.02, abs(vSide));
-  edge = mix(edge, (0.45 + 0.55 * smoothstep(0.25, 0.9, vUv.x)) * (1.0 - smoothstep(0.45, 1.0, abs(vSide))), top);
+  edge = mix(edge, (0.7 + 0.3 * smoothstep(0.12, 0.6, vUv.x)) * (1.0 - smoothstep(0.92, 1.0, vUv.x)) * (1.0 - smoothstep(0.55, 1.0, abs(vSide))), top);
   float foot = smoothstep(0.0, 0.06, vUv.y);
-  float l = min(1.0, edge) * foot * uLevel * clearOfHim();
-  // On the strip the light covers what lies under it by half, so the two leaves are bars of his warm light and no brighter than his arrow.
-  gl_FragColor = vec4(vec3(1.4, 1.32, 1.15) * l, mix(0.12, 0.5, top) * l);
+  float l = min(1.0, min(1.0, edge) * foot * uLevel) * clearOfHim();
+  // THE STRIP IS A MATTE BAR OF HIS WARM LIGHT (the critic, 5:06 AM MT Dec 4: the door's ribs are near white already, so light added to them is
+  // not seen and breaks the rule): it covers what lies under it, so the two leaves beside him are marked by their warm colour along their whole
+  // length, and where it is whole it is about 220 grey, under his arrow. The upright edge keeps its thin line, as dim.
+  gl_FragColor = vec4(mix(vec3(0.84, 0.79, 0.69), vec3(0.86, 0.66, 0.3), top) * l, mix(0.12, 1.0, top) * l);
 }`,
     ...LIGHT
   })
@@ -1006,9 +1028,27 @@ void main() {
   float heart = (1.0 - smoothstep(0.0, 0.35, d)) * mask;
   // A lamp's warm white at the heart, the form's warm light round it; under his arrow's white.
   vec3 col = vec3(0.95, 0.62, 0.3) * soft * soft + vec3(0.75, 0.66, 0.5) * heart;
+  float cover = 0.0;
   // The coal in his glass: a deep orange, hottest at its heart, no white in it.
   if (uCoal > 0.5) col = vec3(1.0, 0.36, 0.05) * soft + vec3(0.5, 0.3, 0.05) * heart;
-  gl_FragColor = vec4(col * uLevel * 0.85, 0.0);
+  if (uCoal > 1.5) {
+    // THE RED HEART (T79 i), drawn BETWEEN his glass's back and its front (his glass is drawn after and over everything of the kit's, so a glow
+    // laid before it is seen only as a tint): a small lump in the bowl of his glass, wider than tall, red with an orange middle, solid enough to
+    // stand on a pale ground. No white in it.
+    float c = 1.0 - smoothstep(0.1, 1.0, length((vUv - vec2(0.0, -${EMBER.low})) * vec2(0.75, 1.0)) / ${EMBER.heart});
+    float hot = min(1.0, uLevel * 1.8);
+    col = (vec3(1.25, 0.16, 0.03) * c + vec3(0.3, 0.26, 0.04) * c * c * c) * hot / max(0.01, uLevel * 0.85);
+    cover = 0.75 * c * hot;
+  }
+  if (uCoal > 2.5) {
+    // HIS GLASS FULL OF THE FIRE'S GLOW (T79 d), drawn between his glass's back and its front: the whole round of his glass orange, deeper toward
+    // its rim, so that his arrow stands white on it on any ground. No white in it, nothing outside his glass.
+    float in0 = 1.0 - smoothstep(0.5, 1.0, length(vUv));
+    float k = min(1.0, uLevel);
+    col = mix(vec3(0.95, 0.3, 0.04), vec3(1.0, 0.5, 0.1), 1.0 - length(vUv)) * in0 * k / max(0.01, uLevel * 0.85);
+    cover = 0.85 * in0 * k;
+  }
+  gl_FragColor = vec4(col * uLevel * 0.85, cover);
 }`,
     ...LIGHT
   })
@@ -1096,6 +1136,48 @@ void main() {
   mesh.renderOrder = 8
   return mesh
 }
+// THE COAL'S ONE THREAD OF SMOKE (T79 i): a thin grey thread that stands up from his glass's top in the picture, wandering, torn, thinning to
+// nothing; mid grey, so it is seen on a dark floor and on a pale one. One flat piece that faces the lens.
+function threadObject(): THREE.Object3D {
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3))
+  geo.setIndex([0, 1, 2, 0, 2, 3])
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uLevel: { value: 1 }, uSize: { value: new THREE.Vector2(BALL, BALL) }, uTime: { value: 0 } },
+    vertexShader: /* glsl */ `
+uniform vec2 uSize;
+varying vec2 vUv;
+void main() {
+  vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  c.xy += position.xy * uSize;
+  vUv = position.xy;
+  gl_Position = projectionMatrix * c;
+}`,
+    fragmentShader: /* glsl */ `
+uniform float uLevel;
+uniform float uTime;
+varying vec2 vUv;
+void main() {
+  float y = vUv.y;
+  // The thread wanders more the higher it stands, and its bends climb with the time.
+  float bend = (sin(y * 5.0 - uTime * 1.7) * 0.34 + sin(y * 11.0 - uTime * 2.9 + 1.3) * 0.14) * y;
+  float wide = 0.07 + 0.22 * y;
+  float line = 1.0 - smoothstep(wide * 0.35, wide, abs(vUv.x - bend));
+  // Torn along its length: thick stretches and thin ones that climb.
+  float torn = 0.55 + 0.45 * sin(y * 17.0 - uTime * 5.3) * sin(y * 7.0 - uTime * 2.2 + 0.7);
+  float a = line * torn * smoothstep(0.0, 0.07, y) * (1.0 - smoothstep(0.45, 1.0, y)) * uLevel * 0.6;
+  gl_FragColor = vec4(vec3(0.62, 0.6, 0.58) * a, a);
+}`,
+    ...LIGHT
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  mesh.receiveShadow = false
+  mesh.userData.order = 8
+  mesh.renderOrder = 8
+  return mesh
+}
 const kindOf = (s: Shape): string => s.id.split('.')[1] ?? ''
 const uniformsOf = (o: THREE.Object3D): Record<string, THREE.IUniform> => ((o as THREE.Mesh).material as THREE.ShaderMaterial).uniforms
 const maker: PartMaker = {
@@ -1109,11 +1191,13 @@ const maker: PartMaker = {
     if (kind === 'wing') return `wing:${s.id}`
     if (kind === 'host') return `host:${s.id}`
     if (kind === 'under') return 'under'
+    if (kind === 'thread') return 'thread'
     return null
   },
   make(s: Shape): THREE.Object3D {
     const kind = kindOf(s)
     if (kind === 'host' || kind === 'under') return new THREE.Group()
+    if (kind === 'thread') return threadObject()
     return kind === 'spark' ? sparkObject(s) : kind === 'flare' ? flareObject() : kind === 'squeeze' ? squeezeObject() : kind === 'dust' ? dustObject() : kind === 'drum' ? drumObject() : kind === 'wing' ? wingObject() : kind === 'glass' || kind === 'smear' ? glassObject() : ringObject(s)
   },
   pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
@@ -1124,6 +1208,12 @@ const maker: PartMaker = {
     // His light on the table under him in the air: a light alone.
     if (kind === 'under') { ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.62, 0.28], power: v[0] ?? 0, reach: v[1] ?? BALL }); return }
     const u = uniformsOf(o)
+    if (kind === 'thread') {
+      u.uLevel!.value = v[0] ?? 0
+      ;(u.uSize!.value as THREE.Vector2).set(v[1] ?? BALL, v[2] ?? BALL)
+      u.uTime!.value = v[3] ?? 0
+      return
+    }
     if (kind === 'ring' || kind === 'click' || kind === 'bat') {
       u.uLevel!.value = v[0] ?? 0
       u.uSpread!.value = v[1] ?? 0
@@ -1158,7 +1248,11 @@ const maker: PartMaker = {
       u.uR!.value = v[1] ?? BALL
       u.uHole!.value = (v[3] ?? 0) > 0 ? Math.min(0.9, v[3]! / (v[1] ?? BALL)) : 0
       u.uCoal!.value = v[5] ?? 0
-      u.uLift!.value = ((v[5] ?? 0) > 0 ? EMBER.lift : BLOW.lift) * BALL
+      // The coal's red heart is drawn after his glass's back and before its front (the ball's own orders are 900001 and 900004).
+      o.traverse((c) => { c.renderOrder = (v[5] ?? 0) > 2.5 ? 900002.25 : (v[5] ?? 0) > 1.5 ? 900002.5 : 8 })
+      // The heart and the glow stand BEHIND his middle, away from the lens: his arrow is a solid thing in the middle of his glass and must hide
+      // them where it lies over them, never they it.
+      u.uLift!.value = ((v[5] ?? 0) > 2.5 ? GLOW.lift : (v[5] ?? 0) > 1.5 ? EMBER.heartLift : (v[5] ?? 0) > 0 ? EMBER.lift : BLOW.lift) * BALL
       if ((v[0] ?? 0) > 0 && (v[4] ?? 1) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.9, 0.7], power: BLOW.light * (v[4] ?? 1) * v[0]! * Math.min(1, 0.5 + 0.5 * (v[2] ?? 1)), reach: 3 * BALL * Math.max(0.3, v[2] ?? 1) })
     } else if (kind === 'squeeze') {
       u.uAge!.value = v[0] ?? 0
