@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { Accumulator, type TargetKind } from './accumulator'
 import { areaSplit, domeSpread, filterTaps, samples, type Sample } from './sampler'
 import { Post } from '../post/post'
-import { look } from '../post/look'
+import { look, room } from '../post/look'
 import { chooseEmitters, lampIntensity } from '../post/emitters'
 import { EMITTER_BODY_PX, lightLaw, shadowFilter } from '../post/studio'
 import type { Emitter } from '../real/types'
@@ -40,6 +40,10 @@ export const slabTurn = (scene: THREE.Scene): SlabTurn | null => {
   const t = scene.userData.turn as SlabTurn | undefined
   return t && Math.abs(t.angle) > 1e-6 ? t : null
 }
+
+// What the picture's stencil holds wherever the slab of the page is drawn. A page that lies flat fills its picture, so the whole of it holds the mark; while the slab turns only its own outline does,
+// and what stands on the page is drawn where the mark is and nowhere else: a thing that reaches past the slab's edge ends at that edge.
+export const SLAB_MARK = 1
 
 // The knock a seating slab gives whoever looks at it: the camera goes `push` of its height over the page toward it and `rise` page units down, for the frames the page says.
 export interface ViewJolt { push: number; rise: number }
@@ -291,6 +295,7 @@ export class LightRig {
       lamp.intensity = lampIntensity(l.power, EMITTER_BODY_PX)
       lamp.distance = l.reach
       lamp.shadow.camera.far = Math.max(8, l.reach)
+      lamp.shadow.camera.updateProjectionMatrix()
       const casts = lamp.castShadow && l.shadow
       lamp.shadow.intensity = casts ? 1 : 0
       lamp.shadow.autoUpdate = casts
@@ -330,11 +335,11 @@ export class LightRig {
     const [dx, dy, dz] = [d.x, d.y, d.z]
     this.seen(camera)
     this.key.color.setRGB(...look.key.colour)
-    this.key.intensity = look.key.intensity * this.level
+    this.key.intensity = look.key.intensity * this.level * room.light * room.beam
     this.aim(this.key, dx, dy, dz, r * split.blur, look.key, s, alone, hold)
     this.dome.color.setRGB(...look.dome.colour)
     const up = one ? 1 : s.dome[2]
-    this.dome.intensity = (look.dome.intensity * this.level) / up
+    this.dome.intensity = (look.dome.intensity * this.level * room.light * room.beam) / up
     if (!this.turn) {
       if (one) this.aim(this.dome, 0, 0, 1, domeSpread(1), look.dome, s, alone, hold)
       else this.aim(this.dome, s.dome[0], s.dome[1], up, domeSpread(s.count), look.dome, s, alone)
@@ -350,8 +355,8 @@ export class LightRig {
       const p = this.round(this.w.set(cx + at[0], cy + at[1], at[2]), true)
       lightLaw.keyAt.value.set(p.x, p.y, p.z, at[0] * at[0] + at[1] * at[1] + at[2] * at[2])
     }
-    lightLaw.envDiffuse.value = look.envDiffuse
-    lightLaw.keySpecular.value = look.keySpecular
+    lightLaw.envDiffuse.value = look.envDiffuse * room.light * room.beam
+    lightLaw.keySpecular.value = look.keySpecular * room.light * room.beam
     lightLaw.cap.value.set(look.glow.surfaceKnee, look.glow.surfaceMax)
     lightLaw.shade.value.set(look.studio.shadeKey, look.studio.shadeFill, look.studio.floorKept)
     const taps = filterTaps(one ? 1 : s.count, shadowFilter.tapsPerPicture, shadowFilter.minTaps, shadowFilter.blurTaps)
@@ -469,6 +474,7 @@ export class Engine {
       c.updateMatrixWorld()
     }
     lightLaw.viewInverse.value.copy(shot.camera.matrixWorld)
+    shot.scene.environmentIntensity = room.beam * room.env
     if (keep && view === 'beauty') {
       this.still.prepare(r, shot.scene, shot.rig.key, shot.list)
       this.keeps = true
@@ -483,7 +489,8 @@ export class Engine {
     this.lens = l ? { near: shot.camera.near, far: shot.camera.far, focus: l.focus, reach: (l.aperture * this.height) / (4 * l.focus * Math.tan((shot.camera.fov * Math.PI) / 360)) } : null
     const restore = this.beforeSample?.(shot, view)
     r.setRenderTarget(this.acc.sample)
-    r.clear(true, true, false)
+    r.state.buffers.stencil.setClear(turn ? 0 : SLAB_MARK)
+    r.clear(true, true, true)
     r.render(shot.scene, shot.camera)
     this.sampleBounds?.apply(r, this.acc.sample)
     if (restore) restore()

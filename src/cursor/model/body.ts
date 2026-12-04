@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Emitter } from '../../real/types'
 import { hash01 } from '../../core/random'
 import { UNIT, type BodyLook, type BodyModel, type StripPose } from '../contract'
-import { Deform } from './deform'
+import { Deform, REAR } from './deform'
 import { MAX_HOLES, bodyDepthMaterial, bodyMaterial, bodyUniforms, charMaterial, type BodyUniforms } from './material'
 import { AXIS, heightAt, inside, solid } from './shape'
 import { cutBand, stripSet, type StripSet } from './strips'
@@ -27,6 +27,7 @@ export class Body implements BodyModel {
   readonly root = new THREE.Group()
   readonly deform = new Deform()
   private uniforms: BodyUniforms = bodyUniforms()
+  readonly lit = this.uniforms.uLit.value
   private material = bodyMaterial(this.uniforms)
   private depth = bodyDepthMaterial(this.uniforms)
   private char = charMaterial()
@@ -102,8 +103,14 @@ export class Body implements BodyModel {
     this.deform.lean(turn)
     this.deform.fit()
     const u = this.uniforms
+    u.uOwn.value = Math.max(0, look.own ?? 0)
+    u.uDeep.value = clamp01(look.deep ?? 0)
+    u.uWarm.value = clamp01(look.warm ?? 0)
+    u.uEmber.value = clamp01(look.ember ?? 0)
+    u.uSoot.value = clamp01(look.soot ?? 0)
     u.uState.value.set(clamp01(look.pale), clamp01(look.heat), clamp01(look.char), clamp01(look.melt))
-    u.uShape.value.set(clamp01(look.flat), clamp01(look.sealed ?? 0), 0, 0)
+    u.uShape.value.set(clamp01(look.flat), clamp01(look.sealed ?? 0), clamp01(look.rim ?? 0), clamp01(look.even ?? 0))
+    u.uLift.value.set(REAR.hinge * Math.max(0, look.rear ?? 0), clamp01(look.bared ?? 0))
     const crack = Math.max(clamp01(look.crack ?? 0), 0)
     const seamCount = look.strips ? look.strips.length : Math.max(1, Math.round(look.seamCount ?? 9))
     u.uMarks.value.set(crack, look.strips ? 0 : clamp01(look.seam ?? 0), seamCount, look.time)
@@ -211,6 +218,7 @@ export class Body implements BodyModel {
     for (let i = 0; i < n; i++) {
       const l = loose[set.strip[i]!]! * LOOSE.ribbon
       const inset = r[i * 4 + 3]! + (o[i * 4 + 3]! - r[i * 4 + 3]!) * l
+      this.deform.shake = strips[set.strip[i]!]!.out ?? 1
       this.deform.point(r[i * 4]! + (o[i * 4]! - r[i * 4]!) * l, r[i * 4 + 1]! + (o[i * 4 + 1]! - r[i * 4 + 1]!) * l, r[i * 4 + 2]! + (o[i * 4 + 2]! - r[i * 4 + 2]!) * l, inset, p)
       this.deform.thin(p, 1 - LOOSE.thin * loose[set.strip[i]!]!)
       insets[i] = inset
@@ -227,6 +235,7 @@ export class Body implements BodyModel {
       span[k >> 1] = Math.min(span[k >> 1]!, along)
       span[(k >> 1) + 1] = Math.max(span[(k >> 1) + 1]!, along)
     }
+    this.deform.shake = 1
     const lift = new Float64Array(count)
     const turn: THREE.Quaternion[] = []
     for (let k = 0; k < count; k++) {

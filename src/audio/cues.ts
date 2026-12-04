@@ -95,12 +95,86 @@ export const extraCues: { id: string; seconds: number; event: string }[] = [
   { id: 'skip', seconds: 0.3, event: 'skip' }
 ]
 
-export const cueOfEvent = (name: string): string | undefined => eventCues[name] ?? extraCues.find((x) => x.event === name)?.id
+// An event that is named by its own cue before that cue's sound exists: the film's beat boss.finish names finish-fire. The cue is a row of
+// audio/CHANGE-CUES.json, which alone holds its length. Nothing plays for it, no check counts it, until that row's sound is kept.
+export const cuesToCome: Record<string, string> = { 'finish-fire': 'finish-fire' }
+
+export function cueOfEvent(name: string): string | undefined {
+  const known = eventCues[name] ?? extraCues.find((x) => x.event === name)?.id ?? newEventCues[name] ?? cuesToCome[name]
+  if (known !== undefined) return known
+  for (const p of prefixCues) if (name.startsWith(p.prefix)) return p.cue(name.slice(p.prefix.length))
+  return undefined
+}
+
+// The one page with no sound effect but the press of its button: the careers page. Change note 002, item 10.
+// A turn to it or away from it is silent, and the room tone is not played on it.
+export const quietPage = 'marketing'
+export const quietPageCues: string[] = ['button-press']
+// The page a turn of the live site leads to, by the page it leaves: the order of liveFlow in src/stage/stage.ts.
+export const pageAfter: Record<string, string> = { 'marketing': 'step1', 'step1': 'step2', 'step2': 'step3', 'step3': 'step4', 'step4': 'step5', 'step5': 'marketing' }
 
 // Every cue with its length and its variants: the rows of audio.sfx, and the added cues that audio.sfx does not hold yet.
 export function allCues<T extends { id: string; seconds: number }>(sfx: T[]): (T | { id: string; seconds: number; variants?: number })[] {
   return [...sfx, ...extraCues.filter((x) => !sfx.some((s) => s.id === x.id)).map((x) => ({ id: x.id, seconds: x.seconds }))]
 }
+
+// The events the units of change 002 added, each on the nearest cue of the kit, its stand-in. A name in newSilent plays nothing.
+// Where a change note ordered a sound of its own for one, that sound is a row of audio/CHANGE-CUES.json: once it is kept and packed the event
+// plays it (cueFor in change.ts), and until then it plays the stand-in here, which the row repeats; a test holds the two together.
+export const newEventCues: Record<string, string> = {
+  // boss
+  'shield-glance': 'bolt-hit',
+  'shot-round': 'dart-hit',
+  'cannon-fire': 'slab-fire',
+  'boss-heal': 'power-on',
+  'bullet-fire': 'bolt-fire',
+  'turret-lock': 'lever-pull',
+  'big-fire': 'slab-fire',
+  'arena-break': 'button-crack',
+  // step 1
+  'turret-load': 'lever-pull',
+  'keys-break': 'button-crack',
+  'page-crack': 'button-crack',
+  // step 2
+  'date-key': 'key-press',
+  'reel-stop': 'drop-target',
+  'date-hit': 'checkbox',
+  'date-miss': 'popup-close',
+  'crank-full': 'crank-runaway',
+  'field-done': 'checkbox',
+  // pinball
+  'vacuum-slip': 'ball-drop',
+  'vacuum-lose': 'scoop-kick',
+  'frenzy-on': 'flasher',
+  'loot': 'coins',
+  // the narrator's script, change note 003: the fight music comes in on a phrase of line 7. A stand-in, the old loop; nothing new is made.
+  'boss-music': 'boss-loop',
+  'music-in': 'boss-loop'
+}
+
+export const newSilent: string[] = [
+  'boss-move',
+  'cannon-tell',
+  'big-tell',
+  'turret-off',
+  'slab-shadow',
+  'volume-sign',
+  'field-next',
+  'vacuum-on',
+  'frenzy-off',
+  // the events that only carry a line of the narrator
+  'candidate-sensed',
+  'resume-received',
+  'boss-formed',
+  'boss-turn'
+]
+
+// Events named by a prefix: strike:<layout id>:<n> beside every strike of the pinball table, n 1 soft, 2 hard, 3 frenzy.
+// The old event of the same strike keeps its old cue, so the prefix plays nothing here. Its own sounds are the pin rows of audio/CHANGE-CUES.json,
+// each on the strikes of its kind once it is kept.
+export const prefixCues: { prefix: string; cue: (rest: string) => string | undefined }[] = [
+  { prefix: 'strike:', cue: () => undefined }
+]
 
 // Events that are left without a sound on purpose. count-run has no cue made yet: it carries a line of the narrator.
 export const silentEvents: string[] = ['count-run']
@@ -115,101 +189,61 @@ export const stopEvents: Record<string, string[]> = {
   'letter-drop': ['hold-music']
 }
 
-// An event that starts a second sound beside its own. Addendum 001: the fight music runs under the boss battle from boss.unfold to boss.collapse.
-// The boss starts to unfold on the event unfold; power-down, the start of the collapse, stops the loop.
-export const alsoStarts: Record<string, string[]> = {
-  'unfold': ['boss-loop']
-}
+// An event that starts a second sound beside its own. None does now: the fight music comes in on the phrase of the narrator's line 7 that names it
+// (change note 003), by the event boss-music of the stage or the narrator's own mark music-in; power-down, the start of the collapse, stops the loop.
+export const alsoStarts: Record<string, string[]> = {}
 
 // Cues that repeat until they are stopped.
 export const loopCues: string[] = ['room-tone', 'shredder', 'boss-loop']
 
-// What sets each live line of the narrator off. The keys are the keys of liveOnly in content/narration.json.
-export type LiveTrigger =
-  | { on: 'hit' }
-  | { on: 'event'; event: string; once?: boolean }
-  | { on: 'call' }
-
-export const liveTriggers: Record<string, LiveTrigger> = {
-  'idle': { on: 'call' },
-  'hit': { on: 'hit' },
-  'slowTyping': { on: 'event', event: 'slow-typing' },
-  'realKeyboard': { on: 'event', event: 'real-keyboard' },
-  'tugLost': { on: 'event', event: 'tug-lost' },
-  'pinball.flipper': { on: 'event', event: 'flipper', once: true },
-  'boss.verify': { on: 'event', event: 'checkbox' },
-  'boss.slow': { on: 'event', event: 'boss-slow' },
-  'skip': { on: 'event', event: 'skip' },
-  'watchFilm': { on: 'call' }
-}
+// No line is only on the live site any more (change note 003). The table is kept, empty, for the tools that read it.
+export const liveTriggers: Record<string, { on: string; event?: string }> = {}
 
 // The page each unit of the film is on the live site. An event of the stage carries the page it happened on.
 export const unitPage: Record<string, string> = { 'marketing': 'marketing', 'step1': 'step1', 'step2': 'step2', 'pinball': 'step3', 'boss': 'step4', 'decision': 'step5' }
 
-// What sets each line of the film off on the live site, by beat and by the line's place in the beat.
-// event: the first event of that name on the line's page. gag: the stage reporting that the line's own beat is reached.
-export type FilmLive =
-  | { on: 'event'; event: string }
-  | { on: 'gag' }
+// The narrator's script (change note 003): every line that is spoken, on the live site and in the film, by beat and by the line's place in the beat.
+// The page of a line is the page of the unit its key starts with.
+// event: the event of the stage, on the line's page, that sets it off; null for the line said when sound is allowed with its page on screen (in the film: at the start of its beat).
+// until: the events on that page that end the line's moment. A line that has not started by then is not said. A turn or a skip of its page ends every moment.
+// after: the line is a later part of the line named: it is said straight after it, with the gap between two lines of a beat.
+// mark: an event the narrator itself gives out when that phrase of the line starts (-1 is the last phrase); the cue of that event is played then.
+// jump: an event on the line's page that ends the line early, where earlyEnd says: the rest is dropped, and the parts after it follow at once.
+// A line its page's turn waits for (turnWaitsFor) ends at its next pause mark, so that the visitor is not held for a sentence.
+// keeps: the line is not taken back when its page is left; it is set off by the turn away from that page.
+// loud: the caption shows the line in capitals, large.
+// steps.hidesOnRise: the caption leaves when the camera's rise begins, riseAfterFire() of src/ui/rise.ts after the last mark, while the voice goes on.
+export interface SpokenRow { event: string | null; until: string[]; after?: string; mark?: { phrase: number; event: string }; jump?: string[]; keeps?: boolean; loud?: boolean; steps?: { next: string; last: string; ends?: string; hidesOnRise?: boolean } }
 
-export const filmLive: Record<string, FilmLive> = {
-  'marketing.stroll.0': { on: 'event', event: 'step' },
-  'marketing.perks.0': { on: 'event', event: 'card-flip' },
-  'step1.firstName.0': { on: 'event', event: 'keyboard-rise' },
-  'step1.firstName.1': { on: 'event', event: 'bolt-hit-cursor' },
-  'step1.email.0': { on: 'event', event: 'slab-drop' },
-  'step1.tug.0': { on: 'event', event: 'arms-out' },
-  'step2.dial.0': { on: 'gag' },
-  'step2.crank.0': { on: 'gag' },
-  'pinball.seal.0': { on: 'event', event: 'ball-seal' },
-  'pinball.launch.0': { on: 'event', event: 'plunger' },
-  'pinball.lobby.0': { on: 'event', event: 'carpet-roll' },
-  'pinball.coffee.0': { on: 'event', event: 'bumper' },
-  'pinball.replyAll.0': { on: 'event', event: 'inbox-take' },
-  'pinball.fired.0': { on: 'event', event: 'firehouse-take' },
-  'pinball.drain.0': { on: 'event', event: 'drain' },
-  'boss.verify.0': { on: 'event', event: 'checkbox' },
-  'boss.slabs.0': { on: 'event', event: 'slab-fire' },
-  'boss.lastStand.0': { on: 'event', event: 'session-expired' },
-  'decision.letter.0': { on: 'event', event: 'stamp' },
-  'decision.metrics.0': { on: 'event', event: 'count-run' }
+export const spoken: Record<string, SpokenRow> = {
+  'marketing.stroll.0': { event: null, until: ['button-press'] },
+  'step1.firstName.0': { event: 'candidate-sensed', until: ['field-done'] },
+  'step1.shredded.0': { event: 'resume-received', until: [] },
+  'step2.crank.0': { event: 'volume-sign', until: ['field-done'] },
+  'step2.crank.1': { event: 'crank-full', until: [] },
+  'pinball.seal.0': { event: 'vacuum-on', until: ['ball-seal'] },
+  'boss.verify.0': { event: 'checkbox', until: ['boss-formed'] },
+  'boss.unfold.0': { event: 'boss-formed', until: ['turret-rise', 'power-down'], jump: ['boss-turn'] },
+  'boss.unfold.1': { event: null, after: 'boss.unfold.0', until: ['turret-rise', 'power-down'], mark: { phrase: -1, event: 'music-in' } },
+  'boss.unfold.2': { event: null, after: 'boss.unfold.1', until: ['turret-rise', 'power-down'] },
+  'boss.finish.0': { event: 'finish-arms', until: ['boss-gone'], steps: { next: 'finish-charge', last: 'finish-fire', hidesOnRise: true } },
+  'decision.letter.0': { event: 'stamp', until: [], jump: ['button-press'] },
+  'decision.reset.0': { event: 'page-turn', until: [], keeps: true }
 }
 
-export const filmLiveKey = (beat: string, index: number): string => `${beat}.${index}`
+// The line a page's own way on waits for on the live site: its button cannot be pressed and does not look ready until the line has ended. The skip link does not wait.
+export const waitsFor: Record<string, string> = { step2: 'step2.crank.1' }
 
-// The lines of the film an event of the stage sets off: those tied to that event whose beat is on the page the event came from.
-export function filmKeysForEvent(name: string, page: string, unitOfBeat: (beat: string) => string | undefined): string[] {
-  const out: string[] = []
-  for (const [key, t] of Object.entries(filmLive)) {
-    if (t.on !== 'event' || t.event !== name) continue
-    const unit = unitOfBeat(key.slice(0, key.lastIndexOf('.')))
-    if (unit !== undefined && unitPage[unit] === page) out.push(key)
-  }
-  return out
-}
+// The line a page's turn waits for on the live site once that line was ended by a jump on that page: the page may be pressed while the line is said,
+// and the narrator owes the page until the line's last phrase is out and the gap after it has passed, so that the line the turn sets off starts on the turn.
+export const turnWaitsFor: Record<string, string> = { step5: 'decision.letter.0' }
 
-// The lines of the film a beat sets off when the stage reports that it is reached.
-export function filmKeysForGag(beat: string): string[] {
-  return Object.entries(filmLive).filter(([key, t]) => t.on === 'gag' && key.slice(0, key.lastIndexOf('.')) === beat).map(([key]) => key)
-}
+// The event of the stage that also stands for a mark of the narrator: its cue is played only when the narrator has not booked the line that gives the mark.
+export const markStandsFor: Record<string, string> = { 'boss-music': 'music-in' }
 
-// Live lines that belong to no page: a page turn does not take them back.
-export const pagelessLive: string[] = ['idle', 'skip', 'watchFilm']
-
-// The live lines an event of the stage sets off, in table order.
-export function liveKeysFor(e: { name: string; hitsCursor: boolean }, seen: Set<string>): string[] {
-  const out: string[] = []
-  for (const [key, t] of Object.entries(liveTriggers)) {
-    if (t.on === 'hit' && e.hitsCursor) out.push(key)
-    if (t.on === 'event' && t.event === e.name) {
-      if (t.once) {
-        if (seen.has(key)) continue
-        seen.add(key)
-      }
-      out.push(key)
-    }
-  }
-  return out
+// The lines an event of the stage on a page sets off, in table order.
+export function spokenKeysFor(name: string, page: string): string[] {
+  return Object.entries(spoken).filter(([key, r]) => r.event === name && unitPage[key.slice(0, key.indexOf('.'))] === page).map(([key]) => key)
 }
 
 // The level class of each cue: room tone is quietest, then the walking and the small ticks, then the mechanisms, then the hits and slams.
@@ -303,6 +337,25 @@ export function variantAt(count: number, variants: number): { variant: number; c
 // The file ids of the kept sounds, shared by the tools, the mix and the site.
 export const variantId = (cue: string, variant: number, variants: number): string => (variants > 1 ? `${cue}.${variant + 1}` : cue)
 export const filmLineId = (beat: string, index: number): string => `line.${beat}.${index}`
+// The name of the place a caption takes while the keyboard of step 1 is up: the same word as KEYS_PLACE of src/ui/said.ts.
+// It is written out here because this file may import nothing (tests/audio-cues.test.ts);
+// tests/b-shell-keys-caption.test.ts holds the two to the same word.
+const KEYS_PLACE = 'step1.keys'
+// The lines of the film said while the keyboard of step 1 is up.
+const OVER_KEYS = new Set(['step1.firstName.0'])
+// The name of the low place a caption takes on the boss page in the film: the same word as BOSS_LOW_PLACE of src/ui/said.ts, written out here for the same reason;
+// tests/b-shell-boss-low-caption.test.ts holds the two to the same word.
+const BOSS_LOW_PLACE = 'step4.low'
+// The lines of the film said while the arrow comes down the middle of the boss page, and the line before them, so that the panel does not change its height between the two.
+const UNDER_ARROW = new Set(['boss.unfold.1', 'boss.unfold.2'])
+// The page a line of the film is said over: the page of its unit, or, for a line set off by the turn of the page, the page turned to.
+// A line said while the keyboard of step 1 is up is given the name of that place, which CAPTION.lowOn holds as it holds a page; so is a line given the low place of the boss page.
+export const filmLinePage = (key: string, unit: string): string => {
+  if (OVER_KEYS.has(key)) return KEYS_PLACE
+  if (UNDER_ARROW.has(key)) return BOSS_LOW_PLACE
+  const page = unitPage[unit] ?? unit
+  return spoken[key]?.event === 'page-turn' ? pageAfter[page] ?? page : page
+}
 export const liveLineId = (key: string, index: number): string => `line.live.${key}.${index}`
 
 // The kept sound the nth play of a cue uses, from the ones that exist, and its pitch offset. Null when the cue has no kept sound.
@@ -335,3 +388,29 @@ export function openingEvents(o: OpeningPlan, fps: number): { name: string; fram
   for (const t of o.linesDone) out.push({ name: 'ui-tick', frame: frame(t), x: 960 })
   return out
 }
+
+// How long a line with a voice takes to go out when it ends sooner than its file, in seconds. It is a number of this table because the page that holds its turn
+// for line 8 (step 5) reads it too: a press nearer to the next pause than this is heard out for this long, and the turn waits for that.
+export const VOICE_FADE_SECONDS = 0.2
+// A line that begins after its event on the live site, in s (the Builder's ruling of 02:42Z, 29 November): the blow of the cue that sets it off is past before its first word.
+// The effects are held down from the event, as they were. The film lays the line on its frame. It is a number of this table because the page that holds its turn for the line (step 5) reads it too.
+export const LINE_LATE: Record<string, number> = {
+  'decision.letter.0': 0.1
+}
+export const lineLateOf = (key: string, mode: string): number => (mode === 'live' ? LINE_LATE[key] ?? 0 : 0)
+// A phrase that ends a sentence of the script: its words end in a full stop, a question mark or an exclamation mark.
+export const endsSentence = (words: string): boolean => /[.?!]$/.test(words.trim())
+// The longest a visitor's event waits for the sentence being said to end, in seconds: the first sentence of line 7, "The applicant is ready to give up.",
+// ends at 2.264 s in its take (line.boss.unfold.0, 11.325 s in public/audio/index.json), so a click in it is always answered with the whole sentence, and no click waits longer than this.
+// tests/b-voice.test.ts and tests/audio-own-times.test.ts hold it to the index.
+export const SENTENCE_WAIT_SECONDS = 2.3
+// Where a line that a visitor's event ends early stops, in seconds from the line's start: at the end of the sentence being said when that is no more than
+// SENTENCE_WAIT_SECONDS after the event, otherwise at its next pause. ends: the end of each phrase; sentenceEnds: those of them that end a sentence; at: when the event came.
+// The voice (src/audio/index.ts) and the page that keeps time by the line (step 4) both read this, so they stop at the same moment.
+export function earlyEnd(ends: readonly number[], sentenceEnds: readonly number[], at: number): number {
+  const pause = ends.find((e) => e >= at - 1e-6) ?? ends[ends.length - 1] ?? 0
+  const sentence = sentenceEnds.find((e) => e >= at - 1e-6)
+  return sentence !== undefined && sentence - at <= SENTENCE_WAIT_SECONDS ? sentence : pause
+}
+// A line that jumps on the live site only: in the film it is said whole, so nothing of the film keeps time by its jump.
+export const jumpsLiveOnly = (key: string): boolean => Object.values(turnWaitsFor).includes(key)

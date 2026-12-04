@@ -71,6 +71,8 @@ export interface Shape {
   text?: string
   type?: TypeSpec
   mechanism?: boolean
+  // A run of type between its light ink and its dark one, 0 to 1 (TRIAL, Order PV7: the label torn off a button changes its ink over some frames, not in one). Absent: the ink its tone gives.
+  dark?: number
   fixed?: boolean
   pocket?: boolean
   moved?: boolean
@@ -115,6 +117,8 @@ export interface StepIo {
   cursor: CursorBody
   emit: Emit
   mode: Mode
+  // Live site only: the narrator still owes this page a line that must be said before the page may be left by its own button.
+  wait?: boolean
 }
 
 export interface GagInfo {
@@ -162,7 +166,8 @@ export interface SheetFrame {
 export interface FieldProgress { done: number; total: number }
 
 // How far the header and its step rail are in: 1 in place, 0 off the top of the screen.
-export interface Chrome { header: number }
+// caption: where the page wants the panel of the spoken words, as the y of its lower edge in pixels of the 1920 by 1080 page. Absent: near the bottom.
+export interface Chrome { header: number; caption?: number }
 
 export interface PageLogic {
   readonly id: string
@@ -172,7 +177,7 @@ export interface PageLogic {
   readonly layout: LayoutNode
   readonly gags: GagInfo[]
   readonly start: { x: number; y: number }
-  readonly control: 'pointer' | 'flippers'
+  readonly control: 'pointer' | 'flippers' | 'film'
   reset(ctx: PageContext): void
   step(io: StepIo): void
   save(): unknown
@@ -181,6 +186,7 @@ export interface PageLogic {
   scroll(): number
   view(): CameraPose | null
   camera(name: string, time: number): CameraPose | null
+  frameStart?(): void
   script(time: number): Pointer
   hint(): Hint | null
   skip(): void
@@ -192,11 +198,19 @@ export interface PageLogic {
   colliders?(): Collider[]
   sheet?(id: string): SheetFrame | null
   typing?(): boolean
+  // A button of the page that a visitor may press now, as the page draws it: its words and its box on the page, in px. The site lays a named control over it, so that it is reached by Tab and pressed with Enter or Space; the page takes that press as the key `Enter`.
+  button?(): { name: string; x: number; y: number; w: number; h: number } | null
   volume?(): number
   fields?(): FieldProgress | null
   chrome?(): Chrome | null
   // True while the page needs the arrow's arms outside the beat `cursor.armsOnlyInBeat`.
   arms?(): boolean
+  // True while the page drives the arrow itself and still obeys the visitor's hand: such steps do not count as control taken.
+  led?(): boolean
+  // True while the page lies under a dark picture that is not the page's own (a video standing on its hand-back), so the row of controls takes its dark backing.
+  dark?(): boolean
+  // The middle of the body of a figure the page draws in the arrow's place, page px and the height over the page; null when it draws none. The stage brings the next page's arrow from there.
+  stands?(): { x: number; y: number; z: number } | null
 }
 
 export type PageMaker = () => PageLogic

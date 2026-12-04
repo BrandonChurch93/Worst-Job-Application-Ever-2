@@ -1,5 +1,6 @@
 import type { RealContext } from '../../../real/types'
-import { table } from '../../layout'
+import { BALL, table } from '../../layout'
+import { standShare } from '../../burst'
 import { anchorId } from '../../draw'
 import type { Zone } from '../zone'
 import { BUMPER } from './colours'
@@ -40,7 +41,7 @@ if (typeof window !== 'undefined') {
 }
 
 // How a lamp answers a ball. A window in the floor rises as a ball rolls onto it and stands full when the ball is over its middle; a globe rests below full and flares when a ball strikes its post; the firehouse holds its red below full with a ball in the bay and throws it full on the frame of the catch and of the kick; the scoop of the letter tray flashes the Office on the same two frames.
-export const ANSWER = { reach: 0.55, globeRest: 0.62, globeReach: 1.1, heldRed: 0.6, catchSeconds: 0.3, kickSeconds: 1.2, scoopSeconds: 0.25, scoopFlash: 0.8 }
+export const ANSWER = { reach: 0.55, globeRest: 0.62, globeReach: 1.1, heldRed: 0.6, catchSeconds: 0.3, kickSeconds: 1.2, scoopSeconds: 0.25, scoopFlash: 0.8, deep: 0.8 }
 
 // How near the nearest ball is to a round thing, 1 when they touch (or, with `deep`, when the ball lies that many balls inside), 0 when the gap between them is `reach` balls or more.
 export function near(ctx: RealContext, id: string, reach: number, deep = 0): number {
@@ -63,7 +64,15 @@ export function near(ctx: RealContext, id: string, reach: number, deep = 0): num
 export function answer(ctx: RealContext, id: string): number {
   const v = ctx.byId.get(id)?.v
   const k = v !== undefined && v.length > 1 ? v[1]! : 1
-  return k <= 0 ? 0 : risen(k) * near(ctx, id, ANSWER.reach, 0.8)
+  return k <= 0 ? 0 : risen(k) * near(ctx, id, ANSWER.reach, ANSWER.deep)
+}
+
+// The share of its light the window `id` keeps: less than all of it only in the film, while the machine stands at the save with the ball with the arrow beside it. The shape `fx.hero` carries the stand's lamp as its sixth number.
+export function stood(ctx: RealContext, id: string): number {
+  const h = ctx.byId.get('fx.hero')
+  const s = ctx.byId.get(id)
+  if (!h || !s) return 1
+  return standShare(h.v?.[5] ?? 0, Math.hypot(h.x - s.x - s.w / 2, h.y - s.y - s.h / 2) / BALL)
 }
 
 const first = (ctx: RealContext, id: string, i: number, otherwise: number): number => {
@@ -99,7 +108,7 @@ export function levels(ctx: RealContext, z: Zone): Levels {
     else if (g.name === 'blue') level = first(ctx, id, 4, 0)
     else if (g.name.startsWith('insert.')) {
       const n = inserts[Number(g.name.slice(7)) - 1]
-      level = n ? Math.max(first(ctx, `insert.${n.id}`, 0, 0) * INSERT_LIT, INSERT_REST * general, general * answer(ctx, `insert.${n.id}`)) : 0
+      level = n ? Math.max(first(ctx, `insert.${n.id}`, 0, 0) * INSERT_LIT, INSERT_REST * general, general * answer(ctx, `insert.${n.id}`)) * stood(ctx, `insert.${n.id}`) : 0
     } else if (g.name.startsWith('globe.')) {
       level = general * (ANSWER.globeRest + (1 - ANSWER.globeRest) * near(ctx, `post.corporate.${g.name}`, ANSWER.globeReach))
     } else if (g.name.startsWith('bumper.')) {

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { config } from '../../../config'
 import { hash01 } from '../../../core/random'
+import { PART, whole, type Steps } from '../../../boss/slices'
 
 const smooth = (t: number) => {
   const u = Math.min(1, Math.max(0, t))
@@ -19,14 +20,16 @@ function noise(x: number, y: number, seed: number): number {
   return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty
 }
 
-function picture(size: number, colour: boolean, paint: (u: number, v: number) => [number, number, number, number]): THREE.DataTexture {
+function* picture(size: number, colour: boolean, paint: (u: number, v: number) => [number, number, number, number]): Steps<THREE.DataTexture> {
   const data = new Uint8Array(size * size * 4)
+  const rows = Math.max(1, Math.round(PART.dear / size))
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const p = paint(((x + 0.5) / size) * 2 - 1, ((y + 0.5) / size) * 2 - 1)
       const i = (y * size + x) * 4
       for (let k = 0; k < 4; k++) data[i + k] = Math.round(Math.min(1, Math.max(0, p[k]!)) * 255)
     }
+    if (y % rows === rows - 1) yield
   }
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType)
   tex.magFilter = THREE.LinearFilter
@@ -38,7 +41,7 @@ function picture(size: number, colour: boolean, paint: (u: number, v: number) =>
 }
 
 // The muzzle flash: a hot core and thin rays of unequal length. Grey, drawn additively.
-function starPicture(seed: number): THREE.DataTexture {
+function* starPicture(seed: number): Steps<THREE.DataTexture> {
   const rays = 9
   const len: number[] = []
   const dir: number[] = []
@@ -46,7 +49,7 @@ function starPicture(seed: number): THREE.DataTexture {
     dir.push((i / rays) * Math.PI * 2 + (hash01(i, 1, seed) - 0.5) * 0.5)
     len.push(0.35 + 0.6 * hash01(i, 2, seed))
   }
-  return picture(256, false, (u, v) => {
+  return yield* picture(256, false, (u, v) => {
     const r = Math.hypot(u, v)
     const a = Math.atan2(v, u)
     let ray = 0
@@ -65,8 +68,8 @@ function starPicture(seed: number): THREE.DataTexture {
 }
 
 // A soft puff of steam or smoke: its alpha only, read from the green channel.
-function puffPicture(seed: number): THREE.DataTexture {
-  return picture(64, false, (u, v) => {
+function* puffPicture(seed: number): Steps<THREE.DataTexture> {
+  return yield* picture(64, false, (u, v) => {
     const r = Math.hypot(u, v)
     const n = noise(u * 2.2 + 7, v * 2.2 + 3, seed) * 0.6 + noise(u * 5 + 1, v * 5 + 9, seed + 5) * 0.4
     const a = smooth((1 - r - (1 - n) * 0.35) / 0.6)
@@ -75,8 +78,8 @@ function puffPicture(seed: number): THREE.DataTexture {
 }
 
 // A soft round glow that falls to nothing at its edge. Grey, drawn additively.
-function haloPicture(): THREE.DataTexture {
-  return picture(64, false, (u, v) => {
+function* haloPicture(): Steps<THREE.DataTexture> {
+  return yield* picture(64, false, (u, v) => {
     const r = Math.hypot(u, v)
     const g = Math.exp(-(r * r) / 0.09) * smooth((1 - r) / 0.3)
     return [g, g, g, 1]
@@ -84,9 +87,9 @@ function haloPicture(): THREE.DataTexture {
 }
 
 // A burn seen from straight above: a ragged blot of black char with a pit in it, a sooty crust that breaks into flecks, a brown singe that fades outward.
-function scorchPicture(seed: number): THREE.DataTexture {
+function* scorchPicture(seed: number): Steps<THREE.DataTexture> {
   const mix = (a: number, b: number, t: number) => a + (b - a) * t
-  return picture(256, true, (u, v) => {
+  return yield* picture(256, true, (u, v) => {
     const r = Math.hypot(u, v)
     const n1 = noise(u * 3.1 + 5, v * 3.1 + 5, seed)
     const n2 = noise(u * 7.5 + 9, v * 7.5 + 9, seed + 3)
@@ -129,6 +132,7 @@ export const GLOW = {
 
 export const EMIT = {
   bolt: { colour: [1, 0.4, 0.09] as [number, number, number], power: 0.075, reach: 48 },
+  blast: { colour: [1, 0.42, 0.1] as [number, number, number], power: 0.2, reach: 90 },
   flash: { colour: [1, 0.5, 0.15] as [number, number, number], power: 0.6, reach: 160 },
   charge: { colour: [1, 0.45, 0.12] as [number, number, number], power: 0.3, reach: 110 },
   hot: { colour: [1, 0.12, 0.03] as [number, number, number], power: 0.35, reach: 140 },
@@ -149,6 +153,7 @@ export interface Fx {
   orb: THREE.SphereGeometry
   headMaterial: THREE.MeshBasicMaterial
   tailMaterial: THREE.MeshBasicMaterial
+  sparkMaterial: THREE.MeshBasicMaterial
   flashMaterial: THREE.MeshBasicMaterial
   puffMaterial: THREE.MeshBasicMaterial
   scorchMaterial: THREE.MeshBasicMaterial
@@ -202,13 +207,15 @@ function headGeometry(): THREE.BufferGeometry {
 
 let made: Fx | null = null
 
-export function fx(): Fx {
+// The same kit made in parts, a few rows of a picture at a time: taken in one go (fx) it is the same making.
+export function* fxSteps(): Steps<Fx> {
   if (made) return made
   const seed = config.seed + 401
-  const star = starPicture(seed)
-  const puff = puffPicture(seed + 1)
-  const scorch = scorchPicture(seed + 2)
-  const halo = haloPicture()
+  const star = yield* starPicture(seed)
+  const puff = yield* puffPicture(seed + 1)
+  const scorch = yield* scorchPicture(seed + 2)
+  const halo = yield* haloPicture()
+  if (made) return made
   const add = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false }
   made = {
     star, puff, scorch, halo,
@@ -218,6 +225,7 @@ export function fx(): Fx {
     orb: new THREE.SphereGeometry(1, 16, 10),
     headMaterial: new THREE.MeshBasicMaterial({ color: new THREE.Color(...GLOW.boltHead), vertexColors: true, toneMapped: false }),
     tailMaterial: new THREE.MeshBasicMaterial({ color: new THREE.Color(...GLOW.boltTail), vertexColors: true, ...add }),
+    sparkMaterial: new THREE.MeshBasicMaterial({ color: new THREE.Color(...GLOW.chargeHigh), toneMapped: false }),
     flashMaterial: new THREE.MeshBasicMaterial({ color: new THREE.Color(...GLOW.flash), map: star, ...add }),
     puffMaterial: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 0.8, 0.8), alphaMap: puff, transparent: true, depthWrite: false, toneMapped: false }),
     haloMaterial: new THREE.MeshBasicMaterial({ color: new THREE.Color(...GLOW.boltTail), map: halo, ...add }),
@@ -225,6 +233,8 @@ export function fx(): Fx {
   }
   return made
 }
+
+export const fx = (): Fx => made ?? whole(fxSteps())
 
 export const OVER = 900000
 

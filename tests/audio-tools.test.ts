@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { FAMILY_LINE, HOLD_LINE, cueLines, lineNumbers as numbersOf, listenerFindings, listenerSheet, promptLine, target } from '../tools/sound.mjs'
+import { FAMILY_LINE, HOLD_LINE, cueLines, keptCell, lineNumbers as numbersOf, listenerFindings, listenerSheet, promptLine, target } from '../tools/sound.mjs'
 import * as cues from '../src/audio/cues'
+import { changeCues } from '../src/audio/change'
 import * as copy from '../src/copy'
 
 const read = (...p: string[]) => JSON.parse(readFileSync(path.join(process.cwd(), ...p), 'utf8'))
@@ -25,11 +26,11 @@ describe('what an id on the command line names', () => {
     expect(target({ cue: 'room-tone' }, cfg, cues).loop).toBe(true)
   })
 
-  it('finds a line of the film and a live line by their place, with the words as written', () => {
+  it('finds a line of the film by its place, with the words as written, and no live line: the script has none', () => {
     const t = target({ line: `${beat}:${index}` }, cfg, cues)
     expect(t).toMatchObject({ kind: 'line', id: cues.filmLineId(beat, index), beat, index, text, max: cfg.audio.narratorMaxTakesPerLine })
-    const live = target({ line: 'live.hit:1' }, cfg, cues)
-    expect(live).toMatchObject({ kind: 'line', id: cues.liveLineId('hit', 1), beat: null, liveKey: 'hit', text: narration.liveOnly.hit[1] })
+    expect(narration.liveOnly.hit).toEqual([])
+    expect(() => target({ line: 'live.hit:1' }, cfg, cues)).toThrow()
   })
 
   it('refuses a name that is not there', () => {
@@ -87,10 +88,11 @@ describe('the questions the listener gets', () => {
   const line = target({ line: `${beat}:${index}` }, cfg, cues)
   const effect = target({ cue: 'button-press' }, cfg, cues)
 
-  it('has one describing line for every cue of the config, read from the kit', () => {
+  it('has one describing line for every cue of the config, read from the kit, and one for every cue of the change list, read from its row', () => {
     const lines: Record<string, string> = cueLines()
     for (const s of cfg.audio.sfx) expect(lines[s.id], s.id).toMatch(/^[A-Z].{8,}/)
-    expect(Object.keys(lines).length).toBe(cues.allCues(cfg.audio.sfx).length)
+    expect(Object.keys(lines).length).toBe(cues.allCues(cfg.audio.sfx).length + changeCues.length)
+    for (const row of changeCues) expect(lines[row.id], row.id).toBe(row.describes)
     expect(new Set([lines['ui-tick'], lines['key-tap'], lines['ui-send']]).size).toBe(3)
   })
 
@@ -140,12 +142,10 @@ describe('what the numbers say about a line', () => {
     expect(lineNumbers(line, { start: 0, end: slow }, [], cfg, copy).pausesHold).toBe(marks === 0)
   })
 
-  it('knows the room a line of the film has and gives a live line none', () => {
+  it('knows the room a line of the film has', () => {
     const n = lineNumbers(line, { start: 0, end: 0.2 }, pauses, cfg, copy)
     expect(n.fits).toBe(true)
     if (n.room !== null) expect(lineNumbers(line, { start: 0, end: n.room + 1 }, pauses, cfg, copy).fits).toBe(false)
-    const live = target({ line: 'live.hit:0' }, cfg, cues)
-    expect(lineNumbers(live, { start: 0, end: 30 }, [], cfg, copy)).toMatchObject({ room: null, fits: true })
   })
 })
 
@@ -156,5 +156,31 @@ describe('the line that ends every effect prompt', () => {
     expect(promptLine('hold-music')).toBe(HOLD_LINE)
     expect(HOLD_LINE).not.toMatch(/no music|no melody/)
     expect(HOLD_LINE).toMatch(/no voice$/)
+  })
+})
+
+describe('the Kept cell of a take in RECIPE.md', () => {
+  const cell = keptCell as (t: unknown) => string
+  const stamp = { id: 'line.step1.email.0', when: '2026-11-28T03:45:31.739Z', why: 'the script has no line at this place any more' }
+
+  it('says no for a take that was never kept, and yes with its ids for one that is', () => {
+    expect(cell({ kept: false, keptAs: [] })).toBe('no')
+    expect(cell({ kept: false })).toBe('no')
+    expect(cell({ kept: true, keptAs: ['slab-drop.2', 'slab-drop.3'] })).toBe('yes, as slab-drop.2, slab-drop.3')
+  })
+
+  it('says retired, with the day and the id, where a take carries the stamp', () => {
+    expect(cell({ kept: false, keptAs: [], retired: [stamp] })).toBe('retired 2026-11-28, was line.step1.email.0')
+    expect(cell({ kept: true, keptAs: ['line.step1.firstName.0'], retired: [stamp] })).toBe('yes, as line.step1.firstName.0; retired 2026-11-28, was line.step1.email.0')
+  })
+
+  it('says retired for every take of the ledger that carries the stamp, and for no other', () => {
+    const takes: any[] = read('audio', 'TAKES.json').takes
+    const stamped = takes.filter((t) => (t.retired ?? []).length > 0)
+    expect(stamped.length).toBeGreaterThan(0)
+    for (const t of takes) {
+      expect(cell(t).includes('retired'), `${t.key} take ${t.take}`).toBe((t.retired ?? []).length > 0)
+      for (const r of t.retired ?? []) expect(cell(t)).toContain(`was ${r.id}`)
+    }
   })
 })

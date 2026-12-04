@@ -12,6 +12,8 @@ import { zone } from '../zone'
 import { keyOf } from '../lights/key'
 import { backFragment, decalFragment, decalVertex, dropFragment, dropVertex, frontFragment, shellVertex, SQUASH, WALL } from './glsl'
 import { BOXES, LAMPS, lightAt, washAt, type Light, type RGB } from './lamps'
+import { FAST, fastAt } from './fast'
+import { LAMP } from '../../burst'
 import { line, TUBE } from '../frame/loader'
 
 export const PART = 'clear-ball'
@@ -56,8 +58,8 @@ export function piped(x: number, y: number, z: number): boolean {
 }
 
 // What the page tells the maker about the ball, on the shape's `v`: the share it is closed, the seconds since it closed, how much it sweats.
-export interface State { closed: number; since: number; sweat: number; jaws?: boolean }
-export const stateOf = (s: Shape): State => ({ closed: clamp01(s.v?.[0] ?? 1), since: Math.max(0, s.v?.[1] ?? 9), sweat: clamp01(s.v?.[2] ?? 0), ...((s.v?.[6] ?? 0) > 0 ? { jaws: true } : {}) })
+export interface State { closed: number; since: number; sweat: number; jaws?: boolean; parted?: [number, number] }
+export const stateOf = (s: Shape): State => ({ closed: clamp01(s.v?.[0] ?? 1), since: Math.max(0, s.v?.[1] ?? 9), sweat: clamp01(s.v?.[2] ?? 0), ...((s.v?.[6] ?? 0) > 0 ? { jaws: true } : {}), ...((s.v?.[7] ?? 0) > 0 && (s.v?.[8] ?? 0) > 0 ? { parted: [s.v![7]!, s.v![8]!] as [number, number] } : {}) })
 
 // The two grades of what is seen through the ball: 'bend' bends a picture of the floor in the shell's own drawing, 'true' adds one drawing that carries the scene behind it through the wall.
 export type Grade = 'bend' | 'true'
@@ -220,6 +222,7 @@ const lightUniforms = (): Record<string, THREE.IUniform> => ({
   uOpen: { value: 0 },
   uJaws: { value: 0 },
   uGone: { value: 0 },
+  uFast: { value: 0 },
   uBend: { value: 1 },
   uPress: { value: new THREE.Vector4(1, 0, 0, 0) },
   uSweat: { value: 0 }
@@ -391,7 +394,7 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const hit = hitOf(s)
   const pressed = debug.press ? { x: debug.press[0] ?? 1, y: debug.press[1] ?? 0, amount: debug.press[2] ?? 0 } : hit.amount > stood.amount ? hit : stood
   const jaws = st.jaws && debug.open === null && open > 0
-  const gone = jaws ? 0 : smooth((open - PARTING.fades) / (1 - PARTING.fades))
+  const gone = jaws ? 0 : Math.max(smooth((open - PARTING.fades) / (1 - PARTING.fades)), st.parted ? smooth((open - st.parted[0] + st.parted[1]) / st.parted[1]) : 0)
   own.roll.position.z = r - (jaws ? (1 - smooth(st.closed / JAWS.up)) * JAWS.deep : smooth((open - PARTING.sinks) / (1 - PARTING.sinks)) * PARTING.deep) * r
   const lean = open > 0 || debug.press || pressed !== hit ? 0 : (1 - (1 - SQUASH.cut * hit.amount) * (1 - SQUASH.thin * hit.amount)) * r
   own.roll.position.x = hit.x * lean
@@ -405,6 +408,8 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const head = keyOf(L.zone)
   if (head) (u.uSoftDir!.value as THREE.Vector3).set(head.toward[0], head.toward[1], Math.max(head.toward[2], 0.5)).normalize()
   else (u.uSoftDir!.value as THREE.Vector3).copy(SOFT_DIR)
+  const fast = fastAt(ctx.byId.get('fx.hero')?.v?.[4] ?? 0)
+  const glint = 1 - (1 - FAST.glint) * fast
   const pos = u.uLampPos!.value as THREE.Vector3[]
   const col = u.uLampCol!.value as THREE.Vector4[]
   const glow = u.uLampLit!.value as THREE.Vector3[]
@@ -412,8 +417,8 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const l = L.lamps[i]
     if (l) {
       pos[i]!.set(l.x, l.y, l.z)
-      col[i]!.set(l.colour[0] * l.shine, l.colour[1] * l.shine, l.colour[2] * l.shine, l.window ? 1 : 0)
-      glow[i]!.set(l.colour[0] * l.amount, l.colour[1] * l.amount, l.colour[2] * l.amount)
+      col[i]!.set(l.colour[0] * l.shine * glint, l.colour[1] * l.shine * glint, l.colour[2] * l.shine * glint, l.window ? 1 : 0)
+      glow[i]!.set(l.colour[0] * l.amount * glint, l.colour[1] * l.amount * glint, l.colour[2] * l.amount * glint)
     } else {
       pos[i]!.set(0, 0, 1000)
       col[i]!.set(0, 0, 0, 0)
@@ -475,10 +480,19 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const level = 0.2126 * inside[0] + 0.7152 * inside[1] + 0.0722 * inside[2]
   const lack = Math.max(0, INSIDE.least - level)
   for (let c = 0; c < 3; c++) inside[c]! += lack
+  const hero = ctx.byId.get('fx.hero')
   const most = within * Math.min(1, INSIDE.most / Math.max(1e-4, level + lack))
-  sealed.light.value.set(inside[0] * INSIDE.key * most, inside[1] * INSIDE.key * most, inside[2] * INSIDE.key * most)
-  sealed.fill.value.set(inside[0] * INSIDE.fill * most, inside[1] * INSIDE.fill * most, inside[2] * INSIDE.fill * most)
-  sealed.from.value.set(SOFT_DIR.x, SOFT_DIR.y, SOFT_DIR.z, INSIDE.face)
+  u.uFast!.value = fast * (1 - FAST.rim)
+  const beam = hero?.v?.[5] ?? 0
+  const lamp = most * (1 - (1 - FAST.arrow) * fast * (1 - beam * LAMP.whole))
+  const lit = INSIDE.key * lamp
+  sealed.light.value.set(inside[0] * lit, inside[1] * lit, inside[2] * lit)
+  const even = (INSIDE.fill + LAMP.fill * beam) * lamp
+  sealed.fill.value.set(inside[0] * even, inside[1] * even, inside[2] * even)
+  if (beam > 0 && hero && hero.v) {
+    toward.set(hero.v[0]! - hero.x, hero.y - hero.v[1]!, hero.v[2]! - hero.z0 - r).normalize().multiplyScalar(LAMP.lens * beam)
+    sealed.from.value.set(SOFT_DIR.x * (1 - beam) + toward.x, SOFT_DIR.y * (1 - beam) + toward.y, SOFT_DIR.z * (1 - beam) + toward.z, INSIDE.face * (1 - beam))
+  } else sealed.from.value.set(SOFT_DIR.x, SOFT_DIR.y, SOFT_DIR.z, INSIDE.face)
   u.uDrop!.value = L.drop
   u.uTrue!.value = debug.grade === 'true' ? 1 : 0
   u.uOpen!.value = jaws ? open : smooth(open / PARTING.swung)

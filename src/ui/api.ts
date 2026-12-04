@@ -12,6 +12,10 @@ export interface SoundApi {
   available(): boolean
   muted(): boolean
   setMuted(muted: boolean): void
+  // Optional. True while the browser still blocks sound because the visitor has pressed nothing yet: the sound bar of the careers page is shown then.
+  blocked?(): boolean
+  // Optional. Allows sound from a press of the sound bar's button.
+  allow?(): void
 }
 
 export interface QualityApi {
@@ -60,8 +64,14 @@ export interface InterfaceApi {
   frameSeconds(): number
   // Optional. What lies under the row of live controls now. 'page': the empty strip above the title, so the row is drawn bare. 'light': pale content that has scrolled under it, so the row gets a pale capsule. 'dark': something dark such as a tier of the table, so the row turns pale on a dark capsule. Left out, it is 'page'.
   backing?(): 'page' | 'light' | 'dark'
+  // Optional. How far the careers page's footer reaches up from the picture's lower edge now, in page px. The row in the lower left corner stands above it.
+  foot?(): number
   // Optional. True while the page takes typed letters: the M key then belongs to the page, and the menu opens with Alt and M.
   typing?(): boolean
+  // Optional. A button the page draws in the picture that a visitor may press now: its words and its box in page px, from the picture's top left. Null when there is none.
+  // The interface lays a control with no ink of its own over it, after the row in the tab order: it carries the name, shows the focus ring, and takes Enter and Space.
+  pageButton?(): { name: string; x: number; y: number; w: number; h: number } | null
+  pressPageButton?(): void
 }
 
 export interface Mounted {

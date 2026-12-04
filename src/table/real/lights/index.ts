@@ -4,11 +4,14 @@ import { zoneAt } from '../../draw'
 import { BALL, FLIP_REACH, table } from '../../layout'
 import { localBalls, whole, type Zone } from '../zone'
 import { FILL, FLASH, POOL, SOFT } from './colours'
+import { buildFx, poseFx } from './fx'
 import { groupsOf, highOf, LIT, spillsOf, type Group } from './groups'
 import { BALLS, keyOf } from './key'
 import { buildLamps, type Lamps } from './lamps'
 import { levels, solo, soloed } from './levels'
 import { zoneLight } from './state'
+import { look } from '../../../post/look'
+import { ROOM } from './room'
 
 export * as colours from './colours'
 export { groupsOf, levels, solo, soloed }
@@ -27,6 +30,7 @@ const built = new WeakMap<THREE.Object3D, Built>()
 
 function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
   const b = built.get(o)
+  const given = poseFx(o, z, ctx)
   const s = zoneLight(z)
   const groups = groupsOf(z)
   const L = levels(ctx, z)
@@ -50,6 +54,29 @@ function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
     wanted.sort((p, q) => q.share - p.share || p.g.index - q.g.index)
     wanted.length = Math.min(wanted.length, TRUE.singles)
   }
+  const near: { g: Group; d: number; i: number }[] = []
+  if (here && L.general > 0.02) {
+    for (const g of groups) {
+      if (g.mode !== 2) continue
+      g.sources.forEach((src, i) => {
+        if (src.z > 100) return
+        const d = Math.hypot(src.x - bx, src.y - by)
+        if (d < TRUE.lampFar) near.push({ g, d, i })
+      })
+    }
+    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
+    near.length = Math.min(near.length, TRUE.lamps)
+  }
+  const strength = (n: { g: Group; d: number; i: number }): number => n.g.sources[n.i]!.power * L.general * ease(TRUE.lampFar, TRUE.lampNear, n.d) * TRUE.cut
+  if ((ctx.byId.get(ROOM.fire)?.v?.[0] ?? 0) > 0) {
+    let roofs = 0
+    for (const s of ctx.list) if (s.id.startsWith(ROOM.roofs) && (s.v?.[0] ?? 0) > 0) roofs++
+    const room = look.emitters.pool - ROOM.others - roofs - given
+    const all = [...wanted.map((w) => w.power * w.share), ...near.map(strength)].sort((p, q) => q - p)
+    const least = room > 0 && all.length > room ? all[room - 1]! : 0
+    for (let i = wanted.length - 1; i >= 0; i--) if (wanted[i]!.power * wanted[i]!.share < least) wanted.splice(i, 1)
+    for (let i = near.length - 1; i >= 0; i--) if (strength(near[i]!) < least) near.splice(i, 1)
+  }
   let shadows = TRUE.shadows
   for (const w of wanted) {
     share[w.g.index] = w.share
@@ -61,17 +88,7 @@ function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
   holes[0]!.set(0, 0, 1, 0)
   holes[1]!.set(0, 0, 1, 0)
   if (here && L.general > 0.02) {
-    const near: { g: Group; d: number; i: number }[] = []
-    for (const g of groups) {
-      if (g.mode !== 2) continue
-      g.sources.forEach((src, i) => {
-        if (src.z > 100) return
-        const d = Math.hypot(src.x - bx, src.y - by)
-        if (d < TRUE.lampFar) near.push({ g, d, i })
-      })
-    }
-    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
-    near.slice(0, TRUE.lamps).forEach((n, h) => {
+    near.forEach((n, h) => {
       const src = n.g.sources[n.i]!
       const part = ease(TRUE.lampFar, TRUE.lampNear, n.d)
       holes[h]!.set(src.x, src.y, TRUE.hole, part * TRUE.cut)
@@ -151,11 +168,12 @@ function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
 }
 
 const maker = whole('table-lights', {
-  version: 'lights-1',
+  version: 'lights-2',
   build(z, ctx) {
     const lamps = buildLamps(z, ctx)
     if (LIT.includes(z.id)) zoneLight(z)
     built.set(lamps.group, { ...lamps, tint: new THREE.Color() })
+    buildFx(lamps.group, z)
     return lamps.group
   },
   pose

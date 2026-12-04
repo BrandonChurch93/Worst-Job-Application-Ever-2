@@ -2,7 +2,9 @@ import * as THREE from 'three'
 import type { PartMaker, RealContext } from '../../real/types'
 import type { Shape, Tone } from '../../stage/types'
 import { look } from '../../post/look'
-import { materials, type Materials } from '../materials'
+import { config } from '../../config'
+import { grainHeights, materials, type Materials } from '../materials'
+import { ACTION, RIGHT, buttonWidth } from '../parts'
 import { arc, circle, outlineOf, pocketCut, profile, roundedRect, sweep, type Outline, type ProfilePoint, type Ring } from '../solids'
 
 const q = (v: number): number => Math.round(v * 4) / 4
@@ -304,7 +306,7 @@ function waitingSocket(s: Shape): THREE.Object3D {
 }
 
 // The cap of a button that waits: frosted, its top a little under the page, a small soft edge, no gloss.
-function waitingCap(s: Shape): THREE.Object3D {
+function waitingCap(s: Shape): THREE.Mesh {
   const half = Math.min(s.w, s.h) / 2
   const top = WAITING_TOP - WAITING_CROWN
   const points: ProfilePoint[] = [[0, 0, true], [0, top - WAITING_EDGE * 0.8], ...arc(0, top - WAITING_EDGE * 0.8, WAITING_EDGE, WAITING_EDGE * 0.8, 8).slice(1), ...[0.75, 0.5, 0.25, 0.05].map((t): ProfilePoint => [half - (half - WAITING_EDGE) * t, top + WAITING_CROWN * (1 - t * t)])]
@@ -313,6 +315,152 @@ function waitingCap(s: Shape): THREE.Object3D {
 
 const BUTTON_SHOULDER = 8
 const BUTTON_CROWN = 0.9
+// How far back a cap stands in a lamp's shadow map, in the least steps of depth the map can tell apart (TRIAL, Order PV7d). Measured on step 3: 1000 leaves the cap's grain, 3000 clears it.
+const CAP_SHADE_BACK = 4000
+// TRIAL (Order PV7e): the fine even grain of a moulded cap. `CAP_GRAIN` is the switch: false gives the smooth cap of Order PV7d.
+const CAP_GRAIN = true
+// How much the grain moves the cap's own colour either way, and how many texels of the grain picture lie on one page pixel.
+const CAP_GRAIN_DEPTH = 0.29
+const CAP_GRAIN_PER_PIXEL = 0.9
+const CAP_GRAIN_SIZE = 256
+// TRIAL (Orders PV7g to PV7i): one button colour across the pages. The key is nearer to the upper left of the page than to the lower
+// right and the studio's soft box stands at the upper left, so a cap at the upper left would be lighter than one at the lower right
+// and carry the soft box as a veil. Every orange cap of this maker is drawn where it stands and lit as if it stood where step 1's
+// Continue stands: the key's strength, the key's gleam and the studio's reflection are those of that place. Its shade is read at
+// its own place. The place is kept from the key, which goes with the view, so it holds on a page that has scrolled. The light, the
+// studio and the material are untouched.
+// The middle of step 1's Continue as it lies from the key: the page's px, y up.
+const continuePlace = (): THREE.Vector2 => new THREE.Vector2(RIGHT - buttonWidth('copy:step1.continue') / 2 - 960 - look.key.at[0], 540 - (ACTION.y + config.scale.sizes.button / 2) - look.key.at[1])
+
+let capGrain: THREE.DataTexture | null = null
+// The site's own grain heights without their pits and lumps, as one tiling picture with its smaller copies, so that it fades and does not sparkle when the cap is drawn small.
+function capGrainPicture(): THREE.DataTexture {
+  if (capGrain) return capGrain
+  const h = grainHeights(CAP_GRAIN_SIZE, config.seed, 0, 0)
+  const data = new Uint8Array(h.length * 4)
+  for (let i = 0; i < h.length; i++) {
+    const v = Math.round(127.5 + 127.5 * Math.min(1, Math.max(-1, h[i]! / 3)))
+    data[i * 4] = v
+    data[i * 4 + 1] = v
+    data[i * 4 + 2] = v
+    data[i * 4 + 3] = 255
+  }
+  const t = new THREE.DataTexture(data, CAP_GRAIN_SIZE, CAP_GRAIN_SIZE, THREE.RGBAFormat, THREE.UnsignedByteType)
+  t.wrapS = THREE.RepeatWrapping
+  t.wrapT = THREE.RepeatWrapping
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.generateMipmaps = true
+  t.anisotropy = 4
+  t.colorSpace = THREE.NoColorSpace
+  t.needsUpdate = true
+  capGrain = t
+  return t
+}
+
+// TRIAL (Order PV7j): the orange of the approved page's button deepens from its upper edge to its lower, and its green and blue
+// fall faster than its red. A cap's own colour is laid the same way: these are the shares of the material's colour that are kept
+// in red, green and blue at 0.55 of the cap's half height above its middle, at its middle and at 0.55 below, with one smooth
+// curve through the three. Measured against references/approved/page-look.png on step 4's Submit, film frame 7450.
+const CAP_DEEPER_AT = 0.55
+const CAP_DEEPER: readonly [readonly number[], readonly number[], readonly number[]] = [
+  [0.989, 0.836, 0.741],
+  [0.966, 0.743, 0.614],
+  [0.954, 0.648, 0.45],
+]
+// The curve as its three parts: the share at the middle, what one half height adds, and what its square adds.
+const capDeeper = (): string => {
+  const [up, mid, low] = CAP_DEEPER
+  const v = (f: (i: number) => number): string => `vec3( ${[0, 1, 2].map((i) => f(i).toFixed(5)).join(', ')} )`
+  const line = v((i) => (up[i]! - low[i]!) / (2 * CAP_DEEPER_AT))
+  const bend = v((i) => (up[i]! + low[i]! - 2 * mid[i]!) / (2 * CAP_DEEPER_AT * CAP_DEEPER_AT))
+  return `${v((i) => mid[i]!)} + ${line} * wjaUp + ${bend} * wjaUp * wjaUp`
+}
+// How high each point of a cap stands on the cap: 1 at its upper edge, -1 at its lower.
+function withCapUp(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const at = g.getAttribute('position')
+  let low = Infinity
+  let high = -Infinity
+  for (let i = 0; i < at.count; i++) {
+    low = Math.min(low, at.getY(i))
+    high = Math.max(high, at.getY(i))
+  }
+  const up = new Float32Array(at.count)
+  for (let i = 0; i < at.count; i++) up[i] = high > low ? ((at.getY(i) - low) / (high - low)) * 2 - 1 : 0
+  g.setAttribute('wjaCapUp', new THREE.BufferAttribute(up, 1))
+  return g
+}
+
+// The line of three.js by which a surface learns where it stands before the view.
+const CAP_PLACE_LINE = 'vViewPosition = - mvPosition.xyz;'
+const grainedCaps = new Map<THREE.Material, THREE.Material>()
+// A cap's own copy of its material, the same in every number, with the grain laid over its colour. The grain is read at the
+// cap's own place, so it lies still on the cap whatever the cap, the page or the view does. It is whole on the top, thins over
+// the shoulder and is gone on the wall. Its mean is nought, so the colour of the cap is the material's.
+function grainedCap(of: THREE.Material): THREE.Material {
+  const hit = grainedCaps.get(of)
+  if (hit) return hit
+  const m = of.clone()
+  const picture = { value: capGrainPicture() }
+  const litAt = { value: continuePlace() }
+  m.onBeforeCompile = (shader, renderer) => {
+    of.onBeforeCompile(shader, renderer)
+    if (!shader.vertexShader.includes('#include <begin_vertex>') || !shader.fragmentShader.includes('#include <color_fragment>') || !shader.vertexShader.includes(CAP_PLACE_LINE)) throw new Error('The surface code of this three.js release is not the one this build was written for')
+    shader.uniforms.wjaCapGrain = picture
+    shader.uniforms.wjaCapLitAt = litAt
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float wjaCapUp;\nvarying vec4 vWjaCapAt;\nuniform vec2 wjaCapLitAt;\nuniform vec4 wjaKeyAt;')
+      .replace(CAP_PLACE_LINE, 'vViewPosition = - mvPosition.xyz - ( viewMatrix * vec4( wjaKeyAt.xy + wjaCapLitAt - modelMatrix[ 3 ].xy, 0.0, 0.0 ) ).xyz;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWjaCapAt = vec4( position.xy, objectNormal.z, wjaCapUp );')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vWjaCapAt;\nuniform sampler2D wjaCapGrain;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+	{
+		vec2 wjaAt = vWjaCapAt.xy * ${(CAP_GRAIN_PER_PIXEL / CAP_GRAIN_SIZE).toFixed(6)};
+		float wjaSpeck = texture2D( wjaCapGrain, wjaAt ).r + texture2D( wjaCapGrain, mat2( 0.7986, 0.6018, -0.6018, 0.7986 ) * wjaAt * 1.118 + vec2( 0.371, 0.113 ) ).r - 1.0;
+		diffuseColor.rgb *= 1.0 + ${(CAP_GRAIN ? CAP_GRAIN_DEPTH : 0).toFixed(4)} * smoothstep( 0.35, 0.9, vWjaCapAt.z ) * wjaSpeck;
+		float wjaUp = clamp( vWjaCapAt.w, -1.0, 1.0 );
+		diffuseColor.rgb *= ${capDeeper()};
+	}`)
+  }
+  m.customProgramCacheKey = () => `${of.customProgramCacheKey()}-cap-grain`
+  grainedCaps.set(of, m)
+  return m
+}
+
+// TRIAL (Order PV7f): the grained cap's program is made before a cap first shows it. A cap that waits is the sign that an orange one
+// follows it. With it rides an eye: the waiting cap's own material on a thing with nothing to draw, which asks for no program of its
+// own and tells which renderer, scene and camera draw the cap. Through them the renderer's own compileAsync makes the grained cap's
+// program beside the main thread. Once it is ready a stand-in with nothing to draw rides along as well, so the program's first use is
+// over before the orange cap shows. A cap that is orange from its page's first frame, as on step 3, has nothing ahead of it.
+let capAhead: 'no' | 'asked' | 'ready' | 'shown' = 'no'
+function nothingLike(of: THREE.Mesh, material: THREE.Material): THREE.Mesh {
+  const g = new THREE.BufferGeometry()
+  for (const [name, a] of Object.entries(of.geometry.attributes)) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * a.itemSize), a.itemSize))
+  g.setDrawRange(0, 0)
+  const t = new THREE.Mesh(g, material)
+  t.frustumCulled = false
+  t.receiveShadow = true
+  return t
+}
+function grainAhead(waiting: THREE.Mesh): void {
+  if (!CAP_GRAIN || capAhead === 'shown') return
+  const eye = nothingLike(waiting, waiting.material as THREE.Material)
+  const standIn = nothingLike(waiting, grainedCap(materials().orange))
+  eye.onBeforeRender = (renderer, scene, camera): void => {
+    if ((scene as THREE.Scene).overrideMaterial) return
+    if (capAhead === 'no') {
+      capAhead = 'asked'
+      const done = (): void => { capAhead = 'ready' }
+      queueMicrotask(() => { renderer.compileAsync(standIn, camera, scene as THREE.Scene).then(done, done) })
+    } else if (capAhead === 'ready') {
+      capAhead = 'shown'
+      eye.add(standIn)
+    }
+  }
+  waiting.add(eye)
+}
+
 const CHIP_SHADE = 9
 const CHIP_SHADE_DEPTH = 0.36
 const CHIP_CROWN = 0.5
@@ -385,7 +533,11 @@ function chipPocket(s: Shape): THREE.Mesh {
 
 function capsule(s: Shape, round: number): THREE.Object3D {
   const h = s.z1 - s.z0
-  if (isWaiting(s)) return waitingCap(s)
+  if (isWaiting(s)) {
+    const waiting = waitingCap(s)
+    grainAhead(waiting)
+    return waiting
+  }
   if (s.role !== 'chip') {
     // A button is moulded plastic: a straight wall, a wide soft shoulder and a top that is crowned by a hair, so the studio's light lies along its upper edge.
     const half = Math.min(s.w, s.h) / 2
@@ -393,7 +545,20 @@ function capsule(s: Shape, round: number): THREE.Object3D {
     const rise = Math.min(BUTTON_SHOULDER * 0.8, h * 0.45)
     const top = h - BUTTON_CROWN
     const points: ProfilePoint[] = [[0, 0, true], [0, top - rise], ...arc(0, top - rise, wide, rise, 10).slice(1), ...[0.75, 0.5, 0.25, 0.05].map((t): ProfilePoint => [half - (half - wide) * t, top + BUTTON_CROWN * (1 - t * t)])]
-    return mesh(shared(`cap:${dims(s)}:${round}`, () => sweep(outlineOf(s, 0, 18), profile(points))), s.tone === 'metal' ? materials().waiting : toneMaterial(s.tone))
+    const stuff = s.tone === 'metal' ? materials().waiting : toneMaterial(s.tone)
+    const cap = mesh(shared(`cap:${dims(s)}:${round}`, () => withCapUp(sweep(outlineOf(s, 0, 18), profile(points)))), stuff === materials().orange ? grainedCap(stuff) : stuff)
+    // TRIAL (Order PV7d): a cap is drawn into a lamp's shadow map a hair farther from the lamp than it stands, so its own top is
+    // never behind itself there and the cap does not shade itself. Its shade on the page and the shade it takes from what stands
+    // over it are read from the same map as before. The step back is this mesh's alone: it is taken off again after its pass.
+    cap.onBeforeShadow = (_renderer, _object, _camera, _shadowCamera, _geometry, depth) => {
+      depth.polygonOffset = true
+      depth.polygonOffsetFactor = 0
+      depth.polygonOffsetUnits = CAP_SHADE_BACK
+    }
+    cap.onAfterShadow = (_renderer, _object, _camera, _shadowCamera, _geometry, depth) => {
+      depth.polygonOffset = false
+    }
+    return cap
   }
   // A chip's edge is a wide soft round that starts 40 degrees up from its wall, so no part of it looks at the floor.
   const from = (40 * Math.PI) / 180

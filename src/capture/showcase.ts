@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import build from 'virtual:build-info'
 import { App, pageUnits, type CursorState, type StillSpec } from '../app'
-import { config, filmSeconds, stepHz, unitStart } from '../config'
+import { config, filmSeconds, filmStart, stepHz, VACUUM_CUT } from '../config'
+import { FIGHT_LONG, FIGHT_UNIT } from '../film/fight'
 import { narration, timedLines } from '../copy'
 import { assetSet } from '../core/assets'
 import { pages } from '../pages'
@@ -628,8 +629,8 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
       return table ?? { tiers: [], openings: [], rails: [], holds: [], sealed: [] }
     },
     film() {
-      const units = config.film.units.map((u) => ({ id: u.id, first: frameOf(unitStart(u.id)), last: frameOf(unitStart(u.id) + u.seconds) - 1 }))
-      const beats = config.film.beats.map((b) => ({ id: b.id, first: frameOf(unitStart(b.unit) + b.from), last: frameOf(unitStart(b.unit) + b.to) - 1 }))
+      const units = config.film.units.map((u) => ({ id: u.id, first: frameOf(filmStart(u.id)), last: frameOf(filmStart(u.id) + u.seconds) - 1 }))
+      const beats = config.film.beats.map((b) => ({ id: b.id, first: frameOf(filmStart(b.unit) + b.from), last: frameOf(filmStart(b.unit) + b.to) - 1 }))
       const lines = timedLines(config, narration).map((l) => ({ beat: l.beat, first: frameOf(l.start), last: Math.max(frameOf(l.start), frameOf(l.end) - 1) }))
       return { frameCount: frameOf(filmSeconds()), units, beats, lines }
     },
@@ -637,10 +638,15 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
       const { unit, time } = app.filmMoment(frameIndex)
       const { frame, pose, page } = app.filmFrame(unit, time)
       const stage = app.film(unit)
-      const from = app.stepOf(time)
-      const to = from + stepHz / fps
+      const fought = FIGHT_LONG && unit === FIGHT_UNIT
+      const cut = VACUUM_CUT.frames > 0 && unit === VACUUM_CUT.unit
+      const into = frameIndex - frameOf(filmStart(unit))
+      const from = cut && into === VACUUM_CUT.first ? app.stepOf(into / fps) : app.stepOf(time)
+      const next = fought ? app.filmMoment(frameIndex + 1) : null
+      const to = next && next.unit === unit ? Math.max(from, app.stepOf(next.time)) : app.stepOf(time) + stepHz / fps
       if (stage.step < to) stage.advance(to - stage.step)
-      const b = config.film.beats.find((x) => x.unit === unit && time >= x.from - 1e-9 && time < x.to - 1e-9) ?? config.film.beats.filter((x) => x.unit === unit).at(-1)!
+      const at = fought || cut ? frameIndex / fps - filmStart(unit) : time
+      const b = config.film.beats.find((x) => x.unit === unit && at >= x.from - 1e-9 && at < x.to - 1e-9) ?? config.film.beats.filter((x) => x.unit === unit).at(-1)!
       const events = stage.eventsBetween(from, to).map((e) => {
         const p = app.eventPlace(pose, e.x, e.y)
         return { name: e.name, x: p.x, y: p.y, hitsCursor: e.hitsCursor }

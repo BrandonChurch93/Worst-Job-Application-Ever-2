@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { brightnessAt, clampView, faults, segmentAt, timeline, viewAt } from '../tools/lib/roughcut.mjs'
+import { brightnessAt, clampView, faults, frameAt, segmentAt, timeline, viewAt } from '../tools/lib/roughcut.mjs'
 
 const root = path.resolve(__dirname, '..')
 const read = (p: string) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'))
@@ -11,11 +11,42 @@ const tl = timeline(cfg, plan)
 
 describe('the rough cut plan', () => {
   it('fills the film frame for frame', () => {
-    const frames = cfg.film.units.reduce((n: number, u: { seconds: number }) => n + u.seconds, 0) * cfg.film.previewFps
+    const frames = frameAt(cfg.film.units.reduce((n: number, u: { seconds: number }) => n + u.seconds, 0), cfg.film.previewFps)
     expect(tl.total).toBe(frames)
     expect(tl.width).toBe(cfg.formats.preview.width)
     expect(tl.height).toBe(cfg.formats.preview.height)
     expect(faults(cfg, tl)).toEqual([])
+  })
+
+  it('puts a moment on a half frame on the same frame however its seconds were added up', () => {
+    // 188.85 s at 30 frames a second is frame 5665.5. Added up unit by unit it is 188.85; added up to the last beat's start and then its span it is a hair less.
+    const whole = 19 + 35.4 + 24.9 + 42 + 52.65 + 14.9
+    const byBeat = 19 + 35.4 + 24.9 + 42 + 52.65 + 11.7 + 1 * (14.9 - 11.7)
+    expect(byBeat).not.toBe(whole)
+    expect(Math.round(byBeat * 30)).toBe(5665)
+    expect(frameAt(whole, 30)).toBe(5666)
+    expect(frameAt(byBeat, 30)).toBe(5666)
+    expect(frameAt(19 + 35.4 + 24.9 + 42 + 52.65 + 11.7, 30)).toBe(5570)
+    expect(frameAt(0, 30)).toBe(0)
+    expect(frameAt(1 / 3, 30)).toBe(10)
+    expect(frameAt(2.5 / 30, 30)).toBe(3)
+    expect(frameAt(2.4999 / 30, 30)).toBe(2)
+  })
+
+  it('fills a film that ends on a half frame of the preview, frame for frame', () => {
+    const film = {
+      previewFps: 30,
+      units: [{ id: 'a', seconds: 173.95 }, { id: 'b', seconds: 14.9 }],
+      beats: [{ id: 'a.one', unit: 'a', from: 0, to: 173.95 }, { id: 'b.one', unit: 'b', from: 0, to: 11.7 }, { id: 'b.two', unit: 'b', from: 11.7, to: 14.9 }]
+    }
+    const small = { film, formats: cfg.formats, keys: [{ id: 'ka', beat: 'a.one', at: 0.5, image: 'a.png', unit: 'a' }, { id: 'kb', beat: 'b.one', at: 0.5, image: 'b.png', unit: 'b' }], sheets: [] }
+    const still = [0.5, 0.5, 1]
+    const smallPlan = { dipFrames: plan.dipFrames, beats: { 'a.one': [{ image: 'ka', to: still }], 'b.one': [{ image: 'kb', to: still }], 'b.two': [{ image: 'kb', to: still }] } }
+    const t = timeline(small, smallPlan)
+    expect(t.total).toBe(5666)
+    expect(t.segments.at(-1).first).toBe(5570)
+    expect(t.segments.at(-1).last).toBe(5666)
+    expect(faults(small, t)).toEqual([])
   })
 
   it('has an entry for every beat and for nothing else', () => {

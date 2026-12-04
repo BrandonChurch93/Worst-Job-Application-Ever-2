@@ -90,7 +90,7 @@ export function holeAt(l: Line, x: number, y: number, seed: number): boolean {
 }
 
 // Paints every wound of the blasts given into `data` (W by H texels over the page, RGBA, row 0 at the bottom of the page):
-// red the soot, green how deep the trench is cut, blue the embers, alpha the slab broken through (1 the light below, about 0.2 the broken wall under its upper edge).
+// red the soot, green how deep the trench is cut, blue the embers, alpha the slab broken through (0.62 at the rim of the hole, 1 deep inside it; the shader draws the broken side wall under the upper edge).
 export function paintWounds(data: Uint8Array, W: number, H: number, active: readonly ViewBreak[], seed: number): void {
   data.fill(0)
   for (const k of active) paintBreak(data, W, H, k, seed)
@@ -141,7 +141,6 @@ export function layOver(data: Uint8Array, layer: Uint8Array, W: number, H: numbe
 // Rows `from` up to `to` of one blast alone, written into `layer`: the work can be done a few rows at a time before the blast, and gives the same picture as done at once.
 export function paintLayer(layer: Uint8Array, W: number, H: number, k: ViewBreak, seed: number, from: number, to: number): void {
   const sx = PAGE.w / W, sy = PAGE.h / H
-  const wall = 15
   const l = lineOf(k, seed)
   const half = k.width / 2
   const reach = half + 60
@@ -166,8 +165,7 @@ export function paintLayer(layer: Uint8Array, W: number, H: number, k: ViewBreak
   }
   // Rows run up the page: a row more is a step toward the top.
   const far = Math.max(1, Math.round(14 / sx)), near = Math.max(1, Math.round(10 / sx))
-  const ring: [number, number][] = [[far, 0], [-far, 0], [0, far], [0, -far], [near, near], [-near, near], [near, -near], [-near, -near], [2 * far, 0], [-2 * far, 0], [0, 2 * far], [0, -2 * far], [2 * near, 2 * near], [-2 * near, 2 * near], [2 * near, -2 * near], [-2 * near, -2 * near]]
-  const wallJ = Math.max(1, Math.round(wall / sy)), wallI = Math.max(1, Math.round((wall * 0.5) / sx))
+  const ring: [number, number][] = [[far, 0], [-far, 0], [0, far], [0, -far], [near, near], [-near, near], [near, -near], [-near, -near], [2 * far, 0], [-2 * far, 0], [0, 2 * far], [0, -2 * far], [2 * near, 2 * near], [-2 * near, 2 * near], [2 * near, -2 * near], [-2 * near, -2 * near], [3 * far, 0], [-3 * far, 0], [0, 3 * far], [0, -3 * far], [3 * near, 3 * near], [-3 * near, 3 * near], [3 * near, -3 * near], [-3 * near, -3 * near]]
   for (let j = j0; j <= j1; j++) {
     const y = PAGE.h - (j + 0.5) * sy
     layer.fill(0, (j * W + i0) * 4, (j * W + i1 + 1) * 4)
@@ -184,8 +182,7 @@ export function paintLayer(layer: Uint8Array, W: number, H: number, k: ViewBreak
         // How far inside the hole: the light is strongest away from its rim, and under its upper edge the broken wall of the slab shows.
         let inside = 0
         for (const [oi, oj] of ring) if (hole(i + oi, j + oj)) inside++
-        const lit = hole(i, j + wallJ) && hole(i - wallI, j + wallJ)
-        data[at + 3] = lit ? Math.round(255 * (0.62 + 0.38 * (inside / 16))) : 52
+        data[at + 3] = Math.round(255 * (0.62 + 0.38 * (inside / ring.length)))
         continue
       }
       const id = l.tag
@@ -199,8 +196,8 @@ export function paintLayer(layer: Uint8Array, W: number, H: number, k: ViewBreak
       soot = Math.max(soot, 0.4 * step(edge + 96, edge + 4, ac) * (0.35 + 0.65 * mid))
       // Specks of soot thrown wide of the trench, and dark fissures that run with it.
       if (ac < edge + 74 && mid > 0.42) {
-        const speck = fbm(x / 4.2, y / 4.2, seed + 18)
-        if (speck > 0.7) soot = Math.max(soot, step(edge + 74, edge + 16, ac) * step(0.7, 0.78, speck))
+        const speck = fbm(s / 3.5, c / 2.6 + id, seed + 18) - 0.1 * (fine - 0.5)
+        if (speck > 0.71) soot = Math.max(soot, step(edge + 74, edge + 16, ac) * step(0.71, 0.78, speck))
       }
       const fissure = step(0.9, 0.97, 1 - Math.abs(2 * noise(s / 46 + 7.7, c / 5.5, seed + 19) - 1)) * step(edge + 10, edge - 14, ac)
       soot = Math.max(soot, fissure)
@@ -209,12 +206,13 @@ export function paintLayer(layer: Uint8Array, W: number, H: number, k: ViewBreak
       soot = Math.max(soot, core * (0.8 + 0.2 * fine))
       const depth = core * (0.45 + 0.55 * mid) + 0.22 * soot * fine + 0.35 * fissure * taper
       let ember = 0
-      if (ac < half * 0.56) {
-        // Two rows of them, in clumps drawn out along the line, as coals lie in a furrow.
-        const patch = 0.45 + 0.55 * step(0.3, 0.5, noise(s / 80 + id * 3.7, (c > 0 ? 3.3 : 9.1), seed + 15))
-        const blob = fbm(s / 21 + 50, c / 8.5 + id, seed + 16)
-        const row = Math.exp(-(((ac - half * 0.27) / (half * 0.13)) ** 2))
-        ember = step(0.46, 0.6, blob) * (0.4 + 0.6 * step(0.36, 0.56, fine)) * patch * (0.12 + 0.88 * row) * taper
+      if (ac < half * 0.62) {
+        const heap = step(0.27, 0.47, noise(s / 26 + id * 3.7, c > 0 ? 3.3 : 9.1, seed + 15))
+        const grain = fbm(x / 5, y / 5, seed + 16)
+        const row = Math.exp(-(((ac - half * 0.3 - 5 * (mid - 0.5)) / (half * 0.135)) ** 2))
+        const heat = grain + (0.06 + 0.44 * heap) * row - 0.8
+        ember = step(0, 0.05, heat) * (0.4 + 0.1 * step(0.02, 0.12, heat) + 0.4 * step(0.54, 0.66, fine) * step(0.06, 0.16, heat)) * taper
+        soot = Math.max(soot, step(0, 0.05, heat) * taper)
       }
       data[at] = Math.round(255 * Math.min(1, soot))
       data[at + 1] = Math.round(255 * Math.min(1, depth))

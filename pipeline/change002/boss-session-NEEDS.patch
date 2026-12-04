@@ -1,0 +1,37 @@
+diff --git a/src/arena/finish.ts b/src/arena/finish.ts
+index 3573135c..b2e481fe 100644
+--- a/src/arena/finish.ts
++++ b/src/arena/finish.ts
+@@ -193,7 +193,10 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
+     }
+     chips.count = nChips
+     chips.visible = nChips > 0
+-    if (nChips > 0) chips.instanceMatrix.needsUpdate = true
++    if (nChips > 0) {
++      chips.instanceMatrix.needsUpdate = true
++      chips.computeBoundingSphere()
++    }
+ 
+     // Smoke: thin columns that stand over the burn and the trench once the black is there.
+     let nSmoke = 0
+@@ -210,6 +213,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
+     if (nSmoke > 0) {
+       smoke.instanceMatrix.needsUpdate = true
+       fade.needsUpdate = true
++      smoke.computeBoundingSphere()
+     }
+ 
+     // The cold beam: light on the ground from its line, and the shadows of what stands.
+diff --git a/src/arena/wreck.ts b/src/arena/wreck.ts
+index 13b862ba..7a75807e 100644
+--- a/src/arena/wreck.ts
++++ b/src/arena/wreck.ts
+@@ -489,6 +489,8 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
+       if (n > 0) {
+         mesh.instanceMatrix.needsUpdate = true
+         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
++        // The renderer sorts by the middle of this sphere and keeps the first one it worked out: it is worked out anew for every picture, so that a picture is the same whatever was drawn before it.
++        mesh.computeBoundingSphere()
+       }
+     }
+   }

@@ -1,13 +1,15 @@
+import { lineLateOf, VOICE_FADE_SECONDS } from '../../audio/cues'
 import { config, filmSeconds, stepHz } from '../../config'
 import type { LayoutNode } from '../../copy'
 import { drawLayout, find, shapeOf, walk } from '../../shell/layout'
 import { words } from '../../shell/words'
-import { homePose } from '../../stage/camera'
+import { frame, homePose } from '../../stage/camera'
 import type { CameraPose, DrawList, GagInfo, Hint, Mode, PageContext, PageLogic, Pointer, Shape, StepIo } from '../../stage/types'
 import { HANDOFF } from '../../cursor/body'
 import { COUNTER_TOP, KEYS, makeLayout, MARK_ROT, markOf, SHEET_ROT, STAMP, placesOf, spotOf, turned, waitSpotOf } from './layout'
 import { CUES, grown, HIT, hopAt, LIE, pointerAt, reboundAt, STUCK, type Marks } from './script'
-import { AT } from './timeline'
+import { AT, FILM, holdAfterPress, windowAt, unheldSecond, unheldStep, holdAim, holdEnds } from './timeline'
+import { FEEL } from '../../cursor/act/feel'
 
 type Phase = 'wait' | 'letter' | 'metrics' | 'reset'
 
@@ -34,6 +36,8 @@ interface State {
   flat: boolean
   peeled: boolean
   jolt: number
+  hit: number
+  turn: number
   your: number
   self: number
   shared: boolean
@@ -60,7 +64,7 @@ export const secondsOf = (value: string): number => {
 export const spun = (value: string, u: number): string => value.replace(/\d/g, (d) => String(Math.ceil(Number(d) * (1 - clamp(u)))))
 
 const fresh = (mode: Mode): State => ({
-  n: 0, phase: 'wait', at: 0, lt: -1, acted: 0, mode, music: false, landed: false, loomed: false, stamped: false, held: false, pull: -1, fx: 0, fy: 0, tx: 0, ty: 0, lx: 0, ly: 0, air: null, flat: false, peeled: false, jolt: -1, your: 0, self: -1, shared: false, done: false, cue: 0, skip: false
+  n: 0, phase: 'wait', at: 0, lt: -1, acted: 0, mode, music: false, landed: false, loomed: false, stamped: false, held: false, pull: -1, fx: 0, fy: 0, tx: 0, ty: 0, lx: 0, ly: 0, air: null, flat: false, peeled: false, jolt: -1, hit: -1, turn: AT.hold, your: 0, self: -1, shared: false, done: false, cue: 0, skip: false
 })
 
 function carry(over: Over, root: LayoutNode, m: Move): void {
@@ -128,8 +132,15 @@ export function makePage(): PageLogic {
     s.ty = y
   }
 
-  const press = (io: StepIo): void => {
+  // The press is seen at once. If the narrator's line on the stamp is being said, the page holds until the phrase being said has ended and the gap (`holdAfterPress`); the skip link turns at once, as it did.
+  // On the live site the line begins a moment after the hit (`lineLateOf`): the hold is counted from the voice's start, and a press before the voice has started waits for it and is then held as a press on its first moment.
+  const press = (io: StepIo, atOnce: boolean = false): void => {
     if (io.cursor.damaged) io.cursor.hurt('flattened', AT.hold - 0.12)
+    const said = (s.n - s.hit) / stepHz - lineLateOf('decision.letter.0', s.mode)
+    const fade = s.mode === 'film' ? 0 : VOICE_FADE_SECONDS
+    s.turn = atOnce || s.hit < 0 ? AT.hold : said < 0 ? holdAfterPress(0, fade) - said : holdAfterPress(said, fade)
+    // A visitor who is made to wait sees the arrow's blow on the button, as the film's arrow gives it.
+    if (s.mode !== 'film' && s.turn > AT.hold) io.cursor.react('stamp')
     s.phase = 'reset'
     s.at = s.n
     io.emit('button-press', places.accept.cx, places.accept.cy, false)
@@ -278,11 +289,11 @@ export function makePage(): PageLogic {
     },
     step(io: StepIo) {
       const cursor = io.cursor
-      const t = s.n / stepHz
+      const t = (s.mode === 'film' ? unheldStep(s.n) : s.n) / stepHz
       if (s.skip) {
         s.skip = false
         settle(io)
-        if (s.phase === 'metrics') press(io)
+        if (s.phase === 'metrics') press(io, true)
       }
       if (s.mode === 'film') {
         while (s.cue < CUES.length && t >= CUES[s.cue]!.at) {
@@ -292,6 +303,11 @@ export function makePage(): PageLogic {
           if (cue.react) cursor.react(cue.react)
           if (cue.aim !== undefined) cursor.aim(cue.aim)
         }
+      }
+      if (s.mode === 'film') {
+        const turn = holdAim(s.n, FEEL.nervous.lean)
+        if (turn !== null) cursor.aim(turn)
+        else if (holdEnds(s.n)) cursor.aim(null)
       }
       if (s.phase === 'wait') {
         if (s.n === 0) cursor.act('nervous')
@@ -339,6 +355,7 @@ export function makePage(): PageLogic {
         if (!s.stamped && p >= AT.slam[1]) {
           s.stamped = true
           s.jolt = s.n
+          s.hit = s.n
           const hit = underStamp(cursor)
           io.emit('stamp', hit ? cursor.x : mark.cx, hit ? cursor.y : mark.cy, hit)
           if (hit) {
@@ -385,19 +402,22 @@ export function makePage(): PageLogic {
         }
       } else if (!s.done) {
         if (s.self >= 0 && cursor.taken) cursor.drive(marks.press.x, marks.press.y, heights.button - heights.keyTravel + heights.cursorHover)
-        if (seconds() >= AT.hold) {
+        if (seconds() >= s.turn) {
           s.done = true
           if (s.self >= 0) cursor.release()
         }
       }
-      if (s.held && s.stamped && s.phase !== 'reset') {
+      // A press in the last steps of the throw used to end the page 0.45 s later with the arrow still held. Now the page holds for the phrase being said, so the throw is let finish and the arrow is given back.
+      if (s.held && s.stamped && (s.phase !== 'reset' || s.turn > AT.hold)) {
         const p = since()
         const pose = stampPose()
         s.air = null
         if (p >= AT.fling[1] || !pose) {
           s.held = false
           cursor.place(drop.x, drop.y, 0)
-          cursor.hurt('flattened', STUCK.heal)
+          // Landed after the press, the arrow is whole before the page turns, as it is when it is pressed lying flat.
+          const heal = s.mode === 'film' ? FILM.heal : STUCK.heal
+          cursor.hurt('flattened', s.phase === 'reset' ? Math.max(0.1, Math.min(heal, s.turn - seconds() - 0.12)) : heal)
           cursor.release()
         } else if (p < AT.lift[0]) cursor.place(s.tx, s.ty, heights.paper)
         else {
@@ -444,14 +464,17 @@ export function makePage(): PageLogic {
     },
     scroll: () => 0,
     view(): CameraPose | null {
-      if (s.jolt < 0) return null
-      const j = (s.n - s.jolt) / stepHz
-      if (j >= 0.3) return null
-      const fade = 1 - j / 0.3
-      return homePose(-HIT.shake * fade * fade * Math.cos(j * 52))
+      const j = s.jolt < 0 ? 1 : (s.n - s.jolt) / stepHz
+      if (j < 0.3) {
+        const fade = 1 - j / 0.3
+        return homePose(-HIT.shake * fade * fade * Math.cos(j * 52))
+      }
+      // The film only: the slow push-in under the narrator's line (`VIEW` in timeline.ts). A visitor's view stays whole.
+      const part = s.mode === 'film' ? windowAt(unheldStep(s.n) / stepHz) : null
+      return part ? frame(part) : null
     },
     camera: () => null,
-    script: (time: number): Pointer => pointerAt(marks, time),
+    script: (time: number): Pointer => pointerAt(marks, s.mode === 'film' ? unheldSecond(time) : time),
     hint(): Hint | null {
       if (s.phase === 'wait') return { x: safe.x, y: safe.y, down: false }
       if (s.phase === 'letter' && !s.stamped) return { x: spot.x, y: spot.y, down: false }

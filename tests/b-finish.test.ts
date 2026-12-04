@@ -1,13 +1,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { FIRE, GETUP, KNEEL as SPOT, LAST, LIEDOWN, POWER, SCALE, emberOf, finishEvents, finishState, kneelSpot, powerPlan, type FinishInput } from '../src/boss/finish/acting'
+import { FIRE, beamLead, GETUP, KNEEL as SPOT, LAST, LIEDOWN, POWER, SCALE, emberOf, finishEvents, finishState, kneelSpot, powerPlan, type FinishInput } from '../src/boss/finish/acting'
 import { POSES, STAND, WALK, feetFor, stepsBy, toPage, type StandPose } from '../src/cursor/stand/rig'
+import { SHOUT } from '../src/boss/tune'
 
 const FPS = 60
 const ARROW = { x: 690, y: 548 }
 const BUTTON = { x: 960, y: 650, w: 177, top: 9.5 }
-const M = { arms: 0, charge: 0.1, fire: 4.13, end: 6.26, walk: 6.66 }
+const M = { arms: SHOUT.arms, charge: SHOUT.beats[0], fire: SHOUT.fire, end: SHOUT.gone, walk: SHOUT.gone + 0.4 }
 const spot = kneelSpot(BUTTON)
 const start = { x: feetFor(ARROW).x - FIRE.shove * SCALE, y: feetFor(ARROW).y }
 const far = Math.hypot(spot.x - start.x, spot.y - start.y)
@@ -107,8 +108,8 @@ describe('the finish: the standing arrow', () => {
   })
 
   it('cups the ball at the hip and grows it with the charge', () => {
-    const a = finishState(finish(2.2))
-    const b = finishState(finish(3.8))
+    const a = finishState(finish(M.charge + 0.52 * (M.fire - M.charge)))
+    const b = finishState(finish(M.fire - 0.33))
     expect(a.fx.ball).not.toBeNull()
     expect(b.fx.ball!.size).toBeGreaterThan(a.fx.ball!.size)
     expect(b.pose.hands[0][0]).toBeLessThan(0)
@@ -118,14 +119,17 @@ describe('the finish: the standing arrow', () => {
 
   it('with a thrust mark, holds the ball in front at both hands for a quarter second at least before the beam leaves', () => {
     const film = (time: number): FinishInput => { const i = finish(time); return { ...i, marks: { ...i.marks!, thrust: M.fire - FIRE.ahead } } }
-    const leaves = M.fire + FIRE.lead
+    const leaves = M.fire + beamLead(M.fire - FIRE.ahead, M.fire)
+    expect(leaves).toBe(M.fire)
     const front = (time: number): boolean => {
       const s = finishState(film(time))
       return s.fx.ball !== null && s.pose.hands[0][0] > 40 && s.pose.hands[1][0] > 40 && s.fx.beam === null
     }
     let first = Infinity
     for (let n = 0; n < 60; n++) { const t = leaves - (n + 1) / FPS; if (front(t)) first = t; else break }
-    expect(leaves - first).toBeGreaterThanOrEqual(0.25)
+    const hold = FIRE.ahead - FIRE.coil - FIRE.reach
+    expect(hold).toBeCloseTo(0.3, 9)
+    expect(leaves - first).toBeGreaterThanOrEqual(hold)
     // The hip pose stays until the thrust, and the marks' times are not moved by it.
     expect(finishState(film(M.fire - FIRE.ahead - 0.01)).pose.hands[0][0]).toBeLessThan(0)
     expect(finishState(film(leaves - 0.01)).fx.beam).toBeNull()
@@ -179,8 +183,9 @@ describe('the finish: the standing arrow', () => {
     expect(feetFor(ARROW).x - late.feet.x).toBeGreaterThan(FIRE.shove * 0.9)
     expect(late.fx.skid.length).toBe(2)
     expect(late.fx.skid[0]!.x0 - late.fx.skid[0]!.x1).toBeGreaterThan(FIRE.shove * 0.9)
-    const aim = lit.fx.beam!.aim
+    const aim = finishState(finish(M.fire + FIRE.lead + FIRE.hold[1] + 0.05)).fx.beam!.aim
     expect(Math.abs(aim)).toBeLessThan(0.3)
+    expect(Math.abs(lit.fx.beam!.aim)).toBeLessThan(0.35)
   })
 
   it('ends the beam over a few frames, drops its arms and smokes at each hand', () => {
@@ -263,7 +268,7 @@ describe('the finish: the standing arrow', () => {
 
 describe('the legs rule: the arrow has legs in the power-up and in the finish only', () => {
   const pw = { at: 1, end: 4.4 }
-  const marks = { arms: 20, charge: 20.1, fire: 24.13, end: 26.26 }
+  const marks = { arms: 20 + SHOUT.arms, charge: 20 + SHOUT.beats[0], fire: 20 + SHOUT.fire, end: 20 + SHOUT.gone }
 
   it('has no legs, does not stand and is not drawn at any moment outside the two', () => {
     let lying = 0
@@ -324,7 +329,8 @@ describe('the legs rule: the arrow has legs in the power-up and in the finish on
       }
     }
     walk(src)
-    expect(takers).toEqual([])
+    // Notes 010 and 011 put the figure with arms and legs into the fight from film frame 8717 on: the sky's lightning guard takes his outline in, so that no bolt falls on him.
+    expect(takers).toEqual(['arena/beyond.ts'])
   })
 })
 

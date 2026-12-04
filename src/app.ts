@@ -1,22 +1,29 @@
 import * as THREE from 'three'
 import build from 'virtual:build-info'
 import register from '../parts/PARTS.json'
-import { beat as beatOf, config, configProblems, fail, formatById, stepHz, tierSamples, unitStart } from './config'
+import { config, configProblems, fail, filmStart, filmUncut, formatById, ownFrame, pageSeconds, sourceFrame, stepHz, tierSamples, unitStart, SCROLL_SAMPLES } from './config'
+import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, playedFrameNow, setPlayedFrame } from './film/fight'
 import { contentProblems, copy, narration, type LayoutNode } from './copy'
 import { eventCues } from './audio/cues'
+import { setFilmFrame } from './boss/film/cues'
+import { arrowSample } from './film-sharp'
+import { roomLightApply } from './arena/roomlight'
 import { assetSet, type AssetSet } from './core/assets'
 import { pageReady, showPage, stageLoading } from './core/load'
 import { Engine, LightRig, type Shot } from './core/renderer'
+import { samples } from './core/sampler'
 import type { TargetKind } from './core/accumulator'
 import { restPose, type CursorPose } from './cursor/body'
 import { cursorSheet } from './cursor/sheets'
 import { EVENT_TRAIL, applyView, isView, type ViewContext, type ViewEvent } from './diagnostics/views'
 import { makeLoop, makeOpening, type FilmPiece, type LoopPiece, type OpeningPiece } from './film'
 import { pagePrepared, pages, preparePages, unitPages } from './pages'
+import { setLiveMarks } from './pages/step4/marks'
 import { websiteLevel } from './real'
 import { loadTable } from './table/real/assets'
 import { look } from './post/look'
 import { studioEnvironment } from './post/studio'
+import { Hole, holeApi } from './shell/hole'
 import { PageView } from './shell/view'
 import { layoutProblems } from './shell/layout'
 import { FONTS } from './shell/metrics'
@@ -32,8 +39,9 @@ import { filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, StillDriver, TURN
 import { setTurnWait, WAIT_TAP_SECONDS } from './stage/turn'
 import type { CameraPose, PageLogic, Shape, Tone } from './stage/types'
 import { wallSeconds } from './ui/clock'
+import { HOLE, type PanelBox } from './ui/hole'
 
-export interface StillSpec { page: string; beat?: string; at?: number; scroll?: number; camera: string; tier: string; sheet?: string; panel?: number; interface?: boolean; touchOnly?: boolean; live?: string }
+export interface StillSpec { page: string; beat?: string; at?: number; scroll?: number; camera: string; tier: string; sheet?: string; panel?: number; interface?: boolean; touchOnly?: boolean; live?: string; marks?: 'live' }
 
 export interface CursorState { x: number; y: number; heightPx: number; screenHeightPx: number; worldScale: number; acting: string; reaction: string | null; reactionAt: number; damage: string[]; arms: boolean; onPage: boolean; inBall: boolean; ballScreenPx: number; ballX: number; ballY: number }
 
@@ -61,6 +69,7 @@ export class App {
   private shown: { frame: Frame; page: PageLogic | null; pose: CameraPose } | null = null
   private lens = { focus: 0, aperture: 0 }
   private marks: ViewEvent[] = []
+  private first = -1
   private level: QualityId | null = null
   private hidFine = false
   private small = new SmallThings()
@@ -69,6 +78,7 @@ export class App {
   readonly rig = new LightRig()
   readonly camera = new THREE.PerspectiveCamera()
   private films = new Map<string, Stage>()
+  private gated = new Map<string, boolean>()
   private rests = new Map<string, Stage>()
   private counts = new Map<string, { triangles: number; drawCalls: number }>()
   private seen = new Set<string>()
@@ -115,6 +125,8 @@ export class App {
 
   private staged = false
 
+  readonly hole = new Hole()
+
   async start(canvas: HTMLCanvasElement, o: { format: string; assets: string; capture: boolean; stepped?: boolean; whole?: boolean; forceKind?: TargetKind }): Promise<void> {
     this.format = formatById(o.format)
     this.assets = assetSet(o.assets)
@@ -122,7 +134,17 @@ export class App {
     await Promise.all([...FONTS.map((name) => loadFont(name)), preparePages(whole ? undefined : [liveFlow()[0]!.page]), o.capture || o.stepped ? loadTable(this.assets) : Promise.resolve()])
     App.check()
     this.engine = new Engine(canvas, this.format.width, this.format.height, { preserve: o.capture, forceKind: o.forceKind, multisamples: o.capture ? 0 : LIVE_MULTISAMPLES })
-    this.engine.beforeSample = (_shot, view) => (view === 'beauty' ? undefined : applyView(view, this.viewContext()))
+    this.hole.live = !o.capture && !o.stepped
+    if (o.capture) window.captionHole = holeApi(this.hole, (frames, panel) => this.filmMeets(frames, panel))
+    this.engine.beforeSample = (shot, view) => {
+      if (view !== 'beauty') return applyView(view, this.viewContext())
+      this.hole.sample(this.engine, shot.scene, shot.camera)
+      if (!this.hole.probing) return undefined
+      shot.scene.visible = false
+      return () => {
+        shot.scene.visible = true
+      }
+    }
     this.staged = !o.capture && !o.stepped
     if (this.staged) {
       stageLoading(this.engine.renderer, wallSeconds)
@@ -171,6 +193,12 @@ export class App {
     if (!pageUnits.includes(unit)) throw new Error(`No page called "${unit}"`)
   }
 
+  // A stage stepped on one side of the film's clock is never carried to the other.
+  private gate(unit: string, on: boolean): void {
+    if (this.gated.has(unit) && this.gated.get(unit) !== on) this.films.delete(unit)
+    this.gated.set(unit, on)
+  }
+
   film(unit: string): Stage {
     this.unit(unit)
     let s = this.films.get(unit)
@@ -200,10 +228,11 @@ export class App {
   // A still never shows a page in the middle of a turn: its moment moves to the nearest one with the page flat.
   momentOf(spec: { beat?: string; at?: number }): number {
     if (!spec.beat) return 0
-    const b = beatOf(spec.beat)
+    const b = filmUncut.beats.find((x) => x.id === spec.beat)
+    if (!b) throw new Error(`No beat called "${spec.beat}"`)
     const t = Math.min(b.to - 1 / config.film.fps, b.from + (b.to - b.from) * (spec.at ?? 0))
     const turn = filmOptions(b.unit)
-    const seconds = config.film.units.find((u) => u.id === b.unit)!.seconds
+    const seconds = filmUncut.units.find((u) => u.id === b.unit)!.seconds
     return Math.min(turn.leave ? seconds - TURN_HALF - 1 / stepHz : seconds, Math.max(turn.arrive ? TURN_HALF : 0, t))
   }
 
@@ -233,6 +262,7 @@ export class App {
   still(spec: StillSpec): { frame: Frame; pose: CameraPose; page: PageLogic; size?: { width: number; height: number } } {
     const sheet = this.sheet(spec)
     if (sheet) return sheet
+    if (spec.beat) this.gate(spec.page, false)
     const stage = spec.beat ? this.film(spec.page) : this.rest(spec.page)
     const time = this.momentOf(spec)
     const page = stage.page
@@ -326,6 +356,15 @@ export class App {
   }
 
   async renderStill(spec: StillSpec): Promise<void> {
+    setLiveMarks(spec.marks === 'live')
+    try {
+      await this.drawStill(spec)
+    } finally {
+      setLiveMarks(false)
+    }
+  }
+
+  private async drawStill(spec: StillSpec): Promise<void> {
     const { frame, pose, page, size } = this.still(spec)
     const entry = spec.sheet ? (config.sheets as { id: string; width?: number; height?: number }[]).find((s) => s.id === spec.sheet) : undefined
     const k = this.format.width / hd.width
@@ -349,11 +388,17 @@ export class App {
   filmMomentAt(t: number): { unit: string; time: number } {
     let start = 0
     for (const u of config.film.units) {
-      if (t < start + u.seconds - 1e-9) return { unit: u.id, time: t - start }
+      if (t < start + u.seconds - 1e-9) return { unit: u.id, time: FIGHT_LONG && u.id === FIGHT_UNIT ? this.foughtTime(u.id, t - start) : pageSeconds(u.id, t - start) }
       start += u.seconds
     }
     const last = config.film.units[config.film.units.length - 1]!
     return { unit: last.id, time: last.seconds }
+  }
+
+  // The time of the boss's page for a time of its unit as the film plays it, where the fight runs at the length of its score (src/film/fight.ts).
+  private foughtTime(unit: string, played: number): number {
+    const first = Math.round(unitStart(unit) * config.film.fps)
+    return (fileFilm(first + played * config.film.fps) - first) / config.film.fps
   }
 
   useCheckpoint(unit: string, saved: unknown): void {
@@ -362,27 +407,102 @@ export class App {
 
   filmFrame(unit: string, time: number): { frame: Frame; pose: CameraPose; page: PageLogic } {
     const stage = this.film(unit)
-    const frame = stage.frameAt(time)
+    if (this.first >= 0) {
+      stage.seek(this.first)
+      stage.page.frameStart?.()
+      this.first = -1
+    }
+    const frame = stage.frameAt(time, FIGHT_LONG && unit === FIGHT_UNIT ? playedFrameNow() ?? undefined : undefined)
     const page = stage.page
     const pose = this.poseFor('film', page, frame, stage.pageTimeAt(time))
     return { frame: seenBy(frame, pose), page, pose }
   }
 
-  async renderFilmFrame(frameIndex: number, tier: string): Promise<void> {
-    const { unit, time } = this.filmMoment(frameIndex)
+  private setSource(played: number): void {
+    setFilmFrame(sourceFrame(played, true))
+  }
+
+  async renderFilmFrame(played: number, tier: string): Promise<void> {
+    const { unit, time } = this.filmMoment(played)
+    const frameIndex = sourceFrame(played, true)
     const open = config.film.shutterDegrees / 360 / config.film.fps
     this.tier = tier
     this.setLevel(null)
     this.engine.setSize(this.format.width, this.format.height)
+    setFilmFrame(frameIndex)
+    setPlayedFrame(played, ownFrame(played))
+    this.gate(unit, true)
+    const sharp = arrowSample(frameIndex)
+    let own: Pick<Frame, 'cursor' | 'cursors'> | null = null
+    const at = (s: number) => {
+      if (FIGHT_LONG) this.setSource(played + s * open * config.film.fps)
+      else setFilmFrame(frameIndex + s * open * config.film.fps)
+      setPlayedFrame(played + s * open * config.film.fps, ownFrame(played + s * open * config.film.fps))
+      roomLightApply()
+      return this.filmFrame(unit, FIGHT_LONG ? this.filmMomentAt((played + s * open * config.film.fps) / config.film.fps).time : time + s * open)
+    }
     const pose = (s: number) => {
-      const f = this.filmFrame(unit, time + s * open)
-      this.put(f.frame, f.page, f.pose)
+      const f = at(s)
+      if (sharp && !own) own = { cursor: f.frame.cursor, cursors: f.frame.cursors }
+      this.put(own ? { ...f.frame, ...own } : f.frame, f.page, f.pose)
       this.setCamera(f.pose)
     }
     this.mark(this.film(unit), time)
+    const close = FIGHT_LONG ? this.filmMomentAt((played + open * config.film.fps) / config.film.fps).time : time + open
+    const scrolls = SCROLL_SAMPLES > tierSamples(tier) && this.film(unit).frameAt(time).scroll !== this.film(unit).frameAt(close).scroll
+    const count = scrolls ? SCROLL_SAMPLES : tierSamples(tier)
+    this.first = time
+    if (sharp === 'last') {
+      let f = at(0)
+      for (const s of samples(count)) f = at(s.shutter)
+      own = { cursor: f.frame.cursor, cursors: f.frame.cursors }
+    }
     pose(0)
-    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frameIndex + 1, diagnostic: this.diagnostic })
+    await this.engine.picture(this.shot(pose), { samples: count, frame: ownFrame(played) + 1, diagnostic: this.diagnostic })
+    setFilmFrame(null)
+    setPlayedFrame(null)
+    roomLightApply()
     this.note(unit)
+  }
+
+  // The frames of the film on which the arrow's box is at a caption's panel, given in pixels of the 1920 by 1080 page: everything is put where each frame has it
+  // and nothing is drawn, on a small target.
+  async filmMeets(frames: number[], panel: PanelBox): Promise<number[]> {
+    const open = config.film.shutterDegrees / 360 / config.film.fps
+    const was = this.hole.film
+    const met: number[] = []
+    this.setLevel(null)
+    this.engine.setSize(HOLE.probe.width, HOLE.probe.height)
+    this.hole.film = panel
+    this.hole.probing = true
+    try {
+      for (const frameIndex of frames) {
+        const { unit, time } = this.filmMoment(frameIndex)
+        this.setSource(frameIndex)
+        setPlayedFrame(frameIndex, ownFrame(frameIndex))
+        this.gate(unit, true)
+        const pose = (s: number) => {
+          setFilmFrame(FIGHT_LONG ? sourceFrame(frameIndex + s * open * config.film.fps, true) : sourceFrame(frameIndex, true) + s * open * config.film.fps)
+          setPlayedFrame(frameIndex + s * open * config.film.fps, ownFrame(frameIndex + s * open * config.film.fps))
+          const f = this.filmFrame(unit, FIGHT_LONG ? this.filmMomentAt((frameIndex + s * open * config.film.fps) / config.film.fps).time : time + s * open)
+          this.put(f.frame, f.page, f.pose)
+          this.setCamera(f.pose)
+        }
+        this.mark(this.film(unit), time)
+        this.first = time
+        pose(0)
+        this.hole.probed = false
+        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: ownFrame(frameIndex) + 1, diagnostic: 'beauty' })
+        setFilmFrame(null)
+        setPlayedFrame(null)
+        if (this.hole.probed) met.push(frameIndex)
+      }
+    } finally {
+      this.hole.probing = false
+      this.hole.film = was
+      this.engine.setSize(this.format.width, this.format.height)
+    }
+    return met
   }
 
   opening(): OpeningPiece {
@@ -445,6 +565,6 @@ export class App {
   }
 
   unitStart(unit: string): number {
-    return unitStart(unit)
+    return filmStart(unit)
   }
 }

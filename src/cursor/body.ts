@@ -1,7 +1,13 @@
 import { config, stepHz } from '../config'
 import { hash01 } from '../core/random'
 import type { Emit } from '../stage/types'
+import { CINE } from '../pages/step1/resume/script'
+import { TUGGED, tuggedPose } from './film/tugged'
 import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
+import { directed, filmed, type Marks, type Pain } from './act/pain'
+import { filmFrameNow } from '../boss/film/cues'
+import { SHY_STEPS, shiedPose, type Shy } from './film/shied'
+import { spentPose, spentWay, type Spent } from './film/spent'
 import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
 
 export const ACTING = ['plain', 'confident', 'nervous', 'shocked', 'angry', 'scared', 'proud', 'exhausted'] as const
@@ -34,6 +40,20 @@ const GAIT: Record<Acting, { stiff: number; damp: number; stride: number; hop: n
 const DART = { fall: 9000 }
 // A rear gets to its place fast, so the lean is held there.
 const REAR = { settle: 0.36 }
+// The film's lift to the hand over place. One that would end the leaving half further than `near` px from the place is drawn in to it over that half; a nearer one is left as it is.
+export const LIFT = { near: 15 }
+interface Pull { x: number; y: number; vx: number; vy: number; n: number; of: number }
+const glide = (p: { x: number; y: number; vx: number; vy: number }, tx: number, ty: number, f: { stiff: number; damp: number; top: number }): void => {
+  p.vx += (f.stiff * (tx - p.x) - f.damp * p.vx) * dt
+  p.vy += (f.stiff * (ty - p.y) - f.damp * p.vy) * dt
+  const speed = Math.hypot(p.vx, p.vy)
+  if (speed > f.top) {
+    p.vx *= f.top / speed
+    p.vy *= f.top / speed
+  }
+  p.x += p.vx * dt
+  p.y += p.vy * dt
+}
 // The frame of a hit: the body is short and bent away from the blow at once, with no spring to build it, and stands a body's width along the blow, clear of the flash.
 const HIT = { squash: 0.58, bend: 0.5, shove: 60, lift: 0.7, hold: 0.07, back: 0.1 }
 // The live site's hand: how the body follows a visitor's mouse, whatever it is acting. A 600 px move is 90% done in 100 ms, goes 2.6% past and is at rest in 271 ms. The film keeps each gait's own numbers.
@@ -77,7 +97,8 @@ export const GLASS = { long: 1.06 }
 // What a page may ask of the body directly: the lengths a press may set.
 export const PRESS = { short: 0.58, long: 1.3 }
 const softLean = (v: number): number => (v >= 0 ? soft(v, LIMIT.right) : -soft(-v, LIMIT.left))
-const GULP = { every: stepHz, steps: Math.round(0.6 * stepHz) }
+// A swallow shows only from its start, the first `start` steps of its 0.6 s: an arrow that turns nervous later than that waits for the next one. When the acting leaves nervous during one, the lump goes on down the body and its size goes to nothing over `ebb` steps, four frames of the film wherever in a frame it began.
+const GULP = { every: stepHz, steps: Math.round(0.6 * stepHz), start: Math.round(stepHz / 60), ebb: Math.round((4.25 * stepHz) / 60) }
 export const STRIPS = 15
 // Where a bolt strikes when nobody says where: the middle of the arrow's head, in the outline's units.
 export const STRIKE = { x: 4.3, y: 9.4, reach: 2.1 }
@@ -117,6 +138,8 @@ export interface CursorPose {
   feel: Feel
   // A gulp on its way from tip to tail, 0 to 1, or -1 for none.
   gulp: number
+  // The size of the gulp's lump, 1 to 0, given only while a swallow that lost its nervous arrow dies away.
+  gulpSize?: number
   // Every kind of damage with the share of its life that has passed and its place in the outline's units.
   wounds: Wound[]
   // The loose strips of a shredded body: page pixels from each strip's own place, y up the page.
@@ -128,11 +151,20 @@ export interface CursorPose {
   shed: number
   // Under a visitor's hand in a page turn: it lies on its page and goes over with it. Absent: it stands in the room while the page turns.
   rides?: boolean
+  // Standing in the room over a page that is coming in: the room's lights are brought round to it.
+  over?: boolean
+  // In the film's fight alone: what the hits have left on it, and the gold it carries.
+  pain?: Pain
+  // In the film alone, on the pinball's result screen: how it lies, pants and gets up.
+  spent?: Spent
 }
 
 export interface Place { x: number; y: number; z: number }
 
 interface State {
+  film?: Marks
+  spent?: [number, number, number?, number?]
+  trudge?: number
   x: number
   y: number
   z: number
@@ -160,6 +192,8 @@ interface State {
   dir: number
   feel: Feel
   gulp: number
+  dry?: number
+  ebb?: number
   strips: LooseStrip[] | null
   seed: number
   shreds: number
@@ -170,13 +204,15 @@ interface State {
   shed: number
   // What holds the arms asks for this much more lean, in radians.
   heave?: number
+  hauled?: { k: number; ux: number; uy: number }
+  hauling?: boolean
   shedHands: [Place, Place] | null
   arms: boolean
   hands: [Place, Place] | null
   onPage: boolean
   inBall: boolean
   face: Face | null
-  air: { x: number; y: number; led?: boolean } | null
+  air: { x: number; y: number; led?: boolean; pull?: Pull } | null
   ground: number
   aloft: boolean
   taken: string | null
@@ -188,6 +224,7 @@ interface State {
   aimed: number | null
   // What the page asks of the body over its springs: an angle struck and held, a length pressed and held, a reaction held at its phase, a swing that dies away.
   struck: { turn: number; left: number } | null
+  shy?: Shy
   pressed: { squash: number; left: number } | null
   // Laid flat on the ground: its size as drawn, the spring that takes it back, and what holds it there.
   size?: number
@@ -305,6 +342,13 @@ export class CursorBody {
     this.s.strips = null
   }
 
+  // In the film alone: a burst at that place of the page beside him. He flinches away from it where he stands.
+  shy(x: number, y: number): void {
+    const s = this.s
+    const far = Math.hypot(s.x - x, s.y - y)
+    if (far >= 1 && filmFrameNow() !== null && s.taken === null && !s.air && !s.inBall) s.shy = { ux: (s.x - x) / far, uy: (s.y - y) / far, n: 0 }
+  }
+
   knock(vx: number, vy: number, vz = 0): void {
     const s = this.s
     if (this.hand) s.thrown = dt
@@ -406,6 +450,23 @@ export class CursorBody {
     s.squashV = 0
   }
 
+  // The film's fight alone, told each step the second of the scene: the hits, what they leave and how it feels are functions of that second.
+  direct(time: number): void {
+    const s = this.s
+    s.film = directed(time)
+  }
+
+  // The film's result screen of the pinball alone, told each step: the seconds since the ball let it out and the seconds until it presses. `out`: seconds before the press at which the view begins to go back. `card`: seconds after that at which the page's card begins to show, its own where not given.
+  spent(since: number, until: number, out?: number, card?: number): void {
+    this.s.spent = [since, until, out, card]
+  }
+
+  // The film's way from the port to the button, told each step: the share of its time gone. Gives back the share of the way done by then.
+  trudge(k: number): number {
+    this.s.trudge = k
+    return spentWay(k)
+  }
+
   // Laid flat on the ground for `seconds`: the outline is drawn `scale` times its size in both directions and lies on the ground with no height under it. Then it springs back, once past its size.
   spread(scale: number, seconds: number): void {
     const s = this.s
@@ -422,6 +483,11 @@ export class CursorBody {
   // A swing of the arrow's angle, `amount` radians to each side at first, `hz` swings a second, that dies away to nothing over `seconds`.
   wobble(amount: number, hz: number, seconds: number): void {
     this.s.sway = { amount, hz, whole: Math.max(dt, seconds), t: 0 }
+  }
+
+  // No swallow begins in the next `seconds`: one that would be cut off part way down is not started. A swallow under way runs to its end, and the body's dip at the start of a swallow is kept.
+  dry(seconds: number): void {
+    if (seconds > 0) this.s.dry = Math.max(this.s.dry ?? 0, seconds)
   }
 
   aim(turn: number | null): void {
@@ -444,14 +510,20 @@ export class CursorBody {
     this.s.ground = z
   }
 
-  // Under a visitor's hand the arrow is not carried anywhere: it lies where it stood, and where the hand had it the hand keeps it through the turn.
-  lift(x: number = HANDOFF.x, y: number = HANDOFF.y): void {
+  // Under a visitor's hand the arrow is not carried anywhere: it lies where it stood, where the hand had it the hand keeps it through the turn, and a hand back under way runs on to the hand.
+  // `steps` is the length of the leaving half, given in the film: the lift as it is runs ahead that far, and where it would not arrive it is kept beside the arrow and the arrow is drawn in from it.
+  lift(x: number = HANDOFF.x, y: number = HANDOFF.y, steps?: number): void {
     const s = this.s
     if (!this.hand) {
       s.air = { x, y }
+      if (steps !== undefined) {
+        const ahead = { x: s.x, y: s.y, vx: s.vx, vy: s.vy }
+        for (let i = 0; i < steps; i++) glide(ahead, x, y, GAIT[s.acting])
+        if (Math.hypot(ahead.x - x, ahead.y - y) > LIFT.near) s.air.pull = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, n: 0, of: steps }
+      }
       return
     }
-    s.air = { x: s.x, y: s.y, led: s.taken === null && !s.inBall && s.onPage && s.handback >= 1 }
+    s.air = { x: s.x, y: s.y, led: s.taken === null && !s.inBall && s.onPage }
     if (!s.air.led) {
       s.vx = 0
       s.vy = 0
@@ -491,6 +563,12 @@ export class CursorBody {
       tx = led ? target.x : s.air.x
       ty = led ? target.y : s.air.y
       tz = HANDOFF.z
+      if (led && s.handback < 1) {
+        s.handback = Math.min(1, s.handback + dt / (s.from.over ?? HANDBACK))
+        const u = s.handback * s.handback * (3 - 2 * s.handback)
+        tx = s.from.x + (target.x - s.from.x) * u
+        ty = s.from.y + (target.y - s.from.y) * u
+      }
     } else if (s.taken !== null) {
       tx = s.drive ? s.drive.x : s.x
       ty = s.drive ? s.drive.y : s.y
@@ -528,6 +606,15 @@ export class CursorBody {
         s.vy *= HAND.top / speed
       }
       if (u >= 1) s.shove = null
+    } else if (s.air?.pull) {
+      s.shove = null
+      const p = s.air.pull
+      glide(p, tx, ty, gait)
+      p.n = Math.min(p.of, p.n + 1)
+      const u = p.n / p.of
+      const k = u * u * (3 - 2 * u)
+      s.vx = (p.x + (tx - p.x) * k - s.x) / dt
+      s.vy = (p.y + (ty - p.y) * k - s.y) / dt
     } else {
       s.shove = null
       const follow = this.hand && (!s.air || s.air.led === true) && s.taken === null && !s.inBall ? HAND : gait
@@ -595,10 +682,29 @@ export class CursorBody {
       }
     }
     for (const key of FEEL_KEYS) s.feel[key] += (FEEL[s.acting][key] - s.feel[key]) * Math.min(1, (dt * 3) / FEEL_EASE[key])
+    if (s.shy && (s.shy.n += dt * config.film.fps) >= SHY_STEPS) s.shy = undefined
     const pose = s.reaction ? reactionPose(s.reaction, 1 - s.reactionLeft / REACTION_SECONDS[s.reaction], s.dir) : null
     const dragging = s.acting === 'exhausted' && !s.air && s.taken === null && !s.inBall && now > 30
     if (dragging) s.drag += (now * dt) / DRAG.stride
     const rising = Math.max(0, Math.min(0.22, (s.z - floor) / 160))
+    const tugged = CINE.on && filmFrameNow() !== null && (s.arms || s.taken === 'shredder')
+    const hauling = tugged && pose !== null && (s.reaction === 'rear' || s.reaction === 'cower' || s.reaction === 'recoil')
+    const pressed = hauling && pose.stretch < 0
+    if (hauling) Object.assign(pose, tuggedPose(pose, s.feel.stretch))
+    if (hauling) s.hauling = true
+    else delete s.hauling
+    if (tugged || s.hauled) {
+      const h = s.hauled ?? { k: 0, ux: 0, uy: -1 }
+      if (s.arms && s.hands) {
+        const hx = (s.hands[0].x + s.hands[1].x) / 2 - s.x
+        const hy = (s.hands[0].y + s.hands[1].y) / 2 - s.y
+        const far = Math.hypot(hx, hy)
+        if (far > 1) { h.ux = -hx / far; h.uy = -hy / far }
+      }
+      h.k += ((pressed ? 1 : 0) - h.k) * Math.min(1, dt * TUGGED.ease)
+      if (tugged || h.k > 0.001) s.hauled = h
+      else delete s.hauled
+    }
     let stretch = s.feel.stretch + (pose ? pose.stretch : 0) + Math.min(MOVE.long, now / MOVE.per) + rising + s.feel.bounce * Math.sin((s.ticks / stepHz) * 3 * Math.PI)
     if (dragging) stretch += DRAG.pulse * Math.sin(s.drag * 2 * Math.PI)
     const ax = Math.max(-1, Math.min(1, (s.vx - ax0) / dt / 90000))
@@ -682,8 +788,19 @@ export class CursorBody {
     s.bendV += (SPRING.bend.k * (s.feel.bend + (pose ? pose.bend : 0) - ax * 0.9 - ay * 0.35 - s.bend) - SPRING.bend.c * s.bendV) * dt
     s.bend = Math.max(-1, Math.min(1, s.bend + s.bendV * dt))
     const beat = s.ticks % GULP.every
-    s.gulp = s.acting === 'nervous' && beat < GULP.steps ? beat / GULP.steps : -1
-    if (s.gulp === 0) s.squashV -= 1.6
+    const nervous = s.acting === 'nervous'
+    if (beat === 0) {
+      delete s.ebb
+      if (nervous) s.squashV -= 1.6
+    }
+    const parched = s.dry !== undefined
+    if (s.dry !== undefined) {
+      if (s.dry > dt) s.dry -= dt
+      else delete s.dry
+    }
+    const begun = beat === 0 ? nervous && !parched : beat < GULP.steps && (s.gulp >= 0 || (beat < GULP.start && nervous && !parched && s.ebb === undefined))
+    if (begun && (!nervous || s.ebb !== undefined)) s.ebb = (s.ebb ?? 0) + 1
+    s.gulp = begun && (s.ebb ?? 0) < GULP.ebb ? beat / GULP.steps : -1
     if (s.reaction !== null) {
       if (s.held > dt / 2) s.held -= dt
       else {
@@ -726,15 +843,21 @@ export class CursorBody {
     const shed = s.shed > 0 && s.shedHands !== null
     const arms = s.arms || shed
     const hands = s.arms ? s.hands : s.shedHands
-    return {
+    const p: CursorPose = {
       ...(this.hand && s.air ? { rides: true } : {}), x: s.x, y: s.y, z: s.z, squash: softSquash(s.squash), lean: softLean(s.lean), spin: this.hand && s.drawn !== undefined ? s.drawn - softLean(s.lean) : s.spin + s.swing, acting: s.acting, reaction: s.reaction,
       reactionAt: s.reaction ? 1 - s.reactionLeft / REACTION_SECONDS[s.reaction] : 0,
       damage: s.damage.map((d) => d.kind), healing, arms: arms && hands !== null, hands: arms && hands ? [{ ...hands[0] }, { ...hands[1] }] : null, onPage: s.onPage, inBall: s.inBall, face: s.inBall && s.face ? { ...s.face } : null, centred: s.inBall && s.centred, taken: s.taken !== null, scale: s.size ?? 1,
-      bend: s.bend, feel: { ...s.feel }, gulp: s.gulp,
+      bend: s.bend, feel: { ...s.feel }, gulp: s.gulp, ...(s.gulp >= 0 && s.ebb !== undefined ? { gulpSize: 1 - s.ebb / GULP.ebb } : {}),
+      ...(filmFrameNow() !== null && s.hauled ? { x: s.x + s.hauled.ux * TUGGED.back * s.hauled.k, y: s.y + s.hauled.uy * TUGGED.back * s.hauled.k, z: s.z + TUGGED.lift * s.hauled.k } : {}),
+      ...(filmFrameNow() !== null && s.hauling ? { squash: Math.max(softSquash(s.squash), TUGGED.least) } : {}),
+      ...(CINE.on && filmFrameNow() !== null && (s.arms || s.taken === 'shredder') ? { feel: { ...s.feel, pale: 0 } } : {}),
       wounds: s.damage.map((d) => ({ kind: d.kind, at: Math.min(1, Math.max(0, 1 - d.left / Math.max(d.whole, dt))), x: d.x, y: d.y })),
       strips: s.strips ? s.strips.map(emerged) : null,
       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
     }
+    const f = s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
+    const q = s.shy && filmFrameNow() !== null ? shiedPose(f, s.shy) : f
+    return s.spent && filmFrameNow() !== null ? spentPose(q, s.spent[0], s.spent[1], s.spent[2], s.trudge, s.spent[3]) : q
   }
 
   save(): unknown {
@@ -980,7 +1103,7 @@ export function blendPose(a: CursorPose, b: CursorPose, t: number): CursorPose {
   const face = a.face && b.face ? { x: mix(a.face.x, b.face.x), y: mix(a.face.y, b.face.y), z: mix(a.face.z, b.face.z), back: mix(a.face.back, b.face.back) } : b.face ?? null
   return {
     ...b, face, x: mix(a.x, b.x), y: mix(a.y, b.y), z: mix(a.z, b.z), squash: mix(a.squash, b.squash), lean: mix(a.lean, b.lean), spin: mix(a.spin, b.spin), healing: mix(a.healing, b.healing), hands,
-    bend: mix(a.bend, b.bend), feel, gulp: a.gulp >= 0 && b.gulp >= a.gulp ? mix(a.gulp, b.gulp) : b.gulp, wounds, strips,
+    bend: mix(a.bend, b.bend), feel, gulp: a.gulp >= 0 && b.gulp >= a.gulp ? mix(a.gulp, b.gulp) : b.gulp, ...(b.gulp >= 0 && (a.gulpSize ?? b.gulpSize) !== undefined ? { gulpSize: mix(a.gulpSize ?? 1, b.gulpSize ?? 1) } : {}), wounds, strips,
     sprout: mix(a.sprout, b.sprout), strain: mix(a.strain, b.strain), grip: [mix(a.grip[0], b.grip[0]), mix(a.grip[1], b.grip[1])], shed: b.shed >= a.shed ? mix(a.shed, b.shed) : b.shed
   }
 }

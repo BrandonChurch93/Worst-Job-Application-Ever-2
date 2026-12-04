@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 import { at, readJson } from './paths.mjs'
-import { drawStill, ensureBuild, openSession, stillFrom } from './capture.mjs'
+import { drawStill, ensureBuild, openSession, renderJob, stillFrom } from './capture.mjs'
 import { launch } from './browser.mjs'
 import { serve } from './serve.mjs'
 import { controlBoxes, controlWindows, cut, grid, single, windowRound } from './pack-build.mjs'
@@ -29,7 +29,7 @@ export const VISITOR = { hz: 60, speed: 1500, reactSteps: 11, typeEvery: 8, whee
 // Where the turrets fire: from the gag `from` of the page `page` until the gag `until`, the visitor walks to the key nearest the middle of the key block,
 // far from both turrets, and stands still there, hands off, until the site tells of one hit named `hit` far from both muzzles. `mostSteps` ends the wait if no such bolt ever lands.
 // With no key block given it stands where it is and any hit of that name ends the wait.
-export const STANDS = { page: 'step1', from: 'step1.firstName', until: 'step1.lastName', hit: 'bolt-hit-cursor', mostSteps: 900 }
+export const STANDS = { page: 'step1', from: 'step1.firstName', until: 'step1.email', hit: 'bolt-hit-cursor', mostSteps: 900 }
 // The key block of step 1 and its two turrets, as the page's own files set them (src/pages/step1/keyboard.ts and turrets.ts): the top of the deck,
 // the width of each end where a turret stands, the gap above the keys, what the deck is taller than its keys by and the length of a barrel.
 // `share` is the part of the key block's width a hit must be from the nearer muzzle for its bolt to be seen in flight. A stepped test holds these against the page.
@@ -227,11 +227,14 @@ export function makeVisitor(k, o = VISITOR, block = null) {
 }
 
 // One event of the visitor, given to the browser as a real pointer, wheel or key event.
-async function send(page, act) {
+// `px` is the device pixels to a pixel of the session. MEASURED 2026-11-29 on round 27: with 2 device pixels to a pixel the browser hands the
+// page half of a wheel's delta (at the visit's first wheel the page's scroll was 14.5 where the run file has 28.9), so the second visit left the
+// first at once. The wheel is given `px` times as large, the page then gets the delta of the first visit, and every step is still held against the run file.
+async function send(page, act, px = 1) {
   if (act.move) await page.mouse.move(act.move[0], act.move[1])
   else if (act.down) await page.mouse.down({ button: act.down })
   else if (act.up) await page.mouse.up({ button: act.up })
-  else if (act.wheel) await page.mouse.wheel(0, act.wheel)
+  else if (act.wheel) await page.mouse.wheel(0, act.wheel * px)
   else if (act.press) await page.keyboard.press(act.press)
   else if (act.keyDown) await page.keyboard.down(act.keyDown)
   else if (act.keyUp) await page.keyboard.up(act.keyUp)
@@ -383,7 +386,7 @@ export async function replay(cfg, run, steps, { plan = steps, cache = null, log 
     for (let i = 0; i <= last; i++) {
       const row = run.rows[i]
       if (Math.abs(t.time - row[COL.time]) > 0.0006 || t.page !== row[COL.page] || r1(t.hero.x) !== row[COL.heroX] || r1(t.hero.y) !== row[COL.heroY] || r1(t.scroll) !== row[COL.scroll]) {
-        throw new Error(`pack: the second visit differs from the first at step ${i}: ${t.page} at ${t.time.toFixed(3)} s, the arrow at ${r1(t.hero.x)}, ${r1(t.hero.y)}; the run file has ${row[COL.page]} at ${row[COL.time]} s, ${row[COL.heroX]}, ${row[COL.heroY]}`)
+        throw new Error(`pack: the second visit differs from the first at step ${i}: ${t.page} at ${t.time.toFixed(3)} s, the arrow at ${r1(t.hero.x)}, ${r1(t.hero.y)}; the run file has ${row[COL.page]} at ${row[COL.time]} s, ${row[COL.heroX]}, ${row[COL.heroY]}; the page's scroll is ${r1(t.scroll)}, the run file has ${row[COL.scroll]}; drawn at ${px} device pixels to a pixel`)
       }
       if (want.has(i)) {
         const shot = await session.page.evaluate(() => window.liveRun.state().png)
@@ -393,7 +396,7 @@ export async function replay(cfg, run, steps, { plan = steps, cache = null, log 
         if (++drawn % 12 === 0) log(`pictures of the run${px > 1 ? ` at ${px} px to a px` : ''}: ${drawn} of ${want.size}`)
       }
       if (i === last) break
-      for (const a of run.acts[i] || []) await send(session.page, a)
+      for (const a of run.acts[i] || []) await send(session.page, a, px)
       t = await tell(session.page, 1 / VISITOR.hz)
     }
   } finally {
@@ -454,6 +457,40 @@ export const HANDS = ['flippers', 'drop', 'flip', 'flip-close', 'save']
 export const PORTS = ['flippers', 'drop']
 // The moments of the arrow taken and given back: a group of their own when the sheets go out as more than one set.
 export const ARROW = ['type', 'taken', 'given-back']
+// The machine page's scripted scene (change note 002 item 8), on one sheet of whole frames at its own events in order. A name the scene's manifest holds is that event,
+// `strike` is the scene's first strike of the grade `grade`, any other name is the gag `gag` + name as the visit reaches it, and `back` is the step at which the arrow is the visitor's again.
+// The launch is shown at the plunger's strike and the firehouse at the scoop's kick, the hit itself in each (ruled at 07:30Z on 28 November), not at the gags that begin round them.
+// A frame of the film is drawn by the site's film path at `tier`, as the page's video was: in the visit's own picture the page stands on the film's first frame while the film plays.
+export const SCENE = { moment: 'scene', data: 'src/pages/step3/video/manifest.json', tier: 'draft', grade: 3, gag: 'pinball.', strike: 'strike', back: 'hand-back', shows: ['tube-run', 'plunger', 'coffee', 'strike', 'replyAll', 'scoop-kick', 'flipper-save', 'drain', 'hand-back'] }
+export const sceneOf = () => readJson(at(SCENE.data))
+// The scene's events as the visit has them, from `film`, the step at which the film takes the page: the step of each in the visit and its frame of the film, counted from the film's first.
+// A frame of the film gathers light from its first step for the open part of its shutter: an event's frame is the one whose open shutter holds it, and the next one where it falls
+// in the closed part, so that the frame shows the event and not the moment before it. A gag's frame is the frame of the step at which the visit reaches it.
+// The hand back is a step of the visit and no frame of the film: the first step after the film's last frame at which the arrow has moved. They come out in the order the visit has them.
+export function sceneMarks(cfg, run, scene, film) {
+  const rows = run.rows
+  const last = rows.length - 1
+  const per = VISITOR.hz / scene.fps
+  const stride = scene.stepHz / scene.fps
+  const open = (cfg.film.shutterDegrees / 360) * stride
+  const frameOf = (at) => Math.floor(at / stride) + (at % stride < open ? 0 : 1)
+  const end = film + scene.frames * per
+  const out = []
+  for (const name of SCENE.shows) {
+    if (name === SCENE.back) {
+      const still = (i) => rows[i][COL.heroX] === rows[i - 1][COL.heroX] && rows[i][COL.heroY] === rows[i - 1][COL.heroY]
+      let step = end
+      while (step < last && rows[step][COL.page] === rows[film][COL.page] && still(step)) step += 1
+      out.push({ name, label: 'the arrow is the visitor\'s again', step, frame: null })
+      continue
+    }
+    const e = scene.events.find((x) => (name === SCENE.strike ? x.name.startsWith(`${SCENE.strike}:`) && x.name.endsWith(`:${SCENE.grade}`) : x.name === name))
+    const g = e ? null : (run.gags || []).find((x) => x.gag === SCENE.gag + name && x.step >= film && x.step < end)
+    const frame = e ? frameOf(e.at) : g ? Math.floor((g.step - film) / per) : null
+    if (frame !== null && frame < scene.frames) out.push({ name, label: e ? e.name : g.gag, step: film + frame * per, frame })
+  }
+  return out.filter((x) => x.step <= last).sort((x, y) => x.step - y.step)
+}
 // The blow of the visitor's bat once more, close: every step from `before` steps before the blow to `after` steps after it, in a fixed window at its real size
 // round where the ball is in the `round` steps before and after the blow.
 export const CLOSE = { before: 5, after: 6, round: 2 }
@@ -771,7 +808,7 @@ export function momentsOf(cfg, run) {
   const stroke = (within.length ? within : strokes).reduce((best, x) => (!best || x.held > best.held ? x : best), null)
   const blow = stroke ? stroke.step : null
 
-  // A key of the page's keyboard pressed by the arrow: the first press of the mouse button inside the key block of step 1 once the page asks for the first name, and its release.
+  // A key of the page's keyboard pressed by the arrow: the first press of the mouse button inside the key block of step 1 once the page asks for the name, and its release.
   let type = null
   if (s1) {
     const block = keyBlock(cfg)
@@ -789,7 +826,7 @@ export function momentsOf(cfg, run) {
       presses.push({ press: i, release: up })
     }
     // The press that is shown: the first whose frames begin once the turrets fire no more and nothing of theirs is left. They stop at the hit on the arrow that overheats them
-    // (live.step1.hitsBeforeTurretsOverheat) or when the page goes on to the last name (STANDS.until), whichever comes first; KEYS.spent steps later no bolt is in the air. With no such press, the first.
+    // (live.step1.hitsBeforeTurretsOverheat) or when the Name is done and the page goes on to the Email field (STANDS.until), whichever comes first; KEYS.spent steps later no bolt is in the air. With no such press, the first.
     const shots = bolts(run.hits || [])
     const hot = shots[cfg.live.step1.hitsBeforeTurretsOverheat - 1] || null
     const on = run.gags.find((g) => g.gag === STANDS.until && g.step >= s1.first && g.step <= s1.last) || null
@@ -804,8 +841,7 @@ export function momentsOf(cfg, run) {
     const end = Math.min(s1.last + 1, next ? next.step : Infinity, slab ? slab.step : Infinity)
     const seated = email && last ? presses.find((x) => x.press - KEYS.before >= Math.max(email.step + KEYS.home, last.step + KEYS.spent) && x.release + KEYS.after < end) || null : null
     const shown = seated || clear || presses[0] || null
-    const named = run.gags.find((g) => g.gag === STANDS.until && inS1(g)) || null
-    const field = !shown ? null : email && shown.press >= email.step ? 'email' : named && shown.press >= named.step ? 'last' : 'first'
+    const field = !shown ? null : email && shown.press >= email.step ? 'email' : 'first'
     if (shown) type = { ...shown, nth: presses.indexOf(shown) + 1, of: presses.length, clear: Boolean(seated || clear), spent: last ? last.step : null, why: last ? last.why : null, field, seated: seated ? email.step : null, key: seated ? keyAt(cfg, rows[seated.press][COL.pointerX], rows[seated.press][COL.pointerY] + rows[seated.press][COL.scroll]) : null }
   }
   return { ...run, pages, turns, moments: { walk, hit, struck: struck ? struck.name : null, taken, back, released, thrown, flippers, leaves, left, flip, met: blow, stroke, strokes, blows, save, saves, gate, unsaved, type, turn: turns[0] || null, falls: fallsOf(cfg, rows, s3), reveal: revealOf(cfg, rows, s3) } }
@@ -989,6 +1025,23 @@ export function tierSheet(cfg, run) {
   return { kind: 'site-run-sheet', moment: 'tiers', page: part ? part.unit : run.rows[falls[0].first][COL.page], steps, every: step, each, opens: reveal ? open : null, heading }
 }
 
+// The step at which the machine page's film takes the page (change note 002 item 8), or null where the visitor plays the machine: the first step after the push into the port
+// at which the control is no longer the flippers', on the same page, in a visit in which no ball leaves the port.
+export function filmStep(run) {
+  const rows = run.rows
+  const m = run.moments || {}
+  const have = (v) => v !== null && v !== undefined
+  if (!have(m.flippers) || have(m.leaves)) return null
+  for (let i = m.flippers + 1; i < rows.length && rows[i][COL.page] === rows[m.flippers][COL.page]; i++) if (!rows[i][COL.control]) return i
+  return null
+}
+// The frames of the film for a sheet's steps: the film's frame of each step that lies inside the film, null for a step of the visit outside it.
+export function filmFramesOf(steps, film, scene) {
+  const per = VISITOR.hz / scene.fps
+  const end = film + scene.frames * per
+  return steps.map((i) => (i >= film && i < end ? Math.floor((i - film) / per) : null))
+}
+
 // R5: the six pages on one sheet, the two screens, and one sheet across each page's part of the visitor's run.
 function wholeGroups(cfg, unit, facts) {
   const run = needRun(facts, 'R5')
@@ -1004,6 +1057,21 @@ function wholeGroups(cfg, unit, facts) {
     const steps = spreadSteps(first, last, count)
     return { kind: 'site-run-sheet', page: p.unit, steps, heading: `One visitor's visit in order, sheet ${i + 1} of ${parts.length}, ${pageWords(cfg, p.unit)}: ${span(steps)}` }
   })
+  // Where the machine page plays its scripted scene as a film, the visit's own picture holds the film's first frame for as long as the film plays:
+  // the sheet of that page takes the film's frame at each of its steps inside the film, so that it shows what the visitor sees there (the round 27 pack showed nine like tiles).
+  const film = filmStep(run)
+  const filmPart = film === null ? null : parts.find((p) => film >= p.first && film <= p.last)
+  const filmSheet = filmPart ? sheets.find((x) => x.page === filmPart.unit) : null
+  if (filmSheet) {
+    const scene = sceneOf()
+    const frames = filmFramesOf(filmSheet.steps, film, scene)
+    const shown = frames.map((x, k) => (x === null ? 0 : k + 1)).filter(Boolean)
+    if (shown.length) {
+      filmSheet.film = frames
+      filmSheet.scene = { unit: scene.unit, tier: SCENE.tier, from: scene.from.frame, fps: scene.fps }
+      filmSheet.heading += `. Frames ${shown[0]} to ${shown[shown.length - 1]} are frames of the film the page plays there, each at its time in the visit`
+    }
+  }
   const tiers = tierSheet(cfg, run)
   if (tiers) sheets.splice(sheets.findIndex((x) => x.page === tiers.page) + 1, 0, tiers)
   return [
@@ -1013,22 +1081,19 @@ function wholeGroups(cfg, unit, facts) {
 }
 
 // The page turn in steps, as the stage plays it (src/stage/stage.ts, src/stage/turn.ts), counted from the first step of the new page, when it stands on its edge:
-// `seat` the page meets the stage, `flat` its last knock is over and the slab lies flat, `quiet` the loose things on it have stopped shivering.
+// `seat` the page meets the stage, `flat` the slab lies flat for good, which is the step of the seat, `quiet` the loose things on it have stopped shivering.
 // `lead` steps of the old page lying flat come first, `still` frames after `quiet` come last. A stepped test holds the first three against the stage's own numbers.
-export const TURNS = { seat: 18, flat: 27, quiet: 31, lead: 2, still: 4 }
+export const TURNS = { seat: 18, flat: 18, quiet: 31, lead: 2, still: 4 }
 // The key press: its run starts `before` frames before the press and ends `after` frames after the release. `mark` stands under a frame in which the visitor holds the mouse button.
 // `rest`: after it lets a key go the visitor stays where it is, hands still, for this many steps before it walks on. `spent`: a bolt of a turret (1500 px a second, TURRET.boltSpeed
 // in src/pages/step1/turrets.ts) crosses the whole 1920 px page in fewer steps than this, so this long after the turrets' last shot none is in the air.
 // `home`: when the page goes on to the Email field its keys fly home and seat, in 0.515 s at the most (FLIGHT in src/pages/step1/index.ts: crouch 0.035 + ripple 0.17 + jitter 0.02 + seconds 0.2 + seat 0.09),
 // 31 steps; a step more, and every key is in its seat. `field`, `until`, `slab`: the page's names for the Email field, the resume after it, and a red slab's drop.
 export const KEYS = { before: 3, after: 8, mark: 'down', rest: 6, spent: 78, home: 32, field: 'step1.email', until: 'step1.resume', slab: 'slab-drop' }
-// The arrow on the Email field (src/pages/step1/index.ts: going on to it the page makes the arrow angry; kit/02-SUBJECT.md, "Angry: the tip glows red and it vents steam").
-export const ANGRY_WORDS = 'On this field the arrow is angry by the page\'s design: its tip glows red and it vents steam'
 // What the page does to its keys on each field, by its design (kit/02-SUBJECT.md, "Field by field").
 export const FIELD_WORDS = {
   email: 'By the page\'s design the keys stay in their seats on the Email field: a pressed key sinks, and comes back up when it is let go',
-  last: 'This press lies on the last name, where by the page\'s design the keys change places after every letter: the keys that fly in these frames do so by that design',
-  first: 'This press lies on the first name, where by the page\'s design the turrets fire at the arrow'
+  first: 'This press lies on the Name field, where by the page\'s design the turrets fire at the arrow'
 }
 export const KEY_WORDS = `Under a frame, "${KEYS.mark}": the visitor holds the mouse button in it.`
 // The mark under frame i: picture i is the site before the visitor's events of step i, so it shows the button as row i - 1 holds it.
@@ -1280,9 +1345,9 @@ export function motionPlan(cfg, run) {
     // Which press it is, in true words, and a hit on the arrow inside the run, so that what it does to the page is not read as a press.
     const hit = (run.hits || []).find((h) => HITS.includes(h.name) && h.step >= steps[0] && h.step <= steps[steps.length - 1])
     const nth = cfg.live.step1.hitsBeforeTurretsOverheat
-    const stopped = m.type.why === 'hot' ? `bolt ${nth} hit the arrow at ${timeOf(m.type.spent)} and the turrets fire no more after it` : `the page went on to the last name at ${timeOf(m.type.spent)} and its turrets fire no more from then`
+    const stopped = m.type.why === 'hot' ? `bolt ${nth} hit the arrow at ${timeOf(m.type.spent)} and the turrets fire no more after it` : `the Name was done and the page went on to the Email field at ${timeOf(m.type.spent)} and its turrets fire no more from then`
     const which = m.type.seated !== null && m.type.seated !== undefined
-      ? `Press ${m.type.nth} of the visitor's ${m.type.of} on the keyboard${m.type.key ? `, on the key ${m.type.key} (the arrow's tip lies on its letter)` : ''}, the first on the Email field after its keys have come home: the page went on to that field at ${timeOf(m.type.seated)} and these frames begin ${((from - m.type.seated) / VISITOR.hz).toFixed(2)} s later; the turrets went down before the last name and no bolt lands in these frames. ${FIELD_WORDS.email}. ${ANGRY_WORDS}`
+      ? `Press ${m.type.nth} of the visitor's ${m.type.of} on the keyboard${m.type.key ? `, on the key ${m.type.key} (the arrow's tip lies on its letter)` : ''}, the first on the Email field after its keys have come home: the page went on to that field at ${timeOf(m.type.seated)} and these frames begin ${((from - m.type.seated) / VISITOR.hz).toFixed(2)} s later; the turrets went down when the Name was done and no bolt lands in these frames. ${FIELD_WORDS.email}`
       : m.type.clear
       ? `Press ${m.type.nth} of the visitor's ${m.type.of} on the keyboard, the first whose frames begin after the turrets have stopped: ${stopped}; these frames begin ${((from - m.type.spent) / VISITOR.hz).toFixed(2)} s later, so no bolt lands in them`
       : `The first press of the visitor's on the keyboard; the turrets may fire in these frames`
@@ -1339,7 +1404,12 @@ export function motionPlan(cfg, run) {
       ? `In this run the arrow lies still to ${timeOf(m.back - 1)}, it moves from ${timeOf(t.first)} to ${timeOf(t.stand - 1)}, stands still from ${timeOf(t.stand)} to ${timeOf(t.handed - 1)} and moves again from ${timeOf(t.handed)}${comes}`
       : `In this run the arrow lies still to ${timeOf(m.back - 1)} and moves from ${timeOf(m.back)}${comes}`}. ${GIVES_WORDS}`
   }
-  if (have(m.flippers)) {
+  // Where the machine page plays its scene as a film (change note 002 item 8) the visitor gets no flipper: the site says the control is the flippers' only for the push into the port
+  // and takes it back on the same page before a ball has left the port. The arrow stays sealed, the rows hold no ball and no camera: no sheet is made, and the plan says so.
+  const film = filmStep(run)
+  const filmed = film !== null
+  if (filmed) leftOut.push('flippers: the machine page plays its scripted scene as a film, the visitor gets no flipper and the ball never leaves the port in the rows, so no sheet stands under that heading')
+  if (have(m.flippers) && !filmed) {
     // One run from the seal until the ball is out of the port, where two sheets hold it. Where the ball lies longer in the port than that,
     // the moment is two runs of one sheet each: the seal, and the ball leaving the port.
     const out = !have(m.left) ? null : m.left + PORT.tail
@@ -1442,14 +1512,24 @@ export function motionPlan(cfg, run) {
       items.push(item)
     }
   }
+  if (filmed) {
+    // The scripted scene of the machine page, whole frames at its own events in order: the film's frames, and the visit's own picture at the hand back.
+    const scene = sceneOf()
+    const marks = sceneMarks(cfg, run, scene, film)
+    const steps = marks.map((x) => x.step)
+    const films = marks.filter((x) => x.frame !== null).length
+    const heading = `The machine page plays its scripted scene as a film, ${timeOf(film)} to ${timeOf(film + (scene.frames * VISITOR.hz) / scene.fps)} of the visit: whole frames at the scene's own events in order, not consecutive, at ${whole}% of the page's size. Under a frame: its time in the visit and its event. Frames 1 to ${films} are frames of the film the page plays there.${films < marks.length ? ` Frame ${marks.length} is the page again at the step the arrow is the visitor's again.` : ''}`
+    if (steps.length) items.push({ kind: 'site-run-sheet', moment: SCENE.moment, page: rows[film][COL.page], steps, run: steps, every: null, part: null, apart: null, film: marks.map((x) => x.frame), labels: marks.map((x) => x.label), scene: { unit: scene.unit, tier: SCENE.tier, from: scene.from.frame, fps: scene.fps }, heading })
+  }
   // In the order they happen, a run's sheets side by side.
   items.sort((x, y) => x.run[0] - y.run[0] || x.steps[0] - y.steps[0])
-  // One set while one message holds the sheets; else the pages in one group and the machine (the moments of HANDS) in another, each a whole of its own, cut only between runs.
+  // One set while one message holds the sheets; else the pages in one group and the machine (the moments of HANDS and the scripted scene) in another, each a whole of its own, cut only between runs.
   const pick = (id, test) => ({ id, items: items.filter(test) })
-  const machine = items.filter((f) => HANDS.includes(f.moment))
+  const onMachine = (f) => HANDS.includes(f.moment) || f.moment === SCENE.moment
+  const machine = items.filter(onMachine)
   const groups = items.length <= most
     ? [{ id: 'moments', items }]
-    : [pick('pages', (f) => !HANDS.includes(f.moment) && !ARROW.includes(f.moment)), pick('arrow', (f) => ARROW.includes(f.moment)), ...(machine.length <= most ? [{ id: 'machine', items: machine }] : [pick('port', (f) => PORTS.includes(f.moment)), pick('bats', (f) => HANDS.includes(f.moment) && !PORTS.includes(f.moment))])].filter((g) => g.items.length)
+    : [pick('pages', (f) => !onMachine(f) && !ARROW.includes(f.moment)), pick('arrow', (f) => ARROW.includes(f.moment)), ...(machine.length <= most ? [{ id: 'machine', items: machine }] : [pick('port', (f) => PORTS.includes(f.moment)), pick('bats', (f) => onMachine(f) && !PORTS.includes(f.moment))])].filter((g) => g.items.length)
   // A group larger than one message is cut between two runs, never inside one: a run's sheets stay side by side in one set.
   const uncut = (g) => {
     if (g.items.length <= most) return [g]
@@ -1626,16 +1706,46 @@ export async function buildSite({ cfg, session, files, built, about, log, cache,
   const run = needRun(facts, 'R4 or R5')
   const rf = cfg.formats[RUN.format]
   const near = (f) => !f.px
-  const planOf = (test) => (whole || files).filter((f) => (f.kind === 'site-run-sheet' || f.kind === 'site-hit-sheet') && test(f)).flatMap((f) => f.steps || [])
-  const frames = sheets.some(near) ? await replay(cfg, run, sheets.filter(near).flatMap((f) => f.steps), { plan: planOf(near), cache, log }) : new Map()
+  // A sheet of the scripted scene takes from the visit only the pictures that are no frame of the film.
+  const drawn = (f) => (f.film ? (f.steps || []).filter((_, n) => f.film[n] === null) : f.steps || [])
+  const planOf = (test) => (whole || files).filter((f) => (f.kind === 'site-run-sheet' || f.kind === 'site-hit-sheet') && test(f)).flatMap(drawn)
+  const frames = sheets.some(near) ? await replay(cfg, run, sheets.filter(near).flatMap(drawn), { plan: planOf(near), cache, log }) : new Map()
+  // The frames of the machine page's film, drawn by the site's film path as the page's video was: the film's frame of the unit, counted from the frame the video begins on.
+  const filmFrames = new Map()
+  for (const f of sheets.filter((x) => x.film)) {
+    let start = 0
+    for (const u of cfg.film.units) {
+      if (u.id === f.scene.unit) break
+      start += u.seconds
+    }
+    const base = Math.round(start * f.scene.fps) + f.scene.from
+    const keyOf = (i) => `${f.scene.tier}-${i}`
+    const fileOf = (i) => (cache ? path.join(cache, `site-scene-${rf.id}-${f.scene.tier}-${String(i).padStart(4, '0')}.png`) : null)
+    const want = f.film.filter((i) => i !== null)
+    for (const i of want) if (fileOf(i) && fs.existsSync(fileOf(i))) filmFrames.set(keyOf(i), fs.readFileSync(fileOf(i)))
+    if (want.every((i) => filmFrames.has(keyOf(i)))) continue
+    const shows = await openSession({ format: rf.id, assets: RUN.assets, mode: 'capture' })
+    try {
+      for (const i of want) {
+        if (filmFrames.has(keyOf(i))) continue
+        const png = await renderJob(shows, { kind: 'film', frame: base + i, tier: f.scene.tier })
+        filmFrames.set(keyOf(i), png)
+        if (fileOf(i)) fs.writeFileSync(fileOf(i), png)
+      }
+    } finally {
+      await shows.close()
+    }
+    log(`frames of the film of the machine page: ${want.length} at the tier ${f.scene.tier}`)
+  }
   // The close sheets' pictures: the same visit once more, drawn at CLOSE_PX device pixels to a pixel of the run's window, which is the page at its own size.
   const closeFrames = sheets.some((f) => f.px) ? await replay(cfg, run, sheets.filter((f) => f.px).flatMap((f) => f.steps), { plan: planOf((f) => f.px), cache, log, px: CLOSE_PX }) : new Map()
   const columns = 3
   const tileW = Math.floor((edge - GAP * (columns - 1)) / columns)
   for (const f of sheets.filter((x) => x.kind === 'site-run-sheet')) {
-    const tiles = f.steps.map((i, n) => ({ png: frames.get(i), label: f.hands && f.hands[n] ? `${timeOf(i)} ${f.hands[n]}` : timeOf(i) }))
+    const pictureOf = (i, n) => (f.film && f.film[n] !== null ? filmFrames.get(`${f.scene.tier}-${f.film[n]}`) : frames.get(i))
+    const tiles = f.steps.map((i, n) => ({ png: pictureOf(i, n), label: f.labels ? `${timeOf(i)} ${f.labels[n]}` : f.hands && f.hands[n] ? `${timeOf(i)} ${f.hands[n]}` : timeOf(i) }))
     built.set(f.name, await grid(tiles, f.heading, { edge, columns, tileW, tileH: Math.round((tileW * rf.height) / rf.width) }))
-    about.set(f.name, { moment: f.moment || null, page: f.page, steps: f.steps, run: f.run || f.steps, ...(f.hands ? { hands: f.hands } : {}), sha256: f.steps.map((i) => shaOf(frames.get(i))), format: rf.id, level: LEVEL, visitor: VISITOR })
+    about.set(f.name, { moment: f.moment || null, page: f.page, steps: f.steps, run: f.run || f.steps, ...(f.hands ? { hands: f.hands } : {}), ...(f.film ? { film: f.film, events: f.labels, scene: f.scene } : {}), sha256: f.steps.map((i, n) => shaOf(pictureOf(i, n))), format: rf.id, level: LEVEL, visitor: VISITOR })
     log(`${f.name}: ${f.moment ? `the moment ${f.moment}` : `the visit on ${f.page}`}`)
   }
   // A moment is a small thing in a whole picture: its sheet is the part of the picture round the arrow, uncut and unscaled, in one fixed window.

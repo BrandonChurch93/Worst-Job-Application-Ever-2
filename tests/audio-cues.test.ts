@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PITCH_CENTS, allCues, cueClass, cueOfEvent, eventCues, extraCues, filmLineId, liveKeysFor, liveLineId, liveTriggers, loopCues, pickVariant, silentEvents, stopEvents, variantAt, variantId } from '../src/audio/cues'
+import { PITCH_CENTS, allCues, cueClass, cueOfEvent, cuesToCome, eventCues, extraCues, filmLineId, liveLineId, liveTriggers, loopCues, spoken, spokenKeysFor, unitPage, pickVariant, silentEvents, stopEvents, variantAt, variantId } from '../src/audio/cues'
 
 const read = (...p: string[]) => JSON.parse(readFileSync(path.join(process.cwd(), ...p), 'utf8'))
 const cfg: any = read('config', 'showcase.json')
@@ -29,11 +29,22 @@ describe('the table of events to cues', () => {
     expect(eventCues.share).toBe('button-press')
   })
 
-  it('maps every event a beat of the film names', () => {
+  it('maps every event a beat of the film names to a cue of the table or to a cue named as to come, and plays nothing for a cue that is to come', () => {
     const events: string[] = cfg.film.beats.map((b: any) => b.event).filter((e: unknown) => typeof e === 'string')
     expect(events.length).toBeGreaterThan(0)
-    const every = allCues(sfx).map((c) => c.id)
+    const list: { id: string; seconds: number; events: string[]; standIn: string | null }[] = read('audio', 'CHANGE-CUES.json').cues
+    const every = [...allCues(sfx).map((c) => c.id), ...Object.values(cuesToCome)]
     for (const e of events) expect(every, e).toContain(cueOfEvent(e))
+    expect(cueOfEvent('finish-fire')).toBe('finish-fire')
+    for (const [event, id] of Object.entries(cuesToCome)) {
+      const row = list.find((x) => x.id === id)
+      expect(row, id).toBeDefined()
+      expect(row!.seconds, id).toBeGreaterThan(0)
+      expect(row!.events, id).toContain(event)
+      expect(row!.standIn, id).toBeNull()
+      expect(cueOfEvent(event), id).toBe(id)
+      expect(allCues(sfx).some((x) => x.id === id), id).toBe(false)
+    }
     expect(eventCues['bolt-hit-cursor']).toBe('bolt-hit')
   })
 
@@ -91,40 +102,27 @@ describe('the cues the build added', () => {
   })
 })
 
-describe('the triggers of the live lines', () => {
-  it('has a trigger for every key of liveOnly and no other', () => {
-    expect(liveKeys.length).toBeGreaterThan(0)
-    expect(Object.keys(liveTriggers).sort()).toEqual(liveKeys.slice().sort())
+describe('the lines of the narrator', () => {
+  it('has no line that only the live site has, and every list of liveOnly is empty', () => {
+    expect(liveTriggers).toEqual({})
+    for (const key of liveKeys) expect(narration.liveOnly[key], key).toEqual([])
   })
 
-  it('sets each line off as the brief says', () => {
-    expect(liveTriggers['hit']).toEqual({ on: 'hit' })
-    expect(liveTriggers['slowTyping']).toEqual({ on: 'event', event: 'slow-typing' })
-    expect(liveTriggers['realKeyboard']).toEqual({ on: 'event', event: 'real-keyboard' })
-    expect(liveTriggers['tugLost']).toEqual({ on: 'event', event: 'tug-lost' })
-    expect(liveTriggers['pinball.flipper']).toEqual({ on: 'event', event: 'flipper', once: true })
-    expect(liveTriggers['boss.verify']).toEqual({ on: 'event', event: 'checkbox' })
-    expect(liveTriggers['boss.slow']).toEqual({ on: 'event', event: 'boss-slow' })
-    expect(liveTriggers['skip']).toEqual({ on: 'event', event: 'skip' })
-    expect(liveTriggers['idle']).toEqual({ on: 'call' })
-    expect(liveTriggers['watchFilm']).toEqual({ on: 'call' })
-  })
-
-  it('speaks of a hit on any event that hits the cursor', () => {
-    expect(liveKeysFor({ name: 'bolt-hit-cursor', hitsCursor: true }, new Set())).toEqual(['hit'])
-    expect(liveKeysFor({ name: 'slab-drop', hitsCursor: true }, new Set())).toEqual(['hit'])
-    expect(liveKeysFor({ name: 'bolt-hit', hitsCursor: false }, new Set())).toEqual([])
-  })
-
-  it('speaks of the flipper on the first flipper of a visit only', () => {
-    const seen = new Set<string>()
-    expect(liveKeysFor({ name: 'flipper', hitsCursor: false }, seen)).toEqual(['pinball.flipper'])
-    expect(liveKeysFor({ name: 'flipper', hitsCursor: false }, seen)).toEqual([])
-    expect(liveKeysFor({ name: 'flipper', hitsCursor: false }, new Set())).toEqual(['pinball.flipper'])
+  it('finds the words of every line of the script in the film lines or in the drafts, and hangs no line on an event with no page', () => {
+    const drafts = JSON.parse(readFileSync(path.join(process.cwd(), 'content', 'narration-drafts.json'), 'utf8'))
+    for (const key of Object.keys(spoken)) {
+      const beat = key.slice(0, key.lastIndexOf('.'))
+      const index = Number(key.slice(key.lastIndexOf('.') + 1))
+      expect((narration.film[beat]?.[index] ?? drafts.film[beat]?.[index])?.text, key).toBeTruthy()
+      expect(unitPage[key.slice(0, key.indexOf('.'))], key).toBeDefined()
+    }
+    const lines = Object.entries(narration.film as Record<string, unknown[]>).flatMap(([beat, list]) => list.map((_, i) => `${beat}.${i}`))
+    for (const key of lines) expect(spoken[key], key).toBeDefined()
+    expect(spokenKeysFor('vacuum-on', 'step3')).toEqual(['pinball.seal.0'])
   })
 
   it('names the lines by beat and place', () => {
-    expect(filmLineId('step1.tug', 1)).toBe('line.step1.tug.1')
+    expect(filmLineId('step1.tug', 0)).toBe('line.step1.tug.0')
     expect(liveLineId('boss.slow', 0)).toBe('line.live.boss.slow.0')
   })
 })

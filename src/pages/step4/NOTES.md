@@ -13,7 +13,12 @@ The rules of the fight changed with change note 002. They are written in `pipeli
 - During the fight the header is off the screen through `chrome()`, the heading, the card and the fine print slide off, the bar stands alone at the top (`TOP`) and the boss never enters the band under it.
 - The big turret rises out of the boss once the body is whole and locks over the button (`turret-rise`, `turret-lock`); the word Submit never moves on the button; `turret-off` at the power-down leaves the button bare.
 - The pop-ups end at x 1040.
-- The film's seconds are in `pipeline/change002/boss.md`, "The film"; the cursor is hit once in the film, at 15.24 s.
+- The film's seconds are in `pipeline/change002/boss.md`, "The film"; the cursor is hit once in the film, at 40.22 s of the unit.
+- The three pop-ups are off behind `POPUPS_ON`; the event `popup` is still sent.
+- Before the fight the narrator's line 7 is said while the boss stands formed (`boss-formed`, `boss-turn`, `boss-music`, `power-up`); nothing can hit the visitor before `turret-lock`.
+- From 60 s of fight the shield lets a share of each dart through (`MERCY`), so a visitor who stands and clicks wins too.
+- The fight ends in the finish, not in the old collapse: the boss falls, the page takes the arrow, the view comes in (`CLOSE`), the arrow charges and fires (`SHOUT`), walks to the button that is left, kneels and strikes it; the blow is the press of Submit (`LAST`). The skip link keeps the old short collapse.
+- The stand-in and LOOK 1 with the arena are behind one switch, `LOOK1_ON`.
 
 ## The form
 
@@ -78,6 +83,8 @@ The rules of the fight changed with change note 002. They are written in `pipeli
 Named as the cue where there is one: `checkbox`, `button-crack`, `unfold`, `dart-fire`, `dart-hit`, `slab-fire`, `slab-drop`, `popup`, `power-down`, `button-press`. Without a cue of their own: `session-expired` (the beat's event), `popup-close`, `boss-slow` (the narrator's trigger).
 
 `src/audio/cues.ts` on `main` lists the boss cues since the sound builder's table was merged, so `NEEDS.patch` is gone. In that table `session-expired` plays the `popup` cue, and the narrator's live lines `boss.verify` and `boss.slow` hang on the events `checkbox` and `boss-slow`.
+
+`finish-loose` (the Builder's ruling of 28 November): sent on the live site only, with `FINISH.onVoice` off and the camera of the finish kept, at the step on which the button is let go, by a hand or by the page, and the time of the fire is set. It has no sound of its own and no row in any list. It moves the swell: the sound code then knows how far the fire is, `looseDue` of `src/boss/tune.ts`, and lets the swell go on from the place in itself from which its body ends on the fire (`src/audio/NOTES.md`, decision 39). Only the page knows the let-go, so the event stays here.
 
 ## The cursor's ground
 

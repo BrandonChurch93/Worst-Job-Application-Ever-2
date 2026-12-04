@@ -25,6 +25,23 @@ export interface StripPose { x: number; y: number; z: number; rot: number; tilt:
 
 // Everything the body can be asked to look like. Each number is 0 at rest unless it says otherwise.
 export interface BodyLook {
+  // The face's own light in the film's dark room, as a share of its colour. None when absent.
+  own?: number
+  // The film's hairline cracks from the place of each hit: a third for each hit taken. None when absent.
+  deep?: number
+  // The film's result screen: how much the crazing keeps one weight at any size and from any side. None when absent.
+  even?: number
+  // The film's result screen, standing: how far the whole body tips its fore end down and how far it rolls to one wing, radians. None when absent.
+  sag?: readonly [number, number]
+  // How much of the gold's warmth the edge takes in the film's fight. None when absent.
+  warm?: number
+  // A small red glow in the middle of the soot at the tip, in the film's fight. None when absent.
+  ember?: number
+  // The soot's edge crumbles and its scorch runs down the arrow's edges, in the film's fight. None when absent.
+  soot?: number
+  // The film's flattened arrow: how much of its dark edge is kept under a melt and drawn jet black and glossy with the enamel still white, and what share of its thickness is taken away. None when absent.
+  rim?: number
+  low?: number
   // Length along the arrow, 1 at rest. The body keeps its volume.
   stretch: number
   // Curl of the tail to one side, -1 to 1.
@@ -57,8 +74,16 @@ export interface BodyLook {
   crack: number
   // A flat body lifting off the page from its tail corner.
   peel: number
+  // A flat body lifting its tip off the floor, the rest peeling after it, 0 when not given.
+  rear?: number
+  // In the film alone, 0 to 1: the end lifted by `rear` shows its own side and not the black rim it lies with. Left out, the rim.
+  bared?: number
   // A bulge that travels from tip to tail: how far along it is, 0 to 1, or -1 for none.
   gulp: number
+  // The size of that bulge, 1 when not given.
+  gulpSize?: number
+  // The wide part swelling on a breath while the tip and the tail stay down, in the film alone. None when absent.
+  heave?: number
   time: number
 }
 
@@ -69,6 +94,12 @@ export interface EffectsLook {
   steam: number
   // Wisps of smoke, each from a point of the outline.
   smoke: { x: number; y: number; amount: number }[]
+  // 0 to 1: the puff of dust runs out low along the floor and thins, where at 0 it swells in place. Left out everywhere but in the film.
+  runs?: number
+  // Where the dust comes from under the body, in outline units: a small pale puff on that side only. Left out or null: the ring round the whole body.
+  under?: readonly [number, number] | null
+  // In the film alone: the soft shade on the floor under a body lifted off it, `deep` units under the root and `amount` dark. Left out, none.
+  shade?: { deep: number; amount: number; far?: number; soft?: number; small?: number } | null
   // A puff of dust: how far through it is, 0 to 1, or -1 for none.
   dust: number
   time: number
@@ -93,6 +124,8 @@ export const restLook = (time = 0): CursorLook => ({
 // The body is built in page pixels with the tip at the origin, x to the right, y up the page (so the arrow hangs down), z off the page.
 export interface BodyModel {
   root: THREE.Object3D
+  // The turn the room's two lights are given before they light the body, written by the view. Left alone, the lights are where the renderer has them.
+  lit?: THREE.Matrix3
   apply(look: BodyLook): void
   // Where a point of the outline is on the body as it is drawn now, in the root's own space.
   anchor(x: number, y: number, out: THREE.Vector3): THREE.Vector3

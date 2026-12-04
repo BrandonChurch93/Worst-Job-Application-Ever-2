@@ -10,6 +10,9 @@ import { controls } from '../../shell/real/controls'
 import type { RealContext } from '../../real/types'
 import { mesh } from './body-kit'
 import { holeAt, pillGeometry, LIP, PILL } from './pill'
+import { filmFrameNow } from '../film/cues'
+import { GONE, struck } from '../look1/pose'
+import { viewNow } from '../viewof'
 
 const clamp = (t: number): number => Math.min(1, Math.max(0, t))
 const smooth = (t: number): number => { const u = clamp(t); return u * u * (3 - 2 * u) }
@@ -248,6 +251,7 @@ export const PIT = { collar: 15, wallTo: 25, deep: -58 }
 function rim(): THREE.Object3D {
   const m = materials()
   const root = new THREE.Group()
+  root.userData.endsAtSlab = true
   const line = roundedRect(HOLE_W, HOLE_H, HOLE_H / 2, 22)
   const ring = sweep(line, profile([[-5.4, 0, true], [-5.4, 0.7], [-4.9, 1.25], [-4, 1.5], [3.2, 1.5], [4.2, 1.2], [4.9, 0.4], [5.2, -0.8, true]]), false)
   const pit = pitStuff()
@@ -318,6 +322,8 @@ export function wispPoint(u: number, t: number, w: number): [number, number, num
   return [sway + u * 22, Math.pow(u, 1.3) * 190, u * 110, 6 + 22 * Math.pow(u, 0.9)]
 }
 
+export const wispShare = (gone: number, film: boolean): number => (film ? 1 - smooth((gone - GONE.hull[0]) / (GONE.hull[1] - GONE.hull[0])) : 1)
+
 function smoke(): THREE.Object3D {
   if (!puffMade) {
     puffMade = texture(puffPixels(), PUFF_PX, PUFF_PX, false)
@@ -379,6 +385,7 @@ function poseSmoke(o: THREE.Object3D, s: Shape): void {
   }
   p.needsUpdate = true
   uv.needsUpdate = true
+  if (wispMaterial) wispMaterial.opacity = wispShare(struck(clamp(viewNow()?.boss.gone ?? 0)), filmFrameNow() !== null)
 }
 
 export const bossTransform: PartMaker = {

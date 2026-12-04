@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { config, filmSeconds, stepHz } from '../src/config'
+import { LINE_LATE, lineLateOf, VOICE_FADE_SECONDS } from '../src/audio/cues'
 import { copy } from '../src/copy'
 import { pages } from '../src/pages'
 import { clock, makePage, secondsOf, spun } from '../src/pages/step5'
-import { AT } from '../src/pages/step5/timeline'
+import { AT, FILM, SAID, holdAfterPress } from '../src/pages/step5/timeline'
 import { layoutProblems, typeRegister, walk } from '../src/shell/layout'
 import { hasWords, words } from '../src/shell/words'
 import { filmFlow, filmOptions, runBot, ScriptDriver, Stage, type Driver, type DriverView, type Pointer, type Shape } from '../src/stage/stage'
@@ -11,6 +12,8 @@ import { filmFlow, filmOptions, runBot, ScriptDriver, Stage, type Driver, type D
 const hz = stepHz
 const tolerance = config.film.beatToleranceSeconds
 const beats = config.film.beats.filter((b) => b.unit === 'decision')
+const unitSeconds = config.film.units.find((u) => u.id === 'decision')!.seconds
+const turned = FILM.leave + 0.25
 const film = (): Stage => new Stage({ mode: 'film', flow: filmFlow('decision'), pages, driver: new ScriptDriver(), film: filmOptions('decision') })
 const live = (driver: Driver, seed = config.seed): Stage => new Stage({ mode: 'live', flow: [{ page: 'step5' }, { page: 'marketing', variant: 'rejected' }], pages, driver, seed })
 const still = (x: number, y: number): Driver => ({ name: 'bot', input: (): Pointer => ({ x, y, down: false }) })
@@ -51,7 +54,7 @@ describe('step 5, the layout', () => {
     })
     const seen = new Set<string>()
     const s = film()
-    for (let i = 0; i < 9.7 * hz; i += 6) {
+    for (let i = 0; i < turned * hz; i += 6) {
       s.advance(6)
       if (s.page.id === 'step5') for (const st of s.page.states()) seen.add(st)
     }
@@ -67,7 +70,7 @@ describe('step 5, the layout', () => {
 
   it('keeps every drawn part on the page and every run of type readable, in every state', () => {
     const s = film()
-    for (let i = 0; i < 9.7 * hz; i += 12) {
+    for (let i = 0; i < turned * hz; i += 12) {
       s.advance(12)
       if (s.page.id !== 'step5') break
       const list = draw(s)
@@ -108,7 +111,7 @@ describe('step 5, the words', () => {
       expect(/^(copy:|runtime:|data:|applicant\.)/.test(r.key), r.key).toBe(true)
     }
     const s = film()
-    for (let i = 0; i < 9.7 * hz; i += 24) {
+    for (let i = 0; i < turned * hz; i += 24) {
       s.advance(24)
       if (s.page.id !== 'step5') break
       for (const shape of draw(s)) {
@@ -155,7 +158,7 @@ describe('step 5, the words', () => {
 describe('step 5, the film', () => {
   it('reports the event of every beat inside its beat', () => {
     const s = film()
-    s.advance(12 * hz)
+    s.advance(Math.round(unitSeconds * hz))
     for (const b of beats) {
       const hits = s.events.filter((e) => e.name === b.event).map((e) => e.step / hz)
       expect(hits.length, b.id).toBeGreaterThan(0)
@@ -168,7 +171,7 @@ describe('step 5, the film', () => {
 
   it('plays the beats in the order the film tells them', () => {
     const s = film()
-    s.advance(12 * hz)
+    s.advance(Math.round(unitSeconds * hz))
     const order = s.events.filter((e) => e.name !== 'step').map((e) => e.name)
     expect(order).toEqual(['hold-music', 'letter-drop', 'paper-slide', 'metrics-card', 'stamp', 'flatten', 'count-run', 'peel-up', 'button-press', 'page-turn'])
     const stamp = s.events.find((e) => e.name === 'stamp')!
@@ -184,7 +187,7 @@ describe('step 5, the film', () => {
     const at = b.from + (b.to - b.from) * key.at
     s.advance(Math.round(at * hz))
     expect(s.cursor.pose().damage).toEqual(['flattened'])
-    const press = 9.3
+    const press = FILM.press
     s.advance(Math.round((press - at) * hz) - 1)
     expect(s.cursor.damaged).toBe(false)
     const cap = draw(s).find((x) => x.id === 'accept-cap')!
@@ -198,7 +201,7 @@ describe('step 5, the film', () => {
     const s = film()
     let first = -1
     let last = -1
-    for (let i = 0; i < 9.7 * hz; i++) {
+    for (let i = 0; i < turned * hz; i++) {
       s.advance(1)
       if (s.cursor.taken) {
         if (first < 0) first = s.step
@@ -212,7 +215,7 @@ describe('step 5, the film', () => {
 
   it('never gives the cursor arms and never changes its size', () => {
     const s = film()
-    for (let i = 0; i < 12 * hz; i += 8) {
+    for (let i = 0; i < unitSeconds * hz; i += 8) {
       s.advance(8)
       const pose = s.cursor.pose()
       expect(pose.arms).toBe(false)
@@ -223,7 +226,7 @@ describe('step 5, the film', () => {
   it('is a pure function of time in its script', () => {
     const a = makePage()
     const b = makePage()
-    for (let t = 0; t <= 12; t += 0.37) expect(a.script(t)).toEqual(b.script(t))
+    for (let t = 0; t <= unitSeconds; t += 0.37) expect(a.script(t)).toEqual(b.script(t))
     expect(a.script(3.3)).toEqual(a.script(3.3))
   })
 })
@@ -263,8 +266,47 @@ describe('step 5, the live site', () => {
     const press = s.events.find((e) => e.name === 'button-press')!
     expect(press.step / hz).toBeGreaterThanOrEqual(7)
     expect(press.step / hz).toBeLessThan(7.3)
-    expect(took).toBeLessThan(8.5)
+    // Was: turned inside 8.5 s. The narrator's line on the stamp is being said at that press (its first phrase), so by the ruling of change 002 the page holds until that phrase has ended and the gap, then turns.
+    const hit = s.events.find((e) => e.name === 'stamp')!.step / hz
+    const due = hit + SAID[1] + config.audio.lineGapSeconds
+    expect(holdAfterPress(press.step / hz - hit)).toBeCloseTo(due - press.step / hz, 2)
+    // Without pauses that phrase ends 0.15 s after the button is up, so the hold is the least there is (AT.hold) when the phrase's end and the gap come sooner.
+    // On the live site the line begins lineLateOf after the hit (src/audio/cues.ts), and the phrase ends that much later.
+    const turns = Math.max(due + lineLateOf('decision.letter.0', 'live'), press.step / hz + AT.hold)
+    expect(took).toBeGreaterThanOrEqual(turns)
+    expect(took).toBeLessThan(turns + 0.6)
+    expect(s.events.find((e) => e.name === 'page-turn')!.step / hz).toBeGreaterThanOrEqual(turns - 0.01)
+    expect(s.events.find((e) => e.name === 'page-turn')!.step / hz).toBeLessThan(turns + 0.05)
+    expect(s.longestIgnored.pointer).toBeLessThanOrEqual(config.live.controlTakenMaxSeconds)
+    // While the page holds, the button is down and control is not taken. Was: the same press, looked at 1 s later. Without pauses the first phrase ends 0.15 s after the button is up, so the press is made as the fourth phrase starts (a hold of 1.55 s) and looked at 1 s later.
+    // The fourth phrase starts lineLateOf later on the live site, with the voice.
+    const late = hit + lineLateOf('decision.letter.0', 'live') + SAID[3] + 0.02
+    const held = live({ name: 'bot', input: (v: DriverView): Pointer => ({ x: cap[0]! + cap[2]! / 2, y: cap[1]! + cap[3]! / 2, down: v.pageTime >= late && Math.floor(v.step / 24) % 2 === 0 }) })
+    while (!held.events.some((e) => e.name === 'button-press') && held.step < 20 * hz) held.advance(1)
+    expect(held.step / hz).toBeLessThan(late + 0.25)
+    expect(holdAfterPress(held.step / hz - hit)).toBeGreaterThan(1.2)
+    held.advance(Math.round(1 * hz))
+    expect(held.page.id).toBe('step5')
+    expect(held.page.gag!()).toBe('decision.reset')
+    expect(held.page.done()).toBe(false)
+    expect(held.page.ignoring!()).toBe(false)
+    expect(held.cursor.taken).toBe(false)
     expect(s.events.find((e) => e.name === 'stamp')!.hitsCursor).toBe(true)
+  })
+
+  it('turns as before when the button is pressed after the narrator\'s line has ended', () => {
+    const page = makePage()
+    const cap = page.layout.children!.find((n) => n.id === 'accept')!.children![0]!.box
+    const from = AT.decide + AT.slam[1] + SAID[5] + 0.5
+    const patient: Driver = { name: 'bot', input: (v: DriverView): Pointer => ({ x: cap[0]! + cap[2]! / 2, y: cap[1]! + cap[3]! / 2, down: v.pageTime >= from && Math.floor(v.step / 24) % 2 === 0 }) }
+    const s = live(patient)
+    runUntilTurned(s, 60)
+    const press = s.events.find((e) => e.name === 'button-press')!
+    const turn = s.events.find((e) => e.name === 'page-turn')!
+    expect(press.step / hz).toBeGreaterThanOrEqual(from)
+    expect(press.step / hz).toBeLessThan(from + 0.25)
+    expect((turn.step - press.step) / hz).toBeGreaterThanOrEqual(AT.hold - 0.01)
+    expect((turn.step - press.step) / hz).toBeLessThan(AT.hold + 0.05)
   })
 
   it('hands the cursor on whole, however early the button is pressed after the stamp', () => {
@@ -282,7 +324,8 @@ describe('step 5, the live site', () => {
     }
     expect(s.events.find((e) => e.name === 'stamp')!.hitsCursor).toBe(true)
     expect(s.events.some((e) => e.name === 'peel-up')).toBe(true)
-    expect(s.step / hz).toBeLessThan(7.6)
+    // Was: done inside 7.6 s. The press is under the line's first phrase, so the page now holds to that phrase's end and the gap (the ruling of change 002); the arrow is whole long before.
+    expect(s.step / hz).toBeLessThan(Math.max(AT.decide + AT.slam[1] + lineLateOf('decision.letter.0', 'live') + SAID[1] + config.audio.lineGapSeconds, s.events.find((e) => e.name === 'button-press')!.step / hz + AT.hold) + 0.05)
     expect(s.cursor.damaged).toBe(false)
     expect(longest / hz).toBeLessThanOrEqual(config.cursor.damageHealSeconds)
     const skipped = live(still(spot.x, spot.y))
@@ -352,13 +395,122 @@ describe('step 5, the live site', () => {
   })
 })
 
+// The Builder's rulings of 29 November: on the live site the narrator's line on the stamp begins a moment after the hit (LINE_LATE of src/audio/cues.ts, the one place the number stands).
+// The page counts its hold from the voice's start. The film is not changed.
+describe('step 5, the line that begins after the stamp on the live site', () => {
+  const KEY = 'decision.letter.0'
+  const gap = config.audio.lineGapSeconds
+  const frame = 1 / config.film.fps
+  const at = (s: Stage, name: string): number => s.events.find((e) => e.name === name)!.step
+  const capOf = (): number[] => makePage().layout.children!.find((n) => n.id === 'accept')!.children![0]!.box
+  const presser = (from: number): Driver => {
+    const cap = capOf()
+    return { name: 'bot', input: (v: DriverView): Pointer => ({ x: cap[0]! + cap[2]! / 2, y: cap[1]! + cap[3]! / 2, down: v.pageTime >= from && Math.floor(v.step / 24) % 2 === 0 }) }
+  }
+  const withNumber = <T>(n: number, run: () => T): T => {
+    const was = LINE_LATE[KEY]!
+    LINE_LATE[KEY] = n
+    try {
+      return run()
+    } finally {
+      LINE_LATE[KEY] = was
+    }
+  }
+  // The seconds from the end of the phrase being said at the press (by the voice's clock) to the page turn.
+  const gapAfter = (sinceHit: number, turnAfterHit: number, late: number): number => {
+    const said = Math.max(0, sinceHit - late)
+    return turnAfterHit - late - SAID.find((x, i) => i > 0 && x > said)!
+  }
+
+  it('cannot be pressed before the voice has started: the button takes its first press long after the hit', () => {
+    const s = live(presser(0))
+    runUntilTurned(s, 60)
+    expect((at(s, 'button-press') - at(s, 'stamp')) / hz).toBeGreaterThan(1)
+    expect((at(s, 'button-press') - at(s, 'stamp')) / hz).toBeGreaterThan(LINE_LATE[KEY]!)
+  })
+
+  // The page as it stands takes no press so soon after the hit, so the hit is set by hand, in the page's saved state, to lie that long before the press. The press and the turn are the page's own.
+  const pressedAfter = (sinceHit: number): { since: number; turn: number } => {
+    const s = live(presser(0))
+    const back = Math.round(sinceHit * hz)
+    while (s.page.id === 'step5' && !s.events.some((e) => e.name === 'button-press') && s.step < 60 * hz) {
+      const state = s.page.save!() as { n: number; hit: number; stamped: boolean }
+      if (state.stamped) s.page.load!({ ...state, hit: state.n - back })
+      s.advance(1)
+    }
+    const hit = (s.page.save!() as { hit: number }).hit
+    const press = at(s, 'button-press')
+    runUntilTurned(s, 60)
+    return { since: (press - hit) / hz, turn: (at(s, 'page-turn') - hit) / hz }
+  }
+
+  for (const sinceHit of [0, 0.05, 0.09]) {
+    it(`holds a press ${sinceHit.toFixed(2)} s after the hit, before the voice has started, to the end of the first phrase and the whole gap, as it holds a later press`, () => {
+      const late = lineLateOf(KEY, 'live')
+      expect(sinceHit).toBeLessThan(late)
+      const early = pressedAfter(sinceHit)
+      expect(early.since).toBeCloseTo(Math.round(sinceHit * hz) / hz, 9)
+      const later = pressedAfter(late + 0.5)
+      const a = gapAfter(early.since, early.turn, late)
+      const b = gapAfter(later.since, later.turn, late)
+      expect(a).toBeGreaterThanOrEqual(gap - 1e-9)
+      expect(a).toBeLessThanOrEqual(gap + frame)
+      expect(Math.abs(a - b)).toBeLessThanOrEqual(frame)
+    })
+  }
+
+  it('turns one gap after the phrase the voice is in, for a press in each of its phrases', () => {
+    const late = lineLateOf(KEY, 'live')
+    for (let i = 0; i < 5; i++) {
+      const since = late + SAID[i]! + 0.02
+      if (SAID[i + 1]! - SAID[i]! - 0.02 <= VOICE_FADE_SECONDS) continue
+      const got = pressedAfter(since)
+      const g = gapAfter(got.since, got.turn, late)
+      expect(g, `phrase ${i}`).toBeGreaterThanOrEqual(gap - 1e-9)
+      expect(g, `phrase ${i}`).toBeLessThanOrEqual(gap + frame)
+    }
+  })
+
+  // The call of 14bfb68b was holdAfterPress(press - hit, the voice's fade); the page turned one step after that hold.
+  it('with the number at 0 turns exactly as it did before the number was there, for a press at any moment', () => {
+    withNumber(0, () => {
+      expect(lineLateOf(KEY, 'live')).toBe(0)
+      let n = 0
+      for (let from = 0; from <= 14; from += 0.25) {
+        const s = live(presser(from))
+        runUntilTurned(s, 60)
+        const hit = at(s, 'stamp')
+        const press = at(s, 'button-press')
+        expect(at(s, 'page-turn') - press, `pressed from ${from} s`).toBe(Math.ceil(holdAfterPress((press - hit) / hz, VOICE_FADE_SECONDS) * hz - 1e-6) + 1)
+        n++
+      }
+      expect(n).toBe(57)
+    })
+  })
+
+  it('in the film presses and turns on the same steps whatever the number is, on FILM.press and one hold after it', () => {
+    const run = (): number[] => {
+      const s = film()
+      s.advance(Math.round(unitSeconds * hz))
+      return [at(s, 'stamp'), at(s, 'button-press'), at(s, 'page-turn')]
+    }
+    const as = run()
+    expect(withNumber(0, run)).toEqual(as)
+    expect(withNumber(1, run)).toEqual(as)
+    expect(as[0]).toBe(Math.round(FILM.flat * hz))
+    expect(as[1]).toBe(Math.round(FILM.press * hz))
+    expect(as[2]! - as[1]!).toBe(Math.round(AT.hold * hz) + 1)
+    expect(lineLateOf(KEY, 'film')).toBe(0)
+  })
+})
+
 describe('step 5, save and load', () => {
-  const N = Math.round(11 * hz)
+  const N = Math.round(15 * hz)
 
   it('continues exactly after load(save()), in the film', () => {
     const a = film()
     a.advance(N)
-    for (const cut of [0.3, 2.2, 2.6, 4.31, 5.2, 6.4, 9.35]) {
+    for (const cut of [0.3, 2.2, 2.6, 4.31, 5.2, 6.4, 9.35, 10.5, 12.2, 13.5]) {
       const b = film()
       b.advance(Math.round(cut * hz))
       const page = JSON.parse(JSON.stringify(b.page.save()))
@@ -375,8 +527,8 @@ describe('step 5, save and load', () => {
   it('gives the same frames by seeking as by playing', () => {
     const a = film()
     const b = film()
-    b.seek(11)
-    for (const t of [9.4, 7.2, 4.35, 2.5, 0.2, 4.35, 8.8]) {
+    b.seek(15)
+    for (const t of [9.4, 7.2, 4.35, 2.5, 0.2, 4.35, 8.8, 13.5, 10.5, 12.2]) {
       const fresh = film()
       fresh.advance(Math.round(t * hz))
       b.seek(t)

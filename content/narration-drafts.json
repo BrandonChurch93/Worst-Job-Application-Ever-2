@@ -1,0 +1,80 @@
+{
+  "about": "Narrator lines Brandon has not approved. They are stand-ins for timing and captions only and are never recorded. Same shape as content/narration.json. A line leaves this file for that one when Partner brings his words for it.",
+  "status": "Line 9 left this file for content/narration.json on change note 004 item 5 (approved as written, 7:12 PM MT November 27, 2026). The applicant's shout at the boss: Brandon picked its words on November 27, 2026, about 7:00 PM MT, in the Partner chat (\"I think we should update the shout and say I have five years of experience\"), in the second voice of change note 003's seventh update. It is recorded after its animation is built and measured, so it stays a stand-in here: candidate C, its phrases on the marks of the boss page's stand-in table. Candidates A and B are the two shouts of the first test, kept as the record; neither is the line.",
+  "pauseMark": "/",
+  "film": {
+    "boss.finish": [
+      {
+        "at": 0.08728,
+        "text": "I have / five years / of experience",
+        "state": "draft",
+        "loud": true,
+        "voice": "applicant",
+        "join": " ",
+        "live": "the applicant's shout at the boss: one line that builds on one row, a phrase added at each mark of the boss page, large and in capitals, gone when the last phrase has been held for its length",
+        "standIn": {
+          "candidate": "C",
+          "seconds": 6.26,
+          "starts": [
+            0.1,
+            1.04,
+            4.13
+          ]
+        },
+        "candidates": {
+          "A": {
+            "text": "FIVE / YEARS / EXPERIENCE",
+            "takeSeconds": 8.48,
+            "measured": [
+              [
+                0.17,
+                1.67
+              ],
+              [
+                2.49,
+                3.93
+              ],
+              [
+                4.76,
+                7.9
+              ]
+            ],
+            "join": " "
+          },
+          "B": {
+            "text": "KA / ME / HA / ME / HA",
+            "takeSeconds": 6.24,
+            "measured": [
+              [
+                0.1,
+                0.93
+              ],
+              [
+                1.04,
+                1.91
+              ],
+              [
+                2.09,
+                2.77
+              ],
+              [
+                2.9,
+                3.92
+              ],
+              [
+                4.13,
+                6.26
+              ]
+            ],
+            "join": ""
+          },
+          "C": {
+            "text": "I have / five years / of experience",
+            "join": " ",
+            "note": "not recorded: the words are his, the starts are the first two charge marks and the fire mark of the boss page's stand-in table, as the live page shows them; the real marks come from the take"
+          }
+        }
+      }
+    ]
+  }
+}

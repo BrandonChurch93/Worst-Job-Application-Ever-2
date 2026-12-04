@@ -44,23 +44,13 @@ describe('the page turn', () => {
     expect(Math.abs(back - out) / out).toBeLessThan(0.02)
   })
 
-  it('comes home still moving, knocks back twice, each knock smaller, and is never past flat', () => {
+  it('comes home still moving, lies flat from the seat on, and is never past flat', () => {
     const h = 1e-4
     const landing = (arriveTurn(seatedAt()) - arriveTurn(seatedAt() - h)) / h
     expect(landing).toBeGreaterThan(1.1 * leaveSpeed())
     expect(landing).toBeLessThan(1.3 * leaveSpeed())
     expect(Math.abs(arriveTurn(seatedAt()))).toBeLessThan(1e-9)
-    let from = seatedAt() + TURN.held
-    const depths: number[] = []
-    for (const k of TURN.knocks) {
-      let least = 0
-      for (let i = 0; i <= 100; i++) least = Math.min(least, arriveTurn(from + (i / 100) * k.lasts))
-      depths.push(-least)
-      from += k.lasts
-    }
-    expect(depths[0]).toBeCloseTo(8 * DEG, 6)
-    expect(depths[1]).toBeLessThan(depths[0]!)
-    expect(from).toBeLessThanOrEqual(1)
+    for (let i = 0; i <= 400; i++) expect(arriveTurn(seatedAt() + (i / 400) * (1 - seatedAt()))).toBe(0)
     for (let i = 0; i <= 1000; i++) expect(arriveTurn(i / 1000)).toBeLessThanOrEqual(0)
   })
 

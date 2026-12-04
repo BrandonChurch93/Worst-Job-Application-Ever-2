@@ -1,7 +1,9 @@
 import { actingLook } from './act/acting'
 import { damageLook } from './act/damage'
+import { painLook } from './act/pain'
 import type { CursorPose } from './body'
 import { restLook, type CursorLook } from './contract'
+import { spentLook } from './film/spent'
 
 // What a pose asks its parts to look like: its length, its acting and its damage. Sealed in the clear ball, nothing rises out of it and the body is told so, which is how the glass comes to hold it.
 export function lookOf(c: CursorPose, time: number): CursorLook {
@@ -9,6 +11,8 @@ export function lookOf(c: CursorPose, time: number): CursorLook {
   look.body.stretch = c.squash
   actingLook?.(c, look)
   damageLook?.(c, look)
+  painLook?.(c, look)
+  spentLook?.(c, look)
   if (c.inBall) {
     look.effects.smoke = []
     look.effects.steam = 0

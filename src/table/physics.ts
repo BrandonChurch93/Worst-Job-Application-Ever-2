@@ -1,6 +1,7 @@
 import type { RigidBody, World } from '@dimforge/rapier2d-deterministic-compat'
 import { config } from '../config'
 import { COLS, COS25, FLIP, FLIP_REACH, GRAVITY, MID, MOUTH, OUTLANE, R, SIN25, TH, TIERS, TIER_Y, floorZ, holdOf, railAt, railLength, railOf, solids, table, tierAt, type V } from './layout'
+import { CROWD_BALLS } from './crowd'
 
 let RAPIER!: typeof import('@dimforge/rapier2d-deterministic-compat').default
 let ready = false
@@ -20,11 +21,11 @@ export interface BallState {
 export interface TableEvent { name: string; ball: number; id: string; x: number; y: number }
 export interface MachineState {
   snap: string; balls: BallState[]; flip: [number, number]; held: [boolean, boolean]; down: boolean[]; bank: number[]; cool: number[]; gate: boolean[]; on: Record<string, boolean>
-  mom: boolean; carpet?: boolean; live?: boolean; taken?: number; bounce?: [number, number]; mark?: [number, number, number, number] | null; slid?: number; cut?: boolean; own?: [number, number]; saves: number; magnet: number[] | null; aim?: [number, number, number] | null; shot?: [number, number, number] | null; armed?: boolean[]; score: number; steps: number; last: Record<string, number>
+  mom: boolean; carpet?: boolean; live?: boolean; taken?: number; bounce?: [number, number]; mark?: [number, number, number, number] | null; slid?: number; cut?: boolean; own?: [number, number]; saves: number; magnet: number[] | null; aim?: [number, number, number] | null; shot?: [number, number, number] | null; armed?: boolean[]; score: number; steps: number; last: Record<string, number>; frenzy?: number; crowd?: number
 }
 
 const DEG = 0.017453292519943295
-const BALLS = 1 + config.live.pinball.extraBallsInReplyAll
+const BALLS = Math.max(1 + config.live.pinball.extraBallsInReplyAll, CROWD_BALLS)
 const HZ = config.sim.stepHz
 const DT = 1 / HZ
 const MAX_SPEED = 30
@@ -77,7 +78,12 @@ const distBox = (px: number, py: number, b: [number, number, number, number]): n
 const newBall = (steel: boolean): BallState => ({ mode: 'none', steel, x: 0, y: 0, z: 0, vx: 0, vy: 0, tier: 0, rail: '', s: 0, speed: 0, hold: '', wait: 0, tx: 0, ty: 0, then: '', cool: 0, age: 0, fx: 0, fy: 0 })
 const banks = [...new Set(table.targets.filter((t) => t.kind === 'drop').map((t) => t.id.slice(0, t.id.lastIndexOf('.'))))]
 
+// The film's sound list only: a reader that is told, at the end of each step of the machine, what each ball on the table did in it and what it touches. It reads; it sets nothing. `mute`: the page is trying a stretch ahead of the film, which the film does not show.
+export interface Tapped { step: number; inner: number; was: string[]; pre: (number[] | null)[]; post: (number[] | null)[]; touch: (number[][] | null)[]; balls: BallState[]; events: TableEvent[]; flip: [number, number] }
+export const TAP: { on: ((t: Tapped, names: Map<number, [string, string]>) => void) | null; mute: boolean; kicks: number[][] } = { on: null, mute: false, kicks: [] }
+
 export class Machine {
+  private names = new Map<number, [string, string]>()
   private world!: World
   private ballHandles: number[] = []
   private flipHandles: number[] = []
@@ -103,6 +109,12 @@ export class Machine {
   aim: [number, number, number] | null = null
   shot: [number, number, number] | null = null
   armed: [boolean, boolean] = [false, false]
+  // The frenzy: while it is over 0 a bumper and a slingshot throw the clear ball at this speed, in balls a second, and the ball may be that fast.
+  frenzy = 0
+  // The riot: while it is over 0 a steel ball may be this fast, in balls a second.
+  crowd = 0
+  // The storm: while it is over 0 a cup or a slingshot may strike again after this many seconds, so that a ball can rattle between two cups and two balls can share one.
+  quick = 0
   score = 0
   steps = 0
   last: Record<string, number> = {}
@@ -115,31 +127,32 @@ export class Machine {
   private build(): void {
     if (!ready) throw new Error('The physics library is not started: await prepare() from src/pages/step3 first')
     const world = new RAPIER.World({ x: 0, y: GRAVITY })
+    this.names = new Map()
     world.timestep = DT
     const fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
     const rest = { wall: 0.35, guide: 0.2, rubber: 0.65 }
-    for (const s of table.segs) world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed)
-    for (const p of table.posts) world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed)
-    for (const b of table.bumpers) world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed)
+    for (const s of table.segs) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed).handle, [s.kind, s.id])
+    for (const p of table.posts) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed).handle, ['post', p.id])
+    for (const b of table.bumpers) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed).handle, ['bumper', b.id])
     for (const m of table.models) {
       if (!m.solid) continue
-      for (const [x, y, w, h] of solids(m)) world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed)
+      for (const [x, y, w, h] of solids(m)) this.names.set(world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed).handle, ['building', m.id])
     }
     for (const s of table.slings) {
-      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed)
+      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed).handle, ['sling', s.id + (r > 0.5 ? '.face' : '.back')])
     }
     this.flipHandles = table.flippers.map((f) => {
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(f.pivot[0], f.pivot[1]).setRotation((f.side === 'left' ? FLIP.rest : -FLIP.rest) * DEG))
       const far = f.side === 'left' ? FLIP_REACH : -FLIP_REACH
       const flank = RAPIER.ColliderDesc.convexHull(new Float32Array([0, -FLIP.radius, far, -FLIP.tip, far, FLIP.tip, 0, FLIP.radius]))!
-      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body)
+      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) this.names.set(world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body).handle, ['bat', f.id])
       return body.handle
     })
     this.balls = []
     this.ballHandles = []
     for (let i = 0; i < BALLS; i++) {
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(-50 - i * 3, -50).setCcdEnabled(true).setCanSleep(false))
-      world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body)
+      this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body).handle, ['ball', String(i)])
       body.setEnabled(false)
       this.ballHandles.push(body.handle)
       this.balls.push(newBall(i > 0))
@@ -166,6 +179,8 @@ export class Machine {
     this.aim = null
     this.shot = null
     this.armed = [false, false]
+    this.frenzy = 0
+    this.crowd = 0
     this.score = 0
     this.steps = 0
     this.last = {}
@@ -181,10 +196,20 @@ export class Machine {
     this.world.free()
   }
 
+  // The film only, with no ball on the plane: the world is built again as on the first step, so that what the balls did before leaves no trace in what they do after. `turn`: ball i's body is turned by i + 1 times this, in radians.
+  renew(turn = 0): void {
+    if (this.balls.some((b) => b.mode === 'plane')) return
+    const kept = this.save()
+    this.world.free()
+    this.build()
+    for (let i = 0; i < this.balls.length; i++) this.body(i).setRotation(turn * (i + 1), false)
+    this.load({ ...kept, snap: toBase64(this.world.takeSnapshot()) })
+  }
+
   save(): MachineState {
     return {
       snap: toBase64(this.world.takeSnapshot()), balls: this.balls.map((b) => ({ ...b })), flip: [...this.flip], held: [...this.held], down: [...this.down], bank: [...this.bank], cool: [...this.cool], gate: [...this.gate],
-      on: { ...this.on }, mom: this.mom, carpet: this.carpet, ...(this.live ? { live: true, bounce: [...this.bounce] as [number, number], mark: this.mark ? [...this.mark] as [number, number, number, number] : null, slid: this.slid, cut: this.cut, own: [...this.own] as [number, number], taken: this.taken } : {}), saves: this.saves, magnet: this.magnet ? [...this.magnet] : null, aim: this.aim ? [...this.aim] : null, shot: this.shot ? [...this.shot] : null, armed: [...this.armed], score: this.score, steps: this.steps, last: { ...this.last }
+      on: { ...this.on }, mom: this.mom, carpet: this.carpet, ...(this.live ? { live: true, bounce: [...this.bounce] as [number, number], mark: this.mark ? [...this.mark] as [number, number, number, number] : null, slid: this.slid, cut: this.cut, own: [...this.own] as [number, number], taken: this.taken } : {}), saves: this.saves, magnet: this.magnet ? [...this.magnet] : null, aim: this.aim ? [...this.aim] : null, shot: this.shot ? [...this.shot] : null, armed: [...this.armed], score: this.score, steps: this.steps, last: { ...this.last }, ...(this.frenzy > 0 ? { frenzy: this.frenzy } : {}), ...(this.crowd > 0 ? { crowd: this.crowd } : {})
     }
   }
 
@@ -214,6 +239,8 @@ export class Machine {
     this.aim = s.aim ? [...s.aim] : null
     this.shot = s.shot ? [...s.shot] : null
     this.armed = [!!s.armed?.[0], !!s.armed?.[1]]
+    this.frenzy = s.frenzy ?? 0
+    this.crowd = s.crowd ?? 0
     this.score = s.score
     this.steps = s.steps
     this.last = { ...(s.last ?? {}) }
@@ -222,6 +249,27 @@ export class Machine {
 
   private body(i: number): RigidBody {
     return this.world.getRigidBody(this.ballHandles[i]!)
+  }
+
+  private read(i: number): number[] {
+    const body = this.body(i)
+    const p = body.translation()
+    const v = body.linvel()
+    return [p.x, p.y, v.x, v.y]
+  }
+
+  private touches(i: number): number[][] {
+    const out: number[][] = []
+    const c = this.body(i).collider(0)
+    this.world.contactPairsWith(c, (o) => {
+      this.world.contactPair(c, o, (m, flipped) => {
+        let d = 9
+        for (let j = 0; j < m.numContacts(); j++) d = Math.min(d, m.contactDist(j))
+        const n = m.normal()
+        out.push([o.handle, m.numContacts(), d, flipped ? -n.x : n.x, flipped ? -n.y : n.y, m.numSolverContacts()])
+      })
+    })
+    return out
   }
 
   private say(name: string, ball: number, id: string): void {
@@ -252,6 +300,10 @@ export class Machine {
 
   get seconds(): number {
     return this.steps * DT
+  }
+
+  weigh(i: number, density: number): void {
+    this.body(i).collider(0).setDensity(density)
   }
 
   toPlane(i: number, x: number, y: number, vx: number, vy: number): void {
@@ -334,6 +386,7 @@ export class Machine {
   kick(i: number, vx: number, vy: number): void {
     const b = this.balls[i]!
     if (b.mode !== 'plane') return
+    if (TAP.on !== null && !TAP.mute) TAP.kicks.push([i, b.x, b.y, b.vx, b.vy, vx, vy])
     this.body(i).setLinvel({ x: vx, y: vy }, true)
     b.vx = vx
     b.vy = vy
@@ -607,10 +660,10 @@ export class Machine {
       const dy = b.y - m.c[1]
       const d = Math.hypot(dx, dy)
       if (d > m.r + R + 0.05 || d === 0) continue
-      const out = Math.max(KICK.bumper, speed * 0.9)
+      const out = i === 0 && this.frenzy > 0 ? this.frenzy : Math.max(KICK.bumper, speed * 0.9)
       const to = this.aimed(i, dx / d, dy / d, out)
       this.kick(i, to ? to[0] : (dx / d) * out, to ? to[1] : (dy / d) * out)
-      this.cool[c] = 0.08
+      this.cool[c] = this.quick > 0 ? this.quick : 0.08
       this.score += 1000
       this.say('bumper', i, m.id)
     }
@@ -620,9 +673,9 @@ export class Machine {
       const q = distSeg(b.x, b.y, s.a, s.c)
       const inward = s.side === 'left' ? 1 : -1
       if (q.d > R + 0.06 || q.nx * inward <= 0 || b.vx * q.nx + b.vy * q.ny > 1) continue
-      const to = this.aimed(i, q.nx, q.ny, this.live ? Math.max(KICK.sling, speed * 0.9) : KICK.sling)
+      const to = this.aimed(i, q.nx, q.ny, i === 0 && this.frenzy > 0 ? this.frenzy : this.live ? Math.max(KICK.sling, speed * 0.9) : KICK.sling)
       this.kick(i, to ? to[0] : b.vx + q.nx * KICK.sling, to ? to[1] : b.vy + q.ny * KICK.sling)
-      this.cool[c] = 0.15
+      this.cool[c] = this.quick > 0 ? this.quick : 0.15
       this.score += 500
       this.say('sling', i, s.id)
     }
@@ -665,7 +718,7 @@ export class Machine {
     }
     if (k === 2) {
       const p = railOf('highway').points[0]!
-      if (this.on['street.flap'] !== false && Math.hypot(b.x - p[0], b.y - p[1]) < 0.45 && b.vy < -3) {
+      if (this.on['street.flap'] !== false && (i === 0 || !(this.crowd > 0)) && Math.hypot(b.x - p[0], b.y - p[1]) < 0.45 && b.vy < -3) {
         this.ride(i, 'highway')
         this.say('ramp-roll', i, 'highway')
       }
@@ -674,6 +727,7 @@ export class Machine {
 
   step(left: boolean, right: boolean): TableEvent[] {
     this.events = []
+    const inner = TAP.kicks.length
     this.swell()
     const dead = this.live && this.cut
     const want: [boolean, boolean] = dead ? [false, false] : [left, right]
@@ -713,7 +767,12 @@ export class Machine {
       if (d > 0.05 && (m[3] === undefined || d < m[3]!)) this.kick(0, b.vx + (dx / d) * m[2]! * DT, b.vy + (dy / d) * m[2]! * DT)
     }
     const before = beside ? Math.hypot(this.balls[0]!.vx, this.balls[0]!.vy) : 0
+    const tapped = TAP.on !== null && !TAP.mute
+    const was = tapped ? this.balls.map((b) => `${b.mode}:${b.mode === 'rail' ? b.rail : b.mode === 'hold' ? b.hold : b.mode === 'tow' ? b.then : ''}`) : []
+    const pre = tapped ? this.balls.map((b, i) => (b.mode === 'plane' ? this.read(i) : null)) : []
     this.world.step()
+    const post = tapped ? pre.map((p, i) => (p ? this.read(i) : null)) : []
+    const touch = tapped ? pre.map((p, i) => (p ? this.touches(i) : null)) : []
     if (beside) {
       const v = this.body(0).linvel()
       if (Math.hypot(v.x, v.y) - before > MET) this.last['met'] = this.steps
@@ -733,7 +792,7 @@ export class Machine {
         const p = body.translation()
         const v = body.linvel()
         const sp = Math.hypot(v.x, v.y)
-        const most = this.live ? LIVE.max : MAX_SPEED
+        const most = i === 0 && this.frenzy > 0 ? Math.max(this.frenzy, MAX_SPEED) : i > 0 && this.crowd > 0 ? Math.max(this.crowd, MAX_SPEED) : this.live ? LIVE.max : MAX_SPEED
         if (sp > most) body.setLinvel({ x: (v.x / sp) * most, y: (v.y / sp) * most }, true)
         b.x = p.x
         b.y = p.y
@@ -796,6 +855,7 @@ export class Machine {
         this.say('ball-hit', 0, `steel.${i}`)
       }
     }
+    if (tapped) TAP.on!({ step: this.steps, inner, was, pre, post, touch, balls: this.balls.map((b) => ({ ...b })), events: this.events.map((e) => ({ ...e })), flip: [...this.flip] }, this.names)
     this.steps++
     return this.events
   }

@@ -1,0 +1,106 @@
+{
+  "id": "finish-break-4",
+  "kind": "cue",
+  "cue": "finish-break-4",
+  "variant": null,
+  "class": "hit",
+  "loop": false,
+  "beat": null,
+  "liveKey": null,
+  "group": null,
+  "describes": "Break 4 of the finish, the bay. A large hollow section is ripped out of a large machine: a deep boom with a heavy hollow metal crash",
+  "index": null,
+  "words": null,
+  "text": null,
+  "prompt": "Made for free from paid takes of this build, with no call to the sound service (the free layering rounds of November 28 on the fire and the five breaks of the finish): break 4, the bay, fourth pass: the sounds of the first pass (big-fire take 1 a little lowered and kept under 500 Hz as a deep boom; slab-slam take 2 a little lowered, 3 dB under; the start of boss-fall take 1 from 150 Hz to 3.5 kHz, 5 dB under, as a heavy crash; the clank of healthbar-drop lowered by more than an octave and kept under 1.5 kHz, as a hollow ring; a crash of noise with the colour of button-burst take 1), with a soft clip so that its first moment is dense; overtones of the deep part added; then led along the shape of one impact among five: full for its first 0.06 s, 8 dB down after a fifth of a second, about 15 dB down a quarter of a second after its start and gone after half a second. Changed from the first pass, which read right alone in three hearings: its own sound is mostly over a quarter of a second after it begins, and the low thud at 0.36 s, which fell on the start of break 5, is gone",
+  "settings": {
+    "made": "layered for free from paid takes",
+    "call": null,
+    "recipe": "wja-scratch/sound/fire6/made6.json",
+    "file": "finish-break.4.take-L2.wav"
+  },
+  "askedSeconds": null,
+  "cost": "0",
+  "take": {
+    "number": 1,
+    "round": "change-002-layer",
+    "file": "take-1.wav",
+    "sha256": "5592bde5ed966da13f3d35e8aa5973cf7c6d7d4993d0e3cf5848db202f7c09b0",
+    "filed": "2026-11-28T23:10:49.423Z",
+    "measured": {
+      "seconds": 0.68,
+      "start": 0,
+      "end": 0.484,
+      "peakDb": -1,
+      "rmsDb": -11.2,
+      "lufs": -16.48,
+      "truePeakDb": -1,
+      "low": 0.787,
+      "mid": 0.211,
+      "high": 0.002,
+      "tailDb": -50,
+      "hits": 1,
+      "hitsAt": [
+        {
+          "start": 0,
+          "end": 0.404,
+          "peakDb": -1
+        }
+      ]
+    },
+    "line": null
+  },
+  "chain": {
+    "trimStart": 0,
+    "trimEnd": 0.484,
+    "cutToSeconds": null,
+    "fadeInMs": 3,
+    "fadeOutMs": 120,
+    "lowCutHz": 60,
+    "levelMeasure": "peak",
+    "levelDb": -5,
+    "gainDb": -7.29,
+    "channels": 1,
+    "loop": null
+  },
+  "measured": {
+    "seconds": 0.484,
+    "start": 0,
+    "end": 0.422,
+    "peakDb": -5,
+    "rmsDb": -19.99,
+    "lufs": -21.2,
+    "truePeakDb": -5,
+    "low": 0.664,
+    "mid": 0.333,
+    "high": 0.003,
+    "tailDb": -39.26,
+    "hits": 1,
+    "hitsAt": [
+      {
+        "start": 0,
+        "end": 0.402,
+        "peakDb": -5
+      }
+    ]
+  },
+  "listener": {
+    "by": "a listening model, not an ear: 9 asks on this sound alone in the fourth free pass, 28 November; each answer here is the majority; it fits its line in 8 of 9 answers",
+    "heard": "A single, heavy, resonant thud echoing in a hollow space.",
+    "madeOf": "Heavy impact on a hollow metallic or concrete structure.",
+    "events": 1,
+    "voice": false,
+    "word": false,
+    "music": false,
+    "melody": false,
+    "fits": true,
+    "sameRoom": null
+  },
+  "why": "Break 4 of the row of five, carried at the gate's limit of four free passes, not passed: a listening model does not count five breaks in the row. This one alone fits its line by the model's majority. Kept on the trial tree only, so that the trial site and the trial mix play the finish as Preview 19 has it by hand. Not approved by Brandon; the five breaks are with Partner as a decision.",
+  "forced": false,
+  "problems": [],
+  "fixture": false,
+  "file": "finish-break-4.wav",
+  "seconds": 0.484,
+  "sha256": "732fd929af47580d5e9dc9dfa878449574d206c6e87ffddf029472dfb3339fba"
+}

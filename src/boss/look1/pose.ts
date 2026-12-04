@@ -1,5 +1,7 @@
 import type { BossView, ViewPoint } from '../view'
 import { hash01 } from '../../core/random'
+import { CUE, filmFrameNow } from '../film/cues'
+import { BARREL } from '../film/breaks'
 import { BTN, CANNON, FEET, GUN, HATCH, HIPS, HULL, LEG, PAGE_BTN, SHIELD } from './numbers'
 
 // The pose of every part as plain numbers, a pure function of the view and a seed. No three.js here, so the tests read it in Node.
@@ -46,8 +48,91 @@ export const TURRET = { hatch: [0.02, 0.16], rise: [0.14, 0.44], swing: [0.46, 0
 export const WALK = { pitch: 40, band: 0.14, lift: 38, bob: 5 }
 // The fall when he is beaten, as shares of boss.beaten: the cannon leaves, the glass bursts, the body drops on its belly.
 export const FALL = { off: [0, 0.4], glass: [0.05, 0.3], drop: [0.3, 0.7] } as const
-// The finishing blast, as shares of boss.gone: when each part leaves, and when the bare button comes down on the ground.
-export const GONE = { shield: [0.04, 0.3], wings: [[0.1, 0.42], [0.16, 0.48]], guns: [[0.08, 0.38], [0.2, 0.5]], legs: [[0.22, 0.56], [0.3, 0.64], [0.36, 0.7], [0.44, 0.78]], hull: [0.55, 0.9], button: [0.62, 0.9] } as const
+// The finishing blast, as shares of boss.gone: when each part leaves, when the hull comes apart, when the bare button comes down on the ground, when the last pieces land.
+export const GONE = { shield: [0.46, 0.6], wings: [[0.66, 0.8], [0.662, 0.802]], guns: [[0.66, 0.8], [0.664, 0.804]], legs: [[0.76, 0.9], [0.765, 0.905], [0.77, 0.91], [0.775, 0.915]], bay: [0.668, 0.808], hull: [0.86, 0.985], plate: [0.008, 0.09], peel: [[1, 0.56], [5, 0.566], [6, 0.572]], bare: [0.8, 0.86], heat: 0.07, button: [0.88, 0.975], left: [0.7, 0.97], land: [[0.86, 0.97], [0.865, 0.975], [0.875, 0.985], [0.87, 0.98]] } as const
+// The look of the burn waits for the strike: the stage counts boss.gone from the moment the beam could be there, the head that is seen strikes at the share `STRIKE[0]` of it; nothing shows before, and by `STRIKE[1]`, well before the first blow, the look is level with the stage again.
+// The head of the beam that is seen: the seconds from the fire mark to its strike on the boss. `pace` is the one word that picks which of the two it is.
+export const HEAD: { pace: 'quick' | 'slow'; quick: number; slow: number } = { pace: 'quick', quick: 0.2, slow: 0.815 }
+export const STRIKE = ({ quick: [0.03, 0.1], slow: [0.21, 0.32] } as const)[HEAD.pace]
+// In the light of the beam the hull is pushed back on its legs, in model units: `far` at the jolt of the strike and then on, a `more` share further by the time it comes apart, shaking by `shake`.
+export const PUSH = { far: 44, more: 0.5, shake: 7 } as const
+export const struck = (gone: number): number => (gone <= STRIKE[0] ? 0 : gone >= STRIKE[1] ? gone : (STRIKE[1] * (gone - STRIKE[0])) / (STRIKE[1] - STRIKE[0]))
+// The five blows: the shield, three plates of the hull, the wings with both guns and the cannon's mount, the four legs, the rest of the hull.
+export const BREAKS = [GONE.shield[0], GONE.peel[0][1], GONE.guns[0][0], GONE.legs[0][0], GONE.hull[0]] as const
+// How a torn piece flies, in model units and seconds: `fall` is what pulls it down; at each landing it keeps `bounce` of its speed up and `keep` of its speed along, and after two it skids to rest, losing `skid` of speed a second. `seconds`: how long the blast is taken to last when a share of it is turned into time. `cool`: how long a piece takes to go from white to dark.
+export const THROW = { fall: 2400, bounce: 0.34, keep: 0.6, skid: 1300, seconds: 3.3, cool: 1.5 } as const
+// A thrown piece: its speed along the blast, across it to its own side and up, how fast it turns about its three axes in radians a second, how high its middle lies at rest, and whether it is carried off the page (`out`) or comes to lie. `to`: where one that stays comes to lie, page px along the blast from the button's middle and px across to its own side. `keep`: it does not glow: it is scorched as it leaves.
+export interface Thrown { v: readonly [number, number, number]; spin: readonly [number, number, number]; high: number; out: boolean; lie?: readonly [number, number]; keep?: boolean; to?: readonly [number, number] }
+export const PIECES = {
+  shield: { v: [4600, 300, 900], spin: [5, 9, 2], high: 14, out: true },
+  wings: [{ v: [4500, 600, 1000], spin: [7, 4, 2], high: 12, out: true }, { v: [560, 330, 300], spin: [4.5, 2.5, 1.2], high: 24, out: false, lie: [0.36, -0.22], keep: true, to: [96, 128] }],
+  guns: [{ v: [900, 210, 320], spin: [3.2, 5.5, 1.5], high: 36, out: false, lie: [0, 0], to: [176, 84] }, { v: [4400, 700, 1100], spin: [6, 8, 3], high: 30, out: true }],
+  bay: { v: [4700, 250, 1250], spin: [8, 5, 2], high: 30, out: true },
+  legs: [{ v: [4300, 800, 900], spin: [9, 6, 3], high: 14, out: true }, { v: [640, 520, 200], spin: [2.4, 1.6, 0.9], high: 16, out: false, lie: [0, 0], to: [204, 122] }, { v: [4500, 900, 800], spin: [7, 9, 2], high: 14, out: true }, { v: [4400, 850, 1000], spin: [8, 5, 3], high: 14, out: true }],
+  plate: { v: [4500, 700, 1100], spin: [9, 7, 3], high: 10, out: true }
+} as const satisfies Record<string, Thrown | readonly Thrown[]>
+
+// A thrown piece as the look placed it, for what is drawn on it: the place of its middle in the look's plane (y up) and its height, seconds since it left (below 0 while it heats), heat 0 to 1, how far it has settled, and where it was a little earlier (x, y, z each).
+export interface Piece { kind: 'shield' | 'wing' | 'gun' | 'bay' | 'leg' | 'plate'; x: number; y: number; z: number; t: number; heat: number; rest: number; out: boolean; tail: number[] }
+export interface Path { t: number; speed: number; drift: number; run: number; z: number; turn: number; end: number; rest: number; heat: number; off: boolean; tail: number[] }
+export const TAIL = { step: 0.05, count: 4 } as const
+export function thrown(th: Thrown, gone: number, after: number, g0: number, z0: number, vary = 1): Path {
+  const t = (gone - g0) * THROW.seconds + (gone >= 1 ? after : 0)
+  if (t <= 0) return { t, speed: 0, drift: 0, run: 0, z: z0, turn: 0, end: 1, rest: 0, heat: lin(gone, g0 - GONE.heat, g0), off: false, tail: [] }
+  const f = flight(t, th.v[0] * vary, th.v[2], z0, th.high)
+  const end = flight(60, th.v[0] * vary, th.v[2], z0, th.high).run
+  const tail: number[] = []
+  for (let n = 1; n <= TAIL.count; n++) {
+    const e = t - n * TAIL.step
+    if (e <= 0) break
+    const q = flight(e, th.v[0] * vary, th.v[2], z0, th.high)
+    tail.push(q.run, q.z)
+  }
+  return { t, speed: th.v[0] * vary, drift: th.v[1] * vary, run: f.run, z: f.z, turn: th.out ? t : f.run / end, end, rest: f.rest, heat: clamp01(1 - t / THROW.cool), off: th.out && f.down, tail }
+}
+
+export interface Flight { run: number; z: number; rest: number; down: boolean }
+// Where a thrown piece is `t` seconds after it left: `run` is the seconds of its first speed it has covered along the ground, `z` the height of its middle, `rest` how far it has settled (0 in the air, 1 lying), `down` whether it has landed.
+export function flight(t: number, speed: number, up: number, z0: number, floor: number): Flight {
+  const g = THROW.fall
+  const t1 = (up + Math.sqrt(up * up + 2 * g * Math.max(0, z0 - floor))) / g
+  if (t < t1) return { run: t, z: z0 + up * t - 0.5 * g * t * t, rest: 0, down: false }
+  let run = t1
+  let left = t - t1
+  let v = (g * t1 - up) * THROW.bounce
+  let k = THROW.keep
+  const rest = smooth((t - t1) / 0.5)
+  for (let n = 0; n < 2; n++) {
+    const d = (2 * v) / g
+    if (left < d) return { run: run + k * left, z: floor + v * left - 0.5 * g * left * left, rest, down: true }
+    run += k * d
+    left -= d
+    v *= THROW.bounce
+    k *= THROW.keep
+  }
+  const stop = (speed * k) / THROW.skid
+  const u = Math.min(left, stop)
+  if (stop > 0) run += k * (u - (u * u) / (2 * stop))
+  return { run, z: floor, rest, down: true }
+}
+// How a piece leaves in the blast, in model units: far down the beam, wide to its own side, up from the ground.
+export const FLY = { far: 500, wide: 560, fan: 0.3, least: 0.8, high: 120, burst: [400, 250] }
+// Where the button lies when all else is gone (the fight's FALLEN), level on the page; and what the blast leaves, all of it downrange. Places are [along the blast, across it] in page px from the button's middle. `lie`: a claw, a bent plate, two bolts, each with its turn. `plates`: torn pieces of the hull (which piece, along, across, turn, size, tilt about x, tilt about y). `shards`: the small burnt ones, from `near` to `far` along the blast in a fan of `fan` px across per px along, `sides` of them beside the button.
+export const LEFT = { x: 960, y: 650, slide: [0.02, 0.92], lie: [[146, 116, 2.5], [232, 56, -0.5], [92, -86, 0.9], [262, -22, 2.2]], plates: [[3, 192, -118, -0.9, 0.92, 0.3, -0.16], [0, 300, 138, 0.5, 0.6, -0.26, 0.22], [4, 436, -64, 1.9, 0.44, 0.2, 0.3], [2, 650, 150, 1.4, 0.3, -0.34, 0.1]], shards: { near: 136, far: 780, fan: 0.5, sides: 0.16 }, sunk: 0.45 } as const
+export const LEFT_FILM = { clear: 93, top: 18, lie: [[146, 140, 2.5], [232, 128, -0.5], [92, -126, 0.9], [262, -142, 2.2]], plates: [[3, 226, -205, -0.9, 0.92, 0.3, -0.16], [0, 300, 165, 0.5, 0.6, -0.26, 0.22], [4, 436, -172, 1.9, 0.44, 0.2, 0.3], [2, 650, 150, 1.4, 0.3, -0.34, 0.1]] } as const
+export const WORDS_FILM = { box: [840, 1080, 340, 400], off: 34 } as const
+export const STAYS_FILM = { gun: [176, 130], leg: [364, 236] } as const
+export const staysAt = (th: Thrown, film: boolean, to: readonly [number, number]): Thrown => (film && th.to ? { ...th, to } : th)
+export const leftLie = (film: boolean): readonly (readonly [number, number, number])[] => (film ? LEFT_FILM.lie : LEFT.lie)
+export const leftPlates = (film: boolean): readonly (readonly [number, number, number, number, number, number, number])[] => (film ? LEFT_FILM.plates : LEFT.plates)
+// The fist on the button that is left: it goes down in `down` seconds and stays down while the fist is on it; when the fist leaves it springs back in `back` seconds with a small overshoot. `deep` is in model units, `squash` a share of its size.
+export const PRESS = { down: 0.07, back: 0.38, deep: 9, squash: 0.045 }
+// The floor of light his parts keep inside the beam, as a share of their own colour: a tilted plate stays light grey.
+export const BEAMLIT = 0.42
+// The floor of light the legs keep always, so a leg that leans away from the key does not go dark.
+export const LEGLIT = 0.65
+export const WORD = { font: 'inter-400', px: 25 }
+export const BENT = { yaw: 0.26, droop: 0.2 }
 export const TIMES = { form: 2.9, turret: 1.6, beaten: 1, gone: 2.13, gunKick: 0.25, glance: 0.3, hit: 0.35, heal: 0.6, beam: 0.3, recoil: 0.45, after: 1.2, weak: 1.2 }
 
 export interface LegPose { hip: [number, number, number]; knee: [number, number, number]; foot: [number, number, number]; yaw: number; up: number; yaw2: number; down: number; footYaw: number; lift: number; show: number; planted: [number, number] }
@@ -67,6 +152,8 @@ export interface Pose {
   legs: LegPose[]
   cannon: { show: boolean; x: number; z: number; elev: number; yaw: number; ribs: number; sleeve: number; barrel: number; window: number; bore: number; slits: number; heat: number; off: number }
   weak: number
+  // 0 to 1: how far the lids of the hatch have parted over the open flank.
+  weakOpen: number
   // Seconds since the cannon came down on its rest; below 0 before, large when it can no longer be told.
   lockAge: number
   // 0 whole, 1 and 2 the stages of the fight, 3 beaten.
@@ -76,7 +163,18 @@ export interface Pose {
   sag: number
   // The finishing blast: how far he is gone (0 to 1), how far each part has left (0 to 1), and the way the blast blows, in the look's own plane (y up).
   gone: number
-  away: { shield: number; wings: [number, number]; guns: [number, number]; legs: [number, number, number, number]; hull: number }
+  // Seconds since he was gone; 0 until then.
+  after: number
+  // The thrown pieces, filled by the look as it places them.
+  pieces: Piece[]
+  away: { shield: number; wings: [number, number]; guns: [number, number]; legs: [number, number, number, number]; bay: number; hull: number; plates: number[] }
+  // The pieces that stay: 0 in the body, 1 lying where they are left.
+  left: number
+  // The four pieces of the hull that stay: 0 on the body, 1 lying flat where they are left. And how much of the beam's light is on his parts, 0 to 1.
+  landed: number[]
+  lit: number
+  // 0 to 1: how far the button is down under the fist; a little below 0 on the spring back when the fist leaves.
+  press: number
   blow: [number, number]
   // The middle of the word on the button, page px and height, and the turn of the button on the page.
   word: { x: number; y: number; z: number; rot: number; show: boolean }
@@ -110,23 +208,27 @@ export function footAt(i: number, x: number, y: number, yaw: number, o: LookOpti
 }
 
 // Two links from the hip to the ankle. The knee is found in the upright plane through both and then leaned to one side about the line between them, so the leg reads bent from above.
-function legIk(hip: [number, number, number], foot: [number, number, number], lean: number): { knee: [number, number, number]; yaw: number; up: number; yaw2: number; down: number } {
+export function spearEnd(knee: readonly number[], foot: readonly number[], B: number, reach: number): { foot: [number, number, number]; tip: [number, number, number] } {
+  const d = [foot[0]! - knee[0]!, foot[1]! - knee[1]!, foot[2]! + LEG.ankle - knee[2]!], n = Math.hypot(d[0]!, d[1]!, d[2]!) || 1
+  return { foot: [knee[0]! + (d[0]! / n) * B, knee[1]! + (d[1]! / n) * B, knee[2]! + (d[2]! / n) * B - LEG.ankle], tip: [knee[0]! + (d[0]! / n) * (B + reach), knee[1]! + (d[1]! / n) * (B + reach), knee[2]! + (d[2]! / n) * (B + reach)] }
+}
+export function legIk(hip: [number, number, number], foot: [number, number, number], lean: number, A: number = LEG.a, B: number = LEG.b): { knee: [number, number, number]; yaw: number; up: number; yaw2: number; down: number } {
   const ankle: [number, number, number] = [foot[0], foot[1], foot[2] + LEG.ankle]
   const dx = ankle[0] - hip[0]
   const dy = ankle[1] - hip[1]
   const dz = ankle[2] - hip[2]
   const d = Math.max(1, Math.hypot(dx, dy))
   const full = Math.max(1, Math.hypot(d, dz))
-  const D = Math.min(LEG.a + LEG.b - 2, Math.max(Math.abs(LEG.a - LEG.b) + 2, full))
+  const D = Math.min(A + B - 2, Math.max(Math.abs(A - B) + 2, full))
   const ax: [number, number, number] = [dx / full, dy / full, dz / full]
-  const inner = Math.acos(Math.min(1, Math.max(-1, (LEG.a * LEG.a + D * D - LEG.b * LEG.b) / (2 * LEG.a * D))))
+  const inner = Math.acos(Math.min(1, Math.max(-1, (A * A + D * D - B * B) / (2 * A * D))))
   // The upright direction square to the line, and the level one square to both.
   const hx = dx / d
   const hy = dy / d
   const up0: [number, number, number] = [-hx * ax[2], -hy * ax[2], d / full]
   const side: [number, number, number] = [ax[1] * up0[2] - ax[2] * up0[1], ax[2] * up0[0] - ax[0] * up0[2], ax[0] * up0[1] - ax[1] * up0[0]]
-  const along = LEG.a * Math.cos(inner)
-  const off = LEG.a * Math.sin(inner)
+  const along = A * Math.cos(inner)
+  const off = A * Math.sin(inner)
   const c = Math.cos(lean)
   const sn = Math.sin(lean)
   const knee: [number, number, number] = [
@@ -147,9 +249,13 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   const f = clamp01(b.form)
   const t = clamp01(b.turret)
   const beaten = clamp01(b.beaten)
-  const yaw = -b.heading
-  const wx = b.x - 960
-  const wy = 540 - b.y
+  // Beaten, he is thrown to where the button will lie and skids to rest there, turned level: the blast is aimed there.
+  const film = filmFrameNow()
+  const slide = film !== null ? outCubic(lin(film, CUE.FALL, CUE.DOWN)) : outCubic(lin(beaten, LEFT.slide[0], LEFT.slide[1]))
+  const turn = Math.atan2(Math.sin(Math.PI - b.heading), Math.cos(Math.PI - b.heading))
+  const yaw = -b.heading - turn * slide
+  const wx = mix(b.x, LEFT.x, slide) - 960
+  const wy = 540 - mix(b.y, LEFT.y, slide)
 
   // The forming.
   const u = lin(f, FORM.launch, FORM.land)
@@ -218,7 +324,7 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   const recoilBack = 64 * blast
   const hurtShove = 9 * hurt
 
-  const gone = clamp01(b.gone ?? 0)
+  const gone = struck(clamp01(b.gone ?? 0))
   const formed = f >= 1
   const body = {
     x: -recoilBack - hurtShove + tj(1), y: tj(2),
@@ -228,17 +334,32 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
 
   if (gone > 0) {
     const down = lin(gone, GONE.button[0], GONE.button[1])
-    buttonZ = mix(buttonZ, -body.z, down * down)
+    buttonZ = mix(buttonZ, -body.z, down * down) 
   }
+  // The fist is on the button from boss.pressedAt for as long as that is set; boss.releasedAt, if the view carries it, is the moment the fist leaves.
+  const upAt = (b as { releasedAt?: number | null }).releasedAt ?? null
+  const downAge = since(now, b.pressedAt ?? null)
+  const upAge = since(now, upAt)
+  const fist = downAge < 0 ? 0 : upAge >= 0 ? 1 - outBack(lin(upAge, 0, PRESS.back), 2.4) : clamp01(downAge / PRESS.down)
+  buttonZ -= PRESS.deep * fist
   const span = (r: readonly [number, number]): number => lin(gone, r[0], r[1])
   const away = {
     shield: span(GONE.shield), wings: [span(GONE.wings[0]), span(GONE.wings[1])] as [number, number], guns: [span(GONE.guns[0]), span(GONE.guns[1])] as [number, number],
-    legs: [span(GONE.legs[0]), span(GONE.legs[1]), span(GONE.legs[2]), span(GONE.legs[3])] as [number, number, number, number], hull: span(GONE.hull)
+    legs: [span(GONE.legs[0]), span(GONE.legs[1]), span(GONE.legs[2]), span(GONE.legs[3])] as [number, number, number, number], bay: span(GONE.bay), hull: span(GONE.hull),
+    plates: Array.from({ length: 7 }, (_, i) => { const early = GONE.peel.find((q) => q[0] === i); return early ? lin(gone, early[1], early[1] + GONE.plate[1]) : lin(gone, GONE.hull[0] + GONE.plate[0] * i, GONE.hull[0] + GONE.plate[0] * i + GONE.plate[1]) })
   }
-  const fin = view.finish
+  const fin = view.finish ?? view.scorch
   const from = fin ? [fin.x0, fin.y0] : [view.arrow.x, view.arrow.y]
-  const bl = Math.hypot(b.x - from[0]!, b.y - from[1]!) || 1
-  const blow: [number, number] = [(b.x - from[0]!) / bl, -(b.y - from[1]!) / bl]
+  const to = fin ? [fin.x1, fin.y1] : [wx + 960, 540 - wy]
+  const bl = Math.hypot(to[0]! - from[0]!, to[1]! - from[1]!) || 1
+  const blow: [number, number] = fin || gone < 1 ? [(to[0]! - from[0]!) / bl, -(to[1]! - from[1]!) / bl] : [1, 0]
+
+  if (gone > 0 && gone < 1) {
+    const far = PUSH.far * (outBack(lin(gone, 0, STRIKE[1]), 2.4) + PUSH.more * lin(gone, STRIKE[1], GONE.hull[0]))
+    const [px, py] = rot(blow[0], blow[1], -yaw)
+    hull.x += px * far + PUSH.shake * (hash01(Math.floor(now * 60), 3, o.seed + 9) - 0.5)
+    hull.y += py * far + PUSH.shake * (hash01(Math.floor(now * 60), 4, o.seed + 9) - 0.5)
+  }
 
   // Legs.
   const legs: LegPose[] = HIPS.map(([hx, hy], i) => {
@@ -271,12 +392,12 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
     }
   }) as [GunPose, GunPose]
 
-  const off = lin(beaten, FALL.off[0], FALL.off[1])
+  const off = film !== null ? lin(film, BARREL.shearAt, BARREL.shearAt + BARREL.blend) : lin(beaten, FALL.off[0], FALL.off[1])
   const cannon = {
-    show: t > TURRET.rise[0] && off < 1, x: mix(CANNON.bayX, CANNON.pivotX, smooth(sw)), z: cannonZ, elev, yaw: 0,
+    show: t > TURRET.rise[0] && (film !== null || off < 1), x: mix(CANNON.bayX, CANNON.pivotX, smooth(sw)), z: cannonZ, elev, yaw: 0,
     ribs: -225 * (1 - prog(t, 0.44, 0.6)), sleeve: -295 * (1 - prog(t, 0.5, 0.68)), barrel: -640 * (1 - (t >= 1 ? 1 : outBack(lin(t, 0.6, 0.92), 1.2))) - 46 * blast - 20 * charge,
     window: 0.2 + 1.15 * glowUp + 2.2 * charge + (beamOn ? 5 : 0) + 1.5 * kick(blastAge, TIMES.after), bore: 0.05 + 1.2 * kick(lockAge, 0.4) + 0.5 * glowUp + 7 * charge * charge + (beamOn ? 14 : 0),
-    slits: 0.2 + 1.3 * prog(t, 0.92, 1) + 2 * charge, heat: clamp01(kick(blastAge, TIMES.after) * 1.4), off
+    slits: 0.2 + 1.3 * prog(t, 0.92, 1) + 2 * charge, heat: clamp01(kick(blastAge, TIMES.after) * 1.4), off: film !== null ? 0 : off
   }
 
   const cw = Math.cos(yaw)
@@ -285,18 +406,19 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   const wym = body.y * K
   const word = {
     x: 960 + wx + (wxm * cw - wym * sw2), y: 540 - (wy + (wxm * sw2 + wym * cw)), z: (body.z + buttonZ + BTN.tall) * K + 0.3,
-    rot: b.heading - Math.PI, show: !(cannon.show && sw > 0.55) || off >= 0.3
+    rot: -yaw - Math.PI, show: !(cannon.show && sw > 0.55) || off >= 0.3
   }
 
   return {
     x: wx, y: wy, shown: f > 0 || view.phase !== 'form', body, hull,
-    button: { z: buttonZ, sx, sy, jx, jy, glow: bump(f, 0, FORM.launch + 0.02) },
+    button: { z: buttonZ, sx: sx * (1 - PRESS.squash * fist), sy: sy * (1 - PRESS.squash * fist), jx, jy, glow: bump(f, 0, FORM.launch + 0.02) },
     wings: [wingA, wingB],
     hatch: { x: HATCH.cx - HATCH.slide * hatchOpen, z: HATCH.top + 7 * bump(t, TURRET.hatch[0], TURRET.hatch[0] + 0.06) + (hatchOpen > 0 ? 3 * hatchOpen : 0), seam: 1.4 + 3 * bump(t, 0, 0.2) + 0.6 * Math.sin(now * 3) * 0.3, gone: off },
     shield: { rise: shieldUp, slide: shieldOut, flash: kick(since(now, b.shield.glancedAt), TIMES.glance), broken: lin(beaten, FALL.glass[0], FALL.glass[1]), show: f >= FORM.shield[0] },
     guns, legs, cannon,
-    weak: b.weak ? (b.weak.shownAt === null ? 0 : 1.6 + 2.6 * (0.5 + 0.5 * Math.sin((now - b.weak.shownAt) * 16))) : 0,
-    damage: f < 1 ? 0 : beaten > 0.02 ? 3 : b.stage, hurt, heal: healNow, sag: sagPart, gone, away, blow, lockAge, word
+    weak: b.weak ? (b.weak.shownAt === null ? 0 : 2.2 + 3 * (0.5 + 0.5 * Math.sin((now - b.weak.shownAt) * 16))) : 0,
+    weakOpen: b.weak && b.weak.shownAt !== null && beaten <= 0 ? smooth(lin(now - b.weak.shownAt, 0, 0.18)) : 0,
+    damage: f < 1 ? 0 : beaten > 0.02 ? 3 : b.stage, hurt, heal: healNow, sag: sagPart, gone, after: Math.max(0, b.goneFor ?? 0), pieces: [], away, left: span(GONE.left), landed: GONE.land.map((r) => span(r)), lit: gone > 0 && gone < 1 ? smooth(lin(gone, 0, 0.06)) * (1 - smooth(lin(gone, 0.9, 1))) : 0, press: fist, blow, lockAge, word
   }
 }
 
@@ -323,7 +445,9 @@ export function weakOf(view: BossView): { x: number; y: number } {
   return { x: b.x + Math.cos(b.heading) * back, y: b.y + Math.sin(b.heading) * back }
 }
 
-export const wordAt = (view: BossView, o: LookOptions = DEFAULTS): Pose['word'] => poseOf(view, o).word
+export const RISEN = { from: 70 } as const
+export const wordOwn = (): boolean => filmFrameNow() !== null
+export const wordAt = (view: BossView, o: LookOptions = DEFAULTS): Pose['word'] => { const w = poseOf(view, o).word; return wordOwn() ? { ...w, show: false } : w }
 
 // His size in the fight, page px, measured in the targets and scaled.
 export const SIZE = {
@@ -338,3 +462,9 @@ export const SIZE = {
   button: { w: BTN.w * K, h: BTN.h * K },
   tall: { deck: HULL.top * K, knee: 250 * K, cannon: (CANNON.z + 79) * K }
 } as const
+
+// For the arrow's fist: where the button is on the page, its size and its turn, and how far it is down (0 to 1).
+export function buttonAt(view: BossView, o: LookOptions = DEFAULTS): { x: number; y: number; w: number; h: number; rot: number; top: number; press: number } {
+  const p = poseOf(view, o)
+  return { x: p.word.x, y: p.word.y, w: BTN.w * K * p.button.sx, h: BTN.h * K * p.button.sy, rot: p.word.rot, top: p.word.z, press: p.press }
+}

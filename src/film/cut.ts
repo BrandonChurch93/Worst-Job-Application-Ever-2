@@ -1,6 +1,11 @@
-import { eventCues } from '../audio/cues'
-import { config, filmSeconds, stepHz, unitStart } from '../config'
+import { cueOfEvent } from '../audio/cues'
+import { config, filmSeconds, filmStart, sourceFrame, stepHz, unitStart, VACUUM_CUT } from '../config'
+import { fightEvents } from '../boss/fight/events'
+import { CUE, setFilmFrame, type CueName } from '../boss/film/cues'
+import { FIGHT_BEFORE, FIGHT_LONG, FIGHT_ON, FIGHT_UNIT, ROUND_ONE, fightFilm, fightRoomProblem, fileFilm } from './fight'
+import { powerUpProblem } from './takes'
 import { narration, timedLines } from '../copy'
+import { PAGE_W, SCREEN_H } from '../shell/parts'
 import { basis, homePose } from '../stage/camera'
 import { ScriptDriver, Stage, wholeFilmFlow } from '../stage/stage'
 import type { CameraPose, PageMaker } from '../stage/types'
@@ -37,18 +42,36 @@ const fps = config.film.fps
 const frameOf = (seconds: number): number => Math.round(seconds * fps)
 const round = (v: number, places = 3): number => Number(v.toFixed(places))
 const stepsPerFrame = stepHz / fps
+// Where the fight runs at the length of its score (src/film/fight.ts) the stage of the boss's page still runs the file's seconds: `staged` is the frame of the
+// stage for a frame of the film as it is played, `shown` the other way.
+const fightPlayed = (): number => frameOf(filmStart(FIGHT_UNIT))
+const fightFile = (): number => frameOf(unitStart(FIGHT_UNIT))
+const fought = (frame: number): number => (frame <= fightPlayed() ? frame : fightPlayed() + fileFilm(fightFile() + frame - fightPlayed()) - fightFile())
+const played = (frame: number): number => (frame <= fightPlayed() ? frame : fightPlayed() + fightFilm(fightFile() + frame - fightPlayed()) - fightFile())
+// The vacuum's cut (src/config.ts): the stage runs the frames the film leaves out, unseen, and what happens in them falls on the first frame after the cut.
+const cutPlayed = (): number => frameOf(filmStart(VACUUM_CUT.unit)) + VACUUM_CUT.first
+const RETIMED = FIGHT_LONG || VACUUM_CUT.frames > 0
+const staged = (frame: number): number => fought(frame) + (VACUUM_CUT.frames > 0 && frame >= cutPlayed() ? VACUUM_CUT.frames : 0)
+const shown = (frame: number): number => played(VACUUM_CUT.frames > 0 && frame > cutPlayed() ? Math.max(cutPlayed(), frame - VACUUM_CUT.frames) : frame)
 
+// A page that takes the cut film's seconds for its own acts the cut's frames early: its last press then lies that much further from the end of its unit.
+export const vacuumCutProblem = (events: readonly { name: string; frame: number; unit: string }[] = [], last = 0): string | null => {
+  if (VACUUM_CUT.frames === 0) return null
+  const press = events.filter((e) => e.unit === VACUUM_CUT.unit && e.name === 'button-press').at(-1)
+  if (!press) return `the vacuum cut is on and the unit ${VACUUM_CUT.unit} reports no press`
+  return last - press.frame >= VACUUM_CUT.frames ? `the vacuum cut is on and the last press of ${VACUUM_CUT.unit} falls ${last - press.frame} frames before the end of its unit: its page does not read its own seconds (filmUncut)` : null
+}
 export const lineId = (beat: string, index: number): string => `line.${beat}.${index}`
 
 function spans(): { units: Span[]; beats: CutBeat[] } {
   const units = config.film.units.map((u) => {
-    const first = frameOf(unitStart(u.id))
-    const last = frameOf(unitStart(u.id) + u.seconds) - 1
+    const first = frameOf(filmStart(u.id))
+    const last = frameOf(filmStart(u.id) + u.seconds) - 1
     return { id: u.id, first, last, frames: last - first + 1 }
   })
   const beats = config.film.beats.map((b) => {
-    const first = frameOf(unitStart(b.unit) + b.from)
-    const last = frameOf(unitStart(b.unit) + b.to) - 1
+    const first = frameOf(filmStart(b.unit) + b.from)
+    const last = frameOf(filmStart(b.unit) + b.to) - 1
     return { id: b.id, unit: b.unit, first, last, frames: last - first + 1, event: null as BeatEvent | null }
   })
   return { units, beats }
@@ -58,7 +81,9 @@ function takeOf(kept: KeptTake[], id: string, text: string): { seconds: number; 
   const plain = (t: unknown) => String(t ?? '').split(narration.pauseMark).join(' ').replace(/\s+/g, ' ').trim()
   for (const k of kept) {
     const r = k.record
-    if (r['id'] !== id && r['line'] !== id && plain(r['text']) !== plain(text)) continue
+    // A take is this line's only when it says this line's words. A take of other words, kept under the same id from an earlier script, is not.
+    const said = r['text'] ?? r['words']
+    if (said !== undefined ? plain(said) !== plain(text) : r['id'] !== id && r['line'] !== id) continue
     for (const key of ['seconds', 'lengthSeconds', 'durationSeconds', 'duration']) {
       const v = r[key]
       if (typeof v === 'number' && v > 0) return { seconds: v, file: k.file }
@@ -167,6 +192,7 @@ export function makeCut(pages: Record<string, PageMaker>, kept: KeptTake[] = [])
   if (next !== frameCount) problems.push(`the units end on frame ${next - 1}, and the film has ${frameCount} frames`)
 
   const stage = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
+  const cutPage = 'step3'
   const cameras = Object.keys(config.cameras).filter((n) => n !== 'home')
   const samples: Sample[] = []
   for (let f = 0; f < frameCount; f++) {
@@ -189,15 +215,45 @@ export function makeCut(pages: Record<string, PageMaker>, kept: KeptTake[] = [])
       if (camera === 'film' && likeHome(film)) camera = 'home'
     }
     samples.push({ pose, camera, page: page.id })
-    stage.advance(stepsPerFrame)
+    if (VACUUM_CUT.frames > 0) setFilmFrame(stage.page.id === cutPage ? sourceFrame(f + 1, true) : null)
+    stage.advance(RETIMED ? Math.round(staged(f + 1) * stepsPerFrame) - stage.step : stepsPerFrame)
   }
+  if (VACUUM_CUT.frames > 0) setFilmFrame(null)
 
   const beatAt = (frame: number): CutBeat => beats.find((b) => frame >= b.first && frame <= b.last) ?? beats[beats.length - 1]!
-  const events: CutEvent[] = stage.events.filter((e) => e.step < frameCount * stepsPerFrame).map((e) => {
-    const frame = Math.floor(e.step / stepsPerFrame)
+  const events: CutEvent[] = stage.events.filter((e) => e.step < (RETIMED ? staged(frameCount) : frameCount) * stepsPerFrame).map((e) => {
+    const frame = RETIMED ? Math.floor(shown(e.step / stepsPerFrame) + 1e-9) : Math.floor(e.step / stepsPerFrame)
     const b = beatAt(frame)
-    return { name: e.name, frame, step: e.step, seconds: round(e.step / stepHz, 4), unit: b.unit, beat: b.id, page: e.page, x: round(e.x, 1), y: round(e.y, 1), hitsCursor: e.hitsCursor, cue: eventCues[e.name] ?? null }
+    return { name: e.name, frame, step: e.step, seconds: RETIMED ? round(shown(e.step / stepsPerFrame) / fps, 4) : round(e.step / stepHz, 4), unit: b.unit, beat: b.id, page: e.page, x: round(e.x, 1), y: round(e.y, 1), hitsCursor: e.hitsCursor, cue: cueOfEvent(e.name) ?? null }
   })
+
+  // The fight helper's own events: its page gives them only inside a drawn frame, so they are read from its list, each on the frame the film plays it.
+  if (FIGHT_ON) {
+    for (const e of fightEvents()) {
+      const frame = fightPlayed() + e.frame + FIGHT_BEFORE - fightFile()
+      if (frame < 0 || frame >= frameCount) continue
+      const b = beatAt(frame)
+      events.push({ name: e.name, frame, step: Math.round(staged(frame) * stepsPerFrame), seconds: round(frame / fps, 4), unit: b.unit, beat: b.id, page: samples[frame]!.page, x: round(e.x, 1), y: round(e.y, 1), hitsCursor: false, cue: cueOfEvent(e.name) ?? null })
+    }
+  }
+  // Round one's drawn blows, read from the boss helper's cue table (it gives no event for them and no place: they stand at the middle of the screen), each on the frame the film plays it; `after` is the frames from the cue to its sound.
+  if (ROUND_ONE.on) {
+    for (const blow of ROUND_ONE.blows) {
+      const frame = Math.round(fightFilm(CUE[blow.cue as CueName] + blow.after) + fightPlayed() - fightFile())
+      const b = beatAt(frame)
+      events.push({ name: `round1-${blow.name}`, frame, step: Math.round(staged(frame) * stepsPerFrame), seconds: round(frame / fps, 4), unit: b.unit, beat: b.id, page: samples[frame]!.page, x: PAGE_W / 2, y: SCREEN_H / 2, hitsCursor: false, cue: null })
+    }
+  }
+  if (FIGHT_ON || ROUND_ONE.on) {
+    const place = new Map(events.map((e, n) => [e, n]))
+    events.sort((a, x) => a.frame - x.frame || place.get(a)! - place.get(x)!)
+  }
+  const power = powerUpProblem()
+  if (power) problems.push(power)
+  const room = fightRoomProblem()
+  if (room) problems.push(room)
+  const vacuum = vacuumCutProblem(events, units.find((u) => u.id === VACUUM_CUT.unit)?.last ?? 0)
+  if (vacuum) problems.push(vacuum)
 
   for (const b of beats) {
     const name = (config.film.beats.find((x) => x.id === b.id) as { event?: string | null }).event

@@ -1,0 +1,854 @@
+{
+  "made": "node pipeline/change002/shell-film-captions.mjs",
+  "browser": "159.0.8154.6",
+  "fps": 60,
+  "size": {
+    "width": 1920,
+    "height": 1080
+  },
+  "drawn": "each picture is drawn at this size, the size of the film it is laid over, and is laid without scaling; lowerEdgeY and lowerEdgeYOn are in pixels of the 1920 by 1080 page, each box is in pixels of the picture",
+  "outside": [],
+  "lowerEdgeY": 1044,
+  "lowerEdgeYOn": {
+    "step4": 828,
+    "step5": 264,
+    "step1.keys": 644,
+    "step4.low": 1044
+  },
+  "note": "every line is a silent stand-in; a line with draft true is a draft",
+  "lines": [
+    {
+      "id": "line.marketing.stroll.0",
+      "frame": 0
+    },
+    {
+      "id": "line.step1.firstName.0",
+      "frame": 1321
+    },
+    {
+      "id": "line.step1.shredded.0",
+      "frame": 2904
+    },
+    {
+      "id": "line.step2.crank.0",
+      "frame": 4159
+    },
+    {
+      "id": "line.step2.crank.1",
+      "frame": 4530
+    },
+    {
+      "id": "line.pinball.seal.0",
+      "frame": 4800
+    },
+    {
+      "id": "line.boss.verify.0",
+      "frame": 7506
+    },
+    {
+      "id": "line.boss.unfold.0",
+      "frame": 7818
+    },
+    {
+      "id": "line.boss.unfold.1",
+      "frame": 8516
+    },
+    {
+      "id": "line.boss.unfold.2",
+      "frame": 8683
+    },
+    {
+      "id": "line.boss.finish.0",
+      "frame": 9727
+    },
+    {
+      "id": "line.decision.letter.0",
+      "frame": 10763
+    },
+    {
+      "id": "line.decision.reset.0",
+      "frame": 11144
+    }
+  ],
+  "captions": [
+    {
+      "id": "line.marketing.stroll.0",
+      "key": "marketing.stroll.0",
+      "phrase": 0,
+      "words": "Ahh. Here we have another job applicant,",
+      "first": 9,
+      "last": 163,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "marketing",
+      "scroll": 0,
+      "lowerEdgeY": 1017,
+      "file": "out/work/captions/000-marketing.stroll.0-0.png",
+      "panel": {
+        "words": "Ahh. Here we have another job applicant,",
+        "glyphs": true,
+        "box": [
+          670.3,
+          955,
+          579.3,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.marketing.stroll.0",
+      "key": "marketing.stroll.0",
+      "phrase": 1,
+      "words": "desperately hoping to pay their rent.",
+      "first": 172,
+      "last": 270,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "marketing",
+      "scroll": 0,
+      "lowerEdgeY": 1017,
+      "file": "out/work/captions/001-marketing.stroll.0-1.png",
+      "panel": {
+        "words": "desperately hoping to pay their rent.",
+        "glyphs": true,
+        "box": [
+          700.6,
+          955,
+          518.8,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.marketing.stroll.0",
+      "key": "marketing.stroll.0",
+      "phrase": 2,
+      "words": "Poor fool.",
+      "first": 282,
+      "last": 325,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "marketing",
+      "scroll": 825.9,
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/002-marketing.stroll.0-2.png",
+      "panel": {
+        "words": "Poor fool.",
+        "glyphs": true,
+        "box": [
+          866.1,
+          982,
+          187.9,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.marketing.stroll.0",
+      "key": "marketing.stroll.0",
+      "phrase": 3,
+      "words": "They must have forgotten it is 2026.",
+      "first": 338,
+      "last": 462,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "marketing",
+      "scroll": 986.6,
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/003-marketing.stroll.0-3.png",
+      "panel": {
+        "words": "They must have forgotten it is 2026.",
+        "glyphs": true,
+        "box": [
+          702.1,
+          982,
+          515.8,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.marketing.apply.N1",
+      "key": "marketing.apply.N1",
+      "phrase": 0,
+      "words": "The position is only entry level,",
+      "first": 782,
+      "last": 902,
+      "draft": false,
+      "loud": false,
+      "voice": "no voice",
+      "page": "marketing",
+      "scroll": 3496.5,
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/004-marketing.apply.N1-0.png",
+      "panel": {
+        "words": "The position is only entry level,",
+        "glyphs": true,
+        "box": [
+          733.1,
+          982,
+          453.8,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.marketing.apply.N1",
+      "key": "marketing.apply.N1",
+      "phrase": 1,
+      "words": "but requires at least five years of experience.",
+      "first": 908,
+      "last": 1047,
+      "draft": false,
+      "loud": false,
+      "voice": "no voice",
+      "page": "marketing",
+      "scroll": 3897.9,
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/005-marketing.apply.N1-1.png",
+      "panel": {
+        "words": "but requires at least five years of experience.",
+        "glyphs": true,
+        "box": [
+          645.4,
+          982,
+          629.2,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.step1.firstName.0",
+      "key": "step1.firstName.0",
+      "phrase": 0,
+      "words": "The application has sensed a candidate.",
+      "first": 1322,
+      "last": 1482,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
+      "file": "out/work/captions/006-step1.firstName.0-0.png",
+      "panel": {
+        "words": "The application has sensed a candidate.",
+        "glyphs": true,
+        "box": [
+          676.2,
+          582,
+          567.5,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.step1.firstName.0",
+      "key": "step1.firstName.0",
+      "phrase": 1,
+      "words": "ATS systems activate.",
+      "first": 1495,
+      "last": 1588,
+      "draft": false,
+      "loud": false,
+      "voice": "older words",
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
+      "file": "out/work/captions/007-step1.firstName.0-1.png",
+      "panel": {
+        "words": "ATS systems activate.",
+        "glyphs": true,
+        "box": [
+          788.9,
+          582,
+          342.1,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.step1.email.N3",
+      "key": "step1.email.N3",
+      "phrase": 0,
+      "words": "Attention to detail was listed under required skills.",
+      "first": 2112,
+      "last": 2305,
+      "draft": false,
+      "loud": false,
+      "voice": "no voice",
+      "page": "step1.band",
+      "lowerEdgeY": 371,
+      "file": "out/work/captions/008-step1.email.N3-0.png",
+      "panel": {
+        "words": "Attention to detail was listed under required skills.",
+        "glyphs": true,
+        "box": [
+          617.1,
+          309,
+          685.9,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.step1.tug.N4",
+      "key": "step1.tug.N4",
+      "phrase": 0,
+      "words": "The applicant is fighting for a document",
+      "first": 2426,
+      "last": 2571,
+      "draft": false,
+      "loud": false,
+      "voice": "no voice",
+      "page": "step1",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/009-step1.tug.N4-0.png",
+      "panel": {
+        "words": "The applicant is fighting for a document",
+        "glyphs": true,
+        "box": [
+          678.6,
+          982,
+          562.8,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.step1.tug.N4",
+      "key": "step1.tug.N4",
+      "phrase": 1,
+      "words": "that no human will ever read.",
+      "first": 2577,
+      "last": 2683,
+      "draft": false,
+      "loud": false,
+      "voice": "no voice",
+      "page": "step1",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/010-step1.tug.N4-1.png",
+      "panel": {
+        "words": "that no human will ever read.",
+        "glyphs": true,
+        "box": [
+          746.8,
+          982,
+          426.4,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.step1.shredded.0",
+      "key": "step1.shredded.0",
+      "phrase": 0,
+      "words": "No need to worry about the shredded resume.",
+      "first": 2905,
+      "last": 3087,
+      "draft": false,
+      "loud": false,
+      "voice": "older words",
+      "page": "step1",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/011-step1.shredded.0-0.png",
+      "panel": {
+        "words": "No need to worry about the shredded resume.",
+        "glyphs": true,
+        "box": [
+          639.8,
+          982,
+          640.5,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.step1.shredded.0",
+      "key": "step1.shredded.0",
+      "phrase": 1,
+      "words": "It will need to be completely retyped anyway.",
+      "first": 3101,
+      "last": 3259,
+      "draft": false,
+      "loud": false,
+      "voice": "older words",
+      "page": "step1",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/012-step1.shredded.0-1.png",
+      "panel": {
+        "words": "It will need to be completely retyped anyway.",
+        "glyphs": true,
+        "box": [
+          645.9,
+          982,
+          628.3,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.pinball.seal.0",
+      "key": "pinball.seal.0",
+      "phrase": 0,
+      "words": "The applicant must perform an assessment before continuing.",
+      "first": 4801,
+      "last": 5042,
+      "draft": false,
+      "loud": false,
+      "voice": "older words",
+      "page": "step3",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/013-pinball.seal.0-0.png",
+      "panel": {
+        "words": "The applicant must perform an assessment before continuing.",
+        "glyphs": true,
+        "box": [
+          539.9,
+          982,
+          840.1,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.boss.verify.0",
+      "key": "boss.verify.0",
+      "phrase": 0,
+      "words": "They declare themselves human.",
+      "first": 7507,
+      "last": 7613,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "step4",
+      "lowerEdgeY": 828,
+      "file": "out/work/captions/014-boss.verify.0-0.png",
+      "panel": {
+        "words": "They declare themselves human.",
+        "glyphs": true,
+        "box": [
+          720.6,
+          766,
+          478.8,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.boss.verify.0",
+      "key": "boss.verify.0",
+      "phrase": 1,
+      "words": "Security flags this as unusual activity.",
+      "first": 7626,
+      "last": 7762,
+      "draft": false,
+      "loud": false,
+      "voice": "older words",
+      "page": "step4",
+      "lowerEdgeY": 828,
+      "file": "out/work/captions/015-boss.verify.0-1.png",
+      "panel": {
+        "words": "Security flags this as unusual activity.",
+        "glyphs": true,
+        "box": [
+          691.4,
+          766,
+          537.2,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.boss.unfold.1",
+      "key": "boss.unfold.1",
+      "phrase": 0,
+      "words": "But then they remember their...",
+      "first": 8516,
+      "last": 8623,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "step4.low",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/016-boss.unfold.1-0.png",
+      "panel": {
+        "words": "But then they remember their...",
+        "glyphs": true,
+        "box": [
+          733.5,
+          982,
+          453,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.boss.unfold.1",
+      "key": "boss.unfold.1",
+      "phrase": 1,
+      "words": "STUDENT LOANS!",
+      "first": 8747,
+      "last": 8810,
+      "draft": false,
+      "loud": false,
+      "voice": "no voice",
+      "page": "step4.low",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/017-boss.unfold.1-1.png",
+      "panel": {
+        "words": "STUDENT LOANS!",
+        "glyphs": true,
+        "box": [
+          812.7,
+          982,
+          294.6,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.boss.finish.0",
+      "key": "boss.finish.0",
+      "phrase": 0,
+      "words": "I have",
+      "first": 9600,
+      "last": 9634,
+      "draft": true,
+      "loud": true,
+      "step": {
+        "k": 0,
+        "n": 3
+      },
+      "whole": "I have ten years of experience",
+      "voice": "approved words",
+      "page": "step4",
+      "lowerEdgeY": 828,
+      "file": "out/work/captions/018-boss.finish.0-0.png",
+      "panel": {
+        "words": "I HAVE",
+        "glyphs": true,
+        "box": [
+          824.4,
+          96,
+          271.1,
+          104
+        ]
+      }
+    },
+    {
+      "id": "line.boss.finish.0",
+      "key": "boss.finish.0",
+      "phrase": 1,
+      "words": "I have ten years",
+      "first": 9635,
+      "last": 9673,
+      "draft": true,
+      "loud": true,
+      "step": {
+        "k": 1,
+        "n": 3
+      },
+      "whole": "I have ten years of experience",
+      "voice": "older words",
+      "page": "step4",
+      "lowerEdgeY": 828,
+      "file": "out/work/captions/019-boss.finish.0-1.png",
+      "panel": {
+        "words": "I HAVE TEN YEARS",
+        "glyphs": true,
+        "box": [
+          569.4,
+          96,
+          781.1,
+          123
+        ]
+      }
+    },
+    {
+      "id": "line.boss.finish.0",
+      "key": "boss.finish.0",
+      "phrase": 2,
+      "words": "I have ten years of experience",
+      "first": 9674,
+      "last": 9902,
+      "draft": true,
+      "loud": true,
+      "step": {
+        "k": 2,
+        "n": 3
+      },
+      "whole": "I have ten years of experience",
+      "voice": "approved words",
+      "page": "step4",
+      "lowerEdgeY": 828,
+      "file": "out/work/captions/020-boss.finish.0-2.png",
+      "panel": {
+        "words": "I HAVE TEN YEARS OF EXPERIENCE",
+        "glyphs": true,
+        "box": [
+          85,
+          97.6,
+          1750,
+          146.8
+        ]
+      }
+    },
+    {
+      "id": "line.decision.letter.0",
+      "key": "decision.letter.0",
+      "phrase": 0,
+      "words": "After careful consideration,",
+      "first": 10764,
+      "last": 10863,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "step5",
+      "lowerEdgeY": 264,
+      "file": "out/work/captions/021-decision.letter.0-0.png",
+      "panel": {
+        "words": "After careful consideration,",
+        "glyphs": true,
+        "box": [
+          756.2,
+          202,
+          407.5,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.decision.letter.0",
+      "key": "decision.letter.0",
+      "phrase": 1,
+      "words": "the company",
+      "first": 10868,
+      "last": 10909,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "step5",
+      "lowerEdgeY": 264,
+      "file": "out/work/captions/022-decision.letter.0-1.png",
+      "panel": {
+        "words": "the company",
+        "glyphs": true,
+        "box": [
+          845.1,
+          202,
+          229.8,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.decision.letter.0",
+      "key": "decision.letter.0",
+      "phrase": 2,
+      "words": "has decided",
+      "first": 10913,
+      "last": 10974,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "step5",
+      "lowerEdgeY": 264,
+      "file": "out/work/captions/023-decision.letter.0-2.png",
+      "panel": {
+        "words": "has decided",
+        "glyphs": true,
+        "box": [
+          850.2,
+          202,
+          219.6,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.decision.letter.0",
+      "key": "decision.letter.0",
+      "phrase": 3,
+      "words": "to move forward",
+      "first": 10978,
+      "last": 11049,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "step5",
+      "lowerEdgeY": 264,
+      "file": "out/work/captions/024-decision.letter.0-3.png",
+      "panel": {
+        "words": "to move forward",
+        "glyphs": true,
+        "box": [
+          824.4,
+          202,
+          271.2,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.decision.letter.0",
+      "key": "decision.letter.0",
+      "phrase": 4,
+      "words": "with other candidates.",
+      "first": 11054,
+      "last": 11125,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "step5",
+      "lowerEdgeY": 264,
+      "file": "out/work/captions/025-decision.letter.0-4.png",
+      "panel": {
+        "words": "with other candidates.",
+        "glyphs": true,
+        "box": [
+          787.6,
+          202,
+          344.9,
+          62
+        ]
+      }
+    },
+    {
+      "id": "line.decision.reset.0",
+      "key": "decision.reset.0",
+      "phrase": 0,
+      "words": "On to the next application.",
+      "first": 11145,
+      "last": 11223,
+      "draft": false,
+      "loud": false,
+      "voice": "approved words",
+      "page": "marketing",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions/026-decision.reset.0-0.png",
+      "panel": {
+        "words": "On to the next application.",
+        "glyphs": true,
+        "box": [
+          762.9,
+          982,
+          394.1,
+          62
+        ]
+      }
+    }
+  ],
+  "screen": {
+    "what": "the words on screen are the film's own, content/film-screen.json: a line with an entry there is shown by its phrases and not by its voice text, each from its seconds after the line's first frame or from its mark of the cut list, with voice saying what is heard under it; none: the lines whose list is empty, of which nothing is shown; unvoiced: sentences of an approved text that the laid take does not speak, not shown; marked: approved texts with no take laid, shown with no voice from or up to a mark of the cut list; notShown: phrases whose mark the cut list does not have, those of a marked line that would stand over a phrase of a spoken line, and those of a marked line the file holds back, with why in held",
+    "source": "content/film-screen.json",
+    "none": [
+      "step2.crank.0",
+      "step2.crank.1",
+      "boss.unfold.0",
+      "boss.unfold.2"
+    ],
+    "unvoiced": [
+      {
+        "key": "boss.verify.0",
+        "line": "6",
+        "words": [
+          "Still foggy from the assessment, the applicant carries on."
+        ]
+      },
+      {
+        "key": "boss.unfold.1",
+        "line": "7",
+        "words": [
+          "The applicant has nothing left.",
+          "They consider closing the Chrome tab."
+        ]
+      }
+    ],
+    "marked": [
+      {
+        "line": "N1",
+        "key": "marketing.apply.N1",
+        "mark": "button-press",
+        "shown": true
+      },
+      {
+        "line": "N3",
+        "key": "step1.email.N3",
+        "mark": "slab-drop",
+        "shown": true
+      },
+      {
+        "line": "N4",
+        "key": "step1.tug.N4",
+        "mark": "arms-out",
+        "shown": true
+      },
+      {
+        "line": "B1",
+        "key": "boss.unfold.B1",
+        "mark": "arena-split",
+        "shown": false
+      }
+    ],
+    "notShown": [
+      {
+        "key": "boss.unfold.B1",
+        "words": "Two-factor authentication engages.",
+        "mark": "arena-split",
+        "over": "boss.verify.0"
+      }
+    ]
+  },
+  "hides": {
+    "what": "a line whose row has steps.hidesOnRise (src/audio/cues.ts) leaves riseAfterFire seconds after the first of these marks of the cut list from its own first frame on; frames at the frames a second of this list",
+    "riseAfterFire": 1.1,
+    "names": [
+      "finish-fire"
+    ],
+    "marks": [
+      {
+        "name": "finish-fire",
+        "frame": 9837
+      }
+    ]
+  },
+  "holes": {
+    "what": "a frame of the film on which the arrow stands in front of a phrase's panel has its own picture: the phrase's with the shape of the arrow's solid parts cut out, laid on that frame in the phrase's place; box is where the arrow was looked for and pixels how many of the panel's it took, both in pixels of the picture",
+    "looked": "not looked for",
+    "frames": []
+  },
+  "pictures": [
+    "out/work/captions/000-marketing.stroll.0-0.png",
+    "out/work/captions/001-marketing.stroll.0-1.png",
+    "out/work/captions/002-marketing.stroll.0-2.png",
+    "out/work/captions/003-marketing.stroll.0-3.png",
+    "out/work/captions/004-marketing.apply.N1-0.png",
+    "out/work/captions/005-marketing.apply.N1-1.png",
+    "out/work/captions/006-step1.firstName.0-0.png",
+    "out/work/captions/007-step1.firstName.0-1.png",
+    "out/work/captions/008-step1.email.N3-0.png",
+    "out/work/captions/009-step1.tug.N4-0.png",
+    "out/work/captions/010-step1.tug.N4-1.png",
+    "out/work/captions/011-step1.shredded.0-0.png",
+    "out/work/captions/012-step1.shredded.0-1.png",
+    "out/work/captions/013-pinball.seal.0-0.png",
+    "out/work/captions/014-boss.verify.0-0.png",
+    "out/work/captions/015-boss.verify.0-1.png",
+    "out/work/captions/016-boss.unfold.1-0.png",
+    "out/work/captions/017-boss.unfold.1-1.png",
+    "out/work/captions/018-boss.finish.0-0.png",
+    "out/work/captions/019-boss.finish.0-1.png",
+    "out/work/captions/020-boss.finish.0-2.png",
+    "out/work/captions/021-decision.letter.0-0.png",
+    "out/work/captions/022-decision.letter.0-1.png",
+    "out/work/captions/023-decision.letter.0-2.png",
+    "out/work/captions/024-decision.letter.0-3.png",
+    "out/work/captions/025-decision.letter.0-4.png",
+    "out/work/captions/026-decision.reset.0-0.png"
+  ],
+  "filter": "[0:v][1:v]overlay=0:0:enable='between(n,9,163)'[v1];[v1][2:v]overlay=0:0:enable='between(n,172,270)'[v2];[v2][3:v]overlay=0:0:enable='between(n,282,325)'[v3];[v3][4:v]overlay=0:0:enable='between(n,338,462)'[v4];[v4][5:v]overlay=0:0:enable='between(n,782,902)'[v5];[v5][6:v]overlay=0:0:enable='between(n,908,1047)'[v6];[v6][7:v]overlay=0:0:enable='between(n,1322,1482)'[v7];[v7][8:v]overlay=0:0:enable='between(n,1495,1588)'[v8];[v8][9:v]overlay=0:0:enable='between(n,2112,2305)'[v9];[v9][10:v]overlay=0:0:enable='between(n,2426,2571)'[v10];[v10][11:v]overlay=0:0:enable='between(n,2577,2683)'[v11];[v11][12:v]overlay=0:0:enable='between(n,2905,3087)'[v12];[v12][13:v]overlay=0:0:enable='between(n,3101,3259)'[v13];[v13][14:v]overlay=0:0:enable='between(n,4801,5042)'[v14];[v14][15:v]overlay=0:0:enable='between(n,7507,7613)'[v15];[v15][16:v]overlay=0:0:enable='between(n,7626,7762)'[v16];[v16][17:v]overlay=0:0:enable='between(n,8516,8623)'[v17];[v17][18:v]overlay=0:0:enable='between(n,8747,8810)'[v18];[v18][19:v]overlay=0:0:enable='between(n,9600,9634)'[v19];[v19][20:v]overlay=0:0:enable='between(n,9635,9673)'[v20];[v20][21:v]overlay=0:0:enable='between(n,9674,9902)'[v21];[v21][22:v]overlay=0:0:enable='between(n,10764,10863)'[v22];[v22][23:v]overlay=0:0:enable='between(n,10868,10909)'[v23];[v23][24:v]overlay=0:0:enable='between(n,10913,10974)'[v24];[v24][25:v]overlay=0:0:enable='between(n,10978,11049)'[v25];[v25][26:v]overlay=0:0:enable='between(n,11054,11125)'[v26];[v26][27:v]overlay=0:0:enable='between(n,11145,11223)'[v27]",
+  "filterUse": "ffmpeg -i FILM -i each of pictures in order -filter_complex FILTER -map [v27] -map 0:a? ...; n is the frame of the film"
+}

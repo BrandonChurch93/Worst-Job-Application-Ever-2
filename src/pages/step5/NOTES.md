@@ -91,3 +91,126 @@ What is above is as it was built; where this section differs, this section holds
 | The letter read, 3.5 to 4.9 s | proud | puffs up and holds (3.5 to 3.94), dusts itself off (3.94), struts to the sheet's corner (4.44 to 4.8) |
 | The stamp, 4.9 to 5.43 s | scared | the shadow is on it at 4.93: rears, then small, pale and laid back, held to the hit |
 | The peel and the button, 7.07 to 10 s | exhausted | lies flat 0.4 s, peels itself up with nothing else moving, looks at the button (7.88), drags itself there (8.29 to 8.9), holds 0.3 s, then one strike (`stamp` reaction at 9.2, press at 9.3) |
+
+## After change 002 (the narrator's lines 8 and 9, the film only)
+
+What is above is as it was built; where this section differs, this section holds. The reasons, the tables of times and of re-pinned tests are in `pipeline/change002/decision.md`.
+
+- The unit is 17.1 s in the film (it was 12). Beats: the wait 0 to 2, the letter 2 to 6, the metrics 6 to 13.8, the reset 13.8 to 17.1.
+- Nothing a visitor sees or does has changed. The stamp, the carry, the fling and the landing at 7.07 s are as they were in both modes. The film has three numbers of its own in `FILM` (`timeline.ts`): `heal`, how long the landed arrow takes to be whole (2.3 s; a visitor's is still `STUCK.heal`, 0.78 s); `read` and `sag`, when it acts the fourth and fifth phrases of the line; and `press`, which is worked out from the line's end.
+- `SAID` in `timeline.ts` is when each phrase of line 8 starts after the stamp, and its end. A test holds it to the words in `content/narration.json` and the narrator's pace in the config, so a change of the line or the pace fails a test and does not drift.
+- The press is the first whole frame (of 30 a second) from which the page turns no sooner than the line's end and the gap between two lines: 13.433 s. The page turns at 13.8875 s. The walk to the button keeps the gaps it had, counted back from the press (`GIVE`).
+
+| Beat | Word | What the film cursor does |
+| --- | --- | --- |
+| "After careful consideration," and "the company", 5.43 to 8.56 s | (flat) | struck, carried, flung, lies flat right of the block from 7.07 to 8.22 s with nothing else moving |
+| "has decided", 8.56 to 9.81 s | exhausted | peels itself up (8.22 to 8.86), is whole at 9.37, slumps and holds |
+| "to move forward", 9.81 to 11.68 s | proud | puffs up and leans to the letter, as it did when the letter fell, and holds |
+| "with other candidates.", 11.68 to 13.56 s | exhausted | sags (11.68), holds 0.33 s, looks at the one button (12.01), drags itself there (12.42 to 13.03), holds 0.3 s, strikes (13.33), presses (13.43) |
+| "On to / the next application." (a draft), 13.89 to 17.01 s | plain | the page has turned back to the careers page, whose own script runs on: entered at 14.39, the arrow lands, lies flat, stands, leans at the Apply button (from 15.52, held from 16.07) and holds that lean to the unit's last frame; the walk to its opening place is past the end of the film (`LANDING.walk`, ruled by the Builder, see `pipeline/change002/decision.md`) |
+
+- The peel cannot start later than it does: the arrow must be whole inside `cursor.damageHealSeconds` (4 s) of the stamp, and it is whole 3.93 s after it.
+- The key `decision` in the config is at 0.15385 of its beat (it was 0.3): the same 7.2 s of the unit as before, now that the beat is longer.
+
+## After the real take of line 8 (the Builder's task of 04:10Z)
+
+What is above was timed to a stand-in of 8.125 s. Where this section differs, this section holds.
+
+The take (MEASURED by the Builder, `public/audio/index.json`): `line.decision.letter.0` is 12.742 s; its phrases start at 0.006, 3.466, 5.616, 8.166 and 11.01 s. `SAID` in `timeline.ts` holds those six numbers, and `tests/decision-acting.test.ts` holds `SAID` to `standIns().get('decision.letter.0')` exactly, so a new or edited take fails the test.
+
+The film (seconds of the unit, MEASURED from the code and from `npm run cut`):
+
+| What | When |
+| --- | --- |
+| The stamp (`stamp`), line 8 starts | 5.433 |
+| The arrow lands flat | 7.067 |
+| It peels itself up | 8.22 to 8.86, whole at 9.37 |
+| "the company" starts | 8.899 |
+| It dusts itself off (`READ.dust`, 0.9 s) | 9.929 |
+| "has decided" starts: it turns to the letter, on edge (`READ.hear`) | 11.049 |
+| It draws a breath (`READ.breath`, 0.35 s) | 12.649 |
+| "to move forward" starts: it puffs up and leans to the letter (`READ.look`) | 13.599 |
+| It hops (`READ.hop`, 0.5 s) | 15.443 |
+| "with other candidates." starts: it sags (`READ.sag`) | 16.443 |
+| It looks at the button (`GIVE.look`) | 16.753 |
+| It drags itself there (`GIVE.walk`) | 17.013 to 17.623 |
+| The blow (`GIVE.strike`) | 17.933 |
+| The press (`button-press`) | 18.033 |
+| Line 8 ends | 18.175 |
+| The turn (`page-turn`), line 9 starts | 18.4875 |
+| Line 9 ends (3.198 s) | 21.6855 |
+| The unit ends | 21.7 |
+
+- The unit is 21.7 s (it was 17.1). Beats: the metrics 6 to 18.4, the reset 18.4 to 21.7. The wait and the letter are as they were.
+- Not as the Builder wrote it, and why. He asked for the arrow flat through the first two phrases, peeling up into the third. No damage may last longer than `cursor.damageHealSeconds` (4 s; `src/stage/CONTRACT.md`, the cursor's body enforces it from the first hurt, and two tests hold it). The hit is where the line starts, so the arrow is whole at the latest 3.97 s into the line, 0.5 s into "the company"; the third phrase starts at 5.616. So the arrow lies flat under the first phrase, peels itself up in the pause after it and is whole as "the company" is said. `FILM.heal` is still 2.3. To have it down through the second phrase needs a ruling: a longer damage for this unit (the cursor's rule, not this page's), or the arrow lying down whole (the body's `spread`, as the boss page uses it), which I have not tried.
+- A move in each pause, none on top of another: the peel in the first, the dusting in the second, a breath in the third, a hop in the fourth. Each ends 0.2 s or more before the phrase that follows. The pauses are about 1.2 s (STATED by the Builder; the index holds only the starts, and the sound file is not in the repo, so I could not measure where each phrase's words end).
+- The last phrase is 1.73 s and the press is 0.14 s before its end, so the walk to the button starts 0.26 s after the look (it was 0.41 s).
+
+The live site (the Builder's ruling):
+
+- A press while line 8 is being said is seen at once: the button goes down, `button-press` is emitted, the arrow gives its blow (`react('stamp')`). The page then holds until the phrase being said has ended and `audio.lineGapSeconds`, and turns. `holdAfterPress` in `timeline.ts` gives the length from `SAID`. The longest hold is 3.14 s (a press as the fourth phrase starts).
+- "The phrase has ended" is the start of the next phrase, since the take's index holds only starts. That includes the pause after the words. If the shell ends the line at the pause, about 1.2 s of quiet come before the turn.
+- A press after the line has ended turns 0.45 s later, as before. So does the skip link, whenever it is used. The self walk comes 20 s into the metrics, after the line has ended, so it is as it was.
+- Control is not taken during the hold. One thing had to change for that: a press in the last 0.07 s of the throw used to end the page with the arrow still held by the page; now the throw is let finish and the arrow is given back.
+
+## The push-in under the line, the film only (the Builder's task of 04:29Z)
+
+From 7.0 s to 16.0 s of the unit the frame did not change at frame size; the read was carried by an arrow 70 px long. The film now pushes in slowly through the page's `view()`. The numbers are `VIEW` in `timeline.ts`, in one place.
+
+- In: from the arrow's landing (7.067 s) to the start of "to move forward" (13.599 s), eased at both ends, 6.53 s. Held to 0.2 s after the sag is cued (16.643 s). Out: to the whole page as the walk to the button starts (17.013 s), 0.37 s.
+- The closer view is 1.5 times closer, centred on page (960, 720): it shows page x 320 to 1600, y 360 to 1080. The view goes straight in and down, with no drift to a side. The lower edge of the view is the lower edge of the page, and on the way in the view never shows past the page.
+- In it are the REJECTED mark, the block at rest, the arrow where it lies and acts, and the button. The mark's top corner is the thing nearest the caption.
+- The caption lies still on the screen while the page moves under it, so on the way in it passes over the metrics panel. With the view's centre kept on x 960 it covers the first two letters of "Performance Metrics" from about 9.1 s to 10.3 s and the left rim of the first tile after that; it does not cover the "Your Time" label or the digits. A centre further right (1018 was tried, to put the three things in the middle) took the caption over the label and the first digit as well. In the hold it lies over the gap between the letter and the panel and covers no words.
+- The caption is not in the view. The film lays it over the finished frame as its own 1920 by 1080 picture at a fixed place (`pipeline/change002/shell-film-captions.mjs`; on this page y 202 to 264, centred on x 960). The view does not move or scale it. `VIEW.clear` is the screen y the three things stay below.
+- The hit's shake comes first and is as it was; the push-in starts after it has ended.
+- The live site is not changed: `view()` gives the push-in only when the stage's mode is `film`.
+- Not as asked, and why: "held through 'with other candidates.'" and "back out in time for the walk" cannot both hold. The walk starts 0.57 s into that phrase, since the press must fall inside the take's last words. The view holds through the sag and is out as the walk starts.
+- The walk's start is `FILM.toButton`; `GIVE.walk` and `VIEW.out` both read it.
+- The key `decision` (7.908 s of the unit) falls 0.84 s into the push-in, at a zoom of 1.023. Its `at` was not moved.
+
+Tests: `tests/decision-view.test.ts`.
+
+## Timed ahead for the lines without pauses (the Builder's task of 08:11Z November 28, branch `agent/b-decision`, not merged before the takes are kept)
+
+What is above was timed to the kept take of line 8, 12.742 s with a pause before each phrase. Where this section differs, this section holds. The numbers are provisional (`pipeline/change002/fast-takes.json`, MEASURED by the Builder): line 8 is 6.049 s, its phrases start at 0.03, 1.721, 2.491, 3.569 and 4.822 s; line 9 is 1.339 s. `SAID` in `timeline.ts` holds line 8's six numbers and `tests/decision-acting.test.ts` holds `SAID` to that file until the take is kept. The page types no number of line 9: it is said over the careers page, and only the unit's length in the config makes room for it.
+
+The film (seconds of the unit, MEASURED from the code and a run of the stage):
+
+| What | When |
+| --- | --- |
+| The stamp (`stamp`), "After careful consideration," starts | 5.433 |
+| The arrow, flat, is thrown off the block | 6.333 |
+| It lands flat; the push-in starts | 7.067 |
+| "the company" starts | 7.154 |
+| It peels itself up (`peel-up` at 7.771) and fills | 7.50 to 7.92 |
+| "has decided" starts: it is whole and stands slumped | 7.924 |
+| "to move forward" starts: it puffs up and leans to the letter (`READ.look`) | 9.002 |
+| "with other candidates." starts: it sags (`READ.sag`); the view is at its closest | 10.255 |
+| It drags itself to the button (`GIVE.walk`); the view comes back out with it | 10.313 to 10.923 |
+| The blow (`GIVE.strike`); the view is the whole page | 11.233 |
+| The press (`button-press`) | 11.333 |
+| Line 8 ends | 11.482 |
+| The turn (`page-turn`), line 9 starts | 11.7875 |
+| Line 9 ends | 13.127 |
+| The arrow on the careers page steps to the button and leans | 13.40 to 14.15 |
+| It stands again there and is at rest | 14.59 |
+| The unit ends | 14.9 |
+
+- The unit is 14.9 s (it was 21.7). Beats: the metrics 6 to 11.7, the reset 11.7 to 14.9. The wait and the letter are as they were. The film is 208.0 s, 12480 frames.
+- Why not shorter. Line 9 ends at 13.127 s. The film ends on the careers page, on the arrow's landing (`LANDING` in `src/pages/marketing/script.ts`, not this page's). There the arrow lies flat, stands, steps to the button and leans on it (13.40 to 14.15 s), stands again and is at rest at 14.59 s. `tests/careers-fix-landing.test.ts` holds it still over the unit's last 0.3 s, and 14.9 is the shortest tenth at which that test passes.
+- 14.6 and 14.1 were tried and put back (the Builder's ruling of 09:15Z, 28 November): the landing rests at 14.59 s and the 0.3 s after it is the film's last picture, not padding; 14.6 failed the landing's test; 14.1 would have cut the lean.
+- What is kept of the acting, and why. The hit, the arrow flat, the peel: flat from the hit for 2.06 s (under the block, carried, thrown, 0.43 s lying still), whole as "the company" ends. `FILM.heal` follows from `SAID`: 0.858 s, where a visitor's is 0.78. Then two moves and no more, each as its phrase starts: the puff and the lean to the letter on "to move forward", and the sag on "with other candidates.". The line is a false hope and its fall, and those two are the hope and the fall; the puff also holds the look at the letter, since the arrow leans to it. Each pose is held a second or more.
+- What is not played: the dusting, the turn to the letter on edge, the breath, the hop and the look at the button. They stood in the kept take's pauses and there are no pauses. The Builder's guess was the look at the letter on "has decided"; it would start in the same step as the peel ends, and it would leave "to move forward" with nothing.
+- The last phrase is 1.23 s and the press is 0.15 s before its end. The walk (0.61 s), the lean back (0.31 s) and the blow (0.1 s) fill it, so the walk starts 0.06 s after the sag is cued: the arrow sags and goes.
+- The push-in (`VIEW`): in from the landing (7.067) to the start of "with other candidates." (10.255), 3.19 s, at most 0.24 of a zoom a second; out with the walk, from 10.313 to 0.1 s before the press (11.233). There is no hold. To the fourth phrase it would have been 1.9 s, which is not slow.
+- The key `decision`: its `at` is 0.22807 of the shorter beat, 7.3 s of the unit: the letter stamped, the arrow lying flat (it lies from 7.07 to 7.50). Left at 0.15385 it would have shown the arrow in the air at 6.88 s.
+
+The live site:
+
+- The same `SAID`, so the hold after a press under the line is shorter. A press as soon as the button is up (7.0 s) falls 0.15 s before the first phrase's end; the page turns 0.45 s after it, as it did before change 002. The longest hold is 1.55 s (a press as "to move forward" starts); it was 3.14 s.
+- Nothing else a visitor meets has changed: the wait before the letter (2 s), the letter, the stamp at 5.43 s, the arrow whole 0.78 s after it lands, the button up at 7.0 s, the walk by itself after 20 s.
+- One mend. An arrow that lands after the press (a press in the last steps of the throw, with a hold only a little longer than 0.45 s) was given the whole heal and could be handed on flat. It is now given what is left of the hold, less 0.12 s, as a press on a lying arrow always was.
+
+Tests re-pinned: see `pipeline/change002/decision.md`.
+
+Not done here, and why: the site does not start on this branch. `contentProblems` in `src/copy.ts` takes a line's soonest end from `audio.narratorMaxWordsPerSecond` (1.6): line 8 is 13 words, 8.125 s by that rule, and line 9 starts 6.35 s after line 8. Without pauses the line is said at 2.15 words a second. The number is the config's, not this page's.

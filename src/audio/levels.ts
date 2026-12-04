@@ -1,5 +1,6 @@
 // Every number of the sound side that the config does not hold. The chain, the mix and the site all read them here.
-import type { CueClass } from './cues'
+import { TURN_HALF } from '../stage/stage'
+import { VOICE_FADE_SECONDS, type CueClass } from './cues'
 
 // The level each class is set to by the chain. Effects are set by their peak, the room tone by its mean level, the voice by its loudness.
 export const CLASS_LEVEL: Record<CueClass | 'voice', { measure: 'peak' | 'rms' | 'lufs'; db: number }> = {
@@ -60,24 +61,67 @@ export const DUCK = {
   releaseSeconds: 0.3
 }
 
+// A cue that is let through the hold-down under a line as it begins: for its first `seconds` it is not held down, and over `easeSeconds` after them it comes down to where the other effects are.
+export const OVER_VOICE: Record<string, { seconds: number; easeSeconds: number }> = {
+  'finish-fire': {
+    seconds: 0.3,
+    easeSeconds: 0.1
+  }
+}
+
+// Where the hold-down under a line lets go, measured on the line's kept file when its row of the index is written (holdEnd of the row, in seconds from the file's start).
+// The narrator's lines: the last moment the file stands over its own peak less underPeakDb.
+// The applicant's line: the end of the last stretch whose level is within underLoudDb of the line's loud level, which is the middle level of its loudest stretches.
+export type Voice = 'narrator' | 'applicant'
+export const HOLD = {
+  underPeakDb: 40,
+  stretchSeconds: 0.05,
+  hopSeconds: 0.01,
+  loudestShare: 0.1,
+  underLoudDb: 12
+}
+
 export const LIVE = {
   // A plain audio element that has not become playable after this long counts as not loaded.
   elementLoadSeconds: 5,
+  // A sound of a plain audio element that is due later than this from now is set on a timer; one due sooner starts at once.
+  elementSoonSeconds: 0.005,
   // A line of a beat may start this late and still be spoken. Later than that it is dropped.
   beatLateSeconds: 1.5,
-  // A live line is about what happened just now, so it may wait this long and no longer.
+  // The wait the narrator's arithmetic allows a live line when it is given none. The script's lines are given no limit: they wait for the line before and the gap.
   liveLateSeconds: 0.4,
-  // How long a line of the live site may wait for its turn, in seconds, by what set it off. When its start would be later than this after
-  // its trigger, its moment has passed and it is dropped. A line whose key is not here waits liveLateSeconds.
-  // film: a line of the film, said once in a visit at its own trigger. The others are the keys of liveOnly in content/narration.json.
-  waitSeconds: { 'film': 10, 'hit': 0.4, 'idle': 4, 'slowTyping': 2, 'realKeyboard': 4, 'tugLost': 3, 'pinball.flipper': 4, 'boss.verify': 4, 'boss.slow': 6, 'skip': 4, 'watchFilm': 3 } as Record<string, number>,
+  // A line its page waits for is owed until the sound's clock says it has ended, and no longer than this many seconds of the page's own steps past that end, so that a sound clock that stands still cannot hold the page.
+  owedOverSeconds: 0.5,
+  // Whether the effects are held down under a line that is a silent stand-in. Off: nothing is heard to make room for. A line with a voice holds them down always.
+  standInDucks: false,
+  // A line with a voice that ends sooner than its file, at a pause, on a mark or because it is taken back, goes out over this long.
+  voiceFadeSeconds: VOICE_FADE_SECONDS,
+  // Line 1 belongs to the careers page: when that page's button is pressed or the page is turned while it is being said, it goes out over this long.
+  openingFadeSeconds: 0.3,
+  // The seconds line 1 waits after sound is allowed, so that a press of Apply by the same gesture is seen first and takes it back.
+  openingWaitSeconds: 0.15,
   // The same cue set off twice within this time sounds once.
   sameCueSeconds: 0.012,
   // A loop that nothing stops ends by itself after this long.
   loopMaxSeconds: 30,
   // A loop comes in and goes out over this long, so it neither starts nor stops on a step. The room tone comes in slower.
+  // The film's mix fades a loop, and a sound it cuts short, over the same.
   loopFadeSeconds: 0.03,
+  // On the live site the swell of the finish goes out over this long as the fire sounds. In the film its tail runs on under the fire.
+  landCutSeconds: 0.05,
+  // Where the swell starts into itself, and where it jumps on in itself, it comes in from nothing over this long.
+  // 0.12 s: the first 0.02 s then lie 20 dB or more under the file's top wherever in the file it starts.
+  landInSeconds: 0.12,
+  // Where nobody knows yet when the fire comes, the top of the swell is held: the last landTopSeconds of its body again and again, each crossed into the next over landCrossSeconds.
+  // 0.5 s and 0.25 s: the kept swell rises 1.5 dB over its last 0.5 s, and crossed over half its length a repeat steps back by no more than 0.4 dB from one 0.05 s to the next.
+  landTopSeconds: 0.5,
+  landCrossSeconds: 0.25,
+  // A crossing in even power is a quarter of a sine laid as this many straight pieces.
+  evenSteps: 8,
   toneFadeInSeconds: 0.4,
+  // The careers page stays on screen this long after the turn away from it begins, and comes on screen this long after the turn to it begins: half a turn.
+  // The room tone is out by then on the way in, and starts then on the way out.
+  quietTurnSeconds: TURN_HALF,
   volumeRampSeconds: 0.03,
   // One fixed gain after everything, in dB down, so the sum of a line and the effects stays at or under audio.truePeakDb. npm run sound -- --levels measures it.
   headroomDb: 1.5,
@@ -90,6 +134,17 @@ export const LIVE = {
   panWidth: 0.35,
   // Some browsers start sound only at the end of a touch or a click. The sound graph is asked to run again at each of these.
   wakeEvents: ['pointerup', 'touchend', 'click', 'keydown']
+}
+
+// The room tone as it was made holds a buzz: a 50 Hz cycle with a harmonic at every 50 Hz up to 8 kHz, and a 100 Hz tone that drifts.
+// One switch: with dehum on, the engine and the film's mix play the tone with the buzz taken out; with it off they play the file as it is.
+export const TONE = {
+  dehum: true,
+  // The cycle of the buzz, and how much of the comb's memory is kept from one cycle to the next: nearer 1 is a narrower notch at each harmonic.
+  humHz: 50,
+  combKeep: 0.9,
+  // The tones that drift and so pass the comb, each with its own notch.
+  notches: [{ hz: 100, q: 6 }, { hz: 200, q: 12 }]
 }
 
 export const PACK = {

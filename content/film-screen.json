@@ -1,0 +1,310 @@
+{
+  "about": "The words on screen of the film, kept apart from the text for the voice. Film only: the captions tool (pipeline/change002/shell-film-captions.mjs) alone reads this file; the live site shows a line by the phrases of its voice text in content/narration.json. The words are the thirteen approved texts of script version 20 without their bracketed tags; where the voice text of line 2 or line B1 ends in an exclamation mark the screen keeps the full stop; line 7 keeps one exclamation mark.",
+  "times": "Each phrase stands where its voice is heard in the film: seconds and until count from the line's first frame in the film, and are of the held take as the film's lay of December 2 places it, measured from the sound by the sound helper (lay a4eee659-wait): heard is 40 dB or less under the line's loudest 10 ms, a break is 0.15 s or more under that. A phrase begins with the frame its first sound falls in and breaks where the voice breaks. A phrase that would stand in two rows on screen is cut once more at the longest gap between words of the laid recording, whatever that gap's length, and says so in cut. The first phrases of line 8 keep the cuts the film had before, each begun on its heard word, since one joined panel would hide words of the Decision page while the lens pushes in under it; they say so in cut. They are stand-in times: the real takes' marks replace them when the takes come.",
+  "voice": "voice says what is heard under a phrase: approved words (the take says the words shown), older words (the held take says an older text of the same sentence, so the phrase is timed to the heard span of that sentence), no voice (shown on a mark of the film with nothing spoken under it). marked holds the approved texts no take is laid for: each stands on a mark of the cut list inside the beat its key begins with, from the mark (begins) or up to the frame before it (ends), its phrases timed as pace says. A marked line with held is not shown, and held says why.",
+  "lines": {
+    "marketing.stroll.0": {
+      "line": "1",
+      "phrases": [
+        {
+          "words": "Ahh. Here we have another job applicant,",
+          "seconds": 0.165,
+          "until": 2.7317,
+          "voice": "approved words",
+          "cut": "the voice stops for 0.14 s after applicant (8.2 frames), the longest gap between words up to the break after rent"
+        },
+        {
+          "words": "desperately hoping to pay their rent.",
+          "seconds": 2.8683,
+          "until": 4.51,
+          "voice": "approved words"
+        },
+        {
+          "words": "Poor fool.",
+          "seconds": 4.7067,
+          "until": 5.4317,
+          "voice": "approved words"
+        },
+        {
+          "words": "They must have forgotten it is 2026.",
+          "seconds": 5.64,
+          "until": 7.7017,
+          "voice": "approved words"
+        }
+      ]
+    },
+    "step1.firstName.0": {
+      "line": "2",
+      "phrases": [
+        {
+          "words": "The application has sensed a candidate.",
+          "seconds": 0.0217,
+          "until": 2.6867,
+          "voice": "approved words"
+        },
+        {
+          "words": "ATS systems activate.",
+          "seconds": 2.9,
+          "until": 4.4567,
+          "voice": "older words"
+        }
+      ]
+    },
+    "step1.shredded.0": {
+      "line": "3",
+      "phrases": [
+        {
+          "words": "No need to worry about the shredded resume.",
+          "seconds": 0.02,
+          "until": 3.0667,
+          "voice": "older words"
+        },
+        {
+          "words": "It will need to be completely retyped anyway.",
+          "seconds": 3.2833,
+          "until": 5.925,
+          "voice": "older words"
+        }
+      ]
+    },
+    "step2.crank.0": {
+      "line": "4a",
+      "phrases": [],
+      "note": "not one of the thirteen approved texts: parked with Step 2"
+    },
+    "step2.crank.1": {
+      "line": "4b",
+      "phrases": [],
+      "note": "not one of the thirteen approved texts: parked with Step 2"
+    },
+    "pinball.seal.0": {
+      "line": "5",
+      "phrases": [
+        {
+          "words": "The applicant must perform an assessment before continuing.",
+          "seconds": 0.0217,
+          "until": 4.0417,
+          "voice": "older words"
+        }
+      ]
+    },
+    "boss.verify.0": {
+      "line": "6",
+      "unvoiced": [
+        "Still foggy from the assessment, the applicant carries on."
+      ],
+      "phrases": [
+        {
+          "words": "They declare themselves human.",
+          "seconds": 0.02,
+          "until": 1.79,
+          "voice": "approved words"
+        },
+        {
+          "words": "Security flags this as unusual activity.",
+          "seconds": 2.005,
+          "until": 4.27,
+          "voice": "older words"
+        }
+      ],
+      "note": "the held take lacks the first sentence, so it is not shown"
+    },
+    "boss.unfold.0": {
+      "line": "none",
+      "phrases": [],
+      "note": "the older text of this place is not one of the thirteen and is not laid; line B1 stands on its own mark, see marked"
+    },
+    "boss.unfold.1": {
+      "line": "7",
+      "unvoiced": [
+        "The applicant has nothing left.",
+        "They consider closing the Chrome tab."
+      ],
+      "phrases": [
+        {
+          "words": "But then they remember their...",
+          "seconds": 0,
+          "until": 1.793,
+          "voice": "approved words",
+          "note": "the four heard words, But then they remember, from the line's first frame to the end of the laid piece"
+        },
+        {
+          "words": "STUDENT LOANS!",
+          "mark": "power-up",
+          "frames": 64,
+          "voice": "no voice",
+          "note": "from the first frame of the power-up for 64 frames; the stand-in has no voice under it"
+        }
+      ]
+    },
+    "boss.unfold.2": {
+      "line": "none",
+      "phrases": [],
+      "note": "not one of the thirteen approved texts, and not laid"
+    },
+    "boss.finish.0": {
+      "line": "S",
+      "laid": {
+        "before": "finish-fire",
+        "seconds": 4.015
+      },
+      "phrases": [
+        {
+          "words": "I have",
+          "seconds": 0.0667,
+          "voice": "approved words"
+        },
+        {
+          "words": "I have ten years",
+          "seconds": 0.66,
+          "voice": "older words",
+          "note": "the held take says five years; the start is the sound index's, the words run on"
+        },
+        {
+          "words": "I have ten years of experience",
+          "seconds": 1.3,
+          "voice": "approved words",
+          "note": "the start is the sound index's, the words run on; the panel leaves when the camera's rise begins, as before"
+        }
+      ]
+    },
+    "decision.letter.0": {
+      "line": "8",
+      "phrases": [
+        {
+          "words": "After careful consideration,",
+          "seconds": 0.0233,
+          "until": 1.675,
+          "voice": "approved words",
+          "cut": "kept as the film cut it before: joined to the next, the panel would hide words of the page that the lens pushes under it; the gap after consideration is 4.6 frames"
+        },
+        {
+          "words": "the company",
+          "seconds": 1.7517,
+          "until": 2.4433,
+          "voice": "approved words",
+          "cut": "kept as the film cut it before, for the same reason; the gap after company is 3.9 frames"
+        },
+        {
+          "words": "has decided",
+          "seconds": 2.5083,
+          "until": 3.5183,
+          "voice": "approved words",
+          "cut": "the half before with would still stand in two rows; its longest gap between words is 4.7 frames, after decided"
+        },
+        {
+          "words": "to move forward",
+          "seconds": 3.5967,
+          "until": 4.7717,
+          "voice": "approved words",
+          "cut": "the voice has no break of 0.15 s in this line; its longest gap between words is 5.0 frames, after forward"
+        },
+        {
+          "words": "with other candidates.",
+          "seconds": 4.855,
+          "until": 6.0483,
+          "voice": "approved words"
+        }
+      ]
+    },
+    "decision.reset.0": {
+      "line": "9",
+      "phrases": [
+        {
+          "words": "On to the next application.",
+          "seconds": 0.02,
+          "until": 1.3333,
+          "voice": "approved words"
+        }
+      ]
+    }
+  },
+  "pace": {
+    "what": "The four approved texts no take is laid for (N1, N3, N4, B1) are shown without a voice, for the review film of December 3 alone. With no recording there are no word times: each is cut at its own sentence and clause ends and timed at the narrator's pace as measured on the laid takes that say the approved words: 311 characters, spaces counted, heard over 1134.3 frames in seven stretches of lines 1, 2, 6, 8 and 9, which is 16.45 characters a second. Between two phrases of one sentence the screen is clear for 0.1 s; the two gaps measured at a comma of those takes are 0.14 s and 0.08 s. The second phrase of N1 alone is off that pace: it ends 32 frames before the press on Apply, at 20.1 characters a second, so that the arrow does not pass under its panel. A draft departure from the rule that a phrase starts on its heard word, for these four alone.",
+    "charactersASecond": 16.45,
+    "clauseGapSeconds": 0.1
+  },
+  "places": {
+    "what": "A place of the film's own for a marked line: the lower edge of its panel in pixels of the 1920 by 1080 page. The live site has no such place and reads none of this. step1.band is the clear band of step 1 between the line under the heading and the Email label, while the one slab scene plays below it.",
+    "lowerEdge": {
+      "step1.band": 371
+    },
+    "asideWhat": "A phrase of the film that stands to the right of the middle: right is in pixels of the 1920 by 1080 page, and it holds on the frames named and on no others, since the place was counted on those frames alone. On any other frames the phrase keeps the middle. The live site reads none of this.",
+    "aside": [
+      { "key": "step1.shredded.0", "phrase": 0, "frames": [2821, 3003], "right": 210, "counted": "the arrow, the shredder, its message and every other thing of the page were counted clear of the panel here by 12 px on each of these frames of the film with the one field step 1 (December 3); in the middle the arrow lay under the panel on 113 of them" }
+    ]
+  },
+  "marked": [
+    {
+      "line": "N1",
+      "key": "marketing.apply.N1",
+      "ends": "button-press",
+      "early": 0.5333,
+      "phrases": [
+        {
+          "words": "The position is only entry level,",
+          "seconds": 0.0,
+          "until": 2.0061,
+          "voice": "no voice"
+        },
+        {
+          "words": "but requires at least five years of experience.",
+          "seconds": 2.1061,
+          "until": 4.4333,
+          "voice": "no voice",
+          "note": "ended early: 20.1 characters a second, off the pace"
+        }
+      ],
+      "note": "ends 32 frames before the press on Apply, so that the arrow on its way to the button does not pass under the panel (the Builder, December 2, 9:03 PM MT)"
+    },
+    {
+      "line": "N3",
+      "key": "step1.email.N3",
+      "begins": "slab-drop",
+      "place": "step1.band",
+      "phrases": [
+        {
+          "words": "Attention to detail was listed under required skills.",
+          "seconds": 0.0,
+          "until": 3.2219,
+          "voice": "no voice"
+        }
+      ],
+      "note": "from the frame the INVALID EMAIL slab lands, in the band between the heading and the field, clear of the arrow's way over the keyboard (the Builder, December 2, 10:56 PM MT)"
+    },
+    {
+      "line": "N4",
+      "key": "step1.tug.N4",
+      "begins": "arms-out",
+      "phrases": [
+        {
+          "words": "The applicant is fighting for a document",
+          "seconds": 0.0,
+          "until": 2.4316,
+          "voice": "no voice"
+        },
+        {
+          "words": "that no human will ever read.",
+          "seconds": 2.5316,
+          "until": 4.2945,
+          "voice": "no voice"
+        }
+      ],
+      "note": "from the frame the shredder's arms come out for the tug of war"
+    },
+    {
+      "line": "B1",
+      "key": "boss.unfold.B1",
+      "begins": "arena-split",
+      "phrases": [
+        {
+          "words": "Two-factor authentication engages.",
+          "seconds": 0.0,
+          "until": 2.0669,
+          "voice": "no voice"
+        }
+      ],
+      "note": "from the frame the page breaks open; the full stop of row 95"
+    }
+  ]
+}

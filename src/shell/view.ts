@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { waitsFor } from '../core/load'
-import type { Bounds } from '../core/renderer'
+import { SLAB_MARK, type Bounds } from '../core/renderer'
 import { CursorView, cursorUnmade } from '../cursor/view'
 import { real } from '../real'
 import type { Emitter, PartMaker, RealContext } from '../real/types'
@@ -13,6 +13,67 @@ export const TONES: Record<Tone, number> = {
 }
 
 const ORDER = { ground: -1000000, cursor: 1000000 }
+
+// The slab marks its own outline in the picture's stencil as it is drawn, whatever material it wears, and hands the material back as it was.
+interface Worn { write: boolean; mask: number; ref: number; func: THREE.StencilFunc; fail: THREE.StencilOp; zFail: THREE.StencilOp; zPass: THREE.StencilOp }
+const worn = new Map<THREE.Material, Worn>()
+const marks = (_r: unknown, _s: unknown, _c: unknown, _g: unknown, m: THREE.Material): void => {
+  worn.set(m, { write: m.stencilWrite, mask: m.stencilWriteMask, ref: m.stencilRef, func: m.stencilFunc, fail: m.stencilFail, zFail: m.stencilZFail, zPass: m.stencilZPass })
+  m.stencilWrite = true
+  m.stencilWriteMask = 0xff
+  m.stencilRef = SLAB_MARK
+  m.stencilFunc = THREE.AlwaysStencilFunc
+  m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.ReplaceStencilOp
+}
+const marked = (_r: unknown, _s: unknown, _c: unknown, _g: unknown, m: THREE.Material): void => {
+  const w = worn.get(m)
+  if (!w) return
+  worn.delete(m)
+  m.stencilWrite = w.write
+  m.stencilWriteMask = w.mask
+  m.stencilRef = w.ref
+  m.stencilFunc = w.func
+  m.stencilFail = w.fail
+  m.stencilZFail = w.zFail
+  m.stencilZPass = w.zPass
+}
+
+// While a page turns, a thing that lies across the edge of the slab is drawn only where the slab's outline is, and so is what a part names with `endsAtSlab`. What stands wholly on the slab is left free.
+type Hook = THREE.Object3D['onBeforeRender']
+const keeps = (m: THREE.Material): void => {
+  worn.set(m, { write: m.stencilWrite, mask: m.stencilWriteMask, ref: m.stencilRef, func: m.stencilFunc, fail: m.stencilFail, zFail: m.stencilZFail, zPass: m.stencilZPass })
+  m.stencilWrite = true
+  m.stencilWriteMask = 0
+  m.stencilRef = SLAB_MARK
+  m.stencilFunc = THREE.EqualStencilFunc
+}
+const held = new WeakMap<THREE.Object3D, { before: Hook; after: Hook }>()
+function holdTo(c: THREE.Object3D, on: boolean): void {
+  const was = held.get(c)
+  if (on && !was) {
+    const before = c.onBeforeRender
+    const after = c.onAfterRender
+    held.set(c, { before, after })
+    c.onBeforeRender = function (r, s, cam, g, m, group) {
+      before.call(this, r, s, cam, g, m, group)
+      keeps(m)
+    }
+    c.onAfterRender = function (r, s, cam, g, m, group) {
+      marked(r, s, cam, g, m)
+      after.call(this, r, s, cam, g, m, group)
+    }
+  } else if (!on && was) {
+    c.onBeforeRender = was.before
+    c.onAfterRender = was.after
+    held.delete(c)
+  }
+}
+export const heldToSlab = (o: THREE.Object3D): boolean => held.has(o)
+function holdInside(o: THREE.Object3D, whole: boolean, turning: boolean): void {
+  const on = whole || (turning && o.userData.endsAtSlab === true)
+  holdTo(o, on)
+  for (const c of o.children) holdInside(c, on, turning)
+}
 
 interface RealEntry { object: THREE.Object3D; key: string; maker: PartMaker; part: string; seen: number }
 
@@ -68,6 +129,7 @@ export class PageView {
   private pageId = ''
   private lastScroll = 0
   private settle = -1
+  private turns = false
   private list: readonly Shape[] = []
   private size = { width: 1920, height: 1080 }
   focus = 0
@@ -89,7 +151,7 @@ export class PageView {
     })
   }
 
-  private made(s: Shape, hit: { maker: PartMaker; key: string }, order: number, ctx: RealContext): void {
+  private made(s: Shape, hit: { maker: PartMaker; key: string }, order: number, ctx: RealContext, across: boolean): void {
     let entry = this.reals.get(s.id)
     if (entry && (entry.key !== hit.key || entry.maker !== hit.maker)) {
       this.sheet.remove(entry.object)
@@ -106,6 +168,7 @@ export class PageView {
     entry.object.visible = true
     hit.maker.pose?.(entry.object, s, ctx)
     this.shiver(entry.object, s)
+    holdInside(entry.object, across, across || this.turns)
     entry.seen = this.tick
   }
 
@@ -129,6 +192,10 @@ export class PageView {
       this.realGround = { object: maker.make(ctx), key }
       this.sheet.add(this.realGround.object)
       this.tag(this.realGround.object, 'shell', ORDER.ground)
+      this.realGround.object.traverse((c) => {
+        c.onBeforeRender = marks
+        c.onAfterRender = marked
+      })
     }
     maker.pose?.(this.realGround.object, ctx)
   }
@@ -161,8 +228,9 @@ export class PageView {
     this.settle = f.settle ?? -1
     this.list = f.list
     const turning = Math.abs(f.turn) > 1e-6
-    // Tilted further than the knock goes, the fold of the page can come into view: what starts on the fold is then left out as well.
-    const tilted = Math.abs(f.turn) > TURN.knocks[0].size + 1e-9
+    this.turns = turning
+    // Tilted further than TURN.fold, the fold of the page can come into view: what starts on the fold is then left out as well.
+    const tilted = Math.abs(f.turn) > TURN.fold + 1e-9
     const top = turning ? f.scroll : 0
     const tall = turning ? 1080 : size.height
     this.pivot.position.set(0, -f.scroll, 0)
@@ -192,7 +260,7 @@ export class PageView {
       if (turning && !s.fixed && (s.y + s.h < top || s.y > top + tall || (tilted && s.y >= top + tall))) continue
       const hit = realKey(s, ctx)
       if (hit) {
-        if (hit.key !== '') this.made(s, hit, order, ctx)
+        if (hit.key !== '') this.made(s, hit, order, ctx, turning && (s.y < top || s.y + s.h > top + tall || s.x < 0 || s.x + s.w > 1920))
       } else if (waitsFor(s.part)) this.held.add(s.part)
       else this.unmade.add(s.part)
     }

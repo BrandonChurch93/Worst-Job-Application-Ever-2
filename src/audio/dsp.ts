@@ -1,6 +1,6 @@
 // The arithmetic of sound, with no browser and no file system: it runs the same in the tools, in the tests and nowhere on the site.
 import type { CueClass } from './cues'
-import { CHAIN, CLASS_LEVEL, MIX, db, toDb } from './levels'
+import { CHAIN, CLASS_LEVEL, HOLD, MIX, db, toDb, type Voice } from './levels'
 
 export interface Sound { sampleRate: number; channels: Float32Array[] }
 
@@ -140,6 +140,42 @@ function passFilter(kind: 'high' | 'low', sampleRate: number, hz: number, q = Ma
   const b1 = kind === 'high' ? -(1 + cos) : 1 - cos
   const b0 = Math.abs(b1) / 2
   return { b0: b0 / a0, b1: b1 / a0, b2: b0 / a0, a1: (-2 * cos) / a0, a2: (1 - alpha) / a0 }
+}
+
+function notchFilter(sampleRate: number, hz: number, q: number): Biquad {
+  const w = (2 * Math.PI * hz) / sampleRate
+  const alpha = Math.sin(w) / (2 * q)
+  const a0 = 1 + alpha
+  return { b0: 1 / a0, b1: (-2 * Math.cos(w)) / a0, b2: 1 / a0, a1: (-2 * Math.cos(w)) / a0, a2: (1 - alpha) / a0 }
+}
+
+export interface Dehum { humHz: number; combKeep: number; notches: { hz: number; q: number }[] }
+
+// A loop with its buzz taken out: a comb with a notch at every harmonic of humHz, then a notch at each named tone.
+// The loop is run through twice and the second pass is kept, so the filters meet the loop's seam as they left it and the loop still closes.
+// A rate at which the cycle is not a whole number of samples gets the named notches alone.
+export function dehum(x: Float32Array, sampleRate: number, o: Dehum): Float32Array {
+  const n = x.length
+  const period = Math.round(sampleRate / o.humHz)
+  let y = new Float64Array(n)
+  for (let i = 0; i < n; i++) y[i] = x[i]!
+  if (period > 0 && period < n && Math.abs(period - sampleRate / o.humHz) < 1e-6) {
+    const r = o.combKeep
+    const g = (1 + r) / 2
+    const w = new Float64Array(n)
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) w[i] = y[i]! + r * w[(i - period + n) % n]!
+    const out = new Float64Array(n)
+    for (let i = 0; i < n; i++) out[i] = g * (w[i]! - w[(i - period + n) % n]!)
+    y = out
+  }
+  for (const f of o.notches) {
+    if (f.hz >= sampleRate / 2) continue
+    const twice = new Float64Array(2 * n)
+    twice.set(y)
+    twice.set(y, n)
+    y = runBiquad(twice, notchFilter(sampleRate, f.hz, f.q)).slice(n)
+  }
+  return Float32Array.from(y)
 }
 
 export const highPass = (x: Float32Array, sampleRate: number, hz: number): Float32Array => Float32Array.from(runBiquad(x, passFilter('high', sampleRate, hz)))
@@ -327,6 +363,29 @@ export function repitch(x: Float32Array, cents: number): Float32Array {
 }
 
 export interface Span { start: number; end: number }
+
+// Where the hold-down under a line lets go, in seconds from the start of its file, by whose voice it is (HOLD). A file with no sound in it gives its whole length.
+export function holdEnd(x: Float32Array, sampleRate: number, voice: Voice): number {
+  const top = peak(x)
+  if (top === 0) return x.length / sampleRate
+  if (voice !== 'applicant') {
+    const floor = top * db(-HOLD.underPeakDb)
+    let last = x.length - 1
+    while (last > 0 && Math.abs(x[last]!) <= floor) last--
+    return (last + 1) / sampleRate
+  }
+  const win = Math.max(1, Math.round(HOLD.stretchSeconds * sampleRate))
+  const hop = Math.max(1, Math.round(HOLD.hopSeconds * sampleRate))
+  const levels: number[] = []
+  for (let a = 0; a + win <= x.length; a += hop) levels.push(toDb(rms(x, a, a + win)))
+  if (!levels.length) return x.length / sampleRate
+  const loudest = levels.slice().sort((a, b) => b - a).slice(0, Math.max(1, Math.floor(levels.length * HOLD.loudestShare)))
+  const mid = loudest.length >> 1
+  const loud = loudest.length % 2 ? loudest[mid]! : (loudest[mid - 1]! + loudest[mid]!) / 2
+  let k = levels.length - 1
+  while (k > 0 && levels[k]! < loud - HOLD.underLoudDb) k--
+  return Math.min(x.length, k * hop + win) / sampleRate
+}
 
 // Where the sound is: the stretches that rise above a level under the peak, with short dips inside them joined.
 export function loudSpans(x: Float32Array, sampleRate: number, underPeakDb: number, gapMs: number, minMs: number): (Span & { peak: number })[] {

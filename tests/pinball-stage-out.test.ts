@@ -6,7 +6,7 @@ import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import type { CameraPose, Shape } from '../src/stage/types'
 import { BALL, LAST_Y, PAGE_H, floorZ } from '../src/table/layout'
 
-const OUT = ['table-wide', 'table-save', 'table-gap']
+const OUT = ['table-wide', 'table-save', 'table-gap', 'street-low']
 const far = (a: number[], b: number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)
 
 describe('the cameras that look in over the apron', () => {
@@ -63,7 +63,7 @@ describe('the cameras that look in over the apron', () => {
       }
       before = pose
     }
-    expect(flips).toBe(4)
+    expect(flips).toBe(12)
     expect(out).toBeGreaterThan(200)
   })
 })

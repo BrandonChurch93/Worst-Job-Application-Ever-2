@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { eventCues } from '../src/audio/cues'
+import { cueOfEvent } from '../src/audio/cues'
 import { config, filmSeconds } from '../src/config'
 import { narration, timedLines } from '../src/copy'
 import { cuesText, equivalentMm, framing, makeCut, moveOf, shotsText, type Cut } from '../src/film/cut'
@@ -82,7 +82,8 @@ describe('the cut list', () => {
       expect(e.frame).toBe(Math.floor((e.step * fps) / config.sim.stepHz))
       const b = cut.list.beats.find((x) => x.id === e.beat)!
       expect(e.frame >= b.first && e.frame <= b.last, `${e.name} on ${e.frame}`).toBe(true)
-      expect(e.cue).toBe(eventCues[e.name] ?? null)
+      // the cue the site and the mix play for the event (`cueOfEvent`), not the first table alone: the cut list names what is heard
+      expect(e.cue).toBe(cueOfEvent(e.name) ?? null)
     }
   })
 
@@ -111,6 +112,16 @@ describe('the cut list', () => {
     expect(l.seconds).toBe(2.5)
     expect(l.last).toBe(Math.round((line.startSeconds + 2.5) * fps) - 1)
     expect(withTake.list.lines[1]!.length).toBe('estimate')
+  })
+
+  it('does not take the length of a line from a take of other words that is kept under the id of the line', () => {
+    const line = cut.list.lines[0]!
+    const old = makeCut(pages, [{ file: 'audio/kept/old.json', record: { id: line.id, text: 'Other words. / From an earlier script.', seconds: 2.5 } }])
+    expect(old.list.lines[0]!.length).toBe('estimate')
+    expect(old.list.lines[0]!.take).toBe(null)
+    expect(old.list.lines[0]!.seconds).toBe(line.seconds)
+    const noWords = makeCut(pages, [{ file: 'audio/kept/bare.json', record: { id: line.id, seconds: 2.5 } }])
+    expect(noWords.list.lines[0]!.length).toBe('take')
   })
 
   it('carries the opening of film A and the card loop', () => {

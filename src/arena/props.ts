@@ -1,6 +1,8 @@
 // What stands in the arena: eight pillars, two panes, a rotary gun in each corner, and the health bar in its bolted frame.
+import { UNDER, underlit } from './lava/under'
 import { makeGun as makeLookGun, poseGun as poseLookGun, type Gun as LookGun } from '../boss/look1/gun'
 import * as THREE from 'three'
+import { again, whole, type Steps } from '../boss/slices'
 import type { BossView, ViewCorner } from '../boss/view'
 import { studio } from '../post/studio'
 import type { Emitter } from '../real/types'
@@ -19,7 +21,10 @@ const lit = (g: THREE.BufferGeometry, m: THREE.Material, cast = true): THREE.Mes
   return out
 }
 
-// A square column: four sides whose brushing runs up the column, and a top.
+// How many times rougher than its sides the top face of a column is. As smooth as the sides, a top that faces the studio's one soft light mirrors it whole: it goes white and its brushing is lost.
+export const TOP_ROUGHER = 2.2
+
+// A square column: four sides whose brushing runs up the column, and a top. Its second set of places says which is which: the left half a side, the right half the top.
 export function columnGeometry(side: number, high: number, bevel = 1.6): THREE.BufferGeometry {
   const o = roundedRect(side, side, 2.2, 3)
   const pts: ProfilePoint[] = [[0, 0, true], [0, high - bevel], [bevel, high]]
@@ -27,8 +32,13 @@ export function columnGeometry(side: number, high: number, bevel = 1.6): THREE.B
   const p = wall.getAttribute('position')
   const uv = wall.getAttribute('uv') as THREE.BufferAttribute
   const n = wall.getAttribute('normal')
+  const face = new Float32Array(p.count * 2).fill(0.25)
+  wall.setAttribute('uv1', new THREE.BufferAttribute(face, 2))
   for (let i = 0; i < p.count; i++) {
-    if (n.getZ(i) > 0.9) continue
+    if (n.getZ(i) > 0.9) {
+      face[i * 2] = 0.75
+      continue
+    }
     // Sides: the grain runs with the height.
     const round = Math.abs(n.getX(i)) > Math.abs(n.getY(i)) ? p.getY(i) : p.getX(i)
     uv.setXY(i, p.getZ(i) * 1.7, round * 6)
@@ -38,6 +48,8 @@ export function columnGeometry(side: number, high: number, bevel = 1.6): THREE.B
 
 export interface Kit {
   aluminium: THREE.Material
+  // What stands and can be put in shade for a low lens: the pillars' bodies and the sides of their stumps. The same metal as `aluminium`.
+  standing: THREE.MeshPhysicalMaterial
   satin: THREE.Material
   steel: THREE.Material
   dark: THREE.Material
@@ -48,8 +60,10 @@ export interface Kit {
   tooth: THREE.MeshPhysicalMaterial
   orange: THREE.Material
   broken: THREE.MeshPhysicalMaterial
+  fallen: THREE.MeshPhysicalMaterial
   hot: THREE.MeshBasicMaterial
   own: THREE.Material[]
+  chip: THREE.Material
 }
 
 export function makeKit(): Kit {
@@ -59,9 +73,20 @@ export function makeKit(): Kit {
   const shard = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.62, 0.84, 0.75), emissive: new THREE.Color(0.1, 0.16, 0.14), roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, specularIntensity: 1, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, flatShading: true }))
   // What is left standing of a shattered pane: the same glass as the whole one, seen from both sides.
   const tooth = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.55, 0.76, 0.67), emissive: new THREE.Color(0.17, 0.26, 0.225), roughness: 0.3, metalness: 0, clearcoat: 0.9, clearcoatRoughness: 0.15, specularIntensity: 0.9, transparent: true, opacity: 0.74, side: THREE.DoubleSide, flatShading: true }))
-  const broken = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.5, 0.5, 0.515), roughness: 0.9, metalness: 0.2, specularIntensity: 0.4, flatShading: true }))
+  const broken = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.34, 0.34, 0.355), roughness: 0.62, metalness: 0.55, specularIntensity: 0.7, flatShading: true }))
+  // The upper part of a pillar that lies where it fell: the same metal, dulled by the blast, so that its broad side neither mirrors the sky nor goes black as it turns.
+  const fallen = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.47, 0.47, 0.49), roughness: 0.74, metalness: 0.35, specularIntensity: 0.5 }))
+  // A bit of the ceramic, broken off: the page's white, matt where it broke.
+  const chip = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.84, 0.83, 0.81), roughness: 0.6, metalness: 0, specularIntensity: 0.5, flatShading: true }))
   const hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.1, 0.16), toneMapped: false })
-  return { aluminium: m.aluminium, satin: m.aluminiumSatin, steel: m.steel, dark: m.gap, chrome: m.chrome, glass, glassEdge, shard, tooth, orange: m.orange, broken, hot, own: [glass, glassEdge, shard, tooth, broken, hot] }
+  // The pillars take the lava's light from below in the film (nothing is added outside it).
+  const standing = underlit(studio(m.aluminium.clone()), UNDER.reach, UNDER.strength, UNDER.pillarDark, UNDER.wounds)
+  const finish = new THREE.DataTexture(new Float32Array([0, 1, 0, 1, 0, TOP_ROUGHER, 0, 1]), 2, 1, THREE.RGBAFormat, THREE.FloatType)
+  finish.channel = 1
+  finish.needsUpdate = true
+  standing.roughnessMap = finish
+  standing.addEventListener('dispose', () => finish.dispose())
+  return { aluminium: m.aluminium, standing, satin: m.aluminiumSatin, steel: m.steel, dark: m.gap, chrome: m.chrome, glass, glassEdge, shard, tooth, orange: m.orange, broken, fallen, hot, chip, own: [glass, glassEdge, shard, tooth, broken, fallen, hot, chip, standing] }
 }
 
 export interface Pillar { root: THREE.Group; foot: THREE.Mesh; body: THREE.Mesh; x: number; y: number; order: number }
@@ -77,23 +102,64 @@ export function stand(x: number, y: number): { lean: THREE.Group; root: THREE.Gr
   return { lean, root }
 }
 
-export function makePillars(kit: Kit): { object: THREE.Group; list: Pillar[]; dispose(): void } {
+// After the rise nothing of a pillar moves: the eight bodies are then drawn as one thing and the eight feet as another. `show` says which bodies stand, a bit each.
+export interface PillarsAsOne { bodies: THREE.Mesh; feet: THREE.Mesh; show(standing: number): void }
+
+export function makePillars(kit: Kit): { object: THREE.Group; list: Pillar[]; one: PillarsAsOne; dispose(): void } {
   const P = ARENA.pillar
   const body = columnGeometry(P.side, P.high)
   const plate = sweep(roundedRect(P.foot, P.foot, 5, 6), profile([[0, 0, true], [0, P.footHigh - 2], [2, P.footHigh], [9, P.footHigh]]), true)
   const object = new THREE.Group()
+  const baked: THREE.BufferGeometry[] = []
+  const plates: THREE.BufferGeometry[] = []
   const list: Pillar[] = PILLARS.map((p, i) => {
     const { lean, root } = stand(p.x, p.y)
-    const b = lit(body, kit.aluminium)
+    const b = lit(body, kit.standing)
     const foot = lit(plate, kit.satin)
     foot.position.set(wx(p.x), wy(p.y), 0)
     root.add(b)
     object.add(foot, lean)
+    baked.push(body.clone().applyMatrix4(lean.matrix))
+    plates.push(plate.clone().translate(wx(p.x), wy(p.y), 0))
     // The inner four first, then the outer four.
     const inner = Math.abs(p.x - 960) < 500
     return { root, foot, body: b, x: p.x, y: p.y, order: (inner ? 0 : 0.28) + 0.04 * (i % 4) }
   })
-  return { object, list, dispose: () => { body.dispose(); plate.dispose() } }
+  const allBodies = merge(baked)
+  const face = body.getAttribute('uv1').array as Float32Array
+  const faces = new Float32Array(face.length * baked.length)
+  baked.forEach((_, i) => faces.set(face, i * face.length))
+  allBodies.setAttribute('uv1', new THREE.BufferAttribute(faces, 2))
+  const allFeet = merge(plates)
+  for (const g of [...baked, ...plates]) g.dispose()
+  const each = body.getIndex()!.count
+  const index = allBodies.getIndex()!
+  const whole = Uint32Array.from(index.array as ArrayLike<number>)
+  index.setUsage(THREE.DynamicDrawUsage)
+  const bodies = lit(allBodies, kit.standing)
+  const feet = lit(allFeet, kit.satin)
+  bodies.name = 'arena-pillars'
+  feet.name = 'arena-feet'
+  for (const x of [bodies, feet]) {
+    x.frustumCulled = false
+    x.visible = false
+    object.add(x)
+  }
+  let shown = (1 << PILLARS.length) - 1
+  const show = (standing: number): void => {
+    if (standing === shown) return
+    shown = standing
+    const to = index.array as Uint32Array
+    let n = 0
+    for (let i = 0; i < PILLARS.length; i++) {
+      if (!(standing & (1 << i))) continue
+      to.set(whole.subarray(i * each, (i + 1) * each), n)
+      n += each
+    }
+    index.needsUpdate = true
+    allBodies.setDrawRange(0, n)
+  }
+  return { object, list, one: { bodies, feet, show }, dispose: () => { body.dispose(); plate.dispose(); allBodies.dispose(); allFeet.dispose() } }
 }
 
 export interface Pane { root: THREE.Group; foot: THREE.Mesh; shade: THREE.Mesh; whole: THREE.Group; x: number; y0: number; y1: number; order: number }
@@ -187,18 +253,23 @@ export function softDot(): THREE.DataTexture {
   return dotMade
 }
 
-export function makeGuns(_kit: Kit): { object: THREE.Group; list: Gun[]; dispose(): void } {
+// The guns made in parts, one a step; the first waits for a frame of its own for the shapes all four share. Taken in one go (makeGuns) it is the same making.
+export function* gunsSteps(_kit: Kit): Steps<{ object: THREE.Group; list: Gun[]; dispose(): void }> {
   const object = new THREE.Group()
-  const list: Gun[] = ARENA.corners.map((c, i) => {
-    const look = makeLookGun()
+  const list: Gun[] = []
+  for (const [i, c] of ARENA.corners.entries()) {
+    const look = yield* again(makeLookGun)
     const root = new THREE.Group()
     root.position.set(wx(c.x), wy(c.y), 0)
     root.add(look.root)
     object.add(root)
-    return { root, look, order: 0.86 + 0.045 * i }
-  })
+    list.push({ root, look, order: 0.86 + 0.045 * i })
+    yield
+  }
   return { object, list, dispose: () => list.forEach((g) => g.look.dispose()) }
 }
+
+export const makeGuns = (kit: Kit): { object: THREE.Group; list: Gun[]; dispose(): void } => whole(gunsSteps(kit))
 
 export const GUN_LIGHT = { tell: { colour: [1, 0.42, 0.1] as [number, number, number], power: 0.5, reach: 150 }, fire: { colour: [1, 0.62, 0.25] as [number, number, number], power: 1.4, reach: 260 } }
 
@@ -268,6 +339,7 @@ export function makeBar(kit: Kit): { bar: Bar; dispose(): void } {
   const half = fillH / 2
   const fillGeo = sweep(outlineOf({ kind: 'capsule', w: fullW, h: fillH }, 0, 18), profile([[0, 2.5, true], [0, 5], [1.2, 7.4], [3.4, 8.8], [half * 0.5, 9.6], [half * 0.97, 9.9]]))
   const root = new THREE.Group()
+  root.name = 'arena-bar'
   root.position.set(wx((B.x0 + B.x1) / 2), wy((B.y0 + B.y1) / 2), 0)
   const floorStuff = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.02, 0.02, 0.022), roughness: 0.6, metalness: 0.3 }))
   const fill = lit(fillGeo, kit.orange)
