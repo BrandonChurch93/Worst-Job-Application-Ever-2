@@ -59,7 +59,7 @@ export const knocks = (): number[] => knockNames().map(at)
 // every file of this sequence draws as before. Kept out of `E`, as `plungerBlow` is, so that another take does not count them as names gone.
 export const backToStart = false as boolean
 export const AGAIN = {
-  back: 'doorBack', mouth: 'laneMouth', cut1: 'leap.1', catch: 'cupCatch.2', launch: 'launch.2', blow: 'plungerBlow.2', cut2: 'leap.2',
+  back: 'doorBack', mouth: 'laneMouth', cut1: 'leap.1', catch: 'cupCatch.2', blow: 'plungerBlow.2', cut2: 'leap.2',
   top: 'laneTop', out: 'laneOut.2', sling: 'sling1.2', strike: 'doorStrike.2'
 } as const
 export type Again = keyof typeof AGAIN

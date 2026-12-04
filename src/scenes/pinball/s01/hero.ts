@@ -9,10 +9,10 @@ import { APRON_Y, BALL, floorZ, MID, table, TIER_Y } from '../../../table/layout
 import type { Cursor, Lens } from '../contract'
 import { ballAt } from '../kit/path'
 import { glassOf, knocked, passing, ride, strain, trembling, want, type Mark } from '../kit/poses-2'
-import { add, kept, mixSeat, mul, seatPose, smooth, sub, swung, turned, unit, type Seat, type V3 } from '../kit/seat'
+import { add, aimed, cross, dot, kept, mixSeat, mul, seatPose, smooth, sub, swung, turned, unit, type Seat, type V3 } from '../kit/seat'
 import { plungerDraw } from '../kit/table-parts'
 import * as lensCell from './lens'
-import { again, f, g, launchStruck, ramp, rests, waits } from './table'
+import { again, doorIn, f, g, launchStruck, ramp, rests, waits } from './table'
 
 // NAMED NUMBERS (frames at the take's rate; lengths in balls unless said).
 export const HERO = {
@@ -75,6 +75,13 @@ export const HERO = {
   launchHard: 0.7,
   // The plunger's SECOND blow, on a take that sends him back to the start (T130 bd 1), against its first.
   againHarder: 1.3,
+  // The blows of the way back (T131 bx): on its own frame his point is this share of the way round to the way it sends him; its press in his glass
+  // is held this many frames and rings out over this many more.
+  backStruck: 0.7, backHold: 3, backRing: 5,
+  // He lies still where he moves less than this from one frame to the next; a turn within this (radians) of half a round is a turn about.
+  backStill: 0.01, backAbout: 0.26,
+  // The share of the way round on the frame of a blow that turns him about (the plunger's second): the rest he turns as he leaves.
+  backStruckAbout: 0.7,
   slingHard: 0.5,
   throwHard: 0.6,
   // He answers every blow on its own frame and the three after (T48 point 6 made exact): his blow on the door's wing, the dead flipper's tip.
@@ -110,6 +117,53 @@ export const PLACES = {
 // The lens on a frame: the lens cell's (pin_lens's); with none, the scene's standing lens.
 const lensAt = (a: Parameters<Lens>[0]): CameraPose => (lensCell as { lens?: Lens }).lens?.(a) ?? homePose(0)
 const middle = (n: number): V3 => glassOf(ballAt(n)).at
+// 0 before frame a, 1 from frame b on, even between them.
+const between = (n: number, a: number, b: number): number => (b <= a ? (n >= a ? 1 : 0) : Math.min(1, Math.max(0, (n - a) / (b - a))))
+// HIS ROAD WITH THE TAKE'S LEAPS CLOSED (table.ts, again()): a leap is a cut in time, he jumps from one place of the table to another on its
+// frame. For reading his way, every place before a leap is moved by the jump, so the road runs on unbroken and the cut does not turn him. The
+// jump is the step across the leap less the step he takes on the frame after it.
+const road = (n: number): V3 => {
+  let at = middle(n)
+  for (const name of ['cut1', 'cut2'] as const) {
+    const k = g(name)
+    if (!Number.isFinite(k) || n >= k) continue
+    at = add(at, sub(sub(middle(k), middle(k - 1)), sub(middle(k + 1), middle(k))))
+  }
+  return at
+}
+
+// His point's heading as the lens sees it, in radians with the clock from the picture's right, for a lens that keeps z up. The pose kit's newer
+// file has this figure too; it is kept here so that this file stands on the kit as this branch holds it.
+const seenHeading = (s: Seat, glass: ReturnType<typeof glassOf>, eye: V3): number => {
+  const e = unit(sub(eye, glass.at)), right = unit(cross([0, 0, 1], e), [1, 0, 0]), high = cross(e, right)
+  return Math.atan2(-dot(s.tip, high), dot(s.tip, right))
+}
+// SENT BACK FROM THE DOOR, his seat from the door's blow back on (table.ts, again(); keyed to its names). `first`: his seat without it.
+// The blows of the way back, the door's, the lane's mouth, the plunger's second and the lane's top, by one law. On a blow's own frame, and as
+// long as he stands on it, his point is thrown round in the picture `backStruck` of the way from where it was to the way the blow sends him (the
+// one struck pose, his largest step, the same on every frame of the stand); from the first frame he moves again his point IS his way, read on
+// his road. Where he lies still between two blows his point stays as he came to rest. The blow presses him in his glass as every blow does,
+// held and dying. Nothing turns him but a blow, and nothing of him waits; his size and his shape are not touched.
+const sentBack = (n: number, glass: ReturnType<typeof glassOf>, eye: V3, first: Seat): Seat => {
+  const blows = ([['back', HERO.throwHard], ['mouth', HERO.slingHard], ['blow', HERO.launchHard * HERO.againHarder], ['top', HERO.slingHard]] as const)
+    .map(([name, hard]) => ({ k: g(name), since: g(name) + rests(g(name)), hard }))
+  const i = blows.reduce((a, x, j) => (n >= x.k ? j : a), 0), b = blows[i]!, lo = i > 0 ? blows[i - 1]!.since : b.since
+  // His way on frame m, read where he last came from another place (he may have lain still since), never looking back past `from`.
+  const still = (m: number): boolean => Math.hypot(ballAt(m).x - ballAt(m - 1).x, ballAt(m).y - ballAt(m - 1).y) <= HERO.backStill
+  const rides = (m: number, from: number): Seat => { let q = m; while (q - 1 > from && still(q)) q -= 1; return ride(q, glass, eye, { since: from, path: road }) }
+  const way = glassOf(ballAt(b.since + 1)).v, far = Math.hypot(way[0], way[1], way[2]) || 1
+  const struck = (): Seat => {
+    // Where his point was as the blow found him: on the door at the door's blow, on his way at every other.
+    const was = i > 0 ? rides(b.k, lo) : first
+    const on = aimed(glass, eye, add(glass.at, mul(way, BALL / far))), full = seenHeading(on, glass, eye) - seenHeading(was, glass, eye)
+    const near = full - 2 * Math.PI * Math.round(full / (2 * Math.PI))
+    // (A blow that turns him about, to within `backAbout` of half a round, goes round one way on every frame: no two frames choose two sides.)
+    const about = Math.abs(near) > Math.PI - HERO.backAbout, turn = about && near < 0 ? near + 2 * Math.PI : near
+    return swung(on, unit(sub(eye, glass.at), [0, 0, 1]), turn * (1 - (about ? HERO.backStruckAbout : HERO.backStruck)))
+  }
+  const line = n < b.since + 1 ? struck() : rides(n, b.since)
+  return knocked(line, n - Math.min(b.since - b.k, Math.max(0, n - b.k)), [{ n: b.k, way, hard: b.hard }], { hold: HERO.backHold, ring: HERO.backRing, swing: 0 })
+}
 
 /** His seat in the glass on a frame of sequence 1. `eye`: the lens's eye; `pose`: the whole lens (left out: no match to the picture before). */
 export function seatAt(n: number, eye: V3, pose?: CameraPose): Seat {
@@ -172,8 +226,16 @@ function actAt(n: number, eye: V3): Seat {
   const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: HERO.beachLag, reach: px(HERO.beachReach), until: f('arc') + HERO.beachHold, over: HERO.beachBack, else: rides })
   // SHOT 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn (ACT 3); thrown out, his tip
   // is still on the door (rulings 2, T2). He does not notice the ring on the flipper he clips.
-  const strains = strain(n, glass, eye, PLACES.lobby, HERO.strainFrom + (1 - HERO.strainFrom) * ramp(n, 'doorStrike', 'doorTurn3'))
-  const door = mixSeat(passes, strains, ramp(n, 'sling1', 'doorStrike'))
+  // The strain rises from the strike the door's turns hang on (table.ts, doorIn: the take's doorStrike, or the second on a take that sends him back).
+  const strains = strain(n, glass, eye, PLACES.lobby, HERO.strainFrom + (1 - HERO.strainFrom) * between(n, doorIn(), f('doorTurn3')))
+  const first = mixSeat(passes, strains, ramp(n, 'sling1', 'doorStrike'))
+  // SENT BACK FROM THE DOOR (T131 bu 5; table.ts, again()): from the frame after the door's blow his point is his way (pin_pose_2's law: point
+  // first off a blow), down into the cup and up the lane again; from the second slingshot his tip goes to the lobby as the first time. The way
+  // is read on a road with the take's leaps closed (`road`), so a cut does not turn him.
+  // (The pose builder's lines, T131 bx: `sentBack` above. The door's blow back is a blow as every other: struck on its own frame, point first
+  // from the frame after.)
+  const back = again() && n >= g('back') ? sentBack(n, glass, eye, first) : first
+  const door = again() && n > g('sling') ? mixSeat(back, strains, between(n, g('sling'), g('strike'))) : back
   // The blows that throw him in his glass: the launch (flat against the back of the glass as he goes away up the lane), the slingshot, the throw.
   const struck = knocked(door, n, [
     { n: hit, way: glassOf(ballAt(hit + 1)).v, hard: HERO.launchHard },
@@ -182,10 +244,17 @@ function actAt(n: number, eye: V3): Seat {
     { n: f('doorThrow'), way: glassOf(ballAt(f('doorThrow') + 1)).v, hard: HERO.throwHard },
     { n: f('tipTouch'), way: glassOf(ballAt(f('tipTouch') + 1)).v, hard: HERO.tipHard },
     // THE WAY BACK TO THE START (T130 bd 1; table.ts, again()): each of its blows throws him in his glass the way he leaves it after the blow's
-    // stand; the plunger's second blow harder than its first.
-    ...(again() ? ([['mouth', HERO.slingHard], ['blow', HERO.launchHard * HERO.againHarder], ['top', HERO.slingHard], ['sling', HERO.slingHard], ['strike', HERO.strikeHard]] as const)
+    // stand; the plunger's second blow harder than its first. (The door's blow back, the lane's mouth, the plunger's second blow and the
+    // lane's top: `sentBack`; the three keep their places in this list at no hardness, so that the blows after them are thrown to the side they were.)
+    ...(again() ? ([['mouth', 0], ['blow', 0], ['top', 0], ['sling', HERO.slingHard], ['strike', HERO.strikeHard]] as const)
       .map(([name, hard]) => ({ n: g(name), way: glassOf(ballAt(g(name) + rests(g(name)) + 1)).v, hard })) : [])
   ])
+  // THE WIND-UP AGAIN (table.ts, again()): as the plunger draws back under him the second time he sinks back in his glass against the way he will
+  // be thrown, by the parts kit's own draw of the plunger, from his landing in the cup to the blow.
+  if (again() && n >= g('catch') && n < g('blow')) {
+    const sunk = mul(unit(glassOf(ballAt(g('blow') + rests(g('blow')) + 1)).v, [0, 1, 0]), -HERO.windBack * Math.max(0, plungerDraw(n)))
+    return { ...struck, shift: kept(add(struck.shift, sunk), struck.face) }
+  }
   // ON THE BLOW'S OWN FRAME HIS POINT IS AT HQ (T72 b): the blow presses him flat against the back of his glass on that frame (his answer, on the
   // blow's frame) and his point is not yet thrown off its line; the spin comes from the next frame.
   return n >= hit && n < hit + 1 ? { ...door, shift: struck.shift } : struck

@@ -138,9 +138,22 @@ export const FX = {
   wallSize: 1,
   wallLevel: 1.6,
   wallOff: 0.7,
+  // The lane's top (T131 bu 4: it read as a lamp, soft, with no sparks): its flash smaller and at the kit's most, dying from the contact's own
+  // frame and not held; a short burst of sparks at the wall, born this many frames old on the contact's frame, this size, gone in this many.
+  // Both stand `topOff` balls from his middle, on the wall, clear of his glass.
+  topSize: 0.6,
+  topOff: 0.85,
+  topLevel: 2,
+  topLead: 1,
+  topBurst: 0.6,
+  topFrames: 6,
   hardSize: 1.2,
   hardLevel: 2,
   hardBurst: 1,
+  // His leaving the cup after the second strike is seen as a streak of light from where he lay up to his rim (T131 bu 1), on the frames
+  // between his leaving and the cut: its level, and its half width at his rim in balls.
+  hardStreak: 2,
+  hardWide: 0.35,
   againId: 20,
   againSparks: 4,
   wayFrames: 2
@@ -304,18 +317,28 @@ export const draw: Draw = (a, out) => {
     const first = f('doorStrike')
     if (whole >= first && whole - first < FX.markFrames)
       fx.blow(out, { id: FX.againId, at: wingTouch(n, FX.touchOff, FX.touchReach), age: n - first, size: FX.strikeSize, level: FX.strikeLevel, light: FX.strikeLight })
-    // The wall of the lane's mouth, and the outer wall at the lane's top.
-    ;(['mouth', 'top'] as const).forEach((wall, i) => {
-      if (whole >= g(wall)) fx.blow(out, { id: FX.againId + 1 + i, at: wallTouch(g(wall), FX.wallOff), age: held(g(wall)), size: FX.wallSize, level: FX.wallLevel })
-    })
+    // The wall of the lane's mouth: its flash through the stand. The outer wall at the lane's top: a smaller, harder flash that dies from the
+    // contact's own frame, and a short burst of sparks at the wall, none of either before that frame.
+    if (whole >= g('mouth')) fx.blow(out, { id: FX.againId + 1, at: wallTouch(g('mouth'), FX.wallOff), age: held(g('mouth')), size: FX.wallSize, level: FX.wallLevel })
+    if (whole >= g('top')) {
+      const wall = wallTouch(g('top'), FX.topOff)
+      fx.blow(out, { id: FX.againId + 2, at: wall, age: n - g('top'), size: FX.topSize, level: FX.topLevel })
+      if (n - g('top') + FX.topLead < FX.topFrames)
+        fx.sparks(out, { id: FX.againSparks + 2, at: wall, age: n - g('top') + FX.topLead, quick: FX.slingQuick, size: FX.topBurst, frames: FX.topFrames })
+    }
     // The cup again: the landing's flash on the plunger's tip under him, then the plunger's second blow on the same place, HARDER than the first.
     const left = g('blow') + rests(g('blow'))
     const under = blowAt(left, -1, FX.launchOff)
     fx.blow(out, { id: FX.againId + 3, at: under, age: n - g('catch'), size: FX.landSize })
-    if (whole >= g('blow')) {
-      fx.blow(out, { id: FX.againId + 4, at: under, age: held(g('blow')), size: FX.hardSize, light: FX.launchLight, level: FX.hardLevel, frames: FX.launchFrames })
+    // The second strike's flash DIES OVER ITS PICTURES from the blow's own frame (T131 bu 1: not held); it and its sparks stand in the cup and
+    // are not drawn past the cut. His leaving is a streak from where he lay up to his rim, behind his glass, till the cut.
+    if (whole >= g('blow') && n < g('cut2')) {
+      fx.blow(out, { id: FX.againId + 4, at: under, age: n - g('blow'), size: FX.hardSize, light: FX.launchLight, level: FX.hardLevel, frames: FX.launchFrames })
       const back = blowAt(left, -1, FX.sparksOff)
-      fx.sparks(out, { id: FX.againSparks, at: { x: back.x, y: back.y }, age: held(g('blow')), quick: FX.launchQuick, size: FX.hardBurst, frames: FX.launchSparks })
+      fx.sparks(out, { id: FX.againSparks, at: { x: back.x, y: back.y }, age: n - g('blow'), quick: FX.launchQuick, size: FX.hardBurst, frames: FX.launchSparks })
+      // (The streak is the effects kit's newer call: asked for first, and left out on a kit that has none.)
+      const streak = (fx as { streak?: (o: typeof out, a: { id?: number; from: typeof ball; ball: typeof ball; level: number; wide?: number }) => void }).streak
+      if (n > left && streak) streak(out, { id: FX.againId, from: ballAt(left), ball, level: FX.hardStreak, wide: FX.hardWide })
     }
     // The slingshot again, as the first time.
     fx.blow(out, { id: FX.againId + 5, at: blowAt(g('sling'), -1, FX.slingAt), age: n - g('sling'), size: FX.slingSize, level: FX.slingLevel })
