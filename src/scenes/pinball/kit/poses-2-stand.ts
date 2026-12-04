@@ -180,7 +180,9 @@ export function rough3(n: number): StandFrame {
   const eye = lens.eye as V3
   // Before the leaf lands he comes in point first; after the kick he is point first again (stand-ins for sequence 2's and sequence 3's own acts there).
   const rides = ride(n, glass, eye, { path: middle })
-  const seat = !under ? rides : pinned(n, glass, eye, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.until, into: HOUSE.into })
+  // As the sequence's cell calls it: his point comes round from the seat he had the frame before the slam (point first along his way) under the first blow.
+  const before = ride(HOUSE.from - 1, glassOf(ballAt(HOUSE.from - 1)), eye, { path: middle })
+  const seat = !under ? rides : pinned(n, glass, eye, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.until, into: HOUSE.into, before, over: 5 })
   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `pinned under the firehouse's door, frame ${n}` }
 }
 
