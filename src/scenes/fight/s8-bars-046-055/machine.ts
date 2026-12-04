@@ -79,7 +79,7 @@ const fallen = (n: number): number => {
 // plates, gun and bay still leave on their own hits; the tears take the legs and the second gun and are told the figure stands. On 53.3
 // it drops straight down `sag` pixels, the length of its legs, strikes on 53.3+, hops once and lies by 53.4; from the burst of 54.1 the old death's
 // own remains take it as built. The going dark on the strike is the look helper's.
-const TALL = { on: false, from: '51.3', drops: '53.3', strikes: '53.3+', lies: '53.4', until: '54.1', sag: 56, hop: 9 } as const
+const TALL = { on: true, from: '51.3', drops: '53.3', strikes: '53.3+', lies: '53.4', until: '54.1', sag: 56, hop: 9 } as const
 const tall = (n: number): boolean => TALL.on && n >= at(TALL.from) && n < at(TALL.until)
 const sagged = (n: number): number => {
   if (n <= at(TALL.drops)) return 0
