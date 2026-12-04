@@ -24,11 +24,6 @@ function approved(file: ScreenFile): Set<string> {
   return out
 }
 
-// A row of the scene that follows the approved voice text letter for letter where Thursday's film shows another mark, and Thursday's form of it
-// (the lead's ruling of 2:47 AM MT, December 4, as the fight director sent it at 2:49 AM: the approved text of line B1 ends in an exclamation mark).
-// The row stands in either form until the clock is rebuilt from the sheet.
-const RULED: Record<string, string> = { 'Two-factor authentication engages!': 'Two-factor authentication engages.' }
-
 // A row with no frame: only a row whose every bar the cut drops can have none. A dropped bar keeps its number and takes no time.
 const none = (c: { in: string; out: string }): boolean => at(c.out) === at(c.in)
 const barGone = (b: number): boolean => at(`${b}.1`) === at(`${b + 1}.1`)
@@ -43,13 +38,17 @@ describe('the fight scene: the words on screen', () => {
   it('only a row whose every bar the cut drops is left without a frame', () => {
     for (const c of CAPTIONS) expect(none(c), c.in).toBe(allGone(c))
   })
-  it('every caption row of the cue sheet stands word for word in the approved words of Thursday\'s film, but a row ruled to follow the approved voice text', () => {
+  // The lead's order 696 of 5:19 AM MT, December 4 (order 692 withdrawn): the first caption follows his approved voice text of line B1 mark for mark.
+  it('the first caption ends on the mark of his approved voice text; every other row stands word for word in the approved words of Thursday\'s film', () => {
     const known = approved(screen)
-    const stands = (text: string): boolean => known.has(text) || (RULED[text] !== undefined && known.has(RULED[text]!))
+    const first = 'Two-factor authentication engages!'
+    const stands = (text: string): boolean => (text === first ? known.has(`${first.slice(0, -1)}.`) : known.has(text))
     expect(CAPTIONS.length).toBe(9)
+    expect(CAPTIONS.find((c) => c.in === '5.2')?.text).toBe(first)
+    expect(shown[0]?.text).toBe(first)
+    expect(CAPTIONS.some((c) => c.text === `${first.slice(0, -1)}.`)).toBe(false)
     for (const c of CAPTIONS) expect(stands(c.text), c.text).toBe(true)
     for (const c of shown) expect(stands(c.text), c.text).toBe(true)
-    for (const [row, thursday] of Object.entries(RULED)) expect(row.slice(0, -1)).toBe(thursday.slice(0, -1))
   })
   it('the scene shows the seven rows from running 5.1 on, each at the sheet\'s place, in order and never two at once', () => {
     const rows = CAPTIONS.filter((c) => c.seq !== 's0')
