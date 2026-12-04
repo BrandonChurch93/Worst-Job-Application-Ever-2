@@ -168,6 +168,11 @@ export const SHOULDER = {
   // table's foot, and from nearer it fills the picture's lower left corner (SEEN on drawn frames of the take of 720, where he rests 0.74 of a ball
   // further left than on the take before; clear at 2.1). The lens is slid across, level, and he and the door share the shift between them.
   clear: 2.1,
+  // THE COMING IN (T103 d: "from windUp the lens comes in on him, one move, no cut, so that on click3 he is a QUARTER of the height with the flipper
+  // under him whole; the door may stand small above him or leave the picture's top on the last two film pictures"): his size of the frame's height on
+  // the click, the glass it is reached with (wider than `fov`: the nearer lens with the wider glass keeps HQ's door over his crown longer), and the
+  // lowest he may stand in the frame (lower, and the flipper that holds him is cut by the bottom edge: the door then yields and leaves by the top).
+  near: 0.25, fovNear: 52, low: 0.62,
   // after the click the flipper's answer and he stay in the picture as it stands this many frames (T48 point 6: a blow is seen two frames running)
   hold: 2,
   // then the lens goes with him: by this share of his way, taken up over this many frames; and his place in the frame goes to this
@@ -177,11 +182,11 @@ const doorLitAt = (take: Take): number => Math.min(at(take, 'click3'), Math.max(
 export const DOORS_TOP: V3 = [DOORWAY[0], DOORWAY[1], DOORWAY[2] + DOORS.h / 2]
 // How far down the frame he must stand for the top of HQ's door to stand at `top` of the height, the lens at `eye` (found by halving: the door goes
 // down the frame as he does).
-export const underDoor = (eye: V3, home: V3, sx = SHOULDER.sx): number => {
+export const underDoor = (eye: V3, home: V3, sx = SHOULDER.sx, fov = SHOULDER.fov): number => {
   let lo = 0.4, hi = 0.97
   for (let i = 0; i < 30; i++) {
     const sy = (lo + hi) / 2
-    const y = seen({ eye, at: aim(eye, home, sx, sy, SHOULDER.fov), fov: SHOULDER.fov, sharp: home, open: 0 }, DOORS_TOP).y
+    const y = seen({ eye, at: aim(eye, home, sx, sy, fov), fov, sharp: home, open: 0 }, DOORS_TOP).y
     if (y < SHOULDER.top) lo = sy
     else hi = sy
   }
@@ -190,15 +195,15 @@ export const underDoor = (eye: V3, home: V3, sx = SHOULDER.sx): number => {
 // Where the lens stands, `far` balls from his place on the click: on the door's line, or slid level to the table's right until it is `clear` of the
 // middle line; and his place in the frame from there: across so that he and the door stand as far either side of the picture's middle, down so that
 // the door's top stands at `top`.
-export const shoulderStand = (home: V3, far: number): { eye: V3; sx: number; sy: number } => {
+export const shoulderStand = (home: V3, far: number, fov = SHOULDER.fov, low = 0.97): { eye: V3; sx: number; sy: number } => {
   const back = (Math.atan2(home[0] - DOORWAY[0], DOORWAY[1] - home[1]) * 180) / Math.PI
   const on = off(home, back - SHOULDER.round, SHOULDER.up, far)
   const eye: V3 = [Math.max(on[0], MID + SHOULDER.clear), on[1], on[2]]
-  let sx = SHOULDER.sx, sy = underDoor(eye, home, sx)
+  let sx = SHOULDER.sx, sy = Math.min(low, underDoor(eye, home, sx, fov))
   for (let i = 0; i < 4; i++) {
-    const door = seen({ eye, at: aim(eye, home, sx, sy, SHOULDER.fov), fov: SHOULDER.fov, sharp: home, open: 0 }, DOORWAY).x
+    const door = seen({ eye, at: aim(eye, home, sx, sy, fov), fov, sharp: home, open: 0 }, DOORWAY).x
     sx += (1 - (door + sx)) / 2
-    sy = underDoor(eye, home, sx)
+    sy = Math.min(low, underDoor(eye, home, sx, fov))
   }
   return { eye, sx, sy }
 }
@@ -209,14 +214,19 @@ export const shoulder = (take: Take, n: number): View => {
   const pace = lit > cut ? (SHOULDER.cut - SHOULDER.lit) / (lit - cut) : 0
   const press = click > lit ? SHOULDER.lit / (click - lit) : 0
   const more = n < lit ? SHOULDER.lit + pace * (lit - n) : SHOULDER.lit - press * (n - lit)
-  const { eye: stood, sx, sy } = shoulderStand(home, SHOULDER.far * (1 + more))
-  const held = aim(stood, home, sx, sy, SHOULDER.fov)
-  if (n <= gone) return { eye: stood, at: held, fov: SHOULDER.fov, sharp: home, open: 0 }
+  // the coming in: one move from the wind-up to the click, laid over the creep (which goes on under it, so the lens is not at rest after it either)
+  const wind = Math.min(click, Math.max(lit, row(take, 'windUp|click3|s05')))
+  const w = click > wind ? eased(n, wind, click) : 0
+  const fov = mix(SHOULDER.fov, SHOULDER.fovNear, w)
+  const far = SHOULDER.far * (1 + more) * mix(1, farFor(SHOULDER.near, SHOULDER.fovNear) / SHOULDER.far, w)
+  const { eye: stood, sx, sy } = shoulderStand(home, far, fov, mix(0.97, SHOULDER.low, w))
+  const held = aim(stood, home, sx, sy, fov)
+  if (n <= gone) return { eye: stood, at: held, fov, sharp: home, open: 0 }
   const c = evened(take, n, 1)
   const k = eased(n, gone, gone + SHOULDER.over)
   const eye = add(stood, mul(sub(c, home), SHOULDER.go * k))
-  const withHim = aim(eye, c, mix(sx, SHOULDER.sxGone, k), mix(sy, SHOULDER.syGone, k), SHOULDER.fov)
-  return { eye, at: mix3(held, withHim, k), fov: SHOULDER.fov, sharp: c, open: 0 }
+  const withHim = aim(eye, c, mix(sx, SHOULDER.sxGone, k), mix(sy, SHOULDER.syGone, k), fov)
+  return { eye, at: mix3(held, withHim, k), fov, sharp: c, open: 0 }
 }
 
 // THE NAMES OF SEQUENCE 5 THE LENS MOVES ON (pin_s05's list of 4:24 AM, T74 d). A name the take does not carry yet falls to a share of the way between
@@ -304,9 +314,9 @@ export const winRide = (take: Take, n: number): View => {
   const keys = [a, on, ramp, Math.min(top, ramp + W.after), top, strike, first, roof, land, end]
   // where the view over his shoulder stood from him on the click
   const click = at(take, 'click3'), home = ball(take, click)
-  const st = shoulderStand(home, SHOULDER.far), gap = sub(st.eye, home), reach = Math.hypot(gap[0], gap[1], gap[2])
+  const st = shoulderStand(home, farFor(SHOULDER.near, SHOULDER.fovNear), SHOULDER.fovNear, SHOULDER.low), gap = sub(st.eye, home), reach = Math.hypot(gap[0], gap[1], gap[2])
   const deg = 180 / Math.PI
-  const from = { round: Math.atan2(gap[0], -gap[1]) * deg, up: Math.asin(gap[2] / reach) * deg, far: reach, fov: SHOULDER.fov, sx: st.sx, sy: st.sy }
+  const from = { round: Math.atan2(gap[0], -gap[1]) * deg, up: Math.asin(gap[2] / reach) * deg, far: reach, fov: SHOULDER.fovNear, sx: st.sx, sy: st.sy }
   const k = (name: 'round' | 'up' | 'far' | 'fov' | 'sx' | 'sy'): number => keyed(n, keys, [from[name], ...W[name].slice(1)])
   const c = evenedIn(take, n, W.even, a, end)
   const fov = k('fov')
