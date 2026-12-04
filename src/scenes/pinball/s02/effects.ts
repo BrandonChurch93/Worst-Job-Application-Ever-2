@@ -15,9 +15,9 @@ const OFFICE = 1, STREET = 2
 // (ruling T48 point 6 made exact: the film shows the scene's even frames, so a flash of two frames can be one picture of the film).
 const HIT = {
   quick: 3,
-  // How far from his middle the flash lies, toward the thing that struck him (his own half width: on its own frame the flash is beside him on the
-  // thing, not inside his glass).
-  off: 0.5,
+  // How far from his middle the flash lies, toward the thing that struck him (past his own half width: on its own frame the flash is beside him
+  // on the thing, its heart clear of his glass: no burst is brighter than he, ruling T51).
+  off: 0.8,
   // How high over the floor he rolls on the flash stands (his own middle; the kit's flare takes its height from this).
   high: 0.5,
   // `spark`: the burst's size (a share; 1 is the burst as it was); `clear`: no spark is born nearer his middle than so many balls (none over him).
@@ -26,8 +26,9 @@ const HIT = {
   knock: { id: 902, size: 0.8, flash: 4, burst: 4, spark: 0.3, clear: 0 },
   kick: { id: 904, size: 0.6, flash: 4 },
   wire: { id: 900, size: 0.5, flash: 4 },
-  // His landing on the Street: the kit's puff of dust on the floor under him (it spreads low and is gone in 6 frames).
-  dust: { id: 903 }
+  // His landing on the Street: the kit's puff of dust on the floor under him, spreading low: how strong (the kit's 1 was SEEN whiter than he),
+  // and gone in so many frames (the blow's own frame and the three after).
+  dust: { id: 903, level: 0.6, frames: 4 }
 }
 // The coins a cup pays on a blow: how many, and their size against the table's coin.
 const COIN = { count: 4, size: 0.7 }
@@ -124,6 +125,6 @@ export const draw: Draw = ({ n }, out) => {
   flash(HIT.crack.id, crack, HIT.crack.size, HIT.crack.flash)
   burst(HIT.crack.id, crack, HIT.crack)
   const land = frame('streetLand'), ground = ballAt(land)
-  fx.dust(out, { id: HIT.dust.id, from: { x0: ground.x, x1: ground.x, y: ground.y, z: floorZ(STREET) }, age: n - land, puff: true })
+  fx.dust(out, { id: HIT.dust.id, from: { x0: ground.x, x1: ground.x, y: ground.y, z: floorZ(STREET) }, age: n - land, puff: true, level: HIT.dust.level, frames: HIT.dust.frames })
   if (has(NAMES.wireHop)) flash(HIT.wire.id, at(NAMES.wireHop), HIT.wire.size, HIT.wire.flash)
 }
