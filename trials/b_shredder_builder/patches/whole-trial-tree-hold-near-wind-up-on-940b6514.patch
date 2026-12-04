@@ -1,0 +1,351 @@
+diff --git a/src/config.ts b/src/config.ts
+index a4a8196b..e19d9e2c 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -78,12 +78,19 @@ const WAIT_SECONDS = DECISION_WAIT.frames / raw.film.fps
+ const WAIT_FIRST = raw.film.beats.find((b) => b.unit === DECISION_WAIT.unit)!
+ const later = (s: number): number => Number((s + WAIT_SECONDS).toFixed(9))
+ const waited = <B extends { id: string; unit: string; from: number; to: number }>(b: B): B => (WAIT_SECONDS > 0 && b.unit === DECISION_WAIT.unit ? { ...b, from: b.id === WAIT_FIRST.id ? b.from : later(b.from), to: later(b.to) } : b)
++// The frames the film gives step 1 more at its end for the longer drag of the shredder, also of src/film-order.json (film only; 0 when off).
++// The unit is that much longer here and its last beat ends that much later; film.units of the file keeps its number.
++export const STEP1_LONG = { unit: order.step1Long.unit, frames: order.step1Long.on ? order.step1Long.frames : 0 } as const
++const DRAG_SECONDS = STEP1_LONG.frames / raw.film.fps
++const DRAG_LAST = raw.film.beats.filter((b) => b.unit === STEP1_LONG.unit).pop()!
++const dragged = <B extends { id: string; to: number }>(b: B): B => (DRAG_SECONDS > 0 && b.id === DRAG_LAST.id ? { ...b, to: Number((b.to + DRAG_SECONDS).toFixed(9)) } : b)
+ const uncutUnits = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : LONGER > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + LONGER } : FIGHT_LONG && u.id === FIGHT_UNIT ? { ...u, seconds: u.seconds + FIGHT_EXTRA / raw.film.fps } : u))
+   .map((u) => (WAIT_SECONDS > 0 && u.id === DECISION_WAIT.unit ? { ...u, seconds: later(u.seconds) } : u))
++  .map((u) => (DRAG_SECONDS > 0 && u.id === STEP1_LONG.unit ? { ...u, seconds: Number((u.seconds + DRAG_SECONDS).toFixed(9)) } : u))
+ export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
+ const units = uncutUnits.map((u) => (CUT_SECONDS > 0 && u.id === VACUUM_CUT.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
+-const uncutBeats = raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long).map(waited)
+-const CHANGED = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS || CUT_SECONDS > 0 || WAIT_SECONDS > 0
++const uncutBeats = raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long).map(waited).map(dragged)
++const CHANGED = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS || CUT_SECONDS > 0 || WAIT_SECONDS > 0 || DRAG_SECONDS > 0
+ export const config: Config = CHANGED ? { ...raw, film: { ...raw.film, units, beats: uncutBeats.map(cutOut) } } : raw
+ // The film's units and beats before the vacuum's cut: the seconds of the cut page itself, which runs every one of them. The film itself where the cut is off.
+ export const filmUncut: Pick<Config['film'], 'units' | 'beats'> = CUT_SECONDS > 0 ? { units: uncutUnits, beats: uncutBeats } : config.film
+diff --git a/src/film-order.json b/src/film-order.json
+index 4b6f539c..c38100f8 100644
+--- a/src/film-order.json
++++ b/src/film-order.json
+@@ -1,6 +1,6 @@
+ {
+-  "cutStep2": false,
+-  "opening": "scroll",
++  "cutStep2": true,
++  "opening": "light",
+   "openingStand": "past",
+   "openings": {
+     "hold": {
+@@ -26,7 +26,7 @@
+     }
+   },
+   "pinballRest": {
+-    "view": "straight",
++    "view": "near",
+     "card": "soon",
+     "seconds": {
+       "near": 13.65,
+@@ -35,12 +35,12 @@
+     }
+   },
+   "vacuumCut": {
+-    "on": false,
++    "on": true,
+     "unit": "pinball",
+     "first": 217,
+     "last": 414
+   },
+-  "stepRow": 5,
++  "stepRow": 4,
+   "pinballSlow": {
+     "on": false,
+     "seconds": 0.7,
+@@ -53,9 +53,9 @@
+       "step1"
+     ]
+   },
+-  "stepRowWay": "left",
++  "stepRowWay": "spaced",
+   "fightLong": {
+-    "on": false,
++    "on": true,
+     "way": "hold",
+     "unit": "boss",
+     "breath": 0,
+@@ -127,7 +127,7 @@
+   },
+   "scrollSamples": 16,
+   "verifyRest": {
+-    "on": false,
++    "on": true,
+     "unit": "boss",
+     "at": 7584,
+     "frames": 316
+@@ -164,7 +164,7 @@
+     ]
+   },
+   "powerUp": {
+-    "on": false,
++    "on": true,
+     "unit": "boss",
+     "from": 8747,
+     "until": 8868,
+@@ -173,7 +173,7 @@
+     "mark": "scream"
+   },
+   "beatBorders": {
+-    "on": false,
++    "on": true,
+     "unit": "step1",
+     "at": {
+       "step1.resume": {
+@@ -181,16 +181,26 @@
+       },
+       "step1.tug": {
+         "from": 22.5,
+-        "to": 28.65
++        "to": 29.85
+       },
+       "step1.shredded": {
+-        "from": 28.65
++        "from": 29.85
+       }
+     }
+   },
+   "decisionWait": {
+-    "on": false,
++    "on": true,
+     "unit": "decision",
+     "frames": 68
++  },
++  "step1Email": "one",
++  "pinballTempo": {
++    "on": true,
++    "seconds": 0.7
++  },
++  "step1Long": {
++    "on": true,
++    "unit": "step1",
++    "frames": 72
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/src/pages/step1/real/machine.ts b/src/pages/step1/real/machine.ts
+index f7329e58..06efa1e4 100644
+--- a/src/pages/step1/real/machine.ts
++++ b/src/pages/step1/real/machine.ts
+@@ -86,7 +86,7 @@ const NIP = { least: 2, most: 4, life: 0.085, long: [0.8, 1.7] as [number, numbe
+ // A TRIAL: the machine's shake while it has the arrow by the tail and the page has not let it go: `hold` px to and fro on alternate frames, and `blow` px more from each blow for `full` seconds, dying within `die`. For `gnashFor` seconds from each tooth the heat in the mouth is `gnash` brighter.
+ const RING = { hold: 0.32, blow: 1.83, full: 2 / 60, die: 5 / 60, gnash: 1, gnashFor: 1.5 / 60 }
+ // A TRIAL: a stronger answer to each blow. The shake of the blow is `shake` times as wide, the machine is knocked `kick` px south and is back within `ring` seconds, and the heat in the mouth flares to `flare` times its own and reaches `reach` times as far, dying within `die` seconds.
+-export const ANSWER = { on: false, shake: 2, kick: 3, ring: 0.045, flare: 2.6, reach: 0.9, hold: 2 / 60, die: 9 / 60, walls: { power: 3.5, reach: 46, out: 33, z: 30 }, spill: { late: 100 / 60, at: [{ power: 17, reach: 19.5, east: 0, south: 2, z: 39 }, { power: 40, reach: 26, east: 0, south: 16, z: 29 }] } }
++export const ANSWER = { on: true, shake: 2, kick: 3, ring: 0.045, flare: 2.6, reach: 0.9, hold: 2 / 60, die: 9 / 60, walls: { power: 3.5, reach: 46, out: 33, z: 30 }, spill: { late: 100 / 60, at: [{ power: 17, reach: 19.5, east: 0, south: 2, z: 39 }, { power: 40, reach: 26, east: 0, south: 16, z: 29 }] } }
+ // A TRIAL with the stronger answer: each blow knocks the machine once, its own way, and it settles: px east, px south, px up off its plate, a turn about its middle in radians, the seconds it falls to a third in, and how many times its own the flare is. The fourth is the pull that takes him under. Through it the flare stands for `lastHold` seconds before it dies, so that the last of him is lit until he is gone. Each tooth ticks it `tick` px south for `tickFor` seconds. No to and fro.
+ const KNOCK = { tick: 0.7, tickFor: 2 / 60, blows: [{ east: 0, south: 4.5, up: 0, turn: 0, ring: 2.5 / 60, flare: 0.7 }, { east: 3.5, south: -1, up: 0, turn: 0.04, ring: 3 / 60, flare: 0.85 }, { east: -2, south: 2, up: 3, turn: -0.03, ring: 3 / 60, flare: 1 }, { east: 0, south: 7, up: 0, turn: 0, ring: 3.5 / 60, flare: 1.5 }], lastHold: 11 / 60 }
+ const BITE = { kick: 3.5, ring: 0.04, spit: 7, lead: 0.03, life: 0.115, long: [7, 19] as [number, number], wide: [2.2, 3.4] as [number, number], north: [14, 32] as [number, number], south: [3, 11] as [number, number], high: [8, 24] as [number, number], across: 33, drift: 8, curl: 0.55, turn: 16, fan: 2.2, print: 0.5, tip: 0.4 }
+diff --git a/src/pages/step1/real/shreds.ts b/src/pages/step1/real/shreds.ts
+index 59aac2f7..f64f9b34 100644
+--- a/src/pages/step1/real/shreds.ts
++++ b/src/pages/step1/real/shreds.ts
+@@ -23,7 +23,64 @@ export const FEED = { tail: [8.25, 18.4] as [number, number], turn: -Math.atan2(
+ // As they hang out of the cover the strips stand `apart` px from one another, straight down the tray under the middle of the mouth, rolled no more than `roll` radians so that their white is up, and swing `far` radians to and fro, `hz` times a second, each out of step with its neighbour.
+ const SWING = { far: 0.13, hz: 3.4, apart: 1.3, roll: 0.14 }
+ const TALLY = { step: 5, z: 0.3, layer: 0.1, fan: 0.12, lean: 0.03, apart: 0.5, low: 0.09, up: 5, sag: 0.05, calm: 0.25, across: [[4, 0.15, 12], [10, -0.14, 14], [1, 0.1, 10]] as [number, number, number][] }
+-interface Twin { body: BodyModel; strips: boolean; effects: EffectsModel | null; arms: Arms | null }
++interface Twin { body: BodyModel; strips: boolean; effects: EffectsModel | null; arms: Arms | null; flung: THREE.InstancedMesh | null }
++// A TRIAL of the longer drag: the sweat of the strain, which leaves him in drops while he is braced, since a bead on white enamel reads as a dent. From frame `from` of the drag one drop leaves his head every `every` frames, to one side and the other by turns, and each blow of `burst` (its frame, its count and the side it jerks him to: 1 east, -1 west, 0 neither) throws its drops within `spread` frames, `hard` times as far and most of them the way of the jerk. The drops of one blow share out its `spread` frames and the reach of each range between them, so that no two fly as one. A drop leaves `out` px to the side of a place `at` of the way down him and up to `down` px south of it, flies `side` px on, `north` px up the page and `up` px high and falls `fall` times as fast as it rose, within its `life` frames. Each is `size` px thick, more of them small than big, and clear: `clear`, toward `lit` by `top` on the side that faces up, with one `spot` of white toward the light as wide as `point` makes it, a `dark` lower edge and `rim` of that dark round its outline, as wide as `edge` makes it, whatever lamp is on. None is born once he is taken.
++const FLUNG = { most: 32, from: 46, every: 8, life: 14, burst: [[36, 5, 0], [69, 6, 1], [105, 8, -1]] as [number, number, number][], spread: 4, hard: 1.4, until: 110, at: 0.2, out: [5, 14] as [number, number], down: 6, side: [6, 18] as [number, number], north: [5, 16] as [number, number], up: [10, 21] as [number, number], fall: 2.4, lift: 6, size: [0.8, 1.4] as [number, number], clear: [0.16, 0.38, 0.8] as [number, number, number], dark: [0.03, 0.1, 0.3] as [number, number, number], rim: 0.85, edge: [0.62, 0.34] as [number, number], spot: [-0.22, 0.32, 0.92] as [number, number, number], point: [0.9, 0.93] as [number, number], lit: [0.5, 0.72, 1] as [number, number, number], top: 0.4, form: [[0, -2.5], [0.16, -1.9], [0.4, -1.2], [0.7, -0.55], [0.93, -0.05], [1, 0.3], [0.9, 0.66], [0.62, 0.93], [0.3, 1.05], [0, 1.08]] as [number, number][] }
++function flungDrops(): THREE.InstancedMesh {
++  const water = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 }))
++  const law = water.onBeforeCompile
++  water.onBeforeCompile = (shader, renderer) => {
++    law.call(water, shader, renderer)
++    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `vec3 dropN = normalize( normal );\nfloat dropFace = saturate( dot( dropN, normalize( vViewPosition ) ) );\nfloat dropUnder = max( smoothstep( 0.9, 0.5, dropFace ) * smoothstep( 0.35, -0.15, dropN.y ), ${FLUNG.rim.toFixed(3)} * smoothstep( ${FLUNG.edge[0].toFixed(3)}, ${FLUNG.edge[1].toFixed(3)}, dropFace ) );\nfloat dropSpot = smoothstep( ${FLUNG.point[0].toFixed(3)}, ${FLUNG.point[1].toFixed(3)}, dot( dropN, normalize( vec3( ${FLUNG.spot.map((c) => c.toFixed(3)).join(', ')} ) ) ) );\nvec3 dropBody = mix( vec3( ${FLUNG.clear.map((c) => c.toFixed(3)).join(', ')} ), vec3( ${FLUNG.lit.map((c) => c.toFixed(3)).join(', ')} ), ${FLUNG.top.toFixed(3)} * smoothstep( 0.1, 0.8, dropN.y ) * smoothstep( 0.3, 0.75, dropFace ) );\noutgoingLight = mix( mix( dropBody, vec3( ${FLUNG.dark.map((c) => c.toFixed(3)).join(', ')} ), dropUnder ), vec3( 1.0 ), dropSpot );\n#include <opaque_fragment>`)
++  }
++  water.customProgramCacheKey = () => 'wja-studio-flung'
++  const form = new THREE.LatheGeometry(FLUNG.form.map(([r, y]) => new THREE.Vector2(r, y)), 14)
++  form.rotateX(Math.PI / 2)
++  const drops = new THREE.InstancedMesh(form, water, FLUNG.most)
++  drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
++  drops.frustumCulled = false
++  drops.count = 0
++  drops.visible = false
++  return drops
++}
++const flungAt = new THREE.Object3D()
++const flungWay = new THREE.Vector3()
++const FORTH = new THREE.Vector3(0, 0, 1)
++// The drops in the air at frame `n` of the drag, in the frame of the arrow in the cutters, which is pitched `pitch` about the nip: from the place (hx, hy) of his head.
++function sweated(drops: THREE.InstancedMesh, n: number, hx: number, hy: number, pitch: number, fade: number): void {
++  const c = Math.cos(pitch)
++  const sn = Math.sin(pitch)
++  let made = 0
++  const one = (born: number, id: number, sideOf: number, hard: number, slot = 0, of = 1): void => {
++    const age = n - born
++    if (age < 0 || age >= FLUNG.life || made >= FLUNG.most) return
++    const u = age / FLUNG.life
++    const h = (k: number): number => (of > 1 && k % 2 === 1 && k < 6 ? (((slot * ((k + 1) >> 1)) % of) + hash01(id, k, 211)) / of : hash01(id, k, 211))
++    const side = sideOf * lerp(FLUNG.side[0], FLUNG.side[1], h(1)) * hard
++    const north = lerp(FLUNG.north[0], FLUNG.north[1], h(2)) * hard
++    const up = lerp(FLUNG.up[0], FLUNG.up[1], h(3)) * hard
++    const dx = sideOf * lerp(FLUNG.out[0], FLUNG.out[1], h(5)) + side * u
++    const dy = north * u - FLUNG.down * h(6)
++    const dz = FLUNG.lift + up * (2.2 * u - FLUNG.fall * u * u)
++    const size = lerp(FLUNG.size[0], FLUNG.size[1], h(4) ** 1.2) * Math.min(1, (age + 0.5) / 1.5) * Math.min(1, (1 - u) / 0.2) * fade
++    flungWay.set(side, north * c + up * (2.2 - 2 * FLUNG.fall * u) * sn, -north * sn + up * (2.2 - 2 * FLUNG.fall * u) * c).normalize()
++    flungAt.position.set(hx + dx, hy + dy * c + dz * sn, -dy * sn + dz * c)
++    flungAt.quaternion.setFromUnitVectors(FORTH, flungWay)
++    flungAt.scale.setScalar(size)
++    flungAt.updateMatrix()
++    drops.setMatrixAt(made++, flungAt.matrix)
++  }
++  if (fade > 0) {
++    const first = Math.max(0, Math.ceil((n - FLUNG.life - FLUNG.from) / FLUNG.every))
++    for (let k = first; FLUNG.from + k * FLUNG.every <= Math.min(n, FLUNG.until); k++) one(FLUNG.from + k * FLUNG.every, k, k % 2 ? 1 : -1, 1)
++    FLUNG.burst.forEach(([born, count, way], i) => {
++      for (let j = 0; j < count; j++) one(born + (FLUNG.spread * (j + hash01(j, i, 37))) / count, 1000 + i * 16 + j, way === 0 ? (j % 2 ? 1 : -1) : j === 0 ? -way : way, FLUNG.hard, j, count)
++    })
++  }
++  drops.count = made
++  drops.visible = made > 0
++  drops.instanceMatrix.needsUpdate = true
++}
+ // A TRIAL of the longer drag: the arms he grows for the tug of war, on the body the machine draws: each leaves `root` of the way in from its shoulder, as on the page, and a hand held is `hold` px over what it holds. Once a shoulder is under the cutters its arm leaves the mouth at the `lip`: px north of the line the rollers meet on and px over it. An arm the cutters have taken whole ends `gone` px over the page, under the line the rollers meet on, where no eye reaches.
+ const BRACE = { root: 0.2, hold: 1, beads: 0, bulk: 1.3, glove: 0.8, grain: 0.02, dull: 1, dim: 1, tuck: 0.75, keep: 8, lip: [1.5, 5] as [number, number], gone: 8 }
+ // Braced, he rears about the nip: radians more upright than the cutters hold him, by the frames since the loss. Up as the first blow lands, let down as the second throws him across. As the last pull takes him he tips up `last` more, so that what is through the cutters goes down under the cover and none of it shows on the tray; once he is through he is not drawn. His tail bends no more than `bend` while he is braced.
+@@ -165,7 +222,9 @@ export function makeTwin(strips: boolean): THREE.Group {
+       cooled(enamel)
+     })
+   }
+-  group.userData.twin = { body, strips, effects, arms } satisfies Twin
++  const flung = arms ? flungDrops() : null
++  if (flung) group.add(flung)
++  group.userData.twin = { body, strips, effects, arms, flung } satisfies Twin
+   return group
+ }
+ 
+@@ -393,6 +452,13 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+       cool.by.value = quick > 0 ? clamp01((t * 60) / COOL.within) : 0
+       if (o.parent) o.parent.localToWorld(rim.mouth.value.set(FILM_SLOT.cx - 960, 540 - FILM_SLOT.cy, RIM.z))
+       braced(o, twin, twin.arms, (v[10] ?? -1) * 60, ctx.time, flare)
++      if (twin.flung) {
++        const cl = Math.cos(laid)
++        const sl = Math.sin(laid)
++        const tx = FEED.tail[0] * UNIT * FLUNG.at
++        const ty = -FEED.tail[1] * UNIT * squash * FLUNG.at
++        sweated(twin.flung, since, tip.position.x + tx * cl - ty * sl, tip.position.y + tx * sl + ty * cl, pitch, quick > 0 ? 1 - lastTook(t * 60) : 1)
++      }
+     }
+     return
+   }
+@@ -430,5 +496,9 @@ export function dropTwin(o: THREE.Object3D): void {
+     twin.body.dispose()
+     twin.effects?.dispose()
+     twin.arms?.dispose()
++    if (twin.flung) {
++      twin.flung.geometry.dispose()
++      ;(twin.flung.material as THREE.Material).dispose()
++    }
+   }
+ }
+diff --git a/src/pages/step1/resume/script.ts b/src/pages/step1/resume/script.ts
+index 5114537d..b16a675e 100644
+--- a/src/pages/step1/resume/script.ts
++++ b/src/pages/step1/resume/script.ts
+@@ -59,6 +59,14 @@ export const TRUDGE = { x: 96, y: 84, first: [0.42, 0.62] as [number, number], s
+ export const END = { sag: 0.03 }
+ // The film's hold on the message, every time in seconds before the page turns: the arrow looks up at the message from where it dragged itself, goes up under it and sags, then trudges to Continue and presses it. `under` is where it stands under the message, as shares of the drop zone.
+ export const AFTER = { look: 3.35, up: [3.05, 2.45] as [number, number], under: { x: 0.52, y: 0.83 }, sag: 2.28, go: [1.7, 0.52] as [number, number], on: { x: -6, y: 2 }, press: 0.3 }
++// A TRIAL inside CINE, the press on Continue: the arrow looks up and goes under the message `early` seconds sooner and sets out `sooner` seconds sooner, since worn out it walks no faster, and is at the button `there` seconds before the page turns, its tip `on` from the button's middle so that its body stands on the middle, and it hops `air` seconds before the press and comes down on the button as the button goes down.
++export const AFTER_PRESS = { early: 0.85, sooner: 0.65, there: 1, on: { x: -10, y: -18 }, air: 0.22 }
++// A TRIAL inside CINE, the view under the message: the lens stands at home on the message as it does without the trial; between `near` seconds before the page turns, as the arrow goes up under the message, it nears to `under`, which holds the message and the arrow under it, and stands; and it goes home between `home` seconds before the page turns, as the arrow walks to Continue.
++export const AFTER_VIEW = { under: { x: 50, y: 297, w: 960, h: 540 }, near: [3.9, 3.15] as [number, number], home: [2.35, 0.95] as [number, number] }
++// A TRIAL inside CINE with its own switch, the lens at Continue: in place of going home the lens goes with the arrow from under the message to `box`, which holds Continue and the arrow on it and nothing of the message; it goes east between `go` and south, sooner, between `down` seconds before the page turns, so the message leaves by the top edge in few frames; it stands there for the press and is home between `back` seconds before the page turns, so the turn is seen from home.
++export const AFTER_NEAR = { on: true, box: { x: 1011, y: 580, w: 889, h: 500 }, go: [2.35, 0.7] as [number, number], down: [2.35, 1.35] as [number, number], back: [0.32, 0] as [number, number] }
++// A TRIAL inside CINE with its own switch, the wind-up of the press: the tap, which draws back before it strikes, is cued `frames` frames sooner, so the drawing back is seen before the arrow comes down.
++export const AFTER_WIND = { on: true, frames: 4 }
+ // The film before the bite, every time a second of the unit: it looks at the new field where it stands, winds up and walks to Browse files in more than a second (change note 012, item 14), a look at the ordinary field, the press; a start at the folder, a walk to the file, the pick; proud, it struts back to stand by its sheet in the drop zone and dusts itself off; the wind makes it start and it runs after the sheet. `drop` is the second the wind lets the sheet go over the slot.
+ export const RESUME = {
+   look: 18.02, leave: 18.3, walk: [18.5, 19.6] as [number, number], on: { x: 12, y: 6 }, press: 19.85,
+@@ -177,11 +185,15 @@ export function planResume(w: Writer): { drop: number; bite: number; lost: numbe
+   pull(whole + TRUDGE.second[0], whole + TRUDGE.second[1], PILE.x + TRUDGE.x, PILE.y + off, { ease: 'out' })
+   // The hold on the message: every move that has its room before the page turns is made, so a shorter unit only loses the last of them.
+   const turn = lost + lostFor + SHRED.empty + SHRED.emptySeconds + SHRED.hold + HOLD
+-  if (turn - AFTER.look > w.free() && turn - AFTER.look < TURN) w.cue(turn - AFTER.look, { react: 'doubleTake' })
+-  if (pull(turn - AFTER.up[0], turn - AFTER.up[1], ZONE.x + ZONE.w * AFTER.under.x, ZONE.y + ZONE.h * AFTER.under.y, { ease: 'out', arc: 8 })) w.cue(turn - AFTER.sag, { react: 'cower' })
++  const early = CINE.on ? AFTER_PRESS.early : 0
++  if (turn - AFTER.look - early > w.free() && turn - AFTER.look - early < TURN) w.cue(turn - AFTER.look - early, { react: 'doubleTake' })
++  if (pull(turn - AFTER.up[0] - early, turn - AFTER.up[1] - early, ZONE.x + ZONE.w * AFTER.under.x, ZONE.y + ZONE.h * AFTER.under.y, { ease: 'out', arc: 8 })) w.cue(turn - AFTER.sag - early, { react: 'cower' })
+   const wide = buttonWidth('copy:step1.continue')
+-  if (pull(turn - AFTER.go[0], turn - AFTER.go[1], RIGHT - wide / 2 + AFTER.on.x, CONTINUE_Y + 5 + config.scale.sizes.button / 2 + AFTER.on.y, { ease: 'smooth', arc: -18 }) && turn - AFTER.press + 0.09 < TURN) {
+-    w.cue(turn - AFTER.press - 0.03, { react: 'tap' })
++  const there = CINE.on ? AFTER_PRESS.there : AFTER.go[1]
++  const on = CINE.on ? AFTER_PRESS.on : AFTER.on
++  if (pull(turn - AFTER.go[0] - (CINE.on ? AFTER_PRESS.sooner : 0), turn - there, RIGHT - wide / 2 + on.x, CONTINUE_Y + 5 + config.scale.sizes.button / 2 + on.y, { ease: 'smooth', arc: -18 }) && turn - AFTER.press + 0.09 < TURN) {
++    if (CINE.on) w.cue(turn - AFTER.press - AFTER_PRESS.air, { hop: 1200 * AFTER_PRESS.air })
++    w.cue(turn - AFTER.press - 0.03 - (CINE.on && AFTER_WIND.on ? AFTER_WIND.frames / 60 : 0), { react: 'tap' })
+     w.hold(turn - AFTER.press, turn - AFTER.press + 0.09)
+   }
+   return { drop: RESUME.drop, bite, lost }
+@@ -200,9 +212,9 @@ const glide = (t: number): number => {
+   return u * u * u * (u * (u * 6 - 15) + 10)
+ }
+ 
+-export const CINE = { on: false }
++export const CINE = { on: true }
+ // A TRIAL of a longer drag, inside CINE only and off until the Builder's word: the cutters have the arrow `frames` frames longer, three blows for two, and every frame after it is that much later. While it lasts the lens nears the mouth by `near` of its distance in one eased move and its aim goes `sink` px south and `east` px east.
+-export const DRAG_LONG = { on: false, frames: 72, near: 0.16, sink: 50, east: 36, first: 24, low: 5, last: { in: 10, air: 16, held: 12, late: 10, took: [[0, 0], [2, 0.2], [4, 0.23], [5.1, 0.46], [7, 0.48], [8.1, 0.56], [9.95, 0.565], [10, 1]] as [number, number][], up: [2, 0.5] as [number, number], jerk: [0.16, 2, 0.9] as [number, number, number] }, count: { on: false, tilt: [48, 52] as [number, number], far: 0.1, low: 42, near: 0.04, sink: 92 } }
++export const DRAG_LONG = { on: true, frames: 72, near: 0.16, sink: 50, east: 36, first: 24, low: 5, last: { in: 10, air: 16, held: 12, late: 10, took: [[0, 0], [2, 0.2], [4, 0.23], [5.1, 0.46], [7, 0.48], [8.1, 0.56], [9.95, 0.565], [10, 1]] as [number, number][], up: [2, 0.5] as [number, number], jerk: [0.16, 2, 0.9] as [number, number, number] }, count: { on: true, tilt: [48, 52] as [number, number], far: 0.1, low: 42, near: 0.04, sink: 92 } }
+ // The last pull, in three stages one can see: the share of what is left of him the cutters have by the frames since it began. A third and held by his arms, two thirds, the last of him, gone.
+ export const lastTook = (frames: number): number => {
+   const keys = DRAG_LONG.last.took
+@@ -262,7 +274,19 @@ function cineCamera(at: number): CameraPose {
+   const span = second(c.into) - from
+   const time = at <= from ? at : at >= from + span + more ? at - more : from + ((at - from) * span) / (span + more)
+   const tray = c.tray + (DRAG_LONG.on ? DRAG_LONG.last.late : 0)
+-  if (time <= second(c.wind) || time >= second(tray)) return ownCamera(time)
++  if (time <= second(c.wind)) return ownCamera(time)
++  if (time >= second(tray)) {
++    const v = AFTER_VIEW
++    const n = AFTER_NEAR
++    const before = (span: [number, number]): number => glide((at - TURN + span[0]) / (span[0] - span[1]))
++    const under = mixPose(ownCamera(time), frame(v.under), before(v.near))
++    if (!n.on) return mixPose(under, homePose(0), before(v.home))
++    const east = before(n.go)
++    const south = before(n.down)
++    const h = v.under.h + (n.box.h - v.under.h) * east
++    const along = { x: v.under.x + (n.box.x - v.under.x) * east, y: v.under.y + (n.box.y + n.box.h - h - v.under.y) * south, w: v.under.w + (n.box.w - v.under.w) * east, h }
++    return mixPose(at < TURN - n.go[0] ? under : frame(along), homePose(0), before(n.back))
++  }
+   const own = rawOf(VIEWS.pre!)
+   const first = rawOf(VIEWS.first!)
+   if (time <= second(c.bite)) {
+diff --git a/tools/lib/paths.mjs b/tools/lib/paths.mjs
+index a86d7683..68bd820a 100644
+--- a/tools/lib/paths.mjs
++++ b/tools/lib/paths.mjs
+@@ -65,7 +65,12 @@ export const config = () => {
+   const waitFirst = wait ? c.film.beats.find((b) => b.unit === wait.unit).id : null
+   const later = (s) => Number((s + wait.frames / c.film.fps).toFixed(9))
+   const waited = (film) => (wait ? { ...film, units: film.units.map((u) => (u.id === wait.unit ? { ...u, seconds: later(u.seconds) } : u)), beats: film.beats.map((b) => (b.unit === wait.unit ? { ...b, from: b.id === waitFirst ? b.from : later(b.from), to: later(b.to) } : b)) } : film)
+-  if (!order.cutStep2 && !way && !rest && !long && !vacuum) return wait ? { ...c, film: waited(c.film) } : c
++  // The longer drag of step 1, as src/config.ts has it: the unit that much longer, its last beat ending that much later.
++  const drag = order.step1Long && order.step1Long.on ? order.step1Long : null
++  const dragLast = drag ? c.film.beats.filter((b) => b.unit === drag.unit).pop().id : null
++  const more = (s) => Number((s + drag.frames / c.film.fps).toFixed(9))
++  const dragged = (film) => (drag ? { ...film, units: film.units.map((u) => (u.id === drag.unit ? { ...u, seconds: more(u.seconds) } : u)), beats: film.beats.map((b) => (b.id === dragLast ? { ...b, to: more(b.to) } : b)) } : film)
++  if (!order.cutStep2 && !way && !rest && !long && !vacuum) return wait || drag ? { ...c, film: dragged(waited(c.film)) } : c
+   const out = order.cutStep2 ? ['step2'] : []
+   const first = c.film.units[0]
+   const firstBeats = c.film.beats.filter((b) => b.unit === first.id)
+@@ -88,7 +93,7 @@ export const config = () => {
+   const units = c.film.units.filter((u) => !out.includes(u.id)).map((u) => (way && u.id === first.id ? { ...u, seconds: way.seconds } : rest && u.id === 'pinball' ? { ...u, seconds: u.seconds + rest } : long && u.id === long.unit ? { ...u, seconds: u.seconds + long.extra / fps } : u))
+     .map((u) => (vacuum && u.id === vacuum.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
+   const played = long ? beats.map((b) => (b.unit === long.unit ? { ...b, from: fought(b.from), to: fought(b.to) } : b)) : beats
+-  return { ...c, film: waited({ ...c.film, units, beats: vacuum ? played.map((b) => (b.unit === vacuum.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)) : played }) }
++  return { ...c, film: dragged(waited({ ...c.film, units, beats: vacuum ? played.map((b) => (b.unit === vacuum.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)) : played })) }
+ }
+ export const args = (argv = process.argv.slice(2)) => {
+   const out = { _: [] }
