@@ -179,5 +179,21 @@
  "payRoofAfter": {
   "v": 2,
   "what": "frames from window.6 to the roof's burst (windowsRoof); it must lie before the cut to the pipe"
+ },
+ "pipeGive": {
+  "v": false,
+  "what": "SCRATCH SWITCH, off as committed: WAY D of the pipe. On, the riser's lid is read as the tube's round wall at half the turn (pipeLid is not asked), he is found pipeGiveMore frames under the lid, and the last bend's wall gives under his blow (pipeTurn2, cause pipeGive): it takes what it must so that he comes to the take's end at joinPace. Off, the pipe is the one laid"
+ },
+ "pipeGiveMore": {
+  "v": 3.17,
+  "what": "frames the pipe takes more for his being found in the riser, with pipeGive on (in place of pipeMore)"
+ },
+ "joinPace": {
+  "v": 12.638969,
+  "what": "balls a second at which he comes to the take's end with pipeGive on: the pace of the old film on its first played frame, 20.0155 page pixels down the page and 2.885 sinking in a frame, 96 pixels a ball"
+ },
+ "giveLeast": {
+  "v": 0.05,
+  "what": "the least part of his pace the bend may leave him with pipeGive on; under it the search calls the join not reached"
  }
 }

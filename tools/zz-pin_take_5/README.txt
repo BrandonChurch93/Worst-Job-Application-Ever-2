@@ -32,6 +32,9 @@ t8    the door's sling, a trial behind the plan switch hqSling, OFF as committed
       md5): span5-sling.mjs and plan5-sling.json (trial copies of my generator and my plan, named .scratch.ts with the top
       line as above), run.sh (lays a take into a scratch folder from them with the harness of t6 and gen694 of t7) and p8.mjs
       (his way and speed frame by frame from such a take). As run they lay in out/t8 as span5.mjs and plan5.json.
+      The same two trial files hold way D of the pipe behind the plan switch pipeGive, OFF as committed (the lid read as
+      the tube's round wall, the last bend's wall giving so that he joins at the old film's pace). bend.mjs: the pipe's last
+      bend through the old film's lens on its first played frame.
 
 Left on the machine only (not code, or made again by the tools above): pictures (png), run logs, one test run's output
 (vitest.json), and the scratch folders the harness writes (a copy of the generator, of the check, a plan and a take each).

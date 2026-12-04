@@ -353,9 +353,11 @@ export const span5 = (H, at) => {
   // At the riser's top the wall he strikes is the riser's lid, level over him: it takes his rise, he keeps what he has along the page (and the plan's
   // part of his rise), and the tube's round wall turns that into the level run.
   const level = Math.hypot(line[iR][0] - line[iR - 1][0], line[iR][1] - line[iR - 1][1]) / d3(line[iR], line[iR - 1])
-  const keep1 = Q.pipeLid ? Math.hypot(level, Q.pipeTurnBounce * Math.sqrt(1 - level * level)) : keeps(turn1)
-  const keep2 = keeps(turn2)
-  const blowsAt = [[iR, keep1], [iBlow2, keep2]]
+  // WAY D (scratch, behind the plan's switch pipeGive): the lid is read as the tube's round wall at half the turn, and the last bend's wall GIVES under
+  // his blow: it takes what it must so that he comes to the take's end at the join's pace (found below, nothing set).
+  const keep1 = Q.pipeLid && !Q.pipeGive ? Math.hypot(level, Q.pipeTurnBounce * Math.sqrt(1 - level * level)) : keeps(turn1)
+  const blowsAt = [[iR, keep1], [iBlow2, keeps(turn2)]]
+  const pipeMore = Q.pipeGive ? Q.pipeGiveMore : Q.pipeMore
   // his ride down the line from `from` to `to` (balls along its plan): each straight piece a leg of its own, his speed falling by the rise and growing
   // by the fall (the pull of the win's thrown legs, as on every rail), and falling at each turn's blow
   const rideLine = (v0, t0, from, to) => {
@@ -395,7 +397,14 @@ export const span5 = (H, at) => {
   // found in the riser, going down the page as he went into the drain, so far under its top that the pipe takes the plan's frames more than it would
   // from the riser's top itself (ruling T80 d)
   const whole = (from) => rideLine(down.v1, tPipe, from, endAt).T
-  const more = (from) => whole(from) - whole(bend) - Q.pipeMore / fps
+  const more = (from) => whole(from) - whole(bend) - pipeMore / fps
+  if (Q.pipeGive) {
+    const short = (k) => { blowsAt[1][1] = k; if (more(0) < 0) throw new Error('The pipe under its riser\'s top is shorter than the plan\'s frames more'); return rideLine(down.v1, tPipe, root1(more, 0, bend - 1e-6), endAt).v1 - Q.joinPace }
+    const drawn = keeps(turn2)
+    if (short(drawn) <= 0) throw new Error('The bend\'s wall as drawn already leaves him at or under the join\'s pace; it has nothing to give')
+    if (short(Q.giveLeast) >= 0) throw new Error('Even keeping only ' + Q.giveLeast + ' of his pace at the bend he comes to the join too fast')
+    blowsAt[1][1] = root1(short, Q.giveLeast, drawn)
+  }
   if (more(0) < 0) throw new Error('The pipe under its riser\'s top is shorter than the plan\'s frames more')
   const cap = root1(more, 0, bend - 1e-6)
   const ride9 = rideLine(down.v1, tPipe, cap, endAt)
@@ -404,6 +413,7 @@ export const span5 = (H, at) => {
   for (const leg of ride9.legs) legs.push(leg)
   name('pipeIn', tPipe, 'blow', Q.pipeRail)
   ride9.hits.forEach((h, i) => name('pipeTurn' + (i + 1), h.t, 'blow', Q.pipeRail))
+  if (Q.pipeGive) causes.push({ name: 'pipeGive', t0: ride9.hits[1].t, t1: ride9.hits[1].t })
   const tOut = tPipe + ride9.T
   causes.push({ name: 'pipeClimb', t0: tPipe, t1: tOut })
 
@@ -419,6 +429,6 @@ export const span5 = (H, at) => {
   notes.push(['span 5, the door: he comes down', uAir !== null ? 'on the door from the air' : 'on ' + landed + ' at ' + pDown.map(f3) + ' and rolls ' + f3(rolled), 'hqStrike at', pStrike.map(f3), 'balls over the floor', f3(zStrike - zTop), 'of 10', f3(speedStrike / tenth), 'over the ground of 10', f3(len(vStrike) / tenth), 'degrees under level', f3(Math.atan2(-vzStrike, len(vStrike)) * (180 / Math.PI))])
   notes.push(['span 5, frames: burstCorporate', nCorp, 'the cut', Q.cutOnCorporate ? nCorp : 'none', 'hqStrike', nStrike, 'true frames from the edge to the strike', f3((tStrike - tThrow - uEdge) * fps)])
   notes.push(['span 5, the way out: frames down the carpet to the drain', f3(uGate * fps), 'drainIn', frame(tGate), 'of 10', f3(vGate / tenth), 'frames in the drain', f3(down.T * fps), 'pipeIn', frame(tPipe), 'of 10', f3(down.v1 / tenth), 'found balls of plan under the riser\'s top', f3(bend - cap), 'strikes its lid on', frame(tBend), 'frames after pipeIn', f3((tBend - tPipe) * fps), 'frames in the pipe', f3(ride9.T * fps), 'out', frame(tOut), 'at frames', f3(tOut * fps), 'of 10', f3(ride9.v1 / tenth), 'the take ends at', pEnd.map(f3), 'balls before the rail\'s end', Q.pipeEndBefore, 'frames from hqStrike to out', f3((tOut - tStrike) * fps)])
-  notes.push(['span 5, the pipe: its turns, degrees', f3((turn1 * 180) / Math.PI), f3((turn2 * 180) / Math.PI), 'he keeps at each', f3(keep1), f3(keep2), 'the blows:', ride9.hits.map((h, k) => 'pipeTurn' + (k + 1) + ' frame ' + frame(h.t) + ' balls a second ' + f3(h.v0) + ' to ' + f3(h.v1)).join('; '), 'balls a second at the end', f3(ride9.v1), 'balls a frame', f3(ride9.v1 / fps)])
+  notes.push(['span 5, the pipe: its turns, degrees', f3((turn1 * 180) / Math.PI), f3((turn2 * 180) / Math.PI), 'he keeps at each', f3(keep1), f3(blowsAt[1][1]), 'the blows:', ride9.hits.map((h, k) => 'pipeTurn' + (k + 1) + ' frame ' + frame(h.t) + ' balls a second ' + f3(h.v0) + ' to ' + f3(h.v1)).join('; '), 'balls a second at the end', f3(ride9.v1), 'balls a frame', f3(ride9.v1 / fps)])
   return { tEnd: tOut, pEnd, cuts, strike: { t: tStrike, p: [pStrike[0], pStrike[1], zStrike], v: [vStrike[0], vStrike[1], vzStrike] }, roof: tRoof === null ? null : { t: tRoof, p: [top5[0], top5[1], zBurst] }, slung, glass, bend: { t: tBend, from: bend - cap } }
 }
