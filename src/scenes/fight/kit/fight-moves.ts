@@ -179,7 +179,7 @@ export type Seat = readonly [number, number, number]
 export interface Key { f: number; p: StandPose; e: Ease; seat?: Seat; off?: V3 }
 export type When = string | readonly [string, number]
 export const frameOf = (w: When): number => (typeof w === 'string' ? at(w) : at(w[0]) + w[1])
-export type Limb = 'fist' | 'shoe' | 'top' | 'low' | 'hands'
+export type Limb = 'fist' | 'shoe' | 'top' | 'low' | 'hands' | 'middle'
 
 /** The keys of one stretch of acting, laid on the clock. Written once when the file is read; never changed after. */
 export interface Laid {
@@ -269,6 +269,7 @@ export const onPage = (p: StandPose, fx: number, fy: number, fz = 0): V3 => { co
 export function limbOf(p: StandPose, dir: 1 | -1, limb: Limb): V3 {
   const hands = p.hands.map((h) => onPage(p, h[0], h[1], h[2])), feet = p.feet.map((f) => onPage(p, f[0], f[1], 0))
   const best = (pts: V3[], score: (v: V3) => number): V3 => (score(pts[0]!) >= score(pts[1]!) ? pts[0]! : pts[1]!)
+  if (limb === 'middle') return points(p).middle // the middle of his body: for a key that is laid by where HE is, not his feet
   if (limb === 'hands') return [(hands[0]![0] + hands[1]![0]) / 2, (hands[0]![1] + hands[1]![1]) / 2, (hands[0]![2] + hands[1]![2]) / 2]
   if (limb === 'shoe') { const s = best(feet, (v) => dir * v[0]); return [s[0] + dir * 14, s[1], s[2]] }
   if (limb === 'top') { const s = best(hands, (v) => v[2]); return [s[0], s[1], s[2] + 8] }

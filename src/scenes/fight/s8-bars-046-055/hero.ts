@@ -1,4 +1,4 @@
-import { bodyAt } from '../../../cursor/stand/rig'
+import { bodyAt, toPage } from '../../../cursor/stand/rig'
 import { heroFinish } from '../../../cursor/fight/finish'
 import { beat } from '../../../cursor/fight/plain'
 import { since } from '../clock'
@@ -9,11 +9,19 @@ const pose = (a: At) => heroFinish(beat(a.bar, a.beat))
 
 const lit = (a: At): number => 1 - Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(55, 4)) / (beat(55, 4.5) - beat(55, 4))))
 
+const lamp = (a: At): number => { const t = Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(54, 1)) / (beat(54, 2) - beat(54, 1)))); return t * t * (3 - 2 * t) }
+
 export const draw: Draw = (a, out) => {
   heroCrater(since(a.n, '23.3+'), out)
-  heroShape(pose(a), { wear: 3, edge: lit(a), rim: lit(a) }, out)
+  heroShape(pose(a), { wear: 3, edge: lit(a), rim: lit(a), lamp: lamp(a) }, out)
 }
 
 export const spot: Where = (a) => bodyAt(heroPosed(pose(a)))
 
 export const palms: Where = (a) => heroPalms(pose(a))
+
+export const fist: Where = (a) => {
+  const p = heroPosed(pose(a))
+  const h = p.hands[1]
+  return toPage(p, h[0], h[1], h[2])
+}
