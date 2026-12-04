@@ -99,6 +99,11 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(blast(b)![SPARKS]).toBe(1)
     expect(Math.cos(blast(b)![SPARKS + 6]!)).toBeLessThan(0)
     expect(blast(b + 40)).toBeUndefined()
+    // Its white keeps its lamp as it stands; with the lamp put out the list is one longer, with a 1 there, and nothing else differs.
+    expect(BLAST.lamp).toBe(true)
+    expect(blast(b)!.length).toBe(LENGTH)
+    const dark = (lightsOfEven(b, clock, who, true, false) as { id: string; v: number[] }[]).find((s) => s.id === EVEN_ID.blast)!.v
+    expect(dark).toEqual([...blast(b)!, 1])
     // Without the places, neither.
     for (let n = a; n < b + 30; n++) expect(all(n)).toEqual([])
   })
