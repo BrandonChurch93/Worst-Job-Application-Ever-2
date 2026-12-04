@@ -164,20 +164,22 @@ const LEAF_Y = TIER_Y[2]! + 3.8
 export const leafFoot = (glass: Glass): V3 => [glass.at[0], 540 - px(LEAF_Y), px(floorZ(2)) + BALL]
 // The blows after the landing: every thump the clock names, and the third blow on `houseOut` where the clock names it (ruling T51).
 const THUMPS: readonly number[] = [...[1, 2, 3, 4, 5, 6].filter((i) => has(`houseThump.${i}`)).map((i) => at(`houseThump.${i}`)), ...(has('houseOut') ? [at('houseOut')] : [])]
-export const HOUSE = { from: at('houseSlam'), until: at('houseKick'), thumps: THUMPS }
+// The way he was going when the Student Loans plate stopped him (ruling T59 f): from his place two frames before the slam to his place on it, off the take.
+const INTO: V3 = sub(glassOf(ballAt(at('houseSlam'))).at, glassOf(ballAt(at('houseSlam') - 2)).at)
+export const HOUSE = { from: at('houseSlam'), until: at('houseKick'), thumps: THUMPS, into: INTO }
 const FRONT: V3 = [0.32, -0.88, 0.34]
 export function rough3(n: number): StandFrame {
   // His glass on the take's place, jolted under each of the leaf's blows (ruling T59 c). The lens stands on the take's place, so the jolt is seen.
   const taken = glassOf(ballAt(n))
   const under = n >= HOUSE.from && n < HOUSE.until
-  const glass: Glass = under ? { ...taken, at: add(taken.at, pinnedJolt(n, taken, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from })) } : taken
+  const glass: Glass = under ? { ...taken, at: add(taken.at, pinnedJolt(n, taken, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, into: HOUSE.into })) } : taken
   const far = BALL / (1 / 4) / (2 * Math.tan((fovDeg * Math.PI) / 360))
   const to: V3 = [taken.at[0], taken.at[1] + 0.04 * far, taken.at[2] + 0.02 * far]
   const lens: CameraPose = { eye: [to[0] + FRONT[0] * far, to[1] + FRONT[1] * far, to[2] + FRONT[2] * far], target: [to[0], to[1], to[2]], up: [0, 0, 1], fov: fovDeg, focus: far, aperture: 6 }
   const eye = lens.eye as V3
   // Before the leaf lands he comes in point first; after the kick he is point first again (stand-ins for sequence 2's and sequence 3's own acts there).
   const rides = ride(n, glass, eye, { path: middle })
-  const seat = !under ? rides : pinned(n, glass, eye, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.until })
+  const seat = !under ? rides : pinned(n, glass, eye, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.until, into: HOUSE.into })
   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `pinned under the firehouse's door, frame ${n}` }
 }
 
