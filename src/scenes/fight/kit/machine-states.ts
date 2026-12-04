@@ -18,6 +18,7 @@ export interface MachineStates {
   bores: readonly number[]
   sag: number
   roar: number
+  bare?: number
   press?: number
   chips?: boolean
 }
@@ -27,7 +28,8 @@ export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, 
 export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 20, lean: 0.5, at: -0.32, colour: [0.1, 0.11, 0.11], dark: 0.3 } } as const
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
-export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42 } as const
+export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42, bow: 0.16 } as const
+export const BARE = { own: [0.692, 0.122, 0.0139] } as const
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const WHITE = { colour: [3.4, 3, 2.4], reach: 26, deck: 0.5 } as const
@@ -161,6 +163,9 @@ export function machineStates(object: THREE.Object3D): StatesOf {
 
   const spin = new THREE.Vector3()
   const pitchAxis = new THREE.Vector3(0, 1, 0)
+  const arm = new THREE.Vector3()
+  const stood = new THREE.Vector3()
+  const faced = new THREE.Quaternion()
   const set = (s: MachineStates): void => {
     const live = kneeRing!.visible && figure.visible
     const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1)
@@ -203,6 +208,15 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     glint.visible = flash > 0.01
     glint.position.x = (shut - 0.5) * (BTN.w + 2 * LID.over) * GLINT.reach
     glintMat.color.setRGB(GLINT.colour[0] * flash, GLINT.colour[1] * flash, GLINT.colour[2] * flash)
+    const bare = Math.min(1, Math.max(0, s.bare ?? 0))
+    if (bare > 0) {
+      const b = kit.button, e = b.emissive, rest = 1 - bare
+      e.setRGB(e.r * rest + BARE.own[0] * bare, e.g * rest + BARE.own[1] * bare, e.b * rest + BARE.own[2] * bare)
+      b.color.multiplyScalar(rest)
+      b.clearcoat *= rest
+      b.specularIntensity *= rest
+      b.envMapIntensity *= rest
+    }
     button.position.z -= PRESS.deep * Math.min(1, Math.max(0, s.press ?? 0))
     if (thrown) {
       const L = BURST.lid
@@ -248,15 +262,19 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       const tall = helm.scale.x
       helm.position.set((px - spin.x) * tall, 0, (pz - spin.z) * tall)
     }
-    const sag = s.sag / K
-    if (live && sag > 0) {
+    const sag = s.sag / K, bow = ROARS.bow * s.roar
+    if (live && (sag > 0 || bow > 0)) {
+      stood.copy(body.position)
+      faced.copy(body.quaternion).invert()
       body.position.z -= sag
+      body.rotateY(bow)
       legs.forEach((l, i) => {
         const up = l.upper!, low = l.lower!, foot = l.foot!
         if (!up.visible) return
         const long = low.scale.x
         const h = HIPS[i]!
-        const hip: [number, number, number] = [up.position.x, up.position.y, up.position.z - sag]
+        arm.copy(up.position).sub(stood).applyQuaternion(faced).applyQuaternion(body.quaternion).add(body.position)
+        const hip: [number, number, number] = [arm.x, arm.y, arm.z]
         const ik = legIk(hip, [foot.position.x, foot.position.y, foot.position.z], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * long, LEG.b * long)
         up.position.set(...hip)
         up.rotation.set(0, -ik.up, ik.yaw)
