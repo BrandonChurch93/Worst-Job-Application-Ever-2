@@ -13,7 +13,7 @@ const PALM = { out: 70, up: 110 }
 
 // THE GATHERING (the director's orders of 4:02 and 4:06 AM MT, December 4: in bar 45 one thing must build): the light between his hands grows
 // from a point to a round wider than his two hands, radius in px from the first frame to 46.1 (PICKED).
-const GATHER = { r: [5, 40] } as const
+const GATHER = { r: [8, 62] } as const
 
 // A cell as its contract reads it: what it does not export yet is simply not there (and the build has nothing to warn of).
 const cellOf = (cell: object): Cell => cell
