@@ -82,7 +82,7 @@ const middle = (n: number): V3 => glassOf(ballAt(n)).at
 // d36122e6) and over how many frames he comes back to his way.
 export const BEACH = { lag: 1, reach: 8.8, hold: 6, over: 8 }
 // The catch in the cup: how hard it rocks him, 0 to 1, and over how many frames the rocking dies.
-export const CATCH = { hard: 0.7, ring: 12 }
+export const CATCH = { hard: 0.85, ring: 18 }
 export function seat1(n: number, eye: V3): Seat {
   const glass = glassOf(ballAt(n))
   // Shot 1.1: caught in the cup, his tip is on the plate as it lights, sweeps in one turn past the right Street flipper and up the table, and holds on the gold.
