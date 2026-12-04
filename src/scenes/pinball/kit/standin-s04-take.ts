@@ -9,7 +9,8 @@ import { FLIP, FLIP_REACH, TIER_Y, floorZ, railAt, railLength, railOf, table } f
 // THE STAND-IN'S FRAMES (the director's order of 2:33 AM MT, December 4: a stand-in path runs at HIS SPEED between the names and ENDS EARLY; it does
 // not stretch a few frames of way over the old targets). Only the span's first frame is the take's (`s04`). Every later name of the span is counted
 // here from the way between two places and his speed on it, so the span is as long as his way makes it. A name outside the span is the take's own.
-export const takeLength = at('out')
+// (Each name of the take is asked before it is read, order 698: a border the take does not name answers 0.)
+export const takeLength = has('out') ? at('out') : 0
 // The named numbers of the stand-in's plan. Speeds 0 to 10 as the choreography (v3.1) writes them; the rest in frames.
 export const PLAN = {
   // His speed: across the Street to the wire; up the wire (the climb takes it); down the coil (the fall gives it back); off the coil through both banks
@@ -45,7 +46,7 @@ export const PLAN = {
 }
 const FULL = path.take.full / 10
 // Is the take's first half laid (T56)? Then from s04 to coilOut the names and the ball are the take's own.
-const lawful = (): boolean => ['slingWire', 'wireOn', 'coilIn', 'coilOut'].every((x) => x in path.take.frames) && path.take.frames['s04'] === at('s04')
+const lawful = (): boolean => ['slingWire', 'wireOn', 'coilIn', 'coilOut'].every((x) => x in path.take.frames) && has('s04') && path.take.frames['s04'] === at('s04')
 // Is the WHOLE span laid in the take (way C, rulings T69 and T81: the held flipper, two banks, the sign, ONE steel ball square on him, the drop,
 // click2 the save, click3)? Then every name of the span, the ball, the steel ball and every track are the take's own, and nothing below is asked.
 // (T87: the wire, the coil and the held flipper leave the take when the new way is laid, so none of their names is asked here: only what stands.)
@@ -58,7 +59,7 @@ const frames = (): Record<string, number> => {
   if (counted) return counted
   const F: Record<string, number> = {}
   const way = (a: P, b: P): number => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
-  let n = at('s04')
+  let n = has('s04') ? at('s04') : 0
   F['s04'] = n
   if (whole()) {
     // THE TAKE'S OWN CLOCK for the whole span. One name stays this sequence's: the cut into the near view of 4.1, after slingWire (T56 b, T82).
