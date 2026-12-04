@@ -19,6 +19,12 @@ export const f = (name: Name): number => at(E[name])
 /** Frames since a name (negative before it). */
 export const since = (name: Name, n: number): number => n - f(name)
 
+// THE SWITCH ringBefore (the lead's ruling, 2:20 AM MT Dec 4): the ring's appearances BEFORE the first click. In this sequence they are the flicker on
+// the right Street flipper under his passing tip (shot 1.1), its faint tick, and the echo on the left Corporate flipper from the door's throw (shot
+// 1.3). Off: none of the three is drawn or sounded and every shot plays whole; no shot, cut or pose here hangs on the ring. It stands here until the
+// scene has one home for it; then this line reads that home.
+export const ringBefore = true
+
 // NAMED NUMBERS of this layer (frames at the take's rate unless said).
 // A lamp bank comes on over `rise` frames, past full by `over` on the way; before its event it is `asleep`.
 export const LAMPS = { rise: 5, over: 0.18, asleep: 0, on: 1 }

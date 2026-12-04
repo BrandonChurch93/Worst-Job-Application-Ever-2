@@ -1,78 +1,87 @@
-// PINBALL SCENE, sequence 1 HIRED (shots 1.1 to 1.3), the hero layer: which pose of the arrow in the ball on which frame. Owner: pin_s01.
-// A plain function of the frame. The ball's place is the path's. The poses are the pose builders' (acts 1, 2, 3, 6 by pin_pose_2); until their files are
-// in the kit, STAND-INS below turn the approved arrow by its angle alone: it is never stretched, squashed or scaled (squash 1, scale 1 on every frame).
-import { restPose, type CursorPose } from '../../../cursor/body'
-import { APRON_Y, BALL, MID, table } from '../../../table/layout'
+// PINBALL SCENE, sequence 1 HIRED (shots 1.1 to 1.3), the hero layer: which act of the arrow in his glass ball on which frame. Owner: pin_s01.
+// A plain function of the frame. The ball's place is the path's; nothing here moves it. The acts are pin_pose_2's (kit/poses-2.ts, kit/seat.ts): each
+// gives a turn and a place in the glass and never a size, so he is not stretched, squashed or scaled. This file says WHICH act, WHEN and at WHAT.
+import type { CursorPose } from '../../../cursor/body'
+import { homePose, toWorld } from '../../../stage/camera'
+import { DOORS } from '../../../table/draw'
+import { APRON_Y, BALL, floorZ, MID, table, TIER_Y } from '../../../table/layout'
+import { ramp } from '../clock'
+import type { Cursor, Lens } from '../contract'
 import { ballAt } from '../kit/path'
-import type { Cursor } from '../contract'
-import { f, since, type Name } from './table'
+import { glassOf, knocked, passing, ride, strain, want, type Mark } from '../kit/poses-2'
+import { mixSeat, seatPose, type Seat, type V3 } from '../kit/seat'
+import * as lensCell from './lens'
+import { E, f } from './table'
 
-// NAMED NUMBERS (frames; places in balls: across, down the page).
+// NAMED NUMBERS (frames at the take's rate; lengths in balls unless said).
 export const HERO = {
-  // The tumble of the drop comes to rest over this many frames after the cup catches him, having made this many turns.
-  settle: 16,
-  dropTurns: 1.5,
-  // His tip is set toward the top of the table, on HQ, this many frames after the cup's catch (lens notes 2, point 6: target n 72, the catch on 14).
-  set: 58,
-  // The launch throws him flat against the back of the ball for this many frames.
-  flat: 14,
-  // At the top of the arc the tip swings to the beach over this many frames (act 2).
-  swing: 10,
-  // Kicked by the slingshot, and thrown by the door, his tip is back on the door within this many frames (act 3).
-  recover: 3,
-  // In the door he is spun this many radians a frame against the glass (act 6).
-  whirl: 0.9
-}
-// Places his tip goes to, read off the layout.
-const mid = (box: readonly number[]): [number, number] => [box[0]! + box[2]! / 2, box[1]! + box[3]! / 2]
-const model = (id: string): [number, number] => mid(table.models.find((m) => m.id === id)!.box)
-const flipper = (index: number): [number, number] => table.flippers.find((x) => x.index === index)!.pivot as [number, number]
-// The Unemployment Office plate lies this far down the apron from its top edge, in balls.
-const PLATE_DOWN = 0.5
-export const LOOKS = {
-  plate: [MID, APRON_Y + PLATE_DOWN] as [number, number],
-  // The right Street flipper, the one he clicks in shot 3.3: his rising tip passes over it (rulings 2, T18).
-  street: flipper(5),
-  office: flipper(3),
-  hq: model('corporate.hq'),
-  beach: model('corporate.beach'),
-  lobby: mid(table.flats.find((x) => x.id === 'corporate.carpet')!.box)
+  // ACT 1 (the director's ruling of 2:09 AM MT Dec 4): his tip is on the plate as it lights; `leave` frames after lampPlate it leaves the plate and
+  // sweeps in ONE turn past the right Street flipper (`pass` frames to be over it) and up the table; it is set toward the top `set` frames after
+  // lampPlate (target n 72) and holds there. The gold lights where he already looks.
+  leave: 4,
+  pass: 30,
+  climb: 12,
+  set: 42,
+  // The launch: he comes round point first over this many frames.
+  fired: 6,
+  // ACT 2: the beach draws his tip while it is nearer than this.
+  beachReach: 7,
+  // ACT 3: how hard he strains at the lobby as the door takes him, rising to full by the third turn.
+  strainFrom: 0.35,
+  // How hard the slingshot and the door's throw knock him off his line, 0 to 1.
+  slingHard: 0.5,
+  throwHard: 0.6,
+  // Heights over their floors of the places his tip goes to.
+  goldUp: 1.2,
+  beachUp: 0.7,
+  lobbyUp: 0.6,
+  // The plate lies this far down the apron; the flipper's place this far from its pivot toward its tip and down; the lobby this far before the doors.
+  plateDown: 0.9,
+  flipperIn: 1.2,
+  flipperDown: 0.5,
+  lobbyOut: 0.5
 }
 
-const clamp = (v: number): number => Math.max(0, Math.min(1, v))
-const ease = (u: number): number => { const c = clamp(u); return c * c * (3 - 2 * c) }
-const TAU = Math.PI * 2
-// The arrow's turn that puts its tip toward a place from where the ball is. STAND-IN for the poses' own aim.
-const toward = (n: number, to: readonly [number, number]): number => { const b = ballAt(n); return Math.atan2(to[0] - b.x, -(to[1] - b.y)) }
-const mixAngle = (a: number, b: number, u: number): number => a + (((b - a + Math.PI * 3) % TAU) - Math.PI) * u
-const after = (name: Name, n: number): boolean => since(name, n) >= 0
+// THE PLACES HIS TIP GOES TO, in the stage's world, read off the layout.
+const px = (balls: number): number => balls * BALL
+const hq = table.models.find((m) => m.id === 'corporate.hq')!
+const beach = table.models.find((m) => m.id === 'corporate.beach')!
+// The right Street flipper: the one he clicks in shot 3.3 (rulings 2, T18).
+export const STREET_FLIPPER = table.flippers.find((x) => x.tier === 2 && x.side === 'right')!
+export const PLACES = {
+  plate: toWorld(px(MID), px(APRON_Y + HERO.plateDown), px(floorZ(2))),
+  flipper: toWorld(px(STREET_FLIPPER.pivot[0] - HERO.flipperIn), px(STREET_FLIPPER.pivot[1] + HERO.flipperDown), px(floorZ(2)) + BALL / 2),
+  gold: toWorld(px(hq.box[0] + hq.box[2] / 2), px(hq.box[1] + hq.box[3]), px(floorZ(0) + HERO.goldUp)),
+  beach: toWorld(px(beach.box[0] + beach.box[2] / 2), px(beach.box[1] + beach.box[3] / 2), px(floorZ(0) + HERO.beachUp)),
+  lobby: toWorld(px(DOORS.x + DOORS.w / 2), px(TIER_Y[0]! + DOORS.y - HERO.lobbyOut), px(floorZ(0) + HERO.lobbyUp))
+} satisfies Record<string, V3>
 
-/** Which act plays on a frame, and the arrow's turn in it. One act at a time; the later event wins. */
-export const actAt = (n: number): { act: string; turn: number } => {
-  const b = ballAt(n)
-  const heading = Math.atan2(b.vx, -b.vy)
-  // Thrown out of the door: his tip held on the door, as before (rulings 2, T2). He does not notice the ring on the flipper.
-  if (after('doorThrow', n)) return { act: 'act3.thrown', turn: mixAngle(heading + Math.PI, toward(n, LOOKS.lobby), ease(since('doorThrow', n) / HERO.recover)) }
-  // ACT 6: in the door he is spun with it, flat against the glass.
-  if (after('doorStrike', n)) return { act: 'act6.spun', turn: toward(f('doorStrike'), LOOKS.lobby) + since('doorStrike', n) * HERO.whirl }
-  // ACT 3: kicked by the slingshot, he strains inward at the lobby.
-  if (after('sling1', n)) return { act: 'act3.kicked', turn: mixAngle(heading + Math.PI, toward(n, LOOKS.lobby), ease(since('sling1', n) / HERO.recover)) }
-  // ACT 2: at the top of the arc his tip swings to the Retirement beach as it passes.
-  if (after('arc', n)) return { act: 'act2.beach', turn: mixAngle(heading, toward(n, LOOKS.beach), ease(since('arc', n) / HERO.swing)) }
-  if (after('launch', n)) return since('launch', n) < HERO.flat ? { act: 'act3.flat', turn: heading + Math.PI } : { act: 'ride', turn: heading }
-  // ACT 1, the want (lens notes 2, point 6; rulings 2, T18): from the catch his tip rises up the table a little AHEAD of the lamps, over the right
-  // Street flipper on its way, is set on HQ `HERO.set` frames after the catch, and stays; HQ's gold lights where he already looks.
-  const k = since('cupCatch', n)
-  if (k < 0) return { act: 'drop', turn: (1 + k / (f('cupCatch') - f('first'))) * HERO.dropTurns * TAU }
-  const u = ease((k - HERO.settle) / (HERO.set - HERO.settle))
-  const path = [LOOKS.plate, LOOKS.street, LOOKS.office, LOOKS.hq]
-  const along = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(along)), w = along - i
-  const gaze: [number, number] = [path[i]![0] + (path[i + 1]![0] - path[i]![0]) * w, path[i]![1] + (path[i + 1]![1] - path[i]![1]) * w]
-  const turn = mixAngle((1 - ease(k / HERO.settle)) * HERO.dropTurns * TAU, toward(n, gaze), ease(k / HERO.settle))
-  return { act: k < HERO.settle ? 'settle' : u < 1 ? 'act1.rise' : 'act1.onHq', turn }
+// The lens's eye on a frame: the lens cell's (pin_lens's); with none, the scene's standing lens.
+const eyeAt = (a: Parameters<Lens>[0]): V3 => ((lensCell as { lens?: Lens }).lens?.(a) ?? homePose(0)).eye
+const middle = (n: number): V3 => glassOf(ballAt(n)).at
+
+/** His seat in the glass on a frame of sequence 1. */
+export function seatAt(n: number, eye: V3): Seat {
+  const glass = glassOf(ballAt(n))
+  // SHOT 1.1, ACT 1: dropped and caught, he comes to rest with his tip on the plate as it lights; then the one turn, and the hold on the gold.
+  const marks: Mark[] = [
+    { from: f('cupCatch'), at: PLACES.plate, over: f('lampPlate') - f('cupCatch') },
+    { from: f('lampPlate') + HERO.leave, at: PLACES.flipper, over: HERO.pass },
+    { from: f('lampPlate') + HERO.climb, at: PLACES.gold, over: HERO.set - HERO.climb }
+  ]
+  const looks = want(n, glass, eye, marks, { rest: ride(n, glass, eye) })
+  if (n < f('launch')) return looks
+  // SHOT 1.2: fired up the lane point first; on the arc the Retirement beach draws his tip and he trails it as he is carried by (ACT 2).
+  const rides = ride(n, glass, eye, { since: f('launch'), from: looks, over: HERO.fired })
+  const passes = passing(n, glass, eye, PLACES.beach, middle, { reach: px(HERO.beachReach), else: rides })
+  // SHOT 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn (ACT 3); thrown out, his tip
+  // is still on the door (rulings 2, T2). He does not notice the ring on the flipper he clips.
+  const strains = strain(n, glass, eye, PLACES.lobby, HERO.strainFrom + (1 - HERO.strainFrom) * ramp(n, E.doorStrike, E.doorTurn3))
+  const door = mixSeat(passes, strains, ramp(n, E.sling1, E.doorStrike))
+  return knocked(door, n, [
+    { n: f('sling1'), way: glassOf(ballAt(f('sling1') + 1)).v, hard: HERO.slingHard },
+    { n: f('doorThrow'), way: glassOf(ballAt(f('doorThrow') + 1)).v, hard: HERO.throwHard }
+  ])
 }
 
-export const cursor: Cursor = (a): CursorPose | null => {
-  const b = ballAt(a.n)
-  return restPose(b.x * BALL, b.y * BALL, { z: b.z * BALL, inBall: true, centred: true, taken: true, spin: actAt(a.n).turn, lean: 0, squash: 1, scale: 1 })
-}
+export const cursor: Cursor = (a): CursorPose | null => seatPose(seatAt(a.n, eyeAt(a)), glassOf(ballAt(a.n)))
