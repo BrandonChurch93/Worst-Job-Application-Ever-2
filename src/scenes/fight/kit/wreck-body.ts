@@ -10,7 +10,7 @@ import { halfAt, landed, paneCuts, pillarCuts, type PaneCut, type PillarCut } fr
 import { fps } from '../../../arena/wounds/plan'
 import { PANES, PILLARS, SLABS } from '../../../arena/layout'
 import type { Kit } from '../../../arena/props'
-import { CUE, cueEnd, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
+import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import type { BossView } from '../../../boss/view'
 import type { Age, WreckState } from './wreck-layer'
 
@@ -21,7 +21,13 @@ export interface WreckPose {
   // The room's nine slab matrices as last posed (the order of SLABS). Left out: the old film's own slab table at the floor's frame.
   slabs?: readonly THREE.Matrix4[] | null
 }
-export interface WreckBody { object: THREE.Group; pose(state: WreckState, how?: WreckPose): void; dispose(): void }
+export interface WreckBody {
+  object: THREE.Group
+  pose(state: WreckState, how?: WreckPose): void
+  dispose(): void
+  // For the reader and the test: what rides a clock of its own under the last beam (none when the body is made without `burstsAt`).
+  rides: readonly { heap: boolean; index: number; lo: number; rest: number; pieces: readonly { mesh: THREE.InstancedMesh; at: number }[] }[]
+}
 
 // What one pane is made of in a set of stands, in the order stands.ts places it: two groups of standing shards, two meshes of lying shards, three of the burst.
 const PANE_PARTS = 7
@@ -71,7 +77,35 @@ export function turnSweepRound(root: THREE.Object3D): number {
   return turned
 }
 
-export interface WreckMake { sweep?: 'old' | 'left-first' }
+// THE LAST BEAM: THE BURSTS AND THE HEAPS ON THEIR OWN CLOCKS (the director's polish order 1, 2:35 AM MT, December 4; what and why: wreck-layer.ts, BURST_HITS).
+// The old body draws each loose piece and each lifted slab as one place in a mesh of many, and writes that place anew at every pose from the film's frame alone. So a thing can be
+// shown at another frame than the floor's without touching the old body: the old pose is called once more at the thing's own frame, its places are read out, and after the floor's
+// pose they are written back over what the floor's frame put there. Which places belong to a burst or a heap is found from the old pose itself, once, when the body is made:
+// the old frames from the first old break to the last before the walk are posed one by one, and a place that is empty before the first break belongs to the old break on or after
+// which it is first filled. So everything the old film throws or lifts from its first break on has a clock: nothing of it flies at the floor's slowed rate.
+// FLIGHT: old frames after its first frame by which a thrown piece lies (the old flights last 0.95 s at most). RISE: by which a lifted slab stands (0.09 s up, 0.2 s of hop).
+const FLIGHT = 60, RISE = 18
+// THE PIECES THE FIRST FIXED FRAME HAS IN THE AIR. A few of the last pieces the old film throws are still flying on the old walk's first frame, some of them in its lens. Landed
+// early they would leap back into the air on the border; held where the border has them they would hang over the floor for two bars. So these few fly on a clock counted back
+// from the border, at the film's own rate: each leaves the floor as many frames before the border as the old film throws it before the walk (inside the last three beats, where
+// the button drops flat and he comes down at his stand) and is on the border exactly where the first fixed frame has it. They are index -1 of the rides.
+const EMPTY = new THREE.Matrix4().makeScale(0, 0, 0)
+interface Ride {
+  // Whose clock: a burst (by the index of BURST_HITS) or a heap (of HEAP_HITS).
+  heap: boolean
+  index: number
+  // The old frame it begins on, and the old frame it is shown at once all of it lies.
+  lo: number
+  rest: number
+  parts: { mesh: THREE.InstancedMesh; at: number[]; lies: Float32Array; now: Float32Array }[]
+}
+const filled = (a: ArrayLike<number>, i: number): boolean => { for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) if (a[i * 16 + k] !== 0) return true; return false }
+
+export interface WreckMake {
+  sweep?: 'old' | 'left-first'
+  // The floor's frame on each of the five hits of BURST_HITS: the dust of each old burst is born there. Left out: the bursts and the heaps stay on the floor's clock, as the old film has them.
+  burstsAt?: readonly number[] | null
+}
 export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make: WreckMake = {}): WreckBody {
   // The old wounds, whole, with their own stands inside (the pillars and panes as the old pose has them at the floor's frame).
   const wounds = makeFilmWounds(seed, kit, into)
@@ -79,6 +113,65 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
   if (make.sweep === 'left-first') turnSweepRound(wounds.object)
   if (rafts.some((r) => !r)) throw new Error('wreck body: the old wounds have no group for a slab')
   const inner = found(pillarCuts(), rafts.map((r) => r.children))
+  const poseOld = (frame: number, upright: number, faded: Readonly<Record<string, number>> | null): void => {
+    // Whoever sets the old film's frame sets it just before its own pose, and leaves it as it was.
+    const before = filmFrameNow()
+    setFilmFrame(frame)
+    try { wounds.pose(null as unknown as BossView, upright, undefined, faded) } finally { setFilmFrame(before) }
+  }
+  // The bursts and the heaps of the last beam, found in the old body (before any stands of our own are hung in it).
+  const rides: Ride[] = []
+  if (make.burstsAt && make.burstsAt.length >= BREAKS.length) {
+    const many: THREE.InstancedMesh[] = []
+    wounds.object.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) many.push(o as THREE.InstancedMesh) })
+    // A slab's lifted pieces are the first mesh of many on its group, and carry a shape of their own; the loose pieces come after.
+    const lifted = new Set(rafts.map((r) => r.children.find((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh | undefined).filter((m): m is THREE.InstancedMesh => !!m && !!m.geometry.getAttribute('aShape')))
+    const first = many.map((m) => new Float64Array(m.count).fill(Infinity))
+    poseOld(BREAKS[0]! - 1, 0, null)
+    many.forEach((m, n) => { for (let i = 0; i < m.count; i++) if (filled(m.instanceMatrix.array, i)) first[n]![i] = -1 })
+    for (let f = BREAKS[0]!; f < CUE.WALK; f++) {
+      poseOld(f, 0, null)
+      many.forEach((m, n) => { const seen = first[n]!; for (let i = 0; i < m.count; i++) if (seen[i] === Infinity && filled(m.instanceMatrix.array, i)) seen[i] = f })
+    }
+    // A burst: the loose pieces first seen from its old break to the frame before the next. A heap: the lifted slabs first seen from the third, the fourth and the fifth old break
+    // (the old rows by the button's kept ground rise a few frames after each of those).
+    const wanted: { heap: boolean; index: number; lo: number; hi: number }[] = [
+      ...BREAKS.map((lo, index) => ({ heap: false, index, lo, hi: (BREAKS[index + 1] ?? CUE.WALK) - 1 })),
+      ...[2, 3, 4].map((n, index) => ({ heap: true, index, lo: BREAKS[n]!, hi: (BREAKS[n + 1] ?? CUE.WALK) - 1 }))
+    ]
+    // Which pieces are still moving on the old walk's first frame: there, and not the same on the frame before as on the frame after.
+    const snap = (f: number): Float32Array[] => { poseOld(f, 0, null); return many.map((m) => Float32Array.from(m.instanceMatrix.array)) }
+    const ere = snap(CUE.WALK - 1), aft = snap(CUE.WALK + 1), on = snap(CUE.WALK)
+    const flying = (n: number, i: number): boolean => { if (!filled(on[n]!, i)) return false; for (let j = 0; j < 16; j++) if (Math.abs(ere[n]![i * 16 + j]! - aft[n]![i * 16 + j]!) > 1e-4) return true; return false }
+    const late: Ride = { heap: false, index: -1, lo: Infinity, rest: CUE.WALK, parts: [] }
+    for (const w of wanted) {
+      const rest = w.hi + (w.heap ? RISE : FLIGHT)
+      poseOld(rest, 0, null)
+      const parts: Ride['parts'] = []
+      many.forEach((mesh, n) => {
+        if (lifted.has(mesh) !== w.heap) return
+        const at: number[] = [], air: number[] = []
+        for (let i = 0; i < mesh.count; i++) if (first[n]![i]! >= w.lo && first[n]![i]! <= w.hi) (flying(n, i) ? air : at).push(i)
+        if (air.length) { late.parts.push({ mesh, at: air, lies: new Float32Array(0), now: new Float32Array(air.length * 16) }); for (const i of air) late.lo = Math.min(late.lo, first[n]![i]!) }
+        if (!at.length) return
+        const lies = new Float32Array(at.length * 16), from = mesh.instanceMatrix.array
+        at.forEach((i, k) => { for (let j = 0; j < 16; j++) lies[k * 16 + j] = from[i * 16 + j]! })
+        parts.push({ mesh, at, lies, now: new Float32Array(at.length * 16) })
+      })
+      rides.push({ heap: w.heap, index: w.index, lo: w.lo, rest, parts })
+    }
+    if (late.parts.length) rides.push(late)
+    // The dust of each old burst: born on the floor's frame of its new hit, in this body's own shapes only.
+    const seen = new Set<unknown>()
+    wounds.object.traverse((o) => {
+      const g = (o as THREE.Mesh).geometry
+      const a = g?.getAttribute?.('aLife') as THREE.BufferAttribute | undefined
+      if (!a || a.itemSize !== 4 || !g.getAttribute('aWay') || seen.has(a)) return
+      seen.add(a)
+      for (let i = 0; i < a.count; i++) { const n = (BREAKS as readonly number[]).indexOf(a.getX(i)); if (n >= 0 && a.getY(i) < 0.5) a.setX(i, make.burstsAt![n]!) }
+      a.needsUpdate = true
+    })
+  }
   // The born frame of each hot cut face, as the old body made it: the face's glow is read from the floor's frame and this.
   const lifeOf = (o: THREE.Object3D): THREE.Vector3 | null => { const m = (o.children[1] as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined; const u = m?.uniforms?.uLife?.value; return u instanceof THREE.Vector3 ? u : null }
   const born = inner.bodies.map((b) => lifeOf(b.stump)?.x ?? null)
@@ -93,11 +186,31 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
   const hide = (list: readonly THREE.Object3D[]): void => { for (const o of list) o.visible = false }
 
   const pose = (state: WreckState, how: WreckPose = {}): void => {
-    const faded = how.faded ?? null
-    // The floor: the old pose at the old frame. Whoever sets the old film's frame sets it just before its own pose, and leaves it as it was.
-    const before = filmFrameNow()
-    setFilmFrame(state.floor)
-    try { wounds.pose(null as unknown as BossView, how.upright ?? 0, undefined, faded) } finally { setFilmFrame(before) }
+    const faded = how.faded ?? null, upright = how.upright ?? 0
+    // The bursts and the heaps of the last beam, each at its own frame: read out first, written back after the floor's pose.
+    // 0: nothing of it yet. 1: flying, on its own clock. 2: it lies, and the floor's frame has not come to it. 3: the floor's frame has it as it lies.
+    const how2 = rides.map((r) => {
+      // (From the first fixed frame on, the old pose alone: the border is the old wreck itself.)
+      if (state.floor >= CUE.WALK) return 3
+      const age = r.index < 0 ? null : (r.heap ? state.heaps : state.bursts)[r.index] ?? null
+      const own = r.index < 0 ? CUE.WALK - state.toBorder * fps : age === null ? -Infinity : r.lo + age * fps
+      if (own < r.lo) return 0
+      if (own >= r.rest) return state.floor < r.rest ? 2 : 3
+      poseOld(own, upright, faded)
+      for (const p of r.parts) { const from = p.mesh.instanceMatrix.array; p.at.forEach((i, k) => { for (let j = 0; j < 16; j++) p.now[k * 16 + j] = from[i * 16 + j]! }) }
+      return 1
+    })
+    // The floor: the old pose at the old frame.
+    poseOld(state.floor, upright, faded)
+    rides.forEach((r, n) => {
+      const mode = how2[n]!
+      if (mode === 3) return
+      for (const p of r.parts) {
+        const into = p.mesh.instanceMatrix.array
+        p.at.forEach((i, k) => { for (let j = 0; j < 16; j++) into[i * 16 + j] = mode === 0 ? EMPTY.elements[j]! : (mode === 1 ? p.now : p.lies)[k * 16 + j]! })
+        p.mesh.instanceMatrix.needsUpdate = true
+      }
+    })
     if (how.slabs) rafts.forEach((r, i) => { const m = how.slabs![i]; if (m) { r.matrix.copy(m); r.matrixWorldNeedsUpdate = true } })
     // Each pillar by its own age.
     inner.bodies.forEach((b, n) => {
@@ -135,6 +248,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
   return {
     object: wounds.object,
     pose,
+    rides: rides.map((r) => ({ heap: r.heap, index: r.index, lo: r.lo, rest: r.rest, pieces: r.parts.flatMap((p) => p.at.map((at) => ({ mesh: p.mesh, at }))) })),
     dispose(): void { wounds.dispose(); for (const o of own) o.stands.dispose() }
   }
 }
