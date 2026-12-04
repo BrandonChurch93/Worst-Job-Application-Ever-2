@@ -41,7 +41,7 @@ import type { PartMaker } from '../../../real/types'
 import { block } from '../../../shell/metrics'
 import { words } from '../../../shell/words'
 import type { DrawList, Shape } from '../../../stage/types'
-import { DOORS, anchorId, fixedShapes, movingShapes } from '../../../table/draw'
+import { DOORS, anchorId, fixedShapes, movingShapes, zoneAt } from '../../../table/draw'
 import { BALL, FLIP, FLIP_REACH, MID, TIER_Y, floorZ, holdOf, railOf, table } from '../../../table/layout'
 import type { Machine } from '../../../table/physics'
 import { parts as HARDWARE } from '../../../table/real/hardware'
@@ -53,7 +53,7 @@ import { DOOR as OLD_LEAF, FIREHOUSE_DECK, MOUTH } from '../../../table/real/mod
 import { Geo, type V3 } from '../../../table/real/hardware/geo'
 import { rounded } from '../../../table/real/hardware/kit'
 import { FIN, TONE, mesh as meshOf, metalOf, shade } from '../../../table/real/hardware/mats'
-import { localBalls, zoneOf } from '../../../table/real/zone'
+import { local, localBalls, zoneOf } from '../../../table/real/zone'
 import { at, has } from '../clock'
 import * as SWITCH from '../switches'
 import { ballAt, take, timeAt, trackAt } from './path'
@@ -205,7 +205,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  runs into on houseSlam shuddering and standing (off: it stands still); wingsTorn: the revolving door's wings on the lens's side of the post torn
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true }
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1168,11 +1168,47 @@ export const rampSnap = (n: number): number => {
   return f < 0 || f >= RAMP.shares.length ? 0 : RAMP.shares[f]!
 }
 const oldHardware = HARDWARE[RAMP.old]!
+// THE COLD STEEL BALL IS SOLID STEEL, DARK AND HARD (T68 e, T85 f; the director's word of 6:01 AM, December 4). The old table draws a steel ball as
+// a chrome mirror of its room: before the firehouse's lit doors it stood pale and brighter than he. While a steel ball is on the table this part
+// stands in for the old hardware: the old chrome ball is left out, and a ball of this part's own is laid on the same place, in the zone's own
+// metal (lit and darkened with the zone like every rail), a dark steel of finish `finish` and `tone` of the steel's colour. `of`: how many at
+// most. The old shape of the ball stays on the list, so his glass, the floor's shade and the lamps still know it is there. Off (steelDark):
+// the old chrome ball.
+export const STEEL = { part: 'pinball-steel', finish: FIN.steel, tone: 0.22, of: 3 }
+const steelMade = (o: THREE.Object3D, s: Shape): void => {
+  if (s.kind !== 'anchor' || !KIT_SWITCH.steelDark) return
+  for (let i = 1; i <= STEEL.of; i++) {
+    const ball = meshOf(new Geo().f(STEEL.finish).ball(0, 0, 0, BALL / 2, 48, shade(TONE.steel, STEEL.tone)), metalOf(zoneOf(s)), `steel.own.${i}`, { cast: true })
+    ball.visible = false
+    o.add(ball)
+  }
+}
+const steelPosed = (o: THREE.Object3D, s: Shape, ctx: Parameters<NonNullable<PartMaker['pose']>>[2]): void => {
+  if (s.kind !== 'anchor' || !KIT_SWITCH.steelDark) return
+  const here = zoneOf(s)
+  const old = o.children.find((c) => c.name === 'hardware.balls')
+  if (old) old.visible = false
+  for (let i = 1; i <= STEEL.of; i++) {
+    const ball = o.children.find((c) => c.name === `steel.own.${i}`)
+    if (!ball) continue
+    const b = ctx.byId.get(`ball.steel.${i}`)
+    ball.visible = !!b && zoneAt(b.y + b.h / 2) === here.id
+    if (b && ball.visible) ball.position.set(...local(here, b.x + b.w / 2, b.y + b.h / 2, b.z0 + b.h / 2))
+  }
+}
+// The old hardware with the steel ball this part's own, and nothing else of it changed (the ramp at rest is the old one).
+const steely: PartMaker = {
+  key: (s, ctx) => { const k = oldHardware.key(s, ctx); return k ? `steel-1|${k}` : k },
+  make(s, ctx) { const o = oldHardware.make(s, ctx); steelMade(o, s); return o },
+  pose(o, s, ctx) { oldHardware.pose?.(o, s, ctx); steelPosed(o, s, ctx) },
+  drop: (o) => oldHardware.drop?.(o)
+}
 const kicking: PartMaker = {
-  key: (s, ctx) => { const k = oldHardware.key(s, ctx); return k ? `ramp-2|${k}` : k },
+  key: (s, ctx) => { const k = oldHardware.key(s, ctx); return k ? `ramp-3|${k}` : k },
   make(s, ctx) {
     const o = oldHardware.make(s, ctx)
     const z = zoneOf(s)
+    steelMade(o, s)
     if (s.kind !== 'anchor' || z.id !== RAMP.zone) return o
     const path = rounded(railOf(RAMP.rail).points.map((p) => localBalls(z, p[0], p[1], p[2]) as V3), 46, 6)
     const x = path[0]![0]
@@ -1253,6 +1289,7 @@ const kicking: PartMaker = {
   pose(o, s, ctx) {
     oldHardware.pose?.(o, s, ctx)
     const [share = 0] = s.v ?? []
+    steelPosed(o, s, ctx)
     const hinge = o.children.find((c) => c.name === 'ramp.hinge')
     if (!hinge) return
     const a = RAMP.lift * share
@@ -1286,7 +1323,7 @@ const kicking: PartMaker = {
   drop: (o) => oldHardware.drop?.(o)
 }
 /** The makers of this kit's parts of the scene (the scene's page finds them by their place). */
-export const parts: Record<string, PartMaker> = { ...PARTS, [HOUSE.part]: house, [JOLT.part]: jolted, [SHUDDER.part]: shuddering, [RAMP.part]: kicking }
+export const parts: Record<string, PartMaker> = { ...PARTS, [HOUSE.part]: house, [JOLT.part]: jolted, [SHUDDER.part]: shuddering, [RAMP.part]: kicking, [STEEL.part]: steely }
 
 /** The state of every moving part on a frame. */
 export const partsAt = (n: number): PartsAt => {
@@ -1337,7 +1374,8 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
     live: false, taken: 0, mom: false, frenzy: 0, on: {} as Record<string, boolean>, gate: [false, false, false], down: [] as boolean[],
     since: (key: string): number => s.since[key] ?? LONG_AGO,
     flipperAngle: (): number => FLIP.rest,
-    balls: [{ mode: 'none' }, ...s.steel.map((p) => ({ mode: 'free', x: p.x, y: p.y, z: p.z, tier: 2 }))]
+    // A steel ball's place is its MIDDLE (as steelAt gives it and as a cell hands it in); the old table lays a ball by its foot.
+    balls: [{ mode: 'none' }, ...s.steel.map((p) => ({ mode: 'free', x: p.x, y: p.y, z: p.z - (KIT_SWITCH.steelDark ? 0.5 : 0), tier: 2 }))]
   } as unknown as Machine
   // A part of the scene stands in for an old part only while its thing is away from its look at rest: the scene's own part stands where the old
   // part's anchor stood, and the old part's other shapes stay on the list under it.
@@ -1348,6 +1386,7 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   const slings = [s.since['street.sling.left'] ?? LONG_AGO, s.since['street.sling.right'] ?? LONG_AGO]
   if (KIT_SWITCH.slingJolt && Math.min(...slings) < JOLT.seconds) stands[JOLT.old] = { part: JOLT.part, v: slings }
   if (s.ramp) stands[RAMP.old] = { part: RAMP.part, v: [s.ramp] }
+  else if (KIT_SWITCH.steelDark && s.steel.length > 0) stands[RAMP.old] = { part: STEEL.part, v: [] }
   if (s.plate) stands[SHUDDER.old] = { part: SHUDDER.part, v: s.plate }
   if (Math.abs(s.house.raise - HANGS) > 1e-4 || s.house.bow > 1e-3) stands[HOUSE.old] = { part: HOUSE.part, v: [s.house.raise, s.house.bow, s.house.skew ?? 0, s.house.lean ?? 0] }
   const out: Shape[] = []
