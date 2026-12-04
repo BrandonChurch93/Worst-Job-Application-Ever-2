@@ -77,7 +77,8 @@ describe('the machine of bars 29 to 32, its switch off', () => {
     }
     const withIt = await digest()
     vi.resetModules()
-    vi.doMock('../src/scenes/fight/kit/machine-even', () => ({ parts: undefined }))
+    // the empty file: every name the file gives is there and holds nothing, so whoever reads a name off it finds none and does without
+    vi.doMock('../src/scenes/fight/kit/machine-even', async () => Object.fromEntries(Object.keys(await vi.importActual<Record<string, unknown>>('../src/scenes/fight/kit/machine-even')).map((name) => [name, undefined])))
     const without = await digest()
     vi.doUnmock('../src/scenes/fight/kit/machine-even')
     vi.resetModules()
