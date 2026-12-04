@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { drawBack, drawBackMarks, JAB, planted, pointClick, pointClickMarks, SLACK } from '../src/scenes/pinball/kit/poses-1'
-import { dot, len, ROOM, seatPose, sub, unit, type Glass, type V3 } from '../src/scenes/pinball/kit/seat'
+import { drawBack, drawBackMarks, JAB, planted, pointClick, pointClickMarks, SLACK, turnShown } from '../src/scenes/pinball/kit/poses-1'
+import { cross, dot, len, mixSeat, ROOM, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
 
 // The arrow's acts 5 and 8 in the pinball scene (owner pin_pose_1): plain functions of the frame, no size and no shape in them.
 const glass: Glass = { at: [220, -3900, -240], v: [0, 0, 0] }
@@ -98,5 +98,33 @@ describe('the pinball kit, acts 5 and 8 of the arrow', () => {
     expect(m.on).toBeLessThanOrEqual(m.lift)
     expect(JSON.stringify(at(m.on))).toBe(JSON.stringify(pointClick({ n: m.on, land: 972, click, glass, eye, point, still: 6 })))
     for (let n = 972; n <= click + 10; n++) expect(len(at(n).tip)).toBeCloseTo(1, 6)
+  })
+  test('the turn onto the place never goes edge on (T28 point 4, T101 c): between two seats that show the lens the same side, every frame shows at least the lesser of what the two ends show, with his tip where the plain turn has it', () => {
+    // seats by a plain rule, no chance in them: tips and faces all round, each face turned to the lens's side
+    const e = unit(sub(eye, glass.at))
+    const seat = (i: number): Seat => {
+      const tip = unit([Math.sin(i * 1.7 + 0.3), Math.cos(i * 2.3 + 1.1), Math.sin(i * 0.9 + 2)])
+      const lean: V3 = [Math.sin(i * 3.1) * 0.9, Math.cos(i * 1.3) * 0.9, Math.sin(i * 2.9 + 1) * 0.9]
+      const want: V3 = [e[0] + lean[0], e[1] + lean[1], e[2] + lean[2]]
+      const face = unit(sub(want, [tip[0] * dot(want, tip), tip[1] * dot(want, tip), tip[2] * dot(want, tip)]))
+      return { tip, face: dot(face, e) < 0 ? [-face[0], -face[1], -face[2]] : face, shift: [0, 0, 0] }
+    }
+    let dipped = 0
+    for (let i = 0; i < 60; i++) {
+      const a = seat(i), b = seat(i + 100)
+      const least = Math.min(shown(a, glass, eye), shown(b, glass, eye))
+      expect(JSON.stringify(turnShown(a, b, 0, glass, eye).tip.map((x) => x.toFixed(6)))).toBe(JSON.stringify(a.tip.map((x) => x.toFixed(6))))
+      for (let j = 0; j <= 20; j++) {
+        const plain = mixSeat(a, b, j / 20), s = turnShown(a, b, j / 20, glass, eye)
+        const most = len(cross(unit(plain.tip), e))
+        if (shown(plain, glass, eye) < least - 1e-6) dipped++
+        expect(shown(s, glass, eye), `pair ${i}, step ${j}`).toBeGreaterThanOrEqual(Math.min(least, most) - 1e-6)
+        expect(len(sub(s.tip, plain.tip))).toBeLessThan(1e-9)
+        expect(len(s.face)).toBeCloseTo(1, 6)
+        expect(Math.abs(dot(unit(s.tip), s.face))).toBeLessThan(1e-6)
+      }
+    }
+    // the plain turn does dip on some of these pairs: the test bites
+    expect(dipped).toBeGreaterThan(0)
   })
 })
