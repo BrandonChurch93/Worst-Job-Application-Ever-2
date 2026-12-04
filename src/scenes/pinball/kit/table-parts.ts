@@ -443,7 +443,7 @@ export const HOUSE = {
   // T41 d: the name the leaf lands on, and the name of its last blow that brings him out from under it (the frame before the kick); the pixels it lifts before a thump and its shares on the three frames
   // before the thump; the last blow's strength (the thumps' are `rise`); the share of its travel it springs back off his glass; the radians it lies
   // skewed on him and how much more on a blow's own frame.
-  lands: 'houseSlam', out: 'houseOut', lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.045, jolt: 1.7,
+  lands: 'houseSlam', out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.045, jolt: 1.7,
   // Seconds it stands flung up after the kick before it comes down to where it hangs, and the seconds that takes (the old door's own).
   flung: 1.4, back: 1.2,
   // Pixels the leaf's middle sections bow outward at a thump from inside (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
@@ -486,10 +486,11 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
     const land = at(H.lands)
     const kick = at('houseKick')
     if (n >= land - H.down && n < land) {
-      // Down in four frames (T48, point 6): slow off the head, fastest at the end, onto him (or onto the sill where he is not under it).
+      // Down in four frames (T48, point 6): off the head a little slower than at the end (`falls`; the film's even frame two before the landing
+      // shows it plainly on its way), onto him (or onto the sill where he is not under it).
       const u = clamp((n - land + H.down) / H.down)
       const on = leafOnHim(land)
-      raise = Math.max(leafOnHim(n).raise, HANGS + (on.raise - HANGS) * u * u)
+      raise = Math.max(leafOnHim(n).raise, HANGS + (on.raise - HANGS) * Math.pow(u, H.falls))
       lean = on.lean * u
     } else if (n >= land) {
       // From its landing the leaf is taken on the whole frame: each picture shows the leaf whole in one place (a leaf caught at two places inside
