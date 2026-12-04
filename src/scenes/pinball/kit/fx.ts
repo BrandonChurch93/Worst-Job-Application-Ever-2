@@ -272,11 +272,11 @@ const ringLight = (a: { state: RingState; k: number; n: number; of?: RingOf }): 
 }
 // The ring: how thick its line is against the form's own; how far it runs outward in a burst, in balls; the click's light: how many frames it lives,
 // how fast it runs out over the glass in balls a frame, how large it starts.
-// `hot`: how far the line's core is lightened from the form's orange toward pale gold, so that it is read on an orange flipper (the halo keeps the
-// form's orange); the burst is one ring, at its widest this many balls outside the outline, and no brighter than `burstLevel`.
+// `hot`: how far the line's core is lightened from the form's orange toward pale gold. 0 BY THE DIRECTOR'S WORD (3:25 AM MT Dec 4): the line keeps
+// the plan's orange; if it is not read it is made wider or brighter first, another colour goes to the lead through the director.
 // A flipper's ring: how far inside the flipper's outer line it is drawn and how high over the floor it lies, in pixels (the old bat's moulded top
 // is 56 high and drawn in by its lip and crown).
-const RING = { batIn: 13, batTop: 57.5, high: 0.46, wide: 2.2, hot: 0.55, burst: 0.9, burstLevel: 0.6, clickLife: 6, clickRun: 0.03, clickFrom: 0.12, clickWide: 4.5, clickLevel: 0.55 }
+const RING = { batIn: 13, batTop: 57.5, high: 0.46, wide: 2.2, hot: 0, burst: 0.9, burstLevel: 0.6, clickLife: 6, clickRun: 0.03, clickFrom: 0.12, clickWide: 4.5, clickLevel: 0.55 }
 /** THE CLICK'S LIGHT, REAL: a soft glow with no line of its own (ruling T39: the burst is the ONE ring), lying on the flipper at the place of the
  *  click and lighting the flipper and the floor round it, in the ring's own colour, never brighter than his glass. `at`: the place in balls, z the
  *  height it lies at (a flipper's top is the floor + 0.6); `age`: frames since the click (it lives 6, about half a ball across); `id`: one for each
