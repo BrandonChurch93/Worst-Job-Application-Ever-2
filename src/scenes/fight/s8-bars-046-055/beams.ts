@@ -9,29 +9,45 @@ import * as machineCell from './machine'
 
 // WHERE THE TWO OF THEM ARE. The owners' cells say it (hero.ts and machine.ts, `spot`); where a cell says nothing yet, these places stand in (PICKED).
 // He: on his feet at about page 620,640 on 46.1 (the director's pick), pushed back to his stand at 550,650 over bar 47 (the ledger), in the air from 51.1.
-// The machine: right of the middle on the furrow's line (MEASURED by the wreck helper: page 960,647 to 1952,451), four steps toward him in bar 50,
-// carried up the line to the right end over bars 52 and 53.
+// The machine: by the boss helper's table of record (machine-places-v3, STATED): planted at 1070,625 to 50.1, four steps down the line into the beam
+// in bar 50, carried back up the line over bar 52, at the right end when the hull bursts on 54.1.
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
-const LINE = (x: number): number => 647 - (196 / 992) * (x - 960)
-const STEP = 60
 function heroStandIn(n: number): Spot {
   const back = ramp(n, '47.1', '48.1')
   const up = ramp(n, '51.1', '51.3')
   return { x: mix(620, 550, back), y: mix(640, 650, back), z: 120 * up }
 }
+// A row: the machine is on its way to x, y from `on` and there at `by`.
+const MACHINE: readonly { on: string; by: string; x: number; y: number }[] = [
+  { on: '50.1', by: '50.1e', x: 1020, y: 635 },
+  { on: '50.3', by: '50.3e', x: 970, y: 645 },
+  { on: '50.4', by: '50.4e', x: 920, y: 655 },
+  { on: '50.4+', by: '50.4a', x: 870, y: 665 },
+  { on: '52.1', by: '52.4', x: 1700, y: 501 },
+  { on: '52.4', by: '53.1', x: 1740, y: 493 },
+  { on: '53.1', by: '53.2', x: 1770, y: 487 },
+  { on: '53.2', by: '53.3', x: 1790, y: 483 },
+  { on: '53.3', by: '54.1', x: 1800, y: 481 }
+]
 function machineStandIn(n: number): Spot {
-  const steps = ramp(n, '50.1', '50.1+') + ramp(n, '50.3', '50.3+') + ramp(n, '50.4', '50.4e') + ramp(n, '50.4+', '50.4a')
-  const away = ramp(n, '52.1', '54.1')
-  const x = mix(1300 - STEP * steps, 1900, away)
-  return { x, y: LINE(x), z: 0 }
+  let x = 1070, y = 625
+  for (const row of MACHINE) {
+    const k = ramp(n, row.on, row.by)
+    x = mix(x, row.x, k)
+    y = mix(y, row.y, k)
+  }
+  return { x, y, z: 0 }
 }
 // His palms and the machine's bores, from where each of them is: a stand-in until the owners give the places (asked of both by mail, December 4).
 const PALM = { out: 70, up: 110 }
-const BORE = { out: 110, up: 110 }
+const BORE = { out: 90, up: 110 }
 
 // THE BALL'S PLACE between his palms (0) and the bores (1), by the choreography's hits. A row is a place the ball is AT from `on`; it comes there in
 // JOLT frames (PICKED); a row with `over` travels there from `on` to `over` instead.
 const JOLT = 3
+// The tube at a third open is half its full width: 62 px across where his whole beam is 124. The ball: at most one and a half of those beams across.
+const SLIM = 1 / 3
+const BALL_MOST = 46
 const NEAR_HIM = 0.2, NEAR_IT = 0.86
 const TABLE: readonly { on: string; share: number; over?: string }[] = [
   { on: '46.1', share: 0.5 },
@@ -71,11 +87,15 @@ export const draw: Draw = (at: At, out): void => {
   // Bar 54: with the hull's burst his beam goes out. From there this layer draws nothing: the dark is the room's.
   if (n < frameOf('46.1') || n >= frameOf('54.1')) return
   const he = (heroCell as Cell).spot?.(at) ?? heroStandIn(n)
-  const it = (machineCell as Cell).spot?.(at) ?? machineStandIn(n)
+  const machine = machineCell as Cell & { bores?: (n: number) => Spot[] }
+  const it = machine.spot?.(at) ?? machineStandIn(n)
   const far = Math.hypot(it.x - he.x, it.y - he.y) || 1
   const ux = (it.x - he.x) / far, uy = (it.y - he.y) / far
   const palms: Spot = { x: he.x + ux * PALM.out, y: he.y + uy * PALM.out, z: he.z + PALM.up }
-  const bores: Spot = { x: it.x - ux * BORE.out, y: it.y - uy * BORE.out, z: it.z + BORE.up }
+  // The mouth of the machine's beam: the middle one of the three bores the machine's cell gives (the boss helper's `bores`, PICKED by him from the hull's
+  // measures); while the cell gives none, a place before its middle.
+  const three = machine.bores?.(n) ?? []
+  const bores: Spot = three[Math.floor(three.length / 2)] ?? { x: it.x - ux * BORE.out, y: it.y - uy * BORE.out, z: it.z + BORE.up }
 
   // Until the ball goes into the core (51.3) the two beams meet in it; from 51.2 the machine's beam is swallowed; from 51.3 his beam ends on the machine.
   const struggle = n < frameOf('51.3')
@@ -85,17 +105,24 @@ export const draw: Draw = (at: At, out): void => {
   const thin = ramp(n, '50.4', '51.1') * (1 - ramp(n, '51.1', '51.1+'))
   const power = 1 - 0.55 * thin
   const end = struggle ? mid : bores
-  const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, power, open: 1 }
-  const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: 1 } : null
-  // The ball: there from 46.1; it grows a little as it swallows the machine's beam.
-  const ball: Ball | null = struggle ? { ...mid, r: 86 + 30 * ramp(n, '51.2', '51.3'), alpha: 1 } : null
+  // THE WIDTH (the director's ruling of 2:07 AM MT, December 4): while both push, 46.1 to 51.3, each beam is about half as wide as his beam is (about
+  // 60 px), so the ball has room to travel; on 51.3, when he wins, his beam swells to its full width with the white. The old tube is half as wide at
+  // a third open, and no dimmer for it.
+  const open = SLIM + (1 - SLIM) * ramp(n, '51.3', '51.3+')
+  const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, power, open }
+  const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: SLIM } : null
+  // The ball: there from 46.1 until it goes into the core.
+  // Its size: no wider than one and a half beams (the same ruling), and a fifth of the way between palms and bores where they stand closer (PICKED).
+  const room = Math.hypot(bores.x - palms.x, bores.y - palms.y)
+  const size = Math.min(BALL_MOST, Math.max(20, 0.2 * room))
+  const ball: Ball | null = struggle ? { ...mid, r: size, alpha: 1 } : null
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.
   const d = ramp(n, '46.1', '46.3')
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: 0.4 * (1 - d) } : null
   // The white on 51.3: from the core outward, up to his hands and not over him (he is the dark shape at the left of it); it thins over 51.4.
   const w = ramp(n, '51.3', '51.3+')
   const gone = ramp(n, '51.4', '52.1')
-  const white: Ball | null = n >= frameOf('51.3') && gone < 1 ? { x: bores.x, y: bores.y, z: bores.z, r: 40 + (far - PALM.out - BORE.out - 60) * w, alpha: 1 - gone } : null
+  const white: Ball | null = n >= frameOf('51.3') && gone < 1 ? { x: bores.x, y: bores.y, z: bores.z, r: 40 + Math.max(0, far - PALM.out - BORE.out - 50) * w, alpha: 1 - gone } : null
 
   out.push(shapeOf({ his, its, ball, dome, white, spark: null }))
 }

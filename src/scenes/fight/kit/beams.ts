@@ -10,7 +10,8 @@ import type { Shape } from '../../../stage/types'
 //   the dome            a plain pale ball that grows and thins (STAND-IN)
 //   the white           a plain white ball that grows from the core (STAND-IN)
 //   the light between his hands   a plain small ball in his beam's blue-white (STAND-IN). The old orb of his hands (src/cursor/stand/orb.ts) is the
-//                                 nearer thing, but an old test (tests/b-finish.test.ts, the legs rule) lets no file outside the finish take that folder in.
+//                                 nearer thing, but the old test of the legs rule (tests/b-finish.test.ts) lets no file outside the finish take that
+//                                 folder in, and the lead keeps that test as it is (2:20 AM MT, December 4).
 // A cell gives the whole state of a frame as plain numbers (BeamsState); the maker keeps no memory from frame to frame: it sets every value on every pose.
 // Places are page px on the 1920 by 1080 page (x right, y down) and px over the floor, as the contract's Spot.
 
