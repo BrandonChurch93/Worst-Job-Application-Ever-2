@@ -41,6 +41,11 @@ export const FX = {
   // The strike on the door's wing and the plunger's blow, larger (at 0.6 the strike's flash was a pale rim on him, T65 c). No burst of sparks
   // beside it: drawn, a burst born where he meets the wing lay over his glass two frames later, since he goes on through that place.
   strikeSize: 1,
+  // The rim of light on his glass in the door: his usual as he is taken, his usual by the last turn (1 is the kit's full, kept for the two blows).
+  ringUsual: 0.4,
+  ringLast: 0.6,
+  // A blow's mark holds on its own frame and so many after, dying (T48 point 6).
+  markFrames: 4,
   launchSize: 0.8,
   launchLight: 0.3,
   // The lobby's gold light at its fullest, against the kit's full flood, and how deep its doorway's box is, in balls.
@@ -54,6 +59,8 @@ export const FX = {
 const DEG = Math.PI / 180
 const door = table.holds.find((h) => h.id === 'corporate.revolving')!
 const clamp = (v: number): number => Math.max(0, Math.min(1, v))
+// A blow's mark: 1 on the blow's own frame, dying over `markFrames`, 0 before it and after (age in frames, whole or not).
+const dying = (age: number): number => (age < 0 ? 0 : clamp(1 - age / FX.markFrames))
 // The door's rim, in balls a second: the table-parts kit's one door (the take's track, seated on him).
 const rimSpeed = (n: number): number => doorRate(n) * door.r
 
@@ -121,7 +128,9 @@ export const draw: Draw = (a, out) => {
   if (struck >= 0 && thrown < 0) {
     const k = clamp(struck / (f('doorThrow') - f('doorStrike')))
     const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
-    fx.glassRing(out, { ball, k: 1, was })
+    // THE STRIKE IS A MARK ON HIM, NOT A STATE (T65 c; the sheet critic, 5:06 AM MT Dec 4: "a white halo that then stays 33 frames"): the rim of his
+    // glass is at its full on doorStrike's own frame and the three after, dying to his usual in the door, which rises a little with the turns.
+    fx.glassRing(out, { ball, k: FX.ringUsual + (FX.ringLast - FX.ringUsual) * k + (1 - FX.ringUsual - (FX.ringLast - FX.ringUsual) * k) * dying(struck), was })
     // GOLD LIGHT FROM THE LOBBY (shot 1.3's room): it stands in HQ's own doorway BEHIND the whirling door and lies on the floor under it, rising with
     // the turns to `gold` of the kit's full flood. It is not laid on the whirling door itself: there it stood as a wall of light over him (seen on
     // frames 23 and 31 after doorStrike with the pay-out kit's flood drawing for the first time).
@@ -130,6 +139,8 @@ export const draw: Draw = (a, out) => {
       if (since(turn, n) >= 0) fx.coins(out, { id: i + 1, at, age: since(turn, n), count: FX.coins, size: FX.coinSize, ball })
     })
   }
+  // THE THROW marks him the same way (T48 point 6): his rim full on doorThrow's own frame and the three after, dying, his smear behind him.
+  if (thrown >= 0 && dying(thrown) > 0) fx.glassRing(out, { ball, k: dying(thrown), was })
   // NO RING ON THE LEFT CORPORATE FLIPPER (rulings 3 point 1, T30 c point 3): its tip comes into the frame 3 frames before he clips it, too late
   // for the echo to be lit, so the echo is left out of the shot. The tip is still knocked limp (the table-parts kit).
 }
