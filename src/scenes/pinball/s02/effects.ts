@@ -52,6 +52,12 @@ const HIT = {
 // gap away from his glass). In the storm the flash sits `out` balls outside the cup's rim, on his glass; the last flash is `last` in size; and
 // from the blow `from` of the way through the storm on, the growth jumps at once by the share `up` of the whole. `on`: off, as before.
 const RISE = { on: false as boolean, out: 0.3, last: 1.05, from: 0.45, up: 0.35 }
+// THE LONE CUP BLOWS BEFORE THE STORM ARE SEEN (T128 l): each is a kick of its own, and its flash was small and stood off his glass under the
+// lid. The flash is `size` and sits `out` balls outside the cup's rim, on his glass. `on`: off, as before.
+const LONE = { on: false as boolean, size: 0.8, out: 0.3 }
+// LESSER LIGHT BESIDE HIM WHERE IT DIMMED HIM (T130 bi, T131 m). `knock`: the sparks of an Office slingshot's blow are smaller and die sooner.
+// `crack`: the Street slingshot's flash is smaller and so are its sparks, born where they were. Each `on`: off, as before.
+const LESS = { knock: { on: false as boolean, spark: 0.4, burst: 6 }, crack: { on: false as boolean, size: 0.8, spark: 0.6 } }
 // The coins a cup pays on a blow: how many, and their size against the table's coin.
 const COIN = { count: 4, size: 0.7 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
@@ -152,7 +158,7 @@ export const draw: Draw = ({ n }, out) => {
   }
   listOf('slingOffice').forEach((e, i) => {
     flash(HIT.office.id + i, e.n, HIT.office.size, HIT.office.flash)
-    burst(HIT.office.id + i, e.n, HIT.office)
+    burst(HIT.office.id + i, e.n, LESS.knock.on ? { ...HIT.office, spark: LESS.knock.spark, burst: LESS.knock.burst } : HIT.office)
   })
   // 6b. A CUP'S BLOW AND A KNOCK ON THE WALL OR THE TARGET: the flash on the thing where he touched it. His place at the touch is the one nearest
   //     the cup (for a knock: the one farthest against the turn it gave him) among the steps of the frame before the name's frame.
@@ -170,8 +176,9 @@ export const draw: Draw = ({ n }, out) => {
     // How far through the storm this blow lies: 0 on its first, 1 on the last cup blow before the triple kick.
     const k = last > storm ? Math.max(0, Math.min(1, (h.n - storm) / (last - storm))) : 0
     const rise = RISE.on && h.n >= storm, g = rise ? k * (1 - RISE.up) + (k >= RISE.from ? RISE.up : 0) : k
-    const top = rise ? RISE.last : HIT.cup.storm.size[1], reach = cup.r + (rise ? RISE.out : HIT.cup.out)
-    const look = h.n >= storm ? { size: HIT.cup.storm.size[0] + (top - HIT.cup.storm.size[0]) * g, level: HIT.cup.storm.level[0] + (HIT.cup.storm.level[1] - HIT.cup.storm.level[0]) * g } : HIT.cup
+    const lone = LONE.on && h.n < storm
+    const top = rise ? RISE.last : HIT.cup.storm.size[1], reach = cup.r + (rise ? RISE.out : lone ? LONE.out : HIT.cup.out)
+    const look = h.n >= storm ? { size: HIT.cup.storm.size[0] + (top - HIT.cup.storm.size[0]) * g, level: HIT.cup.storm.level[0] + (HIT.cup.storm.level[1] - HIT.cup.storm.level[0]) * g } : lone ? { size: LONE.size, level: HIT.cup.level } : HIT.cup
     fx.blow(out, { id: HIT.cup.id + i, at: { x: cup.c[0] + (dx / d) * reach, y: cup.c[1] + (dy / d) * reach, z: b.z + HIT.cup.high[0] + (HIT.cup.high[1] - HIT.cup.high[0]) * Math.max(0, Math.min(1, HIT.cup.near - dy / d)) }, age: n - h.n, size: look.size, frames: HIT.cup.flash, level: look.level, light: HIT.cup.light })
   })
   if (HIT.wall.on) listOf('ricochet').forEach((e, i) => {
@@ -185,8 +192,8 @@ export const draw: Draw = ({ n }, out) => {
   flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
   burst(HIT.knock.id, frame('knock'), HIT.knock, true)
   flash(HIT.kick.id, frame('tripleKick'), HIT.kick.size, HIT.kick.flash)
-  flash(HIT.crack.id, crack, HIT.crack.size, HIT.crack.flash)
-  burst(HIT.crack.id, crack, HIT.crack)
+  flash(HIT.crack.id, crack, LESS.crack.on ? LESS.crack.size : HIT.crack.size, HIT.crack.flash)
+  burst(HIT.crack.id, crack, LESS.crack.on ? { ...HIT.crack, spark: LESS.crack.spark } : HIT.crack)
   const land = frame('streetLand'), ground = ballAt(land)
   if (HIT.dust.on) fx.dust(out, { id: HIT.dust.id, from: { x0: ground.x, x1: ground.x, y: ground.y, z: floorZ(STREET) }, age: n - land, puff: true, level: HIT.dust.level, frames: HIT.dust.frames })
   if (has(NAMES.wireHop)) flash(HIT.wire.id, at(NAMES.wireHop), HIT.wire.size, HIT.wire.flash, true)
