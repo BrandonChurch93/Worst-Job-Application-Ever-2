@@ -17,15 +17,19 @@ export interface Clock { at: (place: string) => number; fps: number }
 export interface Touch extends Place { from?: { x: number; y: number } }
 /**
  * What the owners' cells say of this frame (the thin cell hands it over). `at`: the place of each contact by its name in the music.
+ * `knocks`: the rockets of the volley that MOVE him (a burst beside him that knocks him off his line, a burst at his heels that throws
+ * him), each with the frame it lands on and its place, out of the one table both bodies are keyed from; a rocket that only lands near
+ * him is not one of them (its own burst is its light).
  * `palms`: the place between his hands (the light that grows there before the blast of 33.4). `glow`: how strong that light is on this
  * frame, nought to 1, where his body's owner says it (left out: it grows by the clock, as BLAST says). `shot`: the ball of 33.4 on this
  * frame where his body's owner lays it, its place and how far along it is (1: landed; null: none); left out, the ball is laid here,
  * straight from the palms to the plate. `plate`: the place on the machine the blast
- * goes into. `he`: his middle (not read: nothing of this light flies back to him; a cell may still hand it in). `shoes`: his shoes on the floor (the sparks of 34.2+). `pose`: the
+ * goes into. `he`: his middle (read only for the way a knock travels: from its burst toward him). `shoes`: his shoes on the floor (the sparks of 34.2+). `pose`: the
  * camera of the frame (the flashes and the sparks keep their size in the picture).
  */
 export interface Who {
   at?: Readonly<Record<string, Touch | null | undefined>>
+  knocks?: readonly (Touch & { frame: number })[] | null
   palms?: Place | null
   glow?: number
   shot?: (Place & { u: number }) | null
@@ -50,7 +54,10 @@ export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', s
 //   29.3+, 29.4, 29.4+  the three fists on the leaned helm beside the eye: no place in the row.
 //   30.2+ the kick in the eye: no place in the row.
 //   31.4+ the rocket on his crossed forearms: where the two bodies' owners have it (STATED to me).
-//   32.4+ the sole on his back in the air: as the machine's owner measured it (STATED to me).
+//   32.1  he meets the pillar and it stops half of him: the flash at his height on the pillar; no place in the row. He flies on the
+//         way the rocket threw him (RECKONED).
+//   32.4+ the sole on him: as the machine's owner measured it (STATED to me). The white stands where the cell says the contact is on
+//         each of its two frames, so it goes down with the sole and with him.
 //   34.2+ the barrel across his chest; 34.3 the tear at the pivot: no place in the row.
 interface Row { on: string; him: boolean; frames?: number; way: readonly [number, number]; stand: Place | null }
 export const ROWS: readonly Row[] = [
@@ -60,12 +67,15 @@ export const ROWS: readonly Row[] = [
   { on: '29.4+', him: false, frames: 12, way: [1, 0], stand: null },
   { on: '30.2+', him: false, way: [1, 0], stand: null },
   { on: '31.4+', him: true, way: [-0.82, -0.57], stand: { x: 483, y: 308, z: 115 } },
+  { on: '32.1', him: true, way: [-0.82, -0.57], stand: null },
   { on: '32.4+', him: true, way: [0, 1], stand: { x: 470, y: 527, z: 89 } },
   { on: '34.2+', him: true, way: [-1, 0], stand: null },
   { on: '34.3', him: false, way: [1, 0], stand: null }
 ]
 // How far off a blow's `from` is laid along its way: of no weight (only the way counts).
 const OFF = 100
+// A KNOCK's way where nothing says it: as the volley flies, from the machine's side (PICKED).
+export const KNOCK = { way: [-0.82, -0.57] } as const
 // THE BLAST OF 33.4 (ONE, from both palms, across the floor into the thigh plate of the leg the machine stands on). The light between
 // his hands grows from `from` until the ball leaves, `r` px in radius and `k` strong, first to last (smaller than the gathering of bar
 // 45: a hand blast, not the finish), and is gone within `gone` frames of that. The ball (his hand shot, as the kit has it) leaves his
@@ -100,6 +110,13 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
     if (!at) continue
     const from = given?.from ?? { x: at.x - row.way[0] * OFF, y: at.y - row.way[1] * OFF }
     strikes.push({ frame: f(row.on), x: at.x, y: at.y, z: at.z, from, him: row.him, frames: row.frames, flash: SEEN_SMALL })
+  }
+  // THE KNOCKS: a rocket that moves him is a blow on him: its white carries no lamp and is small on its frame. It travels from its
+  // burst toward him; where neither a `from` nor his middle is handed in, the way the volley comes (PICKED, the rocket's row).
+  for (const k of who.knocks ?? []) {
+    const far = who.he ? Math.hypot(who.he.x - k.x, who.he.y - k.y) : 0
+    const way = who.he && far > 1e-6 ? [(who.he.x - k.x) / far, (who.he.y - k.y) / far] : KNOCK.way
+    strikes.push({ frame: k.frame, x: k.x, y: k.y, z: k.z, from: k.from ?? { x: k.x - way[0]! * OFF, y: k.y - way[1]! * OFF }, him: true, flash: SEEN_SMALL })
   }
   const out: Shape[] = lightsOf(n, fps, strikes, seen)
 
