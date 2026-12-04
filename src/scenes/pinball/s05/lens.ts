@@ -4,7 +4,11 @@
 // lens kit's is the floor under him. No frame is typed here.
 import type { Lens } from '../contract'
 import { lateLensOf } from '../kit/lens/late'
+import { standInLens } from '../kit/s05-body'
+import { EV } from '../kit/s05-shape'
 import { spanTake } from '../kit/s05-standin-take'
 
 const onTake = lateLensOf({ frameOf: (name) => spanTake.frameOf(name), ballAt: (n) => { const b = spanTake.ballAt(n); return { ...b, z: b.z - 0.5 } } })
-export const lens: Lens = (at) => onTake(at.n)
+// UNTIL THE KIT'S VIEWS OF SHOTS 5.5 AND 5.6 ARE REBUILT (pin_pose_1's next push), those two shots are drawn by pin_s05's stand-in views (HQ's front
+// near, the pipe from inside): one line, to be taken out by pin_pose_1 when his are in. Shots 5.1, 5.2 and 5.4 are the kit's.
+export const lens: Lens = (at) => (at.n < spanTake.frameOf(EV.cutWide) ? onTake(at.n) : standInLens(at.n, spanTake))
