@@ -10,5 +10,6 @@ const frameOfBeat = (b: number): number => b * plan53.GRID.beatSeconds * plan53.
 
 // The wreck of the 53 bars: the wreck helper's one function, handed the second clock and the moment the left pane bursts as acting keys it.
 // One for the whole scene, so every n folder's thin cell pushes the same wreck and its part is made once.
+// Its smoke runs at one rate through the whole of the second plan (the wreck helper's third argument), in every bar this wreck is drawn in.
 let wreck: Wreck53 | null = null
-export const wreckOf53 = (): Wreck53 => (wreck ??= wreck53({ fps: plan53.GRID.fps, exact: plan53.exact }, { glass: frameOfBeat(BEATING_AT.glass) }))
+export const wreckOf53 = (): Wreck53 => (wreck ??= wreck53({ fps: plan53.GRID.fps, exact: plan53.exact }, { glass: frameOfBeat(BEATING_AT.glass) }, { smoke: 'runs' }))
