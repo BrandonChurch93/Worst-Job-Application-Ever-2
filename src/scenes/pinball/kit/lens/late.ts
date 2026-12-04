@@ -86,15 +86,18 @@ export const shoulder = (take: Take, n: number): View => {
 // frame, HQ's door far ahead left of the middle, the lit boards between and under him. As he goes it falls in behind and above him. WHERE HE IS IN THE
 // FRAME IS SET HERE AND NOT BY THE PATH: he crosses ONE way, right to left over half the frame's width, and UP the screen on every frame, toward the
 // door, which stands nearly still in the frame and grows. So the view holds on any path between the two names. The ball is never under an eighth of
-// the frame's height and never over a fifth (far and fov give it). His tail streams back along his path: to the lower right corner. The lens stays
+// the frame's height; the lens closes on him to the size the door view takes him up at (far and fov give it). His tail streams back along his path: to the lower right corner. The lens stays
 // well round to his left and above his way to the end, so it is never on the line of his point (T28, point 4 b).
 export const FLIGHT = {
   // where the lens is from him on the first frame and on the last: degrees round from straight behind him toward his left, degrees up, balls away, the glass
-  first: { round: 62, up: 35, far: 7.4, fov: 46 },
-  last: { round: 42, up: 40, far: 7.0, fov: 42 },
-  // where he is in the frame on the first frame and on the last (0 to 1 across, 0 to 1 down): half the width one way, and up
-  from: [0.9, 0.72] as [number, number],
-  to: [0.38, 0.5] as [number, number]
+  first: { round: 62, up: 35, far: 10.2, fov: 46 },
+  last: { round: 42, up: 40, far: 5.0, fov: 42 },
+  // where he is in the frame on the first frame (0 to 1 across, 0 to 1 down)
+  from: [0.93, 0.74] as [number, number],
+  // the least he crosses, of the frame's width (T29, point 3; T36, point 1: half the width wins)
+  cross: 0.5,
+  // on the last frame he is this far under the place where the door view takes him up, so he is still going up the screen over the cut (T36, point 2)
+  under: 0.06
 }
 export const flight = (take: Take, n: number): View => {
   const c = evened(take, n, 2)
@@ -111,9 +114,13 @@ export const flight = (take: Take, n: number): View => {
   const fov = mix(FLIGHT.first.fov, FLIGHT.last.fov, k)
   const flat = add(mul(h, -Math.cos(round)), mul(left, Math.sin(round)))
   const eye = add(c, add(mul(flat, far * Math.cos(up)), [0, 0, far * Math.sin(up)]))
+  // Where the door view takes him up on the cut (read from the take and pin_lens's door view; no memory): he ends there, but never having crossed
+  // less than half the width, and a little under it.
+  const next = seen(doorRest(), ball(take, b))
+  const to: [number, number] = [Math.min(next.x, FLIGHT.from[0] - FLIGHT.cross), Math.min(0.7, Math.max(0.3, next.y + FLIGHT.under))]
   // He moves over the frame at one even pace from the first frame to the last (no ease: he never stands in the frame).
   const t = share(n, a, b - 1)
-  return { eye, at: aim(eye, c, mix(FLIGHT.from[0], FLIGHT.to[0], t), mix(FLIGHT.from[1], FLIGHT.to[1], t), fov), fov, sharp: c, open: 0 }
+  return { eye, at: aim(eye, c, mix(FLIGHT.from[0], to[0], t), mix(FLIGHT.from[1], to[1], t), fov), fov, sharp: c, open: 0 }
 }
 
 // VIEW 18, the door (shot 5.4 and the gold at the head of 5.5): pin_lens's door view of shot 1.3, CALLED, still (T29, point 1).
