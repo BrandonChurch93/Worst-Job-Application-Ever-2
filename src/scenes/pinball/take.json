@@ -104,7 +104,7 @@
   "signHit": 488,
   "steelOut": 490,
   "houseDoors": 490,
-  "shot4.4": 503,
+  "shot4.4": 500,
   "kickBack": 507,
   "steelHit": 510,
   "heRolls": 510,
@@ -3344,8 +3344,8 @@
   },
   {
    "name": "shot4.4",
-   "n": 503,
-   "t": 8.383333,
+   "n": 500,
+   "t": 8.333333,
    "kind": "cut"
   },
   {

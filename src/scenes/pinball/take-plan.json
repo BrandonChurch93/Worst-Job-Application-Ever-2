@@ -93,7 +93,7 @@
   "stopSquare": {"v": 30, "what": "most degrees off square at which the steel ball may meet him"},
   "glance": {"v": 16.8, "what": "degrees between his own way and the line of the two balls' middles at the steel ball's blow; he keeps the part of his speed across that line, down the page, and the steel ball takes the rest home (ruling T98)"},
   "lampsAfter": {"v": 12, "what": "frames after the steel ball's blow at which the lamps go out"},
-  "shot44Before": {"v": 7, "what": "frames before the steel ball's blow at which the view of shot 4.4 opens"},
+  "shot44Before": {"v": 10, "what": "frames before the steel ball's blow at which the view of shot 4.4 opens: no cut within ten frames before that blow (ruling T103 c)"},
   "catchAfter": {"v": 4, "what": "frames after click2 at which the catch is seen whole"},
   "shot45After": {"v": 4, "what": "frames after click2 at which the view of shot 4.5 opens"},
   "doorLitAfter": {"v": 8, "what": "frames after click2 at which the door of HQ lights"},
