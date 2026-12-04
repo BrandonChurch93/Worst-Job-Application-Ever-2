@@ -1055,11 +1055,12 @@ export const partsAt = (n: number): PartsAt => {
 // THE PAGE'S OWN SIGNS ON THE MODELS (T78 d). The page lays each model's sign as a shape of words on its roof (sign.<the model>), and the old model
 // builds its board under those words from that shape; the old table's list (fixedShapes) does not hold it, so a cell that draws this kit's table
 // showed the firehouse's roof with no board. The shape is laid here by the page's own reckoning (src/pages/step3/index.ts: the same words, type,
-// place, lift and turn; the numbers of its SIGN are the page's, which does not hand them out), for the models named in `of`. It is the look at
-// rest: behind no switch, the same on every frame.
-export const SIGNS = { of: ['street.firehouse'], turn: 0.5235987755982988, cos: 0.8660254037844387, sin: 0.5, inset: 8, lift: 6, back: ['corporate.beach'], px: 32 }
+// place, lift and turn; the numbers of its SIGN are the page's, which does not hand them out), for the models named in `of`: EVERY model the
+// page signs (T84 b: the firehouse, the bank, the police, Mom's, the coffee machine, HQ, the beach). It is the look at rest: behind no switch,
+// the same on every frame. A sign may lie between a lens and him: the view moves, never the sign (T84 c).
+export const SIGNS = { of: table.models.filter((m) => m.sign).map((m) => m.id), turn: 0.5235987755982988, cos: 0.8660254037844387, sin: 0.5, inset: 8, lift: 6, back: ['corporate.beach'], px: 32 }
 let signsMade: Shape[] | null = null
-/** The page's sign shapes of the models this kit lists (the firehouse's You're Fired), as the page stands them. */
+/** The page's sign shapes of the models this kit lists (every signed model of the table), as the page stands them. */
 export const signShapes = (): Shape[] => {
   if (signsMade) return signsMade
   signsMade = []
@@ -1067,7 +1068,9 @@ export const signShapes = (): Shape[] => {
     const m = table.models.find((x) => x.id === id)
     if (!m || !m.sign) continue
     const type = { font: 'inter-600', px: m.signPx ?? SIGNS.px, align: 'centre' as const, wrap: (m.signAt ? m.signAt[1] : m.box[2]) * BALL - 6 }
-    const b = block(type.font, words(m.sign, ''), type.px, type.wrap)
+    // Where the type's measures are not loaded (a probe outside the picture), no sign is laid and none is remembered.
+    let b: ReturnType<typeof block>
+    try { b = block(type.font, words(m.sign, ''), type.px, type.wrap) } catch { signsMade = null; return [] }
     const foot = SIGNS.back.includes(m.id) ? m.box[1] * BALL + SIGNS.inset + b.height * SIGNS.cos : (m.box[1] + m.box[3]) * BALL - SIGNS.inset
     const z = (floorZ(m.tier) + (m.base ?? 0) + m.h) * BALL + SIGNS.lift + (b.height / 2) * SIGNS.sin
     signsMade.push({ id: `sign.${m.id}`, part: m.part, kind: 'text', x: (m.box[0] + (m.signAt ? m.signAt[0] : m.box[2] / 2)) * BALL - b.width / 2, y: foot - (b.height / 2) * SIGNS.cos - b.height / 2, w: b.width, h: b.height, z0: z, z1: z, tone: 'ink', words: m.sign, type, turnX: SIGNS.turn })
