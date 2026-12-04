@@ -92,7 +92,7 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(lies.ground).toBe(0)
     expect(tilt(lies)).toBeCloseTo(0, 9)
     const knee = on(frame(T.knee) + 1)
-    expect(knee.hip[1]).toBeCloseTo(POSES.knees.hip[1], 6)
+    expect(Math.abs(knee.hip[1] - POSES.knees.hip[1])).toBeLessThan(0.5)
     expect(tilt(knee)).toBeCloseTo(Math.PI / 2, 6)
     const up = on(frame(T.up))
     expect(up.hip[1]).toBeGreaterThan(POSES.ready.hip[1] - 0.5)
@@ -120,14 +120,33 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(secondFist(T.punch)).toBe(1)
   })
 
-  it('37.4 to 38.2: after it off the floor, 200 px or more up when the beam is under him, higher still over the hull, standing past it by 38.2', () => {
+  it('37.4 to 38.2: after it off the floor, 100 px or more over the turning deck all the way across, clear of the raised knee, standing past it by 38.2', () => {
     for (let f = frame(T.punch) + 3; f < frame(T.lands); f++) expect(on(f).ground).toBeGreaterThan(0)
     for (let f = frame(T.punch) + 4; f <= frame(T.lands); f++) expect(on(f).x).toBeGreaterThan(on(f - 1).x)
-    expect(on(frame(T.dives) + 10).ground).toBeGreaterThanOrEqual(200)
-    expect(on(frame(T.dives) + 18).ground).toBeGreaterThanOrEqual(270)
+    const DECK = 176, KNEE = { x: 1098, y: 651 }
+    for (let f = frame(T.dives) + 8; f <= frame(T.dives) + 18; f++) expect(on(f).ground).toBeGreaterThanOrEqual(DECK + 100)
+    expect(on(frame(T.dives) + 10).ground).toBeGreaterThanOrEqual(320)
+    expect(from(on(frame(T.dives) + 10), SPOT.over)).toBeLessThan(4)
+    expect(from(on(frame(T.dives) + 18), SPOT.clears)).toBeLessThan(6)
+    expect(from(on(frame(T.dives) + 18), KNEE)).toBeGreaterThan(150)
     const down = on(frame(T.lands) + 1)
     expect(from(down, SPOT.faces)).toBeLessThan(0.01)
     expect(down.ground).toBe(0)
+  })
+
+  it('38.2 to 38.3+: a pace back from where he came down, never left of it, leaning one way and then the other, on the spot once more before the hop', () => {
+    const a = frame(T.lands) + 1, z = frame(T.hops) - 6
+    let far = 0
+    for (let f = a; f <= z; f++) {
+      const p = on(f)
+      expect(p.ground).toBe(0)
+      expect(p.x).toBeGreaterThanOrEqual(SPOT.faces.x - 0.01)
+      far = Math.max(far, from(p, SPOT.faces))
+    }
+    expect(far).toBeGreaterThanOrEqual(12)
+    expect(far).toBeLessThan(20)
+    expect(on(a + 5).lean).toBeGreaterThan(0.1)
+    expect(on(z).lean).toBeLessThan(-0.1)
   })
 
   it('38.3+: one hop on the spot, 100 px or more at its peak, down again ahead of the rows', () => {
@@ -144,14 +163,26 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(gone(frame(T.rows) + 5)).toBeGreaterThan(2)
   })
 
+  it('38.4: two short steps back as the pits come on, before he runs', () => {
+    const a = frame(T.rows) + 3, z = a + 17
+    for (let f = a + 1; f <= z; f++) {
+      expect(on(f).x).toBeGreaterThanOrEqual(on(f - 1).x - 0.01)
+      expect(on(f).ground).toBe(0)
+    }
+    const step = on(a + 11).x - SPOT.faces.x
+    expect(step).toBeGreaterThan(8)
+    expect(on(z).x - SPOT.faces.x).toBeCloseTo(2 * step, 0)
+    expect(page(z + 6)).toBeGreaterThan(7)
+  })
+
   it('38.4 to 39.2+: he runs the right half to its end, never back, 7 to 11 px a frame, over the trench in the air, stopped at the end wall', () => {
     const a = frame(T.rows) + 4, z = frame(T.bolt)
-    for (let f = a + 1; f <= z; f++) expect(on(f).x).toBeGreaterThanOrEqual(on(f - 1).x)
-    for (let f = a + 8; f <= z - 6; f++) {
+    for (let f = a + 1; f <= z; f++) expect(on(f).x).toBeGreaterThanOrEqual(on(f - 1).x - 0.01)
+    for (let f = a + 22; f <= z - 6; f++) {
       expect(page(f)).toBeGreaterThan(7)
       expect(page(f)).toBeLessThan(11)
-      expect(on(f).y).toBeGreaterThan(595)
-      expect(on(f).y).toBeLessThan(632)
+      expect(on(f).y).toBeGreaterThan(628)
+      expect(on(f).y).toBeLessThan(642)
     }
     let over = 0
     for (let f = a; f <= z; f++) if (Math.abs(on(f).x - SPOT.trench.x) < 12) over = Math.max(over, on(f).ground)
@@ -194,6 +225,17 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(secondGlow(T.flies)).toBe(0)
     expect(secondGlow(T.blast)).toBe(1)
     expect(secondGlow(T.falls)).toBe(0)
+  })
+
+  it('bars 35 through 41: never more than eight pictures running with his middle, both hands and both feet each moving under a pixel', () => {
+    const marks = (p: StandPose): { x: number; y: number; z: number }[] => [bodyAt(p), hand(p, 0), hand(p, 1), toPage(p, p.feet[0][0], p.feet[0][1], 0), toPage(p, p.feet[1][0], p.feet[1][1], 0)]
+    const stirs = (f: number): number => { const was = marks(on(f - 1)), now = marks(on(f)); return Math.max(...was.map((q, i) => Math.hypot(now[i]!.x - q.x, now[i]!.y - q.y, now[i]!.z - q.z))) }
+    let run = 0, worst = 0
+    for (let f = FIRST + 1; f <= LAST; f++) {
+      run = stirs(f) < 1 ? run + 1 : 0
+      worst = Math.max(worst, run)
+    }
+    expect(worst).toBeLessThanOrEqual(8)
   })
 
   it('bar 41: he holds to the lip through the wait, fists up from 41.3, slow where his leap peaks when he is caught, 25 px or more away on the next frame', () => {

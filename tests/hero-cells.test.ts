@@ -80,7 +80,7 @@ describe('his cells of the fight, the plain arrow of bars 5 to 16', () => {
     expect(heroEntrance(16).at[0]).toBeGreaterThan(heroEntrance(15.8).at[0])
   })
 
-  it('round one meets the machine where its owner puts it', () => {
+  it('round one meets the machine where the file of the machine puts it', () => {
     const at = (bar: number, b: number): [number, number, number] => heroRound1(beat(bar, b)).at
     expect(at(9, 3)).toEqual(at(9, 3.9))
     expect(at(9, 4.6)).toEqual([PLACES.gap[0], PLACES.gap[1], 55])
