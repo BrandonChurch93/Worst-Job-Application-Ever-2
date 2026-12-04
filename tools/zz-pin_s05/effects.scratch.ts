@@ -130,6 +130,9 @@ const leanOn = (): boolean => (switches as Record<string, unknown>)[LEAN.word] =
 // IN THE FLIGHT THE FAINT OUTER LIGHT OF HIS FIRE IS LEFT OUT (the effects kit's field for the dim folds round him in the dark), a trial
 // behind a word of its own, from the throw to the door's blow. Off: the kit's fire as before.
 const SKIRT = { word: 'flightSkirtOff' }
+// The warm fire of the flight (the effects kit's field), behind a word of its own: off where the word is absent.
+const WARM = { word: 'flightWarm' }
+const warmOn = (): boolean => (switches as Record<string, unknown>)[WARM.word] === true
 const skirtOff = (): boolean => (switches as Record<string, unknown>)[SKIRT.word] === true
 const HARD = { word: 'doorBlowLarger', strike: 1.6, sparks: 1.2 }
 const hardOn = (): boolean => (switches as Record<string, unknown>)[HARD.word] === true
@@ -155,6 +158,25 @@ const BOUT_ID = 60
 // the way he came, whatever way he is carried on after it; one that throws him is behind him on the way he leaves.
 const CONTACT = { word: 'flashOnContact', off: 0.55, most: 0.55, before: [BOUT.kick, BOUT.catch, BOUT.bat] as readonly string[] }
 const contactOn = (): boolean => (switches as Record<string, unknown>)[CONTACT.word] === true
+// A CONTACT THE LENS CANNOT SEE IS SHOWN OVER HIS CROWN, a trial behind a word of its own (`word`): where the place of contact lies beyond him
+// from the lens (a wing that takes him as he comes up the table), his own glass hides the flash; the striker stands as high as he, so the
+// flash is laid `lift` of a ball higher, at the height of his crown, and stands over his rim in the picture. Off: at his middle's height.
+const OVER = { word: 'flashOverCrown', lift: 0.5 }
+const overOn = (): boolean => (switches as Record<string, unknown>)[OVER.word] === true
+// THE TWO KNOCKS OF THE END (the take's names `name`; a take without one draws nothing of it), each a trial behind a word of its own (`word`):
+// the dead flipper he drops on and the globe lamp he strikes. Each is a flash at his rim on the striker's side, smaller than he (`size` against
+// the kit's flare, `level` its brightness), `low` of a ball under his middle; `sparks` their size (none at nought); `dust` the level of a pale
+// puff off the struck thing (none at nought), `wide` its half width in balls, `life` its frames. The flipper's is dull: dust and no sparks.
+const KNOCKS = [
+  { word: 'flipperThudSeen', name: 'flipperThud', size: 0.45, level: 1.6, low: 0.4, sparks: 0, dust: 3, wide: 0.6, life: 8 },
+  { word: 'globeKnockSeen', name: 'globeKnock', size: 0.5, level: 2, low: 0, sparks: 0.5, dust: 0, wide: 0, life: 0 }
+] as const
+const KNOCK_ID = 28
+// THE SMOKE COMES OUT OF THE CHUTE HE WENT DOWN, a trial behind a word of its own (`word`): on a take whose drain's gate stands well above the
+// chute, the puff laid at the gate hangs between the flippers, far from where he was last seen. On: it leaves the place of his last frame on
+// the table and is thrown `far` balls back up his way. Off: at the gate as before.
+const CHUTE = { word: 'smokeFromChute', far: 0.3 }
+const chuteOn = (): boolean => (switches as Record<string, unknown>)[CHUTE.word] === true
 // The frames of every blow of the bout and the save, the door's first among them.
 const boutFrames = (): number[] => [spanTake.frameOf(EV.blow), ...DOOR_BLOWS.flatMap((B) => rounds(B.family, has).map(at))]
 // `off`: the place of contact lies so many balls from his middle, clear of his rim as the lens sees it.
@@ -307,7 +329,7 @@ export const draw: Draw = (a, out) => {
     kit.sparks(out, { id: BLOW_ID + S.id + (f - rampAt), at: placeOf(spanTake.ballAt(f - S.behind)), age: n - f, quick: S.quick, size: S.size[0] + (S.size[1] - S.size[0]) * k, frames: S.gone, clear: S.clear })
   }
   if (fire > 0) {
-    kit.comet(out, { n, ball, was: tower ? down : was, ...(tower ? { long: reach / fire, near: [0, 0] as const } : {}), lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: climb ? n - spanTake.frameOf(EV.blow) + 1 : b.st === 'air' ? n - spanTake.frameOf(!slung() && n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(slung() && n >= spanTake.frameOf(EV.blow) && n < lastThrow() ? { long: SLING.tail } : {}), ...(tossOn() && kitStreak && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { warm: 1 } : {}), ...(skirtOff() && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { skirt: 0 } : {}), ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
+    kit.comet(out, { n, ball, was: tower ? down : was, ...(tower ? { long: reach / fire, near: [0, 0] as const } : {}), lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: climb ? n - spanTake.frameOf(EV.blow) + 1 : b.st === 'air' ? n - spanTake.frameOf(!slung() && n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(slung() && n >= spanTake.frameOf(EV.blow) && n < lastThrow() ? { long: SLING.tail } : {}), ...(tossOn() && warmOn() && kitStreak && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { warm: 1 } : {}), ...(skirtOff() && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { skirt: 0 } : {}), ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
     // The crown burns at his fire's own level (the kit writes his fire anew on this call: one level for both).
     if (!tower) kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL), level: fire })
   }
@@ -423,9 +445,23 @@ export const draw: Draw = (a, out) => {
     // Where the striker is: before him on the way he came if he turns on this frame; behind him on the way he leaves if he has turned already.
     const f = at(name), p = spanTake.ballAt(f), stand = standOf(f), came = wayOf(f), goes = wayOf(f + stand + 1), ahead = contactOn() ? CONTACT.before.includes(B.family) : came.x * goes.x + came.y * goes.y < 0
     const w = ahead ? came : goes, wl = Math.hypot(w.x, w.y) || 1, side = ahead ? 1 : -1, off = contactOn() ? CONTACT.off : STAND.off
-    const touch = { x: p.x + side * (w.x / wl) * off, y: p.y + side * (w.y / wl) * off, z: p.z - B.low }
+    const flat = { x: p.x + side * (w.x / wl) * off, y: p.y + side * (w.y / wl) * off, z: p.z - B.low }
+    const hid = overOn() && eye !== undefined && (flat.x - p.x) * (p.x - eye.x) + (flat.y - p.y) * (p.y - eye.y) > 0
+    const touch = hid ? { ...flat, z: flat.z + OVER.lift } : flat
     kit.blow(out, { id, at: touch, age: heldAge(n, f), size: contactOn() ? Math.min(B.size, CONTACT.most) : B.size, level: SLING.level, light: SLING.light, clear: [b] })
     kit.sparks(out, { id: id + 1, at: touch, age: n - f, quick: SLING.quick, size: B.sparks, clear: SLING.clear, frames: SLING.gone + stand })
+  }
+  // The two knocks of the end (see KNOCKS): the striker is before him on the way he came.
+  for (const [k, K] of KNOCKS.entries()) {
+    if ((switches as Record<string, unknown>)[K.word] !== true || !has(K.name)) continue
+    const f = at(K.name), p = spanTake.ballAt(f), w = wayOf(f), wl = Math.hypot(w.x, w.y) || 1, id = BLOW_ID + KNOCK_ID + k * 3
+    const flat = { x: p.x + (w.x / wl) * CONTACT.off, y: p.y + (w.y / wl) * CONTACT.off, z: p.z - K.low }
+    // Beyond him from the lens his glass would hide it and only a ring would stand round him: there it is laid at his crown's height (see OVER).
+    const hid = eye !== undefined && (flat.x - p.x) * (p.x - eye.x) + (flat.y - p.y) * (p.y - eye.y) > 0
+    const touch = hid ? { ...flat, z: p.z + OVER.lift } : flat
+    kit.blow(out, { id, at: touch, age: heldAge(n, f), size: K.size, level: K.level, light: SLING.light, clear: [b] })
+    if (K.sparks > 0) kit.sparks(out, { id: id + 1, at: touch, age: n - f, quick: SLING.quick, size: K.sparks, clear: SLING.clear, frames: SLING.gone + standOf(f) })
+    if (K.dust > 0) kit.dust(out, { id: id + 2, from: { x0: touch.x - K.wide, x1: touch.x + K.wide, y: touch.y, z: touch.z }, age: n - f, level: K.dust, puff: true, frames: K.life })
   }
   // THE BAT (see SLING): the door lets him go on the sling's frame, a blow whose cause is the leaf behind him.
   // HE IS FOUND INSIDE THE WINGS (ruling T130 aq 1, point 1), behind its own word: on every frame a wing carries him his glass is full of
@@ -453,7 +489,9 @@ export const draw: Draw = (a, out) => {
   // frames after he has gone in; a puff of his fire's smoke comes back out of the mouth, thrown up the way he came, from the frame he is in the pipe.
   if (slung() && has(EV.cutRide)) {
     const m = spanTake.ballAt(spanTake.frameOf(EV.drain)), w = wayOf(spanTake.frameOf(EV.drain))
-    kit.snuff(out, { id: BLOW_ID + 24, at: { x: m.x, y: m.y, z: m.z }, way: { x: -w.x, y: -w.y }, age: n - at(EV.cutRide), far: holeOn() ? HOLE.far : MOUTH.far, level: MOUTH.puff, frames: MOUTH.life })
+    // The smoke out of the chute (see CHUTE): from the place he had on his last frame on the table, back up the way he went down.
+    const g = at(EV.cutRide), last = chuteOn() ? spanTake.ballAt(g - 1) : m, back = chuteOn() ? wayOf(g - 1) : w
+    kit.snuff(out, { id: BLOW_ID + 24, at: { x: last.x, y: last.y, z: last.z }, way: { x: -back.x, y: -back.y }, age: n - g, far: chuteOn() ? CHUTE.far : holeOn() ? HOLE.far : MOUTH.far, level: MOUTH.puff, frames: MOUTH.life })
     const lit = holeOn() ? HOLE.glow[Math.floor(n - at(EV.cutRide) + 1e-6)] ?? 0 : 0
     if (lit > 0) kit.blow(out, { id: BLOW_ID + 27, at: { x: m.x, y: m.y, z: m.z - HOLE.deep }, age: 0, size: HOLE.size, level: lit, light: HOLE.light })
   }
