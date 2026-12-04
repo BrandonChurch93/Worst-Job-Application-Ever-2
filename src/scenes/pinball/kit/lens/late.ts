@@ -529,18 +529,18 @@ export const SLING = { past: 3, over: 1.6, side: 3, off: [3.4, 2.4] as [number, 
 // of his way is held across the picture; the lens is at the carpet's place `past` frames after doorSling and its look on him `take` frames after
 // it; `soft`: the look goes over eased.
 export const BACK = { by: 2, off: [1.6, 4.4] as [number, number], sx: 0.5, past: 5, take: 4, soft: 1 }
-// boutHeld (T129 f): THE BOUT AT THE DOOR, round after round. On a take that has doorCatch.2 before the sling the backhand's lens is ONE LOW LENS THAT HOLDS
-// STILL through the whole bout, so that the figure of eight is learnt and is seen to quicken: it stands on the table's middle line, `back` balls
+// boutHeld (T129 f): THE BOUT AT THE DOOR, round after round. On a take that has doorCatch.2 before the sling the backhand's lens is a single low lens that does
+// not move while the rounds are played, so the eye learns his loop and sees it get faster: it stands on the table's middle line, `back` balls
 // down the table from the Corporate's gate and `over` balls over the carpet, and looks up the table at the revolving door, held in the picture's
 // middle across and `sy` of its height down. Its glass is the narrowest that keeps the far post of BOTH Corporate slingshots in the picture with
 // `room` balls to spare: the door, both slingshots and he are in it on every frame. The lens comes there from the flight's place between
 // hqStrike's stand and `by` frames after doorFling, evenly (`soft` of an eased pace), `pre` of the way being gone over the `ahead` frames before
-// hqStrike; from then to doorSling it is still.
-// FROM THE SLING HE COMES AT THE LENS (T127 ba 5): the lens does not swing to the side; it gives way before him, `give` balls (across, down the
+// hqStrike, so that next to nothing of the way is left to go while the door flings him (T130 h); from then to doorSling it is still.
+// From the sling his run is toward the lens (T127 ba 5): the lens keeps its bearing and backs off ahead of him, `give` balls (across, down the
 // table, up) by the view's last frame, so that he grows and is never over `most` of the height (the glass widens rather than let him be larger),
 // and its look goes over from the door to him in `take` frames, he held `to` of the picture's width and height; into the drain's mouth the look
 // goes down with him by `sink` of his fall, so he drops in the picture.
-export const BOUT = { back: 2.2, over: 1.2, room: 0.25, sy: 0.6, soft: 0.3, pre: 0.3, ahead: 10, by: 7, give: [1.5, 2.4, 0] as V3, most: 0.42, take: 10, to: [0.36, 0.46] as [number, number], sink: 0.1 }
+export const BOUT = { back: 2.2, over: 1.2, room: 0.25, sy: 0.6, soft: 0.3, pre: 0.9, ahead: 16, by: 7, give: [1.5, 2.4, 0] as V3, most: 0.42, take: 10, to: [0.36, 0.46] as [number, number], sink: 0.1 }
 const boutPlace = (z: number): { eye: V3; look: V3; fov: number } => {
   const gate = table.holds.find((h) => h.id === 'corporate.gate')!, door = table.holds.find((h) => h.id === 'corporate.revolving')!
   const left = table.slings.find((q) => q.id === 'corporate.sling.left')!, right = table.slings.find((q) => q.id === 'corporate.sling.right')!
