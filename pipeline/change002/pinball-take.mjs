@@ -364,12 +364,15 @@ if (hC.th.id !== 'street.sling.right') throw new Error('On the Street he first m
 const tCrack = cur.t
 name('slingCrack', tCrack, 'blow', hC.th.id)
 const mouth = L.table.openings.find((o) => o.id === 'street.firehouse.door')
-const front = [(mouth.a[0] + mouth.b[0]) / 2, mouth.a[1] + R - P.houseIn]
+const stop = L.table.targets.find((x) => x.id === P.houseStop)
+const front = [stop.box[0] + stop.box[2] + R, mouth.a[1] + R - P.houseIn]
 const rC = roll(cur.p, front, P.full)
 if (angle(rC.v0, cur.n) > P.kickCone) throw new Error('The crack lies too far off the slingshot\'s square')
 legs.push({ t: tCrack, k: 'free', st: 'roll', p: cur.p, v: rC.v0, acc: [0, g], z: zStreet })
 const hF = S.fly(cur.p, rC.v0, 2, tCrack, rC.T - 1 / (fps * 8), cur.th)
 if (hF) throw new Error('On the way to the firehouse he strikes ' + hF.th.id + ' at ' + hF.p.map(f3))
+const hJ = S.fly(cur.p, rC.v0, 2, tCrack, rC.T + 1 / fps, cur.th)
+if (!hJ || hJ.th.id !== P.houseStop || Math.abs(hJ.T - rC.T) > 1 / (fps * 8)) throw new Error('At the firehouse he is not stopped by ' + P.houseStop + ' but by ' + (hJ ? hJ.th.id + ' at ' + hJ.p.map(f3) : 'nothing'))
 const wire = L.railOf('highway').points
 const xAt = (t) => cur.p[0] + rC.v0[0] * t
 const yAt = (t) => cur.p[1] + rC.v0[1] * t + 0.5 * g * t * t
@@ -396,9 +399,9 @@ const meet = (p, v, t, skip, want) => {
 }
 const turned = (h) => add(h.v, h.n, -2 * dot(h.v, h.n))
 const aKick = (P.loansOn ? P.houseKickAt : P.houseKickPlain) / deg
-const out3 = [front[0], front[1] + P.houseIn]
+const out3 = [(mouth.a[0] + mouth.b[0]) / 2, front[1] + P.houseIn]
 const tOut3 = (nSlam + P.houseHold - P.houseOut) / fps
-legs.push({ t: tOut3, k: 'free', st: 'house', p: front, v: [0, (P.houseIn * fps) / P.houseOutFrames], acc: [0, 0], z: zStreet })
+legs.push({ t: tOut3, k: 'free', st: 'house', p: front, v: [((out3[0] - front[0]) * fps) / P.houseOutFrames, (P.houseIn * fps) / P.houseOutFrames], acc: [0, 0], z: zStreet })
 legs.push({ t: tOut3 + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [out3[0], out3[1], zStreet] })
 name('houseOut', tOut3 + P.houseOutFrames / fps, 'cue', 'street.firehouse')
 let at3 = { t: tKick3, p: out3, v: [Math.cos(aKick) * P.full, Math.sin(aKick) * P.full], th: null }
@@ -534,7 +537,7 @@ notes.push(['tip: degrees between his way and the square of the tip', f3(angle(W
 notes.push(['edge crossed at x', f3(W.cross), 'cup met at', r4.p.map(f3), 'speed', f3(len(r4.v)), 'cup square', unit(sub(r4.p, cupTo.c)).map(f3)])
 
 const length = frame(tEnd)
-const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tRail + ride(launch, 0, cup[1] - L.TIER_Y[2], P.launchSpeed, P.launchSpeed, 0).T), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border'], ['shot2.4', frame(tKick), 'cut'], ['shot2.5', frame(tEdge2), 'cue'], ['shot3.1', frame(tSlam), 'cue'], ['s03', frame(tSlam), 'border'], ['shot3.2', frame(tKick3), 'cut'], ['shot3.3', frame(tLand3), 'cue'], ['shot4.1', nBorder4, 'cut'], ['s04', nBorder4, 'border'], ['shot4.2', frame(tCoilIn), 'cut'], ['shot4.3', frame(tCoilOut), 'cut']]
+const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tRail + ride(launch, 0, cup[1] - L.TIER_Y[2], P.launchSpeed, P.launchSpeed, 0).T), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border'], ['shot2.4', frame(tKick), 'cut'], ['shot2.5', frame(tEdge2), 'cue'], ['shot3.1', frame(tSlam) - P.slamAfter, 'cue'], ['s03', frame(tSlam) - P.slamAfter, 'border'], ['shot3.2', frame(tKick3), 'cut'], ['shot3.3', frame(tLand3), 'cue'], ['shot4.1', nBorder4, 'cut'], ['s04', nBorder4, 'border'], ['shot4.2', frame(tCoilIn), 'cut'], ['shot4.3', frame(tCoilOut), 'cut']]
 const targets = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-targets.json', 'utf8'))
 const built = [...names.map((e) => [e.name, frame(e.t)]), ...cuts.map(([n, f]) => [n, f])]
 const early = built.find((b) => b[0] === P.builtBorder)[1] - P.builtUntil
