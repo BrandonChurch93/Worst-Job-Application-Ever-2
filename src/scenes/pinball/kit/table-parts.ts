@@ -22,6 +22,7 @@
 //   houseDoor(n)              the firehouse's door: { raise, rattle }: shut ON him on houseSlam's own frame, shuddering on each thump, flung up on
 //                             houseKick's own frame, flung up once more at houseDoors; it hangs where the old door hangs at every other time
 //   houseShut(n), houseSince(n)    true from the slam to the kick; seconds since slam, thump 1, thump 2, kick
+//   leafLands()                    the frame the firehouse's leaf lands on him (T70 b: after his strike on the plate), or -1
 //   houseDoors(n)             0 to 1 since the doors banged open (for the steel balls' way out)
 //   loansRock(n)              STRUCK (T34 b): Student Loans does not move; its blow is the lights' and the effects'
 //   steelAt(k, n)             the place of cold steel ball k (1 to 3) or null: out in one file, off the flipper into the drain            STAND-IN
@@ -551,7 +552,11 @@ export const HOUSE = {
   // T41 d: the name the leaf lands on, and the name of its last blow that brings him out from under it (the frame before the kick); the pixels it lifts before a thump and its shares on the three frames
   // before the thump; the last blow's strength (the thumps' are `rise`); the share of its travel it springs back off his glass; the radians it lies
   // skewed on him and how much more on a blow's own frame.
-  lands: 'houseSlam', out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.045, jolt: 1.9, deeper: 0.25, sway: 0.45, quiver: 2.6,
+  // T70 b (4:38 AM): STRUCK, THEN PINNED. On `lands` he strikes the plate and nothing else lands; the leaf lands `after` frames later (seen falling
+  // half way two frames after the strike, on his crown three after), or on the take's own name `leaf` once the take has one.
+  lands: 'houseSlam', leaf: 'houseLeaf', after: 3, out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.15, jolt: 1.3, deeper: 0.12, sway: 0.2, quiver: 2.6,
+  // (T72 e, 4:42 AM: ASKEW ON HIM FROM ITS LANDING, one corner down on his crown: a level leaf read as a lintel above his glass. The skew it had
+  // only on its last blow is its skew from the landing, a little deeper after each blow.)
   // Seconds it stands flung up after the kick before it comes down to where it hangs, and the seconds that takes (the old door's own).
   flung: 1.4, back: 1.2,
   // Pixels the leaf's middle sections buckle into the bay at a blow (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
@@ -586,6 +591,8 @@ export const leafOnHim = (n: number): { raise: number; lean: number } => {
 }
 /** The firehouse's door on a frame: how far it is raised (0 shut on the sill, 1 its whole travel up; it hangs at the old door's rest), its rattle
  *  0 to 1, radians it lies skewed, pixels its foot leans forward. */
+/** The frame the firehouse's leaf lands on him (for the light that comes up with it and the flash where its foot meets his crown), or -1. */
+export const leafLands = (): number => (has(HOUSE.leaf) ? at(HOUSE.leaf) : has(HOUSE.lands) ? at(HOUSE.lands) + HOUSE.after : -1)
 export const houseDoor = (n: number): { raise: number; rattle: number; skew: number; lean: number } => {
   const H = HOUSE
   let raise = HANGS
@@ -594,7 +601,7 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
   let lean = 0
   const shudder = (s: number): number => (s >= 0 && s < LONG_AGO ? Math.exp(-H.die * s) : 0)
   if (KIT_SWITCH.houseDoorShuts && has(H.lands) && has('houseKick')) {
-    const land = at(H.lands)
+    const land = leafLands()
     const kick = at('houseKick')
     if (n >= land - H.down && n < land) {
       // Down in four frames (T48, point 6): off the head a little slower than at the end (`falls`; the film's even frame two before the landing
