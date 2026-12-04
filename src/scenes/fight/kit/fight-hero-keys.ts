@@ -14,7 +14,7 @@
 // lunge (38.4), the stumble (40.1), the arm that hangs low from 37.4 (written as the hand of his trailing side: which arm that is on him is acting's).
 import { POSES } from '../../../cursor/stand/rig'
 import { at } from '../clock'
-import { BODY, machineHull, machineStand } from './fight-machine-standin'
+import { BODY, machineHull, machineStand } from './fight-machine'
 import { MOVES, frameOf, lay, points, sample, type Key, type Laid, type Move, type Seat, type StandPose, type V3, type When } from './fight-moves'
 
 // Where he lies, wakes and powers up: fixed by the walk after the fight (RULED by the director; MEASURED by the wreck helper as the crater's place).
@@ -168,7 +168,9 @@ function s4(k: Laid): void {
   k.put('30.2+', 'onBack', lain.x, lain.y, 0, 1, 'in')
   hit('30.2+', 'land', [lain.x, lain.y, 0])
   k.hold(['30.3', -6])
-  k.put('30.3', 'ball', lain.x - 34, lain.y, 26, 1, 'in', {}, 0.5)
+  // The roll is a turn in his own plane with his limbs flung out, so that his white and his four limbs show to the high lens of this shot: tucked
+  // into a ball he was a dark lump there (MEASURED on a still of 30.3, 2:27 AM MT).
+  k.put('30.3', 'onBack', lain.x - 34, lain.y, 18, 1, 'in', { hands: [[-46, 26, 4], [-22, 40, 4]], feet: [[24, 20], [38, 4]] }, 0.5)
   k.put('30.3+', 'onBack', lain.x - 64, lain.y, 0, 1, 'out', {}, 1)
   k.unwind(-1)
   // 30.4 the third stamp pins him; the pin is held for the whole of beat 4. He does not move under it.
@@ -282,17 +284,20 @@ function s6(k: Laid): void {
   const off = (when: When, ahead: number, south = 14): [number, number] => { const m = stood(when); return [m.x - ahead, m.y + south] }
   k.ride(null)
   k.put('39.1', low('tuck'), d[0] - 40, d[1], d[2] + 30, 1, 'line', {}, 0.2)
-  k.put('39.1+', low('tuck'), ...off('39.1+', 290), 150, 1, 'out', {}, 1)
+  // From 39.1+ to 39.4+ the lens looks straight down on them (the plan's pull straight up, FR-05): an upright figure is a line from there (MEASURED on a
+  // still of 39.4), so through this shot he lies in the page's plane, facing the lens, as he did in the old film's view from above. He is upright again on 40.1.
+  const FLAT = { rise: 0 }
+  k.put('39.1+', low('tuck'), ...off('39.1+', 290), 150, 1, 'out', FLAT, 1)
   k.unwind(-1)
-  k.put(['39.2', -8], low('crouch'), ...off('39.2', 330), 0, 1, 'in')
-  k.put('39.2', low('tuck'), ...off('39.2', 335), 120, 1, 'out') // the swipe; he jumps it
-  k.put(['39.3', -8], low('crouch'), ...off('39.3', 300), 0, 1, 'in')
-  k.put('39.3', low('guard'), ...off('39.3', 300, 62), 0, 1, 'out', { lean: 0.2 }) // the stab into the floor; he turns aside
-  k.put(['39.4', -4], low('guard'), ...off('39.4', 270, 30), 0, 1, 'smooth')
+  k.put(['39.2', -8], low('crouch'), ...off('39.2', 330), 0, 1, 'in', FLAT)
+  k.put('39.2', low('tuck'), ...off('39.2', 335), 120, 1, 'out', FLAT) // the swipe; he jumps it
+  k.put(['39.3', -8], low('crouch'), ...off('39.3', 300), 0, 1, 'in', FLAT)
+  k.put('39.3', low('guard'), ...off('39.3', 300, 62), 0, 1, 'out', { ...FLAT, lean: 0.2 }) // the stab into the floor; he turns aside
+  k.put(['39.4', -4], low('guard'), ...off('39.4', 270, 30), 0, 1, 'smooth', FLAT)
   // 39.4 the low stab, dragged, lifts him off the ground; 40.1 he lands and stumbles: one knee and one hand touch the floor.
-  k.put('39.4', 'rag', ...off('39.4', 262, 20), 10, 1, 'line')
+  k.put('39.4', 'rag', ...off('39.4', 262, 20), 10, 1, 'line', FLAT)
   hit('39.4', 'taken', [stood('39.4').x - 240, stood('39.4').y + 20, 40])
-  k.put('39.4+', 'rag', ...off('39.4', 290, 20), 150, 1, 'out', {}, 0.2)
+  k.put('39.4+', 'rag', ...off('39.4', 290, 20), 150, 1, 'out', FLAT, 0.2)
   k.unwind(-0.2)
   k.put('40.1', low('down'), ...off('40.1', 330, 20), 0, 1, 'in')
   hit('40.1', 'land', [stood('40.1').x - 330, stood('40.1').y + 20, 0])
