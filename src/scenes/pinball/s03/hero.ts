@@ -120,8 +120,14 @@ export const leafSeen = (n: number): boolean => (parts as { KIT_SWITCH?: { leafL
 // last shove's top are the parts kit's own figure where it gives one (ONE figure for his rise and the leaf's), 16 else.
 const PARTS = parts as { KIT_SWITCH?: { leafGives?: boolean }; HOUSE?: { gives?: number } }
 const shove = (n: number): object => (leafSeen(n) && PARTS.KIT_SWITCH?.leafGives === true ? { shove: PARTS.HOUSE?.gives ?? 16 } : {})
+/** Whether he shoves the leaf up on frame n (for the sparks where leaf and crown grind). */
+export const shovesAt = (n: number): boolean => 'shove' in shove(n) && joltAt(n)[2] > 0.5
 const rock = (n: number): object => (leafSeen(n) ? { push: 4, ...shove(n) } : {})
-export const joltAt = (n: number): V3 => (within(n, 'slam', 'squeeze') ? pinnedJolt(n, takenAt(n), leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('squeeze'), into: into(), ...rock(n) }) : [0, 0, 0])
+// UNDER THE LEAF HE IS TAKEN ON THE WHOLE FRAME (ruling T112 o 4: his arrow white and whole on the blows' frames, not a ghost): from the leaf's
+// landing to the kick each picture shows his glass and his arrow whole in one place, as the parts kit takes its leaf. A blow turns him at once; caught
+// at several turns inside one picture his arrow read as see-through, and his crown stood at other heights than the leaf inside the same picture.
+const whole = (n: number): number => (n >= leafLandAt() && n < at('kick') ? Math.floor(n + 1e-6) : n)
+export const joltAt = (n: number): V3 => (within(n, 'slam', 'squeeze') ? pinnedJolt(whole(n), takenAt(n), leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('squeeze'), into: into(), ...rock(n) }) : [0, 0, 0])
 /** His glass on frame n where it is drawn: the take's place, with the jolt under the leaf's blows. */
 export const glassAt = (n: number): Glass => { const g = takenAt(n); return { ...g, at: add(g.at, joltAt(n)) } }
 const UP_TABLE: V3 = [0, 1, 0]
@@ -154,7 +160,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   // THE HOLD (rulings T41 d and e, T50): the leaf has come down on the back of his crown. pin_pose_2's act: his tip on the leaf's foot, rocking and
   // straining under it, thrown off it by the leaf's landing and by each thump, harder each time; no two frames alike. On the slam's frame his point
   // is where sequence 2 left it the frame before and comes round from there (T50, point 3).
-  if (a.act === 'held') return pinned(n, glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into(), ...shove(n) })
+  if (a.act === 'held') return pinned(whole(n), glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into(), ...shove(n) })
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   const land = aimAt(), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
