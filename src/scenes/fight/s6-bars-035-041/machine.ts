@@ -1,7 +1,7 @@
 import { GRID, at, since } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HOT, HULL, PILLARS, PLACES, RED, WHITE, act, aimed, drawWith, last, leaned, pointOf, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HOT, HULL, PILLARS, PLACES, RED, WHITE, act, aimed, drawWith, last, leaned, opened, pointOf, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, THE FRENZY, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -10,7 +10,8 @@ const BLOWS: readonly Blow[] = [['swipe', '36.2'], ['spear', '36.3'], ['swipe', 
 const him = whereOf(hero)
 const lit = (n: number, beat: string): number => (n >= at(beat) ? 1 : 0)
 
-const stance = (n: number): Stance => {
+const stance = (asked: number): Stance => {
+  const n = opened(asked)
   const p = leaned(n, BLOWS, him)
   const old = last(
     HIT.recoil(n, '36.1'), HIT.swipe(n, '36.2'), HIT.spear(n, '36.3'), HIT.recoil(n, '36.4'),

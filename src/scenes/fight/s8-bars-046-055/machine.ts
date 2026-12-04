@@ -1,7 +1,7 @@
 import { GRID, at, ramp, since } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HULL, LEFT, OLD, act, aimed, along, ease, first, leaned, mix, pointOf, whereOf, type Aim, type Blow, type Stance, type Stand, type Way } from '../kit/machine-acts'
+import { HIT, HULL, LEFT, OLD, act, aimed, along, ease, first, leaned, mix, opened, pointOf, whereOf, type Aim, type Blow, type Stance, type Stand, type Way } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 import { BREAKS } from '../../../boss/look1/pose'
 
@@ -50,7 +50,8 @@ const thrown = (n: number): NonNullable<Stance['cap']> | null => {
   return { x: b.x - BACK[0]![1], y: b.y - BACK[0]![2], z, roll, pitch, turn }
 }
 
-const stance = (n: number): Stance => {
+const stance = (asked: number): Stance => {
+  const n = opened(asked)
   const q = leaned(n, BLOWS, him, WAKE), cap = thrown(n)
   const p = cap ? { ...q, heading: mix(q.heading, LEFT, ease(ramp(n, '54.1', '54.3'))), cap } : q
   const old = first(HIT.recoil(n, '46.1'), HIT.recoil(n, '49.3'), HIT.recoil(n, '52.1'), HIT.recoil(n, '52.4'), HIT.recoil(n, '53.1'), HIT.recoil(n, '53.2'))
