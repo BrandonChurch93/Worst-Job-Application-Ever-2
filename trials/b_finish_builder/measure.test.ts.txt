@@ -1,0 +1,18 @@
+import { test } from 'vitest'
+import { finishState } from '/home/user/workspace/wjae/src/boss/finish/index'
+test('m', () => {
+  for (const [name, fire, end] of [['film', 4.13, 6.26], ['live early click', 0.2, 2.33], ['live alone', 6, 8.13]] as const) {
+    const marks = { arms: 0, charge: 0.1, fire, end, walk: end + 0.4 }
+    let ball = -1, full = -1, beam = -1, beamEnd = -1, up = -1
+    for (let f = 0; f < 60 * 10; f++) {
+      const t = f / 60
+      const s = finishState({ time: t, arrow: { x: 690, y: 548 }, marks, target: { x: 960, y: 650 }, charge: Math.min(1, Math.max(0, (t - 0.1) / Math.max(0.05, fire - 0.1 - 0.3))), shot: 1 })
+      if (ball < 0 && s.fx.ball) ball = t
+      if (full < 0 && s.fx.ball && s.fx.ball.glow >= 0.99) full = t
+      if (beam < 0 && s.fx.beam) beam = t
+      if (beam >= 0 && beamEnd < 0 && !s.fx.beam) beamEnd = t
+      if (up < 0 && s.pose.rise >= 0.999) up = t
+    }
+    console.log(name, JSON.stringify({ fire, standing: up, ballFirst: ball, ballFull: full, beamFirst: beam, beamGone: beamEnd }))
+  }
+})

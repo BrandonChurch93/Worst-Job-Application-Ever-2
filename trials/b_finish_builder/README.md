@@ -8,3 +8,8 @@ These small scripts lay in /tmp and nowhere else. They are records, not tools of
 - `t5proof.py`: the same for `report-t5-power.png`.
 - `sheet.py`, `face.py`, `face2.py`: crops and brightness readings for the fourth task's proofs.
 - `p2.py`, `p4.py`, `ed.py`, `ed2.py`: one time edits of the source, already applied and committed.
+- `measure.test.ts.txt`: a one time reading of `finishState` at three sets of marks (named `.txt` so no test run picks it up).
+- `sheets-walk.mjs`: an early lay-out of the walk sheets, replaced by `pipeline/change002/finish-sheets.mjs`.
+- `counts-film.json`: draw calls and triangles for each harness shot at the film tier, as read on November 28.
+- `acting.new.txt`: a draft of `src/boss/finish/acting.ts` from the second task, replaced by what was committed.
+- `npm-test-db0b0929.log.txt`: the output of the whole `npm test` on `db0b0929` (EXIT 1, 43 failed).
