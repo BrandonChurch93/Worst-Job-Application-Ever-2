@@ -13,13 +13,17 @@
 // In the slowed stretch of shot 3.3 (ruling R8) give `clock`: the take's slowed clock(n) in frames; flames, embers, steam and lamps then run on it.
 //
 // REAL today (drawn by the table's own lights from a shape this file pushes): burn, coal, comet, wireFire, calm, lamps, dark, sparks, steam, paper,
-// bolt, coffee, roofFire, fireworks, scorch.
-// STAND-INS today (the name can be called and takes what it will take; it draws nothing yet): ring, clickLight, jet, crown, shards, flash, goldFlood,
-// coins, doorStreaks, glassRing.
+// bolt, coffee, roofFire, fireworks, scorch, near.
+// THE SWITCHES (../switches, wiring's file): `ring` takes `of`; a ring 'before' draws only while ringBefore is on, a ring 'sign' only while ringSign is.
+// REAL today, made here by the kit's own part `pinball-fx` (light alone; nothing at rest changes): ring, clickLight, doorStreaks, glassRing.
+// STAND-INS today (the name can be called and takes what it will take; it draws nothing yet): jet, crown, shards, flash, goldFlood, coins.
+import * as THREE from 'three'
 import type { DrawList, Shape } from '../../../stage/types'
+import type { PartMaker, RealContext } from '../../../real/types'
 import { APRON_Y, BALL, floorZ, table, tierAt, TIER_Y } from '../../../table/layout'
-import { CHAR, CUP, STORM, TOWN, TRACK, TRAIL } from '../../../table/pinfx'
+import { chance, CHAR, CUP, STORM, TOWN, TRACK, TRAIL } from '../../../table/pinfx'
 import { CUPS as CUPS_HOP } from '../../../pages/step3/storm'
+import { ringBefore, ringSign } from '../switches'
 
 /** A place of the ball in balls: x and y of its middle on the page, z the height it rests at (the layout's: the Street's floor -3, the Office's -2, Corporate's -1). */
 export interface Place { x: number; y: number; z: number }
@@ -27,8 +31,9 @@ export interface Place { x: number; y: number; z: number }
 export type Was = (back: number) => Place
 
 // THE ROUGH SETTING, for the rough pass (every sixth frame, 960 by 540, draft): on unless the site is built with VITE_FX_FULL=1.
-// It leaves out: the smoke and the embers of the ball's fire, the far pools of its light on the floor, the scorch trail's glow, the paper blizzard's
-// far sheets and the fireworks; the flames, the dark, the lamps, the bolts, the steam and every event stay.
+// It leaves out: two of every three tongues of the ball's fire (the rest drawn wider), its smoke, its embers, the pools of its light on the floor,
+// half the pieces of the one body of flame, and the fireworks. The fire's true light, the dark, the lamps, the bolts, the steam, the paper and every
+// event stay.
 export const ROUGH: boolean = import.meta.env.VITE_FX_FULL !== '1'
 
 const FPS = 60
@@ -65,15 +70,33 @@ export function coal(out: DrawList, a: Fire & { glow: number }): void {
   fire(out, a, 0, 9 * FPS, Math.min(1, a.glow))
 }
 
-/** THE COMET: his fire in the air and on the last wire, one body of flame streaming back along his path. `lit` as in `burn`; `air`: how many of his
- *  newest frames lie in the air, on no wire (0 on the wire; frames since the coil's smash in the flight), so no wire glows under a ball that flies.
- *  The look is in work (the flight test, December 4): today it is the fire of `burn` with the wire ride's one body of flame. */
-export function comet(out: DrawList, a: Fire & { lit: number; air?: number; level?: number }): void {
+/** THE COMET: ONE BODY OF FIRE streaming back along the way he came: widest and white-hot at the ball, thinning along the path, no loose tongues
+ *  behind him, no torch standing on him, nothing of it ahead of him; the white-gold rim of his glass is kept. For the flight, the last wire and the
+ *  dark (rulings T17, T29 points 2 and 4). `lit` as in `burn`. `air`: how many of his newest frames lie in the air, on no wire (0 on a wire), so no
+ *  wire glows under a ball that flies. `long`: the most the body is long, in balls (default 8); it is as long as he is fast (full length from about
+ *  15 balls a second, 1.2 balls on a slow ball). `near`: the tail thins to nothing toward the lens: gone where a piece is nearer the lens than this
+ *  share of the ball's own distance, whole from that share (default [0.5, 0.9]; [0, 0] leaves the tail whole). */
+export function comet(out: DrawList, a: Fire & { lit: number; air?: number; level?: number; long?: number; near?: readonly [number, number] }): void {
   const level = Math.max(0, Math.min(1, a.level ?? 1))
   if (level <= 0 || a.lit < 0) return
   fire(out, a, level, a.lit, 0)
-  put(out, mark('pinfx.ride', 0, TIER_Y[0]!, 0, [1]))
+  const b = a.was(3)
+  const fast = Math.hypot(a.ball.x - b.x, a.ball.y - b.y, a.ball.z - b.z) * (FPS / 3)
+  const long = Math.max(BODY.short, Math.min(a.long ?? BODY.long, fast * BODY.bySpeed))
+  const near = a.near ?? BODY.near
+  put(out, mark('pinfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0], BODY.wide[1], BODY.piece, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1) * Math.max(0.4, long / BODY.long)), BODY.aside, BODY.rise, BODY.crownBack, near[0], near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
   put(out, mark('pinfx.air', 0, TIER_Y[0]!, 0, [Math.max(0, Math.ceil(a.air ?? 0))]))
+}
+// The one body of flame, as tried on the flight test of December 4 (side view and a near view from the left of his path): the most it is long in
+// balls; half its width at the ball and at the tail's end; how long one piece is; how many pieces; how far they stray aside; how much they climb;
+// how far the crown is laid back; the age of the piece at the ball (0 white-hot); how the length follows his speed.
+const BODY = { long: 8, short: 1.2, bySpeed: 0.55, wide: [1.25, 0.3] as const, piece: 1.6, pieces: 44, aside: 0.2, rise: 0.2, crownBack: 2, heat: 0.02, near: [0.5, 0.9] as const }
+
+/** NOTHING BETWEEN THE LENS AND HIM: paper, steam, sparks and all else that flies thin to nothing as they come nearer the lens than he is: gone where
+ *  a piece is nearer than `gone` of the ball's own distance from the lens, whole from `whole` of it (try 0.6 and 0.95). The ball's own shape
+ *  (`ball.clear`) must be on the list. */
+export function near(out: DrawList, a: { gone: number; whole: number }): void {
+  put(out, mark('pinfx.near', 0, TIER_Y[0]!, 0, [a.gone, a.whole]))
 }
 
 /** ONE LONG BODY OF FLAME on the wire ride (shot 4.1), over the fire of `burn`. `k` 0 to 1 eases it in and out. */
@@ -123,11 +146,12 @@ export function steam(out: DrawList, a: { id: number; at: { x: number; y: number
   out.push(mark(`pinfx.steam.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.id, a.thin ?? 1]))
 }
 
-/** THE PAPER BLIZZARD over a board. `age`: frames since the storm began; `storm`: how many frames the storm lasts; `left` 1 to 0 takes it away.
- *  After `storm` frames the paper hangs in the air until `left` falls. */
-export function paper(out: DrawList, a: { at: { x: number; y: number }; age: number; storm: number; left?: number }): void {
-  if (a.age < 0 || (a.left ?? 1) <= 0) return
-  out.push(mark('pinfx.paper', a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.left ?? 1, a.storm / FPS]))
+/** THE PAPER BLIZZARD over a board. `age`: frames since the storm began; `storm`: how many frames the storm lasts; `left` 1 to 0 fades it away
+ *  (the sheets go see-through; none is taken out). `share` 1 to 0: how many of the sheets are drawn at all (default 1): the count to lower when the
+ *  storm hides him. After `storm` frames the paper hangs in the air until `left` falls. To keep the near sheets off him, call `near` too. */
+export function paper(out: DrawList, a: { at: { x: number; y: number }; age: number; storm: number; left?: number; share?: number }): void {
+  if (a.age < 0 || (a.left ?? 1) <= 0 || (a.share ?? 1) <= 0) return
+  out.push(mark('pinfx.paper', a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.left ?? 1, a.storm / FPS, Math.min(1, a.share ?? 1)]))
 }
 
 const cupOf = (id: string): { c: readonly [number, number]; r: number; tier: number } | undefined => table.bumpers.find((b) => b.id === id)
@@ -188,14 +212,46 @@ export function scorch(out: DrawList, a: { was: Was; frames: number; left?: numb
 // STAND-INS: each name can be called today with what it will take; it draws nothing until it is built. A call need not change when it is.
 // Each of the things that break or burn, and the ring on the sign, is its own call: leave the call out and that thing alone is off.
 
-/** A box of the page in balls: the flipper's own outline box, a sign's, a button's. */
-export interface Box { x: number; y: number; w: number; h: number; z: number; turn?: number }
-/** THE POINTER'S RING: the orange outline the form's active Email field wears, drawn round a thing of the table (a flipper, the sign You're Fired).
- *  `state`: 'flicker' (it wakes under his point and dies: `k` 0 to 1 through its life), 'lit' (held; the flipper lit from inside, lifting a hair),
- *  'burst' (it runs outward at the click or the hit: `k` 0 to 1). */
-export function ring(_out: DrawList, _a: { round: Box; state: 'flicker' | 'lit' | 'burst'; k: number; n: number }): void {}
-/** THE CLICK'S LIGHT: a ring of light running out over the glass from the place of the click. `age`: frames since the click. */
-export function clickLight(_out: DrawList, _a: { at: { x: number; y: number; z: number }; age: number }): void {}
+/** A box of the page in balls: a flipper's own outline box, a sign's, a button's. x, y: its top left corner; z: the height of its top face; `turn`:
+ *  how far it is turned about its middle, in radians, clockwise as seen (a shape's `rot`); `round`: its corners' radius (default: half its short side). */
+export interface Box { x: number; y: number; w: number; h: number; z: number; turn?: number; round?: number }
+/** THE POINTER'S RING, REAL: the glowing orange line the form's active field wears (the same colours and the same spill of light), laid round a thing
+ *  of the table (a flipper, the sign You're Fired), flat on its top. `id`: any whole number, one for each ring on the list at once.
+ *  `state`: 'flicker' (it wakes under his point: `k` 0 to 1 through the flicker, stuttering on, steady by 1), 'lit' (held; `k` 0 to 1 eases it in,
+ *  give 1 to hold), 'burst' (it runs outward and dies: `k` 0 to 1), 'out' (it dies flickering out, he did not get hold of it: `k` 0 to 1; rulings 4 L). `n`: the scene's frame (the flicker's stutter is read off it).
+ *  `wide`: how thick the line is against the form's own (default 1.6; the mend when it is not read, ruling T32 point 6).
+ *  `of`: which ring it is: 'before' (any ring before the first click: drawn only while the switch ringBefore is on), 'sign' (the ring on the sign
+ *  You're Fired; only while ringSign is on), 'click' (the ring at the three clicks; default; behind no switch). */
+export function ring(out: DrawList, a: { id?: number; round: Box; state: 'flicker' | 'lit' | 'burst' | 'out'; k: number; n: number; wide?: number; of?: 'before' | 'sign' | 'click' }): void {
+  if ((a.of === 'before' && !ringBefore) || (a.of === 'sign' && !ringSign)) return
+  const k = Math.max(0, Math.min(1, a.k))
+  let level = 1
+  let spread = 0
+  if (a.state === 'flicker') {
+    // A stutter two frames to the beat: dark more often than lit at first, steady at the end.
+    const beat = Math.floor(a.n / 2)
+    level = k >= 1 || chance(beat, 311) < 0.25 + 0.75 * k * k ? 0.55 + 0.45 * k : 0.06
+  } else if (a.state === 'lit') level = k
+  else if (a.state === 'out') level = k >= 1 ? 0 : chance(Math.floor(a.n / 2), 317) < 1 - k * k ? 1 - 0.5 * k : 0.06
+  else {
+    level = (1 - k) * (1 - k)
+    spread = RING.burst * BALL * (1 - (1 - k) * (1 - k))
+  }
+  if (level <= 0) return
+  const b = a.round
+  out.push({ id: `pinball-fx.ring.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: b.x * BALL, y: b.y * BALL, w: b.w * BALL, h: b.h * BALL, z0: b.z * BALL, z1: b.z * BALL, r: (b.round ?? Math.min(b.w, b.h) / 2) * BALL, rot: b.turn ?? 0, tone: 'accent', v: [level, spread, a.wide ?? RING.wide, a.state === 'lit' ? 0 : 0.4] })
+}
+// The ring: how thick its line is against the form's own; how far it runs outward in a burst, in balls; the click's light: how many frames it lives,
+// how fast it runs out over the glass in balls a frame, how large it starts.
+const RING = { wide: 1.6, burst: 1.6, clickLife: 14, clickRun: 0.42, clickFrom: 0.3 }
+/** THE CLICK'S LIGHT, REAL: one ring of light running out over the glass from the place of the click, in the ring's own orange gone white-hot.
+ *  `at`: the place in balls, z the height it lies at; `age`: frames since the click (it lives 14); `id`: one for each click's light on the list. */
+export function clickLight(out: DrawList, a: { id?: number; at: { x: number; y: number; z: number }; age: number }): void {
+  if (a.age < 0 || a.age >= RING.clickLife) return
+  const k = a.age / RING.clickLife
+  const r = RING.clickFrom * BALL
+  out.push({ id: `pinball-fx.click.${a.id ?? 0}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL, r, tone: 'accent', v: [(1 - k) * (1 - k), a.age * RING.clickRun * BALL, 2.2, 1] })
+}
 /** THE CROWN: his coal grown to full fire with a crown of flame on the rim (shot 4.5). `k` 0 to 1 through the half second of growing. */
 export function crown(_out: DrawList, _a: Fire & { k: number }): void {}
 /** THE JET: the gathered fire let go backward, 6 frames at the last flip, 4 at HQ's door. `age`: frames since it let go; `frames`: how long it lasts. */
@@ -208,7 +264,348 @@ export function flash(_out: DrawList, _a: { at: Place; age: number; gold?: boole
 export function goldFlood(_out: DrawList, _a: { from: Box; k: number }): void {}
 /** COINS fly from a place (the whirling door, the windows, the roof). `age`: frames since they burst; `count`: how many. */
 export function coins(_out: DrawList, _a: { id: number; at: Place; age: number; count?: number; up?: number }): void {}
-/** THE WHIRLING DOOR'S WINGS as streaks with no single wing to count (ruling T21). `angle`: the door's turn in degrees, from the take's track; `rate`: its rim's speed in balls a second. */
-export function doorStreaks(_out: DrawList, _a: { at: { x: number; y: number; z: number }; angle: number; rate: number; n: number }): void {}
-/** HIS GLASS AS THE ONE BRIGHT THING going round in the whirling door. `k` 0 to 1 how bright. */
-export function glassRing(_out: DrawList, _a: { ball: Place; k: number }): void {}
+/** THE WHIRLING DOOR, REAL: A DRUM OF LIGHT round the door's post WITH A HEAD AND A TAIL (rulings T21, T30, T30 b): streaks with no wing to count,
+ *  brightest at him and fading behind him round the post, never an even ring; at least as wide as his round, so that he is seen IN it. It is light
+ *  alone: the door stands whole under it. Call it on every frame from doorStrike to 10 frames after doorThrow. `at`: the door's middle in balls and its floor; `ball` and
+ *  `was`: his place and where he was (the head is at him, the tail lies the way he came); `turned`: how far the door has turned since doorStrike,
+ *  in degrees (the tail is a fifth of the round at the strike, a third in turn 1, two thirds in turn 2, nearly closed in turn 3), or give `tail`
+ *  itself, 0 to 1 of the round; `rate`: the rim's speed in balls a second (the streaks thicken with it: thin at 6, full from 30); `round`: his
+ *  round's radius in balls (default 0.75); `since`: frames since doorStrike (the struck wing flashes for 5 frames; leave it out for no flash); `thrown`: frames since doorThrow (from 0 on the drum is torn open and dies in 10 frames; leave it out
+ *  before the throw); `way`: the way he leaves, any length (the side it is torn on). */
+export function doorStreaks(out: DrawList, a: { at: { x: number; y: number; z: number }; ball?: Place; was?: Was; angle?: number; turned?: number; tail?: number; rate: number; n: number; round?: number; since?: number; thrown?: number; way?: { x: number; y: number } }): void {
+  const thrown = a.thrown ?? -1
+  if (thrown >= DRUM.die) return
+  const thick = Math.max(0, Math.min(1, (a.rate - DRUM.rate[0]) / (DRUM.rate[1] - DRUM.rate[0])))
+  const dying = thrown < 0 ? 1 : 1 - thrown / DRUM.die
+  const level = (DRUM.level[0] + (DRUM.level[1] - DRUM.level[0]) * thick) * dying
+  const r = ((a.round ?? 0.75) + DRUM.over) * BALL
+  // In the maker's frame x runs right and y up the page. The head is where he is; the tail lies against the way he goes round.
+  // Without his place (`ball` and `was`) the head lies at the door's own angle `angle`, in degrees clockwise as seen, and goes round clockwise.
+  let head = -((a.angle ?? 0) * Math.PI) / 180
+  let sense = -1
+  if (a.ball) {
+    head = Math.atan2(-(a.ball.y - a.at.y), a.ball.x - a.at.x)
+    if (a.was) {
+      const b = a.was(1)
+      sense = Math.sin(head - Math.atan2(-(b.y - a.at.y), b.x - a.at.x)) >= 0 ? 1 : -1
+    }
+  }
+  const tail = Math.max(0.05, Math.min(0.94, a.tail ?? ((a.turned ?? a.angle ?? 0) / 360 + 0.6) / 3))
+  const tearAt = a.way ? Math.atan2(-a.way.y, a.way.x) : 0
+  const tear = thrown < 0 || !a.way ? 0 : Math.min(1, 0.25 + thrown / DRUM.die)
+  // HIS LIGHT ON THE TWO WINGS THAT HOLD HIM (rulings T30 b point 2 b and of 2:51 AM): the wings stand 45 degrees behind him and ahead of him. The wing
+  // at his back is bright along its whole edge the whole round (it pushes him, and it flings him on the throw); the wing ahead is lit less. Light
+  // alone, as far out as the drum: no mark is left on the door. On the strike's own frames both flash (the struck wing is named by the flash).
+  if (a.ball) {
+    const flash = a.since === undefined ? 0 : Math.max(0, 1 - Math.max(0, a.since) / DRUM.flash)
+    const fling = thrown < 0 ? 0 : Math.max(0, 1 - thrown / 4)
+    const wing = (id: string, at: number, k: number): void => {
+      if (k > 0) out.push({ id: `pinball-fx.wing.${id}`, part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [k, at, DRUM.tall * BALL, r] })
+    }
+    wing('back', head - (sense * Math.PI) / 4, (DRUM.wing[0] + 1.6 * flash * 0.6 + 0.8 * fling) * dying)
+    wing('fore', head + (sense * Math.PI) / 4, (DRUM.wing[1] + 1.6 * flash) * dying)
+  }
+  out.push({ id: 'pinball-fx.drum', part: 'pinball-fx', kind: 'disc', x: a.at.x * BALL - r, y: a.at.y * BALL - r, w: 2 * r, h: 2 * r, z0: a.at.z * BALL, z1: a.at.z * BALL + DRUM.tall * BALL, tone: 'light', v: [level, head, thick, tearAt, tear, DRUM.tall * BALL, sense, tail] })
+}
+// The drum: how far its wall stands outside his round and how tall it is, in balls; the rim's speeds between which it thickens; how bright it is
+// thin and thick; how many frames it takes to die once it is torn open.
+// How bright his light lies on the wing at his back and on the wing ahead; how many frames the struck wing's flash lasts.
+const DRUM = { over: 0.62, tall: 1.2, rate: [6, 30] as const, level: [0.55, 1] as const, die: 10, wing: [1, 0.4] as const, flash: 5 }
+/** HIS GLASS AS THE ONE BRIGHT THING going round in the whirling door, REAL: a bright rim on his glass, HIS OWN LIGHT thrown on what is near him
+ *  (the two wings that hold him: ruling T30 b point 2 b; no mark is left on the door) and, with `was`, THE SMEAR (ruling T30 point 2): an afterimage
+ *  behind the glass along his round, as long as his travel in `frames` frames (default 1); he himself is not stretched. `k` 0 to 1 (give more than
+ *  his usual on doorStrike's and doorThrow's frames, so the wing he hits and the wing that flings him flash with his light). */
+export function glassRing(out: DrawList, a: { ball: Place; k: number; was?: Was; frames?: number }): void {
+  const k = Math.max(0, Math.min(1, a.k))
+  if (k <= 0) return
+  const h = px(a.ball)
+  out.push({ id: 'pinball-fx.glass', part: 'pinball-fx', kind: 'ball', x: h[0], y: h[1], w: 0, h: 0, z0: h[2], z1: h[2], tone: 'light', v: [k, 0, 0, 0, BALL / 2] })
+  if (!a.was) return
+  const steps = Math.max(1, Math.min(4, Math.round(a.frames ?? 1)))
+  for (let j = 0; j < steps; j++) {
+    const p = px(a.was(j))
+    const q = px(a.was(j + 1))
+    out.push({ id: `pinball-fx.smear.${j}`, part: 'pinball-fx', kind: 'ball', x: p[0], y: p[1], w: 0, h: 0, z0: p[2], z1: p[2], tone: 'light', v: [k * (1 - j / steps), q[0] - p[0], -(q[1] - p[1]), q[2] - p[2], BALL / 2, j / steps, (j + 1) / steps] })
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// THE MAKER of the kit's own real things (the part `pinball-fx`): the ring and the click's light, the drum of light, the bright glass and its smear.
+// Each is light alone: it writes no depth, so nothing of the table is cut or covered at rest, and with its call left out it is not there.
+// What changes from frame to frame comes in the shape's `v` and is set in `pose`; the maker reads no clock.
+const hashed = (n: number): string => n.toFixed(1)
+const LIGHT = { transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, toneMapped: false } as const
+const NOISE = /* glsl */ `
+float hash1(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(hash1(i), hash1(i + vec2(1.0, 0.0)), u.x), mix(hash1(i + vec2(0.0, 1.0)), hash1(i + vec2(1.0, 1.0)), u.x), u.y); }
+`
+// The ring: a strip along a rounded outline. Every corner of the strip knows the outline's outward way, how far it stands from the line and how much
+// light it carries; the strip is pushed outward as one for the burst.
+function ringObject(s: Shape): THREE.Object3D {
+  const a = s.w / 2
+  const b = s.h / 2
+  const r = Math.max(0.01, Math.min(s.r ?? Math.min(a, b), a, b))
+  const line: [number, number, number, number][] = []
+  const corners: [number, number, number][] = [[a - r, b - r, 0], [-(a - r), b - r, 1], [-(a - r), -(b - r), 2], [a - r, -(b - r), 3]]
+  const EACH = 12
+  for (const [cx, cy, q] of corners) for (let i = 0; i <= EACH; i++) { const t = (q + i / EACH) * Math.PI / 2; line.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r, Math.cos(t), Math.sin(t)]) }
+  // How far from the line, how much light, how much of the solid core.
+  const bands: [number, number, number][] = [[-17, 0, 0], [-10, 0.07, 0], [-5.5, 0.2, 0], [-2.6, 0.5, 0], [-1.2, 1, 1], [1.2, 1, 1], [2.6, 0.5, 0], [5.5, 0.2, 0], [10, 0.07, 0], [17, 0, 0]]
+  const n = line.length
+  const at = new Float32Array(n * bands.length * 3)
+  const way = new Float32Array(n * bands.length * 4)
+  const idx: number[] = []
+  bands.forEach(([off, light, core], k) => {
+    line.forEach(([x, y, nx, ny], i) => {
+      at.set([x, y, 0.6], (k * n + i) * 3)
+      way.set([nx, ny, off, light + core * 2], (k * n + i) * 4)
+      if (k + 1 < bands.length) { const j = (i + 1) % n; idx.push(k * n + i, k * n + j, (k + 1) * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i) }
+    })
+  })
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(at, 3))
+  geo.setAttribute('aWay', new THREE.BufferAttribute(way, 4))
+  geo.setIndex(idx)
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uLevel: { value: 1 }, uSpread: { value: 0 }, uWide: { value: 1 }, uHot: { value: 0 } },
+    vertexShader: /* glsl */ `
+attribute vec4 aWay;
+uniform float uSpread;
+uniform float uWide;
+varying vec2 vL;
+void main() {
+  float core = step(1.5, aWay.w);
+  vL = vec2(aWay.w - 2.0 * core, core);
+  vec3 p = position + vec3(aWay.xy * (aWay.z * uWide + uSpread), 0.0);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`,
+    fragmentShader: /* glsl */ `
+uniform float uLevel;
+uniform float uHot;
+varying vec2 vL;
+void main() {
+  // The form's own colours: the core of the active field's line and the light it spills.
+  vec3 core = mix(vec3(1.5, 0.34, 0.045), vec3(2.2, 1.5, 0.9), uHot) * (1.0 + 0.7 * uLevel);
+  vec3 spill = mix(vec3(0.74, 0.15, 0.015), vec3(1.0, 0.55, 0.2), uHot) * (0.8 + 1.6 * uLevel);
+  float c = smoothstep(0.55, 0.95, vL.y);
+  float l = vL.x * vL.x * (3.0 - 2.0 * vL.x);
+  gl_FragColor = vec4((spill * l * (1.0 - c) + core * c) * uLevel, c * uLevel);
+}`,
+    ...LIGHT
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  mesh.receiveShadow = false
+  mesh.userData.order = 8
+  mesh.renderOrder = 8
+  return mesh
+}
+// The drum: an open wall round the post, of radius 1 and height 1, sized in `pose`. Its light is streaks that turn with the door.
+function drumObject(): THREE.Object3D {
+  const SEG = 96
+  const at = new Float32Array((SEG + 1) * 2 * 3)
+  const uv = new Float32Array((SEG + 1) * 2 * 2)
+  const idx: number[] = []
+  for (let i = 0; i <= SEG; i++) {
+    const t = (i / SEG) * Math.PI * 2
+    for (let k = 0; k < 2; k++) {
+      at.set([Math.cos(t), Math.sin(t), k], (i * 2 + k) * 3)
+      uv.set([t, k], (i * 2 + k) * 2)
+    }
+    if (i < SEG) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 2, i * 2 + 3, i * 2 + 1)
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(at, 3))
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
+  geo.setIndex(idx)
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uLevel: { value: 1 }, uHead: { value: new THREE.Vector3(0, 1, 0.3) }, uThick: { value: 0 }, uTear: { value: new THREE.Vector2(0, 0) } },
+    vertexShader: /* glsl */ `
+varying vec2 vUv;
+varying float vFace;
+void main() {
+  vUv = uv;
+  vec4 c = modelViewMatrix * vec4(position, 1.0);
+  // How squarely this piece of the wall faces the lens: its rims, seen edge on, are where the light gathers.
+  vec3 nrm = normalize((modelViewMatrix * vec4(position.xy, 0.0, 0.0)).xyz);
+  vFace = abs(dot(nrm, normalize(-c.xyz)));
+  gl_Position = projectionMatrix * c;
+}`,
+    fragmentShader: /* glsl */ `
+uniform float uLevel;
+uniform vec3 uHead;
+uniform float uThick;
+uniform vec2 uTear;
+varying vec2 vUv;
+varying float vFace;
+${NOISE}
+void main() {
+  // How far behind him this piece of the wall lies, in rounds: 0 at him, growing against the way he goes.
+  float g = fract((uHead.x - vUv.x) * uHead.y / 6.2831853);
+  float a = g * 6.2831853;
+  float y = vUv.y;
+  // Streaks: lines of light that lie round the drum, each at its own height, long round the turn; they are what is left of the wings.
+  float lines = noise(vec2(a * 0.9, y * 46.0)) * 0.65 + noise(vec2(a * 2.3 + 7.0, y * 19.0)) * 0.35;
+  float streak = smoothstep(0.62 - 0.3 * uThick, 0.9 - 0.15 * uThick, lines);
+  // A head and a tail, never an even ring: brightest at him, dying behind him round the post; a short soft lead ahead of him so the head has no edge.
+  float body = max(pow(max(0.0, 1.0 - g / uHead.z), 1.6), 1.0 - smoothstep(0.0, 0.05, 1.0 - g));
+  float ends = smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.8, 1.0, y));
+  // Torn open on the side he leaves by: a ragged gap that widens.
+  float d = abs(mod(vUv.x - uTear.x + 3.14159265, 6.2831853) - 3.14159265);
+  float open = uTear.y <= 0.0 ? 1.0 : smoothstep(uTear.y * 2.2, uTear.y * 2.2 + 0.5, d + (noise(vec2(y * 9.0, uHead.x * 3.0)) - 0.5) * 0.7);
+  float rim = 1.0 + 1.6 * pow(1.0 - vFace, 3.0);
+  float l = (streak * 0.75 + 0.35) * body * ends * open * rim * uLevel * (gl_FrontFacing ? 0.5 : 1.0);
+  // The lobby's own gold light, white where it is thickest.
+  vec3 rgb = mix(vec3(1.25, 0.95, 0.5), vec3(1.5, 1.4, 1.15), streak * uThick) * l;
+  gl_FragColor = vec4(rgb, 0.1 * l);
+}`,
+    ...LIGHT
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  mesh.receiveShadow = false
+  mesh.userData.order = 8
+  mesh.renderOrder = 8
+  return mesh
+}
+// A wing lit by him: an upright sheet of light from the post out to the drum, bright along its outer edge and its top, thin within.
+function wingObject(): THREE.Object3D {
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1]), 3))
+  geo.setIndex([0, 1, 2, 0, 2, 3])
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uLevel: { value: 1 }, uAt: { value: new THREE.Vector3(0, 1, 1) } },
+    vertexShader: /* glsl */ `
+uniform vec3 uAt;
+varying vec2 vUv;
+void main() {
+  vUv = position.xz;
+  vec3 p = vec3(cos(uAt.x) * position.x * uAt.y, sin(uAt.x) * position.x * uAt.y, position.z * uAt.z);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`,
+    fragmentShader: /* glsl */ `
+uniform float uLevel;
+varying vec2 vUv;
+void main() {
+  float edge = smoothstep(0.86, 0.985, vUv.x) + smoothstep(0.9, 0.99, vUv.y) * smoothstep(0.1, 0.4, vUv.x);
+  float foot = smoothstep(0.0, 0.06, vUv.y);
+  float l = (min(1.0, edge) * 0.9 + 0.16 * smoothstep(0.08, 0.6, vUv.x)) * foot * uLevel;
+  gl_FragColor = vec4(vec3(1.4, 1.32, 1.15) * l, 0.12 * l);
+}`,
+    ...LIGHT
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  mesh.receiveShadow = false
+  mesh.userData.order = 8
+  mesh.renderOrder = 8
+  return mesh
+}
+// The bright glass and its smear: one piece that faces the lens, round at the ball or drawn out along the way he came.
+function glassObject(): THREE.Object3D {
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3))
+  geo.setIndex([0, 1, 2, 0, 2, 3])
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uLevel: { value: 1 }, uAxis: { value: new THREE.Vector3() }, uR: { value: BALL / 2 }, uSpan: { value: new THREE.Vector2(0, 1) } },
+    vertexShader: /* glsl */ `
+uniform vec3 uAxis;
+uniform float uR;
+varying vec2 vUv;
+varying float vRound;
+void main() {
+  vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  vec3 ax = (modelViewMatrix * vec4(uAxis, 0.0)).xyz;
+  vec3 toEye = normalize(-c.xyz);
+  ax -= toEye * dot(ax, toEye);
+  float len = length(ax);
+  vRound = step(dot(uAxis, uAxis), 0.000001);
+  vec3 dir = len > 0.0001 ? ax / len : vec3(0.0, 1.0, 0.0);
+  vec3 side = normalize(cross(dir, toEye)) * uR;
+  vec3 smear = c.xyz + dir * len * position.y + side * position.x;
+  vec3 round = c.xyz + vec3(position.x, position.y * 2.0 - 1.0, 0.0) * uR * 1.5;
+  vUv = position.xy;
+  gl_Position = projectionMatrix * vec4(mix(smear, round, vRound), 1.0);
+}`,
+    fragmentShader: /* glsl */ `
+uniform float uLevel;
+uniform vec2 uSpan;
+varying vec2 vUv;
+varying float vRound;
+void main() {
+  float l;
+  if (vRound > 0.5) {
+    // A bright rim on the glass: brightest just inside its edge, a little light spilled outside it.
+    float d = length(vec2(vUv.x, vUv.y * 2.0 - 1.0)) * 1.5;
+    l = smoothstep(0.62, 0.94, d) * (1.0 - smoothstep(0.98, 1.45, d)) * 0.9;
+  } else {
+    // The smear: as wide as the glass, brightest along its two edges (a glass ball's afterimage), dying toward where he was.
+    float x = abs(vUv.x);
+    float along = mix(uSpan.x, uSpan.y, vUv.y);
+    l = (0.35 + 0.65 * smoothstep(0.5, 0.92, x)) * (1.0 - smoothstep(0.9, 1.0, x)) * (1.0 - along) * (1.0 - along) * 0.6;
+  }
+  l *= uLevel;
+  gl_FragColor = vec4(vec3(1.35, 1.3, 1.2) * l, 0.15 * l);
+}`,
+    ...LIGHT
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  mesh.receiveShadow = false
+  mesh.userData.order = 9
+  mesh.renderOrder = 9
+  return mesh
+}
+const kindOf = (s: Shape): string => s.id.split('.')[1] ?? ''
+const uniformsOf = (o: THREE.Object3D): Record<string, THREE.IUniform> => ((o as THREE.Mesh).material as THREE.ShaderMaterial).uniforms
+const maker: PartMaker = {
+  key(s: Shape): string | null {
+    const kind = kindOf(s)
+    if (kind === 'ring' || kind === 'click') return `ring:${hashed(s.w)}:${hashed(s.h)}:${hashed(s.r ?? 0)}`
+    if (kind === 'drum' || kind === 'glass' || kind === 'smear') return kind
+    if (kind === 'wing') return `wing:${s.id}`
+    return null
+  },
+  make(s: Shape): THREE.Object3D {
+    const kind = kindOf(s)
+    return kind === 'drum' ? drumObject() : kind === 'wing' ? wingObject() : kind === 'glass' || kind === 'smear' ? glassObject() : ringObject(s)
+  },
+  pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+    const v = s.v ?? []
+    const u = uniformsOf(o)
+    const kind = kindOf(s)
+    if (kind === 'ring' || kind === 'click') {
+      u.uLevel!.value = v[0] ?? 0
+      u.uSpread!.value = v[1] ?? 0
+      u.uWide!.value = v[2] ?? 1
+      u.uHot!.value = v[3] ?? 0
+    } else if (kind === 'wing') {
+      u.uLevel!.value = v[0] ?? 0
+      ;(u.uAt!.value as THREE.Vector3).set(v[1] ?? 0, v[3] ?? BALL, v[2] ?? BALL)
+    } else if (kind === 'drum') {
+      o.scale.set(s.w / 2, s.w / 2, v[5] ?? BALL)
+      u.uLevel!.value = v[0] ?? 0
+      ;(u.uHead!.value as THREE.Vector3).set(v[1] ?? 0, v[6] ?? 1, v[7] ?? 0.3)
+      u.uThick!.value = v[2] ?? 0
+      ;(u.uTear!.value as THREE.Vector2).set(v[3] ?? 0, v[4] ?? 0)
+    } else {
+      // His own light on what is near him: the wings that hold him.
+      if (kind === 'glass' && (v[0] ?? 0) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.94, 0.82], power: 5 * v[0]!, reach: 2 * BALL })
+      u.uLevel!.value = v[0] ?? 0
+      ;(u.uAxis!.value as THREE.Vector3).set(v[1] ?? 0, v[2] ?? 0, v[3] ?? 0)
+      u.uR!.value = v[4] ?? BALL / 2
+      ;(u.uSpan!.value as THREE.Vector2).set(v[5] ?? 0, v[6] ?? 1)
+    }
+  },
+  drop(o: THREE.Object3D): void {
+    const m = o as THREE.Mesh
+    m.geometry.dispose()
+    ;(m.material as THREE.Material).dispose()
+  }
+}
+/** The scene's own real part: every shape this file pushes with the part `pinball-fx` is made here. */
+export const parts: Record<string, PartMaker> = { 'pinball-fx': maker }
