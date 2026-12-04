@@ -51,6 +51,24 @@ describe('the lens of sequences 4 and 5', () => {
       expect(f.y, `n ${n}`).toBeLessThan(0.97)
     }
   })
+  it('while the steel ball comes the lens does not carry it: the place of the blow keeps its place in the picture from shot4.4 to steelHit, and he crosses the picture to it (T103 j ii, T111 b)', () => {
+    const from = take.frameOf(NAMES.dark), blow = take.frameOf('steelHit')
+    expect(blow).toBeGreaterThan(from + 4)
+    const b = take.ballAt(blow), place: [number, number, number] = [b.x, b.y, b.z + 0.5]
+    let far = 0
+    for (let n = from; n < blow; n += 0.5) {
+      const p = seen(darkFlipper(take, n), place), q = seen(darkFlipper(take, n + 0.5), place)
+      // a thing that stands on the table goes under a hundredth of the picture's width a frame: what moves is the balls, not the picture
+      expect(Math.abs(q.x - p.x) * 2, `n ${n}`).toBeLessThan(0.01)
+      expect(Math.abs(q.y - p.y) * 2, `n ${n}`).toBeLessThan(0.01)
+      // yet the lens is never at rest
+      expect(Math.abs(q.x - p.x) + Math.abs(q.y - p.y), `n ${n}`).toBeGreaterThan(0)
+      const h = take.ballAt(n)
+      far = Math.max(far, Math.abs(seen(darkFlipper(take, n), [h.x, h.y, h.z + 0.5]).x - p.x))
+    }
+    // he comes to the place from over a tenth of the picture's width off
+    expect(far).toBeGreaterThan(0.1)
+  })
   it('before click 3 he and HQ\'s door are in ONE picture: the door over his crown, whole and clear of the top edge on every frame, he whole and an eighth of the height or more, the lens never at rest (T88 A, T63 d, T28)', () => {
     const cut = take.frameOf(NAMES.shoulder), click = take.frameOf(NAMES.click3)
     expect(click).toBeGreaterThan(cut)

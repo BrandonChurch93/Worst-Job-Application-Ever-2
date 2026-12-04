@@ -129,6 +129,9 @@ export const DARK = {
   sx: [0.6, 0.5] as [number, number], sy: [0.43, 0.47] as [number, number],
   // the ball's greatest size at any frame of the view, of the frame's height: the glass widens rather than let him be larger
   most: 0.36,
+  // while the steel ball comes the look stands on the blow's place: it starts this share of the way from his place on the cut to it; after the blow
+  // the lens takes him up over this many frames
+  lead: 0.6, take: 8,
   // the picture stands still from this many frames before the click; it comes to rest over `settle` frames
   before: 8, settle: 10
 }
@@ -151,7 +154,12 @@ export const darkFlipper = (take: Take, n: number): View => {
   const mid = mix3(a, b, 0.5)
   const c = evenedIn(take, n, 3, cut, at(take, 'shoulder') - 1)
   const s = eased(n, click - DARK.before - DARK.settle, click - DARK.before)
-  const p = mix3(c, mid, s)
+  // WHILE THE STEEL BALL COMES THE LENS DOES NOT CARRY IT (T103 j ii, T111 b): its look stands on the place of the blow (drifting onto it from a little
+  // short of it, so the lens is never at rest), and he and the steel ball both CROSS the picture to that place. From the blow it takes him up and
+  // goes down the page with him.
+  const blow = Math.min(click, Math.max(cut, row(take, 'steelHit|click2|shot4.5|s05')))
+  const stand = mix3(ball(take, cut), ball(take, blow), mix(DARK.lead, 1, share(n, cut, blow)))
+  const p = mix3(mix3(stand, c, eased(n, blow, blow + DARK.take)), mid, s)
   // The glass: never so near that the ball is over `most`: with him now while the lens goes with him; on the still picture at the nearest place he
   // has from the click to the cut, so the still picture's glass does not change.
   let nearest = Infinity
