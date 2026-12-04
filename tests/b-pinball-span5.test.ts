@@ -137,7 +137,7 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     const hq = L.table.models.find((m) => m.id === 'corporate.hq')!
     const steps = Array.from({ length: plan5.glassFloors.v + 2 }, (_, k) => r.when('window.' + (k + 1)))
     expect(steps.length).toBe(6)
-    for (let k = 1; k < steps.length; k++) expect(steps[k]! - steps[k - 1]!).toBeCloseTo(plan5.floorFrames.v / fps, 9)
+    for (let k = 1; k < steps.length; k++) expect(steps[k]! - steps[k - 1]!).toBeCloseTo((k === 1 ? plan5.lobbyFrames.v : plan5.floorFrames.v) / fps, 9)
     expect(r.when('windowFirst')).toBe(steps[0])
     expect(r.when('windowsRoof') - steps.at(-1)!).toBeCloseTo(plan5.roofAfter.v / fps, 9)
     expect(r.when('windowsRoof') - r.when('hqDoorsIn')).toBeLessThanOrEqual(1)
@@ -161,7 +161,7 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     for (const k of [...lobby.zy!, ...glass.zy!]) { expect(k[0]! + 0.5).toBeLessThan(hq.box[1]! + hq.box[3]!); expect(k[0]! - 0.5).toBeGreaterThan(hq.box[1]!) }
     // through the lobby at about the speed he came in with; no step of the lift under a seventh of full
     const run = r.legs.find((x) => x.st === 'house' && !x.zy)!
-    const pace = (x: Leg) => Math.hypot(x.zy![0]![0]! - x.zy![1]![0]!, x.zy![0]![1]! - x.zy![1]![1]!) / (((x === lobby ? 1 : plan5.glassFloors.v) * plan5.floorFrames.v) / fps)
+    const pace = (x: Leg) => Math.hypot(x.zy![0]![0]! - x.zy![1]![0]!, x.zy![0]![1]! - x.zy![1]![1]!) / ((x === lobby ? plan5.lobbyFrames.v : plan5.glassFloors.v * plan5.floorFrames.v) / fps)
     expect(Math.abs(pace(lobby) - len(run.v!)) / len(run.v!)).toBeLessThan(0.1)
     expect(pace(glass)).toBeGreaterThan(full / 7)
     expect(pace(glass)).toBeLessThan(pace(lobby))

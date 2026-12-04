@@ -197,10 +197,11 @@ export const span5 = (H, at) => {
   const zUnder = zRoof - Q.roofSlab - 2 * R
   const floorHigh = (zUnder - zGlass) / Q.glassFloors
   const dFloor = Q.floorFrames / fps
-  const tGlass = tLiftOn + dFloor
+  const dLobby = Q.lobbyFrames / fps
+  const tGlass = tLiftOn + dLobby
   const tSlab = tGlass + Q.glassFloors * dFloor
   const lean = Q.liftLean / (tSlab - tLiftOn)
-  const yGlass = yFoot + lean * dFloor
+  const yGlass = yFoot + lean * dLobby
   const yTop = yFoot + Q.liftLean
   if (yTop + R >= front) throw new Error('The lift\'s line leans him into HQ\'s front glass')
   legs.push({ t: tLiftOn, k: 'free', st: 'house', p: [pOut[0], yFoot], v: [0, lean], acc: [0, 0], z: zTop, zy: [[yFoot, zTop], [yGlass, zGlass]] })
@@ -210,7 +211,7 @@ export const span5 = (H, at) => {
   name('windowFirst', tLiftOn, 'cue', hq.id)
   for (let k = 1; k <= Q.glassFloors; k++) name('window.' + (k + 1), tGlass + (k - 1) * dFloor, 'blow', hq.id)
   name('window.' + (Q.glassFloors + 2), tSlab, 'blow', hq.id)
-  const vLobby = (zGlass - zTop) / dFloor
+  const vLobby = (zGlass - zTop) / dLobby
   const vLift = floorHigh / dFloor
   // the slab turns him back: he falls from it, at the speed he struck it with, under the pull alone, for the plan's frames; then the roof bursts
   const back = thrown(H, tSlab, [pOut[0], yTop], [0, lean], -vLift * Q.roofBounce, zUnder, zUnder - vLift * Q.roofBounce * (Q.roofAfter / fps) - 0.5 * Q.winPull * (Q.roofAfter / fps) ** 2)
