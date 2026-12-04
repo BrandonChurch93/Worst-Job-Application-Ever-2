@@ -1,7 +1,7 @@
 import { at, ramp, within } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HULL, KNEE_PLATE, OLD, PLACES, SLAM_FOOT, act, aimed, calmShare, drawWith, ease, first, glint, leaned, mix, opened, pointOf, rearThenSlam, rocket, shower, sparks, stamp, stomp, whereOf, WHITE, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HULL, KNEE_PLATE, OLD, PLACES, SLAM_FOOT, act, aimed, calmShare, drawWith, ease, first, glint, leaned, mix, opened, pointOf, rearThenSlam, rocket, shower, sparks, stamp, stomp, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, ROUND TWO, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -40,11 +40,11 @@ const eyeAt = (n: number): number => { const r = EYE.held.on ? EYE.held.rest : E
 // THE CANNON OF BAR 32 LEAVES IN VIEW: from his catch (32.2+) it goes with his hands (the fight builder's `holds`) and its yoke and hoses stay on the
 // hull, the torn seat; four hoses stretch from the seat to its end and one snaps on each mark from 32.3a to 32.4+, thin sparks at the root only; one
 // frame before 32.4a it leaves his hands up the page to the right, fastest first, turning, at its own size, and stands in ONE place for the whole of
-// each frame (a thing this fast drawn at two moments of a frame is two see-through cannons); thin pale lines lie behind it along its length over
-// the way of its last three frames; it is past the picture's top edge on the last of its `seen` pictures, and then it is on none.
+// each frame (a thing this fast drawn at two moments of a frame is two see-through cannons); thin grey lines lie behind it along its length over
+// the way of its last two frames, none over the way of his hands; it is past the picture's top edge on the last of its `seen` pictures, and then it is on none.
 // Off: gone on 32.4a as before.
 const TEAR = {
-  on: false, catch: '32.2+', tears: '32.3', snaps: ['32.3a', '32.4', '32.4e', '32.4+'], thrown: '32.4a', leaves: 1, seen: 4, flies: [55, -97, 72.5], slows: 0.95, spin: 0.4, streak: { lies: [-30, -130, -230, -330, -430], wide: [5, 4, 3], k: [0.42, 0.26, 0.12] },
+  on: false, catch: '32.2+', tears: '32.3', snaps: ['32.3a', '32.4', '32.4e', '32.4+'], thrown: '32.4a', leaves: 1, seen: 4, flies: [55, -97, 72.5], slows: 0.95, spin: 0.4, streak: { lies: [-20, -70, -120, -170, -220, -270, -320, -370, -420], wide: [3, 2], k: [0.3, 0.12], colour: [0.8, 0.8, 0.86] },
   seat: [1229, 550, 146], hose: { lies: [-15, -4, 3, 14], sags: [10, 24, 6, 17], cuts: 6, wide: 3, stub: 0.24, droop: 22, colour: [0.5, 0.19, 0.04] }
 } as const
 const held = (hero as { holds?: Where }).holds
@@ -131,10 +131,10 @@ const fire: Fire = (n) => {
     const H = TEAR.hose
     const S = TEAR.streak, frame = Math.floor(n + WHOLE)
     if (frame > at(TEAR.thrown) - TEAR.leaves && !flown?.gone) {
-      const ends = [0, 1, 2, 3].map((i) => torn(frame - i)?.by ?? by)
+      const left = at(TEAR.thrown) - TEAR.leaves, ends = [0, 1, 2].map((i) => torn(Math.max(left, frame - i))?.by ?? by)
       for (const lies of S.lies) S.wide.forEach((wide, i) => {
         const a = ends[i]!, b = ends[i + 1]!
-        out.push({ kind: 'bar', from: { x: seat.x + lies + a.x, y: seat.y + a.y, z: seat.z + a.z }, to: { x: seat.x + lies + b.x, y: seat.y + b.y, z: seat.z + b.z }, wide, colour: WHITE, k: S.k[i]! })
+        out.push({ kind: 'bar', from: { x: seat.x + lies + a.x, y: seat.y + a.y, z: seat.z + a.z }, to: { x: seat.x + lies + b.x, y: seat.y + b.y, z: seat.z + b.z }, wide, colour: S.colour, k: S.k[i]! })
       })
     }
     shower(n, at(TEAR.tears), seat, away, out)
