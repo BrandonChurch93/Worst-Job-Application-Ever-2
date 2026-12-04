@@ -46,8 +46,26 @@ const FLIPPER = table.flippers.find((x) => x.tier === BORDER.tier && x.side === 
 // `word`: the scene's switch for all of this, a word of its own: ON (true in the scene's switches) the one fire across the border and the
 // comet's fire lit on the ramp; OFF, or a scene without the word, the handed-over state as before (the fill, the rim, the jet, this span's fire
 // from the flip), to the last number.
-const CARRY = { word: 'borderFlameCarried', span: 's05', ramp: 'rampOn', level: 0.45, reach: 1.5, last: 0.65, half: 0.5, frames: 3, up: 1.2, lag: 0.2, slip: 6 / 1e3 }
+// `fall`: the carried flame's level on this span's first frames, as shares of its level on sequence 4's last frame; its reach is held as on
+// that frame, so the kit seats it on his crown as there and it only shrinks. `struck`: on each frame the ramp has him, sparks are struck off
+// the ramp's face behind and under him: `behind` frames back along his way, the first and the last burst's size (shares of the kit's burst),
+// `quick` and `gone` as the kit's, `clear` balls round the place no spark is born in.
+const CARRY = { word: 'borderFlameCarried', span: 's05', ramp: 'rampOn', level: 0.45, reach: 1.5, last: 0.65, fall: [0.7, 0.45] as const, up: 1.2, lag: 0.2, slip: 6 / 1e3, dark: 4, rise: [0.35, 0.7] as const, lip: [0.45, 1.5, 0.3] as const, struck: { behind: 0.6, size: [0.3, 0.6] as const, quick: 3, gone: 4, clear: 0.1, id: 11 } }
 const handedOn = (): boolean => (switches as Record<string, unknown>)[CARRY.word] !== true
+// THE CLIMB SPENDS HIM, AND IT IS SEEN (rulings T125 d, e), a trial behind a word of its own (`word`; a scene without it, or with it off: the
+// frames as before). From the blow at HQ's door (the take's name) to the strike under the roof his fire is the kit's comet alone, at the level
+// of his pace in the take on that frame (his speed against the full one), so it is halved where the door halves him and beaten low where the
+// first glass floor does; no crown of flame is called (its tongues stand on his glass) and no jet at the door.
+// In the tower the kit's way he came is laid STRAIGHT DOWN under him (`lag` balls a step, `slip` more), so the fire leans against his way,
+// and its body is half a ball (his glass hides that) and `streak` frames of his pace long: a streak as long as he is fast. Before the tower
+// the crown is kept, at his pace's level (his tail lies toward the lens there and the kit thins it away).
+// EACH GLASS FLOOR IS A BLOW ON ITS OWN NAME (`floor` and its number, from `from` to the one before the roof's): a flare at his crown, where
+// his rim meets the floor, sparks out of it, and bright bits thrown DOWN past him at both sides and outward, none over his glass. The first is
+// the hardest (`hard`: flare, sparks, bits a side), the others equal and smaller (`drum`). `bit`: a bit's size and level, how far from his
+// middle the first is born and how far apart, its fall and its drift outward in balls a frame, the frames it lives. `flash`: the pay-out
+// kit's white flash of a step, by its shape's name: not drawn while this is on (one light at the blow, not two).
+const CLIMB = { word: 'climbSpends', floor: 'window.', from: 2, level: 2, light: 0.3, quick: 3, clear: 0.2, gone: 4, flares: [[0.5, 0.16, 3], [0.3, -0.14, 2], [0.38, 0, 1], [0.26, 0.1, 2]] as const, step: 0.05, less: 0.6, curve: 0.5, streak: 5, lag: 0.2, slip: 6 / 1e3, door: 1, rays: 0.4, begun: 0.5, id: 30, flash: '.flash.step' }
+const climbOn = (): boolean => (switches as Record<string, unknown>)[CLIMB.word] === true
 // The first of the kit's ids for this span's blows.
 const BLOW_ID = 50
 // THE RAMP'S THROW (rulings T60 E, T73 a): the frames his fire is let go behind him as a jet (out with the burst: see `gone`); how large the sparks at the ramp's lip are (a share of
@@ -74,12 +92,12 @@ const PIPE = { long: 16, piece: 0.7, flash: 2, light: 0.6, down: 4, out: 2, thre
 // lies from his crown up onto the roof), `sparks`, `quick`, none born within `clear` balls of the place, all gone in `gone` frames; `fore`: the
 // sparks are born so far before the front's face (behind the front they are hidden by the house).
 // 2. HE DROPS: the strike's flash stays on the roof, above him, and dies there.
-const TOP = { name: 'window.6', flash: 0.7, level: 2, light: 0.3, touch: 0.12, fore: 0.3, sparks: 0.45, quick: 3, clear: 0.2, gone: 4 }
+const TOP = { name: 'window.6', flash: 0.5, level: 2, light: 0.3, touch: -0.1, fore: 0.3, sparks: 0.4, quick: 3, clear: 0.2, gone: 4 }
 // 3. THE ROOF'S BURST, on the roof's own name: the largest and brightest thing of the top of HQ, ABOVE AND BEHIND HIM at the roof's back, and he
 // leaves it downward and to the front. `size`, `level`, `light`: the kit's flare there; `back`: how far up the table from the front's face it
 // lies, as a share of the house's depth, `over` balls over the roof's top; `sparks`, `quick`: the kit's largest burst of sparks out of it. The coins, the gold flash and the hole in
 // the front are the pay-out kit's, on the same frame.
-const BURST = { size: 4, level: 2, light: 3, back: 0.7, over: 0.3, sparks: 1, quick: 3 }
+const BURST = { size: 1.6, level: 2, light: 2, back: 0.7, over: 0.5, sparks: 1, quick: 3 }
 const HQ = table.models.find((x) => x.id === 'corporate.hq')!
 // The lens's eye on a frame in the table's own balls (z a middle's height), read back through the pose kit's glass: none of its figures is typed.
 const eyeAt = (a: Parameters<Draw>[0]): kit.Place | undefined => {
@@ -143,22 +161,36 @@ export const draw: Draw = (a, out) => {
   // With the one fire across the border (see CARRY) this span's own fire is not there before the ramp takes him and comes up over the ramp.
   const handed = handedOn()
   const throwAt = spanTake.frameOf(EV.throw), rampAt = has(CARRY.ramp) ? at(CARRY.ramp) : throwAt
-  const risen = handed || n >= throwAt ? 1 : n < rampAt ? 0 : (Math.floor(n + 1e-6) - rampAt + 1) / (throwAt - rampAt + 1)
-  const fire = level(FX.comet) * put * risen
+  // The comet's own fire is whole from the frame the ramp throws him; before it, over the ramp, sparks alone (below).
+  // The climb's trial (see CLIMB): from the door's blow to the strike his fire is as large as his pace.
+  const climb = climbOn() && n >= spanTake.frameOf(EV.blow) && n < strikeAt()
+  const tower = climb && n >= spanTake.frameOf(EV.window)
+  const streak = 0.5 + (b.speed / FULL) * (FULL / 60) * CLIMB.streak
+  const down = (back: number): kit.Place => ({ x: ball.x, y: ball.y, z: ball.z - Math.min(streak, CLIMB.lag * back) - CLIMB.slip * back })
+  // With the one fire across the border his own fire is not there on the ramp nor over the throw, while the lens looks along his way (the
+  // kit's fire stands over his crown in that view): sparks and their trail until then, and the fire comes up over `rise` once the lens is round.
+  const flown = Math.floor(n + 1e-6) - throwAt
+  const fire = climb ? Math.min(1, tower ? (b.speed / FULL) ** CLIMB.curve : b.speed / FULL) * put : level(FX.comet) * put * (handed ? 1 : flown < CARRY.dark ? 0 : CARRY.rise[flown - CARRY.dark] ?? 1)
   // Sequence 4's flame, carried on over this span's first frames and out.
   const over = has(CARRY.span) ? Math.floor(n + 1e-6) - at(CARRY.span) : -1
-  if (!handed && over >= 0 && over < CARRY.frames) {
-    const share = CARRY.last * Math.pow(CARRY.half, over + 1), reach = CARRY.reach * share
+  if (!handed && over >= 0 && over < CARRY.fall.length) {
+    const share = CARRY.last * CARRY.fall[over]!, reach = CARRY.reach * CARRY.last
     const t3 = spanTake.frameOf(HANDED.click), p0 = spanTake.ballAt(t3), p1 = spanTake.ballAt(t3 + 3)
     const fl = Math.hypot(p1.x - p0.x, p1.y - p0.y), wl = Math.hypot(CARRY.up, 1)
     const w = { x: (p1.x - p0.x) / fl / wl, y: (p1.y - p0.y) / fl / wl, z: CARRY.up / wl }
     const behind = (back: number): kit.Place => { const d = Math.min(reach, CARRY.lag * back) + CARRY.slip * back; return { x: ball.x + w.x * d, y: ball.y + w.y * d, z: ball.z + w.z * d } }
     kit.comet(out, { n, ball, was: behind, lit: since(n, LIT), level: CARRY.level * share, long: CARRY.reach / CARRY.level, near: [0, 0] })
   }
+  // THE RAMP STRIKES HIS FIRE: on each frame it has him, sparks leave its face behind and under him, each burst larger than the last, the older
+  // ones left behind him on his trail.
+  if (!handed) for (let f = rampAt; f <= throwAt; f++) {
+    const k = throwAt - rampAt > 1 ? Math.min(1, (f - rampAt) / (throwAt - rampAt - 1)) : 1, S = CARRY.struck
+    kit.sparks(out, { id: BLOW_ID + S.id + (f - rampAt), at: placeOf(spanTake.ballAt(f - S.behind)), age: n - f, quick: S.quick, size: S.size[0] + (S.size[1] - S.size[0]) * k, frames: S.gone, clear: S.clear })
+  }
   if (fire > 0) {
-    kit.comet(out, { n, ball, was, lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
+    kit.comet(out, { n, ball, was: tower ? down : was, ...(tower ? { long: streak / fire, near: [0, 0] as const } : {}), lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: climb ? n - spanTake.frameOf(EV.blow) + 1 : b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
     // The crown burns at his fire's own level (the kit writes his fire anew on this call: one level for both).
-    kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL), level: fire })
+    if (!tower) kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL), level: fire })
   }
   // WAY 1: in the pipe, from the frame his rim comes out from under the cap, the orange of his fire stands in his glass and falls with his spending.
   // The fire behind him stays down from the lid's blow (ruling T118 Q3: one event, no relighting): the kit's shortest body of fire is longer than
@@ -168,7 +200,7 @@ export const draw: Draw = (a, out) => {
   if (left > 0) kit.glow(out, { n, ball, level: SPENT.seen + (1 - SPENT.seen) * left })
   // The flip's jet runs out behind him, and his glass is held as sequence 4 hands it over, until the ramp throws him.
   if (handed && flip >= 0 && flip < HANDED.jet) kit.jet(out, { n, ball, was, age: flip, frames: HANDED.jet })
-  if (flip >= 0 && flip < BORDER.frames) {
+  if (handed && flip >= 0 && flip < BORDER.frames) {
     const deg = spanTake.trackAt(BORDER.track, n)
     if (flip < BORDER.ring) kit.flipperRing(out, { flipper: FLIPPER, deg, n, state: 'lit', k: 1 - flip / BORDER.ring })
     // The way the flipper lies from its pivot on this frame, and the place on its middle line nearest him, on its top.
@@ -184,7 +216,7 @@ export const draw: Draw = (a, out) => {
     kit.glow(out, { n, ball, level: HANDED.glow * held })
     kit.glassRing(out, { ball, k: HANDED.rim * held })
   }
-  if (level(FX.jetFlare) > 0) kit.jet(out, { n, ball, was, age: age(FX.jetFlare), frames: spanTake.frameOf(EV.torn) - spanTake.frameOf(EV.blow) })
+  if (level(FX.jetFlare) > 0 && !climbOn()) kit.jet(out, { n, ball, was, age: age(FX.jetFlare), frames: spanTake.frameOf(EV.torn) - spanTake.frameOf(EV.blow) })
   if (level(FX.doorWreck) > 0) pay.shards(out, { id: 1, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.torn))), way: wayOf(spanTake.frameOf(EV.torn)), age: age(FX.doorWreck), ball })
   const gold = list.find((c) => c.name === FX.goldFlood)
   if (gold?.at) pay.goldFlood(out, { from: { x: gold.at[0] - 1, y: gold.at[1], w: 2, h: 0.1, z: gold.at[2] }, k: gold.level })
@@ -192,8 +224,10 @@ export const draw: Draw = (a, out) => {
   // The pay-out is paid to him (ruling T47): the floors pay as he climbs, the roof's burst throws him out and he flies and rolls on its coins to the pipe.
   // His place on every frame of the climb is handed to the pay-out (ruling T85 b): the gold is open round him, each floor's white flash stands round
   // him, and no coin leaves from his column.
-  const climbs = n >= spanTake.frameOf(EV.window) && n < spanTake.frameOf(EV.roof)
+  // (He is still behind the front on the roof's own frame: his place is handed on it too, so the gold panes are open round him there.)
+  const climbs = n >= spanTake.frameOf(EV.window) && n < spanTake.frameOf(EV.roof) + 1
   pay.jackpotCoins(out, { n, ball, ...(climbs ? { column: ball } : {}) })
+  if (climbOn()) for (let i = out.length - 1; i >= 0; i--) if (out[i]!.id.includes(CLIMB.flash)) out.splice(i, 1)
   // His column of HQ's front breaks one floor ahead of him (ruling T95): its small shards are the pay-out kit's, by the take's names.
   pay.columnShards(out, { n, ball })
   pay.streamCoins(out, { n, ball, was: was(1) })
@@ -204,20 +238,31 @@ export const draw: Draw = (a, out) => {
   const blowAt = (name: string): kit.Place => { const p = spanTake.ballAt(spanTake.frameOf(name)); return { x: p.x, y: p.y, z: p.z } }
   // hqStrike, the scene's largest (rulings T66 e, T67 a): the pay-out's gold flash at the door, and the kit's flare as a halo BEHIND AND ROUND his
   // glass, nothing of it over him, its light on all that stands by.
-  pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball })
+  pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball, ...(climbOn() ? { size: CLIMB.rays } : {}) })
   // The flash lies over the whole frame on the name's own frame and dies on the three after, open round his glass (ruling T66 e).
-  pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball, fill: 0, life: 1, fade: 3 })
-  kit.blow(out, { id: BLOW_ID, at: blowAt(EV.blow), age: n - spanTake.frameOf(EV.blow), size: STRIKE.size, around: true, light: STRIKE.light })
+  // (With the climb's trial on the door's blow is a thing at the door's leaf and his rim: no flash over the whole frame, the halo's light `door`.)
+  if (!climbOn()) pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball, fill: 0, life: 1, fade: 3 })
+  kit.blow(out, { id: BLOW_ID, at: blowAt(EV.blow), age: n - spanTake.frameOf(EV.blow), size: STRIKE.size, around: true, light: climbOn() ? CLIMB.door : STRIKE.light })
   // The ramp's throw (rulings T73 a, T76 b): a flash at the ramp's lip, a thing there and no lift of the whole picture's light.
   // It stands round his glass as a halo and goes with him, nothing of it over him (he is at the lip on that frame: his arrow is read in it), and is
   // out with the sparks.
-  if (n - spanTake.frameOf(EV.throw) < THROW.gone) kit.blow(out, { id: BLOW_ID + 1, at: { x: b.x, y: b.y, z: b.z }, age: n - spanTake.frameOf(EV.throw), size: 1, level: THROW.flash, light: THROW.light, around: true })
+  if (handed && n - spanTake.frameOf(EV.throw) < THROW.gone) kit.blow(out, { id: BLOW_ID + 1, at: { x: b.x, y: b.y, z: b.z }, age: n - spanTake.frameOf(EV.throw), size: 1, level: THROW.flash, light: THROW.light, around: true })
   // The top of HQ (see TOP, BURST). The strike: a small flash on the roof's underside at his crown, sparks out of it; it stays there as he drops.
   // Each is laid before the house's front on the line of sight, so that the house does not hide it.
   const top = strikeAt(), crown = spanTake.ballAt(top), hit = n - top, eye = eyeAt(a), face = pay.hqPanes.at.y + TOP.fore
   const touch = before({ x: crown.x, y: crown.y, z: crown.z + 0.5 + TOP.touch }, eye, face)
   kit.blow(out, { id: BLOW_ID + 10, at: touch, age: hit, size: TOP.flash, level: TOP.level, light: TOP.light })
   kit.sparks(out, { id: BLOW_ID + 7, at: touch, age: hit, quick: TOP.quick, size: TOP.sparks, clear: TOP.clear, frames: TOP.gone })
+  // The glass floors he bores through (see CLIMB), each a blow on its own name.
+  if (climbOn()) for (let i = CLIMB.from; has(CLIMB.floor + i) && at(CLIMB.floor + i) < top; i++) {
+    const f = at(CLIMB.floor + i), t = Math.floor(n + 1e-6) - f, p = spanTake.ballAt(f), F = CLIMB.flares[(i - CLIMB.from) % CLIMB.flares.length]!
+    // Begun on the name's frame, largest on the frame after it (the take's crown is a fifth of a ball through the floor there), then gone.
+    const share = t === 0 ? CLIMB.begun : t === 1 ? 1 : 0
+    if (share > 0) for (let j = 0; j < F[2]; j++) {
+      const spot = before({ x: p.x + F[1] * j, y: p.y, z: p.z + 0.5 + TOP.touch + CLIMB.step * j }, eye, face)
+      kit.blow(out, { id: BLOW_ID + CLIMB.id + i * 4 + j, at: spot, age: 0, size: F[0] * share * CLIMB.less ** j, level: CLIMB.level * share, light: j === 0 ? CLIMB.light : 0 })
+    }
+  }
   // The roof's burst, above and behind him at the roof's back.
   const burst = n - spanTake.frameOf(EV.roof)
   const back = before({ x: crown.x, y: HQ.box[1] + HQ.box[3] * (1 - BURST.back), z: floorZ(HQ.tier) + (HQ.base ?? 0) + HQ.h + BURST.over }, eye, face)
@@ -265,7 +310,9 @@ export const draw: Draw = (a, out) => {
   // THE RAMP THROWS HIM (ruling T73 a): on the throw's frame and the three after his fire is let go behind him as a jet, sparks leave the ramp's lip
   // and a puff of dust its foot. The ramp's own snap is the parts builder's.
   const thrown = n - spanTake.frameOf(EV.throw)
-  kit.jet(out, { n, ball, was, age: thrown, frames: THROW.jet })
+  if (handed) kit.jet(out, { n, ball, was, age: thrown, frames: THROW.jet })
+  // With the one fire across the border the throw's cause is a small flash at the ramp's lip, a thing at the lip and not on his glass.
+  if (!handed) kit.blow(out, { id: BLOW_ID + CARRY.struck.id + 9, at: { x: THROWER.lip[0], y: THROWER.lip[1], z: THROWER.lip[2] }, age: thrown, size: CARRY.lip[0], level: CARRY.lip[1], light: CARRY.lip[2] })
   kit.sparks(out, { id: BLOW_ID + 4, at: { x: THROWER.lip[0], y: THROWER.lip[1] }, age: thrown, quick: THROW.quick, size: THROW.sparks, frames: THROW.gone })
   kit.dust(out, { id: BLOW_ID + 5, from: { x0: THROWER.foot[0], x1: THROWER.foot[0], y: THROWER.foot[1], z: THROWER.foot[2] - 0.5 }, age: thrown, level: THROW.puff, puff: true })
   // He comes down on the red carpet (winLand): a puff of dust where he lands, the cause of what the landing costs him.
