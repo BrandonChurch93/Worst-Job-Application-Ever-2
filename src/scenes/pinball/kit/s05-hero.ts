@@ -6,7 +6,7 @@ import { EV, between, smooth, type P3, type Take } from './s05-shape'
 // The acts of the pose kit this sequence calls, by the numbers of the pose brief: 6, point first along his heading; 1, his tip turned to a place the caller gives.
 export type Act = 'pointFirst' | 'want'
 export interface HeroAt {
-  // Whether he is drawn at all: inside HQ and its tube he is only a glow (shot 5.5).
+  // Whether he is drawn at all: while he climbs the tower inside HQ he is only a glow (shot 5.5, ruling T47); he is seen going in and seen thrown out of the roof.
   seen: boolean
   // From the cut to the white page on, today's own frames are played (ruling R3): no pose is called.
   today: boolean
@@ -27,7 +27,7 @@ export function hero(n: number, take: Take): HeroAt {
   const s = Math.hypot(b.vx, b.vy, b.vz) || 1
   const heading: P3 = [b.vx / s, b.vy / s, b.vz / s]
   const today = n >= take.frameOf(EV.cutPage)
-  const seen = n < take.frameOf(EV.doorsIn) || n >= take.frameOf(EV.cutRide)
+  const seen = n < take.frameOf(EV.window) || n >= take.frameOf(EV.roof)
   // Over the top of the arc his heading levels off and would let his tip drift; there his tip is held on the door. It comes on over the first frames of the shot and is given back to his heading as the dive brings the two together.
   const on = smooth(between(n, take.frameOf(EV.cutSide), take.frameOf(EV.top)))
   const off = smooth(between(n, take.frameOf(EV.corporate), take.frameOf(EV.cutLow)))

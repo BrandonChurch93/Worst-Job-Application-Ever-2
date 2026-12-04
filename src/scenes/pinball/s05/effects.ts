@@ -30,7 +30,7 @@ export const draw: Draw = (a, out) => {
   // The lamps and the dark are the light kit's (the table cell's one call); this cell draws only what burns and breaks.
   const fire = level(FX.comet)
   if (fire > 0) {
-    kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(EV.smash) : 0, level: fire })
+    kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.smash) : 0, level: fire })
     kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL) })
   }
   if (level(FX.glassBurst) > 0) pay.shards(out, { id: 0, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.smash))), way: wayOf(spanTake.frameOf(EV.smash)), age: age(FX.glassBurst), ball })
@@ -39,8 +39,14 @@ export const draw: Draw = (a, out) => {
   const gold = list.find((c) => c.name === FX.goldFlood)
   if (gold?.at) pay.goldFlood(out, { from: { x: gold.at[0] - 1, y: gold.at[1], w: 2, h: 0.1, z: gold.at[2] }, k: gold.level })
   if (level(FX.glow) > 0) kit.glassRing(out, { ball, k: level(FX.glow) })
-  pay.jackpotCoins(out, { n })
-  pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true })
+  // The pay-out is paid to him (ruling T47): the floors pay as he climbs, the roof's burst throws him out and he flies and rolls on its coins to the pipe.
+  const seenBall = level(FX.glow) > 0 ? undefined : ball
+  pay.jackpotCoins(out, seenBall ? { n, ball: seenBall } : { n })
+  pay.streamCoins(out, { n, ball, was: was(1) })
+  // The blows of the span, each in the picture on two frames running (ruling T48, point 6): the revolving door, and the pipe's cap.
+  pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball })
+  kit.blow(out, { id: 50, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow) })
+  kit.blow(out, { id: 51, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.cap))), age: n - spanTake.frameOf(EV.cap) })
   pay.shards(out, { id: 2, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.doorsIn))), way: wayOf(spanTake.frameOf(EV.doorsIn)), age: n - spanTake.frameOf(EV.doorsIn), ball })
   pay.coins(out, { id: 20, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.torn))), age: n - spanTake.frameOf(EV.torn), count: 14, ball })
   if (level(FX.works) > 0) for (const id of [0, 1, 2]) kit.fireworks(out, { id, at: { x: 6 + id * 4, y: spanTake.ballAt(spanTake.frameOf(EV.blow)).y + id }, age: age(FX.works) - id * 8, colour: id })

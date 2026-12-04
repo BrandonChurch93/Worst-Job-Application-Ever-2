@@ -72,10 +72,22 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     expect(hero(take.frameOf(EV.cutSide) - 1, take).want).toBe(0)
   })
 
-  it('does not draw him inside HQ, and draws him again in the tube', () => {
-    expect(hero(take.frameOf(EV.doorsIn) - 1, take).seen).toBe(true)
-    expect(hero(take.frameOf(EV.doorsIn), take).seen).toBe(false)
+  it('draws him going in, not while he climbs the tower, and again from the roof to the pipe', () => {
+    expect(hero(take.frameOf(EV.window) - 1, take).seen).toBe(true)
+    expect(hero(take.frameOf(EV.window), take).seen).toBe(false)
+    expect(hero(take.frameOf(EV.roof) - 1, take).seen).toBe(false)
+    expect(hero(take.frameOf(EV.roof), take).seen).toBe(true)
     expect(hero(take.frameOf(EV.cutRide), take).seen).toBe(true)
+  })
+
+  it('never cuts him from one place to another: from the blow to the pipe no step is longer than a fall allows, and he never stands', () => {
+    for (let n = take.frameOf(EV.blow) + 1; n < take.frameOf(EV.cutPage); n++) {
+      const a = take.ballAt(n - 1)
+      const b = take.ballAt(n)
+      const step = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
+      expect(step).toBeLessThan(0.8)
+      expect(step).toBeGreaterThan(0.3)
+    }
   })
 
   it('switches each of the three breakings of its span off alone, with the rest as it was', () => {
