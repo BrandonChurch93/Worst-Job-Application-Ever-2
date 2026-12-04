@@ -9,7 +9,7 @@
 import type { CameraPose } from '../../../../stage/types'
 import { APRON_Y, FLIP, MID, SPIRAL, TIER_Y, floorZ, table } from '../../../../table/layout'
 import { NAMES, take as standing, type Take } from './take'
-import { add, aim, eased, mix, mix3, mixView, mul, poseOf, seen, share, sub, unit, type V3, type View } from './math'
+import { add, aim, eased, mix, mix3, mixView, mul, poseOf, seen, share, smooth, sub, unit, type V3, type View } from './math'
 import { DOORS } from '../../../../table/draw'
 
 const Y0 = TIER_Y[0]!
@@ -135,8 +135,8 @@ export const darkFlipper = (take: Take, n: number): View => {
 }
 
 // VIEW 15, OVER HIS SHOULDER DOWN THE DOOR'S LINE, THEN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31, T43, T63 b, d, e; T62 C2: it holds to the
-// border of sequence 5). The lens stands FAR behind him in the crook of the raised flipper, beyond the table's foot, a little to the table's LEFT of the
-// line from HQ's door through him (from its right the Street's coil stands on the line of sight to the door: reckoned) and low over it, and looks up the whole dark table through a LONG glass: he about a quarter of the frame's height, right
+// border of sequence 5). The lens stands FAR behind him in the crook of the raised flipper, beyond the table's foot, a little to the table's right of the
+// line from HQ's door through him (from its LEFT a round post of the table stands across him: SEEN on drawn frames) and low over it, and looks up the whole dark table through a LONG glass: he about a quarter of the frame's height, left
 // of the middle and low; the flipper under him, seen holding him; and HQ's lit door, 26 balls beyond him, drawn near by the long glass: whole, clear
 // of the top edge, on the line of his point and about half his width (the old near lens, 3 balls behind him with a wide glass, made it a dash a quarter
 // of his width at the top edge: SEEN by pin_s04 and planner A; a door as wide as he would need a lens 29 balls behind him). THE LENS IS NEVER AT REST
@@ -144,15 +144,15 @@ export const darkFlipper = (take: Take, n: number): View => {
 // travels up the table after him by `go` of his way and keeps its look on him, so with the long glass he is never under an eighth of the height.
 export const SHOULDER = {
   // the lens's place from him on the click: degrees round to the table's right of the line from HQ's door through him (less than 0 is to its left), degrees up, balls off, the glass
-  round: -12, up: 20, far: 8, fov: 27.5,
+  round: 12, up: 20, far: 8, fov: 27.5,
   // the creep: how much further off it stands on the cut and on the frame the door lights, as a share of `far`
   cut: 0.16, lit: 0.12,
   // his place in the frame while he is held
-  sx: 0.56, sy: 0.82,
+  sx: 0.45, sy: 0.82,
   // after the click the flipper's answer and he stay in the picture as it stands this many frames (T48 point 6: a blow is seen two frames running)
   hold: 2,
   // then the lens goes with him: by this share of his way, taken up over this many frames; and his place in the frame goes to this
-  go: 0.8, over: 6, sxGone: 0.56, syGone: 0.74
+  go: 0.8, over: 6, sxGone: 0.45, syGone: 0.74
 }
 const doorLitAt = (take: Take): number => Math.min(at(take, 'click3'), Math.max(at(take, 'shoulder'), take.frameOf('doorLit')))
 export const shoulder = (take: Take, n: number): View => {
@@ -228,18 +228,22 @@ export const HQ = {
 export const WIN = {
   // at: s05 (the first four are read from the view over his shoulder), rampThrow, three frames after it, arcTop, the blow, the first window, the roof, the landing, the last frame before the pipe
   // degrees round (180 is straight down the table from him; less is to the table's right)
-  round: [0, 158, 158, 146, 148, 156, 162, 174, 178],
-  // degrees up from him
-  up: [0, 22, 14, 6, 18, 12, 4, 40, 58],
+  round: [0, 170, 170, 146, 148, 156, 162, 174, 178],
+  // degrees up from him (under 0: the lens is lower than he. To the ramp and three frames on it stays LOW, under the Street's highway wire, which crosses the
+  // whole Street 2 to 4 balls over its floor on trestles, and goes through the gap between two trestles that he goes through: from over the wire the wire lay
+  // across him on 5 frames, and from further right a trestle's legs on 3, SEEN drawn)
+  up: [0, 2, -11, 0, 18, 12, 4, 40, 58],
   // balls off
-  far: [0, 7.6, 8.2, 6.2, 4.7, 4.1, 5.2, 7.0, 6.4],
+  far: [0, 7, 8, 6.2, 4.7, 4.1, 5.2, 7.0, 6.4],
   // the glass
-  fov: [0, 50, 46, 50, 40, 40, 46, 48, 46],
+  fov: [0, 38, 40, 50, 40, 40, 46, 48, 46],
   // his place in the frame, across and down
   sx: [0, 0.5, 0.48, 0.46, 0.48, 0.5, 0.5, 0.5, 0.5],
-  sy: [0, 0.57, 0.3, 0.25, 0.54, 0.56, 0.52, 0.3, 0.42],
+  sy: [0, 0.57, 0.26, 0.25, 0.54, 0.56, 0.52, 0.3, 0.42],
   // the ramp stands whole so many frames after the throw; his place is evened over so many frames either side
-  after: 3, even: 2
+  after: 3, even: 2,
+  // the frames over which the ride grows out of the view over his shoulder (measured: a snap onto him on the border moved the lens 91 pixels in one frame, 2 before and 37 after)
+  join: 8
 }
 export const roofAt = (take: Take): number => named(take, LATE_NAMES.roof, at(take, 'jackpot'), at(take, 'tube') - 1, 0.6)
 export const winRide = (take: Take, n: number): View => {
@@ -257,7 +261,9 @@ export const winRide = (take: Take, n: number): View => {
   const c = evenedIn(take, n, W.even, a, end)
   const fov = k('fov')
   const eye = off(c, k('round'), k('up'), k('far'))
-  return { eye, at: aim(eye, c, k('sx'), k('sy'), fov), fov, sharp: ball(take, Math.min(end, Math.max(a, n))), open: 0 }
+  const ride: View = { eye, at: aim(eye, c, k('sx'), k('sy'), fov), fov, sharp: ball(take, Math.min(end, Math.max(a, n))), open: 0 }
+  // no cut and no lurch on the border: over the first `join` frames the ride grows out of the view over his shoulder, which goes on after him
+  return n < a + W.join ? mixView(shoulder(take, n), ride, smooth((n - a + 1) / (W.join + 1))) : ride
 }
 
 // VIEW 20, in the outlet pipe (shot 5.6; rulings T24 and T27, the border's measures of 2:38 AM): the lens rides OVER him and a little ahead of him,
