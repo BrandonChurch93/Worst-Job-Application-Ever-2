@@ -47,6 +47,8 @@ export interface BeamsState {
   // His beam as a hot core in its own light (THE SHEATH): the half width of the light in px, how strong, where its ripples are (radians), and
   // the half width of the core in px. While it is given the old tube of his beam is not drawn. Left out: the old tube alone.
   sheath?: Sheath | null
+  // How strong the layer's lamps are on this frame, as a share of their own power (a near lens needs less). Left out: whole.
+  lamps?: number
   // The light between his hands before he fires.
   spark: Spark | null
   // The smoke that rises from his palms when the beam has gone out. Left out: none.
@@ -71,12 +73,12 @@ const BLUE: [number, number, number] = [0.3, 0.55, 1]
 const ray = (r: Ray | null): number[] => (r ? [1, r.x, r.y, r.z, r.toX, r.toY, r.power, r.open, r.toZ ?? r.z] : [0, 0, 0, 0, 0, 0, 0, 0, 0])
 const ball = (b: Ball | null): number[] => (b ? [1, b.x, b.y, b.z, b.r, b.alpha] : [0, 0, 0, 0, 0, 0])
 const RAY = 9, BALL = 6
-const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = DOME + BALL, SPARK = WHITE_AT + BALL, SMOKE = SPARK + 6, SPARKS = SMOKE + 6, HID = SPARKS + 7, TALL = HID + 1, SHEATH = TALL + 1, LENGTH = SHEATH + 5
+const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = DOME + BALL, SPARK = WHITE_AT + BALL, SMOKE = SPARK + 6, SPARKS = SMOKE + 6, HID = SPARKS + 7, TALL = HID + 1, SHEATH = TALL + 1, LAMPS = SHEATH + 5, LENGTH = LAMPS + 1
 
 /** The one shape of the beams layer for a frame: an anchor that carries the state as numbers. A cell pushes it on the draw list. */
 export function shapeOf(state: BeamsState): Shape {
   const s = state.spark, k = state.smoke, f = state.sparks
-  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0])]
+  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1]
   return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
 }
 
@@ -137,7 +139,7 @@ function bareOf(tube: Tube): Bare {
 }
 
 // The soft rounds: how many radii of its body each is wide, how strong at its middle, and how fast it falls off (PICKED, first pass).
-const GLOW = { ball: [1.9, 2.1, 3.6], white: [1.7, 4, 2], spark: [2.6, 2, 3.4], core: [0.8, 2, 2], dome: [1, 1, 1.3] } as const
+const GLOW = { ball: [1.9, 2.1, 3.6], white: [1.7, 4, 2], spark: [2.6, 2, 2.8], core: [0.5, 2.2, 2], dome: [1, 1, 1.3] } as const
 // The smoke: how many lumps go round, the life of one in seconds, its grey, which way it drifts on the page (the lens of the last frames looks
 // straight down, so a rise over the floor is not seen: the old film let its smoke drift up the page too), how far from the fist it is born and how
 // far it drifts, px, its radius from birth to its end, px, and where in its round the first lump is when the beam goes out (PICKED by measure
@@ -149,11 +151,15 @@ const WISP = { puffs: 4, life: 1.8, grey: 0.6, thick: 0.62, fall: 1.7, way: [-0.
 // floor, px a second, the fall, px a second a second, and its radius, px (PICKED).
 const FLECK = { most: 16, life: 0.5, speed: [200, 560], up: [150, 430], fall: 1100, r: 6 } as const
 const HOT: [number, number, number] = [1, 0.62, 0.22]
-const LAMP = { out: 110, low: 24, most: 1.2 } as const
+const LAMP = { out: 110, low: 24, most: 1.2, wide: 40 } as const
 // THE LIGHT BEHIND HIS HANDS (the picture critic's word of 4:46 AM MT, December 4, on bar 45: the white lay ON him, his face flat white, cracks and
 // rim lost; asked: the light behind and between the hands, his cracks kept). The wide glow of the gathering is drawn BEHIND px further from the lens
 // than the ball stands, so his body hides it and stands before it; only the small hot core (GLOW.core) is drawn where the ball is, between his hands (PICKED).
 const BEHIND = 60
+// SEEN ROUND HIS FISTS (the picture critic's word of 5:35 AM MT, December 4: the face is kept but the ball is not seen, his fists hide it): the
+// small hot core is drawn FRONT px nearer the lens than the ball stands, so it lies over his fists and not behind them; it is small (GLOW.core)
+// so it does not reach his face. The lamp of the gathering is sized by no more than LAMP.wide of the ball's radius (PICKED).
+const FRONT = 30
 const hash01 = (a: number, b: number): number => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x) }
 // `depth`: whether what stands before it hides it. The ball's and the hand light's do (no light through a slab in front); the white's does not: it is
 // the flash that eats the picture.
@@ -384,13 +390,14 @@ export const parts: Record<string, PartMaker> = {
       ;(made.glows[1]!.material as THREE.ShaderMaterial).uniforms.uTall!.value = v[TALL]! || 1
       poseSheath(made.sheath, v)
       poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD, BEHIND)
-      poseGlow(made.glows[4]!, v, SPARK, GLOW.core, COLD)
+      poseGlow(made.glows[4]!, v, SPARK, GLOW.core, COLD, -FRONT)
       // The lumps are the smoke's when there is smoke; else they are the sparks of the strike.
       if (!poseSmoke(made.puffs, v, SMOKE)) poseSparks(made.puffs, v, SPARKS)
       // The light of the layer: the beams and the ball are the light of the finish. Five lamps at most. A beam drawn narrow (low power) lights
       // no less than six tenths of a whole one.
-      if (v[MID] && v[MID + 5]! > 0.004) ctx.light({ x: v[MID + 1]!, y: v[MID + 2]!, z: v[MID + 3]! + 6, colour: WHITE, power: 3 * Math.min(1, v[MID + 5]!), reach: 1100, shadow: true })
-      if (v[HIS]) ctx.light({ x: v[HIS + 1]! + (v[HIS + 4]! - v[HIS + 1]!) * 0.12, y: v[HIS + 2]! + (v[HIS + 5]! - v[HIS + 2]!) * 0.12, z: v[HIS + 3]! + (v[HIS + 8]! - v[HIS + 3]!) * 0.12 + 6, colour: COLD, power: 1.1 * Math.max(0.6, v[HIS + 6]!), reach: 620 })
+      const dim = v[LAMPS] ?? 1
+      if (v[MID] && v[MID + 5]! > 0.004) ctx.light({ x: v[MID + 1]!, y: v[MID + 2]!, z: v[MID + 3]! + 6, colour: WHITE, power: 3 * dim * Math.min(1, v[MID + 5]!), reach: 1100, shadow: true })
+      if (v[HIS]) ctx.light({ x: v[HIS + 1]! + (v[HIS + 4]! - v[HIS + 1]!) * 0.12, y: v[HIS + 2]! + (v[HIS + 5]! - v[HIS + 2]!) * 0.12, z: v[HIS + 3]! + (v[HIS + 8]! - v[HIS + 3]!) * 0.12 + 6, colour: COLD, power: 1.1 * dim * Math.max(0.6, v[HIS + 6]!), reach: 620 })
       // Alone (the machine's beam swallowed), his beam lights what it strikes: a lamp a little before its end, over the floor it runs along.
       if (v[HIS] && !v[ITS]) {
         const dx = v[HIS + 4]! - v[HIS + 1]!, dy = v[HIS + 5]! - v[HIS + 2]!, dz = v[HIS + 8]! - v[HIS + 3]!
@@ -399,12 +406,12 @@ export const parts: Record<string, PartMaker> = {
         // A long beam (bars 52 and 53) also lights what it passes: a lamp at its middle, low over the floor it runs along.
         if (Math.hypot(dx, dy, dz) > 600) ctx.light({ x: v[HIS + 1]! + dx * 0.5, y: v[HIS + 2]! + dy * 0.5, z: v[HIS + 3]! + dz * 0.5 + 20, colour: COLD, power: 2, reach: 800 })
       }
-      if (v[ITS]) ctx.light({ x: v[ITS + 1]! + (v[ITS + 4]! - v[ITS + 1]!) * 0.12, y: v[ITS + 2]! + (v[ITS + 5]! - v[ITS + 2]!) * 0.12, z: v[ITS + 3]! + (v[ITS + 8]! - v[ITS + 3]!) * 0.12 + 6, colour: WHITE, power: 1.1 * Math.max(0.6, v[ITS + 6]!), reach: 620 })
-      if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 4.5 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
+      if (v[ITS]) ctx.light({ x: v[ITS + 1]! + (v[ITS + 4]! - v[ITS + 1]!) * 0.12, y: v[ITS + 2]! + (v[ITS + 5]! - v[ITS + 2]!) * 0.12, z: v[ITS + 3]! + (v[ITS + 8]! - v[ITS + 3]!) * 0.12 + 6, colour: WHITE, power: 1.1 * dim * Math.max(0.6, v[ITS + 6]!), reach: 620 })
+      if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 3 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
       // The light between his hands lights the floor the more the wider it has grown, and him only a little (the director's word of 4:39 AM MT,
       // December 4: his face keeps its marks). So its lamp does not stand between his hands, a hand's breadth from his face: it stands LAMP.out
       // px before them, toward the machine at the right, low over the floor, and is no stronger than LAMP.most (PICKED).
-      if (v[SPARK] && !v[HIS]) ctx.light({ x: v[SPARK + 1]! + LAMP.out, y: v[SPARK + 2]!, z: Math.max(LAMP.low, v[SPARK + 3]! * 0.3), colour: COLD, power: Math.min(LAMP.most, 0.03 * v[SPARK + 4]! * v[SPARK + 5]!), reach: 240 + 9 * v[SPARK + 4]! })
+      if (v[SPARK] && !v[HIS]) ctx.light({ x: v[SPARK + 1]! + LAMP.out, y: v[SPARK + 2]!, z: Math.max(LAMP.low, v[SPARK + 3]! * 0.3), colour: COLD, power: Math.min(LAMP.most, 0.03 * Math.min(LAMP.wide, v[SPARK + 4]!) * v[SPARK + 5]!), reach: 240 + 9 * Math.min(LAMP.wide, v[SPARK + 4]!) })
     },
     drop(o: THREE.Object3D): void {
       const made = o.userData.made as Made | undefined

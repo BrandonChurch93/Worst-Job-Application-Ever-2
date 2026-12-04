@@ -61,7 +61,8 @@ const NARROW = { share: 0.065, least: 12, most: 31, ball: 1.6 }
 const NEAR_HIM = 0.2, NEAR_IT = 0.86
 // His beam from 52.1 on: how far open the tube is, and the radius of the round at its end, px (PICKED).
 const HEAD = { open: 0.55, r: 22 }
-// THE WHITE OF 51.3 (the director's order of 4:02 AM MT, December 4, and the lead's order 688 of 4:29): on no frame of bar 51 is the picture
+// THE WHITE OF 51.3 AS IT STOOD IN PASSES 4 AND 5 (kept for the record; only `swell` is still read; the flash itself is FLASH, below).
+// (The director's order of 4:02 AM MT, December 4, and the lead's order 688 of 4:29): on no frame of bar 51 is the picture
 // wholly white; he, his beam and the machine's front are seen on every frame; the word on the button's cap is read on every frame and the cap
 // keeps its orange. The white is the ball: it swells as it nears the bores, bursts on the hit and runs down the beam into the machine.
 // `swell`: how many times its own size the ball is when it reaches the bores. `r`: the burst's radius on the hit, px. `back`: how far before the
@@ -69,6 +70,15 @@ const HEAD = { open: 0.55, r: 22 }
 // 12336), and a soft round is seen out to 1.3 of its radius: 1.3 * r is no more than back + 60 (PICKED from that). `tall`: the burst is this
 // many times as tall as it is wide in the lens: over and under the hit there is no word to hide.
 const BURST = { swell: 1.8, r: 100, back: 70, tall: 1.6 }
+// THE FLASH OF 51.3, as it now stands (the director's polish order 9 of 6:30 AM MT, December 4, point 1: under the near lens of pass 5 the
+// burst was one white picture that covered the machine, so the blow that wins landed unseen). The hit is SEEN: the flash sits at the point of
+// impact, the mouth of the bores, `back` px before them toward him and so off the word on the cap behind them; it stands for three pictures,
+// the hit's own frame and the two after, `r` px in radius and `alpha` strong on each, small on the first and the last so the machine reads in
+// both. Nothing white stands before the hit: the ball swells into the bores (BURST.swell) and the flash is what it does there (PICKED).
+// The dome of 46.1 under the near lens of pass 5 lay over the whole picture (the camera's word, by the director at 6:12 AM MT, December 4: 46.1
+// and six frames after are washed white): it is half as strong as it was (0.4), PICKED.
+const DOME_K = 0.2
+const FLASH = { back: 20, r: [42, 62, 40], alpha: [0.45, 1, 0.4] } as const
 // HIS BEAM IN BARS 52 AND 53 (the kit's sheath, a body of the finish helper's own in place of the old tube): the half width of its light and of
 // its white-hot core in px, how strong the light is; on each of the breaks (the wreck's beats 52.1, 52.4, 53.1, 53.2, 53.3) it flares: wider by
 // `wider`, stronger by `stronger`, gone again in `frames` frames; its ripples run `run` radians a frame down the beam (PICKED).
@@ -117,8 +127,11 @@ function swingAt(n: number): number {
 // larger, it jolts `kick` of the way toward him, and his beam is `wide` times wider and brighter. The old tube cannot be thick where it is
 // short (it draws as a round: the three white rounds of bar 47), so through bar 46 his beam is the kit's own band, as in bars 52 and 53: its
 // white core is `core` px in half width on 46.1 and by `settle` (first and last), its light `light` cores wide, `k` strong. `root`: the light at his hands, the gathered light of bar 45 carried on: its radius in px
-// and how much larger on a hit; it is gone by 47.1, where the close lens begins (PICKED).
-const FIRE = { hits: ['46.1', '46.1+', '46.3+', '46.4', '46.4+'], up: 2, down: 16, more: 0.7, kick: 0.05, wide: 0.5, settle: '46.3', core: [34, 20], light: 3.4, k: 0.7, root: { r: 34, more: 0.5 } } as const
+// and how much larger on a hit; it is gone by 47.1. `lamps`: the share of their power the layer's lamps have through the bar.
+// SIZED FOR THE NEAR LENS (the director's polish order 9 of 6:30 AM MT, December 4, point 3: under the camera's near picture of 46.1, which shows
+// about 170 px of the page from top to bottom, the beam of order 8 was a white bloom over the right half and he was grey beside it): the core
+// is now 28 px across on 46.1, a sixth of that picture's height, and the lamps are held down so the ground and he keep their own colour (PICKED).
+const FIRE = { hits: ['46.1', '46.1+', '46.3+', '46.4', '46.4+'], up: 2, down: 16, more: 0.5, kick: 0.05, wide: 0.35, settle: '46.3', core: [14, 14], light: 2.2, k: 0.4, root: { r: 10, more: 0.3 }, lamps: 0.3 } as const
 function fireAt(n: number): number {
   let most = 0
   for (const hit of FIRE.hits) {
@@ -130,10 +143,11 @@ function fireAt(n: number): number {
 }
 // THE CAP RIDES THE BEAM'S HEAD, bars 52 and 53 (the same order, point 3: the beam ends ON something on every frame, never in empty sky).
 // While the hull stands the beam ends in it, behind the bores. As the hull comes apart, 52.1 to 52.4, its end and its round head rise to the
-// button's cap, which sits over the machine's middle (`z` px over the floor, the boss helper's HULL.button.z, STATED) and whose near edge lies
-// `near` px before that middle (MEASURED on a still of film frame 12336); from then on the beam ends on the cap wherever the machine's cell
-// carries it. `r`: the head's radius there, px (PICKED).
-const CAP = { near: 20, z: 75, r: 30, from: '52.1', by: '52.3' } as const
+// button's cap. Its middle lies on the machine's stand (x, y) and 62 to 68 px over the floor through bars 52 and 53 (MEASURED by the boss
+// helper on his head a2b084ca, twenty frames, his word of 5:36 AM MT, December 4). The head of the beam lies UNDER the word, not over it (the
+// director's word of 5:36): on the cap's near wall, `near` px before its middle toward him (MEASURED on a still of film frame 12336) and `z`
+// px over the floor, under its top face where the word is. `r`: the head's radius there, px, small so its glow stays off the word (PICKED).
+const CAP = { near: 62, z: 50, r: 20, from: '52.1', by: '52.3' } as const
 function shareAt(n: number): number {
   let share = TABLE[0]!.share
   for (const row of TABLE) {
@@ -221,18 +235,13 @@ export const draw: Draw = (at: At, out): void => {
   const spark = rooted > 0 ? { ...palms, r: FIRE.root.r * (1 + FIRE.root.more * fire), k: rooted } : null
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.
   const d = ramp(n, '46.1', '46.3')
-  const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: 0.4 * (1 - d) } : null
-  // THE WHITE OF 51.3: the ball's own burst. It grows out of the swelling ball over the last eighth before the hit, slowly and then all at once,
-  // is at its widest on the hit itself, where it stands BURST.back before the bores, and over the next eighth it draws in while it runs down his
-  // beam, through the bores and into the hull, which hides it once it is past the bores (`whiteHid`). The beam's head then stands where it went in.
-  const up = ramp(n, '51.2+', '51.3') ** 3
-  const down = ramp(n, '51.3', '51.3+')
-  const burst = up * (1 - down) ** 1.5
-  const before = Math.max(0, 1 - BURST.back / room)
-  const stop: Spot = { x: mix(palms.x, bores.x, before), y: mix(palms.y, bores.y, before), z: mix(palms.z, bores.z, before) }
-  const from = struggle ? (share > before ? stop : mid) : { x: mix(stop.x, end.x, down), y: mix(stop.y, end.y, down), z: mix(stop.z, end.z, down) }
-  const white: Ball | null = burst > 0 ? { ...from, r: mix(size * swell, BURST.r, burst), alpha: mix(0.5, 1, burst) } : null
-  const inside = !struggle && down * Math.hypot(end.x - stop.x, end.y - stop.y) > Math.hypot(bores.x - stop.x, bores.y - stop.y)
+  const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: DOME_K * (1 - d) } : null
+  // THE FLASH OF 51.3 (FLASH, above): three pictures at the mouth of the bores, the hit's own frame and the two after; never hidden by the hull.
+  // The acted frame is not always a whole number (the contract's word): the picture of the flash is the whole frame it lies in.
+  const lit = Math.floor(n - frameOf('51.3') + 1e-6)
+  const flash = lit >= 0 && lit < FLASH.r.length ? lit : -1
+  const near = Math.max(0, 1 - FLASH.back / room)
+  const white: Ball | null = flash >= 0 ? { x: mix(palms.x, bores.x, near), y: mix(palms.y, bores.y, near), z: mix(palms.z, bores.z, near), r: FLASH.r[flash]!, alpha: FLASH.alpha[flash]! } : null
   // From 52.1, the lens's first picture of the machine's death, his beam is the hot core in its own light, and it flares on each break.
   let flare = 0
   for (const name of SHEATH.breaks) { const t = n - exact(name); if (t >= 0) flare += Math.max(0, 1 - t / SHEATH.frames) ** 2 }
@@ -244,5 +253,5 @@ export const draw: Draw = (at: At, out): void => {
   // the machine, and hot sparks are thrown back from where it strikes, toward him.
   const sparks = struggle ? null : { ...head, back: Math.atan2(palms.y - bores.y, palms.x - bores.x), age: since(n, '51.3') / GRID.fps, k: ramp(n, '51.3+', '52.1') }
 
-  out.push(shapeOf({ his, its, ball, dome, white, whiteHid: inside, whiteTall: mix(1, BURST.tall, burst), sheath, spark, sparks }))
+  out.push(shapeOf({ his, its, ball, dome, white, sheath, spark, sparks, lamps: n < frameOf('47.1') ? FIRE.lamps : 1 }))
 }
