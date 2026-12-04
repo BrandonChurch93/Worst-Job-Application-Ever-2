@@ -1,4 +1,4 @@
-// PINBALL SCENE, THE GRIND (sequence 2, pin_s02): the cues. Every sound of the span by its name on the sound helper's lists (list 6 the latest), on the event of the
+// PINBALL SCENE, THE GRIND (sequence 2, pin_s02): the cues. Every sound of the span by its name on the sound helper's lists (list 7 the latest), on the event of the
 // take it hangs on. I make no sound. A bed has `to`, the event it ends on; a cup's kicker has `cup` (1, 2 or 3: each cup has its own kicker).
 // A cue whose event the take does not have yet is kept back until it has: the list below is whole, the list given out is what the take can place.
 import { has } from '../clock'
