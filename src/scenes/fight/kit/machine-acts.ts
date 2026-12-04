@@ -108,6 +108,7 @@ export interface Stance {
   shed?: { since: number; to: Spot }
   calm?: number
   blast?: { x: number; y: number }
+  torn?: { by: Spot; spin: number }
 }
 
 const TIME = 60
@@ -438,6 +439,19 @@ const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
   const room = m.group.parent
   return room ? new THREE.Matrix4().copy(room.matrixWorld).invert().multiply(o.matrixWorld) : o.matrixWorld.clone()
 }
+// The cannon in his hands and thrown: the whole carriage is carried off its seat by so many pixels of the room and turned about the page's upright.
+const UPRIGHT = new THREE.Vector3(0, 1, 0)
+const seats = new WeakMap<THREE.Object3D, THREE.Quaternion>()
+const seated = (m: Machine): void => { const c = carriageOf(m), q = c ? seats.get(c) : undefined; if (c && q) { c.quaternion.copy(q); seats.delete(c) } }
+const tear = (m: Machine, t: { by: Spot; spin: number }): void => {
+  const c = carriageOf(m)
+  if (!c || !c.parent) return
+  seats.set(c, c.quaternion.clone())
+  c.visible = true
+  inRoom(m, c).decompose(AT, TURN, SIZE)
+  const to = new THREE.Matrix4().compose(AT.add(new THREE.Vector3(t.by.x, -t.by.y, t.by.z)), new THREE.Quaternion().setFromAxisAngle(UPRIGHT, t.spin).multiply(TURN), SIZE)
+  to.premultiply(inRoom(m, c.parent).invert()).decompose(c.position, c.quaternion, c.scale)
+}
 // The share of the calm legs on a frame of a borrowed move: 1 at its first and last frame, 0 from `over` frames inside it.
 export const calmShare = (old: number | null, from: number, to: number, over: number): number => (old === null ? 0 : clamp(Math.max(1 - (old - from) / over, 1 - (to - old) / over)))
 
@@ -470,6 +484,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
   const things = m.look.object.children
   for (const o of things) if (o.userData.fightHid === true) { o.visible = true; o.userData.fightHid = false }
   for (const k of poolsOf(m)) { k.o.position.copy(k.p); k.o.quaternion.copy(k.q); k.o.scale.copy(k.s) }
+  seated(m)
   const lent = old !== OLD.calm
   try {
     const legs = lent && s.calm !== undefined && s.calm > 0 ? legsOf(m) : null
@@ -514,6 +529,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     }
     m.states.set({ ...CALM, bare: bareAt(n), ...s.states }, lamp)
     if (n >= at('33.1')) m.states.turret.shut()
+    else if (s.torn) tear(m, s.torn)
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
     else level(m)
