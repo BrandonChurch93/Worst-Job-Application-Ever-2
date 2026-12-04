@@ -17,7 +17,7 @@ const LINTEL = { x0: 4.4, x1: 5.7, y: 3.7, up: 1.5 }
 const JAMB = { x: 4.45, up: 0.5 } // the plate's face at the left jamb, across in balls, and how high over the floor the flash stands
 const CROWN = { back: 0.3, up: 0.85 } // where the leaf's foot meets his crown: balls behind his middle and over the floor
 // The house's ladder (ruling T75 d): the leaf's landing, the two thumps, houseOut: each larger, houseOut's the largest of the firehouse.
-const BLOWS = [{ size: 0.8, light: 0.6 }, { size: 1.0, light: 0.8 }, { size: 1.2, light: 1 }, { size: 1.6, light: 1.3 }] as const
+const BLOWS = [{ size: 1.0, light: 0.95 }, { size: 1.1, light: 1.0 }, { size: 1.3, light: 1.0 }, { size: 1.6, light: 1.3 }] as const
 const SLAM_LIGHT = 0.05 // the slam's flash lifts the picture least of the house's blows: each blow after it is harder by measure (ruling T94 h 3)
 const BANK = { size: 0.5, frames: 6 } // the left slingshot's kick: a slingshot's crack, as sequence 4 calls it on (its E.crack and E.blow)
 const SIGN_RING = 8 // frames the ring on the sign flickers on from the click before it is held (sequence 4's E.flicker)

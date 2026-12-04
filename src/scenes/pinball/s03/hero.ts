@@ -11,6 +11,7 @@ import { knocked, pinned, pinnedJolt, ride, type Blow } from '../kit/poses-2'
 import { seatAt as seatBefore } from '../s02/hero'
 import { add, seatPose, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
+import * as parts from '../kit/table-parts'
 import { at, leafLandAt, named, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
 
 // MY OWN BEATS, each a length in frames counted from a named event. His act 5 runs on n, the film's own frames (ruling R8): in the slowed picture
@@ -107,7 +108,12 @@ const thumps = (): number[] => [at('thump1'), at('thump2'), at('squeeze')]
  *  while the take holds him at rest, houseSlam to houseOut, behind the pose kit's switch holdJolt; nowhere else does a cell move him. */
 // The way he was going when the Student Loans plate stopped him (ruling T59 f): from his place two frames before the slam to his place on it, off the take.
 const into = (): V3 => sub(takenAt(at('slam')).at, takenAt(at('slam') - 2).at)
-export const joltAt = (n: number): V3 => (within(n, 'slam', 'squeeze') ? pinnedJolt(n, takenAt(n), leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('squeeze'), into: into() }) : [0, 0, 0])
+// THE ROCK OF HIS GLASS between the leaf's blows (ruling T97 c; pin_pose_2's `push`, 6:03 AM MT December 4): handed in ONLY on frames where the leaf is
+// SEEN lying on him: from its landing to the last blow, and only where the table-parts kit in the tree leans the leaf out over his crown (its switch
+// leafLeansOut; a kit without it draws no leaf on him, and then there is no rock). At most 4 pixels; a pose kit that does not know the word takes nothing.
+export const leafSeen = (n: number): boolean => (parts as { KIT_SWITCH?: { leafLeansOut?: boolean } }).KIT_SWITCH?.leafLeansOut === true && n >= leafLandAt() && n < at('squeeze')
+const rock = (n: number): object => (leafSeen(n) ? { push: 4 } : {})
+export const joltAt = (n: number): V3 => (within(n, 'slam', 'squeeze') ? pinnedJolt(n, takenAt(n), leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('squeeze'), into: into(), ...rock(n) }) : [0, 0, 0])
 /** His glass on frame n where it is drawn: the take's place, with the jolt under the leaf's blows. */
 export const glassAt = (n: number): Glass => { const g = takenAt(n); return { ...g, at: add(g.at, joltAt(n)) } }
 const UP_TABLE: V3 = [0, 1, 0]
