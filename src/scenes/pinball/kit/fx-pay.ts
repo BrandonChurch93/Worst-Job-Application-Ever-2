@@ -141,10 +141,12 @@ const JACKPOT = {
   // picture (the sheet critic, 5:40 AM MT, December 4: "stickers before the picture"); the upper floors throw theirs hardly farther than the lower
   // (`far` in the ladder). A coin off the lens's sharp plane is drawn as a coin and a see-through twin by the draft tier's few samples of a
   // picture; with the review tier's samples it is one soft coin (measured on the top floor's frame, December 4): nothing here doubles it.
+  // THE POUR IS SEEN AT THE ROW HE IS PASSING (the sheet critic, 9:45 AM MT, December 4: "two tight clumps ... by the lowest window rows, on every
+  // frame, whatever floor he is at"): the coins fall slowly and go apart (`fan`), a floor lower and farther out two frames on, and are gone in `life`.
   // A FLOOR POURS (the sheet critic, 9:00 AM MT, December 4: "two heaps left and right below him ... they ride with him, they do not pour from a
   // window and fall behind"): no burst; `flow` coins a frame come out of its windows for `pour` frames and FALL, thrown down (`way`), hardly to
   // the sides (`fan`), so that they are strung out down the front below him and left behind as he climbs.
-  floor: { burst: 0, flow: 4, pour: 4, way: { x: 0, y: 0.03, z: -0.18 }, up: 0.04, spread: 0.16, fan: 0.04, life: 12, size: 0.7 },
+  floor: { burst: 0, flow: 5, pour: 4, way: { x: 0, y: 0.03, z: -0.06 }, up: 0.04, spread: 0.12, fan: 0.1, life: 7, size: 0.8 },
   // THE RISING LADDER (ruling T66 c): every step is a blow, each larger than the one before it and the roof's the largest: step k (0 the lobby, 4
   // the top floor) has `more` times k more coins, thrown `far` times k farther, and a flash of its own, `flash`: its size step by step against
   // the plain flash, each larger than the one before (the strike's picture stays the brightest of the scene). THE FLOOR'S FLASH IS WHITE, ROUND HIM AND OPEN AT HIS PLACE (ruling
@@ -153,7 +155,7 @@ const JACKPOT = {
   // on the first floor of glass, rising evenly between, and `roundLobby` of it on the lobby (the lens is closest there). NO RING OF WHITE round
   // his glass any more (rulings T115 e, g; T117 B 4). THE LADDER RISES ON EVERY STEP, the lobby under the first floor (rulings T93 c, T117 B 2:
   // each window's picture brighter than the one before); the frame after, the floor is gold.
-  ladder: { more: 0.35, far: 0.05, flash: [0.5, 0.6, 0.9, 0.98, 1.08, 1.24], held: 2, step: 1.5, round: 0.75, roundLobby: 0.12, roundLow: 0.66 },
+  ladder: { more: 0.35, far: 0.05, flash: [0.5, 0.6, 0.9, 0.98, 1.2, 1.34], held: 2, step: 1.5, round: 0.75, roundLobby: 0.12, roundLow: 0.66, side: 0.45 },
   // The roof: its burst is the largest thing the pay-out does (ruling T108 a: the largest thing in the picture after HQ), to every side and high,
   // thrown `lead` frames ahead so that it is wide on its own frame, its coins `size` against the old table's coin, with a flash that stands
   // `flashLife` frames. After it `flow` coins a frame keep coming from the roof while he goes down the table (ruling T108 b); the coins that go
@@ -212,8 +214,19 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
     const t = a.n - hqLitAt(k)
     if (t < 0 || t >= U.held) return
     const him = col ?? { x: at.x, y: at.y - 1, z: at.z - 0.5 }
-    const mid2 = { x: him.x, y: at.y + 0.3, z: him.z + 0.5 }
-    out.push(mark(`flash.step${k}`, mid2, [t * U.step, 0, ...heroOf(mid2, him), U.flash[Math.min(k, U.flash.length - 1)]!, -1, 1, U.round * (k === 0 ? U.roundLobby : U.roundLow + ((1 - U.roundLow) * (k - 1)) / Math.max(1, last - 1)), 1]))
+    const size = U.flash[Math.min(k, U.flash.length - 1)]!
+    const round = U.round * (k === 0 ? U.roundLobby : U.roundLow + ((1 - U.roundLow) * (k - 1)) / Math.max(1, last - 1))
+    if (k === 0) {
+      const mid2 = { x: him.x, y: at.y + 0.3, z: him.z + 0.5 }
+      out.push(mark(`flash.step${k}`, mid2, [t * U.step, 0, ...heroOf(mid2, him), size, -1, 1, round, 1]))
+      return
+    }
+    // A FLOOR'S FLASH LIES ON THE FLOOR'S WINDOWS, TO BOTH SIDES OF HIM, and is no ring round his glass (ruling T121 N): two white flashes, one
+    // on the middle of the windows at each side of his column, each `side` of the step's size, open at his place.
+    for (const hand of [-1, 1]) {
+      const lit = { x: at.x + hand * (JACKPOT.column + wide / 2) * 0.5, y: at.y + 0.3, z: at.z }
+      out.push(mark(`flash.step${k}.${hand < 0 ? 'l' : 'r'}`, lit, [t * U.step, 0, ...heroOf(lit, him), size * U.side, -1, 1, -round, 1]))
+    }
   }
   const lobby = { x: mid, y: front, z: ground + DOORS.h * 0.5 }
   stepFlash(0, lobby)
@@ -1017,7 +1030,7 @@ void main() {
   float rays = smoothstep(0.5, 0.85, noise(vec2(a * 7.0, 3.0 + floor(uAge) * 1.7))) * pow(max(0.0, 1.0 - d), 1.5) * die;
   // A flash that stands round him has NO RING OF WHITE round his glass (rulings T115 e, g; T117 B 4: it read as a drawn circle and as a band louder
   // than the glass): it is the core and its rays, and round him the rays are short and thin.
-  float l = (core + rays * (uRound > 0.0 ? 0.45 : uFill >= 0.0 ? ${(0.9 * FILL.rays).toFixed(3)} : 0.9) + ring * 0.8) * hole;
+  float l = (core + rays * (uRound != 0.0 ? 0.45 : uFill >= 0.0 ? ${(0.9 * FILL.rays).toFixed(3)} : 0.9) + ring * 0.8) * hole;
   // The light the white's burst adds (its core, its rays) dies within two balls of the blow (ruling T102 b): past that it lights nothing of the table.
   // It comes up with the white (ruling T102 h): on the blow's own frame it is as far in as the white is.
   if (uFill >= 0.0) l *= mix(smoothstep(${(2 / FLASH.size).toFixed(3)}, ${(1 / FLASH.size).toFixed(3)}, d * uSize) * clamp(uFill, 0.0, 1.0), 1.0, uGold);
@@ -1184,7 +1197,7 @@ const maker: PartMaker = {
       u.uSoft!.value = v[10] ?? 0
       u.uReach!.value = v[11] ?? 1
       ;(u.uTail!.value as THREE.Vector4).set(v[12] ?? 0, v[13] ?? 0, v[14] ?? 0, v[15] ?? 0)
-      const die = ((v[7] ?? -1) >= 0 ? ((v[1] ?? 0) > 0 ? 1 : (v[8] ?? 1) * (v[11] ?? 1)) : Math.max(0, 1 - age / FLASH.life)) * ((v[9] ?? 0) > 0 ? FLASH.round * (v[9] ?? 0) : 1)
+      const die = ((v[7] ?? -1) >= 0 ? ((v[1] ?? 0) > 0 ? 1 : (v[8] ?? 1) * (v[11] ?? 1)) : Math.max(0, 1 - age / FLASH.life)) * ((v[9] ?? 0) !== 0 ? FLASH.round * Math.abs(v[9] ?? 0) : 1)
       ctx.light({ x: s.x, y: s.y, z: s.z0, colour: (v[1] ?? 0) > 0 ? GOLD.colour : [1, 0.95, 0.85], power: FLASH.power * die * die * (v[6] ?? 1), reach: FLASH.reach * BALL * (v[6] ?? 1) })
     }
   },
