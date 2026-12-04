@@ -105,7 +105,11 @@ export const draw: Draw = (at: At, out): void => {
   const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, power, open: 1 }
   const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: 1 } : null
   // The ball: there from 46.1; it grows a little as it swallows the machine's beam.
-  const ball: Ball | null = struggle ? { ...mid, r: 70 + 26 * ramp(n, '51.2', '51.3'), alpha: 1 } : null
+  // Its size: 70 px where there is room; where the bores stand close before his palms (the places of record leave 130 to 270 px between them) it is
+  // a fifth of the way between them, so that both beams are still seen (PICKED).
+  const room = Math.hypot(bores.x - palms.x, bores.y - palms.y)
+  const size = Math.min(70, Math.max(26, 0.2 * room))
+  const ball: Ball | null = struggle ? { ...mid, r: size * (1 + 0.4 * ramp(n, '51.2', '51.3')), alpha: 1 } : null
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.
   const d = ramp(n, '46.1', '46.3')
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: 0.4 * (1 - d) } : null
