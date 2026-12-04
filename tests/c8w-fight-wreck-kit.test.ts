@@ -4,9 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { PILLARS } from '../src/arena/layout'
 import { makeFilmWounds } from '../src/arena/wounds'
 import { halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
+import { now as woundsNow } from '../src/arena/wounds/stuff'
 import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 import { GRID, exact } from '../src/scenes/fight/clock'
-import { MACHINE_CARRY, PART, burstsAfter, burstsAt, farAfter, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { CAP_CLEAR, CAP_FROM, CAP_HIT, MACHINE_CARRY, PART, burstsAfter, burstsAt, farAfter, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { PIECE_OLD, STONE_KEY, makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
@@ -296,10 +297,10 @@ describe('the wreck body', () => {
     } finally { setFilmFrame(null); w.dispose(); c.dispose() }
   })
 
-  it('throws each piece of the floor on one of the five breaks and none between them: by the machine\'s first place on 52.1, along the torn furrow on 52.4, or on one of the last four at the far end', () => {
+  it('throws each piece of the floor on one of the five breaks and none between them: by the machine\'s first place on 52.1, along the torn furrow on 52.4, or on one of the last four at the far end; but for the few by the cap\'s first place, which fly one beat after the hull\'s burst', () => {
     const w = last(), c = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
     try {
-      const mine = many(w.object), olds = many(c.object), after = burstsAfter(), far = farAfter(), first = secondsOf(BURST_HITS[0])
+      const mine = many(w.object), olds = many(c.object), after = burstsAfter(), far = farAfter(), first = secondsOf(BURST_HITS[0]), capAfter = secondsOf(CAP_HIT) - first
       const machineAt = (t: number): [number, number] => { const k = Math.min(1, Math.max(0, t / after[1]!)); return [MACHINE_CARRY.from[0] + (MACHINE_CARRY.to[0] - MACHINE_CARRY.from[0]) * k, MACHINE_CARRY.from[1] + (MACHINE_CARRY.to[1] - MACHINE_CARRY.from[1]) * k] }
       // How far along the machine's straight line a place lies, 0 at the machine's place on 52.1 and 1 at its place on 52.4 (the foot of the perpendicular from the place).
       const dx = MACHINE_CARRY.to[0] - MACHINE_CARRY.from[0], dy = MACHINE_CARRY.to[1] - MACHINE_CARRY.from[1]
@@ -314,8 +315,10 @@ describe('the wreck body', () => {
           expect(f.after === 0).toBe(along(f.x, f.y) < 0.25)
           if (f.after === 0) off.push(along(f.x, f.y) * Math.hypot(dx, dy))
         } else {
-          // At the far end: on one of the machine's four breaks there (52.4, 53.1, 53.2, the hull on 54.1), no more than three frames after it.
-          const n = far.filter((t) => f.after >= t - 1e-9).pop()
+          // At the far end: on one of the machine's four breaks there (52.4, 53.1, 53.2, the hull on 54.1), no more than three frames after it; or, for the few pieces of the
+          // last spray that leave the floor by the cap's first place, one beat after the hull's burst, when the cap has gone (the director, 4:30 AM MT, December 4).
+          const n = [...far, capAfter].filter((t) => f.after >= t - 1e-9).pop()
+          expect(n === capAfter).toBe(f.after >= far[4]! - 1e-9 && Math.hypot(f.x - CAP_FROM[0], f.y - CAP_FROM[1]) < CAP_CLEAR)
           expect(n).not.toBe(undefined)
           expect(f.after - n!).toBeLessThan(3.5 / GRID.fps)
           expect(Math.hypot(f.x - MACHINE_CARRY.to[0], f.y - MACHINE_CARRY.to[1])).toBeLessThan(420)
@@ -326,6 +329,12 @@ describe('the wreck body', () => {
       expect(far[0]).toBeCloseTo(after[1]!, 9)
       expect(far[4]).toBeCloseTo(after[4]!, 9)
       for (const t of far) expect(w.fliers.filter((f) => f.x >= 1600 && f.after >= t - 1e-9 && f.after < t + 0.3).length).toBeGreaterThan(1)
+      // The cap's way: nothing of the hull's burst leaves the floor within CAP_CLEAR pixels of the cap's first place on 54.1; those few fly on the next beat, and are few.
+      expect(w.fliers.filter((f) => f.after >= far[4]! - 1e-9 && f.after < capAfter - 1e-9 && Math.hypot(f.x - CAP_FROM[0], f.y - CAP_FROM[1]) < CAP_CLEAR).length).toBe(0)
+      const heldBack = w.fliers.filter((f) => f.after >= capAfter - 1e-9)
+      expect(heldBack.length).toBeGreaterThan(0)
+      expect(heldBack.length).toBeLessThan(8)
+      expect(capAfter - far[4]!).toBeCloseTo((secondsOf('54.2') - secondsOf('54.1')), 9)
       for (const t of [0, after[1]!]) expect(w.fliers.filter((f) => f.x < 1600 && Math.abs(f.after - t) < 1e-6).length).toBeGreaterThan(40)
       // Not there the frame before it flies; in the old film's own flight twelve frames on; lying where the old film lays it four seconds on.
       const at = (f: (typeof w.fliers)[number]): number[] => piece(f.mesh, f.at)
@@ -360,9 +369,21 @@ describe('the wreck body', () => {
       let run = 0, longest = 0
       for (let n = exact('52.1'); n < exact('54.3'); n += 2) { if (snap(n) === snap(n + 2)) { run += 2; longest = Math.max(longest, run) } else run = 0 }
       expect(longest).toBeLessThanOrEqual(GRID.fps / 2)
-      // And from a tenth of a second after 54.1 to 54.2 the hull's burst is in the air on every frame.
-      const fifth = w.fliers.filter((f) => f.x >= 1600 && f.after >= burstsAfter()[4]! - 1e-9)
-      for (let n = exact('54.1') + 6; n < exact('54.2'); n += 3) { w.pose(wreckStateOn(n)); expect(Math.max(...fifth.map((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]!))).toBeGreaterThan(20) }
+      // The hull's burst was in the air, over 20 pixels high, on every frame from a tenth of a second after 54.1 to 54.2: its tall stones were the five that leave the floor by
+      // the cap's first place and fly across the cap (the director, 4:30 AM MT, December 4: "If it is one of your slabs, move it off the cap's path"). They fly on 54.2 now.
+      // So: from 54.1 to 54.2 the rest of the hull's burst moves on every third frame, and none of the held is there; from a tenth of a second after 54.2 to 54.3 the held
+      // are in the air, over 20 pixels high, on every frame.
+      const capAfter = secondsOf(CAP_HIT) - secondsOf(BURST_HITS[0])
+      const fifth = w.fliers.filter((f) => f.x >= 1600 && f.after >= farAfter()[4]! - 1e-9), held = fifth.filter((f) => f.after >= capAfter - 1e-9), rest = fifth.filter((f) => !held.includes(f))
+      expect(held.length).toBeGreaterThan(2)
+      expect(rest.length).toBeGreaterThan(2)
+      const low = (): string => rest.map((p) => piece(p.mesh, p.at).map((v) => v.toFixed(2)).join(',')).join(';')
+      for (let n = Math.ceil(exact('54.1')) + 3; n + 3 < exact('54.2'); n += 3) {
+        w.pose(wreckStateOn(n)); const a = low()
+        for (const p of held) expect(there(p.mesh.instanceMatrix.array, p.at)).toBe(false)
+        w.pose(wreckStateOn(n + 3)); expect(low()).not.toBe(a)
+      }
+      for (let n = Math.ceil(exact('54.2')) + 6; n < exact('54.3'); n += 3) { w.pose(wreckStateOn(n)); expect(Math.max(...held.map((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]!))).toBeGreaterThan(20) }
     } finally { setFilmFrame(null); w.dispose() }
   })
 
@@ -505,5 +526,49 @@ describe('the beam\'s light on the thrown stone', () => {
       expect(pieces(old.object)).toBeGreaterThan(0)
       expect(pieces(side.object)).toBe(0)
     } finally { setFilmFrame(null); old.dispose(); side.dispose() }
+  })
+})
+
+describe('the soot and char on the slabs at the last border', () => {
+  const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+  // The two mark meshes of each slab, as the old wounds order them (the arena helper, 4:27 AM MT, December 4: render order 45.7 and 45.75 under wounds-slab-N).
+  const marks = (o: THREE.Object3D): THREE.Mesh[] => { const l: THREE.Mesh[] = []; o.traverse((x) => { if (Math.abs(x.renderOrder - 45.7) < 1e-6 || Math.abs(x.renderOrder - 45.75) < 1e-6) l.push(x as THREE.Mesh) }); return l }
+  const shown = (x: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = x; p; p = p.parent) if (!p.visible) return false; return true }
+  const light = (): number[] => [woundsNow.dim.value, woundsNow.night.value, woundsNow.day.value.x, woundsNow.cool.value, woundsNow.beam.value]
+  it('stand on the scene\'s last frame as Thursday\'s walk has them on its first: the same marks, shown, under the same light to a hundredth', () => {
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() }), old = makeFilmWounds(7, kit(), new THREE.Group())
+    try {
+      // The scene's last acted frame (film 12832) and the old film's first frame of the walk.
+      // (film 12832 is the scene's acted frame 5828: the scene's frame n is film 7004 + n)
+      const s = wreckStateOn(12832 - 7004)
+      expect(secondsOf(BORDER) * GRID.fps - (12832 - 7004)).toBeGreaterThan(0)
+      expect(secondsOf(BORDER) * GRID.fps - (12832 - 7004)).toBeLessThan(2)
+      expect(CUE.WALK - s.floor).toBeGreaterThan(0)
+      expect(CUE.WALK - s.floor).toBeLessThan(0.5)
+      w.pose(s)
+      const mine = light(), a = marks(w.object)
+      setFilmFrame(CUE.WALK); old.pose(null as never, 0, undefined, null)
+      const theirs = light(), b = marks(old.object)
+      expect(a.length).toBe(18)
+      expect(b.length).toBe(18)
+      mine.forEach((v, i) => expect(Math.abs(v - theirs[i]!)).toBeLessThan(0.01))
+      a.forEach((m, i) => {
+        const o = b[i]!
+        expect(shown(m)).toBe(true)
+        expect(shown(o)).toBe(true)
+        expect(m.renderOrder).toBe(o.renderOrder)
+        expect((m.material as THREE.ShaderMaterial).fragmentShader).toBe((o.material as THREE.ShaderMaterial).fragmentShader)
+        expect((m.material as THREE.ShaderMaterial).blending).toBe((o.material as THREE.ShaderMaterial).blending)
+        // The same marks, number for number, but for the births inside the old swept beam (turned round for the left-first sweep): none of those is later than the sweep's end.
+        for (const name of Object.keys(o.geometry.attributes)) {
+          const x = (m.geometry.getAttribute(name) as THREE.BufferAttribute).array, y = (o.geometry.getAttribute(name) as THREE.BufferAttribute).array
+          expect(x.length).toBe(y.length)
+          let other = 0, latest = -Infinity
+          for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) { other++; latest = Math.max(latest, x[k]!, y[k]!) }
+          if (name !== 'aLife') expect(other).toBe(0)
+          else expect(latest).toBeLessThan(8200)
+        }
+      })
+    } finally { setFilmFrame(null); w.dispose(); old.dispose() }
   })
 })

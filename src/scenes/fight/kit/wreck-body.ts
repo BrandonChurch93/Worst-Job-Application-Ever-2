@@ -126,6 +126,9 @@ export interface WreckMake {
   // The seconds after the first hit on which the far end's pieces of each of the five old sprays fly.
   far?: readonly number[] | null
   carry?: { from: readonly [number, number]; to: readonly [number, number] } | null
+  // The cap's way kept clear: a far-end piece of the last spray that leaves the floor within `clear` pixels of `at` (page pixels) flies `after` seconds after the first hit
+  // (and no more than LATE frames later) in place of on the last hit. Left out: every piece of the last spray flies on the last hit.
+  cap?: { at: readonly [number, number]; clear: number; after: number } | null
   // The beam's light on the thrown and lifted stone. 'old' (and left out): the old film's, pale blue-white plates. 'side': dark stone lit only on the faces that look at the
   // beam (the director, 3:54 AM MT, December 4, from the sheet critic on the join: "big pale blue-grey slabs with no shading, lighter than the sky, read as card or ice";
   // "as dark as the floor they come from, the broken faces darker, lit only on the side toward the beam").
@@ -238,7 +241,8 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
           const path = paths[n]!.get(i)!, born = first[n]![i]!, x = path[12]! + PAGE.w / 2, y = PAGE.h / 2 - path[13]!
           const dx = carry.to[0] - carry.from[0], dy = carry.to[1] - carry.from[1]
           const share = Math.min(1, Math.max(0, ((x - carry.from[0]) * dx + (y - carry.from[1]) * dy) / (dx * dx + dy * dy)))
-          const when = x < CARRIED ? (share < NEAR ? 0 : after[1]!) : far[w.index]! + Math.min(LATE, born - w.lo) / fps
+          const held = !!make.cap && x >= CARRIED && w.index === BREAKS.length - 1 && Math.hypot(x - make.cap.at[0], y - make.cap.at[1]) < make.cap.clear
+          const when = x < CARRIED ? (share < NEAR ? 0 : after[1]!) : (held ? make.cap!.after : far[w.index]!) + Math.min(LATE, born - w.lo) / fps
           fliers.push({ mesh, at: i, after: when, x, y, born, rest, path, lies: lies.slice(k * 16, k * 16 + 16) })
         })
       })

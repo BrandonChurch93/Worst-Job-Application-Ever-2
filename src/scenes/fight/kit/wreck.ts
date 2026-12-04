@@ -27,7 +27,16 @@ export const MACHINE_CARRY = { from: [870, 665], to: [1700, 501] } as const
 // beat of the five, and it left no stillness before 54.1.)
 export const FAR_HITS = ['52.4', '53.1', '53.2', '53.2', '54.1'] as const
 export const farAfter = (): number[] => FAR_HITS.map((at) => secondsOf(at) - secondsOf(BURST_HITS[0]))
-export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side' } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side' })
+// THE CAP'S WAY IS KEPT CLEAR. On 54.1 the hull bursts and the cap is thrown from the machine's last place (the boss's table of record, v5: (1800,481)) back toward (960,650).
+// Five pieces of the old film's last spray leave the floor 58 pixels from that place on the same frame and fly across it (MEASURED, 4:40 AM MT, December 4: three of them pass
+// within 15 pixels of the cap's middle six frames on, if the cap goes straight in time). The sheet critic on the join, 54.1: "a dark plate lies over the lower right third of the
+// tilted cap"; the director, 4:30 AM MT: "If it is one of your slabs, move it off the cap's path". So a far-end piece of the last spray that leaves the floor within CAP_CLEAR
+// pixels of CAP_FROM flies one beat later, on CAP_HIT, when the cap has gone: its flight and where it comes to lie are the old film's still.
+export const CAP_FROM = [1800, 481] as const
+export const CAP_CLEAR = 120
+export const CAP_HIT = '54.2'
+export const capClear = (): { at: typeof CAP_FROM; clear: number; after: number } => ({ at: CAP_FROM, clear: CAP_CLEAR, after: secondsOf(CAP_HIT) - secondsOf(BURST_HITS[0]) })
+export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear> } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear() })
 
 // The wreck of the acted frame `n` as one shape: an anchor over the whole page, with the state as its numbers. The last number: 1 from the place the wreck is settled.
 export function wreckShape(n: number): Shape {
