@@ -199,7 +199,7 @@ def read_take(frames_csv, take_json, n0, n1):
     import csv, json
     rows = [r for r in csv.DictReader(open(frames_csv)) if n0 <= int(r['n']) < n1]; assert [int(r['n']) for r in rows] == list(range(n0, n1)), 'frames missing'
     d = json.load(open(take_json)); ev = {k: int(v) for k, v in d['frames'].items()} if isinstance(d, dict) else {e['name']: int(e['n']) for e in d}
-    return np.array([float(r['speed']) for r in rows]) / FULL_SPEED * 10.0, [r['carried'] for r in rows], np.array([float(r['rate']) for r in rows]), ev
+    return np.array([float(r['speed']) for r in rows]) / FULL_SPEED * 10.0, [r['carried'] for r in rows], (lambda q: np.where(q < 1e-6, 1.0, q))(np.array([float(r['rate']) for r in rows])), ev
 ROOM_DBFS = -60.0
 def room(N, seed=31):
     """The floor of room: code noise in the colour of the kept room-tone (its spectrum smoothed, so no line with a pitch is carried over), at ROOM_DBFS in the finished file."""

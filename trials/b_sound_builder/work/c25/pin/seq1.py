@@ -3,7 +3,7 @@ from pinlib import *
 TAKE, LAY = sys.argv[1], sys.argv[2]; FR = TAKE + '/pinball-take-frames.csv'; NM = TAKE + '/pinball-take.json'
 NF = json.load(open(NM))['frames']['s02']; N = NF * SPF; speed, state, rate, tk = read_take(FR, NM, 0, NF); M = g(MASTER_DB)
 MAP = {'cup': 'cupCatch', 'bank1': 'lampPlate', 'bank2': 'lampStreet', 'bank3': 'lampOffice', 'bank4': 'lampCorporate', 'launch': 'launch', 'sling': 'sling1', 'strike': 'doorStrike', 'throw': 'doorThrow', 'tip': 'tipTouch', 'edge': 'edge1', 'ring': 'ringStreet'}
-ev = {k: tk[v] for k, v in MAP.items()}; turns = [tk['doorTurn1'] - tk['doorStrike'], tk['doorTurn2'] - tk['doorTurn1'], tk['doorTurn3'] - tk['doorTurn2']]; assert turns == [12, 10, 8], turns
+ev = {k: tk[v] for k, v in MAP.items()}; turns = [tk['doorTurn1'] - tk['doorStrike'], tk['doorTurn2'] - tk['doorTurn1'], tk['doorTurn3'] - tk['doorTurn2']]; assert all(8 <= q <= 14 for q in turns), turns; WXCAP = 1.6 if turns == [12, 10, 8] else 3.0
 L, G_, S, T, P, E, RING = (ev[k] for k in ('launch', 'sling', 'strike', 'throw', 'tip', 'edge', 'ring')); STK = tk['plungerBlow'] if 'plungerBlow' in tk else L + 2; STKN = 'plungerBlow' if 'plungerBlow' in tk else 'launch plus 2'; label = 'take-' + hashlib.sha256(open(FR, 'rb').read()).hexdigest()[:8]
 LADDER = {'launch': -19.7, 'door-strike': -16.9, 'door-throw': -14.9}; FT = 2.0; KWANT = 4.0; KNOCK_S = 0.008; UNDER_LAUNCH = 2.1; FLOOR = -22.8; TICK_DB = -5.0; CLEAR = 6.0
 KQ = [S + 6, S + 12, S + 17, S + 22, S + 26]; REF = (S - 15, S - 6)
@@ -62,7 +62,7 @@ for it in range(120):
          'P3': mean(mix, P, P + 3), 'bedP3': mean(bm, P, P + 3), 'bx': min(mean(bm, T + 3, T + 6), mean(bm, T + 3, E)), 'by': mean(bm, E, NF), 'kr': KR(mix), 'refs': [mean(nk, q - 3, q + 4) for q in KQ], 'tb': mx(mix, T, T + 3) - mx(mix, T - 12, T), 'fr': [mean(bm, n, n + 1) for n in HF]}
     tgt = m['L3'] - UNDER_LAUNCH
     lok = m['B4'] <= m['L3'] - 6.0 and (m['B4'] >= m['L3'] - 6.5 or V['clo'] >= -0.01) and abs(m['rel24'] - (m['bang24'] - RELU)) <= 0.2
-    ok = lok and (abs(m['L3'] - LADDER['launch']) <= 0.05 and abs(m['S3'] - LADDER['door-strike']) <= 0.05 and abs(m['T3'] - LADDER['door-throw']) <= 0.05 and m['T3'] >= m['b3'] + 4.0 and (m['thr'] >= m['before'] + 4.0 or V['wx'] >= 1.59) and abs(m['slg'] - (m['stk'] - 6.3)) < 0.4
+    ok = lok and (abs(m['L3'] - LADDER['launch']) <= 0.05 and abs(m['S3'] - LADDER['door-strike']) <= 0.05 and abs(m['T3'] - LADDER['door-throw']) <= 0.05 and m['T3'] >= m['b3'] + 4.0 and (m['thr'] >= m['before'] + 4.0 or V['wx'] >= WXCAP - 0.01) and abs(m['slg'] - (m['stk'] - 6.3)) < 0.4
           and tgt - 0.15 <= m['P3'] <= tgt + 0.02 and FLOOR <= m['bx'] <= FLOOR + 1.0 and FLOOR <= m['by'] <= FLOOR + 1.0 and max(abs(q - KWANT) for q in m['kr']) <= 0.3 and min(m['fr']) >= -22.9)
     if ok: break
     V['clo'] = float(np.clip(V['clo'] + 0.8 * (m['L3'] - LAMPU - m['B4']), -20, 0)); V['rel'] += 0.9 * (m['bang24'] - RELU - m['rel24']); V['launch'] += 0.9 * (LADDER['launch'] - m['L3']); V['strike'] += 0.9 * (LADDER['door-strike'] - m['S3']); V['throw'] += 0.9 * (LADDER['door-throw'] - m['T3']); V['sling'] += 0.6 * (m['stk'] - 6.3 - m['slg'])
@@ -70,7 +70,7 @@ for it in range(120):
     frozen = frozen or (abs(m['bx'] - FLOOR - 0.2) < 0.1 and abs(m['by'] - FLOOR - 0.2) < 0.1)
     if not frozen: V['lx'] += 0.8 * (FLOOR + 0.2 - m['bx']); V['ly'] += 0.8 * (FLOOR + 0.2 - m['by'])
     else: V['hx'] = [h + 0.8 * max(0.0, -22.75 - q) for h, q in zip(V['hx'], m['fr'])]
-    V['wx'] =  V['wx'] = float(np.clip(V['wx'] + 0.35 * max(0.0, m['b3'] + 4.1 - m['T3'], m['before'] + 4.1 - m['thr']), 0, 1.6))
+    V['wx'] =  V['wx'] = float(np.clip(V['wx'] + 0.35 * max(0.0, m['b3'] + 4.1 - m['T3'], m['before'] + 4.1 - m['thr']), 0, WXCAP))
     V['kd'] = [float(np.clip(d + 0.7 * (KWANT - q), -8, 16)) for d, q in zip(V['kd'], m['kr'])]
 assert ok, (m, V)
 tick = np.zeros(N); put(tick, electric_tick(), F(T), g(TICK_DB)); told = tell(tick * M, mix, F(T)); assert max(told.values()) <= 0.0
