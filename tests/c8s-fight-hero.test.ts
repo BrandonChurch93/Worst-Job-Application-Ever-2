@@ -181,6 +181,15 @@ describe('the hero of bars 17 to 41', () => {
       expect(toPage(p, p.feet[1][0], 0, 0).x - toPage(p, p.feet[0][0], 0, 0).x, `frame ${n}`).toBeGreaterThanOrEqual(45)
     }
   })
+  it('stands spent in bar 41 with the same legs as on the glass: a knee bowed to each side, a shoe turned to each side, from the stand after the skid to the backhand', () => {
+    for (let n = at('41.1') + 12; n <= at('41.4') - 3; n++) {
+      const p = heroAt(n)!.pose
+      expect(p.knees[0] * p.knees[1], `frame ${n}`).toBeLessThan(0)
+      expect(p.toes[0] * p.toes[1], `frame ${n}`).toBeLessThan(0)
+      expect(p.hip[1], `frame ${n}`).toBeCloseTo(30, 6)
+      expect(toPage(p, p.feet[1][0], 0, 0).x - toPage(p, p.feet[0][0], 0, 0).x, `frame ${n}`).toBeGreaterThanOrEqual(45)
+    }
+  })
   it('lies in a pose of its own on each of the four pictures of bar 17 the critic read as one: turned 25 degrees and more apart, pair by pair', () => {
     // Thrown up by the shock (17.1 and 6 frames), the hop after it (17.1+ and 6), dragged long in the first pull (17.2 and 12), fallen across after the first try (17.3 and 23).
     const four = [at('17.1') + 6, at('17.1+') + 6, at('17.2') + 12, at('17.3') + 23].map((n) => heroAt(n)!)

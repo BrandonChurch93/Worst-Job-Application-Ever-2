@@ -53,6 +53,8 @@ const HEAVE: readonly Partial<StandPose>[] = [
   { hip: [-16, 31], lean: 0.82, hands: [[-16, 88, 10], [-8, 80, 12]], stretch: 1.08, strain: 1, tremble: 1 }
 ]
 
+// The legs of a stand at rest: the rig's own, a knee bowed to each side and a shoe turned to each side (bar 33 on the glass, bar 41 on the floor).
+const REST: Partial<StandPose> = { knees: [-1, 1], toes: [-1, 1] }
 const heave = (i: number): Partial<StandPose> => ({ ...HEAVE[i]!, feet: stand(REAR - 6 - 4 * i, 30) })
 
 // What leaves his hand: the frame it leaves the palm, the place of the clock it lands on, which hand's side, and the point it lands on.
@@ -436,8 +438,7 @@ function s5(k: Laid): void {
   // HIS LEGS AT REST ARE THE RIG'S OWN (the director, 8:48 AM MT Dec 4, from the critic on film 10214: his legs read as one black knot, two shoes
   // could not be counted). The fight's moves bow both knees toward the enemy, which is right for a crouch; standing still and tall it laid one leg
   // along the glass and threw the other knee up. Standing here he has the legs of the rig's own `ready`: hip 31 high, one knee bowed to each side,
-  // one shoe turned to each side, the feet 38 apart (57 pixels). His front foot stays 94 behind the glass's middle.
-  const REST: Partial<StandPose> = { knees: [-1, 1], toes: [-1, 1] }
+  // one shoe turned to each side, the feet 38 apart (57 pixels). His front foot stays 94 behind the glass's middle. (`REST`, above; bar 41 has it too.)
   k.put('33.1', 'hand', REAR + 4, 0, 0, 1, 'smooth', { ...REST, hip: [1, 31], feet: [[-18, 0], [20, 0]], hands: [[-22, 40, 4], [34, 55, 10]], grip: [0, 0] })
   k.hold('33.3')
   k.put('33.4', 'hang', REAR, 0, 0, 1, 'smooth', { ...REST, hip: [2, 30], feet: [[-15, 0], [17, 0]], hands: [[-20, 19, 5], [22, 18, 5]] })
@@ -571,11 +572,13 @@ function s6(k: Laid): void {
   k.unwind(-1)
   k.put('41.1', 'skid', land.x + 10, land.y, 0, 1, 'line', { hands: [[-20, 16, 5], [22, 15, 5]], grip: [0, 0] })
   hit('41.1', 'land', [land.x + 10, land.y, 0])
-  k.put(['41.1', 12], 'hang', land.x, land.y, 0, 1, 'out')
+  // His stand here has the legs of the mended stand on the glass (the director, 8:57 AM MT Dec 4): the rig's own, parted, both shoes to be counted.
+  const atRest: Partial<StandPose> = { ...REST, hip: [2, 30], feet: [[-15, 0], [17, 0]] }
+  k.put(['41.1', 12], 'hang', land.x, land.y, 0, 1, 'out', { ...atRest, hands: [[-20, 19, 5], [22, 18, 5]] })
   k.hold(['41.3', -6])
-  k.put('41.3', 'hang', land.x - 8, land.y, 0, 1, 'in', { hands: [[-20, 16, 5], [26, 60, 10]], grip: [0, 1], lean: 0.1, strain: 1 }) // one arm raised
+  k.put('41.3', 'hang', land.x - 8, land.y, 0, 1, 'in', { ...atRest, hands: [[-20, 19, 5], [26, 60, 10]], grip: [0, 1], lean: 0.1, strain: 1 }) // one arm raised
   hit('41.3', 'block', [land.x + 30, land.y, 95])
-  k.put(['41.4', -3], 'hang', land.x - 40, land.y, 0, 1, 'out', { hands: [[-20, 16, 5], [26, 56, 10]], lean: 0.2 })
+  k.put(['41.4', -3], 'hang', land.x - 40, land.y, 0, 1, 'out', { ...atRest, hands: [[-20, 19, 5], [26, 56, 10]], lean: 0.2 })
   // BORDER OUT 42.1: in the air, thrown up and to the left toward the LEFT EDGE of the arena, limp and spent, both arms hanging.
   k.put('41.4', 'rag', land.x - 50, land.y, 20, 1, 'line')
   hit('41.4', 'taken', [land.x - 20, land.y, 80])
