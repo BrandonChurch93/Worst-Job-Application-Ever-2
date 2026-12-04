@@ -104,7 +104,9 @@ const within = (x: number, least: number, most: number): number => Math.min(most
 // THROWN FROM THE BEAM'S HEAD, AWAY FROM HIM, FALLING (the picture critic's word of 8:35 AM MT, December 4: the cluster hung above the beam near
 // his end and read as motes): they leave the mouth of the bores along the beam's own way, in two fans that keep `split` radians clear of that
 // line (the cap and its word lie on it), smaller and hotter, and fall `heavy` times as fast as the kit's, so they are down by the end.
-const HIT = { lead: 3, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: 0.5, heavy: 3 } as const
+// EACH A SHORT STREAK ALONG ITS PATH (the picture critic's word of 8:48 AM MT, December 4: about fifteen points, no direction told): a spark is
+// drawn as long as it flies in `streak` frames (PICKED).
+const HIT = { lead: 3, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: 0.5, heavy: 3, streak: 2 } as const
 // HIS BEAM IN BARS 52 AND 53 (the kit's sheath, a body of the finish helper's own in place of the old tube): the half width of its light and of
 // its white-hot core in px, how strong the light is; on each of the breaks (the wreck's beats 52.1, 52.4, 53.1, 53.2, 53.3) it flares: wider by
 // `wider`, stronger by `stronger`, gone again in `frames` frames; its ripples run `run` radians a frame down the beam (PICKED).
@@ -291,7 +293,7 @@ export const draw: Draw = (at: At, out): void => {
   // On the hit itself, 51.3 to 51.3+: the sparks of the hit (HIT), all at once.
   const hit = n >= frameOf('51.3') && n < frameOf('51.3+')
   const sparks = struggle ? null : hit
-    ? { ...bores, back: back + Math.PI, age: (since(n, '51.3') + HIT.lead) / GRID.fps, k: 1, burst: { split: HIT.split, heavy: HIT.heavy, fast: within(HIT.speed / (200 * scale), HIT.fast[0], HIT.fast[1]), big: within(HIT.r / (6 * scale), HIT.big[0], HIT.big[1]), life: (frameOf('51.3+') - frameOf('51.3') + HIT.lead) / GRID.fps } }
+    ? { ...bores, back: back + Math.PI, age: (since(n, '51.3') + HIT.lead) / GRID.fps, k: 1, burst: { streak: HIT.streak / GRID.fps, split: HIT.split, heavy: HIT.heavy, fast: within(HIT.speed / (200 * scale), HIT.fast[0], HIT.fast[1]), big: within(HIT.r / (6 * scale), HIT.big[0], HIT.big[1]), life: (frameOf('51.3+') - frameOf('51.3') + HIT.lead) / GRID.fps } }
     : { ...head, back, age: since(n, '51.3') / GRID.fps, k: ramp(n, '51.3+', '52.1') }
 
   // How near the lens stands to the ball through bar 46 (FIRE.near, picture px to a page px at the ball: none at the first, whole at the second).
