@@ -43,6 +43,11 @@ export const EV = {
   cutWide: 'shot5.5',
   window: 'windowFirst',
   roof: 'windowsRoof',
+  // New with ruling T47 (this sequence's stand-in names them until the take does): he comes down on the Street's road; he goes through the gate between the flippers.
+  winLand: 'winLand',
+  drain: 'drainIn',
+  // He strikes the pipe's cap: a blow seen on the two frames before the cut into the pipe (ruling T52 a; the director, 3:53 AM).
+  cap: 'capStrike',
   cutRide: 'shot5.6',
   cutPage: 'out'
 } as const

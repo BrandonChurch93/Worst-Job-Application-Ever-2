@@ -16,8 +16,8 @@ export const M = {
   blown: 5,
   // The torn door is in the air this long.
   flung: 40,
-  // Every lamp strobes from the first window on: frames of one flash.
-  strobe: 6
+  // Every lamp strobes from the first window on: frames of one flash. Not 6: pictures six frames apart must differ (T29 point 6).
+  strobe: 5
 }
 
 export interface MachineAt {
