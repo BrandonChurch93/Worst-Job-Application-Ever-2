@@ -8,6 +8,7 @@ const REST = PLACES.rest
 const STAND = PLACES.stand
 const BODY = 110
 const SLANT = -22
+const MOST = POSES.fireOver.stretch
 const ALONG = laidOut(SLANT)
 const ROCKED = laidOut(SLANT + 16)
 const UP_AT = [STAND[0] - 0.65 * BODY, STAND[1], 1.6 * BODY] as const
@@ -17,18 +18,18 @@ const PLANTED: StandPose = { ...POSES.fire, hip: [12, 18], lean: -0.27, feet: [[
 const RECOIL: StandPose = { ...POSES.fire, hip: [0, 28], lean: 0.04, feet: [[-34, 0], [30, 12]] }
 const STRIDE: StandPose = { ...POSES.fire, hip: [6, 30], lean: -0.1, feet: [[-42, 0], [34, 24]] }
 const STEPPED: StandPose = { ...POSES.fire, hip: [15, 17], lean: -0.32, feet: [[-60, 0], [32, 0]] }
-const THROWN: StandPose = { ...POSES.fireOver, hip: [27, 21], lean: -0.44, stretch: 1.1, feet: [[-60, 0], [32, 0]] }
+const THROWN: StandPose = { ...POSES.fireOver, hip: [27, 21], lean: -0.44, stretch: MOST, feet: [[-60, 0], [32, 0]] }
 const KICKED: StandPose = { ...laidOut(SLANT + 24), stretch: 0.99 }
 const braced = (deg: number, fore: readonly [number, number], aft: readonly [number, number]): StandPose => {
   const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a)
   const on = (f: number, n: number): [number, number] => [f * c - n * s, f * s + n * c]
   return { ...laidOut(deg), feet: [on(aft[0], aft[1]), on(fore[0], fore[1])], pitch: [a + 0.5, 0.1], toes: [-1, 1], knees: [1, -1] }
 }
-const HEAVE: StandPose = { ...braced(SLANT - 12, [20, -36], [-44, 4]), stretch: 1.08 }
-const driven = (n: number): StandPose => ({ ...laidOut(SLANT - 3 * n), stretch: 1.06 + 0.012 * n, tremble: 0.3 })
+const HEAVE: StandPose = { ...braced(SLANT - 12, [20, -36], [-44, 4]), stretch: MOST }
+const driven = (n: number): StandPose => ({ ...laidOut(SLANT - 3 * n), stretch: Math.min(MOST, 1.06 + 0.012 * n), tremble: 0.3 })
 const PUSHED: StandPose = { ...laidOut(SLANT + 13), stretch: 1.0, tremble: 0.3 }
 const LEANS: StandPose = { ...braced(SLANT + 2, [16, -38], [-40, 16]), stretch: 1.06, tremble: 0.3 }
-const LAST_HEAVE: StandPose = { ...braced(SLANT - 8, [24, -34], [-42, -8]), stretch: 1.09, tremble: 0.5 }
+const LAST_HEAVE: StandPose = { ...braced(SLANT - 8, [24, -34], [-42, -8]), stretch: MOST, tremble: 0.5 }
 const KICK = { back: 1.2 * BODY, up: 10, frames: 0.18, home: 0.8 }
 const BREAKS = [beat(52, 1), beat(52, 4), beat(53, 1), beat(53, 2)] as const
 const kicks: FigKey[] = BREAKS.flatMap((b, n): FigKey[] => [
@@ -47,6 +48,7 @@ const HUNG = [LAST_FEET[0] + 110, LAST_FEET[1] - 150] as const
 const LOOK = -1.8
 const LETS_GO = mixPose(ALONG, POSES.spent, 0.3)
 const SWUNG = mixPose(ALONG, POSES.spent, 1)
+const LEAPS = mixPose(SAGS, LANDS, 0.3)
 const SEES: StandPose = { ...mixPose(ALONG, POSES.spent, 0.88), hip: [8, 27], stretch: 1.02 }
 
 export const FINISH: readonly FigKey[] = [
@@ -89,7 +91,8 @@ export const FINISH: readonly FigKey[] = [
   { b: beat(55, 2), pose: HANG, x: HUNG[0] - 2, y: HUNG[1] + 4, h: 166 },
   { b: beat(55, 2.3), pose: SEES, x: HUNG[0] - 4, y: HUNG[1] + 6, h: 164, turn: LOOK, ease: 'out' },
   { b: beat(55, 3.2), pose: SAGS, x: HUNG[0] - 10, y: HUNG[1] + 15, h: 160, turn: LOOK * 0.8 },
-  { b: beat(55, 4), pose: LANDS, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, turn: DIPS, ease: 'in' },
+  { b: beat(55, 3.55), pose: LEAPS, x: LAST_FEET[0] + 72, y: LAST_FEET[1] - 96, h: 116, turn: LOOK * 0.62, ease: 'in' },
+  { b: beat(55, 4), pose: LANDS, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, turn: DIPS, ease: 'lin' },
   { b: beat(55, 4.2), pose: LANDS, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, turn: DIPS },
   { b: beat(55, 4.5), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0 },
   { b: beat(56, 1), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0 }
