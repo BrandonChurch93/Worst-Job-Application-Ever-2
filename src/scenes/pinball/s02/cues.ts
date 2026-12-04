@@ -24,7 +24,6 @@ const cracks = (): GrindCue[] => {
 }
 export const wanted: readonly GrindCue[] = [
   ...hits.map((h): GrindCue => ({ at: h.name, name: 'cup-kicker', kind: 'shot', cup: cupOf(h.id) })),
-  { at: NAMES.land, to: NAMES.tripleKick, name: 'reel-tick', kind: 'bed' },
   ...cracks(),
   { at: NAMES.tripleAir, to: NAMES.tripleKick, name: 'gap-of-air', kind: 'mark' },
   { at: NAMES.tripleKick, name: 'thunderclap', kind: 'shot' },
