@@ -144,7 +144,21 @@ export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring
 }
 
 // A COMER: a steel ball on this frame. `at`: its middle now. `from`: the frame he turns to face it. `hit`: the frame of its blow. `way`: which way the blow drove him. `hard` 0 to 1.
-export interface Comer { at: V3; from: number; hit: number; way: V3; hard?: number; over?: number; turn?: 1 | -1 }
+// `round`: which way round he comes to face it as the lens sees it, 1 or -1 (left out: the shorter way). Give it for a comer from dead behind him: there the shorter
+// way changes sides from frame to frame, and he would jump.
+export interface Comer { at: V3; from: number; hit: number; way: V3; hard?: number; over?: number; turn?: 1 | -1; round?: 1 | -1 }
+
+// From the seat `a` toward the seat `b`, `k` of the way, coming round his own face the way `round` says (1 or -1) where it is given.
+const round = (a: Seat, b: Seat, k: number, sense?: 1 | -1): Seat => {
+  if (sense === undefined || k <= 0 || k >= 1) return mixSeat(a, b, k)
+  const flat = across(b.tip, a.face)
+  if (len(flat) < 1e-6) return mixSeat(a, b, k)
+  let angle = Math.atan2(dot(cross(a.tip, flat), a.face), dot(a.tip, flat))
+  if (sense > 0 && angle < 0) angle += TAU
+  if (sense < 0 && angle > 0) angle -= TAU
+  // The turn in his own plane first, then what is left of the way (the tilt of his face) by the shortest turn.
+  return mixSeat(swung(a, a.face, angle * k), b, k * k)
+}
 
 // ACT 7, FACING EACH OF THREE STEEL BALLS AND KNOCKED BY EACH (shot 4.3): from `from` his tip comes round onto the comer (over `over` frames, left out: 7) and stays on it as it comes;
 // its blow knocks him off line; then he lets it go over `back` frames (left out: 10) and is as `rest` again (left out: point first along his heading), or on the next comer.
@@ -155,7 +169,7 @@ export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer
   for (const c of comers) {
     if (n < c.from) continue
     const on = ease((n - c.from) / Math.max(1, c.over ?? 7)) * (1 - ease((n - c.hit) / Math.max(1, opts.back ?? 10)))
-    if (on > 0) seat = mixSeat(seat, aimed(glass, eye, c.at, show), on)
+    if (on > 0) seat = round(seat, aimed(glass, eye, c.at, show), on, c.round)
   }
   return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn })), { ring: opts.ring })
 }
