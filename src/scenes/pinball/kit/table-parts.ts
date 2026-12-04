@@ -54,6 +54,7 @@ import { DOOR as OLD_DOOR, buildRevolving, dropRevolving } from '../../../table/
 import { WEDGE } from '../../../table/real/models/corporate/wedges'
 import { doorOf as oldHouseDoor, parts as STREET } from '../../../table/real/models/street'
 import { DOOR as OLD_LEAF, FIREHOUSE_DECK, MOUTH } from '../../../table/real/models/street/firehouse'
+import { CORPORATE_KEY, OFFICE_KEY, STREET_KEY } from '../../../table/real/lights/colours'
 import { Geo, type V3 } from '../../../table/real/hardware/geo'
 import { rounded } from '../../../table/real/hardware/kit'
 import { FIN, TONE, mesh as meshOf, metalOf, shade } from '../../../table/real/hardware/mats'
@@ -405,6 +406,8 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  wingSolid: the revolving door's wing at his back, while it bears on him, drawn as solid glass (off: it is drawn as the other wings of his bay);
  *  houseEject: the firehouse's eject plate, out of the bay's back wall on his strike on the house and shooting out on its kick (off: no plate is drawn);
  *  flipperSaves: the flipper the take wakes swings and drops by the take's track from its waking on (off: it lies dead through the save);
+ *  leafKicks: under the hammer the firehouse's leaf comes down onto him on the kick's frame and its foot swings out after him (off: it is held up);
+ *  steelGlint: on the steel ball's own body a small hard white glint on its upper side and a thin rim below in its board's lamp colour (off: neither);
  *  wedgeKick: a Corporate slingshot's slab shooting out at him on the take's blow on it and coming back (off: the slab stands still);
  *  pipeBulge: the drain pipe's wall swelling the way he was going where he strikes it in its bend, out in one frame and back with one small
  *  swing (off: the pipe stands still);
@@ -413,7 +416,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  floorsOnCrown: each glass floor of his column in HQ's front breaks as his crown comes through its foot, thrown outward and down (off: one name
  *  ahead of him and along the front, as before);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1617,6 +1620,7 @@ export const leafOnHim = (n: number, lift = 0): { raise: number; lean: number } 
 // AND forward onto his crown. He shoves nothing: the leaf's own give is left out. After the last blow it is lifted once more and is up while he
 // is kicked out from under it, and shuts on the sill behind him. Where the take leaves frames between his strike on the plate and the fall,
 // the strike throws it up to `top` first, so it is never seen hanging as at rest.
+export const LEAF_KICK = { throw: 34, swing: [1, 0.55] }
 export const HAMMER = { thumps: ['houseThump.1', 'houseThump.2', 'houseThump.3'], sills: ['sillBounce.1', 'sillBounce.2', 'sillBounce.3'], air: 1.5, fall: 3, top: 1.04, ups: [0.7, 1], back: 0.85 }
 /** True where the leaf is the hammer: the switch on and the take naming every thump. */
 export const hammering = (): boolean => KIT_SWITCH.houseHammer && has(HOUSE.lands) && has('houseKick') && HAMMER.thumps.every((name) => has(name))
@@ -1785,6 +1789,27 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       lean = 0
       long = 0
       tilt = 0
+    }
+  }
+  // THE LEAF ALONE KICKS HIM OUT (T130 e, the trial's second way; switch leafKicks, under the hammer): no new part. From its full height on the
+  // frame before the kick the leaf comes down onto his crown on the kick's own frame and lies there while he stands; on the first frames he
+  // moves its foot swings out after him (`throw` pixels by the shares `swing`), then it is the hammer's again.
+  if (KIT_SWITCH.leafKicks && hammering()) {
+    const f = Math.floor(n + 1e-6)
+    const kick = at('houseKick')
+    let goes = kick + 1
+    while (goes < kick + 12 && Math.hypot(ballAt(goes).x - ballAt(kick).x, ballAt(goes).y - ballAt(kick).y) < 1e-4) goes++
+    if (f >= kick && f < goes + LEAF_KICK.swing.length) {
+      const on = leafOnHim(kick)
+      if (on.raise > 0) {
+        lean = on.lean + (f < goes ? 0 : LEAF_KICK.throw * LEAF_KICK.swing[f - goes]!)
+        raise = on.raise
+        if (KIT_SWITCH.leafClears && leafOnHim(f).raise > 0) raise = Math.max(raise, leafClear(f, lean))
+        skew = 0
+        long = 0
+        tilt = 0
+        if (f < goes) rattle = Math.max(rattle, 1)
+      }
     }
   }
   return { raise, rattle, skew, lean, long, tilt }
@@ -1995,7 +2020,7 @@ export interface PartsAt {
   steel: { x: number; y: number; z: number }[]
 }
 /** What the lights kit hands in: general lighting of Corporate, the Office and the Street, 0 to 1; the website's own light, 0 to 1. */
-export interface TableLight { levels: [number, number, number]; website: number }
+export interface TableLight { levels: [number, number, number]; website: number; /** The flash of the table's lamps on the frame, 0 at rest (the light kit's own number, handed in by the caller): the steel ball's glint flares by it. */ flash?: number }
 export const DAY: TableLight = { levels: [1, 1, 1], website: 1 }
 
 const fromDoor = (n: number): [number, number] => { const b = ballAt(n); return [b.x - DOOR_AT[0], b.y - DOOR_AT[1]] }
@@ -2341,13 +2366,34 @@ const STEEL_GLSL = /* glsl */ `
 	outgoingLight = sbBody + sbH * sbDye + sbShade * sbLamps * sbLamp + sbRed.rgb * sbRed.a * sbBlush.x * pow( max( dot( sbN, normalize( sbV + sbT ) ), 0.0 ), 4.0 );
 }
 `
-const steelOwn: { m: THREE.MeshStandardMaterial; red: THREE.Vector4 }[] = []
+// WHAT MAKES IT STEEL IN THE PICTURE (T129 j 2, T128 y 1 b; switch steelGlint, beside steelOwnBody): a small hard white GLINT that rides the
+// ball, still on its upper side as the lens sees it (`at`, the lens's own frame: x to the right, y up, z toward the lens; `white` its strength,
+// `cos` the cosine of its half width, `edge` how hard its edge is), and a thin bright RIM on its under side (`thin`: from which share of the
+// way to its outline it begins and is full; `under`: how far below its middle) in the lamp colour of the board it lies on, as bright as that
+// board's lamps stand on the frame (never under `least` of them, so the ball is steel in a dark board too). On a blow the glint FLARES: its
+// strength grows by `flare` times the flash of the table's lamps a caller hands in with the light (none handed in: no flare).
+export const STEEL_GLINT = { at: [-0.42, 0.62, 0.66] as [number, number, number], white: 3, cos: 0.9982, edge: 0.0006, rim: 1.5, thin: [0.6, 0.95] as [number, number], under: [0.05, 0.6] as [number, number], least: 0.5, flare: 2 }
+const GLINT_GLSL = /* glsl */ `
+{
+	vec3 sgN = normalize( geometryNormal );
+	float sgF = clamp( dot( sgN, normalize( geometryViewDir ) ), 0.0, 1.0 );
+	float sgSpot = smoothstep( sbGlint.y, sbGlint.y + sbGlint.z, dot( sgN, sbGlintAt ) );
+	float sgRim = smoothstep( sbRimLook.x, sbRimLook.y, 1.0 - sgF ) * smoothstep( sbRimLook.z, sbRimLook.w, - sgN.y );
+	outgoingLight += vec3( sbGlint.x * sgSpot ) + sbRim * sgRim;
+}
+`
+const BOARD_LAMP: Record<string, [number, number, number]> = { corporate: CORPORATE_KEY, office: OFFICE_KEY, street: STREET_KEY }
+const BOARDS = ['corporate', 'office', 'street']
+const steelOwn: { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3 }[] = []
 // Each ball has a body of its own (the same look, one program), since each takes its own share of red.
-const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vector4 } => {
+const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3 } => {
   if (steelOwn[i]) return steelOwn[i]!
   const B = STEEL_BODY
   const m = studio(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }))
   const red = new THREE.Vector4(B.red[0], B.red[1], B.red[2], 0)
+  const rim = new THREE.Vector3(0, 0, 0)
+  const spot = new THREE.Vector3(STEEL_GLINT.white, STEEL_GLINT.cos, STEEL_GLINT.edge)
+  const glint = KIT_SWITCH.steelGlint
   const room = m.onBeforeCompile
   m.onBeforeCompile = (shader, renderer) => {
     room.call(m, shader, renderer)
@@ -2361,10 +2407,18 @@ const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vecto
     // The side of the lit things is the ball's own first axis: each ball is turned toward them where it is posed.
     shader.vertexShader = 'varying vec3 sbTo;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nsbTo = normalize( ( modelViewMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );')
     shader.fragmentShader = 'uniform vec3 sbShade;\nuniform vec4 sbLook;\nuniform vec4 sbSpot;\nuniform float sbLamps;\nuniform vec4 sbRed;\nuniform vec2 sbBlush;\nvarying vec3 sbTo;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', STEEL_GLSL + '#include <opaque_fragment>')
+    if (glint) {
+      const G = STEEL_GLINT
+      shader.uniforms.sbGlint = { value: spot }
+      shader.uniforms.sbGlintAt = { value: new THREE.Vector3(...G.at).normalize() }
+      shader.uniforms.sbRimLook = { value: new THREE.Vector4(G.thin[0], G.thin[1], G.under[0], G.under[1]) }
+      shader.uniforms.sbRim = { value: rim }
+      shader.fragmentShader = 'uniform vec3 sbGlint;\nuniform vec3 sbGlintAt;\nuniform vec4 sbRimLook;\nuniform vec3 sbRim;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', GLINT_GLSL + '#include <opaque_fragment>')
+    }
   }
-  m.customProgramCacheKey = () => 'wja-studio-pinball-steel-body-2'
+  m.customProgramCacheKey = () => (glint ? 'wja-studio-pinball-steel-body-2-glint' : 'wja-studio-pinball-steel-body-2')
   m.name = 'pinball.steel.body'
-  steelOwn[i] = { m, red }
+  steelOwn[i] = { m, red, rim, glint: spot }
   return steelOwn[i]!
 }
 const FIRST_AXIS = new THREE.Vector3(1, 0, 0)
@@ -2422,6 +2476,16 @@ const steelPosed = (o: THREE.Object3D, s: Shape, ctx: Parameters<NonNullable<Par
     if (b && ball.visible) ball.position.set(...local(here, b.x + b.w / 2, b.y + b.h / 2, b.z0 + b.h / 2))
     if (b && ball.visible && KIT_SWITCH.steelOwnBody) ball.quaternion.setFromUnitVectors(FIRST_AXIS, steelLitSide(b.x + b.w / 2, b.y + b.h / 2))
     if (b && ball.visible && KIT_SWITCH.steelOwnBody) steelBody(i).red.w = steelRedShare(b.x + b.w / 2, b.y + b.h / 2)
+    if (b && ball.visible && KIT_SWITCH.steelOwnBody && KIT_SWITCH.steelGlint) {
+      // The board's lamps as they stand on this frame and their flash: the last four numbers the stand carries (corporate, office, street, flash).
+      const v = s.v ?? []
+      const level = v.length >= 4 ? v[v.length - 4 + Math.max(0, BOARDS.indexOf(here.id))] ?? 1 : 1
+      const flash = v.length >= 4 ? Math.max(0, v[v.length - 1] ?? 0) : 0
+      steelBody(i).glint.x = STEEL_GLINT.white * (1 + STEEL_GLINT.flare * flash)
+      const lamp = BOARD_LAMP[here.id] ?? STREET_KEY
+      const k = STEEL_GLINT.rim * Math.max(STEEL_GLINT.least, Math.min(1, level))
+      steelBody(i).rim.set(lamp[0] * k, lamp[1] * k, lamp[2] * k)
+    }
   }
 }
 // The old hardware with the steel ball this part's own, and nothing else of it changed (the ramp at rest is the old one).
@@ -2613,8 +2677,9 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   if (s.hq > 0 || s.glass || s.column) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq, s.glass?.[0] ?? -1, s.column ?? 0, s.column && s.rooms ? 1 : 0, ...(s.column ? s.bars ?? s.rooms ?? [] : [])] }
   const slings = [s.since['street.sling.left'] ?? LONG_AGO, s.since['street.sling.right'] ?? LONG_AGO]
   if (KIT_SWITCH.slingJolt && Math.min(...slings) < JOLT.seconds) stands[JOLT.old] = { part: JOLT.part, v: slings }
-  if (s.ramp) stands[RAMP.old] = { part: RAMP.part, v: [s.ramp] }
-  else if (KIT_SWITCH.steelDark && s.steel.length > 0) stands[RAMP.old] = { part: STEEL.part, v: [] }
+  const lamps = KIT_SWITCH.steelGlint ? [...light.levels, light.flash ?? 0] : []
+  if (s.ramp) stands[RAMP.old] = { part: RAMP.part, v: [s.ramp, ...lamps] }
+  else if (KIT_SWITCH.steelDark && s.steel.length > 0) stands[RAMP.old] = { part: STEEL.part, v: lamps }
   if (s.plate) stands[SHUDDER.old] = { part: SHUDDER.part, v: s.plate }
   if (s.pipe) stands[BULGE.old] = { part: BULGE.part, v: s.pipe }
   if (s.wedge) stands[KICK.old] = { part: KICK.part, v: s.wedge }
