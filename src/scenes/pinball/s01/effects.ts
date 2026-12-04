@@ -34,7 +34,11 @@ export const FX = {
   // The blows of the door: how far from his middle the flash stands, in balls, and its size against the kit's (1 is a ball and a half across).
   blowOff: 0.6,
   blowSize: 0.6,
-  tipSize: 0.4,
+  tipSize: 0.5,
+  // The strike on the door's wing and the plunger's blow, larger (at 0.6 the strike's flash was a pale rim on him, T65 c). No burst of sparks
+  // beside it: drawn, a burst born where he meets the wing lay over his glass two frames later, since he goes on through that place.
+  strikeSize: 1,
+  launchSize: 1,
   // The lobby's gold light at its fullest, against the kit's full flood, and how deep its doorway's box is, in balls.
   gold: 0.5,
   lobbyDeep: 0.3,
@@ -93,11 +97,11 @@ export const draw: Draw = (a, out) => {
     const d = Math.hypot(b1.x - b0.x, b1.y - b0.y) || 1
     return { x: b0.x + ((b1.x - b0.x) / d) * FX.blowOff * side, y: b0.y + ((b1.y - b0.y) / d) * FX.blowOff * side, z: b0.z + 0.5 }
   }
-  fx.blow(out, { id: 1, at: blowAt(f('doorStrike') - 1, 1), age: struck + 1, size: FX.blowSize })
+  fx.blow(out, { id: 1, at: blowAt(f('doorStrike') - 1, 1), age: struck + 1, size: FX.strikeSize })
   fx.blow(out, { id: 2, at: blowAt(f('doorThrow'), -1), age: thrown, size: FX.blowSize })
   // EVERY BLOW'S FLASH HOLDS ON ITS NAME'S FRAME AND THE THREE AFTER, DYING (T48 point 6 made exact, 4:13 AM MT Dec 4): the plunger's blow at the
   // launch, at his back as he goes; the dead flipper's tip he clips, small, on the side the knock came from (against the way it turned him).
-  fx.blow(out, { id: 3, at: blowAt(f('launch'), -1), age: since('launch', n), size: FX.blowSize })
+  fx.blow(out, { id: 3, at: blowAt(f('launch'), -1), age: since('launch', n), size: FX.launchSize })
   const t0 = f('tipTouch')
   const before = { x: ballAt(t0).x - ballAt(t0 - 1).x, y: ballAt(t0).y - ballAt(t0 - 1).y }
   const after = { x: ballAt(t0 + 1).x - ballAt(t0).x, y: ballAt(t0 + 1).y - ballAt(t0).y }

@@ -47,7 +47,7 @@ export const HERO = {
   slingHard: 0.5,
   throwHard: 0.6,
   // He answers every blow on its own frame and the three after (T48 point 6 made exact): his blow on the door's wing, the dead flipper's tip.
-  strikeHard: 0.4,
+  strikeHard: 0.6,
   tipHard: 0.35,
   // Heights over their floors of the places his tip goes to.
   goldUp: 1.2,
