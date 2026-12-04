@@ -51,6 +51,14 @@ export const launchStruck = (): number => {
   return n0
 }
 
+// IS THERE A WAIT IN THE CUP ON THIS TAKE (T127 y, T127 bb)? The take that waits holds him in the cup while the table wakes and the plunger winds:
+// his looks at the lamps, the wind-up seen on him, his light gathering, the ring on the Street flipper and the ratchet's bed all live in that
+// wait. The hammer take strikes him as he lands: where fewer than `WAIT.least` frames lie between his landing and the plunger's blow there is no
+// wait, none of those is played, and he takes the blow with his point as the fall left it. Read from the take's two names, so each take plays its
+// own way and nothing of the wait is deleted. `least` is the frames his landing takes to ring out in him (hero.ts, catchRing).
+export const WAIT = { least: 12 }
+export const waits = (): boolean => launchStruck() - f('cupCatch') >= WAIT.least
+
 // THE BALL THIS SEQUENCE DRAWS, handed to the lens (wiring's notice, the director's word of 8:02 AM MT Dec 4): s01/lens.ts asks this table for a
 // `ballAt` and reads the views on it. It is the path's own ball, the one ball.ts, hero.ts and effects.ts draw: no stand-in in this sequence. No picture
 // changes by it: the lens read the same path ball through its own fall-back before.

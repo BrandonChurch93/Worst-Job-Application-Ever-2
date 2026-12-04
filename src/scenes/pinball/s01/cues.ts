@@ -3,13 +3,13 @@
 import type { Cue } from '../contract'
 import { ringBefore } from '../switches'
 import { has } from '../clock'
-import { E, LATER } from './table'
+import { E, LATER, waits } from './table'
 
 // Every row as written; a row whose name the take has lost is left out below, so the list never asks the clock for a name it has not (order 698).
 const rows: readonly Cue[] = [
   { at: E.cupCatch, name: 'cup-drop' },
-  // A bed, from the ball in the cup to the launch, quickening.
-  { at: E.cupCatch, name: 'spring-ratchet' },
+  // A bed, from the ball in the cup to the launch, quickening. It lives in the wait: on a take with no wait (T127 y) there is no ratchet to hear.
+  ...(waits() ? [{ at: E.cupCatch, name: 'spring-ratchet' }] : []),
   { at: E.lampPlate, name: 'relay-clunk' },
   { at: E.lampStreet, name: 'relay-clunk' },
   { at: E.lampOffice, name: 'relay-clunk' },
@@ -28,6 +28,6 @@ const rows: readonly Cue[] = [
   { at: E.doorThrow, name: 'door-throw' },
   { at: E.tipTouch, name: 'dead-knock' },
   // The ring's faint tick as it first flickers on the right Street flipper (shot 1.1, rulings 2, T18). It goes with the ring: behind ringBefore.
-  ...(ringBefore ? [{ at: E.ringStreet, name: 'electric-tick' }] : [])
+  ...(ringBefore && waits() ? [{ at: E.ringStreet, name: 'electric-tick' }] : [])
 ]
 export const cues: readonly Cue[] = rows.filter((c) => has(c.at))

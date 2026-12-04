@@ -12,7 +12,7 @@ import { glassOf, knocked, passing, ride, strain, trembling, want, type Mark } f
 import { add, kept, mixSeat, mul, seatPose, smooth, sub, swung, turned, unit, type Seat, type V3 } from '../kit/seat'
 import { plungerDraw } from '../kit/table-parts'
 import * as lensCell from './lens'
-import { f, launchStruck, ramp } from './table'
+import { f, launchStruck, ramp, waits } from './table'
 
 // NAMED NUMBERS (frames at the take's rate; lengths in balls unless said).
 export const HERO = {
@@ -146,14 +146,15 @@ export function lookList(t: { cupCatch: number; lampPlate: number; lampStreet: n
 function actAt(n: number, eye: V3): Seat {
   const glass = glassOf(ballAt(n))
   // SHOT 1.1, ACT 1: dropped and caught, he comes to rest with his tip on the plate as it lights; then the one turn, and the hold on the gold.
-  const marks: Mark[] = lookList({ cupCatch: f('cupCatch'), lampPlate: f('lampPlate'), lampStreet: f('lampStreet'), lampOffice: f('lampOffice'), lampCorporate: f('lampCorporate') })
+  // ON A TAKE WITH NO WAIT (T127 bb) he looks at nothing: he is struck as he lands, his point as the fall left it.
+  const marks: Mark[] = !waits() ? [] : lookList({ cupCatch: f('cupCatch'), lampPlate: f('lampPlate'), lampStreet: f('lampStreet'), lampOffice: f('lampOffice'), lampCorporate: f('lampCorporate') })
     .map((l) => ({ from: l.from, at: PLACES[l.to], over: l.over }))
   // Before the catch he falls and rolls point first, his tip coming round with his path; from the catch on the cup's spring bobs him and his tip takes
   // no heading from that: it leaves the heading he was caught on for the plate (pin_pose_2, 2:33 AM MT Dec 4).
   const fall = Math.min(n, f('cupCatch'))
   const looks = want(n, glass, eye, marks, { rest: ride(fall, { at: glass.at, v: glassOf(ballAt(fall)).v }, eye, { path: middle, ease: HERO.fallEase }) })
   const caught = knocked(looks, n, [{ n: f('cupCatch'), way: glassOf(ballAt(f('cupCatch') - 1)).v, hard: HERO.catchHard, turn: 1 }], { ring: HERO.catchRing })
-  if (n < f('launch')) {
+  if (waits() && n < f('launch')) {
     const drawn = Math.max(0, plungerDraw(n)) * ramp(n, 'cupCatch', 'lampPlate')
     const back = mul(unit(glassOf(ballAt(f('launch') + 1)).v, [0, 1, 0]), -HERO.windBack * drawn)
     const trembles = trembling({ ...caught, shift: add(caught.shift, back) }, n, HERO.windTremble * drawn)

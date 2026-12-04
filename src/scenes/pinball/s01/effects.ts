@@ -10,7 +10,7 @@ import { ballAt } from '../kit/path'
 import { doorRate, doorTurn, flipperDeg } from '../kit/table-parts'
 import { STREET_FLIPPER } from './hero'
 import { ringBefore } from '../switches'
-import { f, launchStruck, since } from './table'
+import { f, launchStruck, since, waits } from './table'
 
 // NAMED NUMBERS (frames).
 export const FX = {
@@ -34,6 +34,10 @@ export const FX = {
   // The blows of the door: how far from his middle the flash stands, in balls, and its size against the kit's (1 is a ball and a half across).
   blowOff: 0.6,
   blowSize: 0.6,
+  // THE LANDING IS THE FIRST OF TWO BLOWS (T127 bb): on a take with no wait the cup's seat flashes where he comes down on it, on cupCatch's own
+  // frame and the three after, this size; the plunger's blow follows it within a few frames ON THE SAME PLACE (the plunger's tip under him, clear
+  // of his arrow), larger: one, two. On a take that waits the plate's light marks the landing.
+  landSize: 0.6,
   tipSize: 0.5,
   // THE WIND-UP, HIS LIGHT GATHERING (T72 d, 4:42 AM MT Dec 4): the light on his glass at its fullest, on the frame before the launch, against the
   // door's whole light on it; it rises from the catch as the square of the way through the plunger's draw, so it quickens with the ratchet.
@@ -85,7 +89,7 @@ export const draw: Draw = (a, out) => {
   const ball = ballAt(n)
   // SHOT 1.1: under his passing point the ring flickers on the right Street flipper and dies. He does not notice. Behind the switch ringBefore.
   const street = since('ringStreet', n)
-  if (ringBefore && street >= 0 && street < FX.streetRing) {
+  if (ringBefore && waits() && street >= 0 && street < FX.streetRing) {
     // It stutters on through the first half of its life and dies flickering out through the second: he did not get hold of it.
     const k = street / FX.streetRing
     fx.flipperRing(out, { id: 1, flipper: STREET_FLIPPER, deg: flipperDeg(STREET_FLIPPER.index, n), state: k < 0.5 ? 'flicker' : 'out', k: k < 0.5 ? k * 2 : k * 2 - 1, n, of: 'before' })
@@ -137,13 +141,14 @@ export const draw: Draw = (a, out) => {
     fx.sparks(out, { id: 3, at: { x: back.x, y: back.y }, age: n - hit, quick: FX.launchQuick, size: FX.launchBurst, frames: FX.launchSparks })
   }
   const t0 = f('tipTouch')
+  if (!waits()) fx.blow(out, { id: 5, at: tip, age: since('cupCatch', n), size: FX.landSize })
   const before = { x: ballAt(t0).x - ballAt(t0 - 1).x, y: ballAt(t0).y - ballAt(t0 - 1).y }
   const after = { x: ballAt(t0 + 1).x - ballAt(t0).x, y: ballAt(t0 + 1).y - ballAt(t0).y }
   const turn = Math.hypot(after.x - before.x, after.y - before.y) || 1
   const touch = ballAt(t0)
   fx.blow(out, { id: 4, at: { x: touch.x - ((after.x - before.x) / turn) * FX.blowOff, y: touch.y - ((after.y - before.y) / turn) * FX.blowOff, z: touch.z + 0.5 }, age: since('tipTouch', n), size: FX.tipSize })
   // THE WIND-UP IS READ BY HIS LIGHT GATHERING (T72 d): from the catch to the launch the light on his glass rises, quickening; the launch spends it.
-  if (since('cupCatch', n) >= 0 && n < hit) {
+  if (waits() && since('cupCatch', n) >= 0 && n < hit) {
     const u = clamp(since('cupCatch', n) / Math.max(1, f('launch') - f('cupCatch')))
     fx.glassRing(out, { ball, k: FX.gather * u * u })
   }
