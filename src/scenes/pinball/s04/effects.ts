@@ -3,7 +3,7 @@
 // stand-in shape of pin_s04's is drawn beside it, each behind its own word in STAND, to be struck when the kit's is built.
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
-import { ballAt, frameOf, trackAt } from '../kit/standin-s04-take'
+import { ballAt, frameOf, steelAt, trackAt } from '../kit/standin-s04-take'
 import { F2, firedSign, fxShapes, hqDoor, type Fx, type V3 } from '../kit/standin-s04'
 import { FLIP, FLIP_REACH, table } from '../../../table/layout'
 import { burnSign, ringSign } from '../switches'
@@ -32,7 +32,9 @@ export const E = {
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
   click: 5, clickWide: [0.16, 0.42],
   // The ring's burst on the flipper runs this many frames from the click (the effects kit's number); the flipper's top lies this high over the floor.
-  flipBurst: 6, top: 0.6,
+  flipBurst: 8, top: 0.6,
+  // A blow's flash: its frames, and the size of a small one (a slingshot's crack), of a ball and a half.
+  blow: 6, crack: 0.5,
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -40,7 +42,7 @@ export const E = {
   // The stand-ins' own: the jet's width and length in balls.
   wide: 0.42, jetLong: 2.6,
   // The stand-in body of the lamp over HQ's door: its half width in balls.
-  lamp: 0.4
+  lamp: 0.7
 }
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
 const RIGHT = table.flippers.find((x) => x.tier === 2 && x.side === 'right')!
@@ -109,6 +111,16 @@ export const draw: Draw = (at, out) => {
     if (d < E.jet) fx.jet(out, { ...fire, age: d, frames: E.jet })
     fx.comet(out, { ...fire, lit: n - f(N.doorLit), air: d })
   }
+
+  // EVERY BLOW HAS ITS FLASH (the kit's blow: full on its own frame and in the picture on the next, the law of two frames): small at the two banks
+  // and the kick back, a ball and a half at the sign and at each steel ball, where the two meet.
+  const blows: [string, number][] = [[N.bank1, E.crack], [N.bank2, E.crack], [N.signHit, 1], [N.kickBack, E.crack], ...N.steelHit.map((x): [string, number] => [x, 1])]
+  blows.forEach(([name, size], id) => {
+    const age = n - f(name)
+    if (age < 0 || age >= E.blow) return
+    const b = ballAt(f(name)), s = id > 3 ? steelAt(id - 3, f(name)) : null
+    fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow })
+  })
 
   // HE CALLS HIS SHOT: the pointer's ring flickers on round the sign from the coil's mouth, stays through both banks, bursts outward at the hit.
   if (ringSign && n >= f(N.coilOut) && n < f(N.signHit) + E.burst) {
