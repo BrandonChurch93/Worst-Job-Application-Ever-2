@@ -1,0 +1,161 @@
+import { across, add, aimed, clamp, cross, dot, len, mixSeat, mul, ROOM, smooth, sub, swung, turned, unit, type Glass, type Seat, type V3 } from './seat'
+
+// THE ARROW'S AIM in the pinball scene: where his tip points while he is carried in his glass ball. Acts 1, 2, 3, 6 and 7 of the director's brief.
+// Each act is a plain function of the scene's frame `n` and of what the caller hands in on that frame; it keeps nothing from frame to frame, so any frame can be
+// drawn alone, and `n` may be a fraction. Each returns a Seat (./seat): a turn and a place in the glass, never a size. `seatPose` of ./seat makes the pose his view draws.
+//
+// THE ONE TABLE OF NAMES (ruling R4): the moments these acts hang on. This file types no frame: the caller reads each from the take by its name there and hands in the number.
+// Left: the word used in this file. Right: what it is in the scene, for the pinball builder's list of names.
+export const MOMENTS = {
+  catch: 'cupCatch (shot 1.1): the cup catches him',
+  plate: 'lampPlate (shot 1.1): the Unemployment Office plate lights; his tip is on it, and from here it sweeps in one turn up the table',
+  gold: "lampCorporate (shot 1.1): the gold of HQ lights where he already looks",
+  launch: 'launch (shot 1.2): he is fired up the lane; point first until the thing he passes draws his tip',
+  door: 'doorStrike to doorThrow (shot 1.3): the revolving door carries him; he strains inward at the lobby',
+  pass: 'try2Pass (shot 2.4): he passes the right Office flipper; his tip swings back to it',
+  click: 'click1 (shot 4.1): the click; from here he rides point first',
+  mouth: "coilOut to signHit (shot 4.2): his point is held on the sign You're Fired",
+  steel: 'steelHit.1 to steelHit.3 (shot 4.3): the blow of each steel ball'
+} as const
+
+// The ball as the path gives it (ballAt of ./path: balls of the table and balls a second, y down the page, z its foot) made the glass the acts take.
+// `rate`: the share of full speed the clock runs at on this frame (rateAt), so a slowed frame has a slowed speed.
+export const glassOf = (b: { x: number; y: number; z: number; vx: number; vy: number; vz: number; rate?: number }, fps = 60, ballPx = ROOM.ball): Glass => {
+  const k = (ballPx * (b.rate ?? 1)) / fps
+  return { at: [b.x * ballPx - 960, 540 - b.y * ballPx, b.z * ballPx + ballPx / 2], v: [b.vx * k, -b.vy * k, b.vz * k] }
+}
+
+// The lens on this frame: its eye, the stage's world. Every act takes it, so his face is turned to the viewer as far as his aim leaves it free.
+export type Eye = V3
+
+// How much of his length the lens is to see at the least, 0 to 1, when his aim runs at the lens or away from it.
+export const SHOW = 0.6
+const TAU = Math.PI * 2
+// An ease that leaves slowly and arrives slowly, for a look that turns.
+const ease = (t: number): number => smooth(clamp(t))
+// An ease that leaves at once and arrives slowly, for a look that is thrown.
+const out = (t: number): number => 1 - Math.pow(1 - clamp(t), 3)
+
+// A MARK: from the frame `from` on his tip heads for the point `at` (the stage's world) and is on it `over` frames later (left out: 18).
+export interface Mark { from: number; at: V3; over?: number }
+
+// The slow life of a held look: a breath of a turn about his own face, so a still frame held long is not dead. `much` radians (left out: 0.012, under one degree).
+const alive = (s: Seat, n: number, much: number): Seat => (much > 0 ? swung(s, s.face, much * (Math.sin((n * TAU) / 97) + 0.5 * Math.sin((n * TAU) / 41 + 1.3))) : s)
+
+// ACT 1, HIS WANT (shot 1.1; with the sign You're Fired as the one mark, shot 4.2's called shot): his tip goes from mark to mark and stays on the last one.
+// Hands in: the frame, the ball, the lens's eye, the marks in order of `from` (the lamp banks up the table, then HQ's gold), and if wanted `rest`, the seat he has before the first mark
+// (left out: he is on the first mark already). Comes back: his seat.
+export function want(n: number, glass: Glass, eye: Eye, marks: readonly Mark[], opts: { rest?: Seat; show?: number; alive?: number } = {}): Seat {
+  const show = opts.show ?? SHOW
+  const first = marks[0]
+  if (!first) return opts.rest ?? turned(glass.v, sub(eye, glass.at), show)
+  let seat = opts.rest ?? aimed(glass, eye, first.at, show)
+  for (const m of marks) {
+    if (n < m.from) break
+    seat = mixSeat(seat, aimed(glass, eye, m.at, show), ease((n - m.from) / Math.max(1, m.over ?? 18)))
+  }
+  return alive(seat, n, opts.alive ?? 0.012)
+}
+
+// ACT 1 as one held point: his tip on `at`, on every frame. For a caller that moves the point itself.
+export const held = (n: number, glass: Glass, eye: Eye, at: V3, opts: { show?: number; alive?: number } = {}): Seat => alive(aimed(glass, eye, at, opts.show ?? SHOW), n, opts.alive ?? 0.012)
+
+// ACT 6, POINT FIRST (shot 4.1 onward): he rides tip forward along his heading. `since`: the frame of the click; `from`: the seat he had before it; over `over` frames (left out: 8)
+// he comes round from that seat to his heading. All three left out: he is point first on every frame. A ball that stands still has no heading: `or` is used (left out: up the table).
+export function ride(n: number, glass: Glass, eye: Eye, opts: { since?: number; from?: Seat; over?: number; or?: V3; show?: number } = {}): Seat {
+  const way = len(glass.v) > 1e-3 ? glass.v : opts.or ?? [0, 1, 0]
+  const on = turned(way, sub(eye, glass.at), opts.show ?? SHOW)
+  if (opts.since === undefined || !opts.from) return on
+  return mixSeat(opts.from, on, out((n - opts.since) / Math.max(1, opts.over ?? 8)))
+}
+
+// ACT 2, THE SWING TO A THING HE PASSES (shot 1.2): his tip swings toward `thing` as he is carried by it, and trails it, because he looks from where he WAS `lag` frames ago.
+// `path`: the ball's middle at any frame, from the take (this is how the act has a lag and still keeps no memory). `reach`: how near, in pixels, the thing must be to draw his tip at all;
+// beyond it he rides as `else` says (left out: point first along his heading). Comes back: his seat.
+export function passing(n: number, glass: Glass, eye: Eye, thing: V3, path: (n: number) => V3, opts: { lag?: number; reach?: number; else?: Seat; show?: number } = {}): Seat {
+  const lag = opts.lag ?? 9
+  const reach = opts.reach ?? 900
+  const show = opts.show ?? SHOW
+  // Where he looks from: the weighted middle of where he was over the lag, so the swing has no corner in it.
+  let from: V3 = [0, 0, 0]
+  let sum = 0
+  for (let i = 0; i <= 4; i++) {
+    const w = 1 + Math.min(i, 4 - i)
+    from = add(from, mul(path(n - lag * (0.5 + i / 4)), w))
+    sum += w
+  }
+  from = mul(from, 1 / sum)
+  const look = turned(sub(thing, from), sub(eye, glass.at), show)
+  const base = opts.else ?? ride(n, glass, eye, { show })
+  return mixSeat(base, look, ease(1.6 * (1 - len(sub(thing, from)) / reach)))
+}
+
+// A TREMBLE that changes no size: a small quick turn about his own face and a small quick shift in the glass. `much` 0 to 1.
+// (His body's own tremble is not used: it takes room from the bore and his view would then draw him smaller.)
+export function trembling(s: Seat, n: number, much: number): Seat {
+  const k = clamp(much)
+  if (k <= 0) return s
+  const a = 0.045 * k * (Math.sin(n * 1.9) + 0.6 * Math.sin(n * 3.1 + 0.7))
+  const side = cross(s.face, s.tip)
+  const shift = add(s.shift, add(mul(side, 1.2 * k * Math.sin(n * 2.7 + 0.4)), mul(s.face, 1.5 * k * Math.sin(n * 2.3))))
+  return { ...swung(s, s.face, a), shift }
+}
+
+// ACT 3, THE STRAIN (shot 1.3, the revolving door): his tip is held on `at` (the lobby) while he is carried the other way; he presses to the glass on that side and trembles.
+// `load` 0 to 1: how hard he strains (the caller raises it as the door carries him out). `drag`: how far, in radians at full load, the carrying pulls his tip off the point
+// before he wins it back (left out: 0.1); it follows the ball's own speed across his aim, so it is the door that pulls and not a clock. Comes back: his seat.
+export function strain(n: number, glass: Glass, eye: Eye, at: V3, load: number, opts: { drag?: number; show?: number } = {}): Seat {
+  const k = clamp(load)
+  let s = aimed(glass, eye, at, opts.show ?? SHOW)
+  // The carrying, seen across his aim: it turns his tip a little the way he is carried.
+  const pull = across(across(glass.v, s.tip), s.face)
+  const turn = clamp(len(pull) / 12) * (opts.drag ?? 0.1) * k * (dot(cross(s.tip, pull), s.face) >= 0 ? 1 : -1)
+  s = swung(s, s.face, turn * (0.6 + 0.4 * Math.sin((n * TAU) / 23)))
+  // He presses toward what he wants: forward along his tip as far as the glass lets him, and toward the lens's side of the bore.
+  s = { ...s, shift: add(mul(s.tip, (ROOM.bore - ROOM.reach) * k), mul(s.face, 2 * k)) }
+  return trembling(s, n, k)
+}
+
+// A BLOW: at the frame `n` something struck him and drove him along `way` (the stage's world, any length); `hard` 0 to 1.
+// `turn`: which way round it throws his tip as the lens sees it, 1 or -1 (left out: one way, then the other, by the blow's number).
+export interface Blow { n: number; way: V3; hard?: number; turn?: 1 | -1 }
+
+// KNOCKED OFF LINE: the seat `s` after every blow up to this frame. Each throws him to the far wall of the glass along `way` and spins his tip off its line; he swings back
+// and is still again `ring` frames later (left out: 14). A sum over the blows already struck, so any frame can be drawn alone.
+export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring?: number; swing?: number } = {}): Seat {
+  const ring = Math.max(1, opts.ring ?? 14)
+  const most = opts.swing ?? 0.95
+  let seat = s
+  let shift: V3 = [0, 0, 0]
+  blows.forEach((b, i) => {
+    const t = n - b.n
+    if (t < 0 || t > ring * 2.5) return
+    const hard = clamp(b.hard ?? 1)
+    const way = unit(b.way, [0, -1, 0])
+    // Struck on the frame of the blow, full a frame later, then dying away.
+    const die = Math.min(1, (t + 1) / 2) * Math.exp((-3 * t) / ring)
+    // Which way round his tip is thrown, as the lens sees it: as the caller says, or one way and then the other by the blow's number. It hangs on nothing of
+    // the frame, so a blow turns him the same way on every frame it rings.
+    const sign = b.turn ?? (i % 2 === 0 ? 1 : -1)
+    seat = swung(seat, seat.face, sign * most * hard * die * Math.cos((t * TAU) / (ring * 1.4)))
+    shift = add(shift, mul(way, 9 * hard * die))
+  })
+  return { ...seat, shift: add(seat.shift, shift) }
+}
+
+// A COMER: a steel ball on this frame. `at`: its middle now. `from`: the frame he turns to face it. `hit`: the frame of its blow. `way`: which way the blow drove him. `hard` 0 to 1.
+export interface Comer { at: V3; from: number; hit: number; way: V3; hard?: number; over?: number; turn?: 1 | -1 }
+
+// ACT 7, FACING EACH OF THREE STEEL BALLS AND KNOCKED BY EACH (shot 4.3): from `from` his tip comes round onto the comer (over `over` frames, left out: 7) and stays on it as it comes;
+// its blow knocks him off line; then he lets it go over `back` frames (left out: 10) and is as `rest` again (left out: point first along his heading), or on the next comer.
+// Hands in: the frame, the ball, the lens's eye, the comers in order. Comes back: his seat.
+export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer[], opts: { rest?: Seat; back?: number; ring?: number; show?: number } = {}): Seat {
+  const show = opts.show ?? SHOW
+  let seat = opts.rest ?? ride(n, glass, eye, { show })
+  for (const c of comers) {
+    if (n < c.from) continue
+    const on = ease((n - c.from) / Math.max(1, c.over ?? 7)) * (1 - ease((n - c.hit) / Math.max(1, opts.back ?? 10)))
+    if (on > 0) seat = mixSeat(seat, aimed(glass, eye, c.at, show), on)
+  }
+  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn })), { ring: opts.ring })
+}
