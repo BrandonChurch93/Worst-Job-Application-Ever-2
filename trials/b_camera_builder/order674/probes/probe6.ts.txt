@@ -1,0 +1,11 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { sceneFades, sceneRow, fightShotIn } from '../src/boss/film/shots'
+import { CUE } from '../src/boss/film/cues'
+import '../src/film/fight'
+it('probe', () => {
+  console.log(`CUES ROUND2 ${CUE.ROUND2} FALL ${CUE.FALL} DOWN ${CUE.DOWN} ARMS ${CUE.ARMS} FIRE ${CUE.FIRE}`)
+  const out: string[] = []
+  for (let f = 11590; f < 11720; f++) { const r = sceneRow(f); const fd = sceneFades(f, f, [-745, 78, 0], [0, -110, 0]); out.push(`F ${f} ${r ? r.name : 'none'} ${JSON.stringify(fd)}`) }
+  console.log(out.join('\n'))
+})

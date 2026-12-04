@@ -1,0 +1,14 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { fightShotIn, fightRowIn } from '../src/boss/film/shots'
+import { bossIn, fightIn } from '../src/boss/film/path'
+import '../src/film/fight'
+it('probe', () => {
+  const out: string[] = []
+  for (const o of [11996, 12003, 12021, 12041, 12060, 12066, 12093, 12095]) {
+    const b = bossIn(o); const p = fightIn(o)
+    out.push(`OWN ${o} row ${fightRowIn(o)?.name} bossIn ${b?.map((v) => v.toFixed(1))} fightIn ${p?.map((v: number) => v.toFixed(1))}`)
+    if (b) { const s = fightShotIn(o, [b[0] - 960, 540 - b[1], 0]); out.push(`  LENS ${o} eye ${s?.pose.eye.map((v) => v.toFixed(3))} target ${s?.pose.target.map((v) => v.toFixed(3))} fov ${s?.pose.fov} low ${s?.low.toFixed(3)}`) }
+  }
+  console.log(out.join('\n'))
+})

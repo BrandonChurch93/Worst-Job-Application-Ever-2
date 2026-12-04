@@ -1,0 +1,19 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { fightShotIn } from '../src/boss/film/shots'
+import { bossIn, fightIn } from '../src/boss/film/path'
+import { BLOCKS, hides, spotsAt } from '../src/boss/finish/camera'
+import '../src/film/fight'
+it('probe', () => {
+  const out: string[] = []
+  for (const o of [12003, 12005, 12007, 12008, 12010]) {
+    const b = bossIn(o)!; const p = fightIn(o)!
+    const boss: [number, number, number] = [b[0] - 960, 540 - b[1], 0]
+    const arrow: [number, number, number] = [p[0] - 960, 540 - p[1], 0]
+    const s = fightShotIn(o, boss)!
+    const ids = BLOCKS.filter((k) => hides(s.pose, k, s.low, [...spotsAt(arrow, [40, 110]), ...spotsAt(boss, [70, 130])])).map((k) => k.id)
+    out.push(`HID own ${o} [${ids.join(',')}]`)
+  }
+  out.push(`BLOCKS ${JSON.stringify(BLOCKS.slice(0, 40))}`)
+  console.log(out.join('\n'))
+})

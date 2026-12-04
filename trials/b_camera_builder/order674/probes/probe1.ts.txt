@@ -1,0 +1,16 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { sceneRow, fightRows } from '../src/boss/film/shots'
+import { fightClock, frameAt } from '../src/boss/fight/score'
+import { sourceFrame } from '../src/config'
+import '../src/film/fight'
+it('probe', () => {
+  const out: string[] = []
+  for (const p of [11224, 11600, 11640, 11677, 11684, 11696, 11704, 11705, 11706, 11707, 11708, 11726, 11734, 11756, 11800]) {
+    const s = sourceFrame(p, true); const r = sceneRow(s) as any
+    out.push(`PLAYED ${p} file ${s.toFixed(3)} own ${fightClock(s).toFixed(3)} row ${r?.name} ${r?.from}-${r?.until}`)
+  }
+  out.push('BEATS ' + ['70.1', '70.1a', '70.2', '70.2a', '70.3', '70.3a', '70.4', '71.1', '71.3'].map((b) => `${b}=${frameAt(b)}`).join(' '))
+  out.push('ROWS ' + fightRows().filter((r) => r.from > 11800).map((r: any) => `${r.name}:${r.from}-${r.until}`).join(' '))
+  console.log(out.join('\n'))
+})

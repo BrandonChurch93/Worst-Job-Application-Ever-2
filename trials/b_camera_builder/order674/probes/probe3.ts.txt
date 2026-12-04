@@ -1,0 +1,20 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { fightShotIn, fightRows } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import '../src/film/fight'
+import { createHash } from 'node:crypto'
+it('probe', () => {
+  const rows = fightRows()
+  const out: string[] = []
+  for (const r of rows) {
+    const h = createHash('md5')
+    for (let o = r.from; o < r.until; o++) {
+      const b = bossIn(o)
+      for (const q of [o, o + 0.5]) { const s = b ? fightShotIn(q, [b[0] - 960, 540 - b[1], 0]) : null
+      h.update(JSON.stringify(s ? [s.pose.eye, s.pose.target, s.pose.up, s.pose.fov, s.pose.focus ?? null, s.pose.aperture ?? null, s.low, s.tip] : null)) }
+    }
+    out.push(`ROW ${r.name} ${r.from}-${r.until} ${h.digest('hex').slice(0, 8)}`)
+  }
+  console.log(out.join('\n'))
+})

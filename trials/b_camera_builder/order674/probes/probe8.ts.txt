@@ -1,0 +1,10 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { ROWS, fightRows, FIGHT_LENS } from '../src/boss/film/shots'
+import '../src/film/fight'
+it('probe', () => {
+  const all = [...ROWS, ...fightRows()]
+  const withThen = all.filter((r) => (r.a && 'then' in r.a && r.a.then) || (r.b && r.b.then)).map((r) => r.name)
+  const lensThen = Object.entries(FIGHT_LENS).filter(([, ls]) => ls.some((l) => l.then)).map(([k]) => k)
+  console.log(`THEN ROWS own ${ROWS.length} fight ${fightRows().length} all ${all.length} with a then lens [${withThen.join(',')}] table keys ${Object.keys(FIGHT_LENS).length} with then [${lensThen.join(',')}]`)
+})

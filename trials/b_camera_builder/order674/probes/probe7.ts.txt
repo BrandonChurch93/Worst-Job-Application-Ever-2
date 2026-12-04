@@ -1,0 +1,40 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { sceneFades, sceneRow, sceneShot } from '../src/boss/film/shots'
+import { bossIn, fightIn } from '../src/boss/film/path'
+import { fightClock } from '../src/boss/fight/score'
+import { CUE } from '../src/boss/film/cues'
+import '../src/film/fight'
+import { createHash } from 'node:crypto'
+it('probe', () => {
+  const hs = new Map<string, { h: ReturnType<typeof createHash>; n: number; faded: number; lo: number; hi: number }>()
+  const order: string[] = []
+  const g8: string[] = []
+  for (let f = 0; f < 16000; f++) {
+    const r = sceneRow(f)
+    if (!r) continue
+    const key = `${r.name} ${r.from}-${r.until}`
+    if (!hs.has(key)) { hs.set(key, { h: createHash('md5'), n: 0, faded: 0, lo: Infinity, hi: -Infinity }); order.push(key) }
+    const e = hs.get(key)!
+    const inFight = f >= CUE.ROUND2 && f < CUE.ARMS
+    const steps = inFight ? 16 : 2
+    for (let j = 0; j < steps; j++) {
+      const at = f + j / steps
+      const own = inFight ? fightClock(at) : at
+      e.lo = Math.min(e.lo, own); e.hi = Math.max(e.hi, own)
+      const b = bossIn(own), p = fightIn(own)
+      const boss: [number, number, number] = b ? [b[0] - 960, 540 - b[1], 0] : [0, -110, 0]
+      const arrow: [number, number, number] = p ? [p[0] - 960, 540 - p[1], 0] : [-745, 78, 0]
+      const s = sceneShot(f, at, arrow, boss)
+      const fd = sceneFades(f, at, arrow, boss)
+      if (fd) e.faded++
+      const line = JSON.stringify([s ? [s.pose.eye, s.pose.target, s.pose.up, s.pose.fov, s.low, s.tip] : null, fd ? Object.keys(fd).sort().map((k) => [k, Number(fd[k]!.toFixed(6))]) : null])
+      e.h.update(line)
+      e.n++
+      if (r.name === 'fight-G8') g8.push(`G8 own ${own.toFixed(3)} fades ${JSON.stringify(fd ? Object.keys(fd).sort().map((k) => [k, Number(fd[k]!.toFixed(3))]) : null)}`)
+    }
+  }
+  console.log(order.map((k) => { const e = hs.get(k)!; return `ROW ${k} samples ${e.n} own ${e.lo.toFixed(1)} to ${e.hi.toFixed(1)} faded ${e.faded} ${e.h.digest('hex').slice(0, 8)}` }).join('\n'))
+  console.log(`ALL ROWS ${order.length}`)
+  console.log(g8.join('\n'))
+})

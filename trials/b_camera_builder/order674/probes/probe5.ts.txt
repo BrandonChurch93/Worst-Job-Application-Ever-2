@@ -1,0 +1,27 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { sceneFades, sceneRow, sceneShot, fightRows } from '../src/boss/film/shots'
+import { bossIn } from '../src/boss/film/path'
+import '../src/film/fight'
+import { createHash } from 'node:crypto'
+it('probe', () => {
+  const hs = new Map<string, { h: ReturnType<typeof createHash>; n: number; faded: number }>()
+  const order: string[] = []
+  for (let f = 0; f < 16000; f++) {
+    const r = sceneRow(f)
+    if (!r) continue
+    const key = `${r.name} ${r.from}-${r.until}`
+    if (!hs.has(key)) { hs.set(key, { h: createHash('md5'), n: 0, faded: 0 }); order.push(key) }
+    const e = hs.get(key)!
+    const b = bossIn(f)
+    for (const boss of [[0, -110, 0], b ? [b[0] - 960, 540 - b[1], 0] : [300, 0, 0]] as [number, number, number][]) for (const at of [f, f + 0.5]) {
+      const s = sceneShot(f, at, [-745, 78, 0], boss)
+      const fd = sceneFades(f, at, [-745, 78, 0], boss)
+      if (fd) e.faded++
+      e.h.update(JSON.stringify([s ? [s.pose.eye, s.pose.target, s.pose.up, s.pose.fov, s.low, s.tip] : null, fd ? Object.keys(fd).sort().map((k) => [k, fd[k]]) : null]))
+    }
+    e.n++
+  }
+  console.log(order.map((k) => { const e = hs.get(k)!; return `ROW ${k} frames ${e.n} faded ${e.faded} ${e.h.digest('hex').slice(0, 8)}` }).join('\n'))
+  console.log(`FIGHT ROWS ${fightRows().length} ALL ROWS ${order.length}`)
+})

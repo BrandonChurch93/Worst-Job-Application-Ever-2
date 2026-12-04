@@ -1,0 +1,23 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { fightShotIn } from '../src/boss/film/shots'
+import { bossIn, fightIn } from '../src/boss/film/path'
+import { BLOCKS, hides, spotsAt } from '../src/boss/finish/camera'
+import '../src/film/fight'
+it('probe', () => {
+  const out: string[] = []
+  let last = ''
+  for (let o = 11991; o <= 12096; o++) {
+    const b = bossIn(o); const p = fightIn(o)
+    if (!b || !p) continue
+    const boss: [number, number, number] = [b[0] - 960, 540 - b[1], 0]
+    const arrow = [p[0] - 960, 540 - p[1], 0]
+    const s = fightShotIn(o, boss)
+    if (!s) continue
+    const hid = (body: readonly [number, number]) => BLOCKS.filter((k) => hides(s.pose, k, s.low, [...spotsAt(arrow, body), ...spotsAt(boss, [70, 130])])).map((k) => k.id).join(',')
+    const line = `flat[${hid([22, 40])}] body[${hid([40, 110])}] boss ${boss.map((v) => v.toFixed(0))}`
+    if (line !== last) out.push(`FADE own ${o} ${line} eye ${s.pose.eye.map((v) => v.toFixed(0))}`)
+    last = line
+  }
+  console.log(out.join('\n'))
+})
