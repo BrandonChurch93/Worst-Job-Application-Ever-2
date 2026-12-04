@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { PILLARS } from '../src/arena/layout'
 import { makeFilmWounds } from '../src/arena/wounds'
 import { halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
-import { CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 import { GRID, exact } from '../src/scenes/fight/clock'
-import { PART, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { PART, burstsAt, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
-import { FLOOR_CLOCK, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
+import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
 
 await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
@@ -74,11 +74,32 @@ describe('the wreck layer state', () => {
     expect(border.floor).toBe(CUE.WALK)
     expect(border.pillars).toEqual(Array(8).fill('old'))
   })
+  it('starts the clock of each burst and each heap of the last beam on its own hit, and counts the seconds down to the border', () => {
+    expect(BURST_HITS.length).toBe(BREAKS.length)
+    BURST_HITS.forEach((at, i) => {
+      expect(wreckStateAt(secondsOf(at) - 1 / 120, secondsOf).bursts[i]).toBe(null)
+      expect(wreckStateAt(secondsOf(at), secondsOf).bursts[i]).toBe(0)
+      expect(wreckStateAt(secondsOf(at) + 0.4, secondsOf).bursts[i]).toBeCloseTo(0.4, 9)
+      if (i) expect(eighthOf(at)).toBeGreaterThan(eighthOf(BURST_HITS[i - 1]!))
+    })
+    HEAP_HITS.forEach((at, i) => {
+      expect(wreckStateAt(secondsOf(at) - 1 / 120, secondsOf).heaps[i]).toBe(null)
+      expect(wreckStateAt(secondsOf(at) + 0.25, secondsOf).heaps[i]).toBeCloseTo(0.25, 9)
+    })
+    expect(wreckStateAt(secondsOf('30.1'), secondsOf).bursts).toEqual([null, null, null, null, null])
+    expect(wreckStateAt(secondsOf(BORDER) - 0.7, secondsOf).toBorder).toBeCloseTo(0.7, 9)
+    expect(wreckStateAt(secondsOf(BORDER), secondsOf).toBorder).toBe(0)
+    // The furrow's head is at the first burst's old place on 52.1, and the old film's last break stands on the hull's burst: the floor's frame there is the old break itself.
+    const at = burstsAt()
+    expect(at[0]).toBeGreaterThan(CUE.FIRE + 9)
+    expect(at[4]).toBeCloseTo(BREAKS[4]!, 6)
+    at.forEach((f, i) => { expect(f).toBeGreaterThanOrEqual(CUE.FIRE); if (i) expect(f).toBeGreaterThan(at[i - 1]!) })
+  })
 })
 
 describe('the wreck cells', () => {
   it('put one shape of the wreck on the list for every frame, the same for the same frame, and it carries the state whole', () => {
-    for (const n of [0, 517.25, exact('13.3'), exact('16.2+') + 7, exact('27.3+') + 30, exact('40.3') + 2, exact('51.3'), exact(SETTLED), GRID.frames - 1]) {
+    for (const n of [0, 517.25, exact('13.3'), exact('16.2+') + 7, exact('27.3+') + 30, exact('40.3') + 2, exact('51.3'), exact('52.1') + 3, exact('52.4') + 10.5, exact('54.1') + 20, exact('55.3') + 5, exact(SETTLED), GRID.frames - 1]) {
       const a = wreckShape(n), b = wreckShape(n)
       expect(a).toEqual(b)
       expect(a.part).toBe(PART)
@@ -214,5 +235,115 @@ describe('the wreck body', () => {
         expect(all(a.object)).toEqual(all(b.object))
       }
     } finally { setFilmFrame(null); a.dispose(); b.dispose() }
+  })
+
+  // THE LAST BEAM (the director's polish order 1): the bursts and the heaps on clocks of their own.
+  const many = (o: THREE.Object3D): THREE.InstancedMesh[] => { const out: THREE.InstancedMesh[] = []; o.traverse((x) => { if ((x as THREE.InstancedMesh).isInstancedMesh) out.push(x as THREE.InstancedMesh) }); return out }
+  const there = (a: ArrayLike<number>, i: number): boolean => [0, 1, 2, 4, 5, 6, 8, 9, 10].some((k) => a[i * 16 + k] !== 0)
+  const piece = (m: THREE.InstancedMesh, i: number): number[] => Array.from(m.instanceMatrix.array.slice(i * 16, i * 16 + 16))
+  const last = (): ReturnType<typeof makeWreckBody> => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', burstsAt: burstsAt() })
+  // The same body without the clocks, shown at one old frame: the old film's own picture of that frame.
+  const oldAt = (c: ReturnType<typeof makeWreckBody>, f: number): void => c.pose({ ...wreckStateAt(secondsOf(BORDER), secondsOf), floor: f })
+  const hitOf = (r: { heap: boolean; index: number }): string => (r.heap ? HEAP_HITS : BURST_HITS)[r.index]!
+
+  it('has no clocks of its own when not asked, and with them finds every burst and heap of the old film, each piece in one of them only', () => {
+    const plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' }), w = last()
+    try {
+      expect(plain.rides.length).toBe(0)
+      expect(w.rides.filter((r) => !r.heap && r.index >= 0).map((r) => r.index)).toEqual([0, 1, 2, 3, 4])
+      expect(w.rides.filter((r) => r.heap).map((r) => r.index)).toEqual([0, 1, 2])
+      for (const r of w.rides) expect(r.pieces.length).toBeGreaterThan(2)
+      const seen = new Set<string>(), list = many(w.object)
+      for (const r of w.rides) for (const p of r.pieces) { const k = `${list.indexOf(p.mesh)}:${p.at}`; expect(seen.has(k)).toBe(false); seen.add(k) }
+      // The few the first fixed frame has in the air ride the border's clock: index -1.
+      const late = w.rides.find((r) => r.index < 0)!
+      expect(late.pieces.length).toBeGreaterThan(0)
+      expect(late.pieces.length).toBeLessThan(20)
+    } finally { setFilmFrame(null); plain.dispose(); w.dispose() }
+  })
+
+  it('shows nothing of a burst or a heap before its hit, has it off the floor just after, and lays it where the old film lays it', () => {
+    const w = last(), c = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
+    try {
+      const mine = many(w.object), olds = many(c.object)
+      expect(olds.length).toBe(mine.length)
+      for (const r of w.rides.filter((x) => x.index >= 0)) {
+        const hit = secondsOf(hitOf(r))
+        w.pose(wreckStateAt(hit - 1 / 120, secondsOf))
+        expect(r.pieces.filter((p) => there(p.mesh.instanceMatrix.array, p.at)).length).toBe(0)
+        // A fifth of a second on: pieces of it are there, and the burst's are in the air (the old bursts throw to over 200 pixels; a lifted slab stands over 20).
+        w.pose(wreckStateAt(hit + 0.2, secondsOf))
+        const up = r.pieces.filter((p) => there(p.mesh.instanceMatrix.array, p.at))
+        expect(up.length).toBeGreaterThan(r.heap ? 2 : 20)
+        expect(Math.max(...up.map((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]!))).toBeGreaterThan(r.heap ? 20 : 150)
+        // In flight it is the old film's own flight, at the film's own rate: the old picture of the old break and twelve frames.
+        oldAt(c, r.lo + 12)
+        for (const p of r.pieces) expect(piece(p.mesh, p.at)).toEqual(piece(olds[mine.indexOf(p.mesh)]!, p.at))
+        // Four seconds on all of it lies: as the old film has it on the frame where all of it lies, or on the floor's own frame when that is later.
+        const s = wreckStateAt(hit + 4, secondsOf)
+        w.pose(s)
+        oldAt(c, Math.max(r.rest, s.floor))
+        for (const p of r.pieces) expect(piece(p.mesh, p.at)).toEqual(piece(olds[mine.indexOf(p.mesh)]!, p.at))
+      }
+    } finally { setFilmFrame(null); w.dispose(); c.dispose() }
+  })
+
+  it('moves something of the last beam through bars 52 and 53 and into 54: from 52.1 to 54.3 no half second in which nothing of it moves', () => {
+    const w = last()
+    try {
+      const riders = w.rides.flatMap((r) => r.pieces)
+      const snap = (at: number): string => { w.pose(wreckStateOn(at)); return riders.map((p) => piece(p.mesh, p.at).map((v) => v.toFixed(2)).join(',')).join(';') }
+      // The longest run of frames on which none of them moves, from the first break to two beats after the last.
+      let run = 0, longest = 0, from = 0, worst = 0
+      for (let n = exact('52.1'); n < exact('54.3'); n += 2) { if (snap(n) === snap(n + 2)) { if (!run) from = n; run += 2; if (run > longest) { longest = run; worst = from } } else run = 0 }
+      // (MEASURED 3:00 AM MT, December 4: 22 frames, the last before 54.1.)
+      void worst
+      expect(longest).toBeLessThanOrEqual(GRID.fps / 2)
+      // And from a tenth of a second after 54.1 to 54.2+ the hull's burst is in the air on every frame.
+      const fifth = w.rides.find((r) => !r.heap && r.index === 4)!
+      for (let n = exact('54.1') + 6; n < exact('54.2+'); n += 3) { w.pose(wreckStateOn(n)); expect(Math.max(...fifth.pieces.map((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]!))).toBeGreaterThan(20) }
+    } finally { setFilmFrame(null); w.dispose() }
+  })
+
+  it('is the old wreck itself on the border with the clocks too, and what the first fixed frame has in the air flies into it without a leap', () => {
+    const w = last(), c = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
+    try {
+      for (const at of ['52.1', '52.3', '52.4', '54.1', '54.3', '55.3']) w.pose(wreckStateAt(secondsOf(at) + 0.3, secondsOf))
+      w.pose(wreckStateAt(secondsOf(BORDER), secondsOf))
+      oldAt(c, CUE.WALK)
+      expect(all(w.object)).toEqual(all(c.object))
+      // On the border four or more of the pieces that ride the border's clock are over 20 pixels up, as the first fixed frame has them.
+      expect(w.rides.find((r) => r.index < 0)!.pieces.filter((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]! > 20).length).toBeGreaterThan(3)
+      // The scene's last frame: every piece that rides the border's clock is where the old film has it that many frames before the walk; on every other piece the floor's frame.
+      const s = wreckStateOn(GRID.frames - 1)
+      expect(s.toBorder).toBeGreaterThan(0)
+      expect(s.toBorder).toBeLessThan(2 / GRID.fps)
+      w.pose(s)
+      const mine = many(w.object), olds = many(c.object)
+      const lateRide = w.rides.find((r) => r.index < 0)!
+      oldAt(c, CUE.WALK - s.toBorder * 60)
+      for (const p of lateRide.pieces) expect(piece(p.mesh, p.at)).toEqual(piece(olds[mine.indexOf(p.mesh)]!, p.at))
+      // And each of them leaves the floor inside the last three beats, none before the button drops flat on 55.3 less a quarter beat.
+      w.pose(wreckStateAt(secondsOf('55.2+'), secondsOf))
+      expect(lateRide.pieces.filter((p) => there(p.mesh.instanceMatrix.array, p.at)).length).toBe(0)
+    } finally { setFilmFrame(null); w.dispose(); c.dispose() }
+  })
+
+  it('keeps no memory under the last beam either, and bears the dust of each old burst on the floor\'s frame of its new hit', () => {
+    const a = last(), b = last(), plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
+    try {
+      for (const at of ['52.1', '52.3', '53.2', '54.1', '54.3', '55.3+']) {
+        for (const before of [BORDER, '54.4+', '13.3', '52.4', '55.4']) a.pose(wreckStateAt(secondsOf(before) + 0.1, secondsOf))
+        a.pose(wreckStateAt(secondsOf(at) + 0.25, secondsOf))
+        b.pose(wreckStateAt(secondsOf(at) + 0.25, secondsOf))
+        expect(all(a.object)).toEqual(all(b.object))
+      }
+      const dust = (o: THREE.Object3D): number[] => { const out: number[] = []; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) for (let i = 0; i < at.count; i++) if (at.getY(i) < 0.5) out.push(at.getX(i)) }); return out }
+      const A = dust(plain.object), B = dust(a.object), hits = burstsAt()
+      expect(B.length).toBe(A.length)
+      let moved = 0
+      A.forEach((x, i) => { const n = (BREAKS as readonly number[]).indexOf(x); if (n >= 0) { expect(B[i]).toBeCloseTo(hits[n]!, 4); moved++ } else expect(B[i]).toBe(x) })
+      expect(moved).toBeGreaterThanOrEqual(BREAKS.length * 4)
+    } finally { setFilmFrame(null); a.dispose(); b.dispose(); plain.dispose() }
   })
 })
