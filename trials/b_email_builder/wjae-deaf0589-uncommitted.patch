@@ -1,0 +1,1215 @@
+diff --git a/pipeline/c8s/email-fire.mjs b/pipeline/c8s/email-fire.mjs
+index d4e594e9..182fe7d1 100644
+--- a/pipeline/c8s/email-fire.mjs
++++ b/pipeline/c8s/email-fire.mjs
+@@ -9,8 +9,12 @@ const nums = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number)
+ const [a, b] = nums.length === 2 ? nums : [1362, 1925]
+ const every = process.argv.includes('--frames')
+ const { load, close } = await logic()
+-const { soloForce, SOLO } = await load('/src/pages/step1/solo.ts')
++const { soloForce, soloDraftForce, soloShots, soloPairForce } = await load('/src/pages/step1/solo.ts')
+ soloForce('one')
++// --blast=1800: the trial's list of shots (the film's blasts at about 1,800 px a second); without it the film's 900
++const blast = process.argv.includes('--blast=1800') ? 1800 : 900
++if (blast === 1800) soloDraftForce({ blast: 1800 })
++if (process.argv.includes('--pair=b')) soloPairForce('b')
+ const { Stage, ScriptDriver, wholeFilmFlow } = await load('/src/stage/stage.ts')
+ const { pages } = await load('/src/pages/index.ts')
+ const { stepHz } = await load('/src/config.ts')
+@@ -43,6 +47,8 @@ const TOUCH = { key: 12, board: 24 }
+ const FLY = { back: 22, head: 32, tail: 14, long: 150, him: 42, barrel: 84, lead: 58 }
+ // The bounds (Builder, December 2, 12:53 to 4:58 AM MT; the critic, 3:55 AM MT)
+ const BOUND = { clear: 60, burst: 40, air: 3, word: 6, caps: 10, wordBefore: [1860, 1871], wait: 27, speed: [14.5, 15.5], still: 30, count: 16, pace: 61, swerve: 40, where: 45, window: 12 }
++// (the trial at blast=1800: a gun may fire again after 21 frames; Builder, December 2, 6:19 AM MT)
++if (blast === 1800) BOUND.wait = 21
+ const HATCH = [{ x: 228, y: 892 }, { x: 1692, y: 892 }]
+ const seg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay; const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - ax - dx * t, py - ay - dy * t) }
+ const rows = []
+@@ -96,7 +102,7 @@ console.log(`email-fire: frames ${a} to ${b}; a light is drawn from ${lit[0]?.f}
+ // The written shots, in the order they land
+ const keyOf = (x, y) => seats.find((k) => x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h)?.name ?? null
+ const presses = list.events.filter((e) => e.name === 'key-press' && e.frame >= 1300 && e.frame <= 1925).map((e) => ({ f: e.frame, key: keyOf(e.x, e.y) }))
+-const shots = SOLO.shots.map((q) => {
++const shots = soloShots().map((q) => {
+   const seat = typeof q.on === 'string' ? seats.find((k) => k.name === q.on) : null
+   const x = seat ? seat.cx : q.on[0], y = seat ? seat.cy : q.on[1]
+   const far = Math.hypot(x - HATCH[q.from].x, y - HATCH[q.from].y)
+@@ -117,8 +123,10 @@ for (const q of shots) {
+ console.log('  THE BOUNDS:')
+ bound(shots.length >= BOUND.count, `the number of shots: ${shots.length}, ${BOUND.count} or more (sixteen at 900: Builder, December 2, 8:00 AM MT)`)
+ bound(shots.filter((q) => q.hit).length === 1 && shots.find((q) => q.hit).L === 1672, `one hit, on 1672`)
+-const slow = shots.filter((q) => q.speed < BOUND.speed[0] || q.speed > BOUND.speed[1])
+-bound(slow.length === 0, `every shot flies at 15 px a frame (the film's 900 px a second), within half a px: ${slow.length ? slow.map((q) => `${q.L} ${q.speed.toFixed(1)}`).join(', ') : 'all'}`)
++const slow = shots.filter((q) => (blast === 1800 ? Math.abs(q.speed * (q.L - q.F) / 30 - (q.L - q.F)) > 0.5 : q.speed < BOUND.speed[0] || q.speed > BOUND.speed[1]))
++bound(slow.length === 0, blast === 1800
++  ? `the trial: every shot flies at 30 px a frame (about 1,800 px a second) to the nearest whole frame of flight: ${slow.length ? slow.map((q) => `${q.L} ${q.speed.toFixed(1)}`).join(', ') : 'all'}`
++  : `every shot flies at 15 px a frame (the film's 900 px a second), within half a px: ${slow.length ? slow.map((q) => `${q.L} ${q.speed.toFixed(1)}`).join(', ') : 'all'}`)
+ const unseen = shots.filter((q) => !q.flight)
+ bound(unseen.length === 0, `every written shot is seen in flight: ${unseen.length ? unseen.map((q) => q.L).join(', ') + ' not seen' : 'all'}`)
+ const plain = shots.filter((q) => !q.hit && q.dodge === undefined && q.near)
+@@ -152,11 +160,18 @@ bound(lone.length === 0, `one blast at most in the air on 1670 to 1675: ${lone.l
+ for (const i of [0, 1]) {
+   const fires = shots.filter((q) => q.from === i).map((q) => q.F).sort((x, y) => x - y)
+   const gaps = fires.slice(1).map((x, k) => x - fires[k])
+-  bound(Math.min(...gaps) >= BOUND.wait, `the ${['left', 'right'][i]} gun has ${BOUND.wait} frames or more between its shots (its aim, two blinks, the shot): it fires on ${fires.join(', ')}; shortest wait ${Math.min(...gaps)}, longest ${Math.max(...gaps)}`)
++  // (the trial: the left gun's two shots beside him while he lies are 16 frames apart by the Builder's word of 8:00 AM MT; every other wait keeps the bound)
++  const ruled = blast === 1800 && i === 0 && fires.indexOf(1692) > 0 && gaps[fires.indexOf(1692) - 1] === 16
++  if (ruled) gaps[fires.indexOf(1692) - 1] = BOUND.wait
++  bound(Math.min(...gaps) >= BOUND.wait, `the ${['left', 'right'][i]} gun has ${BOUND.wait} frames or more between its shots (its aim, two blinks, the shot): it fires on ${fires.join(', ')}; shortest wait ${Math.min(...gaps)}, longest ${Math.max(...gaps)}${ruled ? '; LEFT OUT OF THE BOUND BY THE BUILDER\'S WORD: 1676 to 1692, 16 frames' : ''}`)
+ }
+ const before = shots.filter((q) => q.L <= 1672).map((q) => q.L)
+ const beats = before.slice(1).map((x, k) => x - before[k])
+-bound(beats.every((x, k) => k === 0 || x < beats[k - 1]), `the landings quicken toward the hit: ${before.join(', ')}; gaps ${beats.join(', ')}`)
++// (the trial, Builder, December 2, 6:53 AM MT: over the last six landings before the hit no gap is longer than the one before it; before those the pace may be even but is not slower than in the 900 state, whose longest gap is 61)
++const lastSix = beats.slice(-6)
++bound(blast === 1800 ? lastSix.every((x, k) => k === 0 || x <= lastSix[k - 1]) && beats.every((x) => x <= BOUND.pace) : beats.every((x, k) => k === 0 || x < beats[k - 1]), blast === 1800
++  ? `the trial: the six gaps that end at the hit never lengthen and none before them is over ${BOUND.pace} frames: ${before.join(', ')}; THE ROW OF GAPS ${beats.join(', ')}`
++  : `the landings quicken toward the hit: ${before.join(', ')}; gaps ${beats.join(', ')}`)
+ console.log(`    (all the landings: ${shots.map((q) => q.L).join(', ')}; gaps ${shots.slice(1).map((q, k) => q.L - shots[k].L).join(', ')})`)
+ // (Builder, December 2, 6:53 AM MT: no burst on M, Enter or Backspace, nor on any key or part of the board that touches one of them, whatever its kind. A key touches when its cap lies within TOUCH.key px of one of the three caps (the gap between caps is 8); bare board when it lies within TOUCH.board px of one.)
+ const three = ['m', 'enter', 'backspace'].map((n) => seats.find((k) => k.name === n))
+@@ -164,6 +179,14 @@ const nearCap = (k, x0, y0, x1, y1, by) => x1 >= k.x - by && x0 <= k.x + k.w + b
+ const kept = seats.filter((k) => three.some((t) => nearCap(t, k.x, k.y, k.x + k.w, k.y + k.h, TOUCH.key)))
+ const onKept = shots.filter((q) => !q.hit && (kept.some((k) => q.x >= k.x && q.x <= k.x + k.w && q.y >= k.y && q.y <= k.y + k.h) || three.some((t) => nearCap(t, q.x, q.y, q.x, q.y, TOUCH.board))))
+ bound(onKept.length === 0, `no burst on M, Enter or Backspace, nor on a key or bare board that touches one of them (${kept.map((k) => k.name).join(', ')}; bare board within ${TOUCH.board} px): ${onKept.length ? onKept.map((q) => `${q.L} ${q.key}`).join(', ') : 'none'}`)
++// (the two bursts beside him after the hit are unlike: unlike distance from him, and the gap between their landings is one no other pair of landings next to each other has)
++if (blast === 1800) {
++  const pair = shots.filter((q) => !q.hit && q.L > 1672).slice(0, 2)
++  const gapOf = pair[1].L - pair[0].L
++  const all = shots.slice(1).map((q, k) => q.L - shots[k].L)
++  const far = pair.map((q) => Math.round(Math.hypot(at(q.L).him.x - q.x, at(q.L).him.y - q.y)))
++  bound(all.filter((x) => x === gapOf).length === 1 && Math.abs(far[0] - far[1]) >= 60, `the trial: the two bursts beside him after the hit are unlike: ${pair.map((q, k) => `${q.key} on ${q.L}, ${far[k]} px from his middle`).join('; ')}; ${gapOf} frames apart, a gap no other pair of landings has`)
++}
+ const burned = shots.filter((q) => typeof q.on === 'string' && !q.hit && presses.some((p) => p.key === q.on && p.f > q.L))
+ bound(burned.length === 0, `no key is burned that he has still to press: ${burned.length ? burned.map((q) => `${q.key} burned ${q.L}, pressed ${presses.filter((p) => p.key === q.on && p.f > q.L).map((p) => p.f).join(', ')}`).join('; ') : 'none'}`)
+ // A gun is never a still gun for long: from the frame its light is first drawn to its last shot, the frames in a row in which its barrel neither turns (under a thousandth of a radian a frame) nor fires
+diff --git a/pipeline/c8s/email-sheet.py b/pipeline/c8s/email-sheet.py
+index 566ef800..37e71691 100644
+--- a/pipeline/c8s/email-sheet.py
++++ b/pipeline/c8s/email-sheet.py
+@@ -30,10 +30,27 @@ def frame(tag, n):
+ 
+ NEWEST = ['one-t', 'one-s', 'one-q']
+ 
++def fit(lines, w):
++    # The lines of a sheet's head, wrapped at its width so that no word is cut off at the right edge; empty lines fall out
++    d = ImageDraw.Draw(Image.new('RGB', (4, 4)))
++    out = []
++    for line in lines:
++        words, cur = line.split(), ''
++        for word in words:
++            if cur and d.textlength(cur + ' ' + word, font=SMALL) > w - 16:
++                out.append(cur)
++                cur = word
++            else:
++                cur = (cur + ' ' + word).strip()
++        if cur:
++            out.append(cur)
++    return out
++
+ class Sheet:
+     def __init__(self, w, h, title, lines):
+         self.im = Image.new('RGB', (w, h), PAPER)
+         self.d = ImageDraw.Draw(self.im)
++        if self.d.textlength(title, font=BOLD) > w - 12: print(f'TITLE TOO LONG by {int(self.d.textlength(title, font=BOLD) - w + 12)} px: {title[:60]}')
+         self.d.text((8, 5), title, font=BOLD, fill=INK)
+         for i, line in enumerate(lines):
+             self.d.text((8, 23 + i * 15), line, font=SMALL, fill=INK)
+@@ -171,10 +188,14 @@ def seat_8(tag):
+            [(tag, 1302, 'draft 1302, 2 samples, real size', 300, 760)], [(r, 1302, 'REVIEW 1302, 8 samples, real size', 300, 760)]])
+ 
+ # What is shown as it stood (grey label): the film at the join, and the draft before the fire was written out
+-OLD = ('was', 'p-m', 'q-l', 'u-f', 'u-n', 'u-u', 'u-y')
++OLD = ('was', 'p-m', 'q-l', 'u-f', 'u-n', 'u-u', 'u-y', 'w-b', 'w-d', 'w-e', 'x-b', 'x-c', 'x-h')
+ 
+ def page(name, title, lines, big, right, bottom, low=170):
+     # One whole frame at 960 wide, uncut, with real-size cuts beside it (480 wide, sharing the height) and under it (`low` high). An item is (tag, frame, label, x, y, w) for a cut whose upper left corner is (x, y), or (tag, frame, label) for a whole frame fitted to its place.
++    lines = fit(lines, 1440)
++    if bottom:
++        low = min(low, 1_150_000 // 1440 - (26 + len(lines) * 15 + BAND + 540 + BAND))
++        assert low >= 100, f'{len(lines)} lines leave {low} px for the cuts under the frame'
+     s = Sheet(1440, 26 + len(lines) * 15 + BAND + 540 + BAND + low, title, lines)
+     y0 = s.top
+     s.put(whole(big[0], big[1], 960), 0, y0, big[2])
+@@ -265,6 +286,13 @@ def hit_d(tag):
+ def grid(name, title, lines, cells, w, h, cols):
+     # Cuts at real size, all of one size, row after row. A cell is (tag, frame, label, x, y) with (x, y) the cut's upper left corner, or (tag, frame, label) for a whole frame fitted to the cell.
+     rows = (len(cells) + cols - 1) // cols
++    lines = fit(lines, cols * w)
++    full = h
++    h = min(h, (1_150_000 // (cols * w) - 26 - len(lines) * 15) // rows - BAND)
++    assert h >= full - 30, f'{len(lines)} lines leave {h} px a cell, {full} asked'
++    if h < full:
++        lines = lines + [f'(each cell is cut to {h} px high from the {full} named in the title, at its lower edge, to keep the sheet under 1.15 megapixels)']
++        h = min(h, (1_150_000 // (cols * w) - 26 - len(lines) * 15) // rows - BAND)
+     s = Sheet(cols * w, 26 + len(lines) * 15 + rows * (h + BAND), title, lines)
+     for i, c in enumerate(cells):
+         pic = whole(c[0], c[1], w) if len(c) == 3 else cut(c[0], c[1], c[3], c[4], w, h)
+@@ -766,6 +794,162 @@ def dash_s6(tag):
+              'on every frame. STATED: still on the dot 1825 to 1828, steps 10, 31, 52, 70, 73 (six times), 52, 12 px, still on C 1840 to 1842.'],
+              [(tag, n, f'{n}', 780, 925) for n in run], 800, 150, 1)
+ 
++def hit_s12(tag):
++    # The hit on T after the critic's ruling on S9 (5:39 AM MST December 2) and the Builder's of 5:52: one body of fire with a common root and tongues, the contact the strongest thing on the frame, the caps round T lit and jolted, no second ball in the air on 1670 to 1675, no red light with him.
++    import numpy as np
++    B = BASE().replace('(2 samples a frame)', '(his body from ONE sample a frame, 1670 to 1874)')
++    S = 'Scratch, not mine and in no commit: the throw v6 (src/cursor, the acting helper) and the wiring helper\'s one-sample patch 2 with my hook (the shutter\'s last sample 1672 to 1697). All of this sheet is uncommitted draft behind the film switch.'
++    def mask(t, n):
++        a = np.asarray(frame(t, n).convert('RGB').resize((960, 540), Image.LANCZOS)).astype(float)
++        mx = a.max(2)
++        return ((mx - a.min(2)) / np.maximum(mx, 1) > 0.6) & (mx > 150), (a.min(2) > 240)
++    C = (440, 320, 760, 480)
++    def count(t, n):
++        m, w = mask(t, n)
++        box = int(m[C[1]:C[3], C[0]:C[2]].sum())
++        return box, int(m.sum()) - box, int(w.sum())
++    now, was = count(tag, 1672), count('w-d', 1672)
++    M = f'MEASURED at 960 on 1672, strong colour (saturation over 0.6): round T (x 440 to 760, y 320 to 480) {now[0]} px, on all the rest of the frame {now[1]} px, blown white (all over 240) {now[2]} px; as it stood (S9) {was[0]}, {was[1]} and {was[2]}.'
++    M2 = 'Round T by frame: ' + '; '.join(f'{n}: {count(tag, n)[0]} px (rest of frame {count(tag, n)[1]})' for n in (1673, 1674, 1675, 1676)) + '. STATED from the numbers: the caps jolt 6 px at 1920 on 1672 (3 at 960), 2.7 back on 1673, home by 1676; a real lamp over T for three frames, reach 165 px.'
++    page('email-S12-1-hit-1672', 'S12 1 of 2  THE HIT ON T after the ruling on S9: frame 1672 whole at 960, and S9 over the draft at real size', [B, S12_W[0], S12_W[1], M, M2, S],
++         (tag, 1672, 'draft 1672, whole at 960 wide'),
++         [('w-d', 1672, 'AS IT STOOD (S9): 1672, x 820 to 1300, y 720', 820, 720), (tag, 1672, 'DRAFT: 1672, x 820 to 1300, y 720', 820, 720)], [], low=0)
++    grid('email-S12-2-hit-1670', 'S12 2 of 2  THE HIT, every frame 1670 to 1680 at real size, x 905 to 1245, y 727 to 897; the last four cells are S9 as it stood', [B, S, S12_W[0], S12_W[1],
++         'ASKED on S9: a. one body of fire with a common root on the cap, three to five tongues, broadest where they leave it, leaning away from the left gun, the outer third torn; b. warm light on the caps round T 1672 to 1674;',
++         'c. the caps round T jolt on 1672, back by 1675, no ring; d. the letter T dark and readable from 1677; e. no doubled edge on 1675. Builder 5:52: one ball in the air on 1670 to 1675; no red light with him.'],
++         [(tag, n, f'{n}', 905, 727) for n in range(1670, 1681)] + [('w-d', n, f'AS IT STOOD (S9): {n}', 905, 727) for n in (1672, 1673, 1674, 1677)], 340, 170, 5)
++
++def dodge_s13(tag):
++    # The drawn dodge on C after the critic's ruling on S10 (5:39 AM MST December 2): he stands until the blast is at him, leaves in two steps of 60 px and more, the burst on V has a body over three frames, no red light rides with him.
++    B = BASE()
++    F = 'MEASURED by the fire tool (EXIT 0, 13:07:57Z): the head is nearest him on 1502 (4 px), passes his place on 1507, bursts on V on 1512, 126 px from his edge. STATED from the script: he leaves C on 1501, steps 64 and 63 px, 142 px off at most; back from 1513, C pressed 1520.'
++    grid('email-S13-1-dodge-1498', 'S13 1 of 2  THE DRAWN DODGE ON C, every frame 1498 to 1510 at real size, x 730 to 1010, y 785 to 995; the last two cells are S10 as it stood', [B, S13_W[0], S13_W[1], F],
++         [(tag, n, f'{n}', 730, 785) for n in range(1498, 1511)] + [('w-b', n, f'AS IT STOOD (S10): {n}', 730, 785) for n in (1500, 1504)], 280, 210, 5)
++    grid('email-S13-2-dodge-1511', 'S13 2 of 2  THE DRAWN DODGE ON C, every frame 1511 to 1522 at real size, x 730 to 1010, y 785 to 995; the last three cells are S10 as it stood', [B, S13_W[0], S13_W[1], F],
++         [(tag, n, f'{n}', 730, 785) for n in range(1511, 1523)] + [('w-b', n, f'AS IT STOOD (S10): {n}', 730, 785) for n in (1512, 1513, 1518)], 280, 210, 5)
++
++def swerve_s14(tag):
++    # The drawn dodge in the dash after the critic's ruling on S11 (5:39 AM MST December 2): the ball bursts ON a key (B), which stays scorched; no red light rides with him.
++    B = BASE().replace('(2 samples a frame)', '(his body from ONE sample a frame, 1670 to 1874)')
++    F = 'MEASURED by the fire tool (EXIT 0, 13:07:57Z): he leaves his line on 1834, is 67 px off it on 1836; no part of the blast nearer than 10 px to him (on 1839); it bursts on B at 1058, 974 on 1839, 112 px from his edge. STATED: C pressed 1842.'
++    grid('email-S14-1-swerve-1832', 'S14 1 of 2  THE DRAWN DODGE IN THE DASH, every frame 1832 to 1837 at real size, x 810 to 1450, y 862 to 1052', [B, S14_W[0], S14_W[1], F],
++         [(tag, n, f'{n}', 810, 862) for n in range(1832, 1838)], 640, 190, 2)
++    grid('email-S14-2-swerve-1838', 'S14 2 of 2  THE DRAWN DODGE IN THE DASH, every frame 1838 to 1842 at real size, x 810 to 1450, y 862 to 1052; the last cell is S11 as it stood', [B, S14_W[0], S14_W[1], F],
++         [(tag, n, f'{n}', 810, 862) for n in range(1838, 1843)] + [('w-e', 1840, 'AS IT STOOD (S11): 1840, its burst on the space bar', 810, 862)], 640, 190, 2)
++
++# ROUND OF 6:16 AND 6:19 AM MST, December 2. The draws: x-e the film's 900 state (x-i its fire 1672 to 1678 after the last mend), x-d the 1,800 trial (x-j its fire 1672 to 1678), x-f the 900 state without the light on him, x-h the lying at 900.
++def strong(tag, n, box):
++    import numpy as np
++    a = np.asarray(frame(tag, n).convert('RGB').crop(box)).astype(float)
++    mx = a.max(2)
++    return ((mx - a.min(2)) / np.maximum(mx, 1) > 0.6) & (mx > 150)
++YBOX = (1122, 810, 1154, 846)
++def across(tag, n):
++    # The px across (at 960) of the strong colour round T on the row through the contact
++    m = strong(tag, n, (760, 700, 1300, 1000))
++    cols = m.sum(0) > 6
++    rows = m.sum(1) > 6
++    return int(cols.sum()) // 2, int(rows.sum()) // 2
++
++def hit_s15(tag):
++    fire = lambda n: tag
++    B = BASE().replace('(2 samples a frame)', '(his body from ONE sample a frame, 1670 to 1874)')
++    S = 'Scratch, not mine and in no commit: the throw v6 (src/cursor, the acting helper) and the wiring helper\'s one-sample patch 2 with my hook. All of this sheet is uncommitted draft behind the film switch; the 900 state.'
++    w0, w1 = across('x-c', 1672), across(tag, 1672)
++    M = f'MEASURED on 1672, the strong colour (saturation over 0.6) round T: {w1[0]} px wide and {w1[1]} high at 960; as it stood (S12) {w0[0]} and {w0[1]}. Strong colour in the box of Y\'s letter (32 by 36 px at 1920), 1672 to 1677: ' + ', '.join(str(int(strong(fire(n), n, YBOX).sum())) for n in range(1672, 1678)) + '; as it stood: ' + ', '.join(str(int(strong('x-c', n, YBOX).sum())) for n in range(1672, 1678)) + '.'
++    page('email-S15-1-hit-1672', 'S15 1 of 2  THE HIT ON T after the ruling on S12: frame 1672 whole at 960, and S12 over the draft at real size', [B, S15_W[0], S15_W[1], M, S],
++         (tag, 1672, 'draft 1672, whole at 960 wide'),
++         [('x-c', 1672, 'AS IT STOOD (S12): 1672, x 820 to 1300, y 720', 820, 720), (tag, 1672, 'DRAFT: 1672, x 820 to 1300, y 720', 820, 720)], [], low=0)
++    grid('email-S15-2-hit-1670', 'S15 2 of 2  THE HIT, every frame 1670 to 1680 at real size, x 905 to 1245, y 727 to 897; the last four cells are S12 as it stood', [B, S15_W[0], S15_W[1],
++         'ASKED on S12: a. 1674 to 1676 a flame that leans away from the gun, tongues of unlike length from a broad root, another outline on each frame, no round pad; b. the burst of 1672 half again as wide, sparks two keys far on 1673.',
++         'Builder 6:19: he must be off T on the frame after the blow (he is: the knock is called one frame earlier, MEASURED by trace: tip x 1024 on 1672, 1061 on 1673, 37 px a frame); no sparks over the letter of Y.', S],
++         [(fire(n), n, f'{n}', 905, 727) for n in range(1670, 1681)] + [('x-c', n, f'AS IT STOOD (S12): {n}', 905, 727) for n in (1673, 1674, 1675, 1676)], 340, 170, 5)
++
++def dodge_s16(tag):
++    B = BASE().replace('film only (email=one)', 'film only, the 1,800 TRIAL (email=one&blast=1800), scratch')
++    F = 'STATED from the script: he stands on C to 1506, is 64 px off on 1507 and 127 on 1508, 146 at most; the ball flies 30 px a frame. MEASURED by the fire tool at blast=1800: it bursts on V on 1512. C pressed 1520 as written.'
++    grid('email-S16-1-dodge-1503', 'S16 1 of 3  THE DRAWN DODGE ON C on the faster ball, every frame 1503 to 1516 at real size, x 730 to 1010, y 785 to 995; the last cell is S13 as it stood', [B, S16_W[0], S16_W[1], F],
++         [(tag, n, f'{n}', 730, 785) for n in range(1503, 1517)] + [('x-b', 1506, 'AS IT STOOD (S13, at 900): 1506', 730, 785)], 280, 210, 5)
++    page('email-S16-2-dodge-1508', 'S16 2 of 3  THE DODGE ON C: frame 1508 whole at 960 (the ball through his place), beside the cuts at real size', [B, S16_W[0], S16_W[1], F],
++         (tag, 1508, 'trial 1508, whole at 960 wide'),
++         [(tag, 1507, 'trial 1507, x 620 to 1100, y 760', 620, 760), (tag, 1508, 'trial 1508, x 620 to 1100, y 760', 620, 760)], [], low=0)
++    page('email-S16-3-dodge-1512', 'S16 3 of 3  THE DODGE ON C: frame 1512 whole at 960 (the burst on V), beside the cuts at real size', [B, S16_W[0], S16_W[1], F],
++         (tag, 1512, 'trial 1512, whole at 960 wide'),
++         [(tag, 1512, 'trial 1512, x 620 to 1100, y 760', 620, 760), (tag, 1513, 'trial 1513, x 620 to 1100, y 760', 620, 760)], [], low=0)
++
++def swerve_s17(tag):
++    B = BASE().replace('(2 samples a frame)', '(his body from ONE sample a frame, 1670 to 1874)')
++    page('email-S17-1-swerve-1839', 'S17 1 of 2  THE SWERVE, the burst on B: frame 1839 whole at 960, S14 over the draft at real size, and 1838, 1840, 1841 under it', [B, S17_W[0], S17_W[1]],
++         (tag, 1839, 'draft 1839, whole at 960 wide'),
++         [('x-c', 1839, 'AS IT STOOD (S14): 1839, x 820 to 1300, y 830', 820, 830), (tag, 1839, 'DRAFT: 1839, x 820 to 1300, y 830', 820, 830)],
++         [(tag, 1838, '1838, x 820 to 1300, y 880', 820, 880, 480), (tag, 1840, '1840', 820, 880, 480), (tag, 1841, '1841', 820, 880, 480)], low=155)
++    grid('email-S17-2-swerve-1832', 'S17 2 of 2  THE SWERVE, the ball in flight 1832 to 1837 at real size, x 810 to 1450, y 862 to 1052; the last two cells are S14 as it stood (the hairs under the tail)', [B, S17_W[0], S17_W[1]],
++         [(tag, n, f'{n}', 810, 862) for n in range(1832, 1838)] + [('x-c', n, f'AS IT STOOD (S14): {n}', 810, 862) for n in (1835, 1837)], 640, 190, 2)
++
++def trial_s18(tag):
++    B = BASE().replace('(2 samples a frame)', '(his body from ONE sample a frame, 1670 to 1874)').replace('film only (email=one)', 'film only, the 1,800 TRIAL (email=one&blast=1800), scratch, in no commit')
++    G = 'MEASURED by the fire tool at blast=1800 (20 shots, 0 faults): landings 1451 Z, 1482 D, 1512 V (the dodge), 1540 4, 1567 S, 1590 H, 1611 Y, 1629 7, 1646 6, 1660 the 9 (its cap flies), 1672 THE HIT.'
++    G1 = 'THE ROW OF GAPS before the hit: 31, 30, 28, 27, 23, 21, 18, 17, 14, 12 (none longer than the one before it).'
++    G2 = 'Landings after the hit: 1705 U, 1721 8, 1741 R, 1764 Q, 1779 F, 1787 3, 1839 B (the swerve), 1853 dot, 1863 G; gaps 33, 16, 20, 23, 15, 8, 52, 14, 10.'
++    grid('email-S18-1-trial-hit', 'S18 1 of 3  THE 1,800 TRIAL, the hit: every frame 1669 to 1680 at real size, x 830 to 1270, y 727 to 897', [B, S18_W[0], S18_W[1], S18_W[2], G, G1],
++         [('x-y', n, f'{n}', 830, 727) for n in range(1669, 1681)], 440, 170, 3)
++    page('email-S18-2-trial-lying', 'S18 2 of 3  THE 1,800 TRIAL, beside him after the hit: U bursts on 1705 as he lies, 8 on 1721 as he begins to rise; 1705 whole at 960, both at real size, the sparks toward M under them', [B, S18_W[0], S18_W[3], S18_W[4], G2],
++         (tag, 1705, 'trial 1705, whole at 960 wide'),
++         [(tag, 1705, 'trial 1705, x 1000 to 1480, y 700', 1000, 700), (tag, 1721, 'trial 1721, x 1000 to 1480, y 700', 1000, 700)],
++         [(tag, n, f'{n}, x 1150 to 1390, y 850', 1150, 850, 240) for n in (1706, 1707, 1708, 1710, 1712, 1722)], low=110)
++    grid('email-S18-3-trial-swerve', 'S18 3 of 3  THE 1,800 TRIAL, the swerve: every frame 1834 to 1841 at real size, x 810 to 1450, y 862 to 1052', [B, S18_W[0], S18_W[5]],
++         [('x-m', n, f'{n}', 810, 862) for n in range(1834, 1842)], 640, 190, 2)
++
++def light_s19(tag):
++    B = BASE()
++    page('email-S19-1-light-with', 'S19 1 of 2  THE LIGHT ON HIM 1612 to 1630, WITH it (as it stands): 1627 whole at 960; 1621 and 1627 at real size; six frames under them', [B, S19_W[0], S19_W[1], S19_W[2]],
++         (tag, 1627, 'WITH the light: 1627, whole at 960 wide'),
++         [(tag, 1621, 'WITH: 1621, x 890 to 1370, y 810', 890, 810), (tag, 1627, 'WITH: 1627, x 890 to 1370, y 810', 890, 810)],
++         [(tag, n, f'WITH: {n}, x 1020, y 905', 1020, 905, 240) for n in (1612, 1616, 1620, 1624, 1628, 1630)], low=140)
++    page('email-S19-2-light-without', 'S19 2 of 2  THE LIGHT ON HIM 1612 to 1630, WITHOUT it (a view only, behind a scratch word): the same frames', [B, S19_W[0], S19_W[1], S19_W[2]],
++         ('x-f', 1627, 'WITHOUT the light: 1627, whole at 960 wide'),
++         [('x-f', 1621, 'WITHOUT: 1621, x 890 to 1370, y 810', 890, 810), ('x-f', 1627, 'WITHOUT: 1627, x 890 to 1370, y 810', 890, 810)],
++         [('x-f', n, f'WITHOUT: {n}, x 1020, y 905', 1020, 905, 240) for n in (1612, 1616, 1620, 1624, 1628, 1630)], low=140)
++
++def after_s20(tag):
++    B = BASE().replace('(2 samples a frame)', '(his body from ONE sample a frame, 1670 to 1874)')
++    page('email-S20-1-after-1734', 'S20 1 of 2  THE 900 STATE AFTER THE HIT: no burst while he lies; U bursts at his tip on 1734. 1735 whole at 960; the Right Shift burst as it stood over the draft; the sparks toward M under them', [B, S20_W[0], S20_W[1], S20_W[2]],
++         (tag, 1735, 'draft 1735, whole at 960 wide'),
++         [('x-h', 1706, 'AS IT STOOD: 1706, the burst on Right Shift, x 1160 to 1640, y 800', 1160, 800), (tag, 1734, 'DRAFT: 1734, x 1000 to 1480, y 700', 1000, 700)],
++         [(tag, n, f'{n}, x 1150 to 1390, y 815', 1150, 815, 240) for n in (1735, 1736, 1737, 1738, 1739, 1740)], low=140)
++    page('email-S20-2-after-1855', 'S20 2 of 2  THE 900 STATE, the 17th shot in the place of the Right Shift burst: the left gun on the left Shift, fired 1849, bursts 1855. 1855 whole at 960, cuts at real size', [B, S20_W[3], S20_W[4]],
++         ('x-p', 1855, 'draft 1855, whole at 960 wide'),
++         [('x-p', 1855, 'DRAFT: 1855, x 200 to 680, y 830', 200, 830), ('x-p', 1857, 'DRAFT: 1857, x 200 to 680, y 830', 200, 830)],
++         [('x-p', n, f'{n}, x 330 to 570, y 880', 330, 880, 240) for n in (1853, 1854, 1855, 1856, 1858, 1860)], low=155)
++
++S15_W = ['BELOW THE BAR by my own eye, worst first: 1. NOT MINE, the body\'s: he is knocked on 1672 but leaves T at only 37 px a frame (on Y 1673 to 1675), so the throw in the blow\'s frame is still weak; the paw over Y is the acting helper\'s. 2. MINE: sparks still touch the box of Y\'s letter on 1673 and 1674 (its left edge; the strokes are clear by eye, not measured),',
++         'and the small flame on 1676 at that edge is the drop that burns there. 3. MINE: on 1675 and 1676 the fire\'s tongues all point one way and can read as a small comb. Mended since S12: the burst of 1672 half again as wide; one leaning body of fire with unlike tongues, another outline each frame, no round pad; sparks two keys far on 1673.']
++S20_W = ['BELOW THE BAR by my own eye, worst first: 1. at 900 NOTHING bursts beside him while he lies (1698 to 1717). MEASURED by the fire tool and my plan tool: the right gun has no lawful way to a key beside him (every line to U, 8, 9, Y or T lies through him),',
++         'and the left gun, which fires first on 1676 (the hit\'s ball is alone in the air 1670 to 1675), reaches 8 no sooner than 1724 and U on 1734. The burst on Right Shift is OUT (it touches M and lies under Enter). So he lies 20 frames with only a ball seen coming.',
++         'U bursts at his tip on 1734 as ruled, R on 1741. Sparks of the U burst toward M: MEASURED 0 px of strong colour on the cap of M on 1730 to 1740; they are turned away or stop short of it (the cells under the frame).',
++         'BELOW THE BAR by my own eye: this shot is a FILLER, so that the number of shots is not lowered (17): the left gun on the LEFT Shift, fired 1849, bursts 1855, 950 px from him, 2 frames after the dot and 8 before G. Say if you would rather have 16.',
++         'First tried on the key 2: its sparks flew over the page\'s small line (MEASURED on 1858 to 1861), so it is not on the top row. The scorch lies on the word Shift of the left key (not one of M, Enter, Backspace). Fire tool at 900: 17 shots, 0 faults.']
++S16_W = ['BELOW THE BAR by my own eye, worst first: 1. he stands in ONE pose on E for five frames (1508 to 1512) while the ball passes and bursts; asked was never more than three, and a lean of 15 degrees away from the burst on its frame.',
++         '2. On 1514 the pose LIES TURNED TO THE LEFT: it is the carried standing pose turned along his way back to C, not an acted pose. Both are the body\'s; the acting helper acts this dodge later (Builder, 6:53). Mine, as asked: off C on 1507, the ball through his place on 1508 and 1509, the burst on V on 1512. NOT A DODGE YET.']
++S17_W = ['BELOW THE BAR by my own eye, worst first: 1. he swerves in one carried pose (the acting helper acts it after the hit is settled). 2. Mine: at 960 the burst on B is small (MEASURED 55 px of strong colour across at 960) and its sparks fall mostly one way, down over the space bar;',
++         'the heat inside the cap shows only at real size. Mended since S14: no cross and no spokes (sparks of unlike length and slant from the burst\'s rim); the hairs under the ball\'s tail are out (cells 1835 and 1837 against S14). MEASURED: 0 px of strong colour on the cap of M, 1832 to 1844.']
++S18_W = ['THE 1,800 TRIAL, a draft to be judged. BELOW THE BAR by my own eye, worst first: 1. only ONE burst falls while he lies (U, 1705); the second (8, 1721) comes on the 4th frame of his getting up, farther from him: at 960 the two can read as the aim walking AWAY from him.',
++         "2. The hit itself reads as at 900 (S15) but the ball comes twice as fast: seen whole on 1669 to 1671 only. The same faults as S15: his throw is the body's (37 px a frame), sparks touch the left edge of the box of Y's letter on 1673 and 1674.",
++         'The ball that strikes him is in the air 21 frames (fired 1651) and is alone in the air on 1670 to 1675. Fewer shots than the last trial (20, was 25), so that the gaps quicken:',
++         'MEASURED: the right gun has no way to U, 8, 9, Y or T while he lies (every line lies through him), so both come from the left gun, fired 1676 and 1697 (its 21 frames). Both inside the lying would need 16 frames between them (not taken).',
++         'Sparks of the U burst toward M: MEASURED 0 px of strong colour on the cap of M, 1702 to 1726 (the cells under the frame). Right Shift is clean. From 1787 to 1839 no burst: the right gun has no lawful way past him.',
++         '2. Seen here: the red line of the next shot (G, fired 1842) lies over the letter F on 1836, 1837, 1840 and 1841 (its two blinks). The ball is seen on five frames before it bursts (1834 to 1838); he is clear of B on 1837. No cross, no spokes; MEASURED 0 px of strong colour on the cap of M.']
++S19_W = ['NO FAULT MENDED HERE, A VIEW FOR A RULING (Builder, 6:01): the red light on him 1612 to 1630, WITH it as it stands and WITHOUT it (a view behind a scratch word). Worst by my own eye WITH it: on 1621 and 1627 the line from the left gun lies across the row from Z to B, over the letters of V and B, for the frames of its two blinks.',
++         'WITHOUT it nothing tells that the left gun has him before it fires on 1630: the hit comes unannounced. WITH it he is marked 18 frames before the shot (lock 1612, blinks at their height on 1621 and 1627, the shot 1630, the hit 1672). The dot is on him; the line ends 52 px short of his middle (STATED, my rule).',
++         'Drawn 13:49Z and 13:51Z, before the spark guard and the last mends of the hit\'s fire; neither touches these frames (MEASURED: 0 px of strong colour on the cap of M, 1612 to 1630). The ball seen over O and P on 1627 is the right gun\'s shot at the 9.']
++
++S12_W = ['BELOW THE BAR by my own eye, worst first: he is hardly off T on the frame of the blow and the next (the body v6 reports his tip at x 1031 on 1672, 1024 on 1673, 1061 on 1674; told to the acting helper), so the blow still has no throw in its own frame.',
++         'Next, mine: whole at 960 the hit is still a small thing on a wide page; from 1674 the fire is a round body with four pointed tongues and can read as a paw; sparks lie over the letter of Y on 1673 to 1675. No red line or dot on him; the dot left of U is the left gun\'s mark for its next shot.']
++S13_W = ['BELOW THE BAR by my own eye, worst first: the body does not act the step off the key or the look at the ball (one standing pose carried; the acting helper acts no body for the dodges in v6, the Builder to say if he shall).',
++         'Next: on 1502 the ball\'s glow lies 4 px from his rim; the burst on V is a round heart with short sparks, small beside the hit. No red light with him; one sharp whole body on every frame (one sample 1500 to 1522).']
++S14_W = ['BELOW THE BAR by my own eye, worst first: on 1839 four white sparks in the heart of the burst on B lie as a cross (forbidden; the sparks\' ways come from a hash, to be mended); the body does not act the swerve (one pose turned along his way).',
++         'Next: the ball\'s glow comes within 10 px of his rim on 1839. The burst now lies ON B, which stays scorched; no red light rides with him.']
++
+ S4_LINES = [
+     ['BELOW THE BAR by my own eye, worst first: on 1672 he stands upright as if nothing struck him and from 1678 he reads as an arrow turned over (the body is v4; v5 is not with me). Mine and open: at 960 wide the hit is',
+      'still small on the page (a splash of about 170 px at 960, two pale frames); the 9 is burned, its cap not knocked off; T is charred, its cap neither dipped nor cracked; the dots lie where the logic has him, not where he is drawn.',
+@@ -784,7 +968,150 @@ HIT_LINES = [
+     ['Worst first: nothing is alive on him while he lies but his thin smoke; the two flinches (1692, 1706) do not show as hops; 1727 he is a see-through smear (my old dash sets off 1723 while he is righted: to be rebuilt,',
+      'set off 1728 as ruled). One light stays on him while the other goes to its key (left to H for 1706). The 9: burned and still glowing on 1712, its cap in place (asked: knocked off).']]
+ 
++# The sheets of December 2, 8:20 AM MT on (the flare, the fire of 1675 and 1676, the twenty frames he lies, the trial's pair, the trial's hole, the well of the 9)
++def _old(*tags):
++    global OLD
++    OLD = tuple(OLD) + tuple(t for t in tags if t not in OLD)
++
++def flare_s21(tag):
++    _old('x-l', 'x-k', 'x-x')
++    B = BASE()
++    page('email-S21-1-flare-900', 'S21 1 of 3  THE RIGHT GUN\'S FLARE at 900. 1736 whole at 960; as it stood beside the draft at real size', [B] + S21_W[:2],
++         (tag, 1736, 'draft 1736, whole at 960 wide'),
++         [[('x-l', n, f'AS IT STOOD {n}', 1450, 815), (tag, n, f'DRAFT {n}, x 1450 to 1690, y 815', 1450, 815)] for n in (1735, 1736, 1737)],
++         [], low=4)
++    grid('email-S21-3-fire-1675-1676', 'S21 3 of 3  THE HIT\'S FIRE ON 1675 AND 1676 at 900, as it stood beside the draft, real size (x 860 to 1100, y 740 to 900); 1674 and 1677 for the frames before and after', [B, S21_W[2]],
++         [('x-x', 1675, 'AS IT STOOD 1675', 860, 740), (tag, 1675, 'DRAFT 1675', 860, 740), ('x-x', 1676, 'AS IT STOOD 1676', 860, 740), (tag, 1676, 'DRAFT 1676', 860, 740), (tag, 1674, 'DRAFT 1674', 860, 740), (tag, 1677, 'DRAFT 1677', 860, 740)], 240, 160, 6)
++    page('email-S21-2-flare-trial', 'S21 2 of 3  THE SAME FLARE IN THE 1,800 TRIAL (scratch): the right gun fires on 1511 beside the word Enter. 1512 whole at 960; cuts at real size', [B.replace('email=one', 'email=one&blast=1800')] + S21_W[3:],
++         ('y-b', 1512, 'draft 1512, whole at 960 wide (trial)'),
++         [[('x-k', 1512, 'AS IT STOOD 1512', 1450, 800), ('y-b', 1512, 'DRAFT 1512, x 1450 to 1690, y 800', 1450, 800)], [('y-b', 1511, 'DRAFT 1511', 1450, 800), ('y-b', 1513, 'DRAFT 1513', 1450, 800)]], [], low=4)
++
++def lies_s22(tag):
++    grid('email-S22-lies-1698-1717', 'S22  THE 900 STATE WHILE HE LIES, 1698 to 1717, every fourth frame and the last, each whole at 480 wide (the critic\'s ask f)', [BASE()] + S22_W,
++         [(tag, n, f'{n}, whole at 480 wide') for n in (1698, 1702, 1706, 1710, 1714, 1717)], 480, 270, 3)
++
++def pair_s23(tag):
++    B = BASE().replace('email=one', 'email=one&blast=1800')
++    page('email-S23-trial-pair', 'S23  THE 1,800 TRIAL (scratch), the pair as ruled 8:15 AM MT: U bursts 1705, 8 bursts 1716, both while he lies. 1716 whole at 960; cuts at real size', [B] + S23_W,
++         (tag, 1716, 'draft 1716, whole at 960 wide: the burst on 8'),
++         [(tag, 1705, '1705: the burst on U, x 1000 to 1480, y 690', 1000, 690), (tag, 1716, '1716: the burst on 8, x 1000 to 1480, y 690', 1000, 690)],
++         [(tag, n, f'{n}, whole') for n in (1696, 1700, 1704, 1708, 1712)] + [(tag, 1720, '1720')][:0], low=150)
++
++def hole_s24(tag):
++    B = BASE().replace('email=one', 'email=one&blast=1800')
++    page('email-S24-trial-hole', 'S24  THE 1,800 TRIAL (scratch), one more left shot in the hole before the swerve: on 5, fired 1795, bursts 1809; the swerve\'s ball fired 1816 as before. 1809 whole at 960', [B] + S24_W,
++         (tag, 1809 if False else 1810, 'draft 1810, whole at 960 wide: the burst on 5 one frame old'),
++         [(tag, 1810, '1810: the burst on 5 and he on his way to E, x 600 to 1080, y 700', 600, 700), (tag, 1812, '1812: the left gun aims again, he presses E on 1813, x 600 to 1080, y 700', 600, 700)],
++         [(tag, n, f'{n}, whole') for n in (1796, 1802, 1806, 1814, 1816)], low=150)
++
++def well_s25(tag):
++    import numpy as np
++    from PIL import ImageDraw, ImageFilter
++    k = 6
++    box = (1120, 720, 1260, 810)
++    c = frame(tag, 1735).crop(box).resize(((box[2] - box[0]) * k, (box[3] - box[1]) * k), Image.LANCZOS)
++    a = np.asarray(c).astype(float)
++    cx, cy = (1189 - box[0]) * k, (764 - box[1]) * k
++    stem = (105, 89, 75)
++    qs = []
++    for sx in (-1, 1):
++        for sy in (-1, 1):
++            x0, x1 = sorted((cx + sx * 5 * k, cx + sx * 10 * k)); y0, y1 = sorted((cy + sy * 5 * k, cy + sy * 10 * k))
++            qs.append(a[y0:y1, x0:x1].reshape(-1, 3))
++    dark = tuple(int(v) for v in np.median(np.concatenate(qs), axis=0))
++    def base():
++        m = c.copy()
++        mask = Image.new('L', m.size, 0)
++        ImageDraw.Draw(mask).rectangle((cx - 14 * k, cy - 14 * k, cx + 14 * k, cy + 14 * k), fill=255)
++        m.paste(Image.new('RGB', m.size, dark), (0, 0), mask.filter(ImageFilter.GaussianBlur(5)))
++        return m
++    def post(m, half, tone, hole=0):
++        d = ImageDraw.Draw(m)
++        d.rounded_rectangle((cx - half * k + 2, cy - half * k + 3, cx + half * k + 2, cy + half * k + 3), radius=2 * k, fill=tuple(int(v * 0.4) for v in dark))
++        d.rounded_rectangle((cx - half * k, cy - half * k, cx + half * k, cy + half * k), radius=2 * k, fill=tone)
++        if hole: d.rounded_rectangle((cx - hole * k, cy - hole * k, cx + hole * k, cy + hole * k), radius=k, fill=tuple(int(v * 0.5) for v in dark))
++        return m.filter(ImageFilter.GaussianBlur(1.3))
++    A = post(base(), 6.5, tuple(int(dark[i] * 0.55 + stem[i] * 0.45) for i in range(3)))
++    Bv = post(base(), 10, stem, 4.5)
++    # Each as painted at 6 times, then as it is seen at 1920 (real size) and at 960
++    w, h = 420, 270
++    lines = fit([BASE()] + S25_W, 3 * w)
++    s = Sheet(3 * w, 26 + len(lines) * 15 + BAND + h + BAND + 100, 'S25  THE WELL OF THE 9, A PROPOSAL ON ONE CUT, NOT BUILT (frame 1735, x 1120 to 1260, y 720 to 810): A and B are PAINTED over the draft by hand', lines)
++    for i, (m, label) in enumerate(((c, 'AS IT STANDS (drawn): the stem is a plus'), (A, 'PROPOSAL A (painted): one square post, charred'), (Bv, 'PROPOSAL B (painted): a square socket with a hole'))):
++        s.put(m.resize((w, h), Image.LANCZOS), i * w, s.top, label + ', 3 times real size', WAS if i == 0 else NEW)
++        y = s.top + BAND + h
++        s.put(m.resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), i * w, y, 'real size (1920)', WAS if i == 0 else NEW)
++        s.put(m.resize(((box[2] - box[0]) // 2, (box[3] - box[1]) // 2), Image.LANCZOS), i * w + 160, y, 'as seen at 960', WAS if i == 0 else NEW)
++    s.save('email-S25-well-of-9-proposal')
++
++S21_W = ['BELOW THE BAR by my own eye, worst first: 1. the flare is now SMALL: at 960 the right gun\'s shot shows as a flame about 20 px long at the muzzle and the warm light on the deck round it; it may read as weak for a gun that throws a heavy blast. 2. On 1736 and 1737 two or three short level dashes lie between the flame and the ball; whether they are the flame\'s or the ball\'s tail I have not taken apart.',
++         'Mended as the critic asked (a): no star, no rays, no white quad: a short blunt body of fire along the barrel, one of three painted bodies on each of the 3 flash frames. MEASURED, pure white px (all three channels 250 or more): on the cap of Enter 0 on 1735, 1736, 1737 (as it stood 17 on 1735); in the flame\'s own box (x 1592 to 1650, y 870 to 915) 0 on all three; in the burst on U on the same frames 186, 91, 65. STATED from the cuts: the flame reaches from the muzzle to about x 1575, over the right edge of the cap of Enter and about 30 px short of the word (x 1495 to 1545): on the word on no frame. The BALL lies over the word (fire tool, 900): 1583 to 1589, 1736 to 1742, 1763 to 1764, 1805: 7 frames at most, never on 1860 to 1871.',
++         'BELOW THE BAR by my own eye: 1674 still has level strokes behind the body of fire (asked were 1675 and 1676); on 1676 the two flames are small and the glow on T carries the frame. Mended as asked (b): the body of fire is shown on 1673 and 1674 only; on 1675 three single flames of unlike length and slant (none level), on 1676 two, on 1677 none (scorch and embers).',
++         'BELOW THE BAR by my own eye: the same small flame as at 900; on 1512 it is hard to find at 960 beside the burst on V and his dodge. As it stood this was the white star with rays (MEASURED 1,173 pure white px in x 1560 to 1700, y 840 to 940 on 1512; now 10, and the gun at rest has 168 there from its own steel).',
++         'The right gun fires in the trial on 1511, 1575, 1610, 1647, 1757, 1851; its ball lies over the word Enter on 1512 to 1514, 1576 to 1578, 1611, 1758 to 1760 (3 frames at most); he goes to Enter from 1863 and presses it on 1872: no shot of the right gun then.']
++S22_W = ['BELOW THE BAR by my own eye, worst first: 1. in these twenty frames NOTHING bursts: the one ball (left gun, fired 1676, on its way to U, bursts 1734) crosses from Tab to T, about 300 px, while he lies; at 900 it reads slow (the Builder lifted his ruling of two bursts here at 8:00 AM MT, and the lone ball on 1670 to 1675 stands).',
++         '2. He lies as the scratch body draws him (the acting helper\'s, not mine). 3. The well of the 9 still shows the plus (S25). 4. The red dots: the left gun\'s on U beside his tip, held; the other between E and R until 1706. Drawn BEFORE the blush of a flying ball was kept to the board (see the report); the fire and the timing are the same.']
++S23_W = ['BELOW THE BAR by my own eye, worst first: 1. the second burst is FARTHER from him than the first: U on 1705 lies 133 px from his body\'s edge, 8 on 1716 lies 296 px from it (fire tool). Both now fall while he lies, 11 frames apart, but the step is still away from him. The other order (8 first, then U) is not lawful inside the lying: U second lands 1721 at the soonest (STATED before; the Builder: draw it as a second strip only if the critic says this one walks away).',
++         '2. On 1716 the left gun\'s red line lies through the letter E (the critic\'s d, not yet mended). 3. He lies in the scratch body. MEASURED by the fire tool at blast=1800: 21 shots, 0 faults; the left gun fires 1676 and 1692, 16 frames apart, the one pair left out of its 21 by the Builder\'s word (its aim is 9 frames there, not 12). In no join and not committed.']
++S24_W = ['BELOW THE BAR by my own eye, worst first: 1. THE SWERVE\'S TELL READS A LITTLE WORSE with this shot: the burst on 5 (1809 to 1811) falls on the first blink of the line the left gun lays for the swerve\'s ball (the line through Z, X, C on 1810 and 1812), so the eye is on the burst, not on the line. 2. On 1812 one spark of that burst lies on the cap of E beside his tip, one frame before he presses E (1813), and one on the 4.',
++         'As asked (c): q and 3 fire 2 and 5 frames sooner (they burst 1762 and 1782), the new shot is fired 1795 at the 5 and bursts 1809, 176 px from his body\'s edge, on his way to E; the swerve\'s ball is fired 1816 as before, so the gun still aims its 12 frames with two blinks before it. The landings after the hit now lie 33, 11, 25, 21, 17, 3, 27, 30, 14, 10 frames apart (the hole was 52). No strip of the hole as it stood was drawn at this state.',
++         'If the burst must not fall on the tell: the same three shots 7 frames sooner put the burst on 1802, before the first blink (1804), at about 550 px from him and with 37 frames of quiet before the swerve\'s burst. Not built. Your word: this, that, or out.']
++S25_W = ['A PROPOSAL, NOT BUILT. As it stands (left) the stem under the cap that was blown off is two crossed bars, pale in a dark well: at 960 a first-aid cross or a game mark. A and B are PAINTED by hand over the draft, to choose a shape before I build.',
++         'A, my first choice: ONE square post, 13 px, corners 2 px, charred to nearly the tone of the well: at 960 it is not seen as a sign at all, at real size it is a burned peg. B: a pale square socket, 20 px, with a dark hole of 9 px: reads as a part of the board, but at 960 it is a pale square with a dot and may read as a button. A round post I did not paint: inside the round scorch it would be a ring with a dot. BELOW THE BAR by my own eye: A may read as nothing under the cap, an empty well.']
++def pair_s26(tags):
++    a, b = tags.split(',')
++    B = BASE().replace('email=one', 'email=one&blast=1800')
++    page('email-S26-1-pair-as-ruled', 'S26 1 of 2  THE 1,800 TRIAL (scratch), the pair AS RULED 8:15 AM MT, drawn again: U bursts 1705, then 8 bursts 1716. 1716 whole at 960; cuts at real size', [B] + S26A_W,
++         (a, 1716, 'draft 1716, whole at 960 wide: the second burst, on 8'),
++         [(a, 1705, '1705: the first burst, on U, x 1000 to 1480, y 690', 1000, 690), (a, 1716, '1716: the second burst, on 8, x 1000 to 1480, y 690', 1000, 690)],
++         [(a, n, f'{n}, whole') for n in (1696, 1704, 1708, 1712, 1720)], low=150)
++    page('email-S26-2-pair-closing', 'S26 2 of 2  THE 1,800 TRIAL (scratch), THE SECOND PAIR, the aim closing on him: 8 bursts 1700, then U bursts 1721. 1721 whole at 960; cuts at real size', [B.replace('blast=1800', 'blast=1800&pair=b')] + S26B_W,
++         (b, 1721, 'draft 1721, whole at 960 wide: the second burst, on U at his tip'),
++         [(b, 1700, '1700: the first burst, on 8, x 1000 to 1480, y 690', 1000, 690), (b, 1721, '1721: the second burst, on U, x 1000 to 1480, y 690', 1000, 690)],
++         [(b, n, f'{n}, whole') for n in (1696, 1704, 1708, 1712, 1716)], low=150)
++
++S26A_W = ['BELOW THE BAR, as the critic ruled at 960 on S23 (8:47 AM MT): the pair walks AWAY from him, U 133 px from his body\'s edge and then 8 at 296 px. Shown again only so that both pairs lie side by side in one state. New in this draw: no two bursts are twins (each throws 5 to 8 sparks, in a fan narrow on one and wide on the next).',
++          'MEASURED by the fire tool at blast=1800: 20 shots, 0 faults, EXIT 0 (the extra shot on 5 is OUT by the Builder\'s word of 8:53 AM MT). The left gun fires 1676 and 1692, 16 frames apart. He lies in the scratch body. In no join and not committed.']
++S26B_W = ['BELOW THE BAR by my own eye, worst first: 1. U bursts on 1721, FOUR FRAMES AFTER the lying ends in the script (he lies 1698 to 1717); in the scratch body he is still seen down on 1721, but the Builder\'s first wish (both while he lies, by 1717) is not met. 2. The fire tool ends EXIT 1 on a bound of my own: the 21 frames between the two bursts are also the gap of 1590 to 1611, so the pair is not told apart by its beat. 3. On 1721 the left gun\'s red line for its next shot lies through letters (the critic\'s c, not yet mended).',
++          'What it gains: the first burst is the far one (8, 290 px from his body\'s edge), the second the near one (U at his tip, 102 px), so the aim closes on him. MEASURED by the fire tool at blast=1800 with pair=b: 20 shots, 1 fault (the one named), the left gun fires 1676 and 1692. Same state as sheet 1 but for the pair. In no join and not committed.']
++def flare_s27(tags):
++    t, n9 = tags.split(',')
++    _old('x-l', 'x-k', 'x-x')
++    B = BASE()
++    page('email-S27-1-flare-trial', 'S27 1 of 2  THE RIGHT GUN\'S FIRE AS A BODY (the critic\'s ask a), in the 1,800 trial (scratch): it fires on 1511 beside the word Enter. 1512 whole at 960; cuts at real size, x 1480 to 1720, y 815', [B.replace('email=one', 'email=one&blast=1800')] + S27_W[:3],
++         (t, 1512, 'draft 1512, whole at 960 wide (trial): the frame after the shot'),
++         [[('x-k', 1512, 'AS IT STOOD 1512 (the star)', 1480, 815), (t, 1511, 'DRAFT 1511: the shot', 1480, 815)], [(t, 1512, 'DRAFT 1512', 1480, 815), (t, 1513, 'DRAFT 1513', 1480, 815)], [(t, 1514, 'DRAFT 1514: an ember', 1480, 815), (t, 1510, 'DRAFT 1510: at rest', 1480, 815)]], [], low=4)
++    page('email-S27-2-flare-900', 'S27 2 of 2  THE SAME FIRE AT 900: the right gun fires on 1735. 1736 whole at 960; cuts at real size, x 1480 to 1720, y 815', [B] + S27_W[3:],
++         (n9, 1736, 'draft 1736, whole at 960 wide: the frame after the shot'),
++         [[('x-l', 1736, 'AS IT STOOD 1736 (the star)', 1480, 815), (n9, 1735, 'DRAFT 1735: the shot', 1480, 815)], [(n9, 1736, 'DRAFT 1736', 1480, 815), (n9, 1737, 'DRAFT 1737', 1480, 815)], [(n9, 1738, 'DRAFT 1738: an ember', 1480, 815), (n9, 1734, 'DRAFT 1734: before the shot', 1480, 815)]], [], low=4)
++
++def well_s28(tag):
++    _old('x-l')
++    page('email-S28-well-of-9-built', 'S28  THE WELL OF THE 9, SHAPE A BUILT (the critic\'s ask f; Builder 8:53 AM MT): one square charred post, 13 px. 1735 whole at 960; cuts at real size, x 1070 to 1310, y 660', [BASE()] + S28_W,
++         (tag, 1735, 'draft 1735, whole at 960 wide'),
++         [[('x-l', 1735, 'AS IT STOOD 1735: two crossed bars', 1070, 660), (tag, 1735, 'DRAFT 1735: the post', 1070, 660)], [('x-l', 1738, 'AS IT STOOD 1738', 1070, 660), (tag, 1738, 'DRAFT 1738', 1070, 660)]], [], low=4)
++
++def fire_s29(tag):
++    _old('x-l')
++    page('email-S29-fire-1674', 'S29  THE HIT\'S FIRE ON 1674 (the critic\'s ask b): the body turned off the row so that its tongues do not lie level. 1674 whole at 960; cuts at real size, x 850 to 1090, y 720', [BASE()] + S29_W,
++         (tag, 1674, 'draft 1674, whole at 960 wide'),
++         [[('x-l', 1674, 'AS IT STOOD 1674: level streaks', 850, 720), (tag, 1674, 'DRAFT 1674', 850, 720)], [(tag, 1673, 'DRAFT 1673 (taken, unchanged)', 850, 720), (tag, 1675, 'DRAFT 1675 (taken, unchanged)', 850, 720)]], [], low=4)
++
++S27_W = ['BELOW THE BAR by my own eye, worst first: 1. On 1512 the fire lies over the last letters of the word Enter (the E, n, t are read; the e and r are under yellow and orange fire) and on 1511 faintly: two frames in a row for a shot along that row, against your bound of 6. He does not go to Enter then. 2. On 1511, the frame of the shot, the fire is half strength: a film frame is drawn from samples of its first half and the shot falls between them. 3. The fire\'s edge is ragged tongues painted flat; it has no smoke of its own on these frames.',
++          'As asked (a): a blunt body of fire with a yellow middle and an orange edge, counted in whole film frames from the shot: the shot\'s frame and the next at its longest (about 100 px at real size, 50 at 960), then half that, then an ember; no rays, no level dashes. The barrel\'s kick was there already: 26 px on the frame of the shot, 44 px on the next (13 and 22 px at 960), run out over 10 frames.',
++          'MEASURED: pure white px (all channels 250 or more) on the cap of Enter on 1511 to 1514: 0, 0, 0, 0; on its word: 0. As it stood on 1512 the muzzle box held 1,173.',
++          'BELOW THE BAR by my own eye, worst first: 1. On 1736 the fire lies over the last letters of the word Enter, on 1735 faintly: two frames in a row (bound 6). At 900 the right gun fires along that row on 1735 only; its other shots (1582, 1621, 1762, 1804, 1848) leave the muzzle on other lines, not drawn here. 2. The frame of the shot is half strength, as in the trial.',
++          'MEASURED: pure white px on the cap of Enter on 1735 to 1738: 0, 0, 0, 0 (17 on 1735 as it stood); on its word: 0. Not committed.']
++S28_W = ['BELOW THE BAR by my own eye: nothing in the post itself; at 960 it is not seen as a sign, at real size it is a square burned peg a little lighter than the well. Open beside it, not mended here: the scorch dark on dark under the digits (your ask e).',
++         'Built as painted on S25: one square post 13 px, corners 2 px, of the cap\'s own stuff charred to 7 % of its colour, in place of the two crossed pale bars. Film only. Not committed.']
++S29_W = ['BELOW THE BAR by my own eye: the tongues on 1674 are no longer level, but they are still near one slant (within 0.2 radians of each other): a brush turned 31 degrees, not yet tongues of unlike slant. If that is not enough, the next step is a picture of its own for this frame.',
++         'What changed: on 1674 the body is turned 0.55 radians off the blast\'s way (it was 0.06). 1673 and 1675 to 1677 are as you took them. Not committed.']
++MORE = {'flare-s21': flare_s21, 'lies-s22': lies_s22, 'pair-s23': pair_s23, 'hole-s24': hole_s24, 'well-s25': well_s25, 'pair-s26': pair_s26, 'flare-s27': flare_s27, 'well-s28': well_s28, 'fire-s29': fire_s29}
++
+ if __name__ == '__main__':
+     which = sys.argv[1]
+     tag = sys.argv[2] if len(sys.argv) > 2 else 'one-f1'
+-    {'three-s2': three_s2, 'hit-s3': hit_s3, 'hit-s4': hit_s4, 'hit-s5': hit_s5, 'hit-s7': hit_s7, 'hit-s8': hit_s8, 'hit-s9': hit_s9, 'dodge-s10': dodge_s10, 'swerve-s11': swerve_s11, 'dash-s6': dash_s6, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)
++    if which in MORE:
++        MORE[which](tag)
++        sys.exit(0)
++    {'three-s2': three_s2, 'hit-s3': hit_s3, 'hit-s4': hit_s4, 'hit-s5': hit_s5, 'hit-s7': hit_s7, 'hit-s8': hit_s8, 'hit-s9': hit_s9, 'dodge-s10': dodge_s10, 'swerve-s11': swerve_s11, 'hit-s15': hit_s15, 'dodge-s16': dodge_s16, 'swerve-s17': swerve_s17, 'trial-s18': trial_s18, 'light-s19': light_s19, 'after-s20': after_s20, 'hit-s12': hit_s12, 'dodge-s13': dodge_s13, 'swerve-s14': swerve_s14, 'dash-s6': dash_s6, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)
+diff --git a/src/app.ts b/src/app.ts
+index 54f6ec14..8cd3dcb1 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -5,10 +5,12 @@ import { beat as beatOf, config, configProblems, fail, formatById, stepHz, tierS
+ import { contentProblems, copy, narration, type LayoutNode } from './copy'
+ import { eventCues } from './audio/cues'
+ import { setFilmFrame } from './boss/film/cues'
++import { arrowSample } from './film-sharp'
+ import { roomLightApply } from './arena/roomlight'
+ import { assetSet, type AssetSet } from './core/assets'
+ import { pageReady, showPage, stageLoading } from './core/load'
+ import { Engine, LightRig, type Shot } from './core/renderer'
++import { samples } from './core/sampler'
+ import type { TargetKind } from './core/accumulator'
+ import { restPose, type CursorPose } from './cursor/body'
+ import { cursorSheet } from './cursor/sheets'
+@@ -416,15 +418,26 @@ export class App {
+     this.engine.setSize(this.format.width, this.format.height)
+     setFilmFrame(frameIndex)
+     this.gate(unit, true)
+-    const pose = (s: number) => {
++    const sharp = arrowSample(frameIndex)
++    let own: Pick<Frame, 'cursor' | 'cursors'> | null = null
++    const at = (s: number) => {
+       setFilmFrame(frameIndex + s * open * config.film.fps)
+       roomLightApply()
+-      const f = this.filmFrame(unit, time + s * open)
+-      this.put(f.frame, f.page, f.pose)
++      return this.filmFrame(unit, time + s * open)
++    }
++    const pose = (s: number) => {
++      const f = at(s)
++      if (sharp && !own) own = { cursor: f.frame.cursor, cursors: f.frame.cursors }
++      this.put(own ? { ...f.frame, ...own } : f.frame, f.page, f.pose)
+       this.setCamera(f.pose)
+     }
+     this.mark(this.film(unit), time)
+     this.first = time
++    if (sharp === 'last') {
++      let f = at(0)
++      for (const s of samples(tierSamples(tier))) f = at(s.shutter)
++      own = { cursor: f.frame.cursor, cursors: f.frame.cursors }
++    }
+     pose(0)
+     await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frameIndex + 1, diagnostic: this.diagnostic })
+     setFilmFrame(null)
+diff --git a/src/cursor/body.ts b/src/cursor/body.ts
+index 81fd53e1..148cd9dc 100644
+--- a/src/cursor/body.ts
++++ b/src/cursor/body.ts
+@@ -3,6 +3,7 @@ import { hash01 } from '../core/random'
+ import type { Emit } from '../stage/types'
+ import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
+ import { directed, filmed, type Marks, type Pain } from './act/pain'
++import { FLUNG, FLUNG_STEPS, bracedPose, flungAt, flungPose, struckAt, type Brace, type Flung, type Lain } from './film/flung'
+ import { filmFrameNow } from '../boss/film/cues'
+ import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
+ 
+@@ -151,12 +152,16 @@ export interface CursorPose {
+   over?: boolean
+   // In the film's fight alone: what the hits have left on it, and the gold it carries.
+   pain?: Pain
++  // In the film alone, thrown by the one hit: how it lies and gets up.
++  lain?: Lain
+ }
+ 
+ export interface Place { x: number; y: number; z: number }
+ 
+ interface State {
+   film?: Marks
++  flung?: Flung
++  brace?: Brace
+   x: number
+   y: number
+   z: number
+@@ -331,8 +336,35 @@ export class CursorBody {
+     this.s.strips = null
+   }
+ 
+-  knock(vx: number, vy: number, vz = 0): void {
++  // The film's flinch before a blow from that way: tilted and curled away from it, its length kept.
++  brace(vx: number, vy: number): void {
++    const far = Math.hypot(vx, vy)
++    if (far >= 1 && filmFrameNow() !== null && !this.s.flung) this.s.brace = { ux: vx / far, uy: vy / far, n: 0 }
++  }
++
++  knock(vx: number, vy: number, vz = 0, asked = false): void {
+     const s = this.s
++    const far = Math.hypot(vx, vy)
++    const thrown = asked && filmFrameNow() !== null
++    if (thrown && far >= 1 && s.flung) {
++      s.flung.x += (vx / far) * FLUNG.jolt[1]
++      s.flung.y += (vy / far) * FLUNG.jolt[1]
++      s.flung.jolt = [s.flung.n, vx / far, vy / far]
++      return
++    }
++    if (thrown && far >= 1 && s.taken === null && !s.air && !s.inBall) {
++      for (const w of s.damage) {
++        if (!w.fresh || w.kind !== 'burn') continue
++        const at = struckAt(vx / far, vy / far)
++        w.x = at[0]
++        w.y = at[1]
++        w.fresh = false
++      }
++      s.shove = null
++      s.brace = undefined
++      s.flung = { x: s.x, y: s.y, ux: vx / far, uy: vy / far, n: 0, spin: this.hand && s.drawn !== undefined ? s.drawn - softLean(s.lean) : s.spin + s.swing, top: s.ground }
++      return
++    }
+     if (this.hand) s.thrown = dt
+     s.vx += vx
+     s.vy += vy
+@@ -554,7 +586,15 @@ export class CursorBody {
+     const shoved = this.hand && s.shove !== null
+     const tail = this.hand && (s.tail ?? 0) > HIT.hold
+     if ((s.tail ?? 0) > 0) s.tail = s.tail! + dt > TAIL.over ? 0 : s.tail! + dt
+-    if (s.shove && !s.air && s.taken === null && !s.inBall) {
++    if (s.flung) {
++      const f = s.flung
++      f.n += dt * config.film.fps
++      const at = flungAt(f)
++      const px = f.x + f.ux * at.along
++      const py = f.y + f.uy * at.along
++      s.vx = (px + (tx - px) * at.back - s.x) / dt
++      s.vy = (py + (ty - py) * at.back - s.y) / dt
++    } else if (s.shove && !s.air && s.taken === null && !s.inBall) {
+       s.shove.t += dt
+       const u = Math.min(1, Math.max(0, (s.shove.t - HIT.hold) / HIT.back))
+       if (this.hand && u > 0 && s.reaction === 'recoil') s.reaction = null
+@@ -610,7 +650,7 @@ export class CursorBody {
+       if (now < MOVE.off && before >= MOVE.off && !(this.hand && s.arms)) s.squashV -= MOVE.land
+     }
+     let hop = 0
+-    const walking = !s.air && s.taken === null && !s.inBall && now > 180 && gait.hop > 0
++    const walking = !s.flung && !s.air && s.taken === null && !s.inBall && now > 180 && gait.hop > 0
+     if (walking) {
+       s.stride += (now * dt) / gait.stride
+       if (s.stride >= 1) {
+@@ -637,6 +677,13 @@ export class CursorBody {
+       s.z = floor
+       s.vz = Math.max(0, s.vz)
+     }
++    if (s.flung) {
++      const f = s.flung
++      const at = flungAt(f)
++      f.top = Math.max(f.top, s.ground)
++      s.z = f.top + (s.ground - f.top) * at.back + (floor - s.ground) * (1 - FLUNG.low * at.lie) + at.up
++      s.vz = 0
++    }
+     if (s.spread) {
+       s.size = s.spread.to
+       s.sizeV = 0
+@@ -653,7 +700,7 @@ export class CursorBody {
+       }
+     }
+     for (const key of FEEL_KEYS) s.feel[key] += (FEEL[s.acting][key] - s.feel[key]) * Math.min(1, (dt * 3) / FEEL_EASE[key])
+-    const pose = s.reaction ? reactionPose(s.reaction, 1 - s.reactionLeft / REACTION_SECONDS[s.reaction], s.dir) : null
++    const pose = s.reaction && !s.flung ? reactionPose(s.reaction, 1 - s.reactionLeft / REACTION_SECONDS[s.reaction], s.dir) : null
+     const dragging = s.acting === 'exhausted' && !s.air && s.taken === null && !s.inBall && now > 30
+     if (dragging) s.drag += (now * dt) / DRAG.stride
+     const rising = Math.max(0, Math.min(0.22, (s.z - floor) / 160))
+@@ -701,7 +748,9 @@ export class CursorBody {
+     const flying = free && (!this.hand || thrown) && !shoved && s.reaction !== 'rear' && s.reaction !== 'dart' && s.reaction !== 'fume' ? smooth01((s.z - floor - DIVE.high[0]) / (DIVE.high[1] - DIVE.high[0])) * smooth01((now - DIVE.fast[0]) / (DIVE.fast[1] - DIVE.fast[0])) : 0
+     const aimed = free || s.inBall ? s.aimed : null
+     const knocked = s.reaction === 'recoil' && pose && 1 - s.reactionLeft / REACTION_SECONDS.recoil < TUMBLE.share
+-    const over = (knocked ? TUMBLE.far * s.dir : flying > 0 ? DIVE.far * Math.sin(DIVE.tip - Math.atan2(-s.vy, s.vx)) * flying : 0) + (pose ? pose.turn * (aimed !== null ? 0.3 : 1) : 0) + (aimed !== null ? aimed - s.feel.lean : 0)
++    const over = (s.flung ? 0 : knocked ? TUMBLE.far * s.dir : flying > 0 ? DIVE.far * Math.sin(DIVE.tip - Math.atan2(-s.vy, s.vx)) * flying : 0) + (pose ? pose.turn * (aimed !== null ? 0.3 : 1) : 0) + (aimed !== null ? aimed - s.feel.lean : 0)
++    if (s.flung && s.flung.n >= FLUNG_STEPS) s.flung = undefined
++    if (s.brace && (s.brace.n += dt * config.film.fps) >= FLUNG.brace[3]) s.brace = undefined
+     const swing = over !== 0 ? TUMBLE.out : TUMBLE.back
+     s.spinV += (swing.k * (over - s.spin) - swing.c * s.spinV) * dt
+     s.spin += s.spinV * dt
+@@ -731,7 +780,7 @@ export class CursorBody {
+         s.thrown = (s.thrown ?? 0) + dt
+         if ((s.thrown > LED.thrown && !s.aloft) || s.thrown > LED.longest) s.thrown = 0
+       }
+-      const led = !thrown && !s.inBall && s.taken === null && s.aimed === null && s.struck === null && s.reaction !== 'recoil'
++      const led = !thrown && !s.inBall && s.taken === null && s.aimed === null && s.struck === null && s.reaction !== 'recoil' && !s.flung
+       if (led && s.drawn !== undefined) {
+         const to = Math.abs(want) <= LED.knee ? want : Math.sign(want) * (LED.knee + soft(Math.abs(want) - LED.knee, LED.most - LED.knee))
+         s.drawn += Math.max(-LED.rate * dt, Math.min(LED.rate * dt, to - s.drawn))
+@@ -804,7 +853,7 @@ export class CursorBody {
+       strips: s.strips ? s.strips.map(emerged) : null,
+       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
+     }
+-    return s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
++    return s.flung ? flungPose(p, s.flung) : s.brace ? bracedPose(p, s.brace) : s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
+   }
+ 
+   save(): unknown {
+diff --git a/src/cursor/contract.ts b/src/cursor/contract.ts
+index abb1e361..b2f3f952 100644
+--- a/src/cursor/contract.ts
++++ b/src/cursor/contract.ts
+@@ -25,6 +25,10 @@ export interface StripPose { x: number; y: number; z: number; rot: number; tilt:
+ 
+ // Everything the body can be asked to look like. Each number is 0 at rest unless it says otherwise.
+ export interface BodyLook {
++  // In the film alone: how far the whole body tips its fore end down and how far it rolls to one wing, radians. None when absent.
++  sag?: readonly [number, number]
++  // The film's hit frame: pressed along a line through its middle, the line's way in outline units and the share of its size kept along it. None when absent.
++  press?: readonly [number, number, number]
+   // The face's own light in the film's dark room, as a share of its colour. None when absent.
+   own?: number
+   // The film's hairline cracks from the place of each hit: a third for each hit taken. None when absent.
+@@ -88,6 +92,8 @@ export interface EffectsLook {
+   smoke: { x: number; y: number; amount: number }[]
+   // A puff of dust: how far through it is, 0 to 1, or -1 for none.
+   dust: number
++  // In the film alone: the soft shade on the floor under a body lifted off it, `deep` units under the root and `amount` dark. Left out, none.
++  shade?: { deep: number; amount: number; far?: number; soft?: number; small?: number } | null
+   time: number
+ }
+ 
+diff --git a/src/cursor/look.ts b/src/cursor/look.ts
+index 4770aef7..1c6e17aa 100644
+--- a/src/cursor/look.ts
++++ b/src/cursor/look.ts
+@@ -1,6 +1,7 @@
+ import { actingLook } from './act/acting'
+ import { damageLook } from './act/damage'
+ import { painLook } from './act/pain'
++import { flungLook } from './film/flung'
+ import type { CursorPose } from './body'
+ import { restLook, type CursorLook } from './contract'
+ 
+@@ -11,6 +12,7 @@ export function lookOf(c: CursorPose, time: number): CursorLook {
+   actingLook?.(c, look)
+   damageLook?.(c, look)
+   painLook?.(c, look)
++  flungLook?.(c, look)
+   if (c.inBall) {
+     look.effects.smoke = []
+     look.effects.steam = 0
+diff --git a/src/cursor/model/body.ts b/src/cursor/model/body.ts
+index 2ac8ea68..0c8c1ce8 100644
+--- a/src/cursor/model/body.ts
++++ b/src/cursor/model/body.ts
+@@ -296,6 +296,7 @@ export class Body implements BodyModel {
+     for (let h = 0; h < MAX_HOLES; h++) {
+       const hole = look.holes[h]
+       const on = hole !== undefined && hole.r > 0.02
++      const bite = on && inside(hole.x, hole.y) < 0
+       for (let r = 0; r < rows; r++) {
+         for (let j = 0; j < HOLE_SEGMENTS; j++) {
+           const i = ((h * rows + r) * HOLE_SEGMENTS + j) * 3
+@@ -309,12 +310,23 @@ export class Body implements BodyModel {
+           const reach = hole.r * rag(ang, clamp01(hole.burnt ?? 1))
+           const ex = hole.x + Math.cos(ang) * reach
+           const ey = hole.y + Math.sin(ang) * reach
++          const out = bite ? Math.min(0, inside(ex, ey)) : 0
+           const d = Math.max(0, inside(ex, ey))
+-          const z = (heightAt(ex, ey) - 0.03) * (1 - HOLE_ROWS[r]!)
++          const z = out < 0 ? 0 : (heightAt(ex, ey) - 0.03) * (1 - HOLE_ROWS[r]!)
+           const up = clamp01(z / 2.3)
+           const crater = clamp01(hole.burnt ?? 1)
+           const k = reach * (BORE + (1 - BORE) * up + crater * (0.7 + 0.3 * Math.pow(up, 1.6) - BORE - (1 - BORE) * up)) * 1.012
+-          this.deform.point(hole.x + Math.cos(ang) * k, hole.y + Math.sin(ang) * k, z, d, p)
++          let wx = hole.x + Math.cos(ang) * k
++          let wy = hole.y + Math.sin(ang) * k
++          if (out < 0) {
++            const o = inside(wx, wy)
++            const gx = inside(wx + 0.05, wy) - inside(wx - 0.05, wy)
++            const gy = inside(wx, wy + 0.05) - inside(wx, wy - 0.05)
++            const g = Math.hypot(gx, gy) || 1
++            wx -= (gx / g) * (o - 0.05)
++            wy -= (gy / g) * (o - 0.05)
++          }
++          this.deform.point(wx, wy, z, d, p)
+           a[i] = p.x
+           a[i + 1] = p.y
+           a[i + 2] = p.z
+diff --git a/src/cursor/model/deform.ts b/src/cursor/model/deform.ts
+index 7ff95f86..19db4a6b 100644
+--- a/src/cursor/model/deform.ts
++++ b/src/cursor/model/deform.ts
+@@ -66,6 +66,8 @@ export class Deform {
+   low = 0
+   peel = 0
+   rear = 0
++  sag: readonly [number, number] | null = null
++  press: readonly [number, number, number] | null = null
+   gulp = -1
+   gulpSize = 1
+   time = 0
+@@ -111,6 +113,8 @@ export class Deform {
+     this.low = clamp01(look.low ?? 0)
+     this.peel = clamp01(look.peel)
+     this.rear = clamp01(look.rear ?? 0)
++    this.sag = look.sag ?? null
++    this.press = look.press ?? null
+     this.gulp = look.gulp < 0 ? -1 : clamp01(look.gulp)
+     this.gulpSize = clamp01(look.gulpSize ?? 1)
+     this.time = look.time
+@@ -323,6 +327,23 @@ export class Deform {
+         y = u1 * AXIS[1] - v * AXIS[0]
+       }
+     }
++    if (this.press) {
++      const d = (x - CENTRE[0]) * this.press[0] + (y - CENTRE[1]) * this.press[1]
++      const wide = 1 / Math.sqrt(this.press[2])
++      x = CENTRE[0] + (x - CENTRE[0] - d * this.press[0]) * wide + d * this.press[0] * this.press[2]
++      y = CENTRE[1] + (y - CENTRE[1] - d * this.press[1]) * wide + d * this.press[1] * this.press[2]
++    }
++    if (this.sag) {
++      const du = (x - CENTRE[0]) * AXIS[0] + (y - CENTRE[1]) * AXIS[1]
++      const dv = (x - CENTRE[0]) * AXIS[1] - (y - CENTRE[1]) * AXIS[0]
++      const cp = Math.cos(this.sag[0]), sp = Math.sin(this.sag[0]), cr = Math.cos(this.sag[1]), sr = Math.sin(this.sag[1])
++      const u1 = du * cp - z * sp
++      const z1 = z * cp + du * sp
++      const v1 = dv * cr - z1 * sr
++      z = z1 * cr + dv * sr
++      x = CENTRE[0] + u1 * AXIS[0] + v1 * AXIS[1]
++      y = CENTRE[1] + u1 * AXIS[1] - v1 * AXIS[0]
++    }
+     if (this.tremble > 0) {
+       x += (this.shakeX - this.shakeTurn * y) * this.shake
+       y += (this.shakeY + this.shakeTurn * x) * this.shake
+diff --git a/src/cursor/model/effects.ts b/src/cursor/model/effects.ts
+index f60343f7..fffca5da 100644
+--- a/src/cursor/model/effects.ts
++++ b/src/cursor/model/effects.ts
+@@ -3,7 +3,7 @@ import { config } from '../../config'
+ import { hash01 } from '../../core/random'
+ import { look as picture } from '../../post/look'
+ import { studio } from '../../post/studio'
+-import { UNIT, type BodyModel, type EffectsLook, type EffectsModel } from '../contract'
++import { OUTLINE, UNIT, type BodyModel, type EffectsLook, type EffectsModel } from '../contract'
+ import { CENTRE, inside } from './shape'
+ import { detailTexture } from './texture'
+ 
+@@ -157,6 +157,39 @@ void main() {
+ }
+ `
+ 
++// The shade under a lifted body, the body's own outline laid on the floor: over how many outline units its edge is soft, how dense it is, how far it is thrown for each unit of height as a share of what the key's own direction gives, and how far over the floor it lies.
++const SHADE = { soft: 1.3, dense: 0.6, throw: 0.14, over: 0.03 } as const
++const SHADE_VERTEX = /* glsl */ `
++uniform vec4 uBox;
++uniform float uFloor;
++varying vec2 vFloor;
++void main() {
++  vFloor = uBox.xy + position.xy * uBox.zw;
++  gl_Position = projectionMatrix * modelViewMatrix * vec4( vFloor, uFloor, 1.0 );
++}
++`
++const SHADE_FRAGMENT = /* glsl */ `
++uniform vec2 uAt[ ${OUTLINE.length} ];
++uniform float uSoft;
++uniform float uDense;
++varying vec2 vFloor;
++void main() {
++  float d = dot( vFloor - uAt[ 0 ], vFloor - uAt[ 0 ] );
++  float s = 1.0;
++  for ( int i = 0; i < ${OUTLINE.length}; i ++ ) {
++    int j = i == 0 ? ${OUTLINE.length - 1} : i - 1;
++    vec2 e = uAt[ j ] - uAt[ i ];
++    vec2 w = vFloor - uAt[ i ];
++    vec2 b = w - e * clamp( dot( w, e ) / max( dot( e, e ), 1e-6 ), 0.0, 1.0 );
++    d = min( d, dot( b, b ) );
++    bvec3 c = bvec3( vFloor.y >= uAt[ i ].y, vFloor.y < uAt[ j ].y, e.x * w.y > e.y * w.x );
++    if ( all( c ) || all( not( c ) ) ) s *= -1.0;
++  }
++  float a = uDense * ( 1.0 - smoothstep( -0.5 * uSoft, 0.5 * uSoft, s * sqrt( d ) ) );
++  if ( a < 0.003 ) discard;
++  gl_FragColor = vec4( 0.0, 0.0, 0.0, a );
++}
++`
+ class Effects implements EffectsModel {
+   readonly root = new THREE.Group()
+   private drops: THREE.InstancedMesh
+@@ -171,6 +204,8 @@ class Effects implements EffectsModel {
+   private a = new THREE.Vector3()
+   private cos = 1
+   private sin = 0
++  private shade: THREE.Mesh | null = null
++  private shadeAt = OUTLINE.map(() => new THREE.Vector2())
+ 
+   constructor() {
+     const bead = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+@@ -223,6 +258,44 @@ class Effects implements EffectsModel {
+     const surface: Surface = own ? (x, y, out) => own.call(body, x, y, out) : (x, y, out) => body.anchor(x, y, out)
+     this.sweat(look, surface)
+     this.cloud(look, surface)
++    this.shadow(look, surface)
++  }
++
++  private shadow(look: EffectsLook, surface: Surface): void {
++    const shade = look.shade ?? null
++    if (!shade || shade.amount <= 0.01) {
++      if (this.shade) this.shade.visible = false
++      return
++    }
++    if (!this.shade) {
++      const m = new THREE.ShaderMaterial({
++        uniforms: { uAt: { value: this.shadeAt }, uBox: { value: new THREE.Vector4() }, uFloor: { value: 0 }, uSoft: { value: SHADE.soft * UNIT }, uDense: { value: 0 } },
++        vertexShader: SHADE_VERTEX,
++        fragmentShader: SHADE_FRAGMENT,
++        transparent: true,
++        depthWrite: false
++      })
++      this.shade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)
++      this.shade.frustumCulled = false
++      this.shade.userData.part = 'cursor-effects'
++      this.root.add(this.shade)
++    }
++    const u = (this.shade.material as THREE.ShaderMaterial).uniforms
++    const far = (shade.far ?? SHADE.throw) / picture.key.direction[2]
++    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
++    OUTLINE.forEach(([x, y], i) => {
++      this.on(surface, x, y, this.a)
++      const high = Math.max(0, this.a.z + shade.deep) * far
++      const at = this.shadeAt[i]!.set(this.a.x - picture.key.direction[0] * high, this.a.y - picture.key.direction[1] * high)
++      x0 = Math.min(x0, at.x); x1 = Math.max(x1, at.x); y0 = Math.min(y0, at.y); y1 = Math.max(y1, at.y)
++    })
++    const pad = SHADE.soft * UNIT * (shade.soft ?? 1)
++    if (shade.small) for (const at of this.shadeAt) at.set((x0 + x1) / 2 + (at.x - (x0 + x1) / 2) * (1 - shade.small), (y0 + y1) / 2 + (at.y - (y0 + y1) / 2) * (1 - shade.small))
++    u.uSoft!.value = pad
++    u.uBox!.value.set((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 + pad, (y1 - y0) / 2 + pad)
++    u.uFloor!.value = -shade.deep + SHADE.over * UNIT
++    u.uDense!.value = clamp01(shade.amount) * SHADE.dense
++    this.shade.visible = true
+   }
+ 
+   private sweat(look: EffectsLook, surface: Surface): void {
+@@ -361,6 +434,10 @@ class Effects implements EffectsModel {
+     this.puffs.geometry.dispose()
+     ;(this.drops.material as THREE.Material).dispose()
+     ;(this.puffs.material as THREE.Material).dispose()
++    if (this.shade) {
++      this.shade.geometry.dispose()
++      ;(this.shade.material as THREE.Material).dispose()
++    }
+   }
+ }
+ 
+diff --git a/src/pages/step1/index.ts b/src/pages/step1/index.ts
+index 3e6354c2..1cff7708 100644
+--- a/src/pages/step1/index.ts
++++ b/src/pages/step1/index.ts
+@@ -11,9 +11,13 @@ import { CAP_TOP, DECK, DECK_TOP, hatchCentre, homePlaces, keyAt, onDeck, seatIn
+ import { buildLayout, FIELDS, SLAB, STAGES, stageState, type FieldName } from './layout'
+ import { makeResume } from './resume'
+ import { filmCamera, makePlan, makePlanSolo, ONE, pointerAt, soloCamera, SHRED, START, SWAP, TIMES, type Plan } from './script'
+-import { SOLO, soloDraft, soloNow } from './solo'
++import { SOLO, soloDraft, soloNow, soloOneSample, soloShots } from './solo'
++import { setArrowOneSample } from '../../film-sharp'
+ import { BLAST, Turrets, TURRET, type TurretsState } from './turrets'
+ 
++// The dash of the film's one-field step 1 is drawn with the arrow from one sample of the shutter (the wiring helper's switch; it answers false whenever the trial is off)
++setArrowOneSample((frame) => (soloOneSample(frame) ? (frame >= 1672 && frame < 1698 ? 'last' : 'first') : false))
++
+ const live = config.live
+ const heights = config.scale.heights
+ const WELL = -(CAP_TOP + 12)
+@@ -124,7 +128,7 @@ interface State {
+   slabClear: number
+   broken: { key: number; t: number; ux: number; uy: number; x: number; y: number }[]
+   // One field: the caps a blast knocked off their keys (SOLO.pops): `t` the seconds since
+-  popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number; well?: 'torn' | 'bare' }[]
++  popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number; well?: 'torn' | 'bare'; late?: number }[]
+   // One field: the caps a blast left knocked askew in their seats (SOLO.dents)
+   dented: { key: number; sunk: number; lean: [number, number]; push: [number, number] }[]
+   craters: { x: number; y: number; t: number }[]
+@@ -311,7 +315,7 @@ export function makePage(): PageLogic {
+     s.fields = { done: 0, total: STAGES.length - 1 }
+     turrets.solo()
+     // The written shots, in seconds of the unit, each on the middle of its key or on its place on the deck
+-    turrets.script(SOLO.shots.map((q) => {
++    turrets.script(soloShots().map((q) => {
+       const seat = typeof q.on === 'string' ? seats[seatIndex[q.on]!]! : null
+       const x = seat ? seat.cx : (q.on as [number, number])[0]
+       const y = seat ? seat.cy : (q.on as [number, number])[1]
+@@ -443,26 +447,31 @@ export function makePage(): PageLogic {
+     }
+   }
+ 
++  let heldAim: { x: number; y: number } | null = null // SCRATCH v6: where he stood when the blow was called, a frame before the blast lands: the blast still lands there
+   const stepTurrets = (io: StepIo): void => {
+     if (s.solo ? s.phase === 'email' && !s.fixing && !s.armed && s.time >= SOLO.turret.sense : s.phase === 'name' && !s.armed && s.phaseTime >= TIMES.turretDelay) {
+       s.armed = true
+       io.emit('candidate-sensed', (turrets.at[0].x + turrets.at[1].x) / 2, turrets.at[0].y, false)
+       turrets.raise(io.emit)
+     }
+-    const body = { x: io.cursor.x + BODY.x, y: io.cursor.y + BODY.y }
++    const lying = s.solo && s.time * 60 + 1140 >= 1698 - 0.5 && s.time * 60 + 1140 < 1718 // SCRATCH v5: the frames he lies (the acting helper's counts)
++    const body = lying ? { x: io.cursor.x + 44, y: io.cursor.y + 9 } : { x: io.cursor.x + BODY.x, y: io.cursor.y + BODY.y } // SCRATCH v5: his middle as he lies
++    // CLEAN: const body = { x: io.cursor.x + BODY.x, y: io.cursor.y + BODY.y }
+     const under = s.solo ? s.phase === 'email' && !s.fixing : s.phase === 'name'
+     const exposed = under && io.cursor.onPage && !io.cursor.taken && s.shock <= 0
+     const emit: Emit = (name, x, y, hit) => {
+       io.emit(name, x, y, hit)
+       if (name === 'bolt-hit' && !hit && s.shock <= 0 && s.acted !== 'proud' && Math.hypot(x - body.x, y - body.y) < NEAR) io.cursor.react('flinch')
++      if (s.solo && name === 'bolt-hit' && !hit && lying) io.cursor.knock(body.x - x, body.y - y, 0, true) // SCRATCH v5: a burst beside him as he lies jolts him away from it
+       // One field: a blast that bursts on a cap written in SOLO.pops knocks it off its key
+       const pop = s.solo && name === 'bolt-hit' && !hit ? SOLO.pops.find((q) => Math.hypot(x - q.on[0], y - q.on[1]) < 3) : undefined
+       const popKey = pop ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
+-      if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn, well: pop.well })
++      if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn, well: pop.well, late: pop.late })
+       // One field: a blast that bursts on a cap written in SOLO.dents leaves it knocked askew in its seat, and it stays so (the deck takes the fire: Builder, December 2, 4:08 PM MT)
+       const dentKey = s.solo && name === 'bolt-hit' && !hit ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
+       const dent = dentKey >= 0 ? SOLO.dents.find((q) => q.key === seats[dentKey]!.name) : undefined
+       if (dent && !s.dented.some((q) => q.key === dentKey)) s.dented.push({ key: dentKey, sunk: dent.sunk, lean: dent.lean, push: dent.push })
++      if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('deck') === 'off') { s.dented = []; s.popped = s.popped.filter((q) => seats[q.key]!.name === '9') } // SCRATCH deck (for my own before-and-after draws: the deck as it stood, the 9 alone thrown out)
+       if ((name === 'bolt-hit' || (s.solo && name === 'bolt-fire')) && !hit && s.shake >= SHAKE.seconds && onDeck(x, y)) {
+         s.shake = 0
+         s.shakeAmp = TAP.shake
+@@ -470,14 +479,20 @@ export function makePage(): PageLogic {
+       }
+     }
+     if (s.mode === 'live' && s.held !== '') turrets.wait(io.dt)
+-    const hits = turrets.step(io.dt, body, exposed, emit, s.time)
++    const early = s.solo && (s.time - io.dt) * 60 + 1140 < 1670.99 && s.time * 60 + 1140 >= 1670.99 // SCRATCH v6: the body takes a call on its next step, so the blow is called one frame before the blast lands (the acting helper, 6:13 AM MST December 2)
++    if (early) { heldAim = { x: body.x, y: body.y }; io.cursor.hurt('burn'); io.cursor.knock(900, 0, 380, true) } // SCRATCH v6
++    if (s.time * 60 + 1140 < 1670.5 || s.time * 60 + 1140 > 1672.75) heldAim = null // SCRATCH v6
++    const hits = turrets.step(io.dt, heldAim ?? body, exposed, emit, s.time) // SCRATCH v6
++    // CLEAN: const hits = turrets.step(io.dt, body, exposed, emit, s.time)
+     for (const h of hits) {
+       io.emit('bolt-hit-cursor', h.x, h.y, true)
+       io.emit('sizzle', h.x, h.y, true)
+-      io.cursor.hurt('burn')
++      if (!s.solo) io.cursor.hurt('burn') // SCRATCH v6: called a frame early above
++      // CLEAN: io.cursor.hurt('burn')
+       // The film's one-field step 1 asks the body for its own throw (the arc, the turn, the bounce, the slide and the lying are the body's), level along the key row, away from the gun that fired
+       // One field: a level throw to the side away from the gun
+-      if (s.solo) io.cursor.knock(h.dx >= 0 ? 900 : -900, 0, 380)
++      if (s.solo) void 0 // SCRATCH v6: called a frame early above
++      // CLEAN: if (s.solo) io.cursor.knock(h.dx >= 0 ? 900 : -900, 0, 380, true)
+       else io.cursor.knock(h.dx * 900, h.dy * 900, 380)
+       io.cursor.react('recoil')
+       act(io, 'shocked')
+@@ -755,6 +770,9 @@ export function makePage(): PageLogic {
+         while (s.cue < cues.length && cues[s.cue]!.at <= s.time) {
+           const c = cues[s.cue++]!
+           if (c.act) act(io, c.act)
++          if (s.solo && c.react === 'flinch' && Math.abs(c.at * 60 + 1140 - 1669) < 0.5) { io.cursor.brace(900, 0); continue } // SCRATCH v5: he braces against the blow in place of the flinch
++          if (s.solo && c.react === 'flinch' && Math.abs(c.at * 60 + 1140 - 1512) < 0.5) { io.cursor.brace(-110, -130); continue } // SCRATCH v6: he starts at the burst on v, away from it
++          if (s.solo && c.react === 'flinch' && c.at * 60 + 1140 >= 1697.5 && c.at * 60 + 1140 < 1718) continue // SCRATCH v5: no flinch while he lies (the burst's jolt is the body's)
+           if (c.react) io.cursor.react(c.react)
+           if (c.hop && !io.cursor.taken) io.cursor.knock(0, 0, c.hop)
+         }
+@@ -870,7 +888,9 @@ export function makePage(): PageLogic {
+         const y = fy + (clamp(fy, DECK.y + 50, DECK.y + DECK.h - 50) - fy) * leaving
+         const rest = s.board > 0 && x >= DECK.x && x <= DECK.x + DECK.w && y >= DECK.y && y <= DECK.y + DECK.h ? CAP_TOP + 1 + off : 0.5
+         const z = u >= 1 ? rest : rest * u + (DECK_TOP + off) * (1 - u) + 4 * k.high * u * (1 - u)
+-        return { x, y, z, a: 2 * Math.PI * u, b: (hash01(k.key, 0, 86) - 0.5) * 2 * Math.PI * u * (u < 1 ? 1 : 0), c: k.turn * u, air: k.air, t: k.t, snapped: false, crushed: 0 }
++        // (a cap that turns over late shows its face on the first frames of its flight)
++        const over = k.late ? u ** k.late : u
++        return { x, y, z, a: 2 * Math.PI * over, b: (hash01(k.key, 0, 86) - 0.5) * 2 * Math.PI * over * (u < 1 ? 1 : 0), c: k.turn * u, air: k.air, t: k.t, snapped: false, crushed: 0 }
+       }
+       let strikeTop = CAP_TOP + off
+       if (s.board > 0) {
+diff --git a/src/pages/step1/real/turrets.ts b/src/pages/step1/real/turrets.ts
+index b1055533..d5c72dd5 100644
+--- a/src/pages/step1/real/turrets.ts
++++ b/src/pages/step1/real/turrets.ts
+@@ -652,7 +652,8 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
+   // (the two caps a blast throws out leave wells that are unlike; the critic, December 2, 5:46 PM MT. The shallow well, `v[1]` on its shape, is left clean: its cap took the burn, which is not drawn while the cap is in the air and lies on its face where it comes to rest. The well torn open, the one with a flap, keeps its burn, cut off at the well's own edge, so that the torn metal round it is seen. A cap that only hops leaves its burn on the deck round its well while it is up)
+   const well = own && hopped && !twisted ? ctx.list.find((c) => c.id === `slab-crack-pop${seats.indexOf(own)}-well`) : undefined
+   const bare = !!well && !!well.v && well.v.length === 2
+-  const rides = bare && hopped && hopped.v && hopped.v[0]! >= 2 * Math.PI - 1e-6 ? hopped : null
++  const rides = bare && hopped ? hopped : null
++  const flying = !!rides && rides.v![0]! < 2 * Math.PI - 1e-6
+   const flap = well && !bare ? ctx.list.find((c) => c.id === `slab-bit-pop${seats.indexOf(own!)}-lip`) : undefined
+   if (twisted) cap = twisted
+   else if (rides) cap = rides
+@@ -683,7 +684,8 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
+     y0 = Math.max(oy - reach, low)
+     y1 = Math.min(oy + reach, high)
+   } else if (bare) x1 = x0
+-  d.at = [ox, oy]
++  // (the burst itself stays at the well while its cap flies: its lamps, sparks and glow do not fly with the cap)
++  d.at = flying ? [0, 0] : [ox, oy]
+   d.cap = cap ? [cap.x + cap.w / 2 - cx, -(cap.y + cap.h / 2 - cy), cap.w, cap.h] : null
+   // (the 7 has the thinnest bar of them: its burn is lighter still; the critic, December 2, 9:45 AM MT)
+   const capId = (twisted || rides) && own ? `key-${own.name}` : cap ? cap.id : ''
+@@ -697,6 +699,14 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
+     v3.set(-px, -py, 0).applyQuaternion(tipQ)
+     d.mark.quaternion.copy(tipQ)
+     d.mark.position.set(px + v3.x, py + v3.y, 1.25 + cap.z1 - s.z0 + Math.abs(b) * 20 + Math.abs(a) * 16)
++  } else if (cap && flying) {
++    // (in the air the burn rides the thrown cap's face: turned as the cap is, about the cap's middle, and lifted to its top; it is hidden by the cap's own body while the cap shows its underside)
++    const px = cap.x + cap.w / 2 - cx, py = -(cap.y + cap.h / 2 - cy)
++    const half = (cap.z1 - cap.z0) / 2
++    tipQ.setFromEuler(tipE.set(cap.v![0]!, cap.v![1]!, -cap.v![3]!))
++    v3.set(-px, -py, half + 1.25).applyQuaternion(tipQ)
++    d.mark.quaternion.copy(tipQ)
++    d.mark.position.set(px + v3.x, py + v3.y, cap.z0 + half - s.z0 + v3.z)
+   } else if (cap && (twisted || rides)) {
+     // (the twisted cap's burn is turned with it about the cap's middle, as its letter is)
+     const px = cap.x + cap.w / 2 - cx, py = -(cap.y + cap.h / 2 - cy)
+@@ -1046,6 +1056,39 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+   if (alive && lit > 0) ctx.light({ x: s.x + s.w / 2 + d.at[0] + by[0], y: s.y + s.h / 2 - d.at[1] - by[1], z: s.z0 - drop + BURST.lamp.z, colour: BURST.lamp.colour, power: BURST.lamp.power * lit, reach: shortOfSpared(s.x + s.w / 2 + d.at[0] + by[0], s.y + s.h / 2 - d.at[1] - by[1], shortOfNote(ctx, s.x + s.w / 2 + d.at[0] + by[0], s.y + s.h / 2 - d.at[1] - by[1], s.z0 - drop + BURST.lamp.z, BURST.lamp.reach)) })
+   const lamp = quick ? EMIT.thrown : strike ? EMIT.struck : EMIT.ember
+   if (alive && warm > 0.06) ctx.light({ x: s.x + s.w / 2 + d.at[0], y: s.y + s.h / 2 - d.at[1], z: s.z0 - drop + (quick ? SCORCH.thrownZ : 22), colour: lamp.colour, power: lamp.power * warm, reach: heavy ? shortOfSpared(s.x + s.w / 2 + d.at[0], s.y + s.h / 2 - d.at[1], shortOfNote(ctx, s.x + s.w / 2 + d.at[0], s.y + s.h / 2 - d.at[1], s.z0 - drop + (quick ? SCORCH.thrownZ : 22), lamp.reach)) : lamp.reach })
++  { // SCRATCH deck: rough frames for the deck's plan, off unless the address names deck=a (soot on the plate round a struck key, under the caps), b (a corner broken off every struck cap) or c (both). Never in a commit.
++    const want = typeof location === 'undefined' ? '' : (new URLSearchParams(location.search).get('deck') ?? '') // SCRATCH deck
++    const u = o.userData as { plate?: THREE.Mesh; corner?: THREE.Mesh } // SCRATCH deck
++    if (/a/.test(want) && heavy && !small && !strike) { // SCRATCH deck
++      if (!u.plate) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(8), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); u.plate = overlay(new THREE.Mesh(g, fx().scorchMaterial.clone()), -9); u.plate.frustumCulled = false; o.add(u.plate) } // SCRATCH deck
++      // (unlike key by key: how hard it was struck (the hit hardest, a second blast on a key harder than a first, the rest by the blast's own seed, 0.55 to 1.3), and thrown on along the blast's way, longer than wide) // SCRATCH deck
++      const hard = hit ? 1.6 : (s.v?.[3] ?? 0) > 0 ? 1.35 : 0.55 + 0.75 * hash01(d.seed, 9, 72) // SCRATCH deck
++      const wide = 170 * hard * (1.25 + 0.5 * hash01(d.seed, 9, 74)), tall = 170 * hard * (0.7 + 0.25 * hash01(d.seed, 9, 73)), turn = Math.atan2(way[1], way[0]) + (hash01(d.seed, 9, 71) - 0.5) * 0.5 // SCRATCH deck
++      const sx = d.at[0] + way[0] * wide * 0.2, sy = d.at[1] + way[1] * wide * 0.2 // SCRATCH deck
++      const deck = ctx.list.find((c) => c.id === 'keyboard-deck') // SCRATCH deck
++      const mx = s.x + s.w / 2, my = s.y + s.h / 2, edge = 8 // SCRATCH deck
++      // (cut at the deck's edge: nothing of it over the page, the note line or the page under the deck) // SCRATCH deck
++      const reach = Math.max(wide, tall) / 2 // SCRATCH deck
++      const bx0 = Math.max(sx - reach, (deck ? deck.x + edge : -1e4) - mx), bx1 = Math.min(sx + reach, (deck ? deck.x + deck.w - edge : 1e4) - mx) // SCRATCH deck
++      const by0 = Math.max(sy - reach, -((deck ? deck.y + deck.h - edge : 1e4) - my)), by1 = Math.min(sy + reach, -((deck ? deck.y + edge : -1e4) - my)) // SCRATCH deck
++      const gp = u.plate.geometry.getAttribute('position') as THREE.BufferAttribute, gu = u.plate.geometry.getAttribute('uv') as THREE.BufferAttribute // SCRATCH deck
++      ;([[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]] as [number, number][]).forEach(([x, y], k) => { gp.setXYZ(k, x, y, 0); gu.setXY(k, 0.5 + ((x - sx) * Math.cos(turn) + (y - sy) * Math.sin(turn)) / wide, 0.5 + ((y - sy) * Math.cos(turn) - (x - sx) * Math.sin(turn)) / tall) }) // SCRATCH deck
++      gp.needsUpdate = true; gu.needsUpdate = true // SCRATCH deck
++      u.plate.position.set(0, 0, (deck?.z1 ?? 24) + 0.5 - s.z0) // SCRATCH deck
++      ;(u.plate.material as THREE.MeshBasicMaterial).opacity = Math.min(1, 0.45 + 0.4 * hard) * smooth(age / 0.1) * smooth((left * TURRET.scorchSeconds) / TURRET.scorchFade) // SCRATCH deck
++      ;(u.plate.material as THREE.MeshBasicMaterial).color.setRGB(0.3, 0.29, 0.29) // SCRATCH deck (black and grey, no rust)
++      u.plate.visible = age > 0 && bx1 > bx0 && by1 > by0 // SCRATCH deck
++    } else if (u.plate) u.plate.visible = false // SCRATCH deck
++    const broke = /b/.test(want) && thrown && !again && d.cap != null && d.cap[2] < 112 && age > 0.05 && hash01(d.seed, 9, 80) < 0.17 // SCRATCH deck (on some caps only)
++    if (broke && !u.corner) { u.corner = makeChip(); o.add(u.corner) } // SCRATCH deck
++    if (u.corner) { // SCRATCH deck
++      u.corner.visible = broke // SCRATCH deck
++      const side = way[0] > 0 ? -1 : 1 // SCRATCH deck
++      // (each its own break: its own length and depth, and at the cap's upper or lower corner on the side the blast came from) // SCRATCH deck
++      const low = hash01(d.seed, 9, 81) < 0.5 ? -1 : 1 // SCRATCH deck
++      if (broke) { u.corner.scale.set(side * (0.7 + 1.1 * hash01(d.seed, 9, 82)), low * (0.7 + 0.9 * hash01(d.seed, 9, 83)), 1); u.corner.position.set(d.cap![0] + (side * d.cap![2]) / 2, d.cap![1] + (low * d.cap![3]) / 2, d.mark.position.z + CHIP.over) } // SCRATCH deck
++    } // SCRATCH deck
++  } // SCRATCH deck
+   d.smoke.forEach((puff, i) => {
+     // (the struck key smokes only when he lies, clear of it; its strand rises from the key's far side and drifts away from him)
+     const u = (age - (hit ? SOLO.hit.smoke.after : 0)) / (heavy ? SCORCH.heavySmoke : SCORCH.smokeSeconds) - i * 0.13
+diff --git a/src/pages/step1/script.ts b/src/pages/step1/script.ts
+index f004f623..8cc5a59f 100644
+--- a/src/pages/step1/script.ts
++++ b/src/pages/step1/script.ts
+@@ -203,7 +203,9 @@ export const ONE = {
+   },
+   // The first drawn dodge (the critic, December 2, 5:39 AM MT): the head of the left gun's blast reaches his place on c on film frame 1507, its glow his rim on 1503. He stands on c until `off` and is `px` px off the key, up the page along `way`, on the frames after (60 px a frame or more on the first two, under the bound of 90);
+   // he stands there while it passes, starts at its burst on v (`burst`), and is back on c over `back` (the px he is still off it, frame by frame), where he presses it on `press`. The body is carried as in the dash: for these frames he is scared, not nervous (a nervous body goes 43 px a frame at most).
+-  dodge: { off: 1501, px: [64, 127, 142], way: [-0.07, -1] as [number, number], burst: 1512, hold: 1513, back: [120, 86, 50, 22, 6, 0], press: 1520, calm: 1523 },
++  dodge: { off: 1501, px: [64, 127, 142], way: [-0.07, -1] as [number, number], burst: 1512, hold: 1513, back: [120, 86, 50, 22, 6, 0], press: 1520, calm: 1523,
++    // (the trial at blast=1800: the head is at his place on film frame 1508, so he stands on c two frames before it, is off in two, and settles; never more than three frames in one pose)
++    fast: { off: 1506, px: [64, 127, 146, 141, 142] } },
+   // The dash (Builder, December 2, 2:12 AM MT): he sets off on film frame `off` and Enter goes down on `enter`. On every key he stands whole and still for `still` frames or more, the key down under him; between keys he is moved along a straight line, eased out of the one key and into the next
+   // (`ramp`: the shares of a crossing spent gathering speed and losing it), and no step between two frames is longer than `cap` px. A crossing takes `least` frames or more. Frames left over are given to the keys as one more still frame each, the keys after the longest crossings first.
+   // The second drawn dodge (the critic, December 2, 3:55 AM MT; Builder, 4:23 AM MT): in the long crossing from the dot to c a blast comes at him along his line; `swerve.after` frames after he has left the dot (the crossing to key number `leg` of the dash) he leaves his line, up the page, is `swerve.px` off it after `rise` frames, holds that for `hold` frames and is back on it `fall` frames later, eased at both ends; the blast passes where he would have been, and he is on his line again before he reaches c.
+@@ -228,6 +230,7 @@ const glide = (t: number): number => {
+ // It goes by the whole film frame and not by the sample: every sample of a frame has the frame's own lens, so frame 1672 itself is as it stood. Film only: this lens is the film's (`soloCamera`), and the live site has no such frame.
+ export const HIT_LENS = { on: 1672, push: [0.7, 1] as number[], by: 0.04, out: 1920, over: 14 }
+ export const hitLens = (time: number): number => {
++  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('lens') === 'off') return 1 // SCRATCH push (for my own before-and-after draws of other things: the lens as it stood. Never in a commit.)
+   const frame = 1140 + Math.floor(time * 60 + 1e-6)
+   const u = frame <= HIT_LENS.on ? 0 : (HIT_LENS.push[frame - HIT_LENS.on - 1] ?? 1)
+   const v = Math.min(1, Math.max(0, (frame - HIT_LENS.out) / HIT_LENS.over))
+@@ -404,7 +407,7 @@ export function makePlanSolo(email: string): Plan {
+       bx = nx; by = ny; bvx = wx; bvy = wy
+     }
+   }
+-  const D = ONE.dodge
++  const D = soloDraft().blast === 1800 ? { ...ONE.dodge, ...ONE.dodge.fast } : ONE.dodge
+   const far = D.px[D.px.length - 1]!
+   // (how far off c he is at a frame of the film: knots on whole frames, straight between them)
+   const offC = (frame: number): number => {
+diff --git a/src/pages/step1/solo.ts b/src/pages/step1/solo.ts
+index ad672b21..22bd1a4b 100644
+--- a/src/pages/step1/solo.ts
++++ b/src/pages/step1/solo.ts
+@@ -16,7 +16,7 @@ export const SOLO = {
+   // `letter`: 'kept' = the hit no longer burns a letter out of the field (this takes away something he has seen; the struck key is charred instead and is not pressed again); 'burned' = the hit burns the last letter out of the field, as on the site. Address: letter=burned.
+   // `blast`: the px a second a blast flies in the film. 900 = the written fire frames below; 520 = his config's speed: every blast still bursts on its written frame and is fired earlier for it. Address: blast=520.
+   // The third draft, the typing ("applicant" typed under fire, the hit on the T key on film frame 1672, then "@example.con" in a dash, with the fire written out shot by shot), has NO switch of its own yet: the typing before it was never committed. The whole trial is put back by email=was.
+-  drafts: { letter: 'kept' as 'kept' | 'burned', blast: 900 as 900 | 520 },
++  drafts: { letter: 'kept' as 'kept' | 'burned', blast: 900 as 900 | 520 | 1800 },
+   // The fire is written out, shot by shot (the owner's words of December 2: the guns fired too slowly and were no threat). `fire` and `lands` are frames of step 1's own count (frame of the film less 1140): the frame a gun fires and the frame its blast bursts, `from` the gun (0 left, 1 right), `on` the key it bursts on, or a place on the deck in px `lock` is the frames before the shot at which the gun's red light leaves the arrow for that place; without it, `sight.lock`.
+   // Only `hit` strikes the arrow. No blast bursts on a key that is still to be pressed, nor within one key of Backspace, M or Enter; never more than three are in the air.
+   shots: [
+@@ -33,6 +33,22 @@ export const SOLO = {
+     { fire: 681, lands: 724, from: 0, on: [1004, 952] }
+     // (sixteen shots: Builder, December 2, 8:00 AM MT. The burst on Right Shift fell out, it touches M and lies under Enter; no lawful seventeenth lands within 350 px of him)
+   ] as { fire: number; lands: number; from: 0 | 1; on: string | [number, number]; lock?: number; hit?: boolean; dodge?: number }[],
++  // A TRIAL OF DECEMBER 2 (Builder, 6:01 and 6:19 AM MT; named to the owner in Status 440 and 441 before it was built): the film's blasts at about 1,800 px a second, 30 px a frame, beside the film's 900 and the site's 520. Address: blast=1800. The 900 list above stands whole and is what the film draws without that word.
++  // The table is written again from the start. At double speed a blast is in the air half as long, so the film's shots alone would leave the board emptier: in the trial a gun may fire again after `trial.wait` frames (27 in the film: it aims for `trial.lock` frames, two quick blinks in them, holds 3 and swings back in 6), and shots are added (d, 4, h, 6, q): 20 in all.
++  // The count is not the aim, the look of guns that fire fast is (Builder, 6:53 AM MT): over the last six landings before the hit no gap is longer than the one before it. On 1670 to 1675 the blast that strikes him is alone in the air. No burst on M, Enter or Backspace, nor on a key that touches one of them. No press of the typing script moves.
++  trial: { lock: 12, wait: 21 },
++  fast: [
++    // Before the hit the landings quicken: film frames 1451, 1482, 1512, 1540, 1567, 1590, 1611, 1629, 1646, 1660 and the hit on 1672 (gaps 31, 30, 28, 27, 23, 21, 18, 17, 14, 12: none longer than the one before it)
++    { fire: 302, lands: 311, from: 0, on: 'z' }, { fire: 328, lands: 342, from: 0, on: 'd' }, { fire: 353, lands: 372, from: 0, on: 'v', dodge: 366 }, { fire: 371, lands: 400, from: 1, on: '4' }, { fire: 417, lands: 427, from: 0, on: 's' },
++    { fire: 435, lands: 450, from: 1, on: 'h' }, { fire: 445, lands: 471, from: 0, on: 'y' }, { fire: 594, lands: 632, from: 1, on: '7' }, { fire: 488, lands: 506, from: 0, on: '6' }, { fire: 507, lands: 520, from: 1, on: '9' },
++    { fire: 511, lands: 532, from: 0, on: [992, 852], hit: true, lock: 18 },
++    // Beside him, both while he lies (Builder, 8:00 and 8:15 AM MT): u on film frame 1705 and 8 on 1716, the left gun's two shots 16 frames apart (`lock: 9`: the one pair it fires faster than `trial.wait`). Every way of the right gun to a key beside him lies through him
++    { fire: 536, lands: 565, from: 0, on: 'u' }, { fire: 552, lands: 576, from: 0, on: '8', lock: 9 },
++    // (one more left shot in the hole before the swerve was tried, on 5 on film frame 1809, and is out: its burst buried the swerve's tell, and seven frames sooner no free key within 300 px of him can be reached; Builder and critic, December 2, 8:47 and 8:53 AM MT)
++    { fire: 582, lands: 601, from: 0, on: 'r' }, { fire: 615, lands: 624, from: 0, on: 'q' }, { fire: 617, lands: 639, from: 1, on: 'f' }, { fire: 639, lands: 647, from: 0, on: '3' },
++    // (from film frame 1787 to 1836 the right gun has no way to a key that does not pass within 60 px of him: he types m, p, l, e and the dot across its whole field of fire)
++    { fire: 676, lands: 699, from: 0, on: [1058, 974], dodge: 694 }, { fire: 711, lands: 713, from: 1, on: 'dot' }, { fire: 702, lands: 723, from: 0, on: 'g' }
++  ] as { fire: number; lands: number; from: 0 | 1; on: string | [number, number]; lock?: number; hit?: boolean; dodge?: number }[],
+   // The guns lead the arrow. Each gun has a red light: a small lamp on its head and a red dot where it is aimed. The dot lies on the arrow (`side` px to the gun's own side of its middle, so the two dots are told apart) and follows it `lag` seconds behind.
+   // `lock` seconds before a shot the dot slides over `slide` to the key the blast will burst on; then the line from the gun to the dot shows `blinks` times, `pulse` seconds each, the dot flaring by `flare` with it, and the gun fires; the dot stays `hold` and is back on the arrow in `back`.
+   // The line is not drawn all the time: it lies over a letter for a few frames at most. `clear` is the px from the gun's middle at which it starts, so that it never lies on the word of the Enter key beside the right gun.
+@@ -72,12 +88,12 @@ export const SOLO = {
+     key: 't', ripple: { near: 125, px: [6, 3.5] as [number, number], far: 300, swing: [1, 0.45, -0.2, 0.08] },
+     // The struck key stays `sunk` of its travel down in its bed, tipped by `lean` radians
+     sunk: 0.7, lean: [0.07, -0.05] as [number, number] },
+-  // The caps a blast knocks off their keys: the blast that bursts `on` this place (a place of `shots`) throws the cap of the key there `to` a place on the page, clear of every word, of the field and of every key that is still pressed; it is `air` seconds in the air, `high` px up at its highest, and lies turned by `turn` radians. The key it left shows its dark well and its stem.
++  // The caps a blast knocks off their keys: the blast that bursts `on` this place (a place of `shots`) throws the cap of the key there `to` a place on the page, clear of every word, of the field and of every key that is still pressed; it is `air` seconds in the air, `high` px up at its highest, and lies turned by `turn` radians. The key it left shows its dark well and its stem. `late` (the critic, December 2, 6:00 PM MT): the cap turns over late in its flight, by the power `late` of the flight's share, so that it shows its face to the lens on the first frames and is no sliver there.
+   pops: [
+-    { on: [1189, 764], to: [1470, 600], air: 0.2, high: 34, turn: 0.5, well: 'torn' }, { on: [985, 764], to: [684, 560], air: 0.26, high: 42, turn: -0.8, well: 'bare' },
++    { on: [1189, 764], to: [1470, 600], air: 0.2, high: 34, turn: 0.5, well: 'torn' }, { on: [985, 764], to: [684, 560], air: 0.26, high: 42, turn: -0.8, well: 'bare', late: 2.5 },
+     // (the film's deck takes the fire, Builder, December 2, 4:08 PM MT: two caps only hop and come down twisted in their own seats, so that the dark well shows at their corners)
+     { on: [629, 956], to: [626, 958], air: 0.13, high: 12, turn: -0.13 }, { on: [578, 764], to: [581, 762], air: 0.15, high: 16, turn: 0.15 }
+-  ] as { on: [number, number]; to: [number, number]; air: number; high: number; turn: number; well?: 'torn' | 'bare' }[],
++  ] as { on: [number, number]; to: [number, number]; air: number; high: number; turn: number; well?: 'torn' | 'bare'; late?: number }[],
+   // The two wells the thrown caps leave are unlike (the critic, December 2, 5:46 and 6:25 PM MT; film only). `torn`: the well is torn wider than the seat (`inset` px inside it). `foot`: how many px the flap's foot stands east of where its own width would put it at the well's east end; `cast`: its shadow on the gutter and the cap beside it (px east of the seat's east edge, px below its middle, px wide and tall before the soft patch spreads, how dark). `bites` are torn out of the deck's metal round its edge, few and unlike (side 0 top, 1 right, 2 bottom, 3 left; how far along that side; px long; px wide at its root; radians off the straight way out; how many points it ends in). One long `tear` runs from its upper edge to the deck's upper edge (how far along the upper side it starts, then piece by piece: radians, px long, px wide at its start and at its end), its lower side raised and pale (`rim`: px wide). A `flap` of the deck's own metal stands curled up at its east end (px wide, px long, radians it curls through, radians turned in plan), the deck is dented beside it (`dip`: px from the seat's corner, px wide and tall, how dark), and its torn edges glow for its first seconds (`glow`: how strong, seconds). `bare`: the well is shallow (`inset` px inside the seat, `dark` of the full dark) and its stem stands bare, `stem` px across; `shade` is the px of its upper and left walls that stand in shade, how dark that is, and the px of shade the stem throws; `rim` is the px of pale edge along its upper side and of lit wall along its lower and right sides.
+   wells: {
+     torn: { inset: 4, bites: [[0, 0.3, 9, 30, 0.1, 3], [2, 0.62, 8, 18, -0.15, 2], [3, 0.3, 6, 11, -0.3, 2]] as [number, number, number, number, number, number][], tear: { at: 0.72, parts: [[-0.55, 14, 6, 5], [-0.12, 30, 5, 1.5]] as [number, number, number, number][], rim: 2.5 }, flap: [40, 42, 1.25, -0.08] as [number, number, number, number], foot: 10, cast: [16, 8, 20, 24, 0.8] as [number, number, number, number, number], dip: [20, 2, 70, 14, 0.4] as [number, number, number, number, number], glow: [0.9, 1.2] as [number, number] },
+@@ -123,15 +139,22 @@ export const soloNow = (): boolean => (forced ?? (filmFrameNow() === null ? 'was
+ export const soloOneSample = (frame: number): boolean => soloNow() && ((frame >= SOLO.sharp[0] && frame < SOLO.sharp[1]) || (frame >= SOLO.sharpToo[0] && frame < SOLO.sharpToo[1]) || SOLO.sharpAt.includes(frame))
+ 
+ // The drafts of December 2 that have a switch, as the film draws them: the setting, or what the address asks for (letter=burned and blast=520 put each back as it was).
+-export interface SoloDrafts { letter: 'kept' | 'burned'; blast: 900 | 520 }
++export interface SoloDrafts { letter: 'kept' | 'burned'; blast: 900 | 520 | 1800 }
+ export const soloDraftOf = (search: string | null): SoloDrafts => {
+   const q = new URLSearchParams(search ?? '')
+   const pick = <T extends string | number>(name: string, all: readonly T[], as: T): T => all.find((v) => String(v) === q.get(name)) ?? as
+-  return { letter: pick('letter', ['kept', 'burned'] as const, SOLO.drafts.letter), blast: pick('blast', [900, 520] as const, SOLO.drafts.blast) }
++  return { letter: pick('letter', ['kept', 'burned'] as const, SOLO.drafts.letter), blast: pick('blast', [900, 520, 1800] as const, SOLO.drafts.blast) }
+ }
+ let draftsForced: Partial<SoloDrafts> | null = null
+ export const soloDraftForce = (to: Partial<SoloDrafts> | null): void => { draftsForced = to }
+ export const soloDraft = (): SoloDrafts => ({ ...soloDraftOf(typeof location === 'undefined' ? null : location.search), ...(draftsForced ?? {}) })
++// The written fire as the film draws it: the 900 list, or the trial's list at blast=1800
++// (the trial's second pair, to be judged beside the first: 8 on film frame 1700 and u on 1721, the aim closing on him. Address: pair=b)
++let pairForced: 'a' | 'b' | null = null
++export const soloPairForce = (to: 'a' | 'b' | null): void => { pairForced = to }
++const pairB = (): boolean => (pairForced ?? (typeof location === 'undefined' ? 'a' : new URLSearchParams(location.search).get('pair'))) === 'b'
++const SECOND: Record<string, { fire: number; lands: number; lock?: number }> = { u: { fire: 552, lands: 581, lock: 9 }, 8: { fire: 536, lands: 560 } }
++export const soloShots = (): typeof SOLO.shots => (soloDraft().blast === 1800 ? SOLO.fast.map((q) => { const { lock: _, ...bare } = q; const b = pairB() && typeof q.on === 'string' && q.lands > 532 && q.lands < 580 ? SECOND[q.on] : undefined; return { lock: SOLO.trial.lock, ...(b ? bare : q), ...(b ?? {}) } }) : SOLO.shots)
+ 
+ // An aid for the sheets only: with smoke=off in the address the wrecks are drawn without their smoke, so that the ground under it can be judged. The film never asks for it.
+ let bare: boolean | null = null
+diff --git a/src/pages/step1/turrets.ts b/src/pages/step1/turrets.ts
+index fc15a6a3..09629ae9 100644
+--- a/src/pages/step1/turrets.ts
++++ b/src/pages/step1/turrets.ts
+@@ -273,6 +273,7 @@ export class Turrets {
+       on = (1 + G.flare * beam) * gone
+       // (the mark leaves with its line: no frame holds one without the other; Builder, December 2, 10:33 AM MT. The light on him before the hit has no line and is as it was.)
+       if (!shot.hit) on = beam > LETTERS.seen ? (1 + G.flare * beam) * Math.min(1, beam * 1.5) : 0
++      if (shot.hit && typeof location !== 'undefined' && /[?&]hitlight=off/.test(location.search)) { on = 0; beam = 0 } // SCRATCH view for the Builder (6:01 AM MT, point 3): the same frames without the light on him
+       // A line that would lie over him is not drawn (the critic's bound: no red on his white, none nearer than 12 px to his rim): the mark blinks alone
+       if (!shot.hit) {
+         const p = this.at[i]!

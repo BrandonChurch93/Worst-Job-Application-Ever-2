@@ -1,0 +1,67 @@
+diff --git a/src/film-order.json b/src/film-order.json
+index 4b6f539c..de91ccf6 100644
+--- a/src/film-order.json
++++ b/src/film-order.json
+@@ -1,6 +1,6 @@
+ {
+-  "cutStep2": false,
+-  "opening": "scroll",
++  "cutStep2": true,
++  "opening": "light",
+   "openingStand": "past",
+   "openings": {
+     "hold": {
+@@ -26,7 +26,7 @@
+     }
+   },
+   "pinballRest": {
+-    "view": "straight",
++    "view": "near",
+     "card": "soon",
+     "seconds": {
+       "near": 13.65,
+@@ -35,7 +35,7 @@
+     }
+   },
+   "vacuumCut": {
+-    "on": false,
++    "on": true,
+     "unit": "pinball",
+     "first": 217,
+     "last": 414
+@@ -55,7 +55,7 @@
+   },
+   "stepRowWay": "left",
+   "fightLong": {
+-    "on": false,
++    "on": true,
+     "way": "hold",
+     "unit": "boss",
+     "breath": 0,
+@@ -127,7 +127,7 @@
+   },
+   "scrollSamples": 16,
+   "verifyRest": {
+-    "on": false,
++    "on": true,
+     "unit": "boss",
+     "at": 7584,
+     "frames": 316
+@@ -164,7 +164,7 @@
+     ]
+   },
+   "powerUp": {
+-    "on": false,
++    "on": true,
+     "unit": "boss",
+     "from": 8747,
+     "until": 8868,
+@@ -189,7 +189,7 @@
+     }
+   },
+   "decisionWait": {
+-    "on": false,
++    "on": true,
+     "unit": "decision",
+     "frames": 68
+   }

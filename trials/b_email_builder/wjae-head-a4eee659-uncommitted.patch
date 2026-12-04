@@ -1,0 +1,1823 @@
+diff --git a/pipeline/change002/shell-film-captions.mjs b/pipeline/change002/shell-film-captions.mjs
+index b7c5a8e1..5a5f0ee2 100644
+--- a/pipeline/change002/shell-film-captions.mjs
++++ b/pipeline/change002/shell-film-captions.mjs
+@@ -79,10 +79,19 @@ const scrollAt = (frame) => {
+   }
+   return filmStage.frameAt(frame / fps).scroll
+ }
+-const caps = standin.filmCaptions(lines, fps, undefined, marks).map((cap) => {
++const shown = await load('/src/ui/shown.ts')
++// The words on screen of the film are its own: content/film-screen.json. A line with an entry there is shown by that entry and not by its voice text.
++const screenFile = readJson(at('content', 'film-screen.json'))
++const notShown = []
++const cutMarks = cut.events.map((e) => ({ name: e.name, beat: e.beat, frame: shown.markFrame(e.seconds, fps), listFrame: Math.round(e.frame * fps / cut.fps) }))
++// A line no take is laid for (marked in the screen file) is no line of the film's list: it stands on its mark of the cut list, at the place of its page or the place it names.
++// It is not shown where it would stand on a frame a phrase of a spoken line stands on.
++const voiced = shown.screenCaptions(standin.filmCaptions(lines, fps, undefined, marks), lines, fps, screenFile, cutMarks, notShown)
++const unvoiced = shown.markedCaptions(screenFile, fps, cutMarks, notShown, voiced).filter((cap) => cap.first < until * fps)
++const caps = [...voiced, ...unvoiced].sort((p, q) => p.first - q.first).map(({ place, ...cap }) => {
+   const unit = unitOf(cap.key)
+-  const page = cues.filmLinePage(cap.key, unit)
+-  if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: said.captionLow(page) }
++  const page = place ?? cues.filmLinePage(cap.key, unit)
++  if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: screenFile.places?.lowerEdge[page] ?? said.captionLow(page) }
+   const scroll = Math.round(scrollAt(cap.first) * 10) / 10
+   return { ...cap, page, scroll, lowerEdgeY: said.careersCaptionLow(scroll) }
+ })
+@@ -211,6 +220,7 @@ const record = {
+   drawn: 'each picture is drawn at this size, the size of the film it is laid over, and is laid without scaling; lowerEdgeY and lowerEdgeYOn are in pixels of the 1920 by 1080 page, each box is in pixels of the picture',
+   outside, lowerEdgeY: low, lowerEdgeYOn: said.CAPTION.lowOn,
+   note: 'every line is a silent stand-in; a line with draft true is a draft', lines, captions: list,
++  screen: { what: 'the words on screen are the film\'s own, content/film-screen.json: a line with an entry there is shown by its phrases and not by its voice text, each from its seconds after the line\'s first frame or from its mark of the cut list, with voice saying what is heard under it; none: the lines whose list is empty, of which nothing is shown; unvoiced: sentences of an approved text that the laid take does not speak, not shown; marked: approved texts with no take laid, shown with no voice from or up to a mark of the cut list; notShown: phrases whose mark the cut list does not have, those of a marked line that would stand over a phrase of a spoken line, and those of a marked line the file holds back, with why in held', source: 'content/film-screen.json', none: lines.map((l) => l.id.slice(5)).filter((key) => screenFile.lines[key]?.phrases.length === 0), unvoiced: lines.map((l) => l.id.slice(5)).filter((key) => screenFile.lines[key]?.unvoiced?.length).map((key) => ({ key, line: screenFile.lines[key].line, words: screenFile.lines[key].unvoiced })), marked: (screenFile.marked ?? []).map((l) => ({ line: l.line, key: l.key, mark: l.begins ?? l.ends, shown: unvoiced.some((cap) => cap.key === l.key) })), notShown },
+   hides: { what: 'a line whose row has steps.hidesOnRise (src/audio/cues.ts) leaves riseAfterFire seconds after the first of these marks of the cut list from its own first frame on; frames at the frames a second of this list', riseAfterFire: rise.riseAfterFire(), names: [...hideNames], marks },
+   holes: {
+     what: 'a frame of the film on which the arrow stands in front of a phrase\'s panel has its own picture: the phrase\'s with the shape of the arrow\'s solid parts cut out, laid on that frame in the phrase\'s place; box is where the arrow was looked for and pixels how many of the panel\'s it took, both in pixels of the picture',
+@@ -237,4 +247,5 @@ writeJson(listFile, record)
+ if (outside.length) console.log(`captions: OUTSIDE THE PICTURE: ${outside.join(', ')}`)
+ console.log(`captions: ${list.length} phrases of ${lines.length} lines${Number.isFinite(until) ? ` that start in the first ${until} s` : ''}, drawn at ${SIZE.width} by ${SIZE.height} for ${fps} frames a second, pictures in ${path.relative(at(), work)}, list in ${path.relative(at(), listFile)}`)
+ for (const x of list) console.log(`  frames ${x.first} to ${x.last}${x.draft ? ' (draft)' : ''}, ${x.page}, box ${x.panel.box.join(' ')}: ${x.words}`)
++for (const x of notShown) console.log(`captions: NOT SHOWN: "${x.words}" of ${x.key}: ${x.held ? x.held : x.over ? `it would stand over a phrase of ${x.over}` : `the cut list has no mark ${x.mark} for it`}`)
+ console.log(a['no-holes'] ? 'captions: holes not looked for' : `captions: holes: ${record.holes.looked}; ${holes.length} frames have their own picture${holes.length ? `: ${[...new Set(holes.map((h) => h.key))].join(', ')}, frames ${holes[0].frame} to ${holes[holes.length - 1].frame}` : ''}`)
+diff --git a/src/cursor/body.ts b/src/cursor/body.ts
+index 1da79e83..7213dfb0 100644
+--- a/src/cursor/body.ts
++++ b/src/cursor/body.ts
+@@ -4,6 +4,7 @@ import type { Emit } from '../stage/types'
+ import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
+ import { directed, filmed, type Marks, type Pain } from './act/pain'
+ import { filmFrameNow } from '../boss/film/cues'
++import { SHY_STEPS, shiedPose, type Shy } from './film/shied'
+ import { spentPose, spentWay, type Spent } from './film/spent'
+ import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
+ 
+@@ -219,6 +220,7 @@ interface State {
+   aimed: number | null
+   // What the page asks of the body over its springs: an angle struck and held, a length pressed and held, a reaction held at its phase, a swing that dies away.
+   struck: { turn: number; left: number } | null
++  shy?: Shy
+   pressed: { squash: number; left: number } | null
+   // Laid flat on the ground: its size as drawn, the spring that takes it back, and what holds it there.
+   size?: number
+@@ -336,6 +338,13 @@ export class CursorBody {
+     this.s.strips = null
+   }
+ 
++  // In the film alone: a burst at that place of the page beside him. He flinches away from it where he stands.
++  shy(x: number, y: number): void {
++    const s = this.s
++    const far = Math.hypot(s.x - x, s.y - y)
++    if (far >= 1 && filmFrameNow() !== null && s.taken === null && !s.air && !s.inBall) s.shy = { ux: (s.x - x) / far, uy: (s.y - y) / far, n: 0 }
++  }
++
+   knock(vx: number, vy: number, vz = 0): void {
+     const s = this.s
+     if (this.hand) s.thrown = dt
+@@ -669,6 +678,7 @@ export class CursorBody {
+       }
+     }
+     for (const key of FEEL_KEYS) s.feel[key] += (FEEL[s.acting][key] - s.feel[key]) * Math.min(1, (dt * 3) / FEEL_EASE[key])
++    if (s.shy && (s.shy.n += dt * config.film.fps) >= SHY_STEPS) s.shy = undefined
+     const pose = s.reaction ? reactionPose(s.reaction, 1 - s.reactionLeft / REACTION_SECONDS[s.reaction], s.dir) : null
+     const dragging = s.acting === 'exhausted' && !s.air && s.taken === null && !s.inBall && now > 30
+     if (dragging) s.drag += (now * dt) / DRAG.stride
+@@ -820,7 +830,8 @@ export class CursorBody {
+       strips: s.strips ? s.strips.map(emerged) : null,
+       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
+     }
+-    const q = s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
++    const f = s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
++    const q = s.shy && filmFrameNow() !== null ? shiedPose(f, s.shy) : f
+     return s.spent && filmFrameNow() !== null ? spentPose(q, s.spent[0], s.spent[1], s.spent[2], s.trudge, s.spent[3]) : q
+   }
+ 
+diff --git a/src/cursor/film/shied.ts b/src/cursor/film/shied.ts
+new file mode 100644
+index 00000000..78247771
+--- /dev/null
++++ b/src/cursor/film/shied.ts
+@@ -0,0 +1,25 @@
++import type { CursorPose } from '../body'
++import { AXIS } from '../model/shape'
++
++const unit = (v: number): number => Math.min(1, Math.max(0, v))
++const smooth = (t: number): number => t * t * (3 - 2 * t)
++
++// The film's flinch from a burst beside him, asked for by the page with the burst's place. Counts are film frames, which the body counts by the sim's own time, and he is one pose on each: he stands yet on the frame of the burst; over the `in` frames after it he tilts by `tilt` rad away from it about his own point and curls his tail by `curl` away from it, holds it for `hold`, and is upright again `out` frames later. His point stays where it is and his length is kept.
++export const SHY = { in: 2, hold: 1, out: 3, tilt: 0.3, curl: 0.4 } as const
++export const SHY_STEPS = SHY.in + SHY.hold + SHY.out
++
++export interface Shy { ux: number; uy: number; n: number }
++
++const sense = (ux: number, uy: number, spin: number): number => {
++  const tx = -(AXIS[0] * Math.cos(spin) - AXIS[1] * Math.sin(spin))
++  const ty = -(AXIS[0] * Math.sin(spin) + AXIS[1] * Math.cos(spin))
++  return ux * ty - uy * tx < 0 ? -1 : 1
++}
++
++export function shiedPose(p: CursorPose, b: Shy): CursorPose {
++  const n = Math.floor(b.n + 1e-6)
++  const k = smooth(unit(n / SHY.in)) * (1 - smooth(unit((n - SHY.in - SHY.hold) / SHY.out)))
++  if (k <= 0) return p
++  const way = sense(b.ux, b.uy, p.spin)
++  return { ...p, spin: p.spin + way * SHY.tilt * k, bend: p.bend - (way * SHY.curl + p.bend) * k }
++}
+diff --git a/src/pages/step1/index.ts b/src/pages/step1/index.ts
+index dde941b4..0b696276 100644
+--- a/src/pages/step1/index.ts
++++ b/src/pages/step1/index.ts
+@@ -1,6 +1,7 @@
+ import { config, stepHz } from '../../config'
+ import { hash01 } from '../../core/random'
+ import type { Acting } from '../../cursor/body'
++import { setArrowOneSample } from '../../film-sharp'
+ import { boxOf, drawLayout } from '../../shell/layout'
+ import { block } from '../../shell/metrics'
+ import { SCREEN_H, TYPE } from '../../shell/parts'
+@@ -11,9 +12,13 @@ import { CAP_TOP, DECK, DECK_TOP, hatchCentre, homePlaces, keyAt, onDeck, seatIn
+ import { buildLayout, FIELDS, SLAB, STAGES, stageState, type FieldName } from './layout'
+ import { makeResume } from './resume'
+ import { filmCamera, makePlan, makePlanSolo, ONE, pointerAt, soloCamera, SHRED, START, SWAP, TIMES, type Plan } from './script'
+-import { SOLO, soloDraft, soloNow } from './solo'
++import { SOLO, soloDraft, soloNow, soloOneSample } from './solo'
+ import { BLAST, Turrets, TURRET, type TurretsState } from './turrets'
+ 
++// The film's one-field step 1 hands its answer in to the arrow's one sample (src/film-sharp.ts): the frames soloOneSample names are drawn from the shutter's first sample, the frames he is thrown
++// (film frames 1672 to 1697 of the file's count, which is the count the film hands in) from its last. With the trial off soloOneSample is false on every frame, and the film as it stands keeps the open shutter.
++setArrowOneSample((frame) => (soloOneSample(frame) ? (frame >= 1672 && frame < 1698 ? 'last' : 'first') : false))
++
+ const live = config.live
+ const heights = config.scale.heights
+ const WELL = -(CAP_TOP + 12)
+@@ -24,6 +29,8 @@ const SWING = 0.12
+ const SHAKE = { seconds: 0.25, px: 5.5, reach: 460, hop: 15 }
+ // The stem a blown cap leaves in its well: a square post `side` px across (`bit`: the mark by which the slabs' maker knows it, its `POST_BIT`)
+ const POST = { side: 13, bit: -2 }
++// The marks by which the slabs' maker knows the lip of deck metal bent up at a torn well and the bare stem of a shallow one (its `LIP_BIT` and `BARE_BIT`), and a thin pale edge of the deck's metal (`RIM_BIT`)
++const WELL_BITS = { lip: -3, bare: -4, rim: -5 }
+ const RATTLE = { seconds: 0.22, px: 2.4 }
+ const NEAR = 130
+ const SINGE = 0.2
+@@ -93,7 +100,7 @@ const BREAKS: [number, number, number, number][] = [
+   ...PLATES.plates.flatMap((q) => q.points.map((a, k) => [a[0]!, a[1]!, q.points[(k + 1) % q.points.length]![0]!, q.points[(k + 1) % q.points.length]![1]!] as [number, number, number, number])),
+   ...PLATES.runs.flatMap((r) => r.slice(1).map((b, k) => [r[k]![0]!, r[k]![1]!, b[0]!, b[1]!] as [number, number, number, number]))
+ ]
+-const offBreak = (x: number, y: number): number => Math.min(...BREAKS.map(([ax, ay, bx, by]) => {
++export const offBreak = (x: number, y: number): number => Math.min(...BREAKS.map(([ax, ay, bx, by]) => {
+   const t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1), 0, 1)
+   return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t)
+ }))
+@@ -122,7 +129,9 @@ interface State {
+   slabClear: number
+   broken: { key: number; t: number; ux: number; uy: number; x: number; y: number }[]
+   // One field: the caps a blast knocked off their keys (SOLO.pops): `t` the seconds since
+-  popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number }[]
++  popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number; well?: 'torn' | 'bare' }[]
++  // One field: the caps a blast left knocked askew in their seats (SOLO.dents)
++  dented: { key: number; sunk: number; lean: [number, number]; push: [number, number] }[]
+   craters: { x: number; y: number; t: number }[]
+   accepted: boolean
+   slow: number
+@@ -320,7 +329,7 @@ export function makePage(): PageLogic {
+ 
+   const fresh = (mode: Mode, seed: number): State => ({
+     mode, seed, time: 0, phase: 'rest', phaseTime: 0, stage: 0, stageTime: SWAP.in, fields: { done: 0, total: STAGES.length }, board: 0, boardUp: false, values: { name: '', email: '' },
+-    queue: [], held: '', click: 0, keyDown: {}, drum: 0, shock: 0, slabs: [], slabDue: [], slabClear: -1, broken: [], popped: [], craters: [], accepted: false, slow: 0, slowFired: false, realFired: false,
++    queue: [], held: '', click: 0, keyDown: {}, drum: 0, shock: 0, slabs: [], slabDue: [], slabClear: -1, broken: [], popped: [], dented: [], craters: [], accepted: false, slow: 0, slowFired: false, realFired: false,
+     singe: 0, armed: false, seat: 9, shake: 9, shakeAt: { x: 0, y: 0 }, struckAt: { x: 0, y: 0 }, shakeAmp: 1, thud: 9, thudKey: -1, thudLean: { x: 0, y: 1 }, caret: 9, glow: 9,
+     pressed: -1, skipped: false, cleaned: false, done: false, solo: false, fixing: false, blown: 0, loose: [], jolts: [], cue: 0, cx: START.x, cy: START.y, acted: null
+   })
+@@ -451,10 +460,16 @@ export function makePage(): PageLogic {
+     const emit: Emit = (name, x, y, hit) => {
+       io.emit(name, x, y, hit)
+       if (name === 'bolt-hit' && !hit && s.shock <= 0 && s.acted !== 'proud' && Math.hypot(x - body.x, y - body.y) < NEAR) io.cursor.react('flinch')
++      const last = SOLO.shots[SOLO.shots.length - 1]!.on
++      if (name === 'bolt-hit' && !hit && s.solo && typeof last !== 'string' && Math.hypot(x - last[0], y - last[1]) < 3) io.cursor.shy(x, y)
+       // One field: a blast that bursts on a cap written in SOLO.pops knocks it off its key
+       const pop = s.solo && name === 'bolt-hit' && !hit ? SOLO.pops.find((q) => Math.hypot(x - q.on[0], y - q.on[1]) < 3) : undefined
+       const popKey = pop ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
+-      if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn })
++      if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn, well: pop.well })
++      // One field: a blast that bursts on a cap written in SOLO.dents leaves it knocked askew in its seat, and it stays so (the deck takes the fire: Builder, December 2, 4:08 PM MT)
++      const dentKey = s.solo && name === 'bolt-hit' && !hit ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
++      const dent = dentKey >= 0 ? SOLO.dents.find((q) => q.key === seats[dentKey]!.name) : undefined
++      if (dent && !s.dented.some((q) => q.key === dentKey)) s.dented.push({ key: dentKey, sunk: dent.sunk, lean: dent.lean, push: dent.push })
+       if ((name === 'bolt-hit' || (s.solo && name === 'bolt-fire')) && !hit && s.shake >= SHAKE.seconds && onDeck(x, y)) {
+         s.shake = 0
+         s.shakeAmp = TAP.shake
+@@ -728,7 +743,7 @@ export function makePage(): PageLogic {
+       const a = ctx.applicant ?? { firstName: film.filmFirstName, email: film.filmEmail }
+       plan = makePlan(a.firstName, a.email)
+       planSolo = makePlanSolo(a.email)
+-      if (ctx.mode === 'film' && soloNow()) startSolo()
++      if (ctx.mode === 'film' && soloNow(true)) startSolo()
+     },
+     step(io: StepIo) {
+       s.time = io.time
+@@ -741,7 +756,7 @@ export function makePage(): PageLogic {
+         s.pressed = 0
+       }
+       if (s.time < io.dt * 2) act(io, 'confident')
+-      if (s.mode === 'film' && !s.solo && s.time < io.dt * 1.5 && soloNow()) startSolo()
++      if (s.mode === 'film' && !s.solo && s.time < io.dt * 1.5 && soloNow(true)) startSolo()
+       if (s.mode === 'film') {
+         const cues = (s.solo ? planSolo : plan).cues
+         while (s.cue < cues.length && cues[s.cue]!.at <= s.time) {
+@@ -978,6 +993,13 @@ export function makePage(): PageLogic {
+             at.y += knocked.push[1]
+             thrown = true
+           }
++          // One field: a cap a blast knocked askew lies pushed aside in its seat, so that its dark well shows beside it
++          const dent = s.solo ? s.dented.find((k) => k.key === key) : undefined
++          if (dent) {
++            at.x += dent.push[0]
++            at.y += dent.push[1]
++            thrown = true
++          }
+           let pin = 0
+           s.slabs.forEach((b, n) => {
+             if (!b.landed || !(at.x < b.x + SLAB.w && at.x + seat.w > b.x && at.y < b.y + SLAB.h && at.y + seat.h > b.y)) return
+@@ -1010,7 +1032,8 @@ export function makePage(): PageLogic {
+           const held = pinned ? pin : struck !== 0 ? struck : tap
+           const sunk = clamp(held, -0.25, 1)
+           // One field: the key the hit fell on stays down in its bed, tipped, from the frame after the hit
+-          const bent = s.solo && charred && !down && tick !== 0 ? SOLO.hit : null
++          // (and a cap a blast knocked askew stays down in its bed, tipped its own way)
++          const bent: { sunk: number; lean: number[] } | null = s.solo && charred && !down && tick !== 0 ? SOLO.hit : dent && !down ? dent : null
+           const press = sunk * TRAVEL + wave + (askew && !down ? askew.sunk * TRAVEL : 0) + (bent ? bent.sunk * TRAVEL : 0)
+           const top = CAP_TOP + off + hop - press
+           if (key === s.thudKey) strikeTop = Math.max(strikeTop, top)
+@@ -1025,7 +1048,7 @@ export function makePage(): PageLogic {
+           const sink = sinks && down && !pinned ? clamp(struck, -1, 1) : driven
+           const tipX = lean * (down ? 0 : s.thudLean.x) * Math.min(1, SLAB_HOP.wide / seat.w) + (askew && !down ? askew.lean[1] * Math.min(1, SLAB_HOP.wide / seat.w) : bent ? bent.lean[1] : 0)
+           const tipY = lean * (down ? 1 : s.thudLean.y) + (askew && !down ? askew.lean[0] : bent ? bent.lean[0] : 0)
+-          over[`key-${seat.name}`] = { x: at.x, y: at.y, z0: DECK_TOP + off + hop, z1: top, mechanism: top >= heights.machineMinTop, moved: away, ...(down ? { tone: 'pocket' as const } : {}), v: [depth, hop, 0, heat, tipY, tipX, ...(sinks ? [sink] : [])] }
++          over[`key-${seat.name}`] = { x: at.x, y: at.y, z0: DECK_TOP + off + hop, z1: top, mechanism: top >= heights.machineMinTop, moved: away, ...(down ? { tone: 'pocket' as const } : {}), v: [depth, hop, 0, heat, tipY, tipX, ...(sinks ? [sink] : []), ...(dent && sinks ? [1] : [])] }
+           const legend = boxOf(layout, `key-${seat.name}`)
+           const label = seat.name === 'space' ? null : boxOf(layout, `key-${seat.name}-legend`)
+           if (label) over[`key-${seat.name}-legend`] = !seen ? null : { x: label.x + (at.x - legend.x) - TIP.lever * tipX + SINK.x * sink, y: label.y + (at.y - legend.y) - TIP.lever * tipY + SINK.y * sink, z0: top, z1: top, moved: away }
+@@ -1365,9 +1388,72 @@ export function makePage(): PageLogic {
+           const seat = seats[k.key]!
+           const q = popAt(k)
+           const bed = DECK_TOP + off
+-          out.push({ id: `slab-crack-pop${k.key}-well`, part: 'slabs', kind: 'box', x: seat.x + 7, y: seat.y + 7, w: seat.w - 14, h: seat.h - 14, z0: bed + 0.5, z1: bed + 0.5, tone: 'dark', v: [1] })
+-          // (the stem is one square charred post, nearly of the well's own dark: two crossed pale bars read as a first-aid cross or a game mark; Builder and critic, December 2, 8:47 and 8:53 AM MT)
+-          out.push({ id: `slab-bit-pop${k.key}-stem`, part: 'slabs', kind: 'box', x: seat.cx - POST.side / 2, y: seat.cy - POST.side / 2, w: POST.side, h: POST.side, z0: bed + 0.8, z1: bed + 5.8, tone: 'dark', v: [0, 0, POST.bit, 0] })
++          const W = SOLO.wells
++          const inset = k.well === 'torn' ? W.torn.inset : k.well === 'bare' ? W.bare.inset : 7
++          const wx = seat.x + inset
++          const wy = seat.y + inset
++          const ww = seat.w - 2 * inset
++          const wh = seat.h - 2 * inset
++          out.push({ id: `slab-crack-pop${k.key}-well`, part: 'slabs', kind: 'box', x: wx, y: wy, w: ww, h: wh, z0: bed + 0.5, z1: bed + 0.5, tone: 'dark', v: k.well === 'bare' ? [1, W.bare.dark] : [1] })
++          if (k.well === 'bare') {
++            // A shallow well is a recess, not a grey box: its upper and left walls stand in their own shade, its lower and right walls are lit, its upper edge is a thin pale rim, and the stem throws its shade down and to the right
++            const [wall, dark, cast] = W.bare.shade
++            const rim = W.bare.rim
++            out.push({ id: `slab-crack-pop${k.key}-s0`, part: 'slabs', kind: 'box', x: wx, y: wy, w: ww, h: wall, z0: bed + 0.56, z1: bed + 0.56, tone: 'dark', v: [1, dark] })
++            out.push({ id: `slab-crack-pop${k.key}-s1`, part: 'slabs', kind: 'box', x: wx + wall / 2 - (wh - wall) / 2, y: wy + wall + (wh - wall) / 2 - wall / 2, w: wh - wall, h: wall, z0: bed + 0.56, z1: bed + 0.56, rot: Math.PI / 2, tone: 'dark', v: [1, dark] })
++            out.push({ id: `slab-crack-pop${k.key}-s2`, part: 'slabs', kind: 'box', x: seat.cx - W.bare.stem / 2 + cast, y: seat.cy + W.bare.stem / 2, w: W.bare.stem, h: cast, z0: bed + 0.56, z1: bed + 0.56, tone: 'dark', v: [1, dark] })
++            out.push({ id: `slab-crack-pop${k.key}-s3`, part: 'slabs', kind: 'box', x: seat.cx + W.bare.stem / 2 + cast / 2 - (W.bare.stem - cast) / 2, y: seat.cy - W.bare.stem / 2 + cast + (W.bare.stem - cast) / 2 - cast / 2, w: W.bare.stem - cast, h: cast, z0: bed + 0.56, z1: bed + 0.56, rot: Math.PI / 2, tone: 'dark', v: [1, dark] })
++            out.push({ id: `slab-bit-pop${k.key}-rim0`, part: 'slabs', kind: 'box', x: wx - rim, y: wy - rim, w: ww + 2 * rim, h: rim, z0: bed - 1.6, z1: bed + 0.4, tone: 'raised', v: [0, 0, WELL_BITS.rim, 0] })
++            out.push({ id: `slab-bit-pop${k.key}-rim1`, part: 'slabs', kind: 'box', x: wx, y: wy + wh - rim, w: ww, h: rim, z0: bed - 1.6, z1: bed + 0.4, tone: 'raised', v: [0, 0, WELL_BITS.rim, 0] })
++            out.push({ id: `slab-bit-pop${k.key}-rim2`, part: 'slabs', kind: 'box', x: wx + ww - rim, y: wy + wall, w: rim, h: wh - wall - rim, z0: bed - 1.6, z1: bed + 0.4, tone: 'raised', v: [0, 0, WELL_BITS.rim, 0] })
++          }
++          if (k.well === 'torn') {
++            const T = W.torn
++            const torn = (id: string, sx: number, sy: number, a: number, long: number, from: number, to: number): void => {
++              out.push({ id, part: 'slabs', kind: 'box', x: sx + (Math.cos(a) * long) / 2 - long / 2, y: sy + (Math.sin(a) * long) / 2 - from / 2, w: long, h: from, z0: bed + 0.55, z1: bed + 0.55, rot: a, tone: 'dark', v: [1, from, to] })
++            }
++            // The well's edge is torn, not cut: a few bites out of the deck's metal, unlike in size, each ragged with two or three points
++            T.bites.forEach(([side, at, long, root, lean, points], j) => {
++              const out0 = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][side]!
++              const along = side === 0 || side === 2 ? [1, 0] : [0, 1]
++              const bx = side === 0 || side === 2 ? wx + at * ww : side === 1 ? wx + ww : wx
++              const by = side === 1 || side === 3 ? wy + at * wh : side === 2 ? wy + wh : wy
++              for (let p = 0; p < points; p++) {
++                const part = root / points
++                const off = (p + 0.5 - points / 2) * part
++                const a = out0 + lean + (hash01(k.key * 8 + j, p, 152) - 0.5) * 0.9
++                const far = long * (0.5 + 0.5 * hash01(k.key * 8 + j, p, 151))
++                torn(`slab-crack-pop${k.key}-b${j}-${p}`, bx + along[0]! * off - Math.cos(out0) * 2, by + along[1]! * off - Math.sin(out0) * 2, a, far + 2, part * 1.25, 1.2)
++              }
++            })
++            // One long tear from the well to the deck's upper edge; its lower side stands raised and pale
++            let tx = wx + T.tear.at * ww
++            let ty = wy + 1
++            T.tear.parts.forEach(([a, long, from, to], j) => {
++              torn(`slab-crack-pop${k.key}-t${j}`, tx, ty, a, long, from, to)
++              if (j > 0) {
++                const mx = tx + (Math.cos(a) * long) / 2 - Math.sin(a) * (from / 2 + T.tear.rim / 2)
++                const my = ty + (Math.sin(a) * long) / 2 + Math.cos(a) * (from / 2 + T.tear.rim / 2)
++                out.push({ id: `slab-bit-pop${k.key}-rim${j}`, part: 'slabs', kind: 'box', x: mx - (long * 0.8) / 2, y: my - T.tear.rim / 2, w: long * 0.8, h: T.tear.rim, z0: bed - 0.8, z1: bed + 1.2, tone: 'raised', v: [0, 0, WELL_BITS.rim, -a] })
++              }
++              tx += Math.cos(a) * long
++              ty += Math.sin(a) * long
++            })
++            // A flap of the deck's own metal, curled up at the well's east end; its shadow falls on the cap beside it
++            const [wide, tall, , turned] = T.flap
++            out.push({ id: `slab-bit-pop${k.key}-lip`, part: 'slabs', kind: 'box', x: wx + ww - wide + T.foot, y: seat.cy - tall / 2, w: wide, h: tall, z0: bed + 0.6, z1: bed + 2.6, tone: 'raised', v: [0, 0, WELL_BITS.lip, turned] })
++            // (the light comes from the upper left: the flap's shadow lies east of it, on the gutter and on the near edge of the cap beside it)
++            const [castX, castY, castW, castH, castDark] = T.cast
++            out.push({ id: `slab-shadow-pop${k.key}-lip`, part: 'slabs', kind: 'box', x: seat.x + seat.w + castX - castW / 2, y: seat.cy + castY - castH / 2, w: castW, h: castH, z0: CAP_TOP + off + 3, z1: CAP_TOP + off + 3, tone: 'dark', v: [castDark] })
++            // (the deck is dented round the hole: a soft shade on the side of it that faces the light)
++            const [dipX, dipY, dipW, dipH, dipDark] = T.dip
++            out.push({ id: `slab-shadow-pop${k.key}`, part: 'slabs', kind: 'box', x: seat.x + dipX - dipW / 2, y: seat.y + dipY - dipH / 2, w: dipW, h: dipH, z0: bed + 0.45, z1: bed + 0.45, tone: 'dark', v: [dipDark] })
++            const glow = T.glow[0] * clamp(1 - k.t / T.glow[1], 0, 1) ** 2
++            if (glow > 0.01) out.push({ id: `slab-crack-pop${k.key}-glow`, part: 'slabs', kind: 'box', x: wx - 8, y: wy - 8, w: ww + 16, h: wh + 16, z0: bed + 0.7, z1: bed + 0.7, tone: 'dark', v: [glow] })
++          }
++          // (the stem is one square charred post, nearly of the well's own dark: two crossed pale bars read as a first-aid cross or a game mark; Builder and critic, December 2, 8:47 and 8:53 AM MT. In the shallow well it stands bare, one square peg still)
++          const post = k.well === 'bare' ? W.bare.stem : POST.side
++          out.push({ id: `slab-bit-pop${k.key}-stem`, part: 'slabs', kind: 'box', x: seat.cx - post / 2, y: seat.cy - post / 2, w: post, h: post, z0: bed + 0.8, z1: bed + 5.8, tone: 'dark', v: [0, 0, k.well === 'bare' ? WELL_BITS.bare : POST.bit, 0] })
+           out.push({ id: `slab-bit-pop${k.key}-0`, part: 'slabs', kind: 'box', x: q.x - seat.w / 2, y: q.y - seat.h / 2, w: seat.w, h: seat.h, z0: q.z, z1: q.z + CAP_TOP - DECK_TOP, r: 6, tone: 'raised', v: [q.a, q.b, -1, q.c] })
+           const name = `key-${seat.name}-legend`
+           const legend = legendShapes.get(name)
+@@ -1515,6 +1601,7 @@ export function makePage(): PageLogic {
+       s.slabClear = -1
+       s.broken = []
+       s.popped = []
++      s.dented = []
+       s.craters = []
+       s.accepted = false
+       s.values = { name: '', email: '' }
+diff --git a/src/pages/step1/real/slabs.ts b/src/pages/step1/real/slabs.ts
+index fcec3f13..62e437ba 100644
+--- a/src/pages/step1/real/slabs.ts
++++ b/src/pages/step1/real/slabs.ts
+@@ -145,6 +145,30 @@ function soft(): THREE.DataTexture {
+   return softMade
+ }
+ 
++let emberMade: THREE.DataTexture | null = null
++// The glow in a well torn open: along its torn edges.
++function ember(): THREE.DataTexture {
++  if (emberMade) return emberMade
++  const n = 64
++  const data = new Uint8Array(n * n * 4)
++  for (let y = 0; y < n; y++) {
++    for (let x = 0; x < n; x++) {
++      const u = Math.abs((x + 0.5) / n - 0.5) * 2
++      const v = Math.abs((y + 0.5) / n - 0.5) * 2
++      // (no ball of light in the middle: the torn edges glow, unevenly round the hole, and the floor of it only faintly)
++      const far = Math.max(u, v)
++      const round = Math.atan2((y + 0.5) / n - 0.5, (x + 0.5) / n - 0.5)
++      const e = Math.min(1, (Math.exp(-(((far - 0.74) / 0.15) ** 2)) * (0.62 + 0.38 * Math.sin(round * 3 + 1.1)) + 0.12 * (1 - far)) * (far < 1 ? 1 : 0))
++      data.set([255, 255, 255, Math.round(255 * e)], (y * n + x) * 4)
++    }
++  }
++  emberMade = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.UnsignedByteType)
++  emberMade.magFilter = THREE.LinearFilter
++  emberMade.minFilter = THREE.LinearFilter
++  emberMade.needsUpdate = true
++  return emberMade
++}
++
+ let softDeckMade: THREE.DataTexture | null = null
+ // The shadow under the film's keyboard while it stands over the page: dark under it and gone a short way out from its edge.
+ function softDeck(): THREE.DataTexture {
+@@ -430,6 +454,62 @@ function halfGeometry(w: number, h: number, which: number): THREE.BufferGeometry
+ 
+ // The stem a blown cap leaves in its well (`v[2]` of its shape is `POST_BIT`): one square post with corners of `POST_ROUND` px, charred (`POST_CHAR`: the share of the cap's own colour it keeps), so that it is a burned peg and no pale sign in the dark
+ export const POST_BIT = -2
++// A flap of the deck's own metal curled up at the edge of a well torn open (`LIP_BIT`): a sheet that rises as it goes right, through `FLAP.curl` radians, with a ragged free edge (`FLAP.edge`: the share of its width each row reaches). The stem of a shallow well, bare and not charred (`BARE_BIT`, `BARE_TONE`). And a thin pale edge of the deck's metal (`RIM_BIT`).
++export const LIP_BIT = -3
++export const BARE_BIT = -4
++export const RIM_BIT = -5
++const BARE_TONE = [0.4, 0.38, 0.36]
++const FLAP = { curl: 1.25, edge: [0.62, 0.8, 1, 0.96, 0.7, 0.58, 0.66, 0.86, 0.78], steps: 7, tone: 0x3a3c40, taper: 0.28, lit: [0.7, 1, 1.9, 2.7] }
++function flapGeometry(w: number, h: number): THREE.BufferGeometry {
++  const rows = FLAP.edge.length
++  const at: number[] = []
++  const uv: number[] = []
++  const tint: number[] = []
++  const index: number[] = []
++  const round = w / FLAP.curl
++  for (let r = 0; r < rows; r++) {
++    for (let c = 0; c <= FLAP.steps; c++) {
++      const turn = (c / FLAP.steps) * FLAP.curl * FLAP.edge[r]!
++      const x = -w / 2 + round * Math.sin(turn)
++      // (a tongue: it narrows by `FLAP.taper` of its height toward the free edge)
++      const y = (-h / 2 + (h * r) / (rows - 1)) * (1 - FLAP.taper * (c / FLAP.steps))
++      at.push(x, y, round * (1 - Math.cos(turn)))
++      // (lit on its upper face: in the well's shade at its foot, `FLAP.lit[0]`, of the bed's tone where it leaves the hole, brighter as it turns its face to the light, and pale along the torn edge, `FLAP.lit[3]`)
++      const u = c / FLAP.steps
++      const lit = c === FLAP.steps ? FLAP.lit[3]! : u < 0.35 ? FLAP.lit[0]! + ((FLAP.lit[1]! - FLAP.lit[0]!) * u) / 0.35 : FLAP.lit[1]! + ((FLAP.lit[2]! - FLAP.lit[1]!) * (u - 0.35)) / 0.65
++      tint.push(lit, lit, lit)
++      // (the brushing runs as on the deck: one turn of the grain's map over 128 px)
++      uv.push((x + w / 2) / 128, (y + h / 2) / 128)
++    }
++  }
++  for (let r = 0; r < rows - 1; r++) {
++    for (let c = 0; c < FLAP.steps; c++) {
++      const a = r * (FLAP.steps + 1) + c
++      index.push(a, a + 1, a + FLAP.steps + 2, a, a + FLAP.steps + 2, a + FLAP.steps + 1)
++    }
++  }
++  const g = new THREE.BufferGeometry()
++  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
++  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
++  g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3))
++  g.setIndex(index)
++  g.computeVertexNormals()
++  return g
++}
++let flapMade: THREE.MeshPhysicalMaterial | null = null
++// The flap is of the bed the keys stand in: its metal and its grain, of the tone `FLAP.tone`, seen from both sides
++function flapMaterial(): THREE.MeshPhysicalMaterial {
++  if (flapMade) return flapMade
++  flapMade = kit().bed.clone()
++  // (a sheet lifted to the lens mirrors the bright room and reads as foil: it is given the bed's tone as it is seen flat, and little of its mirror)
++  flapMade.color.copy(srgb(FLAP.tone))
++  flapMade.metalness = 0.1
++  flapMade.roughness = 0.85
++  flapMade.envMapIntensity = 0.25
++  flapMade.side = THREE.DoubleSide
++  flapMade.vertexColors = true
++  return flapMade
++}
+ const POST_ROUND = 2
+ const POST_CHAR = [0.07, 0.058, 0.05]
+ function postGeometry(w: number, h: number): THREE.BufferGeometry {
+@@ -451,19 +531,22 @@ function makeBit(w: number, h: number, whole: boolean, shard = -1): THREE.Group
+   const root = new THREE.Group()
+   const spin = new THREE.Group()
+   const k = kit()
+-  const post = shard === POST_BIT
+-  const body = new THREE.Mesh(whole ? capGeometry(w, h) : shard >= 10 ? halfGeometry(w, h, shard - 10) : shard >= 0 ? shardGeometry(w, h, shard) : post ? postGeometry(w, h) : new THREE.BoxGeometry(w, h, 5), k.cap)
+-  if (!whole) {
++  const post = shard === POST_BIT || shard === BARE_BIT
++  const lip = shard === LIP_BIT
++  const rim = shard === RIM_BIT
++  const body = new THREE.Mesh(whole ? capGeometry(w, h) : shard >= 10 ? halfGeometry(w, h, shard - 10) : shard >= 0 ? shardGeometry(w, h, shard) : post ? postGeometry(w, h) : lip ? flapGeometry(w, h) : rim ? new THREE.BoxGeometry(w, h, 2) : new THREE.BoxGeometry(w, h, 5), lip ? flapMaterial() : rim ? k.deck : k.cap)
++  if (!whole && !lip && !rim) {
+     const tint = new Float32Array(body.geometry.getAttribute('position').count * 3).fill(1)
+-    if (post) for (let i = 0; i < tint.length; i++) tint[i] = POST_CHAR[i % 3]!
++    if (post) for (let i = 0; i < tint.length; i++) tint[i] = (shard === BARE_BIT ? BARE_TONE : POST_CHAR)[i % 3]!
+     body.geometry.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3))
+   }
+   body.position.z = whole ? CAP.rise / 2 : 0
+   body.castShadow = true
+   // One field: a thrown cap takes no shadow of its own turning body, which stood on its face as grit
+-  body.receiveShadow = shard < 0
++  // (nor does the curled flap: a thin sheet seen from both sides takes its own shadow in blotches)
++  body.receiveShadow = shard < 0 && !lip
+   body.frustumCulled = false
+-  spin.position.z = whole || shard >= 10 ? CAP.rise / 2 : 2.5
++  spin.position.z = whole || shard >= 10 ? CAP.rise / 2 : lip || rim ? 1 : 2.5
+   spin.add(body)
+   root.add(spin)
+   root.userData.spin = spin
+@@ -475,7 +558,7 @@ export const slabs: PartMaker | null = {
+     if (s.kind === 'text') return null
+     const kind = kindOf(s.id)
+     if (kind === 'shadow') return s.id === 'slab-shadow-deck' ? 'slab-shadow-deck' : 'slab-shadow'
+-    if (kind === 'crack') return s.v && s.v.length > 2 ? 'slab-crack-torn' : `slab-crack:${q(s.h)}`
++    if (kind === 'crack') return s.id.endsWith('-glow') ? 'slab-glow' : s.v && s.v.length > 2 ? 'slab-crack-torn' : `slab-crack:${q(s.h)}`
+     if (kind === 'crater') return `slab-crater:${q(s.w)}:${q(s.h)}`
+     if (kind === 'wedge') return 'slab-wedge'
+     if (kind === 'plate') return `slab-plate:${s.id}`
+@@ -485,6 +568,7 @@ export const slabs: PartMaker | null = {
+   make(s) {
+     const kind = kindOf(s.id)
+     if (kind === 'shadow') return flat(1, 1, new THREE.MeshBasicMaterial({ map: s.id === 'slab-shadow-deck' ? softDeck() : soft(), transparent: true, depthWrite: false, opacity: 0 }), 3)
++    if (kind === 'crack' && s.id.endsWith('-glow')) return flat(1, 1, new THREE.MeshBasicMaterial({ map: ember(), color: new THREE.Color(1, 0.3, 0.05), transparent: true, depthWrite: false, opacity: 0, toneMapped: false, blending: THREE.AdditiveBlending }), 4)
+     if (kind === 'crack' && s.v && s.v.length > 2) return makeTorn()
+     if (kind === 'crack') return flat(1, s.h, new THREE.MeshBasicMaterial({ color: srgb(0x17120f), transparent: true, depthWrite: false, opacity: 0.9 }), 3)
+     if (kind === 'crater') return flat(s.w, s.h, new THREE.MeshBasicMaterial({ color: srgb(0x120e0c), transparent: true, depthWrite: false, opacity: 0.88 }), 2)
+@@ -529,8 +613,17 @@ export const slabs: PartMaker | null = {
+     }
+     if (kind === 'crack') {
+       const torn = o.userData.torn as TornData | undefined
++      const flatOne = ((o as THREE.Mesh).material ?? null) as THREE.MeshBasicMaterial | null
+       if (torn) poseTorn(torn, s)
+-      else o.scale.set(s.w, 1, 1)
++      else if (s.id.endsWith('-glow')) {
++        // The glow in a well torn open: as wide and tall as the well, as strong as `v[0]`
++        o.scale.set(s.w, s.h, 1)
++        if (flatOne) flatOne.opacity = s.v?.[0] ?? 0
++      } else {
++        o.scale.set(s.w, 1, 1)
++        // (`v[1]`: how dark, for a shallow well; a crack is 0.9)
++        if (flatOne) flatOne.opacity = s.v && s.v.length === 2 ? s.v[1]! : 0.9
++      }
+       return
+     }
+     if (kind === 'crater') return
+diff --git a/src/pages/step1/real/turret-solo.ts b/src/pages/step1/real/turret-solo.ts
+index 86190f80..b50bf041 100644
+--- a/src/pages/step1/real/turret-solo.ts
++++ b/src/pages/step1/real/turret-solo.ts
+@@ -701,8 +701,9 @@ export const FIREBALL = {
+   lick: { wide: 0.15, back: 0.5, core: 0.11, at: [-0.15, -0.3, 0.2, 0, 0.32, -0.22], side: [1, -1, -1, 1, -1, 1], high: [0.3, 0.27, 0.25, 0.32, 0.28, 0.26] },
+   // (a lick stands off the round of the head, forward of its neck, and leans back only a little: placed on the neck or swept far back it left a round bite in the head's side; the critic, December 2, 12:46 PM MT)
+   // (the shed sparks are no row of crumbs: each is thrown off the tail to one side at `turn` radians from the way back, `out` px a frame, and they are of unlike size and of three tones: white-yellow, orange, dark)
++  // (twice as many, and 3 to 5 px across over their three frames (`size` is half of that at birth), where they were two to four of under 3 px and hardly seen; the critic, December 2, 1:00 PM MT. Three frames of them and the drop's own six sparks fill the thirty places of a blast's sparks: no more without more places.)
+   // The tail sheds: on every film frame `shed.many` sparks of `shed.size` px are left behind the tail, each alive `shed.life` frames at most, none ahead of the head
+-  shed: { many: [2, 4] as [number, number], size: [1.6, 3.4] as [number, number], life: [2, 3] as [number, number], along: [0.3, 1] as [number, number], side: 0.3, carry: 0.2, long: 1.7, turn: [0.5, 1.25] as [number, number], out: [4, 9] as [number, number], tones: [[1, 0.93, 0.62], [1, 0.5, 0.1], [0.5, 0.13, 0.03]] as [number, number, number][] },
++  shed: { many: [4, 8] as [number, number], size: [2.2, 4] as [number, number], life: [2, 3] as [number, number], along: [0.3, 1] as [number, number], side: 0.3, carry: 0.2, long: 1.7, turn: [0.5, 1.25] as [number, number], out: [4, 9] as [number, number], tones: [[1, 0.93, 0.62], [1, 0.5, 0.1], [0.5, 0.13, 0.03]] as [number, number, number][] },
+   skinTone: [1.25, 0.25, 0] as [number, number, number],
+   warm: 880, fall: 0.13, cool: [0.03, 0.26, 0.72] as [number, number, number],
+   draw: 0.25,
+@@ -832,7 +833,8 @@ export const BROKEN: [number, number, number, number][][] = [
+   [[-0.3, -0.04, 0.82, 1.15], [0.3, 0.16, 0.74, 1.05], [0.76, -0.34, 0.34, 0.6]]
+ ]
+ // The large lump is cleft: a wedge cut into it from its edge at this angle (radians), `deep` of its half width and `wide` radians across, one for each of the three.
+-export const CLEFT = { at: [0.15, 3.0, 1.6], deep: 0.5, wide: 0.26 }
++// `edge`: the dark edge of the large lump begins at this share of its half width, is full that much farther out and gone at the lump's own edge, is this strong, and this dense at its fullest; `dark` is its colour, the brown black of a burst's own smoke.
++export const CLEFT = { at: [0.15, 3.0, 1.6], deep: 0.5, wide: 0.26, edge: [0.66, 0.1, 0.95, 0.85] as [number, number, number, number], dark: [0.2, 0.1, 0.06] as [number, number, number] }
+ // A body's tongues: `a` the radians off the picture's x, `long` its length (1 is the longest), `half` its half width where it leaves the root, `bend` how it curls, `off` where along the root it stands (lengths across, from the middle).
+ // The root is no round pad (the critic, December 2, 6:16 AM MT): it is a low broad bed along the cap's edge, `round` of a length to each side across the lean and `deep` along it, at `BODY.root` of the picture's width.
+ // Out of the bed stands one mass of fire, `mass` of a length high at its middle, its top uneven; the tongues are the tips that leave that mass, of unlike length, slant and curl. Tongues that stood apart down to the root read as a fork.
+@@ -874,6 +876,9 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
+     const v = ((y + 0.5) / tall) * 2 - 1
+     let dense: number
+     let heat: number
++    let soot = 0
++    let rim = 0
++    let over = 0
+     if (kind === 'flame') {
+       // A flame: widest in its first third, tapering to a point, bent once; its outer half is torn across into two or three pieces; it is brightest at its root and falls off to its tip
+       const mid = 0.3 * Math.sin(u * 3.1 + 0.4) * u
+@@ -907,7 +912,17 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
+         const holes = smooth((0.55 * cloud(u, v, 8, 8, 881 + kindN) + 0.45 * cloud(u, v, 17, 17, 884 + kindN) - 1.3 * (r - (i ? 0.5 : 0.66))) / 0.24)
+         dense = Math.max(dense, (1 - smooth((r - 0.5) / 0.5)) * holes * (0.82 + 0.18 * cloud(u, v, 7, 7, 887 + kindN)))
+         heat = Math.max(heat, (1 - smooth(r / 0.92)) * hot)
++        // (the largest lump has a dark edge on the side away from its cleft, so that it has a lit side and a side in its own smoke: without it the lumps read as popcorn; the critic, December 2, 1:00 PM MT)
++        // (it lies outside the fire, on the lump's thin outer rim, and does not take the fire's place: the burst is no weaker for it)
++        if (i === 0) {
++          soot = smooth((r - CLEFT.edge[0]) / CLEFT.edge[1]) * smooth((-Math.cos(a - CLEFT.at[kindN]!) - 0.1) / 0.6)
++          rim = soot * (1 - smooth((r - CLEFT.edge[0] - CLEFT.edge[1]) / (1 - CLEFT.edge[0] - CLEFT.edge[1]))) * CLEFT.edge[3] * (0.6 + 0.4 * cloud(u, v, 9, 9, 890 + kindN))
++        }
++        else over = Math.max(over, 1 - smooth((r - 1) / 0.5))
+       })
++      // (dark only clear of the other lumps: none of it on a small lump or round it as a ring)
++      soot *= 1 - over
++      dense = Math.max(dense, rim * (1 - over))
+     } else if (square) {
+       // One body of fire. In lengths of its longest tongue: the root at 0, 0
+       const T = BODY.tongues[kind === 'body0' ? 0 : kind === 'body1' ? 1 : 2]!
+@@ -954,6 +969,7 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
+     c = blend(c, F.white, smooth((heat - 0.72) / 0.25))
+     // (the thinnest of it is a deeper orange, never a dark line)
+     c = blend(blend(F.orange, F.red, 0.3), c, smooth(dense / 0.3))
++    if (soot > 0) c = blend(c, CLEFT.dark, soot * CLEFT.edge[2])
+     const alpha = Math.min(1, dense * (kind === 'flame' ? 1.6 : kind === 'ember' ? 2.8 : 1.9))
+     data.set([Math.round(255 * c[0]), Math.round(255 * c[1]), Math.round(255 * c[2]), Math.round(255 * alpha)], (y * wide + x) * 4)
+   }
+diff --git a/src/pages/step1/real/turrets.ts b/src/pages/step1/real/turrets.ts
+index 95079203..b1055533 100644
+--- a/src/pages/step1/real/turrets.ts
++++ b/src/pages/step1/real/turrets.ts
+@@ -9,7 +9,7 @@ import { BRUSH, kit, lit, turn } from './keyboard-kit'
+ import { EMIT, fx, GLOW, overlay } from './turret-fx'
+ import { addBurstWarm, addHeavyBolt, BODY, BURST, burstStep, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, shortOfNote, wordAway, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
+ import { SOLO } from '../solo'
+-import { legendKey, seats } from '../keyboard'
++import { legendKey, seats, SINK, TIP } from '../keyboard'
+ import { materials } from '../../../shell/materials'
+ import { BLAST, LETTERS, letterHalf } from '../turrets'
+ 
+@@ -30,6 +30,8 @@ const m4 = new THREE.Matrix4()
+ const q4 = new THREE.Quaternion()
+ const e3 = new THREE.Euler()
+ const v3 = new THREE.Vector3()
++const tipQ = new THREE.Quaternion()
++const tipE = new THREE.Euler()
+ const w3 = new THREE.Vector3()
+ const mix = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+ 
+@@ -413,7 +415,7 @@ function makeBolt(): THREE.Object3D {
+   tails.frustumCulled = false
+   tails.setColorAt(0, new THREE.Color(1.1, 1.1, 1.1))
+   tails.setColorAt(1, new THREE.Color(2.4, 5, 12))
+-  const sparks = overlay(new THREE.InstancedMesh(f.orb, f.sparkMaterial, Math.max(BLAST_LOOK.sparks, HEAVY_LOOK.sparks, FIREBALL.sparks)), 5) as THREE.InstancedMesh
++  const sparks = overlay(new THREE.InstancedMesh(f.orb, f.sparkMaterial, Math.max(BLAST_LOOK.sparks, HEAVY_LOOK.sparks, FIREBALL.sparks + 3 * FIREBALL.shed.many[1])), 5) as THREE.InstancedMesh
+   sparks.frustumCulled = false
+   const skinMaterial = f.haloMaterial.clone()
+   const skin = overlay(new THREE.Mesh(f.quad, skinMaterial), 3)
+@@ -476,7 +478,7 @@ function poseBolt(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+     // (which side of its own line the word lies on: the page's y runs down, the drop's own y up)
+     const off = need * -Math.sign(wx * Math.sin(a) - wy * Math.cos(a))
+     if (small < r) { d.skin.scale.multiplyScalar(small / r); d.skin.position.y += off; d.head.position.y += off }
+-    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob + off, 10 + lob * 0.5, small, flown, born, age, seed, BLAST.boltSpeed, capBehind(hx, hy, a + Math.PI), (back, aside) => !onSpared(hx - Math.cos(a) * back - Math.sin(a) * aside, hy - Math.sin(a) * back + Math.cos(a) * aside) && !onSpared(hx - Math.cos(a) * back + Math.sin(a) * aside, hy - Math.sin(a) * back - Math.cos(a) * aside))
++    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob + off, 10 + lob * 0.5, small, flown, born, age, seed, BLAST.boltSpeed, capBehind(hx, hy, a + Math.PI), (back, aside) => !onSpared(hx - Math.cos(a) * back - Math.sin(a) * aside, hy - Math.sin(a) * back + Math.cos(a) * aside, SPARED.short + FIREBALL.shed.size[1]) && !onSpared(hx - Math.cos(a) * back + Math.sin(a) * aside, hy - Math.sin(a) * back - Math.cos(a) * aside, SPARED.short + FIREBALL.shed.size[1]))
+   }
+   d.sparks.visible = fat
+   const L = heavy ? HEAVY_LOOK : BLAST_LOOK
+@@ -544,8 +546,8 @@ export const capBehind = (x: number, y: number, a: number): number => {
+   }
+   return least
+ }
+-// Whether a place of the page lies on the cap of M, Enter or Backspace, each grown by `SPARED.short` px: no spark shed by a drop's tail is drawn there
+-export const onSpared = (x: number, y: number): boolean => seats.some((k) => SPARED.keys.includes(k.name) && x > k.x - SPARED.short && x < k.x + k.w + SPARED.short && y > k.y - SPARED.short && y < k.y + k.h + SPARED.short)
++// Whether a place of the page lies on the cap of M, Enter or Backspace, each grown by `by` px (`SPARED.short`, and for a chip of a drop's tail its own half width more, so that its edge too stays off the cap): no spark shed by a drop's tail is drawn there
++export const onSpared = (x: number, y: number, by = SPARED.short): boolean => seats.some((k) => SPARED.keys.includes(k.name) && x > k.x - by && x < k.x + k.w + by && y > k.y - by && y < k.y + k.h + by)
+ // How far the light of a burst may reach from a place of the page before it meets the cap of M, Enter or Backspace: the three are not lit by a burst (Builder, December 2, 11:18 AM MT)
+ export const shortOfSpared = (x: number, y: number, reach: number): number => {
+   let least = reach
+@@ -575,7 +577,7 @@ export const sparedAt = (x: number, y: number, a: number, note?: { x: number; y:
+ }
+ export const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46,
+   // The film's one-field step 1: a heavy blast's landing. Its mark is `heavyMark` times as wide, its burst `burst` px across growing by `burstGrow` over `burstSeconds`, with `heavySparks` sparks thrown `heavyOut` px a second and smoke for `heavySmoke` seconds
+-  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 8, sparkFrom: [16, 26] as [number, number], sparkFan: 0.8, sparkSpread: [2.4, 3] as [number, number], sparkApart: 0.33, sparkOff: 0.35, sparkKinds: [3.5, 19, 8.5], sparkLean: 0.03, heartSize: [0.94, 1.27] as [number, number], heartFlat: 0.2, sparkSlant: 0.45, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heart: [92, 84, 60] as [number, number, number], heartStrong: [1, 0.92, 0.62] as [number, number, number], heavyDark: 0.86, digitDark: 0.74, sevenDark: 0.6, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
++  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 8, sparkFrom: [16, 26] as [number, number], sparkFan: 0.8, sparkSpread: [2.4, 3] as [number, number], sparkApart: 0.33, sparkOff: 0.35, sparkKinds: [3.5, 19, 8.5], sparkLean: 0.03, heartSize: [1.0, 1.345] as [number, number], heartFlat: 0.2, heartTurn: [[1058, 974, -1.05]] as [number, number, number][], sparkSlant: 0.45, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heart: [92, 84, 60] as [number, number, number], heartStrong: [1, 0.92, 0.62] as [number, number, number], heavyDark: 0.86, digitDark: 0.74, sevenDark: 0.6, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
+ 
+ function makeScorch(s: Shape): THREE.Object3D {
+   const f = fx()
+@@ -634,13 +636,33 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
+   let near = SCORCH.snap
+   // (a written blast's burn, the film's one-field step 1: the cap it lies on is found with the deck's shake taken out, so a burn in the well of a blown cap does not leap to the cap below on the frames the deck is thrown a px toward it, and come back; the critic, December 2, 11:54 AM MT)
+   const shake = (s.v?.[4] ?? 0) > 0 ? (ctx.list.find((c) => c.id === 'keyboard-deck')?.v?.[2] ?? 0) : 0
++  // (and a written blast's burn that lies in a key's seat lies on that key's own cap or, when the cap is off its key, in its well: never on a neighbour's cap. The next row's cap is 36 px from a seat's middle, the very reach of the snap, and a cap that hops off its key would hand its burn to the key below)
++  const own = (s.v?.[4] ?? 0) > 0 ? seats.find((k) => cx >= k.x && cx <= k.x + k.w && cy >= k.y && cy <= k.y + k.h) : undefined
+   for (const c of ctx.list) {
+     if (c.role !== 'keycap' || c.kind === 'text' || Math.abs(c.z1 - top) > SCORCH.ride) continue
++    if (own && c.id !== `key-${own.name}`) continue
+     const far = Math.hypot(Math.max(c.x - cx, 0, cx - c.x - c.w), Math.max(c.y - shake - cy, 0, cy - c.y + shake - c.h))
+     if (far >= near) continue
+     near = far
+     cap = c
+   }
++  // (and a cap that hopped on its blast and came down twisted in its own seat carries its burn: it is the same cap, face up again, turned on its stem. Not while it is in the air, and not a cap thrown out onto the page: a burn does not fly)
++  const hopped = own && !cap ? ctx.list.find((c) => c.id === `slab-bit-pop${seats.indexOf(own)}-0`) : undefined
++  const twisted = own && hopped && hopped.v && hopped.v[0]! >= 2 * Math.PI - 1e-6 && Math.hypot(hopped.x + hopped.w / 2 - own.cx, hopped.y + hopped.h / 2 - own.cy) < 8 ? hopped : null
++  // (the two caps a blast throws out leave wells that are unlike; the critic, December 2, 5:46 PM MT. The shallow well, `v[1]` on its shape, is left clean: its cap took the burn, which is not drawn while the cap is in the air and lies on its face where it comes to rest. The well torn open, the one with a flap, keeps its burn, cut off at the well's own edge, so that the torn metal round it is seen. A cap that only hops leaves its burn on the deck round its well while it is up)
++  const well = own && hopped && !twisted ? ctx.list.find((c) => c.id === `slab-crack-pop${seats.indexOf(own)}-well`) : undefined
++  const bare = !!well && !!well.v && well.v.length === 2
++  const rides = bare && hopped && hopped.v && hopped.v[0]! >= 2 * Math.PI - 1e-6 ? hopped : null
++  const flap = well && !bare ? ctx.list.find((c) => c.id === `slab-bit-pop${seats.indexOf(own!)}-lip`) : undefined
++  if (twisted) cap = twisted
++  else if (rides) cap = rides
++  else if (well && flap) {
++    // (and at the flap's foot: the flap stands over the burn, bare metal)
++    x0 = Math.max(x0, well.x - cx)
++    x1 = Math.min(x1, well.x + well.w - cx, flap.x - cx)
++    y0 = Math.max(y0, -(well.y + well.h - cy))
++    y1 = Math.min(y1, -(well.y - cy))
++  }
+   if (cap) {
+     const e = SCORCH.shoulder
+     const left = cap.x + e - cx
+@@ -654,16 +676,38 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
+     const keep = cap.w > SCORCH.bar || (s.v?.[4] ?? 0) > 0 ? 0 : Math.min(cap.w > SCORCH.wide ? SCORCH.word : SCORCH.legend, (right - left) / 2 - m)
+     if (keep > 0 && Math.abs(ox - mid) < keep) ox = mid + (ox > mid || (ox === mid && (d.seed & 1) === 1) ? keep : -keep)
+     oy = Math.min(high - m, Math.max(low + m, 0))
++    // (on a thrown cap the burn lies at the cap's middle, where the blast struck it)
++    if (rides) { ox = (left + right) / 2; oy = (low + high) / 2 }
+     x0 = Math.max(ox - reach, left)
+     x1 = Math.min(ox + reach, right)
+     y0 = Math.max(oy - reach, low)
+     y1 = Math.min(oy + reach, high)
+-  }
++  } else if (bare) x1 = x0
+   d.at = [ox, oy]
+   d.cap = cap ? [cap.x + cap.w / 2 - cx, -(cap.y + cap.h / 2 - cy), cap.w, cap.h] : null
+   // (the 7 has the thinnest bar of them: its burn is lighter still; the critic, December 2, 9:45 AM MT)
+-  d.digit = cap === null || !/^key-\d$/.test(cap.id) ? 0 : cap.id === 'key-7' ? SCORCH.sevenDark : SCORCH.digitDark
+-  d.mark.position.z = 1.25 + (cap ? cap.z1 : top) - s.z0
++  const capId = (twisted || rides) && own ? `key-${own.name}` : cap ? cap.id : ''
++  d.digit = !/^key-\d$/.test(capId) ? 0 : capId === 'key-7' ? SCORCH.sevenDark : SCORCH.digitDark
++  // The film's one-field step 1: a cap a blast left knocked askew in its seat (it carries an eighth number) keeps its burn in its own tipped top. The burn is turned and sunk as the cap is (the cap's own pose, real/keyboard.ts: about its middle, by v[4] and v[5], sunk by 11 px a radian), or the cap's raised side would cut it off along a straight line
++  if (cap && cap.v && cap.v.length > 7) {
++    const a = cap.v[4]!, b = cap.v[5]!, held = cap.v[6]!
++    const px = cap.x + cap.w / 2 - cx + SINK.x * held - TIP.lever * b, py = -(cap.y + cap.h / 2 - cy) - SINK.y * held + TIP.lever * a
++    tipQ.setFromEuler(tipE.set(a, b, 0))
++    // (the cap's letter lies flat over its tipped top, and the burn lies over the letter as on every cap, which is what makes the letter read black on it: so the tipped burn is lifted by what its lean drops under the letter's box, 20 px to each side and 16 up and down, and is nowhere under the letter)
++    v3.set(-px, -py, 0).applyQuaternion(tipQ)
++    d.mark.quaternion.copy(tipQ)
++    d.mark.position.set(px + v3.x, py + v3.y, 1.25 + cap.z1 - s.z0 + Math.abs(b) * 20 + Math.abs(a) * 16)
++  } else if (cap && (twisted || rides)) {
++    // (the twisted cap's burn is turned with it about the cap's middle, as its letter is)
++    const px = cap.x + cap.w / 2 - cx, py = -(cap.y + cap.h / 2 - cy)
++    tipQ.setFromEuler(tipE.set(0, 0, -cap.v![3]!))
++    v3.set(-px, -py, 0).applyQuaternion(tipQ)
++    d.mark.quaternion.copy(tipQ)
++    d.mark.position.set(px + v3.x, py + v3.y, 1.25 + cap.z1 - s.z0)
++  } else {
++    d.mark.quaternion.identity()
++    d.mark.position.set(0, 0, 1.25 + (cap ? cap.z1 : top) - s.z0)
++  }
+   d.mark.visible = x1 > x0 && y1 > y0
+   if (!d.mark.visible) return
+   const p = d.geometry.getAttribute('position') as THREE.BufferAttribute
+@@ -978,6 +1022,9 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+     const material = new THREE.MeshBasicMaterial({ map: firePicture(thrown ? (['burst0', 'burst1', 'burst2'] as FireKind[])[d.seed % 3]! : 'heart'), transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false })
+     const mesh = overlay(new THREE.Mesh(fx().quad, material), 26)
+     mesh.rotation.z = hash01(d.seed, 5, 6) * Math.PI * 2
++    // (a written burst beside his way is turned so that none of its lumps lies toward him: `heartTurn` names the place of such a burst on the page and the radians its heart is turned on by; the critic, December 2, 1:00 PM MT)
++    const turned = thrown ? SCORCH.heartTurn.find(([x, y]) => Math.hypot(s.x + s.w / 2 - x, s.y + s.h / 2 - y) < 40) : undefined
++    if (turned) mesh.rotation.z += turned[2]
+     o.add(mesh)
+     d.heart = { mesh, material }
+   }
+@@ -987,7 +1034,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+     d.heart.mesh.visible = alive && heavy && wide > 0
+     if (d.heart.mesh.visible) {
+       d.heart.mesh.position.set(d.at[0] + by[0], d.at[1] + by[1], hit ? 3.4 : 3)
+-      // (no two written bursts are twins in their heart: each is a broken mass of its own size round what the ball was, 0.85 to 1.15 of it, and `heartFlat` out of round, by its own seed; none is weaker on the whole than the ball was, and the hit's stays the largest of all. `heartSize` is that range times 1.105, for a broken mass fills less of its picture than the ball did. The critic, December 2, 12:46 PM MT)
++      // (no two written bursts are twins in their heart: each is a broken mass of its own size round what the ball was, 0.85 to 1.15 of it, and `heartFlat` out of round, by its own seed; none is weaker on the whole than the ball was, and the hit's stays the largest of all. `heartSize` is that range times 1.105, for a broken mass fills less of its picture than the ball did, and 1.06 more since the large lump's outer rim on one side is dark: the fire is no smaller for that edge. The critic, December 2, 12:46 PM and 1:00 PM MT)
+       const less = thrown ? SCORCH.heartSize[0] + (SCORCH.heartSize[1] - SCORCH.heartSize[0]) * hash01(d.seed, 5, 56) : 1
+       const flat = thrown ? SCORCH.heartFlat * hash01(d.seed, 5, 53) : 0
+       d.heart.mesh.scale.set(wide * less, wide * less * (1 - flat), 1)
+diff --git a/src/pages/step1/script.ts b/src/pages/step1/script.ts
+index e3ddbcbb..f004f623 100644
+--- a/src/pages/step1/script.ts
++++ b/src/pages/step1/script.ts
+@@ -222,10 +222,25 @@ const glide = (t: number): number => {
+   return u * u * u * (u * (u * 6 - 15) + 10)
+ }
+ // The lens of the one-field step 1. `jolts` are the seconds of the unit at which the picture is thrown, each with its px.
++// The hit throws the lens in (the critic's thought, the Builder's yes of December 2, 1:42 PM MT): after film frame `on`, the frame the blast reaches him, the picture grows by `by`; `push` is the share of it on each frame that follows, so the whole push is done in two frames and the page jumps once, with him thrown, and is still at once
++// (a draft: the Builder's yes of December 2, 4:46 PM MT on the critic's reading of every frame. It stood as the camera helper's curve, 1 - (1 - u)^3 over seven frames, which is back with one revert. No softer than 0.5 and 0.9: the critic). It
++// is held while he types on, and goes back over `over` frames from film frame `out`, with the slab. The page's lower edge stays where it is, so the deck is never cut; the header moves up under the frame's upper edge by 42 px of the page at the most, and its balls begin 64 px under it.
++// It goes by the whole film frame and not by the sample: every sample of a frame has the frame's own lens, so frame 1672 itself is as it stood. Film only: this lens is the film's (`soloCamera`), and the live site has no such frame.
++export const HIT_LENS = { on: 1672, push: [0.7, 1] as number[], by: 0.04, out: 1920, over: 14 }
++export const hitLens = (time: number): number => {
++  const frame = 1140 + Math.floor(time * 60 + 1e-6)
++  const u = frame <= HIT_LENS.on ? 0 : (HIT_LENS.push[frame - HIT_LENS.on - 1] ?? 1)
++  const v = Math.min(1, Math.max(0, (frame - HIT_LENS.out) / HIT_LENS.over))
++  return 1 + HIT_LENS.by * u * (1 - v) ** 3
++}
+ export function soloCamera(time: number, jolts: [number, number][] = []): CameraPose {
+-  // The lens stays straight above the page, as in the approved picture of step 1; all it does is take the jolts of the scene.
++  // The lens stays straight above the page, as in the approved picture of step 1; all it does is come in a little on the hit and take the jolts of the scene.
+   const L = SOLO.lens
+-  const pose = resumeCamera(time)
++  const flat = resumeCamera(time)
++  const s = hitLens(time)
++  // (the hit's lens first, then the jolts on it: the camera helper's order)
++  const down = (SCREEN_H / 2) * (1 - 1 / s)
++  const pose: CameraPose = s === 1 ? flat : { ...flat, eye: [flat.eye[0], flat.eye[1] - down, flat.target[2] + (flat.eye[2] - flat.target[2]) / s], target: [flat.target[0], flat.target[1] - down, flat.target[2]] }
+   let dy = 0
+   let most = 0
+   for (const [at, px] of jolts) {
+diff --git a/src/pages/step1/solo.ts b/src/pages/step1/solo.ts
+index 23f4b43c..21cde408 100644
+--- a/src/pages/step1/solo.ts
++++ b/src/pages/step1/solo.ts
+@@ -1,4 +1,5 @@
+ import { filmFrameNow } from '../../boss/film/cues'
++import order from '../../film-order.json'
+ 
+ // Change note 012, items 5 to 12: in the film, step 1 has one typed field, Email. The Name field is cut, the turrets rise at the Email field and fire through the whole address, it is typed ending ".con", one slab lands, both turrets blow up, and the ending is put right with Backspace, M and Enter.
+ // It is a trial of the film only: the live site keeps Name, Email and three slabs. `film` says which step 1 the film draws, 'was' (as approved before the note) or 'one'; the address can ask for either with email=was or email=one.
+@@ -28,7 +29,9 @@ export const SOLO = {
+     { fire: 536, lands: 594, from: 0, on: 'u' },
+     // The dash: each bursts on a key he has left or beside his way, never on one he has still to press. The blast that bursts on b (its lower right) on film frame 1839 comes at him along his line from the dot to c: he swerves round it, and b stays scorched.
+     { fire: 563, lands: 601, from: 0, on: 'r' }, { fire: 590, lands: 618, from: 0, on: '5' }, { fire: 617, lands: 632, from: 0, on: '3' }, { fire: 594, lands: 632, from: 1, on: '7', lock: 22 }, { fire: 628, lands: 649, from: 1, on: 'u' },
+-    { fire: 664, lands: 696, from: 1, on: '8' }, { fire: 653, lands: 699, from: 0, on: [1058, 974], dodge: 694 }, { fire: 708, lands: 713, from: 1, on: 'dot' }, { fire: 680, lands: 724, from: 0, on: 't' }
++    { fire: 664, lands: 696, from: 1, on: '8' }, { fire: 653, lands: 699, from: 0, on: [1058, 974], dodge: 694 }, { fire: 708, lands: 713, from: 1, on: 'dot' },
++    // The last shot bursts beside him: on the left part of b, the key next to n, on film frame 1864, the frame after he presses n (it stood on t, two rows off him; Builder, December 2, 4:08 PM MT). It is fired a frame later than it was (film frame 1821) to fly at 900 px a second. Its place lies high on the cap, so that the burst's lumps clear the space bar (the critic, 4:03 PM MT), and more than the page's NEAR from him, so that the page's own flinch does not throw him eight frames before Enter: a place 8 px nearer him threw him across the word Enter on 1872 (MEASURED December 2). His flinch there is the acting helper's to write
++    { fire: 681, lands: 724, from: 0, on: [1004, 952] }
+     // (sixteen shots: Builder, December 2, 8:00 AM MT. The burst on Right Shift fell out, it touches M and lies under Enter; no lawful seventeenth lands within 350 px of him)
+   ] as { fire: number; lands: number; from: 0 | 1; on: string | [number, number]; lock?: number; hit?: boolean; dodge?: number }[],
+   // The guns lead the arrow. Each gun has a red light: a small lamp on its head and a red dot where it is aimed. The dot lies on the arrow (`side` px to the gun's own side of its middle, so the two dots are told apart) and follows it `lag` seconds behind.
+@@ -71,7 +74,22 @@ export const SOLO = {
+     // The struck key stays `sunk` of its travel down in its bed, tipped by `lean` radians
+     sunk: 0.7, lean: [0.07, -0.05] as [number, number] },
+   // The caps a blast knocks off their keys: the blast that bursts `on` this place (a place of `shots`) throws the cap of the key there `to` a place on the page, clear of every word, of the field and of every key that is still pressed; it is `air` seconds in the air, `high` px up at its highest, and lies turned by `turn` radians. The key it left shows its dark well and its stem.
+-  pops: [{ on: [1189, 764], to: [1470, 600], air: 0.2, high: 34, turn: 0.5 }] as { on: [number, number]; to: [number, number]; air: number; high: number; turn: number }[],
++  pops: [
++    { on: [1189, 764], to: [1470, 600], air: 0.2, high: 34, turn: 0.5, well: 'torn' }, { on: [985, 764], to: [684, 560], air: 0.26, high: 42, turn: -0.8, well: 'bare' },
++    // (the film's deck takes the fire, Builder, December 2, 4:08 PM MT: two caps only hop and come down twisted in their own seats, so that the dark well shows at their corners)
++    { on: [629, 956], to: [626, 958], air: 0.13, high: 12, turn: -0.13 }, { on: [578, 764], to: [581, 762], air: 0.15, high: 16, turn: 0.15 }
++  ] as { on: [number, number]; to: [number, number]; air: number; high: number; turn: number; well?: 'torn' | 'bare' }[],
++  // The two wells the thrown caps leave are unlike (the critic, December 2, 5:46 and 6:25 PM MT; film only). `torn`: the well is torn wider than the seat (`inset` px inside it). `foot`: how many px the flap's foot stands east of where its own width would put it at the well's east end; `cast`: its shadow on the gutter and the cap beside it (px east of the seat's east edge, px below its middle, px wide and tall before the soft patch spreads, how dark). `bites` are torn out of the deck's metal round its edge, few and unlike (side 0 top, 1 right, 2 bottom, 3 left; how far along that side; px long; px wide at its root; radians off the straight way out; how many points it ends in). One long `tear` runs from its upper edge to the deck's upper edge (how far along the upper side it starts, then piece by piece: radians, px long, px wide at its start and at its end), its lower side raised and pale (`rim`: px wide). A `flap` of the deck's own metal stands curled up at its east end (px wide, px long, radians it curls through, radians turned in plan), the deck is dented beside it (`dip`: px from the seat's corner, px wide and tall, how dark), and its torn edges glow for its first seconds (`glow`: how strong, seconds). `bare`: the well is shallow (`inset` px inside the seat, `dark` of the full dark) and its stem stands bare, `stem` px across; `shade` is the px of its upper and left walls that stand in shade, how dark that is, and the px of shade the stem throws; `rim` is the px of pale edge along its upper side and of lit wall along its lower and right sides.
++  wells: {
++    torn: { inset: 4, bites: [[0, 0.3, 9, 30, 0.1, 3], [2, 0.62, 8, 18, -0.15, 2], [3, 0.3, 6, 11, -0.3, 2]] as [number, number, number, number, number, number][], tear: { at: 0.72, parts: [[-0.55, 14, 6, 5], [-0.12, 30, 5, 1.5]] as [number, number, number, number][], rim: 2.5 }, flap: [40, 42, 1.25, -0.08] as [number, number, number, number], foot: 10, cast: [16, 8, 20, 24, 0.8] as [number, number, number, number, number], dip: [20, 2, 70, 14, 0.4] as [number, number, number, number, number], glow: [0.9, 1.2] as [number, number] },
++    bare: { inset: 9, dark: 0.5, stem: 17, shade: [7, 0.6, 5] as [number, number, number], rim: 2.5 }
++  },
++  // The deck takes the fire (Builder, December 2, 4:08 PM MT; film only). The caps a blast leaves knocked askew in their seats, from the frame it bursts on them: each stays `sunk` of its travel down in its bed, tipped by `lean` radians (6 to 10 degrees, each its own way) and pushed `push` px aside, so that its dark well shows beside it. Each is a key of `shots`, never M, Enter or Backspace, and none is pressed after its blast. None is pushed toward the seat of a cap of `pops`.
++  // No cap of `pops` has its seat under the slab: the slab throws the caps under it one after the other, and a seat it finds empty would give every later cap another place to fall.
++  dents: [
++    { key: 'y', sunk: 0.6, lean: [-0.1, -0.08], push: [3, 4] },
++    { key: '5', sunk: 0.3, lean: [0.16, 0.15], push: [4, -4] }, { key: 'dot', sunk: 0.2, lean: [0.14, -0.17], push: [-5, -3] }
++  ] as { key: string; sunk: number; lean: [number, number]; push: [number, number] }[],
+   // One slab: where its corner lands on the deck, how long after Enter its shadow starts, how long it hangs, the seconds after it lands that each turret blows up, how far from its edge a cap is knocked loose, and the seconds it lies before the keys may be used again.
+   slab: { x: 580, y: 806, first: 0.08, hang: 0.42, blow: [0.034, 0.1] as [number, number], loose: 64, lie: 0.5, high: 900, power: 2.2, askew: -0.035, gap: 11, crush: 0.008, dip: { deep: 38, rest: 5, tau: 0.07, hz: 6 },
+     // What its landing throws out from under its four edges: bits of cap and deck and a ring of dust
+@@ -99,8 +117,13 @@ export const soloOf = (search: string | null): 'was' | 'one' => {
+   return v === 'was' || v === 'one' ? v : SOLO.film
+ }
+ 
+-// True while a frame of the film is being drawn and the film's step 1 is the one-field one.
+-export const soloNow = (): boolean => (forced ?? (filmFrameNow() === null ? 'was' : soloOf(typeof location === 'undefined' ? null : location.search))) === 'one'
++// The film's own switch (the Builder's ruling of 9:39 PM MT December 2): "step1Email": "one" in src/film-order.json. The file as committed has no such key, and then nothing here answers otherwise than before.
++// The address turns the picture alone; the key turns the cut list, the mix and the picture together, since the film's page runs with it in Node too, where no film frame is set and there is no address.
++const keyed = (order as { step1Email?: string }).step1Email === 'one'
++
++// True while a frame of the film is being drawn and the film's step 1 is the one-field one. `film` is given as true by the page when it runs as the film (its mode is 'film'), where no frame may be set yet:
++// it counts with the key alone. A visitor's page never gives it and has no film frame, so the key does not reach the site.
++export const soloNow = (film = false): boolean => (forced ?? (keyed && (film || filmFrameNow() !== null) ? 'one' : filmFrameNow() === null ? 'was' : soloOf(typeof location === 'undefined' ? null : location.search))) === 'one'
+ 
+ // True for a film frame of the trial that is to be drawn from one sample of the shutter (the dash). False for every frame when the trial is off: the film as it was is not touched.
+ export const soloOneSample = (frame: number): boolean => soloNow() && ((frame >= SOLO.sharp[0] && frame < SOLO.sharp[1]) || (frame >= SOLO.sharpToo[0] && frame < SOLO.sharpToo[1]) || SOLO.sharpAt.includes(frame))
+diff --git a/tests/b-shell-boss-low-caption.test.ts b/tests/b-shell-boss-low-caption.test.ts
+index 61e6607f..f32c9dc5 100644
+--- a/tests/b-shell-boss-low-caption.test.ts
++++ b/tests/b-shell-boss-low-caption.test.ts
+@@ -8,17 +8,19 @@ import { BOSS_LOW_PLACE, CAPTION, captionLow, KEYS_PLACE } from '../src/ui/said'
+ // The lines of the film whose panel takes the low place of the boss page, the words of their phrases in order,
+ // and the y of the panel's upper and lower edge there in pixels of the 1920 by 1080 film.
+ const LOW_LINES = ['boss.unfold.1', 'boss.unfold.2']
+-const WORDS = ['But then', 'they remember', 'their student loans.', 'They turn back.', 'One more round.']
++const WORDS = ['But then they remember their...', 'STUDENT LOANS!']
+ const EDGES = [982, 1044]
+ // At 960 wide the panel is 31.5 px high, 63 px of the page, so its upper edge lies up to this many px of the page higher there.
+ const HALF_SIZE_PX = 1
+-// The frames the kept lists were looked through for the arrow in front of those panels: the first of "But then" to the last of "One more round.".
+-const LOOKED = 'frames 8518 to 8797 only'
++// The frames the kept lists were looked through for the arrow in front of those panels: the first of "But then they remember their..." to the last of "STUDENT LOANS!".
++const LOOKED = 'frames 8516 to 8810 only'
+ 
+ interface Kept { key: string; phrase: number; words: string; page: string; lowerEdgeY: number; step?: unknown; panel: { box: number[] } }
+ interface KeptList { size: { width: number; height: number }; captions: Kept[]; holes: { looked: string; frames: { key: string; frame: number }[] } }
+ const read = (name: string) => JSON.parse(readFileSync(path.resolve(__dirname, `../pipeline/change002/${name}.json`), 'utf8')) as KeptList
+ const lists = [read('shell-film-captions'), read('shell-film-captions-960x540')]
++// Follows the Builder's word of December 2, 9:03 PM MT: line N3, shown with no voice, lies at the place over the keyboard, which the film's screen file names for it; a line the screen file names a place for keeps that place.
++const placed: Record<string, string> = Object.fromEntries(((JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as { marked?: { key: string; place?: string }[] }).marked ?? []).filter((m) => m.place !== undefined).map((m) => [m.key, m.place!]))
+ const unitOf = (key: string): string => config.film.beats.find((b) => b.id === key.slice(0, key.lastIndexOf('.')))!.unit
+ 
+ describe('the caption of the film while the arrow comes down the middle of the boss page', () => {
+@@ -56,7 +58,7 @@ describe('the caption of the film while the arrow comes down the middle of the b
+       for (const x of others) {
+         const name = `${x.key} phrase ${x.phrase}`
+         expect(x.page, name).not.toBe(BOSS_LOW_PLACE)
+-        expect(x.page, name).toBe(filmLinePage(x.key, unitOf(x.key)))
++        expect(x.page, name).toBe(placed[x.key] ?? filmLinePage(x.key, unitOf(x.key)))
+         if (unitOf(x.key) !== 'boss') continue
+         expect(x.page, name).toBe('step4')
+         expect(x.lowerEdgeY, name).toBe(CAPTION.lowOn.step4)
+diff --git a/tests/b-shell-captions-size.test.ts b/tests/b-shell-captions-size.test.ts
+index 19466719..385a1769 100644
+--- a/tests/b-shell-captions-size.test.ts
++++ b/tests/b-shell-captions-size.test.ts
+@@ -5,7 +5,7 @@ import { narration } from '../src/copy'
+ import { CAPTION, captionLow, makeCaption } from '../src/ui/said'
+ 
+ interface Kept { key: string; phrase: number; words: string; first: number; last: number; loud: boolean; step?: { k: number; n: number }; panel: { words: string; box: number[] } }
+-interface List { size: { width: number; height: number }; outside: string[]; captions: Kept[] }
++interface List { size: { width: number; height: number }; outside: string[]; captions: Kept[]; screen: { marked: { key: string; shown: boolean }[] } }
+ interface Row { text: string; join?: string }
+ const here = (name: string) => path.resolve(__dirname, '../pipeline/change002', name)
+ const read = (name: string) => JSON.parse(readFileSync(here(name), 'utf8')) as List
+@@ -14,6 +14,11 @@ const half = read('shell-film-captions-960x540.json')
+ const drafts = (JSON.parse(readFileSync(path.resolve(__dirname, '../content/narration-drafts.json'), 'utf8')) as { film?: Record<string, Row[]> }).film ?? {}
+ const settled = narration.film as unknown as Record<string, Row[]>
+ const mark = (narration as unknown as { pauseMark: string }).pauseMark
++// The film's own words on screen: a line with an entry there is shown by its phrases, a line that builds on marks with all the words said up to each step.
++const screenFile = JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as { lines: Record<string, { phrases: { words: string }[] }>; marked?: { key: string; held?: string; phrases: { words: string }[] }[] }
++const screen = screenFile.lines
++// Follows the partner's ruling of December 2, 8:11 PM MT: an approved text no take is laid for (marked in the screen file) is shown with no voice by its own phrases, where the kept list says it is shown (tests/b-shell-screen-words.test.ts holds the list to that).
++const marked = Object.fromEntries((screenFile.marked ?? []).map((m) => [m.key, m]))
+ const rowOf = (key: string): Row => {
+   const beat = key.slice(0, key.lastIndexOf('.'))
+   return (settled[beat]?.length ? settled[beat]! : drafts[beat]!)[Number(key.slice(key.lastIndexOf('.') + 1))]!
+@@ -36,17 +41,20 @@ describe('the size of the film\'s caption pictures', () => {
+     })
+   })
+ 
+-  it('shows one phrase of the script a picture, the piece between two pause marks, with no two pictures on one frame', () => {
+-    expect(full.captions.length).toBeGreaterThan(40)
++  it('shows one phrase of the script a picture, the piece between two pause marks or the phrase of the line\'s own screen list, with no two pictures on one frame', () => {
++    expect(full.captions.filter((x) => !marked[x.key]).length).toBe(Object.values(screen).reduce((n, l) => n + l.phrases.length, 0))
++    expect(full.screen.marked.map((m) => m.key)).toEqual(Object.keys(marked))
++    for (const m of full.screen.marked) expect(full.captions.filter((x) => x.key === m.key).length, m.key).toBe(m.shown ? marked[m.key]!.phrases.length : 0)
+     for (const list of [full, half]) {
+       const keys = [...new Set(list.captions.map((x) => x.key))]
+       for (const key of keys) {
+-        const row = rowOf(key)
+-        const pieces = row.text.split(mark).map((p) => p.trim()).filter((p) => p.length > 0)
++        const own = (screen[key] ?? marked[key])?.phrases.map((p) => p.words)
++        const row = marked[key] ? { text: '' } : rowOf(key)
++        const pieces = own ?? row.text.split(mark).map((p) => p.trim()).filter((p) => p.length > 0)
+         const caps = list.captions.filter((x) => x.key === key)
+         expect(caps.map((x) => x.phrase), key).toEqual(pieces.map((_, k) => k))
+         for (const x of caps) {
+-          const words = x.step ? pieces.slice(0, x.phrase + 1).join(row.join ?? ' ') : pieces[x.phrase]!
++          const words = x.step && !own ? pieces.slice(0, x.phrase + 1).join(row.join ?? ' ') : pieces[x.phrase]!
+           expect(x.words, `${key} phrase ${x.phrase}`).toBe(words)
+           expect(x.panel.words, `${key} phrase ${x.phrase}`).toBe(x.loud ? words.toUpperCase() : words)
+         }
+diff --git a/tests/b-shell-row-lane.test.ts b/tests/b-shell-row-lane.test.ts
+index 4ca836ca..a6e6f0f8 100644
+--- a/tests/b-shell-row-lane.test.ts
++++ b/tests/b-shell-row-lane.test.ts
+@@ -1,11 +1,11 @@
+ import { readFileSync } from 'node:fs'
+ import { describe, expect, it } from 'vitest'
+-import { config } from '../src/config'
++import { config, stepHz } from '../src/config'
+ import { pages } from '../src/pages'
+ import { boxOf } from '../src/shell/layout'
+ import { SCREEN_H } from '../src/shell/parts'
+ import { measure } from '../src/shell/metrics'
+-import { Stage, type Driver, type DriverView, type Pointer } from '../src/stage/stage'
++import { ScriptDriver, Stage, wholeFilmFlow, type Driver, type DriverView, type Pointer } from '../src/stage/stage'
+ import { CAPTION, careersCaptionLow } from '../src/ui/said'
+ import { word } from '../src/ui/words'
+ 
+@@ -59,7 +59,12 @@ describe('the caption at the foot of the careers page', () => {
+   const oneRow = 2 * CAPTION.padY + CAPTION.fontPx * CAPTION.lineHigh
+   // The least a caption of one row keeps clear of the line under the closing button and of the footer's words beside it, in page px.
+   const CLEAR = 12
+-  const kept = JSON.parse(readFileSync('pipeline/change002/shell-film-captions.json', 'utf8')) as { captions: { page: string; panel: { box: number[] } }[] }
++  const kept = JSON.parse(readFileSync('pipeline/change002/shell-film-captions.json', 'utf8')) as { fps: number; captions: { key: string; page: string; first: number; last: number; panel: { box: number[] } }[] }
++  const voice = JSON.parse(readFileSync('content/narration.json', 'utf8')) as { pauseMark: string; film: Record<string, { text: string }[]> }
++  const LINE_1 = 'marketing.stroll.0'
++  const LINE_N1 = 'marketing.apply.N1'
++  const brand = boxOf(layout, 'footer-brand')
++  const notReal = boxOf(layout, 'footer-not-real')
+ 
+   it('takes its place by the scroll alone, the usual low place below the top of the page; at the foot a caption of one row lies clear under the line under the button, inside the screen and between the footer\'s words', () => {
+     const s = new Stage({ mode: 'live', flow: [{ page: 'marketing' }], pages, driver: wheel, seed: config.seed })
+@@ -75,10 +80,31 @@ describe('the caption at the foot of the careers page', () => {
+     expect(low).toBeLessThanOrEqual(SCREEN_H)
+     for (const b of [button, under]) expect(low - oneRow).toBeGreaterThanOrEqual(b.y + b.h - scroll + CLEAR)
+     const careers = kept.captions.filter((c) => c.page === 'marketing')
+-    expect(careers.length).toBeGreaterThan(5)
++    // At least 5: the film shows line 1 in four phrases and line 9 in one, cut where the voice of the laid recording breaks (row 91: phrases from its word times; the film shows version 20's texts, film only; the live site untouched).
++    expect(careers.length).toBeGreaterThanOrEqual(5)
+     for (const c of careers) expect(c.panel.box[3]).toBe(Math.ceil(oneRow))
+-    const wide = Math.max(...careers.map((c) => c.panel.box[2]!))
+-    expect(960 - wide / 2).toBeGreaterThanOrEqual(tagline.x + tagline.w + CLEAR)
+-    expect(960 + wide / 2).toBeLessThanOrEqual(credit.x - CLEAR)
++    // Row 91: the film shows line 1 in four phrases of version 20's text, wider than the room between the footer's words, film only; the live site is untouched.
++    // So the room is asked of the live site's own phrases, the pieces of the voice text by the page's own measure, of every phrase of the film on this page but line 1's, and line 1's must have left before the foot comes on screen.
++    const said = ['marketing.stroll', 'decision.reset'].flatMap((beat) => voice.film[beat]!.flatMap((l) => l.text.split(voice.pauseMark).map((x) => x.trim()).filter((x) => x.length > 0)))
++    expect(said).toHaveLength(10)
++    const film = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
++    const line1 = careers.filter((c) => c.key === LINE_1)
++    film.advance(Math.ceil((Math.max(...line1.map((c) => c.last)) / kept.fps + 1) * stepHz))
++    for (const c of line1) for (let f = c.first; f <= c.last; f++) expect(film.frameAt(f / kept.fps).scroll + SCREEN_H, `frame ${f}`).toBeLessThan(rule.y)
++    const rest = careers.filter((c) => c.key !== LINE_1 && c.key !== LINE_N1)
++    expect(rest.length).toBeGreaterThanOrEqual(1)
++    for (const wide of [...said.map((x) => measure(CAPTION.face, x, CAPTION.fontPx).width + 2 * CAPTION.padX), ...rest.map((c) => c.panel.box[2]!)]) {
++      expect(960 - wide / 2).toBeGreaterThanOrEqual(tagline.x + tagline.w + CLEAR)
++      expect(960 + wide / 2).toBeLessThanOrEqual(credit.x - CLEAR)
++    }
++    // Follows the partner's ruling of December 2, 8:11 PM MT and the Builder's word of 9:03 PM MT: line N1 is shown with no voice at the foot, wider than that room, its place fault named.
++    // So of its panels this is asked: at the foot each meets no word of the footer, not the button and not the line under it.
++    const n1 = careers.filter((c) => c.key === LINE_N1)
++    expect(n1.length).toBe(2)
++    for (const c of n1) {
++      const [x, y, w, h] = c.panel.box as [number, number, number, number]
++      expect(y + h).toBe(low)
++      for (const b of [button, under, brand, tagline, notReal, credit]) expect(x + w <= b.x || b.x + b.w <= x || y + h <= b.y - scroll || b.y + b.h - scroll <= y, `${c.key} against the box at ${b.x}, ${b.y}`).toBe(true)
++    }
+   })
+ })
+diff --git a/tests/b-shell-shout-row.test.ts b/tests/b-shell-shout-row.test.ts
+index ef206aa1..837d5bc3 100644
+--- a/tests/b-shell-shout-row.test.ts
++++ b/tests/b-shell-shout-row.test.ts
+@@ -19,6 +19,10 @@ const WINDOWS = [[1920, 1080], [960, 540], [1280, 720], [1024, 640]]
+ // The least clear room on each side of the panel, as a share of the picture's width, the shake of the last step taken off.
+ const MARGIN = 0.04
+ const S = CAPTION.shout
++// Row 91 and version 20: the film shows the approved words of the shout from content/film-screen.json, film only, so its row is sized from its own letters; the live site's row is untouched.
++const shown = read<{ lines: Record<string, { phrases: { words: string }[] }> }>('content/film-screen.json').lines['boss.finish.0']!.phrases.map((x) => x.words.toUpperCase())
++// The most the film's row may differ in height from the live site's row of the same step, in px of the 1920 film.
++const ROW_SLACK = 2
+ 
+ describe('the shout on one row', () => {
+   it('is measured on the panel as it is now: the kept list was made from this src/ui/said.ts', () => {
+@@ -83,7 +87,7 @@ describe('the shout on one row', () => {
+     expect(shoutMost(1, 2, 1, 1920)).toBeCloseTo((S.low - S.top - S.shakePx - 2 * CAPTION.padY) / 2, 6)
+   })
+ 
+-  it('is the same in the film: the pictures of the film\'s captions hold the same boxes at 1920 by 1080 and at 960 by 540', () => {
++  it('holds the same row in the film: the pictures of the film\'s captions show the approved words on one row, from the same top, in the middle and inside the same width at 1920 by 1080 and at 960 by 540', () => {
+     for (const [file, width, height] of [['pipeline/change002/shell-film-captions.json', 1920, 1080], ['pipeline/change002/shell-film-captions-960x540.json', 960, 540]] as [string, number, number][]) {
+       const film = read<Film>(file)
+       expect(film.size).toEqual({ width, height })
+@@ -93,8 +97,14 @@ describe('the shout on one row', () => {
+       caps.forEach((cap, i) => {
+         const s = w.steps[i]!
+         expect(cap.key, file).toBe(s.key)
+-        expect(cap.panel.words, `${file}, step ${i}`).toBe(s.panel.words)
+-        cap.panel.box.forEach((v, k) => expect(Math.abs(v - s.panel.box[k]!), `${file}, step ${i}, box ${k}`).toBeLessThanOrEqual(0.5))
++        const name = `${file}, step ${i}`
++        const [x, y, wide, high] = cap.panel.box as [number, number, number, number]
++        const u = width / 1920
++        expect(cap.panel.words, name).toBe(shown[i])
++        expect(Math.abs(y - s.panel.box[1]!), name).toBeLessThanOrEqual(0.5)
++        expect(Math.abs(x + wide / 2 - width / 2), name).toBeLessThanOrEqual(0.5)
++        expect(wide, name).toBeLessThanOrEqual(S.wide * u + 0.5)
++        expect(Math.abs(high - s.panel.box[3]!), name).toBeLessThanOrEqual(ROW_SLACK * u)
+       })
+     }
+   })
+diff --git a/tests/c8s-email-deck.test.ts b/tests/c8s-email-deck.test.ts
+new file mode 100644
+index 00000000..b21c9018
+--- /dev/null
++++ b/tests/c8s-email-deck.test.ts
+@@ -0,0 +1,155 @@
++import { afterAll, beforeAll, describe, expect, it } from 'vitest'
++import { preparePages } from '../src/pages'
++import { SOLO, soloForce } from '../src/pages/step1/solo'
++import { seats } from '../src/pages/step1/keyboard'
++import { SLAB } from '../src/pages/step1/layout'
++import { offBreak } from '../src/pages/step1'
++import { cutOfBuild } from '../tools/lib/cut-build.mjs'
++
++// The film's trial of step 1 with one Email field: the deck takes the fire (the Builder's yes of December 2, 4:08 PM MT, a draft for the owner's eye; film only).
++// Caps a blast leaves knocked askew in their seats (SOLO.dents) and caps it knocks off their keys (SOLO.pops): two thrown out onto the page, two that hop and come down twisted in their own seats.
++// New expectations only; the kept tests of step 1 are not touched by this file.
++
++const load = (file: string): Promise<any> => {
++  if (file === '/src/film/cut.ts') return import('../src/film/cut')
++  if (file === '/src/pages/index.ts') return import('../src/pages')
++  if (file === '/src/stage/stage.ts') return import('../src/stage/stage')
++  throw new Error(`the test loads no ${file}`)
++}
++
++interface Event { frame: number; name: string; x: number; y: number }
++let one: Event[] = []
++const keyOf = (x: number, y: number): string => seats.find((k) => x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h)?.name ?? 'the deck'
++const seatOf = (name: string) => seats.find((k) => k.name === name)!
++const popKeys = (): string[] => SOLO.pops.map((p) => keyOf(p.on[0], p.on[1]))
++const SPARED = ['m', 'enter', 'backspace']
++// (the page's small line and the field, in px of the page, each grown by the half of a turned cap)
++const NOTE = { x0: 129, x1: 752, y0: 687, y1: 704 }
++const FIELD_LOW = 479
++const CAP_HALF = 56
++
++beforeAll(async () => {
++  await preparePages()
++  soloForce('one')
++  const { list } = await cutOfBuild(load)
++  soloForce(null)
++  const unit = list.units.find((u: { id: string }) => u.id === 'step1')
++  one = list.events.filter((e: Event) => e.frame >= unit.first && e.frame <= unit.last)
++}, 240_000)
++afterAll(() => soloForce(null))
++
++const firstBlastOn = (key: string): number => {
++  const hits = one.filter((e) => e.name === 'bolt-hit' && keyOf(e.x, e.y) === key).map((e) => e.frame)
++  return hits.length > 0 ? Math.min(...hits) : -1
++}
++const pressesOf = (key: string): number[] => one.filter((e) => e.name === 'key-press' && keyOf(e.x, e.y) === key).map((e) => e.frame)
++
++describe('the caps the fire leaves askew or throws off', () => {
++  // (five askew since the critic's word of December 2, 5:46 PM MT: W, which hardly read as askew, is left out)
++  it('are five askew and two thrown out, each a key of its own', () => {
++    const inSeat = SOLO.pops.filter((p) => keyOf(p.to[0], p.to[1]) === keyOf(p.on[0], p.on[1]))
++    const out = SOLO.pops.filter((p) => keyOf(p.to[0], p.to[1]) !== keyOf(p.on[0], p.on[1]))
++    expect(SOLO.dents.length + inSeat.length).toBe(5)
++    expect(out.length).toBe(2)
++    const all = [...SOLO.dents.map((d) => d.key), ...popKeys()]
++    expect(new Set(all).size).toBe(all.length)
++    expect(all).not.toContain(SOLO.hit.key)
++  })
++
++  it('never M, Enter or Backspace', () => {
++    for (const key of [...SOLO.dents.map((d) => d.key), ...popKeys()]) expect(SPARED).not.toContain(key)
++  })
++
++  it('each takes its damage from a blast that bursts on it: none is hurt that no shot lands on', () => {
++    for (const key of [...SOLO.dents.map((d) => d.key), ...popKeys()]) expect(firstBlastOn(key), key).toBeGreaterThan(1362)
++  })
++
++  it('none is a key he has still to press when its blast bursts', () => {
++    for (const key of [...SOLO.dents.map((d) => d.key), ...popKeys()]) {
++      const blast = firstBlastOn(key)
++      for (const press of pressesOf(key)) expect(press, `${key} pressed on ${press}, struck on ${blast}`).toBeLessThan(blast)
++    }
++  })
++
++  it('one of them is in the lowest row', () => {
++    const low = Math.max(...seats.map((k) => k.row))
++    expect([...SOLO.dents.map((d) => d.key), ...popKeys()].some((key) => seatOf(key).row === low)).toBe(true)
++  })
++})
++
++describe('a cap knocked askew in its seat', () => {
++  // (the 5 and the dot by 12 degrees or more, so that a corner stands plainly raised: the critic, December 2, 5:46 PM MT)
++  it('is tipped by 6 to 14 degrees, the 5 and the dot by 12 or more, no two alike, and pushed a few px aside', () => {
++    const seen = new Set<string>()
++    for (const d of SOLO.dents) {
++      const degrees = (Math.hypot(d.lean[0], d.lean[1]) * 180) / Math.PI
++      expect(degrees, d.key).toBeGreaterThanOrEqual(6)
++      expect(degrees, d.key).toBeLessThanOrEqual(14)
++      if (d.key === '5' || d.key === 'dot') expect(degrees, d.key).toBeGreaterThanOrEqual(12)
++      expect(Math.hypot(d.push[0], d.push[1]), d.key).toBeLessThanOrEqual(7.5)
++      expect(d.sunk).toBeGreaterThan(0)
++      expect(d.sunk).toBeLessThanOrEqual(1)
++      seen.add(`${d.lean[0]},${d.lean[1]}`)
++    }
++    expect(seen.size).toBe(SOLO.dents.length)
++  })
++
++  it('is not pushed to within 36 px of the well of a cap that is knocked off: the burn in an empty well would leap onto it', () => {
++    for (const d of SOLO.dents) {
++      const k = seatOf(d.key)
++      for (const p of SOLO.pops) {
++        const dx = Math.max(k.x + d.push[0] - p.on[0], 0, p.on[0] - (k.x + d.push[0] + k.w))
++        const dy = Math.max(k.y + d.push[1] - p.on[1], 0, p.on[1] - (k.y + d.push[1] + k.h))
++        expect(Math.hypot(dx, dy), `${d.key} by the well of ${keyOf(p.on[0], p.on[1])}`).toBeGreaterThan(38)
++      }
++    }
++  })
++})
++
++describe('a cap knocked off its key', () => {
++  it('comes to rest clear of the field and of the page\'s small line, and never flies over that line', () => {
++    for (const p of SOLO.pops) {
++      if (keyOf(p.to[0], p.to[1]) === keyOf(p.on[0], p.on[1])) continue
++      expect(p.to[1] - CAP_HALF).toBeGreaterThan(FIELD_LOW)
++      expect(p.to[1] + CAP_HALF).toBeLessThan(NOTE.y0)
++      // (its way is a straight line on the page: at no twentieth of it does a turned cap reach the line's words)
++      for (let i = 0; i <= 20; i++) {
++        const x = p.on[0] + ((p.to[0] - p.on[0]) * i) / 20
++        const y = p.on[1] + ((p.to[1] - p.on[1]) * i) / 20
++        const off = Math.hypot(Math.max(NOTE.x0 - x, 0, x - NOTE.x1), Math.max(NOTE.y0 - y, 0, y - NOTE.y1))
++        expect(off, `${keyOf(p.on[0], p.on[1])} at ${Math.round(x)}, ${Math.round(y)}`).toBeGreaterThan(CAP_HALF + 8)
++      }
++    }
++  })
++
++  it('lies whole on the unbroken page or on one plate: no new cap rests on a break of the ground (the 9 of c792c51f lies as it was laid)', () => {
++    for (const p of SOLO.pops) {
++      const from = keyOf(p.on[0], p.on[1])
++      if (keyOf(p.to[0], p.to[1]) === from || from === '9') continue
++      expect(offBreak(p.to[0], p.to[1]), from).toBeGreaterThan(Math.hypot(94, 56) / 2 + 20)
++    }
++  })
++
++  it('has no seat under the slab: the slab throws the caps under it one after the other, and an empty seat would give every later cap another place to fall', () => {
++    const b = { x: SOLO.slab.x, y: SOLO.slab.y, w: SLAB.w, h: SLAB.h }
++    for (const p of SOLO.pops) {
++      const k = seatOf(keyOf(p.on[0], p.on[1]))
++      expect(k.x < b.x + b.w && k.x + k.w > b.x && k.y < b.y + b.h && k.y + k.h > b.y, k.name).toBe(false)
++    }
++  })
++
++  it('lies apart from every other thrown cap', () => {
++    const out = SOLO.pops.filter((p) => keyOf(p.to[0], p.to[1]) !== keyOf(p.on[0], p.on[1]))
++    for (const a of out) for (const b of out) if (a !== b) expect(Math.hypot(a.to[0] - b.to[0], a.to[1] - b.to[1])).toBeGreaterThan(2 * CAP_HALF)
++  })
++
++  it('that only hops comes down in its own seat, twisted by 6 to 10 degrees and no more than 4 px off its middle', () => {
++    for (const p of SOLO.pops) {
++      if (keyOf(p.to[0], p.to[1]) !== keyOf(p.on[0], p.on[1])) continue
++      const degrees = (Math.abs(p.turn) * 180) / Math.PI
++      expect(degrees).toBeGreaterThanOrEqual(6)
++      expect(degrees).toBeLessThanOrEqual(10)
++      expect(Math.hypot(p.to[0] - p.on[0], p.to[1] - p.on[1])).toBeLessThanOrEqual(4)
++    }
++  })
++})
+diff --git a/tests/c8s-email-key.test.ts b/tests/c8s-email-key.test.ts
+new file mode 100644
+index 00000000..98657537
+--- /dev/null
++++ b/tests/c8s-email-key.test.ts
+@@ -0,0 +1,130 @@
++import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
++import { cutOfBuild } from '../tools/lib/cut-build.mjs'
++
++// The film's own switch for step 1 (the Builder's ruling of 9:39 PM MT December 2): "step1Email": "one" in src/film-order.json.
++// The file as committed has no such key. Held here: without the key the cut list of the build is, byte for byte, the film as it was;
++// with the key it is, byte for byte, the one-field list that soloForce('one') gives, and nothing after step 1 moves;
++// a visitor's page runs the same with the key as without it.
++
++interface Event { frame: number; name: string }
++interface List { frameCount: number; units: { id: string; first: number; last: number }[]; events: Event[]; lines: { id: string; first: number; last: number }[] }
++interface Built {
++  key: unknown
++  asBuilt: string
++  was: string
++  one: string
++  now: { rest: boolean; film: boolean; frame: boolean }
++  live: { hash: string; events: string; page: string }
++}
++
++// One whole set of the modules, read with the file as committed (`key` null) or with the key laid in it.
++const build = async (key: 'one' | null): Promise<Built> => {
++  vi.resetModules()
++  if (key) {
++    vi.doMock('../src/film-order.json', async () => {
++      const real = (await vi.importActual<{ default: Record<string, unknown> }>('../src/film-order.json')).default
++      return { default: { ...real, step1Email: key } }
++    })
++  } else vi.doUnmock('../src/film-order.json')
++  await import('./setup')
++  const order = (await import('../src/film-order.json')).default as Record<string, unknown>
++  const solo = await import('../src/pages/step1/solo')
++  const cues = await import('../src/boss/film/cues')
++  const P = await import('../src/pages')
++  const S = await import('../src/stage/stage')
++  const { config, stepHz } = await import('../src/config')
++  await P.preparePages()
++  const load = (file: string): Promise<any> => {
++    if (file === '/src/film/cut.ts') return import('../src/film/cut')
++    if (file === '/src/pages/index.ts') return import('../src/pages')
++    if (file === '/src/stage/stage.ts') return import('../src/stage/stage')
++    throw new Error(`the test loads no ${file}`)
++  }
++  const text = async (force: 'was' | 'one' | null): Promise<string> => {
++    solo.soloForce(force)
++    try {
++      return (await cutOfBuild(load)).files[0]![1] as string
++    } finally {
++      solo.soloForce(null)
++    }
++  }
++  const asBuilt = await text(null)
++  const was = await text('was')
++  const one = await text('one')
++  // What the switch answers: at rest (no film frame, as on the site), to the page that runs as the film, and while a film frame is drawn.
++  const rest = solo.soloNow()
++  const film = solo.soloNow(true)
++  cues.setFilmFrame(1700)
++  const frame = solo.soloNow()
++  cues.setFilmFrame(null)
++  // A visitor's step 1 with a pointer that stands still: 40 seconds of it, every step.
++  const stage = new S.Stage({ mode: 'live', flow: [{ page: 'step1' }, { page: 'step2' }], pages: P.pages, driver: { name: 'script' as const, input: () => ({ x: 300, y: 950, down: false }) }, seed: config.seed })
++  stage.advance(Math.round(40 * stepHz))
++  const live = { hash: stage.hash(), events: JSON.stringify(stage.events.map((e: { name: string; step: number; page: string }) => [e.page, e.name, e.step])), page: stage.page.id }
++  return { key: order.step1Email, asBuilt, was, one, now: { rest, film, frame }, live }
++}
++
++const step1 = (text: string): { list: List; first: number; last: number } => {
++  const list = JSON.parse(text) as List
++  const unit = list.units.find((u) => u.id === 'step1')!
++  return { list, first: unit.first, last: unit.last }
++}
++const after = (text: string): string => {
++  const { list, last } = step1(text)
++  return JSON.stringify([list.frameCount, list.units, list.events.filter((e) => e.frame > last), list.lines])
++}
++const inside = (text: string, name: string): number => {
++  const { list, first, last } = step1(text)
++  return list.events.filter((e) => e.frame >= first && e.frame <= last && e.name === name).length
++}
++
++let bare: Built
++let keyed: Built
++
++beforeAll(async () => {
++  bare = await build(null)
++  keyed = await build('one')
++}, 900_000)
++afterAll(() => {
++  vi.doUnmock('../src/film-order.json')
++  vi.resetModules()
++})
++
++describe('the film\'s switch for step 1, a key of src/film-order.json', () => {
++  it('is not in the file as committed', () => {
++    expect(bare.key).toBeUndefined()
++    expect(keyed.key).toBe('one')
++  })
++
++  it('without the key gives the cut list of the film as it was, byte for byte, and the switch answers as before', () => {
++    expect(bare.asBuilt).toBe(bare.was)
++    expect(bare.now).toEqual({ rest: false, film: false, frame: false })
++    expect(inside(bare.asBuilt, 'slab-drop')).toBe(3)
++  })
++
++  it('with the key gives the one-field cut list, byte for byte the list soloForce("one") gives with no key', () => {
++    expect(keyed.asBuilt).toBe(bare.one)
++    expect(keyed.asBuilt).not.toBe(bare.was)
++    expect(inside(keyed.asBuilt, 'slab-drop')).toBe(1)
++    expect(inside(keyed.asBuilt, 'bolt-fire')).toBe(16)
++    expect(keyed.now.film).toBe(true)
++    expect(keyed.now.frame).toBe(true)
++  })
++
++  it('with the key moves nothing of the film after step 1: its length, its units, every later event and every line', () => {
++    expect(after(keyed.asBuilt)).toBe(after(bare.was))
++  })
++
++  it('leaves a forced choice above the key, so the tools can still ask for either', () => {
++    expect(keyed.was).toBe(bare.was)
++    expect(keyed.one).toBe(bare.one)
++  })
++
++  it('is not seen by a visitor\'s page: the live step 1 runs the same with the key, step for step', () => {
++    expect(keyed.now.rest).toBe(false)
++    expect(keyed.live.page).toBe(bare.live.page)
++    expect(keyed.live.events).toBe(bare.live.events)
++    expect(keyed.live.hash).toBe(bare.live.hash)
++    expect(JSON.parse(bare.live.events).length).toBeGreaterThan(0)
++  })
++})
+diff --git a/tests/c8s-email-last-shot.test.ts b/tests/c8s-email-last-shot.test.ts
+new file mode 100644
+index 00000000..f236f69c
+--- /dev/null
++++ b/tests/c8s-email-last-shot.test.ts
+@@ -0,0 +1,58 @@
++import { afterAll, beforeAll, describe, expect, it } from 'vitest'
++import { preparePages } from '../src/pages'
++import { SOLO, soloForce } from '../src/pages/step1/solo'
++import { seats } from '../src/pages/step1/keyboard'
++import { cutOfBuild } from '../tools/lib/cut-build.mjs'
++
++// The film's trial of step 1 with one Email field: the last shot before Enter bursts on the key beside him (December 2; it stood on T, two rows off him, near him by figure only).
++// New expectations only; the kept tests of step 1 are not touched by this file.
++
++const load = (file: string): Promise<any> => {
++  if (file === '/src/film/cut.ts') return import('../src/film/cut')
++  if (file === '/src/pages/index.ts') return import('../src/pages')
++  if (file === '/src/stage/stage.ts') return import('../src/stage/stage')
++  throw new Error(`the test loads no ${file}`)
++}
++
++interface Event { frame: number; name: string; x: number; y: number }
++let one: Event[] = []
++const keyOf = (x: number, y: number): string => seats.find((k) => x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h)?.name ?? 'the deck'
++const of = (name: string): number[] => one.filter((e) => e.name === name).map((e) => e.frame)
++
++beforeAll(async () => {
++  await preparePages()
++  soloForce('one')
++  const { list } = await cutOfBuild(load)
++  soloForce(null)
++  const unit = list.units.find((u: { id: string }) => u.id === 'step1')
++  one = list.events.filter((e: Event) => e.frame >= unit.first && e.frame <= unit.last)
++}, 240_000)
++afterAll(() => soloForce(null))
++
++describe('the last shot before Enter', () => {
++  it('bursts on frame 1864 on b, the key beside the n he pressed the frame before', () => {
++    const bursts = one.filter((e) => e.name === 'bolt-hit' && e.frame < 1872)
++    const last = bursts[bursts.length - 1]!
++    expect(last.frame).toBe(1864)
++    expect(keyOf(last.x, last.y)).toBe('b')
++    const presses = one.filter((e) => e.name === 'key-press' && e.frame < 1864)
++    const before = presses[presses.length - 1]!
++    expect(before.frame).toBe(1863)
++    expect(keyOf(before.x, before.y)).toBe('n')
++  })
++  it('is the left gun\'s, fired on 1821, and lands where it is written', () => {
++    const shot = SOLO.shots[SOLO.shots.length - 1]!
++    expect(shot.from).toBe(0)
++    expect([shot.fire + 1140, shot.lands + 1140]).toEqual([1821, 1864])
++    expect(shot.on).toEqual([1004, 952])
++    expect(of('bolt-fire')).toContain(1821)
++  })
++  it('moves no other shot: sixteen landings on the frames they stood on', () => {
++    expect(of('bolt-hit').filter((f) => f < 1920)).toEqual([1451, 1512, 1570, 1610, 1646, 1672, 1734, 1741, 1758, 1772, 1772, 1789, 1836, 1839, 1853, 1864])
++    expect(of('bolt-fire').filter((f) => f < 1920).sort((a, b) => a - b)).toEqual([1433, 1474, 1546, 1582, 1621, 1630, 1676, 1703, 1730, 1734, 1757, 1768, 1793, 1804, 1821, 1848])
++  })
++  it('is no burst on a key he has still to press: Enter alone is pressed after it', () => {
++    const later = one.filter((e) => e.name === 'key-press' && e.frame > 1864 && e.frame < 1920)
++    expect(later.map((e) => keyOf(e.x, e.y))).toEqual(['enter'])
++  })
++})
+diff --git a/tests/c8s-email-lens-push.test.ts b/tests/c8s-email-lens-push.test.ts
+new file mode 100644
+index 00000000..abff1033
+--- /dev/null
++++ b/tests/c8s-email-lens-push.test.ts
+@@ -0,0 +1,40 @@
++import { describe, expect, it } from 'vitest'
++import { HIT_LENS, hitLens } from '../src/pages/step1/script'
++
++// The film's trial of step 1 with one Email field: the push of the lens on the hit, as a draft (the Builder's yes of December 2, 4:46 PM MT, on the critic's reading of every frame).
++// The whole push is done in the two frames after the hit, so the page jumps once, with him thrown, and is still at once. It stood as an eased push over seven frames.
++// New expectations only; the kept tests of step 1 are not touched by this file.
++
++const at = (frame: number, part = 0): number => (frame - 1140 + part) / 60
++
++describe('the push of the lens on the hit', () => {
++  it('is done in two frames: 7 parts in 10 of it on the frame after the hit, the whole of it on the next', () => {
++    expect(HIT_LENS.push).toEqual([0.7, 1])
++    expect(hitLens(at(1672))).toBe(1)
++    expect(hitLens(at(1673))).toBeCloseTo(1.028, 9)
++    expect(hitLens(at(1674))).toBe(1.04)
++  })
++
++  it('stands still from the second frame to the slab: no overshoot, no bounce', () => {
++    for (let f = 1674; f <= 1920; f++) expect(hitLens(at(f))).toBe(1.04)
++  })
++
++  it('never passes 4 in 100: at 1.040 the light lip of the header discs lies 9 px from the frame edge at 960 wide, and the critic binds it at 8', () => {
++    for (let f = 1140; f <= 3263; f++) expect(hitLens(at(f))).toBeLessThanOrEqual(1.04)
++    expect(HIT_LENS.by).toBe(0.04)
++  })
++
++  it('is no softer than the critic allows: at least half of the push on the first frame and nine tenths by the second', () => {
++    expect(HIT_LENS.push[0]!).toBeGreaterThanOrEqual(0.5)
++    expect(HIT_LENS.push[1]!).toBeGreaterThanOrEqual(0.9)
++    expect(HIT_LENS.push[HIT_LENS.push.length - 1]).toBe(1)
++  })
++
++  it('moves no cue: the hit, the hold and the way back with the slab are where they were', () => {
++    expect(HIT_LENS.on).toBe(1672)
++    expect(HIT_LENS.out).toBe(1920)
++    expect(HIT_LENS.over).toBe(14)
++    expect(hitLens(at(1924))).toBeCloseTo(1.015, 3)
++    expect(hitLens(at(1934))).toBe(1)
++  })
++})
+diff --git a/tests/c8s-email-lens.test.ts b/tests/c8s-email-lens.test.ts
+new file mode 100644
+index 00000000..b6feea79
+--- /dev/null
++++ b/tests/c8s-email-lens.test.ts
+@@ -0,0 +1,79 @@
++import { describe, expect, it } from 'vitest'
++import { filmCamera as resumeCamera } from '../src/pages/step1/resume/script'
++import { HIT_LENS, hitLens, soloCamera } from '../src/pages/step1/script'
++
++// The film's trial of step 1 with one Email field: the lens comes in a little on the hit (film frame 1672), is held while he types on, and goes back with the slab (December 2).
++// New expectations only; the kept tests of step 1 are not touched by this file.
++
++const at = (frame: number, part = 0): number => (frame - 1140 + part) / 60
++const HALF = 540
++
++describe('the lens on the hit', () => {
++  it('is as it stood up to and on the frame of the hit, and comes in after it (the curve of the push itself: tests/c8s-email-lens-push.test.ts)', () => {
++    for (const f of [1140, 1362, 1600, 1671, 1672]) expect(hitLens(at(f))).toBe(1)
++    expect(hitLens(at(1679))).toBe(1 + HIT_LENS.by)
++    let last = 1
++    for (let f = 1672; f <= 1679; f++) {
++      expect(hitLens(at(f))).toBeGreaterThanOrEqual(last)
++      last = hitLens(at(f))
++    }
++  })
++
++  it('is held while he types, to the frame of the slab, and is back 14 frames after it', () => {
++    for (const f of [1679, 1700, 1795, 1872, 1900, 1920]) expect(hitLens(at(f))).toBe(1.04)
++    expect(hitLens(at(1924))).toBeCloseTo(1.015, 3)
++    expect(hitLens(at(1930))).toBeCloseTo(1.001, 3)
++    let last = 1.04
++    for (let f = 1920; f <= 1934; f++) {
++      expect(hitLens(at(f))).toBeLessThanOrEqual(last)
++      last = hitLens(at(f))
++    }
++    for (const f of [1934, 1980, 2204, 2214, 3263]) expect(hitLens(at(f))).toBe(1)
++  })
++
++  it('goes by the whole film frame: every sample of a frame has the frame\'s own lens', () => {
++    for (const f of [1672, 1673, 1675, 1678, 1921, 1927, 1933]) {
++      for (const part of [0.0625, 0.25, 0.4375, 0.5, 0.9375]) expect(hitLens(at(f, part))).toBe(hitLens(at(f)))
++    }
++  })
++
++  it('never comes in by more than 4 in 100, and no cue of the film is named by it but the hit and the slab', () => {
++    expect(HIT_LENS).toMatchObject({ on: 1672, by: 0.04, out: 1920, over: 14 })
++    for (let f = 1140; f <= 3263; f++) expect(hitLens(at(f))).toBeLessThanOrEqual(1.04)
++  })
++})
++
++describe('the picture under the lens of the hit', () => {
++  it('is the lens as it stood wherever the lens is not in', () => {
++    for (const f of [1300, 1500, 1668, 1672, 1934, 1980, 2156, 2204]) expect(soloCamera(at(f))).toEqual(resumeCamera(at(f)))
++  })
++
++  it('stays straight above the page and keeps the page\'s lower edge where it is, so the deck is never cut', () => {
++    for (const f of [1673, 1674, 1676, 1679, 1700, 1872, 1920, 1924, 1930]) {
++      const flat = resumeCamera(at(f))
++      const pose = soloCamera(at(f))
++      const s = hitLens(at(f))
++      // (straight above: the eye over its target as it was)
++      expect(pose.eye[0] - pose.target[0]).toBeCloseTo(flat.eye[0] - flat.target[0], 9)
++      expect(pose.eye[1] - pose.target[1]).toBeCloseTo(flat.eye[1] - flat.target[1], 9)
++      // (nearer by the lens's share)
++      expect((pose.eye[2] - pose.target[2]) * s).toBeCloseTo(flat.eye[2] - flat.target[2], 6)
++      // (the lower edge of what is seen: half the frame's height below the target, as the lens sees it)
++      expect(pose.target[1] - HALF / s).toBeCloseTo(flat.target[1] - HALF, 6)
++      expect(pose.target[0]).toBe(flat.target[0])
++    }
++  })
++
++  it('leaves the header whole: the upper edge takes 42 px of the page at the most, and the header begins 64 px under it', () => {
++    let most = 0
++    for (let f = 1672; f <= 1934; f++) {
++      const flat = resumeCamera(at(f))
++      const pose = soloCamera(at(f))
++      const s = hitLens(at(f))
++      const taken = flat.target[1] + HALF - (pose.target[1] + HALF / s)
++      most = Math.max(most, taken)
++    }
++    expect(most).toBeGreaterThan(41)
++    expect(most).toBeLessThan(42)
++  })
++})
+diff --git a/tests/c8s-email-sharp-handin.test.ts b/tests/c8s-email-sharp-handin.test.ts
+new file mode 100644
+index 00000000..5b2a1420
+--- /dev/null
++++ b/tests/c8s-email-sharp-handin.test.ts
+@@ -0,0 +1,22 @@
++import { afterEach, describe, expect, it } from 'vitest'
++import { arrowSample } from '../src/film-sharp'
++import '../src/pages/step1/index'
++import { soloForce } from '../src/pages/step1/solo'
++
++// Change note 012, the film's one-field step 1: the page hands its answer in to the arrow's one sample (src/film-sharp.ts). Before this nothing handed it in,
++// so the hit and the dash were drawn with the open shutter. The frames are of the file's count (step 1 from 1140): the film hands in sourceFrame(played, true),
++// which is that count whatever the film's order does to the units before step 1.
++describe('step 1 with one field: the hand-in of the one sample', () => {
++  afterEach(() => soloForce(null))
++
++  it('names the dodge, the hit and the dash while the trial is on, the frames he is thrown from the last sample, and no frame while it is off', () => {
++    soloForce('one')
++    expect([1499, 1522, 1669, 1875, 2214].map(arrowSample)).toEqual([null, null, null, null, null])
++    expect([1500, 1521, 1670, 1671, 1698, 1744, 1874].map(arrowSample)).toEqual(['first', 'first', 'first', 'first', 'first', 'first', 'first'])
++    expect([1672, 1677, 1697].map(arrowSample)).toEqual(['last', 'last', 'last'])
++    soloForce('was')
++    for (let f = 1140; f < 3264; f++) expect(arrowSample(f)).toBeNull()
++    soloForce(null)
++    for (let f = 1140; f < 3264; f++) expect(arrowSample(f)).toBeNull()
++  })
++})
+diff --git a/tests/c8s-email-wells.test.ts b/tests/c8s-email-wells.test.ts
+new file mode 100644
+index 00000000..0274e86e
+--- /dev/null
++++ b/tests/c8s-email-wells.test.ts
+@@ -0,0 +1,109 @@
++import { afterAll, beforeAll, describe, expect, it } from 'vitest'
++import { preparePages } from '../src/pages'
++import { SOLO, soloForce } from '../src/pages/step1/solo'
++import { DECK, seats } from '../src/pages/step1/keyboard'
++import { cutOfBuild } from '../tools/lib/cut-build.mjs'
++
++// The film's trial of step 1 with one Email field: the wells the two thrown caps leave are unlike (the critic's order of December 2, 5:46 and 6:25 PM MT; film only).
++// One is torn open (few unlike bites, one long tear to the deck's upper edge, one curled flap of the deck's metal, a glow that dies), one is shallow and clean with its bare stem.
++// New expectations only; the kept tests of step 1 are not touched by this file.
++
++const load = (file: string): Promise<any> => {
++  if (file === '/src/film/cut.ts') return import('../src/film/cut')
++  if (file === '/src/pages/index.ts') return import('../src/pages')
++  if (file === '/src/stage/stage.ts') return import('../src/stage/stage')
++  throw new Error(`the test loads no ${file}`)
++}
++
++interface Event { frame: number; name: string; x: number; y: number }
++let one: Event[] = []
++const keyOf = (x: number, y: number): string => seats.find((k) => x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h)?.name ?? 'the deck'
++const seatOf = (name: string) => seats.find((k) => k.name === name)!
++const SPARED = ['m', 'enter', 'backspace']
++const thrown = () => SOLO.pops.filter((p) => keyOf(p.to[0], p.to[1]) !== keyOf(p.on[0], p.on[1]))
++const T = SOLO.wells.torn
++
++beforeAll(async () => {
++  await preparePages()
++  soloForce('one')
++  const { list } = await cutOfBuild(load)
++  soloForce(null)
++  const unit = list.units.find((u: { id: string }) => u.id === 'step1')
++  one = list.events.filter((e: Event) => e.frame >= unit.first && e.frame <= unit.last)
++}, 240_000)
++afterAll(() => soloForce(null))
++
++describe('the wells of the two caps thrown out', () => {
++  it('are unlike: one torn open, one shallow and clean; a cap that only hops has neither', () => {
++    expect(thrown().map((p) => p.well).sort()).toEqual(['bare', 'torn'])
++    for (const p of SOLO.pops) if (!thrown().includes(p)) expect(p.well).toBeUndefined()
++  })
++
++  it('are never on M, Enter or Backspace', () => {
++    for (const p of thrown()) expect(SPARED).not.toContain(keyOf(p.on[0], p.on[1]))
++  })
++})
++
++describe('the well torn open', () => {
++  it('has three or four bites, the widest two to three times the narrowest, each of two or three points', () => {
++    expect(T.bites.length).toBeGreaterThanOrEqual(3)
++    expect(T.bites.length).toBeLessThanOrEqual(4)
++    const roots = T.bites.map((b) => b[3])
++    expect(Math.max(...roots) / Math.min(...roots)).toBeGreaterThanOrEqual(2)
++    expect(Math.max(...roots) / Math.min(...roots)).toBeLessThanOrEqual(3)
++    for (const b of T.bites) {
++      expect(b[5]).toBeGreaterThanOrEqual(2)
++      expect(b[5]).toBeLessThanOrEqual(3)
++    }
++    // (no two on one side of the well: a row of them is a cog)
++    expect(new Set(T.bites.map((b) => b[0])).size).toBe(T.bites.length)
++  })
++
++  it('has one long tear that climbs from its upper edge to within 3 px of the deck\'s upper edge and stays on the deck', () => {
++    const p = thrown().find((q) => q.well === 'torn')!
++    const seat = seatOf(keyOf(p.on[0], p.on[1]))
++    const top = seat.y + T.inset + 1
++    let x = seat.x + T.inset + T.tear.at * (seat.w - 2 * T.inset)
++    let y = top
++    for (const [a, long] of T.tear.parts) {
++      x += Math.cos(a) * long
++      y += Math.sin(a) * long
++    }
++    expect(y).toBeLessThanOrEqual(DECK.y + 3)
++    expect(y).toBeGreaterThanOrEqual(DECK.y)
++    expect(x).toBeLessThan(DECK.x + DECK.w)
++    // (and it ends over the gutter or the deck's rim, short of the next key but one)
++    expect(x).toBeLessThan(seat.x + 2 * seat.w)
++  })
++
++  it('has one curled flap, a third of the well\'s width or more as the lens sees it from above', () => {
++    const p = thrown().find((q) => q.well === 'torn')!
++    const seat = seatOf(keyOf(p.on[0], p.on[1]))
++    const [wide, , curl] = T.flap
++    const seen = (wide / curl) * Math.sin(curl)
++    expect(seen).toBeGreaterThanOrEqual((seat.w - 2 * T.inset) / 3)
++  })
++
++  it('throws the flap\'s shadow east, away from the light, onto a cap that is not M, Enter or Backspace and that he never presses', () => {
++    const p = thrown().find((q) => q.well === 'torn')!
++    const seat = seatOf(keyOf(p.on[0], p.on[1]))
++    const [castX, castY] = T.cast
++    expect(castX).toBeGreaterThan(0)
++    const on = keyOf(seat.x + seat.w + castX, seat.y + seat.h / 2 + castY)
++    expect(on).not.toBe('the deck')
++    expect(SPARED).not.toContain(on)
++    expect(one.filter((e) => e.name === 'key-press' && keyOf(e.x, e.y) === on).length).toBe(0)
++  })
++
++  it('glows for no longer than a second and a half', () => {
++    expect(T.glow[1]).toBeLessThanOrEqual(1.5)
++    expect(T.glow[0]).toBeLessThanOrEqual(1)
++  })
++})
++
++describe('the shallow well', () => {
++  it('is smaller than the torn one and keeps its stem', () => {
++    expect(SOLO.wells.bare.inset).toBeGreaterThan(T.inset)
++    expect(SOLO.wells.bare.stem).toBeGreaterThan(0)
++  })
++})
+diff --git a/tests/film-captions-place.test.ts b/tests/film-captions-place.test.ts
+index 6b96041a..ddb2e95f 100644
+--- a/tests/film-captions-place.test.ts
++++ b/tests/film-captions-place.test.ts
+@@ -6,6 +6,7 @@ import { narration, timedLines, type Narration } from '../src/copy'
+ import { filmLineId, filmLinePage, pageAfter, spoken, unitPage } from '../src/audio/cues'
+ import { filmCaptions } from '../src/audio/standin'
+ import { riseAfterFire } from '../src/ui/rise'
++import { markFrame, markedCaptions, screenCaptions, type ScreenFile } from '../src/ui/shown'
+ import { CAPTION, captionLow, careersCaptionLow, makeCaption } from '../src/ui/said'
+ 
+ // The film's captions are pictures of the panel laid over the film (pipeline/change002/shell-film-captions.mjs keeps the list of them).
+@@ -15,14 +16,22 @@ interface KeptList { fps: number; size: { width: number; height: number }; capti
+ const kept = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions.json'), 'utf8')) as KeptList
+ const keptSmall = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions-960x540.json'), 'utf8')) as KeptList
+ // The film's marks by frame: the cut list's. A line whose row has steps.hidesOnRise leaves riseAfterFire() after its last mark.
+-const cut = JSON.parse(readFileSync(path.resolve(__dirname, '../cut/CUTLIST.json'), 'utf8')) as { fps: number; events: { name: string; frame: number }[] }
++const cut = JSON.parse(readFileSync(path.resolve(__dirname, '../cut/CUTLIST.json'), 'utf8')) as { fps: number; events: { name: string; beat: string; frame: number; seconds: number }[] }
+ const hideNames = [...new Set(Object.values(spoken).filter((row) => row.steps?.hidesOnRise).map((row) => row.steps!.last))]
+ const marks = cut.events.filter((e) => hideNames.includes(e.name)).map((e) => ({ name: e.name, frame: e.frame }))
+ const drafts = (JSON.parse(readFileSync(path.resolve(__dirname, '../content/narration-drafts.json'), 'utf8')) as { film?: Record<string, unknown[]> }).film ?? {}
+ const settled = narration.film as Record<string, unknown[]>
+ const script = { ...narration, film: { ...settled, ...Object.fromEntries(Object.entries(drafts).filter(([beat, ls]) => ls.length && !settled[beat]?.length)) } } as Narration
+ const fps = config.film.fps
+-const now = filmCaptions(timedLines(config, script).map((l) => ({ id: filmLineId(l.beat, l.index), frame: Math.round(l.start * fps) })), fps, undefined, marks)
++// The words on screen are the film's own (content/film-screen.json): a line with an entry there is shown by its phrases, on the frames its times give.
++const screen = JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as ScreenFile
++const lines = timedLines(config, script).map((l) => ({ id: filmLineId(l.beat, l.index), frame: Math.round(l.start * fps) }))
++const cutMarks = cut.events.map((e) => ({ name: e.name, beat: e.beat, frame: markFrame(e.seconds, fps), listFrame: e.frame }))
++const voiced = screenCaptions(filmCaptions(lines, fps, undefined, marks), lines, fps, screen, cutMarks)
++// Follows the partner's ruling of December 2, 8:11 PM MT: an approved text no take is laid for (marked in the screen file) is shown with no voice on its mark, so the film's list is the spoken lines' and those.
++// A marked line may name its place, and the screen file may give that place a lower edge of the film's own, as N3's band of step 1 (the Builder, December 2, 10:56 PM MT).
++const placed: Record<string, string> = Object.fromEntries((screen.marked ?? []).filter((m) => m.place !== undefined).map((m) => [m.key, m.place!]))
++const now: typeof voiced = [...voiced, ...markedCaptions(screen, fps, cutMarks, [], voiced)].sort((p, q) => p.first - q.first)
+ const unitOf = (key: string): string => config.film.beats.find((b) => b.id === key.slice(0, key.lastIndexOf('.')))!.unit
+ const of = (key: string, phrase: number): Kept | undefined => kept.captions.find((x) => x.key === key && x.phrase === phrase)
+ 
+@@ -42,12 +51,12 @@ describe('where the film lays the captions', () => {
+ 
+   it('gives every phrase of the film the box the live panel has on that page', () => {
+     expect(kept.size).toEqual({ width: 1920, height: 1080 })
+-    expect(now.length).toBeGreaterThan(40)
++    expect(voiced.length).toBe(Object.values(screen.lines).reduce((n, l) => n + l.phrases.length, 0))
+     for (const cap of now) {
+       const k = of(cap.key, cap.phrase)
+       const name = `${cap.key} phrase ${cap.phrase}`
+       expect(k, `${name} is not in the kept list: run node pipeline/change002/shell-film-captions.mjs`).toBeDefined()
+-      const page = filmLinePage(cap.key, unitOf(cap.key))
++      const page = placed[cap.key] ?? filmLinePage(cap.key, unitOf(cap.key))
+       expect(k!.page, name).toBe(page)
+       const [x, y, w, h] = k!.panel.box as [number, number, number, number]
+       if (cap.step) {
+@@ -60,7 +69,7 @@ describe('where the film lays the captions', () => {
+       // What the live site tells the panel on that page (src/audio/index.ts: place(at ?? CAPTION.lowOn[id])), and where the panel then puts its lower edge.
+       // On the careers page the place goes by the page's scroll when the phrase begins (careersCaptionLow), which the kept list names; tests/g13-caption-place.test.ts holds that scroll to the film's.
+       expect(k!.scroll !== undefined, name).toBe(page === 'marketing' && unitPage[unitOf(cap.key)] === 'marketing')
+-      const live = k!.scroll !== undefined ? careersCaptionLow(k!.scroll) : CAPTION.lowOn[page] ?? CAPTION.low
++      const live = k!.scroll !== undefined ? careersCaptionLow(k!.scroll) : screen.places?.lowerEdge[page] ?? CAPTION.lowOn[page] ?? CAPTION.low
+       expect(k!.lowerEdgeY, name).toBe(live)
+       expect(Math.abs(y + h - live), name).toBeLessThanOrEqual(0.5)
+       expect(Math.abs(x + w / 2 - 960), name).toBeLessThanOrEqual(0.5)
+@@ -68,8 +77,11 @@ describe('where the film lays the captions', () => {
+       expect(w, name).toBeLessThanOrEqual(CAPTION.wide)
+     }
+     const line8 = kept.captions.filter((x) => x.key === 'decision.letter.0')
+-    expect(line8).toHaveLength(5)
+-    for (const x of line8) expect([x.panel.box[1], x.panel.box[1]! + x.panel.box[3]!]).toEqual([202, 264])
++    expect(line8).toHaveLength(screen.lines['decision.letter.0']!.phrases.length)
++    for (const x of line8) {
++      expect(x.panel.box[1]! + x.panel.box[3]!).toBe(CAPTION.lowOn['step5'])
++      expect(x.panel.box[1]).toBeGreaterThanOrEqual(CAPTION.lowOn['step5']! - CAPTION.high)
++    }
+   })
+ 
+   it('keeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list\'s fire mark, in both kept lists', () => {
+diff --git a/tests/g13-caption-place.test.ts b/tests/g13-caption-place.test.ts
+index 6dce26d6..4bb839ca 100644
+--- a/tests/g13-caption-place.test.ts
++++ b/tests/g13-caption-place.test.ts
+@@ -80,18 +80,21 @@ describe('the caption panel on the careers page', () => {
+   it('gives each phrase of the film\'s line 1 the place of the film\'s own scroll at its first frame and leaves line 9, said through the turn of the page, at the usual low place, in both kept lists', () => {
+     const film = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
+     const line1 = lists[0]!.captions.filter((x) => x.key === 'marketing.stroll.0')
+-    film.advance(Math.ceil((Math.max(...line1.map((x) => x.first)) / lists[0]!.fps + 1) * stepHz))
++    // Follows the partner's ruling of December 2, 8:11 PM MT: line N1 is shown with no voice at the foot of this page, so it takes its place by the film's own scroll as line 1 does.
++    const scrolled = ['marketing.stroll.0', 'marketing.apply.N1']
++    film.advance(Math.ceil((Math.max(...lists[0]!.captions.filter((x) => scrolled.includes(x.key)).map((x) => x.first)) / lists[0]!.fps + 1) * stepHz))
+     for (const list of lists) {
+       const careers = list.captions.filter((x) => x.page === 'marketing')
+       expect(careers.map((x) => [x.key, x.phrase, x.first, x.lowerEdgeY])).toEqual([
+-        ['marketing.stroll.0', 0, 8, 1017], ['marketing.stroll.0', 1, 70, 1017], ['marketing.stroll.0', 2, 97, 1017], ['marketing.stroll.0', 3, 170, 1017],
+-        ['marketing.stroll.0', 4, 230, 1044], ['marketing.stroll.0', 5, 280, 1044], ['marketing.stroll.0', 6, 337, 1044], ['marketing.stroll.0', 7, 394, 1044],
+-        ['decision.reset.0', 0, 11146, CAPTION.low], ['decision.reset.0', 1, 11168, CAPTION.low]
++        // Row 91: the phrases come from the laid recording's word times and the film shows version 20's texts, film only; the live site is untouched. The table follows the stand-in take and is restated when the real takes come.
++        ['marketing.stroll.0', 0, 9, 1017], ['marketing.stroll.0', 1, 172, 1017], ['marketing.stroll.0', 2, 282, 1044], ['marketing.stroll.0', 3, 338, 1044],
++        ['marketing.apply.N1', 0, 782, CAPTION.low], ['marketing.apply.N1', 1, 908, CAPTION.low],
++        ['decision.reset.0', 0, 11145, CAPTION.low]
+       ])
+       const u = list.size.width / 1920
+       for (const x of careers) {
+         const name = `${x.key} phrase ${x.phrase}`
+-        if (x.key === 'marketing.stroll.0') {
++        if (scrolled.includes(x.key)) {
+           const scroll = film.frameAt(x.first / list.fps).scroll
+           expect(Math.abs(x.scroll! - scroll), name).toBeLessThanOrEqual(0.05)
+           expect(x.lowerEdgeY, name).toBe(careersCaptionLow(scroll))
+diff --git a/tests/g13-site-film-caption.test.ts b/tests/g13-site-film-caption.test.ts
+index 5a64a2ad..10309bc9 100644
+--- a/tests/g13-site-film-caption.test.ts
++++ b/tests/g13-site-film-caption.test.ts
+@@ -5,7 +5,7 @@ import { makeSound, type SoundIndex } from '../src/audio/index'
+ import { config } from '../src/config'
+ import { pages } from '../src/pages'
+ import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+-import { CAPTION, CAREERS_TOP, makeCaption } from '../src/ui/said'
++import { CAPTION, CAREERS_TOP, careersCaptionLow, makeCaption } from '../src/ui/said'
+ 
+ // Order G13c, point 4: the site's own film mode lays the careers captions where the exported film does.
+ // The test plays the site's film over line 1 as src/main.ts does: at each picture it tells the sound the unit and the film's scroll (filmPicture: sound.filmPage),
+@@ -48,12 +48,13 @@ class FakeContext {
+     return Promise.resolve()
+   }
+ }
+-interface Kept { key: string; phrase: number; words: string; page: string; lowerEdgeY: number; first: number; last: number }
+-const kept = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions.json'), 'utf8')) as { fps: number; captions: Kept[] }
++// The frames on which the eight phrases of the voice text of line 1 begin in the site's film mode, and the last frame of the last, as the film's list held them
++// while it showed the same eight phrases. Row 91: the exported film now takes version 20's texts and its breaks from the laid recording's word times (content/film-screen.json, film only), so it is not compared here; the live site is untouched.
++const FIRSTS = [8, 70, 97, 170, 230, 280, 337, 394]
++const LAST = 467
+ // The index of the test holds the room tone and line 1 as the build's index names it (its length and the start of each phrase); the bytes behind them are stand-ins.
+ const shipped = JSON.parse(readFileSync(path.resolve(__dirname, '../public/audio/index.json'), 'utf8')) as { lines: { id: string }[] }
+ const index = { version: 1, pack: { file: 'sfx.bin', bytes: 0 }, sfx: [], loops: [{ id: 'room-tone', file: 'room-tone.flac', seconds: 2, mime: 'audio/flac' }], lines: shipped.lines.filter((l) => l.id === 'line.marketing.stroll.0') } as unknown as SoundIndex
+-const LINE = 'marketing.stroll.0'
+ const fps = config.film.fps
+ 
+ describe('the careers captions in the site\'s own film mode', () => {
+@@ -74,17 +75,15 @@ describe('the careers captions in the site\'s own film mode', () => {
+   })
+   afterEach(() => vi.unstubAllGlobals())
+ 
+-  it('lays each of the eight phrases of line 1 at the place the kept list of the exported film names, and holds it while the phrase stands', async () => {
++  it('lays each of the eight phrases of line 1 at the place of the film\'s scroll on the frame it begins, the upper place for the four begun at the top of the page, and holds it while the phrase stands', async () => {
+     const film = new Stage({ mode: 'film', flow: filmFlow('marketing'), pages, driver: new ScriptDriver(), film: filmOptions('marketing') })
+     const s = makeSound({ base: './audio/', index, caption: makeCaption })
+     await s.unlock()
+     const ctx = contexts[contexts.length - 1]!
+     ctx.currentTime = 50
+     s.start()
+-    const want = kept.captions.filter((x) => x.key === LINE)
+-    expect(want).toHaveLength(8)
+     const seen = new Map<string, { place: number; first: number; moved: boolean }>()
+-    for (let f = 0; f <= want[7]!.last + 30; f++) {
++    for (let f = 0; f <= LAST + 30; f++) {
+       const T = f / fps
+       ctx.currentTime = 50 + T
+       s.filmPage('marketing', film.frameAt(T).scroll)
+@@ -101,14 +100,13 @@ describe('the careers captions in the site\'s own film mode', () => {
+       else if (was.place !== place) was.moved = true
+     }
+     console.info(`MEASURED the site's film mode: ${[...seen].map(([w, x]) => `"${w}" from frame ${x.first} at ${x.place}`).join('; ')}`)
+-    expect([...seen.keys()]).toEqual(want.map((x) => x.words))
+-    for (const x of want) {
+-      const got = seen.get(x.words)!
+-      expect(got.place, x.words).toBe(x.lowerEdgeY)
+-      expect(got.moved, x.words).toBe(false)
+-      expect(Math.abs(got.first - x.first), x.words).toBeLessThanOrEqual(2)
+-    }
+-    expect(want.map((x) => x.lowerEdgeY)).toEqual([1017, 1017, 1017, 1017, 1044, 1044, 1044, 1044].map((y) => (y === 1017 ? CAREERS_TOP.low : CAPTION.low)))
++    expect(seen.size).toBe(FIRSTS.length)
++    ;[...seen].forEach(([words, got], i) => {
++      expect(got.place, words).toBe(i < 4 ? CAREERS_TOP.low : CAPTION.low)
++      expect(got.place, words).toBe(careersCaptionLow(film.frameAt(got.first / fps).scroll))
++      expect(got.moved, words).toBe(false)
++      expect(Math.abs(got.first - FIRSTS[i]!), words).toBeLessThanOrEqual(2)
++    })
+   })
+ 
+   it('tells the panel the place of the page on any other unit, and no longer the last place of a live visit', async () => {
