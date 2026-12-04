@@ -155,22 +155,27 @@
         },
         {
           "at": "11.4",
-          "do": "KNOCK 2, ROCKET THREE, STRIKE, LANDING AND HELD PICTURE: straight down on him at the mark (715,399); he is laid flat there; a dip, rocks, dust and light that dies; his wear is 2 from the frame after this contact; from 11.4+ held: smoke rolls off the two places, none on his white, and he does not move",
+          "do": "KNOCK 2, ROCKET THREE, STRIKE, FLIGHT AND LANDING: straight down on him at the mark (715,399), where he stands tipped up on his tail; it throws him UP, 30 pixels or more on the first frame, one turn in the air, and he comes down flat on the mark by 12.1 with one small bounce; a dip, rocks, dust and light that dies; his wear is 2 from the frame after this contact; from 11.4+ smoke rolls off the two places, none on his white",
           "expect": "any"
         },
         {
           "at": "12.4",
-          "do": "THE BREATH, then KNOCK 3's WIND-UP: the picture from above holds three beats, he flat at the mark (715,399), the glow in the cracks sinking, the smoke thinning, and he stirs on beat 3; at the right the machine, standing at (1232,575), turns round to him in four steps over 12.1 to 12.3+, hatch shut, to heading 198.8; on 12.4 the low picture from the page's foot comes up: he in the middle, flat, lifting his point a little; at the right the machine's back opens, the cannon comes up and its mouth lights, aimed at him (muzzle (999,496), 116 up); at the left, behind him, pillar 1 stands; held over the bar line",
+          "do": "THE BREATH, then KNOCK 3's WIND-UP: the picture from above holds three beats, he flat and still at the mark (715,399) from 12.1, the glow in the cracks sinking, the smoke thinning, and he stirs on beat 3; at the right the machine, standing at (1232,575), turns round to him in four steps over 12.1 to 12.3+, hatch shut, to heading 198.8; on 12.4 the low picture from the page's foot comes up, looking up the page across the beam's line: at the right the machine's back opens, the cannon comes up and its mouth lights, aimed at him (muzzle (999,496), 116 up); in the middle he gets up onto his tail at the mark, upright and swaying, his point about 106 up; at the left, behind him, pillar 1 stands; held over the bar line",
           "expect": "any"
         },
         {
           "at": "13.1",
-          "do": "KNOCK 3, STRIKE, in bar 12's held picture: the cannon's beam comes from the right and its head takes him flat on, a ball of light on him, sparks off him; the cannon's lamps drop; from lying still he is gone backward along the line, off the floor; along the beam's run the cracks of the floor light and die and rocks and dust jump, no pit; on 13.1+ he slaps flat against pillar 1 (577,352), 146 pixels on, dust off the pillar, which stands; from the third frame after contact the lens eases left with him once and rests, the pillar a third in from the left edge; his wear is 3 from the frame after contact",
+          "do": "KNOCK 3, STRIKE, in bar 12's held picture: the cannon's beam comes from the right, level at the muzzle's height, 116 up, and its head takes him standing, a ball of light on him, sparks off him; the cannon's lamps drop; from standing still he is gone backward along the line, off the floor, about 21 pixels a frame; along the beam's run the cracks of the floor light and die and rocks and dust jump, no pit; from the third frame after contact the lens eases left with him once and rests, the pillar a third in from the left edge; his wear is 3 from the frame after contact",
+          "expect": "any"
+        },
+        {
+          "at": "13.1e",
+          "do": "LANDING ON THE PILLAR, a sixteenth after the strike: he slaps flat against pillar 1 (577,352), short of its middle by its half width of 38 and his own half thickness, and stops dead in one frame; the first dust jumps at the pillar's foot here; the pillar stands; he is pinned from this frame",
           "expect": "any"
         },
         {
           "at": "13.2+",
-          "do": "FLIGHT, THE PIN, the picture at rest: the beam, thick and white, holds him flat against the pillar's near side on its head, his point going round like a pinwheel, sparks streaming past both sides of the pillar; it runs on through bar 14 and steps up on each kick: 13.4 chips and dust off the pillar's top, 14.1 rocks jump at its foot, 14.2+ the beam's width steps up and the dust doubles",
+          "do": "FLIGHT, THE PIN, the picture at rest, seen from the page's foot across the beam, never along it: the beam, thick and white, holds him against the pillar's cannon side on its head, face on to the lens, his point going round like a pinwheel, sparks streaming past both sides of the pillar; it runs on through bar 14 and steps up on each kick: 13.4 chips and dust off the pillar's top, 14.1 rocks jump at its foot, 14.2+ the beam's width steps up and the dust doubles",
           "expect": "any"
         },
         {
@@ -200,7 +205,7 @@
         },
         {
           "at": "17.1",
-          "do": "KNOCK 4, STRIKE, the slam, in bar 16's held picture: the foot falls on its end of the slab, which is driven down there and held tilted, whole; the slam's ring of cracks opens round the foot (773,460) and with it the large crater (457,701): both old wounds open here, and both last; the far end kicks up under him and throws him straight up; the lamps drop",
+          "do": "KNOCK 4, STRIKE, the slam, in bar 16's held picture: the foot falls on its end of the slab, which is driven down there and held tilted, whole; the slam's ring of cracks opens round the foot (773,460) and with it the wound at (892,353), the two old wounds on the ring where the seesaw tips: both open here, and both last; the large crater (457,701) is left alone by the whole beating; the far end kicks up under him and throws him straight up; the lamps drop",
           "expect": "any"
         },
         {
