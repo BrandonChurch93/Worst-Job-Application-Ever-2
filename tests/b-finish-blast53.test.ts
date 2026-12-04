@@ -34,9 +34,12 @@ describe('the beams of bars 46 to 49 under the clock of 53 bars (the finish help
     expect(Math.abs(far(born, MID, born, HIS) - far(born, MID, born, ITS))).toBeLessThan(0.12 * (far(born, MID, born, HIS) + far(born, MID, born, ITS)))
     // Between the hits it comes nearer his hands by the same length each frame, and on 46.3+ it stands the lunge's 70 off them.
     const off = (n: number): number => far(v(n), MID, v(n), HIS)
-    const a = at('46.2') + 8, step = off(a) - off(a + 1)
+    // (Even with his hands held still: his own step back before 46.3 is acting's and is not this layer's.)
+    const still = { palms: { x: 411, y: 526, z: 110 }, bores: { x: 740, y: 540, z: 110 } }
+    const held = (n: number): number => far(v(n, still), MID, v(n, still), HIS)
+    const a = at('46.2') + 8, step = held(a) - held(a + 1)
     expect(step).toBeGreaterThan(0)
-    for (let n = a; n < a + 20; n++) expect(off(n) - off(n + 1)).toBeCloseTo(step, 6)
+    for (let n = a; n < a + 20; n++) expect(held(n) - held(n + 1)).toBeCloseTo(step, 6)
     expect(off(at('46.3+') - 1)).toBeLessThan(off(at('46.1') + 20))
     expect(off(at('46.3+') - 1)).toBeGreaterThan(70)
     expect(off(at('46.3+') - 1)).toBeLessThan(70 + 2 * step + 1)
@@ -74,18 +77,19 @@ describe('the beams of bars 46 to 49 under the clock of 53 bars (the finish help
     expect(hull.length).toBe(LENGTH)
     expect(v(at('48.3') + 2)[WHITE_AT]).toBe(0)
   })
-  it('on each of the three jolts of bar 47 throws sparks at his heels, low over the floor, with a gap before the next, and flares the ball on his fists', () => {
+  it('on each of the two lurches of bar 47 throws sparks at his heels, low over the floor, with a gap before the next, and flares the ball on his fists', () => {
     const r = (n: number): number => v(n)[MID + 4]!
-    for (const jolt of ['47.1', '47.2', '47.3']) {
+    for (const jolt of ['47.1', '47.3+']) {
       const a = at(jolt)
       for (let n = a; n < a + 14; n++) { const list = v(n); expect(list[SPARKS]).toBe(1); expect(list[SPARKS + 3]).toBeLessThan(10) }
-      // The gap: none from there to the next jolt (or to the place his heel jams).
+      // The gap: none for as long again after them.
       for (let n = a + 14; n < a + 28; n++) expect(v(n)[SPARKS]).toBe(0)
       // The ball is larger two frames after the jolt than on the frame before it, and is back by the next.
       expect(r(a + 2)).toBeGreaterThan(r(a - 1) * 1.2)
       expect(r(a + 20)).toBeLessThan(r(a + 2))
     }
-    expect(v(at('47.3+'))[SPARKS]).toBe(0)
+    // The strained hold between the two: no sparks, and the ball no larger than before the first.
+    for (const place of ['47.2', '47.3']) { expect(v(at(place))[SPARKS]).toBe(0); expect(r(at(place) + 2)).toBeLessThan(r(at('47.1') + 2)) }
     // Heels that are off the floor throw none.
     expect(v(at('47.1') + 5, { heels: { x: 500, y: 650, z: 40 } })[SPARKS]).toBe(0)
   })
