@@ -77,6 +77,8 @@ const PLACES = {
 const middle = (n: number): V3 => glassOf(ballAt(n)).at
 
 // His seat on any frame of sequence 1.
+// Act 2 at the beach: how many frames behind the true line he looks from, and how near the beach must be to draw his tip at all, in balls (full under 0.375 of it).
+export const BEACH = { lag: 1, reach: 8.8 }
 export function seat1(n: number, eye: V3): Seat {
   const glass = glassOf(ballAt(n))
   // Shot 1.1: caught in the cup, his tip is on the plate as it lights, sweeps in one turn past the right Street flipper and up the table, and holds on the gold.
@@ -90,9 +92,11 @@ export function seat1(n: number, eye: V3): Seat {
   const fall = Math.min(n, at('cupCatch'))
   const looks = want(n, glass, eye, marks, { rest: ride(fall, { at: glass.at, v: glassOf(ballAt(fall)).v }, eye, { path: middle, ease: 6 }) })
   if (n < at('launch')) return looks
-  // Shot 1.2: fired up the lane point first; on the arc the Retirement beach draws his tip and he trails it as he is carried by.
+  // Shot 1.2: fired up the lane point first; the Retirement beach draws his tip as he comes up beside it, his tip stays on it while he is carried round the arc past it
+  // (a compass needle: his way turns, his tip does not leave the beach), and lets go as it falls behind. The lag is short and the reach long, so that his tip is on the
+  // beach on the frames where the beach is in the picture with him (he is abreast of it 3 frames before `arc`), not after it has gone.
   const rides = ride(n, glass, eye, { since: at('launch'), from: looks, over: 6, path: middle })
-  const passes = passing(n, glass, eye, PLACES.beach, middle, { reach: px(7), else: rides })
+  const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: BEACH.lag, reach: px(BEACH.reach), else: rides })
   // Shot 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn; thrown out, his tip is still on the door.
   const strains = strain(n, glass, eye, PLACES.lobby, 0.35 + 0.65 * ramp(n, 'doorStrike', 'doorTurn3'))
   const door = mixSeat(passes, strains, ramp(n, 'sling1', 'doorStrike'))
