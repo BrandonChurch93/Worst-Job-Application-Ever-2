@@ -5,7 +5,7 @@ import { makeBoss } from '../src/boss/look1/index'
 import { at } from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
 import { SHED, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
-import { ROUND_ONE, parts, roundOne } from '../src/scenes/fight/kit/machine-beating'
+import { ROUND_ONE, bound53, parts, roundOne } from '../src/scenes/fight/kit/machine-beating'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 
 const figure = () => {
@@ -167,6 +167,24 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     one.draw(atOf(at('10.3')), still)
     firePart.pose!(fl, still[1]!, ctx)
     expect(fl.children.filter((k) => k.visible).length).toBe(0)
+    hullPart.drop?.(o); firePart.drop?.(fl)
+  })
+  it('any pose of the new count is drawn on the same body: the part poses by the pose whose draw came last, and with no fire given none shows', () => {
+    const calls: number[] = []
+    const other = bound53((n, m) => { calls.push(n); act(n, m, { x: 700, y: 500, heading: 0 }) })
+    const list: Parameters<typeof one.draw>[1] = []
+    other(atOf(1234), list)
+    expect(list.map((x) => x.part)).toEqual(Object.keys(parts))
+    const ctx = { light: () => undefined } as never
+    const hullPart = parts[list[0]!.part!]!, firePart = parts[list[1]!.part!]!
+    const o = hullPart.make(list[0]!, ctx), fl = firePart.make(list[1]!, ctx)
+    hullPart.pose!(o, list[0]!, ctx); firePart.pose!(fl, list[1]!, ctx)
+    expect(calls).toEqual([1234])
+    expect(fl.children.filter((k) => k.visible).length).toBe(0)
+    const back: typeof list = []
+    one.draw(atOf(at('11.1') + 4), back)
+    hullPart.pose!(o, back[0]!, ctx)
+    expect(calls).toEqual([1234])
     hullPart.drop?.(o); firePart.drop?.(fl)
   })
 })

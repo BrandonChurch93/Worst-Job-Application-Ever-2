@@ -80,6 +80,15 @@ const fire53: PartMaker = {
   drop: (o: THREE.Object3D): void => kitFire.drop?.(o)
 }
 export const parts: Record<string, PartMaker> = { [HULL53]: hull53, [FIRE53]: fire53 }
+// Any pose of the new count on the one body of this file: what a cell's draw is. The fire is none when left out.
+export const bound53 = (pose: MachinePose, fire: Fire = () => []): Draw => {
+  const mine = { pose, fire }
+  return (a, out) => {
+    bound = mine
+    out.push({ id: HULL53, part: HULL53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [a.n] })
+    out.push({ id: FIRE53, part: FIRE53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'light', v: [a.n] })
+  }
+}
 
 const RAD = Math.PI / 180
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
@@ -181,12 +190,7 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     return out
   }
   const pose: MachinePose = (n, m, light) => act(n, m, stance(n), light)
-  const mine = { pose, fire }
-  const draw: Draw = (a, out) => {
-    bound = mine
-    out.push({ id: HULL53, part: HULL53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [a.n] })
-    out.push({ id: FIRE53, part: FIRE53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'light', v: [a.n] })
-  }
+  const draw = bound53(pose, fire)
   return {
     pose, parts,
     stand: (n) => { const s = stand(n); return { x: s.x, y: s.y, heading: s.heading } },
