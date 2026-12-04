@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import './setup'
 import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1'
-import { filmFrameNow } from '../src/boss/film/cues'
+import { ROAR } from '../src/boss/film/act'
+import { lookKit } from '../src/boss/look1/kit'
+import { CUE, filmFrameNow } from '../src/boss/film/cues'
 import { at } from '../src/scenes/fight/clock'
 import { CALM, HOVER, LAMP, LID, PRESS, machineStates } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
@@ -26,7 +28,7 @@ const sums = (o: THREE.Object3D): string => {
 describe('the machine of the fight scene: states kit, s1 and s5', () => {
   it('finds every part of the old body it writes to', () => {
     const m = make()
-    expect(m.states.found).toEqual({ lamps: 5, helmHalves: 2, wings: 2, deckSeams: 2, legs: 4, ember: 1 })
+    expect(m.states.found).toEqual({ lamps: 5, helmHalves: 2, wings: 2, deckSeams: 2, legs: 4, ember: 1, sparks: 30 })
     m.look.dispose()
   })
 
@@ -41,11 +43,11 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     m.look.dispose()
   })
 
-  it('s1 starts in the socket and ends on the border of 9.1: at its stand, built, cannon locked, eye hot, glass open', () => {
+  it('s1 starts in the socket and ends on the border of 9.1: at its stand, built, turret in, eye hot, glass open', () => {
     const a = entrance(0)
     expect([a.stand.x, a.stand.y]).toEqual([ENTRANCE.socket.x, ENTRANCE.socket.y])
     const z = entrance(at('9.1'))
-    expect([z.stand.x, z.stand.y, z.stand.form, z.stand.turret, z.stand.rise]).toEqual([ENTRANCE.stand.x, ENTRANCE.stand.y, 1, 1, 1])
+    expect([z.stand.x, z.stand.y, z.stand.form, z.stand.turret, z.stand.rise]).toEqual([ENTRANCE.stand.x, ENTRANCE.stand.y, 1, 0, 1])
     expect(z.states.eye).toBeGreaterThan(1)
     expect(z.states.glass).toBe(0)
     expect(z.states.roar).toBe(0)
@@ -101,6 +103,47 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     stand(m, e.stand, { ...e.states, chips: false })
     expect(chips.visible).toBe(false)
     expect(entrance(at('7.1')).states.chips).toBe(false)
+    m.look.dispose()
+  })
+  it('the turret is inside at rest and out only in bar 8: hatch shut on 7.2+, flat by 8.3+, in again at 9.1', () => {
+    const t = (place: string, off = 0): number => entrance(at(place) + off).stand.turret
+    expect(t('7.2+')).toBe(0)
+    expect(t('7.4')).toBe(0)
+    expect(t('8.1')).toBeLessThan(0.01)
+    expect(t('7.2')).toBeGreaterThan(0.1)
+    expect(t('7.2')).toBeLessThan(0.14)
+    expect(t('8.3+')).toBe(1)
+    expect(t('8.4')).toBe(1)
+    expect(t('9.1', -1)).toBe(0)
+    expect(t('9.1')).toBe(0)
+  })
+  it('the roar of 8.1 is the old body\'s own, its snap on the hit, and over before the turret sinks', () => {
+    const old = (place: string, off = 0): number | undefined => entrance(at(place) + off).stand.old
+    expect(old('8.1')).toBe(CUE.STAGE2 + ROAR.wind)
+    expect(old('8.1', -ROAR.wind)).toBe(CUE.STAGE2)
+    expect(old('8.1', -ROAR.wind - 1)).toBeUndefined()
+    expect(old('8.3+', -1)).toBe(CUE.STAGE2 + ROAR.in + ROAR.held + ROAR.out - 1)
+    expect(old('8.3+')).toBeUndefined()
+    expect(old('7.4')).toBeUndefined()
+    const m = make()
+    const a = entrance(at('8.1') + 6)
+    stand(m, a.stand, a.states)
+    const fx = m.look.object.getObjectByName('boss-look1-fx')!
+    expect(fx.visible).toBe(false)
+    expect(m.look.object.children.filter((o, i) => i > 0 && o.visible).length).toBeGreaterThan(0)
+    const hatch = m.look.object.getObjectByName('boss-button')!.parent!.children.find((c) => c.type === 'Group' && c.children.some((w) => (w as THREE.Mesh).name === '' && (w as THREE.Mesh).material === lookKit().hatch))!
+    const flat = entrance(at('8.4'))
+    stand(m, flat.stand, flat.states)
+    const lie = (): string => [hatch, ...hatch.children].map((c) => [...c.position.toArray(), c.rotation.x, c.rotation.y, c.rotation.z].map((v) => v.toFixed(4)).join(',')).join(';')
+    const open = lie()
+    m.states.turret.shut()
+    const shut = lie()
+    expect(shut).not.toBe(open)
+    const b = entrance(at('7.4'))
+    stand(m, b.stand, b.states)
+    expect(fx.visible).toBe(true)
+    expect(lie()).toBe(shut)
+    expect(filmFrameNow()).toBeNull()
     m.look.dispose()
   })
 })
