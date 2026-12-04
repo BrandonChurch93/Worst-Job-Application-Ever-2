@@ -24,7 +24,13 @@ export const READ: readonly [number, number, number] = [224, 220, 215]
 export const SENT: readonly [number, number, number] = [0.745, 0.719, 0.678]
 // Where it lies, in balls: where the page will be. From the table's last edge to the page's end, from the page's left edge to its right one (the page is
 // 1920 pixels wide), and how far under the page's face.
-export const FIELD = { left: 0, right: 1920 / BALL, top: LAST_Y, bottom: PAGE_BALLS, deep: 0.02 }
+// `deep` is how far under the page's face it lies ON THE LAST FRAME, the join to Thursday: order 681's, never changed (what is drawn there is what was drawn).
+// `pipe` and `rise` (ruling T99 c: he is read in the pipe, and the field's level at the join is not changed on the last frame by any cell): in the pipe
+// his middle rides at the page's face and his rail half a ball under it, so a field just under the face cut his glass and the pipe in half and hid his arrow
+// (pin_s05, measured). While he is in the pipe the field lies under the pipe's underside, `pipe` of a ball under the face (0.62 held on pin_s05's draw); over
+// the scene's last `rise` frames, where he is over the drain's ring and no longer over the white, it comes up to `deep` and is there on the last frame.
+// One flat white that takes no light: its level in the picture is the same at any depth; only its edge moves.
+export const FIELD = { left: 0, right: 1920 / BALL, top: LAST_Y, bottom: PAGE_BALLS, deep: 0.02, pipe: 0.62, rise: 4 }
 // The first name it is drawn on, and the name it ends before.
 export const FROM = 'shot5.6'
 export const UNTIL = 'out'
@@ -33,11 +39,18 @@ const on = (): boolean => (switches as Record<string, unknown>).pageField !== fa
 /** Is the field drawn on the scene's frame n. */
 export const fieldShown = (n: number): boolean => on() && has(FROM) && n >= frameAt(FROM) && n < frameAt(UNTIL)
 
+/** How far under the page's face the field lies on the scene's frame n, in balls: `pipe` until `rise` frames before the last, `deep` on the last. */
+export const deepAt = (n: number): number => {
+  const t = Math.min(1, Math.max(0, (n - (frameAt(UNTIL) - 1 - FIELD.rise)) / FIELD.rise))
+  const k = t * t * (3 - 2 * t)
+  // Exact at both ends: the last frame's depth is the built one to the last figure.
+  return FIELD.pipe * (1 - k) + FIELD.deep * k
+}
 /** THE WHITE FIELD for the scene's frame n, pushed on the draw list: nothing before `shot5.6`, the one flat field from it to `out`. A plain function of n. */
 export function pageField(out: DrawList, n: number): void {
   if (!fieldShown(n)) return
   const f = FIELD
-  out.push({ id: `${PART}.field`, part: PART, kind: 'box', x: f.left * BALL, y: f.top * BALL, w: (f.right - f.left) * BALL, h: (f.bottom - f.top) * BALL, z0: -f.deep * BALL, z1: -f.deep * BALL, tone: 'light' })
+  out.push({ id: `${PART}.field`, part: PART, kind: 'box', x: f.left * BALL, y: f.top * BALL, w: (f.right - f.left) * BALL, h: (f.bottom - f.top) * BALL, z0: -deepAt(n) * BALL, z1: -deepAt(n) * BALL, tone: 'light' })
 }
 
 const maker: PartMaker = {
