@@ -3,7 +3,7 @@
 // stand-in is laid through the table's places (src/table/layout.ts) ON THE TAKE'S OWN NAMES: no frame is typed here. A stop between two names is a share
 // of the way from the one to the other. As the path's spans are built this file is read for fewer frames, and at the end for none.
 import { MID, TIER_Y, floorZ, HIGHWAY_TOP } from '../../../../table/layout'
-import { at } from '../../clock'
+import { at, has } from '../../clock'
 import type { Ball } from '../path'
 
 const Y0 = TIER_Y[0]!
@@ -75,6 +75,9 @@ const WAY: Stop[] = [
   on('out', 2.3, Y1 + 8.0, G1, 'tube')
 ]
 const frameOfStop = (s: Stop): number => (s.b === undefined ? at(s.a) : at(s.a) + (s.f ?? 0) * (at(s.b) - at(s.a)))
+// Only the stops whose names the take HAS are laid (order 698: a name is asked before it is read), so a name that leaves the take drops its stop
+// and stops nothing.
+const way = (): Stop[] => WAY.filter((s) => has(s.a) && (s.b === undefined || has(s.b)))
 
 // Three stretches have a shape of their own between their two names: the cups pass him round, quicker each time; the coil takes him round and down;
 // the flight is an arc. All three only so that the stand-in moves as the shot will.
@@ -84,9 +87,10 @@ const FLIGHT = { high: 5 }
 
 const place = (n: number): { p: [number, number, number]; st: string } => {
   let i = 0
-  while (i < WAY.length - 2 && n >= frameOfStop(WAY[i + 1]!)) i++
-  const a = WAY[i]!
-  const b = WAY[i + 1]!
+  const W = way()
+  while (i < W.length - 2 && n >= frameOfStop(W[i + 1]!)) i++
+  const a = W[i]!
+  const b = W[i + 1]!
   const na = frameOfStop(a)
   const nb = frameOfStop(b)
   const k = Math.max(0, Math.min(1, (n - na) / Math.max(1e-6, nb - na)))
@@ -117,8 +121,8 @@ const place = (n: number): { p: [number, number, number]; st: string } => {
 }
 
 export const standInBall = (n: number): Ball => {
-  const first = frameOfStop(WAY[0]!)
-  const last = frameOfStop(WAY[WAY.length - 1]!)
+  const first = frameOfStop(way()[0]!)
+  const last = frameOfStop(way()[way().length - 1]!)
   const m = Math.max(first, Math.min(last, n))
   const here = place(m)
   const a = place(Math.max(first, m - 0.5)).p
@@ -127,5 +131,5 @@ export const standInBall = (n: number): Ball => {
   const vx = (b[0] - a[0]) / dt
   const vy = (b[1] - a[1]) / dt
   const vz = (b[2] - a[2]) / dt
-  return { x: here.p[0], y: here.p[1], z: here.p[2], vx, vy, vz, speed: Math.hypot(vx, vy, vz), st: here.st, fire: m >= at('houseKick') ? 'roar' : 'none', rate: 1 }
+  return { x: here.p[0], y: here.p[1], z: here.p[2], vx, vy, vz, speed: Math.hypot(vx, vy, vz), st: here.st, fire: has('houseKick') && m >= at('houseKick') ? 'roar' : 'none', rate: 1 }
 }
