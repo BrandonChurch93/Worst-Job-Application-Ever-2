@@ -83,7 +83,7 @@ export interface RoomState {
 // `ring`: its middle (page pixels), how far out it has run, how high it stands and how thick it is (0 to 1). `seams`: by slab, how thick the puff along
 // its seams is (0 to 1) and how far it has risen (0 to 1).
 export interface RoomDust {
-  ring?: { x: number; y: number; r: number; wide: number; thick: number; deep?: number; flat?: boolean }
+  ring?: { x: number; y: number; r: number; wide: number; thick: number; deep?: number; flat?: number; grain?: number }
   seams?: readonly ({ thick: number; spread: number } | undefined)[]
   // Ash adrift round a place: the place on the page and how many seconds it has drifted.
   ash?: { x: number; y: number; t: number }
@@ -275,11 +275,16 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     rocks.add(m)
     return m
   })
-  // The same dust lying flat on the floor as a band that runs outward (a stamp's ring: `flat`), so a lens that looks down on the floor sees a whole
-  // ring and not only the near and the far wall. Soft at both rims, its grain clouds. Its running rim is the pale dust and what trails behind it the
-  // floor's dark grit, so it reads on a pale slab as on a dark one.
+  // A STAMP'S PUFF (`flat`): dust lying low over the floor round the foot, thick at the foot and thinning to a ragged rim with no round line in it
+  // (the sheet critic, 7:11 and 7:23 AM MT Dec 4: a smooth ring read as a drawn ripple; a puff as pale as the floor did not read at all). It is the
+  // pale dust at the foot and a warm dark brown toward its rim, so it reads on a pale slab; `uGrain` throws dark grains out along rays on the landing's
+  // first frames only.
   const flatStuff = new THREE.ShaderMaterial({
-    uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uGrit: { value: new THREE.Vector3(ROOM_DUST.stamps.grit[0], ROOM_DUST.stamps.grit[1], ROOM_DUST.stamps.grit[2]) }, uThick: { value: 0 } },
+    uniforms: {
+      uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 }, uGrain: { value: 0 },
+      uGrit: { value: new THREE.Vector3(ROOM_DUST.stamps.grit[0], ROOM_DUST.stamps.grit[1], ROOM_DUST.stamps.grit[2]) },
+      uWarm: { value: new THREE.Vector3(ROOM_DUST.stamps.warm[0], ROOM_DUST.stamps.warm[1], ROOM_DUST.stamps.warm[2]) }
+    },
     vertexShader: /* glsl */ `
       varying vec2 vAt;
       void main() {
@@ -287,17 +292,21 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
         gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uDim, uThick;
-      uniform vec3 uDust, uGrit;
+      uniform float uDim, uThick, uGrain;
+      uniform vec3 uDust, uGrit, uWarm;
       varying vec2 vAt;
       ${dustNoise}
       void main() {
         float rad = length( vAt );
-        float band = smoothstep( 0.5, 0.8, rad ) * ( 1.0 - smoothstep( 0.9, 1.0, rad ) );
-        float cloud = 0.6 * dustNoise( vAt * 7.0 + 11.0 ) + 0.4 * dustNoise( vAt * 2.6 + 3.0 );
-        float grain = 0.5 + 0.5 * smoothstep( 0.15, 0.85, cloud );
-        vec3 tone = mix( uGrit, 1.2 * uDust, smoothstep( 0.78, 0.92, rad ) * ( 0.6 + 0.4 * cloud ) );
-        gl_FragColor = vec4( tone * ( 0.22 + 0.78 * uDim ), uThick * band * grain );
+        vec2 dir = vAt / max( rad, 0.0001 );
+        float rag = 0.62 + 0.38 * dustNoise( dir * 2.7 + 5.0 );
+        float ray = dustNoise( dir * 5.0 + 3.0 );
+        float cloud = 0.6 * dustNoise( vAt * 5.0 + 11.0 ) + 0.4 * dustNoise( vAt * 2.0 + 3.0 );
+        float far = rad / rag;
+        float body = ( 1.0 - smoothstep( 0.7, 1.0, far ) ) * ( 0.6 + 0.4 * smoothstep( 0.2, 0.8, cloud ) );
+        float grit = uGrain * smoothstep( 0.62, 0.8, dustNoise( vAt * 38.0 + 1.0 ) ) * smoothstep( 0.35, 0.7, ray ) * smoothstep( 0.3, 0.6, rad ) * ( 1.0 - smoothstep( 0.85, 1.0, rad ) );
+        vec3 tone = mix( 0.9 * uDust, uWarm, smoothstep( 0.3, 0.9, far ) ) * ( 0.75 + 0.25 * smoothstep( 0.25, 0.75, cloud ) );
+        gl_FragColor = vec4( mix( tone, 0.7 * uGrit, grit ) * ( 0.72 + 0.28 * uDim ), uThick * clamp( body + grit, 0.0, 1.0 ) );
       }`,
     side: THREE.DoubleSide,
     transparent: true,
@@ -305,18 +314,62 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     toneMapped: false,
     fog: false
   })
-  const flatGeo = new THREE.RingGeometry(0.46, 1, 96, 1)
+  const flatGeo = new THREE.CircleGeometry(1, 96)
   const flat = new THREE.Mesh(flatGeo, flatStuff)
   flat.frustumCulled = false
   flat.visible = false
   rocks.add(flat)
   // Ash adrift (bars 17 and 18, while he lies): a few small flecks that rise slowly and are carried one way, each born small, grown and gone again.
   // Where each fleck is comes from the seconds drifted alone; nothing is kept from frame to frame.
-  const ashGeo = new THREE.IcosahedronGeometry(1, 0)
-  const ashStuff = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: ROOM_DUST.ash.thick, depthWrite: false, toneMapped: false, fog: false })
+  // Each fleck is a small card that faces the lens, soft at its rim and of no even shape (the sheet critic, 7:11 AM MT Dec 4: flat hexagons with hard
+  // edges read as holes in the picture). Its size is a share of the picture's height, far as near; it is paler the nearer it drifts to the lens, and
+  // some are lit orange by the fires. A fleck's card carries its size, its own shape and its thickness in the three scales of its place.
+  const ashGeo = new THREE.PlaneGeometry(2, 2)
+  const ashStuff = new THREE.ShaderMaterial({
+    uniforms: {
+      uDim: { value: 1 }, uThick: { value: ROOM_DUST.ash.thick }, uMid: { value: new THREE.Vector3() }, uDeep: { value: ROOM_DUST.ash.deep },
+      uFar: { value: new THREE.Vector3(ROOM_DUST.ash.colour[0], ROOM_DUST.ash.colour[1], ROOM_DUST.ash.colour[2]) },
+      uNear: { value: new THREE.Vector3(ROOM_DUST.ash.near[0], ROOM_DUST.ash.near[1], ROOM_DUST.ash.near[2]) },
+      uLit: { value: new THREE.Vector3(ROOM_DUST.ash.lit[0], ROOM_DUST.ash.lit[1], ROOM_DUST.ash.lit[2]) }
+    },
+    vertexShader: /* glsl */ `
+      uniform vec3 uMid;
+      uniform float uDeep;
+      varying vec2 vAt;
+      varying float vShape, vThick, vNear, vLit;
+      void main() {
+        vec4 c = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
+        float size = length( instanceMatrix[0].xyz );
+        vShape = length( instanceMatrix[1].xyz );
+        vThick = length( instanceMatrix[2].xyz );
+        vLit = instanceColor.r;
+        vNear = smoothstep( - uDeep, uDeep, c.z - ( modelViewMatrix * vec4( uMid, 1.0 ) ).z );
+        vAt = position.xy;
+        c.xy += position.xy * size * ( 0.8 + 0.5 * vNear ) * ( - c.z ) / projectionMatrix[1][1];
+        gl_Position = projectionMatrix * c;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uDim, uThick;
+      uniform vec3 uFar, uNear, uLit;
+      varying vec2 vAt;
+      varying float vShape, vThick, vNear, vLit;
+      void main() {
+        vec2 q = vAt * vec2( 1.0, 1.0 + 0.5 * fract( vShape * 7.31 ) );
+        float rad = length( q ), ang = atan( q.y, q.x );
+        float rim = 0.56 + 0.2 * sin( ang * 2.0 + vShape * 40.0 ) + 0.13 * sin( ang * 3.0 + vShape * 90.0 ) + 0.09 * sin( ang * 5.0 + vShape * 170.0 );
+        float body = 1.0 - smoothstep( 0.55 * rim, rim, rad );
+        vec3 tone = mix( mix( uFar, uNear, vNear ) * ( 0.5 + 0.5 * uDim ), uLit, step( 0.5, vLit ) );
+        gl_FragColor = vec4( tone, uThick * vThick * body );
+      }`,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false
+  })
   const ash = new THREE.InstancedMesh(ashGeo, ashStuff, ROOM_DUST.ash.count)
   ash.frustumCulled = false
   ash.visible = false
+  for (let i = 0; i < ROOM_DUST.ash.count; i++) ash.setColorAt(i, new THREE.Color((i * 0.3819660113) % 1 < ROOM_DUST.ash.fires ? 1 : 0, 0, 0))
   rocks.add(ash)
   const ashAt = new THREE.Matrix4()
   const frac = (v: number): number => v - Math.floor(v)
@@ -561,13 +614,15 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     if (flat.visible) {
       flatStuff.uniforms.uDim!.value = lamp.light
       flatStuff.uniforms.uThick!.value = dust!.ring!.thick
+      flatStuff.uniforms.uGrain!.value = dust!.ring!.grain ?? 0
       flat.position.set(dust!.ring!.x - 960, 540 - dust!.ring!.y, ROOM_DUST.stamps.lies)
-      flat.scale.set(dust!.ring!.r, dust!.ring!.r, 1)
+      flat.scale.set(dust!.ring!.flat!, dust!.ring!.flat!, 1)
     }
     ash.visible = !!dust?.ash
     if (ash.visible) {
-      const A = ROOM_DUST.ash, d = dust!.ash!, g = 0.22 + 0.78 * lamp.light
-      ashStuff.color.setRGB(A.colour[0] * g, A.colour[1] * g, A.colour[2] * g)
+      const A = ROOM_DUST.ash, d = dust!.ash!
+      ashStuff.uniforms.uDim!.value = lamp.light
+      ashStuff.uniforms.uMid!.value.set(d.x - 960, 540 - d.y, (A.high[0] + A.high[1]) / 2)
       for (let i = 0; i < A.count; i++) {
         const turn = d.t / A.life + frac(i * 0.6180339887), go = Math.floor(turn), p = turn - go, age = p * A.life
         const h = (k: number): number => frac(Math.sin((i + 1) * 12.9898 + (go + 1) * 78.233 + k * 37.719) * 43758.5453)
@@ -575,8 +630,8 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
         const x = d.x + Math.cos(ang) * far + A.drift[0] * age + A.sway * Math.sin(2 * Math.PI * (p + h(3)))
         const y = d.y + Math.sin(ang) * far + A.drift[1] * age
         const z = A.high[0] + (A.high[1] - A.high[0]) * h(4) + A.rise * age
-        const size = (A.size[0] + (A.size[1] - A.size[0]) * h(5)) * Math.sin(Math.PI * p)
-        ash.setMatrixAt(i, ashAt.makeScale(size, size, size).setPosition(x - 960, 540 - y, z))
+        const size = A.size[0] + (A.size[1] - A.size[0]) * h(5)
+        ash.setMatrixAt(i, ashAt.makeScale(size, 0.05 + 0.95 * h(6), Math.max(0.001, Math.sin(Math.PI * p))).setPosition(x - 960, 540 - y, z))
       }
       ash.instanceMatrix.needsUpdate = true
     }
@@ -713,19 +768,24 @@ export const ROOM_DUST = {
   // 21.1, the spear leg comes down on him: dust at the spear's point (the crater's middle), which the cue sheet has thinning at 22.1. It bursts out to
   // `reach` fast and then hangs; `wide` is how high it stands.
   puff: { at: { x: 275, y: 517 }, hit: '21.1', gone: '22.1', from: 24, reach: 190, wide: 120, thick: 0.9 },
-  // THE THREE STAMPS (the director's order 9, 6:30 AM MT Dec 4, by the lead's word: the foot is the loud thing, on each landing the ground answers): a
-  // dust ring from the foot, low and fast, gone in half a beat, so the three count as three. `hits`: the cue each foot lands on, the cue its ring is
-  // gone by, and where the foot lands on the page (MEASURED by the arena helper, 6:37 AM MT, from the machine's own aim on wiring's join 0811367c: if a foot moves, these move). It runs from `from` out to `reach`, most of the way in its first frames; `wide`: how high
-  // it stands; `deep`: how far apart its walls stand; `lies`: how high over the floor its flat band lies; `grit`: the dark of what trails behind its pale rim. `on`: false leaves the three out.
+  // THE THREE STAMPS (the director's order 9, 6:30 AM MT Dec 4, by the lead's word: the foot is the loud thing, on each landing the ground answers).
+  // First drawn as a ring (refused by the sheet critic 7:11 AM: a drawn ripple), now a PUFF as the critic asked 7:11 and 7:23 AM: on from the landing's
+  // own frame, grown from `from` to `reach` pixels over `grows` frames with grains thrown out on those frames only, then creeping `creep` pixels on and
+  // thinning to nothing by the next half beat. `hits`: the cue each foot lands on, the cue its puff is gone by, and where the foot lands on the page
+  // (MEASURED by the arena helper, 6:37 AM MT, from the machine's own aim on wiring's join 0811367c: if a foot moves, these move). `wide`: how high its
+  // low walls stand; `walls`: how far out the outermost wall stands as a share of the puff; `deep`: how far apart the walls stand as a share of that;
+  // `lies`: how high over the floor the flat puff lies; `grit`: the dark of the grains; `warm`: the brown of its rim. `on`: false leaves the three out.
   stamps: {
-    on: false, from: 40, reach: 300, wide: 30, thick: 1, deep: 15, lies: 10, grit: [0.2, 0.17, 0.15],
+    on: false, from: 110, reach: 300, grows: 3, creep: 40, wide: 50, thick: 1, deep: 0.22, walls: 0.62, lies: 10, grit: [0.2, 0.17, 0.15], warm: [0.3, 0.19, 0.1],
     hits: [{ at: '30.3', gone: '30.3+', x: 547, y: 571 }, { at: '30.3+', gone: '30.4', x: 534, y: 617 }, { at: '30.4', gone: '30.4+', x: 537, y: 648 }]
   },
   // ASH ADRIFT WHILE HE LIES (order 9, point 2: bars 17 to 18, nothing moves in the picture for three seconds): from `from` until `until`, the two cuts
   // of that lens, `count` flecks drift round `at` (where he lies, MEASURED by the arena helper from the hero cell on join 0811367c): born `reach` pixels
-  // from it and `high` over the floor, rising `rise` and carried `drift` pixels a second, swaying `sway`, each living `life` seconds, `size` pixels
-  // across at its largest; `colour`: dark, so it reads on the pale slab he lies on. `on`: false leaves it out.
-  ash: { on: false, from: '17.1', until: '18.3', at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 15, drift: [20, -7], sway: 7, life: 3.4, size: [1.3, 3], thick: 0.8, colour: [0.17, 0.16, 0.16] }
+  // from it and `high` over the floor, rising `rise` and carried `drift` pixels a second, swaying `sway`, each living `life` seconds, `size`: how wide
+  // a fleck is as a share of the picture's height, its soft rim included (its body reads 3 to 7 pixels of the draft's 540); `colour`: its grey far from the lens, `near`: its paler grey near (both darker than the pale slab he lies on, or they are lost on it)
+  //
+  // the lens, `deep`: over how many pixels of depth round him the one turns into the other; `lit`: the orange of the `fires` share that the fires light. `on`: false leaves it out.
+  ash: { on: false, from: '17.1', until: '18.3', at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 22, drift: [34, -10], sway: 10, life: 3.4, size: [0.012, 0.026], thick: 1, colour: [0.05, 0.05, 0.05], near: [0.16, 0.155, 0.15], lit: [0.95, 0.5, 0.16], fires: 0.3, deep: 220 }
 } as const
 export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
   { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
@@ -770,8 +830,9 @@ export function roomDustAt(n: number): RoomDust | undefined {
   if (t.on && !out.ring) for (const h of t.hits) {
     const a = exact(h.at), b = exact(h.gone)
     if (n < a || n >= b) continue
-    const u = (n - a) / (b - a), burst = 1 - (1 - u) ** 3
-    out.ring = { x: h.x, y: h.y, r: t.from + (t.reach - t.from) * burst, wide: t.wide, thick: t.thick * clamp((n - a) / 2) * (1 - u * u), deep: t.deep, flat: true }
+    const grown = clamp((n - a) / t.grows), after = clamp((n - a - t.grows) / Math.max(1, b - a - t.grows))
+    const far = t.from + (t.reach - t.from) * grown + t.creep * after
+    out.ring = { x: h.x, y: h.y, r: far * t.walls, wide: t.wide, thick: t.thick * (1 - after) * (1 - after), deep: far * t.walls * t.deep, flat: far, grain: n - a <= t.grows ? 1 : 0 }
   }
   for (const h of ROOM_HITS) {
     const a = exact(h.at), b = exact(h.gone)
