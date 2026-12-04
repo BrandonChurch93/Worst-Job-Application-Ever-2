@@ -330,7 +330,26 @@ describe('the legs rule: the arrow has legs in the power-up and in the finish on
     }
     walk(src)
     // Notes 010 and 011 put the figure with arms and legs into the fight from film frame 8717 on: the sky's lightning guard takes his outline in, so that no bolt falls on him.
-    expect(takers).toEqual(['arena/beyond.ts'])
+    expect(takers).toContain('arena/beyond.ts')
+    // The fight scene of change 002 (order 680: he has his arms and legs from the waking of bars 22 and 23 to the end of the fight). The files of the
+    // scene that take the figure in are named here one by one, not by their folder: a file that is not in this list fails the test, as before.
+    // Round one is not in it: src/cursor/fight/plain.ts and the cells of bars 5 to 16 stay the plain arrow (tests/b-finish-plain.test.ts guards them).
+    const fight = [
+      // His body in the scene, acting's: the figure made and posed, his palms and his middle.
+      'scenes/fight/kit/hero.ts',
+      // His acting from the waking on, acting's: the body's poses by bar and beat (the hush of bars 42 to 45, the finish of bars 46 to 55).
+      'cursor/fight/figure.ts',
+      'cursor/fight/hush.ts',
+      'cursor/fight/finish.ts',
+      // The two cells that ask the body where his middle is (bars 42 to 55).
+      'scenes/fight/s7-bars-042-045/hero.ts',
+      'scenes/fight/s8-bars-046-055/hero.ts',
+      // His moves of bars 17 to 41, the fight helper's: the keys, the moves and their drawing, in the body's own poses.
+      'scenes/fight/kit/fight-hero-keys.ts',
+      'scenes/fight/kit/fight-moves.ts',
+      'scenes/fight/kit/fight-hero-draw.ts'
+    ]
+    expect([...new Set(takers)].filter((file) => file !== 'arena/beyond.ts' && !fight.includes(file))).toEqual([])
   })
 })
 
