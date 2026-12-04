@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { BEYOND, makeBeyond, pulses, stormOf, type Beyond } from '../../../arena/beyond'
 import { ARENA, PAGE } from '../../../arena/layout'
-import { roomLight, setRoomStroke } from '../../../arena/roomlight'
+import { ROOM, roomDimNow, roomLight, roomLightNow, setRoomStroke } from '../../../arena/roomlight'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { HEALTH } from '../../../boss/plan'
 import type { BossView } from '../../../boss/view'
@@ -68,6 +68,16 @@ export function oldFrameAt(n: number): number {
     k++
   }
   return -1
+}
+
+// The room's stroke light as it stands. The old room keeps that figure to itself and gives no reader of it, so it is read back out of the room's own
+// factor, which holds it wherever the old film has dusk: at a frame the bolt borrows it always has. 0 where the old film has none, and the factor then
+// holds no stroke either.
+export function roomStrokeNow(): number {
+  const dusk = ROOM.dark * roomLightNow()
+  if (!(dusk > 0) || !(ROOM.strike > 0)) return 0
+  const square = (1 - (1 - roomDimNow()) / dusk) / ROOM.strike
+  return square > 1e-12 ? Math.min(1, Math.sqrt(square)) : 0
 }
 
 // How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor), reckoned as the room reckons it (kit/room.ts, roomLow), so that
@@ -178,7 +188,8 @@ export const parts: Record<string, PartMaker> = {
       else {
         const was = filmFrameNow()
         setFilmFrame(old)
-        try { sky?.pose(view, low) } finally { setFilmFrame(was); setRoomStroke(0) }
+        const lit = roomStrokeNow()
+        try { sky?.pose(view, low) } finally { setFilmFrame(was); setRoomStroke(lit) }
       }
       write(o, dark, flash, ring, low, stroke, x, y, storm, old >= 0)
     },

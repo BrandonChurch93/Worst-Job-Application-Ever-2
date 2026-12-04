@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { BEYOND, boltOf, pulses, stormOf } from '../src/arena/beyond'
-import { roomLight } from '../src/arena/roomlight'
-import { CUE, filmFrameNow } from '../src/boss/film/cues'
+import { roomLight, setRoomStroke } from '../src/arena/roomlight'
+import { CUE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 import { at, exact } from '../src/scenes/fight/clock'
-import { SKY, oldFrameAt, parts, skyAt, skyLow, skyShape, viewFor } from '../src/scenes/fight/kit/sky'
+import { SKY, oldFrameAt, parts, roomStrokeNow, skyAt, skyLow, skyShape, viewFor } from '../src/scenes/fight/kit/sky'
 
 describe('the sky of the fight scene: a plain function of the frame', () => {
   it('is day before the storm comes and the old film\'s dusk of round one once it has', () => {
@@ -89,10 +89,27 @@ describe('the bolt of the fight\'s sky: the old film\'s frame around the sky\'s 
   it('sets the old film\'s frame in the kit maker alone, inside one posing, and puts it back in a finally', () => {
     const src = readFileSync(path.resolve(__dirname, '../src/scenes/fight/kit/sky.ts'), 'utf8')
     expect(src.match(/setFilmFrame\(/g)?.length).toBe(2)
-    expect(src).toMatch(/const was = filmFrameNow\(\)\s+setFilmFrame\(old\)\s+try \{ sky\?\.pose\(view, low\) \} finally \{ setFilmFrame\(was\); setRoomStroke\(0\) \}/)
+    expect(src).toMatch(/const was = filmFrameNow\(\)\s+setFilmFrame\(old\)\s+const lit = roomStrokeNow\(\)\s+try \{ sky\?\.pose\(view, low\) \} finally \{ setFilmFrame\(was\); setRoomStroke\(lit\) \}/)
+    expect(src.match(/setRoomStroke\(/g)?.length).toBe(1)
     const root = path.resolve(__dirname, '../src/scenes/fight')
     for (const d of readdirSync(root)) if (/^s\d-/.test(d)) for (const f of readdirSync(path.join(root, d))) if (f === 'sky.ts' || f === 'words.ts') expect(readFileSync(path.join(root, d, f), 'utf8')).not.toContain('setFilmFrame')
     expect(readFileSync(path.join(root, 'kit/words.ts'), 'utf8')).not.toContain('setFilmFrame')
+  })
+  it('leaves the room\'s stroke light as it found it on a frame with a bolt, whatever it stood at', () => {
+    const made = parts['fight-sky']!
+    const o = made.make({} as never, {} as never)
+    const shape = skyShape({ n: at(marked[0]!.at), seq: 's3' } as never)
+    expect(shape.v?.[9]).toBe(pulses()[0])
+    for (let n = at('1.1'); n < at('56.1'); n++) { const f = oldFrameAt(n); if (f >= 0) expect(roomLight(f)).toBeGreaterThan(0.5) }
+    for (const stood of [0, 0.2, 0.55, 0.8, 1]) {
+      setRoomStroke(stood)
+      made.pose?.(o, shape, {} as never)
+      expect(filmFrameNow()).toBeNull()
+      setFilmFrame(pulses()[0]!)
+      try { if (stood === 0) expect(roomStrokeNow()).toBe(0); else expect(roomStrokeNow()).toBeCloseTo(stood, 9) } finally { setFilmFrame(null) }
+    }
+    setRoomStroke(0)
+    made.drop?.(o)
   })
   it('leaves the old film\'s frame as it found it, on a frame with a bolt and on a frame without', () => {
     expect(filmFrameNow()).toBeNull()
