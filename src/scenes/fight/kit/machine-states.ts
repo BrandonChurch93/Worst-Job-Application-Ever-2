@@ -18,14 +18,20 @@ export interface MachineStates {
   bores: readonly number[]
   sag: number
   roar: number
+  hover?: number
+  press?: number
+  chips?: boolean
 }
 
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
 
-export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7 } as const
+export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 34, lean: 0.5, at: -0.22, colour: [0.2, 0.22, 0.22], dark: 0.3 } } as const
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
 export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42 } as const
+export const HOVER = { lift: [0.55, 0.3, 0.12], word: 1.5 } as const
+export const PRESS = { deep: 7 } as const
+export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const WHITE = { colour: [3.4, 3, 2.4], reach: 26, deck: 0.5 } as const
 
 type Basic = THREE.MeshBasicMaterial
@@ -87,20 +93,36 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   if (wings.length !== 2) throw new Error('machine states: wings not found')
   const guard = body.children.find((c) => c.type === 'Group' && c.children.some((w) => (w as THREE.Mesh).material === kit.glass))
   if (!guard) throw new Error('machine states: guard not found')
+  const chips = object.getObjectByName('boss-look1-fx')?.children[1] as THREE.InstancedMesh | undefined
+  if (!chips || !chips.isInstancedMesh) throw new Error('machine states: the old chips not found')
   const legs = [0, 1, 2, 3].map((i) => ({ upper: figure.getObjectByName(`thigh.${i}`), lower: figure.getObjectByName(`shin.${i}`), foot: figure.getObjectByName(`foot.${i}`) }))
   if (legs.some((l) => !l.upper || !l.lower || !l.foot)) throw new Error('machine states: legs not found')
 
   const outer = pillOutline(BTN.w + 2 * LID.over, BTN.h + 2 * LID.over, BTN.r + LID.over, 8)
   const lid = new THREE.Group()
   const leaf = new THREE.Group()
-  const pane = new THREE.Mesh(plateAt(outer, 0, LID.thick, 3), kit.glass)
-  pane.renderOrder = 5
-  pane.userData.order = 5
+  const clear = new THREE.MeshBasicMaterial({ color: new THREE.Color(...LID.tint), transparent: true, opacity: LID.clear, depthWrite: false })
+  const pane = new THREE.Mesh(plateAt(outer, 0, LID.thick, 3), clear)
+  const streakMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+  const shine = new THREE.Mesh(new THREE.PlaneGeometry(LID.streak.wide, (BTN.h + 2 * LID.over - 2 * LID.rim) / Math.cos(LID.streak.lean) - LID.streak.wide), streakMat)
+  shine.position.set(LID.streak.at * BTN.w, 0, LID.thick + 0.4)
+  shine.rotation.z = LID.streak.lean
+  shine.renderOrder = 61
+  shine.userData.order = 61
+  shine.castShadow = false
+  pane.renderOrder = 60
+  pane.userData.order = 60
   pane.castShadow = false
   const frame = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * LID.over + 2, BTN.h + 2 * LID.over + 2, BTN.r + LID.over + 1, 8), pillOutline(BTN.w + 2 * (LID.over - LID.rim), BTN.h + 2 * (LID.over - LID.rim), BTN.r + LID.over - LID.rim, 8).reverse(), LID.thick + 2, 1), kit.glassEdge)
   frame.position.z = -1
   frame.castShadow = false
-  leaf.add(pane, frame)
+  const glintMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+  const glint = new THREE.Mesh(new THREE.PlaneGeometry(GLINT.wide, BTN.h + 2 * LID.over - 2 * LID.rim), glintMat)
+  glint.position.z = LID.thick + 0.6
+  glint.renderOrder = 61
+  glint.userData.order = 61
+  glint.castShadow = false
+  leaf.add(pane, frame, shine, glint)
   leaf.position.set(0, -LID.side * (BTN.h / 2 + LID.over), 0)
   lid.add(leaf)
   body.add(lid)
@@ -150,12 +172,23 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       const c = Math.max(0, s.core), base = Math.min(1, c / CALM.core)
       coreMat.color.setRGB(C.dim[0] * base + (C.white[0] - C.dim[0]) * c, C.dim[1] * base + (C.white[1] - C.dim[1]) * c, C.dim[2] * base + (C.white[2] - C.dim[2]) * c)
     }
+    if (s.chips !== true) chips.visible = false
     const t = s.burst
     const thrown = t >= 0
     const shown = figure.visible && body.visible && button.visible
     lid.visible = shown && live && (!thrown || t < BURST.gone)
     lid.position.set(button.position.x, button.position.y + LID.side * (BTN.h / 2 + LID.over), button.position.z + BTN.tall + LID.gap)
-    lid.rotation.set(-LID.side * LID.open * (1 - Math.min(1, Math.max(0, s.glass))), 0, 0)
+    const shut = Math.min(1, Math.max(0, s.glass))
+    lid.rotation.set(-LID.side * LID.open * (1 - shut), 0, 0)
+    const flash = thrown ? 0 : Math.sin(Math.PI * shut)
+    const lit = LID.streak.dark + (1 - LID.streak.dark) * Math.min(1, lampOf(LAMP.hull))
+    streakMat.color.setRGB(LID.streak.colour[0] * lit, LID.streak.colour[1] * lit, LID.streak.colour[2] * lit)
+    glint.visible = flash > 0.01
+    glint.position.x = (shut - 0.5) * (BTN.w + 2 * LID.over) * GLINT.reach
+    glintMat.color.setRGB(GLINT.colour[0] * flash, GLINT.colour[1] * flash, GLINT.colour[2] * flash)
+    const hover = Math.min(1, Math.max(0, s.hover ?? 0))
+    if (hover > 0) kit.button.emissive.setRGB(kit.button.emissive.r + HOVER.lift[0] * hover, kit.button.emissive.g + HOVER.lift[1] * hover, kit.button.emissive.b + HOVER.lift[2] * hover)
+    button.position.z -= PRESS.deep * Math.min(1, Math.max(0, s.press ?? 0))
     if (thrown) {
       const L = BURST.lid
       lid.position.x += L.fore * t

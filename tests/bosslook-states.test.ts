@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { at } from '../src/scenes/fight/clock'
-import { CALM, LAMP, machineStates } from '../src/scenes/fight/kit/machine-states'
+import { CALM, HOVER, LAMP, LID, PRESS, machineStates } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -76,6 +76,31 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     stand(m, a.stand, { ...a.states, sag: 20 })
     expect(body.position.z).toBeLessThan(before[0]!)
     expect([foot.position.x, foot.position.y, foot.position.z]).toEqual(before.slice(1))
+    m.look.dispose()
+  })
+  it('the button keeps its own colour under the shut glass, the cap gives under a press, and the old chips show only when asked', () => {
+    const m = make()
+    const a = falseWin(at('33.1'))
+    const button = m.look.object.getObjectByName('boss-button')!
+    const face = (button.children[0] as THREE.Mesh).material as THREE.MeshPhysicalMaterial
+    const read = (more: object): number[] => { stand(m, a.stand, { ...a.states, ...more }); return [face.color.r, face.color.g, face.color.b, face.emissive.r, face.emissive.g, face.emissive.b, button.position.z] }
+    const open = read({ glass: 0 })
+    expect(read({ glass: 1 })).toEqual(open)
+    const pressed = read({ glass: 0, hover: 1, press: 1 })
+    expect(pressed[6]).toBeCloseTo(open[6]! - PRESS.deep, 6)
+    expect(pressed[3]).toBeCloseTo(open[3]! + HOVER.lift[0], 6)
+    expect(read({ glass: 0 })).toEqual(open)
+    const panes: THREE.Mesh[] = []
+    button.parent!.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && (me.material as THREE.Material).transparent && (me.material as THREE.MeshBasicMaterial).opacity === LID.clear) panes.push(me) })
+    expect(panes.length).toBe(1)
+    expect(LID.clear).toBeLessThanOrEqual(0.05)
+    const chips = m.look.object.getObjectByName('boss-look1-fx')!.children[1]!
+    const e = entrance(at('6.4'))
+    stand(m, e.stand, e.states)
+    expect([e.states.chips, chips.visible]).toEqual([true, true])
+    stand(m, e.stand, { ...e.states, chips: false })
+    expect(chips.visible).toBe(false)
+    expect(entrance(at('7.1')).states.chips).toBe(false)
     m.look.dispose()
   })
 })
