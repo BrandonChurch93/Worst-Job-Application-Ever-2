@@ -10,7 +10,9 @@ export const TEARS = { on: true }
 interface Holder { look: { object: THREE.Object3D }; group: THREE.Object3D }
 // tall: the boss's cell hands this on the frames where the whole figure is drawn standing (the death's second trial): then the legs of STAND leave in place of those of BREAKS and the parts lie until 54.1.
 // sag: how far the standing figure has dropped on this frame (pixels over the floor, as the cell gives it to the states): a torn leg is free of the body and does not fold under it.
-interface Stood { x: number; y: number; heading: number; gone?: number; tall?: boolean; sag?: number }
+// stoodAt: where the figure stood and how far it had dropped on any frame of the scene (a drop under 0 is a lift). When it is handed in, a torn leg of the standing figure reads nothing more of the frame's pose: it keeps one fold, is set where the body stood on the beat of its break at the height its hip hung at there, and falls from that.
+interface Was { x: number; y: number; heading: number; sag: number }
+interface Stood { x: number; y: number; heading: number; gone?: number; tall?: boolean; sag?: number; stoodAt?: (n: number) => Was }
 
 // leg: which leg leaves whole (null: the seat round the cap, where a gun leaves). size: how large the break is against the last one. reach: how far out it goes, set to the eye on that break. turn: degrees its way is turned about the upright from straight out, under a quarter turn, so it stays in that eye and never goes across the cap. kick: its speed upward as it leaves. fall: how hard it is pulled down again, so it is back on the floor inside its eye. about: the line it turns about as it flies, set along that eye's sight so the leg keeps its bent shape to the eye (null: a line of its own).
 // lay: a leg falls over flat, turned so many degrees by the time it lands about the line on the floor from its hip to its foot (its spin and `about` are then not used).
@@ -144,6 +146,30 @@ function unsag(leg: THREE.Object3D[], i: number, sag: number): void {
   low.position.set(...ik.knee)
   low.rotation.set(0, -ik.down, ik.yaw2)
 }
+// The one fold a torn leg of the standing figure keeps. hipZ: how high each hip stands in the fight, in the look's own units, MEASURED standing in bars 52 and 53. foot: where each foot stood on its break, in the look's plane as HIPS, MEASURED on the breaks of STAND (leg 1 is never torn). reach: a foot hangs under a lifted hip once the leg passes this share of its length, as the states pose a lifted leg.
+export const LAIN = { hipZ: [255, 255, 307, 307], foot: [[415, 448], [522, -356], [-456, 536], [-563, -536]], reach: 0.8 } as const
+export const stoodLeg = (i: number, long: number, rise: number, heading: number): { hip: [number, number, number]; knee: [number, number, number]; foot: [number, number, number]; up: [number, number, number]; low: [number, number, number]; turn: number } => {
+  const h = HIPS[i]!, f = LAIN.foot[i]!, c = Math.cos(heading), sn = Math.sin(heading)
+  const hip: [number, number, number] = [h[0] * c - h[1] * sn, h[0] * sn + h[1] * c, LAIN.hipZ[i]! + rise / K]
+  const fx = f[0] * c - f[1] * sn, fy = f[0] * sn + f[1] * c, wide = Math.hypot(fx - hip[0], fy - hip[1]), reach = (LEG.a + LEG.b) * long * LAIN.reach
+  const foot: [number, number, number] = [fx, fy, Math.max(0, hip[2] - Math.sqrt(Math.max(0, reach * reach - wide * wide)))]
+  const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * long, LEG.b * long)
+  return { hip, knee: ik.knee, foot, up: [0, -ik.up, ik.yaw], low: [0, -ik.down, ik.yaw2], turn: Math.atan2(foot[1] - hip[1], foot[0] - hip[0]) }
+}
+const W = new THREE.Matrix4(), L = new THREE.Matrix4(), E = new THREE.Euler()
+function stand(leg: THREE.Object3D[], i: number, was: Was): void {
+  const p = stoodLeg(i, leg[1]!.scale.x, Math.max(0, -was.sag), was.heading)
+  W.makeScale(K, K, K).setPosition(was.x - 960, 540 - was.y, 0)
+  const set = (o: THREE.Object3D, to: readonly number[], r: readonly number[]): void => {
+    if (!o.parent) return
+    L.compose(P.set(to[0]!, to[1]!, to[2]!), Q.setFromEuler(E.set(r[0]!, r[1]!, r[2]!)), o.scale)
+    o.parent.updateWorldMatrix(true, false)
+    M.copy(o.parent.matrixWorld).invert().multiply(W).multiply(L).decompose(o.position, o.quaternion, S)
+  }
+  set(leg[0]!, p.hip, p.up)
+  set(leg[1]!, p.knee, p.low)
+  set(leg[2]!, p.foot, [0, 0, p.turn])
+}
 // A piece the boss's kit has already shed from a leg and laid in the room (it is still the leg's child, but lies more than `far` from it) stays where the kit laid it when the leg is torn.
 const HELD = { far: 200 } as const
 interface Laid { o: THREE.Object3D; at: THREE.Matrix4 }
@@ -193,8 +219,10 @@ export const tear = (n: number, m: Holder, s: Stood): void => {
     if (leg.length !== (b.leg === null ? 1 : 3)) return
     if (b.leg === null && wounds[k]) leg[0]!.getWorldPosition(wounds[k]!)
     const laid = s.tall === true ? laidOn(leg) : []
-    if (s.tall === true && b.leg !== null && s.sag) unsag(leg, b.leg, s.sag)
-    ways[k] = outFrom(cap, leg[0]!.getWorldPosition(P), b.turn)
+    const was = s.tall === true && b.leg !== null && s.stoodAt ? s.stoodAt(at(b.on)) : null
+    if (was) stand(leg, b.leg!, was)
+    else if (s.tall === true && b.leg !== null && (s.sag ?? 0) > 0) unsag(leg, b.leg, s.sag!)
+    ways[k] = outFrom(was ? C.set(was.x - 960, 540 - was.y, 0) : cap, leg[0]!.getWorldPosition(P), b.turn)
     fly(leg, b, k, (n - at(b.on)) / fps, b.size, late, ways[k]!, laid)
     relay(laid)
     if (leg[0]!.visible) ends[k] = leg[0]!
