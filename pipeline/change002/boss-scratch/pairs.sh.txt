@@ -1,0 +1,10 @@
+#!/bin/sh
+cd /tmp/wtBossJoin
+rm -rf /tmp/bs/pairs; mkdir -p /tmp/bs/pairs
+for b in 10.4 16.1 21.1 25.3 27.3 30.3 30.4 36.2 36.3 39.2 39.3 39.4 40.3 41.4; do
+  mkdir -p /tmp/bs/pairs/$b
+  node tools/scene-frames.mjs --scene fight --list > /dev/null 2>&1
+  f=$(node -e "import('/tmp/bs/at.mjs').then(m=>console.log(m.at('$b')))" 2>/dev/null)
+  node tools/scene-frames.mjs --scene fight --from $b --to $b --step 1 --out /tmp/bs/pairs/$b >> /tmp/bs/pairs.log 2>&1
+done
+echo DONE >> /tmp/bs/pairs.log

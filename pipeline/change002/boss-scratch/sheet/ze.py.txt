@@ -1,0 +1,30 @@
+import sys
+from PIL import Image, ImageDraw, ImageFont
+src = sys.argv[1]; out = sys.argv[2]
+F = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 16)
+FB = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 16)
+W = 1500; LAB = 20
+r1 = ['12380', '12466', '12494', '12522', '12546']
+r2 = ['12548', '12554', '12558', '12560', '12562', '12564', '12566', '12568', '12580', '12604']
+BOX = (150, 150, 750, 510)
+CAP = (330, 300, 630, 460)
+H = 64 + (LAB + 169) + 2 * (LAB + 180) + (LAB + 80) + 2
+im = Image.new('RGB', (W, H), (18, 18, 20)); d = ImageDraw.Draw(im)
+d.text((6, 3), 'THE DEATH, TRIAL 2, switch TALL on. Draft tier, frames 960 by 540, film frame over each cell. Death row: profile, pillar 7 KEPT.', font=FB, fill=(255, 255, 255))
+d.text((6, 23), 'Row 1 (52.1 to 53.3, standing, parts leave on their hits): whole frames at 0.3125. Rows 2, 3 (drop from 12548, strike 12562): cut x 150 to 750,', font=F, fill=(210, 210, 210))
+d.text((6, 43), 'y 150 to 510 at 0.5; the dark upright bar is pillar 7 and it covers the word. Row 4: the cap with pillar 7 left out (proof only), cut x 330 to 630, y 300 to 460 at 0.5.', font=F, fill=(210, 210, 210))
+y = 64
+for i, f in enumerate(r1):
+    d.text((i * 300 + 4, y + 1), f, font=F, fill=(255, 255, 255))
+    im.paste(Image.open(f'{src}/f0{f}.png').convert('RGB').resize((300, 169), Image.LANCZOS), (i * 300, y + LAB))
+y += LAB + 169
+for k in range(2):
+    for i, f in enumerate(r2[k * 5:k * 5 + 5]):
+        d.text((i * 300 + 4, y + 1), f, font=F, fill=(255, 255, 255))
+        im.paste(Image.open(f'{src}/f0{f}.png').convert('RGB').crop(BOX).resize((300, 180), Image.LANCZOS), (i * 300, y + LAB))
+    y += LAB + 180
+for i, f in enumerate(r2):
+    d.text((i * 150 + 4, y + 1), f, font=F, fill=(255, 255, 255))
+    im.paste(Image.open(f'/tmp/bs/j91/f0{f}.png').convert('RGB').crop(CAP).resize((150, 80), Image.LANCZOS), (i * 150, y + LAB))
+im.save(out, optimize=True)
+print(im.size, im.size[0] * im.size[1])

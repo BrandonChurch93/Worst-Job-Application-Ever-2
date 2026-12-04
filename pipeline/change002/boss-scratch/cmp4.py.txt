@@ -1,0 +1,8 @@
+import json,sys
+a=json.load(open(f'/tmp/bs/zz4-{sys.argv[1]}.json')); b=json.load(open(f'/tmp/bs/zz4-{sys.argv[2]}.json'))
+da=json.load(open(f'/tmp/bs/zz4-{sys.argv[1]}-darks.json')); db=json.load(open(f'/tmp/bs/zz4-{sys.argv[2]}-darks.json'))
+print(type(a).__name__, len(a), type(da).__name__, len(da))
+def items(x): return x.items() if isinstance(x,dict) else enumerate(x)
+d=[k for k,v in items(a) if (b[k] if isinstance(b,dict) else b[k])!=v]
+d2=[k for k,v in items(da) if (db[k] if isinstance(db,dict) else db[k])!=v]
+print('hash differ',len(d), d[:3], d[-3:]); print('darks differ',len(d2), d2[:3], d2[-3:])

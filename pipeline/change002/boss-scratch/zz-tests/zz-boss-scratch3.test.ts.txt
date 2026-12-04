@@ -1,0 +1,37 @@
+import './setup'
+import { it } from 'vitest'
+import * as THREE from 'three'
+import { makeBoss } from '../src/boss/look1/index'
+import { machineStates } from '../src/scenes/fight/kit/machine-states'
+import * as off from '../src/scenes/fight/s8-bars-046-055/machine'
+import * as on from '../src/scenes/fight/s8-bars-046-055/zz-on'
+it('zz', () => {
+  const mk = () => { const look = makeBoss(), group = new THREE.Group(), room = new THREE.Group(); room.add(group); group.add(look.object); return { m: { look, states: machineStates(look.object), group }, room, look, group } }
+  const A = mk(), B = mk()
+  const read = (k: ReturnType<typeof mk>, s: typeof off, n: number) => {
+    k.group.position.set(0, 0, 0); k.group.rotation.set(0, 0, 0)
+    s.pose(n, k.m as never)
+    k.room.updateMatrixWorld(true)
+    const all: { o: THREE.Object3D; e: number[]; v: boolean }[] = []
+    k.look.object.traverse((o) => all.push({ o, e: [...o.matrixWorld.elements], v: o.visible }))
+    const cap = k.look.object.getObjectByName('boss-button')!, body = cap.parent!, shade = k.look.object.getObjectByName('boss-look1-shade')!
+    const w = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)
+    return { all, cap: w(cap), body: w(body), shade: w(shade) }
+  }
+  const f0 = 12400 - 7004
+  let firstDiff = -1, lastDiff = -1, capMax = 0, capMaxAt = 0
+  for (let n = 4686; n <= 5828; n++) {
+    const a = read(A, off, n), b = read(B, on, n)
+    let d = 0
+    a.all.forEach((x, i) => { const y = b.all[i]!; if (x.v !== y.v) d = Math.max(d, 999); for (let j = 0; j < 16; j++) d = Math.max(d, Math.abs(x.e[j]! - y.e[j]!)) })
+    if (d > 0) { if (firstDiff < 0) firstDiff = n; lastDiff = n }
+    if (f0 === 12400 - 7004 + 0 && n === f0 || n === 12700 - 7004) a.all.forEach((x, i) => { const y = b.all[i]!; let q = 0; for (let j = 0; j < 16; j++) q = Math.max(q, Math.abs(x.e[j]! - y.e[j]!)); if (q > 0) { const path: string[] = []; for (let p: THREE.Object3D | null = x.o; p && p !== A.look.object; p = p.parent) path.unshift(`${p.name || p.type}#${p.parent ? p.parent.children.indexOf(p) : 0}`); const js: string[] = []; for (let j = 0; j < 16; j++) if (x.e[j] !== y.e[j]) js.push(`${j}:${x.e[j]!.toFixed(3)}>${y.e[j]!.toFixed(3)}`); const me = x.o as THREE.Mesh; console.log(`TAG ${n + 7004} differs ${q.toFixed(3)} ${path.join('/')} vis=${x.v} geo=${me.geometry?.type} kids=${x.o.parent?.children.length} ${js.join(' ')}`) } })
+    if (n >= 5600) { const c = a.cap.distanceTo(b.cap); if (c > capMax) { capMax = c; capMaxAt = n } }
+    const f = n + 7004
+    if ((f >= 12317 && f <= 12324) || (f >= 12545 && f <= 12580 && f % 6 === 1) || [12603, 12604, 12605, 12610, 12620, 12640, 12660, 12661, 12662].includes(f)) {
+      const sa = off.stand(n), sb = on.stand(n)
+      console.log(`TAG ${f} diff=${d.toFixed(2)} stand moved ${(sb.x - sa.x).toFixed(1)},${(sb.y - sa.y).toFixed(1)} body z ${a.body.z.toFixed(1)}>${b.body.z.toFixed(1)} cap z ${a.cap.z.toFixed(1)}>${b.cap.z.toFixed(1)} cap xy moved ${(b.cap.x - a.cap.x).toFixed(1)},${(b.cap.y - a.cap.y).toFixed(1)} shade z ${a.shade.z.toFixed(2)}>${b.shade.z.toFixed(2)}`)
+    }
+  }
+  console.log(`TAG first frame that differs ${firstDiff + 7004}, last ${lastDiff + 7004}; cap from 54.1 moved at most ${capMax.toFixed(4)} (at ${capMaxAt + 7004})`)
+})

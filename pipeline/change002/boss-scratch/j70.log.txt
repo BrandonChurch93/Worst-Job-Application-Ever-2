@@ -1,0 +1,28 @@
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/pages/marketing/index.ts, src/pages/step1/index.ts, src/scenes/fight/kit/words.ts, ..., dynamic import will not move module into another chunk.
+
+scene-frames: "fight" lies on frames 7004 to 12832 of the film, 5829 of its own (0 to 5828)
+scene-frames:   s0 OMEN: -457 to -1
+scene-frames:   s1 ENTRANCE: 0 to 456
+scene-frames:   s2 ROUND ONE: 457 to 1371
+scene-frames:   s3 WALK UP AND WAKING: 1372 to 2285
+scene-frames:   s4 ROUND TWO: 2286 to 3199
+scene-frames:   s5 FALSE WIN: 3200 to 3428
+scene-frames:   s6 FRENZY: 3429 to 4228
+scene-frames:   s7 HUSH: 4229 to 4685
+scene-frames:   s8 FINISH: 4686 to 5828
+scene-frames: drew 12547 (the scene's 5543)
+scene-frames: drew 12556 (the scene's 5552)
+scene-frames: drew 12562 (the scene's 5558)
+scene-frames: drew 12570 (the scene's 5566)
+scene-frames: drew 12590 (the scene's 5586)
+scene-frames: drew 12604 (the scene's 5600)
+scene-frames: drew 12605 (the scene's 5601)
+scene-frames: drew 12625 (the scene's 5621)
+scene-frames: drew 10196 (the scene's 3192)
+scene-frames: drew 10197 (the scene's 3193)
+scene-frames: drew 10198 (the scene's 3194)
+scene-frames: drew 10199 (the scene's 3195)
+scene-frames: drew 12318 (the scene's 5314)
+scene-frames: drew 12319 (the scene's 5315)
+scene-frames: drew 12320 (the scene's 5316)
+scene-frames: drew 12322 (the scene's 5318)

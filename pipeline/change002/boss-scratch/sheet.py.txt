@@ -1,0 +1,12 @@
+import sys, glob
+from PIL import Image, ImageDraw, ImageFont
+src, out, cols, w = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+fs = sorted(glob.glob(src + '/f*.png')) if not src.endswith('.txt') else [l.strip() for l in open(src) if l.strip()]
+h = round(w * 9 / 16); rows = -(-len(fs) // cols)
+sheet = Image.new('RGB', (w * cols, (h + 20) * rows), (20, 20, 20)); d = ImageDraw.Draw(sheet)
+font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 16)
+for i, f in enumerate(fs):
+    t = Image.open(f).convert('RGB').resize((w, h), Image.LANCZOS)
+    sheet.paste(t, ((i % cols) * w, (i // cols) * (h + 20) + 20))
+    d.text(((i % cols) * w + 4, (i // cols) * (h + 20) + 1), 'film ' + f.split('/f')[-1][:6].lstrip('0'), fill=(255, 255, 255), font=font)
+sheet.save(out); print(sheet.size, sheet.size[0] * sheet.size[1])

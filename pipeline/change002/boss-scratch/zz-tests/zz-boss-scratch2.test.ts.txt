@@ -1,0 +1,36 @@
+import './setup'
+import { it } from 'vitest'
+import * as THREE from 'three'
+import { makeBoss } from '../src/boss/look1/index'
+import { machineStates } from '../src/scenes/fight/kit/machine-states'
+import * as s4 from '../src/scenes/fight/s4-bars-025-032/zz-on'
+import { lens } from '../src/scenes/fight/s4-bars-025-032/lens'
+import { atOf } from '../src/scenes/fight/contract'
+import { project } from '../src/stage/camera'
+const STAYS: number[] = JSON.parse(process.env.STAYS!)
+it('zz', () => {
+  const look = makeBoss(), group = new THREE.Group(), room = new THREE.Group()
+  room.add(group); group.add(look.object)
+  const m = { look, states: machineStates(look.object), group }
+  for (let n = 3186; n <= 3196; n++) {
+    group.position.set(0, 0, 0); group.rotation.set(0, 0, 0)
+    s4.pose(n, m as never)
+    room.updateMatrixWorld(true)
+    const body = look.object.getObjectByName('boss-button')!.parent!
+    const c = body.children.find((k) => k.type === 'Group' && k.children.length === 1 && k.children[0]!.type === 'Group' && k.children[0]!.rotation.order === 'ZYX')!
+    const rest = c.children[0]!.children.filter((_, i) => !STAYS.includes(i))
+    const b = new THREE.Box3()
+    let vis = 0
+    for (const r of rest) r.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh) return; let v = true; for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) v = false; if (!v) return; vis++; me.geometry.computeBoundingBox(); b.union(me.geometry.boundingBox!.clone().applyMatrix4(me.matrixWorld)) })
+    if (!vis) { console.log(`TAG ${n + 7004} none`); continue }
+    const mid = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3())
+    const cs = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => project(lens(atOf(n))!, [i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z]))
+    console.log(`TAG ${n + 7004} picbox x ${Math.min(...cs.map((q) => q.x)).toFixed(0)}..${Math.max(...cs.map((q) => q.x)).toFixed(0)} y ${Math.min(...cs.map((q) => q.y)).toFixed(0)}..${Math.max(...cs.map((q) => q.y)).toFixed(0)}`)
+    const pose = lens(atOf(n))!
+    const fl = s4.fire(n).filter((f) => f.kind === 'bar' && f.wide <= 5 && f.colour[1] === 2.8).map((f) => { const q = f as { from: { x: number; y: number; z: number }; to: { x: number; y: number; z: number }; wide: number }; const u = project(pose, [q.from.x - 960, 540 - q.from.y, q.from.z]), v = project(pose, [q.to.x - 960, 540 - q.to.y, q.to.z]); return `${q.wide}:(${u.x.toFixed(0)},${u.y.toFixed(0)})>(${v.x.toFixed(0)},${v.y.toFixed(0)})` })
+    console.log(`TAG ${n + 7004} streak ${fl.join(' ')}`)
+    const p = project(pose, [mid.x, mid.y, mid.z])
+    const ex = project(pose, [mid.x + 100, mid.y, mid.z]), ey = project(pose, [mid.x, mid.y + 100, mid.z]), ez = project(pose, [mid.x, mid.y, mid.z + 100])
+    console.log(`TAG ${n + 7004} vis=${vis} room=${mid.toArray().map((v) => v.toFixed(0))} size=${size.toArray().map((v) => v.toFixed(0))} pic=${p.x.toFixed(0)},${p.y.toFixed(0)} px/u=${p.pxPerUnit.toFixed(2)} +100x=>${(ex.x - p.x).toFixed(0)},${(ex.y - p.y).toFixed(0)} +100y=>${(ey.x - p.x).toFixed(0)},${(ey.y - p.y).toFixed(0)} +100z=>${(ez.x - p.x).toFixed(0)},${(ez.y - p.y).toFixed(0)}`)
+  }
+})

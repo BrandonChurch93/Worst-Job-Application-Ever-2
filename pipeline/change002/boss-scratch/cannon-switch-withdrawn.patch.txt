@@ -1,0 +1,31 @@
+diff --git a/src/scenes/fight/kit/machine-acts.ts b/src/scenes/fight/kit/machine-acts.ts
+index 4e60e6db..4b5532f8 100644
+--- a/src/scenes/fight/kit/machine-acts.ts
++++ b/src/scenes/fight/kit/machine-acts.ts
+@@ -8,7 +8,7 @@ import type { Emitter, PartMaker, RealContext } from '../../../real/types'
+ import type { DrawList, Shape } from '../../../stage/types'
+ import { GRID, at, beatAt, ramp, trackSecondsAt } from '../clock'
+ import { spanAt, type At, type Draw, type Spot, type Where } from '../contract'
+-import { BORROWED, machineDraw, viewOf, type Machine } from './machine-stand'
++import { BORROWED, CANNON, CANNON_UP_AT_REST, machineDraw, viewOf, type Machine } from './machine-stand'
+ import { CALM, type MachineStates } from './machine-states'
+ 
+ // The machine's acts by name over a place (the boss helper's file). An act borrows the old body's move by a frame of the old film, read from the old
+@@ -165,6 +165,8 @@ export const LANDS = {
+ export const REACH = { commit: 6, turn: (70 * Math.PI) / 180, lean: 150, back: 120 } as const
+ // A blow: its kind, the beat its hit falls on, the beat it rises on where it is held up first, the beat it stays down to where it stays down.
+ export type Blow = readonly [kind: keyof typeof LANDS, hit: string, from?: string, until?: string]
++const cannonAt = (n: number, own: number): number => (CANNON_UP_AT_REST.on && n <= at('32.4') ? CANNON.back + (CANNON.down - CANNON.back) * own : own)
++
+ export interface Aim { dx: number; dy: number; turn: number; on: number; blow: Blow | null; lands: { x: number; y: number } | null; him: { x: number; y: number } | null; miss: number | null }
+ // The lean of the frame: the body turns and leans from its stand of the table so that the blow lands where he was six frames before the hit.
+ // A blow he has left by then lands where he stood; a blow that takes him lands on him. Null places (no hero cell yet): no lean.
+@@ -231,7 +233,7 @@ export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => vo
+     m.group.position.set(s.x - 960 - (rc * wx - rk * wy), 540 - s.y - (rk * wx + rc * wy), 0)
+   }
+   const place = pin ?? s
+-  const view = viewOf({ x: place.x, y: place.y, heading: place.heading, form: 1, turret: s.turret ?? 0, rise: 1, stage: s.stage ?? 0, him, time: secondsOf(n) })
++  const view = viewOf({ x: place.x, y: place.y, heading: place.heading, form: 1, turret: cannonAt(n, s.turret ?? 0), rise: 1, stage: s.stage ?? 0, him, time: secondsOf(n) })
+   view.boss.walked = s.walked ?? 0
+   view.boss.vx = s.vx ?? 0
+   view.boss.vy = s.vy ?? 0

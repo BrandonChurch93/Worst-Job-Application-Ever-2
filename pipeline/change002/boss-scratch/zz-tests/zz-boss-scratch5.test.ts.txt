@@ -1,0 +1,28 @@
+import './setup'
+import { it } from 'vitest'
+import * as THREE from 'three'
+import { makeBoss } from '../src/boss/look1/index'
+import { lookKit } from '../src/boss/look1/kit'
+import { machineStates } from '../src/scenes/fight/kit/machine-states'
+import * as s8 from '../src/scenes/fight/s8-bars-046-055/machine'
+it('zz', () => {
+  const look = makeBoss(), group = new THREE.Group(), room = new THREE.Group()
+  room.add(group); group.add(look.object)
+  const m = { look, states: machineStates(look.object), group }
+  const kit = lookKit(), body = look.object.getObjectByName('boss-button')!.parent!
+  const own = (o: THREE.Object3D | undefined): unknown => (o as THREE.Mesh | undefined)?.userData.whole ?? (o as THREE.Mesh | undefined)?.material
+  const cut = (g: THREE.Object3D): THREE.Object3D[] => g.children.filter((c) => (c as THREE.Mesh).isMesh && !c.userData.twin)
+  const hulls = body.children.filter((g) => { const c = cut(g); return c.length === 6 && own(c[0]) === kit.hull && own(c[1]) === kit.dark })
+  const pieces = body.children.filter((g) => { const c = cut(g); return c.length === 3 && own(c[0]) === kit.hull && own(c[1]) === kit.under })
+  console.log(`TAG found hulls ${hulls.length} pieces ${pieces.length} hull children ${hulls[0]?.children.length}`)
+  const hull = hulls[0]!, cap = look.object.getObjectByName('boss-button')!, v = new THREE.Vector3()
+  for (let n = 4686; n <= 5828; n++) {
+    group.position.set(0, 0, 0); group.rotation.set(0, 0, 0)
+    s8.pose(n, m as never)
+    room.updateMatrixWorld(true)
+    if ([5440, 5456, 5458, 5470, 5500, 5543, 5550, 5556, 5557, 5558, 5560, 5562, 5564, 5570, 5599, 5600, 5601, 5620, 5660, 5828].includes(n)) {
+      const d = cut(hull).filter((c) => (c as THREE.Mesh).material === kit.inBeam).length
+      console.log(`TAG ${n} film ${n + 7004} hull ${hull.visible ? 'SHOWN' : 'hidden'} dark ${d}/6 hullz ${hull.getWorldPosition(v).z.toFixed(1)} capz ${cap.getWorldPosition(v).z.toFixed(1)} pieces shown ${pieces.map((g) => (g.visible ? '1' : '0')).join('')}`)
+    }
+  }
+})

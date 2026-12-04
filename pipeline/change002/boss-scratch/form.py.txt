@@ -1,0 +1,11 @@
+import sys
+p='/tmp/wtBossJoin4/src/scenes/fight/s8-bars-046-055/lens.ts'
+rows={
+'1':"  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.3', until: '54.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1766, 481], az: -84, el: 20, lift: 186, tall: 450, fov: 6, open: 0 } },",
+'2':"  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6'], out: ['pillar.3', 'pillar.7'], from: '53.3', until: '54.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1766, 481], az: -84, el: 20, lift: 186, tall: 450, fov: 6, open: 0 } },",
+'3':"  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.3', until: '54.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1790, 483], az: -90, el: 7.6, lift: 191, tall: 479, fov: 105, open: 0 } },",
+'3b':"  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.3', until: '54.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1790, 483], az: -90, el: 19, lift: 152, tall: 323, fov: 80, open: 0 } },",
+}
+L=open(p).read().split('\n')
+i=[k for k,l in enumerate(L) if "id: 'FI-08'" in l and "from: '53.3'" in l]; assert len(i)==1
+L[i[0]]=rows[sys.argv[1]]; open(p,'w').write('\n'.join(L)); print('form',sys.argv[1],'line',i[0]+1)

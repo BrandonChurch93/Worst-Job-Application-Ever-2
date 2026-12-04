@@ -1,0 +1,16 @@
+from PIL import Image, ImageDraw, ImageFont
+F = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 16)
+FB = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 16)
+forms = [('j90', 'profile, pillar 7 kept'), ('j91', 'profile, pillar 7 left out, proof only'), ('j92', 'lens inside pillar 7'), ('j93', 'lens inside pillar 7, narrower')]
+W = 1500; TW, TH = 375, 211; LAB = 20
+H = 44 + 2 * (LAB + TH) + 2
+im = Image.new('RGB', (W, H), (18, 18, 20)); d = ImageDraw.Draw(im)
+d.text((6, 3), 'THE DEATH ROW (53.3 to 54.2) IN FOUR FORMS, trial 2 on. Draft tier, whole frames 960 by 540 at 0.39.', font=FB, fill=(255, 255, 255))
+d.text((6, 23), 'Upper row: film 12556 (standing, lit, dropping). Lower row: film 12566 (down, going dark). Same machine, same frames; only the lens row differs.', font=F, fill=(210, 210, 210))
+for r, f in enumerate(['12556', '12566']):
+    y = 44 + r * (LAB + TH)
+    for c, (dname, title) in enumerate(forms):
+        d.text((c * TW + 4, y + 1), f'{f}  {title}', font=F, fill=(255, 255, 255))
+        im.paste(Image.open(f'/tmp/bs/{dname}/f0{f}.png').convert('RGB').resize((TW, TH), Image.LANCZOS), (c * TW, y + LAB))
+im.save('/tmp/bs/sheet/zf-try.png', optimize=True)
+print(im.size, im.size[0] * im.size[1])

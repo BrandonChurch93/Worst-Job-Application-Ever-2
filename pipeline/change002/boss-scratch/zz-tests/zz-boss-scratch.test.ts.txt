@@ -1,0 +1,31 @@
+import './setup'
+import { it } from 'vitest'
+import * as THREE from 'three'
+import { createHash } from 'node:crypto'
+import { writeFileSync } from 'node:fs'
+import { makeBoss } from '../src/boss/look1/index'
+import { machineStates } from '../src/scenes/fight/kit/machine-states'
+import * as s3 from '../src/scenes/fight/s3-bars-017-024/machine'
+import * as s4 from '../src/scenes/fight/s4-bars-025-032/machine'
+import * as s8 from '../src/scenes/fight/s8-bars-046-055/machine'
+it('zz', () => {
+  const look = makeBoss(), group = new THREE.Group(), room = new THREE.Group()
+  room.add(group); group.add(look.object)
+  const m = { look, states: machineStates(look.object), group }
+  const out: Record<string, string> = {}
+  const run = (name: string, s: { pose: (n: number, m: never) => void; draw?: unknown }, a: number, b: number, step: number): void => {
+    for (let n = a; n <= b; n += step) {
+      group.position.set(0, 0, 0); group.rotation.set(0, 0, 0)
+      s.pose(n, m as never)
+      room.updateMatrixWorld(true)
+      const h = createHash('md5')
+      look.object.traverse((o) => { h.update(new Float64Array(o.matrixWorld.elements)); h.update(o.visible ? '1' : '0'); const sp = o as THREE.Sprite; if (sp.isSprite) h.update(String(sp.material.opacity)) })
+      out[`${name}.${n}`] = h.digest('hex')
+    }
+  }
+  run('s3', s3, 1372, 2285, 7)
+  run('s4', s4, 2286, 3199, 1)
+  run('s8', s8, 4686, 5828, 1)
+  writeFileSync(`/tmp/bs/zz-${process.env.PHASE}.json`, JSON.stringify(out))
+  console.log(`TAG done ${Object.keys(out).length}`)
+})

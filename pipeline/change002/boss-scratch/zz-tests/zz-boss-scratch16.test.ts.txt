@@ -1,0 +1,23 @@
+import './setup'
+import { it } from 'vitest'
+import * as THREE from 'three'
+import { makeBoss } from '../src/boss/look1/index'
+import { machineStates } from '../src/scenes/fight/kit/machine-states'
+import * as s8 from '../src/scenes/fight/s8-bars-046-055/machine'
+it('zz', () => {
+  const look = makeBoss(), group = new THREE.Group(), room = new THREE.Group()
+  room.add(group); group.add(look.object)
+  const m = { look, states: machineStates(look.object), group }
+  const cap = look.object.getObjectByName('boss-button')!, body = cap.parent!, v = new THREE.Vector3(), w = new THREE.Vector3(), box = new THREE.Box3()
+  const part = (name: string, i: number): THREE.Object3D | undefined => look.object.getObjectByName(`${name}.${i}`)
+  for (let n = 5300; n <= 5604; n++) {
+    group.position.set(0, 0, 0); group.rotation.set(0, 0, 0)
+    s8.pose(n, m as never)
+    room.updateMatrixWorld(true)
+    if ([5440, 5458, 5462, 5466, 5474, 5500, 5526, 5543, 5544, 5545, 5551, 5558, 5565, 5571, 5572, 5573, 5579, 5586, 5600].includes(n)) {
+      box.makeEmpty(); body.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh) box.expandByObject(o) })
+      const legs = [0, 1, 2, 3].map((i) => { const t = part('thigh', i), f = part('foot', i); if (!t || !f) return '?'; if (!t.visible) return 'x'; t.getWorldPosition(v); f.getWorldPosition(w); return `${v.z.toFixed(0)}/${w.z.toFixed(0)}/${v.distanceTo(w).toFixed(0)}` })
+      console.log(`TAG ${n} film ${n + 7004} capz ${cap.getWorldPosition(v).z.toFixed(1)} box ${box.min.z.toFixed(0)} to ${box.max.z.toFixed(0)} spotz ${s8.spot({ n } as never)?.z.toFixed(0)} legs hip/foot/long ${legs.join(' ')}`)
+    }
+  }
+})

@@ -1,0 +1,2 @@
+#!/bin/sh
+cd /tmp/wtM && for f in src/scenes/fight/kit/machine-acts.ts src/scenes/fight/s2-bars-009-016/machine.ts src/scenes/fight/s3-bars-017-024/machine.ts src/scenes/fight/s4-bars-025-032/machine.ts src/scenes/fight/s6-bars-035-041/machine.ts src/scenes/fight/s7-bars-042-045/machine.ts src/scenes/fight/s8-bars-046-055/machine.ts; do cp $f /tmp/wtBossJoin/$f; done

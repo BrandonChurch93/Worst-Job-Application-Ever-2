@@ -1,0 +1,14 @@
+scene-frames: "fight" lies on frames 7004 to 12832 of the film, 5829 of its own (0 to 5828)
+scene-frames:   s0 OMEN: -457 to -1
+scene-frames:   s1 ENTRANCE: 0 to 456
+scene-frames:   s2 ROUND ONE: 457 to 1371
+scene-frames:   s3 WALK UP AND WAKING: 1372 to 2285
+scene-frames:   s4 ROUND TWO: 2286 to 3199
+scene-frames:   s5 FALSE WIN: 3200 to 3428
+scene-frames:   s6 FRENZY: 3429 to 4228
+scene-frames:   s7 HUSH: 4229 to 4685
+scene-frames:   s8 FINISH: 4686 to 5828
+scene-frames: drew 9955 (the scene's 2951)
+scene-frames: drew 9976 (the scene's 2972)
+scene-frames: drew 10004 (the scene's 3000)
+scene-frames: drew 10029 (the scene's 3025)
