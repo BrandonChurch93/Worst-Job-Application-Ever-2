@@ -3658,3 +3658,10 @@ DECISIONS AND FACTS
 - bd01ab3f: s4 exports struck(n), the knee of the near foreleg from 29.1 until 29.2: (671,686), 160 up at the hits (MEASURED against the node shin.0, off 0.4 pixel; up to 29 off between the recoil's top and home).
 
 WAITS FOR PASS 5: the knee plate bursting off on 29.1a; struck(n) in s6 for 38.1, 38.2; the plates over the cap on 54.1 and 18.4 to 19.4; sheet m's faults (orange dims from 5685, 5727 rocks, glow up-left of the cap, labels); the pose jump of bar 27; the hull hiding his flight on 27.3; 23.1 lump; bar 51 bores and shots; 37.3 third beam; helm tilt on 51.1.
+
+## After the pass 4 head, written 2026-12-04 11:43:02 UTC
+
+- Pass 4 head stays bd01ab3f (the director, 4:30 AM MT). For pass 5: 641f310e, the knee plate of 29.1a (kit: Stance.shed, SHED, sparks; s4: PLATE). MEASURED: plate on the leg at 29.1, flat on the floor at page (575,650) from 18 frames after 29.1a to 32.4. Parts are put back by exact copies on frames with no plate thrown; the walk's hashes NOT MEASURED by me. From 33.1 the plate is back on the leg (bars 33, 34 are boss-look's cell): asked the director.
+- Plates over the cap, SEEN on join stills (sheet q): 54.1 is a stone slab (the wreck's; the director gave it to the wreck); 18.4 to 19.4 is the machine's own near-side thigh, its knee spike 316 over the floor: the director chose the lens (camera builder), the body keeps its heading.
+- Order 687 (the lead, by the director 4:25): SHUTTER.held OFF in pass 4 and every join; the trial of two pictures of 49.3 drawn on my machine after 4:40 with the switch on as scratch only, draft and review, sent to the critic with the one question (out-mail/boss-trial-shutter-held-49.3-draft-and-review.png). SEEN by me on both: one word. The lead rules on the critic's read. 14.3 upside down stays. Free space is read before every draw (MEASURED 4,891 MB before the trial).
+- Sheets since: q (plates), r (knee plate), the trial sheet.
