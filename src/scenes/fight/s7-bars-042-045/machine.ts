@@ -1,7 +1,7 @@
 import { GRID, at, since } from '../clock'
 import type { Where } from '../contract'
 import * as hero from './hero'
-import { HULL, act, aimed, leaned, whereOf, type Aim, type Blow, type Stance, type Stand } from '../kit/machine-acts'
+import { HULL, act, aimed, leaned, opened, whereOf, type Aim, type Blow, type Stance, type Stand } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, THE HUSH, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -10,7 +10,8 @@ const BLOWS: readonly Blow[] = []
 const him = whereOf(hero)
 const lit = (n: number, beat: string): number => (n >= at(beat) ? 1 : 0)
 
-const stance = (n: number): Stance => {
+const stance = (asked: number): Stance => {
+  const n = opened(asked)
   const p = leaned(n, BLOWS, him, WAKE)
   return { ...p, stage: 1, states: { glass: 0, core: 1, white: 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [lit(n, '43.1'), lit(n, '44.1'), lit(n, '45.1')] } }
 }

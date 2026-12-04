@@ -1,7 +1,7 @@
 import { at, ramp, since, within } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HOT, HULL, OLD, RED, WHITE, act, aimed, arc, beam, burst, drawWith, ease, first, landing, leaned, mix, pointOf, rearThenSlam, sweptAt, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HOT, HULL, OLD, RED, WHITE, act, aimed, arc, beam, burst, drawWith, ease, first, landing, leaned, mix, opened, pointOf, rearThenSlam, sweptAt, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, ROUND ONE, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -9,7 +9,8 @@ import type { MachinePose } from '../kit/machine-stand'
 const BLOWS: readonly Blow[] = [['swipe', '10.4'], ['swipe', '16.1']]
 const him = whereOf(hero)
 
-const stance = (n: number): Stance => {
+const stance = (asked: number): Stance => {
+  const n = opened(asked)
   const p = leaned(n, BLOWS, him)
   const to = sweptAt(n)
   const up = ease(ramp(n, '13.1', '13.2')) * (1 - ease(ramp(n, '14.3', '14.4')))
