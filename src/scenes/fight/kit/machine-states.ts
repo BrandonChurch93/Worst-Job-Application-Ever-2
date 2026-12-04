@@ -18,7 +18,6 @@ export interface MachineStates {
   bores: readonly number[]
   sag: number
   roar: number
-  hover?: number
   press?: number
   chips?: boolean
 }
@@ -29,7 +28,6 @@ export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, 
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
 export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42 } as const
-export const HOVER = { lift: [0.55, 0.3, 0.12], word: 1.5 } as const
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const WHITE = { colour: [3.4, 3, 2.4], reach: 26, deck: 0.5 } as const
@@ -205,8 +203,6 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     glint.visible = flash > 0.01
     glint.position.x = (shut - 0.5) * (BTN.w + 2 * LID.over) * GLINT.reach
     glintMat.color.setRGB(GLINT.colour[0] * flash, GLINT.colour[1] * flash, GLINT.colour[2] * flash)
-    const hover = Math.min(1, Math.max(0, s.hover ?? 0))
-    if (hover > 0) kit.button.emissive.setRGB(kit.button.emissive.r + HOVER.lift[0] * hover, kit.button.emissive.g + HOVER.lift[1] * hover, kit.button.emissive.b + HOVER.lift[2] * hover)
     button.position.z -= PRESS.deep * Math.min(1, Math.max(0, s.press ?? 0))
     if (thrown) {
       const L = BURST.lid

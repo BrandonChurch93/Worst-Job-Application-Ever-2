@@ -21,15 +21,14 @@ const SETS = {
     { label: `heading ${deg}, glass 1`, layer: 's5', place: '33.1', heading: (deg * Math.PI) / 180, more: { glass: 1, sag: 0 }, cam: top(1040, 550, 2.2) }
   ]) },
   round1: { cols: 4, w: 640, h: 360, shots: [
-    ...[[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 0, 0.3], [1, 0, 0.6], [0, 0, 1]].map(([hover, press, glass]) => ({ label: `hover ${hover} press ${press} glass ${glass}`, layer: 's1', place: '9.1', more: { hover, press, glass }, cam: low(1150, 560, 3.2, 38, -60) })),
+    ...[[0, 0], [1, 0], [0, 0.3], [0, 0.6], [0, 1]].map(([press, glass]) => ({ label: `press ${press} glass ${glass}`, layer: 's1', place: '9.1', more: { press, glass }, cam: low(1150, 560, 3.2, 38, -60) })),
     ...[1, 1.35, 2, 0.5].map((eye) => ({ label: `eye ${eye}`, layer: 's1', place: '9.1', more: { eye }, cam: low(1150, 560, 2.2, 78, -90) }))
   ] },
   lid: { cols: 4, w: 640, h: 360, shots: [
     ...[0, 0.4, 0.7, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: top(1040, 550, 5) })),
     ...[0, 0.5, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: low(1040, 550, 4, 40, 25) })),
-    { label: 'hover 1, glass 0', layer: 's5', place: '33.1', more: { glass: 0, sag: 0, hover: 1 }, cam: top(1040, 550, 5) },
     ...['33.4+', '34.3', '34.4', '34.4+'].map((place) => ({ label: place, layer: 's5', place, cam: top(1040, 550, 5) })),
-    { label: 'press 1, glass 0', layer: 's5', place: '33.1', more: { glass: 0, sag: 0, hover: 1, press: 1 }, cam: low(1040, 550, 4, 40, 25) },
+    { label: 'press 1, glass 0', layer: 's5', place: '33.1', more: { glass: 0, sag: 0, press: 1 }, cam: low(1040, 550, 4, 40, 25) },
     { label: 'film lens, glass 1', layer: 's5', place: '33.1', cam: top(960, 540, 1) }
   ] },
   word: { cols: 4, w: 640, h: 360, shots: [[1, 'cannon locked down (the old body at rest)'], [0.45, 'cannon stood up at the back (old body, turret 0.45)'], [0.7, 'cannon half way down (turret 0.7)'], [0, 'cannon stowed (turret 0)']].flatMap(([turret, label]) => [

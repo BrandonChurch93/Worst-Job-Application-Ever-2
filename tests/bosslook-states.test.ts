@@ -5,7 +5,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { at } from '../src/scenes/fight/clock'
-import { CALM, HOVER, LAMP, LID, PRESS, machineStates } from '../src/scenes/fight/kit/machine-states'
+import { CALM, LAMP, LID, PRESS, machineStates } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -87,9 +87,9 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     const read = (more: object): number[] => { stand(m, a.stand, { ...a.states, ...more }); return [face.color.r, face.color.g, face.color.b, face.emissive.r, face.emissive.g, face.emissive.b, button.position.z] }
     const open = read({ glass: 0 })
     expect(read({ glass: 1 })).toEqual(open)
-    const pressed = read({ glass: 0, hover: 1, press: 1 })
+    const pressed = read({ glass: 0, press: 1 })
     expect(pressed[6]).toBeCloseTo(open[6]! - PRESS.deep, 6)
-    expect(pressed[3]).toBeCloseTo(open[3]! + HOVER.lift[0], 6)
+    expect(pressed.slice(0, 6)).toEqual(open.slice(0, 6))
     expect(read({ glass: 0 })).toEqual(open)
     const panes: THREE.Mesh[] = []
     button.parent!.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && (me.material as THREE.Material).transparent && (me.material as THREE.MeshBasicMaterial).opacity === LID.clear) panes.push(me) })
