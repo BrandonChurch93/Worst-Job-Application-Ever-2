@@ -34,7 +34,8 @@ export const flipperUnder = (n: number): { x: number; y: number } => {
 }
 
 export type Act =
-  | { act: 'unseen' } // inside the firehouse
+  | { act: 'unseen' } // not drawn (no frame of this sequence since the door stops him outside: ruling T33)
+  | { act: 'held' } // stopped against the firehouse's shut door: still, his flat side to the lens, his tip up the table at the door
   | { act: 'flat'; from: number[]; k: number } // thrown flat, away from what struck him; k 0 to 1 through HERO.flat
   | { act: 'tumble'; turns: number } // tumbling, on the slowed clock: the true seconds since the blow that set him tumbling
   | { act: 'pointClick'; phase: 'plant' | 'turn' | 'hold' | 'dip'; k: number; to: { x: number; y: number }; land: number; click: number } // act 5
@@ -43,7 +44,7 @@ export type Act =
 const BLOWS = ['kick', 'sling', 'loans'] as const
 /** The act the arrow is in on frame n of the scene, and what the act is handed. */
 export function actAt(n: number): Act {
-  if (within(n, 'slam', 'kick')) return { act: 'unseen' }
+  if (within(n, 'slam', 'kick')) return { act: 'held' }
   const land = at('land'), click = at('click')
   if (n < land) {
     let blow: (typeof BLOWS)[number] = 'kick'
@@ -98,6 +99,7 @@ const point = (n: number): V3 => {
 export function seatAt(n: number, eye: V3): Seat | null {
   const a = actAt(n), glass = glassAt(n)
   if (a.act === 'unseen') return null
+  if (a.act === 'held') return turned(UP_TABLE, sub(eye, glass.at), 1) // the seat the tumble starts from on the kick's frame
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   const land = at('land'), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.

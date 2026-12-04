@@ -53,8 +53,8 @@ describe('pinball scene, sequence 3: the take has what the sequence reads', () =
 })
 
 describe('pinball scene, sequence 3: the hero', () => {
-  it('is not seen while the firehouse holds him and is seen on every frame after', () => {
-    for (const n of frames) expect(actAt(n).act === 'unseen', `frame ${n}`).toBe(n < at('kick'))
+  it('is seen on every frame: held against the shut door through the hold (T28, T33), then thrown', () => {
+    for (const n of frames) { expect(actAt(n).act, `frame ${n}`).not.toBe('unseen'); expect(actAt(n).act === 'held', `frame ${n}`).toBe(n < at('kick')) }
   })
   it('is thrown flat at each of the three blows and tumbles when the last has rung out, until he lands', () => {
     for (const e of ['kick', 'sling', 'loans'] as const) expect(actAt(at(e)).act).toBe('flat')
@@ -77,7 +77,7 @@ describe('pinball scene, sequence 3: the hero', () => {
     expect(Math.hypot(a.tip[0] - b.tip[0], a.tip[1] - b.tip[1], a.tip[2] - b.tip[2])).toBeLessThan(0.05)
     for (const n of frames) {
       const s = seatAt(n, eye)
-      expect(s === null, `frame ${n}`).toBe(n < at('kick'))
+      expect(s === null, `frame ${n}`).toBe(false)
       if (s) { expect(Object.keys(s).sort()).toEqual(['face', 'shift', 'tip']); expect(Math.hypot(...s.tip)).toBeCloseTo(1, 6) }
     }
     expect(Number.isFinite(glassAt(at('click')).v[0])).toBe(true)
