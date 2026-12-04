@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
-import { facing, held, knocked, passing, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
+import { facing, glassOf, held, knocked, passing, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
 import { FLIPPER2, rough, rough2, rough4, roughLow } from '../src/scenes/pinball/kit/poses-2-stand'
+import { floorZ, table } from '../src/table/layout'
+import { at } from '../src/scenes/pinball/clock'
 import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
 
 // A stand-in take: the ball's middle at any frame. The steel balls come at him from his right, strike at a ball's width and glance off.
@@ -155,6 +157,11 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     expect(off(6)).toBeGreaterThan(120)
     expect(off(12)).toBeLessThan(3)
     for (let n = 12; n <= 27; n++) expect(off(n)).toBeLessThan(15)
+    // One way round, no wobble: from the kick to the knock every frame brings his tip nearer the flipper, by no more than 45 degrees.
+    for (let n = 6; n < 12; n++) {
+      expect(off(n + 1)).toBeLessThan(off(n))
+      expect(off(n) - off(n + 1)).toBeLessThan(45)
+    }
     // Behind him: from the knock on, his tip is against his own way.
     for (let n = 15; n <= 27; n++) expect(dot(rough2(n).seat.tip, unit(rough2(n).glass.v))).toBeLessThan(-0.5)
     const turn = (a: Seat, b: Seat): number => (Math.acos(Math.max(-1, Math.min(1, dot(a.tip, b.tip)))) * 180) / Math.PI
@@ -170,5 +177,15 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     }
     expect(most).toBeLessThan(45)
     expect(least).toBeGreaterThan(0.5)
+  })
+  it('act 2 at the beach, on the take: his tip is on the beach while it is beside him and he is carried round it, and he is point first again after', () => {
+    const beach = table.models.find((m) => m.id === 'corporate.beach')!
+    const B = glassOf({ x: beach.box[0] + beach.box[2] / 2, y: beach.box[1] + beach.box[3] / 2, z: floorZ(0) + 0.2, vx: 0, vy: 0, vz: 0 }).at
+    const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
+    const abreast = at('arc') - 3
+    for (let n = abreast - 6; n <= abreast + 13; n++) expect(deg(rough(n).seat.tip, sub(B, rough(n).glass.at))).toBeLessThan(25)
+    // Carried past: by then the beach is behind him and his tip with it.
+    expect(deg(rough(abreast + 12).seat.tip, rough(abreast + 12).glass.v)).toBeGreaterThan(110)
+    expect(deg(rough(at('laneOut') + 4).seat.tip, rough(at('laneOut') + 4).glass.v)).toBeLessThan(15)
   })
 })
