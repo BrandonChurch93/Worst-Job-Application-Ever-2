@@ -1025,26 +1025,26 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'pin two', on: true, at: '13.4', x: 617, y: 366, deep: 0, turn: 0, holds: '13.4+', back: '14.1', blow: { dust: { reach: 110 }, rocks: false } },
   { name: 'pin three', on: true, at: '14.1', x: 617, y: 366, deep: 0, turn: 0, holds: '14.1+', back: '14.2', blow: { dust: { reach: 110 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   { name: 'pin four', on: true, at: '14.2+', x: 617, y: 366, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
-  // The machine walks up the middle slab after him and its forefeet come down on the slab's upper end on 16.3: that end dips a hand's breadth, the far
-  // end lifts under his shoes near (1270,690) and dust runs off the lifted edge. It is held until the slam of 17.1 takes the slab over. The forefeet's
-  // place is RECKONED from the machine's stand; the machine's own print sets it true.
-  { name: 'tips', on: true, at: '16.3', x: 892, y: 353, deep: 8, turn: 1, throw: 6, holds: '17.1', back: '17.1+', blow: { dust: { reach: 110 }, rocks: false } },
+  // The machine stands across the middle slab's top seam, facing down the page, and its forefeet come down on the slab at (1128,473) and (713,488)
+  // (the machine's own measure) on 16.3. The slab is driven at the point straight up the page from its middle, at the forefeet's height, so it hinges
+  // on the level line through its middle: both prints lie on the half that dips, the far end lifts under his shoes near (1270,690) and dust runs off
+  // the lifted edge. It is held until the slam of 17.1 takes the slab over.
+  { name: 'tips', on: true, at: '16.3', x: SLAB_MIDDLES[0]!.x, y: 480, deep: 8, turn: 1, throw: 6, holds: '17.1', back: '17.1+', blow: { dust: { reach: 110 }, rocks: false } },
   { name: 'far end lifts', on: true, at: '16.3', x: 1290, y: 700, deep: 0, turn: 0, holds: '16.3+', back: '16.4', blow: { dust: { reach: 130 }, rocks: false } },
   // Knock 4, the seesaw: the foot on the ring drives its end of the middle slab down; the far edge, toward (1319,710), kicks up 1.6 times as far.
   { name: 'seesaw', on: true, at: '17.1', x: 773, y: 460, deep: 20, turn: 1, holds: '17.3', back: '17.4', blow: { dust: { reach: 130 }, rocks: { count: 6 } } },
-  // BARS 29 TO 34. The machine is knocked back with its feet planted: low dust round it on the recoil of 29.1+ and along the skid of 30.2+ (the ride
+  // BARS 29 TO 34. The machine is knocked back with its feet planted: low dust round it on the recoil of 29.1 and along the skid of 30.2+ (the rides
   // below); where the skid ends on 30.3 its hind feet bite and their end of the middle slab is driven down and held until it walks off. `deep` is small
   // there because the whole machine stands on that slab: the place is the middle of the two hind prints (the machine's own measure) and `turn` is set
   // so the slab hinges near the forefeet, which keep the floor. Dust and a few rocks rise at each hind print. He is thrown through pillar 0 on 32.1: dust and rocks at its foot. The slam of 32.4+ stamps him
-  // flat under the landed sole at (404,561): his slab is driven down and held tilted under the pin, and settles in dust when he heaves the foot off on 33.2+. The foot comes
-  // down a foothold back on 33.4+ and stamps the same slab down again, held to the bar line.
-  { name: 'recoil', on: true, at: '29.1+', x: 740, y: 535, deep: 0, turn: 0, holds: '29.2', back: '29.2+', blow: { dust: { reach: 240 }, rocks: false } },
+  // flat under the landed sole at (444,561): his slab is driven down and held tilted under the pin, and settles in dust when he heaves the foot off on 33.2+. The foot comes
+  // down again on 33.4+ and stamps the same slab down, held to the bar line; that stamp's place follows the machine's own foot once it is measured.
   { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
   { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
-  { name: 'stamped flat', on: true, at: '32.4+', x: 404, y: 561, deep: 14, turn: 0.5, holds: '33.2+', back: '33.3' },
-  { name: 'heaved off', on: true, at: '33.2+', x: 404, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
+  { name: 'stamped flat', on: true, at: '32.4+', x: 444, y: 561, deep: 14, turn: 0.5, holds: '33.2+', back: '33.3' },
+  { name: 'heaved off', on: true, at: '33.2+', x: 444, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
   { name: 'stamp', on: true, at: '33.4+', x: 444, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
   // The crater of 40.4+: the wound is the wreck helper's; the room gives the dip, the rocks and the dust.
   { name: 'crater', on: true, at: '40.4+', x: 1283, y: 771, deep: 18, turn: 0.5, holds: '41.1+', back: '41.3' },
@@ -1079,10 +1079,13 @@ function roomLeanAt(n: number): RoomState['lean'] {
 // `every` frames the floor under it spits a small blow. `on`: false leaves the row out. The beam of bar 13, laid on the bar's two kicks: its
 // head leaves the mouth on 13.1 and crosses the floor to him at the mark by 13.1e; from there it carries him to pillar 1, where he stops on 13.1+. The
 // floor answers under both, with no pit. The line and the mark are the machine helper's measure; the first run starts a little before the mouth.
-export interface RoomRide { name: string; on: boolean; from: string; to: string; a: { x: number; y: number }; b: { x: number; y: number }; every: number; blow: Omit<RoomBlow, 'at' | 'x' | 'y'> }
+export interface RoomRide { name: string; on: boolean; from: string; to: string; after?: number; frames?: number; a: { x: number; y: number }; b: { x: number; y: number }; every: number; blow: Omit<RoomBlow, 'at' | 'x' | 'y'> }
 export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
   { name: 'beam run', on: true, from: '13.1', to: '13.1e', a: { x: 786, y: 423 }, b: { x: 715, y: 399 }, every: 2, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
   { name: 'his flight', on: true, from: '13.1e', to: '13.1+', a: { x: 690, y: 391 }, b: { x: 642, y: 375 }, every: 3, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
+  // The recoil of 29.1: the planted feet scrape back 40 from the frame after the contact, for ten frames; the dust runs with the middle of the four
+  // prints (the machine's own measure) and nothing new rises on 29.1+. `after` and `frames` count frames from the ride's first cue.
+  { name: 'recoil', on: true, from: '29.1', to: '29.1+', after: 1, frames: 10, a: { x: 701, y: 530 }, b: { x: 741, y: 530 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // The skid of 30.2+: the hull, level again and a side step down the page, is driven 120 back along the page's width to (860,567), dust round it all the way, no rock.
   { name: 'skid', on: true, from: '30.2+', to: '30.3', a: { x: 740, y: 567 }, b: { x: 860, y: 567 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // His slide of 42.1: from his first touch to the cleared ring where he rose.
@@ -1294,7 +1297,7 @@ export const ROOM_BLOWS: readonly RoomBlow[] = [
       rocks: { top: P.chips.top, count: P.chips.count, start: P.chips.start, out: P.chips.out, high: P.chips.high, size: P.chips.size, flies: P.chips.flies, large: { count: 0, size: [28, 38] } } }
   ])(ROOM_PIN) : []),
   ...ROOM_RIDES.filter((r) => r.on).flatMap((r) => {
-    const t0 = exact(r.from), t1 = exact(r.to), steps = Math.max(1, Math.floor((t1 - t0) / r.every))
+    const t0 = exact(r.from) + (r.after ?? 0), t1 = r.frames ? t0 + r.frames : exact(r.to), steps = Math.max(1, Math.floor((t1 - t0) / r.every))
     return Array.from({ length: steps + 1 }, (_, i) => ({ ...r.blow, at: t0 + ((t1 - t0) * i) / steps, x: r.a.x + ((r.b.x - r.a.x) * i) / steps, y: r.a.y + ((r.b.y - r.a.y) * i) / steps }))
   })
 ]
