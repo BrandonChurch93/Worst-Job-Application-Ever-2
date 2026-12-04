@@ -496,6 +496,23 @@ if (P.thumpDrive) {
   P.thumpFrames.forEach((f, i) => {
     const t = timeAt(nSlam + f)
     name('houseThump.' + (i + 1), t, 'cue')
+    if (P.sillBounce) {
+      // the leaf's blow drives him down the page onto the sill in sillDown frames; the sill throws him back up into the next blow, the last time into the kick
+      const tSill = timeAt(nSlam + f + P.sillDown)
+      const tNext = i + 1 < P.thumpFrames.length ? timeAt(nSlam + P.thumpFrames[i + 1]) : tKick3
+      const sill = add(driven(i + 1), [0, P.sillDeep[i]])
+      const down = sub(sill, driven(i)).map((x) => x / (tSill - t))
+      const up = sub(driven(i + 1), sill).map((x) => x / (tNext - tSill))
+      for (const [p, v, t0, t1] of [[driven(i), down, t, tSill], [sill, up, tSill, tNext]]) {
+        const h = S.fly(p, v, 2, t0, t1 - t0 - 1 / (fps * 8), S.thing(2, P.houseStop))
+        if (h && h.T > 1 / (fps * 8)) throw new Error('Between the leaf and the sill he strikes ' + h.th.id + ' at ' + h.p.map(f3))
+        legs.push({ t: t0, k: 'free', st: 'house', p, v, acc: [0, 0], z: zStreet })
+      }
+      if (len(up) < P.full / 2) throw new Error('He springs back from the sill under half pace: ' + f3(len(up) / P.full))
+      name('sillBounce.' + (i + 1), tSill, 'blow', 'street.firehouse')
+      notes.push(['sill: blow', i + 1, 'he is driven balls', f3(len(sub(sill, driven(i)))), 'at of full', f3(len(down) / P.full), 'onto the sill at', sill.map(f3), 'springs back balls', f3(len(sub(driven(i + 1), sill))), 'at of full', f3(len(up) / P.full), 'to', driven(i + 1).map(f3)])
+      return
+    }
     legs.push({ t, k: 'free', st: 'house', p: driven(i), v: sub(driven(i + 1), driven(i)).map((x) => (x * fps) / P.houseOutFrames), acc: [0, 0], z: zStreet })
     legs.push({ t: t + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [...driven(i + 1), zStreet] })
   })
