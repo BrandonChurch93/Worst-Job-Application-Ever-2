@@ -5,10 +5,11 @@ import type { CameraPose, DrawList } from '../../../stage/types'
 import { DOORS, fixedShapes, movingShapes } from '../../../table/draw'
 import { APRON_Y, BALL, COS25, FLIP, FLIP_REACH, floorZ, MID, SIN25, table, TIER_Y } from '../../../table/layout'
 import { Machine } from '../../../table/physics'
-import { at, has, ramp } from '../clock'
+import { at, FPS, has, ramp } from '../clock'
 import { ballAt } from './path'
-import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, swingBack, want, type Comer, type Mark } from './poses-2'
-import { add, len, mixSeat, seatPose, sub, type Glass, type Seat, type V3 } from './seat'
+import * as road from './path'
+import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, swingBack, want, type Blow, type Comer, type Mark } from './poses-2'
+import { add, aimed, len, mixSeat, mul, seatPose, sub, unit, type Glass, type Seat, type V3 } from './seat'
 
 // A TEST STAND for the arrow's acts (pin_pose_2's): one act on a still ball of the old table, at three sizes of the ball in the frame, for a sheet of frames.
 // It is no cell and no part of the scene: nothing of the scene calls it. A builder who wants a sheet calls `stand(i)` from scratch cells that are not committed.
@@ -87,9 +88,10 @@ export function seat1(n: number, eye: V3): Seat {
   const glass = glassOf(ballAt(n))
   // Shot 1.1: caught in the cup, his tip is on the plate as it lights, sweeps in one turn past the right Street flipper and up the table, and holds on the gold.
   const marks: Mark[] = [
-    { from: at('cupCatch'), at: PLACES.plate, over: at('lampPlate') - at('cupCatch') },
+    // (Where the plate lights on the very frame of the catch, the turn to it still takes six frames: he does not snap to it.)
+    { from: at('cupCatch'), at: PLACES.plate, over: Math.max(6, at('lampPlate') - at('cupCatch')) },
     { from: at('lampPlate') + 4, at: PLACES.flipper, over: 30 },
-    { from: at('lampPlate') + 12, at: PLACES.gold, over: at('lampStreet') - at('lampPlate') }
+    { from: at('lampPlate') + 12, at: PLACES.gold, over: Math.max(6, at('lampStreet') - at('lampPlate')) }
   ]
   // Before the catch he falls and rolls point first, his tip coming round with his path; from the catch on, the cup's spring bobs him up and down and his tip takes no
   // heading from that: it leaves the heading he was caught on for the plate.
@@ -164,39 +166,69 @@ const LEAF_Y = TIER_Y[2]! + 3.8
 export const leafFoot = (glass: Glass): V3 => [glass.at[0], 540 - px(LEAF_Y), px(floorZ(2)) + BALL]
 // The blows after the landing: every thump the clock names, and the third blow on `houseOut` where the clock names it (ruling T51).
 const THUMPS: readonly number[] = [...[1, 2, 3, 4, 5, 6].filter((i) => has(`houseThump.${i}`)).map((i) => at(`houseThump.${i}`)), ...(has('houseOut') ? [at('houseOut')] : [])]
-export const HOUSE = { from: at('houseSlam'), until: at('houseKick'), thumps: THUMPS }
+// The way he was going when the Student Loans plate stopped him (ruling T59 f): from his place two frames before the slam to his place on it, off the take.
+const INTO: V3 = sub(glassOf(ballAt(at('houseSlam'))).at, glassOf(ballAt(at('houseSlam') - 2)).at)
+// `out`: the frame the take moves him again (the leave to jolt his glass ends there, ruling T64 a).
+// `land`: the frame the leaf lands on his crown (ruling T70; the take names it houseLeaf); until the clock has the name it is the slam's own frame.
+export const HOUSE = { from: at('houseSlam'), land: has('houseLeaf') ? at('houseLeaf') : at('houseSlam'), until: at('houseKick'), thumps: THUMPS, into: INTO, out: has('houseOut') ? at('houseOut') : at('houseKick') }
 const FRONT: V3 = [0.32, -0.88, 0.34]
 export function rough3(n: number): StandFrame {
   // His glass on the take's place, jolted under each of the leaf's blows (ruling T59 c). The lens stands on the take's place, so the jolt is seen.
   const taken = glassOf(ballAt(n))
   const under = n >= HOUSE.from && n < HOUSE.until
-  const glass: Glass = under ? { ...taken, at: add(taken.at, pinnedJolt(n, taken, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from })) } : taken
+  const glass: Glass = under ? { ...taken, at: add(taken.at, pinnedJolt(n, taken, leafFoot(taken), HOUSE.thumps, { from: HOUSE.land, struck: HOUSE.from, until: HOUSE.out, into: HOUSE.into })) } : taken
   const far = BALL / (1 / 4) / (2 * Math.tan((fovDeg * Math.PI) / 360))
   const to: V3 = [taken.at[0], taken.at[1] + 0.04 * far, taken.at[2] + 0.02 * far]
   const lens: CameraPose = { eye: [to[0] + FRONT[0] * far, to[1] + FRONT[1] * far, to[2] + FRONT[2] * far], target: [to[0], to[1], to[2]], up: [0, 0, 1], fov: fovDeg, focus: far, aperture: 6 }
   const eye = lens.eye as V3
   // Before the leaf lands he comes in point first; after the kick he is point first again (stand-ins for sequence 2's and sequence 3's own acts there).
   const rides = ride(n, glass, eye, { path: middle })
-  const seat = !under ? rides : pinned(n, glass, eye, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.until })
+  // As the sequence's cell calls it: his point comes round from the seat he had the frame before the slam (point first along his way) under the first blow.
+  const before = ride(HOUSE.from - 1, glassOf(ballAt(HOUSE.from - 1)), eye, { path: middle })
+  const seat = !under ? rides : pinned(n, glass, eye, leafFoot(taken), HOUSE.thumps, { from: HOUSE.land, struck: HOUSE.from, until: HOUSE.until, into: HOUSE.into, before, over: 5 })
   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `pinned under the firehouse's door, frame ${n}` }
 }
 
-// ACTS 6 AND 7 ON A STAND-IN PATH (the take has no lawful path past sequence 2 yet): kicked back up the Street he rides point first; three steel balls come at him in
-// one file from the firehouse; glance, glance, stop. THE FRAMES ARE THE ONE CLOCK'S, read by name (`kickBack`, `steelHit.1` to `steelHit.3`); where the clock has no
+// ACTS 6 AND 7 ON A STAND-IN PATH (the take has no lawful path past sequence 2 yet): kicked back up the Street he rides point first; the steel balls come at him in
+// one file from the firehouse; each but the last glances off him, the last stops him. THE FRAMES ARE THE ONE CLOCK'S, read by name (`kickBack`, `steelHit.1` to `steelHit.3`); where the clock has no
 // such name yet the stand counts its own. Everything here but the acts is a stand-in: his path, the steel balls' paths, the blows, the lens.
 const P2 = (u: number, v: number): [number, number] => [u, TIER_Y[2]! + v]
 const named = (name: string, or: number): number => (has(name) ? at(name) : or)
-const HITS: readonly [number, number, number] = [named('steelHit.1', 739), named('steelHit.2', 749), named('steelHit.3', 759)]
-const KICK = named('kickBack', HITS[0] - 12)
+// The steel balls' blows: as many as the clock names (three while it names steelHit.1 to steelHit.3; ONE, steelHit, once span 4 runs by way C, ruling T81: one
+// steel ball, which stops him). Where the clock names none the stand counts three of its own.
+const CLOCKED: readonly number[] = has('steelHit') ? [at('steelHit')] : [1, 2, 3].filter((i) => has(`steelHit.${i}`)).map((i) => at(`steelHit.${i}`))
+const HITS: readonly number[] = CLOCKED.length ? CLOCKED : [739, 749, 759]
+const LAST = HITS.length - 1
+const KICK = named('kickBack', HITS[0]! - 12)
 // The frames worth drawing: from 8 frames before the kick back to 14 after the third blow.
-export const STEEL = { from: KICK - 8, until: HITS[2] + 14, kick: KICK, hits: HITS }
+// THE TAKE'S OWN ROAD, where it has one (span 4 by way C, rulings T81 and T87): he rams the sign You're Fired on `signHit`, the firehouse's doors bang and the ONE
+// steel ball leaves on `steelOut`, the right slingshot kicks him back at it on `kickBack`, it stops him dead on `steelHit` and is home on `steelHome`. The steel
+// ball's place is the path's own (`steelAt` of ./path, asked for only where that file has it, so the stand stands on a base that has not).
+const pathSteel = (road as unknown as { steelAt?: (id: string, n: number) => { x: number; y: number; vx: number; vy: number } | null }).steelAt
+export const ROAD = pathSteel !== undefined && ['signHit', 'steelOut', 'kickBack', 'steelHit', 'steelHome'].every((x) => has(x))
+  ? { sign: at('signHit'), doors: has('houseDoors') ? at('houseDoors') : at('steelOut'), out: at('steelOut'), kick: at('kickBack'), hit: at('steelHit'), home: at('steelHome') }
+  : null
+// THE CALLED SHOT (ruling T91 A point 4, as pin_s04 states it from the director, which stands over T87 i: "His point leads his flight on the two legs up and locks
+// on the sign from bank.2"): where the take has click1 a short flight before the sign (under a second: the slingshot's kick and the banks, no more), the stand begins
+// at click1; he rides point first, each bank knocks his point off (the law for every blow) and from bank.2 it locks on the sign. On a take whose click1 is
+// further back (the wire ride, cut by T87) the stand has no such flight and begins at the sign with his point on it.
+export const AIM: number | null = ROAD && has('click1') && at('click1') < ROAD.sign && ROAD.sign - at('click1') < FPS ? at('click1') : null
+// The banks on that flight, in order, and the frame his point locks on the sign: the last bank (the take's bank.2); with no bank named, click1.
+const BANKS: readonly number[] = AIM === null ? [] : ['bank.1', 'bank.2'].filter((x) => has(x) && at(x) > AIM! && at(x) < ROAD!.sign).map((x) => at(x))
+export const CALLED: readonly number[] = BANKS
+export const LOCK: number | null = AIM === null ? null : BANKS.length ? BANKS[BANKS.length - 1]! : AIM
+// How hard a bank knocks him and over how many frames his point comes onto the sign from the lock (pin_s04's numbers, so that the stand is his cell's act).
+export const CALL = { sling: 0.5, over: 6 }
+// The frames worth drawing: from 8 frames before the kick back to 14 after the last blow; on the take's own road from 4 before the sign (from click1, where
+// it has the called shot) to 20 after the steel ball is home.
+export const STEEL = ROAD ? { from: AIM ?? ROAD.sign - 4, until: ROAD.home + 20, kick: ROAD.kick, hits: [ROAD.hit] as readonly number[] } : { from: KICK - 8, until: HITS[LAST]! + 14, kick: KICK, hits: HITS }
 const LEGS: { n: number; p: [number, number]; v: [number, number] }[] = (() => {
-  const legs = [{ n: HITS[0] - 50, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
+  const legs = [{ n: HITS[0]! - 50, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
   const kicks: [number, number][] = [[0.045, 0.01], [0.02, -0.04], [0, 0]]
   HITS.forEach((h, i) => {
     const l = legs[legs.length - 1]!
     const p: [number, number] = [l.p[0] + l.v[0] * (h - l.n), l.p[1] + l.v[1] * (h - l.n)]
-    legs.push({ n: h, p, v: i === 2 ? [0, 0] : [l.v[0] + kicks[i]![0], l.v[1] + kicks[i]![1]] })
+    legs.push({ n: h, p, v: i === LAST ? [0, 0] : [l.v[0] + kicks[i]![0], l.v[1] + kicks[i]![1]] })
   })
   return legs
 })()
@@ -220,24 +252,60 @@ const steelAt = (i: number, n: number): { at: V3; way: V3 } => {
   if (n <= hit) return { at: [touch[0] - way[0] * speed * (hit - n), touch[1] - way[1] * speed * (hit - n), touch[2]], way }
   // After the blow it glances off: the first to his left, the second to his right, the third rolls on past him.
   const side = i === 1 ? -1 : 1
-  const off: V3 = i === 2 ? [way[0] * -0.2 + way[1] * 0.98, way[1] * -0.2 - way[0] * 0.98, 0] : [way[0] * -0.3 - side * way[1] * 0.95, way[1] * -0.3 + side * way[0] * 0.95, 0]
-  const keep = i === 2 ? 22 : 20
+  const off: V3 = i === LAST ? [way[0] * -0.2 + way[1] * 0.98, way[1] * -0.2 - way[0] * 0.98, 0] : [way[0] * -0.3 - side * way[1] * 0.95, way[1] * -0.3 + side * way[0] * 0.95, 0]
+  const keep = i === LAST ? 22 : 20
   const now = heAt(n).at
   return { at: [now[0] - way[0] * BALL + off[0] * keep * (n - hit), now[1] - way[1] * BALL + off[1] * keep * (n - hit), touch[2]], way }
 }
-const steel = (i: number, at: V3): DrawList[number] => ({ id: `ball.steel.${i + 1}`, part: 'table-hardware', kind: 'ball', x: at[0] + 960 - BALL / 2, y: 540 - at[1] - BALL / 2, w: BALL, h: BALL, z0: at[2] - BALL / 2, z1: at[2] + BALL / 2, tone: 'metal' })
+const steelBall = (i: number, at: V3): DrawList[number] => ({ id: `ball.steel.${i + 1}`, part: 'table-hardware', kind: 'ball', x: at[0] + 960 - BALL / 2, y: 540 - at[1] - BALL / 2, w: BALL, h: BALL, z0: at[2] - BALL / 2, z1: at[2] + BALL / 2, tone: 'metal' })
+
+// The steel ball on the take's road: its middle and its speed in the stage's world; before it is out it waits in the mouth, after it is home it lies there.
+const steelOn = (n: number): { at: V3; v: V3; out: boolean } => {
+  const R = ROAD!
+  let b = pathSteel!('steel', n)
+  const out = b !== null
+  for (let i = 0; i < 4 && !b; i++) b = pathSteel!('steel', n < R.hit ? R.out + i : R.home - i)
+  if (!b) return { at: [0, 0, 0], v: [1, 0, 0], out: false }
+  return { at: toWorld(px(b.x), px(b.y), px(floorZ(2)) + BALL / 2), v: [b.vx, -b.vy, 0], out }
+}
+// Acts 6 and 7 on the take's road. The lens is a stand-in and stands still, so that he is seen flying, struck and stopped.
+function road4(n: number): StandFrame {
+  const R = ROAD!
+  const glass = glassOf(ballAt(n))
+  const stop = glassOf(ballAt(R.hit)).at
+  const lens = { ...lensOn([stop[0] - 1.6 * BALL, stop[1] - 0.2 * BALL, stop[2]], 1 / 5, 0.04), aperture: 6 }
+  const eye = lens.eye as V3
+  // Act 6 with the aim click1 bought (ruling T87 i): his point is on the sign You're Fired until he rams it; the sign's blow knocks him, and his tip stays on
+  // what he rammed as he is thrown back from it. The sign's place here is where he touches it (a stand-in for the table's own).
+  const sign = add(glassOf(ballAt(R.sign)).at, mul(unit(glassOf(ballAt(R.sign - 1)).v, [-1, 0, 0]), BALL / 2))
+  // On the legs up he rides point first, his heading the way he has gone, so a bank brings his point round over a few frames; each bank knocks it off on its own
+  // frame and the three after; from the lock his point comes onto the sign and stays there.
+  const leads = (): Seat => knocked(want(n, glass, eye, [{ from: LOCK!, at: sign, over: CALL.over }], { rest: ride(n, glass, eye, { path: middle }) }), n, BANKS.map((b): Blow => ({ n: b, way: glassOf(ballAt(b + 1)).v, hard: CALL.sling })), { hold: 3 })
+  const came = AIM === null ? held(n, glass, eye, sign) : leads()
+  const struck = knocked(came, n, [{ n: R.sign, way: glassOf(ballAt(R.sign)).v, hard: 0.8, turn: 1 }], { hold: 3, ring: 5, swing: 1.6 })
+  // Act 7: the doors bang; two frames on his tip goes to the steel ball and stays on it as it comes after him and as the slingshot throws him back at it. Its blow
+  // (the law for every blow: the name's frame and the three after, dying) throws his tip off; he comes back onto where it came from and watches it home; then he
+  // comes round point first down the Street as he begins to roll.
+  const steel = steelOn(n)
+  const way = unit(steelOn(R.hit - 1).v, [1, 0, 0])
+  const from = aimed(glass, eye, sub(glass.at, mul(way, BALL)))
+  const rest = n < R.hit ? struck : ride(n, glass, eye, { since: R.home, from, over: 10, path: middle, or: [0, -1, 0] })
+  const seat = facing(n, glass, eye, [{ at: steel.at, from: R.doors + 2, over: 5, hit: R.hit, way, hard: 1 }], { rest, hold: 3, ring: 9 })
+  return { list: [...tableShapes(), ball(glass.at), ...(steel.out ? [steelBall(0, steel.at)] : [])], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7 on the take's road, frame ${n}` }
+}
 
 export function rough4(n: number): StandFrame {
+  if (ROAD) return road4(n)
   const glass = heAt(n)
   // Near: his ball a quarter of the frame's height, the lens a little up the table from him so that the comers are seen coming.
   const lens = { ...lensOn(glass.at, 1 / 4, 0.06), aperture: 6 }
   const eye = lens.eye as V3
   // Act 6: before the kick back his tip is still on what he pointed at (the sign); from the kick he comes round and rides point first.
   const before = held(n, glass, eye, toWorld(px(MID + 4), px(TIER_Y[2]! + 1), px(floorZ(2))))
-  const rides = ride(n, glass, eye, { since: KICK, from: before, or: heAt(HITS[2] - 1).v })
+  const rides = ride(n, glass, eye, { since: KICK, from: before, or: heAt(HITS[LAST]! - 1).v })
   // Act 7: he turns to the first steel ball 9 frames before its blow, and to each of the others the frame after the blow before it; he is knocked by each; the third
   // stops him dead and hits hardest.
-  const comers: Comer[] = HITS.map((hit, i) => ({ ...steelAt(i, n), from: i === 0 ? hit - 9 : HITS[i - 1]! + 1, over: 6, hit, hard: i === 2 ? 1 : 0.75 }))
+  const comers: Comer[] = HITS.map((hit, i) => ({ ...steelAt(i, n), from: i === 0 ? hit - 9 : HITS[i - 1]! + 1, over: 6, hit, hard: i === LAST ? 1 : 0.75 }))
   const seat = facing(n, glass, eye, comers, { rest: rides })
-  return { list: [...tableShapes(), ball(glass.at), ...HITS.map((_, i) => steel(i, steelAt(i, n).at))], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7, frame ${n}` }
+  return { list: [...tableShapes(), ball(glass.at), ...HITS.map((_, i) => steelBall(i, steelAt(i, n).at))], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7, frame ${n}` }
 }

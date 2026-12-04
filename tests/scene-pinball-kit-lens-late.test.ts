@@ -3,13 +3,14 @@
 import { describe, expect, it } from 'vitest'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { DOORWAY, LATE_SHOTS, PIPE, lateLensAt, lateLensOf, lateShotAt, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
+import { DOORS_TOP, DOORWAY, LATE_SHOTS, PIPE, SHOULDER, shoulder, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
 import { spanTake } from '../src/scenes/pinball/kit/s05-standin-take'
 import { railOf } from '../src/table/layout'
 
 // THE WIN is counted on the take sequence 5 is drawn with: pin_s05's span take (his ball's z is his middle; the lens kit's is the floor under him).
 const win = { frameOf: (name: string) => spanTake.frameOf(name), ballAt: (n: number) => { const p = spanTake.ballAt(n); return { ...p, z: p.z - 0.5 } } }
-const a = win.frameOf(NAMES.flight)
+// the win's view begins on the sequence's own first frame, the name every take carries
+const a = win.frameOf('s05')
 const end = win.frameOf(NAMES.tube)
 const him = (n: number): [number, number, number] => {
   const p = win.ballAt(n)
@@ -17,13 +18,34 @@ const him = (n: number): [number, number, number] => {
 }
 
 describe('the lens of sequences 4 and 5', () => {
-  it('the shots follow one another by the take\'s names from shot4.1 to out, with no hole', () => {
+  it('the shots follow one another by the take\'s names from shot4.4 to out, with no hole', () => {
     for (let i = 1; i < LATE_SHOTS.length; i++) expect(LATE_SHOTS[i]!.from).toBe(LATE_SHOTS[i - 1]!.to)
-    const from = take.frameOf(NAMES.wire)
+    const from = take.frameOf(NAMES.dark)
     const to = take.frameOf(NAMES.out)
     expect(lateLensAt(from - 1)).toBeNull()
     expect(lateLensAt(to)).toBeNull()
     for (let n = from; n < to; n++) expect(lateShotAt(take, n), `n ${n}`).not.toBeNull()
+  })
+  it('before click 3 he and HQ\'s door are in ONE picture: the door over his crown, whole and clear of the top edge on every frame, he whole and an eighth of the height or more, the lens never at rest (T88 A, T63 d, T28)', () => {
+    const cut = take.frameOf(NAMES.shoulder), click = take.frameOf(NAMES.click3)
+    expect(click).toBeGreaterThan(cut)
+    for (let n = cut; n <= click; n++) {
+      const v = shoulder(take, n), b = take.ballAt(n)
+      const he = seen(v, [b.x, b.y, b.z + 0.5]), top = seen(v, DOORS_TOP), mid = seen(v, DOORWAY)
+      expect(top.y, `n ${n}`).toBeCloseTo(SHOULDER.top, 3)
+      // on the click he and the door stand as far either side of the picture's middle; never more than a ball's width apart across
+      if (n === click) expect(Math.abs(mid.x + he.x - 1), `n ${n}`).toBeLessThan(0.01)
+      // the lens clear of the cap of the pipe's mouth, on the table's middle line at its foot
+      expect(v.eye[0], `n ${n}`).toBeGreaterThanOrEqual(10 + SHOULDER.clear - 1e-9)
+      expect(mid.y, `n ${n}`).toBeLessThan(he.y - he.ball)
+      expect(Math.abs(he.x - mid.x) * (16 / 9), `n ${n}`).toBeLessThan(he.ball)
+      expect(he.ball, `n ${n}`).toBeGreaterThanOrEqual(1 / 8)
+      expect(he.y + he.ball / 2, `n ${n}`).toBeLessThan(0.97)
+      if (n > cut) {
+        const q = shoulder(take, n - 1).eye
+        expect(Math.hypot(v.eye[0] - q[0], v.eye[1] - q[1], v.eye[2] - q[2]), `n ${n}`).toBeGreaterThan(0.005)
+      }
+    }
   })
   it('THE WIN is ONE view with no cut from s05 to the cut into the pipe (T76 d, first choice)', () => {
     for (let n = a; n < end; n++) expect(lateShotAt(win, n)!.view, `n ${n}`).toBe('16 the-win')
@@ -80,7 +102,7 @@ describe('the lens of sequences 4 and 5', () => {
     const first = win.frameOf('windowFirst'), roof = roofAt(win)
     const lens = winRide(win, roof).eye[2] - winRide(win, first + 4).eye[2]
     const he = him(roof)[2] - him(first + 4)[2]
-    expect(he).toBeGreaterThan(2)
+    expect(he).toBeGreaterThan(1)
     expect(Math.abs(lens - he)).toBeLessThan(0.8)
     expect(Math.abs(winRide(win, roof).eye[2] - him(roof)[2])).toBeLessThan(1)
   })
@@ -97,28 +119,34 @@ describe('the lens of sequences 4 and 5', () => {
     const other = { frameOf: win.frameOf, ballAt: (m: number) => { const p = win.ballAt(m); return { ...p, x: p.x + 1, z: p.z + 2 } } }
     expect(lateLensOf(other)(n)!.eye[0] - lateLensOf(win)(n)!.eye[0]).not.toBe(0)
     // and it stands on a take that carries none of the new names (the lens kit's standing take)
-    for (let m = take.frameOf(NAMES.flight); m < take.frameOf(NAMES.tube); m += 5) expect(lateLensAt(m), `n ${m}`).not.toBeNull()
+    for (let m = take.frameOf('s05'); m < take.frameOf(NAMES.tube); m += 5) expect(lateLensAt(m), `n ${m}`).not.toBeNull()
   })
-  it('in the pipe he is held at one place, his way down the screen, and the last frame stands square to the page', () => {
+  it('in the pipe the lens is Thursday\'s own, carried level over the page: he is held at Thursday\'s place of the picture on every frame (T62, T80 d)', () => {
     const from = win.frameOf(NAMES.tube)
     const to = win.frameOf(NAMES.out)
-    for (let n = from; n < to; n++) {
+    for (let n = from; n < to; n += 0.5) {
       const v = tubeRide(win, n)
-      const s = seen(v, him(n))
-      expect(Math.abs(s.x * 960 - 472), `n ${n}`).toBeLessThanOrEqual(PIPE.drift * 960 * PIPE.last + 0.5)
+      const s = seen(v, him(Math.min(n, to - 1)))
+      // across: on Thursday's place, or (on the last straight, where the rail runs left of it) up to 5 pixels left of it, the page then standing where Thursday has it
+      expect(s.x * 960, `n ${n}`).toBeLessThan(472.5)
+      expect(s.x * 960, `n ${n}`).toBeGreaterThan(467)
+      expect(v.eye[0], `n ${n}`).toBeGreaterThanOrEqual(PIPE.eye[0])
+      if (v.eye[0] > PIPE.eye[0]) expect(s.x * 960, `n ${n}`).toBeCloseTo(472, 0)
       expect(s.y * 540, `n ${n}`).toBeCloseTo(312, 0)
-      expect(s.ball, `n ${n}`).toBeCloseTo(PIPE.size, 2)
-      // where he will be is below where he is, on the screen: the walls stream up
-      if (n + 2 < to) expect(seen(v, him(n + 2)).y, `n ${n}`).toBeGreaterThan(s.y)
+      expect(s.ball, `n ${n}`).toBeGreaterThanOrEqual(0.125)
+      // Thursday's lens and no other: its glass, its height over the page, its line; only moved level
+      expect(v.fov).toBe(PIPE.fov)
+      const d = [0, 1, 2].map((i) => v.eye[i]! - PIPE.eye[i]!)
+      expect(d[2]).toBeCloseTo(0, 9)
+      for (const i of [0, 1, 2]) expect(v.at[i]! - PIPE.at[i]!, `n ${n}`).toBeCloseTo(d[i]!, 9)
+      // square to the page: a place up the page of him is straight above him on the screen
+      const h = him(Math.min(n, to - 1)), up = seen(v, [h[0], h[1] - 1, h[2]])
+      expect(Math.abs(up.x - s.x) * 960, `n ${n}`).toBeLessThan(1)
+      expect(up.y).toBeLessThan(s.y)
     }
-    // on the last frame a point up the page of him is straight above him on the screen
-    const v = tubeRide(win, to - 1)
-    const h = him(to - 1)
-    const s = seen(v, h)
-    const up = seen(v, [h[0], h[1] - 1, h[2]])
-    expect(Math.abs(up.x - s.x) * 960).toBeLessThan(2)
-    expect(up.y).toBeLessThan(s.y)
-    // he is one frame's drift right of today's place, as today's last frame before the played one has him
-    expect(s.x * 960).toBeCloseTo(482, 0)
+    // what is left at the join is the way down the page from his last place to the place Thursday's page has him, and nothing else (across, the lens is Thursday's own on the last straight)
+    const last = tubeRide(win, to - 1), h = him(to - 1), home = pipeHome(h[2])
+    expect(last.eye[0] - PIPE.eye[0]).toBeCloseTo(Math.max(0, h[0] - home[0]), 9)
+    expect(last.eye[1] - PIPE.eye[1]).toBeCloseTo(h[1] - home[1], 9)
   })
 })

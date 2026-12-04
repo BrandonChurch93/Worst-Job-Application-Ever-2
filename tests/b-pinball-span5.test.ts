@@ -28,7 +28,7 @@ const roll = (a: V, b: V, speed: number) => {
   const v0 = [d[0]! / T, d[1]! / T - 0.5 * g * T]
   return { T, v0, v1: [v0[0]!, v0[1]! + g * T] }
 }
-interface Leg { t: number; k: string; st: string; id?: string; p?: V; v?: V; acc?: V; z?: number; zy?: V[] }
+interface Leg { t: number; k: string; st: string; id?: string; p?: V; v?: V; acc?: V; z?: number; zy?: V[]; s?: { t: number; a: number[] }[] }
 const reckon = (t0: number) => {
   const legs: Leg[] = []
   const names: { name: string; t: number; kind: string; id?: string }[] = []
@@ -227,8 +227,33 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     expect(r.out.bend.t).toBeLessThan(r.when('pipeIn') + plan5.pipeMore.v / fps)
     expect(r.out.bend.from).toBeGreaterThan(0)
     expect(r.out.bend.from).toBeLessThan(knee[1]! - rail[plan5.pipeBend.v - 1]![1]!)
-    const end = L.railOf(plan5.pipeRail.v).points.at(-1)!
-    expect(r.out.pEnd).toEqual([end[0], end[1], end[2]])
+    // the take ends on the pipe's last stretch, the plan's balls before its end, he still going (ruling T91 C)
+    const end = rail.at(-1)!
+    const before = rail.at(-2)!
+    expect(end[0]).toBe(before[0])
+    expect(r.out.pEnd[0]).toBeCloseTo(end[0]!, 9)
+    expect(r.out.pEnd[1]).toBeCloseTo(end[1]! - plan5.pipeEndBefore.v, 9)
+    expect(r.out.pEnd[2]).toBeCloseTo(end[2]! - (plan5.pipeEndBefore.v * (end[2]! - before[2]!)) / (end[1]! - before[1]!), 9)
+    expect(r.out.pEnd[1]!).toBeGreaterThan(before[1]!)
+    const s = pipe.s!.at(-1)!
+    const u = r.out.tEnd - s.t
+    const far = rail.slice(1).reduce((d, q, i) => d + Math.hypot(q[0]! - rail[i]![0]!, q[1]! - rail[i]![1]!), 0)
+    expect(s.a[0]! + s.a[1]! * u + s.a[2]! * u * u).toBeCloseTo(far - plan5.pipeEndBefore.v, 6)
+    expect(s.a[1]! + 2 * s.a[2]! * u).toBeGreaterThan(full / 2)
+    // that place has HIS MIDDLE, half a ball over the rail (the take's height is the floor under him), on the line of the picture where Thursday's
+    // film has him on its first played frame, 312 down of 540 (ruling T91 C 2). Thursday's lens as STATED by pin_pose_1: where it stands, what it
+    // looks at, 20 degrees high.
+    const eye = [3.147, 58.572, 10.684]
+    const look = [3.147, 53.764, 0.089]
+    const d3 = (a: V, b: V): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+    const x3 = (a: V, b: V): V => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+    const u3 = (a: V): V => a.map((v) => v / Math.hypot(...a))
+    const fwd = u3(look.map((v, i) => v - eye[i]!))
+    const side = u3(x3(fwd, [0, 0, 1]))
+    const upward = x3(side, fwd)
+    const mid = [r.out.pEnd[0]!, r.out.pEnd[1]!, r.out.pEnd[2]! + 0.5].map((v, i) => v - eye[i]!)
+    const down = 270 - ((270 / Math.tan((10 * Math.PI) / 180)) * d3(mid, upward)) / d3(mid, fwd)
+    expect(Math.abs(down - 312)).toBeLessThan(0.5)
   })
 
   // read from the take itself as soon as it holds the flight
