@@ -37,7 +37,10 @@ export function laidOver(own: Record<string, number>, list: Laid = now): { frame
 const read = laidOver(take.frames)
 /** True while a span of the stand-ins' targets (take-now.json) lies over the take's frames. */
 export const TARGETS_NOW: boolean = read.laid
-const frames: Record<string, number> = read.frames
+const frames: Record<string, number> = { ...read.frames }
+// Wiring's own names (take-now.json `also`): a name the pinball director has ruled that the take does not carry yet stands on the frame of a name the
+// take has. A name the take or a laid span already has is never touched.
+for (const [name, on] of Object.entries(now.also as Record<string, string>)) if (!(name in frames) && on in frames) frames[name] = frames[on]!
 export const FPS: number = take.fps
 export const has = (name: string): boolean => Object.prototype.hasOwnProperty.call(frames, name)
 /** The scene's frame of a name of the take. */
