@@ -2,7 +2,7 @@ import { FORM, TURRET } from '../../../boss/look1/pose'
 import { at, ramp, since } from '../clock'
 import type { Where } from '../contract'
 import { CALM, type MachineStates } from '../kit/machine-states'
-import { machineDraw, stand, type MachinePose, type Stand } from '../kit/machine-stand'
+import { CANNON, cannonRest, machineDraw, stand, type MachinePose, type Stand } from '../kit/machine-stand'
 
 export const ENTRANCE = {
   socket: { x: 960, y: 960 },
@@ -22,7 +22,8 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
     : n < at('7.1') ? mix(F.clad, F.land, ramp(n, '6.4', '7.1') ** 2)
     : mix(F.land, F.built, ramp(n, '7.1', '7.2'))
   const flown = Math.min(1, Math.max(0, (form - FORM.launch) / (FORM.land - FORM.launch)))
-  const turret = n < at('7.2+') ? TURRET.lock * ramp(n, '7.1', '7.2+') : mix(TURRET.lock, 1, Math.min(1, since(n, '7.2+') / 4))
+  const turret = CANNON.rest === 'back' ? cannonRest() * ramp(n, '7.1', '7.2+')
+    : n < at('7.2+') ? TURRET.lock * ramp(n, '7.1', '7.2+') : mix(TURRET.lock, 1, Math.min(1, since(n, '7.2+') / 4))
   const rise = smooth(ramp(n, '7.1', '7.2+'))
   const k = since(n, '8.1')
   const R = E.roar

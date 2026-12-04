@@ -15,7 +15,7 @@ import { machineAt as entrance } from '../../src/scenes/fight/s1-bars-005-008/ma
 import { machineAt as falseWin } from '../../src/scenes/fight/s5-bars-033-034/machine'
 import { at } from '../../src/scenes/fight/clock'
 
-interface Spec { layer?: 's1' | 's5'; place?: string; frame?: number; stand?: Stand; states?: MachineStates; more?: Partial<MachineStates>; borrow?: number; stage?: 0 | 1 | 2; heading?: number; pose?: CameraPose; cam?: { cx: number; cy: number; zoom: number; pitch?: number; yaw?: number }; width: number; height: number; tier?: string }
+interface Spec { layer?: 's1' | 's5'; place?: string; frame?: number; stand?: Stand; states?: MachineStates; more?: Partial<MachineStates>; borrow?: number; stage?: 0 | 1 | 2; heading?: number; turret?: number; pose?: CameraPose; cam?: { cx: number; cy: number; zoom: number; pitch?: number; yaw?: number }; width: number; height: number; tier?: string }
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement
 const app = new App()
@@ -27,7 +27,7 @@ async function render(spec: Spec): Promise<{ ms: number; frame: number | null }>
   if (!machine) { setBossWounds(false); const look = makeBoss(); const group = new THREE.Group(); group.add(look.object); machine = { look, states: machineStates(look.object), group }; app.view.scene.add(group) }
   const frame = spec.frame ?? (spec.place ? at(spec.place) : null)
   const made = spec.layer && frame !== null ? (spec.layer === 's1' ? entrance(frame) : falseWin(frame)) : null
-  const stand = { ...(spec.stand ?? made!.stand), ...(spec.heading === undefined ? {} : { heading: spec.heading }) }
+  const stand = { ...(spec.stand ?? made!.stand), ...(spec.heading === undefined ? {} : { heading: spec.heading }), ...(spec.turret === undefined ? {} : { turret: spec.turret }) }
   const states = { ...(spec.states ?? made!.states), ...(spec.more ?? {}) }
   const pose = spec.pose ?? lens(spec.cam ?? { cx: 960, cy: 540, zoom: 1 })
   const shot: Frame = { list: [], cursor: restPose(-400, -400, { onPage: false }), turn: 0, scroll: 0, page: 'fightlook', view: null, time: stand.time }

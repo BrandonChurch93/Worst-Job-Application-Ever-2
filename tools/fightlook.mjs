@@ -32,6 +32,10 @@ const SETS = {
     { label: 'press 1, glass 0', layer: 's5', place: '33.1', more: { glass: 0, sag: 0, hover: 1, press: 1 }, cam: low(1040, 550, 4, 40, 25) },
     { label: 'film lens, glass 1', layer: 's5', place: '33.1', cam: top(960, 540, 1) }
   ] },
+  word: { cols: 4, w: 640, h: 360, shots: [[1, 'cannon locked down (the old body at rest)'], [0.45, 'cannon stood up at the back (old body, turret 0.45)'], [0.7, 'cannon half way down (turret 0.7)'], [0, 'cannon stowed (turret 0)']].flatMap(([turret, label]) => [
+    { label: `${label}, high eye`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: low(1150, 560, 2.4, 38, -50) },
+    { label: `${label}, straight down`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: top(1150, 560, 2.4) }
+  ]) },
   kit: { cols: 4, w: 640, h: 360, shots: [
     ...[0, 0.5, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) })),
     { label: 'guard on', layer: 's5', place: '33.1', more: { glass: 1, guard: true, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) },
@@ -41,7 +45,7 @@ const SETS = {
     { label: 'roar 1', layer: 's1', place: '8.2', more: { roar: 1 }, cam: low(1150, 560, 2.2, 50, -60) }
   ] }
 }
-const WHERE = ['0,0,172', '0,0,196', '0,0,211', '-521,0,268', '-521,0,170', '0,0,170', '295,0,170', '-295,0,170', '0,127,170', '0,-127,170', '295,0,131']
+const WHERE = [...(a.points ? String(a.points).split(';') : []), '0,0,172', '0,0,196', '0,0,211', '-521,0,268', '-521,0,170', '0,0,170', '295,0,170', '-295,0,170', '0,127,170', '0,-127,170', '295,0,131']
 const names = a._ && a._.length ? a._ : a.where ? [] : ['s1']
 const outDir = at('out', 'work', 'fightlook')
 fs.mkdirSync(outDir, { recursive: true })

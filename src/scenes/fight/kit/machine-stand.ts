@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import type { BossLook } from '../../../boss/look1'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
-import { RISEN } from '../../../boss/look1/pose'
+import { RISEN, TURRET } from '../../../boss/look1/pose'
 import type { BossView, ViewGun } from '../../../boss/view'
 import type { Emitter } from '../../../real/types'
 import type { DrawList } from '../../../stage/types'
@@ -19,6 +19,9 @@ export interface Stand {
   him: { x: number; y: number }
   time: number
 }
+
+export const CANNON: { down: number; back: number; rest: 'down' | 'back' } = { down: 1, back: (TURRET.rise[1] + TURRET.swing[0]) / 2, rest: 'down' }
+export const cannonRest = (): number => CANNON[CANNON.rest]
 
 export const BORROWED = { low: CUE.FORMED - RISEN.from, calm: CUE.FORMED - 1 } as const
 export const borrowedFrame = (rise: number): number => BORROWED.low + (BORROWED.calm - BORROWED.low) * Math.min(1, Math.max(0, rise))

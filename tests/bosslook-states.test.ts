@@ -5,7 +5,7 @@ import { makeBoss } from '../src/boss/look1'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { at } from '../src/scenes/fight/clock'
 import { CALM, HOVER, LAMP, LID, PRESS, machineStates } from '../src/scenes/fight/kit/machine-states'
-import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
+import { CANNON, stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
 
@@ -102,5 +102,14 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     expect(chips.visible).toBe(false)
     expect(entrance(at('7.1')).states.chips).toBe(false)
     m.look.dispose()
+  })
+  it('the cannon rests locked down unless the flag is turned, and stood up at the back when it is', () => {
+    expect(CANNON.rest).toBe('down')
+    expect(entrance(at('9.1') - 1).stand.turret).toBe(1)
+    CANNON.rest = 'back'
+    try {
+      expect(entrance(at('9.1') - 1).stand.turret).toBeCloseTo(0.45, 6)
+      expect(entrance(at('7.1')).stand.turret).toBeLessThan(0.01)
+    } finally { CANNON.rest = 'down' }
   })
 })
