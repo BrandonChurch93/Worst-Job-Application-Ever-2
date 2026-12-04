@@ -24,6 +24,7 @@ export const NAMES = {
   door: first('shot1.3|s02'),
   office: first('shot2.1|s02'),
   triple: first('tripleKick|s03'),
+  house: first('houseMouth|shot3.1|houseKick|s04'),
   kick: first('houseKick|s04'),
   // (the way of T87 has no cut from the firehouse's kick to shot4.4: where shot4.1 is gone the low view runs on to shot4.4 and views 11 to 13 hold no frame)
   wire: first('shot4.1|shot4.4|shot4.5|s05'),
@@ -49,6 +50,7 @@ export const NAMES = {
   tipTouch: first('tipTouch|shot2.1|s02'),
   storm: first('stormStart|tripleKick|s03'),
   slam: first('houseSlam|s03'),
+  leaf: first('houseLeaf|houseSlam|s03'),
   thump1: first('houseThump.1|houseSlam|s03'),
   thump2: first('houseThump.2|houseThump.1|houseSlam|s03'),
   blow3: first('houseOut|houseKick|s04'),
