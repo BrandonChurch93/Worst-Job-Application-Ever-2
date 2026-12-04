@@ -1,0 +1,14 @@
+// STAND-IN LENS of pin_s03 for his own rough draws. NOT pin_lens's file and NEVER COMMITTED in its place.
+import { BALL, TIER_Y, floorZ } from '../../../table/layout'
+import { homePose, toWorld } from '../../../stage/camera'
+import type { Lens } from '../contract'
+import { at, ballAt } from '../kit/s03-names'
+
+const S = TIER_Y[2]!, F = floorZ(2)
+const w = (x: number, y: number, z: number): [number, number, number] => toWorld(x * BALL, y * BALL, z * BALL)
+export const lens: Lens = (c) => {
+  const fov = homePose(0).fov, b = ballAt(c.n)
+  if (c.n < at('kick') + 7) return { eye: w(5.3, S + 8.6, F + 1.6), target: w(4.6, S + 3.2, F + 1.2), up: [0, 0, 1], fov }
+  if (c.n < at('loans')) return { eye: w(b.x + 5.5, b.y + 3.2, F + 3.4), target: w(b.x - 0.6, b.y - 0.3, F + 0.5), up: [0, 0, 1], fov }
+  return { eye: w(9.6, S + 13.2, F + 3.2), target: w(12.0, S + 9.3, F + 0.6), up: [0, 0, 1], fov }
+}

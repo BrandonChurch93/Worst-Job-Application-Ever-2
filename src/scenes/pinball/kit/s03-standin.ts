@@ -1,16 +1,14 @@
 // PINBALL SCENE, sequence 3 FIRED: a STAND-IN of the ball's path, by pin_s03. NOT the pinball builder's path, and deleted when his kit/path.ts holds
 // sequence 3. It has the shape he fixed for the reader (his mail of 1:56 AM MT, December 4): ballAt, timeAt, rateAt, trackAt. The ball goes on
 // straight lines between the places of the sequence's events; nothing here is searched or true. No frame is typed: the frames are s03-names.ts's.
-import { FPS, at as takeAt } from '../clock'
+import { FPS } from '../clock'
 import { FLIP, TIER_Y, floorZ, table } from '../../../table/layout'
-import { EVENTS, type EventId } from './s03-names'
-import { has } from '../clock'
+import { at, type EventId } from './s03-names'
 
 export type St = 'rail' | 'cup' | 'roll' | 'door' | 'air' | 'held' | 'tube' | 'bowl'
 export type Fire = 'none' | 'coal' | 'roar' | 'jet'
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; speed: number; st: St; fire: Fire; rate: number }
 
-const at = (e: EventId): number => (has(EVENTS[e][0]) ? takeAt(EVENTS[e][0]) : takeAt(EVENTS[e][1]) + EVENTS[e][2])
 const S = TIER_Y[2]!
 const TENTH = 0.1
 const FLIPPER = table.flippers.find((f) => f.id === 'street.flipper.right')!
