@@ -1,6 +1,7 @@
 import type { CursorPose } from '../../cursor/body'
 import type { CameraPose, DrawList } from '../../stage/types'
 import { GRID, SEQUENCES as CLOCK_SEQUENCES, acted, beatAt, trackSecondsAt, type SeqId } from './clock'
+import { PLAN, plan53 } from './clock/now'
 
 // THE CONTRACT OF THE FIGHT SCENE (wiring's file; the fight director's building order 1, December 4).
 // The grid: a folder for every sequence, a file for every layer, one owner for every file. A file is a CELL. Nobody edits a cell that is not theirs, nobody
@@ -16,7 +17,21 @@ import { GRID, SEQUENCES as CLOCK_SEQUENCES, acted, beatAt, trackSecondsAt, type
 //    of 1:34 AM, December 4). Nothing else of the old film is set.
 
 // The folder of each sequence. Bar numbers never change, whatever bars the cut drops, so a folder's name holds no frame. The frames are the clock's.
-export const FOLDERS: Record<SeqId, string> = {
+// THE SECOND PLAN (the cut of 53 bars, the keeper's clock/plan53) has the sequences n0 to n6, each with a folder of its own, so no cell of the new plan
+// lies in a folder of the 55-bar cut. A bar number in the name of an n folder is a bar of the 53.
+export type NewSeqId = plan53.SeqId
+export type AnySeq = SeqId | NewSeqId
+export const NEW_FOLDERS: Record<NewSeqId, string> = {
+  n0: 'n0-bars-001-004',
+  n1: 'n1-bars-005-008',
+  n2: 'n2-bars-009-020',
+  n3: 'n3-bars-021-028',
+  n4: 'n4-bars-029-041',
+  n5: 'n5-bars-042-045',
+  n6: 'n6-bars-046-053'
+}
+export const FOLDERS: Record<AnySeq, string> = {
+  ...NEW_FOLDERS,
   s0: 's0-bars-001-004',
   s1: 's1-bars-005-008',
   s2: 's2-bars-009-016',
@@ -28,6 +43,7 @@ export const FOLDERS: Record<SeqId, string> = {
   s8: 's8-bars-046-055'
 }
 export type { SeqId }
+export { PLAN }
 
 // The layers. Six draw (in this order, the later over the earlier where two draw in one place), one is the lens, two are lists.
 export const PICTURE_LAYERS = ['room', 'sky', 'wreck', 'machine', 'hero', 'beams'] as const
@@ -50,8 +66,8 @@ export interface At {
   n: number
   // The scene's own frame, which never stops: for a thing that must run on through the stop. Most cells have no use for it.
   scene: number
-  // The sequence `n` lies in, `n` counted from the sequence's first frame, the sequence's frames, and how far through it, 0 to under 1.
-  seq: SeqId
+  // The sequence `n` lies in (one of the 55-bar cut's for a cell of that cut, one of n0 to n6 for a cell of the second plan), `n` counted from the sequence's first frame, the sequence's frames, and how far through it, 0 to under 1.
+  seq: AnySeq
   local: number
   frames: number
   u: number
@@ -69,6 +85,27 @@ export const spanAt = (n: number): Span => {
 export const atOf = (scene: number): At => {
   const n = acted(scene), s = spanAt(n), b = beatAt(n)
   return { n, scene, seq: s.id, local: n - s.first, frames: s.frames, u: Math.min(1, Math.max(0, (n - s.first) / s.frames)), bar: b.bar, beat: b.beat, seconds: trackSecondsAt(scene) }
+}
+
+// THE TWO CUTS. SPANS, spanAt and atOf above are the 55-bar cut's and stay so whatever the keeper's switch (clock/plan.json) says: they answer in that
+// cut's frames, and the cells and kit files of that cut go on asking them. Below is the same for the second plan, in the scene's frames of the 53 bars.
+// The scene (index.ts) is built from the one or the other by the switch: cut55 as committed, and then nothing below is asked by anything.
+// A CELL OF THE SECOND PLAN lies in an n folder and is asked with an At whose `n`, `bar` and `beat` are of the 53 bars and whose `seq` is n1 to n6.
+// A CELL OF THE 55-BAR CUT IN THE SECOND PLAN is not moved and not edited: where the two cuts share a run of bars the scene asks it with the At of its
+// own cut for the frame on the same place of the music (plan53's `today`), layer by layer, and only for a layer that has no cell in the n folder.
+export interface NewSpan { id: NewSeqId; folder: string; name: string; first: number; until: number; frames: number }
+export const NEW_SPANS: readonly NewSpan[] = plan53.SEQUENCES.filter((s) => s.frames > 0).map((s) => ({ id: s.id, folder: NEW_FOLDERS[s.id], name: s.name, first: s.frame, until: s.frame + s.frames, frames: s.frames }))
+export const NEW_PICTURE_SPANS: readonly NewSpan[] = NEW_SPANS.filter((s) => s.first >= 0)
+if (!NEW_PICTURE_SPANS.length || NEW_PICTURE_SPANS[0]!.first !== 0) throw new Error('no sequence of the second plan starts on the frame the picture starts on')
+if (NEW_PICTURE_SPANS[NEW_PICTURE_SPANS.length - 1]!.until !== plan53.GRID.frames) throw new Error('the last sequence of the second plan does not end on the frame the fixed part begins on')
+export const newSpanAt = (n: number): NewSpan => {
+  let hit = NEW_PICTURE_SPANS[0]!
+  for (const s of NEW_PICTURE_SPANS) if (n >= s.first) hit = s
+  return hit
+}
+export const newAtOf = (scene: number): At => {
+  const n = plan53.acted(scene), s = newSpanAt(n), b = plan53.beatAt(n)
+  return { n, scene, seq: s.id, local: n - s.first, frames: s.frames, u: Math.min(1, Math.max(0, (n - s.first) / s.frames)), bar: b.bar, beat: b.beat, seconds: plan53.trackSecondsAt(scene) }
 }
 
 // A place in the room: page px on the 1920 by 1080 page (x to the right, y down) and px over the floor.
