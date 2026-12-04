@@ -2,7 +2,7 @@
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
 import { FPS } from '../clock'
-import { FLIP, TIER_Y, floorZ, table } from '../../../table/layout'
+import { BALL, FLIP, FLIP_REACH, TIER_Y, floorZ, table } from '../../../table/layout'
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
 import { at, fall, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
@@ -56,10 +56,15 @@ export function fxAt(n: number): FxCalls {
 // A call the kit has as a stand-in (the ring, the click's light) draws nothing today and need not change when it is built.
 const EAVES = [{ x: 3.35, y: TIER_Y[2]! + 3.75 }, { x: 5.65, y: TIER_Y[2]! + 3.75 }] // the two outer ends of the firehouse's front eaves, in balls: clear of the door and of the sign
 const RED = 0.8 // how far the slam and each thump flash the Street's lamps, 0 to 1
-// The right Street flipper's own box, in balls: laid along its length from the pivot, `turn` its angle about the pivot in radians.
+// The right Street flipper's own outline box, in balls, a hair wider than the flipper, flat on its top face, turned about its middle as the flipper
+// hangs on frame n (the box the kit's ring is laid round).
+const TOP = 44 / BALL // the flipper's height over its floor, as the old table draws it
+const PAD = 0.1
 const flipperBox = (n: number): fx.Box => {
-  const f = table.flippers[FLIPPER_INDEX]!
-  return { x: f.pivot[0] - FLIP.length, y: f.pivot[1] - FLIP.radius, w: FLIP.length, h: 2 * FLIP.radius, z: floorZ(2), turn: (trackAt(`flipper.${FLIPPER_INDEX}`, n) * Math.PI) / 180 }
+  const f = table.flippers[FLIPPER_INDEX]!, a = (trackAt(`flipper.${FLIPPER_INDEX}`, n) * Math.PI) / 180
+  const tip = [f.pivot[0] - FLIP_REACH * Math.cos(a), f.pivot[1] + FLIP_REACH * Math.sin(a)], mid = [(f.pivot[0] + tip[0]!) / 2, (f.pivot[1] + tip[1]!) / 2]
+  const w = FLIP_REACH + 2 * FLIP.radius + 2 * PAD, h = 2 * FLIP.radius + 2 * PAD
+  return { x: mid[0]! - w / 2, y: mid[1]! - h / 2, w, h, z: floorZ(2) + TOP, turn: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]) }
 }
 export const draw: Draw = (c, out) => {
   const n = c.n, f = fxAt(n), ball = ballAt(n), click = at('click')
@@ -74,6 +79,6 @@ export const draw: Draw = (c, out) => {
   if (f.scorch.on) fx.scorch(out, { was, frames: n - f.scorch.from })
   // The pointer's ring round the flipper: flickering from the kick, lit while his point is on the flipper, bursting outward at the click. The click's
   // ring of light over the glass.
-  if (f.ring.state !== 'off' && f.ring.level > 0) fx.ring(out, { round: flipperBox(n), state: f.ring.state, k: f.ring.state === 'burst' ? 1 - f.ring.level : f.ring.level, n })
+  if (f.ring.state !== 'off' && f.ring.level > 0) fx.ring(out, { round: flipperBox(n), state: f.ring.state, k: f.ring.state === 'burst' ? 1 - f.ring.level : f.ring.level, n, of: f.ring.state === 'flicker' ? 'before' : 'click' })
   if (f.clickRing.on) fx.clickLight(out, { at: { x: f.clickRing.from[0], y: f.clickRing.from[1], z: f.clickRing.from[2] }, age: n - click })
 }
