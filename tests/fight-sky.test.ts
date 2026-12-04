@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { stormOf } from '../src/arena/beyond'
+import { readFileSync, readdirSync } from 'node:fs'
+import path from 'node:path'
+import { BEYOND, boltOf, pulses, stormOf } from '../src/arena/beyond'
 import { roomLight } from '../src/arena/roomlight'
-import { CUE } from '../src/boss/film/cues'
+import { CUE, filmFrameNow } from '../src/boss/film/cues'
 import { at, exact } from '../src/scenes/fight/clock'
-import { SKY, skyAt, skyLow, skyShape, viewFor } from '../src/scenes/fight/kit/sky'
+import { SKY, oldFrameAt, parts, skyAt, skyLow, skyShape, viewFor } from '../src/scenes/fight/kit/sky'
 
 describe('the sky of the fight scene: a plain function of the frame', () => {
   it('is day before the storm comes and the old film\'s dusk of round one once it has', () => {
@@ -53,7 +55,56 @@ describe('the sky of the fight scene: a plain function of the frame', () => {
   it('lays one shape of its own part, and looks straight down where the camera gives no lens', () => {
     const s = skyShape({ n: at('10.1'), seq: 's0' } as never)
     expect(s.part).toBe('fight-sky')
-    expect(s.v).toHaveLength(9)
+    expect(s.v).toHaveLength(10)
     expect(skyLow({ n: 0, seq: 's0' } as never)).toBe(0)
+  })
+})
+
+describe('the bolt of the fight\'s sky: the old film\'s frame around the sky\'s own posing', () => {
+  const marked = SKY.whites.filter((w) => w.bolt)
+  it('gives the old film\'s frame of a stroke of his power-up on the frames a marked white\'s bolt lives, and none on any other frame', () => {
+    expect(marked.length).toBe(pulses().length)
+    marked.forEach((w, i) => {
+      for (let f = 0; f < BEYOND.bolt.lives; f++) expect(oldFrameAt(at(w.at) + f)).toBe(pulses()[i]! + f)
+    })
+    let on = 0
+    for (let n = at('1.1'); n < at('56.1'); n++) if (oldFrameAt(n) >= 0) on++
+    expect(on).toBe(marked.length * BEYOND.bolt.lives)
+    expect(oldFrameAt(at(marked[0]!.at) - 1)).toBe(-1)
+    expect(oldFrameAt(at(marked[marked.length - 1]!.at) + BEYOND.bolt.lives)).toBe(-1)
+    for (const w of SKY.whites) if (!w.bolt) expect(oldFrameAt(at(w.at))).toBe(-1)
+  })
+  it('borrows frames of the old power-up only, where the old sky strikes beside him and nothing else of the old film begins', () => {
+    for (let n = at('1.1'); n < at('56.1'); n++) {
+      const f = oldFrameAt(n)
+      if (f >= 0) { expect(f).toBeGreaterThan(CUE.POWERUP); expect(f).toBeLessThan(CUE.ROUND2) }
+    }
+    marked.forEach((w) => {
+      const s = boltOf(oldFrameAt(at(w.at)), viewFor(1, 0))
+      expect(s.live).toBe(true)
+      expect(s.k).toBe(1)
+      expect(Math.hypot(s.x - SKY.wake[0], s.y - SKY.wake[1])).toBeLessThan(300)
+    })
+  })
+  it('sets the old film\'s frame in the kit maker alone, inside one posing, and puts it back in a finally', () => {
+    const src = readFileSync(path.resolve(__dirname, '../src/scenes/fight/kit/sky.ts'), 'utf8')
+    expect(src.match(/setFilmFrame\(/g)?.length).toBe(2)
+    expect(src).toMatch(/const was = filmFrameNow\(\)\s+setFilmFrame\(old\)\s+try \{ sky\?\.pose\(view, low\) \} finally \{ setFilmFrame\(was\); setRoomStroke\(0\) \}/)
+    const root = path.resolve(__dirname, '../src/scenes/fight')
+    for (const d of readdirSync(root)) if (/^s\d-/.test(d)) for (const f of readdirSync(path.join(root, d))) if (f === 'sky.ts' || f === 'words.ts') expect(readFileSync(path.join(root, d, f), 'utf8')).not.toContain('setFilmFrame')
+    expect(readFileSync(path.join(root, 'kit/words.ts'), 'utf8')).not.toContain('setFilmFrame')
+  })
+  it('leaves the old film\'s frame as it found it, on a frame with a bolt and on a frame without', () => {
+    expect(filmFrameNow()).toBeNull()
+    const made = parts['fight-sky']!
+    const o = made.make({} as never, {} as never)
+    for (const p of ['10.1', marked[0]!.at, '43.3']) {
+      const shape = skyShape({ n: at(p), seq: 's3' } as never)
+      expect((shape.v?.[9] ?? -1) >= 0, p).toBe(p === marked[0]!.at)
+      made.pose?.(o, shape, {} as never)
+      expect(filmFrameNow(), p).toBeNull()
+    }
+    made.drop?.(o)
+    expect(filmFrameNow()).toBeNull()
   })
 })
