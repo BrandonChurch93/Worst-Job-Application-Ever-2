@@ -1,12 +1,14 @@
+import * as THREE from 'three'
 import { BRACE, ROAR, SLAMS, STAB, SWIPE, bossStandAt, headingAt, pinnedAt } from '../../../boss/film/act'
 import { SLAM } from '../../../boss/film/breaks'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { BIG } from '../../../boss/tune'
 import type { ViewBig, ViewGun } from '../../../boss/view'
-import type { Emitter } from '../../../real/types'
+import type { Emitter, PartMaker, RealContext } from '../../../real/types'
+import type { DrawList, Shape } from '../../../stage/types'
 import { GRID, at, beatAt, ramp, trackSecondsAt } from '../clock'
-import { spanAt, type At, type Spot, type Where } from '../contract'
-import { BORROWED, viewOf, type Machine } from './machine-stand'
+import { spanAt, type At, type Draw, type Spot, type Where } from '../contract'
+import { BORROWED, machineDraw, viewOf, type Machine } from './machine-stand'
 import { CALM, type MachineStates } from './machine-states'
 
 // The machine's acts by name over a place (the boss helper's file). An act borrows the old body's move by a frame of the old film, read from the old
@@ -16,7 +18,7 @@ import { CALM, type MachineStates } from './machine-states'
 export const LEFT = Math.PI
 export const HULL = { z: 57, eye: { fore: 154, z: 230 }, button: { z: 133 }, bores: { fore: 120, z: 91, side: 28 }, foot: { fore: 161, side: 143 }, cannon: { back: 203, z: 105 }, spear: 271 } as const
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
-const mix = (a: number, b: number, u: number): number => a + (b - a) * clamp(u)
+export const mix = (a: number, b: number, u: number): number => a + (b - a) * clamp(u)
 export const ease = (u: number): number => { const k = clamp(u); return k * k * (3 - 2 * k) }
 
 const SLAM_FROM = CUE.SLAM + SLAM.rear - SLAMS.strike - SLAMS.held - SLAMS.rise
@@ -123,7 +125,10 @@ export const WAY: Way = [
 ]
 // The foot of the swept beam: the horseshoe of the old channel from its left end to its right (the director's rulings of 2:04 and 2:11 AM, December 4: five beats, on the fixed channel).
 export const SWEPT: Way = [['13.2', 601, 149], ['13.2+', 601, 149], ['13.3', 432, 283], ['13.4', 382, 679], ['14.1', 824, 1037], ['14.2', 1390, 959], ['14.2+', 1525, 699], ['14.3', 1523, 376]]
-const TURN = { far: (24 * Math.PI) / 180, near: (-32 * Math.PI) / 180 } as const
+// The two left pillars the beams of 37.1 and 37.2 cut (the choreography's ledger): the hull turns onto each beam's line on its hit.
+export const PILLARS = { far: { x: 185, y: 372 }, near: { x: 563, y: 925 } } as const
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+const onto = (beat: string, p: { x: number; y: number }): number => { const w = along(at(beat), WAY); return wrap(Math.atan2(p.y - w.y, p.x - w.x) - LEFT) }
 const round = (a: number): number => (a < -Math.PI / 2 ? a + 2 * Math.PI : a)
 export const wayAt = (n: number): ReturnType<typeof along> => along(n, WAY)
 export const sweptAt = (n: number): { x: number; y: number } => along(n, SWEPT)
@@ -132,7 +137,7 @@ export const sweptAt = (n: number): { x: number; y: number } => along(n, SWEPT)
 export const standAt = (n: number): Stand => {
   const p = wayAt(n), to = sweptAt(n)
   const sweep = (round(Math.atan2(to.y - p.y, to.x - p.x)) - LEFT) * ease(ramp(n, '13.1', '13.2')) * (1 - ease(ramp(n, '15.2+', '15.4')))
-  const frenzy = TURN.far * ease(ramp(n, '36.4+', '37.1')) * (1 - ease(ramp(n, '37.1+', '37.2'))) + TURN.near * ease(ramp(n, '37.1+', '37.2')) * (1 - ease(ramp(n, '37.2+', '37.3')))
+  const frenzy = onto('37.1', PILLARS.far) * ease(ramp(n, '36.4+', '37.1')) * (1 - ease(ramp(n, '37.1+', '37.2'))) + onto('37.2', PILLARS.near) * ease(ramp(n, '37.1+', '37.2')) * (1 - ease(ramp(n, '37.2+', '37.3')))
   return { x: p.x, y: p.y, heading: LEFT + sweep + frenzy }
 }
 
@@ -160,7 +165,6 @@ export const LANDS = {
 export const REACH = { commit: 6, turn: (70 * Math.PI) / 180, lean: 150, back: 120 } as const
 // A blow: its kind, the beat its hit falls on, the beat it rises on where it is held up first, the beat it stays down to where it stays down.
 export type Blow = readonly [kind: keyof typeof LANDS, hit: string, from?: string, until?: string]
-const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 export interface Aim { dx: number; dy: number; turn: number; on: number; blow: Blow | null; lands: { x: number; y: number } | null; him: { x: number; y: number } | null; miss: number | null }
 // The lean of the frame: the body turns and leans from its stand of the table so that the blow lands where he was six frames before the hit.
 // A blow he has left by then lands where he stood; a blow that takes him lands on him. Null places (no hero cell yet): no lean.
@@ -192,9 +196,12 @@ export const leaned = (n: number, blows: readonly Blow[], him: Him, rest?: { x: 
   const p = wayAt(n), s = standAt(n), a = aimed(n, blows, him), h = him(n)
   return { x: s.x + a.dx, y: s.y + a.dy, heading: s.heading + a.turn, walked: p.walked, vx: p.vx, vy: p.vy, him: h ? { x: h.x, y: h.y } : rest }
 }
+// The swept beam is the old body's own blast. It is asked half way through the time the blast stands and at half the width of this morning's first
+// pass: the old code then draws its glare at the mouth four tenths as large and the bar six tenths as wide, so the bar is seen to its foot.
+const BLAST = { wide: BIG.wide, age: BIG.beam / 2 } as const
 export const beam = (n: number, s: { x: number; y: number; heading: number }, to: { x: number; y: number }, lit = true): ViewBig => {
   const from = pointOf(s, 0, 0, 0)
-  return { tell: 1, aim: Math.atan2(to.y - from.y, to.x - from.x), firedAt: lit ? secondsOf(n) - 1 / GRID.fps : null, x0: from.x, y0: from.y, x1: to.x, y1: to.y, width: BIG.wide * 2 }
+  return { tell: 1, aim: Math.atan2(to.y - from.y, to.x - from.x), firedAt: lit ? secondsOf(n) - BLAST.age : null, x0: from.x, y0: from.y, x1: to.x, y1: to.y, width: BLAST.wide }
 }
 const EVERY = 7
 export const burst = (n: number, from: string, until: string, aim: number): [ViewGun, ViewGun] => {
@@ -243,3 +250,90 @@ export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => vo
     setFilmFrame(was)
   }
 }
+
+// THE MACHINE'S FIRE, FIRST PASS: PLAIN STAND-INS (rockets, target marks, the beams of the bores). A cell says what burns on a frame as a list of plain
+// things; one part of the scene draws the list. Each is a place-holder for a look that is not made: a lit bar, a flat ring on a surface, a lit ball.
+export type Rgb = readonly [number, number, number]
+export type Flame =
+  | { kind: 'bar'; from: Spot; to: Spot; wide: number; colour: Rgb; k: number; lamp?: number }
+  | { kind: 'ring'; at: Spot; r: number; colour: Rgb; k: number }
+  | { kind: 'ball'; at: Spot; r: number; colour: Rgb; k: number; lamp?: number }
+export type Fire = (n: number) => readonly Flame[]
+export const HOT: Rgb = [3, 1.5, 0.5]
+export const RED: Rgb = [2.4, 0.25, 0.12]
+export const WHITE: Rgb = [3, 2.8, 2.4]
+const FIRE = 'fight-machine-fire'
+const FIRES = new Map<string, Fire>()
+// A machine cell's draw: the machine, and its fire of the frame. The cell's list is kept by its sequence, for the part to ask.
+export const drawWith = (fire: Fire): Draw => (a: At, out: DrawList): void => {
+  machineDraw(a, out)
+  FIRES.set(a.seq, fire)
+  out.push({ id: FIRE, part: FIRE, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'light', v: [a.n] })
+}
+// A thing that flies from a place to a place over a hump: where it is, 0 to 1 along.
+export const arc = (a: Spot, b: Spot, high: number, u: number): Spot => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.z, b.z, u) + high * Math.sin(Math.PI * clamp(u)) })
+
+interface Lit { bars: THREE.Mesh[]; rings: THREE.Mesh[]; balls: THREE.Mesh[]; box: THREE.BoxGeometry; ring: THREE.RingGeometry; ball: THREE.SphereGeometry }
+const AXIS = new THREE.Vector3(1, 0, 0)
+const lit = (g: THREE.BufferGeometry, into: THREE.Object3D): THREE.Mesh => {
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }))
+  m.frustumCulled = false
+  into.add(m)
+  return m
+}
+const paint = (m: THREE.Mesh, colour: Rgb, k: number): void => {
+  const mat = m.material as THREE.MeshBasicMaterial
+  mat.color.setRGB(colour[0], colour[1], colour[2])
+  mat.opacity = clamp(k)
+  m.visible = k > 0.004
+}
+const fire: PartMaker = {
+  key: (s: Shape): string | null => (s.kind === 'anchor' ? FIRE : ''),
+  make(): THREE.Object3D {
+    const o = new THREE.Group()
+    const made: Lit = { bars: [], rings: [], balls: [], box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.RingGeometry(0.8, 1, 48), ball: new THREE.SphereGeometry(1, 24, 16) }
+    o.userData.fire = made
+    return o
+  },
+  pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+    const made = o.userData.fire as Lit
+    const n = s.v?.[0]
+    const list = n === undefined ? [] : FIRES.get(spanAt(n).id)?.(n) ?? []
+    for (const m of [...made.bars, ...made.rings, ...made.balls]) m.visible = false
+    let bars = 0, rings = 0, balls = 0
+    for (const f of list) {
+      if (f.kind === 'bar') {
+        const m = made.bars[bars] ?? (made.bars[bars] = lit(made.box, o))
+        bars++
+        const d = new THREE.Vector3(f.to.x - f.from.x, f.from.y - f.to.y, f.to.z - f.from.z), long = d.length()
+        m.position.set((f.from.x + f.to.x) / 2 - 960, 540 - (f.from.y + f.to.y) / 2, (f.from.z + f.to.z) / 2)
+        m.scale.set(Math.max(1, long), f.wide, f.wide)
+        if (long > 0) m.quaternion.setFromUnitVectors(AXIS, d.divideScalar(long))
+        paint(m, f.colour, f.k)
+        if (f.lamp && f.k > 0.004) ctx.light({ x: f.from.x, y: f.from.y, z: f.from.z + 6, colour: [f.colour[0] / 3, f.colour[1] / 3, f.colour[2] / 3], power: f.lamp * f.k, reach: 500 })
+      } else if (f.kind === 'ring') {
+        const m = made.rings[rings] ?? (made.rings[rings] = lit(made.ring, o))
+        rings++
+        m.position.set(f.at.x - 960, 540 - f.at.y, f.at.z + 1.5)
+        m.scale.set(f.r, f.r, 1)
+        paint(m, f.colour, f.k)
+      } else {
+        const m = made.balls[balls] ?? (made.balls[balls] = lit(made.ball, o))
+        balls++
+        m.position.set(f.at.x - 960, 540 - f.at.y, f.at.z)
+        m.scale.setScalar(f.r)
+        paint(m, f.colour, f.k)
+        if (f.lamp && f.k > 0.004) ctx.light({ x: f.at.x, y: f.at.y, z: f.at.z + 6, colour: [f.colour[0] / 3, f.colour[1] / 3, f.colour[2] / 3], power: f.lamp * f.k, reach: f.r * 6 })
+      }
+    }
+  },
+  drop(o: THREE.Object3D): void {
+    const made = o.userData.fire as Lit | undefined
+    if (!made) return
+    for (const m of [...made.bars, ...made.rings, ...made.balls]) (m.material as THREE.Material).dispose()
+    made.box.dispose()
+    made.ring.dispose()
+    made.ball.dispose()
+  }
+}
+export const parts: Record<string, PartMaker> = { [FIRE]: fire }
