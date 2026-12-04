@@ -10,6 +10,7 @@
 import { FPS, at as takeAt } from '../clock'
 import { FLIP, TIER_Y, floorZ, table } from '../../../table/layout'
 import { EVENTS, type EventId } from './s03-names'
+import { ballAt as takeBall } from './path'
 
 export type St = 'rail' | 'cup' | 'roll' | 'door' | 'air' | 'held' | 'tube' | 'bowl'
 export type Fire = 'none' | 'coal' | 'roar' | 'jet'
@@ -24,12 +25,15 @@ const ON = 0.46 + FLIP.radius // balls from the flipper's middle line to his mid
 const along = (k: number): [number, number] => [FLIPPER.pivot[0] - FLIP.length * k * Math.cos(REST) - ON * Math.sin(REST), FLIPPER.pivot[1] + FLIP.length * k * Math.sin(REST) - ON * Math.cos(REST)]
 const HOP = 0.8 // balls he rises at the top of a hop through the air
 const AFTER = FPS // frames past the sequence's end the stand-in still knows a way for (up the wire)
+// Where the take stops him against the firehouse's door (the pinball builder's path, span 2): read from the take, not typed.
+const HELD = takeBall(takeAt('houseSlam')) // the take's name itself: this file is read before the sequence's list of names is
+const MOUTH: [number, number] = [HELD.x, HELD.y]
 const WIRE: [number, number] = [6.9, S + 4.9] // the foot of the wire he is thrown at (the layout's highway)
 // The places of the blows (across, down the page, in balls), what carries him from each to the next, and his speed on that way, 0 to 10.
 type Stop = EventId | 'after'
 const WAY: [Stop, [number, number], St, Fire, number][] = [
-  ['slam', [5.05, S + 4.35], 'held', 'none', 0], // the door shuts on him at the firehouse's mouth: no move up into the bay (ruling T33, point 4)
-  ['kick', [5.05, S + 4.35], 'roll', 'roar', 10],
+  ['slam', MOUTH, 'held', 'none', 0], // the door shuts on him at the firehouse's mouth: no move up into the bay (ruling T33, point 4)
+  ['kick', MOUTH, 'roll', 'roar', 10],
   ['sling', [6.95, S + 6.2], 'roll', 'roar', 10], // 10 held off the sling: it gives
   ['loans', [4.95, S + 4.4], 'air', 'roar', 8.5], // Student Loans takes a little; he leaves it no slower than 8
   ['land', along(0.08), 'roll', 'roar', 9], // he lands near the pivot and crosses the flipper at 9 in the take's own frames from landing to click

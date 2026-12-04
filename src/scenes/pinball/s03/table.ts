@@ -76,3 +76,5 @@ export const draw: Draw = (c, out) => {
   for (const s of movingShapes(stateAt(c.n, FLIP.rest), [], true)) if (s.id !== id) out.push(s)
   for (const s of movingShapes(stateAt(c.n, m.flipper.degrees), [], true)) if (s.id === id) out.push(s)
 }
+// The ball this sequence draws, for the lens (pin_lens, 3:10 AM MT December 4): the take's path where it is built, the stand-in where not.
+export { ballAt } from '../kit/s03-standin'
