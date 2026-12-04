@@ -1,5 +1,4 @@
 import { ROAR } from '../../../boss/film/act'
-import { CUE } from '../../../boss/film/cues'
 import { FORM, TIMES, TURRET } from '../../../boss/look1/pose'
 import { at, ramp, since } from '../clock'
 import type { Where } from '../contract'
@@ -15,7 +14,7 @@ export const ENTRANCE = {
   form: { tear: FORM.launch, bare: FORM.clamp[0] + 0.006, clad: 0.2, land: FORM.land, built: 1 },
   hatch: { open: TURRET.rise[0] - 0.01 },
   turret: { up: ['8.1', '8.2+'], down: ['8.4', '9.1'], early: 3 },
-  roar: { hit: '8.1', lead: ROAR.wind, keep: ROAR.in + ROAR.held - 4, until: '8.3+', long: ROAR.in + ROAR.held + ROAR.out, hot: 1.35, plates: 0.6 }
+  roar: { hit: '8.1', lead: 3, in: 5, until: '8.3+', out: ROAR.out, eye: 1.7, hot: 1.35 }
 } as const
 
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
@@ -38,12 +37,10 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
     : n < at(T.down[0]) ? ramp(n, T.up[0], T.up[1]) : 1 - smooth(sunk)
   const rise = smooth(ramp(n, '7.1', '7.2+'))
   const k = since(n, R.hit) + R.lead
-  const held = at(R.until) - at(R.hit) + R.lead - R.long
-  const played = k < 0 || k >= R.long + held ? null : k < R.keep ? k : k < R.keep + held ? R.keep : k - held
-  const roar = played === null ? 0 : R.plates * smooth(Math.min(1, played / R.lead, (R.long - played) / ROAR.out))
-  const eye = mix(1, R.hot, smooth(Math.min(1, Math.max(0, k / R.lead))))
+  const roar = k < 0 ? 0 : smooth(Math.min(1, k / R.in)) * (1 - smooth(Math.min(1, Math.max(0, since(n, R.until) / R.out))))
+  const eye = mix(1, R.hot, smooth(Math.min(1, Math.max(0, k / R.in)))) + (R.eye - R.hot) * roar
   return {
-    stand: { x: mix(E.socket.x, E.stand.x, flown), y: mix(E.socket.y, E.stand.y, flown), heading: E.stand.heading, form, turret, rise, stage: 0, him: E.him, time: n / 60, ...(played === null ? {} : { old: CUE.STAGE2 + played }) },
+    stand: { x: mix(E.socket.x, E.stand.x, flown), y: mix(E.socket.y, E.stand.y, flown), heading: E.stand.heading, form, turret, rise, stage: 0, him: E.him, time: n / 60 },
     states: { ...CALM, eye, roar, glass: 0, chips: n < at('7.1') }
   }
 }

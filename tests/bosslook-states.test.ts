@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest'
 import './setup'
 import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1'
-import { ROAR } from '../src/boss/film/act'
 import { lookKit } from '../src/boss/look1/kit'
-import { CUE, filmFrameNow } from '../src/boss/film/cues'
+import { filmFrameNow } from '../src/boss/film/cues'
 import { at } from '../src/scenes/fight/clock'
 import { CALM, HOVER, LAMP, LID, PRESS, machineStates } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
@@ -117,20 +116,18 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     expect(t('9.1', -1)).toBe(0)
     expect(t('9.1')).toBe(0)
   })
-  it('the roar of 8.1 is the old body\'s own, its snap on the hit, and over before the turret sinks', () => {
-    const old = (place: string, off = 0): number | undefined => entrance(at(place) + off).stand.old
-    expect(old('8.1')).toBe(CUE.STAGE2 + ROAR.wind)
-    expect(old('8.1', -ROAR.wind)).toBe(CUE.STAGE2)
-    expect(old('8.1', -ROAR.wind - 1)).toBeUndefined()
-    expect(old('8.3+', -1)).toBe(CUE.STAGE2 + ROAR.in + ROAR.held + ROAR.out - 1)
-    expect(old('8.3+')).toBeUndefined()
-    expect(old('7.4')).toBeUndefined()
+  it('the roar of 8.1 is the kit\'s own on the standing body: open on the hit, held to 8.3+, shut before the turret sinks, and the shut hatch is the calm one', () => {
+    const r = (place: string, off = 0): number => entrance(at(place) + off).states.roar
+    expect(r('8.1', -ENTRANCE.roar.lead - 1)).toBe(0)
+    expect(r('8.1')).toBeGreaterThan(0.5)
+    expect(r('8.1', ENTRANCE.roar.in - ENTRANCE.roar.lead)).toBe(1)
+    expect(r('8.3+', -1)).toBe(1)
+    expect(r('8.4')).toBe(0)
+    expect(r('7.4')).toBe(0)
+    for (const place of ['7.4', '8.1', '8.2+', '8.4', '9.1']) { const a = entrance(at(place)).stand; expect([a.x, a.y, a.heading]).toEqual([ENTRANCE.stand.x, ENTRANCE.stand.y, ENTRANCE.stand.heading]) }
+    expect(entrance(at('9.1')).states.eye).toBe(ENTRANCE.roar.hot)
     const m = make()
-    const a = entrance(at('8.1') + 6)
-    stand(m, a.stand, a.states)
     const fx = m.look.object.getObjectByName('boss-look1-fx')!
-    expect(fx.visible).toBe(false)
-    expect(m.look.object.children.filter((o, i) => i > 0 && o.visible).length).toBeGreaterThan(0)
     const hatch = m.look.object.getObjectByName('boss-button')!.parent!.children.find((c) => c.type === 'Group' && c.children.some((w) => (w as THREE.Mesh).name === '' && (w as THREE.Mesh).material === lookKit().hatch))!
     const flat = entrance(at('8.4'))
     stand(m, flat.stand, flat.states)

@@ -18,7 +18,6 @@ export interface Stand {
   stage: 0 | 1 | 2
   him: { x: number; y: number }
   time: number
-  old?: number
 }
 
 export const BORROWED = { low: CUE.FORMED - RISEN.from, calm: CUE.FORMED - 1 } as const
@@ -47,19 +46,12 @@ export const machineDraw = (at: At, out: DrawList): void => {
   out.push({ id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [at.n] })
 }
 
-const SHOCKS = [46.2, 46.25, 46.26, 46.4, 46.45, 46.6, 46.62]
-const shock = (o: THREE.Object3D): boolean => (o as THREE.Mesh).frustumCulled === false && SHOCKS.includes(o.renderOrder)
-
 export function stand(m: Machine, at: Stand, s: MachineStates, light?: (e: Emitter) => void): void {
   const was = filmFrameNow()
-  const things = m.look.object.children
-  for (const o of things) if (o.userData.fightHid === true) { o.visible = true; o.userData.fightHid = false }
+  for (const o of m.look.object.children) if (o.userData.fightHid === true) { o.visible = true; o.userData.fightHid = false }
+  setFilmFrame(borrowedFrame(at.rise))
   try {
-    if (at.old !== undefined) { setFilmFrame(borrowedFrame(at.rise)); m.look.pose(viewOf(at), 1 / 60); m.states.turret.keep() }
-    setFilmFrame(at.old ?? borrowedFrame(at.rise))
     m.look.pose(viewOf(at), 1 / 60, light)
-    if (at.old !== undefined) m.states.turret.put()
-    if (at.old !== undefined) things.forEach((o, i) => { if (i > 0 && o.visible && !shock(o)) { o.visible = false; o.userData.fightHid = true } })
     m.states.set(s)
   } finally {
     setFilmFrame(was)
