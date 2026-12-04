@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
-import { AIM, BEACH, FLIPPER2, HOUSE, leafFoot, ROAD, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
+import { AIM, BEACH, CALL, CALLED, FLIPPER2, HOUSE, leafFoot, LOCK, ROAD, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
 import { BALL, floorZ, table } from '../src/table/layout'
-import { at, has, span } from '../src/scenes/pinball/clock'
+import { at, span } from '../src/scenes/pinball/clock'
 import { ballAt } from '../src/scenes/pinball/kit/path'
 import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
 
@@ -152,8 +152,9 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       const a = rough4(n)
       expect(a.cursor.squash).toBe(1)
       expect(a.cursor.scale).toBe(1)
-      // A blow's own frame may throw him further in one frame (the law for every blow: seven tenths of the throw on the name's frame).
-      if (!STEEL.hits.includes(n + 1) && !(ROAD && n + 1 === ROAD.sign)) most4 = Math.max(most4, turn(a.seat, rough4(n + 1).seat))
+      // A blow's own frame may throw him further in one frame (the law for every blow: seven tenths of the throw on the name's frame); a bank that turns his
+      // flight right round brings his point round with it inside its four held frames.
+      if (!STEEL.hits.includes(n + 1) && !(ROAD && n + 1 === ROAD.sign) && !CALLED.some((b) => n + 1 >= b && n + 1 <= b + 3)) most4 = Math.max(most4, turn(a.seat, rough4(n + 1).seat))
       else expect(turn(a.seat, rough4(n + 1).seat)).toBeLessThan(125)
     }
     expect(most4).toBeLessThan(75)
@@ -184,14 +185,19 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     expect(off(ROAD.home - 1)).toBeLessThan(15)
     // Home, he comes round point first down the Street as he rolls.
     expect(deg(rough4(ROAD.home + 14).seat.tip, rough4(ROAD.home + 14).glass.v)).toBeLessThan(40)
-    // The aim click1 bought (ruling T87 i), where the take has it: from three frames after click1 to the frame before he rams the sign his tip is on the sign as the
-    // lens sees it, and the kicks on the way (the take's own bank names between the two) do not take it off.
-    if (AIM !== null) {
+    // The called shot (ruling T91 A point 4), where the take has it: on the legs up his point leads his flight; a bank knocks it off on its own frame and the three
+    // after; from the last bank it locks on the sign and is on it, as the lens sees it, until he rams it.
+    if (AIM !== null && LOCK !== null) {
       const sign = rough4(ROAD.sign).glass.at
       const dir = unit(rough4(ROAD.sign - 1).glass.v)
       const mark: V3 = [sign[0] + dir[0] * 48, sign[1] + dir[1] * 48, sign[2] + dir[2] * 48]
-      for (let n = AIM + 3; n < ROAD.sign; n++) expect(seen(n, sub(mark, rough4(n).glass.at))).toBeLessThan(6)
-      for (const name of ['bank.1', 'bank.2']) if (has(name) && at(name) > AIM && at(name) < ROAD.sign) expect(deg(rough4(at(name) - 1).seat.tip, rough4(at(name) + 1).seat.tip)).toBeLessThan(25)
+      const legs = [AIM, ...CALLED]
+      legs.forEach((from, i) => {
+        if (from === LOCK) return
+        for (let n = from + 5; n < legs[i + 1]!; n++) expect(seen(n, rough4(n).glass.v)).toBeLessThan(15)
+        if (i > 0) expect(seen(from + 1, rough4(from + 1).glass.v)).toBeGreaterThan(25)
+      })
+      for (let n = LOCK + CALL.over; n < ROAD.sign; n++) expect(seen(n, sub(mark, rough4(n).glass.at))).toBeLessThan(8)
     }
     // Any frame alone, and a fraction of a frame (the film's open shutter asks between whole frames), gives a whole seat.
     for (let n = STEEL.from; n < STEEL.until; n += 0.3) {
