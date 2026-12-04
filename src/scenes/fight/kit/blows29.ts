@@ -84,7 +84,7 @@ export const KNOCK = { way: [-0.82, -0.57] } as const
 // bursting, its sparks and its glint are the machine's own fire, on the frame after). `fly` nought: point blank, no ball. `lamp`: that white lights what
 // stands near, as it always has (it lands on the machine); false puts that lamp out, should his face brighten beside it. All PICKED; to be
 // set on a strip in motion.
-export const BLAST = { from: '33.3', on: '33.4', fly: 5, white: 1, r: [8, 40], k: [0.35, 1], gone: 3, lamp: true }
+export const BLAST = { from: '33.3', on: '33.4', fly: 6, white: 1, r: [8, 40], k: [0.35, 1], gone: 3, lamp: true }
 // THE SPARKS UNDER HIS SHOES (34.2+): they stream as the shoes bite, and die: the sparks of his beam's strike, `z` px over the floor, thrown
 // from his shoes toward what shoves him (the blow's `from`; left out, the machine's side, the right), alive `frames` frames and thinning
 // over the last `out` of them (PICKED).
