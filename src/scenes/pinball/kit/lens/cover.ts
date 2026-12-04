@@ -2,6 +2,7 @@
 // solids, read from src/table/layout.ts, with heights taken from the built parts' own tables (named beside each). It is a RECKONING for projection:
 // boxes, prisms, rounds, walls and tubes, not the drawn model; the drawn frame is the proof. Balls; x across, y down the page, z up from the page
 // (the Street's floor is floorZ(2)). Nothing here keeps memory.
+import * as THREE from 'three'
 import { BALL, COS25, FLIP, FLIP_REACH, SIN25, TIER_Y, floorZ, table } from '../../../../table/layout'
 import { add, len, mul, sub, unit, type V3 } from './math'
 
@@ -52,6 +53,81 @@ const wall = (id: string, kind: Thing['kind'], a: [number, number], b: [number, 
 const prism = (id: string, t: [number, number][], z1: number): Thing => ({ id, kind: 'solid', has: (p) => p[2] >= G && p[2] <= G + z1 && inTri(p[0], p[1], t) })
 const tube = (id: string, pts: V3[], r: number): Thing => ({ id, kind: 'wire', has: (p) => pts.some((q, i) => i > 0 && seg3(p, pts[i - 1]!, q) <= r) })
 
+// A quick no: true only for a place inside the box round these places, a wire's half thickness out (the slow asking is spared for the rest).
+const within = (pts: V3[]): ((q: V3) => boolean) => {
+  const lo = [0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i]!)) - HALF.wire)
+  const hi = [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i]!)) + HALF.wire)
+  return (q) => q[0] >= lo[0]! && q[0] <= hi[0]! && q[1] >= lo[1]! && q[1] <= hi[1]! && q[2] >= lo[2]! && q[2] <= hi[2]!
+}
+// THE HIGHWAY'S HOOPS AND TRESTLES, reckoned as src/table/real/play/ramps.ts `highway` and `trestle` build them (read there, not changed): the
+// rail's line as the same even curve, a frame of it every 16 pixels; a hoop every TRACK.every pixels along it, open at the top; under each hoop
+// that stands high enough and clear of the lanes a trestle of two spread legs with a rung every two balls. Each rod is taken as thick as a guide
+// wire is taken to be here (the built rods are 3.1 to 4.8 pixels, a ball is BALL). Pixels inside; balls out.
+const TRACK = { under: 36, underUp: 10.06, wire: 4.3, hoopR: 60.4, centre: 48, every: 160 }
+const KEEP = ['street.police.foot', 'street.inlane.right', 'street.outlane.right']
+/** What was laid, in words, for a probe to print. */
+export const STANDS: string[] = []
+function stands(pts: V3[]): Thing[] {
+  type F = { at: V3; side: V3; up: V3; s: number }
+  const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(q[0] * BALL, -q[1] * BALL, (q[2] - G) * BALL)), false, 'centripetal')
+  const total = curve.getLength()
+  const n = Math.max(2, Math.round(total / 16))
+  const zUp = new THREE.Vector3(0, 0, 1)
+  const frames: F[] = []
+  for (let i = 0; i <= n; i++) {
+    const at = curve.getPointAt(i / n)
+    const along = curve.getTangentAt(i / n).normalize()
+    const side = new THREE.Vector3().crossVectors(along, zUp).normalize()
+    const up = new THREE.Vector3().crossVectors(side, along).normalize()
+    frames.push({ at: [at.x, at.y, at.z], side: [side.x, side.y, side.z], up: [up.x, up.y, up.z], s: (i / n) * total })
+  }
+  const put = (f: F, across: number, up: number): V3 => [f.at[0] + f.side[0] * across + f.up[0] * up, f.at[1] + f.side[1] * across + f.up[1] * up, f.at[2] + f.side[2] * across + f.up[2] * up]
+  const balls = (q: V3): V3 => [q[0] / BALL, -q[1] / BALL, q[2] / BALL + G]
+  const turn = table.openings.find((o) => o.id === 'street.spiral.turn')
+  const clearance = turn ? Math.hypot(turn.b[0] - turn.a[0], turn.b[1] - turn.a[1]) * BALL : BALL
+  const lanes = table.openings.filter((o) => KEEP.includes(o.id)).map((o) => [[o.a[0] * BALL, -o.a[1] * BALL], [o.b[0] * BALL, -o.b[1] * BALL]] as [[number, number], [number, number]])
+  const clearOf = (x: number, y: number): number => Math.min(Infinity, ...lanes.map(([a, b]) => seg2(x, y, a, b)))
+  const hoops: V3[][] = []
+  const rods: [V3, V3][] = []
+  const said: string[] = []
+  const count = Math.floor((total - 90) / TRACK.every)
+  const first = 70 + (total - 90 - count * TRACK.every) / 2
+  for (let k = 0; k <= count; k++) {
+    const want = first + k * TRACK.every
+    const f = frames.reduce((best, x) => (Math.abs(x.s - want) < Math.abs(best.s - want) ? x : best))
+    const open = (104 * Math.PI) / 180
+    const arc: V3[] = []
+    for (let i = 0; i <= 14; i++) {
+      const a = -open + (i / 14) * open * 2
+      arc.push(balls(put(f, Math.sin(a) * TRACK.hoopR, TRACK.centre - Math.cos(a) * TRACK.hoopR)))
+    }
+    hoops.push(arc)
+    const low = put(f, 0, TRACK.centre - TRACK.hoopR)
+    const stand = [-1, 1].every((side) => {
+      const p = put(f, side * (TRACK.under + 20), 0)
+      return clearOf(p[0], p[1]) > clearance + 16
+    })
+    if (!(low[2] > 16 && stand)) continue
+    const tops = [-1, 1].map((side) => put(f, side * TRACK.under, TRACK.underUp - TRACK.wire * 0.6))
+    const tall = Math.min(tops[0]![2], tops[1]![2])
+    const spread = Math.min(20, tall * 0.1)
+    const feet = tops.map((p, i) => [p[0] + f.side[0] * (i * 2 - 1) * spread, p[1] + f.side[1] * (i * 2 - 1) * spread, 2.4] as V3)
+    const at = (i: number, h: number): V3 => {
+      const u = (h - feet[i]![2]) / (tops[i]![2] - feet[i]![2])
+      return [feet[i]![0] + (tops[i]![0] - feet[i]![0]) * u, feet[i]![1] + (tops[i]![1] - feet[i]![1]) * u, h]
+    }
+    for (let i = 0; i < 2; i++) rods.push([balls(feet[i]!), balls(tops[i]!)])
+    said.push(feet.map((q) => balls(q)).map((q) => `${q[0].toFixed(2)},${(q[1] - Y).toFixed(2)}`).join(' and ') + ` up to ${(tall / BALL).toFixed(2)}`)
+    for (let h = tall - 64; h > 44; h -= 2 * BALL) rods.push([balls(at(0, h)), balls(at(1, h))])
+  }
+  STANDS.push(`${hoops.length} hoops, ${said.length} trestles with feet at (x, Street y): ${said.join('; ')}`)
+  const byHoop = hoops.map((l) => ({ l, near: within(l) }))
+  const byRod = rods.map(([a, b]) => ({ a, b, near: within([a, b]) }))
+  return [
+    { id: 'highway.hoop', kind: 'wire', has: (q) => byHoop.some(({ l, near }) => near(q) && l.some((e, i) => i > 0 && seg3(q, l[i - 1]!, e) <= HALF.wire)) },
+    { id: 'highway.trestle', kind: 'wire', has: (q) => byRod.some(({ a, b, near }) => near(q) && seg3(q, a, b) <= HALF.wire) }
+  ]
+}
 // The right and left Street flippers as they hang at rest: from the pivot to the tip's middle.
 export const flipperLine = (id: string): { pivot: [number, number]; tip: [number, number] } => {
   const f = table.flippers.find((q) => q.id === id)
@@ -87,7 +163,7 @@ function build(): Thing[] {
   for (const id of ['highway', 'spiral']) {
     const r = table.rails.find((q) => q.id === id)
     // The ramp AS ITS FOUR WIRES (src/table/real/play/ramps.ts TRACK): two floor wires and two side wires along the rail's own line, each as thick as
-    // a guide wire is taken to be here. Its hoops and the trestles under them are not laid here: a ramp counts for less than it hides.
+    // a guide wire is taken to be here. The highway's HOOPS and the TRESTLES under them are laid below (`stands`), as that file builds them.
     if (!r) continue
     const pts = r.points as V3[]
     const side = (i: number): [number, number] => {
@@ -96,7 +172,9 @@ function build(): Thing[] {
       return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]
     }
     const lines = RAMP.map(([across, up]) => pts.map((q, i) => [q[0] + side(i)[0] * px(across), q[1] + side(i)[1] * px(across), q[2] + px(up)] as V3))
-    out.push({ id, kind: 'wire', has: (q) => lines.some((l) => l.some((e, i) => i > 0 && seg3(q, l[i - 1]!, e) <= HALF.wire)) })
+    const near = within(lines.flat())
+    out.push({ id, kind: 'wire', has: (q) => near(q) && lines.some((l) => l.some((e, i) => i > 0 && seg3(q, l[i - 1]!, e) <= HALF.wire)) })
+    if (id === 'highway') out.push(...stands(pts))
   }
   // The step up to the Office above the Street's top wall.
   out.push(box('office.step', 'solid', 0, Y - 3, 20, 3.3 - HALF.wall, 0, 1))
