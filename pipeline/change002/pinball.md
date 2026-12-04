@@ -780,3 +780,10 @@ Decisions, each mine unless a ruling is named:
 - pin_take_5's span 5 (wip/pin_take_5 32fd5e86) is merged and called after click3 with click3's time, place, the right Street flipper and its square at minus 7 degrees. Its cuts s05, shot5.4, shot5.6, out are named with mine. Length 993.
 - Ruling T81: way C is the way; steelHit.3 is steelHit, steelOut.3 is steelOut, the steel ball's id is steel. The ride over the held flipper and the two wire crossings are known faults until mended (T81 c, d).
 - Mended, my own: tests/b-pinball-take.test.ts and pinball-law7.mjs pass the frame before a cut named in the plan's leapCuts (shot5.6, ruling T62 C6: the leap from Corporate's drain to the pipe gets no frames).
+
+## The firehouse (T70 f, T70 b, T77 c), 12:14 UTC Dec 4
+
+- T70 f: thumpFrames 9 and 17, houseOut 5: houseThump.1 482, houseThump.2 490, houseOut 498, he stands at the mouth under the leaf to the kick on 502. Nothing after moves.
+- T70 b: houseLeaf, a cue, leafAfter 3 frames after houseSlam (476): he strikes the plate alone, then the leaf pins him. No bounce off the plate is laid.
+- T77 c: the plan's slamOnFrame is on: the right Street slingshot cracks him at 9.419 of 10 (33.909 balls a second), the speed that lays the strike on 473.0; at full the strike fell on 472.119. The shot says no speed for the crack. houseMouth moves from 471 to 472; no other name moves. Off, the old way plays.
+- Mended, my own tests: b-pinball-span3 reads the thumps' spacing, the leaf's landing and the crack's least speed from the plan; b-pinball-take leaves out of the fall check the states where a thing holds him (cup, held, bowl, house), as the speed check does: the leaf squeezes him to the mouth on houseOut and holds him there.
