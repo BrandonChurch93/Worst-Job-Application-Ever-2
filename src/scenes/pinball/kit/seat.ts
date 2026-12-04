@@ -44,7 +44,7 @@ export const spun = (a: V3, axis: V3, angle: number): V3 => {
 // The room in the glass. `bore`: the radius of the ball's inner wall, pixels (the body's own files hold a sealed body inside 0.875 of the ball's radius less 1).
 // `reach`: how far his outline reaches from his middle, flat in his own plane (MEASURED by tests/scene-pinball-kit-seat.test.ts on his body as it is drawn). `thick`: his thickness.
 // So flat across his own plane he has `bore - reach` pixels of play, and along his face's direction what `depth` gives.
-export const ROOM = { bore: (config.table.ballPx / 2) * 0.875 - 1, reach: 38.3, thick: TOP * UNIT }
+export const ROOM = { ball: config.table.ballPx, bore: (config.table.ballPx / 2) * 0.875 - 1, reach: 38.3, thick: TOP * UNIT }
 // How far along his face's direction, either way, his middle may go before a corner meets the glass, for a shift `flat` pixels across his own plane.
 export const depth = (flat = 0): number => Math.max(0, Math.sqrt(Math.max(0, ROOM.bore * ROOM.bore - (ROOM.reach + flat) * (ROOM.reach + flat))) - ROOM.thick / 2)
 
