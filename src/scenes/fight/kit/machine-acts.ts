@@ -279,8 +279,8 @@ export const stepped = (n: number, on: string, out: number, home?: readonly [str
 }
 // The three bores at their brightest, from the third one's lighting to the last shot.
 export const BORES = { full: 1.8 } as const
-// The swept beam is the old body's own blast. It is asked half way through the time the blast stands and at half the width of this morning's first
-// pass: the old code then draws its glare at the mouth four tenths as large and the bar six tenths as wide, so the bar is seen to its foot.
+// The swept beam is the old body's own blast. It is asked half way through the time the blast stands and at its own width:
+// the old code then draws its glare at the mouth four tenths as large and the bar six tenths as wide, so the bar is seen to its foot.
 const BLAST = { wide: BIG.wide, age: BIG.beam / 2 } as const
 export const beam = (n: number, s: { x: number; y: number; heading: number }, to: { x: number; y: number }, lit = true): ViewBig => {
   const from = pointOf(s, 0, 0, 0)
@@ -360,7 +360,7 @@ const carry = (m: Machine, by: { x: number; y: number; z: number; roll?: number;
   }
 }
 
-// With Thursday's long fight on, the old body adds that fight's own answers (a place, a turn, feet) to every old frame past the old round two. A borrowed
+// With the old film's long fight on, the old body adds that fight's own answers (a place, a turn, feet) to every old frame past the old round two. A borrowed
 // frame is posed with that fight's clock held before the fight, so the old move plays plain on the stand of the table, and the clock is put back.
 // The old lamps read the same clock at three frames: the frame posed, the third hit and the fall. The third hit stands one frame after the held clock
 // and the fall far enough beyond it, so a move borrowed from the old film's last third burns its lamps and its eye whole, not as a dying machine's.

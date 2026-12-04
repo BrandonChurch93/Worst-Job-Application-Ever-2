@@ -43,16 +43,16 @@ export interface RoundOne {
 }
 export const ROUND_ONE: RoundOne = {
   home: { x: 1150, y: 560, heading: 180 },
-  press: { dips: '9.2+', glass: '9.3', leans: 0.36, steps: 3, moves: 0.5, swing: [0.8, 1], lamps: 2.2, over: 4 },
+  press: { dips: '9.2+', glass: '9.3', leans: 0.24, steps: 3, moves: 0.5, swing: [0.8, 1], lamps: 2.2, over: 4 },
   lid: { fore: [9.97, 0.25, 8.99], left: [-34.86, 69.31, -1.91], high: [132.28, 1.89, 68.71], run: 69 },
-  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6 },
+  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6 },
   tell: { lamps: 2.2, eye: 1.8 },
   rockets: {
     pod: [-70, 0, 190], sky: 1500, up: 16, down: 10, pace: 40, long: 0.3,
     shots: [
       { leaves: '11.1', lands: '11.2', on: { x: 920, y: 585, z: 150 }, heading: 185, high: 550 },
-      { leaves: '11.1e', lands: '11.3', on: { x: 920, y: 585, z: 20 }, heading: 210, high: 240 },
-      { leaves: '11.1+', lands: '11.4', on: { x: 788, y: 510, z: 40 }, heading: 240, high: 140, ends: { x: 731, y: 410, frames: 3 } }
+      { leaves: '11.1e', lands: '11.3', on: { x: 914, y: 584.5, z: 8 }, heading: 210, high: 240 },
+      { leaves: '11.1+', lands: '11.4', on: { x: 788, y: 510, z: 12 }, heading: 240, high: 112, ends: { x: 731, y: 410, frames: 3 } }
     ]
   },
   turn: { to: { x: 1033, y: 507 }, heading: 198.8, walks: ['12.1', '12.2+'], from: '12.2', until: '12.3+', steps: 4, moves: 0.7, trod: 240 },
