@@ -1,6 +1,6 @@
 // STAND-IN LENS of pin_s03 for his own rough draws. NOT pin_lens's file and NEVER COMMITTED in its place (it is kept as text under trials/pin_s03).
 // Two views, after the rulings of 2:26 to 3:23 AM MT December 4 (T28, T29, T31, T34, T35, T40, rulings 4 H), on my own stand-in of the path:
-//   the hold          at rest, square on the firehouse's front while its door holds him, the door in the middle of the frame;
+//   the hold          pin_lens's own view, the one he arrives in;
 //   from the kick     ONE view through the click (T34, T40 point 5): the eye stands off the foot of the table by the right Street flipper's tip end,
 //                     raised a little, and looks up the table: the firehouse's door far left, the right slingshot right, the top wall far off, the
 //                     flipper in the foreground. It turns a little to the right with him from the kick to the top wall, and is still through his
@@ -9,16 +9,20 @@ import { BALL, TIER_Y, floorZ } from '../../../table/layout'
 import { toWorld } from '../../../stage/camera'
 import type { Lens } from '../contract'
 import { at, ballAt } from '../kit/s03-names'
+import { at as takeAt } from '../clock'
+import { lensOf, take } from '../kit/lens'
+
+// The hold is pin_lens's own view (the view he arrives in: no cut on the slam, ruling T41), read through his kit.
+const his = lensOf({ frameOf: takeAt, ballAt: ballAt as unknown as typeof take.ballAt })
 
 const S = TIER_Y[2]!, F = floorZ(2)
 const w = (x: number, y: number, z: number): [number, number, number] => toWorld(x * BALL, y * BALL, z * BALL)
-const HOUSE = { eye: [5.35, 8.4, 1.0], target: [5.05, 3.8, 1.0], fov: 35 }
-const ONE = { eye: [10.4, 14.6, 2.8], far: [9.3, 8.0, 0], near: [10.9, 8.0, 0], fov: 36, with: 4, go: 0.75 }
+const ONE = { eye: [10.4, 13.8, 2.5], far: [9.3, 7.6, 0], near: [10.9, 7.6, 0], fov: 38, with: 4, go: 0.75 }
 const mix = (a: number[], b: number[], u: number): number[] => [a[0]! + (b[0]! - a[0]!) * u, a[1]! + (b[1]! - a[1]!) * u, a[2]! + (b[2]! - a[2]!) * u]
 const put = (p: number[]): [number, number, number] => w(p[0]!, S + p[1]!, F + p[2]!)
 const smooth = (k: number): number => { const u = Math.min(1, Math.max(0, k)); return u * u * (3 - 2 * u) }
 export const lens: Lens = (c) => {
-  if (c.n < at('cut2')) return { eye: put(HOUSE.eye), target: put(HOUSE.target), up: [0, 0, 1], fov: HOUSE.fov }
+  if (c.n < at('cut2')) return his(c.n)
   const u = smooth((c.n - at('kick')) / (at('slowBegin') - at('kick')))
   let eye = ONE.eye, target = mix(ONE.far, ONE.near, u)
   const go = at('click') + ONE.with

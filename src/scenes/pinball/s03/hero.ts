@@ -83,6 +83,7 @@ export const glassAt = (n: number): Glass => {
   return { at: toWorld(px(b.x), px(b.y), px(b.z) + BALL / 2), v: [b.vx * k, -b.vy * k, b.vz * k] }
 }
 const UP_TABLE: V3 = [0, 1, 0]
+const HELD_TURN = 0.5 // his turning in the hold, as a share of the tumble's
 // The tumble: a turn in the lens's plane that rocks out of it, on the take's true seconds, so it slows with the film.
 const tumbling = (n: number, glass: Glass, eye: V3): Seat => {
   const t = timeAt(n) - timeAt(at('kick'))
@@ -99,7 +100,8 @@ const point = (n: number): V3 => {
 export function seatAt(n: number, eye: V3): Seat | null {
   const a = actAt(n), glass = glassAt(n)
   if (a.act === 'unseen') return null
-  if (a.act === 'held') return turned(UP_TABLE, sub(eye, glass.at), 1) // the seat the tumble starts from on the kick's frame
+  // Held: he turns slowly in his glass through the hold (the director, 3:35 AM MT December 4), into the seat the tumble starts from on the kick's frame.
+  if (a.act === 'held') { const s = turned(UP_TABLE, sub(eye, glass.at), 1); return swung(s, s.face, 2 * Math.PI * HERO.tumble * HELD_TURN * (timeAt(n) - timeAt(at('kick')))) }
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   const land = at('land'), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
