@@ -50,6 +50,15 @@ const frame = (t) => {
   for (const x of clock) if (x.t <= t + 1e-9) c = x
   let n = c.n + (c.len === 0 && c.r1 === 1 ? Math.max(0, Math.ceil((t - c.t) * fps - 1e-6)) : 0)
   while (timeAt(n) * fps < t * fps - 1e-6) n++
+  while (n > 0 && timeAt(n - 1) * fps >= t * fps - 1e-6) n--
+  return n
+}
+// A hit-stop: the whole take stands on a blow's own moment for so many frames, he, every steel ball and every track; the blow's frame shows the touch
+// itself and the frames after are counted from it. With no frames it only sets the touch on its picture. To be called in the order of time, before any
+// later moment is asked for its frame.
+const hitStop = (t, frames) => {
+  const n = frame(t)
+  clock.push({ n, t, r0: 0, r1: 0, len: 0 }, { n: n + frames, t, r0: 1, r1: 1, len: 0 })
   return n
 }
 // The last film frame whose time is not after a true time.
@@ -612,6 +621,7 @@ const hK = S.fly(K.p, blow.v0, 2, tKickBack, blow.T, K.th)
 if (hK) throw new Error('On the way to the steel ball he strikes ' + hK.th.id)
 legs.push({ t: tKickBack, k: 'free', st: 'roll', p: K.p, v: blow.v0, acc: [0, g], z: zStreet })
 const tStop = tKickBack + blow.T
+if (P.steelStop !== undefined) hitStop(tStop, P.steelStop)
 name('steelOut', tSteelOut, 'cue', P.signOn)
 name('houseDoors', tSteelOut, 'cue', P.signOn)
 name('steelHit', tStop, 'blow', 'steel')
@@ -668,7 +678,7 @@ legs.push({ t: tClick2, k: 'carry', st: 'held', c: flipS.pivot, r: len(arm), z: 
 causes.push({ name: 'flipperCatch', t0: tClick2, t1: oneMove ? tClick3 : tClick2 + snap + 1 / fps })
 const th3 = turn(aThrow)
 const pClick3 = [flipS.pivot[0] + len(arm) * Math.cos(th3), flipS.pivot[1] + len(arm) * Math.sin(th3)]
-const s5 = span5({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3 }, { t: tClick3, p: pClick3, th: S.thing(2, flipS.id), n: lineAt(aThrow).n }, win ? 'take-plan-span5' + win + '.json' : undefined)
+const s5 = span5({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3, stop: hitStop, timeAt }, { t: tClick3, p: pClick3, th: S.thing(2, flipS.id), n: lineAt(aThrow).n }, win ? 'take-plan-span5' + win + '.json' : undefined)
 if (s5.slung && P.doorAgain) {
   const q = s5.slung.turn
   const tSpin = timeAt(s5.cuts.find((c) => c[0] === 's05')[1])
