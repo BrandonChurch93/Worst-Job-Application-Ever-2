@@ -1,0 +1,6 @@
+cd /home/user/workspace/repo
+J=${1:-0811367c}
+while read st f; do
+  if [ "$st" = "D" ]; then rm -f "$f"; else mkdir -p "$(dirname "$f")"; git show "$J:$f" > "$f"; fi
+done < /tmp/join-list6.txt
+git status --short | wc -l

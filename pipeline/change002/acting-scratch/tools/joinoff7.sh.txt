@@ -1,0 +1,5 @@
+cd /home/user/workspace/repo
+while read st f; do
+  if [ "$st" = "A" ]; then rm -f "$f"; else git checkout HEAD -- "$f"; fi
+done < /tmp/join-list7.txt
+git status --short

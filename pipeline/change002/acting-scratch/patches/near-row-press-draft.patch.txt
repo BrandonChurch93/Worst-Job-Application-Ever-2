@@ -1,0 +1,20 @@
+--- a/src/boss/film/shots.ts
++++ b/src/boss/film/shots.ts
+@@ -24,6 +24,7 @@
+ const SLAMMED = CUE.SLAM + 12
+ const FACE: Lens = { on: 'arrow', at: [1040, 566], az: -85, el: 10, tall: 330, fov: 40, drop: 0 }
+ const TWO_SHOT: Lens = { on: 'arrow', at: [1100, 330], lift: 60, az: -36, el: 6, tall: 420, fov: 60, drop: 0 }
++const PRESS: Lens = { on: 'arena', at: [905, 640], lift: 30, az: -82, el: 35, tall: 242, fov: 40, drop: 0.14, open: 0.35 }
+ const row = (name: string, from: number, until: number, a: Lens | null, b?: Lens, todo?: string): Row => ({ name, from, until, a, ...(b ? { b } : {}), ...(todo ? { todo } : {}) })
+ 
+ export const SHOTS_ON = true
+@@ -86,7 +87,8 @@
+   row('both', 9546, CUE.FALL, { ...TWO_SHOT, lift: 130 }),
+   row('fall', CUE.FALL, 9596, { on: 'mid', lift: 70, az: -55, el: 18, tall: 420, span: 0.2, fov: 46, drop: 0 }),
+   row('leap-west', 9596, CUE.DOWN + 12, { on: 'arrow', lift: 30, az: 104, free: true, el: 8, tall: 400, fov: 70, drop: 0 }, { on: 'arrow', lift: 30, az: 78, free: true, el: 8, tall: 400, fov: 70, drop: 0 }),
+-  row('leap-south', CUE.DOWN + 12, CUE.ARMS, { on: 'arrow', at: [620, 600], lift: 100, az: -78, el: 12, tall: 520, fov: 60, drop: 0 })
++  row('leap-south', CUE.DOWN + 12, CUE.ARMS, { on: 'arrow', at: [620, 600], lift: 100, az: -78, el: 12, tall: 520, fov: 60, drop: 0 }),
++  row('press', 10300, 10400, PRESS)
+ ]
+ 
+ const bearing = (from: V3, to: V3): number => Math.atan2(to[1] - from[1], to[0] - from[0]) / RAD

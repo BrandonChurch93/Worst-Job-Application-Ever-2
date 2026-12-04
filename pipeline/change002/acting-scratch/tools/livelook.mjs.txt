@@ -1,0 +1,20 @@
+import fs from 'node:fs'
+import { openSession } from '/home/user/workspace/repo/tools/lib/capture.mjs'
+const bot = process.argv[2] || 'keen'
+const from = Number(process.argv[3] || 17.3)
+const every = Number(process.argv[4] || 0.3)
+const n = Number(process.argv[5] || 16)
+const fmt = process.argv[6] || 'hd'
+const session = await openSession({ format: fmt, assets: 'web', mode: 'live', query: `&bot=${bot}&seed=20261124&clock=steps` })
+fs.mkdirSync('/tmp/live', { recursive: true })
+let s = await session.page.evaluate(() => window.liveRun.state())
+let now = s.time
+for (let i = 0; i < n; i++) {
+  const to = from + i * every
+  s = await session.page.evaluate((dt) => window.liveRun.advance(dt), Math.max(0, to - now))
+  now = s.time
+  fs.writeFileSync(`/tmp/live/${bot}-${String(i).padStart(2, '0')}.png`, Buffer.from(s.png.split(',')[1], 'base64'))
+  console.log(i, s.time.toFixed(2), s.page, s.gag)
+}
+await session.close()
+process.exit(0)

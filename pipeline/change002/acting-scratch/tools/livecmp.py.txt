@@ -1,0 +1,11 @@
+import sys,os
+from PIL import Image, ImageChops
+a,b=sys.argv[1],sys.argv[2]
+n=0;px=0
+for f in sorted(os.listdir(a)):
+    if not f.endswith('.png'): continue
+    A=Image.open(os.path.join(a,f)).convert('RGB');B=Image.open(os.path.join(b,f)).convert('RGB')
+    d=ImageChops.difference(A,B).convert('L').point(lambda v:255 if v else 0)
+    px+=sum(1 for v in d.getdata() if v);n+=1
+print(f'{n} live frames {px} px')
+sys.exit(0 if px==0 and n>0 else 1)

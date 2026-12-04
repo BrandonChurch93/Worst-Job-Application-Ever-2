@@ -1,0 +1,10 @@
+import { it } from 'vitest'
+import { stepHz } from '../src/config'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+it('arms', () => {
+  const s = new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver: new ScriptDriver(), film: filmOptions('step1') })
+  let first = -1, last = -1
+  for (let i = 0; i < 32 * stepHz - 2; i++) { s.advance(1); if (s.cursor.pose().arms) { if (first < 0) first = s.pageTime; last = s.pageTime } }
+  console.log('ARMS', first, last)
+})

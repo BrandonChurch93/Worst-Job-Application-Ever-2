@@ -1,0 +1,17 @@
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { stepHz } from '../src/config'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+
+it('dumps two poses of the pinball', () => {
+  const per = stepHz / 60
+  const want = [5673 - 4758, 5317 - 4758, 6520 - 4758]
+  const out: Record<string, unknown> = {}
+  const s = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
+  for (let n = 1; n <= (Math.max(...want) + 1) * per; n++) {
+    s.advance(1)
+    if (n % per === 0 && want.includes(n / per)) out[String(n / per + 4758)] = s.cursor.pose()
+  }
+  fs.writeFileSync(process.env.ZZ_OUT!, JSON.stringify(out))
+}, 600000)

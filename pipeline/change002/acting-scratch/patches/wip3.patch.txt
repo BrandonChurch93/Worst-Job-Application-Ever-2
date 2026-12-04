@@ -1,0 +1,199 @@
+diff --git a/src/boss/finish/acting.ts b/src/boss/finish/acting.ts
+index 6172e931..723b560f 100644
+--- a/src/boss/finish/acting.ts
++++ b/src/boss/finish/acting.ts
+@@ -101,6 +101,8 @@ export interface Fx {
+   under?: number
+   // A strike of the film's power-up, 1 on its frame and gone `FILM_POWER.struck` frames on: hard white light from above, the shadow long behind.
+   strike?: number
++  // The gold light under the film's power-up, on the body from below and on the floor round the feet.
++  below?: number
+   tear?: { x: number; y: number; size: number; k: number }
+   // The scuff each landed step left: page px, and how long.
+   scuffs: { x: number; y: number; long: number }[]
+@@ -320,7 +322,7 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
+ }
+ 
+ // The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back; after the burst the arms stay open for `open`, then the let-go is hurried so the limbs are gone by ROUND2. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
+-export const FILM_POWER = { beat2: 0.7, lit: 0.5, struck: 3, lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 2, gold: [0.55, 43, 62] as const, flies: [3, 14, 0.14, -0.45] as const } as const
++export const FILM_POWER = { beat2: 0.7, lit: 0.5, struck: 3, rising: [0.5, 0.75, 1] as const, below: [0.9, 1.3] as const, lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 2, gold: [0.55, 43, 62] as const, flies: [3, 14, 0.14, -0.45] as const } as const
+ function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
+   const F = FILM_POWER
+   const up = span(t, POWER.dip[0], POWER.up[0])
+@@ -374,7 +376,8 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState |
+   fx.ring = 1
+   if (film !== null) {
+     fx.lamp = FILM_POWER.lamp + FILM_POWER.lit * powerPulse(film)
+-    fx.strike = POWER_PULSES.reduce((m, p) => Math.max(m, film >= p && film < p + FILM_POWER.struck ? 1 - (film - p) / FILM_POWER.struck / 2 : 0), 0)
++    fx.strike = POWER_PULSES.reduce((m, p, i) => Math.max(m, film >= p && film < p + FILM_POWER.struck ? FILM_POWER.rising[i]! * (1 - (film - p) / FILM_POWER.struck / 2) : 0), 0)
++    fx.below = FILM_POWER.below[0] + FILM_POWER.below[1] * powerPulse(film)
+     fx.ground = FILM_POWER.ground
+     fx.full = FILM_POWER.full
+     fx.tall = FILM_POWER.tall
+diff --git a/src/boss/finish/index.ts b/src/boss/finish/index.ts
+index 4fe9318b..c5cd8072 100644
+--- a/src/boss/finish/index.ts
++++ b/src/boss/finish/index.ts
+@@ -19,7 +19,8 @@ export type { Level } from './fx'
+ 
+ const FACE = { y: -17, z: 73, colour: [1, 0.975, 0.945] as [number, number, number], power: 0.8, reach: 160, stood: [0.5, 1] as const, arm: 0.8, out: [0.5, 0.9] as const, lava: [960, 548, 30] as const }
+ // The shadow the beam throws behind the figure: px of shadow for each px of height, a little down the page, and how much darker than the key's. `rim`: how strong the blue-white rim on the arms is while the beam burns and the eye is behind the figure; `flick`: the share of the rim's light that flickers with the beam; `cage`: the share of the rim the fingers take from the ball in the charge and from the beam's root, from any side.
+-const STRIKE = { fall: [-2.4, -0.5] as const, dark: 0.4, at: [60, 20, 260] as const, colour: [1, 1, 1] as [number, number, number], power: 2.2, reach: 520 }
++const STRIKE = { fall: [-2.4, -0.5] as const, dark: 0.4, at: [60, 20, 260] as const, colour: [1, 1, 1] as [number, number, number], power: 3, reach: 520 }
++const BELOW = { at: [0, 36, 10] as const, colour: [1, 0.8, 0.4] as [number, number, number], reach: 280 }
+ const FROM = new THREE.Vector3()
+ const LIT = new THREE.Vector3()
+ const BLAST = { fall: 2.6, down: -0.35, dark: 0.5, rim: 0.85, flick: 0.2, cage: 0.6, charge: 0.25 }
+@@ -79,6 +80,7 @@ export function makeFinish(): Finish {
+         stand.back(behind, Math.min(1, (seen.ball ? seen.ball.glow : 0) + open) * (1 - open * (1 - flick)), Math.max(open, dark), from)
+         stand.cap(s.fx.sky ? s.fx.sky.low : 0)
+         if (lamp && strike > 0) lamp({ x: s.pose.x + STRIKE.at[0], y: s.pose.y + STRIKE.at[1], z: s.pose.ground + STRIKE.at[2], colour: STRIKE.colour, power: STRIKE.power * strike, reach: STRIKE.reach })
++        if (lamp && s.fx.below) for (const side of [1, -1]) lamp({ x: s.pose.x + BELOW.at[0] * big, y: s.pose.y + side * BELOW.at[1] * big, z: s.pose.ground + BELOW.at[2] * big, colour: BELOW.colour, power: s.fx.below, reach: BELOW.reach })
+         if (lamp && up > 0.02) lamp({ x: s.pose.x, y: s.pose.y + FACE.y * big, z: s.pose.ground + FACE.z * big, colour: FACE.colour, power: FACE.power * up * room.beam * (1 - 0.8 * open) * (1 - 0.6 * Math.min(1, s.fx.aura)), reach: FACE.reach })
+       }
+       return s
+diff --git a/src/cursor/act/aura.ts b/src/cursor/act/aura.ts
+index 141f6121..4b8318b1 100644
+--- a/src/cursor/act/aura.ts
++++ b/src/cursor/act/aura.ts
+@@ -12,7 +12,7 @@ export function auraAt(frame: number): { r: number; k: number } | null {
+ // The film's power-up aura: a column of flame round the standing figure. `burst`: the film frame it lights on, where it stands doubled for `doubles` frames. `pulses`: the three film frames on which it grows; each throws a ring of dust and fire along the floor, `reach` page px out from the feet in `ring` frames. `tall`: the column's height in figure heights after the burst and after each pulse. `kick`: how much taller it jumps on a pulse before it settles. `ends`: frames after ROUND2 in which it is gone.
+ export const POWER_BURST = CUE.POWERUP
+ export const POWER_PULSES = [CUE.POWERUP + 27, CUE.POWERUP + 63, CUE.POWERUP + 99] as const
+-export const POWER_AURA = { doubles: 6, settles: 4, tall: [1.5, 2, 2.5, 3] as const, kick: 0.18, dies: 5, ring: 16, reach: 330, ends: 4, card: 1.15 } as const
++export const POWER_AURA = { doubles: 6, settles: 4, tall: [1.5, 2, 2.5, 3] as const, kick: 0.18, rising: 0.7, dies: 5, ring: 16, reach: 330, ends: 4, card: 1.15 } as const
+ 
+ const within = (v: number): number => Math.min(1, Math.max(0, v))
+ 
+@@ -37,7 +37,7 @@ export function powerColumn(frame: number): number {
+   POWER_PULSES.forEach((p, i) => {
+     const a = frame - p
+     if (a < 0) return
+-    tall = A.tall[i]! + (A.tall[i + 1]! - A.tall[i]!) * (1 - Math.pow(1 - within(a / 6), 3)) + A.kick * A.tall[i + 1]! * Math.exp(-a / A.dies) * within(a / 2 + 0.5)
++    tall = A.tall[i]! + (A.tall[i + 1]! - A.tall[i]!) * (1 - Math.pow(1 - within(a / 6), 3)) + A.kick * (1 + A.rising * i) * A.tall[i + 1]! * Math.exp(-a / A.dies) * within(a / 2 + 0.5)
+   })
+   const twice = 1 + (1 - within((n - (A.doubles - 1)) / A.settles))
+   return tall * twice * within((n + 1) / 2) * (1 - within((frame - CUE.ROUND2) / A.ends))
+diff --git a/src/cursor/act/pain.ts b/src/cursor/act/pain.ts
+index f46edc19..ef9c8922 100644
+--- a/src/cursor/act/pain.ts
++++ b/src/cursor/act/pain.ts
+@@ -103,7 +103,7 @@ export function thirdThrow(): Throw {
+ export const LOST = {
+   toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35,
+   tryUp: 0.25, tryHold: 0.22, tryDown: 0.15, tryHigh: 0.16, still: 0.85, up: 0.2, bowed: 0.3, shakes: 0.09, askew: -0.7,
+-  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0.4, 0.6] as const, home: [0.4, 1] as const, breath: [1.3, 0.2, 0.04, 0.3] as const, start: [0.1, 0.5, 0.45] as const
++  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0.4, 0.6] as const, home: [0.4, 1] as const, breath: [1.3, 0.32, 0.08, 0.3] as const, start: [0.1, 0.5, 0.5] as const
+ } as const
+ const HEAD = Math.atan2(-0.912, -0.409)
+ const facing = (dx: number, dy: number): number => Math.atan2(dy, dx) - HEAD
+diff --git a/src/cursor/stand/flame.ts b/src/cursor/stand/flame.ts
+index ce1ef643..6057fc67 100644
+--- a/src/cursor/stand/flame.ts
++++ b/src/cursor/stand/flame.ts
+@@ -5,7 +5,7 @@ import { POWER_AURA } from '../act/aura'
+ import { STAND, tilt, type StandPose } from './rig'
+ 
+ // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
+-export const FLAME = { r: 60, stand: 72, tongues: 64, small: 36, low: [22, 15, 9] as const, tall: [86, 58, 32] as const, wide: 24, shin: 17, line: 4.5, wash: 0.1, glow: [0.8, 0.55] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0, 8, 2.5] as const, wisps: 27, wisp: [20, 34, 11, 5] as const, column: [3.8, 0.12, POWER_AURA.card, 0.5] as const, streaks: [10, 7] as const, shock: POWER_AURA.reach, seed: 5209 } as const
++export const FLAME = { capped: 1.6, r: 60, stand: 72, tongues: 64, small: 36, low: [22, 15, 9] as const, tall: [86, 58, 32] as const, wide: 24, shin: 17, line: 4.5, wash: 0.1, glow: [0.8, 0.55] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0, 8, 2.5] as const, wisps: 27, wisp: [20, 34, 11, 5] as const, column: [3.8, 0.12, POWER_AURA.card, 0.5] as const, streaks: [10, 7] as const, shock: POWER_AURA.reach, seed: 5209 } as const
+ 
+ const NOISE = /* glsl */ `
+ float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+@@ -18,10 +18,10 @@ const over = { transparent: true, depthWrite: false, toneMapped: false, fog: fal
+ function tongueStuff(): THREE.ShaderMaterial {
+   return new THREE.ShaderMaterial({
+     ...over,
+-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uHot: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uShin: { value: FLAME.shin }, uFlat: { value: 0 }, uSmall: { value: 0 }, uTop: { value: FLAME.top }, uWisp: { value: 0 } },
++    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uHot: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uShin: { value: FLAME.shin }, uFlat: { value: 0 }, uSmall: { value: 0 }, uTop: { value: FLAME.top }, uWisp: { value: 0 }, uCap: { value: 0 } },
+     vertexShader: /* glsl */ `
+       attribute vec3 aFoot; attribute vec4 aShape;
+-      uniform vec3 uMid; uniform float uR; uniform float uShin; uniform float uFlat; uniform float uSmall; uniform float uTop; uniform float uWisp;
++      uniform vec3 uMid; uniform float uR; uniform float uShin; uniform float uFlat; uniform float uSmall; uniform float uTop; uniform float uWisp; uniform float uCap;
+       varying vec2 vUv; varying vec4 vShape; varying float vLean; varying float vNear;
+       void main() {
+         vUv = uv; vShape = aShape;
+@@ -37,6 +37,7 @@ function tongueStuff(): THREE.ShaderMaterial {
+         float h = mix(mix(sideH, min(sideH, uShin * (0.7 + 0.6 * fract(aShape.z * 7.3))), near), aShape.y * 0.7, uFlat);
+         if (aShape.y < uSmall) h = aShape.y * mix(0.8, 1.25, vNear);
+         if (uWisp > 0.5) { h = aShape.y; vNear = 1.0; }
++        if (uCap > 0.0) h = min(h, uCap * (0.7 + 0.6 * fract(aShape.z * 5.1)));
+         vec4 footC = projectionMatrix * foot;
+         vec4 tipC = projectionMatrix * (foot + vec4(up * h * s, 0.0, 0.0));
+         float fy = footC.y / footC.w;
+@@ -181,9 +182,9 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
+         float shape = pow(max(1.0 - qq, 0.0), 0.7) * smoothstep(0.0, 0.1, qq) * mix(1.0, 0.55, yy) * smoothstep(0.0, 0.3, 1.0 - abs(u) + (rr - 0.5) * 0.3);
+         float off = (h21(vec2(id, lane + 2.0)) - 0.5) * 0.1;
+         float wig = (vn(vec2(yy * 9.0 - s * 20.0, lane * 3.1)) - 0.5) * 0.2;
+-        float d = abs(lx - off - wig * qq) / max(shape * mix(0.6, 0.85, rr) * (1.0 - 0.5 * uFront), 1e-3);
++        float d = abs(lx - off - wig * qq) / max(shape * mix(0.6, 0.85, rr) * (1.0 - 0.62 * uFront), 1e-3);
+         float f = (1.0 - d) * step(qq, 1.0) * step(abs(u), 1.0);
+-        return f * mix(1.0, step(0.5, h21(vec2(id + 4.0, lane))) * (1.0 - smoothstep(uHeart * 0.25, uHeart * 0.5, yy)), uFront);
++        return f * mix(1.0, step(0.4, h21(vec2(id + 4.0, lane))) * (1.0 - smoothstep(uHeart * 0.45, uHeart * 0.95, yy)), uFront);
+       }
+       void main() {
+         float x = (vUv.x - 0.5) * 2.0;
+@@ -194,8 +195,16 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
+         float w = (0.5 + 0.42 * exp(-pow(yy / (one * 0.45), 2.0))) * pow(max(1.0 - yy, 0.0), 0.4) * (1.0 + 0.22 * uBeat * (1.0 - yy));
+         float sway = (fbm(vec2(yy * 1.3 - s * 5.0, 3.0)) - 0.5) * 0.3 * yy;
+         float u = (x - sway) / max(w, 1e-3);
+-        float f = max(lick(x - sway, yy, u, s, uLanes, 0.0), lick(x - sway + 0.13, yy, u, s * 0.9, uLanes * 0.62, 17.0) * (1.0 - uFront));
+-        float body = smoothstep(0.0, 0.05, f);
++        float yh = yy / one;
++        float run = uRuns * 0.33 / max(one, 1e-3);
++        float torn = fbm(vec2(x * 3.0 + 2.0, yh * 1.5 - s * run * 1.5));
++        float fine = fbm(vec2(x * 10.0, yh * 5.0 - s * run * 5.0));
++        float t = abs(u) + (torn - 0.5) * (0.55 + 0.9 * yy) + (fine - 0.5) * 0.2;
++        float mass = (1.0 - smoothstep(0.96, 1.0, t)) * (1.0 - uFront);
++        float band = smoothstep(0.7, 0.75, t);
++        float f = max(lick(x - sway, yy, u, s, uLanes, 0.0), lick(x - sway + 0.13, yy, u, s * 0.9, uLanes * 0.62, 17.0) * (1.0 - uFront)) * mix(1.0 - smoothstep(1.0, 1.3, t), 1.0, uFront);
++        float fall = smoothstep(0.1, 0.95, t);
++        float body = max(smoothstep(0.0, 0.05, f) * mix(0.95, 0.5, smoothstep(0.3, 1.0, t)), mass * mix(0.8, 0.16, fall) * mix(1.0, 0.6, yy));
+         float c1 = smoothstep(0.3, 0.34, f - 0.2 * yy);
+         float c2 = smoothstep(0.58, 0.62, f - 0.3 * yy);
+         float n = fbm(vec2(x * 6.0 + 11.0, yy * 2.2 - s * 27.0));
+@@ -205,24 +214,25 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
+         float hot = (1.0 - smoothstep(0.5, 0.55, ce)) * (1.0 - uFront);
+         float e = pow((x - sway) / (uWide * 1.1), 2.0) + pow((yy - one * 0.5) / (one * 0.62), 2.0);
+         float heart = max(hot, (1.0 - smoothstep(0.8, 0.9, e + (spike - 0.5) * 1.5)) * (1.0 - uFront));
+-        vec3 col = vec3(0.93, 0.22, 0.02);
+-        col = mix(col, vec3(1.0, 0.5, 0.04), c1);
+-        col = mix(col, vec3(1.0, 0.82, 0.3), c2);
++        vec3 col = mix(vec3(1.0, 0.88, 0.5), vec3(1.0, 0.56, 0.06), smoothstep(0.05, 0.55, t));
++        col = mix(col, vec3(0.93, 0.24, 0.02), smoothstep(0.55, 0.98, t));
++        col = mix(col, vec3(1.0, 0.72, 0.18), c1 * (0.5 + 0.5 * uFront));
++        col = mix(col, vec3(1.0, 0.9, 0.5), c2);
+         col = mix(col, vec3(1.0, 0.74, 0.16), core);
+         col = mix(col, vec3(1.0, 0.86, 0.42), heart);
+         col = mix(col, vec3(1.0, 0.95, 0.72), hot);
+         float a = max(max(body * mix(1.0, 0.82, smoothstep(0.4, 1.0, yy)), core), heart) * uK * step(0.0, y);
+         if (uFront > 0.5) {
+-          float torn = fbm(vec2(sign(x) * 7.0 + 2.0, (yy / one) * 2.4 - s * uRuns * 2.4 / max(one, 1e-3) * 0.33));
+-          float fine = fbm(vec2(x * 9.0, (yy / one) * 7.0 - s * uRuns * 7.0 / max(one, 1e-3) * 0.33));
+-          float t = abs(u) + (torn - 0.5) * (0.3 + 0.5 * yy) + (fine - 0.5) * 0.12;
+-          float in1 = 1.0 - step(1.0, t);
+-          float line = smoothstep(0.84, 0.93, t) * in1;
+-          float hard = smoothstep(0.93, 0.95, t) * in1;
+-          float veil = in1 * (0.05 + 0.1 * smoothstep(0.35, 0.84, t)) * (1.0 - 0.6 * yy);
++          float ws = uWide * 1.45 * (1.0 + 0.3 * exp(-pow(yh / 0.3, 2.0))) * pow(max(1.0 - yh / 1.55, 0.0), 0.45) * (1.0 + 0.25 * uBeat);
++          float rip = fbm(vec2(sign(x) * 5.0 + 2.0 + x * 2.0, yh * 2.2 - s * run * 2.2));
++          float t2 = abs(x - sway) / max(ws, 1e-3) + (rip - 0.5) * (0.35 + 0.4 * yh) + (fine - 0.5) * 0.15;
++          float in1 = 1.0 - step(1.0, t2);
++          float line = smoothstep(0.84, 0.92, t2) * in1;
++          float hard = smoothstep(0.92, 0.95, t2) * in1;
++          float veil = in1 * 0.06;
+           vec3 shell = mix(vec3(1.0, 0.5, 0.05), vec3(1.0, 0.86, 0.4), line);
+           shell = mix(shell, vec3(1.0, 0.97, 0.8), hard);
+-          float sa = max(veil, max(0.55 * line, 0.95 * hard)) * uK * step(0.0, y) * (1.0 - smoothstep(0.75, 1.0, yy));
++          float sa = max(veil, max(0.75 * line, hard)) * uK * step(0.0, y);
+           col = mix(shell, col, step(sa, a));
+           a = max(a, sa);
+         }
+@@ -411,6 +421,7 @@ export function makeFlame(): Flame {
+       u.uShin!.value = FLAME.shin * high
+       u.uSmall!.value = 26 * high
+       u.uFlat!.value = flat
++      u.uCap!.value = (f.column ?? 0) * (1 - flat) > 0.02 ? FLAME.shin * high * FLAME.capped : 0
+       const lit = edge && flat < 0.5 ? Math.min(FLAME.wisps, Math.floor(edge.length / 3)) : 0
+       wisps.visible = lit > 0
+       wispGeo.instanceCount = lit

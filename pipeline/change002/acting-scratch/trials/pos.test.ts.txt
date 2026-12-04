@@ -1,0 +1,10 @@
+import { it } from 'vitest'
+import { SLOT } from '../src/pages/step1/layout'
+import { visit } from './polish-tug2-run'
+it('pos', () => {
+  for (const who of ['visitor', 'keen'] as const) {
+    const rows = visit(who)
+    const n = rows.findIndex((r) => r.events.includes('arms-out'))
+    for (const k of [-60, -24, -6, 0, 6]) { const r = rows[n + k]!; console.log('POS', who, k, 'cursor', r.pose.x.toFixed(1), r.pose.y.toFixed(1), 'hand', r.px.toFixed(1), r.py.toFixed(1), 'far', r.far.toFixed(1), 'slot', SLOT.cx, SLOT.cy, 'paper', r.paperX.toFixed(0), r.paperY.toFixed(0)) }
+  }
+})

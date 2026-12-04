@@ -1,0 +1,106 @@
+import { it } from 'vitest'
+import type * as THREE from 'three'
+import { config, stepHz } from '../src/config'
+import { lookOf } from '../src/cursor/look'
+import { makeBody } from '../src/cursor/model/body'
+import { pages } from '../src/pages'
+import { BotDriver, type BotName } from '../src/stage/bots'
+import { filmFlow, filmOptions, liveFlow, ScriptDriver, Stage } from '../src/stage/stage'
+
+function firstStrips(s: Stage, most: number): { high: number[]; early: boolean; gag: string; at: number } | null {
+  let early = false
+  while (s.time < most) {
+    s.advance(1)
+    const p = s.cursor.pose()
+    if (!p.strips) continue
+    if (!p.damage.includes('shredded') || !p.onPage) early = true
+    const high: number[] = []
+    const gag = s.page.gag() ?? ''
+    const at = s.time
+    for (let i = 0; i < stepHz / 4; i++) {
+      const q = s.cursor.pose()
+      high.push(q.strips ? Math.max(...q.strips.map((x) => x.z)) : -1)
+      s.advance(1)
+    }
+    return { high, early, gag, at }
+  }
+  return null
+}
+
+interface Cut { root: THREE.Object3D; apply(look: unknown): void; cut: THREE.Mesh; set: { strip: ArrayLike<number> } }
+
+// For every step from the strips' first: the share of each strip's own length that is drawn, how far the highest drawn point stands over the lip, whether the pose still names a lip, and where every drawn point of every strip is on the page.
+interface Row { share: number[]; over: number; lip: boolean; keys: string; at: [number, number][][] }
+
+function growth(s: Stage, most: number, long = stepHz, late = 0, still = false): Row[] | null {
+  const body = makeBody!() as unknown as Cut
+  const span = (strips: unknown, turn: number): { ends: [number, number][]; at: [number, number][][] } => {
+    const c = s.cursor.pose()
+    body.root.rotation.set(0, 0, turn)
+    const lk = lookOf(c, s.time - late).body as any
+    if (still) lk.tremble = 0
+    body.apply({ ...lk, strips })
+    const a = body.cut.geometry.getAttribute('position').array as Float32Array
+    const ends: [number, number][] = []
+    const at: [number, number][][] = []
+    for (let i = 0; i < a.length / 3; i++) {
+      const k = body.set.strip[i]!
+      const h = a[i * 3]! * Math.sin(turn) + a[i * 3 + 1]! * Math.cos(turn)
+      const e = ends[k] ?? (ends[k] = [Infinity, -Infinity])
+      e[0] = Math.min(e[0], h)
+      e[1] = Math.max(e[1], h)
+      ;(at[k] ?? (at[k] = [])).push([a[i * 3]! * Math.cos(turn) - a[i * 3 + 1]! * Math.sin(turn), h])
+    }
+    return { ends, at }
+  }
+  while (s.time < most) {
+    s.advance(1)
+    if (!s.cursor.pose().strips) continue
+    const rows: Row[] = []
+    for (let n = 0; n < long; n++) {
+      const c = s.cursor.pose()
+      const turn = -c.lean - c.spin
+      const strips = c.strips!
+      const whole = span(strips.map((p) => ({ x: p.x, y: p.y, z: p.z, rot: p.rot, tilt: p.tilt })), turn).ends
+      const drawn = span(strips.map((p) => ({ ...p })), turn)
+      rows.push({
+        share: drawn.ends.map((d, k) => (d[1] - d[0]) / (whole[k]![1] - whole[k]![0])),
+        over: Math.max(...drawn.ends.map((d, k) => (strips[k]!.below === undefined ? -Infinity : d[1] - strips[k]!.below!))),
+        lip: strips.some((p) => p.below !== undefined),
+        keys: [...new Set(strips.flatMap((p) => Object.keys(p)))].sort().join(' '),
+        at: drawn.at
+      })
+      s.advance(1)
+    }
+    return rows
+  }
+  return null
+}
+
+// The largest step any strip makes from one film frame to the next, in page pixels: of its middle, and of any one of its points.
+function strides(r: Row[]): { middle: number[]; point: number[] } {
+  const per = stepHz / 60
+  const mid = (pts: [number, number][]): [number, number] => [pts.reduce((v, p) => v + p[0], 0) / pts.length, pts.reduce((v, p) => v + p[1], 0) / pts.length]
+  const middle: number[] = []
+  const point: number[] = []
+  for (let n = per; n < r.length; n += per) {
+    const a = r[n - per]!.at
+    const b = r[n]!.at
+    middle.push(Math.max(...b.map((pts, k) => Math.hypot(mid(pts)[0] - mid(a[k]!)[0], mid(pts)[1] - mid(a[k]!)[1]))))
+    point.push(Math.max(...b.map((pts, k) => Math.max(...pts.map((q, i) => Math.hypot(q[0] - a[k]![i]![0], q[1] - a[k]![i]![1]))))))
+  }
+  return { middle, point }
+}
+
+
+it('strides', () => {
+  const makers: [string, () => Stage][] = [
+    ['film', () => new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver: new ScriptDriver(), film: filmOptions('step1') })],
+    ['clumsy', () => new Stage({ mode: 'live', flow: liveFlow(), pages, driver: new BotDriver('clumsy' as BotName, config.seed) })]
+  ]
+  for (const [who, mk] of makers) for (const [name, late, still] of [['clock as it is', 0, false], ['clock 1.5 s back', 1.5, false], ['clock 1.5 s forward', -1.5, false], ['no tremble', 0, true]] as const) {
+    const r = growth(mk(), 200, stepHz, late, still)!
+    const st = strides(r)
+    console.log('STR', who, name, '| most in any frame', Math.max(...st.middle).toFixed(2), '| first eight frames', st.middle.slice(0, 8).map((v) => v.toFixed(2)).join(' '))
+  }
+})

@@ -1,0 +1,22 @@
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { film } from './polish-tug3-run'
+import { visit } from './polish-tug2-run'
+const h = (x: unknown): string => crypto.createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 10)
+const st = (list: { id: string; y: number; h: number }[]): string => {
+  const a = list.filter((x) => x.id.startsWith('strip-'))
+  if (!a.length) return '0\t-\t-'
+  const lo = a.map((x) => x.y)
+  const hi = a.map((x) => x.y + x.h)
+  return `${a.length}\t${Math.min(...lo).toFixed(1)}\t${Math.max(...hi).toFixed(1)}`
+}
+it('f', () => {
+  const out = process.env.ZZ_OUT!
+  const rows = film()
+  fs.writeFileSync(out + '-film.tsv', rows.map((r) => [r.frame, h(r.pose), h(r.list.filter((x) => x.id.startsWith('strip-'))), h(r.list.filter((x) => !x.id.startsWith('strip-'))), r.pose.squash.toFixed(4), st(r.list), r.events.join(',')].join('\t')).join('\n'))
+  fs.writeFileSync(out + '-filmpose.json', JSON.stringify(rows.filter((r) => r.frame >= 2110 && r.frame <= 2270).map((r) => ({ i: r.frame, pose: r.pose }))))
+  const v = visit('visitor')
+  fs.writeFileSync(out + '-livepose.json', JSON.stringify(v.filter((r) => r.i >= 1790 && r.i <= 1812).map((r) => ({ i: r.i, pose: r.pose }))))
+  fs.writeFileSync(out + '-live.tsv', v.map((r) => [r.i, h(r.pose), h(r.strips), h(r.list.filter((x) => !x.id.startsWith('strip-'))), r.pose.squash.toFixed(4), st(r.list), r.events.join(','), r.taken ? 1 : 0, r.pose.x.toFixed(2), r.pose.y.toFixed(2)].join('\t')).join('\n'))
+})

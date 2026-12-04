@@ -1,0 +1,16 @@
+import { it } from 'vitest'
+import { visit } from './polish-tug2-run'
+import { HOOD } from '../src/pages/step1/resume/script'
+it('m', () => {
+  const rows = visit('visitor')
+  const g = rows.findIndex((r) => r.events.includes('arms-out'))
+  const z = rows.findIndex((r) => r.events.includes('strips-zip'))
+  const out: string[] = []
+  for (let n = z + 50; n < Math.min(rows.length, z + 170); n++) {
+    const st = rows[n]!.strips
+    if (!st.length) { out.push(`${rows[n]!.i}:none`); continue }
+    const mid = st.map((x) => x.y + x.h / 2)
+    out.push(`${rows[n]!.i}:${st.length}:${Math.min(...mid).toFixed(1)}/${Math.max(...mid).toFixed(1)}:${Math.max(...st.map((x) => x.h)).toFixed(0)}`)
+  }
+  console.log(`\nMM grab ${rows[g]!.i} zip ${rows[z]!.i} time ${rows[z]!.time.toFixed(3)} hood ${HOOD.y.toFixed(1)} last ${rows[rows.length - 1]!.i}\nMS ${out.join(' ')}`)
+})

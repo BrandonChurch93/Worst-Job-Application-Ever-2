@@ -1,0 +1,7 @@
+cd /home/user/workspace/repo
+rm -f out/work/build-info.json; node pipeline/change002/boss-live.mjs --at 30,40,47,53.9,54.45,55.5,60,70 --out /tmp/lvP18 > /tmp/lvP18.log 2>&1; echo "LIVE EXIT $?"
+python3 -W ignore /tmp/livecmp.py /tmp/lvS4a /tmp/lvP18; echo "CMP live EXIT $?"
+npx tsc --noEmit -p . > /tmp/tscP18.log 2>&1; echo "TSC EXIT $?"
+npx vitest run tests/hero-state.test.ts tests/hero-cells.test.ts tests/wire-scene-fight.test.ts tests/wire-scene-fight-on.test.ts tests/wire-scene-place.test.ts tests/c8s-fight-clock.test.ts tests/c8s-acting.test.ts tests/cursor-act.test.ts > /tmp/testP18.log 2>&1; echo "TEST EXIT $?"
+git status --short | tr '\n' ' '; echo
+df -BM --output=avail,target /home/user/workspace | tail -1; date -u +%H:%M:%SZ

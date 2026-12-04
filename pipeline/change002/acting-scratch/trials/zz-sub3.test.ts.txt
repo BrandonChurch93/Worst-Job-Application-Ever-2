@@ -1,0 +1,33 @@
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { config } from '../src/config'
+import { pages } from '../src/pages'
+import { finishNow } from '../src/boss/viewof'
+import { finishState } from '../src/boss/finish/acting'
+import { OUTLINE, OUTLINE_BOX } from '../src/cursor/contract'
+import { STAND, toPage } from '../src/cursor/stand/rig'
+import { projectPage } from '../src/stage/camera'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+
+it('dumps how far the outline moves between the two shutter samples of a draft frame', () => {
+  const UNIT = config.cursor.heightPxAt1080 / OUTLINE_BOX.h
+  const s = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const rows: string[] = []
+  for (let f = 9836; f <= 9846; f++) {
+    const views: unknown[] = []
+    const poses: ReturnType<typeof finishState>['pose'][] = []
+    for (const sh of [0.25, 0.75]) {
+      const fr = s.frameAt((f - 7278) / 60 + sh / 120)
+      views.push(fr.view)
+      poses.push(finishState(finishNow()!).pose)
+    }
+    const lay = (p: (typeof poses)[number], view: unknown): number[][] => {
+      const c = Math.cos(p.lean)
+      const sn = Math.sin(p.lean)
+      return OUTLINE.map(([ox, oy]) => { const dx = (ox - STAND.pivot[0]) * UNIT; const dy = (STAND.pivot[1] - oy) * UNIT * p.stretch; const q = toPage(p, p.hip[0] + dx * c - dy * sn, p.hip[1] + dx * sn + dy * c, 0); const v = projectPage(view as never, q.x, q.y, q.z); return [v.x, v.y] })
+    }
+    const far = (a: number[][], b: number[][]): number => Math.max(...a.map((p, k) => Math.hypot(p[0]! - b[k]![0]!, p[1]! - b[k]![1]!)))
+    rows.push([f, 'both', far(lay(poses[0]!, views[0]), lay(poses[1]!, views[1])).toFixed(0), 'pose', far(lay(poses[0]!, views[1]), lay(poses[1]!, views[1])).toFixed(0), 'camera', far(lay(poses[1]!, views[0]), lay(poses[1]!, views[1])).toFixed(0), 'rise', poses.map((p) => p.rise.toFixed(3)).join('/'), 'lean', poses.map((p) => p.lean.toFixed(3)).join('/')].join(' '))
+  }
+  fs.writeFileSync(process.env.KOUT!, rows.join('\n') + '\n')
+})

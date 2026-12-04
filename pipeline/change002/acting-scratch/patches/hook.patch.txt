@@ -1,0 +1,14 @@
+diff --git a/src/pages/step4/index.ts b/src/pages/step4/index.ts
+index 63bf7a52..4a321a69 100644
+--- a/src/pages/step4/index.ts
++++ b/src/pages/step4/index.ts
+@@ -1017,6 +1017,9 @@ export function makePage(): PageLogic {
+     },
+     scroll: () => 0,
+     view(): CameraPose | null {
++      const zz = (globalThis as { __cam?: { x: number; y: number; w: number; h: number; eye?: [number, number, number]; target?: [number, number, number]; fov?: number } }).__cam
++      if (zz && zz.eye && zz.target) return { eye: zz.eye, target: zz.target, up: [0, 0, 1], fov: zz.fov ?? 30 }
++      if (zz) return frame(zz)
+       const low = shotNow()
+       if (low) return low.pose
+       const f = filmFrameNow()

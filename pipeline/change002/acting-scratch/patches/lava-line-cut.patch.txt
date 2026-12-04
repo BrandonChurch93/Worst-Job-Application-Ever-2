@@ -1,0 +1,65 @@
+diff --git a/src/arena/lava/under.ts b/src/arena/lava/under.ts
+index 8b16bce4..499910ef 100644
+--- a/src/arena/lava/under.ts
++++ b/src/arena/lava/under.ts
+@@ -95,7 +95,7 @@ export const lavaBounceK = { value: new THREE.Vector2(0, 0) }
+ // still takes; `colour`: the light; `tint`: what it leaves of a bright body's own colour where it falls at full strength (a white body
+ // cannot be lit brighter, so it is warmed); `stretch`: how long the stretch of channel is, px; `over`, `wrapOver`: for such a bright body
+ // the light is taken from so many px over the lava and wraps this far, so that the top of a body lying flat takes it on its near side.
+-export const LAVA_BOUNCE = { reach: 70, wrap: 0.15, over: 30, wrapOver: 0.3, colour: [1, 0.36, 0.06] as readonly number[], tint: [1, 0.56, 0.25] as readonly number[], stretch: 360 } as const
++export const LAVA_BOUNCE = { reach: 70, wrap: 0.15, over: 30, wrapOver: 0.3, colour: [1, 0.36, 0.06] as readonly number[], tint: [1, 0.56, 0.25] as readonly number[], stretch: 360, cut: [140, 245] as readonly [number, number] } as const
+ // How much of it falls on a point `at` of a face that looks along `nrm` (both in the room's own measure): 0 to about 1.
+ // `up`: how far over the lava the light is taken to come from (the hot air over a channel glows too: a body that lies flat beside it
+ // takes that on its top); `wrap`: how much of it a face turned sideways to it still takes.
+@@ -110,12 +110,12 @@ float lavaBounce( vec3 at, vec3 nrm, float up, float wrap ) {
+   float away = length( to );
+   // Toward its two ends the stretch gives less, so that it has no end that shows.
+   float ends = 1.0 - ( 2.0 * u - 1.0 ) * ( 2.0 * u - 1.0 );
+-  return lavaBounceK.x * ends * max( 0.0, wrap + ( 1.0 - wrap ) * dot( nrm, to / max( away, 1e-3 ) ) ) * exp( - max( away - 12.0, 0.0 ) / ${LAVA_BOUNCE.reach.toFixed(1)} );
++  return lavaBounceK.x * ends * max( 0.0, wrap + ( 1.0 - wrap ) * dot( nrm, to / max( away, 1e-3 ) ) ) * exp( - max( away - 12.0, 0.0 ) / ${LAVA_BOUNCE.reach.toFixed(1)} ) * ( 1.0 - smoothstep( ${LAVA_BOUNCE.cut[0].toFixed(1)}, ${LAVA_BOUNCE.cut[1].toFixed(1)}, away ) );
+ }
+ `
+ // For a bright body that is not underlit (the arrow's white enamel): it is warmed where the channel's light falls on it, and takes a
+ // little of the light itself. With no film frame `lavaBounceK.x` is 0 and the body is drawn as it was, to the pixel.
+-export function bounced<T extends THREE.MeshStandardMaterial>(material: T, strength = 1.35): T {
++export function bounced<T extends THREE.MeshStandardMaterial>(material: T, strength = 1.35, over: number = LAVA_BOUNCE.over, wrap: number = LAVA_BOUNCE.wrapOver): T {
+   const before = material.onBeforeCompile
+   const key = material.customProgramCacheKey
+   const t = LAVA_BOUNCE.tint.map((v) => v.toFixed(3)).join(', '), c = LAVA_BOUNCE.colour.map((v) => (v * 0.35).toFixed(3)).join(', ')
+@@ -126,13 +126,13 @@ export function bounced<T extends THREE.MeshStandardMaterial>(material: T, stren
+     shader.fragmentShader = LAVA_BOUNCE_GLSL + shader.fragmentShader.replace(
+       '#include <opaque_fragment>',
+       `\tif ( lavaBounceK.x > 0.0 ) {
+-\t\tfloat lavaB = min( 1.0, ${strength.toFixed(3)} * lavaBounce( ( wjaViewInverse * vec4( - vViewPosition, 1.0 ) ).xyz, normalize( mat3( wjaViewInverse ) * normal ), ${LAVA_BOUNCE.over.toFixed(1)}, ${LAVA_BOUNCE.wrapOver.toFixed(2)} ) );
++\t\tfloat lavaB = min( 1.0, ${strength.toFixed(3)} * lavaBounce( ( wjaViewInverse * vec4( - vViewPosition, 1.0 ) ).xyz, normalize( mat3( wjaViewInverse ) * normal ), ${over.toFixed(1)}, ${wrap.toFixed(2)} ) );
+ \t\toutgoingLight = outgoingLight * mix( vec3( 1.0 ), vec3( ${t} ), lavaB ) + vec3( ${c} ) * lavaB;
+ \t}
+ #include <opaque_fragment>`
+     )
+   }
+-  material.customProgramCacheKey = () => `${key.call(material)}-lava-bounced-${strength}`
++  material.customProgramCacheKey = () => `${key.call(material)}-lava-bounced-${strength}-${over}-${wrap}`
+   return material
+ }
+ 
+diff --git a/src/cursor/model/material.ts b/src/cursor/model/material.ts
+index ce6c2823..5f37896d 100644
+--- a/src/cursor/model/material.ts
++++ b/src/cursor/model/material.ts
+@@ -2,6 +2,7 @@ import * as THREE from 'three'
+ import { look as picture } from '../../post/look'
+ import { studio } from '../../post/studio'
+ import { materials } from '../../shell/materials'
++import { bounced } from '../../arena/lava/under'
+ import { UNIT } from '../contract'
+ import { detailTexture } from './texture'
+ 
+@@ -422,7 +423,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
+       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nvec3 wjaTone = max( diffuseColor.rgb, vec3( 1e-4 ) );\nreflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, wjaTone * vec3( 1.0, 0.975, 0.945 ) * dot( reflectedLight.directDiffuse / wjaTone, vec3( 0.25, 0.6, 0.15 ) ), 0.85 * wjaPlain );\nreflectedLight.directDiffuse *= 1.0 + ' + (FACE_LIFT - 1).toFixed(3) + ' * wjaPlain;')
+   }
+   m.customProgramCacheKey = () => 'wja-studio-cursor-body'
+-  return m
++  return bounced(m, 1.35, 0, 0)
+ }
+ 
+ // The shadow's own material: it lets light through the holes. The light that comes down a bore is let fall on the page under the bore,

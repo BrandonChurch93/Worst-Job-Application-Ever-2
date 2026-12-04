@@ -1,0 +1,21 @@
+import { it } from 'vitest'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+it('dump', () => {
+  const s = new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver: new ScriptDriver(), film: filmOptions('step1') })
+  let since = -1
+  while (s.time < 60) {
+    s.advance(4)
+    const g = s.page.gag() ?? ''
+    if (since < 0 && g !== 'step1.tug') {
+      const c = s.cursor.pose() as any
+      if (g === 'step1.resume' && s.time > 20) (globalThis as any).last = { x: c.x, y: c.y, lean: c.lean, squash: c.squash, bend: c.bend, acting: c.acting, feel: c.feel }
+      continue
+    }
+    if (since < 0) console.log('TUG before', s.time.toFixed(3), JSON.stringify((globalThis as any).last, (k, v) => typeof v === 'number' ? Number(v.toFixed(3)) : v))
+    since++
+    const c = s.cursor.pose() as any
+    if (since % 3 === 0) console.log('TUG', since, JSON.stringify({ x: c.x, y: c.y, lean: c.lean, spin: c.spin, squash: c.squash, bend: c.bend, acting: c.acting, reaction: c.reaction, st: c.feel.stretch, fl: c.feel.lean, fb: c.feel.bend, tr: c.feel.tremble, sw: c.feel.sweat, pale: c.feel.pale, heat: c.feel.heat, puff: c.feel.puff, strain: c.strain, sprout: c.sprout }, (k, v) => typeof v === 'number' ? Number(v.toFixed(3)) : v))
+    if (since > 48) break
+  }
+})

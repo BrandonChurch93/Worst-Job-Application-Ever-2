@@ -1,0 +1,13 @@
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { film } from './polish-tug3-run'
+it('dump', () => {
+  const shot = film()
+  const grab = shot.findIndex((r) => r.events.includes('arms-out'))
+  const rows = shot.slice(grab, grab + 460)
+  const shift = Number(process.env.SHIFT ?? 0)
+  const sum = crypto.createHash('sha1').update(JSON.stringify(rows.map((r) => [r.frame - shift, r.pose, r.events]))).digest('hex').slice(0, 12)
+  console.log('SUM', grab, sum)
+  fs.writeFileSync(process.env.OUT!, JSON.stringify(rows.map((r) => [r.frame - shift, r.pose, r.events])))
+})

@@ -1,0 +1,21 @@
+import { it } from 'vitest'
+import { config } from '../src/config'
+import { seatView, viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+it('torn', () => {
+  const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const open = config.film.shutterDegrees / 360 / config.film.fps
+  for (const n0 of [10003]) {
+    const frame = (n0 - 7278) / config.film.fps
+    const rows: string[] = []
+    for (let n = 0; n < 8; n++) {
+      const f = stage.frameAt(frame + ((n + 0.5) / 8) * open)
+      const s = f.list.find((x) => x.id === 'finish-figure')!
+      seatView(s)
+      const v = viewNow()! as unknown as Record<string, unknown>
+      rows.push(JSON.stringify({ step: s.v, time: v.time, blast: (v.boss as Record<string, unknown>)?.blast ?? v.blast, gone: (v.boss as Record<string, unknown>)?.goneFor, keys: n === 0 ? Object.keys(v) : undefined, bkeys: n === 0 && v.boss ? Object.keys(v.boss as object) : undefined }))
+    }
+    console.log(rows.join('\n'))
+  }
+})

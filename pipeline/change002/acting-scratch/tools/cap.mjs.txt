@@ -1,0 +1,44 @@
+import fs from 'node:fs'
+const ROOT = process.argv[2]
+const { openSession } = await import(ROOT + '/tools/lib/capture.mjs')
+const { keyBlock, makeVisitor, VISITOR } = await import(ROOT + '/tools/lib/pack-site.mjs')
+const out = process.argv[3]
+const R = [[1792, 1807], [2529, 2594]]
+const B = 2594
+const want = (i) => R.some(([a, b]) => i >= a && i <= b)
+const cfg = JSON.parse(fs.readFileSync(ROOT + '/config/showcase.json', 'utf8'))
+fs.mkdirSync(out, { recursive: true })
+const session = await openSession({ format: 'hd', assets: 'web', mode: 'live', query: '&clock=steps' })
+await session.page.waitForFunction(() => Boolean(window.liveRun), null, { timeout: 120000 })
+const send = async (page, act) => {
+  if (act.move) await page.mouse.move(act.move[0], act.move[1])
+  else if (act.down) await page.mouse.down({ button: act.down })
+  else if (act.up) await page.mouse.up({ button: act.up })
+  else if (act.wheel) await page.mouse.wheel(0, act.wheel)
+  else if (act.press) await page.keyboard.press(act.press)
+  else if (act.keyDown) await page.keyboard.down(act.keyDown)
+  else if (act.keyUp) await page.keyboard.up(act.keyUp)
+}
+const tell = (page, dt, shot) => page.evaluate(([d, sh]) => {
+  let png = null
+  if (d > 0) { const r = window.liveRun.advance(d, !sh); if (sh) png = r.png }
+  const t = window.liveRun.told()
+  return { time: t.time, page: t.page, gags: t.gags, finished: t.finished, turning: t.turning, scroll: t.scroll, hint: t.hint, hero: t.hero, hits: t.hits, control: t.control, png }
+}, [dt, shot])
+const v = makeVisitor(1, VISITOR, keyBlock(cfg))
+let t = await tell(session.page, 0, false)
+const rows = []
+for (let i = 0; i <= B; i++) {
+  const list = v.act(t)
+  for (const a of list) await send(session.page, a)
+  t = await tell(session.page, 1 / VISITOR.hz, want(i))
+  if (want(i)) {
+    const p = v.pointer()
+    fs.writeFileSync(`${out}/f${i}.png`, Buffer.from(t.png.split(',')[1], 'base64'))
+    rows.push({ i, time: t.time, hero: t.hero, pointer: p, control: t.control })
+    console.log(i, t.time.toFixed(3), t.hero.x.toFixed(1), t.hero.y.toFixed(1), p.x.toFixed(1), p.y.toFixed(1), JSON.stringify(t.control))
+  }
+}
+fs.writeFileSync(`${out}/rows.json`, JSON.stringify(rows))
+await session.close()
+process.exit(0)

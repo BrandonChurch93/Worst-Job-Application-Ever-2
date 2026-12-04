@@ -1,0 +1,27 @@
+import { it } from 'vitest'
+import * as THREE from 'three'
+import { createHash } from 'node:crypto'
+import { makeArms } from '../src/cursor/act/arms'
+it('fist', () => {
+  const out: string[] = []
+  const cases: [number, number, [number, number], number, number][] = [[1, 1, [1, 1], 0.7, 1], [1, 1, [1, 0.5], 0, 1], [1, 0.6, [0.8, 1], 0.4, 1.2], [1, 0, [1, 1], 0.5, 1], [0, 1, [1, 1], 0.7, 1], [1, 1, [0, 0], 0, 0.5]]
+  for (const [fist, clench, grip, strain, grown] of cases) {
+    const arms = makeArms!()
+    ;(arms as { fist?: number }).fist = fist
+    arms.clench = clench
+    arms.grown = grown
+    const h = createHash('md5')
+    for (const t of [0, 0.37]) {
+      arms.apply([new THREE.Vector3(-10, 0, 0), new THREE.Vector3(10, 0, 0)], [new THREE.Vector3(-34, 22 + 9 * t, 5), new THREE.Vector3(41, 12, -3 + 8 * t)], { grip, strain, time: t })
+      arms.root.traverse((c) => {
+        const m = c as THREE.Mesh & THREE.InstancedMesh
+        if (m.isInstancedMesh) h.update(Buffer.from(new Float32Array(m.instanceMatrix.array as ArrayLike<number>).buffer))
+        const g = m.geometry as THREE.BufferGeometry | undefined
+        if (g && !m.isInstancedMesh) for (const k of Object.keys(g.attributes).sort()) h.update(Buffer.from(new Float32Array(g.attributes[k]!.array as ArrayLike<number>).buffer))
+      })
+    }
+    out.push(`fist ${fist} clench ${clench} grip ${grip} strain ${strain} grown ${grown}: shut ${(arms as { shut?: number }).shut} hash ${h.digest('hex')}`)
+    arms.dispose()
+  }
+  console.log(out.join('\n'))
+})

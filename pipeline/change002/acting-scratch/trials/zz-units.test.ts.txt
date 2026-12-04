@@ -1,0 +1,32 @@
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { config, stepHz } from '../src/config'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import type { DrawList } from '../src/stage/types'
+
+const sum = (v: unknown): string => createHash('sha1').update(JSON.stringify(v)).digest('hex').slice(0, 10)
+it('dumps every unit of the film', () => {
+  const per = stepHz / 60
+  const out: string[] = []
+  let first = 0
+  for (const u of config.film.units) {
+    const frames = Math.round(u.seconds * 60)
+    try {
+      const s = new Stage({ mode: 'film', flow: filmFlow(u.id), pages, driver: new ScriptDriver(), film: filmOptions(u.id) })
+      for (let n = 1; n <= frames * per; n++) {
+        s.advance(1)
+        if (n % per !== 0) continue
+        const list: DrawList = []
+        s.page.draw(list)
+        const { gulp, gulpSize, ...rest } = s.cursor.pose() as unknown as Record<string, unknown>
+        out.push(`${u.id}\t${first + n / per}\t${sum(rest)}\t${sum(list)}\t${gulp}\t${gulpSize ?? ''}`)
+      }
+    } catch (e) {
+      out.push(`${u.id}\tFAILED\t${String((e as Error).message).slice(0, 120)}`)
+    }
+    first += frames
+  }
+  fs.writeFileSync(process.env.ZZ_OUT!, out.join('\n') + '\n')
+}, 1200000)

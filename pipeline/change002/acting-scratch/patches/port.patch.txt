@@ -1,0 +1,260 @@
+diff --git a/src/boss/finish/acting.ts b/src/boss/finish/acting.ts
+index 578a234d..0320a0dc 100644
+--- a/src/boss/finish/acting.ts
++++ b/src/boss/finish/acting.ts
+@@ -138,8 +138,8 @@ export const POWER = {
+   quickest: 0.55 // the moves are never played in less than this share of their own time, unless the window is shorter than they are
+ } as const
+ export const CHARGE = { sweep: 0.45, ball: 21, least: 0.25, aura: 0.3 } as const
+-// The film's charge is seen from a low lens in front: he stands taller, the legs nearly straight, and the cupped hands are held off the body at the hip side so that both forearms show. `hip`: how high the pivot is, less `gives` at a full charge and `sinks` as the ball grows; `hands`: how far the cup is moved, px in the figure's plane; `gape`: how much of its opening the cup keeps. `on`: 0 until the Builder has ruled on the pose through the film lens; 1 puts it in force.
+-export const FILM_CHARGE = { on: 0, hip: 34, gives: 2, sinks: 3, feet: [1, 1] as const, hands: [-4, -8] as const, gape: 1 } as const
++// The film's charge is seen side-on to the line of fire, as the approved charging figure is: a wide lunge with the weight on the bent leg under the cup, a lean back, the cup held off the back edge at hip height, both arms out from behind the back edge and bent, smaller gloves with thinner fingers (`glove`, `slim`: shares of the standing figure's, eased in as the hands close and out as the beam opens) and a small ball with a body, drawn with the figure. `hip`: the pivot, less `sinks` as the ball grows; `lean`: at no charge and what a full ball adds; `feet`: the two soles; `cup`: the middle of what the hands hold; `roots`: where the arms leave the body, outline units; `apart`: how far each wrist is held off the middle line, one hand over the ball and one under it; `bend`: which way each elbow goes; `orb`: the ball's radius at no charge and at a full one, the figure's own px; `out`: how far its middle stands off the point between the palms, the way the palms face, so that the fingers curl round it and do not cross it; `least`: the size the ball of the site keeps while the film's own is drawn, so that all that reads it still finds it; `glow`: how bright the ball lights the hands and arms at no charge and at a full one.
++export const FILM_CHARGE = { on: 1, glove: 0.6, slim: 0.8, hip: [-4, 22] as const, sinks: 3, lean: [0.16, 0.06] as const, feet: [-26, 50] as const, cup: [-62, 46, 6] as const, gape: 0.5, bear: 3.14, apart: 12, roots: [[0.3, 5.5], [0.3, 16.5]] as const, bend: [[-0.5, 0.85], [-0.5, -0.85]] as const, orb: [8.5, 10.5] as const, out: 1, least: 0.1, glow: [0.8, 1] as const } as const
+ export const FIRE = {
+   coil: 7 / 60, // s the figure winds up before the thrust: seven frames
+   lead: 0.2, // s after the mark at which the beam leaves the hands
+@@ -503,6 +503,7 @@ function stateOf(i: FinishInput): FinishState {
+   let pose = breathe(rising, t, smooth(span(risen, GETUP, GETUP + 0.5)))
+   let feet = last ? { x: last.x + (home.x - last.x) * taken, y: last.y + (home.y - last.y) * taken } : { ...home }
+   let press = 0
++  let orbed = 0
+ 
+   if (m.charge !== undefined && t >= m.charge) {
+     const c = t - m.charge
+@@ -513,11 +514,15 @@ function stateOf(i: FinishInput): FinishState {
+     let cup = mixPose(POSES.charge0, POSES.charge1, share)
+     cup.tremble = 0.1 + 0.75 * share
+     const filmed = FILM_CHARGE.on > 0 && filmFrameNow() !== null
+-    cup.hip = filmed ? [cup.hip[0], FILM_CHARGE.hip - FILM_CHARGE.gives * share - FILM_CHARGE.sinks * sunk] : [cup.hip[0], cup.hip[1] - 8 * sunk]
++    cup.hip = [cup.hip[0], cup.hip[1] - 8 * sunk]
+     cup.lean += 0.08 * sunk
+     cup.stretch -= 0.04 * sunk
+-    cup.feet = filmed ? [[POSES.charge0.feet[0][0] - FILM_CHARGE.feet[0] * sunk, 0], [POSES.charge0.feet[1][0] + FILM_CHARGE.feet[1] * sunk, 0]] : [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]
+-    if (filmed) cup = { ...cup, hands: moved(cup.hands, () => [FILM_CHARGE.hands[0], FILM_CHARGE.hands[1], 0]), gape: (cup.gape ?? 0) * FILM_CHARGE.gape }
++    cup.feet = [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]
++    if (filmed) {
++      const F = FILM_CHARGE
++      const held: V3 = [F.cup[0], F.cup[1] - F.sinks * sunk, F.cup[2]]
++      cup = { ...cup, hip: [F.hip[0], F.hip[1] - F.sinks * sunk], lean: F.lean[0] + F.lean[1] * sunk, feet: [[F.feet[0], 0], [F.feet[1], 0]], hands: [held, held], gape: F.gape, bear: F.bear }
++    }
+     cup.strain = clamp01(cup.strain + 0.4 * sunk)
+     pose = mixPose(pose, reach, smooth(span(c, 0, 0.1)))
+     pose = mixPose(pose, cup, outBack(span(c, 0.08, CHARGE.sweep), 1.3))
+@@ -534,7 +539,9 @@ function stateOf(i: FinishInput): FinishState {
+     if (fired < lead) {
+       const hot = fired >= 0 ? 1 + 0.5 * (fired / lead) : 1
+       const pulse = 1 + 0.05 * Math.sin(t * 31) * share
+-      const size = sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * share) * grown * pulse
++      const site = sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * share) * grown * pulse
++      const size = filmed ? FILM_CHARGE.least + (site - FILM_CHARGE.least) * (fired >= 0 ? smooth(fired / lead) : 0) : site
++      orbed = grown
+       let steady: Hands | null = null
+       if (held >= 0) {
+         // The ball goes forward with both hands and is held there: the beam leaves from in front of the figure.
+@@ -558,7 +565,7 @@ function stateOf(i: FinishInput): FinishState {
+       }
+       const h = handsMid(steady ? { ...pose, hands: steady } : pose)
+       const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0], h[1], h[2])
+-      if (size > 1) fx.ball = { x: b.x, y: b.y, z: b.z, size, glow: clamp01((0.35 + 0.65 * share) * grown) * hot }
++      if (site > 1) fx.ball = { x: b.x, y: b.y, z: b.z, size, glow: clamp01(((filmed ? FILM_CHARGE.glow[0] : 0.35) + (filmed ? FILM_CHARGE.glow[1] - FILM_CHARGE.glow[0] : 0.65) * share) * grown) * hot }
+       fx.aura = CHARGE.aura * share * grown
+       fx.crackle = share * grown
+     }
+@@ -624,6 +631,7 @@ function stateOf(i: FinishInput): FinishState {
+       const open = grow(span(lit, 0, FIRE.open)) * push
+       // The ball does not go out before the beam is there: it is spent into the beam as it opens.
+       const opening = grow(span(lit, 0, FIRE.open))
++      orbed = 1 - opening
+       if (opening < 1) fx.ball = { x: b.x, y: b.y, z: b.z, size: sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * shot) * (1 - 0.4 * opening), glow: clamp01(0.35 + 0.65 * shot) * 1.5 * (1 - opening) }
+       if (open > 0.002) fx.beam = { x: b.x, y: b.y, z: b.z, aim, open, power: shot, age: lit, keep: i.button ? { x: i.button.x, y: i.button.y, w: i.button.w ?? 110, h: i.button.h ?? (i.button.w ?? 110) * 0.36 } : null }
+       fx.aura = CHARGE.aura * shot * push
+@@ -651,6 +659,13 @@ function stateOf(i: FinishInput): FinishState {
+     }
+   }
+ 
++  if (m.charge !== undefined && t >= m.charge && FILM_CHARGE.on > 0 && filmFrameNow() !== null) {
++    const F = FILM_CHARGE
++    const cupped = smooth(span(t - m.charge, 0.08, CHARGE.sweep)) * (m.fire === undefined ? 1 : 1 - smooth(span(t - m.fire, 0, Math.max(lead, 0.05))))
++    const full = m.fire !== undefined && t >= m.fire ? shot : clamp01(i.charge ?? 0)
++    const mid: V3 = [(pose.hands[0][0] + pose.hands[1][0]) / 2 + F.out * cupped * Math.cos(pose.bear ?? 0), (pose.hands[0][1] + pose.hands[1][1]) / 2, (pose.hands[0][2] + pose.hands[1][2]) / 2 + F.out * cupped * Math.sin(pose.bear ?? 0)]
++    pose = { ...pose, glove: 1 - (1 - F.glove) * cupped, slim: 1 - (1 - F.slim) * cupped, behind: cupped, roots: F.roots, apart: F.apart * cupped, bend: [[F.bend[0][0] * cupped, F.bend[0][1] * cupped], [F.bend[1][0] * cupped, F.bend[1][1] * cupped]], ...(orbed > 0.01 ? { orb: { at: mid, r: (F.orb[0] + (F.orb[1] - F.orb[0]) * full) * (0.6 + 0.4 * orbed), k: clamp01(orbed * 2.5), charge: full } } : {}) }
++  }
+   if (risen < GETUP) pose = { ...pose, rise: rising.rise, legs: rising.legs, arms: rising.arms, stretch: pose.stretch * rising.stretch }
+ 
+   let dir = 1
+diff --git a/src/cursor/act/arms.ts b/src/cursor/act/arms.ts
+index b2935919..c6a6233f 100644
+--- a/src/cursor/act/arms.ts
++++ b/src/cursor/act/arms.ts
+@@ -29,6 +29,10 @@ export interface Arms extends ArmsModel {
+   turned: [Turned | null, Turned | null]
+   // 0 to 1: the slack is pulled out of both hoses, so each runs straight from its shoulder to its wrist, over the body if the wrist is on its far side. 0 everywhere but on the standing figure's thrust.
+   taut: number
++  // 0 to 1: both hoses start behind the body and come out at its edge, and one whose hand is on the far side of the body runs behind it. 0 everywhere but on the film's charge.
++  behind?: number
++  // How thick the fingers are, as a share of their own. 1 everywhere but on the film's charge.
++  slim?: number
+   // For each arm, which way its elbow goes, in the shoulders' space. The length of each, 0 to 1, is how far it takes the place of the bow away from the other arm. Left out or null: the bow as it always was.
+   bend?: readonly [readonly [number, number], readonly [number, number]] | null
+   // The height of the body's top face, in the same space as the shoulders.
+@@ -128,6 +132,7 @@ class Limb {
+   private ay = 0
+   private p = new THREE.Vector3()
+   private t = new THREE.Vector3()
++  private f = new THREE.Vector3()
+   private n1 = new THREE.Vector3()
+   private n2 = new THREE.Vector3()
+   private basis = new THREE.Matrix4()
+@@ -199,9 +204,14 @@ class Limb {
+     return length
+   }
+ 
+-  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null, taut = 0, bend: readonly [number, number] | null = null): void {
++  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null, taut = 0, bend: readonly [number, number] | null = null, behind = 0, slim = 1): void {
+     const dx = to.x - from.x
+     const dy = to.y - from.y
++    const across = Math.min(1, Math.max(0, (-this.side * (dx * axis[0] + dy * axis[1]) - 6) / 10)) * (1 - taut)
++    if (behind > 0) {
++      from = this.f.copy(from)
++      from.z += (-(ARM.radius * ARM.thick * bulk + OPEN.clear) - from.z) * behind
++    }
+     const d = Math.max(1e-3, Math.hypot(dx, dy, to.z - from.z))
+     const flat = Math.max(1e-3, Math.hypot(dx, dy))
+     const ex = dx / flat
+@@ -217,10 +227,10 @@ class Limb {
+       py = -py
+     }
+     // An arm whose hand is on the far side of the body goes under it and comes out at the far edge: no arm lies over the white face.
+-    const across = Math.min(1, Math.max(0, (-this.side * (dx * axis[0] + dy * axis[1]) - 6) / 10)) * (1 - taut)
+     this.wrap = inward ? grip : 0
+-    this.cross = across * (1 - grip)
++    this.cross = across * (1 - grip * (1 - behind))
+     this.top = Math.max(to.z, over + ARM.radius * ARM.thick + OPEN.clear)
++    if (behind > 0) this.top += (from.z - this.top) * behind
+     this.ox = axis[0]
+     this.oy = axis[1]
+     this.sx = this.side * axis[0] * OPEN.swing * this.cross
+@@ -338,7 +348,7 @@ class Limb {
+     this.palm.scale.set(1 + (GLOVE.palm[0]! - 1) * g, 1 + (GLOVE.palm[1]! - 1) * g, 1 + (GLOVE.palm[2]! - 1) * g)
+     for (const f of this.fingers) {
+       const splay = f.open + (f.shut - f.open) * grip
+-      const wide = (1 + (GLOVE.thin - 1) * g) * (f.extra ? g : 1) * (1 + (of(HOLD.thin) - 1) * held)
++      const wide = (1 + (GLOVE.thin - 1) * g) * (f.extra ? g : 1) * (1 + (of(HOLD.thin) - 1) * held) * slim
+       f.base.scale.set(wide, (f.long + (f.glong - f.long) * g) * (f.extra ? g : 1) * (1 + (of(HOLD.long) - 1) * held), wide)
+       const x = f.x + (f.gx - f.x) * g
+       const y = f.y + (f.gy - f.y) * g
+@@ -426,7 +436,7 @@ export const makeArms: (() => Arms) | null = () => {
+     turned: [null, null],
+     taut: 0,
+     apply(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], look: ArmsLook): void {
+-      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown * (arms.each?.[i] ?? 1), arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)), arms.bend?.[i] ?? null)
++      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown * (arms.each?.[i] ?? 1), arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)), arms.bend?.[i] ?? null, Math.min(1, Math.max(0, arms.behind ?? 0)), arms.slim ?? 1)
+       position.needsUpdate = true
+       normal.needsUpdate = true
+       sunk.needsUpdate = true
+diff --git a/src/cursor/stand/figure.ts b/src/cursor/stand/figure.ts
+index e878dfd5..0dd08759 100644
+--- a/src/cursor/stand/figure.ts
++++ b/src/cursor/stand/figure.ts
+@@ -6,6 +6,8 @@ import { OUTLINE, OUTLINE_BOX, UNIT, restLook, type BodyModel } from '../contrac
+ import { makeBody } from '../model/body'
+ import { wornBody } from '../act/pain'
+ import { FLAME, makeFlame } from './flame'
++import { makeOrb } from './orb'
++import { makeLimbLight } from './edge'
+ import { look as picture } from '../../post/look'
+ import { STAND, jawOf, tilt, type StandPose } from './rig'
+ import { CAMERA } from '../../boss/tune'
+@@ -310,6 +312,12 @@ export function makeStand(): Stand {
+ 
+   const flame = makeFlame()
+   object.add(flame.object)
++  const orb = makeOrb()
++  plane.add(orb.object)
++  const limbLight = makeLimbLight()
++  limbLight.lit(rubber)
++  for (const m of arms.root.children as THREE.Mesh[]) if (m.isMesh) limbLight.on(m.geometry, 1)
++  for (const m of [hose, shoes]) limbLight.on(m.geometry, 0)
+   const shades: { of: THREE.Mesh; twin: THREE.Mesh; stuff: THREE.ShaderMaterial; small: boolean }[] = []
+   const shadeBase = shadeStuff()
+   const shadow = new THREE.Group()
+@@ -543,6 +551,8 @@ export function makeStand(): Stand {
+         put(h[0] + (heart.x - h[0]) * 0.4, h[1] + (heart.y - h[1]) * 0.4, h[2] + (heart.z - h[2]) * 0.4)
+       }
+     }
++    orb.apply(p.orb, time)
++    limbLight.apply(p.arms, orb.held())
+     flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))], licks)
+     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
+   }
+@@ -567,7 +577,9 @@ export function makeStand(): Stand {
+     if (arms.root.visible) {
+       for (let i = 0; i < 2; i++) {
+         const s = STAND.shoulders[i]!
+-        onBody(s[0], s[1] + STAND.tuck * Math.min(1, Math.max(0, p.tuck ?? 0)), from[i]!)
++        const r = p.roots?.[i] ?? s
++        const k = p.roots ? Math.min(1, Math.max(0, p.behind ?? 0)) : 0
++        onBody(s[0] + (r[0] - s[0]) * k, s[1] + (r[1] - s[1]) * k + STAND.tuck * Math.min(1, Math.max(0, p.tuck ?? 0)), from[i]!)
+         const h = p.hands[i]!
+         to[i]!.set(h[0], h[1], h[2])
+       }
+@@ -588,10 +600,12 @@ export function makeStand(): Stand {
+       arms.grown = p.arms
+       arms.each = p.each ? [Math.max(0.03, p.each[0]), Math.max(0.03, p.each[1])] : null
+       arms.bulk = 1 + (STAND.bulk - 1) * Math.min(1, p.legs)
+-      arms.glove = 1 + (STAND.glove - 1) * Math.min(1, p.legs)
++      arms.glove = (1 + (STAND.glove - 1) * Math.min(1, p.legs)) * (p.glove ?? 1)
++      arms.behind = p.behind ?? 0
++      arms.slim = p.slim ?? 1
++      arms.bend = p.bend ?? null
+       arms.clench = Math.min(1, p.legs)
+       arms.taut = p.taut ?? 0
+-      arms.bend = p.bend ?? null
+       arms.over = 2 * Math.max(from[0]!.z, from[1]!.z)
+       look.arms.grip = [p.grip[0], p.grip[1]]
+       look.arms.strain = p.strain
+@@ -725,6 +739,7 @@ export function makeStand(): Stand {
+       veilMat.dispose()
+       for (const s of shades) s.stuff.dispose()
+       flame.dispose()
++      orb.dispose()
+     }
+   }
+ }
+diff --git a/src/cursor/stand/rig.ts b/src/cursor/stand/rig.ts
+index 09eebc78..722f22be 100644
+--- a/src/cursor/stand/rig.ts
++++ b/src/cursor/stand/rig.ts
+@@ -83,6 +83,15 @@ export interface StandPose {
+   bear?: number
+   // 0 to 1: both arms are pulled straight from shoulder to wrist. It comes on in the first half of a move toward it.
+   taut?: number
++  // The film's charge: how large the gloves are and how thick their fingers, as shares of the standing figure's (1 when left out), and 0 to 1 how far the arms run behind the body (0 when left out) and leave it at `roots`, outline units, in place of the shoulders.
++  glove?: number
++  slim?: number
++  behind?: number
++  roots?: readonly [readonly [number, number], readonly [number, number]]
++  // How much further from each other the two wrists of the jaw are held, px each: one hand over and one under what they hold.
++  apart?: number
++  // The film's held ball, drawn with the figure: its middle in the figure's plane, its radius in the figure's own px, how bright (0 to 1) and how charged (0 to 1).
++  orb?: { at: V3; r: number; k: number; charge: number }
+   // For each arm, which way its elbow goes, in the figure's plane (x right, y up). The length of each, 0 to 1, is how far it takes the place of the bow away from the other arm; a mix of two poses mixes it. Left out: the bow as it always was.
+   bend?: readonly [readonly [number, number], readonly [number, number]]
+   // The soles of the feet in the figure's plane (the ankle is over it), which way each shoe points (1 right, -1 left), its pitch in radians (toe down positive) and which way each knee bows (1 right, -1 left).
+@@ -167,6 +176,7 @@ export function mixPose(a: StandPose, b: StandPose, t: number): StandPose {
+     each: a.each || b.each ? [lerp(a.each?.[0] ?? 1, b.each?.[0] ?? 1, s), lerp(a.each?.[1] ?? 1, b.each?.[1] ?? 1, s)] : undefined,
+     jaw: lerp(a.jaw ?? 0, b.jaw ?? 0, s), gape: lerp(a.gape ?? b.gape ?? 0, b.gape ?? a.gape ?? 0, s), bear: lerp(a.bear ?? b.bear ?? 0, b.bear ?? a.bear ?? 0, s),
+     taut: (a.taut ?? 0) + ((b.taut ?? 0) - (a.taut ?? 0)) * ((b.taut ?? 0) > (a.taut ?? 0) ? clamp01(s * 2) : s),
++    ...(a.apart || b.apart ? { apart: lerp(a.apart ?? 0, b.apart ?? 0, s) } : {}),
+     ...(a.bend || b.bend ? { bend: [0, 1].map((n) => [lerp(a.bend?.[n]?.[0] ?? 0, b.bend?.[n]?.[0] ?? 0, s), lerp(a.bend?.[n]?.[1] ?? 0, b.bend?.[n]?.[1] ?? 0, s)]) as unknown as [V2, V2] } : {})
+   }
+ }
+@@ -229,7 +239,7 @@ export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along
+   const oz = Math.sin((p.bear ?? 0) - STAND.jaw[4] * open)
+   const cl = Math.cos(low)
+   const sl = Math.sin(low)
+-  const half = STAND.jaw[1] + STAND.jaw[2] * clamp01(1 - gape / (Math.PI / 2))
++  const half = STAND.jaw[1] + STAND.jaw[2] * clamp01(1 - gape / (Math.PI / 2)) + (p.apart ?? 0)
+   const at = mix3(p.hands[0], p.hands[1], 0.5)
+   const rolled = STAND.roll[2] * clamp01((open - STAND.roll[0]) / (STAND.roll[1] - STAND.roll[0]))
+   const rc = Math.cos(rolled)

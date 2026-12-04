@@ -1,0 +1,29 @@
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { config } from '../src/config'
+import { pages } from '../src/pages'
+import { finishNow } from '../src/boss/viewof'
+import { finishState } from '../src/boss/finish/acting'
+import { OUTLINE, OUTLINE_BOX } from '../src/cursor/contract'
+import { STAND, toPage } from '../src/cursor/stand/rig'
+import { projectPage } from '../src/stage/camera'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+
+it('dumps the body outline of each film frame as the film camera sees it', () => {
+  const UNIT = config.cursor.heightPxAt1080 / OUTLINE_BOX.h
+  const s = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const out: Record<string, unknown> = {}
+  const list = process.env.KFRAMES!.split(',').map(Number)
+  for (const f of list) {
+    const fr = s.frameAt((f + 1 - 7278) / 60)
+    const i = finishNow()
+    if (!i || !fr.view) continue
+    const p = finishState(i).pose
+    const c = Math.cos(p.lean)
+    const sn = Math.sin(p.lean)
+    const see = (fx: number, fy: number, fz: number): number[] => { const q = toPage(p, fx, fy, fz); const v = projectPage(fr.view!, q.x, q.y, q.z); return [v.x, v.y] }
+    const body = OUTLINE.map(([ox, oy]) => { const dx = (ox - STAND.pivot[0]) * UNIT; const dy = (STAND.pivot[1] - oy) * UNIT * p.stretch; return see(p.hip[0] + dx * c - dy * sn, p.hip[1] + dx * sn + dy * c, 0) })
+    out[f] = { body, hands: p.hands.map((h) => see(h[0], h[1], h[2])), feet: p.feet.map((q) => see(q[0], q[1], 0)), hip: see(p.hip[0], p.hip[1], 0), lean: p.lean, hipy: p.hip[1], rise: p.rise, tip: p.tip ?? 0, x: p.x }
+  }
+  fs.writeFileSync(process.env.KOUT!, JSON.stringify(out))
+}, 600000)

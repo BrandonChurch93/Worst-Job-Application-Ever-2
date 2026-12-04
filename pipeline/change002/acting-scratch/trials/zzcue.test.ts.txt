@@ -1,0 +1,3 @@
+import { test } from 'vitest'
+import { CUE } from '../ktrial/src/boss/film/cues'
+test('c', () => { console.log('HIT2', CUE.HIT2, 'TURN', CUE.TURN, 'HOLD', CUE.HOLD) })

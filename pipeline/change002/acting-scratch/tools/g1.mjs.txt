@@ -1,0 +1,19 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import sharp from 'sharp'
+const SHOTS = {
+  'live-slabs-046': ['--page', 'boss', '--beat', 'boss.slabs', '--at', '0.46', '--live', 'high'],
+  'live-laststand-05': ['--page', 'boss', '--beat', 'boss.lastStand', '--at', '0.5', '--live', 'high'],
+  'live-finish-035': ['--page', 'boss', '--beat', 'boss.finish', '--at', '0.35', '--live', 'high']
+}
+const here = process.cwd()
+const px = async (f) => sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+for (const name of process.argv.slice(2)) {
+  execFileSync('node', ['tools/still.mjs', ...SHOTS[name], '--format', 'preview', '--out', `c8s-arena-${name}`, '--force'], { cwd: here, stdio: ['ignore', 'ignore', 'inherit'] })
+  const pick = (tree) => { const d = path.join(tree, 'out', 'work', 'stills'); return fs.readdirSync(d).filter((f) => f.startsWith(`c8s-arena-${name}-`) && f.endsWith('.png')).map((f) => path.join(d, f))[0] }
+  const a = await px(pick(here)), b = await px(pick('/tmp/c8base'))
+  let n = 0, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1
+  for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2]) { n++; const p = i / 4, x = p % a.info.width, y = (p / a.info.width) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+  console.log(`${name}: ${n} px differ, box x ${x0} to ${x1}, y ${y0} to ${y1}`)
+}

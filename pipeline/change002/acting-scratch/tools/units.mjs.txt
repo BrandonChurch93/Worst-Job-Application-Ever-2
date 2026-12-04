@@ -1,0 +1,6 @@
+const { config } = await import(process.argv[2] + '/tools/lib/paths.mjs')
+const c = config()
+let s = 0
+for (const u of c.film.units) { console.log(u.id, Math.round(s * c.film.fps), u.seconds); s += u.seconds }
+console.log('end', Math.round(s * c.film.fps))
+for (const b of c.film.beats.filter((b) => b.unit === 'pinball')) console.log(b.id, b.from, b.to)

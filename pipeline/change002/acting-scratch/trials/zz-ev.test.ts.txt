@@ -1,0 +1,25 @@
+import { it } from 'vitest'
+import { config } from '../src/config'
+import { pages } from '../src/pages'
+import { BotDriver } from '../src/stage/bots'
+import { liveFlow, Stage } from '../src/stage/stage'
+it('ev', () => {
+  for (const b of ['keen', 'clumsy'] as const) {
+    const s = new Stage({ mode: 'live', flow: liveFlow(), pages, driver: new BotDriver(b, config.seed) })
+    let was = false
+    let last = ''
+    let end = 1e9
+    let n = 0
+    while (s.time < 90 && s.time < end) {
+      s.advance(1)
+      n++
+      const g = s.page.gag() ?? ''
+      if (!g.startsWith('step1.resume') && !g.startsWith('step1.tug')) continue
+      const key = g + ' ' + (s.page.states?.() ?? []).filter((x: string) => !/^(rest|stage)/.test(x)).join(',')
+      if (key !== last) { last = key; console.log('EV', b, s.time.toFixed(3), key, 'cur', s.cursor.x.toFixed(0), s.cursor.y.toFixed(0)) }
+      if (s.cursor.taken !== was) { was = s.cursor.taken; console.log('EV', b, s.time.toFixed(3), 'taken', was, 'cur', s.cursor.x.toFixed(0), s.cursor.y.toFixed(0)) }
+      if (was && n % 12 === 0) console.log('EV', b, s.time.toFixed(3), 'held at', s.cursor.x.toFixed(0), s.cursor.y.toFixed(0))
+      if (g === 'step1.tug' && end > 1e8) end = s.time + 0.6
+    }
+  }
+})

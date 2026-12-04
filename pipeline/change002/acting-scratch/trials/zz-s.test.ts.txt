@@ -1,0 +1,37 @@
+import { it } from 'vitest'
+import { config, stepHz } from '../src/config'
+import { pages } from '../src/pages'
+import { liveFlow, MouseDriver, Stage } from '../src/stage/stage'
+import { keyBlock, makeVisitor, VISITOR } from '../tools/lib/pack-site.mjs'
+it('stay', () => {
+  const d = new MouseDriver()
+  const s = new Stage({ mode: 'live', flow: liveFlow(), pages, driver: d })
+  const v = makeVisitor(1, VISITOR, keyBlock(config))
+  let open = -1
+  let grab = -1
+  let seen = 0
+  const out: string[] = []
+  let last = { x: 0, y: 0 }
+  for (let i = 0; i < 60 * 60; i++) {
+    const pose = s.cursor.pose()
+    const h = s.page.hint() as { x: number; y: number; down: boolean } | null
+    const still = open >= 0 && (grab < 0 || i < grab + 90)
+    const t = { time: s.time, page: s.page.id, gags: s.gagsReached, finished: s.finished, turning: s.turning, scroll: s.page.scroll(), hint: still ? { x: 1100, y: 518, down: grab < 0 && !!h && h.down } : h, hero: { x: pose.x, y: pose.y }, hits: [] }
+    for (const a of v.act(t) as Record<string, unknown>[]) {
+      if (a.move) Object.assign(d.pointer, { x: (a.move as number[])[0]!, y: (a.move as number[])[1]! })
+      if (a.down) d.pointer.down = true
+      if (a.up) d.pointer.down = false
+      if (a.press) d.pulse({ key: a.press === 'Space' ? ' ' : (a.press as string) })
+    }
+    s.advance(stepHz / 60)
+    const ev = s.events.slice(seen).map((e) => e.name)
+    seen = s.events.length
+    if (open < 0 && ev.includes('folder-open')) open = i
+    if (grab < 0 && ev.includes('arms-out')) grab = i
+    const c = s.cursor.pose()
+    if (grab >= 0 && i >= grab - 2 && i < grab + 75) out.push(`${i - grab}${c.taken ? 'T' : '-'}:${c.x.toFixed(0)},${c.y.toFixed(0)}(${Math.hypot(c.x - last.x, c.y - last.y).toFixed(1)})`)
+    last = { x: c.x, y: c.y }
+    if (grab >= 0 && i > grab + 75) break
+  }
+  console.log('\nSG open ' + open + ' grab ' + grab + ' ptr ' + d.pointer.x.toFixed(0) + ',' + d.pointer.y.toFixed(0) + '\nSS ' + out.join(' '))
+})

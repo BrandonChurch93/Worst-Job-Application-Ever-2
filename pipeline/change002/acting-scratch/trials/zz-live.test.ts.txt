@@ -1,0 +1,13 @@
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { visit } from './polish-tug2-run'
+
+const sum = (v: unknown): string => createHash('sha1').update(JSON.stringify(v)).digest('hex').slice(0, 10)
+it('dumps the live visits', () => {
+  const out: string[] = []
+  for (const who of ['visitor', 'keen', 'clumsy'] as const) {
+    for (const r of visit(who)) out.push(`${who}\t${r.i}\t${sum(r.pose)}\t${sum(r.events)}\t${r.pose.gulp}\t${(r.pose as { gulpSize?: number }).gulpSize ?? ''}\t${r.pose.acting}`)
+  }
+  fs.writeFileSync(process.env.ZZ_OUT!, out.join('\n') + '\n')
+}, 600000)

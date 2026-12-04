@@ -1,0 +1,12 @@
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { visit } from './polish-tug2-run'
+it('dump', () => {
+  const out: Record<string, unknown> = {}
+  for (const who of ['visitor', 'keen'] as const) {
+    const rows = visit(who)
+    const bite = rows.findIndex((r) => r.events.includes('arms-out'))
+    out[who] = rows.slice(bite - 40, bite + 60).map((r, k) => ({ k: k - 40, i: r.i, px: r.px, py: r.py, x: r.pose.x, y: r.pose.y, angle: r.angle, far: r.far, taken: r.taken, acting: r.pose.acting, sq: r.pose.squash, ev: r.events.join(' ') }))
+  }
+  fs.writeFileSync(process.env.OUT!, JSON.stringify(out))
+})

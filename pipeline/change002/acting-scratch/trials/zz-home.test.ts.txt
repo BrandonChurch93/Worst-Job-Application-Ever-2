@@ -1,0 +1,3 @@
+import { describe, expect, it } from 'vitest'
+import { lostPlaces, lyingTip } from '../src/cursor/act/pain'
+describe('zz', () => { it('home', () => { console.log('HOME', JSON.stringify(lostPlaces()), JSON.stringify(lyingTip())) ; expect(1).toBe(1) }) })

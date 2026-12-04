@@ -1,0 +1,66 @@
+diff --git a/src/arena/index.ts b/src/arena/index.ts
+index 7fb79ae6..ee739704 100644
+--- a/src/arena/index.ts
++++ b/src/arena/index.ts
+@@ -215,7 +215,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
+     if (settled) {
+       let standing = 0
+       pillars.list.forEach((p, i) => {
+-        const gone = Math.min(1, Math.max(0, faded?.[PILLARS[i]!.id] ?? 0))
++        const gone = (globalThis as { __cam?: { nopillar?: number[] } }).__cam?.nopillar?.includes(i) ? 1 : Math.min(1, Math.max(0, faded?.[PILLARS[i]!.id] ?? 0))
+         fadedOut[i] = gone
+         const stands = p.root.visible
+         if (stands && gone <= 0) standing |= 1 << i
+diff --git a/src/arena/wounds/stands.ts b/src/arena/wounds/stands.ts
+index f9122974..27329918 100644
+--- a/src/arena/wounds/stands.ts
++++ b/src/arena/wounds/stands.ts
+@@ -340,7 +340,7 @@ export function makeStands(kit: Kit): Stands {
+         }
+       }
+       for (const b of bodies) {
+-        const on = frame >= b.c.born
++        const on = frame >= b.c.born && !(globalThis as { __cam?: { nopillar?: number[] } }).__cam?.nopillar
+         b.stump.visible = on
+         b.half.visible = on
+         if (!on) continue
+diff --git a/src/boss/tune.ts b/src/boss/tune.ts
+index e15a4920..d559f79f 100644
+--- a/src/boss/tune.ts
++++ b/src/boss/tune.ts
+@@ -164,7 +164,7 @@ export const LINE7 = {
+   recall: 0.494, // s into part 1 at which "they remember" starts: the arrow lifts its tip
+   music: 1.228, // s into part 1 at which "their student loans." and the music start (`boss-music`): the arrow straightens out of its sag
+   part2: 1.91, // s of `boss.unfold.2`
+-  getup: 0.2, // s into part 2, on "They turn back.", at which the figure starts to get up, after the arrow has turned round
++  getup: 0, // s into part 2, on "They turn back.", at which the figure starts to get up, after the arrow has turned round
+   power: 1.057, // s into part 2 at which "One more round." starts: the fists are up and the gold starts to build (`power-up`)
+   glow: 0.853, // s the gold builds: to the end of part 2, so that it is full on the last word
+   full: 0.8, // s the full gold is held before it bursts and the view goes back
+diff --git a/src/pages/step4/index.ts b/src/pages/step4/index.ts
+index fc113bfc..d32f46a7 100644
+--- a/src/pages/step4/index.ts
++++ b/src/pages/step4/index.ts
+@@ -239,7 +239,8 @@ export function makePage(): PageLogic {
+   }
+   const fighting = (): Shot | null => {
+     const two = fighters()
+-    return two ? sceneShot(two.frame, filmFrameOf(s.time), two.arrow, two.boss) : null
++    const zh = (globalThis as { __cam?: { hold?: number } }).__cam?.hold
++    return two ? sceneShot(zh ?? two.frame, zh ?? filmFrameOf(s.time), two.arrow, two.boss) : null
+   }
+   const fighters = (): { frame: number; arrow: [number, number, number]; boss: [number, number, number] } | null => {
+     const f = filmFrameNow()
+@@ -1017,7 +1018,12 @@ export function makePage(): PageLogic {
+     },
+     scroll: () => 0,
+     view(): CameraPose | null {
++      const zz0 = (globalThis as { __cam?: { hold?: number; x: number; y: number; w: number; h: number; eye?: [number, number, number]; target?: [number, number, number]; fov?: number } }).__cam
++      const zz = zz0 && zz0.hold === undefined && !(zz0 as { spy?: boolean }).spy ? zz0 : undefined
++      if (zz && zz.eye && zz.target) { const zr = (zz as { rel?: boolean }).rel ? toWorld(s.end && s.fig ? s.fig.x : s.cx, s.end && s.fig ? s.fig.y : s.cy, 0) : [0, 0, 0]; if ((zz as { rel?: boolean }).rel) console.log('ZZFIG', zr.join(',')); return { eye: [zz.eye[0] + zr[0]!, zz.eye[1] + zr[1]!, zz.eye[2] + zr[2]!], target: [zz.target[0] + zr[0]!, zz.target[1] + zr[1]!, zz.target[2] + zr[2]!], up: (zz as { up?: [number, number, number] }).up ?? [0, 0, 1], fov: zz.fov ?? 30 } }
++      if (zz) return frame(zz)
+       const low = shotNow()
++      if ((zz0 as { spy?: boolean } | undefined)?.spy && low) { const g = globalThis as { __seen?: number }; const ff = Math.floor(filmFrameNow() ?? -1); if (g.__seen !== ff) { g.__seen = ff; console.warn('ZZPOSE', ff, JSON.stringify(low.pose), JSON.stringify(toWorld(s.end && s.fig ? s.fig.x : s.cx, s.end && s.fig ? s.fig.y : s.cy, 0))) } }
+       if (low) return low.pose
+       const f = filmFrameNow()
+       const c = s.close <= 0 ? (f !== null && s.mode === 'film' && sceneRow(Math.floor(f)) ? null : talk()) ?? closer() : null

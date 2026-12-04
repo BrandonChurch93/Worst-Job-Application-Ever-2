@@ -1,0 +1,27 @@
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { stepHz } from '../src/config'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import type { DrawList } from '../src/stage/types'
+
+it('dumps the film of step 1 to its end', () => {
+  const s = new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver: new ScriptDriver(), film: filmOptions('step1') })
+  const per = stepHz / 60
+  const out: string[] = []
+  let seen = 0
+  let ev: string[] = []
+  for (let n = 1; n <= 2124 * per; n++) {
+    s.advance(1)
+    ev = ev.concat(s.events.slice(seen).map((e) => e.name))
+    seen = s.events.length
+    if (n % per !== 0) continue
+    const list: DrawList = []
+    s.page.draw(list)
+    const h = createHash('sha1').update(JSON.stringify([s.cursor.pose(), list])).digest('hex').slice(0, 12)
+    out.push(`${n / per + 1140}\t${h}\t${ev.join(',')}`)
+    ev = []
+  }
+  fs.writeFileSync(process.env.ZZ_OUT!, out.join('\n') + '\n')
+}, 600000)

@@ -1,0 +1,29 @@
+import sys, json, hashlib, os
+from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from scipy import ndimage
+F=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',16)
+def him(im):
+    a=np.asarray(im).astype(int); m=(a.min(2)>205)&((a.max(2)-a.min(2))<28)
+    lab,n=ndimage.label(m)
+    if n==0: return (im.width//2, im.height//2)
+    sz=ndimage.sum(m,lab,range(1,n+1)); i=int(np.argmax(sz))+1
+    cy,cx=ndimage.center_of_mass(m,lab,i); return (int(cx),int(cy))
+def sheet(out,title,tiles,cols=3,tw=240,cw=240,cs=1.0,native=960):
+    th=tw*9//16; ch=th; pw=tw+cw+6; rows=(len(tiles)+cols-1)//cols
+    W=cols*pw+6; H=44+rows*(th+22)+4
+    sh=Image.new('RGB',(W,H),(24,24,28)); d=ImageDraw.Draw(sh)
+    d.text((6,4),title[0],font=F,fill=(255,255,255)); d.text((6,24),title[1],font=F,fill=(200,200,200))
+    for k,t in enumerate(tiles):
+        im=Image.open(t['p']).convert('RGB'); sc=im.width/native
+        x0=6+(k%cols)*pw; y0=44+(k//cols)*(th+22)
+        sh.paste(im.resize((tw,th),Image.LANCZOS),(x0,y0))
+        c=t.get('c') or him(im.resize((native,native*9//16)) if im.width!=native else im)
+        s_=t.get('s') or cs; w=cw/s_; h=ch/s_
+        cx=min(max(c[0],w/2),native-w/2); cy=min(max(c[1],h/2),native*9/16-h/2)
+        box=tuple(int(round(v*sc)) for v in (cx-w/2,cy-h/2,cx+w/2,cy+h/2))
+        sh.paste(im.crop(box).resize((cw,ch),Image.LANCZOS),(x0+tw+2,y0))
+        fx=tw/native; d.rectangle((x0+box[0]/sc*fx,y0+box[1]/sc*fx,x0+box[2]/sc*fx,y0+box[3]/sc*fx),outline=(255,220,0))
+        d.text((x0,y0+th+1),t['l']+'  whole %d%%, crop %d%%'%(round(100*tw/native),round(100*s_)),font=F,fill=(235,235,235))
+    q=sh.quantize(256,method=Image.MEDIANCUT,dither=Image.NONE); q.save(out,optimize=True)
+    b=open(out,'rb').read(); print(out,sh.size,'MP %.2f'%(W*H/1e6),len(b),'bytes md5',hashlib.md5(b).hexdigest(),'sha256',hashlib.sha256(b).hexdigest())

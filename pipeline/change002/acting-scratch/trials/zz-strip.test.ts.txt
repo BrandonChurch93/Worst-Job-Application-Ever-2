@@ -1,0 +1,22 @@
+import { it } from 'vitest'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+it('dump', () => {
+  const s = new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver: new ScriptDriver(), film: filmOptions('step1') })
+  let n = 0
+  let prev: any = null
+  while (s.time < 60) {
+    s.advance(1)
+    n++
+    const p = s.cursor.pose() as any
+    if (!p.strips) { prev = p; continue }
+    console.log('DUMP first strips step', n, 'mod 4', n % 4, 'time', s.time.toFixed(6))
+    console.log('DUMP prev', JSON.stringify({ x: prev.x, y: prev.y, lean: prev.lean, spin: prev.spin, squash: prev.squash, onPage: prev.onPage }))
+    for (let i = 0; i < 10; i++) {
+      const c = s.cursor.pose() as any
+      console.log('DUMP', i, JSON.stringify({ x: c.x, y: c.y, z: c.z, lean: c.lean, spin: c.spin, squash: c.squash, bend: c.bend, out: c.strips[0].out, feel: c.feel, acting: c.acting, reaction: c.reaction, wounds: c.wounds }))
+      s.advance(1)
+    }
+    break
+  }
+})
