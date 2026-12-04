@@ -2,6 +2,7 @@
 // of the even fight (kit/blows29.ts), from bar 35 the finish helper's function of the later bars (kit/lights35.ts), and nothing else.
 // It hands over the second clock, the place of each blow he lands and of each blow he takes as the keeper's keys give it by its name in the music,
 // his place from the hero cell beside it, the place between his hands where the body's kit or the rig gives one, the keeper's ball and glow of bar 33,
+// the frames the machine's eye gutters after his kick with the eye's place on each (the second machine helper's function, kit/machine-even.ts),
 // and the camera's lens of the frame.
 // Each of the two functions stands behind the finish helper's own switch in its file, off as committed.
 import { beat } from '../../../cursor/fight/plain'
@@ -14,12 +15,16 @@ import { EVEN_CONTACTS, EVEN_TAKEN, heroEvenAt, heroEvenGlow, heroEvenShots } fr
 import { heroPalms } from '../kit/hero'
 import { lensPlan53 } from '../kit/lens53'
 import { lightsOfLate } from '../kit/lights35'
+import { evenGutters } from '../kit/machine-even'
 import * as hero from './hero'
 
 const CLOCK = { at: plan53.at, fps: plan53.GRID.fps }
 const PLACES: Record<string, Touch> = Object.fromEntries([...EVEN_CONTACTS, ...EVEN_TAKEN].map((c) => [c.at, { x: c.x, y: c.y, z: c.z }]))
 const LATE = plan53.at('35.1'), GATHERS = plan53.at('33.3'), FIRED = plan53.at('33.4')
 const b = (a: At): number => beat(a.bar, a.beat)
+// The list is made on the first asking, so nothing of it runs while the 55-bar cut plays.
+let gutters: ReturnType<typeof evenGutters> | null = null
+const guttering = (): ReturnType<typeof evenGutters> => (gutters ??= evenGutters({ at: plan53.at, today: plan53.today }))
 // The place between his hands in bar 33, from the keeper's pose of the frame, only while the light gathers there and the ball flies.
 const gathered = (n: number): { x: number; y: number; z: number } | null => {
   const s = n >= GATHERS && n <= FIRED ? heroEvenAt(n) : null
@@ -29,7 +34,7 @@ const gathered = (n: number): { x: number; y: number; z: number } | null => {
 export const draw: Draw = (at, out) => {
   const pose = lensPlan53(at.n)
   if (at.n < LATE) {
-    const who = { at: PLACES, he: hero.spot(at), palms: gathered(at.n), glow: heroEvenGlow(at.n), shot: heroEvenShots(at.n)[0] ?? null, plate: PLACES['33.4'] ?? null, pose }
+    const who = { at: PLACES, he: hero.spot(at), palms: gathered(at.n), glow: heroEvenGlow(at.n), shot: heroEvenShots(at.n)[0] ?? null, plate: PLACES['33.4'] ?? null, gutters: guttering(), pose }
     for (const s of lightsOfEven(at.n, CLOCK, who)) out.push(s)
     return
   }
