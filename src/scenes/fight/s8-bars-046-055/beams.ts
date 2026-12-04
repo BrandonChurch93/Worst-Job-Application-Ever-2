@@ -6,6 +6,7 @@ import { at as frameOf, exact, GRID, ramp, since } from '../clock'
 import type { At, Cell, Draw, Spot, Where } from '../contract'
 import { shapeOf, type Ball, type Ray } from '../kit/beams'
 import * as heroCell from './hero'
+import * as lensCell from './lens'
 import * as machineCell from './machine'
 
 // WHERE THE TWO OF THEM ARE. The owners' cells say it (hero.ts and machine.ts, `spot`); where a cell says nothing yet, these places stand in (PICKED).
@@ -77,8 +78,31 @@ const BURST = { swell: 1.8, r: 100, back: 70, tall: 1.6 }
 // both. Nothing white stands before the hit: the ball swells into the bores (BURST.swell) and the flash is what it does there (PICKED).
 // The dome of 46.1 under the near lens of pass 5 lay over the whole picture (the camera's word, by the director at 6:12 AM MT, December 4: 46.1
 // and six frames after are washed white): it is half as strong as it was (0.4), PICKED.
-const DOME_K = 0.2
-const FLASH = { back: 20, r: [42, 62, 40], alpha: [0.45, 1, 0.4] } as const
+const DOME_K = 0.1
+// A cell as its contract reads it: what it does not export yet is simply not there (and the build has nothing to warn of).
+const cellOf = (cell: object): Cell => cell
+const FLASH = { back: 40, r: [42, 62, 40], alpha: [0.45, 1, 0.4], seen: [170, 190, 160], least: 30, most: 150 } as const
+// AS THE LENS SEES IT (found on passes 5 and 6: the camera's lens of a bar changes from pass to pass, and a size picked in page px under one lens
+// is a white-out under a nearer one and a speck under a farther one). The camera's cell is called, not changed: at a place of the page, how many
+// pixels of the 1080 high picture one page px is on this frame. Where the cell gives no lens it is 1.
+const seenAt = (at: At, p: Spot): number => {
+  const pose = cellOf(lensCell).lens?.(at)
+  if (!pose) return 1
+  const f = [pose.target[0] - pose.eye[0], pose.target[1] - pose.eye[1], pose.target[2] - pose.eye[2]]
+  const long = Math.hypot(f[0]!, f[1]!, f[2]!)
+  if (long < 1e-6) return 1
+  const deep = ((p.x - 960 - pose.eye[0]) * f[0]! + (540 - p.y - pose.eye[1]) * f[1]! + (p.z - pose.eye[2]) * f[2]!) / long
+  return deep > 1 ? 1080 / (2 * deep * Math.tan((pose.fov * Math.PI) / 360)) : 1
+}
+const within = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
+// THE SPARKS OF THE HIT (the director's polish order 10 of 7:58 AM MT, December 4, point 5: the hit seen to land, sparks, the word clear, no
+// white-out). On 51.3 the kit's sparks are thrown all at once, back toward him (never toward the word, which stands behind the strike): `lead`
+// frames ahead so they stand clear of the flash on its second picture, gone by 51.3+ when the sparks of the strike take over; as the lens sees
+// them a spark is about `r` picture px in radius and flies `speed` picture px a second at the kit's slowest (PICKED).
+// THROWN FROM THE BEAM'S HEAD, AWAY FROM HIM, FALLING (the picture critic's word of 8:35 AM MT, December 4: the cluster hung above the beam near
+// his end and read as motes): they leave the mouth of the bores along the beam's own way, in two fans that keep `split` radians clear of that
+// line (the cap and its word lie on it), smaller and hotter, and fall `heavy` times as fast as the kit's, so they are down by the end.
+const HIT = { lead: 3, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: 0.5, heavy: 3 } as const
 // HIS BEAM IN BARS 52 AND 53 (the kit's sheath, a body of the finish helper's own in place of the old tube): the half width of its light and of
 // its white-hot core in px, how strong the light is; on each of the breaks (the wreck's beats 52.1, 52.4, 53.1, 53.2, 53.3) it flares: wider by
 // `wider`, stronger by `stronger`, gone again in `frames` frames; its ripples run `run` radians a frame down the beam (PICKED).
@@ -128,10 +152,16 @@ function swingAt(n: number): number {
 // short (it draws as a round: the three white rounds of bar 47), so through bar 46 his beam is the kit's own band, as in bars 52 and 53: its
 // white core is `core` px in half width on 46.1 and by `settle` (first and last), its light `light` cores wide, `k` strong. `root`: the light at his hands, the gathered light of bar 45 carried on: its radius in px
 // and how much larger on a hit; it is gone by 47.1. `lamps`: the share of their power the layer's lamps have through the bar.
+// THE PALE BLAZE OF 46.1 (the director's word of 7:23 AM MT, December 4, with the arena's measure: floor, rocks, horizon and sky alike went
+// white). MEASURED on 11693 with this cell on and off: the floor right of him is whitened by the layer's lamps and the sky by the picture's
+// glow on the beam's own white. Both only where the lens stands near the beam (on 46.1 it looks along it, about 9 picture px to a page px at
+// the ball; from 46.3+ about 3.4). So by how near the lens is to the ball (`near`, picture px to a page px: nothing below the first, whole
+// from the second) the lamps go from the first of `lamps` to the second, and the band, the ball and the light at his hands from whole to
+// `cool` as hot. No number of the picture's glow is touched.
 // SIZED FOR THE NEAR LENS (the director's polish order 9 of 6:30 AM MT, December 4, point 3: under the camera's near picture of 46.1, which shows
 // about 170 px of the page from top to bottom, the beam of order 8 was a white bloom over the right half and he was grey beside it): the core
 // is now 28 px across on 46.1, a sixth of that picture's height, and the lamps are held down so the ground and he keep their own colour (PICKED).
-const FIRE = { hits: ['46.1', '46.1+', '46.3+', '46.4', '46.4+'], up: 2, down: 16, more: 0.5, kick: 0.05, wide: 0.35, settle: '46.3', core: [14, 14], light: 2.2, k: 0.4, root: { r: 10, more: 0.3 }, lamps: 0.3 } as const
+const FIRE = { hits: ['46.1', '46.1+', '46.3+', '46.4', '46.4+'], up: 2, down: 16, more: 0.5, kick: 0.05, wide: 0.35, settle: '46.3', core: [14, 14], light: 2.2, k: 0.4, root: { r: 10, more: 0.3 }, lamps: [0.3, 0.08], cool: 0.45, near: [3.6, 5.5] } as const
 function fireAt(n: number): number {
   let most = 0
   for (const hit of FIRE.hits) {
@@ -159,8 +189,6 @@ function shareAt(n: number): number {
   return share
 }
 
-// A cell as its contract reads it: what it does not export yet is simply not there (and the build has nothing to warn of).
-const cellOf = (cell: object): Cell => cell
 
 export const draw: Draw = (at: At, out): void => {
   const n = at.n
@@ -241,7 +269,10 @@ export const draw: Draw = (at: At, out): void => {
   const lit = Math.floor(n - frameOf('51.3') + 1e-6)
   const flash = lit >= 0 && lit < FLASH.r.length ? lit : -1
   const near = Math.max(0, 1 - FLASH.back / room)
-  const white: Ball | null = flash >= 0 ? { x: mix(palms.x, bores.x, near), y: mix(palms.y, bores.y, near), z: mix(palms.z, bores.z, near), r: FLASH.r[flash]!, alpha: FLASH.alpha[flash]! } : null
+  const strike: Spot = { x: mix(palms.x, bores.x, near), y: mix(palms.y, bores.y, near), z: mix(palms.z, bores.z, near) }
+  // Its size is picked as the lens sees it (FLASH.seen, picture px), so a nearer or farther lens leaves the flash the same share of the picture.
+  const scale = n >= frameOf('51.3') && n < frameOf('51.3+') ? seenAt(at, strike) : 1
+  const white: Ball | null = flash >= 0 ? { ...strike, r: within(FLASH.seen[flash]! / scale, FLASH.least, FLASH.most), alpha: FLASH.alpha[flash]! } : null
   // From 52.1, the lens's first picture of the machine's death, his beam is the hot core in its own light, and it flares on each break.
   let flare = 0
   for (const name of SHEATH.breaks) { const t = n - exact(name); if (t >= 0) flare += Math.max(0, 1 - t / SHEATH.frames) ** 2 }
@@ -249,9 +280,19 @@ export const draw: Draw = (at: At, out): void => {
   const thick = mix(FIRE.core[0], FIRE.core[1], ramp(n, '46.1', FIRE.settle)) * (1 + FIRE.wide * fire)
   const sheath = n < frameOf('47.1') ? { half: thick * FIRE.light, core: thick, k: FIRE.k * (1 + FIRE.wide * fire), phase: n * SHEATH.run } : n >= frameOf('52.1') ? { half: SHEATH.half * (1 + SHEATH.wider * flare), core: SHEATH.core * (1 + SHEATH.wider * flare), k: SHEATH.k * (1 + SHEATH.stronger * flare), phase: n * SHEATH.run } : null
 
+  // Through bar 46 the machine's beam is the same band as his (the picture critic's word of 8:35 AM MT, December 4: one look, no seam).
+  const sheathIts = n < frameOf('47.1') && sheath ? { ...sheath, phase: -sheath.phase } : null
+
   // THE SPARKS OF THE STRIKE (the director's orders of 2:53 and 3:03 AM MT, December 4): from the hit of 51.3 to the hull's burst his beam ends ON
   // the machine, and hot sparks are thrown back from where it strikes, toward him.
-  const sparks = struggle ? null : { ...head, back: Math.atan2(palms.y - bores.y, palms.x - bores.x), age: since(n, '51.3') / GRID.fps, k: ramp(n, '51.3+', '52.1') }
+  const back = Math.atan2(palms.y - bores.y, palms.x - bores.x)
+  // On the hit itself, 51.3 to 51.3+: the sparks of the hit (HIT), all at once.
+  const hit = n >= frameOf('51.3') && n < frameOf('51.3+')
+  const sparks = struggle ? null : hit
+    ? { ...bores, back: back + Math.PI, age: (since(n, '51.3') + HIT.lead) / GRID.fps, k: 1, burst: { split: HIT.split, heavy: HIT.heavy, fast: within(HIT.speed / (200 * scale), HIT.fast[0], HIT.fast[1]), big: within(HIT.r / (6 * scale), HIT.big[0], HIT.big[1]), life: (frameOf('51.3+') - frameOf('51.3') + HIT.lead) / GRID.fps } }
+    : { ...head, back, age: since(n, '51.3') / GRID.fps, k: ramp(n, '51.3+', '52.1') }
 
-  out.push(shapeOf({ his, its, ball, dome, white, sheath, spark, sparks, lamps: n < frameOf('47.1') ? FIRE.lamps : 1 }))
+  // How near the lens stands to the ball through bar 46 (FIRE.near, picture px to a page px at the ball: none at the first, whole at the second).
+  const close = n < frameOf('47.1') ? within((seenAt(at, mid) - FIRE.near[0]) / (FIRE.near[1] - FIRE.near[0]), 0, 1) : 0
+  out.push(shapeOf({ his, its, ball, dome, white, sheath, sheathIts, spark, sparks, lamps: n < frameOf('47.1') ? mix(FIRE.lamps[0], FIRE.lamps[1], close) : 1, cool: mix(1, FIRE.cool, close) }))
 }
