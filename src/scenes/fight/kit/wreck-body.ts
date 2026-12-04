@@ -10,7 +10,7 @@ import { halfAt, landed, paneCuts, pillarCuts, type PaneCut, type PillarCut } fr
 import { fps } from '../../../arena/wounds/plan'
 import { PANES, PILLARS, SLABS } from '../../../arena/layout'
 import type { Kit } from '../../../arena/props'
-import { filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
+import { CUE, cueEnd, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import type { BossView } from '../../../boss/view'
 import type { Age, WreckState } from './wreck-layer'
 
@@ -53,10 +53,30 @@ function found(cuts: readonly PillarCut[], lists: readonly (readonly THREE.Objec
   return { bodies, sheets }
 }
 
-export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D): WreckBody {
+// The swept beam of bar 13 runs LEFT end first in the new fight (the director, 1:59 AM MT, December 4); the old one ran right end first, and the old body wrote the frame each mark is
+// born on into its shapes (the first number of `aLife`). Here those births are mirrored within the old sweep, in this body's own shapes only: no old file and no shared list is touched.
+// What it does NOT turn round: the small stones beside the channel, which the old pose throws by its own list (they keep the old order; named as a stand-in).
+// SMOKE: the old smoke of the channel is born up to this many frames after its mark; it is mirrored with it.
+const SMOKE = 6
+export function turnSweepRound(root: THREE.Object3D): number {
+  const lo = CUE.SWEEP, hi = cueEnd('SWEEP'), seen = new Set<unknown>()
+  let turned = 0
+  root.traverse((o) => {
+    const a = (o as THREE.Mesh).geometry?.getAttribute?.('aLife') as THREE.BufferAttribute | undefined
+    if (!a || a.itemSize !== 4 || seen.has(a)) return
+    seen.add(a)
+    for (let i = 0; i < a.count; i++) { const b = a.getX(i); if (b >= lo && b <= hi + SMOKE) { a.setX(i, lo + hi - b); turned++ } }
+    a.needsUpdate = true
+  })
+  return turned
+}
+
+export interface WreckMake { sweep?: 'old' | 'left-first' }
+export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make: WreckMake = {}): WreckBody {
   // The old wounds, whole, with their own stands inside (the pillars and panes as the old pose has them at the floor's frame).
   const wounds = makeFilmWounds(seed, kit, into)
   const rafts = SLABS.map((_, i) => wounds.object.getObjectByName(`wounds-slab-${i}`) as THREE.Group)
+  if (make.sweep === 'left-first') turnSweepRound(wounds.object)
   if (rafts.some((r) => !r)) throw new Error('wreck body: the old wounds have no group for a slab')
   const inner = found(pillarCuts(), rafts.map((r) => r.children))
   // The born frame of each hot cut face, as the old body made it: the face's glow is read from the floor's frame and this.

@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { PILLARS } from '../src/arena/layout'
 import { makeFilmWounds } from '../src/arena/wounds'
 import { halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
-import { CUE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+import { CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 import { GRID, exact } from '../src/scenes/fight/clock'
-import { PART, parts, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { PART, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { FLOOR_CLOCK, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
@@ -37,8 +37,10 @@ describe('the wreck ledger', () => {
   it('gives the room what stands: nothing down at 5.1, all down and the guns as the walk has them at the border', () => {
     expect(downAt(eighthOf('5.1'))).toEqual([])
     expect(downAt(eighthOf('13.2+'))).toEqual([])
-    expect(downAt(eighthOf('13.3'))).toEqual(['pillar.0'])
-    expect(downAt(eighthOf('17.1')).sort()).toEqual(['pane.0', 'pane.1', 'pillar.0', 'pillar.2'])
+    expect(downAt(eighthOf('13.3'))).toEqual(['pillar.1'])
+    expect(downAt(eighthOf('17.1')).sort()).toEqual(['pane.0', 'pane.1', 'pillar.1', 'pillar.2'])
+    expect(downAt(eighthOf('36.4+'))).not.toContain('pillar.0')
+    expect(downAt(eighthOf('37.1'))).toContain('pillar.0')
     expect(downAt(eighthOf(BORDER)).length).toBe(10)
     expect(gunsAt(eighthOf('35.3+'))).toEqual([{ dead: false, gone: false }, { dead: false, gone: false }, { dead: true, gone: false }, { dead: false, gone: false }])
     expect(gunsAt(eighthOf(BORDER))).toEqual([{ dead: false, gone: true }, { dead: true, gone: false }, { dead: true, gone: false }, { dead: true, gone: false }])
@@ -136,6 +138,34 @@ describe('the wreck body', () => {
       expect(filmFrameNow()).toBe(null)
       expect(shown(w.object).filter((h) => h.on).length).toBe(1)
     } finally { setFilmFrame(null); w.dispose() }
+  })
+
+  it('turns the swept channel round, left end first: every birth inside the old sweep mirrored, none outside it moved, and the old order when not asked', () => {
+    const births = (o: THREE.Object3D): number[] => { const out: number[] = []; o.traverse((x) => { const at = (x as THREE.Mesh).geometry?.getAttribute?.('aLife'); if (at && at.itemSize === 4) for (let i = 0; i < at.count; i++) out.push(at.getX(i)) }); return out }
+    const a = makeWreckBody(7, kit(), new THREE.Group()), b = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' }), c = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'old' })
+    try {
+      const A = births(a.object), B = births(b.object)
+      expect(births(c.object)).toEqual(A)
+      expect(B.length).toBe(A.length)
+      const lo = CUE.SWEEP, hi = cueEnd('SWEEP')
+      let turned = 0
+      A.forEach((x, i) => { if (x >= lo && x <= hi + 6) { expect(Math.abs(B[i]! - (lo + hi - x))).toBeLessThan(0.01); turned++ } else expect(B[i]).toBe(x) })
+      expect(turned).toBeGreaterThan(1000)
+    } finally { setFilmFrame(null); a.dispose(); b.dispose(); c.dispose() }
+  })
+
+  it('rides the room when the room is handed to it: its stuff, and its nine slab places on every frame, the settled ones too', () => {
+    const slabs = Array.from({ length: 9 }, (_, i) => new THREE.Matrix4().makeTranslation(0, 0, 3 + i))
+    const maker = parts[PART]!
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    let o: THREE.Object3D | null = null
+    try {
+      o = maker.make(wreckShape(0), {} as never)
+      for (const at of ['30.1', SETTLED, BORDER]) {
+        maker.pose!(o, wreckShape(exact(at)), {} as never)
+        slabs.forEach((m, i) => expect(o!.getObjectByName(`wounds-slab-${i}`)!.matrix.equals(m)).toBe(true))
+      }
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (o) maker.drop?.(o) }
   })
 
   it('lays each fallen top where the old list lays it once it has landed', () => {

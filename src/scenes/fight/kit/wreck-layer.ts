@@ -27,7 +27,9 @@ export interface WreckState {
 export const FLOOR_CLOCK: readonly (readonly [string, number])[] = [
   ['5.1', 7954],
   ['9.1', 7984], ['9.4+', 8050], ['10.1', 8060],
-  ['13.2', 8088], ['14.2+', 8184],
+  // The swept beam, five beats, left end first (the director's reissue 3, 2:04 AM MT, December 4). The body mirrors the old births inside the old sweep (wreck-body.ts, turnSweepRound),
+  // so these are the mirrored old frames on which the channel reaches the sheet's place of the foot on each beat: (601,149), (456,293), (382,679), (824,1037), (1390,959), (1453,681), (1523,376).
+  ['13.2+', 8088], ['13.3', 8096.35], ['13.4', 8111.79], ['14.1', 8136], ['14.2', 8160.21], ['14.2+', 8171.48], ['14.3', 8184],
   ['15.1', 8238], ['17.1', 8467],
   ['23.3+', 8747], ['24.4', 8860],
   ['28.2+', 8872], ['28.3', 9018], ['28.4+', 9078], ['30.1', 9200],
