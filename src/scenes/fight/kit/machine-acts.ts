@@ -10,7 +10,7 @@ import type { ViewBig, ViewGun } from '../../../boss/view'
 import type { Emitter, PartMaker, RealContext } from '../../../real/types'
 import type { DrawList, Shape } from '../../../stage/types'
 import { FIGHT_ON, fightOwn } from '../../../film-clock'
-import { GRID, at, beatAt, ramp, trackSecondsAt } from '../clock'
+import { GRID, STOPS, acted, at, beatAt, ramp, trackSecondsAt } from '../clock'
 import { spanAt, type At, type Draw, type Spot, type Where } from '../contract'
 import { BORROWED, machineDraw, viewOf, type Machine } from './machine-stand'
 import { CALM, type MachineStates } from './machine-states'
@@ -288,7 +288,20 @@ const carry = (m: Machine, by: { x: number; y: number; z: number; roll?: number;
 // With Thursday's long fight on, the old body adds that fight's own answers (a place, a turn, feet) to every old frame past the old round two. A borrowed
 // frame is posed with that fight's clock held before the fight, so the old move plays plain on the stand of the table, and the clock is put back.
 const BEFORE_FIGHT = (): number => 0
-export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): void {
+// The acted frame on which a frame's shutter opens. With the switch on the machine stands there for the whole of the frame, as the pointer does in the
+// old film's typing part: a body thrown 16 pixels a frame, drawn at two moments of one frame, shows the word on its cap twice. The switch is off.
+export const SHUTTER: { held: boolean } = { held: false }
+const WHOLE = 1e-6
+export const opened = (n: number): number => {
+  if (!SHUTTER.held) return n
+  for (const s of STOPS) {
+    if (n <= s.frame || n >= s.caught) continue
+    return acted(Math.floor(s.frame + s.hold + ((n - s.frame) * (s.caught - s.frame - s.hold)) / (s.caught - s.frame) + WHOLE))
+  }
+  return Math.floor(n + WHOLE)
+}
+export function act(asked: number, m: Machine, s: Stance, light?: (e: Emitter) => void): void {
+  const n = opened(asked)
   m.group.visible = s.hidden !== true
   if (s.hidden === true) return
   if (!FIGHT_ON) return posed(n, m, s, light)
@@ -364,15 +377,15 @@ export const drawWith = (fire: Fire): Draw => (a: At, out: DrawList): void => {
 export const arc = (a: Spot, b: Spot, high: number, u: number): Spot => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.z, b.z, u) + high * Math.sin(Math.PI * clamp(u)) })
 // A rocket's own red light on the place where it will land: no drawn sign, only light on the floor or the plating, small and weak when the rocket is
 // called and growing until it lands (`u` 0 to 1); `share` makes it smaller where it lies on the machine, so the cap keeps its own colour.
-export const GLOW = { over: 26, power: [0.5, 3.2], reach: [70, 230] } as const
+export const GLOW = { over: 26, power: [0.9, 3], reach: [26, 62] } as const
 export const landing = (to: Spot, u: number, share = 1): Flame => ({ kind: 'glow', at: to, colour: RED, power: mix(GLOW.power[0], GLOW.power[1], u) * share, reach: mix(GLOW.reach[0], GLOW.reach[1], u) * share })
 // A rocket as a plain stand-in: a lit bar over a hump to the place where it lands on frame `lands`, then a ball of fire there.
-export const ROCKET = { flight: 30, tail: 0.08, wide: 10, blast: 14, burst: 120 } as const
+export const ROCKET = { flight: 30, tail: 0.08, wide: 10, blast: 14, burst: 120, lamp: 1 } as const
 export const rocket = (n: number, from: Spot, to: Spot, lands: number, high: number, out: Flame[]): void => {
   const u = (n - (lands - ROCKET.flight)) / ROCKET.flight
   if (u > 0 && u < 1) out.push({ kind: 'bar', from: arc(from, to, high, u - ROCKET.tail), to: arc(from, to, high, u), wide: ROCKET.wide, colour: WHITE, k: 1, lamp: 0.6 })
   const b = (n - lands) / ROCKET.blast
-  if (b >= 0 && b < 1) out.push({ kind: 'ball', at: to, r: ROCKET.burst * (0.3 + 0.7 * ease(b)), colour: HOT, k: 1 - b, lamp: 2 })
+  if (b >= 0 && b < 1) out.push({ kind: 'ball', at: to, r: ROCKET.burst * (0.3 + 0.7 * ease(b)), colour: HOT, k: 1 - b, lamp: ROCKET.lamp })
 }
 
 interface Lit { bars: THREE.Mesh[]; rings: THREE.Mesh[]; balls: THREE.Mesh[]; box: THREE.BoxGeometry; ring: THREE.RingGeometry; ball: THREE.SphereGeometry }

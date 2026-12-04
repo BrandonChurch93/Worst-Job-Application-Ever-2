@@ -1,7 +1,7 @@
 import { at, ramp, since } from '../clock'
 import type { Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HULL, OLD, SPEAR, act, aimed, leaned, whereOf, type Aim, type Blow, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HULL, OLD, SPEAR, act, aimed, leaned, opened, whereOf, type Aim, type Blow, type Stance, type Stand } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, THE WALK UP AND THE WAKING, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -22,7 +22,8 @@ const spear = (n: number): number | null => {
   return SPEAR.from + (SPEAR.wound - SPEAR.from) * up
 }
 
-const stance = (n: number): Stance => {
+const stance = (asked: number): Stance => {
+  const n = opened(asked)
   const p = leaned(n, BLOWS, him, WAKE)
   const back = n >= at('23.3+') ? OLD.recoil(0.5 * ramp(n, '23.3+', '23.4')) : null
   return { ...p, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? OLD.calm, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1 } }
