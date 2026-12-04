@@ -127,11 +127,16 @@ describe('the hero of bars 17 to 41', () => {
     expect(heroAt(a + 6)!.plain!.high).toBeGreaterThan(20)
     expect(Math.abs(heroAt(b)!.plain!.x - 330)).toBeLessThan(27.5)
     expect(heroAt(at('19.1'))!.plain).toMatchObject({ x: 275, y: 517, high: 3, up: 0 })
-    // Two tries to rise, the second higher; his plane is flat on every beat they do not fill, and he has no limb.
+    // Two tries to rise, the second higher; the shock of 17.1 throws him up tumbling and his third pull (18.2) rears his point up, lower than the
+    // second try; his plane is flat on every beat these do not fill, and he has no limb.
     const top = (beat: string): number => Math.max(...Array.from({ length: half * 2 }, (_, i) => heroAt(at(beat) + i)!.plain!.up))
     expect(top('17.3')).toBeGreaterThan(0.2)
     expect(top('18.1')).toBeGreaterThan(top('17.3'))
-    for (const beat of ['17.1', '17.2', '17.4', '18.2', '18.3', '18.4']) expect(top(beat), beat).toBe(0)
+    expect(top('17.1')).toBeGreaterThan(0.3)
+    expect(top('18.2')).toBeGreaterThan(0.2)
+    expect(top('18.2')).toBeLessThan(top('18.1'))
+    for (const beat of ['17.2', '17.4', '18.3', '18.4']) expect(top(beat), beat).toBe(0)
+    for (const beat of ['17.1+', '17.2', '17.3', '17.4', '18.1', '18.2', '18.3']) expect(heroAt(at(beat))!.plain!.up, beat).toBe(0)
     for (let n = a; n <= b; n++) expect(heroAt(n)!.limbs).toBe(0)
   })
 
@@ -166,6 +171,27 @@ describe('the hero of bars 17 to 41', () => {
       const p = heroAt(n)!.pose, glass = machineHull(n, BODY.button[0], BODY.button[1], BODY.button[2])
       for (const f of p.feet) expect(toPage(p, f[0], f[1], 0).x - glass[0], `frame ${n}`).toBeGreaterThanOrEqual(90)
     }
+  })
+  it('stands at rest on the glass in bar 33 with the legs of the rig\'s own ready: a knee bowed to each side, a shoe turned to each side, the feet apart', () => {
+    for (let n = at('33.1'); n <= at('33.4'); n++) {
+      const p = heroAt(n)!.pose
+      expect(p.knees[0] * p.knees[1], `frame ${n}`).toBeLessThan(0)
+      expect(p.toes[0] * p.toes[1], `frame ${n}`).toBeLessThan(0)
+      expect(p.hip[1], `frame ${n}`).toBeGreaterThanOrEqual(30)
+      expect(toPage(p, p.feet[1][0], 0, 0).x - toPage(p, p.feet[0][0], 0, 0).x, `frame ${n}`).toBeGreaterThanOrEqual(45)
+    }
+  })
+  it('lies in a pose of its own on each of the four pictures of bar 17 the critic read as one: turned 25 degrees and more apart, pair by pair', () => {
+    // Thrown up by the shock (17.1 and 6 frames), the hop after it (17.1+ and 6), dragged long in the first pull (17.2 and 12), fallen across after the first try (17.3 and 23).
+    const four = [at('17.1') + 6, at('17.1+') + 6, at('17.2') + 12, at('17.3') + 23].map((n) => heroAt(n)!)
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) expect(Math.abs(four[i]!.plain!.point - four[j]!.plain!.point), `${i} against ${j}`).toBeGreaterThanOrEqual(25)
+    // Thrown he is tipped up and at his longest; the hop is short; dragged he is long and flat; fallen he is flat.
+    expect(four[0]!.plain!.up).toBeGreaterThan(0.3)
+    expect(four[0]!.pose.stretch).toBeCloseTo(LENGTH.most, 6)
+    expect(four[1]!.pose.stretch).toBeLessThan(0.95)
+    expect(four[2]!.pose.stretch).toBeCloseTo(LENGTH.most, 6)
+    expect(four[2]!.plain!.up).toBe(0)
+    expect(four[3]!.plain!.up).toBe(0)
   })
   it('never lies twice in one pose in bars 17 and 18: each pull swings his point by its own angle and each rest is askew in its own way', () => {
     const point = (beat: string, k: number): number => heroAt(at(beat) + k)!.plain!.point
