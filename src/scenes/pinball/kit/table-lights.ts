@@ -75,13 +75,16 @@ export const LIGHT = {
   // slab under HQ's top; `behind`: how far behind the front glass the light stands, inside the room; `flash`: the spike on the frame a floor lights.
   // `steps`: the pay's own count (the coins' builder, 3:38 AM): step 0 the doorway on `windowFirst`, steps 1 to `floors` the tower's floors, the
   // last step the roof on `windowsRoof`, evenly between. `pane`: the glow behind a lit floor's glass (its level, the pixels it stands inside the
-  // tower's sides and front, the pixels its top stays under the next floor).
-  windows: { floors: 4, steps: 5, power: 1.8, reach: 1.9, first: 2.15, under: 0.0625, behind: 0.2, flash: 1.5, fall: 8, pane: 0.5, side: 9, front: 7, slab: 5, roof: 1.2 },
+  // tower's sides and front, the pixels its top stays under the next floor); the glow is by light only, `foot` of its level at the floor's foot and
+  // `head` at its top, so a room reads behind the glass (T55 c). `roof`: how far the roof's burst on `windowsRoof` throws every lit floor up, dying
+  // over `burst` frames: the largest light of the pay-out (T55 b).
+  windows: { floors: 4, steps: 5, power: 1.8, reach: 1.9, first: 2.15, under: 0.0625, behind: 0.2, flash: 0.9, fall: 8, pane: 0.34, foot: 0.22, head: 1.25, side: 9, front: 7, slab: 5, roof: 3.4, burst: 14 },
   // A board's burst also throws light onto the NEXT board's near edge while it lives (the director, 3:28 AM), so a view looking ahead of him sees
   // the light coming: `in` balls into that board, `lift` over its floor.
   spill: { power: 3, reach: 6, in: 1.4, lift: 1.3 },
-  // The jackpot: every lamp strobes, one round every `period` frames (3 a second), each board a third of a round after the one above, never under `low`.
-  jackpot: { period: 20, low: 0.3, flash: 0.5 },
+  // The jackpot: every lamp strobes, one round every `period` frames (3 a second), each board a third of a round after the one above. The strobe
+  // only ADDS: no lamp and no light goes under its lit level in it (`low` 1; T55 a: the table does not blink darker).
+  jackpot: { period: 20, low: 1, flash: 0.5 },
   // The flipper lit at a click: from `before` frames before the click to `after` frames after it.
   // `glow`: the flipper's own top going light on the click's frame and dying over `click` frames (the director, 3:28 AM); `top`: the pixels the
   // bat's moulded top stands over its floor.
@@ -92,7 +95,7 @@ export const LIGHT = {
   blow: { frames: 12, power: 4.5, reach: 2, lift: 0.6, sign: 0.8, plate: 50, near: 2.2 }
 }
 // The blows that stay lit behind him, in the order of his line.
-export const BLOWS_LIT = ['slingCrack', 'slingHazard', 'wallTop', 'loansBlow'] as const
+export const BLOWS_LIT = ['slingCrack', 'slingHazard', 'wallTop', 'loansBlow', 'slingWire'] as const
 
 // ───────────────────────────── small tools ─────────────────────────────
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v))
@@ -180,7 +183,7 @@ const doorLampAt = (n: number): Lamp1 => {
 }
 const hqGoldAt = (n: number): number => {
   // The gold floods from the blow and bursts at the roof on `windowsRoof` (T44).
-  if (n >= f('hqStrike')) return 1 + LIGHT.gold.flood * ease((n - f('hqStrike')) / 12) + LIGHT.gold.roof * fall(n, f('windowsRoof'), 14)
+  if (n >= f('hqStrike')) return 1 + LIGHT.gold.flood * ease((n - f('hqStrike')) / 12) + LIGHT.gold.roof * fall(n, f('windowsRoof'), LIGHT.windows.burst)
   if (n >= f('lampsOut')) return n >= f('burstCorporate') ? 1 : 0
   return ease((n - f('lampCorporate') + 1) / LIGHT.wake.rise)
 }
@@ -356,11 +359,11 @@ export const floorPlaces = (): { x: number; y: number; z: number }[] => {
 // of it exists at rest). Both spike on the floor's frame and again when the roof bursts. The old lights file is untouched.
 function windowLights(out: DrawList, n: number): void {
   const w = LIGHT.windows, frames = floorFrames(), high = ((HQ.h - w.under - w.first) / w.floors) * BALL
-  const colour = mix(CORPORATE_WINDOW, CORPORATE_GOLD, 0.6)
+  const colour = mix(CORPORATE_WINDOW, CORPORATE_GOLD, 0.75)
   floorPlaces().forEach((p, i) => {
     const t = frames[i]!
     if (n < t) return
-    const level = 1 + w.flash * fall(n, t, w.fall) + w.roof * fall(n, f('windowsRoof'), 14)
+    const level = 1 + w.flash * fall(n, t, w.fall) + w.roof * fall(n, f('windowsRoof'), w.burst)
     light(out, `window.${i + 1}`, p.x, p.y - w.behind, p.z, w.power * level, colour, w.reach)
     put(out, { id: `${PART}.pane.${i + 1}`, part: PART, kind: 'box', x: px(HQ.box[0]), y: px(HQ.box[1]), w: px(HQ.box[2]), h: px(HQ.box[3]), z0: p.z - high / 2, z1: p.z + high / 2 - w.slab, tone: 'light', v: [w.pane * level, colour[0], colour[1], colour[2]] })
   })
@@ -391,8 +394,9 @@ function flipperLight(out: DrawList, level: number, n = -Infinity): void {
 }
 // A blow left lit: a light where he was on the blow's own frame (the path's place, so it is on the thing he struck), dying over the frames after.
 function blowLights(out: DrawList, n: number): void {
-  BLOWS_LIT.forEach((name, i) => {
-    const t = f(name)
+  // Each name, and the numbered names after it where the take gives a blow more than once (`slingWire.2`).
+  const blows = BLOWS_LIT.flatMap((name) => [...(has(name) ? [at(name)] : []), ...many(name)].map((t) => ({ name, t })))
+  blows.forEach(({ name, t }, i) => {
     if (n < t || n >= t + LIGHT.blow.frames) return
     const b = ballAt(t)
     // The path does not reach this blow yet: no place to light.
@@ -527,10 +531,18 @@ const isGlow = (s: Shape): boolean => s.id.startsWith(`${PART}.glow.`)
 // its foot. Light is added to what is behind; the glass and its bars stay in front of it.
 function pane(s: Shape): THREE.Object3D {
   const w = LIGHT.windows, high = s.z1 - s.z0
-  const glow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  const glow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, vertexColors: true })
   const o = new THREE.Group()
   const sheet = (wide: number, x: number, y: number, turn: number): void => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), glow)
+    // Darker at the foot, brighter at the top: by light only.
+    const g = new THREE.PlaneGeometry(wide, high, 1, 6)
+    const at = g.getAttribute('position'), shade = new Float32Array(at.count * 3)
+    for (let i = 0; i < at.count; i++) {
+      const up = at.getY(i) / high + 0.5, v = w.foot + (w.head - w.foot) * up ** 1.4
+      shade[3 * i] = v; shade[3 * i + 1] = v; shade[3 * i + 2] = v
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(shade, 3))
+    const m = new THREE.Mesh(g, glow)
     m.rotation.set(Math.PI / 2, turn, 0)
     m.position.set(x, y, high / 2)
     o.add(m)
