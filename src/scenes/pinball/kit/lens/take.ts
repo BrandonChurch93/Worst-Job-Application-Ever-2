@@ -37,6 +37,7 @@ export const NAMES = {
   arc: 'arc',
   sling1: 'sling1',
   doorStrike: 'doorStrike',
+  doorTurn3: 'doorTurn3',
   doorThrow: 'doorThrow',
   tipTouch: 'tipTouch',
   storm: 'stormStart',
