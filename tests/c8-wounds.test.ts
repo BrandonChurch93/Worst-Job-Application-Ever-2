@@ -19,8 +19,8 @@ import { setOldStands } from '../src/arena/wreck'
 
 vi.mock('../src/arena/wreck', async (real) => ({ ...(await real<typeof import('../src/arena/wreck')>()), setOldStands: vi.fn() }))
 
-// (The Builder, 5:46 AM MT, December 2, "two clocks": with the fight's film-only length on the fight is played over more frames than the file gives it, and a frame of the file
-// is held while he fights on.) Where he is while frame f of the file is on the screen, read here from the film's path, the wiring helper's pairs and the fight's own place, and
+// Two clocks: with the fight's film-only length on, the fight is played over more frames than the file gives it, and a frame of the file
+// is held while he fights on. Where he is while frame f of the file is on the screen, read here from the film's path, the film clock's pairs and the fight's own place, and
 // not from the wounds' helper: one place with the length off or on a tree without it; with it on every place of his in the played frames that show this frame, none past the fight's end.
 const CLOCK = Object.values(import.meta.glob<{ FIGHT_ON?: boolean; fightPairs?: () => readonly (readonly [number, number])[] }>('../src/film-clock.ts', { eager: true }))[0]
 const CHOREO = Object.values(import.meta.glob<{ fightPlaceIn?: (own: number) => [number, number, number] | null }>('../src/boss/fight/choreo.ts', { eager: true }))[0]
@@ -279,7 +279,7 @@ describe('the wounds of the boss arena in the film', () => {
       expect(charHalf(n)).toBeGreaterThan(t[n]!.half * 1.5)
     }
     const m = trenchMolten(t)
-    // (The Builder, 9:14 AM MT: a dense crackle of many short jagged strands, 6 to 24 px long and 2 to 5 px wide, in islands with dark gaps between.)
+    // (A dense crackle of many short jagged strands, 6 to 24 px long and 2 to 5 px wide, in islands with dark gaps between.)
     expect(m.length).toBeGreaterThan(150)
     for (const c of m) {
       expect(c.pts.length).toBe(3)
@@ -320,7 +320,7 @@ describe('the wounds of the boss arena in the film', () => {
     expect(woundLights(null)).toEqual([])
     expect(woundLights(CUE.STRAFE - 1)).toEqual([])
     const lum = (l: { r: number; g: number; b: number }): number => 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
-    // (The Builder, 3:46 PM MT: the wounds add no orange from the frame the video stands on, the one before the walk: no light of theirs from there to the end.)
+    // (The wounds add no orange from the frame the video stands on, the one before the walk: no light of theirs from there to the end.)
     for (const f of [CUE.WALK - 1, CUE.WALK + 36, CUE.PRESS, SCENE.last]) expect(woundLights(f)).toEqual([])
     for (const f of [CUE.STRAFE + 40, CUE.SWEEP + 50, SLAM_AT.frame + 2, CUE.HIT3 + 4, CUE.STAGE2 + 60, CUE.BEAMS3 + 80, CUE.FIRE + 30]) {
       const l = woundLights(f)
@@ -363,7 +363,7 @@ describe('the wounds of the boss arena in the film', () => {
       expect(c.waist / ARENA.pillar.high).toBeLessThanOrEqual(CUT.waist[c.how][1] * share)
       // A beam cuts a column in two and nothing is lost; a shot takes a piece of it away.
       expect(c.waist + c.long).toBeCloseTo(ARENA.pillar.high - CUT.gone[c.how], 6)
-      // (The Builder, 8:38 AM MT: a shot pillar's stump is low.)
+      // (A shot pillar's stump is low.)
       if (c.how === 'shot') expect(c.waist).toBeLessThan(ARENA.pillar.high * 0.31)
       // At the cut it stands where it stood.
       const at0 = halfAt(c, 0)
@@ -389,7 +389,7 @@ describe('the wounds of the boss arena in the film', () => {
     }
   })
 
-  it('breaks the shot pillar beside the arrow\'s rest under the close lens low, throws its top to the far side from that lens, and leaves rubble at its foot (the Builder, 10:28 AM MT)', () => {
+  it('breaks the shot pillar beside the arrow\'s rest under the close lens low, throws its top to the far side from that lens, and leaves rubble at its foot', () => {
     const cuts = pillarCuts()
     const close = arrowHalts().filter((a) => a.gap >= ARROW.close)
     expect(close.length).toBeGreaterThan(0)
@@ -438,16 +438,16 @@ describe('the wounds of the boss arena in the film', () => {
       expect(g.shot).toBe(rows.find((b) => b.how === 'shot')!.frame)
       expect(g.blown).toBe(rows.find((b) => b.how === 'blown')!.frame)
       if (PANES[g.index]!.id === 'pane.0') expect(g.shot).toBe(CUE.HIT1)
-      // (The Builder, 8:38 AM MT: a row of 5 to 8 upright jagged shards standing in the rail with gaps; none in the hole the shot left; under 14 pieces of glass in view with those in flight.)
+      // (A row of 5 to 8 upright jagged shards standing in the rail with gaps; none in the hole the shot left; under 14 pieces of glass in view with those in flight.)
       const [after, last] = g.rail as [typeof g.rail[number], typeof g.rail[number]]
       for (const rail of [after, last]) {
-        // (A rail that stands between the film's lens and the arrow from TURN to ROUND2 keeps none: the Builder, 12:16 PM MT.)
+        // (A rail that stands between the film's lens and the arrow from TURN to ROUND2 keeps none.)
         const sight = rail === after && g.shot <= SIGHT.to && g.blown >= SIGHT.from && inSight(PANES[g.index]!.x, (PANES[g.index]!.y0 + PANES[g.index]!.y1) / 2, 200)
         if (!sight) expect(rail.length).toBeGreaterThanOrEqual(5)
         expect(rail.length).toBeLessThanOrEqual(8)
         for (const l of rail) {
           expect(Math.abs(l.s)).toBeLessThanOrEqual(g.long / 2)
-          // The Builder's word, 6:01 AM MT: a shot pane comes down; no strip of it is left standing tall.
+          // A shot pane comes down; no strip of it is left standing tall.
           expect(l.high).toBeLessThan(high * 0.16)
           expect(l.w).toBeLessThan(l.high)
         }
@@ -459,7 +459,7 @@ describe('the wounds of the boss arena in the film', () => {
       // A shot's shards leave the two sides of the hole, not its middle, and none from over 150 px up (the bar).
       for (const p of g.shards.filter((q) => q.born === g.shot && g.shot !== g.blown)) { expect(Math.abs(p.from - g.cross)).toBeGreaterThan(GLASS.shot.gap); expect(p.high).toBeLessThan(160) }
       expect(g.shards.length).toBe(GLASS.shards * 2)
-      // The burst (the Builder, 9:14 AM MT): 20 to 30 pieces in the air after a shot, six of them large; they leave the two sides of the hole, go on outward along the rail and away from the boss, and none starts higher than the hole's top (the bar is above).
+      // The burst: 20 to 30 pieces in the air after a shot, six of them large; they leave the two sides of the hole, go on outward along the rail and away from the boss, and none starts higher than the hole's top (the bar is above).
       if (g.shot !== g.blown) {
         expect(g.burst.length + GLASS.shards).toBeGreaterThanOrEqual(20)
         expect(g.burst.length + GLASS.shards).toBeLessThanOrEqual(30)
@@ -522,7 +522,7 @@ describe('the wounds of the boss arena in the film', () => {
 
   it('keeps clear ground round the arrow wherever the film\'s script rests it', () => {
     // The halts are read from the camera helper's arrowAt, no place of them is written here.
-    // (Not the places kept for the words over the fallen button, the Builder at 5:51 PM MT: they are no rest of the arrow's, the script's path does not carry them and their gap is their own;
+    // (Not the places kept for the words over the fallen button: they are no rest of the arrow's, the script's path does not carry them and their gap is their own;
     //  tests/c8-wounds-furrow.test.ts holds them. Every rest of the arrow is held here as before.)
     const halts = arrowHalts().filter((a) => !wordPlaces().some((q) => q.x === a.x && q.y === a.y && q.from === a.from && q.gap === a.gap))
     expect(halts.length).toBeGreaterThan(5)
@@ -533,7 +533,7 @@ describe('the wounds of the boss arena in the film', () => {
       const mid = hisPlaces(Math.round((a.from + a.to) / 2))
       expect(Math.min(...mid.map((q) => Math.hypot(q.x - a.x, q.y - a.y))), `the rest at (${a.x.toFixed(0)},${a.y.toFixed(0)}) from ${a.from} to ${a.to}`).toBeLessThanOrEqual(ARROW.gap / 2 + ARROW.slow)
     }
-    // Where the film's lens lies low beside the arrow in the change (the camera helper, 8:00 AM MT) the clear ground is wider.
+    // Where the film's lens lies low beside the arrow in the change the clear ground is wider.
     const change = ROWS.filter((r) => ARROW.closeRows.includes(r.name))
     expect(change.length).toBe(ARROW.closeRows.length)
     const wide = halts.filter((a) => change.some((r) => a.to >= r.from && a.from < r.until))
@@ -570,13 +570,13 @@ describe('the wounds of the boss arena in the film', () => {
   })
 
   it('leaves slag and chunks of glass on the lips of the beam\'s furrow, no glass of it near a place the film rests the arrow', () => {
-    // (The Builder, 9:56 AM MT: lumps of slag and glass chunks on the furrow's lips.)
+    // (Lumps of slag and glass chunks on the furrow's lips.)
     const r = trenchRubble(trench())
     const S = WOUND.trench.slag
     const slag = r.filter((l) => l.size >= S.size[0]), glass = trenchGlass(trench())
     expect(slag.length).toBeGreaterThan(20)
     expect(r.some((l) => l.glass)).toBe(false)
-    // (The Builder, 10:30 AM MT: the glass on the lips is LARGE, a fifth of the trench's width and more.)
+    // (The glass on the lips is large, a fifth of the trench's width and more.)
     expect(glass.length).toBeGreaterThan(5)
     for (const l of glass) {
       const n = trench().findIndex((s) => s.x === l.x0 && s.y === l.y0)
@@ -591,7 +591,7 @@ describe('the wounds of the boss arena in the film', () => {
   })
 
   it('throws a few large panes with the burst of a shot pane, each at least twice the size of the other large pieces, none starting inside the hole', () => {
-    // (The Builder, 9:56 AM MT: for the first 10 frames a few large panes turning near the lens, at least twice the size.)
+    // (For the first 10 frames a few large panes turning near the lens, at least twice the size.)
     const B = GLASS.burst
     expect(B.pane[0]).toBeGreaterThanOrEqual(2 * B.bigger[0])
     expect(B.pane[1]).toBeGreaterThanOrEqual(2 * B.bigger[1])
@@ -624,7 +624,7 @@ describe('the wounds of the boss arena in the film', () => {
   })
 
   it('keeps the place the arrow stands for the finish clear: nothing over 20 high within 160 px, nothing between it and the low lens, from ARMS to PRESS', () => {
-    // (The Builder, 10:13 AM MT, after the camera helper found four lifted plates of a hole before the arrow at 9700 and 9760.)
+    // (Four lifted plates of a hole once lay before the arrow at 9700 and 9760.)
     const f = finishPlace()
     expect(f.from).toBe(CUE.ARMS)
     expect(f.to).toBe(CUE.PRESS)
@@ -668,7 +668,7 @@ describe('the wounds of the boss arena in the film', () => {
   })
 
   it('lets the power-up burst blow every shard and chip near the arrow outward, and leaves the rest where it lies', () => {
-    // (The Builder, 9:14 AM MT: the burst at 8747 to 8760 blows every shard and chip within about 160 px of the arrow outward.)
+    // (The burst at 8747 to 8760 blows every shard and chip within about 160 px of the arrow outward.)
     const a = arrowAt(CUE.POWERUP)!
     for (let k = 0; k < 40; k++) {
       const r = 8 + k * 6, t = k * 1.7, x = a.x + r * Math.cos(t), y = a.y + r * Math.sin(t)
@@ -681,7 +681,7 @@ describe('the wounds of the boss arena in the film', () => {
     }
   })
   it('keeps every glowing fissure of the slam well off the places the arrow rests at afterwards', () => {
-    // (The Builder, 9:14 AM MT: the glowing fissure of the slam under the arrow at 8252. A dry crack keeps the arrow's gap; a glowing one keeps ARROW.hot more.)
+    // (The glowing fissure of the slam under the arrow at 8252. A dry crack keeps the arrow's gap; a glowing one keeps ARROW.hot more.)
     let least = Infinity
     for (const c of slamCracks()) {
       if (c.hot <= 0) continue
@@ -693,7 +693,7 @@ describe('the wounds of the boss arena in the film', () => {
     expect(least).toBeGreaterThanOrEqual(ARROW.hot - 6)
   })
   it('lifts the slam\'s plates as the boss helper\'s shock wall reaches them, nearest first', () => {
-    // (The Builder, by the boss helper at 7:50 AM MT: my plates lift to the wall as it passes. Its shockAt and SHOCK are read, not copied.)
+    // (The plates lift to the shock wall as it passes. Its shockAt and SHOCK are read, not copied.)
     let start = CUE.SLAM
     while (!shockAt(start, 'slam')) start++
     const foot = HOLES.findIndex((o) => o.kind === 'slam')
@@ -712,7 +712,7 @@ describe('the wounds of the boss arena in the film', () => {
   })
 })
 
-describe('the standing glass and the lens (the Builder, 12:16 PM MT)', () => {
+describe('the standing glass and the lens', () => {
   it('leaves no shard standing in a rail between the film\'s lens and the arrow from TURN to ROUND2', () => {
     expect(SIGHT.from).toBe(CUE.TURN)
     expect(SIGHT.to).toBe(CUE.ROUND2)

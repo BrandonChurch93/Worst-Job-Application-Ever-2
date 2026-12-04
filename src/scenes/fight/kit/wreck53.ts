@@ -14,7 +14,7 @@ import { makeWreckBody, type WreckBody, type WreckMake } from './wreck-body'
 import type { CrackSet } from './wreck-cracks'
 import { groupOf, type GroupOf } from './wreck-groups'
 import { clockFrameAt, packState, unpackState, wreckStateAt, type FloorGroup, type WreckPlan, type WreckState } from './wreck-layer'
-import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, DUSK_HIT53, FAR_HITS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, SETTLED53, TOPS53, type GroupSpec53, type Moment53 } from './wreck-plan53'
+import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, DUSK_HIT53, FAR_HITS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, PIN_AT_SLAM53, SETTLED53, TOPS53, type GroupSpec53, type Moment53 } from './wreck-plan53'
 
 export const PART53 = 'fight-wreck-53'
 // How much wider than a hole's radius the round is that the light that dies keeps off.
@@ -32,7 +32,9 @@ export type Moments53 = Partial<Record<Moment53, number | null>>
 // rises on that thing's own break of this table and nowhere else; without it each such puff rises when the group its old frame falls to is made (wreck-body.ts,
 // WreckMake.standDust). With it none of the dust of a pane's jagged rest comes before the border, unless the next is asked for too.
 // glassDust 'bursts' (only with dust 'falls'): the dust of each pane's rest rises on CHANGE_OVER53, where the rest bursts under the white.
-export interface Switches53 { smoke?: 'old' | 'runs'; dust?: 'old' | 'falls'; glassDust?: 'old' | 'bursts' }
+// pin 'slam' (alone, it wants no other): the light that dies under the slam, the set `pin`, starts from PIN_AT_SLAM53 in place of the table's own start. Only
+// where its lines lie changes: the frames it is lit on and how bright it is are the table's, so the shape carries the same numbers.
+export interface Switches53 { smoke?: 'old' | 'runs'; dust?: 'old' | 'falls'; glassDust?: 'old' | 'bursts'; pin?: 'old' | 'slam' }
 // Old frames longer than any puff of dust lives (it lives 96): the age handed to the dust of a group that waits for its place.
 export const DUST_GONE53 = 1e6
 // The least step past a resting frame that the drawing's numbers keep apart from it: dust born on that frame is spent, dust born after it is not.
@@ -113,7 +115,8 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
   const floorOn = (at: string): number => clockFrameAt(FLOOR53, secondsOf(at), secondsOf)
   // THE LIGHT THAT DIES KEEPS OFF THE OPEN HOLES: each set of cracks is laid clear of every old hole that is open, by its own group's clock, on the last frame the
   // set is lit; a round of the hole's radius and a seventh more (its outline is not a circle). The channel is not counted: no set of the table reaches it.
-  const cracks: readonly CrackSet[] = CRACKS53.map((c) => {
+  const cracks: readonly CrackSet[] = CRACKS53.map((row) => {
+    const c: CrackSet = switches.pin === 'slam' && row.id === 'pin' ? { ...row, at: PIN_AT_SLAM53 } : row
     const s = stateOn(Math.ceil(frameOf(c.dies)) - 1)
     const keepOff = HOLES.flatMap((o): [number, number, number][] => {
       const g = groupOf(apart, o.born, o.x, o.y)

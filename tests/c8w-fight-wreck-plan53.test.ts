@@ -13,7 +13,7 @@ import { BURST_HITS, FLOOR_CLOCK, FLOOR_ERAS, GROUPS_END, HEAP_HITS, unpackState
 import type { WreckBody } from '../src/scenes/fight/kit/wreck-body'
 import { makeCracks } from '../src/scenes/fight/kit/wreck-cracks'
 import { eraOf, groupOf, type GroupOf } from '../src/scenes/fight/kit/wreck-groups'
-import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, REST53, SETTLED53, TOPS53 } from '../src/scenes/fight/kit/wreck-plan53'
+import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, PIN_AT_SLAM53, REST53, SETTLED53, TOPS53 } from '../src/scenes/fight/kit/wreck-plan53'
 import { DUST_GONE53, DUST_NEXT53, PART53, clockOf, placeOf, wreck53, type Clock53 } from '../src/scenes/fight/kit/wreck53'
 
 await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
@@ -259,6 +259,45 @@ describe('the wreck on the count of 53 bars: the state', () => {
       try { expect(b.lines).toEqual(a.lines) } finally { a.dispose(); b.dispose() }
     }
     expect(long(w.cracks.find((c) => c.id === 'skid-29')!)).toBeLessThan(long(CRACKS53.find((c) => c.id === 'skid-29')!))
+  })
+  it('moves the start of the slam\'s light only where its switch is on: the same frames, the same numbers in the shape, every other set as it was', () => {
+    const off = wreck53(CLOCK, {}, { pin: 'old' }), on = wreck53(CLOCK, {}, { pin: 'slam' })
+    // Off, or not named: the sets are the table's, to the last number.
+    expect(off.cracks).toEqual(w.cracks)
+    expect(w.cracks.find((c) => c.id === 'pin')!.at).toEqual([444, 561])
+    // On: the one set starts from the other place, and nothing else of it or of any other set is changed.
+    expect(PIN_AT_SLAM53).toEqual([470, 527])
+    expect(on.cracks.map((c) => c.id)).toEqual(w.cracks.map((c) => c.id))
+    on.cracks.forEach((c, i) => {
+      const was = w.cracks[i]!
+      if (c.id !== 'pin') { expect(c).toEqual(was); return }
+      expect(c.at).toEqual(PIN_AT_SLAM53)
+      expect({ ...c, at: was.at }).toEqual(was)
+      // The same holes are open while it is lit, and its lines lie clear of each; every main line leaves the round of its rim about the new start.
+      const m = makeCracks(c), free = makeCracks({ ...c, keepOff: [] })
+      try {
+        const own = c.keepOff!.findIndex((o) => Math.hypot(c.at[0] - o[0], c.at[1] - o[1]) < o[2])
+        expect(own).toBe(-1)
+        for (const l of m.lines) for (const p of l.points) for (const o of c.keepOff!) expect(Math.hypot(p[0] - o[0], p[1] - o[1])).toBeGreaterThanOrEqual(o[2])
+        const mains = m.lines.filter((l) => l.from === c.rim)
+        expect(mains.length).toBeGreaterThan(3)
+        for (const l of mains) expect(Math.hypot(l.points[0]![0] - 470, l.points[0]![1] - 527)).toBeCloseTo(c.rim, 6)
+        // None of its light is left where the table's start lays it: no line of the two starts on the same point.
+        const old = makeCracks(was)
+        try { for (const l of m.lines) expect(old.lines.some((q) => q.points[0]![0] === l.points[0]![0] && q.points[0]![1] === l.points[0]![1])).toBe(false) } finally { old.dispose() }
+        const sum = (x: typeof m): number => x.lines.reduce((t, l) => t + l.points.reduce((d, p, k) => (k ? d + Math.hypot(p[0] - l.points[k - 1]![0], p[1] - l.points[k - 1]![1]) : 0), 0), 0)
+        expect(sum(m)).toBeGreaterThan(0.5 * sum(free))
+      } finally { m.dispose(); free.dispose() }
+    })
+    // The frames it is lit on and how bright it is are the table's: the state and the shape's numbers are the same on every frame looked at.
+    const lit = first(w.frameOf('32.4+')), dark = first(w.frameOf('33.2+'))
+    for (const n of [0, lit - 1, lit, lit + 1, lit + 7, dark - 1, dark, first(w.frameOf(SETTLED53)), first(w.frameOf(BORDER53)) + 30]) {
+      expect(on.stateOn(n)).toEqual(w.stateOn(n))
+      expect(on.shape(n).v).toEqual(w.shape(n).v)
+    }
+    for (let n = lit - 20; n <= dark + 20; n++) expect(on.stateOn(n).cracks).toEqual(w.stateOn(n).cracks)
+    // It stands beside the other switches and wants none of them.
+    expect(wreck53(CLOCK, {}, { smoke: 'runs', dust: 'falls', glassDust: 'bursts', pin: 'slam' }).cracks).toEqual(on.cracks)
   })
   it('puts one shape on the list for a frame, the same for the same frame, and it carries the state whole', () => {
     for (let n = 0; n <= first(w.frameOf(BORDER53)) + 400; n += 5) {

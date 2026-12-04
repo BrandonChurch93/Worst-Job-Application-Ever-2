@@ -154,3 +154,7 @@ export const CRACKS53: readonly CrackSet[] = [
   // His stamp, with the foot that stands in the pit (213,560): the light of the 55 bars' stamp, from the pit's rim.
   { id: 'stamp', at: [213, 560], rim: 33, hits: ['48.1+'], dies: '48.4', race: 0.1, lines: 6, far: [90, 230], step: 18, wide: [6, 1.5], seed: 4811 }
 ]
+
+// Another start for the set `pin`, taken only where wreck53's switch `pin` is 'slam': where he lies under the sole on the slam's own frame, (470,527), in place of
+// (444,561). Its hits, the place it dies and every other number of the set stay as the row above has them.
+export const PIN_AT_SLAM53: readonly [number, number] = [470, 527]
