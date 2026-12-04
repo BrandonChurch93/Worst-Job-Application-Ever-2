@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { ScreenFile } from '../src/ui/shown'
-import { CAPTIONS, SEQUENCES, at } from '../src/scenes/fight/clock'
-import { captionsOf } from '../src/scenes/fight/kit/words'
+import { CAPTIONS, GRID, SEQUENCES, at } from '../src/scenes/fight/clock'
+import { PANEL_LOW, captionsOf, panelAt, panelRows } from '../src/scenes/fight/kit/words'
+import { captionAt, captionLow } from '../src/ui/said'
 import { scene } from '../src/scenes/fight'
 import { captions as s0 } from '../src/scenes/fight/s0-bars-001-004/words'
 import { captions as s3 } from '../src/scenes/fight/s3-bars-017-024/words'
@@ -52,5 +53,21 @@ describe('the fight scene: the words on screen', () => {
   it('the line of the loans completes where its first part ends', () => {
     expect(at(s3[3]!.in)).toBe(at(s3[2]!.out))
     expect(s3[3]!.text.startsWith(s3[2]!.text)).toBe(true)
+  })
+  it('the panel reads every row of the table on the frames it stands on and nothing between rows', () => {
+    const rows = panelRows()
+    expect(rows.map((r) => r.line.words)).toEqual(CAPTIONS.map((c) => c.text))
+    for (const [i, r] of rows.entries()) {
+      expect(r.first).toBe(at(CAPTIONS[i]!.in))
+      expect(r.until).toBe(at(CAPTIONS[i]!.out))
+      expect(r.line.start).toBe(r.first / GRID.fps)
+      expect(captionAt(panelAt(r.first))?.words).toBe(r.line.words)
+      expect(captionAt(panelAt(r.until - 1))?.words).toBe(r.line.words)
+      expect(captionAt(panelAt(r.first - 1))?.words).not.toBe(r.line.words)
+    }
+    expect(captionAt(panelAt(at('10.1')))).toBeNull()
+  })
+  it('the panel lies at the site\'s own place for the boss page', () => {
+    expect(PANEL_LOW).toBe(captionLow('step4'))
   })
 })
