@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { BEYOND, boltOf, pulses, stormOf } from '../src/arena/beyond'
-import { roomLight, setRoomStroke } from '../src/arena/roomlight'
+import { ROOM, roomLight, setRoomStroke } from '../src/arena/roomlight'
 import { CUE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 import { GRID, at, exact } from '../src/scenes/fight/clock'
-import { SKY, oldFrameAt, parts, roomStrokeNow, skyAt, skyLow, skyShape, viewFor } from '../src/scenes/fight/kit/sky'
+import { SKY, groundOf, lampAt, oldFrameAt, parts, roomStrokeNow, skyAt, skyLow, skyShape, viewFor } from '../src/scenes/fight/kit/sky'
 
 describe('the sky of the fight scene: a plain function of the frame', () => {
   it('is day before the storm comes and, once it has, the old film\'s dusk of round one or the least dusk of the storm, whichever is darker', () => {
@@ -74,7 +75,7 @@ describe('the sky of the fight scene: a plain function of the frame', () => {
   it('lays one shape of its own part, and looks straight down where the camera gives no lens', () => {
     const s = skyShape({ n: at('10.1'), seq: 's0' } as never)
     expect(s.part).toBe('fight-sky')
-    expect(s.v).toHaveLength(12)
+    expect(s.v).toHaveLength(14)
     expect(skyLow({ n: 0, seq: 's0' } as never)).toBe(0)
   })
 })
@@ -103,6 +104,29 @@ describe('the bolt of the fight\'s sky: the old film\'s frame around the sky\'s 
     expect(SKY.scud.open[1] - SKY.scud.open[0]).toBeLessThan(BEYOND.depth.scud.open[1] - BEYOND.depth.scud.open[0])
     const src = readFileSync(path.resolve(__dirname, '../src/scenes/fight/kit/sky.ts'), 'utf8')
     expect(src).toContain('u.uFlared.value = Math.max(u.uFlared.value, lowLens ? Math.min(1, flash * SKY.lifts) : 0)')
+  })
+  it('keeps the bolt\'s light on the things beside him alight after the bolt is out: from the bolt\'s last frame it dies as the white dies, and no frame cuts it off', () => {
+    for (const w of marked) w.bolt!.forEach((old, i) => {
+      const share = SKY.strike.share[i]!, step = Math.exp(-1 / GRID.fps / w.dies)
+      for (let f = 0; f < stands; f++) expect(lampAt(first(w, i) + f)).toEqual({ k: share, of: pulses()[old]! + f })
+      const last = pulses()[old]! + stands - 1
+      expect(boltOf(last, viewFor(1, 0)).k).toBeGreaterThan(0)
+      for (let f = stands; f < again && oldFrameAt(first(w, i) + f) < 0; f++) {
+        const now = lampAt(first(w, i) + f)
+        expect(now.of).toBe(last)
+        expect(now.k).toBeCloseTo(share * step ** (f - stands + 1), 9)
+      }
+    })
+    expect(lampAt(at(marked[0]!.at) - 1)).toEqual({ k: 0, of: -1 })
+    for (let n = at('1.1'); n < at('56.1'); n++) {
+      const a = lampAt(n), b = lampAt(n + 1)
+      if (oldFrameAt(n) >= 0 || oldFrameAt(n + 1) >= 0) continue
+      expect(b.k).toBeLessThanOrEqual(a.k)
+      expect(a.k - b.k).toBeLessThan(0.1)
+    }
+    for (const w of SKY.whites) if (!w.bolt) expect(lampAt(at(w.at)).k).toBe(0)
+    const src = readFileSync(path.resolve(__dirname, '../src/scenes/fight/kit/sky.ts'), 'utf8')
+    expect(src).toContain('lit.intensity = lamp.k * BEYOND.bolt.near.rim')
   })
   it('strikes twice with two lines: the second strike borrows another old stroke than the first and is the weaker', () => {
     for (const w of marked) {
@@ -147,6 +171,35 @@ describe('the bolt of the fight\'s sky: the old film\'s frame around the sky\'s 
       try { if (stood === 0) expect(roomStrokeNow()).toBe(0); else expect(roomStrokeNow()).toBeCloseTo(stood, 9) } finally { setFilmFrame(null) }
     }
     setRoomStroke(0)
+    made.drop?.(o)
+  })
+  it('differs on a frame with a bolt from the frame after it by the bolt alone: the broken ground beyond the floor keeps the day\'s light and the cold lamp burns on', () => {
+    const made = parts['fight-sky']!
+    const o = made.make({} as never, {} as never)
+    const ground = groundOf(o)!
+    expect(Object.keys(ground)).toEqual(expect.arrayContaining(['uHazeK', 'uLitK', 'uFoot']))
+    const lamps: THREE.DirectionalLight[] = []
+    o.traverse((m) => { const l = m as THREE.DirectionalLight; if (l.isDirectionalLight && l.color.equals(new THREE.Color(...ROOM.rim.colour))) lamps.push(l) })
+    expect(lamps).toHaveLength(1)
+    const lamp = lamps[0]!, where = new THREE.Vector3()
+    const pose = (n: number): { k: number; way: number[]; ground: number[]; on: boolean } => {
+      const shape = skyShape({ n, seq: 's3' } as never)
+      shape.v![5] = 1
+      made.pose?.(o, shape, {} as never)
+      where.copy(lamp.position).normalize()
+      return { k: lamp.visible ? lamp.intensity : 0, way: where.toArray().map((v) => Math.round(v * 1e6) / 1e6), ground: [ground.uHazeK!.value, ground.uLitK!.value, ground.uFoot!.value.z], on: lamp.visible }
+    }
+    for (const w of marked) w.bolt!.forEach((_, i) => {
+      const last = pose(first(w, i) + stands - 1), after = pose(first(w, i) + stands), before = pose(first(w, 0) - 1)
+      expect(last.ground).toEqual([0, 0, 0])
+      expect(after.ground).toEqual(last.ground)
+      expect(last.on && after.on).toBe(true)
+      expect(after.way).toEqual(last.way)
+      expect(after.k).toBeLessThan(last.k)
+      expect(after.k).toBeCloseTo(last.k * Math.exp(-1 / GRID.fps / w.dies), 6)
+      expect(pose(first(w, i)).k).toBeCloseTo(BEYOND.bolt.near.rim * SKY.strike.share[i]!, 6)
+      if (i === 0 && w === marked[0]) expect(before.on).toBe(false)
+    })
     made.drop?.(o)
   })
   it('leaves the old film\'s frame as it found it, on a frame with a bolt and on a frame without', () => {

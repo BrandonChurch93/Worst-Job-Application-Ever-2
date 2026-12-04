@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BEYOND, makeBeyond, pulses, stormOf, type Beyond } from '../../../arena/beyond'
+import { BEYOND, boltOf, makeBeyond, pulses, stormOf, type Beyond } from '../../../arena/beyond'
 import { ARENA, PAGE } from '../../../arena/layout'
 import { ROOM, roomDimNow, roomLight, roomLightNow, setRoomStroke } from '../../../arena/roomlight'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
@@ -107,6 +107,25 @@ export function oldFrameAt(n: number): number {
   return -1
 }
 
+// THE BOLT'S LIGHT ON THE THINGS BESIDE HIM. On the frames a bolt stands the old sky lights a lamp of its own from the bolt's place and puts it out with
+// the bolt: cut off there, the things it had lit went dark in one frame. From the frame after, the same lamp is kept alight from the same place and dies
+// as the white on the floor dies. `k`: on the frames a bolt stands, the strike's share; after them, that share fallen away since the bolt's last frame.
+// `of`: the old film's frame of the bolt's last frame so far, from which its place and the lamp's strength there are read; -1 with no light left.
+export function lampAt(n: number): { k: number; of: number } {
+  const old = pulses(), stands = Math.round(SKY.strike.stands * GRID.fps)
+  let k = 0, of = -1
+  for (const w of SKY.whites) {
+    if (!w.bolt) continue
+    strikes(n, w).forEach((s, i) => {
+      const at = old[w.bolt![i]!]
+      if (s.f < 0 || at === undefined) return
+      k = s.f < stands ? s.share : s.share * Math.exp(-(s.f - stands + 1) / GRID.fps / w.dies)
+      of = at + Math.min(Math.floor(s.f), stands - 1)
+    })
+  }
+  return k < 0.004 ? { k: 0, of: -1 } : { k, of }
+}
+
 // The room's stroke light as it stands. The old room keeps that figure to itself and gives no reader of it, so it is read back out of the room's own
 // factor, which holds it wherever the old film has dusk: at a frame the bolt borrows it always has. 0 where the old film has none, and the factor then
 // holds no stroke either.
@@ -132,8 +151,8 @@ export function skyLow(a: At): number {
 export const PART = 'fight-sky'
 
 export const skyShape = (a: At): Shape => {
-  const s = skyAt(a.n)
-  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [s.storm, s.dark, s.flash, s.ring, s.seconds, skyLow(a), s.stroke, s.x, s.y, oldFrameAt(a.n), s.heavy, s.hard] }
+  const s = skyAt(a.n), lamp = lampAt(a.n)
+  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [s.storm, s.dark, s.flash, s.ring, s.seconds, skyLow(a), s.stroke, s.x, s.y, oldFrameAt(a.n), s.heavy, s.hard, lamp.k, lamp.of] }
 }
 
 const viewOf = (form: number, lost: number, seconds: number): BossView => {
@@ -162,22 +181,53 @@ export function viewFor(storm: number, seconds: number): BossView {
 }
 
 const made = new WeakMap<THREE.Object3D, Beyond>()
-const GOLD = new THREE.Color(...BEYOND.pool.colour)
+const GOLD = new THREE.Color(...BEYOND.pool.colour), COLD = new THREE.Color(...ROOM.rim.colour)
+type Lamp = { k: number; x: number; y: number; ax: number; ay: number }
 const smooth = (v: number): number => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t) }
 type Uniforms = Record<string, { value: any }>
+
+// The broken ground beyond the floor takes the old film's dusk on a frame with a bolt and the day's light on every other frame of the fight, and its
+// figures are in no stuff a hand from outside reaches: the old sky hands them over only when that stuff is first drawn. The hand-over is asked for once,
+// as the sky is made, into an empty holder: nothing is drawn by it and nothing of the stuff is changed.
+const grounds = new WeakMap<THREE.Object3D, Uniforms>()
+export function groundOf(o: THREE.Object3D): Uniforms | null {
+  let found: Uniforms | null = null
+  o.traverse((m) => {
+    const mat = (m as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined
+    if (found || !mat || Array.isArray(mat) || mat.customProgramCacheKey() !== 'beyond-plates') return
+    const asked = { uniforms: {} as Uniforms, vertexShader: '', fragmentShader: '' }
+    mat.onBeforeCompile(asked as never, null as never)
+    found = asked.uniforms
+  })
+  return found
+}
 
 // With the old film's clocks unset the old sky poses itself as by day with no stroke: what the frame asks is written into its stuffs after its own posing,
 // each as the old posing writes it from the old film's frame.
 // On a frame the old sky has drawn a bolt of its own (`drawn`), the bolt's own place, cell and light stand and the white is laid on top of them; the lamp of
 // the old power-up, which the old posing lights at such a frame, is put out again, and so are that power-up's wheel on the floor, its hush in the cloud,
 // its pulse of gold and its embers: the bolt alone is borrowed, and a frame with it differs from the frame after it by the bolt and nothing else.
-function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low: number, stroke: number, x: number, y: number, storm: number, drawn: boolean, heavy: number, hard: number): void {
+// The bolt's own cold lamp is weighed by the strike's share (`glow`) while the bolt stands, and after it is lit from the same place as `lamp` gives it.
+// The broken ground beyond the floor is given back the day's light it has on every other frame of the fight.
+function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low: number, stroke: number, x: number, y: number, storm: number, drawn: boolean, heavy: number, hard: number, glow: number, lamp: Lamp | null): void {
   const lowLens = low > BEYOND.bolt.low
   const seen = 1 - smooth(Math.min(1, Math.max(0, low)) * 4)
-  const po = BEYOND.pool
+  const po = BEYOND.pool, ground = drawn ? grounds.get(o) : undefined
+  if (ground?.uHazeK && ground.uLitK && ground.uFoot) { ground.uHazeK.value = 0; ground.uLitK.value = 0; ground.uFoot.value.z = 0 }
   o.traverse((m) => {
-    const lamp = m as THREE.DirectionalLight
-    if (drawn && lamp.isDirectionalLight && lamp.color.equals(GOLD)) { lamp.visible = false; return }
+    const lit = m as THREE.DirectionalLight
+    if (drawn && lit.isDirectionalLight && lit.color.equals(GOLD)) { lit.visible = false; return }
+    if (lit.isDirectionalLight && lit.color.equals(COLD)) {
+      if (drawn) { if (lit.visible) lit.intensity *= glow }
+      else if (lamp) {
+        const far = Math.hypot(lamp.x - lamp.ax, lamp.y - lamp.ay) || 1, high = BEYOND.bolt.near.high
+        lit.visible = true
+        lit.intensity = lamp.k * BEYOND.bolt.near.rim
+        o.worldToLocal(lit.target.position.set(0, 0, 0))
+        o.worldToLocal(lit.position.set(((lamp.x - lamp.ax) / far) * Math.cos(high), ((lamp.ay - lamp.y) / far) * Math.cos(high), Math.sin(high)).multiplyScalar(1000))
+      }
+      return
+    }
     const mat = (m as THREE.Mesh).material as THREE.ShaderMaterial | THREE.ShaderMaterial[] | undefined
     const u = mat && !Array.isArray(mat) ? (mat.uniforms as Uniforms | undefined) : undefined
     if (!u) return
@@ -238,9 +288,9 @@ function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low
 export const parts: Record<string, PartMaker> = {
   [PART]: {
     key: () => PART,
-    make: () => { const b = makeBeyond(config.seed); made.set(b.object, b); return b.object },
+    make: () => { const b = makeBeyond(config.seed), ground = groundOf(b.object); made.set(b.object, b); if (ground) grounds.set(b.object, ground); return b.object },
     pose: (o, s) => {
-      const [storm = 0, dark = 0, flash = 0, ring = 0, seconds = 0, low = 0, stroke = -1, x = SKY.machine[0], y = SKY.machine[1], old = -1, heavy = 0, hard = 0] = s.v ?? []
+      const [storm = 0, dark = 0, flash = 0, ring = 0, seconds = 0, low = 0, stroke = -1, x = SKY.machine[0], y = SKY.machine[1], old = -1, heavy = 0, hard = 0, glow = 0, of = -1] = s.v ?? []
       const sky = made.get(o), view = viewFor(storm, seconds)
       if (old < 0) sky?.pose(view, low)
       else {
@@ -249,7 +299,10 @@ export const parts: Record<string, PartMaker> = {
         const lit = roomStrokeNow()
         try { sky?.pose(view, low) } finally { setFilmFrame(was); setRoomStroke(lit) }
       }
-      write(o, dark, flash, ring, low, stroke, x, y, storm, old >= 0, heavy, hard)
+      const last = old < 0 && of >= 0 && glow > 0 && low > BEYOND.bolt.low ? boltOf(of, view) : null
+      const lean = last && ARENA.pillar.high > 0 ? last.z * (1 - Math.min(1, Math.max(0, low))) : 0
+      const lamp = last && last.n >= BEYOND.bolt.at.length && last.k > 0 ? { k: glow * last.k, x: last.x + ARENA.leanX * lean, y: last.y - ARENA.lean * lean, ax: view.arrow.x, ay: view.arrow.y } : null
+      write(o, dark, flash, ring, low, stroke, x, y, storm, old >= 0, heavy, hard, glow, lamp)
     },
     drop: (o) => { made.get(o)?.dispose(); made.delete(o) }
   }
