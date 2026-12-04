@@ -1041,15 +1041,24 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // below); where the skid ends on 30.3 its hind feet bite and their end of the middle slab is driven down and held until it walks off. `deep` is small
   // there because the whole machine stands on that slab: the place is the middle of the two hind prints (the machine's own measure) and `turn` is set
   // so the slab hinges near the forefeet, which keep the floor. Dust and a few rocks rise at each hind print. He is thrown through pillar 0 on 32.1: dust and rocks at its foot. The slam of 32.4+ stamps him
-  // flat under the landed sole at (444,561): his slab is driven down and held tilted under the pin, and settles in dust when he heaves the foot off on 33.2+. The foot comes
-  // down again on 33.4+ and stamps the same slab down, held to the bar line; that stamp's place follows the machine's own foot once it is measured.
+  // flat under the landed sole at (444,561): his slab is driven down and held tilted under the pin, and settles in dust when he heaves the foot off on 33.2+. He blasts the
+  // standing leg on 33.4: the hull is driven a foothold back on three feet (the ride below) and its thigh plate comes down at (680,1010) eighteen
+  // frames on, a small puff. The raised foot comes down a foothold back on 33.4+ and stamps the same slab down, held to the bar line.
   { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
   { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
   { name: 'stamped flat', on: true, at: '32.4+', x: 444, y: 561, deep: 14, turn: 0.5, holds: '33.2+', back: '33.3' },
   { name: 'heaved off', on: true, at: '33.2+', x: 444, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
-  { name: 'stamp', on: true, at: '33.4+', x: 444, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
+  { name: 'plate lands', on: true, at: '33.4', after: 18, x: 680, y: 1010, deep: 0, turn: 0, holds: '34.1', back: '34.2', blow: { dust: { reach: 60 }, rocks: false } },
+  { name: 'stamp', on: true, at: '33.4+', x: 484, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
+  // BAR 37. Struck on 37.3 the machine is driven back on its feet along y 722 (the ride below) and its back end goes through pillar 6 on 37.4: dust
+  // and small rocks at the pillar's foot. On 37.4+ it rocks back to its deepest lean with its feet planted: each hind foot stands on its own slab,
+  // and each is driven down and held tilted until it comes off the lean on 38.1. The hind prints are RECKONED from the machine's stand and the
+  // spread of its feet; the machine's own prints set them true.
+  { name: 'through pillar 6', on: true, at: '37.4', x: 1397, y: 722, deep: 0, turn: 0, holds: '37.4+', back: '38.1', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
+  { name: 'leans back, left hind', on: true, at: '37.4+', x: 1395, y: 914, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
+  { name: 'leans back, right hind', on: true, at: '37.4+', x: 1381, y: 528, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   // The crater of 40.4+: the wound is the wreck helper's; the room gives the dip, the rocks and the dust.
   { name: 'crater', on: true, at: '40.4+', x: 1283, y: 771, deep: 18, turn: 0.5, holds: '41.1+', back: '41.3' },
   // He comes down on 42.1 beside where he rose and slides to it: flat floor there (MEASURED on the wreck's side),
@@ -1096,6 +1105,10 @@ export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
   { name: 'recoil', on: true, from: '29.1', to: '29.1+', after: 1, frames: 10, a: { x: 701, y: 530 }, b: { x: 741, y: 530 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // The skid of 30.2+: the hull, level again and a side step down the page, is driven 120 back along the page's width to (860,567), dust round it all the way, no rock.
   { name: 'skid', on: true, from: '30.2+', to: '30.3', a: { x: 740, y: 567 }, b: { x: 860, y: 567 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
+  // The blast of 33.4 drives the hull one foothold back on three feet, twelve frames from the frame after: dust round it, no rock.
+  { name: 'blasted back', on: true, from: '33.4', to: '33.4+', after: 1, frames: 12, a: { x: 660, y: 704 }, b: { x: 700, y: 704 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
+  // The straight left of 37.3 drives it back ten footholds along y 722 in footfalls, from the frame after: dust at each, no rock.
+  { name: 'driven back', on: true, from: '37.3', to: '37.4+', after: 1, frames: 34, a: { x: 800, y: 722 }, b: { x: 1200, y: 722 }, every: 3.4, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // His slide of 42.1: from his first touch to the cleared ring where he rose.
   { name: 'his slide', on: true, from: '42.1', to: '42.1+', a: { x: 350, y: 517 }, b: { x: 275, y: 517 }, every: 3, blow: { dust: { reach: 70, lasts: 1 }, rocks: false } }
 ])
