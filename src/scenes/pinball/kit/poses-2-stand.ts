@@ -85,10 +85,13 @@ export function seat1(n: number, eye: V3): Seat {
     { from: at('lampPlate') + 4, at: PLACES.flipper, over: 30 },
     { from: at('lampPlate') + 12, at: PLACES.gold, over: at('lampStreet') - at('lampPlate') }
   ]
-  const looks = want(n, glass, eye, marks, { rest: ride(n, glass, eye) })
+  // Before the catch he falls and rolls point first, his tip coming round with his path; from the catch on, the cup's spring bobs him up and down and his tip takes no
+  // heading from that: it leaves the heading he was caught on for the plate.
+  const fall = Math.min(n, at('cupCatch'))
+  const looks = want(n, glass, eye, marks, { rest: ride(fall, { at: glass.at, v: glassOf(ballAt(fall)).v }, eye, { path: middle, ease: 6 }) })
   if (n < at('launch')) return looks
   // Shot 1.2: fired up the lane point first; on the arc the Retirement beach draws his tip and he trails it as he is carried by.
-  const rides = ride(n, glass, eye, { since: at('launch'), from: looks, over: 6 })
+  const rides = ride(n, glass, eye, { since: at('launch'), from: looks, over: 6, path: middle })
   const passes = passing(n, glass, eye, PLACES.beach, middle, { reach: px(7), else: rides })
   // Shot 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn; thrown out, his tip is still on the door.
   const strains = strain(n, glass, eye, PLACES.lobby, 0.35 + 0.65 * ramp(n, 'doorStrike', 'doorTurn3'))

@@ -62,8 +62,17 @@ export const held = (n: number, glass: Glass, eye: Eye, at: V3, opts: { show?: n
 
 // ACT 6, POINT FIRST (shot 4.1 onward): he rides tip forward along his heading. `since`: the frame of the click; `from`: the seat he had before it; over `over` frames (left out: 8)
 // he comes round from that seat to his heading. All three left out: he is point first on every frame. A ball that stands still has no heading: `or` is used (left out: up the table).
-export function ride(n: number, glass: Glass, eye: Eye, opts: { since?: number; from?: Seat; over?: number; or?: V3; show?: number } = {}): Seat {
-  const way = len(glass.v) > 1e-3 ? glass.v : opts.or ?? [0, 1, 0]
+// `path` (the ball's middle at any frame, from the take): with it his heading is the way he has gone over the last `ease` frames (left out: 4), so a blow that turns the ball
+// in one frame brings his tip round over those frames and not in one. Without it his heading is the ball's speed on this frame.
+export function ride(n: number, glass: Glass, eye: Eye, opts: { since?: number; from?: Seat; over?: number; or?: V3; show?: number; path?: (n: number) => V3; ease?: number } = {}): Seat {
+  let way = glass.v
+  if (opts.path) {
+    // The way he has gone over the frames behind him, so a fast frame counts for more than a slow one (drawn back slowly in the cup and then fired, he is point first at once).
+    const steps = Math.max(1, Math.round(opts.ease ?? 4))
+    const gone = sub(opts.path(n), opts.path(n - steps))
+    way = len(gone) > 0.5 ? gone : glass.v
+  }
+  if (len(way) <= 1e-3) way = opts.or ?? [0, 1, 0]
   const on = turned(way, sub(eye, glass.at), opts.show ?? SHOW)
   if (opts.since === undefined || !opts.from) return on
   return mixSeat(opts.from, on, out((n - opts.since) / Math.max(1, opts.over ?? 8)))

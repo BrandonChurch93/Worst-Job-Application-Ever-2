@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, held, knocked, passing, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
+import { rough, rough4 } from '../src/scenes/pinball/kit/poses-2-stand'
 import { aimed, dot, kept, len, seatPose, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
 
 // A stand-in take: the ball's middle at any frame. The steel balls come at him from his right, strike at a ball's width and glance off.
@@ -113,5 +114,28 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     const s = aimed(glassAt(0), eye, [0, 0, 0])
     expect(knocked(s, 500, [{ n: 100, way: [1, 0, 0] }])).toEqual(s)
     expect(knocked(s, 99, [{ n: 100, way: [1, 0, 0] }])).toEqual(s)
+  })
+  it('on the take, sequence 1 (every frame, 0 to 288) and the stand of acts 6 and 7: full size, the same asked twice, and no frame turns his tip more than a blow can', () => {
+    const turn = (a: Seat, b: Seat): number => (Math.acos(Math.max(-1, Math.min(1, dot(a.tip, b.tip)))) * 180) / Math.PI
+    let most = 0
+    for (let n = 0; n < 288; n++) {
+      const a = rough(n)
+      expect(a.cursor.squash).toBe(1)
+      expect(a.cursor.scale).toBe(1)
+      expect(a.cursor.onPage).toBe(true)
+      expect(rough(n).seat).toEqual(a.seat)
+      most = Math.max(most, turn(a.seat, rough(n + 1).seat))
+      // In the cup he does not take his heading from the spring's bobbing, and fired he is point first at once.
+      if (n < 34 || (n >= 150 && n < 160)) expect(turn(a.seat, rough(n + 1).seat)).toBeLessThan(20)
+    }
+    expect(most).toBeLessThan(60)
+    let most4 = 0
+    for (let n = 0; n < 78; n++) {
+      const a = rough4(n)
+      expect(a.cursor.squash).toBe(1)
+      expect(a.cursor.scale).toBe(1)
+      most4 = Math.max(most4, turn(a.seat, rough4(n + 1).seat))
+    }
+    expect(most4).toBeLessThan(75)
   })
 })
