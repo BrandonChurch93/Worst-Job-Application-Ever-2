@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
-import { facing, glassOf, held, knocked, passing, pinnedJolt, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
+import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
 import { BEACH, FLIPPER2, HOUSE, leafFoot, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
 import { BALL, floorZ, table } from '../src/table/layout'
 import { at } from '../src/scenes/pinball/clock'
@@ -242,8 +242,8 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       if (b !== HOUSE.from) expect(Math.max(off(b), off(b + 1))).toBeGreaterThan(last)
       if (b !== HOUSE.from) last = Math.max(off(b), off(b + 1))
     }
-    // He works his tip back onto the leaf before the next blow.
-    for (const b of HOUSE.thumps) expect(off(b - 1)).toBeLessThan(20)
+    // He works his tip back onto the leaf before the next blow: it is on the leaf's foot but for the shake of his strain (ruling T75 a).
+    for (const b of HOUSE.thumps) expect(off(b - 1)).toBeLessThan(36)
     let least = 1
     for (let n = HOUSE.from; n < HOUSE.until; n++) {
       const a = rough3(n)
@@ -257,6 +257,75 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       if (n + 1 < HOUSE.until) expect(deg(a.seat.tip, rough3(n + 1).seat.tip)).toBeLessThan(blows.includes(n + 1) ? 125 : 75)
     }
     expect(least).toBeGreaterThan(0.5)
+  })
+
+  it('between the leaf\'s blows his point is up against the leaf and SHAKES (ruling T75 a): to the other side on every second frame, no two frames of a lift alike, harder on each lift', () => {
+    // His tip's angle about the lens's line, from the leaf's foot: + to one side, - to the other, degrees.
+    const side = (n: number): number => {
+      const f = rough3(n), eyeTo = unit(sub(f.lens.eye as V3, f.glass.at)), foot = unit(sub(leafFoot(f.glass), f.glass.at))
+      const flat = (v: V3): V3 => unit(sub(v, [eyeTo[0] * dot(v, eyeTo), eyeTo[1] * dot(v, eyeTo), eyeTo[2] * dot(v, eyeTo)]))
+      const a = flat(f.seat.tip), b = flat(foot)
+      const c: V3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+      return (Math.atan2(dot(c, eyeTo), dot(a, b)) * 180) / Math.PI
+    }
+    const blows = [HOUSE.land, ...HOUSE.thumps].filter((b) => b < HOUSE.until)
+    let widest = 0, lifts = 0
+    blows.forEach((b, i) => {
+      const next = blows[i + 1] ?? HOUSE.until
+      // The lift: from the fifth frame after a blow (its throw is held on its own frame and the three after) to the frame before the next.
+      const lift: number[] = []
+      for (let n = b + 5; n < next; n++) lift.push(n)
+      if (lift.length < 3) return
+      lifts++
+      // Up against the leaf: never thrown off it as a blow throws him; and never still: every frame of the lift turns him by 5 degrees or more from the last.
+      for (const n of lift) expect(Math.abs(side(n))).toBeLessThan(45)
+      for (const n of lift.slice(1)) expect(Math.abs(side(n) - side(n - 1))).toBeGreaterThan(5)
+      // No two frames of a lift alike.
+      for (const n of lift) for (const m of lift) if (m > n) expect(Math.abs(side(n) - side(m))).toBeGreaterThan(1.5)
+      // On the film's own frames (every other frame of the scene) he is on the other side in each picture, far out.
+      const shownFrames = lift.filter((n) => n % 2 === 0)
+      for (const n of shownFrames) expect(Math.abs(side(n))).toBeGreaterThan(8)
+      for (const n of shownFrames.slice(1)) expect(Math.sign(side(n))).toBe(-Math.sign(side(n - 2)))
+      // Harder on each lift.
+      const wide = Math.max(...shownFrames.map((n) => Math.abs(side(n))))
+      expect(wide).toBeGreaterThan(widest + 3)
+      widest = wide
+    })
+    expect(lifts).toBeGreaterThan(1)
+  })
+  it('the plate\'s blow and the leaf\'s landing apart (rulings T70, T75 b): struck on one frame, the leaf lands three after; each throws him on its frame and the three after; on the landing his glass gives a tenth of his ball, straight away from the leaf, and comes back', () => {
+    const g: Glass = { at: [-480, -3490, -240], v: [0, 0, 0] }
+    const foot: V3 = [-480, -3445, -192], into: V3 = [-50, 0, 0], lensEye: V3 = [-400, -3950, -90]
+    const struck = 473, land = 476, thumps = [484, 491, 498], until = 499, out = 498
+    const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
+    const seat = (n: number): Seat => pinned(n, g, lensEye, foot, thumps, { from: land, struck, until, into })
+    const off = (n: number): number => deg(seat(n).tip, sub(foot, g.at))
+    // The plate throws him on its own frame and the three after; the landing on its own and the three after; then he is back up on the leaf.
+    for (let n = struck; n <= land + 3; n++) expect(off(n)).toBeGreaterThan(20)
+    for (let n = land + 5; n < thumps[0]!; n++) expect(off(n)).toBeLessThan(36)
+    for (let n = struck; n < until; n++) { ok(seat(n), g); expect(seat(n)).toEqual(seat(n)) }
+    // His glass: nothing before the plate's blow; on the plate on its frame; sprung back off it on the next, never into it.
+    const j = (n: number): V3 => pinnedJolt(n, g, foot, thumps, { from: land, struck, until: out, into })
+    const way = unit([into[0], into[1], 0]), away = unit([g.at[0] - foot[0], g.at[1] - foot[1], 0])
+    expect(len(j(struck - 1))).toBe(0)
+    expect(len(j(struck))).toBe(0)
+    expect(dot(j(struck + 1), way)).toBeLessThan(-8)
+    // THE GIVE: on the landing's frame a tenth of his ball straight away from the leaf's foot, along the floor; still there, dying, on the three frames after; gone
+    // by seven frames after, before the first thump.
+    const give = (n: number): number => dot(j(n), away)
+    expect(give(land - 1)).toBeLessThan(1e-9)
+    expect(give(land)).toBeCloseTo(BALL / 10, 6)
+    expect(give(land + 1)).toBeLessThan(give(land))
+    expect(give(land + 3)).toBeGreaterThan(BALL / 25)
+    expect(give(land + 3)).toBeLessThan(give(land + 1))
+    expect(len(j(land + 7))).toBe(0)
+    for (let n = struck; n < until + 4; n++) {
+      expect(j(n)[2]).toBe(0)
+      expect(len(j(n))).toBeLessThan(BALL / 5)
+      expect(dot(j(n), way)).toBeLessThanOrEqual(1e-9)
+      expect(dot(j(n), away)).toBeGreaterThanOrEqual(-1e-9)
+      if (n >= out) expect(len(j(n))).toBe(0)
+    }
   })
 
   it('his glass jolts under each of the leaf\'s blows: on the blow\'s frame and the next, along the floor, harder each time, and is back on the take\'s place before the next', () => {
