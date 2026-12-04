@@ -1,0 +1,224 @@
+import { describe, expect, it } from 'vitest'
+import { beat } from '../src/cursor/fight/plain'
+import { SECOND, SECOND_AT, SECOND_PLACE, heroSecond, mirrored, secondFist, secondGlow } from '../src/cursor/fight/second'
+import { heroStruggle } from '../src/cursor/fight/struggle'
+import { POSES, bodyAt, palmsAt, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
+import { GRID } from '../src/scenes/fight/clock/table'
+
+const FRAMES = GRID.beatSeconds * GRID.fps
+const T = SECOND_AT
+const SPOT = SECOND_PLACE
+const he = heroSecond
+const frame = (b: number): number => Math.round(b * FRAMES)
+const on = (f: number): StandPose => he(f / FRAMES)
+const gone = (f: number): number => Math.hypot(on(f).x - on(f - 1).x, on(f).y - on(f - 1).y, on(f).ground - on(f - 1).ground)
+const page = (f: number): number => Math.hypot(on(f).x - on(f - 1).x, on(f).y - on(f - 1).y)
+const hand = (p: StandPose, i: 0 | 1): { x: number; y: number; z: number } => toPage(p, p.hands[i][0], p.hands[i][1], p.hands[i][2])
+const from = (q: { x: number; y: number }, c: { x: number; y: number }): number => Math.hypot(q.x - c.x, q.y - c.y)
+const span = (p: StandPose): number => Math.abs(p.hands[1][0] - p.hands[0][0])
+const FIRST = frame(T.begins), LAST = frame(T.joins)
+
+describe('his keys with limbs for bars 35 through 41 of the longer fight', () => {
+  it('keys never run backward, the named moments are in order and each falls on a beat or a half beat', () => {
+    for (let i = 1; i < SECOND.length; i++) expect(SECOND[i]!.b).toBeGreaterThanOrEqual(SECOND[i - 1]!.b)
+    const order = Object.values(T)
+    for (let i = 1; i < order.length; i++) expect(order[i]!).toBeGreaterThanOrEqual(order[i - 1]!)
+    for (const b of order) expect(Number.isInteger(b * 2)).toBe(true)
+    expect(SECOND[0]!.b).toBe(beat(35, 1))
+    expect(SECOND[SECOND.length - 1]!.b).toBe(beat(42, 1))
+  })
+
+  it('is a plain function of the beat, never scaled, never under the floor, and his stretch stays inside the poses he already has', () => {
+    for (let f = FIRST; f <= LAST; f++) {
+      const p = on(f)
+      expect(on(f)).toEqual(p)
+      expect(p.scale).toBeUndefined()
+      expect(p.ground).toBeGreaterThanOrEqual(0)
+      expect(p.stretch).toBeGreaterThanOrEqual(POSES.knees.stretch - 1e-9)
+      expect(p.stretch).toBeLessThanOrEqual(POSES.fireOver.stretch + 1e-9)
+      for (const v of [p.x, p.y, p.ground, p.lean, p.tip ?? 0]) expect(Number.isFinite(v)).toBe(true)
+    }
+  })
+
+  it('hands over to the keys of bar 42 with the very same pose', () => {
+    expect(he(beat(42, 1))).toEqual(heroStruggle(beat(42, 1)))
+  })
+
+  it('a pose turned to face the other way turns back into itself', () => {
+    for (const p of [POSES.ready, POSES.fire, POSES.charge0, POSES.knees]) {
+      const back = mirrored(mirrored(p))
+      expect(back.hip).toEqual(p.hip)
+      expect(back.hands).toEqual(p.hands)
+      expect(back.feet).toEqual(p.feet)
+      expect(back.lean).toBeCloseTo(p.lean, 12)
+      expect(back.bear ?? 0).toBeCloseTo(p.bear ?? 0, 12)
+    }
+    expect(mirrored(POSES.fire).hands[0][0]).toBeLessThan(0)
+  })
+
+  it('bar 35: one pace along the deck, then the open hand settles just over the cap and does not stir again', () => {
+    const start = on(FIRST)
+    expect(from(start, SPOT.pivot)).toBeLessThan(0.01)
+    expect(start.ground).toBe(SPOT.pivot.h)
+    for (let f = FIRST + 1; f <= frame(T.burst); f++) expect(gone(f)).toBeLessThan(3)
+    for (let f = frame(T.stops); f <= frame(T.burst); f++) {
+      const p = on(f), h = hand(p, 1)
+      expect(from(p, SPOT.bows)).toBeLessThan(0.01)
+      expect(from(h, SPOT.word)).toBeLessThan(6)
+      expect(h.z - SPOT.word.h).toBeGreaterThan(0)
+      expect(h.z - SPOT.word.h).toBeLessThan(6)
+      expect(p.grip[1]).toBe(0)
+      expect(tilt(p)).toBeCloseTo(Math.PI / 2, 9)
+    }
+  })
+
+  it('36.1: still on the burst frame, gone 20 px or more by the next, and his arms open over three frames, not one', () => {
+    const f = frame(T.burst)
+    expect(gone(f)).toBeLessThan(0.01)
+    expect(gone(f + 1)).toBeGreaterThanOrEqual(20)
+    expect(on(f + 1).ground).toBeGreaterThan(on(f).ground + 15)
+    expect(span(on(f + 1))).toBeGreaterThan(span(on(f)))
+    expect(span(on(f + 2))).toBeGreaterThan(span(on(f + 1)) + 5)
+    expect(span(on(f + 3))).toBeGreaterThan(span(on(f + 2)) + 5)
+    let top = 0
+    for (let n = f; n <= frame(T.gun); n++) top = Math.max(top, on(n).ground)
+    expect(top).toBeGreaterThan(SPOT.tops.thrown - 10)
+    expect(top).toBeLessThanOrEqual(SPOT.tops.thrown + 1)
+  })
+
+  it('36.2+ to 36.4: down at the far gun, flat while he lies, kneeling by 36.3, upright and standing by 36.4', () => {
+    const lies = on(frame(T.gun) + 2)
+    expect(from(lies, SPOT.gun0)).toBeLessThan(0.01)
+    expect(lies.ground).toBe(0)
+    expect(tilt(lies)).toBeCloseTo(0, 9)
+    const knee = on(frame(T.knee) + 1)
+    expect(knee.hip[1]).toBeCloseTo(POSES.knees.hip[1], 6)
+    expect(tilt(knee)).toBeCloseTo(Math.PI / 2, 6)
+    const up = on(frame(T.up))
+    expect(up.hip[1]).toBeGreaterThan(POSES.ready.hip[1] - 0.5)
+    expect(from(up, SPOT.gun0)).toBeLessThan(0.01)
+  })
+
+  it('36.4+ to 37.3: leaving the hole along one straight line and then level along the width, at one even pace, into the punch', () => {
+    const a = frame(T.leaps) + 2, z = frame(T.punch)
+    let turned = 0
+    for (let f = a; f <= z; f++) {
+      expect(page(f)).toBeGreaterThan(10)
+      expect(page(f)).toBeLessThan(13)
+      const p = on(f)
+      if (p.y < SPOT.strikes.y - 0.01) {
+        const t = (p.y - SPOT.gun0.y) / (SPOT.strikes.y - SPOT.gun0.y)
+        expect(Math.abs(p.x - (SPOT.gun0.x + (SPOT.crater.x - SPOT.gun0.x) * t))).toBeLessThan(0.5)
+      } else turned++
+    }
+    expect(turned).toBeGreaterThan(5)
+    const c = on(z), fist = hand(c, 0)
+    expect(from(fist, SPOT.helm)).toBeLessThan(1.5)
+    expect(Math.abs(fist.z - SPOT.helm.h)).toBeLessThan(1.5)
+    expect(hand(on(z - 3), 0).x).toBeLessThan(fist.x - 100)
+    expect(gone(z + 1)).toBeLessThan(0.5)
+    expect(secondFist(T.punch)).toBe(1)
+  })
+
+  it('37.4 to 38.2: after it off the floor, 200 px or more up when the beam is under him, higher still over the hull, standing past it by 38.2', () => {
+    for (let f = frame(T.punch) + 3; f < frame(T.lands); f++) expect(on(f).ground).toBeGreaterThan(0)
+    for (let f = frame(T.punch) + 4; f <= frame(T.lands); f++) expect(on(f).x).toBeGreaterThan(on(f - 1).x)
+    expect(on(frame(T.dives) + 10).ground).toBeGreaterThanOrEqual(200)
+    expect(on(frame(T.dives) + 18).ground).toBeGreaterThanOrEqual(270)
+    const down = on(frame(T.lands) + 1)
+    expect(from(down, SPOT.faces)).toBeLessThan(0.01)
+    expect(down.ground).toBe(0)
+  })
+
+  it('38.3+: one hop on the spot, 100 px or more at its peak, down again ahead of the rows', () => {
+    let top = 0
+    for (let f = frame(T.hops) - 6; f <= frame(T.rows); f++) {
+      const p = on(f)
+      expect(from(p, SPOT.faces)).toBeLessThan(0.01)
+      top = Math.max(top, p.ground)
+    }
+    expect(top).toBeGreaterThanOrEqual(100)
+    expect(on(frame(T.hops)).ground).toBeGreaterThan(60)
+    expect(on(frame(T.rows)).ground).toBe(0)
+    expect(gone(frame(T.rows) + 2)).toBeLessThan(0.01)
+    expect(gone(frame(T.rows) + 5)).toBeGreaterThan(2)
+  })
+
+  it('38.4 to 39.2+: he runs the right half to its end, never back, 7 to 11 px a frame, over the trench in the air, stopped at the end wall', () => {
+    const a = frame(T.rows) + 4, z = frame(T.bolt)
+    for (let f = a + 1; f <= z; f++) expect(on(f).x).toBeGreaterThanOrEqual(on(f - 1).x)
+    for (let f = a + 8; f <= z - 6; f++) {
+      expect(page(f)).toBeGreaterThan(7)
+      expect(page(f)).toBeLessThan(11)
+      expect(on(f).y).toBeGreaterThan(595)
+      expect(on(f).y).toBeLessThan(632)
+    }
+    let over = 0
+    for (let f = a; f <= z; f++) if (Math.abs(on(f).x - SPOT.trench.x) < 12) over = Math.max(over, on(f).ground)
+    expect(over).toBeGreaterThanOrEqual(40)
+    const end = on(z)
+    expect(from(end, SPOT.end)).toBeLessThan(0.01)
+    expect(end.ground).toBe(0)
+    expect(gone(z)).toBeLessThan(0.01)
+  })
+
+  it('39.2+ to 39.4: the shot in his back sends him 24 px or more in its first frame, 400 up at its peak, ending flat by the near gun', () => {
+    const f = frame(T.bolt)
+    expect(gone(f + 1)).toBeGreaterThanOrEqual(24)
+    expect(on(f + 1).y).toBeGreaterThan(on(f).y)
+    let top = 0
+    for (let n = f; n <= frame(T.hole); n++) top = Math.max(top, on(n).ground)
+    expect(top).toBeGreaterThanOrEqual(400)
+    const lies = on(frame(T.hole) + 2)
+    expect(from(lies, SPOT.gun3)).toBeLessThan(0.01)
+    expect(lies.ground).toBe(0)
+    expect(tilt(lies)).toBeCloseTo(0, 9)
+    expect(tilt(on(frame(T.kneels) + 1))).toBeCloseTo(Math.PI / 2, 6)
+  })
+
+  it('40.2+ to 40.4: one straight even flight, palms at his hip, and both palms on the mark on the blast frame, facing left, then four still frames', () => {
+    const a = frame(T.flies) + 2, z = frame(T.blast)
+    for (let f = a; f <= z; f++) {
+      expect(page(f)).toBeGreaterThan(12)
+      expect(page(f)).toBeLessThan(15)
+      const p = on(f)
+      const t = (p.x - SPOT.gun3.x) / (SPOT.fires.x - SPOT.gun3.x)
+      expect(Math.abs(p.y - (SPOT.gun3.y + (SPOT.fires.y - SPOT.gun3.y) * t))).toBeLessThan(0.5)
+    }
+    const palms = palmsAt(on(z))!
+    expect(from(palms, SPOT.side)).toBeLessThan(1.5)
+    expect(Math.abs(palms.z - SPOT.side.h)).toBeLessThan(1.5)
+    expect(palms.face.x).toBeLessThan(-0.99)
+    for (let n = 1; n <= 4; n++) expect(gone(z + n)).toBeLessThan(0.5)
+    expect(palmsAt(on(z - 6))!.x).toBeGreaterThan(on(z - 6).x - 30)
+    expect(secondGlow(T.flies)).toBe(0)
+    expect(secondGlow(T.blast)).toBe(1)
+    expect(secondGlow(T.falls)).toBe(0)
+  })
+
+  it('bar 41: he holds to the lip through the wait, fists up from 41.3, slow where his leap peaks when he is caught, 25 px or more away on the next frame', () => {
+    const z = frame(T.swipe)
+    for (let f = frame(T.spent) + 8; f <= z - 8; f++) {
+      expect(from(on(f), SPOT.lip)).toBeLessThan(0.01)
+      expect(on(f).ground).toBe(0)
+    }
+    expect(on(frame(T.fists) + 1).grip).toEqual([1, 1])
+    expect(secondFist(T.fists)).toBe(1)
+    const c = on(z), m = bodyAt(c)
+    expect(from(c, SPOT.swipe)).toBeLessThan(0.5)
+    expect(m.z).toBeGreaterThanOrEqual(150)
+    expect(m.z).toBeLessThanOrEqual(173)
+    expect(gone(z)).toBeLessThan(3)
+    expect(gone(z + 1)).toBeGreaterThanOrEqual(25)
+    const line = { x: SPOT.touch.x - SPOT.swipe.x, y: SPOT.touch.y - SPOT.swipe.y }
+    const all = Math.hypot(line.x, line.y)
+    const along = (f: number): number => ((on(f).x - on(f - 1).x) * line.x + (on(f).y - on(f - 1).y) * line.y) / all
+    expect(along(z + 1)).toBeGreaterThanOrEqual(3 * Math.abs(along(z)))
+    expect(along(z + 1) / page(z + 1)).toBeGreaterThan(0.999)
+    for (let f = z + 2; f < LAST; f++) {
+      expect(page(f)).toBeGreaterThan(28)
+      expect(page(f)).toBeLessThan(32)
+      expect(on(f).ground).toBeLessThanOrEqual(on(f - 1).ground)
+    }
+  })
+})
