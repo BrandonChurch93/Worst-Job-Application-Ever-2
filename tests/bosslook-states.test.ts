@@ -281,11 +281,11 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
   })
   it('the tell lifts one leg\'s greave and knee lamps and the eye through the wait and gives them back on the frame of contact, and no other lamp or body is touched', () => {
     const from = at('31.1'), contact = at('31.3')
-    for (const n of [from - 40, from - 1, contact, contact + 1, contact + 40]) expect(told(CALM, 0, n, from, contact)).toBe(CALM)
+    for (const n of [from - 40, from - 1, contact, contact + 1, contact + 40]) expect(told(CALM, [0], n, from, contact)).toBe(CALM)
     if (!TELL.on) {
-      for (let n = from; n < contact; n++) expect(told(CALM, 0, n, from, contact)).toBe(CALM)
+      for (let n = from; n < contact; n++) expect(told(CALM, [0], n, from, contact)).toBe(CALM)
       const m = make()
-      const a = entrance(at('8.3')), b = { ...a.states, tell: [0, 3] as const }
+      const a = entrance(at('8.3')), b = { ...a.states, tell: { legs: [0], level: 3 } }
       stand(m, a.stand, a.states)
       const plain = sums(m.group)
       stand(m, a.stand, b)
@@ -293,13 +293,14 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
       m.look.dispose()
       return
     }
-    expect(told(CALM, 0, from, from, contact).tell).toEqual([0, 1])
-    expect(told(CALM, 0, from, from, contact).eye).toBe(CALM.eye)
-    expect(told(CALM, 2, contact - 1, from, contact).tell).toEqual([2, TELL.lamps])
-    expect(told(CALM, 2, contact - 1, from, contact).eye).toBeCloseTo(CALM.eye * TELL.eye, 9)
+    expect(told(CALM, [0], from, from, contact).tell).toEqual({ legs: [0], level: 1 })
+    expect(told(CALM, [0], from, from, contact).eye).toBe(CALM.eye)
+    expect(told(CALM, [2], contact - 1, from, contact).tell).toEqual({ legs: [2], level: TELL.lamps })
+    expect(told(CALM, [2], contact - 1, from, contact).eye).toBeCloseTo(CALM.eye * TELL.eye, 9)
+    expect(told({ glass: 1 }, [0, 1], contact - 1, from, contact)).toEqual({ glass: 1, eye: CALM.eye * TELL.eye, tell: { legs: [0, 1], level: TELL.lamps } })
     for (let n = from; n + 1 < contact; n++) {
-      const now = told(CALM, 1, n, from, contact), next = told(CALM, 1, n + 1, from, contact)
-      expect(next.tell![1]).toBeGreaterThanOrEqual(now.tell![1])
+      const now = told(CALM, [1], n, from, contact), next = told(CALM, [1], n + 1, from, contact)
+      expect(next.tell!.level).toBeGreaterThanOrEqual(now.tell!.level)
       expect(next.eye).toBeGreaterThanOrEqual(now.eye)
       expect({ ...now, eye: CALM.eye, tell: undefined }).toEqual({ ...CALM, tell: undefined })
     }
@@ -320,12 +321,14 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     const plain = sums(m.group)
     const rest = lit.map(red)
     for (const leg of [0, 1, 2, 3]) {
-      stand(m, a.stand, { ...a.states, tell: [leg, 2] })
+      stand(m, a.stand, { ...a.states, tell: { legs: [leg], level: 2 } })
       lit.forEach((l, i) => expect(red(l) / rest[i]!).toBeCloseTo(l.leg === leg ? 2 : 1, 6))
       const programs = new Set(lit.map((l) => String((l.mesh.material as THREE.MeshBasicMaterial).customProgramCacheKey())))
       expect(programs.size).toBeLessThanOrEqual(2)
     }
-    stand(m, a.stand, { ...a.states, tell: [1, 1] })
+    stand(m, a.stand, { ...a.states, tell: { legs: [0, 1], level: 2 } })
+    lit.forEach((l, i) => expect(red(l) / rest[i]!).toBeCloseTo(l.leg < 2 ? 2 : 1, 6))
+    stand(m, a.stand, { ...a.states, tell: { legs: [1], level: 1 } })
     expect(sums(m.group)).toBe(plain)
     stand(m, a.stand, a.states)
     expect(sums(m.group)).toBe(plain)

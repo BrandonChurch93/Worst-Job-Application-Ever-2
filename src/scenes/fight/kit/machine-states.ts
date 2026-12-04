@@ -27,7 +27,7 @@ export interface MachineStates {
   floor?: number
   seam?: number
   struck?: number
-  tell?: readonly [leg: number, level: number]
+  tell?: { legs: readonly number[]; level: number }
 }
 
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
@@ -68,10 +68,10 @@ export const foldOf = (burst: number): number => {
   return FOLD.up * k * k * (3 - 2 * k)
 }
 export const TELL = { on: false as boolean, lamps: 2.6, eye: 1.8 } as const
-export const told = (s: MachineStates, leg: number, n: number, from: number, contact: number): MachineStates => {
+export const told = <S extends Partial<MachineStates>>(s: S, legs: readonly number[], n: number, from: number, contact: number): S => {
   if (!TELL.on || n < from || n >= contact) return s
   const k = Math.min(1, (n - from) / Math.max(1, contact - 1 - from)), e = k * k * (3 - 2 * k)
-  return { ...s, eye: s.eye * (1 + (TELL.eye - 1) * e), tell: [leg, 1 + (TELL.lamps - 1) * e] }
+  return { ...s, eye: (s.eye ?? CALM.eye) * (1 + (TELL.eye - 1) * e), tell: { legs, level: 1 + (TELL.lamps - 1) * e } }
 }
 export const LIFT = { reach: 0.8 } as const
 export const EYE_OUT = { on: true as boolean, line: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
@@ -259,10 +259,10 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       coreMat.color.setRGB(C.dim[0] * base + (C.white[0] - C.dim[0]) * c, C.dim[1] * base + (C.white[1] - C.dim[1]) * c, C.dim[2] * base + (C.white[2] - C.dim[2]) * c)
     }
     if (legGreave && legKnee) {
-      const leg = s.tell ? s.tell[0] : -1, level = s.tell ? Math.max(0, s.tell[1]) : 1
+      const legs = s.tell ? s.tell.legs : [], level = s.tell ? Math.max(0, s.tell.level) : 1
       legGreave.color.copy(greaves.color).multiplyScalar(level)
       legKnee.color.copy(knees.color).multiplyScalar(level)
-      for (const l of legLamps) l.mesh.material = l.leg === leg ? (l.knee ? legKnee : legGreave) : l.knee ? knees : greaves
+      for (const l of legLamps) l.mesh.material = legs.includes(l.leg) ? (l.knee ? legKnee : legGreave) : l.knee ? knees : greaves
     }
     if (s.chips !== true) chips.visible = false
     const up = foldOf(s.burst)
