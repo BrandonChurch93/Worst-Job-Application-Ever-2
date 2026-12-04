@@ -9,7 +9,7 @@
 // point from its own measures). Where the plan's row gives a measured place it stands in until then; where it gives none, NOTHING is drawn
 // for that contact: no place is guessed here.
 import type { Shape } from '../../../stage/types'
-import { lightsOf, seenBy, shapeOf, shotsOf, type Strike } from './beams'
+import { SEEN_SMALL, STRIKE, lightsOf, seenBy, shapeOf, shotsOf, type Strike } from './beams'
 
 export interface Place { x: number; y: number; z: number }
 export interface Clock { at: (place: string) => number; fps: number }
@@ -18,7 +18,7 @@ export interface Touch extends Place { from?: { x: number; y: number } }
 /**
  * What the owners' cells say of this frame (the thin cell hands it over). `at`: the place of each contact by its name in the music.
  * `palms`: the place between his hands (the light that grows there before the blast of 33.4). `plate`: the place on the machine the blast
- * goes into. `he`: his middle (the blast's sparks fly back to him). `shoes`: his shoes on the floor (the sparks of 34.2+). `pose`: the
+ * goes into. `he`: his middle (not read: nothing of this light flies back to him; a cell may still hand it in). `shoes`: his shoes on the floor (the sparks of 34.2+). `pose`: the
  * camera of the frame (the flashes and the sparks keep their size in the picture).
  */
 export interface Who {
@@ -39,7 +39,8 @@ export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', s
 // theirs live 12 frames and a gap shows before the next touch. `way`: the way the blow travels on the page where its owner hands in no
 // `from` (only the way counts: the sparks leave to its two sides); PICKED from the rows: the uppercut comes from below, which on the page
 // is from down it; his fists and his kick come from his side, the left; the rocket comes from the machine's side; the foot comes from
-// straight above, which on the page is from up it. `stand`: the row's own measured place, or none.
+// straight above, which on the page is from up it. `stand`: the row's own measured place, or none. Every one of them is a limb, a body
+// or a rocket striking, so its white is small on the frame of contact and whole on the next (the kit's SEEN_SMALL): the limb is seen.
 //   29.1  the flying uppercut under the leaned chin: the chin as the machine's owner measured it (STATED to me).
 //   29.3+, 29.4, 29.4+  the three fists on the leaned helm beside the eye: no place in the row.
 //   30.2+ the kick in the eye: no place in the row.
@@ -63,11 +64,12 @@ const OFF = 100
 // THE BLAST OF 33.4 (ONE, from both palms, across the floor into the thigh plate of the leg the machine stands on). The light between
 // his hands grows from `from` until the ball leaves, `r` px in radius and `k` strong, first to last (smaller than the gathering of bar
 // 45: a hand blast, not the finish), and is gone within `gone` frames of that. The ball (his hand shot, as the kit has it) leaves his
-// palms `fly` frames before `on` and is seen on each of those frames on its way, straight from the palms to the plate; ON `on` it lands
-// and the plate takes his hand blast's own landing (the kit's burst and sparks). `fly` nought: point blank, no ball. `lamp`: the landing's white lights what
+// palms `fly` frames before `on` and is seen on each of those frames on its way, straight from the palms to the plate; ON `on` it lands:
+// the kit's white of a blow stands at the plate for `white` frames, and nothing more of this light is laid on the plate (the plate's
+// bursting, its sparks and its glint are the machine's own fire, on the frame after). `fly` nought: point blank, no ball. `lamp`: that white lights what
 // stands near, as it always has (it lands on the machine); false puts that lamp out, should his face brighten beside it. All PICKED; to be
 // set on a strip in motion.
-export const BLAST = { from: '33.3', on: '33.4', fly: 5, r: [8, 40], k: [0.35, 1], gone: 3, lamp: true }
+export const BLAST = { from: '33.3', on: '33.4', fly: 5, white: 1, r: [8, 40], k: [0.35, 1], gone: 3, lamp: true }
 // THE SPARKS UNDER HIS SHOES (34.2+): they stream as the shoes bite, and die: the sparks of his beam's strike, `z` px over the floor, thrown
 // from his shoes toward what shoves him (the blow's `from`; left out, the machine's side, the right), alive `frames` frames and thinning
 // over the last `out` of them (PICKED).
@@ -92,7 +94,7 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
     const given = who.at?.[row.on], at = given ?? row.stand
     if (!at) continue
     const from = given?.from ?? { x: at.x - row.way[0] * OFF, y: at.y - row.way[1] * OFF }
-    strikes.push({ frame: f(row.on), x: at.x, y: at.y, z: at.z, from, him: row.him, frames: row.frames })
+    strikes.push({ frame: f(row.on), x: at.x, y: at.y, z: at.z, from, him: row.him, frames: row.frames, flash: SEEN_SMALL })
   }
   const out: Shape[] = lightsOf(n, fps, strikes, seen)
 
@@ -103,13 +105,17 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
     const left = n < fires ? 1 : 1 - (n - fires + 1) / (BLAST.gone + 1)
     out.push({ ...shapeOf({ ...none, spark: { ...who.palms, r: mix(BLAST.r[0], BLAST.r[1], grown) * left, k: mix(BLAST.k[0], BLAST.k[1], grown) * left } }), id: EVEN_ID.palms })
   }
-  // THE BLAST: the ball on its way from his palms to the plate, then his hand blast's own landing, at the plate.
+  // THE BLAST: the ball on its way from his palms to the plate; where it lands, the white of a blow on the frame of contact, no more.
   if (who.plate && n >= fires) {
     const u = lands > fires ? (n - fires) / (lands - fires) : 1, p = who.palms, q = who.plate
-    const flying = p && u < 1 ? [{ x: mix(p.x, q.x, u), y: mix(p.y, q.y, u), z: mix(p.z, q.z, u), u, lands }] : []
-    const landed = shotsOf(n, fps, flying, [{ frame: lands, x: q.x, y: q.y, z: q.z }], null, who.he ?? null)
-    // The kit's list is one longer, with a 1 there, where the white has no lamp.
-    if (landed) out.push({ ...landed, id: EVEN_ID.blast, v: lamp ? landed.v : [...(landed.v ?? []), 1] })
+    if (u < 1) {
+      const flying = p ? shotsOf(n, fps, [{ x: mix(p.x, q.x, u), y: mix(p.y, q.y, u), z: mix(p.z, q.z, u), u, lands }], [], null, null) : null
+      if (flying) out.push({ ...flying, id: EVEN_ID.blast })
+    } else if (Math.floor(n - lands + 1e-6) < BLAST.white) {
+      const F = STRIKE.flash
+      // The kit's list is one longer, with a 1 there, where the white has no lamp.
+      out.push({ ...shapeOf({ ...none, white: { ...q, r: clamp(F.seen[0] / seen(q), F.least, F.most), alpha: F.alpha[0] }, ...(lamp ? {} : { whiteLamp: false }) }), id: EVEN_ID.blast })
+    }
   }
   // THE SPARKS UNDER HIS SHOES: only where they are on the floor.
   const bites = n - f(SHOES.on)
