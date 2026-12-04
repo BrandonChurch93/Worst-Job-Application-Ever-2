@@ -46,14 +46,15 @@ const apart = (a: Place, b: Place): number => Math.hypot(b.x - a.x, b.y - a.y, b
 
 // THE STAND-INS (every figure MEASURED on acting's keys or the plan's row; SINK is PICKED): where each is ON a place of the music, straight
 // between. He fires from his stance, is held a step back from 46.3, is slammed back by the ball on 46.4 and rests by 46.4+, is shoved back
-// in bar 47 (the lurches' own places are acting's and come through `who`; here it is one straight way) until a heel jams on 47.3+, leaps
+// in bar 47 in two lurches, on 47.1 to a hold and on 47.3+ into the pit behind him, where a heel jams (each lurch is three frames in
+// acting's keys and comes through `who`; here each is straight to the next half beat), leaps
 // from there on 49.1 up and forward at the machine, is highest on the hit of 49.2, settles back and down, and hangs from 49.4 where the
 // carried bars begin with him. The machine stands on the middle slab, goes down through it on 48.4+ and is driven up the room from 49.2+
 // to the upper right crater on 49.3. His hands lie `palm` before and over his feet, his heels `heel` behind them (MEASURED on acting's
 // keys), the bores `bore` before and over the machine's middle (PICKED).
 type Key = readonly [string, number, number, number]
 const SINK = 60
-const HE: readonly Key[] = [['46.1', 363, 517, 0], ['46.3', 341, 520, 0], ['46.4', 341, 520, 0], ['46.4+', 304.5, 530.4, 0], ['47.1', 304.5, 530.4, 0], ['47.3+', 252, 545.4, 0], ['49.1', 252, 545.4, 0], ['49.1+', 360, 570, 200], ['49.2', 500, 640, 380], ['49.2+', 495, 644, 300], ['49.3', 485, 648, 230], ['49.4', 478, 650, 176], ['50.1', 478, 650, 176]]
+const HE: readonly Key[] = [['46.1', 368, 517, 0], ['46.3', 346, 520, 0], ['46.4', 346, 520, 0], ['46.4+', 305, 527, 0], ['47.1', 305, 527, 0], ['47.1+', 282, 541, 0], ['47.3+', 282, 541, 0], ['47.4', 252, 560, 0], ['49.1', 252, 560, 0], ['49.1+', 360, 570, 200], ['49.2', 500, 640, 380], ['49.2+', 495, 644, 300], ['49.3', 485, 648, 230], ['49.4', 478, 650, 176], ['50.1', 478, 650, 176]]
 const IT: readonly Key[] = [['46.1', 829, 544, 0], ['48.4+', 829, 544, 0], ['49.1', 829, 544, -SINK], ['49.2+', 829, 544, -SINK], ['49.3', 1316, 369, 0], ['50.1', 1316, 369, 0]]
 const OFF = { palm: { out: 70, up: 110 }, heel: 39, bore: { out: 90, up: 110 } } as const
 function along(keys: readonly Key[], n: number, at: (place: string) => number): Place {
