@@ -63,7 +63,7 @@ export const CARDS = [50, 52] as const
 export const FOLD = { on: false as boolean, blade: 0, up: 18, from: '53.3', over: 6, until: '54.1' } as const
 export const foldOf = (burst: number): number => {
   if (!FOLD.on || past(burst, FOLD.until) >= 0) return 0
-  const k = part(past(burst, FOLD.from), 0, FOLD.over)
+  const k = part(past(burst, FOLD.from) + FOLD.over, 0, FOLD.over)
   return FOLD.up * k * k * (3 - 2 * k)
 }
 export const LIFT = { reach: 0.8 } as const

@@ -243,18 +243,20 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
       })
     }
   })
-  it('one crown blade folds up in the death row only: eased in over six frames from 53.3, held, let go on 54.1, and no other body turns, moves or grows', () => {
+  it('one crown blade folds up for the death row only: eased in over the six frames before 53.3, full on it, held, let go on 54.1, and no other body turns, moves or grows', () => {
     const since = (n: number): number => (n - at(DEATH.from)) / GRID.fps
     const a = at(FOLD.from), b = at(FOLD.until)
     expect([a + 7004, b + 7004, FOLD.over, FOLD.up, FOLD.blade]).toEqual([12548, 12605, 6, 18, 0])
-    for (const n of [at('5.1'), at('35.1'), a - 1, a, b, b + 1, at('55.4'), at('55.4') + 400]) expect(foldOf(since(n))).toBe(0)
+    expect(a - FOLD.over + 7004).toBe(12542)
+    for (const n of [at('5.1'), at('35.1'), a - FOLD.over - 1, a - FOLD.over, b, b + 1, at('55.4'), at('55.4') + 400]) expect(foldOf(since(n))).toBe(0)
     expect(foldOf(-1)).toBe(0)
-    for (let n = a; n < b; n++) {
+    for (let n = a - FOLD.over; n < b; n++) {
       const now = foldOf(since(n)), next = foldOf(since(n + 1))
       if (!FOLD.on) { expect(now).toBe(0); continue }
       if (n + 1 < b) expect(next).toBeGreaterThanOrEqual(now)
-      if (n >= a + FOLD.over) expect(now).toBeCloseTo(FOLD.up, 9)
-      if (n + 1 <= a + FOLD.over) expect(next - now).toBeLessThanOrEqual(FOLD.up * 1.5 / FOLD.over + 1e-9)
+      if (n >= a) expect(now).toBeCloseTo(FOLD.up, 9)
+      if (n > a - FOLD.over && n < a) expect(now > 0 && now < FOLD.up).toBe(true)
+      if (n + 1 <= a) expect(next - now).toBeLessThanOrEqual(FOLD.up * 1.5 / FOLD.over + 1e-9)
     }
     const m = make()
     const c = ARMOUR.helm.crown[FOLD.blade]!
@@ -265,7 +267,7 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     const kept = groups.map((g) => ({ q: g.quaternion.clone(), p: g.position.clone(), s: g.scale.clone() }))
     const tipUp = (g: THREE.Object3D): number => new THREE.Vector3(0, 1, 0).applyQuaternion(g.quaternion).z
     const rest = tipUp(blade[0]!)
-    for (const n of [a - 30, a, a + 3, a + FOLD.over, a + 20, b - 1, b, b + 30]) {
+    for (const n of [a - 30, a - FOLD.over, a - 3, a, a + 20, b - 1, b, b + 30]) {
       groups.forEach((g, i) => { g.quaternion.copy(kept[i]!.q); g.position.copy(kept[i]!.p); g.scale.copy(kept[i]!.s) })
       m.states.set({ ...CALM, burst: since(n), sag: 0 })
       const deg = foldOf(since(n))
