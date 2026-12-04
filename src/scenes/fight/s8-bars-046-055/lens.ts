@@ -13,9 +13,8 @@ const ROWS: readonly LensRow[] = [
   { id: 'FI-06', out: ['pillar.3'], from: '51.1', until: '52.1', he: [[550, 650, 0], [515, 650, 150], [515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [562, 660], az: -105, el: 18, lift: 120, tall: 245, fov: 36, open: 0 } },
   { id: 'FI-07', from: '52.1', until: '53.1', he: [[515, 650, 150], [515, 650, 150]], side: -0.15, a: { on: 'arrow', az: -128, el: 10, lift: 0, tall: 260, fov: 50, open: 0 } },
   { id: 'FI-08', from: '53.1', until: '54.1', hold: '52.1', he: [[515, 650, 150], [515, 650, 150]], side: -0.15, a: { on: 'arrow', az: -128, el: 10, lift: 0, tall: 260, fov: 50, open: 0 } },
-  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.1', until: '54.3', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1780, 485], az: -125, el: 28, lift: 100, tall: 520, fov: 45, open: 0, over: [0.1, 0.9], ease: [0, 1] }, b: { on: 'arena', at: [1700, 500], az: -125, el: 30, lift: 100, tall: 760, fov: 45, open: 0 } },
-  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.3', until: '55.3', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1090, 621], free: true, az: 11, el: 8, lift: 45, tall: 240, fov: 50, open: 0 } },
-  { id: 'FI-10', from: '55.3', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
+  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.1', until: '55.1', he: [[1000, 620, 200], [1000, 620, 200]], a: { on: 'arena', at: [1780, 485], az: -125, el: 28, lift: 100, tall: 520, fov: 45, open: 0, over: [0.05, 0.45], ease: [0, 1] }, b: { on: 'arena', at: [1100, 560], az: -125, el: 35, tall: 1050, fov: 45, open: 0 } },
+  { id: 'FI-10', from: '55.1', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
 ]
 
 export const rows = ROWS
