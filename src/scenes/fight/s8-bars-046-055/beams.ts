@@ -9,25 +9,38 @@ import * as machineCell from './machine'
 
 // WHERE THE TWO OF THEM ARE. The owners' cells say it (hero.ts and machine.ts, `spot`); where a cell says nothing yet, these places stand in (PICKED).
 // He: on his feet at about page 620,640 on 46.1 (the director's pick), pushed back to his stand at 550,650 over bar 47 (the ledger), in the air from 51.1.
-// The machine: right of the middle on the furrow's line (MEASURED by the wreck helper: page 960,647 to 1952,451), four steps toward him in bar 50,
-// carried up the line to the right end over bars 52 and 53.
+// The machine: by the boss helper's table of record (machine-places-v3, STATED): planted at 1070,625 to 50.1, four steps down the line into the beam
+// in bar 50, carried back up the line over bar 52, at the right end when the hull bursts on 54.1.
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
-const LINE = (x: number): number => 647 - (196 / 992) * (x - 960)
-const STEP = 60
 function heroStandIn(n: number): Spot {
   const back = ramp(n, '47.1', '48.1')
   const up = ramp(n, '51.1', '51.3')
   return { x: mix(620, 550, back), y: mix(640, 650, back), z: 120 * up }
 }
+// A row: the machine is on its way to x, y from `on` and there at `by`.
+const MACHINE: readonly { on: string; by: string; x: number; y: number }[] = [
+  { on: '50.1', by: '50.1e', x: 1020, y: 635 },
+  { on: '50.3', by: '50.3e', x: 970, y: 645 },
+  { on: '50.4', by: '50.4e', x: 920, y: 655 },
+  { on: '50.4+', by: '50.4a', x: 870, y: 665 },
+  { on: '52.1', by: '52.4', x: 1700, y: 501 },
+  { on: '52.4', by: '53.1', x: 1740, y: 493 },
+  { on: '53.1', by: '53.2', x: 1770, y: 487 },
+  { on: '53.2', by: '53.3', x: 1790, y: 483 },
+  { on: '53.3', by: '54.1', x: 1800, y: 481 }
+]
 function machineStandIn(n: number): Spot {
-  const steps = ramp(n, '50.1', '50.1+') + ramp(n, '50.3', '50.3+') + ramp(n, '50.4', '50.4e') + ramp(n, '50.4+', '50.4a')
-  const away = ramp(n, '52.1', '54.1')
-  const x = mix(1300 - STEP * steps, 1900, away)
-  return { x, y: LINE(x), z: 0 }
+  let x = 1070, y = 625
+  for (const row of MACHINE) {
+    const k = ramp(n, row.on, row.by)
+    x = mix(x, row.x, k)
+    y = mix(y, row.y, k)
+  }
+  return { x, y, z: 0 }
 }
 // His palms and the machine's bores, from where each of them is: a stand-in until the owners give the places (asked of both by mail, December 4).
 const PALM = { out: 70, up: 110 }
-const BORE = { out: 110, up: 110 }
+const BORE = { out: 90, up: 110 }
 
 // THE BALL'S PLACE between his palms (0) and the bores (1), by the choreography's hits. A row is a place the ball is AT from `on`; it comes there in
 // JOLT frames (PICKED); a row with `over` travels there from `on` to `over` instead.
@@ -88,14 +101,14 @@ export const draw: Draw = (at: At, out): void => {
   const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, power, open: 1 }
   const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: 1 } : null
   // The ball: there from 46.1; it grows a little as it swallows the machine's beam.
-  const ball: Ball | null = struggle ? { ...mid, r: 86 + 30 * ramp(n, '51.2', '51.3'), alpha: 1 } : null
+  const ball: Ball | null = struggle ? { ...mid, r: 70 + 26 * ramp(n, '51.2', '51.3'), alpha: 1 } : null
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.
   const d = ramp(n, '46.1', '46.3')
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: 0.4 * (1 - d) } : null
   // The white on 51.3: from the core outward, up to his hands and not over him (he is the dark shape at the left of it); it thins over 51.4.
   const w = ramp(n, '51.3', '51.3+')
   const gone = ramp(n, '51.4', '52.1')
-  const white: Ball | null = n >= frameOf('51.3') && gone < 1 ? { x: bores.x, y: bores.y, z: bores.z, r: 40 + (far - PALM.out - BORE.out - 60) * w, alpha: 1 - gone } : null
+  const white: Ball | null = n >= frameOf('51.3') && gone < 1 ? { x: bores.x, y: bores.y, z: bores.z, r: 40 + Math.max(0, far - PALM.out - BORE.out - 50) * w, alpha: 1 - gone } : null
 
   out.push(shapeOf({ his, its, ball, dome, white, spark: null }))
 }

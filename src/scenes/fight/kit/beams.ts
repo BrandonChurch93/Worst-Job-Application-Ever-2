@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { LAND, makeTube, TONGUE, TUBE, type Tube } from '../../../boss/finish/tube'
+import { makeOrb, type Orb } from '../../../cursor/stand/orb'
 import type { PartMaker, RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 
@@ -9,8 +10,7 @@ import type { Shape } from '../../../stage/types'
 //   the ball            a plain white ball (STAND-IN; a ball reads as a disc from every lens)
 //   the dome            a plain pale ball that grows and thins (STAND-IN)
 //   the white           a plain white ball that grows from the core (STAND-IN)
-//   the light between his hands   a plain small ball in his beam's blue-white (STAND-IN). The old orb of his hands (src/cursor/stand/orb.ts) is the
-//                                 nearer thing, but an old test (tests/b-finish.test.ts, the legs rule) lets no file outside the finish take that folder in.
+//   the light between his hands   the old orb of his hands (src/cursor/stand/orb.ts), called and not changed
 // A cell gives the whole state of a frame as plain numbers (BeamsState); the maker keeps no memory from frame to frame: it sets every value on every pose.
 // Places are page px on the 1920 by 1080 page (x right, y down) and px over the floor, as the contract's Spot.
 
@@ -57,10 +57,10 @@ function ageOf(far: number): number {
   return LAND + (far - TUBE.reach) / TUBE.speed
 }
 
-interface Made { his: Tube; its: Tube; ball: THREE.Mesh; dome: THREE.Mesh; white: THREE.Mesh; spark: THREE.Mesh; round: THREE.SphereGeometry }
+interface Made { his: Tube; its: Tube; ball: THREE.Mesh; dome: THREE.Mesh; white: THREE.Mesh; orb: Orb; round: THREE.SphereGeometry }
 
-const plain = (order: number, depth: boolean, tint: readonly [number, number, number] = WHITE): THREE.Mesh => {
-  const m = new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6 * tint[0], 1.6 * tint[1], 1.6 * tint[2]), transparent: true, opacity: 1, depthWrite: false, depthTest: depth, side: THREE.DoubleSide, toneMapped: false, fog: false }))
+const plain = (order: number, depth: boolean): THREE.Mesh => {
+  const m = new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.6), transparent: true, opacity: 1, depthWrite: false, depthTest: depth, side: THREE.DoubleSide, toneMapped: false, fog: false }))
   m.frustumCulled = false
   m.castShadow = false
   m.receiveShadow = false
@@ -94,8 +94,8 @@ export const parts: Record<string, PartMaker> = {
     make(): THREE.Object3D {
       const object = new THREE.Group()
       const round = new THREE.SphereGeometry(1, 40, 24)
-      const made: Made = { his: makeTube(), its: makeTube(), ball: plain(TONGUE.over + 6, true), dome: plain(TONGUE.over + 5, true), white: plain(TONGUE.over + 8, false), spark: plain(TONGUE.over + 7, true, COLD), round }
-      for (const m of [made.dome, made.ball, made.spark, made.white]) { m.geometry = round; object.add(m) }
+      const made: Made = { his: makeTube(), its: makeTube(), ball: plain(TONGUE.over + 6, true), dome: plain(TONGUE.over + 5, true), white: plain(TONGUE.over + 8, false), orb: makeOrb(), round }
+      for (const m of [made.dome, made.ball, made.white]) { m.geometry = round; object.add(m) }
       ;[made.its, made.his].forEach((tube, t) => tube.meshes.forEach((m, i) => {
         m.frustumCulled = false
         m.castShadow = false
@@ -105,6 +105,7 @@ export const parts: Record<string, PartMaker> = {
         m.visible = false
         object.add(m)
       }))
+      object.add(made.orb.object)
       object.userData.made = made
       return object
     },
@@ -118,7 +119,7 @@ export const parts: Record<string, PartMaker> = {
       poseBall(made.ball, v, MID)
       poseBall(made.dome, v, DOME)
       poseBall(made.white, v, WHITE_AT)
-      poseBall(made.spark, v, SPARK)
+      made.orb.apply(v[SPARK] ? { at: [v[SPARK + 1]! - 960, 540 - v[SPARK + 2]!, v[SPARK + 3]!], r: v[SPARK + 4]!, k: v[SPARK + 5]!, charge: v[SPARK + 5]! } : undefined, ctx.time)
       // The light of the layer: the beams and the ball are the light of the finish. Four lamps at most.
       if (v[MID] && v[MID + 5]! > 0.004) ctx.light({ x: v[MID + 1]!, y: v[MID + 2]!, z: v[MID + 3]! + 6, colour: WHITE, power: 2.2 * Math.min(1, v[MID + 5]!), reach: 900 })
       if (v[HIS]) ctx.light({ x: v[HIS + 1]! + (v[HIS + 4]! - v[HIS + 1]!) * 0.12, y: v[HIS + 2]! + (v[HIS + 5]! - v[HIS + 2]!) * 0.12, z: v[HIS + 3]! + 6, colour: COLD, power: 1.1 * v[HIS + 6]!, reach: 620 })
@@ -131,8 +132,9 @@ export const parts: Record<string, PartMaker> = {
       if (!made) return
       made.his.dispose()
       made.its.dispose()
+      made.orb.dispose()
       made.round.dispose()
-      for (const m of [made.ball, made.dome, made.white, made.spark]) (m.material as THREE.Material).dispose()
+      for (const m of [made.ball, made.dome, made.white]) (m.material as THREE.Material).dispose()
     }
   }
 }
