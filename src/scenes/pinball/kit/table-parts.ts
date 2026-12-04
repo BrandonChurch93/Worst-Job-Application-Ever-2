@@ -539,8 +539,11 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  swung back between them, he shoving nothing (off: the leaf of the hold, as before);
  *  floorsOnCrown: each glass floor of his column in HQ's front breaks as his crown comes through its foot, thrown outward and down (off: one name
  *  ahead of him and along the front, as before);
+ *  flipperThud: the dead flipper he lands on after the save gives under him and stays down (off: it hangs as the take's track says);
+ *  signLetter: from his blow on the firehouse's wall under its sign the sign's last letter leaves the board as type of its own and falls, the
+ *  board standing one letter short from then on (off: the sign stands whole on every frame, as approved);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1557,9 +1560,20 @@ const asleep = (i: number, n: number): boolean => {
   const id = take.names.find((x) => x.name === SAVE.wake)?.id
   return table.flippers.some((f) => f.index === i && f.id === id)
 }
+// THE DEAD FLIPPER GIVES UNDER HIM (T131 co a; switch flipperThud). On the take's blow `name` the flipper that blow is laid on, dead by then,
+// gives `deg` degrees under his weight: `shares` of it on the blow's own frame (none: he is on it) and the frames after, then all of it, and it STAYS down to the
+// scene's end: a dead bat has no spring. Before the blow it hangs as the take's track says.
+export const THUD = { name: 'flipperThud', deg: 8, shares: [0, 0.7, 1] }
+const thud = (i: number, n: number): number => {
+  if (!KIT_SWITCH.flipperThud || !has(THUD.name)) return 0
+  const id = take.names.find((x) => x.name === THUD.name)?.id
+  if (!table.flippers.some((f) => f.index === i && f.id === id)) return 0
+  const f = Math.floor(n + 1e-6) - at(THUD.name)
+  return f < 0 ? 0 : THUD.deg * (THUD.shares[f] ?? 1)
+}
 export const flipperDeg = (i: number, n: number): number => {
   const name = `flipper.${i}`
-  const hangs = name in take.tracks && !asleep(i, n) ? trackAt(name, n) : FLIP.rest
+  const hangs = (name in take.tracks && !asleep(i, n) ? trackAt(name, n) : FLIP.rest) + thud(i, n)
   if (i === LAND.flipper) {
     const lies = hangs + sag(n)
     return i === CLICK.flipper && KIT_SWITCH.clicksStandIn ? clicked(lies, n) : lies
@@ -2196,6 +2210,8 @@ export interface PartsAt {
   lie?: number
   // The drop plate he runs into, shuddering: the layout's index of the target and the share of its lean (absent: none).
   plate?: [number, number]
+  // Whole frames since the blow that knocks the last letter off the firehouse's sign (absent: before it, or no such blow: the sign stands whole).
+  letter?: number
   // The share of its kick the Office drain's ramp stands snapped up at (absent or 0: as it stands).
   ramp?: number
   // The drain pipe's wall swollen where he strikes it: the share of its swell, his place there and the way he was going (page pixels).
@@ -3025,7 +3041,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), ...(doorGlassy(n) ? { carried: doorTurn(n) - doorTurn(Math.floor(n + 1e-6)) } : {}), ...(wingThin(n) ? { thin: true } : {}), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), rubber: slingRubber(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), ...(doorGlassy(n) ? { carried: doorTurn(n) - doorTurn(Math.floor(n + 1e-6)) } : {}), ...(wingThin(n) ? { thin: true } : {}), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), rubber: slingRubber(n), letter: signLetter(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
 }
 
 // THE PAGE'S OWN SIGNS ON THE MODELS (T78 d). The page lays each model's sign as a shape of words on its roof (sign.<the model>), and the old model
@@ -3061,6 +3077,38 @@ export const signShapes = (): Shape[] => {
   return signsMade
 }
 
+// THE SIGN'S LAST LETTER FALLS (T131 dm 1, T131 ee 1; switch signLetter). Before the take's blow `name` the sign of the model `on` is the one
+// piece it is at rest. From the blow's own frame its words stand one letter short on the same board, each letter where it stood (the run is set
+// from its left end in the box of the whole run, so the board under it keeps its size and place), and the last letter is type of its own, the
+// same face and size: it leaves the board on the blow's frame and falls toward where he stood at the blow, thrown `hop` pixels up, tumbling
+// (`spin` radians in the board's plane, `tumble` over its foot, `roll` about its stem, by the end), and is on the floor and not drawn again
+// `frames` frames after the blow. The board stays one letter short to the scene's end. No word is typed here: both runs are cut from the page's own.
+export const LETTER = { name: 'signHit', on: 'street.firehouse', frames: 12, hop: 80, spin: 5.2, tumble: 4.1, roll: 2.3, short: 'runtime:sign.short', one: 'runtime:sign.letter' }
+/** Whole frames since the blow that knocks the last letter off the sign; nothing before it or where the take has no such blow. */
+export const signLetter = (n: number): number | undefined => {
+  if (!KIT_SWITCH.signLetter || !has(LETTER.name)) return undefined
+  const f = Math.floor(n + 1e-6) - at(LETTER.name)
+  return f >= 0 ? f : undefined
+}
+/** The sign's shapes from the blow on: the board's run one letter short, and the letter itself while it falls. */
+const signShort = (sign: Shape, since: number): Shape[] => {
+  const whole = [...words(sign.words!, '')]
+  const type = sign.type!
+  let ws: number
+  try { ws = block(type.font, whole.slice(0, -1).join(''), type.px, type.wrap).width } catch { return [sign] }
+  const board: Shape = { ...sign, words: LETTER.short, text: whole.slice(0, -1).join(''), type: { ...type, align: 'left' } }
+  if (since >= LETTER.frames - 1) return [board]
+  const u = (since + 1) / LETTER.frames
+  const w = sign.w - ws
+  const b = ballAt(at(LETTER.name))
+  const m = table.models.find((x) => x.id === LETTER.on)!
+  const from = [sign.x + ws + w / 2, sign.y + sign.h / 2, sign.z0]
+  const to = [b.x * BALL, b.y * BALL, floorZ(m.tier) * BALL + w / 2]
+  const across = 1 - (1 - u) * (1 - u)
+  const z = from[2]! + LETTER.hop * u - (from[2]! - to[2]! + LETTER.hop) * u * u
+  const cx = from[0]! + (to[0]! - from[0]!) * across, cy = from[1]! + (to[1]! - from[1]!) * across
+  return [board, { ...sign, id: `${sign.id}.letter`, words: LETTER.one, text: whole[whole.length - 1]!, type: { font: type.font, px: type.px, align: 'left' }, x: cx - w / 2, y: cy - sign.h / 2, w, z0: z, z1: z, rot: LETTER.spin * u, turnX: (sign.turnX ?? 0) + LETTER.tumble * u, turnY: LETTER.roll * u }]
+}
 /** The old table's shapes with every moving part in a state. */
 export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   const fake = {
@@ -3112,7 +3160,10 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
     out.push(shape)
   }
   // The page's signs stand as the page lays them, whichever part stands in for their model.
-  for (const sign of signShapes()) out.push(sign)
+  for (const sign of signShapes()) {
+    if (s.letter !== undefined && sign.id === `sign.${LETTER.on}`) out.push(...signShort(sign, s.letter))
+    else out.push(sign)
+  }
   return out
 }
 
