@@ -317,10 +317,12 @@ export function blow(out: DrawList, a: { id: number; at: { x: number; y: number;
   const level = k < 1 / life ? 1 : (1 - k) * (1 - k) / ((1 - 1 / life) * (1 - 1 / life)) * BLOW.next
   out.push({ id: `pinball-fx.flare.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: a.at.y * BALL, w: 0, h: 0, z0: a.at.z * BALL, z1: a.at.z * BALL, tone: 'light', v: [level, BLOW.wide * size * BALL * (1 + 0.25 * k), size] })
 }
-// A blow's flash: half its width at size 1, in balls; how much of it stands on the frame after its own.
-const BLOW = { wide: 0.75, next: 0.7 }
+// A blow's flash: half its width at size 1, in balls; how much of it stands on the frame after its own; the power of its light on what stands by
+// (at 4 a pale stone wall beside it went white, as bright as his arrow: seen on houseSlam; no burst is brighter than he).
+// `lift`: how far before its place it is drawn, toward the lens, in balls.
+const BLOW = { wide: 0.75, next: 0.7, light: 1, lift: 1.5 }
 /** DUST shaken from a lintel or a ledge by a blow, REAL: a thin fall of pale dust along a line, falling and spreading, gone in 20 frames. `from`:
- *  the line in balls (x0 to x1 across the page at y down the page, z the height it falls from); `age`: frames since the blow; `level` 0 to 1 (1 if
+ *  the line in balls (x0 to x1 across the page at y down the page, z the height it falls from); `age`: frames since the blow; `level` 0 to 2 (1 if
  *  left out; harder blows more); `id`: one for each fall on the list. Light alone: it leaves nothing behind.
  *  `puff`: A PUFF ON THE FLOOR where he lands: give x0 = x1 = his place and z the floor; it spreads low and outward and is gone in 6 frames
  *  (`frames` sets another life for either kind). */
@@ -329,7 +331,7 @@ export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: num
   if (a.age < 0 || a.age >= life) return
   const x0 = Math.min(a.from.x0, a.from.x1)
   const w = Math.abs(a.from.x1 - a.from.x0)
-  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(1, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life] })
+  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(2, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life] })
 }
 const DUST = { life: 20, puffLife: 6, puffs: 14 }
 /** FIRE SQUEEZED OUT TO THE SIDES, REAL (first build): a blow comes down on him while he burns and his fire is pressed out flat along the floor to
@@ -424,7 +426,9 @@ export function doorStreaks(out: DrawList, a: { at: { x: number; y: number; z: n
 // RULED 3:37 AM MT Dec 4 (T30 d again, sharper): nothing of light in the door is as bright as his arrow, and the drum is no wider than one and a
 // half of him: its wall runs on his middle's own path (over 0), a trail of light behind him round the post; `band`: how far the flat band reaches
 // inside and outside the wall, as a share of the radius; `bandHigh`: its height as a share of the drum's.
-const DRUM = { over: 0, tall: 0.9, band: 0.3, bandHigh: 0.5, rate: [6, 30] as const, level: [0.7, 1] as const, die: 10, wing: [0.6, 0] as const, flash: 3, flashLevel: 0.8, fling: 0.6, most: 0.8 }
+// 4:25 AM MT Dec 4 (T65 a; seen by the critic from above): the two leaves are the brightest things of the door, so the drum's rings stand under
+// his light on the wing at his back (0.6): thin 0.35, thick 0.5.
+const DRUM = { over: 0, tall: 0.9, band: 0.3, bandHigh: 0.5, rate: [6, 30] as const, level: [0.35, 0.5] as const, die: 10, wing: [0.6, 0] as const, flash: 3, flashLevel: 0.8, fling: 0.6, most: 0.8 }
 /** HIS GLASS AS THE ONE BRIGHT THING going round in the whirling door, REAL: a bright rim on his glass, HIS OWN LIGHT thrown on what is near him
  *  (the two wings that hold him: ruling T30 b point 2 b; no mark is left on the door) and, with `was`, THE SMEAR (ruling T30 point 2): an afterimage
  *  behind the glass along his round, as long as his travel in `frames` frames (default 1); he himself is not stretched. `k` 0 to 1 (give more than
@@ -777,9 +781,9 @@ void main() {
   if (uPuff > 0.5) {
     // A puff on the floor: out and low from the place of the blow, fast at first.
     float turn = aSeed.x * 6.2831853 + aSeed.z * 2.0;
-    float far = (14.0 + 34.0 * aSeed.z) * sqrt(max(0.0, t) * 10.0);
-    p = vec3(cos(turn) * far, sin(turn) * far, 5.0 + 60.0 * aSeed.y * t);
-    size = (7.0 + 9.0 * aSeed.y) * (1.0 + 6.0 * t);
+    float far = (26.0 + 52.0 * aSeed.z) * sqrt(max(0.0, t) * 10.0 + 0.15);
+    p = vec3(cos(turn) * far, sin(turn) * far, 8.0 + 70.0 * aSeed.y * t);
+    size = (16.0 + 16.0 * aSeed.y) * (1.0 + 6.0 * t);
   }
   vec4 c = modelViewMatrix * vec4(p, 1.0);
   c.xy += position.xy * size;
@@ -789,12 +793,14 @@ void main() {
 }`,
     fragmentShader: /* glsl */ `
 uniform float uLevel;
+uniform float uPuff;
 varying vec2 vUv;
 varying float vK;
 void main() {
   float d = length(vUv);
-  float a = (1.0 - smoothstep(0.15, 1.0, d)) * smoothstep(0.0, 0.08, vK) * (1.0 - vK) * uLevel;
-  gl_FragColor = vec4(vec3(0.5, 0.45, 0.39) * a * 0.55, 0.3 * a);
+  // A puff on the floor is there on its own frame (no fade in) and paler than the fall from a ledge: it lies on a dark floor.
+  float a = (1.0 - smoothstep(0.15, 1.0, d)) * mix(smoothstep(0.0, 0.08, vK), 1.0, uPuff) * (1.0 - vK) * uLevel;
+  gl_FragColor = vec4(vec3(0.5, 0.45, 0.39) * a * mix(0.55, 1.7, uPuff), mix(0.3, 0.6, uPuff) * a);
 }`,
     ...LIGHT
   })
@@ -881,13 +887,18 @@ function flareObject(): THREE.Object3D {
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3])
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uR: { value: BALL } },
+    uniforms: { uLevel: { value: 1 }, uR: { value: BALL }, uLift: { value: BLOW.lift * BALL } },
     vertexShader: /* glsl */ `
 uniform float uR;
+uniform float uLift;
 varying vec2 vUv;
 void main() {
   vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  c.xy += position.xy * uR;
+  // The flare stands before the thing that is struck: it is drawn nearer the lens along the line of sight (its place and its size in the picture
+  // keep), so a plate, a jamb or a slingshot lifted by the blow does not hide it on the blow's own frame.
+  float near = max(0.2, 1.0 - uLift / max(1.0, length(c.xyz)));
+  c.xyz *= near;
+  c.xy += position.xy * uR * near;
   vUv = position.xy;
   gl_Position = projectionMatrix * c;
 }`,
@@ -1041,7 +1052,7 @@ const maker: PartMaker = {
     } else if (kind === 'flare') {
       u.uLevel!.value = v[0] ?? 0
       u.uR!.value = v[1] ?? BALL
-      if ((v[0] ?? 0) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.9, 0.7], power: 4 * v[0]! * Math.min(1, 0.5 + 0.5 * (v[2] ?? 1)), reach: 3 * BALL * Math.max(0.3, v[2] ?? 1) })
+      if ((v[0] ?? 0) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.9, 0.7], power: BLOW.light * v[0]! * Math.min(1, 0.5 + 0.5 * (v[2] ?? 1)), reach: 3 * BALL * Math.max(0.3, v[2] ?? 1) })
     } else if (kind === 'squeeze') {
       u.uAge!.value = v[0] ?? 0
       u.uLevel!.value = v[1] ?? 0
