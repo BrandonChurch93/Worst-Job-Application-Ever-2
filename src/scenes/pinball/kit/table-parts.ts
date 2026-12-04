@@ -215,10 +215,12 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  houseDoorOpens: the firehouse's shut door seen on its way up before it bangs open on houseDoors (off: it is up at once on houseDoors);
  *  leafKeepsFace: the firehouse's leaf heaved out of its slot between its blows, one face as on a blow (off: it turns about its slot, edge on);
+ *  houseHammer: the firehouse's leaf as a hammer on a take that names a third thump: down from the slam, a blow on each thump, lifted and
+ *  swung back between them, he shoving nothing (off: the leaf of the hold, as before);
  *  floorsOnCrown: each glass floor of his column in HQ's front breaks as his crown comes through its foot, thrown outward and down (off: one name
  *  ahead of him and along the front, as before);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1383,6 +1385,16 @@ export const leafOnHim = (n: number, lift = 0): { raise: number; lean: number } 
 }
 /** The firehouse's door on a frame: how far it is raised (0 shut on the sill, 1 its whole travel up; it hangs at the old door's rest), its rattle
  *  0 to 1, radians it lies skewed, pixels its foot leans forward. */
+// THE HAMMER (T127 y 4, T127 hh 1; kit switch `houseHammer`, and only on a take that names every thump of `thumps`). The hold is gone: the leaf
+// comes down from his strike on the plate (the name `lands`) in `fall` frames ending on its first blow, and strikes him on each thump's own
+// frame, the last the hardest. After a blow it is LIFTED for the next: it rises all the way between two blows, slow off him and at its highest
+// on the frame before the blow, so the blow itself is one picture's fall; the lift is `ups` of the way from his crown to `top` (a share of its
+// travel; each lift higher than the one before), and its foot swings `back` of its lean toward its slot as it rises, so each blow comes down
+// AND forward onto his crown. He shoves nothing: the leaf's own give is left out. After the last blow it does as it always did (it lies on him
+// while he is under it and is shut on the sill behind him).
+export const HAMMER = { thumps: ['houseThump.1', 'houseThump.2', 'houseThump.3'], fall: 3, top: 1.04, ups: [0.7, 1], back: 0.85 }
+/** True where the leaf is the hammer: the switch on and the take naming every thump. */
+export const hammering = (): boolean => KIT_SWITCH.houseHammer && has(HOUSE.lands) && has('houseKick') && HAMMER.thumps.every((name) => has(name))
 /** The frame the firehouse's leaf lands on him (for the light that comes up with it and the flash where its foot meets his crown), or -1. */
 export const leafLands = (): number => (has(HOUSE.leaf) ? at(HOUSE.leaf) : has(HOUSE.cue) ? at(HOUSE.cue) : has(HOUSE.lands) ? at(HOUSE.lands) + HOUSE.after : -1)
 /** THE LEAF GIVES (T112 a and h, T117 C; switch leafGives): the pixels the leaf's foot is raised by his shove on a frame, so that it stays on his crown
@@ -1390,7 +1402,7 @@ export const leafLands = (): number => (has(HOUSE.leaf) ? at(HOUSE.leaf) : has(H
  *  holdShove), read by the take's names: from the leaf's landing to the last blow. A pose kit that does not know the word gives nothing. */
 export const leafGive = (n: number): number => {
   const rise = (POSES as { shoveRise?: (n: number, thumps: readonly number[], opts: { from: number; until?: number; shove?: number }) => number }).shoveRise
-  if (!KIT_SWITCH.leafGives || !rise || !has(HOUSE.out) || !has('houseThump.1') || !has('houseThump.2')) return 0
+  if (!KIT_SWITCH.leafGives || !rise || !has(HOUSE.out) || !has('houseThump.1') || !has('houseThump.2') || hammering()) return 0
   const land = leafLands()
   if (land < 0) return 0
   return rise(Math.floor(n + 1e-6), [at('houseThump.1'), at('houseThump.2'), at(HOUSE.out)], { from: land, until: at(HOUSE.out), shove: HOUSE.gives })
@@ -1408,10 +1420,12 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
   if (KIT_SWITCH.houseDoorShuts && has(H.lands) && has('houseKick')) {
     const land = leafLands()
     const kick = at('houseKick')
-    if (n >= land - H.down && n < land) {
+    const hammer = hammering()
+    const down = hammer ? HAMMER.fall : H.down
+    if (n >= land - down && n < land) {
       // Down in four frames (T48, point 6): off the head a little slower than at the end (`falls`; the film's even frame two before the landing
       // shows it plainly on its way), onto him (or onto the sill where he is not under it).
-      const u = clamp((n - land + H.down) / H.down)
+      const u = clamp((n - land + down) / down)
       const on = leafOnHim(land)
       // With weight (T112 gg), from his strike on: its way down and its foot's way forward both go by the fall's own share.
       const heavy = KIT_SWITCH.leafKeepsFace && KIT_SWITCH.leafEndsOnCrown && n >= at(H.lands)
@@ -1423,7 +1437,7 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       // From its landing the leaf is taken on the whole frame: each picture shows the leaf whole in one place (a leaf caught at two places inside
       // one picture read as doubled lines along its planks: the sheet critic, 3:11 AM).
       n = Math.floor(n + 1e-6)
-      const give = leafOnHim(n).raise > 0 ? (KIT_SWITCH.leafKeepsFace ? leafHim(n)[2] : leafGive(n)) : 0
+      const give = hammer ? 0 : leafOnHim(n).raise > 0 ? (KIT_SWITCH.leafKeepsFace ? leafHim(n)[2] : leafGive(n)) : 0
       // At his rim (leafClears) the leaf lies along his crown wherever his shove has it; else its foot is raised by his rise after all else.
       const rides = KIT_SWITCH.leafClears && give > 0
       let on = leafOnHim(n, rides ? give : 0)
@@ -1436,10 +1450,15 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       rattle = H.tremble * (0.4 + 0.6 * scatter(n))
       // The blows: the landing, each thump (the leaf lifts and hammers down on him, harder each time), the last and hardest (the take's name
       // `out`, the frame before the kick; the kick itself where the take has no such name), and the sill behind him on the kick.
-      const last = has(H.out) ? at(H.out) : kick
-      const blows: [number, number, boolean][] = [[land, 1, false]]
-      ;['houseThump.1', 'houseThump.2'].forEach((name, i) => { if (has(name) && at(name) < last) blows.push([at(name), H.rise[i] ?? 1, true]) })
-      blows.push([last, H.last, true])
+      // The hammer's blows are the thumps themselves, none lifted by the old small lift: its own lift is laid after them.
+      const thumps = hammer ? HAMMER.thumps.map((name) => at(name)) : []
+      const last = hammer ? thumps[thumps.length - 1]! : has(H.out) ? at(H.out) : kick
+      const blows: [number, number, boolean][] = hammer && thumps[0]! <= land ? [] : [[land, 1, false]]
+      if (hammer) thumps.forEach((frame, i) => blows.push([frame, i === thumps.length - 1 ? H.last : H.rise[i] ?? 1, false]))
+      else {
+        ;['houseThump.1', 'houseThump.2'].forEach((name, i) => { if (has(name) && at(name) < last) blows.push([at(name), H.rise[i] ?? 1, true]) })
+        blows.push([last, H.last, true])
+      }
       if (last < kick) blows.push([kick, 1, false])
       // While he shoves the leaf up (leafGives) the lift is HIS: the leaf's own lift before a blow is left out, and its foot rides his crown.
       for (const [frame, strong, lifted] of blows) {
@@ -1466,6 +1485,16 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
         if (KIT_SWITCH.leafKeepsFace && KIT_SWITCH.leafEndsOnCrown && n < last) raise = Math.min(raise, on.raise + LEAF.face.play / OLD_LEAF.travel)
       }
       if (!rides) raise += give / OLD_LEAF.travel
+      // The hammer lifted between two of its blows.
+      const next = thumps.findIndex((frame) => frame > n)
+      if (hammer && held && next > 0 && n > thumps[next - 1]!) {
+        const gap = thumps[next]! - thumps[next - 1]!
+        const up = smooth(gap > 1 ? (n - thumps[next - 1]!) / (gap - 1) : 1)
+        const most = on.raise + (HAMMER.top - on.raise) * (HAMMER.ups[next - 1] ?? 1)
+        raise = on.raise + (most - on.raise) * up
+        lean = on.lean * (1 - HAMMER.back * up)
+        skew *= 1 - up
+      }
       if (n >= kick && !has('houseDoors')) {
         // Shut behind him; with no later banging open in the take it goes back to where it hangs.
         const s = secondsSince('houseKick', n)
