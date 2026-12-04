@@ -6,7 +6,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
-import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, LAMP, LID, PRESS, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, LAMP, LID, PRESS, TELL, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, shutOf, told } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -279,6 +279,59 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
       for (const g of spikes) expect(g.quaternion.angleTo(kept[groups.indexOf(g)]!.q)).toBeCloseTo(0, 6)
     }
   })
+  it('the tell lifts one leg\'s greave and knee lamps and the eye through the wait and gives them back on the frame of contact, and no other lamp or body is touched', () => {
+    const from = at('31.1'), contact = at('31.3')
+    for (const n of [from - 40, from - 1, contact, contact + 1, contact + 40]) expect(told(CALM, 0, n, from, contact)).toBe(CALM)
+    if (!TELL.on) {
+      for (let n = from; n < contact; n++) expect(told(CALM, 0, n, from, contact)).toBe(CALM)
+      const m = make()
+      const a = entrance(at('8.3')), b = { ...a.states, tell: [0, 3] as const }
+      stand(m, a.stand, a.states)
+      const plain = sums(m.group)
+      stand(m, a.stand, b)
+      expect(sums(m.group)).toBe(plain)
+      m.look.dispose()
+      return
+    }
+    expect(told(CALM, 0, from, from, contact).tell).toEqual([0, 1])
+    expect(told(CALM, 0, from, from, contact).eye).toBe(CALM.eye)
+    expect(told(CALM, 2, contact - 1, from, contact).tell).toEqual([2, TELL.lamps])
+    expect(told(CALM, 2, contact - 1, from, contact).eye).toBeCloseTo(CALM.eye * TELL.eye, 9)
+    for (let n = from; n + 1 < contact; n++) {
+      const now = told(CALM, 1, n, from, contact), next = told(CALM, 1, n + 1, from, contact)
+      expect(next.tell![1]).toBeGreaterThanOrEqual(now.tell![1])
+      expect(next.eye).toBeGreaterThanOrEqual(now.eye)
+      expect({ ...now, eye: CALM.eye, tell: undefined }).toEqual({ ...CALM, tell: undefined })
+    }
+    const m = make()
+    const a = entrance(at('8.3'))
+    const lit: { leg: number; knee: boolean; mesh: THREE.Mesh }[] = []
+    const kneeR = ARMOUR.kneeSeam.r
+    m.look.object.traverse((o) => {
+      const me = o as THREE.Mesh
+      if (!me.isMesh || !(me.material as THREE.MeshBasicMaterial).isMeshBasicMaterial) return
+      const knee = me.geometry.type === 'TorusGeometry' && (me.geometry as THREE.TorusGeometry).parameters.radius === kneeR
+      if (!knee && me.geometry.type !== 'BoxGeometry') return
+      for (let q: THREE.Object3D | null = me; q; q = q.parent) { const hit = /^(thigh|shin)\.(\d+)$/.exec(q.name); if (hit) { lit.push({ leg: Number(hit[2]), knee, mesh: me }); break } }
+    })
+    expect([lit.filter((l) => l.knee).length, lit.filter((l) => !l.knee).length]).toEqual([8, 24])
+    const red = (l: { mesh: THREE.Mesh }): number => (l.mesh.material as THREE.MeshBasicMaterial).color.r
+    stand(m, a.stand, a.states)
+    const plain = sums(m.group)
+    const rest = lit.map(red)
+    for (const leg of [0, 1, 2, 3]) {
+      stand(m, a.stand, { ...a.states, tell: [leg, 2] })
+      lit.forEach((l, i) => expect(red(l) / rest[i]!).toBeCloseTo(l.leg === leg ? 2 : 1, 6))
+      const programs = new Set(lit.map((l) => String((l.mesh.material as THREE.MeshBasicMaterial).customProgramCacheKey())))
+      expect(programs.size).toBeLessThanOrEqual(2)
+    }
+    stand(m, a.stand, { ...a.states, tell: [1, 1] })
+    expect(sums(m.group)).toBe(plain)
+    stand(m, a.stand, a.states)
+    expect(sums(m.group)).toBe(plain)
+    m.look.dispose()
+  })
+
   it('a lift is a sag below zero: the body rises, no foot sinks, a far lift takes the feet off the floor, and the false win never asks for one', () => {
     const m = make()
     const a = falseWin(at('33.1'))

@@ -27,6 +27,7 @@ export interface MachineStates {
   floor?: number
   seam?: number
   struck?: number
+  tell?: readonly [leg: number, level: number]
 }
 
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
@@ -66,6 +67,12 @@ export const foldOf = (burst: number): number => {
   const k = part(past(burst, FOLD.from) + FOLD.over, 0, FOLD.over)
   return FOLD.up * k * k * (3 - 2 * k)
 }
+export const TELL = { on: false as boolean, lamps: 2.6, eye: 1.8 } as const
+export const told = (s: MachineStates, leg: number, n: number, from: number, contact: number): MachineStates => {
+  if (!TELL.on || n < from || n >= contact) return s
+  const k = Math.min(1, (n - from) / Math.max(1, contact - 1 - from)), e = k * k * (3 - 2 * k)
+  return { ...s, eye: s.eye * (1 + (TELL.eye - 1) * e), tell: [leg, 1 + (TELL.lamps - 1) * e] }
+}
 export const LIFT = { reach: 0.8 } as const
 export const EYE_OUT = { on: true as boolean, line: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
 export const shutOf = (burst: number): number => EYE_OUT.on && !(DEATH.on && DEATH.strike) ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(EYE_OUT.by) - at(EYE_OUT.from)) + EYE_OUT.over) / EYE_OUT.over)) : 0
@@ -96,6 +103,9 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const kneeRing = all.find((m) => m.geometry.type === 'TorusGeometry' && (m.geometry as THREE.TorusGeometry).parameters.radius === ARMOUR.kneeSeam.r)
   const knees = one('knee lamps', kneeRing)
   const greaves = one('greave lamps', all.find((m) => m.geometry.type === 'BoxGeometry' && isBasic(m.material) && under(m, /^(thigh|shin)\./)))
+  const own = (m: Basic): Basic => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c }
+  const legLamps = TELL.on ? all.filter((m) => m.material === greaves || m.material === knees).map((mesh) => { let leg = -1; for (let q: THREE.Object3D | null = mesh; q; q = q.parent) { const hit = /^(thigh|shin)\.(\d+)$/.exec(q.name); if (hit) { leg = Number(hit[2]); break } } return { mesh, leg, knee: mesh.material === knees } }) : []
+  const legGreave = TELL.on ? own(greaves) : null, legKnee = TELL.on ? own(knees) : null
   const hullSeams = all.filter((m) => boxed(m, ARMOUR.seam.long, ARMOUR.seam.wide))
   const hullLine = one('hull seam lamps', hullSeams[0])
   const helmEdges = all.filter((m) => boxed(m, ARMOUR.helm.edge.wide, ARMOUR.helm.edge.wide))
@@ -247,6 +257,12 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       const C = ARMOUR.core
       const c = Math.max(0, s.core) * lives, base = Math.min(1, c / CALM.core)
       coreMat.color.setRGB(C.dim[0] * base + (C.white[0] - C.dim[0]) * c, C.dim[1] * base + (C.white[1] - C.dim[1]) * c, C.dim[2] * base + (C.white[2] - C.dim[2]) * c)
+    }
+    if (legGreave && legKnee) {
+      const leg = s.tell ? s.tell[0] : -1, level = s.tell ? Math.max(0, s.tell[1]) : 1
+      legGreave.color.copy(greaves.color).multiplyScalar(level)
+      legKnee.color.copy(knees.color).multiplyScalar(level)
+      for (const l of legLamps) l.mesh.material = l.leg === leg ? (l.knee ? legKnee : legGreave) : l.knee ? knees : greaves
     }
     if (s.chips !== true) chips.visible = false
     const up = foldOf(s.burst)
