@@ -119,13 +119,14 @@ const lastThrow = (): number => { const h = rounds(BOUT.hurl, has); return has(E
 // came (the slingshot, the wing that meets him); else it is behind him on the way he leaves (the wing that slings or flings him). `size`,
 // `sparks`: against the kit's flare and burst. A take without a name has no such blow.
 // Every round of the bout and of the save has them (the families of BOUT): the wing that flings him, the slingshot that kicks him back, the wing
-// that catches him, the wing that hurls him at the drain, the flipper that bats him back. `first`: the kit's id of the family's first blow.
+// that catches him, the wing that hurls him at the drain, the flipper that bats him back. `low`: the contact lies so many balls under his
+// middle (the flipper strikes him at the floor, and its flash is seen under his glass, not across it).
 const DOOR_BLOWS = [
-  { family: BOUT.fling, size: 0.6, sparks: 0.5 },
-  { family: BOUT.kick, size: 1, sparks: 0.8 },
-  { family: BOUT.catch, size: 0.9, sparks: 0.8 },
-  { family: BOUT.hurl, size: 1, sparks: 0.8 },
-  { family: BOUT.bat, size: 1, sparks: 0.8 }
+  { family: BOUT.fling, size: 0.6, sparks: 0.5, low: 0 },
+  { family: BOUT.kick, size: 1, sparks: 0.8, low: 0 },
+  { family: BOUT.catch, size: 0.9, sparks: 0.8, low: 0 },
+  { family: BOUT.hurl, size: 1, sparks: 0.8, low: 0 },
+  { family: BOUT.bat, size: 0.5, sparks: 0.6, low: 0.5 }
 ] as const
 const BOUT_ID = 60
 // The frames of every blow of the bout and the save, the door's first among them.
@@ -388,7 +389,7 @@ export const draw: Draw = (a, out) => {
     // Where the striker is: before him on the way he came if he turns on this frame; behind him on the way he leaves if he has turned already.
     const f = at(name), p = spanTake.ballAt(f), stand = standOf(f), came = wayOf(f), goes = wayOf(f + stand + 1), ahead = came.x * goes.x + came.y * goes.y < 0
     const w = ahead ? came : goes, wl = Math.hypot(w.x, w.y) || 1, side = ahead ? 1 : -1
-    const touch = { x: p.x + side * (w.x / wl) * STAND.off, y: p.y + side * (w.y / wl) * STAND.off, z: p.z }
+    const touch = { x: p.x + side * (w.x / wl) * STAND.off, y: p.y + side * (w.y / wl) * STAND.off, z: p.z - B.low }
     kit.blow(out, { id, at: touch, age: heldAge(n, f), size: B.size, level: SLING.level, light: SLING.light, clear: [b] })
     kit.sparks(out, { id: id + 1, at: touch, age: n - f, quick: SLING.quick, size: B.sparks, clear: SLING.clear, frames: SLING.gone + stand })
   }
