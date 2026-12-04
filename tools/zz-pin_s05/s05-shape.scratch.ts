@@ -46,6 +46,11 @@ export const EV = {
   blow: 'hqStrike',
   // The revolving door bats him back out (ruling T127 y 9): a take that carries this name is the way on which he never goes in. Read it with has().
   sling: 'doorSling',
+  // The backhand, on a take that carries these names (read each with has()): the door flings him at the left slingshot, the slingshot kicks him
+  // back, and the door's next wing meets him before it slings him out.
+  fling: 'doorFling',
+  kickBack: 'slingBack',
+  meet: 'doorCatch',
   torn: 'doorTorn',
   doorsIn: 'hqDoorsIn',
   // The tower's view begins as the lift takes him (the take writes no shot5.5 now: no cut lies there).
@@ -65,6 +70,10 @@ export const EV = {
 } as const
 
 // Shares of a span, kept inside 0 and 1. `ramp`: how far n has come from frame `a` over `len` frames. `between`: from frame `a` to frame `b`.
+// THE BOUT AT THE DOOR AND THE SAVE (rulings T129 f, n): the take names each blow of a round by its family, the later rounds by the family, a
+// point and a count. `rounds` gives the names of one family that the take in hand carries, in the take's order; `most` bounds the count asked.
+export const BOUT = { fling: 'doorFling', kick: 'slingBack', catch: 'doorCatch', hurl: 'doorHurl', bat: 'saveBat', most: 12 } as const
+export const rounds = (family: string, has: (name: string) => boolean): string[] => [family, ...Array.from({ length: BOUT.most }, (_, i) => `${family}.${i + 1}`)].filter(has)
 export const clamp01 = (u: number): number => Math.max(0, Math.min(1, u))
 export const ramp = (n: number, a: number, len: number): number => (len <= 0 ? (n >= a ? 1 : 0) : clamp01((n - a) / len))
 export const between = (n: number, a: number, b: number): number => ramp(n, a, b - a)

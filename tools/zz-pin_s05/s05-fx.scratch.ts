@@ -57,7 +57,7 @@ export function fx(n: number, take: Take, breaks: Breaks = SCENE_BREAKS): FxCall
   // The flight is through the air, or, if the director takes the plan's fallback, up a glass lift tube: the take says which by what carries him, and the events keep their names.
   const inAir = b.st === 'air'
   // On the way on which the door bats him back out he is never inside: his fire is his own the whole way to the pipe.
-  const slung = has(EV.sling)
+  const slung = has(EV.sling) || has(EV.meet)
   const inside = !slung && n >= f(EV.window) && n < f(EV.roof)
   const riding = n >= f(EV.cutRide)
   // His fire: the largest of the scene, following his speed, never under eight tenths. It does not go out as he passes HQ's doorway (ruling T47, point 5);
@@ -65,7 +65,7 @@ export function fx(n: number, take: Take, breaks: Breaks = SCENE_BREAKS): FxCall
   const strip = riding ? between(n, f(EV.cutRide), f(EV.cutPage) - F.bare) : 0
   if (!inside) call(FX.comet, riding ? 1 - between(n, f(EV.cutPage) - F.hold, f(EV.cutPage) - 1) : Math.max(0.8, clamp01(b.speed / FULL)), f(EV.click3), at)
   // The wire and the coil are out of this span (ruling T60, point 1): no wire glows and no lip bursts.
-  if (inAir) call(FX.tail, 1, f(n >= f(EV.roof) ? EV.roof : EV.throw), at)
+  if (inAir) call(FX.tail, 1, f(!slung && n >= f(EV.roof) ? EV.roof : EV.throw), at)
   call(FX.wake, n >= f(EV.office) ? pulse(n, f(EV.office), F.wake) : 0, f(EV.office))
   call(FX.jetFlare, !slung && n >= f(EV.blow) && n < f(EV.torn) ? 1 : 0, f(EV.blow), at)
   if (breaks.revolvingDoor) call(FX.doorWreck, n >= f(EV.torn) ? pulse(n, f(EV.torn), F.wreck) : 0, f(EV.torn))
