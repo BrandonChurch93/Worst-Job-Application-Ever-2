@@ -7,6 +7,7 @@ import { N } from './table'
 // Every sound of the sequence: the event (pin_s04's name for it, table N) and the sound.
 export const planned: readonly { at: string; name: string }[] = [
   { at: N.in, name: 'fire-roar' },
+  { at: N.slingWire, name: 'sling-crack' },
   { at: N.wireOn, name: 'roll-wire' },
   { at: N.coilIn, name: 'roll-tube' },
   { at: N.bank1, name: 'sling-crack' },
