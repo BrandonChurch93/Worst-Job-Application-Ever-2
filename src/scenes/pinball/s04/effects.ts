@@ -109,6 +109,12 @@ export const E = {
   climb: 0,
   // The jet at click3: its frames.
   jet: 6,
+  // THE DOUBLE CLICK (T127 y, T127 dd 4; this file's own switch `doubleClick`: off, the two clicks are drawn as two clicks any length apart,
+  // as before). Where the take lays click3 fewer than `double` frames after click2, the flipper takes him and throws him at once: two blows
+  // of the flipper under him, each with its flash and its line on the flipper's top; no tell before the second (there is no room for one:
+  // its flicker would lie over the first blow's line); no wind-up's flame (it needs a hold to rise in); his jet from click3's own frame.
+  // The tell before click2 and the wind-up's flame stay as they are behind their names, for a take that gives them room.
+  doubleClick: true, double: 8,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
   scorch: 90,
   // The stand-ins' own: the jet's width and length in balls.
@@ -174,8 +180,9 @@ export const draw: Draw = (at, out) => {
   // (and, while the take still has the wire: one long body of flame on it).
   // WHICH OF HIS FIRES STANDS is picked by the last of its events that has come, each by its name: thrown by click3, else the wind-up, else
   // struck dead by the steel ball, else his whole fire. (The wind-up's flame falls over click3's own frames only where the take names a wind-up.)
-  const thrownFrom = f(N.click3) + (hasFrame(N.windUp) ? E.torn.length : 0)
-  if (n < thrownFrom && n < f(N.windUp) && n < f(N.stop)) {
+  const doubled = E.doubleClick && f(N.click3) >= f(N.click2) && f(N.click3) - f(N.click2) < E.double
+  const wound = doubled ? Infinity : f(N.windUp), thrownFrom = f(N.click3) + (wound < Infinity ? E.torn.length : 0)
+  if (n < thrownFrom && n < wound && n < f(N.stop)) {
     // THE RAM KNOCKS HIS FIRE DOWN, AND IT STAYS DOWN TO THE STEEL BALL'S BLOW (T117 D 3: his fire smaller than he before the steel ball's blow;
     // T107 j, the critic's read of 9:14 AM Dec 4: on 486 to 489 his fire outdid the roof's flash; T107 l: the steel
     // ball is seen coming, not under his flame). On signHit's own frame the kit's cap `most` falls at once (a ball that is struck: the blow is
@@ -206,7 +213,7 @@ export const draw: Draw = (at, out) => {
     }
     if (hasFrame(N.wireOn) && hasFrame(N.coilIn)) fx.wireFire(out, Math.min(clamp((n - f(N.wireOn)) / E.wireEase), clamp((f(N.coilIn) - n) / E.wireEase)))
     if (n >= f(ringFrom())) fx.scorch(out, { was, frames: Math.min(E.scorch, n - f(ringFrom())) })
-  } else if (n < thrownFrom && n < f(N.windUp)) {
+  } else if (n < thrownFrom && n < wound) {
     // Stopped dead by the steel ball: his fire sinks to a coal, and a coal he stays down the slope, onto the dead flipper, through the save and the
     // catch (T81: the scene's low place). T63 a: the coal JUMPS ONCE on the door's light, his answer to it, and falls back.
     const door = n - f(N.doorLit)
@@ -379,7 +386,7 @@ export const draw: Draw = (at, out) => {
   {
     const c2 = n - f(N.click2), c3 = n - f(N.click3), bat = { flipper: RIGHT, deg: trackAt('flipper.5', n), n }
     if (c3 >= 0 && c3 < E.flipDies) fx.flipperRing(out, { ...bat, state: 'lit', k: 1 - c3 / E.flipDies })
-    else if (c3 >= -E.tell && c3 < 0) fx.flipperRing(out, { ...bat, state: 'flicker', k: (c3 + E.tell) / E.tell })
+    else if (!doubled && c3 >= -E.tell && c3 < 0) fx.flipperRing(out, { ...bat, state: 'flicker', k: (c3 + E.tell) / E.tell })
     else if (c2 >= 0 && c2 < E.flipDies) fx.flipperRing(out, { ...bat, state: 'lit', k: 1 - c2 / E.flipDies, wide: E.thin * 2.2 })
     else if (c2 >= -E.tell && c2 < 0) fx.flipperRing(out, { ...bat, state: 'flicker', k: (c2 + E.tell) / E.tell })
   }
