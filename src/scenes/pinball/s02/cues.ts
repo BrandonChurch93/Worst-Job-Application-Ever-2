@@ -9,23 +9,25 @@ import { NAMES, cups, frame, listOf, ringBefore } from './table'
 export interface GrindCue extends Cue { to?: string; cup?: number; after?: number; kind: 'shot' | 'bed' | 'mark' }
 // No more than six thunder cracks a second: the sound helper's rule for the storm.
 const CRACK = { least: 10 }
-// In the storm's rattle a kicker sounds only on a blow this many frames or more after the blow before (list 5: nearer would be a buzz).
-const KICKER = { least: 4 }
 const cupOf = (id: string): number => cups.findIndex((c) => c.id === id) + 1
 const hits = listOf('cupHit')
-// The storm's cracks: on the cups' blows from the storm's first to the triple kick, never nearer than `least` frames.
+// The storm's cracks: on the cups' blows from the storm's first up to the air before the triple kick, never nearer than `least` frames. They lie
+// beside the kickers, not in place of them.
 const cracks = (): GrindCue[] => {
   const out: GrindCue[] = []
   let last = -Infinity
   for (const h of hits) {
-    if (h.n < frame('stormStart') || h.n >= frame('tripleKick') || h.n - last < CRACK.least) continue
+    if (h.n < frame('stormStart') || h.n >= frame('tripleAir') || h.n - last < CRACK.least) continue
     out.push({ at: h.name, name: 'thunder-crack', kind: 'shot' })
     last = h.n
   }
   return out
 }
 export const wanted: readonly GrindCue[] = [
-  ...hits.filter((h, i) => i === 0 || h.n - hits[i - 1]!.n >= KICKER.least || h.n < frame('stormStart')).map((h): GrindCue => ({ at: h.name, name: 'cup-kicker', kind: 'shot', cup: cupOf(h.id) })),
+  // A cue on each cup blow (T127 c, T127 bb): each cup blow before the air carries its own kicker on its own frame, picked by the cup struck (`cup`);
+  // no least gap any more, so two blows on one frame are two cues. How short a kicker is cut under the next is the sound lay's. The cup blow on the
+  // triple kick carries the thunderclap below and no kicker.
+  ...hits.filter((h) => h.n < frame('tripleAir')).map((h): GrindCue => ({ at: h.name, name: 'cup-kicker', kind: 'shot', cup: cupOf(h.id) })),
   ...cracks(),
   { at: NAMES.tripleAir, to: NAMES.tripleKick, name: 'gap-of-air', kind: 'mark' },
   { at: NAMES.tripleKick, name: 'thunderclap', kind: 'shot' },
