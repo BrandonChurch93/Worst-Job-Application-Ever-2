@@ -6,7 +6,8 @@ import { breakCoilLip, breakDoor, breakHqDoors, burnSign } from '../switches'
 export type P3 = [number, number, number]
 
 // The take's reader, in the shape the pinball builder fixed (STATED by him, 1:56 AM MT Dec 4): `src/scenes/pinball/take.ts`. Speeds are true balls a second (36 is 10 of 10). `st` is what carries him, `fire` the state of his fire, `rate` the film's rate at n.
-export type St = 'rail' | 'cup' | 'roll' | 'door' | 'air' | 'held' | 'tube' | 'bowl'
+// `house`: HQ carries him up its tower (ruling T60, I).
+export type St = 'rail' | 'cup' | 'roll' | 'door' | 'air' | 'held' | 'house' | 'tube' | 'bowl'
 export type Fire = 'none' | 'coal' | 'roar' | 'jet'
 export interface BallAt { x: number; y: number; z: number; vx: number; vy: number; vz: number; speed: number; st: St; fire: Fire; rate: number }
 export interface Take {
@@ -31,7 +32,10 @@ export const SCENE_BREAKS: Breaks = { coilLip: breakCoilLip, revolvingDoor: brea
 export const EV = {
   click3: 'click3',
   in: 's05',
-  smash: 'coilSmash',
+  // The win's way on the table as it is (ruling T60): the Street bursts on as he comes up its road; the Office drain's ramp throws him (a blow: it
+  // takes the place coilSmash had); he comes down at HQ's door out of the air, so the flight has no landing to name.
+  street: 'burstStreet',
+  throw: 'rampThrow',
   cutSide: 'shot5.2',
   office: 'burstOffice',
   top: 'arcTop',
@@ -43,11 +47,10 @@ export const EV = {
   cutWide: 'shot5.5',
   window: 'windowFirst',
   roof: 'windowsRoof',
-  // New with ruling T47 (this sequence's stand-in names them until the take does): he comes down on the Street's road; he goes through the gate between the flippers.
+  // The way out (rulings T47 and T62, C6): he comes down from the roof on the red carpet; he is at the gate of Corporate's drain, a blow, seen in two
+  // of the film's pictures before the cut into the pipe.
   winLand: 'winLand',
   drain: 'drainIn',
-  // He strikes the pipe's cap: a blow seen on the two frames before the cut into the pipe (ruling T52 a; the director, 3:53 AM).
-  cap: 'capStrike',
   cutRide: 'shot5.6',
   cutPage: 'out'
 } as const

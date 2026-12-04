@@ -1,8 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ALL_BREAK, EV, type Breaks } from '../src/scenes/pinball/kit/s05-shape'
-import { spanTake as take } from '../src/scenes/pinball/kit/s05-standin-take'
+import { ALL_BREAK, EV, FULL, type Breaks } from '../src/scenes/pinball/kit/s05-shape'
+import { FLIGHT, S, spanTake as take } from '../src/scenes/pinball/kit/s05-standin-take'
 import { DOOR, hero } from '../src/scenes/pinball/kit/s05-hero'
 import { machine } from '../src/scenes/pinball/kit/s05-machine'
 import { FX, fx } from '../src/scenes/pinball/kit/s05-fx'
@@ -36,12 +36,12 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
 
   it('starts on the border as sequence 4 leaves it', () => {
     const s = all(first)
-    expect(take.ballAt(first).st).toBe('rail')
+    expect(take.ballAt(first).st).toBe('roll')
     expect(take.ballAt(first).fire).toBe('roar')
     expect(s.hero).toMatchObject({ seen: true, today: false, act: 'pointFirst', want: 0 })
-    expect(s.machine.lamps).toEqual({ street: 0, office: 0, corporate: 0 })
+    expect(s.machine.lamps).toEqual({ street: 1, office: 0, corporate: 0 })
     expect(s.machine).toMatchObject({ plate: 1, doorLamp: { lit: 1, gold: 0 }, firedSign: true, coilLip: { broken: false, shards: 0 }, revolving: { turned: 0, torn: false, flung: 0 }, hqDoors: { open: 0 }, windows: 0, strobe: 0, paying: false })
-    expect(s.fx.map((c) => c.name).sort()).toEqual([FX.comet, FX.dark, FX.wireWhite].sort())
+    expect(s.fx.map((c) => c.name).sort()).toEqual([FX.comet, FX.dark].sort())
   })
 
   it('lights the boards in the order he passes over them, each on its own event, and never puts one out', () => {
@@ -54,7 +54,7 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
       }
       return at
     }
-    expect(on('street')).toBe(take.frameOf(EV.smash))
+    expect(on('street')).toBe(take.frameOf(EV.street))
     expect(on('office')).toBe(take.frameOf(EV.office))
     expect(on('corporate')).toBe(take.frameOf(EV.corporate))
   })
@@ -80,18 +80,57 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     expect(hero(take.frameOf(EV.cutRide), take).seen).toBe(true)
   })
 
-  it('never cuts him from one place to another: from the blow to the pipe no step is longer than a fall allows, and he never stands', () => {
-    for (let n = take.frameOf(EV.blow) + 1; n < take.frameOf(EV.cutPage); n++) {
-      const a = take.ballAt(n - 1)
-      const b = take.ballAt(n)
-      const step = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
-      expect(step).toBeLessThan(0.8)
-      expect(step).toBeGreaterThan(0.3)
+  it('never cuts him from one place to another but on the cut into the pipe, never stands, and HQ carries him at 2 to 3 of 10', () => {
+    const step = (n: number): number => { const a = take.ballAt(n - 1); const b = take.ballAt(n); return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) }
+    const ten = FULL / S.fps
+    for (let n = first + 1; n < take.frameOf(EV.cutPage); n++) {
+      if (n === take.frameOf(EV.cutRide)) continue
+      expect(step(n), `at ${n}`).toBeLessThan(0.8)
+      if (n > take.frameOf(EV.window) && n <= take.frameOf(EV.roof)) {
+        expect(take.ballAt(n - 1).st).toBe('house')
+        expect(step(n) / ten).toBeGreaterThan(0.2)
+        expect(step(n) / ten).toBeLessThan(0.3)
+      } else expect(step(n), `at ${n}`).toBeGreaterThan(0.15)
+    }
+    // On the cut's two sides his speed is his own side's: never the leap's.
+    for (const n of [take.frameOf(EV.cutRide) - 1, take.frameOf(EV.cutRide)]) expect(take.ballAt(n).speed).toBeLessThan(FULL * 1.01)
+  })
+
+  it('throws him from the ramp at 10 of 10 under the win`s one pull, to HQ`s door out of the air at 8 of 10 or more', () => {
+    expect(FLIGHT.pull).toBe(S.pull)
+    const off = take.ballAt(take.frameOf(EV.throw) + 1)
+    expect(off.st).toBe('air')
+    expect(off.speed / FULL).toBeGreaterThan(0.9)
+    expect(FLIGHT.atDoor).toBeGreaterThanOrEqual(8)
+    expect(FLIGHT.overCarpet).toBeGreaterThanOrEqual(0)
+    expect(FLIGHT.overCarpet).toBeLessThan(1)
+    // The pull alone: over the flight his height's second step is the pull's, frame after frame.
+    for (let n = take.frameOf(EV.throw) + 2; n < take.frameOf(EV.blow) - 1; n++) {
+      const bend = take.ballAt(n + 1).z - 2 * take.ballAt(n).z + take.ballAt(n - 1).z
+      expect(bend).toBeCloseTo(-S.pull / (S.fps * S.fps), 6)
     }
   })
 
+  it('orders the burst, the cut and the blow as ruled: the one cut lies on Corporate`s burst`s own frame, well before the blow; the Office bursts after the throw`s flash; he goes in at 8 or more and the lift takes 4 frames a floor', () => {
+    const corp = take.frameOf(EV.corporate)
+    const cut = take.frameOf(EV.cutLow)
+    const blow = take.frameOf(EV.blow)
+    expect(cut).toBe(corp)
+    expect(blow - cut).toBeGreaterThanOrEqual(8)
+    expect(take.frameOf(EV.office) - take.frameOf(EV.throw)).toBeGreaterThanOrEqual(2)
+    expect(take.frameOf(EV.roof) - take.frameOf(EV.window)).toBe(S.floor * S.floors)
+    expect(S.floor).toBe(4)
+    const ten = FULL / S.fps
+    for (let n = blow + 1; n <= take.frameOf(EV.window); n++) {
+      const a = take.ballAt(n - 1), b = take.ballAt(n)
+      expect(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / ten, `at ${n}`).toBeGreaterThanOrEqual(0.79)
+    }
+    expect(take.frameOf(EV.drain) % 2).toBe(0)
+    expect(take.frameOf(EV.cutRide) - take.frameOf(EV.drain)).toBeGreaterThanOrEqual(3)
+  })
+
   it('switches each of the three breakings of its span off alone, with the rest as it was', () => {
-    const frames = [EV.smash, EV.torn, EV.doorsIn].map((e) => take.frameOf(e) + 2)
+    const frames = [EV.throw, EV.torn, EV.doorsIn].map((e) => take.frameOf(e) + 2)
     for (const n of frames) {
       const whole = all(n)
       const noLip = all(n, { ...ALL_BREAK, coilLip: false })

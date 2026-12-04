@@ -57,9 +57,8 @@ export function fx(n: number, take: Take, breaks: Breaks = SCENE_BREAKS): FxCall
   // while he climbs the tower he is a glow; thrown out of the roof he burns again; it is stripped off him in the tube.
   const strip = riding ? between(n, f(EV.cutRide), f(EV.cutPage) - F.bare) : 0
   if (!inside) call(FX.comet, riding ? 1 - strip : Math.max(0.8, clamp01(b.speed / FULL)), f(EV.click3), at)
-  call(FX.wireWhite, n < f(EV.smash) ? 1 : pulse(n, f(EV.smash), F.cool), f(EV.in))
-  if (breaks.coilLip) call(FX.glassBurst, pulse(n, f(EV.smash), F.shards), f(EV.smash))
-  if (inAir) call(FX.tail, 1, f(EV.smash), at)
+  // The wire and the coil are out of this span (ruling T60, point 1): no wire glows and no lip bursts.
+  if (inAir) call(FX.tail, 1, f(n >= f(EV.roof) ? EV.roof : EV.throw), at)
   call(FX.wake, n >= f(EV.office) ? pulse(n, f(EV.office), F.wake) : 0, f(EV.office))
   call(FX.jetFlare, n >= f(EV.blow) && n < f(EV.torn) ? 1 : 0, f(EV.blow), at)
   if (breaks.revolvingDoor) call(FX.doorWreck, n >= f(EV.torn) ? pulse(n, f(EV.torn), F.wreck) : 0, f(EV.torn))
