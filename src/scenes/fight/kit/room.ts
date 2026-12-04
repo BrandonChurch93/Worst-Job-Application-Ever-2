@@ -83,7 +83,7 @@ export interface RoomState {
 // `ring`: its middle (page pixels), how far out it has run, how high it stands and how thick it is (0 to 1). `seams`: by slab, how thick the puff along
 // its seams is (0 to 1) and how far it has risen (0 to 1).
 export interface RoomDust {
-  ring?: { x: number; y: number; r: number; wide: number; thick: number; deep?: number; flat?: number; grain?: number; back?: boolean; cloud?: boolean; tone?: number; side?: number }
+  ring?: { x: number; y: number; r: number; wide: number; thick: number; deep?: number; flat?: number; grain?: number; back?: boolean; cloud?: boolean; tone?: number; side?: number; near?: number }
   seams?: readonly ({ thick: number; spread: number } | undefined)[]
   // Ash adrift round a place: the place on the page and how many seconds it has drifted.
   ash?: { x: number; y: number; t: number }
@@ -238,11 +238,13 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     }`
   const dustColour = new THREE.Vector3(ROOM_DUST.colour[0], ROOM_DUST.colour[1], ROOM_DUST.colour[2])
   const ringStuff = new THREE.ShaderMaterial({
-    uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 }, uBack: { value: 0 }, uCloud: { value: 0 }, uTone: { value: 1 }, uSide: { value: 0 }, uFar: { value: 1 } },
+    uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 }, uBack: { value: 0 }, uCloud: { value: 0 }, uTone: { value: 1 }, uSide: { value: 0 }, uFar: { value: 1 }, uNear: { value: 1 } },
     // `uBack` 1: only the half of the ring behind its middle, as the lens sees it, is drawn, so nothing of it stands between the lens and what stands
     // at its middle (the hull's fall, order 10). `uCloud` 1: its grain is wide billows, darker at the foot than at the top, so it reads on a pale slab (the sheet critic, 8:06 AM MT Dec 4: with
     // pale dust alone nothing showed that anything struck). `uTone`: how many times as pale it is (1: the room's dust as it was). `uSide`, with `uBack`: 0 to 1, how far the
     // drawn half reaches round to the ring's two sides, so dust thrown out along the floor to left and right of the middle is seen (0: the far half alone, as it was). Back, cloud and side 0 and tone 1: the ring as it was, to the last number.
+    // `uNear`: how high the ring's NEAR half stands, as a share of its far half (1: as high all round, as it was): a ring drawn on all sides stands low before what
+    // stands at its middle and higher behind it (the hull's fall, trial 3).
     // No straight line anywhere in it (the director, 5:21 AM MT Dec 4, of the pale box round him on 8.2): the wall thins to nothing at its foot as at
     // its top, it thins to nothing where the lens sees it edge-on (`vFace`), and its grain is clouds, not upright streaks.
     vertexShader: /* glsl */ `
@@ -256,14 +258,15 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uDim, uThick, uBack, uCloud, uTone, uSide, uFar;
+      uniform float uDim, uThick, uBack, uCloud, uTone, uSide, uFar, uNear;
       uniform vec3 uDust;
       varying vec2 vUv;
       varying float vFace, vBehind;
       ${dustNoise}
       void main() {
         float h = vUv.y;
-        float body = 1.6 * smoothstep( 0.0, 0.3, h ) * pow( 1.0 - h, 1.2 );
+        if ( uNear < 1.0 ) h /= mix( uNear, 1.0, smoothstep( - 0.1, 0.1, vBehind / uFar ) );
+        float body = 1.6 * smoothstep( 0.0, 0.3, h ) * pow( max( 1.0 - h, 0.0 ), 1.2 );
         float streak = 0.6 * dustNoise( vec2( vUv.x * 70.0, h * 3.0 ) ) + 0.4 * dustNoise( vec2( vUv.x * 23.0 + 7.0, h * 1.5 + 3.0 ) );
         float billow = 0.6 * dustNoise( vec2( vUv.x * 14.0, h * 3.0 ) ) + 0.4 * dustNoise( vec2( vUv.x * 5.0 + 7.0, h * 1.5 + 3.0 ) );
         float cloud = mix( streak, billow, uCloud );
@@ -620,6 +623,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       ringStuff.uniforms.uCloud!.value = dust!.ring!.cloud ? 1 : 0
       ringStuff.uniforms.uTone!.value = dust!.ring!.tone ?? 1
       ringStuff.uniforms.uSide!.value = dust!.ring!.side ?? 0
+      ringStuff.uniforms.uNear!.value = dust!.ring!.near ?? 1
       ringStuff.uniforms.uFar!.value = Math.max(1, dust!.ring!.r)
     }
     ring.forEach((m, j) => {
@@ -831,9 +835,16 @@ export const ROOM_DUST = {
 // `grows` beats and is nothing after `lasts`, or by `gone` (the cut that ends the death's view) if that comes sooner; the dip holds `held` beats and is back after `back`; the heaved slab starts to fall after `hangs` beats
 // and lies again after `lies`. The dust's first frame is the clock's own at(`lands`), the nearest whole frame (53.3+: film 12562; 53.4: film 12576). The dust is thrown out low along the ground (`wide`: how high it stands) and far, a PICK made without a drawn frame
 // (the director's word: tested, not drawn, until the boss helper's numbers are in); it was 70 to 260 pixels out and 120 high for trial 2.
+// TRIAL 3's DUST (the director, 10:55 and 10:58 AM MT Dec 4, on the boss helper's count and the sheet critic's read of no dust at the strike): `round`: the
+// ring stands on ALL sides of the foot, its near half `near` times as high as its far half, so it lies low before the foot; it starts `from` pixels out, about
+// the hull's own half width in the death's view, is `first` of its way to `reach` after `quick` frames (the strike's own frame counts as the first of them) and
+// runs on from there; `deep`: how far apart its walls stand; `tone` 1.4 times as pale as the room's other dust, read against the floor by its own shade (darker at
+// its foot) and its pale top, the room not dimmed. `round` false: the far half alone, as trial 2 had it. MEASURED by the arena helper on scratch frames of the
+// boss helper's trial 3 (470a6a2d, TALL on) under the camera's 27f0b0a1, draft 960 by 540, pixels that differ by more than 3 levels with the dust on and off:
+// 3.2 percent of the frame on film 12576, 6.3 on 12580, 9.6 on 12588 (box x 234 to 718 on 12576). By eye, not measured: a pale ring behind and beside the hull.
 export const ROOM_HULL = {
-  on: false, lands: '53.3+', at: { x: 1792, y: 483 },
-  dust: { on: true, grows: 1.5, lasts: 2.5, gone: '54.2', from: 60, reach: 360, wide: 80, thick: 2.2, tone: 1.3, side: 1 },
+  on: false, lands: '53.4', at: { x: 1792, y: 483 },
+  dust: { on: true, round: true, near: 0.6, quick: 4, first: 0.6, grows: 1.5, lasts: 2.5, gone: '54.2', from: 190, reach: 400, wide: 100, deep: 16, thick: 3, tone: 1.4, side: 1 },
   dip: { on: false, slab: 3, deep: 18, held: 1.5, back: 2.5 },
   heave: { on: true, slab: 2, hangs: 0.5, lies: 1, throw: 8, pose: { lift: 14, tiltY: 0.03, tiltX: 0.03 } }
 } as const
@@ -897,8 +908,9 @@ export function roomDustAt(n: number): RoomDust | undefined {
   const struck = Math.round(exact(F.lands))
   const over = Math.min(struck + F.dust.lasts * BEAT, exact(F.dust.gone))
   if (F.on && F.dust.on && !out.ring && n >= struck && n < over) {
-    const u = (n - struck) / (over - struck), burst = 1 - (1 - clamp((n - struck) / (F.dust.grows * BEAT))) ** 4
-    out.ring = { x: F.at.x, y: F.at.y, r: F.dust.from + (F.dust.reach - F.dust.from) * burst, wide: F.dust.wide * (0.5 + 0.5 * burst), thick: F.dust.thick * (1 - u) * (1 - u), back: true, cloud: true, tone: F.dust.tone, side: F.dust.side }
+    const u = (n - struck) / (over - struck), k = n - struck, slow = F.dust.grows * BEAT - F.dust.quick
+    const burst = k < F.dust.quick ? F.dust.first * (1 - (1 - (k + 1) / F.dust.quick) ** 2) : F.dust.first + (1 - F.dust.first) * (1 - (1 - clamp((k - F.dust.quick) / slow)) ** 4)
+    out.ring = { x: F.at.x, y: F.at.y, r: F.dust.from + (F.dust.reach - F.dust.from) * burst, wide: F.dust.wide * (0.7 + 0.3 * burst), thick: F.dust.thick * (1 - u) * (1 - u), back: !F.dust.round, cloud: true, tone: F.dust.tone, side: F.dust.side, near: F.dust.round ? F.dust.near : 1, deep: F.dust.deep }
   }
   for (const h of ROOM_HITS) {
     const a = exact(h.at), b = exact(h.gone)
