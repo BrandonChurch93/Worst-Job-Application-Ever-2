@@ -406,6 +406,12 @@ void main() {
   gl_FragColor = vec4(rgb * keep * (1.0 - line) + vec3(0.07, 0.04, 0.025) * line, a * keep + line * (1.0 - a * keep));
 }`
 
+// The scorch trail in the scene (T101 a): how wide a piece of it is, least and most, in balls (the whole piece: a third of his glass at most); how far
+// a piece strays from his way; how long its cinders glow, in seconds, and at what share of the old glow.
+// `every`: the way between two points is filled with a piece every so many balls; `join`: two points farther apart than this are not joined.
+const KIT_TRAIL = { wide: [0.26, 0.33] as [number, number], stray: 0.05, glow: 0.25, hot: 0.5, every: 0.16, join: 2 }
+// Where the clear ball's own light stands: so many balls back along his way, so far over his middle there (FIRE.lightHigh over him while he stands).
+const LIGHT_BACK = { back: 1.5, high: 0.25 }
 interface Built { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; axis: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
 const made = new WeakMap<THREE.Object3D, Built>()
 
@@ -766,7 +772,30 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     if (steel && dark > 0) put(3, path[0]!, path[1]!, path[2]!, 0, 0, 0, BALL / 2, 0, ball * 0.37, 10, dark * level * FIRE.steelRim, 1, 0, BALL * 0.55)
     // The comet of the last shot throws far more light, and farther: it races over the floor and the lamps as the ball passes.
     const power = FIRE.lightPower * (steel ? FIRE.steelLight : 1) * Math.max(level, smoulder * 0.35) * flick * (1 + 0.3 * burst) * (1 + (COMET.light - 1) * comet)
-    if (cheap[3]) ctx.light({ x: v[5]!, y: v[6]!, z: v[7]! + FIRE.lightHigh * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power, reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
+    // HIS FIRE'S LIGHT LIES BEHIND HIM ALONG HIS WAY (T99 b, T95: his arrow is white on every frame): the clear ball's light stands where he was
+    // `back` balls ago on his way and only `high` over his middle there, not over his head, so it falls on the floor behind him and not on his
+    // arrow's face. While he stands (no way to lie on) it is over him as it was; between the two it moves evenly.
+    let lx = v[5]!
+    let ly = v[6]!
+    let lz = v[7]!
+    let gone = 0
+    if (!steel) {
+      for (let j = 1; j < TRACK.points && gone < LIGHT_BACK.back * BALL; j++) {
+        const dx = v[5 + j * 3]! - v[2 + j * 3]!
+        const dy = v[6 + j * 3]! - v[3 + j * 3]!
+        const dz = v[7 + j * 3]! - v[4 + j * 3]!
+        const d = Math.hypot(dx, dy, dz)
+        const take = Math.min(d, LIGHT_BACK.back * BALL - gone)
+        if (d > 0) {
+          lx += (dx * take) / d
+          ly += (dy * take) / d
+          lz += (dz * take) / d
+        }
+        gone += take
+      }
+    }
+    const behind = steel ? 0 : gone / (LIGHT_BACK.back * BALL)
+    if (cheap[3]) ctx.light({ x: lx, y: ly, z: lz + (FIRE.lightHigh + (LIGHT_BACK.high - FIRE.lightHigh) * behind) * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power, reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
     if (cheap[4]) pools.push([path[0]!, path[1]!, path[2]!, glow * flick * (1 + 0.2 * burst) * (1 + (COMET.pool - 1) * comet), steel, ball])
   }
   // The order they are drawn in: smoke, then the tongues from the oldest, then the embers and the heat. The pieces are moved into that order in place.
@@ -1415,20 +1444,34 @@ export function poseFire(group: THREE.Object3D, z: Zone, ctx: RealContext): void
     n++
   }
   // The scorched trail: a row of small ragged burns that run into one another, the newest still glowing.
+  // T101 a: no wider than a third of his glass (the whole piece, its ragged edge with it) and dark: a scorch, not a gold band. Its cinders glow
+  // only right behind him, for `glow` seconds, at `hot` of what they were. So narrow a piece does not reach the next at his speed, so the way
+  // between two points is filled with pieces `every` balls apart; the newest are laid first, so it is the oldest end that is left out if the
+  // page's count runs out.
   if (trail && trail.v) {
     const v = trail.v
-    for (let j = 0; j < v[1]! && n < SCORCH.marks + TRAIL.points; j++) {
+    for (let j = v[1]! - 1; j >= 0 && n < SCORCH.marks + TRAIL.points; j--) {
       const k = 2 + j * 6
       if (zoneAt(v[k + 2]!) !== z.id) continue
-      const age = v[k]!
-      const at = local(z, v[k + 1]!, v[k + 2]!, v[k + 3]!)
-      const key = Math.round(v[k + 1]! * 7 + v[k + 2]! * 13)
       const left = v[0]! * v[k + 5]!
-      const size = span(TRAIL.wide, chance(key, 5)) * BALL * 0.5 * (0.5 + 0.5 * Math.min(1, age / 0.12))
-      f.at.set([at[0] + (chance(key, 8) - 0.5) * 0.25 * BALL, at[1] + (chance(key, 9) - 0.5) * 0.25 * BALL, at[2] + SCORCH.lift], n * 3)
-      f.p.set([size / 0.7, age, chance(key, 3), 2], n * 4)
-      f.q.set([TRAIL.dark * left, v[k + 4]! === 0 ? 0 : 1, Math.max(0, 1 - age / TRAIL.glow) * left, chance(key, 4) * 6.283], n * 4)
-      n++
+      // The older neighbour, if the way between the two is one stretch of floor.
+      const o = j > 0 ? k - 6 : -1
+      const gap = o >= 0 ? Math.hypot(v[o + 1]! - v[k + 1]!, v[o + 2]! - v[k + 2]!) : 0
+      const joined = o >= 0 && gap < KIT_TRAIL.join * BALL && v[o + 3]! === v[k + 3]! && zoneAt(v[o + 2]!) === z.id
+      const pieces = joined ? Math.max(1, Math.ceil(gap / (KIT_TRAIL.every * BALL))) : 1
+      for (let i = 0; i < pieces && n < SCORCH.marks + TRAIL.points; i++) {
+        const u = i / pieces
+        const px = joined ? v[k + 1]! + (v[o + 1]! - v[k + 1]!) * u : v[k + 1]!
+        const py = joined ? v[k + 2]! + (v[o + 2]! - v[k + 2]!) * u : v[k + 2]!
+        const age = joined ? v[k]! + (v[o]! - v[k]!) * u : v[k]!
+        const at = local(z, px, py, v[k + 3]!)
+        const key = Math.round(v[k + 1]! * 7 + v[k + 2]! * 13) + i * 131
+        const size = span(KIT_TRAIL.wide, chance(key, 5)) * BALL * 0.5 * (0.5 + 0.5 * Math.min(1, age / 0.12))
+        f.at.set([at[0] + (chance(key, 8) - 0.5) * KIT_TRAIL.stray * BALL, at[1] + (chance(key, 9) - 0.5) * KIT_TRAIL.stray * BALL, at[2] + SCORCH.lift], n * 3)
+        f.p.set([size, age, chance(key, 3), 2], n * 4)
+        f.q.set([TRAIL.dark * left, v[k + 4]! === 0 ? 0 : 1, Math.max(0, 1 - age / KIT_TRAIL.glow) * left * KIT_TRAIL.hot, chance(key, 4) * 6.283], n * 4)
+        n++
+      }
     }
   }
   for (const pool of pools) {
