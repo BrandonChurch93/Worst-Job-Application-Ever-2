@@ -35,10 +35,10 @@ export const HERO = {
   pass: 12,
   early: 18,
   late: 12,
-  answer: 2,
+  answer: 0,
   // A look shorter than this many frames before the next begins is left out (the take's clock may bring the lamps close together).
   leastLook: 3,
-  look: 12,
+  look: 10,
   // The lamps of a board's top row, in balls down from the board's top wall (the layout's own row).
   bankDown: 1.05,
   // The launch: he comes round point first over this many frames.
@@ -106,29 +106,35 @@ export function seatAt(n: number, eye: V3, pose?: CameraPose): Seat {
   const matched = turned(sub(mul(b.up, Math.cos(lean)), mul(b.right, Math.sin(lean))), sub(eye, glassOf(ballAt(n)).at), 1)
   return mixSeat(matched, acted, smooth(n / HERO.matchOver))
 }
-// THE LOOKS FITTED TO THE TAKE'S CLOCK (T88 B, 5:24 AM MT Dec 4: the launch comes far earlier and the lamps wake close on one another): the looks
-// stay in their order whatever the take's frames are; a look whose start the next one has overtaken is left out, and none runs on past the start
-// of the next. On a clock with room between the names nothing is changed. The last look, HQ, is never left out: his point ends on HQ.
-const fitted = (marks: Mark[]): Mark[] => {
-  const kept: Mark[] = []
-  marks.forEach((m, i) => {
-    const next = marks.slice(i + 1).reduce((least, o) => Math.min(least, o.from), Infinity)
+// THE LOOKS OF ACT 1 ON THE TAKE'S CLOCK, whatever its frames (T88 B, T91 B, 5:24 and 5:33 AM MT Dec 4: the launch comes far earlier, his landing
+// wakes the table and the banks wake ten frames apart). His tip is on the plate under him from the catch; each bank that wakes is answered on its
+// own frame (`answer` after its name) and his tip is on it `look` frames later: the Street, the Office, HQ the last, and it STAYS on HQ to the
+// launch. Where the take leaves room between the plate and the Street (the long wind-up) his tip sweeps past the right Street flipper on the way
+// and leaves for the Street's lamps `early` frames before they wake. No look runs on past the start of the next; one the next has overtaken is
+// left out; HQ, the last, is never left out. A plain function of the take's five frames, so it can be read on any clock.
+export type Look = { from: number; to: 'plate' | 'flipper' | 'street' | 'office' | 'gold'; over: number }
+export function lookList(t: { cupCatch: number; lampPlate: number; lampStreet: number; lampOffice: number; lampCorporate: number }): Look[] {
+  const room = t.lampStreet - t.lampPlate >= HERO.pass + HERO.early
+  const all: Look[] = [
+    { from: t.cupCatch, to: 'plate', over: t.lampPlate > t.cupCatch ? t.lampPlate - t.cupCatch : HERO.look },
+    ...(room ? [{ from: t.lampPlate + HERO.leave, to: 'flipper' as const, over: HERO.pass }] : []),
+    room ? { from: t.lampStreet - HERO.early, to: 'street', over: HERO.early + HERO.late } : { from: t.lampStreet + HERO.answer, to: 'street', over: HERO.look },
+    { from: t.lampOffice + HERO.answer, to: 'office', over: HERO.look },
+    { from: t.lampCorporate + HERO.answer, to: 'gold', over: HERO.look }
+  ]
+  const kept: Look[] = []
+  all.forEach((m, i) => {
+    const next = all.slice(i + 1).reduce((least, o) => Math.min(least, o.from), Infinity)
     if (next - m.from < HERO.leastLook) return
-    const over = Math.min(m.over ?? Infinity, next - m.from)
-    kept.push(Number.isFinite(over) ? { ...m, over } : m)
+    kept.push({ ...m, over: Math.min(m.over, next - m.from) })
   })
   return kept
 }
 function actAt(n: number, eye: V3): Seat {
   const glass = glassOf(ballAt(n))
   // SHOT 1.1, ACT 1: dropped and caught, he comes to rest with his tip on the plate as it lights; then the one turn, and the hold on the gold.
-  const marks: Mark[] = fitted([
-    { from: f('cupCatch'), at: PLACES.plate, over: f('lampPlate') - f('cupCatch') },
-    { from: f('lampPlate') + HERO.leave, at: PLACES.flipper, over: HERO.pass },
-    { from: f('lampStreet') - HERO.early, at: PLACES.street, over: HERO.early + HERO.late },
-    { from: f('lampOffice') + HERO.answer, at: PLACES.office, over: HERO.look },
-    { from: f('lampCorporate') + HERO.answer, at: PLACES.gold, over: HERO.look }
-  ])
+  const marks: Mark[] = lookList({ cupCatch: f('cupCatch'), lampPlate: f('lampPlate'), lampStreet: f('lampStreet'), lampOffice: f('lampOffice'), lampCorporate: f('lampCorporate') })
+    .map((l) => ({ from: l.from, at: PLACES[l.to], over: l.over }))
   // Before the catch he falls and rolls point first, his tip coming round with his path; from the catch on the cup's spring bobs him and his tip takes
   // no heading from that: it leaves the heading he was caught on for the plate (pin_pose_2, 2:33 AM MT Dec 4).
   const fall = Math.min(n, f('cupCatch'))
