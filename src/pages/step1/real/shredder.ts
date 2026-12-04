@@ -5,8 +5,12 @@ import { studio } from '../../../post/studio'
 import type { PartMaker, RealContext } from '../../../real/types'
 import { materials } from '../../../shell/materials'
 import type { Shape } from '../../../stage/types'
-import { PAPER, SLOT } from '../layout'
+import { FILM_SLOT, PAPER, SLOT } from '../layout'
 import { INK, stock } from './paperStock'
+import { dropMachine, makeMachine, poseMachine } from './machine'
+import { dropAir, isAir, makeAir, poseAir } from './air'
+import { LOOK, M, standOf } from './machineShape'
+import { dropTwin, isArrow, isShreds, makeTwin, poseTwin } from './shreds'
 import { CASSETTE as C, GAP, HOOD, K, RAISE, TRAVEL, UNIT, chuteAngle, chuteOf, chuteReach, gapLeft, hoodUnder, housingY, openOf, panelsOf, riseOf, shutOf, smooth } from './shredderShape'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
@@ -15,14 +19,14 @@ let steelMade: THREE.MeshPhysicalMaterial | null = null
 let shadeMade: THREE.MeshPhysicalMaterial | null = null
 
 // Hardened tool steel: darker and bluer than the housing's aluminium, ground rather than brushed.
-function steel(): THREE.MeshPhysicalMaterial {
+export function steel(): THREE.MeshPhysicalMaterial {
   steelMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xb9bdc4), roughness: 0.24, metalness: 1 }))
   return steelMade
 }
 
 // The cutters are ground tool steel: darker and duller than the polished shafts, so a row of them reads as one roller.
 let cutterMade: THREE.MeshPhysicalMaterial | null = null
-function cutterSteel(): THREE.MeshPhysicalMaterial {
+export function cutterSteel(): THREE.MeshPhysicalMaterial {
   cutterMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xa2a6ad), roughness: 0.32, metalness: 1 }))
   return cutterMade
 }
@@ -70,19 +74,19 @@ function brushing(): THREE.DataTexture {
 }
 
 // The housing's aluminium, brushed along its length: the shared metal's colour, with the light drawn out across the brushing.
-function brushed(): THREE.MeshPhysicalMaterial {
+export function brushed(): THREE.MeshPhysicalMaterial {
   brushedMade ??= studio(new THREE.MeshPhysicalMaterial({ color: materials().aluminium.color, roughness: 0.5, metalness: 1, roughnessMap: brushing(), anisotropy: 0.75, anisotropyRotation: 0 }))
   return brushedMade
 }
 
 // The inside of the cassette under the rollers: anodised dark, so the machine is lit from above and dark below.
-function shade(): THREE.MeshPhysicalMaterial {
+export function shade(): THREE.MeshPhysicalMaterial {
   shadeMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x1f1e1d), roughness: 0.6, metalness: 0, specularIntensity: 0.4 }))
   return shadeMade
 }
 
 // Joins plain triangle lists into one, so one material is one draw call.
-function merge(parts: THREE.BufferGeometry[], withUv = false): THREE.BufferGeometry {
+export function merge(parts: THREE.BufferGeometry[], withUv = false): THREE.BufferGeometry {
   const plain = parts.map((g) => (g.getIndex() ? g.toNonIndexed() : g))
   let count = 0
   for (const g of plain) count += g.getAttribute('position').count
@@ -106,7 +110,7 @@ function merge(parts: THREE.BufferGeometry[], withUv = false): THREE.BufferGeome
 }
 
 // A machined block: flat faces, and a chamfer round the top that catches one crisp line of light. Local x east, y north, z up.
-function block(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number): THREE.BufferGeometry {
+export function block(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number): THREE.BufferGeometry {
   const pos: number[] = []
   const uv: number[] = []
   const quad = (a: number[], b: number[], d: number[], e: number[]): void => {
@@ -135,7 +139,7 @@ function block(x0: number, x1: number, y0: number, y1: number, z0: number, z1: n
 
 // A strip of sheet metal along x with the given run across it: the outer face smooth, the cut ends flat.
 // Its thickness lies under the run, so the face that is seen is the one the light reaches first.
-function sheetMetal(x0: number, x1: number, run: [number, number][], thick: number): THREE.BufferGeometry {
+export function sheetMetal(x0: number, x1: number, run: [number, number][], thick: number): THREE.BufferGeometry {
   const n = run.length
   const ny = new Float32Array(n)
   const nz = new Float32Array(n)
@@ -215,7 +219,7 @@ function arcRun(cy: number, cz: number, r: number, from: number, to: number, lip
 }
 
 // A rod along x.
-function rod(x0: number, x1: number, r: number, segments: number): THREE.BufferGeometry {
+export function rod(x0: number, x1: number, r: number, segments: number): THREE.BufferGeometry {
   const g = new THREE.CylinderGeometry(r, r, x1 - x0, segments, 1, false)
   g.rotateZ(Math.PI / 2)
   g.translate((x0 + x1) / 2, 0, 0)
@@ -271,7 +275,7 @@ function rollerGeometry(): THREE.BufferGeometry {
 }
 
 // Four socket screws seen from above: a low head with a rolled edge, and the dark hexagon in it.
-function screws(at: [number, number][], z: number): { heads: THREE.BufferGeometry; sockets: THREE.BufferGeometry } {
+export function screws(at: [number, number][], z: number): { heads: THREE.BufferGeometry; sockets: THREE.BufferGeometry } {
   const heads: THREE.BufferGeometry[] = []
   const sockets: THREE.BufferGeometry[] = []
   for (const [x, y] of at) {
@@ -466,6 +470,7 @@ interface Strips { geometry: THREE.BufferGeometry; was: string }
 const face = new Float32Array(SEG * 3)
 // What a strip keeps of a rule of the sheet: a tick paler than the rule, as the cut edge frays it.
 const RULE = INK.bar.clone().lerp(INK.paper, 0.55)
+const RULE_FED = INK.bar.clone().lerp(INK.paper, 0.2)
 
 function makeStrips(): THREE.Group {
   const g = new THREE.BufferGeometry()
@@ -488,13 +493,33 @@ function makeStrips(): THREE.Group {
 }
 
 const isStrip = (s: Shape): boolean => s.id.startsWith('strip-')
+// Under the film machine's cover a strip lies low: no higher than this over the page, and no further in than this from the cover's edge; south of it the strip lies on the tray's floor. A strip as long as the sheet curls this much as hard as a short one and twists `twist` as much.
+const OUT = { under: 9.4, deep: 20, curl: 0.3, floor: M.dish.floor + 0.35, twist: 0.3 }
+// How each of the film machine's strips lies, by its place across the mouth: 0 straight, 1 its end rolled up, 2 its end snaking over its neighbours, 3 its end folded back on itself in a small heap.
+const LIES = [0, 1, 0, 2, 3, 0, 0, 3, 2, 0, 1, 0]
+// A strip still coming out of the film's mouth runs straight; one that has torn off and fallen lies curled, its end rolled or snaking. A strip comes down from the mouth to the floor over `drop` px, and none reaches the tray's south wall.
+const FELL = [1, 2, 2, 1]
+const FALLS = { drop: 30, south: M.dish.south + M.dish.wall + 0.8 }
+const SNAKE = { from: [0.5, 0.5, 0.42, 0.66], swing: [0, 0, 0.55, 2.3], loops: [0, 0, 1.1, 3.2], roll: [1, 3.3, 1, 1.2], high: 2.2, layer: 1.6 }
+// What a strip of the film's sheet keeps of the sheet's print: the rules that cross its place, and pieces of the word.
+const PRINT = { rules: [0.36, 0.44, 0.52, 0.6, 0.7, 0.78, 0.86], wide: [0.46, 1, 0.9, 0.62, 1, 0.84, 0.52], inset: 5, word: [0.17, 0.27], wordWide: 50 }
+const WORD = INK.title.clone()
+const snakeAlong = new Float32Array(SEG + 1)
+const snakeSide = new Float32Array(SEG + 1)
+const snakeTurn = new Float32Array(SEG + 1)
 
 // Where the hood's underside is over a point south of the cassette, so a strip still under it stays under it.
 const ceiling = (y: number): number => hoodUnder(y - SLOT.cy - UNIT.deep) - 0.4
 
 function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
   const rig = o.userData.strips as Strips
-  o.position.set(0, 0, 0)
+  const machine = ctx.byId.get('shredder-machine')
+  const film = machine !== undefined
+  // The film's strips lie in the machine's tray, so they fold into the page with its plate.
+  const fold = machine ? Math.max(0.001, standOf(openOf(machine)).fold) : 1
+  o.position.set(0, (540 - FILM_SLOT.cy) * (1 - fold), 0)
+  o.scale.set(1, fold, 1)
+  o.visible = fold > 0.001
   o.rotation.set(0, 0, 0)
   const list = ctx.list.filter(isStrip).slice(0, MAX)
   const was = list.map((s) => `${s.id}:${s.x.toFixed(2)}:${s.y.toFixed(2)}:${s.h.toFixed(2)}:${s.z0.toFixed(2)}:${(s.rot ?? 0).toFixed(3)}:${s.tone}:${s.v ? s.v.map((n) => n.toFixed(3)).join('/') : ''}`).join(';')
@@ -509,7 +534,16 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
   const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, c: THREE.Color): void => {
     let py = y
     let pz = z
-    if (Math.abs(x - SLOT.cx) < UNIT.half) {
+    if (film) {
+      const edge = FILM_SLOT.cy - M.cover.south
+      if (py < edge + 2 && pz > OUT.under) pz = OUT.under
+      if (py < edge - OUT.deep) py = edge - OUT.deep
+      if (pz < OUT.floor) pz = OUT.floor
+      const side = M.dish.half - M.dish.wall - 0.6
+      if (x > FILM_SLOT.cx + side) x = FILM_SLOT.cx + side
+      if (x < FILM_SLOT.cx - side) x = FILM_SLOT.cx - side
+      if (py > FILM_SLOT.cy - FALLS.south) py = FILM_SLOT.cy - FALLS.south
+    } else if (Math.abs(x - SLOT.cx) < UNIT.half) {
       const top = ceiling(py)
       if (pz > top) pz = Math.max(0.5, top)
       if (py < SLOT.cy + UNIT.deep + GAP.deep * 0.5) py = SLOT.cy + UNIT.deep + GAP.deep * 0.5
@@ -537,16 +571,24 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
     const wy = Math.sin(rot)
     const cx = s.x + s.w / 2
     const cy = s.y + s.h / 2
-    const curl = (0.016 + 0.034 * hash01(n, 1, seed)) * (hash01(n, 2, seed) < 0.25 ? -0.5 : 1)
-    const twist = (hash01(n, 3, seed) - 0.5) * 2.6
+    const place = film && !ink && s.v && s.v.length > 2 ? Math.round(s.v[2]!) : -1
+    const fed = place >= 0 && s.v !== undefined && s.v.length > 4
+    const lead = fed ? s.v![3]! : 1
+    const fell = fed && s.v![4]! >= 0
+    const lies = fed ? (fell ? FELL[n % FELL.length]! : 0) : place >= 0 ? LIES[place % LIES.length]! : 0
+    const lip = FILM_SLOT.cy - M.cover.south
+    const long = film && !ink ? OUT.curl * SNAKE.roll[lies]! : 1
+    const ribbon = film && !ink ? s.w : RIBBON
+    const curl = (0.016 + 0.034 * hash01(n, 1, seed)) * (hash01(n, 2, seed) < 0.25 ? -0.5 : 1) * long
+    const twist = (hash01(n, 3, seed) - 0.5) * 2.6 * (film && !ink ? OUT.twist : 1)
     const off = hash01(n, 4, seed) * 8
-    const sway = len * (0.02 + 0.05 * hash01(n, 5, seed))
+    const sway = len * (0.02 + 0.05 * hash01(n, 5, seed)) * (film && !ink ? OUT.twist : 1)
     const waves = 0.5 + 0.7 * hash01(n, 6, seed)
     const phase = hash01(n, 7, seed) * 2
     const sag = curl < 0 ? (1 - Math.cos(curl * len * 0.5)) / -curl : 0
     // A strip leaves the hood at the hood's height and its free end comes to rest on the page, so its shadow meets it there.
     const high = Math.max(0, s.z0 - 1.2)
-    const turn = (TIP.least + TIP.more * hash01(n, 8, seed)) * Math.min(1, len / TIP.full)
+    const turn = (TIP.least + TIP.more * hash01(n, 8, seed)) * Math.min(1, len / TIP.full) * long
     const from = TIP.from + TIP.vary * hash01(n, 9, seed)
     const ds = len / SEG
     let da = 0
@@ -563,6 +605,20 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
       tipAlong[i] = da
       tipUp[i] = du
     }
+    let sa = 0
+    let ss = 0
+    const swing = SNAKE.swing[lies]! * (place * 2 < M.strips.count ? 1 : -1)
+    for (let i = 0; i <= SEG; i++) {
+      const w = Math.max(0, (i / SEG - SNAKE.from[lies]!) / (1 - SNAKE.from[lies]!))
+      snakeTurn[i] = swing * Math.sin(Math.PI * (SNAKE.loops[lies]! * w + 0.15 * hash01(n, 23, seed))) * smooth(w * 4)
+      if (i > 0) {
+        const mid = (snakeTurn[i]! + snakeTurn[i - 1]!) / 2
+        sa += (Math.cos(mid) - 1) * ds
+        ss += Math.sin(mid) * ds
+      }
+      snakeAlong[i] = sa
+      snakeSide[i] = ss
+    }
     const ring = (t: number, o: number[]): void => {
       const d = (t - 0.5) * len
       const at = Math.min(SEG, Math.max(0, Math.round(t * SEG)))
@@ -570,25 +626,32 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
       const up = (1 - Math.cos(curl * d)) / curl + sag + tipUp[at]!
       const ta = Math.cos(curl * d + tipTurn[at]!)
       const tu = Math.sin(curl * d + tipTurn[at]!)
-      const roll = twist * (t - 0.5)
+      const bend = snakeTurn[at]!
+      const roll = twist * (t - 0.5) + bend * 0.22
       const cr = Math.cos(roll)
       const sr = Math.sin(roll)
+      const cb = Math.cos(bend)
+      const sb = Math.sin(bend)
+      const bx = ax * cb + wx * sb
+      const by = ay * cb + wy * sb
+      const vx = wx * cb - ax * sb
+      const vy = wy * cb - ay * sb
       // Across the ribbon: the flat width turned about the ribbon's own run.
-      const ux = wx * cr + ax * -tu * sr
-      const uy = wy * cr + ay * -tu * sr
+      const ux = vx * cr + bx * -tu * sr
+      const uy = vy * cr + by * -tu * sr
       const uz = ta * sr
-      const side = sway * Math.sin(Math.PI * (t * waves + phase))
-      const mx = cx + ax * along + wx * side
-      const my = cy + ay * along + wy * side
-      const mz = s.z0 - high * 0.92 * smooth(t * 2.4) + 0.4 + n * 0.05 + up + Math.abs(uz) * RIBBON * 0.5
-      o[0] = mx - ux * RIBBON * 0.5
-      o[1] = my - uy * RIBBON * 0.5
-      o[2] = mz - uz * RIBBON * 0.5
-      o[3] = mx + ux * RIBBON * 0.5
-      o[4] = my + uy * RIBBON * 0.5
-      o[5] = mz + uz * RIBBON * 0.5
-      const tx = ax * ta
-      const ty = ay * ta
+      const side = sway * Math.sin(Math.PI * (t * waves + phase)) + snakeSide[at]!
+      const mx = cx + ax * (along + snakeAlong[at]!) + wx * side
+      const my = cy + ay * (along + snakeAlong[at]!) + wy * side
+      const mz = (fed ? OUT.floor + (fell ? s.z0 - OUT.floor : (s.z0 - OUT.floor) * (1 - smooth((my - lip + 2) / FALLS.drop))) : s.z0 - high * 0.92 * smooth(t * 2.4)) + 0.4 + n * 0.05 + up + Math.abs(uz) * ribbon * 0.5 + Math.abs(bend) * SNAKE.high + (lies > 1 ? SNAKE.layer * (lies - 1) * smooth((t - SNAKE.from[lies]!) * 5) : 0)
+      o[0] = mx - ux * ribbon * 0.5
+      o[1] = my - uy * ribbon * 0.5
+      o[2] = mz - uz * ribbon * 0.5
+      o[3] = mx + ux * ribbon * 0.5
+      o[4] = my + uy * ribbon * 0.5
+      o[5] = mz + uz * ribbon * 0.5
+      const tx = bx * ta
+      const ty = by * ta
       const tz = tu
       o[6] = uy * tz - uz * ty
       o[7] = uz * tx - ux * tz
@@ -607,7 +670,17 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
       ring((i + 1) / SEG, b)
       const d = (i + 0.5) * (len / SEG) + off
       const marked = ink ? (d % 4) < 2.2 && hash01(n, Math.floor(d / 4), seed + 9) < 0.7 : (d % 9) < Math.min(0.9, len / SEG)
-      const c = marked ? (ink ? INK.title : RULE) : INK.paper
+      let c = marked ? (ink ? INK.title : RULE) : INK.paper
+      if (place >= 0) {
+        const v0 = lead - ((SEG - i) / SEG) * (len / PAPER.h)
+        const v1 = v0 + len / SEG / PAPER.h
+        const across = ((place + 0.5) / M.strips.count) * PAPER.w
+        c = INK.paper
+        PRINT.rules.forEach((at, r) => {
+          if (at >= v0 && at < v1 && across > PRINT.inset && across < PRINT.inset + (PAPER.w - PRINT.inset * 2) * PRINT.wide[r]!) c = RULE_FED
+        })
+        if (v1 > PRINT.word[0]! && v0 < PRINT.word[1]! && across > PRINT.inset && across < PRINT.wordWide && hash01(place, i, seed + 13) < 0.62) c = WORD
+      }
       put(a[0]!, a[1]!, a[2]!, 0, 0, 1, c)
       put(a[3]!, a[4]!, a[5]!, 0, 0, 1, c)
       put(b[0]!, b[1]!, b[2]!, 0, 0, 1, c)
@@ -680,15 +753,24 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
 export const shredder: PartMaker = {
   key(s, ctx) {
     if (s.id === 'shredder-jaw-1') return 'cassette'
+    if (s.id === 'shredder-machine') return `machine-${LOOK}`
     if (s.id === 'shredder-jaw-0') return ''
     if (isStrip(s)) return ctx.list.find(isStrip) === s ? 'strips' : ''
+    if (isArrow(s)) return 'arrow-fed'
+    if (isShreds(s)) return 'arrow-shreds'
+    if (isAir(s)) return 'air'
     return null
   },
   make(s) {
-    return isStrip(s) ? makeStrips() : makeCassette()
+    if (isAir(s)) return makeAir()
+    if (isArrow(s) || isShreds(s)) return makeTwin(isShreds(s))
+    return isStrip(s) ? makeStrips() : s.id === 'shredder-machine' ? makeMachine() : makeCassette()
   },
   pose(o, s, ctx) {
-    if (o.userData.strips) poseStrips(o, ctx)
+    if (o.userData.air) poseAir(o, s)
+    else if (o.userData.twin) poseTwin(o, s, ctx)
+    else if (o.userData.strips) poseStrips(o, ctx)
+    else if (o.userData.machine) poseMachine(o, s, ctx)
     else if (o.userData.rig) poseCassette(o, s, ctx)
   },
   drop(o) {
@@ -696,5 +778,8 @@ export const shredder: PartMaker = {
     if (strips) strips.geometry.dispose()
     const rig = o.userData.rig as Cassette | undefined
     if (rig) for (const g of rig.geometries) g.dispose()
+    dropMachine(o)
+    dropTwin(o)
+    dropAir(o)
   }
 }

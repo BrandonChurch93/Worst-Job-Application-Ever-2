@@ -9,7 +9,8 @@ await vi.hoisted(async () => {
 })
 import raw from '../config/showcase.json'
 import order from '../src/film-order.json'
-import { VACUUM_CUT, config, filmStart, filmUncut, pageSeconds, sourceFrame, unitStart } from '../src/config'
+import { VACUUM_CUT, config, filmStart, filmUncut, pageSeconds, playedSeconds, sourceFrame, unitStart } from '../src/config'
+import { narration, timedLines } from '../src/copy'
 import { vacuumCutProblem } from '../src/film/cut'
 import { filmFlow } from '../src/stage/stage'
 
@@ -51,6 +52,19 @@ describe('the vacuum cut turned on', () => {
     expect(pageSeconds(VACUUM_CUT.unit, (VACUUM_CUT.first - 1) / fps)).toBeCloseTo((VACUUM_CUT.first - 1) / fps, 9)
     expect(pageSeconds(VACUUM_CUT.unit, VACUUM_CUT.first / fps)).toBeCloseTo((VACUUM_CUT.last + 1) / fps, 9)
     expect(pageSeconds('boss', 10)).toBe(10)
+  })
+
+  it('starts a line of the unit where its beat as the file has it puts it: before the cut on its own frame, past it that many frames sooner', () => {
+    const start = filmStart(VACUUM_CUT.unit)
+    const lines = timedLines(config, narration).filter((l) => beatsOf(raw.film.beats).some((b) => b.id === l.beat))
+    expect(lines.length).toBeGreaterThan(0)
+    for (const l of lines) {
+      const b = beatsOf(raw.film.beats).find((x) => x.id === l.beat)!
+      const at = (narration.film as Record<string, { at: number }[]>)[l.beat]!.map((x) => x.at).sort((a, x) => a - x)[l.index]!
+      const page = b.from + at * (b.to - b.from)
+      expect(l.start - start).toBeCloseTo(playedSeconds(VACUUM_CUT.unit, page), 9)
+      expect(frame(page) - frame(l.start - start)).toBe(frame(page) < VACUUM_CUT.first ? 0 : frame(page) > VACUUM_CUT.last ? VACUUM_CUT.frames : frame(page) - VACUUM_CUT.first)
+    }
   })
 
   it('still runs the page of the unit through every second of the file', () => {

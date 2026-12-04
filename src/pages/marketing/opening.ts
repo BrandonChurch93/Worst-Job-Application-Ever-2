@@ -20,6 +20,13 @@ export const COMPARE = { above: 60 }
 // `openingStand` 'before' is a trial (the critic's way E): it stops left of the button and never crosses the small line; it comes in at the pace of 'past' and so arrives sooner, and `turn` then takes it to a press at the top from the left.
 export const STAND_BEFORE = order.openingStand === 'before'
 export const REST = STAND_BEFORE ? { x: -636, y: 59, bend: { x: -356, y: 41 }, by: 2.9, from: 0.2 } : { x: 315, y: 83, bend: { x: -185, y: 133 }, by: 7.4, from: 0.2 }
+// The two looks of the trial stand (the critic's finding of 12:48 AM MT December 2). Each begins at a share `from` of the time it stands and looks at a place, from the right end and the middle of the headline's button:
+// the headline's middle for `seconds`, then the button's middle until it sets off, so it goes from the look and never turns back first (a look with no `seconds` goes out over `rise` as it sets off). `lift` is how far short of the place it turns, `nod` a small turn further toward the place and back, begun `at` seconds into the look.
+// `LOOK`: the angle of the arrow's tip at rest (as src/pages/step4/index.ts aims it); the turn comes in over `rise` seconds, goes `past` further and settles back in `settle` and each look goes out over `rise` too; a nod lasts `nodFor`.
+export const LOOK = { tip: 1.965, rise: 0.2, past: 0.09, settle: 0.25, nodFor: 0.32 }
+export const LOOKS: { from: number; seconds: number | null; x: number; y: number; lift: number; nod: number; at: number }[] = STAND_BEFORE
+  ? [{ from: 0.12, seconds: 0.8, x: -275, y: -266, lift: 0.43, nod: 0.04, at: 0.3 }, { from: 0.62, seconds: null, x: -275, y: 0, lift: 0.72, nod: 0.05, at: 0.7 }]
+  : []
 export const AT_ROW = { row: 3, x: -121, y: -8 }
 export const WAIT = { x: 87, y: -19 }
 export const LEADS = { ahead: 4 / 30, after: 0.1, rest: 0.3 }

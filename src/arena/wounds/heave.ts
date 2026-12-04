@@ -8,7 +8,7 @@ import { KEEP, nearKeep } from '../clear'
 import { ARENA, PAGE, PILLARS } from '../layout'
 import { arrowPasses, byFinish, nearArrow } from './arrow'
 import { pillarCuts } from './cuts'
-import { HOLES, SLAM_AT, lx, ly, overBar, slabOf, slamFront, slamHalt, slamPlates, trench, wallAt, type Lump, type Wedge } from './plan'
+import { HOLES, SLAM_AT, SLAM_REWORK, lx, ly, overBar, slabOf, slamFront, slamFrontWas, slamHalt, slamPlates, trench, wallAt, type Lump, type Wedge } from './plan'
 
 // touch: the share of two plates' half sizes kept between a slab and a plate the slam lifts anyway; gun: px clear of a corner gun's hole, where the gun stands till then.
 // slabs: how many at most; far: px from the arrow's place; long, wide, thick: their three sizes; tip: radians; high: the most a raised edge stands over the floor; apart: px between two.
@@ -98,7 +98,8 @@ export function heaveSlabs(hole: number): readonly Wedge[] {
   made = []
   const at = slamHalt()
   if (!at) return made
-  const others = [...slamPlates(hole), ...slamFront(hole)].map((w) => ({ x: w.x - Math.cos(w.out) * w.long * Math.cos(w.tip) / 2, y: w.y - Math.sin(w.out) * w.long * Math.cos(w.tip) / 2, half: Math.max(w.long, w.wide) / 2 }))
+  // (clear of the slam's own plates, and of where the higher front plates of join cb4be3a6 stood: the front plates are low broken floor now, and these slabs stay where they were)
+  const others = [...slamPlates(hole).map((w) => ({ x: w.x - Math.cos(w.out) * w.long * Math.cos(w.tip) / 2, y: w.y - Math.sin(w.out) * w.long * Math.cos(w.tip) / 2, half: Math.max(w.long, w.wide) / 2 })), ...(SLAM_REWORK ? slamFrontWas() : slamFront(hole).map((w) => ({ x: w.x - Math.cos(w.out) * w.long * Math.cos(w.tip) / 2, y: w.y - Math.sin(w.out) * w.long * Math.cos(w.tip) / 2, half: Math.max(w.long, w.wide) / 2 })))]
   const mids: { x: number; y: number }[] = []
   // Where the lenses of the hide stand, on the whole: the raised edges are turned that way, more or less.
   const hid = heaveSights().filter((s) => s.f >= HEAVE.hide[0] && s.f <= HEAVE.hide[1])

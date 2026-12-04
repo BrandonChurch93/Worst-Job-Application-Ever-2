@@ -14,6 +14,7 @@ import { clearSpot as clearOf } from '../../boss/spot'
 import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
 import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../../boss/viewof'
 import { CUE, filmFrameNow, filmFrameOf } from '../../boss/film/cues'
+import { FIGHT_ON } from '../../film-clock'
 import { fightEventsIn } from '../../boss/fight/events'
 import { liveMarksNow } from './marks'
 import { keepLens, SCREEN } from '../../boss/film/screen'
@@ -256,9 +257,10 @@ function fightPage(): PageLogic {
     const w = rising()
     return w ? riseShot(w.r, RISE, w.feet, w.from) : fighting()
   }
+  const lensAt = (frame: number): number => (FIGHT_ON && frame >= CUE.ROUND2 && frame < CUE.ARMS ? filmFrameNow() ?? filmFrameOf(s.time) : filmFrameOf(s.time))
   const fighting = (): Shot | null => {
     const two = fighters()
-    return two ? sceneShot(two.frame, filmFrameOf(s.time), two.arrow, two.boss) : null
+    return two ? sceneShot(two.frame, lensAt(two.frame), two.arrow, two.boss) : null
   }
   const fighters = (): { frame: number; arrow: [number, number, number]; boss: [number, number, number] } | null => {
     const f = filmFrameNow()
@@ -269,7 +271,7 @@ function fightPage(): PageLogic {
   }
   const fightFades = (): Record<string, number> | null => {
     const two = raising() < 0 && shotNow() ? fighters() : null
-    return two ? sceneFades(two.frame, filmFrameOf(s.time), two.arrow, two.boss) : null
+    return two ? sceneFades(two.frame, lensAt(two.frame), two.arrow, two.boss) : null
   }
   const RISE = { fists: FISTS, burst: BURST, end: RAISED }
   const rising = (): { r: number; feet: [number, number, number]; from: Rig3 } | null => {
@@ -891,7 +893,7 @@ function fightPage(): PageLogic {
     },
     draw(out: DrawList) {
       const over: Record<string, Partial<Shape> | null> = { 'fight-type': null }
-      const loose = s.stage !== 'verify' && !s.inSocket
+      const loose = s.stage !== 'verify' && !s.inSocket && (filmFrameNow() === null || s.clock > LEAD)
       if (loose) over['submit-cap'] = null
       if (s.cracked && !s.inSocket) over.submit = null
       else if (s.pressed >= 0) over['submit-cap'] = { z1: heights.button - heights.keyTravel }

@@ -1218,7 +1218,11 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     if (b) b.mesh.visible = false
     return
   }
-  if (!b) b = build(group, MOST_ROOF, 'pinfx-roof', 7, roofed)
+  // The roofs' mesh and the balls' share a draw order and a place, so the renderer draws them in the order they were made. In one run of the film the balls' is made first (the smoke of the frenzies comes long before a roof burns) and the roofs' fire lies over the balls'. A piece of the film that starts when the roofs burn already must come to the same picture: the balls' mesh is made first here too, still hidden.
+  if (!b) {
+    if (!made.has(group)) build(group)
+    b = build(group, MOST_ROOF, 'pinfx-roof', 7, roofed)
+  }
   let n = 0
   const put = (x: number, y: number, zz: number, ax: number, ay: number, az: number, wide: number, age: number, seed: number, kind: number, level: number, extra: number, more = 0): void => {
     if (n >= MOST_ROOF) return

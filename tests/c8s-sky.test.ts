@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
+import { BEYOND, bedWhole, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, sillHeld, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { ROWS } from '../src/boss/film/shots'
 import { ROOM_CLEARS, roomDay, roomLight } from '../src/arena/roomlight'
@@ -74,7 +74,7 @@ describe('the film sky and far ground', () => {
     far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
     expect(boltOf(null, far).k).toBe(0)
     expect(boltOf(CUE.FORMED - 1, far).k).toBe(0)
-    expect(boltOf(CUE.SLAM + 40, far).k).toBe(0)
+    expect(boltOf(CUE.HIT2 + 40, far).k).toBe(0)
     b.at.forEach((s, n) => {
       const at = CUE[s.cue] + s.after
       const first = boltOf(at, far)
@@ -363,6 +363,50 @@ describe('the film sky and far ground', () => {
     expect(ground).not.toMatch(/root\.add\(\(?beyond/)
     const own = fs.readFileSync('src/arena/beyond.ts', 'utf8')
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
+  })
+
+  it('is hidden by the ground on every frame the arena has not yet come, so a frame before ARRIVAL drawn after a later one keeps none of it', () => {
+    const ground = fs.readFileSync('src/arena/index.ts', 'utf8')
+    expect(ground).toMatch(/root\.visible = t >= 0\s*if \(!root\.visible\) \{\s*if \(beyond\) beyond\.object\.visible = false\s*return\s*\}/)
+  })
+
+  it('draws the far ground under the page too in the film\'s first row only, from the frame after ARRIVAL to that row\'s cut, and never on the site', () => {
+    const first = ROWS.find((r) => r.from === CUE.ARRIVAL + 1)!
+    expect(first.until).toBeGreaterThan(first.from)
+    expect(bedWhole(null)).toBe(false)
+    for (let f = SCENE.first; f <= CUE.ARRIVAL; f++) expect(bedWhole(f)).toBe(false)
+    for (let f = first.from; f < first.until; f++) expect(bedWhole(f)).toBe(true)
+    for (let f = first.until; f <= SCENE.last; f++) expect(bedWhole(f)).toBe(false)
+  })
+
+  it('carries the page\'s own ground on past its lower edge in that row only, lapped over the edge and held still against the ground\'s knocks', () => {
+    expect(BEYOND.sill.over).toBeGreaterThanOrEqual(2)
+    expect(BEYOND.sill.down).toBeGreaterThanOrEqual(400)
+    expect(BEYOND.sill.lift).toBeGreaterThan(0)
+    expect(BEYOND.sill.lift).toBeLessThan(1)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const sill = new THREE\.Mesh\(sillGeo, materials\(\)\.ceramic\)/)
+    expect(src).toMatch(/sill\.visible = false\n/)
+    expect(src.match(/sill\.visible = /g)).toHaveLength(2)
+    expect(src).toMatch(/sill\.visible = bedWhole\(frame\)\n/)
+    expect(src).not.toMatch(/ceramic\.dispose|sill\.material\.dispose/)
+    const shaken = fs.readFileSync('src/pages/step4/real/index.ts', 'utf8')
+    expect(shaken).toMatch(/group\.position\.set\(k\.x, -k\.y, 0\)\n\s*group\.rotation\.z = -k\.roll/)
+    for (const k of [{ x: 0, y: 0, roll: 0 }, { x: 14, y: -9, roll: 0.004 }, { x: -22, y: 17, roll: -0.011 }, { x: 3, y: 40, roll: 0.3 }]) {
+      const ground = new THREE.Group(), sill = new THREE.Group()
+      ground.position.set(k.x, -k.y, 0)
+      ground.rotation.z = -k.roll
+      const held = sillHeld(k)
+      sill.position.set(held.x, held.y, 0)
+      sill.rotation.z = held.roll
+      ground.add(sill)
+      ground.updateMatrixWorld(true)
+      for (const at of [[0, 0], [300, -500], [-760, -1210]] as const) {
+        const p = new THREE.Vector3(at[0], at[1], BEYOND.sill.lift).applyMatrix4(sill.matrixWorld)
+        expect(Math.abs(p.x - at[0])).toBeLessThan(1e-6)
+        expect(Math.abs(p.y - at[1])).toBeLessThan(1e-6)
+      }
+    }
   })
 
   it('leaves the plates of the far ground out of every row of the film that starts from 36 degrees above or more, keeps them in every row that starts at 18 degrees or less, and changes them on a cut only', () => {

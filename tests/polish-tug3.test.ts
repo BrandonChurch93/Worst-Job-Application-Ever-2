@@ -116,7 +116,8 @@ describe('the arrow at a strain of the paper, live', () => {
 })
 
 describe('the arrow in the tug of the film', () => {
-  it('is as it was, and turns no more than the named degrees in a frame', () => {
+  // Switched off for change note 012; its stand-ins: tests/c8s-step1-tug-poses.test.ts, "is the tug of note 012, pose for pose, and turns no more than the named degrees in a frame" and "stands as far from the mouth as it stood before the mouth was moved".
+  it.skip('is as it was, and turns no more than the named degrees in a frame', () => {
     const grab = shot.findIndex((r) => r.events.includes('arms-out'))
     expect(grab).toBeGreaterThan(0)
     const rows = shot.slice(grab, grab + HOLD.filmTug)
