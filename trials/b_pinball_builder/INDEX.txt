@@ -19,3 +19,6 @@ tools/
   Measuring and walking scripts from /tmp, as they stood. Scratch quality.
 
 Checks before this push, on /tmp/c1 with the three uncommitted files in place: the pinball tests 24 files, 145 passed (EXIT 0); the type check EXIT 0. The live site check was not run for this push.
+
+worktrees/
+  The uncommitted state of five older work trees, each as one patch on the head in its name: /tmp/c4, /tmp/c6, /tmp/wt-m, /tmp/wt-p and the main tree /home/user/workspace/wjae. Untracked files over 400,000 bytes and build folders are left out. The files of the effects helper in the c6 patch came from a local merge for measuring.

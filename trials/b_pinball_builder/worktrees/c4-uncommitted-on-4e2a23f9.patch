@@ -1,0 +1,465 @@
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index b6a8ee83..41849a25 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -25,6 +25,7 @@ import { REST, restTrial, START_WORDS, type Rest } from './rest'
+ import { VIEWS } from './views'
+ import { driftAt, keyed, leadAt, moveAt, nearAt, partWay, SAVE_NEAR } from './moves'
+ import { apronShade, chaseShape, launchKick, turned } from './launch'
++import { SPREAD, aimStep, shutWait, spreadFrom } from './shutter'
+ import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
+ import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
+ import { BURST, burstId } from '../../table/burst'
+@@ -120,7 +121,7 @@ function buildLayout(trial: Rest = 'was'): LayoutNode {
+ interface State {
+   pfx?: number[]
+   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
+-  scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
++  scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; due?: number[]; aim?: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
+   join?: Join
+   still?: number[]
+   runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
+@@ -177,9 +178,10 @@ const NAMED: Record<string, CameraPose> = {
+   'street-gate': look('table-save', [MID + VIEWS.gate.eye[0]!, Y2 + VIEWS.gate.eye[1]!, VIEWS.gate.eye[2]!], [MID + VIEWS.gate.at[0]!, Y2 + VIEWS.gate.at[1]!, VIEWS.gate.at[2]!]),
+   'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
+ }
++// 21.9166 and 29.9666 fall a hair before a film frame's first step: a cut inside the open shutter puts a quarter of the old view into that frame at the final setting.
+ const FILM: [number, string, number][] = [
+-  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.92, 'street-gate', 0], [22.5, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
+-  [29.97, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0]
++  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.9166, 'street-gate', 0], [22.5, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
++  [29.9666, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0]
+ ]
+ const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
+ const LENS: Record<string, number> = { tube: 9, 'table-wide': 5, 'table-lobby': 4, 'table-replyall': 12, 'table-nest': 12, 'table-fired': 3, 'table-save': 12, 'table-gap': 12, rail: 5, ride: 7, 'near-nest': 14, 'near-spent': 14 }
+@@ -383,6 +385,51 @@ export function makePage(): PageLogic {
+     s.said.push(name)
+     return true
+   }
++  const spreadOn = (io: StepIo): void => {
++    const d = s.due
++    if (!d) return
++    const left = s.lay[1]! - s.t
++    if (left <= 0 || d[6] !== s.lay[0]) {
++      delete s.due
++      return
++    }
++    const hid = shutWait(s.time) === 0
++    d[0] = d[0]! + 1
++    const k = d[0]! / d[1]!
++    io.cursor.strike(k < 1 ? d[2]! + (d[3]! - d[2]!) * k : hid ? d[6]! : d[3]!, left)
++    if (d[5]! >= 0 && s.time >= d[4]! - dt / 2) {
++      io.cursor.press(d[5]!, left)
++      d[5] = -1
++    }
++    if (k >= 1 && d[5]! < 0 && (hid || d[3] === d[6])) delete s.due
++  }
++  const aim = (io: StepIo, want: number | null, pre: boolean): void => {
++    if (s.mode !== 'film' || SPREAD.most <= 0) {
++      io.cursor.aim(want)
++      return
++    }
++    const lean = io.cursor.pose().feel.lean
++    if (pre) {
++      io.cursor.aim(null)
++      if (want !== null) io.cursor.aim(want)
++      if (want === null) delete s.aim
++      else s.aim = [want]
++      return
++    }
++    if (want === null && !s.aim) {
++      io.cursor.aim(null)
++      return
++    }
++    const p = io.cursor.pose()
++    const to = aimStep(s.aim ? s.aim[0]! : lean + p.spin, want ?? lean)
++    if (want === null && to === aimStep(to, lean) && shutWait(s.time) === 0) {
++      delete s.aim
++      io.cursor.aim(null)
++      return
++    }
++    s.aim = [to]
++    io.cursor.aim(to)
++  }
+   const target = (): { scroll: number; floor: number } => {
+     const b = ball()
+     if (s.phase === 'wait' || s.phase === 'pull' || b.mode === 'none') return s.phase === 'open' || s.phase === 'result' ? { scroll: lastScroll, floor: 0 } : { scroll: 0, floor: 0 }
+@@ -1132,15 +1179,21 @@ export function makePage(): PageLogic {
+     }
+     const rate = s.mode === 'film' && shot(sceneOf(s.time)) !== shot(sceneOf(s.time - dt)) ? 1 : Math.min(1, dt / (age >= 0 && age < FACE.hold ? FACE.snap : FACE.lag))
+     for (let i = 0; i < 4; i++) s.face[i] = s.face[i]! + (want[i]! - s.face[i]!) * rate
+-    const flat = Math.hypot(e[0]!, e[1]!)
+-    const tip = s.mode === 'film' ? ROLL.tip[shot(sceneOf(s.time))] : undefined
++    const view = s.mode === 'film' ? shot(sceneOf(s.time)) : ''
++    const next = s.mode === 'film' && SPREAD.most > 0 ? shot(sceneOf(s.time + dt)) : view
++    const pre = next !== view
++    const far = pre ? cut(sceneOf(s.time + dt)).eye : eye
++    const reach = Math.hypot(far[0] - c[0], far[1] - c[1], far[2] - c[2]) || 1
++    const ea = pre ? [(far[0] - c[0]) / reach, (far[1] - c[1]) / reach] : e
++    const flat = Math.hypot(ea[0]!, ea[1]!)
++    const tip = s.mode === 'film' ? ROLL.tip[next] : undefined
+     const round = b.mode === 'rail' && b.rail === 'spiral'
+-    const held = round || (tip !== undefined && flat > 0.05 && (b.mode === 'rail' || shot(sceneOf(s.time)) !== 'rail'))
++    const held = round || (tip !== undefined && flat > 0.05 && (b.mode === 'rail' || next !== 'rail'))
+     if (round) {
+       const at = railAt(railOf('spiral'), b.s)
+       const turn = ROLL.rest + Math.atan2(at.dy, at.dx)
+       const p = io.cursor.pose()
+-      io.cursor.aim(turn - Math.PI * 2 * Math.round((turn - p.lean - p.spin) / (Math.PI * 2)))
++      aim(io, turn - Math.PI * 2 * Math.round((turn - p.lean - p.spin) / (Math.PI * 2)), pre)
+     } else if (held) {
+       let load = 0
+       if (b.mode === 'rail' && b.rail === 'highway') {
+@@ -1149,26 +1202,33 @@ export function makePage(): PageLogic {
+         const a1 = railAt(r, Math.min(railLength(r), b.s + LOAD.reach))
+         load = Math.max(-LOAD.most, Math.min(LOAD.most, (a0.dx * a1.dy - a0.dy * a1.dx) * LOAD.gain)) + LOAD.rock[0]! * Math.sin(2 * Math.PI * LOAD.rock[1]! * s.t)
+       }
+-      const turn = ROLL.rest - (tip ?? 0) - Math.atan2(e[0]!, -e[1]!) + load
++      const turn = ROLL.rest - (tip ?? 0) - Math.atan2(ea[0]!, -ea[1]!) + load
+       const p = io.cursor.pose()
+-      io.cursor.aim(s.was[4] === 1 ? turn - Math.PI * 2 * Math.round((turn - p.lean - p.spin) / (Math.PI * 2)) : turn - Math.PI * 2 * Math.floor((turn + Math.PI / 2) / (Math.PI * 2)))
++      aim(io, s.was[4] === 1 ? turn - Math.PI * 2 * Math.round((turn - p.lean - p.spin) / (Math.PI * 2)) : turn - Math.PI * 2 * Math.floor((turn + Math.PI / 2) / (Math.PI * 2)), pre)
+     } else if (b.mode === 'rail' && (b.rail === 'feed' || b.rail === 'drain')) {
+       const whole = railLength(railOf(b.rail))
+       const far = b.rail === 'feed' && s.mode === 'film' ? Math.min(whole, TUMBLE.film) : whole
+       const p = io.cursor.pose()
+       const id = b.rail === 'feed' ? 1 : 2
+       if (s.roll[0] !== id) s.roll = [id, p.spin]
++      delete s.aim
+       const f = Math.max(0, Math.min(1, b.s / far))
+       const u = (f - (1 - TUMBLE.ease)) / TUMBLE.ease
+       const g = u <= 0 ? f : 1 - TUMBLE.ease + TUMBLE.ease * (1.5 * u - 0.5 * u * u * u)
+       const turns = Math.max(1, Math.round((far * TUMBLE.gear) / 6.283185307179586))
+-      io.cursor.aim(f >= 1 ? null : p.feel.lean + s.roll[1]! * (1 - g) + 6.283185307179586 * turns * g)
++      const loose = f >= 1 && (s.mode !== 'film' || s.roll[2] === 1 || shutWait(s.time) === 0)
++      if (loose && s.mode === 'film') s.roll[2] = 1
++      io.cursor.aim(loose ? null : p.feel.lean + s.roll[1]! * (1 - g) + 6.283185307179586 * turns * g)
++    } else if (s.mode === 'film' && s.roll[0] !== 0 && s.roll[2] !== 1 && shutWait(s.time) > 0) {
++      const p = io.cursor.pose()
++      io.cursor.aim(p.feel.lean + p.spin)
+     } else {
+       s.roll = [0, 0]
+-      io.cursor.aim(null)
++      aim(io, null, pre)
+     }
+     if (s.mode === 'live' && machine().taken >= 0) io.cursor.strike(s.lay[0]!, dt)
+     if (s.t < s.lay[1]! && (s.was[4] === 1) !== held) {
++      delete s.due
+       io.cursor.strike(s.lay[0]!, s.lay[1]! - s.t)
+       s.snap = s.t
+     }
+@@ -1366,6 +1426,7 @@ export function makePage(): PageLogic {
+           if (s.t < T.tube) s.blow = [LATCH.squeeze, LATCH.way, s.t]
+         }
+         if (s.blow[2] === s.latch && s.t >= s.latch + LATCH.over) s.blow = [0, 0, -9]
++        spreadOn(io)
+         const before = ball()
+         const was = before.mode === 'plane' ? [before.vx, before.vy] : null
+         const events = s.still && s.still[3] === 0 ? [] : mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
+@@ -1379,9 +1440,17 @@ export function makePage(): PageLogic {
+             if (s.blow[0]! >= HIT.least) {
+               const along = was[1]! * Math.cos(way) - was[0]! * Math.sin(way)
+               const turn = ROLL.rest + way + (along >= 0 ? TURN : -TURN)
++              const p = io.cursor.pose()
++              const from = s.due ? s.due[2]! + (s.due[3]! - s.due[2]!) * Math.min(1, s.due[0]! / s.due[1]!) : s.t < s.lay[1]! ? s.lay[0]! : p.lean + p.spin
+               s.lay = [turn - 6.283185307179586 * Math.round(turn / 6.283185307179586), s.t + HIT.hold]
+-              io.cursor.strike(s.lay[0]!, HIT.hold)
+-              io.cursor.press(saveLong(s.mode === 'film', s.t, HIT.short), HIT.hold)
++              if (s.mode === 'film' && SPREAD.most > 0) {
++                s.due = spreadFrom(from, s.lay[0]!, s.time, saveLong(true, s.t, HIT.short))
++                spreadOn(io)
++              } else {
++                delete s.due
++                io.cursor.strike(s.lay[0]!, HIT.hold)
++                io.cursor.press(saveLong(s.mode === 'film', s.t, HIT.short), HIT.hold)
++              }
+               s.snap = s.t
+               s.sway = s.blow[0]! >= HIT.big ? s.t + HIT.hold : -9
+             }
+diff --git a/src/table/real/ball/glsl.ts b/src/table/real/ball/glsl.ts
+index b37b88bd..ee624f80 100644
+--- a/src/table/real/ball/glsl.ts
++++ b/src/table/real/ball/glsl.ts
+@@ -1,4 +1,5 @@
+ import { BOXES, LAMPS } from './lamps'
++import { warmEdge } from './warm'
+ 
+ // The inner wall as it is drawn. The bore the arrow is fitted to is `RIN` in index.ts and lies outside it, so the wall reads thick and the arrow is never in it.
+ export const WALL = 0.84
+@@ -165,6 +166,8 @@ uniform float uOpen;
+ uniform float uGone;
+ uniform float uFast;
+ uniform float uBend;
++uniform vec4 uWarm;
++uniform vec3 uWarmCol;
+ varying vec3 vO;
+ varying vec3 vP;
+ varying vec3 vN;
+@@ -456,6 +459,7 @@ void paint() {
+ 	col = mix( col, brim, lip * 0.85 );
+ 	alpha = mix( alpha, max( 0.5, min( 1.0, dot( brim, vec3( 0.2126, 0.7152, 0.0722 ) ) * 2.0 ) ), lip * 0.85 );
+ 
++${warmEdge}
+ 	float glint;
+ 	float line = seamLine( glint );
+ 	vec3 Nb = normalize( N + vAxisY * 0.5 * sign( vO.y ) );
+diff --git a/src/table/real/ball/index.ts b/src/table/real/ball/index.ts
+index 6b7b800a..0ab3b4c7 100644
+--- a/src/table/real/ball/index.ts
++++ b/src/table/real/ball/index.ts
+@@ -13,6 +13,7 @@ import { keyOf } from '../lights/key'
+ import { backFragment, decalFragment, decalVertex, dropFragment, dropVertex, frontFragment, shellVertex, SQUASH, WALL } from './glsl'
+ import { BOXES, LAMPS, lightAt, washAt, type Light, type RGB } from './lamps'
+ import { FAST, fastAt } from './fast'
++import { WARM, warmOf } from './warm'
+ import { LAMP } from '../../burst'
+ import { line, TUBE } from '../frame/loader'
+ 
+@@ -225,6 +226,8 @@ const lightUniforms = (): Record<string, THREE.IUniform> => ({
+   uFast: { value: 0 },
+   uBend: { value: 1 },
+   uPress: { value: new THREE.Vector4(1, 0, 0, 0) },
++  uWarm: { value: new THREE.Vector4(0, 0, 1, 0) },
++  uWarmCol: { value: new THREE.Vector3(0, 0, 0) },
+   uSweat: { value: 0 }
+ })
+ 
+@@ -493,6 +496,11 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+     toward.set(hero.v[0]! - hero.x, hero.y - hero.v[1]!, hero.v[2]! - hero.z0 - r).normalize().multiplyScalar(LAMP.lens * beam)
+     sealed.from.value.set(SOFT_DIR.x * (1 - beam) + toward.x, SOFT_DIR.y * (1 - beam) + toward.y, SOFT_DIR.z * (1 - beam) + toward.z, INSIDE.face * (1 - beam))
+   } else sealed.from.value.set(SOFT_DIR.x, SOFT_DIR.y, SOFT_DIR.z, INSIDE.face)
++  const fire = warmOf(ctx.byId.get(WARM.id))
++  if (fire) {
++    ;(u.uWarm!.value as THREE.Vector4).set(fire[1]!, fire[2]!, fire[3]!, fire[0]!)
++    ;(u.uWarmCol!.value as THREE.Vector3).set(fire[4]!, fire[5]!, fire[6]!)
++  } else (u.uWarm!.value as THREE.Vector4).set(0, 0, 1, 0)
+   u.uDrop!.value = L.drop
+   u.uTrue!.value = debug.grade === 'true' ? 1 : 0
+   u.uOpen!.value = jaws ? open : smooth(open / PARTING.swung)
+diff --git a/src/pages/step3/shutter.ts b/src/pages/step3/shutter.ts
+new file mode 100644
+index 00000000..0d39a73b
+--- /dev/null
++++ b/src/pages/step3/shutter.ts
+@@ -0,0 +1,30 @@
++import { config, stepHz } from '../../config'
++
++// The film's shutter and the arrow. `on`: 1 puts a change the arrow makes at once (its length at a blow, the end of a tumble) on a step the open shutter does not see, 0 leaves it on its own step.
++export const SHUT = { on: 1 }
++
++// The arrow's turn at a blow, in the film. `most`: the most it turns in one film frame, in radians, so that a blow's turn is spread over as many frames as it needs; 0 leaves the turn at once on the step of the blow.
++export const SPREAD = { most: 0.7854 }
++
++const per = (): number => Math.round(stepHz / config.film.fps)
++
++// How many steps a change waits at a second of the scene's film, so that the sweep the film draws between two steps falls where the shutter is closed: none when it falls there already.
++export const shutWait = (time: number): number => {
++  const open = Math.ceil((per() * config.film.shutterDegrees) / 360)
++  const j = ((Math.round(time * stepHz) % per()) + per()) % per()
++  return SHUT.on === 1 && j < open ? open - j : 0
++}
++
++// A blow's turn laid out over the steps to come: steps done, steps in all, the angle it starts from, the angle it ends at (the blow's own, on the nearest whole turn to the start), the film second the arrow's length is pressed, that length, and the blow's own angle.
++export const spreadFrom = (from: number, turn: number, time: number, press: number): number[] => {
++  const to = turn - 6.283185307179586 * Math.round((turn - from) / 6.283185307179586)
++  const steps = Math.max(1, Math.ceil((Math.abs(to - from) / SPREAD.most) * per() - 1e-9))
++  return [0, steps, from, to, time + shutWait(time) / stepHz, press, turn]
++}
++
++// The arrow's aim taken up and let go, in the film: the angle of the next step on the way from `from` to `want` on its nearest whole turn, no faster than `SPREAD.most` a film frame, so that an aim that starts or ends inside a shot turns the arrow over frames and not at once. At a cut the aim is set at once on the step before it, which the shutter does not see.
++export const aimStep = (from: number, want: number): number => {
++  const to = want - 6.283185307179586 * Math.round((want - from) / 6.283185307179586)
++  const most = SPREAD.most / per()
++  return from + Math.max(-most, Math.min(most, to - from))
++}
+diff --git a/src/table/real/ball/warm.ts b/src/table/real/ball/warm.ts
+new file mode 100644
+index 00000000..f61a3d8f
+--- /dev/null
++++ b/src/table/real/ball/warm.ts
+@@ -0,0 +1,29 @@
++import type { Shape } from '../../../stage/types'
++
++// The light the ball's own fire throws on it, in the film. The effects write one shape, `id`; its `v` is the strength (0 to 1), the way from the ball's middle to the fire on the page (x right, y down the page, z up from the floor) and the light's colour. Without the shape, or at strength 0, the ball is drawn as it always is.
++// `most`: the strength is never taken higher than this, whatever is written. `edge`: the strength of the warm edge on the glass. `cover`: how much the edge hides of what lies behind the glass, as a share of its own brightness. `band`: where on the ball's disc the edge lies, in shares of its radius (it starts, is full, thins from, to the outline). `side`: how far round toward the fire the edge starts and is full (cosine). `flat`: the edge is gone when the fire stands in line with the view (sine of the angle between them, gone and full), so it is never a ring. `torn`: the least of the edge where it is thin, and how many times round the ball it swells.
++export const WARM = { id: 'pinfx.warm', most: 1, edge: 1.4, cover: 1.2, band: [0.86, 0.95, 0.985, 1], side: [0.2, 0.8], flat: [0.2, 0.6], torn: [0.35, 5] }
++
++// The shape as the ball's shaders take it: the strength, the way to the fire with y up the page, the colour. Null when there is nothing to draw.
++export const warmOf = (s: Shape | undefined): number[] | null => {
++  const v = s?.v
++  if (!v) return null
++  const k = Math.min(WARM.most, Math.max(0, v[0] ?? 0))
++  const far = Math.hypot(v[1] ?? 0, v[2] ?? 0, v[3] ?? 0)
++  if (!(k > 0) || !(far > 1e-6)) return null
++  return [k, v[1]! / far, -v[2]! / far, v[3]! / far, Math.max(0, v[4] ?? 0), Math.max(0, v[5] ?? 0), Math.max(0, v[6] ?? 0)]
++}
++
++const n = (v: number): string => v.toFixed(3)
++export const warmEdge = /* glsl */ `
++	if ( uWarm.w > 0.0 ) {
++		vec3 wFlat = uWarm.xyz - V * dot( uWarm.xyz, V );
++		float wAcross = length( wFlat );
++		float wSide = smoothstep( ${n(WARM.side[0]!)}, ${n(WARM.side[1]!)}, dot( Np, wFlat / max( wAcross, 1e-4 ) ) ) * smoothstep( ${n(WARM.flat[0]!)}, ${n(WARM.flat[1]!)}, wAcross );
++		float wBand = smoothstep( ${n(WARM.band[0]!)}, ${n(WARM.band[1]!)}, rho ) * ( 1.0 - 0.5 * smoothstep( ${n(WARM.band[2]!)}, ${n(WARM.band[3]!)}, rho ) );
++		float wTorn = mix( ${n(WARM.torn[0]!)}, 1.0, pow( 0.5 + 0.5 * sin( th * ${n(WARM.torn[1]!)} + ph ), 2.0 ) );
++		vec3 wGlow = uWarmCol * ( uWarm.w * ${n(WARM.edge)} * wSide * wBand * wTorn );
++		col += wGlow;
++		alpha = max( alpha, min( 1.0, dot( wGlow, vec3( 0.2126, 0.7152, 0.0722 ) ) * ${n(WARM.cover)} ) );
++	}
++`
+diff --git a/tests/b-pinball-cuts.test.ts b/tests/b-pinball-cuts.test.ts
+new file mode 100644
+index 00000000..69bbe81d
+--- /dev/null
++++ b/tests/b-pinball-cuts.test.ts
+@@ -0,0 +1,39 @@
++import { describe, expect, it } from 'vitest'
++import { config } from '../src/config'
++import { pages } from '../src/pages'
++import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
++
++// FIRST: the scene's first film frame. CUT: how far the eye and the aim together jump between two samples at a cut (px of the page; the largest move that is no cut is 113, the smallest cut 516). CUTS: the hard cuts of the scene as its shot list stands. WAIT: the test's time (ms).
++const FIRST = 4758
++const UNIT = 'pinball'
++const CUT = 300
++const CUTS = 24
++const WAIT = 240000
++const far = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)
++
++describe('the cuts of the scene and the film\'s shutter', () => {
++  it('changes the lens only where the shutter is closed: no film frame at the final setting mixes two views', () => {
++    const fps = config.film.fps
++    const count = config.tiers.final.samplesPerFrame
++    const open = config.film.shutterDegrees / 360
++    const frames = Math.floor(config.film.units.find((u) => u.id === UNIT)!.seconds * fps)
++    const s = new Stage({ mode: 'film', flow: filmFlow(UNIT), pages, driver: new ScriptDriver(), film: filmOptions(UNIT) })
++    const shut: number[] = []
++    const seen: string[] = []
++    let was: { eye: readonly number[]; target: readonly number[] } | null = null
++    for (let f = 0; f < frames; f++) {
++      for (let k = 0; k < count; k++) {
++        const t = (f + ((k + 0.5) / count) * open) / fps
++        s.frameAt(t)
++        const view = s.page.camera('film', s.pageTimeAt(t))
++        if (view && was && far(view.eye, was.eye) + far(view.target, was.target) > CUT) {
++          if (k === 0) shut.push(FIRST + f)
++          else seen.push(`frame ${FIRST + f} sample ${k}`)
++        }
++        was = view
++      }
++    }
++    expect(seen).toEqual([])
++    expect(shut.length).toBe(CUTS)
++  }, WAIT)
++})
+diff --git a/tests/b-pinball-spread.test.ts b/tests/b-pinball-spread.test.ts
+new file mode 100644
+index 00000000..529cfa6b
+--- /dev/null
++++ b/tests/b-pinball-spread.test.ts
+@@ -0,0 +1,48 @@
++import { describe, expect, it } from 'vitest'
++import { config, stepHz } from '../src/config'
++import { SHUT, SPREAD, shutWait, spreadFrom } from '../src/pages/step3/shutter'
++
++const PER = Math.round(stepHz / config.film.fps)
++const OPEN = Math.ceil((PER * config.film.shutterDegrees) / 360)
++const TURN = 6.283185307179586
++
++describe('the arrow and the film\'s shutter', () => {
++  it('waits to the first step the open shutter does not see, and not at all on a step it does not see', () => {
++    for (let frame = 0; frame < 5; frame++) {
++      for (let j = 0; j < PER; j++) {
++        const wait = shutWait((frame * PER + j) / stepHz)
++        expect(wait).toBe(SHUT.on === 1 && j < OPEN ? OPEN - j : 0)
++        if (SHUT.on === 1) expect((j + wait) % PER).toBeGreaterThanOrEqual(OPEN)
++      }
++    }
++  })
++
++  it('spreads a blow\'s turn so that no film frame turns the arrow further than the most', () => {
++    for (const [from, turn] of [[0.184, 2.473], [1.86, -1.1], [3.0, -3.0], [0.2, 0.25], [-0.668, -1.108]] as const) {
++      const d = spreadFrom(from, turn, 15, 0.66)
++      const far = Math.abs(d[3]! - d[2]!)
++      expect(far).toBeLessThanOrEqual(Math.PI + 1e-9)
++      expect(Math.abs(((d[3]! - turn) / TURN) - Math.round((d[3]! - turn) / TURN))).toBeLessThan(1e-9)
++      expect(d[1]!).toBeGreaterThanOrEqual(1)
++      expect((far / d[1]!) * PER).toBeLessThanOrEqual(SPREAD.most + 1e-9)
++      if (d[1]! > 1) expect((far / (d[1]! - 1)) * PER).toBeGreaterThan(SPREAD.most)
++      expect(d[0]).toBe(0)
++      expect(d[5]).toBe(0.66)
++      expect(d[6]).toBe(turn)
++    }
++  })
++
++  it('turns 131 degrees over three frames', () => {
++    expect(spreadFrom(0, 2.289, 15, 0.66)[1]).toBe(3 * PER)
++    expect(SPREAD.most).toBeLessThanOrEqual(Math.PI / 4 + 1e-4)
++  })
++
++  it('presses the length on a step the open shutter does not see', () => {
++    for (let j = 0; j < PER; j++) {
++      const time = (900 * PER + j) / stepHz
++      const at = spreadFrom(0, 1, time, 0.66)[4]!
++      expect(Math.round(at * stepHz) % PER).toBeGreaterThanOrEqual(SHUT.on === 1 ? OPEN : j)
++      expect(at - time).toBeLessThanOrEqual(OPEN / stepHz + 1e-9)
++    }
++  })
++})
+diff --git a/tests/b-pinball-warm.test.ts b/tests/b-pinball-warm.test.ts
+new file mode 100644
+index 00000000..35c8bc28
+--- /dev/null
++++ b/tests/b-pinball-warm.test.ts
+@@ -0,0 +1,51 @@
++import { describe, expect, it } from 'vitest'
++import { config, stepHz } from '../src/config'
++import { pages } from '../src/pages'
++import { filmFlow, ScriptDriver, Stage } from '../src/stage/stage'
++import type { DrawList, Shape } from '../src/stage/types'
++import { WARM, warmEdge, warmOf } from '../src/table/real/ball/warm'
++
++// UNIT: the scene. WAIT: the test's time (ms). FIRE: a fire written by the effects (strength, the way to it on the page, its colour).
++const UNIT = 'pinball'
++const WAIT = 120000
++const FIRE = [0.5, 3, 4, 0, 1, 0.5, 0.15]
++const shape = (v?: number[]): Shape => ({ id: WARM.id, part: 'table-lights', kind: 'box', x: 0, y: 0, w: 0, h: 0, z0: 0, z1: 0, tone: 'light', ...(v ? { v } : {}) })
++
++describe('the light of the ball\'s own fire on the clear ball', () => {
++  it('draws nothing without the shape, at strength 0 or without a way to the fire', () => {
++    expect(warmOf(undefined)).toBeNull()
++    expect(warmOf(shape())).toBeNull()
++    expect(warmOf(shape([0, ...FIRE.slice(1)]))).toBeNull()
++    expect(warmOf(shape([-1, ...FIRE.slice(1)]))).toBeNull()
++    expect(warmOf(shape([1, 0, 0, 0, 1, 0.5, 0.15]))).toBeNull()
++    expect(warmEdge.trimStart().startsWith('if ( uWarm.w > 0.0 )')).toBe(true)
++  })
++
++  it('takes the way to the fire as a unit length with y up the page, and never more strength than the most', () => {
++    const got = warmOf(shape(FIRE))!
++    expect(got[0]).toBe(0.5)
++    expect(got[1]).toBeCloseTo(0.6, 9)
++    expect(got[2]).toBeCloseTo(-0.8, 9)
++    expect(got[3]).toBe(0)
++    expect(got.slice(4)).toEqual([1, 0.5, 0.15])
++    expect(warmOf(shape([40, ...FIRE.slice(1)]))![0]).toBe(WARM.most)
++    expect(WARM.most).toBeLessThanOrEqual(1)
++  })
++
++  it('is never written on the live site', () => {
++    const per = stepHz / config.film.fps
++    const frames = Math.floor(config.film.units.find((u) => u.id === UNIT)!.seconds * config.film.fps)
++    const live = new Stage({ mode: 'live', flow: filmFlow(UNIT), pages, driver: new ScriptDriver() })
++    let seen = 0
++    let drawn = 0
++    for (let i = 0; i < frames && !live.finished; i++) {
++      live.advance(per)
++      const list: DrawList = []
++      live.page.draw(list)
++      drawn += list.length
++      if (list.some((s) => s.id === WARM.id)) seen++
++    }
++    expect(drawn).toBeGreaterThan(1000)
++    expect(seen).toBe(0)
++  }, WAIT)
++})
