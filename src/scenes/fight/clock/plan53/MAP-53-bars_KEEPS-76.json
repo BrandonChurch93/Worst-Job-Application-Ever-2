@@ -1,0 +1,444 @@
+{
+ "file": "CUT-TRACK_53-bars_KEEPS-76-DROPS-77_UNHEARD.wav",
+ "md5": "0a24b71f3ee941f187998307b1f56e43",
+ "sha256": "4bc2cadafddfa12c13446983ad02fb51cd371e4de48fd42f39858a89e4d3cacd",
+ "bpm": 125.9846,
+ "bar1_s": 0.255024,
+ "bar_s": 1.9049947374520377,
+ "walk_begins_bar_line": 54,
+ "walk_begins_s": 101.219745,
+ "joins_before_new_bars": [
+  9,
+  33,
+  35,
+  41,
+  50
+ ],
+ "silent_bar": 45,
+ "bars": [
+  {
+   "bar": 1,
+   "source_bar": 1,
+   "t": 0.255024,
+   "cells": "h.......",
+   "source_cells": "h.......",
+   "level_db": -22.8
+  },
+  {
+   "bar": 2,
+   "source_bar": 2,
+   "t": 2.16002,
+   "cells": "......hh",
+   "source_cells": "......hh",
+   "level_db": -23.0
+  },
+  {
+   "bar": 3,
+   "source_bar": 3,
+   "t": 4.065016,
+   "cells": "hh.....k",
+   "source_cells": "hh.....k",
+   "level_db": -21.5
+  },
+  {
+   "bar": 4,
+   "source_bar": 4,
+   "t": 5.970012,
+   "cells": "h.k.h.h.",
+   "source_cells": "h.k.h.h.",
+   "level_db": -16.2
+  },
+  {
+   "bar": 5,
+   "source_bar": 5,
+   "t": 7.875008,
+   "cells": "h.......",
+   "source_cells": "h.......",
+   "level_db": -22.4
+  },
+  {
+   "bar": 6,
+   "source_bar": 6,
+   "t": 9.780004,
+   "cells": "......hh",
+   "source_cells": "......hh",
+   "level_db": -23.0
+  },
+  {
+   "bar": 7,
+   "source_bar": 7,
+   "t": 11.685,
+   "cells": "h..h....",
+   "source_cells": "h..h....",
+   "level_db": -15.6
+  },
+  {
+   "bar": 8,
+   "source_bar": 8,
+   "t": 13.589996,
+   "cells": "h.....h.",
+   "source_cells": "h.....h.",
+   "level_db": -22.8
+  },
+  {
+   "bar": 9,
+   "source_bar": 42,
+   "t": 15.494992,
+   "cells": "K..Kh...",
+   "source_cells": "K..Kh...",
+   "level_db": -16.4
+  },
+  {
+   "bar": 10,
+   "source_bar": 43,
+   "t": 17.399988,
+   "cells": "K..KhKKK",
+   "source_cells": "K..KhKKK",
+   "level_db": -15.7
+  },
+  {
+   "bar": 11,
+   "source_bar": 44,
+   "t": 19.304984,
+   "cells": "h.KKhhhh",
+   "source_cells": "h.KKhhhh",
+   "level_db": -14.8
+  },
+  {
+   "bar": 12,
+   "source_bar": 45,
+   "t": 21.20998,
+   "cells": "h.....h.",
+   "source_cells": "h.....h.",
+   "level_db": -24.3
+  },
+  {
+   "bar": 13,
+   "source_bar": 46,
+   "t": 23.114976,
+   "cells": "KK.Kh.KK",
+   "source_cells": "KK.Kh.KK",
+   "level_db": -16.6
+  },
+  {
+   "bar": 14,
+   "source_bar": 47,
+   "t": 25.019972,
+   "cells": "K..Kh.K.",
+   "source_cells": "K..Kh.K.",
+   "level_db": -16.0
+  },
+  {
+   "bar": 15,
+   "source_bar": 48,
+   "t": 26.924968,
+   "cells": "KKKKh.KK",
+   "source_cells": "KKKKh.KK",
+   "level_db": -15.8
+  },
+  {
+   "bar": 16,
+   "source_bar": 49,
+   "t": 28.829964,
+   "cells": "K.hKhKKK",
+   "source_cells": "K.hKhKKK",
+   "level_db": -14.5
+  },
+  {
+   "bar": 17,
+   "source_bar": 50,
+   "t": 30.73496,
+   "cells": "KKKKh.KK",
+   "source_cells": "KKKKh.KK",
+   "level_db": -16.0
+  },
+  {
+   "bar": 18,
+   "source_bar": 51,
+   "t": 32.639956,
+   "cells": "K..KS.K.",
+   "source_cells": "K..KS.K.",
+   "level_db": -15.4
+  },
+  {
+   "bar": 19,
+   "source_bar": 52,
+   "t": 34.544952,
+   "cells": "KKKKh.K.",
+   "source_cells": "KKKKh.K.",
+   "level_db": -15.6
+  },
+  {
+   "bar": 20,
+   "source_bar": 53,
+   "t": 36.449948,
+   "cells": "S..X....",
+   "source_cells": "S..X....",
+   "level_db": -24.1
+  },
+  {
+   "bar": 21,
+   "source_bar": 54,
+   "t": 38.354944,
+   "cells": "Kh......",
+   "source_cells": "Kh......",
+   "level_db": -18.4
+  },
+  {
+   "bar": 22,
+   "source_bar": 55,
+   "t": 40.25994,
+   "cells": "....XKKh",
+   "source_cells": "....XKKh",
+   "level_db": -17.7
+  },
+  {
+   "bar": 23,
+   "source_bar": 56,
+   "t": 42.164936,
+   "cells": "KK......",
+   "source_cells": "KK......",
+   "level_db": -18.5
+  },
+  {
+   "bar": 24,
+   "source_bar": 57,
+   "t": 44.069932,
+   "cells": "h.h.h.S.",
+   "source_cells": "h.h.h.S.",
+   "level_db": -19.6
+  },
+  {
+   "bar": 25,
+   "source_bar": 58,
+   "t": 45.974928,
+   "cells": "kh......",
+   "source_cells": "kh......",
+   "level_db": -18.6
+  },
+  {
+   "bar": 26,
+   "source_bar": 59,
+   "t": 47.879924,
+   "cells": "....Xhhh",
+   "source_cells": "....Xhhh",
+   "level_db": -18.0
+  },
+  {
+   "bar": 27,
+   "source_bar": 60,
+   "t": 49.78492,
+   "cells": "hh...Khh",
+   "source_cells": "hh...Khh",
+   "level_db": -15.2
+  },
+  {
+   "bar": 28,
+   "source_bar": 61,
+   "t": 51.689916,
+   "cells": "h.hhS...",
+   "source_cells": "h.hhS...",
+   "level_db": -18.5
+  },
+  {
+   "bar": 29,
+   "source_bar": 62,
+   "t": 53.594912,
+   "cells": "KK...KKK",
+   "source_cells": "KK...KKK",
+   "level_db": -13.7
+  },
+  {
+   "bar": 30,
+   "source_bar": 63,
+   "t": 55.499908,
+   "cells": "...KSKhK",
+   "source_cells": "...KSKhK",
+   "level_db": -15.8
+  },
+  {
+   "bar": 31,
+   "source_bar": 64,
+   "t": 57.404904,
+   "cells": "KK..hKhK",
+   "source_cells": "KK..hKhK",
+   "level_db": -15.8
+  },
+  {
+   "bar": 32,
+   "source_bar": 65,
+   "t": 59.3099,
+   "cells": "K..KhKKK",
+   "source_cells": "K..KhKKK",
+   "level_db": -15.6
+  },
+  {
+   "bar": 33,
+   "source_bar": 68,
+   "t": 61.214896,
+   "cells": "KK.KSKKK",
+   "source_cells": "KK.KSKKK",
+   "level_db": -14.8
+  },
+  {
+   "bar": 34,
+   "source_bar": 69,
+   "t": 63.119892,
+   "cells": "K..KhKS.",
+   "source_cells": "K..KhKS.",
+   "level_db": -16.1
+  },
+  {
+   "bar": 35,
+   "source_bar": 71,
+   "t": 65.024888,
+   "cells": "......S.",
+   "source_cells": "......S.",
+   "level_db": -22.3
+  },
+  {
+   "bar": 36,
+   "source_bar": 72,
+   "t": 66.929884,
+   "cells": "X.SKh.hK",
+   "source_cells": "X.SKh.hK",
+   "level_db": -14.5
+  },
+  {
+   "bar": 37,
+   "source_bar": 73,
+   "t": 68.83488,
+   "cells": "S.SKS.SK",
+   "source_cells": "S.SKS.SK",
+   "level_db": -14.1
+  },
+  {
+   "bar": 38,
+   "source_bar": 74,
+   "t": 70.739876,
+   "cells": "S.SKh.SK",
+   "source_cells": "S.SKh.SK",
+   "level_db": -14.8
+  },
+  {
+   "bar": 39,
+   "source_bar": 75,
+   "t": 72.644872,
+   "cells": "h.hK..Sh",
+   "source_cells": "h.hK..Sh",
+   "level_db": -13.9
+  },
+  {
+   "bar": 40,
+   "source_bar": 76,
+   "t": 74.549868,
+   "cells": "h.SK..SK",
+   "source_cells": "h.SK..SK",
+   "level_db": -14.7
+  },
+  {
+   "bar": 41,
+   "source_bar": 78,
+   "t": 76.454864,
+   "cells": "h.K.hhhK",
+   "source_cells": "h.K.hhhK",
+   "level_db": -14.4
+  },
+  {
+   "bar": 42,
+   "source_bar": 79,
+   "t": 78.35986,
+   "cells": "S.......",
+   "source_cells": "S.......",
+   "level_db": -23.2
+  },
+  {
+   "bar": 43,
+   "source_bar": 80,
+   "t": 80.264856,
+   "cells": "KK......",
+   "source_cells": "KK......",
+   "level_db": -22.4
+  },
+  {
+   "bar": 44,
+   "source_bar": 81,
+   "t": 82.169852,
+   "cells": "........",
+   "source_cells": "........",
+   "level_db": -57.2
+  },
+  {
+   "bar": 45,
+   "source_bar": null,
+   "t": 84.074848,
+   "cells": "........",
+   "source_cells": "........",
+   "level_db": -112.3
+  },
+  {
+   "bar": 46,
+   "source_bar": 82,
+   "t": 85.979844,
+   "cells": "KK...KKK",
+   "source_cells": "KK...KKK",
+   "level_db": -17.7
+  },
+  {
+   "bar": 47,
+   "source_bar": 83,
+   "t": 87.88484,
+   "cells": "S....K..",
+   "source_cells": "S....K..",
+   "level_db": -16.5
+  },
+  {
+   "bar": 48,
+   "source_bar": 84,
+   "t": 89.789836,
+   "cells": "KK..S.KK",
+   "source_cells": "KK..S.KK",
+   "level_db": -15.0
+  },
+  {
+   "bar": 49,
+   "source_bar": 85,
+   "t": 91.694832,
+   "cells": "hKKKS.h.",
+   "source_cells": "hKKKS.h.",
+   "level_db": -16.8
+  },
+  {
+   "bar": 50,
+   "source_bar": 88,
+   "t": 93.599828,
+   "cells": "KK..S.KK",
+   "source_cells": "KK..S.KK",
+   "level_db": -16.3
+  },
+  {
+   "bar": 51,
+   "source_bar": 89,
+   "t": 95.504824,
+   "cells": "hKKKS.h.",
+   "source_cells": "hKKKS.h.",
+   "level_db": -16.9
+  },
+  {
+   "bar": 52,
+   "source_bar": 90,
+   "t": 97.40982,
+   "cells": "KK.KSKKK",
+   "source_cells": "KK.KSKKK",
+   "level_db": -14.4
+  },
+  {
+   "bar": 53,
+   "source_bar": 91,
+   "t": 99.314816,
+   "cells": "KKKKS.h.",
+   "source_cells": "KKKKS.h.",
+   "level_db": -15.1
+  }
+ ]
+}

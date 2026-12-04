@@ -1,0 +1,871 @@
+{
+  "schema": "beat-sync/cues 1",
+  "fps": 60,
+  "note": "Bars 1 to 8 and bars 21 to 28 are carried by script from the sheet of the 55-bar cut, word for word (21 to 28 are its bars 17 to 24, the same bars of the track). Bars 9 to 20 are the rows of the beating, bars 29 to 41 the rows of the even fight and bars 42 to 53 the rows of the hush, the blast, the death and the end, as the planners issued them and the director ruled them on December 4, shortened to cues in the keeper's words. Bars 50 to 53 play the 55-bar cut's bars 52 to 55 as built.",
+  "scenes": [
+    {
+      "id": 1,
+      "name": "Omen",
+      "cues": [
+        {
+          "at": "1.1",
+          "do": "He ticks \"I am not a robot\", as today",
+          "expect": "any"
+        },
+        {
+          "at": "2.4",
+          "do": "A thud in the track; the page does not move",
+          "expect": "any"
+        },
+        {
+          "at": "3.1",
+          "do": "A thud in the track; the page does not move",
+          "expect": "any"
+        },
+        {
+          "at": "4.1",
+          "do": "The track goes to a hit on every beat; he still rests under the box",
+          "expect": "any"
+        },
+        {
+          "at": "4.3",
+          "do": "He sets off across the page toward Submit, as today",
+          "expect": "any"
+        }
+      ],
+      "captions": [
+        {
+          "in": "1.1",
+          "out": "2.1",
+          "text": "They declare themselves human."
+        },
+        {
+          "in": "2.1+",
+          "out": "3.2",
+          "text": "Security flags this as unusual activity."
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Entrance",
+      "cues": [
+        {
+          "at": "5.1",
+          "do": "His point touches the button; it tears out of the page and rises",
+          "expect": "any"
+        },
+        {
+          "at": "6.1",
+          "do": "The button keeps rising; the first pieces fly to it; his point follows it up",
+          "expect": "quiet"
+        },
+        {
+          "at": "6.4",
+          "do": "The eight pillars and the two glass panes shoot up",
+          "expect": "any"
+        },
+        {
+          "at": "6.4+",
+          "do": "The four corner guns come up",
+          "expect": "any"
+        },
+        {
+          "at": "7.1",
+          "do": "The machine's four legs slam out and down round the button",
+          "expect": "any"
+        },
+        {
+          "at": "7.2+",
+          "do": "The hatch on its back locks shut over the turret; the button rides bare, the word whole",
+          "expect": "any"
+        },
+        {
+          "at": "8.1",
+          "do": "It roars: helm forward, eye hot, the turret comes up flat over the button; a ring of dust runs across the floo",
+          "expect": "any"
+        },
+        {
+          "at": "8.4",
+          "do": "He goes: low, left to right, toward the machine; the turret sinks back in, the hatch shuts",
+          "expect": "any"
+        }
+      ],
+      "captions": [
+        {
+          "in": "5.2",
+          "out": "6.4",
+          "text": "Two-factor authentication engages!"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "The Beating",
+      "cues": [
+        {
+          "at": "9.1",
+          "do": "LEAD-IN, straight down on the button: the little arrow drifts down over the big button, point first",
+          "expect": "any"
+        },
+        {
+          "at": "9.2+",
+          "do": "THE CLICK: his point presses the button and it dips; nothing happens for half a beat",
+          "expect": "any"
+        },
+        {
+          "at": "9.3",
+          "do": "THE FLING (not a knock): the glass flings him up past the lens, tumbling; on 9.4 a forefoot starts to rise",
+          "expect": "any"
+        },
+        {
+          "at": "10.1",
+          "do": "KNOCK 1, WIND-UP, at floor level and near: he hangs low at the end of the fling, turning slowly; straight above him the forefoot waits at its full height a beat and a half; the leg's lamps and the eye rise",
+          "expect": "any"
+        },
+        {
+          "at": "10.2+",
+          "do": "KNOCK 1, STRIKE AND LANDING, the slam at (1000,612): the foot falls from straight above and its sole meets him flat on, in the picture; the lamps drop; the frame after he is flat under it; the slab is dented round the foot: a ring, rocks, dust and light that dies; no hole that lasts",
+          "expect": "any"
+        },
+        {
+          "at": "10.4",
+          "do": "HELD: the foot lifts away; he lies flat and still on the dented slab, whole",
+          "expect": "any"
+        },
+        {
+          "at": "10.4+",
+          "do": "KNOCK 2, WIND-UP, in the same picture, held to the bar line: beyond him the machine's back opens; he begins to peel himself up off the dented slab",
+          "expect": "any"
+        },
+        {
+          "at": "11.1",
+          "do": "WIND-UP, the view from above comes up here and eases with him through all three rockets, no cut: the three rockets leave the point on the machine's back in the picture and climb; he wobbles about 80 pixels left, away from the machine, to about (920,585), and looks up once; no ring and no red light on the floor",
+          "expect": "any"
+        },
+        {
+          "at": "11.2",
+          "do": "KNOCK 2, ROCKET ONE, STRIKE AND LANDING: it passes the lens large and comes straight down on his back at (920,585), in the picture; he is driven flat where he stands; a dip, rocks, dust and light that dies, no old wound spent",
+          "expect": "any"
+        },
+        {
+          "at": "11.3",
+          "do": "KNOCK 2, ROCKET TWO, STRIKE AND FLIGHT: it comes in low from the lower right along the line of his skid and takes him side on; he is knocked spinning flat along the floor 277 pixels up the page and left to the mark (715,399), and tips up on his tail there, swaying",
+          "expect": "any"
+        },
+        {
+          "at": "11.4",
+          "do": "KNOCK 2, ROCKET THREE, STRIKE, FLIGHT AND LANDING: straight down on him at the mark (715,399), where he stands tipped up on his tail; it throws him UP, 30 pixels or more on the first frame, one turn in the air, and he comes down flat on the mark by 12.1 with one small bounce; a dip, rocks, dust and light that dies; his wear is 2 from the frame after this contact; from 11.4+ smoke rolls off the two places, none on his white",
+          "expect": "any"
+        },
+        {
+          "at": "12.4",
+          "do": "THE BREATH, then KNOCK 3's WIND-UP: the picture from above holds three beats, he flat and still at the mark (715,399) from 12.1, the glow in the cracks sinking, the smoke thinning, and he stirs on beat 3; at the right the machine, standing at (1232,575), turns round to him in four steps over 12.1 to 12.3+, hatch shut, to heading 198.8; on 12.4 the low picture from the page's foot comes up, looking up the page across the beam's line: at the right the machine's back opens, the cannon comes up and its mouth lights, aimed at him (muzzle (999,496), 116 up); in the middle he gets up onto his tail at the mark, upright and swaying, his point about 106 up; at the left, behind him, pillar 1 stands; held over the bar line",
+          "expect": "any"
+        },
+        {
+          "at": "13.1",
+          "do": "KNOCK 3, THE CANNON FIRES, in bar 12's held picture, on the bar's loudest kick: the flash at the muzzle and the machine's recoil are on this frame; the beam's head leaves the mouth, level at the muzzle's height, 116 up, and is seen crossing the 300 pixels of floor to him over the eight frames to 13.1e; he stands dead still on his tail at the mark (715,399), looking at it; the cannon's lamps drop; behind the head, along the beam's run, the cracks of the floor light and die and rocks and dust jump, no pit; the lens does not move from two frames before this row to two frames after 13.1+",
+          "expect": "any"
+        },
+        {
+          "at": "13.1e",
+          "do": "KNOCK 3, STRIKE, a sixteenth after the shot, on the kick's tail and no hit of its own: the beam's head takes him where he stands, a ball of light on him, sparks at his tip; from standing still he is gone backward along the gun's line, off the floor and climbing to 116 up, about 17 pixels a frame; his wear is 3 from the frame after contact",
+          "expect": "none"
+        },
+        {
+          "at": "13.1+",
+          "do": "LANDING ON THE PILLAR, on the bar's second, softer kick: he slaps flat against pillar 1 (577,352), short of its middle by the 28 of its body's half width and his own half breadth, and stops dead in one frame; the first dust jumps at the pillar's foot here; the pillar stands; he is pinned from this frame, about 15 pixels down the page off the gun's line; from the third frame after this row the lens eases left with him once and rests, the pillar a third in from the left edge",
+          "expect": "any"
+        },
+        {
+          "at": "13.2+",
+          "do": "FLIGHT, THE PIN, the picture at rest, seen from the page's foot across the beam, never along it: the beam, thick and white, holds him against the pillar's cannon side on its head, face on to the lens, his point going round like a pinwheel, sparks streaming past both sides of the pillar; it runs on through bar 14 and steps up on each kick: 13.4 chips and dust off the pillar's top, 14.1 rocks jump at its foot, 14.2+ the beam's width steps up and the dust doubles",
+          "expect": "any"
+        },
+        {
+          "at": "14.4",
+          "do": "LANDING, the same picture held: the pillar gives; he goes through pillar 1 (577,352) backward at the waist on the beam's head; the beam dies; he skids on along the same line, left and a little up the page, and stops at about (410,290); the pillar's top starts to tip, whole, the way he came through",
+          "expect": "any"
+        },
+        {
+          "at": "15.2+",
+          "do": "THE LANDING'S END, on the room's own clock: the pillar's top comes down whole at (483,308), a hand behind him, not on him; the thump bounces him off the floor and drops him; dust rolls over him",
+          "expect": "any"
+        },
+        {
+          "at": "15.4",
+          "do": "LEAD-IN to knock 4: he lifts out of the dust, dizzy, point drooping, and weaves off the wrong way, back toward the machine",
+          "expect": "any"
+        },
+        {
+          "at": "16.1",
+          "do": "LEAD-IN, at floor level along the slab: he weaves into the picture and sags flat at the machine's feet, on the far edge of the slab the foot will take, by 16.2+",
+          "expect": "any"
+        },
+        {
+          "at": "16.3",
+          "do": "KNOCK 4, WIND-UP: the forefoot rises over the other end of his slab and, from 16.4, waits in full view, its shadow across him; his point lifts to look; the lamps and the eye rise; held over the bar line",
+          "expect": "any"
+        },
+        {
+          "at": "17.1",
+          "do": "KNOCK 4, STRIKE, the slam, in bar 16's held picture: the foot falls on its end of the slab, which is driven down there and held tilted, whole; the slam's ring of cracks opens round the foot (773,460) and with it the wound at (892,353), the two old wounds on the ring where the seesaw tips: both open here, and both last; the large crater (457,701) is left alone by the whole beating; the far end kicks up under him and throws him straight up; the lamps drop",
+          "expect": "any"
+        },
+        {
+          "at": "17.2",
+          "do": "FLIGHT, from above beside the eye: he comes up past the eye tumbling end over end, one turn on each hit of 17.2 and 17.2+, and on up past the lens by 17.4+; the eye turns up after him",
+          "expect": "any"
+        },
+        {
+          "at": "18.2+",
+          "do": "KNOCK 5, WIND-UP, low and wide from the page's foot, the machine whole and alone: it sets its feet and winds its left foreleg back along its front in three notches, on 18.2+, 18.3 and 18.4, and holds it; the lamps and the eye begin to rise",
+          "expect": "any"
+        },
+        {
+          "at": "19.1",
+          "do": "THE WAIT, the same picture, no cut: his shadow comes onto the floor before the machine at (1025,880) and grows on the four hits 19.1, 19.1+, 19.2 and 19.2+; the eye tips down from the sky to it; on 19.4 he drops back into the top of the picture, turning",
+          "expect": "any"
+        },
+        {
+          "at": "20.1",
+          "do": "KNOCK 5, the last of the wind-up, close at the foreleg: the wound leg with its lamps at their highest, the eye beside it; he falls into the top of the picture, turning; the lens eases down with him",
+          "expect": "any"
+        },
+        {
+          "at": "20.2+",
+          "do": "KNOCK 5, STRIKE, the swipe, at (1025,880): the left foreleg, swept along the machine's front, takes him flat on across his whole length, in the picture; the lamps drop; he is gone faster than the foot, up the page and to the left, spinning. Then no row to the bar line: in the silence he crosses the room in a follow that runs ahead of him to the left glass (372,550), which he bursts through about four frames before 21.1",
+          "expect": "any"
+        }
+      ],
+      "captions": []
+    },
+    {
+      "id": 4,
+      "name": "The Lines And The Power-Up",
+      "cues": [
+        {
+          "at": "21.1",
+          "do": "Its foot comes down; the shock lifts him a hand off the floor and cracks the pillar behind him",
+          "expect": "any"
+        },
+        {
+          "at": "21.1+",
+          "do": "He falls back and lies; the top of the left near outer pillar lands behind him",
+          "expect": "any"
+        },
+        {
+          "at": "22.3",
+          "do": "A step; he drags himself a hand's breadth toward the left edge",
+          "expect": "any"
+        },
+        {
+          "at": "22.4",
+          "do": "A second step; he drags himself again; its shadow reaches him",
+          "expect": "any"
+        },
+        {
+          "at": "23.1",
+          "do": "The last foot plants over him",
+          "expect": "any"
+        },
+        {
+          "at": "23.1+",
+          "do": "The helm comes down; the eye looks at him",
+          "expect": "any"
+        },
+        {
+          "at": "23.2",
+          "do": "His point begins to turn away, toward the edge of the arena and the dark",
+          "expect": "quiet"
+        },
+        {
+          "at": "24.1",
+          "do": "The spear leg rises a notch; its shadow starts over him",
+          "expect": "none"
+        },
+        {
+          "at": "24.2",
+          "do": "A second notch; the shadow nearer his point",
+          "expect": "none"
+        },
+        {
+          "at": "24.3",
+          "do": "A third notch",
+          "expect": "none"
+        },
+        {
+          "at": "24.4",
+          "do": "The leg stops at the top; he is wholly in shadow",
+          "expect": "any"
+        },
+        {
+          "at": "25.1",
+          "do": "The spear leg comes down on him as he lies turned away: dust",
+          "expect": "none"
+        },
+        {
+          "at": "25.3",
+          "do": "Gold shows in the floor crack under the dust",
+          "expect": "quiet"
+        },
+        {
+          "at": "25.4",
+          "do": "Its shoulder shudders: the leg goes no lower; the eye widens",
+          "expect": "quiet"
+        },
+        {
+          "at": "26.1",
+          "do": "The dust thins on the spear point, held a finger above him",
+          "expect": "quiet"
+        },
+        {
+          "at": "26.3",
+          "do": "The first arm punches out and grips the point",
+          "expect": "any"
+        },
+        {
+          "at": "26.3+",
+          "do": "Its fingers close",
+          "expect": "any"
+        },
+        {
+          "at": "26.4",
+          "do": "The second arm punches out and grips",
+          "expect": "any"
+        },
+        {
+          "at": "26.4+",
+          "do": "The two hands shove the point up a hand's breadth",
+          "expect": "any"
+        },
+        {
+          "at": "27.1",
+          "do": "His two legs punch out as a pair; he starts to rise under the leg",
+          "expect": "any"
+        },
+        {
+          "at": "27.2",
+          "do": "The power-up's flame starts round him as he stands",
+          "expect": "quiet"
+        },
+        {
+          "at": "27.3+",
+          "do": "The first ring bursts; gold cracks race; slabs heave; the machine is driven back a step",
+          "expect": "any"
+        },
+        {
+          "at": "27.4",
+          "do": "The machine braces; rocks lift off the floor",
+          "expect": "any"
+        },
+        {
+          "at": "27.4+",
+          "do": "More rocks and slab corners lift and hang",
+          "expect": "any"
+        },
+        {
+          "at": "28.1",
+          "do": "The column stands up into the cloud; lightning",
+          "expect": "any"
+        },
+        {
+          "at": "28.2",
+          "do": "Lightning; the rocks rise higher",
+          "expect": "any"
+        },
+        {
+          "at": "28.2+",
+          "do": "Lightning",
+          "expect": "any"
+        },
+        {
+          "at": "28.3",
+          "do": "He sinks into the crouch; the rocks hang still",
+          "expect": "any"
+        },
+        {
+          "at": "28.4+",
+          "do": "He is gone from the crouch, low, at the helm",
+          "expect": "quiet"
+        }
+      ],
+      "captions": [
+        {
+          "in": "21.2",
+          "out": "22.3",
+          "text": "The applicant has nothing left."
+        },
+        {
+          "in": "23.2",
+          "out": "25.1",
+          "text": "They consider closing the Chrome tab."
+        },
+        {
+          "in": "25.2",
+          "out": "27.1",
+          "text": "But then they remember their..."
+        },
+        {
+          "in": "27.1",
+          "out": "28.4",
+          "text": "But then they remember their... STUDENT LOANS!"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "The Even Fight",
+      "cues": [
+        {
+          "at": "29.1",
+          "do": "HIS STRIKE: the uppercut, his right fist under the helm, his whole body behind it; the plate dents; the helm goes up",
+          "expect": "any"
+        },
+        {
+          "at": "29.1+",
+          "do": "FLIGHT: the machine rears, forefeet off the floor, hind feet planted; he rises up its front, fist high; held over beats 2 and 3",
+          "expect": "any"
+        },
+        {
+          "at": "29.3+",
+          "do": "HIS STRIKE: at the top of the rear his right shoe goes into the eye; the helm snaps back",
+          "expect": "any"
+        },
+        {
+          "at": "29.4",
+          "do": "LANDING: both forefeet come down, under each a slab driven down and held tilted, light that dies; he hangs before the helm, both fists back: the flurry's wind-up, held",
+          "expect": "any"
+        },
+        {
+          "at": "30.2+",
+          "do": "HIS STRIKE, the flurry: right, left, right on the helm plate, on 30.2+, 30.3 and 30.3+; each leaves a dent and knocks the helm back a notch",
+          "expect": "any"
+        },
+        {
+          "at": "30.4",
+          "do": "HIS STRIKE: both fists together into the helm; the machine slides back, standing",
+          "expect": "any"
+        },
+        {
+          "at": "30.4+",
+          "do": "LANDING: the machine goes standing through pillar 3 (563,925); the pillar comes down over it",
+          "expect": "any"
+        },
+        {
+          "at": "31.1",
+          "do": "ITS WIND-UP: it steps out of the fallen pillar, one foreleg wound back for the swipe and held two beats; he hangs before it, turning to face it; that leg's lamps and the eye rise",
+          "expect": "any"
+        },
+        {
+          "at": "31.3",
+          "do": "ITS STRIKE: the swipe takes him across the body; the lamps cut out; he leaves the picture spinning",
+          "expect": "any"
+        },
+        {
+          "at": "31.3+",
+          "do": "FLIGHT: he spins low and fast along the floor toward the lower left corner",
+          "expect": "any"
+        },
+        {
+          "at": "31.4+",
+          "do": "LANDING: he strikes gun 2 (82,987) broadside; its barrels fold, its lamp goes out; he drops at its foot",
+          "expect": "any"
+        },
+        {
+          "at": "32.1",
+          "do": "ITS WIND-UP: one forefoot rises over him and waits a beat and a half; he lies on his back under it, looking up; that leg's lamps and the eye rise",
+          "expect": "any"
+        },
+        {
+          "at": "32.3",
+          "do": "ITS STRIKE AND LANDING, the slam: the foot falls on him in two frames; the lamps cut out; the slab under him is driven down and held tilted, light that dies; he is whole under the foot, both hands and one shoe against it; held one beat",
+          "expect": "any"
+        },
+        {
+          "at": "32.4",
+          "do": "HIS HEAVE: the foot goes up off him and the machine is knocked back a step; the tilted slab settles in dust",
+          "expect": "any"
+        },
+        {
+          "at": "32.4+",
+          "do": "HIS WIND-UP: up on one knee, both open palms raised at the knee plate; the close view of bar 33, held over the bar line",
+          "expect": "any"
+        },
+        {
+          "at": "33.1",
+          "do": "HIS STRIKE: hand blast 1 bursts white on the knee plate",
+          "expect": "any"
+        },
+        {
+          "at": "33.1+",
+          "do": "HIS STRIKE: hand blast 2 on the same plate: the knee plate bursts; the machine is knocked back a step, shedding plates",
+          "expect": "any"
+        },
+        {
+          "at": "33.3",
+          "do": "LANDING: the hull sinks on its planted feet and tips to that fore corner (not drawn yet; if it fails: a step back and a second plate shed); the foot drives its slab down, light that dies; held one beat",
+          "expect": "any"
+        },
+        {
+          "at": "33.4",
+          "do": "WIND-UP: he leaps for its deck; the cannon swings round at him; he lands on the deck on 34.1",
+          "expect": "any"
+        },
+        {
+          "at": "34.2+",
+          "do": "HIS WIND-UP: the swung cannon lands in his two hands at the pivot; he slides a shoe's length on the deck and holds",
+          "expect": "any"
+        },
+        {
+          "at": "34.3",
+          "do": "HIS STRIKE: he heaves; the pivot tears; the cannon is off in his fists, cables bare",
+          "expect": "any"
+        },
+        {
+          "at": "34.3+",
+          "do": "FLIGHT: he turns once with it and lets go; the cannon flies end over end across the room",
+          "expect": "any"
+        },
+        {
+          "at": "34.4",
+          "do": "LANDING: the cannon goes through the right glass (1592,550), seen from inside the room; the glass bursts on the four sixteenths; the shards fall into bar 35",
+          "expect": "any"
+        },
+        {
+          "at": "35.4",
+          "do": "THE FALSE CALM, the bar's one row: the rim lamps round the word die on beats 1, 2 and 3 and his open hand comes down; on 35.4 the core turns white under the glass and his hand stops a hair above the word; held over the bar line",
+          "expect": "any"
+        },
+        {
+          "at": "36.1",
+          "do": "ITS STRIKE, the second form, in bar 35's held picture: glass and wings burst off under his palm, the button bare; he is flung up at the lens; the ring throws dust and shards off the floor round its feet, light that dies",
+          "expect": "any"
+        },
+        {
+          "at": "36.2",
+          "do": "FLIGHT AND WIND-UP: he tumbles past the lens, large, limbs loose; below him the first bore opens and lights",
+          "expect": "any"
+        },
+        {
+          "at": "36.3",
+          "do": "ITS STRIKE: the bolt hits him in the chest at the top of his rise; he goes down and away, spinning",
+          "expect": "any"
+        },
+        {
+          "at": "36.4+",
+          "do": "LANDING: he comes down on gun 0 (89,82); it is crushed to its base, its lamp out, smoke",
+          "expect": "any"
+        },
+        {
+          "at": "37.1",
+          "do": "WIND-UP, both, in one view: he comes off the dead gun in one line, left fist back; it comes at him, the spear leg wound in its notches; that leg's lamps and the eye rise",
+          "expect": "any"
+        },
+        {
+          "at": "37.2",
+          "do": "ITS STRIKE: the spear lands on his crossed forearms; the lamps cut out; he is thrown back three body lengths on his feet, his shoes cutting two short furrows, light that dies; on 37.2+ he is coming back",
+          "expect": "any"
+        },
+        {
+          "at": "37.3",
+          "do": "HIS STRIKE, seen side on from the page's foot: his straight left on the helm beside the eye, thrown along the page's width on the line y 722, wound up in full view from 37.1; a plate is shed; the machine leaves its feet, its middle near (800,722), the whole body off the floor and turning half over",
+          "expect": "any"
+        },
+        {
+          "at": "37.4",
+          "do": "FLIGHT AND LANDING: its back end goes through pillar 6 (1397,722) and the pillar's top tips right to (1501,743); on 37.4+ it lands on its side, its middle near (1250,722), and he is over it, diving",
+          "expect": "any"
+        },
+        {
+          "at": "38.1",
+          "do": "ITS WIND-UP, wide: it lies where it fell through 38.1 and 38.2 and fires one beam from there on 38.1, past his shoulder, which cuts pillar 0 (185,372) far behind him; pillar 6's top comes down over it about seven frames before 38.2+, and on 38.2+ it rolls onto its feet out of the dust",
+          "expect": "any"
+        },
+        {
+          "at": "38.3",
+          "do": "ITS STRIKE (the close view on his guard is up from 38.2): beam 3 takes him in the crossed guard, a ball of light on his forearms; he goes backward at once, shoes off the floor",
+          "expect": "any"
+        },
+        {
+          "at": "38.4",
+          "do": "FLIGHT: he is driven backward down the length of the room on the beam's head",
+          "expect": "any"
+        },
+        {
+          "at": "38.4+",
+          "do": "LANDING: he goes backward through pillar 2 (157,712), seen from inside the room; the pillar comes down; the beam dies",
+          "expect": "any"
+        },
+        {
+          "at": "39.1",
+          "do": "HIS WIND-UP: out of the pillar's dust he comes back up the line of fire; his right-hand blast bursts bolt 1 in the air",
+          "expect": "any"
+        },
+        {
+          "at": "39.2",
+          "do": "HIS STRIKE: his second blast bursts bolt 2 in the mouth of its bore; the bore is blown black, its plates on the floor; the machine is knocked back a step",
+          "expect": "any"
+        },
+        {
+          "at": "39.2+",
+          "do": "LANDING: both his shoes on the deck beside the bare button; the deck plate dents",
+          "expect": "any"
+        },
+        {
+          "at": "39.4",
+          "do": "WIND-UP of 40.1: he lunges with his whole arm at the bare button, a finger short on 39.4+; over him a foreleg is wound back and held, its lamps and the eye rising; held over the bar line",
+          "expect": "any"
+        },
+        {
+          "at": "40.1",
+          "do": "ITS STRIKE, the swipe, in 39.4's held picture: it takes him across the chest; the lamps cut out; he is knocked off the deck, lands standing on 40.2 and slides, his shoes cutting the floor, light that dies",
+          "expect": "any"
+        },
+        {
+          "at": "40.2+",
+          "do": "WIND-UP, both, in one view: its forefoot rises over him and waits; he sets his feet and draws his right fist back; a beat and a half",
+          "expect": "any"
+        },
+        {
+          "at": "40.4",
+          "do": "STRIKE, both, on one frame: his right fist into its eye, its forefoot down on his raised left arm and shoulder; then the clock's one stop, four frames held after contact",
+          "expect": "any"
+        },
+        {
+          "at": "40.4+",
+          "do": "LANDING, both: he is driven down into the floor, the large crater that lasts (1283,771); the machine is knocked back two steps, its eye flickering",
+          "expect": "any"
+        },
+        {
+          "at": "41.1",
+          "do": "ITS WIND-UP, the close face-off: he stands at the crater's lip, spent, arms hanging; the spear leg winds notch by notch, its lamps and the eye rising; he raises one arm on 41.2",
+          "expect": "any"
+        },
+        {
+          "at": "41.3",
+          "do": "ITS STRIKE: the spear lands on his one raised arm and shoulder; the lamps cut out; he is driven onto one knee, whole; dust and light that dies under the knee; held",
+          "expect": "any"
+        },
+        {
+          "at": "41.4",
+          "do": "ITS STRIKE: the swipe of the other foreleg takes him from the side while he holds the spear",
+          "expect": "any"
+        },
+        {
+          "at": "41.4+",
+          "do": "FLIGHT, wide: he is thrown up and back across the room, turning, limp, through the burst left pane; he comes down on the flat floor the power-up cleared round (275,517) on 42.1",
+          "expect": "any"
+        }
+      ],
+      "captions": []
+    },
+    {
+      "id": 6,
+      "name": "The Hush And The Shout",
+      "cues": [
+        {
+          "at": "42.1",
+          "do": "LANDING of the blow of 41.4, in the wide held over the bar line; the low view from the page's foot, he alone and large, comes up on the third frame after contact or later: he comes down limp, turning, onto the flat floor of the ring the power-up cleared round (275,517), strikes it, slides a hand's width and lies; dust jumps in a ring round him and cracks of light run out from under him and die; no pit opens, no slab moves, the rubble at the ring's edge lies still: nothing that lasts; he lies through the bar and stirs on 42.3; the machine is not in this picture",
+          "expect": "any"
+        },
+        {
+          "at": "43.1",
+          "do": "THE ONE NEAR STEP, low and close: a forefoot comes down on the middle slab close before the lens and the other lands beside it",
+          "expect": "any"
+        },
+        {
+          "at": "43.1+",
+          "do": "Its hind feet plant: braced, hull low, the bare button toward him; the first whole bore lights; the sound goes out",
+          "expect": "any"
+        },
+        {
+          "at": "44.1",
+          "do": "Far across the room the second bore is seen lighting; the bores light nothing in the room; he props himself",
+          "expect": "quiet"
+        },
+        {
+          "at": "44.2",
+          "do": "His fist closes on the floor, large, at the left of the picture",
+          "expect": "quiet"
+        },
+        {
+          "at": "44.3",
+          "do": "The blown bore gutters and catches: three lights",
+          "expect": "quiet"
+        },
+        {
+          "at": "44.4",
+          "do": "His knee comes down beside the fist; he rises",
+          "expect": "quiet"
+        },
+        {
+          "at": "45.1",
+          "do": "The picture of 46.1, up on the bar line and held through bar 46: from the page's foot near his end, looking up the page and to the right, he near and a third of the frame's height, the machine whole and smaller beyond at the right, the whole space between them across the picture (if that fails: flat side on, both whole, he a quarter); on the cleared floor he pushes up off fist and knee; the first two words come on",
+          "expect": "quiet"
+        },
+        {
+          "at": "45.3",
+          "do": "He stands at the left, whole, turned to the machine; his hands come together and a light starts between them; pebbles lift round his feet",
+          "expect": "quiet"
+        }
+      ],
+      "captions": [
+        {
+          "in": "45.1",
+          "out": "46.1",
+          "text": "I have"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "The Blast, The Death And The End",
+      "cues": [
+        {
+          "at": "46.1",
+          "do": "BOTH FIRE, across the held picture: his beam from the left, the machine's three from the right; they meet in a white ball with a dome of light over it, born halfway between them over about (552,530); the ball's lamp throws the shadow of every stump, heap, pane and gun out across the room; the inner edges of the slabs round the middle jump and land on 46.1+; the whole line comes on; under the ball where the beams meet the old rocket crater (558,477) opens, and lasts; from here the ball is pressed toward him evenly, to stand over about (392,500) on 46.3+",
+          "expect": "any"
+        },
+        {
+          "at": "46.3+",
+          "do": "ITS WIND-UP, in full view: the ball, pressed toward him since 46.1, stands about 117 pixels before him; the machine's beam goes twice as thick, the ball swells, and every shadow in the room swings with it; no pit on this row",
+          "expect": "any"
+        },
+        {
+          "at": "46.4",
+          "do": "ITS STRIKE, he a third of the frame's height, the lens held: the swollen ball lunges the last 70 pixels and slams into his two fists; flash and sparks on his knuckles; his arms fold to the elbows; from standing still he slides backward, away from the machine; within three frames three old pits of the one row open in a line, from the machine's side to under his feet: (392,451), (319,495) under his fists, (266,527) under him, and they last; on 46.4+ the ball bursts on his fists again",
+          "expect": "any"
+        },
+        {
+          "at": "47.1",
+          "do": "FLIGHT, close at the old pit (213,560), seen from the page's foot, side on, he half the frame and in the picture from its first frame: he is ground back off his place by the ball, back and toward the page's foot, both heels cutting grooves of sparks and dragged through the pit (266,527), open already; cracks of light run over the floor under him, none on him; nothing new breaks on this row",
+          "expect": "any"
+        },
+        {
+          "at": "47.3+",
+          "do": "LANDING: his back heel comes onto the old pit (213,560) and the pit gives under it; the heel drops in and jams and he stops dead, that leg straight in the hole, the other knee buckled; the machine's beam, burst on his fists, spills past him and opens the last three pits of the row behind him in a line to the page's edge: (160,592), (107,624), (54,656); all four last; no rocks thrown, no cracks of light; held to 48.1, braced in the pit, he leans into the ball, half the frame",
+          "expect": "any"
+        },
+        {
+          "at": "48.1",
+          "do": "HIS WIND-UP, low by the hull, he small at the left: he stamps in the foot that stands in the pit and shoves out of it with his whole body; the ball leaves his fists and runs the room up the beam, about 480 pixels to the hull in two beats, eating the machine's beam, over 48.1+ and 48.2; the room's shadows swing back with it",
+          "expect": "any"
+        },
+        {
+          "at": "48.3",
+          "do": "HIS STRIKE: the ball strikes the hull a hand from the bare button; the plate there tears off; the machine is knocked back half a step on its feet, and under them the middle slab bows",
+          "expect": "any"
+        },
+        {
+          "at": "48.4",
+          "do": "FLIGHT, two things: the hull sinks on its planted feet and tips toward its near fore corner (not drawn yet; if it fails, a second half step back); under it the bowed slab creaks, cracks of light across it, its edges lifting. The torn plate has left the picture and has no row: its small crater (1196,427) opens outside this view and is first seen in bar 49",
+          "expect": "any"
+        },
+        {
+          "at": "48.4+",
+          "do": "LANDING: the slab gives and the machine goes down through it, standing, to its hull: the middle hole (829,544); held into 49.1, the button at floor height, the ball still pressed on the hull; the burn and the throw of the older rubble only begin here and run on through 49.1",
+          "expect": "any"
+        },
+        {
+          "at": "49.1",
+          "do": "HIS WIND-UP, the picture up on the bar line and travelling with him in one eased move, no cut: close on him in the pit, a third of the frame; he drops low and leaps from the pit and the cleared ring, up and forward at the machine, the beam still on it; on 49.1+ he is over (360,570), 200 high, and the beam has doubled",
+          "expect": "any"
+        },
+        {
+          "at": "49.2",
+          "do": "HIS STRIKE, THE HIT: over (500,640), 380 high, his beam as thick as the machine comes down on it at about fifty degrees and drives the ball through the hull; the picture holds him at its upper left, about 23 hundredths of its height, his beam, and the hull in the hole at the lower right, and moves no faster on the four frames of contact; then the white, whole or half (not ruled yet); under it only the gash's first stretch and the machine still in the hole",
+          "expect": "any"
+        },
+        {
+          "at": "49.2+",
+          "do": "FLIGHT, in the picture, the white gone on this hit or within four frames, the lens easing back over one beat to the whole room: the beam digs the machine out of the hole and drives it standing up the room to the right, feet ploughing, the old rocket craters (1121,474), (1269,716) and (1465,563) opening under it as it is driven over them, the gash's head under it and the plates on edge behind it like a wake (not drawn yet; if it fails, it is driven back standing from the middle slab); the recoil carries him back and down, over (495,644) at 300",
+          "expect": "any"
+        },
+        {
+          "at": "49.3",
+          "do": "LANDING, in the same wide: the machine's far feet take pillar 4 at its foot (1384,352); the pillar goes over up the page, its top down at (1371,208), not on the machine; those feet go into the floor at (1316,369); under the pillar's falling top the old rocket crater (1318,197) opens, and lasts; nothing comes down in the right corners; he is over (485,648) at 230. Held on 49.4: the drive ends, the machine stands with light in every seam, the gash's head runs on to the right edge (1952,451), pale dust comes down; he hangs laid out along his beam, his feet over (478,650), 176 up",
+          "expect": "any"
+        },
+        {
+          "at": "50.1",
+          "do": "AS BUILT (bars 50 to 53 play the 55-bar cut's bars 52 to 55 as built, with the death trial after it has been seen to play): the beam holds the machine at the gash's far end; its recoil pitches the hull back, all feet down",
+          "expect": "any"
+        },
+        {
+          "at": "50.3",
+          "do": "As built: one plate sheds down the beam",
+          "expect": "any"
+        },
+        {
+          "at": "50.4",
+          "do": "As built: driven back standing, its body takes pillar 5 (1775,373); the pillar goes over, its top down at (1846,297)",
+          "expect": "any"
+        },
+        {
+          "at": "51.2",
+          "do": "The trial, as built: by here it is lifted and hangs",
+          "expect": "any"
+        },
+        {
+          "at": "51.3",
+          "do": "The trial, as built: it falls; the beam thins from here",
+          "expect": "any"
+        },
+        {
+          "at": "51.4",
+          "do": "The trial, as built: its hull strikes the floor; the beam is gone; over the six frames after all its lamps go out together, and over the next six the eye, last",
+          "expect": "any"
+        },
+        {
+          "at": "52.1",
+          "do": "THE HULL BURSTS: white from the right end; the burst takes pillar 7 (1802,712), its top down at (1839,809); the button is thrown up and back down the gash, turning, its word readable against a white sky",
+          "expect": "any"
+        },
+        {
+          "at": "52.2+",
+          "do": "The white clears to the walk's grey dusk; he is large over the burning wreck",
+          "expect": "any"
+        },
+        {
+          "at": "52.3",
+          "do": "A piece of the hull takes gun 1 (1831,82)",
+          "expect": "any"
+        },
+        {
+          "at": "52.4",
+          "do": "A piece takes gun 3 (1824,981)",
+          "expect": "any"
+        },
+        {
+          "at": "53.1",
+          "do": "As built: the button strikes the bed of the gash",
+          "expect": "any"
+        },
+        {
+          "at": "53.2",
+          "do": "As built: it skips",
+          "expect": "any"
+        },
+        {
+          "at": "53.3",
+          "do": "As built: it drops flat, face up, bare, at (960,650) and stays lit, its own red",
+          "expect": "any"
+        },
+        {
+          "at": "53.4",
+          "do": "He comes down at his stand (555,680) and sinks into the low pose of the first fixed frame, as built; the last seven frames are the same either way",
+          "expect": "any"
+        }
+      ],
+      "captions": [
+        {
+          "in": "46.1",
+          "out": "49.4",
+          "text": "I have ten years of experience"
+        }
+      ]
+    }
+  ]
+}
