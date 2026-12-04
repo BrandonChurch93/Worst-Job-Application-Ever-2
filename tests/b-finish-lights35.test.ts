@@ -178,6 +178,28 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
     // No beam said: no light of a beam.
     for (let n = gives - 20; n < gives + 10; n++) expect(all(n)).toEqual([])
   })
+  it('lights his straight left of 37.3 and the swipe of 41.4 where their places are handed in, small on the frame of contact, and nowhere else', () => {
+    const a = at('37.3'), b = at('41.4')
+    const who: Who = { at: { '37.3': { x: 646, y: 722, z: 230 }, '41.4': { x: 1115, y: 895, z: 172, from: { x: 1880, y: 1273 } } } }
+    expect(all(a - 1, who)).toEqual([])
+    const fist = one(a, who, LATE_ID.blow + 0)!
+    expect(fist.slice(WHITE_AT, WHITE_AT + 5)).toEqual([1, 646, 722, 230, SEEN_SMALL[0]])
+    expect(one(a + 1, who, LATE_ID.blow + 0)![WHITE_AT + 4]).toBe(SEEN_SMALL[1])
+    expect(one(a + 2, who, LATE_ID.blow + 0)![WHITE_AT]).toBe(0)
+    // On the machine: the lamp stands (the list carries no flag); his fist travels along the page's width, to the right.
+    expect(fist.length).toBe(LENGTH)
+    expect(fist[SPARKS + 6]).toBeCloseTo(0, 6)
+    expect(all(a + STRIKE.sparks.frames, who)).toEqual([])
+    // On him: no lamp; the sparks fly on the way the foot travels, up the page and to the left.
+    const swipe = one(b, who, LATE_ID.blow + 0)!
+    expect(swipe.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 1115, 895, 172])
+    expect(swipe[LENGTH]).toBe(1)
+    expect(Math.cos(swipe[SPARKS + 6]!)).toBeLessThan(0)
+    expect(Math.sin(swipe[SPARKS + 6]!)).toBeLessThan(0)
+    // No place handed in: nothing.
+    expect(all(a)).toEqual([])
+    expect(all(b)).toEqual([])
+  })
   it('draws the light between his cupped hands as strong as it is handed in, and nothing where the strength is nought or no place is given', () => {
     const palms = { x: 1217.7, y: 773.1, z: 199.9 }, n = at('40.3')
     const SPARK = 36
