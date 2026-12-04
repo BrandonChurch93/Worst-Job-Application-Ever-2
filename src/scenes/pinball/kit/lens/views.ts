@@ -155,7 +155,9 @@ export const laneCrane = (take: Take, n: number): View => {
 // The frames it turns on are given by the caller as a DoorCall, by event names of the take; none is typed here.
 // `turned` (shot 5.4, ruling T36 b point 2): the view opens turned to the right, the door at that share across the frame, and turns back to its own
 // framing by the blow.
-export type DoorCall = { open: number; strike: number; thrown: number; end: number; out?: boolean; turned?: number; back?: number }
+// `home` (T53 c and f): the view the front view has gone over to by `end` (the caller's wide view, so that the cut after it holds the doorway's size
+// and side); the move runs evenly from `open` through the blow to `end`, so the lens does not brake on the blow's frame.
+export type DoorCall = { open: number; strike: number; thrown: number; end: number; out?: boolean; turned?: number; back?: number; home?: View }
 // THE DOOR FROM THE FRONT, low, for a caller that names its own frames (shot 5.4: he does not go round the door there, so nothing of the door stands
 // between him and the lens, and the doorway's height is seen). It is the door view as it stood before ruling T30 g, unchanged.
 const DOORF = {
@@ -194,7 +196,8 @@ const doorFront = (take: Take, n: number, c: DoorCall): View => {
   const fov = mix(mix(DOORF.fovWide, DOORF.fovNear, k), DOORF.fovOut, out)
   const across = c.turned === undefined ? 0.5 : mix(c.turned, 0.5, eased(n, c.open, c.strike))
   const look = aim(eye, mix3(DOORF.door, mix3(e, b, go), c.turned === undefined ? follow : follow * eased(n, c.open, c.strike)), across, mix(DOORF.sy, DOORF.syOut, go), fov)
-  return keep({ eye, at: look, fov, sharp: b, open: DOORF.open }, b)
+  const v = keep({ eye, at: look, fov, sharp: b, open: DOORF.open }, b)
+  return c.home ? keep(mixView(v, c.home, share(n, c.open, c.end)), b) : v
 }
 export const doorRest = (): View => {
   const fov = DOORF.fovNear
