@@ -12,6 +12,8 @@
 // first frame. No sound file goes into git.
 // --drop 45 or --drop 1,2,3,4,45 (the fight): the bars the clock drops for this run. The clock's cut.json and table.ts are written for the run by the
 // keeper's own generator and are as they were once it ends.
+// The frames of the old film after the scene are drawn by a fresh page: when a list of --film-frames holds a frame after the scene behind an earlier one,
+// the page is closed and opened anew before it, since a part first made in an earlier frame changes those frames by one level.
 // The switch file src/film-order.json is laid while this runs and is as it was once it ends: a switch that is on is never left in the tree and never
 // committed. Run one of these at a time in a tree, and no test beside it.
 import { spawnSync } from 'node:child_process'
@@ -54,7 +56,8 @@ if (kept) {
   console.log(`scene-frames: the clock drops bar ${dropped.join(', ')} for this run`)
 }
 
-const session = await openSession({ format: String(a.format ?? 'preview'), assets: 'full' })
+const open = () => openSession({ format: String(a.format ?? 'preview'), assets: 'full' })
+let session = await open()
 let frames = []
 let trackAt = null
 try {
@@ -75,7 +78,17 @@ try {
       if (scene.trackSecondsAtZero !== null) trackAt = scene.trackSecondsAtZero + from / readJson(at('config', 'showcase.json')).film.fps
     }
     fs.mkdirSync(out, { recursive: true })
+    // No draw runs from an earlier frame into the old film's frames after the scene: those are drawn by a fresh page.
+    const after = scene.first + scene.frames
+    let earlier = false
     for (const f of frames) {
+      if (f >= after && earlier) {
+        await session.close()
+        session = await open()
+        earlier = false
+        console.log(`scene-frames: a fresh page for ${f}, a frame of the old film after the scene`)
+      }
+      if (f < after) earlier = true
       await session.page.evaluate(async ([n, t]) => {
         window.showcase.setDiagnostic('beauty')
         await window.showcase.renderFilmFrame(n, t)
