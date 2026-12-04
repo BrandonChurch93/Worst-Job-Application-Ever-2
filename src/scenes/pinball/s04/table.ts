@@ -2,7 +2,7 @@
 // A plain function of the frame; every frame is asked by its name. It draws the table's own parts through kit/standin-s04.ts and reads the ball's path
 // and the span's frames from pin_s04's stand-in of the reader until the take's path reaches this span: the swap is this file's imports.
 import type { Draw } from '../contract'
-import { steelAt, takeFrame, trackAt, whole } from '../kit/standin-s04-take'
+import { hasFrame, steelAt, takeFrame, trackAt, whole } from '../kit/standin-s04-take'
 import * as lights from '../kit/table-lights'
 import { partsAt, tableShapes } from '../kit/table-parts'
 
@@ -25,6 +25,9 @@ export const N = {
   // T63 a: the wind-up begins when he has answered the door's light.
   windUp: 'windUp'
 } as const
+// THE FIRST FRAME OF HIS WAY TO THE SIGN You're Fired, by its name (he calls his shot from it): out of the coil's mouth while the take has a coil; by
+// T87 (the wire and the coil cut) the left slingshot's kick, bank.1; if the take names neither in this span, the border.
+export const wayToSign = (): string => [N.coilOut, N.bank1].find(hasFrame) ?? N.in
 // The named numbers of the table's behaviour.
 export const T = {
   // The room's own light on the table, 0 to 1.

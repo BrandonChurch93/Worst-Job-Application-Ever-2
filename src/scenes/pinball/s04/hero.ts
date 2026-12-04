@@ -10,7 +10,7 @@ import { seatPose, type Glass, type Seat, type V3 } from '../kit/seat'
 import { facing, glassOf, held, knocked, ride, want, type Blow, type Comer } from '../kit/poses-2'
 import { drawBack, drawBackMarks, pointClick } from '../kit/poses-1'
 import { lens } from './lens'
-import { N } from './table'
+import { N, wayToSign } from './table'
 
 // The named numbers of his acting: frames, unless said.
 export const H = {
@@ -62,14 +62,17 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   // A blow of the table on him, by its name: he is thrown the way he leaves it, and his answer holds on the name's frame and the three after (T48).
   const struck = (seat: Seat, names: readonly string[], hard: number): Seat => knocked(seat, n, names.filter(hasFrame).map((x): Blow => ({ n: f(x), way: wayOf(ballAt(f(x) + 1)), hard })), { hold: H.hold })
   // 4.1 and the coil: point first (act 6). From here on he never tumbles again unless struck. The left slingshot's blow onto the wire (slingWire).
+  // (T87 cuts the wire and the coil: when the take names no coil, nothing of this is played.)
   const rides = ride(n, glass, eye, { path })
-  if (n < f(N.coilOut)) return done(struck(rides, [N.slingWire], H.sling))
+  if (hasFrame(N.coilOut) && n < f(N.coilOut)) return done(struck(rides, [N.slingWire], H.sling))
   // 4.2 from the coil's mouth: HE CALLS HIS SHOT. His tip goes to the sign You're Fired and is held on it through both banks (act 1, one mark);
   // each bank knocks it off and he brings it back.
-  if (n < f(N.signHit)) return done(struck(want(n, glass, eye, [{ from: f(N.coilOut), at: SIGN(), over: H.call }], { rest: rides }), [N.bank1, N.bank2], H.sling))
+  if (n < f(N.signHit)) return done(struck(want(n, glass, eye, [{ from: f(wayToSign()), at: SIGN(), over: H.call }], { rest: rides }), [N.bank1, N.bank2], H.sling))
   // 4.3: he rams the sign and is thrown back onto the right slingshot, his point still on it.
   const rammed = struck(held(n, glass, eye, SIGN()), [N.signHit], H.ram)
-  if (n < f(N.kickBack)) return done(rammed)
+  // (He is driven back at the steel ball by the right slingshot's kick, kickBack; if the take's new way names no such kick, from the blow's end.)
+  const back = hasFrame(N.kickBack) ? f(N.kickBack) : f(N.signHit) + H.hold + 1
+  if (n < back) return done(rammed)
   // Kicked back up at the sign: point first, then he faces each steel ball as it comes and is knocked by each (act 7); the last stops him dead
   // (way C, T69: the one, square on him).
   if (n < f(N.stop) + H.reel) {
@@ -77,13 +80,13 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
       const out = f(N.steelOut[i]!), hit = f(name), s = steelAt(i + 1, Math.max(out, n)) ?? steelAt(i + 1, hit) ?? steelAt(i + 1, hit - 1)!
       return { at: world([s.x, s.y, s.z + 0.5]), from: i === 0 ? out + H.turn : f(N.steelHit[i - 1]!) + H.turn, hit, way: wayOf(steelAt(i + 1, hit - 1)!), hard: H.blows[H.blows.length - N.steelHit.length + i], ...(i > 0 ? { round: 1 as const } : {}) }
     })
-    const back = struck(ride(n, glass, eye, { since: f(N.kickBack), from: rammed, or: [0, -1, 0], path }), [N.kickBack], H.sling)
-    return done(facing(n, glass, eye, comers, { rest: back }))
+    const kicked = struck(ride(n, glass, eye, { since: back, from: rammed, or: [0, -1, 0], path }), [N.kickBack], H.sling)
+    return done(facing(n, glass, eye, comers, { rest: kicked }))
   }
   // 4.4: a coal, he goes straight down the slope onto the dead flipper, point first. Act 5: he plants, points at the flipper (ahead of him in the
   // drop, then under him), is held still, and clicks at click2: THE SAVE (T68 d).
   const rolls = ride(n, glass, eye, { or: [0, -1, 0], path })
-  const land = Math.max(f(N.stop) + H.reel, Math.min(f(N.flipperOn) + H.plant, f(N.click2) - H.room))
+  const land = Math.max(f(N.stop) + H.reel, Math.min(hasFrame(N.flipperOn) ? f(N.flipperOn) + H.plant : f(N.click2), f(N.click2) - H.room))
   const five = pointClick({ n, land, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
   // 4.5: THE DECISION (T63 a). He lands pointing as he came; HQ's door lights; he ANSWERS it, his tip swinging onto the lit door; then he is drawn like an arrow on a
   // string (act 8): he leans back off his aim and the tremble grows; click3 looses him, point first (act 6).

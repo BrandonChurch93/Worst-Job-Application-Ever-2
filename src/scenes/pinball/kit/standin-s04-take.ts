@@ -48,8 +48,9 @@ const FULL = path.take.full / 10
 const lawful = (): boolean => ['slingWire', 'wireOn', 'coilIn', 'coilOut'].every((x) => x in path.take.frames) && path.take.frames['s04'] === at('s04')
 // Is the WHOLE span laid in the take (way C, rulings T69 and T81: the held flipper, two banks, the sign, ONE steel ball square on him, the drop,
 // click2 the save, click3)? Then every name of the span, the ball, the steel ball and every track are the take's own, and nothing below is asked.
-const WHOLE = ['heldOn', 'heldOff', 'bank.1', 'bank.2', 'signHit', 'kickBack', 'steelOut', 'steelHit', 'click2', 'click3', 's05']
-export const whole = (): boolean => lawful() && WHOLE.every((x) => x in path.take.frames)
+// (T87: the wire, the coil and the held flipper leave the take when the new way is laid, so none of their names is asked here: only what stands.)
+const WHOLE = ['s04', 'signHit', 'steelOut', 'steelHit', 'click2', 'click3', 's05']
+export const whole = (): boolean => WHOLE.every((x) => x in path.take.frames)
 const taken = (n: number): P => { const b = path.ballAt(n); return [b.x, b.y, b.z] }
 const framesFor = (way: number, v0: number, v1 = v0): number => Math.max(1, Math.round((way / (((v0 + v1) / 2) * FULL)) * FPS))
 let counted: Record<string, number> | null = null
@@ -63,7 +64,8 @@ const frames = (): Record<string, number> => {
     // THE TAKE'S OWN CLOCK for the whole span. One name stays this sequence's: the cut into the near view of 4.1, after slingWire (T56 b, T82).
     const t = path.take.frames
     for (const [name, f] of Object.entries(t)) if (f >= t['s04']! && f <= t['s05']!) F[name] = f
-    F['shot4.1'] = t['slingWire']! + PLAN.cutAfter
+    // (T87: with the wire cut there is no slingWire, and this sequence's first view begins on the border.)
+    F['shot4.1'] = 'slingWire' in t ? t['slingWire']! + PLAN.cutAfter : t['s04']!
     counted = F
     return F
   }
