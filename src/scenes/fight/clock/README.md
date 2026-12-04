@@ -49,3 +49,32 @@ Set `"dropped": [1, 2, 3, 4]` or `"dropped": [45]` (or both) in cut.json and gen
 ## Proof
 
 `tests/c8s-fight-clock.test.ts`: the table is what the generator writes; no mismatch of the sheet against the map; every cue, caption, sequence and border stands on the clock's frame for its bar and beat; the stop holds, never runs backward and has caught up.
+
+## The second clock: the cut of 53 bars (plan53)
+
+The new plan of the fight plays 53 whole bars and the walk begins on bar line 54. Its clock stands in `plan53/` beside this one and changes nothing here: sheet.json and table.ts of the 55-bar cut are the same files, byte for byte, and no file of the 55-bar cut reads the new folder.
+
+| File | What it is |
+|---|---|
+| plan53/MAP-53-bars_KEEPS-76.json | The sound helper's measured map of the cut, byte for byte: for each bar its bar of the track as it came, its start and its eighths |
+| plan53/cut.json | Frame 0 (running 5.1, as here), the end (bar line 54), the seven sequences, which bar of the track each bar is, and what is still pending |
+| plan53/sheet.json | A STAND-IN until the planners issue the new sheet: bars 1 to 8 and the lines and the power-up carried from this sheet, word for word |
+| plan53/borders.json | Empty: no border of the new plan is typed yet |
+| plan53/table.ts | GENERATED: `node src/scenes/fight/clock/generate.mjs --plan plan53`. Also TRACK (each bar's bar of the track and of the 55-bar cut) and RUNS |
+| plan53/index.ts | The same functions under the same names, for this cut |
+| make.ts | The functions for any table. index.ts is not built from it; the test proves the two answer alike |
+| plan.json, now.ts | The switch: `"cut55"` as committed. `clock` of now.ts is then this clock itself |
+
+```ts
+import { at, within, ramp, today, RUNS, TRACK } from '../clock/plan53'
+
+at('21.1')            // the scene frame of bar 21 beat 1 OF THE 53-BAR CUT
+today(at('21.1'))     // { frame: the scene frame of the 55-bar cut on the same place of the music (its 17.1), run }
+```
+
+- A bar number of the new plan is a bar of this cut, not of the 55-bar cut: bars 13 to 32 here are bars 9 to 28 there (so the lines and the power-up, 17 to 24 there, are 21 to 28 here); 33 and 34 are 31 and 32; 35 to 40 are 34 to 39; 41 to 49 are 41 to 49; 50 to 53 are 52 to 55. Bars 9 to 12 here are new. Bars 29, 30, 33, 40, 50 and 51 of the 55-bar cut are not played.
+- `today(frame)` gives the frame of the 55-bar cut for a frame of this cut: one whole shift for each run of shared bars, so an old cell asked with that frame plays here frame for frame as it plays there, under half a frame off the track.
+- No stop is ruled for this cut yet: `acted(frame)` is the frame.
+- The scene has 5601 frames against 5829: 228 fewer.
+
+Proof: `tests/c8s-fight-clock53.test.ts`.

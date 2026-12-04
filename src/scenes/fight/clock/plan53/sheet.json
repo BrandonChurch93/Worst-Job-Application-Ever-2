@@ -1,0 +1,300 @@
+{
+ "schema": "beat-sync/cues 1",
+ "fps": 60,
+ "note": "STAND-IN until the planners issue the sheet of the 53 bars. Carried by script from the sheet of the 55-bar cut, word for word: bars 1 to 8 as they are, and bars 17 to 24 as bars 21 to 28 (the same bars of the track). Every other scene is empty.",
+ "scenes": [
+  {
+   "id": 1,
+   "name": "Omen",
+   "cues": [
+    {
+     "at": "1.1",
+     "do": "He ticks \"I am not a robot\", as today",
+     "expect": "any"
+    },
+    {
+     "at": "2.4",
+     "do": "A thud in the track; the page does not move",
+     "expect": "any"
+    },
+    {
+     "at": "3.1",
+     "do": "A thud in the track; the page does not move",
+     "expect": "any"
+    },
+    {
+     "at": "4.1",
+     "do": "The track goes to a hit on every beat; he still rests under the box",
+     "expect": "any"
+    },
+    {
+     "at": "4.3",
+     "do": "He sets off across the page toward Submit, as today",
+     "expect": "any"
+    }
+   ],
+   "captions": [
+    {
+     "in": "1.1",
+     "out": "2.1",
+     "text": "They declare themselves human."
+    },
+    {
+     "in": "2.1+",
+     "out": "3.2",
+     "text": "Security flags this as unusual activity."
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Entrance",
+   "cues": [
+    {
+     "at": "5.1",
+     "do": "His point touches the button; it tears out of the page and rises",
+     "expect": "any"
+    },
+    {
+     "at": "6.1",
+     "do": "The button keeps rising; the first pieces fly to it; his point follows it up",
+     "expect": "quiet"
+    },
+    {
+     "at": "6.4",
+     "do": "The eight pillars and the two glass panes shoot up",
+     "expect": "any"
+    },
+    {
+     "at": "6.4+",
+     "do": "The four corner guns come up",
+     "expect": "any"
+    },
+    {
+     "at": "7.1",
+     "do": "The machine's four legs slam out and down round the button",
+     "expect": "any"
+    },
+    {
+     "at": "7.2+",
+     "do": "The hatch on its back locks shut over the turret; the button rides bare, the word whole",
+     "expect": "any"
+    },
+    {
+     "at": "8.1",
+     "do": "It roars: helm forward, eye hot, the turret comes up flat over the button; a ring of dust runs across the floo",
+     "expect": "any"
+    },
+    {
+     "at": "8.4",
+     "do": "He goes: low, left to right, toward the machine; the turret sinks back in, the hatch shuts",
+     "expect": "any"
+    }
+   ],
+   "captions": [
+    {
+     "in": "5.2",
+     "out": "6.4",
+     "text": "Two-factor authentication engages!"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "The Beating",
+   "cues": [],
+   "captions": []
+  },
+  {
+   "id": 4,
+   "name": "The Lines And The Power-Up",
+   "cues": [
+    {
+     "at": "21.1",
+     "do": "Its foot comes down; the shock lifts him a hand off the floor and cracks the pillar behind him",
+     "expect": "any"
+    },
+    {
+     "at": "21.1+",
+     "do": "He falls back and lies; the top of the left near outer pillar lands behind him",
+     "expect": "any"
+    },
+    {
+     "at": "22.3",
+     "do": "A step; he drags himself a hand's breadth toward the left edge",
+     "expect": "any"
+    },
+    {
+     "at": "22.4",
+     "do": "A second step; he drags himself again; its shadow reaches him",
+     "expect": "any"
+    },
+    {
+     "at": "23.1",
+     "do": "The last foot plants over him",
+     "expect": "any"
+    },
+    {
+     "at": "23.1+",
+     "do": "The helm comes down; the eye looks at him",
+     "expect": "any"
+    },
+    {
+     "at": "23.2",
+     "do": "His point begins to turn away, toward the edge of the arena and the dark",
+     "expect": "quiet"
+    },
+    {
+     "at": "24.1",
+     "do": "The spear leg rises a notch; its shadow starts over him",
+     "expect": "none"
+    },
+    {
+     "at": "24.2",
+     "do": "A second notch; the shadow nearer his point",
+     "expect": "none"
+    },
+    {
+     "at": "24.3",
+     "do": "A third notch",
+     "expect": "none"
+    },
+    {
+     "at": "24.4",
+     "do": "The leg stops at the top; he is wholly in shadow",
+     "expect": "any"
+    },
+    {
+     "at": "25.1",
+     "do": "The spear leg comes down on him as he lies turned away: dust",
+     "expect": "none"
+    },
+    {
+     "at": "25.3",
+     "do": "Gold shows in the floor crack under the dust",
+     "expect": "quiet"
+    },
+    {
+     "at": "25.4",
+     "do": "Its shoulder shudders: the leg goes no lower; the eye widens",
+     "expect": "quiet"
+    },
+    {
+     "at": "26.1",
+     "do": "The dust thins on the spear point, held a finger above him",
+     "expect": "quiet"
+    },
+    {
+     "at": "26.3",
+     "do": "The first arm punches out and grips the point",
+     "expect": "any"
+    },
+    {
+     "at": "26.3+",
+     "do": "Its fingers close",
+     "expect": "any"
+    },
+    {
+     "at": "26.4",
+     "do": "The second arm punches out and grips",
+     "expect": "any"
+    },
+    {
+     "at": "26.4+",
+     "do": "The two hands shove the point up a hand's breadth",
+     "expect": "any"
+    },
+    {
+     "at": "27.1",
+     "do": "His two legs punch out as a pair; he starts to rise under the leg",
+     "expect": "any"
+    },
+    {
+     "at": "27.2",
+     "do": "The power-up's flame starts round him as he stands",
+     "expect": "quiet"
+    },
+    {
+     "at": "27.3+",
+     "do": "The first ring bursts; gold cracks race; slabs heave; the machine is driven back a step",
+     "expect": "any"
+    },
+    {
+     "at": "27.4",
+     "do": "The machine braces; rocks lift off the floor",
+     "expect": "any"
+    },
+    {
+     "at": "27.4+",
+     "do": "More rocks and slab corners lift and hang",
+     "expect": "any"
+    },
+    {
+     "at": "28.1",
+     "do": "The column stands up into the cloud; lightning",
+     "expect": "any"
+    },
+    {
+     "at": "28.2",
+     "do": "Lightning; the rocks rise higher",
+     "expect": "any"
+    },
+    {
+     "at": "28.2+",
+     "do": "Lightning",
+     "expect": "any"
+    },
+    {
+     "at": "28.3",
+     "do": "He sinks into the crouch; the rocks hang still",
+     "expect": "any"
+    },
+    {
+     "at": "28.4+",
+     "do": "He is gone from the crouch, low, at the helm",
+     "expect": "quiet"
+    }
+   ],
+   "captions": [
+    {
+     "in": "21.2",
+     "out": "22.3",
+     "text": "The applicant has nothing left."
+    },
+    {
+     "in": "23.2",
+     "out": "25.1",
+     "text": "They consider closing the Chrome tab."
+    },
+    {
+     "in": "25.2",
+     "out": "27.1",
+     "text": "But then they remember their..."
+    },
+    {
+     "in": "27.1",
+     "out": "28.4",
+     "text": "But then they remember their... STUDENT LOANS!"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "The Even Fight",
+   "cues": [],
+   "captions": []
+  },
+  {
+   "id": 6,
+   "name": "The Hush And The Shout",
+   "cues": [],
+   "captions": []
+  },
+  {
+   "id": 7,
+   "name": "The Blast, The Death And The End",
+   "cues": [],
+   "captions": []
+  }
+ ]
+}

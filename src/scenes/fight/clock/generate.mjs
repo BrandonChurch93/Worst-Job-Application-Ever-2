@@ -2,13 +2,21 @@
 // (borders.json), and writes table.ts: every bar's place in the track, every cue, caption, sequence and border with its scene frame.
 // Nobody types a frame: change a JSON file and run `node src/scenes/fight/clock/generate.mjs`. `--check` writes nothing and exits 1 if table.ts is stale.
 // Plain Node, no package. Scene frame 0 is the origin of cut.json (running 5.1, where the page breaks); bars 1 to 4 come out negative, for sound only.
+// `--plan <folder>` reads and writes in that folder of the clock instead (plan53: the second clock, the cut of 53 bars). Without it nothing here differs.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const read = (n) => JSON.parse(readFileSync(join(here, n), 'utf8'))
-const sheet = read('sheet.json'), map = read('map.json'), cut = read('cut.json'), borders = read('borders.json')
+const base = dirname(fileURLToPath(import.meta.url))
+const planAt = process.argv.indexOf('--plan')
+const plan = planAt > 0 ? process.argv[planAt + 1] : null
+if (planAt > 0 && !/^[a-z0-9]+$/.test(plan ?? '')) throw new Error('--plan wants the name of a folder of the clock')
+const here = plan ? join(base, plan) : base
+const read = (n, dir = here) => JSON.parse(readFileSync(join(dir, n), 'utf8'))
+// A map is the analyzer's (with meter and tempo) or the short one the sound helper gives for a cut (bpm, bar_s and the bars): the short one is read as it is.
+const shape = (m, c) => (m.meter ? m : { fps: c.fps, tempo: { bpm: m.bpm }, meter: { beats_per_bar: 4, beat_s: m.bar_s / 4, bar_s: m.bar_s }, source: { file: m.file, sha256: m.sha256 }, bars: m.bars, walk_begins_s: m.walk_begins_s })
+const cut = read('cut.json'), mapName = cut.map ?? 'map.json'
+const sheet = read('sheet.json'), map = shape(read(mapName), cut), borders = read('borders.json')
 
 const fps = map.fps
 const beatS = map.meter.beat_s, barS = map.meter.bar_s, perBar = map.meter.beats_per_bar
@@ -64,13 +72,53 @@ const bord = borders.borders.map((b) => {
   if (!s && !p) throw new Error(`border ${b.at} is on no sequence line`)
   return { at: b.at, frame: frame(b.at), out: p ? p.id : null, in: s ? s.id : null, he: b.he, machine: b.machine, damage: b.damage, bare: b.bare, lens: b.lens, ruled: b.ruled ?? [] }
 })
-for (const s of cut.sequences.slice(1)) if (!bord.some((b) => b.at === s.from)) throw new Error(`no border at ${s.from}`)
+if (!(cut.pending ?? []).includes('borders')) for (const s of cut.sequences.slice(1)) if (!bord.some((b) => b.at === s.from)) throw new Error(`no border at ${s.from}`)
+if (map.walk_begins_s !== undefined && Math.abs(seconds(cut.end) - map.walk_begins_s) > 0.0005) throw new Error(`the end ${cut.end} is not where the map says the walk begins`)
+
+// A plan that names the bars of the track it plays (cut.json: track, today): which bar of the track as it came each of its bars is, which bar of the 55-bar
+// cut that is, and the runs of bars the two cuts have in common, each with the whole frames one lies after the other.
+const more = []
+if (cut.track) {
+  const trackOf = new Map()
+  for (const r of cut.track) for (let b = r.bars[0]; b <= r.bars[1]; b++) trackOf.set(b, r.track === null ? null : r.track + b - r.bars[0])
+  for (const b of map.bars) if (!trackOf.has(b.bar) || (b.source_bar ?? null) !== trackOf.get(b.bar)) throw new Error(`bar ${b.bar}: the map says bar ${b.source_bar} of the track, cut.json ${trackOf.get(b.bar)}`)
+  if (trackOf.size !== map.bars.length) throw new Error('cut.json names a bar the map has not')
+  const tCut = read('cut.json', base), tMap = shape(read(tCut.map ?? 'map.json', base), tCut)
+  if (tCut.dropped.length) throw new Error('the 55-bar cut drops bars: the runs are not reckoned for that')
+  const tExact = (bar) => (tMap.bars[0].t + (bar - tMap.bars[0].bar) * tMap.meter.bar_s - (tMap.bars[0].t + (+tCut.origin.split('.')[0] - tMap.bars[0].bar) * tMap.meter.bar_s)) * tMap.fps
+  const todayOf = (track) => { if (track === null) return cut.todaySilent ?? null; const r = (cut.today ?? []).find((q) => track >= q.track[0] && track <= q.track[1]); return r ? r.bar + track - r.track[0] : null }
+  const rows = map.bars.map((b) => { const track = trackOf.get(b.bar), today = todayOf(track), there = today === null ? null : tMap.bars.find((q) => q.bar === today); return { bar: b.bar, track, today, same: there ? there.cells === b.cells : null } })
+  const runs = []
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].today === null) continue
+    let k = i
+    while (k + 1 < rows.length && rows[k + 1].today === rows[k].today + 1) k++
+    const from = `${rows[i].bar}.1`, until = `${rows[k].bar + 1}.1`, gap = exact(from) - tExact(rows[i].today), shift = Math.round(gap)
+    runs.push({ from, until, today: `${rows[i].today}.1`, frame: frame(from), frames: frame(until) - frame(from), shift, off: +(gap - shift).toFixed(3) })
+    i = k
+  }
+  const shared = rows.filter((r) => r.same !== null)
+  more.push(
+    '// Each bar of this cut: which bar of the track as it came it is (null: the added silent bar), which bar of the 55-bar cut that is (null: not in it),',
+    `// and whether the two maps read the same eighths there (${shared.filter((r) => r.same).length} of ${shared.length} do).`,
+    'export const TRACK: readonly { bar: number; track: number | null; today: number | null; same: boolean | null }[] = [',
+    ...rows.map((o) => '  { ' + Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ') + ' },'),
+    ']',
+    '',
+    '// The runs of bars this cut and the 55-bar cut have in common. A scene frame of this cut less `shift` is the scene frame of the 55-bar cut on the same',
+    '// place of the music; `off` is the part of a frame by which the whole shift misses the track (under half a frame). One shift for a whole run: no frame twice, none left out.',
+    'export const RUNS: readonly { from: string; until: string; today: string; frame: number; frames: number; shift: number; off: number }[] = [',
+    ...runs.map((o) => '  { ' + Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ') + ' },'),
+    ']',
+    '',
+  )
+}
 
 const j = (v) => JSON.stringify(v)
 const row = (o) => '  { ' + Object.entries(o).map(([k, v]) => `${k}: ${j(v)}`).join(', ') + ' },'
 const out = [
-  '// GENERATED by generate.mjs from sheet.json (the director\'s cue sheet), map.json (the map of the cut), cut.json and borders.json. Do not edit by hand:',
-  '// change the JSON and run `node src/scenes/fight/clock/generate.mjs`. Frames are scene frames at 60 a second, counted from running ' + cut.origin + ' (the page breaks);',
+  '// GENERATED by generate.mjs from sheet.json (the director\'s cue sheet), ' + mapName + ' (the map of the cut), cut.json and borders.json. Do not edit by hand:',
+  '// change the JSON and run `node src/scenes/fight/clock/generate.mjs' + (plan ? ' --plan ' + plan : '') + '`. Frames are scene frames at 60 a second, counted from running ' + cut.origin + ' (the page breaks);',
   '// bars before it are negative, for sound only. Plain numbers and words: no file of sound is read here.',
   `// Sheet: ${cues.length} cues, ${captions.length} captions; ${checked} checked against the map's eighths, ${mismatches} mismatches. Track: ${map.source.file}, sha256 ${map.source.sha256.slice(0, 12)}.`,
   '',
@@ -107,6 +155,7 @@ const out = [
   ...bord.map(row),
   ']',
   '',
+  ...more,
 ].join('\n')
 const file = join(here, 'table.ts')
 const line = `clock: ${cues.length} cues, ${captions.length} captions, ${sequences.length} sequences, ${bord.length} borders, ${checked} checked, ${mismatches} mismatches; frames ${frame('1.1')} to ${frame(cut.end)}`
