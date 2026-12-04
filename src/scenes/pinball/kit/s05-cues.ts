@@ -1,4 +1,4 @@
-// Sequence 5, THE COMET: a name and an event for every sound. No sound is made here and no sound file is in git. The names are the sound helper's (its list 2, sha256 1bdddac0); it reads each frame from the take by the event's name.
+// Sequence 5, THE COMET: a name and an event for every sound. No sound is made here and no sound file is in git. The names are the sound helper's (its list 4, sha256 635064ea); it reads each frame from the take by the event's name.
 // `on`: the take's event the sound hangs on; `plus`: frames after it (a named number); `to` and `toPlus`: where a sound that lasts ends. `follows`: the sound follows his speed; `fades`: the event from which a lasting sound falls away.
 import { EV, type Take } from './s05-shape'
 
@@ -8,25 +8,19 @@ export const CUES: Cue[] = [
   // The bed of his fire runs through from sequence 4; here it is at its full level, fiercer than at any time before.
   { sound: 'roar-full', on: EV.in, to: EV.cutRide, follows: 'speed' },
   { sound: 'glass-break', on: EV.smash },
-  { sound: 'relay-clunk', on: EV.smash },
+  // The Street's relay clunk is left out: the smash covers it (rulings 3, point 7).
   { sound: 'wind', on: EV.cutSide, to: EV.blow },
   { sound: 'relay-clunk', on: EV.office },
   // No cut to silence (rulings 2, T22 a): the roar grows quieter and duller by its own law as he slows to the top, and comes back as he dives.
   { sound: 'relay-clunk', on: EV.corporate },
-  // Six frames of air before the door.
-  { sound: 'gap-of-air', on: EV.air, to: EV.blow },
+  // No thinning and no air before the blow: he goes into the door at full roar (rulings 3, point 6).
   { sound: 'comet-blow', on: EV.blow },
   { sound: 'door-rattle-torn', on: EV.blow, to: EV.torn },
   { sound: 'steel-and-glass', on: EV.torn },
   { sound: 'steel-and-glass', on: EV.doorsIn },
-  // The whole machine paying out at once; from `tubeIn` it falls away behind him.
-  { sound: 'payout', on: EV.window, to: EV.cutRide, fades: EV.tubeIn },
-  { sound: 'roll-tube', on: EV.cutRide, to: EV.cutPage, follows: 'speed' },
-  { sound: 'fire-hiss', on: EV.cutRide },
-  // The bowl is today's own frames (ruling R3); its sounds hang on events read from today's path in the bowl (lens notes 2, point 14).
-  { sound: 'bowl-roll', on: EV.bowlIn, to: EV.rest, follows: 'speed' },
-  { sound: 'flop', on: EV.rest },
-  { sound: 'cooling-ticks', on: EV.rest, to: EV.end }
+  // The whole machine paying out at once, with him inside it.
+  { sound: 'payout', on: EV.window, to: EV.cutRide }
+  // From `out` on the sound is today's own, as the pictures are (rulings 3, point 14 b): no cue of this sequence lies after it.
 ]
 
 // The cues with their frames, read off the take.

@@ -33,7 +33,7 @@ export const draw: Draw = (a, out) => {
   kit.lamps(out, { banks: [1, 1, 1], flash: [m.burst.corporate, m.burst.office, m.burst.street] })
   const fire = level(FX.comet)
   if (fire > 0) {
-    kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? since(n, EV.smash) : 0, level: fire })
+    kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(EV.smash) : 0, level: fire })
     kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL) })
   }
   if (level(FX.glassBurst) > 0) kit.shards(out, { id: 0, at: ball, way: { x: b.vx, y: b.vy, z: b.vz }, age: age(FX.glassBurst) })

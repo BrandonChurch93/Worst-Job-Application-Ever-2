@@ -1,6 +1,6 @@
 // Sequence 5, THE COMET: what the table does at each frame. A plain function of n; it keeps nothing.
 // Every behaviour named here is the pinball builder's to draw; this file says which, when and how far, read off the take by name.
-import { ALL_BREAK, EV, between, pulse, ramp, smooth, type Breaks, type Take } from './s05-shape'
+import { SCENE_BREAKS, EV, between, pulse, ramp, smooth, type Breaks, type Take } from './s05-shape'
 
 // Named numbers, in frames of the scene's clock.
 export const M = {
@@ -46,7 +46,7 @@ export interface MachineAt {
   today: boolean
 }
 
-export function machine(n: number, take: Take, breaks: Breaks = ALL_BREAK): MachineAt {
+export function machine(n: number, take: Take, breaks: Breaks = SCENE_BREAKS): MachineAt {
   const f = (name: string): number => take.frameOf(name)
   const bank = (at: number): number => (n >= at ? 1 : 0)
   const smashed = n >= f(EV.smash)

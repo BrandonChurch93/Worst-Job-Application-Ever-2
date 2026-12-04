@@ -10,7 +10,7 @@ import { room } from '../src/scenes/pinball/kit/s05-room'
 import { CUES, cuesOf } from '../src/scenes/pinball/kit/s05-cues'
 
 const first = take.frameOf(EV.in)
-const end = take.frameOf(EV.end)
+const end = take.frameOf(EV.cutPage)
 const all = (n: number, breaks: Breaks = ALL_BREAK) => ({ hero: hero(n, take), machine: machine(n, take, breaks), fx: fx(n, take, breaks), room: room(n, take) })
 const finite = (v: unknown): boolean => (typeof v === 'number' ? Number.isFinite(v) : v === null || typeof v !== 'object' ? true : Object.values(v as object).every(finite))
 

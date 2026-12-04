@@ -1,6 +1,8 @@
 // Sequence 5, THE COMET. What this sequence asks of the take, the kit and the scene, as shapes only.
 // The reader's shape is the pinball builder's (kit/path.ts); it is written out here so the stand-in path and the real one can stand in each other's place.
 // Places are in balls: across the table from its left edge, down the page, up from the page (as src/table/layout.ts).
+import { breakCoilLip, breakDoor, breakHqDoors, burnSign } from '../switches'
+
 export type P3 = [number, number, number]
 
 // The take's reader, in the shape the pinball builder fixed (STATED by him, 1:56 AM MT Dec 4): `src/scenes/pinball/take.ts`. Speeds are true balls a second (36 is 10 of 10). `st` is what carries him, `fire` the state of his fire, `rate` the film's rate at n.
@@ -21,9 +23,11 @@ export const FULL = 36
 // The four things that break or burn, each switched off alone (order 679 point 5). Off: the approved look stands whole and the path does not change.
 export interface Breaks { coilLip: boolean; revolvingDoor: boolean; hqDoors: boolean; firedSign: boolean }
 export const ALL_BREAK: Breaks = { coilLip: true, revolvingDoor: true, hqDoors: true, firedSign: true }
+// The scene's own switches (../switches.ts, the wiring helper's file; a value there changes on the director's word only), under this sequence's words.
+export const SCENE_BREAKS: Breaks = { coilLip: breakCoilLip, revolvingDoor: breakDoor, hqDoors: breakHqDoors, firedSign: burnSign }
 
-// The names of the take's events this sequence reads: the pinball builder's list 1 (sha256 3e9e066a). The bowl's four lie after `out`, in the old page's own frames;
-// they are not in the take, and stand here only for the sounds that hang on them (the pinball builder measures them with span 5).
+// The names of the take's events this sequence reads: the pinball builder's list 1 (sha256 3e9e066a). `cutPage` is the ONE name on which this sequence's drawing stops:
+// from it on the old page plays its own frames and its own sound (rulings T24 and 3, point 14 b), so nothing after it has a name here.
 export const EV = {
   click3: 'click3',
   in: 's05',
@@ -33,19 +37,14 @@ export const EV = {
   top: 'arcTop',
   corporate: 'burstCorporate',
   cutLow: 'shot5.4',
-  air: 'hqAir',
   blow: 'hqStrike',
   torn: 'doorTorn',
   doorsIn: 'hqDoorsIn',
   cutWide: 'shot5.5',
   window: 'windowFirst',
   roof: 'windowsRoof',
-  tubeIn: 'tubeIn',
   cutRide: 'shot5.6',
-  cutPage: 'out',
-  bowlIn: 'after-out.bowlIn',
-  rest: 'after-out.rest',
-  end: 'after-out.end'
+  cutPage: 'out'
 } as const
 
 // Shares of a span, kept inside 0 and 1. `ramp`: how far n has come from frame `a` over `len` frames. `between`: from frame `a` to frame `b`.

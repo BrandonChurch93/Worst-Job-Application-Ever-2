@@ -1,6 +1,6 @@
 // Sequence 5, THE COMET: which effects of the kit are called at each frame, how strongly, and how old each is. A plain function of n; it keeps nothing.
 // The effects are the effects helper's to draw; these are the calls. The names in FX are this sequence's own until the kit's stand; then only that table changes.
-import { ALL_BREAK, EV, FULL, between, clamp01, pulse, ramp, type Breaks, type P3, type Take } from './s05-shape'
+import { SCENE_BREAKS, EV, FULL, between, clamp01, pulse, ramp, type Breaks, type P3, type Take } from './s05-shape'
 import { DOOR } from './s05-hero'
 
 export const FX = {
@@ -40,7 +40,7 @@ export const F = {
 
 export interface FxCall { name: string; level: number; age: number; at?: P3 }
 
-export function fx(n: number, take: Take, breaks: Breaks = ALL_BREAK): FxCall[] {
+export function fx(n: number, take: Take, breaks: Breaks = SCENE_BREAKS): FxCall[] {
   const f = (name: string): number => take.frameOf(name)
   const b = take.ballAt(n)
   const at: P3 = [b.x, b.y, b.z]
