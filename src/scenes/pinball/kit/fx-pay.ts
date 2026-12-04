@@ -17,7 +17,7 @@ import { studio } from '../../../post/studio'
 import type { PartMaker, RealContext } from '../../../real/types'
 import type { DrawList, Shape } from '../../../stage/types'
 import { DOORS } from '../../../table/draw'
-import { APRON_Y, BALL, floorZ, table, tierAt, TIER_Y } from '../../../table/layout'
+import { APRON_Y, BALL, FLIP, FLIP_REACH, floorZ, table, tierAt, TIER_Y } from '../../../table/layout'
 import { at as frameOf, has } from '../clock'
 import * as SWITCHES from '../switches'
 import { breakCoilLip, breakDoor, breakHqDoors, breakHqPanes } from '../switches'
@@ -51,6 +51,36 @@ const mark = (id: string, at: Place, v: number[]): Shape => ({ id: `${PART}.${id
 // His place as the maker wants it: against the shape's own place, in pixels, and whether it was given.
 const heroOf = (at: Place, ball?: Place): number[] => (ball ? [(ball.x - at.x) * BALL, -(ball.y - at.y) * BALL, (ball.z + 0.5 - at.z) * BALL, 1] : [0, 0, 0, 0])
 
+// THE RUN DOWN THE TABLE IS NOT HIDDEN BY THE GOLD (the director, 9:19 AM MT, December 4, on the sheet critic's read of the table lights' run:
+// "the run's order hidden by coins"): the pictures in the floor (the table's inserts) and the flippers' tops light one after another ahead of him
+// as he comes down; no coin lies over one of them in the picture until he has passed it. The places are the table's own, of the floor he is on:
+// each insert's middle and radius, and each flipper as `discs` discs along its body as it lies at rest. A place is kept clear whole while his
+// middle is up the table from its middle, and less and less until his middle is at its far rim; `band`: over how many of its radii past its rim
+// a coin grows from nothing to whole.
+const RUN = { discs: 3, band: 0.35, most: 10 }
+const RUN_PLACES: { x: number; y: number; z: number; r: number; tier: number }[] = [
+  ...table.inserts.map((i) => ({ x: i.c[0], y: i.c[1], z: floorZ(i.tier), r: i.r, tier: i.tier })),
+  ...table.flippers.flatMap((f) => Array.from({ length: RUN.discs }, (_, k) => {
+    const along = (FLIP_REACH * (k + 0.5)) / RUN.discs, a = (FLIP.rest * Math.PI) / 180
+    return { x: f.pivot[0] + (f.side === 'left' ? 1 : -1) * along * Math.cos(a), y: f.pivot[1] + along * Math.sin(a), z: floorZ(f.tier), r: FLIP.radius + FLIP.tip, tier: f.tier }
+  }))
+]
+// The places kept clear on a frame, for a shape of this file: each against the shape's own place, in pixels, with its radius as it stands on the
+// frame (0: not kept). `y`: his middle's place down the table, in balls.
+const runFill = (off: THREE.Vector4[], s: Shape, on: boolean, y: number): void => {
+  let i = 0
+  if (on) {
+    const tier = tierAt(y)
+    for (const p of RUN_PLACES) {
+      if (p.tier !== tier || i >= off.length) continue
+      const k = clamp01((p.y + p.r - y) / p.r)
+      if (k > 0) off[i++]!.set(p.x * BALL - s.x, -(p.y * BALL - s.y), p.z * BALL - (s.z0 ?? 0), p.r * BALL * k)
+    }
+  }
+  for (; i < off.length; i++) off[i]!.set(0, 0, 0, 0)
+}
+const runOff = (): { value: THREE.Vector4[] } => ({ value: Array.from({ length: RUN.most }, () => new THREE.Vector4()) })
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // COINS
 
@@ -71,8 +101,9 @@ const capOf = (most: number): number => (most <= 24 ? 24 : most <= 64 ? 64 : mos
  *  `spread`: how far they scatter to every side against the plain burst (1 without a way, 0.3 with one); `fan`: balls a frame by which a coin
  *  from the mouth's end is thrown to its own side, away from the mouth's middle (0 without it): a row of windows then throws its coins apart; `life`: the frames a coin is seen, where it is to be gone
  *  sooner than the old table's 84 (it shrinks out over its last frames); `clear`: so many balls to each side of the mouth's middle from which no coin
- *  leaves (his column: the coins leave beside it and, with `fan`, are thrown away from it). */
-export function coins(out: DrawList, a: { id: number; at: Place; age: number; count?: number; up?: number; way?: { x: number; y: number; z: number }; wide?: number; flow?: number; stop?: number; floor?: number; size?: number; ball?: Place; bays?: number; high?: number; stay?: boolean; spread?: number; fan?: number; life?: number; clear?: number }): void {
+ *  leaves (his column: the coins leave beside it and, with `fan`, are thrown away from it); `keep`: his middle's place down the table, in balls,
+ *  on a frame of his run down it: with it no coin lies over a picture in the floor or a flipper's top that he has not passed yet. */
+export function coins(out: DrawList, a: { id: number; at: Place; age: number; count?: number; up?: number; way?: { x: number; y: number; z: number }; wide?: number; flow?: number; stop?: number; floor?: number; size?: number; ball?: Place; bays?: number; high?: number; stay?: boolean; spread?: number; fan?: number; life?: number; clear?: number; keep?: number }): void {
   const count = Math.max(0, Math.round(a.count ?? 8))
   const life = Math.max(2, Math.min(COIN.life, a.life ?? COIN.life))
   const flow = Math.max(0, a.flow ?? 0)
@@ -84,7 +115,7 @@ export function coins(out: DrawList, a: { id: number; at: Place; age: number; co
   const flowing = Math.min(stay ? a.age + 1 : life, Number.isFinite(stop) ? stop : life)
   const cap = capOf(count + Math.ceil(flow * flowing) + 1)
   const way = a.way
-  out.push(mark(`coins.${a.id}`, a.at, [a.age, a.id, count, a.up ?? 1, way ? 1 : 0, way?.x ?? 0, way?.y ?? 0, way?.z ?? 0, a.wide ?? 0, flow, Number.isFinite(stop) ? stop : -1, drop, a.size ?? 1, cap, ...heroOf(a.at, a.ball), Math.max(0, Math.round(a.bays ?? 0)), stay ? 1 : 0, a.spread ?? (way ? 0.3 : 1), a.high ?? 0, a.fan ?? 0, life, Math.max(0, a.clear ?? 0)]))
+  out.push(mark(`coins.${a.id}`, a.at, [a.age, a.id, count, a.up ?? 1, way ? 1 : 0, way?.x ?? 0, way?.y ?? 0, way?.z ?? 0, a.wide ?? 0, flow, Number.isFinite(stop) ? stop : -1, drop, a.size ?? 1, cap, ...heroOf(a.at, a.ball), Math.max(0, Math.round(a.bays ?? 0)), stay ? 1 : 0, a.spread ?? (way ? 0.3 : 1), a.high ?? 0, a.fan ?? 0, life, Math.max(0, a.clear ?? 0), a.keep === undefined ? 0 : 1, a.keep ?? 0]))
 }
 
 // THE JACKPOT (shot 5.5). HQ lights in six steps, on the take's names `window.1` to `window.6`, or, where the take has not got them, as the light kit
@@ -171,6 +202,8 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
   const left = (k: number): number => a.n - (k < last ? Math.min(hqLitAt(k + 1), roofAt) : roofAt)
   const L = JACKPOT.lobby, F = JACKPOT.floor, R = JACKPOT.roof, G = JACKPOT.glare, U = JACKPOT.ladder
   const col = a.column ?? a.ball
+  // From the roof's burst he runs down the table: the gold keeps off what lights ahead of him there until he has passed it (RUN, above).
+  const keep = a.n >= roofAt && a.ball ? { keep: a.ball.y } : {}
   // A step's own flash, on its own name: WHITE, ROUND HIM, OPEN AT HIS PLACE, before the glass (ruling T85 b 2). Without his place it stands at
   // the middle of the step, where his column is.
   const stepFlash = (k: number, at: Place): void => {
@@ -182,13 +215,13 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
   }
   const lobby = { x: mid, y: front, z: ground + DOORS.h * 0.5 }
   stepFlash(0, lobby)
-  coins(out, { id: 500, at: lobby, age: left(0), count: L.burst, flow: L.flow, up: L.up, way: L.way, spread: L.spread, wide: DOORS.w * 0.8, high: DOORS.h * 0.5, floor: ground, size: L.size, life: L.life, ball: a.ball })
+  coins(out, { id: 500, at: lobby, age: left(0), count: L.burst, flow: L.flow, up: L.up, way: L.way, spread: L.spread, wide: DOORS.w * 0.8, high: DOORS.h * 0.5, floor: ground, size: L.size, life: L.life, ball: a.ball, ...keep })
   const step = (k: number, id: number, at: Place, high: number): void => {
     const far = 1 + U.far * k
     stepFlash(k, at)
     // The pour begins on the frame the floor pays (the kit's flow begins a burst's frames after a call's age 0).
     if (left(k) < 0) return
-    coins(out, { id, at, age: left(k) + COIN.burst, count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow * (1 + U.more * k), stop: F.pour, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high, floor: ground, life: F.life, size: F.size, clear: JACKPOT.column, ball: a.ball })
+    coins(out, { id, at, age: left(k) + COIN.burst, count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow * (1 + U.more * k), stop: F.pour, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high, floor: ground, life: F.life, size: F.size, clear: JACKPOT.column, ball: a.ball, ...keep })
   }
   for (let k = 1; k <= JACKPOT.floors; k++) {
     const at = { x: mid, y: front, z: ground + glass0 + (k - 0.5) * fh }
@@ -202,8 +235,8 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
   if (hqLitAt(last) < roofAt) step(last, 500 + JACKPOT.steps + 1, { x: mid, y: front, z: ground + HQ.h - JACKPOT.roofDown * 0.5 }, JACKPOT.roofDown * 0.5)
   const top = { x: mid, y: y + h * 0.62, z: ground + HQ.h }
   const t = a.n - roofAt
-  if (t >= 0) coins(out, { id: 500 + JACKPOT.steps - 1, at: top, age: t + R.lead, count: R.burst, up: R.up, spread: R.spread, wide: R.wide, floor: ground, size: R.size, stay: true, ball: a.ball })
-  coins(out, { id: 500 + JACKPOT.steps, at: top, age: t, count: 0, flow: R.flow, up: R.flowUp, way: R.way, spread: R.flowSpread, wide: R.wide, floor: ground, stay: true, ball: a.ball })
+  if (t >= 0) coins(out, { id: 500 + JACKPOT.steps - 1, at: top, age: t + R.lead, count: R.burst, up: R.up, spread: R.spread, wide: R.wide, floor: ground, size: R.size, stay: true, ball: a.ball, ...keep })
+  coins(out, { id: 500 + JACKPOT.steps, at: top, age: t, count: 0, flow: R.flow, up: R.flowUp, way: R.way, spread: R.flowSpread, wide: R.wide, floor: ground, stay: true, ball: a.ball, ...keep })
   // The roof's flash: light and rays, and no ring running out from it (ruling T108 j 5: a ring round the tower reads as a drawn circle).
   if (t >= 0 && t < R.flashLife) {
     const lit = { x: top.x, y: top.y, z: top.z }
@@ -232,8 +265,9 @@ const LEAD = { count: 500, lag: [9, -4.5], round: 14, wide: 1.4, cone: 0.56, fla
 const mouthAhead = (p: Place): Place | undefined => MOUTHS.find((m) => Math.abs(m.x - p.x) <= FILL.near && m.y > p.y - 1 && m.y - p.y <= LEAD.reach)
 // The flock's shape on the list: at his middle, with his way and the frame it tumbles by. A flock that comes ONCE (`once`: the frames over which
 // its coins set out, none after, the first `wait` frames in) is given its age for the frame and, as `lag[0]`, how far behind him its coins set
-// out; each runs his way at `run` balls a frame; `ahead`: no coin of it is drawn farther before him than this, in balls.
-const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number; free?: boolean; near?: number; over?: boolean; streak?: number; cone?: number; small?: number; deep?: number; band?: number; ring?: number; past?: number; flat?: number; once?: number; ahead?: number; wait?: number; run?: readonly number[]; gain?: number; size?: number; hug?: number; side?: number }, mouth?: Place): void => {
+// out; each runs his way at `run` balls a frame; `ahead`: no coin of it is drawn farther before him than this, in balls. `keep`: the flock
+// keeps off the pictures in the floor and the flippers' tops he has not passed yet (RUN, above).
+const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number; free?: boolean; near?: number; over?: boolean; streak?: number; cone?: number; small?: number; deep?: number; band?: number; ring?: number; past?: number; flat?: number; once?: number; ahead?: number; wait?: number; run?: readonly number[]; gain?: number; size?: number; hug?: number; side?: number; keep?: boolean }, mouth?: Place): void => {
   if (level <= 0) return
   const dx = ball.x - was.x, dy = ball.y - was.y, dz = ball.z - was.z
   const len = Math.hypot(dx, dy, dz)
@@ -245,7 +279,7 @@ const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, le
     const mx = mouth.x - ball.x, my = mouth.y - ball.y, far = Math.hypot(mx, my)
     way = far > 0.2 && my > 0 ? [mx / far, my / far, 0] : [0, 1, 0]
   }
-  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, f.free ? -1e6 : floorAt(ball.y) - at.z, capOf(f.count), f.near ?? 1, f.over ? 1 : 0, f.streak ?? 0, mouth ? 1 : 0, mouth ? mouth.x - at.x : 0, mouth ? mouth.y - at.y : 0, mouth ? mouth.z + 0.5 - at.z : 0, f.cone ?? 0, f.small ?? 1, f.deep ?? 1, f.band ?? 0, f.ring ?? 0, f.past ?? 0, f.flat ?? 1, f.once ?? 0, f.ahead ?? -1, f.wait ?? 0, f.run?.[0] ?? 0, f.run?.[1] ?? 0, f.gain ?? 0, f.size ?? 0, f.hug ?? 0, f.side ?? 0]))
+  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, f.free ? -1e6 : floorAt(ball.y) - at.z, capOf(f.count), f.near ?? 1, f.over ? 1 : 0, f.streak ?? 0, mouth ? 1 : 0, mouth ? mouth.x - at.x : 0, mouth ? mouth.y - at.y : 0, mouth ? mouth.z + 0.5 - at.z : 0, f.cone ?? 0, f.small ?? 1, f.deep ?? 1, f.band ?? 0, f.ring ?? 0, f.past ?? 0, f.flat ?? 1, f.once ?? 0, f.ahead ?? -1, f.wait ?? 0, f.run?.[0] ?? 0, f.run?.[1] ?? 0, f.gain ?? 0, f.size ?? 0, f.hug ?? 0, f.side ?? 0, f.keep ? 1 : 0, ball.y]))
 }
 /** THE STREAM OF COINS HE RIDES (shot 5.5, after the roof's burst): from `windowsRoof`, when the burst throws him out of the roof, to `shot5.6`, the
  *  pipe's mouth, coins go with him: under and behind him, none between the lens and him; and from `winLand` the pay-out comes down the table
@@ -255,14 +289,14 @@ export function streamCoins(out: DrawList, a: { n: number; ball: Place; was: Pla
   const from = frameOf('windowsRoof')
   const end = has('shot5.6') ? frameOf('shot5.6') : Infinity
   if (a.n < from || a.n >= end) return
-  flock(out, 'stream', a.n, a.ball, a.was, (a.n - from + 1) / STREAM.ramp, STREAM)
+  flock(out, 'stream', a.n, a.ball, a.was, (a.n - from + 1) / STREAM.ramp, { ...STREAM, keep: true })
   if (!has('winLand') || a.n < frameOf('winLand')) return
   const mouth = mouthAhead(a.ball)
   if (!mouth) return
   const level = LEAD.base + (1 - LEAD.base) * clamp01((a.n - frameOf('winLand')) / LEAD.ramp)
   // No coin runs farther ahead than the mouth is: near it the whole run is from him to the mouth.
   const ahead = Math.min(-LEAD.lag[1]!, mouth.y - a.ball.y + LEAD.past)
-  flock(out, 'lead', a.n, a.ball, a.was, level, { ...LEAD, lag: [LEAD.lag[0]!, -ahead] }, mouth)
+  flock(out, 'lead', a.n, a.ball, a.was, level, { ...LEAD, lag: [LEAD.lag[0]!, -ahead], keep: true }, mouth)
   // The gold in the mouth: light only, open where he is.
   const lit = { x: mouth.x, y: mouth.y, z: mouth.z + 0.5 }
   out.push(mark('flash.mouth', lit, [3 + (a.n % 3) * 0.7, 1, ...heroOf(lit, a.ball), LEAD.glow * level, -1, 1, 0, 1]))
@@ -477,8 +511,19 @@ uniform vec4 payHero;
 uniform float payNear;
 uniform float payGrain;
 uniform float payBand;
+uniform vec4 payOff[${RUN.most}];
 float payKeepAt(vec4 thing) {
   float far = smoothstep(${(NEAR[0]! * BALL).toFixed(1)} * payNear, ${(NEAR[1]! * BALL).toFixed(1)} * payNear, -thing.z);
+  // The places of the table kept clear on the frame: measured as he is, where each lies, in its own radii.
+  for (int i = 0; i < ${RUN.most}; i++) {
+    if (payOff[i].w > 0.0) {
+      vec4 place = modelViewMatrix * vec4(payOff[i].xyz, 1.0);
+      float by = min(6.0, place.z / min(thing.z, -0.001));
+      float past = length(thing.xy * by - place.xy) / payOff[i].w;
+      float own = payGrain * ${(BALL / 2).toFixed(1)} * by / payOff[i].w;
+      far *= smoothstep(1.0 + own, 1.0 + own + ${RUN.band.toFixed(2)}, past);
+    }
+  }
   if (payHero.w <= 0.0) return far;
   vec4 him = modelViewMatrix * vec4(payHero.xyz, 1.0);
   // Both are measured where he stands, in his own radii: how far the thing is from his middle in the picture, and how far it reaches itself.
@@ -514,6 +559,7 @@ function coinsObject(cap: number, over = false): THREE.Object3D {
   const near = { value: 1 }
   const grain = { value: GRAIN.coin }
   const band = { value: KEEP_BAND }
+  const off = runOff()
   const gold = studio(new THREE.MeshStandardMaterial({ color: new THREE.Color(1, 0.76, 0.22), metalness: 1, roughness: 0.28, emissive: new THREE.Color(0.2, 0.115, 0.014), envMapIntensity: 1.5, flatShading: true }))
   const law = gold.onBeforeCompile
   gold.onBeforeCompile = (shader, renderer) => {
@@ -522,6 +568,7 @@ function coinsObject(cap: number, over = false): THREE.Object3D {
     shader.uniforms.payNear = near
     shader.uniforms.payGrain = grain
     shader.uniforms.payBand = band
+    shader.uniforms.payOff = off
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${KEEP}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed *= payKeepAt(modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0));\n#endif')
@@ -534,6 +581,7 @@ function coinsObject(cap: number, over = false): THREE.Object3D {
   mesh.userData.near = near
   mesh.userData.grain = grain
   mesh.userData.band = band
+  mesh.userData.off = off
   return mesh
 }
 // One coin's flight, `t` frames after it was thrown: how far it has run along its way and how high it stands over its start, in balls. It is thrown
@@ -581,6 +629,7 @@ function poseCoins(o: THREE.Object3D, s: Shape): void {
   ;(mesh.userData.near as { value: number }).value = 1
   ;(mesh.userData.grain as { value: number }).value = GRAIN.coin * (v[12] ?? 1)
   ;(mesh.userData.band as { value: number }).value = KEEP_BAND
+  runFill((mesh.userData.off as { value: THREE.Vector4[] }).value, s, (v[25] ?? 0) > 0, v[26] ?? 0)
   const bays = v[18] ?? 0
   const stay = (v[19] ?? 0) > 0
   const spread = v[20] ?? (aimed ? 0.3 : 1)
@@ -662,6 +711,7 @@ function poseFlock(o: THREE.Object3D, s: Shape): void {
   ;(mesh.userData.near as { value: number }).value = v[13] ?? 1
   ;(mesh.userData.grain as { value: number }).value = GRAIN.coin * ((v[33] ?? 0) > 0 ? v[33]! : 1)
   ;(mesh.userData.band as { value: number }).value = (v[23] ?? 0) > 0 ? v[23]! : KEEP_BAND
+  runFill((mesh.userData.off as { value: THREE.Vector4[] }).value, s, (v[36] ?? 0) > 0, v[37] ?? 0)
   // His way in the shape's own room (the page's y runs the other way), and two ways across it.
   D3.set(v[1] ?? 0, -(v[2] ?? 1), v[3] ?? 0).normalize()
   A3.crossVectors(D3, Math.abs(D3.z) > 0.95 ? SIDE3 : UP3).normalize()
