@@ -1,5 +1,5 @@
 import { GRID } from '../../scenes/fight/clock/table'
-import { POSES, STAND } from '../stand/rig'
+import { STAND } from '../stand/rig'
 import { ENTRANCE } from './entrance'
 import { CURSOR, HERO, beat, plainHero, type Hero, type PlainKey } from './plain'
 import { PLACES } from './places'
@@ -19,97 +19,153 @@ const along = (d: number): { x: number; y: number } => ({ x: mix(MUZZLE.x, PILLA
 const NEAR_END = { x: 857, y: 240 } as const, FAR_END = { x: 1270, y: 690 } as const
 const SLAB = Math.hypot(FAR_END.x - NEAR_END.x, FAR_END.y - NEAR_END.y), BODY = HERO.scale * STAND.tip[1]
 export const BEATING_PLACE = {
-  slam: { x: 988, y: 608, h: 95 }, burst: { x: 920, y: 585 }, muzzle: MUZZLE, mouth: { x: 800, y: 428, h: 116 }, pillar: PILLAR, mark: along(300), pin: { x: along(RUN - PILLAR.half - BROAD).x, y: along(RUN - PILLAR.half - BROAD).y + FRONT }, skid: along(RUN + 176),
+  slam: { x: 1000, y: 612, point: 60 }, fell: { x: 1095, y: 628 }, burst: { x: 920, y: 585 }, side: { x: 1318, y: 620 }, knocked: { x: 788, y: 510 }, crater: { x: 731, y: 410 }, muzzle: MUZZLE, mouth: { x: 800, y: 428, h: 116 }, pillar: PILLAR, mark: along(300), pin: { x: along(RUN - PILLAR.half - BROAD).x, y: along(RUN - PILLAR.half - BROAD).y + FRONT }, skid: along(RUN + 176),
   near: NEAR_END, far: FAR_END, corner: { x: 760, y: 760 }, seesaw: { x: FAR_END.x + (NEAR_END.x - FAR_END.x) * (BODY / SLAB), y: FAR_END.y + (NEAR_END.y - FAR_END.y) * (BODY / SLAB) }, swipe: { x: 1025, y: 880, h: 162 }, lands: { x: 330, y: 522, h: F }
 } as const
 const WHEN = {
-  click: beat(9, 2.5), flung: beat(9, 3), under: beat(10, 1), struck: beat(10, 2.5), rises: beat(10, 4.5), stops: beat(11, 1.65),
+  click: beat(9, 2.5), flung: beat(9, 3), down: beat(9, 3.5), under: beat(10, 1), struck: beat(10, 2.5), rises: beat(10, 4.5), stops: beat(11, 1.65),
   one: beat(11, 2), two: beat(11, 3), three: beat(11, 4), stirs: beat(12, 3), lifts: beat(12, 4), beam: beat(13, 1), taken: beat(13, 1.25), slap: beat(13, 1.5), gives: beat(14, 4),
   thump: beat(15, 2.5), dazed: beat(15, 3), goes: beat(15, 4), sags: beat(16, 3), looks: beat(16, 4), tossed: beat(17, 1), away: beat(17, 4.5),
   falls: beat(19, 1), batted: beat(20, 2.5), lands: beat(21, 1)
 } as const
+const FLUNG = picture(WHEN.flung, SLACK), DOWN = picture(WHEN.down, SLACK), REARS = 0.4
 const STRUCK = picture(WHEN.struck, SLACK), ONE = picture(WHEN.one, SLACK), TWO = picture(WHEN.two, SLACK), THREE = picture(WHEN.three, SLACK)
 const BEAMED = picture(WHEN.taken, SLACK), SLAPS = picture(WHEN.slap, SLACK), GIVES = picture(WHEN.gives, SLACK), THUMP = picture(WHEN.thump, SLACK), TOSSED = picture(WHEN.tossed, SLACK), BATTED = picture(WHEN.batted, SLACK), LANDS = picture(WHEN.lands, -SLACK)
 
 const IN = ENTRANCE[ENTRANCE.length - 1]!
 const OVER = { x: P.button[0] + 70, y: P.button[1] + 30, h: P.button[2] + 62, point: -55, up: 1 } as const
-const TALL = HERO.scale * (STAND.tip[1] - POSES.lying.hip[1]), ASIDE = HERO.scale * (STAND.tip[0] - POSES.lying.hip[0])
+const PRESS = { ...OVER, x: OVER.x + 6, h: OVER.h - 20 } as const
+const EYES = { ...OVER, h: OVER.h - 8, point: OVER.point + 35 } as const
+const CRINGE = { ...OVER, h: OVER.h - 16, point: OVER.point + 50 } as const
 const UPRIGHT = CURSOR + 360
-const LEANS = 0.5, SLAM = BEATING_PLACE.slam, TOSS = 160, FROM = { x: -110, y: 100 } as const
-const UNDER = {
-  x: SLAM.x - ASIDE, y: SLAM.y + TALL * Math.cos((LEANS * Math.PI) / 2), h: SLAM.h - TALL * Math.sin((LEANS * Math.PI) / 2), point: UPRIGHT, up: LEANS
-} as const
-const NEAR = { x: UNDER.x + FROM.x, y: UNDER.y + FROM.y } as const
-const LAID = { x: UNDER.x, y: UNDER.y, h: F, point: UPRIGHT, up: 0 } as const
+const STANDS = 15
+const SLAM = BEATING_PLACE.slam, FELL = BEATING_PLACE.fell
+const LAID = { x: SLAM.x, y: SLAM.y, h: F, point: SLAM.point + 360, up: 0 } as const
+const prop = (up: number): { h: number; up: number } => ({ h: F + (STANDS - F) * Math.sin((up * Math.PI) / 2), up })
+const AIR = Math.round((DOWN - FLUNG) * FRAMES), SLIPS = 20
+const DRAGS = 0.78, KICKED = 0.12, HALVES = 0.5, TUMBLES = 450, SWIVELS = LAID.point - CRINGE.point - TUMBLES
+const went = (n: number): number => (1 - Math.pow(DRAGS, n)) / (1 - Math.pow(DRAGS, AIR))
+const sank = (n: number): number => (KICKED * (1 - Math.pow(HALVES, n))) / (1 - Math.pow(HALVES, AIR)) + ((1 - KICKED) * n) / AIR
+const flung: PlainKey[] = Array.from({ length: AIR }, (_, k) => {
+  const n = k + 1, d = Math.min(1, Math.max(0, (n - (AIR - 6)) / 6))
+  return { b: FLUNG + n / FRAMES, x: mix(CRINGE.x, FELL.x, went(n)), y: mix(CRINGE.y, FELL.y, went(n)), h: mix(CRINGE.h, F, sank(n)), point: CRINGE.point + TUMBLES * went(n), up: 1 - d * d * (3 - 2 * d) }
+})
+const eased = (n: number, of: number): number => (n >= of ? 1 : (n * of - (n * (n - 1)) / 2) / ((of * (of + 1)) / 2))
+const slipped: PlainKey[] = Array.from({ length: SLIPS }, (_, k) => {
+  const u = eased(k + 1, SLIPS)
+  return { b: DOWN + (k + 1) / FRAMES, x: mix(FELL.x, LAID.x, u), y: mix(FELL.y, LAID.y, u), h: F, point: LAID.point - SWIVELS * (1 - u), up: 0 }
+})
+const REST = DOWN + SLIPS / FRAMES
+const tries = (n: number, up: number, turn: number): PlainKey => ({ b: REST + n / FRAMES, x: LAID.x, y: LAID.y, ...prop(up), point: LAID.point + turn, ease: 'smooth' })
 
 export const BLOW1: readonly PlainKey[] = [
   { ...IN },
   { b: beat(9, 1.6), x: P.rim[0], y: P.rim[1], h: P.rim[2] + 60, point: 60, up: 1 },
   { b: beat(9, 2), ...OVER, ease: 'out' },
   { b: WHEN.click - 0.12, ...OVER },
-  { b: WHEN.click, ...OVER, x: OVER.x + 6, h: OVER.h - 12 },
-  { b: WHEN.click + 0.18, ...OVER },
-  { b: WHEN.flung, ...OVER },
-  { b: WHEN.flung + 0.35, x: mix(OVER.x, NEAR.x, 0.7), y: mix(OVER.y, NEAR.y, 0.7), h: OVER.h + TOSS, point: 150, up: 1, ease: 'out' },
-  { b: WHEN.under - 0.25, ...NEAR, h: UNDER.h, point: UNDER.point + 150, up: 0.2, ease: 'in' },
-  { b: WHEN.under, x: UNDER.x, y: UNDER.y, h: UNDER.h, point: UNDER.point + 60, up: 0.3 },
-  { b: WHEN.under + 0.6, ...UNDER, ease: 'smooth' },
-  { b: STRUCK - STILL, ...UNDER },
-  { b: STRUCK, ...UNDER },
-  { b: STRUCK + NEXT, ...LAID },
+  { b: WHEN.click, ...PRESS },
+  { b: WHEN.click + 0.1, ...PRESS },
+  { b: WHEN.click + 0.22, ...OVER, h: EYES.h, ease: 'smooth' },
+  { b: WHEN.click + 0.36, ...EYES, ease: 'smooth' },
+  { b: FLUNG - STILL, ...CRINGE, ease: 'out' },
+  { b: FLUNG, ...CRINGE },
+  ...flung,
+  ...slipped,
+  tries(6, 0, 0),
+  tries(12, 0.18, 8),
+  tries(17, 0.04, 3),
+  tries(22, 0, 0),
+  tries(29, 0.28, -8),
+  tries(34, 0.08, -3),
+  tries(41, 0.34, 9),
+  tries(46, 0.12, 4),
+  tries(52, 0.3, -6),
+  tries(57, 0.15, -2),
+  { b: STRUCK - 1 / FRAMES, x: LAID.x, y: LAID.y, ...prop(REARS), point: LAID.point, ease: 'smooth' },
+  { b: STRUCK - 0.1 / FRAMES, ...LAID },
   { b: WHEN.rises, ...LAID }
 ]
 
-const C = [BEATING_PLACE.burst, BEATING_PLACE.mark] as const
-const STANDS = 15, HOP = 40, ROCKS = 14, STEPS = 3, SLIDE = 16, TIPS = 7, STOOD = 20, SPUN = 360, SWAYS = 9, UPS = 20, LIFT = 170, FLOPS = 6, BOUNCES = 6, BOUNCE = 10
+const C = [BEATING_PLACE.burst, BEATING_PLACE.knocked, BEATING_PLACE.mark] as const
+const HOP = 40, ROCKS = 14, STEPS = 3, SLIDE = 12, SPUN = 360, SWAYS = 9, UPS = 20, LIFT = 170, FLOPS = 6, BOUNCES = 6, BOUNCE = 10
+const SHOVE = 6, PEERS = 40, DUCKS = 0.25, HALF = 0.5, RODE = 3
 const UP1 = WHEN.rises + 0.45
 const waddle: PlainKey[] = Array.from({ length: STEPS }, (_, n) => {
   const t = (n + 1) / STEPS
-  return { b: mix(UP1, WHEN.stops, t), x: mix(UNDER.x, C[0].x, t), y: mix(UNDER.y, C[0].y, t), h: STANDS, point: UPRIGHT + (n === STEPS - 1 ? 0 : n % 2 ? -ROCKS : ROCKS), up: 1, ease: 'smooth' }
+  return { b: mix(UP1, WHEN.stops, t), x: mix(LAID.x, C[0].x, t), y: mix(LAID.y, C[0].y, t), h: STANDS, point: UPRIGHT + (n === STEPS - 1 ? 0 : n % 2 ? -ROCKS : ROCKS), up: 1, ease: 'smooth' }
 })
 const STOPS = { x: C[0].x, y: C[0].y, h: STANDS, point: UPRIGHT, up: 1 } as const
 const SKY = UPRIGHT + 90 - CURSOR
-const slid = (n: number): number => (n >= SLIDE ? 1 : (n * SLIDE - (n * (n - 1)) / 2) / ((SLIDE * (SLIDE + 1)) / 2))
-const tipped = (n: number): number => {
-  const t = Math.min(1, Math.max(0, (n - (STOOD - TIPS)) / TIPS))
-  return t * t * (3 - 2 * t)
-}
-const skid: PlainKey[] = Array.from({ length: STOOD }, (_, k) => {
-  const n = k + 1
-  return { b: TWO + n / FRAMES, x: mix(C[0].x, C[1].x, slid(n)), y: mix(C[0].y, C[1].y, slid(n)), h: mix(F, STANDS, tipped(n)), point: SKY + SPUN * slid(n) + (UPRIGHT - SKY) * tipped(n), up: tipped(n) }
+const SIDE = BEATING_PLACE.side, DRIVE = Math.hypot(C[0].x - SIDE.x, C[0].y - SIDE.y)
+const DRIVEN = { x: C[0].x + (SHOVE * (C[0].x - SIDE.x)) / DRIVE, y: C[0].y + (SHOVE * (C[0].y - SIDE.y)) / DRIVE, h: F, point: SKY, up: 0 } as const
+const after = (hit: number, n: number, at: { x: number; y: number }, up: number, point: number): PlainKey => ({ b: hit + n / FRAMES, x: at.x, y: at.y, ...prop(up), point, ease: 'smooth' })
+const DUCKED = { x: DRIVEN.x, y: DRIVEN.y, ...prop(DUCKS), point: SKY + PEERS } as const
+const skid: PlainKey[] = Array.from({ length: SLIDE }, (_, k) => {
+  const u = eased(k + 1, SLIDE)
+  return { b: TWO + (k + 1) / FRAMES, x: mix(DRIVEN.x, C[1].x, u), y: mix(DRIVEN.y, C[1].y, u), h: F, point: DUCKED.point + SPUN * u, up: 0 }
 })
-const TOTTERS = { x: C[1].x, y: C[1].y, h: STANDS, point: UPRIGHT + SPUN, up: 1 } as const
+const STOOD = { x: C[1].x, y: C[1].y, h: STANDS, point: UPRIGHT + SPUN, up: 1 } as const
+const LINE = BEATING_PLACE.crater, REACH3 = Math.hypot(LINE.x - C[1].x, LINE.y - C[1].y), RIDES = REACH3 / RODE
+const ALONG = (Math.atan2(C[1].y - LINE.y, LINE.x - C[1].x) * 180) / Math.PI + 360 * Math.round(STOOD.point / 360)
+const on3 = (d: number): { x: number; y: number } => ({ x: C[1].x + ((LINE.x - C[1].x) * d) / REACH3, y: C[1].y + ((LINE.y - C[1].y) * d) / REACH3 })
+const WAITS = { x: C[1].x, y: C[1].y, ...prop(HALF), point: STOOD.point } as const
+const rode: PlainKey[] = Array.from({ length: RODE }, (_, k) => {
+  const n = k + 1, t = n / RODE
+  return { b: THREE + n / FRAMES, ...on3(RIDES * n), h: mix(WAITS.h, F, t), point: mix(WAITS.point, ALONG, Math.min(1, n / 2)), up: 0 }
+})
+const RIM = rode[RODE - 1]!
+const TOTTERS = { x: C[2].x, y: C[2].y, h: STANDS, point: UPRIGHT + SPUN, up: 1 } as const
 const SPENT = { ...TOTTERS, h: F, up: 0, point: TOTTERS.point + 360 } as const
 const READY = { ...TOTTERS, point: SPENT.point } as const
+const AIMED = (Math.atan2(C[2].y - PILLAR.y, PILLAR.x - C[2].x) * 180) / Math.PI
+const DOWNED = { ...SPENT, point: AIMED + 360 * Math.round((SPENT.point - AIMED) / 360) } as const
 const lofted: PlainKey[] = Array.from({ length: UPS }, (_, k) => {
   const n = k + 1, t = n / UPS, d = Math.min(1, Math.max(0, (n - (UPS - FLOPS)) / FLOPS))
-  return { b: THREE + n / FRAMES, ...TOTTERS, h: mix(STANDS, F, t) + 4 * LIFT * t * (1 - t), point: TOTTERS.point + 360 * t, up: 1 - d * d * (3 - 2 * d) }
+  return {
+    b: THREE + (RODE + n) / FRAMES, x: mix(RIM.x, C[2].x, t), y: mix(RIM.y, C[2].y, t), h: F + 4 * LIFT * t * (1 - t),
+    point: mix(RIM.point, DOWNED.point, t), up: Math.min(1, n / 3) * (1 - d * d * (3 - 2 * d))
+  }
 })
 const bounced: PlainKey[] = Array.from({ length: BOUNCES }, (_, k) => {
   const t = (k + 1) / BOUNCES
-  return { b: THREE + (UPS + k + 1) / FRAMES, ...SPENT, h: F + 4 * BOUNCE * t * (1 - t) }
+  return { b: THREE + (RODE + UPS + k + 1) / FRAMES, ...DOWNED, h: F + 4 * BOUNCE * t * (1 - t) }
 })
+const LANDED = RODE + UPS + BOUNCES
 
 export const ROCKETS: readonly PlainKey[] = [
-  { b: UP1, ...LAID, h: STANDS, up: 1, ease: 'smooth' },
+  { b: UP1, ...LAID, h: STANDS, up: 1, point: UPRIGHT, ease: 'smooth' },
   ...waddle,
   { b: WHEN.stops + 0.17, ...STOPS, point: SKY, ease: 'smooth' },
   { b: ONE - STILL, ...STOPS, point: SKY, h: STANDS + HOP, ease: 'out' },
   { b: ONE, ...STOPS, point: SKY, h: STANDS + HOP },
-  { b: ONE + NEXT, ...STOPS, point: SKY, h: F, up: 0 },
-  { b: TWO, ...STOPS, point: SKY, h: F, up: 0 },
+  { b: ONE + NEXT, ...DRIVEN },
+  { b: ONE + 11 / FRAMES, ...DRIVEN },
+  after(ONE, 17, DRIVEN, 0.35, SKY + 25),
+  after(ONE, 22, DRIVEN, 0.12, SKY + 15),
+  after(TWO, -4, DRIVEN, 0.4, DUCKED.point),
+  { b: TWO - STILL, ...DUCKED, ease: 'smooth' },
+  { b: TWO, ...DUCKED },
   ...skid,
-  { b: TWO + (STOOD + 3) / FRAMES, ...TOTTERS, point: TOTTERS.point + SWAYS, ease: 'smooth' },
-  { b: TWO + (STOOD + 6) / FRAMES, ...TOTTERS, point: TOTTERS.point - SWAYS / 2, ease: 'smooth' },
-  { b: THREE - STILL, ...TOTTERS, ease: 'smooth' },
-  { b: THREE, ...TOTTERS },
+  { b: TWO + (SLIDE + 4) / FRAMES, ...STOOD, h: F, up: 0, point: DUCKED.point + SPUN },
+  after(TWO, SLIDE + 10, C[1], 0.3, STOOD.point + SWAYS),
+  after(TWO, SLIDE + 14, C[1], 0.1, STOOD.point + SWAYS / 2),
+  { b: THREE - STILL, ...WAITS, ease: 'smooth' },
+  { b: THREE, ...WAITS },
+  ...rode,
   ...lofted,
   ...bounced,
-  { b: WHEN.stirs, ...SPENT },
-  { b: WHEN.stirs + 0.25, ...SPENT, h: F + 1, point: SPENT.point + 7, up: 0.05, ease: 'smooth' },
-  { b: WHEN.stirs + 0.5, ...SPENT, point: SPENT.point - 5, up: 0.02, ease: 'smooth' },
-  { b: WHEN.stirs + 0.8, ...SPENT, ease: 'smooth' },
-  { b: WHEN.lifts, ...SPENT },
+  { b: THREE + (LANDED + 11) / FRAMES, ...DOWNED },
+  after(THREE, LANDED + 16, C[2], 0.25, DOWNED.point + 12),
+  after(THREE, LANDED + 21, C[2], 0, DOWNED.point),
+  { b: THREE + (LANDED + 32) / FRAMES, ...DOWNED },
+  after(THREE, LANDED + 38, C[2], 0.4, DOWNED.point - 10),
+  after(THREE, LANDED + 45, C[2], 0.1, DOWNED.point - 4),
+  after(THREE, LANDED + 50, C[2], 0, DOWNED.point),
+  { b: WHEN.stirs, ...DOWNED },
+  { b: WHEN.stirs + 0.25, ...DOWNED, ...prop(0.3), point: DOWNED.point + 8, ease: 'smooth' },
+  { b: WHEN.stirs + 0.5, ...DOWNED, ...prop(0.5), point: DOWNED.point + 3, ease: 'smooth' },
+  { b: WHEN.stirs + 0.8, ...DOWNED, ease: 'smooth' },
+  { b: WHEN.lifts, ...DOWNED },
   { b: WHEN.lifts + 0.28, ...READY, ease: 'smooth' },
   { b: WHEN.lifts + 0.48, ...READY, point: READY.point + SWAYS, ease: 'smooth' },
   { b: WHEN.lifts + 0.68, ...READY, point: READY.point - SWAYS / 2, ease: 'smooth' },
