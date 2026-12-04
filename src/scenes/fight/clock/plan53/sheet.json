@@ -165,12 +165,17 @@
         },
         {
           "at": "13.1",
-          "do": "KNOCK 3, STRIKE, in bar 12's held picture: the cannon's beam comes from the right, level at the muzzle's height, 116 up, and its head takes him standing, a ball of light on him, sparks off him; the cannon's lamps drop; from standing still he is gone backward along the line, off the floor, about 21 pixels a frame; along the beam's run the cracks of the floor light and die and rocks and dust jump, no pit; from the third frame after contact the lens eases left with him once and rests, the pillar a third in from the left edge; his wear is 3 from the frame after contact",
+          "do": "KNOCK 3, THE CANNON FIRES, in bar 12's held picture, on the bar's loudest kick: the flash at the muzzle and the machine's recoil are on this frame; the beam's head leaves the mouth, level at the muzzle's height, 116 up, and is seen crossing the 300 pixels of floor to him over the eight frames to 13.1e; he stands dead still on his tail at the mark (715,399), looking at it; the cannon's lamps drop; behind the head, along the beam's run, the cracks of the floor light and die and rocks and dust jump, no pit; the lens does not move from two frames before this row to two frames after 13.1+",
           "expect": "any"
         },
         {
           "at": "13.1e",
-          "do": "LANDING ON THE PILLAR, a sixteenth after the strike: he slaps flat against pillar 1 (577,352), short of its middle by its half width of 38 and his own half thickness, and stops dead in one frame; the first dust jumps at the pillar's foot here; the pillar stands; he is pinned from this frame",
+          "do": "KNOCK 3, STRIKE, a sixteenth after the shot, on the kick's tail and no hit of its own: the beam's head takes him where he stands, a ball of light on him, sparks at his tip; from standing still he is gone backward along the gun's line, off the floor and climbing to 116 up, about 17 pixels a frame; his wear is 3 from the frame after contact",
+          "expect": "none"
+        },
+        {
+          "at": "13.1+",
+          "do": "LANDING ON THE PILLAR, on the bar's second, softer kick: he slaps flat against pillar 1 (577,352), short of its middle by the 28 of its body's half width and his own half breadth, and stops dead in one frame; the first dust jumps at the pillar's foot here; the pillar stands; he is pinned from this frame, about 15 pixels down the page off the gun's line; from the third frame after this row the lens eases left with him once and rests, the pillar a third in from the left edge",
           "expect": "any"
         },
         {
@@ -650,7 +655,7 @@
         },
         {
           "at": "41.4+",
-          "do": "FLIGHT, wide: he is thrown up and back across the room, turning, limp, through the burst left pane; he comes down in the power-up's crater (275,517) on 42.1",
+          "do": "FLIGHT, wide: he is thrown up and back across the room, turning, limp, through the burst left pane; he comes down on the flat floor the power-up cleared round (275,517) on 42.1",
           "expect": "any"
         }
       ],
@@ -662,7 +667,7 @@
       "cues": [
         {
           "at": "42.1",
-          "do": "LANDING of the blow of 41.4, in the wide held over the bar line; the low view from the page's foot, he alone and large, comes up on the third frame after contact or later: he comes down limp, turning, into the crater (275,517), strikes its floor and lies; the rim spits rocks and dust, cracks of light that die; an old wound struck again, nothing new; he lies through the bar and stirs on 42.3; the machine is not in this picture",
+          "do": "LANDING of the blow of 41.4, in the wide held over the bar line; the low view from the page's foot, he alone and large, comes up on the third frame after contact or later: he comes down limp, turning, onto the flat floor of the ring the power-up cleared round (275,517), strikes it, slides a hand's width and lies; dust jumps in a ring round him and cracks of light run out from under him and die; no pit opens, no slab moves, the rubble at the ring's edge lies still: nothing that lasts; he lies through the bar and stirs on 42.3; the machine is not in this picture",
           "expect": "any"
         },
         {
@@ -697,7 +702,7 @@
         },
         {
           "at": "45.1",
-          "do": "The picture of 46.1, up on the bar line and held through bar 46: from the page's foot near his end, looking up the page and to the right, he near and a third of the frame's height, the machine whole and smaller beyond at the right, the whole space between them across the picture (if that fails: flat side on, both whole, he a quarter); in his crater he pushes up off fist and knee; the first two words come on",
+          "do": "The picture of 46.1, up on the bar line and held through bar 46: from the page's foot near his end, looking up the page and to the right, he near and a third of the frame's height, the machine whole and smaller beyond at the right, the whole space between them across the picture (if that fails: flat side on, both whole, he a quarter); on the cleared floor he pushes up off fist and knee; the first two words come on",
           "expect": "quiet"
         },
         {
@@ -720,32 +725,32 @@
       "cues": [
         {
           "at": "46.1",
-          "do": "BOTH FIRE, across the held picture: his beam from the left, the machine's three from the right; they meet in a white ball with a dome of light over it, born halfway between them over about (552,530); the ball's lamp throws the shadow of every stump, heap, pane and gun out across the room; the inner edges of the slabs round the middle jump and land on 46.1+; the whole line comes on; nothing breaks that lasts",
+          "do": "BOTH FIRE, across the held picture: his beam from the left, the machine's three from the right; they meet in a white ball with a dome of light over it, born halfway between them over about (552,530); the ball's lamp throws the shadow of every stump, heap, pane and gun out across the room; the inner edges of the slabs round the middle jump and land on 46.1+; the whole line comes on; under the ball where the beams meet the old rocket crater (558,477) opens, and lasts; from here the ball is pressed toward him evenly, to stand over about (392,500) on 46.3+",
           "expect": "any"
         },
         {
           "at": "46.3+",
-          "do": "ITS WIND-UP: the machine's beam goes twice as thick; the ball swells and starts down his beam at him, and every shadow in the room swings with it",
+          "do": "ITS WIND-UP, in full view: the ball, pressed toward him since 46.1, stands about 117 pixels before him; the machine's beam goes twice as thick, the ball swells, and every shadow in the room swings with it; no pit on this row",
           "expect": "any"
         },
         {
           "at": "46.4",
-          "do": "ITS STRIKE, he a third of the frame's height: the ball slams into his two fists; his arms fold to the elbows; from standing still he slides backward, away from the machine; on 46.4+ the ball bursts on his fists again",
+          "do": "ITS STRIKE, he a third of the frame's height, the lens held: the swollen ball lunges the last 70 pixels and slams into his two fists; flash and sparks on his knuckles; his arms fold to the elbows; from standing still he slides backward, away from the machine; within three frames three old pits of the one row open in a line, from the machine's side to under his feet: (392,451), (319,495) under his fists, (266,527) under him, and they last; on 46.4+ the ball bursts on his fists again",
           "expect": "any"
         },
         {
           "at": "47.1",
-          "do": "FLIGHT, close at the crater's back bank, side on, he half the frame, the picture standing on the bank before he arrives: he comes into it backward from the right, ground back across his crater's floor by the ball, both heels cutting grooves of sparks; cracks of light run over the floor under him, none on him",
+          "do": "FLIGHT, close at the old pit (213,560), seen from the page's foot, side on, he half the frame and in the picture from its first frame: he is ground back off his place by the ball, back and toward the page's foot, both heels cutting grooves of sparks and dragged through the pit (266,527), open already; cracks of light run over the floor under him, none on him; nothing new breaks on this row",
           "expect": "any"
         },
         {
           "at": "47.3+",
-          "do": "LANDING: his heels strike the crater's back bank and the bank breaks behind them: a wedge of the rim shears off whole and is shoved back a hand, its pieces tipping up behind him; no rocks thrown, no cracks of light; an old wound's place, so it lasts; one knee goes down; held to 48.1, he leans into the ball, half the frame",
+          "do": "LANDING: his back heel comes onto the old pit (213,560) and the pit gives under it; the heel drops in and jams and he stops dead, that leg straight in the hole, the other knee buckled; the machine's beam, burst on his fists, spills past him and opens the last three pits of the row behind him in a line to the page's edge: (160,592), (107,624), (54,656); all four last; no rocks thrown, no cracks of light; held to 48.1, braced in the pit, he leans into the ball, half the frame",
           "expect": "any"
         },
         {
           "at": "48.1",
-          "do": "HIS WIND-UP, low by the hull, he small at the left: he stamps his back foot in and shoves with his whole body; the ball leaves his fists and runs the room up the beam, about 480 pixels to the hull in two beats, eating the machine's beam, over 48.1+ and 48.2; the room's shadows swing back with it",
+          "do": "HIS WIND-UP, low by the hull, he small at the left: he stamps in the foot that stands in the pit and shoves out of it with his whole body; the ball leaves his fists and runs the room up the beam, about 480 pixels to the hull in two beats, eating the machine's beam, over 48.1+ and 48.2; the room's shadows swing back with it",
           "expect": "any"
         },
         {
@@ -765,7 +770,7 @@
         },
         {
           "at": "49.1",
-          "do": "HIS WIND-UP, the picture up on the bar line and travelling with him in one eased move, no cut: close on him in his crater, a third of the frame; he drops low and leaps from the crater, up and forward at the machine, the beam still on it; on 49.1+ he is over (360,570), 200 high, and the beam has doubled",
+          "do": "HIS WIND-UP, the picture up on the bar line and travelling with him in one eased move, no cut: close on him in the pit, a third of the frame; he drops low and leaps from the pit and the cleared ring, up and forward at the machine, the beam still on it; on 49.1+ he is over (360,570), 200 high, and the beam has doubled",
           "expect": "any"
         },
         {
@@ -775,12 +780,12 @@
         },
         {
           "at": "49.2+",
-          "do": "FLIGHT, in the picture, the white gone on this hit or within four frames, the lens easing back over one beat to the whole room: the beam digs the machine out of the hole and drives it standing up the room to the right, feet ploughing, the gash's head under it and the plates on edge behind it like a wake (not drawn yet; if it fails, it is driven back standing from the middle slab); the recoil carries him back and down, over (495,644) at 300",
+          "do": "FLIGHT, in the picture, the white gone on this hit or within four frames, the lens easing back over one beat to the whole room: the beam digs the machine out of the hole and drives it standing up the room to the right, feet ploughing, the old rocket craters (1121,474), (1269,716) and (1465,563) opening under it as it is driven over them, the gash's head under it and the plates on edge behind it like a wake (not drawn yet; if it fails, it is driven back standing from the middle slab); the recoil carries him back and down, over (495,644) at 300",
           "expect": "any"
         },
         {
           "at": "49.3",
-          "do": "LANDING, in the same wide: the machine's far feet take pillar 4 at its foot (1384,352); the pillar goes over up the page, its top down at (1371,208), not on the machine; those feet go into the floor at (1316,369); he is over (485,648) at 230. Held on 49.4: the drive ends, the machine stands with light in every seam, the gash's head runs on to the right edge (1952,451), pale dust comes down; he hangs laid out along his beam, his feet over (478,650), 176 up",
+          "do": "LANDING, in the same wide: the machine's far feet take pillar 4 at its foot (1384,352); the pillar goes over up the page, its top down at (1371,208), not on the machine; those feet go into the floor at (1316,369); under the pillar's falling top the old rocket crater (1318,197) opens, and lasts; nothing comes down in the right corners; he is over (485,648) at 230. Held on 49.4: the drive ends, the machine stands with light in every seam, the gash's head runs on to the right edge (1952,451), pale dust comes down; he hangs laid out along his beam, his feet over (478,650), 176 up",
           "expect": "any"
         },
         {
