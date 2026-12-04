@@ -3,7 +3,7 @@ import { figAt, laidOut, upright, type FigKey } from './figure'
 import { beat } from './plain'
 import { PLACES } from './places'
 
-// Running bars 46 to 55. FI-01: he fires on 46.1. FI-02: pushed back to his stand, a knee buckles on 47.3+. FI-03: the back foot lifts and stamps on 48.1, his shoes are driven back half a body length through the bar, he throws his whole body forward on 48.4 and again on 48.4+. FI-04, FI-05: planted, leaning. FI-06 to FI-08: his shoes leave the ground on 51.1 and he goes up, one and a half body lengths, and half a body length back, laid out along his beam behind his two hands, the beam slanting down into the bores; he hangs there to 54. FI-09: the wash of 54.1 rocks him back where he hangs. FI-10: he drifts to over the place the first fixed frame has him and comes straight down on 55.4 into the old film's pose.
+// Running bars 46 to 55. FI-01: he fires on 46.1. FI-02: pushed back to his stand, a knee buckles on 47.3+. FI-03: the back foot lifts and stamps on 48.1, his shoes are driven back half a body length through the bar, he throws his whole body forward on 48.4 and again on 48.4+. FI-04, FI-05: planted, leaning. FI-06 to FI-08: his shoes leave the ground on 51.1 and he goes up, one and a half body lengths, and half a body length back, stretched level behind his two hands on the beam's line, the beam slanting down into the bores; he hangs there to 54. FI-09: the wash of 54.1 rocks him back where he hangs. FI-10: he drifts to over the place the first fixed frame has him and comes straight down on 55.4 into the old film's pose.
 const REST = PLACES.rest
 const STAND = PLACES.stand
 const BODY = 110
