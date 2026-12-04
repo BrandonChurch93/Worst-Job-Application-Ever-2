@@ -1,5 +1,5 @@
 import { GRID } from '../../scenes/fight/clock/table'
-import { STAND } from '../stand/rig'
+import { POSES, STAND } from '../stand/rig'
 import { ENTRANCE } from './entrance'
 import { CURSOR, HERO, beat, plainHero, type Hero, type PlainKey } from './plain'
 import { PLACES } from './places'
@@ -19,11 +19,11 @@ const along = (d: number): { x: number; y: number } => ({ x: mix(MUZZLE.x, PILLA
 const NEAR_END = { x: 857, y: 240 } as const, FAR_END = { x: 1270, y: 690 } as const
 const SLAB = Math.hypot(FAR_END.x - NEAR_END.x, FAR_END.y - NEAR_END.y), BODY = HERO.scale * STAND.tip[1]
 export const BEATING_PLACE = {
-  slam: { x: 1000, y: 612, point: 60 }, fell: { x: 1095, y: 628 }, burst: { x: 920, y: 585 }, side: { x: 1318, y: 620 }, knocked: { x: 788, y: 510 }, crater: { x: 731, y: 410 }, muzzle: MUZZLE, mouth: { x: 800, y: 428, h: 116 }, pillar: PILLAR, mark: along(300), pin: { x: along(RUN - PILLAR.half - BROAD).x, y: along(RUN - PILLAR.half - BROAD).y + FRONT }, skid: along(RUN + 176),
+  slam: { x: 1000, y: 612, point: 60 }, fell: { x: 1150, y: 745 }, burst: { x: 920, y: 585 }, side: { x: 1318, y: 620 }, knocked: { x: 788, y: 510 }, crater: { x: 731, y: 410 }, muzzle: MUZZLE, mouth: { x: 800, y: 428, h: 116 }, pillar: PILLAR, mark: along(300), pin: { x: along(RUN - PILLAR.half - BROAD).x, y: along(RUN - PILLAR.half - BROAD).y + FRONT }, skid: along(RUN + 176),
   near: NEAR_END, far: FAR_END, corner: { x: 760, y: 760 }, seesaw: { x: FAR_END.x + (NEAR_END.x - FAR_END.x) * (BODY / SLAB), y: FAR_END.y + (NEAR_END.y - FAR_END.y) * (BODY / SLAB) }, swipe: { x: 1025, y: 880, h: 162 }, lands: { x: 330, y: 522, h: F }
 } as const
 const WHEN = {
-  click: beat(9, 2.5), flung: beat(9, 3), down: beat(9, 3.5), under: beat(10, 1), struck: beat(10, 2.5), rises: beat(10, 4.5), stops: beat(11, 1.65),
+  click: beat(9, 2.5), flung: beat(9, 3), down: beat(9, 3.25), under: beat(10, 1), struck: beat(10, 2.5), rises: beat(10, 4.5), stops: beat(11, 1.65),
   one: beat(11, 2), two: beat(11, 3), three: beat(11, 4), stirs: beat(12, 3), lifts: beat(12, 4), beam: beat(13, 1), taken: beat(13, 1.25), slap: beat(13, 1.5), gives: beat(14, 4),
   thump: beat(15, 2.5), dazed: beat(15, 3), goes: beat(15, 4), sags: beat(16, 3), looks: beat(16, 4), tossed: beat(17, 1), away: beat(17, 4.5),
   falls: beat(19, 1), batted: beat(20, 2.5), lands: beat(21, 1)
@@ -42,18 +42,28 @@ const STANDS = 15
 const SLAM = BEATING_PLACE.slam, FELL = BEATING_PLACE.fell
 const LAID = { x: SLAM.x, y: SLAM.y, h: F, point: SLAM.point + 360, up: 0 } as const
 const prop = (up: number): { h: number; up: number } => ({ h: F + (STANDS - F) * Math.sin((up * Math.PI) / 2), up })
-const AIR = Math.round((DOWN - FLUNG) * FRAMES), SLIPS = 20
-const DRAGS = 0.78, KICKED = 0.12, HALVES = 0.5, TUMBLES = 450, SWIVELS = LAID.point - CRINGE.point - TUMBLES
+const AIR = Math.round((DOWN - FLUNG) * FRAMES), HOPS = 4, SLIPS = 18, WHIPS = 7
+const DRAGS = 0.98, SPINS = 255, SETTLES = 25, TOP = 30, BOWS = 28
+const ARROW = HERO.scale * Math.hypot(STAND.tip[0] - POSES.lying.hip[0], STAND.tip[1] - POSES.lying.hip[1]), TAIL = 14
+const hangs = (point: number, up: number): number => Math.sin((up * Math.PI) / 2) * Math.max(0, -ARROW * Math.sin((point * Math.PI) / 180), TAIL * Math.sin((point * Math.PI) / 180))
+const BITES = CRINGE.point + SPINS
+const BIT = { x: FELL.x, y: FELL.y, h: F + hangs(BITES, 1) } as const
 const went = (n: number): number => (1 - Math.pow(DRAGS, n)) / (1 - Math.pow(DRAGS, AIR))
-const sank = (n: number): number => (KICKED * (1 - Math.pow(HALVES, n))) / (1 - Math.pow(HALVES, AIR)) + ((1 - KICKED) * n) / AIR
 const flung: PlainKey[] = Array.from({ length: AIR }, (_, k) => {
-  const n = k + 1, d = Math.min(1, Math.max(0, (n - (AIR - 6)) / 6))
-  return { b: FLUNG + n / FRAMES, x: mix(CRINGE.x, FELL.x, went(n)), y: mix(CRINGE.y, FELL.y, went(n)), h: mix(CRINGE.h, F, sank(n)), point: CRINGE.point + TUMBLES * went(n), up: 1 - d * d * (3 - 2 * d) }
+  const n = k + 1
+  return { b: FLUNG + n / FRAMES, x: mix(CRINGE.x, BIT.x, went(n)), y: mix(CRINGE.y, BIT.y, went(n)), h: mix(CRINGE.h, BIT.h, went(n)), point: CRINGE.point + (SPINS * n) / AIR, up: 1 }
 })
 const eased = (n: number, of: number): number => (n >= of ? 1 : (n * of - (n * (n - 1)) / 2) / ((of * (of + 1)) / 2))
+const SKID = Math.hypot(LAID.x - FELL.x, LAID.y - FELL.y)
+const bowed = (u: number): { x: number; y: number } => {
+  const out = BOWS * 4 * u * (1 - u)
+  return { x: mix(FELL.x, LAID.x, u) + ((LAID.y - FELL.y) / SKID) * out, y: mix(FELL.y, LAID.y, u) - ((LAID.x - FELL.x) / SKID) * out }
+}
+const lay = (u: number): number => LAID.point + SETTLES * (1 - u)
+const whipped = (n: number): number => (n >= WHIPS ? lay(eased(n, SLIPS)) : mix(BITES, lay(eased(WHIPS, SLIPS)), eased(n, WHIPS)))
 const slipped: PlainKey[] = Array.from({ length: SLIPS }, (_, k) => {
-  const u = eased(k + 1, SLIPS)
-  return { b: DOWN + (k + 1) / FRAMES, x: mix(FELL.x, LAID.x, u), y: mix(FELL.y, LAID.y, u), h: F, point: LAID.point - SWIVELS * (1 - u), up: 0 }
+  const n = k + 1, t = Math.min(1, n / HOPS), up = (1 - t) * (1 - t), point = whipped(n)
+  return { b: DOWN + n / FRAMES, ...bowed(eased(n, SLIPS)), h: F + 4 * TOP * t * (1 - t) + hangs(point, up), point, up }
 })
 const REST = DOWN + SLIPS / FRAMES
 const tries = (n: number, up: number, turn: number): PlainKey => ({ b: REST + n / FRAMES, x: LAID.x, y: LAID.y, ...prop(up), point: LAID.point + turn, ease: 'smooth' })
@@ -72,13 +82,13 @@ export const BLOW1: readonly PlainKey[] = [
   ...flung,
   ...slipped,
   tries(6, 0, 0),
-  tries(12, 0.18, 8),
-  tries(17, 0.04, 3),
+  tries(12, 0.18, -8),
+  tries(17, 0.04, -3),
   tries(22, 0, 0),
   tries(29, 0.28, -8),
   tries(34, 0.08, -3),
-  tries(41, 0.34, 9),
-  tries(46, 0.12, 4),
+  tries(41, 0.34, -9),
+  tries(46, 0.12, -4),
   tries(52, 0.3, -6),
   tries(57, 0.15, -2),
   { b: STRUCK - 1 / FRAMES, x: LAID.x, y: LAID.y, ...prop(REARS), point: LAID.point, ease: 'smooth' },
