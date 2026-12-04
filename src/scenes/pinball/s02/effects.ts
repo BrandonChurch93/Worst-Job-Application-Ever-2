@@ -1,14 +1,12 @@
 // PINBALL SCENE, THE GRIND (sequence 2, pin_s02): the effects layer. Which effect on which frame; the effects themselves are the kit's (kit/fx.ts, the
 // effects helper's). Every frame is a name of the take, or a name and a named number of my own. Each call below is off alone by leaving it out.
 import { anchorId } from '../../../table/draw'
-import { FLIP, FLIP_REACH, MID, TIERS, TIER_Y, floorZ, table } from '../../../table/layout'
+import { FLIP, FLIP_REACH, MID, TIERS, TIER_Y, floorZ } from '../../../table/layout'
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
-import { ballAt, cupBlows, cups, frame, listOf, ringBefore, ringFrom, ringGone, trackAt } from './table'
+import { RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringBefore, ringFrom, ringGone, ringLit } from './table'
 
 const OFFICE = 1, STREET = 2
-// THE DARK CHUTE: how dark the table goes as he falls over the Office's edge, over how many frames; it lifts on the cut to the firehouse.
-const CHUTE = { dark: 0.7, over: 10 }
 // THE RED LIGHT: which number of the Street's lights is the firehouse's beacon, as the old drawing writes it; it rises from the edge to the slam.
 const BEACON = { at: 3 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
@@ -19,11 +17,11 @@ const FLASH = { most: 0.8, frames: 6 }
 const PAPER = { down: 5 }
 // The cup a bolt jumps to from the cup that struck: the next of the three.
 const nextCup = (id: string): string => cups[(cups.findIndex((c) => c.id === id) + 1) % cups.length]!.id
-// The right Office flipper's own box, in balls, for the pointer's ring.
-const flipper = table.flippers.find((f) => f.tier === OFFICE && f.side === 'right')!
+// The LEFT dead Office flipper's own box, in balls, for the pointer's ring: the one he knocks (T33, point 5).
+const flipper = flipperOf('left')
 const flipperBox = (n: number): fx.Box => {
-  const a = (trackAt(`flipper.${flipper.index}`, n) * Math.PI) / 180, thick = FLIP.radius + FLIP.tip
-  const tip = [flipper.pivot[0] - FLIP_REACH * Math.cos(a), flipper.pivot[1] + FLIP_REACH * Math.sin(a)]
+  const a = (flipperDeg('left', n) * Math.PI) / 180, thick = FLIP.radius + FLIP.tip
+  const tip = [flipper.pivot[0] + FLIP_REACH * Math.cos(a), flipper.pivot[1] + FLIP_REACH * Math.sin(a)]
   return { x: (flipper.pivot[0] + tip[0]!) / 2 - FLIP_REACH / 2, y: (flipper.pivot[1] + tip[1]!) / 2 - thick / 2, w: FLIP_REACH, h: thick, z: floorZ(OFFICE), turn: Math.atan2(tip[1]! - flipper.pivot[1], tip[0]! - flipper.pivot[0]) }
 }
 
@@ -59,9 +57,13 @@ export const draw: Draw = ({ n }, out) => {
   // 4. THE TRIPLE KICK: one bolt joining the three cups, a call for each pair.
   cups.forEach((c, i) => fx.bolt(out, { n, id: 1000 + i, from: c.id, to: nextCup(c.id), age: n - kick }))
 
-  // 5. THE POINTER'S RING on the right Office flipper (rulings 2, T19): it wakes as he passes the tip and dies under his look. Flicker only: no lift.
-  //    Behind the switch ringBefore: off, this call alone is left out.
-  if (ringBefore && n >= ringFrom() && n < ringGone()) fx.ring(out, { round: flipperBox(n), state: 'flicker', k: (n - ringFrom()) / (ringGone() - ringFrom()), n })
+  // 5. THE POINTER'S RING on the LEFT dead Office flipper (T32, point 3; T33, point 5; rulings 4, L): its first flicker as his point comes onto the
+  //    flipper, LIT on the knock's own frame and above him as he falls; it DIES, flickering out, as the lens swings with him at the slingshot's
+  //    crack: he did not get hold of it. It lifts nothing. Behind the switch ringBefore: off, these calls alone are left out.
+  const crack = frame('crack')
+  if (ringBefore && n >= ringFrom() && n < ringLit()) fx.ring(out, { round: flipperBox(n), state: 'flicker', k: (n - ringFrom() + 1) / (ringLit() - ringFrom() + 1), n })
+  if (ringBefore && n >= ringLit() && n < crack) fx.ring(out, { round: flipperBox(n), state: 'lit', k: 1, n })
+  if (ringBefore && n >= crack && n < ringGone()) fx.ring(out, { round: flipperBox(n), state: 'flicker', k: (ringGone() - n) / RING.die, n })
 
   // 6. SPARKS where each rail of the chute turns him.
   listOf('chuteRail').forEach((r, i) => {
@@ -69,10 +71,9 @@ export const draw: Draw = ({ n }, out) => {
     fx.sparks(out, { id: i, at: { x: at.x, y: at.y }, age: n - r.n })
   })
 
-  // 7. THE DARK CHUTE and THE RED LIGHT RISING (not the kit's: mine). The dark falls as he goes over the edge and lifts on the cut to the firehouse;
-  //    the firehouse's own red beacon, the Street's, rises under it from the edge to the slam. Written after the dark, which would take it down too.
-  const edge = frame('edge'), cut = frame('cutFirehouse'), slam = frame('slam')
-  if (n >= edge && n < cut) fx.dark(out, { level: CHUTE.dark * Math.min(1, (n - edge + 1) / CHUTE.over) })
+  // 7. THE RED LIGHT RISING (not the kit's: mine). The firehouse's own red beacon, the Street's, rises from the edge to the slam: the red light
+  //    reaches him before the door does. (The dark is the table lights' alone; nothing here darkens the table: T28, point 6.)
+  const edge = frame('edge'), slam = frame('slam')
   if (n >= edge) {
     const red = Math.min(1, (n - edge) / (slam - edge))
     const street = out.find((s) => s.id === anchorId('table-lights', TIERS[STREET]!))
