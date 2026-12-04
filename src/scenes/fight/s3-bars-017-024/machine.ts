@@ -22,11 +22,13 @@ const spear = (n: number): number | null => {
   return SPEAR.from + (SPEAR.wound - SPEAR.from) * up
 }
 
-// AT REST BEFORE ITS WALK (17.1 to 18.2) it is no statue: it sinks on its legs and rises again, twice, by the frames of its own rising (its feet
-// drift with them, 15 to 18 pixels), and its eye comes round to him from the far wall.
-const REST = { from: '17.1', until: '18.2', dips: 2, deep: 0.6, gaze: { until: '17.3', off: [-300, -260] } } as const
-const breath = (n: number): number | null =>
-  within(n, REST.from, REST.until) ? OLD.calm - (OLD.calm - BORROWED.low) * REST.deep * 0.5 * (1 - Math.cos(2 * Math.PI * REST.dips * ramp(n, REST.from, REST.until))) : null
+// AT REST BEFORE ITS WALK (17.1 to 18.2) it is no statue: it sinks on its legs and rises again, twice, and its eye comes round to him from the far
+// wall. `planted` off: the sink is the frames of its own rising, and its feet drift with them, 15 to 18 pixels. On: the body sags on its own knees
+// and the feet stay where they stand.
+const REST = { from: '17.1', until: '18.2', dips: 2, deep: 0.6, planted: false, sag: 24, gaze: { until: '17.3', off: [-300, -260] } } as const
+const swell = (n: number): number => (within(n, REST.from, REST.until) ? 1 - Math.cos(2 * Math.PI * REST.dips * ramp(n, REST.from, REST.until)) : 0)
+const breath = (n: number): number | null => (!REST.planted && within(n, REST.from, REST.until) ? OLD.calm - (OLD.calm - BORROWED.low) * REST.deep * 0.5 * swell(n) : null)
+const sagged = (n: number): number => (REST.planted ? REST.sag * 0.5 * swell(n) : 0)
 const gazed = <S extends { x: number; y: number; him?: { x: number; y: number } }>(n: number, p: S): S => {
   if (!p.him || !within(n, REST.from, REST.gaze.until)) return p
   const u = ramp(n, REST.from, REST.gaze.until), k = u * u * (3 - 2 * u), fx = p.x + REST.gaze.off[0], fy = p.y + REST.gaze.off[1]
@@ -40,7 +42,7 @@ const stance = (asked: number): Stance => {
   const n = opened(asked)
   const p = gazed(n, backed(leaned(n, BLOWS, him, WAKE), THROWN.far * stepped(n, THROWN.on, THROWN.out, THROWN.home)))
   const back = n >= at('23.3+') ? OLD.recoil(0.5 * ramp(n, '23.3+', '23.4')) : null
-  return { ...p, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? breath(n) ?? OLD.calm, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1 } }
+  return { ...p, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? breath(n) ?? OLD.calm, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1, sag: sagged(n) } }
 }
 
 // Where it stands and faces on an acted frame: the other layers read its parts from this through PLACES of the kit.
