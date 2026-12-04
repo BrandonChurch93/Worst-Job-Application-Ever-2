@@ -50,9 +50,9 @@ const HELM: Glass = { on: 'arena', at: [520, 538], lift: 150, az: -120, el: -6, 
 const WHOLE: Glass = { on: 'arena', at: [800, 567], lift: 140, az: -120, el: 38, tall: 520, fov: 30, open: 0 }
 const HIGH: Glass = { on: 'arena', at: [960, 575], lift: 40, az: -90, el: 55, tall: 1180, fov: 40, open: 0 }
 const PILLAR: Glass = { on: 'arena', at: [334, 340], lift: 120, az: -97, el: 10, tall: 560, fov: 34, open: 0 }
-const SOLE: Glass = { on: 'arena', at: [440, 560], lift: 120, az: -135, el: 8, tall: 300, fov: 46, open: 0 }
-const KNEE: Glass = { on: 'arena', at: [445, 565], lift: 120, az: -135, el: 8, tall: 240, fov: 46, open: 0 }
-const DECK: Glass = { on: 'arena', at: [790, 704], lift: 200, az: -75, el: 10, tall: 330, fov: 36, open: 0 }
+const SOLE: Glass = { on: 'arena', at: [480, 560], lift: 120, az: -135, el: 8, tall: 300, fov: 46, open: 0 }
+const KNEE: Glass = { on: 'arena', at: [485, 565], lift: 120, az: -135, el: 8, tall: 240, fov: 46, open: 0 }
+const DECK: Glass = { on: 'arena', at: [830, 704], lift: 200, az: -75, el: 10, tall: 330, fov: 36, open: 0 }
 const PANE: Glass = { on: 'arena', at: [1560, 550], lift: 100, az: -150, el: 38, tall: 560, fov: 40, open: 0 }
 
 export const ROWS53: readonly Row53[] = [
