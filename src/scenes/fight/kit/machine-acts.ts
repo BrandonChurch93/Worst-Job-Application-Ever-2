@@ -45,6 +45,8 @@ export const OLD = {
   fall: (u: number): number => mix(CUE.FALL, CUE.DOWN, u)
 } as const
 
+// The slam's foot falls from this height over the floor in the strike's frames, by a square law (read off the old body, frame by frame).
+export const SLAM_FOOT = { top: 115 } as const
 const strike = (n: number, beat: string, from: number, hit: number, end: number): number | null => {
   const f = hit + n - at(beat)
   return f >= from && f <= end ? f : null
@@ -54,6 +56,8 @@ export const HIT = {
   slam: (n: number, beat: string): number | null => strike(n, beat, SLAM_FROM, SLAM_HIT, SLAM_END),
   swipe: (n: number, beat: string): number | null => strike(n, beat, SWIPE.from, SWIPE_HIT, SWIPE.down),
   spear: (n: number, beat: string): number | null => strike(n, beat, STAB.from, STAB.lands, STAB.down),
+  // The old frame of the slam on which the falling foot is `high` pixels over the floor: the foot held on a thing that lifts it.
+  lifted: (high: number): number => SLAM_HIT - SLAMS.strike * (1 - Math.sqrt(1 - clamp(high / SLAM_FOOT.top))),
   recoil: (n: number, beat: string): number | null => { const k = n - at(beat); return k < 0 || k > BRACE.kick + BRACE.out ? null : k <= BRACE.kick ? CUE.POWERUP + k : RECOIL_END - BRACE.out + k - BRACE.kick }
 } as const
 export const first = (...frames: (number | null)[]): number => frames.find((f) => f !== null) ?? OLD.calm
@@ -168,7 +172,7 @@ const CUT = { a: local(SWIPE.cut[0], SWIPE.a), b: local(SWIPE.cut[1], SWIPE.b) }
 export const LANDS = {
   swipe: { fore: (CUT.a.fore + CUT.b.fore) / 2, left: (CUT.a.left + CUT.b.left) / 2, before: SWIPE_HIT - SWIPE.from, after: SWIPE.down - SWIPE_HIT },
   spear: { ...local(STAB.lands, STAB.point), before: STAB.lands - STAB.from, after: STAB.down - STAB.lands },
-  slam: { fore: HULL.foot.fore, left: HULL.foot.side, before: SLAM_HIT - SLAM_FROM, after: SLAM_END - SLAM_HIT }
+  slam: { fore: HULL.foot.fore, left: -HULL.foot.side, before: SLAM_HIT - SLAM_FROM, after: SLAM_END - SLAM_HIT }
 } as const
 export const REACH = { commit: 6, turn: (70 * Math.PI) / 180, lean: 150, back: 120 } as const
 // A blow: its kind, the beat its hit falls on, the beat it rises on where it is held up first, the beat it stays down to where it stays down.
@@ -361,6 +365,7 @@ export type Flame =
   | { kind: 'ring'; at: Spot; r: number; colour: Rgb; k: number }
   | { kind: 'ball'; at: Spot; r: number; colour: Rgb; k: number; lamp?: number }
   | { kind: 'glow'; at: Spot; colour: Rgb; power: number; reach: number }
+  | { kind: 'puff'; at: Spot; r: number; colour: Rgb; k: number; add?: boolean; flat?: boolean }
 export type Fire = (n: number) => readonly Flame[]
 export const HOT: Rgb = [3, 1.5, 0.5]
 export const RED: Rgb = [2.4, 0.25, 0.12]
@@ -377,18 +382,52 @@ export const drawWith = (fire: Fire): Draw => (a: At, out: DrawList): void => {
 export const arc = (a: Spot, b: Spot, high: number, u: number): Spot => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.z, b.z, u) + high * Math.sin(Math.PI * clamp(u)) })
 // A rocket's own red light on the place where it will land: no drawn sign, only light on the floor or the plating, small and weak when the rocket is
 // called and growing until it lands (`u` 0 to 1); `share` makes it smaller where it lies on the machine, so the cap keeps its own colour.
-export const GLOW = { over: 26, power: [0.9, 3], reach: [26, 62] } as const
+export const GLOW = { over: 26, power: [0.3, 0.85], reach: [40, 96] } as const
 export const landing = (to: Spot, u: number, share = 1): Flame => ({ kind: 'glow', at: to, colour: RED, power: mix(GLOW.power[0], GLOW.power[1], u) * share, reach: mix(GLOW.reach[0], GLOW.reach[1], u) * share })
-// A rocket as a plain stand-in: a lit bar over a hump to the place where it lands on frame `lands`, then a ball of fire there.
-export const ROCKET = { flight: 30, tail: 0.08, wide: 10, blast: 14, burst: 120, lamp: 1 } as const
-export const rocket = (n: number, from: Spot, to: Spot, lands: number, high: number, out: Flame[]): void => {
+// A rocket: a lit bar over a hump to the place where it lands on frame `lands`; there a burst with a white core in a soft fall of fire, dust that
+// rises and thins, and a scorched mark with an ember in it that stays until `until`. Nothing of it has a hard edge.
+export const ROCKET = { flight: 30, tail: 0.08, wide: 10, blast: 20, burst: 120, lamp: 0.5, lit: 2, lift: 0.7, core: 0.3, dust: 54, rise: 70, puffs: 3, mark: 0.55, ember: 100, grey: [0.42, 0.4, 0.37], soot: [0.015, 0.012, 0.01] } as const
+export const rocket = (n: number, from: Spot, to: Spot, lands: number, high: number, out: Flame[], until = lands + ROCKET.dust): void => {
   const u = (n - (lands - ROCKET.flight)) / ROCKET.flight
   if (u > 0 && u < 1) out.push({ kind: 'bar', from: arc(from, to, high, u - ROCKET.tail), to: arc(from, to, high, u), wide: ROCKET.wide, colour: WHITE, k: 1, lamp: 0.6 })
+  if (n < lands) return
+  const flat = to.z < 1
+  if (n < until) {
+    out.push({ kind: 'puff', at: { x: to.x, y: to.y, z: to.z + 2 }, r: ROCKET.burst * ROCKET.mark, colour: ROCKET.soot, k: 0.8 * ease((n - lands) / 4) * ease((until - n) / ROCKET.dust), flat })
+    const e = (n - lands) / ROCKET.ember
+    if (e < 1) out.push({ kind: 'puff', at: { x: to.x, y: to.y, z: to.z + 3 }, r: ROCKET.burst * ROCKET.mark * 0.5, colour: HOT, k: 0.7 * (1 - e) * (1 - e), add: true, flat })
+  }
+  const d = (n - lands) / ROCKET.dust
+  if (d < 1) for (let i = 0; i < ROCKET.puffs; i++) {
+    const a = (i / ROCKET.puffs) * 2 * Math.PI + lands, out0 = ROCKET.burst * (0.25 + 0.5 * ease(d))
+    out.push({ kind: 'puff', at: { x: to.x + Math.cos(a) * out0, y: to.y + Math.sin(a) * out0 * 0.6, z: to.z + ROCKET.burst * (0.35 + 0.6 * ease(d)) * ROCKET.lift + ROCKET.rise * d * (1 + i / ROCKET.puffs) }, r: ROCKET.burst * (0.35 + 0.6 * ease(d)), colour: ROCKET.grey, k: 0.55 * ease(d * 6) * (1 - d) })
+  }
   const b = (n - lands) / ROCKET.blast
-  if (b >= 0 && b < 1) out.push({ kind: 'ball', at: to, r: ROCKET.burst * (0.3 + 0.7 * ease(b)), colour: HOT, k: 1 - b, lamp: ROCKET.lamp })
+  if (b >= 1) return
+  const r = ROCKET.burst * (0.4 + 0.6 * ease(b))
+  out.push({ kind: 'puff', at: { x: to.x, y: to.y, z: to.z + r * ROCKET.lift }, r, colour: HOT, k: 0.9 * (1 - b), add: true })
+  out.push({ kind: 'puff', at: { x: to.x, y: to.y, z: to.z + r * ROCKET.lift }, r: ROCKET.burst * ROCKET.core * (0.7 + 0.3 * ease(b)), colour: WHITE, k: (1 - b) * (1 - b), add: true })
+  out.push({ kind: 'glow', at: to, colour: HOT, power: ROCKET.lamp * (1 - b), reach: ROCKET.burst * ROCKET.lit })
 }
 
-interface Lit { bars: THREE.Mesh[]; rings: THREE.Mesh[]; balls: THREE.Mesh[]; box: THREE.BoxGeometry; ring: THREE.RingGeometry; ball: THREE.SphereGeometry }
+// A soft round fall of light, brightest in the middle and nothing at the rim: what a puff is drawn with.
+const SOFT = { size: 64 } as const
+let soft: THREE.DataTexture | null = null
+const softMap = (): THREE.DataTexture => {
+  if (soft) return soft
+  const n = SOFT.size, data = new Uint8Array(n * n * 4)
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const r = Math.hypot((x + 0.5) / n - 0.5, (y + 0.5) / n - 0.5) * 2, f = Math.max(0, 1 - r), i = (y * n + x) * 4
+    data[i] = 255; data[i + 1] = 255; data[i + 2] = 255; data[i + 3] = Math.round(255 * f * f * (3 - 2 * f))
+  }
+  soft = new THREE.DataTexture(data, n, n, THREE.RGBAFormat)
+  soft.magFilter = THREE.LinearFilter
+  soft.minFilter = THREE.LinearFilter
+  soft.needsUpdate = true
+  return soft
+}
+
+interface Lit { bars: THREE.Mesh[]; rings: THREE.Mesh[]; balls: THREE.Mesh[]; puffs: THREE.Sprite[]; flats: THREE.Mesh[]; plane: THREE.PlaneGeometry; box: THREE.BoxGeometry; ring: THREE.RingGeometry; ball: THREE.SphereGeometry }
 const AXIS = new THREE.Vector3(1, 0, 0)
 const lit = (g: THREE.BufferGeometry, into: THREE.Object3D): THREE.Mesh => {
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }))
@@ -406,7 +445,7 @@ const fire: PartMaker = {
   key: (s: Shape): string | null => (s.kind === 'anchor' ? FIRE : ''),
   make(): THREE.Object3D {
     const o = new THREE.Group()
-    const made: Lit = { bars: [], rings: [], balls: [], box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.RingGeometry(0.8, 1, 48), ball: new THREE.SphereGeometry(1, 24, 16) }
+    const made: Lit = { bars: [], rings: [], balls: [], puffs: [], flats: [], plane: new THREE.PlaneGeometry(2, 2), box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.RingGeometry(0.8, 1, 48), ball: new THREE.SphereGeometry(1, 24, 16) }
     o.userData.fire = made
     return o
   },
@@ -414,8 +453,8 @@ const fire: PartMaker = {
     const made = o.userData.fire as Lit
     const n = s.v?.[0]
     const list = n === undefined ? [] : FIRES.get(spanAt(n).id)?.(n) ?? []
-    for (const m of [...made.bars, ...made.rings, ...made.balls]) m.visible = false
-    let bars = 0, rings = 0, balls = 0
+    for (const m of [...made.bars, ...made.rings, ...made.balls, ...made.puffs, ...made.flats]) m.visible = false
+    let bars = 0, rings = 0, balls = 0, puffs = 0, flats = 0
     for (const f of list) {
       if (f.kind === 'bar') {
         const m = made.bars[bars] ?? (made.bars[bars] = lit(made.box, o))
@@ -428,6 +467,28 @@ const fire: PartMaker = {
         if (f.lamp && f.k > 0.004) ctx.light({ x: f.from.x, y: f.from.y, z: f.from.z + 6, colour: [f.colour[0] / 3, f.colour[1] / 3, f.colour[2] / 3], power: f.lamp * f.k, reach: 500 })
       } else if (f.kind === 'glow') {
         if (f.power > 0.004) ctx.light({ x: f.at.x, y: f.at.y, z: f.at.z + GLOW.over, colour: [f.colour[0] / 3, f.colour[1] / 3, f.colour[2] / 3], power: f.power, reach: f.reach })
+      } else if (f.kind === 'puff') {
+        const blending = f.add ? THREE.AdditiveBlending : THREE.NormalBlending
+        if (f.flat) {
+          const m = made.flats[flats] ?? (made.flats[flats] = lit(made.plane, o))
+          flats++
+          const mat = m.material as THREE.MeshBasicMaterial
+          if (!mat.map) { mat.map = softMap(); mat.needsUpdate = true }
+          mat.blending = blending
+          m.position.set(f.at.x - 960, 540 - f.at.y, f.at.z)
+          m.scale.set(f.r, f.r, 1)
+          paint(m, f.colour, f.k)
+        } else {
+          let m = made.puffs[puffs]
+          if (!m) { m = made.puffs[puffs] = new THREE.Sprite(new THREE.SpriteMaterial({ map: softMap(), transparent: true, depthWrite: false, toneMapped: false, fog: false })); m.frustumCulled = false; o.add(m) }
+          puffs++
+          m.material.blending = blending
+          m.material.color.setRGB(f.colour[0], f.colour[1], f.colour[2])
+          m.material.opacity = clamp(f.k)
+          m.visible = f.k > 0.004
+          m.position.set(f.at.x - 960, 540 - f.at.y, f.at.z)
+          m.scale.set(f.r * 2, f.r * 2, 1)
+        }
       } else if (f.kind === 'ring') {
         const m = made.rings[rings] ?? (made.rings[rings] = lit(made.ring, o))
         rings++
@@ -447,7 +508,10 @@ const fire: PartMaker = {
   drop(o: THREE.Object3D): void {
     const made = o.userData.fire as Lit | undefined
     if (!made) return
-    for (const m of [...made.bars, ...made.rings, ...made.balls]) (m.material as THREE.Material).dispose()
+    for (const m of [...made.bars, ...made.rings, ...made.balls, ...made.puffs, ...made.flats]) (m.material as THREE.Material).dispose()
+    made.plane.dispose()
+    soft?.dispose()
+    soft = null
     made.box.dispose()
     made.ring.dispose()
     made.ball.dispose()
