@@ -1,5 +1,5 @@
-// FIGHT SCENE, HUSH, the beams layer (the finish helper's cell). FIRST PASS, BLOCKING: one thing, the light between his hands, drawn with the old orb of
-// his hands (it keeps the approved blue-white of his beam). The bores' lights are the machine's layer; the pebbles are out of the first pass.
+// FIGHT SCENE, HUSH, the beams layer (the finish helper's cell). FIRST PASS, BLOCKING: one thing, the light between his hands, drawn as a plain small ball
+// in the approved blue-white of his beam (STAND-IN). The bores' lights are the machine's layer; the pebbles are out of the first pass.
 // What it may export (draw) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
 import { exact, ramp } from '../clock'
 import type { At, Cell, Draw, Spot } from '../contract'
