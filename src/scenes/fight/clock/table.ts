@@ -286,7 +286,7 @@ export const CUES: readonly { seq: SeqId; at: string; frame: number; expect: Exp
 export const CAPTIONS: readonly { seq: SeqId; in: string; out: string; frameIn: number; frameOut: number; text: string }[] = [
   { seq: "s0", in: "1.1", out: "2.1", frameIn: -457, frameOut: -343, text: "They declare themselves human." },
   { seq: "s0", in: "2.1+", out: "3.2", frameIn: -329, frameOut: -200, text: "Security flags this as unusual activity." },
-  { seq: "s1", in: "5.2", out: "6.4", frameIn: 29, frameOut: 200, text: "Two-factor authentication engages." },
+  { seq: "s1", in: "5.2", out: "6.4", frameIn: 29, frameOut: 200, text: "Two-factor authentication engages!" },
   { seq: "s3", in: "17.2", out: "18.3", frameIn: 1400, frameOut: 1543, text: "The applicant has nothing left." },
   { seq: "s3", in: "19.2", out: "21.1", frameIn: 1629, frameOut: 1829, text: "They consider closing the Chrome tab." },
   { seq: "s3", in: "21.2", out: "23.1", frameIn: 1857, frameOut: 2057, text: "But then they remember their..." },
