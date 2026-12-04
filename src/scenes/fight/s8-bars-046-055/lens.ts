@@ -18,8 +18,8 @@ const ROWS: readonly LensRow[] = [
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '53.1', until: '53.2', follow: true, he: [[515, 650, 150], [515, 650, 150]], a: { on: 'boss', az: -90, el: 82, lift: 100, tall: 340, fov: 45, open: 0 } },
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '53.2', until: '53.3', follow: true, he: [[515, 650, 150], [515, 650, 150]], a: { on: 'boss', az: -45, el: 32, lift: 100, tall: 420, fov: 45, open: 0 } },
   { id: 'FI-08', from: '53.3', until: '54.1', hold: '52.1', he: [[515, 650, 150], [515, 650, 150]], side: 0.15, a: { on: 'arrow', az: -128, el: 10, lift: 0, tall: 420, fov: 50, open: 0 } },
-  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.1', until: '54.4+', he: [[515, 650, 150], [534, 679, 178]], a: { on: 'arena', at: [1780, 485], az: -140, el: 48, lift: 100, tall: 440, fov: 45, open: 0, over: [0.05, 0.6], ease: [0, 1] }, b: { on: 'arena', at: [700, 690], az: -130, el: 38, lift: 118, tall: 420, fov: 50, open: 0 } },
-  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.4+', until: '55.3', he: [[534, 679, 178], [541, 704, 174]], a: { on: 'arena', at: [700, 690], az: -130, el: 38, lift: 118, tall: 420, fov: 50, open: 0 } },
+  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.1', until: '54.4+', he: [[515, 650, 150], [534, 679, 178]], a: { on: 'arena', at: [1780, 485], az: -140, el: 48, lift: 100, tall: 440, fov: 45, open: 0, over: [0.05, 0.6], ease: [0, 1] }, b: { on: 'arena', at: [785, 625], az: -118, el: 22, lift: 100, tall: 400, fov: 50, open: 0 } },
+  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.4+', until: '55.3', he: [[534, 679, 178], [541, 704, 174]], a: { on: 'arena', at: [785, 625], az: -118, el: 22, lift: 100, tall: 400, fov: 50, open: 0 } },
   { id: 'FI-10', from: '55.3', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
 ]
 

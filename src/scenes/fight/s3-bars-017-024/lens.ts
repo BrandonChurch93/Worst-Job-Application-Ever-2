@@ -3,9 +3,9 @@ import { fadesOf, lensOf, type LensRow } from '../kit/lens'
 
 const ROWS: readonly LensRow[] = [
   { id: 'WU-01', keep: ['pane.0', 'pillar.2'], from: '17.1', until: '18.3', he: [[390, 520, 0], [330, 518, 0]], a: { on: 'arena', at: [400, 522], az: -112, el: 32, lift: 20, tall: 270, fov: 45, open: 0 } },
-  { id: 'WU-01', keep: ['pane.0', 'pillar.2'], from: '18.3', until: '18.4', follow: true, he: [[390, 520, 0], [330, 518, 0]], side: -0.25, a: { on: 'arrow', az: -150, el: 24, lift: 48, tall: 300, fov: 50, open: 0 } },
-  { id: 'WU-01', keep: ['pane.0', 'pillar.2'], from: '18.4', until: '19.1', he: [[390, 520, 0], [330, 518, 0]], a: { on: 'arena', at: [475, 525], az: -105, el: 71, lift: 70, tall: 430, fov: 40, open: 0 } },
-  { id: 'WU-02', keep: ['pane.0', 'pillar.2'], from: '19.1', until: '20.1', he: [[275, 517, 0], [275, 517, 0]], a: { on: 'arena', at: [475, 525], az: -105, el: 71, lift: 70, tall: 430, fov: 40, open: 0 }, b: { on: 'arena', at: [430, 525], az: -105, el: 71, lift: 70, tall: 370, fov: 40, open: 0 } },
+  { id: 'WU-01', keep: ['pane.0', 'pillar.2'], from: '18.3', until: '18.4', follow: true, he: [[390, 520, 0], [330, 518, 0]], side: -0.25, a: { on: 'arrow', az: -150, el: 24, lift: 40, tall: 230, fov: 50, open: 0 } },
+  { id: 'WU-01', keep: ['pane.0', 'pillar.2'], from: '18.4', until: '19.1', he: [[390, 520, 0], [330, 518, 0]], a: { on: 'arena', at: [490, 525], az: -105, el: 71, lift: 70, tall: 350, fov: 40, open: 0 } },
+  { id: 'WU-02', keep: ['pane.0', 'pillar.2'], from: '19.1', until: '20.1', he: [[275, 517, 0], [275, 517, 0]], a: { on: 'arena', at: [490, 525], az: -105, el: 71, lift: 70, tall: 350, fov: 40, open: 0 }, b: { on: 'arena', at: [430, 525], az: -105, el: 71, lift: 70, tall: 370, fov: 40, open: 0 } },
   { id: 'WU-03', keep: ['pane.0'], out: ['pillar.2'], from: '20.1', until: '21.1', he: [[275, 517, 0], [275, 517, 0]], side: -0.15, a: { on: 'arrow', az: -138, el: 62, lift: -70, tall: 330, fov: 50, open: 0 } },
   { id: 'WU-04', keep: ['pane.0'], from: '21.1', until: '22.1', he: [[275, 517, 0], [275, 517, 0]], a: { on: 'arena', at: [315, 520], az: -115, el: 35, lift: 12, tall: 240, fov: 40, open: 0 }, b: { on: 'arena', at: [315, 520], az: -115, el: 35, lift: 12, tall: 210, fov: 40, open: 0 } },
   { id: 'WU-05', keep: ['pane.0'], from: '22.1', until: '22.3', he: [[275, 517, 0], [275, 517, 0]], a: { on: 'arrow', az: -100, el: 35, lift: 50, tall: 230, fov: 40, open: 0 }, b: { on: 'arrow', az: -100, el: 35, lift: 50, tall: 210, fov: 40, open: 0 } },
