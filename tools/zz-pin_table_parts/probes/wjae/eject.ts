@@ -8,7 +8,7 @@ import { DOOR } from '../../../table/real/models/street/firehouse'
 const m = table.models.find((x) => x.id === 'street.firehouse')!
 const front = m.box[1] + m.box[3]
 let worst = 99
-for (let n = at(EJECT.in) - 5; n <= at(EJECT.out) + 14; n++) {
+for (let n = at(EJECT.out) - 5; n <= at(EJECT.out) + 9; n++) {
   const f = houseEject(n)
   const b = ballAt(n)
   const rim = (front - (b.y - 0.5)) * BALL

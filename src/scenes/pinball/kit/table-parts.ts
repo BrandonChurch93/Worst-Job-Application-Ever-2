@@ -252,7 +252,15 @@ const onWing = (): [number, number][] => {
   if (!spans.length) spans.push([at(SLING.in), slingOut() - 1])
   return spans
 }
-let seatOf: { key: string; from: number; turn: number[] } | undefined
+// THE DOOR'S TURN EVENED OVER A FLIGHT (T130 z 1; switch doorEven). Between the frame a wing lets him go and the frame a wing takes him again the
+// door's place on those two frames is given (a wing lies on him on both), and on the frames between no wing may lie in his glass. Off, each frame
+// between is cleared alone, so the door may leap in one frame or stand for one. On, the whole flight is reckoned at once: of every way the door
+// can turn from the one place to the other, never backward and never more than `most` degrees in a frame, with no wing in his glass on any
+// whole frame, the one whose steps differ least from one even step is taken (searched on a grid of `grid` degrees, then settled exactly in
+// `passes` passes); of the quarters the door may have gone on by, the one whose greatest and least step lie nearest. No named frame moves.
+// On the parts of a frame the shutter asks for, a wing the step would lay in his glass stands off it at his rim.
+export const EVEN = { grid: 1, most: 110, passes: 300, quarters: [-1, 0, 1, 2, 3] }
+let seatOf: { key: string; from: number; turn: number[]; flights: [number, number][] } | undefined
 // The seat frame by frame (radians added to the take's track). On a wing: the wing nearest his back laid on his glass. Coming to a wing, within
 // `near` frames of it: a wing the track lays in his glass has passed him already. Flung off a wing and not yet caught: the seat runs evenly from
 // the fling's to the catch's, by the quarter that keeps the door turning its own way at the evenest pace, and no wing lies in his glass: one at
@@ -270,9 +278,77 @@ const seats = (): NonNullable<typeof seatOf> => {
     const in1 = quarter(lies(m, add) - ang)
     return Math.abs(in1) < off ? add + (ahead ? off - in1 : -off - in1) : add
   }
+  // One flight evened: the door's places on the frames between `was` and `a` (what is added to the take's track), and what is added on `a`.
+  const evened = (was: number, a: number, start: number, end: number): { row: number[]; add: number } | undefined => {
+    const g = EVEN.grid * DEG
+    const first = lies(was, start)
+    const count = a - was - 1
+    if (count < 1) return undefined
+    const hold = Array.from({ length: count }, (_, j) => { const [ang, off] = offHim(was + 1 + j); return { ang, off: Math.min(off, QUARTER / 2 - g) } })
+    const free = (j: number, lie: number): boolean => hold[j]!.off <= 0 || Math.abs(quarter(lie - hold[j]!.ang)) >= hold[j]!.off
+    const nearest = Math.round((start - end) / QUARTER)
+    let best: { spread: number; row: number[]; add: number } | undefined
+    for (const k of EVEN.quarters) {
+      const add = end + (nearest + k) * QUARTER
+      const total = lies(a, add) - first
+      if (total <= g) continue
+      const mean = total / (count + 1)
+      const size = Math.floor(total / g) + 1
+      const wide = Math.ceil((EVEN.most * DEG) / g)
+      let cost = new Float64Array(size).fill(Infinity)
+      cost[0] = 0
+      const came: Int32Array[] = []
+      for (let j = 0; j < count; j++) {
+        const next = new Float64Array(size).fill(Infinity)
+        const by = new Int32Array(size).fill(-1)
+        for (let x = 0; x < size; x++) {
+          if (!free(j, first + x * g)) continue
+          for (let w = Math.max(0, x - wide); w <= x; w++) {
+            const c = cost[w]!
+            if (c === Infinity) continue
+            const d = (x - w) * g - mean
+            if (c + d * d < next[x]!) { next[x] = c + d * d; by[x] = w }
+          }
+        }
+        cost = next
+        came.push(by)
+      }
+      let at = -1
+      let least = Infinity
+      for (let w = 0; w < size; w++) {
+        const d = total - w * g
+        if (cost[w] === Infinity || d < 0 || d > EVEN.most * DEG) continue
+        if (cost[w]! + (d - mean) * (d - mean) < least) { least = cost[w]! + (d - mean) * (d - mean); at = w }
+      }
+      if (at < 0) continue
+      const lie: number[] = new Array<number>(count)
+      for (let j = count - 1; j >= 0; j--) { lie[j] = first + at * g; at = came[j]![at]! }
+      // Settled exactly: each place drawn to the middle of its neighbours, kept in the bay the search laid it in.
+      const room = lie.map((v, j) => {
+        const h = hold[j]!
+        if (h.off <= 0) return [-Infinity, Infinity]
+        const bay = Math.floor((v - h.ang) / QUARTER)
+        return [h.ang + bay * QUARTER + h.off, h.ang + (bay + 1) * QUARTER - h.off]
+      })
+      for (let pass = 0; pass < EVEN.passes; pass++) {
+        for (let j = 0; j < count; j++) {
+          const mid = ((j > 0 ? lie[j - 1]! : first) + (j < count - 1 ? lie[j + 1]! : first + total)) / 2
+          lie[j] = Math.max(room[j]![0]!, Math.min(room[j]![1]!, mid))
+        }
+      }
+      let lo = Infinity
+      let hi = -Infinity
+      let before = first
+      for (let j = 0; j <= count; j++) { const now = j < count ? lie[j]! : first + total; lo = Math.min(lo, now - before); hi = Math.max(hi, now - before); before = now }
+      if (lo < -1e-9) continue
+      if (!best || hi - lo < best.spread - 1e-9) best = { spread: hi - lo, row: lie.map((v, j) => v - lies(was + 1 + j, 0)), add }
+    }
+    return best
+  }
   const from = spans[0]![0] - SLING.near
   const until = spans[spans.length - 1]![1] + SLING.near
   const turn: number[] = []
+  const flights: [number, number][] = []
   for (let m = from; m <= until; m++) turn.push(0)
   const put = (m: number, v: number): void => { turn[m - from] = v }
   for (let m = from; m < spans[0]![0]; m++) put(m, clearOf(m, 0, true))
@@ -298,15 +374,18 @@ const seats = (): NonNullable<typeof seatOf> => {
         }
         if (!best || least > best.least + 1e-9) best = { least, row, add }
       }
-      best!.row.forEach((v, j) => put(was + 1 + j, v))
-      carried = best!.add - end
+      const even = KIT_SWITCH.doorEven ? evened(was, a, start, end) : undefined
+      if (even) flights.push([was, a])
+      const flight = even ?? best!
+      flight.row.forEach((v, j) => put(was + 1 + j, v))
+      carried = flight.add - end
     }
     for (let m = a; m <= b; m++) put(m, seat(m) + carried)
   })
   const last = spans[spans.length - 1]![1]
   // Whole quarters the door has gone on by stay (a quarter on is the same door); the rest is let go.
   for (let m = last + 1; m <= until; m++) put(m, carried + (turn[last - from]! - carried) * (1 - smooth((m - last) / SLING.near)))
-  seatOf = { key, from, turn }
+  seatOf = { key, from, turn, flights }
   return seatOf
 }
 const doorSeat = (n: number): number => {
@@ -315,7 +394,15 @@ const doorSeat = (n: number): number => {
   if (x <= 0) return 0
   if (x >= s.turn.length - 1) return s.turn[s.turn.length - 1]!
   const i = Math.floor(x)
-  return s.turn[i]! + (s.turn[i + 1]! - s.turn[i]!) * (x - i)
+  const v = s.turn[i]! + (s.turn[i + 1]! - s.turn[i]!) * (x - i)
+  if (x === i || !s.flights.some(([was, a]) => n > was && n < a)) return v
+  // On a part of a frame in an evened flight (the shutter's own frames): a wing the even step between two whole frames would lay in his glass
+  // stands off it on its nearer side, so a wing coming onto him is at his rim and never in him.
+  const [ang, off] = offHim(n)
+  if (off <= 0) return v
+  const in1 = OLD_DOOR.rest + trackAt('door', n) + pushedOpen(n) + v - ang
+  const near = in1 - Math.round(in1 / QUARTER) * QUARTER
+  return Math.abs(near) < off ? v + (near >= 0 ? off - near : -off - near) : v
 }
 /** Radians the door has turned under the bat by a frame (0 with the switch off, on a take with no sling, and before the door starts). */
 const doorBat = (n: number): number => {
@@ -386,6 +473,27 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
 // T30 d (he is never lost in it): the sweep is thin, three ribs of glass over 36 degrees behind each wing and each rib lower than the one before it, so
 // that there is no drum, no rim and no flat top: post and arrow are read through it, and the sweep of the wing ahead of him ends short of him.
 export const TAKES = { bright: 1.6, dense: 4 }
+// THE DOOR AS GLASS WHILE HE IS CARRIED (T130 l; switch doorGlass). From his blow on the door (`from`) through its throw (`to`) the wings away
+// from him trail no afterimages, so no fan turns beside him: each is the wing itself, sharp, in glass `dense` times its own density and `tint`
+// times its own colour: a cross of clear panes about the post. Through the parts of a frame the shutter asks for, every wing but the one at
+// his back stands where it stood on the whole frame (the turn since then rides to the part), so the shutter lays no fan of them either. The
+// wing at his back stands as it stood and turns with him. The turning is told by him.
+export const GLASSY = { from: 'doorStrike', to: 'doorThrow', tint: 0.75, dense: 0.25 }
+/** True on the frames the door is drawn as clear glass: the whole frames from his blow on it through its throw, with the switch on. */
+export const doorGlassy = (n: number): boolean => KIT_SWITCH.doorGlass && has(GLASSY.from) && has(GLASSY.to) && n >= at(GLASSY.from) && n < at(GLASSY.to) + 1
+// THE WING BETWEEN HIM AND THE LENS IS THIN GLASS (T131 h; switch wingThin). From the name `from` on, while he is within `reach` balls of the
+// door's post and the door is whole, a wing of his bay (one that passes within `bay` balls of his middle at a place `along` it: the kit knows
+// no lens, and from any lens it is a wing of his bay that lies over his glass) is the wing itself in glass `dense` times its own density, in
+// its own colour: the wing is still seen by its edge and its shine, his arrow and his fire read through it. (He rides 0.75 balls from the
+// post, so every wing that reaches his side of the door is one of these: measured in pin_s05's lens at 3:40 PM, a wing beyond his bay lay over him.) The solid wing of wingSolid is not
+// drawn on a wing that is thinned. The other wings are as they were; while the door stands still they are the old door's own wings, each alone.
+export const THIN = { from: 'hqStrike', reach: 1.3, dense: 0.04, tint: 0.25, bay: 0.9, along: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] }
+// On a catch's own frame nothing is thinned: the wing that strikes him is the blow's striker and stands as it was (T131 ai 1).
+export const wingThin = (n: number): boolean => {
+  if (!KIT_SWITCH.wingThin || !has(THIN.from) || n < at(THIN.from) || doorTorn(n) >= 0 || Math.hypot(...fromDoor(n)) >= THIN.reach) return false
+  const f = Math.floor(n + 1e-6)
+  return !doorMarks().some((m) => m.on && m.n === f && m.n !== at(THIN.from))
+}
 export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6, far: [1, 0.8, 0.6, 0.42, 0.34, 0.27], sweep: 4, fade: [1, 0.75, 0.5], pace: [5.2, 7.4], bay: 0.7 }
 // (pin_s01, 6:55 AM: the far wings' fans stood as bright on the last turns as before.) The glass's colour barely dims it: its brightness is what it
 // mirrors. So a wing away from him and every rib are drawn THINNER GLASS too (the glass's own density, its second coordinate, at the same share as
@@ -404,11 +512,26 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  doorBats: on a take that names the sling the revolving door turns before he comes, takes him on a wing at his blow and carries him round to
  *  the sling, the wing on his glass on every frame, and spins on; no wing is torn out (off: the door as before);
  *  wingSolid: the revolving door's wing at his back, while it bears on him, drawn as solid glass (off: it is drawn as the other wings of his bay);
- *  houseEject: the firehouse's eject plate, out of the bay's back wall on his strike on the house and shooting out on its kick (off: no plate is drawn);
+ *  houseEject: the firehouse's eject plate, out of the dark of the bay onto his back on the house's kick and shooting out as he goes (off: no
+ *    plate is drawn);
  *  flipperSaves: the flipper the take wakes swings and drops by the take's track from its waking on (off: it lies dead through the save);
  *  leafKicks: under the hammer the firehouse's leaf comes down onto him on the kick's frame and its foot swings out after him (off: it is held up);
  *  steelGlint: on the steel ball's own body a small hard white glint on its upper side and a thin rim below in its board's lamp colour (off: neither);
+ *  steelRoom: the steel ball's own body shows its room: a broad pale band of its board's lamps across its upper half and a dark belly under a
+ *    soft horizon (off: its body as before);
  *  wedgeKick: a Corporate slingshot's slab shooting out at him on the take's blow on it and coming back (off: the slab stands still);
+ *  doorEven: under doorBats, while he is flung off the revolving door and not yet caught, the door's turn is reckoned over the whole flight so
+ *    that its steps are as even as no wing in his glass allows (off: each frame is cleared alone, and the door may leap or stand for a frame);
+ *  doorGlass: while he is carried round in the revolving door (his blow on it to its throw) the wings away from him are clear pale glass, a
+ *    cross, with none of the sweep's afterimages (off: they trail their fans, as before);
+ *  slamLeaf: under the hammer, the firehouse's leaf comes down onto his crown on the frame he strikes the plate in the bay and is lifted from
+ *    there for the first thump (off: the hammer as before, the leaf thrown up by the strike);
+ *  leafRiseEven: under the hammer on a take with sill bounces, the firehouse leaf lifts off the sill by equal steps a frame while he flies
+ *    back to the next thump (off: eased, which puts most of the lift on one frame).
+ *  wingThin: from his blow on the headquarters on, while he is in the revolving door, a wing that stands between him and the lens is drawn in
+ *    thin glass, so that his arrow and his fire read through it, but not on a catch's own frame, where the wing that strikes him is as before
+ *    (off: every wing as before);
+ *  bulgeOneWall: while the drain pipe's wall swells, the old pipe's own tube is not drawn under it, so that one wall is seen (off: both);
  *  pipeBulge: the drain pipe's wall swelling the way he was going where he strikes it in its bend, out in one frame and back with one small
  *  swing (off: the pipe stands still);
  *  houseHammer: the firehouse's leaf as a hammer on a take that names a third thump: down from the slam, a blow on each thump, lifted and
@@ -416,7 +539,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  floorsOnCrown: each glass floor of his column in HQ's front breaks as his crown comes through its foot, thrown outward and down (off: one name
  *  ahead of him and along the front, as before);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -483,12 +606,12 @@ const wingOf = (glass: THREE.BufferGeometry, k: number): THREE.BufferGeometry =>
   g.boundingBox = glass.boundingBox
   return g
 }
-interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[]; solid?: THREE.BufferGeometry }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[] }
+interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[]; solid?: THREE.BufferGeometry; clear?: THREE.BufferGeometry; thin?: THREE.BufferGeometry; own?: THREE.BufferGeometry }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[] }
 const WING_MID = [(OLD_DOOR.post + 4 + OLD_DOOR.reach) / 2, OLD_DOOR.foot + OLD_DOOR.tall / 2]
 const rip = { q: new THREE.Quaternion(), z: new THREE.Vector3(0, 0, 1), axis: new THREE.Vector3(), mid: new THREE.Vector3() }
 const whirling = new WeakMap<THREE.Object3D, Whirling>()
 const whirl: PartMaker = {
-  key: (s) => (s.kind === 'anchor' ? `whirl-5|${s.id}` : ''),
+  key: (s) => (s.kind === 'anchor' ? `whirl-${KIT_SWITCH.doorGlass ? 6 : 5}${KIT_SWITCH.wingThin ? 't' : ''}|${s.id}` : ''),
   make(s, ctx) {
     const o = buildRevolving(zoneOf(s), ctx)
     const rotor = o.children[0]!
@@ -538,7 +661,27 @@ const whirl: PartMaker = {
           if (d) for (let i = 0; i < d.count; i++) d.setY(i, d.getY(i) * TAKES.dense)
           made.push(solid)
         }
-        ribs.push({ wing: k, j, mesh: rib, tones, solid })
+        // The wing as a clear pane (switch doorGlass): made only with the switch on, drawn only while he is carried.
+        let clear: THREE.BufferGeometry | undefined
+        if (j === 0 && KIT_SWITCH.doorGlass) {
+          clear = wing.clone()
+          const c = clear.getAttribute('color') as THREE.BufferAttribute | undefined
+          if (c) for (let i = 0; i < c.array.length; i++) (c.array as Float32Array)[i] = c.array[i]! * GLASSY.tint
+          const d = clear.getAttribute('uv') as THREE.BufferAttribute | undefined
+          if (d) for (let i = 0; i < d.count; i++) d.setY(i, d.getY(i) * GLASSY.dense)
+          made.push(clear)
+        }
+        // The wing in thin glass (switch wingThin): made only with the switch on, drawn only on a wing that stands between him and the lens.
+        let thin: THREE.BufferGeometry | undefined
+        if (j === 0 && KIT_SWITCH.wingThin) {
+          thin = wing.clone()
+          const c = thin.getAttribute('color') as THREE.BufferAttribute | undefined
+          if (c) for (let i = 0; i < c.array.length; i++) (c.array as Float32Array)[i] = c.array[i]! * THIN.tint
+          const d = thin.getAttribute('uv') as THREE.BufferAttribute | undefined
+          if (d) for (let i = 0; i < d.count; i++) d.setY(i, d.getY(i) * THIN.dense)
+          made.push(thin)
+        }
+        ribs.push({ wing: k, j, mesh: rib, tones, solid, clear, thin, own: wing })
       }
     }
     // Each wing once more, alone (hidden until a wing is torn away: then the old glass of four is not drawn and each wing is drawn by itself).
@@ -594,11 +737,13 @@ const whirl: PartMaker = {
     // How far the door's pace has come from the whirl as he struck it to the whirl of the last turns, 0 to 1 (the pace rides behind the wings' eight).
     const fast = smooth(((wings[8] ?? 0) - WHIRL.pace[0]!) / (WHIRL.pace[1]! - WHIRL.pace[0]!))
     const count = Math.max(1, Math.min(WHIRL.ribs, Math.ceil(share * WHIRL.ribs)))
+    // While he is carried (the number after the pace): the wings away from him are clear panes and no afterimage is drawn.
+    const glassy = (wings[9] ?? 0) > 0.5 && torn < 0
     // The wings of his bay: a wing that passes within `bay` balls of his middle (the part's own frame: x as the page's, y against the page's).
     const nearWing = [0, 1, 2, 3].map((k) => { const a = w.rotor.rotation.z + k * QUARTER; return CLEAR.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < WHIRL.bay) })
     // The wing at his back, the one that bears on him: of the wings of his bay the first behind him the way the door turns.
     let takes = -1
-    if (KIT_SWITCH.wingSolid && torn < 0) {
+    if ((KIT_SWITCH.wingSolid || glassy) && torn < 0) {
       const he = Math.atan2(-by, bx)
       let least = Infinity
       for (let k = 0; k < 4; k++) {
@@ -607,6 +752,10 @@ const whirl: PartMaker = {
         if (behind < least) { least = behind; takes = k }
       }
     }
+    // The wings of his bay drawn thin (the number after the turn since the whole frame; switch wingThin).
+    const thinned = (wings[11] ?? 0) > 0.5 && torn < 0
+    const covers = [0, 1, 2, 3].map((k) => { const a = w.rotor.rotation.z + k * QUARTER; return thinned && THIN.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < THIN.bay) })
+    const still = !(smear > WHIRL.least)
     for (const rib of w.ribs) {
       if (rib.j === 0) {
         const near = nearWing[rib.wing]!
@@ -614,8 +763,15 @@ const whirl: PartMaker = {
         const tones = rib.tones ?? []
         rib.mesh.geometry = (near ? tones[0] : tones[Math.round(Math.min(1, share) * (WHIRL.sweep - 1)) + Math.round(fast * (tones.length - WHIRL.sweep))]) ?? rib.mesh.geometry
         rib.mesh.scale.set(rib.wing % 2 === 0 ? 1 : across, rib.wing % 2 === 0 ? across : 1, 1)
-        if (rib.wing === takes && rib.solid) rib.mesh.geometry = rib.solid
+        if (rib.wing === takes && rib.solid && KIT_SWITCH.wingSolid) rib.mesh.geometry = rib.solid
+        if (glassy && rib.wing !== takes && rib.clear) { rib.mesh.geometry = rib.clear; rib.mesh.scale.set(1, 1, 1) }
+        rib.mesh.rotation.z = glassy && rib.wing !== takes ? wings[10] ?? 0 : 0
         rib.mesh.visible = smear > WHIRL.least && torn < 0 && (wings[rib.wing] ?? -1) < 0
+        if (thinned) {
+          // The door standing still: each wing is the old door's own, alone; turning: as above. A wing of his bay is the thin one either way.
+          if (still) { rib.mesh.geometry = rib.own ?? rib.mesh.geometry; rib.mesh.scale.set(1, 1, 1); rib.mesh.rotation.z = 0; rib.mesh.visible = (wings[rib.wing] ?? -1) < 0 }
+          if (covers[rib.wing] && rib.thin) rib.mesh.geometry = rib.thin
+        }
         continue
       }
       // Each rib lies where the wing was a little earlier: behind it, against the turn; the faster the door, the thinner its glass.
@@ -626,10 +782,12 @@ const whirl: PartMaker = {
       // A rib is the wing's afterimage, not a wing: it is thinner than the wing across its glass, so the sharp wings read as the door's leaves (T65 a).
       if (rib.wing % 2 === 0) rib.mesh.scale.y = WHIRL.thin
       else rib.mesh.scale.x = WHIRL.thin
-      let seen = rib.j < count
+      let seen = rib.j < count && !glassy
       // A wing of his bay is ONE BAR (pin_s01: a bunch of ribs stood where one bar was looked for, and ribs crossed the edge of his glass): its
       // afterimages are not drawn, the bold wing alone stands beside him. The wings away from him keep their sweep: they carry the turning.
       if (seen && torn < 0 && nearWing[rib.wing]) seen = false
+      // A thinned wing trails no afterimage either: its fan would lie over him as the wing did.
+      if (seen && covers[rib.wing]) seen = false
       if (seen && torn < 0 && KIT_SWITCH.sweepClear) {
         // The part's own frame: x as the page's, y against the page's.
         const a = w.rotor.rotation.z + rib.wing * QUARTER + back
@@ -644,7 +802,7 @@ const whirl: PartMaker = {
     }
     // The wings torn away: the old glass of four gives way to each wing alone, a held one on the post as it stood, a torn one in flight.
     const any = wings.slice(0, 4).some((t) => t >= 0)
-    w.glass.visible = !any && !(smear > WHIRL.least && torn < 0)
+    w.glass.visible = !any && !(smear > WHIRL.least && torn < 0) && !thinned
     w.loose.forEach((holder, k) => {
       holder.visible = any
       if (!any) return
@@ -1780,7 +1938,7 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       const next = k + 1 < thumps.length ? thumps[k + 1]! : kick
       if (f <= t || f >= next || b <= t || b >= next) continue
       const on = houseDoor(t).raise
-      const down = f <= b ? on * (1 - smooth((f - t) / (b - t))) : HAMMER.top * smooth((f - b) / Math.max(1, next - 1 - b))
+      const down = f <= b ? on * (1 - smooth((f - t) / (b - t))) : HAMMER.top * (KIT_SWITCH.leafRiseEven ? Math.min(1, (f - b) / Math.max(1, next - 1 - b)) : smooth((f - b) / Math.max(1, next - 1 - b)))
       // His glass in the slot's plane: how high it stands there (nothing where he is clear of the leaf's thickness).
       const off = Math.max(0, Math.abs((ballAt(f).y - (HOUSE_AT.box[1] + HOUSE_AT.box[3])) * BALL + LEAF.slot) - LEAF.back - LEAF.thick)
       const his = off < BALL / 2 ? (BALL / 2 + Math.sqrt((BALL / 2) ** 2 - off * off) + HAMMER.air) / OLD_LEAF.travel : 0
@@ -1789,6 +1947,28 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       lean = 0
       long = 0
       tilt = 0
+    }
+  }
+  // THE SLAM HAS ITS STRIKER (T131 ai 7; switch slamLeaf, under the hammer): on the frame he strikes the plate in the bay (the name `lands`)
+  // the leaf comes down onto his crown in that one picture, from where it hangs, and rattles; from the frame after it is lifted, slow off him,
+  // to `top` on the frame before the first thump, its foot swinging `back` of its lean toward its slot, never lower than his glass stands
+  // under it. So the first thump is one picture's fall, as the others are.
+  if (KIT_SWITCH.slamLeaf && hammering()) {
+    const f = Math.floor(n + 1e-6)
+    const slam = at(HOUSE.lands)
+    const first = at(HAMMER.thumps[0]!)
+    if (f >= slam && f < first) {
+      const on = leafOnHim(slam)
+      if (on.raise > 0) {
+        const u = first - 1 > slam ? smooth((f - slam) / (first - 1 - slam)) : 0
+        lean = on.lean * (1 - HAMMER.back * u)
+        raise = on.raise + (HAMMER.top - on.raise) * u
+        if (KIT_SWITCH.leafClears && leafOnHim(f).raise > 0) raise = Math.max(raise, leafClear(f, lean))
+        skew = 0
+        long = 0
+        tilt = 0
+        rattle = f < slam + 1 ? 1 : Math.max(0, 1 - (f - slam) / 3)
+      }
     }
   }
   // THE LEAF ALONE KICKS HIM OUT (T130 e, the trial's second way; switch leafKicks, under the hammer): no new part. From its full height on the
@@ -1814,21 +1994,19 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
   }
   return { raise, rattle, skew, lean, long, tilt }
 }
-// THE FIREHOUSE'S EJECT PLATE (T128 t 1; switch houseEject). A plain steel plate on a ram out of the bay's back wall, as a kick-out has, low in
-// the mouth so that the leaf passes over it. It is no part of the house at rest: it is drawn only from `lead` frames before his strike on the
-// house (`in`) to the frame it is back in the wall after the kick (`out`). It comes out of the wall to stand where his far rim will be on the
-// strike's frame: he hits it. It gives `give` pixels on the frames after (`gives`, shares) and springs back. On the kick's own frame and while
-// he stands there it lies on his glass; on the first frame he moves it shoots `throw` pixels further, and goes back into the wall over `back`
-// frames. On no frame does its face stand in his glass: where he is before the mouth it stands no further out than his far rim.
+// THE FIREHOUSE'S EJECT PLATE (T128 t 1, made again to T130 az 1; switch houseEject). A steel plate on a ram out of the bay's back wall, as a
+// kick-out has: a dark face in a bright steel frame, a slab with an edge, low in the mouth so that the leaf passes over it. It is no part of
+// the house at rest and lies back in the dark: it is not drawn before `lead` frames before the kick (`out`). On the kick's own frame it stands
+// out at his back with its face on his glass, and so through his stand; on the first frame he moves it shoots `throw` pixels further and holds
+// there `hold` frames, then goes back over `back` frames and is not drawn again. On no frame does its face stand in his glass.
 // Where the leaf's foot is down over the plate's top, the plate is back behind the leaf's slot (`room` pixels behind it).
-export const EJECT = { in: 'houseSlam', out: 'houseKick', lead: 3, give: 14, gives: [1, 0.7, -0.25, 0.1], throw: 40, hold: 2, back: 7, deep: 0.55, half: 50, low: 6, high: 80, thick: 5, ram: 7, room: 4, name: 'eject' }
+export const EJECT = { out: 'houseKick', lead: 1, throw: 40, hold: 2, back: 2, deep: 0.55, half: 51, low: 3, high: 99, thick: 14, frame: 7, ram: 7, room: 4, name: 'eject' }
 /** Pixels the eject plate's face stands inside the firehouse's wall line on a frame (less than 0: out of the mouth); nothing while it is not drawn. */
 export const houseEject = (n: number): number | undefined => {
-  if (!KIT_SWITCH.houseEject || !has(EJECT.in) || !has(EJECT.out) || at(EJECT.out) <= at(EJECT.in)) return undefined
+  if (!KIT_SWITCH.houseEject || !has(EJECT.out)) return undefined
   const f = Math.floor(n + 1e-6)
-  const slam = at(EJECT.in)
   const kick = at(EJECT.out)
-  if (f < slam - EJECT.lead) return undefined
+  if (f < kick - EJECT.lead) return undefined
   const front = HOUSE_AT.box[1] + HOUSE_AT.box[3]
   const wall = (HOUSE_AT.bay?.[2] ?? EJECT.deep) * BALL - EJECT.thick
   const mid = (LEAF.x0 + LEAF.x1) / 2
@@ -1838,13 +2016,12 @@ export const houseEject = (n: number): number | undefined => {
   const clear = (v: number): number => (before(f) ? Math.max(v, rim(f)) : v)
   // Where the leaf's foot is down over the plate's top the plate is back behind the leaf's slot: the leaf never comes down through it.
   const under = (v: number): number => (houseDoor(f).raise * OLD_LEAF.travel < EJECT.high + EJECT.room ? Math.max(v, Math.min(wall, LEAF.slot + EJECT.room)) : v)
-  const stand = Math.min(wall, rim(slam))
-  if (f < slam) return under(clear(wall + (stand - wall) * smooth((f - slam + EJECT.lead + 1) / (EJECT.lead + 1))))
-  if (f < kick) return under(clear(Math.min(wall, stand + EJECT.give * (EJECT.gives[f - slam - 1] ?? 0))))
+  const struck = Math.min(wall, rim(kick))
+  // Coming: from the wall to his rim over the frames before the kick.
+  if (f < kick) return under(clear(wall + (struck - wall) * ((f - kick + EJECT.lead + 1) / (EJECT.lead + 1))))
   // The first frame he moves after the kick.
   let goes = kick + 1
   while (goes < kick + 12 && Math.hypot(ballAt(goes).x - ballAt(kick).x, ballAt(goes).y - ballAt(kick).y) < 1e-4) goes++
-  const struck = Math.min(wall, rim(kick))
   if (f < goes) return under(struck)
   const shot = struck - EJECT.throw
   if (f < goes + EJECT.hold) return under(clear(shot))
@@ -1873,8 +2050,14 @@ const house: PartMaker = {
     plate.name = `${HOUSE.part}.${EJECT.name}`
     const steel = metalOf(zoneOf(s))
     const P = new Geo()
-    P.f(FIN.steel).box(-EJECT.half, EJECT.half, 0, EJECT.thick, EJECT.low, EJECT.high, shade(TONE.steel, 0.82), { bevel: 1.2 })
-    P.f(FIN.dark).box(-EJECT.half + 5, EJECT.half - 5, -0.6, 0, EJECT.low + 5, EJECT.high - 5, shade(TONE.steel, 0.5))
+    // The slab, its face a dark panel, and round the face a raised frame of bright steel: four bars, so the plate reads by its edge.
+    const E = EJECT
+    // (The hardware's dark finish is part metal and mirrors the lit board: the face is of the matt finish, so that it stays dark in the mouth.)
+    P.f(FIN.dark).box(-E.half, E.half, 0, E.thick, E.low, E.high, shade(TONE.steel, 0.3), { bevel: 1.2 })
+    P.f(FIN.rubber).box(-E.half + E.frame, E.half - E.frame, -0.4, 0, E.low + E.frame, E.high - E.frame, TONE.pocket)
+    for (const [x0, x1, z0, z1] of [[-E.half, E.half, E.low, E.low + E.frame], [-E.half, E.half, E.high - E.frame, E.high], [-E.half, -E.half + E.frame, E.low + E.frame, E.high - E.frame], [E.half - E.frame, E.half, E.low + E.frame, E.high - E.frame]] as [number, number, number, number][]) {
+      P.f(FIN.chrome).box(x0, x1, -2, 0, z0, z1, TONE.chrome, { bevel: 0.8 })
+    }
     plate.add(meshOf(P, steel, `${HOUSE.part}.${EJECT.name}.plate`, { cast: true }))
     const R = new Geo()
     R.f(FIN.zinc).box(-EJECT.ram, EJECT.ram, 0, 1, (EJECT.low + EJECT.high) / 2 - EJECT.ram, (EJECT.low + EJECT.high) / 2 + EJECT.ram, shade(TONE.steel, 0.45))
@@ -1985,6 +2168,10 @@ export interface PartsAt {
   scatter: number
   // Turns a second the door turns at, before the win's front view of it (absent or 0: none; the win's door is drawn as it was).
   pace?: number
+  // While he is carried round in the door and it is drawn as clear glass: radians it has turned since the whole frame (absent: the sweep, as before).
+  carried?: number
+  // A wing of the revolving door that stands between him and the lens is drawn in thin glass on this frame (absent: every wing as before).
+  thin?: boolean
   // The firehouse's door: how far it is raised (0 shut, 1 its whole travel), the pixels its middle buckles into the bay, the radians it lies skewed, the
   // pixels its foot leans forward (the last two absent: none).
   // Out of its slot: the pixels of it that stand and the radians it leans back from upright (absent or 0: it is in its slot).
@@ -2382,11 +2569,24 @@ const GLINT_GLSL = /* glsl */ `
 	outgoingLight += vec3( sbGlint.x * sgSpot ) + sbRim * sgRim;
 }
 `
+// THE STEEL SHOWS ITS ROOM (T130 ak 1; switch steelRoom, beside steelOwnBody). Polished steel is a picture of what stands about it: across its
+// upper half as the lens sees it a broad pale BAND of its board's lamps (`band`: where it begins and is full, and where it starts to fall and is
+// gone, as the height of the body's face from its under side -1 to its top 1; `power` its strength; `pale` the share of white in the lamp's
+// colour), and under a soft horizon a dark BELLY (`belly`: the share of the body's own light left at its under side). No line is drawn round it.
+// The band never falls under `floor` of itself, so the belly holds a little of the room too and no level line parts the ball in two halves.
+export const STEEL_ROOM = { band: [-0.85, 0.45, 0.5, 1.3] as [number, number, number, number], power: 0.42, pale: 0.55, belly: 0.85, floor: 0.3, least: 0.6 }
+const ROOM_GLSL = /* glsl */ `
+{
+	float srY = normalize( geometryNormal ).y;
+	float srBand = max( ${STEEL_ROOM.floor.toFixed(3)}, smoothstep( sbRoomLook.x, sbRoomLook.y, srY ) * ( 1.0 - smoothstep( sbRoomLook.z, sbRoomLook.w, srY ) ) );
+	outgoingLight = outgoingLight * mix( sbRoom.a, 1.0, smoothstep( -1.0, sbRoomLook.x, srY ) ) + sbRoom.rgb * srBand;
+}
+`
 const BOARD_LAMP: Record<string, [number, number, number]> = { corporate: CORPORATE_KEY, office: OFFICE_KEY, street: STREET_KEY }
 const BOARDS = ['corporate', 'office', 'street']
-const steelOwn: { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3 }[] = []
+const steelOwn: { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3; room: THREE.Vector4 }[] = []
 // Each ball has a body of its own (the same look, one program), since each takes its own share of red.
-const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3 } => {
+const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3; room: THREE.Vector4 } => {
   if (steelOwn[i]) return steelOwn[i]!
   const B = STEEL_BODY
   const m = studio(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }))
@@ -2394,6 +2594,8 @@ const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vecto
   const rim = new THREE.Vector3(0, 0, 0)
   const spot = new THREE.Vector3(STEEL_GLINT.white, STEEL_GLINT.cos, STEEL_GLINT.edge)
   const glint = KIT_SWITCH.steelGlint
+  const shows = KIT_SWITCH.steelRoom
+  const about = new THREE.Vector4(0, 0, 0, STEEL_ROOM.belly)
   const room = m.onBeforeCompile
   m.onBeforeCompile = (shader, renderer) => {
     room.call(m, shader, renderer)
@@ -2415,10 +2617,16 @@ const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vecto
       shader.uniforms.sbRim = { value: rim }
       shader.fragmentShader = 'uniform vec3 sbGlint;\nuniform vec3 sbGlintAt;\nuniform vec4 sbRimLook;\nuniform vec3 sbRim;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', GLINT_GLSL + '#include <opaque_fragment>')
     }
+    if (shows) {
+      // The room is laid under the glint: the band and the belly first, the spark and the rim over them.
+      shader.uniforms.sbRoomLook = { value: new THREE.Vector4(...STEEL_ROOM.band) }
+      shader.uniforms.sbRoom = { value: about }
+      shader.fragmentShader = 'uniform vec4 sbRoomLook;\nuniform vec4 sbRoom;\n' + shader.fragmentShader.replace(glint ? GLINT_GLSL : '#include <opaque_fragment>', ROOM_GLSL + (glint ? GLINT_GLSL : '#include <opaque_fragment>'))
+    }
   }
-  m.customProgramCacheKey = () => (glint ? 'wja-studio-pinball-steel-body-2-glint' : 'wja-studio-pinball-steel-body-2')
+  m.customProgramCacheKey = () => `wja-studio-pinball-steel-body-2${glint ? '-glint' : ''}${shows ? '-room' : ''}`
   m.name = 'pinball.steel.body'
-  steelOwn[i] = { m, red, rim, glint: spot }
+  steelOwn[i] = { m, red, rim, glint: spot, room: about }
   return steelOwn[i]!
 }
 const FIRST_AXIS = new THREE.Vector3(1, 0, 0)
@@ -2476,7 +2684,7 @@ const steelPosed = (o: THREE.Object3D, s: Shape, ctx: Parameters<NonNullable<Par
     if (b && ball.visible) ball.position.set(...local(here, b.x + b.w / 2, b.y + b.h / 2, b.z0 + b.h / 2))
     if (b && ball.visible && KIT_SWITCH.steelOwnBody) ball.quaternion.setFromUnitVectors(FIRST_AXIS, steelLitSide(b.x + b.w / 2, b.y + b.h / 2))
     if (b && ball.visible && KIT_SWITCH.steelOwnBody) steelBody(i).red.w = steelRedShare(b.x + b.w / 2, b.y + b.h / 2)
-    if (b && ball.visible && KIT_SWITCH.steelOwnBody && KIT_SWITCH.steelGlint) {
+    if (b && ball.visible && KIT_SWITCH.steelOwnBody && (KIT_SWITCH.steelGlint || KIT_SWITCH.steelRoom)) {
       // The board's lamps as they stand on this frame and their flash: the last four numbers the stand carries (corporate, office, street, flash).
       const v = s.v ?? []
       const level = v.length >= 4 ? v[v.length - 4 + Math.max(0, BOARDS.indexOf(here.id))] ?? 1 : 1
@@ -2485,6 +2693,9 @@ const steelPosed = (o: THREE.Object3D, s: Shape, ctx: Parameters<NonNullable<Par
       const lamp = BOARD_LAMP[here.id] ?? STREET_KEY
       const k = STEEL_GLINT.rim * Math.max(STEEL_GLINT.least, Math.min(1, level))
       steelBody(i).rim.set(lamp[0] * k, lamp[1] * k, lamp[2] * k)
+      const R = STEEL_ROOM
+      const r = R.power * Math.max(R.least, Math.min(1, level))
+      steelBody(i).room.set(r * (lamp[0] + (1 - lamp[0]) * R.pale), r * (lamp[1] + (1 - lamp[1]) * R.pale), r * (lamp[2] + (1 - lamp[2]) * R.pale), R.belly)
     }
   }
 }
@@ -2615,7 +2826,23 @@ const kicking: PartMaker = {
   drop: (o) => oldHardware.drop?.(o)
 }
 /** The makers of this kit's parts of the scene (the scene's page finds them by their place). */
-export const parts: Record<string, PartMaker> = { ...PARTS, [HOUSE.part]: house, [JOLT.part]: jolted, [SHUDDER.part]: shuddering, [RAMP.part]: kicking, [STEEL.part]: steely, [BULGE.part]: bulging, [KICK.part]: kickingSlab }
+// THE OLD HARDWARE'S OWN TUBE GIVES WAY TO THE SWELL (T128 t 2; under the switch pipeBulge). The old hardware lays a clear tube of its own over
+// the drain pipe, and it does not swell: on the frames the pipe's wall is out, the old hardware is stood in for by itself with that one tube
+// not drawn (`tube`, in the pipe's zone), whichever of this kit's parts stands in for it on the frame (the kicked ramp, the steel ball's own
+// body, or none). Each is an object of its own, so the old hardware and the other stand-ins are never touched; at rest nothing changes.
+export const TUBELESS = { tube: 'hardware.tube', plain: 'pinball-hardware-tubeless', ramp: 'pinball-ramp-tubeless', steel: 'pinball-steel-tubeless' }
+const tubeGone = (o: THREE.Object3D, s: Shape): void => {
+  if (s.kind !== 'anchor' || zoneOf(s).id !== BULGE.zone) return
+  const tube = o.children.find((c) => c.name === TUBELESS.tube)
+  if (tube) tube.visible = false
+}
+const tubeless = (base: PartMaker): PartMaker => ({
+  key: (s, ctx) => { const k = base.key(s, ctx); return k ? `tubeless|${k}` : k },
+  make(s, ctx) { const o = base.make(s, ctx); tubeGone(o, s); return o },
+  pose(o, s, ctx) { base.pose?.(o, s, ctx); tubeGone(o, s) },
+  drop: (o) => base.drop?.(o)
+})
+export const parts: Record<string, PartMaker> = { ...PARTS, [TUBELESS.plain]: tubeless(oldHardware), [TUBELESS.ramp]: tubeless(kicking), [TUBELESS.steel]: tubeless(steely), [HOUSE.part]: house, [JOLT.part]: jolted, [SHUDDER.part]: shuddering, [RAMP.part]: kicking, [STEEL.part]: steely, [BULGE.part]: bulging, [KICK.part]: kickingSlab }
 
 /** The state of every moving part on a frame. */
 export const partsAt = (n: number): PartsAt => {
@@ -2624,7 +2851,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), ...(doorGlassy(n) ? { carried: doorTurn(n) - doorTurn(Math.floor(n + 1e-6)) } : {}), ...(wingThin(n) ? { thin: true } : {}), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
 }
 
 // THE PAGE'S OWN SIGNS ON THE MODELS (T78 d). The page lays each model's sign as a shape of words on its roof (sign.<the model>), and the old model
@@ -2673,13 +2900,14 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   // part's anchor stood, and the old part's other shapes stay on the list under it.
   const stands: Record<string, { part: string; v: number[] }> = {}
   const wings = s.wings ?? [-1, -1, -1, -1, 0, 0, 0, 0]
-  if (s.smear > WHIRL.least || s.torn >= 0 || wings.slice(0, 4).some((t) => t >= 0)) stands[WHIRL.old] = { part: WHIRL.part, v: [s.door, s.smear, s.scatter, s.ball[0], s.ball[1], s.torn, SWITCH.breakHqDoors ? 1 : 0, s.lie ?? s.door, s.front === false ? 0 : 1, ...wings.slice(0, 8), s.pace ?? 0] }
+  if (s.smear > WHIRL.least || s.torn >= 0 || s.thin || wings.slice(0, 4).some((t) => t >= 0)) stands[WHIRL.old] = { part: WHIRL.part, v: [s.door, s.smear, s.scatter, s.ball[0], s.ball[1], s.torn, SWITCH.breakHqDoors ? 1 : 0, s.lie ?? s.door, s.front === false ? 0 : 1, ...wings.slice(0, 8), s.pace ?? 0, ...(s.carried !== undefined ? [1, s.carried] : s.thin ? [0, 0] : []), ...(s.thin ? [1] : [])] }
   if (s.hq > 0 || s.glass || s.column) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq, s.glass?.[0] ?? -1, s.column ?? 0, s.column && s.rooms ? 1 : 0, ...(s.column ? s.bars ?? s.rooms ?? [] : [])] }
   const slings = [s.since['street.sling.left'] ?? LONG_AGO, s.since['street.sling.right'] ?? LONG_AGO]
   if (KIT_SWITCH.slingJolt && Math.min(...slings) < JOLT.seconds) stands[JOLT.old] = { part: JOLT.part, v: slings }
-  const lamps = KIT_SWITCH.steelGlint ? [...light.levels, light.flash ?? 0] : []
-  if (s.ramp) stands[RAMP.old] = { part: RAMP.part, v: [s.ramp, ...lamps] }
-  else if (KIT_SWITCH.steelDark && s.steel.length > 0) stands[RAMP.old] = { part: STEEL.part, v: lamps }
+  const lamps = KIT_SWITCH.steelGlint || KIT_SWITCH.steelRoom ? [...light.levels, light.flash ?? 0] : []
+  if (s.ramp) stands[RAMP.old] = { part: s.pipe && KIT_SWITCH.bulgeOneWall ? TUBELESS.ramp : RAMP.part, v: [s.ramp, ...lamps] }
+  else if (KIT_SWITCH.steelDark && s.steel.length > 0) stands[RAMP.old] = { part: s.pipe && KIT_SWITCH.bulgeOneWall ? TUBELESS.steel : STEEL.part, v: lamps }
+  else if (s.pipe && KIT_SWITCH.bulgeOneWall) stands[RAMP.old] = { part: TUBELESS.plain, v: [] }
   if (s.plate) stands[SHUDDER.old] = { part: SHUDDER.part, v: s.plate }
   if (s.pipe) stands[BULGE.old] = { part: BULGE.part, v: s.pipe }
   if (s.wedge) stands[KICK.old] = { part: KICK.part, v: s.wedge }
