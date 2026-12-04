@@ -243,7 +243,7 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
       })
     }
   })
-  it('the two early peeled hull plates lose their own torn-end glow and trail cards from the death's first beat of 53.3 and never before it, and no other card is touched', () => {
+  it('the two early peeled hull plates lose their own torn-end glow and trail cards from the first beat of the death, 53.3, and never before it, and no other card is touched', () => {
     expect([[...LINES.plates], LINES.reach, LINES.nose, LINES.from, at(LINES.from) + 7004]).toEqual([[5, 6], 48, 6, DEATH.at, 12548])
     const since = (n: number): number => (n - at(DEATH.from)) / GRID.fps
     for (const n of [at('5.1'), at('35.1'), at('51.3'), at('52.4'), at('53.3') - 6, at(LINES.from) - 1]) expect(linesOf(since(n))).toBe(false)
