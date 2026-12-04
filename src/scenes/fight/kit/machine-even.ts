@@ -126,21 +126,21 @@ const WALK = { to: '32.2+', stand: { x: 660, y: 704 }, halts: [44.5, 73, 101.5, 
 // there: the pin. He lies under it, so the sole does not reach the floor: it rests `PIN.high` over it (the height asked of the kit's own held
 // foot; the sole's middle then reads 36 over the floor).
 // `over`: the old frames the legs take from where the walk left them to the borrowed move's own. `lamps`: the groups of the legs' lamps.
-const SLAM = { up: WALK.to, still: 8, waits: '32.3', lands: '32.4+', over: 6, lamps: [0, 1], lit: 1.3, eye: 2, drops: 3 } as const
+const SLAM = { up: WALK.to, still: 8, waits: '32.3', lands: '32.4+', over: 6, lamps: [0, 1], lit: 1.3, eye: 2.5, drops: 3 } as const
 // THE PIN, 32.4+ to 33.2+: the foot bears down on him twice (the hull sinks on its legs a little more each time, the legs' lamps and the eye
 // rising with it; the raised foot itself is held where he holds it). On `heaved` he throws it off: the frame after, the foot is thrown up
 // (fastest on that frame), the frame after that it is at its full height again, and the hull, thrown up by its right shoulder, tips nose up
-// and over to its left on three feet, the sink gone, the eye knocked dim; it rocks back level and stands, the foot up.
+// and over to its left on three feet, the sink gone, the eye knocked dim; it does not stand again: it totters there, the foot up.
 const PIN = { high: 33.2, bears: ['33.1', '33.1+'], by: 5, over: 6, lit: 0.4, eye: 0.6, heaved: '33.2+', dim: 1, held: 3, back: 6 } as const
 // 33.4, a blast from the side into the thigh plate of the leg it stands on (the left foreleg; the right is in the air): THE PLATE BURSTS OFF.
 // It is on the leg on the contact frame and off it on the next, thrown to `to` (page pixels) by the kit's own flight; the knees' lamps gutter;
 // the hull is DRIVEN one foothold back on three scraping feet, the fourth still raised, lurching over the struck leg as its knee gives.
 // `on`: the plate's middle before the blast, by the hull's measures at rest (ahead of the middle, to its left, over the floor). It is a place
-// of the planted leg, not of the hull: it goes with the stand and the skid, and neither the hull's heave nor its tips move it.
+// of the planted leg, not of the hull: it goes with the stand and the skid; the hull's tips move it by a few pixels only, and on the frame of the blast the hull is level.
 const PLATE = { at: '33.4', on: [108.1, 108, 162.2], to: { x: 680, y: 1010, z: 0 }, lamps: 1, low: 0.25, held: 4, back: 8, gives: 6, over: 8 } as const
 // 33.4+: the raised foot comes down a foothold back of where it was thrown off and STAMPS the floor: two frames of fall, down on the beat;
-// the hull sinks on the landing and comes up; it does not tip.
-const STAMP = { at: '33.4+', sinks: 8, held: 2, back: 8 } as const
+// the hull sinks on the landing and bounces on its legs, once every `every` frames, until it has died away after `dies`; it does not tip.
+const STAMP = { at: '33.4+', sinks: 10, every: 12, dies: 26 } as const
 
 // ---- BAR 34: THE CANNON ----
 // From `rises[0]` to `rises[1]` the bay opens and the cannon climbs out of it, upright (the eye rising with it). It stands upright; then it
@@ -149,9 +149,22 @@ const STAMP = { at: '33.4+', sinks: 8, held: 2, back: 8 } as const
 // takes the stop on the frame after: it sinks on its legs and its nose dips, once. On `tears` the cannon is still on its seat; from the frame
 // after, it is gone from the hull, the bay shut, and the hull, pulled by the one who tore it, pitches nose down and over to its right, its
 // hull lamps gutter and the eye dims.
+// Before the fall the hull WINDS: from `winds[0]` frames before the strike it rocks back, nose up by `rocks`, and crouches by `crouches`; from
+// `winds[1]` frames before it, it throws itself forward and up again, and is level `winds[2]` before it: on the frame the barrel begins to fall.
 // The fall is so many degrees over level at its stop that the barrel's underside rests at `rider.under` over the floor, `rider.ahead` of the
 // hull's middle (where the one it fell on has braced himself on the helm's crest).
-const CANNON = { rises: ['34.1', '34.2'], strikes: '34.2+', met: 3, falls: [0, 0.07, 0.24, 0.43, 0.62, 0.81, 1], tears: '34.3', rider: { ahead: 130, under: 284 }, eye: 3, jolt: 12, over: 6, lamps: 2, low: 0.2, held: 3, back: 8, dim: 0.8 } as const
+const CANNON = { rises: ['34.1', '34.2'], strikes: '34.2+', met: 3, falls: [0, 0.07, 0.24, 0.43, 0.62, 0.81, 1], tears: '34.3', rider: { ahead: 130, under: 284 }, eye: 3, jolt: 12, over: 6, lamps: 2, low: 0.2, held: 3, back: 8, dim: 0.8, winds: [18, 8, 3], rocks: -0.1, crouches: 8 } as const
+// BETWEEN THE BLOWS OF BARS 33 AND 34 THE HULL DOES NOT STAND: its top goes round off plumb on its planted feet. From so many frames `after`
+// a beat until another: `by` radians off plumb at the start and at the end, once round every `every` frames, starting toward `turn` (radians:
+// 0 nose down, a quarter turn top to its left); it comes on over `on` frames, ends `short` frames before that
+// beat and is gone `off` frames after its end (0: it goes on).
+// The first is its weight ground round on what its foot holds down, the nose kept `nose` low over it; the second, its totter on three feet
+// when the foot has been thrown off; the third, its stagger when the cannon has been torn out of it.
+const ROUNDS: readonly { from: string; after: number; to: string; by: readonly [number, number]; every: number; turn: number; on: number; off: number; short?: number; nose?: number }[] = [
+  { from: SLAM.lands, after: 1, to: PIN.heaved, by: [0.035, 0.035], every: 18, turn: 0, on: 5, off: 2, nose: 0.03 },
+  { from: PIN.heaved, after: 2, to: PLATE.at, by: [0.05, 0.02], every: 16, turn: 2.36, on: 4, off: 4, short: 6 },
+  { from: CANNON.tears, after: 2, to: ENTRY.until, by: [0.04, 0.018], every: 14, turn: -0.59, on: 4, off: 0 }
+]
 // The cannon by the figure's own number for it (read off the posed figure on the stand of this bar; the test holds it): from `upright` the
 // barrel swings down by the square of the share of `swing` done, a quarter turn in all, about a pivot that goes back and down as it swings;
 // the deck it stands on slopes down toward the nose by `deck`, so upright it stands that much short of plumb. `pivot`: ahead of the hull's
@@ -236,6 +249,8 @@ const keyed = (n: number, keys: readonly (readonly [number, number])[]): number 
   }
   return v
 }
+// A landing taken on the legs: down on the first frame, then up and down about level, dying away.
+const bounced = (k: number, every: number, dies: number): number => (k <= 0 ? 0 : k < 1 ? k : (1 - unit((k - 1) / dies)) ** 2 * Math.cos((2 * Math.PI * (k - 1)) / every))
 // The cannon's number for so many radians over level, and back; where its pivot is and how far its mouth, by the number.
 const UPRIGHT = Math.PI / 2 - BARREL.deck
 const numbered = (over: number): number => BARREL.upright + BARREL.swing * Math.sqrt(unit(1 - (over + BARREL.deck) / (Math.PI / 2)))
@@ -301,11 +316,21 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   const strikes = c.at(CANNON.strikes), stops = strikes - CANNON.met + CANNON.falls.length - 1, tears = c.at(CANNON.tears), carriage = n <= tears
   const fallen = keyed(n, CANNON.falls.map((share, i) => [strikes - CANNON.met + i, share] as const))
   const cannon = !carriage ? 0 : n <= c.at(CANNON.rises[1]) ? BARREL.upright * ease((n - c.at(CANNON.rises[0])) / (c.at(CANNON.rises[1]) - c.at(CANNON.rises[0]))) : numbered(UPRIGHT - (UPRIGHT - STOPS.over) * fallen)
+  const winds = keyed(n - strikes, [[-CANNON.winds[0], 0], [-CANNON.winds[1], 1], [-CANNON.winds[2], 0]])
+  fore += CANNON.rocks * winds
+  // between the blows its top goes round off plumb
+  for (const r of ROUNDS) {
+    const starts = c.at(r.from) + r.after, ends = c.at(r.to) - (r.short ?? 0), k = n - starts
+    if (k <= 0) continue
+    const on = ease(k / r.on) * (r.off ? 1 - unit((n - ends) / r.off) : 1), by = r.by[0] + (r.by[1] - r.by[0]) * unit(k / (ends - starts)), turn = r.turn + (2 * Math.PI * k) / r.every
+    fore += on * ((r.nose ?? 0) + by * Math.cos(turn))
+    left += on * by * Math.sin(turn)
+  }
   const looms = ease((n - c.at(CANNON.rises[0])) / (strikes - c.at(CANNON.rises[0]))) * (1 - unit((n - stops) / SLAM.drops))
   const sag = SINKS.by * ease((n - c.at(SINKS.gives)) / SINKS.over) * (1 - ease((n - c.at(SINKS.level[0])) / (c.at(SINKS.level[1]) - c.at(SINKS.level[0])))) + sunk + BAY.braced * braced
     + LEVELS.gives * knock(n - c.at(LEVELS.at) - LEVELS.after, LEVELS.over) + BAY.jolt * knock(n - c.at(BAY.opens[0]), BAY.over) + shudders
-    + PIN.by * bears + PLATE.gives * knock(n - blast, PLATE.over) + STAMP.sinks * dipped(n - stamps, STAMP.held, STAMP.back) + CANNON.jolt * knock(n - stops, CANNON.over)
-  const eye = EYE.hot + (EYE.low - EYE.hot) * dipped(n - c.at(EYE.stutters), 2, 3) + keyed(n - c.at(EYE.flares), EYE.gutters) - EYE.hot + (BAY.eye - EYE.hot) * calls + (SLAM.eye - EYE.hot) * waits
+    + PIN.by * bears + PLATE.gives * knock(n - blast, PLATE.over) + STAMP.sinks * bounced(n - stamps, STAMP.every, STAMP.dies) + CANNON.crouches * winds + CANNON.jolt * knock(n - stops, CANNON.over)
+  const eye = EYE.hot + (EYE.low - EYE.hot) * dipped(n - c.at(EYE.stutters), 2, 3) + keyed(n - c.at(EYE.flares), EYE.gutters) - EYE.hot + (BAY.eye - EYE.hot) * calls + (SLAM.eye - EYE.hot) * (n > lands ? 0 : waits)
     + PIN.eye * bears + (PIN.dim - EYE.hot) * dipped(n - heaved, PIN.held, PIN.back) + (CANNON.eye - EYE.hot) * looms + (CANNON.dim - EYE.hot) * dipped(n - tears, CANNON.held, CANNON.back)
   const lamps = [1, 1, 1, 1, 1]
   for (const g of SLAM.lamps) lamps[g] = 1 + (SLAM.lit - 1) * (n > c.at(SLAM.lands) ? 0 : waits) + PIN.lit * bears
