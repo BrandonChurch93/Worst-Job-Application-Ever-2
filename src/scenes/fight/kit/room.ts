@@ -1089,6 +1089,8 @@ export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
   { name: 'fling slide', on: true, from: '9.3+', to: '9.4+', frames: 20, a: { x: 1095, y: 628 }, b: { x: 1000, y: 612 }, every: 3, blow: { dust: { reach: 70, lasts: 1 }, rocks: false } },
   { name: 'beam run', on: true, from: '13.1', to: '13.1e', a: { x: 786, y: 423 }, b: { x: 715, y: 399 }, every: 2, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
   { name: 'his flight', on: true, from: '13.1e', to: '13.1+', a: { x: 690, y: 391 }, b: { x: 642, y: 375 }, every: 3, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
+  // The second rocket knocks him along the floor from the frame after 11.3, twelve frames, to (788,510): low dust with him, no rock.
+  { name: 'knocked along', on: true, from: '11.3', to: '11.3+', after: 1, frames: 12, a: { x: 914, y: 584.5 }, b: { x: 788, y: 510 }, every: 3, blow: { dust: { reach: 70, lasts: 1 }, rocks: false } },
   // The recoil of 29.1: the planted feet scrape back 40 from the frame after the contact, for ten frames; the dust runs with the middle of the four
   // prints (the machine's own measure) and nothing new rises on 29.1+. `after` and `frames` count frames from the ride's first cue.
   { name: 'recoil', on: true, from: '29.1', to: '29.1+', after: 1, frames: 10, a: { x: 701, y: 530 }, b: { x: 741, y: 530 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
