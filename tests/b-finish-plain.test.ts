@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// THE LEGS RULE IN THE FIGHT SCENE (a new test, by the lead's ruling B of 2:26 AM MT, December 4, and the fight director's order of 2:26).
+// THE LEGS RULE IN THE FIGHT SCENE (a new test).
 // It stands beside the old test of tests/b-finish.test.ts, which is not changed:
 //   describe 'the legs rule: the arrow has legs in the power-up and in the finish only'
 //   it 'is reached from nowhere but the finish: no other file of the site takes the standing figure in'

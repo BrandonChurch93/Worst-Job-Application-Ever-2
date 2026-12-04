@@ -34,8 +34,9 @@ export const CANNON: readonly [number, number, number] = [1, 0.42, 0.1]
 // THE SHORT WAY (the mouth is near him): on the shot the band is a bud `bud` px long at the mouth, `small` of its thickness, swelling to
 // `big`; its head leaves late and is on him on 13.1e, never slower than `least` px a frame. Nothing in the beam moves slower than he does.
 export const BAND = { core: 18, light: 2.4, k: 0.5, run: 0.5, kicks: ['13.1', '13.2+', '13.4', '14.1'], up: 2, down: 16, wide: 0.35, swell: 1.5, jolt: 3, out: 6, past: 24, bud: 20, small: 0.7, big: 1.5, least: 35 } as const
-// THE STAND-INS: the muzzle as the machine's owner measured it for 13.1 (STATED to me; the cell hands in the true one), level with the
-// beam; he at the mark until he is taken, then straight to the hold by the pillar, and on along the line when the pillar gives (PICKED
+// THE STAND-INS: the mouth of the cannon by frames after the shot, its recoil in it, straight between the rows (MEASURED by the machine's
+// owner on the built figure and STATED to me; the cell hands in the true one on every frame; the beam's start and its level are the
+// mouth's of that frame, no fixed level); he at the mark until he is taken, then straight to the hold by the pillar, and on along the line when the pillar gives (PICKED
 // from acting's keys of bar 13 and the plan's rows).
 // THE OTHER WAY OF THE SAME BEAM (`PIN.bars`, off): the cannon's blast as the film already shows it, three flat bars lying level, one over
 // the other, in the film's own colours, order and strengths (orange outside, pale, white core), each with the film's own soft edge; only
@@ -46,7 +47,16 @@ export const FLAT = { across: 39, bars: [[2.3, [1, 0.42, 0.1], 1.5], [1.25, [1, 
 // A TRIAL WITHIN THE TRIAL (off): the film's bars ADD their light to what lies behind, so over a pale floor the orange bar can only pale
 // it further. With `on` the orange bar alone is LAID OVER the floor instead (its own colour, the same soft edge); the two inner bars still add.
 export const LAID = { on: false }
-const STAND = { muzzle: { x: 800, y: 428, z: 116 }, mark: { x: 715, y: 399 }, hold: { x: 628, y: 384 }, on: 19 } as const
+const MOUTH: readonly (readonly [number, number, number, number])[] = [[0, 806, 430, 107], [1, 803, 429, 113], [4, 795, 426, 116], [6, 791, 425, 118], [12, 780, 421, 122], [16, 775, 419, 124], [21, 771, 418, 128], [26, 769, 417, 128]]
+function mouth(t: number): Place {
+  let a = MOUTH[0]!
+  for (const b of MOUTH) {
+    if (t < b[0]) { const k = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 1; return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, z: a[3] + (b[3] - a[3]) * k } }
+    a = b
+  }
+  return { x: a[1], y: a[2], z: a[3] }
+}
+const STAND = { mark: { x: 715, y: 399 }, hold: { x: 628, y: 384 }, on: 19 } as const
 
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
 const clamp = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
@@ -60,7 +70,7 @@ export function beamsOfPin(n: number, clock: Clock, who: Who = {}, on: boolean =
   const f = clock.at
   const fires = f('13.1'), takes = f('13.1e'), stops = f('13.1+'), gives = f('14.4')
   if (n < fires || n >= gives + BAND.out) return null
-  const muzzle: Place = who.muzzle ?? STAND.muzzle
+  const muzzle: Place = who.muzzle ?? mouth(n - fires)
 
   // WHERE HE IS (his middle, on the floor plan).
   let he: { x: number; y: number }

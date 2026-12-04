@@ -1,5 +1,5 @@
-// FIGHT SCENE, ROUND TWO, the beams layer (the finish helper's cell). One thing: HIS HAND BLASTS of 29.1 and 29.1+ (into the knee of the near foreleg), which nobody drew (the director's
-// word of 4:17 AM MT, December 4). The flight is the fight helper's (his hero cell's `shots`, from his keys), the landing's frame and picked place
+// FIGHT SCENE, ROUND TWO, the beams layer (the finish helper's cell). One thing: HIS HAND BLASTS of 29.1 and 29.1+ (into the knee of the near foreleg), which nobody drew.
+// The flight is the fight helper's (his hero cell's `shots`, from his keys), the landing's frame and picked place
 // are his (`blasts`), the true place of what is struck is the machine's (`struck`, the boss helper's). This cell reads all three where the cells
 // give them and draws nothing while they do not. The look is the kit's: the small round with a hot core, a burst where it lands, sparks.
 // What it may export (draw) and the rules of a cell: ../contract.ts. Places are the clock's; no frame is typed by hand.
