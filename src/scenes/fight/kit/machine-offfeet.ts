@@ -1,0 +1,126 @@
+import * as THREE from 'three'
+import { FURNACE } from '../../../boss/look1/dread'
+import { HIPS, HULL, LEG } from '../../../boss/look1/numbers'
+import { K, legIk } from '../../../boss/look1/pose'
+import type { Emitter } from '../../../real/types'
+import { act, type Stance } from './machine-acts'
+import type { Machine } from './machine-stand'
+
+export const OFFFEET = {
+  on: false as boolean,
+  side: 1 as 1 | -1,
+  lies: 1.36,
+  turns: 0,
+  yaw: 0,
+  pivot: (HULL.top + HULL.belly) / 2,
+  low: 300,
+  high: 150,
+  bounce: { frames: 8, high: 22, rock: 0.1 },
+  hop: 40,
+  reach: 0.95,
+  air: { fore: 170, out: 300, down: 230, in: 0.25, out2: 0.25 },
+  down: { fore: [420, -400], belly: [330, 380], z: 14 },
+  fold: { fore: 190, out: 130, down: 300 },
+  rise: { low: 0.6, high: 0.25 },
+  fire: 0.2,
+  floor: 0
+} as const
+
+export interface OffFeetClock { blow: number; lands: number; up: number; stands: number }
+export interface OffFeetWay { from: { x: number; y: number }; to: { x: number; y: number }; heading: number }
+export interface OffFeetAt { x: number; y: number; lift: number; roll: number; yaw: number; off: number; air: number; down: number; rise: number }
+
+const clamp = (u: number): number => Math.min(1, Math.max(0, u))
+const ease = (u: number): number => { const k = clamp(u); return k * k * (3 - 2 * k) }
+
+export function offFeetAt(n: number, c: OffFeetClock, w: OffFeetWay): OffFeetAt | null {
+  if (!OFFFEET.on || n < c.blow || n >= c.stands) return null
+  const O = OFFFEET, whole = O.side * O.lies + O.side * 2 * Math.PI * O.turns
+  if (n < c.lands) {
+    const u = (n - c.blow) / Math.max(1, c.lands - c.blow)
+    return { x: w.from.x + (w.to.x - w.from.x) * u, y: w.from.y + (w.to.y - w.from.y) * u, lift: O.low * ease(u) + O.high * 4 * u * (1 - u), roll: whole * u, yaw: O.yaw * u, off: ease(u / O.air.in), air: ease(u / O.air.in) * (1 - ease((u - 1 + O.air.out2) / O.air.out2)), down: ease((u - 1 + O.air.out2) / O.air.out2), rise: 0 }
+  }
+  if (n < c.up) {
+    const v = clamp((n - c.lands) / O.bounce.frames), spring = Math.sin(Math.PI * v) * (1 - v)
+    return { x: w.to.x, y: w.to.y, lift: O.low + O.bounce.high * spring, roll: O.side * (O.lies - O.bounce.rock * spring), yaw: O.yaw, off: 1, air: 0, down: 1, rise: 0 }
+  }
+  const r = (n - c.up) / Math.max(1, c.stands - c.up), e = ease(r)
+  return { x: w.to.x, y: w.to.y, lift: O.low * (1 - e) + O.hop * Math.sin(Math.PI * r), roll: O.side * O.lies * (1 - e), yaw: O.yaw * (1 - e), off: 1 - e, air: 0, down: 1, rise: r }
+}
+
+interface Parts { body: THREE.Object3D; figure: THREE.Object3D; legs: { upper: THREE.Object3D; lower: THREE.Object3D; foot: THREE.Object3D }[]; fire: THREE.Object3D | null; flats: THREE.Material[]; sparks: THREE.Material[] }
+const found = new WeakMap<Machine, Parts>()
+const partsOf = (m: Machine): Parts => {
+  const had = found.get(m)
+  if (had) return had
+  const body = m.look.object.getObjectByName('boss-button')?.parent
+  const figure = body?.parent
+  if (!body || !figure) throw new Error('machine off its feet: no body in this object')
+  const legs = [0, 1, 2, 3].map((i) => ({ upper: figure.getObjectByName(`thigh.${i}`), lower: figure.getObjectByName(`shin.${i}`), foot: figure.getObjectByName(`foot.${i}`) }))
+  if (legs.some((l) => !l.upper || !l.lower || !l.foot)) throw new Error('machine off its feet: legs not found')
+  const fire = body.children.find((c) => c.type === 'Group' && c.children.length > 0 && c.children.every((f) => f.type === 'Group' && Math.abs(f.position.z - (HULL.top + 2)) < 1e-6)) ?? null
+  const dress = figure.children.find((c) => c !== body && c.type === 'Group' && c.children.some((s) => (s as THREE.Sprite).isSprite) && c.children.some((s) => (s as THREE.Mesh).isMesh))
+  const flats = dress ? dress.children.filter((c) => (c as THREE.Mesh).isMesh).map((c) => (c as THREE.Mesh).material as THREE.Material) : []
+  const sparks = dress ? dress.children.filter((c) => (c as THREE.Sprite).isSprite).map((c) => (c as THREE.Sprite).material as THREE.Material).slice(-FURNACE.embers) : []
+  const p: Parts = { body, figure, legs: legs as Parts['legs'], fire, flats, sparks }
+  found.set(m, p)
+  return p
+}
+
+const Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), QY = new THREE.Quaternion(), Q0 = new THREE.Quaternion()
+const B0 = new THREE.Vector3(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), FORE = new THREE.Vector3(), DECK = new THREE.Vector3(), UP = new THREE.Vector3(0, 0, 1)
+const A = new THREE.Vector3(), D = new THREE.Vector3(), S = new THREE.Vector3(), T = new THREE.Vector3(), H = new THREE.Vector3()
+
+export function offFeet(n: number, m: Machine, s: Stance, c: OffFeetClock, w: OffFeetWay, light?: (e: Emitter) => void): boolean {
+  const at = offFeetAt(n, c, w)
+  if (!at) return false
+  const O = OFFFEET
+  act(n, m, { ...s, x: at.x, y: at.y, heading: w.heading, old: undefined, walked: 0, vx: 0, vy: 0 }, light)
+  const p = partsOf(m)
+  if (!p.figure.visible) return true
+  B0.copy(p.body.position)
+  Q0.copy(p.body.quaternion)
+  P0.set(0, 0, O.pivot).applyQuaternion(Q0).add(B0)
+  FORE.set(1, 0, 0).applyQuaternion(Q0).setZ(0).normalize()
+  Q.setFromAxisAngle(FORE, at.roll).premultiply(QY.setFromAxisAngle(UP, at.yaw))
+  QI.copy(Q).invert()
+  P1.copy(P0).setZ(P0.z + at.lift / K)
+  DECK.set(0, 0, 1).applyQuaternion(Q).setZ(0)
+  if (DECK.lengthSq() < 1e-6) DECK.set(-FORE.y, FORE.x, 0).multiplyScalar(-O.side)
+  DECK.normalize()
+  FORE.applyQuaternion(QY)
+  p.body.quaternion.copy(Q0).premultiply(Q)
+  p.body.position.copy(B0).sub(P0).applyQuaternion(Q).add(P1)
+  p.legs.forEach((l, i) => {
+    if (!l.upper.visible) return
+    const h = HIPS[i]!, fore = h[0] > 0 ? 1 : -1, out = h[1] > 0 ? 1 : -1, under = out === -O.side
+    const long = l.lower.scale.x, reach = (LEG.a + LEG.b) * long * O.reach
+    H.copy(l.upper.position).sub(P0)
+    S.copy(l.foot.position).sub(P1).applyQuaternion(QI)
+    A.set(H.x + fore * O.air.fore, H.y + out * O.air.out, H.z - O.air.down)
+    if (under) D.copy(FORE).multiplyScalar(O.down.fore[fore > 0 ? 0 : 1]).addScaledVector(DECK, -O.down.belly[fore > 0 ? 0 : 1]).setZ(O.down.z - P1.z).applyQuaternion(QI)
+    else D.set(H.x + fore * O.fold.fore, H.y + out * O.fold.out, H.z - O.fold.down)
+    const back = at.rise > 0 ? ease(under ? at.rise / O.rise.low : (at.rise - O.rise.high) / (1 - O.rise.high)) : 0
+    const down = at.down * (1 - back), stood = 1 - at.air - down
+    T.set(0, 0, 0).addScaledVector(S, stood).addScaledVector(A, at.air).addScaledVector(D, down)
+    T.z += LEG.ankle
+    T.sub(H)
+    if (T.length() > reach) T.setLength(reach)
+    T.add(H)
+    T.z -= LEG.ankle
+    const ik = legIk([H.x, H.y, H.z], [T.x, T.y, T.z], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * long, LEG.b * long)
+    l.upper.position.copy(H).applyQuaternion(Q).add(P1)
+    l.upper.rotation.set(0, -ik.up, ik.yaw)
+    l.upper.quaternion.premultiply(Q)
+    l.lower.position.set(...ik.knee).applyQuaternion(Q).add(P1)
+    l.lower.rotation.set(0, -ik.down, ik.yaw2)
+    l.lower.quaternion.premultiply(Q)
+    l.foot.position.copy(T).applyQuaternion(Q).add(P1)
+    l.foot.quaternion.premultiply(Q)
+  })
+  const lit = 1 - at.off
+  if (p.fire) p.fire.scale.z *= O.fire + (1 - O.fire) * lit
+  for (const f of p.flats) f.opacity *= O.floor + (1 - O.floor) * lit
+  for (const f of p.sparks) f.opacity *= lit
+  return true
+}
