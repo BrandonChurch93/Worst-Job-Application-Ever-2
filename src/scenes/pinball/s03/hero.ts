@@ -132,7 +132,7 @@ const lensOf = (lensCell as { lens?: Lens }).lens
 export const cursor: Cursor = (c) => {
   const eye = lensOf?.(c)?.eye ?? homePose(0).eye
   const slam = at('slam')
-  // Before the leaf lands he is in sequence 2's own act on this same frame; from its landing his point comes round from that act's last seat.
-  const seat = seatAt(c.n, eye, c.n < slam + LEAF.turn ? seatBefore({ ...c, n: Math.min(c.n, slam - 1) }) : undefined)
+  // Before the leaf lands he keeps the seat of sequence 2's last own frame (point first along his way); from the landing his point comes round from it.
+  const seat = seatAt(c.n, eye, c.n < slam + LEAF.turn ? seatBefore({ ...c, n: Math.min(c.n, at('cutIn') - 1) }) : undefined)
   return seat ? seatPose(seat, glassAt(c.n)) : null
 }
