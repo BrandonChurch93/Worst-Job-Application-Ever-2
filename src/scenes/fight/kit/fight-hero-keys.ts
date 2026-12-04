@@ -278,21 +278,24 @@ function s5(k: Laid): void {
   // order 2 line D). So for this bar he is laid in the plane of the deck, as a figure lies on a page: he kneels at the tail end of the glass, BESIDE the
   // word and facing it, whole and white to the eye above, and no limb of his lies over the word. He kneels down where he stands in the last frames of
   // 33.4 (seen from the side by FW-01), and is laid on the cut. Places are pixels from the glass's middle (the word's middle), page-right and page-down.
-  const FLAT = { rise: 0 } as const, UPH: StandPose['hands'] = [[-20, 20, 5], [30, 46, 10]], DOWN: StandPose['hands'] = [[-20, 20, 5], [40, 12, 10]]
+  const FLAT = { rise: 0, feet: [[-14, 0], [14, 0]] as StandPose['feet'] }, UPH: StandPose['hands'] = [[-8, 22, 5], [30, 50, 10]], DOWN: StandPose['hands'] = [[-8, 22, 5], [29, 33, 10]]
   // His open hand starts up by his head and comes down slowly; on 34.4 it is at the cap's rim, a hair short of the word's last letter (RULED by the
   // lead 3:05 AM MT: its word is read whole before his hand lands and after; no limb lies across the word).
-  const RIM: V3 = [26, 6, 0], knelt = k.feetFor('layHand', -1, 'fist', RIM, { ...FLAT, hands: DOWN })
+  // MEASURED on a still of 34.4 (3:16 AM MT): the word reaches 37 pixels to either side of the glass's middle and 8 up and down, the cap 68 and 23;
+  // his open hand is 36 across with its fingers and they reach 22 ahead of its middle. So the hand comes down on the rim at the cap's tail end, its
+  // fingers short of the word's last letter, and he kneels below and behind that end, his feet close and his other hand in, to stay in the frame.
+  const RIM: V3 = [74, 5, 0], knelt = k.feetFor('layHand', -1, 'fist', RIM, { ...FLAT, hands: DOWN })
   k.put(['34.1', -8], 'hang', knelt[0] - 6, 0, 0, -1, 'smooth')
-  k.put(['34.1', -1], 'layHand', knelt[0], 0, 0, -1, 'smooth', { hands: UPH })
+  k.put(['34.1', -1], 'layHand', knelt[0], 0, 0, -1, 'smooth', { hands: [[-20, 20, 5], [30, 46, 10]] })
   k.put('34.1', 'layHand', knelt[0], knelt[1], 0, -1, 'hold', { ...FLAT, hands: UPH })
   k.put('34.4', 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: DOWN })
   // To the bar's end the hand shakes over the rim and does not land.
-  k.put(['34.4', 7], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: [[-20, 20, 5], [39, 13.5, 10]] })
+  k.put(['34.4', 7], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: [[-8, 22, 5], [28.2, 34.4, 10]] })
   k.put(['34.4', 14], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: DOWN })
-  k.put(['34.4', 21], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: [[-20, 20, 5], [39, 13.5, 10]] })
+  k.put(['34.4', 21], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: [[-8, 22, 5], [28.2, 34.4, 10]] })
   k.put(['35.1', -1], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: DOWN })
   // BORDER 35.1: he kneels so, upright again for the eye at his side (FR-01), his hand a hair over the glass.
-  k.put('35.1', 'layHand', knelt[0], 0, 0, -1, 'hold', { hands: DOWN })
+  k.put('35.1', 'layHand', knelt[0], 0, 0, -1, 'hold', { hands: [[-20, 20, 5], [40, 12, 10]] })
 }
 
 function s6(k: Laid): void {
