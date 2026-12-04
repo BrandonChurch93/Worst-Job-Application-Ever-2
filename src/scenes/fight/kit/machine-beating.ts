@@ -32,7 +32,7 @@ export interface RoundOne {
   home: { x: number; y: number; heading: number }
   press: { dips: string; glass: string; leans: number; steps: number; moves: number; swing: readonly number[]; lamps: number; over: number }
   lid: { fore: readonly [number, number, number]; left: readonly [number, number, number]; high: readonly [number, number, number]; run: number }
-  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number; keeps?: number; leads?: number }
+  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number; keeps?: number; leads?: number; weighs?: readonly (readonly [beat: string, over: number, back: number, sinks: number])[] }
   tell: { lamps: number; eye: number }
   rockets: { pod: readonly [number, number, number]; sky: number; up: number; down: number; pace: number; long: number; shots: readonly Rocket[] }
   turn: { to: { x: number; y: number }; heading: number; walks: readonly [string, string]; from: string; until: string; steps: number; moves: number; trod: number }
@@ -45,7 +45,7 @@ export const ROUND_ONE: RoundOne = {
   home: { x: 1150, y: 560, heading: 180 },
   press: { dips: '9.2+', glass: '9.3', leans: 0.24, steps: 3, moves: 0.5, swing: [0.8, 1], lamps: 2.2, over: 4 },
   lid: { fore: [9.97, 0.25, 8.99], left: [-34.86, 69.31, -1.91], high: [132.28, 1.89, 68.71], run: 69 },
-  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6, keeps: 3, leads: 10 },
+  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6, keeps: 3, leads: 10, weighs: [['9.4', 0, 0, 0], ['9.4e', 0.07, 0, 0], ['9.4+', 0, 0.1, 12], ['10.1', 0.14, 0, 8], ['10.1e', 0, 0, 0]] },
   tell: { lamps: 2.2, eye: 1.8 },
   rockets: {
     pod: [-70, 0, 190], sky: 1500, up: 16, down: 10, pace: 40, long: 0.3,
@@ -175,6 +175,14 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     const a = pointOf(p, C.mouth[0], 0, 0), b = pointOf(p, C.mouth[0] + C.stub, 0, 0)
     return { ...tell, firedAt: secondsOf(at(C.fires)), x0: a.x, y0: a.y, x1: b.x, y1: b.y }
   }
+  const weighed = (n: number): { tip: readonly [number, number]; sag: number } | null => {
+    const S = L.slam, rows = S.weighs
+    if (!rows || n <= at(rows[0]![0]) || n >= at(rows[rows.length - 1]![0])) return null
+    const i = rows.findIndex((r) => n < at(r[0])), a = rows[i - 1]!, b = rows[i]!, u = ease(ramp(n, a[0], b[0]))
+    const dx = S.on.x - slams.x, dy = S.on.y - slams.y, far = Math.hypot(dx, dy) || 1, c = Math.cos(slams.heading), k = Math.sin(slams.heading)
+    const over = mix(a[1], b[1], u), back = mix(a[2], b[2], u)
+    return { tip: [(over * (c * dx + k * dy)) / far - back, (over * (k * dx - c * dy)) / far], sag: mix(a[3], b[3], u) }
+  }
   const stance = (n: number): Stance => {
     const p = stand(n), o = old(n), he = him?.(n) ?? null
     const S = L.slam, P = L.second, W = L.swipe, C = L.cannon, Q = L.press, tell = given.tell, shuts = at(Q.glass) + Q.swing.length - 1
@@ -189,7 +197,8 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     const plain: Partial<MachineStates> = {
       lamps, eye: Math.max(mix(1, L.tell.eye, waits), mix(1, C.eye, up)),
       glass: glass(n),
-      press: n < at(Q.dips) ? 0 : Math.min(1, (since(n, Q.dips) + 1) / 3) * (1 - unit((n - shuts) / Q.over))
+      press: n < at(Q.dips) ? 0 : Math.min(1, (since(n, Q.dips) + 1) / 3) * (1 - unit((n - shuts) / Q.over)),
+      ...(weighed(n) ?? {})
     }
     const states = !tell ? plain
       : n <= at(S.lands) ? tell.told(plain, tell.forelegs, n, at(S.tells), at(S.lands))
