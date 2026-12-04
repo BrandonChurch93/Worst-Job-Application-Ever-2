@@ -13,7 +13,8 @@ export interface Take { frameOf(name: string): number; ballAt(n: number): Ball }
 export const NAMES = {
   // the cuts: each view begins on one and ends on the next
   in: 's01',
-  launch: 'shot1.2',
+  lane: 'shot1.2',
+  door: 'shot1.3',
   office: 'shot2.1',
   officeEnd: 'shot2.4',
   officeEdge: 'shot2.5',
@@ -35,8 +36,8 @@ export const NAMES = {
   lampPlate: 'lampPlate',
   lampStreet: 'lampStreet',
   lampCorporate: 'lampCorporate',
+  launch: 'launch',
   arc: 'arc',
-  laneOut: 'laneOut',
   sling1: 'sling1',
   doorStrike: 'doorStrike',
   doorThrow: 'doorThrow',

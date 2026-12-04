@@ -44,35 +44,69 @@ const chase = (take: Take, n: number, k = CHASE): View => {
 // The old wide view of the whole table (Thursday's `table-wide`).
 const WIDE: View = { eye: [MID, APRON_Y + 17.4, 8.4], at: [MID, Y2 + 0.45, -1.86], fov: 35, open: 0 }
 
-// VIEW 1, the waking (shot 1.1): outside the cabinet's foot, over its right front corner and above the page, looking across the Street's foot and a little
-// up the table, so he (large, low on the right), the right Street flipper and the apron's plate Unemployment Office are in one frame while his tip turns
-// from the plate up the table (rulings 2, T18). When his look is set the lens rises along it and ends on the wide table before the launch.
-const WAKING = { eye: [18.4, APRON_Y + 2.8, 1.6] as V3, fov: 44, sx: 0.76, sy: 0.7, open: 3, lookSet: 58, wideBy: 12 }
+// VIEW 1, the waking (shot 1.1; ruling T25, point 1): ONE view, and he never leaves the frame. Low at the player's end, in the well at the table's foot,
+// close behind his glass in the cup and a little above it, on the left of the plunger (the feed tube comes down on its right), looking UP THE TABLE over him: he is large in the lower
+// foreground, the right Street flipper lies beside him on the left, the table lies beyond up to HQ at the far end. The lens does not travel the board
+// and never rests: it rises and presses a little from the first frame to the last. He sinks toward it as the plunger winds, and at the launch he goes
+// away from it up the lane; the cut falls where he is small up the lane.
+const WAKING = {
+  from: [17.0, APRON_Y + 1.85, -0.8] as V3, to: [17.15, APRON_Y + 1.7, -0.6] as V3, fov: 66, open: 2,
+  // where he stands in the frame: as he comes down the feed, in the cup, and going away up the lane
+  feed: [0.76, 0.34] as [number, number], cup: [0.65, 0.69] as [number, number], away: [0.55, 0.42] as [number, number],
+  // how far the look goes with him while the plunger winds him down (the rest of his sinking is seen), and over how many frames it settles and lets go
+  follow: 0.45, settle: 20, letGo: 6,
+  // going away up the lane the lens presses in on him by its glass, so he is never small
+  awayFov: 32
+}
+// The waking's view at a share k of its length (0 its first frame, 1 its last), looking at the place p set at (sx, sy) of the frame.
+const wakingEye = (k: number): V3 => mix3(WAKING.from, WAKING.to, k)
+export const wakingHome = (take: Take): View => {
+  const cup = ball(take, at(take, 'cupCatch'))
+  const eye = wakingEye(0)
+  return { eye, at: aim(eye, cup, WAKING.cup[0], WAKING.cup[1], WAKING.fov), fov: WAKING.fov, sharp: cup, open: WAKING.open }
+}
 export const waking = (take: Take, n: number): View => {
-  const cup = ball(take, at(take, 'lampPlate'))
-  const near: View = { eye: WAKING.eye, at: aim(WAKING.eye, cup, WAKING.sx, WAKING.sy, WAKING.fov), fov: WAKING.fov, sharp: cup, open: WAKING.open }
-  return mixView(near, WIDE, eased(n, at(take, 'cupCatch') + WAKING.lookSet, at(take, 'launch') - WAKING.wideBy))
+  const caught = at(take, 'cupCatch')
+  const launch = at(take, 'launch')
+  const cup = ball(take, caught)
+  const c = evened(take, n, 2)
+  const eye = wakingEye(share(n, at(take, 'in'), at(take, 'lane')))
+  const down = eased(n, at(take, 'in'), caught)
+  const off = eased(n, launch, at(take, 'lane'))
+  const follow = n < launch ? mix(1, WAKING.follow, eased(n, caught, caught + WAKING.settle)) : mix(WAKING.follow, 1, eased(n, launch, launch + WAKING.letGo))
+  const sx = mix(mix(WAKING.feed[0], WAKING.cup[0], down), WAKING.away[0], off)
+  const sy = mix(mix(WAKING.feed[1], WAKING.cup[1], down), WAKING.away[1], off)
+  const fov = mix(WAKING.fov, WAKING.awayFov, off)
+  return { eye, at: aim(eye, mix3(cup, c, follow), sx, sy, fov), fov, sharp: c, open: WAKING.open }
 }
 
-// VIEW 2, the lane into the door (shots 1.2 and 1.3, ONE move: rulings 2, T4): the travelling lens behind him up the lane; from the top arc it lets him
-// go round and slides across and down to rest low below the carpet's foot as the door takes him. There it stands: the door's whole circle in frame, the
-// tips of the two Corporate flippers in the lower corners (the left one is the one that lights), and he is thrown out at the lens and under it.
-// Before the cabinet's foot the page is solid below its own height: a travelling lens that would start there stands over it.
-const FOOT = { y: APRON_Y + 1.6, over: 0.8 }
-const clear = (v: View): View => (v.eye[1] > FOOT.y && v.eye[2] < FOOT.over ? { ...v, eye: [v.eye[0], v.eye[1], FOOT.over] } : v)
-const DOORVIEW = { eye: [10.3, Y0 + 13.1, G0 + 1.65] as V3, at: [9.6, Y0 + 6.0, G0 + 0.3] as V3, fov: 37, open: 3, settle: 6, follow: 0.5 }
-export const doorRest = (): View => ({ eye: DOORVIEW.eye, at: DOORVIEW.at, fov: DOORVIEW.fov, sharp: [9.5, Y0 + 6.1, G0 + 0.5], open: DOORVIEW.open })
-export const laneToDoor = (take: Take, n: number): View => {
+// VIEW 2, the lane and the arc (shot 1.2; T25 point 4 and its rider, point 1): a travelling lens HIGH over him and on the inner side of the bend, off
+// the lane's line. It opens behind him and to his left, so he still travels up the screen; over the top it stands down the table from him, high enough
+// that HQ's tower never comes between (the tower is 4 balls tall and the lane runs 1.15 balls behind it).
+const CRANE = { lane: [-2.6, 4.6, 6.2] as V3, top: [0.4, 2.0, 7.6] as V3, fov: 40, turn: [-12, 3] as [number, number], sx: 0.5, sy: 0.52 }
+export const laneCrane = (take: Take, n: number): View => {
+  const c = evened(take, n, 3)
   const arc = at(take, 'arc')
-  if (n <= arc) return clear(chase(take, n))
-  const from = chase(take, arc)
+  const eye = add(c, mix3(CRANE.lane, CRANE.top, eased(n, arc + CRANE.turn[0], arc + CRANE.turn[1])))
+  return { eye, at: aim(eye, c, CRANE.sx, CRANE.sy, CRANE.fov), fov: CRANE.fov, sharp: c, open: 0 }
+}
+
+// VIEW 3, the door (shot 1.3; T25 point 5 and its rider, points 2 and 3): cut in on the lane's foot, BEFORE the slingshot. It opens wide from the
+// carpet's foot: the left slingshot, his run and the door in one view. From the door's blow it presses in on him through the three turns, quicker as
+// the door quickens, and comes round a little as it does; it never stands still. It ends low below the carpet's foot, the door's whole circle in frame
+// and the tips of the two Corporate flippers in the lower corners (the left one is the one that lights); at the throw he comes out at the lens and it
+// gives way before him a little.
+const DOORVIEW = { eye: [10.3, Y0 + 13.1, G0 + 1.65] as V3, at: [9.6, Y0 + 6.0, G0 + 0.3] as V3, fov: 37, open: 3 }
+const DOORWIDE = { eye: [8.3, Y0 + 14.7, G0 + 3.4] as V3, at: [8.0, Y0 + 5.7, G0 + 0.4] as V3, creep: 0.12, quicken: 1.6, back: [0.0, 0.9, 0.35] as V3 }
+export const doorRest = (): View => ({ eye: DOORVIEW.eye, at: DOORVIEW.at, fov: DOORVIEW.fov, sharp: [9.5, Y0 + 6.1, G0 + 0.5], open: DOORVIEW.open })
+export const doorPress = (take: Take, n: number): View => {
   const rest = doorRest()
   const strike = at(take, 'doorStrike')
-  const k = eased(n, arc, strike + DOORVIEW.settle)
-  const c = evened(take, n, 2)
-  // It looks at him as it slides, and less and less at him and more at the door as it comes to rest.
-  const look = mix3(c, rest.at, eased(n, at(take, 'laneOut'), strike + DOORVIEW.settle))
-  return { eye: mix3(from.eye, rest.eye, k), at: mix3(from.at, look, eased(n, arc, arc + 8)), fov: mix(from.fov, rest.fov, k), sharp: n < strike ? c : rest.sharp, open: mix(from.open ?? 0, rest.open ?? 0, k) }
+  const thrown = at(take, 'doorThrow')
+  // How far in: a slow creep from the cut to the blow, then the press, quickening to the throw.
+  const k = n < strike ? DOORWIDE.creep * share(n, at(take, 'door'), strike) : DOORWIDE.creep + (1 - DOORWIDE.creep) * Math.pow(share(n, strike, thrown), DOORWIDE.quicken)
+  const away = mul(DOORWIDE.back, share(n, thrown, at(take, 'office')))
+  return { eye: add(mix3(DOORWIDE.eye, rest.eye, k), away), at: mix3(DOORWIDE.at, rest.at, k), fov: rest.fov, sharp: n < thrown ? rest.sharp : ball(take, n), open: mix(0, rest.open ?? 0, k) }
 }
 
 // VIEW 18, the same place again (shot 5.4 and the gold at the head of 5.5): the door view of shot 1.3, still.
@@ -180,15 +214,28 @@ export const flight = (take: Take, n: number): View => {
   return { eye, at: mix3(aim(eye, c, FLIGHT.sx, FLIGHT.sy, fov), aim(eye, DOOR, door.x, door.y, fov), eased(n, at(take, 'flight'), mix(at(take, 'flight'), at(take, 'carpet'), FLIGHT.doorBy))), fov, sharp: c, open: 0 }
 }
 
-// VIEW 19, the jackpot (shot 5.5): Thursday's wide table, a slight shake as it begins.
-const JACKPOT = { shake: 0.12, shakeFrames: 14 }
+// VIEW 19, the jackpot (shot 5.5): Thursday's wide table, a slight shake as it begins; then it comes down over the table's foot to where the scene
+// began, and its last frame is the waking's own view (the bookend, T25 point 2): every lamp lit and the cup empty in the foreground.
+const JACKPOT = { shake: 0.12, shakeFrames: 14, hold: 0.3, over: [17.4, APRON_Y + 1.0, 5.0] as V3 }
 export const jackpotWide = (take: Take, n: number): View => {
   const t = n - at(take, 'jackpot')
   const a = t >= 0 && t < JACKPOT.shakeFrames ? JACKPOT.shake * Math.exp(-t / 4) : 0
   const d: V3 = [a * Math.sin(t * 2.7), 0, a * Math.cos(t * 2.1)]
-  return { eye: add(WIDE.eye, d), at: add(WIDE.at, d), fov: WIDE.fov, open: 0 }
+  const home = wakingHome(take)
+  const from = at(take, 'jackpot')
+  const to = at(take, 'tube') - 1
+  const k = eased(n, mix(from, to, JACKPOT.hold), to)
+  // The eye goes by a bend over the foot of the cabinet, never through it.
+  const eye = add(add(mul(WIDE.eye, (1 - k) * (1 - k)), mul(JACKPOT.over, 2 * k * (1 - k))), mul(home.eye, k * k))
+  return { eye: add(eye, d), at: add(mix3(WIDE.at, home.at, k), d), fov: mix(WIDE.fov, home.fov, k), sharp: home.sharp, open: mix(0, home.open ?? 0, k) }
 }
 
-// VIEW 20, in the tube (shot 5.6): the travelling lens behind him.
-const TUBE = { back: 3.2, up: 1.6, ahead: 0.8, fov: 48, open: 5 }
-export const tubeRide = (take: Take, n: number): View => chase(take, n, TUBE)
+// VIEW 20, in the tube (shot 5.6; ruling T24): the lens rides AHEAD of him and above, looking back at him, and holds him at one place of the frame (where
+// the old page holds him on its first frame), so the tube's walls stream past him up the screen and he is cut to the pipe's mouth on that motion.
+const TUBE = { lead: 4.2, up: 3.4, fov: 40, sx: 0.49, sy: 0.58, open: 4 }
+export const tubeRide = (take: Take, n: number): View => {
+  const c = evened(take, n, 2)
+  const h = heading(take, n)
+  const eye = add(add(c, mul(h, TUBE.lead)), [0, 0, TUBE.up])
+  return { eye, at: aim(eye, c, TUBE.sx, TUBE.sy, TUBE.fov), fov: TUBE.fov, sharp: c, open: TUBE.open }
+}

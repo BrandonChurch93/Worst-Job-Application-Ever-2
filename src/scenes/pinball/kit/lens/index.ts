@@ -5,11 +5,12 @@ import { NAMES, take, type Name, type Take } from './take'
 import { poseOf, type View } from './math'
 import * as V from './views'
 
-// THE SHOTS: each view, the name it begins on and the name it ends on (the next one's beginning). The numbers of the views are the call sheet's; 03, 04
-// and 17 fell away with rulings 2 (T4, T22). The scene ends on `out`: the old page plays its own frames from there, lens included (ruling R3).
+// THE SHOTS: each view, the name it begins on and the name it ends on (the next one's beginning). The numbers of the views are the call sheet's; 04 and
+// 17 fell away with rulings 2 (T4, T22); 01 to 03 are built anew to ruling T25. The scene ends on `out`: the old page plays its own frames from there, lens included (ruling R3).
 export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (take: Take, n: number) => View }[] = [
-  { view: '01 waking', shots: '1.1', from: 'in', to: 'launch', lens: V.waking },
-  { view: '02 lane-to-door', shots: '1.2 1.3', from: 'launch', to: 'office', lens: V.laneToDoor },
+  { view: '01 waking', shots: '1.1', from: 'in', to: 'lane', lens: V.waking },
+  { view: '02 lane-crane', shots: '1.2', from: 'lane', to: 'door', lens: V.laneCrane },
+  { view: '03 door', shots: '1.3', from: 'door', to: 'office', lens: V.doorPress },
   { view: '05 cups', shots: '2.1 2.3', from: 'office', to: 'officeEnd', lens: V.cups },
   { view: '06 office-end', shots: '2.4', from: 'officeEnd', to: 'officeEdge', lens: V.officeEnd },
   { view: '07 street-fall', shots: '2.5', from: 'officeEdge', to: 'firehouse', lens: V.streetFall },
