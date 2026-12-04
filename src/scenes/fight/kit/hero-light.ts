@@ -8,7 +8,8 @@ const over = { transparent: true, depthWrite: false, toneMapped: false, fog: fal
 export const LIGHT = {
   rim: { k: 0.9, dark: 2.5, high: 600 },
   pool: { r: 150, k: 0.16, falls: 150 },
-  column: { wide: 260, back: 52, front: 0.06, low: 150, burst: 430, grown: 620, cloud: 1500, pool: 230, floor: 0.1, hot: 190 },
+  shade: 1,
+  column: { wide: 260, back: 52, front: 0.06, low: 150, burst: 430, grown: 620, cloud: 1500, pool: 230, floor: 0.1, hot: 190, most: 0.46, core: 0.34, on: 0.55 },
   ring: { seconds: 0.28, k: 0.75 },
   flash: 0.2, rises: 0.14,
   hits: ['23.3+', '23.4', '23.4+', '24.1', '24.2', '24.2+'],
@@ -45,7 +46,7 @@ function poolStuff(): THREE.ShaderMaterial {
 function columnStuff(front: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...over,
-    uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) }, uBack: { value: 0 }, uFront: { value: front ? 1 : 0 }, uThin: { value: 1 }, uHot: { value: LIGHT.column.hot } },
+    uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) }, uBack: { value: 0 }, uFront: { value: front ? 1 : 0 }, uThin: { value: 1 }, uHot: { value: LIGHT.column.hot }, uMost: { value: LIGHT.column.most }, uCore: { value: LIGHT.column.core } },
     vertexShader: /* glsl */ `
       uniform vec2 uSize; uniform float uBack;
       varying vec2 vUv;
@@ -60,7 +61,7 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uTime; uniform float uFront; uniform float uThin; uniform float uHot; uniform vec2 uSize;
+      uniform float uK; uniform float uTime; uniform float uFront; uniform float uThin; uniform float uHot; uniform float uMost; uniform float uCore; uniform vec2 uSize;
       varying vec2 vUv;
       ${NOISE}
       void main() {
@@ -71,10 +72,10 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
         float wide = exp(-x * x * 3.2) * (1.0 - smoothstep(0.75, 1.0, abs(x)));
         float rays = 0.45 + 0.55 * vn(vec2(x * 22.0 + 7.0, y * 3.0 - uTime * 4.2)) * (0.6 + 0.4 * vn(vec2(x * 61.0, y * 9.0 - uTime * 9.0)));
         float rise = 0.5 * pow(max(0.0, 1.0 - y), 2.4) + 1.2 * exp(-pow(y * uSize.y / uHot, 2.0)) * exp(-x * x * 10.0);
-        float body = mix(core * 0.72 + mid * 0.55 * rays + wide * 0.24, mid * rays * rays, uFront);
+        float body = mix(core * uCore + mid * 0.55 * rays + wide * 0.24, mid * rays * rays, uFront);
         float a = uK * body * rise;
         if (a < 0.003) discard;
-        gl_FragColor = vec4(mix(vec3(1.0, 0.76, 0.4), vec3(1.0, 0.95, 0.8), clamp(core + 0.5 * mid, 0.0, 1.0)), min(a, 0.82));
+        gl_FragColor = vec4(mix(vec3(1.0, 0.76, 0.4), vec3(1.0, 0.95, 0.8), clamp(core + 0.5 * mid, 0.0, 1.0)), min(a, uMost));
       }`
   })
 }
@@ -127,9 +128,9 @@ export function powerAt(since: number): PowerNow | null {
   const from = at(L.from), cloud = at(L.cloud), sinks = at(L.sinks), out = at(L.out)
   if (n < from || n >= out) return null
   const C = L.column
-  const lit = 0.42 * ease(ramp(n, from, zero))
+  const lit = 0.36 * ease(ramp(n, from, zero))
   const flash = L.hits.reduce((m, h) => { const d = n - at(h); return d >= 0 ? Math.max(m, Math.pow(Math.max(0, 1 - d / (L.flash * GRID.fps)), 2)) : m }, 0)
-  const on = n < zero ? lit : 0.8 + 0.2 * flash
+  const on = n < zero ? lit : C.on + 0.2 * flash
   const gone = ease(ramp(n, sinks, out))
   const tall = n < zero ? C.low : C.burst + (C.grown - C.burst) * ramp(n, zero, cloud) + (C.cloud - C.grown) * (1 - Math.pow(1 - ramp(n, cloud, cloud + L.rises * GRID.fps), 3)) * (n >= cloud ? 1 : 0)
   const rings = [-1, -1, -1, -1] as [number, number, number, number]

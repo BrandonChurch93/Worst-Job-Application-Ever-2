@@ -172,8 +172,15 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
     }
   })
 
-  it('from 51.1+ to 54.1 he hangs about one and a half body lengths up and behind his stand, his plane upright', () => {
-    for (const b of [beat(51, 1.5), beat(52, 1), beat(53, 1), beat(54, 1)]) {
+  it('on the frame of 51.1 he is one whole him: he moves less than two pixels of the page over that frame, and he is off the ground three frames on', () => {
+    const a = posed(beat(51, 1)), b = posed(beat(51, 1) + STEP), c = posed(beat(51, 1) + 3 * STEP)
+    expect(Math.hypot(hip(b).x - hip(a).x, hip(b).y - hip(a).y, hip(b).z - hip(a).z)).toBeLessThan(2)
+    expect(Math.hypot(palms(b).x - palms(a).x, palms(b).y - palms(a).y, palms(b).z - palms(a).z)).toBeLessThan(2)
+    expect(c.ground).toBeGreaterThan(5)
+  })
+
+  it('from 51.2 to 54.1 he hangs about one and a half body lengths up and behind his stand, his plane upright', () => {
+    for (const b of [beat(51, 2), beat(52, 1), beat(53, 1), beat(54, 1)]) {
       const p = posed(b)
       const h = hip(p)
       expect(tilt(p)).toBeCloseTo(Math.PI / 2, 6)
@@ -186,7 +193,7 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
   })
 
   it('he lies out behind his two hands and the line from his feet through his hands slants down toward the bores', () => {
-    for (const b of [beat(51, 1.5), beat(52, 3), beat(54, 1)]) {
+    for (const b of [beat(51, 2), beat(52, 3), beat(54, 1)]) {
       const p = posed(b)
       const at = palms(p)
       const h = hip(p)
