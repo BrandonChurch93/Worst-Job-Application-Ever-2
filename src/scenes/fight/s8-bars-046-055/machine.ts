@@ -29,13 +29,25 @@ export const goneAt = (n: number): number => {
 
 // The button's way back: thrown on the burst of 54.1, lit in the air through bar 54, it strikes the floor on 55.1, skips on 55.2 and lies from 55.3
 // where the walk finds it. Only the button goes: what is left of the old body stays where the burst drops it. The hops are pixels over the floor.
-// It lies level, as the old body left it, and the floor's glow round it goes with it.
+// In the air it sways (the fourth number of a hop, radians; less the way that turns its face from the light) and it is flat again on each strike. It lies level, as the old body left it, and the
+// floor's glow round it goes with it.
 const BACK: Way = [['54.1', 1800, 481], ['55.1', 1180, 606], ['55.2', 1040, 634], ['55.3', 960, 650]]
-const HOPS: readonly (readonly [string, string, number])[] = [['54.1', '55.1', 300], ['55.1', '55.2', 70], ['55.2', '55.3', 22]]
-const thrown = (n: number): { x: number; y: number; z: number } | null => {
+const HOPS: readonly (readonly [string, string, number, number])[] = [['54.1', '55.1', 300, 0.6], ['55.1', '55.2', 70, 0.22], ['55.2', '55.3', 22, 0.08]]
+const TUMBLE = { roll: 0.7, turn: 0.8, back: 0.3, late: [0.1, 0.25] } as const
+const thrown = (n: number): NonNullable<Stance['cap']> | null => {
   if (n < at('54.1')) return null
   const b = along(n, BACK)
-  return { x: b.x - BACK[0]![1], y: b.y - BACK[0]![2], z: HOPS.reduce((z, [from, to, high]) => { const u = ramp(n, from, to); return z + (u > 0 && u < 1 ? high * 4 * u * (1 - u) : 0) }, 0) }
+  let z = 0, roll = 0, pitch = 0, turn = 0
+  for (const [from, to, high, sway] of HOPS) {
+    const u = ramp(n, from, to)
+    if (u <= 0 || u >= 1) continue
+    z += high * 4 * u * (1 - u)
+    const swing = Math.sin(2 * Math.PI * u) * ease(Math.min(1, Math.max(0, (u - TUMBLE.late[0]) / TUMBLE.late[1])))
+    pitch += sway * swing * (swing < 0 ? TUMBLE.back : 1)
+    roll += sway * TUMBLE.roll * Math.sin(Math.PI * u) * Math.cos(3 * Math.PI * u)
+    turn += sway * TUMBLE.turn * Math.sin(Math.PI * u)
+  }
+  return { x: b.x - BACK[0]![1], y: b.y - BACK[0]![2], z, roll, pitch, turn }
 }
 
 const stance = (n: number): Stance => {
