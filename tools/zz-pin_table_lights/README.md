@@ -59,3 +59,10 @@ The scratch kits have no switch of their own: each would replace src/scenes/pinb
 | var7.py | /tmp/var7.py | 749ade89b77ee154cf836d84e2021886 | a measure or sheet script (paths under /tmp) |
 
 Bytes as on the builder's machine for every file without a top line (the patch, the diff, the scripts).
+
+Added later the same morning:
+
+| file here | lay at | md5 before the line | what |
+|---|---|---|---|
+| table-lights.d8.scratch.ts | /tmp/kit-d8.ts | b4cfa9d0775fa80ed66b0aaae55494ea | T117 D 4 and T119 m, q: the lamps out in a run from the blow's place over six frames, and his riding light's shorter reach in the dark hold, both behind the switch lampsOutRun (not yet laid in switches.ts); the same code as the kit named 75655bfebf9cc418ebda29fb2ff41399 with one comment's quoted phrase turned into its ruling's number |
+| dr2.sh | /tmp/dr2.sh | 3e904fa71dc825756c854817799c6cd4 | a draw script of the builder's machine: one kit with one scratch switches file |
