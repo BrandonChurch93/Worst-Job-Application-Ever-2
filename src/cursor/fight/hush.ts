@@ -11,7 +11,7 @@ const TURN = Math.PI * 2
 const STIRS: StandPose = mixPose(LAID, POSES.knees, 0.4)
 const PROPS: StandPose = mixPose(LAID, POSES.knees, 0.35)
 const STRAINS: StandPose = { ...mixPose(LAID, POSES.knees, 0.42), tremble: 0.4 }
-const WIDE: StandPose = { ...POSES.ready, hip: [0, 32], hands: [[-50, 42, 5], [54, 44, 5]], stretch: 1.03 }
+const WIDE: StandPose = { ...POSES.ready, hip: [0, 32], hands: [[-50, 42, 5], [54, 44, 5]] }
 
 export const HUSH: readonly FigKey[] = [
   { b: beat(42, 1), pose: POSES.spent, x: C[0] - 5, y: C[1] - 57, h: 160, turn: 1.9 },

@@ -38,5 +38,5 @@ export function laidOut(deg: number): StandPose {
   const a = (deg * Math.PI) / 180
   const c = Math.cos(a), s = Math.sin(a)
   const on = (f: number, n: number): V2 => [f * c - n * s, f * s + n * c]
-  return { ...POSES.fire, rise: 1, hip: on(0, 0), lean: a - Math.PI / 2, stretch: 1.06, hands: [[...on(78, -5), 13], [...on(80, -13), 14]], feet: [on(-42, 6), on(-34, -6)], toes: [-1, -1], pitch: [a + 0.5, a + 0.3], knees: [1, 1] }
+  return { ...POSES.fire, rise: 1, hip: on(0, 0), lean: a - Math.PI / 2, stretch: 1, hands: [[...on(78, -5), 13], [...on(80, -13), 14]], feet: [on(-42, 6), on(-34, -6)], toes: [-1, -1], pitch: [a + 0.5, a + 0.3], knees: [1, 1] }
 }
