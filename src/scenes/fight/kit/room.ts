@@ -1048,6 +1048,11 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
   { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
+  // BAR 30, his own falls. After the third fist he drops to the floor at (569,535) on 30.1; he leaves it again from (292,567) on the frame after 30.2;
+  // kicked back, he comes down in a skid at (458,567) on 30.3 (his slide is a ride below). Dust at each, no rock: the floor is not broken by him.
+  { name: 'he drops', on: true, at: '30.1', x: 569, y: 535, deep: 0, turn: 0, holds: '30.1+', back: '30.2', blow: { dust: { reach: 110 }, rocks: false } },
+  { name: 'he takes off', on: true, at: '30.2', after: 1, x: 292, y: 567, deep: 0, turn: 0, holds: '30.2+', back: '30.3', blow: { dust: { reach: 50 }, rocks: false } },
+  { name: 'he lands in a skid', on: true, at: '30.3', x: 458, y: 567, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 90 }, rocks: false } },
   // BAR 31, the rockets that chase him. Two of them move him and break the floor: the knock beside him on 31.1+ and the throw at his heels on 31.3.
   // Under each the slab is driven down and tilted, with dust and small rocks, and comes back within the bar (the holes are the wreck's).
   { name: 'the knock', on: true, at: '31.1+', x: 408, y: 674, deep: 8, turn: 0.5, holds: '31.3', back: '31.4', blow: { dust: { reach: 150 }, rocks: { count: 4, large: { count: 0, size: [28, 38] } } } },
@@ -1065,6 +1070,8 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'heaved off', on: true, at: '33.2+', x: 444, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
   { name: 'plate lands', on: true, at: '33.4', after: 18, x: 680, y: 1010, deep: 0, turn: 0, holds: '34.1', back: '34.2', blow: { dust: { reach: 60 }, rocks: false } },
   { name: 'stamp', on: true, at: '33.4+', x: 484, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
+  // He runs in and leaves the floor at (523,690) on 34.2: a small puff.
+  { name: 'he leaves the floor', on: true, at: '34.2', x: 523, y: 690, deep: 0, turn: 0, holds: '34.2+', back: '34.3', blow: { dust: { reach: 50 }, rocks: false } },
   // BAR 37. Struck on 37.3 the machine is driven back on its feet along y 722 (the ride below) and its back end goes through pillar 6 on 37.4: dust
   // and small rocks at the pillar's foot. On 37.4+ it rocks back to its deepest lean with its feet planted: each hind foot stands on its own slab,
   // and each is driven down and held tilted until it comes off the lean on 38.1. The hind prints are RECKONED from the machine's stand and the
@@ -1122,6 +1129,9 @@ export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
   { name: 'recoil', on: true, from: '29.1', to: '29.1+', after: 1, frames: 10, a: { x: 701, y: 530 }, b: { x: 741, y: 530 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // The skid of 30.2+: the hull, level again and a side step down the page, is driven 120 back along the page's width to (860,567), dust round it all the way, no rock.
   { name: 'skid', on: true, from: '30.2+', to: '30.3', a: { x: 740, y: 567 }, b: { x: 860, y: 567 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
+  // He turns in a skid at the end of his run back, four frames from 30.1+, and slides back from his landing of 30.3 for eleven: low dust with him.
+  { name: 'his skid turn', on: true, from: '30.1+', to: '30.2', frames: 4, a: { x: 347, y: 560 }, b: { x: 282, y: 567 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+  { name: 'his slide back', on: true, from: '30.3', to: '30.3+', frames: 11, a: { x: 458, y: 567 }, b: { x: 410, y: 567 }, every: 3, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
   // The blast of 33.4 drives the hull one foothold back on three feet, twelve frames from the frame after: dust round it, no rock.
   { name: 'blasted back', on: true, from: '33.4', to: '33.4+', after: 1, frames: 12, a: { x: 660, y: 704 }, b: { x: 700, y: 704 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // The straight left of 37.3 drives it back ten footholds along y 722 in footfalls, from the frame after: dust at each, no rock.
