@@ -16,7 +16,8 @@ import { rise, seamLight } from '../../../arena/change'
 import { ROOM as DUSK, roomLightApply } from '../../../arena/roomlight'
 import { groundSteps, type Wounds } from '../../../arena/ground'
 import { makeBodies } from '../../../arena/lava/bodies'
-import { SLAB_MIDDLES, slabAt } from '../../../arena/lava/slabs'
+import { SLAB_MIDDLES, slabAt, slabPose } from '../../../arena/lava/slabs'
+import { CUE } from '../../../boss/film/cues'
 import { ARENA, EYE, PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
 import { gunsSteps, makeKit, makePanes, makePillars, poseGun, type Kit } from '../../../arena/props'
 import { GRID, exact, ramp } from '../clock'
@@ -109,6 +110,12 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   // The floor as nine bodies (the old film's own), for a floor that is not at rest. Posed with a frame outside the old scene every slab lies at rest; the room then sets each slab's place itself.
   const bodies = makeBodies(ground.slabs)
   ground.slabs.top.parent!.add(bodies.object)
+  // The stuff of the slabs' sides takes the room's light from the old film's clock, which is unset in the scene: the room hands it its own.
+  const sides: { value: number }[] = []
+  bodies.object.traverse((o) => {
+    const u = ((o as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms?.uDim
+    if (u && !sides.includes(u)) sides.push(u)
+  })
   const AT_REST = -1
   const pillarSlab = PILLARS.map((p) => slabAt(p.x, p.y))
   const paneSlab = PANES.map((p) => slabAt(p.x, (p.y0 + p.y1) / 2))
@@ -210,6 +217,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     }
     if (moved) {
       bodies.pose(AT_REST, k)
+      for (const u of sides) u.value = lamp.light
       const lean = 1 - k
       shear.set(1, 0, ARENA.leanX * lean, 0, 0, 1, ARENA.lean * lean, 0, 0, 0, 1, 0, 0, 0, 0, 1)
       unshear.set(1, 0, -ARENA.leanX * lean, 0, 0, 1, -ARENA.lean * lean, 0, 0, 0, 1, 0, 0, 0, 0, 1)
@@ -297,12 +305,26 @@ const from = (n: number, place: string | undefined): boolean => place !== undefi
 // A gun at rest looks to the middle of the room. 0 is along +x, growing clockwise on the page.
 const REST_AIM = ARENA.corners.map((c) => Math.atan2(PAGE.h / 2 - c.y, PAGE.w / 2 - c.x))
 
+// THE FLOOR'S NINE SLABS. At rest until an event; from the event on each stands as the event left it.
+// `last`: the floor of the first fixed frame, which is the old film's own table of slabs at its cue WALK, called and not copied. The nine go to it
+// between the two places of `settles`, behind the white of the hull's burst, and stand so to the scene's last frame.
+export const ROOM_FLOOR = { last: CUE.WALK, settles: ['54.1', '54.2'] } as const
+const eased = (k: number): number => k * k * (3 - 2 * k)
+export function roomSlabsAt(n: number): RoomSlab[] | undefined {
+  const k = eased(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
+  if (k <= 0) return undefined
+  return SLABS.map((_, i) => {
+    const p = slabPose(i, ROOM_FLOOR.last)
+    return { lift: p.lift * k, tiltX: p.tiltX * k, tiltY: p.tiltY * k, turn: p.turn * k, slideX: p.slideX * k, slideY: p.slideY * k }
+  })
+}
+
 // `fade`: by the place in ROOM_IDS, 0 to 1, how far a pillar or a pane is faded out of the way of the lens.
 export function roomStateAt(n: number, low = 0, fade: readonly number[] = []): RoomState {
   const faded: Record<string, number> = {}
   ROOM_IDS.forEach((id, i) => { if ((fade[i] ?? 0) > 0) faded[id] = fade[i]! })
   const guns = ROOM_GUNS.map((g, i) => ({ aim: REST_AIM[i]!, dead: from(n, g.dead), gone: from(n, g.gone) })) as unknown as RoomState['guns']
-  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low }
+  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n) }
 }
 
 // How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor): what stands is stood upright and in shade by it.
