@@ -38,6 +38,16 @@ export const ramp = (n: number, from: Name, until: Name): number => {
 // It is asked with has() first: where the take answers to it, it is the blow; on an older clock the frame is read from the ball as before. It is
 // kept out of `E` so that an older clock does not count it as a name gone.
 export const LATER = { plungerBlow: 'plungerBlow' } as const
+// THE LANE'S KNOCKS (T129 h): on a take that lays them, he strikes a lamp of the launch lane on each of the names laneKnock.1, laneKnock.2 and so
+// on. They are counted from 1 and asked with has() first, each in turn, to the first the take does not answer to (`KNOCK.most` at the most): a
+// take without them gives an empty list and nothing hangs on it. Kept out of `E` for the same reason as `plungerBlow`.
+export const KNOCK = { name: 'laneKnock.', most: 8 } as const
+export const knockNames = (): string[] => {
+  const list: string[] = []
+  for (let k = 1; k <= KNOCK.most && has(KNOCK.name + k); k++) list.push(KNOCK.name + k)
+  return list
+}
+export const knocks = (): number[] => knockNames().map(at)
 const STRUCK = { scan: 12, moved: 0.01 }
 export const launchStruck = (): number => {
   if (has(LATER.plungerBlow)) return at(LATER.plungerBlow)

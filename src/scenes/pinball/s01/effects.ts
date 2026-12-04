@@ -10,7 +10,7 @@ import { ballAt } from '../kit/path'
 import { doorRate, doorTurn, flipperDeg } from '../kit/table-parts'
 import { STREET_FLIPPER } from './hero'
 import { ringBefore } from '../switches'
-import { f, launchStruck, since, waits } from './table'
+import { f, knocks, launchStruck, since, waits } from './table'
 
 // NAMED NUMBERS (frames).
 export const FX = {
@@ -81,6 +81,18 @@ export const FX = {
   // flash and his glass draw as they did at b3b2dcd7 on every take. ON: his rim of light from laneOut, the slingshot's flash, the strike's flash at
   // full on doorStrike's own frame, the drum a comet, his glass's afterimage off (T129 d). It is turned on the director's word only.
   blowsSeen: false as boolean,
+  // MY OWN SWITCH FOR THE LANE'S KNOCKS (T129 h). On: each lamp he strikes in the launch lane has a contact flash on the knock's own frame. Off, or
+  // on a take that does not name the knocks: nothing is drawn by it, at rest nothing changes.
+  laneKnocks: true as boolean,
+  // The knock's two flashes, each a share of a blow's (the dead flipper's tip is `tipSize`); each knock's are this much larger than the one
+  // before, as the sound's is louder; `knockLevel` is their brightness (1 a blow's own, the launch's is 1.6). How far to each side of his middle they lie, and how high over the lane's floor, in balls. The kit's own
+  // numbers of the knocks' flashes begin at `knockId` (1 to 6 are the sequence's other blows).
+  knockSize: 0.75,
+  knockLevel: 1.6,
+  knockGrow: 0.08,
+  knockSide: 0.8,
+  knockHigh: 0.1,
+  knockId: 10,
   wayFrames: 2
 }
 const DEG = Math.PI / 180
@@ -162,6 +174,26 @@ export const draw: Draw = (a, out) => {
   const turn = Math.hypot(after.x - before.x, after.y - before.y) || 1
   const touch = ballAt(t0)
   fx.blow(out, { id: 4, at: { x: touch.x - ((after.x - before.x) / turn) * FX.blowOff, y: touch.y - ((after.y - before.y) / turn) * FX.blowOff, z: touch.z + 0.5 }, age: since('tipTouch', n), size: FX.tipSize })
+  // THE LANE'S KNOCKS (T129 h, T128 l): the lamps of the launch lane lie in the lane's floor and he runs over each he strikes. The place of
+  // contact is under his glass, and the lens of the lane stands behind him: a flash at that place is hidden by him or shows through his glass (SEEN
+  // on the fourth lay, the scene's 26, 38 and 50). So the lamp's light BURSTS OUT FROM UNDER HIM TO BOTH SIDES: two flashes on the lane's floor,
+  // `knockSide` balls to the left and right of his middle across his way, at full on the knock's own frame and dying over the frames after as every
+  // blow's does. They RIDE beside him while they die: left standing they would be behind him and small by the next shown frame. Beside him, never
+  // over his glass (T86); no burst of sparks, which the lens behind him would see across his glass.
+  if (FX.laneKnocks) knocks().forEach((k0, i) => {
+    const age = n - k0
+    if (age < 0) return
+    const here = ballAt(k0)
+    const v = { x: ballAt(k0 + 1).x - ballAt(k0 - 1).x, y: ballAt(k0 + 1).y - ballAt(k0 - 1).y }
+    const d = Math.hypot(v.x, v.y)
+    if (d <= 0) return
+    const now = ballAt(n)
+    const size = FX.knockSize * (1 + FX.knockGrow * i)
+    for (const side of [1, -1]) {
+      const place = { x: now.x - (v.y / d) * FX.knockSide * side, y: now.y + (v.x / d) * FX.knockSide * side, z: now.z + FX.knockHigh }
+      fx.blow(out, { id: FX.knockId + 2 * i + (side > 0 ? 0 : 1), at: place, age, size, level: FX.knockLevel })
+    }
+  })
   // THE WIND-UP IS READ BY HIS LIGHT GATHERING (T72 d): from the catch to the launch the light on his glass rises, quickening; the launch spends it.
   if (waits() && since('cupCatch', n) >= 0 && n < hit) {
     const u = clamp(since('cupCatch', n) / Math.max(1, f('launch') - f('cupCatch')))

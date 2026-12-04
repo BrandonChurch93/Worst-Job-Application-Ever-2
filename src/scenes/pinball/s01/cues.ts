@@ -3,7 +3,7 @@
 import type { Cue } from '../contract'
 import { ringBefore } from '../switches'
 import { has } from '../clock'
-import { E, LATER, waits } from './table'
+import { E, knockNames, LATER, waits } from './table'
 
 // Every row as written; a row whose name the take has lost is left out below, so the list never asks the clock for a name it has not (order 698).
 const rows: readonly Cue[] = [
@@ -19,6 +19,9 @@ const rows: readonly Cue[] = [
   { at: has(LATER.plungerBlow) ? LATER.plungerBlow : E.launch, name: 'spring-bang' },
   // The bed of his roll starts at the launch and follows his speed; it runs on into sequence 2.
   { at: E.launch, name: 'roll' },
+  // THE LANE'S KNOCKS ARE HEARD, EACH ON ITS OWN PICTURE (T129 h, T127 y): one row for each knock the take names, none on a take without them.
+  // The sound's name is mine until the sound helper gives his; each a touch louder than the last is his to make (a row carries no level).
+  ...knockNames().map((at) => ({ at, name: 'lane-knock' })),
   { at: E.sling1, name: 'sling-crack' },
   { at: E.doorStrike, name: 'door-strike' },
   // A bed, from the strike to the throw, rising with the three turns.
