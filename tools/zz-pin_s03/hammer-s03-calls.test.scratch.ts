@@ -1,7 +1,7 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace tests/scene-pinball-s03-calls.test.ts (md5 8a31a6374a9f10be67bbb1ca86a1c4d6). It lies outside tests and is run by nothing. Below this line the file is the test as run in scratch (md5 fe6a116056caa07e921dc2285eddd449 on my machine): keyed to names and asking the take first (order 698), it holds on a take that hammers him and on a take that holds him, and where the take's clock stands on the kick it asks for the stand by name; 23 of 23 on the third lay's take, on the first hammer take and on the take before them, with the four trial files beside it.
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace tests/scene-pinball-s03-calls.test.ts (md5 8a31a6374a9f10be67bbb1ca86a1c4d6). It lies outside tests and is run by nothing. Below this line the file is the test as run in scratch (md5 61c7d5bdcda882f58b1cdcfe682739ef on my machine): keyed to names and asking the take first (order 698), it holds on a take that hammers him with the sill's bounces, on one that hammers him without them and on one that holds him; where the take's clock stands on the kick it asks for the stand by name; 23 of 23 on the seventh and sixth lays' takes, on the fifth and third lays' takes, on the first hammer take and on the take before them, with the four trial files beside it.
 import { describe, expect, it } from 'vitest'
 import { has, span, at as takeAt } from '../src/scenes/pinball/clock'
-import { EVENTS, at, named, hammer, standOf, ballAt, rateAt, timeAt } from '../src/scenes/pinball/kit/s03-names'
+import { EVENTS, at, named, hammer, sill, standOf, ballAt, rateAt, timeAt } from '../src/scenes/pinball/kit/s03-names'
 import { calls, cues } from '../src/scenes/pinball/s03/cues'
 import { HERO, actAt, aimAt, glassAt, jabAt, marksAt, seatAt, tipOnAt } from '../src/scenes/pinball/s03/hero'
 import { MACHINE, machineAt, roomAt } from '../src/scenes/pinball/s03/table'
@@ -19,7 +19,7 @@ const blows = hammer() ? (['thump1', 'thump2', 'thump3'] as const) : (['thump1',
 describe('pinball scene, sequence 3: the take has what the sequence reads', () => {
   it('every event of the table of names is in the take, and they fall in order', () => {
     const order = ['cutIn', 'slam', ...blows, 'squeeze', 'kick', 'cut2', 'loans', 'sling', 'wall', 'land', 'click', 'out'] as const
-    expect(Object.keys(EVENTS).sort()).toEqual([...new Set([...order, 'thump3', 'bank'])].sort()) // bank.1 is asked with named() before it is read: the take names it from the 720 clock on (T94 c)
+    expect(Object.keys(EVENTS).sort()).toEqual([...new Set([...order, 'thump3', 'bounce1', 'bounce2', 'bounce3', 'bank'])].sort()) // bank.1 is asked with named() before it is read: the take names it from the 720 clock on (T94 c)
     if (named('bank')) expect(at('bank')).toBeGreaterThan(at('click'))
     for (let i = 1; i < order.length; i++) expect(at(order[i]!), `${order[i - 1]} before ${order[i]}`).toBeGreaterThanOrEqual(at(order[i - 1]!))
   })
@@ -35,8 +35,10 @@ describe('pinball scene, sequence 3: the take has what the sequence reads', () =
     else {
       // Nothing but a blow moves him while the house has him: from the slam to the last blow every step of his is the step out of a blow's own frame,
       // and every blow drives him.
-      const struck = blows.map((e) => at(e))
-      for (let n = at('slam'); n < at('thump3'); n++) if (!struck.includes(n)) expect(step(n), `frame ${n}`).toBeLessThan(1e-3)
+      // On a take with the sill each thump drives him down and each bounce throws him back up: there he lies still only from the slam to the first
+      // thump, and every thump and every bounce moves him.
+      const struck = sill() ? [...blows, 'bounce1', 'bounce2', 'bounce3' as const].map((e) => at(e as 'thump1')) : blows.map((e) => at(e))
+      for (let n = at('slam') + (sill() ? 1 : 0); n < at(sill() ? 'thump1' : 'thump3'); n++) if (!struck.includes(n)) expect(step(n), `frame ${n}`).toBeLessThan(1e-3)
       for (const n of struck) expect(step(n), `the blow on ${n}`).toBeGreaterThan(1e-3)
     }
     expect(Math.hypot(c.x - a.x, c.y - a.y)).toBeLessThan(0.3)
@@ -152,7 +154,8 @@ describe('pinball scene, sequence 3: the machine', () => {
     expect(machineAt(at('loans') - 1).drainChase.on).toBe(false)
     expect(machineAt(at('loans')).drainChase.on).toBe(true)
     expect(machineAt(at('click')).drainChase.on).toBe(false)
-    expect(machineAt(at('loans') + 1).drainChase.lamps).toBeGreaterThan(machineAt(at('loans')).drainChase.lamps)
+    // Where the take's clock stands on the blow the chase runs from the first frame after the stand.
+    expect(machineAt(at('loans') + standOf('loans') + 1).drainChase.lamps).toBeGreaterThan(machineAt(at('loans')).drainChase.lamps)
   })
 })
 
@@ -214,7 +217,7 @@ describe('pinball scene, sequence 3: the effects, the room and the cues', () => 
     expect(calls.filter((c) => c.name.includes('bell')).length).toBe(1)
     const f = cues.map((c) => takeAt(c.at))
     for (let i = 1; i < f.length; i++) expect(f[i]!).toBeGreaterThanOrEqual(f[i - 1]!)
-    expect(Object.entries(EVENTS).every(([e, name]) => has(name) || (e === 'thump3' && !hammer()))).toBe(true)
+    expect(Object.entries(EVENTS).every(([e, name]) => has(name) || (e === 'thump3' && !hammer()) || (e.startsWith('bounce') && !sill()))).toBe(true)
   })
   it('the effects layer calls the kit: no fire while the house holds him, one fire after, the scorch trail where he rolled, no steam', () => {
     const drawn = (n: number): DrawList => { const out: DrawList = []; drawEffects({ n, seq: 's03', local: n - first, frames: until - first, u: (n - first) / (until - first), seconds: n / 60 }, out); return out }

@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 33394754fdc06042b066299643acef40 on my machine) with three comments put in other words of my own, the code equal: under the hammer no rock, no shove and no jolt of this file's; the pose kit's knocked act is handed the slam and the three blows by name, each harder than the last, his point thrown to the other side on each (T127 m, o). On a take without the third thump's name every call is as it stood.
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 4f7bfc5823c3fa297173dad994f638c8 on my machine) with three comments put in other words of my own, the code equal: under the hammer no rock, no shove and no jolt of this file's; the pose kit's knocked act is handed the slam and the three blows by name, each harder than the last, his point thrown to the other side on each (T127 m, o). On a take without the third thump's name every call is as it stood. As drawn for pass 10 on the seventh lay: where the take names the sill's bounces the pose kit is handed seven blows by name in the take's order, his point thrown to the other side on each, a thump driving down and a bounce up, with the kit's wider swing; without those names the call is as it stood.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the hero layer, by pin_s03: which act of the arrow is called on which frame. The acts are the pose builders' kit and
 // the pinball's own tumble; this file only says which, from when, and what it is handed. A plain function of n; no memory.
 import { table, FLIP } from '../../../table/layout'
@@ -13,7 +13,7 @@ import { seatAt as seatBefore } from '../s02/hero'
 import { add, seatPose, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
 import * as parts from '../kit/table-parts'
-import { at, hammer, leafLandAt, named, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
+import { at, hammer, sill, leafLandAt, named, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
 
 // MY OWN BEATS, each a length in frames counted from a named event. His act 5 runs on n, the film's own frames (ruling R8): in the slowed picture
 // he alone moves at his own pace.
@@ -109,8 +109,14 @@ const thumps = (): number[] => (hammer() ? [at('thump2'), at('thump3')] : [at('t
 const holdEnd = (): 'kick' | 'squeeze' => (hammer() ? 'kick' : 'squeeze')
 // THE HAMMER (T127 m, o): the slam and the leaf's three blows as the pose kit's blows, each harder than the last, his point thrown to the other
 // side by each; a new blow cuts off the throw before it (the pose kit's `cut`).
-const HAMMER = { hard: [0.8, 0.87, 0.93, 1], ring: 9, hold: 3 } as const
-const hammerBlows = (): Blow[] => [at('slam'), at('thump1'), at('thump2'), at('thump3')].map((m, i) => ({ n: m, way: i === 0 ? into() : sub(takenAt(m).at, leafFoot(m)), hard: HAMMER.hard[i]!, turn: i % 2 === 0 ? 1 : -1 }))
+const HAMMER = { hard: [0.8, 0.87, 0.93, 1], ring: 9, hold: 3, sill: [0.65, 0.7, 0.75], swing: 1.36 } as const
+const leafBlows = (): Blow[] => [at('slam'), at('thump1'), at('thump2'), at('thump3')].map((m, i) => ({ n: m, way: i === 0 ? into() : sub(takenAt(m).at, leafFoot(m)), hard: HAMMER.hard[i]!, turn: i % 2 === 0 ? 1 : -1 }))
+// On a take that names the sill's bounces (T129 k, s) each bounce is a blow of its own between the thumps: it strikes him from below, softer than
+// its thump and growing with it (`HAMMER.sill`), and throws his point back the other way. `swing`: with every blow on an even frame the film
+// shows a blow's own frame only, where the pose kit lays seven tenths of a throw; the larger swing puts a whole throw on that picture. The blows are handed in the order they fall.
+const sillBlows = (): Blow[] => (['bounce1', 'bounce2', 'bounce3'] as const).map((e, i) => ({ n: at(e), way: [0, 0, BALL] as V3, hard: HAMMER.sill[i]!, turn: 1 }))
+// His point is thrown to the one side on every thump and to the other on every bounce: the turn goes by the blow's place in the order they fall.
+const hammerBlows = (): Blow[] => (sill() ? [...leafBlows(), ...sillBlows()].sort((a, b) => a.n - b.n).map((b, i) => ({ ...b, turn: i % 2 === 0 ? 1 : -1 })) : leafBlows())
 /** THE JOLT OF HIS GLASS under each of the leaf's blows (ruling T59 c), pixels of the stage's world: pin_pose_2's measure (under a fifth of his ball,
  *  on the blow's frame and the next, back on the take's place in six frames). The take's path is not changed: his glass ball (ball.ts) and his act
  *  add the same offset through the hold; the lens goes on reading the take's place, so the jolt is seen. ONE NAMED LEAVE (ruling T64 a): only
@@ -177,7 +183,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   // straining under it, thrown off it by the leaf's landing and by each thump, harder each time; no two frames alike. On the slam's frame his point
   // is where sequence 2 left it the frame before and comes round from there (T50, point 3).
   // UNDER THE HAMMER (T127 m, o): no fight. He keeps the seat he came in with and each blow throws him off it, the pose kit's `knocked` with `cut`.
-  if (a.act === 'held' && hammer()) return knocked(before ?? ride(n, glass, eye), whole(n), hammerBlows(), { ring: HAMMER.ring, hold: HAMMER.hold, cut: true })
+  if (a.act === 'held' && hammer()) return knocked(before ?? ride(n, glass, eye), whole(n), hammerBlows(), { ring: HAMMER.ring, hold: HAMMER.hold, cut: true, ...(sill() ? { swing: HAMMER.swing } : {}) })
   if (a.act === 'held') return pinned(whole(n), glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into(), ...fights() })
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   const land = aimAt(), click = at('click')

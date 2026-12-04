@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/kit/s03-names.ts (md5 8c5b96aa757b3f7bf83047789e06ea65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 c96cd05aeeefce3455b568d392bfd226 on my machine): one name more, the third thump; hammer(), which asks the take for it before anything reads it (order 698); and standOf(), the count of frames the take's clock stands from a named blow, 0 where it does not stand (T127 bb).
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/kit/s03-names.ts (md5 8c5b96aa757b3f7bf83047789e06ea65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 d07263692ce7761a761fec8343012d72 on my machine): one name more, the third thump; hammer(), which asks the take for it before anything reads it (order 698); and standOf(), the count of frames the take's clock stands from a named blow, 0 where it does not stand (T127 bb). As drawn for pass 10: three names more, the sill's bounces, and sill(), which asks the take for the hammer and all three before any is read.
 // PINBALL SCENE, sequence 3 FIRED: THE ONE TABLE OF NAMES of the sequence (the director's ruling R4), by pin_s03. A kit file of the sequence's own.
 // THE TAKE IS THE CLOCK: no frame is typed in sequence 3. Every frame is asked by name through this file. Left: what the sequence calls
 // an event. Right: its name in the pinball builder's one list (pinball-event-names-1, 2:07 AM MT December 4). A name that changes is one edit here.
@@ -11,6 +11,9 @@ export const EVENTS = {
   thump1: 'houseThump.1', // the first thump from inside (ruling R6)
   thump2: 'houseThump.2', // the second
   thump3: 'houseThump.3', // the third, in a take that hammers him (T127 o); asked with hammer() before it is read
+  bounce1: 'sillBounce.1', // he strikes the sill under each thump and springs back up (T129 k, s); asked with sill() before any is read
+  bounce2: 'sillBounce.2',
+  bounce3: 'sillBounce.3',
   squeeze: 'houseOut', // the leaf's third and hardest blow brings him forward out from under it (rulings T41 d, T51)
   kick: 'houseKick', // BANG: the house kicks him out, on fire
   cut2: 'shot3.2', // the cut out of the firehouse, on the kick's own frame: ONE view from here through the click (ruling T34), no cut into shot 3.3
@@ -34,6 +37,9 @@ export const named = (e: EventId): boolean => has(EVENTS[e]) && takeAt(EVENTS[e]
 /** True where the take hammers him: three blows of the leaf by name, the first on the leaf's own landing (T127 m, o). A take without the third
  *  name is the hold as it stood, and nothing of the hammer is drawn. */
 export const hammer = (): boolean => has(EVENTS.thump3)
+/** True where each thump drives him down onto the sill and he springs back: the take names three bounces (T129 k, s). Without them nothing of
+ *  the sill is drawn and the hammer is as it stood. */
+export const sill = (): boolean => hammer() && has(EVENTS.bounce1) && has(EVENTS.bounce2) && has(EVENTS.bounce3)
 /** Frames since an event (negative before it). */
 export const since = (n: number, e: EventId): number => n - at(e)
 /** True from the frame of `from` up to, not with, the frame of `until`. */

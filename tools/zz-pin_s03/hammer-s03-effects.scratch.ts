@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 2d086ec168c1a858497c846dc494a63c on my machine) with eight older comments shortened, the code equal: on a take that names a third thump the leaf hammers him (T127 m, o, q): each blow's flash, rim and sparks larger than the last and gone the frame before the next blow, the sparks three frames, the red and the shake three frames, grit on the last blow only, the kick's flash on the house's face; the blow's light off his glass on the top wall behind its own switch (T127 oo, ai); on the kick, while the take's clock stands, a rim and two spark bursts at the back of his glass on every frame of the stand and his fresh fire held low (T127 bb, T128 l); on the first click the flipper's ring lit for three frames with a small flash under his glass, behind its own switch (T127 bw 2). On a take without that name every call is as it stood. It needs the hero, table and names trials beside it.
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 6bdcda1082ad479e58f9fcb20c488bf8 on my machine) with eight older comments shortened, the code equal: on a take that names a third thump the leaf hammers him (T127 m, o, q): each blow's flash, rim and sparks larger than the last and gone the frame before the next blow, the sparks three frames, the red and the shake three frames, grit on the last blow only, the kick's flash on the house's face; the blow's light off his glass on the top wall behind its own switch (T127 oo, ai); on the kick, while the take's clock stands, a rim and two spark bursts at the back of his glass on every frame of the stand and his fresh fire held low (T127 bb, T128 l); on the first click the flipper's ring lit for three frames with a small flash under his glass, behind its own switch (T127 bw 2). On a take without that name every call is as it stood. It needs the hero, table and names trials beside it. As drawn for pass 10 on the seventh lay: on a take that names the sill's bounces (T129 k, s) each thump's flash and sparks sit at his crown inside his glass's width (T127 bx) and live only to its bounce, each bounce has a smaller flash and sparks at his foot on the sill, all of them keyed by the whole part of n so that a part frame cannot move a light off its blow's frame (T130 g, r); the kick's fire is called soft and held low while the take's clock stands on the kick.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
@@ -6,7 +6,7 @@ import { FPS } from '../clock'
 import { BALL, FLIP, FLIP_REACH, TIER_Y, floorZ, table } from '../../../table/layout'
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
-import { standOf, at, fall, hammer, leafLandAt, named, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
+import { standOf, sill, at, fall, hammer, leafLandAt, named, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
 import { houseGrit, ringBefore, ringSign } from '../switches'
 import * as SWITCHES from '../switches'
 import { FLIPPER_ID, FLIPPER_INDEX, jabAt, joltAt, pointSeen, shovesAt, tipOnAt } from './hero'
@@ -66,27 +66,41 @@ const blowLife = (i: number): number => { const e = HAMMER[i]!, next = HAMMER[i 
 // gone on the frame before the next blow; the slam's are gone on the first thump. The kick's flash is kept to the house's face (`kick.light`).
 // `bursts`: which of EDGE's places fling sparks on that blow; `spark`: their size; `red`, `shake`: how far the windows' red and the lens's
 // shake go on that blow, each dying in `quick` frames; `edge`: where the leaf's lower edge meets his crown as the lens sees it under the hammer (a little before
-// his middle and under his glass's top), so the sparks start ON that edge beside his crown and none in a row over the leaf; no burst over his crown itself, where the flash is. THE BLOWS DIFFER: the first flings its sparks off the edge's one end, the second off the other, the last off both; `sparks`: the frames a blow's sparks fly (the film's next picture shows them all but gone). Grit: one fall, on the last blow only.
+// his middle and under his glass's top), so the sparks start ON that edge beside his crown and none in a row over the leaf; no burst over his crown itself, where the flash is. THE BLOWS DIFFER: the first flings its sparks off one shoulder of his glass, the second off the other, the last off both (`edge.at`: the places along the edge, balls from his middle, all inside his glass's width, so every burst sits on the contact and none beside it, T127 bx; each a little lower the farther out, as his glass falls away); `sparks`: the frames a blow's sparks fly (the film's next picture shows them all but gone). Grit: one fall, on the last blow only.
 const HAM = {
   slam: { frames: 2, lead: 1 },
   blows: [
-    { size: 0.75, level: 1.0, light: 0.3, rim: 0.2, bursts: [3, 4], spark: 0.5, red: 0.6, shake: 0.5 },
-    { size: 0.88, level: 1.2, light: 0.55, rim: 0.3, bursts: [0, 1], spark: 0.62, red: 0.8, shake: 0.75 },
-    { size: 1.0, level: 1.4, light: 1, rim: 0.42, bursts: [0, 1, 3, 4], spark: 0.75, red: 1, shake: 1 }
+    { size: 0.75, level: 1.0, light: 0.3, rim: 0.2, bursts: [2, 3], spark: 0.42, red: 0.6, shake: 0.5 },
+    { size: 0.88, level: 1.2, light: 0.55, rim: 0.3, bursts: [0, 1], spark: 0.52, red: 0.8, shake: 0.75 },
+    { size: 1.0, level: 1.4, light: 1, rim: 0.42, bursts: [0, 1, 2, 3], spark: 0.62, red: 1, shake: 1 }
   ],
-  life: 4, lead: 3, sparks: 3, quick: 3, edge: { fore: 0.02, up: 0.86 }, kick: { size: 1.2, light: 0.35 }, grit: { level: 2, frames: 6 }
+  life: 4, lead: 3, sparks: 3, quick: 3, edge: { fore: 0.02, up: 0.86, at: [-0.4, -0.2, 0.2, 0.4] }, kick: { size: 1.2, light: 0.35 }, grit: { level: 2, frames: 6 }
 } as const
 const HAMMERS = ['thump1', 'thump2', 'thump3'] as const
+// THE SILL (T129 k, s): on a take that names the bounces each thump drives him down and he strikes the sill; each bounce is a blow with its own
+// flash ON the contact, where his glass's foot meets the sill (`fore`: balls before his middle, toward the lens; `up`: over his foot), and two
+// small bursts flung along the sill to either side (`out`), each bounce a little more than the last and less than its thump. Under the sill a
+// thump's flash and sparks stay where the leaf struck him on the thump's own frame: he is driven away from them, they do not ride down with him.
+const BOUNCES = ['bounce1', 'bounce2', 'bounce3'] as const
+const SILL = {
+  fore: 0.3, up: 0.06, out: [-0.32, 0.32],
+  blows: [
+    { size: 0.5, level: 0.9, light: 0.2, rim: 0.15, spark: 0.34 },
+    { size: 0.58, level: 1.0, light: 0.3, rim: 0.2, spark: 0.4 },
+    { size: 0.66, level: 1.1, light: 0.4, rim: 0.26, spark: 0.46 }
+  ]
+} as const
 // THE KICK'S STAND (T127 bb, T128 l): where the take's clock stands on the kick, the blow is shown at the place of contact on every frame of the
 // stand and the one after: a rim on his glass fuller than the last blow's, and sparks flung from the back of his glass where the doors strike him
 // (`back`, `up`: that place behind his middle and over his glass's foot, balls; `out`: to either side of it). A take with no stand: nothing of it.
-const KICK = { rim: 0.55, spark: 0.85, back: 0.42, up: 0.6, out: [-0.38, 0.34] as const, lead: 3, fire: 0.3 }
+const KICK = { rim: 0.55, spark: 0.6, back: 0.42, up: 0.6, out: [-0.3, 0.28] as const, lead: 3, fire: 0.14 }
 // THE FLIPPER LIT ON THE FIRST CLICK as on the later ones (T127 bf, T128 l; the lines are sequence 4's own call on its clicks): the ring's line
 // solid on the click's frame and dying over `lit` frames, and a small flash under him on the flipper's top. Its own switch, read softly:
 // a switch file without the word draws the click as it stood.
 const CLICK_LIT = { on: (SWITCHES as unknown as Record<string, unknown>).clickLitAsFour === true, lit: 3, wide: 1.1, size: 0.5, frames: 6, light: 0.3 }
 // The frames a blow of the hammer is drawn for: to the frame before the next blow (the kick after the last), `life` at most.
-const hamLife = (i: number): number => Math.max(1, Math.min(HAM.life, at(HAMMERS[i + 1] ?? 'kick') - at(HAMMERS[i]!)))
+// Under the sill the next blow is that thump's own bounce: the thump's flash and sparks are gone on the bounce's frame, where the sill's are seen.
+const hamLife = (i: number): number => Math.max(1, Math.min(HAM.life, at(sill() ? BOUNCES[i]! : (HAMMERS[i + 1] ?? 'kick')) - at(HAMMERS[i]!)))
 const SLAM_LIGHT = 0.05 // the slam's flash lifts the picture least of the house's blows: each blow after it is harder by measure (ruling T94 h 3)
 const BANK = { size: 0.5, frames: 6 } // the left slingshot's kick: a slingshot's crack, as sequence 4 calls it on (its E.crack and E.blow)
 const STREAK = 4 // frames the click's streak along the flipper's flank lives (the effects kit's own life for it)
@@ -199,8 +213,9 @@ export const draw: Draw = (c, out) => {
   // whole fire when he flies; the burst of catching whole from houseKick's own frame, T75 e). `fire.level` says the same for the tests and the sound.
   // While the take's clock stands on the kick he is lit and burns low (KICK.fire): a fire at its whole height on a standing ball rises straight up
   // over the doorway and hides the place of contact. From the first frame he moves his fire is whole. Lit without a break from the kick on.
+  // His fire is drawn soft (T127 bw 2): the effects kit's own word, handed on every burn call of this sequence.
   const lowFire = hammer() && since(n, 'kick') >= 0 && since(n, 'kick') < standOf('kick')
-  if (f.fire.on) fx.burn(out, { n, clock, ball, was, lit: f.fire.seconds * FPS, ...(lowFire ? { level: KICK.fire } : {}) })
+  if (f.fire.on) fx.burn(out, { n, clock, ball, was, lit: f.fire.seconds * FPS, soft: true, ...(lowFire ? { level: KICK.fire } : {}) })
   if (f.scorch.on) fx.scorch(out, { was: wasAt(f.scorch.to), frames: BURN.on ? Math.min(BURN.long, (f.scorch.to - f.scorch.from) / LEAN) : f.scorch.to - f.scorch.from, left: f.scorch.left, ...(BURN.on ? { burn: BURN.long } : {}) })
   // The pointer's ring round the flipper: flickering from the kick, lit while his point is on the flipper, bursting outward at the click. The click's
   // ring of light over the glass.
@@ -254,12 +269,24 @@ export const draw: Draw = (c, out) => {
   const grind = way ? { x: glass.x + way[0], y: glass.y - way[1], z: glass.z + 0.5 + way[2] } : { x: glass.x, y: glass.y + CROWN.grind, z: glass.z + CROWN.low }
   // THE HAMMER'S THREE BLOWS, each more than the last (HAM).
   if (ham) HAMMERS.forEach((e, i) => {
-    const age = n - at(e), life = hamLife(i), b = HAM.blows[i]!
-    if (age < 0 || age >= life) return
-    fx.glassRing(out, { ball: glass, k: b.rim * Math.max(0.02, 1 - age / life) })
-    fx.blow(out, { id: 2 + i, at: crown, age, size: b.size, light: b.light, level: b.level, frames: 4 })
-    const skew = Math.tan(leafSkew(n))
-    if (age < HAM.sparks) b.bursts.forEach((k) => { const x = EDGE.at[k]![0]; fx.sparks(out, { id: 40 + 8 * i + k, at: { x, y: glass.y + HAM.edge.fore, z: glass.z + HAM.edge.up - (x - EDGE.mid) * skew }, age: age + HAM.lead, size: b.spark, frames: Math.min(life, HAM.sparks) + HAM.lead, clear: 0 }) })
+    // A blow's light is keyed by the WHOLE part of n (T130 g, r): every part frame of one picture carries the light of that picture's own frame,
+    // so the flash and the rim are full on the blow's own picture. The sparks alone fly on the part frames.
+    const age = n - at(e), lit = Math.floor(n + 1e-6) - at(e), life = hamLife(i), b = HAM.blows[i]!
+    if (lit < 0 || lit >= life) return
+    fx.glassRing(out, { ball: glass, k: b.rim * Math.max(0.02, 1 - lit / life) })
+    // Where the leaf met him: his glass on this frame, or under the sill his glass on the thump's own frame.
+    const g = sill() ? ballAt(at(e)) : glass
+    fx.blow(out, { id: 2 + i, at: { x: g.x, y: g.y + CROWN.fore, z: g.z + CROWN.up }, age: lit, size: b.size, light: b.light, level: b.level, frames: 4 })
+    const skew = Math.tan(leafSkew(sill() ? at(e) : n))
+    if (lit < HAM.sparks) b.bursts.forEach((k) => { const x = g.x + HAM.edge.at[k]!; fx.sparks(out, { id: 40 + 8 * i + k, at: { x, y: g.y + HAM.edge.fore, z: g.z + HAM.edge.up - (x - g.x) * skew - Math.abs(x - g.x) * 0.25 }, age: age + HAM.lead, size: b.spark, frames: Math.min(life, HAM.sparks) + HAM.lead, clear: 0 }) })
+  })
+  if (ham && sill()) BOUNCES.forEach((e, i) => {
+    const age = n - at(e), lit = Math.floor(n + 1e-6) - at(e), life = Math.max(1, Math.min(HAM.life, at(HAMMERS[i + 1] ?? 'kick') - at(e))), s = SILL.blows[i]!
+    if (lit < 0 || lit >= life) return
+    const foot = ballAt(at(e)), place = { x: foot.x, y: foot.y + SILL.fore, z: foot.z + SILL.up }
+    fx.glassRing(out, { ball: glass, k: s.rim * Math.max(0.02, 1 - lit / life) })
+    fx.blow(out, { id: 90 + i, at: place, age: lit, size: s.size, light: s.light, level: s.level, frames: 4 })
+    if (lit < HAM.sparks) SILL.out.forEach((dx, k) => fx.sparks(out, { id: 100 + 4 * i + k, at: { ...place, x: place.x + dx }, age: age + HAM.lead, size: s.spark, frames: Math.min(life, HAM.sparks) + HAM.lead, clear: 0 }))
   })
   if (ham && houseGrit) fx.dust(out, { id: 33, from: { x0: ball.x - HEAD.half, x1: ball.x + HEAD.half, y: ball.y - 0.2, z: floorZ(2) + HEAD.up }, age: since(n, 'thump3'), grit: true, level: HAM.grit.level, drop: HEAD.drop, frames: HAM.grit.frames })
   if (!ham) HAMMER.forEach((e, i) => {
@@ -295,10 +322,11 @@ export const draw: Draw = (c, out) => {
   })
   // The kick's flash stands BEHIND him, at the door's foot (ruling T88 D 3): on houseKick's own picture he is the whitest thing before it.
   fx.blow(out, { id: 6, at: { x: ballAt(at('kick')).x, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + GLOW }, age: since(n, 'kick'), size: 1.2, ...(ham ? { size: HAM.kick.size, light: HAM.kick.light } : {}) })
-  const stand = ham ? standOf('kick') : 0, kicked = since(n, 'kick')
-  if (stand > 0 && kicked >= 0 && kicked <= stand) {
+  // (By the whole part of n, T130 g: the picture after the stand is made of part frames past its whole frame, and each of them is that picture.)
+  const stand = ham ? standOf('kick') : 0, kicked = since(n, 'kick'), kickLit = Math.floor(n + 1e-6) - at('kick')
+  if (stand > 0 && kickLit >= 0 && kickLit <= stand) {
     const k = ballAt(at('kick'))
-    fx.glassRing(out, { ball: k, k: KICK.rim * (1 - kicked / (stand + 2)) })
+    fx.glassRing(out, { ball: k, k: KICK.rim * (1 - kickLit / (stand + 2)) })
     KICK.out.forEach((dx, i) => fx.sparks(out, { id: 70 + i, at: { x: k.x + dx, y: k.y - KICK.back, z: k.z + KICK.up }, age: kicked + KICK.lead, size: KICK.spark, frames: stand + 1 + KICK.lead, clear: 0 }))
   }
   // NO DUST on the brick (SEEN on the firehouse's every frame at 5:48 AM MT December 4: the lintel's dust stood as a pale smudge on the wall over the
