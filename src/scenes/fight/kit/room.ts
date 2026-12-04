@@ -1010,15 +1010,18 @@ const BEAT = GRID.beatSeconds * GRID.fps
 // changed where the row says; a row of `deep` 0 moves no slab and is the blow alone). `on`: false leaves the one row out. Every number is a PICK, NOT DRAWN.
 export interface RoomDrive { name: string; on: boolean; at: string; after?: number; x: number; y: number; deep: number; turn: number; throw?: number; holds: string; back: string; blow?: Omit<RoomBlow, 'at' | 'x' | 'y'> | false }
 export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
+  // The fling of bar 9: he comes down flat at (1095,628) on 9.3+ and slides to (1000,612) (his own keys' measure). Low dust and a few small rocks
+  // rise where he lands and dust runs with the slide (the ride below); no slab moves and nothing lasts.
+  { name: 'fling lands', on: true, at: '9.3+', x: 1095, y: 628, deep: 0, turn: 0, holds: '9.4', back: '9.4+', blow: { dust: { reach: 120 }, rocks: { count: 4, large: { count: 0, size: [28, 38] } } } },
   // Knock 1, the first slam (on the middle slab), under the middle of the sole's print: the floor gives from the whole frame the sole is on him
   // (`after` -1 brings the row's start to that frame) and the foot stands in the hole until it lifts on 10.4.
   { name: 'slam', on: true, at: '10.2+', after: -1, x: 1000, y: 612, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
-  // Knock 2, the three rockets, a beat apart: the first drives him flat where he stands on 11.2, the second takes him there on 11.3 and knocks him
+  // Knock 2, the three rockets, a beat apart: the first drives him flat where he stands on 11.2, the second takes him on 11.3 where the first left him, at (914,584.5), and knocks him
   // along (rocks and dust only, `deep` 0). The third takes him in the air on 11.4, carries him three frames and goes into the floor at (731,410): the
   // room answers there, on that frame (`after` counts frames from the row's cue). Both places lie on the middle slab and no old wound is spent: a small
   // dip each, rocks, dust. The light that dies there is the wreck helper's; the room puts no ring and no light on the floor.
   { name: 'burst one', on: true, at: '11.2', x: 920, y: 585, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
-  { name: 'burst two', on: true, at: '11.3', x: 920, y: 585, deep: 0, turn: 0, holds: '11.3+', back: '11.4', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  { name: 'burst two', on: true, at: '11.3', x: 914, y: 584.5, deep: 0, turn: 0, holds: '11.3+', back: '11.4', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   { name: 'burst three', on: true, at: '11.4', after: 3, x: 731, y: 410, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   // Knock 3, the pin (the same mend): he is held against pillar 1 on the beam's head from 13.1+ and each kick steps it up: dust jumps at the pillar's
   // foot when he slaps onto it on the bar's second kick, 13.1+, again on 13.4, rocks on 14.1, and the dust doubles on 14.2+. The place is the near side of the foot, toward the bore. No slab moves.
@@ -1026,7 +1029,7 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'pin two', on: true, at: '13.4', x: 617, y: 366, deep: 0, turn: 0, holds: '13.4+', back: '14.1', blow: { dust: { reach: 110 }, rocks: false } },
   { name: 'pin three', on: true, at: '14.1', x: 617, y: 366, deep: 0, turn: 0, holds: '14.1+', back: '14.2', blow: { dust: { reach: 110 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   { name: 'pin four', on: true, at: '14.2+', x: 617, y: 366, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
-  // The machine stands across the middle slab's top seam, facing down the page, and its forefeet come down on the slab at (1123,483) and (719,486)
+  // The machine stands across the middle slab's top seam, facing down the page, and its forefeet come down on the slab at (1128,488) and (714,491)
   // (the machine's own measure) on 16.3. The slab is driven at the point straight up the page from its middle, at the forefeet's height, so it hinges
   // on the level line through its middle: both prints lie on the half that dips, the far end lifts under his shoes near (1270,690) and dust runs off
   // the lifted edge. It is held until the slam of 17.1 takes the slab over.
@@ -1082,6 +1085,8 @@ function roomLeanAt(n: number): RoomState['lean'] {
 // floor answers under both, with no pit. The line and the mark are the machine helper's measure; the first run starts a little before the mouth.
 export interface RoomRide { name: string; on: boolean; from: string; to: string; after?: number; frames?: number; a: { x: number; y: number }; b: { x: number; y: number }; every: number; blow: Omit<RoomBlow, 'at' | 'x' | 'y'> }
 export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
+  // The slide after the fling: twenty frames from his landing on 9.3+, low dust with him, no rock.
+  { name: 'fling slide', on: true, from: '9.3+', to: '9.4+', frames: 20, a: { x: 1095, y: 628 }, b: { x: 1000, y: 612 }, every: 3, blow: { dust: { reach: 70, lasts: 1 }, rocks: false } },
   { name: 'beam run', on: true, from: '13.1', to: '13.1e', a: { x: 786, y: 423 }, b: { x: 715, y: 399 }, every: 2, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
   { name: 'his flight', on: true, from: '13.1e', to: '13.1+', a: { x: 690, y: 391 }, b: { x: 642, y: 375 }, every: 3, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
   // The recoil of 29.1: the planted feet scrape back 40 from the frame after the contact, for ten frames; the dust runs with the middle of the four

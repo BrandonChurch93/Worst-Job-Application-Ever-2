@@ -54,6 +54,20 @@ describe('the room on the cut of 53 bars', () => {
     for (let n = first('12.1') + 1; n < first('16.3'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
   })
 
+  it('the fling of bar 9: dust and a few small rocks where he lands on 9.3+, dust with his slide, and no slab moves', () => {
+    expect(clock.at('9.3+')).toBe(529)
+    const at = (frame: number, x: number, y: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === x && r.y === y)
+    expect([at(528, 1095, 628), at(532, 1095, 628)]).toEqual([false, true])
+    expect((room.roomDustAt(528)?.rings ?? []).length).toBe(0)
+    const rocks = room.roomRocksAt(532) ?? []
+    expect(rocks.length).toBeGreaterThan(0)
+    expect(rocks.length).toBeLessThanOrEqual(4)
+    // The slide's dust is between its two ends while he slides and reaches the far end with him.
+    expect((room.roomDustAt(540)?.rings ?? []).some((r) => r.x < 1095 && r.x > 1000 && r.y < 628 && r.y > 612)).toBe(true)
+    expect(at(551, 1000, 612)).toBe(true)
+    for (let n = 520; n < 560; n++) expect(room.roomSlabsAt(n)).toBeUndefined()
+  })
+
   it('the slam of 10.2+ drives its slab down at the place within three frames, holds it, and lets it back by 11.1', () => {
     const n = first('10.2+'), slab = room.roomDriven(1000, 612, 22, 0.5).slab
     expect(heightAt(room.roomSlabsAt(n + 3), slab, 1000, 612)).toBeLessThan(-20)
@@ -73,7 +87,7 @@ describe('the room on the cut of 53 bars', () => {
     expect([clock.at('11.2'), clock.at('11.3'), clock.at('11.4')]).toEqual([714, 743, 772])
     const rings = (cue: string) => room.roomDustAt(clock.at(cue) + 3)?.rings ?? []
     expect(rings('11.2').some((r) => r.x === 920 && r.y === 585)).toBe(true)
-    expect(rings('11.3').some((r) => r.x === 920 && r.y === 585)).toBe(true)
+    expect(rings('11.3').some((r) => r.x === 914 && r.y === 584.5)).toBe(true)
     const third = (frame: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === 731 && r.y === 410)
     expect([third(clock.at('11.4') + 2), third(clock.at('11.4') + 5)]).toEqual([false, true])
     expect(room.roomDriven(731, 410, 7, 0.5).slab).toBe(0)
@@ -165,10 +179,10 @@ describe('the room on the cut of 53 bars', () => {
   it('the seesaw of 16.3: the upper end of the middle slab dips, the far end lifts, and it is held to the slam of 17.1', () => {
     const slab = room.roomDriven(1290, 700, 0, 0).slab
     // Both forefeet stand on the middle slab, on the half that dips.
-    for (const [x, y] of [[1123, 483], [719, 486]] as const) expect(room.roomDriven(x, y, 0, 0).slab).toBe(slab)
+    for (const [x, y] of [[1128, 488], [714, 491]] as const) expect(room.roomDriven(x, y, 0, 0).slab).toBe(slab)
     expect(room.roomSlabsAt(first('16.3') - 1)).toBeUndefined()
     const held = room.roomSlabsAt(first('17.1') - 1)
-    for (const [x, y] of [[1123, 483], [719, 486]] as const) { expect(heightAt(held, slab, x, y)).toBeLessThan(-5); expect(heightAt(held, slab, x, y)).toBeGreaterThan(-10) }
+    for (const [x, y] of [[1128, 488], [714, 491]] as const) { expect(heightAt(held, slab, x, y)).toBeLessThan(-5); expect(heightAt(held, slab, x, y)).toBeGreaterThan(-10) }
     expect(heightAt(held, slab, 1290, 700)).toBeGreaterThan(6)
     expect((room.roomDustAt(first('16.3') + 3)?.rings ?? []).some((r) => r.x === 1290 && r.y === 700)).toBe(true)
     // Pillar 3 is cut by the swept beam thirty-six frames after 37.4+, some frames before 38.2.
@@ -205,7 +219,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
-    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true], ['recoil', true], ['skid', true], ['his slide', true]])
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['fling slide', true], ['beam run', true], ['his flight', true], ['recoil', true], ['skid', true], ['his slide', true]])
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
