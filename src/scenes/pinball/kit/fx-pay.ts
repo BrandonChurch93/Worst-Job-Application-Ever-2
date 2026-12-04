@@ -268,15 +268,16 @@ const STREAM = { count: 46, lag: [0.25, 5], round: 38, wide: 1.1, under: 0.4, ra
 // mouth and `cone` balls wider with every ball up the table from it, `flat` as high as it is wide, its coins from `ring` of its width outward; its far coins are drawn `small` of a coin, its near ones whole, over `deep`
 // balls. At the mouth a coin sinks and is gone (`sink`: over so many balls before it). `near`: the share of the near-lens rule it keeps, for
 // the lens that looks up the table from the mouth. THE MOUTH IS LIT GOLD BY THEM: a gold glow in the mouth, `glow` against the plain flash,
-// with no ring, never the same on two frames.
-const LEAD = { count: 500, lag: [9, -4.5], round: 14, wide: 1.4, cone: 0.56, flat: 0.6, ring: 0.45, small: 0.6, deep: 8, under: -0.2, base: 0.06, ramp: 5, past: 0.7, glow: 0.55, reach: 14, near: 0.3, band: 0.3 }
+// with no ring, never the same on two frames. NO COIN LIES ON THE LANE BEFORE HIM (the sheet critic, 9:45 AM MT, December 4: "coins AHEAD of him on
+// the lane under his glass"): level with him and before him each keeps `lane` balls or more to its own side of his way.
+const LEAD = { count: 500, lag: [9, -4.5], round: 14, wide: 1.4, cone: 0.56, flat: 0.6, ring: 0.45, small: 0.6, deep: 8, under: -0.2, base: 0.06, ramp: 5, past: 0.7, glow: 0.55, reach: 14, near: 0.3, band: 0.3, lane: 0.85 }
 // The mouth he is bound for: the table's drain's mouth down the table from him, in his own lane.
 const mouthAhead = (p: Place): Place | undefined => MOUTHS.find((m) => Math.abs(m.x - p.x) <= FILL.near && m.y > p.y - 1 && m.y - p.y <= LEAD.reach)
 // The flock's shape on the list: at his middle, with his way and the frame it tumbles by. A flock that comes ONCE (`once`: the frames over which
 // its coins set out, none after, the first `wait` frames in) is given its age for the frame and, as `lag[0]`, how far behind him its coins set
 // out; each runs his way at `run` balls a frame; `ahead`: no coin of it is drawn farther before him than this, in balls. `keep`: the flock
 // keeps off the pictures in the floor and the flippers' tops he has not passed yet (RUN, above).
-const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number; free?: boolean; near?: number; over?: boolean; streak?: number; cone?: number; small?: number; deep?: number; band?: number; ring?: number; past?: number; flat?: number; once?: number; ahead?: number; wait?: number; run?: readonly number[]; gain?: number; size?: number; hug?: number; side?: number; keep?: boolean }, mouth?: Place): void => {
+const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number; free?: boolean; near?: number; over?: boolean; streak?: number; cone?: number; small?: number; deep?: number; band?: number; ring?: number; past?: number; flat?: number; once?: number; ahead?: number; wait?: number; run?: readonly number[]; gain?: number; size?: number; hug?: number; side?: number; keep?: boolean; lane?: number }, mouth?: Place): void => {
   if (level <= 0) return
   const dx = ball.x - was.x, dy = ball.y - was.y, dz = ball.z - was.z
   const len = Math.hypot(dx, dy, dz)
@@ -288,7 +289,7 @@ const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, le
     const mx = mouth.x - ball.x, my = mouth.y - ball.y, far = Math.hypot(mx, my)
     way = far > 0.2 && my > 0 ? [mx / far, my / far, 0] : [0, 1, 0]
   }
-  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, f.free ? -1e6 : floorAt(ball.y) - at.z, capOf(f.count), f.near ?? 1, f.over ? 1 : 0, f.streak ?? 0, mouth ? 1 : 0, mouth ? mouth.x - at.x : 0, mouth ? mouth.y - at.y : 0, mouth ? mouth.z + 0.5 - at.z : 0, f.cone ?? 0, f.small ?? 1, f.deep ?? 1, f.band ?? 0, f.ring ?? 0, f.past ?? 0, f.flat ?? 1, f.once ?? 0, f.ahead ?? -1, f.wait ?? 0, f.run?.[0] ?? 0, f.run?.[1] ?? 0, f.gain ?? 0, f.size ?? 0, f.hug ?? 0, f.side ?? 0, f.keep ? 1 : 0, ball.y]))
+  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, f.free ? -1e6 : floorAt(ball.y) - at.z, capOf(f.count), f.near ?? 1, f.over ? 1 : 0, f.streak ?? 0, mouth ? 1 : 0, mouth ? mouth.x - at.x : 0, mouth ? mouth.y - at.y : 0, mouth ? mouth.z + 0.5 - at.z : 0, f.cone ?? 0, f.small ?? 1, f.deep ?? 1, f.band ?? 0, f.ring ?? 0, f.past ?? 0, f.flat ?? 1, f.once ?? 0, f.ahead ?? -1, f.wait ?? 0, f.run?.[0] ?? 0, f.run?.[1] ?? 0, f.gain ?? 0, f.size ?? 0, f.hug ?? 0, f.side ?? 0, f.keep ? 1 : 0, ball.y, f.lane ?? 0]))
 }
 /** THE STREAM OF COINS HE RIDES (shot 5.5, after the roof's burst): from `windowsRoof`, when the burst throws him out of the roof, to `shot5.6`, the
  *  pipe's mouth, coins go with him: under and behind him, none between the lens and him; and from `winLand` the pay-out comes down the table
@@ -718,6 +719,8 @@ function poseFlock(o: THREE.Object3D, s: Shape): void {
   // How its coins gain on him (balls a frame more each frame), their size against the plain coin, and the wall they keep to beside him: `hug`
   // balls from his way, on the two sides `side` (an angle about his way) points to and away from.
   const gain = v[32] ?? 0, size = (v[33] ?? 0) > 0 ? v[33]! : 1, hug = v[34] ?? 0, side = v[35] ?? 0
+  // The lane before him that the flock keeps clear: so many balls to each side of his way.
+  const lane = (v[38] ?? 0) * BALL
   // He is at this shape's own place: nothing of it is drawn over his ball.
   ;(mesh.userData.hero as { value: THREE.Vector4 }).value.set(0, 0, 0, BALL / 2)
   ;(mesh.userData.near as { value: number }).value = v[13] ?? 1
@@ -748,7 +751,10 @@ function poseFlock(o: THREE.Object3D, s: Shape): void {
     // It comes in small at the front of the flock and goes out small at its tail.
     const k0 = once > 0 ? Math.min(1, ran / 0.3, (lag0 - ran - lag1) / 0.8) : Math.min(1, u / 0.1, (1 - u) / 0.22)
     if (k0 <= 0) continue
-    P.copy(D3).multiplyScalar(-lag).addScaledVector(A3, Math.cos(turn) * out).addScaledVector(B3, Math.sin(turn) * out * flat)
+    // Level with him and before him no coin lies on his lane: it keeps to its own side of it (it comes in from behind him over a ball).
+    const across = Math.cos(turn) * out
+    const aside = lane > 0 ? mix(across, (across < 0 ? -1 : 1) * Math.max(Math.abs(across), lane), clamp01(1 - lag / BALL)) : across
+    P.copy(D3).multiplyScalar(-lag).addScaledVector(A3, aside).addScaledVector(B3, Math.sin(turn) * out * flat)
     P.z = Math.max(P.z - under * BALL, floor + COIN.r * BALL)
     // Beside him it is `size` of a coin (the room past his glass is small); well before him it is a whole coin.
     let k = k0 * (hug > 0 ? mix(1, size, clamp01((lag / BALL + 2.2) / 1.2)) : size)
