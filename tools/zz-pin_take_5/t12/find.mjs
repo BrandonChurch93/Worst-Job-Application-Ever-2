@@ -47,19 +47,22 @@ export const roundOne = (H, K) => {
   // where he lands, and the drop targets end the reading. Each way: its legs, its contacts and the moment it is under the apron.
   const kicks = []
   for (let a = -P.kickCone; a <= P.kickCone + 1e-9; a += list('kickStep', [10])[0]) for (const sp of list('kickPace', [0.5, 0.67, 0.8])) kicks.push([a, sp])
+  // (what ends the readings of a ball that finds no way, by count, for the telling)
+  let ends = {}
+  const end = (k) => { ends[k] = (ends[k] ?? 0) + 1 }
   const ways = (p, v, t, skip, legs, meets, out) => {
     const c = under(p, v)
     const hit = S.fly(p, v, 2, t, c, skip)
     const here = [...legs, { t, p, v, acc: [0, g] }]
     if (!hit) { out.push({ legs: here, meets, gone: t + c }); return }
-    if (meets.length >= 2) return
+    if (meets.length >= 2) { end('a third contact, on ' + hit.th.id); return }
     const id = hit.th.id, tt = t + hit.T
     if (id.includes('flipper')) {
-      if (id !== 'street.flipper.left') return
+      if (id !== 'street.flipper.left') { end('the right flipper'); return }
       const r = rollOn(hit)
-      if (!r) return
+      if (!r) { end('the left flipper, off its length'); return }
       ways(r.pEnd, r.vEnd, tt + r.tRun, hit.th, [...here, { t: tt, p: hit.p, v: r.v, acc: r.acc }], [...meets, { id, t: tt, at: hit.p, how: 'rolls off its end' }], out)
-    } else if (id.includes('drop')) return
+    } else if (id.includes('drop')) { end('a drop target'); return }
     else if (id.startsWith('street.sling.') && !id.includes('post')) {
       const base = Math.atan2(hit.n[1], hit.n[0]) * deg
       for (const [a, sp] of kicks) ways(hit.p, way(base + a, sp * full), tt, hit.th, here, [...meets, { id, t: tt, at: hit.p, how: 'kicked', off: a, pace: sp }], out)
@@ -161,8 +164,17 @@ export const roundOne = (H, K) => {
             if (cr * fps < list('crackLeast', [2])[0]) { bar('the two balls meet under the asked frames after the clap'); continue }
             if (u * fps < list('flightLeast', [12])[0]) { bar('the batted ball in flight under the asked frames'); continue }
             const w1 = [], w2 = []
+            ends = {}
             ways(x1, z1, tC + cr, null, [], [], w1)
+            const ends1 = ends
+            ends = {}
             ways(x2, z2, tC + cr, null, [], [], w2)
+            const chief = (o) => (Object.entries(o).sort((x, y) => y[1] - x[1])[0] ?? ["nothing"])[0]
+            if (!w1.length) bar('steel 1 has no way: most of its readings end on ' + chief(ends1))
+            if (!w2.length) bar('steel 2 has no way: most of its readings end on ' + chief(ends))
+            if (w1.length && !w2.length) bar('steel 1 has a way, steel 2 none')
+            if (!w1.length && w2.length) bar('steel 2 has a way, steel 1 none')
+            if (!w1.length && !w2.length) bar('neither has a way')
             const he = [{ t: tC, p: h, v: out, acc: [0, g] }, { t: tC + next.T, p: next.p, v: down, acc: [0, g] }, { t: tOn, p: fall.p, v: [0, 0], acc: [0, 0] }]
             // each way's nearest to him; then the pair of ways that is off the table soonest with the two balls never meeting again
             const clear = (wy, first) => { let gap = 9; const l = [first, ...wy.legs]; for (let t = tC + 2 / fps; t < Math.min(wy.gone, tOn + 12 / fps); t += 1 / 240) gap = Math.min(gap, len(sub(on(he, t), on(l, t)))); return gap }
