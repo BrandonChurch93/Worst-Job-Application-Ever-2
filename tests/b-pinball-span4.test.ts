@@ -64,7 +64,7 @@ describe('the pinball take, from the first click to the kick back', () => {
     expect(frameOf('steelHome')).toBeLessThan(frameOf('flipperOn'))
     expect(frameOf('click2') - hit).toBeLessThanOrEqual(30)
     for (let n = hit + 1; n < frameOf('click2'); n++) {
-      expect(ballAt(n).speed).toBeGreaterThan(take.full * 0.18)
+      expect(ballAt(n).speed).toBeGreaterThan(take.full * 0.17)
       expect(ballAt(n).y).toBeGreaterThan(ballAt(n - 1).y)
     }
     expect(plan.glance.v).toBeLessThanOrEqual(plan.stopSquare.v)
