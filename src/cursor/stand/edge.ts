@@ -24,10 +24,11 @@ const up = (y: number): number => {
 }
 const v3 = (v: readonly [number, number, number]): string => `vec3(${n(v[0])}, ${n(v[1])}, ${n(v[2])})`
 
-export interface LimbLight { lit(material: THREE.Material): void; on(shape: THREE.BufferGeometry, k: 0 | 1 | 2 | 3): void; apply(seen: number, ball: { at: THREE.Vector3; r: number; k: number } | null, shut?: number, high?: readonly [number, number]): void }
+export interface LimbLight { lit(material: THREE.Material): void; on(shape: THREE.BufferGeometry, k: 0 | 1 | 2 | 3): void; apply(seen: number, ball: { at: THREE.Vector3; r: number; k: number } | null, shut?: number, high?: readonly [number, number]): void; edge(k?: number): void }
 
 export function makeLimbLight(): LimbLight {
   const sky = { value: 0 }
+  let given: number | undefined
   const ball = { value: new THREE.Vector4() }
   const ballK = { value: 0 }
   const fist = { value: 0 }
@@ -79,11 +80,15 @@ export function makeLimbLight(): LimbLight {
     on(shape, k) {
       shape.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array(shape.getAttribute('position').count).fill(k), 1))
     },
+    edge(k) {
+      given = k
+    },
     apply(seen, held, shut = 0, high) {
       fist.value = Math.min(1, Math.max(0, shut))
       fistHigh.value.set(high ? up(high[0]) : 1, high ? up(high[1]) : 1)
       ballK.value = held ? Math.min(1, Math.max(0, held.k)) : 0
       sky.value = S.k * edgeLight(filmFrameNow()) * Math.min(1, Math.max(0, seen)) * (1 - ballK.value)
+      if (given !== undefined) sky.value = S.k * Math.min(1, Math.max(0, given)) * Math.min(1, Math.max(0, seen)) * (1 - ballK.value)
       if (held) ball.value.set(held.at.x, held.at.y, held.at.z, held.r)
       plate.value.set(PLATE_LIGHT.way[0], PLATE_LIGHT.way[1], filmFrameNow() === null ? 0 : PLATE_LIGHT.k * Math.min(1, Math.max(0, seen)))
       plateTint.value.set(...PLATE_LIGHT.tint)
