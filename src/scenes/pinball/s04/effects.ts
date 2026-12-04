@@ -25,12 +25,14 @@ export const E = {
   signUp: 8,
   // The coal: its glow as a coal (0 to 1), and the frames over which his fire sinks to it after the third blow.
   coal: 0.55, sink: 6,
+  // In the hold his fire has risen this far (0 to 1) by the time the door's lamp lights.
+  early: 0.35,
   // The ring on the flipper flickers awake under his tip over this many frames, and is lit this long before he is on the flipper.
   wake: 8, ahead: 6,
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
   click: 5, clickWide: [0.16, 0.42],
-  // The ring round the flipper: its length and width in balls, and how high the flipper's top lies over the floor (the click's light sits on it).
-  ringLong: FLIP_REACH + 0.6, ringWide: 1.0, top: 0.46,
+  // The ring's burst on the flipper runs this many frames from the click (the effects kit's number); the flipper's top lies this high over the floor.
+  flipBurst: 6, top: 0.6,
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -68,14 +70,18 @@ export const standInsAt = (n: number): Fx[] => {
   return out
 }
 
+// How far his fire has gathered in the hold, 0 to 1: from the cut to the door's light it rises to E.early, then to full at click3.
+const gather = (n: number): number => {
+  const cut = frameOf(N.cutShoulder), door = frameOf(N.doorLit), click = frameOf(N.click3)
+  return n < door ? E.early * clamp((n - cut + 1) / (door - cut)) : E.early + (1 - E.early) * clamp((n - door + 1) / (click - door))
+}
 export const draw: Draw = (at, out) => {
   const n = at.n, f = frameOf, ball = ballAt(n), was = (back: number) => ballAt(n - back)
   const lit = n - f(BEFORE.caughtFire), fire = { n, ball, was }
   const sign = firedSign(), signBox: fx.Box = { x: sign.c[0] - sign.w, y: sign.c[1] - sign.h, w: sign.w * 2, h: sign.h * 2, z: sign.c[2] }
   const a = (trackAt('flipper.5', n) * Math.PI) / 180
-  // The flipper's own outline box on the floor (the kit lifts the ring onto its top), turned with it about its middle (the pivot is at its right end).
-  const ux = -Math.cos(a), uy = Math.sin(a), midX = RIGHT.pivot[0] + ux * (FLIP_REACH / 2), midY = RIGHT.pivot[1] + uy * (FLIP_REACH / 2)
-  const flipBox: fx.Box = { x: midX - E.ringLong / 2, y: midY - E.ringWide / 2, w: E.ringLong, h: E.ringWide, z: F2, turn: Math.atan2(uy, ux) }
+  // The way the right Street flipper lies from its pivot on this frame (the pivot is at its right end).
+  const ux = -Math.cos(a), uy = Math.sin(a)
 
   // THE DARK (ruling R9) is the table-lights kit's, called by this sequence's table layer: every lamp out at lampsOut in one frame.
 
@@ -85,16 +91,17 @@ export const draw: Draw = (at, out) => {
     fx.burn(out, { ...fire, lit })
     fx.wireFire(out, Math.min(clamp((n - f(N.wireOn)) / E.wireEase), clamp((f(N.coilIn) - n) / E.wireEase)))
     if (n >= f(N.coilOut)) fx.scorch(out, { was, frames: Math.min(E.scorch, n - f(N.coilOut)) })
-  } else if (n < f(N.doorLit)) {
-    // Stopped dead by the third: his fire sinks to a coal, and a coal he stays down the slope, onto the flipper and in its crook.
+  } else if (n < f(N.cutShoulder)) {
+    // Stopped dead by the third: his fire sinks to a coal, and a coal he stays down the slope, onto the flipper and through the catch.
     const sunk = clamp((n - f(N.steelHit[2])) / E.sink)
     if (sunk < 1) { fx.burn(out, { ...fire, lit, level: 1 - sunk }); fx.calm(out, sunk) }
     fx.coal(out, { ...fire, glow: E.coal * sunk })
   } else if (n < f(N.click3)) {
-    // THE DECISION: from the door's light the coal grows to full fire through the hold, with its crown of flame on the rim.
-    const grow = clamp((n - f(N.doorLit)) / (f(N.click3) - f(N.doorLit)))
+    // THE DECISION (T43): his fire rises from the FIRST frame of the hold, slowly to the door's light and then faster to full at click3, with its
+    // crown of flame on the rim: something gathers on every frame.
+    const grow = gather(n)
     fx.coal(out, { ...fire, glow: E.coal + (1 - E.coal) * grow })
-    fx.burn(out, { ...fire, lit: n - f(N.doorLit), level: grow })
+    fx.burn(out, { ...fire, lit: n - f(N.cutShoulder), level: grow })
     fx.crown(out, { ...fire, k: grow })
   } else {
     // click3: the gathered fire lets go backward as a jet; then the comet's fire behind him to the wire.
@@ -113,17 +120,18 @@ export const draw: Draw = (at, out) => {
   // The sign burns from his blow: alone until the kick back, and on through the dark.
   if (burnSign && n >= f(N.signHit)) fx.roofFire(out, { n, model: 'street.firehouse', age: n - f(N.signHit), level: clamp((n - f(N.signHit)) / E.signUp) })
 
-  // The pointer's ring on the right Street flipper: it wakes under his tip, stays lit through the hold, and bursts at each click; the click's own light.
-  if (n >= ringOn() && n < f(N.click3) + E.burst) {
-    const d = n - ringOn(), c2 = n - f(N.click2), c3 = n - f(N.click3)
-    if (c3 >= 0) fx.ring(out, { round: flipBox, state: 'burst', k: c3 / E.burst, n })
-    else if (c2 >= 0 && c2 < E.burst) fx.ring(out, { round: flipBox, state: 'burst', k: c2 / E.burst, n })
-    else if (d < E.wake) fx.ring(out, { round: flipBox, state: 'flicker', k: d / E.wake, n })
-    else fx.ring(out, { round: flipBox, state: 'lit', k: 1, n })
+  // The pointer's ring on the right Street flipper (the kit's ring on a flipper, ruling T39: one closed line round its top): it wakes under his tip,
+  // is lit to click2, bursts on the click's frame, is lit again through the hold and bursts at click3.
+  if (n >= ringOn() && n < f(N.click3) + E.flipBurst) {
+    const d = n - ringOn(), c2 = n - f(N.click2), c3 = n - f(N.click3), bat = { flipper: RIGHT, deg: trackAt('flipper.5', n), n }
+    if (c3 >= 0) fx.flipperRing(out, { ...bat, state: 'burst', k: c3 / E.flipBurst })
+    else if (c2 >= 0 && c2 < E.flipBurst) fx.flipperRing(out, { ...bat, state: 'burst', k: c2 / E.flipBurst })
+    else if (d < E.wake) fx.flipperRing(out, { ...bat, state: 'flicker', k: d / E.wake })
+    else fx.flipperRing(out, { ...bat, state: 'lit', k: 1 })
   }
-  // The click's light sits ON the flipper under his tip (T31 b, point 4): the place on the flipper's middle line nearest him, on its top.
+  // The click's light lies ON the flipper where he is struck (T31 b, point 4): the place on the flipper's middle line nearest him, on its top.
   const along = (ball.x - RIGHT.pivot[0]) * ux + (ball.y - RIGHT.pivot[1]) * uy
-  for (const name of [N.click2, N.click3]) if (n >= f(name)) fx.clickLight(out, { at: { x: RIGHT.pivot[0] + ux * along, y: RIGHT.pivot[1] + uy * along, z: F2 + E.top }, age: n - f(name) })
+  ;[N.click2, N.click3].forEach((name, id) => { if (n >= f(name)) fx.clickLight(out, { id, at: { x: RIGHT.pivot[0] + ux * along, y: RIGHT.pivot[1] + uy * along, z: F2 + E.top }, age: n - f(name) }) })
 
   standInsAt(n).forEach((s, i) => fxShapes(out, s, i))
 }

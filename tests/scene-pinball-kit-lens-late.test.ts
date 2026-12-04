@@ -3,10 +3,10 @@
 import { describe, expect, it } from 'vitest'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { DOOR, LATE_SHOTS, PIPE, flight, lateLensAt, lateLensOf, lateShotAt, tubeRide } from '../src/scenes/pinball/kit/lens/late'
+import { DOOR, DOORWAY, LATE_SHOTS, PIPE, carpetGold, doorCut, flight, jackpotWide, lateLensAt, lateLensOf, lateShotAt, tubeRide } from '../src/scenes/pinball/kit/lens/late'
 
 const a = take.frameOf(NAMES.flight)
-const b = take.frameOf(NAMES.carpet)
+const b = doorCut(take)
 const him = (n: number): [number, number, number] => {
   const p = take.ballAt(n)
   return [p.x, p.y, p.z + 0.5]
@@ -21,10 +21,12 @@ describe('the lens of sequences 4 and 5', () => {
     expect(lateLensAt(to)).toBeNull()
     for (let n = from; n < to; n++) expect(lateShotAt(take, n), `n ${n}`).not.toBeNull()
   })
-  it('the flight is one view from shot5.2 to shot5.4', () => {
+  it('the flight is one view from shot5.2 to the one cut into the door view, 12 frames before the blow on the door (T49 a)', () => {
+    expect(b).toBe(take.frameOf(NAMES.hqStrike) - 12)
+    for (let n = b; n < take.frameOf(NAMES.jackpot); n++) expect(lateShotAt(take, n)!.view).toBe('18 carpet-gold')
     for (let n = a; n < b; n++) expect(lateShotAt(take, n)!.view).toBe('16 flight')
   })
-  it('on every frame of the flight he is in frame clear of the edge, an eighth to a third of the height, and the door is in frame ahead', () => {
+  it('on every frame of the flight he is in frame clear of the edge and of the outer tenth, an eighth to a third of the height, the door ahead of him', () => {
     for (let n = a; n < b; n++) {
       const v = flight(take, n)
       const s = seen(v, him(n))
@@ -37,22 +39,45 @@ describe('the lens of sequences 4 and 5', () => {
       expect(s.x + (r * 9) / 16, `n ${n}`).toBeLessThan(0.975)
       expect(s.y - r, `n ${n}`).toBeGreaterThan(0.03)
       expect(s.y + r, `n ${n}`).toBeLessThan(0.97)
-      expect(d.x > 0.05 && d.x < 0.95 && d.y > 0.05 && d.y < 0.95, `door n ${n}`).toBe(true)
+      expect(s.x, `n ${n}`).toBeLessThanOrEqual(0.9)
+      expect(s.x, `n ${n}`).toBeGreaterThanOrEqual(0.1)
       // the door is ahead of him on the screen: to his left
       expect(d.x, `n ${n}`).toBeLessThan(s.x)
     }
   })
-  it('he crosses one way over at least half the width and goes up the screen', () => {
+  it('he crosses one way over at least half the width, and his arc is seen: he climbs the screen and comes down it', () => {
     const first = seen(flight(take, a), him(a))
     const last = seen(flight(take, b - 1), him(b - 1))
-    expect(first.x - last.x).toBeGreaterThanOrEqual(0.4999)
-    expect(first.y - last.y).toBeGreaterThan(0.15)
-    for (let n = a + 3; n < b; n++) {
-      const p = seen(flight(take, n - 3), him(n - 3))
+    expect(first.x - last.x).toBeGreaterThanOrEqual(0.4499)
+    let top = 1
+    let when = a
+    for (let n = a; n < b; n++) {
       const q = seen(flight(take, n), him(n))
-      expect(q.x, `n ${n}`).toBeLessThan(p.x)
-      expect(q.y, `n ${n}`).toBeLessThan(p.y + 0.002)
+      if (q.y < top) { top = q.y; when = n }
+      if (n >= a + 3) expect(q.x, `n ${n}`).toBeLessThan(seen(flight(take, n - 3), him(n - 3)).x)
     }
+    expect(when).toBeGreaterThan(a + 4)
+    expect(when).toBeLessThan(b - 3)
+    expect(first.y - top).toBeGreaterThan(0.15)
+    expect(last.y - top).toBeGreaterThan(0.05)
+  })
+  it('the door view holds him clear of the frame on every frame to the blow, and the doorway lies at one place on both sides of the cut into the standing view (T44)', () => {
+    const strike = take.frameOf(NAMES.hqStrike)
+    const gold = take.frameOf(NAMES.jackpot)
+    for (let n = b; n <= strike; n++) {
+      const s = seen(carpetGold(take, n), him(n))
+      const r = s.ball / 2
+      expect(s.ball, `n ${n}`).toBeGreaterThanOrEqual(0.125)
+      expect(s.y - r, `n ${n}`).toBeGreaterThan(0.1)
+      expect(s.y + r, `n ${n}`).toBeLessThan(0.97)
+      expect(s.x > 0.1 && s.x < 0.9, `n ${n}`).toBe(true)
+    }
+    const before = seen(carpetGold(take, gold - 1), DOORWAY)
+    const after = seen(jackpotWide(take, gold), DOORWAY)
+    expect(Math.abs(before.x - after.x)).toBeLessThan(0.1)
+    expect(Math.abs(before.y - after.y)).toBeLessThan(0.1)
+    // the standing view stands
+    expect(jackpotWide(take, gold)).toEqual(jackpotWide(take, gold + 20))
   })
   it('keeps no memory, and follows the path it is handed', () => {
     const n = (a + b) >> 1

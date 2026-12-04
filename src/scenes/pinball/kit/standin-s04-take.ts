@@ -19,16 +19,20 @@ export const PLAN = {
   steel: 6,
   // The three steel blows fall at one rhythm; the cut into the near view falls this long before the third (lens notes 2: 6 to 8).
   rhythm: 10, cutBefore: 7,
-  // Stopped dead for a few frames; the lamps snap out this long after the third blow (ruling R9).
-  dead: 6, lit: 12,
-  // The three plunks: the first this long after the lamps go out, then at this rhythm. He comes fourth: on the flipper no sooner than this after the third.
+  // THE DARK (ruling T46): the third blow DRIVES HIM BACK down the slope at the blow's own speed, and he is against the dead flipper this long after
+  // it; there he lies, seen held, while the lamps die. The lamps snap out this long after the third blow (ruling R9).
+  driven: 8, lit: 12,
+  // The three plunks: the first this long after the lamps go out, then at this rhythm. He goes fourth: click2 falls this long after the third plunk.
   plunk: 4, plunks: 8, fourth: 4,
-  // On the dead flipper he rolls this long toward its tip before he clicks; the raised flipper has him still this long after the click; the cut to the
-  // view over his shoulder falls this long after the click (T31: the view stays at least 9 frames on the flipper's answer).
-  toClick: 14, catch: 8, afterClick: 10,
-  // click3: the flipper dips this many frames, from the click's own frame, by this many degrees, and swings up on the next: the swing throws him
-  // (T31 b). click2: the dead flipper is up in this many frames, the click's own frame the first.
-  dip: 1, dipBy: 18, rise: 2,
+  // The raised flipper has him still this long after the click; the cut to the view over his shoulder falls this long after the click (T31: the view
+  // stays at least 9 frames on the flipper's answer).
+  catch: 8, afterClick: 10,
+  // click2: the dead flipper is up in this many frames, the click's own frame the first. click3: through the hold, from the door's light, the flipper
+  // winds down under him by this many degrees (the spring winding: something moves on every frame, T43); it swings up over `swing` frames, the
+  // click's own frame the first, and the swing throws him (T31 b; a blow is in the picture two frames running, T48 point 6).
+  rise: 2, wind: 18, swing: 2,
+  // The coil is measured in this many steps (see onCoil).
+  coilSteps: 800,
   // The hold in the crook, click to click (one second, the choreography's law 2); the lamp over HQ's door lights this long before the second click of it.
   hold: 60, door: 30
 }
@@ -55,13 +59,11 @@ const frames = (): Record<string, number> => {
   })
   const hit3 = hits[2]!
   F['shot4.4'] = hit3 - PLAN.cutBefore
-  F['heRolls'] = hit3 + PLAN.dead
+  F['heRolls'] = hit3
+  F['flipperOn'] = hit3 + PLAN.driven
   F['lampsOut'] = hit3 + PLAN.lit
   for (let i = 0; i < 3; i++) F[`steelDrain.${i + 1}`] = F['lampsOut']! + PLAN.plunk + i * PLAN.plunks
-  // From rest down the slope onto the flipper: the slope's own quickening (the take's), so the frames are the square root's.
-  const roll = Math.round(Math.sqrt((2 * way(MEET3, flipperSpot(FLIP.rest, LAND))) / path.take.slope) * FPS)
-  F['flipperOn'] = Math.max(F['heRolls']! + roll, F['steelDrain.3']! + PLAN.fourth)
-  F['click2'] = F['flipperOn']! + PLAN.toClick
+  F['click2'] = F['steelDrain.3']! + PLAN.fourth
   F['catchHeld'] = F['click2']! + PLAN.catch
   F['shot4.5'] = F['click2']! + PLAN.afterClick
   F['click3'] = F['click2']! + PLAN.hold
@@ -108,6 +110,25 @@ const F2 = floorZ(2)
 const mix = (a: P, b: P, u: number): P => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
 const span = (n: number, a: string, b: string): number => clamp((n - frameOf(a)) / (frameOf(b) - frameOf(a)))
+// The coil by its TRUE length: the old table measures a rail flat (in x and y), and the coil's foot falls steeply, so by the flat measure he fell 1.3
+// balls in his last frame on it (a double picture at the coil's mouth). Here the coil is measured in all three, once, and asked by its share of that.
+let coil: { at: P[]; way: number[] } | null = null
+const onCoil = (share: number): P => {
+  if (!coil) {
+    const r = railOf('spiral'), flat = railLength(r), at: P[] = [], way: number[] = []
+    for (let k = 0; k <= PLAN.coilSteps; k++) {
+      const q = railAt(r, (flat * k) / PLAN.coilSteps), here: P = [q.x, q.y, q.z], last = at[k - 1]
+      way.push(last ? way[k - 1]! + Math.hypot(here[0] - last[0], here[1] - last[1], here[2] - last[2]) : 0)
+      at.push(here)
+    }
+    coil = { at, way }
+  }
+  const want = coil.way[coil.way.length - 1]! * clamp(share)
+  let k = 1
+  while (k < coil.way.length - 1 && coil.way[k]! < want) k++
+  const a = coil.way[k - 1]!, b = coil.way[k]!
+  return mix(coil.at[k - 1]!, coil.at[k]!, b > a ? (want - a) / (b - a) : 0)
+}
 const onRail = (id: string, share: number): P => {
   const r = railOf(id), p = railAt(r, railLength(r) * clamp(share))
   return [p.x, p.y, p.z]
@@ -117,10 +138,11 @@ const onRail = (id: string, share: number): P => {
 const flipper5 = (n: number): number => {
   const c1 = frameOf('click1'), c2 = frameOf('click2'), c3 = frameOf('click3')
   if (n < c2) return FLIP.up + (FLIP.rest - FLIP.up) * clamp((n - c1 - 6) / 14)
-  if (n < c3) return FLIP.rest + (FLIP.up - FLIP.rest) * clamp((n - c2 + 1) / PLAN.rise)
-  // click3: THE FLIPPER ANSWERS ON THE CLICK'S OWN FRAME (T31): it dips under him on the click's frame and swings up on the next, and the swing throws him (T31 b).
-  if (n < c3 + PLAN.dip) return FLIP.up + (PLAN.dipBy / PLAN.dip) * (n - c3 + 1)
-  return FLIP.up
+  // click3: THE FLIPPER ANSWERS ON THE CLICK'S OWN FRAME (T31): wound down under him through the hold, it swings up over the click's frame and the next, and the swing throws him (T31 b).
+  const lit = frameOf('doorLit')
+  if (n < lit) return FLIP.rest + (FLIP.up - FLIP.rest) * clamp((n - c2 + 1) / PLAN.rise)
+  if (n < c3) { const u = clamp((n - lit + 1) / (c3 - lit)); return FLIP.up + PLAN.wind * u * u * (3 - 2 * u) }
+  return FLIP.up + PLAN.wind * (1 - clamp((n - c3 + 1) / PLAN.swing))
 }
 const RIGHT = table.flippers.find((f) => f.tier === 2 && f.side === 'right')!
 // Where a ball lies on the right Street flipper, `along` balls from its pivot, at the flipper's angle on that frame.
@@ -141,16 +163,19 @@ const MEET2: P = [9.9, Y2 + 6.45, F2]
 const MEET3: P = [11.9, Y2 + 7.15, F2]
 const DOORS: P = [5.05, Y2 + 4.25, F2]
 const DRAIN: P = [10, Y2 + 10.9, F2 - 0.6]
+// A steel ball's way past him: left of the right flipper's tip, then the gap between the two flippers' tips.
+const PAST: P = [10.3, Y2 + 8.6, F2]
+const GATE: P = [10, Y2 + 10.0, F2]
 const CROOK = 0.95
 // How far from its pivot he lands on the dead flipper, and how far he has rolled along it at the click, in balls.
-const LAND = 1.1
+const LAND = 1.0
 const CLICKED = 1.9
 
 const place = (n: number): P => {
   const f = frameOf
   if (n < f('wireOn')) return mix(FLICK, W0, span(n, 's04', 'wireOn') + (n < f('s04') ? (n - f('s04')) / 7 : 0))
   if (n < f('coilIn')) { const u = span(n, 'wireOn', 'coilIn'); return onRail('highway', (u - 0.15 * u * u) / 0.85) }
-  if (n < f('coilOut')) { const u = span(n, 'coilIn', 'coilOut'); return onRail('spiral', (7 * u + 0.5 * u * u) / 7.5) }
+  if (n < f('coilOut')) { const u = span(n, 'coilIn', 'coilOut'); return onCoil((7 * u + 0.5 * u * u) / 7.5) }
   if (n < f('bank.1')) return mix(FOOT, BANK1, span(n, 'coilOut', 'bank.1'))
   if (n < f('bank.2')) return mix(BANK1, BANK2, span(n, 'bank.1', 'bank.2'))
   if (n < f('signHit')) return mix(BANK2, SIGN, span(n, 'bank.2', 'signHit'))
@@ -158,11 +183,12 @@ const place = (n: number): P => {
   if (n < f('steelHit.1')) { const u = span(n, 'kickBack', 'steelHit.1'); return mix(BANK2, MEET1, u * (1.3 - 0.3 * u)) }
   if (n < f('steelHit.2')) return mix(MEET1, MEET2, span(n, 'steelHit.1', 'steelHit.2'))
   if (n < f('steelHit.3')) return mix(MEET2, MEET3, span(n, 'steelHit.2', 'steelHit.3'))
-  if (n < f('heRolls')) return MEET3
-  if (n < f('flipperOn')) { const u = span(n, 'heRolls', 'flipperOn'); return mix(MEET3, onFlipper(n, LAND), u * u) }
-  if (n < f('click2')) return onFlipper(n, LAND + (CLICKED - LAND) * span(n, 'flipperOn', 'click2'))
+  // T46: driven back by the third blow at the blow's own speed, square onto the dead flipper, which stops him (the cause seen); he lies against it
+  // and creeps along it toward its tip at no more than the slope's own quickening, the fourth to go.
+  if (n < f('flipperOn')) return mix(MEET3, onFlipper(n, LAND), span(n, 'heRolls', 'flipperOn'))
+  if (n < f('click2')) { const u = span(n, 'flipperOn', 'click2'); return onFlipper(n, LAND + (CLICKED - LAND) * u * u) }
   if (n < f('click3')) return onFlipper(n, CLICKED + (CROOK - CLICKED) * span(n, 'click2', 'catchHeld'))
-  const gone = n - f('click3'), reach = Math.hypot(W0[0] - onFlipper(f('click3'), CROOK)[0], W0[1] - onFlipper(f('click3'), CROOK)[1]), way = 0.6 * Math.max(0, gone - PLAN.dip + 1)
+  const gone = n - f('click3'), reach = Math.hypot(W0[0] - onFlipper(f('click3'), CROOK)[0], W0[1] - onFlipper(f('click3'), CROOK)[1]), way = 0.6 * Math.max(0, gone)
   if (way < reach) return mix(onFlipper(f('click3'), CROOK), W0, way / reach)
   return onRail('highway', (way - reach) / railLength(railOf('highway')))
 }
@@ -175,7 +201,7 @@ const stateOf = (n: number): string => {
   if (n >= f('click3') + 12) return 'rail'
   return 'roll'
 }
-const fireOf = (n: number): string => (n < frameOf('steelHit.3') ? 'roar' : n < frameOf('doorLit') ? 'coal' : n < frameOf('click3') ? 'roar' : n < frameOf('click3') + 6 ? 'jet' : 'roar')
+const fireOf = (n: number): string => (n < frameOf('steelHit.3') ? 'roar' : n < frameOf('shot4.5') ? 'coal' : n < frameOf('click3') ? 'roar' : n < frameOf('click3') + 6 ? 'jet' : 'roar')
 
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; speed: number; st: string; fire: string; rate: number }
 // The ball on a frame: balls, x across, y down the page, z up; speeds in true balls a second.
@@ -193,11 +219,9 @@ export const steelAt = (i: number, n: number): { x: number; y: number; z: number
     const meet = place(hit)
     const from: P = [meet[0] - 0.95, meet[1] - 0.25, F2]
     if (m < hit) return mix(DOORS, from, (m - out) / (hit - out))
-    const top = onFlipper(m, 0.9), tip = onFlipper(m, FLIP_REACH + 0.1)
-    const pass: P = [meet[0] + 0.2, meet[1] + 1.15, F2]
-    if (m < drain - 16) { const u = (m - hit) / (drain - 16 - hit); return u < 0.25 ? mix(from, pass, u / 0.25) : mix(pass, top, (u - 0.25) / 0.75) }
-    if (m < drain - 3) return mix(top, tip, (m - drain + 16) / 13)
-    return mix(tip, DRAIN, clamp((m - drain + 3) / 8))
+    // After its blow it has given him its speed: it rolls on down the slope, quickening, PAST him and past the flipper's tip, into the drain (T46).
+    if (m < drain - 3) { const u = (m - hit) / (drain - 3 - hit), w = 0.4 * u + 0.6 * u * u; return w < 0.5 ? mix(from, PAST, w / 0.5) : mix(PAST, GATE, (w - 0.5) / 0.5) }
+    return mix(GATE, DRAIN, clamp((m - drain + 3) / 8))
   }
   const p = at(n)
   if (!p) return null
