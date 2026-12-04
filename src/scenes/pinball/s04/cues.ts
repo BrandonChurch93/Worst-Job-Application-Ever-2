@@ -11,7 +11,8 @@ export const planned: readonly { at: string; name: string }[] = [
   { at: N.wireOn, name: 'roll-wire' },
   { at: N.coilIn, name: 'roll-tube' },
   { at: N.bank1, name: 'sling-crack' },
-  { at: N.bank2, name: 'sling-crack' },
+  // T91 A: bank.2 is the lip of the chute's mouth in the top wall, no slingshot: the top wall's dull knock.
+  { at: N.bank2, name: 'ricochet-knock' },
   { at: N.signHit, name: 'sign-blow' },
   { at: N.signHit, name: 'fire-whoomph' },
   { at: N.kickBack, name: 'sling-crack' },
