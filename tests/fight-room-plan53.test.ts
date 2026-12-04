@@ -161,7 +161,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('bars 29 to 34: the slabs under the skid, the pin and the stamp go down on their beats, are held and come back; pillar 0 leaves on 32.1', () => {
-    const rows: [string, number, number, string, string][] = [['30.3', 1048.5, 568, '31.3', '32.1'], ['32.4+', 444, 561, '33.2+', '33.3'], ['33.4+', 444, 561, '34.1', '34.2']]
+    const rows: [string, number, number, string, string][] = [['30.3', 1048.5, 568, '31.3', '32.1'], ['32.4+', 444, 561, '33.2+', '33.3'], ['33.4+', 484, 561, '34.1', '34.2']]
     for (const [cue, x, y, holds, back] of rows) {
       const slab = room.roomDriven(x, y, 12, 0.5).slab
       expect(room.roomSlabsAt(first(cue) - 1), `flat before ${cue}`).toBeUndefined()
@@ -177,6 +177,30 @@ describe('the room on the cut of 53 bars', () => {
     for (const [x, y] of [[701, 711], [646, 426]] as const) { expect(room.roomDriven(x, y, 0, 0).slab).toBe(mid); expect(Math.abs(heightAt(held, mid, x, y))).toBeLessThan(3) }
     expect(dust('29.1+', 740, 535)).toBe(false)
     expect((room.roomDustAt(Math.round((first('30.2+') + first('30.3')) / 2))?.rings ?? []).length).toBeGreaterThan(0)
+  })
+
+  it('bars 33 and 37: dust with the hull as it is blasted and driven back, a puff where the plate lands, pillar 6 and the two hind slabs of the lean', () => {
+    const rings = (frame: number) => room.roomDustAt(frame)?.rings ?? []
+    const at = (frame: number, x: number, y: number) => rings(frame).some((r) => r.x === x && r.y === y)
+    // The blast of 33.4: nothing of the ride on the beat's own frame, dust between its two ends after it.
+    expect(clock.at('33.4')).toBe(3286)
+    expect(rings(3286).some((r) => r.y === 704)).toBe(false)
+    expect(rings(3292).some((r) => r.y === 704 && r.x >= 660 && r.x <= 700)).toBe(true)
+    expect([at(3303, 680, 1010), at(3306, 680, 1010)]).toEqual([false, true])
+    // The drive back of 37.3: ten footfalls and the first, eleven places from (800,722) to (1200,722), none before the frame after the blow.
+    expect(clock.at('37.3')).toBe(3715)
+    expect(rings(3715).some((r) => r.y === 722)).toBe(false)
+    expect(rings(3718).some((r) => r.y === 722 && r.x >= 800 && r.x < 900)).toBe(true)
+    expect(at(3752, 1200, 722)).toBe(true)
+    // Pillar 6 on 37.4, and the lean of 37.4+: each hind foot on its own slab, down and held to 38.1, flat again after.
+    expect(at(clock.at('37.4') + 3, 1397, 722)).toBe(true)
+    const left = room.roomDriven(1395, 914, 12, 0.5).slab, right = room.roomDriven(1381, 528, 12, 0.5).slab
+    expect(left).not.toBe(right)
+    const held = room.roomSlabsAt(first('38.1') - 1)
+    expect(heightAt(held, left, 1395, 914)).toBeLessThan(-10)
+    expect(heightAt(held, right, 1381, 528)).toBeLessThan(-10)
+    expect(room.roomSlabsAt(first('37.4+') - 1)).toBeUndefined()
+    expect(room.roomSlabsAt(first('38.1+') + 1)).toBeUndefined()
   })
 
   it('the seesaw of 16.3: the upper end of the middle slab dips, the far end lifts, and it is held to the slam of 17.1', () => {
@@ -222,7 +246,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
-    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['fling slide', true], ['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['his slide', true]])
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['fling slide', true], ['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['blasted back', true], ['driven back', true], ['his slide', true]])
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
