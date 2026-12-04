@@ -138,7 +138,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('bars 29 to 34: the slabs under the skid, the pin and the stamp go down on their beats, are held and come back; pillar 0 leaves on 32.1', () => {
-    const rows: [string, number, number, string, string][] = [['30.3', 1110, 567, '31.3', '32.1'], ['32.4+', 404, 561, '33.2+', '33.3'], ['33.4+', 444, 561, '34.1', '34.2']]
+    const rows: [string, number, number, string, string][] = [['30.3', 1048.5, 568, '31.3', '32.1'], ['32.4+', 404, 561, '33.2+', '33.3'], ['33.4+', 444, 561, '34.1', '34.2']]
     for (const [cue, x, y, holds, back] of rows) {
       const slab = room.roomDriven(x, y, 12, 0.5).slab
       expect(room.roomSlabsAt(first(cue) - 1), `flat before ${cue}`).toBeUndefined()
@@ -147,7 +147,11 @@ describe('the room on the cut of 53 bars', () => {
       expect(room.roomSlabsAt(first(back) + 1), `flat by ${back}`).toBeUndefined()
     }
     const dust = (cue: string, x: number, y: number) => (room.roomDustAt(first(cue) + 3)?.rings ?? []).some((r) => r.x === x && r.y === y)
-    expect([dust('29.1+', 740, 535), dust('30.3', 1110, 567), dust('32.1', 185, 372), dust('33.2+', 404, 561)]).toEqual([true, true, true, true])
+    expect([dust('29.1+', 740, 535), dust('30.3', 1021, 767), dust('30.3', 1076, 369), dust('32.1', 185, 372), dust('33.2+', 404, 561)]).toEqual([true, true, true, true, true])
+    // The skid's end: both hind prints go down about 12 and the forefeet keep the floor within 3.
+    const held = room.roomSlabsAt(first('30.3') + 12), mid = room.roomDriven(1048.5, 568, 12, 0.18).slab
+    for (const [x, y] of [[1021, 767], [1076, 369]] as const) { expect(room.roomDriven(x, y, 0, 0).slab).toBe(mid); expect(heightAt(held, mid, x, y)).toBeLessThan(-10); expect(heightAt(held, mid, x, y)).toBeGreaterThan(-14) }
+    for (const [x, y] of [[701, 711], [646, 426]] as const) { expect(room.roomDriven(x, y, 0, 0).slab).toBe(mid); expect(Math.abs(heightAt(held, mid, x, y))).toBeLessThan(3) }
     expect(room.roomRocksAt(first('29.1+') + 3)).toBeUndefined()
     expect((room.roomDustAt(Math.round((first('30.2+') + first('30.3')) / 2))?.rings ?? []).length).toBeGreaterThan(0)
   })
