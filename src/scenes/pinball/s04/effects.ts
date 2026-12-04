@@ -29,8 +29,8 @@ export const E = {
   wake: 8, ahead: 6,
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
   click: 5, clickWide: [0.16, 0.42],
-  // The ring round the flipper: its length and width in balls, and how far over the floor its top face lies.
-  ringLong: FLIP_REACH + 0.6, ringWide: 1.0, ringUp: 0.47,
+  // The ring round the flipper: its length and width in balls, and how high the flipper's top lies over the floor (the click's light sits on it).
+  ringLong: FLIP_REACH + 0.6, ringWide: 1.0, top: 0.46,
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -73,9 +73,9 @@ export const draw: Draw = (at, out) => {
   const lit = n - f(BEFORE.caughtFire), fire = { n, ball, was }
   const sign = firedSign(), signBox: fx.Box = { x: sign.c[0] - sign.w, y: sign.c[1] - sign.h, w: sign.w * 2, h: sign.h * 2, z: sign.c[2] }
   const a = (trackAt('flipper.5', n) * Math.PI) / 180
-  // The flipper's own outline box at its top face, turned with it about its middle (the pivot is at its right end, it lies to the left).
+  // The flipper's own outline box on the floor (the kit lifts the ring onto its top), turned with it about its middle (the pivot is at its right end).
   const ux = -Math.cos(a), uy = Math.sin(a), midX = RIGHT.pivot[0] + ux * (FLIP_REACH / 2), midY = RIGHT.pivot[1] + uy * (FLIP_REACH / 2)
-  const flipBox: fx.Box = { x: midX - E.ringLong / 2, y: midY - E.ringWide / 2, w: E.ringLong, h: E.ringWide, z: F2 + E.ringUp, turn: Math.atan2(uy, ux) }
+  const flipBox: fx.Box = { x: midX - E.ringLong / 2, y: midY - E.ringWide / 2, w: E.ringLong, h: E.ringWide, z: F2, turn: Math.atan2(uy, ux) }
 
   // THE DARK (ruling R9) is the table-lights kit's, called by this sequence's table layer: every lamp out at lampsOut in one frame.
 
@@ -121,7 +121,9 @@ export const draw: Draw = (at, out) => {
     else if (d < E.wake) fx.ring(out, { round: flipBox, state: 'flicker', k: d / E.wake, n })
     else fx.ring(out, { round: flipBox, state: 'lit', k: 1, n })
   }
-  for (const name of [N.click2, N.click3]) if (n >= f(name)) fx.clickLight(out, { at: { x: ball.x, y: ball.y, z: ball.z }, age: n - f(name) })
+  // The click's light sits ON the flipper under his tip (T31 b, point 4): the place on the flipper's middle line nearest him, on its top.
+  const along = (ball.x - RIGHT.pivot[0]) * ux + (ball.y - RIGHT.pivot[1]) * uy
+  for (const name of [N.click2, N.click3]) if (n >= f(name)) fx.clickLight(out, { at: { x: RIGHT.pivot[0] + ux * along, y: RIGHT.pivot[1] + uy * along, z: F2 + E.top }, age: n - f(name) })
 
   standInsAt(n).forEach((s, i) => fxShapes(out, s, i))
 }
