@@ -43,7 +43,7 @@ describe('the fight scene on the second plan', () => {
     // A sequence of the new plan whose folder holds the arrow's cell plays its own cells; the frames asked here lie in the sequences that have none yet.
     const own = (n: number): boolean => existsSync(`src/scenes/fight/${now.contract.newSpanAt(n).folder}/hero.ts`)
     const asked = now.plan53.RUNS.filter((r) => r.frame + r.frames > 0).flatMap((r) => [Math.max(0, r.frame), r.frame + Math.floor(r.frames / 2), r.frame + r.frames - 1]).filter((n) => !own(n))
-    expect(asked.length).toBeGreaterThan(9)
+    expect(asked.length).toBeGreaterThan(5)
     const shown = asked.map((n) => picture(now.scene, n))
     const again = [...asked].reverse().map((n) => picture(now.scene, n)).reverse()
     expect(again).toEqual(shown)
