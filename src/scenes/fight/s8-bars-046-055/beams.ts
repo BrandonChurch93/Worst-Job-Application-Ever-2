@@ -49,6 +49,8 @@ const JOLT = 3
 const SLIM = 1 / 3
 const BALL_MOST = 46
 const NEAR_HIM = 0.2, NEAR_IT = 0.86
+// His beam from 52.1 on: how far open the tube is, and the radius of the round at its end, px (PICKED).
+const HEAD = { open: 0.55, r: 22 }
 // How wide the white of 51.3 opens, px: wider than the room is seen from any lens of these bars (PICKED).
 const WHITE_WIDE = 3600
 const TABLE: readonly { on: string; share: number; over?: string }[] = [
@@ -123,14 +125,17 @@ export const draw: Draw = (at: At, out): void => {
   // THE WIDTH (the director's ruling of 2:07 AM MT, December 4): while both push, 46.1 to 51.3, each beam is about half as wide as his beam is (about
   // 60 px), so the ball has room to travel; on 51.3, when he wins, his beam swells to its full width with the white. The old tube is half as wide at
   // a third open, and no dimmer for it.
-  const open = SLIM + (1 - SLIM) * ramp(n, '51.3', '51.3+')
+  // THE BEAM'S HEAD ON THE MACHINE, bars 52 and 53 (the director's order of 2:54 AM MT, December 4): where it strikes, no larger than half the
+  // machine's height, so that the breaks are seen through it. Under the thinning white the beam draws in to about 82 px across (PICKED: the hull's
+  // eye stands 230 over the floor, the boss helper's measure), and its end is a soft round like the ball, about 114 px across with its glow.
+  const open = mix(SLIM + (1 - SLIM) * ramp(n, '51.3', '51.3+'), HEAD.open, ramp(n, '51.4', '52.1'))
   const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, toZ: end.z, power, open }
   const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, toZ: mid.z, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: SLIM } : null
-  // The ball: there from 46.1 until it goes into the core.
+  // The ball: there from 46.1 until it goes into the core. After that the same round, small, is the head of his beam on the machine.
   // Its size: no wider than one and a half beams (the same ruling), and a fifth of the way between palms and bores where they stand closer (PICKED).
   const room = Math.hypot(bores.x - palms.x, bores.y - palms.y, bores.z - palms.z)
   const size = Math.min(BALL_MOST, Math.max(20, 0.2 * room))
-  const ball: Ball | null = struggle ? { ...mid, r: size, alpha: 1 } : null
+  const ball: Ball | null = struggle ? { ...mid, r: size, alpha: 1 } : { ...bores, r: HEAD.r, alpha: ramp(n, '51.3+', '51.4') }
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.
   const d = ramp(n, '46.1', '46.3')
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: 0.4 * (1 - d) } : null
