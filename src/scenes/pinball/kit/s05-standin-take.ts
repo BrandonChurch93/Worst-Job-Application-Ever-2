@@ -166,7 +166,6 @@ const FRAMES: Record<string, number> = {
   [EV.in]: IN,
   // The Street bursts on as he comes up its road: the border itself (ruling T62, C1). The one view of the road and the flight starts on it (C2).
   [EV.street]: IN,
-  [EV.cutSide]: IN,
   [EV.throw]: THROW,
   [EV.office]: THROW + S.officeLit,
   [EV.top]: Math.round(OFF + OFF_UP / PULL_F),
@@ -176,7 +175,6 @@ const FRAMES: Record<string, number> = {
   [EV.torn]: TORN,
   [EV.doorsIn]: DOORS_IN,
   [EV.window]: WINDOW,
-  [EV.cutWide]: WINDOW,
   [EV.roof]: ROOF,
   [EV.winLand]: LANDED2,
   [EV.drain]: DRAIN,
@@ -226,5 +224,7 @@ export const standInTake: Take = {
   takeLength: f(EV.cutPage)
 }
 
+// The builder's path gives his FOOT's height (the floor he rolls on); this sequence's cells read his MIDDLE, as the stand-in gives it: half a ball higher.
+const HALF_BALL = 0.5
 // The take this sequence reads: the pinball builder's path once it is built as far as the scene's last frame, the stand-in until then. Nothing else changes with it.
-export const spanTake: Take = path.takeLength >= at(EV.cutPage) ? { frameOf: at, ballAt: (n) => path.ballAt(n) as BallAt, timeAt: path.timeAt, rateAt: path.rateAt, trackAt: path.trackAt, takeLength: path.takeLength } : standInTake
+export const spanTake: Take = path.takeLength >= at(EV.cutPage) ? { frameOf: at, ballAt: (n) => { const b = path.ballAt(n) as BallAt; return { ...b, z: b.z + HALF_BALL } }, timeAt: path.timeAt, rateAt: path.rateAt, trackAt: path.trackAt, takeLength: path.takeLength } : standInTake

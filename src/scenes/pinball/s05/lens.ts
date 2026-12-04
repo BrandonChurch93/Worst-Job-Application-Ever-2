@@ -4,7 +4,11 @@
 // lens kit's is the floor under him. No frame is typed here.
 import type { Lens } from '../contract'
 import { lateLensOf } from '../kit/lens/late'
+import { has } from '../clock'
+import { EV } from '../kit/s05-shape'
 import { spanTake } from '../kit/s05-standin-take'
 
-const onTake = lateLensOf({ frameOf: (name) => spanTake.frameOf(name), ballAt: (n) => { const b = spanTake.ballAt(n); return { ...b, z: b.z - 0.5 } } })
+// The lens kit still asks for the cut shot5.2, which the take no longer writes (the win is one view from the border, ruling T76 d): it is the border.
+const GONE: Record<string, string> = { 'shot5.2': EV.in }
+const onTake = lateLensOf({ frameOf: (name) => spanTake.frameOf(GONE[name] && !has(name) ? GONE[name]! : name), ballAt: (n) => { const b = spanTake.ballAt(n); return { ...b, z: b.z - 0.5 } } })
 export const lens: Lens = (at) => onTake(at.n)
