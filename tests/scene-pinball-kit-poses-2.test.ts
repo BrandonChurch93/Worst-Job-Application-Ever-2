@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, pinnedRock, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
-import { AIM, BEACH, CALL, CALLED, FLIPPER2, HOUSE, leafFoot, LOCK, ROAD, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
+import { AIM, BEACH, CALL, CALLED, FALL, FLIPPER2, GLANCE, HOUSE, leafFoot, LOCK, ROAD, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
 import { BALL, floorZ, table } from '../src/table/layout'
-import { at, span } from '../src/scenes/pinball/clock'
+import { at, has, span } from '../src/scenes/pinball/clock'
 import { ballAt } from '../src/scenes/pinball/kit/path'
-import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
+import { add, aimed, dot, kept, len, mul, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
 
 // A stand-in take: the ball's middle at any frame. The steel balls come at him from his right, strike at a ball's width and glance off.
 const path = (n: number): V3 => [-300 + n * 4, -3300 + 40 * Math.sin(n / 20), -240]
@@ -159,7 +159,7 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     }
     expect(most4).toBeLessThan(75)
   })
-  it("acts 6 and 7 on the take's own road, where it has the one steel ball: his tip is on it as it comes, its blow throws him and holds four frames, he watches it home, then rides point first", () => {
+  it("acts 6 and 7 on the take's own road, where it has the one steel ball: his tip is on it as it comes and its blow throws him and holds four frames; stopped dead he watches it home, then rides point first; knocked on by a glancing blow (ruling T98) his point leads his fall and finds the flipper", () => {
     if (!ROAD) return
     const deg = (a: V3, b: V3): number => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
     // What the lens sees: the angle between his tip and a way, both laid flat against the picture.
@@ -181,10 +181,33 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     expect(off(ROAD.hit)).toBeGreaterThan(50)
     expect(off(ROAD.hit + 1)).toBeGreaterThan(off(ROAD.hit))
     expect(off(ROAD.hit + 3)).toBeGreaterThan(30)
-    expect(off(ROAD.hit + 3)).toBeLessThan(off(ROAD.hit + 1))
-    expect(off(ROAD.home - 1)).toBeLessThan(15)
-    // Home, he comes round point first down the Street as he rolls.
-    expect(deg(rough4(ROAD.home + 14).seat.tip, rough4(ROAD.home + 14).glass.v)).toBeLessThan(40)
+    if (!GLANCE) {
+      // THE TAKE STOPS HIM DEAD (ruling T81 b): the throw dies, he is back on the line the steel ball came by before it is home, and watches it home.
+      expect(off(ROAD.hit + 3)).toBeLessThan(off(ROAD.hit + 1))
+      expect(off(ROAD.home - 1)).toBeLessThan(15)
+      // Home, he comes round point first down the Street as he rolls.
+      expect(deg(rough4(ROAD.home + 14).seat.tip, rough4(ROAD.home + 14).glass.v)).toBeLessThan(40)
+    } else {
+      // THE GLANCING BLOW (ruling T98 a, c: the stand after the blow and the watch home are given up). The blow throws his point off the way he falls on the three
+      // frames after its own, dying; within the frames its throw rings on, his point is on his fall, and it LEADS HIS FALL on every frame from there until it
+      // comes onto the flipper.
+      const fall = (n: number): number => seen(n, rough4(n).glass.v)
+      const land = GLANCE.land
+      expect(land).toBeGreaterThan(ROAD.hit + 3 + FALL.ring + FALL.find)
+      expect(fall(ROAD.hit + 1)).toBeGreaterThan(45)
+      expect(fall(ROAD.hit + 3)).toBeGreaterThan(30)
+      expect(fall(ROAD.hit + 3)).toBeLessThan(fall(ROAD.hit + 1))
+      for (let n = ROAD.hit + 3 + FALL.ring; n < land - FALL.find; n++) expect(fall(n), `frame ${n}`).toBeLessThan(10)
+      // He does not watch the steel ball home: from the end of the blow's four frames his point is well off the line it came by, on every frame.
+      for (let n = ROAD.hit + 4; n < land; n++) expect(off(n), `frame ${n}`).toBeGreaterThan(40)
+      // No turn that is not under a blow: once the throw has rung out his point turns by a few degrees a frame at most, the last frames onto the flipper too.
+      for (let n = ROAD.hit + 3 + FALL.ring; n < land; n++) expect(deg(rough4(n).seat.tip, rough4(n + 1).seat.tip), `frame ${n}`).toBeLessThan(8)
+      // He finds the flipper: on the frame he lands his point is on the place under him where he touches it, and stays on it while he lies there.
+      const touch = (n: number): V3 => sub(add(rough4(land).glass.at, mul(unit(rough4(land - 1).glass.v), 48)), rough4(n).glass.at)
+      for (let n = land; n < STEEL.until; n++) expect(seen(n, touch(n)), `frame ${n}`).toBeLessThan(6)
+      // The stand ends before the flip (another act's), where the clock names it.
+      if (has('click2')) expect(STEEL.until).toBeLessThanOrEqual(at('click2'))
+    }
     // The called shot (ruling T91 A point 4), where the take has it: on the legs up his point leads his flight; a bank knocks it off on its own frame and the three
     // after; from the last bank it locks on the sign and is on it, as the lens sees it, until he rams it.
     if (AIM !== null && LOCK !== null) {
