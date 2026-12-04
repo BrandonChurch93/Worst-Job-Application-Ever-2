@@ -1,31 +1,38 @@
 import * as THREE from 'three'
 import { POWER_BURST } from '../../../cursor/act/aura'
+import { OWN } from '../../../cursor/act/pain'
 import { HERO, plainPose } from '../../../cursor/fight/plain'
 import { PLACES } from '../../../cursor/fight/places'
 import { makeStand, type Stand } from '../../../cursor/stand/figure'
 import { palmsAt, toPage, type StandPose } from '../../../cursor/stand/rig'
 import { powerFoot } from '../../../boss/finish/acting'
 import { makeCrater, type Crater } from '../../../boss/finish/crater'
+import { room as lamp } from '../../../post/look'
 import type { PartMaker } from '../../../real/types'
 import type { DrawList, Shape } from '../../../stage/types'
+import { makeGlow, makePower, powerAt, type Glow, type Power } from './hero-light'
 
 export interface HeroLook {
   limbs?: number
   fist?: 0 | 1
   edge?: number
   wear?: number
+  rim?: number
+  own?: number
   leftArmLow?: boolean
   spent?: boolean
   shade?: number
   fall?: [number, number] | null
 }
 
+const MID = 10
 const LOW = { hand: [-21, -13, 4] as const, grip: 0.1 }
 const SPENT = { stretch: 0.96, tremble: 0.25 }
 
 export function heroPosed(pose: StandPose, state: HeroLook = {}): StandPose {
   const limbs = state.limbs ?? 1
-  const p: StandPose = { ...pose, scale: pose.scale ?? HERO.scale, arms: pose.arms * limbs, legs: pose.legs * limbs, fist: state.fist ?? 0, edge: state.edge ?? 0, wear: state.wear ?? 0 }
+  const p: StandPose = { ...pose, scale: pose.scale ?? HERO.scale, arms: pose.arms * limbs, legs: pose.legs * limbs, fist: state.fist ?? 0, edge: state.edge ?? (limbs > 0 ? 1 : 0), wear: state.wear ?? 0 }
+  if (state.own !== undefined) p.own = state.own
   if (state.leftArmLow) {
     p.hands = [[p.hip[0] + LOW.hand[0], p.hip[1] + LOW.hand[1], LOW.hand[2]], p.hands[1]]
     p.grip = [LOW.grip, p.grip[1]]
@@ -55,10 +62,16 @@ export function heroShape(pose: StandPose, state: HeroLook, out: DrawList): void
   const p = heroPosed(pose, state)
   const v = [p.x, p.y, p.ground]
   GIVEN.set(v, { pose: p, look: state })
+  const rim = state.rim ?? Math.min(1, Math.max(0, p.legs))
+  if (rim > 0.004) {
+    const mid = toPage(p, p.hip[0], p.hip[1] + MID, 0)
+    out.push(whole('fight-hero-glow', 'fight-hero-glow', [mid.x, mid.y, mid.z, p.floor ?? 0, rim]))
+  }
   out.push(whole('fight-hero', 'fight-hero', v))
 }
 
 export function heroCrater(since: number, out: DrawList): void {
+  if (powerAt(since)) out.push(whole('fight-hero-power', 'fight-hero-power', [since]))
   if (since < 0) return
   out.push(whole('fight-hero-crater', 'fight-hero-crater', [since]))
 }
@@ -73,7 +86,7 @@ const hero: PartMaker = {
   pose(o, s, ctx) {
     const given = s.v ? GIVEN.get(s.v) : undefined
     o.visible = given !== undefined
-    if (given) (o.userData.stand as Stand).apply(given.pose, ctx.time, given.look.shade, given.look.fall)
+    if (given) (o.userData.stand as Stand).apply(given.pose.own === undefined ? { ...given.pose, own: OWN * (1 - lamp.light) } : given.pose, ctx.time, given.look.shade, given.look.fall)
   },
   drop(o) {
     ;(o.userData.stand as Stand | undefined)?.dispose()
@@ -99,4 +112,35 @@ const crater: PartMaker = {
   }
 }
 
-export const parts: Record<string, PartMaker> = { 'fight-hero': hero, 'fight-hero-crater': crater }
+const glow: PartMaker = {
+  key: (s) => (s.kind === 'anchor' ? 'fight-hero-glow' : ''),
+  make() {
+    const made = makeGlow()
+    made.object.userData.glow = made
+    return made.object
+  },
+  pose(o, s) {
+    const v = s.v ?? []
+    ;(o.userData.glow as Glow).apply([v[0] ?? 0, v[1] ?? 0, v[2] ?? 0], v[3] ?? 0, v[4] ?? 0)
+  },
+  drop(o) {
+    ;(o.userData.glow as Glow | undefined)?.dispose()
+  }
+}
+
+const power: PartMaker = {
+  key: (s) => (s.kind === 'anchor' ? 'fight-hero-power' : ''),
+  make() {
+    const made = makePower()
+    made.object.userData.power = made
+    return made.object
+  },
+  pose(o, s) {
+    ;(o.userData.power as Power).apply(PLACES.waking, 0, s.v?.[0] ?? 0)
+  },
+  drop(o) {
+    ;(o.userData.power as Power | undefined)?.dispose()
+  }
+}
+
+export const parts: Record<string, PartMaker> = { 'fight-hero': hero, 'fight-hero-crater': crater, 'fight-hero-glow': glow, 'fight-hero-power': power }
