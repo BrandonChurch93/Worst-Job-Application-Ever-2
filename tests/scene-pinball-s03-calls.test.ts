@@ -177,11 +177,12 @@ describe('pinball scene, sequence 3: the effects, the room and the cues', () => 
     for (let i = 1; i < f.length; i++) expect(f[i]!).toBeGreaterThanOrEqual(f[i - 1]!)
     expect(Object.values(EVENTS).every((name) => has(name))).toBe(true)
   })
-  it('the effects layer calls the kit: no fire while the house holds him, one fire after, the scorch trail where he rolled, steam at the eaves', () => {
+  it('the effects layer calls the kit: no fire while the house holds him, one fire after, the scorch trail where he rolled, no steam', () => {
     const drawn = (n: number): DrawList => { const out: DrawList = []; drawEffects({ n, seq: 's03', local: n - first, frames: until - first, u: (n - first) / (until - first), seconds: n / 60 }, out); return out }
     const ids = (n: number): string[] => drawn(n).map((s) => s.id)
     expect(ids(at('kick') - 1).some((i) => /^kitfx\.fire/.test(i))).toBe(false)
-    expect(ids(at('kick') - 1).filter((i) => /^kitfx\.steam/.test(i)).length).toBe(2)
+    // No steam is drawn in the hold (struck by the director, 5:16 AM MT December 4).
+    for (let n = first; n < until; n++) expect(ids(n).some((i) => /^kitfx\.steam/.test(i)), `frame ${n}`).toBe(false)
     expect(ids(at('sling')).filter((i) => /^kitfx\.fire/.test(i)).length).toBe(1)
     // The click is seen whole in one view: the view is at the flipper 12 frames or more before the click and 9 or more after it (T31, point 1).
     expect(at('click') - at('land')).toBeGreaterThanOrEqual(12)

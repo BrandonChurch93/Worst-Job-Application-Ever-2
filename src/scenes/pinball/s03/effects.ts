@@ -25,10 +25,8 @@ const SLOWED = { lean: 0.1 } // while the film is slowed the tail lies closer to
 
 export const FX = {
   steamClear: 6, // frames the steam takes to clear after the kick
-  steamThin: 0.035, // how thick the steam stands in the hold, 0 to 1: thin enough that the house, its door and its sign are read through it (ruling T28, point 1)
   coalUnder: 0.15, // HIS FIRE FOLLOWS HIS SPEED as the picture shows it (ruling T67 c), in shares of his full speed: under this he is a coal no larger than he is,
   flameFrom: 0.6, // from this his fire stands whole; between the two it rises with his speed
-  steamHalf: 5, // frames after the slam by which the steam is half as thick again: the kit's cloud grows as it ages, so it is thinned as it grows and never hides the house (the sheet critic, 3:28)
   clickRing: 8, // frames of the click's burst and of its glow on the flipper (the effects kit's own life for both): done before the next sequence
   shake: 6, // frames a thump shakes the lens (for the lens builder: the shake rides on the two thumps only)
   flash: 8, // frames a red flash of the firehouse's windows and lamps takes to die: on the slam and on each thump (rulings 4, N)
@@ -74,7 +72,6 @@ export function fxAt(n: number): FxCalls {
 
 // THE CALLS, MADE: each effect of the kit (kit/fx.ts, the effects helper's) with what this sequence hands it. The kit draws; this file only calls.
 // A call the kit has as a stand-in (the ring, the click's light) draws nothing today and need not change when it is built.
-const EAVES = [{ x: 3.35, y: TIER_Y[2]! + 3.75 }, { x: 5.65, y: TIER_Y[2]! + 3.75 }] // the two outer ends of the firehouse's front eaves, in balls: clear of the door and of the sign
 // The right Street flipper's own outline box, in balls, a hair wider than the flipper, flat on its top face, turned about its middle as the flipper
 // hangs on frame n (the box the kit's ring is laid round).
 const PAD = 0.1
@@ -101,8 +98,8 @@ export const draw: Draw = (c, out) => {
   const lean = LEAN + (SLOWED.lean - LEAN) * slow
   const was: fx.Was = (back) => ballAt(frameAtTime(timeAt(n) - (back * lean) / FPS, n))
   const clock = timeAt(n) * FPS // the take's slowed clock, in frames: flames, steam and lamps run on it (ruling R8)
-  // Steam from the eaves while the house holds him, blown away at the bang.
-  if (f.steam.level > 0 && n >= leafLandAt()) EAVES.forEach((e, i) => fx.steam(out, { id: i, at: e, age: n - leafLandAt(), thin: ((FX.steamThin * FX.steamHalf) / (FX.steamHalf + Math.max(0, n - leafLandAt()))) * (n < at('kick') ? 1 : f.steam.level) }))
+  // NO STEAM at the eaves (the director, 5:16 AM MT December 4: struck; a pale thing on the brick with no cause the eye sees is worse than
+  // nothing in the hold). `steam` stays in fxAt for the sound's hiss alone; nothing of it is drawn.
   // The red flash of windows and lamps on the slam and the thumps is the table-lights kit's (all, called in the table cell): no lamp call here.
   // He burns from the bang on, and his fire draws the scorch trail where he rolls.
   // HIS FIRE FOLLOWS HIS SPEED (ruling T67 c): the kit's own doing inside fx.burn (a coal no larger than he while he is slow in the picture, the
