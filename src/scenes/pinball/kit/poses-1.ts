@@ -16,9 +16,15 @@ const arrive = (t: number): number => 1 - Math.pow(1 - clamp01(t), 3)
 
 // How far his middle may go along his tip before the glass stops him, in pixels: the room the dip and the bowstring have.
 export const SLACK = 2.7
-// The click's draw-off: how far his tip swings off the place before it comes down, radians, and over how many frames.
-export const LIFT = 0.17
-export const LIFT_FRAMES = 3
+// The click's draw-off: how far his tip swings off the place before it comes down, radians, and over how many frames. Made large (the director's word of
+// 2:52 AM MT, Dec 4: the swing is seen on a strip at playing size without being told where to look): a third of a right angle and more, a turn only.
+export const LIFT = 0.6
+export const LIFT_FRAMES = 4
+// Act 8: how far his tip is drawn off his aim at the fullest, radians, where the caller names none, and the least it may be (so a caller's small number
+// cannot make the lean unseen); and how far the tremble swings him at its fullest, radians.
+export const LEAN = 0.7
+export const LEAN_LEAST = 0.6
+export const TREMBLE = 0.12
 
 // The lens's own right and up at the ball, from its eye and its up (the table's lenses keep z up).
 const screen = (glass: Glass, eye: V3, up: V3): { e: V3; right: V3; high: V3 } => {
@@ -109,7 +115,7 @@ export interface DrawBack {
   from?: Seat
   // What he does after the click (act 6, point first), at this same frame. Left out: he keeps his aim.
   after?: Seat
-  // Frames of the turn onto the far place (left out: 10) and how far his tip is drawn off it at the fullest, radians (left out: 0.2).
+  // Frames of the turn onto the far place (left out: 10) and how far his tip is drawn off it at the fullest, radians (left out: LEAN; never less than LEAN_LEAST).
   turn?: number
   lean?: number
   show?: number
@@ -132,7 +138,7 @@ export function drawBack(o: DrawBack): Seat {
     const pull = k * k
     const { high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
     const side = dot(cross(on.face, on.tip), high) >= 0 ? 1 : -1
-    const back = swung(on, on.face, side * (o.lean ?? 0.2) * pull)
+    const back = swung(on, on.face, side * Math.max(LEAN_LEAST, o.lean ?? LEAN) * pull)
     return shaking({ ...back, shift: mul(back.tip, -SLACK * ease(k * 3)) }, o.n, pull)
   }
   const up = o.click + 3
@@ -144,4 +150,4 @@ export function drawBack(o: DrawBack): Seat {
 }
 
 // A tremble that changes no size: a small quick turn in his own plane. `much` 0 to 1. (His body's own tremble is not used: it takes room from the bore and his view would then draw him smaller.)
-const shaking = (s: Seat, n: number, much: number): Seat => swung(s, s.face, 0.05 * clamp01(much) * (Math.sin(n * 2.9) + 0.6 * Math.sin(n * 4.7 + 0.7)))
+const shaking = (s: Seat, n: number, much: number): Seat => swung(s, s.face, TREMBLE * clamp01(much) * (Math.sin(n * 2.9) + 0.6 * Math.sin(n * 4.7 + 0.7)))

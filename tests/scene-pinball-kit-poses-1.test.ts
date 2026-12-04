@@ -64,8 +64,9 @@ describe('the pinball kit, acts 5 and 8 of the arrow', () => {
     // Further off his aim late than early; his middle back.
     const off = (n: number) => Math.acos(Math.min(1, dot(act8(n).tip, way)))
     expect(off(1378)).toBeGreaterThan(off(1360))
-    expect(off(1378)).toBeGreaterThan(0.1)
-    expect(off(1378)).toBeLessThan(0.3)
+    // Large enough to be seen at playing size (the director, 2:52 AM MT Dec 4): half a radian and more with the tremble, and never past a right angle.
+    expect(off(1378)).toBeGreaterThan(0.4)
+    expect(off(1378)).toBeLessThan(1.0)
     expect(dot(act8(1370).shift, act8(1370).tip)).toBeLessThan(-2)
     const loosed = act8(1380)
     expect(dot(loosed.tip, way)).toBeGreaterThan(0.999)
