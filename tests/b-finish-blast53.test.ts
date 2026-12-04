@@ -74,8 +74,17 @@ describe('the beams of bars 46 to 49 under the clock of 53 bars (the finish help
     expect(hull.length).toBe(LENGTH)
     expect(v(at('48.3') + 2)[WHITE_AT]).toBe(0)
   })
-  it('throws sparks at his heels while he is driven back, 47.1 to 47.3+, low over the floor', () => {
-    for (let n = at('47.1'); n < at('47.3+'); n++) { const list = v(n); expect(list[SPARKS]).toBe(1); expect(list[SPARKS + 3]).toBeLessThan(10) }
+  it('on each of the three jolts of bar 47 throws sparks at his heels, low over the floor, with a gap before the next, and flares the ball on his fists', () => {
+    const r = (n: number): number => v(n)[MID + 4]!
+    for (const jolt of ['47.1', '47.2', '47.3']) {
+      const a = at(jolt)
+      for (let n = a; n < a + 14; n++) { const list = v(n); expect(list[SPARKS]).toBe(1); expect(list[SPARKS + 3]).toBeLessThan(10) }
+      // The gap: none from there to the next jolt (or to the place his heel jams).
+      for (let n = a + 14; n < a + 28; n++) expect(v(n)[SPARKS]).toBe(0)
+      // The ball is larger two frames after the jolt than on the frame before it, and is back by the next.
+      expect(r(a + 2)).toBeGreaterThan(r(a - 1) * 1.2)
+      expect(r(a + 20)).toBeLessThan(r(a + 2))
+    }
     expect(v(at('47.3+'))[SPARKS]).toBe(0)
     // Heels that are off the floor throw none.
     expect(v(at('47.1') + 5, { heels: { x: 500, y: 650, z: 40 } })[SPARKS]).toBe(0)

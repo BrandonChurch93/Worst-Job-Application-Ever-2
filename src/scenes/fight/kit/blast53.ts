@@ -46,7 +46,7 @@ const apart = (a: Place, b: Place): number => Math.hypot(b.x - a.x, b.y - a.y, b
 
 // THE STAND-INS, from the plan's rows of bars 42 to 53 as mended (he fights from the flat floor the power-up cleared; every figure is the
 // plan's or the clock's row; SINK is PICKED): where each is ON a place of the music, straight between. He fires where he rose, is driven
-// back on his heels from 46.4 until a heel jams on 47.3+, leaps from there on 49.1 up and forward at the machine, is highest on the hit of
+// back on his heels from 46.4 (in three jolts in bar 47) until a heel jams on 47.3+, leaps from there on 49.1 up and forward at the machine, is highest on the hit of
 // 49.2, settles back and down, and hangs from 49.4 where the carried bars begin with him (MEASURED on acting's keys). The machine stands
 // on the middle slab, goes down through it on 48.4+ and is driven up the room from 49.2+ to the upper right crater on 49.3. His hands lie
 // `palm` before and over his feet, his heels `heel` behind them, the bores `bore` before and over the machine's middle (PICKED).
@@ -87,9 +87,10 @@ const LAMPS = { near: 0.25, clear: 2, fire: [0.3, 0.08], cool: 0.45, lens: [3.6,
 const ROOT = { r: 10, more: 0.3 } as const
 // THE DOME of 46.1, as in the film: out from the ball over two beats, thinning as it goes.
 const DOME = { k: 0.1, r: [60, 580] } as const
-// THE SPARKS AT HIS HEELS, 47.1 to 47.3+: the kit's sparks of a strike, thrown from his heels toward the machine while he is driven back,
-// `z` px over the floor, thinning out over the last `out` frames (PICKED).
-const HEELS = { z: 4, out: 6 } as const
+// THE THREE JOLTS OF BAR 47 (`on`): he is shoved back in three, not in an even creep. On each the ball flares on his fists as on a hit of
+// bar 46, and the kit's sparks of a strike are thrown from his heels toward the machine, `z` px over the floor, alive `frames` frames and
+// thinning over the last `out` of them, so that a gap shows before the next jolt (PICKED).
+const HEELS = { on: ['47.1', '47.2', '47.3'], z: 4, frames: 14, out: 6 } as const
 // THE SMALL WHITE OF THE HIT, as the film's hit that wins has it: three pictures at the place of contact, sized as the lens sees them.
 const FLASH = { seen: [170, 190, 160], alpha: [0.45, 1, 0.4], least: 30, most: 150, back: 40 } as const
 // THE SPARKS OF THE HIT, as the film's: thrown at once from the place of contact, square to the beam's way and falling.
@@ -119,9 +120,9 @@ export function beamsOfBlast(n: number, clock: Clock, who: Who = {}, on: boolean
   const hull: Place = who.hull ?? bores
   const room = apart(palms, hull) || 1
 
-  // THE HITS OF BAR 46.
+  // THE HITS OF BAR 46, and after them the jolts of bar 47.
   let fire = 0
-  if (n < f('47.1')) for (const hit of BAND.hits) {
+  for (const hit of n < f('47.1') ? BAND.hits : n < f('48.1') ? HEELS.on : []) {
     const t = since(hit)
     if (t >= 0) fire = Math.max(fire, t < BAND.up ? 0.5 + 0.5 * (t / BAND.up) : Math.max(0, 1 - (t - BAND.up) / BAND.down) ** 2)
   }
@@ -187,10 +188,13 @@ export function beamsOfBlast(n: number, clock: Clock, who: Who = {}, on: boolean
     if (lit < F.seen.length) { flash = { ...touch.at, r: clamp(F.seen[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! }; lampOff = touch.him }
     sparks = { ...touch.at, back: Math.atan2(touch.at.y - touch.from.y, touch.at.x - touch.from.x), age: since(touch.on) / fps, k: 1, burst: { streak: S.streak / fps, split: S.split, fan: S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: touch.frames / fps } }
   }
-  // The sparks at his heels while he is driven back: only where his heels are on the floor, and only while no contact's sparks are alive.
+  // The sparks at his heels on each jolt of bar 47: only where his heels are on the floor, and only while no contact's sparks are alive.
+  // The LAST jolt that has landed is the one shown.
   const heels: Place = who.heels ?? { x: feet.x - ux * OFF.heel, y: feet.y - uy * OFF.heel, z: feet.z }
-  if (!sparks && n >= f('47.1') && n < f('47.3+') && heels.z < 1) {
-    sparks = { x: heels.x, y: heels.y, z: HEELS.z, back: Math.atan2(hull.y - heels.y, hull.x - heels.x), age: since('47.1') / fps, k: Math.min(1, (f('47.3+') - n) / HEELS.out) }
+  let shove = -1
+  for (const on of HEELS.on) if (since(on) >= 0) shove = since(on)
+  if (!sparks && shove >= 0 && shove < HEELS.frames && heels.z < 1) {
+    sparks = { x: heels.x, y: heels.y, z: HEELS.z, back: Math.atan2(hull.y - heels.y, hull.x - heels.x), age: shove / fps, k: Math.min(1, (HEELS.frames - shove) / HEELS.out) }
   }
 
   // THE HIT, 49.2. Contact is seen `late` frames: the beam in the hull and the sparks of the hit, thrown at once. Then the white: the small
