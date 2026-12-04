@@ -1,0 +1,69 @@
+ROW EN-01 5.1 to 6.1 film 7004 | typed - | keep - | list none | eyejump 0 turn 0.0
+ROW EN-02 6.1 to 7.1 film 7118 | typed - | keep - | list pillar.4 | eyejump 1746 turn 87.0
+ROW EN-03 7.1 to 8.1 film 7233 | typed - | keep - | list pillar.4 | eyejump 470 turn 33.6
+ROW EN-04 8.1 to 9.1 film 7347 | typed - | keep - | list pillar.4 pillar.6 | eyejump 846 turn 60.2
+ROW R1-01 9.1 to 10.1 film 7461 | typed - | keep - | list pillar.4 pillar.6 | eyejump 412 turn 8.3
+ROW R1-02 10.1 to 10.3 film 7575 | typed - | keep - | list pillar.4 | eyejump 404 turn 51.2
+ROW R1-02 10.3 to 11.1 film 7633 | typed - | keep - | list pillar.4 pillar.6 | eyejump 0 turn 0.0
+ROW R1-03 11.1 to 11.4 film 7690 | typed - | keep - | list pillar.4 | eyejump 230 turn 8.9
+ROW R1-03 11.4 to 12.1 film 7776 | typed - | keep - | list pillar.4 | eyejump 0 turn 0.0
+ROW R1-04 12.1 to 13.1 film 7804 | typed - | keep - | list pillar.4 | eyejump 235 turn 37.1
+ROW R1-05 13.1 to 13.3 film 7918 | typed - | keep pane.0 pane.1 pillar.1 pillar.2 | list pillar.4 | eyejump 328 turn 35.2
+ROW R1-05 13.3 to 15.1 film 7976 | typed - | keep pane.0 pane.1 pillar.1 pillar.2 | list pillar.4 pillar.6 | eyejump 2 turn 0.2
+ROW R1-06 15.1 to 15.3 film 8147 | typed - | keep pane.0 pane.1 pillar.2 | list pillar.6 | eyejump 301 turn 58.0
+ROW R1-07 15.3 to 16.3 film 8204 | typed - | keep pane.0 pillar.2 | list pillar.3 pillar.4 | eyejump 1029 turn 39.0
+ROW R1-08 16.3 to 17.1 film 8318 | typed - | keep pane.0 pillar.2 | list none | eyejump 290 turn 41.1
+ROW WU-01 17.1 to 18.3 film 8376 | typed - | keep pane.0 pillar.2 | list none | eyejump 330 turn 81.3
+ROW WU-01 18.3 to 18.4 film 8547 | typed - | keep pane.0 pillar.2 | list none | eyejump 9 turn 0.1
+ROW WU-01 18.4 to 19.1 film 8576 | typed - | keep pane.0 pillar.2 | list none | eyejump 543 turn 64.3
+ROW WU-02 19.1 to 20.1 film 8604 | typed - | keep pane.0 pillar.2 | list none | eyejump 0 turn 0.0
+ROW WU-03 20.1 to 21.1 film 8718 | typed pillar.2 | keep pane.0 | list none | eyejump 427 turn 30.4
+ROW WU-04 21.1 to 22.1 film 8833 | typed - | keep pane.0 | list none | eyejump 84 turn 30.6
+ROW WU-05 22.1 to 22.3 film 8947 | typed - | keep pane.0 | list none | eyejump 72 turn 12.3
+ROW WU-05 22.3 to 23.1 film 9004 | typed - | keep pane.0 | list none | eyejump 146 turn 18.4
+ROW WU-06 23.1 to 23.3+ film 9061 | typed pillar.2 | keep - | list none | eyejump 120 turn 53.8
+ROW WU-07 23.3+ to 24.3 film 9133 | typed pillar.2 | keep - | list none | eyejump 255 turn 29.4
+ROW WU-08 24.3 to 25.1 film 9233 | typed pillar.2 | keep - | list none | eyejump 129 turn 8.1
+ROW R2-01 25.1 to 27.1 film 9290 | typed - | keep pane.0 | list pillar.3 | eyejump 475 turn 28.4
+ROW R2-02 27.1 to 27.3 film 9519 | typed - | keep pane.0 | list pillar.3 | eyejump 194 turn 12.8
+ROW R2-02 27.3 to 28.2+ film 9576 | typed - | keep pane.0 | list none | eyejump 517 turn 29.6
+ROW R2-03 28.2+ to 29.1 film 9676 | typed - | keep pane.0 | list pillar.3 | eyejump 601 turn 79.6
+ROW R2-04 29.1 to 30.1 film 9747 | typed - | keep - | list pillar.3 | eyejump 264 turn 35.2
+ROW R2-05 30.1 to 31.1 film 9861 | typed - | keep - | list pillar.3 | eyejump 503 turn 19.0
+ROW R2-06 31.1 to 31.4 film 9976 | typed - | keep - | list pillar.3 | eyejump 533 turn 49.5
+ROW R2-07 31.4 to 33.1 film 10062 | typed - | keep - | list none | eyejump 567 turn 38.3
+ROW FW-01 33.1 to 34.1 film 10204 | typed - | keep - | list pillar.3 | eyejump 693 turn 40.1
+ROW FW-02 34.1 to 35.1 film 10319 | typed - | keep - | list none | eyejump 488 turn 68.0
+ROW FR-01 35.1 to 36.1 film 10433 | typed - | keep - | list none | eyejump 365 turn 95.0
+ROW FR-02 36.1 to 37.1 film 10547 | typed - | keep - | list pillar.4 pillar.6 | eyejump 342 turn 24.9
+INSIDE FR-02 film 10633 36.4 | was pillar.4 pillar.6 | is pillar.4
+ROW FR-03 37.1 to 38.1 film 10662 | typed - | keep - | list none | eyejump 429 turn 33.8
+ROW FR-04 38.1 to 39.1 film 10776 | typed - | keep - | list pillar.4 | eyejump 1280 turn 80.5
+ROW FR-05 39.1 to 40.1 film 10890 | typed - | keep - | list none | eyejump 437 turn 58.5
+ROW FR-06 40.1 to 41.1 film 11004 | typed - | keep - | list pillar.4 | eyejump 699 turn 68.9
+ROW FR-07 41.1 to 41.4 film 11119 | typed - | keep - | list pillar.4 | eyejump 408 turn 17.6
+ROW FR-07 41.4 to 42.1 film 11205 | typed - | keep - | list pillar.4 | eyejump 300 turn 35.8
+ROW HU-01 42.1 to 43.1 film 11233 | typed - | keep - | list pillar.4 | eyejump 342 turn 10.0
+ROW HU-02 43.1 to 44.1 film 11347 | typed - | keep - | list none | eyejump 525 turn 110.2
+ROW HU-03 44.1 to 44.3 film 11462 | typed - | keep - | list none | eyejump 454 turn 133.3
+ROW HU-04 44.3 to 45.1 film 11519 | typed - | keep - | list none | eyejump 331 turn 65.7
+ROW HU-05 45.1 to 46.1 film 11576 | typed - | keep - | list none | eyejump 0 turn 0.0
+ROW FI-01 46.1 to 46.1+ film 11690 | typed - | keep - | list none | eyejump 440 turn 62.0
+ROW FI-01 46.1+ to 46.3+ film 11705 | typed - | keep - | list none | eyejump 51 turn 0.1
+ROW FI-01 46.3+ to 46.4 film 11762 | typed - | keep - | list none | eyejump 199 turn 16.9
+ROW FI-01 46.4 to 46.4+ film 11776 | typed - | keep - | list none | eyejump 0 turn 0.0
+ROW FI-01 46.4+ to 47.1 film 11790 | typed - | keep - | list none | eyejump 0 turn 0.0
+ROW FI-02 47.1 to 48.1 film 11805 | typed - | keep - | list none | eyejump 68 turn 0.0
+ROW FI-03 48.1 to 49.1 film 11919 | typed - | keep - | list none | eyejump 200 turn 27.6
+ROW FI-04 49.1 to 50.1 film 12033 | typed - | keep - | list none | eyejump 509 turn 7.1
+ROW FI-05 50.1 to 51.1 film 12147 | typed pillar.3 | keep - | list none | eyejump 489 turn 19.5
+ROW FI-06 51.1 to 51.3 film 12262 | typed pillar.3 | keep - | list none | eyejump 696 turn 21.0
+ROW FI-06 51.3 to 52.1 film 12319 | typed pillar.3 | keep - | list none | eyejump 0 turn 0.0
+ROW FI-07 52.1 to 52.4 film 12376 | typed pillar.3 | keep pane.1 pillar.4 pillar.5 pillar.6 pillar.7 | list none | eyejump 4813 turn 42.5
+ROW FI-07 52.4 to 53.1 film 12462 | typed pillar.3 | keep pane.1 pillar.4 pillar.5 pillar.6 pillar.7 | list none | eyejump 1656 turn 13.4
+ROW FI-08 53.1 to 53.2 film 12490 | typed pillar.3 | keep pane.1 pillar.4 pillar.5 pillar.6 pillar.7 | list none | eyejump 1460 turn 11.6
+ROW FI-08 53.2 to 53.3 film 12519 | typed pillar.3 | keep pane.1 pillar.4 pillar.5 pillar.6 pillar.7 | list none | eyejump 1206 turn 10.7
+ROW FI-08 53.3 to 54.2 film 12548 | typed pillar.3 | keep pane.1 pillar.4 pillar.5 pillar.6 pillar.7 | list none | eyejump 1807 turn 4.1
+ROW FI-09 54.2 to 55.4+ film 12633 | typed pillar.3 | keep pane.1 pillar.4 pillar.5 pillar.6 pillar.7 | list none | eyejump 2473 turn 66.1
+ROW FI-10 55.4+ to 55.4a film 12819 | typed - | keep - | list none | eyejump 0 turn 0.0
+ROW FI-10 55.4a to 56.1 film 12826 | typed - | keep - | list none | eyejump 74 turn 2.7

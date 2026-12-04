@@ -1,0 +1,15 @@
+cd /tmp/k1/wa9
+echo "START $(date -u +%H:%M:%SZ) WA9 $(git rev-parse --short=8 HEAD) free $(df -BM --output=avail,target /home/user/workspace | tail -1)"
+cmp src/boss/film/shots.ts /tmp/k1/shots-wa9-scratch-keep.ts; echo "$T SHOTS IS KEEP EXIT $?"
+cp /tmp/k1/path-noguard.ts src/boss/film/path.ts
+python3 /tmp/k1/lon.py; echo "$T LON EXIT $?"
+python3 /tmp/k1/o9a.py; echo "$T HOOK EXIT $?"
+cp /tmp/k1/zz-rev.mjs pipeline/change002/zz-rev.mjs
+rm -rf $OUT
+cp $SHOTS src/boss/film/shots.ts; echo "$T SHOTS $(md5sum < src/boss/film/shots.ts | cut -c1-8)"
+node pipeline/change002/zz-rev.mjs --frames $FR --tier draft --out $OUT > /tmp/k1/$T-draw.log 2>&1; echo "$T DRAW EXIT $? $(date -u) free $(df -BM --output=avail,target /home/user/workspace | tail -1)"
+git checkout HEAD -- src/film-order.json src/shell/view.ts src/boss/film/path.ts; rm -f pipeline/change002/zz-rev.mjs
+cp /tmp/k1/shots-wa9-scratch-keep.ts src/boss/film/shots.ts
+echo "$T RESTORE: head $(git rev-parse --short=8 HEAD) dirty [$(git status --short | tr '\n' ' ')] keep $(md5sum < src/boss/film/shots.ts | cut -c1-8)"
+echo "END $(date -u +%H:%M:%SZ) free $(df -BM --output=avail,target /home/user/workspace | tail -1)"
+echo $T CHAIN DONE

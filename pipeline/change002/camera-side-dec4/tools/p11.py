@@ -1,0 +1,4 @@
+exec(open('/tmp/k1/p4.py').read().split("sub('s3-bars")[0])
+sub('s3-bars-017-024','WU-03',"{ id: 'WU-03', keep: ['pane.0'], out: ['pillar.2'], from: '20.1', until: '21.1', he: [[275, 517, 0], [275, 517, 0]], side: -0.15, a: { on: 'arrow', az: -138, el: 30, lift: 55, tall: 235, fov: 50, open: 0 }, b: { on: 'arrow', az: -138, el: 30, lift: 65, tall: 225, fov: 50, open: 0 } }")
+sub('s8-bars-046-055','FI-09',"{ id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '55.1', until: '55.2', he: [[497, 712, 82], [497, 712, 82]], a: { on: 'arena', at: [1165, 608], az: -85, el: 50, lift: 10, tall: 230, fov: 45, open: 0 } }",1)
+sub('s8-bars-046-055','FI-09',"{ id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '55.2', until: '55.3', follow: true, he: [[497, 712, 82], [497, 712, 82]], side: -0.2, a: { on: 'arrow', az: -128, el: 4, lift: -40, tall: 300, fov: 50, open: 0 } }",2)

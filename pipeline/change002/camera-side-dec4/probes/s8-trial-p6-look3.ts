@@ -1,0 +1,30 @@
+// FIGHT SCENE, FINISH, the lens layer (camera's cell). `lens` is the camera of the frame; `fades` is the list of pillars and panes the room fades before it.
+import { fadesOf, lensOf, type LensRow } from '../kit/lens'
+import { FIXED_LENS } from '../fixed'
+
+const SIDE: LensRow['a'] = { on: 'arrow', az: -90, el: 0, lift: 60, tall: 190, fov: 40, open: 0 }
+const ROWS: readonly LensRow[] = [
+  { id: 'FI-01', from: '46.1', until: '46.1+', he: [[620, 640, 0], [620, 640, 0]], side: -0.1, a: { on: 'arrow', az: -62, el: 8, lift: -18, tall: 225, fov: 45, open: 0 } },
+  { id: 'FI-01', from: '46.1+', until: '46.3+', he: [[620, 640, 0], [620, 640, 0]], side: -0.1, a: { on: 'arrow', az: -62, el: 8, lift: -18, tall: 225, fov: 45, open: 0, over: [0, 0.12], ease: [0, 1] }, b: { on: 'arrow', az: -75, el: 12, lift: -14, tall: 260, fov: 45, open: 0 } },
+  { id: 'FI-01', from: '46.3+', until: '46.4', he: [[620, 640, 0], [620, 640, 0]], a: { on: 'arena', at: [800, 632], az: -90, el: 4, lift: 38, tall: 300, fov: 40, open: 0 } },
+  { id: 'FI-01', from: '46.4', until: '46.4+', he: [[620, 640, 0], [620, 640, 0]], a: { on: 'arena', at: [800, 632], az: -90, el: 4, lift: 38, tall: 300, fov: 40, open: 0, over: [0, 0.25], ease: [0, 1] }, b: { on: 'arena', at: [760, 636], az: -90, el: 2, lift: 36, tall: 275, fov: 40, open: 0 } },
+  { id: 'FI-01', from: '46.4+', until: '47.1', he: [[620, 640, 0], [620, 640, 0]], a: { on: 'arena', at: [760, 636], az: -90, el: 2, lift: 36, tall: 275, fov: 40, open: 0, over: [0, 0.25], ease: [0, 1] }, b: { on: 'arena', at: [709, 640], az: -90, el: 0, lift: 37, tall: 250, fov: 40, open: 0 } },
+  { id: 'FI-02', from: '47.1', until: '48.1', follow: true, he: [[620, 640, 0], [600, 644, 0]], side: -0.2, a: { ...SIDE, lift: -8, tall: 250 } },
+  { id: 'FI-03', from: '48.1', until: '49.1', follow: true, he: [[600, 644, 0], [600, 644, 0]], side: -0.25, a: { on: 'arrow', az: -78, el: 25, lift: 0, tall: 310, fov: 50, open: 0, over: [0.72, 0.95], ease: [0, 1] }, b: { on: 'arrow', az: -78, el: 20, lift: -16, tall: 230, fov: 50, open: 0 } },
+  { id: 'FI-04', from: '49.1', until: '50.1', he: [[600, 644, 0], [600, 644, 0]], a: { on: 'arena', at: [878, 640], az: -76, el: 12, lift: 60, tall: 580, fov: 14, open: 0 } },
+  { id: 'FI-05', out: ['pillar.3'], from: '50.1', until: '51.1', he: [[600, 644, 0], [600, 644, 0]], a: { on: 'arena', at: [814, 640], az: -70, el: 18, lift: 60, tall: 425, fov: 14, open: 0 } },
+  { id: 'FI-06', out: ['pillar.3'], from: '51.1', until: '51.3', he: [[550, 650, 0], [515, 650, 150], [515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [562, 660], az: -105, el: 18, lift: 120, tall: 245, fov: 36, open: 0, over: [0.4, 0.95], ease: [0, 1] }, b: { on: 'arena', at: [730, 655], az: -105, el: 18, lift: 120, tall: 430, fov: 36, open: 0 } },
+  { id: 'FI-06', out: ['pillar.3'], from: '51.3', until: '52.1', he: [[550, 650, 0], [515, 650, 150], [515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [730, 655], az: -105, el: 18, lift: 120, tall: 430, fov: 36, open: 0 } },
+  { id: 'FI-07', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '52.1', until: '52.4', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1200, 560], az: -152, el: 19, lift: 86, tall: 590, fov: 6, open: 0 } },
+  { id: 'FI-07', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '52.4', until: '53.1', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1200, 560], az: -152, el: 19, lift: 86, tall: 590, fov: 6, open: 0 } },
+  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.1', until: '53.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1200, 560], az: -152, el: 19, lift: 86, tall: 590, fov: 6, open: 0 } },
+  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.2', until: '53.3', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1200, 560], az: -152, el: 19, lift: 86, tall: 590, fov: 6, open: 0 } },
+  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.3', until: '54.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1770, 490], az: -152, el: 8, lift: 128, tall: 400, fov: 6, open: 0 } },
+  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '54.2', until: '55.4+', he: [[515, 650, 150], [534, 679, 178]], a: { on: 'arena', at: [728, 596], az: -90, el: 50, lift: 75, tall: 470, fov: 20, open: 0 } },
+  { id: 'FI-10', from: '55.4+', until: '55.4a', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [728, 596], az: -90, el: 50, lift: 75, tall: 470, fov: 20, open: 0, ease: [0, 1] }, b: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 } },
+  { id: 'FI-10', from: '55.4a', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
+]
+
+export const rows = ROWS
+export const lens = lensOf(ROWS)
+export const fades = fadesOf(ROWS)

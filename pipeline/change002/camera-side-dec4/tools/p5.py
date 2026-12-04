@@ -1,0 +1,10 @@
+import sys
+sys.argv=['x']
+exec(open('/tmp/k1/p4.py').read().split("sub('s3-bars")[0])
+sub('s3-bars-017-024','WU-07',"{ id: 'WU-07', from: '23.3+', until: '24.3', he: [[275, 517, 0], [275, 517, 0]], out: ['pillar.2'], side: -0.2, a: { on: 'arrow', az: -108, el: 22, lift: 40, tall: 320, fov: 45, open: 0 } }")
+sub('s2-bars-009-016','R1-04',"{ id: 'R1-04', from: '12.1', until: '13.1', he: [[600, 560, 60], [960, 560, 200]], a: { on: 'arena', at: [985, 565], az: -125, el: 28, lift: 150, tall: 400, fov: 36, open: 0, over: [0.46, 0.6], ease: [0, 1] }, b: { on: 'arena', at: [985, 565], az: -125, el: 12, lift: 330, tall: 560, fov: 36, open: 0 } }")
+sub('s8-bars-046-055','FI-03',"{ id: 'FI-03', from: '48.1', until: '49.1', he: [[600, 644, 0], [600, 644, 0]], side: -0.25, a: { on: 'arrow', az: -140, el: 2, lift: 12, tall: 120, fov: 60, open: 0, over: [0.12, 0.72], ease: [0, 1] }, b: { on: 'arena', at: [640, 595], az: -72, el: 8, lift: 60, tall: 300, fov: 45, open: 0 } }")
+sub('s8-bars-046-055','FI-09',"{ id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.3', until: '55.3', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1090, 621], free: true, az: 11, el: 8, lift: 45, tall: 240, fov: 50, open: 0 } }",1)
+sub('s7-bars-042-045','HU-04',"{ id: 'HU-04', from: '44.3', until: '45.1', he: [[620, 640, 0], [620, 640, 0]], side: -0.08, a: { on: 'arrow', az: -125, el: 0, lift: -5, tall: 230, fov: 40, open: 0 } }")
+sub('s7-bars-042-045','HU-05',"{ id: 'HU-05', from: '45.1', until: '46.1', hold: '44.3', he: [[620, 640, 0], [620, 640, 0]], side: -0.08, a: { on: 'arrow', az: -125, el: 0, lift: -5, tall: 230, fov: 40, open: 0 } }")
+sub('s4-bars-025-032','R2-04',"{ id: 'R2-04', from: '29.1', until: '30.1', he: [[530, 763, 73], [700, 767, 180], [742, 540, 532], [760, 540, 560], [718, 540, 300]], a: { on: 'arena', at: [625, 735], az: -85, el: 8, lift: 95, tall: 240, fov: 45, open: 0, over: [0.17, 0.42], ease: [0, 1] }, b: { on: 'arena', at: [735, 565], az: -100, el: 2, lift: 320, tall: 700, fov: 55, open: 0 } }")

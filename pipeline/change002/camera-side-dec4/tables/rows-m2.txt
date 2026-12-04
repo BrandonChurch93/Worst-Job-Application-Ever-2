@@ -1,0 +1,61 @@
+rows 60 first 8868 last until 12583 blows 37
+fight-A1 | 8868 | 8982 | arrow az -105 el 24 tall 300 fov 50 > arrow az -105 el 24 tall 300 | 8925 | 8925 | 1.65 to 1.66 | - | -
+fight-A2 | 8982 | 9033 | arrow az -125 el 12 tall 480 fov 46 | - | 9019 | 1.10 to 1.10 | - | -
+fight-A3 | 9033 | 9091 | mid az -135 el 10 tall 180 span 0.8 fov 46 > arrow az -135 el 10 tall 330 | 9039 | 9090 | 1.55 to 1.77 | - | -
+fight-A4 | 9091 | 9119 | arrow az -105 el 6 tall 380 fov 46 > arrow az -105 el 6 tall 380 | 9097 | 9097 | 1.31 to 1.50 | - | -
+fight-A5 | 9119 | 9176 | mid az -115 el 30 tall 340 fov 40 > mid az -115 el 30 tall 340 | 9125 | 9175 | 1.56 to 1.95 | - | -
+fight-A6 | 9176 | 9239 | arrow az -80 el 12 tall 400 fov 50 > arrow az -80 el 12 tall 400 | - | 9191 | 1.17 to 1.46 | - | -
+fight-A7 | 9239 | 9319 | arrow az -138 el 4 tall 150 fov 40 | - | -1 | 3.59 to 3.59 | - | 9239 to 9318
+fight-B1 | 9319 | 9348 | mid az -90 el 3 tall 520 fov 46 > mid az -90 el 3 tall 520 | 9325 | 9347 | 1.07 to 1.08 | - | -
+fight-B2 | 9348 | 9411 | arrow az -120 el 18 tall 300 fov 40 > arrow az -120 el 18 tall 300 | 9354 | 9354 | 1.60 to 1.74 | - | -
+fight-B3 | 9411 | 9433 | mid az -90 el 86 tall 520 fov 40 | - | 9411 | 0.04 to 0.05 | - | -
+fight-B4 | 9433 | 9491 | arrow az -105 el 4 tall 220 fov 40 > arrow az -105 el 4 tall 220 | 9439 | 9439 | 2.45 to 2.55 | - | 9452 to 9454
+fight-B5 | 9491 | 9548 | arrow az -95 el 32 tall 260 fov 40 > arrow az -95 el 32 tall 260 | 9525 | 9497 | 1.60 to 1.78 | - | -
+fight-B6 | 9548 | 9605 | arrow az -115 el -8 tall 320 fov 55 > arrow az -115 el -8 tall 320 | 9554 | 9554 | 1.67 to 1.82 | - | 9548 to 9551
+fight-B7 | 9605 | 9668 | mid az -90 el 14 tall 620 fov 46 > mid az -90 el 14 tall 620 | 9611 | 9611 | 0.86 to 0.93 | - | -
+fight-B8 | 9668 | 9725 | arrow az -138 el 3 tall 180 fov 60 | - | -1 | 3.00 to 3.00 | - | 9668 to 9724
+fight-B9 | 9725 | 9782 | boss az -55 el 20 tall 420 fov 40 > boss az -55 el 20 tall 357 | - | -1 | 0.75 to 0.89 | 9725 | 9726 to 9781
+fight-C1 | 9782 | 9811 | mid az -90 el 68 tall 760 fov 35 | - | 9782 | 0.28 to 0.28 | - | -
+fight-C2 | 9811 | 9868 | arrow az -138 el 4 tall 320 fov 60 | - | 9811 | 1.68 to 1.68 | - | -
+fight-C3 | 9868 | 9948 | arrow az -60 el 12 tall 520 fov 46 | - | 9868 | 1.02 to 1.02 | - | -
+fight-C4 | 9948 | 10005 | arrow az -100 el -15 tall 380 fov 50 > arrow az -100 el -15 tall 380 | 9954 | 9987 | 1.20 to 1.55 | - | 9994 to 9999
+fight-C5 | 10005 | 10062 | boss az -150 el 14 tall 420 fov 46 > boss az -150 el 14 tall 420 | - | -1 | 2.18 to 2.42 | 10005 to 10061 | -
+fight-C6 | 10062 | 10091 | arrow az -115 el 6 tall 340 fov 46 > arrow az -115 el 6 tall 340 | 10068 | 10068 | 1.57 to 1.69 | - | -
+fight-C7 | 10091 | 10154 | arrow az -42 el 8 tall 420 fov 50 > arrow az -42 el 8 tall 420 | - | 10097 | 1.21 to 1.47 | - | -
+fight-C8 | 10154 | 10240 | arrow az -75 el 20 tall 200 fov 40 | - | 10154 | 2.55 to 2.55 | - | -
+fight-D1 | 10240 | 10276 | boss az -100 el -10 tall 440 fov 38 > boss az -100 el -10 tall 440 | - | 10240 | 1.08 to 1.10 | - | 10275
+fight-D2 | 10276 | 10325 | arrow az -70 el 30 tall 300 fov 46 > arrow az -70 el 30 tall 300 | - | 10282 | 1.51 to 1.58 | - | -
+fight-D3 | 10325 | 10382 | arrow az -42 el 4 tall 110 fov 46 > arrow az -42 el 4 tall 330 | - | 10360 | 1.66 to 4.90 | - | 10325 to 10355
+fight-D4 | 10382 | 10405 | boss az -110 el 28 tall 400 fov 55 | - | 10382 | 0.88 to 0.95 | - | -
+fight-D5 | 10405 | 10462 | arrow az -60 el 10 tall 240 fov 46 > arrow az -60 el 10 tall 240 | 10411 | 10411 | 2.21 to 2.31 | - | -
+fight-D6 | 10462 | 10525 | mid az -90 el 10 tall 520 fov 46 > mid az -90 el 10 tall 520 | - | 10462 | 1.02 to 1.09 | - | -
+fight-D7 | 10525 | 10576 | mid az -45 el 35 tall 420 fov 46 | - | 10575 | 1.21 to 1.23 | - | -
+fight-D8 | 10576 | 10640 | arrow az -42 el -4 tall 200 fov 60 > arrow az -42 el -4 tall 200 | - | 10582 | 2.67 to 2.71 | - | 10609 to 10631
+fight-D9 | 10640 | 10691 | mid az -110 el 8 tall 260 fov 46 | - | 10668 | 2.19 to 2.37 | - | -
+fight-E1 | 10691 | 10725 | boss az -105 el -14 tall 420 fov 55 > boss az -105 el -14 tall 420 | - | 10721 | 1.67 to 1.70 | - | 10691 to 10705
+fight-E2 | 10725 | 10825 | arrow az -110 el 20 tall 520 fov 46 > arrow az -110 el 20 tall 442 | - | 10725 | 0.98 to 1.15 | - | -
+fight-E3 | 10825 | 10862 | arrow az -60 el 2 tall 160 fov 60 | - | -1 | 3.37 to 3.37 | - | 10825 to 10861
+fight-E4 | 10862 | 10925 | boss az -90 el 70 tall 520 fov 40 > boss az -90 el 70 tall 520 | - | 10868 | 0.41 to 0.42 | - | -
+fight-E5 | 10925 | 11025 | arrow az -90 el 4 tall 720 fov 46 > arrow az -90 el 4 tall 720 | - | -1 | 0.71 to 0.71 | - | 10925 to 11024
+fight-E6 | 11025 | 11097 | arrow az -55 el -18 tall 460 fov 60 > arrow az -55 el -18 tall 460 | - | 11047 | 1.31 to 1.35 | - | -
+fight-E7 | 11097 | 11148 | arrow az -42 el 20 tall 420 fov 55 | - | 11097 | 1.21 to 1.21 | - | -
+fight-F1 | 11148 | 11240 | boss az -40 el -8 tall 520 fov 60 > boss az -40 el -8 tall 520 | - | -1 | 0.85 to 1.13 | 11148 to 11239 | -
+fight-F2 | 11240 | 11268 | arrow az -90 el 3 tall 420 fov 46 | - | 11240 | 1.28 to 1.28 | - | -
+fight-F3 | 11268 | 11311 | arrow az -110 el 35 tall 360 fov 46 | - | 11279 | 1.23 to 1.23 | - | -
+fight-F4 | 11311 | 11348 | arrow az -50 el -10 tall 300 fov 55 | - | 11313 | 1.86 to 1.86 | - | -
+fight-F5 | 11348 | 11411 | arrow az -75 el 10 tall 350 fov 40 > arrow az -75 el 10 tall 350 | 11354 | 11354 | 1.52 to 1.59 | - | -
+fight-F6 | 11411 | 11491 | arrow az -75 el 10 tall 560 fov 40 | - | -1 | 0.86 to 0.86 | - | 11411 to 11490
+fight-F7 | 11491 | 11540 | boss az -45 el -15 tall 540 fov 60 > boss az -45 el -15 tall 540 | 11497 | 11523 | 0.78 to 1.14 | - | -
+fight-F8 | 11540 | 11611 | boss az -78 el 3 tall 380 fov 55 > boss az -78 el 3 tall 380 | 11554 | 11554 | 1.11 to 1.28 | 11582 to 11610 | 11569 to 11581
+fight-G1 | 11611 | 11662 | arrow az -138 el 24 tall 340 fov 50 | - | 11637 | 1.46 to 1.46 | - | -
+fight-G2 | 11662 | 11719 | arrow az -100 el 6 tall 240 fov 46 > arrow az -100 el 6 tall 240 | 11668 | 11662 | 2.24 to 2.24 | - | -
+fight-G3 | 11719 | 11777 | arrow az -165 el 14 tall 260 fov 50 > arrow az -165 el 14 tall 221 | 11725 | 11737 | 1.87 to 2.19 | - | 11719 to 11721, 11728 to 11734, 11746 to 11776
+fight-G4 | 11777 | 11840 | mid az -90 el 24 tall 700 fov 40 > mid az -90 el 24 tall 700 | 11783 | 11808 | 0.71 to 0.72 | - | -
+fight-G5 | 11840 | 11877 | boss az -130 el 16 tall 340 fov 40 | - | -1 | 2.69 to 2.74 | 11840 to 11876 | -
+fight-G6 | 11877 | 11926 | arrow az -75 el 6 tall 380 fov 46 > arrow az -75 el 6 tall 380 | - | 11883 | 1.35 to 1.42 | - | -
+fight-G7 | 11926 | 11991 | arrow az -138 el -6 tall 220 fov 50 | - | 11926 | 2.44 to 2.44 | - | -
+fight-G8 | 11991 | 12068 | mid az -100 el 45 tall 700 fov 40 > mid az -100 el 45 tall 700 | 11997 | 11991 | 0.57 to 0.57 | - | -
+fight-H1 | 12068 | 12147 | arrow az -50 el 1 tall 120 fov 46 | - | -1 | 4.50 to 4.50 | - | 12068 to 12146
+fight-H4 | 12147 | 12183 | arrow az -75 el 4 tall 560 fov 50 | - | 12169 | 0.90 to 1.32 | - | -
+fight-H2 | 12183 | 12297 | arrow az -140 el 10 tall 420 fov 50 | - | 12183 | 1.27 to 1.27 | - | -
+fight-H3 | 12297 | 12583 | mid az -55 el 8 tall 440 span 0.3 fov 46 > mid az -55 el 8 tall 374 span 0.3 | - | 12297 | 0.99 to 1.12 | - | -

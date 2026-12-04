@@ -1,0 +1,10 @@
+exec(open('/tmp/k1/p4.py').read().split("sub('s3-bars")[0])
+sub('s3-bars-017-024','WU-01',"{ id: 'WU-01', keep: ['pane.0', 'pillar.2'], from: '17.1', until: '19.1', he: [[390, 520, 0], [330, 518, 0]], a: { on: 'arena', at: [470, 530], az: -110, el: 38, lift: 40, tall: 400, fov: 45, open: 0 }, b: { on: 'arena', at: [450, 527], az: -110, el: 38, lift: 40, tall: 430, fov: 45, open: 0 } }")
+sub('s3-bars-017-024','WU-02',"{ id: 'WU-02', keep: ['pane.0', 'pillar.2'], from: '19.1', until: '20.1', he: [[275, 517, 0], [275, 517, 0]], a: { on: 'arena', at: [430, 525], az: -90, el: 72, lift: 70, tall: 430, fov: 40, open: 0 }, b: { on: 'arena', at: [430, 525], az: -90, el: 72, lift: 70, tall: 370, fov: 40, open: 0 } }")
+sub('s3-bars-017-024','WU-06',"{ id: 'WU-06', from: '23.1', until: '23.3+', he: [[275, 517, 0], [275, 517, 0]], out: ['pillar.2'], side: -0.2, a: { on: 'arrow', az: -128, el: 0, lift: 72, tall: 200, fov: 50, open: 0 } }")
+sub('s7-bars-042-045','HU-01',"{ id: 'HU-01', from: '42.1', until: '43.1', he: [[275, 517, 0], [620, 640, 0]], a: { on: 'arena', at: [300, 500], az: -110, el: 10, lift: 120, tall: 400, fov: 45, open: 0, over: [0.1, 0.4], ease: [0, 1] }, b: { on: 'arena', at: [680, 580], az: -78, el: 16, lift: 40, tall: 260, fov: 45, open: 0 } }")
+p=B+'s8-bars-046-055/lens.ts'; L=open(p).read().split('\n'); i=[k for k,l in enumerate(L) if "id: 'FI-10'" in l][0]
+L[i:i+1]=["  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '55.1', until: '55.2', he: [[497, 712, 82], [497, 712, 82]], a: { on: 'arena', at: [1150, 612], az: -80, el: 22, lift: 20, tall: 200, fov: 50, open: 0 } },",
+"  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '55.2', until: '55.3', he: [[497, 712, 82], [497, 712, 82]], a: { on: 'arena', at: [800, 670], az: -100, el: 16, lift: 50, tall: 420, fov: 60, open: 0 } },",
+"  { id: 'FI-10', from: '55.3', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }"]
+open(p,'w').write('\n'.join(L))

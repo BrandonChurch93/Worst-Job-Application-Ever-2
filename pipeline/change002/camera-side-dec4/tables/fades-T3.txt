@@ -1,0 +1,217 @@
+EN-01 0 5.1 out off 0 steep 49 fromSouth 96 hePx 126 eyeZ 412 :: he -168,342 | m 480,270 | mEye -131,270 | mFront 190,270 | mBack 772,270 | fades none
+EN-01 57 5.3 IN off 0 steep 73 fromSouth 96 hePx 43 eyeZ 1217 :: he 261,294 | m 480,270 | mEye 367,270 | mFront 382,270 | mBack 579,270 | fades none
+EN-01 113 6.1 IN off 0 steep 79 fromSouth 96 hePx 29 eyeZ 1786 :: he 330,287 | m 480,270 | mEye 408,270 | mFront 413,270 | mBack 547,270 | fades none
+EN-02 114 6.1 out off 62 steep 20 fromSouth 35 hePx 774 eyeZ 49 :: he -936,786 | m 674,320 | mEye 506,-181 | mFront 485,358 | mBack 768,302 | fades none
+EN-02 172 6.3 out off 62 steep 20 fromSouth 35 hePx 774 eyeZ 49 :: he -936,786 | m 674,320 | mEye 506,-181 | mFront 485,358 | mBack 768,302 | fades none
+EN-02 228 7.1 out off 62 steep 20 fromSouth 35 hePx 774 eyeZ 49 :: he -936,786 | m 674,320 | mEye 506,-181 | mFront 485,358 | mBack 768,302 | fades none
+EN-03 229 7.1 out off 33 steep 8 fromSouth 63 hePx 125 eyeZ 69 :: he -159,374 | m 480,399 | mEye 201,-60 | mFront 191,379 | mBack 877,426 | fades none
+EN-03 286 7.3 out off 27 steep 36 fromSouth 69 hePx 118 eyeZ 319 :: he -126,338 | m 480,418 | mEye 54,-56 | mFront 211,356 | mBack 797,491 | fades none
+EN-03 342 8.1 out off 21 steep 43 fromSouth 75 hePx 117 eyeZ 392 :: he -121,300 | m 480,386 | mEye 23,6 | mFront 215,319 | mBack 775,461 | fades none
+EN-04 343 8.1 IN off 57 steep 7 fromSouth 39 hePx 62 eyeZ 130 :: he 192,385 | m 504,396 | mEye 374,178 | mFront 365,389 | mBack 663,405 | fades none
+EN-04 400 8.3 IN off 59 steep 7 fromSouth 38 hePx 62 eyeZ 130 :: he 207,377 | m 504,396 | mEye 374,178 | mFront 365,389 | mBack 663,405 | fades none
+EN-04 456 9.1 IN off 60 steep 6 fromSouth 37 hePx 63 eyeZ 130 :: he 221,369 | m 504,396 | mEye 374,178 | mFront 365,389 | mBack 663,405 | fades none
+R1-01 457 9.1 IN off 87 steep 13 fromSouth 2 hePx 118 eyeZ 108 :: he 43,385 | m 636,301 | mEye 581,150 | mFront 574,311 | mBack 684,294 | fades pane.0 pillar.3 pillar.4
+R1-01 514 9.3 IN off 78 steep 15 fromSouth 8 hePx 138 eyeZ 98 :: he 172,390 | m 616,321 | mEye 526,92 | mFront 516,341 | mBack 685,308 | fades pane.0 pillar.3 pillar.4
+R1-01 570 10.1 IN off 60 steep 18 fromSouth 26 hePx 165 eyeZ 88 :: he 348,397 | m 565,371 | mEye 344,-102 | mFront 331,437 | mBack 684,337 | fades pane.0 pillar.3 pillar.4
+R1-02 571 10.1 IN off 62 steep 49 fromSouth 28 hePx 112 eyeZ 558 :: he 631,206 | m 592,358 | mEye 387,207 | mFront 403,388 | mBack 772,329 | fades pillar.4
+R1-02 600 10.2 IN off 71 steep 46 fromSouth 19 hePx 124 eyeZ 558 :: he 561,161 | m 592,358 | mEye 387,207 | mFront 403,388 | mBack 772,329 | fades pillar.4
+R1-02 628 10.3 IN off 81 steep 43 fromSouth 9 hePx 139 eyeZ 558 :: he 474,106 | m 592,358 | mEye 387,207 | mFront 403,388 | mBack 772,329 | fades pillar.4
+R1-02 629 10.3 IN off 63 steep 49 fromSouth 27 hePx 112 eyeZ 558 :: he 630,205 | m 592,358 | mEye 387,207 | mFront 403,388 | mBack 772,329 | fades pillar.4
+R1-02 658 10.4 IN off 66 steep 44 fromSouth 24 hePx 86 eyeZ 679 :: he 614,270 | m 631,431 | mEye 495,303 | mFront 481,455 | mBack 773,409 | fades pillar.4
+R1-02 685 11.1 IN off 66 steep 44 fromSouth 24 hePx 86 eyeZ 726 :: he 614,270 | m 665,448 | mEye 548,333 | mFront 524,471 | mBack 800,427 | fades pillar.4
+R1-03 686 11.1 IN off 73 steep 41 fromSouth 0 hePx 113 eyeZ 301 :: he 480,282 | m 1069,162 | mEye 1011,-188 | mFront 858,162 | mBack 1281,162 | fades pillar.4
+R1-03 729 11.2+ IN off 68 steep 40 fromSouth 5 hePx 111 eyeZ 301 :: he 528,272 | m 1069,162 | mEye 1011,-188 | mFront 858,162 | mBack 1281,162 | fades pillar.4
+R1-03 771 11.4 IN off 64 steep 39 fromSouth 9 hePx 109 eyeZ 301 :: he 573,262 | m 1069,162 | mEye 1011,-188 | mFront 858,162 | mBack 1281,162 | fades pillar.4
+R1-03 772 11.4 IN off 73 steep 41 fromSouth 0 hePx 113 eyeZ 301 :: he 480,282 | m 1068,163 | mEye 1009,-187 | mFront 857,163 | mBack 1280,163 | fades pillar.4
+R1-03 786 11.4+ IN off 73 steep 41 fromSouth 0 hePx 113 eyeZ 301 :: he 480,282 | m 1037,169 | mEye 966,-184 | mFront 823,169 | mBack 1251,169 | fades pillar.4
+R1-03 799 12.1 IN off 73 steep 41 fromSouth 0 hePx 113 eyeZ 301 :: he 480,282 | m 1007,176 | mEye 924,-182 | mFront 791,176 | mBack 1225,176 | fades pillar.4
+R1-04 800 12.1 out off 67 steep 14 fromSouth 23 hePx 98 eyeZ 235 :: he -52,458 | m 674,494 | mEye 498,218 | mFront 484,506 | mBack 850,483 | fades pillar.4
+R1-04 857 12.3 IN off 83 steep 11 fromSouth 7 hePx 89 eyeZ 263 :: he 222,381 | m 664,512 | mEye 497,251 | mFront 484,524 | mBack 832,501 | fades pillar.4
+R1-04 913 13.1 IN off 82 steep 13 fromSouth 8 hePx 67 eyeZ 390 :: he 452,395 | m 626,566 | mEye 493,364 | mFront 483,577 | mBack 762,555 | fades pillar.4
+R1-05 914 13.1 IN off 68 steep 29 fromSouth 22 hePx 65 eyeZ 550 :: he 705,188 | m 821,326 | mEye 749,163 | mFront 693,326 | mBack 949,326 | fades pillar.4
+R1-05 921 13.1e IN off 89 steep 30 fromSouth 13 hePx 59 eyeZ 550 :: he 606,189 | m 821,326 | mEye 749,163 | mFront 693,326 | mBack 949,326 | fades pillar.4
+R1-05 929 13.1+ IN off 72 steep 31 fromSouth 3 hePx 52 eyeZ 550 :: he 512,189 | m 821,326 | mEye 749,163 | mFront 693,326 | mBack 949,326 | fades pillar.4
+R1-05 936 13.1a IN off 61 steep 31 fromSouth 4 hePx 47 eyeZ 550 :: he 446,189 | m 821,326 | mEye 749,163 | mFront 693,326 | mBack 949,326 | fades pillar.4
+R1-05 943 13.2 IN off 53 steep 30 fromSouth 9 hePx 43 eyeZ 550 :: he 390,189 | m 821,325 | mEye 749,163 | mFront 693,325 | mBack 949,325 | fades pillar.4
+R1-05 950 13.2e IN off 54 steep 31 fromSouth 13 hePx 44 eyeZ 553 :: he 356,177 | m 800,299 | mEye 729,138 | mFront 674,299 | mBack 926,299 | fades pillar.4
+R1-05 958 13.2+ IN off 54 steep 32 fromSouth 17 hePx 46 eyeZ 553 :: he 315,162 | m 777,267 | mEye 706,106 | mFront 654,267 | mBack 901,267 | fades pillar.4
+R1-05 965 13.2a IN off 54 steep 32 fromSouth 21 hePx 47 eyeZ 552 :: he 278,147 | m 759,236 | mEye 687,75 | mFront 637,236 | mBack 881,236 | fades pillar.4
+R1-05 972 13.3 IN off 54 steep 33 fromSouth 25 hePx 48 eyeZ 549 :: he 241,134 | m 742,206 | mEye 669,43 | mFront 622,206 | mBack 864,206 | fades pillar.4 pillar.6
+R1-05 972 13.3 IN off 54 steep 33 fromSouth 25 hePx 48 eyeZ 549 :: he 241,134 | m 742,206 | mEye 669,43 | mFront 622,206 | mBack 864,206 | fades pillar.4 pillar.6
+R1-05 993 13.3a IN off 76 steep 56 fromSouth 22 hePx 91 eyeZ 420 :: he 346,261 | m 1132,176 | mEye 1237,-90 | mFront 949,176 | mBack 1315,176 | fades pillar.4 pillar.6
+R1-05 1015 13.4+ IN off 56 steep 64 fromSouth 0 hePx 111 eyeZ 367 :: he 480,270 | m 978,-24 | mEye 1012,-400 | mFront 793,-24 | mBack 1165,-24 | fades pillar.4 pillar.6
+R1-05 1036 14.1e IN off 15 steep 64 fromSouth 0 hePx 111 eyeZ 367 :: he 480,270 | m 590,-80 | mEye 397,-454 | mFront 415,-80 | mBack 765,-80 | fades pillar.4 pillar.6
+R1-05 1058 14.2 IN off 40 steep 64 fromSouth 0 hePx 111 eyeZ 367 :: he 480,270 | m 207,-8 | mEye -260,-383 | mFront 19,-8 | mBack 397,-8 | fades pillar.4 pillar.6
+R1-05 1079 14.2a IN off 73 steep 64 fromSouth 0 hePx 111 eyeZ 367 :: he 480,270 | m 29,162 | mEye -742,-189 | mFront -192,162 | mBack 251,162 | fades pillar.4 pillar.6
+R1-05 1100 14.3+ IN off 88 steep 64 fromSouth 0 hePx 111 eyeZ 367 :: he 480,270 | m -94,269 | mEye -1136,-38 | mFront -335,269 | mBack 149,269 | fades pillar.4 pillar.6
+R1-05 1122 14.4e IN off 87 steep 64 fromSouth 0 hePx 111 eyeZ 367 :: he 480,270 | m -148,311 | mEye -1323,29 | mFront -398,311 | mBack 103,311 | fades pillar.4 pillar.6
+R1-05 1143 15.1 IN off 63 steep 13 fromSouth 24 hePx 123 eyeZ 87 :: he 682,340 | m -67,387 | mEye -439,-79 | mFront -371,387 | mBack 239,387 | fades pillar.6
+R1-06 1143 15.1 IN off 63 steep 13 fromSouth 24 hePx 123 eyeZ 87 :: he 682,340 | m -67,387 | mEye -439,-79 | mFront -371,387 | mBack 239,387 | forelegNear -91,609 | forelegFar 325,326 | paneNear 2122,-460 | paneFar 641,154 | fades pillar.6
+R1-06 1172 15.2 IN off 53 steep 3 fromSouth 16 hePx 82 eyeZ 87 :: he 612,245 | m -67,387 | mEye -439,-79 | mFront -371,387 | mBack 239,387 | forelegNear -91,609 | forelegFar 325,326 | paneNear 2122,-460 | paneFar 641,154 | fades pillar.6
+R1-06 1199 15.3 out off 69 steep -53 fromSouth 33 hePx 149 eyeZ 87 :: he 110,-666 | m -67,387 | mEye -439,-79 | mFront -371,387 | mBack 239,387 | forelegNear -91,609 | forelegFar 325,326 | paneNear 2122,-460 | paneFar 641,154 | fades pillar.6
+R1-07 1200 15.3 IN off 53 steep 41 fromSouth 39 hePx 78 eyeZ 975 :: he 34,314 | m 598,524 | mEye 480,419 | mFront 471,524 | mBack 725,524 | fades pillar.3 pillar.4
+R1-07 1257 16.1 IN off 88 steep 7 fromSouth 0 hePx 126 eyeZ 260 :: he 480,306 | m 1456,686 | mEye 1216,274 | mFront 1168,686 | mBack 1747,686 | fades pillar.3 pillar.4
+R1-07 1313 16.3 IN off 86 steep 7 fromSouth 0 hePx 126 eyeZ 54 :: he 480,306 | m 1779,327 | mEye 1523,-152 | mFront 1456,327 | mBack 2104,327 | fades pillar.3 pillar.4
+R1-08 1314 16.3 IN off 46 steep 20 fromSouth 40 hePx 218 eyeZ 71 :: he 480,312 | m behind | mEye behind | mFront behind | mBack behind | fades none
+R1-08 1343 16.4 IN off 46 steep 20 fromSouth 40 hePx 218 eyeZ 71 :: he 480,312 | m behind | mEye behind | mFront behind | mBack behind | fades none
+R1-08 1371 17.1 IN off 46 steep 20 fromSouth 40 hePx 218 eyeZ 71 :: he 480,312 | m behind | mEye behind | mFront behind | mBack behind | fades none
+WU-01 1372 17.1 IN off 79 steep 29 fromSouth 14 hePx 110 eyeZ 205 :: he 157,348 | m 625,177 | mEye 566,-44 | mFront 545,212 | mBack 683,152 | fades pillar.1
+WU-01 1458 17.4 IN off 78 steep 30 fromSouth 15 hePx 139 eyeZ 178 :: he 100,389 | m 620,167 | mEye 574,-70 | mFront 552,202 | mBack 668,142 | fades pillar.1
+WU-01 1542 18.3 IN off 79 steep 32 fromSouth 14 hePx 181 eyeZ 156 :: he 16,453 | m 608,159 | mEye 571,-91 | mFront 551,194 | mBack 646,136 | fades pillar.1
+WU-01 1543 18.3 IN off 67 steep 30 fromSouth 27 hePx 151 eyeZ 155 :: he 163,378 | m 558,183 | mEye 483,-118 | mFront 476,232 | mBack 610,152 | fades none
+WU-01 1558 18.3+ IN off 67 steep 30 fromSouth 27 hePx 151 eyeZ 155 :: he 163,378 | m 571,177 | mEye 508,-110 | mFront 496,221 | mBack 619,148 | fades none
+WU-01 1571 18.4 IN off 67 steep 30 fromSouth 27 hePx 151 eyeZ 155 :: he 163,378 | m 581,171 | mEye 527,-104 | mFront 513,212 | mBack 626,144 | fades none
+WU-01 1572 18.4 IN off 47 steep 55 fromSouth 40 hePx 88 eyeZ 495 :: he 336,203 | m 676,334 | mEye 481,47 | mFront 467,267 | mBack 907,409 | fades none
+WU-01 1586 18.4+ IN off 43 steep 54 fromSouth 43 hePx 88 eyeZ 495 :: he 303,192 | m 676,334 | mEye 481,47 | mFront 467,267 | mBack 907,409 | fades none
+WU-01 1599 19.1 IN off 41 steep 52 fromSouth 46 hePx 87 eyeZ 495 :: he 273,181 | m 676,334 | mEye 481,47 | mFront 467,267 | mBack 907,409 | fades none
+WU-02 1600 19.1 IN off 36 steep 49 fromSouth 51 hePx 85 eyeZ 495 :: he 211,160 | m 518,272 | mEye 261,-26 | mFront 325,211 | mBack 732,340 | fades pillar.1
+WU-02 1657 19.3 IN off 41 steep 52 fromSouth 47 hePx 85 eyeZ 506 :: he 264,178 | m 573,290 | mEye 345,5 | mFront 379,228 | mBack 787,358 | fades pillar.1
+WU-02 1713 20.1 IN off 46 steep 54 fromSouth 42 hePx 84 eyeZ 518 :: he 316,195 | m 626,307 | mEye 426,35 | mFront 432,245 | mBack 839,375 | fades pillar.1
+WU-03 1714 20.1 IN off 72 steep 52 fromSouth 20 hePx 139 eyeZ 242 :: he 306,205 | m 634,-37 | mEye 486,-698 | mFront 469,97 | mBack 757,-138 | fades pillar.2
+WU-03 1772 20.3 IN off 72 steep 52 fromSouth 20 hePx 139 eyeZ 242 :: he 306,205 | m 634,-37 | mEye 486,-698 | mFront 469,97 | mBack 757,-138 | fades pillar.2
+WU-03 1828 21.1 IN off 72 steep 52 fromSouth 20 hePx 139 eyeZ 242 :: he 306,205 | m 634,-37 | mEye 486,-698 | mFront 469,97 | mBack 757,-138 | fades pillar.2
+WU-04 1829 21.1 IN off 76 steep 38 fromSouth 17 hePx 160 eyeZ 201 :: he 394,311 | m 865,195 | mEye 731,-366 | mFront 619,265 | mBack 1052,142 | fades pillar.2
+WU-04 1886 21.3 IN off 76 steep 38 fromSouth 16 hePx 171 eyeZ 189 :: he 388,314 | m 886,191 | mEye 757,-432 | mFront 628,265 | mBack 1080,136 | fades pillar.2
+WU-04 1942 22.1 IN off 77 steep 38 fromSouth 15 hePx 183 eyeZ 178 :: he 382,317 | m 907,187 | mEye 786,-506 | mFront 637,265 | mBack 1107,129 | fades pillar.2
+WU-05 1943 22.1 IN off 83 steep 42 fromSouth 10 hePx 151 eyeZ 231 :: he 480,358 | m 1012,311 | mEye 885,-244 | mFront 712,348 | mBack 1280,279 | fades pillar.2
+WU-05 1972 22.2 IN off 83 steep 42 fromSouth 10 hePx 157 eyeZ 223 :: he 480,362 | m 1034,313 | mEye 913,-280 | mFront 721,351 | mBack 1310,279 | fades pillar.2
+WU-05 1999 22.3 IN off 83 steep 42 fromSouth 10 hePx 163 eyeZ 216 :: he 480,366 | m 1054,315 | mEye 942,-316 | mFront 731,355 | mBack 1338,279 | fades pillar.2
+WU-05 2000 22.3 IN off 77 steep 30 fromSouth 10 hePx 247 eyeZ 105 :: he 480,295 | m 1719,433 | mEye 1660,-1566 | mFront 907,357 | mBack 2839,536 | fades none
+WU-05 2029 22.4 IN off 77 steep 30 fromSouth 10 hePx 247 eyeZ 105 :: he 480,295 | m 1719,433 | mEye 1660,-1566 | mFront 907,357 | mBack 2839,536 | fades none
+WU-05 2056 23.1 IN off 77 steep 30 fromSouth 10 hePx 247 eyeZ 105 :: he 480,295 | m 1719,433 | mEye 1660,-1566 | mFront 907,357 | mBack 2839,536 | fades none
+WU-06 2057 23.1 IN off 73 steep 18 fromSouth 20 hePx 337 eyeZ 72 :: he 288,464 | m 712,382 | mEye 544,-58 | mFront 527,423 | mBack 820,359 | fades pane.0 pillar.2
+WU-06 2093 23.2e IN off 73 steep 18 fromSouth 20 hePx 337 eyeZ 72 :: he 288,464 | m 712,382 | mEye 544,-58 | mFront 527,423 | mBack 820,359 | fades pane.0 pillar.2
+WU-06 2128 23.3+ IN off 73 steep 18 fromSouth 20 hePx 337 eyeZ 72 :: he 288,464 | m 712,382 | mEye 544,-58 | mFront 527,423 | mBack 820,359 | fades pane.0 pillar.2
+WU-07 2129 23.3+ IN off 88 steep 26 fromSouth 0 hePx 203 eyeZ 185 :: he 295,330 | m 860,263 | mEye 744,-78 | mFront 682,288 | mBack 1010,241 | fades pane.0 pillar.2
+WU-07 2179 24.1e IN off 88 steep 26 fromSouth 0 hePx 203 eyeZ 185 :: he 295,330 | m 860,263 | mEye 744,-78 | mFront 682,288 | mBack 1010,241 | fades pane.0 pillar.2
+WU-07 2228 24.3 IN off 88 steep 26 fromSouth 0 hePx 203 eyeZ 185 :: he 295,330 | m 860,263 | mEye 744,-78 | mFront 682,288 | mBack 1010,241 | fades pane.0 pillar.2
+WU-08 2229 24.3 IN off 81 steep 32 fromSouth 6 hePx 279 eyeZ 160 :: he 297,329 | m 1101,258 | mEye 1049,-312 | mFront 842,288 | mBack 1322,232 | fades pane.0 pillar.2
+WU-08 2258 24.4 IN off 81 steep 32 fromSouth 6 hePx 279 eyeZ 160 :: he 297,329 | m 1101,258 | mEye 1049,-312 | mFront 842,288 | mBack 1322,232 | fades pane.0 pillar.2
+WU-08 2285 25.1 IN off 81 steep 32 fromSouth 6 hePx 279 eyeZ 160 :: he 297,329 | m 1101,258 | mEye 1049,-312 | mFront 842,288 | mBack 1322,232 | fades pane.0 pillar.2
+R2-01 2286 25.1 IN off 89 steep 4 fromSouth 1 hePx 161 eyeZ 193 :: he 473,296 | m 670,486 | mEye 479,193 | mFront 465,486 | mBack 877,486 | fades pillar.3
+R2-01 2401 26.1 IN off 82 steep 10 fromSouth 8 hePx 160 eyeZ 193 :: he 367,392 | m 670,486 | mEye 479,193 | mFront 465,486 | mBack 877,486 | fades pillar.3
+R2-01 2514 27.1 IN off 75 steep 16 fromSouth 15 hePx 159 eyeZ 193 :: he 263,486 | m 800,488 | mEye 609,192 | mFront 593,488 | mBack 1008,488 | fades pillar.3
+R2-02 2515 27.1 IN off 83 steep 12 fromSouth 7 hePx 168 eyeZ 302 :: he 289,296 | m 501,520 | mEye 305,254 | mFront 304,539 | mBack 681,503 | fades pillar.1 pillar.3
+R2-02 2544 27.2 IN off 81 steep 12 fromSouth 7 hePx 168 eyeZ 201 :: he 289,296 | m 705,397 | mEye 537,115 | mFront 519,410 | mBack 875,386 | fades pillar.1 pillar.3
+R2-02 2571 27.3 IN off 81 steep 12 fromSouth 7 hePx 168 eyeZ 106 :: he 289,296 | m 895,283 | mEye 752,-14 | mFront 719,290 | mBack 1055,277 | fades pillar.1 pillar.3
+R2-02 2572 27.3 IN off 31 steep 3 fromSouth 59 hePx 128 eyeZ 233 :: he 704,142 | m 764,306 | mEye 712,110 | mFront 688,335 | mBack 822,283 | fades pillar.2
+R2-02 2622 27.4a IN off 44 steep 13 fromSouth 48 hePx 144 eyeZ 233 :: he 574,266 | m 764,306 | mEye 712,110 | mFront 688,335 | mBack 822,283 | fades pillar.2
+R2-02 2671 28.2+ IN off 59 steep 27 fromSouth 33 hePx 165 eyeZ 233 :: he 409,422 | m 764,306 | mEye 712,110 | mFront 688,335 | mBack 822,283 | fades pillar.2
+R2-03 2672 28.2+ IN off 48 steep 8 fromSouth 40 hePx 146 eyeZ 78 :: he 480,328 | m 1606,476 | mEye 1033,-93 | mFront 982,397 | mBack 3474,713 | fades pillar.1 pillar.3
+R2-03 2708 28.3a IN off 53 steep 8 fromSouth 40 hePx 146 eyeZ 99 :: he 480,328 | m 1114,438 | mEye 794,26 | mFront 767,388 | mBack 1810,539 | fades pillar.1 pillar.3
+R2-03 2742 29.1 IN off 62 steep 8 fromSouth 40 hePx 146 eyeZ 118 :: he 480,328 | m 876,420 | mEye 661,92 | mFront 643,383 | mBack 1270,482 | fades pillar.1 pillar.3
+R2-04 2743 29.1 IN off 82 steep -1 fromSouth 29 hePx 306 eyeZ 135 :: he 182,172 | m 740,364 | mEye 539,43 | mFront 521,359 | mBack 973,369 | fades pillar.1 pillar.3
+R2-04 2800 29.3 IN off 77 steep 40 fromSouth 11 hePx 169 eyeZ 776 :: he 484,224 | m 520,494 | mEye 402,436 | mFront 411,514 | mBack 625,475 | fades pillar.1 pillar.3
+R2-04 2856 30.1 IN off 84 steep 58 fromSouth 6 hePx 121 eyeZ 776 :: he 462,386 | m 520,494 | mEye 402,436 | mFront 411,514 | mBack 625,475 | fades pillar.1 pillar.3
+R2-05 2857 30.1 IN off 39 steep 25 fromSouth 51 hePx 131 eyeZ 534 :: he 674,78 | m 642,257 | mEye 553,111 | mFront 531,313 | mBack 736,210 | fades none
+R2-05 2915 30.3 IN off 41 steep 36 fromSouth 44 hePx 129 eyeZ 539 :: he 575,227 | m 642,263 | mEye 553,119 | mFront 531,319 | mBack 736,215 | fades none
+R2-05 2971 31.1 IN off 50 steep 46 fromSouth 35 hePx 127 eyeZ 534 :: he 481,354 | m 642,257 | mEye 553,111 | mFront 531,313 | mBack 736,210 | fades none
+R2-06 2972 31.1 IN off 81 steep 14 fromSouth 15 hePx 223 eyeZ 104 :: he 289,431 | m 639,422 | mEye 382,26 | mFront 365,422 | mBack 915,422 | fades pillar.1
+R2-06 3015 31.2+ IN off 81 steep 14 fromSouth 15 hePx 223 eyeZ 104 :: he 289,431 | m 639,422 | mEye 382,26 | mFront 365,422 | mBack 915,422 | fades pillar.1
+R2-06 3057 31.4 IN off 77 steep 14 fromSouth 15 hePx 223 eyeZ 104 :: he 289,431 | m 1061,426 | mEye 806,21 | mFront 781,426 | mBack 1344,426 | fades pillar.1
+R2-07 3058 31.4 IN off 85 steep 35 fromSouth 5 hePx 213 eyeZ 470 :: he 480,205 | m 480,438 | mEye 215,203 | mFront 270,453 | mBack 684,423 | fades none
+R2-07 3129 32.2+ IN off 85 steep 35 fromSouth 5 hePx 213 eyeZ 470 :: he 480,205 | m 480,438 | mEye 215,203 | mFront 270,453 | mBack 684,423 | fades none
+R2-07 3199 33.1 IN off 85 steep 35 fromSouth 5 hePx 213 eyeZ 470 :: he 480,205 | m 480,438 | mEye 215,203 | mFront 270,453 | mBack 684,423 | fades none
+FW-01 3200 33.1 IN off 45 steep 8 fromSouth 45 hePx 101 eyeZ 356 :: he 549,198 | m 545,366 | mEye 453,202 | mFront 448,398 | mBack 625,339 | fades pillar.3
+FW-01 3258 33.3 IN off 48 steep 10 fromSouth 42 hePx 148 eyeZ 334 :: he 532,171 | m 527,404 | mEye 376,180 | mFront 377,462 | mBack 643,359 | fades pillar.3
+FW-01 3314 34.1 IN off 55 steep 12 fromSouth 35 hePx 225 eyeZ 305 :: he 481,136 | m 481,465 | mEye 204,154 | mFront 242,568 | mBack 650,391 | fades pillar.3
+FW-02 3315 34.1 IN off 0 steep 79 fromSouth 90 hePx 323 eyeZ 507 :: he 337,270 | m 399,270 | mEye -70,270 | mFront 163,270 | mBack 636,270 | fades none
+FW-02 3372 34.3 IN off 0 steep 79 fromSouth 90 hePx 381 eyeZ 463 :: he 332,270 | m 402,270 | mEye -152,270 | mFront 144,270 | mBack 662,270 | fades none
+FW-02 3428 35.1 IN off 0 steep 78 fromSouth 90 hePx 453 eyeZ 425 :: he 325,270 | m 405,270 | mEye -254,270 | mFront 124,270 | mBack 688,270 | fades none
+FR-01 3429 35.1 IN off 50 steep 10 fromSouth 40 hePx 315 eyeZ 262 :: he 283,420 | m 263,1044 | mEye 39,379 | mFront -12,879 | mBack 771,1350 | fades none
+FR-01 3486 35.3 IN off 70 steep 2 fromSouth 20 hePx 234 eyeZ 418 :: he 283,363 | m 395,1352 | mEye 94,742 | mFront 7,1364 | mBack 777,1341 | fades none
+FR-01 3542 36.1 IN off 89 steep -6 fromSouth 1 hePx 173 eyeZ 556 :: he 284,324 | m 456,1354 | mEye 212,965 | mFront 133,1590 | mBack 675,1195 | fades none
+FR-02 3543 36.1 IN off 84 steep 7 fromSouth 6 hePx 179 eyeZ 225 :: he 394,377 | m 566,591 | mEye 351,263 | mFront 336,591 | mBack 797,591 | fades pillar.4 pillar.6
+FR-02 3601 36.3 IN off 84 steep 7 fromSouth 6 hePx 176 eyeZ 225 :: he 386,376 | m 574,587 | mEye 363,263 | mFront 348,587 | mBack 802,587 | fades pillar.4 pillar.6
+FR-02 3657 37.1 IN off 84 steep 7 fromSouth 6 hePx 177 eyeZ 225 :: he 391,376 | m 569,589 | mEye 357,263 | mFront 341,589 | mBack 799,589 | fades pillar.4 pillar.6
+FR-03 3658 37.1 IN off 58 steep 6 fromSouth 32 hePx 131 eyeZ 261 :: he 514,303 | m 848,512 | mEye 677,222 | mFront 662,482 | mBack 1077,549 | fades pillar.6
+FR-03 3715 37.3 IN off 54 steep 6 fromSouth 36 hePx 124 eyeZ 261 :: he 429,297 | m 848,512 | mEye 677,222 | mFront 662,482 | mBack 1077,549 | fades pillar.6
+FR-03 3771 38.1 IN off 50 steep 6 fromSouth 40 hePx 119 eyeZ 261 :: he 354,292 | m 848,512 | mEye 677,222 | mFront 662,482 | mBack 1077,549 | fades pillar.6
+FR-04 3772 38.1 IN off 42 steep 31 fromSouth 48 hePx 210 eyeZ 331 :: he 480,364 | m 744,310 | mEye 730,147 | mFront 693,357 | mBack 782,274 | fades pillar.4 pillar.6
+FR-04 3829 38.3 IN off 42 steep 31 fromSouth 48 hePx 210 eyeZ 380 :: he 480,364 | m 647,434 | mEye 582,267 | mFront 557,525 | mBack 710,372 | fades pillar.4 pillar.6
+FR-04 3885 39.1 IN off 42 steep 31 fromSouth 48 hePx 210 eyeZ 429 :: he 480,364 | m 485,644 | mEye 257,531 | mFront 297,848 | mBack 597,521 | fades pillar.4 pillar.6
+FR-05 3886 39.1 IN off 49 steep 66 fromSouth 41 hePx 166 eyeZ 750 :: he 686,221 | m 629,290 | mEye 487,217 | mFront 474,290 | mBack 785,290 | fades pillar.6
+FR-05 3943 39.3 IN off 53 steep 68 fromSouth 37 hePx 157 eyeZ 750 :: he 652,235 | m 629,290 | mEye 487,217 | mFront 474,290 | mBack 785,290 | fades pillar.6
+FR-05 3999 40.1 IN off 56 steep 70 fromSouth 34 hePx 148 eyeZ 750 :: he 623,248 | m 629,290 | mEye 487,217 | mFront 474,290 | mBack 785,290 | fades pillar.6
+FR-06 4000 40.1 IN off 45 steep 6 fromSouth 45 hePx 146 eyeZ 215 :: he 702,242 | m 724,405 | mEye 595,145 | mFront 578,435 | mBack 841,381 | fades pane.1 pillar.4 pillar.6
+FR-06 4058 40.3 IN off 45 steep 6 fromSouth 45 hePx 146 eyeZ 215 :: he 701,243 | m 724,405 | mEye 595,145 | mFront 578,435 | mBack 841,381 | fades pane.1 pillar.4 pillar.6
+FR-06 4114 41.1 IN off 62 steep 20 fromSouth 20 hePx 136 eyeZ 237 :: he 385,423 | m 683,357 | mEye 589,172 | mFront 577,374 | mBack 774,343 | fades pane.1 pillar.4 pillar.6
+FR-07 4115 41.1 IN off 57 steep 16 fromSouth 25 hePx 256 eyeZ 85 :: he 272,413 | m 623,319 | mEye 535,72 | mFront 526,336 | mBack 691,306 | fades pane.1 pillar.4 pillar.6
+FR-07 4158 41.2+ IN off 74 steep 19 fromSouth 6 hePx 361 eyeZ 85 :: he 25,485 | m 510,347 | mEye 339,-10 | mFront 327,383 | mBack 620,326 | fades pane.1 pillar.4 pillar.6
+FR-07 4200 41.4 IN off 73 steep 19 fromSouth 6 hePx 361 eyeZ 85 :: he 25,485 | m 420,370 | mEye 154,-87 | mFront 142,427 | mBack 569,340 | fades pane.1 pillar.4 pillar.6
+FR-07 4201 41.4 IN off 77 steep 15 fromSouth 1 hePx 145 eyeZ 145 :: he 385,304 | m 508,292 | mEye 330,25 | mFront 330,300 | mBack 672,285 | fades pillar.4
+FR-07 4215 41.4+ IN off 77 steep 15 fromSouth 1 hePx 145 eyeZ 145 :: he 385,304 | m 599,284 | mEye 443,31 | mFront 434,291 | mBack 750,277 | fades pillar.4
+FR-07 4228 42.1 IN off 77 steep 15 fromSouth 1 hePx 145 eyeZ 145 :: he 385,304 | m 599,284 | mEye 443,31 | mFront 434,291 | mBack 750,277 | fades pillar.4
+HU-01 4229 42.1 IN off 79 steep 24 fromSouth 18 hePx 170 eyeZ 204 :: he 456,436 | m 1262,357 | mEye 1225,125 | mFront 1170,375 | mBack 1340,342 | crater 456,436 | rest 952,435 | fades pane.0 pillar.2 pillar.4
+HU-01 4286 42.3 IN off 41 steep 17 fromSouth 45 hePx 218 eyeZ 127 :: he 82,313 | m 1732,503 | mEye 1417,-327 | mFront 1128,446 | mBack 2568,582 | crater -57,268 | rest 315,389 | fades pane.0 pillar.2 pillar.4
+HU-01 4342 43.1 IN off 63 steep 25 fromSouth 28 hePx 288 eyeZ 127 :: he 307,387 | m 1665,502 | mEye 1338,-327 | mFront 1071,445 | mBack 2488,581 | crater -57,268 | rest 315,389 | fades pane.0 pillar.2 pillar.4
+HU-02 4343 43.1 out off 0 steep 12 fromSouth 88 hePx 545 eyeZ 58 :: he 480,688 | m 480,529 | mEye 470,94 | mFront 469,557 | mBack 487,512 | fades pane.0
+HU-02 4401 43.3 out off 0 steep 20 fromSouth 88 hePx 781 eyeZ 71 :: he 480,884 | m 480,567 | mEye 469,71 | mFront 467,612 | mBack 488,540 | fades pane.0
+HU-02 4457 44.1 out off 0 steep 33 fromSouth 88 hePx 1252 eyeZ 83 :: he 480,1279 | m 480,610 | mEye 467,47 | mFront 464,679 | mBack 489,571 | fades pane.0
+HU-03 4458 44.1 IN off 52 steep 36 fromSouth 40 hePx 249 eyeZ 219 :: he 480,321 | m 2398,1204 | mEye 2309,-292 | mFront 1242,658 | mBack 7763,3736 | fades none
+HU-03 4487 44.2 IN off 52 steep 34 fromSouth 40 hePx 272 eyeZ 192 :: he 480,337 | m 3166,1521 | mEye 2981,-595 | mFront 1389,723 | mBack 53215,24016 | fades none
+HU-03 4514 44.3 IN off 52 steep 33 fromSouth 40 hePx 296 eyeZ 170 :: he 480,355 | m 4572,2094 | mEye 4055,-1089 | mFront 1570,801 | mBack behind | fades none
+HU-04 4515 44.3 IN off 63 steep 28 fromSouth 25 hePx 270 eyeZ 161 :: he 365,270 | m 871,108 | mEye 822,-270 | mFront 739,146 | mBack 971,80 | fades none
+HU-04 4544 44.4 IN off 63 steep 28 fromSouth 25 hePx 270 eyeZ 161 :: he 365,270 | m 871,108 | mEye 822,-270 | mFront 739,146 | mBack 971,80 | fades none
+HU-04 4571 45.1 IN off 63 steep 28 fromSouth 25 hePx 270 eyeZ 161 :: he 365,270 | m 871,108 | mEye 822,-270 | mFront 739,146 | mBack 971,80 | fades none
+HU-05 4572 45.1 IN off 63 steep 28 fromSouth 25 hePx 270 eyeZ 161 :: he 365,270 | m 871,108 | mEye 822,-270 | mFront 739,146 | mBack 971,80 | fades none
+HU-05 4629 45.3 IN off 62 steep 28 fromSouth 26 hePx 206 eyeZ 218 :: he 371,381 | m 789,244 | mEye 713,-18 | mFront 675,278 | mBack 880,217 | fades none
+HU-05 4685 46.1 IN off 62 steep 28 fromSouth 26 hePx 206 eyeZ 218 :: he 371,381 | m 789,244 | mEye 713,-18 | mFront 675,278 | mBack 880,217 | fades none
+FI-01 4686 46.1 IN off 55 steep 4 fromSouth 36 hePx 303 eyeZ 20 :: he 383,227 | m 3733,357 | mEye 1845,-1071 | mFront 1460,267 | mBack behind | fades none
+FI-01 4694 46.1e IN off 55 steep 4 fromSouth 36 hePx 303 eyeZ 20 :: he 383,227 | m 3733,357 | mEye 1845,-1071 | mFront 1460,267 | mBack behind | fades none
+FI-01 4700 46.1+ IN off 55 steep 4 fromSouth 36 hePx 303 eyeZ 20 :: he 383,227 | m 3733,357 | mEye 1845,-1071 | mFront 1460,267 | mBack behind | fades none
+FI-01 4701 46.1+ IN off 56 steep 4 fromSouth 36 hePx 302 eyeZ 20 :: he 383,227 | m 3674,356 | mEye 1835,-1060 | mFront 1454,267 | mBack behind | fades none
+FI-01 4730 46.2+ IN off 68 steep 9 fromSouth 24 hePx 262 eyeZ 51 :: he 383,241 | m 1691,293 | mEye 1281,-460 | mFront 1093,267 | mBack 2582,332 | fades none
+FI-01 4757 46.3+ IN off 68 steep 9 fromSouth 24 hePx 262 eyeZ 51 :: he 383,241 | m 1691,293 | mEye 1281,-460 | mFront 1093,267 | mBack 2582,332 | fades none
+FI-01 4758 46.3+ IN off 68 steep 9 fromSouth 24 hePx 228 eyeZ 67 :: he 152,340 | m 955,336 | mEye 699,-81 | mFront 672,336 | mBack 1240,336 | fades none
+FI-01 4765 46.3a IN off 68 steep 9 fromSouth 24 hePx 228 eyeZ 67 :: he 152,340 | m 955,336 | mEye 699,-81 | mFront 672,336 | mBack 1240,336 | fades none
+FI-01 4771 46.4 IN off 68 steep 9 fromSouth 24 hePx 228 eyeZ 67 :: he 152,340 | m 955,336 | mEye 699,-81 | mFront 672,336 | mBack 1240,336 | fades none
+FI-01 4772 46.4 IN off 68 steep 9 fromSouth 24 hePx 228 eyeZ 67 :: he 152,340 | m 955,336 | mEye 699,-81 | mFront 672,336 | mBack 1240,336 | fades none
+FI-01 4779 46.4e IN off 71 steep 7 fromSouth 21 hePx 247 eyeZ 49 :: he 203,341 | m 1070,338 | mEye 791,-107 | mFront 763,338 | mBack 1378,338 | fades none
+FI-01 4785 46.4+ IN off 71 steep 7 fromSouth 21 hePx 247 eyeZ 49 :: he 203,341 | m 1070,338 | mEye 791,-107 | mFront 763,338 | mBack 1378,338 | fades none
+FI-01 4786 46.4+ IN off 71 steep 7 fromSouth 21 hePx 247 eyeZ 49 :: he 203,341 | m 1070,338 | mEye 791,-107 | mFront 763,338 | mBack 1378,338 | fades none
+FI-01 4794 46.4a IN off 77 steep 6 fromSouth 15 hePx 270 eyeZ 37 :: he 288,350 | m 1227,347 | mEye 917,-129 | mFront 894,347 | mBack 1562,347 | fades none
+FI-01 4800 47.1 IN off 77 steep 6 fromSouth 15 hePx 270 eyeZ 37 :: he 288,350 | m 1227,347 | mEye 917,-129 | mFront 894,347 | mBack 1562,347 | fades none
+FI-02 4801 47.1 IN off 77 steep -1 fromSouth 15 hePx 270 eyeZ -8 :: he 288,253 | m 1227,253 | mEye 917,-223 | mFront 894,253 | mBack 1563,253 | fades none
+FI-02 4858 47.3 IN off 78 steep -1 fromSouth 15 hePx 270 eyeZ -8 :: he 288,253 | m 1244,254 | mEye 935,-220 | mFront 913,254 | mBack 1577,254 | fades none
+FI-02 4914 48.1 IN off 78 steep -1 fromSouth 15 hePx 270 eyeZ -8 :: he 288,253 | m 1260,254 | mEye 953,-217 | mFront 930,254 | mBack 1591,254 | fades none
+FI-03 4915 48.1 IN off 56 steep 23 fromSouth 37 hePx 218 eyeZ 140 :: he 240,270 | m 1204,344 | mEye 1021,-298 | mFront 815,308 | mBack 1699,390 | fades none
+FI-03 4972 48.3 IN off 56 steep 23 fromSouth 37 hePx 218 eyeZ 140 :: he 240,270 | m 1204,344 | mEye 1021,-298 | mFront 815,308 | mBack 1699,390 | fades none
+FI-03 5028 49.1 IN off 57 steep 15 fromSouth 36 hePx 300 eyeZ 68 :: he 235,234 | m 1735,312 | mEye 1539,-789 | mFront 1076,272 | mBack 2708,371 | fades none
+FI-04 5029 49.1 IN off 47 steep 27 fromSouth 45 hePx 138 eyeZ 305 :: he 152,454 | m 696,532 | mEye 502,215 | mFront 486,497 | mBack 948,574 | fades none
+FI-04 5086 49.3 IN off 47 steep 27 fromSouth 45 hePx 138 eyeZ 305 :: he 152,454 | m 696,532 | mEye 502,215 | mFront 486,497 | mBack 948,574 | fades none
+FI-04 5142 50.1 IN off 47 steep 27 fromSouth 45 hePx 138 eyeZ 305 :: he 152,454 | m 696,532 | mEye 502,215 | mFront 486,497 | mBack 948,574 | fades none
+FI-05 5143 50.1 IN off 71 steep 34 fromSouth 21 hePx 105 eyeZ 577 :: he 277,349 | m 632,359 | mEye 507,174 | mFront 495,353 | mBack 773,365 | fades none
+FI-05 5201 50.3 IN off 69 steep 34 fromSouth 21 hePx 105 eyeZ 577 :: he 277,349 | m 589,362 | mEye 459,177 | mFront 452,357 | mBack 731,368 | fades none
+FI-05 5257 51.1 IN off 65 steep 34 fromSouth 21 hePx 105 eyeZ 577 :: he 277,349 | m 503,369 | mEye 359,182 | mFront 364,363 | mBack 645,375 | fades none
+FI-06 5258 51.1 IN off 80 steep 33 fromSouth 13 hePx 247 eyeZ 237 :: he 451,489 | m 992,426 | mEye 819,15 | mFront 747,464 | mBack 1200,393 | fades none
+FI-06 5287 51.2 IN off 87 steep 14 fromSouth 5 hePx 271 eyeZ 244 :: he 339,213 | m 945,423 | mEye 767,30 | mFront 706,459 | mBack 1150,392 | fades none
+FI-06 5314 51.3 IN off 83 steep 16 fromSouth 5 hePx 172 eyeZ 324 :: he 193,252 | m 638,392 | mEye 470,134 | mFront 459,414 | mBack 800,371 | fades none
+FI-06 5315 51.3 IN off 86 steep 28 fromSouth 2 hePx 158 eyeZ 324 :: he 259,430 | m 638,392 | mEye 470,134 | mFront 459,414 | mBack 800,371 | fades none
+FI-06 5344 51.4 IN off 83 steep 16 fromSouth 5 hePx 172 eyeZ 324 :: he 193,252 | m 638,392 | mEye 470,134 | mFront 459,414 | mBack 800,371 | fades none
+FI-06 5371 52.1 IN off 83 steep 16 fromSouth 5 hePx 172 eyeZ 324 :: he 193,252 | m 638,392 | mEye 470,134 | mFront 459,414 | mBack 800,371 | fades none
+FI-07 5372 52.1 IN off 36 steep 22 fromSouth 57 hePx 126 eyeZ 2038 :: he 218,421 | m 415,448 | mEye 338,286 | mFront 335,499 | mBack 491,399 | fades pane.0
+FI-07 5415 52.2+ IN off 28 steep 22 fromSouth 57 hePx 126 eyeZ 2038 :: he 218,421 | m 540,315 | mEye 473,159 | mFront 468,359 | mBack 609,272 | fades pane.0
+FI-07 5457 52.4 IN off 26 steep 22 fromSouth 57 hePx 126 eyeZ 2038 :: he 218,421 | m 648,201 | mEye 589,50 | mFront 583,240 | mBack 710,163 | fades pane.0
+FI-07 5458 52.4 IN off 17 steep 9 fromSouth 66 hePx 205 eyeZ 798 :: he 290,314 | m 721,263 | mEye 655,-7 | mFront 649,293 | mBack 789,234 | fades pane.0 pillar.2
+FI-07 5472 52.4+ IN off 17 steep 9 fromSouth 66 hePx 205 eyeZ 798 :: he 290,314 | m 721,263 | mEye 655,-7 | mFront 649,293 | mBack 789,234 | fades pane.0 pillar.2
+FI-07 5485 53.1 IN off 17 steep 9 fromSouth 66 hePx 205 eyeZ 798 :: he 290,314 | m 721,263 | mEye 655,-7 | mFront 649,293 | mBack 789,234 | fades pane.0 pillar.2
+FI-08 5486 53.1 IN off 24 steep 21 fromSouth 59 hePx 129 eyeZ 1919 :: he 230,425 | m 643,199 | mEye 588,46 | mFront 582,237 | mBack 702,163 | fades pane.0
+FI-08 5501 53.1+ IN off 24 steep 21 fromSouth 59 hePx 129 eyeZ 1919 :: he 230,425 | m 643,199 | mEye 588,46 | mFront 582,237 | mBack 702,163 | fades pane.0
+FI-08 5514 53.2 IN off 24 steep 21 fromSouth 59 hePx 129 eyeZ 1919 :: he 230,425 | m 643,199 | mEye 588,46 | mFront 582,237 | mBack 702,163 | fades pane.0
+FI-08 5515 53.2 IN off 18 steep 9 fromSouth 64 hePx 187 eyeZ 854 :: he 284,308 | m 750,251 | mEye 685,2 | mFront 679,278 | mBack 818,225 | fades pane.0 pillar.2
+FI-08 5530 53.2+ IN off 18 steep 9 fromSouth 64 hePx 187 eyeZ 854 :: he 284,308 | m 750,251 | mEye 685,2 | mFront 679,278 | mBack 818,225 | fades pane.0 pillar.2
+FI-08 5543 53.3 IN off 18 steep 9 fromSouth 64 hePx 187 eyeZ 854 :: he 284,308 | m 750,251 | mEye 685,2 | mFront 679,278 | mBack 818,225 | fades pane.0 pillar.2
+FI-08 5544 53.3 out off 30 steep 11 fromSouth 52 hePx 244 eyeZ 659 :: he -394,549 | m 484,436 | mEye 386,151 | mFront 380,469 | mBack 582,404 | fades pane.0
+FI-08 5587 53.4+ out off 30 steep 11 fromSouth 52 hePx 244 eyeZ 659 :: he -394,549 | m 484,436 | mEye 386,151 | mFront 380,469 | mBack 582,404 | fades pane.0
+FI-08 5628 54.2 out off 30 steep 11 fromSouth 52 hePx 244 eyeZ 659 :: he -394,549 | m 488,433 | mEye 391,149 | mFront 384,467 | mBack 586,402 | fades pane.0
+FI-09 5629 54.2 IN off 83 steep 49 fromSouth 15 hePx 154 eyeZ 1096 :: he 217,262 | m 1601,228 | mEye 1576,47 | mFront 1433,228 | mBack 1771,228 | ne 1462,-38 | se 1949,730 | p7 1807,360 | fades none
+FI-09 5722 55.1e IN off 84 steep 49 fromSouth 14 hePx 157 eyeZ 1096 :: he 225,264 | m 1601,228 | mEye 1576,47 | mFront 1433,228 | mBack 1771,228 | ne 1462,-38 | se 1949,730 | p7 1807,360 | fades none
+FI-09 5814 55.4+ IN off 85 steep 49 fromSouth 14 hePx 159 eyeZ 1096 :: he 232,267 | m 1601,228 | mEye 1576,47 | mFront 1433,228 | mBack 1771,228 | ne 1462,-38 | se 1949,730 | p7 1807,360 | fades none
+FI-10 5815 55.4+ IN off 87 steep 54 fromSouth 13 hePx 143 eyeZ 1096 :: he 283,402 | m 1601,228 | mEye 1576,47 | mFront 1433,228 | mBack 1771,228 | fades pane.1 pillar.5 pillar.6 pillar.7
+FI-10 5819 55.4a IN off 57 steep 73 fromSouth 42 hePx 133 eyeZ 1407 :: he 174,371 | m 1459,169 | mEye 1448,73 | mFront 1294,169 | mBack 1625,169 | fades pane.1 pillar.5 pillar.6 pillar.7
+FI-10 5821 55.4a IN off 6 steep 77 fromSouth 93 hePx 128 eyeZ 1500 :: he 117,364 | m 1383,158 | mEye 1366,125 | mFront 1220,158 | mBack 1548,158 | fades pane.1 pillar.5 pillar.6 pillar.7
+FI-10 5822 55.4a IN off 5 steep 76 fromSouth 104 hePx 127 eyeZ 1510 :: he 106,364 | m 1368,159 | mEye 1348,139 | mFront 1205,159 | mBack 1532,159 | fades none
+FI-10 5826 56.1 IN off 5 steep 76 fromSouth 104 hePx 127 eyeZ 1510 :: he 106,364 | m 1368,159 | mEye 1348,139 | mFront 1205,159 | mBack 1532,159 | fades none
+FI-10 5828 56.1 IN off 5 steep 76 fromSouth 104 hePx 127 eyeZ 1510 :: he 106,364 | m 1368,159 | mEye 1348,139 | mFront 1205,159 | mBack 1532,159 | fades none
+ROWS 68 FRAMES 5829 HOLES 0 DIFFER 0 0

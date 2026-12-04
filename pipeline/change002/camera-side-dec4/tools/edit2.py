@@ -1,0 +1,20 @@
+import re
+p='/home/user/workspace/wja/src/boss/film/shots.ts'; s=open(p).read()
+def rep(a,b,n=1):
+    global s
+    assert s.count(a)==n, (s.count(a), a[:80])
+    s=s.replace(a,b)
+s=re.sub(r", open: [0-9.]+", "", s)
+rep("row('hit1', CUE.HIT1, CUE.SLAM - 8, { on: 'arrow', at: [350, 535], lift: 40, az: -178, el: 6, tall: 246, fov: 46, drop: 0.1 }", "row('hit1', CUE.HIT1, CUE.SLAM - 8, { on: 'arrow', at: [350, 535], lift: 40, az: -178, el: 6, tall: 246, fov: 46, drop: 0.1, open: 0.08 }")
+rep("el: 2, tall: 110, fov: 46, drop: 0 }", "el: 2, tall: 110, fov: 46, drop: 0, open: 0.12 }")
+rep("el: 2, tall: 107, fov: 46, drop: 0 }", "el: 2, tall: 107, fov: 46, drop: 0, open: 0.12 }")
+rep("{ on: 'arrow', lift: 30, az: 4, rel: true, free: true, el: 26, tall: 260, fov: 64, drop: 0.12 }", "{ on: 'arrow', lift: 54, az: 4, rel: true, free: true, el: 26, tall: 280, fov: 64, drop: 0.12, open: 0.12 }")
+rep("{ on: 'arrow', at: [185, 503], lift: 16, az: -160, el: 14, tall: 200, fov: 64, drop: 0.2 }", "{ on: 'arrow', at: [185, 503], lift: 16, az: -174, el: 14, tall: 200, fov: 50, drop: 0.2 }")
+rep("{ on: 'arrow', at: [185, 503], lift: 16, az: -160, el: 14, tall: 170, fov: 64, drop: 0.2 }", "{ on: 'arrow', at: [185, 503], lift: 16, az: -174, el: 14, tall: 170, fov: 50, drop: 0.2 }")
+rep("const FACE: Lens = { on: 'arrow', lift: 16, az: -45,", "const FACE: Lens = { on: 'arrow', lift: 16, az: -72,")
+rep("{ ...FACE, az: -52, tall: 200 }", "{ ...FACE, az: -78, tall: 200 }")
+rep("  const m = mixRig(a, rigOf(r.b, arrow, boss), k)\n  return leant(rigShot({ ...m, sharp: a.sharp }, [0, m.tall * drop]),", "  const m = mixRig(a, rigOf(r.b, arrow, boss), k)\n  const open = r.a.open === undefined && r.b.open === undefined ? {} : { open: (r.a.open ?? 1) + ((r.b.open ?? 1) - (r.a.open ?? 1)) * k }\n  return leant(rigShot({ ...m, sharp: a.sharp, ...open }, [0, m.tall * drop]),")
+open(p,'w').write(s)
+p='/home/user/workspace/wja/src/pages/step4/index.ts'; s=open(p).read()
+rep("if (out[i]!.id.startsWith('banner-up') || out[i]!.id.startsWith('popup-up')) out.splice(i, 1)", "if (out[i]!.id.startsWith('banner-up') || out[i]!.id.startsWith('popup-up') || out[i]!.id === 'big-beam') out.splice(i, 1)")
+open(p,'w').write(s)

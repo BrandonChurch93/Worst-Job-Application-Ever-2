@@ -1,0 +1,68 @@
+EN-01 5.1 to 6.1 film 7004 | start: first row | typed out: - | asked out: none 
+EN-02 6.1 to 7.1 film 7118 | start: cut | typed out: - | asked out: none 
+EN-03 7.1 to 8.1 film 7233 | start: cut | typed out: - | asked out: none 
+EN-04 8.1 to 9.1 film 7347 | start: cut | typed out: - | asked out: none 
+R1-01 9.1 to 10.1 film 7461 | start: cut | typed out: - | asked out: pane.0 pillar.3 pillar.4 | LIST CHANGES
+R1-02 10.1 to 10.3 film 7575 | start: cut | typed out: - | asked out: pillar.4 | LIST CHANGES
+R1-02 10.3 to 11.1 film 7632 | start: cut | typed out: - | asked out: pillar.4 
+R1-03 11.1 to 11.4 film 7690 | start: cut | typed out: - | asked out: pillar.4 
+R1-03 11.4 to 12.1 film 7775 | start: HELD (same glass as the row before) | typed out: - | asked out: pillar.4 
+R1-04 12.1 to 13.1 film 7804 | start: cut | typed out: - | asked out: pillar.4 
+R1-05 13.1 to 13.3 film 7918 | start: cut | typed out: - | asked out: pillar.4 
+R1-05 13.3 to 15.1 film 7976 | start: cut | typed out: - | asked out: pillar.4 pillar.6 | LIST CHANGES
+R1-06 15.1 to 15.3 film 8147 | start: cut | typed out: - | asked out: pillar.6 | LIST CHANGES
+R1-07 15.3 to 16.3 film 8204 | start: cut | typed out: - | asked out: pillar.3 pillar.4 | LIST CHANGES
+R1-08 16.3 to 17.1 film 8318 | start: cut | typed out: - | asked out: none | LIST CHANGES
+WU-01 17.1 to 18.3 film 8376 | start: cut | typed out: - | asked out: pillar.1(STUMP) | LIST CHANGES
+WU-01 18.3 to 18.4 film 8546 | start: HELD (same glass as the row before) | typed out: - | asked out: / pillar.1(STUMP) | VARIES IN ROW ['none', 'pillar.1'] | LIST CHANGES <<< INSIDE A VIEW
+WU-01 18.4 to 19.1 film 8575 | start: cut | typed out: - | asked out: none | LIST CHANGES
+WU-02 19.1 to 20.1 film 8604 | start: HELD (same glass as the row before) | typed out: - | asked out: pillar.1(STUMP) | LIST CHANGES <<< INSIDE A VIEW
+WU-03 20.1 to 21.1 film 8718 | start: cut | typed out: pillar.2 | asked out: pillar.2(STUMP) | LIST CHANGES
+WU-04 21.1 to 22.1 film 8833 | start: cut | typed out: - | asked out: pillar.2(STUMP) 
+WU-05 22.1 to 22.3 film 8947 | start: cut | typed out: - | asked out: pillar.2(STUMP) 
+WU-05 22.3 to 23.1 film 9003 | start: cut | typed out: - | asked out: / pillar.2(STUMP) | VARIES IN ROW ['none', 'pillar.2'] | LIST CHANGES
+WU-06 23.1 to 23.3+ film 9061 | start: cut | typed out: pillar.2 | asked out: pane.0 pillar.2(STUMP) | LIST CHANGES
+WU-07 23.3+ to 24.3 film 9133 | start: cut | typed out: pillar.2 | asked out: pane.0 pillar.2(STUMP) 
+WU-08 24.3 to 25.1 film 9233 | start: cut | typed out: pillar.2 | asked out: pane.0 pillar.2(STUMP) 
+R2-01 25.1 to 27.1 film 9290 | start: cut | typed out: - | asked out: pillar.3 | LIST CHANGES
+R2-02 27.1 to 27.3 film 9519 | start: cut | typed out: - | asked out: pillar.1(STUMP) pillar.3 | LIST CHANGES
+R2-02 27.3 to 28.2+ film 9575 | start: cut | typed out: - | asked out: pillar.1(STUMP) pillar.3 / pillar.2(STUMP) | VARIES IN ROW ['pillar.1 pillar.3', 'pillar.2'] | LIST CHANGES
+R2-03 28.2+ to 29.1 film 9676 | start: cut | typed out: - | asked out: pillar.1(STUMP) pillar.3 | LIST CHANGES
+R2-04 29.1 to 30.1 film 9747 | start: cut | typed out: - | asked out: pillar.1(STUMP) pillar.3 
+R2-05 30.1 to 31.1 film 9861 | start: cut | typed out: - | asked out: none | LIST CHANGES
+R2-06 31.1 to 31.4 film 9976 | start: cut | typed out: - | asked out: pillar.1(STUMP) | LIST CHANGES
+R2-07 31.4 to 33.1 film 10062 | start: cut | typed out: - | asked out: none | LIST CHANGES
+FW-01 33.1 to 34.1 film 10204 | start: cut | typed out: - | asked out: pillar.3 | LIST CHANGES
+FW-02 34.1 to 35.1 film 10319 | start: cut | typed out: - | asked out: none | LIST CHANGES
+FR-01 35.1 to 36.1 film 10433 | start: cut | typed out: - | asked out: none 
+FR-02 36.1 to 37.1 film 10547 | start: cut | typed out: - | asked out: pillar.4 pillar.6(falls in row) | LIST CHANGES
+FR-03 37.1 to 38.1 film 10662 | start: cut | typed out: - | asked out: pillar.6(STUMP) | LIST CHANGES
+FR-04 38.1 to 39.1 film 10776 | start: cut | typed out: - | asked out: pillar.4 pillar.6(STUMP) | LIST CHANGES
+FR-05 39.1 to 40.1 film 10890 | start: cut | typed out: - | asked out: pillar.6(STUMP) | LIST CHANGES
+FR-06 40.1 to 41.1 film 11004 | start: cut | typed out: - | asked out: pane.1 pillar.4 pillar.6(STUMP) | LIST CHANGES
+FR-07 41.1 to 41.4 film 11119 | start: cut | typed out: - | asked out: pane.1 pillar.4 pillar.6(STUMP) 
+FR-07 41.4 to 42.1 film 11204 | start: cut | typed out: - | asked out: pane.1 pillar.4 pillar.6(STUMP) / pillar.4 | VARIES IN ROW ['pane.1 pillar.4 pillar.6', 'pillar.4'] | LIST CHANGES
+HU-01 42.1 to 43.1 film 11233 | start: cut | typed out: - | asked out: pane.0 pillar.2(STUMP) pillar.3(STUMP) pillar.4 | LIST CHANGES
+HU-02 43.1 to 44.1 film 11347 | start: cut | typed out: - | asked out: pane.0 | LIST CHANGES
+HU-03 44.1 to 44.3 film 11462 | start: cut | typed out: - | asked out: none | LIST CHANGES
+HU-04 44.3 to 45.1 film 11519 | start: cut | typed out: - | asked out: pillar.3(STUMP) | LIST CHANGES
+HU-05 45.1 to 46.1 film 11576 | start: cut | typed out: - | asked out: pillar.3(STUMP) 
+FI-01 46.1 to 46.1+ film 11690 | start: cut | typed out: - | asked out: none | LIST CHANGES
+FI-01 46.1+ to 46.3+ film 11704 | start: cut | typed out: - | asked out: none 
+FI-01 46.3+ to 46.4 film 11761 | start: cut | typed out: - | asked out: none 
+FI-01 46.4 to 46.4+ film 11775 | start: cut | typed out: - | asked out: none 
+FI-01 46.4+ to 47.1 film 11789 | start: cut | typed out: - | asked out: none 
+FI-02 47.1 to 48.1 film 11805 | start: cut | typed out: - | asked out: none 
+FI-03 48.1 to 49.1 film 11919 | start: cut | typed out: - | asked out: none 
+FI-04 49.1 to 50.1 film 12033 | start: cut | typed out: - | asked out: none 
+FI-05 50.1 to 51.1 film 12147 | start: cut | typed out: pillar.3 | asked out: pillar.3(STUMP) | LIST CHANGES
+FI-06 51.1 to 51.3 film 12262 | start: cut | typed out: pillar.3 | asked out: pillar.3(STUMP) 
+FI-06 51.3 to 52.1 film 12318 | start: HELD (same glass as the row before) | typed out: pillar.3 | asked out: pillar.3(STUMP) 
+FI-07 52.1 to 52.4 film 12376 | start: cut | typed out: pillar.3 | asked out: pane.0 pillar.3(STUMP) | LIST CHANGES
+FI-07 52.4 to 53.1 film 12461 | start: cut | typed out: pillar.3 | asked out: pane.0 pillar.2(STUMP) pillar.3(STUMP) / pane.0 pillar.3(STUMP) | VARIES IN ROW ['pane.0 pillar.2 pillar.3', 'pane.0 pillar.3'] | LIST CHANGES
+FI-08 53.1 to 53.2 film 12490 | start: cut | typed out: pillar.3 | asked out: pane.0 pillar.3(STUMP) | LIST CHANGES
+FI-08 53.2 to 53.3 film 12518 | start: cut | typed out: pillar.3 | asked out: pane.0 pillar.2(STUMP) pillar.3(STUMP) / pane.0 pillar.3(STUMP) | VARIES IN ROW ['pane.0 pillar.2 pillar.3', 'pane.0 pillar.3'] | LIST CHANGES
+FI-08 53.3 to 54.2 film 12547 | start: cut | typed out: pillar.3 | asked out: pane.0 pillar.2(STUMP) pillar.3(STUMP) / pane.0 pillar.3(STUMP) | VARIES IN ROW ['pane.0 pillar.2 pillar.3', 'pane.0 pillar.3'] 
+FI-09 54.2 to 55.4+ film 12633 | start: cut | typed out: pillar.3 | asked out: pillar.3(STUMP) | LIST CHANGES
+FI-10 55.4+ to 55.4a film None | start: HELD (same glass as the row before) | typed out: - | asked out: none | LIST CHANGES <<< INSIDE A VIEW
+FI-10 55.4a to 56.1 film 12819 | start: HELD (same glass as the row before) | typed out: - | asked out: / pane.1 pillar.3(STUMP) pillar.5(STUMP) pillar.6(STUMP) pillar.7(STUMP) | VARIES IN ROW ['none', 'pane.1 pillar.3 pillar.5 pillar.6 pillar.7'] | LIST CHANGES <<< INSIDE A VIEW

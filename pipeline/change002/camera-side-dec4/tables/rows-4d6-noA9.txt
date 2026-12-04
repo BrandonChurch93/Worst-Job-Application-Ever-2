@@ -1,0 +1,70 @@
+ROW fight-A1 8868 8982 frames 114 out 0 
+ROW fight-A2 8982 9033 frames 51 out 0 
+ROW fight-A3 9033 9091 frames 58 out 22 9050..9054 9074..9090
+ROW fight-A4 9091 9119 frames 28 out 0 
+ROW fight-A5 9119 9176 frames 57 out 9 9141..9149
+ROW fight-A6 9176 9239 frames 63 out 0 
+ROW fight-A7 9239 9319 frames 80 out 80 9239..9318
+ROW fight-B1 9319 9348 frames 29 out 0 
+ROW fight-B2 9348 9411 frames 63 out 0 
+ROW fight-B3 9411 9433 frames 22 out 0 
+ROW fight-B4 9433 9491 frames 58 out 49 9433..9445 9455..9490
+ROW fight-B5 9491 9548 frames 57 out 0 
+ROW fight-B6 9548 9605 frames 57 out 0 
+ROW fight-B7 9605 9668 frames 63 out 0 
+ROW fight-B8 9668 9725 frames 57 out 57 9668..9724
+ROW fight-B9 9725 9782 frames 57 out 0 
+ROW fight-C1 9782 9811 frames 29 out 0 
+ROW fight-C2 9811 9868 frames 57 out 0 
+ROW fight-C3 9868 9948 frames 80 out 0 
+ROW fight-C4 9948 10005 frames 57 out 0 
+ROW fight-C5 10005 10062 frames 57 out 37 10005..10027 10048..10061
+ROW fight-C6 10062 10091 frames 29 out 2 10077..10078
+ROW fight-C7 10091 10154 frames 63 out 0 
+ROW fight-C8 10154 10240 frames 86 out 86 10154..10239
+ROW fight-D1 10240 10276 frames 36 out 0 
+ROW fight-D2 10276 10325 frames 49 out 0 
+ROW fight-D3 10325 10382 frames 57 out 38 10325..10362
+ROW fight-D4 10382 10405 frames 23 out 0 
+ROW fight-D5 10405 10462 frames 57 out 0 
+ROW fight-D6 10462 10525 frames 63 out 0 
+ROW fight-D7 10525 10576 frames 51 out 51 10525..10575
+ROW fight-D8 10576 10640 frames 64 out 64 10576..10639
+ROW fight-D9 10640 10691 frames 51 out 0 
+ROW fight-E1 10691 10725 frames 34 out 0 
+ROW fight-E2 10725 10825 frames 100 out 0 
+ROW fight-E3 10825 10862 frames 37 out 37 10825..10861
+ROW fight-E4 10862 10925 frames 63 out 31 10894..10924
+ROW fight-E5 10925 11025 frames 100 out 0 
+ROW fight-E6 11025 11097 frames 72 out 0 
+ROW fight-E7 11097 11148 frames 51 out 0 
+ROW fight-F1 11148 11240 frames 92 out 92 11148..11239
+ROW fight-F2 11240 11268 frames 28 out 0 
+ROW fight-F3 11268 11311 frames 43 out 0 
+ROW fight-F4 11311 11348 frames 37 out 0 
+ROW fight-F5 11348 11411 frames 63 out 0 
+ROW fight-F6 11411 11491 frames 80 out 0 
+ROW fight-F7 11491 11540 frames 49 out 0 
+ROW fight-F8 11540 11611 frames 71 out 30 11581..11610
+ROW fight-G1 11611 11662 frames 51 out 0 
+ROW fight-G2 11662 11719 frames 57 out 0 
+ROW fight-G3 11719 11777 frames 58 out 0 
+ROW fight-G4 11777 11840 frames 63 out 0 
+ROW fight-G5 11840 11877 frames 37 out 37 11840..11876
+ROW fight-G6 11877 11926 frames 49 out 0 
+ROW fight-G7 11926 11991 frames 65 out 0 
+ROW fight-G8 11991 12068 frames 77 out 0 
+ROW fight-H1 12068 12147 frames 79 out 79 12068..12146
+ROW fight-H4 12147 12183 frames 36 out 0 
+ROW fight-H2 12183 12297 frames 114 out 0 
+ROW fight-H3 12297 12583 frames 286 out 0 
+F 9054 fight-A3 he page 548,590,176 foot px 131,212,327 head px 110,-16,307
+F 9058 fight-A3 he page 487,590,123 foot px 89,308,345 head px 66,98,326
+F 9062 fight-A3 he page 465,590,58 foot px 99,392,366 head px 78,200,347
+F 9063 fight-A3 he page 463,590,44 foot px 104,407,371 head px 84,219,352
+F 9064 fight-A3 he page 452,590,34 foot px 101,416,376 head px 81,231,357
+F 9065 fight-A3 he page 448,590,31 foot px 104,417,380 head px 84,234,361
+F 9066 fight-A3 he page 457,590,54 foot px 113,388,379 head px 93,203,360
+F 9070 fight-A3 he page 499,617,150 foot px 159,277,361 head px 141,75,342
+F 9080 fight-A3 he page 574,685,276 foot px 246,150,332 head px 232,-78,313
+F 9090 fight-A3 he page 654,752,245 foot px 334,186,313 head px 324,-54,294

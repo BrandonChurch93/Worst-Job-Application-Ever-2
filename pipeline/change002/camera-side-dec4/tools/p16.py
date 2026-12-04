@@ -1,0 +1,8 @@
+exec(open('/tmp/k1/p4.py').read().split("sub('s3-bars")[0])
+K="keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], "
+sub('s8-bars-046-055','FI-09',"{ id: 'FI-09', "+K+"from: '54.1', until: '54.4+', he: [[1000, 620, 200], [1000, 620, 200]], a: { on: 'arena', at: [1780, 485], az: -125, el: 28, lift: 100, tall: 520, fov: 45, open: 0, over: [0.05, 0.5], ease: [0, 1] }, b: { on: 'arena', at: [1100, 560], az: -125, el: 35, tall: 1050, fov: 45, open: 0 } }",0)
+sub('s8-bars-046-055','FI-09',"{ id: 'FI-09', "+K+"from: '54.4+', until: '55.2', he: [[497, 712, 82], [497, 712, 82]], a: { on: 'arena', at: [1150, 612], az: -95, el: 75, lift: 10, tall: 200, fov: 45, open: 0 } }",1)
+sub('s8-bars-046-055','FI-09',"{ id: 'FI-09', "+K+"from: '55.2', until: '55.3', he: [[497, 712, 82], [497, 712, 82]], a: { on: 'arena', at: [830, 665], az: -72, el: 20, lift: 110, tall: 330, fov: 50, open: 0 } }",2)
+sub('s8-bars-046-055','FI-02',"{ id: 'FI-02', from: '47.1', until: '48.1', follow: true, he: [[620, 640, 0], [600, 644, 0]], side: -0.2, a: { on: 'arrow', az: -90, el: 0, lift: 70, tall: 250, fov: 40, open: 0 } }")
+sub('s8-bars-046-055','FI-03',"{ id: 'FI-03', from: '48.1', until: '49.1', follow: true, he: [[600, 644, 0], [600, 644, 0]], side: -0.25, a: { on: 'arrow', az: -135, el: 8, lift: 55, tall: 300, fov: 50, open: 0, over: [0.72, 0.95], ease: [0, 1] }, b: { on: 'arrow', az: -110, el: 8, lift: 60, tall: 240, fov: 50, open: 0 } }")
+sub('s7-bars-042-045','HU-05',"{ id: 'HU-05', from: '45.1', until: '46.1', hold: '44.3', he: [[620, 640, 0], [620, 640, 0]], side: -0.12, a: { on: 'arrow', az: -125, el: 28, lift: 0, tall: 250, fov: 40, open: 0, over: [0, 0.5], ease: [0, 1] }, b: { on: 'arrow', az: -125, el: 20, lift: 80, tall: 340, fov: 40, open: 0 } }")

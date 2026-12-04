@@ -1,0 +1,17 @@
+p='/home/user/workspace/wja/tests/k-fight-shots.test.ts'; s=open(p).read()
+def rep(a,b,n=1):
+    global s
+    assert s.count(a)==n, (s.count(a), a[:80])
+    s=s.replace(a,b)
+rep("const low = ['behind-arrow', 'hit1', 'slam-ring', 'crawl', 'hold', 'remember', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split',", "const low = ['behind-arrow', 'hit1', 'slam-ring', 'hit2', 'crawl', 'hold', 'face', 'remember', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'push', 'split',")
+rep("r.until <= CUE.ROUND2 + 4)", "r.until <= CUE.ROUND2)")
+rep("['turn', 'rise', 'power', 'power-near', 'power-wide', 'facing']", "['turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'push']")
+rep("expect(run[run.length - 1]!.until).toBe(CUE.ROUND2 + 4)", "expect(run[run.length - 1]!.until).toBe(CUE.ROUND2)")
+rep("['slam-ring', 'split', 'roar', 'beams', 'beams-side']", "['slam-ring', 'roar', 'roar-front', 'roar-after', 'beams', 'beams-side']")
+rep("the one north of the two at the forked shot and the one beside the boss at its roar", "and the ones beside and in front of the boss at its roar")
+open(p,'w').write(s)
+p='/home/user/workspace/wja/src/boss/film/shots.ts'; s=open(p).read()
+rep("row('roar', CUE.STAGE2, 9119,", "row('roar', CUE.STAGE2, 9120,")
+rep("row('roar-front', 9119, 9131,", "row('roar-front', 9120, 9132,")
+rep("row('roar-after', 9131, 9146,", "row('roar-after', 9132, 9146,")
+open(p,'w').write(s)
