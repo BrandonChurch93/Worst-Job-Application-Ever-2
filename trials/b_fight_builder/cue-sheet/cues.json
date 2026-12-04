@@ -1,0 +1,777 @@
+{
+ "schema": "beat-sync/cues 1",
+ "fps": 60,
+ "scenes": [
+  {
+   "id": 1,
+   "name": "A It can be hit (bars 42 to 45)",
+   "cues": [
+    {
+     "at": "42.1",
+     "do": "[A1] CUT A1. The big cannon fires at him. STRIKE",
+     "expect": "kick"
+    },
+    {
+     "at": "42.3",
+     "do": "[A1] He backhands the shot in two. a-BLOCK",
+     "expect": "snare"
+    },
+    {
+     "at": "42.3+",
+     "do": "[A1] One half blows corner gun 0, the other opens the slab behind him",
+     "expect": "low"
+    },
+    {
+     "at": "43.1",
+     "do": "[A2] CUT A2. Gone from his mark (dust, a tipped slab); he crosses 460 px low",
+     "expect": "kick"
+    },
+    {
+     "at": "43.3",
+     "do": "[A3] CUT A3. Straight right into the shield. BLOCK: the plate holds, a ring round its rim",
+     "expect": "snare"
+    },
+    {
+     "at": "43.4",
+     "do": "[A3] A foreleg spears the slab where he stood; he has pushed off the shield. STRIKE, dodged",
+     "expect": "low"
+    },
+    {
+     "at": "44.1",
+     "do": "[A4] CUT A4. Knee into the joint of the planted leg. OVER: it drops onto that knee",
+     "expect": "kick"
+    },
+    {
+     "at": "44.2",
+     "do": "[A5] CUT A5. Flank flurry on the sixteenths, punch 1. BACK: rocked a hand's width east with each",
+     "expect": "any"
+    },
+    {
+     "at": [
+      44,
+      2.25
+     ],
+     "do": "[A5] punch 2: dent, rocked",
+     "expect": "any"
+    },
+    {
+     "at": "44.2+",
+     "do": "[A5] punch 3: dent, rocked",
+     "expect": "any"
+    },
+    {
+     "at": [
+      44,
+      2.75
+     ],
+     "do": "[A5] punch 4: dent, rocked",
+     "expect": "any"
+    },
+    {
+     "at": "44.3",
+     "do": "[A5] Spin kick. BACK: it slides 115 px east on its knee",
+     "expect": "snare"
+    },
+    {
+     "at": "44.4",
+     "do": "[A6] CUT A6. The wing swat takes him square. STRIKE lands: a-BACK 300 px west, two furrows",
+     "expect": "kick"
+    },
+    {
+     "at": "45.1",
+     "do": "[A6] His heels bite; he stops",
+     "expect": "snare"
+    },
+    {
+     "at": "45.2",
+     "do": "[A7] CUT A7. The music thins. The boss gets off its knee; he opens and shuts one hand. Nothing else moves",
+     "expect": "quiet"
+    },
+    {
+     "at": "45.4",
+     "do": "[A7] The pickup: both go at once",
+     "expect": "any"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "B The exchange (bars 46 to 49)",
+   "cues": [
+    {
+     "at": "46.1",
+     "do": "[B1] CUT B1. They meet: fist on foreleg, a ring of force lifts the slab pieces. BLOCK and a-BLOCK: neither gives",
+     "expect": "kick"
+    },
+    {
+     "at": "46.2",
+     "do": "[B2] CUT B2. He jabs; a foreleg parries. BLOCK",
+     "expect": "kick"
+    },
+    {
+     "at": "46.2+",
+     "do": "[B2] It stabs; he bats the point aside. a-BLOCK",
+     "expect": "low"
+    },
+    {
+     "at": "46.3",
+     "do": "[B2] He hooks; the hook skids off the ducked crown. BLOCK",
+     "expect": "snare"
+    },
+    {
+     "at": "46.4",
+     "do": "[B3] CUT B3. It stamps at him four times on the sixteenths; he backsteps each. Stamp 1, a hole. STRIKE, dodged",
+     "expect": "kick"
+    },
+    {
+     "at": [
+      46,
+      4.25
+     ],
+     "do": "[B3] stamp 2, a hole",
+     "expect": "low"
+    },
+    {
+     "at": "46.4+",
+     "do": "[B3] stamp 3, a hole",
+     "expect": "low"
+    },
+    {
+     "at": [
+      46,
+      4.75
+     ],
+     "do": "[B3] stamp 4, a hole",
+     "expect": "low"
+    },
+    {
+     "at": "47.1",
+     "do": "[B4] CUT B4. He backfists; the other foreleg bars it. BLOCK",
+     "expect": "kick"
+    },
+    {
+     "at": [
+      47,
+      1.75
+     ],
+     "do": "[B4] It stabs low; he hops it. STRIKE, dodged",
+     "expect": "kick"
+    },
+    {
+     "at": "47.2+",
+     "do": "[B4] He front-kicks; crossed forelegs catch the shoe. BLOCK",
+     "expect": "kick"
+    },
+    {
+     "at": "47.3",
+     "do": "[B5] CUT B5. It swats backhand; he takes it on a forearm and is turned half round. a-BLOCK",
+     "expect": "kick"
+    },
+    {
+     "at": "47.4",
+     "do": "[B5] Out of the turn he drives a palm up; the flat of the long barrel takes it. BLOCK",
+     "expect": "kick"
+    },
+    {
+     "at": "48.1",
+     "do": "[B6] CUT B6. Uppercut under the lamp: this one gets through. BACK: 200 px east, legs ploughing",
+     "expect": "snare"
+    },
+    {
+     "at": "48.3",
+     "do": "[B7] CUT B7. Drop kick, both feet on the helm. OVER: onto its side",
+     "expect": "snare"
+    },
+    {
+     "at": "48.4",
+     "do": "[B7] From the ground it swings the long barrel. STRIKE lands: a-DOWN, he tumbles 340 px west",
+     "expect": "kick"
+    },
+    {
+     "at": "49.1",
+     "do": "[B8] CUT B8. One hand ploughs a furrow under him",
+     "expect": "kick"
+    },
+    {
+     "at": "49.2",
+     "do": "[B8] He flips onto his feet",
+     "expect": "snare"
+    },
+    {
+     "at": "49.3",
+     "do": "[B9] CUT B9. The boss is up and backs to the middle; twelve rings light round its hull, one after another, on the run of eight sixteenths",
+     "expect": "snare"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "C Rockets (bars 50 to 53)",
+   "cues": [
+    {
+     "at": "50.1",
+     "do": "[C1] CUT C1. The rockets go: twelve trails. STRIKE",
+     "expect": "snare"
+    },
+    {
+     "at": "50.2",
+     "do": "[C2] CUT C2. He runs west; crater 1 where his last step was (the sixteenths)",
+     "expect": "kick"
+    },
+    {
+     "at": [
+      50,
+      2.25
+     ],
+     "do": "[C2] crater 2",
+     "expect": "low"
+    },
+    {
+     "at": "50.2+",
+     "do": "[C2] crater 3",
+     "expect": "low"
+    },
+    {
+     "at": [
+      50,
+      2.75
+     ],
+     "do": "[C2] crater 4",
+     "expect": "any"
+    },
+    {
+     "at": "50.3",
+     "do": "[C2] He turns on one hand, heels sliding",
+     "expect": "snare"
+    },
+    {
+     "at": "50.4",
+     "do": "[C3] CUT C3. Back east along the north edge; crater 5 (the sixteenths)",
+     "expect": "kick"
+    },
+    {
+     "at": [
+      50,
+      4.25
+     ],
+     "do": "[C3] crater 6",
+     "expect": "low"
+    },
+    {
+     "at": "50.4+",
+     "do": "[C3] crater 7",
+     "expect": "low"
+    },
+    {
+     "at": [
+      50,
+      4.75
+     ],
+     "do": "[C3] crater 8",
+     "expect": "low"
+    },
+    {
+     "at": "51.1",
+     "do": "[C3] He jumps",
+     "expect": "any"
+    },
+    {
+     "at": [
+      51,
+      1.75
+     ],
+     "do": "[C3] A rocket bursts on the slab under him",
+     "expect": "kick"
+    },
+    {
+     "at": "51.3",
+     "do": "[C4] CUT C4. Roundhouse: he turns the last rocket round",
+     "expect": "snare"
+    },
+    {
+     "at": "51.4",
+     "do": "[C4] The rocket runs back at the boss",
+     "expect": "low"
+    },
+    {
+     "at": "52.1",
+     "do": "[C5] CUT C5. It bursts on the flank of the boss. BACK: half a step, the hull thrown round",
+     "expect": "snare"
+    },
+    {
+     "at": "52.2",
+     "do": "[C5] He comes down through the smoke: four running steps on the sixteenths",
+     "expect": "low"
+    },
+    {
+     "at": "52.3",
+     "do": "[C6] CUT C6. Flying side kick at the shield. BLOCK: shield turned in, a foreleg crossed behind; he bounces off over its back",
+     "expect": "snare"
+    },
+    {
+     "at": "52.4",
+     "do": "[C7] CUT C7. It fires where he hangs. STRIKE lands: a-FLY east",
+     "expect": "kick"
+    },
+    {
+     "at": "53.1",
+     "do": "[C7] He goes into pillar 4, which breaks at the hit",
+     "expect": "kick"
+    },
+    {
+     "at": "53.2",
+     "do": "[C8] CUT C8. He comes down with the chips in front of the stump, on one knee",
+     "expect": "snare"
+    },
+    {
+     "at": "53.3",
+     "do": "[C8] THE STOP. Dust hangs. The shield and both wings drop off the boss. Nothing else moves; he gets up",
+     "expect": "quiet"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "D Second form and the charge (bars 54 to 57)",
+   "cues": [
+    {
+     "at": "54.1",
+     "do": "[D1] CUT D1. The roar: white core, lava in the seams, the second form. A ring of force leaves it; pillars 0 and 5 tilt",
+     "expect": "kick"
+    },
+    {
+     "at": "54.2+",
+     "do": "[D2] CUT D2. The ring reaches him: forearms crossed. a-BLOCK, a-BACK 55 px, until his heels stop on the stump",
+     "expect": "snare"
+    },
+    {
+     "at": "54.3",
+     "do": "[D2] He drops his arms and sets his feet; the slab cracks under the plant",
+     "expect": "soft"
+    },
+    {
+     "at": "54.4",
+     "do": "[D3] CUT D3. The helm lowers",
+     "expect": "snare"
+    },
+    {
+     "at": "55.1",
+     "do": "[D3] Nothing moves",
+     "expect": "quiet"
+    },
+    {
+     "at": "55.2",
+     "do": "[D4] CUT D4. It comes: the charge. STRIKE",
+     "expect": "snare"
+    },
+    {
+     "at": "55.3",
+     "do": "[D5] CUT D5. He takes the helm on both hands. a-BLOCK. The stump at his back holds them",
+     "expect": "kick"
+    },
+    {
+     "at": "55.4",
+     "do": "[D5] The stump cracks, cracks, cracks (three sixteenths)",
+     "expect": "kick"
+    },
+    {
+     "at": "56.1",
+     "do": "[D6] CUT D6. The stump goes. They are through it: a-BACK, his shoes ploughing",
+     "expect": "snare"
+    },
+    {
+     "at": [
+      56,
+      2.25
+     ],
+     "do": "[D6] Slab pieces at the lens",
+     "expect": "low"
+    },
+    {
+     "at": "56.3",
+     "do": "[D7] CUT D7. Between the two: gloves on the lamp, arms shaking. The long slide; only the scrape",
+     "expect": "quiet"
+    },
+    {
+     "at": "57.1",
+     "do": "[D8] CUT D8. He stops it dead, a heel from the east edge; the lip breaks. a-BACK 500 px in all. The track thins here: a stop, not a hit",
+     "expect": "any"
+    },
+    {
+     "at": "57.2",
+     "do": "[D8] It pushes. Nothing gives",
+     "expect": "snare"
+    },
+    {
+     "at": "57.3",
+     "do": "[D9] CUT D9. He lets the helm come and drops under it",
+     "expect": "any"
+    },
+    {
+     "at": "57.4",
+     "do": "[D9] His shoulder is under the hull, knees bent",
+     "expect": "snare"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "E The lift, the slams, the throw (bars 58 to 61)",
+   "cues": [
+    {
+     "at": "58.1",
+     "do": "[E1] CUT E1. He lifts. The forelegs leave the ground",
+     "expect": "snare"
+    },
+    {
+     "at": "58.1+",
+     "do": "[E1] The hind legs leave it",
+     "expect": "kick"
+    },
+    {
+     "at": "58.2",
+     "do": "[E2] CUT E2. Arms locked: the boss over his head, legs treading air",
+     "expect": "kick"
+    },
+    {
+     "at": "58.3+",
+     "do": "[E2] Held. One shoe sinks an inch into the slab",
+     "expect": "soft"
+    },
+    {
+     "at": "59.1+",
+     "do": "[E3] CUT E3. He runs west with it: step 1",
+     "expect": "snare"
+    },
+    {
+     "at": "59.2",
+     "do": "[E3] step 2",
+     "expect": "snare"
+    },
+    {
+     "at": "59.2+",
+     "do": "[E3] step 3",
+     "expect": "snare"
+    },
+    {
+     "at": "59.3",
+     "do": "[E4] CUT E4. He throws it down on its back before him. OVER: the slab breaks in a star",
+     "expect": "snare"
+    },
+    {
+     "at": "59.4",
+     "do": "[E4] It bounces; he has the long barrel in both hands",
+     "expect": "kick"
+    },
+    {
+     "at": "60.1",
+     "do": "[E5] CUT E5. He heaves: by the barrel the boss comes up off the ground",
+     "expect": "snare"
+    },
+    {
+     "at": "60.2",
+     "do": "[E5] Over his head, upside down, at the top of the arc",
+     "expect": "kick"
+    },
+    {
+     "at": "60.3",
+     "do": "[E5] Past the top: it comes down on the other side",
+     "expect": "kick"
+    },
+    {
+     "at": "60.3+",
+     "do": "[E5] Down on its back on pillar 5, which breaks under it. OVER. The top of the pillar comes down on it",
+     "expect": "kick"
+    },
+    {
+     "at": "60.4+",
+     "do": "[E6] CUT E6. Again, twice as fast: it comes up",
+     "expect": "kick"
+    },
+    {
+     "at": "61.1",
+     "do": "[E6] over his head",
+     "expect": "snare"
+    },
+    {
+     "at": "61.1+",
+     "do": "[E6] down on the west side. OVER",
+     "expect": "kick"
+    },
+    {
+     "at": "61.2",
+     "do": "[E6] over his head",
+     "expect": "any"
+    },
+    {
+     "at": "61.2+",
+     "do": "[E6] down on the east side. OVER",
+     "expect": "snare"
+    },
+    {
+     "at": "61.3",
+     "do": "[E7] CUT E7. Up once more, and at the top he lets go. THROWN: 1,290 px west, clean over the arena",
+     "expect": "snare"
+    },
+    {
+     "at": "61.4",
+     "do": "[E7] Nothing new sounds. The boss crosses the whole arena in the air",
+     "expect": "quiet"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "F It will not stay down (bars 62 to 65)",
+   "cues": [
+    {
+     "at": "62.1",
+     "do": "[F1] CUT F1. It lands on its back on pillar 0. The heaviest hit of the fight",
+     "expect": "kick"
+    },
+    {
+     "at": "62.2",
+     "do": "[F1] The top of pillar 0 comes down across it",
+     "expect": "low"
+    },
+    {
+     "at": "62.3",
+     "do": "[F1] Dust. Three bores light in it",
+     "expect": "kick"
+    },
+    {
+     "at": "62.4",
+     "do": "[F2] CUT F2. Beam 1 across the arena; he is already running and goes over it. STRIKE, dodged",
+     "expect": "kick"
+    },
+    {
+     "at": "63.1",
+     "do": "[F3] CUT F3. Beam 2; he slides under it on his knees",
+     "expect": "kick"
+    },
+    {
+     "at": "63.2+",
+     "do": "[F4] CUT F4. Beam 3; he runs up the stump of pillar 1 and turns over it; the beam takes the top of the stump",
+     "expect": "kick"
+    },
+    {
+     "at": "63.3",
+     "do": "[F4] He lands running: four steps on the sixteenths",
+     "expect": "snare"
+    },
+    {
+     "at": "63.4",
+     "do": "[F5] CUT F5. Both fists down. BLOCK: the blades of the helm cross, sparks",
+     "expect": "snare"
+    },
+    {
+     "at": "64.1",
+     "do": "[F5] The helm comes up under him. STRIKE lands: a-UP",
+     "expect": "kick"
+    },
+    {
+     "at": "64.2",
+     "do": "[F6] CUT F6. Three card heights up and over the helm, turning backward",
+     "expect": "kick"
+    },
+    {
+     "at": "64.3",
+     "do": "[F6] The top of the throw; he tucks",
+     "expect": "snare"
+    },
+    {
+     "at": "65.1",
+     "do": "[F7] CUT F7. Heel onto the brow. OVER: chin into the floor, hind legs up",
+     "expect": "snare"
+    },
+    {
+     "at": "65.2+",
+     "do": "[F8] CUT F8. He lands beyond it on the west brink and turns",
+     "expect": "kick"
+    },
+    {
+     "at": "65.3",
+     "do": "[F8] Straight left into the lamp. BACK: 290 px east on its chin, over the run of four",
+     "expect": "snare"
+    },
+    {
+     "at": "65.4",
+     "do": "[F8] It digs in, gets its legs under it and turns its guns on him",
+     "expect": "kick"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "G The blasts (bars 66 to 69)",
+   "cues": [
+    {
+     "at": "66.1",
+     "do": "[G1] CUT G1. Its last volley: three shots (66.1, 66.1+, 66.1a). STRIKE",
+     "expect": "kick"
+    },
+    {
+     "at": "66.2",
+     "do": "[G1] The one quiet beat. The shots in the air; his hands open",
+     "expect": "quiet"
+    },
+    {
+     "at": "66.3",
+     "do": "[G2] CUT G2. He bats shot 1 aside, left hand. a-BLOCK",
+     "expect": "snare"
+    },
+    {
+     "at": "66.3+",
+     "do": "[G2] He bats shot 2 aside, right hand. a-BLOCK. Shot 3 goes by his head",
+     "expect": "kick"
+    },
+    {
+     "at": [
+      66,
+      4.75
+     ],
+     "do": "[G2] Shot 2 takes pillar 2 behind him",
+     "expect": "low"
+    },
+    {
+     "at": "67.1",
+     "do": "[G3] CUT G3. Hand blast 1, right hand. BACK: a step with each",
+     "expect": "kick"
+    },
+    {
+     "at": "67.1+",
+     "do": "[G3] blast 2, left hand. BACK a step",
+     "expect": "snare"
+    },
+    {
+     "at": "67.2+",
+     "do": "[G3] blast 3. BACK a step",
+     "expect": "kick"
+    },
+    {
+     "at": "67.3",
+     "do": "[G4] CUT G4. Hand over hand on the eight sixteenths, walking into it: blast 4",
+     "expect": "snare"
+    },
+    {
+     "at": [
+      67,
+      3.25
+     ],
+     "do": "[G4] blast 5",
+     "expect": "any"
+    },
+    {
+     "at": "67.3+",
+     "do": "[G4] blast 6",
+     "expect": "any"
+    },
+    {
+     "at": [
+      67,
+      3.75
+     ],
+     "do": "[G4] blast 7",
+     "expect": "any"
+    },
+    {
+     "at": "67.4",
+     "do": "[G4] blast 8; the smoke begins to swallow it",
+     "expect": "any"
+    },
+    {
+     "at": [
+      67,
+      4.25
+     ],
+     "do": "[G4] blast 9",
+     "expect": "any"
+    },
+    {
+     "at": "67.4+",
+     "do": "[G4] blast 10",
+     "expect": "any"
+    },
+    {
+     "at": [
+      67,
+      4.75
+     ],
+     "do": "[G4] blast 11",
+     "expect": "any"
+    },
+    {
+     "at": "68.1",
+     "do": "[G5] CUT G5. He stops. Smoke where the boss was",
+     "expect": "kick"
+    },
+    {
+     "at": "68.1+",
+     "do": "[G5] The lamp lights in it",
+     "expect": "snare"
+    },
+    {
+     "at": "68.2+",
+     "do": "[G6] CUT G6. It fires through the smoke; crossed forearms. STRIKE lands: a-BACK 60 px, onto one knee",
+     "expect": "kick"
+    },
+    {
+     "at": "68.3",
+     "do": "[G6] His knee ploughs; he stops",
+     "expect": "snare"
+    },
+    {
+     "at": "68.4",
+     "do": "[G7] CUT G7. Off the knee, both hands together; the light gathers",
+     "expect": "snare"
+    },
+    {
+     "at": "69.1",
+     "do": "[G7] The last blast, both hands",
+     "expect": "kick"
+    },
+    {
+     "at": "69.2+",
+     "do": "[G8] CUT G8. It takes the boss square",
+     "expect": "low"
+    },
+    {
+     "at": "69.3",
+     "do": "[G8] OVER: off its feet backward, plates on the four sixteenths",
+     "expect": "snare"
+    },
+    {
+     "at": "69.4",
+     "do": "[G8] Down at its mark; the slab cracks round it on the last three sixteenths. The fall follows as it stands",
+     "expect": "snare"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "H Breath (bars 70 to 71)",
+   "cues": [
+    {
+     "at": "70.1",
+     "do": "[H1] CUT H1. The band is gone; one held sound. He stands, arms down, and breathes",
+     "expect": "quiet"
+    },
+    {
+     "at": "70.3",
+     "do": "[H1] One leap",
+     "expect": "quiet"
+    },
+    {
+     "at": "71.1",
+     "do": "[H2] CUT H2. He lands on his mark and turns to the hole: the stance",
+     "expect": "quiet"
+    },
+    {
+     "at": "71.4",
+     "do": "[H2] The pickup: the first spark in his hands. The power up follows on 72.1",
+     "expect": "any"
+    }
+   ]
+  }
+ ]
+}

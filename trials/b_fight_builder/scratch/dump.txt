@@ -1,0 +1,125 @@
+PAGE {"w":1920,"h":1080}
+corners [{"x":89,"y":82},{"x":1831,"y":82},{"x":82,"y":987},{"x":1824,"y":981}]
+pillar side {"side":56,"foot":76,"footHigh":7,"high":210}
+PILLARS pillar.0(185,372) pillar.1(577,352) pillar.2(157,712) pillar.3(563,925) pillar.4(1384,352) pillar.5(1775,373) pillar.6(1397,722) pillar.7(1802,712)
+PANES [{"id":"pane.0","x":372,"y0":350,"y1":750},{"id":"pane.1","x":1592,"y0":350,"y1":750}]
+8873 ROUND2 crater shot.0 shot at(392,451) from(960,548) r42
+8873 ROUND2 pane pane.0 blown at(372,463) from(392,451) r0
+8874 ROUND2 crater split.0 shot at(319,495) from(392,451) r22
+8875 ROUND2 gun gun.0 blown at(89,82) from(392,451) r44
+8875 ROUND2 crater split.1 shot at(266,527) from(392,451) r28
+8875 ROUND2 crater split.2 shot at(213,560) from(392,451) r32
+8875 ROUND2 crater split.3 shot at(160,592) from(392,451) r26
+8875 ROUND2 crater split.4 shot at(107,624) from(392,451) r32
+8875 ROUND2 crater split.5 shot at(54,656) from(392,451) r32
+9018 ROCKETS crater rocket.0 blown at(1465,563) from(960,548) r44
+9023 ROCKETS crater rocket.1 blown at(558,477) from(960,548) r44
+9028 ROCKETS crater rocket.2 blown at(1782,740) from(960,548) r44
+9033 ROCKETS crater rocket.3 blown at(408,674) from(960,548) r44
+9038 ROCKETS crater rocket.4 blown at(521,211) from(960,548) r44
+9043 ROCKETS crater rocket.5 blown at(77,203) from(960,548) r44
+9048 ROCKETS crater rocket.6 blown at(1838,237) from(960,548) r44
+9053 ROCKETS crater rocket.7 blown at(1318,197) from(960,548) r44
+9058 ROCKETS crater rocket.8 blown at(1269,716) from(960,548) r44
+9063 ROCKETS crater rocket.9 blown at(593,228) from(960,548) r44
+9068 ROCKETS gun gun.1 blown at(1831,82) from(960,548) r44
+9073 ROCKETS gun gun.2 blown at(82,987) from(960,548) r44
+9078 HIT3 crater near.0 blown at(1121,474) from(960,548) r44
+9096 HIT3 pillar pillar.4 shot at(1384,352) from(960,548) r0
+9118 STAGE2 pane pane.0 blown at(372,550) from(960,548) r0
+9118 STAGE2 pane pane.1 blown at(1592,550) from(960,548) r0
+9122 STAGE2 pillar pillar.5 tilted at(1775,373) from(960,548) r0
+9122 STAGE2 pillar pillar.0 tilted at(185,372) from(960,548) r0
+9342 BEAMS3 pillar pillar.5 cut at(1775,373) from(960,548) r0
+9364 BEAMS3 pillar pillar.0 cut at(185,372) from(960,548) r0
+9364 BEAMS3 gun gun.3 cut at(1824,981) from(960,548) r0
+9386 BEAMS3 pillar pillar.2 cut at(157,712) from(960,548) r0
+9458 VOLLEY crater volley.0 blown at(1316,369) from(960,548) r58
+9470 VOLLEY crater volley.1 blown at(1283,771) from(960,548) r58
+9482 VOLLEY crater volley.2 blown at(457,701) from(960,548) r58
+9494 VOLLEY crater volley.3 blown at(1115,895) from(960,548) r58
+9506 VOLLEY crater volley.4 blown at(1004,258) from(960,548) r58
+9518 VOLLEY crater volley.5 blown at(676,269) from(960,548) r58
+9558 FALL slab slab.middle blown at(960,548) from(960,548) r0
+9607 DOWN crater fall.0 blown at(960,548) from(960,548) r100
+earlier down: pane.1@8024:shot pane.1@8025:shot pillar.7@8044:shot pillar.6@8103:cut pillar.3@8148:cut pillar.1@8176:cut pane.0@8178:shot slab.middle@8238:cracked slab.top@8244:cracked slab.top-right@8244:cracked slab.right@8244:cracked slab.bottom-right@8244:cracked slab.bottom@8244:cracked slab.bottom-left@8244:cracked slab.left@8244:cracked slab.top-left@8244:cracked
+arrow 8740 292,389
+arrow 8752 292,389
+arrow 8764 292,389
+arrow 8776 292,389
+arrow 8788 292,389
+arrow 8800 292,389
+arrow 8812 292,389
+arrow 8824 292,389
+arrow 8836 292,389
+arrow 8848 294,390
+arrow 8860 342,420
+arrow 8872 417,467
+arrow 8884 467,498
+arrow 8896 470,500
+arrow 8908 470,500
+arrow 8920 470,500
+arrow 8932 470,500
+arrow 8944 707,677
+arrow 8956 1344,499
+arrow 8968 1400,450
+arrow 8980 1400,450
+arrow 8992 1400,450
+arrow 9004 1400,450
+arrow 9016 1400,450
+arrow 9028 1400,450
+arrow 9040 1400,450
+arrow 9052 1298,453
+arrow 9064 1166,457
+arrow 9076 1157,457
+arrow 9088 1256,411
+arrow 9100 1335,375
+arrow 9112 1335,375
+arrow 9124 1335,375
+arrow 9136 1335,375
+arrow 9148 1335,375
+arrow 9160 1335,375
+arrow 9172 1335,375
+arrow 9184 1335,375
+arrow 9196 1042,727
+arrow 9208 459,667
+arrow 9220 440,660
+arrow 9232 440,660
+arrow 9244 440,660
+arrow 9256 440,660
+arrow 9268 440,660
+arrow 9280 549,729
+arrow 9292 1329,564
+arrow 9304 1400,500
+arrow 9316 1400,500
+arrow 9328 1400,500
+arrow 9340 1400,500
+arrow 9352 1400,500
+arrow 9364 1400,500
+arrow 9376 1400,500
+arrow 9388 1400,500
+arrow 9400 1400,500
+arrow 9412 1400,500
+arrow 9424 1400,500
+arrow 9436 1400,500
+arrow 9448 1400,500
+arrow 9460 1400,500
+arrow 9472 1291,437
+arrow 9484 537,462
+arrow 9496 470,500
+arrow 9508 470,500
+arrow 9520 470,500
+arrow 9532 470,500
+arrow 9544 850,287
+arrow 9556 1340,240
+arrow 9568 1340,240
+arrow 9580 1340,240
+arrow 9592 1340,240
+arrow 9604 1340,240
+arrow 9616 1340,240
+arrow 9628 1340,240
+arrow 9640 1340,240
+arrow 9652 1340,240
+arrow 9664 1340,240
+arrow 9676 1340,240
+{"TICK":7278,"DARK":7506,"ARRIVAL":7644,"FORMED":7819,"ROUND1":7819,"STRAFE":7954,"SWEEP":8088,"HIT1":8178,"SLAM":8226,"HIT2":8250,"CRAWL":8317,"HOLD":8516,"MUSIC":8589,"TURN":8683,"POWERUP":8747,"ROUND2":8868,"SPEAR":8928,"ROCKETS":8988,"HIT3":9078,"STAGE2":9108,"GALLOP":9258,"BEAMS3":9330,"VOLLEY":9438,"FALL":9558,"DOWN":9607,"ARMS":9667,"FIRE":9838,"BREAKS":9937,"GONE":10046,"WALK":10070,"PRESS":10370}

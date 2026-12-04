@@ -1,0 +1,71 @@
+42.1 | 8868 | planned 310, 481 | REAL 310, 481, up 58
+42.3 | 8925 | planned 310, 481 | REAL 318, 481, up 59 | parry at (411, 496, 75) force 0.6
+42.3+ | 8939 | planned 310, 481 | REAL 318, 481, up 59
+43.1 | 8982 | planned 330, 481 | REAL 297, 482, up 46
+43.3 | 9039 | planned 790, 500 | REAL 691, 590, up 93 | punch at (804, 608, 96) force 0.6
+43.4 | 9068 | planned 705, 440 | REAL 604, 596, up 212
+44.1 | 9097 | planned 850, 490 | REAL 740, 618, up 151 | kick at (778, 618, 146) force 0.7
+44.2 | 9125 | planned 872, 468 | REAL 686, 568, up 121 | punch at (797, 586, 130) force 0.35
+44.2e | 9132 | planned 887, 462 | REAL 698, 560, up 134 | punch at (811, 578, 137) force 0.35
+44.2+ | 9139 | planned 902, 456 | REAL 716, 552, up 121 | punch at (827, 570, 130) force 0.35
+44.2a | 9147 | planned 917, 450 | REAL 728, 544, up 134 | punch at (841, 562, 137) force 0.35
+44.3 | 9154 | planned 935, 445 | REAL 776, 553, up 128 | kick at (856, 553, 137) force 0.8
+44.4 | 9182 | planned 1010, 452 | REAL 976, 516, up 64
+45.1 | 9211 | planned 700, 460 | REAL 539, 502, up 74
+45.2 | 9239 | planned 700, 460 | REAL 545, 502, up 92
+45.4 | 9297 | planned 700, 460 | REAL 533, 502, up 71
+46.1 | 9325 | planned 850, 455 | REAL 692, 504, up 109 | punch at (805, 522, 112) force 0.7
+46.2 | 9354 | planned 860, 450 | REAL 713, 497, up 54 | punch at (820, 515, 68) force 0.3
+46.2+ | 9368 | planned 870, 445 | REAL 704, 485, up 54 | parry at (778, 506, 36) force 0.3
+46.3 | 9382 | planned 880, 440 | REAL 804, 474, up 128 | punch at (890, 495, 150) force 0.5
+46.4 | 9411 | planned 855, 425 | REAL 719, 489, up 44
+46.4e | 9418 | planned 825, 410 | REAL 685, 476, up 44
+46.4+ | 9425 | planned 795, 395 | REAL 651, 462, up 45
+46.4a | 9432 | planned 765, 380 | REAL 617, 449, up 64
+47.1 | 9439 | planned 775, 378 | REAL 627, 430, up 38 | punch at (720, 445, 75) force 0.45
+47.1a | 9461 | planned 775, 368 | REAL 617, 430, up 113
+47.2+ | 9482 | planned 780, 375 | REAL 643, 441, up 82 | kick at (735, 441, 84) force 0.55
+47.3 | 9497 | planned 765, 370 | REAL 638, 441, up 70
+47.4 | 9525 | planned 785, 385 | REAL 686, 418, up 84 | punch at (735, 433, 140) force 0.55
+48.1 | 9554 | planned 800, 385 | REAL 718, 416, up 107 | punch at (760, 431, 163) force 0.9
+48.3 | 9611 | planned 990, 400 | REAL 868, 441, up 178 | kick at (964, 441, 175) force 1
+48.4 | 9640 | planned 1040, 398 | REAL 796, 447, up 68
+49.1 | 9668 | planned 700, 340 | REAL 494, 440, up 69
+49.2 | 9697 | planned 640, 335 | REAL 450, 439, up 94
+49.3 | 9725 | planned 640, 335 | REAL 444, 439, up 86
+50.1 | 9782 | planned 640, 335 | REAL 443, 439, up 73
+50.2 | 9811 | planned 600, 330 | REAL 375, 441, up 76
+50.2e | 9818 | planned 545, 320 | REAL 330, 443, up 72
+50.2+ | 9825 | planned 490, 310 | REAL 285, 445, up 70
+50.2a | 9832 | planned 435, 300 | REAL 243, 447, up 66
+50.3 | 9840 | planned 400, 265 | REAL 214, 447, up 51
+50.4 | 9868 | planned 460, 215 | REAL 340, 335, up 45
+50.4e | 9875 | planned 520, 200 | REAL 405, 300, up 44
+50.4+ | 9882 | planned 580, 195 | REAL 471, 286, up 32
+50.4a | 9890 | planned 640, 200 | REAL 537, 282, up 31
+51.1 | 9897 | planned 690, 210 | REAL 577, 282, up 6
+51.1a | 9918 | planned 715, 222 | REAL 646, 284, up 169
+51.3 | 9954 | planned 735, 235 | REAL 683, 288, up 234 | parry at (763, 288, 243) force 0.7
+51.4 | 9982 | planned 745, 245 | REAL 702, 292, up 147
+52.1 | 10011 | planned 760, 260 | REAL 708, 294, up 7
+52.2 | 10040 | planned 790, 290 | REAL 715, 331, up 32
+52.3 | 10068 | planned 925, 420 | REAL 787, 480, up 74 | kick at (874, 480, 96) force 0.75
+52.4 | 10097 | planned 1120, 365 | REAL 1014, 436, up 319
+53.1 | 10125 | planned 1384, 352 | REAL 1322, 354, up 201
+53.2 | 10154 | planned 1270, 362 | REAL 1275, 360, up 55
+53.3 | 10182 | planned 1270, 362 | REAL 1275, 360, up 55
+54.1 | 10240 | planned 1270, 362 | REAL 1272, 360, up 77
+54.2+ | 10282 | planned 1270, 362 | REAL 1279, 360, up 68
+54.3 | 10297 | planned 1325, 356 | REAL 1331, 356, up 76
+54.4 | 10325 | planned 1325, 356 | REAL 1325, 356, up 81
+55.1 | 10354 | planned 1325, 356 | REAL 1325, 356, up 80
+55.2 | 10382 | planned 1325, 356 | REAL 1325, 356, up 80
+55.3 | 10411 | planned 1325, 356 | REAL 1312, 356, up 83 | parry at (1209, 376, 54) force 1
+55.4 | 10440 | planned 1330, 355 | REAL 1318, 356, up 50
+56.1 | 10468 | planned 1400, 372 | REAL 1347, 361, up 50
+56.2e | 10504 | planned 1560, 385 | REAL 1547, 400, up 50
+56.3 | 10525 | planned 1710, 408 | REAL 1690, 436, up 47
+57.1 | 10582 | planned 1850, 430 | REAL 1833, 474, up 53
+57.2 | 10611 | planned 1850, 430 | REAL 1835, 474, up 51
+57.3 | 10640 | planned 1850, 430 | REAL 1831, 474, up 35
+57.4 | 10668 | planned 1690, 428 | REAL 1695, 468, up 38

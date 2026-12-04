@@ -1,0 +1,97 @@
+diff --git a/src/boss/fight/choreo.ts b/src/boss/fight/choreo.ts
+index 142bcd2f..30a75db1 100644
+--- a/src/boss/fight/choreo.ts
++++ b/src/boss/fight/choreo.ts
+@@ -253,12 +253,13 @@ function make(): Key[] {
+   put(8927, 'guard', 520, 560, 0, 1, 'smooth', { lean: 0.22, hip: [-4, 24] })
+   // ---- Beat 2, 8928 to 8988: the spear, the leap onto the hull's back, the first flurry on the back of the helm.
+   put(8938, 'crouch', 520, 560)
+-  // The point comes down on (600, 558) at 8944, where he was three frames before; he is 70 px east of it as it lands, south of the shin (the knee is to the north) and so in front of the leg from a south lens.
++  // The point comes down on (600, 558) at 8944, where he was three frames before; he is 70 px east and 38 px south of it as it lands, 65 px south of the shin's line
++  // (the knee is to the north; the shin is thick, and 25 px from its line its south face stood before his upper half), and so whole in front of the leg from a south lens.
+   put(8941, 'ball', 596, 558, 6, 1, 'line', {}, -0.5)
+-  put(8944, 'ball', 670, 556, 0, 1, 'line', {}, -1); unwind(1)
++  put(8944, 'ball', 670, 596, 0, 1, 'line', {}, -1); unwind(1)
+   // He gathers beside the planted leg for two frames and springs: one foot on the leg's hip (the boss helper's legsAt: hip (784, 607, 98) at 8950; the hip
+   // does not move while the point is dragged, the shin and the knee do, so he does not tread on them), then over the helm's shoulder, head down at the top.
+-  put(8946, 'crouch', 676, 556, 0, 1, 'out')
++  put(8946, 'crouch', 676, 596, 0, 1, 'out')
+   for (const [n, s] of LEG_STEPS.entries()) put(s[0], n % 2 ? 'runB' : 'runA', s[1], s[2], s[3], 1, 'line')
+   put(8953, 'tuck', 812, 576, 268, 1, 'line', {}, -0.5)
+   // He stands on the strip of the back south of the long barrel, behind the helm, and faces west.
+diff --git a/src/boss/fight/seats.ts b/src/boss/fight/seats.ts
+index a4877975..3c2ce5ac 100644
+--- a/src/boss/fight/seats.ts
++++ b/src/boss/fight/seats.ts
+@@ -1,26 +1,26 @@
+ // WRITTEN BY A TOOL from the boss's own body (hullPointAt in src/boss/film/top.ts), not by hand: where each seat the fight asks for is on the page at its frame,
+ // with the stance's lean and the stagger of the blows before it. Page x, page y, px above the floor. A test holds every row to hullPointAt.
+ export const SEATS: Readonly<Record<string, readonly [number, number, number]>> = {
+-  '8956 deck': [873.5, 582.1, 122.8],
+-  '8956 hit': [760.7, 587.5, 199.8],
+-  '8958 deck': [872, 582.1, 122.8],
+-  '8958 hit': [759.2, 587.4, 199.8],
+-  '8962 deck': [859.5, 582, 122.5],
+-  '8962 hit': [748.5, 587.2, 202.2],
+-  '8966 deck': [856, 581.9, 122.5],
+-  '8966 hit': [745.1, 587.1, 202.3],
+-  '8969 deck': [847.6, 581.8, 122.4],
+-  '8969 hit': [737.9, 587, 203.8],
+-  '8972 deck': [842.4, 581.8, 122.3],
+-  '8972 hit': [733.3, 586.9, 204.5],
+-  '8975 deck': [838.4, 581.7, 122.2],
+-  '8975 hit': [729.7, 586.8, 204.9],
+-  '8978 deck': [834.5, 581.7, 122.2],
+-  '8978 hit': [725.6, 586.8, 212.3],
+-  '8982 deck': [849.7, 581.7, 122.7],
+-  '8982 hit': [736.8, 587.1, 207.8],
+-  '8988 deck': [841.9, 581.6, 122.4],
+-  '8988 hit': [731.6, 586.8, 210.8],
++  '8956 deck': [875, 581.7, 122.8],
++  '8956 hit': [762.4, 591.4, 199.8],
++  '8958 deck': [873.4, 581.7, 122.8],
++  '8958 hit': [760.9, 591.3, 199.8],
++  '8962 deck': [860.9, 581.5, 122.5],
++  '8962 hit': [750.2, 591, 202.2],
++  '8966 deck': [857.4, 581.4, 122.5],
++  '8966 hit': [746.8, 590.9, 202.3],
++  '8969 deck': [849, 581.3, 122.4],
++  '8969 hit': [739.6, 590.7, 203.8],
++  '8972 deck': [843.8, 581.2, 122.3],
++  '8972 hit': [735, 590.6, 204.5],
++  '8975 deck': [839.8, 581.1, 122.2],
++  '8975 hit': [731.4, 590.5, 204.9],
++  '8978 deck': [836, 581, 122.2],
++  '8978 hit': [727.4, 590.4, 212.3],
++  '8982 deck': [851.1, 581.3, 122.7],
++  '8982 hit': [738.6, 590.9, 207.8],
++  '8988 deck': [843.3, 581, 122.4],
++  '8988 hit': [733.3, 590.5, 210.8],
+   '9165 hit': [1001.3, 574, 185.8],
+   '9169 hit': [979.7, 574, 191.9],
+   '9173 hit': [987.1, 574, 200],
+diff --git a/src/cursor/film/blows.ts b/src/cursor/film/blows.ts
+index 93252980..83ca30d7 100644
+--- a/src/cursor/film/blows.ts
++++ b/src/cursor/film/blows.ts
+@@ -4,13 +4,13 @@ export interface Blow { frame: number; x: number; y: number; z: number; from: [n
+ 
+ export const BLOWS: readonly Blow[] = [
+   { frame: 8897, x: 754, y: 566, z: 119, from: [1, 0], kind: 'punch', force: 0.6 },
+-  { frame: 8958, x: 759, y: 587, z: 190, from: [-1, 0], kind: 'punch', force: 0.3 },
+-  { frame: 8962, x: 749, y: 587, z: 189, from: [-1, 0], kind: 'punch', force: 0.3 },
+-  { frame: 8966, x: 745, y: 587, z: 190, from: [-1, 0], kind: 'punch', force: 0.35 },
+-  { frame: 8969, x: 738, y: 587, z: 189, from: [-1, 0], kind: 'punch', force: 0.35 },
+-  { frame: 8972, x: 733, y: 587, z: 190, from: [-1, 0], kind: 'punch', force: 0.4 },
+-  { frame: 8975, x: 730, y: 587, z: 189, from: [-1, 0], kind: 'punch', force: 0.45 },
+-  { frame: 8982, x: 737, y: 587, z: 199, from: [-1, 0], kind: 'kick', force: 0.75 },
++  { frame: 8958, x: 761, y: 591, z: 190, from: [-1, 0], kind: 'punch', force: 0.3 },
++  { frame: 8962, x: 750, y: 591, z: 189, from: [-1, 0], kind: 'punch', force: 0.3 },
++  { frame: 8966, x: 747, y: 591, z: 190, from: [-1, 0], kind: 'punch', force: 0.35 },
++  { frame: 8969, x: 740, y: 591, z: 189, from: [-1, 0], kind: 'punch', force: 0.35 },
++  { frame: 8972, x: 735, y: 591, z: 190, from: [-1, 0], kind: 'punch', force: 0.4 },
++  { frame: 8975, x: 731, y: 591, z: 189, from: [-1, 0], kind: 'punch', force: 0.45 },
++  { frame: 8982, x: 739, y: 591, z: 199, from: [-1, 0], kind: 'kick', force: 0.75 },
+   { frame: 9165, x: 1001, y: 574, z: 186, from: [-1, 0], kind: 'punch', force: 0.6 },
+   { frame: 9169, x: 980, y: 574, z: 192, from: [-1, 0], kind: 'punch', force: 0.3 },
+   { frame: 9173, x: 987, y: 574, z: 200, from: [-1, 0], kind: 'punch', force: 0.3 },

@@ -1,0 +1,64 @@
+58.1 | 10697 | planned 1680, 428 | REAL 1648, 499, up 44
+58.1+ | 10711 | planned 1680, 428 | REAL 1648, 499, up 51
+58.2 | 10725 | planned 1680, 428 | REAL 1648, 499, up 59
+58.3+ | 10768 | planned 1680, 428 | REAL 1648, 499, up 54
+59.1+ | 10825 | planned 1640, 420 | REAL 1613, 470, up 53
+59.2 | 10840 | planned 1590, 412 | REAL 1579, 441, up 53
+59.2+ | 10854 | planned 1540, 405 | REAL 1544, 412, up 53
+59.3 | 10868 | planned 1530, 400 | REAL 1518, 400, up 60
+59.4 | 10897 | planned 1530, 400 | REAL 1521, 400, up 48
+60.1 | 10925 | planned 1530, 400 | REAL 1539, 400, up 51
+60.2 | 10954 | planned 1530, 400 | REAL 1530, 400, up 60
+60.3 | 10983 | planned 1530, 400 | REAL 1531, 400, up 63
+60.3+ | 10997 | planned 1530, 400 | REAL 1542, 400, up 60
+60.4+ | 11025 | planned 1530, 400 | REAL 1521, 400, up 51
+61.1 | 11040 | planned 1530, 400 | REAL 1530, 400, up 60
+61.1+ | 11054 | planned 1530, 400 | REAL 1518, 400, up 60
+61.2 | 11068 | planned 1530, 400 | REAL 1530, 400, up 60
+61.2+ | 11083 | planned 1530, 400 | REAL 1542, 400, up 60
+61.3 | 11097 | planned 1530, 400 | REAL 1515, 400, up 57
+61.4 | 11125 | planned 1530, 400 | REAL 1516, 400, up 56
+62.1 | 11154 | planned 1530, 400 | REAL 1517, 400, up 59
+62.2 | 11183 | planned 1510, 410 | REAL 1514, 401, up 57
+62.3 | 11211 | planned 1450, 440 | REAL 1423, 442, up 56
+62.4 | 11240 | planned 1330, 490 | REAL 1330, 490, up 201
+63.1 | 11268 | planned 1080, 500 | REAL 1089, 495, up 36
+63.2+ | 11311 | planned 800, 500 | REAL 800, 500, up 187
+63.3 | 11325 | planned 700, 490 | REAL 725, 487, up 56
+63.4 | 11354 | planned 590, 460 | REAL 601, 442, up 205 | punch at (537, 460, 181) force 0.85
+64.1 | 11383 | planned 590, 460 | REAL 627, 442, up 227
+64.2 | 11411 | planned 590, 460 | REAL 647, 442, up 322
+64.3 | 11440 | planned 580, 460 | REAL 653, 442, up 369
+65.1 | 11497 | planned 560, 460 | REAL 520, 460, up 245 | kick at (549, 460, 194) force 1
+65.2+ | 11540 | planned 145, 470 | REAL 140, 452, up 42
+65.3 | 11554 | planned 150, 470 | REAL 166, 452, up 45 | punch at (267, 470, 50) force 0.9
+65.4 | 11583 | planned 150, 470 | REAL 139, 452, up 58
+66.1 | 11611 | planned 150, 470 | REAL 138, 452, up 59
+66.2 | 11640 | planned 150, 470 | REAL 141, 452, up 57
+66.3 | 11668 | planned 150, 470 | REAL 141, 452, up 57 | parry at (190, 470, 113) force 0.5
+66.3+ | 11683 | planned 150, 470 | REAL 144, 452, up 57 | parry at (214, 473, 30) force 0.5
+66.4a | 11718 | planned 150, 470 | REAL 126, 452, up 57
+67.1 | 11725 | planned 150, 470 | REAL 147, 452, up 57 | blast at (499, 470, 179) force 0.3
+67.1+ | 11740 | planned 169, 471 | REAL 166, 453, up 57 | blast at (521, 490, 130) force 0.32999999999999996
+67.2+ | 11768 | planned 188, 472 | REAL 185, 454, up 57 | blast at (521, 473, 194) force 0.36
+67.3 | 11783 | planned 207, 473 | REAL 204, 455, up 57 | blast at (544, 500, 140) force 0.39
+67.3e | 11790 | planned 226, 474 | REAL 223, 456, up 57 | blast at (546, 490, 184) force 0.42
+67.3+ | 11797 | planned 245, 475 | REAL 242, 457, up 57 | blast at (570, 518, 120) force 0.44999999999999996
+67.3a | 11804 | planned 264, 476 | REAL 261, 458, up 57 | blast at (572, 509, 169) force 0.48
+67.4 | 11811 | planned 283, 477 | REAL 280, 459, up 57 | blast at (591, 526, 145) force 0.51
+67.4e | 11818 | planned 302, 478 | REAL 299, 460, up 57 | blast at (593, 514, 189) force 0.54
+67.4+ | 11826 | planned 321, 479 | REAL 318, 461, up 57 | blast at (617, 542, 130) force 0.5700000000000001
+67.4a | 11833 | planned 340, 480 | REAL 337, 462, up 57 | blast at (619, 535, 174) force 0.6
+68.1 | 11840 | planned 340, 480 | REAL 334, 462, up 57
+68.1+ | 11854 | planned 340, 480 | REAL 328, 462, up 58
+68.2+ | 11883 | planned 340, 480 | REAL 323, 462, up 51
+68.3 | 11897 | planned 280, 480 | REAL 221, 462, up 38
+68.4 | 11926 | planned 280, 480 | REAL 202, 462, up 54
+69.1 | 11954 | planned 280, 480 | REAL 225, 462, up 54
+69.2+ | 11997 | planned 280, 480 | REAL 225, 462, up 54 | blast at (620, 535, 169) force 1
+69.3 | 12011 | planned 280, 480 | REAL 221, 462, up 54
+69.4 | 12040 | planned 280, 480 | REAL 215, 462, up 57
+70.1 | 12068 | planned 280, 480 | REAL 214, 462, up 58
+70.3 | 12126 | planned 280, 480 | REAL 224, 470, up 89
+71.1 | 12183 | planned 567, 742 | REAL 564, 742, up 42
+71.4 | 12268 | planned 567, 742 | REAL 567, 742, up 65

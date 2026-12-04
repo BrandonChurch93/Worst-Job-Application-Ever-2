@@ -1,0 +1,1228 @@
+{
+ "schema": "beat-sync/cues 1 compiled",
+ "track_sha256": "eeed4fa8c00e6a4b26129b3a4c520377ce9b9f3afe69c77d99944acb6772d1d4",
+ "arrangement": null,
+ "fps": 60,
+ "count": 135,
+ "mismatches": 0,
+ "detail": [],
+ "warnings": [],
+ "cues": [
+  {
+   "scene": 1,
+   "at": "42.1",
+   "t": 78.359819,
+   "frame": 4701,
+   "do": "[A1] CUT A1. The big cannon fires at him. STRIKE",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 1,
+   "at": "42.3",
+   "t": 79.312317,
+   "frame": 4758,
+   "do": "[A1] He backhands the shot in two. a-BLOCK",
+   "expect": "snare",
+   "found": "X"
+  },
+  {
+   "scene": 1,
+   "at": "42.3+",
+   "t": 79.550441,
+   "frame": 4773,
+   "do": "[A1] One half blows corner gun 0, the other opens the slab behind him",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 1,
+   "at": "43.1",
+   "t": 80.264814,
+   "frame": 4815,
+   "do": "[A2] CUT A2. Gone from his mark (dust, a tipped slab); he crosses 460 px low",
+   "expect": "kick",
+   "found": "K"
+  },
+  {
+   "scene": 1,
+   "at": "43.3",
+   "t": 81.217311,
+   "frame": 4873,
+   "do": "[A3] CUT A3. Straight right into the shield. BLOCK: the plate holds, a ring round its rim",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 1,
+   "at": "43.4",
+   "t": 81.69356,
+   "frame": 4901,
+   "do": "[A3] A foreleg spears the slab where he stood; he has pushed off the shield. STRIKE, dodged",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 1,
+   "at": "44.1",
+   "t": 82.169809,
+   "frame": 4930,
+   "do": "[A4] CUT A4. Knee into the joint of the planted leg. OVER: it drops onto that knee",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 1,
+   "at": "44.2",
+   "t": 82.646058,
+   "frame": 4958,
+   "do": "[A5] CUT A5. Flank flurry on the sixteenths, punch 1. BACK: rocked a hand's width east with each",
+   "expect": "any",
+   "found": "X"
+  },
+  {
+   "scene": 1,
+   "at": "[44, 2.25]",
+   "t": 82.76512,
+   "frame": 4965,
+   "do": "[A5] punch 2: dent, rocked",
+   "expect": "any",
+   "found": "S"
+  },
+  {
+   "scene": 1,
+   "at": "44.2+",
+   "t": 82.884182,
+   "frame": 4973,
+   "do": "[A5] punch 3: dent, rocked",
+   "expect": "any",
+   "found": "X"
+  },
+  {
+   "scene": 1,
+   "at": "[44, 2.75]",
+   "t": 83.003244,
+   "frame": 4980,
+   "do": "[A5] punch 4: dent, rocked",
+   "expect": "any",
+   "found": "h"
+  },
+  {
+   "scene": 1,
+   "at": "44.3",
+   "t": 83.122307,
+   "frame": 4987,
+   "do": "[A5] Spin kick. BACK: it slides 115 px east on its knee",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 1,
+   "at": "44.4",
+   "t": 83.598555,
+   "frame": 5015,
+   "do": "[A6] CUT A6. The wing swat takes him square. STRIKE lands: a-BACK 300 px west, two furrows",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 1,
+   "at": "45.1",
+   "t": 84.074804,
+   "frame": 5044,
+   "do": "[A6] His heels bite; he stops",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 1,
+   "at": "45.2",
+   "t": 84.551053,
+   "frame": 5073,
+   "do": "[A7] CUT A7. The music thins. The boss gets off its knee; he opens and shuts one hand. Nothing else moves",
+   "expect": "quiet",
+   "found": "."
+  },
+  {
+   "scene": 1,
+   "at": "45.4",
+   "t": 85.50355,
+   "frame": 5130,
+   "do": "[A7] The pickup: both go at once",
+   "expect": "any",
+   "found": "S"
+  },
+  {
+   "scene": 2,
+   "at": "46.1",
+   "t": 85.979799,
+   "frame": 5158,
+   "do": "[B1] CUT B1. They meet: fist on foreleg, a ring of force lifts the slab pieces. BLOCK and a-BLOCK: neither gives",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 2,
+   "at": "46.2",
+   "t": 86.456048,
+   "frame": 5187,
+   "do": "[B2] CUT B2. He jabs; a foreleg parries. BLOCK",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 2,
+   "at": "46.2+",
+   "t": 86.694172,
+   "frame": 5201,
+   "do": "[B2] It stabs; he bats the point aside. a-BLOCK",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 2,
+   "at": "46.3",
+   "t": 86.932297,
+   "frame": 5215,
+   "do": "[B2] He hooks; the hook skids off the ducked crown. BLOCK",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 2,
+   "at": "46.4",
+   "t": 87.408545,
+   "frame": 5244,
+   "do": "[B3] CUT B3. It stamps at him four times on the sixteenths; he backsteps each. Stamp 1, a hole. STRIKE, dodged",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 2,
+   "at": "[46, 4.25]",
+   "t": 87.527607,
+   "frame": 5251,
+   "do": "[B3] stamp 2, a hole",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 2,
+   "at": "46.4+",
+   "t": 87.64667,
+   "frame": 5258,
+   "do": "[B3] stamp 3, a hole",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 2,
+   "at": "[46, 4.75]",
+   "t": 87.765732,
+   "frame": 5265,
+   "do": "[B3] stamp 4, a hole",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 2,
+   "at": "47.1",
+   "t": 87.884794,
+   "frame": 5273,
+   "do": "[B4] CUT B4. He backfists; the other foreleg bars it. BLOCK",
+   "expect": "kick",
+   "found": "K"
+  },
+  {
+   "scene": 2,
+   "at": "[47, 1.75]",
+   "t": 88.241981,
+   "frame": 5294,
+   "do": "[B4] It stabs low; he hops it. STRIKE, dodged",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 2,
+   "at": "47.2+",
+   "t": 88.599167,
+   "frame": 5315,
+   "do": "[B4] He front-kicks; crossed forelegs catch the shoe. BLOCK",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 2,
+   "at": "47.3",
+   "t": 88.837291,
+   "frame": 5330,
+   "do": "[B5] CUT B5. It swats backhand; he takes it on a forearm and is turned half round. a-BLOCK",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 2,
+   "at": "47.4",
+   "t": 89.31354,
+   "frame": 5358,
+   "do": "[B5] Out of the turn he drives a palm up; the flat of the long barrel takes it. BLOCK",
+   "expect": "kick",
+   "found": "K"
+  },
+  {
+   "scene": 2,
+   "at": "48.1",
+   "t": 89.789789,
+   "frame": 5387,
+   "do": "[B6] CUT B6. Uppercut under the lamp: this one gets through. BACK: 200 px east, legs ploughing",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 2,
+   "at": "48.3",
+   "t": 90.742287,
+   "frame": 5444,
+   "do": "[B7] CUT B7. Drop kick, both feet on the helm. OVER: onto its side",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 2,
+   "at": "48.4",
+   "t": 91.218535,
+   "frame": 5473,
+   "do": "[B7] From the ground it swings the long barrel. STRIKE lands: a-DOWN, he tumbles 340 px west",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 2,
+   "at": "49.1",
+   "t": 91.694784,
+   "frame": 5501,
+   "do": "[B8] CUT B8. One hand ploughs a furrow under him",
+   "expect": "kick",
+   "found": "K"
+  },
+  {
+   "scene": 2,
+   "at": "49.2",
+   "t": 92.171033,
+   "frame": 5530,
+   "do": "[B8] He flips onto his feet",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 2,
+   "at": "49.3",
+   "t": 92.647282,
+   "frame": 5558,
+   "do": "[B9] CUT B9. The boss is up and backs to the middle; twelve rings light round its hull, one after another, on the run of eight sixteenths",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 3,
+   "at": "50.1",
+   "t": 93.599779,
+   "frame": 5615,
+   "do": "[C1] CUT C1. The rockets go: twelve trails. STRIKE",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 3,
+   "at": "50.2",
+   "t": 94.076028,
+   "frame": 5644,
+   "do": "[C2] CUT C2. He runs west; crater 1 where his last step was (the sixteenths)",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 3,
+   "at": "[50, 2.25]",
+   "t": 94.19509,
+   "frame": 5651,
+   "do": "[C2] crater 2",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 3,
+   "at": "50.2+",
+   "t": 94.314152,
+   "frame": 5658,
+   "do": "[C2] crater 3",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 3,
+   "at": "[50, 2.75]",
+   "t": 94.433214,
+   "frame": 5665,
+   "do": "[C2] crater 4",
+   "expect": "any",
+   "found": "h"
+  },
+  {
+   "scene": 3,
+   "at": "50.3",
+   "t": 94.552277,
+   "frame": 5673,
+   "do": "[C2] He turns on one hand, heels sliding",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 3,
+   "at": "50.4",
+   "t": 95.028525,
+   "frame": 5701,
+   "do": "[C3] CUT C3. Back east along the north edge; crater 5 (the sixteenths)",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 3,
+   "at": "[50, 4.25]",
+   "t": 95.147587,
+   "frame": 5708,
+   "do": "[C3] crater 6",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 3,
+   "at": "50.4+",
+   "t": 95.26665,
+   "frame": 5715,
+   "do": "[C3] crater 7",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 3,
+   "at": "[50, 4.75]",
+   "t": 95.385712,
+   "frame": 5723,
+   "do": "[C3] crater 8",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 3,
+   "at": "51.1",
+   "t": 95.504774,
+   "frame": 5730,
+   "do": "[C3] He jumps",
+   "expect": "any",
+   "found": "h"
+  },
+  {
+   "scene": 3,
+   "at": "[51, 1.75]",
+   "t": 95.861961,
+   "frame": 5751,
+   "do": "[C3] A rocket bursts on the slab under him",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 3,
+   "at": "51.3",
+   "t": 96.457272,
+   "frame": 5787,
+   "do": "[C4] CUT C4. Roundhouse: he turns the last rocket round",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 3,
+   "at": "51.4",
+   "t": 96.93352,
+   "frame": 5816,
+   "do": "[C4] The rocket runs back at the boss",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 3,
+   "at": "52.1",
+   "t": 97.409769,
+   "frame": 5844,
+   "do": "[C5] CUT C5. It bursts on the flank of the boss. BACK: half a step, the hull thrown round",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 3,
+   "at": "52.2",
+   "t": 97.886018,
+   "frame": 5873,
+   "do": "[C5] He comes down through the smoke: four running steps on the sixteenths",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 3,
+   "at": "52.3",
+   "t": 98.362267,
+   "frame": 5901,
+   "do": "[C6] CUT C6. Flying side kick at the shield. BLOCK: shield turned in, a foreleg crossed behind; he bounces off over its back",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 3,
+   "at": "52.4",
+   "t": 98.838515,
+   "frame": 5930,
+   "do": "[C7] CUT C7. It fires where he hangs. STRIKE lands: a-FLY east",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 3,
+   "at": "53.1",
+   "t": 99.314764,
+   "frame": 5958,
+   "do": "[C7] He goes into pillar 4, which breaks at the hit",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 3,
+   "at": "53.2",
+   "t": 99.791013,
+   "frame": 5987,
+   "do": "[C8] CUT C8. He comes down with the chips in front of the stump, on one knee",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 3,
+   "at": "53.3",
+   "t": 100.267262,
+   "frame": 6016,
+   "do": "[C8] THE STOP. Dust hangs. The shield and both wings drop off the boss. Nothing else moves; he gets up",
+   "expect": "quiet",
+   "found": "."
+  },
+  {
+   "scene": 4,
+   "at": "54.1",
+   "t": 101.219759,
+   "frame": 6073,
+   "do": "[D1] CUT D1. The roar: white core, lava in the seams, the second form. A ring of force leaves it; pillars 0 and 5 tilt",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 4,
+   "at": "54.2+",
+   "t": 101.934132,
+   "frame": 6116,
+   "do": "[D2] CUT D2. The ring reaches him: forearms crossed. a-BLOCK, a-BACK 55 px, until his heels stop on the stump",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 4,
+   "at": "54.3",
+   "t": 102.172257,
+   "frame": 6130,
+   "do": "[D2] He drops his arms and sets his feet; the slab cracks under the plant",
+   "expect": "soft",
+   "found": "k"
+  },
+  {
+   "scene": 4,
+   "at": "54.4",
+   "t": 102.648505,
+   "frame": 6158,
+   "do": "[D3] CUT D3. The helm lowers",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 4,
+   "at": "55.1",
+   "t": 103.124754,
+   "frame": 6187,
+   "do": "[D3] Nothing moves",
+   "expect": "quiet",
+   "found": "."
+  },
+  {
+   "scene": 4,
+   "at": "55.2",
+   "t": 103.601003,
+   "frame": 6216,
+   "do": "[D4] CUT D4. It comes: the charge. STRIKE",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 4,
+   "at": "55.3",
+   "t": 104.077252,
+   "frame": 6244,
+   "do": "[D5] CUT D5. He takes the helm on both hands. a-BLOCK. The stump at his back holds them",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 4,
+   "at": "55.4",
+   "t": 104.5535,
+   "frame": 6273,
+   "do": "[D5] The stump cracks, cracks, cracks (three sixteenths)",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 4,
+   "at": "56.1",
+   "t": 105.029749,
+   "frame": 6301,
+   "do": "[D6] CUT D6. The stump goes. They are through it: a-BACK, his shoes ploughing",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 4,
+   "at": "[56, 2.25]",
+   "t": 105.62506,
+   "frame": 6337,
+   "do": "[D6] Slab pieces at the lens",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 4,
+   "at": "56.3",
+   "t": 105.982247,
+   "frame": 6358,
+   "do": "[D7] CUT D7. Between the two: gloves on the lamp, arms shaking. The long slide; only the scrape",
+   "expect": "quiet",
+   "found": "."
+  },
+  {
+   "scene": 4,
+   "at": "57.1",
+   "t": 106.934744,
+   "frame": 6416,
+   "do": "[D8] CUT D8. He stops it dead, a heel from the east edge; the lip breaks. a-BACK 500 px in all. The track thins here: a stop, not a hit",
+   "expect": "any",
+   "found": "h"
+  },
+  {
+   "scene": 4,
+   "at": "57.2",
+   "t": 107.410993,
+   "frame": 6444,
+   "do": "[D8] It pushes. Nothing gives",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 4,
+   "at": "57.3",
+   "t": 107.887242,
+   "frame": 6473,
+   "do": "[D9] CUT D9. He lets the helm come and drops under it",
+   "expect": "any",
+   "found": "h"
+  },
+  {
+   "scene": 4,
+   "at": "57.4",
+   "t": 108.36349,
+   "frame": 6501,
+   "do": "[D9] His shoulder is under the hull, knees bent",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "58.1",
+   "t": 108.839739,
+   "frame": 6530,
+   "do": "[E1] CUT E1. He lifts. The forelegs leave the ground",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "58.1+",
+   "t": 109.077863,
+   "frame": 6544,
+   "do": "[E1] The hind legs leave it",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 5,
+   "at": "58.2",
+   "t": 109.315988,
+   "frame": 6558,
+   "do": "[E2] CUT E2. Arms locked: the boss over his head, legs treading air",
+   "expect": "kick",
+   "found": "K"
+  },
+  {
+   "scene": 5,
+   "at": "58.3+",
+   "t": 110.030361,
+   "frame": 6601,
+   "do": "[E2] Held. One shoe sinks an inch into the slab",
+   "expect": "soft",
+   "found": "k"
+  },
+  {
+   "scene": 5,
+   "at": "59.1+",
+   "t": 110.982858,
+   "frame": 6658,
+   "do": "[E3] CUT E3. He runs west with it: step 1",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "59.2",
+   "t": 111.220983,
+   "frame": 6673,
+   "do": "[E3] step 2",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "59.2+",
+   "t": 111.459107,
+   "frame": 6687,
+   "do": "[E3] step 3",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "59.3",
+   "t": 111.697232,
+   "frame": 6701,
+   "do": "[E4] CUT E4. He throws it down on its back before him. OVER: the slab breaks in a star",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "59.4",
+   "t": 112.17348,
+   "frame": 6730,
+   "do": "[E4] It bounces; he has the long barrel in both hands",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 5,
+   "at": "60.1",
+   "t": 112.649729,
+   "frame": 6758,
+   "do": "[E5] CUT E5. He heaves: by the barrel the boss comes up off the ground",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "60.2",
+   "t": 113.125978,
+   "frame": 6787,
+   "do": "[E5] Over his head, upside down, at the top of the arc",
+   "expect": "kick",
+   "found": "K"
+  },
+  {
+   "scene": 5,
+   "at": "60.3",
+   "t": 113.602227,
+   "frame": 6816,
+   "do": "[E5] Past the top: it comes down on the other side",
+   "expect": "kick",
+   "found": "K"
+  },
+  {
+   "scene": 5,
+   "at": "60.3+",
+   "t": 113.840351,
+   "frame": 6830,
+   "do": "[E5] Down on its back on pillar 5, which breaks under it. OVER. The top of the pillar comes down on it",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 5,
+   "at": "60.4+",
+   "t": 114.3166,
+   "frame": 6858,
+   "do": "[E6] CUT E6. Again, twice as fast: it comes up",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 5,
+   "at": "61.1",
+   "t": 114.554724,
+   "frame": 6873,
+   "do": "[E6] over his head",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "61.1+",
+   "t": 114.792848,
+   "frame": 6887,
+   "do": "[E6] down on the west side. OVER",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 5,
+   "at": "61.2",
+   "t": 115.030973,
+   "frame": 6901,
+   "do": "[E6] over his head",
+   "expect": "any",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "61.2+",
+   "t": 115.269097,
+   "frame": 6916,
+   "do": "[E6] down on the east side. OVER",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "61.3",
+   "t": 115.507222,
+   "frame": 6930,
+   "do": "[E7] CUT E7. Up once more, and at the top he lets go. THROWN: 1,290 px west, clean over the arena",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 5,
+   "at": "61.4",
+   "t": 115.98347,
+   "frame": 6959,
+   "do": "[E7] Nothing new sounds. The boss crosses the whole arena in the air",
+   "expect": "quiet",
+   "found": "."
+  },
+  {
+   "scene": 6,
+   "at": "62.1",
+   "t": 116.459719,
+   "frame": 6987,
+   "do": "[F1] CUT F1. It lands on its back on pillar 0. The heaviest hit of the fight",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 6,
+   "at": "62.2",
+   "t": 116.935968,
+   "frame": 7016,
+   "do": "[F1] The top of pillar 0 comes down across it",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 6,
+   "at": "62.3",
+   "t": 117.412216,
+   "frame": 7044,
+   "do": "[F1] Dust. Three bores light in it",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 6,
+   "at": "62.4",
+   "t": 117.888465,
+   "frame": 7073,
+   "do": "[F2] CUT F2. Beam 1 across the arena; he is already running and goes over it. STRIKE, dodged",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 6,
+   "at": "63.1",
+   "t": 118.364714,
+   "frame": 7101,
+   "do": "[F3] CUT F3. Beam 2; he slides under it on his knees",
+   "expect": "kick",
+   "found": "K"
+  },
+  {
+   "scene": 6,
+   "at": "63.2+",
+   "t": 119.079087,
+   "frame": 7144,
+   "do": "[F4] CUT F4. Beam 3; he runs up the stump of pillar 1 and turns over it; the beam takes the top of the stump",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 6,
+   "at": "63.3",
+   "t": 119.317212,
+   "frame": 7159,
+   "do": "[F4] He lands running: four steps on the sixteenths",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 6,
+   "at": "63.4",
+   "t": 119.79346,
+   "frame": 7187,
+   "do": "[F5] CUT F5. Both fists down. BLOCK: the blades of the helm cross, sparks",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 6,
+   "at": "64.1",
+   "t": 120.269709,
+   "frame": 7216,
+   "do": "[F5] The helm comes up under him. STRIKE lands: a-UP",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 6,
+   "at": "64.2",
+   "t": 120.745958,
+   "frame": 7244,
+   "do": "[F6] CUT F6. Three card heights up and over the helm, turning backward",
+   "expect": "kick",
+   "found": "K"
+  },
+  {
+   "scene": 6,
+   "at": "64.3",
+   "t": 121.222206,
+   "frame": 7273,
+   "do": "[F6] The top of the throw; he tucks",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 6,
+   "at": "65.1",
+   "t": 122.174704,
+   "frame": 7330,
+   "do": "[F7] CUT F7. Heel onto the brow. OVER: chin into the floor, hind legs up",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 6,
+   "at": "65.2+",
+   "t": 122.889077,
+   "frame": 7373,
+   "do": "[F8] CUT F8. He lands beyond it on the west brink and turns",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 6,
+   "at": "65.3",
+   "t": 123.127202,
+   "frame": 7387,
+   "do": "[F8] Straight left into the lamp. BACK: 290 px east on its chin, over the run of four",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 6,
+   "at": "65.4",
+   "t": 123.60345,
+   "frame": 7416,
+   "do": "[F8] It digs in, gets its legs under it and turns its guns on him",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 7,
+   "at": "66.1",
+   "t": 124.079699,
+   "frame": 7444,
+   "do": "[G1] CUT G1. Its last volley: three shots (66.1, 66.1+, 66.1a). STRIKE",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 7,
+   "at": "66.2",
+   "t": 124.555948,
+   "frame": 7473,
+   "do": "[G1] The one quiet beat. The shots in the air; his hands open",
+   "expect": "quiet",
+   "found": "."
+  },
+  {
+   "scene": 7,
+   "at": "66.3",
+   "t": 125.032196,
+   "frame": 7501,
+   "do": "[G2] CUT G2. He bats shot 1 aside, left hand. a-BLOCK",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 7,
+   "at": "66.3+",
+   "t": 125.270321,
+   "frame": 7516,
+   "do": "[G2] He bats shot 2 aside, right hand. a-BLOCK. Shot 3 goes by his head",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 7,
+   "at": "[66, 4.75]",
+   "t": 125.865632,
+   "frame": 7551,
+   "do": "[G2] Shot 2 takes pillar 2 behind him",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 7,
+   "at": "67.1",
+   "t": 125.984694,
+   "frame": 7559,
+   "do": "[G3] CUT G3. Hand blast 1, right hand. BACK: a step with each",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 7,
+   "at": "67.1+",
+   "t": 126.222818,
+   "frame": 7573,
+   "do": "[G3] blast 2, left hand. BACK a step",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 7,
+   "at": "67.2+",
+   "t": 126.699067,
+   "frame": 7601,
+   "do": "[G3] blast 3. BACK a step",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 7,
+   "at": "67.3",
+   "t": 126.937192,
+   "frame": 7616,
+   "do": "[G4] CUT G4. Hand over hand on the eight sixteenths, walking into it: blast 4",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 7,
+   "at": "[67, 3.25]",
+   "t": 127.056254,
+   "frame": 7623,
+   "do": "[G4] blast 5",
+   "expect": "any",
+   "found": "K"
+  },
+  {
+   "scene": 7,
+   "at": "67.3+",
+   "t": 127.175316,
+   "frame": 7630,
+   "do": "[G4] blast 6",
+   "expect": "any",
+   "found": "S"
+  },
+  {
+   "scene": 7,
+   "at": "[67, 3.75]",
+   "t": 127.294378,
+   "frame": 7637,
+   "do": "[G4] blast 7",
+   "expect": "any",
+   "found": "K"
+  },
+  {
+   "scene": 7,
+   "at": "67.4",
+   "t": 127.41344,
+   "frame": 7644,
+   "do": "[G4] blast 8; the smoke begins to swallow it",
+   "expect": "any",
+   "found": "S"
+  },
+  {
+   "scene": 7,
+   "at": "[67, 4.25]",
+   "t": 127.532502,
+   "frame": 7651,
+   "do": "[G4] blast 9",
+   "expect": "any",
+   "found": "X"
+  },
+  {
+   "scene": 7,
+   "at": "67.4+",
+   "t": 127.651565,
+   "frame": 7659,
+   "do": "[G4] blast 10",
+   "expect": "any",
+   "found": "K"
+  },
+  {
+   "scene": 7,
+   "at": "[67, 4.75]",
+   "t": 127.770627,
+   "frame": 7666,
+   "do": "[G4] blast 11",
+   "expect": "any",
+   "found": "K"
+  },
+  {
+   "scene": 7,
+   "at": "68.1",
+   "t": 127.889689,
+   "frame": 7673,
+   "do": "[G5] CUT G5. He stops. Smoke where the boss was",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 7,
+   "at": "68.1+",
+   "t": 128.127813,
+   "frame": 7687,
+   "do": "[G5] The lamp lights in it",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 7,
+   "at": "68.2+",
+   "t": 128.604062,
+   "frame": 7716,
+   "do": "[G6] CUT G6. It fires through the smoke; crossed forearms. STRIKE lands: a-BACK 60 px, onto one knee",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 7,
+   "at": "68.3",
+   "t": 128.842187,
+   "frame": 7730,
+   "do": "[G6] His knee ploughs; he stops",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 7,
+   "at": "68.4",
+   "t": 129.318435,
+   "frame": 7759,
+   "do": "[G7] CUT G7. Off the knee, both hands together; the light gathers",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 7,
+   "at": "69.1",
+   "t": 129.794684,
+   "frame": 7787,
+   "do": "[G7] The last blast, both hands",
+   "expect": "kick",
+   "found": "X"
+  },
+  {
+   "scene": 7,
+   "at": "69.2+",
+   "t": 130.509057,
+   "frame": 7830,
+   "do": "[G8] CUT G8. It takes the boss square",
+   "expect": "low",
+   "found": "K"
+  },
+  {
+   "scene": 7,
+   "at": "69.3",
+   "t": 130.747182,
+   "frame": 7844,
+   "do": "[G8] OVER: off its feet backward, plates on the four sixteenths",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 7,
+   "at": "69.4",
+   "t": 131.22343,
+   "frame": 7873,
+   "do": "[G8] Down at its mark; the slab cracks round it on the last three sixteenths. The fall follows as it stands",
+   "expect": "snare",
+   "found": "S"
+  },
+  {
+   "scene": 8,
+   "at": "70.1",
+   "t": 131.699679,
+   "frame": 7901,
+   "do": "[H1] CUT H1. The band is gone; one held sound. He stands, arms down, and breathes",
+   "expect": "quiet",
+   "found": "."
+  },
+  {
+   "scene": 8,
+   "at": "70.3",
+   "t": 132.652176,
+   "frame": 7959,
+   "do": "[H1] One leap",
+   "expect": "quiet",
+   "found": "."
+  },
+  {
+   "scene": 8,
+   "at": "71.1",
+   "t": 133.604674,
+   "frame": 8016,
+   "do": "[H2] CUT H2. He lands on his mark and turns to the hole: the stance",
+   "expect": "quiet",
+   "found": "."
+  },
+  {
+   "scene": 8,
+   "at": "71.4",
+   "t": 135.03342,
+   "frame": 8102,
+   "do": "[H2] The pickup: the first spark in his hands. The power up follows on 72.1",
+   "expect": "any",
+   "found": "S"
+  }
+ ],
+ "captions": []
+}
