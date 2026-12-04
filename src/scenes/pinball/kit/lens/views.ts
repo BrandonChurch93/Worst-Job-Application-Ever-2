@@ -70,88 +70,92 @@ const toward = (eye: V3, heading: number, down: number, far: number): V3 => {
 // The old wide view of the whole table (Thursday's `table-wide`).
 const WIDE: View = { eye: [MID, APRON_Y + 17.4, 8.4], at: [MID, Y2 + 0.45, -1.86], fov: 35, open: 0 }
 
-// VIEW 1, the waking (shot 1.1; rulings T25 point 1, T31 point 2, T28): ONE view, and he never leaves the frame. It never travels the board: it stays
-// in the well at the table's foot, close behind his cup, and comes round behind him. It opens above the right rail, looking down the feed tube's glass
-// at him as he comes, and sinks with him into the cup (the catch is seen). On the plate's lamp it is low on the plunger's right and the picture holds
-// HIM and the lit plate Unemployment Office together (the plate at the left, he large at the right). Then the look comes round with his tip, up the
-// table, and the lens RISES out of the well and goes back behind him and to his left, higher than the garage's tower (T37 c point 2), so that the
-// boards wake beyond him up the table with HQ's gold front in the frame past the tower, he in the lower right of the frame. It never rests: it presses and rises a little to the last frame. He sinks toward it as the plunger winds,
-// and at the launch he goes away from it up the lane; the cut falls where he is small up the lane.
+// VIEW 1, the waking (shot 1.1; rulings T68 a to c, T72 a to c, T66 f to h, T58 A). ONE view, he never leaves the frame, the lens is never at rest. It
+// opens as a MATCH to the old film's last picture (he large in the feed tube at the right) and RIDES DOWN THE TUBE WITH HIM, behind and above him, into
+// the cup. From the frame he sits every frame of the plunger's draw swings it round to his LEFT and DOWN, quickening as the draw quickens, and on the
+// launch it stands low and close over his left shoulder: he a quarter of the height at the right, the whole table's length ahead of him and HQ whole in
+// the upper left. Straight behind him it cannot stand (MEASURED): the plunger's rod and knob lie on that line over his arrow, the garage's tower hides
+// HQ from every low place behind him, and the right rail's end slab hides him from his right. At the launch he goes away up the lane and the lens goes
+// round behind the lane after him; the cut falls where he is small up the lane.
 const WAKING = {
-  // the lens's places (T38): OVER the gap where he drops from the feed into the cup, looking almost straight down, so that nothing stands between him
-  // and it from the first frame; then it slides left over the table's foot, still looking down, until HE in his cup and the lit plate Unemployment
-  // Office are in one picture with no black beyond the rails; then it goes back and down behind him, higher than the garage's tower, and looks up
-  // the table for the boards waking one after another, HQ's gold at the top; and where it has pressed to on the last frame
-  topEye: [16.5, APRON_Y + 0.0, 3.2] as V3, plateEye: [14.4, APRON_Y - 0.5, 3.9] as V3, cupEye: [18.2, APRON_Y + 4.4, 2.4] as V3, lastEye: [18.1, APRON_Y + 4.1, 2.5] as V3,
-  // its look over the gap and over the plate, by its two angles (heading, down)
-  topLook: [0, 80] as [number, number], plateLook: [0, 82] as [number, number],
-  fov: 56, fovHigh: 60, open: 0,
-  // where he stands in the frame with the table beyond him, and going away up the lane
-  cup: [0.66, 0.87] as [number, number], away: [0.55, 0.42] as [number, number],
-  // it slides from so many frames before the catch to so many before the plate's lamp; so many frames after the lamp it starts back and up; how far
-  // the look goes with him while the plunger winds him down, and how fast it lets go at the launch
-  come: [6, 2] as [number, number], hold: 12, follow: 0.45, letGo: 6, even: 0.35, creep: 0.35,
-  // while it holds him and the plate it RISES evenly by so much (it is never at rest, T58 A point 2), dying away over so many frames after the hold
-  rise: [0, 0.3, 0.8] as V3, riseOut: 12,
-  // going away up the lane the lens presses in on him by its glass, so he is never small
-  awayFov: 26
+  // The lens's place round him, by three numbers: degrees to the right of straight behind him (down the table), degrees above him, balls from him.
+  // As the scene opens, as he sits, and on the launch
+  open: [-8, 84, 2.5] as V3, sit: [-20, 55, 3.5] as V3, launch: [-47, 21, 4.1] as V3,
+  // it comes DOWN ahead of the swing (by this power of what is left of the swing), so that each board up the table is in the picture as its lamps
+  // wake, and it goes ROUND with the draw itself
+  down1: 5,
+  // its glass, and where he stands in the frame, on the same three frames
+  fov: [54, 54, 50] as V3, across: [0.78, 0.75, 0.78] as V3, down: [0.6, 0.55, 0.65] as V3,
+  // so much of the swing runs evenly from the frame he sits, the rest by this power of the time (the draw's quickening)
+  even: 0.3, quicken: 2.4,
+  // while the plunger draws him back the lens and its look go only this share of his way with him, so he is SEEN to ride back toward the lens
+  follow: 0.45, settle: 16,
+  // over so many frames after he sits the moved look gives way to the turned one
+  upright: 12,
+  // the moved look's line stands so many degrees to the right of straight behind him; and it stays high by this power of his way down the tube,
+  // since he passes under the apron's edge there and is whole only from over him
+  rideOff: 0, stayHigh: 4,
+  // after the launch: where the lens goes (behind the lane, high), where he stands in the frame going away, the glass closing on him so he is never
+  // small, and over how many frames the look lets go of the cup
+  lastEye: [18.1, APRON_Y + 4.1, 2.5] as V3, away: [0.55, 0.42] as [number, number], awayFov: 26, letGo: 6
 }
-// the slide from over the gap to over the plate: under way from the scene's first frame (part of it even, so the lens does not stand before the catch)
-const wakingDown = (take: Take, n: number): number => {
-  const to = at(take, 'lampPlate') - WAKING.come[1]
-  return WAKING.even * share(n, at(take, 'in'), to) + (1 - WAKING.even) * eased(n, at(take, 'cupCatch') - WAKING.come[0], to)
+const roundHim = (c: V3, p: V3): V3 => {
+  const a = (p[0] * Math.PI) / 180, e = (p[1] * Math.PI) / 180
+  return [c[0] + p[2] * Math.sin(a) * Math.cos(e), c[1] + p[2] * Math.cos(a) * Math.cos(e), c[2] + p[2] * Math.sin(e)]
 }
-// THE TURN from straight down to low behind him is DRIVEN BY THE WIND-UP (T58 A point 4): it starts as the plunger begins to draw him back (the hold
-// after the plate's lamp) and ends on the launch; the boards wake up the table in the picture while it turns
-// (quickest a quarter of the way in and dying away to the launch, so that each board is in the picture as its lamps wake)
+// The swing's share: 0 as he sits, 1 on the frame before the launch. It runs as a plunger is drawn: slowly at first and quicker on every frame to the
+// launch, with a part of it even so that the picture is never still; by the take's names alone (his own travel back is short: he comes to rest
+// against the housing's face while the tip draws on, T75 j)
 const wakingRound = (take: Take, n: number): number => {
-  const t = share(n, at(take, 'lampPlate') + WAKING.hold, at(take, 'launch'))
-  return 1 - Math.pow(1 - t, 4) * (1 + 4 * t)
+  const t = share(n, at(take, 'cupCatch'), at(take, 'launch') - 1)
+  return WAKING.even * t + (1 - WAKING.even) * Math.pow(t, WAKING.quicken)
 }
-const wakingEye = (take: Take, n: number): V3 => {
+// view 1 before the launch: riding down the tube, then the swing
+const wakingIn = (take: Take, n: number): View => {
   const caught = at(take, 'cupCatch')
-  const plate = at(take, 'lampPlate')
-  const launch = at(take, 'launch')
-  const down = wakingDown(take, n)
-  const round = wakingRound(take, n)
-  // it never rests (T58 A point 2): while it holds the plate it creeps evenly toward its next place, and after the launch it presses on to the last frame
-  const m = WAKING.creep * share(n, plate - WAKING.come[1], launch) + (1 - WAKING.creep) * round
-  const from = plate - WAKING.come[1]
-  const held = plate + WAKING.hold
-  const out = 1 - Math.pow(1 - share(n, held, held + WAKING.riseOut), 2)
-  const rise = (Math.max(0, Math.min(n, held) - from) + (WAKING.riseOut / 2) * out) / (held - from + WAKING.riseOut / 2)
-  const over = add(mix3(WAKING.topEye, WAKING.plateEye, down), mul(WAKING.rise, rise))
-  return mix3(mix3(over, WAKING.cupEye, m), WAKING.lastEye, share(n, launch, at(take, 'lane')))
+  const last = ball(take, at(take, 'launch') - 1)
+  const c = evened(take, n, 2)
+  const ride = share(n, at(take, 'in'), caught)
+  const w = n <= caught ? 0 : wakingRound(take, n)
+  const pick = (v: V3): number => (n <= caught ? mix(v[0], v[1], ride) : mix(v[1], v[2], w))
+  const round: V3 = n <= caught ? mix3(WAKING.open, WAKING.sit, ride) : mix3(WAKING.sit, WAKING.launch, w)
+  if (n > caught) round[1] = mix(WAKING.sit[1], WAKING.launch[1], 1 - Math.pow(1 - w, WAKING.down1))
+  // down the tube it stays high over him (the apron's corner block stands between him and any lower place) and comes down as he sits
+  else round[1] = mix(WAKING.open[1], WAKING.sit[1], Math.pow(ride, WAKING.stayHigh))
+  // the place the lens goes round: he himself down the tube; while he is drawn back, a place a part of the way ahead of him toward where the draw
+  // ends, so that he comes back to it (and toward the lens) as the plunger draws
+  const k = add(c, mul(sub(last, c), (1 - WAKING.follow) * eased(n, caught, caught + WAKING.settle)))
+  const eye = roundHim(k, round)
+  const fov = pick(WAKING.fov)
+  const aimed: View = { eye, at: aim(eye, k, pick(WAKING.across), pick(WAKING.down), fov), fov, sharp: c, open: 0 }
+  if (n >= caught + WAKING.upright) return aimed
+  // DOWN THE TUBE the lens looks almost straight down, where a turned look loses its upright: there it is not turned but MOVED sideways, the look
+  // staying on its line, until he stands at his place in the frame (a plain sum: his place in the picture goes evenly with the move)
+  const high = roundHim(k, [WAKING.rideOff, round[1], round[2]])
+  const f = unit(sub(k, high))
+  const p1 = unit([f[1], -f[0], 0])
+  const p2: V3 = [f[1] * p1[2] - f[2] * p1[1], f[2] * p1[0] - f[0] * p1[2], f[0] * p1[1] - f[1] * p1[0]]
+  const moved = (v: V3): View => ({ eye: add(high, v), at: add(k, v), fov, sharp: c, open: 0 })
+  const q0 = seen(moved([0, 0, 0]), k), q1 = seen(moved(p1), k), q2 = seen(moved(p2), k)
+  const a1 = q1.x - q0.x, b1 = q2.x - q0.x, a2 = q1.y - q0.y, b2 = q2.y - q0.y
+  const wx = pick(WAKING.across) - q0.x, wy = pick(WAKING.down) - q0.y
+  const det = a1 * b2 - a2 * b1 || 1
+  const side = moved(add(mul(p1, (wx * b2 - wy * b1) / det), mul(p2, (a1 * wy - a2 * wx) / det)))
+  return mixView(side, aimed, eased(n, caught, caught + WAKING.upright))
 }
 // Where view 1 stands on its last frame in the cup (the jackpot's last picture comes back to it).
-export const wakingHome = (take: Take): View => {
-  const cup = ball(take, at(take, 'launch') - 1)
-  const eye = WAKING.cupEye
-  return { eye, at: aim(eye, cup, WAKING.cup[0], WAKING.cup[1], WAKING.fovHigh), fov: WAKING.fovHigh, sharp: cup, open: WAKING.open }
-}
+export const wakingHome = (take: Take): View => wakingIn(take, at(take, 'launch') - 1)
 export const waking = (take: Take, n: number): View => {
-  const caught = at(take, 'cupCatch')
   const launch = at(take, 'launch')
-  const plate = at(take, 'lampPlate')
-  const cup = ball(take, caught)
+  if (n < launch) return keep(wakingIn(take, n), ball(take, n))
+  const home = wakingHome(take)
   const c = evened(take, n, 2)
-  const eye = wakingEye(take, n)
-  const down = wakingDown(take, n)
-  const round = wakingRound(take, n)
   const off = eased(n, launch, at(take, 'lane'))
-  const follow = n < launch ? mix(1, WAKING.follow, eased(n, caught, plate)) : mix(WAKING.follow, 1, eased(n, launch, launch + WAKING.letGo))
-  const place = (i: 0 | 1): number => mix(WAKING.cup[i], WAKING.away[i], off)
+  const eye = mix3(home.eye, WAKING.lastEye, off)
   // its glass closes on him quickest at the launch, so he is not under an eighth as he goes away up the lane
-  const fov = mix(mix(WAKING.fov, WAKING.fovHigh, round), WAKING.awayFov, 1 - Math.pow(1 - share(n, launch, at(take, 'lane')), 2))
-  const to = mix3(cup, c, follow)
-  // once it is behind him its look is aimed at him
-  if (round >= 1) return keep({ eye, at: aim(eye, to, place(0), place(1), fov), fov, sharp: c, open: WAKING.open }, ball(take, n))
-  // before that the look goes by its two angles (a look aimed at him from straight above would wheel): from over the gap to over the plate, and from
-  // there up to the look it has behind him, so the picture turns one way only
-  const high = angles(WAKING.cupEye, aim(WAKING.cupEye, to, WAKING.cup[0], WAKING.cup[1], WAKING.fovHigh))
-  const heading = mix(mix(WAKING.topLook[0], WAKING.plateLook[0], down), high[0], round)
-  const steep = mix(mix(WAKING.topLook[1], WAKING.plateLook[1], down), high[1], round)
-  return keep({ eye, at: toward(eye, heading, steep, 8), fov, sharp: c, open: WAKING.open }, ball(take, n))
+  const fov = mix(home.fov, WAKING.awayFov, 1 - Math.pow(1 - share(n, launch, at(take, 'lane')), 2))
+  const to = mix3(ball(take, launch - 1), c, eased(n, launch - 1, launch + WAKING.letGo))
+  return keep({ eye, at: aim(eye, to, mix(WAKING.across[2], WAKING.away[0], off), mix(WAKING.down[2], WAKING.away[1], off), fov), fov, sharp: c, open: 0 }, ball(take, n))
 }
 
 // VIEW 2, the lane and the arc (shot 1.2; T25 point 4 and its rider, point 1): a travelling lens HIGH over him and on the inner side of the bend, off
@@ -231,17 +235,17 @@ const DOORV = {
   // from it so that the picture's upright stays up the table, and comes down on the door: the wide place it opens on and the near place at the throw
   // (both measured from the door's point). After the throw it rides with its look, so far down the table from him and over him (`out`), and so the
   // picture's upright never wheels as he passes under it.
-  wide: [0, 1.2, 8.5] as V3, near: [0, 0.3, 5.5] as V3, out: [0.3, 1.8, 4.8] as V3,
+  wide: [0, 1.2, 8.5] as V3, near: [0, 0.3, 5.5] as V3, out: [0.3, 1.0, 4.8] as V3,
   fovWide: 44, fovNear: 30, fovOut: 40,
   // the share of the press done as a creep before the blow, and how much of the rest is front-loaded into the first turn
-  creep: 0.1, early: 0,
+  creep: 0.2, early: 0,
   // on the cut the door stands so far down the frame, so that he, coming in from up the table, is whole in it with no turn of the lens toward him
   // (a look that leaned to him here wheeled the picture's upright 30 degrees and braked on the blow: planner A's measure); it rises to the middle
   // by so many frames after the blow
   sy: 0.5, syOpen: 0.6, hand: 9,
   // the catch: his place is evened over so many frames either side, let in from so many frames before that reach; the move out to the place over
   // the edge begins so many frames before the third turn's name and ends so many after the throw
-  even: 4, catch: [0, 6] as [number, number], ahead: 1,
+  even: 4, catch: [0, 12] as [number, number], ahead: 1,
   open: 0
 }
 export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
@@ -251,7 +255,7 @@ export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
   // How far in: a creep from the cut to the blow; then the push, which BEGINS ON THE BLOW'S FRAME and is strongest in the first turn (T37 b point 2): a
   // steady glide in and round, never braking to a stand, still moving at the throw.
   const s = share(n, c.strike, c.thrown)
-  const k = n < c.strike ? DOORV.creep * Math.pow(share(n, c.open, c.strike), 2) : DOORV.creep + (1 - DOORV.creep) * (DOORV.early * (1 - (1 - s) * (1 - s)) + (1 - DOORV.early) * s)
+  const k = n < c.strike ? DOORV.creep * share(n, c.open, c.strike) : DOORV.creep + (1 - DOORV.creep) * (DOORV.early * (1 - (1 - s) * (1 - s)) + (1 - DOORV.early) * s)
   // The move back and over the edge begins before the throw and is spread past it, so that its top speed is low (T37 c point 1: a fast move of the
   // lens smears under the film's open shutter).
   const out = c.out === false ? 0 : eased(n, c.back ?? c.thrown, c.thrown + DOORV.catch[1])
@@ -342,6 +346,11 @@ const FALL = {
   // picture glides from where he was to his place in the hold, reached so many frames after it. The look stays on him to the end: it stops when he
   // is stopped and not before, and through the hold it holds him there while the lens creeps
   holdFrom: 3, holdTo: 10, mid: [0.5, 0.56] as [number, number],
+  // on the way to the rest he sinks to so far down the picture, so that the firehouse's roof with its beacon stands whole over him in the hold
+  low: 0.64,
+  // the stop at the plate (T70 a): the look's pace along his line as he is stopped, in balls a frame; how many frames it runs on past him and by how
+  // many it is back; `brake` takes the swing's last frame down to that pace
+  on: 0.16, past: 4, home: 10, brake: 0.07,
   shake: 0.06, shakeFrames: 9, creep: 0.1
 }
 const crackFrame = (take: Take): number => {
@@ -386,6 +395,23 @@ const fallLean = (take: Take, n: number): { eye: V3; at: V3; fov: number } => {
   const fov = mix(mix(FALL.fov, FALL.fovCrack, u) + FALL.wider * late, FALL.fov, k)
   return { eye, at: mix3(c, FALL.flipper, mix(mix(FALL.lean, FALL.leanFar, u), FALL.leanCrack, late)), fov }
 }
+// THE STOP AT THE PLATE (T70 a, T77 b): how far along his line the look stands from the place he is stopped at, in balls, behind it (less than 0) or
+// past it. The lens does NOT stop with him: its swing is over `early` frames before the slam, from there the look drifts on at the pace `on` while
+// he comes at the plate in a quiet picture and is stopped in it; it runs on past him `past` frames more, slowing, and is back by `home` frames after
+const fallPast = (t: number): number => {
+  const peak = (FALL.on * FALL.past) / 2
+  if (t <= 0) return FALL.on * t - FALL.brake * Math.max(0, -t - (FALL.early - 1)) ** 2
+  if (t <= FALL.past) return peak * (1 - (1 - t / FALL.past) ** 2)
+  return peak * (1 - eased(t, FALL.past, FALL.home))
+}
+// the place the look is laid on from the swing's end: his place of rest at the plate, moved along his line by fallPast
+const fallMark = (take: Take, n: number): V3 => {
+  const slam = at(take, 'slam')
+  const r = ball(take, slam)
+  const d = sub(r, ball(take, slam - FALL.early))
+  const flat = unit([d[0], d[1], 0])
+  return add(r, mul(flat, fallPast(n - slam)))
+}
 export const secondFall = (take: Take, n: number): View => {
   const b = ball(take, n)
   const crack = crackFrame(take)
@@ -395,18 +421,24 @@ export const secondFall = (take: Take, n: number): View => {
   let eye = v.eye
   let look = v.at
   const from = crack - FALL.holdFrom
-  if (n > from) {
-    // where the lean had him in the picture as the hold begins; from there his place glides to the middle
+  if (n > arrive) {
+    look = aim(eye, fallMark(take, n), FALL.mid[0], FALL.low, v.fov)
+  } else if (n > from) {
+    // where the lean had him in the picture as the hold begins; from there his place glides to where the swing's end has him (the look a little
+    // ahead of him by then, on its mark)
     const w = fallLean(take, from)
     const was = seen({ eye: w.eye, at: w.at, fov: w.fov }, ball(take, from))
-    const g = eased(n, from, crack + FALL.holdTo)
-    look = aim(eye, b, mix(was.x, FALL.mid[0], g), mix(was.y, FALL.mid[1], g), v.fov)
+    const e = fallLean(take, arrive)
+    const end = seen({ eye: e.eye, at: aim(e.eye, fallMark(take, arrive), FALL.mid[0], FALL.low, e.fov), fov: e.fov }, ball(take, arrive))
+    const g = eased(n, from, arrive)
+    const sink = eased(n, crack + FALL.holdFrom, arrive)
+    look = aim(eye, b, mix(was.x, end.x, g), mix(mix(was.y, FALL.mid[1], g), end.y, sink), v.fov)
   }
-  // at rest it shakes on the two thumps and on nothing else
-  for (const name of ['thump1', 'thump2'] as const) {
+  // at rest it shakes on the three blows and on nothing else, harder on each (T70 e)
+  for (const [name, size] of [['thump1', 1], ['thump2', 1.5], ['blow3', 2]] as const) {
     const t = n - at(take, name)
     if (t >= 0 && t < FALL.shakeFrames) {
-      const w = FALL.shake * Math.exp(-t / 3)
+      const w = FALL.shake * size * Math.exp(-t / 3)
       const d: V3 = [w * Math.sin(t * 2.9), 0, w * Math.cos(t * 2.3)]
       eye = add(eye, d)
       look = add(look, d)
