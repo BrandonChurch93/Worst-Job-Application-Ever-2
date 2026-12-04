@@ -65,6 +65,25 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     expect(left).toBeGreaterThan(at(S.rises))
     expect(left).toBeLessThanOrEqual(at(S.rises) + 14)
   })
+  it('from the stand of the slam to the foot at its top the hull is never still longer than 8 frames: it nods at him, sits back and leans over him', () => {
+    const body = f.look.object.getObjectByName('boss-button')!.parent!
+    const was = new THREE.Matrix4(), far = new THREE.Vector3(), now = new THREE.Vector3()
+    let still = 0, longest = 0
+    for (let n = at(S.walks[1]); n <= hit - 2 - S.hangs; n++) {
+      footAt(n)
+      let moved = 0
+      for (const q of [[200, 0, 0], [0, 200, 0], [0, 0, 100]] as const) moved = Math.max(moved, far.set(q[0], q[1], q[2]).applyMatrix4(was).distanceTo(now.set(q[0], q[1], q[2]).applyMatrix4(body.matrixWorld)))
+      was.copy(body.matrixWorld)
+      if (n === at(S.walks[1])) continue
+      still = moved < 1 ? still + 1 : 0
+      longest = Math.max(longest, still)
+    }
+    expect(longest).toBeLessThanOrEqual(8)
+    const leant = one.stance(at(S.rises)).states?.tip
+    expect(Math.hypot(leant?.[0] ?? 0, leant?.[1] ?? 0)).toBeGreaterThan(0.1)
+    expect(one.stance(at(S.walks[1])).states?.tip).toBeUndefined()
+    expect(one.stance(at(S.rises) + 8).states?.tip).toBeUndefined()
+  })
   it('it stands at home through the press and on the stand of the slam from the beat the foot waits', () => {
     const home = one.stand(at(ROUND_ONE.press.dips))
     expect(home.x).toBe(ROUND_ONE.home.x); expect(home.y).toBe(ROUND_ONE.home.y)
