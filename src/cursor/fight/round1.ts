@@ -36,9 +36,9 @@ export const ROUND1: readonly PlainKey[] = [
   { b: beat(11, 4), x: 760, y: 720, h: F, point: 860, up: 0 },
   // R1-04: low and straight at the helm, a dead stop before the eye on 12.2, straight up on 12.3.
   { b: beat(12, 1), x: 850, y: 655, h: HERO.hand, point: 740, up: 1, ease: 'in' },
-  { b: beat(12, 2), x: P.eye[0] - 34, y: P.eye[1] + 4, h: P.eye[2], point: 720, up: 1 },
-  { b: beat(12, 3), x: P.eye[0] - 34, y: P.eye[1] + 4, h: P.eye[2], point: 720, up: 1 },
-  { b: beat(12, 3.4), x: P.eye[0] - 40, y: P.eye[1] + 4, h: 430, point: 810, up: 1, ease: 'out' },
+  { b: beat(12, 2), x: P.eye[0] - 78, y: P.eye[1] + 4, h: P.eye[2], point: 720, up: 1 },
+  { b: beat(12, 3), x: P.eye[0] - 78, y: P.eye[1] + 4, h: P.eye[2], point: 720, up: 1 },
+  { b: beat(12, 3.4), x: P.eye[0] - 82, y: P.eye[1] + 4, h: 430, point: 810, up: 1, ease: 'out' },
   // R1-05: the hang before the helm, the bolt to the far left, one lap of the horseshoe two body lengths ahead of the beam's foot: down the left side inside the pane, across the near side in front of the machine just before 14.1, up the right side. Caught on 14.2+, one skip on 14.3, flat and still on 14.4.
   { b: beat(13, 1), x: P.eye[0] - 46, y: P.eye[1] + 4, h: 330, point: 740, up: 1, ease: 'smooth' },
   { b: beat(13, 2), x: P.eye[0] - 46, y: P.eye[1] + 4, h: 330, point: 740, up: 1 },
