@@ -774,3 +774,9 @@ Decisions, each mine unless a ruling is named:
 - Steel ball data: take.json steel, read by steelAt(id, n) in kit/path.ts.
 - Mended, my own: tests/b-pinball-take.test.ts and pinball-law7.mjs let a frame under the still speed pass when it lies within causeFrames of a blow and he is faster on the next frame (the ruled stop). The end hold's state is held.
 - Clock slip: a mail of mine read 4:28 where the director's read 4:13; the clock is read in the command that writes a time.
+
+## The whole take joined, 12:09 UTC Dec 4
+
+- pin_take_5's span 5 (wip/pin_take_5 32fd5e86) is merged and called after click3 with click3's time, place, the right Street flipper and its square at minus 7 degrees. Its cuts s05, shot5.4, shot5.6, out are named with mine. Length 993.
+- Ruling T81: way C is the way; steelHit.3 is steelHit, steelOut.3 is steelOut, the steel ball's id is steel. The ride over the held flipper and the two wire crossings are known faults until mended (T81 c, d).
+- Mended, my own: tests/b-pinball-take.test.ts and pinball-law7.mjs pass the frame before a cut named in the plan's leapCuts (shot5.6, ruling T62 C6: the leap from Corporate's drain to the pipe gets no frames).
