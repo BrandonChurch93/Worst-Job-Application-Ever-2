@@ -3,6 +3,7 @@
 import type { Draw } from '../contract'
 import { pageField } from '../kit/page-field'
 import { all } from '../kit/table-lights'
+import { ballShape } from '../kit/s05-body'
 import { EV } from '../kit/s05-shape'
 import { spanTake } from '../kit/s05-standin-take'
 import { GLASS_OUT, drawTable } from '../kit/table-parts'
@@ -23,7 +24,12 @@ export const draw: Draw = (at, out) => {
   } else drawTable(at.n, out)
   // The light of the whole frame has one home, the light kit, on the one clock: the lamps and the dark, the lamp over HQ's door (red, gold at the
   // blow), HQ's gold, the boards bursting on under the flight, the glow up HQ's front floor by floor and the jackpot's strobe.
+  // His own light on the table under him in the flight is the light kit's (ruling T76 c, the director's word of 5:03): it reads his place from the
+  // draw list, and this layer lies under the ball's, so he is laid on the list for that call alone and taken off again: the ball's layer draws him.
+  const here = out.length
+  out.push(ballShape(spanTake.ballAt(at.n)))
   all(out, at.n)
+  out.splice(here, 1)
   // Shot 5.6 alone: the white field where the page will be, from the cut into the pipe to `out` (order 681; pin_pose_2's kit, behind its own switch).
   pageField(out, at.n)
 }

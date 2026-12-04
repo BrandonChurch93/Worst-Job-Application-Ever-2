@@ -27,7 +27,7 @@ const STRIKE = { size: 1.8, light: 3 }
 const PIPE = { long: 16 }
 // HIS LIGHT CLIMBING HQ (ruling T66 a and c): while HQ carries him a core of light is seen behind the panes at his own height, by light only; and each
 // floor is a blow on its own frame, each larger than the last, the roof's the largest. Sizes are shares of the kit's flare (1 is a ball and a half).
-const CLIMB = { first: 1, step: 0.2, roof: 2.6, before: 0.1 }
+const CLIMB = { core: 0.6, light: 0.5, first: 1, step: 0.2, roof: 2.6, before: 0.1 }
 const wayOf = (f: number): { x: number; y: number; z: number } => { const p = spanTake.ballAt(f - 1), q = spanTake.ballAt(f); return { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z } }
 
 export const draw: Draw = (a, out) => {
@@ -86,7 +86,9 @@ export const draw: Draw = (a, out) => {
   kit.dust(out, { id: BLOW_ID + 6, from: { x0: land.x, x1: land.x, y: land.y, z: land.z - 0.5 }, age: n - spanTake.frameOf(EV.winLand), level: THROW.dust, puff: true })
   // THE LIFT'S SEVEN BLOWS (rulings T66 c, T75 i): each floor is a blow on its own frame before the panes at his height, larger floor by floor, the
   // roof's the largest. His light climbing behind the panes is the light kit's (ruling T66 a); no arrow is drawn there.
-  const first = spanTake.frameOf(EV.window)
+  const first = spanTake.frameOf(EV.window), roof = spanTake.frameOf(EV.roof)
+  // Where he is on every picture of the tower (ruling T79 b): one small white core before the panes at his own height, climbing with him, by light only.
+  if (n >= spanTake.frameOf(EV.doorsIn) && n < roof && b.y < TOWER.front) kit.blow(out, { id: BLOW_ID + 10, at: { x: b.x, y: TOWER.front + CLIMB.before, z: b.z - 0.5 }, age: 0, size: CLIMB.core, light: CLIMB.light })
   for (let k = 0; k < TOWER.floors; k++) {
     const on = first + k * TOWER.floor
     const p = spanTake.ballAt(on)
