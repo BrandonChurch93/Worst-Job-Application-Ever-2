@@ -80,8 +80,8 @@ export function ride(n: number, glass: Glass, eye: Eye, opts: { since?: number; 
 
 // ACT 2, THE SWING TO A THING HE PASSES (shot 1.2): his tip swings toward `thing` as he is carried by it, and trails it, because he looks from where he WAS `lag` frames ago.
 // `path`: the ball's middle at any frame, from the take (this is how the act has a lag and still keeps no memory). `reach`: how near, in pixels, the thing must be to draw his tip at all;
-// beyond it he rides as `else` says (left out: point first along his heading). Comes back: his seat.
-export function passing(n: number, glass: Glass, eye: Eye, thing: V3, path: (n: number) => V3, opts: { lag?: number; reach?: number; else?: Seat; show?: number } = {}): Seat {
+// beyond it he rides as `else` says (left out: point first along his heading). `until`, `over`: the frame he lets go on and the frames he takes to. Comes back: his seat.
+export function passing(n: number, glass: Glass, eye: Eye, thing: V3, path: (n: number) => V3, opts: { lag?: number; reach?: number; until?: number; over?: number; else?: Seat; show?: number } = {}): Seat {
   const lag = opts.lag ?? 9
   const reach = opts.reach ?? 900
   const show = opts.show ?? SHOW
@@ -96,7 +96,10 @@ export function passing(n: number, glass: Glass, eye: Eye, thing: V3, path: (n: 
   from = mul(from, 1 / sum)
   const look = turned(sub(thing, from), sub(eye, glass.at), show)
   const base = opts.else ?? ride(n, glass, eye, { show })
-  return mixSeat(base, look, ease(1.6 * (1 - len(sub(thing, from)) / reach)))
+  // He never points at a thing the viewer cannot see (ruling T38, point 1): `until` is the last frame the thing is whole in the picture, as the lens says it; from it
+  // his tip lets go and is back on his way `over` frames later (left out: 6), whatever the distance.
+  const hold = opts.until === undefined ? 1 : 1 - ease((n - opts.until) / Math.max(1, opts.over ?? 6))
+  return mixSeat(base, look, hold * ease(1.6 * (1 - len(sub(thing, from)) / reach)))
 }
 
 // ACT 2 AGAIN, THE SWING BACK TO A THING HE KNOCKS IN PASSING (shot 2.4; rulings T19 and T33, point 5: the dead left Office flipper). From the frame `from` his point comes
@@ -116,11 +119,18 @@ export function swingBack(n: number, glass: Glass, eye: Eye, thing: V3 | ((n: nu
   const look = turned(way, sub(eye, glass.at), show)
   const t = Math.min(1, Math.max(0, (n - opts.from) / Math.max(1, opts.on - opts.from)))
   if (t >= 1) return look
-  // The turn is spread evenly over the frames it has (they are few), and it goes ONE way round on every frame: the side the thing lies on at the knock. (The shorter
-  // way would change sides from one frame to the next while the thing is dead ahead of a tip that points dead behind: a wobble, SEEN by the sheet critic.)
+  // The turn is spread evenly over the frames it has (they are few). It goes the shorter way round, but ONE way on every frame: where the shorter way would change
+  // sides from one frame to the next (the thing dead ahead of a tip that points dead behind: a wobble, SEEN by the sheet critic) the side is fixed.
   const rest = opts.rest ?? ride(n, glass, eye, { show })
-  const side = across(sub(typeof thing === 'function' ? thing(opts.on) : thing, path(opts.on)), rest.face)
-  const sense = opts.round ?? (dot(cross(rest.tip, side), rest.face) >= 0 ? 1 : -1)
+  let sense = opts.round
+  if (sense === undefined) {
+    // Only where the thing is nearly dead behind his tip is the way round in doubt; there it is the side the thing lies on at the knock.
+    const flat = across(look.tip, rest.face)
+    const angle = Math.atan2(dot(cross(rest.tip, flat), rest.face), dot(rest.tip, flat))
+    const side = across(sub(typeof thing === 'function' ? thing(opts.on) : thing, path(opts.on)), rest.face)
+    const want = dot(cross(rest.tip, side), rest.face) >= 0 ? 1 : -1
+    if (Math.abs(angle) > (TAU * 120) / 360 && Math.sign(angle) !== want) sense = want
+  }
   return round(rest, look, (t + ease(t)) / 2, sense)
 }
 
