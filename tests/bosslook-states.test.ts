@@ -5,7 +5,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
-import { BARE, CALM, DEATH, EYE_OUT, LAMP, LID, PRESS, bareAt, darkOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, CARDS, DEATH, EYE_OUT, LAMP, LID, PRESS, bareAt, cardsOf, darkOf, eyeDarkOf, lineOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -165,16 +165,102 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
   it('the lights of the machine go out over six frames from 53.3 and are untouched before it', () => {
     const since = (n: number): number => (n - at(DEATH.from)) / GRID.fps
     const full = DEATH.on ? 1 : 0
+    const beat = DEATH.strike ? DEATH.late.at : DEATH.at, span = DEATH.strike ? DEATH.late.lamps[1] : DEATH.over
     expect(darkOf(-1)).toBe(0)
     expect(darkOf(since(at('35.1')))).toBe(0)
-    expect(darkOf(since(at(DEATH.at)))).toBe(0)
-    expect(darkOf(since(at(DEATH.at) + DEATH.over / 2))).toBeCloseTo(full / 2, 6)
-    expect(darkOf(since(at(DEATH.at) + DEATH.over))).toBeCloseTo(full, 6)
+    expect(darkOf(since(at(beat)))).toBe(0)
+    expect(darkOf(since(at(beat) + span / 2))).toBeCloseTo(full / 2, 6)
+    expect(darkOf(since(at(beat) + span))).toBeCloseTo(full, 6)
     expect(darkOf(since(at('55.4')))).toBe(full)
-    const shut = EYE_OUT.on ? 1 : 0
+    const shut = EYE_OUT.on && !(DEATH.on && DEATH.strike) ? 1 : 0
+    const last = DEATH.on && DEATH.strike ? 1 : 0
+    expect(eyeDarkOf(since(at(DEATH.late.at) + DEATH.late.eye[0]))).toBe(0)
+    expect(eyeDarkOf(since(at(DEATH.late.at) + DEATH.late.eye[1]))).toBeCloseTo(last, 6)
     expect(shutOf(-1)).toBe(0)
     expect(shutOf(since(at(EYE_OUT.by) - EYE_OUT.over))).toBe(0)
     expect(shutOf(since(at(EYE_OUT.by)))).toBeCloseTo(shut, 6)
   })
-
+  it('the strike is one number: lamps out over six frames from it, then the eye, evenly over the next six', () => {
+    const struck = DEATH.on && DEATH.strike
+    const [l0, l1] = DEATH.late.lamps, [e0, e1] = DEATH.late.eye
+    expect([l0, l1 - l0, e0 - l1, e1 - e0]).toEqual([0, 6, 0, 6])
+    expect(at(DEATH.late.at) + 7004).toBe(12576)
+    for (const any of [-1, 0, 90]) {
+      if (!struck) {
+        for (const k of [-5, 0, 3, 9, 40]) expect([darkOf(any, k), eyeDarkOf(any, k)]).toEqual([darkOf(any), 0])
+        continue
+      }
+      expect([darkOf(any, -1), darkOf(any, l0), eyeDarkOf(any, l1), eyeDarkOf(any, e0)]).toEqual([0, 0, 0, 0])
+      expect(darkOf(any, (l0 + l1) / 2)).toBeCloseTo(0.5, 6)
+      expect([darkOf(any, l1), darkOf(any, l1 + 40), eyeDarkOf(any, e1), eyeDarkOf(any, e1 + 40)]).toEqual([1, 1, 1, 1])
+      for (let k = 1; k <= e1 - e0; k++) expect(eyeDarkOf(any, e0 + k) - eyeDarkOf(any, e0 + k - 1)).toBeCloseTo(1 / (e1 - e0), 6)
+    }
+    const k = at(DEATH.late.at) - at(DEATH.from)
+    if (struck) expect([darkOf((k + l1 / 2) / GRID.fps), eyeDarkOf((k + (e0 + e1) / 2) / GRID.fps)]).toEqual([darkOf(-1, l1 / 2), eyeDarkOf(-1, (e0 + e1) / 2)])
+  })
+  it('the red line of the eye goes out with the eye on the strike, a sixth a frame, and is as it was while the eye lives', () => {
+    const [e0, e1] = DEATH.late.eye, span = e1 - e0
+    for (const eye of [1, 2]) {
+      for (let k = 1; k <= span; k++) expect(lineOf(1 - k / span, eye, k / span)).toBeCloseTo(1 - k / span, 6)
+      expect(lineOf(0, eye, 1)).toBe(0)
+      for (const lids of [1, 0.75, 0.5, 0.25, 0]) expect(lineOf(lids, eye, 0)).toBe(EYE_OUT.line ? Math.min(1, lids * eye) : 1)
+    }
+  })
+  it('the old glow and bar cards go out with the lamps on the strike and are given back from 54.1, and nothing else of the old effects is touched', () => {
+    const struck = DEATH.on && DEATH.strike
+    const [l0, l1] = DEATH.late.lamps
+    const back = at(DEATH.late.back) - at(DEATH.late.at)
+    expect(at(DEATH.late.back) + 7004).toBe(12605)
+    expect(back).toBe(29)
+    for (const any of [-1, 0, 90]) {
+      if (!struck) { for (const k of [-5, 0, 3, 9, 28, 29, 200]) expect(cardsOf(any, k)).toBe(1); continue }
+      expect([cardsOf(any, -40), cardsOf(any, l0), cardsOf(any, back), cardsOf(any, back + 200)]).toEqual([1, 1, 1, 1])
+      for (let k = l0; k <= back - 1; k++) expect(cardsOf(any, k)).toBeCloseTo(1 - darkOf(any, k), 6)
+      expect([cardsOf(any, l1), cardsOf(any, back - 1)]).toEqual([0, 0])
+    }
+    const since = (n: number): number => (n - at(DEATH.from)) / GRID.fps
+    for (const n of [at('35.1'), at('51.3'), at(DEATH.late.at), at(DEATH.late.back), at('55.4')]) expect(cardsOf(since(n))).toBe(1)
+    expect(cardsOf(since(at(DEATH.late.at) + l1))).toBe(struck ? 0 : 1)
+    const m = make()
+    const fx = m.look.object.getObjectByName('boss-look1-fx')!
+    const all = fx.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]
+    const mine = CARDS.map((order) => all.filter((c) => c.renderOrder === order))
+    expect(mine.map((x) => x.length)).toEqual([1, 1])
+    expect(mine.map((x) => (x[0]!.material as THREE.MeshBasicMaterial).blending)).toEqual([THREE.AdditiveBlending, THREE.AdditiveBlending])
+    const paint = (): void => { for (const c of all) { c.count = 2; c.setColorAt(0, new THREE.Color(0.5, 0.25, 1)); c.setColorAt(1, new THREE.Color(1, 0.5, 0.75)) } }
+    const read = (): number[][] => all.map((c) => Array.from((c.instanceColor!.array as Float32Array).slice(0, 9)))
+    paint()
+    const clean = read()
+    for (const k of [-3, 0, 3, 6, 20, 28, 29, 300]) {
+      paint()
+      m.states.set({ ...CALM, burst: 0, struck: k })
+      const lit = cardsOf(0, k)
+      const got = read()
+      all.forEach((c, i) => {
+        const dim = CARDS.includes(c.renderOrder as 50 | 52) ? lit : 1
+        clean[i]!.forEach((v, j) => expect(got[i]![j]).toBeCloseTo(j < 6 ? v * dim : v, 6))
+      })
+    }
+  })
+  it('a lift is a sag below zero: the body rises, no foot sinks, a far lift takes the feet off the floor, and the false win never asks for one', () => {
+    const m = make()
+    const a = falseWin(at('33.1'))
+    const foot = m.look.object.getObjectByName('foot.0')!, body = m.look.object.getObjectByName('boss-button')!.parent!
+    stand(m, a.stand, { ...a.states, sag: 0 })
+    const before = [body.position.z, foot.position.x, foot.position.y, foot.position.z]
+    stand(m, a.stand, { ...a.states, sag: -20 })
+    expect(body.position.z).toBeGreaterThan(before[0]!)
+    expect([foot.position.x, foot.position.y]).toEqual(before.slice(1, 3))
+    expect(foot.position.z).toBeGreaterThanOrEqual(before[3]!)
+    stand(m, a.stand, { ...a.states, sag: -125 })
+    expect(foot.position.z).toBeGreaterThan(before[3]! + 20)
+    stand(m, a.stand, { ...a.states, sag: 0 })
+    expect([body.position.z, foot.position.x, foot.position.y, foot.position.z]).toEqual(before)
+    stand(m, a.stand, { ...a.states, sag: -125 })
+    const all: number[] = []
+    m.look.object.traverse((c) => { all.push(c.position.x, c.position.y, c.position.z, c.rotation.x, c.rotation.y, c.rotation.z) })
+    expect(all.every(Number.isFinite)).toBe(true)
+    for (let n = at('33.1'); n < at('35.1'); n++) expect(falseWin(n).states.sag).toBeGreaterThanOrEqual(0)
+    m.look.dispose()
+  })
 })
