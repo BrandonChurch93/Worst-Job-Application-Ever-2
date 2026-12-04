@@ -1,7 +1,6 @@
 // Sequence 5, THE COMET: the old table's body, called for one frame from this sequence's states. It edits nothing of the old table: it asks the old
 // table's own drawing (src/table/draw.ts) with a still machine made of plain numbers, so the picture is a plain function of the frame.
-// STAND-IN parts are marked: a view of each shot until the lens builder's views are in s05/lens.ts, and his pose until the pose kit's acts are called.
-import { restPose, type CursorPose } from '../../../cursor/body'
+// STAND-IN parts are marked: a view of each shot until the lens builder's views are in s05/lens.ts.
 import type { Machine } from '../../../table/physics'
 import { fixedShapes, movingShapes } from '../../../table/draw'
 import { BALL, FLIP, MID, TH, TIER_Y, floorZ, table } from '../../../table/layout'
@@ -10,7 +9,6 @@ import type { CameraPose, Shape } from '../../../stage/types'
 import { config } from '../../../config'
 import { EV, clamp01, smooth, type BallAt, type P3, type Take } from './s05-shape'
 import { DOOR } from './s05-hero'
-import type { HeroAt } from './s05-hero'
 import type { MachineAt } from './s05-machine'
 
 const px = (v: number): number => v * BALL
@@ -108,18 +106,4 @@ export function standInLens(n: number, take: Take): CameraPose {
   const k = 1 - V.hq.press * clamp01((n - f(EV.cutWide)) / (f(EV.cutRide) - f(EV.cutWide)))
   const to: P3 = [MID + V.hq.at[0], Y0 + V.hq.at[1], floorZ(0) + V.hq.at[2]]
   return pose(mix(to, [MID + V.hq.eye[0], Y0 + V.hq.eye[1], floorZ(0) + V.hq.eye[2]], k), to, V.hq.fov)
-}
-
-// STAND-IN pose (the acts are the pose builders'): the plain arrow sealed in the ball, his tip along his heading or held on the door, his face to the lens.
-// It sets no size: the approved look is not stretched, squashed or scaled.
-export function standInPose(n: number, take: Take, h: HeroAt, view: CameraPose): CursorPose | null {
-  if (!h.seen || h.today) return null
-  const b = take.ballAt(n)
-  const aim: P3 = [h.aim[0] - b.x, h.aim[1] - b.y, h.aim[2] - b.z]
-  const d = Math.hypot(aim[0], aim[1], aim[2]) || 1
-  const tip: P3 = [h.heading[0] * (1 - h.want) + (aim[0] / d) * h.want, h.heading[1] * (1 - h.want) + (aim[1] / d) * h.want, h.heading[2] * (1 - h.want) + (aim[2] / d) * h.want]
-  const c = toWorld(px(b.x), px(b.y), px(b.z))
-  const e = [view.eye[0] - c[0], view.eye[1] - c[1], view.eye[2] - c[2]]
-  const l = Math.hypot(e[0]!, e[1]!, e[2]!) || 1
-  return restPose(px(b.x), px(b.y), { z: px(b.z - 0.5), inBall: true, taken: true, centred: true, lean: Math.atan2(tip[0], -tip[1]), face: { x: e[0]! / l, y: e[1]! / l, z: Math.max(0.2, e[2]! / l), back: 0 } })
 }
