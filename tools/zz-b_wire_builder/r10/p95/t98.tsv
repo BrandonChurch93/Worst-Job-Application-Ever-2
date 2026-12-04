@@ -1,0 +1,12 @@
+the effects (b_pinfx_builder)|wip/b_pinfx_builder-pinball|f4c6e277d6c495e2d5b72210806fd28ea7176d63|src/scenes/pinball/kit/fx.ts src/scenes/pinball/kit/fire.ts
+the pay-out (pin_fx_pay)|wip/pin_fx_pay|a5e44724e1b8f7b8c42ce590721099e8d16bfc71|src/scenes/pinball/kit/fx-pay.ts
+the table's parts (pin_table_parts)|wip/pin_table_parts|cb81810752859a098b819f49dccbcc17bb96818d|src/scenes/pinball/kit/table-parts.ts
+the light kit (pin_table_lights)|wip/pin_table_lights-2|27e318ce054f0e1ed3673a435adc4b498d454578|src/scenes/pinball/kit/table-lights.ts
+the poses (pin_pose_2)|wip/pin_pose_2|8be27e5bec4ba085175687302be328614ac6f41f|src/scenes/pinball/kit/poses-2.ts tests/scene-pinball-kit-poses-2.test.ts
+the lens, views 06 and 07 (pin_lens)|wip/pin_lens|b7123a15dcf473049dbda7c2a13963e2d4114d47|src/scenes/pinball/kit/lens/views.ts src/scenes/pinball/kit/lens/take.ts tests/scene-pinball-lens.test.ts
+the lens, way U (pin_lens_2)|wip/pin_lens_2|2b52a3d7|src/scenes/pinball/kit/lens/click.ts src/scenes/pinball/kit/lens/cover.ts
+the cell of sequence 1 (pin_s01)|wip/pin_s01-2|fc2f67f7|src/scenes/pinball/s01/table.ts
+the cell of sequence 2 (pin_s02)|wip/pin_s02-2|d41fe07d|src/scenes/pinball/s02/effects.ts
+the cell of sequence 3 (pin_s03)|wip/pin_s03-2|a84a70a2238bca802a09e001c05cc35cb40a32ed|src/scenes/pinball/s03/effects.ts src/scenes/pinball/s03/hero.ts
+the cell of sequence 4 (pin_s04)|wip/pin_s04-2|a604b156|src/scenes/pinball/s04/effects.ts
+the cell of sequence 5 (pin_s05)|wip/pin_s05-pinball-2|0aa7207e7003e4ee2751b2742e4ee30d1104a2bb|src/scenes/pinball/s05/effects.ts src/scenes/pinball/s05/hero.ts src/scenes/pinball/kit/s05-shape.ts

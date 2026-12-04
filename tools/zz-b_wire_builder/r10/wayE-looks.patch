@@ -1,0 +1,65 @@
+diff --git a/src/pages/marketing/index.ts b/src/pages/marketing/index.ts
+index dc665c5d..8f50b896 100644
+--- a/src/pages/marketing/index.ts
++++ b/src/pages/marketing/index.ts
+@@ -8,8 +8,8 @@ import { words } from '../../shell/words'
+ import { careersCaptionLow, CAREERS_TOP } from '../../ui/said'
+ import type { DrawList, GagInfo, Hint, PageContext, PageLogic, Pointer, Shape, StepIo } from '../../stage/types'
+ import { careersLayout, PAGE, perkStates, T, TAPE, TICKER, WIDTH, Z } from './layout'
+-import { AT_ROW, COMPARE, DRAFT, MOVE, REST, STAND_BEFORE, WAIT } from './opening'
+-import { CUES, LANDING, OPENING, pageAt, planOf, pointerAt, PRESS_AT, REJECTED_CUES, scrollAt, type Marks, type Plan } from './script'
++import { AT_ROW, COMPARE, DRAFT, LOOKS, MOVE, REST, STAND_BEFORE, WAIT } from './opening'
++import { CUES, LANDING, lookAt, OPENING, pageAt, planOf, pointerAt, PRESS_AT, REJECTED_CUES, scrollAt, type Marks, type Plan } from './script'
+ 
+ const dt = 1 / stepHz
+ const hover = config.scale.heights.cursorHover
+@@ -333,6 +333,7 @@ export function makePage(): PageLogic {
+           s.cue++
+         }
+       }
++      if (DRAFT && LOOKS.length && s.mode === 'film' && !rejected()) io.cursor.aim(lookAt(plan, io.time))
+       if (DRAFT && s.mode === 'film' && !rejected() && io.time >= PRESS_AT - MOVE.seconds && io.time < PRESS_AT) {
+         const at = pageAt(marks, plan, io.time)
+         io.cursor.place(at.x, at.y)
+diff --git a/src/pages/marketing/opening.ts b/src/pages/marketing/opening.ts
+index 37363e18..6eed269f 100644
+--- a/src/pages/marketing/opening.ts
++++ b/src/pages/marketing/opening.ts
+@@ -20,6 +20,8 @@ export const COMPARE = { above: 60 }
+ // `openingStand` 'before' is a trial (the critic's way E): it stops left of the button and never crosses the small line; it comes in at the pace of 'past' and so arrives sooner, and `turn` then takes it to a press at the top from the left.
+ export const STAND_BEFORE = order.openingStand === 'before'
+ export const REST = STAND_BEFORE ? { x: -636, y: 59, bend: { x: -356, y: 41 }, by: 2.9, from: 0.2 } : { x: 315, y: 83, bend: { x: -185, y: 133 }, by: 7.4, from: 0.2 }
++// The two looks of the trial stand, each a share of the time it stands (`from` to `to`) and a turn in the sense of the cursor's aim: up at the headline, then across at the button, an idle between them.
++export const LOOKS = STAND_BEFORE ? [{ from: 0.12, to: 0.4, turn: 0.35 }, { from: 0.62, to: 0.92, turn: 0.6 }] : []
+ export const AT_ROW = { row: 3, x: -121, y: -8 }
+ export const WAIT = { x: 87, y: -19 }
+ export const LEADS = { ahead: 4 / 30, after: 0.1, rest: 0.3 }
+diff --git a/src/pages/marketing/script.ts b/src/pages/marketing/script.ts
+index b9beb328..f98ef642 100644
+--- a/src/pages/marketing/script.ts
++++ b/src/pages/marketing/script.ts
+@@ -1,7 +1,7 @@
+ import { config } from '../../config'
+ import { HANDOFF, type Acting, type Reaction } from '../../cursor/body'
+ import type { Pointer } from '../../stage/types'
+-import { AFTER, DRAFT, LEADS, MOVE, REST } from './opening'
++import { AFTER, DRAFT, LEADS, LOOKS, MOVE, REST } from './opening'
+ 
+ // The opening of the film on the careers page, every number of it. `total` is the time from the first frame to the press of Apply at the
+ // bottom, when the button goes down. `line` is how long the narrator's line 1 runs: 22 words at 1.6 words a second. `after` is what the page
+@@ -162,6 +162,15 @@ function draftAt(m: Marks, d: NonNullable<Marks['draft']>, p: Plan, time: number
+   return { x: at.x, y: at.y + scroll }
+ }
+ 
++// The turn of the look the arrow is in at a moment of a draft opening, null between the looks: the stand runs from its arrival to the moment it sets off.
++export function lookAt(p: Plan, time: number): number | null {
++  const first = p.legs[0]
++  const off = first ? first.t0 - LEADS.ahead : PRESS_AT - MOVE.seconds
++  const by = Math.min(REST.by, off - LEADS.rest)
++  const u = (time - by) / (off - by)
++  return LOOKS.find((l) => u >= l.from && u < l.to)?.turn ?? null
++}
++
+ const slow = (t0: number, t1: number, time: number): number => ease(Math.min(1, Math.max(0, (time - t0) / (t1 - t0))))
+ const bow = (a: Point, c: Point, b: Point, u: number): Point => ({
+   x: (1 - u) * (1 - u) * a.x + 2 * u * (1 - u) * c.x + u * u * b.x,

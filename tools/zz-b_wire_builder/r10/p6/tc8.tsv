@@ -1,0 +1,8 @@
+the camera C (end back, kill raised, bars 49 to 50)|wip/b_camera_builder-fight-bars-49-50|e8128c76|6f4d2425|
+the camera, the stump list empty (order 711)|wip/b_camera_builder-fight-stumps-next-join|e8128c76|4e191322|
+the camera, pillar 6 kept in row 36.1 to 37.1|wip/b_camera_builder-fight-pillar-6-kept|e8128c76|14232d1a|src/scenes/fight/s6-bars-035-041/lens.ts
+the wreck (four switches sight, low, cap, thin, all off as pushed)|wip/b_wreck_builder-fight|ccfa9af0|37c96f04|
+the sky, second head|wip/b_shell_builder-second|3f2bd283|9c6c9a48|
+the finish|wip/b_finish_builder-fight2|b6ffa8d4|7c33137f|
+the boss's look (EYE_OUT.on true and line false as pushed)|wip/b_bosslook_builder|11a48706|5f32546e|
+the fight builder (legs parted on the glass; each lying pose its own; the stand on bar 41)|wip/b_fight_builder-fight|c2629898|da3b4d7c|

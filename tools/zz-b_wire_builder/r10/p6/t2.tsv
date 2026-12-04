@@ -1,0 +1,6 @@
+the boss (TALL, off as pushed; his file also sets KICK back to off, turned on again in the next commits)|wip/b_boss_builder-fight|f33797f3|caeca553b|src/scenes/fight/kit/machine-acts.ts src/scenes/fight/s8-bars-046-055/machine.ts
+the boss's look (DEATH.strike false as pushed)|wip/b_bosslook_builder|11a48706|b8fc6624|
+the sky (trial 2 legs)|wip/b_shell_builder-trial2|3f2bd283|c5fe4b1b|
+the room (arena), ROOM_HULL.on false as pushed|wip/b_arena_builder-fight|9a64c14b|e1c88e95|
+the wreck (four switches sight, low, cap, thin, all off as pushed)|wip/b_wreck_builder-fight|ccfa9af0|37c96f04|
+the camera (death trial, pillar 7 kept)|wip/b_camera_builder-fight-death-trial|e8128c76|ea7c20d9|

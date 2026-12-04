@@ -1,0 +1,1 @@
+python3 /tmp/fl/bc-ten.py r2 laidk > /tmp/r10/ten-r2.txt 2>&1; echo "EXIT ten-r2-count(beaea0be with sky's rider 2 drawn with Thursday's overlay 8c0d9379 against the laid head bd814772 drawn with the same overlay, and each against cb4be3a6 beside the tip, ten frames, same order, fresh sessions) $? $(date -u)" >> /tmp/r10/j18.log

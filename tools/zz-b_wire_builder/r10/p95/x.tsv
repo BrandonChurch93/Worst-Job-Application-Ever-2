@@ -1,0 +1,8 @@
+the pinball builder's 694 clock: take L, plungerBlow, the touch on 510, the reader's mend on 490 (with pin_take_5's span 5)|wip/b_pinball_builder-pinball|8996abc2|src/scenes/pinball/take.json src/scenes/pinball/take-plan.json src/scenes/pinball/take-plan-span5.json src/scenes/pinball/kit/path.ts pipeline/change002/pinball-take.mjs pipeline/change002/pinball-take-span5.mjs pipeline/change002/pinball.md tests/b-pinball-span5.test.ts tests/b-pinball-take.test.ts tests/b-pinball-span4.test.ts
+the cell of sequence 1 (pin_s01)|wip/pin_s01-2|77bda22e|src/scenes/pinball/s01/cues.ts src/scenes/pinball/s01/table.ts
+the lens, views (pin_lens)|wip/pin_lens|4c86d848|src/scenes/pinball/kit/lens/views.ts
+the cell of sequence 5 (pin_s05)|wip/pin_s05-pinball-2|0553fb20|src/scenes/pinball/s05/hero.ts src/scenes/pinball/s05/effects.ts
+the effects (b_pinfx_builder)|wip/b_pinfx_builder-pinball|a4836dae|src/scenes/pinball/kit/fx.ts src/scenes/pinball/kit/fire.ts
+the table's parts (pin_table_parts)|wip/pin_table_parts|f77a1249|src/scenes/pinball/kit/table-parts.ts
+the cell of sequence 4 (pin_s04)|wip/pin_s04-2|90ff1a4f|src/scenes/pinball/s04/hero.ts
+the late lens, lens E and view 14 (pin_pose_1)|wip/pin_pose_1|be55d70d|src/scenes/pinball/kit/lens/late.ts tests/scene-pinball-kit-lens-late.test.ts
