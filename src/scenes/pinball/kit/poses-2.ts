@@ -105,7 +105,7 @@ export function passing(n: number, glass: Glass, eye: Eye, thing: V3, path: (n: 
 // `rest`: the seat he has before `from` (left out: point first). A thing he all but touches would whip his tip round in one or two frames as he goes by (a ball at full
 // speed passes a thing half a ball off in under two frames); so he looks along the mean of the lines to the thing from where he is over `span` frames (left out: 6), half
 // of them behind him and half ahead on the take's path: the half turn is spread over about that many frames, and on the knock's own frame his tip is square on the thing.
-// No memory: every frame asks the path. `round`: which way round he comes from `rest`, 1 or -1, as in act 7.
+// No memory: every frame asks the path. `round`: which way round he comes from `rest`, 1 or -1, as in act 7 (left out: by the side the thing lies on at the knock).
 export function swingBack(n: number, glass: Glass, eye: Eye, thing: V3 | ((n: number) => V3), path: (n: number) => V3, opts: { from: number; on: number; rest?: Seat; span?: number; show?: number; round?: 1 | -1 }): Seat {
   const show = opts.show ?? SHOW
   const half = Math.max(1, Math.round((opts.span ?? 6) / 2))
@@ -114,9 +114,14 @@ export function swingBack(n: number, glass: Glass, eye: Eye, thing: V3 | ((n: nu
   for (let i = -half; i <= half; i++) way = add(way, mul(unit(sub(where, path(n + i)), [0, 0, 0]), 1 + half - Math.abs(i)))
   if (len(way) < 1e-3) way = sub(where, glass.at)
   const look = turned(way, sub(eye, glass.at), show)
-  const k = ease((n - opts.from) / Math.max(1, opts.on - opts.from))
-  if (k >= 1) return look
-  return round(opts.rest ?? ride(n, glass, eye, { show }), look, k, opts.round)
+  const t = Math.min(1, Math.max(0, (n - opts.from) / Math.max(1, opts.on - opts.from)))
+  if (t >= 1) return look
+  // The turn is spread evenly over the frames it has (they are few), and it goes ONE way round on every frame: the side the thing lies on at the knock. (The shorter
+  // way would change sides from one frame to the next while the thing is dead ahead of a tip that points dead behind: a wobble, SEEN by the sheet critic.)
+  const rest = opts.rest ?? ride(n, glass, eye, { show })
+  const side = across(sub(typeof thing === 'function' ? thing(opts.on) : thing, path(opts.on)), rest.face)
+  const sense = opts.round ?? (dot(cross(rest.tip, side), rest.face) >= 0 ? 1 : -1)
+  return round(rest, look, (t + ease(t)) / 2, sense)
 }
 
 // A TREMBLE that changes no size: a small quick turn about his own face and a small quick shift in the glass. `much` 0 to 1.
