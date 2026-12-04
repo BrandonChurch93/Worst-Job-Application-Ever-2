@@ -1,6 +1,7 @@
 import { makeScript } from '../../pages/step4/script'
 import type { Step4Layout } from '../../pages/step4/layout'
 import { CUE, SCENE } from './cues'
+import { lostPlaceAt } from '../../cursor/act/pain'
 
 const script = makeScript({ checkbox: { cx: 0, cy: 0 } } as Step4Layout)
 
@@ -23,6 +24,8 @@ export function arrowAt(frame: number): { x: number; y: number; z?: number } | n
   if (frame < CUE.FORMED || frame > SCENE.last) return null
   const f = fightAt(frame)
   if (f) return { x: f[0], y: f[1], z: f[2] }
+  const l = lostPlaceAt(frame)
+  if (l) return { x: l.x, y: l.y }
   const p = script.directed((frame - SCENE.first) / SCENE.fps)
   return { x: p.x, y: p.y }
 }

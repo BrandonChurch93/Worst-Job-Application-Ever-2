@@ -12,14 +12,17 @@ const part1 = FORMED_AT + (LINE7.part0 + LINE7.gap) * fps
 const part2 = part1 + (LINE7.part1 + LINE7.gap) * fps
 const word = (from: number, s: number): number => Math.round(from + s * fps)
 
+// Round one lies on the music: the boss formed on bar 21 beat 1 and the arrow lands flat on bar 24 beat 3. These are the file's frames for the beats named in the table. `resume` and `ats` below are read by nothing.
+const BEAT = { giveUp: 7875, strafe: 7956, guarantee: 8057, sweep: 8088, sweepEnds: 8170, hit1: 8164, slam: 8217, hit2: 8250, crawl: 8317 } as const
+
 export const SAID = {
   applicant: word(FORMED_AT, 0),
-  giveUp: word(FORMED_AT, LINE7.ends[0]),
-  salary: word(FORMED_AT, LINE7.ends[1]),
-  guarantee: word(FORMED_AT, LINE7.ends[2]),
+  giveUp: BEAT.giveUp,
+  salary: BEAT.strafe,
+  guarantee: BEAT.guarantee,
   resume: word(FORMED_AT, LINE7.ends[3]),
   ats: word(FORMED_AT, LINE7.ends[4]),
-  hand: word(FORMED_AT, LINE7.ends[5]),
+  hand: BEAT.crawl,
   chromeTab: word(FORMED_AT, LINE7.ends[6]),
   part0Ends: word(FORMED_AT, LINE7.part0),
   butThen: word(part1, 0),
@@ -45,11 +48,11 @@ export const CUES: readonly Cue[] = [
   { name: 'ARRIVAL', frame: 7644, kept: true, what: 'the arena rises, the boss stands up to its full height' },
   { name: 'FORMED', frame: 7819, kept: true, what: 'the health bar has landed, line 7 starts' },
   { name: 'ROUND1', frame: 7819, said: 'applicant', what: 'the first burst of the arrow glances off the shield' },
-  { name: 'STRAFE', frame: SAID.salary, said: 'salary', what: 'both guns stitch the floor; pillar 1 and pane 1 are down by the next sentence' },
-  { name: 'SWEEP', frame: 8088, until: 8184, what: 'the beam of the back cannon held and swept; pillars 2, 3, 4 cut at the waist' },
-  { name: 'HIT1', frame: 8178, what: 'the end of the sweep throws the arrow through pane 2' },
-  { name: 'SLAM', frame: 8226, what: 'the boss rears and drops both forelegs; a ring lifts the slabs' },
-  { name: 'HIT2', frame: 8250, what: 'the arrow lands flat' },
+  { name: 'STRAFE', frame: SAID.salary, said: 'salary', what: 'the boss turns its guns; their first shot is on 22.1a; both guns stitch the floor; pillar 1 and pane 1 are down' },
+  { name: 'SWEEP', frame: BEAT.sweep, until: BEAT.sweepEnds, what: 'the beam of the back cannon held and swept; pillars 2, 3, 4 cut at the waist' },
+  { name: 'HIT1', frame: BEAT.hit1, what: 'on 23.4 the end of the sweep throws the arrow through pane 2' },
+  { name: 'SLAM', frame: BEAT.slam, what: 'the boss rears and drops both forelegs, which land on 24.2e; a ring lifts the slabs' },
+  { name: 'HIT2', frame: BEAT.hit2, what: 'on 24.3 the arrow lands flat' },
   { name: 'CRAWL', frame: SAID.hand, said: 'hand', what: 'it peels itself up and drags itself toward the top edge' },
   { name: 'HOLD', frame: SAID.butThen, said: 'butThen', what: 'it stops; the cannon charges behind it' },
   { name: 'MUSIC', frame: SAID.loans, said: 'loans', kept: true, what: 'the music comes in' },

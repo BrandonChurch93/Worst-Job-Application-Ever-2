@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { BREAKS, CUE, CUES, SAID, SCENE, cueAt, cueEnd, filmFrameNow, filmFrameOf, setFilmFrame, sinceCue } from '../src/boss/film/cues'
+import { SLAM, STRAFE } from '../src/boss/film/breaks'
 
 const index = JSON.parse(readFileSync('public/audio/index.json', 'utf8')) as { lines: { id: string; seconds: number; starts: number[] }[] }
 const line = (i: number) => index.lines.find((l) => l.id === `line.boss.unfold.${i}`)!
@@ -26,12 +27,6 @@ describe('the cue table of the film fight', () => {
     const near = (frame: number, want: number) => expect(Math.abs(frame - want)).toBeLessThanOrEqual(2.5)
     const p0 = starts(0)
     near(SAID.applicant, p0[0]!)
-    near(SAID.giveUp, p0[1]!)
-    near(SAID.salary, p0[2]!)
-    near(SAID.guarantee, p0[3]!)
-    near(SAID.resume, p0[4]!)
-    near(SAID.ats, p0[5]!)
-    near(SAID.hand, p0[6]!)
     near(SAID.chromeTab, p0[7]!)
     const p1 = starts(1)
     near(SAID.butThen, p1[0]!)
@@ -41,6 +36,15 @@ describe('the cue table of the film fight', () => {
     near(SAID.turnBack, p2[0]!)
     near(SAID.oneMore, p2[1]!)
     for (const c of CUES) if (c.said && !c.kept && c.name !== 'ROUND1') expect(c.frame, c.name).toBe(SAID[c.said])
+  })
+  it('lays the blows of round one on the beats of the music, counted back from the arrow landing flat on bar 24 beat 3', () => {
+    const beat = 28.5749
+    const on = (frame: number, beats: number) => expect(Math.abs(frame - (CUE.HIT2 - beats * beat))).toBeLessThanOrEqual(0.5)
+    on(CUE.STRAFE + STRAFE.lead, 9.25)
+    on(CUE.HIT1, 3)
+    on(CUE.SLAM + SLAM.rear, 0.75)
+    expect([CUE.FORMED, CUE.STRAFE, CUE.SWEEP, cueEnd('SWEEP'), CUE.HIT1, CUE.SLAM, CUE.HIT2, CUE.CRAWL]).toEqual([7819, 7956, 8088, 8170, 8164, 8217, 8250, 8317])
+    expect([SAID.giveUp, SAID.salary, SAID.guarantee, SAID.hand]).toEqual([7875, CUE.STRAFE, 8057, CUE.CRAWL])
   })
   it('keeps the present marks of the code within a frame of the events of the cut list', () => {
     const ev = (name: string) => cut.events.find((e) => e.frame >= SCENE.first && e.frame <= SCENE.last && e.name === name)!.frame
@@ -71,7 +75,7 @@ describe('the cue table of the film fight', () => {
     expect(filmFrameOf(1)).toBe(SCENE.first + 60)
     expect(sinceCue('FIRE', CUE.FIRE + 30)).toBe(0.5)
     expect(cueAt(CUE.SWEEP + 1)).toBe('SWEEP')
-    expect(cueEnd('SWEEP')).toBe(8184)
+    expect(cueEnd('SWEEP')).toBe(8170)
     expect(cueEnd('HOLD')).toBe(CUE.MUSIC)
   })
 })

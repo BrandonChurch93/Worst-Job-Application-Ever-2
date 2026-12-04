@@ -36,7 +36,11 @@ export const MARK = {
   bolt: { glow: CUE.GALLOP - 20, leave: CUE.GALLOP - 18, until: CUE.GALLOP - 13, again: { glow: CUE.GALLOP + 10, leave: CUE.GALLOP + 14, until: CUE.GALLOP + 19, flare: 90, under: 70 }, tell: 5, speed: 135, tail: 300, half: 10, sheath: 2.6, puff: [20, 110], flare: [170, 3], faint: 0.35 },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, swell: 3, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
-    segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, ring: [1, 3], haze: { slam: [560, 700], stage2: [330, 440] },
+    segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, ring: [1, 3], pane: [0, 1], line: [0, 1], fine: [0.4, 1], haze: { slam: [780, 940], stage2: [330, 440] },
+    crest: { count: 600, toward: [0.75, 1], period: [5, 7], size: [28, 56], grow: 1.6, lag: 0.25, sit: 0.3, rise: 2, thick: 1, thin: 0.3, uneven: [0.6, 1.4], sector: 0.16, lumps: [0.3, 1.5], dense: 1.7, edge: { share: 0.6, period: [3, 4], size: [22, 40], lag: 0.85 }, tint: [0.6, 0.57, 0.52] },
+    skirt: { count: 26, ring: [40, 170], size: [150, 260], grow: 1.4, rise: [30, 90], life: [10, 16], thick: 0.9 },
+    plates: { count: 90, toward: [0.75, 0.9], reach: [0.12, 0.74], late: [1, 3], life: [5, 8], up: [14, 40], size: [3, 7], near: 0.5, thick: 0.3, turn: [1, 3], early: { share: 0.3, half: 0.25, at: [1, 3], up: [14, 34] }, top: [0.3, 0.3, 0.3], side: [0.19, 0.19, 0.19], under: [0.09, 0.09, 0.09] },
+    jolt: { count: 36, over: 3, along: [0.1, 0.96], across: 120, size: [30, 90], rise: [5, 24], life: [10, 18], thick: 0.8, tint: [0.62, 0.59, 0.54] },
     dust: [[0.9, 0, 0.3, 0.27, 0.24, 0], [0.93, 0.7, 0.34, 0.3, 0.26, 0.35], [0.955, 1, 0.38, 0.33, 0.28, 0.3], [0.975, 0.5, 0.36, 0.3, 0.24, 0.2], [0.99, 0, 0.36, 0.3, 0.24, 0]],
     glow: [[0.975, 0, 1, 0.4, 0.08, 0], [0.992, 0.35, 1, 0.55, 0.16, 0.8], [1, 0, 1, 0.92, 0.7, 1]],
     scorch: [[0.25, 0.05, 0.04, 0.035, 0], [0.6, 0.05, 0.04, 0.035, 0.5], [0.93, 0.04, 0.03, 0.025, 0.78], [0.99, 0.04, 0.03, 0.025, 0.85], [1, 0.04, 0.03, 0.025, 0]],
@@ -180,6 +184,14 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     }
   }
   const shocks = { slam: shockOf(1), stage2: shockOf(2) }
+  const puffOf = (n: number): THREE.Sprite[] => Array.from({ length: n }, () => { const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, transparent: true, depthWrite: false, toneMapped: false })); puff.visible = false; puff.renderOrder = 46.41; return puff })
+  const jolts = puffOf(S.jolt.count), crest = puffOf(S.crest.count), skirt = puffOf(S.skirt.count)
+  const plateGeo = new THREE.BoxGeometry(1, 1, 1).toNonIndexed()
+  { const n = plateGeo.getAttribute('normal'), c: number[] = []; for (let i = 0; i < n.count; i++) c.push(...(n.getZ(i) > 0.5 ? S.plates.top : n.getZ(i) < -0.5 ? S.plates.under : S.plates.side)); plateGeo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)) }
+  const plates = order(new THREE.InstancedMesh(plateGeo, new THREE.MeshBasicMaterial({ vertexColors: true }), S.plates.count), 46.4)
+  plates.frustumCulled = false
+  plates.visible = false
+  const joltAt = new THREE.Vector3()
   const R = MARK.rocket
   const flatOf = (g: THREE.BufferGeometry, n: number): THREE.Mesh => { const mesh = order(new THREE.Mesh(g, paint(true, true)), n); mesh.frustumCulled = false; return mesh }
   const poolGeo = strip(() => R.pool.map(([r, ...c]) => [r, 0, ...c]), R.segs)
@@ -230,7 +242,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     burst.scale.setScalar(Math.min(burst.scale.x, (MARK.split.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
     burst.updateMatrixWorld()
   }
-  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...smokes.flat(), ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, ...shockMeshes)
+  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...smokes.flat(), ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, ...shockMeshes, ...jolts, ...crest, ...skirt, plates)
 
   const carry = new THREE.Matrix4()
   const flat = new THREE.Matrix4()
@@ -254,23 +266,23 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     if (!at) return
     const high = SHOCK[which].high
     const light = roomLightNow()
-    const age = at.k * SHOCK[which].long
+    const age = at.k * SHOCK[which].long, n = s.salt - 1
     for (const mesh of s.wall) { mesh.position.set(x, y, S.lift); mesh.scale.set(at.r, at.r, high[0] + (high[1] - high[0]) * at.k) }
     for (const mesh of [...s.floor, s.pale]) { mesh.position.set(x, y, S.lift); mesh.scale.set(at.r, at.r, 1) }
     const haze = S.haze[which]
-    opaque(s.wall[0]!, at.fade * Math.min(1, Math.max(0, (haze[1] - at.r) / (haze[1] - haze[0]))))
+    opaque(s.wall[0]!, S.pane[n]! * at.fade * Math.min(1, Math.max(0, (haze[1] - at.r) / (haze[1] - haze[0]))))
     ;(s.wall[0]!.material as THREE.MeshBasicMaterial).color.setScalar(1 - S.night * light)
-    opaque(s.wall[1]!, at.fade * at.fade * light * (age < S.flash ? 1 : S.after))
+    opaque(s.wall[1]!, S.line[n]! * at.fade * at.fade * light * (age < S.flash ? 1 : S.after))
     opaque(s.floor[0]!, at.fade)
-    opaque(s.floor[1]!, at.fade * at.fade * light)
+    opaque(s.floor[1]!, S.line[n]! * at.fade * at.fade * light)
     s.pale.visible = age < S.flash
     opaque(s.pale, light * (1 - age / S.flash))
-    for (const [mesh, C, salt] of [[s.chips, S.chips, s.salt], [s.embers, { ...S.embers, ahead: 1 }, s.salt + 7]] as const) {
+    for (const [mesh, C, salt, fine] of [[s.chips, S.chips, s.salt, 1], [s.embers, { ...S.embers, ahead: 1 }, s.salt + 7, S.fine[n]!]] as const) {
       for (let i = 0; i < C.count; i++) {
         const reach = C.reach[0] + (C.reach[1] - C.reach[0]) * hash01(i, salt, 74)
         const t = age - (1 - Math.sqrt(1 - reach * C.ahead)) * SHOCK[which].long
         const z = (C.up[0] + (C.up[1] - C.up[0]) * hash01(i, salt, 75)) * t - 0.5 * C.pull * t * t
-        const size = t < 0 || t > C.life || z < 0 ? 0 : C.size[0] + (C.size[1] - C.size[0]) * hash01(i, salt, 76)
+        const size = t < 0 || t > C.life || z < 0 ? 0 : fine * (C.size[0] + (C.size[1] - C.size[0]) * hash01(i, salt, 76))
         const a = hash01(i, salt, 77) * 2 * Math.PI
         const r = reach * SHOCK[which].far + (C.out[0] + (C.out[1] - C.out[0]) * hash01(i, salt, 78)) * t
         chipAt.compose(chipPlace.set(x + Math.cos(a) * r, y + Math.sin(a) * r, S.lift + z), chipTurn.setFromEuler(chipSpin.set(t * 0.5 + i, t * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
@@ -463,6 +475,57 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
 
     shock('stage2', frame, x, y)
     shock('slam', frame, x, y)
+    {
+    const Q = MARK.shock, J = Q.jolt, landed = CUE.SLAM + SLAM.rear, lies = film ? arrowAt(landed) : null, shade = 1 - Q.night * roomLightNow()
+    const dx = lies ? lies.x - 960 - x : 1, dy = lies ? 540 - lies.y - y : 0, d = Math.hypot(dx, dy) || 1, toward = Math.atan2(dy, dx), since = f - landed
+    const mixed = (r: readonly number[], k: number): number => r[0]! + (r[1]! - r[0]!) * k
+    const front = (t: number): number => shockAt(landed + Math.max(0, Math.min(SHOCK.slam.long - 0.001, t)), 'slam')!.r
+    const aimed = (T: readonly number[], i: number, n: number): number => (hash01(i, n, 101) < T[0]! ? toward + (hash01(i, n, 102) * 2 - 1) * T[1]! : hash01(i, n, 102) * 2 * Math.PI)
+    const put = (puff: THREE.Sprite, px: number, py: number, z: number, size: number, thick: number, tint: readonly number[]): void => {
+      puff.position.copy(joltAt.set(px, py, z).applyMatrix4(slabMatrix(slabAt(px + 960, 540 - py), f, carry)))
+      puff.scale.setScalar(size)
+      puff.material.opacity = thick
+      puff.material.color.setRGB(tint[0]! * shade, tint[1]! * shade, tint[2]! * shade)
+    }
+    jolts.forEach((puff, i) => {
+      const t = since - 1 - J.over * hash01(i, 5, 96), life = mixed(J.life, hash01(i, 5, 97))
+      puff.visible = film && lies !== null && t >= 0 && t < life
+      if (!puff.visible) return
+      const along = mixed(J.along, hash01(i, 5, 98)), across = (hash01(i, 5, 99) - 0.5) * J.across, k = t / life
+      put(puff, x + dx * along - (dy / d) * across, y + dy * along + (dx / d) * across, mixed(J.rise, k * (2 - k)), mixed(J.size, k * (2 - k)), J.thick * Math.sin(Math.PI * Math.sqrt(k)), J.tint)
+    })
+    const C = Q.crest, ring = film ? shockAt(f, 'slam') : null, seen = ring ? ring.fade * Math.min(1, Math.max(0, (Q.haze.slam[1] - ring.r) / (Q.haze.slam[1] - Q.haze.slam[0]))) : 0
+    crest.forEach((puff, i) => {
+      const edge = hash01(i, 6, 120) < C.edge.share, span = mixed(edge ? C.edge.period : C.period, hash01(i, 6, 103)), n = Math.floor((since - hash01(i, 6, 104) * span) / span), born = hash01(i, 6, 104) * span + n * span, age = since - born
+      puff.visible = seen > 0 && born >= 1
+      if (!puff.visible) return
+      const k = age / span, a = aimed(C.toward, i, n + 7), r = front(born) + (front(since) - front(born)) * (edge ? C.edge.lag : C.lag), lump = mixed(C.lumps, hash01(Math.floor(a / C.sector), 6, 122)), size = mixed(edge ? C.edge.size : C.size, hash01(i, n + 7, 105)) * (1 + (C.grow - 1) * k) * lump
+      put(puff, x + Math.cos(a) * r, y + Math.sin(a) * r, size * C.sit * mixed(C.uneven, hash01(i, n + 7, 121)) + C.rise * age, size, seen * Math.min(1, lump * C.dense) * (edge ? C.thick * (1 - k * k * k * k) : C.thin * (1 - k) * (1 - k * k)), C.tint)
+    })
+    const K2 = Q.skirt
+    skirt.forEach((puff, i) => {
+      const life = mixed(K2.life, hash01(i, 8, 106)), k = since / life
+      puff.visible = film && since >= 0 && k < 1
+      if (!puff.visible) return
+      const a = hash01(i, 8, 107) * 2 * Math.PI, r = mixed(K2.ring, hash01(i, 8, 108)) * (1 + 0.5 * k), size = mixed(K2.size, hash01(i, 8, 109)) * (1 + (K2.grow - 1) * k)
+      put(puff, x + Math.cos(a) * r, y + Math.sin(a) * r, size * 0.3 + mixed(K2.rise, hash01(i, 8, 110)) * k, size, K2.thick * (1 - k) * (1 - k * k), C.tint)
+    })
+    const P = Q.plates
+    plates.visible = film && since >= 0 && since < SHOCK.slam.long + P.late[1] + P.life[1]
+    if (plates.visible) {
+      ;(plates.material as THREE.MeshBasicMaterial).color.setScalar(shade)
+      for (let i = 0; i < P.count; i++) {
+        const early = hash01(i, 9, 111) < P.early.share, reach = mixed(P.reach, hash01(i, 9, 112)), r = reach * SHOCK.slam.far
+        const a = early ? toward + (hash01(i, 9, 113) * 2 - 1) * P.early.half : aimed(P.toward, i, 9)
+        const pops = early ? mixed(P.early.at, hash01(i, 9, 114)) : (1 - Math.sqrt(1 - reach)) * SHOCK.slam.long + mixed(P.late, hash01(i, 9, 114))
+        const u = (since - pops) / mixed(P.life, hash01(i, 9, 115)), size = u < 0 || u >= 1 ? 0 : mixed(P.size, hash01(i, 9, 116)) * (1 - P.near * reach) * Math.min(1, (1 - u) * 6)
+        const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, z = 4 * mixed(early ? P.early.up : P.up, hash01(i, 9, 117)) * u * (1 - u)
+        chipAt.compose(chipPlace.set(px, py, z + size * P.thick), chipTurn.setFromEuler(chipSpin.set(Math.PI * mixed(P.turn, hash01(i, 9, 118)) * u, 0, hash01(i, 9, 119) * 6.283, 'ZYX')), scaled.set(size, size * 0.7, size * P.thick))
+        plates.setMatrixAt(i, chipAt.premultiply(slabMatrix(slabAt(px + 960, 540 - py), f, carry)))
+      }
+      plates.instanceMatrix.needsUpdate = true
+    }
+    }
   }
   return { pose }
 }

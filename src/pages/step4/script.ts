@@ -1,7 +1,8 @@
 import type { Reaction } from '../../cursor/body'
 import { FALLEN } from '../../boss/plan'
 import { BIG, FINISH, LAST as LAST_MOMENT, LINE6, LINE7, LOOK1_ON, RAISE, SHOUT } from '../../boss/tune'
-import { CUE, SCENE } from '../../boss/film/cues'
+import { STRAFE } from '../../boss/film/breaks'
+import { CUE, SAID, SCENE, cueEnd } from '../../boss/film/cues'
 import type { Pointer } from '../../stage/types'
 import type { Step4Layout } from './layout'
 
@@ -64,8 +65,9 @@ const DRIFT = [{ x: 520, y: 430 }, { x: 478, y: 26 }, { x: 520, y: 22 }] as cons
 const RISE_AT = { x: 680, y: 500 } as const
 export const TALK = { top: DRIFT[2], stand: RISE_AT } as const
 // The director's path of the lost round, for the frames of the film only. CATCH and LEFT are the acting helper's places (its lostPlaces(): the pointer where the beam catches the arrow, and where its track gives the arrow back, which is where the power-up stands).
-export const CATCH = { x: 513.9, y: 500.6 } as const
+export const CATCH = { x: 513.2, y: 559.4 } as const
 export const LEFT = { x: 292.4, y: 389.1 } as const
+const LAIN = { first: { x: 292.4, y: 615.6 }, rest: { x: 248.6, y: 620 }, stop: { x: 195, y: 495 } } as const
 const HIDE = { x: 1872, y: 736 } as const
 // The third hit, the acting helper's places too: where the arrow stands when it is taken, and the foot of the pillar it is thrown against, where it is given back.
 export const THROW3 = { from: { x: 1157, y: 457 }, foot: { x: 1335, y: 375 } } as const
@@ -74,11 +76,16 @@ const SOUTH = { x: 940, y: 850 } as const
 const FLANK_ENDS = 13.3
 const OTHER_ENDS = 17.2
 const at = (frame: number): number => (frame - SCENE.first) / SCENE.fps
+// Its run under the sweep, as shares of the way from the sweep's start to the catch, which is `caught` frames before the first hit; `slid`: frames after the sweep's end at which it has slid to rest; `toss`: frames before it lands flat at which the ring throws it, the acting's own.
+const RUN = { caught: 12, shares: [0.205, 0.436, 0.667, 0.846], slid: 23, toss: 7 } as const
+const SHOT = CUE.STRAFE + STRAFE.lead
+const CAUGHT = CUE.HIT1 - RUN.caught
+const run = (i: number): number => at(Math.round(CUE.SWEEP + (CAUGHT - CUE.SWEEP) * RUN.shares[i]!))
 const ROUND: Key[] = [
-  [at(7869), COVER.x, COVER.y], [at(7930), 940, 880], [at(7975), RIGHT.x, 560, 'out'], [at(7984), RIGHT.x, 560],
-  [at(8012), 1600, 815, 'line'], [at(8040), HIDE.x, HIDE.y, 'out'], [at(8088), HIDE.x, HIDE.y],
-  [at(8104), 1328, 1018, 'line'], [at(8122), 960, 1030, 'line'], [at(8140), 520, 1000, 'line'], [at(8154), 478, 740, 'line'], [at(8166), CATCH.x, CATCH.y, 'line'],
-  [at(8178), 372, 527, 'line'], [at(8184), 292, 524, 'line'], [at(8207), 248, 522, 'out'], [at(8238), 248, 522], [at(8250), 256, 384, 'line'], [at(8689), 256, 384], [at(8707), LEFT.x, LEFT.y]
+  [at(SAID.giveUp), COVER.x, COVER.y], [at(7930), 940, 880], [at(7975), RIGHT.x, 560, 'out'], [at(SHOT), RIGHT.x, 560],
+  [at(8012), 1600, 815, 'line'], [at(8040), HIDE.x, HIDE.y, 'out'], [at(CUE.SWEEP), HIDE.x, HIDE.y],
+  [run(0), 1328, 1018, 'line'], [run(1), 960, 1030, 'line'], [run(2), 520, 1000, 'line'], [run(3), 478, 740, 'line'], [at(CAUGHT), CATCH.x, CATCH.y, 'line'],
+  [at(CUE.HIT1), 372, 527, 'line'], [at(cueEnd('SWEEP')), LAIN.first.x, LAIN.first.y, 'line'], [at(cueEnd('SWEEP') + RUN.slid), LAIN.rest.x, LAIN.rest.y, 'out'], [at(CUE.HIT2 - RUN.toss), LAIN.rest.x, LAIN.rest.y], [at(CUE.HIT2), LAIN.stop.x, LAIN.stop.y, 'line'], [at(8689), LAIN.stop.x, LAIN.stop.y], [at(8707), LEFT.x, LEFT.y]
 ]
 
 export function makeScript(L: Step4Layout): FilmScript {

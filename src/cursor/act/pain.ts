@@ -99,9 +99,9 @@ export function thirdThrow(): Throw {
   return { from: [foot.x + ux * (THIRD.off + THIRD.far), foot.y + uy * (THIRD.off + THIRD.far)], to: [foot.x + ux * THIRD.off, foot.y + uy * THIRD.off], fly: THIRD.fly, high: THIRD.high, turns: THIRD.turns, hop: 0, skid: 0, lie: THIRD.lie, wall: true }
 }
 
-// The first round, lost: seconds and px of what follows the first hit. `chest`: how much of its size the whole body swells on a breath as it lies.
+// The first round, lost: seconds and px of what follows the first hit. `hangs`: how much of the toss's way it keeps for its first and last frames, so that it hangs whole at the top (1 is an even way). `chest`: how much of its size the whole body swells on a breath as it lies. `stop`: where it lies, clear of the foot of pillar.0. `stood`: the place its way home is reckoned from, as it was, so the power-up stands where it stood.
 export const LOST = {
-  toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35,
+  toss: 0.12, tossHigh: 90, tossFar: 28, hangs: 2, stop: [195, 495] as const, stood: [256, 384] as const, flat: 1.35,
   tryUp: 0.25, tryHold: 0.22, tryDown: 0.15, tryHigh: 0.16, still: 0.85, up: 0.2, bowed: 0.3, shakes: 0.09, askew: -0.7,
   twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0.4, 0.6] as const, home: [0.4, 1] as const, breath: [1.3, 0.6, 0.14, 0.3] as const, chest: 0.08, start: [0.1, 0.5, 0.72] as const
 } as const
@@ -116,8 +116,8 @@ export function lostPlaces(): { first: Throw & { cross: number; y: number }; fla
   const away = Math.hypot(first.to[0] - PLACES.boss[0], first.to[1] - PLACES.boss[1]) || 1
   const flat: V2 = [clamp(first.to[0] + ((first.to[0] - PLACES.boss[0]) / away) * LOST.tossFar, PLACES.floor[0] + 20, PLACES.floor[2] - 20), clamp(first.to[1] + ((first.to[1] - PLACES.boss[1]) / away) * LOST.tossFar, PLACES.floor[1] + 60, PLACES.floor[3] - 30)]
   const stop: V2 = [LOST.stop[0], LOST.stop[1]]
-  const face = facing(PLACES.boss[0] - stop[0], PLACES.boss[1] - stop[1])
-  return { first, flat, stop, home: [stop[0] - (CENTRE[0] * Math.cos(face) - CENTRE[1] * Math.sin(face)), stop[1] - (CENTRE[0] * Math.sin(face) + CENTRE[1] * Math.cos(face))] }
+  const face = facing(PLACES.boss[0] - LOST.stood[0], PLACES.boss[1] - LOST.stood[1])
+  return { first, flat, stop, home: [LOST.stood[0] - (CENTRE[0] * Math.cos(face) - CENTRE[1] * Math.sin(face)), LOST.stood[1] - (CENTRE[0] * Math.sin(face) + CENTRE[1] * Math.cos(face))] }
 }
 
 const NONE: Acted = { own: 0, cx: 0, cy: 0, z: 0, spin: 0, squash: 1, scale: 1, bend: 0, flat: 0, peel: 0, rear: 0, dust: -1, still: false }
@@ -138,7 +138,8 @@ function lostOf(t: number): Acted {
   const lie2 = TAU * Math.round((lie1 + Math.PI) / TAU) + L.askew
   if (t < at('HIT2')) {
     const k = (t - toss) / L.toss
-    return { ...NONE, own: 1, cx: mix(first.to[0], stop[0], k), cy: mix(first.to[1], stop[1], k), z: L.tossHigh * arc(k), spin: mix(lie1, lie2, k), squash: 1 + 0.1 * arc(k) }
+    const h = 0.5 + 0.5 * Math.sign(2 * k - 1) * Math.pow(Math.abs(2 * k - 1), L.hangs)
+    return { ...NONE, own: 1, cx: mix(first.to[0], stop[0], h), cy: mix(first.to[1], stop[1], h), z: L.tossHigh * arc(k), spin: mix(lie1, lie2, k), squash: 1 + 0.1 * arc(k) }
   }
   const try0 = (SAID.remember - SCENE.first) / SCENE.fps
   const try1 = try0 + L.tryUp
@@ -203,6 +204,13 @@ export function lyingTip(): V2 {
   return [o.cx - (CENTRE[0] * c - CENTRE[1] * s) * o.scale, o.cy - (CENTRE[0] * s + CENTRE[1] * c) * o.scale]
 }
 export const lyingHigh = (): number => 2
+// Where the thrown and lying arrow is drawn through the lost round, by film frame: the middle of its body in page px and its px above the floor; null before the catch and from the turn on. The film's path reads it, so that no place of it is typed twice.
+export function lostPlaceAt(frame: number): { x: number; y: number; z: number } | null {
+  const t = (frame - SCENE.first) / SCENE.fps
+  if (t < caught() || t >= at('TURN')) return null
+  const o = lostOf(t)
+  return { x: o.cx, y: o.cy, z: o.z }
+}
 
 export function actOf(m: Marks): Acted {
   const t = m.t
