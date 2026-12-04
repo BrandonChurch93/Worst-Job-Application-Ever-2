@@ -156,7 +156,8 @@ type Uniforms = Record<string, { value: any }>
 // With the old film's clocks unset the old sky poses itself as by day with no stroke: what the frame asks is written into its stuffs after its own posing,
 // each as the old posing writes it from the old film's frame.
 // On a frame the old sky has drawn a bolt of its own (`drawn`), the bolt's own place, cell and light stand and the white is laid on top of them; the lamp of
-// the old power-up, which the old posing lights at such a frame, is put out again: the bolt alone is borrowed.
+// the old power-up, which the old posing lights at such a frame, is put out again, and so are that power-up's wheel on the floor, its hush in the cloud,
+// its pulse of gold and its embers: the bolt alone is borrowed, and a frame with it differs from the frame after it by the bolt and nothing else.
 function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low: number, stroke: number, x: number, y: number, storm: number, drawn: boolean): void {
   const lowLens = low > BEYOND.bolt.low
   const seen = 1 - smooth(Math.min(1, Math.max(0, low)) * 4)
@@ -173,17 +174,22 @@ function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low
       u.uSeen.value = seen
       if (u.uFlash) u.uFlash.value = drawn ? Math.max(u.uFlash.value, flash * dark) : flash * dark
       if (u.uFrom && !drawn) u.uFrom.value.set((x - PAGE.w / 2) / (PAGE.w / 2), (PAGE.h / 2 - y) / (PAGE.h / 2))
+      if (u.uWheel && drawn) u.uWheel.value.w = 0
       return
     }
     if (u.uBoltAt && u.uTurn) {
       u.uDusk.value = dark
-      const wide = flash * (lowLens ? SKY.cloud : 1), patch = lowLens ? BEYOND.deck.patch[1] * flash : 0
+      const wide = flash * (lowLens ? SKY.cloud : 1), patch = lowLens && !SKY.whites[stroke]?.bolt ? BEYOND.deck.patch[1] * flash : 0
       if (drawn) {
         u.uFlash.value = Math.max(u.uFlash.value, wide)
         u.uBoltAt.value.w = Math.max(u.uBoltAt.value.w, patch)
       } else {
         u.uFlash.value = wide
         u.uBoltAt.value.set(x - PAGE.w / 2, PAGE.h / 2 - y, BEYOND.deck.patch[0], patch)
+      }
+      if (drawn) {
+        if (u.uHush) u.uHush.value.x = 0
+        if (u.uGold) u.uGold.value.set(...po.gold)
       }
       const cell = SKY.whites[stroke]?.cell
       if (u.uCell && cell) u.uCell.value.set(cell[0], cell[1], BEYOND.depth.cell.size)
@@ -199,7 +205,7 @@ function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low
     if (u.uDusk) u.uDusk.value = dark
     if (u.uGlow && u.uFar && u.uK && !u.uDusk) u.uK.value = 0.3 + 0.7 * dark
     if (u.uLitK) u.uLitK.value = dark * BEYOND.skirt.cold
-    if (u.uAmount && u.uDim) u.uDim.value = 1 - 0.6 * dark
+    if (u.uAmount && u.uDim) { u.uDim.value = 1 - 0.6 * dark; if (drawn) u.uAmount.value = storm * 0.35 }
     else if (u.uAmount) u.uAmount.value = storm * (0.35 + 0.65 * dark)
   })
 }
