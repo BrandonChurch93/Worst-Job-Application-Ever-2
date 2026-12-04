@@ -34,6 +34,8 @@ export interface WreckBody {
   fliers: readonly { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number; long: number }[]
   // The pieces the lens of the kill is kept clear of (see WreckMake.sight): the mesh, the place in it, and the seconds after the first hit between which nothing of it is drawn.
   hidden: readonly { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[]
+  // The pieces kept low by the hull (see WreckMake.low): the mesh, the place in it, how far it is sunk (pixels), and the seconds after the first hit between which it is.
+  lowered: readonly { mesh: THREE.InstancedMesh; at: number; drop: number; down: readonly [number, number, number]; from: number; until: number; x: number; y: number; top: number }[]
   // The cracks of light in the floor (CRACK_SETS): hung in the old wounds' own space, so they lean as the floor leans.
   cracks: readonly Cracks[]
 }
@@ -150,12 +152,23 @@ export interface WreckMake {
   // the middle of the lens's picture), and with its top as it stands turned no further under that line than the same width, is not drawn while that lens holds: no flight of it is changed, and before and after it is where it always was. Read once, when the
   // body is made, with no room's slabs. Left out: every piece is drawn on every frame.
   sight?: { clear: number; near: number; far: number; cone: number; least: number; lines: readonly { state: WreckState; eye: readonly [number, number, number]; to: readonly (readonly [number, number, number])[]; core: number; round?: readonly number[]; from: number; until: number }[] } | null
+  // THE RUBBLE BY THE HULL KEPT LOW (the director's polish order 10, point 2, 7:58 AM MT, December 4, from three critics on pass 6: the machine is not told from the rubble;
+  // the rubble within one machine's width of the hull is kept low through bars 52 and 53, so that the body's outline stands free). `lines`: one for each frame of the
+  // stretch, with the wreck's `state` on it and the hull's place `at` (page pixels). A piece of the old wreck's many that on such a frame is at rest (where it was the frame
+  // before), stands with its top more than `tall` pixels over the floor and has its middle within `wide` pixels of the hull's place is drawn sunk, straight down, by as
+  // much as its top stands over `tall` at its highest, from `from` to `until` seconds after the first hit (cut to cut): it rises, turns and lies as it did, that much
+  // lower, and before and after it is where it always was. Read once, when the body is made, with no room's slabs, before the lens's sight is read. Left out: every piece
+  // as high as the old film has it.
+  low?: { tall: number; wide: number; from: number; until: number; lines: readonly { state: WreckState; at: readonly [number, number] }[] } | null
   // The dust of each old burst by its place: with `far` (the floor's frame of each old burst's hit at the far end) a puff is born on the hit a piece leaving the floor at its
   // place would fly on. Left out: every puff of an old burst is born on that burst's own new hit, wherever it lies.
   // `thin`: the dust of the old film born on the floor's frame `from` or after it is drawn `size` times as wide and `by` times as strong (the director, 6:30 and 6:35 AM MT,
   // December 4, from three critics on pass 5: "four to ten pictures in a row are grey smear as the cap flies up"; "the cap and he read through it on every picture"). The
   // smoke is left as it is. Left out: every puff as wide and as strong as the old film has it.
-  dust?: { far: readonly number[]; thin?: { from: number; by: number; size: number } | null } | null
+  // `split` (the sheet critic, 7:18 AM MT, December 4: the puffs read as flat round blobs; the director, 7:20 AM MT: each puff as two or three smaller ones set apart):
+  // beside each thinned puff, `parts` - 1 more of it, each `size` times as wide as the one before, set `apart` times the puff's own width from it (round it by the puff's
+  // own number) and born `late` frames after the one before; each drifts the puff's own way. Left out: one puff where the old film has one.
+  dust?: { far: readonly number[]; thin?: { from: number; by: number; size: number; split?: { parts: number; size: number; apart: number; late: number } | null } | null } | null
   // The beam's light on the thrown and lifted stone. 'old' (and left out): the old film's, pale blue-white plates. 'side': dark stone lit only on the faces that look at the
   // beam (the director, 3:54 AM MT, December 4, from the sheet critic on the join: "big pale blue-grey slabs with no shading, lighter than the sky, read as card or ice";
   // "as dark as the floor they come from, the broken faces darker, lit only on the side toward the beam").
@@ -365,6 +378,37 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
           at!.setW(i, at!.getW(i) * thin.size)
         }
         at!.needsUpdate = true
+        const split = thin.split, way = g.getAttribute('aWay') as THREE.BufferAttribute
+        if (split) {
+          if (!(Number.isInteger(split.parts) && split.parts >= 2 && split.parts <= 4 && split.size > 0 && split.size <= 1 && split.apart >= 0 && split.late >= 0)) throw new Error('wreck body: the split dust wants two to four parts, each no wider than the one before')
+          const whole = g as THREE.InstancedBufferGeometry
+          if (!(whole.isInstancedBufferGeometry && at!.itemSize === 4 && way.itemSize === 2 && at!.count === a.count && way.count === a.count)) throw new Error('wreck body: the old dust is not laid out as read')
+          const which: number[] = []
+          for (let i = 0; i < a.count; i++) if (a.getY(i) < 0.5 && a.getX(i) >= thin.from) which.push(i)
+          const more = which.length * (split.parts - 1), count = a.count + more
+          const at2 = new Float32Array(count * 4), life2 = new Float32Array(count * 4), way2 = new Float32Array(count * 2)
+          at2.set((at!.array as Float32Array).subarray(0, a.count * 4)); life2.set((a.array as Float32Array).subarray(0, a.count * 4)); way2.set((way.array as Float32Array).subarray(0, a.count * 2))
+          let n = a.count
+          for (const i of which) {
+            let x = at!.getX(i), y = at!.getY(i), size = at!.getW(i)
+            const seed = a.getZ(i)
+            for (let k = 1; k < split.parts; k++, n++) {
+              // Round the one before by the puff's own number: no two puffs' parts lie the same way.
+              const turn = (seed * 7.31 + k * 0.37) * Math.PI * 2
+              x += Math.cos(turn) * size * split.apart; y += Math.sin(turn) * size * split.apart
+              size *= split.size
+              at2.set([x, y, at!.getZ(i), size], n * 4)
+              life2.set([a.getX(i) + k * split.late, a.getY(i), (seed + k * 0.37) % 1, a.getW(i)], n * 4)
+              way2.set([way.getX(i), way.getY(i)], n * 2)
+            }
+          }
+          whole.setAttribute('aAt', new THREE.InstancedBufferAttribute(at2, 4))
+          whole.setAttribute('aLife', new THREE.InstancedBufferAttribute(life2, 4))
+          whole.setAttribute('aWay', new THREE.InstancedBufferAttribute(way2, 2))
+          whole.instanceCount = count
+          seen.add(whole.getAttribute('aLife'))
+          return
+        }
       }
       a.needsUpdate = true
     })
@@ -479,20 +523,73 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
       for (const s of o.sheets) if (s !== o.sheet) hide(s.parts)
       for (const g of o.groups) g.visible = true
     })
-    // The lens's sight on the kill: nothing of a piece kept out of it is drawn while its lens holds.
+    // The rubble by the hull kept low: each such piece that much lower, where it is drawn at all.
     const t = state.bursts[0] ?? null
+    if (t !== null && state.floor < CUE.WALK) for (const h of lowered) if (t >= h.from && t < h.until) {
+      const into = h.mesh.instanceMatrix.array
+      if (!filled(into, h.at)) continue
+      into[h.at * 16 + 12]! += h.down[0]; into[h.at * 16 + 13]! += h.down[1]; into[h.at * 16 + 14]! += h.down[2]
+      h.mesh.instanceMatrix.needsUpdate = true
+    }
+    // The lens's sight on the kill: nothing of a piece kept out of it is drawn while its lens holds.
     if (t !== null && state.floor < CUE.WALK) for (const h of hidden) if (t >= h.from && t < h.until) { h.mesh.setMatrixAt(h.at, EMPTY); h.mesh.instanceMatrix.needsUpdate = true }
   }
 
-  // The pieces that stand in the lens's sight (see WreckMake.sight), read once on the frames named, each from the body as posed on that frame.
+  // (The list of the pieces kept out of the lens's sight is filled further down; the pose reads it, so it stands here, empty, before anything is posed.)
   const hidden: { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[] = []
+  // The many of the old wreck, and the way from a mesh's own space to the room's (no room's slabs: the rafts lie at rest).
+  const manyOf = (): THREE.InstancedMesh[] => { const many: THREE.InstancedMesh[] = []; wounds.object.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) many.push(o as THREE.InstancedMesh) }); return many }
+  const roomOf = (mesh: THREE.Object3D): THREE.Matrix4 => { let top = mesh; while (top.parent) top = top.parent; top.updateMatrixWorld(true); return new THREE.Matrix4().copy(top.matrixWorld).invert().multiply(mesh.matrixWorld) }
+  const shown = (mesh: THREE.Object3D): boolean => { for (let o: THREE.Object3D | null = mesh; o; o = o.parent) if (!o.visible) return false; return true }
+  // The pieces kept low by the hull (see WreckMake.low), read once on the frames named, each from the body as posed on that frame and on the frame before it.
+  const lowered: { mesh: THREE.InstancedMesh; at: number; drop: number; down: [number, number, number]; from: number; until: number; x: number; y: number; top: number }[] = []
+  const low = make.low
+  if (low) {
+    if (!(low.tall >= 0 && low.wide > 0 && low.until > low.from)) throw new Error('wreck body: the rubble kept low wants a height of 0 or more, a width and a stretch of time')
+    const many = manyOf(), before = many.map((mesh) => new Float32Array(mesh.count * 16)), found = new Map<string, (typeof lowered)[number]>()
+    const m = new THREE.Matrix4(), c = new THREE.Vector3()
+    low.lines.forEach((l, n) => {
+      pose(l.state)
+      many.forEach((mesh, w) => {
+        const now2 = mesh.instanceMatrix.array, was = before[w]!
+        if (n > 0 && shown(mesh)) {
+          if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+          const box = mesh.geometry.boundingBox!, mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), out = roomOf(mesh)
+          for (let i = 0; i < mesh.count; i++) {
+            if (!filled(now2, i)) continue
+            let still = true
+            for (let j = 0; j < 16 && still; j++) if (Math.abs(now2[i * 16 + j]! - was[i * 16 + j]!) > 1e-6) still = false
+            if (!still) continue
+            m.fromArray(now2, i * 16).premultiply(out)
+            c.copy(mid).applyMatrix4(m)
+            const x = c.x + PAGE.w / 2, y = PAGE.h / 2 - c.y
+            if (Math.hypot(x - l.at[0], y - l.at[1]) >= low.wide) continue
+            const e = m.elements, top = c.z + (Math.abs(e[2]!) * size.x + Math.abs(e[6]!) * size.y + Math.abs(e[10]!) * size.z) / 2
+            if (top <= low.tall) continue
+            const key = `${mesh.id}:${i}`, old = found.get(key)
+            if (old && old.top >= top) continue
+            // Straight down in the room, as the mesh's own space has it on that frame (the old film's slab under it may lean).
+            const down = new THREE.Vector3(0, 0, low.tall - top).applyMatrix4(new THREE.Matrix4().copy(out).setPosition(0, 0, 0).invert())
+            found.set(key, { mesh, at: i, drop: top - low.tall, down: [down.x, down.y, down.z], from: low.from, until: low.until, x, y, top })
+          }
+        }
+        was.set(now2.subarray(0, mesh.count * 16))
+      })
+    })
+    // Only a piece the pose writes anew on every frame can be drawn lower for a while and then be where it always was: a piece laid once when the body is made (the
+    // panes' glass) is left as it is. Found by a mark the pose must wipe out.
+    const all = [...found.values()], kept = all.map((h) => h.mesh.instanceMatrix.array[h.at * 16 + 14]!), MARK = 12345678
+    if (all.length) {
+      for (const h of all) h.mesh.instanceMatrix.array[h.at * 16 + 14] = MARK
+      pose(low.lines[low.lines.length - 1]!.state)
+      all.forEach((h, n) => { if (h.mesh.instanceMatrix.array[h.at * 16 + 14] === MARK) h.mesh.instanceMatrix.array[h.at * 16 + 14] = kept[n]!; else lowered.push(h) })
+    }
+  }
+  // The pieces that stand in the lens's sight (see WreckMake.sight), read once on the frames named, each from the body as posed on that frame.
   const sight = make.sight
   if (sight) {
     if (!(sight.clear >= 0 && sight.cone >= 0 && sight.least >= 0 && sight.near >= 0 && sight.far > sight.near && sight.far <= 1)) throw new Error('wreck body: the sight kept clear wants widths of 0 or more and a stretch of the way from the eye')
-    const many: THREE.InstancedMesh[] = []
-    wounds.object.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) many.push(o as THREE.InstancedMesh) })
-    const roomOf = (mesh: THREE.Object3D): THREE.Matrix4 => { let top = mesh; while (top.parent) top = top.parent; top.updateMatrixWorld(true); return new THREE.Matrix4().copy(top.matrixWorld).invert().multiply(mesh.matrixWorld) }
-    const shown = (mesh: THREE.Object3D): boolean => { for (let o: THREE.Object3D | null = mesh; o; o = o.parent) if (!o.visible) return false; return true }
+    const many = manyOf()
     const found = new Map<string, (typeof hidden)[number]>()
     const m = new THREE.Matrix4(), c = new THREE.Vector3()
     for (const l of sight.lines) {
@@ -532,6 +629,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     rides: rides.map((r) => ({ heap: r.heap, index: r.index, lo: r.lo, rest: r.rest, pieces: r.parts.flatMap((p) => p.at.map((at) => ({ mesh: p.mesh, at }))) })),
     fliers: fliers.map((f) => ({ mesh: f.mesh, at: f.at, after: f.after, x: f.x, y: f.y, born: f.born, rest: f.rest, long: f.long })),
     hidden: hidden.map((h) => ({ ...h })),
+    lowered: lowered.map((h) => ({ ...h, down: [h.down[0], h.down[1], h.down[2]] as const })),
     cracks,
     dispose(): void { wounds.dispose(); for (const c of cracks) c.dispose(); for (const o of own) o.stands.dispose() }
   }
