@@ -46,8 +46,9 @@ describe('the lens of the pinball scene', () => {
   it('is the same lens in a cell as in the kit', () => {
     expect(cell1(atOf(200))).toEqual(lensAt(200))
   })
-  it('has the ball before the lens on every frame from the launch to the cut out, but where he is thrown out past the lens at the door', () => {
-    for (let n = take.frameOf(NAMES.launch); n < out; n++) {
+  // to the wire only: sequences 4 and 5 are drawn through pin_pose_1's views (kit/lens/late.ts) on their own takes, not through this kit's
+  it('has the ball before the lens on every frame from the launch to the wire, but where he is thrown out past the lens at the door', () => {
+    for (let n = take.frameOf(NAMES.launch); n < take.frameOf(NAMES.wire); n++) {
       if (n > take.frameOf(NAMES.tipTouch) && n < take.frameOf(NAMES.office)) continue
       expect(where(n).ahead, `n ${n} (${shotAt(take, n)!.view})`).toBe(true)
     }
