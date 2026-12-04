@@ -142,14 +142,14 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place }): voi
 // under his middle the flock rides, in balls; `ramp`: the frames over which the flock comes in.
 const STREAM = { count: 46, lag: [0.25, 5], round: 38, wide: 1.1, under: 0.4, ramp: 4 }
 // The flock's shape on the list: at his middle, with his way and the frame it tumbles by.
-const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number }): void => {
+const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number; free?: boolean }): void => {
   if (level <= 0) return
   const dx = ball.x - was.x, dy = ball.y - was.y, dz = ball.z - was.z
   const len = Math.hypot(dx, dy, dz)
   const at = { x: ball.x, y: ball.y, z: ball.z + 0.5 }
   // Standing still he has no way: the flock then lies down the table from him.
   const way = len > 1e-4 ? [dx / len, dy / len, dz / len] : [0, 1, 0]
-  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, floorAt(ball.y) - at.z, capOf(f.count)]))
+  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, f.free ? -1e6 : floorAt(ball.y) - at.z, capOf(f.count)]))
 }
 /** THE STREAM OF COINS HE RIDES (shot 5.5, after the roof's burst): from `windowsRoof`, when the burst throws him out of the roof, to `shot5.6`, the
  *  pipe's mouth, coins go with him: under and behind him, none between the lens and him. Call it on every frame; outside those frames it draws
@@ -160,6 +160,23 @@ export function streamCoins(out: DrawList, a: { n: number; ball: Place; was: Pla
   const end = has('shot5.6') ? frameOf('shot5.6') : Infinity
   if (a.n < from || a.n >= end) return
   flock(out, 'stream', a.n, a.ball, a.was, (a.n - from + 1) / STREAM.ramp, STREAM)
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// THE PIPE'S COINS (shot 5.6). THIS PART CAME IN ONE COMMIT OF ITS OWN AND CAN BE TAKEN BACK ALONE: with that commit taken back nothing else changes.
+
+// The coins behind him in the pipe: a small flock that keeps inside the pipe and knows no floor (`free`: the pipe runs under the board); `clean`: the frames before `out` in which there is none (he is clean
+// at the cut); `thin`: the frames over which they thin out before that.
+const PIPE = { count: 22, lag: [0.75, 3.4], round: 24, wide: 0.26, under: 0, free: true, clean: 6, thin: 6, ramp: 3 }
+/** THE PIPE'S COINS (shot 5.6): from `shot5.6` coins fall BEHIND him in the pipe, never before him and never over him, and there is none in the last
+ *  6 frames before `out`. Call it on every frame; outside those frames it draws nothing. `n`: the scene's frame; `ball`: his place on it (his foot,
+ *  as the take gives it); `was`: his place on the frame before. */
+export function pipeCoins(out: DrawList, a: { n: number; ball: Place; was: Place }): void {
+  if (!has('shot5.6') || !has('out')) return
+  const from = frameOf('shot5.6')
+  const last = frameOf('out') - PIPE.clean
+  if (a.n < from || a.n >= last) return
+  flock(out, 'pipe', a.n, a.ball, a.was, Math.min((a.n - from + 1) / PIPE.ramp, (last - a.n) / PIPE.thin), PIPE)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
