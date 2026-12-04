@@ -761,3 +761,16 @@ Decisions, each mine unless a ruling is named:
 - Laid: plan `houseStop` (the plate), `slamAfter` 1, `houseHold` 29, `thumpFrames` 9 and 19. The generator throws if the thing met at the stop is not `houseStop`. On 472 he is at x 5.020 at 35.67 balls a second, on 473 at rest at 4.95. The squeeze-out on houseOut brings him from the plate to the middle of the mouth [5.05, 42.05]; the kick is unchanged.
 - MEASURED against the take before: one name moved (houseSlam 472 to 473), three legs differ of 71, length 678 unchanged; the speed check 455 to 520: all five lists none.
 - My own test mended: `tests/b-pinball-span3.test.ts`, the test of the stop under the leaf now also holds him against the plate, at speed the frame before, and the border one frame before the slam.
+
+## Span 4, way C (ruling T69), laid 12:02 UTC Dec 4
+
+- T56: slingWire kept. T61: the lane's floor and the held flipper are one ramp, names heldOn, heldOff, pressOff (the frame the held flipper starts to drop).
+- MEASURED bar on T61: on the ride over the held flipper he cuts into street.sling.post.right.c by up to 0.344 balls and into street.sling.right by up to 0.224 (the speed check, 3 frames from heldOn). He clears the post only with the flipper at minus 1 degree or lower; thrown from that stand he meets the left flipper, not the left slingshot. Left as it is, listed, sent to the director to rule.
+- MEASURED bar on three steel blows: 20,790 ways scanned, none gives three blows in one free flight. Way C is one steel ball.
+- ORDER CHANGE in way C: the firehouse's doors and the steel ball answer signHit (2 frames after), not kickBack, so that the ball is on his road when the slingshot kicks him back up. The steel ball leaves the mouth at 8.6 degrees and 16 balls a second; the slingshot kicks him at it; the blow is 0.024 degrees off square; he stops dead; the steel ball takes his speed back along its own road into the firehouse's mouth (0.094 degrees between the push and its way home), name steelHome.
+- After the stop he drops under the slope alone onto the dead right flipper (flipperOn), rolls along it to the lip, click2 takes him. click3 is 60 frames after click2; the flipper winds down 18 degrees from windUp (click2 plus 28).
+- Steel names that left the clock: steelOut.1, steelOut.2, steelHit.1, steelHit.2, steelDrain.1, steelDrain.2, steelDrain.3. New: steelHome, wireCross.1, wireCross.2, windUp, heldOn, heldOff, pressOff.
+- Wire crossings MEASURED: 0.809 balls from the wire's foot where it stands 0.629 balls over the floor (to the sign) and 0.836 at 0.65 (back). For the director's ruling.
+- Steel ball data: take.json steel, read by steelAt(id, n) in kit/path.ts.
+- Mended, my own: tests/b-pinball-take.test.ts and pinball-law7.mjs let a frame under the still speed pass when it lies within causeFrames of a blow and he is faster on the next frame (the ruled stop). The end hold's state is held.
+- Clock slip: a mail of mine read 4:28 where the director's read 4:13; the clock is read in the command that writes a time.
