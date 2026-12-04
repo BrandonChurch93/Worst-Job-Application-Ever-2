@@ -1,0 +1,66 @@
+{
+  "about": {
+    "v": "the end of the scene, lengthened",
+    "what": "the numbers of THE END (pipeline/change002/pinball-take-end.mjs): the last throw of the save lands him flat on the dead right Corporate flipper, the flipper throws him up into HQ's right globe lamp, and he drops from the lamp between the flipper tips into the drain. Read only where the word theEnd is on."
+  },
+  "theEnd": {
+    "v": true,
+    "what": "SWITCH, on for the eleventh lay: the last throw of the save takes this road in place of the straight one down the carpet. This file is the eleventh lay's own copy of take-plan-end.json, named by the word endPlan of take-plan-eleventh.json; in take-plan-end.json the word stays off."
+  },
+  "deg": {
+    "v": -34.993,
+    "what": "where the door lets him go: degrees round the door from its right side, the way it turns; the throw runs along the circle. Turned, near this, on every lay."
+  },
+  "pace": {
+    "v": 0.736,
+    "what": "the throw's part of full pace. Turned, near this, on every lay; never under half, never over full."
+  },
+  "flipperKeep": {
+    "v": 0.895,
+    "what": "the part of his pace the dead flipper leaves him; the angle is the mirror's. Turned, near this, on every lay."
+  },
+  "lampKeep": {
+    "v": 0.985,
+    "what": "the part of his pace the globe lamp leaves him; the angle is the mirror's. Turned, near this, on every lay."
+  },
+  "keepLeast": {
+    "v": 0.85,
+    "what": "the least part of his pace the dead flipper may leave him"
+  },
+  "lampKeepLeast": {
+    "v": 0.95,
+    "what": "the least part of his pace the globe lamp may leave him"
+  },
+  "frames": {
+    "v": [8, 8, 14],
+    "what": "whole counts of frames: from the throw to the blow on the dead flipper, from that to the blow on the lamp, from that to the drain's head. Even, so that with the throw on an even frame every one of them is."
+  },
+  "span": {
+    "v": {"saveLastFrames": 9, "pipeGiveNear": 4.6},
+    "what": "this end's own copy of the fifth span's plan numbers that it changes, read in place of the span's for the one run where the word is on; the span's own plan file is not touched. saveLastFrames: frames of the door's last turn, from the last catch (after its stand) to the throw, 9 for the span's 8, so that the throw falls on an even frame and the slower throw still leaves him at half pace or more on the door. pipeGiveNear: frames more near which the pipe finds him under the riser's lid, 4.6 for the span's 2.6: he comes into the drain slower than a straight throw brings him, and found there the pipe's first knock falls on an even frame, two frames after the cut finds him, as before"
+  },
+  "flatMost": {
+    "v": 15,
+    "what": "most degrees off the dead flipper's square at which he may land on it and the landing still be flat"
+  },
+  "lamp": {
+    "v": "corporate.globe.right",
+    "what": "the globe lamp he is thrown up into"
+  },
+  "thud": {
+    "v": "flipperThud",
+    "what": "the name of the blow on the dead flipper"
+  },
+  "knock": {
+    "v": "globeKnock",
+    "what": "the name of the blow on the globe lamp"
+  },
+  "thudStand": {
+    "v": 0,
+    "what": "frames the whole take stands on the blow on the dead flipper: none, he is in flight all the way; the touch is set on its picture"
+  },
+  "knockStand": {
+    "v": 0,
+    "what": "frames the whole take stands on the blow on the lamp: none; the touch is set on its picture"
+  }
+}
