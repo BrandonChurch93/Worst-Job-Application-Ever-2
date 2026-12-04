@@ -12,6 +12,7 @@
 // slingshot, the slingshot kicks him back, the next wing meets him head on, and only then is he thrown down the carpet. The take stands a few frames on
 // the strike and on the catch; those stands are the take's own clock's (the caller's stop), not a leg of his.
 import { readFileSync } from 'node:fs'
+import { bout } from './pinball-take-bout.mjs'
 
 // The plan's numbers: called as it always was the span reads its first plan and lays the first take's span bit for bit; called with a plan's file name
 // as a third word it reads that plan (take-plan-span5-sling.json: the door's sling and the pipe's bend that gives, both behind that plan's switches).
@@ -261,6 +262,14 @@ export const span5 = (H, at, planFile = PLAN) => {
       z0 = zTop
       back = { fling: { t: tA, th: A.th, p: A.X, v: A.v }, sling: { t: tB, p: F, share: dot(sub(F, L.table.slings.find((x) => x.id === Q.backOn).a), unit(sub(L.table.slings.find((x) => x.id === Q.backOn).c, L.table.slings.find((x) => x.id === Q.backOn).a))) / len(sub(L.table.slings.find((x) => x.id === Q.backOn).c, L.table.slings.find((x) => x.id === Q.backOn).a)), v: B.w, pace: B.vB }, catch: { t: tC, th: thC, p: B.C, v: B.vC, against }, stops: [[tStrike, Q.backStrikeStop], [tC, Q.backCatchStop]], first: { t0: tStrike, t1: tA, c: door, r, th: [{ t: tStrike, a: [thIn, wS, (wA - wS) / (2 * A.Tc), 0] }], w0: wS, w1: wA, wingBehind: Math.asin(R / r) } }
       notes.push(['span 5, THE BACKHAND: let go at degrees', f3(A.th * deg), 'frames after the strike', f3(A.Tc * fps), 'at', f3(vA), 'onto', Q.backOn, 'part of its face', f3(back.sling.share), 'frames after the strike', f3(A.T * fps), 'kicked back degrees off its square', Q.backOff, 'at', f3(B.vB), 'parts of full', f3(B.vB / P.full), 'balls', f3(len(sub(B.C, F))), 'frames', f3(B.T * fps), 'meets the door\'s circle at degrees', f3(((thC * deg) + 360) % 360), 'part of his way against the turning', f3(against)])
+      // 5.4c THE BOUT (behind the plan's switch hqBout, on only in take-plan-span5-bout.json; ruling T129 c): after the catch the door does not let him
+      // go; the rounds of pinball-take-bout.mjs run from the catch and the last turn begins on the last round's catch
+      if (Q.hqBout) {
+        const o = bout(H, { t: tC, th: thC, c: door, r, sense, z: zTop, id: 'corporate.revolving', k: 2 }, Q)
+        t0 = o.t
+        th0 = o.th
+        back.bout = o.rounds
+      }
     }
     let dOut = null
     for (let d = 0.02; d < 2 * Math.PI; d += 0.01) { const a = shot(d - 0.01), b = shot(d); if (a.ok && b.ok && a.miss * b.miss <= 0) { dOut = root1((x) => shot(x).miss, d - 0.01, d); break } }
