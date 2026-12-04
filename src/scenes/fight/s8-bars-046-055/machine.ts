@@ -67,7 +67,7 @@ const fallen = (n: number): number => {
 // THE KICK OF 51.3, a switch that is OFF: on the hit of his blast the body is thrown `far` pixels back along the blast's line, away from where he
 // stands, and is home again `frames` frames after.
 // It is a shove after the pose: the stance the old look is posed on does not move, and `stand`, `spot` and `bores` give the shoved place.
-const KICK = { on: false, at: '51.3', far: 30, frames: 4 } as const
+const KICK = { on: true, at: '51.3', far: 30, frames: 4 } as const
 const kicked = (n: number): number => {
   const k = n - at(KICK.at)
   if (!KICK.on || k < 0 || k >= KICK.frames) return 0
