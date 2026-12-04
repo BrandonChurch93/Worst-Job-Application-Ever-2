@@ -4,7 +4,7 @@
 // knocked limp); the light is the table-lights kit's (the dark, the four banks waking, the plate, HQ's gold, the lamp over the door).
 import { at } from '../clock'
 import type { Draw } from '../contract'
-import { all, tableLevels } from '../kit/table-lights'
+import { all } from '../kit/table-lights'
 import { drawTable } from '../kit/table-parts'
 
 // THE ONE TABLE OF NAMES of this sequence (rulings 1, R4): the take's names of the pinball builder's lists (2:07 and 2:26 AM MT Dec 4). A changed name is one
@@ -21,11 +21,8 @@ export const f = (name: Name): number => at(E[name])
 /** Frames since a name (negative before it). */
 export const since = (name: Name, n: number): number => n - f(name)
 
-// NAMED NUMBERS of this layer.
-// The website's own light on the table through this sequence (the one light that is this cell's; the lamps and the boards are the lights kit's).
-export const DUSK = 0.05
-
+// The room's own light is the lights kit's too (the dark has one home, the director's yes of 2:50 AM MT Dec 4): this cell hands in no level.
 export const draw: Draw = (a, out) => {
-  drawTable(a.n, out, { levels: tableLevels(a.n), website: DUSK })
+  drawTable(a.n, out)
   all(out, a.n)
 }

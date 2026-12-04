@@ -24,8 +24,10 @@ export const HERO = {
   set: 42,
   // The launch: he comes round point first over this many frames.
   fired: 6,
-  // ACT 2: the beach draws his tip while it is nearer than this.
-  beachReach: 7,
+  // ACT 2: the beach draws his tip while it is nearer than this, and his tip lags his want by this many frames (pin_pose_2's two numbers, measured
+  // by him on every frame 194 to 225 through the lens: his tip is on the beach while the beach is in the picture, 198 to 218).
+  beachReach: 8.8,
+  beachLag: 1,
   // ACT 3: how hard he strains at the lobby as the door takes him, rising to full by the third turn.
   strainFrom: 0.35,
   // Before the catch his heading is the way he has gone over this many frames.
@@ -79,7 +81,7 @@ export function seatAt(n: number, eye: V3): Seat {
   if (n < f('launch')) return looks
   // SHOT 1.2: fired up the lane point first; on the arc the Retirement beach draws his tip and he trails it as he is carried by (ACT 2).
   const rides = ride(n, glass, eye, { since: f('launch'), from: looks, over: HERO.fired, path: middle })
-  const passes = passing(n, glass, eye, PLACES.beach, middle, { reach: px(HERO.beachReach), else: rides })
+  const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: HERO.beachLag, reach: px(HERO.beachReach), else: rides })
   // SHOT 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn (ACT 3); thrown out, his tip
   // is still on the door (rulings 2, T2). He does not notice the ring on the flipper he clips.
   const strains = strain(n, glass, eye, PLACES.lobby, HERO.strainFrom + (1 - HERO.strainFrom) * ramp(n, E.doorStrike, E.doorTurn3))
