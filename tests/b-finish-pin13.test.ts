@@ -57,13 +57,18 @@ describe('the pin: the cannon\'s beam of bars 13 and 14', () => {
     expect(Math.hypot(l[ITS + 4]! - 715, l[ITS + 5]! - 399)).toBeCloseTo(BAND.past, 3)
     expect(l[ITS + 4]!).toBeLessThan(715)
     expect(l[ITS + 8]).toBe(l[ITS + 3])
-    expect(l[ITS + 8]).toBe(116)
+    // The stand-in mouth rides the recoil: 118 up six frames after the shot, 122 up twelve after.
+    expect(l[ITS + 8]!).toBeGreaterThan(118)
+    expect(l[ITS + 8]!).toBeLessThan(122)
   })
   it('follows him to the pillar and holds him there to 14.4', () => {
     expect(long(929)).toBeGreaterThan(long(922) + 60)
-    const a = v(930), b = v(1113)
-    expect([a[ITS + 4], a[ITS + 5]]).toEqual([b[ITS + 4], b[ITS + 5]])
+    // The mouth is home from its recoil 26 frames after the shot: from there the beam does not move, and before it by less than a pixel.
+    const a = v(941), b = v(1113), early = v(930)
+    expect(a.slice(ITS, ITS + 9)).toEqual(b.slice(ITS, ITS + 9))
+    expect(Math.hypot(early[ITS + 4]! - a[ITS + 4]!, early[ITS + 5]! - a[ITS + 5]!)).toBeLessThan(1)
     expect(Math.hypot(a[ITS + 4]! - 628, a[ITS + 5]! - 384)).toBeCloseTo(BAND.past, 3)
+    expect([a[ITS + 1], a[ITS + 2], a[ITS + 3]]).toEqual([769, 417, 128])
   })
   it('takes his place and the muzzle\'s from the owners\' cells when they are handed in', () => {
     const who = { muzzle: { x: 1100, y: 500, z: 120 }, he: { x: 700, y: 400, z: 15 } }
