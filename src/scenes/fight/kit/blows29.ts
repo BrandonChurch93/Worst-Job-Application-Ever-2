@@ -19,7 +19,8 @@ export interface Touch extends Place { from?: { x: number; y: number } }
  * What the owners' cells say of this frame (the thin cell hands it over). `at`: the place of each contact by its name in the music.
  * `knocks`: the rockets of the volley that MOVE him (a burst beside him that knocks him off his line, a burst at his heels that throws
  * him), each with the frame it lands on and its place, out of the one table both bodies are keyed from; a rocket that only lands near
- * him is not one of them (its own burst is its light).
+ * him is not one of them (its own burst is its light). `gutters`: the frames the machine's eye gutters in its shake after the kick,
+ * each with the eye's place on that frame, from the machine's owner: sparks fly from the eye on each.
  * `palms`: the place between his hands (the light that grows there before the blast of 33.4). `glow`: how strong that light is on this
  * frame, nought to 1, where his body's owner says it (left out: it grows by the clock, as BLAST says). `shot`: the ball of 33.4 on this
  * frame where his body's owner lays it, its place and how far along it is (1: landed; null: none); left out, the ball is laid here,
@@ -30,6 +31,7 @@ export interface Touch extends Place { from?: { x: number; y: number } }
 export interface Who {
   at?: Readonly<Record<string, Touch | null | undefined>>
   knocks?: readonly (Touch & { frame: number })[] | null
+  gutters?: readonly (Place & { frame: number })[] | null
   palms?: Place | null
   glow?: number
   shot?: (Place & { u: number }) | null
@@ -41,7 +43,7 @@ export interface Who {
 
 export const EVEN = { on: false }
 // The names of the shapes: their own, so none takes the place of a beams cell's shape or of another blow's light on the same frame.
-export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', shoes: 'fight-even-shoes' } as const
+export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', shoes: 'fight-even-shoes', eye: 'fight-even-eye-' } as const
 
 // THE CONTACTS, as the plan's rows name them. `him`: it lands on him, so its white carries no lamp (his face is never brighter); the
 // others land on the machine and keep the lamp. `frames`: how long its sparks live; the three fists of bar 29 fall an eighth apart, so
@@ -89,6 +91,10 @@ export const BLAST = { from: '33.3', on: '33.4', fly: 6, white: 1, r: [8, 40], k
 // from his shoes toward what shoves him (the blow's `from`; left out, the machine's side, the right), alive `frames` frames and thinning
 // over the last `out` of them (PICKED).
 export const SHOES = { on: '34.2+', z: 4, frames: 20, out: 12 } as const
+// THE SPARKS AT ITS EYE (the shake after the kick of 30.2+): on each frame the eye gutters a small burst of the same sparks leaves the
+// eye, `k` strong, toward him where his middle is handed in, else along `way` (the machine faces the page's left there), alive `frames`
+// frames and thinning over the last `out` of them; at most `most` bursts (PICKED). No white and no lamp: sparks alone.
+export const EYE = { frames: 9, out: 6, k: 0.7, way: [-1, 0], most: 4 } as const
 
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
 const clamp = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
@@ -153,5 +159,13 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
     const struck = who.at?.[SHOES.on], from = struck?.from ?? (struck ? { x: struck.x + OFF, y: struck.y } : { x: who.shoes.x + OFF, y: who.shoes.y })
     out.push({ ...shapeOf({ ...none, sparks: { x: who.shoes.x, y: who.shoes.y, z: SHOES.z, back: Math.atan2(from.y - who.shoes.y, from.x - who.shoes.x), age: bites / fps, k: Math.min(1, (SHOES.frames - bites) / SHOES.out) } }), id: EVEN_ID.shoes })
   }
+  // THE SPARKS AT ITS EYE: one small burst from each frame it gutters, each under its own name.
+  ;(who.gutters ?? []).slice(0, EYE.most).forEach((g, i) => {
+    const t = n - g.frame
+    if (t < 0 || t >= EYE.frames) return
+    const far = who.he ? Math.hypot(who.he.x - g.x, who.he.y - g.y) : 0
+    const back = who.he && far > 1e-6 ? Math.atan2(who.he.y - g.y, who.he.x - g.x) : Math.atan2(EYE.way[1], EYE.way[0])
+    out.push({ ...shapeOf({ ...none, sparks: { x: g.x, y: g.y, z: g.z, back, age: t / fps, k: EYE.k * Math.min(1, (EYE.frames - t) / EYE.out) } }), id: EVEN_ID.eye + i })
+  })
   return out
 }
