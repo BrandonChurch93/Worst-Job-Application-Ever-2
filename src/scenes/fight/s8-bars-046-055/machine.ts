@@ -3,6 +3,7 @@ import type { Spot, Where } from '../contract'
 import * as hero from './hero'
 import { HIT, HULL, OLD, act, aimed, first, leaned, pointOf, whereOf, type Aim, type Blow, type Stance, type Stand } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
+import { BREAKS } from '../../../boss/look1/pose'
 
 // FIGHT SCENE, THE FINISH, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
 const WAKE = { x: 275, y: 517 } as const
@@ -10,12 +11,28 @@ const BLOWS: readonly Blow[] = []
 const him = whereOf(hero)
 const LAMPS = { seams: 2 } as const
 
+// The five breaks of the old body's own death, each on its hit: the share of the old blast on each beat, run between them.
+const SHARES: readonly (readonly [string, number])[] = [
+  ['51.3', 0], ['52.1', BREAKS[0]], ['52.4', BREAKS[1]], ['53.1', BREAKS[2]], ['53.2', (BREAKS[2] + BREAKS[3]) / 2], ['53.3', BREAKS[3]], ['54.1', BREAKS[4]], ['54.3', 1]
+]
+const NEAR = 0.97
+export const goneAt = (n: number): number => {
+  if (n < at(SHARES[0]![0])) return 0
+  for (let i = SHARES.length - 1; i >= 0; i--) {
+    const [beat, share] = SHARES[i]!
+    if (n < at(beat)) continue
+    const next = SHARES[i + 1]
+    return next ? share + (next[1] * (i === 0 ? NEAR : 1) - share) * ramp(n, beat, next[0]) : share
+  }
+  return 0
+}
+
 const stance = (n: number): Stance => {
   const p = leaned(n, BLOWS, him, WAKE)
-  const old = first(n >= at('53.3') ? OLD.fall(ramp(n, '53.3', '54.1')) : null, HIT.recoil(n, '46.1'), HIT.recoil(n, '49.3'), HIT.recoil(n, '52.1'), HIT.recoil(n, '52.4'), HIT.recoil(n, '53.1'), HIT.recoil(n, '53.2'))
+  const old = first(HIT.recoil(n, '46.1'), HIT.recoil(n, '49.3'), HIT.recoil(n, '52.1'), HIT.recoil(n, '52.4'), HIT.recoil(n, '53.1'), HIT.recoil(n, '53.2'))
   const seams = n >= at('51.4') ? LAMPS.seams : 1
   return {
-    ...p, old, stage: 1, hidden: n >= at('54.1'),
+    ...p, old, stage: 1, gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
     states: { glass: 0, core: 1, white: 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [1, 1, 1], lamps: [seams, seams, seams, seams, seams] }
   }
 }
