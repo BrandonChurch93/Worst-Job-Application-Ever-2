@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 4f7bfc5823c3fa297173dad994f638c8 on my machine) with three comments put in other words of my own, the code equal: under the hammer no rock, no shove and no jolt of this file's; the pose kit's knocked act is handed the slam and the three blows by name, each harder than the last, his point thrown to the other side on each (T127 m, o). On a take without the third thump's name every call is as it stood. As drawn for pass 10 on the seventh lay: where the take names the sill's bounces the pose kit is handed seven blows by name in the take's order, his point thrown to the other side on each, a thump driving down and a bounce up, with the kit's wider swing; without those names the call is as it stood.
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 6c0041f3900d07d93fc4276807bf2c81 on my machine) with three comments put in other words of my own, the code equal: under the hammer no rock, no shove and no jolt of this file's; the pose kit's knocked act is handed the slam and the three blows by name, each harder than the last, his point thrown to the other side on each (T127 m, o). On a take without the third thump's name every call is as it stood. As drawn for pass 10 on the seventh lay: where the take names the sill's bounces the pose kit is handed seven blows by name in the take's order, his point thrown to the other side on each, a thump driving down and a bounce up, with the kit's wider swing; without those names the call is as it stood. For the pass after 11 on the tenth lay, behind a soft switch of its own, kickPointFirst, under the hammer only: through the kick's stand he keeps the struck pose, and from the first frame after the stand, asked of the take, until the sling's blow the pose kit's ride is handed that frame and his path, so that his point leads the way out with no turn in and nothing knocked round it. With the switch off every call is as drawn for pass 11.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the hero layer, by pin_s03: which act of the arrow is called on which frame. The acts are the pose builders' kit and
 // the pinball's own tumble; this file only says which, from when, and what it is handed. A plain function of n; no memory.
 import { table, FLIP } from '../../../table/layout'
@@ -13,7 +13,8 @@ import { seatAt as seatBefore } from '../s02/hero'
 import { add, seatPose, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
 import * as parts from '../kit/table-parts'
-import { at, hammer, sill, leafLandAt, named, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
+import * as SCENE_SWITCHES from '../switches'
+import { at, hammer, sill, leafLandAt, named, since, standOf, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
 
 // MY OWN BEATS, each a length in frames counted from a named event. His act 5 runs on n, the film's own frames (ruling R8): in the slowed picture
 // he alone moves at his own pace.
@@ -174,6 +175,8 @@ const point = (n: number): V3 => {
   const to = flipperUnder(n)
   return toWorld(px(to.x), px(to.y), px(floorZ(2)) + HERO.top)
 }
+const POINT_FIRST = (SCENE_SWITCHES as unknown as Record<string, unknown>).kickPointFirst === true
+const kickGone = (): number => at('kick') + standOf('kick') + 1
 /** His seat in the glass on frame n for a lens whose eye is `eye`; null while the firehouse holds him. */
 export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   const a = actAt(n), glass = glassAt(n)
@@ -185,6 +188,10 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   // UNDER THE HAMMER (T127 m, o): no fight. He keeps the seat he came in with and each blow throws him off it, the pose kit's `knocked` with `cut`.
   if (a.act === 'held' && hammer()) return knocked(before ?? ride(n, glass, eye), whole(n), hammerBlows(), { ring: HAMMER.ring, hold: HAMMER.hold, cut: true, ...(sill() ? { swing: HAMMER.swing } : {}) })
   if (a.act === 'held') return pinned(whole(n), glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into(), ...fights() })
+  // POINT FIRST FROM THE PICTURE AFTER THE KICK'S STAND (T130 az 1; the pose kit's call), behind its own switch, kickPointFirst, read softly:
+  // through the stand he keeps the struck pose; from the first frame after it to the next blow his point leads the way the take sends him,
+  // with no turn in from another seat and nothing knocked round it. The stand is asked of the take.
+  if (POINT_FIRST && hammer() && n >= kickGone() && n < at('sling')) return ride(n, glass, eye, { since: kickGone(), path })
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   const land = aimAt(), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
