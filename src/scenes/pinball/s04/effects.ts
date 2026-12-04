@@ -33,6 +33,9 @@ export const E = {
   click: 5, clickWide: [0.16, 0.42],
   // The ring's burst on the flipper runs this many frames from the click (the effects kit's number); the flipper's top lies this high over the floor.
   flipBurst: 8, top: 0.6,
+  // The ring flickers this many frames before a click; the light over his glass comes on this many before it; the share of light the flipper's
+  // blow under him throws on what stands by.
+  tell: 6, jab: 2, under: 0.3,
   // A blow's flash: its frames, and the size of a small one (a slingshot's crack), of a ball and a half.
   blow: 6, crack: 0.5, sling: 0.8, jump: 0.35, jumpDies: 6, holdFire: [0.24, 0.38],
   // The jet at click3: its frames.
@@ -79,6 +82,8 @@ const gather = (n: number): number => {
   const jump = n >= door ? E.jump * Math.max(0, 1 - (n - door) / E.jumpDies) : 0
   return Math.min(1, (n < door ? E.early * clamp((n - cut + 1) / (door - cut)) : E.early + (1 - E.early) * clamp((n - door + 1) / (click - door))) + jump)
 }
+// The number of the flipper's blow on click3 among the blows' flashes (the list below holds 0 to 7).
+const BLOWS = 8
 export const draw: Draw = (at, out) => {
   const n = at.n, f = frameOf, ball = ballAt(n), was = (back: number) => ballAt(n - back)
   const lit = n - f(BEFORE.caughtFire), fire = { n, ball, was }
@@ -141,14 +146,23 @@ export const draw: Draw = (at, out) => {
   // is lit to click2, bursts on the click's frame, is lit again through the hold and bursts at click3.
   if (n >= ringOn() && n < f(N.click3) + E.flipBurst) {
     const d = n - ringOn(), c2 = n - f(N.click2), c3 = n - f(N.click3), bat = { flipper: RIGHT, deg: trackAt('flipper.5', n), n }
+    // The click is TOLD (T67 b, T77 g): the ring flickers under him on the `tell` frames before each click and is solid on the click's own frame.
     if (c3 >= 0) fx.flipperRing(out, { ...bat, state: 'burst', k: c3 / E.flipBurst })
+    else if (c3 >= -E.tell) fx.flipperRing(out, { ...bat, state: 'flicker', k: (c3 + E.tell) / E.tell })
     else if (c2 >= 0 && c2 < E.flipBurst) fx.flipperRing(out, { ...bat, state: 'burst', k: c2 / E.flipBurst })
+    else if (c2 >= -E.tell && c2 < 0) fx.flipperRing(out, { ...bat, state: 'flicker', k: (c2 + E.tell) / E.tell })
     else if (d < E.wake) fx.flipperRing(out, { ...bat, state: 'flicker', k: d / E.wake })
     else fx.flipperRing(out, { ...bat, state: 'lit', k: 1 })
   }
   // The click's light lies ON the flipper where he is struck (T31 b, point 4): the place on the flipper's middle line nearest him, on its top.
   const along = (ball.x - RIGHT.pivot[0]) * ux + (ball.y - RIGHT.pivot[1]) * uy
-  ;[N.click2, N.click3].forEach((name, id) => { if (n >= f(name)) fx.clickLight(out, { id, at: { x: RIGHT.pivot[0] + ux * along, y: RIGHT.pivot[1] + uy * along, z: F2 + E.top }, age: n - f(name) }) })
+  const under = { x: RIGHT.pivot[0] + ux * along, y: RIGHT.pivot[1] + uy * along, z: F2 + E.top }
+  // click2: its light on the flipper. click3: he is thrown by what he clicked: the flipper's blow UNDER him, a thing and no lift of the picture
+  // (the flipper's top is never whiter than he).
+  if (n >= f(N.click2)) fx.clickLight(out, { id: 0, at: under, age: n - f(N.click2) })
+  if (n >= f(N.click3)) fx.blow(out, { id: BLOWS, at: under, age: n - f(N.click3), size: E.crack, frames: E.blow, light: E.under })
+  // The light over his glass snaps on two frames before each click (T67 b 2; on click3 his point stays on the door, T77 g).
+  ;[N.click2, N.click3].forEach((name, i) => { const age = n - f(name) + E.jab; if (age >= 0) fx.clickLight(out, { id: i + 1, at: { x: ball.x, y: ball.y, z: ball.z + 1 }, age }) })
 
   standInsAt(n).forEach((s, i) => fxShapes(out, s, i))
 }
