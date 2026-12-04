@@ -929,7 +929,11 @@ const HOUSE = {
   // drives him more than a ball down the table, AT the lens, and from the old place half his glass then fell under the picture's foot. The lens
   // stands farther down the table and higher, and he stands higher in the picture at rest, so that the leaf's foot, the sill and his whole glass
   // are in the picture on every thump and on every bounce; the lens does not follow him, so his way down onto the sill is seen as travel
-  sill: { off: [0.2, 4.6, 2.6] as V3, down: 0.67 }
+  sill: { off: [0.2, 4.6, 2.6] as V3, down: 0.67 },
+  // ROOM UNDER HIM ON THE DEEPEST BOUNCE (the tenth lay drives him farther down the table on each thump): where the take has him so far down
+  // the table, between the slam and the kick, that less than `room` of the picture's height is left under his glass on that frame, the whole
+  // view stands him higher by what is missing, the same on every frame of the view; a take that leaves the room moves nothing, to the last figure
+  room: 0.05
 }
 export const VIEW07_SILL: boolean = (SWITCHES as unknown as Record<string, unknown>).view07Sill === true
 export const VIEW07_STANDS: boolean = (SWITCHES as unknown as Record<string, unknown>).view07Stands === true
@@ -952,7 +956,17 @@ const lifted = (take: Take, n: number): number => {
   if (!HOLD_PRESS || to <= from || n <= from) return 0
   return Math.min(1, (n - from) / (to - from))
 }
-export const firehouse = (take: Take, n: number): View => {
+// What is missing of the room under him on the frame the take has him deepest down the table (none where the room is there). No memory.
+const missing = (take: Take): number => {
+  const slam = at(take, 'slam'), kick = at(take, 'kick')
+  let deep = slam
+  for (let n = slam; n <= kick; n++) if (take.ballAt(n).y > take.ballAt(deep).y) deep = n
+  if (deep === slam) return 0
+  const h = seen(house(take, deep, 0), ball(take, deep))
+  return Math.max(0, HOUSE.room - (1 - h.y - h.ball / 2))
+}
+export const firehouse = (take: Take, n: number): View => house(take, n, VIEW07_SILL ? missing(take) : 0)
+const house = (take: Take, n: number, higher: number): View => {
   const slam = at(take, 'slam')
   const rest = ball(take, slam)
   const c = ball(take, n)
@@ -980,7 +994,7 @@ export const firehouse = (take: Take, n: number): View => {
   const off = sill ? HOUSE.sill.off : HOUSE.off
   const stand: V3 = [rest[0] + off[0], rest[1] + off[1], G2 + off[2]]
   const eye = near === 1 ? stand : add(rest, mul(sub(stand, rest), near))
-  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, (sill ? HOUSE.sill.down : HOUSE.down) - HOUSE.lift.up * lifted(take, n) - (hammer ? HOUSE.rise.up * share(n, slam, at(take, HOUSE.rise.by)) : 0), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
+  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, (sill ? HOUSE.sill.down - higher : HOUSE.down) - HOUSE.lift.up * lifted(take, n) - (hammer ? HOUSE.rise.up * share(n, slam, at(take, HOUSE.rise.by)) : 0), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
 }
 
 // VIEW 9, FROM THE KICK THROUGH THE FIRST CLICK (shots 3.2 and 3.3: ONE view; ruling T34). It looks along his way, low, from beyond the right Street
