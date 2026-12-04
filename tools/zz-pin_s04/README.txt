@@ -1,0 +1,12 @@
+pin_s04's probes and tools, as they stand on his machine (order 715, Dec 4). Scratch, unread. Outside src: imported by nothing, run by no test
+(the film's tests are tests/**/*.test.ts only), no switch needed.
+
+scratch-frames.mjs   draws single frames of the whole film (the switch-off proof). Run from the repo's root as a copy there:
+                     node scratch-frames.mjs --frames 3600 --out DIR   (its imports are written from the root).
+zz-counts.test.ts    the counts of sequence 4 (out of frame, cut by the edge, under an eighth, edge on, steel larger, throw, least height).
+                     Copied into tests/ for one run of vitest and taken out again.
+zz-chk.test.ts       a probe of the same kind (places in the picture). Copied into tests/ for one run.
+count.ts             an older probe of the counts, written from the folder above the repo.
+label.sh             label.sh SRC DST: every drawn frame to 960 by 540 with "piece 4  n NNN" in the corner.
+piece.sh             piece.sh DIR OUT.mp4: labelled frames to a silent film and two sheets (not sent any more: no film to the critic).
+take-base.sh         the base taken as FILES into the clone on wip/pin_s04-2 (wiring's steps), my own files kept on top.
