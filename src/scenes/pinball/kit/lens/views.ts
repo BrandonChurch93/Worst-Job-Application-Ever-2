@@ -493,6 +493,20 @@ const buzzPair = (take: Take): V3 => {
   for (const u of table.bumpers) { const d = Math.hypot(u.c[0] - b[0], u.c[1] - b[1]); if (d < far) { far = d; cup = [u.c[0], u.c[1], floorZ(u.tier) + BUZZ.crown] } }
   return mix3(b, cup, BUZZ.share)
 }
+// VIEW 5 WITH THE CUPS' SIGN (rulings T127 by 1 and T130 j 3; switch `view05Sign`, off until it is read): the lens draws back from the door on
+// the frame he is thrown, to a place high over the Office from which the three cups and the coffee machine with its sign stand whole under him
+// as he flies down at them, and it holds that place through his first blows on the cups; then it goes in to the cups as before.
+const COFFEE = {
+  // where the wide picture looks (balls) and where its lens stands from that point
+  look: [MID + 2.5, Y1 + 3.3, G1 + 0.5] as V3, off: [0.4, 3.2, 7.4] as V3,
+  // frames from the throw until the lens is there; frames after the landing that it holds; frames over which it then goes in
+  in: 8, hold: 18, out: 30
+}
+export const VIEW05_SIGN: boolean = (SWITCHES as unknown as Record<string, unknown>).view05Sign === true
+const coffeeWide = (take: Take, n: number): number => {
+  const land = at(take, 'office')
+  return eased(n, at(take, 'doorThrow'), at(take, 'doorThrow') + COFFEE.in) * (1 - eased(n, land + COFFEE.hold, land + COFFEE.hold + COFFEE.out))
+}
 const cupsHigh = (take: Take, n: number): View => {
   const l = at(take, 'storm')
   const land = at(take, 'office')
@@ -504,13 +518,17 @@ const cupsHigh = (take: Take, n: number): View => {
   const off0 = mix3(mix3(CUPS.landed, CUPS.far, eased(n, land + CUPS.after, land + CUPS.after + CUPS.back)), CUPS.near, k)
   const c = VIEW05_CUP ? mix3(c0, buzzPair(take), buzzCup(take, n)) : c0
   const off = VIEW05_NEAR ? mix3(off0, BUZZ.tight, buzzTight(take, n)) : off0
+  if (VIEW05_SIGN) {
+    const w = coffeeWide(take, n)
+    return keep({ eye: add(mix3(c, COFFEE.look, w), mix3(off, COFFEE.off, w)), at: mix3(c, COFFEE.look, w), fov: CUPS.fov, sharp: ball(take, n), open: 0 }, ball(take, n))
+  }
   return keep({ eye: add(c, off), at: c, fov: CUPS.fov, sharp: ball(take, n), open: 0 }, ball(take, n))
 }
 // THE ONE MOVE from the door into the cups (T37 point 5): from a few frames before he lands to a few after, the lens goes from the door view's place to
 // the cups' place, its look held on him the whole way.
 const doorToCups = (take: Take, n: number): View => {
   const land = at(take, 'office')
-  const k = eased(n, land - CUPS.before, land + CUPS.after)
+  const k = VIEW05_SIGN ? eased(n, at(take, 'doorThrow'), at(take, 'doorThrow') + COFFEE.in) : eased(n, land - CUPS.before, land + CUPS.after)
   const d = doorPress(take, n)
   if (k <= 0) return d
   const c = cupsHigh(take, n)
