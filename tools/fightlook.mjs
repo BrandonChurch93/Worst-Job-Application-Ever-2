@@ -12,6 +12,10 @@ const SETS = {
   s1: { cols: 4, w: 640, h: 360, shots: [...row('s1', ['5.1', '5.3', '6.1', '6.3', '6.4+', '7.1', '7.1+', '7.2', '7.2+', '7.4', '8.1', '8.1+', '8.2', '8.3', '8.4', '9.1'], top(960, 540, 1))] },
   s1near: { cols: 4, w: 640, h: 360, shots: [...row('s1', ['6.4+', '7.1', '7.1+', '7.2', '7.2+', '8.1', '8.1+', '9.1'], low(1150, 560, 2.2))] },
   s5: { cols: 4, w: 640, h: 360, shots: [...row('s5', ['33.1', '33.1+', '33.2+', '33.3+', '33.4+', '34.1', '34.4', '34.4+'], top(1040, 550, 2.4)), ...row('s5', ['33.1', '33.2+', '33.3+', '33.4+', '34.1', '34.3', '34.4+', '35.1'], low(1040, 550, 2.2))] },
+  forms: { cols: 4, w: 640, h: 360, shots: [7818, 9000, 9300, 9500].flatMap((borrow) => [
+    { label: `old frame ${borrow}, stage 0, calm`, layer: 's1', place: '9.1', borrow, stage: 0, more: { eye: 1 }, cam: low(1150, 560, 2, 50, -35) },
+    { label: `old frame ${borrow}, stage 0, calm`, layer: 's1', place: '9.1', borrow, stage: 0, more: { eye: 1 }, cam: top(1150, 560, 2.2) }
+  ]) },
   kit: { cols: 4, w: 640, h: 360, shots: [
     ...[0, 0.5, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) })),
     { label: 'guard on', layer: 's5', place: '33.1', more: { glass: 1, guard: true, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) },

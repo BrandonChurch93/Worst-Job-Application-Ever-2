@@ -5,7 +5,7 @@ import { RISEN } from '../../../boss/look1/pose'
 import type { BossView, ViewGun } from '../../../boss/view'
 import type { Emitter } from '../../../real/types'
 import type { DrawList } from '../../../stage/types'
-import type { At } from '../contract'
+import type { At, Spot } from '../contract'
 import type { MachineStates, StatesOf } from './machine-states'
 
 export interface Stand {
@@ -55,4 +55,10 @@ export function stand(m: Machine, at: Stand, s: MachineStates, light?: (e: Emitt
   } finally {
     setFilmFrame(was)
   }
+}
+
+export const DECK = { fore: 10, top: 136, slope: 0.129 } as const
+export const glassTop = (at: { x: number; y: number; heading: number }, sag = 0, behind = 0): Spot => {
+  const d = behind - DECK.fore
+  return { x: at.x - Math.cos(at.heading) * d, y: at.y - Math.sin(at.heading) * d, z: DECK.top + DECK.slope * behind - sag }
 }

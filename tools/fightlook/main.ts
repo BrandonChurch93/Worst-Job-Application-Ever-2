@@ -7,13 +7,15 @@ import type { CameraPose } from '../../src/stage/types'
 import { tierSamples } from '../../src/config'
 import { homeDistance } from '../../src/stage/camera'
 import { makeBoss } from '../../src/boss/look1'
-import { stand as standIt, type Machine, type Stand } from '../../src/scenes/fight/kit/machine-stand'
+import { setFilmFrame } from '../../src/boss/film/cues'
+import { setBossWounds } from '../../src/boss/look1/dread'
+import { stand as standIt, viewOf, type Machine, type Stand } from '../../src/scenes/fight/kit/machine-stand'
 import { machineStates, type MachineStates } from '../../src/scenes/fight/kit/machine-states'
 import { machineAt as entrance } from '../../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin } from '../../src/scenes/fight/s5-bars-033-034/machine'
 import { at } from '../../src/scenes/fight/clock'
 
-interface Spec { layer?: 's1' | 's5'; place?: string; frame?: number; stand?: Stand; states?: MachineStates; more?: Partial<MachineStates>; pose?: CameraPose; cam?: { cx: number; cy: number; zoom: number; pitch?: number; yaw?: number }; width: number; height: number; tier?: string }
+interface Spec { layer?: 's1' | 's5'; place?: string; frame?: number; stand?: Stand; states?: MachineStates; more?: Partial<MachineStates>; borrow?: number; stage?: 0 | 1 | 2; pose?: CameraPose; cam?: { cx: number; cy: number; zoom: number; pitch?: number; yaw?: number }; width: number; height: number; tier?: string }
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement
 const app = new App()
@@ -22,7 +24,7 @@ const ready = app.start(canvas, { format: 'hd', assets: 'full', capture: true })
 
 async function render(spec: Spec): Promise<{ ms: number; frame: number | null }> {
   await ready
-  if (!machine) { const look = makeBoss(); const group = new THREE.Group(); group.add(look.object); machine = { look, states: machineStates(look.object), group }; app.view.scene.add(group) }
+  if (!machine) { setBossWounds(false); const look = makeBoss(); const group = new THREE.Group(); group.add(look.object); machine = { look, states: machineStates(look.object), group }; app.view.scene.add(group) }
   const frame = spec.frame ?? (spec.place ? at(spec.place) : null)
   const made = spec.layer && frame !== null ? (spec.layer === 's1' ? entrance(frame) : falseWin(frame)) : null
   const stand = spec.stand ?? made!.stand
@@ -33,7 +35,9 @@ async function render(spec: Spec): Promise<{ ms: number; frame: number | null }>
   app.setLevel(null)
   app.put(shot, { width: 1920, height: 1080 }, pose)
   const lit: Emitter[] = []
-  standIt(machine, stand, states, (e) => lit.push({ ...e, x: e.x - 960, y: 540 - e.y }))
+  const light = (e: Emitter): void => { lit.push({ ...e, x: e.x - 960, y: 540 - e.y }) }
+  if (spec.borrow === undefined) standIt(machine, stand, states, light)
+  else { setFilmFrame(spec.borrow); machine.look.pose(viewOf({ ...stand, stage: spec.stage ?? stand.stage }), 1 / 60, light); setFilmFrame(null); machine.states.set(states) }
   app.rig.setEmitters([...app.view.emitters(), ...lit])
   app.setCamera(pose, spec.width, spec.height)
   const t0 = performance.now()
