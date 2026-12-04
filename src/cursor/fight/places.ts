@@ -13,12 +13,12 @@ export const PLACES = {
   hang: [740, 900],
   // arena: the left pane's line, and the far and left rims he runs along.
   pane: [372, 350, 750],
-  // wreck, by the director's ruling of 1:59 AM: the beam's channel is a horseshoe open to the far side, left end first.
+  // wreck: the channel the beam cuts, a horseshoe with its open end at the far side, given from its left end.
   shoe: [[601, 149], [382, 679], [824, 1037], [1390, 959], [1523, 376]],
   rims: { far: 350, left: 130 },
   // the ledger: where he wakes, and the crater of his power-up.
   waking: [275, 517],
-  // the ledger and the director: where he comes to rest in the hush, and his stand on the line of the furrow.
+  // where he lies still in the hush, and where he stands on the furrow's line.
   rest: [620, 640],
   stand: [550, 650]
 } as const
