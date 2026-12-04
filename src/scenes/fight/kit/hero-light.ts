@@ -1,4 +1,4 @@
-// His own light in the fight, the scene's own: the power-up as a see-through column of light he stands inside, and the glow round him that it leaves.
+// His own light in the fight, the scene's own: the power-up as a see-through column of light he stands inside, hottest at him, and the faint pool on the floor under him that it leaves.
 // World: x = page x - 960, y = 540 - page y, z up, page pixels.
 import * as THREE from 'three'
 import { GRID, at } from '../clock'
@@ -6,9 +6,9 @@ import { GRID, at } from '../clock'
 const over = { transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending } as const
 
 export const LIGHT = {
-  halo: { size: 250, back: 46, k: 0.72, floor: 26 },
-  pool: { r: 170, k: 0.34, falls: 150 },
-  column: { wide: 440, back: 52, front: 0.2, low: 150, burst: 430, grown: 620, cloud: 1500, pool: 430 },
+  rim: { k: 0.9, dark: 2.5, high: 600 },
+  pool: { r: 150, k: 0.16, falls: 150 },
+  column: { wide: 260, back: 52, front: 0.06, low: 150, burst: 430, grown: 620, cloud: 1500, pool: 230, floor: 0.1, hot: 190 },
   ring: { seconds: 0.28, k: 0.75 },
   flash: 0.2, rises: 0.14,
   hits: ['23.3+', '23.4', '23.4+', '24.1', '24.2', '24.2+'],
@@ -19,36 +19,6 @@ const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
 `
-
-function haloStuff(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    ...over,
-    uniforms: { uK: { value: 0 }, uSize: { value: 1 }, uBack: { value: 0 }, uFloor: { value: 0 }, uSoft: { value: LIGHT.halo.floor } },
-    vertexShader: /* glsl */ `
-      uniform float uSize; uniform float uBack; uniform float uFloor;
-      varying vec2 vUv; varying float vHigh;
-      void main() {
-        vUv = uv;
-        vec3 mid = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-        vec3 away = normalize(mid - cameraPosition);
-        vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-        vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-        vec3 w = mid + away * uBack + (right * position.x + up * position.y) * uSize;
-        vHigh = w.z - uFloor;
-        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uSoft;
-      varying vec2 vUv; varying float vHigh;
-      void main() {
-        float r = length(vUv - 0.5) * 2.0;
-        float g = max(0.0, exp(-r * r * 3.4) - 0.0334) * smoothstep(0.0, uSoft, vHigh);
-        float a = uK * g;
-        if (a < 0.003) discard;
-        gl_FragColor = vec4(mix(vec3(1.0, 0.82, 0.5), vec3(1.0, 0.96, 0.86), g), a);
-      }`
-  })
-}
 
 function poolStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -75,7 +45,7 @@ function poolStuff(): THREE.ShaderMaterial {
 function columnStuff(front: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...over,
-    uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) }, uBack: { value: 0 }, uFront: { value: front ? 1 : 0 }, uThin: { value: 1 } },
+    uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) }, uBack: { value: 0 }, uFront: { value: front ? 1 : 0 }, uThin: { value: 1 }, uHot: { value: LIGHT.column.hot } },
     vertexShader: /* glsl */ `
       uniform vec2 uSize; uniform float uBack;
       varying vec2 vUv;
@@ -90,7 +60,7 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uTime; uniform float uFront; uniform float uThin;
+      uniform float uK; uniform float uTime; uniform float uFront; uniform float uThin; uniform float uHot; uniform vec2 uSize;
       varying vec2 vUv;
       ${NOISE}
       void main() {
@@ -100,7 +70,7 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
         float mid = exp(-x * x * 9.0);
         float wide = exp(-x * x * 3.2) * (1.0 - smoothstep(0.75, 1.0, abs(x)));
         float rays = 0.45 + 0.55 * vn(vec2(x * 22.0 + 7.0, y * 3.0 - uTime * 4.2)) * (0.6 + 0.4 * vn(vec2(x * 61.0, y * 9.0 - uTime * 9.0)));
-        float rise = pow(max(0.0, 1.0 - y), 1.5) + 0.5 * exp(-y * 10.0);
+        float rise = 0.5 * pow(max(0.0, 1.0 - y), 2.4) + 1.2 * exp(-pow(y * uSize.y / uHot, 2.0)) * exp(-x * x * 10.0);
         float body = mix(core * 0.72 + mid * 0.55 * rays + wide * 0.24, mid * rays * rays, uFront);
         float a = uK * body * rise;
         if (a < 0.003) discard;
@@ -121,25 +91,17 @@ export interface Glow { object: THREE.Object3D; apply(mid: readonly [number, num
 
 export function makeGlow(): Glow {
   const object = new THREE.Group()
-  const haloMat = haloStuff()
   const poolMat = poolStuff()
-  const halo = flat(), pool = flat()
-  halo.material = haloMat
+  const pool = flat()
   pool.material = poolMat
-  halo.renderOrder = 5.6
   pool.renderOrder = 5.5
-  object.add(pool, halo)
+  object.add(pool)
   return {
     object,
     apply(mid, floor, k) {
       object.visible = k > 0.004
       if (!object.visible) return
-      const H = LIGHT.halo, P = LIGHT.pool
-      halo.position.set(mid[0] - 960, 540 - mid[1], mid[2])
-      haloMat.uniforms.uK!.value = H.k * k
-      haloMat.uniforms.uSize!.value = H.size
-      haloMat.uniforms.uBack!.value = H.back
-      haloMat.uniforms.uFloor!.value = floor
+      const P = LIGHT.pool
       const high = Math.max(0, mid[2] - floor)
       pool.position.set(mid[0] - 960, 540 - mid[1], floor + 0.8)
       pool.scale.set(2 * P.r, 2 * P.r, 1)
@@ -147,9 +109,7 @@ export function makeGlow(): Glow {
       poolMat.uniforms.uRingK!.value = 0
     },
     dispose() {
-      halo.geometry.dispose()
       pool.geometry.dispose()
-      haloMat.dispose()
       poolMat.dispose()
     }
   }
@@ -213,7 +173,7 @@ export function makePower(): Power {
       }
       pool.position.set(foot[0] - 960, 540 - foot[1], floor + 0.7)
       pool.scale.set(2 * C.pool, 2 * C.pool, 1)
-      poolMat.uniforms.uK!.value = 0.2 * p.k
+      poolMat.uniforms.uK!.value = C.floor * p.k
       poolMat.uniforms.uRingK!.value = LIGHT.ring.k * Math.min(1, p.k * 1.4)
       ;(poolMat.uniforms.uRing!.value as THREE.Vector4).set(...p.rings)
     },

@@ -10,7 +10,7 @@ import { makeCrater, type Crater } from '../../../boss/finish/crater'
 import { room as lamp } from '../../../post/look'
 import type { PartMaker } from '../../../real/types'
 import type { DrawList, Shape } from '../../../stage/types'
-import { makeGlow, makePower, powerAt, type Glow, type Power } from './hero-light'
+import { LIGHT, makeGlow, makePower, powerAt, type Glow, type Power } from './hero-light'
 
 export interface HeroLook {
   limbs?: number
@@ -76,6 +76,8 @@ export function heroCrater(since: number, out: DrawList): void {
   out.push(whole('fight-hero-crater', 'fight-hero-crater', [since]))
 }
 
+const FROM = new THREE.Vector3()
+
 const hero: PartMaker = {
   key: (s) => (s.kind === 'anchor' ? 'fight-hero' : ''),
   make() {
@@ -86,7 +88,12 @@ const hero: PartMaker = {
   pose(o, s, ctx) {
     const given = s.v ? GIVEN.get(s.v) : undefined
     o.visible = given !== undefined
-    if (given) (o.userData.stand as Stand).apply(given.pose.own === undefined ? { ...given.pose, own: OWN * (1 - lamp.light) } : given.pose, ctx.time, given.look.shade, given.look.fall)
+    if (!given) return
+    const stand = o.userData.stand as Stand
+    const p = given.pose
+    stand.apply(p.own === undefined ? { ...p, own: OWN * (1 - lamp.light) } : p, ctx.time, given.look.shade, given.look.fall)
+    const rim = (given.look.rim ?? Math.min(1, Math.max(0, p.legs))) * Math.min(1, LIGHT.rim.dark * (1 - lamp.light))
+    stand.rim(0, LIGHT.rim.k * rim, FROM.set(p.x - 960, 540 - p.y, p.ground + LIGHT.rim.high))
   },
   drop(o) {
     ;(o.userData.stand as Stand | undefined)?.dispose()
@@ -121,7 +128,7 @@ const glow: PartMaker = {
   },
   pose(o, s) {
     const v = s.v ?? []
-    ;(o.userData.glow as Glow).apply([v[0] ?? 0, v[1] ?? 0, v[2] ?? 0], v[3] ?? 0, v[4] ?? 0)
+    ;(o.userData.glow as Glow).apply([v[0] ?? 0, v[1] ?? 0, v[2] ?? 0], v[3] ?? 0, (v[4] ?? 0) * Math.min(1, LIGHT.rim.dark * (1 - lamp.light)))
   },
   drop(o) {
     ;(o.userData.glow as Glow | undefined)?.dispose()
