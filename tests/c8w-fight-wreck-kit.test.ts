@@ -6,7 +6,7 @@ import { makeFilmWounds } from '../src/arena/wounds'
 import { halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
 import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 import { GRID, exact } from '../src/scenes/fight/clock'
-import { PART, burstsAt, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { MACHINE_CARRY, PART, burstsAfter, burstsAt, farAfter, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
@@ -241,7 +241,7 @@ describe('the wreck body', () => {
   const many = (o: THREE.Object3D): THREE.InstancedMesh[] => { const out: THREE.InstancedMesh[] = []; o.traverse((x) => { if ((x as THREE.InstancedMesh).isInstancedMesh) out.push(x as THREE.InstancedMesh) }); return out }
   const there = (a: ArrayLike<number>, i: number): boolean => [0, 1, 2, 4, 5, 6, 8, 9, 10].some((k) => a[i * 16 + k] !== 0)
   const piece = (m: THREE.InstancedMesh, i: number): number[] => Array.from(m.instanceMatrix.array.slice(i * 16, i * 16 + 16))
-  const last = (): ReturnType<typeof makeWreckBody> => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', burstsAt: burstsAt() })
+  const last = (): ReturnType<typeof makeWreckBody> => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
   // The same body without the clocks, shown at one old frame: the old film's own picture of that frame.
   const oldAt = (c: ReturnType<typeof makeWreckBody>, f: number): void => c.pose({ ...wreckStateAt(secondsOf(BORDER), secondsOf), floor: f })
   const hitOf = (r: { heap: boolean; index: number }): string => (r.heap ? HEAP_HITS : BURST_HITS)[r.index]!
@@ -250,11 +250,15 @@ describe('the wreck body', () => {
     const plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' }), w = last()
     try {
       expect(plain.rides.length).toBe(0)
-      expect(w.rides.filter((r) => !r.heap && r.index >= 0).map((r) => r.index)).toEqual([0, 1, 2, 3, 4])
+      expect(plain.fliers.length).toBe(0)
+      expect(() => makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', burstsAt: burstsAt() })).toThrow()
+      expect(w.rides.filter((r) => !r.heap && r.index >= 0).length).toBe(0)
       expect(w.rides.filter((r) => r.heap).map((r) => r.index)).toEqual([0, 1, 2])
       for (const r of w.rides) expect(r.pieces.length).toBeGreaterThan(2)
+      // (MEASURED 2:58 AM MT, December 4: 253 thrown pieces in the five old sprays.)
+      expect(w.fliers.length).toBeGreaterThan(200)
       const seen = new Set<string>(), list = many(w.object)
-      for (const r of w.rides) for (const p of r.pieces) { const k = `${list.indexOf(p.mesh)}:${p.at}`; expect(seen.has(k)).toBe(false); seen.add(k) }
+      for (const p of [...w.rides.flatMap((r) => r.pieces), ...w.fliers]) { const k = `${list.indexOf(p.mesh)}:${p.at}`; expect(seen.has(k)).toBe(false); seen.add(k) }
       // The few the first fixed frame has in the air ride the border's clock: index -1.
       const late = w.rides.find((r) => r.index < 0)!
       expect(late.pieces.length).toBeGreaterThan(0)
@@ -262,7 +266,7 @@ describe('the wreck body', () => {
     } finally { setFilmFrame(null); plain.dispose(); w.dispose() }
   })
 
-  it('shows nothing of a burst or a heap before its hit, has it off the floor just after, and lays it where the old film lays it', () => {
+  it('shows nothing of a heap before its hit, has it off the floor just after, and lays it where the old film lays it', () => {
     const w = last(), c = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
     try {
       const mine = many(w.object), olds = many(c.object)
@@ -271,11 +275,10 @@ describe('the wreck body', () => {
         const hit = secondsOf(hitOf(r))
         w.pose(wreckStateAt(hit - 1 / 120, secondsOf))
         expect(r.pieces.filter((p) => there(p.mesh.instanceMatrix.array, p.at)).length).toBe(0)
-        // A fifth of a second on: pieces of it are there, and the burst's are in the air (the old bursts throw to over 200 pixels; a lifted slab stands over 20).
         w.pose(wreckStateAt(hit + 0.2, secondsOf))
         const up = r.pieces.filter((p) => there(p.mesh.instanceMatrix.array, p.at))
-        expect(up.length).toBeGreaterThan(r.heap ? 2 : 20)
-        expect(Math.max(...up.map((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]!))).toBeGreaterThan(r.heap ? 20 : 150)
+        expect(up.length).toBeGreaterThan(2)
+        expect(Math.max(...up.map((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]!))).toBeGreaterThan(20)
         // In flight it is the old film's own flight, at the film's own rate: the old picture of the old break and twelve frames.
         oldAt(c, r.lo + 12)
         for (const p of r.pieces) expect(piece(p.mesh, p.at)).toEqual(piece(olds[mine.indexOf(p.mesh)]!, p.at))
@@ -288,20 +291,68 @@ describe('the wreck body', () => {
     } finally { setFilmFrame(null); w.dispose(); c.dispose() }
   })
 
+  it('throws each piece of the floor when the machine is at its place: carried past it from 52.1 to 52.4 on the half beats, or on one of the last four breaks at the far end', () => {
+    const w = last(), c = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
+    try {
+      const mine = many(w.object), olds = many(c.object), after = burstsAfter(), far = farAfter(), first = secondsOf(BURST_HITS[0]), half = after[1]! / 6
+      const machineAt = (t: number): [number, number] => { const k = Math.min(1, Math.max(0, t / after[1]!)); return [MACHINE_CARRY.from[0] + (MACHINE_CARRY.to[0] - MACHINE_CARRY.from[0]) * k, MACHINE_CARRY.from[1] + (MACHINE_CARRY.to[1] - MACHINE_CARRY.from[1]) * k] }
+      const off: number[] = []
+      for (const f of w.fliers) {
+        if (f.x < 1600) {
+          // On a half beat from 52.1 to 52.3+, and the machine no further along the furrow from it than half a beat's carry and the piece's own way off the line (pieces left of the machine's first place fly on 52.1).
+          expect(f.after / half).toBeCloseTo(Math.round(f.after / half), 6)
+          expect(f.after).toBeLessThan(after[1]! - half / 2)
+          off.push(Math.abs(machineAt(f.after)[0] - Math.max(f.x, MACHINE_CARRY.from[0])))
+        } else {
+          // At the far end: on or after one of the machine's five later breaks (52.4, 53.1, 53.2, the legs on 53.3, the hull on 54.1), by no more than the old film's own delay after its break.
+          const n = far.filter((t) => f.after >= t - 1e-9).pop()
+          expect(n).not.toBe(undefined)
+          expect(f.after - n!).toBeLessThan(1)
+          expect(Math.hypot(f.x - MACHINE_CARRY.to[0], f.y - MACHINE_CARRY.to[1])).toBeLessThan(420)
+        }
+      }
+      expect(Math.max(...off)).toBeLessThan((MACHINE_CARRY.to[0] - MACHINE_CARRY.from[0]) / 6)
+      // Something flies on each of the five breaks, and on each half beat of the carry.
+      expect(far[0]).toBeCloseTo(after[1]!, 9)
+      expect(far[4]).toBeCloseTo(after[4]!, 9)
+      for (const t of far) expect(w.fliers.filter((f) => f.x >= 1600 && f.after >= t - 1e-9 && f.after < t + 0.3).length).toBeGreaterThan(1)
+      for (let k = 0; k < 6; k++) expect(w.fliers.filter((f) => f.x < 1600 && Math.abs(f.after - k * half) < 1e-6).length).toBeGreaterThan(3)
+      // Not there the frame before it flies; in the old film's own flight twelve frames on; lying where the old film lays it four seconds on.
+      const at = (f: (typeof w.fliers)[number]): number[] => piece(f.mesh, f.at)
+      const old = (f: (typeof w.fliers)[number]): number[] => piece(olds[mine.indexOf(f.mesh)]!, f.at)
+      const groups = [...new Set(w.fliers.map((f) => f.after.toFixed(6)))].map((k) => w.fliers.filter((f) => f.after.toFixed(6) === k))
+      for (const g of groups.filter((_, i) => i % 5 === 0)) {
+        const t = first + g[0]!.after
+        w.pose(wreckStateAt(t - 1 / 120, secondsOf))
+        for (const f of g) expect(there(f.mesh.instanceMatrix.array, f.at)).toBe(false)
+        w.pose(wreckStateAt(t + 12.2 / 60, secondsOf))
+        const flown = g.map(at)
+        g.forEach((f, i) => { oldAt(c, f.born + 12); expect(flown[i]).toEqual(old(f)) })
+        const s = wreckStateAt(t + 4, secondsOf)
+        w.pose(s)
+        const lain = g.map(at)
+        g.forEach((f, i) => { oldAt(c, Math.max(f.rest, s.floor)); expect(lain[i]).toEqual(old(f)) })
+      }
+      // The first break throws many at once, high: a fifth of a second after 52.1 over twenty pieces are in the air, some over 150 pixels up.
+      w.pose(wreckStateAt(first + 0.2, secondsOf))
+      const up = w.fliers.filter((f) => f.after === 0).map((f) => f.mesh.instanceMatrix.array[f.at * 16 + 14]!)
+      expect(up.length).toBeGreaterThan(20)
+      expect(Math.max(...up)).toBeGreaterThan(150)
+    } finally { setFilmFrame(null); w.dispose(); c.dispose() }
+  })
+
   it('moves something of the last beam through bars 52 and 53 and into 54: from 52.1 to 54.3 no half second in which nothing of it moves', () => {
     const w = last()
     try {
-      const riders = w.rides.flatMap((r) => r.pieces)
+      const riders = [...w.rides.flatMap((r) => r.pieces), ...w.fliers]
       const snap = (at: number): string => { w.pose(wreckStateOn(at)); return riders.map((p) => piece(p.mesh, p.at).map((v) => v.toFixed(2)).join(',')).join(';') }
       // The longest run of frames on which none of them moves, from the first break to two beats after the last.
-      let run = 0, longest = 0, from = 0, worst = 0
-      for (let n = exact('52.1'); n < exact('54.3'); n += 2) { if (snap(n) === snap(n + 2)) { if (!run) from = n; run += 2; if (run > longest) { longest = run; worst = from } } else run = 0 }
-      // (MEASURED 3:00 AM MT, December 4: 22 frames, the last before 54.1.)
-      void worst
+      let run = 0, longest = 0
+      for (let n = exact('52.1'); n < exact('54.3'); n += 2) { if (snap(n) === snap(n + 2)) { run += 2; longest = Math.max(longest, run) } else run = 0 }
       expect(longest).toBeLessThanOrEqual(GRID.fps / 2)
-      // And from a tenth of a second after 54.1 to 54.2+ the hull's burst is in the air on every frame.
-      const fifth = w.rides.find((r) => !r.heap && r.index === 4)!
-      for (let n = exact('54.1') + 6; n < exact('54.2+'); n += 3) { w.pose(wreckStateOn(n)); expect(Math.max(...fifth.pieces.map((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]!))).toBeGreaterThan(20) }
+      // And from a tenth of a second after 54.1 to 54.2 the hull's burst is in the air on every frame.
+      const fifth = w.fliers.filter((f) => f.x >= 1600 && f.after >= burstsAfter()[4]! - 1e-9)
+      for (let n = exact('54.1') + 6; n < exact('54.2'); n += 3) { w.pose(wreckStateOn(n)); expect(Math.max(...fifth.map((p) => p.mesh.instanceMatrix.array[p.at * 16 + 14]!))).toBeGreaterThan(20) }
     } finally { setFilmFrame(null); w.dispose() }
   })
 

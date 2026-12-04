@@ -18,6 +18,15 @@ export const wreckStateOn = (n: number): WreckState => wreckStateAt(n / GRID.fps
 
 // The floor's frame on each of the five bursts under the last beam: given to the body once, when it is made.
 export const burstsAt = (): number[] => BURST_HITS.map((at) => floorFrameAt(secondsOf(at), secondsOf))
+// The seconds of each of those hits after the first, and the line the blast carries the machine along from the first hit to the second (the boss's table of record,
+// machine-places-v5: (870,665) on 52.1, (1700,501) on 52.4). Each thrown piece of the floor flies as the machine passes the place where it leaves the floor.
+export const burstsAfter = (): number[] => BURST_HITS.map((at) => secondsOf(at) - secondsOf(BURST_HITS[0]))
+export const MACHINE_CARRY = { from: [870, 665], to: [1700, 501] } as const
+// At the far end, where the machine stands from 52.4: the pieces of the five old sprays that leave the floor there fly on its breaks of 52.4, 53.1 and 53.2, as its legs go on 53.3
+// and as its hull bursts on 54.1, in the old order.
+export const FAR_HITS = ['52.4', '53.1', '53.2', '53.3', '54.1'] as const
+export const farAfter = (): number[] => FAR_HITS.map((at) => secondsOf(at) - secondsOf(BURST_HITS[0]))
+export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY })
 
 // The wreck of the acted frame `n` as one shape: an anchor over the whole page, with the state as its numbers. The last number: 1 from the place the wreck is settled.
 export function wreckShape(n: number): Shape {
@@ -41,7 +50,7 @@ const maker: PartMaker = {
     const root = new THREE.Group()
     root.name = PART
     // FIRST PASS: a kit of its own (the old arena's stuff, made new). The room's kit takes its place when the room's kit file is in the scene.
-    root.userData.wreck = makeWreckBody(config.seed, room()?.kit ?? makeKit(), root, { sweep: 'left-first', burstsAt: burstsAt() })
+    root.userData.wreck = makeWreckBody(config.seed, room()?.kit ?? makeKit(), root, { sweep: 'left-first', ...lastBeam() })
     return root
   },
   pose(o, s): void {
