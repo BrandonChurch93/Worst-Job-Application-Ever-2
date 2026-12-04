@@ -1,7 +1,7 @@
 #!/bin/bash
 # scratch: out/t10/run.sh <the builder's head> <name> [lay] [none]
-# On a detached checkout of that head: lays my span file, the bout and save module and their plans over it, lays the old takes and the take of the
-# plan named by WIN (the save by default), copies it to out/t10/<name>/take.json, runs tests and the speed check, and puts the tree back as it was.
+# On a detached checkout of that head: lays my span file, the bout's file and plan over it, lays the old takes and the bout's take, copies the bout's
+# take to out/t10/<name>/take.json, runs tests and the speed check, and puts the tree back as it was.
 cd /home/user/workspace/film
 h=$1; d=out/t10/$2; J=out/t10/lay; lay=${3:-lane}; win=${WIN:-save}
 mkdir -p $d $J
@@ -15,7 +15,7 @@ cp $J/pinball-take-span5.mjs $J/pinball-take-bout.mjs pipeline/change002/
 cp $J/take-plan-span5-bout.json $J/take-plan-span5-save.json src/scenes/pinball/
 cp $J/b-pinball-bout.test.ts tests/; [ -f $J/b-pinball-save.test.ts ] && cp $J/b-pinball-save.test.ts tests/
 if [ -z "$FAST" ]; then
-  for w in "" "hammer sling" "hammer backhand" "stops backhand" "throw backhand" "lane backhand" "lane bout" "stops bout" "buzz backhand" "buzz bout"; do node pipeline/change002/pinball-take.mjs $w > $d/gen-old.log 2>&1 || { tail -3 $d/gen-old.log | cut -c1-600; exit 1; }; done
+  for w in "" "hammer sling" "hammer backhand" "stops backhand" "throw backhand" "lane backhand" "lane bout" "stops bout" "buzz backhand" "buzz bout" "sill backhand" "sill bout" "turns backhand" "turns bout"; do node pipeline/change002/pinball-take.mjs $w > $d/gen-old.log 2>&1 || { tail -3 $d/gen-old.log | cut -c1-600; exit 1; }; done
   echo "old takes after my files: $(git status --short src/scenes/pinball | grep -v '^??' | wc -l) changed (0 = bit for bit)"; md5sum src/scenes/pinball/take-lane-backhand.json src/scenes/pinball/take-lane-bout.json src/scenes/pinball/take-stops-bout.json | cut -c1-80
 fi
 node pipeline/change002/pinball-take.mjs $lay $win > $d/gen.log 2>&1 || { tail -5 $d/gen.log | cut -c1-900; exit 1; }
