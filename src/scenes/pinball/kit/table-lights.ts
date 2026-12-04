@@ -421,7 +421,7 @@ const CHASE_LAMPS: string[][] = [
 // The boards' general light, each board its own: the anchors of the old table's lights carry it ([general, website, flash, red, blue]).
 // The second number is the room's own light: the level the dark is set by.
 const HIS_ROOM = 1
-function general(out: DrawList, banks: Triple, flash: Triple, red: number, room: number): void {
+function general(out: DrawList, banks: Triple, flash: Triple, red: number, room: number, his: number): void {
   for (const s of out) {
     if (s.part !== 'table-lights' || s.kind !== 'anchor' || !s.v) continue
     const k = (TIERS as readonly string[]).indexOf(s.id.slice(s.id.lastIndexOf('.') + 1))
@@ -430,7 +430,9 @@ function general(out: DrawList, banks: Triple, flash: Triple, red: number, room:
     // HIS OWN LOOK (T96): the clear ball reads the room's light from the marquee's anchor alone (src/table/real/ball/lamps.ts), and under the
     // room's rest level the old ball holds his arrow to its own inner lamp, which leaves the arrow's walls and its far face black. So the marquee's
     // anchor keeps the room's light AT REST on every frame, and the boards' anchors carry the dark: he stands in his approved look, the table in its.
-    s.v = [g, k < 0 ? HIS_ROOM : room, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
+    // BEFORE THE STRIKE ON HQ the marquee's anchor carries the room's light as the boards' do (7:12 AM, MEASURED by pin_s02 and effects: at rest
+    // there the inner lamp is off and his white face goes dark grey wherever no fire lights him); from `hqStrike` on it is at rest (T96).
+    s.v = [g, k < 0 ? his : room, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
   }
 }
 // The lamps and inserts through the effects kit; the anchors are kept from it, for `general` sets them board by board.
@@ -657,7 +659,7 @@ export function all(out: DrawList, n: number): void {
   bank(out, l.dark > 0 ? share : l.banks, l.flash)
   if (l.dark > 0) fx.dark(out, { level: l.dark, keep: ANCHORS })
   if (was) wakeLamps(out, n, was, l.flash)
-  general(out, l.banks, l.flash, l.houseRed * LIGHT.house.lamps * (most > 0 ? 1 : 0), l.room)
+  general(out, l.banks, l.flash, l.houseRed * LIGHT.house.lamps * (most > 0 ? 1 : 0), l.room, n >= f('hqStrike') ? HIS_ROOM : l.room)
   chaseLamps(out, l.chase)
   cupLight(out, n, l.dark)
   tubeLight(out, n, l.dark)
