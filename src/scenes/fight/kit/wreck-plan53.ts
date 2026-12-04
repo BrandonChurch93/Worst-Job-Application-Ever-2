@@ -123,9 +123,10 @@ export const CRACKS53: readonly CrackSet[] = [
   // BARS 35 TO 41. On 36.1 a ring of light in the floor round the machine, 250 to 420 out from its middle, gone within a beat. The middle is RECKONED: the
   // slam's stand (660,704) and the skid of 40 after it. Only the light is laid here; whatever is thrown up off the floor there is not this file's.
   { id: 'ring-36', at: [700, 704], rim: 250, hits: ['36.1'], dies: '36.2', race: 0.1, lines: 12, far: [90, 145], step: 18, wide: [6, 1.5], seed: 3611 },
-  // The hull drops on its side, its middle at (1071,624). (The light of 40.4+ is not laid yet: it stands among the small pits, where little floor is left
-  // to carry it.)
-  { id: 'on-its-side', at: [1071, 624], rim: 120, hits: ['37.4+'], dies: '38.2', race: 0.1, lines: 8, far: [90, 240], step: 20, wide: [7, 1.5], seed: 3741 },
+  // Driven back on its feet through pillar 6, the machine rocks into its deepest lean on 37.4+, its hind feet either side of the pillar's foot (1397,722): light
+  // in the floor round that foot, outside the stump, gone by 38.2. The middle is RECKONED from the pillar's foot; the hind feet's own places move it. (The light
+  // of 40.4+ is not laid yet: it stands among the small pits, where little floor is left to carry it.)
+  { id: 'lean-37', at: [1397, 722], rim: 70, hits: ['37.4+'], dies: '38.2', race: 0.1, lines: 8, far: [90, 240], step: 20, wide: [7, 1.5], seed: 3741 },
   // He comes down limp onto the flat floor at (350,517) and slides to the middle of the cleared ring, (275,517): light runs out from where he first touches, over
   // the way of his slide and past it, and dies. Nothing that lasts.
   { id: 'fall', at: [350, 517], rim: 22, hits: ['42.1'], dies: '42.3', race: 0.1, lines: 7, far: [100, 250], step: 20, wide: [6, 1.5], seed: 4211 },
