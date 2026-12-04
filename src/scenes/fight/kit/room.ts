@@ -1009,6 +1009,10 @@ const BEAT = GRID.beatSeconds * GRID.fps
 // `holds`, `back`: the places it starts back from and is flat again by. `blow`: rocks and round dust at the place on the strike (ROOM_BLOW's numbers,
 // changed where the row says; a row of `deep` 0 moves no slab and is the blow alone). `on`: false leaves the one row out. Every number is a PICK, NOT DRAWN.
 export interface RoomDrive { name: string; on: boolean; at: string; after?: number; x: number; y: number; deep: number; turn: number; throw?: number; holds: string; back: string; blow?: Omit<RoomBlow, 'at' | 'x' | 'y'> | false }
+// The machine's own footfalls that raise dust: one row for each foot that comes down `after` frames after the cue, dust alone, no slab moved.
+function footfalls(name: string, at: string, after: number, feet: readonly (readonly [number, number])[], reach = 110): RoomDrive[] {
+  return feet.map(([x, y], i) => ({ name: `${name}, foot ${i + 1}`, on: true, at, after, x, y, deep: 0, turn: 0, holds: at, back: at, blow: { dust: { reach }, rocks: false } }))
+}
 export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // The fling of bar 9: he comes down flat at (1095,628) on 9.3+ and slides to (1000,612) (his own keys' measure). Low dust and a few small rocks
   // rise where he lands and dust runs with the slide (the ride below); no slab moves and nothing lasts.
@@ -1048,6 +1052,12 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
   { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
+  // BAR 29, the three fists. The second drives the machine one footfall back, three frames after 29.4; the third staggers it in three lifted footfalls,
+  // three, six and twelve frames after 29.4+. Each time two feet come down together (the machine's own prints): dust at each.
+  ...footfalls('second fist', '29.4', 3, [[581, 719], [956, 378]]),
+  ...footfalls('stagger, first step', '29.4+', 3, [[527, 425], [901, 767]]),
+  ...footfalls('stagger, second step', '29.4+', 6, [[581, 759], [956, 418]]),
+  ...footfalls('stagger, third step', '29.4+', 12, [[581, 710], [956, 368]]),
   // BAR 30, his own falls. After the third fist he drops to the floor at (569,535) on 30.1; he leaves it again from (292,567) on the frame after 30.2;
   // kicked back, he comes down in a skid at (458,567) on 30.3 (his slide is a ride below). Dust at each, no rock: the floor is not broken by him.
   { name: 'he drops', on: true, at: '30.1', x: 569, y: 535, deep: 0, turn: 0, holds: '30.1+', back: '30.2', blow: { dust: { reach: 110 }, rocks: false } },

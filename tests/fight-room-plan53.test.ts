@@ -253,6 +253,9 @@ describe('the room on the cut of 53 bars', () => {
     expect(rings(2921).some((r) => r.y === 567 && r.x > 410 && r.x < 458)).toBe(true)
     expect(at(2926, 410, 567)).toBe(true)
     expect([at(3342, 523, 690), at(3343, 523, 690)]).toEqual([false, true])
+    // The machine's footfalls under the second and third fists: two feet each time, dust on the footfall's own frame.
+    const steps: [number, number, number][] = [[2832, 581, 719], [2832, 956, 378], [2846, 527, 425], [2846, 901, 767], [2849, 581, 759], [2849, 956, 418], [2855, 581, 710], [2855, 956, 368]]
+    for (const [frame, x, y] of steps) expect([at(frame - 1, x, y), at(frame, x, y)], `footfall ${frame} at ${x},${y}`).toEqual([false, true])
     // None of these moves a slab: the floor under him is as the other rows leave it.
     const names = ['he drops', 'he takes off', 'he lands in a skid', 'he leaves the floor']
     expect(room.ROOM_DRIVES.filter((d) => names.includes(d.name)).map((d) => d.deep)).toEqual([0, 0, 0, 0])
