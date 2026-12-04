@@ -20,8 +20,8 @@ const ROWS: readonly LensRow[] = [
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.1', until: '53.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1200, 560], az: -152, el: 19, lift: 86, tall: 590, fov: 6, open: 0 } },
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.2', until: '53.3', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1005, 575], az: -156, el: 9, lift: 100, tall: 400, fov: 4.75, open: 0 } },
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.3', until: '54.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1770, 490], az: -152, el: 8, lift: 128, tall: 400, fov: 6, open: 0 } },
-  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '54.2', until: '55.4+', he: [[515, 650, 150], [534, 679, 178]], a: { on: 'arena', at: [728, 596], az: -90, el: 50, lift: 75, tall: 470, fov: 20, open: 0 } },
-  { id: 'FI-10', from: '55.4+', until: '55.4a', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [728, 596], az: -90, el: 50, lift: 75, tall: 470, fov: 20, open: 0, ease: [0, 1] }, b: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 } },
+  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.2', until: '55.4+', he: [[515, 650, 150], [534, 679, 178]], a: { on: 'arena', at: [733, 610], az: -138, el: 16, lift: 70, tall: 560, fov: 50, open: 0 } },
+  { id: 'FI-10', from: '55.4+', until: '55.4a', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [733, 610], az: -138, el: 16, lift: 70, tall: 560, fov: 50, open: 0, ease: [0, 1] }, b: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 } },
   { id: 'FI-10', from: '55.4a', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
 ]
 
