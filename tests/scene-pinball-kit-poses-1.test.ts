@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { drawBack, drawBackMarks, planted, pointClick, pointClickMarks, SLACK } from '../src/scenes/pinball/kit/poses-1'
+import { drawBack, drawBackMarks, JAB, planted, pointClick, pointClickMarks, SLACK } from '../src/scenes/pinball/kit/poses-1'
 import { dot, len, ROOM, seatPose, sub, unit, type Glass, type V3 } from '../src/scenes/pinball/kit/seat'
 
 // The arrow's acts 5 and 8 in the pinball scene (owner pin_pose_1): plain functions of the frame, no size and no shape in them.
@@ -35,22 +35,26 @@ describe('the pinball kit, acts 5 and 8 of the arrow', () => {
       expect(p.arms).toBe(false)
     }
   })
-  test('act 5: planted as a pointer after the landing, his tip on the place and dead still for the last 20 frames, then the tap on the click', () => {
+  test('act 5: planted as a pointer after the landing, his tip on the place and dead still for 20 frames, then the draw-off and THE JAB two frames before the click (T67 b), held through the click', () => {
     const m = pointClickMarks(land, click)
-    expect(m.on).toBe(click - 20)
+    expect(m.jab).toBe(click - JAB)
+    expect(m.on).toBe(m.jab - 20)
     expect(JSON.stringify(act5(m.stop))).toBe(JSON.stringify(planted(glass, eye)))
     const way = unit(sub(point, glass.at))
     const held = act5(m.on)
     // The place is seen from the side by this lens, so his tip lies on the way to it.
     expect(dot(held.tip, way)).toBeGreaterThan(0.999)
     for (let n = m.on; n < m.lift; n++) expect(JSON.stringify(act5(n))).toBe(JSON.stringify(held))
-    // Drawn off the place just before the click, down on it and forward on the click's own frame.
-    const before = act5(click - 1)
-    const on = act5(click)
+    // His point is on the place no less than 6 frames before the draw-off (T67 b, point 1).
+    expect(m.lift - m.on).toBeGreaterThanOrEqual(6)
+    // Drawn off the place just before the jab; down on it and forward on the jab's own frame, two before the click, and held so through the click.
+    const before = act5(m.jab - 1)
+    const on = act5(m.jab)
     expect(dot(before.tip, way)).toBeLessThan(0.99)
     expect(dot(before.shift, way)).toBeLessThan(-2)
     expect(dot(on.tip, way)).toBeGreaterThan(0.999)
     expect(dot(on.shift, way)).toBeGreaterThan(2)
+    for (let n = m.jab; n <= click + 2; n++) expect(JSON.stringify(act5(n))).toBe(JSON.stringify(on))
     expect(len(act5(m.done).shift)).toBeLessThan(1e-9)
   })
   test('act 8: his tip on the far place, then rocked back off it and forward onto it again with his middle at the rear of the glass (T63 c), still on the line before the click, and down on it and forward on the click', () => {

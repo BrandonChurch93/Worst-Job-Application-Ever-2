@@ -1,14 +1,18 @@
-// The lens of sequences 4 and 5 (kit/lens/late.ts): what the rulings ask of the flight's one view, counted on every frame of it on the take as it
-// stands (T22, T28, T29 point 3), and the shots by the take's names.
+// The lens of sequences 4 and 5 (kit/lens/late.ts): what the rulings ask of the win's one view, counted on every frame of it on the take sequence 5
+// is drawn with (T28, T62, T66, T73, T76), and the shots by the take's names.
 import { describe, expect, it } from 'vitest'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { DOOR, DOORWAY, LATE_SHOTS, PIPE, carpetGold, doorCut, flight, jackpotWide, lateLensAt, lateLensOf, lateShotAt, payOut, roofAt, tubeRide } from '../src/scenes/pinball/kit/lens/late'
+import { DOORWAY, LATE_SHOTS, PIPE, lateLensAt, lateLensOf, lateShotAt, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
+import { spanTake } from '../src/scenes/pinball/kit/s05-standin-take'
+import { railOf } from '../src/table/layout'
 
-const a = take.frameOf(NAMES.flight)
-const b = doorCut(take)
+// THE WIN is counted on the take sequence 5 is drawn with: pin_s05's span take (his ball's z is his middle; the lens kit's is the floor under him).
+const win = { frameOf: (name: string) => spanTake.frameOf(name), ballAt: (n: number) => { const p = spanTake.ballAt(n); return { ...p, z: p.z - 0.5 } } }
+const a = win.frameOf(NAMES.flight)
+const end = win.frameOf(NAMES.tube)
 const him = (n: number): [number, number, number] => {
-  const p = take.ballAt(n)
+  const p = win.ballAt(n)
   return [p.x, p.y, p.z + 0.5]
 }
 
@@ -21,103 +25,85 @@ describe('the lens of sequences 4 and 5', () => {
     expect(lateLensAt(to)).toBeNull()
     for (let n = from; n < to; n++) expect(lateShotAt(take, n), `n ${n}`).not.toBeNull()
   })
-  it('the flight is one view from shot5.2 to the one cut into the door view, on the even frame 8 before the blow on the door or the next (T49 a, T54 a)', () => {
-    expect(b % 2).toBe(0)
-    expect(take.frameOf(NAMES.hqStrike) - b).toBeGreaterThanOrEqual(7)
-    expect(take.frameOf(NAMES.hqStrike) - b).toBeLessThanOrEqual(8)
-    for (let n = b; n < take.frameOf(NAMES.jackpot); n++) expect(lateShotAt(take, n)!.view).toBe('18 carpet-gold')
-    for (let n = a; n < b; n++) expect(lateShotAt(take, n)!.view).toBe('16 flight')
+  it('THE WIN is ONE view with no cut from s05 to the cut into the pipe (T76 d, first choice)', () => {
+    for (let n = a; n < end; n++) expect(lateShotAt(win, n)!.view, `n ${n}`).toBe('16 the-win')
+    expect(lateShotAt(win, end)!.view).toBe('20 tube-ride')
   })
-  it('on every frame of the flight he is in frame clear of the edge and of the outer tenth, an eighth to a third of the height, the door ahead of him', () => {
-    for (let n = a; n < b; n++) {
-      const v = flight(take, n)
-      const s = seen(v, him(n))
-      const d = seen(v, DOOR)
-      const r = s.ball / 2
-      expect(s.ahead && d.ahead, `n ${n}`).toBe(true)
-      expect(s.ball, `n ${n}`).toBeGreaterThanOrEqual(0.125)
-      expect(s.ball, `n ${n}`).toBeLessThanOrEqual(0.34)
-      expect(s.x - (r * 9) / 16, `n ${n}`).toBeGreaterThan(0.03)
-      expect(s.x + (r * 9) / 16, `n ${n}`).toBeLessThan(0.975)
-      expect(s.y - r, `n ${n}`).toBeGreaterThan(0.03)
-      expect(s.y + r, `n ${n}`).toBeLessThan(0.97)
-      expect(s.x, `n ${n}`).toBeLessThanOrEqual(0.9)
-      expect(s.x, `n ${n}`).toBeGreaterThanOrEqual(0.1)
-      // the door is ahead of him on the screen: to his left
-      expect(d.x, `n ${n}`).toBeLessThan(s.x)
-    }
-  })
-  it('he crosses one way over at least half the width, and his arc is seen: he climbs the screen and comes down it', () => {
-    const first = seen(flight(take, a), him(a))
-    const last = seen(flight(take, b - 1), him(b - 1))
-    expect(first.x - last.x).toBeGreaterThanOrEqual(0.4499)
-    let top = 1
-    let when = a
-    for (let n = a; n < b; n++) {
-      const q = seen(flight(take, n), him(n))
-      if (q.y < top) { top = q.y; when = n }
-      if (n >= a + 3) expect(q.x, `n ${n}`).toBeLessThan(seen(flight(take, n - 3), him(n - 3)).x)
-    }
-    expect(when).toBeGreaterThan(a + 4)
-    expect(when).toBeLessThan(b - 3)
-    expect(first.y - top).toBeGreaterThan(0.15)
-    expect(last.y - top).toBeGreaterThan(0.05)
-  })
-  it('the door view holds him clear of the frame on every frame to the blow, and the doorway lies at one place on both sides of the cut into the standing view (T44)', () => {
-    const strike = take.frameOf(NAMES.hqStrike)
-    const gold = take.frameOf(NAMES.jackpot)
-    for (let n = b; n <= strike; n++) {
-      const s = seen(carpetGold(take, n), him(n))
-      const r = s.ball / 2
-      expect(s.ball, `n ${n}`).toBeGreaterThanOrEqual(0.125)
-      expect(s.y - r, `n ${n}`).toBeGreaterThan(0.1)
-      expect(s.y + r, `n ${n}`).toBeLessThan(0.97)
-      expect(s.x > 0.1 && s.x < 0.9, `n ${n}`).toBe(true)
-    }
-    const before = seen(carpetGold(take, gold - 1), DOORWAY)
-    const after = seen(jackpotWide(take, gold), DOORWAY)
-    expect(Math.abs(before.x - after.x)).toBeLessThan(0.1)
-    expect(Math.abs(before.y - after.y)).toBeLessThan(0.1)
-    // the doorway's height and its side of the revolving door are the standing view's on the door view's last frame (T53 c)
-    const tall = (v: ReturnType<typeof jackpotWide>): number => seen(v, [DOORWAY[0], DOORWAY[1], DOORWAY[2] - 0.75]).y - seen(v, [DOORWAY[0], DOORWAY[1], DOORWAY[2] + 0.75]).y
-    expect(Math.abs(tall(carpetGold(take, gold - 1)) - tall(jackpotWide(take, gold)))).toBeLessThan(0.03)
-    expect(Math.sign(seen(carpetGold(take, gold - 1), DOOR).x - before.x)).toBe(Math.sign(seen(jackpotWide(take, gold), DOOR).x - after.x))
-    // on the cut's own frame HQ's doorway is in the picture, both its posts (T53 f, point 4)
-    for (const x of [DOORWAY[0] - 0.95, DOORWAY[0] + 0.95]) {
-      const p = seen(carpetGold(take, b), [x, DOORWAY[1], DOORWAY[2]])
-      expect(p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98).toBe(true)
-    }
-    // the standing view stands
-    expect(jackpotWide(take, gold)).toEqual(jackpotWide(take, gold + 20))
-  })
-  it('from the roof to the cut into the pipe ONE view follows him down the table: it opens as the standing view, he grows and is whole in frame on every frame (T47, T52 a)', () => {
-    const roof = roofAt(take)
-    const end = take.frameOf(NAMES.tube)
-    expect(payOut(take, roof).eye).toEqual(jackpotWide(take, roof).eye)
-    for (let n = roof; n < end; n++) {
-      expect(lateShotAt(take, n)!.view).toBe('19b pay-out')
-      const s = seen(payOut(take, n), him(n))
+  it('on every frame of it he is whole in the frame, an eighth of its height or more and never much over a third (T28)', () => {
+    for (let n = a; n < end; n++) {
+      const s = seen(winRide(win, n), him(n))
       const r = s.ball / 2
       expect(s.ahead, `n ${n}`).toBe(true)
       expect(s.ball, `n ${n}`).toBeGreaterThanOrEqual(0.125)
       expect(s.ball, `n ${n}`).toBeLessThanOrEqual(0.36)
-      expect(s.x - r * (9 / 16) > 0 && s.x + r * (9 / 16) < 1 && s.y - r > 0 && s.y + r < 1, `n ${n}`).toBe(true)
+      expect(s.x - (r * 9) / 16 > 0.02 && s.x + (r * 9) / 16 < 0.98 && s.y - r > 0.02 && s.y + r < 0.98, `n ${n}`).toBe(true)
     }
-    if (end - roof > 14) expect(seen(payOut(take, roof + 12), him(roof + 12)).ball).toBeGreaterThan(seen(payOut(take, roof), him(roof)).ball)
+  })
+  it('the Office drain\'s ramp stands whole in the picture on rampThrow and the three frames after (T62 C2, T73 a)', () => {
+    const ramp = win.frameOf('rampThrow')
+    for (let n = ramp; n <= ramp + 3; n++) for (const q of railOf('chute.office').points) {
+      const s = seen(winRide(win, n), [q[0]!, q[1]!, q[2]!])
+      expect(s.ahead && s.x > 0.02 && s.x < 0.98 && s.y > 0.02 && s.y < 0.98, `n ${n}`).toBe(true)
+    }
+  })
+  it('he RISES in the frame by a quarter of its height from the throw to arcTop and falls again; HQ\'s doorway stands in the picture from arcTop (T76 c, T62 C2)', () => {
+    const ramp = win.frameOf('rampThrow'), top = win.frameOf('arcTop'), strike = win.frameOf('hqStrike')
+    const y = (n: number): number => seen(winRide(win, n), him(n)).y
+    expect(y(ramp) - y(top)).toBeGreaterThanOrEqual(0.25)
+    expect(y(strike) - y(top)).toBeGreaterThan(0.15)
+    for (let n = top; n <= strike; n++) {
+      const d = seen(winRide(win, n), DOORWAY)
+      expect(d.ahead && d.x > 0.05 && d.x < 0.95 && d.y > 0.05 && d.y < 0.95, `n ${n}`).toBe(true)
+    }
+  })
+  it('on the blow he is a quarter of the height or more, and the door\'s gold post never lies over his glass (T66 e, T73 c)', () => {
+    const strike = win.frameOf('hqStrike'), first = win.frameOf('windowFirst')
+    expect(seen(winRide(win, strike), him(strike)).ball).toBeGreaterThanOrEqual(0.25)
+    for (let n = strike - 4; n < first; n++) {
+      const v = winRide(win, n)
+      const s = seen(v, him(n))
+      const h = him(n)
+      // the post is over him only if it is nearer the lens than he and inside his circle
+      const nearer = Math.hypot(9.5 - v.eye[0], 21.35 - v.eye[1]) < Math.hypot(h[0] - v.eye[0], h[1] - v.eye[1])
+      const p = seen(v, [9.5, 21.35, h[2]])
+      if (nearer) expect(Math.abs(p.x - s.x) * (16 / 9), `n ${n}`).toBeGreaterThan(s.ball / 2)
+    }
+  })
+  it('the lens never rests and does not brake on the blow: from the throw to the first window no step of it is under two thirds of the one before (T63 d, h, T66 e)', () => {
+    const step = (n: number): number => { const p = winRide(win, n).eye, q = winRide(win, n - 1).eye; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) }
+    for (let n = a + 1; n < end; n++) expect(step(n), `n ${n}`).toBeGreaterThan(0.05)
+    const strike = win.frameOf('hqStrike')
+    for (let n = strike - 6; n <= strike + 4; n++) expect(step(n) / step(n - 1), `n ${n}`).toBeGreaterThan(0.66)
+    for (let n = strike - 6; n <= strike + 4; n++) expect(step(n) / step(n - 1), `n ${n}`).toBeLessThan(1.5)
+  })
+  it('the lens rises up HQ\'s front at his pace and is at the roof with him on windowsRoof (T66 b)', () => {
+    const first = win.frameOf('windowFirst'), roof = roofAt(win)
+    const lens = winRide(win, roof).eye[2] - winRide(win, first + 4).eye[2]
+    const he = him(roof)[2] - him(first + 4)[2]
+    expect(he).toBeGreaterThan(2)
+    expect(Math.abs(lens - he)).toBeLessThan(0.8)
+    expect(Math.abs(winRide(win, roof).eye[2] - him(roof)[2])).toBeLessThan(1)
+  })
+  it('on the way out the drain\'s gate is in the picture under him from three frames after he lands (T66 k)', () => {
+    const land = win.frameOf('winLand')
+    for (let n = land + 3; n < end; n++) {
+      const g = seen(winRide(win, n), [10, 26.3, -1])
+      expect(g.ahead && g.x > 0.05 && g.x < 0.95 && g.y > 0.05 && g.y < 0.95, `n ${n}`).toBe(true)
+    }
   })
   it('keeps no memory, and follows the path it is handed', () => {
-    const n = (a + b) >> 1
-    expect(flight(take, n)).toEqual(flight(take, n))
-    const other = { frameOf: take.frameOf, ballAt: (m: number) => { const p = take.ballAt(m); return { ...p, x: p.x + 1, z: p.z + 2 } } }
-    const v = lateLensOf(other)(n)!
-    const w = lateLensAt(n)!
-    expect(v.eye[0] - w.eye[0]).not.toBe(0)
+    const n = (a + end) >> 1
+    expect(winRide(win, n)).toEqual(winRide(win, n))
+    const other = { frameOf: win.frameOf, ballAt: (m: number) => { const p = win.ballAt(m); return { ...p, x: p.x + 1, z: p.z + 2 } } }
+    expect(lateLensOf(other)(n)!.eye[0] - lateLensOf(win)(n)!.eye[0]).not.toBe(0)
+    // and it stands on a take that carries none of the new names (the lens kit's standing take)
+    for (let m = take.frameOf(NAMES.flight); m < take.frameOf(NAMES.tube); m += 5) expect(lateLensAt(m), `n ${m}`).not.toBeNull()
   })
   it('in the pipe he is held at one place, his way down the screen, and the last frame stands square to the page', () => {
-    const from = take.frameOf(NAMES.tube)
-    const to = take.frameOf(NAMES.out)
+    const from = win.frameOf(NAMES.tube)
+    const to = win.frameOf(NAMES.out)
     for (let n = from; n < to; n++) {
-      const v = tubeRide(take, n)
+      const v = tubeRide(win, n)
       const s = seen(v, him(n))
       expect(Math.abs(s.x * 960 - 472), `n ${n}`).toBeLessThanOrEqual(PIPE.drift * 960 * PIPE.last + 0.5)
       expect(s.y * 540, `n ${n}`).toBeCloseTo(312, 0)
@@ -126,7 +112,7 @@ describe('the lens of sequences 4 and 5', () => {
       if (n + 2 < to) expect(seen(v, him(n + 2)).y, `n ${n}`).toBeGreaterThan(s.y)
     }
     // on the last frame a point up the page of him is straight above him on the screen
-    const v = tubeRide(take, to - 1)
+    const v = tubeRide(win, to - 1)
     const h = him(to - 1)
     const s = seen(v, h)
     const up = seen(v, [h[0], h[1] - 1, h[2]])

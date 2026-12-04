@@ -4,7 +4,7 @@
 import type { Draw } from '../contract'
 import { steelAt, takeFrame, trackAt } from '../kit/standin-s04-take'
 import * as lights from '../kit/table-lights'
-import { tableShapes, type TableLook } from '../kit/standin-s04'
+import { partsAt, tableShapes } from '../kit/table-parts'
 
 // THE ONE TABLE OF NAMES of sequence 4 (ruling R4): what this sequence calls an event, and the take's name for it (the pinball builder's
 // list 1). One edit when a name changes. The other cells of the sequence read their names from here.
@@ -12,22 +12,29 @@ export const N = {
   in: 's04', wireOn: 'wireOn', coilIn: 'coilIn', coilOut: 'coilOut', bank1: 'bank.1', bank2: 'bank.2', signHit: 'signHit', kickBack: 'kickBack', houseDoors: 'houseDoors',
   steelOut: ['steelOut.1', 'steelOut.2', 'steelOut.3'], steelHit: ['steelHit.1', 'steelHit.2', 'steelHit.3'], steelDrain: ['steelDrain.1', 'steelDrain.2', 'steelDrain.3'],
   cutNear: 'shot4.4', heRolls: 'heRolls', lampsOut: 'lampsOut', flipperOn: 'flipperOn', click2: 'click2', held: 'catchHeld', cutShoulder: 'shot4.5',
-  doorLit: 'doorLit', click3: 'click3', out: 's05'
+  doorLit: 'doorLit', click3: 'click3', out: 's05',
+  // T56: the left Street slingshot's top kicks him onto the wire's foot after click1. T61: he leaves the held flipper's tip.
+  slingWire: 'slingWire', heldOff: 'heldOff',
+  // T63 a: the wind-up begins when he has answered the door's light.
+  windUp: 'windUp'
 } as const
 // The named numbers of the table's behaviour.
 export const T = {
   // The room's own light on the table, 0 to 1.
-  room: 0.3
+  room: 0.3,
+  // The right Street flipper's number in the layout.
+  flipper: 5
 }
 
-// The table of a frame: the right Street flipper and the firehouse's doors.
-export const tableAt = (n: number): TableLook => ({ lamps: [1, 1, 1], room: T.room, flipper5: trackAt('flipper.5', n), fireDoors: trackAt('fireDoors', n) })
-// The table's shapes, every board lit; then the whole light of the frame, which is the table-lights kit's: every lamp out at lampsOut, the plate
-// Unemployment Office left on and flashing at each plunk, the lamp over HQ's door alone from doorLit, the flipper lit at each click. The kit reads the
-// take by its names, so it is asked for the take's frame that answers this one (until the take's path reaches the span, see the stand-in).
+// THE TABLE IS THE PARTS KIT'S (T58 C), every moving part by the one clock, asked for the take's frame that answers this one (until the take's path
+// reaches the whole span, see the stand-in). One part is this sequence's own until then: the right Street flipper, which the stand-in's path rides
+// (held up from click1 as his ramp and dropped when he has left its tip, T61; risen on click2; wound and swung on click3). Then the whole light of
+// the frame, which is the table-lights kit's.
 export const draw: Draw = (at, out) => {
-  tableShapes(out, tableAt(at.n))
-  lights.all(out, takeFrame(at.n))
+  const n = takeFrame(at.n), parts = partsAt(n)
+  parts.flippers[T.flipper] = trackAt('flipper.5', at.n)
+  for (const shape of tableShapes(parts)) out.push(shape)
+  lights.all(out, n)
 }
 // The steel balls are the take's: this file only says which are on the table (for the ball layer).
 export const steelOn = (n: number): ({ x: number; y: number; z: number } | null)[] => [1, 2, 3].map((i) => steelAt(i, n))
