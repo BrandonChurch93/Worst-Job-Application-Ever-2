@@ -12,13 +12,17 @@ const pose = (a: At) => {
   return k === 0 ? p : { ...p, puff: p.puff + BREATH.puff * k, hip: [p.hip[0], p.hip[1] + BREATH.hip * k] as [number, number], stretch: p.stretch + BREATH.stretch * k }
 }
 
-const lit = (a: At): number => 1 - Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(55, 4)) / (beat(55, 4.5) - beat(55, 4))))
+const lit = (a: At): number => 1 - Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(55, 3.2)) / (beat(55, 4) - beat(55, 3.2))))
 
 const lamp = (a: At): number => { const t = Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(54, 1)) / (beat(54, 2) - beat(54, 1)))); return t * t * (3 - 2 * t) }
 
+const HANGS = { from: beat(54, 3), low: beat(54, 3.8), back: beat(55, 1), whole: beat(55, 2), share: 0.5 }
+const eased = (b: number, from: number, to: number): number => { const t = Math.min(1, Math.max(0, (b - from) / (to - from))); return t * t * (3 - 2 * t) }
+const own = (a: At): number => { const b = beat(a.bar, a.beat); return 1 - (1 - HANGS.share) * eased(b, HANGS.from, HANGS.low) * (1 - eased(b, HANGS.back, HANGS.whole)) }
+
 export const draw: Draw = (a, out) => {
   heroCrater(since(a.n, '23.3+'), out)
-  heroShape(pose(a), { wear: 3, edge: lit(a), rim: lit(a), lamp: lamp(a) }, out)
+  heroShape(pose(a), { wear: 3, edge: lit(a), rim: lit(a), lamp: lamp(a), ownShare: own(a) }, out)
 }
 
 export const spot: Where = (a) => bodyAt(heroPosed(pose(a)))
