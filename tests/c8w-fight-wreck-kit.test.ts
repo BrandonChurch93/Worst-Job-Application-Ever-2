@@ -6,7 +6,7 @@ import { makeFilmWounds } from '../src/arena/wounds'
 import { halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
 import { CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 import { GRID, exact } from '../src/scenes/fight/clock'
-import { PART, parts, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { PART, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { FLOOR_CLOCK, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
@@ -152,6 +152,20 @@ describe('the wreck body', () => {
       A.forEach((x, i) => { if (x >= lo && x <= hi + 6) { expect(Math.abs(B[i]! - (lo + hi - x))).toBeLessThan(0.01); turned++ } else expect(B[i]).toBe(x) })
       expect(turned).toBeGreaterThan(1000)
     } finally { setFilmFrame(null); a.dispose(); b.dispose(); c.dispose() }
+  })
+
+  it('rides the room when the room is handed to it: its stuff, and its nine slab places on every frame, the settled ones too', () => {
+    const slabs = Array.from({ length: 9 }, (_, i) => new THREE.Matrix4().makeTranslation(0, 0, 3 + i))
+    const maker = parts[PART]!
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    let o: THREE.Object3D | null = null
+    try {
+      o = maker.make(wreckShape(0), {} as never)
+      for (const at of ['30.1', SETTLED, BORDER]) {
+        maker.pose!(o, wreckShape(exact(at)), {} as never)
+        slabs.forEach((m, i) => expect(o!.getObjectByName(`wounds-slab-${i}`)!.matrix.equals(m)).toBe(true))
+      }
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (o) maker.drop?.(o) }
   })
 
   it('lays each fallen top where the old list lays it once it has landed', () => {
