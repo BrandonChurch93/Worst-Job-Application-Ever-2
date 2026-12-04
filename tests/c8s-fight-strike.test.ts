@@ -34,6 +34,16 @@ describe('the strike test by numbers', () => {
     expect(v).toEqual({ contact: true, times: Infinity, hard: true, away: true, holds: true })
   })
 
+  it('where the body given is the struck point itself, away is read from the way the striking point came in', () => {
+    // A point at rest that the fist of the test above lands ON; afterwards it goes on the fist's way (left), or back at the fist (right).
+    const goes = (way: number) => (f: number): readonly P3[] => [[520 + way * Math.max(0, f - C) * 12, 400, 10]]
+    const on = strikeVerdict(strikeRows({ contact: C, body: goes(-1), striker: fist }))
+    expect(on).toMatchObject({ contact: true, hard: true, away: true, holds: true })
+    const back = strikeVerdict(strikeRows({ contact: C, body: goes(1), striker: fist }))
+    expect(back).toMatchObject({ contact: true, hard: true, away: false, holds: false })
+    expect(strikePrint('a point', 'plan53', strikeRows({ contact: C, body: goes(-1), striker: fist }), 'its point')).toContain('frame 100: its point 520 by 400, 10 up')
+  })
+
   it('a drift fails: 140 pixels off on contact and 1.8 times the speed', () => {
     const rows = strikeRows({ contact: C, body: drift, striker: () => [640, 400, 60] })
     const v = strikeVerdict(rows)

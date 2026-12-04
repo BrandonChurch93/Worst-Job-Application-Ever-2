@@ -62,7 +62,8 @@ export interface StrikeVerdict {
   /** Test 3: the speed on the frame after contact against the frame before it (Infinity from rest), and whether it is at least three times. */
   times: number
   hard: boolean
-  /** Test 3 also: after contact the body goes away from the striking point. null: no striking point was given. */
+  /** Test 3 also: after contact the body goes away from the striking point (or, where the body given IS the struck point, the way the striking point came
+   *  in). null: no striking point was given. */
   away: boolean | null
   holds: boolean
 }
@@ -75,18 +76,23 @@ export function strikeVerdict(rows: readonly StrikeRow[]): StrikeVerdict {
   const hard = times >= 3
   const hit = at(0)
   const contact = hit.gap === null ? null : hit.gap <= 1e-6
-  const away = hit.striker ? dot(sub(at(1).body, hit.body), sub(hit.body, hit.striker)) > 0 : null
+  // The way the blow pushes: from the striking point to the body's middle; where the two are one place (the body given is the struck point itself),
+  // the way the striking point came in on its last frame.
+  const came = at(-1).striker
+  const push = !hit.striker ? null : len(sub(hit.body, hit.striker)) > 1 ? sub(hit.body, hit.striker) : came ? sub(hit.striker, came) : null
+  const away = push ? dot(sub(at(1).body, hit.body), push) > 0 : null
   return { contact, times, hard, away, holds: hard && contact !== false && away !== false }
 }
 
 const n1 = (v: number): string => (Number.isFinite(v) ? `${v.toFixed(1)} times` : 'from rest')
 const p3 = (p: P3 | null): string => (p ? `${p[0].toFixed(0)} by ${p[1].toFixed(0)}, ${p[2].toFixed(0)} up` : 'none given')
-/** The print for the mail: one line a frame and the verdict, in plain words. `plan` is the count the frames are of ("plan53" or "cut55"). */
-export function strikePrint(name: string, plan: string, rows: readonly StrikeRow[]): string {
+/** The print for the mail: one line a frame and the verdict, in plain words. `plan` is the count the frames are of ("plan53" or "cut55"); `who` is the
+ *  word for the struck body in the lines ("he" unless it is the machine or a point of it). */
+export function strikePrint(name: string, plan: string, rows: readonly StrikeRow[], who = 'he'): string {
   const v = strikeVerdict(rows)
   return [
     `${name} (${plan} scene frames; page pixels, then the height)`,
-    ...rows.map((r) => `  contact ${r.k < 0 ? 'minus' : r.k > 0 ? 'plus' : 'itself'}${r.k ? ' ' + Math.abs(r.k) : ''}, frame ${r.frame}: he ${p3(r.body)}; speed ${r.speed.toFixed(1)} a frame; striking point ${p3(r.striker)}; gap ${r.gap === null ? 'not judged' : r.gap.toFixed(1)}`),
+    ...rows.map((r) => `  contact ${r.k < 0 ? 'minus' : r.k > 0 ? 'plus' : 'itself'}${r.k ? ' ' + Math.abs(r.k) : ''}, frame ${r.frame}: ${who} ${p3(r.body)}; speed ${r.speed.toFixed(1)} a frame; striking point ${p3(r.striker)}; gap ${r.gap === null ? 'not judged' : r.gap.toFixed(1)}`),
     `  CONTACT ${v.contact === null ? 'NOT JUDGED (no striking point given)' : v.contact ? 'HOLDS' : 'FAILS'}; SPEED ${n1(v.times)}: ${v.hard ? 'HOLDS' : 'FAILS'}; AWAY FROM THE STRIKER ${v.away === null ? 'NOT JUDGED' : v.away ? 'HOLDS' : 'FAILS'}`,
   ].join('\n')
 }
