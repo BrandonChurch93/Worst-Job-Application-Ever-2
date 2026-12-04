@@ -1,0 +1,6 @@
+1) DIFFERENT
+2) 3
+3) 
+- Sharp, bright clicks (sounds like metal hitting metal)
+- Solid, hard knocks (sounds like metal hitting wood)
+- Dull, muted thuds (sounds like metal hitting rubber)

@@ -1,0 +1,50 @@
+{
+ "what": "the new lay against each other lay, unit by unit, each file taken back by its master gain as printed to two places",
+ "new": "LAST-MIX_laid-bd814772-faa5bc0f_RIDER-line5-on-3194_STAND-IN-seat-and-two-blows",
+ "against": {
+  "laid-bd814772-step1Email-one-pinballTempo-on_STAND-IN-seat-and-two-blows": {
+   "marketing 0 to 1055": {
+    "largestDifferenceOfFullScale": 0.00065,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "step1 1056 to 3179": {
+    "largestDifferenceOfFullScale": 0.00116,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "pinball 3180 to 6320": {
+    "largestDifferenceOfFullScale": 0.71063,
+    "samplesDifferingByMoreThan0p002": 208169
+   },
+   "boss 6321 to 12961": {
+    "largestDifferenceOfFullScale": 0.00065,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "decision 12962 to 13923": {
+    "largestDifferenceOfFullScale": 0.00065,
+    "samplesDifferingByMoreThan0p002": 0
+   }
+  },
+  "a4eee659-wait": {
+   "marketing 0 to 1055": {
+    "largestDifferenceOfFullScale": 0.00065,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "step1 1056 to 3179": {
+    "largestDifferenceOfFullScale": 0.62135,
+    "samplesDifferingByMoreThan0p002": 607468
+   },
+   "pinball 3180 to 6320": {
+    "largestDifferenceOfFullScale": 0.71071,
+    "samplesDifferingByMoreThan0p002": 543291
+   },
+   "boss 6321 to 12961": {
+    "largestDifferenceOfFullScale": 0.00065,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "decision 12962 to 13923": {
+    "largestDifferenceOfFullScale": 0.00065,
+    "samplesDifferingByMoreThan0p002": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,6 @@
+1) DIFFERENT
+2) 3
+3) 
+- Sharp, high-pitched clack: Sounds like metal hitting metal (steel balls).
+- Hard, hollow knock: Sounds like metal hitting wood (wooden walls).
+- Soft, muted thud: Sounds like metal hitting rubber (rubber posts).

@@ -1,0 +1,20 @@
+# Cue sheet: music-cut and music-return (the finish)
+
+By the Builder's order of 4:00 PM MT and his word of 4:17 PM MT, 2 December 2026 (row 144). A first lay no one has heard. Numbering: frames are LIST FRAMES of the present tip, wiring's CUTLIST-a4eee659-seven-and-wait.json (sha256 a949566cdeb9c9117cccfa8271d0de766bf7783c702af422a1bd348ba76466d3; 13,924 frames, with the wait), film frames at 60 a second, counted from 0. The same frames stood on the list of tip 7380374e. They are read again from the 6:00 PM MT list.
+
+Film bars are the drawing: film 42.1 is frame 8477, a bar is 114.3 frames, a beat 28.575. Track bars are what plays. Every figure here is MEASURED from the laid files unless marked.
+
+| Cue | Film frame | Sample of the film | Film bar.beat | Track bar.beat | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `music-cut` | 12106.02 | 9,684,816 | 73.4 (line at 12106.01) | 80.4 | The track goes silent. A cut with a 10 ms fade, ended on the beat line. One beat (28.575 frames) before the first frame of S would be 12092.4; 80.4 is the nearest beat line, 15 frames before S. |
+| `music-cut`, VARIANT B (variant, not ruled; the Lead's order 620 of 7:37 AM MT, 3 December) | 12098.04 | 9,678,429 | 73.3 and 0.72 of a beat | 80.3 and 0.72 of a beat, inside the track's own gap | The track goes silent in its own gap of bar 80, on the centre of its lowest 1 ms (the layer stands at -94.3 dBFS there; it is under -60 dBFS from 12095.42 to 12098.99), with a fade of 10 ms ended on that sample. The seven frames 12099 to 12105, where the track comes back by itself on the last sixteenth of beat 80.3 (12098.87), are not played. The track is silent 22.96 frames (0.80 beat) before the first frame of S and 26.96 frames (0.94 beat) before the shout's sound rises on 12125. Silent to the fire on 12362 as in the first row; nothing else differs. |
+| (silence) | 12106.02 to 12362 | | 73.4 to 76.1 | none plays | No sample of the track between the cut and the return (largest sample 0.0). S lies here: first frame 12121, end mark 12361.9. |
+| `music-return` | 12362 | 9,889,600 | 76.1 less 1.19 frames (the list's finish-fire frame; the drawn line is 12363.19) | 90.1 | The track comes back on the fire at the full laid level (lay gain -5 dB), no ramp, on a downbeat counted back in whole bars from the track's own end. |
+| (bars 90 and 91) | 12362 to 12590.6 | | 76.1 to 78.1, each less 1.19 frames | 90.1 to 92.1 | Two whole bars, no loop, no stretch, no fade. Track 91.1 falls on 12476.3. |
+| the close | 12590.6 to 12594 | 10,072,480 to 10,075,200 | 78.1 less 1.19 frames (the drawn line is 12591.79) | 92.1 | The one fade allowed: from the end of the last full beat to nothing on the first frame of the walk (the list's finish-walk), 56.7 ms. Nothing of the track from 12594 on. |
+
+Not moved: the fight's anchor (film 42.1 on 8477, HIT2 on 7609), every picture cue, every other sound.
+
+Variant B, not ruled (written 14:41Z, 3 December; MEASURED): made from the final mix as laid (LAST MIX, sha256 3ac5528f70009f9ba76075c5951e6027b9b125e8f5f5f1503dc5b72a3dcac2b4) by taking the track's own samples out of it from the fade to the old cut, at the master's gain as fitted on the file (3.5242 dB; the master is a plain gain there, the file equals gain times its layers to 1.5 steps of 24 bits). It is not a second run of the mixer, since the mixer sets the master's gain from the loudness of the whole. The two files differ from frame 12097.438 to 12106.012 only; outside frames 12091 to 12106 the largest difference is 0. File: cut/mix/ONE-SOUND-FILE_VARIANT-B_music-cut-in-the-tracks-own-gap_made-from-LAST-MIX-3ac5528f_13924-frames_shout-stand-in-OLD-WORDS_variant-not-ruled_no-one-has-heard-it.flac, 41,725,937 bytes, sha256 56c9bdae822b763aa4513f645905db2945eafb49f8ac482916c10fcef2c98edd. Proof: cut/mix/PROOF_VARIANT-B_against_LAST-MIX-3ac5528f.json. The first row is what Thursday's video carries until the Lead rules. No one has heard either.
+
+Where the figures come from: `c21/values.json` (`finish`), `c21/working-track.json` (marks and checks), `c24/cut/mix/LAY-RECORD_<name>.json` (`musicCut`, `musicReturn`).

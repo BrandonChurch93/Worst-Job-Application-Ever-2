@@ -1,0 +1,44 @@
+{
+ "hit2Frame": 7609,
+ "hit2OnTrack": [
+  24,
+  3
+ ],
+ "formedOnTrack": [
+  20,
+  4
+ ],
+ "introBeats": 6,
+ "introRiseBeats": 4,
+ "introLowerDb": 12,
+ "introUpMs": 10,
+ "stopBeatsAfterHit2": 2,
+ "frame42_1": 8477,
+ "breakBeats": 8,
+ "join": {
+  "fromEndOfTrackBar": 68,
+  "toTrackBar": 76,
+  "crossfadeSamples": 240,
+  "endsBeforeLineSamples": 288
+ },
+ "silentBeatsAddedBefore82_1": 4,
+ "breathLowerDb": 0,
+ "breathLowerDbHeldOff": [
+  4,
+  8
+ ],
+ "trackGainDb": -5,
+ "edgeFadeMs": 5,
+ "framesFrom": "wiring, 21:59Z December 2, MEASURED by it on its tip 6ef8d7ec with the overlay ee6472c2 (EXIT cues-j25-seven-and-wait 0 21:57:50 UTC): HIT2 7609, film 42.1 on 8477; the cut list CUTLIST-6ef8d7ec-seven-and-wait.json (sha256 02a68ae1...), not a join",
+ "finish": {
+  "cutOnTrack": [
+   80,
+   4
+  ],
+  "cutFadeMs": 10,
+  "returnFrame": 12362,
+  "returnTrackBar": 90,
+  "from": "the Builder's order of 4:00 PM MT and his word of 4:17 PM MT, 2 December (row 144): the track goes silent on track 80.4, the beat line nearest to one beat before the first frame of S (12121 on the list of tip 7380374e); it comes back on the fire (the list's finish-fire, 12362) on track 90.1 at the full laid level, no ramp; bars 90 and 91 whole; the dying tail is closed with one fade from the end of the last full beat to nothing on the first frame of the walk (the list's finish-walk, 12594); frames read again from the 6:00 PM list",
+  "closeTailOnFrame": 12594
+ }
+}

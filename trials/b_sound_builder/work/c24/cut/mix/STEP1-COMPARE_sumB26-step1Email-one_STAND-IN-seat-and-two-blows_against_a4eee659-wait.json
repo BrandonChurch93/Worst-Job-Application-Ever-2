@@ -1,0 +1,88 @@
+{
+ "what": "step 1 (frames 1056 to 3179) of two lays compared; level of a 400 ms window = 10 log10 of the mean of left squared plus right squared; before the master = the file less its master gain; rest = that less the narrator layer; worst 400 ms = the window, among those where the voice is within 10 dB of its loudest window, where the voice stands least over the rest",
+ "lays": {
+  "a4eee659-wait": {
+   "file": "ONE-SOUND-FILE_a4eee659-wait_13924-frames_shout-stand-in-OLD-WORDS_music-cut-before-I-HAVE-and-back-on-the-blast_first-lay-no-one-has-heard.flac",
+   "masterGainDb": 3.53,
+   "lufs": -14.02,
+   "step1PeakDbfs": -1.4,
+   "step1PeakFrame": 2947.0,
+   "step1Loudest400msDb": -10.4,
+   "step1Loudest400msFromFrame": 3018.0,
+   "beforeMaster": {
+    "peakDbfs": -4.9,
+    "loudest400msDb": -14.0
+   },
+   "shots": 4,
+   "shotsStartingWhileLine2IsHeard": [
+    1315,
+    1405,
+    1495
+   ],
+   "line2": {
+    "heardFrames": [
+     1238.3,
+     1504.4
+    ],
+    "voiceDb": -17.6,
+    "restDb": -30.8,
+    "voiceOverRestDb": 13.2,
+    "worst400msVoiceOverRestDb": 3.6,
+    "worst400msFromFrame": 1388.7,
+    "restLoudest400msDb": -25.2,
+    "voiceLoudest400msDb": -14.5
+   },
+   "scene1134to2247": {
+    "peakDbfs": -1.4,
+    "peakFrame": 1314.4,
+    "loudest400msDb": -10.9,
+    "loudest400msFromFrame": 1300.1,
+    "beforeMasterPeakDbfs": -4.9,
+    "beforeMasterLoudest400msDb": -14.5,
+    "beforeMasterWholeSceneDb": -22.4
+   }
+  },
+  "sumB26-step1Email-one_STAND-IN-seat-and-two-blows": {
+   "file": "ONE-SOUND-FILE_sumB26-step1Email-one_STAND-IN-seat-and-two-blows_13924-frames_shout-stand-in-OLD-WORDS_music-cut-before-I-HAVE-and-back-on-the-blast_first-lay-no-one-has-heard.flac",
+   "masterGainDb": 3.51,
+   "lufs": -14.02,
+   "step1PeakDbfs": -1.4,
+   "step1PeakFrame": 1462.4,
+   "step1Loudest400msDb": -10.4,
+   "step1Loudest400msFromFrame": 3018.0,
+   "beforeMaster": {
+    "peakDbfs": -4.9,
+    "loudest400msDb": -14.0
+   },
+   "shots": 16,
+   "shotsStartingWhileLine2IsHeard": [
+    1349,
+    1390,
+    1462,
+    1498
+   ],
+   "line2": {
+    "heardFrames": [
+     1238.3,
+     1504.4
+    ],
+    "voiceDb": -17.6,
+    "restDb": -29.9,
+    "voiceOverRestDb": 12.3,
+    "worst400msVoiceOverRestDb": 1.6,
+    "worst400msFromFrame": 1388.7,
+    "restLoudest400msDb": -25.3,
+    "voiceLoudest400msDb": -14.5
+   },
+   "scene1134to2247": {
+    "peakDbfs": -1.4,
+    "peakFrame": 1462.4,
+    "loudest400msDb": -11.1,
+    "loudest400msFromFrame": 1300.1,
+    "beforeMasterPeakDbfs": -4.9,
+    "beforeMasterLoudest400msDb": -14.6,
+    "beforeMasterWholeSceneDb": -20.1
+   }
+  }
+ }
+}

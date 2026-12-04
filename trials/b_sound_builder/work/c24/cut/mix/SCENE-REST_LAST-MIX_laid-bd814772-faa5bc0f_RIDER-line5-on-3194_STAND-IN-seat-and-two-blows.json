@@ -1,0 +1,20 @@
+{
+ "a4eee659-wait": {
+  "sceneLessNarratorAfterMaster": {
+   "peakDbfs": -1.5,
+   "peakFrame": 2029.8,
+   "loudest400msDb": -13.9,
+   "loudest400msFromFrame": 2061.0,
+   "wholeSceneDb": -23.5
+  }
+ },
+ "LAST-MIX_laid-bd814772-faa5bc0f_RIDER-line5-on-3194_STAND-IN-seat-and-two-blows": {
+  "sceneLessNarratorAfterMaster": {
+   "peakDbfs": -1.4,
+   "peakFrame": 1705.4,
+   "loudest400msDb": -11.1,
+   "loudest400msFromFrame": 1836.1,
+   "wholeSceneDb": -18.7
+  }
+ }
+}

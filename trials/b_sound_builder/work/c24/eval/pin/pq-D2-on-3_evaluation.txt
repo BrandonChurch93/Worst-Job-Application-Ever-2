@@ -1,0 +1,10 @@
+Based on the typical physical sounds of a mechanical pinball table in play:
+
+**1) Distinct kinds of impact sounds:**
+*   **Metal on wood:** The steel ball dropping, bouncing, or heavily rolling on the playfield.
+*   **Metal on rubber:** The ball violently bouncing off the slingshots or active pop bumpers.
+*   **Metal on plastic:** The ball striking drop targets, stand-up targets, or the hard plastic flipper bats.
+*   **Metal on metal:** The mechanical clack of solenoid plungers engaging the flippers, the ball hitting wireform ramps, or mechanical scoring chimes. 
+
+**2) Total distinct kinds:**
+*   4 distinct kinds in all.

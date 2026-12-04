@@ -1,0 +1,148 @@
+{
+ "what": "line 5 (line.pinball.seal.0) in the last mix, measured on the layers before the master: voice = the film layer less the same render without the voices; frames at 60 a second, sample 0 is frame 0",
+ "listFirstFrame": {
+  "riderList": 3194,
+  "listThatCounts": 3222
+ },
+ "voice": {
+  "firstSampleWithAnySound": 2555467,
+  "firstFrame": 3194.334,
+  "lastSampleWithAnySound": 2749455,
+  "lastFrame": 3436.819,
+  "firstOver60dBUnderFullScaleFrame": 3195.438,
+  "lastOver60dBUnderFullScaleFrame": 3436.819,
+  "takeSeconds": 4.047,
+  "takeEndFrame": 3436.82,
+  "samplesWithAnySoundFrom3180ToBefore3194": 0,
+  "line3LastSampleWithAnySoundFrame": 3175.499,
+  "samplesWithAnySoundFromFrame3438On": 0,
+  "largestSampleFromFrame3438On": 1.1920928955078125e-07
+ },
+ "indexOfTheTake": {
+  "startsSeconds": [
+   0.03,
+   0.685,
+   1.836,
+   2.662
+  ],
+  "startsAsFilmFrames": [
+   3195.8,
+   3235.1,
+   3304.2,
+   3353.7
+  ],
+  "holdEndSeconds": 4.017,
+  "holdEndFrame": 3435.0,
+  "was": {
+   "startsAsFilmFrames": [
+    3223.8,
+    3263.1,
+    3332.2,
+    3381.7
+   ],
+   "holdEndFrame": 3463.0
+  }
+ },
+ "levelsBeforeTheMaster": {
+  "voiceDb": -18.9,
+  "restDb": -32.0,
+  "voiceOverRestDb": 13.1,
+  "worst400msVoiceOverRestDb": 5.9,
+  "worst400msFromFrame": 3340.8,
+  "restLoudest400msDb": -29.5,
+  "restLoudest400msFromFrame": 3360.1
+ },
+ "firstLayForComparison": {
+  "how": "the first lay less its master gain, less the same voice 28 frames later; not exact at the peaks the master holds",
+  "restDb": -31.1,
+  "voiceOverRestDb": 12.2,
+  "worst400msVoiceOverRestDb": 5.8,
+  "worst400msFromFrame": 3341.8
+ },
+ "whereTheLastMixDiffersFromTheFirstLay": {
+  "window": "frames 3150 to 3560 read",
+  "firstFrameDifferingByMoreThan0p002": 3195.44,
+  "lastFrame": 3479.7,
+  "masterGainDb": {
+   "lastMix": 3.52,
+   "firstLay": 3.53
+  },
+  "lufs": {
+   "lastMix": -14.02,
+   "firstLay": -14.02
+  },
+  "truePeakDb": {
+   "lastMix": -1.4,
+   "firstLay": -1.4
+  }
+ },
+ "whereAllButTheVoiceDiffers": {
+  "what": "the lowering of the effects under the line moved with the line (the mixer's own 8 dB, attack 0.08 s, release 0.3 s)",
+  "firstFrame": 3198.47,
+  "lastFrame": 3479.7,
+  "loweringEndsByTheMixersValuesFrame": 3454.82
+ },
+ "listEventsUnderTheLine": {
+  "now_3194_to_3437": {
+   "vacuum-on": 1,
+   "vacuum-slip": 2,
+   "vacuum-lose": 1,
+   "ball-seal": 1,
+   "tube-run": 1
+  },
+  "firstLay_3222_to_3465": {
+   "vacuum-on": 1,
+   "vacuum-slip": 2,
+   "vacuum-lose": 1,
+   "ball-seal": 1,
+   "tube-run": 1
+  },
+  "inTheReveal_3438_to_3465": {}
+ },
+ "cuesLaidUnderTheLine": {
+  "now": [
+   [
+    "vacuum-roar",
+    3222
+   ],
+   [
+    "ball-drop",
+    3294
+   ],
+   [
+    "ball-drop",
+    3354
+   ],
+   [
+    "scoop-kick",
+    3378
+   ],
+   [
+    "ball-seal",
+    3397
+   ],
+   [
+    "tube-run",
+    3435
+   ]
+  ],
+  "cuesFrom3437To3465": []
+ },
+ "beats": [
+  [
+   "pinball.seal",
+   3180,
+   3437
+  ],
+  [
+   "pinball.reveal",
+   3438,
+   3653
+  ],
+  [
+   "pinball.launch",
+   3654,
+   3821
+  ]
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "gain fitted on 12107 to 12120 (film layer only), dB": 3.5242,
+ "largest difference there, final mix against gain times film layer, in steps of 24 bits": 1.24,
+ "gain fitted on 12060 to 12096 (film layer plus track), dB": 3.5242,
+ "largest difference there, final mix against gain times (film layer plus track), in steps of 24 bits": 1.49,
+ "lowest 1 ms of the track in its gap: centre sample, played frame, level dBFS of the layer": [
+  9678429,
+  12098.036,
+  -94.3
+ ],
+ "track layer under -60 dBFS (1 ms windows) from frame to frame": [
+  12095.417,
+  12098.994
+ ],
+ "samples that differ": 6845,
+ "first differing sample, played frame": [
+  9677950,
+  12097.438
+ ],
+ "last differing sample, played frame": [
+  9684810,
+  12106.012
+ ],
+ "largest difference outside played 12091 to 12106, in steps of 24 bits (before, after)": [
+  0,
+  0
+ ],
+ "largest difference inside, of full scale": 0.34352,
+ "B from the cut to 12106 against gain times film layer alone: largest difference in steps of 24 bits": 1.82,
+ "fade": "10 ms, linear, ended on the centre sample; the track is 0 from that sample to the fire",
+ "cut sample of variant B": 9678429,
+ "cut frame of variant B": 12098.036,
+ "frames of silence of the track before the first frame of S (12121), beats of 28.575": [
+  22.96,
+  0.8
+ ],
+ "A": {
+  "file": "ONE-SOUND-FILE_LAST-MIX_laid-bd814772-faa5bc0f_RIDER-line5-on-3194_STAND-IN-seat-and-two-blows_13924-frames_shout-stand-in-OLD-WORDS_music-cut-before-I-HAVE-and-back-on-the-blast_LAST-MIX-of-Thursday_no-one-has-heard-it.flac",
+  "bytes": 41729483,
+  "sha256": "3ac5528f70009f9ba76075c5951e6027b9b125e8f5f5f1503dc5b72a3dcac2b4",
+  "md5": "a955e0be95d44902e74914cfb8d66e89"
+ },
+ "B": {
+  "file": "ONE-SOUND-FILE_VARIANT-B_music-cut-in-the-tracks-own-gap_made-from-LAST-MIX-3ac5528f_13924-frames_shout-stand-in-OLD-WORDS_variant-not-ruled_no-one-has-heard-it.flac",
+  "bytes": 41725937,
+  "sha256": "56c9bdae822b763aa4513f645905db2945eafb49f8ac482916c10fcef2c98edd",
+  "md5": "c4569a46354429fa779ef950bb1d6692"
+ },
+ "B format": [
+  "FLAC",
+  "PCM_24",
+  48000,
+  2,
+  11139200
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "what": "wiring's cut list that counts with ONE rider, for the last mix of the review film of Thursday only, by the Lead's ruling of 3:14 AM MT: line 5 starts on film frame 3194, 28 earlier, so that no sample of it lies in the reveal from 3438. Nothing in the site, the config or any committed sound setting is changed; wiring's list is not changed.",
+ "source": "cut/CUTLIST-laid-bd814772-step1Email-one-pinballTempo-on-faa5bc0f.json",
+ "sourceMd5": "faa5bc0f1a652737a88d7ae1b8fb4e35",
+ "rider": "cut/CUTLIST-laid-bd814772-faa5bc0f_RIDER-line5-first-3194-for-3222_Lead-314AM.json",
+ "riderMd5": "f4249f03df0b89ff3eb651b77e7d0e49",
+ "riderBytes": 479221,
+ "linesThatDiffer": [
+  [
+   "line.pinball.seal.0",
+   {
+    "first": [
+     3222,
+     3194
+    ],
+    "startSeconds": [
+     53.7,
+     53.2333
+    ],
+    "last": [
+     3754,
+     3726
+    ],
+    "endSeconds": [
+     62.582,
+     62.1153
+    ]
+   }
+  ]
+ ],
+ "eventsBeatsUnitsFrameCount": "equal"
+}

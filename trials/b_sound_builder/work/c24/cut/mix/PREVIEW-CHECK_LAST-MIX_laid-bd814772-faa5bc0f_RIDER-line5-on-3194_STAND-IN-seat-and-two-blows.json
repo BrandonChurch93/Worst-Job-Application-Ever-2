@@ -1,0 +1,304 @@
+{
+ "voiceSpansFramesOver0p0001GapsUnder750msJoined": [
+  [
+   7.8,
+   468.1
+  ],
+  [
+   1238.2,
+   1504.4
+  ],
+  [
+   2821.3,
+   3436.8
+  ],
+  [
+   6550.4,
+   6805.2
+  ],
+  [
+   7865.0,
+   7971.5
+  ],
+  [
+   12124.0,
+   12348.7
+  ],
+  [
+   13357.3,
+   13817.3
+  ]
+ ],
+ "linesLaid": [
+  [
+   "line.marketing.stroll.0",
+   0,
+   7.802,
+   468.1
+  ],
+  [
+   "line.step1.firstName.0",
+   1237,
+   4.457,
+   1504.4
+  ],
+  [
+   "line.step1.shredded.0",
+   2820,
+   5.925,
+   3175.5
+  ],
+  [
+   "line.pinball.seal.0",
+   3194,
+   4.047,
+   3436.8
+  ],
+  [
+   "line.boss.verify.0",
+   6549,
+   4.27,
+   6805.2
+  ],
+  [
+   "line.decision.letter.0",
+   13356,
+   6.049,
+   13718.9
+  ],
+  [
+   "line.decision.reset.0",
+   13737,
+   1.339,
+   13817.3
+  ]
+ ],
+ "units": [
+  [
+   "marketing",
+   0,
+   1055
+  ],
+  [
+   "step1",
+   1056,
+   3179
+  ],
+  [
+   "pinball",
+   3180,
+   6320
+  ],
+  [
+   "boss",
+   6321,
+   12961
+  ],
+  [
+   "decision",
+   12962,
+   13923
+  ]
+ ],
+ "eventNamesWithKeyOrFieldOrType": {
+  "keyboard-rise": 1,
+  "keyboard-seat": 1,
+  "key-press": 25,
+  "keys-break": 1,
+  "field-done": 1,
+  "checkbox": 1,
+  "finish-charge": 4
+ },
+ "entryEventsUnderAVoiceSpan": [
+  [
+   "key-press",
+   1259
+  ],
+  [
+   "key-press",
+   1278
+  ],
+  [
+   "key-press",
+   1314
+  ],
+  [
+   "key-press",
+   1360
+  ],
+  [
+   "key-press",
+   1380
+  ],
+  [
+   "key-press",
+   1436
+  ],
+  [
+   "key-press",
+   1461
+  ]
+ ],
+ "entryEventsFirstLastByName": {
+  "field-done": [
+   2120,
+   2120,
+   1
+  ],
+  "checkbox": [
+   6549,
+   6549,
+   1
+  ],
+  "key-press": [
+   1259,
+   2120,
+   25
+  ]
+ },
+ "music": {
+  "firstSampleWithAnySoundFrame": 7008.93,
+  "lastFrame": 12594.0,
+  "firstOver60dBUnderFullScaleFrame": 7010.6,
+  "lastOver60Frame": 12593.58,
+  "silentRunsOver200msInsideIt": [
+   [
+    7666.13,
+    8248.4
+   ],
+   [
+    12106.01,
+    12362.0
+   ]
+  ]
+ },
+ "finish": {
+  "400 ms before the cut (12082 to 12106)": {
+   "fileLevelDb": -22.3,
+   "filePeakDbfs": -9.3,
+   "trackLayerBeforeMasterDb": -25.9,
+   "trackLayerPeakDbfs": -12.8
+  },
+  "gap before S (12106.1 to 12121)": {
+   "fileLevelDb": -40.8,
+   "filePeakDbfs": -32.2,
+   "trackLayerBeforeMasterDb": -200.0,
+   "trackLayerPeakDbfs": -240.0
+  },
+  "the gap, S (12121 to 12362)": {
+   "fileLevelDb": -15.6,
+   "filePeakDbfs": -3.7,
+   "trackLayerBeforeMasterDb": -200.0,
+   "trackLayerPeakDbfs": -240.0
+  },
+  "last 400 ms before the fire (12338 to 12362)": {
+   "fileLevelDb": -40.0,
+   "filePeakDbfs": -24.8,
+   "trackLayerBeforeMasterDb": -200.0,
+   "trackLayerPeakDbfs": -240.0
+  },
+  "first 400 ms of the blast (12362 to 12386)": {
+   "fileLevelDb": -9.2,
+   "filePeakDbfs": -1.4,
+   "trackLayerBeforeMasterDb": -15.0,
+   "trackLayerPeakDbfs": -7.6
+  },
+  "first second of the blast (12362 to 12422)": {
+   "fileLevelDb": -10.1,
+   "filePeakDbfs": -1.4,
+   "trackLayerBeforeMasterDb": -15.6,
+   "trackLayerPeakDbfs": -7.0
+  },
+  "return to the walk (12362 to 12594)": {
+   "fileLevelDb": -10.5,
+   "filePeakDbfs": -1.4,
+   "trackLayerBeforeMasterDb": -16.0,
+   "trackLayerPeakDbfs": -7.0
+  },
+  "the walk on (12594 to 12654)": {
+   "fileLevelDb": -38.1,
+   "filePeakDbfs": -16.6,
+   "trackLayerBeforeMasterDb": -200.0,
+   "trackLayerPeakDbfs": -240.0
+  }
+ },
+ "finishCues": [
+  [
+   "finish-arms",
+   12192
+  ],
+  [
+   "finish-fire",
+   12362
+  ],
+  [
+   "finish-break-1",
+   12461
+  ],
+  [
+   "finish-break-2",
+   12482
+  ],
+  [
+   "finish-break-3",
+   12502
+  ],
+  [
+   "finish-break-4",
+   12522
+  ],
+  [
+   "finish-break-5",
+   12542
+  ],
+  [
+   "button-down",
+   12654
+  ]
+ ],
+ "file": {
+  "masterGainDb": 3.52,
+  "lufs": -14.02,
+  "truePeakDb": -1.4,
+  "wholeLevelDb": -15.7,
+  "peakDbfs": -1.4,
+  "peakFrame": 1462.4,
+  "loudest400msDb": -8.0,
+  "loudest400msFromFrame": 10763.1,
+  "samplesAtOrOverFullScale": 0
+ },
+ "digitalSilenceRunsOverOneSecondInTheFile": [
+  [
+   468.1,
+   996.0,
+   8.8
+  ],
+  [
+   13817.3,
+   13924.0,
+   1.78
+  ]
+ ],
+ "unitLevels": {
+  "marketing": {
+   "levelDb": -17.6,
+   "peakDbfs": -1.4
+  },
+  "step1": {
+   "levelDb": -16.8,
+   "peakDbfs": -1.4
+  },
+  "pinball": {
+   "levelDb": -19.6,
+   "peakDbfs": -1.4
+  },
+  "boss": {
+   "levelDb": -14.1,
+   "peakDbfs": -1.4
+  },
+  "decision": {
+   "levelDb": -17.0,
+   "peakDbfs": -1.4
+  }
+ }
+}

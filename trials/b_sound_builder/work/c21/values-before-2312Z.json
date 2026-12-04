@@ -1,0 +1,33 @@
+{
+ "hit2Frame": 7609,
+ "hit2OnTrack": [
+  24,
+  3
+ ],
+ "formedOnTrack": [
+  20,
+  4
+ ],
+ "introBeats": 6,
+ "introRiseBeats": 4,
+ "introLowerDb": 12,
+ "introUpMs": 10,
+ "stopBeatsAfterHit2": 2,
+ "frame42_1": 8477,
+ "breakBeats": 8,
+ "join": {
+  "fromEndOfTrackBar": 68,
+  "toTrackBar": 76,
+  "crossfadeSamples": 240,
+  "endsBeforeLineSamples": 288
+ },
+ "silentBeatsAddedBefore82_1": 4,
+ "breathLowerDb": 0,
+ "breathLowerDbHeldOff": [
+  4,
+  8
+ ],
+ "trackGainDb": -5,
+ "edgeFadeMs": 5,
+ "framesFrom": "wiring, 21:59Z December 2, MEASURED by it on its tip 6ef8d7ec with the overlay ee6472c2 (EXIT cues-j25-seven-and-wait 0 21:57:50 UTC): HIT2 7609, film 42.1 on 8477; the cut list CUTLIST-6ef8d7ec-seven-and-wait.json (sha256 02a68ae1...), not a join"
+}

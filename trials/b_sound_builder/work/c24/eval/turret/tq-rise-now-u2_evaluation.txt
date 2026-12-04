@@ -1,0 +1,6 @@
+Here is a plain description of the sounds in order:
+
+1. A solid, sharp click or clunk, like a large plastic button being pushed down on a cassette deck or a tape locking into place. This sounds **heavy**.
+2. A rapid, high-pitched whirring and ticking noise, like a cassette tape fast-forwarding or small gears spinning very quickly inside a machine. This sounds **light**.
+
+Overall character: **Mechanical**

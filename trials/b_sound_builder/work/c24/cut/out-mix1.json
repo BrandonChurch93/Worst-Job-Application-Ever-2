@@ -1,0 +1,34 @@
+[
+ {
+  "what": "the old fight's guns and attacks, left out of the film layer from film 42.1 to the frame before FIRE; the fight table's sounds stand there",
+  "from": 8477,
+  "to": 12361,
+  "names": [
+   "dart-fire",
+   "dart-hit",
+   "shot-round",
+   "shield-glance",
+   "slab-fire",
+   "cannon-fire",
+   "big-fire",
+   "turret-lock",
+   "flatten",
+   "boss-heal",
+   "peel-up",
+   "arena-break",
+   "popup",
+   "session-expired"
+  ]
+ },
+ {
+  "what": "the vacuum's sounds, laid by neither the list nor the picture until the Builder rules (wiring named a fault in the list here)",
+  "from": 3200,
+  "to": 3420,
+  "names": [
+   "vacuum-on",
+   "vacuum-slip",
+   "vacuum-lose",
+   "ball-seal"
+  ]
+ }
+]

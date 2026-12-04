@@ -1,0 +1,127 @@
+{
+ "file": "WORKING-TRACK_Z2c_from-film-frame-7008_to-FIRE.wav",
+ "firstFilmFrame": 7008,
+ "frames": 5355.19,
+ "seconds": 89.253,
+ "samples": 4284152,
+ "sampleRate": 48000,
+ "bytes": 25704956,
+ "sha256": "a70dbcef5cdfcd15d36690501015f25d4a1739d6c5625c8c5ac62488dd506ed6",
+ "mp3": {
+  "file": "WORKING-TRACK_Z2c_from-film-frame-7008_to-FIRE.mp3",
+  "ffmpeg": 0,
+  "bytes": 1786124,
+  "sha256": "ad8d730c95b338ac8be4accad5c11cbc004559e154e21b449d87d528990ec9e9"
+ },
+ "values": {
+  "hit2Frame": 7609,
+  "hit2OnTrack": [
+   24,
+   3
+  ],
+  "formedOnTrack": [
+   20,
+   4
+  ],
+  "introBeats": 6,
+  "introRiseBeats": 4,
+  "introLowerDb": 12,
+  "introUpMs": 10,
+  "stopBeatsAfterHit2": 2,
+  "frame42_1": 8477,
+  "breakBeats": 8,
+  "join": {
+   "fromEndOfTrackBar": 68,
+   "toTrackBar": 76,
+   "crossfadeSamples": 240,
+   "endsBeforeLineSamples": 288
+  },
+  "silentBeatsAddedBefore82_1": 4,
+  "breathLowerDb": 0,
+  "breathLowerDbHeldOff": [
+   4,
+   8
+  ],
+  "trackGainDb": -5,
+  "edgeFadeMs": 5,
+  "framesFrom": "wiring, 21:59Z December 2, MEASURED by it on its tip 6ef8d7ec with the overlay ee6472c2 (EXIT cues-j25-seven-and-wait 0 21:57:50 UTC): HIT2 7609, film 42.1 on 8477; the cut list CUTLIST-6ef8d7ec-seven-and-wait.json (sha256 02a68ae1...), not a join"
+ },
+ "pieces": [
+  {
+   "name": "introduction and round one",
+   "firstFrame": 7008.93,
+   "lastFrame": 7666.15,
+   "track": "19.2 to 24.3 and 2 beats",
+   "marks": {
+    "fade in starts (track 19.2)": 7008.93,
+    "held 12 dB under from": 7123.23,
+    "FORMED, full level (track 20.4)": 7180.38,
+    "21.1": 7208.95,
+    "22.1a": 7344.68,
+    "23.4": 7523.28,
+    "24.2e": 7587.57,
+    "HIT2 (track 24.3), the stop begins": 7609,
+    "silence from": 7666.15
+   }
+  },
+  {
+   "name": "the break and the fight to FIRE",
+   "firstFrame": 8248.4,
+   "lastFrame": 12363.19,
+   "track": "40.1 to the end of 68.4, join, 76.1 to 82.1, then 4 beats of silence",
+   "marks": {
+    "the break enters (track 40.1)": 8248.4,
+    "film 42.1": 8477,
+    "JOIN (film 69.1, track 76.1)": 11563.09,
+    "the Breath (film 70.1, track 77.1)": 11677.39,
+    "79.1": 11905.99,
+    "80.1": 12020.29,
+    "81.2": 12163.17,
+    "ARMS (81.3)": 12191.74,
+    "the recording ends here, silence added": 12248.89,
+    "FIRE (82.1), the layer ends": 12363.19
+   }
+  }
+ ],
+ "checks": {
+  "at film 42.1 the layer equals the track at 42.1: lag in samples, largest difference over 1 s": [
+   -1,
+   0.0
+  ],
+  "one beat after the join the layer equals the track at 76.2: lag in samples, largest difference over 1 s": [
+   0,
+   0.0
+  ],
+  "at 79.1 the layer equals the track at 79.1: lag in samples, largest difference over 1 s": [
+   -1,
+   0.0
+  ],
+  "one second before HIT2 the layer equals the track before 24.3": 0.0,
+  "level 100 ms after: FORMED / 21.1 / 23.4 / HIT2": [
+   -18.2,
+   -18.6,
+   -17.2,
+   -28.9
+  ],
+  "level of the 6 beats before FORMED (held under), dBFS": -34.7,
+  "silence between the pieces: frames, seconds, largest sample": [
+   582.25,
+   9.704,
+   0.0
+  ],
+  "ARMS to FIRE: frames, level of the recording 81.3 to 82.1 as laid (dBFS), largest sample of the added silence": [
+   171.45,
+   -49.8,
+   0.0
+  ],
+  "level by film bar 68 / 69 / 70 / 71 / 79 (dBFS)": [
+   -19.4,
+   -19.7,
+   -19.1,
+   -19.3,
+   -27.7
+  ],
+  "peak of the layer": 0.454,
+  "integrated loudness of the layer, LUFS": -17.8
+ }
+}

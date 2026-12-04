@@ -1,0 +1,19 @@
+{
+ "what": "a rider layer for the last mix of the review film only: everything but the voice lowered further under one narrator line, as a layer before the master that takes away a share of what lies there; the mixer, the config and every committed sound setting stay as they are",
+ "line": {
+  "firstFrame": 3194,
+  "seconds": 4.047,
+  "endFrame": 3436.82
+ },
+ "extraDuckDb": 4.0,
+ "attackSeconds": 0.08,
+ "releaseSeconds": 0.3,
+ "layerFirstFrame": 3189,
+ "layerLastFrame": 3454.82,
+ "file": "/home/user/workspace/wjae/out/work/bs/c24/cut/mix/RIDER-DUCK-LAYER_line5_4dB-more_from-frame-3189.wav",
+ "bytes": 1275980,
+ "sha256": "4dd7b11c79bff0da9d5dc6c961605f22b01b35587f2dd7730830aac2fe26ef56",
+ "restInTheLineDb": -32.0,
+ "voiceInTheLineDb": -18.9,
+ "voiceOutsideTheLineLargest": 1.1920928955078125e-07
+}

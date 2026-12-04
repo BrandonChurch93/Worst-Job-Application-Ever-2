@@ -1,0 +1,9 @@
+Here is a description of the sounds in the clip:
+
+1. **A sharp click followed by a fast whirring noise.** It seems to come from a small switch being flipped and a small motor or spring mechanism winding up. It sounds **light**.
+2. **A metallic clack or latching noise.** It seems to come from a lock or latch engaging. It sounds **light**.
+3. **A solid metallic clunk.** It seems to come from a large lever or heavy bolt dropping into place. It sounds **heavy**.
+4. **A scraping, sliding metallic noise.** It seems to come from a large metal door or heavy machinery moving. It sounds **heavy**.
+5. **A loud, echoing metallic slam.** It seems to come from a massive metal door or vault shutting. It sounds **heavy**.
+
+Overall character: **Mechanical**

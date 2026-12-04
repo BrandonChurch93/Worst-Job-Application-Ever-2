@@ -1,0 +1,5 @@
+WHAT IT IS: cursor clicking into a text field
+LENGTH: ONE SHORT CLICK
+CHARACTER: PLASTIC TAP
+RING: NO
+REGISTER: HIGH

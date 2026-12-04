@@ -1,0 +1,72 @@
+{
+ "what": "the new lay against each other lay, unit by unit, each file taken back by its master gain as printed to two places",
+ "new": "laid-bd814772-step1Email-one-pinballTempo-on_STAND-IN-seat-and-two-blows",
+ "against": {
+  "a4eee659-wait": {
+   "marketing 0 to 1055": {
+    "largestDifferenceOfFullScale": 0.00029,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "step1 1056 to 3179": {
+    "largestDifferenceOfFullScale": 0.62102,
+    "samplesDifferingByMoreThan0p002": 607516
+   },
+   "pinball 3180 to 6320": {
+    "largestDifferenceOfFullScale": 0.53816,
+    "samplesDifferingByMoreThan0p002": 335095
+   },
+   "boss 6321 to 12961": {
+    "largestDifferenceOfFullScale": 0.0003,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "decision 12962 to 13923": {
+    "largestDifferenceOfFullScale": 0.0003,
+    "samplesDifferingByMoreThan0p002": 0
+   }
+  },
+  "sumB26-step1Email-one_STAND-IN-seat-and-two-blows": {
+   "marketing 0 to 1055": {
+    "largestDifferenceOfFullScale": 0.00131,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "step1 1056 to 3179": {
+    "largestDifferenceOfFullScale": 0.00131,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "pinball 3180 to 6320": {
+    "largestDifferenceOfFullScale": 0.53939,
+    "samplesDifferingByMoreThan0p002": 335084
+   },
+   "boss 6321 to 12961": {
+    "largestDifferenceOfFullScale": 0.00131,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "decision 12962 to 13923": {
+    "largestDifferenceOfFullScale": 0.00131,
+    "samplesDifferingByMoreThan0p002": 0
+   }
+  },
+  "sumB29-pinballTempo-on": {
+   "marketing 0 to 1055": {
+    "largestDifferenceOfFullScale": 0.00134,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "step1 1056 to 3179": {
+    "largestDifferenceOfFullScale": 0.62093,
+    "samplesDifferingByMoreThan0p002": 607441
+   },
+   "pinball 3180 to 6320": {
+    "largestDifferenceOfFullScale": 0.00159,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "boss 6321 to 12961": {
+    "largestDifferenceOfFullScale": 0.00137,
+    "samplesDifferingByMoreThan0p002": 0
+   },
+   "decision 12962 to 13923": {
+    "largestDifferenceOfFullScale": 0.00137,
+    "samplesDifferingByMoreThan0p002": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "what": "the three stand-ins of the one-field step 1 as one layer, each a kept file at its own level with the pan law of the mixer; frames from the cut list only",
+ "list": "../CUTLIST-sumB26-step1Email-one-7977fc51.json",
+ "listMd5": "7977fc51ede6cd545861176fc952f9cd",
+ "file": "STAND-IN-LAYER_step1-one-field_row-close-on-keyboard-seat_button-burst-on-two-turret-blows.wav",
+ "firstFrame": 1217,
+ "samples": 555904,
+ "bytes": 3335468,
+ "sha256": "9f2fdb3c33a056ba8ba49e0589c22a99e467ca58718833c8aec7386649b5880b",
+ "peak": 0.6517,
+ "rows": [
+  {
+   "event": "keyboard-seat",
+   "frame": 1217,
+   "x": 960,
+   "pan": 0.0,
+   "standIn": "row-close",
+   "samples": 14400,
+   "seconds": 0.3,
+   "gainDb": 0,
+   "samplesInsideTheDuckRampBeforeLine2": 2239
+  },
+  {
+   "event": "turret-blow",
+   "frame": 1839,
+   "x": 228,
+   "pan": -0.2669,
+   "standIn": "button-burst",
+   "samples": 55104,
+   "seconds": 1.148,
+   "gainDb": 0,
+   "samplesInsideTheDuckRampBeforeLine2": 0
+  },
+  {
+   "event": "turret-blow",
+   "frame": 1843,
+   "x": 1692,
+   "pan": 0.2669,
+   "standIn": "button-burst",
+   "samples": 55104,
+   "seconds": 1.148,
+   "gainDb": 0,
+   "samplesInsideTheDuckRampBeforeLine2": 0
+  }
+ ]
+}

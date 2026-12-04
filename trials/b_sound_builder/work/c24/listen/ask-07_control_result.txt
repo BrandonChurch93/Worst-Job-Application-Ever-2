@@ -1,0 +1,4 @@
+PROMPT (whole): Listen to the attached audio file. Write every word you hear, with the time in seconds at which each is heard. Then say what else is heard besides words, with times. If no audio reached you or you cannot hear it, say exactly that and write no words.
+
+ANSWER:
+No audio reached me or I cannot hear it.

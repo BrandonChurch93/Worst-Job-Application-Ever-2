@@ -1,0 +1,33 @@
+{
+ "hit2Frame": 8368,
+ "hit2OnTrack": [
+  24,
+  3
+ ],
+ "formedOnTrack": [
+  20,
+  4
+ ],
+ "introBeats": 6,
+ "introRiseBeats": 4,
+ "introLowerDb": 12,
+ "introUpMs": 10,
+ "stopBeatsAfterHit2": 2,
+ "frame42_1": 9236,
+ "breakBeats": 8,
+ "join": {
+  "fromEndOfTrackBar": 68,
+  "toTrackBar": 76,
+  "crossfadeSamples": 240,
+  "endsBeforeLineSamples": 288
+ },
+ "silentBeatsAddedBefore82_1": 4,
+ "breathLowerDb": 0,
+ "breathLowerDbHeldOff": [
+  4,
+  8
+ ],
+ "trackGainDb": -5,
+ "edgeFadeMs": 5,
+ "framesFrom": "wiring, 07:19Z, MEASURED (EXIT probe-run 0 07:16:30 UTC, EXIT cut-v4b 0 07:14:34 UTC): HIT2 8368, film 42.1 on 9236, with the fight length, the rest at the checkbox, the power-up and the vacuum cut on; the join order (Step 2 in, the scroll opening, no rest after the pinball)"
+}

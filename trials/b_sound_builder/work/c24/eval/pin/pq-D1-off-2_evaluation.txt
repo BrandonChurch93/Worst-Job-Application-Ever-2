@@ -1,0 +1,6 @@
+1) DIFFERENT
+2) 3
+3) 
+- Steel/Metal: Sharp, hard, metallic clinks or clacks.
+- Wood: Solid, dull, hollow knocks or taps.
+- Rubber: Soft, muffled, bouncy thuds.

@@ -1,0 +1,4 @@
+LASER: YES
+RISING TONE: YES
+3, 4
+Punches

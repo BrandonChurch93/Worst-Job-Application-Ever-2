@@ -1,0 +1,4 @@
+Line 1: LASER: NO
+Line 2: RISING TONE: NO
+Line 3: NONE
+Line 4: Punches

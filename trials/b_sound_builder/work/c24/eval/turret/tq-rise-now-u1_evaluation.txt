@@ -1,0 +1,7 @@
+Here is a description of the sounds in order:
+
+1. **A sharp, metallic sliding and clicking sound**, resembling a cassette tape being pushed into a deck or a small metal latch snapping shut. It sounds **light**.
+2. **A vibrating, wobbly "boing" or twang**, resembling a coiled metal spring being plucked or bouncing. It sounds **light**.
+3. **A hollow, metallic clank and rattle**, resembling a large lever engaging or heavy metal machine parts dropping into place. It sounds **heavy**.
+
+Overall character: **Clunky**

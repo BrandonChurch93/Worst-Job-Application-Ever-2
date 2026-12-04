@@ -1,0 +1,19 @@
+{
+ "fightFrameOf42_1": 8868,
+ "line7HeldFile": "/home/user/workspace/wjae-ov/public/audio/line.boss.unfold.1.mp3",
+ "line7GapSeconds": 0.2,
+ "trackUnderNarratorDb": 12,
+ "downMs": 150,
+ "upMs": 10,
+ "roomUnderTheScream": true,
+ "trackUnderScreamDb": 6,
+ "levelsDb": {
+  "FULL": 0,
+  "MID": -4,
+  "LOW": -8
+ },
+ "keptDir": "/tmp/wjae-m55/audio/kept",
+ "peakBoundDb": -1,
+ "powerUpFirstFrame": 9063,
+ "powerUpFrom": "wiring by the Builder, 06:51Z: the power-up from 9063, 13 beats as the stand-in; the scream ends on film 42.1"
+}

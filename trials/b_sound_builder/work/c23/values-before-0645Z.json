@@ -1,0 +1,18 @@
+{
+ "hit2Frame": 8250,
+ "hit2OnTrack": [24, 3],
+ "formedOnTrack": [20, 4],
+ "introBeats": 6,
+ "introRiseBeats": 4,
+ "introLowerDb": 12,
+ "introUpMs": 10,
+ "stopBeatsAfterHit2": 2,
+ "frame42_1": 8868,
+ "breakBeats": 8,
+ "join": {"fromEndOfTrackBar": 68, "toTrackBar": 76, "crossfadeSamples": 240, "endsBeforeLineSamples": 288},
+ "silentBeatsAddedBefore82_1": 4,
+ "breathLowerDb": 0,
+ "breathLowerDbHeldOff": [4, 8],
+ "trackGainDb": -5,
+ "edgeFadeMs": 5
+}

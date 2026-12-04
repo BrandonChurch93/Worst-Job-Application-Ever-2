@@ -1,0 +1,162 @@
+{
+ "line5": {
+  "as laid 3222": {
+   "start": 3222,
+   "end": 3465.0,
+   "restLevelDbBeforeMaster": -31.1,
+   "restPeakDbfs": -9.0,
+   "voiceDb": -18.9,
+   "voiceOverRestDb": 12.2,
+   "worst400msDb": 5.8,
+   "worst400msFromFrame": 3341.8
+  },
+  "from 3176": {
+   "start": 3176,
+   "end": 3419.0,
+   "restLevelDbBeforeMaster": -31.4,
+   "restPeakDbfs": -9.0,
+   "voiceDb": -18.9,
+   "voiceOverRestDb": 12.5,
+   "worst400msDb": 3.2,
+   "worst400msFromFrame": 3295.8
+  },
+  "from 3180": {
+   "start": 3180,
+   "end": 3423.0,
+   "restLevelDbBeforeMaster": -31.4,
+   "restPeakDbfs": -9.0,
+   "voiceDb": -18.9,
+   "voiceOverRestDb": 12.5,
+   "worst400msDb": 3.4,
+   "worst400msFromFrame": 3299.8
+  },
+  "from 3195": {
+   "start": 3195,
+   "end": 3438.0,
+   "restLevelDbBeforeMaster": -31.2,
+   "restPeakDbfs": -9.0,
+   "voiceDb": -18.9,
+   "voiceOverRestDb": 12.3,
+   "worst400msDb": 3.3,
+   "worst400msFromFrame": 3314.8
+  },
+  "note": "rest under a moved voice is measured with the duck where it stands now (3222 on), not where it would move"
+ },
+ "line2": {
+  "as laid 1237": {
+   "start": 1237,
+   "end": 1505.0,
+   "restLevelDbBeforeMaster": -29.9,
+   "restPeakDbfs": -11.2,
+   "voiceDb": -17.7,
+   "voiceOverRestDb": 12.2,
+   "worst400msDb": 1.6,
+   "worst400msFromFrame": 1388.7
+  },
+  "from 991": {
+   "start": 991,
+   "end": 1259.0,
+   "restLevelDbBeforeMaster": -33.1,
+   "restPeakDbfs": -12.9,
+   "voiceDb": -17.7,
+   "voiceOverRestDb": 15.4,
+   "worst400msDb": 2.1,
+   "worst400msFromFrame": 1127.5
+  }
+ },
+ "span990to1258": {
+  "restLevelDb": -33.1,
+  "restPeakDbfs": -12.9,
+  "by": [
+   [
+    990,
+    996,
+    -200.0,
+    -240.0
+   ],
+   [
+    996,
+    1026,
+    -31.3,
+    -13.0
+   ],
+   [
+    1026,
+    1056,
+    -200.0,
+    -240.0
+   ],
+   [
+    1056,
+    1134,
+    -47.1,
+    -36.7
+   ],
+   [
+    1134,
+    1217,
+    -31.8,
+    -12.9
+   ],
+   [
+    1217,
+    1237,
+    -26.2,
+    -13.1
+   ],
+   [
+    1237,
+    1259,
+    -37.8,
+    -14.2
+   ]
+  ]
+ },
+ "quietest400msFrom1056to3700BeforeMaster": {
+  "db": -51.9,
+  "fromFrame": 1056.0,
+  "afterMasterDb": -48.4
+ },
+ "duckOfAllButTheVoiceUnderLine2": {
+  "0 dB more": {
+   "voiceOverRestDb": 12.3,
+   "worst400msDb": 1.6,
+   "worstFromFrame": 1388.7,
+   "peakOfTheSpanAfterMasterDbfs": -1.4,
+   "restPeakAfterMasterDbfs": -7.7,
+   "restLoudest400msAfterMasterDb": -21.8
+  },
+  "3 dB more": {
+   "voiceOverRestDb": 15.3,
+   "worst400msDb": 4.6,
+   "worstFromFrame": 1388.7,
+   "peakOfTheSpanAfterMasterDbfs": -0.4,
+   "restPeakAfterMasterDbfs": -10.7,
+   "restLoudest400msAfterMasterDb": -24.8
+  },
+  "4 dB more": {
+   "voiceOverRestDb": 16.3,
+   "worst400msDb": 5.6,
+   "worstFromFrame": 1388.7,
+   "peakOfTheSpanAfterMasterDbfs": -0.1,
+   "restPeakAfterMasterDbfs": -11.7,
+   "restLoudest400msAfterMasterDb": -25.8
+  },
+  "6 dB more": {
+   "voiceOverRestDb": 18.3,
+   "worst400msDb": 7.6,
+   "worstFromFrame": 1388.7,
+   "peakOfTheSpanAfterMasterDbfs": 0.3,
+   "restPeakAfterMasterDbfs": -13.7,
+   "restLoudest400msAfterMasterDb": -27.8
+  },
+  "8 dB more": {
+   "voiceOverRestDb": 20.3,
+   "worst400msDb": 9.6,
+   "worstFromFrame": 1388.7,
+   "peakOfTheSpanAfterMasterDbfs": 0.7,
+   "restPeakAfterMasterDbfs": -15.7,
+   "restLoudest400msAfterMasterDb": -29.8
+  }
+ }
+}

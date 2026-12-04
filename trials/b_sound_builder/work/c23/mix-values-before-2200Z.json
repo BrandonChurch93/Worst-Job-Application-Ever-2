@@ -1,0 +1,19 @@
+{
+ "fightFrameOf42_1": 8868,
+ "line7HeldFile": "/home/user/workspace/wjae-ov/public/audio/line.boss.unfold.1.mp3",
+ "line7GapSeconds": 0.2,
+ "trackUnderNarratorDb": 12,
+ "downMs": 150,
+ "upMs": 10,
+ "roomUnderTheScream": true,
+ "trackUnderScreamDb": 6,
+ "levelsDb": {
+  "FULL": 0,
+  "MID": -4,
+  "LOW": -8
+ },
+ "keptDir": "/tmp/wjae-m55/audio/kept",
+ "peakBoundDb": -1,
+ "powerUpFirstFrame": 8865,
+ "powerUpFrom": "wiring, 07:19Z: the power-up runs 8865 to 9235, 371 frames, 13 beats, a stand-in figure STATED until a take with a scream mark exists; the scream ends on film 42.1"
+}

@@ -1,0 +1,696 @@
+{
+ "what": "word times of the voice as the film lay places it, measured from the sound itself; frames are played frames of the film at 60 a second counted from 0, 800 samples a frame; no model, no paid call",
+ "method": "each take decoded as the film mixer decodes it and placed on its laid sample; level by 10 ms; heard = over 40 dB under that line's loudest 10 ms; a break = 0.15 s or more under it; voiceResumesFrame is where the next phrase starts. Shorter dips of 0.05 to 0.15 s are listed apart as an extra, not asked for: they may be a stop inside a word as well as a gap between words. The same at 30 dB under is given beside it as a cross-check. A model cannot hear: which words fall in which stretch is not measured",
+ "narratorOnly": {
+  "file": "NARRATOR-ONLY_all-voice-as-laid_OLD-WORDS-on-lines-2-3-5-6-and-the-shout_a4eee659-wait_13924-frames.flac",
+  "bytes": 3641829,
+  "sha256": "d520125bf6dc0df8e6db3023dee9c6a90afeceabb8f280b3174eb0be5d9f3fa4",
+  "samples": 11139200,
+  "frames": 13924.0,
+  "sampleRate": 48000,
+  "bits": 24,
+  "channels": 2,
+  "holds": "all the voice as laid, before the master: lines 1, 2, 3, 5, 6, the four words of line 7, the stand-in shout S, lines 8 and 9; silence elsewhere; the same in both channels",
+  "largestDifferenceToTheVoiceOnlyFileInLine7AndS": 0.0
+ },
+ "lay": "a4eee659-wait",
+ "list": "CUTLIST-a4eee659-seven-and-wait.json",
+ "listSha256": "a949566cdeb9c9117cccfa8271d0de766bf7783c702af422a1bd348ba76466d3",
+ "linesWithNoVoiceAtAll": "N1, N3, N4 and B1 (approved texts with no take laid); the old list lines line.boss.unfold.0 and line.boss.unfold.2 are not laid",
+ "lines": [
+  {
+   "line": "1",
+   "id": "line.marketing.stroll.0",
+   "listFirstFrame": 0,
+   "laidFirstSample": 0,
+   "firstHeardFrame": 9.9,
+   "lastHeardFrame": 462.1,
+   "breaks": [
+    {
+     "voiceStopsFrame": 270.6,
+     "voiceResumesFrame": 282.4,
+     "seconds": 0.2
+    },
+    {
+     "voiceStopsFrame": 325.9,
+     "voiceResumesFrame": 338.4,
+     "seconds": 0.21
+    }
+   ],
+   "phrasesByTheBreaks": 3,
+   "shorterDips0_05to0_15s": [
+    {
+     "voiceStopsFrame": 54.7,
+     "voiceResumesFrame": 59.0,
+     "seconds": 0.07
+    },
+    {
+     "voiceStopsFrame": 66.3,
+     "voiceResumesFrame": 70.6,
+     "seconds": 0.07
+    },
+    {
+     "voiceStopsFrame": 163.9,
+     "voiceResumesFrame": 172.1,
+     "seconds": 0.14
+    }
+   ],
+   "at30dBUnderThePeak": {
+    "firstHeardFrame": 10.2,
+    "lastHeardFrame": 461.5,
+    "breaks": [
+     [
+      54.0,
+      71.7
+     ],
+     [
+      162.9,
+      172.7
+     ],
+     [
+      270.1,
+      282.6
+     ],
+     [
+      324.8,
+      338.7
+     ]
+    ]
+   },
+   "wordsInTheTakeSTATED": "Ahh. / Here we have / another job applicant. / Desperately hoping / to pay their rent. / Poor fool. / They must have forgotten / it is 2026.",
+   "approvedWordsVersion20": "Ahh. Here we have another job applicant, desperately hoping to pay their rent. Poor fool. They must have forgotten it is 2026.",
+   "sameWords": "yes",
+   "checkOfThePlace": "the take is found in the film layer 0 samples from its laid sample, at 1.000 of its own level",
+   "phrases": [
+    {
+     "words": "Ahh.",
+     "startFrame": 7.8,
+     "startSample": 6240,
+     "known": "STATED by public/audio/index.json starts (0.130 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 9.9, 2.1 frames from the stated start"
+    },
+    {
+     "words": "Here we have",
+     "startFrame": 69.6,
+     "startSample": 55680,
+     "known": "STATED by public/audio/index.json starts (1.160 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 70.6, 1.0 frames from the stated start"
+    },
+    {
+     "words": "another job applicant.",
+     "startFrame": 97.2,
+     "startSample": 77760,
+     "known": "STATED by public/audio/index.json starts (1.620 s into the take)",
+     "measuredOnTheFile": "no gap of 0.05 s or more is measured within 6 frames of it: the words run on, so this start is STATED only"
+    },
+    {
+     "words": "Desperately hoping",
+     "startFrame": 170.4,
+     "startSample": 136320,
+     "known": "STATED by public/audio/index.json starts (2.840 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 172.1, 1.7 frames from the stated start"
+    },
+    {
+     "words": "to pay their rent.",
+     "startFrame": 229.8,
+     "startSample": 183840,
+     "known": "STATED by public/audio/index.json starts (3.830 s into the take)",
+     "measuredOnTheFile": "no gap of 0.05 s or more is measured within 6 frames of it: the words run on, so this start is STATED only"
+    },
+    {
+     "words": "Poor fool.",
+     "startFrame": 280.2,
+     "startSample": 224160,
+     "known": "STATED by public/audio/index.json starts (4.670 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 282.4, 2.2 frames from the stated start"
+    },
+    {
+     "words": "They must have forgotten",
+     "startFrame": 336.6,
+     "startSample": 269280,
+     "known": "STATED by public/audio/index.json starts (5.610 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 338.4, 1.8 frames from the stated start"
+    },
+    {
+     "words": "it is 2026.",
+     "startFrame": 394.2,
+     "startSample": 315360,
+     "known": "STATED by public/audio/index.json starts (6.570 s into the take)",
+     "measuredOnTheFile": "no gap of 0.05 s or more is measured within 6 frames of it: the words run on, so this start is STATED only"
+    }
+   ]
+  },
+  {
+   "line": "2",
+   "id": "line.step1.firstName.0",
+   "listFirstFrame": 1237,
+   "laidFirstSample": 989600,
+   "firstHeardFrame": 1238.3,
+   "lastHeardFrame": 1504.4,
+   "breaks": [
+    {
+     "voiceStopsFrame": 1398.2,
+     "voiceResumesFrame": 1411.0,
+     "seconds": 0.21
+    }
+   ],
+   "phrasesByTheBreaks": 2,
+   "shorterDips0_05to0_15s": [
+    {
+     "voiceStopsFrame": 1293.9,
+     "voiceResumesFrame": 1298.0,
+     "seconds": 0.07
+    },
+    {
+     "voiceStopsFrame": 1347.3,
+     "voiceResumesFrame": 1352.1,
+     "seconds": 0.08
+    },
+    {
+     "voiceStopsFrame": 1358.7,
+     "voiceResumesFrame": 1362.2,
+     "seconds": 0.06
+    }
+   ],
+   "at30dBUnderThePeak": {
+    "firstHeardFrame": 1238.4,
+    "lastHeardFrame": 1504.0,
+    "breaks": [
+     [
+      1397.2,
+      1411.1
+     ]
+    ]
+   },
+   "wordsInTheTakeSTATED": "The application / has sensed / a candidate. / ATS turrets rise.",
+   "approvedWordsVersion20": "The application has sensed a candidate. ATS systems activate.",
+   "sameWords": "NO: the take says OLDER words",
+   "checkOfThePlace": "the take is found in the film layer 0 samples from its laid sample, at 1.001 of its own level",
+   "phrases": [
+    {
+     "words": "The application",
+     "startFrame": 1238.8,
+     "startSample": 991040,
+     "known": "STATED by public/audio/index.json starts (0.030 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 1238.3, -0.5 frames from the stated start"
+    },
+    {
+     "words": "has sensed",
+     "startFrame": 1296.8,
+     "startSample": 1037408,
+     "known": "STATED by public/audio/index.json starts (0.996 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 1298.0, 1.2 frames from the stated start"
+    },
+    {
+     "words": "a candidate.",
+     "startFrame": 1350.3,
+     "startSample": 1080272,
+     "known": "STATED by public/audio/index.json starts (1.889 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 1352.1, 1.8 frames from the stated start"
+    },
+    {
+     "words": "ATS turrets rise.",
+     "startFrame": 1409.1,
+     "startSample": 1127312,
+     "known": "STATED by public/audio/index.json starts (2.869 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 1411.0, 1.9 frames from the stated start"
+    }
+   ]
+  },
+  {
+   "line": "3",
+   "id": "line.step1.shredded.0",
+   "listFirstFrame": 2820,
+   "laidFirstSample": 2256000,
+   "firstHeardFrame": 2821.2,
+   "lastHeardFrame": 3175.5,
+   "breaks": [
+    {
+     "voiceStopsFrame": 3004.0,
+     "voiceResumesFrame": 3017.0,
+     "seconds": 0.22
+    }
+   ],
+   "phrasesByTheBreaks": 2,
+   "shorterDips0_05to0_15s": [
+    {
+     "voiceStopsFrame": 2862.1,
+     "voiceResumesFrame": 2867.2,
+     "seconds": 0.09
+    },
+    {
+     "voiceStopsFrame": 2917.0,
+     "voiceResumesFrame": 2921.6,
+     "seconds": 0.08
+    },
+    {
+     "voiceStopsFrame": 3095.5,
+     "voiceResumesFrame": 3100.2,
+     "seconds": 0.08
+    },
+    {
+     "voiceStopsFrame": 3140.9,
+     "voiceResumesFrame": 3145.5,
+     "seconds": 0.08
+    }
+   ],
+   "at30dBUnderThePeak": {
+    "firstHeardFrame": 2821.3,
+    "lastHeardFrame": 3174.9,
+    "breaks": [
+     [
+      3003.2,
+      3017.4
+     ]
+    ]
+   },
+   "wordsInTheTakeSTATED": "The applicant / need not worry / about the shredded resume. / They will have to type it all in / by hand / anyway.",
+   "approvedWordsVersion20": "No need to worry about the shredded resume. It will need to be completely retyped anyway.",
+   "sameWords": "NO: the take says OLDER words",
+   "checkOfThePlace": "the take is found in the film layer 0 samples from its laid sample, at 0.998 of its own level",
+   "phrases": [
+    {
+     "words": "The applicant",
+     "startFrame": 2821.9,
+     "startSample": 2257488,
+     "known": "STATED by public/audio/index.json starts (0.031 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 2821.2, -0.7 frames from the stated start"
+    },
+    {
+     "words": "need not worry",
+     "startFrame": 2865.1,
+     "startSample": 2292096,
+     "known": "STATED by public/audio/index.json starts (0.752 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 2867.2, 2.1 frames from the stated start"
+    },
+    {
+     "words": "about the shredded resume.",
+     "startFrame": 2919.5,
+     "startSample": 2335632,
+     "known": "STATED by public/audio/index.json starts (1.659 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 2921.6, 2.1 frames from the stated start"
+    },
+    {
+     "words": "They will have to type it all in",
+     "startFrame": 3015.3,
+     "startSample": 2412240,
+     "known": "STATED by public/audio/index.json starts (3.255 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 3017.0, 1.7 frames from the stated start"
+    },
+    {
+     "words": "by hand",
+     "startFrame": 3098.2,
+     "startSample": 2478576,
+     "known": "STATED by public/audio/index.json starts (4.637 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 3100.2, 2.0 frames from the stated start"
+    },
+    {
+     "words": "anyway.",
+     "startFrame": 3143.8,
+     "startSample": 2515056,
+     "known": "STATED by public/audio/index.json starts (5.397 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 3145.5, 1.7 frames from the stated start"
+    }
+   ]
+  },
+  {
+   "line": "5",
+   "id": "line.pinball.seal.0",
+   "listFirstFrame": 3222,
+   "laidFirstSample": 2577600,
+   "firstHeardFrame": 3223.3,
+   "lastHeardFrame": 3464.5,
+   "breaks": [],
+   "phrasesByTheBreaks": 1,
+   "shorterDips0_05to0_15s": [
+    {
+     "voiceStopsFrame": 3260.7,
+     "voiceResumesFrame": 3264.9,
+     "seconds": 0.07
+    },
+    {
+     "voiceStopsFrame": 3307.0,
+     "voiceResumesFrame": 3314.4,
+     "seconds": 0.12
+    },
+    {
+     "voiceStopsFrame": 3329.3,
+     "voiceResumesFrame": 3333.6,
+     "seconds": 0.07
+    },
+    {
+     "voiceStopsFrame": 3348.5,
+     "voiceResumesFrame": 3352.1,
+     "seconds": 0.06
+    },
+    {
+     "voiceStopsFrame": 3370.0,
+     "voiceResumesFrame": 3374.0,
+     "seconds": 0.07
+    },
+    {
+     "voiceStopsFrame": 3378.9,
+     "voiceResumesFrame": 3383.0,
+     "seconds": 0.07
+    }
+   ],
+   "at30dBUnderThePeak": {
+    "firstHeardFrame": 3223.4,
+    "lastHeardFrame": 3463.8,
+    "breaks": []
+   },
+   "wordsInTheTakeSTATED": "The company / gently collects / the applicant / for an unpaid assessment.",
+   "approvedWordsVersion20": "The applicant must perform an assessment before continuing.",
+   "sameWords": "NO: the take says OLDER words",
+   "checkOfThePlace": "the take is found in the film layer 0 samples from its laid sample, at 0.999 of its own level",
+   "phrases": [
+    {
+     "words": "The company",
+     "startFrame": 3223.8,
+     "startSample": 2579040,
+     "known": "STATED by public/audio/index.json starts (0.030 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 3223.3, -0.5 frames from the stated start"
+    },
+    {
+     "words": "gently collects",
+     "startFrame": 3263.1,
+     "startSample": 2610480,
+     "known": "STATED by public/audio/index.json starts (0.685 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 3264.9, 1.8 frames from the stated start"
+    },
+    {
+     "words": "the applicant",
+     "startFrame": 3332.2,
+     "startSample": 2665728,
+     "known": "STATED by public/audio/index.json starts (1.836 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 3333.6, 1.4 frames from the stated start"
+    },
+    {
+     "words": "for an unpaid assessment.",
+     "startFrame": 3381.7,
+     "startSample": 2705376,
+     "known": "STATED by public/audio/index.json starts (2.662 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 3383.0, 1.3 frames from the stated start"
+    }
+   ]
+  },
+  {
+   "line": "6",
+   "id": "line.boss.verify.0",
+   "listFirstFrame": 6549,
+   "laidFirstSample": 5239200,
+   "firstHeardFrame": 6550.2,
+   "lastHeardFrame": 6805.2,
+   "breaks": [
+    {
+     "voiceStopsFrame": 6656.4,
+     "voiceResumesFrame": 6669.3,
+     "seconds": 0.22
+    }
+   ],
+   "phrasesByTheBreaks": 2,
+   "shorterDips0_05to0_15s": [
+    {
+     "voiceStopsFrame": 6715.9,
+     "voiceResumesFrame": 6719.9,
+     "seconds": 0.07
+    },
+    {
+     "voiceStopsFrame": 6791.0,
+     "voiceResumesFrame": 6796.8,
+     "seconds": 0.1
+    }
+   ],
+   "at30dBUnderThePeak": {
+    "firstHeardFrame": 6550.4,
+    "lastHeardFrame": 6804.1,
+    "breaks": [
+     [
+      6655.1,
+      6669.3
+     ]
+    ]
+   },
+   "wordsInTheTakeSTATED": "They declare themselves human. / The form / takes that as a threat.",
+   "approvedWordsVersion20": "Still foggy from the assessment, the applicant carries on. They declare themselves human. Security flags this as unusual activity.",
+   "sameWords": "NO: the take says OLDER words and lacks the first sentence",
+   "checkOfThePlace": "the take is found in the film layer 0 samples from its laid sample, at 1.000 of its own level",
+   "phrases": [
+    {
+     "words": "They declare themselves human.",
+     "startFrame": 6550.9,
+     "startSample": 5240736,
+     "known": "STATED by public/audio/index.json starts (0.032 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 6550.2, -0.7 frames from the stated start"
+    },
+    {
+     "words": "The form",
+     "startFrame": 6667.4,
+     "startSample": 5333952,
+     "known": "STATED by public/audio/index.json starts (1.974 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 6669.3, 1.9 frames from the stated start"
+    },
+    {
+     "words": "takes that as a threat.",
+     "startFrame": 6718.1,
+     "startSample": 5374464,
+     "known": "STATED by public/audio/index.json starts (2.818 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 6719.9, 1.8 frames from the stated start"
+    }
+   ]
+  },
+  {
+   "line": "7",
+   "id": "line.boss.unfold.1",
+   "listFirstFrame": 7864,
+   "laidFirstSample": 6291206,
+   "firstHeardFrame": 7865.1,
+   "lastHeardFrame": 7971.1,
+   "breaks": [
+    {
+     "voiceStopsFrame": 7901.0,
+     "voiceResumesFrame": 7914.7,
+     "seconds": 0.23
+    }
+   ],
+   "phrasesByTheBreaks": 2,
+   "shorterDips0_05to0_15s": [
+    {
+     "voiceStopsFrame": 7871.5,
+     "voiceResumesFrame": 7877.7,
+     "seconds": 0.1
+    }
+   ],
+   "at30dBUnderThePeak": {
+    "firstHeardFrame": 7865.2,
+    "lastHeardFrame": 7970.5,
+    "breaks": [
+     [
+      7900.6,
+      7915.0
+     ]
+    ]
+   },
+   "wordsInTheTakeSTATED": "But then / they remember (four words cut from the long held take; nothing else of line 7 is spoken)",
+   "approvedWordsVersion20": "The applicant has nothing left. They consider closing the Chrome tab. But then they remember their... STUDENT LOANS!",
+   "sameWords": "ONLY FOUR of the approved words are spoken; the rest of the line, STUDENT LOANS and the scream are silent",
+   "checkOfThePlace": "read from the voice-only file as laid",
+   "phrases": [
+    {
+     "words": "But then",
+     "startFrame": 7865.1,
+     "startSample": 6292080,
+     "known": "MEASURED on the file: the first sound over 40 dB under the loudest 10 ms (the laid piece itself starts on sample 6291206, with a 20 ms margin before the sound)",
+     "measuredOnTheFile": "which word is which inside this piece: UNKNOWN; a shorter dip is measured at 7871.5 > 7877.7, which may or may not lie between But and then"
+    },
+    {
+     "words": "they remember",
+     "startFrame": 7914.7,
+     "startSample": 6331760,
+     "known": "MEASURED on the file: the sound resumes after the one break of 0.23 s (the two pieces were laid 0.2 s apart)",
+     "measuredOnTheFile": "the start of remember inside this piece: UNKNOWN, no gap is measured"
+    }
+   ]
+  },
+  {
+   "line": "the shout S",
+   "id": "line.boss.finish.0 (held draft, a stand-in)",
+   "listFirstFrame": null,
+   "laidFirstSample": 9696800,
+   "firstHeardFrame": 12125.0,
+   "lastHeardFrame": 12342.7,
+   "breaks": [],
+   "phrasesByTheBreaks": 1,
+   "shorterDips0_05to0_15s": [],
+   "at30dBUnderThePeak": {
+    "firstHeardFrame": 12126.5,
+    "lastHeardFrame": 12340.5,
+    "breaks": []
+   },
+   "wordsInTheTakeSTATED": "I have / five years / of experience (then the scream; marks STATED in the take: first word 0.1 s, the last scream from 1.85 s, end 4.015 s)",
+   "approvedWordsVersion20": "I have ten years of experience",
+   "sameWords": "NO: OLD WORDS, five years where the approved text has ten",
+   "checkOfThePlace": "read from the voice-only file as laid; its end mark is on the frame before the list finish-fire 12362",
+   "phrases": [
+    {
+     "words": "I have",
+     "startFrame": 12127.0,
+     "startSample": 9701600,
+     "known": "STATED by public/audio/index.json starts (0.100 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 12125.0, -2.0 frames from the stated start"
+    },
+    {
+     "words": "five years",
+     "startFrame": 12160.6,
+     "startSample": 9728480,
+     "known": "STATED by public/audio/index.json starts (0.660 s into the take)",
+     "measuredOnTheFile": "no gap of 0.05 s or more is measured within 6 frames of it: the words run on, so this start is STATED only"
+    },
+    {
+     "words": "of experience",
+     "startFrame": 12199.0,
+     "startSample": 9759200,
+     "known": "STATED by public/audio/index.json starts (1.300 s into the take)",
+     "measuredOnTheFile": "no gap of 0.05 s or more is measured within 6 frames of it: the words run on, so this start is STATED only"
+    },
+    {
+     "words": "(the scream, its peak)",
+     "startFrame": 12232.0,
+     "startSample": 9785600,
+     "known": "STATED by public/audio/index.json peak (1.85 s into the take)",
+     "measuredOnTheFile": "no gap is measured anywhere in the shout; where the scream starts is UNKNOWN to the measure"
+    }
+   ]
+  },
+  {
+   "line": "8",
+   "id": "line.decision.letter.0",
+   "listFirstFrame": 13356,
+   "laidFirstSample": 10684800,
+   "firstHeardFrame": 13357.4,
+   "lastHeardFrame": 13718.9,
+   "breaks": [],
+   "phrasesByTheBreaks": 1,
+   "shorterDips0_05to0_15s": [
+    {
+     "voiceStopsFrame": 13456.5,
+     "voiceResumesFrame": 13461.1,
+     "seconds": 0.08
+    },
+    {
+     "voiceStopsFrame": 13467.3,
+     "voiceResumesFrame": 13470.4,
+     "seconds": 0.05
+    },
+    {
+     "voiceStopsFrame": 13502.6,
+     "voiceResumesFrame": 13506.5,
+     "seconds": 0.06
+    },
+    {
+     "voiceStopsFrame": 13567.1,
+     "voiceResumesFrame": 13571.8,
+     "seconds": 0.08
+    },
+    {
+     "voiceStopsFrame": 13642.3,
+     "voiceResumesFrame": 13647.3,
+     "seconds": 0.08
+    },
+    {
+     "voiceStopsFrame": 13703.0,
+     "voiceResumesFrame": 13706.0,
+     "seconds": 0.05
+    }
+   ],
+   "at30dBUnderThePeak": {
+    "firstHeardFrame": 13357.5,
+    "lastHeardFrame": 13718.9,
+    "breaks": []
+   },
+   "wordsInTheTakeSTATED": "After careful consideration, / the company / has decided / to move forward / with other candidates.",
+   "approvedWordsVersion20": "After careful consideration, the company has decided to move forward with other candidates.",
+   "sameWords": "yes",
+   "checkOfThePlace": "the take is found in the film layer 0 samples from its laid sample, at 1.000 of its own level",
+   "phrases": [
+    {
+     "words": "After careful consideration,",
+     "startFrame": 13357.8,
+     "startSample": 10686240,
+     "known": "STATED by public/audio/index.json starts (0.030 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 13357.4, -0.4 frames from the stated start"
+    },
+    {
+     "words": "the company",
+     "startFrame": 13459.3,
+     "startSample": 10767408,
+     "known": "STATED by public/audio/index.json starts (1.721 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 13461.1, 1.8 frames from the stated start"
+    },
+    {
+     "words": "has decided",
+     "startFrame": 13505.5,
+     "startSample": 10804368,
+     "known": "STATED by public/audio/index.json starts (2.491 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 13506.5, 1.0 frames from the stated start"
+    },
+    {
+     "words": "to move forward",
+     "startFrame": 13570.1,
+     "startSample": 10856112,
+     "known": "STATED by public/audio/index.json starts (3.569 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 13571.8, 1.7 frames from the stated start"
+    },
+    {
+     "words": "with other candidates.",
+     "startFrame": 13645.3,
+     "startSample": 10916256,
+     "known": "STATED by public/audio/index.json starts (4.822 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 13647.3, 2.0 frames from the stated start"
+    }
+   ]
+  },
+  {
+   "line": "9",
+   "id": "line.decision.reset.0",
+   "listFirstFrame": 13737,
+   "laidFirstSample": 10989600,
+   "firstHeardFrame": 13738.2,
+   "lastHeardFrame": 13817.0,
+   "breaks": [],
+   "phrasesByTheBreaks": 1,
+   "shorterDips0_05to0_15s": [
+    {
+     "voiceStopsFrame": 13757.4,
+     "voiceResumesFrame": 13762.3,
+     "seconds": 0.08
+    }
+   ],
+   "at30dBUnderThePeak": {
+    "firstHeardFrame": 13738.4,
+    "lastHeardFrame": 13816.8,
+    "breaks": []
+   },
+   "wordsInTheTakeSTATED": "On to / the next application.",
+   "approvedWordsVersion20": "On to the next application.",
+   "sameWords": "yes",
+   "checkOfThePlace": "the take is found in the film layer 0 samples from its laid sample, at 1.000 of its own level",
+   "phrases": [
+    {
+     "words": "On to",
+     "startFrame": 13738.9,
+     "startSample": 10991088,
+     "known": "STATED by public/audio/index.json starts (0.031 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 13738.2, -0.7 frames from the stated start"
+    },
+    {
+     "words": "the next application.",
+     "startFrame": 13760.7,
+     "startSample": 11008560,
+     "known": "STATED by public/audio/index.json starts (0.395 s into the take)",
+     "measuredOnTheFile": "MEASURED: the sound starts or resumes on frame 13762.3, 1.6 frames from the stated start"
+    }
+   ]
+  }
+ ]
+}

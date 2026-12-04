@@ -1,0 +1,12 @@
+Based on the standard audio profile of a pinball table in play:
+
+1) 
+- Ball hitting rubber bumpers/slingshots: Metal on rubber
+- Ball hitting drop targets/flipper bats: Metal on plastic
+- Ball hitting rails, wireforms, or another ball: Metal on metal
+- Ball dropping onto the playfield surface: Metal on wood
+- Flipper mechanisms and solenoids engaging: Metal on metal
+- Ball bouncing against the top cover: Metal on glass
+
+2) 
+6 distinct kinds in all.

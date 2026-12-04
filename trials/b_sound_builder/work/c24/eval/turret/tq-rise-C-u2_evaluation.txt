@@ -1,0 +1,8 @@
+Here is a description of the sounds in the order they appear:
+
+1. **A sharp, metallic snapping or clicking sound**, seeming to come from a sturdy metal latch engaging or a large lever being pulled. (**Heavy**)
+2. **A rapid whirring and ratcheting sound**, seeming to come from a small spinning motor, clockwork gears, or a winding spring mechanism. (**Light**)
+3. **A solid, blunt thud or clunk**, seeming to come from a block-like object hitting a hard surface or a large part dropping firmly into place. (**Heavy**)
+
+**Overall character:** 
+Mechanical

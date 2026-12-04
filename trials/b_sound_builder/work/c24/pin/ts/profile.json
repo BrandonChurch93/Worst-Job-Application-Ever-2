@@ -1,0 +1,359 @@
+{
+ "touch-bat.1": {
+  "seconds": 0.062,
+  "peak": 0.316,
+  "rmsDb": -26.1,
+  "lengthMsTo40": 44.3,
+  "lengthMsTo20": 26.1,
+  "shares": {
+   "under50": 0.001,
+   "b50_110": 0.049,
+   "b120_500": 0.514,
+   "b500_3k": 0.419,
+   "over3k": 0.013
+  },
+  "centroidHz": 724,
+  "over3kPeakDbUnderPeak": -14.9,
+  "over3kMsWithin20dB": 9.5,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-bat.2": {
+  "seconds": 0.07,
+  "peak": 0.316,
+  "rmsDb": -27.8,
+  "lengthMsTo40": 58.3,
+  "lengthMsTo20": 41.6,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.004,
+   "b120_500": 0.494,
+   "b500_3k": 0.498,
+   "over3k": 0.0
+  },
+  "centroidHz": 590,
+  "over3kPeakDbUnderPeak": -50.4,
+  "over3kMsWithin20dB": 24.4,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-building.1": {
+  "seconds": 0.085,
+  "peak": 0.316,
+  "rmsDb": -25.7,
+  "lengthMsTo40": 74.1,
+  "lengthMsTo20": 55.6,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.001,
+   "b120_500": 0.294,
+   "b500_3k": 0.691,
+   "over3k": 0.012
+  },
+  "centroidHz": 1015,
+  "over3kPeakDbUnderPeak": -18.9,
+  "over3kMsWithin20dB": 55.2,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-building.2": {
+  "seconds": 0.08,
+  "peak": 0.316,
+  "rmsDb": -24.3,
+  "lengthMsTo40": 70.6,
+  "lengthMsTo20": 59.8,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.009,
+   "b120_500": 0.579,
+   "b500_3k": 0.271,
+   "over3k": 0.135
+  },
+  "centroidHz": 1523,
+  "over3kPeakDbUnderPeak": -7.1,
+  "over3kMsWithin20dB": 55.2,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-bumper.1": {
+  "seconds": 0.21,
+  "peak": 0.316,
+  "rmsDb": -26.7,
+  "lengthMsTo40": 171.3,
+  "lengthMsTo20": 98.2,
+  "shares": {
+   "under50": 0.001,
+   "b50_110": 0.006,
+   "b120_500": 0.459,
+   "b500_3k": 0.52,
+   "over3k": 0.014
+  },
+  "centroidHz": 983,
+  "over3kPeakDbUnderPeak": -16.3,
+  "over3kMsWithin20dB": 92.4,
+  "pitch": "SOME",
+  "pitchKind": "steady",
+  "tonalShare": 0.253,
+  "longestPitchedMs": 0
+ },
+ "touch-clear.1": {
+  "seconds": 0.035,
+  "peak": 0.316,
+  "rmsDb": -30.8,
+  "lengthMsTo40": 25.7,
+  "lengthMsTo20": 6.0,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.0,
+   "b120_500": 0.001,
+   "b500_3k": 0.081,
+   "over3k": 0.918
+  },
+  "centroidHz": 7060,
+  "over3kPeakDbUnderPeak": -0.8,
+  "over3kMsWithin20dB": 6.7,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-clear.2": {
+  "seconds": 0.035,
+  "peak": 0.316,
+  "rmsDb": -32.2,
+  "lengthMsTo40": 25.7,
+  "lengthMsTo20": 5.0,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.0,
+   "b120_500": 0.001,
+   "b500_3k": 0.069,
+   "over3k": 0.93
+  },
+  "centroidHz": 6778,
+  "over3kPeakDbUnderPeak": -1.2,
+  "over3kMsWithin20dB": 6.4,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-door.1": {
+  "seconds": 0.11,
+  "peak": 0.316,
+  "rmsDb": -25.6,
+  "lengthMsTo40": 94.0,
+  "lengthMsTo20": 71.8,
+  "shares": {
+   "under50": 0.006,
+   "b50_110": 0.214,
+   "b120_500": 0.61,
+   "b500_3k": 0.112,
+   "over3k": 0.03
+  },
+  "centroidHz": 550,
+  "over3kPeakDbUnderPeak": -15.5,
+  "over3kMsWithin20dB": 78.9,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-guide.1": {
+  "seconds": 0.06,
+  "peak": 0.316,
+  "rmsDb": -30.3,
+  "lengthMsTo40": 44.4,
+  "lengthMsTo20": 22.2,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.0,
+   "b120_500": 0.0,
+   "b500_3k": 0.107,
+   "over3k": 0.893
+  },
+  "centroidHz": 6505,
+  "over3kPeakDbUnderPeak": -0.7,
+  "over3kMsWithin20dB": 29.0,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-guide.2": {
+  "seconds": 0.045,
+  "peak": 0.316,
+  "rmsDb": -29.7,
+  "lengthMsTo40": 37.2,
+  "lengthMsTo20": 10.5,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.001,
+   "b120_500": 0.001,
+   "b500_3k": 0.013,
+   "over3k": 0.986
+  },
+  "centroidHz": 7079,
+  "over3kPeakDbUnderPeak": -0.3,
+  "over3kMsWithin20dB": 11.4,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-post.1": {
+  "seconds": 0.09,
+  "peak": 0.316,
+  "rmsDb": -29.1,
+  "lengthMsTo40": 65.1,
+  "lengthMsTo20": 32.0,
+  "shares": {
+   "under50": 0.002,
+   "b50_110": 0.029,
+   "b120_500": 0.109,
+   "b500_3k": 0.834,
+   "over3k": 0.025
+  },
+  "centroidHz": 1709,
+  "over3kPeakDbUnderPeak": -19.5,
+  "over3kMsWithin20dB": 44.1,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-post.2": {
+  "seconds": 0.07,
+  "peak": 0.316,
+  "rmsDb": -24.6,
+  "lengthMsTo40": 61.5,
+  "lengthMsTo20": 47.7,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.001,
+   "b120_500": 0.068,
+   "b500_3k": 0.93,
+   "over3k": 0.0
+  },
+  "centroidHz": 1115,
+  "over3kPeakDbUnderPeak": -30.1,
+  "over3kMsWithin20dB": 48.6,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-steel.1": {
+  "seconds": 0.045,
+  "peak": 0.316,
+  "rmsDb": -30.5,
+  "lengthMsTo40": 33.4,
+  "lengthMsTo20": 13.6,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.0,
+   "b120_500": 0.0,
+   "b500_3k": 0.225,
+   "over3k": 0.775
+  },
+  "centroidHz": 6457,
+  "over3kPeakDbUnderPeak": -1.0,
+  "over3kMsWithin20dB": 14.4,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-steel.2": {
+  "seconds": 0.045,
+  "peak": 0.316,
+  "rmsDb": -30.9,
+  "lengthMsTo40": 35.4,
+  "lengthMsTo20": 18.0,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.0,
+   "b120_500": 0.0,
+   "b500_3k": 0.21,
+   "over3k": 0.79
+  },
+  "centroidHz": 5212,
+  "over3kPeakDbUnderPeak": -2.8,
+  "over3kMsWithin20dB": 19.3,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-steel.3": {
+  "seconds": 0.04,
+  "peak": 0.316,
+  "rmsDb": -26.1,
+  "lengthMsTo40": 36.7,
+  "lengthMsTo20": 28.9,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.0,
+   "b120_500": 0.0,
+   "b500_3k": 0.097,
+   "over3k": 0.903
+  },
+  "centroidHz": 7141,
+  "over3kPeakDbUnderPeak": -1.1,
+  "over3kMsWithin20dB": 30.1,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-wall.1": {
+  "seconds": 0.075,
+  "peak": 0.316,
+  "rmsDb": -30.8,
+  "lengthMsTo40": 45.3,
+  "lengthMsTo20": 15.0,
+  "shares": {
+   "under50": 0.001,
+   "b50_110": 0.034,
+   "b120_500": 0.403,
+   "b500_3k": 0.553,
+   "over3k": 0.0
+  },
+  "centroidHz": 614,
+  "over3kPeakDbUnderPeak": -53.0,
+  "over3kMsWithin20dB": 16.9,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ },
+ "touch-wall.2": {
+  "seconds": 0.07,
+  "peak": 0.316,
+  "rmsDb": -27.8,
+  "lengthMsTo40": 62.6,
+  "lengthMsTo20": 48.8,
+  "shares": {
+   "under50": 0.0,
+   "b50_110": 0.009,
+   "b120_500": 0.489,
+   "b500_3k": 0.499,
+   "over3k": 0.001
+  },
+  "centroidHz": 739,
+  "over3kPeakDbUnderPeak": -31.3,
+  "over3kMsWithin20dB": 43.0,
+  "pitch": "NONE",
+  "pitchKind": "",
+  "tonalShare": 0.0,
+  "longestPitchedMs": 0
+ }
+}

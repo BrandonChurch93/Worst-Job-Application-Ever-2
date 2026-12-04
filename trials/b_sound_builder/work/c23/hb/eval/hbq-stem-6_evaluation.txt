@@ -1,0 +1,4 @@
+LASER: NO
+RISING TONE: YES
+0
+punches

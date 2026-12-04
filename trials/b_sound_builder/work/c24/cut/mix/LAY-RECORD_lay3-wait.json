@@ -1,0 +1,87 @@
+{
+ "what": "lay record of the one mixed sound file; frames are film frames at 60 a second, 800 samples a frame, sample 0 is frame 0; both files hold the layers before the master",
+ "voiceOnly": {
+  "file": "VOICE-ONLY_line7-words-and-shout-S-OLD-WORDS_lay3-wait_13924-frames.flac",
+  "bytes": 566190,
+  "sha256": "e67dacea6f4357bd62fc522d24246a71328098dccaaf036b62162631759faeb7",
+  "samples": 11139200,
+  "frames": 13924.0,
+  "sampleRate": 48000,
+  "bits": 24,
+  "channels": 2,
+  "holds": "the four heard words of line 7 and the stand-in shout S (OLD words, five years where the screen has ten), as laid; silence elsewhere; the seven other narrator lines are not in it"
+ },
+ "musicOnly": {
+  "file": "MUSIC-ONLY_track-as-laid_lay3-wait_13924-frames.flac",
+  "bytes": 16754680,
+  "sha256": "f5b6f76e8eb78adb8e5708c07b5e10622b26b019af0555e607ede76b2fc78480",
+  "samples": 11139200,
+  "frames": 13924.0,
+  "sampleRate": 48000,
+  "bits": 24,
+  "channels": 2,
+  "holds": "the track as laid (with its holds under the narrator), silence elsewhere"
+ },
+ "line7": {
+  "listFirstFrame": 7864,
+  "layFirstSample": 6291206,
+  "layFirstFrame": 7864.008,
+  "layLastSample": 6377250,
+  "layLastFrame": 7971.562,
+  "firstSampleOver60dBUnderFullScale": 6292158,
+  "thatAsFrame": 7865.198
+ },
+ "shoutS": {
+  "heldFile": "line.boss.finish.0.mp3",
+  "seconds": 4.0149,
+  "listFinishFireFrame": 12362,
+  "layFirstSample": 9696800,
+  "layFirstFrame": 12121,
+  "endMarkSample": 9889517,
+  "endMarkFrame": 12361.896,
+  "lastSampleWithSound": 9889516,
+  "thatAsFrame": 12361.895,
+  "firstSampleOver60dBUnderFullScale": 9700201,
+  "lastSampleOver60dBUnderFullScale": 9876057,
+  "lastOver60AsFrame": 12345.071,
+  "marksInTheTakeSecondsSTATED": {
+   "firstWord": 0.1,
+   "ten": 0.66,
+   "lastScream": 1.85,
+   "end": 4.015
+  }
+ },
+ "musicCut": {
+  "frame": 12106.02,
+  "sample": 9684816,
+  "lastSampleOver60dBUnderFullScaleBeforeIt": 9684806,
+  "thatAsFrame": 12106.008,
+  "samplesWithAnySoundFromTheCutToTheReturn": 0
+ },
+ "musicReturn": {
+  "frame": 12362,
+  "sample": 9889600,
+  "firstSampleWithAnySound": 9889600,
+  "firstSampleOver60dBUnderFullScale": 9889600,
+  "thatAsFrame": 12362.0,
+  "lastSampleOver60dBUnderFullScale": 10074862,
+  "lastOver60AsFrame": 12593.578,
+  "lastSampleWithAnySound": 10075198,
+  "lastAnyAsFrame": 12593.998
+ },
+ "trackMarks": {
+  "JOIN (film 69.1, track 76.1)": 11563.09,
+  "the Breath (film 70.1, track 77.1)": 11677.39,
+  "79.1": 11905.99,
+  "80.1": 12020.29,
+  "81.2": 12163.17,
+  "ARMS (81.3)": 12191.74,
+  "the recording ends here, silence added": 12248.89,
+  "FIRE (82.1), the layer ends": 12363.19,
+  "music-cut (track 80.4): the track is silent from here to the fire": 12106.02,
+  "music-return (track 90.1) on the fire": 12362,
+  "91.1": 12476.3,
+  "the last full bar ends (track 92.1)": 12590.6,
+  "the close: one fade from the end of the last full beat to nothing on the first frame of the walk; the layer ends": 12594
+ }
+}

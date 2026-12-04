@@ -1,0 +1,33 @@
+{
+ "hit2Frame": 8566,
+ "hit2OnTrack": [
+  24,
+  3
+ ],
+ "formedOnTrack": [
+  20,
+  4
+ ],
+ "introBeats": 6,
+ "introRiseBeats": 4,
+ "introLowerDb": 12,
+ "introUpMs": 10,
+ "stopBeatsAfterHit2": 2,
+ "frame42_1": 9434,
+ "breakBeats": 8,
+ "join": {
+  "fromEndOfTrackBar": 68,
+  "toTrackBar": 76,
+  "crossfadeSamples": 240,
+  "endsBeforeLineSamples": 288
+ },
+ "silentBeatsAddedBefore82_1": 4,
+ "breathLowerDb": 0,
+ "breathLowerDbHeldOff": [
+  4,
+  8
+ ],
+ "trackGainDb": -5,
+ "edgeFadeMs": 5,
+ "framesFrom": "wiring, 06:45Z, MEASURED on draft tree de41714c: file 8250 plus 316; file 8868 plus 316 plus 250"
+}

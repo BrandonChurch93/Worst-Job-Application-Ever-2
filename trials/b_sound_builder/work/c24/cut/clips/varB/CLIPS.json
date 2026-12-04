@@ -1,0 +1,26 @@
+{
+ "A_music-cut-on-12106_as-Thursdays-video": {
+  "mp3": "SOUND-ONLY_played-11950-to-12480_A_music-cut-on-12106_as-Thursdays-video_unheard.mp3",
+  "ffmpeg": 0,
+  "bytes": 356204,
+  "md5": "19b47a263cd8d2be876acb43cd9e4904",
+  "sha256": "b96a069764c9913469bcd818eb697ca3cd35d8150922827dbc5de609a5f2f553",
+  "seconds of the wav": 8.833,
+  "seconds of the mp3": 8.833,
+  "peak dBFS of the wav": -1.41
+ },
+ "B_music-cut-in-the-tracks-own-gap-12098_variant-not-ruled": {
+  "mp3": "SOUND-ONLY_played-11950-to-12480_B_music-cut-in-the-tracks-own-gap-12098_variant-not-ruled_unheard.mp3",
+  "ffmpeg": 0,
+  "bytes": 356204,
+  "md5": "41ec56a03a4f9c2cc1a1a5f0041a593d",
+  "sha256": "48886a25b6e81844611e269bf8a36ea4f15b3962d4e1568aedc788e8fc2c639d",
+  "seconds of the wav": 8.833,
+  "seconds of the mp3": 8.833,
+  "peak dBFS of the wav": -1.41
+ },
+ "the two clips differ from played frame to played frame": [
+  12097.438,
+  12106.012
+ ]
+}
