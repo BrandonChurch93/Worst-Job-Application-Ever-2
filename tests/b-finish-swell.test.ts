@@ -28,7 +28,7 @@ const { FINISH, SHOUT, looseDue } = await import('../src/boss/tune')
 const { BotDriver } = await import('../src/stage/bots')
 const { Stage } = await import('../src/stage/stage')
 
-// The one swell of the finish (the Builder's order of 28 November): in the film's mix, on the live site and in the film on the site.
+// The one swell of the finish (asked for on 28 November): in the film's mix, on the live site and in the film on the site.
 // No sound is made or heard here: the swell is a row of numbers on the live site and a ramp of numbers in the mix, so every claim is a time or a place in a file.
 
 const ROW = changeCue(SWELL.id)!

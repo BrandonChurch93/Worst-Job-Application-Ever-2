@@ -6,12 +6,12 @@ import type { At, Cell, Draw, Spot, Where } from '../contract'
 import { shapeOf } from '../kit/beams'
 import * as heroCell from './hero'
 
-// Where he stands when his hands meet: the hero's cell says it; until it does, about page 620,640 (the director's pick). His hands are before him, toward
+// Where he stands when his hands meet: the hero's cell says it; until it does, about page 620,640. His hands are before him, toward
 // the machine at the right (PICKED: 70 px out, 110 px over the floor; the owner of his body gives the true place).
 const STAND_IN: Spot = { x: 620, y: 640, z: 0 }
 const PALM = { out: 70, up: 110 }
 
-// THE GATHERING (the director's orders of 4:02 and 4:06 AM MT, December 4: in bar 45 one thing must build): the light between his hands grows
+// THE GATHERING (in bar 45 one thing must build): the light between his hands grows
 // from a point to a round wider than his two hands, radius in px from the first frame to 46.1 (PICKED).
 const GATHER = { r: [8, 62] } as const
 
@@ -19,7 +19,7 @@ const GATHER = { r: [8, 62] } as const
 const cellOf = (cell: object): Cell => cell
 
 export const draw: Draw = (at: At, out): void => {
-  // His hands come together on 45.1 and the light grows over the bar of silence. If the cut drops bar 45, they meet on 44.4 (the director's page for
+  // His hands come together on 45.1 and the light grows over the bar of silence. If the cut drops bar 45, they meet on 44.4 (the plan for
   // the dropped bar) and the light grows over that beat. Either way it is whole on 46.1, where he fires.
   const dropped = exact('45.1') >= exact('46.1')
   const k = ramp(at.n, dropped ? '44.4' : '45.1', '46.1')

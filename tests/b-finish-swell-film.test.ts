@@ -7,7 +7,7 @@ import { frameSample, mixFilm } from '../src/audio/mix'
 import { SHOUT } from '../src/boss/tune'
 import { config } from '../src/config'
 
-// The one swell of the finish in the film's mix (the Builder's order of 28 November): where it is laid, from the events and the kept length alone.
+// The one swell of the finish in the film's mix: where it is laid, from the events and the kept length alone.
 // No sound is made or heard here. The swell is a file of three stretches of one sign each, so the place in the file can be read from the mix whatever the mix's level:
 // a head of 0.1 s below zero, the rest of the body above zero, the tail below zero. The body ends where the sign turns from above to below.
 
