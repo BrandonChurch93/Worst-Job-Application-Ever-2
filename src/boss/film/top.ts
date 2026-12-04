@@ -2,7 +2,7 @@ import { BLOWS, type Blow } from '../../cursor/film/blows'
 import { ARMOUR, EYE_FILM, bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
 import { K, legIk, spearEnd } from '../look1/pose'
-import { ROAR, SHOWN, STAB, STATE, bossPlaceAt, legActAt, roarAct, roarAt, stateAt } from './act'
+import { ROAR, SHOWN, STAB, STATE, bossPlaceAt, legActAt, reelAt, roarAct, roarAt, stateAt } from './act'
 import { answeredAt, lashOf, restOf } from './answers'
 import { blowClock, blowFile, staggerAt } from './blows-answer'
 import { CUE } from './cues'
@@ -22,7 +22,7 @@ const STILL = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 } as const
 export interface Lean { x: number; y: number; heading: number; pitch: number; roll: number; risen: number }
 export function leanAt(frame: number): Lean {
   const an = frame > CUE.FALL ? null : answeredAt(frame), own = an && !an.free
-  const at = bossPlaceAt(frame), st = own ? STILL : staggerAt(Math.floor(frame)), act = own ? null : roarAct(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
+  const at = bossPlaceAt(frame), st0 = own ? STILL : staggerAt(Math.floor(frame)), rl = reelAt(frame), st = { ...st0, x: st0.x + rl.x, y: st0.y + rl.y, pitch: st0.pitch + rl.pitch, dip: st0.dip + rl.dip }, act = own ? null : roarAct(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
   const away = (ROAR.back * (act?.gather ?? 0) - ROAR.fore * (act?.lift ?? 0)) * K
   const pitch = BODY.pitch + (an && own ? an.pitch : SHOWN.bow * roarAt(frame)) - st.pitch, roll = an ? an.roll : 0
   const risen = BODY.risen - ROAR.sink * (act?.gather ?? 0) + ROAR.rise * (act?.lift ?? 0) - (st.dip + stateAt(Math.floor(frame)).sag) / K
@@ -64,8 +64,8 @@ export function feetAt(frame: number): { x: number; y: number }[] {
   const at = bossPlaceAt(frame), c = Math.cos(at.heading), s = Math.sin(at.heading), an = frame > CUE.FALL ? null : answeredAt(frame)
   return FEET.map((f, i) => {
     const h = HIPS[i]!, fwd = (f[0] + (f[0] - h[0]) * BODY.spread) * K, left = (f[1] + (f[1] - h[1]) * BODY.spread) * K
-    const limb = an ? an.feet[i]! : null
-    return { x: at.x + fwd * c + left * s + (limb ? limb.x : 0), y: at.y + fwd * s - left * c + (limb ? limb.y : 0) }
+    const limb = an ? an.feet[i]! : null, rl = reelAt(frame)
+    return { x: at.x + fwd * c + left * s + (limb ? limb.x : 0) + rl.x, y: at.y + fwd * s - left * c + (limb ? limb.y : 0) + rl.y }
   })
 }
 

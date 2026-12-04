@@ -6,7 +6,7 @@ import { arrowAt, fightAt, bossIn, fightBlows, fightIn } from './path'
 type V3 = [number, number, number]
 export type Subject = 'arrow' | 'boss' | 'mid' | 'arena'
 // `drop` sets the picture down by that share of its height (UNDER_BAR when it is not given). `az` is where the eye stands from the subject in degrees (-90 south, the bottom of the page); with `rel` it is counted from the line of the two fighters, so that 0 is behind the subject and 180 is before it. `ease`: the row moves as the given stretch of one smooth move that starts and ends at rest, 0 its start and 1 its end, so that two rows in a line make one move. `over`: the move runs only inside that share of the row and rests before and after it. `tall` is the height seen at the subject, plus `span` times the distance between the two.
-export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number]; out?: readonly string[]; ease?: readonly [number, number]; over?: readonly [number, number]; pull?: readonly [number, number] }
+export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number]; out?: readonly string[]; ease?: readonly [number, number]; over?: readonly [number, number]; then?: Lens; pull?: readonly [number, number] }
 // A row with no lens is the page seen straight down. `todo` names what the row waits for.
 export interface Row { name: string; from: number; until: number; a: Lens | null; b?: Lens; todo?: string }
 
@@ -151,7 +151,7 @@ export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Len
   G5: [lens('boss', -130, 16, 340, 40, { lift: 100 })],
   G6: [lens('arrow', -75, 6, 380, 46)],
   G7: [lens('arrow', -138, -6, 220, 50)],
-  G8: [lens('mid', -100, 45, 700, 40, { over: [(0.35 * 77) / 106, (0.69 * 77) / 106] }), lens('boss', -120, 12, 420, 46, { lift: 110 })],
+  G8: [lens('mid', -100, 45, 700, 40, { over: [2 / 106, 16 / 106] }), lens('mid', -104, 42, 820, 40, { at: [625, 495], lift: 32, then: lens('mid', -162.9, -4, 399, 25, { at: [493, 589], lift: 163, open: 0.1, over: [15.74 / 106, 15.76 / 106], out: ['pillar.0', 'pillar.3'] }) })],
   H1: [lens('arrow', -72, 1, 190, 46, { lift: -9 })],
   H2: [lens('arrow', -140, 10, 420, 50)],
   H4: [lens('arrow', -75, 4, 560, 50, { at: [430, 600], lift: 110 })],
@@ -246,8 +246,10 @@ function shotIn(r: Row, a0: Lens, t: number, arrow: V3, boss: V3): Shot {
   const whole = Math.min(1, Math.max(0, (t - r.from) / (r.until - r.from)))
   const x = a0.over ? Math.min(1, Math.max(0, (whole - a0.over[0]) / (a0.over[1] - a0.over[0]))) : whole
   const k = eased(a0.ease, x)
-  const m = mixRig(a, rigOf(r.b, arrow, boss), k)
-  const open = a0.open === undefined && r.b.open === undefined ? {} : { open: (a0.open ?? 1) + ((r.b.open ?? 1) - (a0.open ?? 1)) * k }
+  let m = mixRig(a, rigOf(r.b, arrow, boss), k)
+  let op = (a0.open ?? 1) + ((r.b.open ?? 1) - (a0.open ?? 1)) * k
+  for (let th = r.b.then; th; th = th.then) if (th.over) { const k2 = smooth(Math.min(1, Math.max(0, (whole - th.over[0]) / (th.over[1] - th.over[0])))); m = mixRig(m, rigOf(th, arrow, boss), k2); op += ((th.open ?? 1) - op) * k2 }
+  const open = { open: op }
   const sharp = r.b.pull && a.sharp ? pulled(a.sharp, arrow, smooth(Math.min(1, Math.max(0, (x - r.b.pull[0]) / (r.b.pull[1] - r.b.pull[0]))))) : a.sharp
   return leant(rigShot({ ...m, sharp, ...open }, [0, m.tall * drop]), (a0.roll ?? 0) + ((r.b.roll ?? 0) - (a0.roll ?? 0)) * k)
 }
@@ -276,8 +278,11 @@ export function sceneFades(frame: number, at: number, pointer: V3, boss: V3): Re
   const n = Math.round(CAMERA.fade.over * SCENE.fps)
   const spots = [...spotsAt(arrow, frame < STANDS ? FLAT : [CAMERA.fade.body[0], CAMERA.fade.body[1]]), ...spotsAt(boss, BOSS_BODY)]
   let out: Record<string, number> | null = null
+  const cuts: number[] = []
+  if (r.b) for (let th = r.b.then; th; th = th.then) if (th.over && (th.over[1] - th.over[0]) * (r.until - r.from) < 1) cuts.push(r.from + ((th.over[0] + th.over[1]) / 2) * (r.until - r.from))
   for (let i = -n; i <= n; i++) {
     const t = Math.min(r.until - 1e-6, Math.max(r.from, own + i))
+    if (cuts.some((c) => t < c !== own < c)) continue
     const s = shotIn(r, r.a, t, (long === null ? fighter(t) : inRoom(fightIn(t))) ?? arrow, boss)
     const w = 1 - Math.abs(t - own) / (n + 1)
     const k = w * w * (3 - 2 * w)
@@ -288,6 +293,7 @@ export function sceneFades(frame: number, at: number, pointer: V3, boss: V3): Re
     }
   }
   for (const id of r.a.out ?? []) (out ??= {})[id] = 1
+  if (r.b) { const whole = Math.min(1, Math.max(0, (own - r.from) / (r.until - r.from))); for (let th = r.b.then; th; th = th.then) if (th.over && th.out) { const k2 = smooth(Math.min(1, Math.max(0, (whole - th.over[0]) / (th.over[1] - th.over[0])))); if (k2 > 0) for (const id of th.out) if (k2 > (out?.[id] ?? 0)) (out ??= {})[id] = k2 } }
   return out
 }
 

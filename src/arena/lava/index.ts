@@ -14,7 +14,8 @@ import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
 import { KEEP, WORDS, floorKept, nearStand, wordsBox } from '../clear'
 import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
-import { slabAt, slabCarry } from './slabs'
+import { LANDING, slabAt, slabCarry } from './slabs'
+import { fightOwn } from '../../film-clock'
 import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
 import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
@@ -157,6 +158,26 @@ const onSeam = (id: string, share: number): Pt => {
 export type Why = 'slam' | 'split' | 'rocket' | 'beam' | 'volley' | 'fall' | 'blast'
 export const GEYSERS = {
   within: 6,
+  // The machine's landing (the Builder's order 674, 5:55 PM MT Dec 3: "onto the strike too ... as a SPLASH and not a standing geyser: up within the two frames
+  // of the strike ... falling back and gone by own 12090 ... no smoke puff from them"). Where the film rests before the fall (slabs.ts LANDING) the jets of the
+  // fall do not stand: the lava is thrown out of the two places once, on the strike, counted as the fight counts. `rise`, `stand`, `fall`: seconds the column
+  // takes up, stands and takes back down; `high`: how tall, as a share of the jet's height. `first`, `air`: the drops leave within `first` seconds and fly
+  // `air[0]` to `air[0] + air[1]` seconds; `top`: how high they go, as a share of the splash [least, more]. `crown`: seconds the splash of a drop lasts.
+  // `cool`: seconds in which a blot of spray and of a clot cools. `pool`: the pool it leaves stands open at once, to this share of its spill, in this many
+  // seconds. `hand`: seconds after the old jet's frame between which a blot's last warmth is handed back to the file's clock, so that the ground the figure
+  // walks on is, to the last figure, the ground the jets left.
+  splash: { rise: 0.03, stand: 0.03, fall: 0.1, high: 0.8, first: 0.02, air: [0.06, 0.09] as readonly number[], top: [0.16, 0.84] as readonly number[], crown: 0.06, cool: [0.06, 0.12] as readonly number[], pool: [0.9, 0.08] as readonly number[], hand: [5, 7] as readonly number[],
+    // `from`: where the lava of a splash is thrown out, by the jet's name: a seam of the middle slab and the share along it (the Builder, 7:18 PM MT: "thrown
+    // from under the hull's ends, leaning outward, widest at the foot, breaking into drops ... not where a jet already stands"; no part of it over the hull's
+    // outline or over him through the lens of the strike): the channel north of the hull, between the two jets that stand there. Only the drops are drawn, no
+    // column and no glow of one; the pools and the blots stay where the old jets left them and what lands there lands cold.
+    // `wide`: half the stretch of channel the lava leaves, px. `fan`: how far to either side of straight outward (from the button's middle) a drop may go,
+    // rad. `lean`: how far out a drop comes down, as a share of how high it goes [least, more]. `low`: how many of the drops stay low (1 evenly; more, more
+    // of them low). `thick`: a drop's size as it leaves the floor and as it breaks up, as shares of its own.
+    from: { 'fall bl': ['top', 0.4], 'fall br': ['top', 0.56] } as Readonly<Record<string, readonly [string, number]>>, wide: 46, fan: 0.45, lean: [0.45, 0.6] as readonly number[], low: 1.8, thick: [2.2, 0.7] as readonly number[],
+    // `draw`: a drop of the splash in flight: its width as a share of its radius, the most it is drawn out along its flight in radii, and the speed (px a
+    // second) that adds one radius of length.
+    draw: [0.72, 4.6, 650] as readonly number[] },
   // most: how many jets may stand at one time. A jet is a burst: it falls back into its pool, which stays and glows.
   most: 5,
   // The slam: the first lava of the scene bursts from the seams nearest the crater. Low: the seams are hardly filled.
@@ -518,6 +539,22 @@ export function geyserUp(g: Geyser, frame: number): number {
   // What is left after the burst is a low welling that sinks into the pool; the pool is what stays to the end.
   const low = (0.16 + 0.04 * Math.sin(t * 5.1 + g.x)) * (1 - smooth((t - g.jet - LAVA.geyser.fall) / GEYSERS.dies))
   return up * (1 + (low - 1) * down) * (1 + 0.06 * Math.sin(t * 23 + g.y))
+}
+
+// The splash of the machine's landing: for a jet of the fall, where the film rests before the fall, the seconds since the strike at a film frame (the fight's
+// own count: it runs through the rest) and how tall the lava stands then, as a share of the jet's height. Null for every other jet and with no such strike:
+// those stand by geyserUp. (jetIsClear and the list of jets still read geyserUp, so no pool moves and none is lost.)
+export function splashAt(g: Pick<Geyser, 'why' | 'x' | 'y'>, frame: number): { t: number; up: number } | null {
+  if (!LANDING || g.why !== 'fall') return null
+  const S = GEYSERS.splash
+  const t = (fightOwn(frame) - LANDING.strike) / SCENE.fps
+  if (t <= 0) return { t, up: 0 }
+  return { t, up: S.high * smooth(t / S.rise) * (1 - smooth((t - S.rise - S.stand) / S.fall)) * (1 + 0.06 * Math.sin(t * 23 + g.y)) }
+}
+// Where a jet's lava leaves the floor: its own place, or for a splash of the machine's landing the place the table names (GEYSERS.splash.from).
+export function splashFrom(g: Pick<Geyser, 'why' | 'x' | 'y' | 'of'>): Pt {
+  const to = LANDING && g.why === 'fall' ? GEYSERS.splash.from[g.of ?? ''] : undefined
+  return to ? onSeam(to[0], to[1]) : { x: g.x, y: g.y }
 }
 
 const keyed = (keys: readonly (readonly [CueName, number])[], frame: number, eased: boolean): number => {
@@ -1687,7 +1724,9 @@ export function makeLava(seed: number): Lava {
     const lean = new THREE.Group()
     lean.matrixAutoUpdate = false
     // What stands leans as the pillars do: the picture looks a little from below and from the right.
-    lean.matrix.set(1, 0, ARENA.leanX - wx(g.x) / EYE, wx(g.x), 0, 1, ARENA.lean - wy(g.y) / EYE, wy(g.y), 0, 0, 1, 0, 0, 0, 0, 1)
+    // (A splash of the machine's landing stands where it is thrown out: splashFrom.)
+    const foot = splashFrom(g)
+    lean.matrix.set(1, 0, ARENA.leanX - wx(foot.x) / EYE, wx(foot.x), 0, 1, ARENA.lean - wy(foot.y) / EYE, wy(foot.y), 0, 0, 1, 0, 0, 0, 0, 1)
     // Its glow: the same body, wide, added to the picture.
     const glowStuff = jetGlowStuff()
     for (const k of ['uSeed', 'uHeight', 'uWidth'] as const) glowStuff.uniforms[k]!.value = m.uniforms[k]!.value
@@ -2144,10 +2183,16 @@ export function makeLava(seed: number): Lava {
     u.uLava!.value = s.lava
     let n = 0
     list.forEach((g, i) => {
-      const t = seconds(frame, g.frame)
-      const up = geyserUp(g, frame)
+      // `told`: the seconds since the jet's own frame of the file. `t`: the clock the jet is drawn by: the same, or for a splash of the machine's landing the
+      // seconds since the strike.
+      const told = seconds(frame, g.frame)
+      const spl = splashAt(g, frame)
+      const t = spl ? spl.t : told
+      const up = spl ? spl.up : geyserUp(g, frame)
+      const SP = GEYSERS.splash
       const jet = jets[i]!, pool = pools[i]!
-      jet.mesh.visible = jet.glow.visible = up > 0.01
+      // (A splash of the machine's landing is drops and no column: nothing of it stands.)
+      jet.mesh.visible = jet.glow.visible = !spl && up > 0.01
       // The light on the floor round its foot: with the jet, flickering, and a little of it stays while the pool is hot.
       const F = LAVA.geyser.floor
       const lit = t > 0 ? (1 - lavaDay.value) * (F.day + (F.dusk - F.day) * room) * Math.min(1, up * 1.15 + 0.12) * (1 - LAVA.dull * s.cool) * lavaCutAt(wx(g.x), wy(g.y)) * (0.88 + 0.12 * Math.sin(time * 31 + g.x) * Math.sin(time * 17.3 + g.y)) : 0
@@ -2164,7 +2209,8 @@ export function makeLava(seed: number): Lava {
         pu.uTime!.value = time
         pu.uFill!.value = 1
         // The pool grows while the geyser jets and keeps what it has.
-        pu.uSpill!.value = 0.2 + 0.8 * (1 - Math.exp(-t / (g.jet * 0.8)))
+        // (A splash throws its pool open at once, not quite full; from where the old jet would have filled it further it fills as that one did.)
+        pu.uSpill!.value = spl ? Math.max(0.2 + (SP.pool[0]! - 0.2) * (1 - Math.exp(-t / SP.pool[1]!)), told > 0 ? 0.2 + 0.8 * (1 - Math.exp(-told / (g.jet * 0.8))) : 0) : 0.2 + 0.8 * (1 - Math.exp(-t / (g.jet * 0.8)))
         pu.uCool!.value = s.cool
         pu.uRoom!.value = room
         pu.uJet!.value = up
@@ -2173,13 +2219,98 @@ export function makeLava(seed: number): Lava {
         jet.stuff.uniforms.uTime!.value = jet.glowStuff.uniforms.uTime!.value = time
         jet.stuff.uniforms.uUp!.value = jet.glowStuff.uniforms.uUp!.value = up
         jet.glowStuff.uniforms.uGlow!.value = (LAVA.geyser.glow[0] + (LAVA.geyser.glow[1] - LAVA.geyser.glow[0]) * room) * Math.min(1, up * 1.2)
-        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
+        // (A splash lights the floor round its foot and no more: its light does not reach the button's word.)
+        if (!spl) light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
       }
       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
       // arcs to a ring round it. Each is read off the frame.
       for (let k = 0; k < per; k++, n++) {
         const id = (g.seat ?? i) * 131 + k
         const slot = slotOf(g, id)
+        if (spl) {
+          // A splash: every drop leaves once, low and fast, and comes down where the jet's last throws left their blots. The blots are those, each on the
+          // place and of the size the jet gave it; only when they land and how fast they cool is the splash's own.
+          // (The drops leave the opened channel beside the hull along a stretch of it, thrown outward, away from the hull: a sheet of lava that is widest and
+          // brightest at its foot and breaks into drops at its top. The blots lie where the old jet's did.)
+          const sf = splashFrom(g), own = sf.x === g.x && sf.y === g.y
+          const flightOf = (r: number): { from: number; air: number; top: number } => {
+            const share = SP.top[0]! + SP.top[1]! * Math.pow(hash(seed, id, 41 + r), SP.low)
+            return { from: SP.first * hash(seed, id, 31 + r), air: SP.air[0]! + SP.air[1]! * Math.sqrt(share), top: g.height * SP.high * share }
+          }
+          const th0 = throwOf(g, id, slot.last)
+          const fl = flightOf(slot.last)
+          const age = t - fl.from
+          // Outward: from the button's middle through the place. Along: the channel there.
+          const ol = Math.hypot(sf.x - KEEP.button.x, sf.y - KEEP.button.y) || 1
+          const ox = (sf.x - KEEP.button.x) / ol, oy = (sf.y - KEEP.button.y) / ol
+          const fan = (hash(seed, id, 47) - 0.5) * 2 * SP.fan
+          const dx = ox * Math.cos(fan) - oy * Math.sin(fan), dy = ox * Math.sin(fan) + oy * Math.cos(fan)
+          const off = (hash(seed, id, 43) - 0.5) * 2 * SP.wide
+          const x0 = sf.x - oy * off, y0 = sf.y + ox * off
+          const far = fl.top * (SP.lean[0]! + SP.lean[1]! * hash(seed, id, 53))
+          if (age > 0 && age <= fl.air) {
+            const cx = (dx * far) / fl.air, cy = (dy * far) / fl.air
+            const high = (a: number): number => 4 * fl.top * (a / fl.air) * (1 - a / fl.air)
+            where(x0 + cx * age, y0 + cy * age, high(age), at)
+            const dt = 0.006, later = age + dt
+            where(x0 + cx * later, y0 + cy * later, high(later), ahead)
+            ahead.sub(at)
+            const speed = ahead.length() / dt
+            turn.setFromUnitVectors(zAxis, ahead.normalize())
+            // Thick where it leaves the floor, thin where it breaks up.
+            const life = clamp01(age / fl.air)
+            const r = th0.r * (SP.thick[0]! + (SP.thick[1]! - SP.thick[0]!) * smooth(life / 0.6))
+            // Liquid thrown hard: drawn out long along its flight while it is fast, a round drop at the top of its arc.
+            size.set(r * SP.draw[0]!, r * SP.draw[0]!, r * Math.min(SP.draw[1]!, LAVA.geyser.strand[1] + speed / SP.draw[2]!))
+            m4.compose(at, turn, size)
+            blobs.setMatrixAt(n, m4)
+            const first = 1 - smooth(life / 0.35), last = smooth((life - 0.55) / 0.45)
+            blobs.setColorAt(n, tint.setRGB(2.0 + 0.9 * first - 1.3 * last, 0.62 + 1.15 * first - 0.5 * last, 0.05 + 0.3 * first - 0.04 * last))
+          } else {
+            m4.makeScale(0, 0, 0)
+            blobs.setMatrixAt(n, m4)
+          }
+          const landed = age - fl.air, q = landed / SP.crown
+          if (landed >= 0 && q < 1) {
+            const big = th0.r * (th0.clot ? 1.25 : 1)
+            at.set(wx(x0 + dx * far), wy(y0 + dy * far), 1)
+            size.set(big * LAVA.geyser.crownOut * (0.25 + 0.75 * q), big * LAVA.geyser.crownOut * (0.25 + 0.75 * q), Math.max(0.05, big * LAVA.geyser.crownHigh * 4 * q * (1 - q)))
+            turn.setFromAxisAngle(zAxis, th0.a + id)
+            m4.compose(at, turn, size)
+            crowns.setMatrixAt(n, m4)
+            const hot = 1 - 0.6 * q
+            crowns.setColorAt(n, tint.setRGB(1.1 + 1.9 * hot, 0.2 + 1.0 * hot * hot, 0.02 + 0.14 * hot * hot * hot))
+          } else {
+            m4.makeScale(0, 0, 0)
+            crowns.setMatrixAt(n, m4)
+          }
+          for (let j = 0; j < rounds; j++) {
+            const at0 = (i * per + k) * rounds + j
+            const r = slot.last - j
+            const f = r >= 0 ? flightOf(r) : null
+            const since = f ? t - f.from - f.air : -1
+            if (!f || since < 0) {
+              m4.makeScale(0, 0, 0)
+              marks.setMatrixAt(at0, m4)
+              continue
+            }
+            const th = j === 0 ? th0 : throwOf(g, id, r)
+            const splash = th.r * (th.clot ? 1.5 : 1.0) * (0.6 + 0.4 * smooth(since / 0.12))
+            at.set(wx(g.x + Math.cos(th.a) * th.ring), wy(g.y + Math.sin(th.a) * th.ring), 0)
+            size.set(splash * (1.5 + 1.3 * hash(seed, id, 9 + j)), splash * 0.75, 1)
+            turn.setFromAxisAngle(zAxis, th.a)
+            m4.compose(at, turn, size)
+            marks.setMatrixAt(at0, m4)
+            // Its warmth: the splash's own while it cools, and from long after, to the last figure, what the jet's blot has left on the file's clock.
+            const sinceOld = told - slot.first - r * slot.every - th.air
+            const back = smooth((told - SP.hand[0]!) / (SP.hand[1]! - SP.hand[0]!))
+            // (Thrown out at another place, the lava does not come down hot on the old jet's blots: they lie there cold.)
+            const hot = ((own ? Math.exp(-since / SP.cool[th.clot ? 1 : 0]!) : 0) * (1 - back) + (sinceOld >= 0 ? Math.exp(-sinceOld / (th.clot ? 0.5 : 0.2)) : 0) * back) * (1 - LAVA.dull * s.cool)
+            const ember = th.clot ? 0.1 : 0.02
+            marks.setColorAt(at0, tint.setRGB(0.035 + ember + 1.7 * hot, 0.02 + ember * 0.2 + 0.5 * hot * hot, 0.014 + 0.04 * hot * hot * hot))
+          }
+          continue
+        }
         const round = Math.min(slot.last, Math.floor((t - slot.first) / slot.every))
         let flying = false
         if (t > slot.first && round >= 0) {
@@ -2272,11 +2403,12 @@ export function makeLava(seed: number): Lava {
         const id = (g.seat ?? i) * 977 + k
         // The first of them come with the jet itself, so that dark smoke stands over its head from the start.
         const phase = (Math.pow(k / puffs, LAVA.geyser.smokeEarly) + 0.02 * hash(seed, id, 11)) * life
-        const turnOf = Math.floor((t - phase) / life)
-        const age = t - phase - turnOf * life
+        // (By the file's clock for every jet. A splash sends up no puff: only the thin thread its pool gives off from where the jet's own would have thinned.)
+        const turnOf = Math.floor((told - phase) / life)
+        const age = told - phase - turnOf * life
         const born = phase + turnOf * life
         const strong = born < g.jet + 0.3 ? 1 : 0.5
-        if (t <= phase) {
+        if (told <= phase || (spl && strong === 1)) {
           m4.makeScale(0, 0, 0)
           smoke.setMatrixAt(at0, m4)
           continue

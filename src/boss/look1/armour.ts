@@ -6,7 +6,7 @@ import { ground, railNow, underRail } from './draw'
 import { UNDERLIT, rimlit } from './kit'
 import type { Model } from './model'
 import { HULL, LEG } from './numbers'
-import { STAB } from '../film/act'
+import { DEATH, STAB, deathOn } from '../film/act'
 import { SOLID } from '../tune'
 
 export const ARMOUR = {
@@ -44,6 +44,7 @@ export const ARMOUR = {
   ember: [0.5, 0.05, 0.015],
   blade: { wide: 1.25, thick: 0.34, bevel: 0.46, proud: 1.08, line: [2.4, 0.11], jag: 0.03, far: 400, lit: 0.8, ridge: { high: 0.95, taper: 0.7, strip: 2.2, rim: [1.6, 0.9] }, heat: { cool: 0.16, bend: 3, white: [1.3, 2.2, 7], last: 0.25 }, tip: { r: [0.42, 4, 9], glow: [0.9, 0.42, 0.1] }, glow: [1, 0.42, 0.06], rim: { colour: 0x4a4d55, rough: 0.2 }, back: { colour: 0x1c1612, rough: 0.78, metal: 0.3 }, soot: 0x040404, spine: [[-1, 0], [-0.92, 0.3], [-0.5, 0.345], [-0.8, 0.41], [-0.62, 0.62], [-0.28, 0.655], [-0.42, 0.73]], edge: [[1, 0], [0.86, 0.14], [0.42, 0.62], [0.3, 0.74], [0.21, 0.752], [0.27, 0.775], [0.15, 0.872], [0.08, 0.882], [0.11, 0.9]] },
   steel: 0x0c0d10,
+  ash: { tone: 0x3c4046, metal: 0.35, rough: 0.55 },
   pitch: 0x020203,
   vents: { xs: [-185, -110, -35, 40, 115, 190], tall: [80, 170], wide: [11, 18], rows: 5, fade: 0.75, rags: 3, rag: [0.45, 0.85], curl: 0.5, heart: [0.45, 0.42], white: [3, 2.7, 2], one: [1, 1, 1], lean: [26, 0.012, 0.7], press: [0.02, 0.45], mid: [0.55, 0.75], jit: [30, 0.3, 0.5] },
   hot: [2.4, 0.6, 0.08],
@@ -61,7 +62,7 @@ export const blade = (points: readonly (readonly [number, number])[], side: numb
 const up = new THREE.Vector3(0, 1, 0)
 
 export const EYE_FILM = { soft: 14, rim: 0.06, core: [3, 1.4, 0.4], r: 30, cool: 2.5, seen: 40 } as const
-export interface Dressed { hit?: { y: number; z: number; heat: number; soft: number } | null; tall: number; time: number; dying: number; eye: number; glow: number; lines?: readonly number[]; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; slit?: number; boost: number; sway: readonly number[] }
+export interface Dressed { hit?: { y: number; z: number; heat: number; soft: number } | null; tall: number; time: number; dying: number; eye: number; glow: number; lines?: readonly number[]; core: number; shed: number; ash?: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; slit?: number; boost: number; sway: readonly number[] }
 
 export const spikeTall = (n: number, long: number): number => long * (ARMOUR.uneven[0] + (ARMOUR.uneven[1] - ARMOUR.uneven[0]) * hash01(n, 1, 95)) * ((ARMOUR.snapped as readonly number[]).includes(n) ? ARMOUR.snap[0] + ARMOUR.blade.jag : 1)
 export function bodySpikes(): { at: number[]; aim: number[]; tall: number }[] {
@@ -99,6 +100,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
   let nth = 0
   const B = ARMOUR.blade
   const dress = (mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => underRail(rimlit(underlit(studio(mat), UNDERLIT.reach, UNDERLIT.strength)))
+  const ashen = dress(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), ashFrom = new THREE.Color(ARMOUR.steel), ashTo = new THREE.Color(ARMOUR.ash.tone)
   const rim = ground(dress(new THREE.MeshStandardMaterial({ color: B.rim.colour, roughness: B.rim.rough, metalness: 1 })))
   const spineFace = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength), B.ridge.rim))
   const tipGlow = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(B.tip.glow[0], B.tip.glow[1], B.tip.glow[2]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }))
@@ -198,6 +200,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
   const A = ARMOUR
   const H = A.helm
   const helm = new THREE.Group()
+  const liners: THREE.Mesh[] = []
   const halves = [1, -1].map((side) => {
     const half = new THREE.Group()
     const shape = new THREE.Shape()
@@ -209,7 +212,8 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     const edge = put(new THREE.Mesh(new THREE.BoxGeometry(H.edge.wide, H.edge.wide, H.edge.z[1] - H.edge.z[0]), hotHelm), H.x + H.deep + H.bevel, H.edge.y, (H.edge.z[0] + H.edge.z[1]) / 2)
     const liner = put(new THREE.Mesh(new THREE.BoxGeometry(H.deep - 8, H.throat.thick, H.throat.z[1] - H.throat.z[0]), dark), H.x + H.deep / 2, -H.throat.thick / 2, (H.throat.z[0] + H.throat.z[1]) / 2)
     const lip = put(new THREE.Mesh(new THREE.BoxGeometry(H.deep + 2 * H.bevel + 2, H.throat.line, H.throat.line), hotHelm), H.x + H.deep / 2, -H.throat.thick - 1, H.throat.hot)
-    half.add(cast(new THREE.Mesh(shell, steel)), slit, edge, liner, lip)
+    liners.push(liner)
+    half.add(cast(new THREE.Mesh(shell, ashen)), slit, edge, liner, lip)
     for (const c of H.crown) {
       const hold = new THREE.Group()
       hold.position.set(-H.x, -side * H.hinge[0], -H.hinge[1])
@@ -425,12 +429,18 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     lamp.color.setRGB(ARMOUR.eye[0] * d.dying * d.eye, ARMOUR.eye[1] * d.dying * d.eye, ARMOUR.eye[2] * d.dying * d.eye)
     eyeLit.value.x = d.hit ? d.hit.soft : 0
     if (d.hit) eyeHit.value.set(d.hit.y, d.hit.z - ARMOUR.helm.slit.z, d.hit.heat * d.dying * d.eye, EYE_FILM.r)
-    const S = A.shed
+    const S = deathOn() ? { ...A.shed, ...DEATH.shed } : A.shed, ash = d.ash ?? 0
+    ashen.color.copy(ashFrom).lerp(ashTo, ash)
+    ashen.emissive.copy(ashen.color).multiplyScalar(DEATH.floor * ash)
+    for (const l of liners) l.material = ash > 0 ? ashen : dark
+    ashen.metalness = 0.75 + (ARMOUR.ash.metal - 0.75) * ash
+    ashen.roughness = 0.42 + (ARMOUR.ash.rough - 0.42) * ash
     const lands = (S.up + Math.sqrt(S.up * S.up + 2 * S.pull * (H.hinge[1] - S.floor))) / S.pull
     const t = Math.min(Math.max(0, d.shed), lands)
     const k = t / lands
+    const burst = 1 - Math.exp(-t / DEATH.burst)
     halves.forEach((h, i) => {
-      h.half.position.set(H.x + S.fore * t, h.side * (H.hinge[0] + S.out * t), H.hinge[1] + S.up * t - 0.5 * S.pull * t * t + d.rattle(i))
+      h.half.position.set(H.x + (deathOn() ? DEATH.far * burst : S.fore * t), h.side * H.hinge[0] + (deathOn() ? DEATH.outs[i]! * burst : h.side * S.out * t), H.hinge[1] + S.up * t - 0.5 * S.pull * t * t + d.rattle(i))
       h.half.rotation.set(-h.side * (d.part + S.roll * k), S.pitch * k, h.side * S.yaw * k)
     })
     const slit = d.slit ?? d.flare

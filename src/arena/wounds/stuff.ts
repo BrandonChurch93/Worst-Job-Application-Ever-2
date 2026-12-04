@@ -24,7 +24,9 @@ export const bandAt = (along: number): number => Math.max(0, 1 - Math.abs(along)
 // cool: the arena helper's cooling number (lavaAt(frame).cool, 0 to 1): what glows of the wounds dies with the lava field, by the factor the two of us agreed, 1 - 0.9 * cool (the Builder, 3:21 PM MT).
 // Frames over which the finishing beam's own dust thins out at the beam's end.
 export const DUST_OUT = 12
-export const now = { dust: { value: new THREE.Vector2(1e9, 1e9) }, hot: { value: 0 }, front: { value: 1e9 }, day: { value: new THREE.Vector3(0, BAND.lip, 0.97) }, cool: { value: 0 }, fill: { value: new THREE.Vector2(0, 0) }, lipFrom: { value: 1e9 }, lipLong: { value: 200 }, flat: { value: new THREE.Vector4(0, 0, 0, 1e9) }, frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) }, blast: { value: new THREE.Vector4(0, 0, 1, 0) }, blastK: { value: new THREE.Vector3(0, 1, 1e9) } }
+export const now = { dust: { value: new THREE.Vector2(1e9, 1e9) }, hot: { value: 0 }, front: { value: 1e9 }, day: { value: new THREE.Vector3(0, BAND.lip, 0.97) }, cool: { value: 0 }, fill: { value: new THREE.Vector2(0, 0) }, lipFrom: { value: 1e9 }, lipLong: { value: 200 }, flat: { value: new THREE.Vector4(0, 0, 0, 1e9) }, frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) }, blast: { value: new THREE.Vector4(0, 0, 1, 0) }, blastK: { value: new THREE.Vector3(0, 1, 1e9) },
+  // (The narrow clock line, late.ts: the two wounds born early, each as the frames of the file its parts are dated in and its lead now; 1 for each that is born early; the fight's own count now, -1 for none.)
+  lateA: { value: new THREE.Vector3(1e9, 1e9, 0) }, lateB: { value: new THREE.Vector3(1e9, 1e9, 0) }, lateN: { value: new THREE.Vector2(0, 0) }, count: { value: -1 } }
 
 // Molten ground by its heat, 0 to 1: a dark crust, dull red, orange, yellow. White is kept for the arrow's beam and the boss's core.
 const LAVA = /* glsl */ `
@@ -56,6 +58,14 @@ float wCrack( vec2 p ) {
 // so the floor does not hide it and whatever stands in front still does. A pixel whose ray does not pass through the mouth is thrown away: only what the mouth lets be seen is seen.
 // aC: the mouth's middle (x, y), its radius or half width, the film frame it is made. aD: for a hole its heading, its stretch, cooling seconds, what stays lit; for the trench the unit across it, cooling seconds, what stays lit.
 // aAmp, aPh: a hole's own outline. aS: how deep the corner lies (0 rim to 1 bed) and how the room's light falls on it.
+// (The narrow clock line, late.ts.) The frames a thing dated `born` is ahead of the file's frame: 0 for everything but the two wounds born early.
+const LATE_CLOCK = /* glsl */ `
+uniform vec3 uLateA;
+uniform vec3 uLateB;
+float wLead( float born ) {
+  return step( uLateA.x, born ) * step( born, uLateA.y ) * uLateA.z + step( uLateB.x, born ) * step( born, uLateB.y ) * uLateB.z;
+}
+`
 const HOLE_VERTEX = /* glsl */ `
 uniform vec3 uEye;
 uniform float uLift;
@@ -103,7 +113,7 @@ void main() {
 `
 const HOLE_FRAGMENT = /* glsl */ `
 uniform float uFrame;
-uniform float uDim;
+${LATE_CLOCK}uniform float uDim;
 uniform float uNight;
 uniform vec3 uDay;
 varying vec2 vX;
@@ -132,7 +142,7 @@ float wQuench( vec2 p, float born ) {
   return uBlastK.x * step( born, uBlastK.z - 0.5 ) * smoothstep( uBlastK.y, uBlastK.y * 0.45, distance( p, uBlast.xy + v * t ) );
 }
 void main() {
-  float age = ( uFrame - vC.w ) / 60.0;
+  float age = ( uFrame + wLead( vC.w ) - vC.w ) / 60.0;
   if ( age < 0.0 ) discard;
   vec2 d = vX - vC.xy;
   float grain = 0.75 + 0.5 * wNoise( vP * 0.7 );
@@ -332,7 +342,7 @@ void main() {
 
 export function holeStuff(trench: boolean, furrow = false): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uEye: { value: new THREE.Vector3(0, 0, 3000) }, uLift: { value: furrow ? 2.5 : 1 }, uFront: now.front, uDay: now.day, uFrame: now.frame, uDim: now.dim, uNight: now.night, uBlast: now.blast, uBlastK: now.blastK, uBeam: now.beam, uFlat: now.flat, uCool: now.cool, uFill: now.fill, uLipFrom: now.lipFrom, uBeamAt: now.beamAt, uBeamWay: now.beamWay, uLipLong: now.lipLong },
+    uniforms: { uEye: { value: new THREE.Vector3(0, 0, 3000) }, uLift: { value: furrow ? 2.5 : 1 }, uFront: now.front, uDay: now.day, uFrame: now.frame, uLateA: now.lateA, uLateB: now.lateB, uDim: now.dim, uNight: now.night, uBlast: now.blast, uBlastK: now.blastK, uBeam: now.beam, uFlat: now.flat, uCool: now.cool, uFill: now.fill, uLipFrom: now.lipFrom, uBeamAt: now.beamAt, uBeamWay: now.beamWay, uLipLong: now.lipLong },
     vertexShader: HOLE_VERTEX, fragmentShader: HOLE_FRAGMENT, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12
   })
   if (trench) m.defines = furrow ? { TRENCH: 1, FURROW: 1 } : { TRENCH: 1 }
@@ -366,7 +376,7 @@ void main() {
 `
 const MARK_FRAGMENT = /* glsl */ `
 uniform float uFrame;
-uniform float uDim;
+${LATE_CLOCK}uniform float uDim;
 uniform float uNight;
 uniform vec3 uDay;
 uniform sampler2D uMap;
@@ -391,7 +401,7 @@ float wQuench( vec2 p, float born ) {
   return uBlastK.x * step( born, uBlastK.z - 0.5 ) * smoothstep( uBlastK.y, uBlastK.y * 0.45, distance( p, uBlast.xy + v * t ) );
 }
 void main() {
-  float age = ( uFrame - vLife.x ) / 60.0;
+  float age = ( uFrame + wLead( vLife.x ) - vLife.x ) / 60.0;
   if ( age < 0.0 ) discard;
   // Only the part that lies on this slab's own top: the same drawing hangs on every slab, and each carries its share.
   // Its edge at the slab's edge is soft over a few px, not a stair of whole px: how many of five places round this one lie on the slab.
@@ -608,7 +618,7 @@ export function needSlabMap(): void {
 }
 export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK, uCool: now.cool, uBeam: now.beam, uHot: now.hot, uLipFrom: now.lipFrom, uDay: now.day }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
+    uniforms: { uFrame: now.frame, uLateA: now.lateA, uLateB: now.lateB, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK, uCool: now.cool, uBeam: now.beam, uHot: now.hot, uLipFrom: now.lipFrom, uDay: now.day }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending
   })
@@ -649,7 +659,7 @@ void main() {
 `
 const PIECE_FRAGMENT = /* glsl */ `
 uniform float uFrame;
-uniform float uDim;
+${LATE_CLOCK}uniform float uDim;
 uniform float uNight;
 uniform vec3 uDay;
 uniform vec3 uKey;
@@ -668,7 +678,7 @@ varying vec4 vLife;
 ${LAVA}
 void main() {
   #include <clipping_planes_fragment>
-  float age = ( uFrame - vLife.x ) / 60.0;
+  float age = ( uFrame + wLead( vLife.x ) - vLife.x ) / 60.0;
   float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -max( 0.0, age ) / vLife.y );
   vec3 n = normalize( vN );
   // The piece's own faces: its top is the floor's grey glaze, its sides and underside the dark rough body the floor breaks to.
@@ -800,7 +810,7 @@ void main() {
 }
 
 export function pieceStuff(key: THREE.Vector3): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uLava: now.lava, uCool: now.cool, uBeam: now.beam, uBeamAt: now.beamAt, uBeamWay: now.beamWay, uBlast: now.blast, uDay: now.day, uKey: { value: key } }, vertexShader: PIECE_VERTEX, fragmentShader: PIECE_FRAGMENT, side: THREE.DoubleSide })
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uLateA: now.lateA, uLateB: now.lateB, uDim: now.dim, uNight: now.night, uLava: now.lava, uCool: now.cool, uBeam: now.beam, uBeamAt: now.beamAt, uBeamWay: now.beamWay, uBlast: now.blast, uDay: now.day, uKey: { value: key } }, vertexShader: PIECE_VERTEX, fragmentShader: PIECE_FRAGMENT, side: THREE.DoubleSide })
 }
 
 // A piece of floor as it breaks off: a slab with five uneven corners, one unit long (x, the low hinge at +0.5, the broken end at -0.5), wide and thick.
@@ -833,14 +843,23 @@ uniform float uNight;
 uniform vec3 uDay;
 uniform float uBeam;
 uniform vec2 uDust;
+uniform float uCount;
+uniform vec3 uLateA;
+uniform vec3 uLateB;
+uniform vec2 uLateN;
 attribute vec4 aAt;
 attribute vec4 aLife;
+attribute float aCount;
 attribute vec2 aWay;
 varying vec2 vUv;
 varying vec4 vCol;
 varying float vSeed;
 void main() {
   float age = ( uFrame - aLife.x ) / 60.0;
+  // (The narrow clock line, late.ts: a crater's dust is dated by the fight's own count, aCount, and ages by the counts played since; -1: by the file's frame.
+  // A wound born early, uLateN 1, brings no crater dust of its own.)
+  if ( aCount >= 0.0 && aLife.y < 0.5 && uCount >= 0.0 ) age = ( uCount - aCount ) / 60.0;
+  if ( aCount >= 0.0 && aLife.y < 0.5 && step( uLateA.x, aLife.x ) * step( aLife.x, uLateA.y ) * uLateN.x + step( uLateB.x, aLife.x ) * step( aLife.x, uLateB.y ) * uLateN.y > 0.5 ) age = -1.0;
   vec3 c = aAt.xyz;
   float size = aAt.w;
   float a = 0.0;
@@ -888,9 +907,10 @@ void main() {
 }
 `
 export function puffStuff(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uBeam: now.beam, uDust: now.dust }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uBeam: now.beam, uDust: now.dust, uCount: now.count, uLateA: now.lateA, uLateB: now.lateB, uLateN: now.lateN }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
 }
-export interface Puff { x: number; y: number; z: number; size: number; born: number; smoke: boolean; seed: number; far: number; wx: number; wy: number }
+// count: for a crater's dust, the fight's own count it is born on (late.ts); without it the puff ages by the file's frame.
+export interface Puff { x: number; y: number; z: number; size: number; born: number; smoke: boolean; seed: number; far: number; wx: number; wy: number; count?: number }
 export function puffGeometry(list: readonly Puff[]): THREE.InstancedBufferGeometry {
   const g = new THREE.InstancedBufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
@@ -900,6 +920,7 @@ export function puffGeometry(list: readonly Puff[]): THREE.InstancedBufferGeomet
   g.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4))
   g.setAttribute('aLife', new THREE.InstancedBufferAttribute(life, 4))
   g.setAttribute('aWay', new THREE.InstancedBufferAttribute(way, 2))
+  g.setAttribute('aCount', new THREE.InstancedBufferAttribute(Float32Array.from(list, (p) => p.count ?? -1), 1))
   g.instanceCount = list.length
   return g
 }

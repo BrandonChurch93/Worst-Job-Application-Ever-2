@@ -491,6 +491,7 @@ export class Engine {
     r.setRenderTarget(this.acc.sample)
     r.state.buffers.stencil.setClear(turn ? 0 : SLAB_MARK)
     r.clear(true, true, true)
+    { const G = globalThis as any; if (G.__list) { const rows: string[] = []; const walk = (o: any, d: number): void => { rows.push(`${'  '.repeat(d)}${o.name || '-'} ${o.type} ${o.children.length} ${o.visible ? '' : 'hidden'} ro${o.renderOrder}` + (o.isMesh || o.isSprite ? ` geo ${o.geometry?.type} v${o.geometry?.attributes?.position?.count} mat ${o.material?.type} ${o.material?.name ?? ''} col ${o.material?.color?.getHexString?.() ?? ''} at ${o.matrixWorld.elements.slice(12, 15).map((n: number) => Math.round(n)).join(',')} ud ${JSON.stringify(o.userData).slice(0, 80)}` : '')); if (d < G.__list) for (const c of o.children) walk(c, d + 1) }; walk(shot.scene, 0); G.__names = rows; G.__list = 0 } if (G.__hide) shot.scene.traverse((o: any) => { o.__p = o.parent && o.parent.__p !== undefined ? o.parent.__p + '/' + o.parent.children.indexOf(o) : ''; let off = false; for (let u = o; u; u = u.parent) if (G.__hide.includes(u.name) || (u.__p && G.__hide.includes(u.__p))) { off = true; break } if (o.__mask === undefined) o.__mask = o.layers.mask; o.layers.mask = off ? 0 : o.__mask }) }
     r.render(shot.scene, shot.camera)
     this.sampleBounds?.apply(r, this.acc.sample)
     if (restore) restore()

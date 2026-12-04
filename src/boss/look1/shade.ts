@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { CANNON, HATCH, HULL, WING } from './numbers'
 import type { Pose } from './pose'
 import { BARREL } from '../film/breaks'
-import { filmFrameNow } from '../film/cues'
+import { barrelFrameNow } from '../film/act'
 
 // His own shadow on the ground, wide and soft, under the same light as the pillars of the arena.
 // The site's key (src/post/look.ts): toward the light (-0.65, 0.6, 0.36), so a shadow falls right and down the page, 42.7 degrees below +x.
@@ -127,7 +127,7 @@ export function makeShade(): Shade {
       strip(legs[i]![0], l.hip, l.knee, SHADE.legWide, on)
       strip(legs[i]![1], l.knee, l.foot, SHADE.legWide * 0.9, on)
     })
-    const film = filmFrameNow()
+    const film = barrelFrameNow()
     const out = p.cannon.show && p.cannon.off <= 0 && p.cannon.barrel > -200 && !(film !== null && film >= BARREL.shearAt)
     barrel.visible = out
     if (out) {

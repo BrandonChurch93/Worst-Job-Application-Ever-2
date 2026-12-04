@@ -5,12 +5,12 @@ import { roomDimNow, roomLight, roomLightNow, roomShaftNow } from '../../arena/r
 import { hash01 } from '../../core/random'
 import { barrelAt } from '../film/barrel'
 import { barrelDroopAt, eyeHotAt } from '../film/top'
-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
-import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
+import { BRACE, DEATH, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, deathOn, lookFrameNow, barrelFrameNow, reelAt, roarAct, roarAt, slamAt, stateAt, strikeOwn, tellAt, tuckAt } from '../film/act'
+import { BARREL, FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import { CAP, capHeld, capLit, capSet } from '../film/cap'
-import { sceneShot } from '../film/shots'
+import { fightShotIn, sceneShot } from '../film/shots'
 import { dayBack } from '../film/day'
 import type { BossView } from '../view'
 import type { Model } from './model'
@@ -25,7 +25,7 @@ import { handClear, staggerAt } from '../film/blows-answer'
 import { answeredAt, lashOf, restOf, wornAt } from '../film/answers'
 import { MARK, makeMarks } from './marks'
 import { BTN, CANNON, GUN, HIPS, HULL, LEG } from './numbers'
-import { GONE, K, RISEN, WORD, legIk, spearEnd, wordOwn, type Pose } from './pose'
+import { GONE, K, LEGLIT, RISEN, WORD, legIk, spearEnd, wordOwn, type Pose } from './pose'
 import { block } from '../../shell/metrics'
 import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
@@ -238,25 +238,31 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), mounted = new THREE.Matrix4(), thrown = new THREE.Matrix4()
   const shift = new THREE.Matrix4().makeTranslation(-(CANNON.breech[0] + CANNON.brake[1]) / 2, 0, 0)
   const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), s0 = new THREE.Vector3(), s1 = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), lie = new THREE.Euler()
+  const torn = studio(kit.steel.clone()), steels: THREE.Mesh[] = []
+  m.cannon.carriage.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === kit.steel) steels.push(o as THREE.Mesh) })
   const tear = (p: Pose): void => {
     const c = m.cannon.carriage
-    const frame = filmFrameNow()
+    const frame = barrelFrameNow()
     const t = frame !== null && p.shown && p.cannon.show ? barrelAt(frame) : null
     c.quaternion.identity()
     c.scale.set(1, 1, 1)
+    const loose = !!t && deathOn()
+    for (const s of steels) s.material = loose ? torn : kit.steel
+    if (loose) torn.emissive.copy(torn.color.copy(kit.steel.color)).multiplyScalar(LEGLIT * t!.free)
     if (!t) return
     if (t.gone) { c.visible = false; return }
+    const air = deathOn() && frame! <= BARREL.landAt, far = air ? Math.sin(Math.PI * Math.sqrt((frame! - BARREL.shearAt) / (BARREL.landAt - BARREL.shearAt))) : 0, free = air ? ease((frame! - BARREL.shearAt) / DEATH.loose) : t.free
     c.updateMatrix()
     m.body.updateWorldMatrix(true, false)
     rel.multiplyMatrices(inv.copy(object.matrixWorld).invert(), m.body.matrixWorld)
     mounted.multiplyMatrices(rel, c.matrix).decompose(p0, q0, s0)
-    thrown.compose(p1.set(t.x - 960, 540 - t.y, t.z), q1.setFromEuler(lie.set(t.roll, t.pitch, -t.yaw, 'ZYX')), s1.setScalar(K)).multiply(shift).decompose(p1, q1, s1)
-    thrown.compose(p0.lerp(p1, t.free), q0.slerp(q1, t.free), s0.lerp(s1, t.free))
+    thrown.compose(p1.set(t.x - 960 + far * DEATH.clear, 540 - t.y + far * DEATH.north, t.z + far * DEATH.lift), q1.setFromEuler(lie.set(t.roll, air ? BARREL.nose - DEATH.noseUp * Math.sin((Math.PI * (BARREL.nose - t.pitch)) / (2 * Math.PI * BARREL.turns)) : t.pitch, -t.yaw, 'ZYX')), s1.setScalar(K)).multiply(shift).decompose(p1, q1, s1)
+    thrown.compose(p0.lerp(p1, free), q0.slerp(q1, free), s0.lerp(s1, free))
     rel.invert().multiply(thrown).decompose(c.position, c.quaternion, c.scale)
   }
 
   const posed = (view: BossView, p: Pose): void => {
-    const frame = filmFrameNow()
+    const frame = lookFrameNow()
     const b = view.boss
     const film = frame !== null
     const f = frame ?? 0
@@ -294,14 +300,14 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     m.button.rotation.z = film && Math.cos(p.word.rot) < 0 ? Math.PI * ease((p.gone - GONE.button[0]) / (GONE.button[1] - GONE.button[0])) : 0
     capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall, p.gone > 0, p.gone < 1 ? 0 : p.after)
     marks.pose(frame, p.x, p.y, up)
-    blows.pose(frame, live, tall, film ? lensOf(f, view) : null)
+    blows.pose(filmFrameNow(), live, tall, film ? lensOf(filmFrameNow() ?? f, view) : null)
     treadMarks.pose(wounds && TREADS.film ? frame : null)
     const stage = film ? ease((f - CUE.STAGE2) / 20) * (1 - 0.8 * ease((f - CUE.DOWN) / 40)) : 0
     const act = film && !hush ? roarAct(f) : null
     const state = film ? stateAt(Math.floor(f)) : { lit: 1, sputter: 0, eye: 1, sag: 0 }
     const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift, state.sputter) : 0
     const wave = film && WAVE.on ? linesAt(Math.floor(f)) : null
-    armour.pose({ hit: film ? eyeHotAt(Math.floor(f)) : null, tall, time: view.time, dying: film ? dyingAt(f) : 1, eye: state.eye, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1) * (wave ? wave.body : state.lit), lines: wave?.lines, core: (0.3 + 0.7 * stage) * (act?.lit ?? 1) * state.lit, shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, slit: film ? Math.max(act?.slit ?? 0, slamAt(f).lift) : 0, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
+    armour.pose({ hit: film ? eyeHotAt(Math.floor(f)) : null, tall, time: view.time, dying: film ? dyingAt(f) : 1, eye: state.eye, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1) * (wave ? wave.body : state.lit), lines: wave?.lines, core: (0.3 + 0.7 * stage) * (act?.lit ?? 1) * state.lit, shed: film ? (f - CUE.DOWN) / fps : -1, ash: film && deathOn() ? ease((f - CUE.DOWN) / DEATH.ashen) : 0, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : film && deathOn() && f >= CUE.DOWN && f < CUE.DOWN + DEATH.shake ? (i: number) => DEATH.rattles * (1 - (f - CUE.DOWN) / DEATH.shake) * ((Math.floor((f - CUE.DOWN) / 2) + i) % 2 ? -1 : 1) : still, flare: vent, slit: film ? Math.max(act?.slit ?? 0, slamAt(f).lift) : 0, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
     const turned = film && up ? headingAt(f) : null
     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
     if (film) {
@@ -422,7 +428,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const thick = 1 + (TALL.thick - 1) * tall
     const fa = fallAt(f)
     const sl = hush ? { lift: 0, leg: 0, dip: 0 } : slamAt(f)
-    const st0 = staggerAt(Math.floor(f)), st = hush ? { ...st0, x: 0, y: 0, pitch: 0, roll: 0, dip: 0 } : st0
+    const st1 = staggerAt(Math.floor(f)), st2 = hush ? { ...st1, x: 0, y: 0, pitch: 0, roll: 0, dip: 0 } : st1, rl = film ? reelAt(f) : { x: 0, y: 0, pitch: 0, dip: 0 }, st = { ...st2, x: st2.x + rl.x, y: st2.y + rl.y, pitch: st2.pitch + rl.pitch, dip: st2.dip + rl.dip }
     const an = film ? (fa ? wornAt(f, 1 - fa.sink) : answeredAt(f)) : null
     const pitch0 = (-st.pitch + TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SHOWN.slam * sl.lift + SHOWN.bow * stage2 - BRACE.pitch * brace - BRACE.rear * recoil) * tall
     const roll0 = fa ? fa.roll * tall : (st.roll - SHOWN.roll * roar) * tall
@@ -473,6 +479,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       const wide = gone + TALL.spread * tall
       const fx = l.foot[0] + (l.foot[0] - l.hip[0]) * wide + SLAMS.reach * raised, fy = l.foot[1] + (l.foot[1] - l.hip[1]) * wide
       const foot: [number, number, number] = [fx * ct - fy * st, fx * st + fy * ct, l.foot[2] + (plant ? plant.lift * STEP.lift : 0) + SLAMS.leg * raised]
+      foot[0] += (rl.x / K) * tall; foot[1] -= (rl.y / K) * tall
       const limb = an ? an.feet[i]! : null
       if (limb) { const to = paged(limb.x, limb.y); foot[0] += to[0]; foot[1] += to[1]; foot[2] += (limb.z / K) * tall }
       const sw = film ? (an && !an.free ? lashOf(an, i) : legActAt(f, i)) : null
@@ -530,7 +537,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     dress.position.set(p.body.x, p.body.y, 0)
     const c = Math.cos(p.body.yaw)
     const sn = Math.sin(p.body.yaw)
-    const him = frame !== null ? fightPlaceAt(frame) : null
+    const him = frame !== null ? fightPlaceAt(filmFrameNow() ?? frame) : null
     const to = Math.atan2(540 - (him ? him[1] : view.arrow.y) - p.y, (him ? him[0] : view.arrow.x) - 960 - p.x) - figure.rotation.z
     const off = Math.max(-1, Math.min(1, Math.sin(to - p.body.yaw) * 1.6)) * (EYE.wide - EYE.pupil) / 2
     cone.position.set(HULL.hx * c - off * sn, HULL.hx * sn + off * c, 24)
@@ -563,6 +570,27 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       emberMat[i]!.opacity = tall * Math.sin(Math.PI * t)
     })
   }
-  const pose = (view: BossView, p: Pose): void => { posed(view, p); tear(p) }
+  const capX = new THREE.Vector3(), capY = new THREE.Vector3(), capZ = new THREE.Vector3(), capAt = new THREE.Vector3(), capQ = new THREE.Quaternion(), capFrame = new THREE.Matrix4(), capS = new THREE.Vector3()
+  const capTurn = (view: BossView, p: Pose): void => {
+    const b = m.button, f = lookFrameNow(), film = filmFrameNow()
+    b.rotation.x = 0
+    b.rotation.y = 0
+    if (f === null || film === null || !deathOn() || !p.shown || !b.parent) return
+    const k = ease((f - CUE.FALL) / (CUE.DOWN - CUE.FALL)) * (1 - ease((f - CUE.FIRE) / DEATH.capOff))
+    const lens = k > 0 ? fightShotIn(strikeOwn(), [view.boss.x - 960, 540 - view.boss.y, 0])?.pose : null
+    if (!lens) return
+    b.parent.updateWorldMatrix(true, false)
+    rel.multiplyMatrices(inv.copy(object.matrixWorld).invert(), b.parent.matrixWorld)
+    capAt.copy(b.position).applyMatrix4(rel)
+    const hx = lens.eye[0] - capAt.x, hy = lens.eye[1] - capAt.y, n = Math.hypot(hx, hy) || 1, s = Math.sin(DEATH.capTilt), c = Math.cos(DEATH.capTilt)
+    capZ.set((hx / n) * s, (hy / n) * s, c)
+    capX.set(hy / n, -hx / n, 0)
+    capY.crossVectors(capZ, capX)
+    rel.decompose(p0, q0, capS)
+    capQ.setFromRotationMatrix(capFrame.makeBasis(capX, capY, capZ)).premultiply(q0.invert())
+    b.quaternion.slerp(capQ, k)
+    b.position.add(p1.set(0, 0, (BTN.h / 2) * K * s * k).applyQuaternion(q0).divide(capS))
+  }
+  const pose = (view: BossView, p: Pose): void => { posed(view, p); tear(p); capTurn(view, p) }
   return { pose }
 }

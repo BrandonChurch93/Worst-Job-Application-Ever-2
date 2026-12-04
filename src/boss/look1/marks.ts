@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { slabAt, slabMatrix } from '../../arena/lava/slabs'
 import { hash01 } from '../../core/random'
 import { roomLightNow } from '../../arena/roomlight'
-import { LAST_SPARK, SHOCK, STAB, bossTurnAt, shockAt, slamFrontAt } from '../film/act'
+import { DEATH, LAST_SPARK, SHOCK, STAB, bossTurnAt, deathOn, hitOwn, shockAt, strikeOwn, slamFrontAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
 import { arrowAt } from '../film/path'
@@ -14,11 +14,12 @@ import { BODY, hullPointAt } from '../film/top'
 import { CANNON } from './numbers'
 import { K } from './pose'
 import { SOLID } from '../tune'
+import { FALLEN } from '../plan'
 import { band, lay, order, quad, soft, spindle, star, streak, underBar } from './draw'
 
 const SHOT: ParryWhat = 'shot'
 const ahead = (to: number, f: number): number => (to <= f ? to - f : Math.max(to - f, fightClock(to) - fightClock(f)))
-export const lastSparkAge = (f: number): number => fightClock(f) - fightClock(LAST_SPARK + 1) + 1
+export const lastSparkAge = (f: number): number => fightClock(f) - (deathOn() ? hitOwn() + DEATH.reel : fightClock(LAST_SPARK + 1)) + 1
 
 export const MARK = {
   clear: 0.012,
@@ -38,6 +39,7 @@ export const MARK = {
   },
   last: { fwd: (CANNON.pivotX + (CANNON.ribs[0] + CANNON.ribs[1]) / 2) * K, up: (CANNON.z + CANNON.r.ribs + BODY.risen) * K, count: 34, life: 40, size: [1.2, 3], out: [0.8, 5], rise: [3, 11], pull: 0.55, flash: [38, 3] },
   stab: { count: 30, life: 36, size: [1.2, 3.2], out: [1, 6.5], rise: [4, 13], pull: 0.6, flash: [40, 3] },
+  strike: { count: 60, life: 30, size: [1.6, 3.6], out: [2, 9], rise: [3, 12], pull: 0.7, flash: [36, 2], at: [-120, 30, 6] },
   bolt: { glow: CUE.GALLOP - 20, leave: CUE.GALLOP - 18, until: CUE.GALLOP - 13, again: { glow: CUE.GALLOP + 10, leave: CUE.GALLOP + 14, until: CUE.GALLOP + 19, flare: 90, under: 70 }, tell: 5, speed: 135, tail: 300, half: 10, sheath: 2.6, puff: [20, 110], flare: [170, 3], faint: 0.35 },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, swell: 3, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
@@ -194,7 +196,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     }
     return { sparks, flash, show }
   }
-  const lastBurst = burstOf(MARK.last, 6), stabBurst = burstOf(MARK.stab, 8)
+  const lastBurst = burstOf(MARK.last, 6), stabBurst = burstOf(MARK.stab, 8), strikeBurst = burstOf(MARK.strike, 9)
   const bolt = beamOf(shotMat, 47)
   const boltSheath = beamOf(sheathMat, 46.9)
   const boltGlow = order(new THREE.Mesh(puffs, glow([1, 0.75, 0.35])), 48)
@@ -285,7 +287,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     burst.scale.setScalar(Math.min(burst.scale.x, (MARK.split.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
     burst.updateMatrixWorld()
   }
-  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...smokes.flat(), ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, ...shockMeshes)
+  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...smokes.flat(), ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, strikeBurst.sparks, strikeBurst.flash, ...shockMeshes)
 
   const carry = new THREE.Matrix4()
   const flat = new THREE.Matrix4()
@@ -510,8 +512,9 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       lay(boltSheath.geometry, a[0] - 960, 540 - a[1], a[2], b[0] - 960, 540 - b[1], b[2], w * T.sheath)
     }
 
-    lastBurst.show(film && up, lastSparkAge(f), () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
+    lastBurst.show(film && up, lastSparkAge(f), () => { const at = hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up); return deathOn() ? [at[0] + DEATH.way[0] * DEATH.back, at[1] + DEATH.way[1] * DEATH.back, at[2]] : at })
     stabBurst.show(film, f - STAB.lands, () => STAB.point)
+    strikeBurst.show(film && deathOn(), fightClock(f) - strikeOwn(), () => [FALLEN.x + MARK.strike.at[0], FALLEN.y + MARK.strike.at[1], MARK.strike.at[2]])
 
     shock('stage2', frame, x, y)
     shock('slam', frame, x, y)

@@ -1,9 +1,11 @@
 // The nine floor slabs of the boss arena as bodies, for the film only: the pose of each by film frame (how far it is lifted, how far it is tilted about two axes) and which slab holds a point of the page.
-// Pure functions of the film frame, read from the cue table and the list of breaks. With no film frame every slab lies at rest: the live site and every still read rest.
+// Pure functions of the film frame, read from the cue table and the list of breaks (and, for the machine's landing alone, of the fight's own count of that frame,
+// src/film-clock.ts). With no film frame every slab lies at rest: the live site and every still read rest.
 // What rides on a slab (a mark, a crater, the arrow, a stump) asks slabAt for its slab once and slabMatrix or slabCarry for where the slab has taken it.
 import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
+import { FIGHT_BEFORE, fightFilm, fightOwn, fileFilm } from '../../film-clock'
 import { arrowAt } from '../../boss/film/path'
 import { POWER_BURST, POWER_PULSES } from '../../cursor/act/aura'
 import { PAGE, SLABS, type Pt } from '../layout'
@@ -54,7 +56,20 @@ export const SLAB = {
   // that holds the figure's last stand, his walk, the round of `KEEP.clear` about where he kneels, or the fallen button and `button` px round it drops
   // flat and stays so: in `takes` seconds from the boss's fall, falling faster as it goes and stopping hard; the slab the boss comes down on from the
   // frame its belly strikes. `shake`: how far it still shudders as it lands (px); `left`: the share of the beam's jolt it still takes.
-  flat: { takes: 0.28, button: 17, grid: 10, shake: 1.5, swing: 24, die: 6, left: 0.12 }
+  // Where the film rests before the fall both drop from the machine's strike instead (`landing` below).
+  flat: { takes: 0.28, quick: 1.6, button: 17, grid: 10, shake: 1.5, swing: 24, die: 6, left: 0.12 },
+  // The machine's landing (the Builder's order 674, 5:42 PM MT Dec 3: "the floor's answer belongs ON the strike"). Where the film rests on the frame before the
+  // fall while the fight goes on, the hull strikes the ground inside that rest: `ahead` frames of the fight's own count before the frame of the fall comes on the
+  // screen. No frame of the file names that moment, so it is counted as the fight counts. On it the ground of the finish begins to drop flat (`flat.takes`), the
+  // slab under the hull is driven down (`strike`) and every other slab takes one jolt that runs out at `speed` px a second; all of it dies away so that `still`
+  // frames after the strike nothing of it moves any more. Where the film does not rest before the fall (the lengths off) none of this is so: the floor answers
+  // the fall and the belly's strike as the file has them.
+  // The slab the hull lands on stays whole (the Builder, 9:06 PM MT Dec 3: the four pieces go) and is NOT lowered (9:58 PM MT: the sink is out, the lowered
+  // ground does not read). It "keeps Thursday's lean from the strike to the cut and goes level after the cut, out of view" (10:05 PM MT): from the strike
+  // it lies exactly as the frame the film rested on left it, takes no jolt and does not ride the lava on, so that the hull's ground neither rises nor
+  // sinks, and the ground the torn cannon lands on stays where it lay, above floor level; it drops flat for the finish in the last flat.takes before the
+  // frame before the cue DOWN. `hinge` and `lean` (0) are the lowered ground's names, kept so that nothing that imports them breaks; nothing reads them.
+  landing: { ahead: 8, still: 18, jolt: 9, swing: 34, die: 5, speed: 9000, hinge: [1180, 440] as readonly [number, number], lean: 0 }
 } as const
 
 export interface SlabPose {
@@ -134,11 +149,45 @@ export function slabsOfFinish(): readonly boolean[] {
   }
   return (flatSlabs = held)
 }
-// How far a slab has dropped flat at a film frame (0 not at all, 1 flat), and the seconds since it landed (below 0 before).
-function flatAt(index: number, frame: number): { k: number; landed: number } {
-  if (!slabsOfFinish()[index]) return { k: 0, landed: -1 }
-  const t = since(frame, blown && index === blown.index ? CUE.DOWN : CUE.FALL)
-  return { k: Math.pow(clamp01(t / SLAB.flat.takes), 1.5), landed: t - SLAB.flat.takes }
+// The machine's strike on the ground, in the fight's own count (src/film-clock.ts), and the count from which the ground lies still; null where the film does not
+// rest before the fall. Read from the film's clock: the frames the film rests on the frame before the fall, and the count on which the fall comes on the screen.
+export const LANDING: { strike: number; still: number } | null = ((): { strike: number; still: number } | null => {
+  const before = CUE.FALL - 1, last = fightFilm(before)
+  let first = last
+  while (first > last - 100000 && Math.abs(fileFilm(first - 1) - before) < 1e-6) first--
+  const rests = last - first
+  if (!(rests > 0)) return null
+  const strike = fightFilm(CUE.FALL) - FIGHT_BEFORE - Math.min(SLAB.landing.ahead, rests)
+  return { strike, still: strike + SLAB.landing.still }
+})()
+// The seconds since that strike at a film frame (the frame on the screen answers with the count as played, so it runs through the rest), and how much of the
+// landing's shaking is left (1 at the strike, 0 from the count the ground lies still). Null where there is no such strike.
+function landingAt(frame: number): { s: number; left: number } | null {
+  if (!LANDING) return null
+  const n = fightOwn(frame) - LANDING.strike
+  return { s: n / SCENE.fps, left: 1 - smooth(n / SLAB.landing.still) }
+}
+// How far a slab has dropped flat at a film frame (0 not at all, 1 flat), and the seconds since it landed (below 0 before). `sinks`: for the slab the hull
+// lands on, on the machine's strike, how far it is driven down and still lies so (0 none; it goes back to 0 as the slab comes level for the finish).
+function flatAt(index: number, frame: number): { k: number; landed: number; sinks: number } {
+  if (!slabsOfFinish()[index]) return { k: 0, landed: -1, sinks: 0 }
+  const land = landingAt(frame)
+  if (!land) {
+    const t = since(frame, blown && index === blown.index ? CUE.DOWN : CUE.FALL)
+    return { k: Math.pow(clamp01(t / SLAB.flat.takes), 1.5), landed: t - SLAB.flat.takes, sinks: 0 }
+  }
+  // Struck down, not let fall: quickest on the strike and slowing to rest, so that what lies across a seam of this ground is torn under the blow and nothing
+  // of it jumps as the slab comes to rest (the Builder, 7:27 PM MT Dec 3).
+  const k = 1 - Math.pow(1 - clamp01(land.s / SLAB.flat.takes), SLAB.flat.quick)
+  if (!(blown && index === blown.index)) return { k, landed: land.s - SLAB.flat.takes, sinks: 0 }
+  // The slab the hull lands on is not struck flat (the Builder, 10:05 PM MT Dec 3: "the struck slab keeps Thursday's lean from the strike to the cut and
+  // goes level after the cut, out of view; nothing else changes"): it lies as it lay, so that the hull's ground neither rises nor sinks under the fall, and
+  // drops flat for the finish in the last flat.takes before the cue DOWN, so that nothing of the ground answers on that cue. (The camera's rows cannot be
+  // read here, the slabs load before them: tests/c8s-arena-load. That this stretch lies after the cut of the shot of the strike is held by
+  // tests/c8s-arena-slabs, which reads the rows.) `sinks` stays 0: the sink is out.
+  // (One frame before that cue: it lies level on the frame before the cue is played, and on the cue nothing moves.)
+  const late = Math.pow(clamp01(since(frame, CUE.DOWN - 1) / SLAB.flat.takes + 1), 1.5)
+  return { k: late, landed: -1, sinks: 0 }
 }
 
 // Where the power-up's rings run out from: the arrow's place at the burst. Asked at first use and kept, never as this module loads:
@@ -152,6 +201,11 @@ export function slabPose(index: number, frame: number | null): SlabPose {
   const rest = REST[index] ?? REST[0]!
   if (frame === null || frame < SCENE.first || frame > SCENE.last) return rest
   const m = rest.pivot
+  // The slab the hull lands on lies STILL from the machine's strike until it drops flat for the finish (the Builder, 10:05 PM MT Dec 3: it "keeps
+  // Thursday's lean from the strike to the cut"): it is held as the frame the film rested on left it (the frame before the fall), and does not ride the
+  // lava on while the hull lies on it. `live` is the frame as it is, for the landing's own clock.
+  const live = frame
+  if (LANDING && blown && index === blown.index && frame < CUE.DOWN && fightOwn(frame) > LANDING.strike) frame = Math.min(frame, CUE.FALL - 1)
   let lift = 0, tx = 0, ty = 0
   // The slab's own way to lean: one direction on the floor, the same at every frame.
   const own = hash(index, 1) * Math.PI * 2
@@ -236,7 +290,16 @@ export function slabPose(index: number, frame: number | null): SlabPose {
     }
   }
   // 5. The fall.
-  if (blown) {
+  const land = landingAt(live)
+  if (land) {
+    // The landing on the strike: every slab that keeps its lean takes one jolt as the blow reaches it, and all of it has died away by the count the ground
+    // lies still. A slab that drops flat answers with its drop alone, and the slab under the hull gives way (5c). The slab he stands on takes none (the
+    // Builder, 8:13 PM MT Dec 3: "He does not ride it, so his ground must not move against his shoes").
+    if (land.s > 0 && land.left > 0) {
+      const L = SLAB.landing
+      if (!slabsOfFinish()[index] && index !== slabAt(KEEP.stand.x, KEEP.stand.y)) lift += land.left * jolt(land.s - away(SLAB.dome).far / L.speed, L.jolt, L.swing, L.die)
+    }
+  } else if (blown) {
     const f = SLAB.fall
     const t = since(frame, blown.frame)
     if (t > 0) {
@@ -252,19 +315,26 @@ export function slabPose(index: number, frame: number | null): SlabPose {
     }
   }
   // 5b. The belly strikes the middle slab.
-  {
+  if (!land) {
     const k = SLAB.strike
     const t = since(frame, CUE.DOWN)
     if (blown && index === blown.index) lift -= jolt(t, k.drive, k.swing, k.die)
     else lift += jolt(t - away(SLAB.dome).far / k.speed, k.jolt, k.swing, k.die)
   }
   // 5c. The ground of the finish drops flat, shudders once as it lands, and lies still.
-  const flat = flatAt(index, frame)
+  const flat = flatAt(index, live)
   if (flat.k > 0) {
     lift *= 1 - flat.k
     tx *= 1 - flat.k
     ty *= 1 - flat.k
-    lift -= jolt(flat.landed, SLAB.flat.shake, SLAB.flat.swing, SLAB.flat.die)
+    lift -= (land ? land.left : 1) * jolt(flat.landed, SLAB.flat.shake, SLAB.flat.swing, SLAB.flat.die)
+  }
+  if (flat.sinks > 0) {
+    // The slab the hull lands on, driven down by the strike as a door on its hinge (SLAB.landing): its high side looks to the hinge, and the hinge stays
+    // at floor level.
+    const h = SLAB.landing.hinge, far = Math.hypot(h[0] - m.x, h[1] - m.y), by = SLAB.landing.lean * flat.sinks
+    lean(by, (h[0] - m.x) / far, (h[1] - m.y) / far)
+    lift -= Math.sin(by) * far
   }
   // 6. The finishing beam.
   {
@@ -290,7 +360,6 @@ export function slabMatrix(index: number, frame: number | null, out = new THREE.
 }
 
 const carried = new THREE.Vector3(), carry = new THREE.Matrix4()
-
 // Where the floor has carried a point of the page (page px, `z` above the floor at rest): the point in the arena's frame, and the slab it rides.
 export function slabCarry(x: number, y: number, frame: number | null, z = 0): { x: number; y: number; z: number; slab: number } {
   const slab = slabAt(x, y)
