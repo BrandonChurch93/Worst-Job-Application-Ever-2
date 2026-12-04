@@ -7,7 +7,7 @@ import { BALL, floorZ, table } from '../../../table/layout'
 const W = 960, Ht = 540
 const m = table.models.find((x) => x.id === 'corporate.hq')!
 const h = hqHole(), col = hqColumn()
-const z0 = floorZ(m.level ?? 0)
+const z0 = -1
 console.log('BALL', BALL, 'hq box', m.box, 'h', m.h, 'level', (m as { level?: number }).level, 'floorZ', z0)
 console.log('hole', h, 'floor height', ((h.top - h.foot) / GLASS_OUT.floors).toFixed(3))
 col.forEach((c, k) => console.log(COLUMN.names[k], 'on', spanTake.frameOf(COLUMN.names[k]!), 'foot', c.foot.toFixed(3), 'top', c.top.toFixed(3), 'wide', c.wide.toFixed(3)))
