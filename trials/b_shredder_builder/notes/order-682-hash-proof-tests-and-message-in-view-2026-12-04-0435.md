@@ -29,7 +29,7 @@ Switches of mine set off for the proof: CINE.on, DRAG_LONG.on, DRAG_LONG.count.o
 
 The second and third rows fail the same eleven tests with the same messages (the failure lines of both logs have one md5, 4d5d76e1).
 
-Why the nine more fail, one line each. Six fail by Thursday's film order alone, with no code of mine:
+Why the nine more fail, one line each. Six fail by Thursday's film order alone, with no code of mine (MEASURED: they fail on the clean tree once that file is copied in). Which key of the film order does it is my reading of each failure message; no run singled a key out:
 
 1. c8s-step1-pile, "draws no held key": a key carries 8 numbers where the test names 6; the one Email field of the film order.
 2. c8s-step1-tug-poses, "pose for pose": the sum of the poses is not the named one; the beat borders move the tug (and my longer tug moves it again when on).
