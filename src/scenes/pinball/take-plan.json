@@ -14,6 +14,7 @@
   "cupDipFade": {"v": 9, "what": "the dip's swing dies away at this rate a second"},
   "cupDipSwing": {"v": 31.4, "what": "the dip's swing, in radians a second"},
   "pull": {"v": 0.9, "what": "balls the plunger is drawn back with him on it before it fires"},
+  "housingRest": {"v": 0.156, "what": "balls down the page from his rest in the cup at which his rim meets the face of the plunger's housing (the face at 48.906, MEASURED by the parts and lens helpers; 0.13 from where he stood on frames 36 to 40): he follows the tip that far and rests there while the tip draws on into the box; on the launch the tip strikes him"},
   "launchSecond": {"v": 2.5, "what": "second of the scene on which the plunger fires; the wait before it is the spring being drawn"},
   "lampSeconds": {"v": [0.5, 1, 1.5, 2], "what": "seconds at which the four banks of lamps wake, from the bottom up: the plate, the Street, the Office, Corporate"},
   "launchSpeed": {"v": 36, "what": "balls a second off the plunger and up the lane"},

@@ -120,7 +120,8 @@ name('cupCatch', tCup, 'blow', 'plunger')
 causes.push({ name: 'cupSpring', t0: tCup, t1: P.launchSecond })
 const tLaunch = P.launchSecond
 const wait = tLaunch - tCup
-legs.push({ t: tCup, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup, a: [0, 0, P.pull / (wait * wait)], w: [P.cupDip, P.cupDipFade, P.cupDipSwing, 0] }] })
+const tFace = tCup + wait * Math.sqrt(P.housingRest / P.pull)
+legs.push({ t: tCup, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup, a: [0, 0, P.pull / (wait * wait)], w: [P.cupDip, P.cupDipFade, P.cupDipSwing, 0] }, { t: tFace, a: [P.housingRest] }] })
 tracks.plunger = [{ t: 0, a: [0] }, { t: tCup, a: [0, 0, 1 / (wait * wait)], w: [P.cupDip / P.pull, P.cupDipFade, P.cupDipSwing, 0] }]
 P.lampSeconds.forEach((s, i) => name(['lampPlate', 'lampStreet', 'lampOffice', 'lampCorporate'][i], s, 'cue'))
 name('ringStreet', P.lampSeconds[0] + P.ringStreetAfter / fps, 'cue', 'street.flipper.right')
@@ -129,7 +130,9 @@ name('ringStreet', P.lampSeconds[0] + P.ringStreetAfter / fps, 'cue', 'street.fl
 name('launch', tLaunch, 'blow', 'plunger')
 const tStroke = (2 * P.pull) / P.launchSpeed
 const kickAcc = P.launchSpeed / tStroke
-legs.push({ t: tLaunch, k: 'free', st: 'cup', p: [cup[0], cup[1] + P.pull], v: [0, 0], acc: [0, -kickAcc], z: zStreet })
+const tStrike = Math.sqrt((2 * (P.pull - P.housingRest)) / kickAcc)
+legs.push({ t: tLaunch + tStrike, k: 'free', st: 'cup', p: [cup[0], cup[1] + P.housingRest], v: [0, -kickAcc * tStrike], acc: [0, -kickAcc], z: zStreet })
+notes.push(['plunger: he follows the tip back balls', P.housingRest, 'and rests against the housing from frame', f3(tFace * fps), 'the tip draws on to', P.pull, 'fires on', f3(tLaunch * fps), 'strikes him frames later', f3(tStrike * fps), 'at balls a second', f3(kickAcc * tStrike), 'he is on the lane at', f3((tLaunch + tStroke) * fps)])
 tracks.plunger.push({ t: tLaunch, a: [1, 0, -0.5 * kickAcc / P.pull] }, { t: tLaunch + tStroke, a: [0] })
 const tRail = tLaunch + tStroke
 const railLen = L.railLength(launch)
