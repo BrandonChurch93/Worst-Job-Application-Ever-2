@@ -26,7 +26,7 @@ export const E = {
   // The coal: its glow as a coal (0 to 1), and the frames over which his fire sinks to it after the third blow.
   coal: 0.55, sink: 6,
   // THE WIND-UP (T88 A 2): the level of the flame on him on windUp's frame and on the last before click3, and how bright his glass's rim goes.
-  wind: [0.3, 1], rim: 0.8,
+  wind: [0.12, 1], rim: 0.8,
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
   click: 5, clickWide: [0.16, 0.42],
   // The ring's burst on the flipper runs this many frames from the click (the effects kit's number); the flipper's top lies this high over the floor.
