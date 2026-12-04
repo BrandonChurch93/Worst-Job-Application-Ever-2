@@ -92,3 +92,14 @@ those frames, travel 0.15 of a ball at the least, he 0.223 of the height at the 
 D7 file does on every frame; on, it differs on the 14 frames from the cut only. probes/kc2.ts and kc3.ts count what crosses him and
 try starts; probes/dv.ts writes every view out as figures to compare two files; probes/rows3.sh is rows2.sh with the switches' base
 and extra lines handed in. Drawn at draft on this machine for the lay before (15 pictures, not sent).
+
+The flipper whole after the click (ruling T130 d 3, 4 December, 2:55 PM Mountain Time): lays/click.D9.scratch.ts is the D7c file with
+places a far lay may have between the click and the next blow (`after`), and two lays that use one: D8 (the look held a little longer
+on the flipper two frames after the click, the glass 2 degrees wider) and D9 (the same with the look 5 degrees further round). Seen
+in draft pictures on this machine on the take of ruling T130 a: with D7 and D8 the right edge cuts the flipper's far end two frames
+after the click; with D9 the flipper is whole on the click and two frames after it, its far end near the edge. Measured by
+projection for D9: it differs from D7 on the frames 2 before the click to 8 after it only; lens turn 3.43 degrees a frame at the
+most; he 0.39 across the picture on the click and 0.29 two frames after; D7 and the clear start answer as before from this file.
+The sheet critic took the strip with D9 as a step at 2:59 PM and named one fault before the click: on two film pictures ten and
+eight frames before it the table's lamps slide about twice as far across the picture as he moves. Switch: farBall set to D9; off
+as committed. probes/fl.ts and fl2.ts print where the flipper's pivot and tip stand in the picture about the click and try a place.
