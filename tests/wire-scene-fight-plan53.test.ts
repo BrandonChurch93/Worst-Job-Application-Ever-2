@@ -67,8 +67,7 @@ describe('the fight scene on the second plan', () => {
     const moved = (n: number) => now.plan53.fromToday(n)
     const oldLines = then.scene.captions().filter((l) => moved(l.from))
     expect(lines.map((l) => l.text)).toEqual(oldLines.map((l) => l.text))
-    // A line of a new folder stands on the new count's own frame of its place in the music, which may lie one frame beside the carried frame (each count rounds for itself).
-    lines.forEach((l, i) => expect(Math.abs(l.from - moved(oldLines[i]!.from)!.frame)).toBeLessThanOrEqual(1))
+    expect(lines.map((l) => l.from)).toEqual(oldLines.map((l) => moved(l.from)!.frame))
     for (const l of lines) { expect(l.to).toBeGreaterThan(l.from); expect(l.to).toBeLessThanOrEqual(now.scene.frames) }
     const oldCues = then.scene.cues().filter((c) => moved(c.frame))
     expect(cues.map((c) => c.name).sort()).toEqual(oldCues.map((c) => c.name).sort())
