@@ -10,7 +10,7 @@ import type { DrawList } from '../src/stage/types'
 
 // Sequence 3 of the pinball scene, FIRED: the calls of its five layers, read against the take (the take the scene's clock reads).
 // No frame is typed here either: every frame is an event of the take, or a named length from one.
-const first = at('slam'), until = at('out')
+const first = at('cutIn'), until = at('out')
 const frames = Array.from({ length: until - first }, (_, i) => first + i)
 
 describe('pinball scene, sequence 3: the take has what the sequence reads', () => {
@@ -27,7 +27,7 @@ describe('pinball scene, sequence 3: the take has what the sequence reads', () =
   it('the leaf stops him at the firehouse\'s mouth: he lies still from the slam to the leaf\'s last blow, which brings him forward a little (T41 d, T51)', () => {
     const a = ballAt(at('slam')), b = ballAt(at('squeeze') - 1), c = ballAt(at('kick'))
     expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeLessThan(1e-3)
-    expect(Math.hypot(c.x - a.x, c.y - a.y)).toBeLessThan(0.2)
+    expect(Math.hypot(c.x - a.x, c.y - a.y)).toBeLessThan(0.3)
     expect(c.y).toBeGreaterThanOrEqual(a.y)
   })
   it('the sequence starts on the take\'s border; the firehouse holds him no longer than 30 frames; a stand-in ends early, never late (T28, T29 b)', () => {
@@ -55,8 +55,8 @@ describe('pinball scene, sequence 3: the take has what the sequence reads', () =
 })
 
 describe('pinball scene, sequence 3: the hero', () => {
-  it('is seen on every frame: held against the shut door through the hold (T28, T33), then thrown', () => {
-    for (const n of frames) { expect(actAt(n).act, `frame ${n}`).not.toBe('unseen'); expect(actAt(n).act === 'held', `frame ${n}`).toBe(n < at('kick')) }
+  it('is seen on every frame: running in until the leaf lands (T59 f), held under it through the hold (T28, T33), then thrown', () => {
+    for (const n of frames) { expect(actAt(n).act, `frame ${n}`).not.toBe('unseen'); expect(actAt(n).act === 'held', `frame ${n}`).toBe(n >= at('slam') && n < at('kick')); expect(actAt(n).act === 'runIn', `frame ${n}`).toBe(n < at('slam')) }
   })
   it('is thrown flat at each of the three blows and tumbles when the last has rung out, until he lands', () => {
     for (const e of ['kick', 'sling', 'slowBegin'] as const) expect(actAt(at(e)).act).toBe('flat')

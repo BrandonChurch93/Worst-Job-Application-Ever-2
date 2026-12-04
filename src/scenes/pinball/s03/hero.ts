@@ -36,6 +36,7 @@ export const flipperUnder = (n: number): { x: number; y: number } => {
 
 export type Act =
   | { act: 'unseen' } // not drawn (no frame of this sequence since the door stops him outside: ruling T33)
+  | { act: 'runIn' } // the sequence's frames before the leaf lands: he runs in point first along his way, sequence 2's own act carried on
   | { act: 'held' } // stopped against the firehouse's shut door: still, his flat side to the lens, his tip up the table at the door
   | { act: 'flat'; from: number[]; k: number } // thrown flat, away from what struck him; k 0 to 1 through HERO.flat
   | { act: 'tumble'; turns: number } // tumbling, on the slowed clock: the true seconds since the blow that set him tumbling
@@ -45,6 +46,7 @@ export type Act =
 const BLOWS = ['kick', 'sling', 'wall'] as const // the kick (with Student Loans on its frame), the right slingshot, the top wall (ruling T40)
 /** The act the arrow is in on frame n of the scene, and what the act is handed. */
 export function actAt(n: number): Act {
+  if (n < at('slam')) return { act: 'runIn' }
   if (within(n, 'slam', 'kick')) return { act: 'held' }
   const land = at('land'), click = at('click')
   if (n < land) {
@@ -112,6 +114,7 @@ const point = (n: number): V3 => {
 export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   const a = actAt(n), glass = glassAt(n)
   if (a.act === 'unseen') return null
+  if (a.act === 'runIn') return before ?? ride(n, glass, eye)
   // THE HOLD (rulings T41 d and e, T50): the leaf has come down on the back of his crown. pin_pose_2's act: his tip on the leaf's foot, rocking and
   // straining under it, thrown off it by the leaf's landing and by each thump, harder each time; no two frames alike. On the slam's frame his point
   // is where sequence 2 left it the frame before and comes round from there (T50, point 3).
@@ -126,6 +129,7 @@ const lensOf = (lensCell as { lens?: Lens }).lens
 export const cursor: Cursor = (c) => {
   const eye = lensOf?.(c)?.eye ?? homePose(0).eye
   const slam = at('slam')
-  const seat = seatAt(c.n, eye, c.n < slam + LEAF.turn ? seatBefore({ ...c, n: slam - 1 }) : undefined)
+  // Before the leaf lands he is in sequence 2's own act on this same frame; from its landing his point comes round from that act's last seat.
+  const seat = seatAt(c.n, eye, c.n < slam + LEAF.turn ? seatBefore({ ...c, n: Math.min(c.n, slam - 1) }) : undefined)
   return seat ? seatPose(seat, glassAt(c.n)) : null
 }

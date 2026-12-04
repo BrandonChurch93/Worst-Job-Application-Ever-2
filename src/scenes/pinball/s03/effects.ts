@@ -14,6 +14,7 @@ const GLOW = 0.6 // balls over the floor the click's glow sits at: on the flippe
 // The leaf's blows on him, in order, and the lintel the dust falls from (balls: across the bay's mouth, down the Street, above the floor).
 const HAMMER = ['slam', 'thump1', 'thump2', 'squeeze'] as const
 const LINTEL = { x0: 4.4, x1: 5.7, y: 3.7, up: 1.5 }
+const JAMB = { x: 4.45, up: 0.9 } // the plate's face at the left jamb, across in balls, and how high over the floor the flash stands
 const SPARK = 14 // frames a blow's sparks are called for
 const LEAN = 0.3 // of a true frame between two places of his fire's tail
 
@@ -105,6 +106,10 @@ export const draw: Draw = (c, out) => {
   // A blow's flash (in the picture on its own frame and the next: the law of two frames): the right slingshot's crack and the top wall's blow.
   fx.blow(out, { id: 0, at: { x: sling.x + 0.5, y: sling.y, z: floorZ(2) + GLOW }, age: since(n, 'sling') })
   fx.blow(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5, z: floorZ(2) + GLOW }, age: since(n, 'wall') })
+  // On the slam he strikes the Student Loans plate at the bay's left jamb (ruling T59 f): the blow's flash and the dust there too, laid to rise over
+  // his far rim (the touch itself is on his far side from the lens).
+  fx.blow(out, { id: 7, at: { x: JAMB.x, y: door.y - 0.2, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.8 })
+  fx.dust(out, { id: 7, from: { x0: JAMB.x - 0.2, x1: JAMB.x + 0.2, y: door.y - 0.3, z: floorZ(2) + LINTEL.up }, age: since(n, 'slam') })
   // Dust shaken from the firehouse's lintel by the leaf's landing and by each blow after it, more with each (rulings T41 e, T48 point 8).
   // The leaf's landing, each thump and the last blow: a flash where its foot strikes him, larger with each (ruling T41 e); the kick's own flash.
   HAMMER.forEach((e, i) => fx.blow(out, { id: 2 + i, at: { x: door.x, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + 1 }, age: since(n, e), size: 0.4 + 0.2 * i }))
