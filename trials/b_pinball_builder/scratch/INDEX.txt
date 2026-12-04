@@ -63,3 +63,4 @@ s-tap0 6 files differ in the pinball files from /tmp/c6 (777f77e5), 17181 bytes
 s-th 2 files differ in the pinball files from /tmp/k-pv (bd814772), 21383 bytes
 s-th0 11 files differ in the pinball files from /tmp/c6 (777f77e5), 200414 bytes
 s-u7 5 files differ in the pinball files from /tmp/c6 (777f77e5), 29345 bytes
+k-cut 3 files differ in src from /tmp/c4 (4e2a23f9 with its uncommitted state, see worktrees/); k-warm2 equal in src to /tmp/c5 (171968e7, branches/local-c8s-warm)
