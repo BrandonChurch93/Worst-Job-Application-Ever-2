@@ -1,4 +1,4 @@
-// A CLOCK TO EACH GROUP OF THE FLOOR'S WOUNDS (the fight director, 12:43 PM MT, December 4). The wreck helper's file; no old file is edited, an old body is called.
+// A CLOCK TO EACH GROUP OF THE FLOOR'S WOUNDS. The wreck helper's file; no old file is edited, an old body is called.
 // The old film's wounds are one body on one frame: a wound can only come in the old film's order. Here each group of wounds (wreck-layer.ts, FloorGroup) is one more
 // old body, made by the old maker, of which ONLY that group's wounds are drawn: its holes, rims, soot, cracks, glow, rubble, dust and smoke. It is posed at its own old
 // frame, and its stuff reads the old film's numbers of that frame (the frame itself, the heat, the burnt bed, the beam) from a set of its own, kept as the old pose leaves

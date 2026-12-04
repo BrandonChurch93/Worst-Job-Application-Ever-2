@@ -1,5 +1,5 @@
 // The wreck's ledger as data: every large thing of the old wreck that the walk after the fight shows broken, and the bar and beat of the new fight on which it is seen to break.
-// Kept by the wreck helper, with the arena helper (the director's building brief 1, section 3; rule 8 of the choreography; the rulings of 1:34, 1:42 and 1:59 AM MT, December 4).
+// Kept by the wreck helper, with the arena helper.
 // Read by the room, which draws what stands, and by the wreck layer, which draws every break from its beat on. Nobody but the wreck helper writes here.
 // Plain data and plain functions: no picture, no old film frame, no memory.
 //
@@ -19,7 +19,7 @@ export type LedgerThing = 'pillar' | 'pane' | 'gun'
 export interface LedgerBreak { thing: LedgerThing; index: number; id: string; x: number; y: number; at: string; again?: string; end: 'down' | 'dead' | 'gone'; by: string }
 
 export const LEDGER: readonly LedgerBreak[] = [
-  { thing: 'pillar', index: 1, id: 'pillar.1', x: 577, y: 352, at: '13.3', end: 'down', by: 'the swept beam, which runs left end first (the director, 1:59 AM MT); its top lands 13.4' },
+  { thing: 'pillar', index: 1, id: 'pillar.1', x: 577, y: 352, at: '13.3', end: 'down', by: 'the swept beam, which runs left end first; its top lands 13.4' },
   { thing: 'pane', index: 1, id: 'pane.1', x: 1592, y: 550, at: '15.2', end: 'down', by: "the slam's ring" },
   { thing: 'pane', index: 0, id: 'pane.0', x: 372, y: 550, at: '16.2+', again: '27.3+', end: 'down', by: 'his body, batted through it; the jagged rest bursts when the wing swat throws him back through it' },
   { thing: 'pillar', index: 2, id: 'pillar.2', x: 157, y: 712, at: '17.1', end: 'down', by: "the shock of the machine's foot; its top lands 17.1+" },

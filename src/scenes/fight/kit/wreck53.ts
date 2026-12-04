@@ -78,7 +78,17 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}): Wreck53 {
   const plan: WreckPlan = { floor: FLOOR53, ledger: LEDGER53, bursts: BURST_HITS53, heaps: HEAP_HITS53, cracks: CRACKS53, changeOver: CHANGE_OVER53, settled: SETTLED53, border: BORDER53 }
   // Until its place a group is shown on the frame before its clock's first: the old film must have begun by then (before its floor's first frame it has no picture).
   for (const g of GROUPS53) if (g.from - 1 < FLOOR53[0]![1]) throw new Error(`wreck53: the clock of group ${g.name} begins before the old film's floor does`)
-  const groups: readonly FloorGroup[] = GROUPS53.map((g) => ({ name: g.name, eras: g.eras, holes: g.holes, clock: clockOf(g, OLD_FPS / clock.fps) }))
+  const rate = OLD_FPS / clock.fps
+  // A group with `until`: its last row stands on that place, with the old frame its wounds have come to there at the old film's own rate.
+  const rowsOf = (g: GroupSpec53): [string, number][] => {
+    if (g.until === undefined) return clockOf(g, rate)
+    if (g.rest !== null) throw new Error(`wreck53: group ${g.name} has a rest and a place it plays until`)
+    const rows = clockOf(g, rate), last = frameOf(`${placeOf(g.at).base}~${placeOf(g.at).after + g.over}`), end = frameOf(g.until)
+    if (!(end > last)) throw new Error(`wreck53: group ${g.name} plays until a place before it is made`)
+    rows.push([g.until, g.to + (end - last) * rate])
+    return rows
+  }
+  const groups: readonly FloorGroup[] = GROUPS53.map((g) => ({ name: g.name, eras: g.eras, holes: g.holes, clock: rowsOf(g) }))
   const apart: GroupOf[] = groups.map((g, at) => ({ name: g.name, eras: g.eras, holes: g.holes, at }))
   const stateOn = (n: number): WreckState => wreckStateAt(n / clock.fps, secondsOf, groups, plan)
   const floorOn = (at: string): number => clockFrameAt(FLOOR53, secondsOf(at), secondsOf)

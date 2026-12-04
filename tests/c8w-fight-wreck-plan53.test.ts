@@ -132,6 +132,27 @@ describe('the wreck on the count of 53 bars: the state', () => {
     const white = first(CLOCK.exact('52.1'))
     for (let n = 0; n < white; n += 3) expect(w.stateOn(n).floors![unspent]!).toBeLessThan(born(unspent))
     for (let n = white; n <= white + 400; n += 3) { const s = w.stateOn(n); expect(s.floors![unspent]).toBe(s.floor) }
+    // Every group that names its holes: shut on the last frame before its place, its first hole open on the first frame from it, and no going back. One that plays
+    // until a place is the floor's from that place.
+    GROUPS53.forEach((q, g) => {
+      if (!q.holes.length) return
+      const at = first(w.frameOf(q.at)), open = Math.min(...q.holes.map((h) => HOLES[h]!.born))
+      expect([q.name, w.stateOn(at - 1).floors![g]! < open]).toEqual([q.name, true])
+      expect([q.name, w.stateOn(at + q.over).floors![g]! >= open]).toEqual([q.name, true])
+      let back = -Infinity
+      for (let n = at - 30; n <= at + 700; n++) { const f = w.stateOn(n).floors![g]!; expect(f).toBeGreaterThanOrEqual(back); back = f }
+      if (q.until !== undefined) {
+        const end = first(w.frameOf(q.until)), s = w.stateOn(end)
+        expect([q.name, s.floors![g]]).toEqual([q.name, s.floor])
+        // On the frame before it, it has played at the old film's own rate from its place (the stand-in clock is at the old film's 60 frames a second).
+        expect(w.stateOn(end - 1).floors![g]! - q.to).toBeCloseTo(end - 1 - w.frameOf(q.at) - q.over, 0)
+        // It has played long enough for its stones to lie and its dust to be gone (1.6 seconds).
+        expect((end - at) / CLOCK.fps).toBeGreaterThanOrEqual(1.6)
+      }
+    })
+    // The three pits of the strike open a frame apart, in the order of the row.
+    { const g = GROUPS53.findIndex((q) => q.name === 'strike'), at = first(w.frameOf('46.4'))
+      expect([0, 1, 2].map((k) => [25, 26, 28].filter((h) => HOLES[h]!.born <= w.stateOn(at + k).floors![g]!).length)).toEqual([1, 2, 3]) }
     // From the place the wreck is settled every group is the floor's, to the last number.
     for (let n = first(w.frameOf(SETTLED53)); n <= first(w.frameOf(BORDER53)) + 400; n += 2) { const s = w.stateOn(n); for (const f of s.floors!) expect(f).toBe(s.floor) }
   })
@@ -217,6 +238,14 @@ describe('the wreck on the count of 53 bars: the body', () => {
         expect(shown(ring)).toBeGreaterThan(0)
         expect([at, shown(unspent)]).toEqual([at, 0])
       }
+      // Every group that names its holes shows none of its pieces on the frame before its place and some of them half a second after it.
+      GROUPS53.forEach((q, n) => {
+        if (!q.holes.length) return
+        mine.pose!(a!, w.shape(first(w.frameOf(q.at)) - 1), {} as never)
+        expect([q.name, 'before', shown(n)]).toEqual([q.name, 'before', 0])
+        mine.pose!(a!, w.shape(first(w.frameOf(q.at)) + 30), {} as never)
+        expect([q.name, 'after', shown(n) > 0]).toEqual([q.name, 'after', true])
+      })
       for (const at of ['52.1', '52.4']) {
         mine.pose!(a, w.shape(first(w.frameOf(at))), {} as never)
         expect(g.apart).toBe(false)
