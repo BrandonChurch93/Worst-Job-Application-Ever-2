@@ -133,7 +133,12 @@ export const fxShapes = (out: DrawList, f: Fx, i: number): void => {
     out.push(slab(`${id}.t`, [f.at[0], f.at[1] - h - grow, f.at[2]], 2 * (w + grow), t, 0.03, 'accent'), slab(`${id}.b`, [f.at[0], f.at[1] + h + grow, f.at[2]], 2 * (w + grow), t, 0.03, 'accent'))
     out.push(slab(`${id}.l`, [f.at[0] - w - grow, f.at[1], f.at[2]], t, 2 * (h + grow), 0.03, 'accent'), slab(`${id}.r`, [f.at[0] + w + grow, f.at[1], f.at[2]], t, 2 * (h + grow), 0.03, 'accent'))
   } else if (f.name === 'ring.flipper') {
-    const a = (f.v[0]! * Math.PI) / 180, mid: V3 = [f.at[0] - (FLIP_REACH / 2) * Math.cos(a), f.at[1] + (FLIP_REACH / 2) * Math.sin(a), f.at[2] + 0.47]
-    out.push(slab(id, mid, FLIP_REACH + 0.5, 0.12, 0.02, 'accent', Math.atan2(Math.sin(a), -Math.cos(a))))
+    // A thin outline round the flipper, at its top face: two long sides and two ends.
+    const a = (f.v[0]! * Math.PI) / 180, ux = -Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux, half = FLIP_REACH / 2 + 0.3, wide = 0.5, t = 0.05, z = f.at[2] + 0.47
+    const mid: V3 = [f.at[0] + ux * (FLIP_REACH / 2), f.at[1] + uy * (FLIP_REACH / 2), z], rot = Math.atan2(uy, ux)
+    for (const s of [-1, 1]) {
+      out.push(slab(`${id}.side.${s}`, [mid[0] + vx * wide * s, mid[1] + vy * wide * s, z], 2 * half, t, 0.02, 'accent', rot))
+      out.push(slab(`${id}.end.${s}`, [mid[0] + ux * half * s, mid[1] + uy * half * s, z], t, 2 * wide, 0.02, 'accent', rot))
+    }
   } else if (f.name === 'sign.fire') for (let k = 0; k < 9; k++) { const u = (k + 0.5) / 9, flick = 0.5 + 0.5 * Math.sin(f.v[2]! * 1.7 + k * 2.4); out.push(disc(`${id}.${k}`, [f.at[0] - f.v[0]! + 2 * f.v[0]! * u, f.at[1] - 0.1, f.at[2] + 0.1], 0.1 + 0.12 * flick, k % 2 ? 'accent' : 'danger', 0.3 + 0.7 * flick * (f.v[3] ?? 1))) }
 }
