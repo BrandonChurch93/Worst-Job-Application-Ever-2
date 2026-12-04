@@ -195,7 +195,9 @@ export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring
 // tremble only: the door stops on him, he does not give. `from`: the frame the leaf lands on him (a blow too). `thumps`: the frames of the blows after it, in order.
 // `until`: the frame the last blow squeezes him out (the caller's act takes over there). `rock`: the rock's width at its fullest, radians (left out: 0.45, about 26
 // degrees to each side). `swing`: how far the hardest blow throws his tip, radians (left out: 2.4; the leaf's landing is 0.78 of it). Comes back: his seat. No frame of the hold is like another.
-export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readonly number[], opts: { from: number; until: number; rock?: number; swing?: number; show?: number }): Seat {
+// `before` and `over`: the seat he had on the frame before the leaf landed, and the frames over which his point comes round from it onto the leaf (left out: none). It
+// is the turn UNDER the blows: the leaf's landing still throws him on its own frame, from where he was.
+export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readonly number[], opts: { from: number; until: number; rock?: number; swing?: number; show?: number; before?: Seat; over?: number }): Seat {
   const beats = [opts.from, ...thumps, opts.until]
   const k = clamp((n - opts.from) / Math.max(1, opts.until - opts.from))
   const load = 0.45 + 0.55 * k
@@ -208,6 +210,7 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
   const side = i % 2 === 0 ? 1 : -1
   if (n >= opts.from) seat = swung(seat, seat.face, side * (opts.rock ?? 0.45) * load * Math.sin(Math.PI * t))
   // The blows: the leaf's landing and every thump after it, each harder, each against the side he rocks to next (so the blow turns him about).
+  if (opts.before && opts.over && n - opts.from + 1 < opts.over + 1) seat = mixSeat(opts.before, seat, ease((n - opts.from + 1) / (opts.over + 1)))
   const blows = leafBlows(glass, at, thumps, opts.from)
   // A blow rings for about as long as the first stretch between two blows lasts, so he is back on the leaf before the next.
   const gap = Math.max(4, (beats[1] ?? opts.until) - opts.from)
