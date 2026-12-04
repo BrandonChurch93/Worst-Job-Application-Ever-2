@@ -29,7 +29,8 @@ const kicks: FigKey[] = BREAKS.flatMap((b, n): FigKey[] => [
   { b: b + KICK.home, pose: driven(n + 1), x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] }
 ])
 const DRIVEN: StandPose = { ...POSES.fire, hip: [3, 24], lean: -0.06, feet: [[-44, 0], [20, 0]] }
-const HANG = mixPose(ALONG, POSES.spent, 0.6)
+const HANG = mixPose(ALONG, POSES.spent, 0.8)
+const SAGS = mixPose(ALONG, POSES.spent, 0.96)
 export const LAST_POSE: StandPose = { ...POSES.spent, hip: [6.991274434156399, 23.3525302211934], lean: -0.253752186213992, stretch: 0.954642232510288, hands: [[-8.56423676185617, 19.392669753086402, 6.5357767489712], [51.08892309051499, 18.392669753086402, 6.5357767489712]], strain: 0.03839441872427999, feet: [[-27.759162808641996, 2.4736040964523593], [26.9912744341564, 0]], toes: [1, 1], knees: [1, 1] }
 export const LAST_FEET = [510.31578947368416, 741.7894736842105] as const
 const LANDS = mixPose(LAST_POSE, POSES.knees, 0.45)
@@ -61,7 +62,7 @@ export const FINISH: readonly FigKey[] = [
   { b: beat(54, 1.4), pose: ROCKED, x: UP_AT[0] - 24, y: UP_AT[1], h: UP_AT[2] + 12, ease: 'out' },
   { b: beat(54, 3), pose: ALONG, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
   { b: beat(55, 1), pose: HANG, x: LAST_FEET[0] + 110, y: LAST_FEET[1] - 150, h: 168 },
-  { b: beat(55, 3), pose: HANG, x: LAST_FEET[0] + 100, y: LAST_FEET[1] - 135, h: 160 },
+  { b: beat(55, 3), pose: SAGS, x: LAST_FEET[0] + 100, y: LAST_FEET[1] - 135, h: 160 },
   { b: beat(55, 4), pose: LANDS, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, ease: 'in' },
   { b: beat(55, 4.5), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, ease: 'out' },
   { b: beat(56, 1), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0 }
