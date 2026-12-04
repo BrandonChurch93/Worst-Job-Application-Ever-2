@@ -43,15 +43,16 @@ const SLAM = BEATING_PLACE.slam, FELL = BEATING_PLACE.fell
 const LAID = { x: SLAM.x, y: SLAM.y, h: F, point: SLAM.point + 360, up: 0 } as const
 const prop = (up: number): { h: number; up: number } => ({ h: F + (STANDS - F) * Math.sin((up * Math.PI) / 2), up })
 const AIR = Math.round((DOWN - FLUNG) * FRAMES), HOPS = 4, SLIPS = 18, WHIPS = 7
-const DRAGS = 0.98, SPINS = 255, SETTLES = 25, TOP = 30, BOWS = 28
+const DRAGS = 0.985, SPINS = 255, SETTLES = 25, TOP = 30, BOWS = 28, OUTS = 32, RAISES = 10
 const ARROW = HERO.scale * Math.hypot(STAND.tip[0] - POSES.lying.hip[0], STAND.tip[1] - POSES.lying.hip[1]), TAIL = 14
 const hangs = (point: number, up: number): number => Math.sin((up * Math.PI) / 2) * Math.max(0, -ARROW * Math.sin((point * Math.PI) / 180), TAIL * Math.sin((point * Math.PI) / 180))
 const BITES = CRINGE.point + SPINS
 const BIT = { x: FELL.x, y: FELL.y, h: F + hangs(BITES, 1) } as const
 const went = (n: number): number => (1 - Math.pow(DRAGS, n)) / (1 - Math.pow(DRAGS, AIR))
+const stood = (n: number): number => 6.75 * (n / AIR) * (1 - n / AIR) * (1 - n / AIR)
 const flung: PlainKey[] = Array.from({ length: AIR }, (_, k) => {
   const n = k + 1
-  return { b: FLUNG + n / FRAMES, x: mix(CRINGE.x, BIT.x, went(n)), y: mix(CRINGE.y, BIT.y, went(n)), h: mix(CRINGE.h, BIT.h, went(n)), point: CRINGE.point + (SPINS * n) / AIR, up: 1 }
+  return { b: FLUNG + n / FRAMES, x: mix(CRINGE.x, BIT.x, went(n)) - OUTS * stood(n), y: mix(CRINGE.y, BIT.y, went(n)), h: mix(CRINGE.h, BIT.h, went(n)) + RAISES * stood(n), point: CRINGE.point + (SPINS * n) / AIR, up: 1 }
 })
 const eased = (n: number, of: number): number => (n >= of ? 1 : (n * of - (n * (n - 1)) / 2) / ((of * (of + 1)) / 2))
 const SKID = Math.hypot(LAID.x - FELL.x, LAID.y - FELL.y)
