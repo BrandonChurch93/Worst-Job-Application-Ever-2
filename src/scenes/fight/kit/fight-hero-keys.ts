@@ -64,6 +64,11 @@ const REAR_TOE = 1
 // (2) Film 10203, his front shoe over the cap's right end: the shoe is long before its foot and short behind it (23 pixels and 9), and its toe
 // pointed at the cap. Turned from the cap, the shoe's end is 14 pixels further from it, and he has not moved.
 const TOE_AWAY = 1
+// (3) The same shoe: from the frame after 32.4a to 33.4 he stands 22 pixels further back, both feet and his whole body; the heave before it is not
+// changed, and his way in to kneel on 34.1 is 22 longer in the same frames. BY THE STAND-IN'S MEASURE the glass ends 95 behind its middle: his front
+// foot is then 21 past its end, at the glass's height (136) over a deck 13 lower, and his rear shoe reaches 196 behind it (208 with trial 1), where
+// the cannon's pivot is (199, behind the hull's rear end). Whether he reads as standing in the air or off the hull is for the drawn sheet.
+const BACK = 22
 const rest33 = (hip: StandPose['hip'], front: number, rear: number): Partial<StandPose> => ({
   ...REST, hip, feet: [[front, 0], [rear + 8 * REAR_TOE, 8 * REAR_TOE]], pitch: [0, 0.6 * REAR_TOE], toes: [TOE_AWAY ? 1 : -1, 1]
 })
@@ -452,9 +457,9 @@ function s5(k: Laid): void {
   // could not be counted). The fight's moves bow both knees toward the enemy, which is right for a crouch; standing still and tall it laid one leg
   // along the glass and threw the other knee up. Standing here he has the legs of the rig's own `ready`: hip 31 high, one knee bowed to each side,
   // one shoe turned to each side, the feet 38 apart (57 pixels). His front foot stays 94 behind the glass's middle. (`REST`, above; bar 41 has it too.)
-  k.put('33.1', 'hand', REAR + 4, 0, 0, 1, 'smooth', { ...rest33([1, 31], -18, 20), hands: [[-22, 40, 4], [34, 55, 10]], grip: [0, 0] })
+  k.put('33.1', 'hand', REAR + 4 + BACK, 0, 0, 1, 'smooth', { ...rest33([1, 31], -18, 20), hands: [[-22, 40, 4], [34, 55, 10]], grip: [0, 0] })
   k.hold('33.3')
-  k.put('33.4', 'hang', REAR, 0, 0, 1, 'smooth', { ...rest33([2, 30], -15, 17), hands: [[-20, 19, 5], [22, 18, 5]] })
+  k.put('33.4', 'hang', REAR + BACK, 0, 0, 1, 'smooth', { ...rest33([2, 30], -15, 17), hands: [[-20, 19, 5], [22, 18, 5]] })
   // BAR 34 IS SEEN FROM STRAIGHT ABOVE (the lens FW-02, 34.1 to 35.1). Upright he was a black line across the word to that eye (the director's polish
   // order 2 line D). So for this bar he is laid in the plane of the deck, as a figure lies on a page: he kneels at the tail end of the glass, BESIDE the
   // word and facing it, whole and white to the eye above, and no limb of his lies over the word. He kneels down where he stands in the last frames of
