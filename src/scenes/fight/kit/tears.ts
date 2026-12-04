@@ -10,15 +10,15 @@ interface Stood { x: number; y: number; heading: number; gone?: number }
 
 // leg: which leg leaves whole (null: the seat round the cap, where a gun leaves). size: how large the break is against the last one. reach: how far out it goes, set to the eye on that break. turn: degrees its way is turned about the upright from straight out, under a quarter turn, so it stays in that eye and never goes across the cap. kick: its speed upward as it leaves. fall: how hard it is pulled down again, so it is back on the floor inside its eye. about: the line it turns about as it flies, set along that eye's sight so the leg keeps its bent shape to the eye (null: a line of its own).
 export const BREAKS = [
-  { on: '52.1', leg: null, size: 0.55, reach: 130, turn: 0, kick: 420, fall: 2600, about: null },
-  { on: '52.4', leg: 0, size: 0.8, reach: 100, turn: 65, kick: 300, fall: 4000, about: [0.94, 0.3, -0.15] },
+  { on: '52.1', leg: null, size: 0.55, reach: 340, turn: -25, kick: 420, fall: 2600, about: null },
+  { on: '52.4', leg: 0, size: 0.8, reach: 110, turn: 45, kick: 300, fall: 4000, about: [0, 0, 1] },
   { on: '53.1', leg: 2, size: 1, reach: 200, turn: -85, kick: 1100, fall: 7000, about: [0.88, 0.38, -0.3] },
-  { on: '53.2', leg: 3, size: 1.25, reach: 170, turn: 85, kick: 900, fall: 7000, about: [1, 1, 1] }
+  { on: '53.2', leg: 3, size: 1.25, reach: 260, turn: 88, kick: 900, fall: 7000, about: [1, 1, 1] }
 ] as readonly { on: string; leg: number | null; size: number; reach: number; turn: number; kick: number; fall: number; about: readonly [number, number, number] | null }[]
 const UNTIL = '53.3'
 // Each part flies straight out from the cap, on the floor's plane the line from the cap through its root: away from the cap, never across it. It leaves fast and is braked, so it comes to lie its break's `reach` away, free of the body, and stays in the picture.
 // big: a torn leg is drawn this much larger than life in its flight only, life size as it leaves and where it comes to lie.
-// floor: no point of a thrown part goes under the floor; it is lifted to lie on it.
+// floor: no point of a thrown part that is drawn goes under the floor; it is lifted to lie on it.
 const THROW = { brake: 0.035, spin: 9, lie: 14, big: 1, swell: 0.03, shrink: 0.12, floor: 0 } as const
 const SEAT = { far: 46, low: 8 } as const
 const SPARK = { n: 16, speed: [420, 1500], life: [0.22, 0.5], fall: 1700, size: 24, again: 12, few: 5 } as const
@@ -109,7 +109,7 @@ function fly(leg: THREE.Object3D[], k: number, t: number, size: number, late: bo
   let low = Infinity
   for (const o of leg) {
     o.updateWorldMatrix(false, true)
-    o.traverse((q) => {
+    o.traverseVisible((q) => {
       const g = (q as THREE.Mesh).geometry as THREE.BufferGeometry | undefined
       if (!g) return
       const pts = g.getAttribute('position')
