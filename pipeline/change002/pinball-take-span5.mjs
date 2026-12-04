@@ -12,7 +12,7 @@
 // slingshot, the slingshot kicks him back, the next wing meets him head on, and only then is he thrown down the carpet. The take stands a few frames on
 // the strike and on the catch; those stands are the take's own clock's (the caller's stop), not a leg of his.
 import { readFileSync } from 'node:fs'
-import { bout } from './pinball-take-bout.mjs'
+import { bout, save } from './pinball-take-bout.mjs'
 
 // The plan's numbers: called as it always was the span reads its first plan and lays the first take's span bit for bit; called with a plan's file name
 // as a third word it reads that plan (take-plan-span5-sling.json: the door's sling and the pipe's bend that gives, both behind that plan's switches).
@@ -181,7 +181,7 @@ export const span5 = (H, at, planFile = PLAN) => {
     const sense = Q.slingSense === 0 ? Math.sign(own) : Q.slingSense
     const vOut = Q.slingOut * P.full
     // where the last turn begins: at the strike, or (the backhand) where the next wing takes him
-    let t0 = tStrike, th0 = thIn, z0 = Q.slingHigh ? zStrike : zTop, back = null
+    let t0 = tStrike, th0 = thIn, z0 = Q.slingHigh ? zStrike : zTop, back = null, saved = null
     // where the wing lets him go: the one place on its circle from which, thrown along the circle at that speed, he rolls to the drain's head
     const shot = (d) => {
       const th = th0 + sense * d
@@ -270,13 +270,22 @@ export const span5 = (H, at, planFile = PLAN) => {
         th0 = o.th
         back.bout = o.rounds
       }
+      // 5.4d THE SAVE (behind the plan's switch hqSave, on only in take-plan-span5-save.json; ruling T129 c part c): the door throws him at the drain, a
+      // Corporate flipper wakes and bats him back at the door, the plan's times over; the last turn below is then the last throw, on which the flipper
+      // falls dead and he passes its tip
+      if (Q.hqSave) {
+        saved = save(H, { t: t0, th: th0, c: door, r, sense, z: zTop, id: 'corporate.revolving', k: 2 + (back.bout ? back.bout.length : 0), head }, Q)
+        t0 = saved.t
+        th0 = saved.th
+        back.save = { bats: saved.bats, track: saved.track, flipper: saved.flipper }
+      }
     }
     let dOut = null
     for (let d = 0.02; d < 2 * Math.PI; d += 0.01) { const a = shot(d - 0.01), b = shot(d); if (a.ok && b.ok && a.miss * b.miss <= 0) { dOut = root1((x) => shot(x).miss, d - 0.01, d); break } }
     if (dOut === null) throw new Error('No place on the door\'s circle throws him at Corporate\'s drain')
     const W = shot(dOut)
     // the turn: his pace along the circle rises evenly from what the wing's blow leaves him to the throw's speed
-    const turnFrames = back ? Q.backFrames : Q.slingFrames, turnIn = back ? Q.backIn : Q.slingIn
+    const turnFrames = saved ? Q.saveLastFrames : back ? Q.backFrames : Q.slingFrames, turnIn = back ? Q.backIn : Q.slingIn
     let T, vIn
     if (turnFrames !== null) { T = turnFrames / fps; vIn = (2 * dOut * r) / T - vOut } else { vIn = turnIn === 'own' ? Math.abs(own) : turnIn * P.full; T = (2 * dOut * r) / (vIn + vOut) }
     if (vIn < 0) throw new Error('The turn\'s frames are more than the way round takes from a stand')
@@ -285,8 +294,11 @@ export const span5 = (H, at, planFile = PLAN) => {
     if (back && vIn < P.full / 2 - 1e-9) throw new Error('The backhand: the wing\'s blow would leave him at ' + f3(vIn / P.full) + ' of full')
     legs.push({ t: t0, k: 'carry', st: 'door', c: door, r, z: z0, th: [{ t: t0, a: [th0, w0, (w1 - w0) / (2 * T), 0] }] })
     const tSling = t0 + T
-    causes.push({ name: 'doorSling', t0, t1: tSling })
-    name('doorSling', tSling, 'blow', 'corporate.revolving')
+    // with the save on, the last throw carries the save's own name and is a cue as its other throws are; else it is doorSling as it always was
+    const thrown5 = saved ? saved.lastName : 'doorSling'
+    causes.push({ name: thrown5, t0, t1: tSling })
+    name(thrown5, tSling, saved ? 'cue' : 'blow', 'corporate.revolving')
+    if (saved) back.save.end = saved.end(tSling, W)
     const hit8 = S.fly(W.X, W.v, 0, tSling, W.u - 1 / (fps * 8), S.thing(0, 'corporate.revolving') ?? null)
     if (hit8 && !Q.outThrough.includes(hit8.th.id)) throw new Error('Slung, on the way down to Corporate\'s drain he strikes ' + hit8.th.id + ' at ' + hit8.p.map(f3) + ' frames after the throw ' + f3((hit8.t - tSling) * fps))
     legs.push({ t: tSling, k: 'free', st: 'roll', p: W.X, v: W.v, acc: [0, g], z: zTop })

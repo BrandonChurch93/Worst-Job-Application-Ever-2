@@ -766,7 +766,38 @@ causes.push({ name: 'flipperCatch', t0: tClick2, t1: oneMove ? tClick3 : tClick2
 const th3 = turn(aThrow)
 const pClick3 = [flipS.pivot[0] + len(arm) * Math.cos(th3), flipS.pivot[1] + len(arm) * Math.sin(th3)]
 const s5 = span5({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3, stop: hitStop, timeAt }, { t: tClick3, p: pClick3, th: S.thing(2, flipS.id), n: lineAt(aThrow).n }, win ? 'take-plan-span5' + win + '.json' : undefined)
-if (s5.slung && P.doorAgain) {
+const saved = s5.slung && s5.slung.back ? s5.slung.back.save : undefined
+if (saved) tracks['flipper.' + saved.flipper.index] = saved.track
+if (s5.slung && P.doorAgain && P.doorFollow) {
+  // the door's track through every carry of span 5, in the order of time: a wing stands behind his middle from each catch to each letting go, and between two carries the door turns on in the one sense, its rate changing evenly
+  const back = s5.slung.back
+  const turns = [...(back ? [back.first, ...(back.bout ?? []).map((x) => x.first), ...(saved ? saved.bats.map((x) => x.turn) : [])] : []), s5.slung.turn]
+  const tSpin = timeAt(s5.cuts.find((c) => c[0] === 's05')[1])
+  let tFrom = tSpin
+  let from = W.thOut - W.thIn + seat + rates[2] * P.doorFade * (1 - Math.exp(-(tSpin - tThrow) / P.doorFade))
+  let rate = 0
+  const said = []
+  turns.forEach((q, i) => {
+    if (!(q.w0 > 0) || !(q.w1 > 0) || q.t0 < tFrom) throw new Error('The door\'s carry ' + (i + 1) + ' runs back or lies before the one ahead of it')
+    const lead = q.t0 - tFrom
+    const want = q.th[0].a[0] - q.wingBehind - P.doorWingAt / deg
+    const even = ((rate + q.w0) * lead) / 2
+    const gain = even + ((((want - from - even + quarter / 2) % quarter) + quarter) % quarter) - quarter / 2
+    const piece = [from, rate, (3 * gain - (2 * rate + q.w0) * lead) / (lead * lead), ((rate + q.w0) * lead - 2 * gain) / (lead * lead * lead)]
+    for (let j = 0; j <= 16; j++) { const u = (lead * j) / 16; if (piece[1] + 2 * piece[2] * u + 3 * piece[3] * u * u < -1e-9) throw new Error('Before its carry ' + (i + 1) + ' the door would turn back') }
+    tracks.door.push({ t: tFrom, a: piece })
+    const shift = from + gain - q.th[0].a[0]
+    for (const c of q.th) tracks.door.push({ t: c.t, a: [c.a[0] + shift, c.a[1], c.a[2], c.a[3] ?? 0] })
+    const last = q.th[q.th.length - 1]
+    const u = q.t1 - last.t
+    from = last.a[0] + shift + last.a[1] * u + last.a[2] * u * u + (last.a[3] ?? 0) * u * u * u
+    rate = last.a[1] + 2 * last.a[2] * u + 3 * (last.a[3] ?? 0) * u * u
+    tFrom = q.t1
+    said.push(f3(q.t0 * fps), f3(gain / (2 * Math.PI)))
+  })
+  tracks.door.push({ t: tFrom, a: [from + rate * P.doorFade], w: [-rate * P.doorFade, 1 / P.doorFade, 0, Math.PI / 2] })
+  notes.push(['door, second visit: it turns from frame', f3(tSpin * fps), 'through carries', turns.length, 'a wing behind his middle on each; for each carry its first frame in true time and the turns the door makes before it', ...said])
+} else if (s5.slung && P.doorAgain) {
   const q = s5.slung.turn
   const tSpin = timeAt(s5.cuts.find((c) => c[0] === 's05')[1])
   const lead = q.t0 - tSpin
