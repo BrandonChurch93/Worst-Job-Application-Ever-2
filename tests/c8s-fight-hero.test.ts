@@ -159,11 +159,12 @@ describe('the hero of bars 17 to 41', () => {
     expect(heroAt(at('22.2') + 20)!.plain!.high).toBeGreaterThan(heroAt(at('22.1+'))!.plain!.high + 3)
   })
 
-  it('keeps both feet off the word of the button from the catch of 32.2+ to the end of bar 33: each foot 20 pixels and more behind the word\'s end', () => {
-    // MEASURED on a still of 34.4: the word reaches 37 pixels to either side of the glass's middle. A foot's middle 57 behind the middle is 20 off its end.
-    for (let n = at('32.2+'); n <= at('33.4'); n++) {
+  it('keeps both shoes off the button\'s cap from the catch of 32.2+ to the end of bar 33: each foot 90 pixels and more behind the glass\'s middle', () => {
+    // MEASURED on a still of 34.4: the word reaches 37 pixels to either side of the glass's middle and the cap 68. A shoe is 17 to either side of the
+    // foot's middle (11.5 of the rig's units at his size 1.5): a foot's middle 90 behind the glass's middle keeps the shoe's end 5 behind the cap's end.
+    for (let n = at('32.2+'); n < at('34.1') - 8; n++) {
       const p = heroAt(n)!.pose, glass = machineHull(n, BODY.button[0], BODY.button[1], BODY.button[2])
-      for (const f of p.feet) expect(toPage(p, f[0], f[1], 0).x - glass[0], `frame ${n}`).toBeGreaterThanOrEqual(57)
+      for (const f of p.feet) expect(toPage(p, f[0], f[1], 0).x - glass[0], `frame ${n}`).toBeGreaterThanOrEqual(90)
     }
   })
   it('never lies twice in one pose in bars 17 and 18: each pull swings his point by its own angle and each rest is askew in its own way', () => {
