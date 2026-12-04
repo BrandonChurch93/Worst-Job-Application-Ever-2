@@ -119,6 +119,7 @@ uniform vec3 uPaper;
 uniform vec3 uBolt;
 uniform float uDark;
 uniform float uComet;
+uniform float uLittle;
 uniform float uBall;
 uniform vec3 uColumn;
 uniform vec3 uFoam;
@@ -223,6 +224,10 @@ void main() {
     // The edge is soft, and softer on a tongue that comes at the camera, which is large in the picture.
     // The comet's tongues end in a harder edge, so their dark red tips are solid and stand on a pale ground.
     a = smoothstep(0.0, mix(mix(0.5, 0.36, smoothstep(0.2, 0.8, vFore)) + 0.45 * far, 0.2, cm * uEdge), dens);
+    // The coal-sized fire of a slow ball (the kit's uLittle, T67 c): orange at its root and solid, no white and no pale yellow in it, so that it
+    // reads as fire on a pale ground too.
+    heat = mix(heat, min(heat, 0.5) + 0.12 * root, uLittle * (1.0 - steel));
+    a = mix(a, min(1.0, a * 1.8), uLittle * (1.0 - steel));
     rgb = steel > 0.5 ? ramp(uSteel, heat) : ramp(uClear, heat);
     // White only in the small heart at the ball.
     float heart = smoothstep(0.66, 0.98, bare) * (1.0 - smoothstep(0.05, 0.3, age)) * (1.0 - smoothstep(0.1, 0.45, y));
@@ -233,7 +238,7 @@ void main() {
     head = max(head, uComet * cw * smoothstep(0.25, 0.7, bare) * (1.0 - smoothstep(0.0, 0.14, tail)) * (1.0 - steel));
     // The comet's one white tongue hangs on the ball: whitest at the rim, gone a ball behind it, so no white patch stands loose in the tail.
     float hung = cm * zone * smoothstep(0.15, 0.55, dens) * (1.0 - smoothstep(0.45, 1.1, backBy)) * 0.85;
-    rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone * (1.0 - smoothstep(0.6, 1.1, backBy)), cm), hung));
+    rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone * (1.0 - smoothstep(0.6, 1.1, backBy)), cm), hung) * (1.0 - uLittle * (1.0 - steel)));
     rgb *= mix(1.0, uSteelDim, steel);
     // Only the first third of the tail is solid; the rest thins to nothing.
     a *= mix(0.85, 1.0, smoothstep(0.1, 0.5, heat)) * level * (1.0 - mix(0.55 * tail * tail, 0.95 * smoothstep(0.33, 1.0, tail), uCrowd));
@@ -401,6 +406,12 @@ void main() {
   gl_FragColor = vec4(rgb * keep * (1.0 - line) + vec3(0.07, 0.04, 0.025) * line, a * keep + line * (1.0 - a * keep));
 }`
 
+// The scorch trail in the scene (T101 a): how wide a piece of it is, least and most, in balls (the whole piece: a third of his glass at most); how far
+// a piece strays from his way; how long its cinders glow, in seconds, and at what share of the old glow.
+// `every`: the way between two points is filled with a piece every so many balls; `join`: two points farther apart than this are not joined.
+const KIT_TRAIL = { wide: [0.26, 0.33] as [number, number], stray: 0.05, glow: 0.25, hot: 0.5, every: 0.16, join: 2 }
+// Where the clear ball's own light stands: so many balls back along his way, so far over his middle there (FIRE.lightHigh over him while he stands).
+const LIGHT_BACK = { back: 1.5, high: 0.25 }
 interface Built { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; axis: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
 const made = new WeakMap<THREE.Object3D, Built>()
 
@@ -421,7 +432,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uLittle: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -541,13 +552,20 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     const fast = Math.min(1, went / FIRE.fast) * quiet
     const lives = FIRE.slowLife + (1 - FIRE.slowLife) * fast
     // A ball at rest burns low: its fire stands about 1.2 balls high, behind and round it.
-    const low = FIRE.restTall + (1 - FIRE.restTall) * fast
+    // The option `kitfx.little` (the kit's: his fire follows his speed, T67 c): 0 the fire as it was; at 1 it is a coal no larger than he: no tail is left
+    // behind him and the tongues that stand on his glass are this share of their size (the second number).
+    const slow = ball === 0 && level > 0 ? ctx.byId.get('kitfx.little')?.v : undefined
+    const little = slow ? Math.max(0, Math.min(1, slow[0]!)) : 0
+    const tiny = 1 - (1 - (slow?.[1] ?? 0.4)) * little
+    if (ball === 0) b!.mat.uniforms.uLittle!.value = little
+    const low = (FIRE.restTall + (1 - FIRE.restTall) * fast) * tiny
     // The option `kitfx.body` (a scene's own; the old film never gives it): in the air the clear ball's fire is ONE body streaming back along its way. [how much, how long in balls, half width at the ball and at the tail's end, how long a piece, how many pieces, how far aside, how much it climbs, how far the crown is laid back, the share of the ball's depth from the lens at which it is gone and at which it is whole, how old the piece at the ball is (0 white-hot), smoke kept, embers kept]
     const body = ball === 0 && level > 0 && comet === 0 ? ctx.byId.get('kitfx.body')?.v : undefined
     const bodied = body ? Math.max(0, Math.min(1, body[0]!)) : 0
     // The tongues.
     for (let i = 0; i < FIRE.flames && level > 0; i++) {
-      if (cheap[0]! > 1 && i % cheap[0]! !== 0) continue
+      // (The coal-sized fire keeps all the tongues of its crown in a rough pass too: they are few, and a third of them is no fire.)
+      if (cheap[0]! > 1 && i % cheap[0]! !== 0 && !(little > 0.5 && !steel && chance(i, ball * 97 + 12) < FIRE.crown)) continue
       // A share of the tongues is the crown: it stays on the ball and stands up, so the ball is seen to burn from every side. The rest is the tail: left where the ball was, thinning and cooling to its end.
       if (steel && chance(i, ball * 97 + 41) > FIRE.steelShare) continue
       const crown = chance(i, ball * 97 + 12) < FIRE.crown
@@ -560,6 +578,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const lick = !crown && chance(key, 18) < FIRE.licks
       // In the one body no loose tongue is left behind the ball: the tail is the body alone.
       if (bodied > 0 && !crown && chance(i, 219) < bodied) continue
+      if (little > 0 && !crown && chance(i, 331) < little) continue
       const a01 = age / (life * (crown ? 1 : lives) * (lick ? FIRE.lickLife : 1))
       if (age > reach || a01 >= 1) continue
       if (!crown && !lick) {
@@ -612,7 +631,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const swell = 0.55 + 0.45 * Math.min(1, a01 * 5)
       const wide = span(FIRE.wide, a01) * swell * BALL * (0.6 + 0.4 * chance(key, 10)) * (0.55 + 0.45 * sized) * small * (1 + 0.2 * burst) * (1 + (COMET.wide - 1) * comet)
       // A tongue stretched by speed grows wider with it: a flame, not a spike.
-      const fat = Math.max(wide, long / FIRE.slim) * (cheap[5] || 1)
+      const fat = Math.max(wide, long / FIRE.slim) * (cheap[5] || 1) * tiny
       put(1, x - ax * 0.18, y - ay * 0.18, zz - az * 0.18, ax, ay, az, fat, a01, chance(key, 11), 1, level, steel, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet)
       // Each of the comet's tongues has a twin of soot, the same flame a little wider and longer: drawn before all the flames, it shows only where no flame covers it, so the fire has a thin dark ragged edge on a pale ground.
       if (comet > 0 && !steel && i % COMET.edgeEvery === 0) put(0, x - ax * 0.18 - ax * COMET.edgeOut, y - ay * 0.18 - ay * COMET.edgeOut, zz - az * 0.18 - az * COMET.edgeOut, ax * COMET.edgeLong, ay * COMET.edgeLong, az * COMET.edgeLong, fat * COMET.edgeWide, a01, chance(key, 11), 1, level * COMET.edgeDark, 0, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet + 2)
@@ -753,7 +772,30 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     if (steel && dark > 0) put(3, path[0]!, path[1]!, path[2]!, 0, 0, 0, BALL / 2, 0, ball * 0.37, 10, dark * level * FIRE.steelRim, 1, 0, BALL * 0.55)
     // The comet of the last shot throws far more light, and farther: it races over the floor and the lamps as the ball passes.
     const power = FIRE.lightPower * (steel ? FIRE.steelLight : 1) * Math.max(level, smoulder * 0.35) * flick * (1 + 0.3 * burst) * (1 + (COMET.light - 1) * comet)
-    if (cheap[3]) ctx.light({ x: v[5]!, y: v[6]!, z: v[7]! + FIRE.lightHigh * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power, reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
+    // HIS FIRE'S LIGHT LIES BEHIND HIM ALONG HIS WAY (T99 b, T95: his arrow is white on every frame): the clear ball's light stands where he was
+    // `back` balls ago on his way and only `high` over his middle there, not over his head, so it falls on the floor behind him and not on his
+    // arrow's face. While he stands (no way to lie on) it is over him as it was; between the two it moves evenly.
+    let lx = v[5]!
+    let ly = v[6]!
+    let lz = v[7]!
+    let gone = 0
+    if (!steel) {
+      for (let j = 1; j < TRACK.points && gone < LIGHT_BACK.back * BALL; j++) {
+        const dx = v[5 + j * 3]! - v[2 + j * 3]!
+        const dy = v[6 + j * 3]! - v[3 + j * 3]!
+        const dz = v[7 + j * 3]! - v[4 + j * 3]!
+        const d = Math.hypot(dx, dy, dz)
+        const take = Math.min(d, LIGHT_BACK.back * BALL - gone)
+        if (d > 0) {
+          lx += (dx * take) / d
+          ly += (dy * take) / d
+          lz += (dz * take) / d
+        }
+        gone += take
+      }
+    }
+    const behind = steel ? 0 : gone / (LIGHT_BACK.back * BALL)
+    if (cheap[3]) ctx.light({ x: lx, y: ly, z: lz + (FIRE.lightHigh + (LIGHT_BACK.high - FIRE.lightHigh) * behind) * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power, reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
     if (cheap[4]) pools.push([path[0]!, path[1]!, path[2]!, glow * flick * (1 + 0.2 * burst) * (1 + (COMET.pool - 1) * comet), steel, ball])
   }
   // The order they are drawn in: smoke, then the tongues from the oldest, then the embers and the heat. The pieces are moved into that order in place.
@@ -1002,7 +1044,7 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       })
       flashes.push([from[0], from[1], from[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
       if (!over) flashes.push([to[0], to[1], to[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
-      ctx.light({ x: lightX, y: lightY, z: s.z0 + (STORM.high + 1) * BALL, colour: [STORM.colour[0]! / 1.7, STORM.colour[1]! / 1.7, 1], power: STORM.light * level, reach: 7 * BALL })
+      ctx.light({ x: lightX, y: lightY, z: s.z0 + (STORM.high + 1) * BALL, colour: [STORM.colour[0]! / 1.7, STORM.colour[1]! / 1.7, 1], power: STORM.light * level * (v[7] ?? 1), reach: 7 * BALL })
     } else if (s.id.startsWith('kitfx.cup.')) {
       // A cup answers a hit: the lamp in its steel ring flashes and lights the floor, and coffee goes over the rim on the side away from the ball.
       const age = v[0]!
@@ -1402,20 +1444,34 @@ export function poseFire(group: THREE.Object3D, z: Zone, ctx: RealContext): void
     n++
   }
   // The scorched trail: a row of small ragged burns that run into one another, the newest still glowing.
+  // T101 a: no wider than a third of his glass (the whole piece, its ragged edge with it) and dark: a scorch, not a gold band. Its cinders glow
+  // only right behind him, for `glow` seconds, at `hot` of what they were. So narrow a piece does not reach the next at his speed, so the way
+  // between two points is filled with pieces `every` balls apart; the newest are laid first, so it is the oldest end that is left out if the
+  // page's count runs out.
   if (trail && trail.v) {
     const v = trail.v
-    for (let j = 0; j < v[1]! && n < SCORCH.marks + TRAIL.points; j++) {
+    for (let j = v[1]! - 1; j >= 0 && n < SCORCH.marks + TRAIL.points; j--) {
       const k = 2 + j * 6
       if (zoneAt(v[k + 2]!) !== z.id) continue
-      const age = v[k]!
-      const at = local(z, v[k + 1]!, v[k + 2]!, v[k + 3]!)
-      const key = Math.round(v[k + 1]! * 7 + v[k + 2]! * 13)
       const left = v[0]! * v[k + 5]!
-      const size = span(TRAIL.wide, chance(key, 5)) * BALL * 0.5 * (0.5 + 0.5 * Math.min(1, age / 0.12))
-      f.at.set([at[0] + (chance(key, 8) - 0.5) * 0.25 * BALL, at[1] + (chance(key, 9) - 0.5) * 0.25 * BALL, at[2] + SCORCH.lift], n * 3)
-      f.p.set([size / 0.7, age, chance(key, 3), 2], n * 4)
-      f.q.set([TRAIL.dark * left, v[k + 4]! === 0 ? 0 : 1, Math.max(0, 1 - age / TRAIL.glow) * left, chance(key, 4) * 6.283], n * 4)
-      n++
+      // The older neighbour, if the way between the two is one stretch of floor.
+      const o = j > 0 ? k - 6 : -1
+      const gap = o >= 0 ? Math.hypot(v[o + 1]! - v[k + 1]!, v[o + 2]! - v[k + 2]!) : 0
+      const joined = o >= 0 && gap < KIT_TRAIL.join * BALL && v[o + 3]! === v[k + 3]! && zoneAt(v[o + 2]!) === z.id
+      const pieces = joined ? Math.max(1, Math.ceil(gap / (KIT_TRAIL.every * BALL))) : 1
+      for (let i = 0; i < pieces && n < SCORCH.marks + TRAIL.points; i++) {
+        const u = i / pieces
+        const px = joined ? v[k + 1]! + (v[o + 1]! - v[k + 1]!) * u : v[k + 1]!
+        const py = joined ? v[k + 2]! + (v[o + 2]! - v[k + 2]!) * u : v[k + 2]!
+        const age = joined ? v[k]! + (v[o]! - v[k]!) * u : v[k]!
+        const at = local(z, px, py, v[k + 3]!)
+        const key = Math.round(v[k + 1]! * 7 + v[k + 2]! * 13) + i * 131
+        const size = span(KIT_TRAIL.wide, chance(key, 5)) * BALL * 0.5 * (0.5 + 0.5 * Math.min(1, age / 0.12))
+        f.at.set([at[0] + (chance(key, 8) - 0.5) * KIT_TRAIL.stray * BALL, at[1] + (chance(key, 9) - 0.5) * KIT_TRAIL.stray * BALL, at[2] + SCORCH.lift], n * 3)
+        f.p.set([size, age, chance(key, 3), 2], n * 4)
+        f.q.set([TRAIL.dark * left, v[k + 4]! === 0 ? 0 : 1, Math.max(0, 1 - age / KIT_TRAIL.glow) * left * KIT_TRAIL.hot, chance(key, 4) * 6.283], n * 4)
+        n++
+      }
     }
   }
   for (const pool of pools) {
@@ -1441,7 +1497,7 @@ export function poseFire(group: THREE.Object3D, z: Zone, ctx: RealContext): void
   // The cold light of a bolt on the floor, laid on it like the lamp's: under the cup it leaves and, when it goes to another cup, under that one too.
   for (let j = bolts.length - 1, used = 0; j >= 0 && used < STORM.pools; j--) {
     const v = bolts[j]!.v!
-    const k = (1 - v[0]! * v[0]!) * STORM.poolLevel
+    const k = (1 - v[0]! * v[0]!) * STORM.poolLevel * (v[7] ?? 1)
     const feet: [number, number, number][] = [local(z, bolts[j]!.x, bolts[j]!.y, bolts[j]!.z0)]
     if ((v[6] ?? 0) < 0.5) feet.push(local(z, v[3]!, v[4]!, v[5]!))
     for (const at of feet) {

@@ -17,12 +17,18 @@ const middle = (n: number): V3 => {
 const where = (n: number) => seen(viewAt(take, n)!, middle(n))
 
 describe('the lens of the pinball scene', () => {
+  it('asks the take for a name before it reads it: a name the take has lost stops nothing (order 698)', () => {
+    expect(take.frameOf('no.such.name|out')).toBe(out)
+    expect(take.frameOf('no.such.name|s01')).toBe(first)
+    expect(() => take.frameOf('no.such.name')).not.toThrow()
+    for (const name of Object.values(NAMES)) expect(name.includes('|'), name).toBe(false)
+  })
   it('has the shots end to end on the names of the take, from the first frame to the cut to the white page', () => {
     expect(take.frameOf(NAMES[SHOTS[0]!.from])).toBe(first)
     expect(take.frameOf(NAMES[SHOTS[SHOTS.length - 1]!.to])).toBe(out)
     for (let i = 0; i < SHOTS.length; i++) {
       const s = SHOTS[i]!
-      expect(take.frameOf(NAMES[s.to]), s.view).toBeGreaterThan(take.frameOf(NAMES[s.from]))
+      expect(take.frameOf(NAMES[s.to]), s.view).toBeGreaterThanOrEqual(take.frameOf(NAMES[s.from]))
       if (i > 0) expect(s.from, s.view).toBe(SHOTS[i - 1]!.to)
     }
   })
@@ -46,8 +52,9 @@ describe('the lens of the pinball scene', () => {
   it('is the same lens in a cell as in the kit', () => {
     expect(cell1(atOf(200))).toEqual(lensAt(200))
   })
-  it('has the ball before the lens on every frame from the launch to the cut out, but where he is thrown out past the lens at the door', () => {
-    for (let n = take.frameOf(NAMES.launch); n < out; n++) {
+  // to the wire only: sequences 4 and 5 are drawn through pin_pose_1's views (kit/lens/late.ts) on their own takes, not through this kit's
+  it('has the ball before the lens on every frame from the launch to the wire, but where he is thrown out past the lens at the door', () => {
+    for (let n = take.frameOf(NAMES.launch); n < take.frameOf(NAMES.wire); n++) {
       if (n > take.frameOf(NAMES.tipTouch) && n < take.frameOf(NAMES.office)) continue
       expect(where(n).ahead, `n ${n} (${shotAt(take, n)!.view})`).toBe(true)
     }

@@ -4,6 +4,7 @@ import type { CameraPose } from '../../../../stage/types'
 import { NAMES, take, type Name, type Take } from './take'
 import { poseOf, type View } from './math'
 import * as V from './views'
+import { kickToClick2 } from './click'
 
 // THE SHOTS: each view, the name it begins on and the name it ends on (the next one's beginning). The numbers of the views are the call sheet's; 04 and
 // 17 fell away with rulings 2 (T4, T22); 01 to 03 are built anew to ruling T25. The scene ends on `out`: the old page plays its own frames from there, lens included (ruling R3).
@@ -12,16 +13,19 @@ export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (
   { view: '02 lane-crane', shots: '1.2', from: 'lane', to: 'door', lens: V.laneCrane },
   { view: '03 door', shots: '1.3', from: 'door', to: 'office', lens: V.doorView },
   { view: '05 cups', shots: '2.1 2.3', from: 'office', to: 'triple', lens: V.cups },
-  { view: '06 second-fall', shots: '2.4 2.5 3.1', from: 'triple', to: 'kick', lens: V.secondFall },
-  { view: '09 kick-to-click', shots: '3.2 3.3', from: 'kick', to: 'wire', lens: V.kickToClick },
+  { view: '06 second-fall', shots: '2.4 2.5', from: 'triple', to: 'house', lens: V.secondFall },
+  // the firehouse has its own low view from the mouth's name to the kick (ruling T94 h); where the take has no such name it holds no frame
+  { view: '07 firehouse', shots: '3.1', from: 'house', to: 'kick', lens: V.firehouse },
+  // the low view from the kick is pin_lens_2's second lay (./click.ts; rulings T75 e, T78 a), wired in on the director's go of 5:03
+  { view: '09 kick-to-click', shots: '3.2 3.3', from: 'kick', to: 'wire', lens: kickToClick2 },
   { view: '11 wire-ride', shots: '4.1', from: 'wire', to: 'coil', lens: V.wireRide },
   { view: '12 coil', shots: '4.2', from: 'coil', to: 'street', lens: V.coil },
   { view: '13 street-mid', shots: '4.2 4.3', from: 'street', to: 'dark', lens: V.streetMid },
   { view: '14 dark-flipper', shots: '4.4', from: 'dark', to: 'shoulder', lens: V.darkFlipper },
   { view: '15 shoulder-ride', shots: '4.5 5.1', from: 'shoulder', to: 'flight', lens: V.shoulder },
-  { view: '16 flight', shots: '5.2 5.3', from: 'flight', to: 'carpet', lens: V.flight },
-  { view: '18 carpet-gold', shots: '5.4 5.5', from: 'carpet', to: 'jackpot', lens: V.carpetGold },
-  { view: '19 jackpot-wide', shots: '5.5', from: 'jackpot', to: 'tube', lens: V.jackpotWide },
+  // span 5 has two cuts on the true clock, its border and the pipe (shot5.4 is a mark and no cut): one view between them. It is the old flight's
+  // lens until pin_pose_1's views of span 5 (kit/lens/late.ts, his cells' own) are laid; views 18 and 19 stay in ./views.ts for the callers that name them
+  { view: '16 flight', shots: '5.2 to 5.5', from: 'flight', to: 'tube', lens: V.flight },
   { view: '20 tube-ride', shots: '5.6', from: 'tube', to: 'out', lens: V.tubeRide }
 ]
 

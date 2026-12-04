@@ -36,7 +36,8 @@ export const EV = {
   // takes the place coilSmash had); he comes down at HQ's door out of the air, so the flight has no landing to name.
   street: 'burstStreet',
   throw: 'rampThrow',
-  cutSide: 'shot5.2',
+  // The flight's view begins with the span (the take writes no shot5.2 now: the win is one view from the border, ruling T76 d).
+  cutSide: 'burstStreet',
   office: 'burstOffice',
   top: 'arcTop',
   corporate: 'burstCorporate',
@@ -44,7 +45,8 @@ export const EV = {
   blow: 'hqStrike',
   torn: 'doorTorn',
   doorsIn: 'hqDoorsIn',
-  cutWide: 'shot5.5',
+  // The tower's view begins as the lift takes him (the take writes no shot5.5 now: no cut lies there).
+  cutWide: 'windowFirst',
   window: 'windowFirst',
   roof: 'windowsRoof',
   // The way out (rulings T47 and T62, C6): he comes down from the roof on the red carpet; he is at the gate of Corporate's drain, a blow, seen in two

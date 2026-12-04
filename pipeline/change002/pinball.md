@@ -761,3 +761,74 @@ Decisions, each mine unless a ruling is named:
 - Laid: plan `houseStop` (the plate), `slamAfter` 1, `houseHold` 29, `thumpFrames` 9 and 19. The generator throws if the thing met at the stop is not `houseStop`. On 472 he is at x 5.020 at 35.67 balls a second, on 473 at rest at 4.95. The squeeze-out on houseOut brings him from the plate to the middle of the mouth [5.05, 42.05]; the kick is unchanged.
 - MEASURED against the take before: one name moved (houseSlam 472 to 473), three legs differ of 71, length 678 unchanged; the speed check 455 to 520: all five lists none.
 - My own test mended: `tests/b-pinball-span3.test.ts`, the test of the stop under the leaf now also holds him against the plate, at speed the frame before, and the border one frame before the slam.
+
+## Span 4, way C (ruling T69), laid 12:02 UTC Dec 4
+
+- T56: slingWire kept. T61: the lane's floor and the held flipper are one ramp, names heldOn, heldOff, pressOff (the frame the held flipper starts to drop).
+- MEASURED bar on T61: on the ride over the held flipper he cuts into street.sling.post.right.c by up to 0.344 balls and into street.sling.right by up to 0.224 (the speed check, 3 frames from heldOn). He clears the post only with the flipper at minus 1 degree or lower; thrown from that stand he meets the left flipper, not the left slingshot. Left as it is, listed, sent to the director to rule.
+- MEASURED bar on three steel blows: 20,790 ways scanned, none gives three blows in one free flight. Way C is one steel ball.
+- ORDER CHANGE in way C: the firehouse's doors and the steel ball answer signHit (2 frames after), not kickBack, so that the ball is on his road when the slingshot kicks him back up. The steel ball leaves the mouth at 8.6 degrees and 16 balls a second; the slingshot kicks him at it; the blow is 0.024 degrees off square; he stops dead; the steel ball takes his speed back along its own road into the firehouse's mouth (0.094 degrees between the push and its way home), name steelHome.
+- After the stop he drops under the slope alone onto the dead right flipper (flipperOn), rolls along it to the lip, click2 takes him. click3 is 60 frames after click2; the flipper winds down 18 degrees from windUp (click2 plus 28).
+- Steel names that left the clock: steelOut.1, steelOut.2, steelHit.1, steelHit.2, steelDrain.1, steelDrain.2, steelDrain.3. New: steelHome, wireCross.1, wireCross.2, windUp, heldOn, heldOff, pressOff.
+- Wire crossings MEASURED: 0.809 balls from the wire's foot where it stands 0.629 balls over the floor (to the sign) and 0.836 at 0.65 (back). For the director's ruling.
+- Steel ball data: take.json steel, read by steelAt(id, n) in kit/path.ts.
+- Mended, my own: tests/b-pinball-take.test.ts and pinball-law7.mjs let a frame under the still speed pass when it lies within causeFrames of a blow and he is faster on the next frame (the ruled stop). The end hold's state is held.
+- Clock slip: a mail of mine read 4:28 where the director's read 4:13; the clock is read in the command that writes a time.
+
+## The whole take joined, 12:09 UTC Dec 4
+
+- pin_take_5's span 5 (wip/pin_take_5 32fd5e86) is merged and called after click3 with click3's time, place, the right Street flipper and its square at minus 7 degrees. Its cuts s05, shot5.4, shot5.6, out are named with mine. Length 993.
+- Ruling T81: way C is the way; steelHit.3 is steelHit, steelOut.3 is steelOut, the steel ball's id is steel. The ride over the held flipper and the two wire crossings are known faults until mended (T81 c, d).
+- Mended, my own: tests/b-pinball-take.test.ts and pinball-law7.mjs pass the frame before a cut named in the plan's leapCuts (shot5.6, ruling T62 C6: the leap from Corporate's drain to the pipe gets no frames).
+
+## The firehouse (T70 f, T70 b, T77 c), 12:14 UTC Dec 4
+
+- T70 f: thumpFrames 9 and 17, houseOut 5: houseThump.1 482, houseThump.2 490, houseOut 498, he stands at the mouth under the leaf to the kick on 502. Nothing after moves.
+- T70 b: houseLeaf, a cue, leafAfter 3 frames after houseSlam (476): he strikes the plate alone, then the leaf pins him. No bounce off the plate is laid.
+- T77 c: the plan's slamOnFrame is on: the right Street slingshot cracks him at 9.419 of 10 (33.909 balls a second), the speed that lays the strike on 473.0; at full the strike fell on 472.119. The shot says no speed for the crack. houseMouth moves from 471 to 472; no other name moves. Off, the old way plays.
+- Mended, my own tests: b-pinball-span3 reads the thumps' spacing, the leaf's landing and the crack's least speed from the plan; b-pinball-take leaves out of the fall check the states where a thing holds him (cup, held, bowl, house), as the speed check does: the leaf squeezes him to the mouth on houseOut and holds him there.
+
+## T81 c, T81 d, the plunger (T75 j), 12:21 UTC Dec 4
+
+- T81 c, MEASURED by a scratch scan on d205b4f7, nothing laid: the held right Street flipper clears the slingshot's foot post from minus 1.5 degrees down (gap 0.001 balls; minus 2 cuts 0.006). From every clearing stand the next thing he meets off the tip is the left flipper's face (at minus 1.5: 7.4 frames, at [7.163, 46.018], 61.6 degrees off its square). No stand reaches the left slingshot's kicking face: bank.1 and bank.2 do not stand on a clear ride. Reported to the director as none; my pick named to him is a bat there (the flipper half up as he comes, pressed home under him past the post). Nothing is laid until he rules.
+- T81 d, MEASURED the same way: rammed 0.4 balls or more above its foot corner, the sign is reached over a wire standing 1.0 balls or more (0.45 up: 1.04; 0.8 up: 1.25), but off that flat side he goes on to the top wall, not back to the right slingshot. Only the corner hit as laid comes back, and its roads cross the wire at 0.63 and 0.65 balls. Reported; waits on his ruling.
+- T75 j, laid: the plan's housingRest 0.156. He follows the plunger's tip 0.156 balls down the page (frame 70.6), rests against the housing's face while the tip draws on to 0.9, and on launch (150) the tip strikes him 2.728 frames later at 32.7 balls a second and carries him to 36 at the cup's line on 153. No name moves; length 993. Speed check 0 to 170: falls none, rests none, tows none, cuts none.
+
+## T87, T89, T91, T92 in one commit: the loop cut, the hold in 26, launch on 64, the true pace, the end, 12:41 UTC Dec 4
+
+- T87, the way after click1, laid as the director's yes names it (T91 A): click1 bats him at 0.8 of full from 0.5 balls short of the right Street flipper's end onto the middle of the left Street slingshot's face (bank.1, the plan's bank1At 0.5, at [7.113, 43.968]); its kick, 26.3 degrees off its square, sends him to the lip of the chute's mouth in the top wall (bank.2, the plan's lipOf and lipOn, corner [10.75, 38.05], his middle at [10.374, 38.379]); off the lip he strikes the sign's flat face 1.254 balls above its foot corner (signHit) and leaves it at 0.642 of full for the right slingshot's face at [12.887, 43.968] (kickBack) in the plan's signHome 19.207 frames. The lip's angle is solved (within the plan's lipFan) so that the sign's mirror way is the way home. MEASURED in the generator's log: he crosses the wire twice, where it stands 1.323 and 1.5 balls over the floor (the plan's wireLeast 1 is the least, the generator throws under it).
+- T87 a: the flipper stands up the plan's clickStand 2 frames after its snap and falls back in flipFall.
+- Names gone: slingWire, wireOn, coilIn, coilOut, heldOn, heldOff, pressOff, wireCross.1, wireCross.2, shot4.1, shot4.2, shot4.3, slowBegin, slowFull, slowEnd. The causes wireClimb and heldPress are gone. No new kind of cause.
+- T89: catchAfter 4, shot45After 4, doorLitAfter 8, windAfter 12, click3After 26.
+- T91 B: launchSecond 1.0666666666666667 (64 of 60, so that the launch and the end of the cup's spring both read 64; at 1.0666666 the cause ended on 63), lampSeconds 0.2333333, 0.4, 0.5666666, 0.7333333.
+- T92: the six lines of the slowed film are struck as pin_take_5's patch names them; the clock is one span, n is 60 times the second everywhere.
+- T91 C: pin_take_5's three files taken AS FILES from wip/pin_take_5 094b7826 (pinball-take-span5.mjs 11e89afc, take-plan-span5.json c98fdd7b, b-pinball-span5.test.ts 53f85aec); no merge.
+- T92 d, the film's pictures: with one clickShort click1 fell on 457. clickShort is read by click2 as well and moves click2's and click3's places, so it is left at 0.1 and click1 has its own number, click1Short 0.5: click1 456, click2 576, click3 602, all even. hqStrike 651 (650.052) is odd: it lies 48.05 frames after click3 in span 5.
+- MEASURED (node pipeline/change002/pinball-take.mjs, then pinball-law7.mjs on the whole): length 720; the five lists none.
+- Plan numbers struck, read by no line any more: wireBank, wireBankAt, wireTop, coilFoot, rampFloor, rampGive, rampGiveIn, pressAfter, bank2At, signSpeed, slowRate, slowFrames. take-targets.json is the old plan's record, read for no built span, left as it is.
+- Mended, my own tests: b-pinball-span4 is written anew for the new way (order, the names gone, free roll, the lip, the wire's height, speed, the flipper's fall); b-pinball-span3 reads one span of the clock and no slowed film, and asks 3 frames from the landing to the click in place of the slowed 35.
+- Not done, pin_s04's ask: click2's key is laid at its true time 575.929, so on 576 the flipper stands 0.85 degrees off its rest.
+
+## T92 e, click3After 25.94, 12:45 UTC Dec 4
+
+- Laid on the director's word of 5:44 AM MT: click3 is struck 0.06 of a frame before click2's frame + 26 and keeps its frame 602, its place and its angle. MEASURED against 989bcfb6: hqStrike 651 to 650, arcTop 636 to 635, doorTorn 655 to 654, pipeIn and shot5.6 701 to 700; no other name moves; length 720; the speed check's five lists none. click1 456, click2 576, click3 602, hqStrike 650: all four even.
+
+## T91 C 4, the end's mend, 12:54 UTC Dec 4
+
+- On the director's word of 5:52 AM MT: pin_take_5's two files taken AS FILES from wip/pin_take_5 aeb9df20 (take-plan-span5.json 22d187b4, pipeEndBefore 1.3 and pipeMore 3.76; tests/b-pinball-span5.test.ts b8a91868), no merge; the take made again. MEASURED against 14ea23ef: length 720, no name moves, the speed check's five lists none; take.json sha256 03e22c8c, the one he foretold. Only his places from pipeIn on change.
+
+## T98, the glancing steel blow, 13:23 UTC Dec 4
+
+- On the director's word of 6:18 AM MT: pin_take_5's patch of 16 lines (md5 61a7c502) laid in the steel block, and three plan numbers: steelAim 11.5 (was 8.6), steelSpeed 18 (was 16), glance 16.8 (new). The search picks the kick back whose blow lies nearest the plan's glance among those that leave him going down the page; the steel ball takes home the part of his speed along the line of the two middles, he keeps the part across it.
+- MEASURED (generator's log): before the blow 6.998 of 10, after it 2.023 of 10 toward [-2.196, 6.942]; the kick back lies 32.8 degrees off the slingshot's square (was 19.7; the plan's kickCone is 80); the steel ball is home in 15.007 frames; he lands on the flipper 21.966 frames after the blow and rolls along it at 1.82 of 10 (6.563 balls a second) for the 1.94 frames to click2: under 2 of 10 there, within 3 frames of flipperOn's blow.
+- MEASURED against a8e34fb6: length 720 to 678. shot4.4 503, steelHit and heRolls 510, lampsOut 522, steelHome 525, flipperOn 532, click2 534, click3 560, s05 562, hqStrike 608, out 678; every name before shot4.4 unmoved; from flipperOn on every name 42 frames sooner. click1 456, click2 534, click3 560, hqStrike 608: all even. The speed check's five lists none. take.json sha256 09d8e129, the one pin_take_5's scratch run gave.
+- Tests: none of mine asked for the stand after the blow (169 of 169 passed on the new take before any test was touched). One test added in b-pinball-span4 for the new blow: no stand, down the page on every frame, the steel ball home before he lands, the save within 30 frames. Worded anew in the generator: the block's comment, two thrown texts, two notes; in the plan the what of stopSquare and of kickFan.
+
+## T103 c, shot4.4 ten frames before the steel ball's blow, 13:35 UTC Dec 4
+
+- On pin_s04's ask of 6:34 AM MT (the director leaves the choice to us two, STATED by pin_s04): the plan's shot44Before 7 to 10, so the cut is tied to steelHit and moves with it. MEASURED against dd807fca: shot4.4 503 to 500, no other name moves, length 678, the speed check's five lists none.
+
+## The speed graph mended for the sheet critic, 13:40 UTC Dec 4
+
+- pinball-law7.mjs, the picture only (the five lists are computed as before): letters 16 px, the title 20; the causes' labels lie flat in up to four rows over the plot, clear of the key and the top edge, each with a line to its band; every free roll up the page is labelled with the plan's climbSaid and its frames (T98 g: the roll after sling1, 151 to 154, reads so); a violet band where a thing holds him (cup, held, bowl, house) with the state in it; names 20 px apart; darker greys. The key is worded anew in the plan (graphKey, keyWide 140).
+- Sent to the sheet critic only, one sheet: sheets/take/pinball-take-speed-410-678-d600ab98.png, 209,286 bytes, 1500 x 764, md5 15724b32; a copy kept in sheets/take/sent/. take.json is unmoved by it (sha256 61298521).
