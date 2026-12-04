@@ -70,7 +70,8 @@ const px = (p: Place): [number, number, number] => [p.x * BALL, p.y * BALL, p.z 
 interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean }
 // His light on the table under him in the air (only with `under: true` in the call of burn, comet or jet): from so many balls over the floor it is drawn, at `gone` balls it is at its least (a share `least` of
 // its power, under half its reach); it stands `high` balls over the floor under him. A light alone: nothing is drawn but what it lights.
-export const UNDER = { from: 0.6, gone: 9, high: 0.8, power: 2.2, reach: 4, least: 0.15 }
+// `high` is low (T99 b): the light lies at the floor, well under his middle, so that it never falls on his arrow's face.
+export const UNDER = { from: 0.6, gone: 9, high: 0.25, power: 2.2, reach: 4, least: 0.15 }
 const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number): void => {
   const head = px(a.ball)
   const v: number[] = [level, 0, (a.clock ?? a.n) / FPS, lit / FPS, fourth]
@@ -126,19 +127,33 @@ export function burn(out: DrawList, a: Fire & { lit: number; level?: number; fol
 export function coal(out: DrawList, a: Fire & { glow: number }): void {
   if (a.glow <= 0) return
   fire(out, a, 0, 9 * FPS, Math.min(1, a.glow))
-  // In a rough pass the fire is cheap (no smoke, no embers): the coal keeps its thread of smoke and its few embers, or nothing of it is seen.
-  if (ROUGH) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [3, 1, 1, 1, 0, 1.6, 1]))
+  // In a rough pass the fire is cheap (no smoke, no embers): the coal keeps its few embers, and its smoke while he moves (it lies behind him
+  // along his way). While he is slow or stands (T102 e) the fire's own smoke is off in any pass: it stood over him as a plume taller than he,
+  // and the one thin thread below is all the smoke of a coal at rest.
+  const moving = pace(a) >= FOLLOW.slow
+  if (ROUGH) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [3, moving ? 1 : 0, 1, 1, 0, 1.6, 1]))
+  else if (!moving) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [1, 0, 1, 1, 1, 1, 1]))
   ember(out, a, Math.min(1, a.glow))
   // Its one thread of smoke, from his glass's top: there from the first smoulder (over half its strength at the least glow), whole from glow 0.75.
   const h = px(a.ball)
-  put(out, { id: 'pinball-fx.thread', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2] + 0.45 * BALL, z1: h[2] + 0.45 * BALL, tone: 'light', v: [Math.min(1, 0.55 + 0.6 * a.glow) * EMBER.thread, EMBER.threadWide * BALL, EMBER.threadTall * BALL, (a.clock ?? a.n) / FPS] })
+  // T102 e: it stands on the TABLE's upright, not up the picture (seen from above it has no length and is not drawn), it is no higher than his
+  // glass, it leans back along his way by his speed, and it moves.
+  const q = a.was(3)
+  let lx = (q.x - a.ball.x) * (FPS / 3) * EMBER.threadLean
+  let ly = (q.y - a.ball.y) * (FPS / 3) * EMBER.threadLean
+  const ll = Math.hypot(lx, ly)
+  if (ll > EMBER.threadMost) { lx *= EMBER.threadMost / ll; ly *= EMBER.threadMost / ll }
+  put(out, { id: 'pinball-fx.thread', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2] + 0.45 * BALL, z1: h[2] + 0.45 * BALL, tone: 'light', v: [Math.min(1, 0.55 + 0.6 * a.glow) * EMBER.thread, EMBER.threadWide * BALL, EMBER.threadTall * BALL, (a.clock ?? a.n) / FPS, lx, ly] })
 }
 // THE COAL SEEN IN HIS GLASS: a deep orange glow inside his glass, smaller than he, breathing; his arrow stays white over it (light is added, nothing
 // is hidden). `wide`: its half width in balls; `level`: how bright at glow 1; `lift`: how far before his middle it is drawn, toward the lens.
 // `low` and `heart`: how far under his middle the red heart lies and its half width, as shares of `wide` (written with a point: they go into the
 // shader as they stand).
 // `thread`: how strong the coal's thread of smoke is at glow 1; `threadWide`, `threadTall`: its half width and its height in balls.
-const EMBER = { wide: 0.5, level: 0.75, lift: 0.6, low: '0.62', heart: '0.38', heartLift: -0.15, thread: 1, threadWide: 0.45, threadTall: 1.6 }
+// `threadLean`: how far it leans back along his way, in its own heights for each ball a second of his speed; `threadMost`: the most it leans.
+// `lift` is under zero (T99 b, T95): the coal's glow stands BEHIND his middle, away from the lens, as its heart does, so that his arrow hides it and
+// is never tinted by it: his arrow is white on every frame.
+const EMBER = { wide: 0.5, level: 0.75, lift: -0.15, low: '0.62', heart: '0.38', heartLift: -0.15, thread: 1, threadWide: 0.45, threadTall: 0.9, threadLean: 0.12, threadMost: 1.5 }
 const ember = (out: DrawList, a: Fire, glow: number): void => {
   const h = px(a.ball)
   const t = a.clock ?? a.n
@@ -1143,34 +1158,43 @@ function threadObject(): THREE.Object3D {
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3])
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uSize: { value: new THREE.Vector2(BALL, BALL) }, uTime: { value: 0 } },
+    uniforms: { uLevel: { value: 1 }, uSize: { value: new THREE.Vector2(BALL, BALL) }, uTime: { value: 0 }, uAxis: { value: new THREE.Vector3(0, 0, 1) } },
     vertexShader: /* glsl */ `
 uniform vec2 uSize;
+uniform vec3 uAxis;
 varying vec2 vUv;
+varying float vSeen;
 void main() {
   vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  c.xy += position.xy * uSize;
+  // The thread stands along its own axis on the table (the table's upright, leaning back along his way), not up the picture.
+  vec3 ax = (modelViewMatrix * vec4(uAxis, 0.0)).xyz * uSize.y;
+  vec3 at = c.xyz + ax * position.y;
+  vec3 side = cross(ax, at);
+  float len = length(side);
+  // Seen end on (a view from above), it has no length in the picture: it is given no width either, and nothing of it is drawn.
+  vSeen = smoothstep(0.5, 0.8, len / max(0.00001, length(ax) * length(at)));
+  at += (len > 0.00001 ? side / len : vec3(0.0)) * position.x * uSize.x;
   vUv = position.xy;
-  gl_Position = projectionMatrix * c;
+  gl_Position = projectionMatrix * vec4(at, 1.0);
 }`,
     fragmentShader: /* glsl */ `
 uniform float uLevel;
 uniform float uTime;
 varying vec2 vUv;
+varying float vSeen;
 void main() {
   float y = vUv.y;
-  // The thread wanders more the higher it stands, and its bends climb with the time.
-  float bend = (sin(y * 5.0 - uTime * 1.7) * 0.34 + sin(y * 11.0 - uTime * 2.9 + 1.3) * 0.14) * y;
-  float wide = 0.1 + 0.24 * y;
+  // The thread wanders more the higher it stands, and its bends climb fast enough to be seen moving from one film picture to the next.
+  float bend = (sin(y * 5.0 - uTime * 9.0) * 0.3 + sin(y * 11.0 - uTime * 15.0 + 1.3) * 0.12) * y;
+  // Thin (T102 e): a thread, not a curl.
+  float wide = 0.05 + 0.11 * y;
   float off = abs(vUv.x - bend);
-  float line = 1.0 - smoothstep(wide * 0.78, wide, off);
-  // A pale core in a dark sheath (pin_s02, 5:36 AM MT Dec 4: grey on the pale carpet was not seen): the sheath reads on a pale ground, the
-  // core on a dark one.
-  float core = 1.0 - smoothstep(wide * 0.2, wide * 0.5, off);
+  float line = 1.0 - smoothstep(wide * 0.35, wide, off);
   // Torn along its length: thick stretches and thin ones that climb.
-  float torn = 0.55 + 0.45 * sin(y * 17.0 - uTime * 5.3) * sin(y * 7.0 - uTime * 2.2 + 0.7);
-  float a = line * torn * smoothstep(0.0, 0.07, y) * (1.0 - smoothstep(0.45, 1.0, y)) * min(1.0, uLevel) * 0.85;
-  gl_FragColor = vec4(mix(vec3(0.17, 0.16, 0.15), vec3(0.78, 0.76, 0.73), core) * a, a);
+  float torn = 0.6 + 0.4 * sin(y * 17.0 - uTime * 21.0) * sin(y * 7.0 - uTime * 11.0 + 0.7);
+  float a = line * torn * smoothstep(0.0, 0.1, y) * (1.0 - smoothstep(0.4, 1.0, y)) * min(1.0, uLevel) * 0.5 * vSeen;
+  // Grey smoke, no white in it.
+  gl_FragColor = vec4(vec3(0.5, 0.49, 0.47) * a, a);
 }`,
     ...LIGHT
   })
@@ -1216,6 +1240,8 @@ const maker: PartMaker = {
       u.uLevel!.value = v[0] ?? 0
       ;(u.uSize!.value as THREE.Vector2).set(v[1] ?? BALL, v[2] ?? BALL)
       u.uTime!.value = v[3] ?? 0
+      // Its axis in the object's own space (x right, y up the page's own up, z the table's upright): upright, leaning by v[4], v[5] (page x, page y).
+      ;(u.uAxis!.value as THREE.Vector3).set(v[4] ?? 0, -(v[5] ?? 0), 1)
       return
     }
     if (kind === 'ring' || kind === 'click' || kind === 'bat') {
