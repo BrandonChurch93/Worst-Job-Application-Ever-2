@@ -42,6 +42,11 @@ describe('the pinball scene over its take', () => {
     expect(laidOver(lawful)).toEqual({ frames: lawful, laid: false })
   })
 
+  it('lays its own ruled name panesOut on the roof\'s burst while the take does not carry it', () => {
+    expect(has('panesOut')).toBe(true)
+    expect(at('panesOut')).toBe(at('windowsRoof'))
+  })
+
   it('takes its length and its sequences from the take', () => {
     expect(scene.frames).toBe(at('out'))
     expect(FRAMES).toBe(at('out'))

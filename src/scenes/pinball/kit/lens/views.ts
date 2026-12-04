@@ -235,17 +235,17 @@ const DOORV = {
   // from it so that the picture's upright stays up the table, and comes down on the door: the wide place it opens on and the near place at the throw
   // (both measured from the door's point). After the throw it rides with its look, so far down the table from him and over him (`out`), and so the
   // picture's upright never wheels as he passes under it.
-  wide: [0, 1.2, 8.5] as V3, near: [0, 0.3, 5.5] as V3, out: [0.3, 1.8, 4.8] as V3,
+  wide: [0, 1.2, 8.5] as V3, near: [0, 0.3, 5.5] as V3, out: [0.3, 1.0, 4.8] as V3,
   fovWide: 44, fovNear: 30, fovOut: 40,
   // the share of the press done as a creep before the blow, and how much of the rest is front-loaded into the first turn
-  creep: 0.1, early: 0,
+  creep: 0.2, early: 0,
   // on the cut the door stands so far down the frame, so that he, coming in from up the table, is whole in it with no turn of the lens toward him
   // (a look that leaned to him here wheeled the picture's upright 30 degrees and braked on the blow: planner A's measure); it rises to the middle
   // by so many frames after the blow
   sy: 0.5, syOpen: 0.6, hand: 9,
   // the catch: his place is evened over so many frames either side, let in from so many frames before that reach; the move out to the place over
   // the edge begins so many frames before the third turn's name and ends so many after the throw
-  even: 4, catch: [0, 6] as [number, number], ahead: 1,
+  even: 4, catch: [0, 12] as [number, number], ahead: 1,
   open: 0
 }
 export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
@@ -255,7 +255,7 @@ export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
   // How far in: a creep from the cut to the blow; then the push, which BEGINS ON THE BLOW'S FRAME and is strongest in the first turn (T37 b point 2): a
   // steady glide in and round, never braking to a stand, still moving at the throw.
   const s = share(n, c.strike, c.thrown)
-  const k = n < c.strike ? DOORV.creep * Math.pow(share(n, c.open, c.strike), 2) : DOORV.creep + (1 - DOORV.creep) * (DOORV.early * (1 - (1 - s) * (1 - s)) + (1 - DOORV.early) * s)
+  const k = n < c.strike ? DOORV.creep * share(n, c.open, c.strike) : DOORV.creep + (1 - DOORV.creep) * (DOORV.early * (1 - (1 - s) * (1 - s)) + (1 - DOORV.early) * s)
   // The move back and over the edge begins before the throw and is spread past it, so that its top speed is low (T37 c point 1: a fast move of the
   // lens smears under the film's open shutter).
   const out = c.out === false ? 0 : eased(n, c.back ?? c.thrown, c.thrown + DOORV.catch[1])
