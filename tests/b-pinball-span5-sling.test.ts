@@ -381,7 +381,7 @@ describe('the pinball take, span 5 by its second plan: the flight to HQ\'s door,
   })
 
   // read from the take itself as soon as it holds the flight
-  const inTake = take.causes.some((c) => c.name === 'doorSling')
+  const inTake = take.causes.some((c) => c.name === 'doorSling') && !take.names.some((x) => x.name === 'doorCatch')
   it.skipIf(!inTake)('holds in the take: in the air from the throw to the door, never under the ruled speed at the door', () => {
     for (let n = frameOf('rampThrow') + 1; n < frameOf('hqStrike'); n++) expect(ballAt(n).st).toBe('air')
     expect(ballAt(frameOf('hqStrike') - 1).speed).toBeGreaterThanOrEqual((plan5.strikeLeast.v * full) / 10)

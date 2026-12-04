@@ -55,12 +55,36 @@ const frame = (t) => {
 }
 // A hit-stop: the whole take stands on a blow's own moment for so many frames, he, every steel ball and every track; the blow's frame shows the touch
 // itself and the frames after are counted from it. With no frames it only sets the touch on its picture. To be called in the order of time, before any
-// later moment is asked for its frame.
-const hitStop = (t, frames) => {
-  const n = frame(t)
-  clock.push({ n, t, r0: 0, r1: 0, len: 0 }, { n: n + frames, t, r0: 1, r1: 1, len: 0 })
+// later moment is asked for its frame. The clock's moment is the blow's rounded up to the take's last written digit, so that the standing frames read
+// the legs that begin on the blow. Where the plan holds touchPace the touch is set on a film picture, an even frame, unless the caller leaves the
+// frame free: the clock runs slower over the frames before it, never under touchPace where the room since the last stop allows, and at its true pace
+// again over the last touchRun frames into the touch.
+const hitStop = (t, frames, free) => {
+  const on = Math.ceil(t * 1e6 - 1e-9) / 1e6
+  if (clock.some((c) => c.r1 === 0 && Math.abs(c.t - on) < 2e-6)) return frame(t)
+  if (P.touchPace === undefined) {
+    const n = frame(t)
+    clock.push({ n, t: on, r0: 0, r1: 0, len: 0 }, { n: n + frames, t: on, r0: 1, r1: 1, len: 0 })
+    return n
+  }
+  const c = clock[clock.length - 1]
+  if (c.r1 !== 1 || c.len !== 0 || on < c.t) throw new Error('A stop is asked out of the order of time')
+  const x = c.n + (on - c.t) * fps
+  const first = Math.ceil(x - 1e-4)
+  const n = free ? first : first + (first % 2)
+  const short = n - x
+  if (short > 1e-4) {
+    const over = Math.min(n - c.n, Math.ceil(short / (1 - P.touchPace) - 1e-9))
+    const run = Math.max(0, Math.min(P.touchRun, n - c.n - over))
+    const pace = (over - short) / over
+    clock.push({ n: n - run - over, t: c.t + (n - run - over - c.n) / fps, r0: pace, r1: pace, len: 0 })
+    if (run > 0) clock.push({ n: n - run, t: on - run / fps, r0: 1, r1: 1, len: 0 })
+    paced.push([n, over, pace])
+  }
+  clock.push({ n, t: on, r0: 0, r1: 0, len: 0 }, { n: n + frames, t: on, r0: 1, r1: 1, len: 0 })
   return n
 }
+const paced = []
 // The last film frame whose time is not after a true time.
 const until = (t) => {
   const n = frame(t)
@@ -70,7 +94,10 @@ const names = []
 const tracks = {}
 const notes = []
 const causes = []
-const name = (n, t, kind, id, at) => names.push({ name: n, t, kind, ...(id ? { id } : {}), ...(at === undefined ? {} : { at }) })
+const name = (n, t, kind, id, at) => {
+  if (P.stops && P.stops[n] !== undefined) hitStop(t, P.stops[n], (P.stopsFree ?? []).includes(n))
+  names.push({ name: n, t, kind, ...(id ? { id } : {}), ...(at === undefined ? {} : { at: typeof at === 'function' ? at() : at }) })
+}
 
 // A free roll under the slope from a to b at about `speed`: the time, the first velocity, the last velocity.
 const roll = (a, b, speed) => {
@@ -142,7 +169,7 @@ name('launch', tLaunch, 'blow', 'plunger')
 const tStroke = (2 * P.pull) / P.launchSpeed
 const kickAcc = P.launchSpeed / tStroke
 const tStrike = Math.sqrt((2 * (P.pull - P.housingRest)) / kickAcc)
-name('plungerBlow', tLaunch + tStrike, 'blow', 'plunger', frame(tLaunch + tStrike) - P.blowShown)
+name('plungerBlow', tLaunch + tStrike, 'blow', 'plunger', () => frame(tLaunch + tStrike) - P.blowShown)
 legs.push({ t: tLaunch + tStrike, k: 'free', st: 'cup', p: [cup[0], cup[1] + P.housingRest], v: [0, -kickAcc * tStrike], acc: [0, -kickAcc], z: zStreet })
 notes.push(['plunger: he follows the tip back balls', P.housingRest, 'and rests against the housing from frame', f3(tFace * fps), 'the tip draws on to', P.pull, 'fires on', f3(tLaunch * fps), 'strikes him frames later', f3(tStrike * fps), 'at balls a second', f3(kickAcc * tStrike), 'he is on the lane at', f3((tLaunch + tStroke) * fps)])
 tracks.plunger.push({ t: tLaunch, a: [1, 0, -0.5 * kickAcc / P.pull] }, { t: tLaunch + tStroke, a: [0] })
@@ -383,7 +410,8 @@ const mouth = L.table.openings.find((o) => o.id === 'street.firehouse.door')
 const stop = L.table.targets.find((x) => x.id === P.houseStop)
 const front = [stop.box[0] + stop.box[2] + R, mouth.a[1] + R - P.houseIn]
 const rFull = roll(cur.p, front, P.full)
-const tOnFrame = timeAt(frame(tCrack + rFull.T)) - tCrack
+const nOnFrame = frame(tCrack + rFull.T)
+const tOnFrame = timeAt(P.touchPace === undefined ? nOnFrame : nOnFrame + (nOnFrame % 2)) - tCrack
 const crackSpeed = P.slamOnFrame ? root1((v) => roll(cur.p, front, v).T - tOnFrame, P.full * P.crackLeast, P.full) : P.full
 const rC = roll(cur.p, front, crackSpeed)
 if (angle(rC.v0, cur.n) > P.kickCone) throw new Error('The crack lies too far off the slingshot\'s square')
@@ -406,8 +434,8 @@ tracks['flipper.2'] = [{ t: 0, a: [rest] }, { t: tTip2, a: [rest + P.tipSag], w:
 // 3.1 to 3.3: the firehouse holds him and kicks him out, Student Loans on the kick's own frame, the right Street slingshot, the top wall, the fall down the middle in slowed film, the dead flipper sags under him, he rolls to its tip, the click
 const nSlam = frame(tSlam)
 legs.push({ t: tSlam, k: 'hold', st: 'house', p: [front[0], front[1], zStreet] })
-name('houseLeaf', (nSlam + P.leafAfter) / fps, 'cue', 'street.firehouse')
-const tKick3 = (nSlam + P.houseHold - P.kickLead) / fps
+name('houseLeaf', timeAt(nSlam + P.leafAfter), 'cue', 'street.firehouse')
+const tKick3 = timeAt(nSlam + P.houseHold) - P.kickLead / fps
 causes.push({ name: 'houseHold', t0: tSlam, t1: tKick3 })
 name('houseKick', tKick3, 'blow', 'street.firehouse')
 const meet = (p, v, t, skip, want) => {
@@ -423,15 +451,15 @@ if (P.thumpDrive) {
   if (P.thumpFrames[P.thumpFrames.length - 1] !== P.houseHold - P.houseOut) throw new Error('The leaf\'s last blow does not fall houseOut frames before the kick')
   const driven = (i) => add(front, sub(out3, front), i / P.thumpFrames.length)
   P.thumpFrames.forEach((f, i) => {
-    const t = (nSlam + f) / fps
+    const t = timeAt(nSlam + f)
     name('houseThump.' + (i + 1), t, 'cue')
     legs.push({ t, k: 'free', st: 'house', p: driven(i), v: sub(driven(i + 1), driven(i)).map((x) => (x * fps) / P.houseOutFrames), acc: [0, 0], z: zStreet })
     legs.push({ t: t + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [...driven(i + 1), zStreet] })
   })
-  name('houseOut', (nSlam + P.houseHold - P.houseOut + P.houseOutFrames) / fps, 'cue', 'street.firehouse')
+  name('houseOut', timeAt(nSlam + P.houseHold - P.houseOut + P.houseOutFrames), 'cue', 'street.firehouse')
 } else {
-  P.thumpFrames.forEach((f, i) => name('houseThump.' + (i + 1), (nSlam + f) / fps, 'cue'))
-  const tOut3 = (nSlam + P.houseHold - P.houseOut) / fps
+  P.thumpFrames.forEach((f, i) => name('houseThump.' + (i + 1), timeAt(nSlam + f), 'cue'))
+  const tOut3 = timeAt(nSlam + P.houseHold - P.houseOut)
   legs.push({ t: tOut3, k: 'free', st: 'house', p: front, v: [((out3[0] - front[0]) * fps) / P.houseOutFrames, (P.houseIn * fps) / P.houseOutFrames], acc: [0, 0], z: zStreet })
   legs.push({ t: tOut3 + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [out3[0], out3[1], zStreet] })
   name('houseOut', tOut3 + P.houseOutFrames / fps, 'cue', 'street.firehouse')
@@ -484,8 +512,8 @@ if (way <= 0) throw new Error('He lands beyond the place of the click')
 const tRoll = root1((u) => along * u + 0.5 * g * l1.e[1] * u * u - way, 0, 1)
 const tClick = tLand3 + tSag + tRoll
 const pClick = add(pOn, l1.e, way)
-const nClick = frame(tClick)
 name('click1', tClick, 'blow', flipS.id)
+const nClick = frame(tClick)
 // the flipper's own track: it yields under him so that its face stays under his middle, hangs there, snaps on the click, stands up, falls back
 const during = [0, 1, 2, 3].map((i) => (tSag * i) / 3)
 const needs = during.map((u, i) => (i === 0 ? rest : root1((a) => gapAt(add(hD.p, add(hD.v, accSag, u / 2), u), a), rest - 1, sagTo + 5)))
@@ -586,7 +614,7 @@ crosses.forEach((c) => { if (c && c.at.z < P.wireLeast) throw new Error('He cros
 notes.push(['wire: balls over the floor where he crosses it, leg by leg from click1', crosses.map((c) => (c ? f3(c.at.z) : 'not'))])
 // way C: the firehouse answers the sign's fire with one steel ball down his own road; the slingshot kicks him back up at the sign into it, a glancing blow; he gives it the part of his speed along the line of their middles and keeps the part across it, down the page; so knocked down he lands on the dead flipper and along it to the lip; the click takes him
 const mouthP = [(mouth.a[0] + mouth.b[0]) / 2, mouth.a[1] + R]
-const tSteelOut = timeAt(frame(tSign) + P.steelAfter)
+const tSteelOut = P.steelLate === undefined ? timeAt(frame(tSign) + P.steelAfter) : tSign + P.steelLate / fps
 const u0 = [Math.cos(P.steelAim / deg) * P.steelSpeed, Math.sin(P.steelAim / deg) * P.steelSpeed]
 const flown = (p, v, u) => [p[0] + v[0] * u, p[1] + v[1] * u + 0.5 * g * u * u]
 const sped = (v, u) => [v[0], v[1] + g * u]
@@ -621,10 +649,9 @@ const hK = S.fly(K.p, blow.v0, 2, tKickBack, blow.T, K.th)
 if (hK) throw new Error('On the way to the steel ball he strikes ' + hK.th.id)
 legs.push({ t: tKickBack, k: 'free', st: 'roll', p: K.p, v: blow.v0, acc: [0, g], z: zStreet })
 const tStop = tKickBack + blow.T
-if (P.steelStop !== undefined) hitStop(tStop, P.steelStop)
+name('steelHit', tStop, 'blow', 'steel')
 name('steelOut', tSteelOut, 'cue', P.signOn)
 name('houseDoors', tSteelOut, 'cue', P.signOn)
-name('steelHit', tStop, 'blow', 'steel')
 name('heRolls', tStop, 'cue')
 name('lampsOut', timeAt(frame(tStop) + P.lampsAfter), 'cue')
 const steelIn = dot(blow.u, blow.n)
@@ -658,8 +685,8 @@ legs.push({ t: tOn2, k: 'free', st: 'roll', p: drop.p, v: [l0.e[0] * along2, l0.
 const tRoll2 = root1((u) => along2 * u + 0.5 * g * l0.e[1] * u * u - way2, 0, 3)
 const tClick2 = tOn2 + tRoll2
 const pClick2 = add(drop.p, l0.e, way2)
-const nClick2 = frame(tClick2)
 name('click2', tClick2, 'blow', flipS.id)
+const nClick2 = frame(tClick2)
 name('catchHeld', timeAt(nClick2 + P.catchAfter), 'cue', flipS.id)
 name('doorLit', timeAt(nClick2 + P.doorLitAfter), 'cue')
 const tWind = timeAt(nClick2 + P.windAfter)
@@ -733,6 +760,7 @@ notes.push(['slope', g], ['sling1 place along its face', f3(u1), W.A.map(f3)])
 notes.push(['lane mouth turns him, degrees', f3(angle([end.dx, end.dy], W.r1.v0))])
 notes.push(['sling1: he comes in at degrees to the face', f3(90 - angle(W.r1.v1, [-fL.n[0], -fL.n[1]])), 'kick leaves at degrees off the face square', f3(angle(W.r2.v0, fL.n))])
 notes.push(['door: in at degrees', f3((W.thIn * deg) % 360), 'out at degrees', f3((W.thOut * deg) % 360), 'first rate balls a second', f3(W.w[0] * P.doorReach), 'last', f3(rates[2] * P.doorReach), 'speed into the wing', f3(len(W.r2.v1))])
+if (paced.length) notes.push(['touches set on their pictures by a slower clock: frame of the touch, frames slowed, part of true pace', paced.map(([n, over, pace]) => [n, over, f3(pace)].join(' ')).join('; ')])
 notes.push(['tip: degrees between his way and the square of the tip', f3(angle(W.r3.v, [-W.n[0], -W.n[1]])), 'speed in', f3(len(W.r3.v)), 'out', f3(len(W.vT)), 'tip square', W.n.map(f3)])
 notes.push(['edge crossed at x', f3(W.cross), 'cup met at', r4.p.map(f3), 'speed', f3(len(r4.v)), 'cup square', unit(sub(r4.p, cupTo.c)).map(f3)])
 
