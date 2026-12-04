@@ -467,6 +467,8 @@ void main() {
 // a piece strays from his way; how long its cinders glow, in seconds, and at what share of the old glow.
 // `every`: the way between two points is filled with a piece every so many balls; `join`: two points farther apart than this are not joined.
 const KIT_TRAIL = { wide: [0.26, 0.33] as [number, number], stray: 0.05, glow: 0.25, hot: 0.5, every: 0.16, join: 2 }
+// The short trail (fx.scorch's field burn, T124 m): the share of its width that is left at its far end. Never above 1: T101 a holds its width.
+const KIT_BURN = { thin: 0.35 }
 // The gathered crown (kitfx.back): its tongues are born from `up` of the way to the top of his glass, `out` times as far from his middle (at his
 // rim, not inside his glass), and splay `close` less; a small fire's tongues there are at least `size` of their own and `fat` times as wide, so
 // that what rises over his rim is one flame and not a row of tips.
@@ -1631,6 +1633,8 @@ export function poseFire(group: THREE.Object3D, z: Zone, ctx: RealContext): void
   // page's count runs out.
   if (trail && trail.v) {
     const v = trail.v
+    // The short trail: one number 1 stands after the last point, and then a point's share thins its piece as well as paling it.
+    const short = v[2 + v[1]! * 6] === 1
     for (let j = v[1]! - 1; j >= 0 && n < SCORCH.marks + TRAIL.points; j--) {
       const k = 2 + j * 6
       if (zoneAt(v[k + 2]!) !== z.id) continue
@@ -1647,7 +1651,8 @@ export function poseFire(group: THREE.Object3D, z: Zone, ctx: RealContext): void
         const age = joined ? v[k]! + (v[o]! - v[k]!) * u : v[k]!
         const at = local(z, px, py, v[k + 3]!)
         const key = Math.round(v[k + 1]! * 7 + v[k + 2]! * 13) + i * 131
-        const size = span(KIT_TRAIL.wide, chance(key, 5)) * BALL * 0.5 * (0.5 + 0.5 * Math.min(1, age / 0.12))
+        const share = short ? (joined ? v[k + 5]! + (v[o + 5]! - v[k + 5]!) * u : v[k + 5]!) : 1
+        const size = span(KIT_TRAIL.wide, chance(key, 5)) * BALL * 0.5 * (0.5 + 0.5 * Math.min(1, age / 0.12)) * (short ? KIT_BURN.thin + (1 - KIT_BURN.thin) * share : 1)
         f.at.set([at[0] + (chance(key, 8) - 0.5) * KIT_TRAIL.stray * BALL, at[1] + (chance(key, 9) - 0.5) * KIT_TRAIL.stray * BALL, at[2] + SCORCH.lift], n * 3)
         f.p.set([size, age, chance(key, 3), 2], n * 4)
         f.q.set([TRAIL.dark * left, v[k + 4]! === 0 ? 0 : 1, Math.max(0, 1 - age / KIT_TRAIL.glow) * left * KIT_TRAIL.hot, chance(key, 4) * 6.283], n * 4)

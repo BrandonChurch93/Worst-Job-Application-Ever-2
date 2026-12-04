@@ -403,18 +403,26 @@ export function fireworks(out: DrawList, a: { id: number; at: { x: number; y: nu
   add(out, mark(`kitfx.works.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.id, a.colour ?? 0, 0]))
 }
 
-/** THE SCORCH TRAIL his fire draws on the floor: the way he came over the last `frames` frames, where he rolled on a floor. `left` 1 to 0 takes it away. */
-export function scorch(out: DrawList, a: { was: Was; frames: number; left?: number }): void {
+/** THE SCORCH TRAIL his fire draws on the floor: the way he came over the last `frames` frames, where he rolled on a floor. `left` 1 to 0 takes it away.
+ *  `burn` (T124 m, asked again by piece 3 at 3:11 PM on December 4; left out, the trail as it was): a count of frames above 1. The trail is then
+ *  no longer than that behind him, and each point of it is paler and thinner the older it is, to nothing at its far end: a short burn that dies
+ *  away, not a line drawn back to where he started. It is never wider than the trail is without it (T101 a). */
+export function scorch(out: DrawList, a: { was: Was; frames: number; left?: number; burn?: number }): void {
   const left = Math.max(0, Math.min(1, a.left ?? 1))
   if (left <= 0 || a.frames < 2) return
-  const step = Math.max(1, Math.ceil(a.frames / TRAIL.points))
+  const short = a.burn !== undefined && a.burn > 1
+  const long = short ? Math.min(a.frames, a.burn!) : a.frames
+  const step = Math.max(1, Math.ceil(long / TRAIL.points))
   const v: number[] = [left, 0]
-  for (let back = Math.floor(a.frames / step) * step; back >= 0; back -= step) {
+  for (let back = Math.floor(long / step) * step; back >= 0; back -= step) {
     const p = a.was(back)
     if (Math.abs(p.z - floorAt(p.y)) > TRAIL.near) continue
-    v.push(back / FPS, p.x * BALL, p.y * BALL, floorAt(p.y) * BALL, 0, 1)
+    // The last number of a point is its share: 1 on a trail as it was; with `burn`, 1 at him and 0 at the trail's far end.
+    v.push(back / FPS, p.x * BALL, p.y * BALL, floorAt(p.y) * BALL, 0, short ? Math.max(0, 1 - back / a.burn!) : 1)
   }
   v[1] = (v.length - 2) / 6
+  // One number after the last point tells the floor's maker that the shares also thin the trail; without `burn` the list is as it was.
+  if (short) v.push(1)
   if (v[1]! > 0) put(out, { id: 'kitfx.trail', part: 'table-lights', kind: 'box', x: v[3]!, y: v[4]!, w: 0, h: 0, z0: v[5]!, z1: v[5]!, tone: 'light', v })
 }
 
