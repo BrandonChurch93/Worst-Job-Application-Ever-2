@@ -1,1 +1,1 @@
-{"goFrom": 120, "goTo": 150, "wallBounce": 0, "mouthPace": 0.999, "topFrames": 2, "cupFrames": 8, "upFrames": 6, "topPoint": 14, "topIn": 4, "doorDown": 50, "drawFrames": 8, "drawMore": 1.62, "strikePace": 0.999}
+{"goFrom": 120, "goTo": 150, "wallBounce": 0, "mouthPace": 0.999, "topFrames": 2, "cupFrames": 8, "upFrames": 6, "topPoint": 14, "topIn": 4, "doorDown": 50, "drawFrames": 8, "drawMore": 1.33, "strikePace": 0.999, "drawBefore": true, "outPace": 0.999}

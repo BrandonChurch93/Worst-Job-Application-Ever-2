@@ -4,7 +4,7 @@
 // while it rolls so that it and a second ball from the firehouse's mouth touch him at one moment on his way down from the top wall; what does that
 // blow of three do by the take's weight and give; where does he go after it, and where do the two balls go. It writes rows and ends; no take.
 import { writeFileSync } from 'node:fs'
-import { roundOne as upTo } from '/home/user/workspace/film/pipeline/change002/zz-round2.mjs'
+const { roundOne: upTo } = await import((process.env.FINDROOT ?? '/home/user/workspace/film') + '/pipeline/change002/zz-round2.mjs')
 const A = JSON.parse(process.env.FIND ?? '{}')
 const list = (k, d) => A[k] ?? d
 export const roundOne = (H, K) => {
@@ -42,22 +42,31 @@ export const roundOne = (H, K) => {
     const vEnd = [e[0] * (along + g * e[1] * tRun), e[1] * (along + g * e[1] * tRun)]
     return { fl, e, along, from, run, up, tRun, pEnd, vEnd, v: [e[0] * along, e[1] * along], acc: [e[0] * g * e[1], e[1] * g * e[1]] }
   }
-  // a steel ball's way from a moment on to the apron: legs and what it meets (flippers by the rolling law; anything else ends the reading)
-  const follow = (p, v, t, skip) => {
-    const legs = [{ t, p, v, acc: [0, g] }], meets = []
-    for (let i = 0; i < 4; i++) {
-      const c = under(p, v)
-      const hit = S.fly(p, v, 2, t, c, skip)
-      if (!hit) return { legs, meets, gone: t + c, ok: true }
-      meets.push(hit.th.id)
-      if (!hit.th.id.includes('flipper')) return { legs, meets, gone: t + hit.T, ok: false }
+  // a steel ball's ways off the table from a moment on (ruling T131 ce iv): a slingshot kicks it as it kicks him, at one of the paces and within the
+  // cone tried here; a wall, a post or a house gives it back with the plan's give; on the left flipper it rolls to the end; the right flipper,
+  // where he lands, and the drop targets end the reading. Each way: its legs, its contacts and the moment it is under the apron.
+  const kicks = []
+  for (let a = -P.kickCone; a <= P.kickCone + 1e-9; a += list('kickStep', [10])[0]) for (const sp of list('kickPace', [0.5, 0.67, 0.8])) kicks.push([a, sp])
+  const ways = (p, v, t, skip, legs, meets, out) => {
+    const c = under(p, v)
+    const hit = S.fly(p, v, 2, t, c, skip)
+    const here = [...legs, { t, p, v, acc: [0, g] }]
+    if (!hit) { out.push({ legs: here, meets, gone: t + c }); return }
+    if (meets.length >= 2) return
+    const id = hit.th.id, tt = t + hit.T
+    if (id.includes('flipper')) {
+      if (id !== 'street.flipper.left') return
       const r = rollOn(hit)
-      if (!r) return { legs, meets, gone: t + hit.T, ok: false }
-      legs.push({ t: t + hit.T, p: hit.p, v: r.v, acc: r.acc })
-      t = t + hit.T + r.tRun; p = r.pEnd; v = r.vEnd; skip = hit.th
-      legs.push({ t, p, v, acc: [0, g] })
+      if (!r) return
+      ways(r.pEnd, r.vEnd, tt + r.tRun, hit.th, [...here, { t: tt, p: hit.p, v: r.v, acc: r.acc }], [...meets, { id, t: tt, at: hit.p, how: 'rolls off its end' }], out)
+    } else if (id.includes('drop')) return
+    else if (id.startsWith('street.sling.') && !id.includes('post')) {
+      const base = Math.atan2(hit.n[1], hit.n[0]) * deg
+      for (const [a, sp] of kicks) ways(hit.p, way(base + a, sp * full), tt, hit.th, here, [...meets, { id, t: tt, at: hit.p, how: 'kicked', off: a, pace: sp }], out)
+    } else {
+      const vn = dot(hit.v, hit.n)
+      ways(hit.p, add(hit.v, hit.n, -(1 + E) * vn), tt, hit.th, here, [...meets, { id, t: tt, at: hit.p, how: 'given back' }], out)
     }
-    return { legs, meets, gone: t, ok: false }
   }
   const bars = {}, rows = []
   const bar = (k) => { bars[k] = (bars[k] ?? 0) + 1 }
@@ -145,28 +154,39 @@ export const roundOne = (H, K) => {
             const x1 = flown(p1, o1, cr), x2 = flown(p2, o2, cr), nn = unit(sub(x2, x1)), y1 = sped(o1, cr), y2 = sped(o2, cr)
             const dv = ((1 + E) / 2) * (dot(y1, nn) - dot(y2, nn))
             const z1 = add(y1, nn, -dv), z2 = add(y2, nn, dv)
-            const f1 = follow(x1, z1, tC + cr, null), f2 = follow(x2, z2, tC + cr, null)
-            const l1 = [{ t: tC, p: p1, v: o1, acc: [0, g] }, ...f1.legs], l2 = [{ t: tC, p: p2, v: o2, acc: [0, g] }, ...f2.legs]
+            if (cr * fps < list('crackLeast', [2])[0]) { bar('the two balls meet under the asked frames after the clap'); continue }
+            if (u * fps < list('flightLeast', [12])[0]) { bar('the batted ball in flight under the asked frames'); continue }
+            const w1 = [], w2 = []
+            ways(x1, z1, tC + cr, null, [], [], w1)
+            ways(x2, z2, tC + cr, null, [], [], w2)
             const he = [{ t: tC, p: h, v: out, acc: [0, g] }, { t: tC + next.T, p: next.p, v: down, acc: [0, g] }, { t: tOn, p: fall.p, v: [0, 0], acc: [0, 0] }]
-            let gap = 9, gap12 = 9
-            for (let t = tC + 2 / fps; t < tOn + 12 / fps; t += 1 / 240) {
-              const a = on(he, t)
-              if (t < f1.gone) gap = Math.min(gap, len(sub(a, on(l1, t))))
-              if (t < f2.gone) gap = Math.min(gap, len(sub(a, on(l2, t))))
-              if (t > tC + cr + 2 / fps && t < f1.gone && t < f2.gone) gap12 = Math.min(gap12, len(sub(on(l1, t), on(l2, t))))
+            // each way's nearest to him; then the pair of ways that is off the table soonest with the two balls never meeting again
+            const clear = (wy, first) => { let gap = 9; const l = [first, ...wy.legs]; for (let t = tC + 2 / fps; t < Math.min(wy.gone, tOn + 12 / fps); t += 1 / 240) gap = Math.min(gap, len(sub(on(he, t), on(l, t)))); return gap }
+            const k1 = w1.map((x) => ({ ...x, gap: clear(x, { t: tC, p: p1, v: o1, acc: [0, g] }) })).filter((x) => x.gap >= 1).sort((x, y) => x.gone - y.gone).slice(0, 12)
+            const k2 = w2.map((x) => ({ ...x, gap: clear(x, { t: tC, p: p2, v: o2, acc: [0, g] }) })).filter((x) => x.gap >= 1).sort((x, y) => x.gone - y.gone).slice(0, 12)
+            let best = null
+            for (const f1 of k1) for (const f2 of k2) {
+              const late = Math.max(f1.gone, f2.gone)
+              if (best && late >= best.late) continue
+              let gap12 = 9
+              for (let t = tC + cr + 2 / fps; t < Math.min(f1.gone, f2.gone); t += 1 / 240) { gap12 = Math.min(gap12, len(sub(on(f1.legs, t), on(f2.legs, t)))); if (gap12 < 1) break }
+              if (gap12 >= 1) best = { f1, f2, late, gap12 }
             }
+            if (!best) { bar(!w1.length || !w2.length ? 'a ball finds no way off the table in two contacts' : !k1.length || !k2.length ? 'every way off brings a ball within one ball of him' : 'on every pair of ways off the two balls meet again'); continue }
+            const { f1, f2 } = best, gap = Math.min(f1.gap, f2.gap), gap12 = best.gap12
+            const tell = (f) => f.meets.map((x) => ({ id: x.id, how: x.how, frame: f3((x.t - t4) * fps), at: x.at.map(f3), ...(x.off === undefined ? {} : { off: x.off, pace: x.pace }) }))
             rows.push({ ...one, kickUpAim, kickUpSpeed, aim2, speed2, part, phi, upOff: f3(angle(vUp, left.n)),
               frames: { kickUp: 0, steelDrop1: f3((tLand - t4) * fps), bang2: f3((tB - t4) * fps), topStrike: f3((t5 - t4) * fps), serve1: f3((tS - t4) * fps), clap: f3((tC - t4) * fps), crack: f3((tC + cr - t4) * fps), topStrike2: f3((tC + next.T - t4) * fps), flipperOn: f3((tOn - t4) * fps), gone1: f3((f1.gone - t4) * fps), gone2: f3((f2.gone - t4) * fps) },
               landAt: land.p.map(f3), rolls: f3(r.along), bat: q1.map(f3), rollFrames: f3(tau * fps), ball2View: f3(w * fps), h: h.map(f3), came: f3(len(vh)), pace: f3(pace), out: out.map(f3), outOffUp: f3(Math.atan2(out[0], -out[1]) * deg), between: f3(Math.acos(k) * deg), from1: f3(Math.atan2(n1[0], n1[1]) * deg), from2: f3(Math.atan2(n2[0], n2[1]) * deg), o1: o1.map(f3), o2: o2.map(f3),
-              early: f3(early), top2: next.p.map(f3), flipperAt: fall.p.map(f3), crackAt: [x1, x2].map((q) => q.map(f3)), crackClose: f3(dot(y1, nn) - dot(y2, nn)), z1: z1.map(f3), z2: z2.map(f3), meets1: f1.meets, meets2: f2.meets, ok1: f1.ok, ok2: f2.ok, gap: f3(gap), gap12: f3(gap12) })
+              early: f3(early), top2: next.p.map(f3), flipperAt: fall.p.map(f3), crackAt: [x1, x2].map((q) => q.map(f3)), crackClose: f3(dot(y1, nn) - dot(y2, nn)), z1: z1.map(f3), z2: z2.map(f3), meets1: tell(f1), meets2: tell(f2), offFrames: f3((best.late - tC - cr) * fps), flight1: f3(u * fps), gap: f3(gap), gap12: f3(gap12) })
           }
         }
       }
     }
   }
-  const good = rows.filter((x) => x.ok1 && x.ok2 && x.gap >= 1 && x.gap12 >= 1)
-  writeFileSync(process.env.FINDOUT ?? '/home/user/workspace/film/out/t12/rows.json', JSON.stringify({ calls, bars, rows: rows.length, good: good.length, list: (good.length ? good : rows).sort((x, y) => y.pace - x.pace).slice(0, 4000) }) + '\n')
+  const good = rows.filter((x) => x.offFrames <= list('offMost', [40])[0])
+  writeFileSync(process.env.FINDOUT ?? '/home/user/workspace/film/out/t12/rows.json', JSON.stringify({ calls, bars, rows: rows.length, good: good.length, list: [...good.sort((x, y) => y.pace - x.pace).slice(0, 3000), ...rows.filter((x) => !good.includes(x)).sort((x, y) => x.offFrames - y.offFrames).slice(0, 1000)] }) + '\n')
   console.log('FIND: round one called', calls, 'times | what bars, by count:', JSON.stringify(bars, null, 1))
-  console.log('FIND: claps after which he strikes the top wall and lands on the right flipper, the two balls cracking into each other:', rows.length, '| of those both balls leaving by ways the tool has a law for and never within a ball of him or again of each other:', good.length)
+  console.log('FIND: claps after which he strikes the top wall and lands on the right flipper, the two balls meeting each other after, and both balls then off the table in two contacts or fewer each, never within a ball of him or again of each other:', rows.length, '| of those both off within the asked frames of their meeting:', good.length)
   process.exit(0)
 }

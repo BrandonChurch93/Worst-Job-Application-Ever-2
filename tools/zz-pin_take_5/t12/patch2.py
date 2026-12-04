@@ -1,6 +1,7 @@
 # scratch: on a checkout of the builder's head, a copy of the take's tool whose round one is the finder (find.mjs), and a copy of round one's
 # module that hands its state to a hook right after the left slingshot's kick
-root = '/home/user/workspace/film/'
+import os
+root = os.environ.get('FINDROOT', '/home/user/workspace/film') + '/'
 s = open(root + 'pipeline/change002/pinball-take.mjs').read()
 a = "import { roundOne } from './pinball-take-round.mjs'\n"
 assert s.count(a) == 1

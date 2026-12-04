@@ -9,7 +9,7 @@ def swap(a, b, n=1):
     s = s.replace(a, b)
 swap("import { span5 } from './pinball-take-span5.mjs'\n", "import { span5 } from './pinball-take-span5.mjs'\nimport { back } from '/home/user/workspace/film/out/t11/back.mjs'\n")
 swap("const tDoor = tS1 + W.r2.T\nname('doorStrike', tDoor, 'blow', 'corporate.revolving')\n",
-     "const tDoor1 = tS1 + W.r2.T\nname('doorStrike', tDoor1, 'blow', 'corporate.revolving')\nconst backed = P.backToStart ? back({ P, fps, g, legs, causes, notes, tracks, name, root1, f3, launch, railLen, cup, zStreet, zTop, door, E, W, slingL, kickAcc, wait, frame }, tDoor1) : null\nconst tDoor = backed ? backed.tDoor : tDoor1\nif (backed) name('doorStrike.2', tDoor, 'blow', 'corporate.revolving')\n")
+     "const tDoor1 = tS1 + W.r2.T\nname('doorStrike', tDoor1, 'blow', 'corporate.revolving')\nconst backed = P.backToStart ? back({ P, fps, g, legs, causes, notes, tracks, name, root1, f3, launch, railLen, cup, zStreet, zTop, door, E, W, slingL, kickAcc, wait, frame }, tDoor1) : null\nconst tDoor = backed ? backed.tDoor : tDoor1\nif (backed) name('doorStrike.2', tDoor, 'blow', 'corporate.revolving')\nif (backed) backed.after()\n")
 i = s.index("tracks.door = [{ t: 0, a: [0] }, { t: tDoor, a: [0,")
 j = s.index("\n", i)
 s = s[:j + 1] + "if (backed) tracks.door = backed.doorTrack(tracks.door)\n" + s[j + 1:]

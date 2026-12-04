@@ -112,7 +112,10 @@ export const back = (C, tDoor1) => {
   const sL1 = root1((x) => fall(railLen, x, vM, 0).T - B.topFrames / fps, railLen - 12, railLen - 0.01)
   const d1 = fall(railLen, sL1, vM, tMouth)
   legs.push({ t: tMouth, k: 'rail', st: 'rail', id: 'launch', s: d1.pieces })
-  const sIn = root1((x) => fall(x, 0, fall(sL1, x, d1.v1, 0).v1, 0).T - B.cupFrames / fps, 0.2, 20)
+  // (where the plan draws the plunger before he comes, the cup is not there to take him: he runs on the last of the way to the housing, and the
+  // frames to the cup are counted to the housing)
+  const toHouse = (x) => { const f = fall(x, 0, fall(sL1, x, d1.v1, 0).v1, 0); return f.T + (B.drawBefore ? P.housingRest / f.v1 : 0) }
+  const sIn = root1((x) => toHouse(x) - B.cupFrames / fps, 0.2, 20)
   const gone = fall(sL1, sIn, d1.v1, 0)
   let slowest = Math.min(vM, d1.v1)
   for (let x = railLen - 0.05; x > sIn; x -= 0.05) slowest = Math.min(slowest, fall(railLen, x, vM, 0).v1)
@@ -125,17 +128,27 @@ export const back = (C, tDoor1) => {
 
   // 3 the cup, the spring and the plunger as the first time, by the same numbers: the tip is drawn to the same depth and fired by the same law; of
   // the cup's own things only its dip answers to his pace, and that in the measure of his pace to the first drop's
-  name('cupCatch.2', tCup2, 'blow', 'plunger')
-  // (where the plan says so the tip is drawn over more frames and deeper than the first time; the spring is the same, so the deeper draw strikes
-  // him harder and sends him up the lane faster, by the same law)
   const wait2 = B.drawFrames === undefined ? wait : B.drawFrames / fps
   const pull2 = P.pull * (B.drawMore ?? 1)
-  const tLaunch2 = tCup2 + wait2
-  const tFace2 = tCup2 + wait2 * Math.sqrt(P.housingRest / pull2)
   const dip = (P.cupDip * vCup) / P.dropSpeed
-  causes.push({ name: 'cupSpring.2', t0: tCup2, t1: tLaunch2 })
-  legs.push({ t: tCup2, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup2, a: [0, 0, pull2 / (wait2 * wait2)], w: [dip, P.cupDipFade, P.cupDipSwing, 0] }, { t: tFace2, a: [P.housingRest] }] })
-  tracks.plunger.push({ t: tCup2, a: [0, 0, pull2 / P.pull / (wait2 * wait2)], w: [dip / P.pull, P.cupDipFade, P.cupDipSwing, 0] })
+  let tLaunch2, tFace2
+  if (B.drawBefore) {
+    // the plunger is drawn while he comes down the lane and stands cocked as he arrives: he strikes the housing, and on that moment it is released
+    tFace2 = tCup2 + P.housingRest / vCup
+    tLaunch2 = tFace2
+    name('cupCatch.2', tFace2, 'blow', 'plunger')
+    legs.push({ t: tCup2, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup2, a: [0, vCup, 0] }, { t: tFace2, a: [P.housingRest] }] })
+    if (tLaunch2 - wait2 < tracks.plunger[tracks.plunger.length - 1].t) throw new Error('The plunger is not at rest when its second draw begins')
+    // (drawn fast at first and slowing into the cocked stand, so that most of the draw is on the first pictures after the cut)
+    tracks.plunger.push({ t: tLaunch2 - wait2, a: [0, (2 * pull2) / P.pull / wait2, -pull2 / P.pull / (wait2 * wait2)] })
+  } else {
+    name('cupCatch.2', tCup2, 'blow', 'plunger')
+    tLaunch2 = tCup2 + wait2
+    tFace2 = tCup2 + wait2 * Math.sqrt(P.housingRest / pull2)
+    causes.push({ name: 'cupSpring.2', t0: tCup2, t1: tLaunch2 })
+    legs.push({ t: tCup2, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup2, a: [0, 0, pull2 / (wait2 * wait2)], w: [dip, P.cupDipFade, P.cupDipSwing, 0] }, { t: tFace2, a: [P.housingRest] }] })
+    tracks.plunger.push({ t: tCup2, a: [0, 0, pull2 / P.pull / (wait2 * wait2)], w: [dip / P.pull, P.cupDipFade, P.cupDipSwing, 0] })
+  }
   name('launch.2', tLaunch2, 'blow', 'plunger')
   const tStroke2 = B.drawMore === undefined ? (2 * P.pull) / full : Math.sqrt((2 * pull2) / kickAcc)
   const tStrike2 = Math.sqrt((2 * (pull2 - P.housingRest)) / kickAcc)
@@ -175,6 +188,9 @@ export const back = (C, tDoor1) => {
   const u4 = run(sBack2, railLen, full, full, tTop + u3.T)
   legs.push({ t: tL2, k: 'rail', st: 'rail', id: 'launch', s: [...u2.pieces, ...u3.pieces, ...u4.pieces] })
   const tOut2 = tTop + u3.T + u4.T
+  // (from the top corner's blow to the second strike on the door the clock's slower pace is spread from blow to blow, as at the mouth; the caller
+  // names the door's strike and then calls after(), which gives the take its own pace back)
+  if (B.outPace !== undefined) P.touchPace = B.outPace
   name('laneOut.2', tOut2, 'cue')
   legs.push({ t: tOut2, k: 'free', st: 'roll', p: E, v: W.r1.v0, acc: [0, g], z: zTop })
   const tS2 = tOut2 + W.r1.T
@@ -193,6 +209,6 @@ export const back = (C, tDoor1) => {
   if (tGo + Td >= tDoor) throw new Error('The door is not at rest again before he strikes it the second time')
   const doorTrack = (old) => [old[0], { t: tDoor1, a: [0, (thAt(tSeat) + seat) / tSeat, 0, 0] }, { t: tDoor1 + tSeat, a: [thAt(tSeat) + seat, w0 + 2 * hAcc * tSeat, hAcc, 0] }, { t: tGo, a: [D, wOut, -wOut / (2 * Td), 0] }, { t: tGo + Td, a: [rest] }, ...old.slice(1).map((p) => ({ ...p, a: [p.a[0] + rest, ...p.a.slice(1)] }))]
 
-  notes.push(['BACK TO START: the door turns on degrees', f3(turn * deg), 'in frames', f3(Tc * fps), 'at its rate', f3(w0), 'lets him go at degrees', f3((thGo * deg) % 360), 'at balls a second', f3(out), 'frames to the mouth', f3(w.T * fps), 'he comes to it at', f3(len(vE)), 'meets the lane\'s line off by degrees', f3(turnM * deg), 'keeps', f3(keeps(turnM)), 'balls a second after the mouth\'s wall', f3(vM), 'at the leap', f3(d1.v1), 'his slowest on the lane', f3(slowest), 'leap.1 from balls up the lane', f3(sL1), 'to', f3(sIn), 'skips frames', f3(gone.T * fps), 'he comes out of it at', f3(gone.v1), 'the cup: he lands at', f3(vCup), '(the first drop at', P.dropSpeed + ')', 'the cup dips balls', f3(dip), '(the first', P.cupDip + ')', 'the spring drawn balls', f3(pull2), '(the first', P.pull + ')', 'over frames', f3(wait2 * fps), '(the first', f3(wait * fps) + ')', 'he lies against the housing from frames after the catch', f3((tFace2 - tCup2) * fps), 'the tip strikes him at', f3(vBlow2), 'frames from catch to blow', f3((tBlow2 - tCup2) * fps), 'he is on the lane frames after the blow', f3((tRail2 - tBlow2) * fps), 'at balls a second', f3(up), 'of the lane\'s own pace', f3(up / full), 'leap.2 from', f3(sL2), 'to', f3(sR), 'skips frames', f3(((sR - sL2) / up) * fps), 'the top corner at balls up the lane', f3(sTop), 'a turn of degrees', f3(turnT * deg), 'he keeps', f3(keeps(turnT)), 'balls a second', f3(vT), 'the door after the sling: runs down evenly in frames', f3(Td * fps), 'through degrees', f3((rest - D) * deg), 'at rest frames before the second strike', f3((tDoor - tGo - Td) * fps), 'true frames from the first strike to the second', f3((tDoor - tDoor1) * fps)])
-  return { tDoor, leaps: leaps.map((x) => ({ name: x.name, t: Math.round(x.t * 1e6) / 1e6, from: f3(x.from), to: f3(x.to), balls: f3(x.balls), skip: Math.round(x.skip * 1e6) / 1e6, frames: f3(x.skip * fps) })), doorTrack }
+  notes.push(['BACK TO START: the door turns on degrees', f3(turn * deg), 'in frames', f3(Tc * fps), 'at its rate', f3(w0), 'lets him go at degrees', f3((thGo * deg) % 360), 'at balls a second', f3(out), 'frames to the mouth', f3(w.T * fps), 'he comes to it at', f3(len(vE)), 'meets the lane\'s line off by degrees', f3(turnM * deg), 'keeps', f3(keeps(turnM)), 'balls a second after the mouth\'s wall', f3(vM), 'at the leap', f3(d1.v1), 'his slowest on the lane', f3(slowest), 'leap.1 from balls up the lane', f3(sL1), 'to', f3(sIn), 'skips frames', f3(gone.T * fps), 'he comes out of it at', f3(gone.v1), 'the cup: he lands at', f3(vCup), '(the first drop at', P.dropSpeed + ')', 'the cup dips balls', f3(dip), '(the first', P.cupDip + ')', 'the spring drawn balls', f3(pull2), '(the first', P.pull + ')', 'over frames', f3(wait2 * fps), '(the first', f3(wait * fps) + ')', B.drawBefore ? 'drawn before he comes; he is at the housing frames after the cup\'s place' : 'he lies against the housing from frames after the catch', f3((tFace2 - tCup2) * fps), 'released frames before the blow', f3((tBlow2 - tLaunch2) * fps), 'the tip strikes him at', f3(vBlow2), 'frames from catch to blow', f3((tBlow2 - tCup2) * fps), 'he is on the lane frames after the blow', f3((tRail2 - tBlow2) * fps), 'at balls a second', f3(up), 'of the lane\'s own pace', f3(up / full), 'leap.2 from', f3(sL2), 'to', f3(sR), 'skips frames', f3(((sR - sL2) / up) * fps), 'the top corner at balls up the lane', f3(sTop), 'a turn of degrees', f3(turnT * deg), 'he keeps', f3(keeps(turnT)), 'balls a second', f3(vT), 'the door after the sling: runs down evenly in frames', f3(Td * fps), 'through degrees', f3((rest - D) * deg), 'at rest frames before the second strike', f3((tDoor - tGo - Td) * fps), 'true frames from the first strike to the second', f3((tDoor - tDoor1) * fps)])
+  return { tDoor, leaps: leaps.map((x) => ({ name: x.name, t: Math.round(x.t * 1e6) / 1e6, from: f3(x.from), to: f3(x.to), balls: f3(x.balls), skip: Math.round(x.skip * 1e6) / 1e6, frames: f3(x.skip * fps) })), doorTrack, after: () => { P.touchPace = pace } }
 }
