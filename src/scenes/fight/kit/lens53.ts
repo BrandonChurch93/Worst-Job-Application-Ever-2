@@ -1,0 +1,85 @@
+import { mixRig, rigShot, type Shot } from '../../../boss/finish/camera'
+import { rigOf, type Lens as Glass } from '../../../boss/film/shots'
+import type { CameraPose } from '../../../stage/types'
+import { at as frameOf, ramp, today } from '../clock/plan53'
+import { FOLDERS, atOf, type At } from '../contract'
+
+// Rows in the 53-bar cut's own bars and beats on typed places of the page; a frame with no row is carried from the 55-bar cut's lens.
+export interface Row53 { id: string; from: string; until: string; a: Glass; via?: Glass; b?: Glass; jolt?: readonly string[] }
+type V3 = [number, number, number]
+
+const OLD = import.meta.glob<{ lens: (at: At) => CameraPose | null; fades?: (at: At) => readonly string[] }>('../s*/lens.ts', { eager: true })
+const NONE: V3 = [0, 0, 0]
+const JOLT = [0.014, -0.008, 0.004] as const
+const smooth = (x: number): number => x * x * (3 - 2 * x)
+const clamp = (x: number): number => Math.min(1, Math.max(0, x))
+const eased = (e: readonly [number, number] | undefined, t: number): number => (e ? (smooth(e[0] + (e[1] - e[0]) * t) - smooth(e[0])) / (smooth(e[1]) - smooth(e[0])) : t)
+const joltOf = (r: Row53, n: number): number => {
+  let j = 0
+  for (const m of r.jolt ?? []) { const d = Math.floor(n - frameOf(m)); if (d >= 0 && d < 3) j += JOLT[d] ?? 0 }
+  return j
+}
+
+const FOOT = { on: 'arena', az: -90, fov: 30, open: 0 } as const
+const SLAM: Glass = { ...FOOT, at: [1010, 640], lift: 108, el: 6, tall: 300 }
+const SLAMMED: Glass = { ...FOOT, at: [1016, 660], lift: 40, el: 32, tall: 300 }
+const ABOVE: Glass = { on: 'arena', at: [1016, 660], lift: 10, az: -90, el: 40, tall: 330, fov: 40, open: 0 }
+const LIP: Glass = { ...FOOT, at: [1016, 660], lift: 40, el: 12, tall: 220 }
+const SIDE = { on: 'arena', az: -70, open: 0 } as const
+const BATTER: Glass = { ...SIDE, at: [1070, 700], lift: 150, el: 8, tall: 620, fov: 60 }
+const LEG_HIGH: Glass = { ...SIDE, at: [1020, 876], lift: 215, el: 6, tall: 230, fov: 30 }
+const LEG: Glass = { ...SIDE, at: [1020, 876], lift: 165, el: 6, tall: 210, fov: 30 }
+const ARC: Glass = { on: 'arena', at: [720, 720], lift: 250, az: -62, el: 18, tall: 400, fov: 32, open: 0 }
+const GLASS: Glass = { on: 'arena', at: [395, 550], lift: 115, az: -55, el: 30, tall: 410, fov: 35, open: 0 }
+
+export const ROWS53: readonly Row53[] = [
+  { id: 'B1-click', from: '9.1', until: '10.1', a: { on: 'arena', at: [1150, 560], lift: 130, az: -100, el: 55, tall: 380, fov: 40, open: 0 } },
+  { id: 'B1-wait', from: '10.1', until: '10.2+', a: SLAM },
+  { id: 'B1-slam', from: '10.2+', until: '10.4', a: { ...SLAM, over: [0.07, 0.6], ease: [0, 1] }, b: SLAMMED },
+  { id: 'B1-lies', from: '10.4', until: '11.2', a: SLAMMED },
+  { id: 'B1-rise', from: '11.2', until: '11.3', a: { ...SLAMMED, ease: [0, 1] }, b: ABOVE },
+  { id: 'B1-above', from: '11.3', until: '12.4', a: ABOVE },
+  { id: 'B1-lip', from: '12.4', until: '13.1', a: LIP },
+  { id: 'KD-batter', from: '18.1', until: '20.1', a: BATTER },
+  { id: 'KD-leg', from: '20.1', until: '20.2+', a: { ...LEG_HIGH, over: [0, 0.8], ease: [0, 1] }, b: LEG },
+  { id: 'KD-flight', from: '20.2+', until: '20.4', a: { ...LEG, over: [0.07, 1], ease: [0, 1] }, via: ARC, b: GLASS },
+  { id: 'KD-glass', from: '20.4', until: '21.3', a: GLASS }
+]
+
+export function rowAt53(n: number): Row53 | null {
+  for (const r of ROWS53) if (n >= frameOf(r.from) && n < frameOf(r.until)) return r
+  return null
+}
+
+export function shotOf53(r: Row53, n: number): Shot {
+  const a = rigOf(r.a, NONE, NONE)
+  const drop = (r.a.drop ?? 0) + joltOf(r, n)
+  if (!r.b) return rigShot(a, [0, a.tall * drop])
+  const whole = ramp(n, r.from, r.until)
+  const x = r.a.over ? clamp((whole - r.a.over[0]) / (r.a.over[1] - r.a.over[0])) : whole
+  const u = eased(r.a.ease, x)
+  const b = rigOf(r.b, NONE, NONE)
+  const v = r.via ? rigOf(r.via, NONE, NONE) : null
+  const m = v ? mixRig(mixRig(a, v, u), mixRig(v, b, u), u) : mixRig(a, b, u)
+  return rigShot({ ...m, sharp: a.sharp }, [0, m.tall * drop])
+}
+
+const carried = (n: number): { cell: (typeof OLD)[string] | undefined; at: At } | null => {
+  const t = today(n)
+  if (!t) return null
+  const at = atOf(t.frame)
+  return { cell: OLD[`../${FOLDERS[at.seq]}/lens.ts`], at }
+}
+
+export function lensPlan53(n: number): CameraPose | null {
+  const r = rowAt53(n)
+  if (r) return shotOf53(r, n).pose
+  const c = carried(n)
+  return c?.cell ? c.cell.lens(c.at) : null
+}
+
+export function fadesPlan53(n: number): readonly string[] {
+  if (rowAt53(n)) return []
+  const c = carried(n)
+  return c?.cell?.fades ? c.cell.fades(c.at) : []
+}
