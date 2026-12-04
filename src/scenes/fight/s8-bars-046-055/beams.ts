@@ -78,7 +78,7 @@ const BURST = { swell: 1.8, r: 100, back: 70, tall: 1.6 }
 // The dome of 46.1 under the near lens of pass 5 lay over the whole picture (the camera's word, by the director at 6:12 AM MT, December 4: 46.1
 // and six frames after are washed white): it is half as strong as it was (0.4), PICKED.
 const DOME_K = 0.2
-const FLASH = { back: 20, r: [42, 88, 40], alpha: [0.45, 1, 0.4] } as const
+const FLASH = { back: 20, r: [42, 62, 40], alpha: [0.45, 1, 0.4] } as const
 // HIS BEAM IN BARS 52 AND 53 (the kit's sheath, a body of the finish helper's own in place of the old tube): the half width of its light and of
 // its white-hot core in px, how strong the light is; on each of the breaks (the wreck's beats 52.1, 52.4, 53.1, 53.2, 53.3) it flares: wider by
 // `wider`, stronger by `stronger`, gone again in `frames` frames; its ripples run `run` radians a frame down the beam (PICKED).
@@ -131,7 +131,7 @@ function swingAt(n: number): number {
 // SIZED FOR THE NEAR LENS (the director's polish order 9 of 6:30 AM MT, December 4, point 3: under the camera's near picture of 46.1, which shows
 // about 170 px of the page from top to bottom, the beam of order 8 was a white bloom over the right half and he was grey beside it): the core
 // is now 28 px across on 46.1, a sixth of that picture's height, and the lamps are held down so the ground and he keep their own colour (PICKED).
-const FIRE = { hits: ['46.1', '46.1+', '46.3+', '46.4', '46.4+'], up: 2, down: 16, more: 0.5, kick: 0.05, wide: 0.35, settle: '46.3', core: [14, 10], light: 2.2, k: 0.4, root: { r: 10, more: 0.3 }, lamps: 0.3 } as const
+const FIRE = { hits: ['46.1', '46.1+', '46.3+', '46.4', '46.4+'], up: 2, down: 16, more: 0.5, kick: 0.05, wide: 0.35, settle: '46.3', core: [14, 14], light: 2.2, k: 0.4, root: { r: 10, more: 0.3 }, lamps: 0.3 } as const
 function fireAt(n: number): number {
   let most = 0
   for (const hit of FIRE.hits) {
