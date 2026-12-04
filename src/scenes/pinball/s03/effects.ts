@@ -16,6 +16,8 @@ const HAMMER = ['slam', 'thump1', 'thump2', 'squeeze'] as const
 const LINTEL = { x0: 4.4, x1: 5.7, y: 3.7, up: 1.5 }
 const JAMB = { x: 4.45, up: 0.5 } // the plate's face at the left jamb, across in balls, and how high over the floor the flash stands
 const CROWN = { back: 0.3, up: 0.85 } // where the leaf's foot meets his crown: balls behind his middle and over the floor
+// The house's ladder (ruling T75 d): the leaf's landing, the two thumps, houseOut: each larger, houseOut's the largest of the firehouse.
+const BLOWS = [{ size: 0.5, light: 0.3 }, { size: 0.7, light: 0.5 }, { size: 0.9, light: 0.7 }, { size: 1.4, light: 1 }] as const
 const SPARK = 14 // frames a blow's sparks are called for
 const FULL_SPEED = 36 // balls a second: his speed at 10 of 10
 const LEAN = 0.3 // of a true frame between two places of his fire's tail
@@ -23,7 +25,7 @@ const SLOWED = { lean: 0.1 } // while the film is slowed the tail lies closer to
 
 export const FX = {
   steamClear: 6, // frames the steam takes to clear after the kick
-  steamThin: 0.06, // how thick the steam stands in the hold, 0 to 1: thin enough that the house, its door and its sign are read through it (ruling T28, point 1)
+  steamThin: 0.035, // how thick the steam stands in the hold, 0 to 1: thin enough that the house, its door and its sign are read through it (ruling T28, point 1)
   coalUnder: 0.15, // HIS FIRE FOLLOWS HIS SPEED as the picture shows it (ruling T67 c), in shares of his full speed: under this he is a coal no larger than he is,
   flameFrom: 0.6, // from this his fire stands whole; between the two it rises with his speed
   steamHalf: 5, // frames after the slam by which the steam is half as thick again: the kit's cloud grows as it ages, so it is thinned as it grows and never hides the house (the sheet critic, 3:28)
@@ -100,32 +102,34 @@ export const draw: Draw = (c, out) => {
   const was: fx.Was = (back) => ballAt(frameAtTime(timeAt(n) - (back * lean) / FPS, n))
   const clock = timeAt(n) * FPS // the take's slowed clock, in frames: flames, steam and lamps run on it (ruling R8)
   // Steam from the eaves while the house holds him, blown away at the bang.
-  if (f.steam.level > 0) EAVES.forEach((e, i) => fx.steam(out, { id: i, at: e, age: since(n, 'slam'), thin: ((FX.steamThin * FX.steamHalf) / (FX.steamHalf + Math.max(0, since(n, 'slam')))) * (n < at('kick') ? 1 : f.steam.level) }))
+  if (f.steam.level > 0 && n >= leafLandAt()) EAVES.forEach((e, i) => fx.steam(out, { id: i, at: e, age: n - leafLandAt(), thin: ((FX.steamThin * FX.steamHalf) / (FX.steamHalf + Math.max(0, n - leafLandAt()))) * (n < at('kick') ? 1 : f.steam.level) }))
   // The red flash of windows and lamps on the slam and the thumps is the table-lights kit's (all, called in the table cell): no lamp call here.
   // He burns from the bang on, and his fire draws the scorch trail where he rolls.
-  if (f.fire.on && f.fire.level > 0) fx.burn(out, { n, clock, ball, was, lit: f.fire.seconds * FPS, level: f.fire.level })
-  else if (f.fire.on) fx.coal(out, { n, clock, ball, was, glow: 1 })
+  // HIS FIRE FOLLOWS HIS SPEED (ruling T67 c): the kit's own doing inside fx.burn (a coal no larger than he while he is slow in the picture, the
+  // whole fire when he flies; the burst of catching whole from houseKick's own frame, T75 e). `fire.level` says the same for the tests and the sound.
+  if (f.fire.on) fx.burn(out, { n, clock, ball, was, lit: f.fire.seconds * FPS })
   if (f.scorch.on) fx.scorch(out, { was, frames: n - f.scorch.from })
   // The pointer's ring round the flipper: flickering from the kick, lit while his point is on the flipper, bursting outward at the click. The click's
   // ring of light over the glass.
   if (f.ring.state !== 'off' && f.ring.level > 0) fx.flipperRing(out, { flipper: FLIPPER_INDEX, deg: flipperDeg(FLIPPER_INDEX, n), state: f.ring.state, k: f.ring.state === 'burst' ? since(n, 'click') / FX.clickRing : f.ring.level, n, of: f.ring.state === 'flicker' ? 'before' : 'click' })
   // The click's glow, on the flipper at the place under him where he strikes it.
   if (f.clickRing.on) fx.clickLight(out, { at: { x: f.clickRing.from[0], y: f.clickRing.from[1], z: floorZ(2) + GLOW }, age: n - jabAt() })
-  // Sparks where he strikes the Student Loans plate (the slam; the kit's smaller burst, so the arrival does not flash harder than the blows after
-  // it) and where he strikes the top wall (ruling T40): each a blow, fullest on its own frame.
+  // Sparks where the leaf's foot meets his crown on the leaf's landing (the director, 4:42 AM MT December 4: there only, no flame on the floor)
+  // and where he strikes the top wall (ruling T40): each a blow, fullest on its own frame.
   const door = ballAt(at('slam')), wall = ballAt(at('wall')), sling = ballAt(at('sling'))
-  if (since(n, 'slam') >= 0 && since(n, 'slam') < SPARK) fx.sparks(out, { id: 0, at: { x: JAMB.x, y: door.y }, age: since(n, 'slam'), quick: 2, size: 0.6 })
+  if (n - leafLandAt() >= 0 && n - leafLandAt() < 8) fx.sparks(out, { id: 0, at: { x: door.x, y: door.y - CROWN.back }, age: n - leafLandAt(), size: 0.5, frames: 8, clear: 0.5 })
   if (since(n, 'wall') >= 0 && since(n, 'wall') < SPARK) fx.sparks(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5 }, age: since(n, 'wall'), quick: 3 })
   // A blow's flash (in the picture on its own frame and the next: the law of two frames): the right slingshot's crack and the top wall's blow.
   fx.blow(out, { id: 0, at: { x: sling.x + 0.5, y: sling.y, z: floorZ(2) + GLOW }, age: since(n, 'sling') })
   fx.blow(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5, z: floorZ(2) + GLOW }, age: since(n, 'wall') })
   // On the slam he strikes the Student Loans plate at the bay's left jamb (ruling T59 f): the blow's flash and the dust there too, laid to rise over
   // his far rim (the touch itself is on his far side from the lens).
-  fx.blow(out, { id: 7, at: { x: JAMB.x, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.9 })
+  // ONE flash, a thing at his left rim on the plate and no lift of the whole picture (rulings T70 c, T75 d: the kit's `light` 0.3).
+  fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.9, level: 1.5, light: 0.3 })
   fx.dust(out, { id: 7, from: { x0: JAMB.x - 0.2, x1: JAMB.x + 0.2, y: door.y - 0.3, z: floorZ(2) + LINTEL.up }, age: since(n, 'slam') })
   // Dust shaken from the firehouse's lintel by the leaf's landing and by each blow after it, more with each (rulings T41 e, T48 point 8).
   // The leaf's landing, each thump and the last blow: a flash where its foot strikes him, larger with each (ruling T41 e); the kick's own flash.
-  HAMMER.forEach((e, i) => fx.blow(out, { id: 2 + i, at: { x: door.x, y: door.y - CROWN.back, z: floorZ(2) + CROWN.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), size: 0.5 + 0.15 * i }))
+  HAMMER.forEach((e, i) => fx.blow(out, { id: 2 + i, at: { x: door.x, y: door.y - CROWN.back, z: floorZ(2) + CROWN.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), size: BLOWS[i]!.size, light: BLOWS[i]!.light }))
   fx.blow(out, { id: 6, at: { x: door.x, y: door.y, z: floorZ(2) + GLOW }, age: since(n, 'kick'), size: 1.2 })
   HAMMER.forEach((e, i) => fx.dust(out, { id: i, from: { x0: LINTEL.x0, x1: LINTEL.x1, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + LINTEL.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), level: (i + 1) / HAMMER.length }))
 }
