@@ -7,14 +7,14 @@ import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
 import { ballAt, trackAt } from '../kit/path'
 import { STREET_FLIPPER } from './hero'
-import { f, ringBefore, since } from './table'
+import { ringBefore } from '../switches'
+import { f, since } from './table'
 
 // NAMED NUMBERS (frames).
 export const FX = {
-  // THE RING ON THE RIGHT STREET FLIPPER (rulings 2, T18): it wakes this long after lampPlate, as his rising tip comes over the flipper, flickers
+  // THE RING ON THE RIGHT STREET FLIPPER (rulings 2, T18): it wakes on the take's name ringStreet (lampPlate + 9, the pinball builder's), flickers
   // this long and dies before lampStreet. His tip is over the flipper 19 frames after lampPlate (measured), the middle of the ring. Flicker only: the
-  // flipper does not lift.
-  streetRingAfter: 9,
+  // flipper does not lift. Behind the scene's switch ringBefore (the lead's ruling, 2:20 AM MT Dec 4), as is the echo on the left Corporate flipper.
   streetRing: 20,
   // The slingshot's sparks live this long; this many coins burst from the door on each of its turns.
   sparks: 30,
@@ -39,7 +39,7 @@ export const draw: Draw = (a, out) => {
   const n = a.n
   const ball = ballAt(n)
   // SHOT 1.1: under his passing point the ring flickers on the right Street flipper and dies. He does not notice. Behind the switch ringBefore.
-  const street = since('lampPlate', n) - FX.streetRingAfter
+  const street = since('ringStreet', n)
   if (ringBefore && street >= 0 && street < FX.streetRing) fx.ring(out, { round: flipperBox(STREET_FLIPPER, n), state: 'flicker', k: street / FX.streetRing, n })
   // SHOT 1.2: the left slingshot's kick.
   if (since('sling1', n) >= 0 && since('sling1', n) < FX.sparks) {

@@ -5,10 +5,10 @@ import { trackAt } from '../kit/path'
 import { drawTable, type TableAt } from '../kit/s01-table'
 import type { Draw } from '../contract'
 
-// THE ONE TABLE OF NAMES of this sequence (rulings 1, R4): the take's names of the pinball builder's list 1 (2:07 AM MT Dec 4). A changed name is one
+// THE ONE TABLE OF NAMES of this sequence (rulings 1, R4): the take's names of the pinball builder's lists (2:07 and 2:26 AM MT Dec 4). A changed name is one
 // edit here; every file of this sequence asks through `f` and `since`.
 export const E = {
-  first: 's01', cupCatch: 'cupCatch', lampPlate: 'lampPlate', lampStreet: 'lampStreet', lampOffice: 'lampOffice', lampCorporate: 'lampCorporate',
+  first: 's01', cupCatch: 'cupCatch', lampPlate: 'lampPlate', ringStreet: 'ringStreet', lampStreet: 'lampStreet', lampOffice: 'lampOffice', lampCorporate: 'lampCorporate',
   launch: 'launch', laneOffice: 'laneOffice', laneCorporate: 'laneCorporate', arc: 'arc', laneOut: 'laneOut', sling1: 'sling1',
   doorStrike: 'doorStrike', doorTurn1: 'doorTurn1', doorTurn2: 'doorTurn2', doorTurn3: 'doorTurn3', doorThrow: 'doorThrow',
   tipTouch: 'tipTouch', edge1: 'edge1', until: 's02'
@@ -18,12 +18,6 @@ export type Name = keyof typeof E
 export const f = (name: Name): number => at(E[name])
 /** Frames since a name (negative before it). */
 export const since = (name: Name, n: number): number => n - f(name)
-
-// THE SWITCH ringBefore (the lead's ruling, 2:20 AM MT Dec 4): the ring's appearances BEFORE the first click. In this sequence they are the flicker on
-// the right Street flipper under his passing tip (shot 1.1), its faint tick, and the echo on the left Corporate flipper from the door's throw (shot
-// 1.3). Off: none of the three is drawn or sounded and every shot plays whole; no shot, cut or pose here hangs on the ring. It stands here until the
-// scene has one home for it; then this line reads that home.
-export const ringBefore = true
 
 // NAMED NUMBERS of this layer (frames at the take's rate unless said).
 // A lamp bank comes on over `rise` frames, past full by `over` on the way; before its event it is `asleep`.
