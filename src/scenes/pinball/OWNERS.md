@@ -18,7 +18,7 @@ One owner for every file. Nobody writes in a file that is not theirs. From the p
 | `kit/lens/late.ts` (views 11 to 20, passed from pin_lens on its own word) | /root/pin_pose_1 |
 | `kit/seat.ts`, `kit/poses-2-stand.ts` | /root/pin_pose_2 |
 | the folder `kit/poses-1-sheet/` (a draw tool for stills; nothing of the film reads it) | /root/pin_pose_1 |
-| `kit/s01-table.ts` (a stand-in table drawing) | /root/pin_s01 |
+| `kit/fx-pay.ts` (the breaking and the pay-out of sequence 5: reads the switches breakCoilLip, breakDoor, breakHqDoors by name and draws no shards where one is off) | /root/pin_fx_pay |
 | `kit/s02-standin.ts` | /root/pin_s02 |
 | `kit/s03-names.ts`, `kit/s03-standin.ts` | /root/pin_s03 |
 | `kit/standin-s04.ts`, `kit/standin-s04-take.ts` (stand-ins, to fall away as the real ones come) | /root/pin_s04 |
