@@ -10,7 +10,7 @@ import { ballAt } from '../kit/path'
 import { doorRate, doorTurn, flipperDeg } from '../kit/table-parts'
 import { STREET_FLIPPER } from './hero'
 import { ringBefore } from '../switches'
-import { f, knocks, launchStruck, since, waits } from './table'
+import { again, doorIn, f, g, knocks, launchStruck, rests, since, waits } from './table'
 
 // NAMED NUMBERS (frames).
 export const FX = {
@@ -129,6 +129,18 @@ export const FX = {
   // The dead flipper's tip: its flash's size and brightness.
   tipSeen: 0.8,
   tipLevel: 1.6,
+  // THE WAY BACK TO THE START (T130 bd 1; table.ts, again()). A wall's blow (the lane's mouth, the lane's top): its flash's size and brightness
+  // and how far from his middle it stands, on the side the wall is on. THE SECOND STRIKE OF THE PLUNGER READS HARDER than the first: its flash's
+  // size (the first's is `launchSize`) and brightness (the kit's most), its burst of sparks (the first's is `launchBurst`). The kit's own numbers
+  // of the way back's flashes begin at `againId`, of its bursts at `againSparks`.
+  wallSize: 1,
+  wallLevel: 1.6,
+  wallOff: 0.7,
+  hardSize: 1.2,
+  hardLevel: 2,
+  hardBurst: 1,
+  againId: 20,
+  againSparks: 4,
   wayFrames: 2
 }
 const DEG = Math.PI / 180
@@ -145,6 +157,18 @@ const blowAt = (frame: number, side: 1 | -1, off: number = FX.blowOff): { x: num
   const b1 = ballAt(frame + 1)
   const d = Math.hypot(b1.x - b0.x, b1.y - b0.y) || 1
   return { x: b0.x + ((b1.x - b0.x) / d) * off * side, y: b0.y + ((b1.y - b0.y) / d) * off * side, z: b0.z + 0.5 }
+}
+// WHERE A WALL MEETS HIS GLASS on a blow's frame: the wall throws him the way his run turns by the blow, so it lies on the other side of him,
+// `off` balls from his middle. His run after the blow is read after the blow's stand (table.ts, rests).
+const wallTouch = (k: number, off: number): { x: number; y: number; z: number } => {
+  const b = ballAt(k)
+  const p = ballAt(k - 1)
+  const q0 = ballAt(k + rests(k))
+  const q1 = ballAt(k + rests(k) + 1)
+  const dx = q1.x - q0.x - (b.x - p.x)
+  const dy = q1.y - q0.y - (b.y - p.y)
+  const d = Math.hypot(dx, dy) || 1
+  return { x: b.x - (dx / d) * off, y: b.y - (dy / d) * off, z: b.z + 0.5 }
 }
 // WHERE THE WING AT HIS BACK MEETS HIS GLASS (T130 ae: the door's flash on the side the wing is on). The wing is a line from the door's post that
 // touches his glass on the side he came from, as the door turns. The place is `off` balls from his middle or more, toward the point of that
@@ -171,6 +195,9 @@ export const draw: Draw = (a, out) => {
   // The whole part of n: the page calls this layer at the whole n and again at the shutter's part frames (T130 g). What is meant for one frame
   // is asked of `whole`.
   const whole = Math.floor(n)
+  // The strike on the door that its turns and its throw hang on (table.ts, doorIn): the take's doorStrike, or his second strike on a take that
+  // sends him back to the start.
+  const strike = doorIn()
   const ball = ballAt(n)
   // SHOT 1.1: under his passing point the ring flickers on the right Street flipper and dies. He does not notice. Behind the switch ringBefore.
   const street = since('ringStreet', n)
@@ -189,26 +216,26 @@ export const draw: Draw = (a, out) => {
   if (FX.blowsSeen) {
     // With blowsSeen: a small burst at the wing's end, where the flash is, gone within four frames (the critic, 3:09 PM: the wide burst lay as
     // flakes over the whole picture on the strike's frames).
-    if (since('doorStrike', n) >= 0 && since('doorStrike', n) + FX.wingLeadSeen < FX.wingFrames) {
-      const at = wingTouch(f('doorStrike'), FX.touchOff, FX.touchReach)
-      fx.sparks(out, { id: 2, at: { x: at.x, y: at.y }, age: FX.wingLeadSeen + since('doorStrike', n), quick: FX.slingQuick, size: FX.wingBurst, frames: FX.wingFrames })
+    if (n - strike >= 0 && n - strike + FX.wingLeadSeen < FX.wingFrames) {
+      const at = wingTouch(strike, FX.touchOff, FX.touchReach)
+      fx.sparks(out, { id: 2, at: { x: at.x, y: at.y }, age: FX.wingLeadSeen + (n - strike), quick: FX.slingQuick, size: FX.wingBurst, frames: FX.wingFrames })
     }
-  } else if (since('doorStrike', n) >= 0 && since('doorStrike', n) < FX.wingSparks) {
-    const struck = ballAt(f('doorStrike'))
-    fx.sparks(out, { id: 2, at: { x: struck.x, y: struck.y }, age: FX.wingLead + since('doorStrike', n) })
+  } else if (n - strike >= 0 && n - strike < FX.wingSparks) {
+    const struck = ballAt(strike)
+    fx.sparks(out, { id: 2, at: { x: struck.x, y: struck.y }, age: FX.wingLead + (n - strike) })
   }
   // SHOT 1.3, THE DOOR (T21, T30, T30 b, the director's mails of 2:51 AM): it stands whole and sharp until he strikes it. From the strike's own
   // frame the effects kit's one call draws the drum of light round the post with its head AT HIM and its tail behind him (a third of the round, two
   // thirds, nearly closed by the turns), his light on the wing at his back and, less, on the wing ahead, the struck wing's flash, and the drum torn
   // open on the side he leaves by, dying `drumAfter` frames after the throw.
-  const struck = since('doorStrike', n)
+  const struck = n - strike
   const thrown = since('doorThrow', n)
   const was = (k: number) => ballAt(n - k)
   if (struck >= 0 && thrown < FX.drumAfter) {
     const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
     const out0 = ballAt(f('doorThrow'))
     const out1 = ballAt(f('doorThrow') + FX.wayFrames)
-    fx.doorStreaks(out, { at, ball, was, ...(FX.blowsSeen ? { tail: FX.drumTail } : { turned: (doorTurn(n) - doorTurn(f('doorStrike'))) / DEG }), rate: rimSpeed(n), n, since: struck,
+    fx.doorStreaks(out, { at, ball, was, ...(FX.blowsSeen ? { tail: FX.drumTail } : { turned: (doorTurn(n) - doorTurn(strike)) / DEG }), rate: rimSpeed(n), n, since: struck,
       ...(thrown >= 0 ? { thrown, way: { x: out1.x - out0.x, y: out1.y - out0.y } } : {}) })
   }
   // THE TWO BLOWS OF THE DOOR (T57 b, the director at 4:06 and 4:08 AM MT Dec 4; the law of two frames): his blow on the wing, on the frame he
@@ -220,11 +247,11 @@ export const draw: Draw = (a, out) => {
   // ball's half further on: a flash left standing where he first touched lay near his middle by then. It is born at full on the frame before
   // the name, is still at full on the name's frame and dies over the three after, each frame `blowOff` ahead of where he is on that frame.
   // With the switch off the flash is as it was: born on the frame before the name and left standing there.
-  if (!FX.blowsSeen) fx.blow(out, { id: 1, at: blowAt(f('doorStrike') - 1, 1), age: struck + 1, size: FX.strikeSize })
+  if (!FX.blowsSeen) fx.blow(out, { id: 1, at: blowAt(strike - 1, 1), age: struck + 1, size: FX.strikeSize })
   // THE FLASH LIES ON THE SIDE THE WING IS ON (T130 ae): from the name's frame the wing at his back is on his glass, and the flash stands tight on
   // that edge and rides with it; on the frame before the name (not a shown one) it is ahead of him, where he first touches.
-  else if (whole - f('doorStrike') >= -1 && whole - f('doorStrike') < FX.markFrames)
-    fx.blow(out, { id: 1, at: whole < f('doorStrike') ? blowAt(n, 1) : wingTouch(n, FX.touchOff, FX.touchReach), age: Math.max(0, struck), size: FX.strikeSize, level: FX.strikeLevel, light: FX.strikeLight })
+  else if (whole - strike >= -1 && whole - strike < FX.markFrames)
+    fx.blow(out, { id: 1, at: whole < strike ? blowAt(n, 1) : wingTouch(n, FX.touchOff, FX.touchReach), age: Math.max(0, struck), size: FX.strikeSize, level: FX.strikeLevel, light: FX.strikeLight })
   // THE SLINGSHOT'S KICK IS A BLOW WITH ITS FLASH (T128 l): at his back where the rubber met his glass, on sling1 and the three after.
   if (FX.blowsSeen) {
     fx.blow(out, { id: 6, at: blowAt(f('sling1'), -1, FX.slingAt), age: since('sling1', n), size: FX.slingSize, level: FX.slingLevel })
@@ -267,6 +294,34 @@ export const draw: Draw = (a, out) => {
       fx.blow(out, { id: FX.knockId + 2 * i + (side > 0 ? 0 : 1), at: place, age, size, level: FX.knockLevel })
     }
   })
+  // THE WAY BACK TO THE START AND UP AGAIN (T130 bd 1; table.ts, again()): every blow of it has its flash at the place of contact, at full on
+  // the blow's own frame AND THROUGH ITS STAND (T128 l), dying after it. Each stands where it was struck: none rides across a cut.
+  if (again()) {
+    const held = (k: number): number => Math.max(0, n - k - rests(k))
+    // His first strike on the door: the flash at the end of the wing at his back, riding with it while it dies, as the second's does.
+    const first = f('doorStrike')
+    if (whole >= first && whole - first < FX.markFrames)
+      fx.blow(out, { id: FX.againId, at: wingTouch(n, FX.touchOff, FX.touchReach), age: n - first, size: FX.strikeSize, level: FX.strikeLevel, light: FX.strikeLight })
+    // The wall of the lane's mouth, and the outer wall at the lane's top.
+    ;(['mouth', 'top'] as const).forEach((wall, i) => {
+      if (whole >= g(wall)) fx.blow(out, { id: FX.againId + 1 + i, at: wallTouch(g(wall), FX.wallOff), age: held(g(wall)), size: FX.wallSize, level: FX.wallLevel })
+    })
+    // The cup again: the landing's flash on the plunger's tip under him, then the plunger's second blow on the same place, HARDER than the first.
+    const left = g('blow') + rests(g('blow'))
+    const under = blowAt(left, -1, FX.launchOff)
+    fx.blow(out, { id: FX.againId + 3, at: under, age: n - g('catch'), size: FX.landSize })
+    if (whole >= g('blow')) {
+      fx.blow(out, { id: FX.againId + 4, at: under, age: held(g('blow')), size: FX.hardSize, light: FX.launchLight, level: FX.hardLevel, frames: FX.launchFrames })
+      const back = blowAt(left, -1, FX.sparksOff)
+      fx.sparks(out, { id: FX.againSparks, at: { x: back.x, y: back.y }, age: held(g('blow')), quick: FX.launchQuick, size: FX.hardBurst, frames: FX.launchSparks })
+    }
+    // The slingshot again, as the first time.
+    fx.blow(out, { id: FX.againId + 5, at: blowAt(g('sling'), -1, FX.slingAt), age: n - g('sling'), size: FX.slingSize, level: FX.slingLevel })
+    if (whole >= g('sling')) {
+      const rubber = blowAt(g('sling'), -1, FX.slingOff)
+      fx.sparks(out, { id: FX.againSparks + 1, at: { x: rubber.x, y: rubber.y }, age: n - g('sling') + FX.slingLead, quick: FX.slingQuick, size: FX.slingBurst, frames: FX.slingFrames })
+    }
+  }
   // THE WIND-UP IS READ BY HIS LIGHT GATHERING (T72 d): from the catch to the launch the light on his glass rises, quickening; the launch spends it.
   if (waits() && since('cupCatch', n) >= 0 && n < hit) {
     const u = clamp(since('cupCatch', n) / Math.max(1, f('launch') - f('cupCatch')))
@@ -277,7 +332,7 @@ export const draw: Draw = (a, out) => {
   if (FX.blowsSeen && since('laneOut', n) >= 0 && struck < 0) fx.glassRing(out, { ball, k: FX.ringUsual })
   // HIS GLASS is the one bright thing the eye follows round, and it smears along its round (T30 point 2: a trail, he is not stretched).
   if (struck >= 0 && thrown < 0) {
-    const k = clamp(struck / (f('doorThrow') - f('doorStrike')))
+    const k = clamp(struck / (f('doorThrow') - strike))
     const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
     // THE STRIKE IS A MARK ON HIM, NOT A STATE (T65 c; the sheet critic, 5:06 AM MT Dec 4: "a white halo that then stays 33 frames"): the rim of his
     // glass is at its full on doorStrike's own frame and the three after, dying to his usual in the door, which rises a little with the turns.

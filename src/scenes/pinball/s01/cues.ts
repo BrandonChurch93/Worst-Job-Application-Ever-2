@@ -3,7 +3,7 @@
 import type { Cue } from '../contract'
 import { ringBefore } from '../switches'
 import { has } from '../clock'
-import { E, knockNames, LATER, waits } from './table'
+import { AGAIN, again, E, knockNames, LATER, waits } from './table'
 
 // Every row as written; a row whose name the take has lost is left out below, so the list never asks the clock for a name it has not (order 698).
 const rows: readonly Cue[] = [
@@ -25,7 +25,10 @@ const rows: readonly Cue[] = [
   { at: E.sling1, name: 'sling-crack' },
   { at: E.doorStrike, name: 'door-strike' },
   // A bed, from the strike to the throw, rising with the three turns.
-  { at: E.doorStrike, name: 'door-whirl' },
+  { at: again() ? AGAIN.strike : E.doorStrike, name: 'door-whirl' },
+  // THE WAY BACK TO THE START (T130 bd 1; table.ts, again()): the cup, the plunger's second blow, the slingshot and the door are heard again,
+  // each on its own name, by the sounds they have. The door's bed of turns then begins on his SECOND strike (the row above).
+  ...(again() ? [{ at: AGAIN.catch, name: 'cup-drop' }, { at: AGAIN.blow, name: 'spring-bang' }, { at: AGAIN.sling, name: 'sling-crack' }, { at: AGAIN.strike, name: 'door-strike' }] : []),
   // From the throw to the landing only three things sound (rulings 2, T13): the throw, the dead flipper's knock, and the
   // landing, which is sequence 2's. No lock's click, no relay at the edge.
   { at: E.doorThrow, name: 'door-throw' },

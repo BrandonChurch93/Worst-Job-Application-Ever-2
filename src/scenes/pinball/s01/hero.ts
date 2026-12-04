@@ -12,7 +12,7 @@ import { glassOf, knocked, passing, ride, strain, trembling, want, type Mark } f
 import { add, kept, mixSeat, mul, seatPose, smooth, sub, swung, turned, unit, type Seat, type V3 } from '../kit/seat'
 import { plungerDraw } from '../kit/table-parts'
 import * as lensCell from './lens'
-import { f, launchStruck, ramp, waits } from './table'
+import { again, f, g, launchStruck, ramp, rests, waits } from './table'
 
 // NAMED NUMBERS (frames at the take's rate; lengths in balls unless said).
 export const HERO = {
@@ -73,6 +73,8 @@ export const HERO = {
   fallEase: 6,
   // How hard the launch, the slingshot and the door's throw knock him in his glass, 0 to 1.
   launchHard: 0.7,
+  // The plunger's SECOND blow, on a take that sends him back to the start (T130 bd 1), against its first.
+  againHarder: 1.3,
   slingHard: 0.5,
   throwHard: 0.6,
   // He answers every blow on its own frame and the three after (T48 point 6 made exact): his blow on the door's wing, the dead flipper's tip.
@@ -178,7 +180,11 @@ function actAt(n: number, eye: V3): Seat {
     { n: f('sling1'), way: glassOf(ballAt(f('sling1') + 1)).v, hard: HERO.slingHard },
     { n: f('doorStrike'), way: glassOf(ballAt(f('doorStrike') + 1)).v, hard: HERO.strikeHard },
     { n: f('doorThrow'), way: glassOf(ballAt(f('doorThrow') + 1)).v, hard: HERO.throwHard },
-    { n: f('tipTouch'), way: glassOf(ballAt(f('tipTouch') + 1)).v, hard: HERO.tipHard }
+    { n: f('tipTouch'), way: glassOf(ballAt(f('tipTouch') + 1)).v, hard: HERO.tipHard },
+    // THE WAY BACK TO THE START (T130 bd 1; table.ts, again()): each of its blows throws him in his glass the way he leaves it after the blow's
+    // stand; the plunger's second blow harder than its first.
+    ...(again() ? ([['mouth', HERO.slingHard], ['blow', HERO.launchHard * HERO.againHarder], ['top', HERO.slingHard], ['sling', HERO.slingHard], ['strike', HERO.strikeHard]] as const)
+      .map(([name, hard]) => ({ n: g(name), way: glassOf(ballAt(g(name) + rests(g(name)) + 1)).v, hard })) : [])
   ])
   // ON THE BLOW'S OWN FRAME HIS POINT IS AT HQ (T72 b): the blow presses him flat against the back of his glass on that frame (his answer, on the
   // blow's frame) and his point is not yet thrown off its line; the spin comes from the next frame.

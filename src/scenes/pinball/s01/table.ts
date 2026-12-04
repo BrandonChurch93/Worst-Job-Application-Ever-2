@@ -52,6 +52,32 @@ export const knockNames = (): string[] => {
   return list
 }
 export const knocks = (): number[] => knockNames().map(at)
+// BACK TO START (T130 bd 1), MY OWN SWITCH, COMMITTED OFF. A take may send him from the door back to the lane's mouth, by a cut down into the cup,
+// by a second blow of the plunger and a second cut up to the lane's top, and so to the slingshot and the door a second time. Such a take names
+// every one of AGAIN. On it, with this switch on, the door's turns and its throw hang on his SECOND strike on the door, and each blow of the way
+// back has its flash (effects.ts), his answer (hero.ts) and its cue (cues.ts). Off, or on a take without those names, `again()` is false and
+// every file of this sequence draws as before. Kept out of `E`, as `plungerBlow` is, so that another take does not count them as names gone.
+export const backToStart = false as boolean
+export const AGAIN = {
+  back: 'doorBack', mouth: 'laneMouth', cut1: 'leap.1', catch: 'cupCatch.2', launch: 'launch.2', blow: 'plungerBlow.2', cut2: 'leap.2',
+  top: 'laneTop', out: 'laneOut.2', sling: 'sling1.2', strike: 'doorStrike.2'
+} as const
+export type Again = keyof typeof AGAIN
+export const again = (): boolean => backToStart && (Object.keys(AGAIN) as Again[]).every((k) => has(AGAIN[k]))
+/** The frame of a name of the way back; a name the take does not answer to never comes. */
+export const g = (name: Again): number => (has(AGAIN[name]) ? at(AGAIN[name]) : Infinity)
+/** The strike on the door that its turns and its throw hang on: the second on a take that sends him back to the start, else the only one. */
+export const doorIn = (): number => (again() ? g('strike') : f('doorStrike'))
+// A BLOW'S STAND (T127 y: a hit-stop of two to four frames is the take's tool): how many frames after a blow's frame he still lies where the blow
+// found him, read from the take's ball, `STAND.most` at the most; `STAND.moved`: how far, in balls, counts as having left.
+const STAND = { most: 4, moved: 0.01 }
+export const rests = (k: number): number => {
+  if (!Number.isFinite(k)) return 0
+  const b0 = ballAt(k)
+  let s = 0
+  while (s < STAND.most && Math.hypot(ballAt(k + s + 1).x - b0.x, ballAt(k + s + 1).y - b0.y) <= STAND.moved) s++
+  return s
+}
 const STRUCK = { scan: 12, moved: 0.01 }
 export const launchStruck = (): number => {
   if (has(LATER.plungerBlow)) return at(LATER.plungerBlow)
