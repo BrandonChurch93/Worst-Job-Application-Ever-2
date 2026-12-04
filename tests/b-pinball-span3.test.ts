@@ -31,11 +31,7 @@ describe('the pinball take, from the firehouse to the first click', () => {
     const out = frameOf('houseOut')
     const door = table.openings.find((o) => o.id === 'street.firehouse.door')!
     const mouth = door.a[1]! + 0.5
-    const blows = plan.thumpFrames.v
-    const struck = (n: number): number => blows.filter((f) => slam + f + plan.houseOutFrames.v <= n).length
-    for (let n = slam; n <= out; n++) expect(ballAt(n).y).toBeCloseTo(mouth - plan.houseIn.v * (1 - struck(n) / blows.length), 4)
-    const apart = blows.map((f, i) => (blows[i + 1] ?? plan.houseHold.v) - f)
-    apart.forEach((d, i) => { if (i > 0) expect(d).toBeLessThan(apart[i - 1]!) })
+    for (let n = slam; n <= out - plan.houseOutFrames.v; n++) expect(ballAt(n).y).toBeCloseTo(mouth - plan.houseIn.v, 4)
     expect(ballAt(out).y).toBeCloseTo(mouth, 4)
     const stop = table.targets.find((o) => o.id === plan.houseStop.v)!
     expect(ballAt(slam).x).toBeCloseTo(stop.box[0]! + stop.box[2]! + 0.5, 4)

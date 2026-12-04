@@ -8,7 +8,8 @@ import { span5 } from './pinball-take-span5.mjs'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const server = await createServer({ root, configFile: root + '/vite.config.ts', server: { middlewareMode: true, hmr: false, watch: null, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } })
 const L = await server.ssrLoadModule('/src/table/layout.ts')
-const plan = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-plan.json', 'utf8'))
+const lay = process.argv[2] ? '-' + process.argv[2] : ''
+const plan = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-plan' + lay + '.json', 'utf8'))
 const P = Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v.v]))
 const fps = P.fps
 const g = P.slope
@@ -408,15 +409,23 @@ const meet = (p, v, t, skip, want) => {
 const turned = (h) => add(h.v, h.n, -2 * dot(h.v, h.n))
 const aKick = (P.loansOn ? P.houseKickAt : P.houseKickPlain) / deg
 const out3 = [(mouth.a[0] + mouth.b[0]) / 2, front[1] + P.houseIn]
-const driven = (i) => add(front, sub(out3, front), i / P.thumpFrames.length)
-P.thumpFrames.forEach((f, i) => {
-  const t = (nSlam + f) / fps
-  name('houseThump.' + (i + 1), t, 'cue')
-  legs.push({ t, k: 'free', st: 'house', p: driven(i), v: sub(driven(i + 1), driven(i)).map((x) => (x * fps) / P.houseOutFrames), acc: [0, 0], z: zStreet })
-  legs.push({ t: t + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [...driven(i + 1), zStreet] })
-})
-if (P.thumpFrames[P.thumpFrames.length - 1] !== P.houseHold - P.houseOut) throw new Error('The leaf\'s last blow does not fall houseOut frames before the kick')
-name('houseOut', (nSlam + P.thumpFrames[P.thumpFrames.length - 1] + P.houseOutFrames) / fps, 'cue', 'street.firehouse')
+if (P.thumpDrive) {
+  if (P.thumpFrames[P.thumpFrames.length - 1] !== P.houseHold - P.houseOut) throw new Error('The leaf\'s last blow does not fall houseOut frames before the kick')
+  const driven = (i) => add(front, sub(out3, front), i / P.thumpFrames.length)
+  P.thumpFrames.forEach((f, i) => {
+    const t = (nSlam + f) / fps
+    name('houseThump.' + (i + 1), t, 'cue')
+    legs.push({ t, k: 'free', st: 'house', p: driven(i), v: sub(driven(i + 1), driven(i)).map((x) => (x * fps) / P.houseOutFrames), acc: [0, 0], z: zStreet })
+    legs.push({ t: t + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [...driven(i + 1), zStreet] })
+  })
+  name('houseOut', (nSlam + P.houseHold - P.houseOut + P.houseOutFrames) / fps, 'cue', 'street.firehouse')
+} else {
+  P.thumpFrames.forEach((f, i) => name('houseThump.' + (i + 1), (nSlam + f) / fps, 'cue'))
+  const tOut3 = (nSlam + P.houseHold - P.houseOut) / fps
+  legs.push({ t: tOut3, k: 'free', st: 'house', p: front, v: [((out3[0] - front[0]) * fps) / P.houseOutFrames, (P.houseIn * fps) / P.houseOutFrames], acc: [0, 0], z: zStreet })
+  legs.push({ t: tOut3 + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [out3[0], out3[1], zStreet] })
+  name('houseOut', tOut3 + P.houseOutFrames / fps, 'cue', 'street.firehouse')
+}
 let at3 = { t: tKick3, p: out3, v: [Math.cos(aKick) * P.full, Math.sin(aKick) * P.full], th: null }
 if (P.loansOn) {
   const hL = meet(at3.p, at3.v, at3.t, null, P.loansDrop)
@@ -703,7 +712,7 @@ const out = {
   causes: causes.map((c) => ({ name: c.name, n0: frame(c.t0), n1: until(c.t1), t0: Math.round(c.t0 * 1e6) / 1e6, t1: Math.round(c.t1 * 1e6) / 1e6 })),
   fire: [{ n: 0, state: 'none' }]
 }
-writeFileSync(root + '/src/scenes/pinball/take.json', JSON.stringify(out, null, 1) + '\n')
+writeFileSync(root + '/src/scenes/pinball/take' + lay + '.json', JSON.stringify(out, null, 1) + '\n')
 for (const n of notes) say(n.join(' '))
 say('length', length)
 for (const e of out.names) say(String(e.n).padStart(5), e.kind.padEnd(6), e.name)
