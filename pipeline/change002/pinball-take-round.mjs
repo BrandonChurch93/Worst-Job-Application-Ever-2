@@ -83,7 +83,7 @@ export const roundOne = (H, K) => {
   name('steelHit', t1, 'blow', 'steel')
   name('steelOut', tSteelOut, 'cue', P.signOn)
   name('houseDoors', tSteelOut, 'cue', P.signOn)
-  name('heRolls', t1, 'cue')
+  if (!P.rollsWith) name('heRolls', t1, 'cue')
   if (!P.lampsWith) name('lampsOut', timeAt(frame(t1) + P.lampsAfter), 'cue')
   const [h1, s1] = law(a1.vv, a1.sv, a1.n)
   pace('the first blow', h1)

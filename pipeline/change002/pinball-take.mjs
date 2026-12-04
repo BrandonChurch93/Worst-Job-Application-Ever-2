@@ -507,7 +507,7 @@ if (P.thumpDrive) {
       // the leaf's blow drives him down the page onto the sill in sillDown frames; the sill throws him back up into the next blow, the last time into the kick
       const tSill = timeAt(nSlam + f + P.sillDown)
       const tNext = i + 1 < P.thumpFrames.length ? timeAt(nSlam + P.thumpFrames[i + 1]) : tKick3
-      const sill = add(driven(i + 1), [0, P.sillDeep[i]])
+      const sill = add(driven(i + 1), [0, (P.drivesGrow ?? P.sillDeep)[i]])
       const down = sub(sill, driven(i)).map((x) => x / (tSill - t))
       const up = sub(driven(i + 1), sill).map((x) => x / (tNext - tSill))
       for (const [p, v, t0, t1] of [[driven(i), down, t, tSill], [sill, up, tSill, tNext]]) {
@@ -523,7 +523,7 @@ if (P.thumpDrive) {
     legs.push({ t, k: 'free', st: 'house', p: driven(i), v: sub(driven(i + 1), driven(i)).map((x) => (x * fps) / P.houseOutFrames), acc: [0, 0], z: zStreet })
     legs.push({ t: t + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [...driven(i + 1), zStreet] })
   })
-  name('houseOut', timeAt(nSlam + P.houseHold - P.houseOut + P.houseOutFrames), 'cue', 'street.firehouse')
+  name('houseOut', timeAt(nSlam + P.houseHold - P.houseOut + (P.sillBounce && P.outOnSill ? P.sillDown : P.houseOutFrames)), 'cue', 'street.firehouse')
 } else {
   P.thumpFrames.forEach((f, i) => name('houseThump.' + (i + 1), timeAt(nSlam + f), 'cue'))
   const tOut3 = timeAt(nSlam + P.houseHold - P.houseOut)
@@ -752,6 +752,7 @@ if (!drop || drop.th.id !== flipS.id) throw new Error('Knocked down by the steel
 }
 const tOn2 = round ? round.tOn2 : tStop + drop.T
 name('flipperOn', tOn2, 'blow', flipS.id)
+if (round && P.rollsWith === 'flipperOn') name('heRolls', tOn2, 'cue')
 const along2 = dot(drop.v, l0.e)
 const way2 = (L.FLIP_REACH - P.clickShort - dot(sub(drop.p, flipS.pivot), l0.d)) / dot(l0.e, l0.d)
 if (way2 <= 0) throw new Error('He drops beyond the place of the click')
