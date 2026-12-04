@@ -12,7 +12,7 @@ import { N } from './table'
 // THE THINGS THAT CAN BE SWITCHED OFF ALONE in this sequence are the scene's (../switches, the wiring helper's file, changed on the director's word only):
 // ringSign, the pointer's ring round the sign You're Fired and its burst at the hit; burnSign, the sign on fire from his blow.
 // pin_s04's stand-in shapes beside the kit's calls that draw nothing yet. Strike a word when the kit's is built.
-export const STAND = { ring: true, click: true, doorLamp: true, crown: false, jet: false }
+export const STAND = { ring: false, click: false, doorLamp: true, crown: false, jet: false }
 // The events of sequences before this one that an effect here counts from, by the take's name.
 const BEFORE = { caughtFire: 'houseKick' } as const
 // The named numbers of the effects, in frames unless said.
@@ -29,6 +29,8 @@ export const E = {
   wake: 8, ahead: 6,
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
   click: 5, clickWide: [0.16, 0.42],
+  // The ring round the flipper: its length and width in balls, and how far over the floor its top face lies.
+  ringLong: FLIP_REACH + 0.6, ringWide: 1.0, ringUp: 0.47,
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -71,7 +73,9 @@ export const draw: Draw = (at, out) => {
   const lit = n - f(BEFORE.caughtFire), fire = { n, ball, was }
   const sign = firedSign(), signBox: fx.Box = { x: sign.c[0] - sign.w, y: sign.c[1] - sign.h, w: sign.w * 2, h: sign.h * 2, z: sign.c[2] }
   const a = (trackAt('flipper.5', n) * Math.PI) / 180
-  const flipBox: fx.Box = { x: RIGHT.pivot[0] - FLIP_REACH, y: RIGHT.pivot[1] - FLIP.radius, w: FLIP_REACH, h: FLIP.radius * 2, z: F2, turn: a }
+  // The flipper's own outline box at its top face, turned with it about its middle (the pivot is at its right end, it lies to the left).
+  const ux = -Math.cos(a), uy = Math.sin(a), midX = RIGHT.pivot[0] + ux * (FLIP_REACH / 2), midY = RIGHT.pivot[1] + uy * (FLIP_REACH / 2)
+  const flipBox: fx.Box = { x: midX - E.ringLong / 2, y: midY - E.ringWide / 2, w: E.ringLong, h: E.ringWide, z: F2 + E.ringUp, turn: Math.atan2(uy, ux) }
 
   // THE DARK (ruling R9) is the table-lights kit's, called by this sequence's table layer: every lamp out at lampsOut in one frame.
 
