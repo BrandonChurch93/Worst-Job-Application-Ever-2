@@ -1,0 +1,2 @@
+sed -i "s/\['51.3', 0\], \['52.1', BREAKS\[0\]\], \['52.4', BREAKS\[1\]\], \['53.1', BREAKS\[2\]\], \['53.2', (BREAKS\[2\] + BREAKS\[3\]) \/ 2\], \['53.3', BREAKS\[3\]\], /['53.4', 0], /" src/scenes/fight/s8-bars-046-055/machine.ts
+sed -i "/from: '53.3', until: '54.2'/ s/keep: \['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'\], out: \['pillar.3'\]/keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6'], out: ['pillar.3', 'pillar.7']/" src/scenes/fight/s8-bars-046-055/lens.ts

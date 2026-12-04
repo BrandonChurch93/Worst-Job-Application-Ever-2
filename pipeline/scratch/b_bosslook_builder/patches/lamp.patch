@@ -1,0 +1,98 @@
+diff --git a/src/scenes/fight/kit/machine-stand.ts b/src/scenes/fight/kit/machine-stand.ts
+index ac66cba82..579d150cf 100644
+--- a/src/scenes/fight/kit/machine-stand.ts
++++ b/src/scenes/fight/kit/machine-stand.ts
+@@ -52,7 +52,7 @@ export function stand(m: Machine, at: Stand, s: MachineStates, light?: (e: Emitt
+   setFilmFrame(borrowedFrame(at.rise))
+   try {
+     m.look.pose(viewOf(at), 1 / 60, light)
+-    m.states.set(s)
++    m.states.set(s, light)
+   } finally {
+     setFilmFrame(was)
+   }
+diff --git a/src/scenes/fight/kit/machine-states.ts b/src/scenes/fight/kit/machine-states.ts
+index 2f6f97e1d..64ef9fdb1 100644
+--- a/src/scenes/fight/kit/machine-states.ts
++++ b/src/scenes/fight/kit/machine-states.ts
+@@ -4,6 +4,7 @@ import { FURNACE } from '../../../boss/look1/dread'
+ import { BTN, HIPS, HULL, LEG } from '../../../boss/look1/numbers'
+ import { K, legIk } from '../../../boss/look1/pose'
+ import { lookKit, pillOutline, plateAt, ringPlate } from '../../../boss/look1/kit'
++import type { Emitter } from '../../../real/types'
+ import { at } from '../clock'
+ 
+ export const LAMP = { greaves: 0, knees: 1, hull: 2, blades: 3, helm: 4 } as const
+@@ -41,18 +42,7 @@ export const bareAt = (n: number): number => {
+ }
+ export const PRESS = { deep: 7 } as const
+ export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
+-export const WHITE = { colour: [3.4, 3, 2.4], reach: 26, deck: 0.5, wash: { colour: [2.3, 1.05, 0.3], rings: [[1, 1], [20, 0.55], [40, 0.18], [72, 0]] } } as const
+-const washRing = (): THREE.BufferGeometry => {
+-  const rings = WHITE.wash.rings.map(([out]) => pillOutline(BTN.w + 2 * out, BTN.h + 2 * out, BTN.r + out, 8))
+-  const many = rings[0]!.length, pos: number[] = [], col: number[] = [], idx: number[] = []
+-  rings.forEach((ring, r) => ring.forEach(([x, y]) => { const k = WHITE.wash.rings[r]![1]; pos.push(x, y, 3); col.push(k, k, k) }))
+-  for (let r = 0; r + 1 < rings.length; r++) for (let i = 0; i < many; i++) { const j = (i + 1) % many, a = r * many, b = a + many; idx.push(a + i, b + i, b + j, a + i, b + j, a + j) }
+-  const g = new THREE.BufferGeometry()
+-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+-  g.setIndex(idx)
+-  return g
+-}
++export const WHITE = { ring: true as boolean, colour: [3.4, 3, 2.4], reach: 26, lamp: { colour: [1, 0.62, 0.3] as [number, number, number], lit: [1, 0.44, 0.14] as [number, number, number], power: 2.4, reach: 300, high: 46 }, deck: 0.5 } as const
+ 
+ type Basic = THREE.MeshBasicMaterial
+ const isBasic = (m: unknown): m is Basic => !!m && (m as Basic).isMeshBasicMaterial === true
+@@ -63,7 +53,7 @@ const boxed = (o: THREE.Object3D, w: number, h: number): o is THREE.Mesh => {
+ }
+ const under = (o: THREE.Object3D, name: RegExp): boolean => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (name.test(q.name)) return true; return false }
+ 
+-export interface StatesOf { set(s: MachineStates): void; turret: { keep(): void; put(): void; shut(): void }; found: Record<string, number> }
++export interface StatesOf { set(s: MachineStates, light?: (e: Emitter) => void): void; turret: { keep(): void; put(): void; shut(): void }; found: Record<string, number> }
+ 
+ export function machineStates(object: THREE.Object3D): StatesOf {
+   const kit = lookKit()
+@@ -163,11 +153,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
+   leaf.position.set(0, -LID.side * (BTN.h / 2 + LID.over), 0)
+   lid.add(leaf)
+   body.add(lid)
+-  const washMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+-  const wash = new THREE.Mesh(washRing(), washMat)
+-  wash.castShadow = false
+-  wash.visible = false
+-  body.add(wash)
++  const capAt = new THREE.Vector3()
+   const whiteMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false })
+   const white = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * WHITE.reach, BTN.h + 2 * WHITE.reach, BTN.r + WHITE.reach, 8), pillOutline(BTN.w + 2, BTN.h + 2, BTN.r + 1, 8).reverse(), 2, 0), whiteMat)
+   white.castShadow = false
+@@ -192,7 +178,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
+   const arm = new THREE.Vector3()
+   const stood = new THREE.Vector3()
+   const faced = new THREE.Quaternion()
+-  const set = (s: MachineStates): void => {
++  const set = (s: MachineStates, light?: (e: Emitter) => void): void => {
+     const live = kneeRing!.visible && figure.visible
+     const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1)
+     const eye = Math.max(0, s.eye)
+@@ -251,14 +237,14 @@ export function machineStates(object: THREE.Object3D): StatesOf {
+       lid.rotation.x += L.spin[0] * t
+       lid.rotation.y += L.spin[1] * t
+     }
+-    white.visible = shown && s.white > 0
++    white.visible = WHITE.ring && shown && s.white > 0
+     white.position.set(button.position.x, button.position.y, button.position.z + 1)
+-    const soft = BARE.whole ? bare : 0, hard = s.white * (1 - soft), warm = s.white * soft
+-    whiteMat.color.setRGB(WHITE.colour[0] * hard, WHITE.colour[1] * hard, WHITE.colour[2] * hard)
+-    wash.visible = white.visible && warm > 0
+-    white.visible = white.visible && hard > 0
+-    wash.position.copy(white.position)
+-    washMat.color.setRGB(WHITE.wash.colour[0] * warm, WHITE.wash.colour[1] * warm, WHITE.wash.colour[2] * warm)
++    whiteMat.color.setRGB(WHITE.colour[0] * s.white, WHITE.colour[1] * s.white, WHITE.colour[2] * s.white)
++    if (!WHITE.ring && light && shown && s.white > 0) {
++      const L = WHITE.lamp, c = L.colour, o = L.lit
++      object.worldToLocal(button.getWorldPosition(capAt))
++      light({ x: capAt.x + 960, y: 540 - capAt.y, z: capAt.z + (BTN.tall + L.high) * K, colour: [c[0] + (o[0] - c[0]) * bare, c[1] + (o[1] - c[1]) * bare, c[2] + (o[2] - c[2]) * bare], power: L.power * s.white, reach: L.reach })
++    }
+     bores.visible = shown && live && s.bores.some((b) => b > 0)
+     boreMats.forEach((m, i) => { const b = Math.max(0, s.bores[i] ?? 0); m.color.setRGB(BORE.hot[0] * b, BORE.hot[1] * b, BORE.hot[2] * b) })
+ 

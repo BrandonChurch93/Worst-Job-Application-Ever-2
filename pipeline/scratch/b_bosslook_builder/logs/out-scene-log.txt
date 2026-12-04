@@ -1,0 +1,54 @@
+scene-frames: "fight" lies on frames 7004 to 12832 of the film, 5829 of its own (0 to 5828)
+scene-frames:   s0 OMEN: -457 to -1
+scene-frames:   s1 ENTRANCE: 0 to 456
+scene-frames:   s2 ROUND ONE: 457 to 1371
+scene-frames:   s3 WALK UP AND WAKING: 1372 to 2285
+scene-frames:   s4 ROUND TWO: 2286 to 3199
+scene-frames:   s5 FALSE WIN: 3200 to 3428
+scene-frames:   s6 FRENZY: 3429 to 4228
+scene-frames:   s7 HUSH: 4229 to 4685
+scene-frames:   s8 FINISH: 4686 to 5828
+scene-frames: drew 7004 (the scene's 0)
+scene-frames: drew 7028 (the scene's 24)
+scene-frames: drew 7052 (the scene's 48)
+scene-frames: drew 7076 (the scene's 72)
+scene-frames: drew 7100 (the scene's 96)
+scene-frames: drew 7124 (the scene's 120)
+scene-frames: drew 7148 (the scene's 144)
+scene-frames: drew 7172 (the scene's 168)
+scene-frames: drew 7196 (the scene's 192)
+scene-frames: drew 7220 (the scene's 216)
+scene-frames: drew 7244 (the scene's 240)
+scene-frames: drew 7268 (the scene's 264)
+scene-frames: drew 7292 (the scene's 288)
+scene-frames: drew 7316 (the scene's 312)
+scene-frames: drew 7340 (the scene's 336)
+scene-frames: drew 7364 (the scene's 360)
+scene-frames: drew 7388 (the scene's 384)
+scene-frames: drew 7412 (the scene's 408)
+scene-frames: drew 7436 (the scene's 432)
+scene-frames: drew 7460 (the scene's 456)
+scene-frames: "fight" lies on frames 7004 to 12832 of the film, 5829 of its own (0 to 5828)
+scene-frames:   s0 OMEN: -457 to -1
+scene-frames:   s1 ENTRANCE: 0 to 456
+scene-frames:   s2 ROUND ONE: 457 to 1371
+scene-frames:   s3 WALK UP AND WAKING: 1372 to 2285
+scene-frames:   s4 ROUND TWO: 2286 to 3199
+scene-frames:   s5 FALSE WIN: 3200 to 3428
+scene-frames:   s6 FRENZY: 3429 to 4228
+scene-frames:   s7 HUSH: 4229 to 4685
+scene-frames:   s8 FINISH: 4686 to 5828
+scene-frames: drew 10204 (the scene's 3200)
+scene-frames: drew 10223 (the scene's 3219)
+scene-frames: drew 10242 (the scene's 3238)
+scene-frames: drew 10261 (the scene's 3257)
+scene-frames: drew 10280 (the scene's 3276)
+scene-frames: drew 10299 (the scene's 3295)
+scene-frames: drew 10318 (the scene's 3314)
+scene-frames: drew 10337 (the scene's 3333)
+scene-frames: drew 10356 (the scene's 3352)
+scene-frames: drew 10375 (the scene's 3371)
+scene-frames: drew 10394 (the scene's 3390)
+scene-frames: drew 10413 (the scene's 3409)
+scene-frames: drew 10432 (the scene's 3428)
+DONE 0

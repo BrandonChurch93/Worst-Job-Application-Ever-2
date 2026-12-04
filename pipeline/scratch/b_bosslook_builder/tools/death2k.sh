@@ -1,0 +1,1 @@
+sed -i "s/\['51.3', 0\], \['52.1', BREAKS\[0\]\], \['52.4', BREAKS\[1\]\], \['53.1', BREAKS\[2\]\], \['53.2', (BREAKS\[2\] + BREAKS\[3\]) \/ 2\], \['53.3', BREAKS\[3\]\], /['53.4', 0], /" src/scenes/fight/s8-bars-046-055/machine.ts

@@ -1,0 +1,20 @@
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 304 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.86 kB │ gzip:     0.54 kB
+dist/bundle/touch-YQtquUik.css       6.87 kB │ gzip:     2.38 kB
+dist/bundle/main-C-P57d4n.css        8.06 kB │ gzip:     2.28 kB
+dist/bundle/said-CubyD6py.js         0.18 kB │ gzip:     0.15 kB
+dist/bundle/message-DsIDsWZG.js      0.38 kB │ gzip:     0.25 kB
+dist/bundle/metrics-OepX-W0T.js      1.43 kB │ gzip:     0.77 kB
+dist/bundle/index-Duuiad38.js        3.41 kB │ gzip:     1.60 kB
+dist/bundle/audio-PWkSe_hU.js       34.33 kB │ gzip:    13.26 kB
+dist/bundle/touch-C2ZQgSt1.js       57.57 kB │ gzip:    21.79 kB
+dist/bundle/main-BSJ6dAWS.js     2,229.89 kB │ gzip:   724.27 kB
+dist/bundle/rapier-C1NO8tr2.js   3,446.04 kB │ gzip: 1,313.58 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/ui/api.ts, src/ui/interface.ts, dynamic import will not move module into another chunk.
+
+✓ built in 1.03s

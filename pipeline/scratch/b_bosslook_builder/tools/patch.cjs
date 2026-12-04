@@ -1,0 +1,2 @@
+const sharp=require('sharp');
+(async()=>{for(const f of process.argv.slice(2)){const m=await sharp(f).metadata();const s=m.width/1920;const {data,info}=await sharp(f).extract({left:Math.round(880*s),top:Math.round(630*s),width:Math.round(50*s),height:Math.round(50*s)}).raw().toBuffer({resolveWithObject:true});let r=0,g=0,b=0,n=info.width*info.height;for(let i=0;i<n;i++){r+=data[i*info.channels];g+=data[i*info.channels+1];b+=data[i*info.channels+2]}console.log(f,m.width,Math.round(r/n),Math.round(g/n),Math.round(b/n))}})()

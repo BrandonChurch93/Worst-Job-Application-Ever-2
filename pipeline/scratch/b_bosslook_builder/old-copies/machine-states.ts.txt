@@ -1,0 +1,217 @@
+import * as THREE from 'three'
+import { ARMOUR } from '../../../boss/look1/armour'
+import { FURNACE } from '../../../boss/look1/dread'
+import { BTN, HIPS, HULL, LEG } from '../../../boss/look1/numbers'
+import { K, legIk } from '../../../boss/look1/pose'
+import { lookKit, pillOutline, plateAt, ringPlate } from '../../../boss/look1/kit'
+
+export const LAMP = { greaves: 0, knees: 1, hull: 2, blades: 3, helm: 4 } as const
+
+export interface MachineStates {
+  lamps: readonly number[]
+  eye: number
+  core: number
+  white: number
+  glass: number
+  guard: boolean
+  burst: number
+  bores: readonly number[]
+  sag: number
+  roar: number
+}
+
+export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
+
+export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7 } as const
+export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
+export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
+export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42 } as const
+export const WHITE = { colour: [3.4, 3, 2.4], reach: 26, deck: 0.5 } as const
+
+type Basic = THREE.MeshBasicMaterial
+const isBasic = (m: unknown): m is Basic => !!m && (m as Basic).isMeshBasicMaterial === true
+const boxed = (o: THREE.Object3D, w: number, h: number): o is THREE.Mesh => {
+  const me = o as THREE.Mesh
+  const g = me.isMesh ? (me.geometry as THREE.BoxGeometry) : null
+  return !!g && g.type === 'BoxGeometry' && Math.abs(g.parameters.width - w) < 1e-6 && Math.abs(g.parameters.height - h) < 1e-6
+}
+const under = (o: THREE.Object3D, name: RegExp): boolean => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (name.test(q.name)) return true; return false }
+
+export interface StatesOf { set(s: MachineStates): void; found: Record<string, number> }
+
+export function machineStates(object: THREE.Object3D): StatesOf {
+  const kit = lookKit()
+  const button = object.getObjectByName('boss-button')
+  if (!button || !button.parent || !button.parent.parent) throw new Error('machine states: no boss-button under a body in this object')
+  const body = button.parent
+  const figure: THREE.Object3D = body.parent!
+  const all: THREE.Mesh[] = []
+  figure.traverse((o) => { if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh) })
+  const one = (what: string, m: THREE.Mesh | undefined): Basic => { if (!m || !isBasic(m.material)) throw new Error(`machine states: ${what} not found`); return m.material }
+
+  const kneeRing = all.find((m) => m.geometry.type === 'TorusGeometry' && (m.geometry as THREE.TorusGeometry).parameters.radius === ARMOUR.kneeSeam.r)
+  const knees = one('knee lamps', kneeRing)
+  const greaves = one('greave lamps', all.find((m) => m.geometry.type === 'BoxGeometry' && isBasic(m.material) && under(m, /^(thigh|shin)\./)))
+  const hullLine = one('hull seam lamps', all.find((m) => boxed(m, ARMOUR.seam.long, ARMOUR.seam.wide)))
+  const helmEdges = all.filter((m) => boxed(m, ARMOUR.helm.edge.wide, ARMOUR.helm.edge.wide))
+  const helmLine = one('helm lamps', helmEdges[0])
+  const hotEdge = (c: THREE.Object3D): c is THREE.Mesh => isBasic((c as THREE.Mesh).material) && ((c as THREE.Mesh).material as Basic).vertexColors && !((c as THREE.Mesh).material as Basic).transparent
+  const tipMesh = all.find((m) => isBasic(m.material) && m.material.blending === THREE.AdditiveBlending && !m.material.vertexColors && !m.material.map && m.parent !== null && m.parent.children.some(hotEdge))
+  const tips = one('blade tips', tipMesh)
+  const edges = one('blade lamps', tipMesh!.parent!.children.find(hotEdge))
+  const slit = one('eye lamp', all.find((m) => isBasic(m.material) && String(m.material.customProgramCacheKey()).startsWith('eye-lamp')))
+  const coreMat = one('core', all.find((m) => m.geometry.type === 'IcosahedronGeometry' && (m.geometry as THREE.IcosahedronGeometry).parameters.radius === ARMOUR.core.r))
+  const deckSeams = body.children.filter((c) => boxed(c, 2 * HULL.hx - 150, FURNACE.vent))
+  const deckSeam = one('deck seams', deckSeams[0] as THREE.Mesh | undefined)
+  const fire = body.children.find((c) => c.type === 'Group' && c.children.length > 0 && c.children.every((f) => f.type === 'Group' && Math.abs(f.position.z - (HULL.top + 2)) < 1e-6))
+  if (!fire) throw new Error('machine states: deck fire not found')
+  const halves = helmEdges.map((m) => m.parent!).filter((g, i, a) => a.indexOf(g) === i)
+  if (halves.length !== 2) throw new Error('machine states: helm halves not found')
+  const helm = halves[0]!.parent!
+  const eyeGroup = helm.children.find((c) => c.children.some((s) => (s as THREE.Sprite).isSprite))
+  if (!eyeGroup) throw new Error('machine states: eye not found')
+  const pupil = one('pupil', eyeGroup.children[0] as THREE.Mesh)
+  const flare = eyeGroup.children[1] as THREE.Mesh
+  const streak = eyeGroup.children.find((s) => (s as THREE.Sprite).isSprite)!
+  const dress = figure.children.find((c) => c !== body && c.type === 'Group' && c.children.some((s) => (s as THREE.Sprite).isSprite) && c.children.some((s) => (s as THREE.Mesh).isMesh))
+  if (!dress) throw new Error('machine states: ground dress not found')
+  const flats = dress.children.filter((c) => (c as THREE.Mesh).isMesh) as THREE.Mesh[]
+  if (flats.length < 4) throw new Error('machine states: ground dress has changed')
+  const cone = flats[0]!.material as Basic
+  const floorGlow = flats[2]!.material as Basic
+  const pool = flats[3]!.material as Basic
+  const wings = body.children.filter((c) => c.type === 'Group' && c.children.some((w) => (w as THREE.Mesh).material === kit.wing))
+  if (wings.length !== 2) throw new Error('machine states: wings not found')
+  const guard = body.children.find((c) => c.type === 'Group' && c.children.some((w) => (w as THREE.Mesh).material === kit.glass))
+  if (!guard) throw new Error('machine states: guard not found')
+  const legs = [0, 1, 2, 3].map((i) => ({ upper: figure.getObjectByName(`thigh.${i}`), lower: figure.getObjectByName(`shin.${i}`), foot: figure.getObjectByName(`foot.${i}`) }))
+  if (legs.some((l) => !l.upper || !l.lower || !l.foot)) throw new Error('machine states: legs not found')
+
+  const outer = pillOutline(BTN.w + 2 * LID.over, BTN.h + 2 * LID.over, BTN.r + LID.over, 8)
+  const lid = new THREE.Group()
+  const leaf = new THREE.Group()
+  const pane = new THREE.Mesh(plateAt(outer, 0, LID.thick, 3), kit.glass)
+  pane.renderOrder = 5
+  pane.userData.order = 5
+  pane.castShadow = false
+  const frame = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * LID.over + 2, BTN.h + 2 * LID.over + 2, BTN.r + LID.over + 1, 8), pillOutline(BTN.w + 2 * (LID.over - LID.rim), BTN.h + 2 * (LID.over - LID.rim), BTN.r + LID.over - LID.rim, 8).reverse(), LID.thick + 2, 1), kit.glassEdge)
+  frame.position.z = -1
+  frame.castShadow = false
+  leaf.add(pane, frame)
+  leaf.position.set(0, -LID.side * (BTN.h / 2 + LID.over), 0)
+  lid.add(leaf)
+  body.add(lid)
+  const whiteMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false })
+  const white = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * WHITE.reach, BTN.h + 2 * WHITE.reach, BTN.r + WHITE.reach, 8), pillOutline(BTN.w + 2, BTN.h + 2, BTN.r + 1, 8).reverse(), 2, 0), whiteMat)
+  white.castShadow = false
+  body.add(white)
+  const boreMats = BORE.ys.map(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false }))
+  const bores = new THREE.Group()
+  BORE.ys.forEach((y, i) => {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(BORE.r + BORE.ring, BORE.r + BORE.ring, BORE.proud, 20), kit.bore)
+    const lamp = new THREE.Mesh(new THREE.CircleGeometry(BORE.r, 20), boreMats[i]!)
+    ring.rotation.z = Math.PI / 2
+    ring.position.set(HULL.hx + BORE.proud / 2, y, BORE.z)
+    lamp.rotation.y = Math.PI / 2
+    lamp.position.set(HULL.hx + BORE.proud + 0.5, y, BORE.z)
+    ring.castShadow = false
+    bores.add(ring, lamp)
+  })
+  body.add(bores)
+
+  const spin = new THREE.Vector3()
+  const pitchAxis = new THREE.Vector3(0, 1, 0)
+  const set = (s: MachineStates): void => {
+    const live = kneeRing!.visible && figure.visible
+    const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1)
+    const eye = Math.max(0, s.eye)
+    if (live) {
+      greaves.color.multiplyScalar(lampOf(LAMP.greaves))
+      knees.color.multiplyScalar(lampOf(LAMP.knees))
+      hullLine.color.multiplyScalar(lampOf(LAMP.hull))
+      edges.color.multiplyScalar(lampOf(LAMP.blades))
+      tips.color.multiplyScalar(lampOf(LAMP.blades))
+      helmLine.color.multiplyScalar(lampOf(LAMP.helm))
+      deckSeam.color.multiplyScalar(lampOf(LAMP.hull))
+      floorGlow.opacity *= Math.min(1, lampOf(LAMP.hull))
+      pool.opacity *= Math.min(1, lampOf(LAMP.hull))
+      fire.scale.z *= Math.min(1, lampOf(LAMP.hull))
+      fire.visible = lampOf(LAMP.hull) > 0.02
+      slit.color.multiplyScalar(eye)
+      pupil.color.multiplyScalar(eye)
+      flare.scale.multiplyScalar(eye)
+      cone.opacity *= Math.min(1, eye)
+      streak.visible = streak.visible && eye > 0.02
+      const C = ARMOUR.core
+      const c = Math.max(0, s.core), base = Math.min(1, c / CALM.core)
+      coreMat.color.setRGB(C.dim[0] * base + (C.white[0] - C.dim[0]) * c, C.dim[1] * base + (C.white[1] - C.dim[1]) * c, C.dim[2] * base + (C.white[2] - C.dim[2]) * c)
+    }
+    const t = s.burst
+    const thrown = t >= 0
+    const shown = figure.visible && body.visible && button.visible
+    lid.visible = shown && live && (!thrown || t < BURST.gone)
+    lid.position.set(button.position.x, button.position.y + LID.side * (BTN.h / 2 + LID.over), button.position.z + BTN.tall + LID.gap)
+    lid.rotation.set(LID.side * LID.open * (1 - Math.min(1, Math.max(0, s.glass))), 0, 0)
+    if (thrown) {
+      const L = BURST.lid
+      lid.position.x += L.fore * t
+      lid.position.z += L.up * t - 0.5 * L.pull * t * t
+      lid.rotation.x += L.spin[0] * t
+      lid.rotation.y += L.spin[1] * t
+    }
+    white.visible = shown && s.white > 0
+    white.position.set(button.position.x, button.position.y, button.position.z + 1)
+    whiteMat.color.setRGB(WHITE.colour[0] * s.white, WHITE.colour[1] * s.white, WHITE.colour[2] * s.white)
+    bores.visible = shown && live && s.bores.some((b) => b > 0)
+    boreMats.forEach((m, i) => { const b = Math.max(0, s.bores[i] ?? 0); m.color.setRGB(BORE.hot[0] * b, BORE.hot[1] * b, BORE.hot[2] * b) })
+
+    guard.visible = guard.visible && s.guard && (!thrown || t < BURST.gone)
+    if (thrown && guard.visible) {
+      const G = BURST.guard
+      guard.position.x += G.fore * t
+      guard.position.z += G.up * t - 0.5 * G.pull * t * t
+      guard.rotation.y += G.spin * t
+    }
+    wings.forEach((w) => {
+      const side = w.position.y >= 0 ? 1 : -1
+      if (thrown) {
+        const W = BURST.wing
+        w.visible = w.visible && t < BURST.gone
+        w.position.y += side * W.out * t
+        w.position.z += W.up * t - 0.5 * W.pull * t * t
+        w.rotation.x += side * W.spin * t
+        return
+      }
+      const a = ROARS.wing * s.roar
+      w.rotation.x += side * a
+      w.position.y += side * HULL.hy * (1 - Math.cos(a))
+      w.position.z -= HULL.hy * Math.sin(a)
+    })
+    if (live) {
+      halves.forEach((h) => { h.rotation.x += -(h.position.y >= 0 ? 1 : -1) * ROARS.part * s.roar })
+      const a = ROARS.drop * s.roar
+      const px = ARMOUR.helm.x, pz = ARMOUR.helm.hinge[1]
+      helm.rotation.set(0, a, 0)
+      spin.set(px, 0, pz).applyAxisAngle(pitchAxis, a)
+      const tall = helm.scale.x
+      helm.position.set((px - spin.x) * tall, 0, (pz - spin.z) * tall)
+    }
+    const sag = s.sag / K
+    if (live && sag > 0) {
+      body.position.z -= sag
+      legs.forEach((l, i) => {
+        const up = l.upper!, low = l.lower!, foot = l.foot!
+        if (!up.visible) return
+        const long = low.scale.x
+        const h = HIPS[i]!
+        const hip: [number, number, number] = [up.position.x, up.position.y, up.position.z - sag]
+        const ik = legIk(hip, [foot.position.x, foot.position.y, foot.position.z], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * long, LEG.b * long)
+        up.position.set(...hip)
+        up.rotation.set(0, -ik.up, ik.yaw)
+        low.position.set(...ik.knee)
+        low.rotation.set(0, -ik.down, ik.yaw2)
+      })
+    }
+  }
+  return { set, found: { lamps: 5, helmHalves: halves.length, wings: wings.length, deckSeams: deckSeams.length, legs: legs.length } }
+}

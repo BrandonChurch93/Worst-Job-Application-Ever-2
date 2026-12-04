@@ -1,0 +1,4 @@
+  inside: {"triangles":120044,"drawCalls":267,"ms":8591.800000000745}; out: {"triangles":98750,"drawCalls":193,"ms":6548.699999999255}
+states: pipeline/change002/proof/bosslook/states.jpg in 17.7 s
+film: pipeline/change002/proof/bosslook/film.jpg in 7.2 s
+EXIT 0

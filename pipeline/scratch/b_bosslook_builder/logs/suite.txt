@@ -1,0 +1,1516 @@
+
+ RUN  v4.1.12 /home/user/workspace/repo
+
+ ✓ tests/film-cut.test.ts (16 tests) 8442ms
+     ✓ takes the length of a line from its kept take once there is one  2396ms
+     ✓ is the same every time it is made  1781ms
+ ✓ tests/cut-of-build.test.ts (21 tests) 16095ms
+     ✓ is read from the committed cut list and carries the sum of that file  2599ms
+     ✓ is refused when the list on disk holds one event on another frame  3746ms
+     ✓ is refused when the list on disk is the list of an older build with fewer events, and the refusal counts both  1584ms
+     ✓ is refused when the list on disk differs only in how it is written  1675ms
+     ✓ gives the sum of the list when the list is the build's  1545ms
+ ❯ tests/polish-turn2.test.ts (13 tests | 2 failed) 7022ms
+     ✓ leans back by less than 1.5 degrees on its first frame, and from there no step of the angle is smaller than the one before, to the last frame 3ms
+     ✓ holds the lean for the second frame, within 0.15 degrees, is no deeper than it was by more than a tenth of a degree, and passes flat between the third frame and the fourth 5ms
+     ✓ swings with no stall and no jump: from the frame it passes flat no step is under 0.8 degrees, none in the first 12 frames is over 2, and none is more than twice the one before 2ms
+     ✓ runs the lean into the swing at one speed 0ms
+     ✓ keeps the face at its rest light while the slab is under 2 degrees: the lights have gone round by under a tenth of a degree 6ms
+     ✓ dims the face after it tips: three quarters of the key at 20 degrees, over a third at 35, none from 57, where the whole angle left none from 31 29ms
+     ✓ takes the key from the face evenly: its share falls by no more than a tenth from one frame to the next, where the whole angle took 0.127 in a frame, and the lights go round by no more than 3 degrees a frame 1ms
+     ✓ leaves the lights as they were when the face turns toward the key 0ms
+     ✓ keeps the length of the turn and the step of the seat: 30 frames out, 30 in, the seat on frame 18 of the way in 0ms
+     ✓ leaves the arriving half as it was on every frame, to the last bit 1ms
+     ✓ is read by nothing but the stage and the lights 19ms
+     × turns five pages by the clock, at 13.5, 45.5, 66.5, 108.5 and 140.5 s, and a sixth on step 36181 7ms
+     × holds every value of the stage equal to before on every step from the seat on, the angle through the leaving half apart, and nothing else differs before the seat 6947ms
+ ❯ tests/roughcut.test.ts (0 test)
+ ❯ tests/config.test.ts (97 tests | 26 failed) 94ms
+     × has no problems 10ms
+     × has no problems as an unbroken clone 2ms
+     ✓ finds every approved image the config names 2ms
+     ✓ top level: name 1ms
+     ✓ top level: slug 1ms
+     ✓ top level: seed 0ms
+     ✓ top level: repo 0ms
+     ✓ top level: host 1ms
+     ✓ top level: employer 1ms
+     ✓ top level: table 1ms
+     ✓ top level: applicant 1ms
+     ✓ top level: film 1ms
+     ✓ top level: intro 0ms
+     ✓ top level: formats 1ms
+     ✓ top level: platform 1ms
+     ✓ top level: export 7ms
+     ✓ top level: previewFilm 1ms
+     ✓ top level: tiers 0ms
+     ✓ top level: cursor 0ms
+     ✓ top level: cameras 1ms
+     ✓ top level: layout 0ms
+     ✓ top level: sim 0ms
+     ✓ top level: live 0ms
+     ✓ top level: perf 0ms
+     ✓ top level: assetSets 0ms
+     ✓ top level: units 1ms
+     ✓ top level: lookLockUnit 0ms
+     ✓ top level: buildOrderAfterLookLock 1ms
+     ✓ top level: settledAll 0ms
+     ✓ top level: keys 0ms
+     ✓ top level: sheets 0ms
+     ✓ top level: stills 0ms
+     ✓ top level: references 0ms
+     ✓ top level: detail 0ms
+     ✓ top level: assets 1ms
+     ✓ top level: audio 0ms
+     ✓ top level: quality 0ms
+     ✓ top level: critics 0ms
+     ✓ top level: status 0ms
+     ✓ top level: budget 0ms
+     ✓ top level: sandbox 0ms
+     ✓ top level: deliver 0ms
+     ✓ top level: links 0ms
+     ✓ top level: scale 0ms
+     ✓ top level: settledUnit 0ms
+     ✓ inside: film.fps 1ms
+     ✓ inside: film.previewFps 0ms
+     ✓ inside: film.maxSeconds 1ms
+     ✓ inside: film.units 0ms
+     ✓ inside: film.beats 0ms
+     ✓ inside: cursor.armsOnlyInBeat 0ms
+     ✓ inside: audio.sfx 0ms
+     ✓ inside: audio.narratorMaxWordsPerSecond 0ms
+     ✓ inside: audio.lineGapSeconds 1ms
+     ✓ inside: budget.runHours 1ms
+     ✓ inside: budget.phaseHours 1ms
+     ✓ inside: deliver.cardLoop.fps 1ms
+     ✓ inside: deliver.cardLoop.candidates 0ms
+     ✓ inside: references.approved 0ms
+     ✓ inside: formats.hd.width 0ms
+     ✓ inside: tiers.review.samplesPerFrame 0ms
+     ✓ inside: sim.stepHz 0ms
+     ✓ a beat names a missing unit 1ms
+     × a key names a missing unit 2ms
+     × a key names a missing beat 1ms
+     × a key names a missing camera 1ms
+     × a sheet names a missing unit 1ms
+     × a sheet names a missing camera 1ms
+     × a still names a missing unit 1ms
+     × a still names a missing beat 2ms
+     × a still names a missing camera 1ms
+     × the camera name film always exists, for a key, a sheet and a still 1ms
+     ✓ a camera taken out of the config is missed by whatever names it 1ms
+     × do not start at zero 8ms
+     × leave a gap 1ms
+     × overlap 1ms
+     × end before the page does 1ms
+     ✓ end after the page does 1ms
+     ✓ do not fit a page whose seconds were changed in film.units 1ms
+     ✓ are all gone 1ms
+     ✓ film.units adds up to more than film.maxSeconds 1ms
+     × budget.phaseHours adds up to more than budget.runHours 1ms
+     × budget.phaseHours adds up to less than budget.runHours 1ms
+     × film.fps is not a whole multiple of film.previewFps 1ms
+     × film.fps is not a whole multiple of deliver.cardLoop.fps 1ms
+     × film.fps equal to both rates is accepted 1ms
+     × cursor.armsOnlyInBeat is not a beat 1ms
+     × an entry of deliver.cardLoop.candidates is not a key 1ms
+     × the table of events to cues names a cue that audio.sfx does not have 1ms
+     ✓ a cue the table names is taken out of audio.sfx 1ms
+     ✓ every cue the real table names is in audio.sfx 4ms
+     × the image of a key 1ms
+     ✓ the image of a sheet 1ms
+     ✓ an image named in references.approved 1ms
+     × a key names an image that is not there 1ms
+     ✓ no approved image at all 1ms
+     × throws with every problem in the message 1ms
+ ✓ tests/harness-plan.test.ts (28 tests) 28ms
+ ❯ tests/boss-closer-acting.test.ts (5 tests | 3 failed) 25ms
+     ✓ hangs back nervous at the box for a second or more, then stands proud when the answer comes 3ms
+     ✓ stands shocked at the crack and then scared and still for a second or more while the machine builds 1ms
+     × squares up before the anger and answers the session expired with a held pose that is not a hurt one 3ms
+     × shows the bar going back up at the last stand 1ms
+     × sags at the key of the fallen button and holds the relief for a second and a half after the press 16ms
+ ✓ tests/harness-keep.test.ts (10 tests) 13ms
+ ❯ tests/boss-fight.test.ts (13 tests | 3 failed) 2603ms
+     ✓ has a real thing for every shape of its three parts, in every frame of the film 259ms
+     ✓ keeps every number that changes each frame out of the keys 69ms
+     ✓ fires a volley with each click, and a volley that meets the shield takes almost nothing 12ms
+     ✓ stops a dart from the left on the shield, and sets its spark on the shield 1ms
+     × shows, in the key picture of the fight, a stream of darts, a spark and the health bar, and no slab in flight 6ms
+     ✓ cues nothing in the half second before a key picture, and keeps every cue inside the unit 2ms
+     ✓ holds the doubt, the look at the answer and the wait before the press for 0.4 s or more 2ms
+     ✓ shortens the fill from both ends and never moves its caps apart  605ms
+     ✓ gives off light from the first dart of a stream and from the newest spark 97ms
+     × shows the fight of the key: no slab in any frame, darts in a stream, a spark, the health still high 827ms
+     ✓ presses the checkbox cap down under the click and lets it come back to rest 0ms
+     ✓ shows the four stages of the sheet whole, with air between them and to the edges 2ms
+     × sends each bullet of the film straight, at the speed of its gun, with its trail behind it 718ms
+stdout | tests/polish-tug-strips.test.ts > polish tug: the strips of the shredded arrow come out of the mouth > the film of step 1: they show only once the arrow is shredded, and lie low under the hood on their first frame
+the film of step 1: strips first at 28.033 s in step1.shredded; highest strip 0.00 on the first step, 1.01 a frame on, 53.34 at 0.12 s
+
+stdout | tests/polish-tug-strips.test.ts > polish tug: the strips of the shredded arrow come out of the mouth > the live site, bot keen: they show only once the arrow is shredded, and lie low under the hood on their first frame
+the live site, bot keen: strips first at 30.417 s in step1.shredded; highest strip 0.00 on the first step, 1.01 a frame on, 53.34 at 0.12 s
+
+stdout | tests/polish-tug-strips.test.ts > polish tug: the strips of the shredded arrow come out of the mouth > the live site, bot clumsy: they show only once the arrow is shredded, and lie low under the hood on their first frame
+the live site, bot clumsy: strips first at 41.525 s in step1.shredded; highest strip 0.00 on the first step, 1.01 a frame on, 53.34 at 0.12 s
+
+stdout | tests/polish-tug-strips.test.ts > polish tug: the strips of the shredded arrow come out of the mouth > the film of step 1: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall
+the film of step 1: shares of the strips drawn on the first step 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12; a frame on 0.99 0.62 0.53 0.39 0.32 0.28 0.27 0.24 0.23 0.23 0.26 0.29 0.38 0.33 0.53; three frames on 1.00 1.00 1.00 0.93 0.73 0.60 0.57 0.48 0.47 0.45 0.55 0.62 0.92 0.74 1.00; whole after 1.25 2.00 2.25 3.25 4.50 5.75 6.00 7.50 7.75 8.00 6.25 5.50 3.50 4.50 2.25 frames; no lip named after 8.00 frames; highest point over the lip 0.0000 px
+the film of step 1: STRIDE middle 6.9 5.9 6.2 6.0 6.1 7.0 6.6 7.0 4.6 5.8 6.7 5.4 6.3 6.8 6.8 6.6 5.6 6.8 6.4 5.1 5.9 5.1 4.9 4.7 3.8 4.4 2.9 2.7 3.3 2.6 1.8 0.6 1.8 1.4 0.9 0.5 0.5 1.3 0.3 1.4 1.1 0.5 0.5 0.1 0.7 0.7 1.4 0.7 1.3 0.7 0.6 0.8 0.8 1.6 1.2 1.5 0.4 0.6 0.7
+the film of step 1: STRIDE point 8.4 7.9 8.4 7.4 7.4 7.5 7.0 7.2 4.9 5.9 6.8 5.5 6.3 6.9 6.8 6.7 5.9 6.9 6.4 5.1 6.0 5.3 5.0 5.1 4.0 4.5 3.0 2.7 3.3 3.5 2.7 0.9 2.0 1.4 1.3 0.6 0.7 1.3 0.4 1.5 1.1 0.6 0.6 0.2 0.8 0.7 1.5 0.9 1.4 1.4 1.6 1.7 2.1 3.2 3.2 3.3 3.3 2.8 2.8
+
+stdout | tests/polish-tug-strips.test.ts > polish tug: the strips of the shredded arrow come out of the mouth > the live site, bot keen: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall
+the live site, bot keen: shares of the strips drawn on the first step 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12; a frame on 0.99 0.62 0.53 0.39 0.32 0.28 0.27 0.24 0.23 0.23 0.26 0.29 0.38 0.33 0.53; three frames on 1.00 1.00 1.00 0.94 0.73 0.60 0.57 0.48 0.47 0.44 0.55 0.62 0.92 0.73 1.00; whole after 1.25 1.75 2.25 3.25 4.50 5.75 6.00 7.50 7.75 8.00 6.25 5.50 3.50 4.50 2.25 frames; no lip named after 8.00 frames; highest point over the lip 0.0000 px
+the live site, bot keen: STRIDE middle 7.8 6.6 6.1 6.2 6.0 7.1 6.8 6.4 4.9 5.3 6.6 6.0 6.3 7.0 6.4 6.5 5.9 6.6 6.6 4.7 5.6 5.7 4.8 4.4 3.2 4.4 4.0 2.1 2.6 2.7 2.2 1.0 0.9 1.7 1.1 1.0 1.0 0.5 1.1 1.1 0.7 1.1 1.1 1.4 0.8 1.2 0.6 0.8 1.1 1.1 1.2 1.0 0.8 0.8 1.2 0.3 1.4 0.7 0.8
+the live site, bot keen: STRIDE point 9.7 8.9 7.7 6.7 7.4 8.0 7.0 6.6 5.3 5.5 6.8 6.1 6.3 7.0 6.6 6.7 6.0 6.6 6.7 5.0 5.7 5.8 4.9 4.4 3.4 4.5 4.2 2.3 2.6 3.5 2.8 1.2 1.3 1.7 1.3 1.3 1.2 0.5 1.2 1.2 0.8 1.2 1.1 1.7 0.9 1.2 0.7 0.8 1.1 1.8 2.1 1.8 2.0 2.3 2.8 2.7 3.8 3.4 4.0
+
+stdout | tests/polish-tug-strips.test.ts > polish tug: the strips of the shredded arrow come out of the mouth > the live site, bot clumsy: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall
+the live site, bot clumsy: shares of the strips drawn on the first step 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12 0.12; a frame on 0.99 0.62 0.53 0.39 0.32 0.28 0.27 0.24 0.23 0.23 0.26 0.29 0.38 0.33 0.53; three frames on 1.00 1.00 1.00 0.94 0.74 0.60 0.57 0.48 0.47 0.44 0.55 0.62 0.92 0.73 1.00; whole after 1.25 1.75 2.25 3.25 4.50 5.75 6.00 7.50 7.75 8.00 6.25 5.50 3.50 4.50 2.25 frames; no lip named after 8.00 frames; highest point over the lip 0.0000 px
+the live site, bot clumsy: STRIDE middle 8.0 6.2 6.2 6.2 5.8 7.1 6.8 6.4 5.0 5.4 6.6 5.7 6.3 7.2 6.3 6.5 5.9 6.5 6.7 4.7 5.5 6.0 4.9 4.2 3.4 4.3 3.9 2.7 2.6 2.4 2.4 1.0 1.2 1.7 0.2 1.3 0.5 0.7 0.9 0.9 0.8 0.6 1.3 0.7 1.1 1.2 0.7 1.0 0.9 0.9 0.7 1.5 0.7 1.3 1.1 0.4 1.3 0.3 1.5
+the live site, bot clumsy: STRIDE point 10.0 8.5 8.1 6.8 6.4 8.2 7.1 6.6 5.5 5.5 6.7 5.8 6.4 7.3 6.5 6.6 6.0 6.6 6.8 5.0 5.5 6.1 4.9 4.3 3.5 4.5 4.2 3.1 2.7 3.7 2.7 1.3 1.6 1.7 0.5 1.6 0.5 0.9 1.0 1.0 0.8 0.6 1.3 0.9 1.1 1.3 0.8 1.0 0.9 1.9 1.4 2.4 1.7 3.0 2.7 2.6 3.8 2.8 4.8
+
+ ✓ tests/polish-tug-strips.test.ts (6 tests) 31703ms
+     ✓ the live site, bot keen: they show only once the arrow is shredded, and lie low under the hood on their first frame  403ms
+     ✓ the live site, bot clumsy: they show only once the arrow is shredded, and lie low under the hood on their first frame  417ms
+     ✓ the film of step 1: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall  11631ms
+     ✓ the live site, bot keen: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall  9225ms
+     ✓ the live site, bot clumsy: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall  9801ms
+ ❯ tests/site-finish-film.test.ts (39 tests | 1 failed) 60121ms
+     × finds the worst moments: the cursor taken on every page, a popup open, the ball in a seat, the boss mid hit 6ms
+     ✓ marketing, 8.95 s in: the cursor taken in marketing.apply  3122ms
+     ✓ step1, 6.11 s in: a slab landing (slab-drop 1)  2709ms
+     ✓ step1, 6.66 s in: a slab landing (slab-drop 2)  2220ms
+     ✓ step1, 7.21 s in: a slab landing (slab-drop 3)  2115ms
+     ✓ step1, 17.82 s in: the tug lost (tug-lost 1)  2168ms
+     ✓ step1, 18.07 s in: the cursor taken in step1.tug  2046ms
+     ✓ step1, 19.67 s in: the cursor taken in step1.shredded  2143ms
+     ✓ step2, 2.76 s in: the dial flinging (dial-fling 1)  2085ms
+     ✓ step2, 10.99 s in: the crank running away (crank-runaway 1)  2035ms
+     ✓ step2, 2.46 s in: the cursor taken in step2.dial  1976ms
+     ✓ step2, 12.70 s in: the cursor taken in step2.crank  1965ms
+     ✓ step3, 13.15 s in: the doors slamming (doors-slam 1)  2074ms
+     ✓ step3, 23.42 s in: the ball in a seat (inbox-take 1)  2014ms
+     ✓ step3, 35.07 s in: the ball in a seat (firehouse-take 1)  2022ms
+     ✓ step3, 36.86 s in: the ball kicked out (scoop-kick 1)  1956ms
+     ✓ step3, 44.85 s in: the ball draining (drain 1)  1989ms
+     ✓ step3, 2.65 s in: the cursor taken in pinball.seal  2095ms
+     ✓ step3, 4.45 s in: the cursor taken in pinball.reveal  1951ms
+     ✓ step3, 6.15 s in: the cursor taken in pinball.launch  2022ms
+     ✓ step3, 8.15 s in: the cursor taken in pinball.lobby  2025ms
+     ✓ step3, 10.15 s in: the cursor taken in pinball.coffee  2065ms
+     ✓ step3, 15.62 s in: the cursor taken in pinball.replyAll  1954ms
+     ✓ step3, 19.14 s in: the cursor taken in pinball.fired  2000ms
+     ✓ step3, 21.39 s in: the cursor taken in pinball.highway  2037ms
+     ✓ step3, 22.89 s in: the cursor taken in pinball.save  1988ms
+     ✓ step3, 23.62 s in: the cursor taken in pinball.drain  1999ms
+     ✓ step4, 15.17 s in: the boss mid hit (dart-hit 1)  771ms
+     ✓ step4, 15.24 s in: the boss mid hit (dart-hit 2)  702ms
+     ✓ step4, 26.91 s in: a popup open (popup 1)  669ms
+     ✓ step4, 38.26 s in: the session expired (session-expired 1)  640ms
+     ✓ step4, 51.47 s in: the boss going down (power-down 1)  619ms
+     ✓ step4, 51.67 s in: the cursor taken in boss.collapse  619ms
+     ✓ step4, 53.61 s in: the cursor taken in boss.finish  615ms
+     ✓ step4, 54.92 s in: the cursor taken in boss.press  612ms
+     ✓ step5, 5.49 s in: the stamp landing (stamp 1) 18ms
+     ✓ step5, 5.47 s in: the cursor taken in decision.letter 19ms
+     ✓ step5, 5.97 s in: the cursor taken in decision.metrics 18ms
+     ✓ step5, 6.19 s in: the cursor taken in decision.reset 18ms
+ ✓ tests/site-finish-skip.test.ts (36 tests) 53763ms
+     ✓ pressed in the very step it appears, on every step: five endings play and the careers page after the rejection is reached  941ms
+     ✓ step1.keyboard is over 17.4 s into the page, before the link is there: pressed in the step it appears  4813ms
+     ✓ pressed in the middle of the ending of step1.firstName, 21.8 s into the page  2205ms
+     ✓ pressed in the middle of the ending of step1.lastName, 23.7 s into the page  2142ms
+     ✓ pressed in the middle of the ending of step1.email, 27.0 s into the page  2131ms
+     ✓ pressed in the middle of the ending of step1.resume, 28.9 s into the page  2132ms
+     ✓ pressed in the middle of the ending of step1.tug, 38.1 s into the page  2327ms
+     ✓ pressed in the middle of the ending of step1.shredded, 40.2 s into the page  2109ms
+     ✓ step2.open is over 16.8 s into the page, before the link is there: pressed in the step it appears  4175ms
+     ✓ pressed in the middle of the ending of step2.dial, 22.6 s into the page  2307ms
+     ✓ pressed in the middle of the ending of step2.slot, 28.6 s into the page  2114ms
+     ✓ pressed in the middle of the ending of step2.crank, 32.9 s into the page  2170ms
+     ✓ pressed in the middle of the ending of step2.continue, 34.2 s into the page  2142ms
+     ✓ pinball.seal is over 2.8 s into the page, before the link is there: pressed in the step it appears  3291ms
+     ✓ pinball.reveal is over 7.6 s into the page, before the link is there: pressed in the step it appears  1265ms
+     ✓ pinball.launch is over 11.1 s into the page, before the link is there: pressed in the step it appears  1288ms
+     ✓ pinball.lobby is over 15.0 s into the page, before the link is there: pressed in the step it appears  1206ms
+     ✓ pinball.coffee is over 19.0 s into the page, before the link is there: pressed in the step it appears  1214ms
+     ✓ pressed in the middle of the ending of pinball.replyAll, 25.5 s into the page  1392ms
+     ✓ pressed in the middle of the ending of pinball.fired, 34.6 s into the page  1827ms
+     ✓ pressed in the middle of the ending of pinball.highway, 40.0 s into the page  1853ms
+     ✓ pressed in the middle of the ending of pinball.save, 43.2 s into the page  2002ms
+     ✓ pressed in the middle of the ending of pinball.drain, 45.8 s into the page  1993ms
+     ✓ boss.verify is over 18.6 s into the page, before the link is there: pressed in the step it appears  812ms
+     ✓ pressed in the middle of the ending of boss.slabs, 43.7 s into the page  302ms
+     ✓ pressed in the middle of the ending of boss.popups, 54.4 s into the page  479ms
+     ✓ pressed in the middle of the ending of boss.lastStand, 69.6 s into the page  659ms
+     ✓ pressed in the middle of the ending of boss.collapse, 72.8 s into the page  706ms
+     ✓ pressed in the middle of the ending of boss.finish, 75.2 s into the page  726ms
+     ✓ pressed in the middle of the ending of boss.press, 78.4 s into the page  726ms
+stdout | tests/site-controls-said.test.ts > the live region through the whole site > keen: every message the pages show is written once, in the order it came, as the text of the copy, and no two writes closer than the time of the first
+keen: 58 messages on 7 pages, 48 writes, the latest 8.70 s after it came
+
+ ❯ tests/site-finish.test.ts (29 tests | 1 failed) 37391ms
+     × the measure itself: a keen hand through this driver finishes as the keen bot does 9ms
+       ✓ on every page in turn, 45 s of nothing each time, and then goes on: finishes inside the limit  2937ms
+       ✓ on marketing, and then nothing for ever, on that page and on every page after it: every step ends by itself, with no skip link pressed  1966ms
+       ✓ on step1, and then nothing for ever, on that page and on every page after it: every step ends by itself, with no skip link pressed  1682ms
+       ✓ on step2, and then nothing for ever, on that page and on every page after it: every step ends by itself, with no skip link pressed  1450ms
+       ✓ on step3, and then nothing for ever, on that page and on every page after it: every step ends by itself, with no skip link pressed  1492ms
+       ✓ on step4, and then nothing for ever, on that page and on every page after it: every step ends by itself, with no skip link pressed 164ms
+       ✓ on step5, and then nothing for ever, on that page and on every page after it: every step ends by itself, with no skip link pressed 19ms
+       ✓ stays on the careers page: nothing is taken from the hand, no step comes, and the Apply button still answers the first press  359ms
+       ✓ who came in at step1 and does nothing at all, not a move and not a key: every step from there ends by itself  1823ms
+       ✓ who came in at step2 and does nothing at all, not a move and not a key: every step from there ends by itself  1534ms
+       ✓ who came in at step3 and does nothing at all, not a move and not a key: every step from there ends by itself  1371ms
+       ✓ who came in at step4 and does nothing at all, not a move and not a key: every step from there ends by itself 191ms
+       ✓ who came in at step5 and does nothing at all, not a move and not a key: every step from there ends by itself 42ms
+       ✓ who came in at a step and has only the keyboard, on the skip link: every step ends and the careers page after the rejection is reached  607ms
+       ✓ on marketing, from the first step to 60 s or the page turn, then lets go  2576ms
+       ✓ on step1, from the first step to 60 s or the page turn, then lets go  2345ms
+       ✓ on step2, from the first step to 60 s or the page turn, then lets go  2257ms
+       ✓ on step3, from the first step to 60 s or the page turn, then lets go  2168ms
+       ✓ on step4, from the first step to 60 s or the page turn, then lets go  320ms
+       ✓ on step5, from the first step to 60 s or the page turn, then lets go 61ms
+       ✓ in the middle of marketing  2454ms
+       ✓ in the middle of step1  2142ms
+       ✓ in the middle of step2  2129ms
+       ✓ in the middle of step3  2060ms
+       ✓ in the middle of step4  873ms
+       ✓ in the middle of step5 21ms
+       ✓ for 60 s, never pressing a key of the page: the page says so once, takes nothing from the hand, and the skip link is the way on 127ms
+       ✓ for 30 s, and then takes the mouse to the page's keys: finishes  2198ms
+stdout | tests/site-controls-said.test.ts > the live region through the whole site > clumsy: every message the pages show is written once, in the order it came, as the text of the copy, and no two writes closer than the time of the first
+clumsy: 58 messages on 7 pages, 48 writes, the latest 8.70 s after it came
+
+stdout | tests/site-controls-said.test.ts > the live region through the whole site > skipper: every message the pages show is written once, in the order it came, as the text of the copy, and no two writes closer than the time of the first
+skipper: 38 messages on 7 pages, 31 writes, the latest 10.46 s after it came
+
+ ✓ tests/site-controls-said.test.ts (8 tests) 22962ms
+     ✓ keen: every message the pages show is written once, in the order it came, as the text of the copy, and no two writes closer than the time of the first  10766ms
+     ✓ clumsy: every message the pages show is written once, in the order it came, as the text of the copy, and no two writes closer than the time of the first  9550ms
+     ✓ skipper: every message the pages show is written once, in the order it came, as the text of the copy, and no two writes closer than the time of the first  2639ms
+stdout | tests/site-loading.test.ts > the wait before a page turn > hands the cursor back within live.controlTakenMaxSeconds for every bot when every turn is held for the whole wait
+keen: longest pointer ignored 4.78 s with no wait, 8.78 s with every turn held 4 s; the visit 166.0 s and 190.0 s
+
+ ❯ tests/site-loading.test.ts (17 tests | 1 failed) 18914ms
+     ✓ wants the page on show and the next one, and the pinball machine from step 1 on 3ms
+     ✓ knows the pictures of the table as the pictures of step 3, and no other page has any 2ms
+     ✓ loads a page whole and keeps it for a capture: every picture ready when the promise ends, no source let go, nothing released 4ms
+     ✓ puts no picture on the card while a page is turning, and goes on when the turn is over  404ms
+     ✓ fetches nothing on the careers page, the table from step 1 on, and lets it go after step 3  638ms
+     ✓ puts at most one picture on the card in a frame, decodes one at a time, and lets each decoded source go once it is on the card  308ms
+     ✓ calls a part waiting while its pictures are on their way, and missing once they have failed  6478ms
+     ✓ reads the length of the wait from live.loadWaitSeconds 0ms
+     ✓ turns at once when the next page is ready: the visit is the same step for step as with no wait at all  2321ms
+     ✓ turns after exactly the wait when the pictures of step 3 never arrive, with the cursor tapping all the while  1164ms
+     ✓ turns when the pictures arrive, 1 s into the wait  1016ms
+     × hands the cursor back within live.controlTakenMaxSeconds for every bot when every turn is held for the whole wait 5907ms
+     ✓ never holds a film: a stage in film mode steps the same with the wait set 115ms
+     ✓ holds a turn for as long as the code of the next page has not arrived, with the tip tapping, and goes once it has 177ms
+     ✓ leaves the physics library to a later fetch: nothing imports it at the top of a module 21ms
+     ✓ does what was asked of a page whose code was not in when the code arrives, and only the last thing asked  353ms
+     ✓ knows which pages start with code of their own, and starts each once 0ms
+ ✓ tests/pinball.test.ts (10 tests) 26416ms
+     ✓ has a layout with no problems, in every state it passes through  2082ms
+     ✓ reports every beat event of the film inside its beat  1392ms
+     ✓ ends every gag by itself with a still pointer and with a wrong pointer  3283ms
+     ✓ plays its ending when skipped, at any moment  1640ms
+     ✓ continues exactly after load(save())  10672ms
+     ✓ takes the website's own light down to dusk before the machine wakes and up again as the ball leaves  2896ms
+     ✓ carries the state of everything that is struck, and the levels of the light show, in the draw list  4426ms
+ ✓ tests/polish-lamps.test.ts (8 tests) 21284ms
+     ✓ steps the machine and the page as before on every frame of the film: the saved state without the count is the same  7623ms
+     ✓ draws a frame from a kept state as it draws it stepped from the start, in the middle of a rise  2530ms
+     ✓ draws and saves what it did with no ball in reach of a window  806ms
+ ✓ tests/polish-slide.test.ts (8 tests) 25141ms
+ ✓ tests/b-boss.test.ts (27 tests) 91563ms
+     ✓ A. moves the health bar by less than a pixel for a whole volley on the shield  1050ms
+     ✓ D. flattens a visitor who stands and clicks again and again, gives the boss back under fifteen points in all, and never ends his visit  389ms
+     ✓ note of 21:27. in the film nothing of the header, the rail or the form is inside the screen during the fight  1269ms
+     ✓ note of 21:27. in a keen visitor nothing of the header, the rail or the form is inside the screen during the fight  1842ms
+     ✓ note of 21:27. in a clumsy visitor nothing of the header, the rail or the form is inside the screen during the fight  2194ms
+     ✓ note of 21:27. in the film the health bar stands alone at the top, and the boss, its shield, its turret, the cannons, the bullets and every flash keep the band under it clear  4420ms
+     ✓ note of 21:27. in a keen visitor the health bar stands alone at the top, and the boss, its shield, its turret, the cannons, the bullets and every flash keep the band under it clear  6033ms
+     ✓ note of 21:27. in a clumsy visitor the health bar stands alone at the top, and the boss, its shield, its turret, the cannons, the bullets and every flash keep the band under it clear  9140ms
+     ✓ note of 21:47. fires bullets and no validation slab: about 28 px across, each gun after its tell, slow enough to leave their way  5532ms
+     ✓ note of 21:47. raises the big turret only when the body is whole, leaves the word Submit in its place on the button the whole time, and blows the turret off when the boss falls  2555ms
+     ✓ mail of 23:38, item 4. on the live site the finish of a visitor who presses nothing fires once, destroys the body and leaves the button, and he goes on, on every seed tried  11609ms
+     ✓ mail of 23:38, item 4. on the live site the finish of a visitor who holds the button and never lets go fires once, destroys the body and leaves the button, and he goes on, on every seed tried  9891ms
+     ✓ mail of 23:38, item 4. on the live site the finish of a visitor who holds for a second and a half and lets go fires once, destroys the body and leaves the button, and he goes on, on every seed tried  9826ms
+     ✓ mail of 23:38, item 4. on the live site the finish of a visitor who clicks once and lets go fires once, destroys the body and leaves the button, and he goes on, on every seed tried  9272ms
+     ✓ mail of 23:38, item 4. on the live site the finish of a visitor who presses while the arrow charges by itself and lets go fires once, destroys the body and leaves the button, and he goes on, on every seed tried  9975ms
+     ✓ mail of 00:01, the last moment. after the blast the arrow of a visitor who leads the arrow straight to the button and clicks it walks to the button, kneels, raises its fist and strikes it, and the blow is the press, on every seed tried  1988ms
+     ✓ mail of 00:01, the last moment. after the blast the arrow of a visitor who does nothing more walks to the button, kneels, raises its fist and strikes it, and the blow is the press, on every seed tried  1862ms
+     ✓ mail of 00:01, the last moment. after the blast the arrow of a visitor who leads it about the floor and never clicks walks to the button, kneels, raises its fist and strikes it, and the blow is the press, on every seed tried  2012ms
+     ✓ E. ends on the skip link at any moment of the fight, with the header and the rail off the screen  340ms
+ ✓ tests/audio-visit.test.ts (6 tests) 16816ms
+     ✓ lets the keen visitor hear every line on the page of its own gag, after its trigger, never two at once and never two closer than the gap  4449ms
+     ✓ gets each of the events the sound waited for from its page, once where it is once  3101ms
+     ✓ runs the fight music from the unfolding of the boss to its power down, the shredder inside step 1, and the room tone all through  2482ms
+     ✓ never lets the visitor who skips every step hear a line about a gag he did not see  834ms
+     ✓ keeps the volume at 1 on every page but step 2, where the crank takes it from a tenth to the whole  2646ms
+     ✓ turns the crank from nothing to 100 percent and reads the output of the engine at each tenth: it is the level the crank shows  3302ms
+ ✓ tests/boss.test.ts (38 tests) 17784ms
+     ✓ shows only words that resolve to a key, and uses all the copy of step 4  3155ms
+     ✓ ends every gag by itself with a still pointer, the fight within its limit after the idle seconds  356ms
+     ✓ does not let a pointer that stands in one place and clicks win in the first minute of the fight, shows it the open side again and again, lets it win by the mercy rule after that, and still ends on a skip  1021ms
+     ✓ lets a keen visitor win the fight inside the limit and reach every gag  894ms
+     ✓ keeps every phase of the fight on the page for the fastest visitor  730ms
+     ✓ gives a hint the whole way, with a dodge when a slab is coming  736ms
+     ✓ goes through the live site with every bot  7334ms
+ ✓ tests/polish-tape.test.ts (4 tests) 13487ms
+     ✓ sets no part of a run past an end of the window on any step of the first 60 s of the live page  7799ms
+     ✓ does so on every step of the film frames 0 to 839  2370ms
+     ✓ does so after the rejection, for 30 s  2981ms
+     ✓ cuts a run in whole letters of its own line: the head of the line as it comes in, the tail as it leaves, never other words  334ms
+ ✓ tests/audio-mix.test.ts (16 tests) 13217ms
+     ✓ gives the same bytes twice  988ms
+     ✓ holds a mix of loud hits under the ceiling too  864ms
+     ✓ lowers the effects by audio.duckDb under a line and leaves the room tone alone  2383ms
+     ✓ is silent, of the exact length, and the same bytes twice  749ms
+     ✓ lays what is kept and names what is not  1063ms
+     ✓ gives the mix its events from the stage and every line a place inside the film  3738ms
+     ✓ lays film B behind the opening unchanged, with the room tone starting where the opening ends  3226ms
+ ✓ tests/polish-date.test.ts (57 tests) 11341ms
+     ✓ a visitor who stops turning 0 eighths of a turn past one turn: the same  368ms
+     ✓ a visitor who stops turning 1 eighths of a turn past one turn: the same  355ms
+     ✓ a visitor who stops turning 2 eighths of a turn past one turn: the same  349ms
+     ✓ a visitor who stops turning 3 eighths of a turn past one turn: the same  430ms
+     ✓ a visitor who stops turning 4 eighths of a turn past one turn: the same  345ms
+     ✓ a visitor who stops turning 5 eighths of a turn past one turn: the same  350ms
+     ✓ a visitor who stops turning 6 eighths of a turn past one turn: the same  362ms
+     ✓ a visitor who stops turning 7 eighths of a turn past one turn: the same  355ms
+     ✓ the film: the same, its run untouched  1123ms
+     ✓ Skip pressed with the arm left at rest outside the arc by the visitor's own hand: it starts from rest and the same holds  434ms
+     ✓ the film: its maker is never told, and the housed dial is as tall as it was  1073ms
+     ✓ the dial's maker: told, no solid under the page stands taller than the wall it is allowed or higher than the dial's top, and what is in the opening is as it was; not told, the housed dial is whole, 42 px deep under its top  1084ms
+     ✓ the live site: no lift housed or whole, a lift on every step between, never a jump, and the most of it as the ring passes the band  310ms
+ ✓ tests/order.test.ts (6 tests) 12722ms
+     ✓ marketing: the same draw list in order, backwards and alone  652ms
+     ✓ step1: the same draw list in order, backwards and alone  922ms
+     ✓ step2: the same draw list in order, backwards and alone  965ms
+     ✓ pinball: the same draw list in order, backwards and alone  8603ms
+     ✓ boss: the same draw list in order, backwards and alone  1276ms
+     ✓ decision: the same draw list in order, backwards and alone  301ms
+ ✓ tests/cursor-fit.test.ts (11 tests) 10755ms
+     ✓ keeps every acting state with every reaction inside the wall, and draws none of them a tenth smaller  8036ms
+     ✓ keeps a flattened, a scorched, a burnt and a mended body inside the wall, whatever it feels  2231ms
+ ✓ tests/pinball-stage.test.ts (8 tests) 6844ms
+     ✓ gives every close camera a focus distance on the ball and an open lens  887ms
+     ✓ is the same film twice  3169ms
+     ✓ gives the display of a tier the line of a mode with its time, and the name of its insert while that is held  2759ms
+ ✓ tests/step1.test.ts (35 tests) 9842ms
+     ✓ shows no word that is not a key, at any moment of the film or of a live run  1892ms
+     ✓ continues exactly from a saved state, at every stage of the page  1499ms
+     ✓ ends every gag by itself with a still pointer  420ms
+     ✓ ends every gag by itself with a wrong pointer  475ms
+     ✓ ends soon after a skip, from any stage, with the cursor whole and free  861ms
+     ✓ drops each slab straight down onto the keys, leaves it where it landed and never covers the address or its field  603ms
+     ✓ takes the hit after a cocky pause, holds the shock and rests on the finished name  403ms
+     ✓ sinks the deck, the keys and their legends as one body: no legend without its key  423ms
+     ✓ lands the reset at least 1.4 s before the page turns, seen front-on from home all the while  326ms
+     ✓ marks a part as moved only while a gag has taken it from its place in the layout tree  821ms
+     ✓ calls the keycaps, the turrets and the shredder housing mechanisms, never the deck, each at least machineMinTop high  858ms
+ ✓ tests/polish-hand.test.ts (51 tests) 10550ms
+     ✓ keen ends the site, and on every arriving page its arrow lies no further from its pointer than the pointer goes in one frame  3421ms
+     ✓ clumsy ends the site, and on every arriving page its arrow lies no further from its pointer than the pointer goes in one frame  3117ms
+     ✓ random ends the site, and on every arriving page its arrow lies no further from its pointer than the pointer goes in one frame  1073ms
+     ✓ skipper ends the site, and on every arriving page its arrow lies no further from its pointer than the pointer goes in one frame  801ms
+     ✓ the film's first turn: the arrow is lifted to the hand over place and handed over there  318ms
+ ✓ tests/polish-save2.test.ts (9 tests) 9784ms
+     ✓ lets the wire give under the landing ball: the ball rides it down for a frame or more, comes up again by more than 3 px and by less each time, and the wire lies on its shell all the while  1391ms
+     ✓ draws the wire down with the ball before the throw by 4 px or more over 3 to 6 frames, stands dead still for 2 frames or more, drives and throws on the next step, from the same place on the same step as before  755ms
+     ✓ rings the wire out once after the kick: it stands thrown for 4 frames, then its swings about the rest place shrink one after the other, only the first of them passes the wire standing upright, and it is at rest 14 frames after the kick  663ms
+     ✓ swings no bat at a save, live or film, and gives the gate in film mode the one number it had  1364ms
+     ✓ holds every gate at its one number and moves no event of the film's machine  3705ms
+ ✓ tests/polish-gate.test.ts (10 tests) 9467ms
+     ✓ loads the wire by more than a quarter of the ball's width down the table, no deeper than the shell stays out of the wire, and holds it there, dead still, for three and a half frames of 60 or more  1935ms
+     ✓ leaves no gap between the shell and the wire from the landing to the kick, and throws on the frame the ball turns  1237ms
+     ✓ swings no bat at a save, live or film, and gives the gate in film mode the one number it had  2227ms
+     ✓ stands lower while a ball lies on the wire of the lobby or the office, goes there and back from rest with no step more than 0.16 px apart from the step before it, does not move at a ball the bat's tip turns away, and leaves the street's view alone  2012ms
+ ✓ tests/site-standins.test.ts (6 tests) 9083ms
+     ✓ finds a maker that answers every shape of every frame of two whole visits, but for the parts that wait for their pictures  6427ms
+     ✓ draws nothing for a shape nobody makes, and says its part  2649ms
+ ✓ tests/polish-save.test.ts (12 tests) 8420ms
+     ✓ takes the ball on the shut wire and holds it there: from its landing to the kick the wire lies on the ball's shell, the ball comes to rest, and the hold is some sheet frames long, not one  1381ms
+     ✓ never moves the ball further in a step than its own speed allows, from the step before the take to the step after the kick  1755ms
+     ✓ kicks on one step: the ball is on the wire where it lay, the tier's lamp fires, the ball leaves up the table at the kicker's speed and is a ball away within two sheet frames, and the wire is thrown up and rings to a stop  550ms
+     ✓ swings no bat of the machine at a save: with nobody at the flippers both bats lie at rest from the take until the ball is gone  639ms
+     ✓ has the wire carry the ball's load in live play only: none before the landing, whole within a sheet frame of it and through the hold to the kick, gone again when the wire has rung out  557ms
+     ✓ leaves film mode as it was: with the switch off the gate takes nothing, the ball is towed to the hole and put back at the mouth as before, and nothing of the take is drawn or saved  430ms
+     ✓ holds through a whole visit with nobody at the flippers: every save is a take, a hold and a kick, the landing is heard by the cue a blow on the ball has, and the scene still ends  2484ms
+ ✓ tests/site-backing.test.ts (3 tests) 7354ms
+     ✓ on the pinball page the row has the dark capsule in every picture that shows the machine under it, and never on the first and last screens  4845ms
+     ✓ while a page turns the row stands on a capsule, and bare on the page once it lies flat  2506ms
+ ✓ tests/polish-ball.test.ts (8 tests) 7124ms
+     ✓ leaves the film as it was: the take replayed gives the same state every three seconds  2458ms
+     ✓ still delivers every beat by its deadline with the flippers never pressed and with both pressed all the time  3245ms
+     ✓ has the ball save lob the ball to the scoops and to the ramp in live play: with the flippers never pressed no tow carries it to one of them  1371ms
+ ✓ tests/careers-real.test.ts (4 tests) 5386ms
+     ✓ has a maker for every shape of its four parts, and every object is sound  4897ms
+stdout | tests/step1-script.test.ts > step 1: the script of the film > makes the frame of the approved image at 6.0: the cursor still on a key of the middle letter rows, scorched, the key under it hot, a bolt in the air
+the frame at 6.0: the cursor on the key h, body at 1087, 896, 2 burn near it, 1 bolt in the air
+
+stdout | tests/step1-script.test.ts > step 1: the script of the film > keeps the cursor, the hands and the slot well inside the frame all through the tug
+least margin of the cursor in the tug: 133 px
+
+stdout | tests/step1-script.test.ts > step 1: the script of the film > moves straight in to one frame 590 px of page wide left of the field column, stands dead still there from before the first bite to the pile, and moves straight out
+tug frame: 620 px of page wide, the point that keeps its place 520, 691, the line before the field column -0 px outside the right edge
+
+ ✓ tests/site-pointer-listeners.test.ts (23 tests) 5832ms
+     ✓ the left button and the left Shift key raise the left flipper, the right button and the right Shift key the right one, each inside one step  774ms
+     ✓ on every other page a button pressed in the band is nothing: the page and the hero go on exactly as without it  436ms
+     ✓ through a whole table, from the seal to the page turn, the flippers are what the hand asks in the same step, outside the machine's own cut of the bats' power and its own stroke at a save: never taken, 0 steps ignored outside them, and the stage counts the 1.33 s of the longest cut  3820ms
+ ✓ tests/step1-script.test.ts (11 tests) 6358ms
+     ✓ keeps the cursor, the hands and the slot well inside the frame all through the tug  371ms
+     ✓ hands every maker its numbers  4686ms
+     ✓ shakes the deck by a few pixels when a slab lands and puts it back within a third of a second  326ms
+     ✓ empties the form a field at a time before it says the resume was received  309ms
+ ✓ tests/pinball-stage-out.test.ts (3 tests) 7315ms
+     ✓ switches only on a cut of the film, and never touches what the page draws  7281ms
+ ✓ tests/step2-keeper.test.ts (9 tests) 4330ms
+     ✓ shuts the tray over the sinking slot machine and not after it has gone  3544ms
+     ✓ gives the meter a picture of at least four texels to the page pixel and keeps it off the upright wall  656ms
+ ✓ tests/marketing.test.ts (15 tests) 5825ms
+     ✓ has a layout with no problems, and draws every box where the layout plans it, in each state  512ms
+     ✓ continues exactly after load(save()), in the film and in live mode  447ms
+     ✓ lets every bot finish, and the keen one reach every gag of the page  3832ms
+ ✓ tests/audio-peaks.test.ts (7 tests) 5926ms
+     ✓ writes nothing without --write and says which line it would keep again  896ms
+     ✓ holds the bound by the true peak ffmpeg measures, leaves the take under the bound byte equal, and keeps words, take and answers  1048ms
+     ✓ is byte equal on a second run  888ms
+     ✓ does not move the sound in time and lowers it only around the burst  926ms
+     ✓ leaves a line under the bound as it is when the chain no longer makes its bytes, and says so  1002ms
+     ✓ fails loud, naming the line, when a take is missing or is not the take of the record  800ms
+ ✓ tests/stage.test.ts (8 tests) 5243ms
+     ✓ turns the page at the same moment in a unit of the film and in the whole film  4667ms
+ ✓ tests/type.test.ts (12 tests) 3112ms
+     ✓ holds no number that is not a number, and no pure black or pure white  2403ms
+     ✓ draws every run of one setting as one mesh, and only the runs on show  642ms
+ ✓ tests/polish-sharp.test.ts (10 tests) 4884ms
+     ✓ one mesh of the built table carries it: the ball's shadow  4819ms
+ ✓ tests/polish-save2-shut.test.ts (2 tests) 2761ms
+     ✓ stands on the office while the ball rides the office's outlane to the shut gate, and then only goes into the room under the gate  1863ms
+     ✓ stands on the lobby while the lobby's gate is shut under a ride and goes down from the step the gate opens, never back up  895ms
+ ✓ tests/polish-keys2.test.ts (14 tests) 4147ms
+     ✓ shows it on the live site, frame by frame of the shot the visitor is hit by  1802ms
+     ✓ shows it in the film too  1246ms
+     ✓ throws the barrel back inside a sleeve that stays where it stands at rest, so no more of its rear end shows over the dome  917ms
+ ✓ tests/polish-tug3.test.ts (6 tests) 4141ms
+ ✓ tests/polish-keys.test.ts (18 tests) 3553ms
+     ✓ draws no held key, no thrown light, and its pile where it lay  1788ms
+ ✓ tests/step2.test.ts (21 tests) 3730ms
+     ✓ ends every gag by itself with a pointer that does the wrong thing  332ms
+     ✓ plays its ending when the step is skipped, from any moment  375ms
+     ✓ continues exactly after load(save())  1593ms
+ ✓ tests/gate-record.test.ts (5 tests) 3595ms
+     ✓ records each file as it was at the latest commit in which every part was a stand-in  900ms
+     ✓ records a file that was in none of the commits as absent, and says so  489ms
+     ✓ refuses a file that is not there, a part that is not there and no files  766ms
+     ✓ leaves a recorded hash alone unless it is told to replace it  723ms
+     ✓ keeps the commits of a record when the state is set  714ms
+ ✓ tests/polish-tug4.test.ts (6 tests) 3429ms
+ ✓ tests/table-frame.test.ts (14 tests) 3474ms
+     ✓ no vertex is out of place: every number is finite and every normal has length one  2869ms
+     ✓ the face of the marquee is drawn by rule, the same every time, with no pure black and no pure white  576ms
+ ✓ tests/cursor-model.test.ts (28 tests) 3341ms
+     ✓ is one closed solid at rest, with every face pointing out  626ms
+     ✓ gives the same geometry for the same look: rest  1572ms
+ ✓ tests/keys.test.ts (5 tests) 3272ms
+     ✓ puts a struck cap half way down or lower in the frame of the strike and at the bottom of its travel in the next, springs it past its rest and seats it again  524ms
+     ✓ in the film: three slabs, none on another, each whole on the deck, each from high up, each pulsing the field, each flying off after the keyboard starts to sink  643ms
+     ✓ live, with the pointer held in one place: the three slabs still lie apart, and the page goes on  1731ms
+ ✓ tests/step2-dial.test.ts (21 tests) 3151ms
+     ✓ turns by the number the wheel is given, and the holes of the list are where the holes of the wheel are  699ms
+     ✓ makes every shape of the rows real on every beat  473ms
+     ✓ never leaves a reel's legend lying bare on the floor of a tray: a legend is in the list only while its own reel and the cabinet are drawn by their makers, and it lies on its reel's face, opening and shutting  1110ms
+ ✓ tests/step5.test.ts (26 tests) 2900ms
+     ✓ keeps every drawn part on the page and every run of type readable, in every state  543ms
+     ✓ lets every bot finish, and the keen bot reach every gag  534ms
+     ✓ continues exactly after load(save()), on the live site  537ms
+ ✓ tests/table-lights.test.ts (20 tests) 2649ms
+     ✓ lays itself on a material once, however often it is called  733ms
+     ✓ leaves alone what gives light, what asks to be unlit and what stands in a zone without lamps  895ms
+     ✓ keep the lean of the general lighting in the channel the flash leaves free, and lean it between two lamps too  695ms
+ ✓ tests/table-corporate.test.ts (11 tests) 2802ms
+     ✓ no vertex is out of place: every number is finite, every normal has length one and nothing lies under the floor  2785ms
+stdout | tests/polish-tug2.test.ts > polish tug 2: the page takes the arrow from the visitor > turns and shortens the arrow by a little each frame, never by a swap between two frames
+visitor take: the angle changes 9.1 degrees a frame at the most, the length 0.115, the shortest is 1.078, the tail's lag changes 0.183 a frame at the most
+
+stdout | tests/polish-tug2.test.ts > polish tug 2: the page takes the arrow from the visitor > hauls the arrow in fastest in the first frames and ends with a stop
+visitor way in: 15.8, 20.5, 19.3, 16.8, 14.6, 12.0, 10.8, 10.1, 11.0, 2.7 px nearer the slot a frame from the grab to the stop
+
+stdout | tests/polish-tug2.test.ts > polish tug 2: the page takes the arrow from the visitor > does not haul the arrow before the hands close: from the bite to that step the arrow goes only where the hand takes it
+visitor before the grab: frames 1883 to 1886, the arrow goes 0.68 px from the hand in a frame at the most, it comes 13.6 px nearer the slot and the hand 40.7 px
+
+stdout | tests/polish-tug2.test.ts > polish tug 2: the page takes the arrow from the keen > turns and shortens the arrow by a little each frame, never by a swap between two frames
+keen take: the angle changes 5.4 degrees a frame at the most, the length 0.106, the shortest is 1.072, the tail's lag changes 0.147 a frame at the most
+
+stdout | tests/polish-tug2.test.ts > polish tug 2: the page takes the arrow from the keen > hauls the arrow in fastest in the first frames and ends with a stop
+keen way in: 11.3, 14.1, 13.9, 13.3, 12.4, 11.1, 9.6, 8.1, 6.6, 1.9 px nearer the slot a frame from the grab to the stop
+
+stdout | tests/polish-tug2.test.ts > polish tug 2: the page takes the arrow from the keen > does not haul the arrow before the hands close: from the bite to that step the arrow goes only where the hand takes it
+keen before the grab: frames 1220 to 1223, the arrow goes -0.55 px from the hand in a frame at the most, it comes 18.1 px nearer the slot and the hand 32.1 px
+
+stdout | tests/polish-tug2.test.ts > polish tug 2: the slot after the arrow is given back > closes one way only, snaps shut in three frames each further than the last, and is gone
+slot: closing from frame 2635, the panels snap from frame 2645 with 0.59, 0.24 of their gap left, gone at frame 2647; the tray is thrown 3.00 px on that frame
+
+stdout | tests/polish-tug2.test.ts > polish tug 2: a key let go > springs up past its rest height by the second frame, passes it once, and is at rest by a named frame
+key p: let go at frame 951; sunk by 1.59, -2.32, -1.62, -0.92, -0.42, -0.11, -0.00, 0.00, 0.00, 0.00, 0.00, 0.00 px on the frames from there
+
+stdout | tests/polish-tug2.test.ts > polish tug 2: what stays as it was > keeps every strip where it lies from frame to frame, and draws them back one way
+strips: 15 strips from frame 2556 to 2635; on 60 of 78 frames every strip is where it was the frame before
+
+ ✓ tests/polish-tug2.test.ts (13 tests) 2397ms
+ ✓ tests/audio-narrator.test.ts (13 tests) 348ms
+     ✓ move down and up without a step  335ms
+ ✓ tests/b-shell-fields.test.ts (10 tests) 976ms
+     ✓ draws a page with a rail that reports nothing, null, or no fields at all as 0 of 1: bare on step 1, filled up to the collar of the step in hand after it  769ms
+ ✓ tests/cursor-act.test.ts (44 tests) 665ms
+ ✓ tests/decision.test.ts (5 tests) 886ms
+     ✓ are made from the seed alone: the same seed gives the same picture  446ms
+     ✓ leave the ink uneven: full in places, thin in others, never a flat fill  433ms
+ ✓ tests/careers-fix.test.ts (6 tests) 621ms
+     ✓ computes its two pictures from the seed alone: the same seed gives the same picture, and both stay inside 0 to 1  427ms
+ ✓ tests/table-hardware.test.ts (11 tests) 2301ms
+     ✓ nothing is pure black or pure white  2290ms
+ ✓ tests/film.test.ts (19 tests) 665ms
+ ✓ tests/boss-body.test.ts (10 tests) 553ms
+     ✓ makes the soot and the smoke streaks from numbers alone, the same each time  313ms
+ ✓ tests/bosslook-pose.test.ts (13 tests) 530ms
+ ✓ tests/audio-chain.test.ts (14 tests) 337ms
+ ✓ tests/b-shell-chrome.test.ts (6 tests) 166ms
+ ✓ tests/cursor-direct.test.ts (14 tests) 141ms
+ ✓ tests/audio-live.test.ts (32 tests) 112ms
+ ✓ tests/cursor-act-knock.test.ts (5 tests) 54ms
+ ✓ tests/audio-engine.test.ts (32 tests) 98ms
+ ✓ tests/audio-rules.test.ts (15 tests) 34ms
+ ✓ tests/clock.test.ts (53 tests) 35ms
+ ❯ tests/audio-cues.test.ts (24 tests | 1 failed) 27ms
+     ✓ names only cues of audio.sfx 5ms
+     ✓ reaches every cue of audio.sfx from an event 1ms
+     ✓ plays a cue on the event named exactly as the cue 2ms
+     ✓ gives nothing that is silent on purpose a cue 0ms
+     × maps every event a beat of the film names 6ms
+     ✓ stops and loops only cues that exist 1ms
+     ✓ gives every cue a level class 3ms
+     ✓ imports nothing, so loading it in capture mode loads no audio code 0ms
+     ✓ says the same as audio/EXTRA-CUES.json 1ms
+     ✓ stays inside the number of added cues the config allows 0ms
+     ✓ plays each on the event of its own name and on no borrowed sound 0ms
+     ✓ gives an event nobody named no cue 0ms
+     ✓ lists each cue once, before and after audio.sfx holds the added rows 1ms
+     ✓ has a trigger for every key of liveOnly and no other 0ms
+     ✓ sets each line off as the brief says 1ms
+     ✓ speaks of a hit on any event that hits the cursor 0ms
+     ✓ speaks of the flipper on the first flipper of a visit only 0ms
+     ✓ names the lines by beat and place 0ms
+     ✓ steps the variants in turn and starts again 0ms
+     ✓ lays the fixed list of pitch offsets over them in order 0ms
+     ✓ leaves a cue with one variant at its own pitch 0ms
+     ✓ gives the same order every time it is asked 1ms
+     ✓ steps through the kept variants only, and gives none when none is kept 0ms
+     ✓ names the variants of every cue of audio.sfx 1ms
+ ✓ tests/audio-tools.test.ts (16 tests) 16ms
+ ✓ tests/arena-layout.test.ts (10 tests) 110ms
+ ✓ tests/keyboard.test.ts (3 tests) 1980ms
+     ✓ gives every seat of the data a cap, and the caps follow the shapes through the rise, the shots, the shuffle and the sinking  1455ms
+     ✓ answers for every shape of the part, makes an object for each kind and lights every bolt with a shadow  484ms
+ ✓ tests/table-art.test.ts (13 tests) 1235ms
+     ✓ no floor has a pixel of pure black or pure white  1040ms
+ ✓ tests/table-runner-roll.test.ts (5 tests) 1950ms
+     ✓ has the roll set on its first frame and gone on the first frame after it  1924ms
+ ✓ tests/step2-slot-crank.test.ts (8 tests) 938ms
+     ✓ makes every shape of the part, with points that are numbers and normals of length one  889ms
+ ✓ tests/table-ball.test.ts (10 tests) 2035ms
+     ✓ it is drawn in five drawings at most, in a fixed order under the cursor, inside the triangles  715ms
+     ✓ the shell is two halves that meet at the seam, with a wall and a plug, and every number in it is finite  302ms
+     ✓ on the carpet the bent floor is the carpet, and the footprint of the nearest model is not floor  982ms
+ ✓ tests/polish-save2-follow.test.ts (2 tests) 1881ms
+ ✓ tests/slabs.test.ts (6 tests) 1675ms
+     ✓ solves to the same sheet for the same numbers  553ms
+     ✓ has no point that is not a number, and normals of length one  896ms
+ ✓ tests/credits.test.ts (9 tests) 7ms
+stdout | tests/polish-tug.test.ts > polish tug: the takeover and the release of step 1 on the live site, step by step > reaches before it grabs: the arms are never whole in one frame of 60, the hands are on the paper within five, and the body leans toward the paper as they go
+reach: the hands close 0.079 s after the bite; the arms are 0.18, 0.47, 0.73, 0.91 of their length after 1, 2, 3, 4 frames; the body leans 0.081 rad toward the paper by then
+
+stdout | tests/polish-tug.test.ts > polish tug: the takeover and the release of step 1 on the live site, step by step > grabs and hauls: the paper swings on the step the hands close and never jumps, and from there the arrow only comes nearer the slot until the arms are short
+grab and haul: the paper moves 9.45 px a step at most in the second after the bite; in the 0.3 s after the hands close the arrow comes 89.1 px nearer the slot and never falls back more than 2.70 px; the arms are 184.9 px at the grab and 70.9 px after
+haul: the body leans 0.320 rad back from the paper at the most in the second after the grab
+
+stdout | tests/polish-tug.test.ts > polish tug: the takeover and the release of step 1 on the live site, step by step > sheds the arms over frames and gives the arrow back still, eased, and inside the time the page may hold it
+release: the arms are shed over 0.292 s; the page holds the arrow 4.24 s of the 8 s it may; the arrow stands still 0.338 s before the mouse has it; in the first frame of 60 after it moves 0.28 px; its lean changes 4.8 degrees in a frame of 60 at the most in the half second after
+
+ ✓ tests/surface.test.ts (11 tests) 1501ms
+     ✓ holds four pictures made from the seed, under 7 megabytes before their smaller copies  615ms
+     ✓ keeps every material name and no surface pure black or pure white  583ms
+ ✓ tests/arena-solids.test.ts (7 tests) 15ms
+stdout | tests/polish-tug.test.ts > polish tug: a key struck by a bolt > springs back to its full height with a small overshoot within 0.15 s of the hit
+struck key key-h: 6.00 down on the hit, back at its full height 0.100 s after it, 3.56 above it at the most, 0.00 from it at 0.25 s
+struck keys read: 1 of 1 hits on the arrow
+
+ ✓ tests/polish-tug.test.ts (5 tests) 1660ms
+     ✓ springs back to its full height with a small overshoot within 0.15 s of the hit  1652ms
+ ✓ tests/table-street.test.ts (6 tests) 1292ms
+     ✓ keeps the frame of the garage outside the trough and out of the tube of the ball  1121ms
+ ✓ tests/audio-pulse.test.ts (5 tests) 1097ms
+     ✓ finds the period of a steady pulse to a tenth of a millisecond  446ms
+     ✓ cuts a loop of music to whole groups of pulses, blended over one pulse  553ms
+ ✓ tests/arena-scorch.test.ts (6 tests) 3792ms
+     ✓ paints the same scorch from the same line and seed, and the same a few rows at a time  3647ms
+ ✓ tests/fix-result.test.ts (3 tests) 818ms
+     ✓ the tube of the last screen is one glass mesh made with the feed tube, and its cap is wider than the tube  759ms
+ ✓ tests/table-frame-answer.test.ts (5 tests) 1041ms
+     ✓ loader.ring: the ring moves on the contact, nothing else of the metal does, and it comes back to where it stood  784ms
+ ✓ tests/table-real.test.ts (11 tests) 833ms
+     ✓ a material passes through the hook of the lights and comes back the same material  790ms
+ ✓ tests/review.test.ts (22 tests) 655ms
+ ✓ tests/step2-slot.test.ts (13 tests) 762ms
+     ✓ builds solids whose points are numbers and whose normals have length one  717ms
+ ✓ tests/keys-strike.test.ts (1 test) 619ms
+     ✓ draws one flash where the hit was, from the frame of the hit, for a second and a half, with no mark  617ms
+ ✓ tests/step2-fix.test.ts (6 tests) 441ms
+ ✓ tests/polish-arrow.test.ts (5 tests) 304ms
+ ✓ tests/harness-simcache.test.ts (11 tests) 534ms
+     ✓ replays from each checkpoint to the next, byte for byte  393ms
+ ✓ tests/table-street-models.test.ts (2 tests) 378ms
+     ✓ leaves the bay of the firehouse free for a ball, from the hold to the back of the bay  368ms
+ ✓ tests/audio-packcheck.test.ts (8 tests) 597ms
+     ✓ names a line that decodes over full scale, and a file that is no sound  307ms
+ ✓ tests/site-levels-picker.test.ts (14 tests) 402ms
+     ✓ never moves a level the config or the address pins  336ms
+ ✓ tests/fix-packs.test.ts (26 tests) 180ms
+ ✓ tests/pack-site.test.ts (32 tests) 220ms
+ ✓ tests/site-pointer.test.ts (13 tests) 314ms
+ ✓ tests/table-lights-key.test.ts (3 tests) 386ms
+     ✓ make the same shadows each time and leave most of the floor in the light  381ms
+ ✓ tests/arena-breaks.test.ts (5 tests) 12332ms
+     ✓ paints the same wounds from the same blasts and seed  1819ms
+     ✓ leaves soot, a cut, embers and a hole through the slab, all inside the reach of the line  1730ms
+     ✓ paints a blast a few rows at a time to the same picture as at once  4039ms
+     ✓ keeps an older hole and the deeper of two wounds where blasts cross, in whatever order they came  4672ms
+ ✓ tests/step2-dial-acting.test.ts (6 tests) 226ms
+ ✓ tests/acting-wait.test.ts (1 test) 104ms
+ ✓ tests/ui.test.ts (25 tests) 124ms
+ ✓ tests/slabs-textures.test.ts (3 tests) 63ms
+ ✓ tests/table-displays.test.ts (15 tests) 91ms
+ ✓ tests/stage-turn.test.ts (10 tests) 54ms
+ ✓ tests/table-displays-pick.test.ts (12 tests) 39ms
+ ✓ tests/harness-parts.test.ts (12 tests) 27ms
+ ✓ tests/polish-port2.test.ts (17 tests) 72ms
+ ✓ tests/table-play.test.ts (10 tests) 56ms
+stdout | tests/fix-tug.test.ts > fix tug: the takeover, the loss and the give-back of step 1 on the live site, step by step > takes the arrow with an ease: no step of the takeover is larger than the fastest step of a free move across the same distance
+takeover: the arrow is drawn 112.8 px, its largest step is 5.18 px, the fastest step of a free move across 112.8 px is 5.94 px
+takeover and tug: the held paper leans 0.600 rad from upright at most
+
+stdout | tests/fix-tug.test.ts > fix tug: the takeover, the loss and the give-back of step 1 on the live site, step by step > loses in steps the eye follows: a last pull, the grip going with the slot and the panel thrown on that step, a skid with the arms still on the paper, the slot thrown again where the arrow meets it
+loss: the last pull lasts 0.221 s, the skid 0.813 s over 141.2 px, the largest step is 2.08 px; a free move across 141.2 px has 7.44 px
+
+stdout | tests/fix-tug.test.ts > fix tug: the takeover, the loss and the give-back of step 1 on the live site, step by step > gives the arrow back after it has settled, and never holds it longer than the page may
+give-back: the arrow is held 4.24 s in all, the page may hold it 8 s; it stands 0.000 px a step at most in the 0.3 s before the mouse has it; the largest step after is 4.46 px
+
+ ✓ tests/fix-tug.test.ts (3 tests) 32ms
+ ✓ tests/views.test.ts (33 tests) 44ms
+ ✓ tests/pack-frames.test.ts (10 tests) 37ms
+ ✓ tests/careers-finish.test.ts (4 tests) 38ms
+ ✓ tests/acting3-holds.test.ts (5 tests) 23ms
+ ✓ tests/site-levels.test.ts (10 tests) 30ms
+ ✓ tests/light-emitters.test.ts (7 tests) 33ms
+ ✓ tests/cursor-act-mend.test.ts (5 tests) 36ms
+ ✓ tests/table-office.test.ts (10 tests) 49ms
+ ✓ tests/audio-contact.test.ts (2 tests) 28ms
+ ✓ tests/sampler.test.ts (19 tests) 41ms
+ ✓ tests/random.test.ts (10 tests) 43ms
+ ✓ tests/audio-kept-stale.test.ts (4 tests) 31ms
+ ✓ tests/gate-checks.test.ts (39 tests) 30ms
+ ✓ tests/machine-runner-arrow.test.ts (4 tests) 317ms
+     ✓ sits on the middle of the ball and reaches no further than its room at every step  308ms
+ ✓ tests/gate-measures.test.ts (23 tests) 32ms
+ ✓ tests/site-levels-small.test.ts (14 tests) 19ms
+ ✓ tests/content.test.ts (26 tests) 31ms
+ ✓ tests/harness-chunks.test.ts (2 tests) 16ms
+ ✓ tests/measure.test.ts (58 tests) 28ms
+ ✓ tests/fix-turn.test.ts (4 tests) 14ms
+ ✓ tests/light-sampler.test.ts (7 tests) 21ms
+ ✓ tests/pack.test.ts (19 tests) 20ms
+ ✓ tests/polish-port.test.ts (7 tests) 28ms
+ ✓ tests/ui-probe.test.ts (6 tests) 19ms
+ ✓ tests/decision-acting.test.ts (4 tests) 6ms
+ ✓ tests/pack-whole.test.ts (12 tests) 19ms
+ ✓ tests/harness-host.test.ts (11 tests) 13ms
+ ✓ tests/site-kept-map.test.ts (4 tests) 12ms
+ ✓ tests/gate-counts.test.ts (12 tests) 12ms
+ ✓ tests/site-levels-square.test.ts (4 tests) 11ms
+ ✓ tests/harness-approved.test.ts (6 tests) 11ms
+ ✓ tests/light-level.test.ts (3 tests) 7ms
+ ✓ tests/harness-local.test.ts (12 tests) 13ms
+ ✓ tests/site-levels-rest.test.ts (8 tests) 9ms
+ ✓ tests/table-art-draw.test.ts (4 tests) 9ms
+ ✓ tests/pack-hit.test.ts (7 tests) 9ms
+ ✓ tests/polish-sharp-shadow.test.ts (3 tests) 9ms
+ ✓ tests/harness-sheet.test.ts (6 tests) 8ms
+ ✓ tests/site-levels-streak.test.ts (5 tests) 9ms
+ ✓ tests/careers-acting.test.ts (6 tests) 12ms
+stdout | tests/site-controls-boot.test.ts > what loads behind the message > the message pulls in no page, no stage, no sound, no picture of the site and no drawing library
+the message loads 16 files: src/ui/boot.ts, src/ui/device.ts, config/showcase.json, content/copy-drafts.json, content/copy.json, content/narration.json, src/config.ts, src/copy.ts, src/shell/metrics.ts, src/ui/glyphs.module.css, src/ui/glyphs.ts, src/ui/message.ts, src/ui/outline.ts, src/ui/touch.module.css, src/ui/touch.ts, src/ui/words.ts; packages: none
+
+ ✓ tests/site-controls-boot.test.ts (5 tests) 8ms
+ ✓ tests/ui-outline.test.ts (4 tests) 9ms
+ ✓ tests/table-lights-mirror.test.ts (4 tests) 6ms
+stdout | tests/table-lights-strobe.test.ts > the flash of a tier over the film of the machine > is counted in every beat, and where it comes up more than three times in one second the lights keep it shallow
+10080 steps to 42 s
+pinball.lobby corporate: 1 flashes in 4 s, most in one second 1, shortest gap none s, at 12.30
+pinball.lobby office: 1 flashes in 4 s, most in one second 1, shortest gap none s, at 14.94
+pinball.coffee office: 7 flashes in 4 s, most in one second 3, shortest gap 0.313 s, at 15.00 15.31 15.70 16.05 17.40 17.78 18.41
+pinball.replyAll office: 6 flashes in 7 s, most in one second 3, shortest gap 0.400 s, at 20.90 21.30 21.70 22.10 22.50 22.94
+pinball.save street: 1 flashes in 3 s, most in one second 1, shortest gap none s, at 36.52
+whole film corporate: 1 flashes, most in one second 1
+whole film office: 13 flashes, most in one second 3
+whole film street: 1 flashes, most in one second 1
+
+ ✓ tests/table-lights-strobe.test.ts (2 tests) 12ms
+ ✓ tests/table-runner-colliders.test.ts (2 tests) 10ms
+ ✓ tests/pack-look-finder.test.ts (9 tests) 7ms
+ ✓ tests/shared-look-waiting.test.ts (5 tests) 4ms
+ ✓ tests/shared-look-arrow.test.ts (1 test) 5ms
+ ✓ tests/measure-pictures.test.ts (7 tests) 6ms
+ ✓ tests/shared-look-collar.test.ts (4 tests) 5ms
+ ✓ tests/fix-touch.test.ts (6 tests) 7ms
+ ✓ tests/stage-panels.test.ts (3 tests) 6ms
+ ✓ tests/table-ball-press.test.ts (8 tests) 10ms
+ ✓ tests/polish-turn.test.ts (7 tests) 6ms
+ ✓ tests/site-levels-glass.test.ts (3 tests) 5ms
+ ✓ tests/careers-fix-landing.test.ts (2 tests) 4ms
+ ✓ tests/table-hardware-kick.test.ts (3 tests) 4ms
+ ✓ tests/decision-wait.test.ts (2 tests) 5ms
+ ✓ tests/shared-look-ink.test.ts (3 tests) 4ms
+ ✓ tests/decision-fix.test.ts (3 tests) 4ms
+ ✓ tests/site-levels-bits.test.ts (3 tests) 3ms
+ ✓ tests/glass3.test.ts (3 tests) 4ms
+ ↓ tests/polish-arrow-measure.test.ts (1 test | 1 skipped)
+ ↓ tests/polish-date-crank-measure.test.ts (1 test | 1 skipped)
+ ↓ tests/polish-date-boss-measure.test.ts (1 test | 1 skipped)
+ ↓ tests/polish-date-measure.test.ts (1 test | 1 skipped)
+ ↓ tests/polish-date-skip-measure.test.ts (1 test | 1 skipped)
+ ↓ tests/polish-date-pack-measure.test.ts (1 test | 1 skipped)
+ ↓ tests/polish-hand-measure.test.ts (1 test | 1 skipped)
+ ↓ tests/polish-keys-film.test.ts (1 test | 1 skipped)
+ ↓ tests/polish-keys-measure.test.ts (1 test | 1 skipped)
+ ↓ tests/polish-keys2-measure.test.ts (2 tests | 2 skipped)
+ ↓ tests/polish-tug2-measure.test.ts (2 tests | 2 skipped)
+ ↓ tests/polish-tug3-measure.test.ts (3 tests | 3 skipped)
+ ↓ tests/polish-tug4-measure.test.ts (1 test | 1 skipped)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/roughcut.test.ts [ tests/roughcut.test.ts ]
+Error: rough cut: the plan has no entry for beat boss.finish
+ ❯ timeline tools/lib/roughcut.mjs:24:33
+     22|     for (const beat of beats) {
+     23|       const parts = plan.beats[beat.id]
+     24|       if (!parts?.length) throw new Error(`rough cut: the plan has no …
+       |                                 ^
+     25|       parts.forEach((part, i) => {
+     26|         const image = images.get(part.image)
+ ❯ tests/roughcut.test.ts:10:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/39]⎯
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 38 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/audio-cues.test.ts > the table of events to cues > maps every event a beat of the film names
+AssertionError: finish-fire: expected [ 'room-tone', 'step', …(71) ] to include undefined
+ ❯ tests/audio-cues.test.ts:36:46
+     34|     expect(events.length).toBeGreaterThan(0)
+     35|     const every = allCues(sfx).map((c) => c.id)
+     36|     for (const e of events) expect(every, e).toContain(cueOfEvent(e))
+       |                                              ^
+     37|     expect(eventCues['bolt-hit-cursor']).toBe('bolt-hit')
+     38|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/39]⎯
+
+ FAIL  tests/boss-closer-acting.test.ts > the acting of step 4 in the film > squares up before the anger and answers the session expired with a held pose that is not a hurt one
+TypeError: Cannot read properties of undefined (reading 'time')
+ ❯ tests/boss-closer-acting.test.ts:53:31
+     51|   it('squares up before the anger and answers the session expired with…
+     52|     const angry = seen.find((s) => s.acting === 'angry')!
+     53|     const before = span(angry.time - 0.7, angry.time - 0.1)
+       |                               ^
+     54|     expect(before.every((s) => s.acting === 'proud')).toBe(true)
+     55|     expect(held('shocked', 22, 27)).toBeGreaterThanOrEqual(1.2)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/39]⎯
+
+ FAIL  tests/boss-closer-acting.test.ts > the acting of step 4 in the film > shows the bar going back up at the last stand
+AssertionError: expected 0 to be greater than 100
+ ❯ tests/boss-closer-acting.test.ts:63:59
+     61|     const low = Math.min(...bar.map((s) => s.health))
+     62|     const after = bar.slice(bar.findIndex((s) => s.health === low))
+     63|     expect(Math.max(...after.map((s) => s.health)) - low).toBeGreaterT…
+       |                                                           ^
+     64|   })
+     65|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/39]⎯
+
+ FAIL  tests/boss-closer-acting.test.ts > the acting of step 4 in the film > sags at the key of the fallen button and holds the relief for a second and a half after the press
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/boss-closer-acting.test.ts:68:71
+     66|   it('sags at the key of the fallen button and holds the relief for a …
+     67|     expect(span(27.6, 28.6).every((s) => s.acting !== 'exhausted')).to…
+     68|     expect(span(28.95, 29.05).every((s) => s.acting === 'exhausted')).…
+       |                                                                       ^
+     69|     expect(held('exhausted', 28.6, 30.4)).toBeGreaterThanOrEqual(1.1)
+     70|     expect(held('proud', 29.9, 32)).toBeGreaterThanOrEqual(1.5)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/39]⎯
+
+ FAIL  tests/boss-fight.test.ts > the boss fight, made real > shows, in the key picture of the fight, a stream of darts, a spark and the health bar, and no slab in flight
+AssertionError: expected 0 to be greater than or equal to 4
+ ❯ tests/boss-fight.test.ts:109:62
+    107|     const f = all.reduce((a, b) => (Math.abs(b.time - t) < Math.abs(a.…
+    108|     const ids = f.list.map((s) => s.id)
+    109|     expect(ids.filter((id) => /^dart-\d+$/.test(id)).length).toBeGreat…
+       |                                                              ^
+    110|     expect(ids.filter((id) => /^spark-\d+$/.test(id)).length).toBeGrea…
+    111|     expect(f.list.filter((s) => /^fired-\d+$/.test(s.id)).length).toBe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/39]⎯
+
+ FAIL  tests/boss-fight.test.ts > the boss fight, made real > shows the fight of the key: no slab in any frame, darts in a stream, a spark, the health still high
+TypeError: Cannot read properties of undefined (reading 'list')
+ ❯ tests/boss-fight.test.ts:177:18
+    175|     const frame = every.find((f) => f.time >= at - 1e-6)!
+    176|     for (const f of every) expect(f.list.some((s) => /^fired-\d+$/.tes…
+    177|     expect(frame.list.filter((s) => s.id.startsWith('dart-')).length).…
+       |                  ^
+    178|     expect(frame.list.some((s) => s.id.startsWith('spark-'))).toBe(tru…
+    179|     const fill = frame.list.find((s) => s.id === 'health-fill')!
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/39]⎯
+
+ FAIL  tests/boss-fight.test.ts > the boss fight, made real > sends each bullet of the film straight, at the speed of its gun, with its trail behind it
+AssertionError: expected -1 to be greater than 0
+ ❯ tests/boss-fight.test.ts:210:19
+    208|     const all = frames()
+    209|     const first = all.findIndex((f) => f.list.some((s) => /^bullet-\d+…
+    210|     expect(first).toBeGreaterThan(0)
+       |                   ^
+    211|     const id = all[first]!.list.find((s) => /^bullet-\d+$/.test(s.id))…
+    212|     const seen: { t: number; x: number; y: number; tx: number; ty: num…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/39]⎯
+
+ FAIL  tests/config.test.ts > the real config > has no problems
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "config: film.units adds up to 182.6 s, which is more than film.maxSeconds, 165 s",
++ ]
+
+ ❯ tests/config.test.ts:18:30
+     16| describe('the real config', () => {
+     17|   it('has no problems', () => {
+     18|     expect(problems(config)).toEqual([])
+       |                              ^
+     19|   })
+     20|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/39]⎯
+
+ FAIL  tests/config.test.ts > the real config > has no problems as an unbroken clone
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "config: film.units adds up to 182.6 s, which is more than film.maxSeconds, 165 s",
++ ]
+
+ ❯ tests/config.test.ts:22:31
+     20|
+     21|   it('has no problems as an unbroken clone', () => {
+     22|     expect(problems(clone())).toEqual([])
+       |                               ^
+     23|   })
+     24|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/39]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a key names a missing unit
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:69:32
+     67|     c.keys[0].unit = MISSING
+     68|     expect(naming(problems(c), `key "${c.keys[0].id}"`, `unit "${MISSI…
+     69|     expect(problems(c).length).toBe(1)
+       |                                ^
+     70|   })
+     71|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/39]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a key names a missing beat
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:76:32
+     74|     c.keys[0].beat = MISSING
+     75|     expect(naming(problems(c), `key "${c.keys[0].id}"`, `beat "${MISSI…
+     76|     expect(problems(c).length).toBe(1)
+       |                                ^
+     77|   })
+     78|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/39]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a key names a missing camera
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:83:32
+     81|     c.keys[0].camera = MISSING
+     82|     expect(naming(problems(c), `key "${c.keys[0].id}"`, `camera "${MIS…
+     83|     expect(problems(c).length).toBe(1)
+       |                                ^
+     84|   })
+     85|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/39]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a sheet names a missing unit
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:90:32
+     88|     c.sheets[0].unit = MISSING
+     89|     expect(naming(problems(c), `sheet "${c.sheets[0].id}"`, `unit "${M…
+     90|     expect(problems(c).length).toBe(1)
+       |                                ^
+     91|   })
+     92|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/39]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a sheet names a missing camera
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:97:32
+     95|     c.sheets[0].camera = MISSING
+     96|     expect(naming(problems(c), `sheet "${c.sheets[0].id}"`, `camera "$…
+     97|     expect(problems(c).length).toBe(1)
+       |                                ^
+     98|   })
+     99|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/39]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a still names a missing unit
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:104:32
+    102|     c.stills[0].unit = MISSING
+    103|     expect(naming(problems(c), `still "${c.stills[0].id}"`, `unit "${M…
+    104|     expect(problems(c).length).toBe(1)
+       |                                ^
+    105|   })
+    106|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/39]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a still names a missing beat
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:111:32
+    109|     c.stills[0].beat = MISSING
+    110|     expect(naming(problems(c), `still "${c.stills[0].id}"`, `beat "${M…
+    111|     expect(problems(c).length).toBe(1)
+       |                                ^
+    112|   })
+    113|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/39]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a still names a missing camera
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:118:32
+    116|     c.stills[0].camera = MISSING
+    117|     expect(naming(problems(c), `still "${c.stills[0].id}"`, `camera "$…
+    118|     expect(problems(c).length).toBe(1)
+       |                                ^
+    119|   })
+    120|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/39]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > the camera name film always exists, for a key, a sheet and a still
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "config: film.units adds up to 182.6 s, which is more than film.maxSeconds, 165 s",
++ ]
+
+ ❯ tests/config.test.ts:127:25
+    125|     c.sheets[0].camera = 'film'
+    126|     c.stills[0].camera = 'film'
+    127|     expect(problems(c)).toEqual([])
+       |                         ^
+    128|   })
+    129|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/39]⎯
+
+ FAIL  tests/config.test.ts > the beats of a page > do not start at zero
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:146:32
+    144|     const found = naming(problems(c), `"${page.id}"`, 'zero')
+    145|     expect(found.length).toBe(1)
+    146|     expect(problems(c).length).toBe(1)
+       |                                ^
+    147|   })
+    148|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/39]⎯
+
+ FAIL  tests/config.test.ts > the beats of a page > leave a gap
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:156:32
+    154|     const found = naming(problems(c), 'gap', `"${second.id}"`, `"${thi…
+    155|     expect(found.length).toBe(1)
+    156|     expect(problems(c).length).toBe(1)
+       |                                ^
+    157|   })
+    158|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/39]⎯
+
+ FAIL  tests/config.test.ts > the beats of a page > overlap
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:166:32
+    164|     const found = naming(problems(c), 'overlap', `"${second.id}"`, `"$…
+    165|     expect(found.length).toBe(1)
+    166|     expect(problems(c).length).toBe(1)
+       |                                ^
+    167|   })
+    168|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/39]⎯
+
+ FAIL  tests/config.test.ts > the beats of a page > end before the page does
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:177:32
+    175|     const found = naming(problems(c), `"${page.id}"`, 'end at', `${pag…
+    176|     expect(found.length).toBe(1)
+    177|     expect(problems(c).length).toBe(1)
+       |                                ^
+    178|   })
+    179|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/39]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > budget.phaseHours adds up to more than budget.runHours
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:218:32
+    216|     c.budget.runHours -= 1
+    217|     expect(naming(problems(c), 'budget.phaseHours', 'budget.runHours')…
+    218|     expect(problems(c).length).toBe(1)
+       |                                ^
+    219|   })
+    220|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/39]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > budget.phaseHours adds up to less than budget.runHours
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:226:32
+    224|     c.budget.phaseHours[first] -= 0.25
+    225|     expect(naming(problems(c), 'budget.phaseHours', 'budget.runHours')…
+    226|     expect(problems(c).length).toBe(1)
+       |                                ^
+    227|   })
+    228|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/39]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > film.fps is not a whole multiple of film.previewFps
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:233:32
+    231|     c.film.previewFps = c.film.fps - 1
+    232|     expect(naming(problems(c), 'film.fps', 'film.previewFps').length).…
+    233|     expect(problems(c).length).toBe(1)
+       |                                ^
+    234|   })
+    235|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/39]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > film.fps is not a whole multiple of deliver.cardLoop.fps
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:240:32
+    238|     c.deliver.cardLoop.fps = c.film.fps - 1
+    239|     expect(naming(problems(c), 'film.fps', 'deliver.cardLoop.fps').len…
+    240|     expect(problems(c).length).toBe(1)
+       |                                ^
+    241|   })
+    242|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/39]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > film.fps equal to both rates is accepted
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "config: film.units adds up to 182.6 s, which is more than film.maxSeconds, 165 s",
++ ]
+
+ ❯ tests/config.test.ts:247:25
+    245|     c.film.previewFps = c.film.fps
+    246|     c.deliver.cardLoop.fps = c.film.fps
+    247|     expect(problems(c)).toEqual([])
+       |                         ^
+    248|   })
+    249| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/39]⎯
+
+ FAIL  tests/config.test.ts > names that must be a beat, a key or a cue > cursor.armsOnlyInBeat is not a beat
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:256:32
+    254|     c.cursor.armsOnlyInBeat = MISSING
+    255|     expect(naming(problems(c), 'cursor.armsOnlyInBeat', `"${MISSING}"`…
+    256|     expect(problems(c).length).toBe(1)
+       |                                ^
+    257|   })
+    258|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/39]⎯
+
+ FAIL  tests/config.test.ts > names that must be a beat, a key or a cue > an entry of deliver.cardLoop.candidates is not a key
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:263:32
+    261|     c.deliver.cardLoop.candidates.push(MISSING)
+    262|     expect(naming(problems(c), 'deliver.cardLoop.candidates', `"${MISS…
+    263|     expect(problems(c).length).toBe(1)
+       |                                ^
+    264|   })
+    265|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/39]⎯
+
+ FAIL  tests/config.test.ts > names that must be a beat, a key or a cue > the table of events to cues names a cue that audio.sfx does not have
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:270:46
+    268|     const found = naming(problems(clone(), broken), `"made-up-event"`,…
+    269|     expect(found.length).toBe(1)
+    270|     expect(problems(clone(), broken).length).toBe(1)
+       |                                              ^
+    271|   })
+    272|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/39]⎯
+
+ FAIL  tests/config.test.ts > an approved image is missing > the image of a key
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:291:26
+    289|     const found = problems(clone(), { approved: checks.approved.filter…
+    290|     expect(naming(found, `"${image}"`, 'missing').length).toBe(1)
+    291|     expect(found.length).toBe(1)
+       |                          ^
+    292|   })
+    293|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/39]⎯
+
+ FAIL  tests/config.test.ts > an approved image is missing > a key names an image that is not there
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:310:32
+    308|     c.keys[0].image = `references/approved/${MISSING}.png`
+    309|     expect(naming(problems(c), MISSING, 'missing').length).toBe(1)
+    310|     expect(problems(c).length).toBe(1)
+       |                                ^
+    311|   })
+    312|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/39]⎯
+
+ FAIL  tests/config.test.ts > failing loudly > throws with every problem in the message
+AssertionError: expected 3 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 3
+
+ ❯ tests/config.test.ts:326:25
+    324|     c.budget.runHours += 1
+    325|     const list = problems(c)
+    326|     expect(list.length).toBe(2)
+       |                         ^
+    327|     let message = ''
+    328|     try {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/39]⎯
+
+ FAIL  tests/polish-turn2.test.ts > polish, every turn of the film from its seat on > turns five pages by the clock, at 13.5, 45.5, 66.5, 108.5 and 140.5 s, and a sixth on step 36181
+AssertionError: expected [ 13.5, 45.5, 66.5, 108.5, 170.1 ] to deeply equal [ 13.5, 45.5, 66.5, 108.5, 140.5 ]
+
+- Expected
++ Received
+
+  [
+    13.5,
+    45.5,
+    66.5,
+    108.5,
+-   140.5,
++   170.1,
+  ]
+
+ ❯ tests/polish-turn2.test.ts:187:43
+    185|
+    186|   it('turns five pages by the clock, at 13.5, 45.5, 66.5, 108.5 and 14…
+    187|     expect(starts.map((s) => s / stepHz)).toEqual([13.5, 45.5, 66.5, 1…
+       |                                           ^
+    188|     expect(SIXTH).toBe(36181)
+    189|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/39]⎯
+
+ FAIL  tests/polish-turn2.test.ts > polish, every turn of the film from its seat on > holds every value of the stage equal to before on every step from the seat on, the angle through the leaving half apart, and nothing else differs before the seat
+AssertionError: expected [ [ 811, 839, 29 ], …(5) ] to deeply equal [ [ 811, 839, 29 ], …(5) ]
+
+- Expected
++ Received
+
+@@ -18,15 +18,15 @@
+      6511,
+      6539,
+      29,
+    ],
+    [
+-     8431,
+-     8459,
++     10207,
++     10235,
+      29,
+    ],
+    [
+-     9046,
+-     9075,
++     10822,
++     10851,
+      30,
+    ],
+  ]
+
+ ❯ tests/polish-turn2.test.ts:223:21
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/39]⎯
+
+ FAIL  tests/site-finish-film.test.ts > site finish: e. one who leaves for the film at the worst moment and comes back by the film bar > finds the worst moments: the cursor taken on every page, a popup open, the ball in a seat, the boss mid hit
+AssertionError: expected 1 to be greater than or equal to 3
+ ❯ tests/site-finish-film.test.ts:92:73
+     90|     for (const k of [0, 1, 2, 3, 5]) expect(each[k]!.list.some((m) => …
+     91|     expect(each[4]!.list.length).toBeGreaterThanOrEqual(5)
+     92|     expect(all.filter((m) => m.what.startsWith('a popup open')).length…
+       |                                                                         ^
+     93|     expect(all.filter((m) => m.what.startsWith('the ball in a seat')).…
+     94|     expect(all.filter((m) => m.what.startsWith('the boss mid hit')).le…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/39]⎯
+
+ FAIL  tests/site-finish.test.ts > site finish: the visitors the four bots are not > the measure itself: a keen hand through this driver finishes as the keen bot does
+AssertionError: expected 38 to be 37 // Object.is equality
+
+- Expected
++ Received
+
+- 37
++ 38
+
+ ❯ tests/site-finish.test.ts:72:43
+     70|     holds(keen, 'keen')
+     71|     expect(keen.arrived.length).toBe(LAST + 1)
+     72|     expect(keen.stage.gagsReached.length).toBe(37)
+       |                                           ^
+     73|   })
+     74|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/39]⎯
+
+ FAIL  tests/site-loading.test.ts > the wait before a page turn > hands the cursor back within live.controlTakenMaxSeconds for every bot when every turn is held for the whole wait
+AssertionError: keen: expected 8.775 to be less than or equal to 8
+ ❯ tests/site-loading.test.ts:254:33
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/39]⎯
+
+
+ Test Files  9 failed | 175 passed | 13 skipped (197)
+      Tests  38 failed | 2211 passed | 17 skipped (2266)
+   Start at  01:12:36
+   Duration  328.77s (transform 8.42s, setup 67.80s, import 126.08s, tests 754.47s, environment 21ms)
+
+exit 1

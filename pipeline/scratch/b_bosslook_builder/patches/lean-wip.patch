@@ -1,0 +1,66 @@
+diff --git a/src/scenes/fight/kit/machine-states.ts b/src/scenes/fight/kit/machine-states.ts
+index 5284585f..6c3bfeb9 100644
+--- a/src/scenes/fight/kit/machine-states.ts
++++ b/src/scenes/fight/kit/machine-states.ts
+@@ -19,6 +19,7 @@ export interface MachineStates {
+   sag: number
+   roar: number
+   bare?: number
++  tip?: readonly [fore: number, left: number]
+   press?: number
+   chips?: boolean
+ }
+@@ -163,6 +164,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
+ 
+   const spin = new THREE.Vector3()
+   const pitchAxis = new THREE.Vector3(0, 1, 0)
++  const tipAxis = new THREE.Vector3()
+   const arm = new THREE.Vector3()
+   const stood = new THREE.Vector3()
+   const faced = new THREE.Quaternion()
+@@ -262,12 +264,12 @@ export function machineStates(object: THREE.Object3D): StatesOf {
+       const tall = helm.scale.x
+       helm.position.set((px - spin.x) * tall, 0, (pz - spin.z) * tall)
+     }
+-    const sag = s.sag / K, bow = ROARS.bow * s.roar
+-    if (live && (sag > 0 || bow > 0)) {
++    const sag = live ? s.sag / K : 0, fore = (live ? ROARS.bow * s.roar : 0) + (s.tip?.[0] ?? 0), left = s.tip?.[1] ?? 0, tip = Math.hypot(fore, left)
++    if (figure.visible && (sag > 0 || tip > 0)) {
+       stood.copy(body.position)
+       faced.copy(body.quaternion).invert()
+       body.position.z -= sag
+-      body.rotateY(bow)
++      if (tip > 0) body.rotateOnAxis(tipAxis.set(-left / tip, fore / tip, 0), tip)
+       legs.forEach((l, i) => {
+         const up = l.upper!, low = l.lower!, foot = l.foot!
+         if (!up.visible) return
+diff --git a/src/scenes/fight/s1-bars-005-008/machine.ts b/src/scenes/fight/s1-bars-005-008/machine.ts
+index 0bf1c710..3833aa35 100644
+--- a/src/scenes/fight/s1-bars-005-008/machine.ts
++++ b/src/scenes/fight/s1-bars-005-008/machine.ts
+@@ -14,6 +14,7 @@ export const ENTRANCE = {
+   form: { tear: FORM.launch, bare: FORM.clamp[0] + 0.006, clad: 0.2, land: FORM.land, built: 1 },
+   hatch: { open: TURRET.rise[0] - 0.01 },
+   turret: { up: ['8.1', '8.2+'], down: ['8.4', '9.1'], early: 3 },
++  lean: { by: 0.75, in: ['5.2', '6.1'], out: ['6.4', '7.1'], rock: 0.07 },
+   roar: { hit: '8.1', lead: 3, in: 3, until: '8.3+', out: ROAR.out, eye: 1.7, hot: 1.35 }
+ } as const
+ 
+@@ -39,9 +40,15 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
+   const k = since(n, R.hit) + R.lead
+   const roar = k < 0 ? 0 : smooth(Math.min(1, k / R.in)) * (1 - smooth(Math.min(1, Math.max(0, since(n, R.until) / R.out))))
+   const eye = mix(1, R.hot, smooth(Math.min(1, Math.max(0, k / R.in)))) + (R.eye - R.hot) * roar
++  const x = mix(E.socket.x, E.stand.x, flown), y = mix(E.socket.y, E.stand.y, flown), L = E.lean
++  const far = Math.hypot(E.him.x - x, E.him.y - y) || 1, hx = (E.him.x - x) / far, hy = (E.him.y - y) / far
++  const lean = L.by * smooth(ramp(n, L.in[0], L.in[1])) * (1 - smooth(ramp(n, L.out[0], L.out[1])))
++  const rock = n < at(L.out[1]) ? L.rock * Math.sin((Math.PI * k5) / (at('5.2') - at('5.1'))) * Math.min(1, lean / L.by + ramp(n, '5.1', '5.2')) * (1 - ramp(n, L.out[0], L.out[1])) : 0
++  const ch = Math.cos(E.stand.heading), sh = Math.sin(E.stand.heading)
++  const tip: [number, number] = [lean * (hx * ch + hy * sh), lean * (hx * sh - hy * ch) + rock]
+   return {
+-    stand: { x: mix(E.socket.x, E.stand.x, flown), y: mix(E.socket.y, E.stand.y, flown), heading: E.stand.heading, form, turret, rise, stage: 0, him: E.him, time: n / 60 },
+-    states: { ...CALM, eye, roar, glass: 0, chips: n < at('7.1') }
++    stand: { x, y, y: mix(E.socket.y, E.stand.y, flown), heading: E.stand.heading, form, turret, rise, stage: 0, him: E.him, time: n / 60 },
++    states: { ...CALM, eye, roar, glass: 0, tip, chips: n < at('7.1') }
+   }
+ }
+ 

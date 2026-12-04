@@ -1,0 +1,8 @@
+  {"level":"high","state":"turret inside","ownTriangles":55986,"ownDraws":116,"frameTriangles":120044,"frameDrawCalls":267,"bareTriangles":1312,"bareDrawCalls":9,"msWith":2281.7,"msWithout":2048.8}
+  {"level":"high","state":"turret out","ownTriangles":66232,"ownDraws":132,"frameTriangles":98750,"frameDrawCalls":193,"bareTriangles":34,"bareDrawCalls":8,"msWith":2236.3,"msWithout":2019.7}
+  {"level":"high","state":"forming, form 0.36","ownTriangles":11250,"ownDraws":21,"frameTriangles":15882,"frameDrawCalls":34,"bareTriangles":1312,"bareDrawCalls":9,"msWith":2104.2,"msWithout":2009.8}
+  {"level":"high","state":"fight frame: 12 bullets, a gun firing, stage 2","ownTriangles":71362,"ownDraws":146,"frameTriangles":109672,"frameDrawCalls":213,"bareTriangles":34,"bareDrawCalls":8,"msWith":2395.4,"msWithout":2143.1}
+  {"level":"high","state":"big blast at 0.1 s","ownTriangles":66354,"ownDraws":134,"frameTriangles":98872,"frameDrawCalls":195,"bareTriangles":34,"bareDrawCalls":8,"msWith":2448.4,"msWithout":2226.6}
+  {"level":"high","state":"beaten 0.2","ownTriangles":67118,"ownDraws":143,"frameTriangles":102376,"frameDrawCalls":210,"bareTriangles":1312,"bareDrawCalls":9,"msWith":2280.2,"msWithout":2001.7}
+counts: pipeline/change002/proof/bosslook/counts.json in 149.8 s
+done

@@ -1,0 +1,13 @@
+  inside: {"triangles":120044,"drawCalls":267,"ms":8422.79999999702}; out: {"triangles":98750,"drawCalls":193,"ms":6457.70000000298}
+states: pipeline/change002/proof/bosslook/states.jpg in 17.5 s
+film: pipeline/change002/proof/bosslook/film.jpg in 7.4 s
+forming: pipeline/change002/proof/bosslook/forming.jpg in 11.6 s
+turret: pipeline/change002/proof/bosslook/turret.jpg in 14.1 s
+walking: pipeline/change002/proof/bosslook/walking.jpg in 14.0 s
+firing: pipeline/change002/proof/bosslook/firing.jpg in 10.7 s
+blast: pipeline/change002/proof/bosslook/blast.jpg in 7.6 s
+damage: pipeline/change002/proof/bosslook/damage.jpg in 10.7 s
+beaten: pipeline/change002/proof/bosslook/beaten.jpg in 31.5 s
+page: pipeline/change002/proof/bosslook/page.jpg in 12.9 s
+gone: pipeline/change002/proof/bosslook/gone.jpg in 12.2 s
+EXIT 0

@@ -1,0 +1,13 @@
+diff --git a/src/scenes/fight/s8-bars-046-055/machine.ts b/src/scenes/fight/s8-bars-046-055/machine.ts
+index 171fef43..ed04310d 100644
+--- a/src/scenes/fight/s8-bars-046-055/machine.ts
++++ b/src/scenes/fight/s8-bars-046-055/machine.ts
+@@ -57,7 +57,7 @@ const stance = (n: number): Stance => {
+   const seams = n >= at('51.4') ? LAMPS.seams : 1
+   return {
+     ...p, old, stage: 1, gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
+-    states: { glass: 0, core: 1, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [1, 1, 1], lamps: [seams, seams, seams, seams, seams] }
++    states: { glass: 0, core: 1, bare: n >= at('55.3') ? 1 : 0, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [1, 1, 1], lamps: [seams, seams, seams, seams, seams] }
+   }
+ }
+ 
