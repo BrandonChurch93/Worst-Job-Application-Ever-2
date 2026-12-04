@@ -142,14 +142,14 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place }): voi
 // under his middle the flock rides, in balls; `ramp`: the frames over which the flock comes in.
 const STREAM = { count: 46, lag: [0.25, 5], round: 38, wide: 1.1, under: 0.4, ramp: 4 }
 // The flock's shape on the list: at his middle, with his way and the frame it tumbles by.
-const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number; free?: boolean }): void => {
+const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number; free?: boolean; near?: number }): void => {
   if (level <= 0) return
   const dx = ball.x - was.x, dy = ball.y - was.y, dz = ball.z - was.z
   const len = Math.hypot(dx, dy, dz)
   const at = { x: ball.x, y: ball.y, z: ball.z + 0.5 }
   // Standing still he has no way: the flock then lies down the table from him.
   const way = len > 1e-4 ? [dx / len, dy / len, dz / len] : [0, 1, 0]
-  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, f.free ? -1e6 : floorAt(ball.y) - at.z, capOf(f.count)]))
+  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, f.free ? -1e6 : floorAt(ball.y) - at.z, capOf(f.count), f.near ?? 1]))
 }
 /** THE STREAM OF COINS HE RIDES (shot 5.5, after the roof's burst): from `windowsRoof`, when the burst throws him out of the roof, to `shot5.6`, the
  *  pipe's mouth, coins go with him: under and behind him, none between the lens and him. Call it on every frame; outside those frames it draws
@@ -165,9 +165,9 @@ export function streamCoins(out: DrawList, a: { n: number; ball: Place; was: Pla
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // THE PIPE'S COINS (shot 5.6). THIS PART CAME IN ONE COMMIT OF ITS OWN AND CAN BE TAKEN BACK ALONE: with that commit taken back nothing else changes.
 
-// The coins behind him in the pipe: a small flock that keeps inside the pipe and knows no floor (`free`: the pipe runs under the board); `clean`: the frames before `out` in which there is none (he is clean
+// The coins behind him in the pipe: a small flock that keeps inside the pipe and knows no floor (`free`: the pipe runs under the board), seen from near (`near`: in the pipe the lens rides close, so its coins grow small only at this share of the usual distance from the lens); `clean`: the frames before `out` in which there is none (he is clean
 // at the cut); `thin`: the frames over which they thin out before that.
-const PIPE = { count: 22, lag: [0.75, 3.4], round: 24, wide: 0.26, under: 0, free: true, clean: 6, thin: 6, ramp: 3 }
+const PIPE = { count: 22, lag: [0.75, 3.4], round: 24, wide: 0.26, under: 0, free: true, near: 0.25, clean: 6, thin: 6, ramp: 3 }
 /** THE PIPE'S COINS (shot 5.6): from `shot5.6` coins fall BEHIND him in the pipe, never before him and never over him, and there is none in the last
  *  6 frames before `out`. Call it on every frame; outside those frames it draws nothing. `n`: the scene's frame; `ball`: his place on it (his foot,
  *  as the take gives it); `was`: his place on the frame before. */
@@ -249,12 +249,14 @@ float noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.
 `
 // HE IS NOT HIDDEN: a thing that lies between the lens and his glass is drawn smaller the nearer it comes to the line from the lens to him, and not
 // at all on it. `payHero`: his middle against the object's own place and his radius (0: no hero given). Gives `payKeep`, 0 to 1.
-// AND NO COIN FILLS THE PICTURE: a thing that comes nearer the lens than `NEAR[1]` balls is drawn smaller, and not at all nearer than `NEAR[0]`.
+// AND NO COIN FILLS THE PICTURE: a thing that comes nearer the lens than `NEAR[1]` balls is drawn smaller, and not at all nearer than `NEAR[0]`
+// (`payNear`: a share of both, 1 everywhere but in the pipe).
 const NEAR = [1.6, 3.4]
 const KEEP = /* glsl */ `
 uniform vec4 payHero;
+uniform float payNear;
 float payKeepAt(vec4 thing) {
-  float far = smoothstep(${(NEAR[0]! * BALL).toFixed(1)}, ${(NEAR[1]! * BALL).toFixed(1)}, -thing.z);
+  float far = smoothstep(${(NEAR[0]! * BALL).toFixed(1)} * payNear, ${(NEAR[1]! * BALL).toFixed(1)} * payNear, -thing.z);
   if (payHero.w <= 0.0) return far;
   vec4 him = modelViewMatrix * vec4(payHero.xyz, 1.0);
   float nearer = smoothstep(-0.6 * payHero.w, 0.2 * payHero.w, thing.z - him.z);
@@ -282,11 +284,13 @@ const coinShape = (): THREE.BufferGeometry => {
 // The coins: one body for every coin of a burst, the old table's gold.
 function coinsObject(cap: number): THREE.Object3D {
   const hero = { value: new THREE.Vector4() }
+  const near = { value: 1 }
   const gold = studio(new THREE.MeshStandardMaterial({ color: new THREE.Color(1, 0.76, 0.22), metalness: 1, roughness: 0.28, emissive: new THREE.Color(0.2, 0.115, 0.014), envMapIntensity: 1.5, flatShading: true }))
   const law = gold.onBeforeCompile
   gold.onBeforeCompile = (shader, renderer) => {
     law.call(gold, shader, renderer)
     shader.uniforms.payHero = hero
+    shader.uniforms.payNear = near
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${KEEP}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed *= payKeepAt(modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0));\n#endif')
@@ -295,6 +299,7 @@ function coinsObject(cap: number): THREE.Object3D {
   const mesh = quiet(new THREE.InstancedMesh(coinShape(), gold, cap))
   mesh.count = 0
   mesh.userData.hero = hero
+  mesh.userData.near = near
   return mesh
 }
 // One coin's flight, `t` frames after it was thrown: how far it has run along its way and how high it stands over its start, in balls. It is thrown
@@ -339,6 +344,7 @@ function poseCoins(o: THREE.Object3D, s: Shape): void {
   const drop = v[11] ?? 0
   const size = v[12] ?? 1
   ;(mesh.userData.hero as { value: THREE.Vector4 }).value.set(v[14] ?? 0, v[15] ?? 0, v[16] ?? 0, (v[17] ?? 0) > 0 ? BALL / 2 : 0)
+  ;(mesh.userData.near as { value: number }).value = 1
   const bays = v[18] ?? 0
   const stay = (v[19] ?? 0) > 0
   const spread = v[20] ?? (aimed ? 0.3 : 1)
@@ -397,6 +403,7 @@ function poseFlock(o: THREE.Object3D, s: Shape): void {
   const floor = (v[11] ?? -1e6) * BALL
   // He is at this shape's own place: nothing of it is drawn over his ball.
   ;(mesh.userData.hero as { value: THREE.Vector4 }).value.set(0, 0, 0, BALL / 2)
+  ;(mesh.userData.near as { value: number }).value = v[13] ?? 1
   // His way in the shape's own room (the page's y runs the other way), and two ways across it.
   D3.set(v[1] ?? 0, -(v[2] ?? 1), v[3] ?? 0).normalize()
   A3.crossVectors(D3, Math.abs(D3.z) > 0.95 ? SIDE3 : UP3).normalize()
@@ -601,7 +608,7 @@ function shardsObject(count: number): THREE.Object3D {
   geo.setAttribute('aCorner', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3])
   const mat = new THREE.ShaderMaterial({
-    uniforms: { payHero: { value: new THREE.Vector4() }, uGold: { value: 0 } },
+    uniforms: { payHero: { value: new THREE.Vector4() }, payNear: { value: 1 }, uGold: { value: 0 } },
     vertexShader: /* glsl */ `
 attribute vec3 aCorner;
 varying vec3 vCorner;
