@@ -1,7 +1,7 @@
 // PINBALL SCENE, THE LENS (pin_lens): where the lens is, where it looks and how wide it sees, at every n of the table's clock, as a plain function of n
 // that keeps no memory. THE TAKE IS THE CLOCK: every cut below is a name of the take (the one table of names is in ./take.ts); no frame is typed here.
 import type { CameraPose } from '../../../../stage/types'
-import { NAMES, houseCut, kickCut, take, tripleCut, type Name, type Take } from './take'
+import { NAMES, door2Cut, houseCut, kickCut, take, tripleCut, type Name, type Take } from './take'
 import { poseOf, type View } from './math'
 import * as V from './views'
 import { kickToClick2 } from './click'
@@ -11,7 +11,12 @@ import { kickToClick2 } from './click'
 export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (take: Take, n: number) => View }[] = [
   { view: '01 waking', shots: '1.1', from: 'in', to: 'lane', lens: V.waking },
   { view: '02 lane-crane', shots: '1.2', from: 'lane', to: 'door', lens: V.laneCrane },
-  { view: '03 door', shots: '1.3', from: 'door', to: 'office', lens: V.doorView },
+  // BACK TO START (ruling T130 bd 1): on a take that names the two leaps the door's view ends on the first, the cup and the lane come again, each
+  // from its leap, and the door's view begins again on the lane's second end. A take without those names has the door's view whole, as before
+  { view: '03 door', shots: '1.3', from: 'door', to: 'leap1', lens: V.doorView },
+  { view: '01 waking', shots: '1.1 again', from: 'leap1', to: 'leap2', lens: V.cupAgain },
+  { view: '02 lane-crane', shots: '1.2 again', from: 'leap2', to: 'door2', lens: V.laneAgain },
+  { view: '03 door', shots: '1.3 again', from: 'door2', to: 'office', lens: V.doorAgain },
   { view: '05 cups', shots: '2.1 2.3', from: 'office', to: 'triple', lens: V.cups },
   { view: '06 second-fall', shots: '2.4 2.5', from: 'triple', to: 'house', lens: V.secondFall },
   // the firehouse has its own low view from the mouth's name to the kick (ruling T94 h); where the take has no such name it holds no frame
@@ -32,7 +37,7 @@ export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (
 // Which shot holds n (null before the scene, and from the cut to the page on).
 // The frame a cut falls on: its name's frame; the two cuts named on a blow may fall on the first film picture after the blow (./take.ts kickCut
 // and tripleCut, each behind its own switch, off), and the firehouse's cut may fall a few frames before the mouth's name (houseCut, the same way).
-export const cutAt = (take: Take, name: Name): number => (name === 'kick' ? kickCut(take) : name === 'triple' ? tripleCut(take) : name === 'house' ? houseCut(take) : take.frameOf(NAMES[name]))
+export const cutAt = (take: Take, name: Name): number => (name === 'kick' ? kickCut(take) : name === 'triple' ? tripleCut(take) : name === 'house' ? houseCut(take) : name === 'door2' ? door2Cut(take) : take.frameOf(NAMES[name]))
 export const shotAt = (take: Take, n: number): (typeof SHOTS)[number] | null => {
   for (const s of SHOTS) if (n >= cutAt(take, s.from) && n < cutAt(take, s.to)) return s
   return null

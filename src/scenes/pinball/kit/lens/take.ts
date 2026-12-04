@@ -47,6 +47,23 @@ export const NAMES = {
   // (the blow that sends him up the lane; a take without the name answers with the launch itself)
   plungerBlow: first('plungerBlow|launch|shot1.2|shot1.3|s02'),
   arc: first('arc|shot1.3|s02'),
+  // (the lamps he knocks on his way up the lane; a take without one answers with the scene's end, which lies after the lane, so it is not read)
+  laneKnock1: first('laneKnock.1|out'),
+  laneKnock2: first('laneKnock.2|out'),
+  laneKnock3: first('laneKnock.3|out'),
+  laneKnock4: first('laneKnock.4|out'),
+  // BACK TO START (ruling T130 bd 1; a scratch take's names): the two cuts that leap time in the open lane, and the cut back into the door's view.
+  // A take without them answers with the Office's cut, so the three views between hold no frame and the door's view runs on as before
+  leap1: first('leap.1|shot2.1|s02'),
+  leap2: first('leap.2|shot2.1|s02'),
+  door2: first('laneOut.2|shot2.1|s02'),
+  // (its events; a take without one answers with the scene's end, which no view of the lane or the door reaches)
+  doorBack: first('doorBack|out'),
+  laneMouth: first('laneMouth|out'),
+  cupCatch2: first('cupCatch.2|plungerBlow.2|launch.2|out'),
+  plungerBlow2: first('plungerBlow.2|launch.2|out'),
+  sling12: first('sling1.2|out'),
+  doorStrike2: first('doorStrike.2|out'),
   sling1: first('sling1|shot1.3|s02'),
   doorStrike: first('doorStrike|sling1|shot1.3|s02'),
   doorTurn3: first('doorTurn3|doorThrow|shot2.1|s02'),
@@ -83,6 +100,21 @@ export const frameOf = (row: string): number => {
   const name = first(row)
   return has(name) ? at(name) : 0
 }
+// BACK TO START: does the take send him back to the cup and up the lane a second time (it names both leaps and the lane's second end)?
+export const BACK_TO_START: boolean = has('leap.1') && has('leap.2') && has('laneOut.2') && has('doorBack') && has('laneMouth') && has('plungerBlow.2') && has('doorStrike.2')
+// The cut back into the door's view on his second go: the lane's second end, or the film picture before it where that name stands on an odd
+// frame (the film shows the even ones, and the first go's cut is on its own picture). A take without the names answers with the name's frame.
+export const door2Cut = (take: Take): number => {
+  const f = take.frameOf(NAMES.door2)
+  return BACK_TO_START && f % 2 !== 0 ? f - 1 : f
+}
+// The same take as HIS SECOND GO reads it: the door's cut, the slingshot and the door's blow answer with their second names, every other name
+// and his path as they are. So a view built on the first go's names serves the second go with no word changed in it.
+export const secondGo = (base: Take): Take => ({
+  ...base,
+  frameOf: (name: string): number =>
+    base.frameOf(name === NAMES.door ? NAMES.door2 : name === NAMES.sling1 && has('sling1.2') ? NAMES.sling12 : name === NAMES.doorStrike ? NAMES.doorStrike2 : name)
+})
 export const take: Take = {
   frameOf,
   timeOf: timeAt,
@@ -117,7 +149,12 @@ const on = (name: string): boolean => (SWITCHES as unknown as Record<string, unk
 // before. On: the firehouse's near view holds through the kick's stand and the cut falls on the first film picture after it, when he is leaving.
 export const KICK_CUT_AFTER_STAND: boolean = on('kickCutAfterStand')
 // The frame on which the view from the kick begins (the firehouse's view ends on the frame before it).
-export const kickCut = (take: Take): number => (KICK_CUT_AFTER_STAND ? afterBlow(take, take.frameOf(NAMES.kick)) : take.frameOf(NAMES.kick))
+// THE KICK'S CUT ONE PICTURE LATER (ruling T131 l 1), its own switch `kickCutLater`, off the same way and read only with the switch above: on,
+// the cut falls on the SECOND film picture after the kick's stand, so the first one still shows him leaving in the firehouse's near view.
+export const KICK_CUT_LATER: boolean = on('kickCutLater')
+const KICK_CUT = { later: 2 }
+export const kickCut = (take: Take): number =>
+  KICK_CUT_AFTER_STAND ? afterBlow(take, take.frameOf(NAMES.kick)) + (KICK_CUT_LATER ? KICK_CUT.later : 0) : take.frameOf(NAMES.kick)
 // THE TRIPLE KICK'S CUT (ruling T127 bm), its own switch `tripleCutAfterBlow`, off the same way: on, the cups' view holds the triple kick's own
 // frame and the view of the second fall begins on the first film picture after it.
 export const TRIPLE_CUT_AFTER_BLOW: boolean = on('tripleCutAfterBlow')

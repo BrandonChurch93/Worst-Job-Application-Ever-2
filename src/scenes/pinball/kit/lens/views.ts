@@ -2,7 +2,7 @@
 // frame. Places are in balls as src/table/layout.ts writes them; the numbers of each view stand in ONE table at its head, to be tuned on pictures.
 import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf, table } from '../../../../table/layout'
 import type { Take } from './take'
-import { NAMES } from './take'
+import { BACK_TO_START, NAMES, houseCut, secondGo } from './take'
 import * as SWITCHES from '../../switches'
 import { add, aim, eased, len, mix, mix3, mixView, mul, seen, share, smooth, sub, unit, type V3, type View } from './math'
 
@@ -187,6 +187,13 @@ const FALLS = { lag: 3, across: 0.8 }
 // OFF unless the scene's switches say `view01Falls = true` (the line in ../../switches.ts is the wiring helper's); off, every figure is as before
 export const VIEW01_FALLS: boolean = (SWITCHES as unknown as Record<string, unknown>).view01Falls === true
 const struckAcross = (): number => (VIEW01_FALLS ? FALLS.across : WAKING.across[3]!)
+// ONE EVEN TURN FROM THE TUBE'S FOOT TO THE BLOW (the sheet critic's read of 2:42 PM, December 4, a trial behind its own switch `view01EvenTurn`,
+// off): while he runs to the cup the table streams through the picture by his own run, and it stops when he sits; the going right above, eased at
+// both ends, then starts the picture a second time. On, it begins slowly as he sits and gathers pace up to the blow (by the power `gather` of its
+// share), so that the table's stream goes on at one pace from his run to the blow and turns only on the blow that sends him.
+const EVEN_TURN = { gather: 1.5 }
+export const VIEW01_EVEN_TURN: boolean = (SWITCHES as unknown as Record<string, unknown>).view01EvenTurn === true
+const goesRight = (n: number, from: number, to: number): number => (VIEW01_EVEN_TURN ? Math.pow(share(n, from, to), EVEN_TURN.gather) : eased(n, from, to))
 const wakingStruck = (take: Take, n: number): View => {
   const v = struckRound(take, n)
   if (!VIEW01_FALLS) return v
@@ -194,7 +201,37 @@ const wakingStruck = (take: Take, n: number): View => {
   const now = evened(take, Math.min(n, last), 2)
   const then = evened(take, Math.min(n - FALLS.lag * Math.sin(Math.PI * share(n, at(take, 'in'), at(take, 'cupCatch'))) ** 2, last), 2)
   const back = sub(then, now)
-  return { ...v, eye: add(v.eye, back), at: add(v.at, back) }
+  const set: View = { ...v, eye: add(v.eye, back), at: add(v.at, back) }
+  return VIEW01_DROPS ? dropped(take, n, v, set) : set
+}
+// HE GOES DOWN THE PICTURE AS HE DROPS (the sheet critic's read of 2:42 PM, December 4, a trial behind its own switch `view01Drops`, off): the
+// lens stands nearly straight over the tube, so the set back above shows his drop as a shrinking and a drift toward the picture's middle. On, the
+// set back lens is moved, whole and unturned, across its own look, so that he keeps the place across the picture he had before the set back and
+// sinks down it at an even pace, by `down` of its height at the tube's foot (the first frame he sinks no more, read off his path); from there to
+// the launch the lens has him back at his own place. The scene's first frame is not touched (the match to the old film's last picture stands).
+const DROPS = { down: 0.13 }
+export const VIEW01_DROPS: boolean = (SWITCHES as unknown as Record<string, unknown>).view01Drops === true
+const tubeFoot = (take: Take): number => {
+  let n = at(take, 'in')
+  const end = at(take, 'cupCatch')
+  while (n < end && take.ballAt(n + 1).z < take.ballAt(n).z - 1e-3) n++
+  return n
+}
+const dropped = (take: Take, n: number, own: View, set: View): View => {
+  const foot = tubeFoot(take), from = at(take, 'in')
+  if (foot <= from || n <= from || n >= at(take, 'launch')) return set
+  const c = evened(take, Math.min(n, at(take, 'launch') - 1), 2)
+  const sink = DROPS.down * share(n, from, foot) * (1 - eased(n, foot, at(take, 'launch')))
+  const want = seen(own, c), has = seen(set, c)
+  const f = unit(sub(set.at, set.eye))
+  const p1 = unit([f[1], -f[0], 0])
+  const p2: V3 = [f[1] * p1[2] - f[2] * p1[1], f[2] * p1[0] - f[0] * p1[2], f[0] * p1[1] - f[1] * p1[0]]
+  const moved = (d: V3): View => ({ ...set, eye: add(set.eye, d), at: add(set.at, d) })
+  const q1 = seen(moved(p1), c), q2 = seen(moved(p2), c)
+  const a1 = q1.x - has.x, b1 = q2.x - has.x, a2 = q1.y - has.y, b2 = q2.y - has.y
+  const wx = want.x - has.x, wy = want.y + sink - has.y
+  const det = a1 * b2 - a2 * b1 || 1
+  return moved(add(mul(p1, (wx * b2 - wy * b1) / det), mul(p2, (a1 * wy - a2 * wx) / det)))
 }
 const struckRound = (take: Take, n: number): View => {
   // the place it goes round: he himself, and from the launch on the place he sat in the cup
@@ -208,7 +245,7 @@ const struckRound = (take: Take, n: number): View => {
   const tall = (i: number): number => TALL / ([WAKING.open, WAKING.launch][i]![2] * half(WAKING.fov[i * 3]!))
   const fov = mix(WAKING.fov[0]!, WAKING.fov[3]!, w)
   round[2] = TALL / (mix(tall(0), tall(1), w) * half(fov))
-  const across = mix(WAKING.across[0]!, WAKING.across[3]!, w) + (struckAcross() - WAKING.across[3]!) * eased(n, at(take, 'cupCatch'), Math.max(at(take, 'launch'), at(take, 'plungerBlow'))), down = mix(WAKING.down[0]!, WAKING.down[3]!, w)
+  const across = mix(WAKING.across[0]!, WAKING.across[3]!, w) + (struckAcross() - WAKING.across[3]!) * goesRight(n, at(take, 'cupCatch'), Math.max(at(take, 'launch'), at(take, 'plungerBlow'))), down = mix(WAKING.down[0]!, WAKING.down[3]!, w)
   const eye = roundHim(c, round)
   const aimed: View = { eye, at: aim(eye, c, across, down, fov), fov, sharp: c, open: 0 }
   const turned = smoothShare((STRUCK.steep - round[1]) / (STRUCK.steep - STRUCK.flat))
@@ -319,7 +356,8 @@ const ride = (take: Take, n: number): View => {
   const sx = mix(mix(struckAcross(), RIDE.ahead, eased(t, 0, RIDE.in)), RIDE.across, gone), sy = mix(mix(WAKING.down[3]!, RIDE.room, eased(t, 1, 1 + RIDE.struck)), RIDE.down, eased(t, 3 + RIDE.struck, 1 + RIDE.gone))
   return keep({ eye, at: aim(eye, c, sx, sy, fov), fov, sharp: c, open: 0 }, ball(take, n))
 }
-export const waking = (take: Take, n: number): View => {
+export const waking = (take: Take, n: number): View => lampsStay(take, n, wakingRide)
+const wakingRide = (take: Take, n: number): View => {
   const launch = at(take, 'launch')
   if (!waitGone(take)) return n < launch ? keep(wakingIn(take, n), ball(take, n)) : ride(take, n)
   // from which frame to which this view gives way to the ride: counted from the plunger's blow where the take names it, else from the launch
@@ -329,7 +367,60 @@ export const waking = (take: Take, n: number): View => {
   return keep(mixView(wakingStruck(take, n), ride(take, n), eased(n, from, to)), ball(take, n))
 }
 // VIEW 2, the lane and the arc (shot 1.2): the same ride goes on over the top bend to the lane's end; no cut is seen on the name between them.
-export const laneCrane = (take: Take, n: number): View => ride(take, n)
+// THE LANE'S STRUCK LAMPS STAY (ruling T130 q, a trial behind its own switch `laneLampsStay`, off): each lamp he knocks lies in the lane's
+// floor under him, and the ride, close behind him and looking along his way, loses it under the picture's foot within two frames. On, the
+// look sinks after each knock just far enough that the lamp is still inside the picture's foot `stay` frames after its knock (two of the
+// film's pictures), which lifts him in the picture by as much, and comes back over `back` frames more. The lens's place and its glass are
+// not touched, so he is no smaller. Where even his whole way up the picture would not hold the lamp so long (the lens is nearly over it by
+// then, while it rides close past the garage's tower), the lamp is held half as long. The lamp is the table's lamp nearest him on the knock's
+// own frame; each knock is a name of the take.
+const LAMPS = {
+  names: ['laneKnock1', 'laneKnock2', 'laneKnock3', 'laneKnock4'] as (keyof typeof NAMES)[],
+  // frames after its knock a lamp stays in the picture; frames more over which the look comes back
+  stay: 4, back: 8,
+  // how far down the picture the lamp may lie at most, and how near the picture's top his rim may come at most
+  foot: 0.9, top: 0.05
+}
+export const LANE_LAMPS_STAY: boolean = (SWITCHES as unknown as Record<string, unknown>).laneLampsStay === true
+const lampsStay = (take: Take, n: number, lens: (take: Take, n: number) => View): View => {
+  const v = lens(take, n)
+  if (!LANE_LAMPS_STAY) return v
+  let lift = 0
+  for (const name of LAMPS.names) {
+    const f = at(take, name)
+    if (f >= at(take, 'door') || n <= f || n >= f + LAMPS.stay + LAMPS.back) continue
+    const q = take.ballAt(f)
+    let lamp: V3 = [q.x, q.y, q.z]
+    let nearest = Infinity
+    for (const l of table.lamps) {
+      const d = Math.hypot(l.c[0] - q.x, l.c[1] - q.y)
+      if (d < nearest) { nearest = d; lamp = [l.c[0], l.c[1], floorZ(l.tier)] }
+    }
+    // how far the picture must rise on frame m for the lamp to lie inside its foot; none where he cannot rise so far, or the lamp is behind the lens
+    const need = (m: number): number | null => {
+      const w = lens(take, m), c = ball(take, m), s = seen(w, lamp), h = seen(w, c)
+      if (!s.ahead) return null
+      if (s.y <= LAMPS.foot) return 0
+      // (a place at the picture's foot rises a little more than he does when the look sinks: two rounds of a plain sum find his rise)
+      let rise = s.y - LAMPS.foot
+      for (let i = 0; i < 2; i++) {
+        const t = seen({ ...w, at: aim(w.eye, c, h.x, h.y - rise, w.fov) }, lamp)
+        if (!t.ahead || s.y - t.y < 1e-6) return null
+        rise *= (s.y - LAMPS.foot) / (s.y - t.y)
+      }
+      return rise <= h.y - h.ball / 2 - LAMPS.top ? rise : null
+    }
+    let peak = f + LAMPS.stay
+    let rise = need(peak)
+    if (rise === null) { peak = f + LAMPS.stay / 2; rise = need(peak) }
+    if (rise === null) continue
+    lift = Math.max(lift, rise * eased(n, f, peak) * (1 - eased(n, peak, peak + LAMPS.back)))
+  }
+  if (lift <= 0) return v
+  const b = ball(take, n), h = seen(v, b)
+  return { ...v, at: aim(v.eye, b, h.x, h.y - lift, v.fov) }
+}
+export const laneCrane = (take: Take, n: number): View => lampsStay(take, n, ride)
 
 // VIEW 3, THE DOOR VIEW (shot 1.3, and CALLED AGAIN by shot 5.4: ruling T29, point 1; T25 point 5 and its rider; T28). ONE view, built once. It is
 // cut in on the lane's foot, BEFORE the slingshot, and opens wide and low from below the carpet's foot: the left slingshot, his run and the door in one
@@ -436,7 +527,10 @@ export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
   // (the nearer opening: the pair leans toward his place on the cut and is back over the door by the blow)
   const lean = VIEW03_NEAR && n < c.strike ? DOORV.lean * (1 - eased(n, c.open, c.strike)) : 0
   const over = lean > 0 ? mix3(DOORV.door, [ball(take, c.open)[0], ball(take, c.open)[1], DOORV.door[2]], lean) : DOORV.door
-  const base = mix3(over, evened(take, n, DOORV.even), go)
+  // (back to start: let go by the door, he rolls back to the lane's mouth, and the pair goes with him, part of the way to the place the mouth's
+  // wall strikes him, so that blow and its wall are in the picture and the door is still at its edge)
+  const gone = BACK_TO_START && n < at(take, 'leap1') ? AGAIN.back * eased(n, at(take, 'doorBack'), at(take, 'laneMouth')) : 0
+  const base = mix3(mix3(over, evened(take, n, DOORV.even), go), ball(take, at(take, 'laneMouth')), gone)
   const eye = add(base, mix3(mix3(VIEW03_NEAR ? DOORV.wideNear : DOORV.wide, DOORV.near, k), DOORV.out, out))
   const fov = mix(mix(DOORV.fovWide, DOORV.fovNear, k), DOORV.fovOut, out)
   // THE LOOK and the lens's place are one stiff pair: the look stays on the point the lens stands over, so the picture's upright never wheels as he
@@ -539,6 +633,37 @@ const doorToCups = (take: Take, n: number): View => {
   return keep({ ...mixView(d, c, k), sharp: b, open: 0 }, b)
 }
 export const doorView = (take: Take, n: number): View => doorToCups(take, n)
+// BACK TO START (ruling T130 bd 1), on a take that names it (./take.ts BACK_TO_START; a take without the names gives these views no frame). Two
+// cuts leap time while he is in the open lane, and each lands on a picture the film has shown before, so where he now is is read at once:
+// THE CUP AGAIN, from the first leap to the second: the first go's own picture of the cup under the plunger's blow, lane and rod and cup as they
+// stood, he coming down the lane into it. The lens creeps on along the first go's way from the catch to the blow, so it is not at rest.
+// THE LANE AGAIN, from the second leap to the lane's second end: the first go's ride behind him, read at the frame he was at the same place of
+// the lane (the two ends of the lane are the names that match them), and set over by the little he is off that place now.
+// THE DOOR AGAIN, from the lane's second end: the door's view on his second go's names.
+const AGAIN = {
+  // let go by the door, the pair goes this share of the way to the place the lane's mouth strikes him
+  back: 0.7,
+  // on the cut to the cup he is up the lane: the look is raised so that he stands no higher than this far down the picture, the cup under him
+  top: 0.3
+}
+export const cupAgain = (take: Take, n: number): View => {
+  const m = mix(at(take, 'cupCatch'), at(take, 'plungerBlow'), share(n, at(take, 'leap1'), at(take, 'leap2')))
+  const v = wakingRide(take, m), b = ball(take, n)
+  // (the raising is all there on the cut and gone evenly by the second catch, so he comes down the picture all the way and is never held in it)
+  const from = at(take, 'leap1')
+  const first = seen(wakingRide(take, at(take, 'cupCatch')), ball(take, from))
+  const raise = first.ahead ? Math.max(0, AGAIN.top - first.y) * (1 - share(n, from, at(take, 'cupCatch2'))) : 0
+  const s = seen(v, b)
+  return keep(raise > 0 && s.ahead ? { ...v, at: aim(v.eye, b, s.x, s.y + raise, v.fov) } : v, b)
+}
+export const laneAgain = (take: Take, n: number): View => {
+  // (the frame of the first go on which he was at this place: counted back from the lane's end, whose cut may stand a frame before its name)
+  const m = n - (at(take, 'door2') - at(take, 'door'))
+  const v = laneCrane(take, m), b = ball(take, n)
+  const d = sub(b, ball(take, m))
+  return keep({ ...v, eye: add(v.eye, d), at: add(v.at, d), sharp: b }, b)
+}
+export const doorAgain = (take: Take, n: number): View => doorView(secondGo(take), n)
 export const cups = (take: Take, n: number): View => doorToCups(take, n)
 
 // VIEW 6, THE SECOND FALL (shots 2.4, 2.5 and 3.1: ONE view from the triple kick to the firehouse's kick; rulings T32, T33, T35). The cut into it is on
@@ -675,54 +800,55 @@ const fallNear = (take: Take, n: number): View => {
   const own: View = { eye, at: aim(eye, b, mix(NEAR.across[0], NEAR.across[1], eased(n, crack, crack + 6)), NEAR.down, NEAR.fov), fov: NEAR.fov, sharp: b, open: 0 }
   return keep(own, b)
 }
-// VIEW 6 WITH THE SIGN (rulings T127 bu 2 and T127 bx a, its own switch `view06Sign`): the firehouse's sign stands whole and large in the
-// picture from the cut into this view to the slam, and he is in the picture with it the whole time, flying at it. The sign is a plate on the
-// roof's front that leans back and faces the player's end of the table, so it reads only from before the front and from over it: the lens
-// stands THERE, a little to the left of the mouth and high, the sign large in the picture's lower left, and looks past it up the table at him.
-// He is small and far on the cut and grows as he comes: over the Office's edge, off the slingshot, and across the Street at the lens. The lens
-// drifts the whole way (never at rest) and comes down, over the last frames before the mouth's name, to the very place the firehouse's view
-// takes him from, so no cut is seen there. The look bisects the sign and him, and the glass opens just so wide that both stand inside.
+// VIEW 6 WITH THE SIGN (rulings T127 bu 2, T127 bx a, T130 r and T130 ai 2; its own switch `view06Sign`): HE IS FOUND FIRST, the sign second.
+// Down the Office and off its edge the view is the near one above, to the last figure: he is large and the highway's wires stand behind him.
+// From his landing on the Street the lens draws back and up, away down the table, and on the slingshot's crack it STANDS far before the Street
+// and high: the slingshot that strikes him at the picture's right, he on it, the firehouse and its sign whole at the left, and the highway's
+// ramp behind him, never before him (he runs along the Street on the lens's side of it). It stands there to the firehouse's cut while he
+// flies across the picture at the firehouse: a lens that travels smears the sign's letters, a lens that stands lets them be read (seen on
+// drawn frames: every way of coming in on him either smears the sign or throws him back across the picture against his flight). The cut
+// into the firehouse's view is the one the scene has there already. The sign is a plate on the roof's front that leans back and faces the
+// player's end of the table: from before the Street and from over it, it is read. On the crack the look bisects the sign and him; the glass
+// is just so wide that both stand inside, measured across the picture.
 const SIGNV = {
   // the sign's middle (balls)
   mid: [4.5, Y2 + 3.54, G2 + 2.12] as V3,
-  // where the lens stands on the cut and where on the slingshot's crack
-  open: [4.0, Y2 + 8.25, G2 + 5.0] as V3, crack: [4.0, Y2 + 7.5, G2 + 4.4] as V3,
-  // the glass: its narrowest and widest, and how far from the picture's middle the sign and he stand (of half the picture's height)
-  fov: [26, 54] as [number, number], fit: 0.9,
+  // where the lens stands on the slingshot's crack
+  wide: [11, Y2 + 11.5, G2 + 5.0] as V3,
+  // the glass: its narrowest and widest, and how far from the picture's middle the sign's middle and he stand (of half the picture's WIDTH)
+  fov: [20, 54] as [number, number], fit: 0.64,
   // where the middle between the two stands in the picture
-  across: 0.58, down: 0.52,
-  // his place evened over so many frames either side; the frames before the mouth's name over which it comes down to the firehouse's view
-  even: 2, join: 6
+  across: 0.47, down: 0.5,
+  // his place on the crack evened over so many frames either side
+  even: 2
 }
 // OFF unless the scene's switches say `view06Sign = true` (the line in ../../switches.ts is the wiring helper's); off, every figure is as before
 export const VIEW06_SIGN: boolean = (SWITCHES as unknown as Record<string, unknown>).view06Sign === true
 const fallSign = (take: Take, n: number): View => {
-  const kick = at(take, 'triple'), crack = crackFrame(take), mouth = at(take, 'house')
+  const land = at(take, 'streetLand'), crack = crackFrame(take), cut = houseCut(take)
+  if (n <= land || crack <= land || cut <= crack) return fallNear(take, n)
   const b = ball(take, n)
-  const evenedAt = (m: number): V3 => {
-    let c: V3 = [0, 0, 0]
-    for (let i = -SIGNV.even; i <= SIGNV.even; i++) c = add(c, ball(take, Math.max(kick, Math.min(mouth, m + i))))
-    return mul(c, 1 / (2 * SIGNV.even + 1))
+  // the standing picture: the sign and his place on the crack (evened), each `fit` of half the width from the middle between them
+  let c: V3 = [0, 0, 0]
+  for (let i = -SIGNV.even; i <= SIGNV.even; i++) c = add(c, ball(take, Math.max(land, Math.min(cut, crack + i))))
+  c = mul(c, 1 / (2 * SIGNV.even + 1))
+  const toSign = unit(sub(SIGNV.mid, SIGNV.wide)), toHim = unit(sub(c, SIGNV.wide))
+  const apart = Math.acos(Math.max(-1, Math.min(1, toSign[0] * toHim[0] + toSign[1] * toHim[1] + toSign[2] * toHim[2])))
+  const fov = Math.max(SIGNV.fov[0], Math.min(SIGNV.fov[1], (Math.atan(Math.tan(apart / 2) / (SIGNV.fit * (16 / 9))) * 360) / Math.PI))
+  const stand: View = { eye: SIGNV.wide, at: aim(SIGNV.wide, add(SIGNV.wide, unit(add(toSign, toHim))), SIGNV.across, SIGNV.down, fov), fov, sharp: b, open: 0 }
+  // from the crack on it stands
+  if (n >= crack) return keep(stand, b)
+  // from the landing to the crack it draws back out of the near view, eased at both ends: the lens's place is mixed as a heading round him, a
+  // height over him and a distance from him, and his place in the picture goes evenly from the one's to the other's, so the picture turns
+  // evenly and he travels across it in one line, never let go
+  const polar = (eye: V3): V3 => {
+    const d = sub(eye, b), l = len(d) || 1
+    return [(Math.atan2(d[0], d[1]) * 180) / Math.PI, (Math.asin(d[2] / l) * 180) / Math.PI, l]
   }
-  // the firehouse's view on the mouth's name, and what this view's own figures must be there to give the same picture: how far apart the sign
-  // and he stand in it, and where the middle between them stands
-  const home = firehouse(take, mouth)
-  const between = (eye: V3, c: V3): { mid: V3; apart: number } => {
-    const toSign = unit(sub(SIGNV.mid, eye)), toHim = unit(sub(c, eye))
-    return { mid: add(eye, unit(add(toSign, toHim))), apart: Math.acos(Math.max(-1, Math.min(1, toSign[0] * toHim[0] + toSign[1] * toHim[1] + toSign[2] * toHim[2]))) }
-  }
-  const last = between(home.eye, evenedAt(mouth))
-  const lastAt = seen(home, last.mid)
-  const lastFit = Math.tan(last.apart / 2) / half(home.fov)
-  // from the crack to the mouth the lens comes down to the firehouse's place, and its figures go to the firehouse's with it
-  const u = (eased(n, crack, mouth) + share(n, crack, mouth)) / 2
-  const eye = n <= crack ? mix3(SIGNV.open, SIGNV.crack, share(n, kick, crack)) : mix3(SIGNV.crack, home.eye, u)
-  const now = between(eye, evenedAt(n))
-  const fov = Math.max(SIGNV.fov[0], Math.min(SIGNV.fov[1], (Math.atan(Math.tan(now.apart / 2) / mix(SIGNV.fit, lastFit, u)) * 360) / Math.PI))
-  const own: View = { eye, at: aim(eye, now.mid, mix(SIGNV.across, lastAt.x, u), mix(SIGNV.down, lastAt.y, u), fov), fov, sharp: b, open: 0 }
-  // (what is left between the two on the last frames is taken out evenly, so the firehouse's view begins on this one's own picture)
-  const k = eased(n, mouth - SIGNV.join, mouth)
-  return keep(k <= 0 ? own : { ...mixView(own, home, k), sharp: b, open: 0 }, b)
+  const near = fallNear(take, n), k = eased(n, land, crack)
+  const from = seen(near, b), to = seen(stand, b)
+  const e = roundHim(b, mix3(polar(near.eye), polar(stand.eye), k)), f = mix(near.fov, stand.fov, k)
+  return keep({ eye: e, at: aim(e, b, mix(from.x, to.x, k), mix(from.y, to.y, k), f), fov: f, sharp: b, open: 0 }, b)
 }
 // (the far view below stands where the take has no name for the firehouse's mouth: the view then runs on through the hold)
 export const secondFall = (take: Take, n: number): View => (at(take, 'house') <= at(take, 'slam') ? (VIEW06_SIGN ? fallSign(take, n) : fallNear(take, n)) : fallFar(take, n))
@@ -809,6 +935,7 @@ const HOUSE = {
   sill: { off: [0.2, 4.6, 2.6] as V3, down: 0.67 }
 }
 export const VIEW07_SILL: boolean = (SWITCHES as unknown as Record<string, unknown>).view07Sill === true
+export const VIEW07_STANDS: boolean = (SWITCHES as unknown as Record<string, unknown>).view07Stands === true
 // the press's own switch: on unless the scene's switches say `holdPress = false` (the line in ../../switches.ts is the wiring helper's)
 // SCRATCH, UNREAD (order 715): the press is pushed but not yet read by the sheet critic, so it is HELD OFF here whatever the switch says; with it
 // off this file gives view 07's frames as they were before the press. On the director's word `PRESS_IS_READ` and its use below go, and nothing else.
@@ -835,7 +962,9 @@ export const firehouse = (take: Take, n: number): View => {
   // how near the press has brought the lens: 1 where it has not begun or is switched off, so that everything below is then as it was, to the
   // last figure
   const near = 1 - (1 - HOUSE.press.left) * pressed(take, n)
-  let go: V3 = n < slam ? sub(c, rest) : [0, 0, 0]
+  // (before the slam the lens goes with him at his pace; behind the switch `view07Stands` it stands from the view's first frame, at the place
+  // it has on the slam, and he comes to the doorway across a picture that does not move, so the signs are read: ruling T130 ai 2)
+  let go: V3 = n < slam && !VIEW07_STANDS ? sub(c, rest) : [0, 0, 0]
   // the take has the hammer where its last blow stands before the scene's end (the one table of names, ./take.ts)
   const hammer = at(take, 'thump3') < at(take, 'out')
   const blows = hammer ? HOUSE.hammer : HOUSE.blows
