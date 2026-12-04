@@ -82,8 +82,11 @@ export interface RoomState {
 }
 // `ring`: its middle (page pixels), how far out it has run, how high it stands and how thick it is (0 to 1). `seams`: by slab, how thick the puff along
 // its seams is (0 to 1) and how far it has risen (0 to 1).
+export interface RoomRing { x: number; y: number; r: number; wide: number; thick: number; deep?: number; flat?: number; grain?: number; back?: boolean; cloud?: boolean; tone?: number; side?: number; near?: number; edge?: number; rag?: number }
 export interface RoomDust {
-  ring?: { x: number; y: number; r: number; wide: number; thick: number; deep?: number; flat?: number; grain?: number; back?: boolean; cloud?: boolean; tone?: number; side?: number; near?: number; edge?: number; rag?: number }
+  ring?: RoomRing
+  // Further rings standing at the same time as `ring` (the blows of a list, ROOM_BLOW below); a further ring has no flat puff.
+  rings?: readonly RoomRing[]
   seams?: readonly ({ thick: number; spread: number } | undefined)[]
   // Ash adrift round a place: the place on the page and how many seconds it has drifted.
   ash?: { x: number; y: number; t: number }
@@ -302,6 +305,21 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     rocks.add(m)
     return m
   })
+  // FURTHER RINGS (RoomDust.rings): each has its own walls and its own copy of the ring's stuff, made the first time a frame asks for it, so a film
+  // that asks for none has none.
+  const moreRings: { stuff: THREE.ShaderMaterial; walls: THREE.Mesh[] }[] = []
+  const ringSet = (): { stuff: THREE.ShaderMaterial; walls: THREE.Mesh[] } => {
+    const stuff = ringStuff.clone()
+    stuff.uniforms.uDust = ringStuff.uniforms.uDust!
+    const walls = Array.from({ length: ROOM_DUST.ring.walls }, () => {
+      const m = new THREE.Mesh(ringGeo, stuff)
+      m.frustumCulled = false
+      m.visible = false
+      rocks.add(m)
+      return m
+    })
+    return { stuff, walls }
+  }
   // A STAMP'S PUFF (`flat`): dust lying low over the floor round the foot, thick at the foot and thinning to a ragged rim with no round line in it
   // (the sheet critic, 7:11 and 7:23 AM MT Dec 4: a smooth ring read as a drawn ripple; a puff as pale as the floor did not read at all). It is the
   // pale dust at the foot and a warm dark brown toward its rim, so it reads on a pale slab; `uGrain` throws dark grains out along rays on the landing's
@@ -648,6 +666,34 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       m.scale.set(r, r, dust!.ring!.wide * (1 - (0.5 * j) / ROOM_DUST.ring.walls) * (rag > 0 ? 1 - 0.3 * rag * Math.abs(Math.sin(j * 1.9 + 0.4)) : 1))
       m.rotation.z = rag > 0 ? j * 2.4 : 0
     })
+    const others = dust?.rings ?? []
+    for (let i = 0; i < Math.max(others.length, moreRings.length); i++) {
+      const g = others[i] && others[i]!.thick > 0.004 ? others[i] : undefined
+      if (!g && !moreRings[i]) continue
+      const set = (moreRings[i] ??= ringSet())
+      if (g) {
+        const u = set.stuff.uniforms
+        u.uDim!.value = lamp.light
+        u.uThick!.value = g.thick
+        u.uBack!.value = g.back ? 1 : 0
+        u.uCloud!.value = g.cloud ? 1 : 0
+        u.uTone!.value = g.tone ?? 1
+        u.uSide!.value = g.side ?? 0
+        u.uNear!.value = g.near ?? 1
+        u.uEdge!.value = g.edge ?? 0
+        u.uRag!.value = g.rag ?? 0
+        u.uFar!.value = Math.max(1, g.r)
+      }
+      set.walls.forEach((m, j) => {
+        const rag = g ? g.rag ?? 0 : 0
+        const r = g ? g.r - j * (g.deep ?? ROOM_DUST.ring.deep) * (rag > 0 ? 1 + 0.5 * rag * Math.sin(j * 2.3 + 1) : 1) : 0
+        m.visible = !!g && r > 1
+        if (!m.visible) return
+        m.position.set(g!.x - 960, 540 - g!.y, 0)
+        m.scale.set(r, r, g!.wide * (1 - (0.5 * j) / ROOM_DUST.ring.walls) * (rag > 0 ? 1 - 0.3 * rag * Math.abs(Math.sin(j * 1.9 + 0.4)) : 1))
+        m.rotation.z = rag > 0 ? j * 2.4 : 0
+      })
+    }
     flat.visible = ringOn && !!dust!.ring!.flat
     if (flat.visible) {
       flatStuff.uniforms.uDim!.value = lamp.light
@@ -707,6 +753,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       bedStuff.dispose()
       crustStuff.dispose()
       ringStuff.dispose()
+      moreRings.forEach((set) => set.stuff.dispose())
       ringGeo.dispose()
       flatStuff.dispose()
       flatGeo.dispose()
@@ -913,7 +960,7 @@ export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string | n
 // `wide`: how high the ring stands. `seam`: the puff along a struck slab's seams: how high it stands at the last (`wide`) and how thick it is at the first.
 export function roomDustAt(n: number): RoomDust | undefined {
   const g = ROOM_DUST.ring, hit = exact(g.hit)
-  const out: { ring?: RoomDust['ring']; seams?: ({ thick: number; spread: number } | undefined)[]; ash?: RoomDust['ash'] } = {}
+  const out: { ring?: RoomDust['ring']; rings?: RoomRing[]; seams?: ({ thick: number; spread: number } | undefined)[]; ash?: RoomDust['ash'] } = {}
   const A = ROOM_DUST.ash
   if (A.on && n >= exact(A.from) && n < exact(A.until)) out.ash = { x: A.at.x, y: A.at.y, t: (n - exact(A.from)) / GRID.fps }
   if (n > hit && n < exact(g.gone)) {
@@ -934,12 +981,13 @@ export function roomDustAt(n: number): RoomDust | undefined {
     out.ring = { x: h.x, y: h.y, r: far * t.walls, wide: t.wide, thick: t.thick * (1 - after) * (1 - after), deep: far * t.walls * t.deep, flat: far, grain: n - a <= t.grows ? 1 : 0 }
   }
   const F = ROOM_HULL
-  const struck = Math.round(exact(F.lands))
-  const over = Math.min(struck + F.dust.lasts * BEAT, exact(F.dust.gone))
-  if (F.on && F.dust.on && !out.ring && n >= struck && n < over) {
-    const u = (n - struck) / (over - struck), k = n - struck, slow = F.dust.grows * BEAT - F.dust.quick
-    const burst = k < F.dust.quick ? F.dust.first * (1 - (1 - clamp((k + F.dust.ahead) / F.dust.quick)) ** 2) : F.dust.first + (1 - F.dust.first) * (1 - (1 - clamp((k - F.dust.quick) / slow)) ** 4)
-    out.ring = { x: F.at.x, y: F.at.y, r: F.dust.from + (F.dust.reach - F.dust.from) * burst, wide: F.dust.wide * (F.dust.low + (1 - F.dust.low) * burst), thick: F.dust.thick * (1 - u) * (1 - u), back: !F.dust.round, cloud: true, tone: F.dust.tone, side: F.dust.side, near: F.dust.round ? F.dust.near : 1, deep: F.dust.deep, edge: F.dust.round ? F.dust.edge : 0, rag: F.dust.round ? F.dust.rag : 0 }
+  if (F.on && F.dust.on && !out.ring) {
+    const ring = blowRing(F.at, Math.round(exact(F.lands)), F.dust, exact(F.dust.gone), n)
+    if (ring) out.ring = ring
+  }
+  if (ROOM_BLOWS.length) {
+    const more = roomBlowsAt(ROOM_BLOWS, n).rings
+    if (more.length) out.rings = more
   }
   for (const h of ROOM_HITS) {
     const a = exact(h.at), b = exact(h.gone)
@@ -948,7 +996,7 @@ export function roomDustAt(n: number): RoomDust | undefined {
     out.seams ??= SLABS.map(() => undefined)
     out.seams[h.slab] = { thick: ROOM_DUST.seam.thick * (1 - u) * (1 - u), spread: 0.3 + 0.7 * Math.sqrt(u) }
   }
-  return out.ring || out.seams || out.ash ? out : undefined
+  return out.ring || out.rings || out.seams || out.ash ? out : undefined
 }
 export function roomSlabsAt(n: number): RoomSlab[] | undefined {
   const k = thrown(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
@@ -982,34 +1030,88 @@ export const ROOM_ROCKS = {
   count: [24, 20], ring: [95, 380], near: 170, open: 0.9, high: [50, 270], size: [6, 54], rise: 34, grey: [0.5, 0.52, 0.56]
 } as const
 const part = (i: number, salt: number): number => { const h = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return h - Math.floor(h) }
-// The rocks thrown from the hull's foot (ROOM_HULL.rocks): where each is on this frame. Nothing while the switch is off, before the strike and from `gone`.
-function roomHullRocksAt(n: number): RoomRock[] | undefined {
-  const F = ROOM_HULL, T = F.rocks
-  const struck = Math.round(exact(F.lands)), gone = exact(T.gone)
-  if (!F.on || !T.on || n < struck || n >= gone) return undefined
-  const toward = Math.atan2(T.clear.y - F.at.y, T.clear.x - F.at.x)
+// A BLOW ON THE FLOOR, as a body any list can ask for (the director, 1:05 PM MT Dec 4: the rocks and the round dust take a list of places). The dust
+// ring and the thrown rocks of the hull's fall (ROOM_HULL above) are these two bodies, asked with the hull's own numbers; a list of blows (RoomBlow)
+// asks them with the numbers of ROOM_BLOW, changed row by row where a row says so. `struck` and `gone` are FRAMES in the count of whoever asks, the same
+// count as the frame asked for: the bodies know no clock. Nothing before the strike and nothing from `gone`; nothing at rest is changed.
+type BlowDust = { readonly round: boolean; readonly near: number; readonly edge: number; readonly rag: number; readonly quick: number; readonly ahead: number; readonly low: number; readonly first: number; readonly grows: number; readonly lasts: number; readonly from: number; readonly reach: number; readonly wide: number; readonly deep: number; readonly thick: number; readonly tone: number; readonly side: number }
+type BlowRocks = { readonly count: number; readonly lead: number; readonly late: number; readonly open: number; readonly start: number; readonly flies: readonly [number, number]; readonly high: readonly [number, number]; readonly out: readonly [number, number]; readonly size: readonly [number, number]; readonly large: { readonly count: number; readonly size: readonly [number, number] }; readonly breaks: number }
+function blowRing(at: { x: number; y: number }, struck: number, D: BlowDust, gone: number, n: number): RoomRing | undefined {
+  const over = Math.min(struck + D.lasts * BEAT, gone)
+  if (n < struck || n >= over) return undefined
+  const u = (n - struck) / (over - struck), k = n - struck, slow = D.grows * BEAT - D.quick
+  const burst = k < D.quick ? D.first * (1 - (1 - clamp((k + D.ahead) / D.quick)) ** 2) : D.first + (1 - D.first) * (1 - (1 - clamp((k - D.quick) / slow)) ** 4)
+  return { x: at.x, y: at.y, r: D.from + (D.reach - D.from) * burst, wide: D.wide * (D.low + (1 - D.low) * burst), thick: D.thick * (1 - u) * (1 - u), back: !D.round, cloud: true, tone: D.tone, side: D.side, near: D.round ? D.near : 1, deep: D.deep, edge: D.round ? D.edge : 0, rag: D.round ? D.rag : 0 }
+}
+// `clear`: the place the free side opens toward (half angle `open`); with none the rocks fly to all sides. `salt` gives each blow of a list its own throw.
+function blowRocks(at: { x: number; y: number }, struck: number, T: BlowRocks, clear: { x: number; y: number } | undefined, gone: number, n: number, salt = 0): RoomRock[] | undefined {
+  if (n < struck || n >= gone) return undefined
+  const toward = clear ? Math.atan2(clear.y - at.y, clear.x - at.x) : 0, open = clear ? T.open : 0
   const out: RoomRock[] = []
   for (let i = 0; i < T.count; i++) {
-    const t0 = struck - T.lead + Math.floor(part(i, 21) * (T.late + 1))
-    const air = (T.flies[0] + (T.flies[1] - T.flies[0]) * part(i, 22)) * BEAT
+    const t0 = struck - T.lead + Math.floor(part(i, 21 + salt) * (T.late + 1))
+    const air = (T.flies[0] + (T.flies[1] - T.flies[0]) * part(i, 22 + salt)) * BEAT
     // Spread evenly round the side left open, each a little off its place.
-    const angle = toward + T.open + ((i + 0.2 + 0.6 * part(i, 23)) / T.count) * (2 * Math.PI - 2 * T.open)
-    const ends = T.start + T.out[0] + (T.out[1] - T.out[0]) * part(i, 24)
-    const ex = F.at.x + ends * Math.cos(angle), ey = F.at.y + ends * Math.sin(angle), on = ex >= 0 && ex <= PAGE.w && ey >= 0 && ey <= PAGE.h
+    const angle = toward + open + ((i + 0.2 + 0.6 * part(i, 23 + salt)) / T.count) * (2 * Math.PI - 2 * open)
+    const ends = T.start + T.out[0] + (T.out[1] - T.out[0]) * part(i, 24 + salt)
+    const ex = at.x + ends * Math.cos(angle), ey = at.y + ends * Math.sin(angle), on = ex >= 0 && ex <= PAGE.w && ey >= 0 && ey <= PAGE.h
     const large = (i * 5) % T.count < T.large.count
-    const big = large ? T.large.size[0] + (T.large.size[1] - T.large.size[0]) * part(i, 25) : T.size[0] + (T.size[1] - T.size[0]) * part(i, 25) ** 2
+    const big = large ? T.large.size[0] + (T.large.size[1] - T.large.size[0]) * part(i, 25 + salt) : T.size[0] + (T.size[1] - T.size[0]) * part(i, 25 + salt) ** 2
     const u = (n - t0) / air, flown = on ? clamp(u) : Math.max(0, u)
     const left = n < t0 ? 0 : Math.min(clamp((n - t0 + 1 + T.lead) / 2), on ? 1 - clamp((n - t0 - air) / T.breaks) : 1, clamp((gone - n) / T.breaks))
-    const size: [number, number, number] = [big * left, big * (0.45 + 0.55 * part(i, 26)) * left, big * (0.4 + 0.6 * part(i, 27)) * left]
-    const high = T.high[0] + (T.high[1] - T.high[0]) * part(i, 28)
+    const size: [number, number, number] = [big * left, big * (0.45 + 0.55 * part(i, 26 + salt)) * left, big * (0.4 + 0.6 * part(i, 27 + salt)) * left]
+    const high = T.high[0] + (T.high[1] - T.high[0]) * part(i, 28 + salt)
     const z = high * 4 * flown * (1 - flown) + size[2]
     const spin = 2.2 * Math.min(flown, 1)
     const far = T.start + (ends - T.start) * flown
-    out.push({ x: F.at.x + far * Math.cos(angle), y: F.at.y + far * Math.sin(angle), z, size, turn: [part(i, 29) * 6.28 + spin * (part(i, 30) - 0.5) * 2.4, part(i, 31) * 6.28 + spin * (part(i, 32) - 0.5) * 2.4, part(i, 33) * 6.28] })
+    out.push({ x: at.x + far * Math.cos(angle), y: at.y + far * Math.sin(angle), z, size, turn: [part(i, 29 + salt) * 6.28 + spin * (part(i, 30 + salt) - 0.5) * 2.4, part(i, 31 + salt) * 6.28 + spin * (part(i, 32 + salt) - 0.5) * 2.4, part(i, 33 + salt) * 6.28] })
   }
   return out
 }
+// The rocks thrown from the hull's foot (ROOM_HULL.rocks): where each is on this frame. Nothing while the switch is off, before the strike and from `gone`.
+function roomHullRocksAt(n: number): RoomRock[] | undefined {
+  const F = ROOM_HULL, T = F.rocks
+  if (!F.on || !T.on) return undefined
+  return blowRocks(F.at, Math.round(exact(F.lands)), T, T.clear, exact(T.gone), n)
+}
+// ONE ROW OF A LIST OF BLOWS: something lands on the floor at page place (`x`, `y`) on frame `at`. `dust` and `rocks`: false leaves that body out;
+// numbers given there stand in place of ROOM_BLOW's for this row alone. `clear`: the side the rocks leave free (where the lens or a fighter's face is).
+// `gone`: the frame by which rocks and dust are nothing; with none, the dust lasts its own `lasts` beats and the rocks ROOM_BLOW.gone beats.
+export interface RoomBlow { at: number; x: number; y: number; clear?: { x: number; y: number }; gone?: number; dust?: Partial<BlowDust> | false; rocks?: Partial<BlowRocks> | false }
+// The numbers of a blow that is not the hull's: a foot, a body. The hull's footprint is about 475 by 665 page units (MEASURED by the boss helper, 11:33
+// AM MT Dec 4) and its numbers stand in ROOM_HULL; these are for something about a quarter as wide. Each is a PICK by the arena helper, NOT YET DRAWN.
+export const ROOM_BLOW: { dust: BlowDust; rocks: BlowRocks; gone: number } = {
+  dust: { round: true, near: 1, edge: 0.25, rag: 1, quick: 4, ahead: 2, low: 0.7, first: 0.6, grows: 1, lasts: 1.5, from: 45, reach: 170, wide: 55, deep: 14, thick: 3, tone: 1.4, side: 1 },
+  rocks: { count: 9, lead: 2, late: 2, open: 1.1, start: 70, flies: [0.4, 0.6], high: [45, 130], out: [40, 170], size: [8, 26], large: { count: 2, size: [28, 38] }, breaks: 8 },
+  gone: 1.25
+}
+// The rocks' bodies in the room (the power-up's count): a frame that asks for more rocks than that gets the first of them.
+const ROCK_BODIES = ROOM_ROCKS.count[0] + ROOM_ROCKS.count[1]
+// The rings and the rocks of every blow of a list on frame `n`. A plain function of the list and the frame.
+export function roomBlowsAt(blows: readonly RoomBlow[], n: number): { rings: RoomRing[]; rocks: RoomRock[] } {
+  const rings: RoomRing[] = [], rocks: RoomRock[] = []
+  blows.forEach((b, j) => {
+    const struck = Math.round(b.at)
+    if (b.dust !== false) {
+      const ring = blowRing(b, struck, { ...ROOM_BLOW.dust, ...b.dust }, b.gone ?? Infinity, n)
+      if (ring) rings.push(ring)
+    }
+    if (b.rocks !== false) {
+      const thrown = blowRocks(b, struck, { ...ROOM_BLOW.rocks, ...b.rocks }, b.clear, b.gone ?? struck + ROOM_BLOW.gone * BEAT, n, 40 * (j + 1))
+      if (thrown) rocks.push(...thrown)
+    }
+  })
+  return { rings, rocks: rocks.slice(0, ROCK_BODIES) }
+}
+// The blows of the 55-bar cut's own list: none. (The 53-bar cut's lists stand with its rows.) With none, nothing of this film changes.
+export const ROOM_BLOWS: readonly RoomBlow[] = []
 export function roomRocksAt(n: number): RoomRock[] | undefined {
+  const own = roomOwnRocksAt(n)
+  if (!ROOM_BLOWS.length) return own
+  const more = roomBlowsAt(ROOM_BLOWS, n).rocks
+  return more.length ? [...(own ?? []), ...more].slice(0, ROCK_BODIES) : own
+}
+function roomOwnRocksAt(n: number): RoomRock[] | undefined {
   const R = ROOM_ROCKS
   const first = exact(R.waves[0]), down = exact(R.down)
   if (n < first || n >= down + R.breaks) return roomHullRocksAt(n)
