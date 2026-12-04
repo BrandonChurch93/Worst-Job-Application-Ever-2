@@ -3665,3 +3665,37 @@ WAITS FOR PASS 5: the knee plate bursting off on 29.1a; struck(n) in s6 for 38.1
 - Plates over the cap, SEEN on join stills (sheet q): 54.1 is a stone slab (the wreck's; the director gave it to the wreck); 18.4 to 19.4 is the machine's own near-side thigh, its knee spike 316 over the floor: the director chose the lens (camera builder), the body keeps its heading.
 - Order 687 (the lead, by the director 4:25): SHUTTER.held OFF in pass 4 and every join; the trial of two pictures of 49.3 drawn on my machine after 4:40 with the switch on as scratch only, draft and review, sent to the critic with the one question (out-mail/boss-trial-shutter-held-49.3-draft-and-review.png). SEEN by me on both: one word. The lead rules on the critic's read. 14.3 upside down stays. Free space is read before every draw (MEASURED 4,891 MB before the trial).
 - Sheets since: q (plates), r (knee plate), the trial sheet.
+
+## 2026-12-04 11:48:03 UTC: IN FORCE reading after a shortening (LATE, the twentieth time)
+OWN FAULT: the reading came after three commands of bar 27 work, not as the first action (row 122). Rows read: 7, 19, 56, 66, 70, 122, 134, 135, 136, 137, 158, 161, 166. Held: no publish, merge, freeze, final (7); the walk, the landing and the press unchanged (137); the boss answers every blow (135); commits authored as BrandonChurch93 (166).
+Bar 27, MEASURED before the cure (scratch test, per-frame move in pixels of foot.0 to foot.3 between scene frames): 2557: 25, 37, 29, 20 and 2589: 24, 37, 29, 20, the cap 2 on both. After the cure (calm legs blended in the room over 8 frames at each end of the borrowed swipe): 2557: 2, 2, 2, 2 and 2589: 2, 2, 2, 1.
+
+## 2026-12-04 12:14 UTC IN FORCE reading after a shortening (LATE, the twenty-first time: three scratch commands and one kit edit ran before it)
+Rows 7, 19, 56, 66, 70, 122, 134, 135, 136, 137, 158, 161, 166 read. Binding here: no publish, merge, freeze, final (7); the Submit button, walk, landing and press unchanged (137); turret inside and out is his liked look (56); the boss answers every blow, no two shots alike (135).
+Orders logged: 691 (a film, strip or sheet is attached ONCE, to the critic; md5, size, head and one line to the others), 693 (thigh plate of 29.1a may stay off to the machine's end behind ONE switch of its own; switch off = 641f310e; 12833, 12834, 13133 equal by hash; bars 33, 34 are the boss-look's cell).
+Bar 27 findings so far (MEASURED in scratch tests, SEEN on stills j24, j26): constant fight clock 0 gave borrowed frames of old 9078 to 9558 dead lamps and no eye (OWN FAULT, cured by BEFORE_FIGHT per file); room light read from the lent frame (cured by keeping the calm colours); furnace pools hidden for old >= STRAFE (cured by poolsOf); the hard-edged glow of sheet o is the look's eye flare cut by the old film's rail box, set at render time, so an override from the pose does not reach the picture; now tried as an onBeforeRender wrap on the rail-keyed materials.
+
+## 2026-12-04 12:24 UTC pass 5 work, decisions
+- ORDER 8 (director 5:16) read in full. Mine: point 2 (the orange pane), point 5 (the cannon leaves in view on bar 32, with the fight builder), point 7 (10.3+ limb and he in one frame, with acting and camera), point 10 (bar 28 red patch).
+- THE PANE answered 5:17: MINE in two parts (eye state 2 from 26.2+ doubled the look's eye flare; the straight edges are the old film's health-bar rail cut). Director 5:17: rail off for the machine on every frame of the scene, eye 1 on 30.3 to 31.2, one soft burst per stamp.
+- DECIDED: `unrailed(m)` in my kit wraps onBeforeRender of rail-keyed materials of the scene's machine; exported for the boss-look's s1, s5 (line mailed 5:21).
+- DECIDED (order 693): ONE switch `PLATE_STAYS.off` in kit/machine-acts.ts (true = plate off from 29.1a to the machine's end, false = back on from 33.1 as 641f310e); `shedAt(n)` used by act() for every cell of mine; `bared(n, m)` for the boss-look's s5.
+- DECIDED: bar 28 landing lights taken out (the red patch); rockets drawn as a dark body, hot nose, four tail pieces thinning and fading in HOT; knee sparks all HOT and half as wide (SEEN on 9777: white sticks near the lens read as drawing errors, OWN FAULT); a glint rides the flying plate.
+- Boss-look asked 5:22 for `m.states.set(..., lamp)`; director 5:21: only with md5 proof on two frames of bars 35 to 55. Its kit file taken from its head 10da0357 (untracked copy, not mine, never committed).
+- NOT in this head: the cannon leaving in view on bar 32 (clashes with "from 32.4 no cannon on any picture" unless the throw ends by 32.4; needs the fight builder's heave); 10.3+.
+
+## 2026-12-04 12:37 UTC IN FORCE reading after a shortening, LATE (twenty-second)
+- OWN FAULT: the reading (rows 7, 19, 56, 66, 70, 122, 134, 135, 136, 137, 158, 161, 166) was run after four commands of the new wake (a scratch test of the cap's place, tests and tsc, one push, two mails), not as the first action. Nothing was built between except the glob line of s8, already decided before the shortening.
+- MEASURED (scratch vitest in /tmp/wtBossJoin4, removed after): the cap's middle on 51.4 to 54.1 lies on s8 stand(n) within 1 pixel, 62 to 68 pixels over the floor; 14 frames after 54.1 it is at page (1724,496) 195 up (thrown).
+- Pushed wip/b_boss_builder-fight a2b084cacb0ce7b4f4a25ea8aeab7cf2b9737ee5 (ls-remote): s8 reads '../kit/tears.ts'. Tests 4 files, 24 pass; tsc passes. TESTED, NOT DRAWN.
+- Mails: shell (LOW, done), finish builder (LOW, the cap's place: stand(n), 65 up).
+
+## 2026-12-04 12:45 UTC bar 32's cannon, second head for pass 5
+- DECISION: the cannon of bar 32 is carried, not rebuilt: the whole carriage is moved in the room by holds(n) minus holds(32.2+) (the fight builder's export, read as an option) and on 32.4a flies 60 pixels a frame to page-right, 3 up the page, 26 over the floor, turning 0.35 a frame. Switch TEAR.on in s4. Kit: Stance.torn, tear(), seated() puts the carriage's turn back before each pose.
+- OWN FAULT: the first flight speed (130 a frame) left the picture in two frames; slowed to 60 after one strip. No coil is drawn snapping; no torn seat on the hull.
+- MEASURED: stills /tmp/bs/j32 (nine, film 10130 to 10203) and /tmp/bs/j33 (six, 10196 to 10202), draft; cannon seen on 10197, 10198, a trace on 10199, gone on 10200. md5 equal before and after: 7900 4566ab61d23a619e6246e0e7d48d5907, 12090 15adb638f7f4e6e188f159f639fb6b44. Tests 24 pass, tsc passes.
+- Pushed wip/b_boss_builder-fight 8eaa1b29d0f9d57d7d02b534f98a01e4766480d9 (ls-remote), trailer once.
+- Sheet t to the critic: out-mail/boss-sheet-t-bar32-cannon.png md5 6f38b248a8ba5686278dfd8aa1f156fc, 1,907,121 bytes, one question. No read yet.
+- Critic on sheet s (5:38): pane on 10004 TAKEN AS A STEP; stamps NOT TAKEN (burst a white point, head's glow louder, his arrow hidden, blade over the word). Director: they ride pass 5 named; for pass 6: head's glow down, burst three times as large at the sole, blade clear of the word on 30.3 to 31.2.
+- Flagged to the director for a ruling: lead's 'from 32.4 no cannon on any picture' against order 8 point 5 (cannon now on 10198, 10199).
+- Mails 5:45 to 5:46: critic (sheet t), director (HIGH, second head), wiring, fight builder (LOW).
