@@ -1,0 +1,128 @@
+// THE WRECK ON THE COUNT OF 53 BARS (plan53): the wreck helper's one function for the new bars. A thin cell of a new sequence does nothing but call it.
+// It is handed that count's clock and imports nothing from the clock's folder. It is a part of its own (PART53): nothing of the film of the 55 bars reads this file,
+// and with no cell that calls it nothing of it is made or drawn. The table is wreck-plan53.ts; the state, the body and the groups are the ones the 55 bars use,
+// called, not changed. The four kinds of change under the last beam (the lens's sight, the rubble kept low, the cap's way, the thinned dust) are not in it.
+import * as THREE from 'three'
+import { makeKit } from '../../../arena/props'
+import { fps as OLD_FPS } from '../../../arena/wounds/plan'
+import { config } from '../../../config'
+import type { PartMaker } from '../../../real/types'
+import type { Shape } from '../../../stage/types'
+import { MACHINE_CARRY, wreckRoom } from './wreck'
+import { makeWreckBody, type WreckBody, type WreckMake } from './wreck-body'
+import type { GroupOf } from './wreck-groups'
+import { clockFrameAt, packState, unpackState, wreckStateAt, type FloorGroup, type WreckPlan, type WreckState } from './wreck-layer'
+import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, DUSK_HIT53, FAR_HITS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, SETTLED53, type GroupSpec53, type Moment53 } from './wreck-plan53'
+
+export const PART53 = 'fight-wreck-53'
+
+// The clock of the 53 bars, as it is handed in: the scene's frames in a second, and the scene's frame (not rounded) of a place written as the cue sheet writes it.
+export interface Clock53 { fps: number; exact(at: string): number }
+// The moments handed in with it, each as a frame of the scene. Left out, or null: the place wreck-plan53.ts falls back on.
+export type Moments53 = Partial<Record<Moment53, number | null>>
+
+const PLACE = /^(@[a-z]+|\d+\.[1-4]\+?)(?:~(-?\d+))?$/
+// A place of the table cut into its bar and beat (or its moment) and its frames after it.
+export function placeOf(at: string): { base: string; after: number } {
+  const m = PLACE.exec(at)
+  if (!m) throw new Error(`wreck53: not a place of the table: ${at}`)
+  return { base: m[1]!, after: m[2] ? Number(m[2]) : 0 }
+}
+
+// The rows of a group's clock (wreck-layer.ts, FloorGroup.clock) from its short form: made on `at`, the old film's order run in `over` frames, then the old film's
+// own rate as far as `rest`. `rate`: old frames in a frame of the scene.
+export function clockOf(g: GroupSpec53, rate: number): [string, number][] {
+  const { base, after } = placeOf(g.at), on = (n: number): string => `${base}~${after + n}`
+  if (g.to < g.from || (g.to > g.from && g.over < 1) || (g.rest !== null && g.rest < g.to)) throw new Error(`wreck53: the clock of group ${g.name} does not run forward`)
+  const rows: [string, number][] = [[on(0), g.from]]
+  if (g.to > g.from) rows.push([on(g.over), g.to])
+  if (g.rest !== null && g.rest > g.to) rows.push([on(g.over + Math.ceil((g.rest - g.to) / rate)), g.rest])
+  return rows
+}
+
+export interface Wreck53 {
+  part: typeof PART53
+  parts: Record<string, PartMaker>
+  // The wreck of the scene's frame `n` as one shape (what a thin cell pushes).
+  shape(n: number): Shape
+  // For the room, the reader and the test.
+  stateOn(n: number): WreckState
+  frameOf(at: string): number
+  plan: WreckPlan
+  groups: readonly FloorGroup[]
+}
+
+// The floor lies at rest under the wreck until the wreck is settled, unless a room is in the scene (wreck.ts, wreckRoomIs): then the wreck rides the room's nine slabs.
+const AT_REST: readonly THREE.Matrix4[] = Array.from({ length: 9 }, () => new THREE.Matrix4())
+
+export function wreck53(clock: Clock53, moments: Moments53 = {}): Wreck53 {
+  if (!(clock.fps > 0)) throw new Error('wreck53: the clock handed in has no rate')
+  const memo = new Map<string, number>()
+  // The scene's frame of a place of the table: frames come from the clock handed in, and from nowhere else.
+  const frameOf = (at: string): number => {
+    let f = memo.get(at)
+    if (f === undefined) {
+      const { base, after } = placeOf(at)
+      if (base[0] === '@') {
+        const name = base.slice(1) as Moment53
+        if (!(name in MOMENTS53)) throw new Error(`wreck53: no such moment: ${at}`)
+        const handed = moments[name]
+        f = (handed === undefined || handed === null ? frameOf(MOMENTS53[name]) : handed) + after
+      } else f = clock.exact(base) + after
+      if (!Number.isFinite(f)) throw new Error(`wreck53: the clock gives no frame for ${at}`)
+      memo.set(at, f)
+    }
+    return f
+  }
+  const secondsOf = (at: string): number => frameOf(at) / clock.fps
+  const plan: WreckPlan = { floor: FLOOR53, ledger: LEDGER53, bursts: BURST_HITS53, heaps: HEAP_HITS53, cracks: CRACKS53, changeOver: CHANGE_OVER53, settled: SETTLED53, border: BORDER53 }
+  // Until its place a group is shown on the frame before its clock's first: the old film must have begun by then (before its floor's first frame it has no picture).
+  for (const g of GROUPS53) if (g.from - 1 < FLOOR53[0]![1]) throw new Error(`wreck53: the clock of group ${g.name} begins before the old film's floor does`)
+  const rate = OLD_FPS / clock.fps
+  // A group with `until`: its last row stands on that place, with the old frame its wounds have come to there at the old film's own rate.
+  const rowsOf = (g: GroupSpec53): [string, number][] => {
+    if (g.until === undefined) return clockOf(g, rate)
+    if (g.rest !== null) throw new Error(`wreck53: group ${g.name} has a rest and a place it plays until`)
+    const rows = clockOf(g, rate), last = frameOf(`${placeOf(g.at).base}~${placeOf(g.at).after + g.over}`), end = frameOf(g.until)
+    if (!(end > last)) throw new Error(`wreck53: group ${g.name} plays until a place before it is made`)
+    rows.push([g.until, g.to + (end - last) * rate])
+    return rows
+  }
+  const groups: readonly FloorGroup[] = GROUPS53.map((g) => ({ name: g.name, eras: g.eras, holes: g.holes, clock: rowsOf(g) }))
+  const apart: GroupOf[] = groups.map((g, at) => ({ name: g.name, eras: g.eras, holes: g.holes, at }))
+  const stateOn = (n: number): WreckState => wreckStateAt(n / clock.fps, secondsOf, groups, plan)
+  const floorOn = (at: string): number => clockFrameAt(FLOOR53, secondsOf(at), secondsOf)
+  // The last beam, as the 55 bars make it with every kind off: the floor's frame on each of the five hits, their seconds after the first, the far end's hits, the
+  // line the machine is carried along, the dust by its place, the dusk on the broken pieces.
+  const make = (): WreckMake => {
+    const first = secondsOf(BURST_HITS53[0])
+    return {
+      sweep: 'left-first', groups: apart, cracks: CRACKS53,
+      burstsAt: BURST_HITS53.map(floorOn), after: BURST_HITS53.map((at) => secondsOf(at) - first), far: FAR_HITS53.map((at) => secondsOf(at) - first), carry: MACHINE_CARRY, stone: 'side',
+      cap: null, dust: { far: FAR_HITS53.map(floorOn), thin: null }, dusk: { from: floorOn(DUSK_HIT53) }, sight: null, low: null
+    }
+  }
+  const settled = frameOf(SETTLED53)
+  const maker: PartMaker = {
+    key: (s) => (s.kind === 'anchor' ? PART53 : ''),
+    make(): THREE.Object3D {
+      const root = new THREE.Group()
+      root.name = PART53
+      root.userData.wreck = makeWreckBody(config.seed, wreckRoom()?.kit ?? makeKit(), root, make())
+      return root
+    },
+    pose(o, s): void {
+      const body = o.userData.wreck as WreckBody, v = s.v
+      if (!v || v.length < 3) { o.visible = false; return }
+      o.visible = true
+      body.pose(unpackState(v.slice(1), CRACKS53.length), { slabs: wreckRoom()?.slabs ?? (v[0] ? null : AT_REST), faded: wreckRoom()?.faded ?? null })
+    },
+    drop(o): void { (o.userData.wreck as WreckBody | undefined)?.dispose() }
+  }
+  return {
+    part: PART53,
+    parts: { [PART53]: maker },
+    shape: (n) => ({ id: PART53, part: PART53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= settled ? 1 : 0, ...packState(stateOn(n), CRACKS53.length)] }),
+    stateOn, frameOf, plan, groups
+  }
+}

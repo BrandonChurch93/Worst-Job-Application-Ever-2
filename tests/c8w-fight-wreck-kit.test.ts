@@ -249,7 +249,7 @@ describe('the wreck body', () => {
     } finally { setFilmFrame(null); a.dispose(); b.dispose() }
   })
 
-  // THE LAST BEAM (the director's polish order 1): the bursts and the heaps on clocks of their own.
+  // THE LAST BEAM: the bursts and the heaps on clocks of their own.
   const many = (o: THREE.Object3D): THREE.InstancedMesh[] => { const out: THREE.InstancedMesh[] = []; o.traverse((x) => { if ((x as THREE.InstancedMesh).isInstancedMesh) out.push(x as THREE.InstancedMesh) }); return out }
   const there = (a: ArrayLike<number>, i: number): boolean => [0, 1, 2, 4, 5, 6, 8, 9, 10].some((k) => a[i * 16 + k] !== 0)
   const piece = (m: THREE.InstancedMesh, i: number): number[] => Array.from(m.instanceMatrix.array.slice(i * 16, i * 16 + 16))
@@ -325,7 +325,7 @@ describe('the wreck body', () => {
       const off: number[] = []
       for (const f of w.fliers) {
         if (f.x < 1600) {
-          // On 52.1 or on 52.4 and at no time between (the director's polish order 7, line 4: each break on its beat, stillness between): on 52.1 within the first quarter of
+          // On 52.1 or on 52.4 and at no time between (each break on its beat, stillness between): on 52.1 within the first quarter of
           // the machine's way, the blast's own round, so the machine is no further from it than that; on 52.4 further along the furrow the machine has torn open by then.
           expect(f.after === 0 || Math.abs(f.after - after[1]!) < 1e-9).toBe(true)
           expect(f.after === 0).toBe(along(f.x, f.y) < 0.25)
@@ -402,7 +402,7 @@ describe('the wreck body', () => {
       const mine = many(w.object), olds = many(c.object), high = w.fliers.filter((f) => f.long !== 60), t541 = exact('54.1')
       expect(high.length).toBe(CAP_LANDS.length)
       const snap = (n: number): string => { w.pose(wreckStateOn(n)); return high.map((p) => piece(p.mesh, p.at).map((v) => v.toFixed(3)).join(',')).join(';') }
-      // No frame of 54.3 and 54.4 equals the one before (the director's polish order 8, point 4).
+      // No frame of 54.3 and 54.4 equals the one before.
       let before = snap(Math.ceil(exact('54.3')) - 1)
       for (let n = Math.ceil(exact('54.3')); n < exact('55.1'); n++) { const here = snap(n); expect(here).not.toBe(before); before = here }
       // Each comes down on its own half beat, a different one each, and from there lies where the old film lays it: the same place and turn, to the last number.
@@ -434,7 +434,7 @@ describe('the wreck body', () => {
         expect(m.z).toBeLessThan(CAP_FALL * frames * frames / 8 + 40)
         expect(Math.hypot(m.x - (a.x + b.x) / 2, m.y - (a.y + b.y) / 2)).toBeLessThan(8)
       }
-      // The cap's way (the boss's table of record, STATED 4:46 AM MT: straight in time from (1800,481) on 54.1 to (1180,606) on 55.1, its height 68 and an arc of 300 over
+      // The cap's way (the boss's table of record: straight in time from (1800,481) on 54.1 to (1180,606) on 55.1, its height 68 and an arc of 300 over
       // it; lying flat about 192 long and 73 short): on no frame is the middle of one of the five inside the cap's own box, 100 pixels thick about its height.
       for (let n = Math.ceil(t541); n < exact('55.1'); n++) {
         w.pose(wreckStateOn(n))
@@ -958,7 +958,7 @@ describe('the beam\'s light on the thrown stone', () => {
 
 describe('the soot and char on the slabs at the last border', () => {
   const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
-  // The two mark meshes of each slab, as the old wounds order them (the arena helper, 4:27 AM MT, December 4: render order 45.7 and 45.75 under wounds-slab-N).
+  // The two mark meshes of each slab, as the old wounds order them (render order 45.7 and 45.75 under wounds-slab-N).
   const marks = (o: THREE.Object3D): THREE.Mesh[] => { const l: THREE.Mesh[] = []; o.traverse((x) => { if (Math.abs(x.renderOrder - 45.7) < 1e-6 || Math.abs(x.renderOrder - 45.75) < 1e-6) l.push(x as THREE.Mesh) }); return l }
   const shown = (x: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = x; p; p = p.parent) if (!p.visible) return false; return true }
   const light = (): number[] => [woundsNow.dim.value, woundsNow.night.value, woundsNow.day.value.x, woundsNow.cool.value, woundsNow.beam.value]

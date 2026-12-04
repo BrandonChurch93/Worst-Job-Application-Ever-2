@@ -13,8 +13,9 @@ import { PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
 import type { Kit } from '../../../arena/props'
 import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import type { BossView } from '../../../boss/view'
-import type { Age, WreckState } from './wreck-layer'
-import { CRACK_SETS, makeCracks, type Cracks } from './wreck-cracks'
+import { floorsApart, type Age, type WreckState } from './wreck-layer'
+import { makeGroupBodies, type GroupBodies, type GroupOf } from './wreck-groups'
+import { CRACK_SETS, makeCracks, type CrackSet, type Cracks } from './wreck-cracks'
 
 export interface WreckPose {
   // How far a low lens stands things upright (0 to 1), and how far the lens has faded each pillar out of its way (by the pillar's id): as the room is posed.
@@ -27,6 +28,8 @@ export interface WreckBody {
   object: THREE.Group
   pose(state: WreckState, how?: WreckPose): void
   dispose(): void
+  // The groups of wounds on clocks of their own (null when the body is made without `groups`).
+  groups: GroupBodies | null
   // For the reader and the test: what rides a clock of its own under the last beam (none when the body is made without `burstsAt`).
   rides: readonly { heap: boolean; index: number; lo: number; rest: number; pieces: readonly { mesh: THREE.InstancedMesh; at: number }[] }[]
   // Each thrown piece of the last beam, on a clock of its own: `after`, seconds after the first hit at which it leaves the floor; `x`, `y`, where (page pixels); `born`, the old
@@ -70,7 +73,7 @@ function found(cuts: readonly PillarCut[], lists: readonly (readonly THREE.Objec
   return { bodies, sheets }
 }
 
-// The swept beam of bar 13 runs LEFT end first in the new fight (the director, 1:59 AM MT, December 4); the old one ran right end first, and the old body wrote the frame each mark is
+// The swept beam of bar 13 runs LEFT end first in the new fight; the old one ran right end first, and the old body wrote the frame each mark is
 // born on into its shapes (the first number of `aLife`). Here those births are mirrored within the old sweep, in this body's own shapes only: no old file and no shared list is touched.
 // What it does NOT turn round: the small stones beside the channel, which the old pose throws by its own list (they keep the old order; named as a stand-in).
 // SMOKE: the old smoke of the channel is born up to this many frames after its mark; it is mirrored with it.
@@ -88,7 +91,7 @@ export function turnSweepRound(root: THREE.Object3D): number {
   return turned
 }
 
-// THE LAST BEAM: THE BURSTS AND THE HEAPS ON THEIR OWN CLOCKS (the director's polish order 1, 2:35 AM MT, December 4; what and why: wreck-layer.ts, BURST_HITS).
+// THE LAST BEAM: THE BURSTS AND THE HEAPS ON THEIR OWN CLOCKS (what and why: wreck-layer.ts, BURST_HITS).
 // The old body draws each loose piece and each lifted slab as one place in a mesh of many, and writes that place anew at every pose from the film's frame alone. So a thing can be
 // shown at another frame than the floor's without touching the old body: the old pose is called once more at the thing's own frame, its places are read out, and after the floor's
 // pose they are written back over what the floor's frame put there. Which places belong to a burst or a heap is found from the old pose itself, once, when the body is made:
@@ -112,8 +115,8 @@ interface Ride {
 }
 // A THROWN PIECE FLIES WHEN THE MACHINE IS THERE. The old film throws its five sprays off the whole length of the furrow; in the scene the blast carries the machine along it from
 // the first hit to the second and breaks it four times more at the far end. So each thrown piece has a clock of its own, by where it leaves the floor.
-// FIVE BREAKS, EACH ON ITS BEAT, STILLNESS BETWEEN (the director's polish order 7, line 4, 4:06 AM MT, December 4: "the five breaks 52.1, 52.4, 53.1, 53.2, 54.1 each one piece
-// coming off on its beat with stillness between; now it is one churn of grey plates and two are felt"). So no piece flies between the hits any more: left of CARRIED a piece
+// FIVE BREAKS, EACH ON ITS BEAT, STILLNESS BETWEEN (52.1, 52.4, 53.1, 53.2 and 54.1: each break is felt alone
+// because the wreck is still between them; when plates flew all through the two bars, three of the five were lost). So no piece flies between the hits any more: left of CARRIED a piece
 // flies on the first hit if it lies within the first NEAR of the machine's way from `carry.from` to `carry.to` (the blast's own round), and on the second hit, where the machine
 // strikes the far end, if it lies further along the furrow the machine has by then torn open; from CARRIED on it flies on one of the machine's breaks at the far end, each old
 // spray on its own (`far`, in the old order), no more than LATE frames after the hit. The flight itself is the old film's, frame for frame, read once when the body is made;
@@ -126,6 +129,12 @@ const filled = (a: ArrayLike<number>, i: number): boolean => { for (const k of [
 
 export interface WreckMake {
   sweep?: 'old' | 'left-first'
+  // The groups of the floor's wounds that have a clock of their own (wreck-groups.ts): one more old body to each, drawn with that group's wounds alone at the group's own
+  // frame (WreckState.floors) on every frame where some group stands apart from the floor's frame; on every other frame this body draws everything, as it always did.
+  // The kinds below (the lens's sight, the rubble kept low, the thinned dust, the last beam's own clocks) are of this body's pieces alone. Left out, or empty: no group.
+  groups?: readonly GroupOf[] | null
+  // The sets of cracks of light the state carries, in the state's order. Left out: the sets of the 55 bars (CRACK_SETS).
+  cracks?: readonly CrackSet[] | null
   // The floor's frame on each of the five hits of BURST_HITS: the dust of each old burst is born there. Left out: the bursts and the heaps stay on the floor's clock, as the old film has them.
   burstsAt?: readonly number[] | null
   // With `burstsAt`: the seconds of each of the five hits after the first, and the line the machine is carried along from the first hit to the second (page pixels).
@@ -144,16 +153,14 @@ export interface WreckMake {
   // its dusk begins to fall) and after, each frame as far past the power-up as the floor's frame is past `from`; never lighter than the old film has them on that frame. From
   // the frame the old dusk has fallen (POWERUP + DUSK_FALLS) they take the old film's light again, which is the same. Left out: the old film's light on every frame.
   dusk?: { from: number } | null
-  // The lens's sight kept clear (the director, 6:30 AM MT, December 4, from two critics on pass 5: "a black block in front"; "no part passes between the lens and the cap or
-  // the beam on those frames"). `lines`: one for each of those frames, with the wreck's `state` on it, the lens's `eye`, the places `to` it must see (page pixels and height)
+  // The lens's sight kept clear (why: wreck.ts, killSight). `lines`: one for each of those frames, with the wreck's `state` on it, the lens's `eye`, the places `to` it must see (page pixels and height)
   // and the seconds after the first hit, `from` and `until`, between which that lens holds (from the cut into it to the cut out of it). A piece of the old wreck's many
   // (thrown, lifted or lying) that is at least `least` pixels from its middle to its furthest corner and on such a frame stands between `near` and `far` of the way from the
   // eye, with its middle nearer one of the lines than its own reach and `clear` pixels (for the first `core` places of a line: and `cone` times its way from the eye besides; or, where the line gives `round`, the half width of each place seen, that share of it,
   // the middle of the lens's picture), and with its top as it stands turned no further under that line than the same width, is not drawn while that lens holds: no flight of it is changed, and before and after it is where it always was. Read once, when the
   // body is made, with no room's slabs. Left out: every piece is drawn on every frame.
   sight?: { clear: number; near: number; far: number; cone: number; least: number; lines: readonly { state: WreckState; eye: readonly [number, number, number]; to: readonly (readonly [number, number, number])[]; core: number; round?: readonly number[]; from: number; until: number }[] } | null
-  // THE RUBBLE BY THE HULL KEPT LOW (the director's polish order 10, point 2, 7:58 AM MT, December 4, from three critics on pass 6: the machine is not told from the rubble;
-  // the rubble within one machine's width of the hull is kept low through bars 52 and 53, so that the body's outline stands free). `lines`: one for each frame of the
+  // THE RUBBLE BY THE HULL KEPT LOW (why: wreck.ts, killLow). `lines`: one for each frame of the
   // stretch, with the wreck's `state` on it and the hull's place `at` (page pixels). A piece of the old wreck's many that on such a frame is at rest (where it was the frame
   // before), stands with its top more than `tall` pixels over the floor and has its middle within `wide` pixels of the hull's place is drawn sunk, straight down, by as
   // much as its top stands over `tall` at its highest, from `from` to `until` seconds after the first hit (cut to cut): it rises, turns and lies as it did, that much
@@ -162,16 +169,15 @@ export interface WreckMake {
   low?: { tall: number; wide: number; from: number; until: number; lines: readonly { state: WreckState; at: readonly [number, number] }[] } | null
   // The dust of each old burst by its place: with `far` (the floor's frame of each old burst's hit at the far end) a puff is born on the hit a piece leaving the floor at its
   // place would fly on. Left out: every puff of an old burst is born on that burst's own new hit, wherever it lies.
-  // `thin`: the dust of the old film born on the floor's frame `from` or after it is drawn `size` times as wide and `by` times as strong (the director, 6:30 and 6:35 AM MT,
-  // December 4, from three critics on pass 5: "four to ten pictures in a row are grey smear as the cap flies up"; "the cap and he read through it on every picture"). The
+  // `thin`: the dust of the old film born on the floor's frame `from` or after it is drawn `size` times as wide and `by` times as strong (why: wreck.ts, DUST_THIN_HIT). The
   // smoke is left as it is. Left out: every puff as wide and as strong as the old film has it.
-  // `split` (the sheet critic, 7:18 AM MT, December 4: the puffs read as flat round blobs; the director, 7:20 AM MT: each puff as two or three smaller ones set apart):
+  // `split` (why: wreck.ts, DUST_PARTS):
   // beside each thinned puff, `parts` - 1 more of it, each `size` times as wide as the one before, set `apart` times the puff's own width from it (round it by the puff's
   // own number) and born `late` frames after the one before; each drifts the puff's own way. Left out: one puff where the old film has one.
   dust?: { far: readonly number[]; thin?: { from: number; by: number; size: number; split?: { parts: number; size: number; apart: number; late: number } | null } | null } | null
   // The beam's light on the thrown and lifted stone. 'old' (and left out): the old film's, pale blue-white plates. 'side': dark stone lit only on the faces that look at the
-  // beam (the director, 3:54 AM MT, December 4, from the sheet critic on the join: "big pale blue-grey slabs with no shading, lighter than the sky, read as card or ice";
-  // "as dark as the floor they come from, the broken faces darker, lit only on the side toward the beam").
+  // beam (on the joined film the old pieces were one flat pale tone, paler than the sky behind them: `side` gives a piece the floor's own darkness, darker still on
+  // its broken faces, with light on the side toward the beam alone).
   stone?: 'old' | 'side'
 }
 // The old film's line for the beam's light on a thrown lump (arena/wounds/stuff.ts, beamLit), and ours for 'side'. Changed in this body's own stuff only, as it is compiled;
@@ -440,13 +446,16 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     if (found < 1) throw new Error('wreck body: no broken piece of the old film is found to take the dusk')
   }
   // The cracks of light: hung last, after everything of the old film has been found in the old body.
-  const cracks = CRACK_SETS.map(makeCracks)
+  const cracks = (make.cracks ?? CRACK_SETS).map(makeCracks)
   for (const c of cracks) wounds.object.add(c.object)
   const axis = new THREE.Vector3()
   const hide = (list: readonly THREE.Object3D[]): void => { for (const o of list) o.visible = false }
 
   const pose = (state: WreckState, how: WreckPose = {}): void => {
     const faded = how.faded ?? null, upright = how.upright ?? 0
+    // The groups of wounds on clocks of their own, each at its own frame, before anything of this body is posed (the old film's numbers are left as the floor's pose sets them).
+    const apart = !!groupBodies && floorsApart(state)
+    groupBodies?.pose(apart ? state.floors! : null, { upright, faded, slabs: how.slabs ?? null })
     // The pieces' dusk: the old film's light as far past its power-up as the floor's frame is past `from`, read out of the old pose first.
     let dusk: number | null = null
     if (pieceDim && state.floor >= make.dusk!.from && state.floor < CUE.POWERUP + DUSK_FALLS) { poseOld(Math.min(CUE.POWERUP + DUSK_FALLS, CUE.POWERUP + state.floor - make.dusk!.from), upright, faded); dusk = now.dim.value }
@@ -533,7 +542,11 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     }
     // The lens's sight on the kill: nothing of a piece kept out of it is drawn while its lens holds.
     if (t !== null && state.floor < CUE.WALK) for (const h of hidden) if (t >= h.from && t < h.until) { h.mesh.setMatrixAt(h.at, EMPTY); h.mesh.instanceMatrix.needsUpdate = true }
+    // Last: what a group has is not drawn by this body while the groups stand apart.
+    groupBodies?.main(apart)
   }
+  // (Made last of all, further down; the pose reads it, so it stands here, empty, before anything is posed.)
+  let groupBodies: GroupBodies | null = null
 
   // (The list of the pieces kept out of the lens's sight is filled further down; the pose reads it, so it stands here, empty, before anything is posed.)
   const hidden: { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[] = []
@@ -623,14 +636,17 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     hidden.push(...found.values())
   }
 
+  if (make.groups && make.groups.length) groupBodies = makeGroupBodies(seed, kit, into, wounds.object, { groups: make.groups, turn: make.sweep === 'left-first' ? turnSweepRound : null, pieceDim })
+
   return {
     object: wounds.object,
     pose,
+    groups: groupBodies,
     rides: rides.map((r) => ({ heap: r.heap, index: r.index, lo: r.lo, rest: r.rest, pieces: r.parts.flatMap((p) => p.at.map((at) => ({ mesh: p.mesh, at }))) })),
     fliers: fliers.map((f) => ({ mesh: f.mesh, at: f.at, after: f.after, x: f.x, y: f.y, born: f.born, rest: f.rest, long: f.long })),
     hidden: hidden.map((h) => ({ ...h })),
     lowered: lowered.map((h) => ({ ...h, down: [h.down[0], h.down[1], h.down[2]] as const })),
     cracks,
-    dispose(): void { wounds.dispose(); for (const c of cracks) c.dispose(); for (const o of own) o.stands.dispose() }
+    dispose(): void { groupBodies?.dispose(); wounds.dispose(); for (const c of cracks) c.dispose(); for (const o of own) o.stands.dispose() }
   }
 }
