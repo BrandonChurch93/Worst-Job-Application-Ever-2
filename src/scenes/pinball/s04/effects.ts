@@ -40,6 +40,8 @@ export const E = {
   thin: 0.5,
   // The sparks at the lip of the chute's mouth on bank.2 live this many frames.
   lip: 10,
+  // The flash on the sign's face at signHit: its size (1 is about a ball and a half across) and how bright.
+  face: 1.8, faceLevel: 1.6,
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -78,7 +80,7 @@ export const standInsAt = (n: number): Fx[] => {
 }
 
 // The numbers of the flipper's blows on click3 and on click2 among the blows' flashes (the list below holds 0 to 7).
-const BLOWS = 8, SAVE = 9
+const BLOWS = 8, SAVE = 9, FACE = 10
 export const draw: Draw = (at, out) => {
   const n = at.n, f = frameOf, ball = ballAt(n), was = (back: number) => ballAt(n - back)
   const lit = n - f(BEFORE.caughtFire), fire = { n, ball, was }
@@ -130,8 +132,13 @@ export const draw: Draw = (at, out) => {
     const age = n - f(name)
     if (age < 0 || age >= E.blow) return
     const b = ballAt(f(name)), s = steel ? steelAt(steel, f(name)) : null
-    fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow })
+    // (On signHit the flash at him stands behind and around his glass, never over it: his arrow is read in the ram; the sign's face has its own below.)
+    fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow, around: name === N.signHit })
   })
+
+  // THE RAM IS SEEN ON THE SIGN (T91 A: the sign takes it): a second flash on the sign's own face, larger than the one at his glass, on signHit's
+  // frame and the frames after, dying.
+  { const age = n - f(N.signHit); if (age >= 0 && age < E.blow) fx.blow(out, { id: FACE, at: { x: sign.c[0], y: sign.c[1], z: sign.c[2] }, age, size: E.face, frames: E.blow, level: E.faceLevel }) }
 
   // bank.2 is the lip of the chute's mouth in the top wall (T91 A 3): the lip is SEEN struck, sparks at it with the flash.
   if (hasFrame(N.bank2)) { const age = n - f(N.bank2), b = ballAt(f(N.bank2)); if (age >= 0 && age < E.lip) fx.sparks(out, { id: 0, at: { x: b.x, y: b.y }, age, frames: E.lip }) }
