@@ -305,12 +305,14 @@ function s6(k: Laid): void {
   hit('40.3', 'punch', e)
   hit('40.3', 'taken', [p[0] + 10, p[1] + 20, p[2] + 30])
   // 40.4 he tumbles left; 41.1 he lands in a skid, spent, both arms hanging; 41.3 the charge lands on his one raised arm; 41.4 the backhand throws him.
-  const land = { x: p[0] - 190, y: p[1] + 30 }
-  k.put('40.4', 'rag', p[0] - 120, p[1] + 20, p[2] * 0.6, 1, 'out', {}, 0.75)
-  k.put(['41.1', -2], 'rag', land.x + 40, land.y, 16, 1, 'in', {}, 1)
+  // On the table of record (version 3) the charge of 41.3 ends with its forefeet about 70 pixels right of where he punched on 40.3, so the tumble is
+  // nearly on the spot: up, over, and a little to the left; a longer one would leave the charge short of him.
+  const land = { x: p[0] - 30, y: p[1] + 30 }
+  k.put('40.4', 'rag', p[0] - 12, p[1] + 20, p[2] * 0.6, 1, 'out', {}, 0.75)
+  k.put(['41.1', -2], 'rag', land.x + 16, land.y, 16, 1, 'in', {}, 1)
   k.unwind(-1)
-  k.put('41.1', 'skid', land.x + 30, land.y, 0, 1, 'line', { hands: [[-20, 16, 5], [22, 15, 5]], grip: [0, 0] })
-  hit('41.1', 'land', [land.x + 30, land.y, 0])
+  k.put('41.1', 'skid', land.x + 10, land.y, 0, 1, 'line', { hands: [[-20, 16, 5], [22, 15, 5]], grip: [0, 0] })
+  hit('41.1', 'land', [land.x + 10, land.y, 0])
   k.put(['41.1', 12], 'hang', land.x, land.y, 0, 1, 'out')
   k.hold(['41.3', -6])
   k.put('41.3', 'hang', land.x - 8, land.y, 0, 1, 'in', { hands: [[-20, 16, 5], [26, 60, 10]], grip: [0, 1], lean: 0.1, strain: 1 }) // one arm raised
