@@ -32,7 +32,21 @@ const HIT = {
   // and gone in so many frames (the blow's own frame and the three after). `on`: back ON by ruling T113 p: the kit's puff was cut square by
   // the floor it stood on (SEEN as a pale block with straight edges behind his glass on streetLand's frame; off by T113 g); the kit now fades
   // it out over the floor, and the critic has read it round. Off, the landing keeps its cause seen without it.
-  dust: { id: 903, level: 0.6, frames: 4, on: true as boolean }
+  dust: { id: 903, level: 0.6, frames: 4, on: true as boolean },
+  // A CUP'S BLOW (T127 bc, T128 l): the flash at the place of contact, on the cup's rim where he struck it: its size, how bright the flare is, and
+  // the share of its light on what stands by (low: a thing at his rim, no lift of the whole picture). From the storm's first blow the cups strike
+  // every other frame, so the flash jumps from his one side to his other; there it GROWS from the storm's first blow to its last (T127 bi 1):
+  // `storm` gives its size and its brightness on the first and on the last, so that the storm is seen rising at him; none outshines him.
+  // The cup blow on the triple kick keeps the kick's own flash. `on`: off, a cup's blow shows the coffee and the bolts alone, as before.
+  // `high`: how high over his floor the flash stands; `out`: how far outside the cup's own rim, toward him, in balls. The cup's lid is wider than
+  // the cup, and the Office's lens looks up the table from above: where he lies beside or beyond the cup the lid lies over the place they touch,
+  // so the flash stands at the lid's rim on his side (the second height); where he lies on the cup's near side it stands at his own middle (the
+  // first), on the place itself. Between the two it goes evenly, by how far down the table from the cup's middle he lies (`near`, a share).
+  cup: { id: 930, size: 0.5, flash: 4, level: 1, light: 0.3, high: [0.5, 1.4] as const, near: 0.5, out: 0.2, storm: { size: [0.35, 0.8] as const, level: [0.7, 1] as const }, on: true as boolean },
+  // HIS KNOCKS ON THE TOP WALL AND THE TARGET (the take's ricochets): the same small flash on the thing, beside him. `on`: off, nothing is drawn.
+  wall: { id: 970, size: 0.5, flash: 4, level: 1, light: 0.3, on: true as boolean },
+  // A touch falls inside the frame before the one that carries its name: his place at the touch is sought on so many steps of that frame.
+  steps: 8
 }
 // The coins a cup pays on a blow: how many, and their size against the table's coin.
 const COIN = { count: 4, size: 0.7 }
@@ -47,6 +61,13 @@ const PAPER = { down: 5, share: 0.5, gone: 0.6, whole: 0.95, hangs: 6 }
 const BOLT = { least: 10 }
 // The cup a bolt jumps to from the cup that struck: the next of the three.
 const nextCup = (id: string): string => cups[(cups.findIndex((c) => c.id === id) + 1) % cups.length]!.id
+// THE STORM'S BOLT GOES BY HIM (T127 bi 2): from the cup that struck it jumps to the OTHER cup of the two he is thrown between (the cup of the
+// blow next to this one in the list), so the bolt crosses the gap he lies in and not the lids away from him. `on`: off, to the next of the three.
+const PAIR = { on: true as boolean }
+const pairCup = (hits: { id: string }[], i: number): string => {
+  const other = [hits[i + 1], hits[i - 1]].find((h) => h && h.id && h.id !== hits[i]!.id)
+  return PAIR.on && other ? other.id : nextCup(hits[i]!.id)
+}
 // The LEFT dead Office flipper, the one he knocks (T33, point 5): the pointer's ring is the effects kit's ring on a flipper (ruling T39), one closed
 // line round the flipper's top along its own outline, at the angle the parts kit hangs it at.
 const flipper = flipperOf('left')
@@ -76,10 +97,10 @@ export const draw: Draw = ({ n }, out) => {
   // 3. THE STORM: a bolt from the cup that strikes to the next, on the storm's blows that lie BOLT.least frames apart or more; the paper blizzard over
   //    the Office. From the triple kick the lightning has stopped; the paper hangs and goes see-through over PAPER.hangs frames.
   let lastBolt = -Infinity
-  listOf('cupHit').forEach((h, i) => {
+  listOf('cupHit').forEach((h, i, all) => {
     if (h.n < storm || h.n >= kick || h.n - lastBolt < BOLT.least) return
     lastBolt = h.n
-    fx.bolt(out, { n, id: i, from: h.id, to: nextCup(h.id), age: n - h.n })
+    fx.bolt(out, { n, id: i, from: h.id, to: pairCup(all, i), age: n - h.n })
   })
   if (n >= storm) {
     fx.paper(out, { at: { x: MID, y: TIER_Y[OFFICE]! + PAPER.down }, age: n - storm, storm: kick - storm, share: PAPER.share, left: Math.min(1, 1 - (n - kick) / PAPER.hangs) })
@@ -124,6 +145,32 @@ export const draw: Draw = ({ n }, out) => {
   listOf('slingOffice').forEach((e, i) => {
     flash(HIT.office.id + i, e.n, HIT.office.size, HIT.office.flash)
     burst(HIT.office.id + i, e.n, HIT.office)
+  })
+  // 6b. A CUP'S BLOW AND A KNOCK ON THE WALL OR THE TARGET: the flash on the thing where he touched it. His place at the touch is the one nearest
+  //     the cup (for a knock: the one farthest against the turn it gave him) among the steps of the frame before the name's frame.
+  const touch = (m: number, far: (b: { x: number; y: number }) => number): ReturnType<typeof ballAt> => {
+    let best = ballAt(m), least = far(best)
+    for (let k = 0; k < HIT.steps; k++) { const b = ballAt(m - 1 + k / HIT.steps), d = far(b); if (d < least) { best = b; least = d } }
+    return best
+  }
+  const last = Math.max(storm, ...listOf('cupHit').filter((h) => h.n < kick).map((h) => h.n))
+  if (HIT.cup.on) listOf('cupHit').forEach((h, i) => {
+    const cup = cups.find((c) => c.id === h.id)
+    if (!cup || h.n >= kick || n < h.n || n >= h.n + HIT.cup.flash) return
+    const b = touch(h.n, (q) => Math.hypot(q.x - cup.c[0], q.y - cup.c[1]))
+    const dx = b.x - cup.c[0], dy = b.y - cup.c[1], d = Math.hypot(dx, dy) || 1
+    // How far through the storm this blow lies: 0 on its first, 1 on the last cup blow before the triple kick.
+    const k = last > storm ? Math.max(0, Math.min(1, (h.n - storm) / (last - storm))) : 0
+    const look = h.n >= storm ? { size: HIT.cup.storm.size[0] + (HIT.cup.storm.size[1] - HIT.cup.storm.size[0]) * k, level: HIT.cup.storm.level[0] + (HIT.cup.storm.level[1] - HIT.cup.storm.level[0]) * k } : HIT.cup
+    fx.blow(out, { id: HIT.cup.id + i, at: { x: cup.c[0] + (dx / d) * (cup.r + HIT.cup.out), y: cup.c[1] + (dy / d) * (cup.r + HIT.cup.out), z: b.z + HIT.cup.high[0] + (HIT.cup.high[1] - HIT.cup.high[0]) * Math.max(0, Math.min(1, HIT.cup.near - dy / d)) }, age: n - h.n, size: look.size, frames: HIT.cup.flash, level: look.level, light: HIT.cup.light })
+  })
+  if (HIT.wall.on) listOf('ricochet').forEach((e, i) => {
+    if (n < e.n || n >= e.n + HIT.wall.flash) return
+    const v0 = ballAt(e.n - 1), v1 = ballAt(e.n + 1)
+    const tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty)
+    if (t < 1e-6) return
+    const b = touch(e.n, (q) => (q.x * tx + q.y * ty) / t)
+    fx.blow(out, { id: HIT.wall.id + i, at: { x: b.x - (tx / t) * HIT.off, y: b.y - (ty / t) * HIT.off, z: b.z + HIT.high }, age: n - e.n, size: HIT.wall.size, frames: HIT.wall.flash, level: HIT.wall.level, light: HIT.wall.light })
   })
   flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
   burst(HIT.knock.id, frame('knock'), HIT.knock, true)
