@@ -43,6 +43,12 @@ export const E = {
   lip: 10,
   // The flash on the sign's face at signHit: its size (1 is about a ball and a half across) and how bright.
   face: 1.8, faceLevel: 1.6,
+  // The run of flash up the wall from his strike to the sign's face: where each stands on that way (0 he, 1 the sign) and its size.
+  join: [0.3, 0.55, 0.78], joinSize: [0.8, 1, 1.2],
+  // The flash at the wall where he rams the house, round his glass: its size (the house takes a harder blow than a slingshot gives).
+  ram: 1.8,
+  // The blow climbs the wall from his strike to the sign in this many frames: the sign's flash, its ring's burst and its fire wait for it.
+  climb: 2,
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -81,7 +87,7 @@ export const standInsAt = (n: number): Fx[] => {
 }
 
 // The numbers of the flipper's blows on click3 and on click2 among the blows' flashes (the list below holds 0 to 7).
-const BLOWS = 8, SAVE = 9, FACE = 10
+const BLOWS = 8, SAVE = 9, FACE = 10, JOIN = 11
 export const draw: Draw = (at, out) => {
   const n = at.n, f = frameOf, ball = ballAt(n), was = (back: number) => ballAt(n - back)
   const lit = n - f(BEFORE.caughtFire), fire = { n, ball, was }
@@ -127,7 +133,7 @@ export const draw: Draw = (at, out) => {
   // EVERY BLOW HAS ITS FLASH (the kit's blow: full on its own frame and in the picture on the next, the law of two frames): small at the two banks
   // and the kick back, a ball and a half at the sign and at each steel ball, where the two meet.
   // (name, size, the steel ball that strikes him there or 0)
-  const blows: [string, number, number][] = [[N.bank1, E.crack, 0], [N.bank2, E.crack, 0], [N.signHit, 1, 0], [N.kickBack, E.crack, 0], [N.slingWire, E.sling, 0], ...N.steelHit.map((x, i): [string, number, number] => [x, 1, i + 1])]
+  const blows: [string, number, number][] = [[N.bank1, E.crack, 0], [N.bank2, E.crack, 0], [N.signHit, E.ram, 0], [N.kickBack, E.crack, 0], [N.slingWire, E.sling, 0], ...N.steelHit.map((x, i): [string, number, number] => [x, 1, i + 1])]
   blows.forEach(([name, size, steel], id) => {
     if (!hasFrame(name)) return
     const age = n - f(name)
@@ -137,24 +143,31 @@ export const draw: Draw = (at, out) => {
     fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow, around: name === N.signHit })
   })
 
-  // THE RAM IS SEEN ON THE SIGN (T91 A: the sign takes it): a second flash on the sign's own face, larger than the one at his glass, on signHit's
-  // frame and the frames after, dying.
-  { const age = n - f(N.signHit); if (age >= 0 && age < E.blow) fx.blow(out, { id: FACE, at: { x: sign.c[0], y: sign.c[1], z: sign.c[2] }, age, size: E.face, frames: E.blow, level: E.faceLevel }) }
+  // THE RAM (T102 g, way A): IT IS THE HOUSE HE RAMS. He strikes the firehouse's wall under the sign, some three balls from the sign's middle. On
+  // signHit's own frame the blow's flash stands at the wall where he strikes (above, round his glass) with dust shaken from the wall over him; the
+  // blow then RUNS UP THE WALL as a run of the same flash, each later than the one below it, and the sign's own flash, its ring's burst and its fire
+  // FOLLOW it, E.climb frames after the blow. Nothing new stands at rest.
+  { const age = n - f(N.signHit); if (age >= 0 && age < E.blow + E.climb) {
+    const b = ballAt(f(N.signHit)), from = { x: b.x, y: b.y, z: b.z + 0.5 }
+    fx.dust(out, { id: 0, from: { x0: b.x - 0.5, x1: b.x + 0.3, y: b.y, z: b.z + 1.6 }, age, level: 1.5 })
+    E.join.forEach((t, i) => fx.blow(out, { id: JOIN + i, at: { x: from.x + (sign.c[0] - from.x) * t, y: from.y + (sign.c[1] - from.y) * t, z: from.z + (sign.c[2] - from.z) * t }, age: age - t * E.climb, size: E.joinSize[i] ?? 1, frames: E.blow, light: 0.3 }))
+    fx.blow(out, { id: FACE, at: { x: sign.c[0], y: sign.c[1], z: sign.c[2] }, age: age - E.climb, size: E.face, frames: E.blow, level: E.faceLevel })
+  } }
 
   // bank.2 is the lip of the chute's mouth in the top wall (T91 A 3): the lip is SEEN struck, sparks at it with the flash.
   if (hasFrame(N.bank2)) { const age = n - f(N.bank2), b = ballAt(f(N.bank2)); if (age >= 0 && age < E.lip) fx.sparks(out, { id: 0, at: { x: b.x, y: b.y }, age, frames: E.lip }) }
 
   // HE CALLS HIS SHOT: the pointer's ring flickers on round the sign from the first frame of his way to it, stays, bursts outward at the hit.
-  if (ringSign && n >= f(ringFrom()) && n < f(N.signHit) + E.burst) {
-    const d = n - f(ringFrom()), gone = n - f(N.signHit)
+  if (ringSign && n >= f(ringFrom()) && n < f(N.signHit) + E.climb + E.burst) {
+    const d = n - f(ringFrom()), gone = n - f(N.signHit) - E.climb
     if (gone >= 0) fx.ring(out, { round: signBox, state: 'burst', k: gone / E.burst, n })
     else if (d < E.flicker) fx.ring(out, { round: signBox, state: 'flicker', k: d / E.flicker, n })
     else fx.ring(out, { round: signBox, state: 'lit', k: 1, n })
   }
   // The sign burns from his blow: alone until the kick back; from lampsOut it dies and by click2 it is embers (T88 M), a plain function of n.
-  if (burnSign && n >= f(N.signHit)) {
+  if (burnSign && n >= f(N.signHit) + E.climb) {
     const die = clamp((n - f(N.lampsOut)) / Math.max(1, f(N.click2) - f(N.lampsOut))), fall = die * die * (3 - 2 * die)
-    fx.roofFire(out, { n, model: 'street.firehouse', age: n - f(N.signHit), level: clamp((n - f(N.signHit)) / E.signUp) * (1 - (1 - E.signEmber) * fall), dying: die > 0 })
+    fx.roofFire(out, { n, model: 'street.firehouse', age: n - f(N.signHit) - E.climb, level: clamp((n - f(N.signHit) - E.climb + 1) / E.signUp) * (1 - (1 - E.signEmber) * fall), dying: die > 0 })
   }
 
   // The pointer's ring on the right Street flipper (the kit's ring on a flipper, ruling T39: one closed line round its top). THE CLICK IS TOLD
