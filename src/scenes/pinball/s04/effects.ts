@@ -7,7 +7,7 @@ import { ballAt, frameOf, hasFrame, steelAt, trackAt } from '../kit/standin-s04-
 import { F2, firedSign, fxShapes, hqDoor, type Fx, type V3 } from '../kit/standin-s04'
 import { FLIP, FLIP_REACH, table } from '../../../table/layout'
 import { burnSign, ringSign } from '../switches'
-import { N, wayToSign } from './table'
+import { N, ringFrom } from './table'
 
 // THE THINGS THAT CAN BE SWITCHED OFF ALONE in this sequence are the scene's (../switches, the wiring helper's file, changed on the director's word only):
 // ringSign, the pointer's ring round the sign You're Fired and its burst at the hit; burnSign, the sign on fire from his blow.
@@ -38,6 +38,8 @@ export const E = {
   blow: 6, crack: 0.5, sling: 0.8, jump: 0.35, jumpDies: 6,
   // On click2 the ring's line is this thick against the kit's own (the director, 5:13 AM: the flipper's flash does not wash him pale).
   thin: 0.5,
+  // The sparks at the lip of the chute's mouth on bank.2 live this many frames.
+  lip: 10,
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -56,8 +58,8 @@ const ringOn = (): number => frameOf(N.click2) - E.tell
 export const standInsAt = (n: number): Fx[] => {
   const f = frameOf, b = ballAt(n), here: V3 = [b.x, b.y, b.z], out: Fx[] = []
   const sign = firedSign()
-  if (STAND.ring && ringSign && n >= f(wayToSign()) && n < f(N.signHit) + E.burst) {
-    const d = n - f(wayToSign()), gone = n - f(N.signHit)
+  if (STAND.ring && ringSign && n >= f(ringFrom()) && n < f(N.signHit) + E.burst) {
+    const d = n - f(ringFrom()), gone = n - f(N.signHit)
     if (gone >= 0) out.push({ name: 'burst.sign', at: sign.c, v: [sign.w, sign.h, 1.6 * (gone / E.burst)] })
     else if (d >= E.flicker || Math.floor(d) % 4 < 2) out.push({ name: 'ring.sign', at: sign.c, v: [sign.w, sign.h, 0] })
   }
@@ -92,7 +94,7 @@ export const draw: Draw = (at, out) => {
   if (n < f(N.stop)) {
     fx.burn(out, { ...fire, lit })
     if (hasFrame(N.wireOn) && hasFrame(N.coilIn)) fx.wireFire(out, Math.min(clamp((n - f(N.wireOn)) / E.wireEase), clamp((f(N.coilIn) - n) / E.wireEase)))
-    if (n >= f(wayToSign())) fx.scorch(out, { was, frames: Math.min(E.scorch, n - f(wayToSign())) })
+    if (n >= f(ringFrom())) fx.scorch(out, { was, frames: Math.min(E.scorch, n - f(ringFrom())) })
   } else if (n < f(N.windUp)) {
     // Stopped dead by the steel ball: his fire sinks to a coal, and a coal he stays down the slope, onto the dead flipper, through the save and the
     // catch (T81: the scene's low place). T63 a: the coal JUMPS ONCE on the door's light, his answer to it, and falls back.
@@ -123,9 +125,12 @@ export const draw: Draw = (at, out) => {
     fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow })
   })
 
+  // bank.2 is the lip of the chute's mouth in the top wall (T91 A 3): the lip is SEEN struck, sparks at it with the flash.
+  if (hasFrame(N.bank2)) { const age = n - f(N.bank2), b = ballAt(f(N.bank2)); if (age >= 0 && age < E.lip) fx.sparks(out, { id: 0, at: { x: b.x, y: b.y }, age, frames: E.lip }) }
+
   // HE CALLS HIS SHOT: the pointer's ring flickers on round the sign from the first frame of his way to it, stays, bursts outward at the hit.
-  if (ringSign && n >= f(wayToSign()) && n < f(N.signHit) + E.burst) {
-    const d = n - f(wayToSign()), gone = n - f(N.signHit)
+  if (ringSign && n >= f(ringFrom()) && n < f(N.signHit) + E.burst) {
+    const d = n - f(ringFrom()), gone = n - f(N.signHit)
     if (gone >= 0) fx.ring(out, { round: signBox, state: 'burst', k: gone / E.burst, n })
     else if (d < E.flicker) fx.ring(out, { round: signBox, state: 'flicker', k: d / E.flicker, n })
     else fx.ring(out, { round: signBox, state: 'lit', k: 1, n })

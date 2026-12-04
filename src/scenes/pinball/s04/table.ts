@@ -14,7 +14,7 @@ const STEEL: { out: readonly string[]; hit: readonly string[]; drain: readonly s
   ? { out: ['steelOut'], hit: ['steelHit'], drain: [] }
   : { out: ['steelOut.1', 'steelOut.2', 'steelOut.3'], hit: ['steelHit.1', 'steelHit.2', 'steelHit.3'], drain: ['steelDrain.1', 'steelDrain.2', 'steelDrain.3'] }
 export const N = {
-  in: 's04', wireOn: 'wireOn', coilIn: 'coilIn', coilOut: 'coilOut', bank1: 'bank.1', bank2: 'bank.2', signHit: 'signHit', kickBack: 'kickBack', houseDoors: 'houseDoors',
+  click1: 'click1', in: 's04', wireOn: 'wireOn', coilIn: 'coilIn', coilOut: 'coilOut', bank1: 'bank.1', bank2: 'bank.2', signHit: 'signHit', kickBack: 'kickBack', houseDoors: 'houseDoors',
   steelOut: STEEL.out, steelHit: STEEL.hit, steelDrain: STEEL.drain,
   // The blow that stops him dead (the one of way C; the third of the stand-in's three), and the steel ball home in the firehouse's mouth.
   stop: STEEL.hit[STEEL.hit.length - 1]!, steelHome: 'steelHome',
@@ -25,9 +25,12 @@ export const N = {
   // T63 a: the wind-up begins when he has answered the door's light.
   windUp: 'windUp'
 } as const
-// THE FIRST FRAME OF HIS WAY TO THE SIGN You're Fired, by its name (he calls his shot from it): out of the coil's mouth while the take has a coil; by
-// T87 (the wire and the coil cut) the left slingshot's kick, bank.1; if the take names neither in this span, the border.
-export const wayToSign = (): string => [N.coilOut, N.bank1].find(hasFrame) ?? N.in
+// THE SIGN You're Fired IS HIS CALLED SHOT (T91 A 4). `ringFrom`: the name from whose frame the pointer's ring stands on the sign: click1 (it lies in
+// sequence 3's end; the ring is lit when this sequence begins); while the take still has the coil, the coil's mouth. `lockFrom`: the name from whose
+// frame his point locks on the sign: bank.2 (the lip of the chute's mouth), before it his point leads his flight; while the take still has the coil,
+// the coil's mouth; if the take names no bank, the border.
+export const ringFrom = (): string => (hasFrame(N.coilOut) ? N.coilOut : N.click1)
+export const lockFrom = (): string => [N.coilOut, N.bank2, N.bank1].find(hasFrame) ?? N.in
 // The named numbers of the table's behaviour.
 export const T = {
   // The room's own light on the table, 0 to 1.

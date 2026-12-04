@@ -10,7 +10,7 @@ import { seatPose, type Glass, type Seat, type V3 } from '../kit/seat'
 import { facing, glassOf, held, knocked, ride, want, type Blow, type Comer } from '../kit/poses-2'
 import { drawBack, drawBackMarks, pointClick } from '../kit/poses-1'
 import { lens } from './lens'
-import { N, wayToSign } from './table'
+import { N, lockFrom } from './table'
 
 // The named numbers of his acting: frames, unless said.
 export const H = {
@@ -65,9 +65,9 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   // (T87 cuts the wire and the coil: when the take names no coil, nothing of this is played.)
   const rides = ride(n, glass, eye, { path })
   if (hasFrame(N.coilOut) && n < f(N.coilOut)) return done(struck(rides, [N.slingWire], H.sling))
-  // 4.2 from the coil's mouth: HE CALLS HIS SHOT. His tip goes to the sign You're Fired and is held on it through both banks (act 1, one mark);
-  // each bank knocks it off and he brings it back.
-  if (n < f(N.signHit)) return done(struck(want(n, glass, eye, [{ from: f(wayToSign()), at: SIGN(), over: H.call }], { rest: rides }), [N.bank1, N.bank2], H.sling))
+  // HE CALLS HIS SHOT (T91 A 4): his point leads his flight on the legs up the Street and locks on the sign You're Fired from bank.2 (act 1, one
+  // mark); each bank knocks it off and he brings it back.
+  if (n < f(N.signHit)) return done(struck(want(n, glass, eye, [{ from: f(lockFrom()), at: SIGN(), over: H.call }], { rest: rides }), [N.bank1, N.bank2], H.sling))
   // 4.3: he rams the sign and is thrown back onto the right slingshot, his point still on it.
   const rammed = struck(held(n, glass, eye, SIGN()), [N.signHit], H.ram)
   // (He is driven back at the steel ball by the right slingshot's kick, kickBack; if the take's new way names no such kick, from the blow's end.)
