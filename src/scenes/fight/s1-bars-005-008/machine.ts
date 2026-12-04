@@ -14,6 +14,7 @@ export const ENTRANCE = {
   form: { tear: FORM.launch, bare: FORM.clamp[0] + 0.006, clad: 0.2, land: FORM.land, built: 1 },
   hatch: { open: TURRET.rise[0] - 0.01 },
   turret: { up: ['8.1', '8.2+'], down: ['8.4', '9.1'], early: 3 },
+  lean: { by: 1.15, in: ['5.2', '6.1'], out: ['6.4', '7.1'], rock: 0.07 },
   roar: { hit: '8.1', lead: 3, in: 3, until: '8.3+', out: ROAR.out, eye: 1.7, hot: 1.35 }
 } as const
 
@@ -39,9 +40,15 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
   const k = since(n, R.hit) + R.lead
   const roar = k < 0 ? 0 : smooth(Math.min(1, k / R.in)) * (1 - smooth(Math.min(1, Math.max(0, since(n, R.until) / R.out))))
   const eye = mix(1, R.hot, smooth(Math.min(1, Math.max(0, k / R.in)))) + (R.eye - R.hot) * roar
+  const x = mix(E.socket.x, E.stand.x, flown), y = mix(E.socket.y, E.stand.y, flown), L = E.lean
+  const far = Math.hypot(E.him.x - x, E.him.y - y) || 1, hx = (E.him.x - x) / far, hy = (E.him.y - y) / far
+  const lean = L.by * smooth(ramp(n, L.in[0], L.in[1])) * (1 - smooth(ramp(n, L.out[0], L.out[1])))
+  const rock = n < at(L.out[1]) ? L.rock * Math.sin((Math.PI * k5) / (at('5.2') - at('5.1'))) * Math.min(1, lean / L.by + ramp(n, '5.1', '5.2')) * (1 - ramp(n, L.out[0], L.out[1])) : 0
+  const ch = Math.cos(E.stand.heading), sh = Math.sin(E.stand.heading)
+  const tip: [number, number] = [lean * (hy * ch - hx * sh) + rock, lean * (hx * ch + hy * sh)]
   return {
-    stand: { x: mix(E.socket.x, E.stand.x, flown), y: mix(E.socket.y, E.stand.y, flown), heading: E.stand.heading, form, turret, rise, stage: 0, him: E.him, time: n / 60 },
-    states: { ...CALM, eye, roar, glass: 0, bare: bareAt(n), chips: n < at('7.1') }
+    stand: { x, y, heading: E.stand.heading, form, turret, rise, stage: 0, him: E.him, time: n / 60 },
+    states: { ...CALM, eye, roar, glass: 0, bare: bareAt(n), tip, chips: n < at('7.1') }
   }
 }
 

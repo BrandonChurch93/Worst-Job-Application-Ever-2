@@ -20,6 +20,7 @@ export interface MachineStates {
   sag: number
   roar: number
   bare?: number
+  tip?: readonly [fore: number, left: number]
   press?: number
   chips?: boolean
 }
@@ -171,6 +172,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
 
   const spin = new THREE.Vector3()
   const pitchAxis = new THREE.Vector3(0, 1, 0)
+  const tipAxis = new THREE.Vector3()
   const arm = new THREE.Vector3()
   const stood = new THREE.Vector3()
   const faced = new THREE.Quaternion()
@@ -270,12 +272,12 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       const tall = helm.scale.x
       helm.position.set((px - spin.x) * tall, 0, (pz - spin.z) * tall)
     }
-    const sag = s.sag / K, bow = ROARS.bow * s.roar
-    if (live && (sag > 0 || bow > 0)) {
+    const sag = live ? s.sag / K : 0, fore = (live ? ROARS.bow * s.roar : 0) + (s.tip?.[0] ?? 0), left = s.tip?.[1] ?? 0, tip = Math.hypot(fore, left)
+    if (figure.visible && (sag > 0 || tip > 0)) {
       stood.copy(body.position)
       faced.copy(body.quaternion).invert()
       body.position.z -= sag
-      body.rotateY(bow)
+      if (tip > 0) body.rotateOnAxis(tipAxis.set(-left / tip, fore / tip, 0), tip)
       legs.forEach((l, i) => {
         const up = l.upper!, low = l.lower!, foot = l.foot!
         if (!up.visible) return
