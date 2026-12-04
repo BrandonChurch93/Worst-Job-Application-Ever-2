@@ -257,21 +257,43 @@ export const jackpotWide = (take: Take, n: number): View => {
   return { eye: add(eye, d), at: add(aim(eye, HQ.mid, mix(A.sx, B.sx, k), mix(A.sy, B.sy, k), fov), d), fov, sharp: HQ.mid, open: 0 }
 }
 
-// VIEW 20, in the tube (shot 5.6; ruling T24): the lens rides AHEAD of him and above, looking back at him, and holds him at one place of the frame (where
-// the old page holds him on its first frame), so the tube's walls stream past him up the screen and he is cut to the pipe's mouth on that motion.
-const TUBE = { lead: 4.2, up: 3.4, fov: 40, sx: 0.49, sy: 0.58, open: 4 }
+// VIEW 20, in the outlet pipe (shot 5.6; rulings T24 and T27, the border's measures of 2:38 AM): the lens rides OVER him and a little ahead of him,
+// looking almost straight down, and holds him at one place of the frame, the place today's played frame has him on its first picture, (472, 312) of 960
+// by 540. The lens is turned so that the way he goes is DOWN the screen: his tip is down and the pipe's walls stream up the screen past him. On the last
+// leg he goes straight down the page, so up the page is up the screen there, as on today's page, and the cut falls on that motion. His place and his way
+// are read inside the shot only (before it he is in HQ, far off). On the last frames he is let `drift` of the width to the right for each frame still to
+// go, because today's page slides left by that much a frame into its first played picture.
+export const PIPE = {
+  // how far the lens's line leans from straight down, in degrees (straight down the stage's lens cannot stand)
+  lean: 11.3,
+  // the ball's size of the frame's height, and the glass
+  size: 0.25, fov: 35,
+  // his place in the frame
+  sx: 472 / 960, sy: 312 / 540,
+  // his way is read over twice this many frames either side
+  way: 3,
+  // the lens comes square to the page over this many last frames
+  square: 8,
+  drift: 10 / 960, last: 2,
+  open: 0
+}
 export const tubeRide = (take: Take, n: number): View => {
-  // His place and his way are read inside the shot only: before it he is in HQ, far off.
   const a = at(take, 'tube')
   const b = at(take, 'out') - 1
   const inShot = (m: number): V3 => ball(take, Math.min(b, Math.max(a, m)))
-  let c: V3 = [0, 0, 0]
-  for (let i = -2; i <= 2; i++) c = add(c, inShot(n + i))
-  c = mul(c, 1 / 5)
-  const d = sub(inShot(n + 6), inShot(n - 6))
-  const h: V3 = Math.hypot(d[0], d[1]) > 1e-6 ? unit([d[0], d[1], 0]) : [0, 1, 0]
-  const eye = add(add(c, mul(h, TUBE.lead)), [0, 0, TUBE.up])
-  return { eye, at: aim(eye, c, TUBE.sx, TUBE.sy, TUBE.fov), fov: TUBE.fov, sharp: c, open: TUBE.open }
+  // The lens rides on his own place of the frame, not an evened one: he is held and the pipe moves.
+  const c = inShot(n)
+  // His way over the page, evened: the sum of his steps either side.
+  let d: V3 = [0, 0, 0]
+  for (let i = 1; i <= PIPE.way * 2; i++) d = add(d, sub(inShot(n + i), inShot(n - i)))
+  const way: V3 = Math.hypot(d[0], d[1]) > 1e-6 ? unit([d[0], d[1], 0]) : [0, 1, 0]
+  // By the last frame the lens stands square to the page (up the page is up the screen), whatever way he then goes: the next picture is the page.
+  const h = unit(mix3(way, [0, 1, 0], eased(n, b - PIPE.square, b)))
+  const t = (PIPE.lean * Math.PI) / 180
+  const far = farFor(PIPE.size, PIPE.fov)
+  const eye = add(c, add(mul(h, far * Math.sin(t)), [0, 0, far * Math.cos(t)]))
+  const sx = PIPE.sx + PIPE.drift * Math.min(PIPE.last, b + 1 - n)
+  return { eye, at: aim(eye, c, sx, PIPE.sy, PIPE.fov), fov: PIPE.fov, sharp: c, open: PIPE.open }
 }
 
 // THE SHOTS of sequences 4 and 5: each view, the name it begins on and the name it ends on (the next one's beginning).

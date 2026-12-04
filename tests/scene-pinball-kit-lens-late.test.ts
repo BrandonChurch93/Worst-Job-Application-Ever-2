@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { DOOR, LATE_SHOTS, flight, lateLensAt, lateLensOf, lateShotAt } from '../src/scenes/pinball/kit/lens/late'
+import { DOOR, LATE_SHOTS, PIPE, flight, lateLensAt, lateLensOf, lateShotAt, tubeRide } from '../src/scenes/pinball/kit/lens/late'
 
 const a = take.frameOf(NAMES.flight)
 const b = take.frameOf(NAMES.carpet)
@@ -61,5 +61,27 @@ describe('the lens of sequences 4 and 5', () => {
     const v = lateLensOf(other)(n)!
     const w = lateLensAt(n)!
     expect(v.eye[0] - w.eye[0]).not.toBe(0)
+  })
+  it('in the pipe he is held at one place, his way down the screen, and the last frame stands square to the page', () => {
+    const from = take.frameOf(NAMES.tube)
+    const to = take.frameOf(NAMES.out)
+    for (let n = from; n < to; n++) {
+      const v = tubeRide(take, n)
+      const s = seen(v, him(n))
+      expect(Math.abs(s.x * 960 - 472), `n ${n}`).toBeLessThanOrEqual(PIPE.drift * 960 * PIPE.last + 0.5)
+      expect(s.y * 540, `n ${n}`).toBeCloseTo(312, 0)
+      expect(s.ball, `n ${n}`).toBeCloseTo(PIPE.size, 2)
+      // where he will be is below where he is, on the screen: the walls stream up
+      if (n + 2 < to) expect(seen(v, him(n + 2)).y, `n ${n}`).toBeGreaterThan(s.y)
+    }
+    // on the last frame a point up the page of him is straight above him on the screen
+    const v = tubeRide(take, to - 1)
+    const h = him(to - 1)
+    const s = seen(v, h)
+    const up = seen(v, [h[0], h[1] - 1, h[2]])
+    expect(Math.abs(up.x - s.x) * 960).toBeLessThan(2)
+    expect(up.y).toBeLessThan(s.y)
+    // he is one frame's drift right of today's place, as today's last frame before the played one has him
+    expect(s.x * 960).toBeCloseTo(482, 0)
   })
 })
