@@ -91,7 +91,7 @@ export function comet(out: DrawList, a: Fire & { lit: number; air?: number; leve
 // The one body of flame, as tried on the flight test of December 4 (side view and a near view from the left of his path): the most it is long in
 // balls; half its width at the ball and at the tail's end; how long one piece is; how many pieces; how far they stray aside; how much they climb;
 // how far the crown is laid back; the age of the piece at the ball (0 white-hot); how the length follows his speed.
-const BODY = { long: 8, short: 1.2, bySpeed: 0.55, wide: [1.25, 0.3] as const, piece: 1.6, pieces: 44, aside: 0.2, rise: 0.2, crownBack: 2, heat: 0.02, near: [0.5, 0.9] as const }
+const BODY = { long: 8, short: 1.2, bySpeed: 0.55, wide: [1.25, 0.3] as const, piece: 1.6, pieces: 44, aside: 0.2, rise: 0.2, crownBack: 2, heat: 0.02, near: [0.72, 1.0] as const }
 
 /** NOTHING BETWEEN THE LENS AND HIM: paper, steam, sparks and all else that flies thin to nothing as they come nearer the lens than he is: gone where
  *  a piece is nearer than `gone` of the ball's own distance from the lens, whole from `whole` of it (try 0.6 and 0.95). The ball's own shape
