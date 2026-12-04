@@ -22,10 +22,21 @@ export const SLACK = 2.7
 export const LIFT = 0.6
 export const LIFT_FRAMES = 6
 // Act 8: how far his tip is drawn off his aim at the fullest, radians, where the caller names none, and the least it may be (so a caller's small number
-// cannot make the lean unseen); and how far the tremble swings him at its fullest, radians.
-export const LEAN = 0.8
-export const LEAN_LEAST = 0.7
+// cannot make the lean unseen); and how far the tremble swings him at its fullest, radians. THE LEAN ENDS ON HIS AIM (ruling T63 c: his point stays on
+// the door to the click; it had gone down to the right and stayed there): he rocks back off the door's line and comes forward onto it again, as an
+// arrow is drawn and then laid on its mark. It is at its fullest at half of `HOME` of the wind-up and back on the line from `HOME` of it on; over the
+// last `STILL` frames before the click the tremble dies, so the click's own frame draws him still and sharp on the line (T62: his arrow is read on it).
+export const LEAN = 0.35
+export const LEAN_LEAST = 0.25
+export const HOME = 0.8
+export const STILL = 3
 export const TREMBLE = 0.12
+// Act 8's marks from the frame the far door lights (ruling T63 a: he ANSWERS the light): he begins to turn onto the door `after` frames after it lights,
+// is on it `over` frames later, and from there the wind-up builds to the click. Spread into the call: drawBack({ n, ...drawBackMarks(lit), click, ... }).
+export const ANSWER = { after: 2, over: 8 }
+export function drawBackMarks(lit: number): { aim: number; turn: number; draw: number } {
+  return { aim: lit + ANSWER.after, turn: ANSWER.over, draw: lit + ANSWER.after + ANSWER.over }
+}
 
 // The lens's own right and up at the ball, from its eye and its up (the table's lenses keep z up).
 const screen = (glass: Glass, eye: V3, up: V3): { e: V3; right: V3; high: V3 } => {
@@ -126,7 +137,7 @@ export interface DrawBack {
 }
 
 // ACT 8, DRAWN BACK AND LOOSED (shot 4.5; the director's ruling of 2:16 AM MT Dec 4: a lean back and a growing tremble, turns only, with the few pixels his glass allows; no slide, no dart).
-// He turns his tip up the wire onto the far door and holds. From `draw` he leans back off his aim, slowly and then more, his middle against the rear of the glass, and trembles more and more.
+// He turns his tip up the wire onto the far door and holds. From `draw` he rocks back off his aim and comes forward onto it again (T63 c), his middle against the rear of the glass, and trembles more and more until just before the click.
 // On the click he is down on his aim at once, still, his middle forward: the same tap as act 5's, long drawn. What carries the drawing back round him (fire, lamp, spring, flipper) is others' work.
 export function drawBack(o: DrawBack): Seat {
   const from = o.from ?? planted(o.glass, o.eye, o.up)
@@ -137,15 +148,20 @@ export function drawBack(o: DrawBack): Seat {
   if (o.n < o.draw) return on
   if (o.n < o.click) {
     const k = clamp01((o.n - o.draw + 1) / Math.max(1, o.click - o.draw))
-    // The lean grows slowly and then more, as a string is drawn; the middle is back against the glass by the first third and stays there.
+    // The tremble grows slowly and then more, as a string is drawn.
     const pull = k * k
     // The lean and the tremble are turns about the LENS'S OWN LINE OF SIGHT (T31 b, point 3), so they read on the screen at their full angle.
     // Its sense: his tip goes DOWN the screen, away from straight up, so the lean never passes through "tip up" (which reads as no lean at all: SEEN
     // on the strip of de0fa6b9) and ends well to one side of it; at the flipper that is a lean into the flipper under him (the director, 3:25 AM).
     const { e, high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
     const side = dot(cross(e, on.tip), high) >= 0 ? -1 : 1
-    const back = swung(on, e, side * Math.max(LEAN_LEAST, o.lean ?? LEAN) * pull)
-    return shaking({ ...back, shift: mul(back.tip, -SLACK * ease(k * 3)) }, e, o.n, pull)
+    // Out and back: fullest at half of HOME, on the door's line again from HOME on (T63 c).
+    const rock = k < HOME ? Math.sin((Math.PI * k) / HOME) ** 2 : 0
+    const back = swung(on, e, side * Math.max(LEAN_LEAST, o.lean ?? LEAN) * rock)
+    // The tremble grows with the wind-up and dies over the last STILL frames, so he is still on the click.
+    const calm = clamp01((o.click - o.n) / STILL)
+    // His middle goes back along his own line a little more on EVERY frame, to the rear of the glass on the click's eve (T63 j: the bowstring).
+    return shaking({ ...back, shift: mul(back.tip, -SLACK * k) }, e, o.n, pull * ease(calm))
   }
   const up = o.click + 3
   const done = o.click + 9
