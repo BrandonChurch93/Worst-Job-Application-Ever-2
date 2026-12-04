@@ -71,9 +71,11 @@ const MIDST = { off: [3.6, 5.6, 3.9] as V3, fov: 40, sx: 0.56, sy: 0.6, even: 5 
 export const streetMid = (take: Take, n: number): View => {
   const from = Math.max(at(take, 'street'), n - MIDST.even)
   const to = n + MIDST.even
+  // (the terms are COUNTED: on a half frame, which the open shutter asks for, the span from the cut is not a whole number of frames)
   let c: V3 = [0, 0, 0]
-  for (let m = from; m <= to; m++) c = add(c, ball(take, m))
-  c = mul(c, 1 / (to - from + 1))
+  let terms = 0
+  for (let m = from; m <= to; m++) { c = add(c, ball(take, m)); terms++ }
+  c = mul(c, 1 / terms)
   const eye = add(c, MIDST.off)
   return { eye, at: aim(eye, c, MIDST.sx, MIDST.sy, MIDST.fov), fov: MIDST.fov, sharp: c, open: 0 }
 }
@@ -133,24 +135,24 @@ export const darkFlipper = (take: Take, n: number): View => {
 }
 
 // VIEW 15, OVER HIS SHOULDER DOWN THE DOOR'S LINE, THEN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31, T43, T63 b, d, e; T62 C2: it holds to the
-// border of sequence 5). The lens stands FAR behind him in the crook of the raised flipper, beyond the table's foot, a little to the table's right of the
-// line from HQ's door through him and low over it, and looks up the whole dark table through a LONG glass: he about a third of the frame's height, left
+// border of sequence 5). The lens stands FAR behind him in the crook of the raised flipper, beyond the table's foot, a little to the table's LEFT of the
+// line from HQ's door through him (from its right the Street's coil stands on the line of sight to the door: reckoned) and low over it, and looks up the whole dark table through a LONG glass: he about a quarter of the frame's height, right
 // of the middle and low; the flipper under him, seen holding him; and HQ's lit door, 26 balls beyond him, drawn near by the long glass: whole, clear
 // of the top edge, on the line of his point and about half his width (the old near lens, 3 balls behind him with a wide glass, made it a dash a quarter
 // of his width at the top edge: SEEN by pin_s04 and planner A; a door as wide as he would need a lens 29 balls behind him). THE LENS IS NEVER AT REST
 // (T63 d): from the cut it creeps toward him, and faster from the frame the door lights. From `hold` frames after click 3 it goes with him (T63 e): it
 // travels up the table after him by `go` of his way and keeps its look on him, so with the long glass he is never under an eighth of the height.
 export const SHOULDER = {
-  // the lens's place from him on the click: degrees round to the table's right of the line from HQ's door through him, degrees up, balls off, the glass
-  round: 12, up: 20, far: 8, fov: 27.5,
+  // the lens's place from him on the click: degrees round to the table's right of the line from HQ's door through him (less than 0 is to its left), degrees up, balls off, the glass
+  round: -12, up: 20, far: 8, fov: 27.5,
   // the creep: how much further off it stands on the cut and on the frame the door lights, as a share of `far`
   cut: 0.16, lit: 0.12,
   // his place in the frame while he is held
-  sx: 0.45, sy: 0.82,
+  sx: 0.56, sy: 0.82,
   // after the click the flipper's answer and he stay in the picture as it stands this many frames (T48 point 6: a blow is seen two frames running)
   hold: 2,
   // then the lens goes with him: by this share of his way, taken up over this many frames; and his place in the frame goes to this
-  go: 0.8, over: 6, sxGone: 0.45, syGone: 0.74
+  go: 0.8, over: 6, sxGone: 0.56, syGone: 0.74
 }
 const doorLitAt = (take: Take): number => Math.min(at(take, 'click3'), Math.max(at(take, 'shoulder'), take.frameOf('doorLit')))
 export const shoulder = (take: Take, n: number): View => {
@@ -226,16 +228,16 @@ export const HQ = {
 export const WIN = {
   // at: s05 (the first four are read from the view over his shoulder), rampThrow, three frames after it, arcTop, the blow, the first window, the roof, the landing, the last frame before the pipe
   // degrees round (180 is straight down the table from him; less is to the table's right)
-  round: [0, 152, 150, 146, 148, 156, 162, 174, 178],
+  round: [0, 158, 158, 146, 148, 156, 162, 174, 178],
   // degrees up from him
   up: [0, 22, 14, 6, 18, 12, 4, 40, 58],
   // balls off
-  far: [0, 7.2, 8.2, 6.2, 4.7, 4.1, 5.2, 7.0, 6.4],
+  far: [0, 7.6, 8.2, 6.2, 4.7, 4.1, 5.2, 7.0, 6.4],
   // the glass
   fov: [0, 50, 46, 50, 40, 40, 46, 48, 46],
   // his place in the frame, across and down
   sx: [0, 0.5, 0.48, 0.46, 0.48, 0.5, 0.5, 0.5, 0.5],
-  sy: [0, 0.57, 0.36, 0.25, 0.54, 0.56, 0.52, 0.3, 0.42],
+  sy: [0, 0.57, 0.3, 0.25, 0.54, 0.56, 0.52, 0.3, 0.42],
   // the ramp stands whole so many frames after the throw; his place is evened over so many frames either side
   after: 3, even: 2
 }
