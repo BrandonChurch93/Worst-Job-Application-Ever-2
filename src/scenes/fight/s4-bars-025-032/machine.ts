@@ -42,7 +42,7 @@ const eyeAt = (n: number): number => { const r = EYE.held.on ? EYE.held.rest : E
 // frame before 32.4a it leaves his hands up the page to the right, fastest first, turning and smaller, on `seen` pictures, and then it is on none.
 // Off: gone on 32.4a as before.
 const TEAR = {
-  on: false, catch: '32.2+', tears: '32.3', snaps: ['32.3a', '32.4', '32.4e', '32.4+'], thrown: '32.4a', leaves: 1, seen: 4, flies: [35.5, -62.6, 46.8], slows: 0.95, spin: 0.4, shrinks: { by: 0.22, power: 1.67 },
+  on: true, catch: '32.2+', tears: '32.3', snaps: ['32.3a', '32.4', '32.4e', '32.4+'], thrown: '32.4a', leaves: 1, seen: 4, flies: [35.5, -62.6, 46.8], slows: 0.95, spin: 0.4, shrinks: { by: 0.22, power: 1.67 },
   seat: [1229, 550, 146], hose: { lies: [-15, -4, 3, 14], sags: [10, 24, 6, 17], cuts: 6, wide: 3, stub: 0.24, droop: 22, colour: [0.5, 0.19, 0.04] }
 } as const
 const held = (hero as { holds?: Where }).holds
