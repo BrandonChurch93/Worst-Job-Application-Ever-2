@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
-import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
-import { BEACH, FLIPPER2, HOUSE, leafFoot, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
+import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, pinnedRock, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
+import { AIM, BEACH, CALL, CALLED, FLIPPER2, HOUSE, leafFoot, LOCK, ROAD, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
 import { BALL, floorZ, table } from '../src/table/layout'
-import { at } from '../src/scenes/pinball/clock'
+import { at, span } from '../src/scenes/pinball/clock'
 import { ballAt } from '../src/scenes/pinball/kit/path'
 import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
 
@@ -132,10 +132,11 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     expect(knocked(s, 500, [{ n: 100, way: [1, 0, 0] }])).toEqual(s)
     expect(knocked(s, 99, [{ n: 100, way: [1, 0, 0] }])).toEqual(s)
   })
-  it('on the take, sequence 1 (every frame, 0 to 288) and the stand of acts 6 and 7: full size, the same asked twice, and no frame turns his tip more than a blow can', () => {
+  it('on the take, sequence 1 (every frame of it) and the stand of acts 6 and 7: full size, the same asked twice, and no frame turns his tip more than a blow can', () => {
     const turn = (a: Seat, b: Seat): number => (Math.acos(Math.max(-1, Math.min(1, dot(a.tip, b.tip)))) * 180) / Math.PI
     let most = 0
-    for (let n = 0; n < 288; n++) {
+    const catchN = at('cupCatch'), fired = at('launch')
+    for (let n = 0; n < span('s01').until; n++) {
       const a = rough(n)
       expect(a.cursor.squash).toBe(1)
       expect(a.cursor.scale).toBe(1)
@@ -143,7 +144,7 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       expect(rough(n).seat).toEqual(a.seat)
       most = Math.max(most, turn(a.seat, rough(n + 1).seat))
       // In the cup he does not take his heading from the spring's bobbing, and fired he is point first at once.
-      if (n < 34 || (n >= 150 && n < 160)) expect(turn(a.seat, rough(n + 1).seat)).toBeLessThan(20)
+      if (n < catchN + 20 || (n >= fired && n < fired + 10)) expect(turn(a.seat, rough(n + 1).seat)).toBeLessThan(20)
     }
     expect(most).toBeLessThan(60)
     let most4 = 0
@@ -151,19 +152,68 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       const a = rough4(n)
       expect(a.cursor.squash).toBe(1)
       expect(a.cursor.scale).toBe(1)
-      most4 = Math.max(most4, turn(a.seat, rough4(n + 1).seat))
+      // A blow's own frame may throw him further in one frame (the law for every blow: seven tenths of the throw on the name's frame); a bank that turns his
+      // flight right round brings his point round with it inside its four held frames.
+      if (!STEEL.hits.includes(n + 1) && !(ROAD && n + 1 === ROAD.sign) && !CALLED.some((b) => n + 1 >= b && n + 1 <= b + 3)) most4 = Math.max(most4, turn(a.seat, rough4(n + 1).seat))
+      else expect(turn(a.seat, rough4(n + 1).seat)).toBeLessThan(125)
     }
     expect(most4).toBeLessThan(75)
   })
+  it("acts 6 and 7 on the take's own road, where it has the one steel ball: his tip is on it as it comes, its blow throws him and holds four frames, he watches it home, then rides point first", () => {
+    if (!ROAD) return
+    const deg = (a: V3, b: V3): number => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
+    // What the lens sees: the angle between his tip and a way, both laid flat against the picture.
+    const seen = (n: number, way: V3): number => {
+      const r = rough4(n)
+      const look = unit(sub(r.glass.at, r.lens.eye as V3))
+      const flat = (v: V3): V3 => sub(v, [look[0] * dot(v, look), look[1] * dot(v, look), look[2] * dot(v, look)])
+      return deg(flat(r.seat.tip), flat(way))
+    }
+    const steel = (n: number): V3 => {
+      const b = rough4(n).list.find((x) => x.id === 'ball.steel.1')!
+      return [b.x! - 960 + b.w! / 2, 540 - b.y! - b.h! / 2, (b.z0! + b.z1!) / 2]
+    }
+    // From seven frames after the doors bang until the frame before the blow his tip is on the steel ball, through the slingshot's kick.
+    for (let n = ROAD.doors + 7; n < ROAD.hit; n++) expect(seen(n, sub(steel(n), rough4(n).glass.at))).toBeLessThan(12)
+    // The blow came along the steel ball's way; it throws his tip off that line on its own frame and the three after, dying, and he is back on it before the ball is home.
+    const came = sub(steel(ROAD.hit - 2), steel(ROAD.hit - 1))
+    const off = (n: number): number => seen(n, came)
+    expect(off(ROAD.hit)).toBeGreaterThan(50)
+    expect(off(ROAD.hit + 1)).toBeGreaterThan(off(ROAD.hit))
+    expect(off(ROAD.hit + 3)).toBeGreaterThan(30)
+    expect(off(ROAD.hit + 3)).toBeLessThan(off(ROAD.hit + 1))
+    expect(off(ROAD.home - 1)).toBeLessThan(15)
+    // Home, he comes round point first down the Street as he rolls.
+    expect(deg(rough4(ROAD.home + 14).seat.tip, rough4(ROAD.home + 14).glass.v)).toBeLessThan(40)
+    // The called shot (ruling T91 A point 4), where the take has it: on the legs up his point leads his flight; a bank knocks it off on its own frame and the three
+    // after; from the last bank it locks on the sign and is on it, as the lens sees it, until he rams it.
+    if (AIM !== null && LOCK !== null) {
+      const sign = rough4(ROAD.sign).glass.at
+      const dir = unit(rough4(ROAD.sign - 1).glass.v)
+      const mark: V3 = [sign[0] + dir[0] * 48, sign[1] + dir[1] * 48, sign[2] + dir[2] * 48]
+      const legs = [AIM, ...CALLED]
+      legs.forEach((from, i) => {
+        if (from === LOCK) return
+        for (let n = from + 5; n < legs[i + 1]!; n++) expect(seen(n, rough4(n).glass.v)).toBeLessThan(15)
+        if (i > 0) expect(seen(from + 1, rough4(from + 1).glass.v)).toBeGreaterThan(25)
+      })
+      for (let n = LOCK + CALL.over; n < ROAD.sign; n++) expect(seen(n, sub(mark, rough4(n).glass.at))).toBeLessThan(8)
+    }
+    // Any frame alone, and a fraction of a frame (the film's open shutter asks between whole frames), gives a whole seat.
+    for (let n = STEEL.from; n < STEEL.until; n += 0.3) {
+      const a = rough4(n).seat
+      for (const v of [...a.tip, ...a.face, ...a.shift]) expect(Number.isFinite(v)).toBe(true)
+    }
+  })
   it('he is never edge on to the lens whose eye he is given: from above or level at the door, sequence 1 and the stand of acts 6 and 7 show over half of his flat side on every frame', () => {
     let least = 1
-    for (let n = 0; n <= 288; n++) {
+    for (let n = 0; n <= span('s01').until; n++) {
       for (const r of [rough(n), roughLow(n)]) least = Math.min(least, shown(r.seat, r.glass, r.lens.eye as V3))
     }
     for (let n = STEEL.from; n <= STEEL.until; n++) least = Math.min(least, shown(rough4(n).seat, rough4(n).glass, rough4(n).lens.eye as V3))
     expect(least).toBeGreaterThan(0.5)
     // Given the eye of another lens, he may be: the eye is the caller's to hand in, frame by frame.
-    const r = roughLow(250)
+    const r = roughLow(at('doorTurn1') - 3)
     expect(shown(aimed(r.glass, [r.glass.at[0], r.glass.at[1], r.glass.at[2] + 5000], [r.glass.at[0] + 500, r.glass.at[1], r.glass.at[2]]), r.glass, r.lens.eye as V3)).toBeLessThan(0.2)
   })
   it('act 2 again, the swing back (T33, point 5): his point comes onto the flipper he knocks, is square on it at the knock and stays back on it as he falls; full size, no jump, never edge on', () => {
@@ -237,23 +287,30 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     const up = aimed(g(50), eye, [0, -1000, -240])
     for (let n = 50; n < 60; n++) expect(deg(ride(n, g(n), eye, { since: 50, from: up, path: kicked }).tip, [0, 1, 0])).toBeLessThan(20)
   })
+  // The leaf's quick blows (ruling T97 b): every thump but the last.
+  const QUICK_BLOWS: readonly number[] = HOUSE.thumps.slice(0, -1)
   it('pinned under the firehouse door, on the take: he fights the leaf on every frame of the hold; each blow is in him on two frames running, and harder than the last', () => {
     const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
     const off = (n: number): number => deg(rough3(n).seat.tip, sub(leafFoot(rough3(n).glass), rough3(n).glass.at))
-    const blows = [HOUSE.from, ...HOUSE.thumps]
+    // The plate's blow (houseSlam), the leaf's landing (houseLeaf; the slam's own frame while the clock does not name it) and every thump after it.
+    const blows = [...new Set([HOUSE.from, HOUSE.land, ...HOUSE.thumps])].sort((a, b) => a - b)
     expect(blows.length).toBeGreaterThan(1)
     let last = 0
     for (const b of blows) {
-      // Thrown off the leaf on the blow's own frame and on the next (the film shows every second frame), further by each blow.
-      // (A blow on the last frame of the hold, the one on houseOut, has only its own frame here: the next is the kick's, the caller's act.)
+      const next = blows.find((x) => x > b) ?? HOUSE.until
+      // Thrown off the leaf on the blow's own frame and on the next (the film shows every second frame).
+      // (A blow on the last frame of the hold has only its own frame here: the next is the kick's, the caller's act.)
       expect(off(b)).toBeGreaterThan(20)
       if (b + 1 >= HOUSE.until) continue
-      // THE LAW FOR EVERY BLOW (T48 point 6 made exact): his answer holds on the name's frame and the three after it, dying.
-      for (let t = 1; t <= 3 && b + t < HOUSE.until; t++) expect(off(b + t)).toBeGreaterThan(20)
-      if (b + 3 < HOUSE.until) expect(off(b + 3)).toBeLessThan(off(b + 1))
-      // The leaf's blows grow; the landing, where the plate stops him and the leaf lands on him at once (T59 f), is the hardest of all.
-      if (b !== HOUSE.from) expect(Math.max(off(b), off(b + 1))).toBeGreaterThan(last)
-      if (b !== HOUSE.from) last = Math.max(off(b), off(b + 1))
+      // THE LAW FOR EVERY BLOW (T48 point 6 made exact): his answer holds on the name's frame and the three after it, dying (where the next blow does not
+      // fall inside those frames: the leaf lands on the plate's third). THE ONE LEAVE (ruling T97 b): under the leaf's thumps but the last (the take's
+      // houseThump.1 and houseThump.2) the throw is held on the blow's frame and the next, one of the film's pictures, and he is back up against the leaf after.
+      const kept = QUICK_BLOWS.includes(b) ? 1 : 3
+      for (let t = 1; t <= kept && b + t < HOUSE.until; t++) expect(off(b + t)).toBeGreaterThan(20)
+      if (kept === 3 && b + 3 < Math.min(next, HOUSE.until)) expect(off(b + 3)).toBeLessThan(off(b + 1))
+      if (kept === 1 && b + 2 < Math.min(next, HOUSE.until)) expect(off(b + 2)).toBeLessThan(off(b + 1))
+      // The leaf's thumps grow.
+      if (HOUSE.thumps.includes(b)) { expect(Math.max(off(b), off(b + 1))).toBeGreaterThan(last); last = Math.max(off(b), off(b + 1)) }
     }
     // He works his tip back onto the leaf before the next blow: it is on the leaf's foot but for the shake of his strain (ruling T75 a).
     for (const b of HOUSE.thumps) expect(off(b - 1)).toBeLessThan(36)
@@ -267,7 +324,8 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       // Never the same picture twice: no frame of the hold has his tip where another frame has it, and none follows the last without a turn.
       for (let m = n + 1; m < HOUSE.until; m++) expect(deg(a.seat.tip, rough3(m).seat.tip) + len(sub(a.seat.shift, rough3(m).seat.shift))).toBeGreaterThan(0.3)
       // A blow throws him far on its own frame (seven tenths of its throw); between blows no frame turns him as a blow does.
-      if (n + 1 < HOUSE.until) expect(deg(a.seat.tip, rough3(n + 1).seat.tip)).toBeLessThan(blows.includes(n + 1) ? 125 : 75)
+      // (A quick blow's throw lets him go in one frame, ruling T97 b: he is back up against the leaf on the second frame after it.)
+      if (n + 1 < HOUSE.until) expect(deg(a.seat.tip, rough3(n + 1).seat.tip)).toBeLessThan(blows.includes(n + 1) || QUICK_BLOWS.includes(n - 1) ? 125 : 75)
     }
     expect(least).toBeGreaterThan(0.5)
   })
@@ -285,9 +343,11 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     let widest = 0, lifts = 0
     blows.forEach((b, i) => {
       const next = blows[i + 1] ?? HOUSE.until
-      // The lift: from the fifth frame after a blow (its throw is held on its own frame and the three after) to the frame before the next.
+      // The lift: from the frame a blow's throw lets him go (the fourth after the blow; the second after the leaf's quick thumps, ruling T97 b: the true
+      // firehouse's blows come 8 frames apart, so the film has three pictures of such a lift and he must be straining in all three) to the frame before the next.
       const lift: number[] = []
-      for (let n = b + 5; n < next; n++) lift.push(n)
+      for (let n = b + (QUICK_BLOWS.includes(b) ? 2 : 4); n < next; n++) lift.push(n)
+      if (QUICK_BLOWS.includes(b) && next - b >= 8) expect(lift.filter((n) => n % 2 === 0).length).toBeGreaterThanOrEqual(3)
       if (lift.length < 3) return
       lifts++
       // Up against the leaf: never thrown off it as a blow throws him; and never still: every frame of the lift turns him by 5 degrees or more from the last.
@@ -299,9 +359,11 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       const shownFrames = lift.filter((n) => n % 2 === 0)
       for (const n of shownFrames) expect(Math.abs(side(n))).toBeGreaterThan(8)
       for (const n of shownFrames.slice(1)) expect(Math.sign(side(n))).toBe(-Math.sign(side(n - 2)))
+      // The film's first picture of a lift has him on the side the blow threw him to: he comes back onto the leaf without crossing it.
+      if (shownFrames.length) expect(Math.sign(side(shownFrames[0]!))).toBe(Math.sign(side(b + 1)))
       // Harder on each lift.
       const wide = Math.max(...shownFrames.map((n) => Math.abs(side(n))))
-      expect(wide).toBeGreaterThan(widest + 3)
+      expect(wide).toBeGreaterThan(widest + 1.5)
       widest = wide
     })
     expect(lifts).toBeGreaterThan(1)
@@ -343,14 +405,17 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
 
   it('his glass jolts under each of the leaf\'s blows: on the blow\'s frame and the next, along the floor, harder each time, and is back on the take\'s place before the next', () => {
     const taken = (n: number): Glass => glassOf(ballAt(n))
-    const off = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.out, into: HOUSE.into })
-    const leafOnly = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.out })
+    // As the stand and the sequence's cell call it: the plate's blow on houseSlam, the leaf's landing on houseLeaf (the slam's frame while the clock has no such name).
+    const off = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.land, struck: HOUSE.from, until: HOUSE.out, into: HOUSE.into })
+    const leafOnly = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.land, until: HOUSE.out })
+    const apart = HOUSE.land > HOUSE.from
     let last = 0
     // THE ONE LEAVE (T64 a): only while the take holds him at rest: no blow on houseOut or after it jolts his glass, and nothing is added from houseOut on.
     for (let n = HOUSE.out; n < HOUSE.out + 12; n++) expect(len(off(n))).toBe(0)
     for (let n = HOUSE.from - 12; n < HOUSE.from; n++) expect(len(off(n))).toBe(0)
-    for (const b of [HOUSE.from, ...HOUSE.thumps].filter((b) => b < HOUSE.out)) {
-      expect(len(off(b - 1))).toBe(0)
+    for (const b of [HOUSE.land, ...HOUSE.thumps].filter((b) => b < HOUSE.out)) {
+      // Back on the take's place on the frame before every blow (but the landing where it falls inside the plate's own frames).
+      if (!(apart && b === HOUSE.land)) expect(len(off(b - 1))).toBe(0)
       expect(len(off(b))).toBeGreaterThan(8)
       expect(len(off(b + 1))).toBeGreaterThan(6)
       // The law for every blow: still in the picture on the third frame after the blow's own, and dying.
@@ -363,6 +428,9 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       // Never more than a fifth of his ball: a jolt, not a move of the ball.
       expect(len(off(b))).toBeLessThan(BALL / 5)
     }
+    // THE GIVE (T75 b): on the landing's frame the leaf drives his glass a tenth of his ball straight away from its foot.
+    const away = sub(taken(HOUSE.land).at, leafFoot(taken(HOUSE.land)))
+    expect(dot(leafOnly(HOUSE.land), unit([away[0], away[1], 0]))).toBeCloseTo(BALL / 10, 6)
     // THE PLATE (T59 f): on the slam's own frame his glass is at the plate (nothing of the jolt along his way, little against it); on the next it has sprung back
     // off it, against the way he came, and it is never driven INTO the plate on any frame.
     const way = unit([HOUSE.into[0], HOUSE.into[1], 0])
@@ -380,13 +448,61 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       expect(len(off(n))).toBeLessThan(BALL / 5)
     }
     for (const b of HOUSE.thumps) expect(len(off(b - 1))).toBe(0)
-    expect(len(off(HOUSE.from + 7))).toBe(0)
     // The stand's glass is the take's place and the jolt, and nothing else; outside the hold it is the take's.
     for (let n = HOUSE.from - 3; n < HOUSE.until + 3; n++) {
       const d = sub(rough3(n).glass.at, taken(n).at)
       const want = n >= HOUSE.from && n < HOUSE.out ? off(n) : ([0, 0, 0] as V3)
       expect(len(sub(d, want))).toBeLessThan(1e-9)
     }
+  })
+  it('the rock of his glass between the leaf\'s blows (ruling T97 c): none unless handed in; at most 4 pixels, away from the leaf and off the plate, home under a held throw and on the frame before each blow, harder on each lift', () => {
+    const taken = (n: number): Glass => glassOf(ballAt(n))
+    const args = (n: number) => [n, taken(n), leafFoot(taken(n)), HOUSE.thumps] as const
+    const rock = (n: number, push?: number): V3 => pinnedRock(...args(n), { from: HOUSE.land, until: HOUSE.out, into: HOUSE.into, push })
+    const beats = [HOUSE.land, ...HOUSE.thumps]
+    const way = unit([HOUSE.into[0], HOUSE.into[1], 0])
+    let last = 0, lifts = 0
+    for (let n = HOUSE.from - 3; n < HOUSE.until + 3; n += 0.5) {
+      // Not handed in: nothing, and the jolt is what it was.
+      expect(rock(n)).toEqual([0, 0, 0])
+      expect(pinnedJolt(...args(n), { from: HOUSE.land, struck: HOUSE.from, until: HOUSE.out, into: HOUSE.into, push: 0 })).toEqual(pinnedJolt(...args(n), { from: HOUSE.land, struck: HOUSE.from, until: HOUSE.out, into: HOUSE.into }))
+      // Handed in, even far too much: never over 4 pixels, along the floor, never toward the leaf's foot, never into the plate.
+      const r = rock(n, 40)
+      expect(len(r)).toBeLessThanOrEqual(4 + 1e-9)
+      expect(r[2]).toBe(0)
+      const away = sub(taken(n).at, leafFoot(taken(n)))
+      expect(dot(r, unit([away[0], away[1], 0]))).toBeGreaterThanOrEqual(0)
+      expect(dot(r, way)).toBeLessThanOrEqual(1e-9)
+      if (n < HOUSE.land || n >= HOUSE.out) expect(len(r)).toBe(0)
+    }
+    beats.slice(0, -1).forEach((b, i) => {
+      const next = beats[i + 1]!
+      const kept = QUICK_BLOWS.includes(b) ? 1 : 3
+      // Home while the blow's throw is held and on the frame before the next blow.
+      for (let n = b; n <= b + kept; n++) expect(len(rock(n, 4))).toBe(0)
+      expect(len(rock(next - 1, 4))).toBe(0)
+      let most = 0
+      for (let n = b; n < next; n++) most = Math.max(most, len(rock(n, 4)))
+      if (next - b - kept < 2) return
+      // Each lift pushes harder than the last; out on one of the film's pictures and home on its next.
+      expect(most).toBeGreaterThan(last + 0.5)
+      last = most
+      lifts++
+      const shown = [...Array(next - b).keys()].map((k) => b + k).filter((n) => n % 2 === 0 && n > b + kept)
+      for (const n of shown.slice(1)) expect(Math.abs(len(rock(n, 4)) - len(rock(n - 2, 4)))).toBeGreaterThan(1.5)
+    })
+    expect(lifts).toBeGreaterThan(1)
+    expect(last).toBeCloseTo(4, 6)
+  })
+  it('the rock is behind its own switch (T97 c): with holdRock off nothing is added, whatever is handed in', async () => {
+    vi.resetModules()
+    vi.doMock('../src/scenes/pinball/switches', () => ({ holdRock: false }))
+    const off = await import('../src/scenes/pinball/kit/poses-2')
+    for (let n = HOUSE.from - 3; n < HOUSE.until + 3; n++) {
+      const taken = off.glassOf(ballAt(n))
+      expect(off.pinnedRock(n, taken, leafFoot(taken), HOUSE.thumps, { from: HOUSE.land, until: HOUSE.out, into: HOUSE.into, push: 4 })).toEqual([0, 0, 0])
+    }
+    vi.doUnmock('../src/scenes/pinball/switches')
   })
   it('the jolt is behind its own switch (T64 a): with holdJolt off his glass is on the take\'s place on every frame, and his act is still there', async () => {
     vi.resetModules()

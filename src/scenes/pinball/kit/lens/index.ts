@@ -21,9 +21,9 @@ export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (
   { view: '13 street-mid', shots: '4.2 4.3', from: 'street', to: 'dark', lens: V.streetMid },
   { view: '14 dark-flipper', shots: '4.4', from: 'dark', to: 'shoulder', lens: V.darkFlipper },
   { view: '15 shoulder-ride', shots: '4.5 5.1', from: 'shoulder', to: 'flight', lens: V.shoulder },
-  { view: '16 flight', shots: '5.2 5.3', from: 'flight', to: 'carpet', lens: V.flight },
-  { view: '18 carpet-gold', shots: '5.4 5.5', from: 'carpet', to: 'jackpot', lens: V.carpetGold },
-  { view: '19 jackpot-wide', shots: '5.5', from: 'jackpot', to: 'tube', lens: V.jackpotWide },
+  // span 5 has two cuts on the true clock, its border and the pipe (shot5.4 is a mark and no cut): one view between them. It is the old flight's
+  // lens until pin_pose_1's views of span 5 (kit/lens/late.ts, his cells' own) are laid; views 18 and 19 stay in ./views.ts for the callers that name them
+  { view: '16 flight', shots: '5.2 to 5.5', from: 'flight', to: 'tube', lens: V.flight },
   { view: '20 tube-ride', shots: '5.6', from: 'tube', to: 'out', lens: V.tubeRide }
 ]
 

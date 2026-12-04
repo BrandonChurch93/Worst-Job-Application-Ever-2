@@ -78,6 +78,9 @@ export interface PointClick {
   after?: Seat
   // Frames he holds his point dead still before the click (lens notes 1: 20).
   still?: number
+  // Whether he first stands planted as a pointer (left out: yes). No: he goes from what he does before straight onto the place, for a click set up
+  // while he is still on his way to the flipper (ruling T92 c: five frames on the flipper are too few; `land` is then the frame the set-up begins).
+  plant?: boolean
   // The least share of his length the lens is to see (seat.ts: aimed). Left out: 0.6.
   show?: number
   up?: V3
@@ -99,11 +102,15 @@ export function pointClick(o: PointClick): Seat {
   const rest = o.rest ?? tumbleStandIn(o.n, o.glass, o.eye, undefined, o.up)
   if (o.n < o.land) return rest
   const m = pointClickMarks(o.land, o.click, o.still)
-  const stand = planted(o.glass, o.eye, o.up)
-  if (o.n < m.stop) return mixSeat(rest, stand, arrive((o.n - o.land + 1) / (m.stop - o.land)))
-  if (o.n < m.stand) return stand
   const on = aimed(o.glass, o.eye, o.point, o.show)
-  if (o.n < m.on) return mixSeat(stand, on, ease((o.n - m.stand + 1) / (m.on - m.stand)))
+  if (o.plant === false) {
+    if (o.n < m.on) return mixSeat(rest, on, ease((o.n - o.land + 1) / Math.max(1, m.on - o.land)))
+  } else {
+    const stand = planted(o.glass, o.eye, o.up)
+    if (o.n < m.stop) return mixSeat(rest, stand, arrive((o.n - o.land + 1) / (m.stop - o.land)))
+    if (o.n < m.stand) return stand
+    if (o.n < m.on) return mixSeat(stand, on, ease((o.n - m.stand + 1) / (m.on - m.stand)))
+  }
   // The click, as a pointer's tap: over `LIFT_FRAMES` frames his tip draws off the place (a small swing in his own plane and his middle back along his tip),
   // then on the JAB's frame, `JAB` frames before the click (T67 b), it is down on the place, his middle forward, held through the click and three frames; then back to rest on the place.
   // The swing is a turn about the LENS'S OWN LINE OF SIGHT (T31 b, point 3: the turn's plane faces the lens), so it reads on the screen at its full

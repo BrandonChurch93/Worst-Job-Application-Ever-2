@@ -129,9 +129,9 @@ export function coal(out: DrawList, a: Fire & { glow: number }): void {
   // In a rough pass the fire is cheap (no smoke, no embers): the coal keeps its thread of smoke and its few embers, or nothing of it is seen.
   if (ROUGH) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [3, 1, 1, 1, 0, 1.6, 1]))
   ember(out, a, Math.min(1, a.glow))
-  // Its one thread of smoke, from his glass's top.
+  // Its one thread of smoke, from his glass's top: there from the first smoulder (over half its strength at the least glow), whole from glow 0.75.
   const h = px(a.ball)
-  put(out, { id: 'pinball-fx.thread', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2] + 0.45 * BALL, z1: h[2] + 0.45 * BALL, tone: 'light', v: [Math.min(1, a.glow) * EMBER.thread, EMBER.threadWide * BALL, EMBER.threadTall * BALL, (a.clock ?? a.n) / FPS] })
+  put(out, { id: 'pinball-fx.thread', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2] + 0.45 * BALL, z1: h[2] + 0.45 * BALL, tone: 'light', v: [Math.min(1, 0.55 + 0.6 * a.glow) * EMBER.thread, EMBER.threadWide * BALL, EMBER.threadTall * BALL, (a.clock ?? a.n) / FPS] })
 }
 // THE COAL SEEN IN HIS GLASS: a deep orange glow inside his glass, smaller than he, breathing; his arrow stays white over it (light is added, nothing
 // is hidden). `wide`: its half width in balls; `level`: how bright at glow 1; `lift`: how far before his middle it is drawn, toward the lens.
@@ -1137,7 +1137,7 @@ void main() {
   return mesh
 }
 // THE COAL'S ONE THREAD OF SMOKE (T79 i): a thin grey thread that stands up from his glass's top in the picture, wandering, torn, thinning to
-// nothing; mid grey, so it is seen on a dark floor and on a pale one. One flat piece that faces the lens.
+// nothing; a pale core in a dark sheath, so it is seen on a dark floor and on a pale one. One flat piece that faces the lens.
 function threadObject(): THREE.Object3D {
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3))
@@ -1161,12 +1161,16 @@ void main() {
   float y = vUv.y;
   // The thread wanders more the higher it stands, and its bends climb with the time.
   float bend = (sin(y * 5.0 - uTime * 1.7) * 0.34 + sin(y * 11.0 - uTime * 2.9 + 1.3) * 0.14) * y;
-  float wide = 0.07 + 0.22 * y;
-  float line = 1.0 - smoothstep(wide * 0.35, wide, abs(vUv.x - bend));
+  float wide = 0.1 + 0.24 * y;
+  float off = abs(vUv.x - bend);
+  float line = 1.0 - smoothstep(wide * 0.78, wide, off);
+  // A pale core in a dark sheath (pin_s02, 5:36 AM MT Dec 4: grey on the pale carpet was not seen): the sheath reads on a pale ground, the
+  // core on a dark one.
+  float core = 1.0 - smoothstep(wide * 0.2, wide * 0.5, off);
   // Torn along its length: thick stretches and thin ones that climb.
   float torn = 0.55 + 0.45 * sin(y * 17.0 - uTime * 5.3) * sin(y * 7.0 - uTime * 2.2 + 0.7);
-  float a = line * torn * smoothstep(0.0, 0.07, y) * (1.0 - smoothstep(0.45, 1.0, y)) * uLevel * 0.6;
-  gl_FragColor = vec4(vec3(0.62, 0.6, 0.58) * a, a);
+  float a = line * torn * smoothstep(0.0, 0.07, y) * (1.0 - smoothstep(0.45, 1.0, y)) * min(1.0, uLevel) * 0.85;
+  gl_FragColor = vec4(mix(vec3(0.17, 0.16, 0.15), vec3(0.78, 0.76, 0.73), core) * a, a);
 }`,
     ...LIGHT
   })
