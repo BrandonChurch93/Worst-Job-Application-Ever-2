@@ -3,7 +3,7 @@ import { fadesOf, lensOf, type LensRow } from '../kit/lens'
 
 const ROWS: readonly LensRow[] = [
   { id: 'FR-01', from: '35.1', until: '36.1', he: [[1040, 550, 220], [900, 550, 600]], follow: true, side: -0.2, a: { on: 'arrow', az: -70, el: -5, lift: 60, tall: 220, fov: 55, open: 0, ease: [0, 1] }, b: { on: 'arrow', az: -112, el: -12, lift: 40, tall: 400, fov: 55, open: 0 } },
-  { id: 'FR-02', from: '36.1', until: '37.1', he: [[880, 565, 150], [1090, 585, 150]], follow: true, a: { on: 'mid', az: -90, el: 0, lift: 150, tall: 330, span: 0.4, fov: 36, open: 0 } },
+  { id: 'FR-02', from: '36.1', until: '37.1', he: [[880, 565, 150], [1090, 585, 150]], follow: true, keep: ['pillar.6'], a: { on: 'mid', az: -90, el: 0, lift: 150, tall: 330, span: 0.4, fov: 36, open: 0 } },
   { id: 'FR-03', from: '37.1', until: '38.1', he: [[900, 585, 150], [700, 585, 150]], a: { on: 'arena', at: [860, 584], az: -56.5, el: 4.4, lift: 180, tall: 525, fov: 28, open: 0 } },
   { id: 'FR-04', from: '38.1', until: '39.1', he: [[700, 585, 150], [1215, 585, 250]], follow: true, a: { on: 'arrow', az: -138, el: 22, lift: 60, tall: 300, fov: 50, open: 0 } },
   { id: 'FR-05', from: '39.1', until: '40.1', he: [[1215, 585, 220], [1180, 585, 150]], a: { on: 'arena', at: [1060, 580], az: -90, el: 75, lift: 60, tall: 520, fov: 40, open: 0 } },
