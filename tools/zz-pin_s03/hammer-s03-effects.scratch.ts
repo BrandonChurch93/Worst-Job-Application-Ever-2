@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 46c8cdafdb3e9735d9511572289cc4ad on my machine) with eight older comments shortened, the code equal: on a take that names a third thump the leaf hammers him (T127 m, o, q): each blow's flash, rim and sparks larger than the last and gone the frame before the next blow, the sparks three frames, the red and the shake three frames, grit on the last blow only, the kick's flash on the house's face; the blow's light off his glass on the top wall behind its own switch (T127 oo, ai). On a take without that name every call is as it stood. It needs the hero, table and names trials beside it.
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 4a7017f26ac98661edd21224bf30dba7 on my machine) with eight older comments shortened, the code equal: on a take that names a third thump the leaf hammers him (T127 m, o, q): each blow's flash, rim and sparks larger than the last and gone the frame before the next blow, the sparks three frames, the red and the shake three frames, grit on the last blow only, the kick's flash on the house's face; the blow's light off his glass on the top wall behind its own switch (T127 oo, ai). On a take without that name every call is as it stood. It needs the hero, table and names trials beside it.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
@@ -65,15 +65,16 @@ const blowLife = (i: number): number => { const e = HAMMER[i]!, next = HAMMER[i 
 // edge (born already in flight: `lead` frames of their way behind them, so none lies along the edge). Every blow's flash, rim and sparks are
 // gone on the frame before the next blow; the slam's are gone on the first thump. The kick's flash is kept to the house's face (`kick.light`).
 // `bursts`: which of EDGE's places fling sparks on that blow; `spark`: their size; `red`, `shake`: how far the windows' red and the lens's
-// shake go on that blow, each dying in `quick` frames; `sparks`: the frames a blow's sparks fly (the film's next picture shows them all but gone). Grit: one fall, on the last blow only.
+// shake go on that blow, each dying in `quick` frames; `edge`: where the leaf's lower edge meets his crown as the lens sees it under the hammer (a little before
+// his middle and under his glass's top), so the sparks start ON that edge beside his crown and none in a row over the leaf; no burst over his crown itself, where the flash is. THE BLOWS DIFFER: the first flings its sparks off the edge's one end, the second off the other, the last off both; `sparks`: the frames a blow's sparks fly (the film's next picture shows them all but gone). Grit: one fall, on the last blow only.
 const HAM = {
   slam: { frames: 2, lead: 1 },
   blows: [
-    { size: 0.55, level: 0.8, light: 0.25, rim: 0.2, bursts: [1, 3], spark: 0.5, red: 0.6, shake: 0.5 },
-    { size: 0.75, level: 1.05, light: 0.55, rim: 0.3, bursts: [0, 2, 4], spark: 0.62, red: 0.8, shake: 0.75 },
-    { size: 1.0, level: 1.35, light: 1, rim: 0.42, bursts: [0, 1, 2, 3, 4], spark: 0.75, red: 1, shake: 1 }
+    { size: 0.75, level: 1.0, light: 0.3, rim: 0.2, bursts: [3, 4], spark: 0.5, red: 0.6, shake: 0.5 },
+    { size: 0.88, level: 1.2, light: 0.55, rim: 0.3, bursts: [0, 1], spark: 0.62, red: 0.8, shake: 0.75 },
+    { size: 1.0, level: 1.4, light: 1, rim: 0.42, bursts: [0, 1, 3, 4], spark: 0.75, red: 1, shake: 1 }
   ],
-  life: 4, lead: 2, sparks: 3, quick: 3, kick: { size: 1.2, light: 0.35 }, grit: { level: 2, frames: 6 }
+  life: 4, lead: 3, sparks: 3, quick: 3, edge: { fore: 0.02, up: 0.86 }, kick: { size: 1.2, light: 0.35 }, grit: { level: 2, frames: 6 }
 } as const
 const HAMMERS = ['thump1', 'thump2', 'thump3'] as const
 // The frames a blow of the hammer is drawn for: to the frame before the next blow (the kick after the last), `life` at most.
@@ -242,7 +243,7 @@ export const draw: Draw = (c, out) => {
     fx.glassRing(out, { ball: glass, k: b.rim * Math.max(0.02, 1 - age / life) })
     fx.blow(out, { id: 2 + i, at: crown, age, size: b.size, light: b.light, level: b.level, frames: 4 })
     const skew = Math.tan(leafSkew(n))
-    if (age < HAM.sparks) b.bursts.forEach((k) => { const x = EDGE.at[k]![0]; fx.sparks(out, { id: 40 + 8 * i + k, at: { x, y: glass.y - EDGE.back, z: glass.z + EDGE.up - (x - EDGE.mid) * skew }, age: age + HAM.lead, size: b.spark, frames: Math.min(life, HAM.sparks) + HAM.lead, clear: 0 }) })
+    if (age < HAM.sparks) b.bursts.forEach((k) => { const x = EDGE.at[k]![0]; fx.sparks(out, { id: 40 + 8 * i + k, at: { x, y: glass.y + HAM.edge.fore, z: glass.z + HAM.edge.up - (x - EDGE.mid) * skew }, age: age + HAM.lead, size: b.spark, frames: Math.min(life, HAM.sparks) + HAM.lead, clear: 0 }) })
   })
   if (ham && houseGrit) fx.dust(out, { id: 33, from: { x0: ball.x - HEAD.half, x1: ball.x + HEAD.half, y: ball.y - 0.2, z: floorZ(2) + HEAD.up }, age: since(n, 'thump3'), grit: true, level: HAM.grit.level, drop: HEAD.drop, frames: HAM.grit.frames })
   if (!ham) HAMMER.forEach((e, i) => {
