@@ -25,6 +25,7 @@ import { CORPORATE_GOLD, CORPORATE_WHITE, CORPORATE_WINDOW, STREET_RED, STREET_S
 import { NAMES, at, has } from '../clock'
 import * as fx from './fx'
 import { ballAt, timeAt } from './path'
+import { lampsRunDown } from '../switches'
 
 // ───────────────────────────── the take, by name ─────────────────────────────
 // A name the take does not carry never happens (its frame is after every frame), and is listed in MISSING, so one lost name darkens one behaviour
@@ -135,6 +136,15 @@ export const LIGHT = {
   // A board's burst also throws light onto the NEXT board's near edge while it lives (the director, 3:28 AM), so a view looking ahead of him sees
   // the light coming: `in` balls into that board, `lift` over its floor.
   spill: { power: 3, reach: 6, in: 1.4, lift: 1.3 },
+  // THE RUN DOWN TO THE MOUTH (T108 f, g, h; T121 K d): the win is shown where it goes by LIGHT. From `windowsRoof` the table's own lights between
+  // HQ and the Corporate board's mouth come on in a run that goes AHEAD OF HIM AT HIS SPEED: the run's front stands `ahead` balls down the page from
+  // where the take has him on the frame; a thing is lit over the `span` balls after the front has passed it and STAYS lit to the pipe. In the run's
+  // order: the three inserts, each in its own colour (to `insert` of its own level); the two Corporate flippers' tops (lit, never moved: a sheet
+  // of light on each, `flipper`, and a light `power` strong `lift` balls over it reaching `reach` balls); and THE MOUTH LAST AND WARMEST: A LIT WARM RIM ROUND A
+  // DARK THROAT (the critic, 9:17 AM: a lit panel is a floor, an opening is dark inside): strips of light `rim` balls wide on the mouth's far lip and
+  // its two sides (`sill`), nothing laid over the hole, and a light `in` balls BEFORE it over the floor (`mouth`, reaching `wide` balls), in `warm`. `rise`: no thing of the run comes
+  // up faster than over this many frames from `windowsRoof`. `on`: the run's own switch, the scene's `lampsRunDown` (../switches.ts); off, nothing of it is laid.
+  down: { on: lampsRunDown as boolean, ahead: 2, span: 1, rise: 2, insert: 1.4, flipper: 0.6, power: 2.5, reach: 2.2, lift: 0.7, colour: [1, 0.86, 0.6] as RGB, sill: 3, rim: 0.22, mouth: 8, wide: 3, in: 0.5, warm: [1, 0.45, 0.1] as RGB },
   // The jackpot: every lamp strobes, one round every `period` frames (3 a second), each board a third of a round after the one above. The strobe
   // only ADDS: no lamp and no light goes under its lit level in it (`low` 1; T55 a: the table does not blink darker).
   jackpot: { period: 20, low: 1, flash: 0.5 },
@@ -649,6 +659,41 @@ function chaseLamps(out: DrawList, step: number): void {
   })
 }
 
+// THE RUN DOWN TO THE MOUTH: where its things stand, read from the old table's own layout.
+const DOWN_INSERTS = table.inserts.filter((x) => x.tier === 0)
+const DOWN_FLIPPERS = table.flippers.filter((x) => x.tier === 0)
+const MOUTH = table.openings.find((x) => x.id === 'corporate.exit')
+/** How lit a thing standing `y` balls down the page is in the run down: 0 before `windowsRoof` and until the run's front (ahead of him) reaches it. */
+const downLit = (n: number, y: number): number => {
+  const d = LIGHT.down
+  if (!d.on || n < f('windowsRoof')) return 0
+  return clamp((ballAt(n).y + d.ahead - y) / d.span) * clamp((n - f('windowsRoof') + 1) / d.rise)
+}
+function downLights(out: DrawList, n: number): void {
+  const d = LIGHT.down
+  if (!d.on || n < f('windowsRoof')) return
+  for (const i of DOWN_INSERTS) {
+    const s = out.find((x) => x.id === `insert.${i.id}`)
+    if (s?.v && s.v.length > 0) s.v = [Math.max(s.v[0]!, d.insert * downLit(n, i.c[1])), ...s.v.slice(1)]
+  }
+  DOWN_FLIPPERS.forEach((fl, i) => {
+    const body = out.find((s) => s.id === `flipper.${fl.id}`)
+    if (!body) return
+    const x = (body.x + body.w / 2) / BALL, y = (body.y + body.h / 2) / BALL, level = downLit(n, y)
+    if (!(level > 0.003)) return
+    put(out, { ...body, id: `${PART}.glow.down.${i + 1}`, part: PART, z0: body.z0 + LIGHT.flipper.top, z1: body.z0 + LIGHT.flipper.top + 1, tone: 'light', v: [d.flipper * level, d.colour[0], d.colour[1], d.colour[2]] })
+    light(out, `down.${i + 1}`, x, y, px(floorZ(fl.tier) + d.lift), d.power * level, d.colour, d.reach)
+  })
+  if (MOUTH) {
+    const x0 = Math.min(MOUTH.a[0], MOUTH.b[0]), x1 = Math.max(MOUTH.a[0], MOUTH.b[0]), y = MOUTH.a[1], level = downLit(n, y), z = px(floorZ(0))
+    if (level > 0.003) {
+      const strips: [number, number, number, number][] = [[x0 - d.rim, y - d.rim, x1 - x0 + 2 * d.rim, d.rim], [x0 - d.rim, y, d.rim, TIER_Y[1]! - y], [x1, y, d.rim, TIER_Y[1]! - y]]
+      strips.forEach(([sx, sy, sw, sh], i) => put(out, { id: `${PART}.glow.down.mouth.${i + 1}`, part: PART, kind: 'box', x: px(sx), y: px(sy), w: px(sw), h: px(sh), z0: z + 2, z1: z + 3, tone: 'light', v: [d.sill * level, d.warm[0], d.warm[1], d.warm[2]] }))
+    }
+    light(out, 'down.mouth', (x0 + x1) / 2, y - d.in, z + px(0.6), d.mouth * level, d.warm, d.wide)
+  }
+}
+
 // ───────────────────────────── THE CALLS ─────────────────────────────
 /** How far his own light is up: 0 before `lampsOut`, 1 from `rise` frames on, down again over `rise` frames from `burstStreet`. */
 const himAt = (n: number): number => clamp((n - f('lampsOut') + 1) / LIGHT.him.rise) * (1 - clamp((n - f('burstStreet') + 1) / LIGHT.him.rise))
@@ -689,6 +734,7 @@ export function all(out: DrawList, n: number): void {
   // With the Street's lamps on the click's light must be stronger to be read (the director, 3:28 AM).
   flipperLight(out, l.flipper * (1 + (LIGHT.flipper.lit - 1) * (1 - l.dark)), n)
   blowLights(out, n)
+  downLights(out, n)
 }
 
 /** THE DARK TABLE at the start: every board out until its bank wakes, and the effects kit's dark for what burns. Nothing after `lampCorporate`. */
