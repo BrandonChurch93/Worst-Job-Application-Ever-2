@@ -94,3 +94,7 @@ Added at midday:
 | zz-door.test.scratch.ts | tests/zz-door.test.ts | | the probe of the door's two lights by frame (see its top lines) |
 | dr7.sh | /tmp/dr7.sh | | as dr6.sh on a stand-in copy of the third lay; restores the tree |
 | dr8.sh | /tmp/dr8.sh | | as dr6.sh on a stand-in copy of the seventh lay; restores the tree |
+| table-lights.mend6.scratch.ts | /tmp/kit-m17.ts | 25380895834fcfe81c366afb90270cc1 | mend5 with the dark keyed to click2 behind a switch, the Street's switch taking a level, the lane lamp dying over four frames, the hall's glass and floor gold by steps, the flipper's lamp steady and blue, the first slingshot's blow lit behind a switch (see its top line) |
+| zz-dark.test.scratch.ts, zz-hall.test.scratch.ts | tests/ | | probes of the blackout's frames and of the hall and the flipper's lamp by frame (see their top lines) |
+| dr9.sh | /tmp/dr9.sh | | as dr8.sh through the still bout lens of wip/pin_pose_1 laid from /tmp/pose1 for the draw only; restores the tree |
+| dr10.sh, dr11.sh | /tmp | | as dr8.sh and dr9.sh on a stand-in copy of the eighth lay; restores the tree |
