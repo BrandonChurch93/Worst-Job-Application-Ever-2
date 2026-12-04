@@ -154,14 +154,88 @@ export const doorStands = (n: number): boolean => n < at('doorStrike')
 export const doorTurn = (n: number): number => {
   const turned = trackAt('door', n)
   if (turned <= 0) return pushedOpen(n)
-  return turned + DOOR_SEAT.lead * clamp((secondsSince('doorStrike', n) * take.fps) / DOOR_SEAT.frames) + pushedOpen(n) - doorAgainst(n)
+  return turned + DOOR_SEAT.lead * clamp((secondsSince('doorStrike', n) * take.fps) / DOOR_SEAT.frames) + pushedOpen(n) - doorAgainst(n) + doorBat(n)
+}
+// THE DOOR BATS HIM (T127 y, T127 hh 2; switch doorBats, and only on a take that names the sling). He never goes in: from his blow on the door
+// (`in`) to the sling (`out`) he rides in one bay about the post, and the wing at his back lies ON HIS GLASS on every one of those frames, reckoned
+// from his place on each. The door is SEEN turning that way before he comes: it spins up between the names `from` and `up` and then turns at one
+// pace, set so that the wing is at his back on the blow's own frame and so that the door has turned nothing before `from`. From the sling's frame
+// it spins on at the pace it carried him at, each frame `run` of the frame before. No wing is torn out under the bat. Within `near` frames of his
+// blow the wing ahead of his bay is kept out of his glass (the take brings him into the bay in less than a frame; the door's step is uneven there).
+export const SLING = { in: 'hqStrike', out: 'doorSling', from: 's05', up: 'rampThrow', lead: 24, near: 4, run: 0.93 }
+/** True on a take whose door bats him, with the switch on. */
+export const batting = (): boolean => KIT_SWITCH.doorBats && has(SLING.in) && has(SLING.out) && at(SLING.out) > at(SLING.in) + 1 && has('doorStrike') && at(SLING.in) > at('doorStrike') + DOOR_SEAT.after
+// The bearing of the wing at his back as it lies on his glass (radians about the post, the way the door's turn is counted).
+const wingAtBack = (n: number): number => {
+  const hub = holdOf('corporate.revolving').c
+  const b = ballAt(n)
+  const d = Math.hypot(b.x - hub[0], b.y - hub[1])
+  return Math.atan2(b.y - hub[1], b.x - hub[0]) - Math.asin(Math.min(1, (0.5 + OLD_DOOR.thick / 2 / BALL) / Math.max(d, 1e-6)))
+}
+const wrap = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI
+// As he comes in (T57 b: no wing in his glass on any frame): his bearing about the post and the radians a wing must stand off it to lie clear of
+// his glass, its face or its tip (0 while he is out of the wings' reach).
+const offHim = (n: number): [number, number] => {
+  const hub = holdOf('corporate.revolving').c
+  const b = ballAt(n)
+  const d = Math.hypot(b.x - hub[0], b.y - hub[1])
+  const glass = 0.5 + OLD_DOOR.thick / 2 / BALL
+  const reach = OLD_DOOR.reach / BALL
+  const ang = Math.atan2(b.y - hub[1], b.x - hub[0])
+  if (d >= reach + glass) return [ang, 0]
+  const face = Math.asin(Math.min(1, glass / Math.max(d, 1e-6)))
+  if (d * Math.cos(face) <= reach) return [ang, face]
+  return [ang, Math.acos(Math.max(-1, Math.min(1, (d * d + reach * reach - glass * glass) / (2 * d * reach))))]
+}
+let batOf: { key: string; first: number; last: number; carried: number[]; before: number; pace: number; start: number; grow: number; back: number } | undefined
+const bat = (): NonNullable<typeof batOf> => {
+  const first = at(SLING.in)
+  const last = at(SLING.out) - 1
+  const key = `${first} ${last} ${take.names.length}`
+  if (batOf?.key === key) return batOf
+  const carried = [0]
+  for (let m = first + 1; m <= last; m++) carried.push(carried[carried.length - 1]! + wrap(wingAtBack(m) - wingAtBack(m - 1)))
+  // The door before he comes: frames of full pace it has turned by his blow, and the turn that puts a wing at his back there, the quarter
+  // nearest the pace he is carried off at.
+  const start = has(SLING.from) && at(SLING.from) < first - 2 ? at(SLING.from) : first - SLING.lead
+  const grow = Math.max(1, Math.min(first - start, has(SLING.up) && at(SLING.up) > start ? at(SLING.up) - start : SLING.lead / 2))
+  const frames = first - start - grow / 2
+  const step = carried[1] ?? 0
+  const stood = OLD_DOOR.rest + trackAt('door', first) + pushedOpen(first)
+  const need = wingAtBack(first) - stood
+  const before = need + Math.round((step * frames - need) / QUARTER) * QUARTER
+  batOf = { key, first, last, carried, before, pace: before / frames, start, grow, back: wingAtBack(first) }
+  return batOf
+}
+/** Radians the door has turned under the bat by a frame (0 with the switch off, on a take with no sling, and before the door starts). */
+const doorBat = (n: number): number => {
+  if (!batting()) return 0
+  const b = bat()
+  if (n <= b.start) return 0
+  if (n <= b.first) {
+    // Its pace grows smoothly over `grow` frames from the start and stands from then on.
+    const u = clamp((n - b.start) / b.grow)
+    const turned = b.pace * (b.grow * (u * u * u - (u * u * u * u) / 2) + Math.max(0, n - b.start - b.grow))
+    if (n <= b.first - SLING.near || n >= b.first) return turned
+    // The wing that will stand ahead of him in his bay: where its even pace would lay it in his glass as he comes in, it has passed him already.
+    const [ang, off] = offHim(n)
+    const short = wrap(ang + off - (b.back + QUARTER - (b.before - turned)))
+    return off > 0 && short > 0 && short < 2 * off ? turned + short : turned
+  }
+  if (n <= b.last) {
+    const i = Math.floor(n - b.first)
+    const f = n - b.first - i
+    return b.before + b.carried[i]! + (f > 0 ? f * ((b.carried[i + 1] ?? b.carried[i]!) - b.carried[i]!) : 0)
+  }
+  const off = b.carried[b.carried.length - 1]! - (b.carried[b.carried.length - 2] ?? 0)
+  return b.before + b.carried[b.carried.length - 1]! + (off * SLING.run * (1 - Math.pow(SLING.run, n - b.last))) / (1 - SLING.run)
 }
 /** THE DOOR AT THE WIN (T29 point 2): it moves on his blow's own frame (hqStrike) and turns AGAINST him, the way it did not turn when it threw him
  *  out, until it is torn off. A stand-in while the take's track of the door has no span 5: degrees it has turned by the blow's own picture, degrees
  *  a frame after it. */
 export const AGAINST = { first: 24, each: 38 }
 const doorAgainst = (n: number): number => {
-  if (!has('hqStrike') || measured('hqStrike') || n < at('hqStrike') - 0.5) return 0
+  if (!has('hqStrike') || measured('hqStrike') || n < at('hqStrike') - 0.5 || batting()) return 0
   const f = n - at('hqStrike')
   if (f < 0) return AGAINST.first * DEG * (1 + 2 * f)
   const until = has('doorTorn') ? Math.max(1, at('doorTorn') - at('hqStrike')) : 4
@@ -215,12 +289,14 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  houseDoorOpens: the firehouse's shut door seen on its way up before it bangs open on houseDoors (off: it is up at once on houseDoors);
  *  leafKeepsFace: the firehouse's leaf heaved out of its slot between its blows, one face as on a blow (off: it turns about its slot, edge on);
+ *  doorBats: on a take that names the sling the revolving door turns before he comes, takes him on a wing at his blow and carries him round to
+ *  the sling, the wing on his glass on every frame, and spins on; no wing is torn out (off: the door as before);
  *  houseHammer: the firehouse's leaf as a hammer on a take that names a third thump: down from the slam, a blow on each thump, lifted and
  *  swung back between them, he shoving nothing (off: the leaf of the hold, as before);
  *  floorsOnCrown: each glass floor of his column in HQ's front breaks as his crown comes through its foot, thrown outward and down (off: one name
  *  ahead of him and along the front, as before);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -248,7 +324,7 @@ export const RIPPED = { name: 'hqStrike', side: 36, inward: 10, rise: 9, die: 9,
 /** For each of the door's four wings: seconds since it was torn away (-1 while it is held), then the door's turn on the frame it went. */
 export const wingsTorn = (n: number): number[] => {
   const out = [-1, -1, -1, -1, 0, 0, 0, 0]
-  if (!KIT_SWITCH.wingsTorn || !has(RIPPED.name) || n < at(RIPPED.name)) return out
+  if (!KIT_SWITCH.wingsTorn || !has(RIPPED.name) || n < at(RIPPED.name) || batting()) return out
   const first = at(RIPPED.name)
   const last = Math.min(Math.floor(n + 1e-6), has('doorTorn') && SWITCH.breakDoor ? at('doorTorn') - 1 : first + 12)
   for (let k = 0; k < 4; k++) {
