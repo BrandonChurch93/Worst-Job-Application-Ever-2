@@ -1,6 +1,6 @@
 import { GRID } from '../../scenes/fight/clock/table'
 import { POSES, STAND, mixPose, smooth, span, type StandPose } from '../stand/rig'
-import { LAID, figAt, laidOut, upright, type FigKey } from './figure'
+import { LAID, figAt, laidOut, type FigKey } from './figure'
 import { heroFinish } from './finish'
 import { beat } from './plain'
 import { PLACES } from './places'
@@ -9,9 +9,9 @@ import { PLACES } from './places'
 const RING = { x: PLACES.waking[0], y: PLACES.waking[1] } as const
 const PITS = { under: { x: 266, y: 527, r: 17 }, behind: { x: 213, y: 560, r: 31 } } as const
 const HULL = { x: 829, y: 544 } as const
-const HAND = 75, STEP = 88, HEEL = -POSES.fire.feet[0][0], SUNK = 16, OUT = 55
+const HAND = 75, STEP = 93, HEEL = -POSES.fire.feet[0][0], SUNK = 12, OUT = 55
 const FRAMES = GRID.beatSeconds * GRID.fps
-const KICK = 14.3, SLAMMED = 38, JOLT = 3
+const KICK = 20.5, NEXT = 13, SLOWS = 3, LURCH = 27, JOLT = 3, RIM = 3
 const picture = (b: number): number => (Math.round(b * FRAMES) + 0.02) / FRAMES
 
 const SLANT = -22
@@ -23,23 +23,29 @@ const WIDE: StandPose = { ...POSES.ready, hip: [0, 32], hands: [[-50, 42, 5], [5
 const RECOIL: StandPose = { ...POSES.fire, hip: [0, 28], lean: 0.04, feet: [[-34, 0], [30, 12]] }
 const PLANTED: StandPose = { ...POSES.fire, hip: [12, 18], lean: -0.27, feet: [[-56, 0], [24, 0]] }
 const FOLDED: StandPose = { ...POSES.fire, hip: [2, 24], lean: -0.02, hands: [[42, 33, 13], [44, 26, 14]], taut: 0, feet: [[-HEEL, 0], [26, 0]] }
-const GROUND: StandPose = { ...FOLDED, hip: [4, 22], lean: -0.1, tremble: 0.3 }
+const GROUND: StandPose = { ...FOLDED, hip: [4, 22], lean: -0.1, tremble: 0.4 }
 const JOLTED: StandPose = { ...FOLDED, hip: [-2, 25], lean: 0.05, tremble: 0.3 }
 const JAMMED: StandPose = { ...FOLDED, hip: [-6, 13], lean: -0.3, feet: [[-HEEL, -SUNK], [16, 0]], tremble: 0.3 }
 const FREES: StandPose = { ...JAMMED, hip: [0, 20], feet: [[-HEEL, 6], [18, 0]] }
 const SHOVES: StandPose = { ...PLANTED, feet: [[-HEEL, -SUNK], [24, 0]] }
-const DRIVEN: StandPose = { ...POSES.fire, hip: [3, 24], lean: -0.06, feet: [[-44, 0], [20, 0]] }
-const STRIDE: StandPose = { ...POSES.fire, hip: [6, 30], lean: -0.1, feet: [[-42, 0], [34, 24]] }
-const STEPPED: StandPose = { ...POSES.fire, hip: [15, 17], lean: -0.32, feet: [[-60, 0], [32, 0]] }
-const THROWN: StandPose = { ...POSES.fireOver, hip: [27, 21], lean: -0.44, stretch: MOST, feet: [[-60, 0], [32, 0]] }
-const COILED: StandPose = { ...POSES.fire, hip: [6, 13], lean: -0.12, stretch: 0.97, feet: [[-HEEL, 0], [22, 0]] }
+const DRIVEN: StandPose = { ...POSES.fire, hip: [3, 24], lean: -0.06, feet: [[-44, -SUNK], [20, 0]] }
+const STRIDE: StandPose = { ...POSES.fire, hip: [6, 30], lean: -0.1, feet: [[-42, -SUNK], [34, 24]] }
+const STEPPED: StandPose = { ...POSES.fire, hip: [15, 17], lean: -0.32, feet: [[-60, -SUNK], [32, 0]] }
+const THROWN: StandPose = { ...POSES.fireOver, hip: [27, 21], lean: -0.44, stretch: MOST, feet: [[-60, -SUNK], [32, 0]] }
+const COILED: StandPose = { ...POSES.fire, hip: [6, 13], lean: -0.12, stretch: 0.97, feet: [[-HEEL, -SUNK], [22, 0]] }
 const JOIN = heroFinish(beat(52, 1))
 
 const STANCE = { x: RING.x + STEP, y: RING.y } as const
 const HELD = { x: STANCE.x - 22, y: STANCE.y + 3 } as const
-const STOP = { x: PITS.behind.x + HEEL, y: PITS.behind.y - SUNK * Math.cos(STAND.rise * JAMMED.rise) } as const
+const REST = { x: PITS.under.x + HEEL, y: PITS.under.y } as const
+const STOP = { x: PITS.behind.x + HEEL, y: PITS.behind.y } as const
+const toward = (a: { x: number; y: number }, b: { x: number; y: number }, d: number): { x: number; y: number } => {
+  const all = Math.hypot(b.x - a.x, b.y - a.y)
+  return { x: a.x + ((b.x - a.x) * d) / all, y: a.y + ((b.y - a.y) * d) / all }
+}
+const MID = toward(REST, STOP, LURCH)
 export const STRUGGLE_PLACE = {
-  ring: RING, lands: { x: RING.x + HAND, y: RING.y }, stance: STANCE, held: HELD, pits: PITS, stop: STOP, out: { x: STOP.x + OUT, y: STOP.y },
+  ring: RING, lands: { x: RING.x + HAND, y: RING.y }, stance: STANCE, held: HELD, pits: PITS, rest: REST, mid: MID, stop: STOP, out: { x: STOP.x + OUT, y: STOP.y },
   lift: { x: 360, y: 570, h: 200 }, peak: { x: 500, y: 640, h: 380 }, sinks: { x: 495, y: 644, h: 300 }, settles: { x: 485, y: 648, h: 230 }, hang: { x: JOIN.x, y: JOIN.y, h: JOIN.ground }, hull: HULL
 } as const
 const WHEN = {
@@ -50,15 +56,9 @@ const WHEN = {
 export const STRUGGLE_AT = WHEN
 
 const L = STRUGGLE_PLACE
-const WAY = Math.hypot(STOP.x - HELD.x, STOP.y - HELD.y)
-const way = (d: number): { x: number; y: number } => ({ x: HELD.x + ((STOP.x - HELD.x) * d) / WAY, y: HELD.y + ((STOP.y - HELD.y) * d) / WAY })
-const STRUCK = picture(WHEN.struck), JAMS = picture(WHEN.jams)
-const SHOVE = (WAY - SLAMMED) / 3
-const jolts: FigKey[] = [WHEN.dragged, WHEN.dragged + 1, WHEN.dragged + 2].flatMap((b, n): FigKey[] => [
-  { b: picture(b), pose: GROUND, ...way(SLAMMED + SHOVE * n) },
-  { b: picture(b) + JOLT / FRAMES, pose: JOLTED, ...way(SLAMMED + SHOVE * (n + 1)), ease: 'lin' },
-  { b: picture(b) + 0.4, pose: GROUND, ...way(SLAMMED + SHOVE * (n + 1)) }
-])
+const STRUCK = picture(WHEN.struck), DRAGS = picture(WHEN.dragged), JAMS = picture(WHEN.jams)
+const REELS: StandPose = mixPose(POSES.fire, FOLDED, 0.5)
+const SINKS: StandPose = mixPose(JOLTED, JAMMED, 0.5)
 const aimed = (q: { x: number; y: number; h: number }): number => (-Math.atan2(q.h, Math.hypot(HULL.x - q.x, HULL.y - q.y)) * 180) / Math.PI
 const RISES: StandPose = laidOut(aimed(L.lift))
 const HITS: StandPose = { ...laidOut(aimed(L.peak)), stretch: MOST }
@@ -86,15 +86,21 @@ export const STRUGGLE: readonly FigKey[] = [
   { b: WHEN.fires + 1, pose: PLANTED, x: STANCE.x - 26, y: STANCE.y + 4 },
   { b: WHEN.struck - 1, pose: POSES.fire, ...HELD },
   { b: STRUCK, pose: POSES.fire, ...HELD },
-  { b: STRUCK + 2 / FRAMES, pose: FOLDED, ...way(KICK * 2), ease: 'lin' },
-  { b: STRUCK + 6 / FRAMES, pose: GROUND, ...way(SLAMMED), ease: 'out' },
-  ...jolts,
-  { b: JAMS, pose: GROUND, ...STOP },
+  { b: STRUCK + 1 / FRAMES, pose: REELS, ...toward(HELD, REST, KICK), ease: 'lin' },
+  { b: STRUCK + 2 / FRAMES, pose: FOLDED, ...toward(HELD, REST, KICK + NEXT), ease: 'lin' },
+  { b: STRUCK + (2 + SLOWS) / FRAMES, pose: GROUND, ...REST, ease: 'out' },
+  { b: DRAGS, pose: GROUND, ...REST },
+  { b: DRAGS + JOLT / FRAMES, pose: JOLTED, ...MID, ease: 'lin' },
+  { b: DRAGS + 0.4, pose: GROUND, ...MID },
+  { b: JAMS, pose: GROUND, ...MID },
+  { b: JAMS + JOLT / FRAMES, pose: SINKS, ...STOP, ease: 'lin' },
   { b: JAMS + 0.3, pose: JAMMED, ...STOP, ease: 'out' },
   { b: WHEN.stamps - 0.6, pose: JAMMED, ...STOP },
   { b: WHEN.stamps - 0.25, pose: FREES, ...STOP, ease: 'smooth' },
   { b: WHEN.stamps, pose: SHOVES, ...STOP, ease: 'in' },
+  { b: WHEN.stamps + 0.1, pose: FREES, ...STOP, ease: 'out' },
   { b: WHEN.stamps + 0.3, pose: POSES.fire, ...L.out, ease: 'out' },
+  { b: WHEN.stamps + 1.3, pose: POSES.fire, x: STOP.x + PITS.behind.r - RIM, y: STOP.y, ease: 'lin' },
   { b: WHEN.throws - 0.3, pose: DRIVEN, x: STOP.x - 5, y: STOP.y, ease: 'lin' },
   { b: WHEN.throws - 0.14, pose: STRIDE, x: STOP.x + 8, y: STOP.y, ease: 'lin' },
   { b: WHEN.throws, pose: STEPPED, x: STOP.x + 21, y: STOP.y, ease: 'in' },
@@ -109,6 +115,7 @@ export const STRUGGLE: readonly FigKey[] = [
   { b: WHEN.joins, pose: JOIN, ...L.hang }
 ]
 
-const airborne = (b: number): number => smooth(span(b, WHEN.leaps, WHEN.lifted))
-export const heroStruggle = (b: number): StandPose => upright(figAt(STRUGGLE, b), airborne(b))
+const stood = (b: number): number => smooth(span(b, WHEN.knee, WHEN.pushes))
+const erect = (p: StandPose, share: number): StandPose => ({ ...p, tip: (Math.PI / 2 - STAND.rise * p.rise) * share })
+export const heroStruggle = (b: number): StandPose => erect(figAt(STRUGGLE, b), stood(b))
 export const struggleFist = (b: number): 0 | 1 => (b >= WHEN.fist && b < WHEN.pushes + 0.5 ? 1 : 0)

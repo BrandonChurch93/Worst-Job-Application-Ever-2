@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { heroFinish } from '../src/cursor/fight/finish'
 import { beat } from '../src/cursor/fight/plain'
 import { STRUGGLE, STRUGGLE_AT, STRUGGLE_PLACE, heroStruggle, struggleFist } from '../src/cursor/fight/struggle'
-import { POSES, STAND, toPage, type StandPose } from '../src/cursor/stand/rig'
+import { POSES, STAND, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
 import { GRID } from '../src/scenes/fight/clock/table'
 
 const FRAMES = GRID.beatSeconds * GRID.fps
@@ -58,7 +58,7 @@ describe('his keys with limbs for bars 42 through 49 of the longer fight', () =>
 
   it('bars 44 and 45: the fist closes on 44.2 and opens as he gets up; he is on his knees from 44.4 to 45.1, then on his feet a step nearer the machine with his hands together by 45.3', () => {
     expect([struggleFist(T.fist - STEP), struggleFist(T.fist), struggleFist(T.pushes), struggleFist(T.stands)]).toEqual([0, 1, 1, 0])
-    for (let b = T.knee; b <= T.pushes; b += STEP) expect(he(b)).toEqual(he(T.knee))
+    for (let b = T.knee; b <= T.pushes; b += STEP) expect({ ...he(b), tip: 0 }).toEqual({ ...he(T.knee), tip: 0 })
     expect(he(T.knee).feet).toEqual(POSES.knees.feet)
     const up = he(T.stands)
     expect([up.x, up.y]).toEqual([SPOT.stance.x, SPOT.stance.y])
@@ -77,49 +77,79 @@ describe('his keys with limbs for bars 42 through 49 of the longer fight', () =>
     expect([he(T.struck).x, he(T.struck).y]).toEqual([SPOT.held.x, SPOT.held.y])
   })
 
-  it('46.4: from rest he is knocked back as hard as his own recoil for two pictures and then slows, some 35 to 40 in six pictures, away from the machine, his hands pulled in toward his body; his back heel is outside the smaller pit until the third picture and inside it after', () => {
-    const hit = shot(T.struck), recoil = gone(shot(T.fires), shot(T.fires, 1))
+  it('46.4: from rest he is knocked back 20 or more in the first picture, less in each picture after, some 40 in five pictures and then still, away from the machine, his hands pulled in toward his body; his back heel is outside the smaller pit until the third picture and comes to rest on its middle', () => {
+    const hit = shot(T.struck)
     expect(gone(hit - STEP, hit)).toBe(0)
-    expect(gone(hit, hit + STEP)).toBeGreaterThan(recoil - 0.5)
-    expect(gone(hit + STEP, hit + 2 * STEP)).toBeGreaterThan(recoil - 0.5)
-    expect(gone(hit + 2 * STEP, hit + 3 * STEP)).toBeLessThan(gone(hit + STEP, hit + 2 * STEP))
-    expect(gone(hit, hit + 6 * STEP)).toBeGreaterThan(35)
-    expect(gone(hit, hit + 6 * STEP)).toBeLessThan(40)
+    expect(gone(hit, hit + STEP)).toBeGreaterThanOrEqual(20)
+    expect(gone(hit, hit + STEP)).toBeGreaterThan(gone(shot(T.fires), shot(T.fires, 1)) + 4)
+    for (let n = 1; n < 5; n++) expect(gone(hit + n * STEP, hit + (n + 1) * STEP)).toBeLessThan(gone(hit + (n - 1) * STEP, hit + n * STEP))
+    expect(gone(hit, hit + 5 * STEP)).toBeGreaterThan(38)
+    expect(gone(hit, hit + 5 * STEP)).toBeLessThan(46)
+    expect(gone(hit + 6 * STEP, shot(T.dragged))).toBe(0)
     expect(from(he(hit + STEP), MACHINE)).toBeGreaterThan(from(he(hit), MACHINE))
     expect(reach(he(hit + 2 * STEP))).toBeLessThan(reach(he(hit)) - 20)
-    expect(he(hit + 6 * STEP).taut ?? 0).toBe(0)
+    expect(he(hit + 5 * STEP).taut ?? 0).toBe(0)
     const pit = SPOT.pits.under
-    for (const b of [hit, hit + STEP]) expect(from(foot(he(b), 0), pit)).toBeGreaterThan(pit.r)
-    for (const b of [hit + 2 * STEP, hit + 6 * STEP, shot(T.dragged)]) expect(from(foot(he(b), 0), pit)).toBeLessThan(pit.r)
+    for (const b of [hit, hit + STEP]) expect(from(foot(he(b), 0), pit)).toBeGreaterThan(pit.r + 2)
+    for (const b of [hit + 2 * STEP, hit + 3 * STEP]) expect(from(foot(he(b), 0), pit)).toBeLessThan(pit.r - 2)
+    expect(from(foot(he(shot(T.dragged)), 0), pit)).toBeLessThan(1)
   })
 
-  it('bar 47: he is knocked back three more times, on 47.1, 47.2 and 47.3, each from rest and done in three pictures, and holds his ground shaking between them; between 80 and 100 pixels in all, down the page as he goes', () => {
-    const way = Math.hypot(SPOT.stop.x - SPOT.held.x, SPOT.stop.y - SPOT.held.y)
-    expect(way).toBeGreaterThan(80)
-    expect(way).toBeLessThan(100)
-    expect(SPOT.stop.y).toBeGreaterThan(SPOT.held.y)
-    for (const at of [T.dragged, T.dragged + 1, T.dragged + 2]) {
+  it('bar 47: he is driven back twice more, on 47.1 and on 47.3+, each from rest and done in three pictures of 8 or more, and between the two he holds his place and shakes; his heel goes from one pit to the other, centre to centre, and is not within the larger pit in any picture before 47.3+', () => {
+    for (const at of [T.dragged, T.jams]) {
       const hit = shot(at)
       expect(gone(hit - STEP, hit)).toBe(0)
-      for (let n = 0; n < 3; n++) expect(gone(hit + n * STEP, hit + (n + 1) * STEP)).toBeGreaterThan(5)
-      const done = he(hit + 4 * STEP)
-      for (let b = hit + 4 * STEP; b <= hit + FRAMES * STEP - 2 * STEP; b += STEP) expect([he(b).x, he(b).y]).toEqual([done.x, done.y])
-      expect(he(hit + 0.6).tremble).toBeGreaterThan(0.2)
-      expect(he(hit + 3 * STEP).lean).toBeGreaterThan(he(hit).lean + 0.1)
+      for (let n = 0; n < 3; n++) expect(gone(hit + n * STEP, hit + (n + 1) * STEP)).toBeGreaterThan(8)
+      expect(gone(hit + 3 * STEP, hit + 6 * STEP)).toBeLessThan(0.5)
     }
-    expect(from(foot(he(shot(T.dragged, 4)), 0), SPOT.pits.under)).toBeGreaterThan(SPOT.pits.under.r)
+    expect(he(shot(T.dragged, 3)).lean).toBeGreaterThan(he(shot(T.dragged)).lean + 0.1)
+    const held = he(shot(T.dragged, 4))
+    expect([held.x, held.y]).toEqual([SPOT.mid.x, SPOT.mid.y])
+    for (let b = shot(T.dragged, 4); b <= shot(T.jams); b += STEP) expect([he(b).x, he(b).y]).toEqual([held.x, held.y])
+    for (let b = T.dragged + 0.4; b <= T.jams; b += STEP) expect(he(b).tremble).toBeGreaterThan(0.3)
+    const heel = foot(held, 0)
+    expect(from(heel, SPOT.pits.under)).toBeGreaterThan(SPOT.pits.under.r + 5)
+    for (let b = T.lands; b <= shot(T.jams) + STEP / 2; b += STEP) {
+      expect(from(foot(he(b), 0), SPOT.pits.behind)).toBeGreaterThan(SPOT.pits.behind.r + 2)
+      expect(from(foot(he(b), 1), SPOT.pits.behind)).toBeGreaterThan(SPOT.pits.behind.r + 2)
+    }
+    expect(from(foot(he(shot(T.jams, 1)), 0), SPOT.pits.behind)).toBeLessThan(SPOT.pits.behind.r)
+    expect(from(SPOT.held, SPOT.rest) + from(SPOT.rest, SPOT.stop)).toBeGreaterThan(95)
+    expect(from(SPOT.held, SPOT.rest) + from(SPOT.rest, SPOT.stop)).toBeLessThan(110)
+    expect(SPOT.stop.y).toBeGreaterThan(SPOT.held.y)
   })
 
-  it('47.3+: he is at his stop and moves no further; his back heel drops into the larger pit, under the floor and near its middle, that leg at full length and the other bent, and he holds there', () => {
+  it('47.3+: the heel is level with the floor in the picture of the beat and only goes under it once inside the larger pit; he ends with it on the pit\'s middle, under the floor, that leg at full length and the other bent, and holds there', () => {
     const p = he(T.jams + 0.3)
-    for (let b = T.jams; b <= T.stamps; b += STEP) expect([he(b).x, he(b).y, he(b).ground]).toEqual([SPOT.stop.x, SPOT.stop.y, 0])
-    const heel = foot(p, 0)
-    expect(from(heel, SPOT.pits.behind)).toBeLessThan(3)
-    expect(heel.z).toBeLessThan(-5)
     expect(foot(he(shot(T.jams)), 0).z).toBeCloseTo(0, 6)
+    for (let b = T.pushes + 0.8; b <= T.leaps; b += STEP) {
+      for (const i of [0, 1] as const) {
+        const f = foot(he(b), i)
+        if (f.z < -1e-6) {
+          expect(i).toBe(0)
+          expect(b).toBeGreaterThan(shot(T.jams))
+          expect(from(f, SPOT.pits.behind)).toBeLessThan(SPOT.pits.behind.r)
+        }
+      }
+    }
+    for (let b = shot(T.jams, 4); b <= T.stamps; b += STEP) expect([he(b).x, he(b).y, he(b).ground]).toEqual([SPOT.stop.x, SPOT.stop.y, 0])
+    const heel = foot(p, 0)
+    expect(from(heel, SPOT.pits.behind)).toBeLessThan(1)
+    expect(heel.z).toBeLessThan(-8)
     expect(leg(p, 0)).toBeGreaterThan(STAND.leg)
     expect(leg(p, 1)).toBeLessThan(STAND.leg - 8)
     for (let b = T.jams + 0.3; b <= T.stamps - 0.6; b += STEP) expect(he(b)).toEqual(p)
+  })
+
+  it('from 45.1 to the end his plane stands straight up from the floor, whatever the pose; it comes up steadily while he kneels from 44.4, and before that it lies as the pose has it', () => {
+    for (let b = T.pushes; b <= T.joins; b += STEP) expect(tilt(he(b))).toBeCloseTo(Math.PI / 2, 9)
+    for (let b = T.lands; b <= T.knee; b += STEP) expect(he(b).tip ?? 0).toBe(0)
+    expect(tilt(he(T.knee))).toBeCloseTo(STAND.rise, 9)
+    let last = tilt(he(T.knee))
+    for (let b = T.knee + STEP; b <= T.pushes; b += STEP) {
+      expect(tilt(he(b))).toBeGreaterThan(last)
+      last = tilt(he(b))
+    }
   })
 
   it('bar 48: on 48.1 he stamps with the jammed foot, still down the hole; he comes out of it clear of its rim, is pushed back onto it through the bar, throws his body forward twice braced in it and leaves the floor from it', () => {
