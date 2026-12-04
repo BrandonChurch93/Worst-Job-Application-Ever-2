@@ -745,3 +745,10 @@ Decisions, each mine unless a ruling is named:
 - The leaf lands on houseSlam; no other landing is named. The table-parts kit rests the leaf's foot on him from his place on each frame.
 - The leaf's last blow brings him forward to the mouth between two frames before the kick's frame and one frame before it. One new name, houseOut, is the first frame he is at the mouth. The kick is T40's, from the mouth; every leg after the kick is unchanged.
 - Numbers: houseIn, houseOut, houseOutFrames in take-plan.json.
+
+## Span 4, first half: from the first click to the coil's foot
+
+- The wire's gate at its foot is a line across the table's x, entered going right. From the click he comes going up and left. Batted straight to the foot the wire would turn him 85 degrees with no blow (measured), which reads as a hook. So the click bats him onto the top of the left Street slingshot, which kicks him onto the wire's foot: the wire then turns him 29 degrees. One new blow, `slingWire`. The plan's switch `wireBank` turns it off; then he is batted straight to the foot.
+- The wire: his speed falls evenly from what he has at the foot to `wireTop` of full speed at the top (the shot's 7 of 10); the named cause is `wireClimb`. The coil: it rises evenly to `coilFoot` of full speed at the foot (the shot's 8 of 10).
+- Out of the coil's foot he goes down the page in the right inlane; what he meets first ends what exists.
+- Names: `slingWire`, `wireOn`, `coilIn` and `shot4.2`, `coilOut` and `shot4.3`. The border stays `s04` and sequence 4 keeps its old length of 390 frames until the whole span is measured, so that wiring's clock goes on laying the stand-in over it and no start moves on a half-built span.
