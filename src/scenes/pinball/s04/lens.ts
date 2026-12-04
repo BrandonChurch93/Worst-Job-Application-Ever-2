@@ -11,7 +11,17 @@ import { lateLensOf } from '../kit/lens/late'
 import { ballAt, frameOf } from '../kit/standin-s04-take'
 
 const onTake = lateLensOf({ frameOf, ballAt })
-const cut = (): number => frameOf(NAMES.dark)
+// the cut's name is asked of the take in hand before it is read (order 698): with it gone the next cut or the border answers
+const ask = (names: string): number => {
+  for (const name of names.split('|')) {
+    try {
+      const n = frameOf(name)
+      if (Number.isFinite(n)) return n
+    } catch { /* the take has no such name: the next of the row answers */ }
+  }
+  return standing.frameOf('out')
+}
+const cut = (): number => ask(`${NAMES.dark}|shot4.5|s05`)
 // every other name is asked of the lens kit's own reader of the take, which asks the take before it reads (order 698)
 const before = lensOf({ frameOf: (name) => (name === NAMES.wire ? cut() : standing.frameOf(name)), ballAt })
 export const lens: Lens = ({ n }) => (n < cut() ? before(n) : onTake(n))
