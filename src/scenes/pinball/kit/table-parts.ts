@@ -149,9 +149,13 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
 // T30 d (he is never lost in it): the sweep is thin, three ribs of glass over 36 degrees behind each wing and each rib lower than the one before it, so
 // that there is no drum, no rim and no flat top: post and arrow are read through it, and the sweep of the wing ahead of him ends short of him.
 export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16 }
+/** This kit's own picture switches, each on by default and each off alone (they lie here until wiring gives them a home in ../switches):
+ *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
+ *  where it hangs at rest, as approved); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it. */
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
-  if (!has('doorStrike') || n < at('doorStrike')) return 0
+  if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
   // On his blow's own frame each wing is drawn with the glass it swept in that frame, from where it stood: the jolt and its way are in one picture.
   const swept = Math.abs(doorTurn(n) - doorTurn(n - 1))
   return Math.min(WHIRL.full, swept * (1 + (WHIRL.frames - 1) * smooth((n - at('doorStrike')) / WHIRL.grow)))
@@ -242,7 +246,7 @@ export const KNOCK = { flipper: 2, name: 'try2Pass', deg: 5, frames: 3 }
 export const flipperDeg = (i: number, n: number): number => {
   const name = `flipper.${i}`
   const hangs = name in take.tracks ? trackAt(name, n) : FLIP.rest
-  if (i === CLICK.flipper) return clicked(hangs, n)
+  if (i === CLICK.flipper && KIT_SWITCH.clicksStandIn) return clicked(hangs, n)
   // The dead left Office flipper, its tip knocked as he passes (a stand-in until the take's track has it): it rocks and settles, dead, no flip.
   if (i === KNOCK.flipper && !(name in take.tracks) && has(KNOCK.name)) {
     const f = n - at(KNOCK.name)
@@ -286,7 +290,7 @@ export const houseDoor = (n: number): { raise: number; rattle: number } => {
   let raise = HANGS
   let rattle = 0
   const shudder = (s: number): number => (s >= 0 && s < LONG_AGO ? Math.exp(-H.die * s) : 0)
-  if (has('houseSlam') && has('houseKick')) {
+  if (KIT_SWITCH.houseDoorShuts && has('houseSlam') && has('houseKick')) {
     const f = n - at('houseSlam')
     const k = n - at('houseKick')
     if (f >= -H.down && k < 0) {
