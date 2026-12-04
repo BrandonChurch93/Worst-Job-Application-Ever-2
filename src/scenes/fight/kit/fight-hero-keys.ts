@@ -147,34 +147,62 @@ function s3(k: Laid): void {
   lies(['19.4+', 5], W.x, W.y, 0.54 * T, 0, 'in')
   k.hold(['20.1', -6])
   k.put('20.1', 'lying', ...D, LOW, 1, 'smooth', far)
-  // 20.1, 20.2, 20.3 the spear leg rises a notch at a time: on each notch he flinches (his point jerks toward the dark and comes back, less each time).
-  // 20.4 the leg stops at the top: he goes still. He does not leave his place: the arms punch out here on 22.3.
-  for (const [beat, by, next] of [['20.1', 0.12, '20.2'], ['20.2', 0.09, '20.3'], ['20.3', 0.06, '20.4']] as const) {
-    lies([beat, 4], W.x, W.y, AWAY + by, 3, 'out')
-    lies([beat, 10], W.x, W.y, AWAY, 0, 'in')
-    k.hold(next)
+  // THE SAME RULE ON TO 22.2 (the director, 6:48 AM MT Dec 4, on pass 5: "he lies through five and a half bars, nothing happens to him"): never still
+  // over half a beat, and on each bar something is done by him. No cue is moved and he is the plain arrow: no limb, no tip up (flat on the floor).
+  // `fled` is a place `d` pixels from his waking place along the way his point shows, away from the machine.
+  const fled = (d: number): [number, number] => [W.x - Math.sin(AWAY) * d, W.y - Math.cos(AWAY) * d]
+  // The pull of a pinned arrow: his point swings out and bites, his tail is dragged after it from d0 to d1. Laid on frames after a beat.
+  const crawl = (beat: string, f: number, d0: number, d1: number): void => {
+    lies([beat, f], ...fled(d0), AWAY + 0.3, 3, 'out')
+    lies([beat, f + 4], ...fled(d0 + 1), AWAY + 0.22, 2, 'line')
+    lies([beat, f + 9], ...fled(d1), AWAY - 0.12, 3, 'smooth')
   }
+  // 20.1, 20.2, 20.3 the spear leg rises a notch at a time: on each notch he flinches (his point jerks toward the dark, less each time) and slips
+  // back what he had won; between the notches he CRAWLS from under it, a third of a hand each time.
+  for (const [beat, by, d0, d1] of [['20.1', 0.12, 0, 8], ['20.2', 0.09, 8, 8], ['20.3', 0.06, 8, 10]] as const) {
+    lies([beat, 4], ...fled(d0), AWAY + by, 3, 'out')
+    lies([beat, 10], ...fled(0), AWAY, 0, 'in')
+    crawl(beat, 14, 0, d1)
+    lies([beat, 27], ...fled(d1), AWAY, 0, 'out')
+  }
+  // 20.4 the leg stops at the top: his point whips round toward it and shakes there (he looks at what is coming), then he shrinks back onto his
+  // place: the arms punch out here on 22.3.
+  lies(['20.4', 4], ...fled(10), AWAY - 0.45, 4, 'out')
+  lies(['20.4', 8], ...fled(10), AWAY - 0.38, 3, 'line')
+  lies(['20.4', 12], ...fled(10), AWAY - 0.47, 4, 'line')
+  lies(['20.4', 16], ...fled(10), AWAY - 0.4, 3, 'line')
+  lies(['20.4', 20], ...fled(4), AWAY + 0.1, 1, 'in')
+  lies(['20.4', 25], ...fled(0), AWAY, 0, 'out')
   k.hold('21.1')
-  // 21.1 the spear leg comes down on him: he is knocked a hand off the floor in the dust and drops back, askew, and lies.
+  // 21.1 the spear leg comes down on him: he is knocked a hand off the floor in the dust and drops back, askew, and lies half a beat.
   lies(['21.1', 4], W.x, W.y, AWAY - 0.22, 14, 'out')
   lies(['21.1', 11], W.x, W.y, AWAY - 0.1, 0, 'in')
   lies('21.1+', W.x, W.y, AWAY, 0, 'smooth')
+  k.hold('21.2')
+  // 21.2 he pulls to get out from under its point and it holds him: he springs back onto his place.
+  crawl('21.2', 4, 0, 7)
+  lies(['21.2', 18], ...fled(0), AWAY + 0.1, 1, 'in')
+  lies(['21.2', 23], ...fled(0), AWAY, 0, 'out')
   k.hold('21.3')
-  // 21.3 gold shows under him: his point lifts a finger and shakes. 21.4 its shoulder shudders: he lifts again, higher. 22.1 he holds it up, shaking.
+  // 21.3 gold shows under him: his point lifts a finger and shakes, and sags. 21.4 its shoulder shudders: he lifts again, higher.
   lies(['21.3', 5], W.x, W.y, AWAY + 0.05, 4, 'out')
   lies(['21.3', 9], W.x, W.y, AWAY - 0.03, 2, 'line')
   lies(['21.3', 13], W.x, W.y, AWAY + 0.04, 4, 'line')
   lies('21.3+', W.x, W.y, AWAY, 1, 'smooth')
+  lies(['21.3+', 7], W.x, W.y, AWAY + 0.03, 0, 'smooth')
   k.hold('21.4')
   lies(['21.4', 5], W.x, W.y, AWAY + 0.07, 6, 'out')
   lies(['21.4', 9], W.x, W.y, AWAY - 0.04, 4, 'line')
   lies(['21.4', 13], W.x, W.y, AWAY + 0.05, 6, 'line')
   lies('21.4+', W.x, W.y, AWAY, 2, 'smooth')
+  lies(['21.4+', 7], W.x, W.y, AWAY - 0.03, 3, 'smooth')
   k.hold('22.1')
+  // 22.1 he holds it up, shaking, and from there the shaking GROWS, a little higher and wider every four frames, up to the frame his arm comes out.
   lies(['22.1', 5], W.x, W.y, AWAY + 0.06, 7, 'out')
   lies(['22.1', 9], W.x, W.y, AWAY - 0.04, 5, 'line')
   lies(['22.1', 13], W.x, W.y, AWAY + 0.04, 7, 'line')
-  lies('22.1+', W.x, W.y, AWAY, 0, 'smooth')
+  for (let i = 0; i < 9; i++) lies(['22.1', 17 + 4 * i], W.x, W.y, AWAY + (i % 2 ? 1 : -1) * (0.05 + 0.006 * i), 5 + 0.6 * i + (i % 2 ? 2 : 0), 'line')
+  lies(['22.3', -4], W.x, W.y, AWAY, 0, 'in')
   k.hold(['22.3', -4])
   // 22.3 the first arm punches out and grips the point; 22.4 the second; 22.4+ the two shove it up a hand's breadth.
   k.strike('22.3', 'gripOne', ...D, LOW, 1, 2, far)

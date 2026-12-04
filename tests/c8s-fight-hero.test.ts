@@ -131,4 +131,23 @@ describe('the hero of bars 17 to 41', () => {
     for (const beat of ['17.1', '17.2', '17.4', '18.2', '18.3', '18.4']) expect(top(beat), beat).toBe(0)
     for (let n = a; n <= b; n++) expect(heroAt(n)!.limbs).toBe(0)
   })
+
+  it('is never still for more than half a beat from 18.3 to the frame his arm comes out, crawls from under the rising leg and is back on his waking place for each blow', () => {
+    const a = at('18.3'), b = at('22.3') - 4, half = at('17.1+') - at('17.1')
+    const said = (n: number): string => { const p = heroAt(n)!.plain!; return [p.x, p.y, p.high, p.point, p.up].map((v) => v.toFixed(2)).join(',') }
+    let run = 0
+    for (let n = a + 1; n <= b; n++) { run = said(n) === said(n - 1) ? run + 1 : 0; expect(run, `frame ${n}`).toBeLessThanOrEqual(half) }
+    // He is the plain arrow, flat on the floor, the whole way: no limb, no tip up.
+    for (let n = a; n <= b; n++) { expect(heroAt(n)!.limbs, `frame ${n}`).toBe(0); expect(heroAt(n)!.plain!.up, `frame ${n}`).toBe(0) }
+    // The cues stand: on his waking place when the leg comes down (21.1), when the gold shows (21.3) and when his arm comes out; knocked a hand up by 21.1.
+    for (const n of [at('19.1'), at('20.1'), at('21.1'), at('21.3'), b]) expect(heroAt(n)!.plain, `frame ${n}`).toMatchObject({ x: 275, y: 517, high: 3 })
+    expect(heroAt(at('22.1'))!.plain).toMatchObject({ x: 275, y: 517 })
+    expect(heroAt(at('21.1') + 4)!.plain!.high).toBeGreaterThan(14)
+    // Between the notches of bar 20 and on 21.2 he gets more than 6 pixels away from that place, and never more than half a hand.
+    const far = (from: number, to: number): number => Math.max(...Array.from({ length: to - from }, (_, i) => { const p = heroAt(from + i)!.plain!; return Math.hypot(p.x - 275, p.y - 517) }))
+    for (const [x, y] of [['20.1', '20.2'], ['20.2', '20.3'], ['20.3', '20.4'], ['21.2', '21.3']] as const) expect(far(at(x), at(y)), x).toBeGreaterThan(6)
+    expect(far(at('19.1'), b)).toBeLessThan(13.75)
+    // His shaking of bar 22 grows: he is higher off the floor late in 22.2 than on 22.1+.
+    expect(heroAt(at('22.2') + 20)!.plain!.high).toBeGreaterThan(heroAt(at('22.1+'))!.plain!.high + 3)
+  })
 })
