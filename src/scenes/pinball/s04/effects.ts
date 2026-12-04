@@ -24,11 +24,17 @@ export const E = {
   // The sign's fire stands whole this many frames after his blow. THE HOLD (T88 M): from lampsOut it dies down to the kit's embers, whole by click2,
   // so that HQ's door is the brightest thing in the hold.
   signUp: 8,
-  // The coal: its glow as a coal (0 to 1), and the frames over which his fire sinks to it after the third blow.
-  coal: 0.55, sink: 6,
-  // His fire from the kick back to the steel ball's blow: the kit's cap (0 a coal no larger than he, 1 the whole fire) and the frames it eases in
-  // over; and its level on the blow's own frame and on the next (none after).
-  kicked: 0.3, lipped: 0.5, kickEase: 2, snuffed: [0.3, 0.15],
+  // The coal: its glow as a coal (0 to 1), from click2.
+  coal: 0.55,
+  // His fire from the kick back to the steel ball's blow: the kit's cap (0 a coal no larger than he, 1 the whole fire) the frames its level
+  // eases down over from the kick back, and that level (from the blow's own frame on there is none: T123 g).
+  kicked: 0.3, lipped: 0.5, kickEase: 2, kickLevel: 0.3,
+  // THE STEEL BALL'S BLOW KNOCKS HIS FIRE OFF HIM (T123 g): the sparks live this many frames, are this large (the kit's share), lose this share of
+  // their speed each frame, are born this many balls over his middle; each burst: its share of the speed he came with, its climb in balls a
+  // frame, its size (the kit's share). The thread's call of the kit's coal.
+  spray: 5, sprayDrag: 0.3, sprayUp: 0.95, sprays: [[1, 0.16, 0.4], [0.65, 0.1, 0.3], [0.35, 0.2, 0.3]] as const, thread: 0.02,
+  // click3: the wind-up's flame on click3's own frame and the next, as shares of what it was on the last frame before (it falls, T123 d).
+  torn: [0.85, 0.65],
   // THE WIND-UP (T88 A 2): the level of the flame on him on windUp's frame and on the last before click3 (no rim light: T117 B 4).
   wind: [0.25, 0.45], rise: 1.2,
   // THE WIND-UP'S FLAME IS ONE FLAME BEHIND HIM, NOT A RING ROUND HIM (T114 c, T103 e; the critic, 8:21 AM Dec 4: "a burning ring round him").
@@ -36,11 +42,9 @@ export const E = {
   // against click3's throw lies TOWARD THE LENS in the hold's view, where the kit rightly draws no flame (T103 e): a tail laid there is not seen.
   // So the kit's ONE BODY of flame (its comet, small) is laid from him UP AND BEYOND him: `rise` parts up to one part of click3's way along the
   // floor, as if he had come down that way at `lean` balls a second; `tail` balls long on windUp's frame and on the last before click3. It grows
-  // with the wind-up and lets go as the jet on click3. He is not moved.
+  // with the wind-up and falls over click3's own frame and the next (E.torn). He is not moved.
   // (The kit takes a fire down when its ball has stood within its last five frames; so past `tail` the way creeps on, `creep` balls a frame.)
   lean: 12, tail: [0.4, 1.5], creep: 0.006,
-  // THE HOLD: the level of the flame on him from click2 to doorLit, and from doorLit to windUp (the wind-up starts where the second stands).
-  hold: [0.2, 0.35],
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
   click: 5, clickWide: [0.16, 0.42],
   // THE CLICK'S SIGN ON THE FLIPPER (T114 c): no ring opens from it (the opening ring read as drawn loops, and lay across his glass): the line on
@@ -106,7 +110,7 @@ export const standInsAt = (n: number): Fx[] => {
 }
 
 // The numbers of the flipper's blows on click3 and on click2 among the blows' flashes (the list below holds 0 to 7).
-const BLOWS = 8, SAVE = 9, FACE = 10, LIP = 16
+const BLOWS = 8, SAVE = 9, FACE = 10, LIP = 16, SPRAY = 4
 export const draw: Draw = (at, out) => {
   const n = at.n, f = frameOf, ball = ballAt(n), was = (back: number) => ballAt(n - back)
   const lit = n - f(BEFORE.caughtFire), fire = { n, ball, was }
@@ -136,48 +140,56 @@ export const draw: Draw = (at, out) => {
     const rammed = hasFrame(N.signHit) && n >= f(N.signHit), lipped = hasFrame(N.bank2) && n >= f(N.bank2)
     const back = hasFrame(N.kickBack) && n >= f(N.kickBack)
     const kicked = hasFrame(N.kickBack) ? clamp((n - f(N.kickBack) + 1) / E.kickEase) : 0
-    fx.burn(out, { n, ball, was: back ? struck(f(N.kickBack)) : was, lit, most: rammed ? E.kicked : lipped ? E.lipped : 1, level: 1 - (1 - E.snuffed[0]!) * kicked })
+    fx.burn(out, { n, ball, was: back ? struck(f(N.kickBack)) : was, lit, most: rammed ? E.kicked : lipped ? E.lipped : 1, level: 1 - (1 - E.kickLevel) * kicked })
     if (hasFrame(N.wireOn) && hasFrame(N.coilIn)) fx.wireFire(out, Math.min(clamp((n - f(N.wireOn)) / E.wireEase), clamp((f(N.coilIn) - n) / E.wireEase)))
     if (n >= f(ringFrom())) fx.scorch(out, { was, frames: Math.min(E.scorch, n - f(ringFrom())) })
   } else if (n < f(N.windUp)) {
     // Stopped dead by the steel ball: his fire sinks to a coal, and a coal he stays down the slope, onto the dead flipper, through the save and the
     // catch (T81: the scene's low place). T63 a: the coal JUMPS ONCE on the door's light, his answer to it, and falls back.
-    const sunk = clamp((n - f(N.stop)) / E.sink), door = n - f(N.doorLit)
-    // THE HOLD'S LEVELS (the picture and the sound's roar go by one list): a coal from the steel ball's blow to click2; the flipper's blow wakes a
-    // small flame (E.hold[0]) from click2; ONE jump (E.hold[1]) on the door's light; the wind-up takes it on from there.
-    if (sunk >= 1 && n >= f(N.click2)) fx.burn(out, { ...fire, lit, level: door >= 0 ? E.hold[1]! : E.hold[0]! })
-    // NO GLOW SITS IN HIS GLASS FROM THE BLOW TO click2 (T113 s 2, the critic 8:53 AM Dec 4: "a red glow sits in the bottom of his glass on 513
-    // to 531"): the blow puts him out (the snuff below); the coal is woken by the flipper's blow on click2, a cause seen, and not before.
-    // (The coal's thread of smoke rises from HIM: the kit lays it along the way he came, and after the flipper's catch it hung in the air where
-    // he had been, "grey streaks with nothing making them", the critic 9:15 AM Dec 4. So the coal is told he stands.)
-    if (n >= f(N.click2)) fx.coal(out, { n, ball, was: () => ball, glow: Math.min(1, E.coal + (door >= 0 ? E.jump * Math.max(0, 1 - door / E.jumpDies) : 0)) })
-    // HIS FIRE IS KNOCKED OUT BY THE BLOW, AND THE BLOW IS ITS CAUSE SEEN (T114 g 3, T107 l): his fire is LEFT ON to the blow: on steelHit's own
-    // frame it burns as it did, on the next at half, and from the second after there is none; the kit's snuff throws its smoke the way he is
-    // thrown. (The kit's fire is ONE thing on the list and the last call of a frame is the one drawn: the coal's call after the burn's had put
-    // the flames out on the blow's own frame. The burn is called AFTER the coal here.)
+    const door = n - f(N.doorLit)
+    // FROM THE BLOW HE HAS NO FLAME, ONLY HIS ONE THREAD OF SMOKE, UNTIL THE WIND-UP'S FLAME GROWS (T123 g, 10:01 AM Dec 4). The take all but
+    // stops him on steelHit: THE DEAD STOP IS SHOWN AS THE BLOW'S. His fire is KNOCKED OFF HIM and flies ON along the way he was going, with the
+    // steel ball, as sparks that die over E.spray frames: never a cloud (no smoke puff), never over the steel ball's body (they are born at his
+    // top and climb over it), the steel ball sharp and solid. No burn is called from steelHit on.
+    // NO GLOW SITS IN HIS GLASS FROM THE BLOW TO click2 (T113 s 2): to click2 the kit's coal is called at E.thread, which is its thread of smoke
+    // and no glow that is seen; the flipper's blow on click2 wakes the coal (a cause seen), with ONE jump on the door's light (T63 a).
+    // (The thread rises from HIM: the kit lays it along the way he came, and after the flipper's catch it hung in the air where he had been,
+    // "grey streaks with nothing making them", the critic 9:15 AM Dec 4. So the coal is told he stands.)
     const out2 = n - f(N.stop)
-    if (out2 < E.snuffed.length) fx.burn(out, { n, ball, was: hasFrame(N.kickBack) ? struck(f(N.kickBack)) : was, lit, level: E.snuffed[out2]!, most: E.kicked })
-    { const b = ballAt(f(N.stop)), q = ballAt(f(N.stop) + 3); fx.snuff(out, { id: 0, at: b, way: { x: q.x - b.x, y: q.y - b.y }, age: out2 }) }
-  } else if (n < f(N.click3)) {
+    if (out2 >= 1) fx.coal(out, { n, ball, was: () => ball, glow: n < f(N.click2) ? E.thread : Math.min(1, E.coal + (door >= 0 ? E.jump * Math.max(0, 1 - door / E.jumpDies) : 0)) })
+    if (out2 < E.spray) {
+      const b = ballAt(f(N.stop)), q = ballAt(f(N.stop) - 1), l = Math.hypot(b.x - q.x, b.y - q.y) || 1
+      // The sparks' places fly on at shares of the speed he came with, slowing, and climb: over the steel ball, not across it. A few small
+      // bursts strung along his way, the fastest the highest: a spray, not one star.
+      E.sprays.forEach(([share, rise, size], i) => {
+        const run = l * share * (1 - Math.pow(1 - E.sprayDrag, out2)) / E.sprayDrag
+        fx.sparks(out, { id: SPRAY + i, at: { x: b.x + ((b.x - q.x) / l) * (0.35 + run), y: b.y + ((b.y - q.y) / l) * (0.35 + run), z: b.z + E.sprayUp + rise * out2 }, age: out2, frames: E.spray, size, quick: 2 })
+      })
+    }
+  } else if (n < f(N.click3) + E.torn.length) {
     // THE WIND-UP (T88 A 2): his fire rises with the wind-up, and with nothing else, a little more on every frame (T43): ONE FLAME standing behind
     // and over him, taller on every frame. HIS GLASS IS NOT FILLED (T114 r 4, the critic 8:53 AM Dec 4:
     // "from 556 his glass fills with orange"; T117 B 4: his glass is glass): no glow is laid in it; his arrow stands white on clear glass.
+    // click3 DOES NOT PUT THAT FLAME OUT IN ONE FRAME (T123 d, the critic 9:56 AM Dec 4: "the orange flame is gone in one frame, 1,469 orange
+    // pixels on 559, 10 on 560; he is faint and see-through on 560, 561": FOUND by with and without, the kit's jet is a pale body that stood
+    // behind his clear glass and shone through it). The same flame stays on him on click3's frame and the next, falling by E.torn as he is
+    // thrown out from under it; the jet is not called here. pin_s05's fire takes it on from s05.
+    // (n may lie between two frames, a moment of the open shutter: the frame it lies in is asked.)
+    const torn = n >= f(N.click3) ? E.torn[Math.floor(n - f(N.click3) + 1e-6)] ?? 0 : 1
     const up = clamp((n - f(N.windUp) + 1) / (f(N.click3) - f(N.windUp)))
     const t3 = f(N.click3), p0 = ballAt(t3), p1 = ballAt(t3 + 3)
-    const reach = E.tail[0]! + (E.tail[1]! - E.tail[0]!) * up
+    const reach = (E.tail[0]! + (E.tail[1]! - E.tail[0]!) * up) * torn
     // (the kit's "way he came" is laid from over and beyond him: `rise` parts up to one part of click3's way along the floor)
     const fl = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1, wl = Math.hypot(E.rise, 1)
     const wx = (p1.x - p0.x) / fl / wl, wy = (p1.y - p0.y) / fl / wl, wz = E.rise / wl
     const behind = (back: number) => { const d = Math.min(reach, (E.lean / 60) * back) + E.creep * back; return { x: ball.x + wx * d, y: ball.y + wy * d, z: ball.z + wz * d } }
-    const level = E.wind[0]! + (E.wind[1]! - E.wind[0]!) * up
+    const level = (E.wind[0]! + (E.wind[1]! - E.wind[0]!) * up) * torn
     fx.comet(out, { n, ball, was: behind, lit, level, long: reach / level, near: [0, 0] })
     // NO RING ROUND HIS GLASS (T117 B 4, the director 9:32 AM Dec 4: "the white ring 546 to 560 = your own fx.glassRing: OFF"): the kit's rim
     // light is not called in the wind-up, and not on click3's two frames after it.
   } else {
-    // click3: the gathered fire lets go backward as a jet; then the comet's fire behind him to the wire.
-    // HIS FIRE LIES BEHIND HIM ON THE LINE HE IS THROWN ALONG, FROM click3's OWN FRAME (the critic 9:15 AM Dec 4: "on 561 to 562 the flame
-    // changes from his right to his left in one frame"): his past before click3 is the place where he was held, so the kit is told `struck`
-    // (above). pin_s05 lays the same from s05 on, for as many frames as the kit looks back.
+    // After click3's two frames (pin_s05's span; drawn here only if this cell is asked for a frame past its own): the comet's fire behind him on
+    // the line he is thrown along (`struck`, above).
     const d = n - f(N.click3), thrown = struck(f(N.click3))
     if (d < E.jet) fx.jet(out, { n, ball, was: thrown, age: d, frames: E.jet })
     fx.comet(out, { n, ball, was: thrown, lit: n - f(N.doorLit), air: d })
@@ -200,6 +212,10 @@ export const draw: Draw = (at, out) => {
     // Now it is ONE SMALL HARD POINT at the point of touch, its core no wider than a quarter of a ball, so both rims are seen meeting in it, and
     // its light is thrown outward on the steel ball and the floor (the kit's `light`); nothing of it lies over either ball.
     if (s) fx.blow(out, { id, at: { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 }, age, size, frames, level: E.steelLevel, light: E.steelLight })
+    // THE KICK BACK'S FLASH STANDS AT THE KICKER'S SIDE OF HIM (the critic 9:56 AM Dec 4: "on 507 a pale flare with rays stands at his left rim
+    // while the ball is still its own width away: a flash before the touch"; the director 9:58: at the kicker's side, a cause the viewer sees):
+    // at his rim on the side he is kicked FROM, half a ball against the way the kick sends him.
+    else if (name === N.kickBack) { const q = ballAt(f(name) + 1), l = Math.hypot(q.x - b.x, q.y - b.y) || 1; fx.blow(out, { id, at: { x: b.x - ((q.x - b.x) / l) * 0.5, y: b.y - ((q.y - b.y) / l) * 0.5, z: b.z + 0.5 }, age, size, frames }) }
     else fx.blow(out, { id, at: { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames, around: name === N.signHit })
   })
 
