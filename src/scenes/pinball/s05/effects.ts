@@ -40,12 +40,14 @@ const THROW = { jet: 4, sparks: 0.6, quick: 3, dust: 0.6, flash: 1.5, light: 0.2
 // hqStrike's flare round him: its size against the kit's flare, and the share of its light on what stands by (the scene's largest lift).
 const STRIKE = { size: 1.8, light: 3 }
 // In the pipe his fire streaks the whole length of the frame (ruling T66 l): the most his fire's body is long there, in balls.
-// `piece`: how long one piece of that body is, in balls: short, so the fire follows the tube round its bends. `flash`, `light`: the flare of each of the pipe's two blows against the kit's, and
+// `piece`: how long one piece of that body is, in balls: short, so the fire follows the tube round its bends. `flash`, `light`: the flare of the lid's blow against the kit's, and
 // the share of its light on what stands by.
 // `down`: the frames from the lid's blow over which ALL his fire goes down, the fire behind him with the glow, evenly to none (ruling T118 Q3: one
 // event, no relighting); `thread`, `smoke`: the coal's least glow, which leaves only its thread of smoke, and the frames that thread stands after
 // the fire is down; `out`: the frames after the blow at which his rim comes out from under the cap, the thread with it. `sparks`, `quick`, `dust`: what flies off the cap's inside at his crown on that blow, as the ramp's throw has them.
-const PIPE = { long: 16, piece: 0.7, flash: 2, light: 0.6, down: 4, out: 2, thread: 0.02, smoke: 4, sparks: 0.6, quick: 3, dust: 1 }
+// `wall`: how far from his middle the last bend's flare lies, on the bend's outer wall, in balls; `knock`, `dim`: that flare's size against the kit's
+// and the share of its light on what stands by. `flash` and `light` are the lid's alone: he is under the cap there.
+const PIPE = { long: 16, piece: 0.7, flash: 2, light: 0.6, down: 4, out: 2, thread: 0.02, smoke: 4, sparks: 0.6, quick: 3, dust: 1, wall: 0.9, knock: 0.4, dim: 0.15 }
 // HE CLIMBING HQ (rulings T85 b 4, T93 a, T117 B 4). The floors' white flashes round him and their gold are the pay-out kit's and the light kit's
 // (T85 b 2); the roof's burst is the largest blow of the tower: `roof`, its size against the kit's flare (1 is a ball and a half).
 // `behind`: how far behind his middle, away from the lens, the roof's burst is laid, in balls: behind him, not round him with a hole (ruling
@@ -161,8 +163,13 @@ export const draw: Draw = (a, out) => {
   if (n >= ride && lit > 0) kit.glow(out, { n, ball, level: lit })
   // THE PIPE'S TWO BLOWS ARE SEEN (ruling T106 h): a flash where he strikes the lid, and one where he strikes the last bend's wall, each on its
   // name's frame and the three after, a thing at his rim and no lift of the whole picture.
-  for (const [i, name] of [EV.turn1, EV.turn2].entries()) {
-    if (has(name)) kit.blow(out, { id: BLOW_ID + 11 + i, at: blowAt(name), age: n - at(name), size: PIPE.flash, light: PIPE.light })
+  if (has(EV.turn1)) kit.blow(out, { id: BLOW_ID + 11, at: blowAt(EV.turn1), age: n - at(EV.turn1), size: PIPE.flash, light: PIPE.light })
+  if (has(EV.turn2)) {
+    // THE LAST BEND'S BLOW LIGHTS THE PIPE, NOT HIS FACE (ruling T91 C 24 (3)): its flare lies on the bend's outer wall, on the side his way turns
+    // away from on that frame, clear of his glass, small and with little light on what stands by.
+    const t = at(EV.turn2), p = spanTake.ballAt(t), a = spanTake.ballAt(t - 1), c = spanTake.ballAt(t + 1)
+    const inward = unit([c.vx - a.vx, c.vy - a.vy, c.vz - a.vz])
+    kit.blow(out, { id: BLOW_ID + 12, at: { x: p.x - inward[0] * PIPE.wall, y: p.y - inward[1] * PIPE.wall, z: p.z - inward[2] * PIPE.wall }, age: n - t, size: PIPE.knock, light: PIPE.dim })
   }
   // His light comes up in the riser from the cut to the lid's blow (ruling T120 R2): the flare stands at his place, whole on each frame.
   if (has(EV.turn1) && n >= ride && n < at(EV.turn1)) {
