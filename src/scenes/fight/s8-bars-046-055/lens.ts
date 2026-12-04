@@ -26,10 +26,11 @@ const ROWS: readonly LensRow[] = [
   { id: 'FI-10', from: '55.4a', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
 ]
 
-// The end's turn eased, a switch that is OFF: with it on the turn to the top view begins a sixteenth sooner, on 55.4e, and rests on 55.4a as before.
+// The end's turn eased, a switch that is OFF: with it on the turn to the top view begins a sixteenth sooner, on 55.4e, and rests on 55.4a in the roll of the held picture that follows.
 export const END_EASE: { on: boolean } = { on: false }
 const SOONER = '55.4e'
-const EASED_ROWS: readonly LensRow[] = ROWS.map((r) => (r.id === 'FI-09' && r.until === '55.4+' ? { ...r, until: SOONER } : r.id === 'FI-10' && r.from === '55.4+' ? { ...r, from: SOONER } : r))
+const REST_AZ = (Math.atan2(FIXED_LENS.eye[1] - FIXED_LENS.target[1], FIXED_LENS.eye[0] - FIXED_LENS.target[0]) * 180) / Math.PI
+const EASED_ROWS: readonly LensRow[] = ROWS.map((r) => (r.id === 'FI-09' && r.until === '55.4+' ? { ...r, until: SOONER } : r.id === 'FI-10' && r.from === '55.4+' && r.b ? { ...r, from: SOONER, b: { ...r.b, az: REST_AZ } } : r))
 const plain = lensOf(ROWS), eased = lensOf(EASED_ROWS), plainFades = fadesOf(ROWS), easedFades = fadesOf(EASED_ROWS)
 
 export const rows = ROWS
