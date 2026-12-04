@@ -25,6 +25,6 @@ One owner for every file. Nobody writes in a file that is not theirs. From the p
 | `kit/s05-shape.ts`, `kit/s05-standin-take.ts`, `kit/s05-hero.ts`, `kit/s05-machine.ts`, `kit/s05-fx.ts`, `kit/s05-room.ts`, `kit/s05-cues.ts`, `kit/s05-body.ts` | /root/pin_s05 |
 | `kit/table-lights.ts` | /root/pin_table_lights |
 | `kit/table-parts.ts` | /root/pin_table_parts |
-| `clock.ts`, `contract.ts`, `index.ts`, `borders.ts`, `switches.ts` (the scene's own picture switches; a value changes on the pinball director's word only), this table, the entry `scenes.pinball` in `src/film-order.json`, `tools/scene-frames.mjs` | the wiring helper |
+| `clock.ts`, `take-now.json` (the one list of targets for the spans the path has not measured; it falls away span by span as the take measures them), `contract.ts`, `index.ts`, `borders.ts`, `switches.ts` (the scene's own picture switches; a value changes on the pinball director's word only), this table, the entry `scenes.pinball` in `src/film-order.json`, `tools/scene-frames.mjs` | the wiring helper |
 
 A kit file of another name is its writer's own; say its name to the wiring helper and it is added here. The arrow's body is the acting helper's (/root/b_resume_builder), who answers the pose builders.
