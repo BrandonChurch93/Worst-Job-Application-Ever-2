@@ -30,9 +30,11 @@ for (let n = 0; n < N; n++) {
   }
 }
 const rests = []
-for (let n = 0; n < N; n++) if (rows[n].speed < P.still && !restOk.includes(rows[n].st)) rests.push(n)
+for (let n = 0; n < N; n++) if (rows[n].speed < P.still && !restOk.includes(rows[n].st) && !(blows.some((e) => n >= e.n && n - e.n <= P.causeFrames) && rows[n + 1].speed > rows[n].speed)) rests.push(n)
 const tows = []
+const carried = P.leapCuts.map(T.frameOf)
 for (let n = 0; n < N; n++) {
+  if (carried.includes(n + 1)) continue
   let top = 0
   for (let k = 0; k <= 8; k++) top = Math.max(top, T.ballAt(n + k / 8).speed * T.rateAt(n + k / 8))
   const d = Math.hypot(rows[n + 1].x - rows[n].x, rows[n + 1].y - rows[n].y, rows[n + 1].z - rows[n].z)
