@@ -194,7 +194,7 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
 // when it has run down. The ribs of the sweep lie at another place in every picture (a drum of even ribs would itself stand still).
 // T30 d (he is never lost in it): the sweep is thin, three ribs of glass over 36 degrees behind each wing and each rib lower than the one before it, so
 // that there is no drum, no rim and no flat top: post and arrow are read through it, and the sweep of the wing ahead of him ends short of him.
-export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.45 }
+export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6 }
 /** This kit's own picture switches, each on by default and each off alone (they lie here until wiring gives them a home in ../switches):
  *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
@@ -203,7 +203,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  runs into on houseSlam shuddering and standing (off: it stands still); wingsTorn: the revolving door's wings on the lens's side of the post torn
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true }
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -291,8 +291,10 @@ const whirl: PartMaker = {
       const tint = pale.getAttribute('color') as THREE.BufferAttribute | undefined
       if (tint) for (let i = 0; i < tint.array.length; i++) (tint.array as Float32Array)[i] = tint.array[i]! * WHIRL.dim
       made.push(pale)
-      for (let j = 1; j < WHIRL.ribs; j++) {
-        const rib = new THREE.Mesh(pale, glass.material)
+      // Rib 0 is the wing itself once more, at its own place and in its own colour, a little thicker across its glass while the door whirls
+      // (`bold`; pin_s01, 5:34 AM: the lone sharp wing ahead of him was not found between him and the next fan). None at rest.
+      for (let j = 0; j < WHIRL.ribs; j++) {
+        const rib = new THREE.Mesh(j === 0 ? wing : pale, glass.material)
         rib.name = `${WHIRL.part}.rib.${k}.${j}`
         rib.renderOrder = glass.renderOrder
         rib.receiveShadow = glass.receiveShadow
@@ -353,6 +355,12 @@ const whirl: PartMaker = {
     const share = smear / WHIRL.full
     const count = Math.max(1, Math.min(WHIRL.ribs, Math.ceil(share * WHIRL.ribs)))
     for (const rib of w.ribs) {
+      if (rib.j === 0) {
+        const across = 1 + (WHIRL.bold - 1) * Math.min(1, share)
+        rib.mesh.scale.set(rib.wing % 2 === 0 ? 1 : across, rib.wing % 2 === 0 ? across : 1, 1)
+        rib.mesh.visible = smear > WHIRL.least && torn < 0 && (wings[rib.wing] ?? -1) < 0
+        continue
+      }
       // Each rib lies where the wing was a little earlier: behind it, against the turn.
       const back = ((rib.j + u * share) * smear) / count
       rib.mesh.rotation.z = back
@@ -786,6 +794,11 @@ const HANGS = oldHouseDoor([]).raise
 const HOUSE_AT = table.models.find((m) => m.id === 'street.firehouse')!
 const LEAF = {
   slot: FIREHOUSE_DECK.wall + OLD_LEAF.depth, reach: OLD_LEAF.depth - 0.5, grace: 4, thick: 2.2, seat: 0.45 * BALL,
+  // T88 D 1, T91 E (5:33 AM): THE LEAF LIES ON HIM, IN FRONT OF HIS GLASS. Held `seat` behind his middle and inside the wall's face, its foot stood
+  // behind his glass from every lens in front. Below the stone head the mouth is open air: the leaf LEANS OUT of it, its head in its slot under the
+  // head (`under` pixels below the head's own line), its foot on his crown `ahead` pixels in front of his middle, as far out as `far`. No rail, no
+  // new part: what the lens sees along its foot is the leaf's own underside.
+  ahead: 0.28 * BALL, far: 1.3 * BALL, under: 0.5,
   y: HOUSE_AT.box[1] + HOUSE_AT.box[3] - (FIREHOUSE_DECK.wall + OLD_LEAF.depth) / BALL,
   x0: HOUSE_AT.bay?.[0] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2] * 0.46, x1: HOUSE_AT.bay?.[1] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2]
 }
@@ -797,7 +810,7 @@ export const leafOnHim = (n: number): { raise: number; lean: number } => {
   const r = BALL / 2
   if (b.x < LEAF.x0 - 0.5 || b.x > LEAF.x1 + 0.5) return { raise: 0, lean: 0 }
   const d = (b.y - LEAF.y) * BALL
-  const lean = Math.max(0, Math.min(LEAF.reach, d - LEAF.seat))
+  const lean = KIT_SWITCH.leafLeansOut ? Math.max(0, Math.min(LEAF.far, d + LEAF.ahead)) : Math.max(0, Math.min(LEAF.reach, d - LEAF.seat))
   const near = d >= 0 ? d - lean : Math.max(0, -d - LEAF.thick)
   // (`grace` pixels: brought forward to the mouth he stands a hair's breadth clear of the leaned foot, and the leaf is still on his back there, not past him.)
   if (near >= r + LEAF.grace) return { raise: 0, lean: 0 }
@@ -906,6 +919,26 @@ const house: PartMaker = {
     w.leaf.rotation.y = skew
     // The leaf buckles INWARD, into the bay, as it hammers: its middle sections most. Its foot leans forward on its seal, its head staying in the
     // slot. NOTHING PASSES THROUGH A SOLID: no section ever stands forward of the front wall's own face (`LEAF.reach` pixels in front of the leaf).
+    w.leaf.rotation.x = 0
+    w.leaf.scale.z = 1
+    w.more.forEach((section) => { section.scale.z = 1 })
+    if (lean > LEAF.reach) {
+      // LEANING OUT OF THE MOUTH (T91 E): one straight leaf from its slot under the stone head to its foot on him. Its sections lie along that
+      // line from the foot up; the one that meets the slot is cut to end there, and none stands past it: nothing of it is inside the stone.
+      const foot = raise * OLD_LEAF.travel
+      const drop = Math.max(0, MOUTH.h - LEAF.under - foot)
+      const long = Math.hypot(lean, drop)
+      w.leaf.position.y = w.y - lean
+      w.leaf.rotation.x = -Math.atan2(lean, drop)
+      w.leaf.scale.z = Math.min(1, long / OLD_LEAF.h)
+      w.more.forEach((section, j) => {
+        const from = (j + 1) * OLD_LEAF.h
+        section.position.y = bow * ((HOUSE.shares[j + 1] ?? 0) - (HOUSE.shares[0] ?? 0)) * 0.3
+        section.visible = from < long - 0.5
+        section.scale.z = Math.min(1, Math.max(0.02, (long - from) / OLD_LEAF.h))
+      })
+      return
+    }
     const out = (j: number): number => Math.min(LEAF.reach, lean * (1 - j / (HOUSE.sections - 1)) - bow * (HOUSE.shares[j] ?? 0))
     w.leaf.position.y = w.y - out(0)
     w.more.forEach((section, j) => { section.position.y = out(0) - out(j + 1) })
