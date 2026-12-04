@@ -56,8 +56,9 @@ const CLIMB = { roof: 2.6, glow: 0.5, behind: 3 }
 // before its cause, rises over the frames to the cut and is GONE on the cut: `stand`, the frames of the pipe it still stands, is none.
 // `lead`: the share of its run it has on drainIn's own frame (none: the pay-out kit's fill holds the lead). `life`: the frames past its run the
 // kit measures the flash's own light over (shorter is brighter on the last frame before the cut). Before drainIn only his own light lies on the
-// mouth's rim.
-const WHITE = { lead: 0, stand: 0, life: 2 }
+// mouth's rim. `tail`: the white stands open along his fire from his glass back to where he was so many frames before (ruling T115 g): his fire
+// is seen going into the mouth on the last frame before the cut.
+const WHITE = { lead: 0, stand: 0, life: 2, tail: 2 }
 // IN THE RISER (rulings T118 beside, T120 R2): on the pipe's first frames he is under the old page's riser cap, unseen, and what stands is that cap
 // with HIS LIGHT COMING UP IN IT: a small flare at his own place, whole on each frame, rising to the lid's blow. `size` against the kit's flare,
 // `from` and `to` its level on the cut's frame and on the last before the blow, `light` the share of its light on the cap round it.
@@ -144,9 +145,7 @@ export const draw: Draw = (a, out) => {
   // on the last frame before the cut and does not stand in the pipe. By light only; he stands open in it.
   const gate = spanTake.frameOf(EV.drain)
   const run = (ride - gate) / (1 - WHITE.lead)
-  // From the cut on the white has no hole (the director's ruling of 7:20 AM MT Dec 4): he is behind the pipe's lid on the pipe's first frames, and a
-  // hole at his place showed the unlit lid as a dark disc, read as a ball with no arrow.
-  if (n >= gate && n < ride + WHITE.stand) pay.flash(out, { at: placeOf(spanTake.ballAt(gate)), age: n - gate + run * WHITE.lead, ...(n < ride ? { ball } : {}), fill: run, life: run + WHITE.life, fade: 0 })
+  if (n >= gate && n < ride + WHITE.stand) pay.flash(out, { at: placeOf(spanTake.ballAt(gate)), age: n - gate + run * WHITE.lead, ball, tail: was(WHITE.tail), fill: run, life: run + WHITE.life, fade: 0 })
   // IN THE PIPE HIS GLASS IS FULL OF HIS FIRE'S GLOW (ruling T79 d): his arrow white on the orange of his own glass, from the cut on. It holds until
   // `JOIN.hold` frames before the span's end and falls evenly to none on the last frame, with his fire (the director's ruling of 6:29 AM MT Dec 4): the
   // white arrow in clear glass is what Thursday's film takes over.
