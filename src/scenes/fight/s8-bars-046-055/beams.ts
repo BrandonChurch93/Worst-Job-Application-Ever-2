@@ -99,7 +99,10 @@ const within = (x: number, least: number, most: number): number => Math.min(most
 // white-out). On 51.3 the kit's sparks are thrown all at once, back toward him (never toward the word, which stands behind the strike): `lead`
 // frames ahead so they stand clear of the flash on its second picture, gone by 51.3+ when the sparks of the strike take over; as the lens sees
 // them a spark is about `r` picture px in radius and flies `speed` picture px a second at the kit's slowest (PICKED).
-const HIT = { lead: 3, r: 26, speed: 1100, fast: [1, 12], big: [1, 6] } as const
+// THROWN FROM THE BEAM'S HEAD, AWAY FROM HIM, FALLING (the picture critic's word of 8:35 AM MT, December 4: the cluster hung above the beam near
+// his end and read as motes): they leave the mouth of the bores along the beam's own way, in two fans that keep `split` radians clear of that
+// line (the cap and its word lie on it), smaller and hotter, and fall `heavy` times as fast as the kit's, so they are down by the end.
+const HIT = { lead: 3, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: 0.5, heavy: 3 } as const
 // HIS BEAM IN BARS 52 AND 53 (the kit's sheath, a body of the finish helper's own in place of the old tube): the half width of its light and of
 // its white-hot core in px, how strong the light is; on each of the breaks (the wreck's beats 52.1, 52.4, 53.1, 53.2, 53.3) it flares: wider by
 // `wider`, stronger by `stronger`, gone again in `frames` frames; its ripples run `run` radians a frame down the beam (PICKED).
@@ -277,16 +280,19 @@ export const draw: Draw = (at: At, out): void => {
   const thick = mix(FIRE.core[0], FIRE.core[1], ramp(n, '46.1', FIRE.settle)) * (1 + FIRE.wide * fire)
   const sheath = n < frameOf('47.1') ? { half: thick * FIRE.light, core: thick, k: FIRE.k * (1 + FIRE.wide * fire), phase: n * SHEATH.run } : n >= frameOf('52.1') ? { half: SHEATH.half * (1 + SHEATH.wider * flare), core: SHEATH.core * (1 + SHEATH.wider * flare), k: SHEATH.k * (1 + SHEATH.stronger * flare), phase: n * SHEATH.run } : null
 
+  // Through bar 46 the machine's beam is the same band as his (the picture critic's word of 8:35 AM MT, December 4: one look, no seam).
+  const sheathIts = n < frameOf('47.1') && sheath ? { ...sheath, phase: -sheath.phase } : null
+
   // THE SPARKS OF THE STRIKE (the director's orders of 2:53 and 3:03 AM MT, December 4): from the hit of 51.3 to the hull's burst his beam ends ON
   // the machine, and hot sparks are thrown back from where it strikes, toward him.
   const back = Math.atan2(palms.y - bores.y, palms.x - bores.x)
   // On the hit itself, 51.3 to 51.3+: the sparks of the hit (HIT), all at once.
   const hit = n >= frameOf('51.3') && n < frameOf('51.3+')
   const sparks = struggle ? null : hit
-    ? { ...strike, back, age: (since(n, '51.3') + HIT.lead) / GRID.fps, k: 1, burst: { fast: within(HIT.speed / (200 * scale), HIT.fast[0], HIT.fast[1]), big: within(HIT.r / (6 * scale), HIT.big[0], HIT.big[1]), life: (frameOf('51.3+') - frameOf('51.3') + HIT.lead) / GRID.fps } }
+    ? { ...bores, back: back + Math.PI, age: (since(n, '51.3') + HIT.lead) / GRID.fps, k: 1, burst: { split: HIT.split, heavy: HIT.heavy, fast: within(HIT.speed / (200 * scale), HIT.fast[0], HIT.fast[1]), big: within(HIT.r / (6 * scale), HIT.big[0], HIT.big[1]), life: (frameOf('51.3+') - frameOf('51.3') + HIT.lead) / GRID.fps } }
     : { ...head, back, age: since(n, '51.3') / GRID.fps, k: ramp(n, '51.3+', '52.1') }
 
   // How near the lens stands to the ball through bar 46 (FIRE.near, picture px to a page px at the ball: none at the first, whole at the second).
   const close = n < frameOf('47.1') ? within((seenAt(at, mid) - FIRE.near[0]) / (FIRE.near[1] - FIRE.near[0]), 0, 1) : 0
-  out.push(shapeOf({ his, its, ball, dome, white, sheath, spark, sparks, lamps: n < frameOf('47.1') ? mix(FIRE.lamps[0], FIRE.lamps[1], close) : 1, cool: mix(1, FIRE.cool, close) }))
+  out.push(shapeOf({ his, its, ball, dome, white, sheath, sheathIts, spark, sparks, lamps: n < frameOf('47.1') ? mix(FIRE.lamps[0], FIRE.lamps[1], close) : 1, cool: mix(1, FIRE.cool, close) }))
 }
