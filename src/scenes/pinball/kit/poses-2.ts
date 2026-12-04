@@ -1,4 +1,5 @@
 import { across, add, aimed, clamp, cross, dot, len, mixSeat, mul, ROOM, smooth, sub, swung, turned, unit, type Glass, type Seat, type V3 } from './seat'
+import * as switches from '../switches'
 
 // THE ARROW'S AIM in the pinball scene: where his tip points while he is carried in his glass ball. Acts 1, 2, 3, 6 and 7 of the director's brief.
 // Each act is a plain function of the scene's frame `n` and of what the caller hands in on that frame; it keeps nothing from frame to frame, so any frame can be
@@ -168,22 +169,27 @@ export interface Blow { n: number; way: V3; hard?: number; turn?: 1 | -1 }
 
 // KNOCKED OFF LINE: the seat `s` after every blow up to this frame. Each throws him to the far wall of the glass along `way` and spins his tip off its line; he swings back
 // and is still again `ring` frames later (left out: 14). A sum over the blows already struck, so any frame can be drawn alone.
-export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring?: number; swing?: number } = {}): Seat {
+// `hold` (the law for every blow, ruling T48 point 6 made exact: "his answer holds on the name's frame and the THREE after it, dying"): the frames after the blow's own
+// on which his throw is still held before he swings back (left out: none, the old shape). With it he is thrown seven tenths on the blow's frame, fully on the next,
+// and is still half thrown on the last held frame; then he swings back through his line and is still `ring` frames after that.
+export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring?: number; swing?: number; hold?: number } = {}): Seat {
   const ring = Math.max(1, opts.ring ?? 14)
   const most = opts.swing ?? 0.95
+  const hold = opts.hold === undefined ? undefined : Math.max(2, opts.hold)
   let seat = s
   let shift: V3 = [0, 0, 0]
   blows.forEach((b, i) => {
     const t = n - b.n
-    if (t < 0 || t > ring * 2.5) return
+    if (t < 0 || t > ring * 2.5 + (hold ?? 0)) return
     const hard = clamp(b.hard ?? 1)
     const way = unit(b.way, [0, -1, 0])
     // Struck on the frame of the blow, full a frame later, then dying away.
-    const die = Math.min(1, (t + 1) / 2) * Math.exp((-3 * t) / ring)
+    const die = hold === undefined ? Math.min(1, (t + 1) / 2) * Math.exp((-3 * t) / ring) : t <= hold ? Math.min(1, 0.7 + 0.3 * t) * (1 - 0.5 * Math.max(0, (t - 1) / (hold - 1))) : 0.5 * Math.exp((-3 * (t - hold)) / ring)
+    const swing = hold === undefined ? Math.cos((t * TAU) / (ring * 1.4)) : t <= hold ? 1 : Math.cos(((t - hold) * TAU) / (ring * 1.4))
     // Which way round his tip is thrown, as the lens sees it: as the caller says, or one way and then the other by the blow's number. It hangs on nothing of
     // the frame, so a blow turns him the same way on every frame it rings.
     const sign = b.turn ?? (i % 2 === 0 ? 1 : -1)
-    seat = swung(seat, seat.face, sign * most * hard * die * Math.cos((t * TAU) / (ring * 1.4)))
+    seat = swung(seat, seat.face, sign * most * hard * die * swing)
     shift = add(shift, mul(way, 9 * hard * die))
   })
   return { ...seat, shift: add(seat.shift, shift) }
@@ -197,7 +203,11 @@ export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring
 // degrees to each side). `swing`: how far the hardest blow throws his tip, radians (left out: 2.4; the leaf's landing is 0.78 of it). Comes back: his seat. No frame of the hold is like another.
 // `before` and `over`: the seat he had on the frame before the leaf landed, and the frames over which his point comes round from it onto the leaf (left out: none). It
 // is the turn UNDER the blows: the leaf's landing still throws him on its own frame, from where he was.
-export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readonly number[], opts: { from: number; until: number; rock?: number; swing?: number; show?: number; before?: Seat; over?: number }): Seat {
+// `into` (ruling T59 f: on houseSlam he runs into the Student Loans plate at full speed and the leaf lands on his crown on the same frame; "his answer is to BOTH"): the
+// way he was going when the plate stopped him, in the stage's world (any length; left out: no plate, the leaf alone). With it the landing is the hardest blow of the
+// hold and throws him two ways at once: ON, against the glass on the plate's side (he goes on when his glass is stopped), and off the leaf as before.
+// Every blow's throw holds on its own frame and the three after it, dying (the law for every blow of the scene), then he works his tip back on.
+export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readonly number[], opts: { from: number; until: number; rock?: number; swing?: number; show?: number; before?: Seat; over?: number; into?: V3 }): Seat {
   const beats = [opts.from, ...thumps, opts.until]
   const k = clamp((n - opts.from) / Math.max(1, opts.until - opts.from))
   const load = 0.45 + 0.55 * k
@@ -211,27 +221,41 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
   if (n >= opts.from) seat = swung(seat, seat.face, side * (opts.rock ?? 0.45) * load * Math.sin(Math.PI * t))
   // The blows: the leaf's landing and every thump after it, each harder, each against the side he rocks to next (so the blow turns him about).
   if (opts.before && opts.over && n - opts.from + 1 < opts.over + 1) seat = mixSeat(opts.before, seat, ease((n - opts.from + 1) / (opts.over + 1)))
-  const blows = leafBlows(glass, at, thumps, opts.from)
-  // A blow rings for about as long as the first stretch between two blows lasts, so he is back on the leaf before the next.
+  let blows = leafBlows(glass, at, thumps, opts.from, opts.into)
+  // PRESSED DOWN BY THE LEAF (T59 f): where the plate stops him, the landing throws his point DOWN, toward the floor, as the lens sees it (he came in point first
+  // along his way; the leaf lands on his crown); every blow after it throws him the other way round than the one before, as ever.
+  if (opts.into) {
+    const f = unit(sub(eye, glass.at), [0, -1, 0]), v = unit(opts.into, [0, -1, 0])
+    const down: 1 | -1 = f[0] * v[1] - f[1] * v[0] > 0 ? -1 : 1
+    blows = blows.map((b, j) => ({ ...b, turn: (j % 2 === 0 ? down : -down) as 1 | -1 }))
+  }
+  // A blow is held three frames after its own, then rings out over what is left of the first stretch between two blows, so he is back on the leaf before the next.
   const gap = Math.max(4, (beats[1] ?? opts.until) - opts.from)
-  return knocked(seat, n, blows, { ring: gap * 0.9, swing: opts.swing ?? 2.4 })
+  return knocked(seat, n, blows, { ring: Math.max(3, gap - HELD - 1), swing: opts.swing ?? 2.4, hold: HELD })
 }
+// The frames after a blow's own on which his answer to it is still in the picture (the film shows every other frame of the scene: two of its pictures carry it).
+const HELD = 3
 
 // The leaf's blows on him: its landing and every thump after it. The leaf's landing is a hard blow already (0.78 of the hardest); each after it is harder, the last the
 // hardest. Each drives him from the leaf's foot toward his middle and throws his tip the other way round than the one before.
-const leafBlows = (glass: Glass, at: V3, thumps: readonly number[], from: number): Blow[] => {
+// `into`: the way he ran into the plate on the landing's frame. Then the landing is two blows in one (the plate's and the leaf's): the hardest, and it throws him on
+// along his way as much as off the leaf.
+const leafBlows = (glass: Glass, at: V3, thumps: readonly number[], from: number, into?: V3): Blow[] => {
   const way = sub(glass.at, at)
-  return [from, ...thumps].map((b, j) => ({ n: b, way, hard: 0.78 + 0.22 * (j / Math.max(1, thumps.length)), turn: j % 2 === 0 ? -1 : 1 }))
+  return [from, ...thumps].map((b, j) => {
+    const first = j === 0 && into !== undefined
+    return { n: b, way: first ? add(unit(into!, [0, -1, 0]), mul(unit(way, [0, -1, 0]), 0.6)) : way, hard: first ? 1 : 0.78 + 0.22 * (j / Math.max(1, thumps.length)), turn: j % 2 === 0 ? -1 : 1 }
+  })
 }
 
 // THE JOLT OF HIS GLASS UNDER A BLOW (ruling T59 c: "he answers each blow on its own frame and the next: his glass jolts, his arrow jumps"): how far his glass is driven
-// off the place the take gives it on this frame, in the stage's world, pixels. Full on the blow's own frame, four fifths on the next (so it is in the picture on two
-// frames running), then back to the take's place over the rest of `ring` frames (left out: 6). It goes ALONG THE FLOOR: the way the blow drives him with what points into
+// off the place the take gives it on this frame, in the stage's world, pixels. Full on the blow's own frame and still near half on the third frame after it, dying (the
+// law for every blow: the name's frame and the three after), then back to the take's place by `ring` frames after the blow (left out: 7). It goes ALONG THE FLOOR: the way the blow drives him with what points into
 // the floor taken out, and half as far to one side, the other side on the next blow. `far`: how far the hardest blow drives it (left out: 0.12 of his ball, about 12
 // pixels of the stage). The CALLER adds it to the glass's place for his ball and for his act alike; the take's path is not changed. Nothing is scaled.
 export function jolt(n: number, blows: readonly Blow[], opts: { far?: number; ring?: number } = {}): V3 {
   const far = opts.far ?? 0.12 * ROOM.ball
-  const ring = Math.max(2, opts.ring ?? 6)
+  const ring = Math.max(HELD + 1, opts.ring ?? 7)
   let off: V3 = [0, 0, 0]
   blows.forEach((b, i) => {
     const t = n - b.n
@@ -239,14 +263,41 @@ export function jolt(n: number, blows: readonly Blow[], opts: { far?: number; ri
     const flat = unit([b.way[0], b.way[1], 0], [0, -1, 0])
     const side: V3 = [-flat[1], flat[0], 0]
     const sign = b.turn ?? (i % 2 === 0 ? 1 : -1)
-    const k = t <= 1 ? 1 - 0.2 * t : 0.8 * (1 - ease((t - 1) / (ring - 1)))
+    const k = t <= HELD ? 1 - (0.55 * t) / HELD : 0.45 * (1 - ease((t - HELD) / Math.max(1, ring - HELD)))
     off = add(off, mul(add(flat, mul(side, 0.5 * sign)), far * clamp(b.hard ?? 1) * k))
   })
   return off
 }
 /** The jolt of his glass under the firehouse's leaf: `jolt` for the blows of `pinned` (the same frames, the same hardness). Add it to the glass's place. */
-export const pinnedJolt = (n: number, glass: Glass, at: V3, thumps: readonly number[], opts: { from: number; far?: number; ring?: number }): V3 =>
-  jolt(n, leafBlows(glass, at, thumps, opts.from), { far: opts.far, ring: opts.ring })
+// `into` (ruling T59 f): the way he ran into the Student Loans plate on the landing's frame. With it the landing's jolt is to BOTH: under the leaf as every blow, and
+// OFF THE PLATE: on the landing's own frame his glass is on the plate (the blow), on the next it has sprung back from it the way it came, as far as the hardest
+// blow drives it, and it is back against the plate by `ring` frames after. It never goes INTO the plate.
+// THE ONE LEAVE (ruling T64 a): the take's place is his place wherever he moves; only while the take holds him AT REST, pinned, may his glass be jolted off it, by
+// under a fifth of his ball, dying, back on the take's place before the next blow, never into the plate or the leaf, behind its own switch (`holdJolt` in the
+// scene's switches; off: nothing, the take's place alone). `until`: the frame the take moves him again (houseOut): no blow on it or after it jolts him and nothing
+// is added from it on (left out: every blow handed in counts).
+export const pinnedJolt = (n: number, glass: Glass, at: V3, thumps: readonly number[], opts: { from: number; until?: number; far?: number; ring?: number; into?: V3 }): V3 => {
+  if ((switches as Record<string, unknown>).holdJolt === false) return [0, 0, 0]
+  if (n < opts.from || (opts.until !== undefined && n >= opts.until)) return [0, 0, 0]
+  let blows = leafBlows(glass, at, thumps, opts.from).filter((b) => opts.until === undefined || b.n < opts.until)
+  if (!opts.into) return jolt(n, blows, { far: opts.far, ring: opts.ring })
+  const on = unit([opts.into[0], opts.into[1], 0], [0, -1, 0])
+  // The sideways part of every jolt goes AWAY from the plate, never toward it.
+  blows = blows.map((b) => {
+    const flat = unit([b.way[0], b.way[1], 0], [0, -1, 0])
+    return { ...b, turn: (-flat[1] * on[0] + flat[0] * on[1] < 0 ? 1 : -1) as 1 | -1 }
+  })
+  let off = jolt(n, blows, { far: opts.far, ring: opts.ring })
+  const ring = Math.max(HELD + 1, opts.ring ?? 7)
+  const t = n - opts.from
+  if (t >= 1 && t < ring) {
+    const k = t <= HELD ? 1 - (0.5 * (t - 1)) / (HELD - 1) : 0.5 * (1 - ease((t - HELD) / Math.max(1, ring - HELD)))
+    off = add(off, mul(on, -(opts.far ?? 0.12 * ROOM.ball) * k))
+  }
+  // Never into the plate: whatever of it is left along his way is taken out.
+  const along = dot(off, on)
+  return along > 0 ? sub(off, mul(on, along)) : off
+}
 
 // A COMER: a steel ball on this frame. `at`: its middle now. `from`: the frame he turns to face it. `hit`: the frame of its blow. `way`: which way the blow drove him. `hard` 0 to 1.
 // `round`: which way round he comes to face it as the lens sees it, 1 or -1 (left out: the shorter way). Give it for a comer from dead behind him: there the shorter

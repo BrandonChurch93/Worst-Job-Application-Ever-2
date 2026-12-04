@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, glassOf, held, knocked, passing, pinnedJolt, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
 import { BEACH, FLIPPER2, HOUSE, leafFoot, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
@@ -235,9 +235,12 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       // (A blow on the last frame of the hold, the one on houseOut, has only its own frame here: the next is the kick's, the caller's act.)
       expect(off(b)).toBeGreaterThan(20)
       if (b + 1 >= HOUSE.until) continue
-      expect(off(b + 1)).toBeGreaterThan(20)
-      expect(Math.max(off(b), off(b + 1))).toBeGreaterThan(last)
-      last = Math.max(off(b), off(b + 1))
+      // THE LAW FOR EVERY BLOW (T48 point 6 made exact): his answer holds on the name's frame and the three after it, dying.
+      for (let t = 1; t <= 3 && b + t < HOUSE.until; t++) expect(off(b + t)).toBeGreaterThan(20)
+      if (b + 3 < HOUSE.until) expect(off(b + 3)).toBeLessThan(off(b + 1))
+      // The leaf's blows grow; the landing, where the plate stops him and the leaf lands on him at once (T59 f), is the hardest of all.
+      if (b !== HOUSE.from) expect(Math.max(off(b), off(b + 1))).toBeGreaterThan(last)
+      if (b !== HOUSE.from) last = Math.max(off(b), off(b + 1))
     }
     // He works his tip back onto the leaf before the next blow.
     for (const b of HOUSE.thumps) expect(off(b - 1)).toBeLessThan(20)
@@ -250,31 +253,69 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       least = Math.min(least, shown(a.seat, a.glass, a.lens.eye as V3))
       // Never the same picture twice: no frame of the hold has his tip where another frame has it, and none follows the last without a turn.
       for (let m = n + 1; m < HOUSE.until; m++) expect(deg(a.seat.tip, rough3(m).seat.tip) + len(sub(a.seat.shift, rough3(m).seat.shift))).toBeGreaterThan(0.3)
-      if (n + 1 < HOUSE.until) expect(deg(a.seat.tip, rough3(n + 1).seat.tip)).toBeLessThan(75)
+      // A blow throws him far on its own frame (seven tenths of its throw); between blows no frame turns him as a blow does.
+      if (n + 1 < HOUSE.until) expect(deg(a.seat.tip, rough3(n + 1).seat.tip)).toBeLessThan(blows.includes(n + 1) ? 125 : 75)
     }
     expect(least).toBeGreaterThan(0.5)
   })
 
   it('his glass jolts under each of the leaf\'s blows: on the blow\'s frame and the next, along the floor, harder each time, and is back on the take\'s place before the next', () => {
     const taken = (n: number): Glass => glassOf(ballAt(n))
-    const off = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.from })
+    const off = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.out, into: HOUSE.into })
+    const leafOnly = (n: number): V3 => pinnedJolt(n, taken(n), leafFoot(taken(n)), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.out })
     let last = 0
-    for (const b of [HOUSE.from, ...HOUSE.thumps]) {
+    // THE ONE LEAVE (T64 a): only while the take holds him at rest: no blow on houseOut or after it jolts his glass, and nothing is added from houseOut on.
+    for (let n = HOUSE.out; n < HOUSE.out + 12; n++) expect(len(off(n))).toBe(0)
+    for (let n = HOUSE.from - 12; n < HOUSE.from; n++) expect(len(off(n))).toBe(0)
+    for (const b of [HOUSE.from, ...HOUSE.thumps].filter((b) => b < HOUSE.out)) {
       expect(len(off(b - 1))).toBe(0)
       expect(len(off(b))).toBeGreaterThan(8)
       expect(len(off(b + 1))).toBeGreaterThan(6)
-      expect(len(off(b))).toBeGreaterThan(last)
-      last = len(off(b))
+      // The law for every blow: still in the picture on the third frame after the blow's own, and dying.
+      expect(len(leafOnly(b + 3))).toBeGreaterThan(3.5)
+      expect(len(leafOnly(b + 3))).toBeLessThan(len(leafOnly(b + 1)))
+      expect(len(leafOnly(b))).toBeGreaterThan(last)
+      last = len(leafOnly(b))
       // Along the floor: nothing of it into the floor or off it.
       expect(off(b)[2]).toBe(0)
       // Never more than a fifth of his ball: a jolt, not a move of the ball.
       expect(len(off(b))).toBeLessThan(BALL / 5)
     }
+    // THE PLATE (T59 f): on the slam's own frame his glass is at the plate (nothing of the jolt along his way, little against it); on the next it has sprung back
+    // off it, against the way he came, and it is never driven INTO the plate on any frame.
+    const way = unit([HOUSE.into[0], HOUSE.into[1], 0])
+    expect(len(way)).toBeGreaterThan(0.99)
+    expect(dot(off(HOUSE.from), way)).toBeLessThanOrEqual(1e-9)
+    expect(dot(off(HOUSE.from), way)).toBeGreaterThan(-6)
+    expect(dot(off(HOUSE.from + 1), way)).toBeLessThan(-8)
+    expect(dot(off(HOUSE.from + 1), way)).toBeLessThan(dot(off(HOUSE.from), way) - 6)
+    expect(dot(off(HOUSE.from + 3), way)).toBeLessThan(-3.5)
+    // Never into the plate and never into the leaf, on any frame of the hold; and back on the take's place the frame before each blow.
+    for (let n = HOUSE.from; n < HOUSE.out; n++) {
+      expect(dot(off(n), way)).toBeLessThanOrEqual(1e-9)
+      const leafward = sub(leafFoot(taken(n)), taken(n).at)
+      expect(dot(off(n), unit([leafward[0], leafward[1], 0]))).toBeLessThanOrEqual(1e-9)
+      expect(len(off(n))).toBeLessThan(BALL / 5)
+    }
+    for (const b of HOUSE.thumps) expect(len(off(b - 1))).toBe(0)
+    expect(len(off(HOUSE.from + 7))).toBe(0)
     // The stand's glass is the take's place and the jolt, and nothing else; outside the hold it is the take's.
     for (let n = HOUSE.from - 3; n < HOUSE.until + 3; n++) {
       const d = sub(rough3(n).glass.at, taken(n).at)
-      const want = n >= HOUSE.from && n < HOUSE.until ? off(n) : ([0, 0, 0] as V3)
+      const want = n >= HOUSE.from && n < HOUSE.out ? off(n) : ([0, 0, 0] as V3)
       expect(len(sub(d, want))).toBeLessThan(1e-9)
     }
+  })
+  it('the jolt is behind its own switch (T64 a): with holdJolt off his glass is on the take\'s place on every frame, and his act is still there', async () => {
+    vi.resetModules()
+    vi.doMock('../src/scenes/pinball/switches', () => ({ holdJolt: false }))
+    const off = await import('../src/scenes/pinball/kit/poses-2')
+    for (let n = HOUSE.from - 3; n < HOUSE.until + 3; n++) {
+      const taken = off.glassOf(ballAt(n))
+      expect(off.pinnedJolt(n, taken, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.out, into: HOUSE.into })).toEqual([0, 0, 0])
+      const seat = off.pinned(n, taken, [taken.at[0] + 300, taken.at[1] - 900, taken.at[2] + 350], leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.until, into: HOUSE.into })
+      expect(len(seat.tip)).toBeCloseTo(1, 6)
+    }
+    vi.doUnmock('../src/scenes/pinball/switches')
   })
 })
