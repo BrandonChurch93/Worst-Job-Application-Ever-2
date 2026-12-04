@@ -170,7 +170,9 @@ export const FLIGHT = {
   // where he is in the frame on the first frame (0 to 1 across, 0 to 1 down)
   from: [0.93, 0.78] as [number, number],
   // the least he crosses, of the frame's width (T29, point 3; T36, point 1: half the width wins)
-  cross: 0.5,
+  cross: 0.52,
+  // the nearest the lens comes to him at the flight's end, in balls (the ball then about a third of the frame's height)
+  nearest: 3.9,
   // on the last frame he is this far under the place where the door view takes him up, so he is still going up the screen over the cut (T36, point 2)
   under: 0.06
 }
@@ -185,23 +187,36 @@ export const flight = (take: Take, n: number): View => {
   const k = eased(n, a, b)
   const round = (mix(FLIGHT.first.round, FLIGHT.last.round, k) * Math.PI) / 180
   const up = (mix(FLIGHT.first.up, FLIGHT.last.up, k) * Math.PI) / 180
-  const far = mix(FLIGHT.first.far, FLIGHT.last.far, k)
+  // Where the door view takes him up on the cut, and how large (read from the take and pin_lens's door view; no memory).
+  const next = seen(carpetGold(take, b), ball(take, b))
+  // The lens closes on him to the size the door view takes him up at (T36, point 2: about the same size over the cut).
+  const lastFar = Math.min(FLIGHT.last.far, Math.max(FLIGHT.nearest, farFor(next.ball, FLIGHT.last.fov)))
+  const far = mix(FLIGHT.first.far, lastFar, k)
   const fov = mix(FLIGHT.first.fov, FLIGHT.last.fov, k)
   const flat = add(mul(h, -Math.cos(round)), mul(left, Math.sin(round)))
   const eye = add(c, add(mul(flat, far * Math.cos(up)), [0, 0, far * Math.sin(up)]))
   // Where the door view takes him up on the cut (read from the take and pin_lens's door view; no memory): he ends there, but never having crossed
   // less than half the width, and a little under it.
-  const next = seen(carpetGold(take, b), ball(take, b))
-  const to: [number, number] = [Math.min(next.x, FLIGHT.from[0] - FLIGHT.cross), Math.min(0.7, Math.max(0.3, next.y + FLIGHT.under))]
+  const to: [number, number] = [Math.min(next.x, FLIGHT.from[0] - FLIGHT.cross), Math.min(0.74, Math.max(0.3, next.y + FLIGHT.under))]
   // He moves over the frame at one even pace from the first frame to the last (no ease: he never stands in the frame).
   const t = share(n, a, b - 1)
-  return { eye, at: aim(eye, c, mix(FLIGHT.from[0], to[0], t), mix(FLIGHT.from[1], to[1], t), fov), fov, sharp: c, open: 0 }
+  // On the last frames the aim goes from his evened place to his own place, so he is where the view says on the frame before the cut.
+  const p = mix3(c, ball(take, n), eased(n, b - 9, b - 2))
+  return { eye, at: aim(eye, p, mix(FLIGHT.from[0], to[0], t), mix(FLIGHT.from[1], to[1], t), fov), fov, sharp: c, open: 0 }
 }
 
 // VIEW 18, the door (shot 5.4 and the gold at the head of 5.5): pin_lens's door view of shot 1.3, CALLED (T29, point 1). It opens turned to the right,
-// the door at 0.35 across, so the door stays ahead of him and above over the cut (T36 b, point 2), and turns back to its own framing by the blow.
-export const carpetGold = (take: Take, n: number): View =>
-  doorPress(take, n, { open: at(take, 'carpet'), strike: at(take, 'hqStrike'), thrown: at(take, 'jackpot'), end: at(take, 'jackpot'), out: false, turned: 0.35 })
+// so the door stays ahead of him and above over the cut (T36 b, point 2), and turns back to its own framing by the blow. HOW FAR it opens turned is
+// read from where he is on the view's first frame: it is turned so that HE opens at `he` across the frame (T36 b: about 0.45), the door then about 0.35
+// across where he lands in front of it; the door is never further left than `least` nor right of `most`. A sum over the take's names; no memory.
+export const DOORCALL = { door: 0.35, he: 0.45, least: 0.15, most: 0.45 }
+const doorCall = (take: Take, turned: number) => ({ open: at(take, 'carpet'), strike: at(take, 'hqStrike'), thrown: at(take, 'jackpot'), end: at(take, 'jackpot'), out: false, turned })
+export const carpetGold = (take: Take, n: number): View => {
+  const open = at(take, 'carpet')
+  const x = seen(doorPress(take, open, doorCall(take, DOORCALL.door)), ball(take, open)).x
+  const turned = Math.min(DOORCALL.most, Math.max(DOORCALL.least, DOORCALL.door - (x - DOORCALL.he)))
+  return doorPress(take, n, doorCall(take, turned))
+}
 
 // VIEW 19, the jackpot (shot 5.5; rulings 3, 16 d; T28 point 1; T30 C): HQ HOLDS HIM AND FILLS THE VIEW. The lens stands down the table from HQ's
 // front, a little to the right and low, looking up at it, so its windows are read floor by floor as they light: HQ six tenths of the frame's height on
