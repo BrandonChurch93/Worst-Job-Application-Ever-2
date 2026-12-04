@@ -74,6 +74,9 @@ export const FX = {
   // The drum of light dies this many frames after the throw (the effects helper's word, 2:57 AM MT Dec 4); the way he leaves by is read off the
   // take over this many frames from the throw.
   drumAfter: 10,
+  // THE DRUM IS A COMET, NOT A RING (T127 bf: from above the drum read as a fan of pale rings): its tail is held at this share of the round behind
+  // him on every turn; the kit's own tail closes to four fifths of the round by the second turn.
+  drumTail: 0.25,
   wayFrames: 2
 }
 const DEG = Math.PI / 180
@@ -115,7 +118,7 @@ export const draw: Draw = (a, out) => {
     const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
     const out0 = ballAt(f('doorThrow'))
     const out1 = ballAt(f('doorThrow') + FX.wayFrames)
-    fx.doorStreaks(out, { at, ball, was, turned: (doorTurn(n) - doorTurn(f('doorStrike'))) / DEG, rate: rimSpeed(n), n, since: struck,
+    fx.doorStreaks(out, { at, ball, was, tail: FX.drumTail, rate: rimSpeed(n), n, since: struck,
       ...(thrown >= 0 ? { thrown, way: { x: out1.x - out0.x, y: out1.y - out0.y } } : {}) })
   }
   // THE TWO BLOWS OF THE DOOR (T57 b, the director at 4:06 and 4:08 AM MT Dec 4; the law of two frames): his blow on the wing, on the frame he
@@ -128,7 +131,13 @@ export const draw: Draw = (a, out) => {
     const d = Math.hypot(b1.x - b0.x, b1.y - b0.y) || 1
     return { x: b0.x + ((b1.x - b0.x) / d) * off * side, y: b0.y + ((b1.y - b0.y) / d) * off * side, z: b0.z + 0.5 }
   }
-  fx.blow(out, { id: 1, at: blowAt(f('doorStrike') - 1, 1), age: struck + 1, size: FX.strikeSize })
+  // THE STRIKE'S FLASH IS AT FULL ON doorStrike'S OWN FRAME AND RIDES THE WING AHEAD OF HIM (T128 l: a flash at the place of contact on the blow's
+  // own frame). He first touches the wing on the frame before the name (read on every take so far) and is on his round on the name's frame, a
+  // ball's half further on: a flash left standing where he first touched lay near his middle by then. It is born at full on the frame before
+  // the name, is still at full on the name's frame and dies over the three after, each frame `blowOff` ahead of where he is on that frame.
+  if (struck >= -1 && struck < FX.markFrames) fx.blow(out, { id: 1, at: blowAt(n, 1), age: Math.max(0, struck), size: FX.strikeSize })
+  // THE SLINGSHOT'S KICK IS A BLOW WITH ITS FLASH (T128 l): at his back where the rubber met his glass, on sling1 and the three after.
+  fx.blow(out, { id: 6, at: blowAt(f('sling1'), -1), age: since('sling1', n), size: FX.blowSize })
   fx.blow(out, { id: 2, at: blowAt(f('doorThrow'), -1), age: thrown, size: FX.blowSize })
   // EVERY BLOW'S FLASH HOLDS ON ITS NAME'S FRAME AND THE THREE AFTER, DYING (T48 point 6 made exact, 4:13 AM MT Dec 4): the plunger's blow at the
   // launch, at his back as he goes; the dead flipper's tip he clips, small, on the side the knock came from (against the way it turned him).
@@ -152,13 +161,16 @@ export const draw: Draw = (a, out) => {
     const u = clamp(since('cupCatch', n) / Math.max(1, f('launch') - f('cupCatch')))
     fx.glassRing(out, { ball, k: FX.gather * u * u })
   }
+  // HE IS FOUND AT ONCE IN THE VIEW FROM ABOVE (T127 bf: small and dim in a corner on the first pictures after the cut): from laneOut to the
+  // strike his glass carries its usual rim of the door, so he is the brightest thing coming down to the slingshot and the door.
+  if (since('laneOut', n) >= 0 && struck < 0) fx.glassRing(out, { ball, k: FX.ringUsual })
   // HIS GLASS is the one bright thing the eye follows round, and it smears along its round (T30 point 2: a trail, he is not stretched).
   if (struck >= 0 && thrown < 0) {
     const k = clamp(struck / (f('doorThrow') - f('doorStrike')))
     const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
     // THE STRIKE IS A MARK ON HIM, NOT A STATE (T65 c; the sheet critic, 5:06 AM MT Dec 4: "a white halo that then stays 33 frames"): the rim of his
     // glass is at its full on doorStrike's own frame and the three after, dying to his usual in the door, which rises a little with the turns.
-    fx.glassRing(out, { ball, k: FX.ringUsual + (FX.ringLast - FX.ringUsual) * k + (1 - FX.ringUsual - (FX.ringLast - FX.ringUsual) * k) * dying(struck), was })
+    fx.glassRing(out, { ball, k: FX.ringUsual + (FX.ringLast - FX.ringUsual) * k + (1 - FX.ringUsual - (FX.ringLast - FX.ringUsual) * k) * dying(struck) })
     // GOLD LIGHT FROM THE LOBBY (shot 1.3's room): it stands in HQ's own doorway BEHIND the whirling door and lies on the floor under it, rising with
     // the turns to `gold` of the kit's full flood. It is not laid on the whirling door itself: there it stood as a wall of light over him (seen on
     // frames 23 and 31 after doorStrike with the pay-out kit's flood drawing for the first time).
