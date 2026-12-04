@@ -102,3 +102,5 @@ Added at midday:
 | zz-globe.test.scratch.ts, zz-blows.test.scratch.ts, zz-range.test.scratch.ts | tests/ | | probes of the globe's flicker, of the lit blows by frame, and of the frames a switch changes (see their top lines) |
 | dr12.sh, dr13.sh | /tmp | | as dr11.sh and dr10.sh on a stand-in copy of the tenth lay; restore the tree |
 | dr14.sh, dr15.sh | /tmp | | as dr10.sh and dr11.sh on a stand-in copy of the eleventh lay; restore the tree |
+| table-lights.mend8.scratch.ts | /tmp/kit-m20.ts | 876032f836312bc24aa4a45008e112f4 | mend7 with the struck Street plate's glow riding the old plate's own hop, behind the switch blowLitOnItsFrame, so the plate is lit on the blow's own frame (see its top line) |
+| zz-range2.test.scratch.ts, zz-sling.test.scratch.ts | tests/ | | probes: the frames a switch changes with the table's own shapes in the list; the slingshot's shapes and the kit's glow round slingCrack (see their top lines) |
