@@ -1,0 +1,319 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/cc_w7[39m
+
+ [32m✓[39m tests/audio-late.test.ts [2m([22m[2m17 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[33m 10375[2mms[22m[39m
+     [33m[2m✓[22m[39m in the film's mix starts the burst less 0.60 s after its event, so that the point is on the burst within a frame, and after the end of the file the site says and 0.1 s [33m 843[2mms[22m[39m
+     [33m[2m✓[22m[39m on the live site starts the burst less 0.60 s after its event, once, after the line's end and 0.1 s, on the keen and the clumsy visit [33m 9223[2mms[22m[39m
+ [32m✓[39m tests/audio-levels-moments.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 12908[2mms[22m[39m
+     [33m[2m✓[22m[39m agrees with the voices of the keen visit, and finds every moment set off by its own event and heard there [33m 5698[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit says of the shout that it skips its silent lead-in, by the engine's own number, and of no other line [33m 3089[2mms[22m[39m
+     [33m[2m✓[22m[39m is heard whole in the visit that waits and cut short by the keen bot, and waits only where the keen bot cuts [33m 4100[2mms[22m[39m
+ [31m❯[39m tests/step5.test.ts [2m([22m[2m34 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[33m 5940[2mms[22m[39m
+     [32m✓[39m is a whole page of its own, with no stub left[32m 7[2mms[22m[39m
+     [32m✓[39m has no layout problems[32m 6[2mms[22m[39m
+     [32m✓[39m names every state a node waits for, and the page reaches every one of them[32m 117[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps every drawn part on the page and every run of type readable, in every state [33m 664[2mms[22m[39m
+[31m     [31m×[31m draws the page at rest exactly where the layout puts it[39m[32m 41[2mms[22m[39m
+     [32m✓[39m resolves every word it shows to a key[32m 104[2mms[22m[39m
+     [32m✓[39m uses all of the copy of step 5 but the closing, which is the last page footer[32m 2[2mms[22m[39m
+[31m     [31m×[31m makes its numbers from the values in the copy[39m[32m 23[2mms[22m[39m
+     [32m✓[39m reports the event of every beat inside its beat[32m 44[2mms[22m[39m
+     [32m✓[39m plays the beats in the order the film tells them[32m 67[2mms[22m[39m
+[31m     [31m×[31m flattens the cursor under the stamp, shows it flat at the key moment and whole again before the button[39m[32m 36[2mms[22m[39m
+[31m     [31m×[31m lets the film cursor walk to the letter by itself, and holds it only while the stamp is over it or carries it[39m[32m 38[2mms[22m[39m
+     [32m✓[39m never gives the cursor arms and never changes its size[32m 65[2mms[22m[39m
+     [32m✓[39m is a pure function of time in its script[32m 2[2mms[22m[39m
+     [32m✓[39m ends by itself with a pointer that never moves[32m 236[2mms[22m[39m
+     [32m✓[39m ends by itself with a pointer that does the wrong thing[32m 95[2mms[22m[39m
+     [32m✓[39m waits for the press of the button and takes it as soon as the button is up[32m 50[2mms[22m[39m
+     [32m✓[39m turns as before when the button is pressed after the narrator's line has ended[32m 15[2mms[22m[39m
+     [32m✓[39m hands the cursor on whole, however early the button is pressed after the stamp[32m 18[2mms[22m[39m
+     [32m✓[39m does nothing when the button is pressed before it is there[32m 13[2mms[22m[39m
+     [32m✓[39m plays its ending when the step is skipped, from any gag[32m 47[2mms[22m[39m
+     [32m✓[39m rejects every visitor: the letter and its stamp are there before the page can end[32m 27[2mms[22m[39m
+     [32m✓[39m hints at what a capable visitor would do, and offers no way out of the stamp[32m 10[2mms[22m[39m
+     [33m[2m✓[22m[39m lets every bot finish, and the keen bot reach every gag [33m 721[2mms[22m[39m
+     [32m✓[39m cannot be pressed before the voice has started: the button takes its first press long after the hit[32m 12[2mms[22m[39m
+     [32m✓[39m holds a press 0.00 s after the hit, before the voice has started, to the end of the first phrase and the whole gap, as it holds a later press[32m 45[2mms[22m[39m
+     [32m✓[39m holds a press 0.05 s after the hit, before the voice has started, to the end of the first phrase and the whole gap, as it holds a later press[32m 36[2mms[22m[39m
+     [32m✓[39m holds a press 0.09 s after the hit, before the voice has started, to the end of the first phrase and the whole gap, as it holds a later press[32m 47[2mms[22m[39m
+     [32m✓[39m turns one gap after the phrase the voice is in, for a press in each of its phrases[32m 69[2mms[22m[39m
+     [33m[2m✓[22m[39m with the number at 0 turns exactly as it did before the number was there, for a press at any moment [33m 670[2mms[22m[39m
+[31m     [31m×[31m in the film presses and turns on the same steps whatever the number is, on FILM.press and one hold after it[39m[32m 59[2mms[22m[39m
+     [33m[2m✓[22m[39m continues exactly after load(save()), in the film [33m 325[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the same frames by seeking as by playing [33m 1778[2mms[22m[39m
+     [33m[2m✓[22m[39m continues exactly after load(save()), on the live site [33m 421[2mms[22m[39m
+ [32m✓[39m tests/step2-dial.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 6848[2mms[22m[39m
+     [33m[2m✓[22m[39m turns by the number the wheel is given, and the holes of the list are where the holes of the wheel are [33m 817[2mms[22m[39m
+     [33m[2m✓[22m[39m comes up out of the page whole: on every step it is in the list it is as tall as it stands, and it is not in the list before its field is pressed [33m 348[2mms[22m[39m
+     [33m[2m✓[22m[39m makes every shape of the rows real on every beat [33m 830[2mms[22m[39m
+     [33m[2m✓[22m[39m never leaves a reel's legend lying bare on the page: a legend is in the list only while its own reel is, it lies on its reel's face, and the machine is in the list without its legends on some steps of its coming and of its going [33m 3742[2mms[22m[39m
+ [32m✓[39m tests/step2.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 5135[2mms[22m[39m
+     [33m[2m✓[22m[39m draws only shapes whose words are keys, in the film and on the sheet [33m 350[2mms[22m[39m
+     [33m[2m✓[22m[39m never lays the last line of a machine over the field that comes after it: the one slides off as the other slides on [33m 398[2mms[22m[39m
+     [33m[2m✓[22m[39m ends every gag by itself with a pointer that never moves [33m 340[2mms[22m[39m
+     [33m[2m✓[22m[39m ends every gag by itself with a pointer that does the wrong thing [33m 335[2mms[22m[39m
+     [33m[2m✓[22m[39m lets a capable visitor work each machine, and a clumsy one too [33m 302[2mms[22m[39m
+     [33m[2m✓[22m[39m continues exactly after load(save()) [33m 2193[2mms[22m[39m
+[90mstdout[2m | tests/b-voice.test.ts[2m > [22m[2mthe narrator's voice: the index of this tree[2m > [22m[2mspreads the caption of each kept line that has no starts over its file by its words: no word before the file begins, none after it ends, no hole
+[22m[39mMEASURED kept lines of the index with no starts: none
+
+ [31m❯[39m tests/decision-view.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 913[2mms[22m[39m
+     [32m✓[39m keeps its numbers in one place and in order: in from the landing to the start of the fifth phrase, out with the walk, whole before the press[32m 3[2mms[22m[39m
+[31m     [31m×[31m shows the whole page before the stamp and from 0.1 s before the press on, so the press and the turn are seen whole[39m[32m 30[2mms[22m[39m
+[31m     [31m×[31m goes in slowly and never back until the walk, is at its closest as the fifth phrase starts, and never shows past the page[39m[32m 42[2mms[22m[39m
+     [33m[2m✓[22m[39m holds the REJECTED mark, the block at rest and the arrow inside every frame of it, below the caption [33m 755[2mms[22m[39m
+     [32m✓[39m leaves the live site whole: a visitor's view is never closer than the page[32m 81[2mms[22m[39m
+ [32m✓[39m tests/b-voice.test.ts [2m([22m[2m33 tests[22m[2m)[22m[33m 4615[2mms[22m[39m
+     [33m[2m✓[22m[39m lays the take of a line recorded from the script's words at the line's frame, and a stand-in for a line with a stale take or none [33m 629[2mms[22m[39m
+     [33m[2m✓[22m[39m writes into the index of each line its words and its starts, in two lengths of the same words, and no starts where the pauses are not the marks [33m 2561[2mms[22m[39m
+     [33m[2m✓[22m[39m lays the kept take when no flag is given, though another form lies in the folder, and says nothing of it [33m 320[2mms[22m[39m
+     [33m[2m✓[22m[39m lays the other form in place of the kept take when the folder is given, names it in the record with its sum, its length and the kept length, and writes nothing kept [33m 653[2mms[22m[39m
+ [32m✓[39m tests/decision.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 808[2mms[22m[39m
+     [33m[2m✓[22m[39m are made from the seed alone: the same seed gives the same picture [33m 405[2mms[22m[39m
+     [33m[2m✓[22m[39m leave the ink uneven: full in places, thin in others, never a flat fill [33m 396[2mms[22m[39m
+ [32m✓[39m tests/roughcut.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 424[2mms[22m[39m
+ [32m✓[39m tests/step2-dial-acting.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 509[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps each event of the page at its time in the longer film [33m 493[2mms[22m[39m
+[90mstdout[2m | tests/b-shell-script.test.ts[2m > [22m[2mchange note 003: the film[2m > [22m[2mgives the caption writer each phrase of line 1 on the frame its start in the index asks for, one after the other with no hole, holds the caption through the page turn while the line is still said, reports how far line 1 runs past the press of Apply, and marks line 9 as settled
+[22m[39mMEASURED line 1 (kept take, 7.802 s) ends -10.200 s after the press of Apply at 18.000 s and -10.700 s after the page turn at 18.500 s
+
+ [32m✓[39m tests/b-shell-script.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 220[2mms[22m[39m
+ [31m❯[39m tests/film-captions-place.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 27[2mms[22m[39m
+     [32m✓[39m names the page a line is said over: the page of its unit, and for the line set off by the turn of the page the page turned to[32m 2[2mms[22m[39m
+     [32m✓[39m gives every phrase of the film the box the live panel has on that page[32m 8[2mms[22m[39m
+[31m     [31m×[31m keeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list's fire mark, in both kept lists[39m[32m 11[2mms[22m[39m
+     [32m✓[39m is the place the live panel takes when it is told the page[32m 4[2mms[22m[39m
+ [32m✓[39m tests/careers-fix-landing.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/decision-acting.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [31m❯[39m tests/decision-fix.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 7[2mms[22m[39m
+   [32m✓[39m the hit is one contact frame after a fall of three or four frames, and the rebound is seen in three[32m 2[2mms[22m[39m
+   [32m✓[39m the block shakes at the top of the carry and the flat arrow leaves it in the shake[32m 0[2mms[22m[39m
+[31m   [31m×[31m the flat arrow comes down over at least 14 frames, after the block is down, and lies still before the key[39m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/decision-wait.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/audio-visit.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 34811[2mms[22m[39m
+     [33m[2m✓[22m[39m lets the keen visitor hear only lines of the script, each once in a run, set off on its own page, line 1 first, never two at once and never two closer than the gap [33m 5398[2mms[22m[39m
+     [33m[2m✓[22m[39m gets each of the events the sound waited for from its page, once where it is once [33m 3046[2mms[22m[39m
+     [33m[2m✓[22m[39m runs the fight music from the phrase of line 7 that names it, or the event of the stage that stands for it, to the power down of the boss, the shredder inside step 1, and the room tone from the turn away from the careers page to the turn back to it [33m 2427[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the volume at 1 on every page but step 2, where the crank takes it from a tenth to the whole [33m 1988[2mms[22m[39m
+     [33m[2m✓[22m[39m turns the crank from nothing to 100 percent and reads the output of the engine at each tenth: it is the level the crank shows [33m 2185[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit says the two parts after the first part of line 7 whole, has nothing of line 7 taken back by the turrets, has the music and the gold of the page on their words, and the lock where the page's rise ends [33m 1724[2mms[22m[39m
+     [33m[2m✓[22m[39m on the clumsy visit says the two parts after the first part of line 7 whole, has nothing of line 7 taken back by the turrets, has the music and the gold of the page on their words, and the lock where the page's rise ends [33m 2665[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit, with the visit holding the turn of Decision as well as the page does, lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence [33m 2003[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence [33m 1916[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit with the press of Decision made in a later phrase of line 8, ends line 8 at the pause of that phrase and turns the page one gap after it, with line 9 on the turn [33m 1820[2mms[22m[39m
+     [33m[2m✓[22m[39m on the clumsy visit, with the visit holding the turn of Decision as well as the page does, lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence [33m 2693[2mms[22m[39m
+     [33m[2m✓[22m[39m on the clumsy visit lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence [33m 2257[2mms[22m[39m
+     [33m[2m✓[22m[39m on the clumsy visit with the press of Decision made in a later phrase of line 8, ends line 8 at the pause of that phrase and turns the page one gap after it, with line 9 on the turn [33m 4414[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 9 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/decision-fix.test.ts[2m > [22mthe flat arrow comes down over at least 14 frames, after the block is down, and lies still before the key
+[31m[1mAssertionError[22m: expected 7.4955 to be greater than 8.433332333000001[39m
+[36m [2m❯[22m tests/decision-fix.test.ts:[2m34:39[22m[39m
+    [90m 32|[39m   [35mconst[39m keyAt [33m=[39m beat[33m.[39m[35mfrom[39m [33m+[39m key[33m.[39mat [33m*[39m (beat[33m.[39mto [33m-[39m beat[33m.[39m[35mfrom[39m)
+    [90m 33|[39m   [34mexpect[39m([33mFILM[39m[33m.[39mlanded)[33m.[39m[34mtoBeLessThan[39m(keyAt)
+    [90m 34|[39m   [34mexpect[39m([33mFILM[39m[33m.[39mlanded [33m+[39m [33mFILM[39m[33m.[39mheal [33m/[39m [34m2[39m)[33m.[39m[34mtoBeGreaterThan[39m(keyAt)
+    [90m   |[39m                                       [31m^[39m
+    [90m 35|[39m   [34mexpect[39m([33mFILM[39m[33m.[39mlanded [33m+[39m [33mFILM[39m[33m.[39mheal)[33m.[39m[34mtoBeLessThan[39m([33mGIVE[39m[33m.[39mwalk[[34m0[39m])
+    [90m 36|[39m })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/decision-view.test.ts[2m > [22mthe push-in of the Decision unit in the film[2m > [22mshows the whole page before the stamp and from 0.1 s before the press on, so the press and the turn are seen whole
+[31m[1mAssertionError[22m: at 6.570833333333334: expected { eye: [ +0, …(2) ], …(2) } to be null[39m
+
+[32m- Expected:[39m
+null
+
+[31m+ Received:[39m
+{
+  "eye": [
+    0,
+    12.34583390589837,
+    3062.492182593563,
+  ],
+  "fov": 20,
+  "target": [
+    0,
+    12.34583390589837,
+    0,
+  ],
+}
+
+[36m [2m❯[22m tests/decision-view.test.ts:[2m62:93[22m[39m
+    [90m 60|[39m       // The hit's jolt is the only other view, and it is the whole pa…
+    [90m 61|[39m       if (jolted(f.t) && f.view) expect(zoomOf(f.view)).toBeCloseTo(1,…
+    [90m 62|[39m       if (f.t >= FILM.flat + 0.3 + 1 / hz && f.t <= VIEW.in[0]) expect…
+    [90m   |[39m                                                                                             [31m^[39m
+    [90m 63|[39m     }
+    [90m 64|[39m     expect(all.some((f) => f.t >= FILM.press && f.t <= FILM.leave)).to…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/decision-view.test.ts[2m > [22mthe push-in of the Decision unit in the film[2m > [22mgoes in slowly and never back until the walk, is at its closest as the fifth phrase starts, and never shows past the page
+[31m[1mAssertionError[22m: at 10.258333333333333: expected 1.3560552777504118 to be close to 1.5, received difference is 0.1439447222495882, but expected 5e-10[39m
+[36m [2m❯[22m tests/decision-view.test.ts:[2m80:78[22m[39m
+    [90m 78|[39m         expect(zoom - last, `at ${f.t}`).toBeLessThanOrEqual(0.25 / hz…
+    [90m 79|[39m       }
+    [90m 80|[39m       if (f.t >= VIEW.in[1] && f.t <= VIEW.out[0]) expect(zoom, `at ${…
+    [90m   |[39m                                                                              [31m^[39m
+    [90m 81|[39m       last [33m=[39m zoom
+    [90m 82|[39m       [35mconst[39m w [33m=[39m [34mwindowAt[39m(f[33m.[39mt)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/film-captions-place.test.ts[2m > [22mwhere the film lays the captions[2m > [22mkeeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list's fire mark, in both kept lists
+[31m[1mAssertionError[22m: run node pipeline/change002/shell-film-captions.mjs and the same with --size 960x540 after npm run cut: expected [ …(52) ] to deeply equal [ …(52) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -270,45 +270,45 @@[39m
+[2m      9902,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "decision.letter.0",[22m
+[2m      0,[22m
+[32m-     10833,[39m
+[32m-     10933,[39m
+[31m+     10765,[39m
+[31m+     10865,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "decision.letter.0",[22m
+[2m      1,[22m
+[32m-     10934,[39m
+[32m-     10979,[39m
+[31m+     10866,[39m
+[31m+     10911,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "decision.letter.0",[22m
+[2m      2,[22m
+[32m-     10980,[39m
+[32m-     11044,[39m
+[31m+     10912,[39m
+[31m+     10976,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "decision.letter.0",[22m
+[2m      3,[22m
+[32m-     11045,[39m
+[32m-     11119,[39m
+[31m+     10977,[39m
+[31m+     11051,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "decision.letter.0",[22m
+[2m      4,[22m
+[32m-     11120,[39m
+[32m-     11193,[39m
+[31m+     11052,[39m
+[31m+     11125,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "decision.reset.0",[22m
+[2m      0,[22m
+[32m-     11214,[39m
+[32m-     11235,[39m
+[31m+     11146,[39m
+[31m+     11167,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "decision.reset.0",[22m
+[2m      1,[22m
+[32m-     11236,[39m
+[32m-     11291,[39m
+[31m+     11168,[39m
+[31m+     11223,[39m
+[2m    ],[22m
+[2m  ][22m
+
+[36m [2m❯[22m tests/film-captions-place.test.ts:[2m85:83[22m[39m
+    [90m 83|[39m       [34mexpect[39m(list[33m.[39mhides[33m.[39mriseAfterFire[33m,[39m again)[33m.[39m[34mtoBe[39m([34mriseAfterFire[39m())
+    [90m 84|[39m       [34mexpect[39m(list[33m.[39mhides[33m.[39mmarks[33m,[39m again)[33m.[39m[34mtoEqual[39m(marks)
+    [90m 85|[39m       expect(list.captions.map((x) => [x.key, x.phrase, x.first, x.las…
+    [90m   |[39m                                                                                   [31m^[39m
+    [90m 86|[39m     }
+    [90m 87|[39m     [35mconst[39m up [33m=[39m now[33m.[39m[34mfilter[39m((x) [33m=>[39m spoken[x[33m.[39mkey][33m?.[39msteps[33m?.[39mhidesOnRise)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/step5.test.ts[2m > [22mstep 5, the layout[2m > [22mdraws the page at rest exactly where the layout puts it
+[31m[1mAssertionError[22m: expected 30 to be greater than 30[39m
+[36m [2m❯[22m tests/step5.test.ts:[2m100:21[22m[39m
+    [90m 98|[39m       checked[33m++[39m
+    [90m 99|[39m     }
+    [90m100|[39m     [34mexpect[39m(checked)[33m.[39m[34mtoBeGreaterThan[39m([34m30[39m)
+    [90m   |[39m                     [31m^[39m
+    [90m101|[39m     for (const id of ['letter', 'metrics', 'stamp-block', 'stamp-grip'…
+    [90m102|[39m     [34mexpect[39m(list[33m.[39m[34msome[39m((x) [33m=>[39m x[33m.[39mid [33m===[39m [32m'wait-panel'[39m))[33m.[39m[34mtoBe[39m([35mfalse[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/step5.test.ts[2m > [22mstep 5, the words[2m > [22mmakes its numbers from the values in the copy
+[31m[1mAssertionError[22m: expected '00:00' to be '03:09' // Object.is equality[39m
+
+Expected: [32m"0[7m3:09[27m"[39m
+Received: [31m"0[7m0:00[27m"[39m
+
+[36m [2m❯[22m tests/step5.test.ts:[2m152:40[22m[39m
+    [90m150|[39m     [35mconst[39m list [33m=[39m [34mdraw[39m(s)
+    [90m151|[39m     const text = (id: string): string | undefined => list.find((x) => …
+    [90m152|[39m     [34mexpect[39m([34mtext[39m([32m'metrics-your-value'[39m))[33m.[39m[34mtoBe[39m([34mclock[39m([34mfilmSeconds[39m()))
+    [90m   |[39m                                        [31m^[39m
+    [90m153|[39m     expect(list.find((x) => x.id === 'metrics-average-value')?.words).…
+    [90m154|[39m     expect(list.find((x) => x.id === 'metrics-target-value')?.words).t…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/step5.test.ts[2m > [22mstep 5, the film[2m > [22mflattens the cursor under the stamp, shows it flat at the key moment and whole again before the button
+[31m[1mAssertionError[22m: expected 1460 to be less than 1147[39m
+[36m [2m❯[22m tests/step5.test.ts:[2m195:24[22m[39m
+    [90m193|[39m     [35mconst[39m cap [33m=[39m [34mdraw[39m(s)[33m.[39m[34mfind[39m((x) [33m=>[39m x[33m.[39mid [33m===[39m [32m'accept-cap'[39m)[33m![39m
+    [90m194|[39m     [34mexpect[39m(s[33m.[39mcursor[33m.[39mx)[33m.[39m[34mtoBeGreaterThan[39m(cap[33m.[39mx)
+    [90m195|[39m     [34mexpect[39m(s[33m.[39mcursor[33m.[39mx)[33m.[39m[34mtoBeLessThan[39m(cap[33m.[39mx [33m+[39m cap[33m.[39mw)
+    [90m   |[39m                        [31m^[39m
+    [90m196|[39m     [34mexpect[39m(s[33m.[39mcursor[33m.[39my)[33m.[39m[34mtoBeGreaterThan[39m(cap[33m.[39my)
+    [90m197|[39m     [34mexpect[39m(s[33m.[39mcursor[33m.[39my)[33m.[39m[34mtoBeLessThan[39m(cap[33m.[39my [33m+[39m cap[33m.[39mh)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/step5.test.ts[2m > [22mstep 5, the film[2m > [22mlets the film cursor walk to the letter by itself, and holds it only while the stamp is over it or carries it
+[31m[1mAssertionError[22m: expected 8.2 to be less than or equal to 7.086666666666666[39m
+[36m [2m❯[22m tests/step5.test.ts:[2m212:23[22m[39m
+    [90m210|[39m     }
+    [90m211|[39m     [34mexpect[39m(first [33m/[39m hz)[33m.[39m[34mtoBeGreaterThanOrEqual[39m([33mAT[39m[33m.[39mdecide [33m+[39m [33mAT[39m[33m.[39mloom)
+    [90m212|[39m     expect(last / hz).toBeLessThanOrEqual(AT.decide + AT.fling[1] + 0.…
+    [90m   |[39m                       [31m^[39m
+    [90m213|[39m     expect((last - first) / hz).toBeLessThan(config.live.controlTakenM…
+    [90m214|[39m   })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/step5.test.ts[2m > [22mstep 5, the line that begins after the stamp on the live site[2m > [22min the film presses and turns on the same steps whatever the number is, on FILM.press and one hold after it
+[31m[1mAssertionError[22m: expected 1576 to be 1304 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1304[39m
+[31m+ 1576[39m
+
+[36m [2m❯[22m tests/step5.test.ts:[2m500:19[22m[39m
+    [90m498|[39m     [34mexpect[39m([34mwithNumber[39m([34m0[39m[33m,[39m run))[33m.[39m[34mtoEqual[39m([35mas[39m)
+    [90m499|[39m     [34mexpect[39m([34mwithNumber[39m([34m1[39m[33m,[39m run))[33m.[39m[34mtoEqual[39m([35mas[39m)
+    [90m500|[39m     [34mexpect[39m([35mas[39m[[34m0[39m])[33m.[39m[34mtoBe[39m([33mMath[39m[33m.[39m[34mround[39m([33mFILM[39m[33m.[39mflat [33m*[39m hz))
+    [90m   |[39m                   [31m^[39m
+    [90m501|[39m     [34mexpect[39m([35mas[39m[[34m1[39m])[33m.[39m[34mtoBe[39m([33mMath[39m[33m.[39m[34mround[39m([33mFILM[39m[33m.[39mpress [33m*[39m hz))
+    [90m502|[39m     [34mexpect[39m([35mas[39m[[34m2[39m][33m![39m [33m-[39m [35mas[39m[[34m1[39m][33m![39m)[33m.[39m[34mtoBe[39m([33mMath[39m[33m.[39m[34mround[39m([33mAT[39m[33m.[39mhold [33m*[39m hz) [33m+[39m [34m1[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m4 failed[39m[22m[2m | [22m[1m[32m13 passed[39m[22m[90m (17)[39m
+[2m      Tests [22m [1m[31m9 failed[39m[22m[2m | [22m[1m[32m222 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (232)[39m
+[2m   Start at [22m 21:51:23
+[2m   Duration [22m 37.35s[2m (transform 5.69s, setup 14.95s, import 2.03s, tests 83.57s, environment 2ms)[22m
+

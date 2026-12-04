@@ -1,0 +1,5 @@
+src/app.ts(3,22): error TS2307: Cannot find module '../parts/PARTS.json' or its corresponding type declarations.
+src/app.ts(49,74): error TS7006: Parameter 'p' implicitly has an 'any' type.
+src/audio/change.ts(4,18): error TS2307: Cannot find module '../../audio/CHANGE-CUES.json' or its corresponding type declarations.
+tests/decision-acting.test.ts(3,18): error TS2307: Cannot find module '../pipeline/change002/fast-takes.json' or its corresponding type declarations.
+tests/table-real.test.ts(15,19): error TS2307: Cannot find module '../parts/PARTS.json' or its corresponding type declarations.

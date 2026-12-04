@@ -1,0 +1,24 @@
+
+> worst-job-application@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 331 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.86 kB │ gzip:     0.54 kB
+dist/bundle/touch-YQtquUik.css       6.87 kB │ gzip:     2.38 kB
+dist/bundle/main-DqA_uOWn.css       12.39 kB │ gzip:     3.05 kB
+dist/bundle/said-BLOTPzZG.js         0.31 kB │ gzip:     0.21 kB
+dist/bundle/message-BMU_8aUI.js      0.38 kB │ gzip:     0.25 kB
+dist/bundle/metrics-OepX-W0T.js      1.43 kB │ gzip:     0.77 kB
+dist/bundle/index-BUqwtgHo.js        3.41 kB │ gzip:     1.60 kB
+dist/bundle/audio-CONJSstF.js       46.33 kB │ gzip:    14.76 kB
+dist/bundle/touch-DdY86vgO.js       58.29 kB │ gzip:    22.05 kB
+dist/bundle/main-YjMX5He6.js     2,413.26 kB │ gzip:   789.28 kB
+dist/bundle/rapier-C1NO8tr2.js   3,446.04 kB │ gzip: 1,313.58 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/pages/marketing/index.ts, src/pages/step1/index.ts, src/ui/api.ts, ..., dynamic import will not move module into another chunk.
+
+✓ built in 1.73s

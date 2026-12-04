@@ -1,0 +1,3 @@
+{ "out": "/tmp/sess/r6/probe-b1low.json", "boxes": [
+  { "name": "B1low", "x": 351.9, "y": 490.5, "w": 256.3, "h": 31.5, "first": 7046, "last": 7170, "step": 1 },
+  { "name": "B1now", "x": 351.9, "y": 382.5, "w": 256.3, "h": 31.5, "first": 7046, "last": 7170, "step": 1 } ] }

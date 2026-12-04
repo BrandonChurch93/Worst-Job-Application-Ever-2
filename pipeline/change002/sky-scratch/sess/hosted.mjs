@@ -1,0 +1,16 @@
+const R = '/tmp/p18/'
+const { openSession } = await import(R + 'tools/lib/capture.mjs')
+const s0 = await openSession({ format: 'preview', assets: 'web', mode: 'live' })
+await s0.page.close()
+const b = s0.browser
+const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } })
+const page = await ctx.newPage()
+page.on('response', (r) => { if (r.request().resourceType() === 'document') console.log('DOC', r.status(), r.url().slice(0, 140)) })
+await page.goto(process.argv[2], { waitUntil: 'domcontentloaded', timeout: 60000 }).catch((e) => console.log('GOTO', String(e).slice(0, 200)))
+await page.waitForTimeout(12000)
+console.log('URL', page.url().slice(0, 200))
+console.log('TITLE', await page.title())
+console.log('FRAMES', page.frames().map((f) => f.url().slice(0, 160)))
+console.log('TEXT', (await page.evaluate(() => document.body.innerText.slice(0, 300))).replace(/\n/g, ' | '))
+await page.screenshot({ path: '/tmp/sess/W/hosted.png' })
+await ctx.close(); await s0.close?.(); process.exit(0)

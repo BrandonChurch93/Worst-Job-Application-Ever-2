@@ -1,0 +1,156 @@
+--- a/src/film-order.json
++++ b/src/film-order.json
+@@ -186,5 +186,10 @@
+         "from": 28.65
+       }
+     }
++  },
++  "decisionWait": {
++    "on": false,
++    "unit": "decision",
++    "frames": 68
+   }
+ }
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -68,11 +68,19 @@
+ // The borders of some beats as the film has them (film only): the beats of the file keep their numbers and their unit its length.
+ const BORDERS = order.beatBorders.on ? (order.beatBorders.at as Record<string, { from?: number; to?: number }>) : null
+ const bordered = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (BORDERS?.[b.id] ? { ...b, ...BORDERS[b.id] } : b)
++// The frames the wait panel of the Decision page stands longer in the film before its counter spins, also of src/film-order.json (film only; 0 when off).
++// The unit is that much longer here, its first beat ends that much later and every later beat of it comes that much later; film.units of the file keeps its number.
++export const DECISION_WAIT = { unit: order.decisionWait.unit, frames: order.decisionWait.on ? order.decisionWait.frames : 0 } as const
++const WAIT_SECONDS = DECISION_WAIT.frames / raw.film.fps
++const WAIT_FIRST = raw.film.beats.find((b) => b.unit === DECISION_WAIT.unit)!
++const later = (s: number): number => Number((s + WAIT_SECONDS).toFixed(9))
++const waited = <B extends { id: string; unit: string; from: number; to: number }>(b: B): B => (WAIT_SECONDS > 0 && b.unit === DECISION_WAIT.unit ? { ...b, from: b.id === WAIT_FIRST.id ? b.from : later(b.from), to: later(b.to) } : b)
+ const uncutUnits = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : LONGER > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + LONGER } : FIGHT_LONG && u.id === FIGHT_UNIT ? { ...u, seconds: u.seconds + FIGHT_EXTRA / raw.film.fps } : u))
++  .map((u) => (WAIT_SECONDS > 0 && u.id === DECISION_WAIT.unit ? { ...u, seconds: later(u.seconds) } : u))
+ export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
+ const units = uncutUnits.map((u) => (CUT_SECONDS > 0 && u.id === VACUUM_CUT.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
+-const uncutBeats = raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long)
+-const CHANGED = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS || CUT_SECONDS > 0
++const uncutBeats = raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long).map(waited)
++const CHANGED = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS || CUT_SECONDS > 0 || WAIT_SECONDS > 0
+ export const config: Config = CHANGED ? { ...raw, film: { ...raw.film, units, beats: uncutBeats.map(cutOut) } } : raw
+ // The film's units and beats before the vacuum's cut: the seconds of the cut page itself, which runs every one of them. The film itself where the cut is off.
+ export const filmUncut: Pick<Config['film'], 'units' | 'beats'> = CUT_SECONDS > 0 ? { units: uncutUnits, beats: uncutBeats } : config.film
+@@ -88,7 +96,9 @@
+       const start = Math.round(startIn(raw.film.units, u.id) * raw.film.fps)
+       const own = Math.round(raw.film.units.find((x) => x.id === u.id)!.seconds * raw.film.fps)
+       const cut = u.id === VACUUM_CUT.unit && frame - first >= VACUUM_CUT.first ? VACUUM_CUT.frames : 0
+-      const into = FIGHT_LONG && u.id === FIGHT_UNIT ? fileFilm(start + frame - first) - start : frame - first + cut
++      const waitAt = Math.round(WAIT_FIRST.to * raw.film.fps)
++      const wait = u.id === DECISION_WAIT.unit && frame - first >= waitAt ? Math.min(frame - first - waitAt + 1, DECISION_WAIT.frames) : 0
++      const into = FIGHT_LONG && u.id === FIGHT_UNIT ? fileFilm(start + frame - first) - start : frame - first + cut - wait
+       return start + (held ? Math.min(into, own - 1) : into)
+     }
+   }
+--- a/tools/lib/paths.mjs
++++ b/tools/lib/paths.mjs
+@@ -60,7 +60,12 @@
+   const rest = (order.pinballRest && order.pinballRest.view !== 'straight' ? order.pinballRest.seconds[order.pinballRest.view] : 0) + (order.pinballSlow && order.pinballSlow.on ? order.pinballSlow.seconds : 0)
+   const long = fightMap()
+   const vacuum = vacuumMap()
+-  if (!order.cutStep2 && !way && !rest && !long && !vacuum) return c
++  // The Decision page's longer wait, as src/config.ts has it: the unit that much longer, its first beat ending that much later, every later beat of it that much later.
++  const wait = order.decisionWait && order.decisionWait.on ? order.decisionWait : null
++  const waitFirst = wait ? c.film.beats.find((b) => b.unit === wait.unit).id : null
++  const later = (s) => Number((s + wait.frames / c.film.fps).toFixed(9))
++  const waited = (film) => (wait ? { ...film, units: film.units.map((u) => (u.id === wait.unit ? { ...u, seconds: later(u.seconds) } : u)), beats: film.beats.map((b) => (b.unit === wait.unit ? { ...b, from: b.id === waitFirst ? b.from : later(b.from), to: later(b.to) } : b)) } : film)
++  if (!order.cutStep2 && !way && !rest && !long && !vacuum) return wait ? { ...c, film: waited(c.film) } : c
+   const out = order.cutStep2 ? ['step2'] : []
+   const first = c.film.units[0]
+   const firstBeats = c.film.beats.filter((b) => b.unit === first.id)
+@@ -83,7 +88,7 @@
+   const units = c.film.units.filter((u) => !out.includes(u.id)).map((u) => (way && u.id === first.id ? { ...u, seconds: way.seconds } : rest && u.id === 'pinball' ? { ...u, seconds: u.seconds + rest } : long && u.id === long.unit ? { ...u, seconds: u.seconds + long.extra / fps } : u))
+     .map((u) => (vacuum && u.id === vacuum.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
+   const played = long ? beats.map((b) => (b.unit === long.unit ? { ...b, from: fought(b.from), to: fought(b.to) } : b)) : beats
+-  return { ...c, film: { ...c.film, units, beats: vacuum ? played.map((b) => (b.unit === vacuum.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)) : played } }
++  return { ...c, film: waited({ ...c.film, units, beats: vacuum ? played.map((b) => (b.unit === vacuum.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)) : played }) }
+ }
+ export const args = (argv = process.argv.slice(2)) => {
+   const out = { _: [] }
+--- a/src/pages/step5/timeline.ts
++++ b/src/pages/step5/timeline.ts
+@@ -1,4 +1,4 @@
+-import { config } from '../../config'
++import { config, DECISION_WAIT } from '../../config'
+ 
+ const f = (frames: number): number => frames / 30
+ 
+@@ -47,6 +47,27 @@
+ // The press is the first whole frame from which the page turns no sooner than the end of that line and the gap between two lines.
+ const press = Math.ceil((flat + SAID[5] + config.audio.lineGapSeconds - AT.hold) * 30 - 1e-6) / 30
+ 
++// The film only: the film frames the wait panel stands longer before its counter spins, from src/film-order.json; 0 is the film as it was. A visitor's wait is `AT.decide` and does not read it.
++export const WAIT_HOLD_FRAMES = DECISION_WAIT.frames
++const holdSteps = Math.round((WAIT_HOLD_FRAMES / config.film.fps) * config.sim.stepHz)
++const decideSteps = Math.round(AT.decide * config.sim.stepHz)
++// The film only: the page's own step with the hold taken out. Through the hold the page stands on its last step of the wait.
++export const unheldStep = (n: number): number => (n < decideSteps ? n : n < decideSteps + holdSteps ? decideSteps - 1 : n - holdSteps)
++// The film only, inside the hold: the arrow's point turns to the counter, holds, droops, and is back as the hold ends. Turns in radians from upright, the rest in film frames from the hold's start.
++export const HOLD_ACT = { up: -0.5, droop: -0.74, upOver: 18, droopAt: 28, droopOver: 12, backOver: 24 } as const
++const eased = (u: number): number => { const v = Math.min(1, Math.max(0, u)); return v * v * (3 - 2 * v) }
++// The turn asked of the arrow on step `n`, or null outside the hold. `rest` is the turn it has by itself.
++export function holdAim(n: number, rest: number): number | null {
++  const f = ((n - decideSteps) / config.sim.stepHz) * config.film.fps
++  if (holdSteps <= 0 || f < 0 || f >= WAIT_HOLD_FRAMES) return null
++  const a = HOLD_ACT
++  const up = rest + (a.up - rest) * eased(f / a.upOver)
++  const down = up + (a.droop - a.up) * eased((f - a.droopAt) / a.droopOver)
++  return down + (rest - down) * eased((f - (WAIT_HOLD_FRAMES - a.backOver)) / a.backOver)
++}
++export const holdEnds = (n: number): boolean => holdSteps > 0 && n === decideSteps + holdSteps
++export const unheldSecond = (time: number): number => time + (unheldStep(Math.floor(time * config.sim.stepHz)) - Math.floor(time * config.sim.stepHz)) / config.sim.stepHz
++
+ // The film only. The line has no pauses and is 6 s, so the arrow does three things under it, each on a phrase, and no more.
+ // `heal` is how long the arrow, landed flat, takes to be whole: it lies flat for half of it, peels and fills, and is whole as "the company" ends (the third phrase's start). A visitor's arrow takes `STUCK.heal`.
+ // No damage may last longer than `cursor.damageHealSeconds` from the hit; this is well inside it.
+--- a/src/pages/step5/index.ts
++++ b/src/pages/step5/index.ts
+@@ -8,7 +8,8 @@
+ import { HANDOFF } from '../../cursor/body'
+ import { COUNTER_TOP, KEYS, makeLayout, MARK_ROT, markOf, SHEET_ROT, STAMP, placesOf, spotOf, turned, waitSpotOf } from './layout'
+ import { CUES, grown, HIT, hopAt, LIE, pointerAt, reboundAt, STUCK, type Marks } from './script'
+-import { AT, FILM, holdAfterPress, windowAt } from './timeline'
++import { AT, FILM, holdAfterPress, windowAt, unheldSecond, unheldStep, holdAim, holdEnds } from './timeline'
++import { FEEL } from '../../cursor/act/feel'
+ 
+ type Phase = 'wait' | 'letter' | 'metrics' | 'reset'
+ 
+@@ -288,7 +289,7 @@
+     },
+     step(io: StepIo) {
+       const cursor = io.cursor
+-      const t = s.n / stepHz
++      const t = (s.mode === 'film' ? unheldStep(s.n) : s.n) / stepHz
+       if (s.skip) {
+         s.skip = false
+         settle(io)
+@@ -303,6 +304,11 @@
+           if (cue.aim !== undefined) cursor.aim(cue.aim)
+         }
+       }
++      if (s.mode === 'film') {
++        const turn = holdAim(s.n, FEEL.nervous.lean)
++        if (turn !== null) cursor.aim(turn)
++        else if (holdEnds(s.n)) cursor.aim(null)
++      }
+       if (s.phase === 'wait') {
+         if (s.n === 0) cursor.act('nervous')
+         if (!s.music && t >= AT.music) {
+@@ -464,11 +470,11 @@
+         return homePose(-HIT.shake * fade * fade * Math.cos(j * 52))
+       }
+       // The film only: the slow push-in under the narrator's line (`VIEW` in timeline.ts). A visitor's view stays whole.
+-      const part = s.mode === 'film' ? windowAt(s.n / stepHz) : null
++      const part = s.mode === 'film' ? windowAt(unheldStep(s.n) / stepHz) : null
+       return part ? frame(part) : null
+     },
+     camera: () => null,
+-    script: (time: number): Pointer => pointerAt(marks, time),
++    script: (time: number): Pointer => pointerAt(marks, s.mode === 'film' ? unheldSecond(time) : time),
+     hint(): Hint | null {
+       if (s.phase === 'wait') return { x: safe.x, y: safe.y, down: false }
+       if (s.phase === 'letter' && !s.stamped) return { x: spot.x, y: spot.y, down: false }

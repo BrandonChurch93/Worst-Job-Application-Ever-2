@@ -1,0 +1,3 @@
+{ "tag": "zd", "out": "/tmp/sess/r4/rows-d.json", "jobs": [
+  { "name": "n3was", "x": 308.6, "w": 342.8, "first": 2028, "last": 2221, "keep": [],
+    "boxes": [ { "name": "n3", "x": 308.6, "y": 154, "w": 342.8, "h": 31.5, "first": 2028, "last": 2221 } ] } ] }

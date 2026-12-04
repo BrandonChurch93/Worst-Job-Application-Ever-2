@@ -1,0 +1,11 @@
+cut: film B is 11331 frames (188.85 s) in 6 units and 37 beats
+cut: 33 of 35 beat events fell inside their beat, give or take 15 frames
+cut: 1782 events, 1379 with a cue; 12 narrator lines, 12 with a kept take
+cut: the opening of film A is 716 frames (11.933 s), the card loop 480 frames of step1-fire
+cut: cut/CUTLIST.json is not what the film gives now (npm run cut)
+cut: cut/CUES.md is not what the film gives now (npm run cut)
+cut: cut/SHOTS.md is not what the film gives now (npm run cut)
+PROBLEM  the beat decision.letter (frames 10557 to 10796): its event stamp fell on frame 10831, 35 frames outside the beat, more than the 15 that film.beatToleranceSeconds allows
+PROBLEM  the beat decision.metrics (frames 10797 to 11138): its event button-press fell on frame 11185, 47 frames outside the beat, more than the 15 that film.beatToleranceSeconds allows
+cut: 2 problems
+cut: 3 of the 3 files of cut/ are not of this build. No mix is laid by them and no film is joined with such a mix

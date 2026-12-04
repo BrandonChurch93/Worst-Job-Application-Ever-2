@@ -1,0 +1,10 @@
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/pages/marketing/index.ts, src/pages/step1/index.ts, src/ui/api.ts, ..., dynamic import will not move module into another chunk.
+
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at /tmp/cc_s95/pipeline/change002/shell-film-captions.mjs:183:40
+
+Node.js v20.20.2

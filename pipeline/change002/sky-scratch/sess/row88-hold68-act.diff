@@ -1,0 +1,79 @@
+diff -ru /tmp/sess/_o/src/pages/step5/index.ts /tmp/cc_j88/src/pages/step5/index.ts
+--- /tmp/sess/_o/src/pages/step5/index.ts	2026-12-01 21:07:06.000000000 +0000
++++ /tmp/cc_j88/src/pages/step5/index.ts	2026-12-02 20:02:10.983139688 +0000
+@@ -8,7 +8,8 @@
+ import { HANDOFF } from '../../cursor/body'
+ import { COUNTER_TOP, KEYS, makeLayout, MARK_ROT, markOf, SHEET_ROT, STAMP, placesOf, spotOf, turned, waitSpotOf } from './layout'
+ import { CUES, grown, HIT, hopAt, LIE, pointerAt, reboundAt, STUCK, type Marks } from './script'
+-import { AT, FILM, holdAfterPress, windowAt } from './timeline'
++import { AT, FILM, holdAfterPress, windowAt, unheldSecond, unheldStep, holdAim, holdEnds } from './timeline'
++import { FEEL } from '../../cursor/act/feel'
+ 
+ type Phase = 'wait' | 'letter' | 'metrics' | 'reset'
+ 
+@@ -288,7 +289,7 @@
+     },
+     step(io: StepIo) {
+       const cursor = io.cursor
+-      const t = s.n / stepHz
++      const t = (s.mode === 'film' ? unheldStep(s.n) : s.n) / stepHz
+       if (s.skip) {
+         s.skip = false
+         settle(io)
+@@ -303,6 +304,11 @@
+           if (cue.aim !== undefined) cursor.aim(cue.aim)
+         }
+       }
++      if (s.mode === 'film') {
++        const turn = holdAim(s.n, FEEL.nervous.lean)
++        if (turn !== null) cursor.aim(turn)
++        else if (holdEnds(s.n)) cursor.aim(null)
++      }
+       if (s.phase === 'wait') {
+         if (s.n === 0) cursor.act('nervous')
+         if (!s.music && t >= AT.music) {
+@@ -464,11 +470,11 @@
+         return homePose(-HIT.shake * fade * fade * Math.cos(j * 52))
+       }
+       // The film only: the slow push-in under the narrator's line (`VIEW` in timeline.ts). A visitor's view stays whole.
+-      const part = s.mode === 'film' ? windowAt(s.n / stepHz) : null
++      const part = s.mode === 'film' ? windowAt(unheldStep(s.n) / stepHz) : null
+       return part ? frame(part) : null
+     },
+     camera: () => null,
+-    script: (time: number): Pointer => pointerAt(marks, time),
++    script: (time: number): Pointer => pointerAt(marks, s.mode === 'film' ? unheldSecond(time) : time),
+     hint(): Hint | null {
+       if (s.phase === 'wait') return { x: safe.x, y: safe.y, down: false }
+       if (s.phase === 'letter' && !s.stamped) return { x: spot.x, y: spot.y, down: false }
+diff -ru /tmp/sess/_o/src/pages/step5/timeline.ts /tmp/cc_j88/src/pages/step5/timeline.ts
+--- /tmp/sess/_o/src/pages/step5/timeline.ts	2026-12-01 21:07:06.000000000 +0000
++++ /tmp/cc_j88/src/pages/step5/timeline.ts	2026-12-02 20:02:10.983139688 +0000
+@@ -47,6 +47,27 @@
+ // The press is the first whole frame from which the page turns no sooner than the end of that line and the gap between two lines.
+ const press = Math.ceil((flat + SAID[5] + config.audio.lineGapSeconds - AT.hold) * 30 - 1e-6) / 30
+ 
++// The film only: how many film frames longer the wait panel stands before its counter spins (change note 012 item 22). 0 is the film as it was. A visitor's wait is `AT.decide` and does not read it.
++export const WAIT_HOLD_FRAMES = 68
++const holdSteps = Math.round((WAIT_HOLD_FRAMES / config.film.fps) * config.sim.stepHz)
++const decideSteps = Math.round(AT.decide * config.sim.stepHz)
++// The film only: the page's own step with the hold taken out. Through the hold the page stands on its last step of the wait.
++export const unheldStep = (n: number): number => (n < decideSteps ? n : n < decideSteps + holdSteps ? decideSteps - 1 : n - holdSteps)
++// The film only, inside the hold: the arrow's point turns to the counter, holds, droops, and is back as the hold ends. Turns in radians from upright, the rest in film frames from the hold's start.
++export const HOLD_ACT = { up: -0.5, droop: -0.74, upOver: 20, droopAt: 44, droopOver: 15, backOver: 10 } as const
++const eased = (u: number): number => { const v = Math.min(1, Math.max(0, u)); return v * v * (3 - 2 * v) }
++// The turn asked of the arrow on step `n`, or null outside the hold. `rest` is the turn it has by itself.
++export function holdAim(n: number, rest: number): number | null {
++  const f = ((n - decideSteps) / config.sim.stepHz) * config.film.fps
++  if (holdSteps <= 0 || f < 0 || f >= WAIT_HOLD_FRAMES) return null
++  const a = HOLD_ACT
++  const up = rest + (a.up - rest) * eased(f / a.upOver)
++  const down = up + (a.droop - a.up) * eased((f - a.droopAt) / a.droopOver)
++  return down + (rest - down) * eased((f - (WAIT_HOLD_FRAMES - a.backOver)) / a.backOver)
++}
++export const holdEnds = (n: number): boolean => holdSteps > 0 && n === decideSteps + holdSteps
++export const unheldSecond = (time: number): number => time + (unheldStep(Math.floor(time * config.sim.stepHz)) - Math.floor(time * config.sim.stepHz)) / config.sim.stepHz
++
+ // The film only. The line has no pauses and is 6 s, so the arrow does three things under it, each on a phrase, and no more.
+ // `heal` is how long the arrow, landed flat, takes to be whole: it lies flat for half of it, peels and fills, and is whole as "the company" ends (the third phrase's start). A visitor's arrow takes `STUCK.heal`.
+ // No damage may last longer than `cursor.damageHealSeconds` from the hit; this is well inside it.

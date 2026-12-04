@@ -1,0 +1,317 @@
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index 3020bec1..478aa51b 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -11,7 +11,7 @@ import { rnd } from './change'
+ import { ARENA, EYE, PAGE, SEAMS } from './layout'
+ import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
+ import { CAP_GLSL, capNow, capUniforms } from '../boss/film/cap'
+-import { ROOM, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke } from './roomlight'
++import { ROOM, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke, skyStrike } from './roomlight'
+ import { breaksBox, standing } from './solids'
+ import { clearOfBar } from './lava/bar'
+ import { sceneRow, sceneShot } from '../boss/film/shots'
+@@ -49,7 +49,7 @@ export const BEYOND = {
+     full: 3, lives: 9, dies: 0.022, again: [7, 0.5], top: 0.26, clear: 200, body: 300, gunHigh: 60, gunTop: 22, gunWide: 40,
+     bar: { x: [590, 1333], y: 137, wide: 1920, high: 1080, clear: 70, least: 0.08 },
+     blind: ['SLAM', 'HIT2', 'ROUND2'], rings: [1350, 1700, 2100], round: 96, under: -80, aim: [0.76, 0.24, 0.76, 0.76, 0.24], topAt: [0.16, -0.03], foot: [0.3, 0.4], landed: [200, 0.5, 6, 1, 0.3],
+-    struck: [4, 0.22, 0.4, 13, 0.11, 0.35, 0.3],
++    struck: [4, 0.22, 0.4, 13, 0.11, 0.35, 0.3], thrown: [0.55, 1.6], edgeOrder: 30.5,
+     near: { ring: [230, 280], round: 24, him: [120, 300, 12], aim: [0.45, 0.3, 0.55], room: 0.55, lit: [2, 4], rim: 9, high: 0.12, own: 40, splash: [640, 0.1, 2] },
+     seen: { x: [0.12, 0.88], y: [0.2, 0.92], out: [0.08, 0.92], fine: 4, gap: 0.02, room: 0.06, rise: 0.15, boss: [300, 420, 24], deep: [4, 1500, 2900], arrow: [0.05, 0.2], figure: [60, 12, 30], wide: 16 / 9 },
+     pool: ['pillar.0', 'pillar.4', 'pillar.2', 'pillar.6', 'pillar.1', 'pillar.5', 'pillar.3', 'pillar.7', 'gun.0', 'gun.3', 'gun.1', 'gun.2', [1368, 440], [745, 805], [1140, 300], [590, 650], [1368, 655], [770, 285], [1215, 825], [598, 438]],
+@@ -64,7 +64,7 @@ export const BEYOND = {
+       { cue: 'GALLOP', after: 0, big: false, to: ['pillar.1', 'gun.0', [598, 438]] },
+       { cue: 'BEAMS3', after: 20, big: false, to: [[1140, 300], [1368, 440], 'pillar.2', [598, 438]] },
+       { cue: 'VOLLEY', after: 0, big: false, to: [[1368, 655], [1140, 300], [1368, 440], [1215, 825]] },
+-      { cue: 'FALL', after: 0, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]] },
++      { cue: 'FALL', after: 0, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]], body: [120, 260], aim: 0.86, flip: true, taper: [2.4, 0.2], answer: [160, 0.6, 2, -70, 1], blob: [1.3, 0.8], way: { pieces: [9, 12], bend: [0.55, 0.9], second: 7, kink: [0.06, 0.02] }, beat: [1, 0.5, 1], lash: [0, 0.25, 0, 150], edge: [6, 2, 100, 380, 300] },
+       { cue: 'ARMS', after: 0, big: false, to: [[598, 438], 'pillar.1', 'gun.0', [745, 805]] },
+       { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], 'pillar.5', [590, 650]] },
+       { cue: 'HIT1', after: 0, big: false, to: ['pillar.2', [1368, 440], [745, 805]] },
+@@ -469,10 +469,11 @@ export function lensOf(frame: number, view: BossView): Lens | null {
+ }
+ 
+ // The bolt's way down to a far place, the top first: straight pieces of unequal length with sharp turns, how bright each piece is, and the forks. Drawn from `bolt.seed` alone, the same for every stroke of one strike and on any order of drawing. Room px: x from the page's middle, y up the page, z above it. `turn` is the way across the picture, `high` where its top is.
+-export function channelOf(key: number, ex: number, ey: number, ez: number, turn: number, high: number): { main: number[][]; bright: number[]; forks: number[][][]; fine: number[][]; fineBright: number[] } {
+-  const b = BEYOND.bolt, r = (salt: number, i: number): number => rnd(b.seed, salt, key * 64 + i)
++export function channelOf(key: number, ex: number, ey: number, ez: number, turn: number, high: number, stroke = 0): { main: number[][]; bright: number[]; forks: number[][][]; fine: number[][]; fineBright: number[] } {
++  const b = BEYOND.bolt, r = (salt: number, i: number): number => rnd(b.seed + stroke, salt, key * 64 + i)
++  const way = (b.at[key] as { way?: { pieces: readonly number[]; bend: readonly number[]; kink?: readonly number[] } } | undefined)?.way, pieces = way?.pieces ?? b.pieces, bends = way?.bend ?? b.bend, kink = way?.kink ?? b.kink
+   const tall = high - ez, sx = Math.cos(turn), sy = Math.sin(turn)
+-  const n = b.pieces[0] + Math.floor(r(920, 0) * (b.pieces[1] - b.pieces[0] + 1))
++  const n = pieces[0]! + Math.floor(r(920, 0) * (pieces[1]! - pieces[0]! + 1))
+   const cut: number[] = [0]
+   for (let i = 1; i <= n; i++) cut.push(cut[i - 1]! + 0.35 + 1.65 * r(921, i) ** 2)
+   const lean = (r(922, 0) * 2 - 1) * b.slant * tall
+@@ -481,7 +482,7 @@ export function channelOf(key: number, ex: number, ey: number, ez: number, turn:
+   const off: number[] = [0]
+   for (let i = 1; i <= n; i++) {
+     if (r(924, i) < 0.78) side = -side
+-    off.push(off[i - 1]! + side * Math.tan(b.bend[0] + (b.bend[1] - b.bend[0]) * r(925, i)) * ((cut[i]! - cut[i - 1]!) / cut[n]!) * tall)
++    off.push(off[i - 1]! + side * Math.tan(bends[0]! + (bends[1]! - bends[0]!) * r(925, i)) * ((cut[i]! - cut[i - 1]!) / cut[n]!) * tall)
+   }
+   for (let i = 0; i <= n; i++) {
+     const t = cut[i]! / cut[n]!
+@@ -512,10 +513,10 @@ export function channelOf(key: number, ex: number, ey: number, ez: number, turn:
+   const fine: number[][] = [main[0]!], fineBright: number[] = []
+   for (let i = 0; i < n; i++) {
+     const p = main[i]!, q = main[i + 1]!
+-    const m = Math.max(1, Math.round(Math.hypot(q[0]! - p[0]!, q[1]! - p[1]!, q[2]! - p[2]!) / (b.kink[0] * tall)))
++    const m = Math.max(1, Math.round(Math.hypot(q[0]! - p[0]!, q[1]! - p[1]!, q[2]! - p[2]!) / (kink[0]! * tall)))
+     for (let j = 1; j <= m; j++) {
+       const t = j < m ? (j + (r(940 + i, j) - 0.5) * 0.3) / m : 1
+-      const o = j < m ? (j % 2 === 0 ? 1 : -1) * (r(941 + i, 0) < 0.5 ? 1 : -1) * (0.35 + 0.65 * r(942 + i, j)) * b.kink[1] * tall : 0
++      const o = j < m ? (j % 2 === 0 ? 1 : -1) * (r(941 + i, 0) < 0.5 ? 1 : -1) * (0.35 + 0.65 * r(942 + i, j)) * kink[1]! * tall : 0
+       fine.push([p[0]! + (q[0]! - p[0]!) * t + sx * o, p[1]! + (q[1]! - p[1]!) * t + sy * o, p[2]! + (q[2]! - p[2]!) * t])
+       fineBright.push(bright[i]!)
+     }
+@@ -591,10 +592,11 @@ export function framed(lens: Lens, at: { x: number; y: number; z: number }, view
+   else for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (yAt(mid) > want) lo = mid; else hi = mid }
+   if (p[1] - Math.max(0, yAt(lo)) < s.rise) return null
+   const fx = at.x - PAGE.w / 2, fy = PAGE.h / 2 - at.y
+-  const turn = Math.atan2(fy - (PAGE.h / 2 - lens.eye[1]), fx - (lens.eye[0] - PAGE.w / 2)) + Math.PI / 2
++  const turn = Math.atan2(fy - (PAGE.h / 2 - lens.eye[1]), fx - (lens.eye[0] - PAGE.w / 2)) + Math.PI / 2 + ((b.at[n] as { flip?: boolean } | undefined)?.flip ? Math.PI : 0)
+   let b0 = 2, b1 = -1, top = 2
+-  if (body) for (let i = 0; i < s.boss[2]; i++) for (const z of [0, s.boss[1] / 2, s.boss[1]]) {
+-    const turn = (i / s.boss[2]) * Math.PI * 2, q = lens(view.boss.x + Math.cos(turn) * s.boss[0], view.boss.y + Math.sin(turn) * s.boss[0], z)
++  const own = n < b.at.length ? (b.at[n] as { body?: readonly number[] }).body : undefined, ring = own ?? s.boss
++  if (body) for (let i = 0; i < s.boss[2]; i++) for (const z of [0, ring[1]! / 2, ring[1]!]) {
++    const turn = (i / s.boss[2]) * Math.PI * 2, q = lens(view.boss.x + Math.cos(turn) * ring[0]!, view.boss.y + Math.sin(turn) * ring[0]!, z)
+     if (!q) return null
+     b0 = Math.min(b0, q[0])
+     b1 = Math.max(b1, q[0])
+@@ -622,8 +624,9 @@ export function framed(lens: Lens, at: { x: number; y: number; z: number }, view
+     return true
+   }
+   if (!free(p[0], p[1])) return null
+-  const path = channelOf(n, fx, fy, at.z, turn, lo)
+-  for (const line of [path.main, ...path.forks]) for (let i = 0; i < line.length - 1; i++) for (let j = 0; j <= s.fine; j++) {
++  const second = (b.at[n] as { way?: { second?: number } } | undefined)?.way?.second ?? 0
++  const path = channelOf(n, fx, fy, at.z, turn, lo), next = second ? channelOf(n, fx, fy, at.z, turn, lo, second) : null
++  for (const line of [path.main, ...path.forks, ...(next ? [next.main, ...next.forks] : [])]) for (let i = 0; i < line.length - 1; i++) for (let j = 0; j <= s.fine; j++) {
+     const wx = line[i]![0]! + (line[i + 1]![0]! - line[i]![0]!) * (j / s.fine) + PAGE.w / 2, wy = PAGE.h / 2 - (line[i]![1]! + (line[i + 1]![1]! - line[i]![1]!) * (j / s.fine)), wz = line[i]![2]! + (line[i + 1]![2]! - line[i]![2]!) * (j / s.fine)
+     const q = lens(wx, wy, wz)
+     if (q && q[1] >= 0 && q[1] <= 1 && !free(q[0], q[1])) return null
+@@ -675,7 +678,7 @@ export function boltOf(frame: number | null, view: BossView): Strike {
+     }
+   }
+   if (lens && !blind) {
+-    const aim = b.aim[n % b.aim.length]!
++    const aim = (b.at[n] as { aim?: number } | undefined)?.aim ?? b.aim[n % b.aim.length]!
+     const seen: [number, { x: number; y: number; z: number; half: number }][] = []
+     for (const r of b.rings) for (let i = 0; i < b.round; i++) {
+       const a = (i / b.round) * Math.PI * 2, at = { x: PAGE.w / 2 + Math.cos(a) * r, y: PAGE.h / 2 - Math.sin(a) * r, z: b.under, half: 0 }
+@@ -861,6 +864,76 @@ export function makeBeyond(seed: number): Beyond {
+   rim.visible = false
+   rim.castShadow = false
+   object.add(rim, rim.target)
++  const footLight = new THREE.PointLight(new THREE.Color(...ROOM.rim.colour), 0, 0, 2)
++  footLight.visible = false
++  footLight.castShadow = false
++  object.add(footLight)
++  const edgeMat = new THREE.ShaderMaterial({
++    transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
++    uniforms: { uK: { value: 0 }, uAt: { value: new THREE.Vector3() }, uFar: { value: new THREE.Vector2(0, 1) }, uPower: { value: 2 }, uColour: { value: new THREE.Color(...ROOM.rim.colour) } },
++    vertexShader: /* glsl */ `
++      uniform vec3 uAt; varying vec3 vN; varying vec3 vV; varying vec3 vL; varying vec4 vClip; varying vec4 vAt; varying float vWide;
++      void main() {
++        mat4 m = modelMatrix;
++        vWide = projectionMatrix[1][1] / projectionMatrix[0][0];
++        #ifdef USE_INSTANCING
++        m = modelMatrix * instanceMatrix;
++        #endif
++        vec4 w = m * vec4(position, 1.0);
++        vN = mat3(m) * normal;
++        vV = cameraPosition - w.xyz;
++        vL = uAt - w.xyz;
++        vAt = projectionMatrix * viewMatrix * vec4(uAt, 1.0);
++        vClip = gl_Position = projectionMatrix * viewMatrix * w;
++      }`,
++    fragmentShader: /* glsl */ `
++      uniform float uK; uniform vec2 uFar; uniform float uPower; uniform vec3 uColour; varying vec3 vN; varying vec3 vV; varying vec3 vL; varying vec4 vClip; varying vec4 vAt; varying float vWide;
++      void main() {
++        vec3 n = normalize(vN), v = normalize(vV);
++        float far = length((vClip.xy / vClip.w - vAt.xy / max(vAt.w, 0.001)) * vec2(vWide, 0.4) * ${(BEYOND.bolt.ref / 2).toFixed(1)});
++        if (!gl_FrontFacing) n = -n;
++        float turned = smoothstep(-0.2, 0.6, dot(n, normalize(vL)));
++        float graze = pow(1.0 - abs(dot(n, v)), uPower);
++        gl_FragColor = vec4(uColour * uK * turned * graze * (1.0 - smoothstep(uFar.x, uFar.y, far)) * step(0.0, vAt.w), 1.0);
++      }`
++  })
++  const edged: THREE.Mesh[] = []
++  const edges = (k: number, x: number, y: number, own: readonly number[] | undefined): void => {
++    if (k > 0 && own && edged.length === 0) {
++      let root: THREE.Object3D = object
++      while (root.parent) root = root.parent
++      const boss = root.getObjectByName('boss-look1'), face = boss?.getObjectByName('boss-button') ?? boss?.children[0]?.children[0]?.children[3]
++      const take = (c: THREE.Object3D): void => {
++        if (c === face) return
++        const of = c as THREE.Mesh, many = c as THREE.InstancedMesh
++        if (of.isMesh && !(of.material as THREE.Material).transparent && of.geometry.attributes.normal) {
++          const m = many.isInstancedMesh ? new THREE.InstancedMesh(of.geometry, edgeMat, many.count) : new THREE.Mesh(of.geometry, edgeMat)
++          if (many.isInstancedMesh) (m as THREE.InstancedMesh).instanceMatrix = many.instanceMatrix
++          m.frustumCulled = false
++          m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false
++          m.renderOrder = m.userData.order = BEYOND.bolt.edgeOrder
++          m.onBeforeRender = (): void => {
++            let seen = true
++            for (let q: THREE.Object3D | null = of; q; q = q.parent) if (!q.visible) seen = false
++            m.matrixWorld.copy(of.matrixWorld)
++            if (!seen) m.matrixWorld.makeScale(0, 0, 0)
++            if (many.isInstancedMesh) (m as THREE.InstancedMesh).count = many.count
++          }
++          object.add(m)
++          edged.push(m)
++        }
++        for (const d of c.children) take(d)
++      }
++      if (boss) take(boss)
++    }
++    for (const m of edged) m.visible = k > 0
++    if (k > 0 && own) {
++      edgeMat.uniforms.uK!.value = k
++      edgeMat.uniforms.uPower!.value = own[1]!
++      edgeMat.uniforms.uFar!.value.set(own[2]!, own[3]!)
++      object.localToWorld(edgeMat.uniforms.uAt!.value.set(x, y, own[4]!))
++    }
++  }
+ 
+   const ring = new THREE.Shape([new THREE.Vector2(-s.bedOut, -s.bedOut), new THREE.Vector2(s.bedOut, -s.bedOut), new THREE.Vector2(s.bedOut, s.bedOut), new THREE.Vector2(-s.bedOut, s.bedOut)])
+   const inner = PAGE.w / 2 + 40, innerY = PAGE.h / 2 + 40
+@@ -946,10 +1019,10 @@ export function makeBeyond(seed: number): Beyond {
+   flare.visible = false
+   const answerMat = new THREE.ShaderMaterial({
+     transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
+-    uniforms: { uK: { value: 0 }, uPx: { value: 1 }, uWide: { value: 1 }, uColour: { value: v3(BEYOND.bolt.colour) } },
++    uniforms: { uK: { value: 0 }, uPx: { value: 1 }, uWide: { value: 1 }, uColour: { value: v3(BEYOND.bolt.colour) }, uThrown: { value: 0 } },
+     vertexShader: /* glsl */ `uniform float uPx; uniform float uWide; void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = uWide * uPx; }`,
+     fragmentShader: /* glsl */ `
+-      uniform float uK; uniform vec3 uColour; uniform float uWide; uniform float uPx;
++      uniform float uK; uniform vec3 uColour; uniform float uWide; uniform float uPx; uniform float uThrown;
+       void main() {
+         vec2 p = (gl_PointCoord - 0.5) * 2.0;
+         float px = 2.0 / (uWide * uPx);
+@@ -960,6 +1033,7 @@ export function makeBeyond(seed: number): Beyond {
+         float fan = a * ${BEYOND.bolt.struck[3].toFixed(1)}, own = fract(sin(floor(fan) * 12.9898) * 43758.5453), off = fract(sin(floor(fan) * 78.233) * 43758.5453);
+         float reach = 0.3 + 0.65 * own, thin = ${BEYOND.bolt.struck[4].toFixed(2)} * max(1.0 - r / reach, 0.0);
+         float ray = (1.0 - smoothstep(thin, thin + 0.02, abs(fract(fan) - 0.5 - (off - 0.5) * 2.0 * ${BEYOND.bolt.struck[6].toFixed(2)}))) * step(${BEYOND.bolt.struck[5].toFixed(2)}, fract(own * 7.31 + off)) * step(0.06, a) * step(a, 0.94) * step(r, reach) * step(${BEYOND.bolt.struck[1].toFixed(2)}, e);
++        if (uThrown > 0.0) { ring = 0.0; ray *= step(uThrown * reach * ${BEYOND.bolt.thrown[0].toFixed(2)} * (0.3 + off), r) * step(r, uThrown * reach) * ${BEYOND.bolt.thrown[1].toFixed(2)}; }
+         gl_FragColor = vec4(uColour * uK * (core + 0.45 * ring + 0.7 * ray), 1.0);
+       }`
+   })
+@@ -1009,8 +1083,8 @@ export function makeBeyond(seed: number): Beyond {
+     coneMat.uniforms.uToClip!.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(cone.matrixWorld)
+   }
+   // The bolt's path to a place on the page: the same for all strokes of one call, so a second stroke runs down the first one's channel.
+-  const strike = (key: number, ex: number, ey: number, ez: number, turn: number, high: number): void => {
+-    const b = BEYOND.bolt, path = channelOf(key, ex, ey, ez, turn, high)
++  const strike = (key: number, ex: number, ey: number, ez: number, turn: number, high: number, stroke = 0): void => {
++    const b = BEYOND.bolt, path = channelOf(key, ex, ey, ez, turn, high, stroke)
+     chan.on = true
+     chan.foot.set(ex, ey, ez)
+     const down = BEYOND.deck.patch[3], top = path.main[0]!
+@@ -1158,13 +1232,13 @@ export function makeBeyond(seed: number): Beyond {
+     coneMat.uniforms.uArrow!.value.set(stands.x - PAGE.w / 2, PAGE.h / 2 - stands.y)
+     const bo = BEYOND.bolt
+     const age = Math.round(called.since * SCENE.fps)
+-    const glows = age < bo.full ? 1 : age >= bo.again[0] && age < bo.lives ? bo.again[1] : 0
++    const glows = age < bo.full ? ((bo.at[called.n] as { beat?: readonly number[] } | undefined)?.beat?.[age] ?? 1) : age >= bo.again[0] && age < bo.lives ? bo.again[1] : 0
+     const down = lowK > bo.low
+     const fx = called.x - PAGE.w / 2, fy = PAGE.h / 2 - called.y, tw = 1 - (lowK * called.z) / EYE
+     const tx = (fx + ((1 - lowK) * ARENA.leanX - fx / EYE) * called.z) / tw, ty = (fy + ((1 - lowK) * ARENA.lean - fy / EYE) * called.z) / tw, tz = called.z / tw
+     bolt.visible = called.live && dusk > 0.02
+     if (bolt.visible) {
+-      if (down) strike(called.n, fx, fy, called.z, called.turn, called.high)
++      if (down) strike(called.n, fx, fy, called.z, called.turn, called.high, age >= bo.again[0] ? ((bo.at[called.n] as { way?: { second?: number } } | undefined)?.way?.second ?? 0) : 0)
+       else creep(called.n, tx, ty, tz, fx, fy)
+       boltMat.depthTest = down
+       boltMat.uniforms.uCore!.value = down ? (bo.wide / bo.core) ** 2 : (bo.floor.wide / bo.floor.core) ** 2
+@@ -1176,7 +1250,8 @@ export function makeBeyond(seed: number): Beyond {
+       boltMat.uniforms.uHalo!.value.set(...(down ? bo.halo : bo.floor.colour))
+       chan.on = down
+     }
+-    const sharpAt = bolt.visible && down && glows > 0 && frame !== null ? (lensOf(frame, view)?.focus ?? 0) : 0
++    skyStrike.value.set(called.x, called.y, called.z, bolt.visible && frame !== null ? glows : 0)
++    const sharpAt = bolt.visible && down && glows > 0 && frame !== null && !(bo.at[called.n] as { soft?: boolean } | undefined)?.soft ? (lensOf(frame, view)?.focus ?? 0) : 0
+     boltMark.visible = boltDeep.visible = sharpAt > 0
+     if (sharpAt > 0) boltMat.uniforms.uSharp!.value.y = sharpAt
+     skyMat.uniforms.uBoltAt!.value.w = bolt.visible && down ? BEYOND.deck.patch[1] * Math.max(glows, BEYOND.deck.patch[2] * flash.k) : 0
+@@ -1195,14 +1270,16 @@ export function makeBeyond(seed: number): Beyond {
+     else flare.position.set(tx, ty, tz + 6)
+     flareMat.depthTest = lands
+     flareMat.uniforms.uSoft!.value = lands ? bo.landed[2] : 0
+-    flareMat.uniforms.uWide!.value = lands ? bo.landed[0] : BEYOND.land.flare * (down ? bo.foot[0] : 1)
+-    flareMat.uniforms.uK!.value = lands ? bo.landed[1] * glows : BEYOND.land.gain * glows * (down ? bo.foot[1] : 1)
++    const blob = (bo.at[called.n] as { blob?: readonly number[] } | undefined)?.blob ?? [1, 1]
++    flareMat.uniforms.uWide!.value = lands ? bo.landed[0] * blob[0]! : BEYOND.land.flare * (down ? bo.foot[0] : 1)
++    flareMat.uniforms.uK!.value = lands ? bo.landed[1] * blob[1]! * glows : BEYOND.land.gain * glows * (down ? bo.foot[1] : 1)
+     const struckAt = bo.at[called.n], back = struckAt && 'answer' in struckAt ? struckAt.answer : null
+     answer.visible = back !== null && bolt.visible && down && age < back[2]!
+     if (back !== null && answer.visible) {
+       answer.position.set(fx, fy, back[3]!)
+       answerMat.uniforms.uWide!.value = back[0]!
+       answerMat.uniforms.uK!.value = back[1]!
++      answerMat.uniforms.uThrown!.value = (back as readonly number[])[4] ? clamp((age + 1) / back[2]!) : 0
+     }
+     splash.visible = beside && flash.k > 0
+     if (splash.visible) {
+@@ -1229,14 +1306,23 @@ export function makeBeyond(seed: number): Beyond {
+     plateLit.uLitK.value = room.beam * dusk * (BEYOND.skirt.cold + (1 - BEYOND.skirt.cold) * fire)
+     plateLit.uHazeK.value = dusk
+     plates.visible = !platesOut(frame)
++    const thrownOn = (bo.at[called.n] as { lash?: readonly number[] } | undefined)?.lash, farLash = thrownOn && bolt.visible && down ? glows * thrownOn[0]! : 0
+     const rimK = roomRimNow(), lash = beside ? flash.k : 0
+-    rim.visible = rimK > 0 || lash > 0
+-    if (rim.visible && lash > 0) {
+-      const far = Math.hypot(flash.x - view.arrow.x, flash.y - view.arrow.y) || 1
+-      const from = { x: ((flash.x - view.arrow.x) / far) * Math.cos(BEYOND.bolt.near.high), y: ((view.arrow.y - flash.y) / far) * Math.cos(BEYOND.bolt.near.high) }
+-      rim.intensity = lash * BEYOND.bolt.near.rim
++    footLight.visible = farLash > 0 && thrownOn![2]! > 0
++    if (footLight.visible) {
++      footLight.intensity = glows * thrownOn![2]!
++      footLight.position.set(fx, fy, thrownOn![3]!)
++    }
++    const edge = (bo.at[called.n] as { edge?: readonly number[] } | undefined)?.edge
++    edges(edge && bolt.visible && down ? glows * edge[0]! : 0, fx, fy, edge)
++    rim.visible = rimK > 0 || lash > 0 || farLash > 0
++    if (rim.visible && (lash > 0 || farLash > 0)) {
++      const on = lash > 0 ? view.arrow : view.boss, lifted = lash > 0 ? BEYOND.bolt.near.high : thrownOn![1]!
++      const far = Math.hypot(flash.x - on.x, flash.y - on.y) || 1
++      const from = { x: ((flash.x - on.x) / far) * Math.cos(lifted), y: ((on.y - flash.y) / far) * Math.cos(lifted) }
++      rim.intensity = lash > 0 ? lash * BEYOND.bolt.near.rim : farLash
+       object.worldToLocal(rim.target.position.set(0, 0, 0))
+-      object.worldToLocal(rim.position.set(from.x, from.y, Math.sin(BEYOND.bolt.near.high)).multiplyScalar(1000))
++      object.worldToLocal(rim.position.set(from.x, from.y, Math.sin(lifted)).multiplyScalar(1000))
+     } else if (rim.visible) {
+       const shot = frame === null ? null : sceneShot(Math.floor(frame), frame, toWorld(view.arrow.x, view.arrow.y, 0), toWorld(view.boss.x, view.boss.y, 0))
+       const way = shot ? Math.atan2(shot.pose.target[1] - shot.pose.eye[1], shot.pose.target[0] - shot.pose.eye[0]) + ROOM.rim.side : BEYOND.deck.toward
+@@ -1307,6 +1393,7 @@ export function makeBeyond(seed: number): Beyond {
+     object,
+     pose,
+     dispose(): void {
++      skyStrike.value.set(0, 0, 0, 0)
+       for (const m of [skyMat, bedMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
+       for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
+       tex.dispose()
+diff --git a/src/arena/roomlight.ts b/src/arena/roomlight.ts
+index 8ca42192..d7bdfd37 100644
+--- a/src/arena/roomlight.ts
++++ b/src/arena/roomlight.ts
+@@ -1,5 +1,6 @@
+ // The film's room light for the boss scene: ONE curve of the film frame, 0 for day (the arena as it is approved, the look at the start) to 1 for storm dusk.
+ // The sky's file; every other part only reads it. Its frames are the fight's cues by name and its clock is the film's one clock, both from the cue file. Outside a frame of the real film there is no film frame and the light is day: the live site and every still draw as they did.
++import * as THREE from 'three'
+ import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
+ import { look, room } from '../post/look'
+ import { shadowTall } from '../post/studio'
+@@ -90,6 +91,9 @@ export const roomDayNow = (): number => { const f = frameIn(); return f === null
+ let stroke = 0
+ export const setRoomStroke = (k: number): void => { stroke = Math.min(1, Math.max(0, k)) }
+ 
++// The lightning's stroke for the picture now being drawn, as the sky said it at its last posing, for the other parts' own materials, which take this object as a uniform: x, y the foot of the stroke on the page (page px), z its height over the floor (px; under 0 where a far bolt's foot is hidden behind the ground), w its strength, 0 to 1, with its die-away in it and not times the room's light; w is 0 on every frame without a stroke and on the live site.
++export const skyStrike = { value: new THREE.Vector4(0, 0, 0, 0) }
++
+ // What is left of the room's own light for the picture now being drawn, 1 by day: the one factor the room's lights are multiplied by.
+ export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - ROOM.strike * stroke * stroke)
+ 

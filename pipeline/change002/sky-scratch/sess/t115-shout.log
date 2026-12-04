@@ -1,0 +1,37 @@
+PROBE S0 frames 35 met 0 
+PROBE12 S0 met within 12 px 0 
+PROBE S1 frames 39 met 0 
+PROBE12 S1 met within 12 px 0 
+PROBE S2 frames 229 met 100 12216 to 12362
+PROBE12 S2 met within 12 px 116 12215 to 12362
+DRAWN S2 12215 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12219 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12223 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12227 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12231 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12235 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12239 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12243 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12247 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12251 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12255 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12259 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12263 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12267 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12271 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12275 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12279 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12283 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12287 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12291 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12295 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12299 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12303 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12339 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12343 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12347 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12351 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12355 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12359 px within 12 px of the box 0 inside the box 0
+DRAWN S2 12362 px within 12 px of the box 0 inside the box 0
+PROBLEMS 0

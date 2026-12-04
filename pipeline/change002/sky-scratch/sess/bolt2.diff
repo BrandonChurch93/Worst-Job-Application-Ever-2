@@ -1,0 +1,46 @@
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index 3020bec1..fafc2eb7 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -64,7 +64,7 @@ export const BEYOND = {
+       { cue: 'GALLOP', after: 0, big: false, to: ['pillar.1', 'gun.0', [598, 438]] },
+       { cue: 'BEAMS3', after: 20, big: false, to: [[1140, 300], [1368, 440], 'pillar.2', [598, 438]] },
+       { cue: 'VOLLEY', after: 0, big: false, to: [[1368, 655], [1140, 300], [1368, 440], [1215, 825]] },
+-      { cue: 'FALL', after: 0, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]] },
++      { cue: 'FALL', after: 0, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]], body: [120, 260], aim: 0.86, flip: true, taper: [2.4, 0.45], soft: true, answer: [300, 0.5, 3, 20] },
+       { cue: 'ARMS', after: 0, big: false, to: [[598, 438], 'pillar.1', 'gun.0', [745, 805]] },
+       { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], 'pillar.5', [590, 650]] },
+       { cue: 'HIT1', after: 0, big: false, to: ['pillar.2', [1368, 440], [745, 805]] },
+@@ -591,10 +591,11 @@ export function framed(lens: Lens, at: { x: number; y: number; z: number }, view
+   else for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (yAt(mid) > want) lo = mid; else hi = mid }
+   if (p[1] - Math.max(0, yAt(lo)) < s.rise) return null
+   const fx = at.x - PAGE.w / 2, fy = PAGE.h / 2 - at.y
+-  const turn = Math.atan2(fy - (PAGE.h / 2 - lens.eye[1]), fx - (lens.eye[0] - PAGE.w / 2)) + Math.PI / 2
++  const turn = Math.atan2(fy - (PAGE.h / 2 - lens.eye[1]), fx - (lens.eye[0] - PAGE.w / 2)) + Math.PI / 2 + ((b.at[n] as { flip?: boolean } | undefined)?.flip ? Math.PI : 0)
+   let b0 = 2, b1 = -1, top = 2
+-  if (body) for (let i = 0; i < s.boss[2]; i++) for (const z of [0, s.boss[1] / 2, s.boss[1]]) {
+-    const turn = (i / s.boss[2]) * Math.PI * 2, q = lens(view.boss.x + Math.cos(turn) * s.boss[0], view.boss.y + Math.sin(turn) * s.boss[0], z)
++  const own = n < b.at.length ? (b.at[n] as { body?: readonly number[] }).body : undefined, ring = own ?? s.boss
++  if (body) for (let i = 0; i < s.boss[2]; i++) for (const z of [0, ring[1]! / 2, ring[1]!]) {
++    const turn = (i / s.boss[2]) * Math.PI * 2, q = lens(view.boss.x + Math.cos(turn) * ring[0]!, view.boss.y + Math.sin(turn) * ring[0]!, z)
+     if (!q) return null
+     b0 = Math.min(b0, q[0])
+     b1 = Math.max(b1, q[0])
+@@ -675,7 +676,7 @@ export function boltOf(frame: number | null, view: BossView): Strike {
+     }
+   }
+   if (lens && !blind) {
+-    const aim = b.aim[n % b.aim.length]!
++    const aim = (b.at[n] as { aim?: number } | undefined)?.aim ?? b.aim[n % b.aim.length]!
+     const seen: [number, { x: number; y: number; z: number; half: number }][] = []
+     for (const r of b.rings) for (let i = 0; i < b.round; i++) {
+       const a = (i / b.round) * Math.PI * 2, at = { x: PAGE.w / 2 + Math.cos(a) * r, y: PAGE.h / 2 - Math.sin(a) * r, z: b.under, half: 0 }
+@@ -1176,7 +1177,7 @@ export function makeBeyond(seed: number): Beyond {
+       boltMat.uniforms.uHalo!.value.set(...(down ? bo.halo : bo.floor.colour))
+       chan.on = down
+     }
+-    const sharpAt = bolt.visible && down && glows > 0 && frame !== null ? (lensOf(frame, view)?.focus ?? 0) : 0
++    const sharpAt = bolt.visible && down && glows > 0 && frame !== null && !(bo.at[called.n] as { soft?: boolean } | undefined)?.soft ? (lensOf(frame, view)?.focus ?? 0) : 0
+     boltMark.visible = boltDeep.visible = sharpAt > 0
+     if (sharpAt > 0) boltMat.uniforms.uSharp!.value.y = sharpAt
+     skyMat.uniforms.uBoltAt!.value.w = bolt.visible && down ? BEYOND.deck.patch[1] * Math.max(glows, BEYOND.deck.patch[2] * flash.k) : 0

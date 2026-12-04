@@ -1,0 +1,6 @@
+53.2 turn 95 reach 230 kick 900 fall 7000 OK long 162 100% | eye3 in 100% cap 12 beam 54 he 162 end 401,17,464,169
+53.2 turn 105 reach 230 kick 900 fall 7000 -- long 162 100% | eye3 in 100% cap 8 beam 49 he 152 end 411,26,475,179
+53.2 turn 95 reach 200 kick 900 fall 7000 -- long 161 100% | eye3 in 100% cap 3 beam 53 he 164 end 426,15,489,167
+53.2 turn 95 reach 170 kick 900 fall 7000 -- long 161 100% | eye3 in 100% cap -5 beam 54 he 171 end 451,14,514,165
+53.2 turn 105 reach 200 kick 900 fall 7000 -- long 162 100% | eye3 in 100% cap -1 beam 50 he 160 end 435,23,498,176
+53.2 turn 105 reach 170 kick 900 fall 7000 -- long 162 100% | eye3 in 100% cap -8 beam 52 he 171 end 459,20,522,172

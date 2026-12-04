@@ -1,0 +1,54 @@
+
+ RUN  v4.1.12 /tmp/cc_s95
+
+stdout | tests/zz-place.test.ts > prints where the torn parts go on the picture
+PLACE
+53.3 turn 70 reach 200 kick 600 fall 7000 about [-0.03,0.93,-0.36] | at +10 long 371 broadside 101% | box +10 659,210,1030,371 end 825,156,993,525 | in 90% cap 57 beam 387 he 1649 | free of the body at +10 0, at +56 3 NOT OK
+53.3 turn 70 reach 200 kick 300 fall 5000 about [-0.03,0.93,-0.36] | at +10 long 370 broadside 101% | box +10 658,235,1029,396 end 826,156,994,525 | in 90% cap 56 beam 384 he 1648 | free of the body at +10 0, at +56 2 NOT OK
+53.3 turn 85 reach 200 kick 600 fall 7000 about [-0.04,0.93,-0.35] | at +10 long 367 broadside 101% | box +10 618,193,985,353 end 782,139,948,504 | in 94% cap 24 beam 349 he 1608 | free of the body at +10 1, at +56 16 NOT OK
+53.3 turn 55 reach 200 kick 300 fall 5000 about [-0.02,0.93,-0.36] | at +10 long 375 broadside 101% | box +10 686,254,1060,418 end 856,176,1027,549 | in 85% cap 84 beam 411 he 1676 | free of the body at +10 0, at +56 2 NOT OK
+53.3 turn 55 reach 200 kick 600 fall 7000 about [-0.02,0.93,-0.36] | at +10 long 375 broadside 101% | box +10 686,229,1061,393 end 854,176,1027,549 | in 84% cap 84 beam 412 he 1676 | free of the body at +10 0, at +56 2 NOT OK
+53.3 turn 85 reach 200 kick 300 fall 5000 about [-0.04,0.93,-0.35] | at +10 long 367 broadside 101% | box +10 617,218,984,377 end 783,139,949,504 | in 94% cap 15 beam 345 he 1607 | free of the body at +10 0, at +56 14 NOT OK
+53.3 turn 85 reach 320 kick 600 fall 7000 about [-0.02,0.94,-0.35] | at +10 long 361 broadside 101% | box +10 719,157,1079,315 end 880,106,1046,464 | in 77% cap 117 beam 455 he 1709 | free of the body at +10 12, at +56 43 NOT OK
+53.3 turn 85 reach 320 kick 300 fall 5000 about [-0.02,0.94,-0.35] | at +10 long 360 broadside 101% | box +10 718,181,1078,340 end 882,105,1047,464 | in 77% cap 116 beam 450 he 1708 | free of the body at +10 2, at +56 41 NOT OK
+53.3 turn 40 reach 200 kick 600 fall 7000 about [-0.02,0.93,-0.37] | at +10 long 380 broadside 101% | box +10 697,252,1077,417 end 867,198,1041,576 | in 75% cap 95 beam 422 he 1687 | free of the body at +10 0, at +56 7 NOT OK
+53.3 turn 10 reach 200 kick 600 fall 7000 about [-0.02,0.93,-0.37] | at +10 long 389 broadside 101% | box +10 667,295,1055,466 end 842,242,1020,629 | in 75% cap 65 beam 395 he 1657 | free of the body at +10 0, at +56 6 NOT OK
+53.3 turn 10 reach 200 kick 300 fall 5000 about [-0.02,0.93,-0.37] | at +10 long 388 broadside 101% | box +10 666,321,1054,492 end 843,241,1021,629 | in 75% cap 64 beam 398 he 1656 | free of the body at +10 0, at +56 6 NOT OK
+53.3 turn 40 reach 200 kick 300 fall 5000 about [-0.02,0.93,-0.37] | at +10 long 379 broadside 101% | box +10 697,277,1076,443 end 869,198,1042,576 | in 75% cap 95 beam 423 he 1687 | free of the body at +10 0, at +56 7 NOT OK
+53.3 turn 25 reach 200 kick 600 fall 7000 about [-0.02,0.93,-0.37] | at +10 long 385 broadside 101% | box +10 691,274,1075,442 end 863,220,1039,603 | in 73% cap 89 beam 417 he 1681 | free of the body at +10 0, at +56 8 NOT OK
+53.3 turn 25 reach 200 kick 300 fall 5000 about [-0.02,0.93,-0.37] | at +10 long 384 broadside 101% | box +10 690,300,1074,468 end 865,220,1040,603 | in 73% cap 88 beam 418 he 1680 | free of the body at +10 1, at +56 8 NOT OK
+53.3 turn 85 reach 200 kick 1100 fall 7000 about [-0.04,0.94,-0.34] | at +10 long 370 broadside 101% | box +10 619,98,988,258 end 685,240,1038,448 | in 74% cap 45 beam 378 he 1609 | free of the body at +10 0, at +56 1 NOT OK
+53.3 turn 70 reach 200 kick 1100 fall 7000 about [-0.03,0.94,-0.34] | at +10 long 374 broadside 101% | box +10 660,112,1033,276 end 727,257,1084,468 | in 69% cap 85 beam 409 he 1650 | free of the body at +10 2, at +56 1 NOT OK
+53.3 turn 55 reach 200 kick 1100 fall 7000 about [-0.02,0.94,-0.35] | at +10 long 378 broadside 101% | box +10 687,131,1065,297 end 755,276,1116,491 | in 58% cap 88 beam 429 he 1677 | free of the body at +10 20, at +56 2 NOT OK
+53.3 turn 10 reach 200 kick 1100 fall 7000 about [-0.02,0.93,-0.36] | at +10 long 392 broadside 101% | box +10 668,196,1060,366 end 739,343,1113,566 | in 58% cap 66 beam 397 he 1658 | free of the body at +10 1, at +56 0 NOT OK
+53.3 turn 25 reach 200 kick 1100 fall 7000 about [-0.02,0.94,-0.35] | at +10 long 387 broadside 101% | box +10 692,173,1079,343 end 762,322,1131,542 | in 52% cap 90 beam 424 he 1682 | free of the body at +10 1, at +56 2 NOT OK
+53.3 turn 40 reach 200 kick 1100 fall 7000 about [-0.02,0.94,-0.35] | at +10 long 383 broadside 101% | box +10 698,152,1081,320 end 767,299,1132,516 | in 52% cap 96 beam 435 he 1688 | free of the body at +10 8, at +56 4 NOT OK
+53.3 turn 85 reach 320 kick 1100 fall 7000 about [-0.02,0.94,-0.33] | at +10 long 364 broadside 101% | box +10 720,62,1083,222 end 785,205,1132,412 | in 47% cap 141 beam 483 he 1710 | free of the body at +10 77, at +56 27 NOT OK
+53.3 turn 40 reach 440 kick 1100 fall 7000 about [0.04,0.94,-0.35] | at +10 long 385 broadside 101% | box +10 1008,143,1393,319 end 1076,295,1443,520 | in 0% cap 406 beam 740 he 1998 | free of the body at +10 211, at +56 194 NOT OK
+53.3 turn 55 reach 440 kick 1100 fall 7000 about [0.03,0.94,-0.34] | at +10 long 375 broadside 101% | box +10 976,99,1350,269 end 1041,247,1399,466 | in 0% cap 374 beam 716 he 1966 | free of the body at +10 245, at +56 174 NOT OK
+53.3 turn 55 reach 440 kick 600 fall 7000 about [0.03,0.93,-0.35] | at +10 long 372 broadside 101% | box +10 972,195,1344,364 end 1140,150,1318,518 | in 0% cap 370 beam 700 he 1962 | free of the body at +10 167, at +56 280 NOT OK
+53.3 turn 70 reach 440 kick 600 fall 7000 about [0.02,0.94,-0.35] | at +10 long 363 broadside 101% | box +10 908,154,1270,318 end 1071,108,1243,468 | in 0% cap 306 beam 640 he 1898 | free of the body at +10 163, at +56 215 NOT OK
+53.3 turn 25 reach 440 kick 1100 fall 7000 about [0.04,0.93,-0.36] | at +10 long 396 broadside 102% | box +10 1003,193,1398,372 end 1072,346,1450,577 | in 0% cap 401 beam 729 he 1993 | free of the body at +10 159, at +56 181 NOT OK
+53.3 turn 70 reach 440 kick 300 fall 5000 about [0.02,0.94,-0.35] | at +10 long 362 broadside 101% | box +10 907,178,1269,342 end 1072,108,1244,467 | in 0% cap 305 beam 636 he 1897 | free of the body at +10 157, at +56 213 NOT OK
+53.3 turn 55 reach 440 kick 300 fall 5000 about [0.03,0.93,-0.35] | at +10 long 371 broadside 101% | box +10 972,219,1343,389 end 1141,150,1318,518 | in 0% cap 370 beam 697 he 1962 | free of the body at +10 142, at +56 278 NOT OK
+53.3 turn 70 reach 440 kick 1100 fall 7000 about [0.02,0.94,-0.33] | at +10 long 365 broadside 101% | box +10 910,59,1275,224 end 975,205,1323,417 | in 0% cap 308 beam 663 he 1900 | free of the body at +10 208, at +56 133 NOT OK
+53.3 turn 70 reach 320 kick 1100 fall 7000 about [0,0.94,-0.34] | at +10 long 369 broadside 101% | box +10 787,85,1156,250 end 853,230,1205,443 | in 6% cap 185 beam 538 he 1777 | free of the body at +10 101, at +56 55 NOT OK
+53.3 turn 85 reach 440 kick 1100 fall 7000 about [0,0.95,-0.32] | at +10 long 357 broadside 101% | box +10 818,26,1175,188 end 881,171,1222,376 | in 0% cap 216 beam 579 he 1808 | free of the body at +10 168, at +56 117 NOT OK
+53.3 turn 40 reach 440 kick 600 fall 7000 about [0.04,0.93,-0.36] | at +10 long 382 broadside 101% | box +10 1005,242,1386,416 end 1177,198,1361,576 | in 0% cap 403 beam 730 he 1995 | free of the body at +10 113, at +56 304 NOT OK
+53.3 turn 10 reach 440 kick 1100 fall 7000 about [0.03,0.93,-0.37] | at +10 long 406 broadside 101% | box +10 956,242,1361,425 end 1028,397,1415,633 | in 0% cap 354 beam 682 he 1946 | free of the body at +10 106, at +56 145 NOT OK
+53.3 turn 85 reach 440 kick 600 fall 7000 about [0,0.94,-0.34] | at +10 long 355 broadside 101% | box +10 816,121,1170,280 end 975,73,1141,425 | in 0% cap 214 beam 557 he 1806 | free of the body at +10 99, at +56 134 NOT OK
+53.3 turn 40 reach 440 kick 300 fall 5000 about [0.04,0.93,-0.36] | at +10 long 382 broadside 101% | box +10 1004,267,1385,442 end 1178,198,1361,576 | in 0% cap 402 beam 729 he 1994 | free of the body at +10 87, at +56 304 NOT OK
+53.3 turn 40 reach 320 kick 600 fall 7000 about [0.01,0.93,-0.36] | at +10 long 381 broadside 101% | box +10 851,246,1231,417 end 1022,198,1201,576 | in 0% cap 249 beam 576 he 1841 | free of the body at +10 88, at +56 159 NOT OK
+53.3 turn 85 reach 440 kick 300 fall 5000 about [0,0.94,-0.34] | at +10 long 354 broadside 101% | box +10 815,145,1169,304 end 976,73,1142,425 | in 0% cap 213 beam 551 he 1805 | free of the body at +10 86, at +56 132 NOT OK
+53.3 turn 55 reach 320 kick 300 fall 5000 about [0.01,0.93,-0.36] | at +10 long 373 broadside 101% | box +10 830,237,1202,403 end 1000,163,1175,534 | in 0% cap 228 beam 555 he 1820 | free of the body at +10 78, at +56 138 NOT OK
+53.3 turn 55 reach 320 kick 600 fall 7000 about [0.01,0.93,-0.36] | at +10 long 374 broadside 101% | box +10 830,212,1204,378 end 998,163,1174,534 | in 0% cap 228 beam 557 he 1820 | free of the body at +10 78, at +56 140 NOT OK
+53.3 turn 40 reach 320 kick 300 fall 5000 about [0.01,0.93,-0.36] | at +10 long 380 broadside 101% | box +10 850,271,1230,442 end 1024,197,1202,576 | in 0% cap 248 beam 576 he 1840 | free of the body at +10 75, at +56 159 NOT OK
+
+ ✓ tests/zz-place.test.ts (1 test) 92917ms
+   ✓ prints where the torn parts go on the picture  92916ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  16:33:01
+   Duration  96.80s (transform 2.78s, setup 2.67s, import 1.03s, tests 92.92s, environment 0ms)
+

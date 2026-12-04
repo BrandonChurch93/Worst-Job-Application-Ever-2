@@ -1,0 +1,4 @@
+B (read 12:34Z):
+visit hd 1920x1080 dpr 1 (p8 asis): sound.log(): line.step1.firstName.0 spoken at 86.091 for 4.457 s, trigger event candidate-sensed. said() lines: phrases 86.121-87.087, 87.087-87.98, 87.98-88.96, 88.96-90.548. Frames of the page (rAF) at clock 86.091 and next at 90.622 (4.526 s later, after the end 90.548). caption data-log empty. Frame gaps with keyboard up 4.5 to 5.2 s (list: 4737 4526 4563 4690 5190 4547 ...). earlier p7 visit: spoken at 80.64, seen none.
+p7 waited visit: second press came 1.0 s after first (same frame): keyboard never rose, no event, log empty in 411 s.
+visit 1920x1080 window dpr 0.5 (canvas 960x540 shown at 1920x1080): spoken at 31.231; caption log #1 shown 32.813 hidden 34.482, #3 shown 34.482 hidden 36.081. boxes: 'has sensed' 855.2,582 to 1064.8,644 ; 'ATS turrets rise.' 826,582 to 1094,644 ; type 26 px ; data-y 644.0. frame gap median 1.68 s.

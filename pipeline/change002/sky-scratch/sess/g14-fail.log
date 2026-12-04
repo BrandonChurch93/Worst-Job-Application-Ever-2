@@ -1,0 +1,672 @@
+
+ RUN  v4.1.12 /tmp/g11wt
+
+ ❯ tests/b-shell-shout-row.test.ts (5 tests | 1 failed) 18ms
+     × is measured on the panel as it is now: the kept list was made from this src/ui/said.ts 10ms
+     ✓ stands in one row at the first, the middle and the last step, in each of the four windows, with the words of the script whole 2ms
+     ✓ grows a step by the panel's rate and never shrinks, and at its largest lies inside the picture with a margin on each side, in the top band 2ms
+     ✓ is as large as its band lets the whole line be: the size the panel works out from the width of the row 1ms
+     ✓ is the same in the film: the pictures of the film's captions hold the same boxes at 1920 by 1080 and at 960 by 540 2ms
+ ❯ tests/config.test.ts (97 tests | 26 failed) 77ms
+     × has no problems 11ms
+     × has no problems as an unbroken clone 2ms
+     ✓ finds every approved image the config names 2ms
+     ✓ top level: name 1ms
+     ✓ top level: slug 1ms
+     ✓ top level: seed 0ms
+     ✓ top level: repo 0ms
+     ✓ top level: host 0ms
+     ✓ top level: employer 0ms
+     ✓ top level: table 1ms
+     ✓ top level: applicant 0ms
+     ✓ top level: film 1ms
+     ✓ top level: intro 0ms
+     ✓ top level: formats 0ms
+     ✓ top level: platform 1ms
+     ✓ top level: export 0ms
+     ✓ top level: previewFilm 0ms
+     ✓ top level: tiers 0ms
+     ✓ top level: cursor 0ms
+     ✓ top level: cameras 0ms
+     ✓ top level: layout 0ms
+     ✓ top level: sim 0ms
+     ✓ top level: live 0ms
+     ✓ top level: perf 0ms
+     ✓ top level: assetSets 0ms
+     ✓ top level: units 2ms
+     ✓ top level: lookLockUnit 0ms
+     ✓ top level: buildOrderAfterLookLock 0ms
+     ✓ top level: settledAll 0ms
+     ✓ top level: keys 0ms
+     ✓ top level: sheets 0ms
+     ✓ top level: stills 0ms
+     ✓ top level: references 0ms
+     ✓ top level: detail 0ms
+     ✓ top level: assets 0ms
+     ✓ top level: audio 0ms
+     ✓ top level: quality 0ms
+     ✓ top level: critics 0ms
+     ✓ top level: status 0ms
+     ✓ top level: budget 0ms
+     ✓ top level: sandbox 0ms
+     ✓ top level: deliver 0ms
+     ✓ top level: links 0ms
+     ✓ top level: scale 0ms
+     ✓ top level: settledUnit 0ms
+     ✓ inside: film.fps 1ms
+     ✓ inside: film.previewFps 0ms
+     ✓ inside: film.maxSeconds 0ms
+     ✓ inside: film.units 0ms
+     ✓ inside: film.beats 0ms
+     ✓ inside: cursor.armsOnlyInBeat 0ms
+     ✓ inside: audio.sfx 0ms
+     ✓ inside: audio.narratorMaxWordsPerSecond 0ms
+     ✓ inside: audio.lineGapSeconds 0ms
+     ✓ inside: budget.runHours 1ms
+     ✓ inside: budget.phaseHours 0ms
+     ✓ inside: deliver.cardLoop.fps 0ms
+     ✓ inside: deliver.cardLoop.candidates 0ms
+     ✓ inside: references.approved 0ms
+     ✓ inside: formats.hd.width 0ms
+     ✓ inside: tiers.review.samplesPerFrame 0ms
+     ✓ inside: sim.stepHz 0ms
+     ✓ a beat names a missing unit 1ms
+     × a key names a missing unit 2ms
+     × a key names a missing beat 1ms
+     × a key names a missing camera 1ms
+     × a sheet names a missing unit 1ms
+     × a sheet names a missing camera 1ms
+     × a still names a missing unit 1ms
+     × a still names a missing beat 1ms
+     × a still names a missing camera 1ms
+     × the camera name film always exists, for a key, a sheet and a still 1ms
+     ✓ a camera taken out of the config is missed by whatever names it 1ms
+     × do not start at zero 1ms
+     × leave a gap 1ms
+     × overlap 1ms
+     × end before the page does 1ms
+     ✓ end after the page does 1ms
+     ✓ do not fit a page whose seconds were changed in film.units 1ms
+     ✓ are all gone 0ms
+     ✓ film.units adds up to more than film.maxSeconds 3ms
+     × budget.phaseHours adds up to more than budget.runHours 1ms
+     × budget.phaseHours adds up to less than budget.runHours 1ms
+     × film.fps is not a whole multiple of film.previewFps 1ms
+     × film.fps is not a whole multiple of deliver.cardLoop.fps 1ms
+     × film.fps equal to both rates is accepted 1ms
+     × cursor.armsOnlyInBeat is not a beat 1ms
+     × an entry of deliver.cardLoop.candidates is not a key 1ms
+     × the table of events to cues names a cue that audio.sfx does not have 1ms
+     ✓ a cue the table names is taken out of audio.sfx 1ms
+     ✓ every cue the real table names is in audio.sfx 2ms
+     × the image of a key 1ms
+     ✓ the image of a sheet 1ms
+     ✓ an image named in references.approved 1ms
+     × a key names an image that is not there 1ms
+     ✓ no approved image at all 1ms
+     × throws with every problem in the message 1ms
+ ❯ tests/b-video.test.ts (21 tests | 1 failed) 39208ms
+     ✓ joins on the frames the events of the scene give 2ms
+     × carries the state and the hash of the film at both joins, and its events between them 1778ms
+     ✓ stands still at the join in and leaves before the film walks the arrow 7ms
+     ✓ ends on a film frame that is over before the result card begins to rise  1615ms
+     ✓ reports the span as the film, for exactly the length of the video 1ms
+     ✓ relays the events of the film between the joins, each once and in order, on the step of the video it belongs to 1ms
+     ✓ reaches every gag of the scene 1ms
+     ✓ shows the same picture at the join in whatever the visitor did  1129ms
+     ✓ hands the arrow back where the video left it, without a jump 0ms
+     ✓ shows the picture of the film at the join out, and the page where the film left it  1661ms
+     ✓ offers the skip link on every step of the video and lets the visitor out by it at three moments, the first before the link would else be offered  912ms
+     ✓ waits a named time for a video that is not ready and then plays the table itself, as before there was a video  2093ms
+     ✓ plays the table itself at once where the video is switched off or no file can be played  1904ms
+     ✓ sounds each cue by the clock of the video, not by its own  680ms
+     ✓ does not sound the cues a sleeping tab passed over, and sounds late the ones no older than a named time 51ms
+     ✓ sounds the last cue of the video when the page looks again only after the video has ended 47ms
+     ✓ sounds before the page draws its own picture under the video, though it falls in the stretch kept for that picture 49ms
+     ✓ is the camera of the film at the frame of the join, on the last live picture and under the video  600ms
+     ✓ pushes in on the port while it pulls, from the page's own view, eased and without a jump, and the video waits for it  643ms
+     ✓ eases back to the page's own view when the video is given up and the table plays  25558ms
+     ✓ keeps the page's own view where the video is switched off  474ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 28 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/b-shell-shout-row.test.ts > the shout on one row > is measured on the panel as it is now: the kept list was made from this src/ui/said.ts
+AssertionError: src/ui/said.ts has changed: run node pipeline/change002/shell-shout-row.mjs again: expected 'e6072ed6090e287e34112b7e4532e271eb3fe…' to be '48be375f5c8d3d71838434a166c6ae615d99e…' // Object.is equality
+
+Expected: "48be375f5c8d3d71838434a166c6ae615d99ebbb"
+Received: "e6072ed6090e287e34112b7e4532e271eb3fe457"
+
+ ❯ tests/b-shell-shout-row.test.ts:26:115
+     24|   it('is measured on the panel as it is now: the kept list was made fr…
+     25|     const now = createHash('sha1').update(readFileSync(path.join(root,…
+     26|     expect(kept.source.sha1, 'src/ui/said.ts has changed: run node pip…
+       |                                                                                                                   ^
+     27|   })
+     28|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/28]⎯
+
+ FAIL  tests/b-video.test.ts > the video is of the scene as it is built now > carries the state and the hash of the film at both joins, and its events between them
+AssertionError: expected 'cc9a1933' to be 'b444f09a' // Object.is equality
+
+Expected: "b444f09a"
+Received: "cc9a1933"
+
+ ❯ tests/b-video.test.ts:84:26
+     82|     expect(plain(stage.cursor.save())).toEqual(states.from.cursor)
+     83|     stage.advance(frameStep(joins.to) - stage.step)
+     84|     expect(stage.hash()).toBe(manifest.to.hash)
+       |                          ^
+     85|     expect(plain(stage.page.save())).toEqual(states.to.page)
+     86|     expect(plain(stage.cursor.save())).toEqual(states.to.cursor)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/28]⎯
+
+ FAIL  tests/config.test.ts > the real config > has no problems
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",
++ ]
+
+ ❯ tests/config.test.ts:18:30
+     16| describe('the real config', () => {
+     17|   it('has no problems', () => {
+     18|     expect(problems(config)).toEqual([])
+       |                              ^
+     19|   })
+     20|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/28]⎯
+
+ FAIL  tests/config.test.ts > the real config > has no problems as an unbroken clone
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",
++ ]
+
+ ❯ tests/config.test.ts:22:31
+     20|
+     21|   it('has no problems as an unbroken clone', () => {
+     22|     expect(problems(clone())).toEqual([])
+       |                               ^
+     23|   })
+     24|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/28]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a key names a missing unit
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:69:32
+     67|     c.keys[0].unit = MISSING
+     68|     expect(naming(problems(c), `key "${c.keys[0].id}"`, `unit "${MISSI…
+     69|     expect(problems(c).length).toBe(1)
+       |                                ^
+     70|   })
+     71|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/28]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a key names a missing beat
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:76:32
+     74|     c.keys[0].beat = MISSING
+     75|     expect(naming(problems(c), `key "${c.keys[0].id}"`, `beat "${MISSI…
+     76|     expect(problems(c).length).toBe(1)
+       |                                ^
+     77|   })
+     78|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/28]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a key names a missing camera
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:83:32
+     81|     c.keys[0].camera = MISSING
+     82|     expect(naming(problems(c), `key "${c.keys[0].id}"`, `camera "${MIS…
+     83|     expect(problems(c).length).toBe(1)
+       |                                ^
+     84|   })
+     85|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/28]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a sheet names a missing unit
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:90:32
+     88|     c.sheets[0].unit = MISSING
+     89|     expect(naming(problems(c), `sheet "${c.sheets[0].id}"`, `unit "${M…
+     90|     expect(problems(c).length).toBe(1)
+       |                                ^
+     91|   })
+     92|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/28]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a sheet names a missing camera
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:97:32
+     95|     c.sheets[0].camera = MISSING
+     96|     expect(naming(problems(c), `sheet "${c.sheets[0].id}"`, `camera "$…
+     97|     expect(problems(c).length).toBe(1)
+       |                                ^
+     98|   })
+     99|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/28]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a still names a missing unit
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:104:32
+    102|     c.stills[0].unit = MISSING
+    103|     expect(naming(problems(c), `still "${c.stills[0].id}"`, `unit "${M…
+    104|     expect(problems(c).length).toBe(1)
+       |                                ^
+    105|   })
+    106|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/28]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a still names a missing beat
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:111:32
+    109|     c.stills[0].beat = MISSING
+    110|     expect(naming(problems(c), `still "${c.stills[0].id}"`, `beat "${M…
+    111|     expect(problems(c).length).toBe(1)
+       |                                ^
+    112|   })
+    113|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/28]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > a still names a missing camera
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:118:32
+    116|     c.stills[0].camera = MISSING
+    117|     expect(naming(problems(c), `still "${c.stills[0].id}"`, `camera "$…
+    118|     expect(problems(c).length).toBe(1)
+       |                                ^
+    119|   })
+    120|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/28]⎯
+
+ FAIL  tests/config.test.ts > a name that does not exist > the camera name film always exists, for a key, a sheet and a still
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",
++ ]
+
+ ❯ tests/config.test.ts:127:25
+    125|     c.sheets[0].camera = 'film'
+    126|     c.stills[0].camera = 'film'
+    127|     expect(problems(c)).toEqual([])
+       |                         ^
+    128|   })
+    129|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/28]⎯
+
+ FAIL  tests/config.test.ts > the beats of a page > do not start at zero
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:146:32
+    144|     const found = naming(problems(c), `"${page.id}"`, 'zero')
+    145|     expect(found.length).toBe(1)
+    146|     expect(problems(c).length).toBe(1)
+       |                                ^
+    147|   })
+    148|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/28]⎯
+
+ FAIL  tests/config.test.ts > the beats of a page > leave a gap
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:156:32
+    154|     const found = naming(problems(c), 'gap', `"${second.id}"`, `"${thi…
+    155|     expect(found.length).toBe(1)
+    156|     expect(problems(c).length).toBe(1)
+       |                                ^
+    157|   })
+    158|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/28]⎯
+
+ FAIL  tests/config.test.ts > the beats of a page > overlap
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:166:32
+    164|     const found = naming(problems(c), 'overlap', `"${second.id}"`, `"$…
+    165|     expect(found.length).toBe(1)
+    166|     expect(problems(c).length).toBe(1)
+       |                                ^
+    167|   })
+    168|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/28]⎯
+
+ FAIL  tests/config.test.ts > the beats of a page > end before the page does
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:177:32
+    175|     const found = naming(problems(c), `"${page.id}"`, 'end at', `${pag…
+    176|     expect(found.length).toBe(1)
+    177|     expect(problems(c).length).toBe(1)
+       |                                ^
+    178|   })
+    179|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/28]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > budget.phaseHours adds up to more than budget.runHours
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:218:32
+    216|     c.budget.runHours -= 1
+    217|     expect(naming(problems(c), 'budget.phaseHours', 'budget.runHours')…
+    218|     expect(problems(c).length).toBe(1)
+       |                                ^
+    219|   })
+    220|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/28]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > budget.phaseHours adds up to less than budget.runHours
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:226:32
+    224|     c.budget.phaseHours[first] -= 0.25
+    225|     expect(naming(problems(c), 'budget.phaseHours', 'budget.runHours')…
+    226|     expect(problems(c).length).toBe(1)
+       |                                ^
+    227|   })
+    228|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/28]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > film.fps is not a whole multiple of film.previewFps
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:233:32
+    231|     c.film.previewFps = c.film.fps - 1
+    232|     expect(naming(problems(c), 'film.fps', 'film.previewFps').length).…
+    233|     expect(problems(c).length).toBe(1)
+       |                                ^
+    234|   })
+    235|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/28]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > film.fps is not a whole multiple of deliver.cardLoop.fps
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:240:32
+    238|     c.deliver.cardLoop.fps = c.film.fps - 1
+    239|     expect(naming(problems(c), 'film.fps', 'deliver.cardLoop.fps').len…
+    240|     expect(problems(c).length).toBe(1)
+       |                                ^
+    241|   })
+    242|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/28]⎯
+
+ FAIL  tests/config.test.ts > sums and rates > film.fps equal to both rates is accepted
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",
++ ]
+
+ ❯ tests/config.test.ts:247:25
+    245|     c.film.previewFps = c.film.fps
+    246|     c.deliver.cardLoop.fps = c.film.fps
+    247|     expect(problems(c)).toEqual([])
+       |                         ^
+    248|   })
+    249| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/28]⎯
+
+ FAIL  tests/config.test.ts > names that must be a beat, a key or a cue > cursor.armsOnlyInBeat is not a beat
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:256:32
+    254|     c.cursor.armsOnlyInBeat = MISSING
+    255|     expect(naming(problems(c), 'cursor.armsOnlyInBeat', `"${MISSING}"`…
+    256|     expect(problems(c).length).toBe(1)
+       |                                ^
+    257|   })
+    258|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/28]⎯
+
+ FAIL  tests/config.test.ts > names that must be a beat, a key or a cue > an entry of deliver.cardLoop.candidates is not a key
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:263:32
+    261|     c.deliver.cardLoop.candidates.push(MISSING)
+    262|     expect(naming(problems(c), 'deliver.cardLoop.candidates', `"${MISS…
+    263|     expect(problems(c).length).toBe(1)
+       |                                ^
+    264|   })
+    265|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/28]⎯
+
+ FAIL  tests/config.test.ts > names that must be a beat, a key or a cue > the table of events to cues names a cue that audio.sfx does not have
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:270:46
+    268|     const found = naming(problems(clone(), broken), `"made-up-event"`,…
+    269|     expect(found.length).toBe(1)
+    270|     expect(problems(clone(), broken).length).toBe(1)
+       |                                              ^
+    271|   })
+    272|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/28]⎯
+
+ FAIL  tests/config.test.ts > an approved image is missing > the image of a key
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:291:26
+    289|     const found = problems(clone(), { approved: checks.approved.filter…
+    290|     expect(naming(found, `"${image}"`, 'missing').length).toBe(1)
+    291|     expect(found.length).toBe(1)
+       |                          ^
+    292|   })
+    293|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/28]⎯
+
+ FAIL  tests/config.test.ts > an approved image is missing > a key names an image that is not there
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/config.test.ts:310:32
+    308|     c.keys[0].image = `references/approved/${MISSING}.png`
+    309|     expect(naming(problems(c), MISSING, 'missing').length).toBe(1)
+    310|     expect(problems(c).length).toBe(1)
+       |                                ^
+    311|   })
+    312|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/28]⎯
+
+ FAIL  tests/config.test.ts > failing loudly > throws with every problem in the message
+AssertionError: expected 3 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 3
+
+ ❯ tests/config.test.ts:326:25
+    324|     c.budget.runHours += 1
+    325|     const list = problems(c)
+    326|     expect(list.length).toBe(2)
+       |                         ^
+    327|     let message = ''
+    328|     try {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/28]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  28 failed | 95 passed (123)
+   Start at  07:23:17
+   Duration  44.07s (transform 4.61s, setup 6.08s, import 2.70s, tests 39.30s, environment 0ms)
+

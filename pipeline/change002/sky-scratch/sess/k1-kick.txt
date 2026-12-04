@@ -1,0 +1,4 @@
+52.4 turn 45 reach 150 kick 300 fall 4000 -- long 105 79% | eye1 in 100% cap 1 beam 92 he 409 end 698,173,795,256 | eye2 in 100% cap 24 beam 115 he 414 end 702,172,800,253 | eye3 in 100% cap 22 beam 109 he 417 end 705,204,798,280
+52.4 turn 45 reach 150 kick 500 fall 4000 -- long 104 79% | eye1 in 100% cap 0 BEFORE 6 beam 92 he 410 end 709,152,804,236 | eye2 in 100% cap 25 beam 140 he 439 end 724,131,823,217 | eye3 in 100% cap 19 beam 131 he 436 end 724,167,822,246
+52.4 turn 45 reach 150 kick 700 fall 5000 -- long 104 79% | eye1 in 100% cap -1 BEFORE 30 beam 92 he 410 end 709,152,804,236 | eye2 in 100% cap 29 beam 145 he 442 end 728,127,825,214 | eye3 in 100% cap 22 beam 135 he 439 end 727,163,824,243
+52.4 turn 45 reach 150 kick 900 fall 6000 -- long 104 79% | eye1 in 100% cap -3 BEFORE 46 beam 92 he 410 end 709,151,804,235 | eye2 in 100% cap 31 beam 148 he 444 end 730,124,827,212 | eye3 in 100% cap 24 beam 138 he 441 end 729,160,825,241

@@ -1,0 +1,9 @@
+7819|7819 AFTER: bolt right of the bar
+8868|8868 AFTER: bolt, left third
+9108|9108 AFTER: bolt by the bar's end
+9117|9117 AFTER: NOT MET, by the corner
+8928|8928 AFTER: flash only, no bolt
+8226|8226 AFTER: flash only, no bolt
+9258|9258 AFTER: flash only, no bolt
+9438|9438 AFTER: flash only, no bolt
+9558|9558 AFTER: flash only, no bolt

@@ -1,0 +1,109 @@
+diff --git a/src/arena/roomlight.ts b/src/arena/roomlight.ts
+index 8ca42192..7233e44d 100644
+--- a/src/arena/roomlight.ts
++++ b/src/arena/roomlight.ts
+@@ -9,12 +9,10 @@ export const ROOM_CLEARS = 120
+ 
+ // Every number of the curve.
+ export const ROOM = {
+-  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast, easing a little toward the WALK as it did; the curve is read from these keys up to GONE, where the storm breaks (see `roomLight`).
++  // keys: [film frame, light], eased from one to the next. Day until ARRIVAL, the frame at which the Submit button comes out of the page and the boss begins to form: nothing darkens at the tick of the box; from there the daylight drains to a quarter of the page's light in 56 frames (frame 7700), as the hull rises; from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast, easing a little toward the WALK as it did; the curve is read from these keys up to GONE, where the storm breaks (see `roomLight`).
+   keys: [
+     [SCENE.first, 0],
+-    [CUE.DARK, 0],
+-    [CUE.ARRIVAL - 24, 0.81],
+-    [CUE.ARRIVAL, 0.81],
++    [CUE.ARRIVAL, 0],
+     [CUE.ARRIVAL + 56, 0.81],
+     [CUE.FORMED, 0.62],
+     [CUE.POWERUP, 0.7],
+@@ -31,7 +29,7 @@ export const ROOM = {
+   // dark: the share of the room's own light that storm dusk takes away. strike: the share of that dark a full stroke of lightning gives back for its instant; a stroke gives by its square, so its dying tail leaves the room dark.
+   dark: 0.93,
+   strike: 0.9,
+-  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, so the shadows are long. tallIn: the frames after DARK at which it starts to grow from nothing and the frames it takes: the site hands the live page over to the film one frame after DARK, and that frame and the one before it are drawn with the page's own shadows. From there it is one value to the scene's last frame.
++  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, so the shadows are long. tallIn: the frames after ARRIVAL at which it starts to grow from nothing and the frames it takes: up to there the film is drawn with the page's own shadows, the frame one after DARK at which the site hands the live page over to the film among them. From there it is one value to the scene's last frame.
+   tall: 0.4,
+   tallIn: [2, 30],
+   // rim: a cool light from low on the dusk horizon for the two stretches where the dark room loses the arrow and the boss's outline (from the roar at STAGE2 through the run after the change, the beams): [film frame, share] keys, eased like the curve; how strong it is at 1; its colour; how far round from the horizon the lens looks at it stands (radians; a quarter turn is the side) and how high (radians). It throws no shadow and lights what stands up, hardly the floor.
+@@ -73,9 +71,9 @@ export function roomShaft(frame: number): number {
+   return ease((frame - ROOM.shaft.from) / ROOM.shaft.frames)
+ }
+ 
+-// How much more of its height a thing keeps for its shadow at a film frame: nothing until `tallIn[0]` frames after DARK, then eased up to `tall`, nothing after the scene.
++// How much more of its height a thing keeps for its shadow at a film frame: nothing until `tallIn[0]` frames after ARRIVAL, then eased up to `tall`, nothing after the scene.
+ export function roomTall(frame: number): number {
+-  return frame > SCENE.last ? 0 : ROOM.tall * ease((frame - CUE.DARK - ROOM.tallIn[0]) / ROOM.tallIn[1])
++  return frame > SCENE.last ? 0 : ROOM.tall * ease((frame - CUE.ARRIVAL - ROOM.tallIn[0]) / ROOM.tallIn[1])
+ }
+ 
+ // The same two for the picture now being drawn: day and no shaft whenever it is not a frame of the real film, or not a frame of this scene.
+diff --git a/tests/c8s-roomlight.test.ts b/tests/c8s-roomlight.test.ts
+index 6e4f9717..43cf98fa 100644
+--- a/tests/c8s-roomlight.test.ts
++++ b/tests/c8s-roomlight.test.ts
+@@ -10,15 +10,16 @@ const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
+ describe('the room light of the film', () => {
+   afterEach(() => { setFilmFrame(null); setRoomStroke(0) })
+ 
+-  it('is day until DARK and starts to fall there', () => {
+-    for (const f of [0, C.TICK, C.TICK + 100, C.DARK]) expect(roomLight(f)).toBe(0)
+-    expect(roomLight(C.DARK + 30)).toBeGreaterThan(0)
++  it('is day until ARRIVAL, through the tick of the box and every frame after it, and starts to fall there', () => {
++    for (const f of [0, C.TICK, C.TICK + 100, C.DARK, C.DARK + 30, C.ARRIVAL - 24, C.ARRIVAL]) expect(roomLight(f)).toBe(0)
++    for (let f = C.DARK; f <= C.ARRIVAL; f += 0.125) expect(roomLight(f)).toBe(0)
++    expect(roomLight(C.ARRIVAL + 30)).toBeGreaterThan(0)
+   })
+ 
+-  it('never brightens from DARK to ARRIVAL, from FORMED to ROUND2 nor from 30 frames after ROUND2 to a second after STAGE2, is dark through the power-up, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1', () => {
++  it('never brightens from DARK to 56 frames after ARRIVAL, from FORMED to ROUND2 nor from 30 frames after ROUND2 to a second after STAGE2, is dark through the power-up, is a quarter of the light 56 frames after ARRIVAL with no step of more than a twentieth on the way, and stays between 0 and 1', () => {
+     for (const f of [C.POWERUP + 20, C.POWERUP + 60, C.ROUND2]) expect(1 - ROOM.dark * roomLight(f)).toBeLessThan(0.12)
+     expect(roomLight(C.ROUND2 + 30)).toBeLessThan(roomLight(C.STAGE2))
+-    for (const [from, to] of [[C.DARK, C.ARRIVAL], [C.FORMED, C.ROUND2], [C.ROUND2 + 30, C.STAGE2 + 60]] as const) {
++    for (const [from, to] of [[C.DARK, C.ARRIVAL + 56], [C.FORMED, C.ROUND2], [C.ROUND2 + 30, C.STAGE2 + 60]] as const) {
+       let was = 0
+       for (let f = from; f <= to; f++) {
+         const v = roomLight(f)
+@@ -26,8 +27,9 @@ describe('the room light of the film', () => {
+         was = v
+       }
+     }
+-    for (const f of [C.ARRIVAL - 24, C.ARRIVAL]) expect(1 - ROOM.dark * roomLight(f)).toBeCloseTo(0.25, 1)
+-    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL))
++    expect(1 - ROOM.dark * roomLight(C.ARRIVAL + 56)).toBeCloseTo(0.25, 1)
++    for (let f = C.ARRIVAL; f < C.ARRIVAL + 56; f++) expect(roomLight(f + 1) - roomLight(f)).toBeLessThan(0.05)
++    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL + 56))
+     for (let f = C.TICK - 10; f <= C.END + 10; f += 0.5) {
+       expect(roomLight(f)).toBeGreaterThanOrEqual(0)
+       expect(roomLight(f)).toBeLessThanOrEqual(1)
+@@ -133,7 +135,7 @@ describe('the room light of the film', () => {
+     expect(ROOM.rim.high).toBeLessThan(0.1)
+     expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
+   })
+-  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows grow in after it over about 30 frames and stay', () => {
++  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows wait for ARRIVAL, grow in after it over about 30 frames and stay', () => {
+     const lit = (f: number): number[] => {
+       setFilmFrame(f)
+       roomLightApply()
+@@ -143,18 +145,18 @@ describe('the room light of the film', () => {
+     expect(join[0]).toBe(0)
+     expect(before[0]).toBe(0)
+     join.forEach((v, i) => expect(Math.abs(v - before[i]!)).toBeLessThan(0.001))
+-    for (let f = C.DARK - 2; f <= C.DARK + ROOM.tallIn[0]; f += 0.125) expect(roomTall(f)).toBe(0)
++    for (let f = C.DARK - 2; f <= C.ARRIVAL + ROOM.tallIn[0]; f += 0.125) expect(roomTall(f)).toBe(0)
+     expect(ROOM.tallIn[0]).toBeGreaterThanOrEqual(2)
+     expect(ROOM.tallIn[1]).toBeGreaterThanOrEqual(20)
+     expect(ROOM.tallIn[1]).toBeLessThanOrEqual(40)
+     let was = 0
+-    for (let f = C.DARK; f <= C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1] + 5; f += 0.5) {
++    for (let f = C.DARK; f <= C.ARRIVAL + ROOM.tallIn[0] + ROOM.tallIn[1] + 5; f += 0.5) {
+       const v = roomTall(f)
+       expect(v).toBeGreaterThanOrEqual(was)
+       expect(v - was).toBeLessThan(ROOM.tall * 0.05)
+       was = v
+     }
+-    for (const f of [C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1], C.ARRIVAL, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
++    for (const f of [C.ARRIVAL + ROOM.tallIn[0] + ROOM.tallIn[1], C.FORMED, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
+     expect(roomTall(C.END + 1)).toBe(0)
+     expect(lit(C.FIRE)[0]).toBe(ROOM.tall)
+     setFilmFrame(null)

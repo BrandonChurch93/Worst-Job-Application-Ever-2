@@ -1,0 +1,2 @@
+cd /tmp/sess
+UK=0.35 UD=60 PATCHES="it8.py fill2.py" TAG=tu FORMAT=preview CUT=160 FRAMES="7648 7660 7672 7698 7699 7700 7740 7900 8400 9980 10300" bash jobU.sh

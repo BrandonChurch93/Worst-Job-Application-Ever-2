@@ -1,0 +1,16 @@
+06:58:16
+06:58:16
+tsc EXIT 0
+1920 list EXIT 0
+960 list holes 7864-8169 EXIT 0
+captions: holes: 172 frames of 2 phrases, frames 7864 to 8169 only; the arrow's box was at a panel's on 86, drawn at the draft tier with the web assets; 6 frames have their own picture: boss.unfold.1, frames 7864 to 7869
+ten caption files EXIT 1
+ FAIL  tests/b-shell-boss-low-caption.test.ts > the caption of the film while the arrow comes down the middle of the boss page > needs no cut-out there: the kept lists were looked through on those frames and no frame of 
+ FAIL  tests/content.test.ts > a line that runs into the next > is found when the gap asked for in the config is longer than the film
+ FAIL  tests/content.test.ts > a line that runs into the next > is found between two lines of one beat
+ FAIL  tests/content.test.ts > the times of the lines > holds every line of the film once
+ FAIL  tests/g13-caption-place.test.ts > the caption panel on the careers page > gives each phrase of the film's line 1 the place of the film's own scroll at its first frame and leaves line 9, said through the turn of th
+ FAIL  tests/g13-site-film-caption.test.ts > the careers captions in the site's own film mode > lays each of the eight phrases of line 1 at the place of the film's scroll on the frame it begins, the upper place for the f
+ Test Files  4 failed | 6 passed (10)
+      Tests  6 failed | 70 passed (76)
+07:09:49

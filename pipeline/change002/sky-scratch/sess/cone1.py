@@ -1,0 +1,20 @@
+import sys
+p=sys.argv[1]+'/src/arena/beyond.ts'
+s=open(p).read()
+def rep(a,b):
+    global s
+    assert a in s, a[:70]
+    s=s.replace(a,b,1)
+rep("how far past the button it runs on while it fades (a share of its length).",
+    "how far past the button it runs on while it fades (a share of its length). face: the shaft is light in the air and on the floor, and laid over the top face of the button it washes the button's own colour out, so over that face only this share of it is drawn, and it comes back to the whole over this many page px inward from the face's edge.")
+rep("gain: 0.2, past: 0.14 }", "gain: 0.2, past: 0.14, face: [%s] }" % sys.argv[2])
+rep("import { FALLEN, HEALTH } from '../boss/plan'\n", "import { FALLEN, HEALTH } from '../boss/plan'\nimport { buttonAt } from '../boss/look1/pose'\n")
+rep("uniforms: { uTex: { value: tex }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() } },\n    vertexShader: /* glsl */ `\n      attribute vec3 aOther; attribute vec4 aSide; uniform vec3 uEye; varying float vU; varying float vT;\n      void main() {\n        vec3 n = normalize(cross((aOther - position) * aSide.z, uEye - position));\n        vU = aSide.x; vT = aSide.w;\n        gl_Position = projectionMatrix * modelViewMatrix * vec4(position + n * aSide.x * aSide.y, 1.0);\n      }`,",
+    "uniforms: { uTex: { value: tex }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector4() }, uCapTurn: { value: new THREE.Vector2(1, 0) }, uCapTop: { value: 0 }, uFace: { value: new THREE.Vector2(1, 1) } },\n    vertexShader: /* glsl */ `\n      attribute vec3 aOther; attribute vec4 aSide; uniform vec3 uEye; varying float vU; varying float vT; varying vec3 vAt;\n      void main() {\n        vec3 n = normalize(cross((aOther - position) * aSide.z, uEye - position));\n        vU = aSide.x; vT = aSide.w;\n        vAt = position + n * aSide.x * aSide.y;\n        gl_Position = projectionMatrix * modelViewMatrix * vec4(vAt, 1.0);\n      }`,")
+rep("      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform vec3 uColour; varying float vU; varying float vT;\n      void main() {\n        float across = 1.0 - smoothstep(0.0, 1.0, abs(vU));",
+    "      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform vec3 uColour; uniform vec3 uEye; uniform vec4 uCap; uniform vec2 uCapTurn; uniform float uCapTop; uniform vec2 uFace; varying float vU; varying float vT; varying vec3 vAt;\n      void main() {\n        vec3 sight = vAt - uEye;\n        float reach = (uCapTop - uEye.z) / (abs(sight.z) > 0.0001 ? sight.z : -0.0001);\n        vec2 hit = uEye.xy + sight.xy * reach - uCap.xy;\n        vec2 on = vec2(hit.x * uCapTurn.x + hit.y * uCapTurn.y, hit.y * uCapTurn.x - hit.x * uCapTurn.y);\n        float off = length(vec2(max(abs(on.x) - (uCap.z - uCap.w), 0.0), on.y)) - uCap.w;\n        float face = reach > 0.0 ? 1.0 - smoothstep(-uFace.y, 0.0, off) : 0.0;\n        float across = 1.0 - smoothstep(0.0, 1.0, abs(vU));")
+rep("        gl_FragColor = vec4(uColour * uK * a, 1.0);\n      }`\n  })\n}\n\n// How much ash and how many embers",
+    "        gl_FragColor = vec4(uColour * uK * a * mix(1.0, uFace.x, face), 1.0);\n      }`\n  })\n}\n\n// How much ash and how many embers")
+rep("    coneMat.uniforms.uTime!.value = t\n",
+    "    coneMat.uniforms.uTime!.value = t\n    const cap = buttonAt(view), cx = cap.x - PAGE.w / 2, cy = PAGE.h / 2 - cap.y, cw = 1 - (lowK * cap.top) / EYE\n    coneMat.uniforms.uCap!.value.set((cx + ((1 - lowK) * ARENA.leanX - cx / EYE) * cap.top) / cw, (cy + ((1 - lowK) * ARENA.lean - cy / EYE) * cap.top) / cw, cap.w / 2, cap.h / 2)\n    coneMat.uniforms.uCapTurn!.value.set(Math.cos(cap.rot), -Math.sin(cap.rot))\n    coneMat.uniforms.uCapTop!.value = cap.top / cw\n    coneMat.uniforms.uFace!.value.set(BEYOND.cone.face[0], BEYOND.cone.face[1])\n")
+open(p,'w').write(s)

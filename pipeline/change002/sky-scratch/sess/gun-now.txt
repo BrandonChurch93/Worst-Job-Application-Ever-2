@@ -1,0 +1,8 @@
+52.1+87 12463 | part 488,149,609,226 (121 by 77) in 100% low z 12 | cap 648,156,788,195 gap 39 (in box 0 of 1110, before 0; 1.27 px a unit) | he 142,158,342,452 gap 146 | beam gap 0
+52.1+100 12476 | part 491,144,612,221 (121 by 77) in 100% low z 12 | cap 651,154,790,194 gap 39 (in box 0 of 1110, before 0; 1.27 px a unit) | he 147,161,347,455 gap 144 | beam gap 2
+52.1+113 12489 | part 498,141,618,217 (120 by 76) in 100% low z 12 | cap 656,150,795,190 gap 38 (in box 0 of 1110, before 0; 1.26 px a unit) | he 189,171,385,462 gap 113 | beam gap 17
+52.1+118 12494 | part 514,95,594,148 (80 by 53) in 100% low z 14 | cap 592,120,696,167 gap -2 (in box 26 of 1110, before 0; 0.84 px a unit) | he 94,336,228,540 gap 286 | beam gap 39
+52.1+122 12498 | part 547,71,619,127 (72 by 56) in 100% low z 20 | cap 593,119,697,167 gap -8 (in box 120 of 1110, before 0; 0.84 px a unit) | he 96,336,230,540 gap 317 | beam gap 65
+52.1+146 12522 | part 703,105,767,165 (64 by 60) in 100% low z 6 | cap 682,152,815,187 gap -13 (in box 162 of 1110, before 0; 1.17 px a unit) | he 108,158,296,431 gap 407 | beam gap 38
+52.1+152 12528 | part 702,122,780,170 (78 by 48) in 100% low z 3 | cap 682,151,815,188 gap -18 (in box 664 of 1110, before 0; 1.17 px a unit) | he 114,160,301,432 gap 401 | beam gap 40
+52.1+160 12536 | part 707,98,786,162 (79 by 64) in 100% low z 0 | cap 683,152,816,189 gap -10 (in box 214 of 1110, before 0; 1.17 px a unit) | he 169,177,352,445 gap 355 | beam gap 75

@@ -1,0 +1,320 @@
+diff --git a/tests/c8s-boss-caphold.test.ts b/tests/c8s-boss-caphold.test.ts
+new file mode 100644
+index 00000000..9f63d14f
+--- /dev/null
++++ b/tests/c8s-boss-caphold.test.ts
+@@ -0,0 +1,29 @@
++import { describe, expect, it } from 'vitest'
++import { CUE, SCENE } from '../src/boss/film/cues'
++import { roomLight } from '../src/arena/roomlight'
++import { CAP_HOLD, capHeld } from '../src/boss/film/cap'
++
++describe('the Submit cap keeps its orange while the room darkens', () => {
++  it('holds its own light and no mirror from the frame it stands in for the page button until the hold eases back, and is the cap as it was from then on', () => {
++    const from = CUE.ARRIVAL + CAP_HOLD.from, to = CUE.ARRIVAL + CAP_HOLD.to
++    for (let f = SCENE.first; f <= from; f++) {
++      const c = capHeld(f, roomLight(f), 0.2)
++      expect(c.mirror, `frame ${f}`).toBe(0)
++      expect(c.own, `frame ${f}`).toBeCloseTo(CAP_HOLD.day + CAP_HOLD.rise * Math.pow(roomLight(f), CAP_HOLD.bend), 9)
++      expect(c.own, `frame ${f}`).toBeGreaterThanOrEqual(CAP_HOLD.day)
++    }
++    let was = 0
++    for (let f = from; f <= to; f++) {
++      const c = capHeld(f, roomLight(f), 0.2)
++      expect(c.mirror, `frame ${f}`).toBeGreaterThanOrEqual(was)
++      was = c.mirror
++    }
++    for (const f of [to, to + 1, CUE.ROUND1, CUE.FALL, CUE.DOWN + 600]) for (const own of [0, 0.37, 1.4]) expect(capHeld(f, roomLight(f), own)).toEqual({ own, mirror: 1 })
++  })
++  it('never takes a step in its own light between two frames in a row', () => {
++    for (let f = SCENE.first; f < CUE.ARRIVAL + CAP_HOLD.to; f++) {
++      const own = (n: number): number => capHeld(n, roomLight(n), roomLight(n)).own
++      expect(Math.abs(own(f + 1) - own(f)), `frame ${f}`).toBeLessThan(0.08)
++    }
++  })
++})
+diff --git a/tests/c8s-roomlight.test.ts b/tests/c8s-roomlight.test.ts
+index 6e4f9717..d8c46514 100644
+--- a/tests/c8s-roomlight.test.ts
++++ b/tests/c8s-roomlight.test.ts
+@@ -4,21 +4,23 @@ import { look, room } from '../src/post/look'
+ import { ROOM, ROOM_CLEARS, roomDay, roomDayNow, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, roomTall, setRoomStroke } from '../src/arena/roomlight'
+ import { shadowTall } from '../src/post/studio'
+ import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
++import { sceneRow } from '../src/boss/film/shots'
+ 
+ const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
+ 
+ describe('the room light of the film', () => {
+   afterEach(() => { setFilmFrame(null); setRoomStroke(0) })
+ 
+-  it('is day until DARK and starts to fall there', () => {
+-    for (const f of [0, C.TICK, C.TICK + 100, C.DARK]) expect(roomLight(f)).toBe(0)
+-    expect(roomLight(C.DARK + 30)).toBeGreaterThan(0)
++  it('is day until ARRIVAL, through the tick of the box and every frame after it, and starts to fall there', () => {
++    for (const f of [0, C.TICK, C.TICK + 100, C.DARK, C.DARK + 30, C.ARRIVAL - 24, C.ARRIVAL]) expect(roomLight(f)).toBe(0)
++    for (let f = C.DARK; f <= C.ARRIVAL; f += 0.125) expect(roomLight(f)).toBe(0)
++    expect(roomLight(C.ARRIVAL + 30)).toBeGreaterThan(0)
+   })
+ 
+-  it('never brightens from DARK to ARRIVAL, from FORMED to ROUND2 nor from 30 frames after ROUND2 to a second after STAGE2, is dark through the power-up, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1', () => {
++  it('never brightens from DARK to 56 frames after ARRIVAL, from FORMED to ROUND2 nor from 30 frames after ROUND2 to a second after STAGE2, is dark through the power-up, is a quarter of the light 56 frames after ARRIVAL with no step of more than a twentieth on the way, and stays between 0 and 1', () => {
+     for (const f of [C.POWERUP + 20, C.POWERUP + 60, C.ROUND2]) expect(1 - ROOM.dark * roomLight(f)).toBeLessThan(0.12)
+     expect(roomLight(C.ROUND2 + 30)).toBeLessThan(roomLight(C.STAGE2))
+-    for (const [from, to] of [[C.DARK, C.ARRIVAL], [C.FORMED, C.ROUND2], [C.ROUND2 + 30, C.STAGE2 + 60]] as const) {
++    for (const [from, to] of [[C.DARK, C.ARRIVAL + 56], [C.FORMED, C.ROUND2], [C.ROUND2 + 30, C.STAGE2 + 60]] as const) {
+       let was = 0
+       for (let f = from; f <= to; f++) {
+         const v = roomLight(f)
+@@ -26,8 +28,9 @@ describe('the room light of the film', () => {
+         was = v
+       }
+     }
+-    for (const f of [C.ARRIVAL - 24, C.ARRIVAL]) expect(1 - ROOM.dark * roomLight(f)).toBeCloseTo(0.25, 1)
+-    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL))
++    expect(1 - ROOM.dark * roomLight(C.ARRIVAL + 56)).toBeCloseTo(0.25, 1)
++    for (let f = C.ARRIVAL; f < C.ARRIVAL + 56; f++) expect(roomLight(f + 1) - roomLight(f)).toBeLessThan(0.05)
++    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL + 56))
+     for (let f = C.TICK - 10; f <= C.END + 10; f += 0.5) {
+       expect(roomLight(f)).toBeGreaterThanOrEqual(0)
+       expect(roomLight(f)).toBeLessThanOrEqual(1)
+@@ -133,7 +136,7 @@ describe('the room light of the film', () => {
+     expect(ROOM.rim.high).toBeLessThan(0.1)
+     expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
+   })
+-  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows grow in after it over about 30 frames and stay', () => {
++  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows wait through the row in which the button comes out and flies, to its last frame 7699, are whole at the first frame after the cut of the lens, and stay', () => {
+     const lit = (f: number): number[] => {
+       setFilmFrame(f)
+       roomLightApply()
+@@ -143,18 +146,11 @@ describe('the room light of the film', () => {
+     expect(join[0]).toBe(0)
+     expect(before[0]).toBe(0)
+     join.forEach((v, i) => expect(Math.abs(v - before[i]!)).toBeLessThan(0.001))
+-    for (let f = C.DARK - 2; f <= C.DARK + ROOM.tallIn[0]; f += 0.125) expect(roomTall(f)).toBe(0)
+-    expect(ROOM.tallIn[0]).toBeGreaterThanOrEqual(2)
+-    expect(ROOM.tallIn[1]).toBeGreaterThanOrEqual(20)
+-    expect(ROOM.tallIn[1]).toBeLessThanOrEqual(40)
+-    let was = 0
+-    for (let f = C.DARK; f <= C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1] + 5; f += 0.5) {
+-      const v = roomTall(f)
+-      expect(v).toBeGreaterThanOrEqual(was)
+-      expect(v - was).toBeLessThan(ROOM.tall * 0.05)
+-      was = v
+-    }
+-    for (const f of [C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1], C.ARRIVAL, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
++    const cut = C.ARRIVAL + ROOM.tallFrom
++    for (let f = C.DARK - 2; f < cut; f += 0.125) expect(roomTall(f)).toBe(0)
++    expect(sceneRow(cut - 1)).toBe(sceneRow(C.ARRIVAL + 1))
++    expect(sceneRow(cut)).not.toBe(sceneRow(cut - 1))
++    for (const f of [cut, cut + 0.5, C.FORMED, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
+     expect(roomTall(C.END + 1)).toBe(0)
+     expect(lit(C.FIRE)[0]).toBe(ROOM.tall)
+     setFilmFrame(null)
+diff --git a/tests/c8s-sky.test.ts b/tests/c8s-sky.test.ts
+index 22b4893e..93f9384b 100644
+--- a/tests/c8s-sky.test.ts
++++ b/tests/c8s-sky.test.ts
+@@ -3,7 +3,7 @@ import * as THREE from 'three'
+ import { afterEach, describe, expect, it } from 'vitest'
+ import type { BossView } from '../src/boss/view'
+ import { HEALTH } from '../src/boss/plan'
+-import { BEYOND, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
++import { BEYOND, bedWhole, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, sillHeld, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
+ import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+ import { ROWS } from '../src/boss/film/shots'
+ import { ROOM_CLEARS, roomDay, roomLight } from '../src/arena/roomlight'
+@@ -73,7 +73,7 @@ describe('the film sky and far ground', () => {
+     far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
+     expect(boltOf(null, far).k).toBe(0)
+     expect(boltOf(CUE.FORMED - 1, far).k).toBe(0)
+-    expect(boltOf(CUE.SLAM + 40, far).k).toBe(0)
++    expect(boltOf(CUE.HIT2 + 40, far).k).toBe(0)
+     b.at.forEach((s, n) => {
+       const at = CUE[s.cue] + s.after
+       const first = boltOf(at, far)
+@@ -227,8 +227,9 @@ describe('the film sky and far ground', () => {
+       if (!hit.live) continue
+       drawn++
+       expect(framed(lens, hit, v, true, hit.n)).toEqual({ turn: hit.turn, high: hit.high })
+-      expect(b.rings.some((r) => Math.abs(Math.hypot(hit.x - 960, hit.y - 540) - r) < 1e-6)).toBe(true)
+-      expect(hit.z).toBe(b.under)
++      const lone = 'far' in strike ? strike.far : null
++      expect((lone ? [lone.ring] : b.rings).some((r) => Math.abs(Math.hypot(hit.x - 960, hit.y - 540) - r) < 1e-6)).toBe(true)
++      expect(hit.z).toBe(lone ? lone.under : b.under)
+       const p = lens(hit.x, hit.y, hit.z)!
+       expect(p[0]).toBeGreaterThanOrEqual(s.x[0])
+       expect(p[0]).toBeLessThanOrEqual(s.x[1])
+@@ -321,7 +322,8 @@ describe('the film sky and far ground', () => {
+     const own = BEYOND.bolt.at[n]!
+     expect('taper' in own && own.taper).toEqual([1.5, 0.5])
+     expect('tail' in own && own.tail).toBe(0.5)
+-    expect(BEYOND.bolt.at.filter((s) => 'taper' in s || 'tail' in s)).toHaveLength(1)
++    expect(BEYOND.bolt.at.filter((s) => 'tail' in s)).toHaveLength(1)
++    expect(BEYOND.bolt.at.filter((s) => 'taper' in s).map((s) => s.cue)).toEqual(['FALL', 'POWERUP'])
+     expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).toMatch(/fork === path\.forks\[0\] \? Math\.ceil\(\(fork\.length - 1\) \* tail\)/)
+   })
+ 
+@@ -364,6 +366,45 @@ describe('the film sky and far ground', () => {
+     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
+   })
+ 
++  it('draws the far ground under the page too in the film\'s first row only, from the frame after ARRIVAL to that row\'s cut, and never on the site', () => {
++    const first = ROWS.find((r) => r.from === CUE.ARRIVAL + 1)!
++    expect(first.until).toBeGreaterThan(first.from)
++    expect(bedWhole(null)).toBe(false)
++    for (let f = SCENE.first; f <= CUE.ARRIVAL; f++) expect(bedWhole(f)).toBe(false)
++    for (let f = first.from; f < first.until; f++) expect(bedWhole(f)).toBe(true)
++    for (let f = first.until; f <= SCENE.last; f++) expect(bedWhole(f)).toBe(false)
++  })
++
++  it('carries the page\'s own ground on past its lower edge in that row only, lapped over the edge and held still against the ground\'s knocks', () => {
++    expect(BEYOND.sill.over).toBeGreaterThanOrEqual(2)
++    expect(BEYOND.sill.down).toBeGreaterThanOrEqual(400)
++    expect(BEYOND.sill.lift).toBeGreaterThan(0)
++    expect(BEYOND.sill.lift).toBeLessThan(1)
++    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
++    expect(src).toMatch(/const sill = new THREE\.Mesh\(sillGeo, materials\(\)\.ceramic\)/)
++    expect(src).toMatch(/sill\.visible = false\n/)
++    expect(src.match(/sill\.visible = /g)).toHaveLength(2)
++    expect(src).toMatch(/sill\.visible = bedWhole\(frame\)\n/)
++    expect(src).not.toMatch(/ceramic\.dispose|sill\.material\.dispose/)
++    const shaken = fs.readFileSync('src/pages/step4/real/index.ts', 'utf8')
++    expect(shaken).toMatch(/group\.position\.set\(k\.x, -k\.y, 0\)\n\s*group\.rotation\.z = -k\.roll/)
++    for (const k of [{ x: 0, y: 0, roll: 0 }, { x: 14, y: -9, roll: 0.004 }, { x: -22, y: 17, roll: -0.011 }, { x: 3, y: 40, roll: 0.3 }]) {
++      const ground = new THREE.Group(), sill = new THREE.Group()
++      ground.position.set(k.x, -k.y, 0)
++      ground.rotation.z = -k.roll
++      const held = sillHeld(k)
++      sill.position.set(held.x, held.y, 0)
++      sill.rotation.z = held.roll
++      ground.add(sill)
++      ground.updateMatrixWorld(true)
++      for (const at of [[0, 0], [300, -500], [-760, -1210]] as const) {
++        const p = new THREE.Vector3(at[0], at[1], BEYOND.sill.lift).applyMatrix4(sill.matrixWorld)
++        expect(Math.abs(p.x - at[0])).toBeLessThan(1e-6)
++        expect(Math.abs(p.y - at[1])).toBeLessThan(1e-6)
++      }
++    }
++  })
++
+   it('leaves the plates of the far ground out of every row of the film that starts from 36 degrees above or more, keeps them in every row that starts at 18 degrees or less, and changes them on a cut only', () => {
+     expect(BEYOND.skirt.above).toBeLessThan(36)
+     expect(BEYOND.skirt.above).toBeGreaterThan(18)
+@@ -490,13 +531,115 @@ describe('the film sky and far ground', () => {
+     expect(b.landed[1]).toBeGreaterThan(0)
+     expect(b.landed[1]).toBeLessThanOrEqual(1)
+     const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+-    expect(src).toMatch(/const lands = down && called\.z === bo\.under/)
++    expect(src).toMatch(/const lands = down && called\.z < 0/)
+     expect(src).toMatch(/if \(lands\) flare\.position\.set\(fx, fy, called\.z \* \(1 - bo\.landed\[4\]\)\)/)
+     expect(src).toMatch(/flareMat\.depthTest = lands/)
+     expect(src).toMatch(/uSoft!\.value = lands \? bo\.landed\[2\] : 0/)
+     expect(src).toMatch(/uWide!\.value = lands \? bo\.landed\[0\] : BEYOND\.land\.flare \* \(down \? bo\.foot\[0\] : 1\)/)
+   })
+ 
++  it('a bolt that lands beyond the arena is drawn behind the near smoke from STAGE2 on: it and its foot just under the columns\' draw order, and at their old orders before STAGE2 and for every other bolt', () => {
++    const b = BEYOND.bolt
++    expect(b.behind).toEqual([11.3, 11.35, 32, 33])
++    const fire = fs.readFileSync('src/arena/lava/fire.ts', 'utf8')
++    const columns = Number(/columns\.renderOrder = ([\d.]+)/.exec(fire)![1])
++    expect(columns).toBe(11.4)
++    expect(b.behind[0]).toBeLessThan(b.behind[1])
++    expect(b.behind[1]).toBeLessThan(columns)
++    expect(columns - b.behind[0]).toBeLessThan(0.2)
++    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
++    expect(src).toMatch(/const behind = lands && frame !== null && frame >= CUE\.STAGE2/)
++    expect(src).toMatch(/bolt\.renderOrder = bolt\.userData\.order = bo\.behind\[behind \? 0 : 2\]/)
++    expect(src).toMatch(/flare\.renderOrder = flare\.userData\.order = bo\.behind\[behind \? 1 : 3\]/)
++  })
++
++  it('the strike of FALL, which stands far out on the ground left of a near column of smoke, is thick from the cloud to its end and is drawn once: no strike is drawn a second time over the smoke', () => {
++    const own = BEYOND.bolt.at.find((s) => s.cue === 'FALL')!
++    expect('taper' in own && own.taper).toEqual([2.6, 2.3])
++    expect('forks' in own && own.forks).toBe(1.5)
++    expect(BEYOND.bolt.at.filter((s) => 'through' in s)).toHaveLength(0)
++    expect(BEYOND.bolt.at.filter((s) => 'forks' in s)).toHaveLength(1)
++    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
++    expect(src).not.toMatch(/boltThrough|uThrough/)
++    expect(src).toMatch(/vT = aSide\.w \* \(uEnds\.y > uEnds\.x \? smoothstep\(uEnds\.x, uEnds\.y, position\.z\) : 1\.0\)/)
++  })
++
++  it('the strike of FALL has a place and lights of its own: a foot 2500 px from the page\'s middle and 270 px under it, the trunk leaning the other way, nothing of its flash in the room\'s light, a small dab at the foot on its first two frames, a soft end and a glow in the smoke on its second flash, and its cold light on the edges of what stands before it on its first three frames, drawn in frames of the film only', () => {
++    const b = BEYOND.bolt, own = b.at.find((s) => s.cue === 'FALL')!, n = b.at.indexOf(own)
++    if (!('far' in own)) throw new Error('the strike of FALL has no place of its own')
++    const lone = own.far, e = lone.edge
++    expect(b.at.filter((s) => 'far' in s)).toHaveLength(1)
++    expect([lone.ring, lone.under, lone.lean, lone.room]).toEqual([2500, -270, Math.PI, 0])
++    expect(lone.ring).toBeGreaterThan(Math.max(...b.rings))
++    expect(lone.under).toBeLessThan(b.under)
++    const v = view(100, { breaks: [] }), frame = CUE.FALL + own.after, hit = boltOf(frame, v)
++    expect(hit.n).toBe(n)
++    expect(lensOf(frame, v)).not.toBeNull()
++    expect(hit.live).toBe(true)
++    expect(hit.z).toBe(lone.under)
++    expect(Math.hypot(hit.x - 960, hit.y - 540)).toBeCloseTo(lone.ring, 6)
++    expect(boltOf(null, v).n).toBe(-1)
++    expect(lone.dab.sizes).toEqual([1, 0.5])
++    expect(lone.dab.sizes.length).toBeLessThan(b.full)
++    expect(lone.dab.wide * lone.dab.sizes[0] * Math.max(...lone.dab.core) * (540 / b.ref)).toBeLessThanOrEqual(24)
++    expect(lone.end[0]).toBeLessThan(lone.end[1])
++    expect(lone.patch[0]).toBeLessThan(BEYOND.deck.patch[3])
++    expect(lone.patch[1]).toBeLessThan(BEYOND.deck.patch[1])
++    expect(e.on).toHaveLength(b.full)
++    expect(e.on[0]).toBe(1)
++    for (let i = 1; i < e.on.length; i++) expect(e.on[i]!).toBeLessThan(e.on[i - 1]!)
++    expect(e.rim[1] * (2160 / b.ref)).toBeLessThanOrEqual(40)
++    expect(e.within[1]).toBeLessThan(e.within[0])
++    expect(e.pale[0]).toBeLessThan(e.pale[1])
++    expect(e.pale[1]).toBeLessThan(1)
++    expect(e.low[0]).toBeLessThan(1)
++    expect(e.low[1]).toBeLessThan(1)
++    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
++    expect(src).toMatch(/footDab\.visible = smokeGlow\.visible = edge\.visible = false\n    boltMat\.uniforms\.uEnds!\.value\.set\(1, 0\)\n    if \(frame !== null && lone && lands && bolt\.visible && glows > 0\) \{/)
++    expect(src).toMatch(/edge\.visible = age < e\.on\.length/)
++    expect(src).toMatch(/smokeGlow\.visible = age >= bo\.again\[0\]/)
++    expect(src).toMatch(/footDab\.visible = age < dab\.sizes\.length/)
++    expect(src).toMatch(/edge\.onBeforeRender = \(renderer, scene, camera\): void => \{\n    if \(peeking\) return\n/)
++    expect(src).toMatch(/for \(int i = 1; i <= 40; i\+\+\) \{/)
++    expect(src.match(/renderer\.render\(scene, camera\)/g)).toHaveLength(1)
++    expect(src).toMatch(/\(beside \? BEYOND\.bolt\.near\.room : BEYOND\.deck\.wide\) : 1\) \* \(lone \? lone\.room : 1\)\)/)
++    expect(src).toMatch(/strike\(called\.n, fx, fy, called\.z, called\.turn \+ \(lone \? lone\.lean : 0\), called\.high,/)
++    expect(src).toMatch(/uPatchSoft!\.value = !flared && lone \? lone\.patch\[1\] : 0/)
++    expect(src).toMatch(/1\.0 - smoothstep\(uPale\.x, uPale\.y, seenHere\)/)
++    expect(src).not.toMatch(/globalThis/)
++  })
++
++  it('the strike of FALL falls four frames after the cut and dies while it burns: three frames ever dimmer and thinner, its last branch gone on the third, its second flash whole and then at half, its light on the cloud without a hard rim, and no landed flash at its foot', () => {
++    const b = BEYOND.bolt, own = b.at.find((s) => s.cue === 'FALL')!, n = b.at.indexOf(own)
++    expect(own.after).toBe(4)
++    expect(strikes()[n]!.frame).toBe(CUE.FALL + 4)
++    const far = view(100, {})
++    far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
++    expect(boltOf(CUE.FALL + 3, far).n).not.toBe(n)
++    expect(boltOf(CUE.FALL + 4, far).n).toBe(n)
++    expect(boltOf(CUE.FALL + 4, far).k).toBe(1)
++    if (!('life' in own)) throw new Error('the strike of FALL has no life')
++    const life = own.life
++    expect(life.glow).toHaveLength(b.full)
++    expect(life.wide).toHaveLength(b.full)
++    expect(life.again.glow).toEqual([1, 0.5])
++    expect(life.again.glow).toHaveLength(b.lives - b.again[0])
++    expect(life.again.wide).toHaveLength(b.lives - b.again[0])
++    for (const list of [life.glow, life.wide, life.again.glow, life.again.wide] as readonly (readonly number[])[]) {
++      expect(list[0]).toBe(1)
++      for (let i = 1; i < list.length; i++) expect(list[i]!).toBeLessThan(list[i - 1]!)
++    }
++    expect(life.lost).toBe(b.full - 1)
++    expect(life.cloud[0]).toBeLessThan(life.cloud[1])
++    expect(life.ball).toBe(0)
++    expect(b.at.filter((s) => 'life' in s)).toHaveLength(1)
++    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
++    expect(src).toMatch(/const glows = \(age < bo\.full \? 1 : age >= bo\.again\[0\] && age < bo\.lives \? bo\.again\[1\] : 0\) \* \(\(life \? lifeOf\(life\.glow, life\.again\.glow\) : undefined\) \?\? 1\)/)
++    expect(src).toMatch(/smoothstep\(uPatchEdge\.x, uPatchEdge\.y, pr\), 1\.0, uFlared\)/)
++    expect(src).toMatch(/uPatchEdge: \{ value: new THREE\.Vector2\(-1, 0\) \}/)
++    expect(src).toMatch(/lands \? bo\.landed\[1\] \* glows \* \(life \? life\.ball : 1\) :/)
++  })
++
+   it('the shaft of light after the blast leaves the top face of the Submit button alone: none of it is drawn over the face, the whole of it from 8 page px inside the face\'s edge outward, the face found by the sight line through each px and the button\'s own place, size, turn and height', () => {
+     expect(BEYOND.cone.face).toEqual([0, 8])
+     const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')

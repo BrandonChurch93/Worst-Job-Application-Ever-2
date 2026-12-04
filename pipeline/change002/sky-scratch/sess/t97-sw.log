@@ -1,0 +1,59 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/cc_s95[39m
+
+ [31m❯[39m tests/b-shell-screen-words.test.ts [2m([22m[2m9 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 54[2mms[22m[39m
+     [32m✓[39m takes a mark of the cut list as the first frame that begins at or after it, and a time as the frame it falls in[32m 2[2mms[22m[39m
+     [32m✓[39m shows a line with an entry by its phrases, each from the frame its seconds fall in to the frame its until falls in, one with no end of its own to the last frame the line had, and leaves every other line as it was[32m 2[2mms[22m[39m
+     [32m✓[39m ends a phrase after its own frames, begins one on its mark at or after the line, shows nothing of a line with an empty list, and gives back a phrase whose mark is not there[32m 1[2mms[22m[39m
+[31m     [31m×[31m counts a line whose take ends before a mark from the take's length before that mark's frame of the list, and keeps the steps of a line that builds on marks[39m[32m 8[2mms[22m[39m
+     [32m✓[39m holds the thirteen approved texts as shown: every sentence is a phrase, or is named as not spoken by the laid take, or belongs to a text with no take laid[32m 1[2mms[22m[39m
+     [32m✓[39m gives every film line of the script an entry, each phrase a voice of the three kinds and times in order, and a phrase with no voice a mark[32m 2[2mms[22m[39m
+     [32m✓[39m changes no word of the text for the voice or of the phrases the sound and the live site read[32m 1[2mms[22m[39m
+     [32m✓[39m lies so in the kept list of the 960 by 540 film: every phrase on the frames its times give on the kept cut list, the shout counted back from the fire mark and kept to the rise[32m 4[2mms[22m[39m
+     [32m✓[39m is read by the captions tool of the film only: no file of the site imports it or the screen file[32m 31[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/b-shell-screen-words.test.ts[2m > [22mthe words on screen of the film, kept apart from the text for the voice[2m > [22mcounts a line whose take ends before a mark from the take's length before that mark's frame of the list, and keeps the steps of a line that builds on marks
+[31m[1mAssertionError[22m: expected [ [ 's.0', +0, 'I', 873, 907 ], …(2) ] to deeply equal [ [ 's.0', +0, 'I', 873, 908 ], …(2) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -2,17 +2,17 @@[39m
+[2m    [[22m
+[2m      "s.0",[22m
+[2m      0,[22m
+[2m      "I",[22m
+[2m      873,[22m
+[32m-     908,[39m
+[31m+     907,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "s.0",[22m
+[2m      1,[22m
+[2m      "I am",[22m
+[32m-     909,[39m
+[31m+     908,[39m
+[2m      946,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "s.0",[22m
+[2m      2,[22m
+
+[36m [2m❯[22m tests/b-shell-screen-words.test.ts:[2m86:23[22m[39m
+    [90m 84|[39m     const marks = [{ name: 'finish-fire', frame: 1111, listFrame: 1110…
+    [90m 85|[39m     [35mconst[39m got [33m=[39m [34mscreenCaptions[39m(caps[33m,[39m lines[33m,[39m [34m60[39m[33m,[39m file[33m,[39m marks)
+    [90m 86|[39m     expect(rows(got)).toEqual([['s.0', 0, 'I', 873, 908], ['s.0', 1, '…
+    [90m   |[39m                       [31m^[39m
+    [90m 87|[39m     expect(got.map((c) => [c.step, c.whole])).toEqual([[{ k: 0, n: 3 }…
+    [90m 88|[39m     [35mconst[39m missing[33m:[39m { key[33m:[39m string[33m;[39m words[33m:[39m string[33m;[39m mark[33m:[39m string }[] [33m=[39m []
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m8 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 01:14:41
+[2m   Duration [22m 2.20s[2m (transform 1.52s, setup 1.97s, import 19ms, tests 54ms, environment 0ms)[22m
+

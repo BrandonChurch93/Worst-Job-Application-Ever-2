@@ -1,0 +1,5 @@
+PROBE B1low frames 125 met 0 
+PROBE12 B1low met within 12 px 0 
+PROBE B1now frames 125 met 0 
+PROBE12 B1now met within 12 px 0 
+PROBLEMS 0

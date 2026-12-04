@@ -1,0 +1,8 @@
+import sys
+r=sys.argv[1]
+def rep(p,a,b):
+    s=open(r+p).read(); assert s.count(a)==1, a; open(r+p,'w').write(s.replace(a,b))
+W="((globalThis as { __cone?: string }).__cone ?? '')"
+rep('/src/arena/roomlight.ts',"  const dim = roomDimNow(), k = roomLightNow()\n  room.light = dim","  const dim = "+W+".includes('xd1') ? 1 : roomDimNow(), k = "+W+".includes('xt0') ? 0 : roomLightNow()\n  room.light = dim")
+rep('/src/arena/beyond.ts',"    veilOver.visible = veil.visible && capNow.on.value > 0\n","    veilOver.visible = veil.visible && capNow.on.value > 0\n    if ("+W+".includes('xv0')) { veil.visible = false; veilOver.visible = false }\n")
+rep('/src/boss/look1/dread.ts',"    for (const s of seams) s.visible = live\n","    { const w = "+W+"; if (w.includes('xe0')) kit.button.emissive.setRGB(0, 0, 0); if (w.includes('xm0')) { kit.button.envMapIntensity = 0; kit.button.clearcoat = 0 }; if (w.includes('xc0')) kit.button.color.copy(buttonFace); if (w.includes('xq') && (globalThis as { __q?: number }).__q !== Math.floor(f)) { (globalThis as { __q?: number }).__q = Math.floor(f); console.log('DBG CAP ' + f + ' day ' + day.toFixed(3) + ' emis ' + kit.button.emissive.toArray().map((v) => v.toFixed(3)).join(',') + ' color ' + kit.button.color.toArray().map((v) => v.toFixed(3)).join(',') + ' env ' + kit.button.envMapIntensity.toFixed(3) + ' coat ' + kit.button.clearcoat.toFixed(3) + ' rough ' + kit.button.roughness.toFixed(3) + ' roomLight ' + roomLightNow().toFixed(3) + ' roomDim ' + roomDimNow().toFixed(3) + ' z ' + (p.body.z + p.button.z).toFixed(1) + ' bodyz ' + p.body.z.toFixed(1) + ' at ' + p.x.toFixed(0) + ',' + p.y.toFixed(0)) } }\n    for (const s of seams) s.visible = live\n")

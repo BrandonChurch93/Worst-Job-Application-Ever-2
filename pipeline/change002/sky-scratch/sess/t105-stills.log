@@ -1,0 +1,22 @@
+FRAME zr0 1238 {"made":0,"gone":0}
+FRAME zr1 1398 {"made":0,"gone":0}
+FRAME zr2 1411 {"made":0,"gone":0}
+FRAME zr3 1504 {"made":0,"gone":0}
+FRAME zr4 1837 {"made":0,"gone":0}
+FRAME zr5 1900 {"made":0,"gone":0}
+FRAME zr6 1960 {"made":0,"gone":0}
+FRAME zr7 2028 {"made":0,"gone":0}
+FRAME zr8 2030 {"made":0,"gone":0}
+FRAME zr9 2100 {"made":0,"gone":0}
+FRAME zr10 2160 {"made":0,"gone":0}
+FRAME zr11 2221 {"made":0,"gone":0}
+FRAME zr12 2408 {"made":0,"gone":0}
+FRAME zr13 2553 {"made":0,"gone":0}
+FRAME zr14 2559 {"made":0,"gone":0}
+FRAME zr15 2665 {"made":0,"gone":0}
+FRAME zr16 2821 {"made":0,"gone":0}
+FRAME zr17 3003 {"made":0,"gone":0}
+FRAME zr18 3017 {"made":0,"gone":0}
+FRAME zr19 3175 {"made":0,"gone":0}
+LEAK null
+PROBLEMS 1 ["warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."]

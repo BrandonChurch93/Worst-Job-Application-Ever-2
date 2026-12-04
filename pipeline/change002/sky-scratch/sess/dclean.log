@@ -1,0 +1,10 @@
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/pages/marketing/index.ts, src/pages/step1/index.ts, src/ui/api.ts, ..., dynamic import will not move module into another chunk.
+
+STILL dclean 0 {"page":"decision","beat":"decision.wait","at":0.5,"camera":"home"} 960165
+STILL dclean 1 {"page":"decision","beat":"decision.wait","at":1,"camera":"home"} 960023
+STILL dclean 2 {"page":"decision","beat":"decision.letter","at":0.3,"camera":"home"} 984817
+STILL dclean 3 {"page":"decision","beat":"decision.letter","at":0.9,"camera":"home"} 1007606
+STILL dclean 4 {"page":"decision","beat":"decision.metrics","at":0.5,"camera":"home"} 1017165
+STILL dclean 5 {"page":"decision","beat":"decision.metrics","at":1,"camera":"home"} 1036376
+STILL dclean 6 {"page":"decision","beat":"decision.reset","at":0.5,"camera":"home"} 694602
+STILL dclean 7 {"page":"decision","camera":"home"} 958594

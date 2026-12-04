@@ -1,0 +1,423 @@
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index c1c389c8..41a653b5 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -7,9 +7,10 @@ import { FALLEN, HEALTH } from '../boss/plan'
+ import { buttonAt } from '../boss/look1/pose'
+ import { look, room } from '../post/look'
+ import { studio } from '../post/studio'
+-import { rnd } from './change'
++import { materials } from '../shell/materials'
++import { rnd, shake } from './change'
+ import { ARENA, EYE, PAGE, SEAMS } from './layout'
+-import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
++import { BREAKS, CUE, SCENE, filmFrameNow, sceneSecondsOf } from '../boss/film/cues'
+ import { CAP_GLSL, capNow, capUniforms } from '../boss/film/cap'
+ import { ROOM, roomDayNow, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke } from './roomlight'
+ import { breaksBox, standing } from './solids'
+@@ -32,8 +33,10 @@ export const BEYOND = {
+   field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045, glow: [0.5, 0.1], from: 1100, to: 2600, crust: 0.3, haze: [0.05, 0.06, 0.09], hazed: 0.85, top: [0.77, 0.85], side: [0.17, 0.24], sky: [0.5, 0.1], line: [0.3, 2300, 170] },
+   // far: the horizon, the third depth behind the plates and the plain. line: a low line of glow along it: how thin (square of the sine of its half height) and how strong. erupt: dim far eruptions on the film's beats: how many stand round the horizon at once, their half width (radians), how high they reach (sine), their strength, the frames they take to rise and to die, and the cues.
+   far: { line: [0.0007, 0.55], erupt: { count: 6, wide: 0.045, high: 0.07, glow: 0.5, rise: 8, lasts: 110, at: ['SLAM', 'STAGE2', 'BEAMS3', 'FALL'] } },
+-  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below. above: a row of the film's shot table whose lens stands at its first frame this high over what it looks at or higher (degrees) is drawn without the plates, so no view from above shows their flat tops past the rim; it is decided for the whole row, so the plates come and go on a cut only.
+-  skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600, above: 29 },
++  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below, and under: where the far ground is drawn under the page too (`bedWhole`), the veins glow less there than in the open, as [the share of the glow kept, over how many px inward from the gap's edge it falls to that], so the ground under the page's edge does not stand louder than the strip beyond it. above: a row of the film's shot table whose lens stands at its first frame this high over what it looks at or higher (degrees) is drawn without the plates, so no view from above shows their flat tops past the rim; it is decided for the whole row, so the plates come and go on a cut only.
++  skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600, above: 29, under: [0.35, 60] },
++  // sill: the page's own ground carried on past its lower edge in the one row of the film where the Submit button comes out: that lens looks past the edge while the room is still light, and what lay there was the slab's dark side and the far ground. How far down past the edge and how far past each side it goes, how far it laps over the page and how high it lies over it, px. It is held still against the ground's knocks, which move the arena and not the page.
++  sill: { down: 700, side: 400, over: 4, lift: 0.2 },
+   // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; face: in the film the Submit button keeps its own colour under the storm, so over its orange cap, read from the boss's own place of it in the picture, this share of the veil (its shade, its flash and its lights alike) is drawn; it comes back to the whole over this many px outward from the cap's edge, the cap is taken with this share of the depth of its side walls, and whatever stands this many px or more in front of the cap's top keeps the whole veil, by the depth of the picture, so nothing in front of the cap goes bright in a shaded scene; back: after GONE, while the storm breaks, the veil's shade comes back over the cap as [this share of it, from this share of the day being back, in full by this share], eased; before that the cap keeps all of its own colour, and by the time the day is whole the veil itself is gone; the cap's own light outruns what is left of the storm in those frames; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
+   veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], face: [0, 2, 1, 12], back: [0.55, 0.4, 0.75], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
+   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is; deck: how much of a hit's stroke glows inside the cloud deck. The hits light the deck only: the room, the floor and the shadows answer the strikes of `bolt`.
+@@ -259,11 +262,11 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+   })
+ }
+ 
+-function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+-  const f = BEYOND.field
++function bedStuff(tex: THREE.Texture, ring: THREE.ShaderMaterial | null = null, gap: readonly [number, number] = [0, 0]): THREE.ShaderMaterial {
++  const f = BEYOND.field, u = BEYOND.skirt.under
+   return new THREE.ShaderMaterial({
+     toneMapped: false, fog: false,
+-    uniforms: {
++    uniforms: ring ? ring.uniforms : {
+       uTex: { value: tex }, uTime: { value: 0 }, uK: { value: 1 }, uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uHaze: { value: v3(f.haze) }, uHigh: { value: new THREE.Vector2(1, 1) }, uSide: { value: new THREE.Vector2(f.side[0], f.side[1]) },
+       uGlow: { value: new THREE.Vector4(f.glow[0], f.glow[1], f.from, f.to) }, uLine: { value: v3(f.line) }, uFar: { value: new THREE.Vector4(f.crust, f.hazed, f.top[0], f.top[1]) }
+     },
+@@ -279,7 +282,8 @@ function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+         float warm = smoothstep(0.42, 0.62, texture2D(uTex, vAt / 5200.0 + 0.13).r * 0.7 + texture2D(uTex, vAt / 1900.0 + 0.61).g * 0.3);
+         float sx = gl_FragCoord.x / uHigh.x;
+         float band = smoothstep(uFar.z, uFar.w, gl_FragCoord.y / uHigh.y) * smoothstep(uSide.x, uSide.y, min(sx, 1.0 - sx));
+-        float glow = (vein * 0.75 + pool) * mix(uGlow.x, uGlow.y, far) * mix(uFar.x, 1.0, warm) * (1.0 - band);
++        float glow = (vein * 0.75 + pool) * mix(uGlow.x, uGlow.y, far) * mix(uFar.x, 1.0, warm) * (1.0 - band);${ring ? `
++        glow *= mix(1.0, ${u[0].toFixed(3)}, smoothstep(0.0, ${u[1].toFixed(1)}, min(${gap[0].toFixed(1)} - abs(vAt.x), ${gap[1].toFixed(1)} - abs(vAt.y))));` : ''}
+         vec3 col = uField * (0.55 + 0.9 * a) + uVein * glow;
+         float off = (length(vAt) - uLine.y) / uLine.z;
+         float line = uLine.x * exp(-off * off) * (0.3 + 0.7 * warm) * (0.6 + 0.4 * b) * (1.0 - band);
+@@ -445,6 +449,15 @@ function thingAt(to: string | readonly [number, number], view: BossView): { x: n
+   return st ? { x: (st.box.x0 + st.box.x1) / 2, y: (st.box.y0 + st.box.y1) / 2, z: ARENA.pillar.high, half: ARENA.pillar.side / 2 } : null
+ }
+ 
++// Whether the far ground is drawn under the page too at a film frame: in the film's first row the lens looks down on the page before the arena stands, and the gap round the page's edge showed the sky as a flat band; it is decided for the whole row, so it comes and goes on a cut only.
++export function bedWhole(frame: number | null): boolean {
++  const row = frame === null ? null : sceneRow(Math.floor(frame))
++  return row !== null && row === sceneRow(CUE.ARRIVAL + 1)
++}
++
++// Where the sill lies in the knocked ground so that it stays where the page is: the ground is moved by (x, -y) and turned by -roll at a knock, and this undoes it.
++export const sillHeld = (k: { x: number; y: number; roll: number }): { x: number; y: number; roll: number } => ({ x: -k.x * Math.cos(k.roll) - k.y * Math.sin(k.roll), y: -k.x * Math.sin(k.roll) + k.y * Math.cos(k.roll), roll: k.roll })
++
+ // Whether the plates of the far ground are left out at a film frame: see `skirt.above`.
+ export function platesOut(frame: number | null): boolean {
+   const row = frame === null ? null : sceneRow(Math.floor(frame))
+@@ -869,6 +882,17 @@ export function makeBeyond(seed: number): Beyond {
+   const bed = new THREE.Mesh(new THREE.ShapeGeometry(ring), bedMat)
+   bed.position.z = s.bed
+   bed.frustumCulled = false
++  const plugMat = bedStuff(tex, bedMat, [inner, innerY])
++  const plug = new THREE.Mesh(new THREE.PlaneGeometry(inner * 2, innerY * 2), plugMat)
++  plug.position.z = s.bed
++  plug.frustumCulled = false
++  plug.visible = false
++  const sillGeo = new THREE.PlaneGeometry(PAGE.w + BEYOND.sill.side * 2, BEYOND.sill.down + BEYOND.sill.over).translate(0, -PAGE.h / 2 + BEYOND.sill.over - (BEYOND.sill.down + BEYOND.sill.over) / 2, BEYOND.sill.lift)
++  for (let i = 0; i < sillGeo.attributes.uv!.count; i++) sillGeo.attributes.uv!.setXY(i, sillGeo.attributes.position!.getX(i), sillGeo.attributes.position!.getY(i))
++  const sill = new THREE.Mesh(sillGeo, materials().ceramic)
++  sill.receiveShadow = true
++  sill.frustumCulled = false
++  sill.visible = false
+ 
+   const veilMat = veilStuff(tex)
+   const veil = new THREE.Mesh(new THREE.PlaneGeometry(PAGE.w * 1.3, PAGE.h * 1.3), veilMat)
+@@ -1069,7 +1093,7 @@ export function makeBeyond(seed: number): Beyond {
+   embers.onBeforeRender = sized(emberMat)
+   ash.onBeforeRender = sized(ashMat)
+ 
+-  object.add(sky, bed, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
++  object.add(sky, bed, plug, sill, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
+ 
+   const pose = (view: BossView, low: number): void => {
+     const t = view.time
+@@ -1229,6 +1253,14 @@ export function makeBeyond(seed: number): Beyond {
+     plateLit.uLitK.value = room.beam * dusk * (BEYOND.skirt.cold + (1 - BEYOND.skirt.cold) * fire)
+     plateLit.uHazeK.value = dusk
+     plates.visible = !platesOut(frame)
++    plug.visible = bedWhole(frame)
++    sill.visible = bedWhole(frame)
++    if (sill.visible && frame !== null) {
++      const k = shake(view.time - (sceneSecondsOf(frame) - sceneSecondsOf(Math.floor(frame))), view.breaks.map((b) => b.at))
++      const held = sillHeld(k)
++      sill.rotation.z = held.roll
++      sill.position.set(held.x, held.y, 0)
++    }
+     const rimK = roomRimNow(), lash = beside ? flash.k : 0
+     rim.visible = rimK > 0 || lash > 0
+     if (rim.visible && lash > 0) {
+@@ -1308,8 +1340,8 @@ export function makeBeyond(seed: number): Beyond {
+     object,
+     pose,
+     dispose(): void {
+-      for (const m of [skyMat, bedMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
+-      for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
++      for (const m of [skyMat, bedMat, plugMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
++      for (const g of [sky.geometry, bed.geometry, plug.geometry, sillGeo, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
+       tex.dispose()
+     }
+   }
+diff --git a/src/arena/roomlight.ts b/src/arena/roomlight.ts
+index 8ca42192..b2632fea 100644
+--- a/src/arena/roomlight.ts
++++ b/src/arena/roomlight.ts
+@@ -9,12 +9,10 @@ export const ROOM_CLEARS = 120
+ 
+ // Every number of the curve.
+ export const ROOM = {
+-  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast, easing a little toward the WALK as it did; the curve is read from these keys up to GONE, where the storm breaks (see `roomLight`).
++  // keys: [film frame, light], eased from one to the next. Day until ARRIVAL, the frame at which the Submit button comes out of the page and the boss begins to form: nothing darkens at the tick of the box; from there the daylight drains to a quarter of the page's light in 56 frames (frame 7700), as the hull rises; from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast, easing a little toward the WALK as it did; the curve is read from these keys up to GONE, where the storm breaks (see `roomLight`).
+   keys: [
+     [SCENE.first, 0],
+-    [CUE.DARK, 0],
+-    [CUE.ARRIVAL - 24, 0.81],
+-    [CUE.ARRIVAL, 0.81],
++    [CUE.ARRIVAL, 0],
+     [CUE.ARRIVAL + 56, 0.81],
+     [CUE.FORMED, 0.62],
+     [CUE.POWERUP, 0.7],
+@@ -31,9 +29,9 @@ export const ROOM = {
+   // dark: the share of the room's own light that storm dusk takes away. strike: the share of that dark a full stroke of lightning gives back for its instant; a stroke gives by its square, so its dying tail leaves the room dark.
+   dark: 0.93,
+   strike: 0.9,
+-  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, so the shadows are long. tallIn: the frames after DARK at which it starts to grow from nothing and the frames it takes: the site hands the live page over to the film one frame after DARK, and that frame and the one before it are drawn with the page's own shadows. From there it is one value to the scene's last frame.
++  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, so the shadows are long. tallFrom: the frames after ARRIVAL at which it starts, whole at once: the frame of the first cut of the lens (7700), so while the Submit button rises out of the page and flies, its shadow is the page's own short one and lies under it, and the long shadows begin with the new picture
+   tall: 0.4,
+-  tallIn: [2, 30],
++  tallFrom: 56,
+   // rim: a cool light from low on the dusk horizon for the two stretches where the dark room loses the arrow and the boss's outline (from the roar at STAGE2 through the run after the change, the beams): [film frame, share] keys, eased like the curve; how strong it is at 1; its colour; how far round from the horizon the lens looks at it stands (radians; a quarter turn is the side) and how high (radians). It throws no shadow and lights what stands up, hardly the floor.
+   rim: { keys: [[CUE.STAGE2 - 5, 0], [CUE.STAGE2, 1], [CUE.STAGE2 + 87, 1], [CUE.STAGE2 + 92, 0], [CUE.BEAMS3 - 5, 0], [CUE.BEAMS3, 1], [CUE.BEAMS3 + 100, 1], [CUE.VOLLEY, 0]], strength: 1.6, colour: [0.55, 0.72, 1.0], side: 1.75, high: 0.04 },
+   // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
+@@ -73,9 +71,9 @@ export function roomShaft(frame: number): number {
+   return ease((frame - ROOM.shaft.from) / ROOM.shaft.frames)
+ }
+ 
+-// How much more of its height a thing keeps for its shadow at a film frame: nothing until `tallIn[0]` frames after DARK, then eased up to `tall`, nothing after the scene.
++// How much more of its height a thing keeps for its shadow at a film frame: nothing before `tallFrom` frames after ARRIVAL, `tall` from that frame on, nothing after the scene.
+ export function roomTall(frame: number): number {
+-  return frame > SCENE.last ? 0 : ROOM.tall * ease((frame - CUE.DARK - ROOM.tallIn[0]) / ROOM.tallIn[1])
++  return frame > SCENE.last || frame < CUE.ARRIVAL + ROOM.tallFrom ? 0 : ROOM.tall
+ }
+ 
+ // The same two for the picture now being drawn: day and no shaft whenever it is not a frame of the real film, or not a frame of this scene.
+diff --git a/src/boss/film/cap.ts b/src/boss/film/cap.ts
+index fe48aeb0..3de11c23 100644
+--- a/src/boss/film/cap.ts
++++ b/src/boss/film/cap.ts
+@@ -1,8 +1,14 @@
+ import * as THREE from 'three'
++import { CUE } from './cues'
+ 
+ export const CAP = { keep: 1, soft: 9, grow: 5, lip: 0.3, lit: 0.8, fade: 0.5, clear: 3, under: 12, from: [0, 0.06], wall: 0.5, edge: [0.3, 0.75] } as const
+ const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
+ export const capLit = (gone: number, after: number, from: number, to: number): number => 1 + CAP.lit * ease((gone - from) / (to - from)) * (1 - ease(after / CAP.fade))
++export const CAP_HOLD = { day: 0.81, rise: 0.72, bend: 1.3, from: 44, to: 56 } as const
++export function capHeld(frame: number, light: number, own: number): { own: number; mirror: number } {
++  const back = ease((frame - CUE.ARRIVAL - CAP_HOLD.from) / (CAP_HOLD.to - CAP_HOLD.from))
++  return { own: own + (CAP_HOLD.day + CAP_HOLD.rise * Math.pow(light, CAP_HOLD.bend) - own) * (1 - back), mirror: back }
++}
+ export const capNow = { on: { value: 0 }, fx: { value: 0 }, wall: { value: 0 }, deep: { value: 0 }, at: new THREE.Vector3(), long: new THREE.Vector3(1, 0, 0), wide: new THREE.Vector3(0, 1, 0), half: new THREE.Vector3(1, 1, 1) }
+ 
+ const up = new THREE.Vector3()
+diff --git a/src/boss/look1/dread.ts b/src/boss/look1/dread.ts
+index b3457890..dfb121f2 100644
+--- a/src/boss/look1/dread.ts
++++ b/src/boss/look1/dread.ts
+@@ -9,7 +9,7 @@ import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt,
+ import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
+ import { fightPlaceAt } from '../fight/choreo'
+ import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
+-import { CAP, capLit, capSet } from '../film/cap'
++import { CAP, capHeld, capLit, capSet } from '../film/cap'
+ import { sceneShot } from '../film/shots'
+ import { dayBack } from '../film/day'
+ import type { BossView } from '../view'
+@@ -275,14 +275,14 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
+     const day = film ? buttonDay(f, roomLightNow()) : 0
+     if (film && p.shown) {
+-      const own = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
++      const own = capHeld(f, roomLightNow(), Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1])).own, shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
+       kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day) / (1 + shaft.colour[1] * lift), buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day) / (1 + shaft.colour[2] * lift))
+     } else kit.button.emissive.copy(buttonLit)
+     kit.button.color.setRGB(buttonFace.r * (1 - (1 - TALL.face[0]) * day), buttonFace.g * (1 - (1 - TALL.face[1]) * day), buttonFace.b * (1 - (1 - TALL.face[2]) * day))
+     kit.button.clearcoat = buttonCoat * (1 - TALL.matt * day)
+     kit.button.roughness = buttonRough + (1 - buttonRough) * TALL.matt * day
+     kit.button.specularIntensity = buttonShine * (1 - TALL.matt * day)
+-    kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss * (1 - TALL.matt * day) : buttonEnv
++    kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss * (1 - TALL.matt * day) * capHeld(f, roomLightNow(), 0).mirror : buttonEnv
+     for (const s of seams) s.visible = live
+     if (!live) for (const s of scars) s.g.visible = false
+     dress.visible = live
+diff --git a/src/boss/look1/pose.ts b/src/boss/look1/pose.ts
+index 68f48ac3..a7a83203 100644
+--- a/src/boss/look1/pose.ts
++++ b/src/boss/look1/pose.ts
+@@ -410,7 +410,7 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
+   }
+ 
+   return {
+-    x: wx, y: wy, shown: f > 0 || view.phase !== 'form' || filmFrameNow() !== null, body, hull,
++    x: wx, y: wy, shown: f > 0 || view.phase !== 'form', body, hull,
+     button: { z: buttonZ, sx: sx * (1 - PRESS.squash * fist), sy: sy * (1 - PRESS.squash * fist), jx, jy, glow: bump(f, 0, FORM.launch + 0.02) },
+     wings: [wingA, wingB],
+     hatch: { x: HATCH.cx - HATCH.slide * hatchOpen, z: HATCH.top + 7 * bump(t, TURRET.hatch[0], TURRET.hatch[0] + 0.06) + (hatchOpen > 0 ? 3 * hatchOpen : 0), seam: 1.4 + 3 * bump(t, 0, 0.2) + 0.6 * Math.sin(now * 3) * 0.3, gone: off },
+diff --git a/src/pages/step4/index.ts b/src/pages/step4/index.ts
+index 562af5dc..af0b8810 100644
+--- a/src/pages/step4/index.ts
++++ b/src/pages/step4/index.ts
+@@ -891,7 +891,7 @@ function fightPage(): PageLogic {
+     },
+     draw(out: DrawList) {
+       const over: Record<string, Partial<Shape> | null> = { 'fight-type': null }
+-      const loose = s.stage !== 'verify' && !s.inSocket
++      const loose = s.stage !== 'verify' && !s.inSocket && (filmFrameNow() === null || s.clock > LEAD)
+       if (loose) over['submit-cap'] = null
+       if (s.cracked && !s.inSocket) over.submit = null
+       else if (s.pressed >= 0) over['submit-cap'] = { z1: heights.button - heights.keyTravel }
+diff --git a/tests/c8s-boss-caphold.test.ts b/tests/c8s-boss-caphold.test.ts
+new file mode 100644
+index 00000000..9f63d14f
+--- /dev/null
++++ b/tests/c8s-boss-caphold.test.ts
+@@ -0,0 +1,29 @@
++import { describe, expect, it } from 'vitest'
++import { CUE, SCENE } from '../src/boss/film/cues'
++import { roomLight } from '../src/arena/roomlight'
++import { CAP_HOLD, capHeld } from '../src/boss/film/cap'
++
++describe('the Submit cap keeps its orange while the room darkens', () => {
++  it('holds its own light and no mirror from the frame it stands in for the page button until the hold eases back, and is the cap as it was from then on', () => {
++    const from = CUE.ARRIVAL + CAP_HOLD.from, to = CUE.ARRIVAL + CAP_HOLD.to
++    for (let f = SCENE.first; f <= from; f++) {
++      const c = capHeld(f, roomLight(f), 0.2)
++      expect(c.mirror, `frame ${f}`).toBe(0)
++      expect(c.own, `frame ${f}`).toBeCloseTo(CAP_HOLD.day + CAP_HOLD.rise * Math.pow(roomLight(f), CAP_HOLD.bend), 9)
++      expect(c.own, `frame ${f}`).toBeGreaterThanOrEqual(CAP_HOLD.day)
++    }
++    let was = 0
++    for (let f = from; f <= to; f++) {
++      const c = capHeld(f, roomLight(f), 0.2)
++      expect(c.mirror, `frame ${f}`).toBeGreaterThanOrEqual(was)
++      was = c.mirror
++    }
++    for (const f of [to, to + 1, CUE.ROUND1, CUE.FALL, CUE.DOWN + 600]) for (const own of [0, 0.37, 1.4]) expect(capHeld(f, roomLight(f), own)).toEqual({ own, mirror: 1 })
++  })
++  it('never takes a step in its own light between two frames in a row', () => {
++    for (let f = SCENE.first; f < CUE.ARRIVAL + CAP_HOLD.to; f++) {
++      const own = (n: number): number => capHeld(n, roomLight(n), roomLight(n)).own
++      expect(Math.abs(own(f + 1) - own(f)), `frame ${f}`).toBeLessThan(0.08)
++    }
++  })
++})
+diff --git a/tests/c8s-roomlight.test.ts b/tests/c8s-roomlight.test.ts
+index 6e4f9717..d8c46514 100644
+--- a/tests/c8s-roomlight.test.ts
++++ b/tests/c8s-roomlight.test.ts
+@@ -4,21 +4,23 @@ import { look, room } from '../src/post/look'
+ import { ROOM, ROOM_CLEARS, roomDay, roomDayNow, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, roomTall, setRoomStroke } from '../src/arena/roomlight'
+ import { shadowTall } from '../src/post/studio'
+ import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
++import { sceneRow } from '../src/boss/film/shots'
+ 
+ const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
+ 
+ describe('the room light of the film', () => {
+   afterEach(() => { setFilmFrame(null); setRoomStroke(0) })
+ 
+-  it('is day until DARK and starts to fall there', () => {
+-    for (const f of [0, C.TICK, C.TICK + 100, C.DARK]) expect(roomLight(f)).toBe(0)
+-    expect(roomLight(C.DARK + 30)).toBeGreaterThan(0)
++  it('is day until ARRIVAL, through the tick of the box and every frame after it, and starts to fall there', () => {
++    for (const f of [0, C.TICK, C.TICK + 100, C.DARK, C.DARK + 30, C.ARRIVAL - 24, C.ARRIVAL]) expect(roomLight(f)).toBe(0)
++    for (let f = C.DARK; f <= C.ARRIVAL; f += 0.125) expect(roomLight(f)).toBe(0)
++    expect(roomLight(C.ARRIVAL + 30)).toBeGreaterThan(0)
+   })
+ 
+-  it('never brightens from DARK to ARRIVAL, from FORMED to ROUND2 nor from 30 frames after ROUND2 to a second after STAGE2, is dark through the power-up, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1', () => {
++  it('never brightens from DARK to 56 frames after ARRIVAL, from FORMED to ROUND2 nor from 30 frames after ROUND2 to a second after STAGE2, is dark through the power-up, is a quarter of the light 56 frames after ARRIVAL with no step of more than a twentieth on the way, and stays between 0 and 1', () => {
+     for (const f of [C.POWERUP + 20, C.POWERUP + 60, C.ROUND2]) expect(1 - ROOM.dark * roomLight(f)).toBeLessThan(0.12)
+     expect(roomLight(C.ROUND2 + 30)).toBeLessThan(roomLight(C.STAGE2))
+-    for (const [from, to] of [[C.DARK, C.ARRIVAL], [C.FORMED, C.ROUND2], [C.ROUND2 + 30, C.STAGE2 + 60]] as const) {
++    for (const [from, to] of [[C.DARK, C.ARRIVAL + 56], [C.FORMED, C.ROUND2], [C.ROUND2 + 30, C.STAGE2 + 60]] as const) {
+       let was = 0
+       for (let f = from; f <= to; f++) {
+         const v = roomLight(f)
+@@ -26,8 +28,9 @@ describe('the room light of the film', () => {
+         was = v
+       }
+     }
+-    for (const f of [C.ARRIVAL - 24, C.ARRIVAL]) expect(1 - ROOM.dark * roomLight(f)).toBeCloseTo(0.25, 1)
+-    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL))
++    expect(1 - ROOM.dark * roomLight(C.ARRIVAL + 56)).toBeCloseTo(0.25, 1)
++    for (let f = C.ARRIVAL; f < C.ARRIVAL + 56; f++) expect(roomLight(f + 1) - roomLight(f)).toBeLessThan(0.05)
++    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL + 56))
+     for (let f = C.TICK - 10; f <= C.END + 10; f += 0.5) {
+       expect(roomLight(f)).toBeGreaterThanOrEqual(0)
+       expect(roomLight(f)).toBeLessThanOrEqual(1)
+@@ -133,7 +136,7 @@ describe('the room light of the film', () => {
+     expect(ROOM.rim.high).toBeLessThan(0.1)
+     expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
+   })
+-  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows grow in after it over about 30 frames and stay', () => {
++  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows wait through the row in which the button comes out and flies, to its last frame 7699, are whole at the first frame after the cut of the lens, and stay', () => {
+     const lit = (f: number): number[] => {
+       setFilmFrame(f)
+       roomLightApply()
+@@ -143,18 +146,11 @@ describe('the room light of the film', () => {
+     expect(join[0]).toBe(0)
+     expect(before[0]).toBe(0)
+     join.forEach((v, i) => expect(Math.abs(v - before[i]!)).toBeLessThan(0.001))
+-    for (let f = C.DARK - 2; f <= C.DARK + ROOM.tallIn[0]; f += 0.125) expect(roomTall(f)).toBe(0)
+-    expect(ROOM.tallIn[0]).toBeGreaterThanOrEqual(2)
+-    expect(ROOM.tallIn[1]).toBeGreaterThanOrEqual(20)
+-    expect(ROOM.tallIn[1]).toBeLessThanOrEqual(40)
+-    let was = 0
+-    for (let f = C.DARK; f <= C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1] + 5; f += 0.5) {
+-      const v = roomTall(f)
+-      expect(v).toBeGreaterThanOrEqual(was)
+-      expect(v - was).toBeLessThan(ROOM.tall * 0.05)
+-      was = v
+-    }
+-    for (const f of [C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1], C.ARRIVAL, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
++    const cut = C.ARRIVAL + ROOM.tallFrom
++    for (let f = C.DARK - 2; f < cut; f += 0.125) expect(roomTall(f)).toBe(0)
++    expect(sceneRow(cut - 1)).toBe(sceneRow(C.ARRIVAL + 1))
++    expect(sceneRow(cut)).not.toBe(sceneRow(cut - 1))
++    for (const f of [cut, cut + 0.5, C.FORMED, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
+     expect(roomTall(C.END + 1)).toBe(0)
+     expect(lit(C.FIRE)[0]).toBe(ROOM.tall)
+     setFilmFrame(null)
+diff --git a/tests/c8s-sky.test.ts b/tests/c8s-sky.test.ts
+index 22b4893e..75da13a3 100644
+--- a/tests/c8s-sky.test.ts
++++ b/tests/c8s-sky.test.ts
+@@ -3,7 +3,7 @@ import * as THREE from 'three'
+ import { afterEach, describe, expect, it } from 'vitest'
+ import type { BossView } from '../src/boss/view'
+ import { HEALTH } from '../src/boss/plan'
+-import { BEYOND, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
++import { BEYOND, bedWhole, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, sillHeld, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
+ import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+ import { ROWS } from '../src/boss/film/shots'
+ import { ROOM_CLEARS, roomDay, roomLight } from '../src/arena/roomlight'
+@@ -73,7 +73,7 @@ describe('the film sky and far ground', () => {
+     far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
+     expect(boltOf(null, far).k).toBe(0)
+     expect(boltOf(CUE.FORMED - 1, far).k).toBe(0)
+-    expect(boltOf(CUE.SLAM + 40, far).k).toBe(0)
++    expect(boltOf(CUE.HIT2 + 40, far).k).toBe(0)
+     b.at.forEach((s, n) => {
+       const at = CUE[s.cue] + s.after
+       const first = boltOf(at, far)
+@@ -364,6 +364,45 @@ describe('the film sky and far ground', () => {
+     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
+   })
+ 
++  it('draws the far ground under the page too in the film\'s first row only, from the frame after ARRIVAL to that row\'s cut, and never on the site', () => {
++    const first = ROWS.find((r) => r.from === CUE.ARRIVAL + 1)!
++    expect(first.until).toBeGreaterThan(first.from)
++    expect(bedWhole(null)).toBe(false)
++    for (let f = SCENE.first; f <= CUE.ARRIVAL; f++) expect(bedWhole(f)).toBe(false)
++    for (let f = first.from; f < first.until; f++) expect(bedWhole(f)).toBe(true)
++    for (let f = first.until; f <= SCENE.last; f++) expect(bedWhole(f)).toBe(false)
++  })
++
++  it('carries the page\'s own ground on past its lower edge in that row only, lapped over the edge and held still against the ground\'s knocks', () => {
++    expect(BEYOND.sill.over).toBeGreaterThanOrEqual(2)
++    expect(BEYOND.sill.down).toBeGreaterThanOrEqual(400)
++    expect(BEYOND.sill.lift).toBeGreaterThan(0)
++    expect(BEYOND.sill.lift).toBeLessThan(1)
++    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
++    expect(src).toMatch(/const sill = new THREE\.Mesh\(sillGeo, materials\(\)\.ceramic\)/)
++    expect(src).toMatch(/sill\.visible = false\n/)
++    expect(src.match(/sill\.visible = /g)).toHaveLength(2)
++    expect(src).toMatch(/sill\.visible = bedWhole\(frame\)\n/)
++    expect(src).not.toMatch(/ceramic\.dispose|sill\.material\.dispose/)
++    const shaken = fs.readFileSync('src/pages/step4/real/index.ts', 'utf8')
++    expect(shaken).toMatch(/group\.position\.set\(k\.x, -k\.y, 0\)\n\s*group\.rotation\.z = -k\.roll/)
++    for (const k of [{ x: 0, y: 0, roll: 0 }, { x: 14, y: -9, roll: 0.004 }, { x: -22, y: 17, roll: -0.011 }, { x: 3, y: 40, roll: 0.3 }]) {
++      const ground = new THREE.Group(), sill = new THREE.Group()
++      ground.position.set(k.x, -k.y, 0)
++      ground.rotation.z = -k.roll
++      const held = sillHeld(k)
++      sill.position.set(held.x, held.y, 0)
++      sill.rotation.z = held.roll
++      ground.add(sill)
++      ground.updateMatrixWorld(true)
++      for (const at of [[0, 0], [300, -500], [-760, -1210]] as const) {
++        const p = new THREE.Vector3(at[0], at[1], BEYOND.sill.lift).applyMatrix4(sill.matrixWorld)
++        expect(Math.abs(p.x - at[0])).toBeLessThan(1e-6)
++        expect(Math.abs(p.y - at[1])).toBeLessThan(1e-6)
++      }
++    }
++  })
++
+   it('leaves the plates of the far ground out of every row of the film that starts from 36 degrees above or more, keeps them in every row that starts at 18 degrees or less, and changes them on a cut only', () => {
+     expect(BEYOND.skirt.above).toBeLessThan(36)
+     expect(BEYOND.skirt.above).toBeGreaterThan(18)

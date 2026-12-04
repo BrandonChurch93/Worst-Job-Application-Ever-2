@@ -1,0 +1,10 @@
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/pages/marketing/index.ts, src/pages/step1/index.ts, src/ui/api.ts, ..., dynamic import will not move module into another chunk.
+
+STILL hd54 0 {"page":"boss","beat":"boss.slabs","at":0.46,"camera":"home"} 1090092
+STILL hd54 1 {"page":"boss","beat":"boss.finish","at":0.35,"camera":"home"} 854704
+STILL hd54 2 {"page":"boss","beat":"boss.finish","at":1,"camera":"home"} 1133742
+STILL hd54 3 {"page":"boss","camera":"home"} 970439
+STILL hd54 4 {"page":"boss","beat":"boss.slabs","at":0.2,"camera":"home"} 1086357
+STILL hd54 5 {"page":"boss","beat":"boss.finish","at":0.15,"camera":"home"} 947741
+STILL hd54 6 {"page":"boss","beat":"boss.finish","at":0.6,"camera":"home"} 1150262
+STILL hd54 7 {"page":"boss","beat":"boss.finish","at":0.85,"camera":"home"} 1149791

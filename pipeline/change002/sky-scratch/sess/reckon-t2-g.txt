@@ -1,0 +1,24 @@
+
+ RUN  v4.1.12 /tmp/cc_s95
+
+stdout | tests/zz-place.test.ts > prints where the torn parts go on the picture
+PLACE
+52.1+ 57 W 12433 | part world 586,336,46 | cap world 452,-17,121 | off 134,353
+52.1+57 film 12433 | part 321,152,396,203 (75 by 51) in 100% low z 1 off the floor behind 0% (horizon y -1503) long 80 broadside 92% sight 0.83,0.47,-0.31 | hull 230,-29,826,558 gap 0 | cap 514,149,613,218 gap 118 (in box 0 of 615, before 0; 0.89 px a unit) | he 164,325,294,524 gap 122 | beam gap 104 (in core 0, before 0)
+52.1+142 W 12518 | part world 935,406,46 | cap world 800,53,121 | off 134,353
+52.1+142 film 12518 | part 412,68,483,118 (71 by 50) in 100% low z 1 off the floor behind 100% (horizon y -1503) long 76 broadside 91% sight 0.84,0.46,-0.29 | hull 232,-120,1039,556 gap 0 | cap 600,63,692,126 gap 117 (in box 0 of 615, before 0; 0.84 px a unit) | he 162,329,292,528 gap 211 | beam gap 103 (in core 0, before 0)
+52.4+ 57 W 12519 | part world 700,-281,49 | cap world 856,52,105 | off -155,-333
+52.4+57 film 12519 | part 697,164,985,268 (288 by 104) in 86% low z 1 off the floor behind 8% (horizon y -1503) long 288 broadside 99% sight 0.87,0.38,-0.32 | hull 231,-122,1045,556 gap 0 | cap 621,76,712,115 gap 89 (in box 0 of 2292, before 0; 0.84 px a unit) | he 161,329,291,528 gap 406 | beam gap 105 (in core 0, before 0)
+52.4+142 W 12604 | part world 717,-281,47 | cap world 831,60,64 | off -114,-341
+52.4+142 film 12604 | part 200,488,487,682 (287 by 194) in 26% low z 1 off the floor behind 0% (horizon y -1604) long 296 broadside 70% sight -0.13,0.91,-0.40 | hull -1021,76,2614,704 gap 1 | cap 406,382,612,417 gap 89 (in box 0 of 2292, before 0; 1.19 px a unit) | he -1129,211,-963,434 gap 1163 | beam gap 88 (in core 0, before 0)
+53.1+ 57 W 12547 | part world 821,469,47 | cap world 821,58,119 | off 0,411
+53.1+57 film 12547 | part 238,63,472,168 (234 by 105) in 100% low z 1 off the floor behind 69% (horizon y -1503) long 234 broadside 99% sight 0.83,0.47,-0.29 | hull 234,-155,1150,557 gap 1 | cap 604,60,695,122 gap 132 (in box 0 of 2340, before 0; 0.84 px a unit) | he 162,331,292,530 gap 163 | beam gap 127 (in core 0, before 0)
+
+ ✓ tests/zz-place.test.ts (1 test) 2286ms
+   ✓ prints where the torn parts go on the picture  2284ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  16:50:41
+   Duration  6.03s (transform 2.66s, setup 2.52s, import 1.05s, tests 2.29s, environment 0ms)
+

@@ -1,0 +1,2 @@
+{ "out": "/tmp/sess/r4/probe-shout2.json", "boxes": [
+  { "name": "S2", "x": 42.5, "y": 48.8, "w": 875, "h": 73.4, "first": 12199, "last": 12427, "step": 1 } ] }

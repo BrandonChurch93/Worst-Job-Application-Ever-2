@@ -1,0 +1,192 @@
+import * as THREE from 'three'
+import { GRID, at } from '../clock'
+
+// FIGHT SCENE, THE KILL, bars 52 and 53 (the finish, s8): on each break one part of the machine tears off on the beat and flies clear across the lens,
+// and sparks and smoke stand at the wound until the legs go on 53.3. The boss's cell calls tear(n, m, s) after its own pose. All PICKS.
+export const TEARS = { on: true }
+
+interface Holder { look: { object: THREE.Object3D }; group: THREE.Object3D }
+interface Stood { x: number; y: number; heading: number; gone?: number }
+
+// leg: which leg leaves whole (null: the seat round the cap, where a gun leaves). size: how large the break is against the last one. reach: how far out it comes to lie, set to the width of the eye on that break. east: a lean of its way toward the page's right, so it stays in the eye from above. narrow: how much of its sideways way is taken off, so it goes up the picture of the long lens and not out of its side. kick: its speed upward as it leaves.
+const BREAKS = [
+  { on: '52.1', leg: null, size: 0.55, reach: 130, east: 0, narrow: 0, kick: 420 },
+  { on: '52.4', leg: 0, size: 0.8, reach: 280, east: 0, narrow: 0, kick: 420 },
+  { on: '53.1', leg: 2, size: 1, reach: 150, east: 4, narrow: 0, kick: 420 },
+  { on: '53.2', leg: 3, size: 1.25, reach: 200, east: 0, narrow: 0.8, kick: 1100 }
+] as const
+const UNTIL = '53.3'
+// Each part flies straight out from the cap, on the floor's plane the line from the cap through its root: away from the cap, never across it. It leaves fast and is braked, so it comes to lie its break's `reach` away, free of the body, and stays in the picture.
+const THROW = { brake: 0.055, fall: 2600, spin: 9, lie: 14 } as const
+const SEAT = { far: 46, low: 8 } as const
+const SPARK = { n: 16, speed: [420, 1500], life: [0.22, 0.5], fall: 1700, size: 24, again: 12, few: 5 } as const
+const SMOKE = { n: 5, round: 34, rise: 150, drift: 60, size: [48, 174], k: 0.5 } as const
+const FLASH = { full: 2, tail: 8, r: 200, after: 110, core: 0.3, lift: 50, out: 0.45 } as const
+const EMBER = { frames: 30, size: 80, trail: 6, step: 1.5 } as const
+const GUN = 'look1-gun'
+const HOT = new THREE.Color(3, 1.5, 0.5)
+const SOOT = new THREE.Color(0.05, 0.045, 0.04)
+const WHITE = new THREE.Color(4, 2.6, 1.2)
+
+const hash = (a: number, b: number, c: number): number => {
+  let h = (Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263) ^ Math.imul(c + 1, 2147483647)) >>> 0
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+const bump = (u: number): number => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u))
+
+function soft(core = 0): THREE.DataTexture {
+  const w = 32, data = new Uint8Array(w * w * 4)
+  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+    const r = Math.hypot(i + 0.5 - w / 2, j + 0.5 - w / 2) / (w / 2), a = Math.min(1, Math.max(0, 1 - r) / (1 - core))
+    data.set([255, 255, 255, Math.round(255 * a * a)], (j * w + i) * 4)
+  }
+  const t = new THREE.DataTexture(data, w, w)
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearFilter
+  t.needsUpdate = true
+  return t
+}
+
+interface Kit { root: THREE.Group; sparks: THREE.Sprite[][]; smoke: THREE.Sprite[][]; flash: THREE.Sprite[]; ember: THREE.Sprite[]; trail: THREE.Sprite[][] }
+function kitOf(m: Holder): Kit {
+  const had = m.group.userData.tears as Kit | undefined
+  if (had) return had
+  const map = soft(), root = new THREE.Group()
+  const spark = new THREE.SpriteMaterial({ map, color: HOT, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, transparent: true })
+  const one = (mat: THREE.SpriteMaterial): THREE.Sprite => { const s = new THREE.Sprite(mat); s.visible = false; root.add(s); return s }
+  const dark = (): THREE.SpriteMaterial => new THREE.SpriteMaterial({ map, color: SOOT, depthWrite: false, toneMapped: false, transparent: true, opacity: 0 })
+  const full = soft(FLASH.core)
+  const streak = new THREE.SpriteMaterial({ map: full, color: HOT, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, transparent: true })
+  const lit = (): THREE.SpriteMaterial => new THREE.SpriteMaterial({ map: full, color: WHITE, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, transparent: true, opacity: 0 })
+  const kit: Kit = {
+    root,
+    sparks: BREAKS.map(() => Array.from({ length: SPARK.n + SPARK.few }, () => one(spark))),
+    smoke: BREAKS.map(() => Array.from({ length: SMOKE.n }, () => one(dark()))),
+    flash: BREAKS.map(() => one(lit())),
+    ember: BREAKS.map(() => one(lit())),
+    trail: BREAKS.map(() => Array.from({ length: EMBER.trail }, () => one(streak)))
+  }
+  root.name = 'fight-tears'
+  ;(m.group.parent ?? m.group).add(root)
+  m.group.userData.tears = kit
+  return kit
+}
+
+const P = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), AXIS = new THREE.Vector3()
+
+const landed = (k: number, z0: number): number => (BREAKS[k]!.kick + Math.sqrt(BREAKS[k]!.kick ** 2 + 2 * THROW.fall * Math.max(0, z0 - THROW.lie))) / THROW.fall
+const arc = (t: number, k: number, way: readonly number[], z0: number): THREE.Vector3 => {
+  const size = BREAKS[k]!.size, out = BREAKS[k]!.reach * (0.85 + 0.15 * size) * (1 - Math.exp(-t / THROW.brake)), u = Math.min(t, landed(k, z0))
+  return D.set(way[0]! * out, way[1]! * out, Math.max(Math.min(0, THROW.lie - z0), BREAKS[k]!.kick * u - 0.5 * THROW.fall * u * u))
+}
+
+// A part leaves whole: its pieces turn as one about the middle one and fly on one arc, then lie where they land; once the old body's own death takes the parts, it is not drawn.
+function fly(leg: THREE.Object3D[], k: number, t: number, size: number, late: boolean, way: readonly number[]): void {
+  const knee = leg[leg.length >> 1]!
+  knee.getWorldPosition(C)
+  arc(t, k, way, C.z)
+  AXIS.set(hash(k, 1, 5) - 0.5, hash(k, 2, 5) - 0.5, 0.6 + hash(k, 3, 5)).normalize()
+  R.setFromAxisAngle(AXIS, THROW.spin * size * Math.min(t, landed(k, C.z)))
+  for (const o of leg) {
+    if (late || !o.parent) { o.visible = false; continue }
+    o.getWorldPosition(P).sub(C).applyQuaternion(R).add(C).add(D)
+    o.parent.getWorldQuaternion(Q)
+    o.quaternion.premultiply(Q).premultiply(R).premultiply(Q.invert())
+    o.position.copy(o.parent.worldToLocal(P))
+  }
+}
+
+// The gun that the old death throws clear (the second of the look); the first lies on the floor for the walk and is never touched.
+function tornGun(look: THREE.Object3D): THREE.Object3D[] {
+  const guns: THREE.Object3D[] = []
+  look.traverse((o) => { if (o.name === GUN) guns.push(o) })
+  const gun = guns[1]
+  return gun && gun.visible ? [gun] : []
+}
+const outFrom = (cap: THREE.Vector3, root: THREE.Vector3, east: number, narrow: number): readonly number[] => {
+  const dx = root.x - cap.x, dy = root.y - cap.y, d = Math.hypot(dx, dy) || 1, x = (dx / d) * (1 - narrow) + east, y = dy / d, l = Math.hypot(x, y) || 1
+  return [x / l, y / l]
+}
+
+export const tear = (n: number, m: Holder, s: Stood): void => {
+  const kit = m.group.userData.tears as Kit | undefined
+  if (kit) for (const o of kit.root.children) o.visible = false
+  if (!TEARS.on || n < at(BREAKS[0].on)) return
+  const look = m.look.object
+  look.updateWorldMatrix(true, true)
+  const fx = kitOf(m), late = n >= at(UNTIL), fps = GRID.fps
+  const wounds: (THREE.Vector3 | null)[] = BREAKS.map((b) => {
+    if (n < at(b.on) || late) return null
+    if (b.leg === null) {
+      const cap = look.getObjectByName('boss-button')
+      if (!cap) return null
+      const w = cap.getWorldPosition(new THREE.Vector3())
+      return w.set(w.x - Math.cos(s.heading) * SEAT.far, w.y + SEAT.far, w.z - SEAT.low)
+    }
+    const hip = look.getObjectByName(`thigh.${b.leg}`)
+    return hip && hip.visible ? hip.getWorldPosition(new THREE.Vector3()) : null
+  })
+  const ends: (THREE.Object3D | null)[] = BREAKS.map(() => null)
+  const cap = look.getObjectByName('boss-button')?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(s.x, s.y, 0)
+  const ways: (readonly number[])[] = BREAKS.map((b, k) => outFrom(cap, wounds[k] ?? cap, b.east, b.narrow))
+  BREAKS.forEach((b, k) => {
+    if (n < at(b.on)) return
+    const leg = b.leg === null ? tornGun(look) : ['thigh', 'shin', 'foot'].map((p) => look.getObjectByName(`${p}.${b.leg}`)).filter((o): o is THREE.Object3D => o !== undefined)
+    if (leg.length !== (b.leg === null ? 1 : 3)) return
+    if (b.leg === null && wounds[k]) leg[0]!.getWorldPosition(wounds[k]!)
+    ways[k] = outFrom(cap, leg[0]!.getWorldPosition(P), b.east, b.narrow)
+    fly(leg, k, (n - at(b.on)) / fps, b.size, late, ways[k]!)
+    if (leg[0]!.visible) ends[k] = leg[0]!
+  })
+  fx.root.updateWorldMatrix(true, false)
+  const put = (o: THREE.Sprite, x: number, y: number, z: number, size: number): void => {
+    o.position.copy(fx.root.worldToLocal(P.set(x, y, z)))
+    o.scale.setScalar(size)
+    o.visible = size > 0.5
+  }
+  BREAKS.forEach((b, k) => {
+    const w = wounds[k]
+    if (!w) return
+    const f = n - at(b.on), t = f / fps
+    fx.sparks[k]!.forEach((o, j) => {
+      const first = j < SPARK.n
+      const round = first ? 0 : Math.floor(f / SPARK.again)
+      if (!first && round < 1) return
+      const age = first ? t : (f - round * SPARK.again) / fps
+      const life = SPARK.life[0] + (SPARK.life[1] - SPARK.life[0]) * hash(k, j, round)
+      if (age >= life) return
+      const a = 2 * Math.PI * hash(k, j, round + 101), up = 0.2 + 0.8 * hash(k, j, round + 202)
+      const v = (SPARK.speed[0] + (SPARK.speed[1] - SPARK.speed[0]) * hash(k, j, round + 303)) * (first ? b.size : 0.5)
+      const flat = Math.sqrt(1 - up * up * 0.6)
+      put(o, w.x + Math.cos(a) * flat * v * age + ways[k]![0]! * v * age * 0.6, w.y + Math.sin(a) * flat * v * age + ways[k]![1]! * v * age * 0.6, Math.max(0, w.z + up * v * 0.7 * age - 0.5 * SPARK.fall * age * age), SPARK.size * b.size * (1 - age / life) + 1)
+    })
+    fx.smoke[k]!.forEach((o, j) => {
+      const u = f / SMOKE.round - j / SMOKE.n
+      if (u < 0) return
+      const turn = Math.floor(u), ph = u - turn, age = (ph * SMOKE.round) / fps
+      const side = (hash(k, j, turn + 404) - 0.5) * SMOKE.drift
+      ;(o.material as THREE.SpriteMaterial).opacity = SMOKE.k * bump(ph)
+      put(o, w.x + side * ph, w.y + side * 0.5 * ph, w.z + SMOKE.rise * age, (SMOKE.size[0] + (SMOKE.size[1] - SMOKE.size[0]) * ph) * b.size)
+    })
+    if (f < FLASH.full + FLASH.tail) {
+      const o = fx.flash[k]!, hot = f < FLASH.full, r = (hot ? FLASH.r : FLASH.after) * b.size
+      const dx = w.x - cap.x, dy = w.y - cap.y, d = Math.hypot(dx, dy) || 1
+      ;(o.material as THREE.SpriteMaterial).opacity = hot ? 1 : 0.6 * (1 - (f - FLASH.full) / FLASH.tail)
+      put(o, w.x + (dx / d) * FLASH.out * r, w.y + (dy / d) * FLASH.out * r, w.z + FLASH.lift * b.size, r)
+    }
+    const end = ends[k]
+    if (end && f < EMBER.frames) {
+      const o = fx.ember[k]!
+      end.getWorldPosition(C)
+      ;(o.material as THREE.SpriteMaterial).opacity = 1 - f / EMBER.frames
+      put(o, C.x, C.y, C.z, EMBER.size * b.size)
+      fx.trail[k]!.forEach((q, j) => {
+        const back = t - ((j + 1) * EMBER.step) / fps
+        if (back <= 0) return
+        arc(back, k, ways[k]!, w.z)
+        put(q, w.x + D.x, w.y + D.y, Math.max(0, w.z + D.z), EMBER.size * b.size * (1 - (j + 1) / (EMBER.trail + 1)) * (1 - f / EMBER.frames) + 1)
+      })
+    }
+  })
+}

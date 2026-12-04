@@ -1,0 +1,14 @@
+
+ RUN  v4.1.12 /tmp/cc_s95
+
+stdout | tests/zz-same.test.ts > draws every frame as the parent file does when the whole figure is not handed in
+SAME frames 888
+
+ ✓ tests/zz-same.test.ts (1 test) 654ms
+   ✓ draws every frame as the parent file does when the whole figure is not handed in  653ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  16:57:11
+   Duration  3.55s (transform 2.11s, setup 2.66s, import 57ms, tests 654ms, environment 0ms)
+

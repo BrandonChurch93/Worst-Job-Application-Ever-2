@@ -1,0 +1,73 @@
+diff --git a/src/arena/roomlight.ts b/src/arena/roomlight.ts
+index 97f647b3..02f39984 100644
+--- a/src/arena/roomlight.ts
++++ b/src/arena/roomlight.ts
+@@ -25,7 +25,9 @@ export const ROOM = {
+   dark: 0.93,
+   strike: 0.9,
+   // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
+-  tint: { key: [0.56, 0.72, 1.0], dome: [0.44, 0.6, 1.0] }
++  tint: { key: [0.56, 0.72, 1.0], dome: [0.44, 0.6, 1.0] },
++  // low: toward the key at storm dusk, from the page: the day's side, but low over the horizon, so that what stands throws long shadows.
++  low: [-0.65, 0.6, 0.16]
+ } as const
+ 
+ const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
+@@ -58,10 +60,10 @@ export const setRoomStroke = (k: number): void => { stroke = Math.min(1, Math.ma
+ // What is left of the room's own light for the picture now being drawn, 1 by day: the one factor the room's lights are multiplied by.
+ export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - ROOM.strike * stroke * stroke)
+ 
+-// The key's and the fill's colours by day, as the look holds them when this file is first read.
+-const DAY = { key: [...look.key.colour], dome: [...look.dome.colour] } as const
++// The key's and the fill's colours and where the key stands by day, as the look holds them when this file is first read.
++const DAY = { key: [...look.key.colour], dome: [...look.dome.colour], toward: [...look.key.direction] } as const
+ 
+-// Writes that factor and the dusk's colour to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back.
++// Writes that factor, the dusk's colour and the key's height to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back.
+ export const roomLightApply = (): void => {
+   const dim = roomDimNow(), k = roomLightNow()
+   room.light = dim
+@@ -69,5 +71,6 @@ export const roomLightApply = (): void => {
+   for (let i = 0; i < 3; i++) {
+     look.key.colour[i] = DAY.key[i]! + (ROOM.tint.key[i]! - DAY.key[i]!) * k
+     look.dome.colour[i] = DAY.dome[i]! + (ROOM.tint.dome[i]! - DAY.dome[i]!) * k
++    look.key.direction[i] = DAY.toward[i]! + (ROOM.low[i]! - DAY.toward[i]!) * k
+   }
+ }
+diff --git a/src/core/renderer.ts b/src/core/renderer.ts
+index 40027ad5..461a0154 100644
+--- a/src/core/renderer.ts
++++ b/src/core/renderer.ts
+@@ -78,9 +78,7 @@ export class LightRig {
+   emitters: Emitter[] = []
+ 
+   constructor() {
+-    this.base.set(...look.key.direction).normalize()
+-    this.axisU.crossVectors(new THREE.Vector3(0, 0, 1), this.base).normalize()
+-    this.axisV.crossVectors(this.base, this.axisU).normalize()
++    this.lean()
+     this.key.castShadow = true
+     this.dome.castShadow = true
+     for (let i = 0; i < look.emitters.pool; i++) {
+@@ -308,6 +306,13 @@ export class LightRig {
+     }
+   }
+ 
++  // Where the key stands, read from the look at every placing: the film's room light may lower it at dusk and puts the day's back whenever no film frame is drawn.
++  private lean(): void {
++    this.base.set(...look.key.direction).normalize()
++    this.axisU.crossVectors(new THREE.Vector3(0, 0, 1), this.base).normalize()
++    this.axisV.crossVectors(this.base, this.axisU).normalize()
++  }
++
+   // A part open at the back, a shell or a sheet, would throw the shadow of its far walls only. Both sides of every
+   // solid surface go into the shadow maps, so what the light sees first is what throws the shadow. Glass keeps its own rule.
+   private close(): void {
+@@ -328,6 +333,7 @@ export class LightRig {
+   // picture of one sample, and each frame takes its own share of the filter's taps.
+   place(s: Sample, camera?: THREE.Camera, alone = s.count === 1, hold = false): void {
+     if (alone || s.index === 0) this.close()
++    this.lean()
+     const one = alone || hold
+     const split = areaSplit(one ? 1 : s.count)
+     const r = Math.tan(look.key.radius)

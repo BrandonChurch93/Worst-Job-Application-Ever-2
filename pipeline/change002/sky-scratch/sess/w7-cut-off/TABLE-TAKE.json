@@ -1,0 +1,28 @@
+{
+  "about": "The kept run of the table: when each flipper is held, in seconds of the unit. Written by npm run take.",
+  "searches": 26,
+  "allowed": 31,
+  "kept": {
+    "search": 26,
+    "run": 20,
+    "seed": 20261124,
+    "policy": {
+      "hold": 74,
+      "delay": 4,
+      "rest": 27,
+      "skip": 0.06727709947153926
+    },
+    "score": 11330,
+    "keptFlipsBefore": 0
+  },
+  "flips": [
+    ["R",17.2563,17.5646],
+    ["L",18.2688,18.5771],
+    ["R",18.5396,18.8479],
+    ["L",21.2479,21.5562],
+    ["R",22.4146,22.7229],
+    ["R",25.7188,26.0271],
+    ["L",30.4021,30.7104],
+    ["R",35.6146,35.9229]
+  ]
+}

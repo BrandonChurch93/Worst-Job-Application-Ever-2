@@ -1,0 +1,6044 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/cc_7b[39m
+
+ [31m❯[39m tests/c8s-boss-swipe.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 2764[2mms[22m[39m
+[31m     [31m×[31m is one path by the frame: wound back, through the nose line on the cut, down again[39m[33m 386[2mms[22m[39m
+     [33m[2m✓[22m[39m is drawn where it is told, the leg clear of the helm, the arrow never in it [33m 2375[2mms[22m[39m
+ [31m❯[39m tests/c8s-boss-stab.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 2697[2mms[22m[39m
+[31m     [31m×[31m is one path by the frame: wound back, down on the point, planted, out again[39m[33m 416[2mms[22m[39m
+[31m     [31m×[31m is drawn where it is told, knee and foot, and the arrow is never in the leg[39m[33m 2279[2mms[22m[39m
+ [31m❯[39m tests/c8s-boss-pin.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 1936[2mms[22m[39m
+     [32m✓[39m the view of the page gives the place, the heading, the guns and the gait of the table at fifteen frames, whatever the played fight holds[32m 279[2mms[22m[39m
+     [32m✓[39m before round two and on the live site the view is the played fight as it was[32m 1[2mms[22m[39m
+     [32m✓[39m the gait is the length of the way of the table and stands still where the table stands[32m 0[2mms[22m[39m
+[31m     [31m×[31m he turns to the arrow of round two no faster than the rate save in the wheel from the second beam to the third, and holds the three headings the fight asked for[39m[32m 14[2mms[22m[39m
+     [33m[2m✓[22m[39m the film as it is played gives the table at every frame it draws from round two to the fall, at least twelve of them [33m 1640[2mms[22m[39m
+ [31m❯[39m tests/c8s-boss-blows.test.ts [2m([22m[2m14 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 711[2mms[22m[39m
+[31m     [31m×[31m the list is in order of its frames and lies inside round two[39m[32m 6[2mms[22m[39m
+     [32m✓[39m stands still before the first blow and again once the last has rung out[32m 1[2mms[22m[39m
+     [32m✓[39m stands as it stood on the frame a blow lands, is knocked the way the blow travels from the next frame, the forebody thrown up, and is at rest again after[32m 22[2mms[22m[39m
+[31m     [31m×[31m keeps every dent: one more with each blow, none ever gone, none ever cold[39m[33m 464[2mms[22m[39m
+     [32m✓[39m flashes for at most three frames and no wider than 40 px, and the sparks are out after their life[32m 104[2mms[22m[39m
+[31m     [31m×[31m tears a plate only under the heaviest blows[39m[32m 1[2mms[22m[39m
+     [32m✓[39m is full and steady until the third hit[32m 43[2mms[22m[39m
+     [32m✓[39m flickers after it: mostly lit, dropping out for a few frames at a time[32m 4[2mms[22m[39m
+     [32m✓[39m gutters before the fall: darker than the flicker, darker still at the end, the vents coughing[32m 7[2mms[22m[39m
+     [32m✓[39m dies as a machine: every dark run before the fall lasts four frames or more and is led by a flicker, the last frames stutter, the fall is dark but for two weak strikes[32m 15[2mms[22m[39m
+     [32m✓[39m shows it without colour: the eye outlives every lamp and dies before the fall, the body sags a hand and stays down[32m 28[2mms[22m[39m
+     [32m✓[39m is the table at its own frames and moves evenly between them[32m 1[2mms[22m[39m
+     [32m✓[39m is thrown in the fall to the place of the press, and the crater of the fall is left clear of the button[32m 0[2mms[22m[39m
+[31m     [31m×[31m has a back to stand on and blades that reach, told as they are drawn: the deck beside the long barrel, the barrel along the middle, the helm ahead, standing and knocked[39m[32m 1[2mms[22m[39m
+ [31m❯[39m tests/k-fight-lens.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[33m 703[2mms[22m[39m
+[31m     [31m×[31m says whether the fight is in the build, and with it the arrow is the fighting figure at every frame of the round[39m[33m 685[2mms[22m[39m
+     [32m✓[39m with the fight a row on the arrow aims at the figure with its height, whatever pointer the page gives; before the round it aims at the pointer[32m 2[2mms[22m[39m
+[31m     [31m×[31m every blow and parry of the fight lands inside the picture, with the figure in it[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m no cut from two frames before a blow or parry to the frame after it[39m[32m 13[2mms[22m[39m
+ [31m❯[39m tests/c8s-boss-away.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[33m 350[2mms[22m[39m
+[31m     [31m×[31m leave on the far side of the contact, away from the arm, as the lens sees it, and start at the contact when they first show[39m[32m 22[2mms[22m[39m
+[31m     [31m×[31m keeps the older fan where no lens is given, so the live site is as it was[39m[32m 22[2mms[22m[39m
+     [32m✓[39m gives the sparks of a hand blow to the face a point on the eye plate itself, and none for a blast[32m 1[2mms[22m[39m
+[31m     [31m×[31m is hot and soft at the edge on the frame of a hand blow to the face, has cooled by half two frames on, and is as it was away from the blows and under the blasts[39m[32m 298[2mms[22m[39m
+     [32m✓[39m is parted wholly while the button is shown in the film and not at all otherwise[32m 1[2mms[22m[39m
+     [32m✓[39m lifts the light of the cap only while the tube stands over it: from the first frames of the beam on him to half a second after he is gone, and never dims it[32m 5[2mms[22m[39m
+ [31m❯[39m tests/c8s-boss-kick.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 240[2mms[22m[39m
+[31m     [31m×[31m every rocket or shell he strikes is one of the breaks, struck before it lands[39m[32m 10[2mms[22m[39m
+[31m     [31m×[31m it comes down to him from the side away from his body, meets him on the frame of the strike and lands on its break[39m[32m 228[2mms[22m[39m
+     [32m✓[39m a rocket nobody strikes falls as it did[32m 1[2mms[22m[39m
+ [31m❯[39m tests/c8s-boss-bolt.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 251[2mms[22m[39m
+     [32m✓[39m glows first, flies for six frames and is the same on every asking[32m 243[2mms[22m[39m
+[31m     [31m×[31m leaves along the nose, east, and falls on its way[39m[32m 5[2mms[22m[39m
+     [32m✓[39m never has the arrow in it: the first passes him by 100 px, the second flies over his slide[32m 1[2mms[22m[39m
+ [31m❯[39m tests/k-film-cues.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 29[2mms[22m[39m
+     [32m✓[39m holds the scene to the boss unit of the cut list[32m 2[2mms[22m[39m
+     [32m✓[39m keeps its cues in order and inside the scene[32m 2[2mms[22m[39m
+     [32m✓[39m takes the cues that sit on words from the recorded line 7[32m 1[2mms[22m[39m
+     [32m✓[39m keeps the present marks of the code within a frame of the events of the cut list[32m 2[2mms[22m[39m
+[31m     [31m×[31m reads the film clock only inside the drawing of a film frame[39m[32m 20[2mms[22m[39m
+     [32m✓[39m counts seconds from its cues[32m 0[2mms[22m[39m
+[90mstdout[2m | tests/c8s-wire.test.ts[2m > [22m[2mthe join in of the boss video[2m > [22m[2mbrings the arrow onto the film's arrow before the video is faded in, from either end of the tick row
+[22m[39mjoin in, the arrow: tick row 160,460.376953125 255.5146484375x44; left end 50.09 px away at the tick, 0.029 px at the fade's start, 72 steps later; right end 205.85 px, 0.118 px, 72 steps
+
+ [31m❯[39m tests/config.test.ts [2m([22m[2m97 tests[22m[2m | [22m[31m26 failed[39m[2m)[22m[32m 80[2mms[22m[39m
+[31m     [31m×[31m has no problems[39m[32m 11[2mms[22m[39m
+[31m     [31m×[31m has no problems as an unbroken clone[39m[32m 2[2mms[22m[39m
+     [32m✓[39m finds every approved image the config names[32m 2[2mms[22m[39m
+     [32m✓[39m top level: name[32m 1[2mms[22m[39m
+     [32m✓[39m top level: slug[32m 1[2mms[22m[39m
+     [32m✓[39m top level: seed[32m 0[2mms[22m[39m
+     [32m✓[39m top level: repo[32m 0[2mms[22m[39m
+     [32m✓[39m top level: host[32m 0[2mms[22m[39m
+     [32m✓[39m top level: employer[32m 1[2mms[22m[39m
+     [32m✓[39m top level: table[32m 1[2mms[22m[39m
+     [32m✓[39m top level: applicant[32m 0[2mms[22m[39m
+     [32m✓[39m top level: film[32m 1[2mms[22m[39m
+     [32m✓[39m top level: intro[32m 0[2mms[22m[39m
+     [32m✓[39m top level: formats[32m 0[2mms[22m[39m
+     [32m✓[39m top level: platform[32m 1[2mms[22m[39m
+     [32m✓[39m top level: export[32m 0[2mms[22m[39m
+     [32m✓[39m top level: previewFilm[32m 0[2mms[22m[39m
+     [32m✓[39m top level: tiers[32m 0[2mms[22m[39m
+     [32m✓[39m top level: cursor[32m 0[2mms[22m[39m
+     [32m✓[39m top level: cameras[32m 1[2mms[22m[39m
+     [32m✓[39m top level: layout[32m 0[2mms[22m[39m
+     [32m✓[39m top level: sim[32m 0[2mms[22m[39m
+     [32m✓[39m top level: live[32m 0[2mms[22m[39m
+     [32m✓[39m top level: perf[32m 0[2mms[22m[39m
+     [32m✓[39m top level: assetSets[32m 0[2mms[22m[39m
+     [32m✓[39m top level: units[32m 2[2mms[22m[39m
+     [32m✓[39m top level: lookLockUnit[32m 0[2mms[22m[39m
+     [32m✓[39m top level: buildOrderAfterLookLock[32m 0[2mms[22m[39m
+     [32m✓[39m top level: settledAll[32m 0[2mms[22m[39m
+     [32m✓[39m top level: keys[32m 0[2mms[22m[39m
+     [32m✓[39m top level: sheets[32m 0[2mms[22m[39m
+     [32m✓[39m top level: stills[32m 0[2mms[22m[39m
+     [32m✓[39m top level: references[32m 0[2mms[22m[39m
+     [32m✓[39m top level: detail[32m 0[2mms[22m[39m
+     [32m✓[39m top level: assets[32m 0[2mms[22m[39m
+     [32m✓[39m top level: audio[32m 0[2mms[22m[39m
+     [32m✓[39m top level: quality[32m 0[2mms[22m[39m
+     [32m✓[39m top level: critics[32m 0[2mms[22m[39m
+     [32m✓[39m top level: status[32m 0[2mms[22m[39m
+     [32m✓[39m top level: budget[32m 0[2mms[22m[39m
+     [32m✓[39m top level: sandbox[32m 0[2mms[22m[39m
+     [32m✓[39m top level: deliver[32m 0[2mms[22m[39m
+     [32m✓[39m top level: links[32m 0[2mms[22m[39m
+     [32m✓[39m top level: scale[32m 0[2mms[22m[39m
+     [32m✓[39m top level: settledUnit[32m 0[2mms[22m[39m
+     [32m✓[39m inside: film.fps[32m 1[2mms[22m[39m
+     [32m✓[39m inside: film.previewFps[32m 0[2mms[22m[39m
+     [32m✓[39m inside: film.maxSeconds[32m 0[2mms[22m[39m
+     [32m✓[39m inside: film.units[32m 0[2mms[22m[39m
+     [32m✓[39m inside: film.beats[32m 0[2mms[22m[39m
+     [32m✓[39m inside: cursor.armsOnlyInBeat[32m 0[2mms[22m[39m
+     [32m✓[39m inside: audio.sfx[32m 0[2mms[22m[39m
+     [32m✓[39m inside: audio.narratorMaxWordsPerSecond[32m 0[2mms[22m[39m
+     [32m✓[39m inside: audio.lineGapSeconds[32m 0[2mms[22m[39m
+     [32m✓[39m inside: budget.runHours[32m 1[2mms[22m[39m
+     [32m✓[39m inside: budget.phaseHours[32m 0[2mms[22m[39m
+     [32m✓[39m inside: deliver.cardLoop.fps[32m 1[2mms[22m[39m
+     [32m✓[39m inside: deliver.cardLoop.candidates[32m 0[2mms[22m[39m
+     [32m✓[39m inside: references.approved[32m 0[2mms[22m[39m
+     [32m✓[39m inside: formats.hd.width[32m 0[2mms[22m[39m
+     [32m✓[39m inside: tiers.review.samplesPerFrame[32m 0[2mms[22m[39m
+     [32m✓[39m inside: sim.stepHz[32m 0[2mms[22m[39m
+     [32m✓[39m a beat names a missing unit[32m 1[2mms[22m[39m
+[31m     [31m×[31m a key names a missing unit[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m a key names a missing beat[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m a key names a missing camera[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m a sheet names a missing unit[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m a sheet names a missing camera[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m a still names a missing unit[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m a still names a missing beat[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m a still names a missing camera[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m the camera name film always exists, for a key, a sheet and a still[39m[32m 1[2mms[22m[39m
+     [32m✓[39m a camera taken out of the config is missed by whatever names it[32m 1[2mms[22m[39m
+[31m     [31m×[31m do not start at zero[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m leave a gap[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m overlap[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m end before the page does[39m[32m 1[2mms[22m[39m
+     [32m✓[39m end after the page does[32m 1[2mms[22m[39m
+     [32m✓[39m do not fit a page whose seconds were changed in film.units[32m 1[2mms[22m[39m
+     [32m✓[39m are all gone[32m 1[2mms[22m[39m
+     [32m✓[39m film.units adds up to more than film.maxSeconds[32m 1[2mms[22m[39m
+[31m     [31m×[31m budget.phaseHours adds up to more than budget.runHours[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m budget.phaseHours adds up to less than budget.runHours[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m film.fps is not a whole multiple of film.previewFps[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m film.fps is not a whole multiple of deliver.cardLoop.fps[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m film.fps equal to both rates is accepted[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m cursor.armsOnlyInBeat is not a beat[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m an entry of deliver.cardLoop.candidates is not a key[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m the table of events to cues names a cue that audio.sfx does not have[39m[32m 1[2mms[22m[39m
+     [32m✓[39m a cue the table names is taken out of audio.sfx[32m 1[2mms[22m[39m
+     [32m✓[39m every cue the real table names is in audio.sfx[32m 4[2mms[22m[39m
+[31m     [31m×[31m the image of a key[39m[32m 1[2mms[22m[39m
+     [32m✓[39m the image of a sheet[32m 1[2mms[22m[39m
+     [32m✓[39m an image named in references.approved[32m 1[2mms[22m[39m
+[31m     [31m×[31m a key names an image that is not there[39m[32m 1[2mms[22m[39m
+     [32m✓[39m no approved image at all[32m 1[2mms[22m[39m
+[31m     [31m×[31m throws with every problem in the message[39m[32m 1[2mms[22m[39m
+ [31m❯[39m tests/c8s-wire.test.ts [2m([22m[2m22 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 7875[2mms[22m[39m
+     [33m[2m✓[22m[39m is off, and off is the fight as it was: no video is prepared and no step is reported as film [33m 1824[2mms[22m[39m
+     [33m[2m✓[22m[39m sends none of the fight's events of the film on the live site [33m 1496[2mms[22m[39m
+     [32m✓[39m is one plain value in the file of the import it guards, so that a build with it off carries none of the film path[32m 1[2mms[22m[39m
+     [32m✓[39m keeps the pieces of the video out of the repo, as step 3 does[32m 0[2mms[22m[39m
+     [32m✓[39m carries the state and the hash of the film at the join in and at the hand-back[32m 2[2mms[22m[39m
+[31m     [31m×[31m carries the events of the film from the join in to its page turn[39m[32m 144[2mms[22m[39m
+[31m     [31m×[31m sends the fight's events of round two once each, as many as the fight's list has, each on the first step of its film frame, and none of them has a sound[39m[32m 2[2mms[22m[39m
+     [32m✓[39m joins after the film ticks the box and hands back after the body is gone, before the arrow walks to the button[32m 1[2mms[22m[39m
+     [32m✓[39m names files the table names, in pieces the host takes[32m 0[2mms[22m[39m
+     [32m✓[39m plays from the tick to the hand-back as the film, the skip link offered all the way, then waits for the press[32m 0[2mms[22m[39m
+     [32m✓[39m sounds the film: its events in its order, between the tick and the page turn[32m 1[2mms[22m[39m
+     [32m✓[39m lands on the hand-back when the skip link is pressed, and the press is still the visitor's[32m 197[2mms[22m[39m
+     [33m[2m✓[22m[39m presses for a visitor who never does [33m 657[2mms[22m[39m
+     [33m[2m✓[22m[39m goes on by itself after 6 s of the wall, however little the page has stepped [33m 443[2mms[22m[39m
+     [33m[2m✓[22m[39m does not go on before 6 s of the wall, however much the page has stepped [33m 1004[2mms[22m[39m
+     [33m[2m✓[22m[39m goes on within one picture after 6 s on a machine that draws 60 pictures a second [33m 725[2mms[22m[39m
+     [32m✓[39m counts the wall while the page is seen, stands still while it is hidden and goes on from where it stood[32m 1[2mms[22m[39m
+     [32m✓[39m counts nothing for a video that comes to its stand while the page is hidden, until the page is seen[32m 0[2mms[22m[39m
+     [32m✓[39m brings the arrow onto the film's arrow before the video is faded in, from either end of the tick row[32m 84[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the page to the visitor on the frame of the hand-back, and the visitor presses the button [33m 623[2mms[22m[39m
+     [33m[2m✓[22m[39m is the film's, as the film played in the browser has it, and the live site's only for a still that asks by its own word [33m 644[2mms[22m[39m
+     [32m✓[39m has its word from the still tool alone, off unless asked[32m 23[2mms[22m[39m
+ [32m✓[39m tests/c8-wounds.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 6218[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps a strafing gun's pit beside a place the arrow rests at or passes as small as it was: the arrow is never in the mouth of a grown pit, nor within WOUND.pit.pass px of its middle [33m 840[2mms[22m[39m
+     [33m[2m✓[22m[39m draws nothing where there is no film frame: the live site and every still [33m 1768[2mms[22m[39m
+     [33m[2m✓[22m[39m chars the beam's path as wide as the approved picture has it, with molten patches inside the char [33m 392[2mms[22m[39m
+     [33m[2m✓[22m[39m takes the old stumps and teeth away only while there is a film frame, and gives them back after [33m 2272[2mms[22m[39m
+ [32m✓[39m tests/k-fight-shots.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 388[2mms[22m[39m
+ [32m✓[39m tests/k-blast.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/wire-vacuum-cut-on.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/polish-turn2.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 9670[2mms[22m[39m
+     [33m[2m✓[22m[39m turns one page by the clock for each unit but the last, half a turn before the unit ends and on a frame of the film, and one more inside the last unit, from the page before the last to the last [33m 3895[2mms[22m[39m
+     [33m[2m✓[22m[39m holds every value of the stage equal to before on every step from the seat on, the angle through the leaving half apart and with it the place of the lifted arrow where a slab is tipped past 60 degrees, each by the law of its own angle, and nothing else differs before the seat [33m 5709[2mms[22m[39m
+ [31m❯[39m tests/b-video.test.ts [2m([22m[2m21 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 52420[2mms[22m[39m
+     [32m✓[39m joins on the frames the events of the scene give[32m 3[2mms[22m[39m
+[31m     [31m×[31m carries the state and the hash of the film at both joins, and its events between them[39m[32m 290[2mms[22m[39m
+     [32m✓[39m stands still at the join in and leaves before the film walks the arrow[32m 17[2mms[22m[39m
+     [33m[2m✓[22m[39m ends on a film frame that is over before the result card begins to rise [33m 2858[2mms[22m[39m
+     [32m✓[39m reports the span as the film, for exactly the length of the video[32m 1[2mms[22m[39m
+     [32m✓[39m relays the events of the film between the joins, each once and in order, on the step of the video it belongs to[32m 1[2mms[22m[39m
+     [32m✓[39m reaches every gag of the scene[32m 1[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the same picture at the join in whatever the visitor did [33m 1338[2mms[22m[39m
+     [32m✓[39m hands the arrow back where the video left it, without a jump[32m 1[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the picture of the film at the join out, and the page where the film left it [33m 2784[2mms[22m[39m
+     [33m[2m✓[22m[39m offers the skip link on every step of the video and lets the visitor out by it at three moments, the first before the link would else be offered [33m 1228[2mms[22m[39m
+     [33m[2m✓[22m[39m waits a named time for a video that is not ready and then plays the table itself, as before there was a video [33m 2697[2mms[22m[39m
+     [33m[2m✓[22m[39m plays the table itself at once where the video is switched off or no file can be played [33m 2418[2mms[22m[39m
+     [33m[2m✓[22m[39m sounds each cue by the clock of the video, not by its own [33m 762[2mms[22m[39m
+     [32m✓[39m does not sound the cues a sleeping tab passed over, and sounds late the ones no older than a named time[32m 50[2mms[22m[39m
+     [32m✓[39m sounds the last cue of the video when the page looks again only after the video has ended[32m 46[2mms[22m[39m
+     [32m✓[39m sounds before the page draws its own picture under the video, though it falls in the stretch kept for that picture[32m 54[2mms[22m[39m
+     [33m[2m✓[22m[39m is the camera of the film at the frame of the join, on the last live picture and under the video [33m 875[2mms[22m[39m
+     [33m[2m✓[22m[39m pushes in on the port while it pulls, from the page's own view, eased and without a jump, and the video waits for it [33m 971[2mms[22m[39m
+     [33m[2m✓[22m[39m eases back to the page's own view when the video is given up and the table plays [33m 35646[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the page's own view where the video is switched off [33m 376[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 47 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/b-video.test.ts[2m > [22mthe video is of the scene as it is built now[2m > [22mcarries the state and the hash of the film at both joins, and its events between them
+[31m[1mAssertionError[22m: expected '18400f8e' to be '2acd56e0' // Object.is equality[39m
+
+Expected: [32m"2acd56e0"[39m
+Received: [31m"18400f8e"[39m
+
+[36m [2m❯[22m tests/b-video.test.ts:[2m80:26[22m[39m
+    [90m 78|[39m     [35mconst[39m stage [33m=[39m [34mfilm[39m()
+    [90m 79|[39m     stage[33m.[39m[34madvance[39m([34mframeStep[39m(joins[33m.[39m[35mfrom[39m))
+    [90m 80|[39m     [34mexpect[39m(stage[33m.[39m[34mhash[39m())[33m.[39m[34mtoBe[39m(manifest[33m.[39m[35mfrom[39m[33m.[39mhash)
+    [90m   |[39m                          [31m^[39m
+    [90m 81|[39m     [34mexpect[39m([34mplain[39m(stage[33m.[39mpage[33m.[39m[34msave[39m()))[33m.[39m[34mtoEqual[39m(states[33m.[39m[35mfrom[39m[33m.[39mpage)
+    [90m 82|[39m     [34mexpect[39m([34mplain[39m(stage[33m.[39mcursor[33m.[39m[34msave[39m()))[33m.[39m[34mtoEqual[39m(states[33m.[39m[35mfrom[39m[33m.[39mcursor)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-away.test.ts[2m > [22mthe sparks of a blow in the film[2m > [22mleave on the far side of the contact, away from the arm, as the lens sees it, and start at the contact when they first show
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'frame')[39m
+[36m [2m❯[22m tests/c8s-boss-away.test.ts:[2m25:24[22m[39m
+    [90m 23|[39m     [35mconst[39m first [33m=[39m hands[33m.[39m[34mfind[39m((b) [33m=>[39m [34mcone[39m(b))[33m![39m
+    [90m 24|[39m     [35mlet[39m seen [33m=[39m [34m0[39m[33m,[39m nearest [33m=[39m [33mInfinity[39m
+    [90m 25|[39m     [35mfor[39m ([35mlet[39m f [33m=[39m first[33m.[39mframe[33m;[39m f [33m<=[39m first[33m.[39mframe [33m+[39m [34m14[39m[33m;[39m f[33m++[39m) {
+    [90m   |[39m                        [31m^[39m
+    [90m 26|[39m       blows[33m.[39m[34mpose[39m(f[33m,[39m [35mtrue[39m[33m,[39m [34m1[39m[33m,[39m lens)
+    [90m 27|[39m       [35mlet[39m n [33m=[39m [34m0[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-away.test.ts[2m > [22mthe sparks of a blow in the film[2m > [22mkeeps the older fan where no lens is given, so the live site is as it was
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'frame')[39m
+[36m [2m❯[22m tests/c8s-boss-away.test.ts:[2m50:25[22m[39m
+    [90m 48|[39m     [35mconst[39m a [33m=[39m [35mnew[39m [33mTHREE[39m[33m.[39m[33mGroup[39m()[33m,[39m b [33m=[39m [35mnew[39m [33mTHREE[39m[33m.[39m[33mGroup[39m()
+    [90m 49|[39m     const one = makeBlows(a, new THREE.Object3D()), two = makeBlows(b,…
+    [90m 50|[39m     [35mconst[39m f [33m=[39m hands[[34m0[39m][33m![39m[33m.[39mframe [33m+[39m [33mS[39m[33m.[39mlate [33m+[39m [34m2[39m
+    [90m   |[39m                         [31m^[39m
+    [90m 51|[39m     one[33m.[39m[34mpose[39m(f[33m,[39m [35mtrue[39m[33m,[39m [34m1[39m)
+    [90m 52|[39m     two[33m.[39m[34mpose[39m(f[33m,[39m [35mtrue[39m[33m,[39m [34m1[39m[33m,[39m [35mnull[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-away.test.ts[2m > [22mthe eye under the blows[2m > [22mis hot and soft at the edge on the frame of a hand blow to the face, has cooled by half two frames on, and is as it was away from the blows and under the blasts
+[31m[1mAssertionError[22m: expected { y: 158.47411907880712, …(3) } to match object { heat: +0, soft: +0 }
+(2 matching properties omitted from actual)[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[32m-   "heat": 0,[39m
+[32m-   "soft": 0,[39m
+[31m+   "heat": 0.012277339903068438,[39m
+[31m+   "soft": 0.725,[39m
+[2m  }[22m
+
+[36m [2m❯[22m tests/c8s-boss-away.test.ts:[2m75:34[22m[39m
+    [90m 73|[39m
+    [90m 74|[39m   it('is hot and soft at the edge on the frame of a hand blow to the f…
+    [90m 75|[39m     [34mexpect[39m([34meyeHotAt[39m([33mCUE[39m[33m.[39m[33mSTAGE2[39m))[33m.[39m[34mtoMatchObject[39m({ heat[33m:[39m [34m0[39m[33m,[39m soft[33m:[39m [34m0[39m })
+    [90m   |[39m                                  [31m^[39m
+    [90m 76|[39m     expect(eyeHotAt(CUE.ROUND1 + 20)).toMatchObject({ heat: 0, soft: 0…
+    [90m 77|[39m     [34mexpect[39m([34meyeHotAt[39m([33mCUE[39m[33m.[39m[33mFALL[39m [33m-[39m [34m20[39m))[33m.[39m[34mtoMatchObject[39m({ heat[33m:[39m [34m0[39m[33m,[39m soft[33m:[39m [34m0[39m })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-blows.test.ts[2m > [22mthe boss answers the blows of the list and nothing else[2m > [22mthe list is in order of its frames and lies inside round two
+[31m[1mAssertionError[22m: expected 11997 to be less than 9558[39m
+[36m [2m❯[22m tests/c8s-boss-blows.test.ts:[2m27:24[22m[39m
+    [90m 25|[39m     for (let i = 1; i < BLOWS.length; i++) expect(BLOWS[i]!.frame).toB…
+    [90m 26|[39m     [34mexpect[39m(first[33m.[39mframe)[33m.[39m[34mtoBeGreaterThanOrEqual[39m([33mCUE[39m[33m.[39m[33mROUND2[39m)
+    [90m 27|[39m     [34mexpect[39m(last[33m.[39mframe)[33m.[39m[34mtoBeLessThan[39m([33mCUE[39m[33m.[39m[33mFALL[39m)
+    [90m   |[39m                        [31m^[39m
+    [90m 28|[39m   })
+    [90m 29|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-blows.test.ts[2m > [22mthe boss answers the blows of the list and nothing else[2m > [22mkeeps every dent: one more with each blow, none ever gone, none ever cold
+[31m[1mAssertionError[22m: expected 15 to be 32 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 32[39m
+[31m+ 15[39m
+
+[36m [2m❯[22m tests/c8s-boss-blows.test.ts:[2m55:17[22m[39m
+    [90m 53|[39m       for (const w of d) { expect(w.heat).toBeGreaterThanOrEqual(ANSWE…
+    [90m 54|[39m     }
+    [90m 55|[39m     [34mexpect[39m(had)[33m.[39m[34mtoBe[39m([33mBLOWS[39m[33m.[39mlength)
+    [90m   |[39m                 [31m^[39m
+    [90m 56|[39m   })
+    [90m 57|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-blows.test.ts[2m > [22mthe boss answers the blows of the list and nothing else[2m > [22mtears a plate only under the heaviest blows
+[31m[1mAssertionError[22m: expected 2 to be 6 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 6[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/c8s-boss-blows.test.ts:[2m72:37[22m[39m
+    [90m 70|[39m
+    [90m 71|[39m   [34mit[39m([32m'tears a plate only under the heaviest blows'[39m[33m,[39m () [33m=>[39m {
+    [90m 72|[39m     expect(tornAt(CUE.ARMS).length).toBe(BLOWS.filter((b) => b.force >…
+    [90m   |[39m                                     [31m^[39m
+    [90m 73|[39m     [34mexpect[39m([34mtornAt[39m(first[33m.[39mframe [33m-[39m [34m1[39m)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m0[39m)
+    [90m 74|[39m   })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-blows.test.ts[2m > [22mwhere the boss stands in round two[2m > [22mhas a back to stand on and blades that reach, told as they are drawn: the deck beside the long barrel, the barrel along the middle, the helm ahead, standing and knocked
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'frame')[39m
+[36m [2m❯[22m tests/c8s-boss-blows.test.ts:[2m156:32[22m[39m
+    [90m154|[39m     [34mexpect[39m([33mBODY[39m[33m.[39mpitch)[33m.[39m[34mtoBe[39m([33mTALL[39m[33m.[39mpitch)
+    [90m155|[39m     const heel = BLOWS.findIndex((b) => b.down === 1 && b.frame > CUE.…
+    [90m156|[39m     const want = [BLOWS[heel]!.frame, BLOWS[heel]!.frame + ANSWER.stag…
+    [90m   |[39m                                [31m^[39m
+    [90m157|[39m     [34mexpect[39m([34mleanAt[39m(want[[34m0[39m][33m![39m)[33m.[39mpitch)[33m.[39m[34mtoBeCloseTo[39m([33mTALL[39m[33m.[39mpitch[33m,[39m [34m2[39m)
+    [90m158|[39m     [34mexpect[39m([34mleanAt[39m(want[[34m1[39m][33m![39m)[33m.[39mpitch)[33m.[39m[34mtoBeGreaterThan[39m([33mTALL[39m[33m.[39mpitch [33m+[39m [34m0.2[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-bolt.test.ts[2m > [22mthe long barrel fires two bolts in round two[2m > [22mleaves along the nose, east, and falls on its way
+[31m[1mAssertionError[22m: expected 6.283185307179586 to be less than 0.001[39m
+[36m [2m❯[22m tests/c8s-boss-bolt.test.ts:[2m36:45[22m[39m
+    [90m 34|[39m   [34mit[39m([32m'leaves along the nose, east, and falls on its way'[39m[33m,[39m () [33m=>[39m {
+    [90m 35|[39m     [35mfor[39m ([35mconst[39m [33mS[39m [35mof[39m [33mSHOTS[39m) {
+    [90m 36|[39m       [34mexpect[39m([33mMath[39m[33m.[39m[34mabs[39m([34mbossTurnAt[39m([33mS[39m[33m.[39mleave)))[33m.[39m[34mtoBeLessThan[39m([34m0.001[39m)
+    [90m   |[39m                                             [31m^[39m
+    [90m 37|[39m       [35mlet[39m reach [33m=[39m [34m0[39m
+    [90m 38|[39m       [35mfor[39m ([35mlet[39m f [33m=[39m [33mS[39m[33m.[39mleave[33m;[39m f [33m<=[39m [33mS[39m[33m.[39muntil[33m;[39m f[33m++[39m) {
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-kick.test.ts[2m > [22mwhat he kicks or bats is where his shoe or hand is, then where it lands[2m > [22mevery rocket or shell he strikes is one of the breaks, struck before it lands
+[31m[1mAssertionError[22m: landing 10011: expected undefined to be defined[39m
+[36m [2m❯[22m tests/c8s-boss-kick.test.ts:[2m16:39[22m[39m
+    [90m 14|[39m     [35mfor[39m ([35mconst[39m p [35mof[39m struck) {
+    [90m 15|[39m       [35mconst[39m b [33m=[39m [34mbreakOf[39m(p[33m.[39mlands[33m,[39m p[33m.[39mto)
+    [90m 16|[39m       [34mexpect[39m(b[33m,[39m [32m`landing [39m[36m${[39mp[33m.[39mlands[36m}[39m[32m`[39m)[33m.[39m[34mtoBeDefined[39m()
+    [90m   |[39m                                       [31m^[39m
+    [90m 17|[39m       [34mexpect[39m([34mstruckBy[39m(b[33m![39m))[33m.[39m[34mtoBe[39m(p)
+    [90m 18|[39m       [34mexpect[39m(p[33m.[39mlands)[33m.[39m[34mtoBeGreaterThan[39m(p[33m.[39mframe)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-kick.test.ts[2m > [22mwhat he kicks or bats is where his shoe or hand is, then where it lands[2m > [22mit comes down to him from the side away from his body, meets him on the frame of the strike and lands on its break
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'x')[39m
+[36m [2m❯[22m tests/c8s-boss-kick.test.ts:[2m27:20[22m[39m
+    [90m 25|[39m       [35mconst[39m him [33m=[39m [34marrowAt[39m(p[33m.[39mframe)[33m![39m
+    [90m 26|[39m       [35mconst[39m sent [33m=[39m p[33m.[39mlands [33m-[39m p[33m.[39mframe
+    [90m 27|[39m       [35mconst[39m gx [33m=[39m b[33m.[39mx [33m-[39m [34m960[39m[33m,[39m gy [33m=[39m [34m540[39m [33m-[39m b[33m.[39my
+    [90m   |[39m                    [31m^[39m
+    [90m 28|[39m       [35mfor[39m ([35mconst[39m sway [35mof[39m [[33m-[39m[33mR[39m[33m.[39mlean[33m,[39m [34m0[39m[33m,[39m [33mR[39m[33m.[39mlean]) {
+    [90m 29|[39m         [34mexpect[39m([34mfallWay[39m(b[33m,[39m sent [33m+[39m [33mR[39m[33m.[39mfall [33m+[39m [34m1[39m[33m,[39m sway))[33m.[39m[34mtoBeNull[39m()
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-pin.test.ts[2m > [22min the film the boss of round two stands where one table of the frame says[2m > [22mhe turns to the arrow of round two no faster than the rate save in the wheel from the second beam to the third, and holds the three headings the fight asked for
+[31m[1mAssertionError[22m: frame 9366: expected 0.22355319896240555 to be less than or equal to 0.15[39m
+[36m [2m❯[22m tests/c8s-boss-pin.test.ts:[2m53:34[22m[39m
+    [90m 51|[39m     [35mfor[39m ([35mlet[39m f [33m=[39m [33mCUE[39m[33m.[39m[33mROUND2[39m[33m;[39m f [33m<[39m [33mCUE[39m[33m.[39m[33mFALL[39m[33m;[39m f[33m++[39m) {
+    [90m 52|[39m       [35mconst[39m step [33m=[39m [33mMath[39m[33m.[39m[34mabs[39m([34mbossTurnAt[39m(f [33m+[39m [34m1[39m) [33m-[39m [34mbossTurnAt[39m(f))
+    [90m 53|[39m       [34mexpect[39m(step[33m,[39m [32m`frame [39m[36m${[39mf[36m}[39m[32m`[39m)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m0.15[39m)
+    [90m   |[39m                                  [31m^[39m
+    [90m 54|[39m       [35mif[39m (step [33m>[39m [33mTURNS[39m[33m.[39mrate [33m+[39m [34m1e-9[39m) fast[33m.[39m[34mpush[39m(f)
+    [90m 55|[39m     }
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-stab.test.ts[2m > [22ma fore leg spears the floor where the arrow stood[2m > [22mis one path by the frame: wound back, down on the point, planted, out again
+[31m[1mAssertionError[22m: the boss faces him, where he stood and 40 px farther south: expected 0.18255743197795038 to be less than 0.03[39m
+[36m [2m❯[22m tests/c8s-boss-stab.test.ts:[2m52:124[22m[39m
+    [90m 50|[39m     [34mexpect[39m([34mlegActAt[39m([33mSTAB[39m[33m.[39mlands[33m,[39m [34m1[39m))[33m.[39m[34mtoBeNull[39m()
+    [90m 51|[39m     [34mexpect[39m([34mlegActAt[39m([33mSWIPE[39m[33m.[39mcut[[34m0[39m][33m,[39m [33mSWIPE[39m[33m.[39mleg)[33m![39m[33m.[39mknee)[33m.[39m[34mtoBe[39m([33mSWIPE[39m[33m.[39mknee)
+    [90m 52|[39m     expect(Math.abs(bossPlaceAt(STAB.lands).heading + 3.21), 'the boss…
+    [90m   |[39m                                                                                                                            [31m^[39m
+    [90m 53|[39m   })
+    [90m 54|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-stab.test.ts[2m > [22ma fore leg spears the floor where the arrow stood[2m > [22mis drawn where it is told, knee and foot, and the arrow is never in the leg
+[31m[1mAssertionError[22m: frame 8900 leg 0: foot 736,667,2, told 716,695,0: expected 34.408735355456244 to be less than 12[39m
+[36m [2m❯[22m tests/c8s-boss-stab.test.ts:[2m77:140[22m[39m
+    [90m 75|[39m         const knee = at(`shin.${i}`), foot = at(`foot.${i}`), t = told…
+    [90m 76|[39m         expect(near(knee, t.knee), `frame ${fr} leg ${i}: knee ${knee.…
+    [90m 77|[39m         expect(near(foot, t.foot), `frame ${fr} leg ${i}: foot ${foot.…
+    [90m   |[39m                                                                                                                                            [31m^[39m
+    [90m 78|[39m       }
+    [90m 79|[39m       [35mconst[39m he [33m=[39m [34mfightPlaceAt[39m(fr)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-boss-swipe.test.ts[2m > [22mthe north fore leg sweeps its blade before the face[2m > [22mis one path by the frame: wound back, through the nose line on the cut, down again
+[31m[1mAssertionError[22m: expected -6.283185307179586 to be close to +0, received difference is 6.283185307179586, but expected 0.0005[39m
+[36m [2m❯[22m tests/c8s-boss-swipe.test.ts:[2m27:47[22m[39m
+    [90m 25|[39m       if (next) expect(Math.hypot(next.at[0] - now.at[0], next.at[1] -…
+    [90m 26|[39m     }
+    [90m 27|[39m     [34mexpect[39m([34mbossPlaceAt[39m([33mSWIPE[39m[33m.[39mcut[[34m0[39m])[33m.[39mheading)[33m.[39m[34mtoBeCloseTo[39m([34m0[39m[33m,[39m [34m3[39m)
+    [90m   |[39m                                               [31m^[39m
+    [90m 28|[39m   })
+    [90m 29|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-wire.test.ts[2m > [22mthe record of the boss video is of the scene as it is built now[2m > [22mcarries the events of the film from the join in to its page turn
+[31m[1mAssertionError[22m: expected [ …(201) ] to deeply equal [ Array(733) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    [[22m
+[2m      "step",[22m
+[2m      1002,[22m
+[32m-     225,[39m
+[32m-     598.4,[39m
+[31m+     224.96,[39m
+[31m+     598.36,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     2601,[39m
+[32m-     353.6,[39m
+[32m-     698.5,[39m
+[31m+     1337,[39m
+[31m+     353.59,[39m
+[31m+     698.54,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     2625,[39m
+[32m-     458.6,[39m
+[32m-     741.6,[39m
+[31m+     1361,[39m
+[31m+     458.56,[39m
+[31m+     741.63,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     2646,[39m
+[32m-     560,[39m
+[32m-     783.3,[39m
+[31m+     1382,[39m
+[31m+     559.96,[39m
+[31m+     783.25,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     2667,[39m
+[31m+     1403,[39m
+[2m      658.1,[22m
+[32m-     823.5,[39m
+[31m+     823.54,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     2694,[39m
+[32m-     761.3,[39m
+[32m-     865.9,[39m
+[31m+     1430,[39m
+[31m+     761.33,[39m
+[31m+     865.92,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "button-crack",[22m
+[32m-     2730,[39m
+[31m+     1466,[39m
+[2m      960,[22m
+[2m      960,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     2749,[39m
+[32m-     728.1,[39m
+[32m-     851.1,[39m
+[31m+     1485,[39m
+[31m+     728.13,[39m
+[31m+     851.12,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     2762,[39m
+[32m-     642,[39m
+[32m-     813.9,[39m
+[31m+     1498,[39m
+[31m+     642.02,[39m
+[31m+     813.94,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "unfold",[22m
+[32m-     2874,[39m
+[31m+     1610,[39m
+[2m      960,[22m
+[2m      807.9,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "arena-split",[22m
+[32m-     2898,[39m
+[31m+     1634,[39m
+[2m      960,[22m
+[2m      960,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "arena-rise",[22m
+[32m-     2970,[39m
+[31m+     1706,[39m
+[2m      960,[22m
+[2m      960,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     2992,[39m
+[32m-     555.6,[39m
+[32m-     762.8,[39m
+[31m+     1728,[39m
+[31m+     555.56,[39m
+[31m+     762.82,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     3005,[39m
+[32m-     508,[39m
+[32m-     730.3,[39m
+[31m+     1741,[39m
+[31m+     507.98,[39m
+[31m+     730.33,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     3028,[39m
+[32m-     459.2,[39m
+[32m-     697,[39m
+[31m+     1764,[39m
+[31m+     459.21,[39m
+[31m+     697.02,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "healthbar-drop",[22m
+[32m-     3137,[39m
+[31m+     1873,[39m
+[2m      960,[22m
+[2m      960,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "boss-formed",[22m
+[32m-     3425,[39m
+[31m+     2161,[39m
+[2m      960,[22m
+[2m      548,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "boss-turn",[22m
+[32m-     6144,[39m
+[32m-     483.6,[39m
+[32m-     79.8,[39m
+[31m+     4880,[39m
+[31m+     256,[39m
+[31m+     384,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "boss-music",[22m
+[32m-     6510,[39m
+[32m-     520,[39m
+[32m-     22,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     6902,[39m
+[32m-     558.5,[39m
+[32m-     137.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     6910,[39m
+[32m-     594.6,[39m
+[32m-     244.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     6917,[39m
+[32m-     625.6,[39m
+[32m-     337.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     6928,[39m
+[32m-     662.4,[39m
+[32m-     447.3,[39m
+[31m+     5246,[39m
+[31m+     256,[39m
+[31m+     384,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "power-up",[22m
+[32m-     7138,[39m
+[32m-     680,[39m
+[32m-     500,[39m
+[31m+     5874,[39m
+[31m+     292.38,[39m
+[31m+     389.1,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "turret-rise",[22m
+[32m-     7720,[39m
+[31m+     6065,[39m
+[2m      960,[22m
+[2m      548,[22m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "fight-struck",[39m
+[32m-     8624,[39m
+[32m-     310,[39m
+[32m-     481,[39m
+[31m+     "fight-parry",[39m
+[31m+     6380,[39m
+[31m+     392,[39m
+[31m+     451,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "turret-lock",[22m
+[32m-     8714,[39m
+[31m+     6450,[39m
+[2m      960,[22m
+[2m      548,[22m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     8736,[39m
+[32m-     472.3,[39m
+[32m-     500,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     8756,[39m
+[32m-     469.7,[39m
+[32m-     499.8,[39m
+[31m+     "fight-fist-heavy",[39m
+[31m+     6476,[39m
+[31m+     754,[39m
+[31m+     566,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "boss-move",[22m
+[32m-     8774,[39m
+[31m+     6510,[39m
+[2m      960,[22m
+[2m      548,[22m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     8774,[39m
+[32m-     839.8,[39m
+[32m-     536.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     8776,[39m
+[32m-     470.5,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     8777,[39m
+[32m-     470.5,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     8793,[39m
+[32m-     824.9,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     8797,[39m
+[32m-     468.1,[39m
+[32m-     499.8,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     8797,[39m
+[32m-     468.1,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     8811,[39m
+[32m-     810.7,[39m
+[32m-     533.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     8812,[39m
+[32m-     809.9,[39m
+[32m-     533.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     8817,[39m
+[32m-     469.9,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     8818,[39m
+[32m-     470,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     8831,[39m
+[32m-     794.9,[39m
+[32m-     532.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     8831,[39m
+[32m-     794.9,[39m
+[32m-     532.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "weak-tell",[39m
+[32m-     8832,[39m
+[32m-     1006.9,[39m
+[32m-     549.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     8838,[39m
+[32m-     468.1,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     8838,[39m
+[32m-     468.1,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     8849,[39m
+[32m-     780.7,[39m
+[32m-     531.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     8850,[39m
+[32m-     779.9,[39m
+[32m-     531.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-parry",[39m
+[32m-     8852,[39m
+[32m-     411,[39m
+[32m-     496,[39m
+[31m+     "step",[39m
+[31m+     6663,[39m
+[31m+     540.51,[39m
+[31m+     552.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     8858,[39m
+[32m-     470,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     8859,[39m
+[32m-     470,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-fist-heavy",[39m
+[32m-     9308,[39m
+[32m-     783,[39m
+[32m-     608,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[2m      "fight-escape",[22m
+[32m-     9424,[39m
+[32m-     583,[39m
+[32m-     596,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     9429,[39m
+[32m-     764.9,[39m
+[32m-     531,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     9429,[39m
+[32m-     764.9,[39m
+[32m-     531,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9439,[39m
+[32m-     468.1,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9439,[39m
+[32m-     468.1,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     9447,[39m
+[32m-     750.7,[39m
+[32m-     530.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     9448,[39m
+[32m-     749.9,[39m
+[32m-     530.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9459,[39m
+[32m-     470,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     9467,[39m
+[32m-     734.9,[39m
+[32m-     529.3,[39m
+[31m+     6664,[39m
+[31m+     600,[39m
+[31m+     558,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shield-glance",[39m
+[32m-     9467,[39m
+[32m-     734.9,[39m
+[32m-     529.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9480,[39m
+[32m-     489.7,[39m
+[32m-     489,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     9485,[39m
+[32m-     720.7,[39m
+[32m-     528.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[2m      "step",[22m
+[32m-     9488,[39m
+[32m-     549.5,[39m
+[32m-     455.4,[39m
+[31m+     6669,[39m
+[31m+     602.29,[39m
+[31m+     598.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9494,[39m
+[32m-     614.2,[39m
+[32m-     419,[39m
+[31m+     6674,[39m
+[31m+     665.4,[39m
+[31m+     645.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9500,[39m
+[32m-     692.4,[39m
+[32m-     375.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     9503,[39m
+[32m-     710.4,[39m
+[32m-     523.2,[39m
+[31m+     6679,[39m
+[31m+     733.7,[39m
+[31m+     696.37,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9505,[39m
+[32m-     761.1,[39m
+[32m-     336.5,[39m
+[31m+     6684,[39m
+[31m+     800.87,[39m
+[31m+     746.39,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9510,[39m
+[32m-     825.9,[39m
+[32m-     300.1,[39m
+[31m+     6689,[39m
+[31m+     860.42,[39m
+[31m+     790.09,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9516,[39m
+[32m-     894.3,[39m
+[32m-     267.1,[39m
+[31m+     6695,[39m
+[31m+     930.76,[39m
+[31m+     813.35,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9522,[39m
+[32m-     971,[39m
+[32m-     260.7,[39m
+[31m+     6701,[39m
+[31m+     1015.01,[39m
+[31m+     789.13,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9528,[39m
+[32m-     1061.6,[39m
+[32m-     281.3,[39m
+[31m+     6705,[39m
+[31m+     1077.52,[39m
+[31m+     751.22,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9532,[39m
+[32m-     1125.4,[39m
+[32m-     305.2,[39m
+[31m+     6709,[39m
+[31m+     1141.21,[39m
+[31m+     702.83,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9537,[39m
+[32m-     1202.4,[39m
+[32m-     340,[39m
+[31m+     6713,[39m
+[31m+     1202.39,[39m
+[31m+     650.19,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9542,[39m
+[32m-     1270.6,[39m
+[32m-     374.6,[39m
+[31m+     6718,[39m
+[31m+     1270.61,[39m
+[31m+     586.43,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "fight-foot-heavy",[39m
+[32m-     9540,[39m
+[32m-     794,[39m
+[32m-     706,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     6720,[39m
+[31m+     761,[39m
+[31m+     591,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9549,[39m
+[32m-     1344,[39m
+[32m-     414.8,[39m
+[31m+     6723,[39m
+[31m+     1325.94,[39m
+[31m+     531.6,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     9562,[39m
+[32m-     1408.5,[39m
+[32m-     453,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "slab-fire",[39m
+[32m-     9574,[39m
+[32m-     882.4,[39m
+[32m-     573.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9584,[39m
+[32m-     1408.1,[39m
+[32m-     454.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9604,[39m
+[32m-     1401.4,[39m
+[32m-     449.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9624,[39m
+[32m-     1399.5,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9625,[39m
+[32m-     1399.5,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     9633,[39m
+[32m-     934.4,[39m
+[32m-     527.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     9633,[39m
+[32m-     934.4,[39m
+[32m-     527.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9645,[39m
+[32m-     1401.9,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     9645,[39m
+[32m-     1401.9,[39m
+[32m-     449.7,[39m
+[31m+     6729,[39m
+[31m+     1373.19,[39m
+[31m+     482.68,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     9652,[39m
+[32m-     938,[39m
+[32m-     525.6,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     6736,[39m
+[31m+     750,[39m
+[31m+     591,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     9652,[39m
+[32m-     938,[39m
+[32m-     525.6,[39m
+[31m+     "slab-fire",[39m
+[31m+     6750,[39m
+[31m+     898.97,[39m
+[31m+     612.63,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-fist-light",[22m
+[32m-     9652,[39m
+[32m-     782,[39m
+[32m-     572,[39m
+[31m+     6752,[39m
+[31m+     747,[39m
+[31m+     591,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-fist-light",[22m
+[32m-     9680,[39m
+[32m-     794,[39m
+[32m-     608,[39m
+[31m+     6764,[39m
+[31m+     740,[39m
+[31m+     591,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-fist-light",[22m
+[32m-     9708,[39m
+[32m-     796,[39m
+[32m-     611,[39m
+[31m+     6776,[39m
+[31m+     735,[39m
+[31m+     591,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-fist-light",[22m
+[32m-     9740,[39m
+[32m-     810,[39m
+[32m-     589,[39m
+[31m+     6788,[39m
+[31m+     731,[39m
+[31m+     591,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-foot-heavy",[22m
+[32m-     9768,[39m
+[32m-     816,[39m
+[32m-     589,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-struck",[39m
+[32m-     9880,[39m
+[32m-     976,[39m
+[32m-     516,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-fist-heavy",[39m
+[32m-     10452,[39m
+[32m-     805,[39m
+[32m-     522,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-struck",[39m
+[32m-     10452,[39m
+[32m-     716,[39m
+[32m-     504,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-fist-light",[39m
+[32m-     10568,[39m
+[32m-     820,[39m
+[32m-     515,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-parry",[39m
+[32m-     10624,[39m
+[32m-     778,[39m
+[32m-     506,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-struck",[39m
+[32m-     10624,[39m
+[32m-     704,[39m
+[32m-     485,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-fist-light",[39m
+[32m-     10680,[39m
+[32m-     890,[39m
+[32m-     495,[39m
+[31m+     6816,[39m
+[31m+     739,[39m
+[31m+     591,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-escape",[22m
+[32m-     10796,[39m
+[32m-     719,[39m
+[32m-     489,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-fist-light",[39m
+[32m-     10908,[39m
+[32m-     720,[39m
+[32m-     445,[39m
+[31m+     6980,[39m
+[31m+     558,[39m
+[31m+     477,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-escape",[22m
+[32m-     10996,[39m
+[32m-     617,[39m
+[32m-     430,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-foot-light",[39m
+[32m-     11080,[39m
+[32m-     735,[39m
+[32m-     441,[39m
+[31m+     7040,[39m
+[31m+     521,[39m
+[31m+     211,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "fight-struck",[39m
+[32m-     11140,[39m
+[32m-     638,[39m
+[32m-     441,[39m
+[31m+     "step",[39m
+[31m+     7106,[39m
+[31m+     1318.36,[39m
+[31m+     452.35,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "fight-fist-light",[39m
+[32m-     11252,[39m
+[32m-     735,[39m
+[32m-     433,[39m
+[31m+     "cannon-tell",[39m
+[31m+     7109,[39m
+[31m+     82,[39m
+[31m+     987,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "fight-fist-heavy",[39m
+[32m-     11368,[39m
+[32m-     760,[39m
+[32m-     431,[39m
+[31m+     "step",[39m
+[31m+     7123,[39m
+[31m+     1234.7,[39m
+[31m+     454.76,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "fight-foot-heavy",[39m
+[32m-     11596,[39m
+[32m-     904,[39m
+[32m-     441,[39m
+[31m+     "fight-parry",[39m
+[31m+     7128,[39m
+[31m+     1171,[39m
+[31m+     230,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-struck",[22m
+[32m-     11712,[39m
+[32m-     736,[39m
+[32m-     447,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12281,[39m
+[32m-     1400.1,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12282,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-escape",[39m
+[32m-     12280,[39m
+[32m-     439,[39m
+[32m-     439,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12288,[39m
+[32m-     936.1,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12288,[39m
+[32m-     936.1,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12289,[39m
+[32m-     936.1,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12289,[39m
+[32m-     936.1,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12302,[39m
+[32m-     1401.8,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12302,[39m
+[32m-     1401.8,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12309,[39m
+[32m-     938.5,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12309,[39m
+[32m-     938.5,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12309,[39m
+[32m-     938.5,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12309,[39m
+[32m-     938.5,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12322,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12323,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12329,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12329,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12330,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12330,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12343,[39m
+[32m-     1401.9,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12343,[39m
+[32m-     1401.9,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12350,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12350,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12350,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12350,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12363,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12364,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12370,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12370,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12371,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12371,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12384,[39m
+[32m-     1401.9,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12384,[39m
+[32m-     1401.9,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12391,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12391,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12391,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12391,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12404,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12404,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12411,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12411,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12412,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12412,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12424,[39m
+[32m-     1401.8,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12425,[39m
+[32m-     1401.7,[39m
+[32m-     449.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12432,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12432,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12432,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12432,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12444,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12445,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12452,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12452,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12452,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12452,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[31m+     7200,[39m
+[31m+     1121,[39m
+[31m+     474,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     12465,[39m
+[32m-     1401.9,[39m
+[32m-     449.7,[39m
+[31m+     "step",[39m
+[31m+     7243,[39m
+[31m+     1232.43,[39m
+[31m+     422.26,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     12465,[39m
+[32m-     1401.9,[39m
+[32m-     449.7,[39m
+[31m+     "step",[39m
+[31m+     7272,[39m
+[31m+     1305.9,[39m
+[31m+     388.41,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     12472,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[31m+     "cannon-fire",[39m
+[31m+     7326,[39m
+[31m+     82,[39m
+[31m+     987,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     12472,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12473,[39m
+[32m-     938.3,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12473,[39m
+[32m-     938.3,[39m
+[32m-     525.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12485,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12486,[39m
+[32m-     1400,[39m
+[32m-     450,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12492,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12492,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[31m+     "boss-move",[39m
+[31m+     7494,[39m
+[31m+     827.27,[39m
+[31m+     543.41,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     12493,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[31m+     "slab-fire",[39m
+[31m+     7519,[39m
+[31m+     862.06,[39m
+[31m+     475.86,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     12493,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[31m+     "slab-fire",[39m
+[31m+     7546,[39m
+[31m+     996.5,[39m
+[31m+     556.04,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     12506,[39m
+[32m-     1400.1,[39m
+[32m-     449.2,[39m
+[31m+     "fight-fist-heavy",[39m
+[31m+     7548,[39m
+[31m+     1001,[39m
+[31m+     574,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     12506,[39m
+[32m-     1400.1,[39m
+[32m-     449.2,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7564,[39m
+[31m+     980,[39m
+[31m+     574,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     12513,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[31m+     "slab-fire",[39m
+[31m+     7573,[39m
+[31m+     903.53,[39m
+[31m+     465.76,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     12513,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7580,[39m
+[31m+     987,[39m
+[31m+     574,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     12513,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7596,[39m
+[31m+     974,[39m
+[31m+     552,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     12513,[39m
+[32m-     938.4,[39m
+[32m-     525.6,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7608,[39m
+[31m+     1002,[39m
+[31m+     574,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "step",[39m
+[32m-     12517,[39m
+[32m-     1322.6,[39m
+[32m-     425.4,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7620,[39m
+[31m+     980,[39m
+[31m+     574,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "step",[39m
+[32m-     12522,[39m
+[32m-     1238.5,[39m
+[32m-     399.1,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7632,[39m
+[31m+     970,[39m
+[31m+     574,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     12526,[39m
+[32m-     1174.3,[39m
+[32m-     379,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7640,[39m
+[31m+     957,[39m
+[31m+     574,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "step",[39m
+[32m-     12526,[39m
+[32m-     1151.2,[39m
+[32m-     371.7,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7648,[39m
+[31m+     936,[39m
+[31m+     552,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "step",[39m
+[32m-     12529,[39m
+[32m-     1079.7,[39m
+[32m-     349.2,[39m
+[31m+     "fight-escape",[39m
+[31m+     7660,[39m
+[31m+     1097,[39m
+[31m+     501,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12532,[39m
+[32m-     1008.1,[39m
+[32m-     326.7,[39m
+[31m+     7663,[39m
+[31m+     1276.91,[39m
+[31m+     444.86,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     12533,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12533,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12534,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12534,[39m
+[32m-     936.6,[39m
+[32m-     525.9,[39m
+[31m+     "flatten",[39m
+[31m+     7666,[39m
+[31m+     1279.48,[39m
+[31m+     495.4,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12535,[39m
+[32m-     938.4,[39m
+[32m-     304.8,[39m
+[31m+     7670,[39m
+[31m+     1216.74,[39m
+[31m+     517.21,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12539,[39m
+[32m-     855,[39m
+[32m-     279.5,[39m
+[31m+     7676,[39m
+[31m+     1154.38,[39m
+[31m+     592.2,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12543,[39m
+[32m-     785.1,[39m
+[32m-     261.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12547,[39m
+[32m-     740.7,[39m
+[32m-     255,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cannon-tell",[39m
+[32m-     12549,[39m
+[32m-     82,[39m
+[32m-     987,[39m
+[31m+     7681,[39m
+[31m+     1099.35,[39m
+[31m+     658.38,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12549,[39m
+[32m-     701.6,[39m
+[32m-     254.3,[39m
+[31m+     7687,[39m
+[31m+     1036.77,[39m
+[31m+     733.63,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     12553,[39m
+[32m-     932,[39m
+[32m-     494.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12553,[39m
+[32m-     932,[39m
+[32m-     494.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12554,[39m
+[32m-     936.8,[39m
+[32m-     525.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12554,[39m
+[32m-     936.8,[39m
+[32m-     525.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     12554,[39m
+[32m-     936.8,[39m
+[32m-     525.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     12554,[39m
+[32m-     936.8,[39m
+[32m-     525.7,[39m
+[31m+     "fight-fist-heavy",[39m
+[31m+     7688,[39m
+[31m+     996,[39m
+[31m+     552,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12556,[39m
+[32m-     622.7,[39m
+[32m-     275.8,[39m
+[31m+     7694,[39m
+[31m+     967.41,[39m
+[31m+     797.56,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12562,[39m
+[32m-     561.6,[39m
+[32m-     313.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     12565,[39m
+[32m-     793.7,[39m
+[32m-     428.8,[39m
+[31m+     7701,[39m
+[31m+     874.11,[39m
+[31m+     816.14,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12569,[39m
+[32m-     498.9,[39m
+[32m-     364.9,[39m
+[31m+     7707,[39m
+[31m+     777.08,[39m
+[31m+     801.12,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12577,[39m
+[32m-     451.4,[39m
+[32m-     435.9,[39m
+[31m+     7712,[39m
+[31m+     693.96,[39m
+[31m+     775.92,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12584,[39m
+[32m-     432,[39m
+[32m-     510.1,[39m
+[31m+     7718,[39m
+[31m+     602.72,[39m
+[31m+     740.68,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12592,[39m
+[32m-     427,[39m
+[32m-     588.1,[39m
+[31m+     7726,[39m
+[31m+     509.25,[39m
+[31m+     698.71,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     12607,[39m
+[32m-     434.6,[39m
+[32m-     665,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     12620,[39m
+[32m-     439.6,[39m
+[32m-     672.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-parry",[39m
+[32m-     12968,[39m
+[32m-     759,[39m
+[32m-     454,[39m
+[31m+     7741,[39m
+[31m+     431.21,[39m
+[31m+     658.41,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-foot-heavy",[22m
+[32m-     13424,[39m
+[32m-     874,[39m
+[32m-     480,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13540,[39m
+[32m-     438.8,[39m
+[32m-     662.5,[39m
+[31m+     7764,[39m
+[31m+     1000,[39m
+[31m+     556,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "fight-struck",[39m
+[32m-     13540,[39m
+[32m-     1010,[39m
+[32m-     436,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7800,[39m
+[31m+     1001,[39m
+[31m+     595,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     13550,[39m
+[32m-     721.6,[39m
+[32m-     579,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     7812,[39m
+[31m+     976,[39m
+[31m+     595,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     13550,[39m
+[32m-     721.6,[39m
+[32m-     579,[39m
+[31m+     "fight-foot-heavy",[39m
+[31m+     7824,[39m
+[31m+     969,[39m
+[31m+     556,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     13560,[39m
+[32m-     440,[39m
+[32m-     659.2,[39m
+[31m+     "peel-up",[39m
+[31m+     7835,[39m
+[31m+     457.96,[39m
+[31m+     691.98,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     13561,[39m
+[32m-     440,[39m
+[32m-     659.2,[39m
+[31m+     "big-tell",[39m
+[31m+     7835,[39m
+[31m+     1023.44,[39m
+[31m+     492.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     13570,[39m
+[32m-     723,[39m
+[32m-     575.8,[39m
+[31m+     "fight-fist-heavy",[39m
+[31m+     7840,[39m
+[31m+     971,[39m
+[31m+     589,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     13570,[39m
+[32m-     723,[39m
+[32m-     575.8,[39m
+[31m+     "fight-escape",[39m
+[31m+     7848,[39m
+[31m+     1069,[39m
+[31m+     544,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     13581,[39m
+[32m-     438.2,[39m
+[32m-     660.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13581,[39m
+[32m-     438.2,[39m
+[32m-     660.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13590,[39m
+[32m-     724.8,[39m
+[32m-     574.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13590,[39m
+[32m-     724.8,[39m
+[32m-     574.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13591,[39m
+[32m-     724.8,[39m
+[32m-     574.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13591,[39m
+[32m-     724.8,[39m
+[32m-     574.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13601,[39m
+[32m-     440,[39m
+[32m-     660.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13602,[39m
+[32m-     440,[39m
+[32m-     660.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13611,[39m
+[32m-     722.8,[39m
+[32m-     575.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13611,[39m
+[32m-     722.8,[39m
+[32m-     575.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13611,[39m
+[32m-     722.8,[39m
+[32m-     575.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13611,[39m
+[32m-     722.8,[39m
+[32m-     575.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13622,[39m
+[32m-     438.2,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13622,[39m
+[32m-     438.2,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13631,[39m
+[32m-     724.5,[39m
+[32m-     574.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13631,[39m
+[32m-     724.5,[39m
+[32m-     574.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13632,[39m
+[32m-     724.6,[39m
+[32m-     574.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13632,[39m
+[32m-     724.6,[39m
+[32m-     574.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13642,[39m
+[32m-     440,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13643,[39m
+[32m-     440,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13652,[39m
+[32m-     722.8,[39m
+[32m-     575.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13652,[39m
+[32m-     722.8,[39m
+[32m-     575.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13652,[39m
+[32m-     722.8,[39m
+[32m-     575.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13652,[39m
+[32m-     722.8,[39m
+[32m-     575.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13883,[39m
+[32m-     438.2,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13883,[39m
+[32m-     438.2,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cannon-fire",[39m
+[32m-     13886,[39m
+[32m-     82,[39m
+[32m-     987,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13892,[39m
+[32m-     724.6,[39m
+[32m-     574.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13892,[39m
+[32m-     724.6,[39m
+[32m-     574.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     13893,[39m
+[32m-     724.6,[39m
+[32m-     574.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     13893,[39m
+[32m-     724.6,[39m
+[32m-     574.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13903,[39m
+[32m-     440,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13904,[39m
+[32m-     440,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13913,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13913,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13924,[39m
+[32m-     438.2,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13924,[39m
+[32m-     438.2,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13932,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13933,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13944,[39m
+[32m-     440,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13944,[39m
+[32m-     440,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13954,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13954,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "weak-tell",[39m
+[32m-     13955,[39m
+[32m-     921.1,[39m
+[32m-     551.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13964,[39m
+[32m-     438.2,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13965,[39m
+[32m-     438.3,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13973,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13973,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13984,[39m
+[32m-     440,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     13985,[39m
+[32m-     440,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13994,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     13994,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14005,[39m
+[32m-     438.2,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14005,[39m
+[32m-     438.2,[39m
+[32m-     660.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     14013,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     14014,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14025,[39m
+[32m-     440,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     14035,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[31m+     "fight-foot-heavy",[39m
+[31m+     7884,[39m
+[31m+     996,[39m
+[31m+     556,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shield-glance",[39m
+[32m-     14035,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14046,[39m
+[32m-     440.1,[39m
+[32m-     660,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     14054,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shield-glance",[39m
+[32m-     14075,[39m
+[32m-     713.7,[39m
+[32m-     578,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "slab-fire",[39m
+[32m-     14079,[39m
+[32m-     747.9,[39m
+[32m-     636.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "slab-fire",[39m
+[32m-     14106,[39m
+[32m-     771.4,[39m
+[32m-     503.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-struck",[39m
+[32m-     14112,[39m
+[32m-     1232,[39m
+[32m-     360,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "slab-fire",[39m
+[32m-     14133,[39m
+[32m-     747.9,[39m
+[32m-     636.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flatten",[39m
+[32m-     14201,[39m
+[32m-     458,[39m
+[32m-     692,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "boss-heal",[39m
+[32m-     14285,[39m
+[32m-     828.7,[39m
+[32m-     543.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "peel-up",[39m
+[32m-     14370,[39m
+[32m-     456.1,[39m
+[32m-     692.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "big-tell",[39m
+[32m-     14370,[39m
+[32m-     828.7,[39m
+[32m-     543.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-struck",[39m
+[32m-     14680,[39m
+[32m-     1280,[39m
+[32m-     356,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[2m      "step",[22m
+[32m-     14781,[39m
+[32m-     535.4,[39m
+[32m-     720.1,[39m
+[31m+     8021,[39m
+[31m+     535.37,[39m
+[31m+     720.13,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     14789,[39m
+[32m-     634.5,[39m
+[32m-     782.6,[39m
+[31m+     8029,[39m
+[31m+     634.52,[39m
+[31m+     782.63,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     14796,[39m
+[32m-     731.3,[39m
+[32m-     842.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-fist-heavy",[39m
+[32m-     14796,[39m
+[32m-     1164,[39m
+[32m-     376,[39m
+[31m+     8036,[39m
+[31m+     731.31,[39m
+[31m+     842.62,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     14803,[39m
+[32m-     836.1,[39m
+[32m-     873.5,[39m
+[31m+     8043,[39m
+[31m+     836.07,[39m
+[31m+     873.46,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     14809,[39m
+[31m+     8049,[39m
+[2m      939.5,[22m
+[32m-     857.1,[39m
+[31m+     857.15,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     14815,[39m
+[31m+     8055,[39m
+[2m      1048.9,[22m
+[32m-     807.5,[39m
+[31m+     807.48,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "step",[39m
+[32m-     14820,[39m
+[32m-     1137.1,[39m
+[32m-     751.1,[39m
+[31m+     "fight-foot-heavy",[39m
+[31m+     8056,[39m
+[31m+     972,[39m
+[31m+     544,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     14825,[39m
+[32m-     1216.6,[39m
+[32m-     690.6,[39m
+[31m+     8060,[39m
+[31m+     1137.08,[39m
+[31m+     751.12,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     14832,[39m
+[32m-     1306.4,[39m
+[32m-     612.3,[39m
+[31m+     8065,[39m
+[31m+     1216.62,[39m
+[31m+     690.59,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     14841,[39m
+[32m-     1380,[39m
+[32m-     538.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14852,[39m
+[32m-     1414.7,[39m
+[32m-     496.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14872,[39m
+[32m-     1416.7,[39m
+[32m-     486.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "weak-tell",[39m
+[32m-     14875,[39m
+[32m-     914.8,[39m
+[32m-     509.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14892,[39m
+[32m-     1402.2,[39m
+[32m-     497.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14893,[39m
+[32m-     1401.8,[39m
+[32m-     497.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     14901,[39m
+[32m-     937.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     14901,[39m
+[32m-     937.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14913,[39m
+[32m-     1401.7,[39m
+[32m-     500.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14913,[39m
+[32m-     1401.7,[39m
+[32m-     500.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     14921,[39m
+[32m-     939.7,[39m
+[32m-     532.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     14921,[39m
+[32m-     939.7,[39m
+[32m-     532.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14933,[39m
+[32m-     1400.2,[39m
+[32m-     500.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14934,[39m
+[32m-     1400.2,[39m
+[32m-     500.3,[39m
+[31m+     8072,[39m
+[31m+     1306.41,[39m
+[31m+     612.27,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     14939,[39m
+[32m-     943.7,[39m
+[32m-     534.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     14939,[39m
+[32m-     943.7,[39m
+[32m-     534.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     14940,[39m
+[32m-     943.3,[39m
+[32m-     534.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     14940,[39m
+[32m-     943.3,[39m
+[32m-     534.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     14954,[39m
+[32m-     1402.8,[39m
+[32m-     499.8,[39m
+[31m+     "step",[39m
+[31m+     8081,[39m
+[31m+     1379.97,[39m
+[31m+     538.67,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     14954,[39m
+[32m-     1402.8,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[2m      "big-fire",[22m
+[32m-     14955,[39m
+[32m-     828.7,[39m
+[32m-     543.5,[39m
+[31m+     8220,[39m
+[31m+     1023.44,[39m
+[31m+     492.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "arena-break",[22m
+[32m-     14955,[39m
+[32m-     0,[39m
+[32m-     875,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "pillar-break",[39m
+[32m-     14955,[39m
+[32m-     157,[39m
+[32m-     712,[39m
+[31m+     8220,[39m
+[31m+     1920,[39m
+[31m+     575.5,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "pane-shatter",[22m
+[32m-     14955,[39m
+[32m-     372,[39m
+[31m+     8220,[39m
+[31m+     1592,[39m
+[2m      550,[22m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     14960,[39m
+[32m-     943,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     14960,[39m
+[32m-     943,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     14960,[39m
+[32m-     943,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     14960,[39m
+[32m-     943,[39m
+[32m-     535,[39m
+[31m+     "flatten",[39m
+[31m+     8220,[39m
+[31m+     1418.03,[39m
+[31m+     531.97,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-escape",[22m
+[32m-     18112,[39m
+[32m-     1330,[39m
+[32m-     490,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18118,[39m
+[32m-     1400.6,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18119,[39m
+[32m-     1400.5,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18124,[39m
+[32m-     941.5,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18124,[39m
+[32m-     941.5,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18125,[39m
+[32m-     941.5,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18125,[39m
+[32m-     941.5,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18139,[39m
+[32m-     1402.7,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18139,[39m
+[32m-     1402.7,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18145,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18145,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18145,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18145,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18159,[39m
+[32m-     1400.5,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18160,[39m
+[32m-     1400.5,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18165,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18165,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18166,[39m
+[32m-     941.8,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18166,[39m
+[32m-     941.8,[39m
+[32m-     534.9,[39m
+[31m+     8256,[39m
+[31m+     1323,[39m
+[31m+     458,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     18180,[39m
+[32m-     1402.7,[39m
+[32m-     499.8,[39m
+[31m+     "fight-escape",[39m
+[31m+     8344,[39m
+[31m+     1138,[39m
+[31m+     699,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     18180,[39m
+[32m-     1402.7,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18186,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18186,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18186,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18186,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18200,[39m
+[32m-     1400.6,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18200,[39m
+[32m-     1400.6,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18206,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18206,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[31m+     "peel-up",[39m
+[31m+     8389,[39m
+[31m+     1418,[39m
+[31m+     532,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     18207,[39m
+[32m-     941.8,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18207,[39m
+[32m-     941.8,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18220,[39m
+[32m-     1402.7,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18221,[39m
+[32m-     1402.6,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18227,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18227,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18227,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18227,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18240,[39m
+[32m-     1400.5,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18241,[39m
+[32m-     1400.5,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18247,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18247,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18247,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18247,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18261,[39m
+[32m-     1402.7,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18261,[39m
+[32m-     1402.7,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18267,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18267,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18268,[39m
+[32m-     944,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18268,[39m
+[32m-     944,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18281,[39m
+[32m-     1400.6,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18282,[39m
+[32m-     1400.5,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18287,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18287,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18288,[39m
+[32m-     941.8,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18288,[39m
+[32m-     941.8,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[2m      "popup",[22m
+[32m-     18293,[39m
+[32m-     828.7,[39m
+[32m-     543.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18302,[39m
+[32m-     1402.8,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18302,[39m
+[32m-     1402.8,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18308,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18308,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18308,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18308,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18322,[39m
+[32m-     1400.8,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18323,[39m
+[32m-     1400.7,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18328,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[31m+     8389,[39m
+[31m+     1023.44,[39m
+[31m+     492.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     18328,[39m
+[32m-     941.9,[39m
+[32m-     534.9,[39m
+[31m+     "fight-escape",[39m
+[31m+     8432,[39m
+[31m+     496,[39m
+[31m+     625,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     18329,[39m
+[32m-     941.8,[39m
+[32m-     534.9,[39m
+[31m+     "fight-fist-heavy",[39m
+[31m+     8472,[39m
+[31m+     662,[39m
+[31m+     586,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     18329,[39m
+[32m-     941.8,[39m
+[32m-     534.9,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     8492,[39m
+[31m+     681,[39m
+[31m+     585,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     18343,[39m
+[32m-     1403,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18343,[39m
+[32m-     1403,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18349,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18349,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[31m+     "fight-fist-light",[39m
+[31m+     8504,[39m
+[31m+     689,[39m
+[31m+     584,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     18349,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18349,[39m
+[32m-     944.1,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18363,[39m
+[32m-     1400.8,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18364,[39m
+[32m-     1400.7,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18369,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18369,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18370,[39m
+[32m-     942,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18370,[39m
+[32m-     942,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18384,[39m
+[32m-     1403,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18384,[39m
+[32m-     1403,[39m
+[32m-     499.8,[39m
+[31m+     "fight-fist-heavy",[39m
+[31m+     8516,[39m
+[31m+     698,[39m
+[31m+     584,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     18390,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18390,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18390,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18390,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18404,[39m
+[32m-     1400.8,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18404,[39m
+[32m-     1400.8,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18410,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18410,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18411,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18411,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18424,[39m
+[32m-     1403,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18425,[39m
+[32m-     1402.9,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[2m      "cannon-tell",[22m
+[32m-     18430,[39m
+[31m+     8526,[39m
+[2m      1831,[22m
+[2m      82,[22m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18431,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18431,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18431,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18431,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18444,[39m
+[32m-     1400.8,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18445,[39m
+[32m-     1400.7,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18451,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18451,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18451,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18451,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18465,[39m
+[32m-     1403,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18465,[39m
+[32m-     1403,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18471,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18471,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18472,[39m
+[32m-     944.2,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18472,[39m
+[32m-     944.2,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18485,[39m
+[32m-     1400.8,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18486,[39m
+[32m-     1400.7,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18491,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18491,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18492,[39m
+[32m-     942,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18492,[39m
+[32m-     942,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18506,[39m
+[32m-     1401.9,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18506,[39m
+[32m-     1401.9,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18512,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18512,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18512,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18512,[39m
+[32m-     944.3,[39m
+[32m-     534.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18526,[39m
+[32m-     1400,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     18527,[39m
+[32m-     1399.9,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18532,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     18532,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     18533,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     18533,[39m
+[32m-     942.1,[39m
+[32m-     534.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[2m      "fight-fist-heavy",[22m
+[32m-     18568,[39m
+[32m-     537,[39m
+[32m-     460,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-struck",[39m
+[32m-     18684,[39m
+[32m-     627,[39m
+[32m-     442,[39m
+[31m+     8528,[39m
+[31m+     702,[39m
+[31m+     584,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-foot-heavy",[22m
+[32m-     19140,[39m
+[32m-     549,[39m
+[32m-     460,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-fist-heavy",[39m
+[32m-     19368,[39m
+[32m-     267,[39m
+[32m-     470,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19599,[39m
+[32m-     1401.9,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19599,[39m
+[32m-     1401.9,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-struck",[39m
+[32m-     19596,[39m
+[32m-     138,[39m
+[32m-     452,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19605,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19605,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19605,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19605,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19619,[39m
+[32m-     1400,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19620,[39m
+[32m-     1400,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19625,[39m
+[32m-     941.3,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19625,[39m
+[32m-     941.3,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19626,[39m
+[32m-     941.3,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19626,[39m
+[32m-     941.3,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19640,[39m
+[32m-     1401.9,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19640,[39m
+[32m-     1401.9,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19646,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19646,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19646,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19646,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19660,[39m
+[32m-     1400,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19660,[39m
+[32m-     1400,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19666,[39m
+[32m-     941.4,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19666,[39m
+[32m-     941.4,[39m
+[32m-     535,[39m
+[31m+     8556,[39m
+[31m+     667,[39m
+[31m+     586,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     19667,[39m
+[32m-     941.3,[39m
+[32m-     535,[39m
+[31m+     "fight-escape",[39m
+[31m+     8720,[39m
+[31m+     1316,[39m
+[31m+     369,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     19667,[39m
+[32m-     941.3,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19680,[39m
+[32m-     1401.9,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19681,[39m
+[32m-     1401.7,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19687,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19687,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[31m+     "fight-blast-fire",[39m
+[31m+     8732,[39m
+[31m+     1198,[39m
+[31m+     366,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     19687,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19687,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[2m      "cannon-fire",[22m
+[32m-     19699,[39m
+[31m+     8743,[39m
+[2m      1831,[22m
+[2m      82,[22m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19700,[39m
+[32m-     1400,[39m
+[32m-     500,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     19701,[39m
+[32m-     1400,[39m
+[32m-     500,[39m
+[31m+     "fight-blast-hit",[39m
+[31m+     8744,[39m
+[31m+     851,[39m
+[31m+     534,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "session-expired",[22m
+[32m-     19702,[39m
+[32m-     828.7,[39m
+[32m-     543.5,[39m
+[31m+     8746,[39m
+[31m+     1023.44,[39m
+[31m+     492.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     19707,[39m
+[32m-     941.4,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19707,[39m
+[32m-     941.4,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19707,[39m
+[32m-     941.4,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19707,[39m
+[32m-     941.4,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19721,[39m
+[32m-     1401.9,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19721,[39m
+[32m-     1401.9,[39m
+[32m-     499.9,[39m
+[31m+     "fight-parry",[39m
+[31m+     8748,[39m
+[31m+     1155,[39m
+[31m+     384,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     19727,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19727,[39m
+[32m-     943.2,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19728,[39m
+[32m-     943.1,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19728,[39m
+[32m-     943.1,[39m
+[32m-     534.8,[39m
+[31m+     "fight-blast-fire",[39m
+[31m+     8768,[39m
+[31m+     1196,[39m
+[31m+     367,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     19741,[39m
+[32m-     1336.8,[39m
+[32m-     463.7,[39m
+[31m+     "fight-blast-hit",[39m
+[31m+     8780,[39m
+[31m+     832,[39m
+[31m+     543,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     19743,[39m
+[32m-     1306.1,[39m
+[32m-     446.1,[39m
+[31m+     8787,[39m
+[31m+     1306.12,[39m
+[31m+     446.12,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     19747,[39m
+[32m-     941.4,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19747,[39m
+[32m-     941.4,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19748,[39m
+[32m-     941.3,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19748,[39m
+[32m-     941.3,[39m
+[32m-     535,[39m
+[31m+     "fight-parry",[39m
+[31m+     8792,[39m
+[31m+     1127,[39m
+[31m+     389,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     19749,[39m
+[32m-     1228.4,[39m
+[31m+     8793,[39m
+[31m+     1228.54,[39m
+[2m      401.6,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     19755,[39m
+[32m-     1138.9,[39m
+[32m-     350.2,[39m
+[31m+     8799,[39m
+[31m+     1139.01,[39m
+[31m+     350.21,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     19760,[39m
+[32m-     1066.3,[39m
+[32m-     309.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19762,[39m
+[32m-     1052.1,[39m
+[32m-     302.8,[39m
+[31m+     8805,[39m
+[31m+     1052.18,[39m
+[31m+     302.82,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     19767,[39m
+[32m-     960.5,[39m
+[32m-     281,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19768,[39m
+[32m-     943.3,[39m
+[32m-     534.8,[39m
+[31m+     8811,[39m
+[31m+     960.56,[39m
+[31m+     280.98,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     19768,[39m
+[32m-     943.3,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19768,[39m
+[32m-     943.3,[39m
+[32m-     534.8,[39m
+[31m+     "fight-blast-fire",[39m
+[31m+     8812,[39m
+[31m+     1192,[39m
+[31m+     369,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     19768,[39m
+[32m-     943.3,[39m
+[32m-     534.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[2m      "step",[22m
+[32m-     19772,[39m
+[32m-     875.2,[39m
+[31m+     8816,[39m
+[31m+     875.21,[39m
+[2m      288.8,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     19777,[39m
+[32m-     786.2,[39m
+[32m-     315.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19782,[39m
+[32m-     939.2,[39m
+[32m-     526.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19782,[39m
+[32m-     939.2,[39m
+[32m-     526.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     19783,[39m
+[32m-     684.5,[39m
+[32m-     360.7,[39m
+[31m+     8822,[39m
+[31m+     768.65,[39m
+[31m+     322.21,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     19784,[39m
+[32m-     902.1,[39m
+[32m-     464.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19784,[39m
+[32m-     902.1,[39m
+[32m-     464.4,[39m
+[31m+     "fight-blast-hit",[39m
+[31m+     8824,[39m
+[31m+     853,[39m
+[31m+     528,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     19788,[39m
+[32m-     610.9,[39m
+[32m-     400.7,[39m
+[31m+     8827,[39m
+[31m+     684.49,[39m
+[31m+     360.68,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     19795,[39m
+[32m-     532.4,[39m
+[32m-     449.4,[39m
+[31m+     8832,[39m
+[31m+     610.93,[39m
+[31m+     400.73,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "step",[22m
+[32m-     19813,[39m
+[32m-     455.7,[39m
+[32m-     506.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19816,[39m
+[32m-     454.7,[39m
+[32m-     507.5,[39m
+[31m+     8840,[39m
+[31m+     523.63,[39m
+[31m+     455.17,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-parry",[22m
+[32m-     19824,[39m
+[32m-     190,[39m
+[32m-     470,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19836,[39m
+[32m-     462.5,[39m
+[32m-     503.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19843,[39m
+[32m-     721.8,[39m
+[32m-     533.2,[39m
+[31m+     8844,[39m
+[31m+     1136,[39m
+[31m+     370,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     19843,[39m
+[32m-     721.8,[39m
+[32m-     533.2,[39m
+[31m+     "fight-blast-fire",[39m
+[31m+     8864,[39m
+[31m+     1188,[39m
+[31m+     371,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     19852,[39m
+[32m-     469.9,[39m
+[32m-     500.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19856,[39m
+[32m-     468.8,[39m
+[32m-     499.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19862,[39m
+[32m-     719.8,[39m
+[32m-     531.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19862,[39m
+[32m-     719.8,[39m
+[32m-     531.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19872,[39m
+[32m-     468.6,[39m
+[32m-     499.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19877,[39m
+[32m-     469,[39m
+[32m-     499.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19877,[39m
+[32m-     717.3,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19877,[39m
+[32m-     717.3,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19881,[39m
+[32m-     716.1,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19881,[39m
+[32m-     716.1,[39m
+[32m-     529.8,[39m
+[31m+     "fight-blast-hit",[39m
+[31m+     8876,[39m
+[31m+     830,[39m
+[31m+     548,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-parry",[22m
+[32m-     19884,[39m
+[32m-     214,[39m
+[32m-     473,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19888,[39m
+[32m-     469.8,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19892,[39m
+[32m-     468.2,[39m
+[32m-     499.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19897,[39m
+[32m-     715.9,[39m
+[32m-     529.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19897,[39m
+[32m-     715.9,[39m
+[32m-     529.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19902,[39m
+[32m-     716.4,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19902,[39m
+[32m-     716.4,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19908,[39m
+[32m-     468,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19913,[39m
+[32m-     468.6,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19913,[39m
+[32m-     717.1,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19913,[39m
+[32m-     717.1,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19917,[39m
+[32m-     715.5,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19917,[39m
+[32m-     715.5,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19924,[39m
+[32m-     469.7,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19928,[39m
+[32m-     468.1,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19933,[39m
+[32m-     715.3,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19933,[39m
+[32m-     715.3,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19938,[39m
+[32m-     716,[39m
+[32m-     529.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19938,[39m
+[32m-     716,[39m
+[32m-     529.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19944,[39m
+[32m-     468,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19949,[39m
+[32m-     468.6,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19949,[39m
+[32m-     717,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19949,[39m
+[32m-     717,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19953,[39m
+[32m-     715.5,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19953,[39m
+[32m-     715.5,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19960,[39m
+[32m-     469.7,[39m
+[32m-     500,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19964,[39m
+[32m-     468.1,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19969,[39m
+[32m-     715.4,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19969,[39m
+[32m-     715.4,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19974,[39m
+[32m-     716,[39m
+[32m-     529.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19974,[39m
+[32m-     716,[39m
+[32m-     529.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19980,[39m
+[32m-     468,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     19985,[39m
+[32m-     468.6,[39m
+[32m-     499.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19985,[39m
+[32m-     717,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19985,[39m
+[32m-     717,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     19989,[39m
+[32m-     715.5,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     19989,[39m
+[32m-     715.5,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     20000,[39m
+[32m-     470.1,[39m
+[32m-     499.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     20005,[39m
+[32m-     715.4,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     20005,[39m
+[32m-     715.4,[39m
+[32m-     529.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     20010,[39m
+[32m-     716,[39m
+[32m-     529.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     20010,[39m
+[32m-     716,[39m
+[32m-     529.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     20017,[39m
+[32m-     562.5,[39m
+[32m-     448.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     20021,[39m
+[32m-     602.4,[39m
+[32m-     425.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     20023,[39m
+[32m-     647.9,[39m
+[32m-     400.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     20025,[39m
+[32m-     717.5,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     20025,[39m
+[32m-     717.5,[39m
+[32m-     530,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     20028,[39m
+[32m-     729.9,[39m
+[32m-     354.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     20033,[39m
+[32m-     812,[39m
+[32m-     310.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     20035,[39m
+[32m-     729.9,[39m
+[32m-     492.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     20035,[39m
+[32m-     729.9,[39m
+[32m-     492.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     20038,[39m
+[32m-     901.2,[39m
+[32m-     275.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     20043,[39m
+[32m-     997.8,[39m
+[32m-     251.1,[39m
+[31m+     8896,[39m
+[31m+     1155,[39m
+[31m+     393,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20040,[39m
+[32m-     147,[39m
+[32m-     452,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     20048,[39m
+[32m-     1093.9,[39m
+[32m-     236.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     20053,[39m
+[32m-     1180.6,[39m
+[32m-     229.7,[39m
+[31m+     8912,[39m
+[31m+     1184,[39m
+[31m+     373,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     20052,[39m
+[32m-     499,[39m
+[32m-     470,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "step",[39m
+[32m-     20061,[39m
+[32m-     1284.3,[39m
+[32m-     228.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     20068,[39m
+[32m-     1330.1,[39m
+[32m-     231,[39m
+[31m+     8924,[39m
+[31m+     845,[39m
+[31m+     537,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "fight-blast-fire",[39m
+[32m-     20100,[39m
+[32m-     166,[39m
+[32m-     453,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-blast-hit",[39m
+[32m-     20112,[39m
+[32m-     521,[39m
+[32m-     490,[39m
+[31m+     "fight-parry",[39m
+[31m+     8940,[39m
+[31m+     1097,[39m
+[31m+     392,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20212,[39m
+[32m-     185,[39m
+[32m-     454,[39m
+[31m+     8960,[39m
+[31m+     1180,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     20224,[39m
+[32m-     521,[39m
+[32m-     473,[39m
+[31m+     8972,[39m
+[31m+     956,[39m
+[31m+     483,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20272,[39m
+[32m-     204,[39m
+[32m-     455,[39m
+[31m+     8976,[39m
+[31m+     1177,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     20284,[39m
+[32m-     544,[39m
+[32m-     500,[39m
+[31m+     8988,[39m
+[31m+     821,[39m
+[31m+     553,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20300,[39m
+[32m-     223,[39m
+[32m-     456,[39m
+[31m+     8992,[39m
+[31m+     1173,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     20312,[39m
+[32m-     546,[39m
+[32m-     490,[39m
+[31m+     9004,[39m
+[31m+     916,[39m
+[31m+     505,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20328,[39m
+[32m-     242,[39m
+[32m-     457,[39m
+[31m+     9004,[39m
+[31m+     1170,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     20340,[39m
+[32m-     570,[39m
+[32m-     518,[39m
+[31m+     9016,[39m
+[31m+     746,[39m
+[31m+     592,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20356,[39m
+[32m-     261,[39m
+[32m-     458,[39m
+[31m+     9016,[39m
+[31m+     1166,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     20368,[39m
+[32m-     572,[39m
+[32m-     509,[39m
+[31m+     9028,[39m
+[31m+     933,[39m
+[31m+     500,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20384,[39m
+[32m-     280,[39m
+[32m-     459,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-blast-hit",[39m
+[32m-     20396,[39m
+[32m-     591,[39m
+[32m-     526,[39m
+[31m+     9028,[39m
+[31m+     1163,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20412,[39m
+[32m-     299,[39m
+[32m-     460,[39m
+[31m+     9036,[39m
+[31m+     1159,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     20424,[39m
+[32m-     593,[39m
+[32m-     514,[39m
+[31m+     9040,[39m
+[31m+     788,[39m
+[31m+     575,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20444,[39m
+[32m-     318,[39m
+[32m-     461,[39m
+[31m+     9044,[39m
+[31m+     1156,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     20456,[39m
+[32m-     617,[39m
+[32m-     542,[39m
+[31m+     9048,[39m
+[31m+     887,[39m
+[31m+     529,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-fire",[22m
+[32m-     20472,[39m
+[32m-     337,[39m
+[32m-     462,[39m
+[31m+     9052,[39m
+[31m+     1152,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     20484,[39m
+[32m-     619,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-struck",[39m
+[32m-     20684,[39m
+[32m-     323,[39m
+[32m-     462,[39m
+[31m+     9056,[39m
+[31m+     722,[39m
+[31m+     614,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "fight-blast-fire",[39m
+[32m-     20968,[39m
+[32m-     225,[39m
+[32m-     462,[39m
+[31m+     "step",[39m
+[31m+     9061,[39m
+[31m+     562.34,[39m
+[31m+     448.13,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "fight-blast-hit",[22m
+[32m-     21140,[39m
+[32m-     620,[39m
+[32m-     535,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-breath",[39m
+[32m-     21424,[39m
+[32m-     214,[39m
+[32m-     462,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "boss-move",[39m
+[32m-     21429,[39m
+[32m-     828.7,[39m
+[32m-     543.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21436,[39m
+[32m-     1359.1,[39m
+[32m-     238.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21440,[39m
+[32m-     1355.1,[39m
+[32m-     239.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21456,[39m
+[32m-     1343.9,[39m
+[32m-     239.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21460,[39m
+[32m-     1341.9,[39m
+[32m-     239.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21464,[39m
+[32m-     1340.5,[39m
+[32m-     239.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21465,[39m
+[32m-     923.4,[39m
+[32m-     484.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21465,[39m
+[32m-     923.4,[39m
+[32m-     484.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21477,[39m
+[32m-     1341.3,[39m
+[32m-     238.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21480,[39m
+[32m-     1341.1,[39m
+[32m-     238.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21484,[39m
+[32m-     1340.9,[39m
+[32m-     239,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21487,[39m
+[32m-     927.2,[39m
+[32m-     486.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21487,[39m
+[32m-     927.2,[39m
+[32m-     486.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21488,[39m
+[32m-     1340.6,[39m
+[32m-     239.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21491,[39m
+[32m-     923.7,[39m
+[32m-     488.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21491,[39m
+[32m-     923.7,[39m
+[32m-     488.7,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21501,[39m
+[32m-     1342.3,[39m
+[32m-     238.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21504,[39m
+[32m-     1342.1,[39m
+[32m-     238.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21506,[39m
+[32m-     923.1,[39m
+[32m-     487.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21506,[39m
+[32m-     923.1,[39m
+[32m-     487.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21508,[39m
+[32m-     1341.7,[39m
+[32m-     239,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21510,[39m
+[32m-     921.4,[39m
+[32m-     488.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21510,[39m
+[32m-     921.4,[39m
+[32m-     488.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21512,[39m
+[32m-     1341.2,[39m
+[32m-     239.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21513,[39m
+[32m-     928.5,[39m
+[32m-     484.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21513,[39m
+[32m-     928.5,[39m
+[32m-     484.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21525,[39m
+[32m-     1342.4,[39m
+[32m-     238.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21527,[39m
+[32m-     921.2,[39m
+[32m-     488.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21527,[39m
+[32m-     921.2,[39m
+[32m-     488.5,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21528,[39m
+[32m-     1342.1,[39m
+[32m-     238.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21530,[39m
+[32m-     921.1,[39m
+[32m-     488.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21530,[39m
+[32m-     921.1,[39m
+[32m-     488.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21532,[39m
+[32m-     1341.6,[39m
+[32m-     239.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21533,[39m
+[32m-     929,[39m
+[32m-     483.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21533,[39m
+[32m-     929,[39m
+[32m-     483.9,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21536,[39m
+[32m-     1341.1,[39m
+[32m-     239.4,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21537,[39m
+[32m-     928.7,[39m
+[32m-     484.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21537,[39m
+[32m-     928.7,[39m
+[32m-     484.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21549,[39m
+[32m-     1342.4,[39m
+[32m-     238.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21551,[39m
+[32m-     922.1,[39m
+[32m-     488.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21551,[39m
+[32m-     922.1,[39m
+[32m-     488.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21552,[39m
+[32m-     1342.1,[39m
+[32m-     238.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21554,[39m
+[32m-     921.8,[39m
+[32m-     488.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21554,[39m
+[32m-     921.8,[39m
+[32m-     488.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21556,[39m
+[32m-     1341.6,[39m
+[32m-     239.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21558,[39m
+[32m-     921.4,[39m
+[32m-     488.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21558,[39m
+[32m-     921.4,[39m
+[32m-     488.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21560,[39m
+[32m-     1341.1,[39m
+[32m-     239.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21562,[39m
+[32m-     920.9,[39m
+[32m-     488.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21562,[39m
+[32m-     920.9,[39m
+[32m-     488.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21573,[39m
+[32m-     1342.4,[39m
+[32m-     238.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21575,[39m
+[32m-     922.1,[39m
+[32m-     488.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21575,[39m
+[32m-     922.1,[39m
+[32m-     488.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21576,[39m
+[32m-     1342.1,[39m
+[32m-     238.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21578,[39m
+[32m-     921.8,[39m
+[32m-     488.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21578,[39m
+[32m-     921.8,[39m
+[32m-     488.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21580,[39m
+[32m-     1341.6,[39m
+[32m-     239.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21582,[39m
+[32m-     921.3,[39m
+[32m-     488.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21582,[39m
+[32m-     921.3,[39m
+[32m-     488.6,[39m
+[31m+     9064,[39m
+[31m+     880,[39m
+[31m+     536,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     21584,[39m
+[32m-     1341.1,[39m
+[32m-     239.3,[39m
+[31m+     "step",[39m
+[31m+     9067,[39m
+[31m+     647.77,[39m
+[31m+     400.15,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     21585,[39m
+[32m-     929.1,[39m
+[32m-     484,[39m
+[31m+     "step",[39m
+[31m+     9072,[39m
+[31m+     729.79,[39m
+[31m+     354.07,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     21585,[39m
+[32m-     929.1,[39m
+[32m-     484,[39m
+[31m+     "step",[39m
+[31m+     9077,[39m
+[31m+     811.94,[39m
+[31m+     310.38,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     21597,[39m
+[32m-     1342.4,[39m
+[32m-     238.6,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21599,[39m
+[32m-     922.1,[39m
+[32m-     488.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21599,[39m
+[32m-     922.1,[39m
+[32m-     488.1,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-fire",[39m
+[32m-     21600,[39m
+[32m-     1342.1,[39m
+[32m-     238.8,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "dart-hit",[39m
+[32m-     21602,[39m
+[32m-     921.8,[39m
+[32m-     488.3,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "shot-round",[39m
+[32m-     21602,[39m
+[32m-     921.8,[39m
+[32m-     488.3,[39m
+[31m+     "step",[39m
+[31m+     9082,[39m
+[31m+     901.23,[39m
+[31m+     275.38,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     21604,[39m
+[32m-     1341.6,[39m
+[32m-     239.1,[39m
+[31m+     "step",[39m
+[31m+     9087,[39m
+[31m+     997.77,[39m
+[31m+     251.08,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     21606,[39m
+[32m-     921.3,[39m
+[32m-     488.6,[39m
+[31m+     "fight-blast-fire",[39m
+[31m+     9088,[39m
+[31m+     1139,[39m
+[31m+     374,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     21606,[39m
+[32m-     921.3,[39m
+[32m-     488.6,[39m
+[31m+     "step",[39m
+[31m+     9092,[39m
+[31m+     1093.89,[39m
+[31m+     236.58,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-fire",[39m
+[32m-     21608,[39m
+[32m-     1341.1,[39m
+[32m-     239.3,[39m
+[31m+     "fight-blast-hit",[39m
+[31m+     9096,[39m
+[31m+     973,[39m
+[31m+     476,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "dart-hit",[39m
+[32m-     21609,[39m
+[32m-     929.1,[39m
+[32m-     484,[39m
+[31m+     "step",[39m
+[31m+     9097,[39m
+[31m+     1180.61,[39m
+[31m+     229.68,[39m
+[2m    ],[22m
+[2m    [[22m
+[32m-     "shot-round",[39m
+[32m-     21609,[39m
+[32m-     929.1,[39m
+[32m-     484,[39m
+[31m+     "step",[39m
+[31m+     9105,[39m
+[31m+     1284.31,[39m
+[31m+     228.38,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "power-down",[22m
+[32m-     21619,[39m
+[32m-     829.4,[39m
+[32m-     543.2,[39m
+[31m+     9315,[39m
+[31m+     1023.44,[39m
+[31m+     492.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "turret-off",[22m
+[32m-     21619,[39m
+[32m-     829.4,[39m
+[32m-     543.2,[39m
+[31m+     9315,[39m
+[31m+     1023.44,[39m
+[31m+     492.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "boss-fall",[22m
+[32m-     21619,[39m
+[32m-     829.4,[39m
+[32m-     543.2,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-stance",[39m
+[32m-     22340,[39m
+[32m-     567,[39m
+[32m-     742,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-breath-in",[39m
+[32m-     22796,[39m
+[32m-     567,[39m
+[32m-     742,[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "fight-spark",[39m
+[32m-     23368,[39m
+[32m-     567,[39m
+[32m-     742,[39m
+[31m+     9315,[39m
+[31m+     1023.44,[39m
+[31m+     492.51,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-arms",[22m
+[32m-     23484,[39m
+[32m-     589.2,[39m
+[32m-     629.7,[39m
+[31m+     9556,[39m
+[31m+     589.03,[39m
+[31m+     629.74,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-charge",[22m
+[32m-     23520,[39m
+[32m-     546.4,[39m
+[32m-     651.9,[39m
+[31m+     9592,[39m
+[31m+     546.42,[39m
+[31m+     651.86,[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-charge",[22m
+[32m-     23728,[39m
+[31m+     9800,[39m
+[2m      550,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-charge",[22m
+[32m-     23877,[39m
+[31m+     9949,[39m
+[2m      550,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-charge",[22m
+[32m-     23992,[39m
+[31m+     10064,[39m
+[2m      550,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-fire",[22m
+[32m-     24167,[39m
+[31m+     10239,[39m
+[2m      550,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-beam",[22m
+[32m-     24180,[39m
+[32m-     546.4,[39m
+[31m+     10252,[39m
+[31m+     546.42,[39m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-break-1",[22m
+[32m-     24563,[39m
+[31m+     10635,[39m
+[2m      960,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-break-2",[22m
+[32m-     24644,[39m
+[31m+     10716,[39m
+[2m      960,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-break-3",[22m
+[32m-     24724,[39m
+[31m+     10796,[39m
+[2m      960,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-break-4",[22m
+[32m-     24805,[39m
+[31m+     10877,[39m
+[2m      960,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-break-5",[22m
+[32m-     24886,[39m
+[31m+     10958,[39m
+[2m      960,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "boss-gone",[22m
+[32m-     24999,[39m
+[31m+     11071,[39m
+[2m      960,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-walk",[22m
+[32m-     25095,[39m
+[31m+     11167,[39m
+[2m      550,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "button-down",[22m
+[32m-     25335,[39m
+[31m+     11407,[39m
+[2m      960,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-kneel",[22m
+[32m-     25764,[39m
+[32m-     817.5,[39m
+[31m+     11836,[39m
+[31m+     817.52,[39m
+[2m      659,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-fist",[22m
+[32m-     26077,[39m
+[32m-     817.5,[39m
+[31m+     12149,[39m
+[31m+     817.52,[39m
+[2m      659,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "finish-press",[22m
+[32m-     26294,[39m
+[31m+     12366,[39m
+[2m      960,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m    [[22m
+[2m      "button-press",[22m
+[32m-     26294,[39m
+[31m+     12366,[39m
+[2m      960,[22m
+[2m      650,[22m
+[2m    ],[22m
+[2m  ][22m
+
+[36m [2m❯[22m tests/c8s-wire.test.ts:[2m156:95[22m[39m
+    [90m154|[39m     const between = film.filter((e) => e.at >= manifest.from.step && e…
+    [90m155|[39m     [35mconst[39m px [33m=[39m (n[33m:[39m number)[33m:[39m number [33m=>[39m [33mMath[39m[33m.[39m[34mround[39m(n [33m*[39m [34m100[39m) [33m/[39m [34m100[39m
+    [90m156|[39m     expect(manifest.events.map((e) => [e.name, e.at + manifest.from.st…
+    [90m   |[39m                                                                                               [31m^[39m
+    [90m157|[39m   })
+    [90m158|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-wire.test.ts[2m > [22mthe record of the boss video is of the scene as it is built now[2m > [22msends the fight's events of round two once each, as many as the fight's list has, each on the first step of its film frame, and none of them has a sound
+[31m[1mAssertionError[22m: expected 78 to be 70 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 70[39m
+[31m+ 78[39m
+
+[36m [2m❯[22m tests/c8s-wire.test.ts:[2m166:79[22m[39m
+    [90m164|[39m     [35mfor[39m ([35mconst[39m e [35mof[39m sent) counts[e[33m.[39mname] [33m=[39m (counts[e[33m.[39mname] [33m??[39m [34m0[39m) [33m+[39m [34m1[39m
+    [90m165|[39m     expect(counts).toEqual(Object.fromEntries(Object.entries(fightEven…
+    [90m166|[39m     expect(manifest.events.filter((e) => e.name.startsWith('fight-')).…
+    [90m   |[39m                                                                               [31m^[39m
+    [90m167|[39m     for (const name of Object.keys(fightEventCounts())) expect(cueOfEv…
+    [90m168|[39m   })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mthe real config[2m > [22mhas no problems
+[31m[1mAssertionError[22m: expected [ Array(1) ] to deeply equal [][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [][39m
+[31m+ [[39m
+[31m+   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",[39m
+[31m+ ][39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m18:30[22m[39m
+    [90m 16|[39m [34mdescribe[39m([32m'the real config'[39m[33m,[39m () [33m=>[39m {
+    [90m 17|[39m   [34mit[39m([32m'has no problems'[39m[33m,[39m () [33m=>[39m {
+    [90m 18|[39m     [34mexpect[39m([34mproblems[39m(config))[33m.[39m[34mtoEqual[39m([])
+    [90m   |[39m                              [31m^[39m
+    [90m 19|[39m   })
+    [90m 20|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mthe real config[2m > [22mhas no problems as an unbroken clone
+[31m[1mAssertionError[22m: expected [ Array(1) ] to deeply equal [][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [][39m
+[31m+ [[39m
+[31m+   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",[39m
+[31m+ ][39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m22:31[22m[39m
+    [90m 20|[39m
+    [90m 21|[39m   [34mit[39m([32m'has no problems as an unbroken clone'[39m[33m,[39m () [33m=>[39m {
+    [90m 22|[39m     [34mexpect[39m([34mproblems[39m([34mclone[39m()))[33m.[39m[34mtoEqual[39m([])
+    [90m   |[39m                               [31m^[39m
+    [90m 23|[39m   })
+    [90m 24|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22ma name that does not exist[2m > [22ma key names a missing unit
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m69:32[22m[39m
+    [90m 67|[39m     c[33m.[39mkeys[[34m0[39m][33m.[39munit [33m=[39m [33mMISSING[39m
+    [90m 68|[39m     expect(naming(problems(c), `key "${c.keys[0].id}"`, `unit "${MISSI…
+    [90m 69|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m 70|[39m   })
+    [90m 71|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22ma name that does not exist[2m > [22ma key names a missing beat
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m76:32[22m[39m
+    [90m 74|[39m     c[33m.[39mkeys[[34m0[39m][33m.[39mbeat [33m=[39m [33mMISSING[39m
+    [90m 75|[39m     expect(naming(problems(c), `key "${c.keys[0].id}"`, `beat "${MISSI…
+    [90m 76|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m 77|[39m   })
+    [90m 78|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22ma name that does not exist[2m > [22ma key names a missing camera
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m83:32[22m[39m
+    [90m 81|[39m     c[33m.[39mkeys[[34m0[39m][33m.[39mcamera [33m=[39m [33mMISSING[39m
+    [90m 82|[39m     expect(naming(problems(c), `key "${c.keys[0].id}"`, `camera "${MIS…
+    [90m 83|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m 84|[39m   })
+    [90m 85|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22ma name that does not exist[2m > [22ma sheet names a missing unit
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m90:32[22m[39m
+    [90m 88|[39m     c[33m.[39msheets[[34m0[39m][33m.[39munit [33m=[39m [33mMISSING[39m
+    [90m 89|[39m     expect(naming(problems(c), `sheet "${c.sheets[0].id}"`, `unit "${M…
+    [90m 90|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m 91|[39m   })
+    [90m 92|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22ma name that does not exist[2m > [22ma sheet names a missing camera
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m97:32[22m[39m
+    [90m 95|[39m     c[33m.[39msheets[[34m0[39m][33m.[39mcamera [33m=[39m [33mMISSING[39m
+    [90m 96|[39m     expect(naming(problems(c), `sheet "${c.sheets[0].id}"`, `camera "$…
+    [90m 97|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m 98|[39m   })
+    [90m 99|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22ma name that does not exist[2m > [22ma still names a missing unit
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m104:32[22m[39m
+    [90m102|[39m     c[33m.[39mstills[[34m0[39m][33m.[39munit [33m=[39m [33mMISSING[39m
+    [90m103|[39m     expect(naming(problems(c), `still "${c.stills[0].id}"`, `unit "${M…
+    [90m104|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m105|[39m   })
+    [90m106|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22ma name that does not exist[2m > [22ma still names a missing beat
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m111:32[22m[39m
+    [90m109|[39m     c[33m.[39mstills[[34m0[39m][33m.[39mbeat [33m=[39m [33mMISSING[39m
+    [90m110|[39m     expect(naming(problems(c), `still "${c.stills[0].id}"`, `beat "${M…
+    [90m111|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m112|[39m   })
+    [90m113|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22ma name that does not exist[2m > [22ma still names a missing camera
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m118:32[22m[39m
+    [90m116|[39m     c[33m.[39mstills[[34m0[39m][33m.[39mcamera [33m=[39m [33mMISSING[39m
+    [90m117|[39m     expect(naming(problems(c), `still "${c.stills[0].id}"`, `camera "$…
+    [90m118|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m119|[39m   })
+    [90m120|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22ma name that does not exist[2m > [22mthe camera name film always exists, for a key, a sheet and a still
+[31m[1mAssertionError[22m: expected [ Array(1) ] to deeply equal [][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [][39m
+[31m+ [[39m
+[31m+   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",[39m
+[31m+ ][39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m127:25[22m[39m
+    [90m125|[39m     c[33m.[39msheets[[34m0[39m][33m.[39mcamera [33m=[39m [32m'film'[39m
+    [90m126|[39m     c[33m.[39mstills[[34m0[39m][33m.[39mcamera [33m=[39m [32m'film'[39m
+    [90m127|[39m     [34mexpect[39m([34mproblems[39m(c))[33m.[39m[34mtoEqual[39m([])
+    [90m   |[39m                         [31m^[39m
+    [90m128|[39m   })
+    [90m129|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mthe beats of a page[2m > [22mdo not start at zero
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m146:32[22m[39m
+    [90m144|[39m     [35mconst[39m found [33m=[39m [34mnaming[39m([34mproblems[39m(c)[33m,[39m [32m`"[39m[36m${[39mpage[33m.[39mid[36m}[39m[32m"`[39m[33m,[39m [32m'zero'[39m)
+    [90m145|[39m     [34mexpect[39m(found[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m146|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m147|[39m   })
+    [90m148|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mthe beats of a page[2m > [22mleave a gap
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m156:32[22m[39m
+    [90m154|[39m     const found = naming(problems(c), 'gap', `"${second.id}"`, `"${thi…
+    [90m155|[39m     [34mexpect[39m(found[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m156|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m157|[39m   })
+    [90m158|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mthe beats of a page[2m > [22moverlap
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m166:32[22m[39m
+    [90m164|[39m     const found = naming(problems(c), 'overlap', `"${second.id}"`, `"$…
+    [90m165|[39m     [34mexpect[39m(found[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m166|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m167|[39m   })
+    [90m168|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mthe beats of a page[2m > [22mend before the page does
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m177:32[22m[39m
+    [90m175|[39m     const found = naming(problems(c), `"${page.id}"`, 'end at', `${pag…
+    [90m176|[39m     [34mexpect[39m(found[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m177|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m178|[39m   })
+    [90m179|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22msums and rates[2m > [22mbudget.phaseHours adds up to more than budget.runHours
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m218:32[22m[39m
+    [90m216|[39m     c[33m.[39mbudget[33m.[39mrunHours [33m-=[39m [34m1[39m
+    [90m217|[39m     expect(naming(problems(c), 'budget.phaseHours', 'budget.runHours')…
+    [90m218|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m219|[39m   })
+    [90m220|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22msums and rates[2m > [22mbudget.phaseHours adds up to less than budget.runHours
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m226:32[22m[39m
+    [90m224|[39m     c[33m.[39mbudget[33m.[39mphaseHours[first] [33m-=[39m [34m0.25[39m
+    [90m225|[39m     expect(naming(problems(c), 'budget.phaseHours', 'budget.runHours')…
+    [90m226|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m227|[39m   })
+    [90m228|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22msums and rates[2m > [22mfilm.fps is not a whole multiple of film.previewFps
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m233:32[22m[39m
+    [90m231|[39m     c[33m.[39mfilm[33m.[39mpreviewFps [33m=[39m c[33m.[39mfilm[33m.[39mfps [33m-[39m [34m1[39m
+    [90m232|[39m     expect(naming(problems(c), 'film.fps', 'film.previewFps').length).…
+    [90m233|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m234|[39m   })
+    [90m235|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22msums and rates[2m > [22mfilm.fps is not a whole multiple of deliver.cardLoop.fps
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m240:32[22m[39m
+    [90m238|[39m     c[33m.[39mdeliver[33m.[39mcardLoop[33m.[39mfps [33m=[39m c[33m.[39mfilm[33m.[39mfps [33m-[39m [34m1[39m
+    [90m239|[39m     expect(naming(problems(c), 'film.fps', 'deliver.cardLoop.fps').len…
+    [90m240|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m241|[39m   })
+    [90m242|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22msums and rates[2m > [22mfilm.fps equal to both rates is accepted
+[31m[1mAssertionError[22m: expected [ Array(1) ] to deeply equal [][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [][39m
+[31m+ [[39m
+[31m+   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",[39m
+[31m+ ][39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m247:25[22m[39m
+    [90m245|[39m     c[33m.[39mfilm[33m.[39mpreviewFps [33m=[39m c[33m.[39mfilm[33m.[39mfps
+    [90m246|[39m     c[33m.[39mdeliver[33m.[39mcardLoop[33m.[39mfps [33m=[39m c[33m.[39mfilm[33m.[39mfps
+    [90m247|[39m     [34mexpect[39m([34mproblems[39m(c))[33m.[39m[34mtoEqual[39m([])
+    [90m   |[39m                         [31m^[39m
+    [90m248|[39m   })
+    [90m249|[39m })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mnames that must be a beat, a key or a cue[2m > [22mcursor.armsOnlyInBeat is not a beat
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m256:32[22m[39m
+    [90m254|[39m     c[33m.[39mcursor[33m.[39marmsOnlyInBeat [33m=[39m [33mMISSING[39m
+    [90m255|[39m     expect(naming(problems(c), 'cursor.armsOnlyInBeat', `"${MISSING}"`…
+    [90m256|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m257|[39m   })
+    [90m258|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mnames that must be a beat, a key or a cue[2m > [22man entry of deliver.cardLoop.candidates is not a key
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m263:32[22m[39m
+    [90m261|[39m     c[33m.[39mdeliver[33m.[39mcardLoop[33m.[39mcandidates[33m.[39m[34mpush[39m([33mMISSING[39m)
+    [90m262|[39m     expect(naming(problems(c), 'deliver.cardLoop.candidates', `"${MISS…
+    [90m263|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m264|[39m   })
+    [90m265|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mnames that must be a beat, a key or a cue[2m > [22mthe table of events to cues names a cue that audio.sfx does not have
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m270:46[22m[39m
+    [90m268|[39m     const found = naming(problems(clone(), broken), `"made-up-event"`,…
+    [90m269|[39m     [34mexpect[39m(found[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m270|[39m     [34mexpect[39m([34mproblems[39m([34mclone[39m()[33m,[39m broken)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                              [31m^[39m
+    [90m271|[39m   })
+    [90m272|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[40/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22man approved image is missing[2m > [22mthe image of a key
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m291:26[22m[39m
+    [90m289|[39m     const found = problems(clone(), { approved: checks.approved.filter…
+    [90m290|[39m     [34mexpect[39m([34mnaming[39m(found[33m,[39m [32m`"[39m[36m${[39mimage[36m}[39m[32m"`[39m[33m,[39m [32m'missing'[39m)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m291|[39m     [34mexpect[39m(found[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                          [31m^[39m
+    [90m292|[39m   })
+    [90m293|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[41/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22man approved image is missing[2m > [22ma key names an image that is not there
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m310:32[22m[39m
+    [90m308|[39m     c[33m.[39mkeys[[34m0[39m][33m.[39mimage [33m=[39m [32m`references/approved/[39m[36m${[39m[33mMISSING[39m[36m}[39m[32m.png`[39m
+    [90m309|[39m     [34mexpect[39m([34mnaming[39m([34mproblems[39m(c)[33m,[39m [33mMISSING[39m[33m,[39m [32m'missing'[39m)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m310|[39m     [34mexpect[39m([34mproblems[39m(c)[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)
+    [90m   |[39m                                [31m^[39m
+    [90m311|[39m   })
+    [90m312|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[42/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mfailing loudly[2m > [22mthrows with every problem in the message
+[31m[1mAssertionError[22m: expected 3 to be 2 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 2[39m
+[31m+ 3[39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m326:25[22m[39m
+    [90m324|[39m     c[33m.[39mbudget[33m.[39mrunHours [33m+=[39m [34m1[39m
+    [90m325|[39m     [35mconst[39m list [33m=[39m [34mproblems[39m(c)
+    [90m326|[39m     [34mexpect[39m(list[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m2[39m)
+    [90m   |[39m                         [31m^[39m
+    [90m327|[39m     [35mlet[39m message [33m=[39m [32m''[39m
+    [90m328|[39m     [35mtry[39m {
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[43/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/k-fight-lens.test.ts[2m > [22mthe film lens in round two[2m > [22msays whether the fight is in the build, and with it the arrow is the fighting figure at every frame of the round
+[31m[1mAssertionError[22m: expected [ 490.3558997254676, …(2) ] to be null[39m
+
+[32m- Expected:[39m
+null
+
+[31m+ Received:[39m
+[
+  490.3558997254676,
+  440.14285714285717,
+  72.18166743420207,
+]
+
+[36m [2m❯[22m tests/k-fight-lens.test.ts:[2m44:31[22m[39m
+    [90m 42|[39m     }
+    [90m 43|[39m     [34mexpect[39m([34mfightAt[39m([33mCUE[39m[33m.[39m[33mROUND2[39m [33m-[39m [34m1[39m))[33m.[39m[34mtoBeNull[39m()
+    [90m 44|[39m     [34mexpect[39m([34mfightAt[39m([33mCUE[39m[33m.[39m[33mARMS[39m))[33m.[39m[34mtoBeNull[39m()
+    [90m   |[39m                               [31m^[39m
+    [90m 45|[39m   })
+    [90m 46|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[44/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/k-fight-lens.test.ts[2m > [22mthe film lens in round two[2m > [22mevery blow and parry of the fight lands inside the picture, with the figure in it
+[31m[1mAssertionError[22m: expected 37 to be greater than 40[39m
+[36m [2m❯[22m tests/k-fight-lens.test.ts:[2m70:24[22m[39m
+    [90m 68|[39m   it.skipIf(!place || !contacts)('every blow and parry of the fight la…
+    [90m 69|[39m     [35mconst[39m all [33m=[39m [34mcontacts[39m[33m![39m()
+    [90m 70|[39m     [34mexpect[39m(all[33m.[39mlength)[33m.[39m[34mtoBeGreaterThan[39m([34m40[39m)
+    [90m   |[39m                        [31m^[39m
+    [90m 71|[39m     [35mfor[39m ([35mconst[39m c [35mof[39m all) {
+    [90m 72|[39m       [35mconst[39m p [33m=[39m [34mplace[39m[33m![39m(c[33m.[39mframe)[33m![39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[45/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/k-fight-lens.test.ts[2m > [22mthe film lens in round two[2m > [22mno cut from two frames before a blow or parry to the frame after it
+[31m[1mAssertionError[22m: frame 9039: expected undefined to be defined[39m
+[36m [2m❯[22m tests/k-fight-lens.test.ts:[2m87:43[22m[39m
+    [90m 85|[39m     [35mfor[39m ([35mconst[39m c [35mof[39m [34mcontacts[39m[33m![39m()) {
+    [90m 86|[39m       [35mconst[39m r [33m=[39m [34msceneRow[39m(c[33m.[39mframe)[33m![39m
+    [90m 87|[39m       [34mexpect[39m(r[33m.[39ma[33m?.[39mat[33m,[39m [32m`frame [39m[36m${[39mc[33m.[39mframe[36m}[39m[32m`[39m)[33m.[39m[34mtoBeDefined[39m()
+    [90m   |[39m                                           [31m^[39m
+    [90m 88|[39m       for (const f of [c.frame - 2, c.frame - 1, c.frame + 1]) expect(…
+    [90m 89|[39m     }
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[46/47]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/k-film-cues.test.ts[2m > [22mthe cue table of the film fight[2m > [22mreads the film clock only inside the drawing of a film frame
+[31m[1mAssertionError[22m: expected -1 to be greater than 0[39m
+[36m [2m❯[22m tests/k-film-cues.test.ts:[2m67:83[22m[39m
+    [90m 65|[39m     [34mexpect[39m(app[33m.[39m[34mmatch[39m([36m/setFilmFrame\(/g[39m)[33m![39m[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m6[39m)
+    [90m 66|[39m     [34mexpect[39m(body[33m.[39m[34mmatch[39m([36m/setFilmFrame\(/g[39m)[33m![39m[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m3[39m)
+    [90m 67|[39m     expect(body.indexOf('setFilmFrame(frameIndex + s * open * config.f…
+    [90m   |[39m                                                                                   [31m^[39m
+    [90m 68|[39m     expect(body.indexOf('setFilmFrame(null)')).toBeGreaterThan(body.in…
+    [90m 69|[39m   })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[47/47]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m12 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (17)[39m
+[2m      Tests [22m [1m[31m47 failed[39m[22m[2m | [22m[1m[32m201 passed[39m[22m[90m (248)[39m
+[2m   Start at [22m 22:58:15
+[2m   Duration [22m 59.30s[2m (transform 6.54s, setup 15.36s, import 24.15s, tests 86.35s, environment 2ms)[22m
+
+JSON report written to /tmp/sess/7b-12.json

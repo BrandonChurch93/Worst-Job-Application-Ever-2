@@ -1,0 +1,152 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/cc_w7[39m
+
+ [31m❯[39m tests/config.test.ts [2m([22m[2m97 tests[22m[2m | [22m[31m2 failed[39m[2m | [22m[33m95 skipped[39m[2m)[22m[32m 13[2mms[22m[39m
+[31m     [31m×[31m has no problems[39m[32m 10[2mms[22m[39m
+[31m     [31m×[31m has no problems as an unbroken clone[39m[32m 2[2mms[22m[39m
+     [2m[90m↓[39m[22m finds every approved image the config names
+     [2m[90m↓[39m[22m top level: name
+     [2m[90m↓[39m[22m top level: slug
+     [2m[90m↓[39m[22m top level: seed
+     [2m[90m↓[39m[22m top level: repo
+     [2m[90m↓[39m[22m top level: host
+     [2m[90m↓[39m[22m top level: employer
+     [2m[90m↓[39m[22m top level: table
+     [2m[90m↓[39m[22m top level: applicant
+     [2m[90m↓[39m[22m top level: film
+     [2m[90m↓[39m[22m top level: intro
+     [2m[90m↓[39m[22m top level: formats
+     [2m[90m↓[39m[22m top level: platform
+     [2m[90m↓[39m[22m top level: export
+     [2m[90m↓[39m[22m top level: previewFilm
+     [2m[90m↓[39m[22m top level: tiers
+     [2m[90m↓[39m[22m top level: cursor
+     [2m[90m↓[39m[22m top level: cameras
+     [2m[90m↓[39m[22m top level: layout
+     [2m[90m↓[39m[22m top level: sim
+     [2m[90m↓[39m[22m top level: live
+     [2m[90m↓[39m[22m top level: perf
+     [2m[90m↓[39m[22m top level: assetSets
+     [2m[90m↓[39m[22m top level: units
+     [2m[90m↓[39m[22m top level: lookLockUnit
+     [2m[90m↓[39m[22m top level: buildOrderAfterLookLock
+     [2m[90m↓[39m[22m top level: settledAll
+     [2m[90m↓[39m[22m top level: keys
+     [2m[90m↓[39m[22m top level: sheets
+     [2m[90m↓[39m[22m top level: stills
+     [2m[90m↓[39m[22m top level: references
+     [2m[90m↓[39m[22m top level: detail
+     [2m[90m↓[39m[22m top level: assets
+     [2m[90m↓[39m[22m top level: audio
+     [2m[90m↓[39m[22m top level: quality
+     [2m[90m↓[39m[22m top level: critics
+     [2m[90m↓[39m[22m top level: status
+     [2m[90m↓[39m[22m top level: budget
+     [2m[90m↓[39m[22m top level: sandbox
+     [2m[90m↓[39m[22m top level: deliver
+     [2m[90m↓[39m[22m top level: links
+     [2m[90m↓[39m[22m top level: scale
+     [2m[90m↓[39m[22m top level: settledUnit
+     [2m[90m↓[39m[22m inside: film.fps
+     [2m[90m↓[39m[22m inside: film.previewFps
+     [2m[90m↓[39m[22m inside: film.maxSeconds
+     [2m[90m↓[39m[22m inside: film.units
+     [2m[90m↓[39m[22m inside: film.beats
+     [2m[90m↓[39m[22m inside: cursor.armsOnlyInBeat
+     [2m[90m↓[39m[22m inside: audio.sfx
+     [2m[90m↓[39m[22m inside: audio.narratorMaxWordsPerSecond
+     [2m[90m↓[39m[22m inside: audio.lineGapSeconds
+     [2m[90m↓[39m[22m inside: budget.runHours
+     [2m[90m↓[39m[22m inside: budget.phaseHours
+     [2m[90m↓[39m[22m inside: deliver.cardLoop.fps
+     [2m[90m↓[39m[22m inside: deliver.cardLoop.candidates
+     [2m[90m↓[39m[22m inside: references.approved
+     [2m[90m↓[39m[22m inside: formats.hd.width
+     [2m[90m↓[39m[22m inside: tiers.review.samplesPerFrame
+     [2m[90m↓[39m[22m inside: sim.stepHz
+     [2m[90m↓[39m[22m a beat names a missing unit
+     [2m[90m↓[39m[22m a key names a missing unit
+     [2m[90m↓[39m[22m a key names a missing beat
+     [2m[90m↓[39m[22m a key names a missing camera
+     [2m[90m↓[39m[22m a sheet names a missing unit
+     [2m[90m↓[39m[22m a sheet names a missing camera
+     [2m[90m↓[39m[22m a still names a missing unit
+     [2m[90m↓[39m[22m a still names a missing beat
+     [2m[90m↓[39m[22m a still names a missing camera
+     [2m[90m↓[39m[22m the camera name film always exists, for a key, a sheet and a still
+     [2m[90m↓[39m[22m a camera taken out of the config is missed by whatever names it
+     [2m[90m↓[39m[22m do not start at zero
+     [2m[90m↓[39m[22m leave a gap
+     [2m[90m↓[39m[22m overlap
+     [2m[90m↓[39m[22m end before the page does
+     [2m[90m↓[39m[22m end after the page does
+     [2m[90m↓[39m[22m do not fit a page whose seconds were changed in film.units
+     [2m[90m↓[39m[22m are all gone
+     [2m[90m↓[39m[22m film.units adds up to more than film.maxSeconds
+     [2m[90m↓[39m[22m budget.phaseHours adds up to more than budget.runHours
+     [2m[90m↓[39m[22m budget.phaseHours adds up to less than budget.runHours
+     [2m[90m↓[39m[22m film.fps is not a whole multiple of film.previewFps
+     [2m[90m↓[39m[22m film.fps is not a whole multiple of deliver.cardLoop.fps
+     [2m[90m↓[39m[22m film.fps equal to both rates is accepted
+     [2m[90m↓[39m[22m cursor.armsOnlyInBeat is not a beat
+     [2m[90m↓[39m[22m an entry of deliver.cardLoop.candidates is not a key
+     [2m[90m↓[39m[22m the table of events to cues names a cue that audio.sfx does not have
+     [2m[90m↓[39m[22m a cue the table names is taken out of audio.sfx
+     [2m[90m↓[39m[22m every cue the real table names is in audio.sfx
+     [2m[90m↓[39m[22m the image of a key
+     [2m[90m↓[39m[22m the image of a sheet
+     [2m[90m↓[39m[22m an image named in references.approved
+     [2m[90m↓[39m[22m a key names an image that is not there
+     [2m[90m↓[39m[22m no approved image at all
+     [2m[90m↓[39m[22m throws with every problem in the message
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mthe real config[2m > [22mhas no problems
+[31m[1mAssertionError[22m: expected [ Array(1) ] to deeply equal [][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [][39m
+[31m+ [[39m
+[31m+   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",[39m
+[31m+ ][39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m18:30[22m[39m
+    [90m 16|[39m [34mdescribe[39m([32m'the real config'[39m[33m,[39m () [33m=>[39m {
+    [90m 17|[39m   [34mit[39m([32m'has no problems'[39m[33m,[39m () [33m=>[39m {
+    [90m 18|[39m     [34mexpect[39m([34mproblems[39m(config))[33m.[39m[34mtoEqual[39m([])
+    [90m   |[39m                              [31m^[39m
+    [90m 19|[39m   })
+    [90m 20|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/config.test.ts[2m > [22mthe real config[2m > [22mhas no problems as an unbroken clone
+[31m[1mAssertionError[22m: expected [ Array(1) ] to deeply equal [][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [][39m
+[31m+ [[39m
+[31m+   "config: film.units adds up to 188.85 s, which is more than film.maxSeconds, 165 s",[39m
+[31m+ ][39m
+
+[36m [2m❯[22m tests/config.test.ts:[2m22:31[22m[39m
+    [90m 20|[39m
+    [90m 21|[39m   [34mit[39m([32m'has no problems as an unbroken clone'[39m[33m,[39m () [33m=>[39m {
+    [90m 22|[39m     [34mexpect[39m([34mproblems[39m([34mclone[39m()))[33m.[39m[34mtoEqual[39m([])
+    [90m   |[39m                               [31m^[39m
+    [90m 23|[39m   })
+    [90m 24|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[33m95 skipped[39m[90m (97)[39m
+[2m   Start at [22m 22:57:38
+[2m   Duration [22m 2.49s[2m (transform 1.76s, setup 2.28s, import 24ms, tests 13ms, environment 0ms)[22m
+

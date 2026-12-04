@@ -1,0 +1,12 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/cc_t98[39m
+
+ [32m✓[39m tests/c8s-sky.test.ts [2m([22m[2m32 tests[22m[2m)[22m[33m 3964[2mms[22m[39m
+     [33m[2m✓[22m[39m strikes on the beats of the film only, each one thing that stands, clear of the arrow, of the body of the boss and of the health bar [33m 394[2mms[22m[39m
+     [33m[2m✓[22m[39m at 10000, 10020, 10040 and 10076 of the film the boss says where the cap is and none of the veil is drawn inside its outline; out of the film the cap is not said and the veil is whole [33m 3078[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m32 passed[39m[22m[90m (32)[39m
+[2m   Start at [22m 04:51:47
+[2m   Duration [22m 6.94s[2m (transform 2.12s, setup 2.31s, import 493ms, tests 3.96s, environment 0ms)[22m
+

@@ -1,0 +1,68 @@
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index 3020bec1..068e73f6 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -88,7 +88,7 @@ export const BEYOND = {
+   // depth: what stands between the lens and the deck. scud: a lower, nearer, darker layer: its size, how fast it drifts against the deck, how open, how dark. cell: how large the cells are that a stroke lights from inside, and how strongly. smoke: the columns that rise from the lava from STAGE2 on, lit from below: how many stand round the horizon, how high, how dense, the frames they take to rise.
+   depth: { scud: { size: 0.55, drift: 3.5, open: [0.5, 0.72], dark: 0.85 }, cell: { size: 0.3, gain: 3.4 }, smoke: { round: 0.37, high: 0.42, dense: 0.9, frames: 90 } },
+   // cone: the shaft of light you can see, from the hole down onto the button: where its top stands from the button, its half widths at the top and at the floor, its colour, how strong, how far past the button it runs on while it fades (a share of its length). face: the shaft is light in the air and on the floor, and laid over the top face of the button it washes the button's own colour out, so over that face only this share of it is drawn, and it comes back to the whole over this many page px inward from the face's edge. clear: the same holds for the button's rim and for the arrow, whose black arms and legs it turns pale: within this many page px outward of the face's edge, and within this many of the arrow's place, the shaft is drawn only on what lies lower than this many px above the floor, so the ground there keeps it and what stands on the ground does not. foot: the dark band the button stands in on the ground is part of how the button reads, so within this many page px outward of the face's edge on the floor the shaft is not drawn, and it comes back to the whole over this many more.
+-  cone: { from: [-1470, 1356, 900], wide: [400, 210], colour: [1.5, 1.1, 0.75], gain: 0.2, past: 0.14, face: [0, 8], clear: [3, 24, 150], foot: [16, 3] }
++  cone: { from: [-1470, 1356, 900], wide: [400, 210], colour: [1.5, 1.1, 0.75], gain: 0.2, past: 0.14, face: [0, 8], clear: [3, -100000, 0], foot: [16, 3], mark: 64, order: [30.9, 31.05], lift: [-1, -4] }
+ } as const
+ 
+ export interface Beyond { object: THREE.Group; pose(view: BossView, low: number): void; dispose(): void }
+@@ -758,6 +758,7 @@ function boltStuff(): BoltStuff {
+ function shaftStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+   return new THREE.ShaderMaterial({
+     transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
++    stencilWrite: true, stencilRef: BEYOND.cone.mark, stencilFuncMask: BEYOND.cone.mark, stencilWriteMask: 0, stencilFunc: THREE.NotEqualStencilFunc,
+     uniforms: { uTex: { value: tex }, uToClip: { value: new THREE.Matrix4() }, uClear: { value: new THREE.Vector3() }, uBase: { value: new THREE.Vector2() }, uFoot: { value: new THREE.Vector2() }, uArrow: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector4() }, uCapTurn: { value: new THREE.Vector2(1, 0) }, uCapTop: { value: 0 }, uFace: { value: new THREE.Vector2(1, 1) } },
+     vertexShader: /* glsl */ `
+       attribute vec3 aOther; attribute vec4 aSide; uniform vec3 uEye; varying float vU; varying float vT; varying vec3 vAt;
+@@ -937,6 +938,38 @@ export function makeBeyond(seed: number): Beyond {
+   bolt.renderOrder = bolt.userData.order = 32
+   cone.renderOrder = cone.userData.order = 31
+   bolt.visible = cone.visible = boltMark.visible = boltDeep.visible = false
++  const kept = { colorWrite: false, depthWrite: false, transparent: true, stencilWrite: true, stencilWriteMask: BEYOND.cone.mark, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.ReplaceStencilOp }
++  const markOn = new THREE.MeshBasicMaterial({ ...kept, stencilRef: BEYOND.cone.mark, polygonOffset: true, polygonOffsetFactor: BEYOND.cone.lift[0], polygonOffsetUnits: BEYOND.cone.lift[1] })
++  const markOff = new THREE.MeshBasicMaterial({ ...kept, stencilRef: 0, depthTest: false })
++  const twins: THREE.Mesh[] = []
++  const nowhere = new THREE.Matrix4().makeScale(0, 0, 0)
++  const twin = (of: THREE.Mesh, stuff: THREE.Material, order: number): void => {
++    const many = of as unknown as THREE.InstancedMesh
++    const m = many.isInstancedMesh ? new THREE.InstancedMesh(of.geometry, stuff, many.count) : new THREE.Mesh(of.geometry, stuff)
++    if (many.isInstancedMesh) (m as THREE.InstancedMesh).instanceMatrix = many.instanceMatrix
++    m.frustumCulled = false
++    m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false
++    m.renderOrder = m.userData.order = order
++    m.onBeforeRender = (): void => {
++      let seen = true
++      for (let q: THREE.Object3D | null = of; q; q = q.parent) if (!q.visible) seen = false
++      m.matrixWorld.copy(seen ? of.matrixWorld : nowhere)
++      if (many.isInstancedMesh) (m as THREE.InstancedMesh).count = many.count
++    }
++    object.add(m)
++    twins.push(m)
++  }
++  const shaftMarks = (on: boolean): void => {
++    if (on && twins.length === 0) {
++      let root: THREE.Object3D = object
++      while (root.parent) root = root.parent
++      const take = (g: THREE.Object3D | undefined): void => { g?.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && !(m.material as THREE.Material).transparent) { twin(m, markOn, BEYOND.cone.order[0]); twin(m, markOff, BEYOND.cone.order[1]) } }) }
++      take(root.getObjectByName('finish')?.getObjectByName('stand')?.children[0])
++      take(root.getObjectByName('boss-look1')?.children[0]?.children[0]?.children[3])
++      if (twins.length) console.log('DBG twins ' + twins.length)
++    }
++    for (const m of twins) m.visible = on
++  }
+   const flareMat = flareStuff()
+   const flareGeo = new THREE.BufferGeometry()
+   flareGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
+@@ -1144,6 +1177,7 @@ export function makeBeyond(seed: number): Beyond {
+     skyMat.uniforms.uHole!.value = shaft
+     skyMat.uniforms.uHoleAt!.value.set(FALLEN.x - PAGE.w / 2 + BEYOND.tear.holeAt[0], PAGE.h / 2 - FALLEN.y + BEYOND.tear.holeAt[1])
+     cone.visible = shaft > 0.004
++    shaftMarks(cone.visible)
+     coneMat.uniforms.uK!.value = shaft * BEYOND.cone.gain
+     coneMat.uniforms.uTime!.value = t
+     const cap = buttonAt(view), cx = cap.x - PAGE.w / 2, cy = PAGE.h / 2 - cap.y, cw = 1 - (lowK * cap.top) / EYE

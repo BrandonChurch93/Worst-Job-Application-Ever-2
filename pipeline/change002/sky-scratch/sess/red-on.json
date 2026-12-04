@@ -1,0 +1,100 @@
+{
+ "b-video.test.ts": [
+  "the video is of the scene as it is built now carries the state and the hash of the film at both joins, and its events between them"
+ ],
+ "c8s-boss-away.test.ts": [
+  "the sparks of a blow in the film leave on the far side of the contact, away from the arm, as the lens sees it, and start at the contact when they first show",
+  "the sparks of a blow in the film keeps the older fan where no lens is given, so the live site is as it was",
+  "the eye under the blows is hot and soft at the edge on the frame of a hand blow to the face, has cooled by half two frames on, and is as it was away from the blows and under the blasts"
+ ],
+ "c8s-boss-blows.test.ts": [
+  "the boss answers the blows of the list and nothing else the list is in order of its frames and lies inside round two",
+  "the boss answers the blows of the list and nothing else keeps every dent: one more with each blow, none ever gone, none ever cold",
+  "the boss answers the blows of the list and nothing else tears a plate only under the heaviest blows",
+  "where the boss stands in round two has a back to stand on and blades that reach, told as they are drawn: the deck beside the long barrel, the barrel along the middle, the helm ahead, standing and knocked"
+ ],
+ "c8s-boss-bolt.test.ts": [
+  "the long barrel fires two bolts in round two leaves along the nose, east, and falls on its way"
+ ],
+ "c8s-boss-kick.test.ts": [
+  "what he kicks or bats is where his shoe or hand is, then where it lands every rocket or shell he strikes is one of the breaks, struck before it lands",
+  "what he kicks or bats is where his shoe or hand is, then where it lands it comes down to him from the side away from his body, meets him on the frame of the strike and lands on its break"
+ ],
+ "c8s-boss-pin.test.ts": [
+  "in the film the boss of round two stands where one table of the frame says he turns to the arrow of round two no faster than the rate save in the wheel from the second beam to the third, and holds the three headings the fight asked for"
+ ],
+ "c8s-boss-stab.test.ts": [
+  "a fore leg spears the floor where the arrow stood is one path by the frame: wound back, down on the point, planted, out again",
+  "a fore leg spears the floor where the arrow stood is drawn where it is told, knee and foot, and the arrow is never in the leg"
+ ],
+ "c8s-boss-swipe.test.ts": [
+  "the north fore leg sweeps its blade before the face is one path by the frame: wound back, through the nose line on the cut, down again"
+ ],
+ "c8s-wire.test.ts": [
+  "the record of the boss video is of the scene as it is built now carries the events of the film from the join in to its page turn",
+  "the record of the boss video is of the scene as it is built now sends the fight's events of round two once each, as many as the fight's list has, each on the first step of its film frame, and none of them has a sound"
+ ],
+ "config.test.ts": [
+  "the real config has no problems",
+  "the real config has no problems as an unbroken clone",
+  "a name that does not exist a key names a missing unit",
+  "a name that does not exist a key names a missing beat",
+  "a name that does not exist a key names a missing camera",
+  "a name that does not exist a sheet names a missing unit",
+  "a name that does not exist a sheet names a missing camera",
+  "a name that does not exist a still names a missing unit",
+  "a name that does not exist a still names a missing beat",
+  "a name that does not exist a still names a missing camera",
+  "a name that does not exist the camera name film always exists, for a key, a sheet and a still",
+  "the beats of a page do not start at zero",
+  "the beats of a page leave a gap",
+  "the beats of a page overlap",
+  "the beats of a page end before the page does",
+  "sums and rates budget.phaseHours adds up to more than budget.runHours",
+  "sums and rates budget.phaseHours adds up to less than budget.runHours",
+  "sums and rates film.fps is not a whole multiple of film.previewFps",
+  "sums and rates film.fps is not a whole multiple of deliver.cardLoop.fps",
+  "sums and rates film.fps equal to both rates is accepted",
+  "names that must be a beat, a key or a cue cursor.armsOnlyInBeat is not a beat",
+  "names that must be a beat, a key or a cue an entry of deliver.cardLoop.candidates is not a key",
+  "names that must be a beat, a key or a cue the table of events to cues names a cue that audio.sfx does not have",
+  "an approved image is missing the image of a key",
+  "an approved image is missing a key names an image that is not there",
+  "failing loudly throws with every problem in the message"
+ ],
+ "decision-fix.test.ts": [
+  "the flat arrow comes down over at least 14 frames, after the block is down, and lies still before the key"
+ ],
+ "decision-view.test.ts": [
+  "the push-in of the Decision unit in the film shows the whole page before the stamp and from 0.1 s before the press on, so the press and the turn are seen whole",
+  "the push-in of the Decision unit in the film goes in slowly and never back until the walk, is at its closest as the fifth phrase starts, and never shows past the page"
+ ],
+ "film-captions-place.test.ts": [
+  "where the film lays the captions keeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list's fire mark, in both kept lists"
+ ],
+ "k-blast.test.ts": [
+  "the end of the blast leaves the five breaks and the boss gone on their film frames"
+ ],
+ "k-fight-lens.test.ts": [
+  "the film lens in round two says whether the fight is in the build, and with it the arrow is the fighting figure at every frame of the round",
+  "the film lens in round two every blow and parry of the fight lands inside the picture, with the figure in it",
+  "the film lens in round two no cut from two frames before a blow or parry to the frame after it"
+ ],
+ "k-film-cues.test.ts": [
+  "the cue table of the film fight reads the film clock only inside the drawing of a film frame"
+ ],
+ "polish-turn2.test.ts": [
+  "polish, every turn of the film from its seat on turns one page by the clock for each unit but the last, half a turn before the unit ends and on a frame of the film, and one more inside the last unit, from the page before the last to the last"
+ ],
+ "step5.test.ts": [
+  "step 5, the layout draws the page at rest exactly where the layout puts it",
+  "step 5, the words makes its numbers from the values in the copy",
+  "step 5, the film flattens the cursor under the stamp, shows it flat at the key moment and whole again before the button",
+  "step 5, the film lets the film cursor walk to the letter by itself, and holds it only while the stamp is over it or carries it",
+  "step 5, the line that begins after the stamp on the live site in the film presses and turns on the same steps whatever the number is, on FILM.press and one hold after it"
+ ],
+ "wire-vacuum-cut-on.test.ts": [
+  "the vacuum cut turned on plays the unit that many frames shorter, with film.units as the file has it",
+  "the vacuum cut turned on ends the beat the cut lies in that many frames sooner and starts every later beat of the unit that many sooner"
+ ]
+}

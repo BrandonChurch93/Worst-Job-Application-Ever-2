@@ -1,0 +1,27 @@
+diff --git a/dev/fd/63 b/src/scenes/fight/s8-bars-046-055/machine.ts
+index 00000000..789f8787 100644
+--- a/dev/fd/63
++++ b/src/scenes/fight/s8-bars-046-055/machine.ts
+@@ -81,7 +81,7 @@ const fallen = (n: number): number => {
+ // let go and falls straight down by the square of time, `lift` and `sag` together, strikes on 53.4, hops once and lies by 53.4+; from the burst of
+ // 54.1 the old death's own remains take it as built. `aim`: while it is lifted the place his beam ends on rises with it. The lift needs the look
+ // helper's states to take a drop below zero; the going dark on the strike is the look helper's.
+-const TALL = { on: false, from: '51.3', lifts: '52.4', hangs: '53.2', lift: 125, shake: 2, drops: '53.3', strikes: '53.4', lies: '53.4+', until: '54.1', sag: 56, hop: 9, aim: true } as const
++const TALL = { on: true, from: '51.3', lifts: '52.4', hangs: '53.2', lift: 125, shake: 2, drops: '53.3', strikes: '53.4', lies: '53.4+', until: '54.1', sag: 56, hop: 9, aim: true } as const
+ const tall = (n: number): boolean => TALL.on && n >= at(TALL.from) && n < at(TALL.until)
+ const sagged = (n: number): number => {
+   if (n <= at(TALL.lifts)) return 0
+@@ -124,10 +124,11 @@ export const stand = (n: number): Stand => { const s = placed(n); return { x: s.
+ export const aim = (n: number): Aim => aimed(n, BLOWS, him)
+ // THE TEARS OF THE KILL are the second hand's (tears.ts of the kit, read only if it is there): after the pose of the frame it is handed the
+ // machine, where it stands and the share of the old death; what it burns goes on the picture with the machine's fire.
+-const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number; tall?: boolean; sag?: number }) => void; flames?: (n: number) => readonly Flame[] }>('../kit/tears.ts', { eager: true })
++const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number; tall?: boolean; sag?: number; sagAt?: (n: number) => number }) => void; flames?: (n: number) => readonly Flame[] }>('../kit/tears.ts', { eager: true })
+ const torn = Object.values(TEARS)[0]
+ export const draw = drawWith((n) => torn?.flames?.(n) ?? [])
+-export const pose: MachinePose = (n, m, light) => { const s = stance(n), stood = placed(n); act(n, m, s, light); torn?.tear?.(n, m, { x: stood.x, y: stood.y, heading: stood.heading, gone: s.wounds ?? s.gone ?? 0, ...(s.wounds !== undefined ? { tall: true, sag: s.states?.sag ?? 0 } : {}) }) }
++export const pose: MachinePose = (n, m, light) => { const s = stance(n), stood = placed(n); act(n, m, s, light); torn?.tear?.(n, m, { x: stood.x, y: stood.y, heading: stood.heading, gone: s.wounds ?? s.gone ?? 0, ...(s.wounds !== undefined ? { tall: true, sag: s.states?.sag ?? 0, ...(process.env.SAGAT ? { sagAt: sagged } : {}) } : {}) }) }
+ export const spot: Where = (a) => { const s = placed(a.n); return a.n >= at('54.1') ? null : { x: s.x, y: s.y, z: HULL.z + lifted(opened(a.n)) } }
+ // The mouths of the three bores, top to bottom of the page as it faces left: page pixels and pixels over the floor.
+ export const bores = (n: number): Spot[] => { const s = placed(n); return [-1, 0, 1].map((k) => pointOf(s, HULL.bores.fore, k * HULL.bores.side, HULL.bores.z)) }
++export const zzPlaced = placed

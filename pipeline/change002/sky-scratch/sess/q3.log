@@ -1,0 +1,25 @@
+FRAME q3 8082 first 49.36 again  least Infinity
+PROBLEM error: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false
+
+Material Name: 
+Material Type: ShaderMaterial
+
+Program Info Log: Fragment shader is not compiled.
+
+FRAGMENT
+
+ERROR: 0:105: 'reach' : redefinition
+
+  100:         float face = uCapOn > 0.0 ? 1.0 - smoothstep(0.0, uFace.y, capSd(vW, 0.0, uCapDeep * uFace.z)) : 0.0;
+  101:         
+  102:         vec3 ray = vW - cameraPosition;
+  103:         vec3 capUp = cross(uCapLong, uCapWide);
+  104:         float den = dot(ray, capUp);
+> 105:         float reach = abs(den) > 1e-4 ? dot(uCapAt - cameraPosition, capUp) / den : 0.0;
+  106:         if (face <= 0.0 || reach <= 0.0) discard;
+  107:         vec4 clip = uToClip * vec4(cameraPosition + ray * reach - normalize(ray) * uFace.w, 1.0);
+  108:         gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+  109:         gl_FragColor = vec4(mix(vec3(1.0), by, uSeen * (1.0 - uFace.x) * face), 1.0);
+  110:       }
+PROBLEM warning: WebGL: INVALID_OPERATION: useProgram: program not valid
+PROBLEM warning: WebGL: INVALID_OPERATION: useProgram: program not valid

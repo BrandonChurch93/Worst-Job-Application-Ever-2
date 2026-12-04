@@ -1,0 +1,54 @@
+diff --git a/src/arena/index.ts b/src/arena/index.ts
+index c6df0d31..09de412f 100644
+--- a/src/arena/index.ts
++++ b/src/arena/index.ts
+@@ -154,13 +154,13 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
+       beyond.object.scale.copy(root.scale)
+       beyond.pose(view, o.upright?.() ?? 0)
+       const dim = roomDimNow()
+-      roomLightApply()
++      roomLightApply(true)
+       dimmed = true
+       kit.glass.emissiveIntensity *= dim
+       kit.glass.color.multiplyScalar(dim * dim)
+     } else {
+       if (beyond) beyond.object.visible = false
+-      if (dimmed) roomLightApply()
++      if (dimmed) roomLightApply(true)
+       dimmed = false
+     }
+     const frame = filmFrameNow()
+diff --git a/src/arena/roomlight.ts b/src/arena/roomlight.ts
+index b2632fea..fe6ada39 100644
+--- a/src/arena/roomlight.ts
++++ b/src/arena/roomlight.ts
+@@ -3,6 +3,7 @@
+ import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
+ import { look, room } from '../post/look'
+ import { shadowTall } from '../post/studio'
++import { lavaBounceK, lavaDull, lavaSoot, lavaUnder, lavaWall } from './lava/under'
+ 
+ // The frames the storm takes to break after GONE: over them the room's light comes back from storm dusk to day.
+ export const ROOM_CLEARS = 120
+@@ -95,7 +96,7 @@ export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - RO
+ const DAY = { key: [...look.key.colour], dome: [...look.dome.colour] } as const
+ 
+ // Writes that factor and the dusk's colour to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back.
+-export const roomLightApply = (): void => {
++export const roomLightApply = (posed = false): void => {
+   const dim = roomDimNow(), k = roomLightNow()
+   room.light = dim
+   room.env = dim
+@@ -105,4 +106,12 @@ export const roomLightApply = (): void => {
+     look.key.colour[i] = DAY.key[i]! + (ROOM.tint.key[i]! - DAY.key[i]!) * k
+     look.dome.colour[i] = DAY.dome[i]! + (ROOM.tint.dome[i]! - DAY.dome[i]!) * k
+   }
++  if (posed) return
++  room.beam = 1
++  room.glass = 1
++  lavaUnder.value = 0
++  lavaDull.value = 0
++  lavaWall.value.set(0, 0)
++  lavaBounceK.value.set(0, 0)
++  lavaSoot.value.z = 0
+ }

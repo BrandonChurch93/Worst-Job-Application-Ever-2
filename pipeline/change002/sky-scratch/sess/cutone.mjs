@@ -1,0 +1,13 @@
+const R = process.env.R
+const { logic } = await import(R + 'tools/lib/logic.mjs')
+const { cutOfBuild } = await import(R + 'tools/lib/cut-build.mjs')
+const fs = await import('node:fs')
+const { load, close } = await logic()
+const { soloForce } = await load('/src/pages/step1/solo.ts')
+soloForce(process.argv[2])
+const { list, problems } = await cutOfBuild(load)
+soloForce(null)
+fs.writeFileSync(process.argv[3], JSON.stringify(list, null, 2) + '\n')
+console.log('frames', list.frameCount, 'events', list.events.length, 'problems', problems.length)
+await close()
+process.exit(0)

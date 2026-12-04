@@ -1,0 +1,13 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/cc_t98[39m
+
+ [32m✓[39m tests/c8s-sky.test.ts [2m([22m[2m32 tests[22m[2m)[22m[33m 4226[2mms[22m[39m
+     [33m[2m✓[22m[39m strikes on the beats of the film only, each one thing that stands, clear of the arrow, of the body of the boss and of the health bar [33m 341[2mms[22m[39m
+     [33m[2m✓[22m[39m draws none of the veil where the sight line meets the orange cap or its side walls, the whole of it from 2 px outside the cap's outline, on a tilted and turned button too, and the whole of it everywhere when the boss has not said where the cap is [33m 301[2mms[22m[39m
+     [33m[2m✓[22m[39m at 10000, 10020, 10040 and 10076 of the film the boss says where the cap is and none of the veil is drawn inside its outline; out of the film the cap is not said and the veil is whole [33m 3375[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m32 passed[39m[22m[90m (32)[39m
+[2m   Start at [22m 04:53:05
+[2m   Duration [22m 7.11s[2m (transform 2.05s, setup 2.22s, import 495ms, tests 4.23s, environment 0ms)[22m
+

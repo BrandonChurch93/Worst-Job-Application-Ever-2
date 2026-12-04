@@ -1,0 +1,20 @@
+--- a/tests/film-captions-place.test.ts
++++ b/tests/film-captions-place.test.ts
+@@ -11,7 +11,7 @@
+ 
+ // The film's captions are pictures of the panel laid over the film (pipeline/change002/shell-film-captions.mjs keeps the list of them).
+ // On the live site the panel lies at CAPTION.lowOn on the boss page and the decision page and at CAPTION.low elsewhere. The film must show it in the same place.
+-interface Kept { key: string; phrase: number; words: string; page: string; scroll?: number; lowerEdgeY: number; first: number; last: number; step?: { k: number; n: number }; panel: { box: number[] } }
++interface Kept { key: string; phrase: number; words: string; page: string; scroll?: number; lowerEdgeY: number; first: number; last: number; step?: { k: number; n: number }; right?: number; panel: { box: number[] } }
+ interface KeptList { fps: number; size: { width: number; height: number }; captions: Kept[]; hides: { riseAfterFire: number; names: string[]; marks: { name: string; frame: number }[] } }
+ const kept = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions.json'), 'utf8')) as KeptList
+ const keptSmall = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions-960x540.json'), 'utf8')) as KeptList
+@@ -72,7 +72,7 @@
+       const live = k!.scroll !== undefined ? careersCaptionLow(k!.scroll) : screen.places?.lowerEdge[page] ?? CAPTION.lowOn[page] ?? CAPTION.low
+       expect(k!.lowerEdgeY, name).toBe(live)
+       expect(Math.abs(y + h - live), name).toBeLessThanOrEqual(0.5)
+-      expect(Math.abs(x + w / 2 - 960), name).toBeLessThanOrEqual(0.5)
++      expect(Math.abs(x + w / 2 - 960 - (k!.right ?? 0)), name).toBeLessThanOrEqual(0.5)
+       expect(h, name).toBeLessThanOrEqual(CAPTION.high)
+       expect(w, name).toBeLessThanOrEqual(CAPTION.wide)
+     }

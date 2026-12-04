@@ -1,0 +1,41 @@
+52.1+ 1 12377 | part 275,325,334,373 (59 by 48) in 100% low z 63 | cap 366,363,477,426 gap 32 (in box 0 of 1110, before 0) | he 133,329,265,529 gap 10 | beam gap 48
+52.1+ 2 12378 | part 246,307,300,357 (54 by 50) in 100% low z 68 | cap 369,361,480,423 gap 69 (in box 0 of 1110, before 0) | he 111,333,244,535 gap 2 | beam gap 62
+52.1+ 3 12379 | part 232,292,281,344 (49 by 52) in 100% low z 74 | cap 372,357,482,418 gap 91 (in box 0 of 1110, before 0) | he 98,335,232,539 gap 0 | beam gap 73
+52.1+ 4 12380 | part 230,280,274,333 (44 by 53) in 100% low z 78 | cap 374,353,485,414 gap 100 (in box 0 of 1110, before 0) | he 93,336,227,540 gap 7 | beam gap 82
+52.1+ 5 12381 | part 224,273,267,329 (43 by 56) in 100% low z 80 | cap 377,351,487,412 gap 110 (in box 0 of 1110, before 0) | he 92,337,226,540 gap 9 | beam gap 86
+52.1+ 6 12382 | part 219,266,264,321 (45 by 55) in 100% low z 83 | cap 381,349,491,405 gap 117 (in box 0 of 1110, before 0) | he 93,337,227,540 gap 16 | beam gap 93
+52.1+ 8 12384 | part 222,252,267,310 (45 by 58) in 100% low z 88 | cap 387,341,497,398 gap 120 (in box 0 of 1110, before 0) | he 97,336,231,539 gap 26 | beam gap 102
+52.1+10 12386 | part 229,246,280,306 (51 by 60) in 100% low z 87 | cap 394,337,503,394 gap 114 (in box 0 of 1110, before 0) | he 105,334,239,537 gap 29 | beam gap 104
+52.1+12 12388 | part 230,241,291,303 (61 by 62) in 100% low z 82 | cap 399,330,507,386 gap 108 (in box 0 of 1110, before 0) | he 116,332,249,535 gap 30 | beam gap 106
+52.1+14 12390 | part 236,240,305,304 (69 by 64) in 100% low z 72 | cap 402,322,510,380 gap 97 (in box 0 of 1110, before 0) | he 128,330,260,532 gap 30 | beam gap 103
+52.1+16 12392 | part 244,239,320,303 (76 by 64) in 100% low z 64 | cap 409,314,516,372 gap 89 (in box 0 of 1110, before 0) | he 140,329,272,529 gap 33 | beam gap 100
+52.1+18 12394 | part 252,245,333,308 (81 by 63) in 100% low z 48 | cap 415,310,522,368 gap 82 (in box 0 of 1110, before 0) | he 151,327,281,527 gap 33 | beam gap 94
+52.1+20 12396 | part 259,258,343,320 (84 by 62) in 100% low z 25 | cap 420,303,526,360 gap 77 (in box 0 of 1110, before 0) | he 159,326,289,525 gap 21 | beam gap 79
+52.1+24 12400 | part 267,267,356,324 (89 by 57) in 100% low z 0 | cap 431,291,537,348 gap 75 (in box 0 of 1110, before 0) | he 164,325,294,524 gap 13 | beam gap 68
+52.1+28 12404 | part 283,254,371,309 (88 by 55) in 100% low z 0 | cap 442,280,547,336 gap 71 (in box 0 of 1110, before 0) | he 164,325,294,524 gap 26 | beam gap 70
+52.1+45 12421 | part 330,209,417,263 (87 by 54) in 100% low z 0 | cap 487,233,588,287 gap 70 (in box 0 of 1110, before 0) | he 164,325,294,524 gap 73 | beam gap 74
+52.1+70 12446 | part 392,147,475,200 (83 by 53) in 100% low z 0 | cap 549,170,645,219 gap 74 (in box 0 of 1110, before 0) | he 164,325,294,524 gap 136 | beam gap 78
+52.1+85 12461 | part 430,111,511,162 (81 by 51) in 100% low z 0 | cap 584,133,678,180 gap 73 (in box 0 of 1110, before 0) | he 164,325,294,524 gap 173 | beam gap 78
+52.1+86 12462 | part 431,110,512,160 (81 by 50) in 100% low z 0 | cap 581,130,686,178 gap 69 (in box 0 of 1110, before 0) | he 157,326,287,525 gap 175 | beam gap 77
+52.1+90 12466 | part 436,108,517,158 (81 by 50) in 100% low z 0 | cap 582,129,687,177 gap 65 (in box 0 of 1110, before 0) | he 93,337,227,540 gap 209 | beam gap 65
+52.1+100 12476 | part 437,104,518,155 (81 by 51) in 100% low z 0 | cap 585,126,690,175 gap 67 (in box 0 of 1110, before 0) | he 130,331,262,532 gap 192 | beam gap 73
+52.1+114 12490 | part 445,99,525,149 (80 by 50) in 100% low z 0 | cap 591,121,695,168 gap 66 (in box 0 of 1110, before 0) | he 163,327,293,526 gap 187 | beam gap 78
+52.1+115 12491 | part 445,99,526,149 (81 by 50) in 100% low z 0 | cap 591,120,696,168 gap 65 (in box 0 of 1110, before 0) | he 142,330,273,530 gap 193 | beam gap 73
+52.1+116 12492 | part 442,100,523,150 (81 by 50) in 100% low z 0 | cap 591,120,696,168 gap 68 (in box 0 of 1110, before 0) | he 116,333,249,535 gap 203 | beam gap 70
+52.1+118 12494 | part 464,89,543,141 (79 by 52) in 100% low z 1 | cap 592,120,696,167 gap 49 (in box 0 of 1110, before 0) | he 94,336,228,540 gap 236 | beam gap 63
+52.1+120 12496 | part 491,76,567,130 (76 by 54) in 100% low z 1 | cap 592,119,697,167 gap 25 (in box 0 of 1110, before 0) | he 92,337,227,540 gap 264 | beam gap 60
+52.1+122 12498 | part 514,66,585,121 (71 by 55) in 100% low z 1 | cap 593,119,697,167 gap 8 (in box 0 of 1110, before 0) | he 96,336,230,540 gap 284 | beam gap 65
+52.1+124 12500 | part 539,57,606,114 (67 by 57) in 100% low z 1 | cap 593,118,697,167 gap 4 (in box 0 of 1110, before 0) | he 104,335,238,538 gap 301 | beam gap 74
+52.1+126 12502 | part 557,50,618,107 (61 by 57) in 100% low z 1 | cap 594,118,698,167 gap 11 (in box 0 of 1110, before 0) | he 115,334,248,536 gap 309 | beam gap 84
+52.1+128 12504 | part 570,46,626,102 (56 by 56) in 100% low z 0 | cap 594,118,698,167 gap 16 (in box 0 of 1110, before 0) | he 126,333,259,534 gap 311 | beam gap 92
+52.1+130 12506 | part 586,41,636,95 (50 by 54) in 100% low z 0 | cap 594,118,698,166 gap 23 (in box 0 of 1110, before 0) | he 138,332,270,532 gap 316 | beam gap 101
+52.1+134 12510 | part 611,31,647,83 (36 by 52) in 100% low z 1 | cap 595,116,699,164 gap 33 (in box 0 of 1110, before 0) | he 157,330,287,529 gap 324 | beam gap 115
+52.1+138 12514 | part 628,24,658,73 (30 by 49) in 100% low z 1 | cap 596,115,700,163 gap 42 (in box 0 of 1110, before 0) | he 163,329,293,528 gap 335 | beam gap 125
+52.1+142 12518 | part 640,21,674,64 (34 by 43) in 100% low z 0 | cap 597,113,700,161 gap 49 (in box 0 of 1110, before 0) | he 163,329,293,528 gap 347 | beam gap 134
+52.1+143 12519 | part 646,20,681,61 (35 by 41) in 100% low z 0 | cap 597,113,701,160 gap 52 (in box 0 of 1110, before 0) | he 161,329,291,528 gap 355 | beam gap 137
+52.1+144 12520 | part 648,20,685,59 (37 by 39) in 100% low z 0 | cap 598,113,701,160 gap 54 (in box 0 of 1110, before 0) | he 129,332,261,534 gap 387 | beam gap 139
+52.1+146 12522 | part 649,21,690,58 (41 by 37) in 100% low z 0 | cap 598,114,702,161 gap 56 (in box 0 of 1110, before 0) | he 98,336,231,539 gap 418 | beam gap 142
+52.1+150 12526 | part 652,31,700,67 (48 by 36) in 100% low z 0 | cap 599,119,702,166 gap 52 (in box 0 of 1110, before 0) | he 96,335,228,536 gap 424 | beam gap 146
+52.1+156 12532 | part 678,41,728,79 (50 by 38) in 100% low z 0 | cap 602,136,704,178 gap 57 (in box 0 of 1110, before 0) | he 126,331,254,524 gap 424 | beam gap 165
+52.1+162 12538 | part 681,33,730,86 (49 by 53) in 100% low z 0 | cap 603,149,703,191 gap 63 (in box 0 of 1110, before 0) | he 160,329,282,514 gap 399 | beam gap 170
+52.1+171 12547 | part 712,19,753,87 (41 by 68) in 100% low z 0 | cap 606,160,705,201 gap 73 (in box 0 of 1110, before 0) | he 169,329,288,508 gap 424 | beam gap 190

@@ -1,0 +1,133 @@
+import * as THREE from 'three'
+import { describe, expect, it } from 'vitest'
+import { at } from '../src/scenes/fight/clock'
+import { TEARS, tear } from '../src/scenes/fight/kit/tears'
+
+// A stand-in for the machine as the look poses it: four legs of three pieces each, set anew on every pose, and the cap.
+function machine() {
+  const held = new THREE.Group(), group = new THREE.Group(), object = new THREE.Group()
+  held.add(group)
+  group.add(object)
+  object.position.set(700, 60, 0)
+  object.rotation.z = Math.PI
+  const cap = new THREE.Group()
+  cap.name = 'boss-button'
+  cap.position.set(0, 0, 133)
+  object.add(cap)
+  const legs = [0, 1, 2, 3].map((i) => ['thigh', 'shin', 'foot'].map((p) => { const g = new THREE.Group(); g.name = `${p}.${i}`; object.add(g); return g }))
+  const pose = (): void => legs.forEach((leg, i) => leg.forEach((g, j) => {
+    g.visible = true
+    g.position.set((i < 2 ? 1 : -1) * (90 + 30 * j), (i % 2 ? 1 : -1) * (70 + 40 * j), 110 - 50 * j)
+    g.rotation.set(0, 0.2 * j, 0.3 * i)
+    g.scale.set(1, 1, 1)
+  }))
+  const read = (): number[] => legs.flat().flatMap((g) => [g.visible ? 1 : 0, ...g.position.toArray(), ...g.quaternion.toArray(), ...g.scale.toArray()])
+  return { m: { look: { object }, group }, held, legs, cap, pose, read }
+}
+const stood = { x: 1660, y: 480, heading: Math.PI, gone: 0.5 }
+
+describe('the fight scene: the parts torn off the machine in bars 52 and 53', () => {
+  it('changes nothing before 52.1, and nothing at all with its switch off', () => {
+    const a = machine()
+    a.pose()
+    const rest = a.read()
+    for (const n of [0, at('46.1'), at('51.3'), at('52.1') - 1]) { tear(n, a.m, stood); expect(a.read(), String(n)).toEqual(rest) }
+    expect(a.held.getObjectByName('fight-tears')).toBeUndefined()
+    TEARS.on = false
+    try { for (const n of [at('52.4') + 3, at('53.2') + 3]) { tear(n, a.m, stood); expect(a.read(), String(n)).toEqual(rest) } } finally { TEARS.on = true }
+  })
+  it('tears a leg off on the beat itself, each on its own break, and never the leg the walk finds lying', () => {
+    const a = machine()
+    const moved = (n: number): boolean[] => { a.pose(); const rest = a.legs.map((l) => l[0]!.position.clone()); tear(n, a.m, stood); return a.legs.map((l, i) => !l[0]!.visible || l[0]!.position.distanceTo(rest[i]!) > 1) }
+    expect(moved(at('52.1') + 4)).toEqual([false, false, false, false])
+    expect(moved(at('52.4'))).toEqual([false, false, false, false])
+    expect(moved(at('52.4') + 1)).toEqual([true, false, false, false])
+    expect(moved(at('53.1') + 1)).toEqual([true, false, true, false])
+    expect(moved(at('53.2') + 1)).toEqual([true, false, true, true])
+    for (let n = at('52.1'); n < at('54.3'); n += 7) expect(moved(n)[1], String(n)).toBe(false)
+  })
+  it('throws it clear: more than 30 pixels on the first frame, straight away from the cap and up, every piece more than 60 pixels out past its hip after six frames, lying free and still drawn half a second on, and not drawn from 53.3 on', () => {
+    const a = machine()
+    const cap = a.cap.getWorldPosition(new THREE.Vector3())
+    const flat = (p: THREE.Vector3): number => Math.hypot(p.x - cap.x, p.y - cap.y)
+    for (const [i, on] of [[0, '52.4'], [2, '53.1'], [3, '53.2']] as const) {
+      a.pose()
+      const from = a.legs[i]![1]!.getWorldPosition(new THREE.Vector3()), hip = a.legs[i]![0]!.getWorldPosition(new THREE.Vector3())
+      tear(at(on) + 1, a.m, stood)
+      const to = a.legs[i]![1]!.getWorldPosition(new THREE.Vector3())
+      expect(to.distanceTo(from), on).toBeGreaterThan(30)
+      expect(flat(to), on).toBeGreaterThan(flat(from) + 20)
+      expect(to.z, on).toBeGreaterThan(from.z)
+      a.pose()
+      tear(at(on) + 6, a.m, stood)
+      for (const g of a.legs[i]!) expect(flat(g.getWorldPosition(new THREE.Vector3())), on).toBeGreaterThan(flat(hip) + 60)
+      a.pose()
+      tear(Math.min(at(on) + 30, at('53.3') - 1), a.m, stood)
+      for (const g of a.legs[i]!) {
+        expect(g.visible, on).toBe(true)
+        expect(flat(g.getWorldPosition(new THREE.Vector3())), on).toBeGreaterThan(flat(hip) + 60)
+      }
+    }
+    a.pose()
+    a.pose()
+    tear(at('53.3'), a.m, stood)
+    for (const i of [0, 2, 3]) expect(a.legs[i]!.every((g) => !g.visible), String(i)).toBe(true)
+    expect(a.legs[1]!.every((g) => g.visible)).toBe(true)
+  })
+  it('draws a frame the same whatever frame was drawn before it', () => {
+    const a = machine(), b = machine()
+    const sprites = (x: ReturnType<typeof machine>): number[] => x.held.getObjectByName('fight-tears')!.children.flatMap((o) => [o.visible ? 1 : 0, ...(o.visible ? [...o.position.toArray(), o.scale.x, ((o as THREE.Sprite).material as THREE.SpriteMaterial).opacity] : [])])
+    const n = at('53.1') + 6
+    for (const k of [at('52.1') + 2, at('53.2') + 9, at('52.4') + 20, n]) { a.pose(); tear(k, a.m, stood) }
+    for (const k of [at('54.1'), n]) { b.pose(); tear(k, b.m, stood) }
+    expect(a.read()).toEqual(b.read())
+    expect(sprites(a)).toEqual(sprites(b))
+    expect(sprites(a).length).toBeGreaterThan(200)
+  })
+  it('draws a torn leg larger than life in its flight only: life size on its break, one and a half times six frames on and never more, life size again where it lies', () => {
+    const a = machine()
+    const size = (n: number, i: number): number[] => { a.pose(); tear(n, a.m, stood); return a.legs[i]!.map((g) => g.scale.x) }
+    for (const [i, on] of [[0, '52.4'], [2, '53.1'], [3, '53.2']] as const) {
+      expect(size(at(on), i), on).toEqual([1, 1, 1])
+      for (const v of size(at(on) + 6, i)) expect(v, on).toBeCloseTo(1.5, 5)
+      for (let f = 0; f < 29; f++) for (const v of size(at(on) + f, i)) expect(v, on).toBeLessThanOrEqual(1.5 + 1e-9)
+      expect(size(at(on) + 6, 1), on).toEqual([1, 1, 1])
+    }
+    for (const v of size(at('53.1') + 28, 2)) expect(v).toBeCloseTo(1, 5)
+  })
+  it('is bright at the tear for two pictures and no more, and throws the second gun on 52.1, never the first', () => {
+    const a = machine()
+    const guns = [0, 1].map((i) => { const g = new THREE.Group(); g.name = 'look1-gun'; a.m.look.object.add(g); return g })
+    const set = (): void => { a.pose(); guns.forEach((g, i) => { g.visible = true; g.position.set(40, i ? -120 : 120, 100); g.rotation.set(0, 0, 0) }) }
+    const widest = (n: number): number => { set(); tear(n, a.m, stood); return Math.max(...a.held.getObjectByName('fight-tears')!.children.filter((o) => o.visible && ((o as THREE.Sprite).material as THREE.SpriteMaterial).blending === THREE.AdditiveBlending).map((o) => o.scale.x)) }
+    for (const [on, size] of [['52.4', 0.8], ['53.1', 1], ['53.2', 1.25]] as const) {
+      expect(widest(at(on)), on).toBeGreaterThan(100 * size)
+      expect(widest(at(on) + 1), on).toBeGreaterThan(100 * size)
+      expect(widest(at(on) + 2), on).toBeLessThan(100 * size)
+      expect(widest(at(on)), on).toBeLessThan(160 * size)
+    }
+    set()
+    const rest = guns.map((g) => g.position.clone())
+    tear(at('52.1') - 1, a.m, stood)
+    expect(guns[1]!.position.equals(rest[1]!)).toBe(true)
+    tear(at('52.1') + 3, a.m, stood)
+    expect(guns[0]!.position.equals(rest[0]!)).toBe(true)
+    expect(guns[1]!.position.distanceTo(rest[1]!)).toBeGreaterThan(60)
+    set()
+    tear(at('53.3'), a.m, stood)
+    expect(guns[0]!.visible).toBe(true)
+    expect(guns[1]!.visible).toBe(false)
+  })
+  it('stands sparks and smoke at each wound from its beat, and never moves the cap', () => {
+    const a = machine()
+    const rest = a.cap.position.clone()
+    const seen = (n: number): number => { a.pose(); tear(n, a.m, stood); return a.held.getObjectByName('fight-tears')!.children.filter((o) => o.visible).length }
+    const first = seen(at('52.1') + 2), second = seen(at('52.4') + 2), third = seen(at('53.2') + 2)
+    expect(first).toBeGreaterThan(10)
+    expect(second).toBeGreaterThan(first)
+    expect(third).toBeGreaterThan(second)
+    expect(seen(at('53.3'))).toBe(0)
+    expect(a.cap.position.equals(rest)).toBe(true)
+    expect(a.cap.visible).toBe(true)
+  })
+})

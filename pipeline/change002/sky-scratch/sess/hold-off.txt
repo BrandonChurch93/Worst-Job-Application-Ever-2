@@ -1,0 +1,22 @@
+DECISION_WAIT {"unit":"decision","frames":0}
+film seconds 188.85 frames 11331
+unit {"id":"decision","seconds":14.9}
+decision.wait 0 to 2
+decision.letter 2 to 6
+decision.metrics 6 to 11.7
+decision.reset 11.7 to 14.9
+played 10436: source 10436 held 10436 own 10436
+played 10437: source 10437 held 10437 own 10437
+played 10555: source 10555 held 10555 own 10555
+played 10556: source 10556 held 10556 own 10556
+played 10557: source 10557 held 10557 own 10557
+played 10558: source 10558 held 10558 own 10558
+played 10623: source 10623 held 10623 own 10623
+played 10624: source 10624 held 10624 own 10624
+played 10625: source 10625 held 10625 own 10625
+played 10626: source 10626 held 10626 own 10626
+played 10700: source 10700 held 10700 own 10700
+played 11330: source 11330 held 11330 own 11330
+played 11331: source 11331 held 11330 own 11331
+played 11397: source 11397 held 11330 own 11397
+played 11398: source 11398 held 11330 own 11398

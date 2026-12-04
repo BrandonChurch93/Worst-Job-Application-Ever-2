@@ -1,0 +1,11 @@
+HEAD 7d2d589b dirty 0
+TSC EXIT 0
+LIVE DRAW EXIT 0
+LIVE STILLS hd43 vs base8: 0 px differ in 8 pictures
+CMP EXIT 0
+FILM DRAW EXIT 0
+FILM STILLS OUTSIDE THE SCENE y33 vs before: 0 px differ in 6 pictures
+CMPF EXIT 0
+ Test Files  31 passed (31)
+      Tests  360 passed (360)
+VITEST EXIT 0

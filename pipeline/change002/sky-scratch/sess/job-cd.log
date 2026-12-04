@@ -1,0 +1,12 @@
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/pages/marketing/index.ts, src/pages/step1/index.ts, src/ui/api.ts, ..., dynamic import will not move module into another chunk.
+
+FRAME cdA 7279
+FRAME cdA 7644
+FRAME cdA 7645
+FRAME cdA 7652
+FRAME cdA 7668
+FRAME cdA 7674
+FRAME cdA 7690
+FRAME cdA 7700
+FRAME cdA 10238
+PROBLEM warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.

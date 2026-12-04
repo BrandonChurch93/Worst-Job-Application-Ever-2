@@ -1,0 +1,75 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/cc_w7[39m
+
+ [32m✓[39m tests/audio-late.test.ts [2m([22m[2m17 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[33m 10046[2mms[22m[39m
+     [33m[2m✓[22m[39m in the film's mix starts the burst less 0.60 s after its event, so that the point is on the burst within a frame, and after the end of the file the site says and 0.1 s [33m 623[2mms[22m[39m
+     [33m[2m✓[22m[39m on the live site starts the burst less 0.60 s after its event, once, after the line's end and 0.1 s, on the keen and the clumsy visit [33m 9088[2mms[22m[39m
+ [32m✓[39m tests/audio-levels-moments.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 12489[2mms[22m[39m
+     [33m[2m✓[22m[39m agrees with the voices of the keen visit, and finds every moment set off by its own event and heard there [33m 5226[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit says of the shout that it skips its silent lead-in, by the engine's own number, and of no other line [33m 3111[2mms[22m[39m
+     [33m[2m✓[22m[39m is heard whole in the visit that waits and cut short by the keen bot, and waits only where the keen bot cuts [33m 4140[2mms[22m[39m
+ [32m✓[39m tests/step2-dial.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 6033[2mms[22m[39m
+     [33m[2m✓[22m[39m turns by the number the wheel is given, and the holes of the list are where the holes of the wheel are [33m 722[2mms[22m[39m
+     [33m[2m✓[22m[39m makes every shape of the rows real on every beat [33m 617[2mms[22m[39m
+     [33m[2m✓[22m[39m never leaves a reel's legend lying bare on the page: a legend is in the list only while its own reel is, it lies on its reel's face, and the machine is in the list without its legends on some steps of its coming and of its going [33m 3321[2mms[22m[39m
+ [32m✓[39m tests/step5.test.ts [2m([22m[2m34 tests[22m[2m)[22m[33m 6762[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps every drawn part on the page and every run of type readable, in every state [33m 675[2mms[22m[39m
+     [33m[2m✓[22m[39m lets every bot finish, and the keen bot reach every gag [33m 694[2mms[22m[39m
+     [33m[2m✓[22m[39m with the number at 0 turns exactly as it did before the number was there, for a press at any moment [33m 892[2mms[22m[39m
+     [33m[2m✓[22m[39m continues exactly after load(save()), in the film [33m 447[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the same frames by seeking as by playing [33m 2153[2mms[22m[39m
+     [33m[2m✓[22m[39m continues exactly after load(save()), on the live site [33m 444[2mms[22m[39m
+ [32m✓[39m tests/step2.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 5658[2mms[22m[39m
+     [33m[2m✓[22m[39m draws only shapes whose words are keys, in the film and on the sheet [33m 509[2mms[22m[39m
+     [33m[2m✓[22m[39m never lays the last line of a machine over the field that comes after it: the one slides off as the other slides on [33m 635[2mms[22m[39m
+     [33m[2m✓[22m[39m changes the cursor on the step of each strike, at the cursor, and calls nothing else a strike [33m 302[2mms[22m[39m
+     [33m[2m✓[22m[39m ends every gag by itself with a pointer that does the wrong thing [33m 363[2mms[22m[39m
+     [33m[2m✓[22m[39m lets a capable visitor work each machine, and a clumsy one too [33m 330[2mms[22m[39m
+     [33m[2m✓[22m[39m continues exactly after load(save()) [33m 2150[2mms[22m[39m
+[90mstdout[2m | tests/b-voice.test.ts[2m > [22m[2mthe narrator's voice: the index of this tree[2m > [22m[2mspreads the caption of each kept line that has no starts over its file by its words: no word before the file begins, none after it ends, no hole
+[22m[39mMEASURED kept lines of the index with no starts: none
+
+ [32m✓[39m tests/decision.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 895[2mms[22m[39m
+     [33m[2m✓[22m[39m are made from the seed alone: the same seed gives the same picture [33m 385[2mms[22m[39m
+     [33m[2m✓[22m[39m leave the ink uneven: full in places, thin in others, never a flat fill [33m 485[2mms[22m[39m
+ [32m✓[39m tests/b-voice.test.ts [2m([22m[2m33 tests[22m[2m)[22m[33m 4633[2mms[22m[39m
+     [33m[2m✓[22m[39m lays the take of a line recorded from the script's words at the line's frame, and a stand-in for a line with a stale take or none [33m 631[2mms[22m[39m
+     [33m[2m✓[22m[39m writes into the index of each line its words and its starts, in two lengths of the same words, and no starts where the pauses are not the marks [33m 2664[2mms[22m[39m
+     [33m[2m✓[22m[39m lays the kept take when no flag is given, though another form lies in the folder, and says nothing of it [33m 328[2mms[22m[39m
+     [33m[2m✓[22m[39m lays the other form in place of the kept take when the folder is given, names it in the record with its sum, its length and the kept length, and writes nothing kept [33m 574[2mms[22m[39m
+ [32m✓[39m tests/roughcut.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 526[2mms[22m[39m
+     [33m[2m✓[22m[39m never looks outside an image [33m 311[2mms[22m[39m
+ [32m✓[39m tests/decision-view.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1126[2mms[22m[39m
+     [33m[2m✓[22m[39m holds the REJECTED mark, the block at rest and the arrow inside every frame of it, below the caption [33m 881[2mms[22m[39m
+ [32m✓[39m tests/step2-dial-acting.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 352[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps each event of the page at its time in the longer film [33m 335[2mms[22m[39m
+[90mstdout[2m | tests/b-shell-script.test.ts[2m > [22m[2mchange note 003: the film[2m > [22m[2mgives the caption writer each phrase of line 1 on the frame its start in the index asks for, one after the other with no hole, holds the caption through the page turn while the line is still said, reports how far line 1 runs past the press of Apply, and marks line 9 as settled
+[22m[39mMEASURED line 1 (kept take, 7.802 s) ends -10.200 s after the press of Apply at 18.000 s and -10.700 s after the page turn at 18.500 s
+
+ [32m✓[39m tests/b-shell-script.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 254[2mms[22m[39m
+ [32m✓[39m tests/film-captions-place.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/careers-fix-landing.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/decision-acting.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/decision-fix.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/decision-wait.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/audio-visit.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 33691[2mms[22m[39m
+     [33m[2m✓[22m[39m lets the keen visitor hear only lines of the script, each once in a run, set off on its own page, line 1 first, never two at once and never two closer than the gap [33m 4682[2mms[22m[39m
+     [33m[2m✓[22m[39m gets each of the events the sound waited for from its page, once where it is once [33m 3251[2mms[22m[39m
+     [33m[2m✓[22m[39m runs the fight music from the phrase of line 7 that names it, or the event of the stage that stands for it, to the power down of the boss, the shredder inside step 1, and the room tone from the turn away from the careers page to the turn back to it [33m 2074[2mms[22m[39m
+     [33m[2m✓[22m[39m never lets the visitor who skips every step hear a line about a gag he did not see [33m 340[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the volume at 1 on every page but step 2, where the crank takes it from a tenth to the whole [33m 2269[2mms[22m[39m
+     [33m[2m✓[22m[39m turns the crank from nothing to 100 percent and reads the output of the engine at each tenth: it is the level the crank shows [33m 2045[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit says the two parts after the first part of line 7 whole, has nothing of line 7 taken back by the turrets, has the music and the gold of the page on their words, and the lock where the page's rise ends [33m 2004[2mms[22m[39m
+     [33m[2m✓[22m[39m on the clumsy visit says the two parts after the first part of line 7 whole, has nothing of line 7 taken back by the turrets, has the music and the gold of the page on their words, and the lock where the page's rise ends [33m 2617[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit, with the visit holding the turn of Decision as well as the page does, lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence [33m 2344[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence [33m 1797[2mms[22m[39m
+     [33m[2m✓[22m[39m on the keen visit with the press of Decision made in a later phrase of line 8, ends line 8 at the pause of that phrase and turns the page one gap after it, with line 9 on the turn [33m 1649[2mms[22m[39m
+     [33m[2m✓[22m[39m on the clumsy visit, with the visit holding the turn of Decision as well as the page does, lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence [33m 2169[2mms[22m[39m
+     [33m[2m✓[22m[39m on the clumsy visit lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence [33m 2295[2mms[22m[39m
+     [33m[2m✓[22m[39m on the clumsy visit with the press of Decision made in a later phrase of line 8, ends line 8 at the pause of that phrase and turns the page one gap after it, with line 9 on the turn [33m 4145[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m17 passed[39m[22m[90m (17)[39m
+[2m      Tests [22m [1m[32m231 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (232)[39m
+[2m   Start at [22m 21:01:05
+[2m   Duration [22m 36.41s[2m (transform 6.25s, setup 14.62s, import 1.99s, tests 82.51s, environment 2ms)[22m
+

@@ -1,0 +1,3 @@
+{ "tag": "zv", "out": "/tmp/sess/r4/rows-a.json", "jobs": [
+  { "name": "N3", "x": 308.6, "w": 342.8, "first": 1837, "last": 2030, "keep": [] },
+  { "name": "line3", "x": 319.9, "w": 320.1, "first": 2821, "last": 3017, "keep": [2880, 2964, 2973, 3003, 3017] } ] }

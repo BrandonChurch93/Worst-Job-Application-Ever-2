@@ -1,0 +1,6 @@
+const { logic } = await import('/home/user/workspace/wjae/tools/lib/logic.mjs')
+const { load, close } = await logic()
+const st = await load('/src/audio/standin.ts')
+const tune = await load('/src/boss/tune.ts')
+console.log('LINETIMES', JSON.stringify(st.lineTimes('boss.finish.0')), 'SHOUT fire', tune.SHOUT.fire, 'lead', tune.SHOUT.lead, 'beats', JSON.stringify(tune.SHOUT.beats))
+await close()

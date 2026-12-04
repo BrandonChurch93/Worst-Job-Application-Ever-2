@@ -1,0 +1,22 @@
+diff --git a/src/cursor/model/effects.ts b/src/cursor/model/effects.ts
+index f60343f7..9b049bc1 100644
+--- a/src/cursor/model/effects.ts
++++ b/src/cursor/model/effects.ts
+@@ -7,6 +7,8 @@ import { UNIT, type BodyModel, type EffectsLook, type EffectsModel } from '../co
+ import { CENTRE, inside } from './shape'
+ import { detailTexture } from './texture'
+ 
++// The key's colour by day, as the look holds it when this file is first read: the smoke keeps it whatever film frame the arrow is first made in.
++const KEY_DAY = [...picture.key.colour] as const
+ const DROPS = 26
+ const STEAM = 96
+ const SMOKE_POINTS = 4
+@@ -186,7 +188,7 @@ class Effects implements EffectsModel {
+       uniforms: {
+         uDetail: { value: detailTexture() },
+         uKey: { value: new THREE.Vector3(...picture.key.direction).normalize() },
+-        uKeyColour: { value: new THREE.Vector3(...picture.key.colour) }
++        uKeyColour: { value: new THREE.Vector3(...KEY_DAY) }
+       },
+       vertexShader: PUFF_VERTEX,
+       fragmentShader: PUFF_FRAGMENT,

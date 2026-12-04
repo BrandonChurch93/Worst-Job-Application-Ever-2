@@ -1,0 +1,2 @@
+find /tmp/sess -type f -not -path "/tmp/sess/wj.git/*" -not -path "*/__pycache__/*" -not -path "*/node_modules/*" \( -name "*.py" -o -name "*.sh" -o -name "*.mjs" -o -name "*.ts" -o -name "*.txt" -o -name "*.json" -o -name "*.diff" -o -name "*.patch" -o -name "*.md" -o -name "*.log" -o -name "*.args" -o -name "*.css" -o -name "*.html" -o -name "*.orig" -o -name "*.keep" -o -name "*.tip" \)
+ls /home/user/workspace/*.patch /tmp/camwt/pipeline/change002/zz-frames.mjs /tmp/cc_s95/tests/zz-*.test.ts

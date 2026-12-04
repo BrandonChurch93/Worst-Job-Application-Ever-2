@@ -1,0 +1,92 @@
+52.1+ 1 12377 | part 290,307,348,355 (58 by 48) in 100% low z 63 long 63 broadside 65% | cap 366,363,477,426 gap 20, before 0 | he 25 | beam gap 64
+52.1+ 2 12378 | part 268,279,321,328 (53 by 49) in 100% low z 68 long 60 broadside 63% | cap 369,361,480,423 gap 49, before 0 | he 24 | beam gap 88
+52.1+ 3 12379 | part 259,258,307,308 (48 by 50) in 100% low z 74 long 58 broadside 61% | cap 372,357,482,418 gap 66, before 0 | he 31 | beam gap 105
+52.1+ 4 12380 | part 264,242,306,294 (42 by 52) in 100% low z 78 long 56 broadside 59% | cap 374,353,485,414 gap 73, before 0 | he 43 | beam gap 116
+52.1+ 5 12381 | part 258,233,300,287 (42 by 54) in 100% low z 80 long 55 broadside 59% | cap 377,351,487,412 gap 81, before 0 | he 50 | beam gap 122
+52.1+ 6 12382 | part 253,224,297,278 (44 by 54) in 100% low z 83 long 53 broadside 57% | cap 381,349,491,405 gap 88, before 0 | he 59 | beam gap 130
+52.1+ 8 12384 | part 259,210,303,265 (44 by 55) in 100% low z 88 long 56 broadside 60% | cap 387,341,497,398 gap 88, before 0 | he 71 | beam gap 138
+52.1+ 9 12385 | part 260,207,305,264 (45 by 57) in 100% low z 88 long 59 broadside 64% | cap 391,339,500,396 gap 86, before 0 | he 71 | beam gap 138
+52.1+10 12386 | part 267,204,317,262 (50 by 58) in 100% low z 87 long 63 broadside 68% | cap 394,337,503,394 gap 79, before 0 | he 72 | beam gap 138
+52.1+12 12388 | part 267,199,327,258 (60 by 59) in 100% low z 82 long 70 broadside 76% | cap 399,330,507,386 gap 75, before 0 | he 74 | beam gap 138
+52.1+14 12390 | part 274,198,342,259 (68 by 61) in 100% low z 72 long 78 broadside 84% | cap 402,322,510,380 gap 64, before 0 | he 71 | beam gap 132
+52.1+16 12392 | part 282,197,356,259 (74 by 62) in 100% low z 64 long 84 broadside 91% | cap 409,314,516,372 gap 57, before 0 | he 72 | beam gap 126
+52.1+18 12394 | part 289,202,368,264 (79 by 62) in 100% low z 48 long 88 broadside 96% | cap 415,310,522,368 gap 50, before 0 | he 72 | beam gap 118
+52.1+20 12396 | part 295,216,378,276 (83 by 60) in 100% low z 25 long 91 broadside 99% | cap 420,303,526,360 gap 42, before 0 | he 64 | beam gap 101
+52.1+24 12400 | part 301,224,388,280 (87 by 56) in 100% low z 0 long 90 broadside 100% | cap 431,291,537,348 gap 43, before 0 | he 56 | beam gap 90
+52.1+28 12404 | part 319,212,405,266 (86 by 54) in 100% low z 0 long 90 broadside 100% | cap 442,280,547,336 gap 37, before 0 | he 69 | beam gap 89
+52.1+36 12412 | part 341,192,426,245 (85 by 53) in 100% low z 0 long 89 broadside 100% | cap 464,258,567,312 gap 38, before 0 | he 90 | beam gap 89
+52.1+45 12421 | part 365,169,449,222 (84 by 53) in 100% low z 0 long 88 broadside 100% | cap 487,233,588,287 gap 38, before 0 | he 113 | beam gap 89
+52.1+57 12433 | part 394,140,477,192 (83 by 52) in 100% low z 0 long 86 broadside 100% | cap 518,202,616,253 gap 41, before 0 | he 143 | beam gap 89
+52.1+70 12446 | part 422,110,503,162 (81 by 52) in 100% low z 0 long 85 broadside 100% | cap 549,170,645,219 gap 46, before 0 | he 174 | beam gap 90
+52.1+85 12461 | part 460,76,539,126 (79 by 50) in 100% low z 0 long 83 broadside 100% | cap 584,133,678,180 gap 45, before 0 | he 209 | beam gap 89
+52.1+86 12462 | part 460,74,539,124 (79 by 50) in 100% low z 0 long 83 broadside 100% | cap 581,130,686,178 gap 42, before 0 | he 212 | beam gap 89
+52.1+100 12476 | part 467,69,546,119 (79 by 50) in 100% low z 0 long 82 broadside 100% | cap 585,126,690,175 gap 39, before 0 | he 226 | beam gap 86
+52.1+114 12490 | part 475,64,554,113 (79 by 49) in 100% low z 0 long 82 broadside 100% | cap 591,121,695,168 gap 37, before 0 | he 223 | beam gap 89
+52.1+115 12491 | part 475,64,554,114 (79 by 50) in 100% low z 0 long 82 broadside 100% | cap 591,120,696,168 gap 37, before 0 | he 228 | beam gap 86
+52.1+118 12494 | part 507,56,584,107 (77 by 51) in 100% low z 1 long 81 broadside 100% | cap 592,120,696,167 gap 14, before 0 | he 279 | beam gap 81
+52.1+120 12496 | part 551,46,624,99 (73 by 53) in 100% low z 1 long 80 broadside 98% | cap 592,119,697,167 gap 20, before 0 | he 324 | beam gap 93
+52.1+122 12498 | part 584,38,654,92 (70 by 54) in 100% low z 1 long 77 broadside 95% | cap 593,119,697,167 gap 27, before 0 | he 354 | beam gap 111
+52.1+124 12500 | part 620,32,685,88 (65 by 56) in 100% low z 1 long 74 broadside 92% | cap 593,118,697,167 gap 30, before 0 | he 382 | beam gap 127
+52.1+126 12502 | part 643,27,703,83 (60 by 56) in 100% low z 1 long 70 broadside 87% | cap 594,118,698,167 gap 35, before 0 | he 395 | beam gap 141
+52.1+130 12506 | part 680,20,728,74 (48 by 54) in 100% low z 0 long 65 broadside 80% | cap 594,118,698,166 gap 44, before 0 | he 410 | beam gap 166
+52.1+138 12514 | part 730,7,759,56 (29 by 49) in 100% low z 1 long 49 broadside 61% | cap 596,115,700,163 gap 59, before 0 | he 437 | beam gap 198
+52.1+143 12519 | part 749,5,784,46 (35 by 41) in 100% low z 0 long 42 broadside 53% | cap 597,113,701,160 gap 67, before 0 | he 458 | beam gap 211
+52.1+150 12526 | part 754,8,803,44 (49 by 36) in 100% low z 0 long 50 broadside 64% | cap 598,111,702,159 gap 72, before 0 | he 525 | beam gap 224
+52.1+160 12536 | part 768,-22,821,30 (53 by 52) in 77% low z 0 long 67 broadside 86% | cap 599,111,703,159 gap 90, before 0 | he 491 | beam gap 255
+52.1+171 12547 | part 800,-64,845,9 (45 by 73) in 20% low z 0 long 75 broadside 98% | cap 601,110,704,158 gap 112, before 0 | he 508 | beam gap 285
+52.4+ 1 12463 | part 655,162,746,261 (91 by 99) in 100% low z 17 long 107 broadside 81% | cap 581,130,686,178 gap 3, before 0 | he 397 | beam gap 78
+52.4+ 2 12464 | part 669,162,769,260 (100 by 98) in 100% low z 21 long 112 broadside 85% | cap 581,130,687,177 gap 9, before 0 | he 429 | beam gap 94
+52.4+ 3 12465 | part 677,162,785,259 (108 by 97) in 100% low z 24 long 117 broadside 89% | cap 582,130,687,177 gap 12, before 0 | he 447 | beam gap 103
+52.4+ 4 12466 | part 681,161,795,258 (114 by 97) in 100% low z 25 long 122 broadside 93% | cap 582,129,687,177 gap 14, before 0 | he 454 | beam gap 107
+52.4+ 5 12467 | part 683,161,803,257 (120 by 96) in 100% low z 26 long 126 broadside 95% | cap 582,129,687,177 gap 16, before 0 | he 457 | beam gap 110
+52.4+ 6 12468 | part 684,162,808,257 (124 by 95) in 100% low z 25 long 128 broadside 98% | cap 582,128,687,177 gap 18, before 0 | he 457 | beam gap 111
+52.4+ 8 12470 | part 685,167,814,258 (129 by 91) in 100% low z 19 long 131 broadside 99% | cap 583,128,688,176 gap 25, before 0 | he 453 | beam gap 113
+52.4+ 9 12471 | part 686,170,816,261 (130 by 91) in 100% low z 15 long 131 broadside 99% | cap 583,128,688,176 gap 28, before 0 | he 450 | beam gap 113
+52.4+10 12472 | part 685,175,817,264 (132 by 89) in 100% low z 9 long 131 broadside 100% | cap 584,127,689,176 gap 31, before 0 | he 445 | beam gap 112
+52.4+12 12474 | part 684,182,817,269 (133 by 87) in 100% low z 0 long 130 broadside 99% | cap 584,127,689,175 gap 37, before 0 | he 433 | beam gap 113
+52.4+14 12476 | part 685,182,814,266 (129 by 84) in 100% low z 0 long 124 broadside 94% | cap 585,126,690,175 gap 36, before 0 | he 423 | beam gap 113
+52.4+16 12478 | part 689,182,809,264 (120 by 82) in 100% low z 0 long 116 broadside 87% | cap 586,125,690,174 gap 38, before 0 | he 416 | beam gap 114
+52.4+18 12480 | part 693,181,804,262 (111 by 81) in 100% low z 0 long 108 broadside 81% | cap 586,124,691,173 gap 38, before 0 | he 411 | beam gap 115
+52.4+20 12482 | part 699,177,802,261 (103 by 84) in 100% low z 0 long 98 broadside 78% | cap 587,123,692,172 gap 40, before 0 | he 410 | beam gap 120
+52.4+24 12486 | part 713,171,797,262 (84 by 91) in 100% low z 0 long 94 broadside 82% | cap 589,122,693,170 gap 46, before 0 | he 420 | beam gap 129
+52.4+28 12490 | part 709,170,799,262 (90 by 92) in 100% low z 0 long 94 broadside 80% | cap 591,121,695,168 gap 43, before 0 | he 416 | beam gap 123
+52.4+36 12498 | part 703,170,802,260 (99 by 90) in 100% low z 0 long 98 broadside 80% | cap 593,119,697,167 gap 39, before 0 | he 473 | beam gap 125
+52.4+45 12507 | part 698,170,807,257 (109 by 87) in 100% low z 0 long 107 broadside 83% | cap 594,117,699,165 gap 35, before 0 | he 423 | beam gap 112
+52.4+57 12519 | part 716,165,810,249 (94 by 84) in 100% low z 0 long 92 broadside 75% | cap 597,113,701,160 gap 45, before 0 | he 425 | beam gap 127
+52.4+70 12532 | part 722,169,825,245 (103 by 76) in 100% low z 1 long 100 broadside 72% | cap 600,113,703,159 gap 48, before 0 | he 467 | beam gap 135
+52.4+85 12547 | part 716,160,816,246 (100 by 86) in 100% low z 0 long 98 broadside 77% | cap 601,110,704,158 gap 40, before 0 | he 424 | beam gap 121
+53.1+ 1 12491 | part 738,115,867,199 (129 by 84) in 100% low z 8 long 138 broadside 97% | cap 591,120,696,168 gap 42, before 0 | he 465 | beam gap 158
+53.1+ 2 12492 | part 760,112,880,204 (120 by 92) in 100% low z 16 long 138 broadside 97% | cap 591,120,696,168 gap 64, before 0 | he 511 | beam gap 183
+53.1+ 3 12493 | part 774,101,884,205 (110 by 104) in 100% low z 24 long 139 broadside 97% | cap 592,120,696,168 gap 78, before 0 | he 539 | beam gap 202
+53.1+ 4 12494 | part 783,86,882,202 (99 by 116) in 100% low z 32 long 139 broadside 97% | cap 592,120,696,167 gap 87, before 0 | he 555 | beam gap 217
+53.1+ 5 12495 | part 790,71,880,196 (90 by 125) in 100% low z 42 long 138 broadside 97% | cap 592,120,697,167 gap 93, before 0 | he 564 | beam gap 230
+53.1+ 6 12496 | part 795,56,883,187 (88 by 131) in 100% low z 54 long 138 broadside 97% | cap 592,119,697,167 gap 98, before 0 | he 568 | beam gap 241
+53.1+ 8 12498 | part 808,32,887,173 (79 by 141) in 100% low z 69 long 139 broadside 96% | cap 593,119,697,167 gap 111, before 0 | he 578 | beam gap 247
+53.1+ 9 12499 | part 816,24,888,168 (72 by 144) in 100% low z 74 long 141 broadside 96% | cap 593,119,697,167 gap 119, before 0 | he 583 | beam gap 244
+53.1+10 12500 | part 819,19,889,164 (70 by 145) in 100% low z 76 long 142 broadside 96% | cap 593,118,697,167 gap 122, before 0 | he 581 | beam gap 239
+53.1+12 12502 | part 810,21,891,160 (81 by 139) in 100% low z 77 long 145 broadside 95% | cap 594,118,698,167 gap 112, before 0 | he 562 | beam gap 226
+53.1+14 12504 | part 799,39,906,158 (107 by 119) in 100% low z 74 long 148 broadside 94% | cap 594,118,698,167 gap 101, before 0 | he 540 | beam gap 214
+53.1+16 12506 | part 792,75,929,163 (137 by 88) in 100% low z 64 long 148 broadside 94% | cap 594,118,698,166 gap 94, before 0 | he 522 | beam gap 206
+53.1+18 12508 | part 793,129,943,199 (150 by 70) in 100% low z 32 long 148 broadside 94% | cap 595,117,699,165 gap 94, before 0 | he 513 | beam gap 203
+53.1+20 12510 | part 801,157,952,221 (151 by 64) in 100% low z 3 long 147 broadside 95% | cap 595,116,699,164 gap 102, before 0 | he 514 | beam gap 209
+53.1+24 12514 | part 812,147,955,223 (143 by 76) in 100% low z 1 long 147 broadside 95% | cap 596,115,700,163 gap 112, before 0 | he 519 | beam gap 220
+53.1+28 12518 | part 814,145,955,223 (141 by 78) in 100% low z 1 long 147 broadside 96% | cap 597,113,700,161 gap 114, before 0 | he 521 | beam gap 222
+53.1+36 12526 | part 818,142,955,222 (137 by 80) in 100% low z 1 long 146 broadside 97% | cap 598,111,702,159 gap 116, before 0 | he 589 | beam gap 232
+53.1+45 12535 | part 818,140,955,222 (137 by 82) in 100% low z 1 long 145 broadside 97% | cap 599,111,702,159 gap 116, before 0 | he 546 | beam gap 227
+53.1+57 12547 | part 812,140,953,219 (141 by 79) in 100% low z 0 long 145 broadside 97% | cap 601,110,704,158 gap 108, before 0 | he 520 | beam gap 217
+53.2+ 1 12520 | part 500,78,590,134 (90 by 56) in 100% low z 29 long 90 broadside 59% | cap 598,113,701,160 gap 8, before 0 | he 239 | beam gap 49
+53.2+ 2 12521 | part 448,74,552,132 (104 by 58) in 100% low z 42 long 104 broadside 67% | cap 598,113,701,159 gap 46, before 0 | he 220 | beam gap 66
+53.2+ 3 12522 | part 412,70,529,130 (117 by 60) in 100% low z 54 long 117 broadside 75% | cap 598,112,702,159 gap 69, before 0 | he 221 | beam gap 79
+53.2+ 4 12523 | part 388,67,516,128 (128 by 61) in 100% low z 64 long 130 broadside 82% | cap 598,112,702,159 gap 82, before 0 | he 228 | beam gap 87
+53.2+ 5 12524 | part 371,64,509,128 (138 by 64) in 100% low z 70 long 141 broadside 88% | cap 598,112,702,159 gap 89, before 0 | he 234 | beam gap 92
+53.2+ 6 12525 | part 361,61,504,127 (143 by 66) in 100% low z 69 long 150 broadside 93% | cap 598,111,702,159 gap 94, before 0 | he 239 | beam gap 94
+53.2+ 8 12527 | part 351,50,501,135 (150 by 85) in 100% low z 56 long 162 broadside 99% | cap 598,111,702,159 gap 97, before 0 | he 232 | beam gap 92
+53.2+ 9 12528 | part 350,43,499,141 (149 by 98) in 100% low z 49 long 162 broadside 100% | cap 598,111,702,159 gap 99, before 0 | he 227 | beam gap 91
+53.2+10 12529 | part 353,37,496,147 (143 by 110) in 100% low z 40 long 162 broadside 100% | cap 598,111,702,159 gap 102, before 0 | he 222 | beam gap 90
+53.2+12 12531 | part 367,31,487,164 (120 by 133) in 100% low z 17 long 158 broadside 98% | cap 599,111,702,159 gap 112, before 0 | he 200 | beam gap 87
+53.2+14 12533 | part 390,29,477,176 (87 by 147) in 100% low z 0 long 154 broadside 96% | cap 599,112,702,159 gap 122, before 0 | he 177 | beam gap 83
+53.2+16 12535 | part 413,22,463,178 (50 by 156) in 100% low z 0 long 154 broadside 97% | cap 599,111,702,159 gap 136, before 0 | he 158 | beam gap 91
+53.2+18 12537 | part 413,21,468,178 (55 by 157) in 100% low z 0 long 157 broadside 99% | cap 599,111,703,159 gap 131, before 0 | he 157 | beam gap 100
+53.2+20 12539 | part 412,22,470,178 (58 by 156) in 100% low z 0 long 156 broadside 99% | cap 599,111,703,159 gap 129, before 0 | he 154 | beam gap 103
+53.2+24 12543 | part 412,24,473,178 (61 by 154) in 100% low z 0 long 155 broadside 100% | cap 600,111,703,158 gap 127, before 0 | he 153 | beam gap 105
+53.2+28 12547 | part 411,26,475,179 (64 by 153) in 100% low z 0 long 153 broadside 100% | cap 601,110,704,158 gap 126, before 0 | he 152 | beam gap 105

@@ -1,0 +1,30 @@
+
+ RUN  v4.1.12 /tmp/cc_s95
+
+stdout | tests/zz-where.test.ts > prints where the object is against the stance
+WHERE
+  P '' world -90.0,-125.0,0.0 rot 0.000,0.000,0.0000 scale 0.3831,0.3831 | L0 hip -205,-152,257 foot -451,-454,0 fr -2.25 | L1 hip -205,152,257 foot -522,432,38 fr 2.42 | L2 hip 205,-152,310 foot 456,-459,38 fr -0.88 | L3 hip 205,152,310 foot 527,438,0 fr 0.73
++-200 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance -90.0,-125.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,257 low scale 1.90
+  P '' world 160.9,-75.4,0.0 rot 0.000,0.000,0.0000 scale 0.3831,0.3831 | L0 hip -205,-152,253 foot -490,-371,28 fr -2.49 | L1 hip -205,152,253 foot -490,398,0 fr 2.43 | L2 hip 205,-152,306 foot 489,-493,0 fr -0.88 | L3 hip 205,152,306 foot 489,520,28 fr 0.91
++-60 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 160.9,-75.4 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,253 low scale 1.90
+  P '' world 730.3,37.1,0.0 rot 0.000,0.000,0.0000 scale 0.3831,0.3831 | L0 hip -205,-152,257 foot -446,-460,38 fr -2.23 | L1 hip -205,152,257 foot -523,425,0 fr 2.43 | L2 hip 205,-152,311 foot 455,-467,0 fr -0.90 | L3 hip 205,152,311 foot 533,432,38 fr 0.71
++-1 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 730.3,37.1 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,257 low scale 1.90
+  P '' world 740.0,39.0,1.4 rot 0.009,0.008,0.0001 scale 0.3831,0.3831 | L0 hip -95,-152,244 foot -416,-448,25 fr -2.19 | L1 hip -95,152,244 foot -558,418,0 fr 2.49 | L2 hip 315,-152,228 foot 421,-473,0 fr -0.98 | L3 hip 315,152,228 foot 563,443,25 fr 0.68
++0 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 740.0,39.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -95,152,244 low scale 1.90
+  P '' world 748.6,40.7,1.9 rot 0.008,0.001,0.0000 scale 0.3831,0.3831 | L0 hip 7,-594,309 foot -417,-979,54 fr -2.32 | L1 hip 40,152,353 foot -544,412,319 fr 2.49 | L2 hip 450,-152,260 foot 435,-479,35 fr -0.96 | L3 hip 450,152,260 foot 533,465,36 fr 0.76
++6 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 748.6,40.7 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local 40,152,353 low scale 1.90
+  P '' world 780.0,47.0,1.1 rot 0.009,0.008,0.0001 scale 0.3831,0.3831 | L0 hip -10,-780,106 foot -204,-1187,108 fr -2.59 | L1 hip -95,152,487 foot -558,390,109 fr 2.55 | L2 hip 315,-152,470 foot 421,-502,0 fr -1.02 | L3 hip 315,152,228 foot 563,536,0 fr 0.82
++28 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 780.0,47.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -95,152,487 low scale 1.90
+  P '' world 819.0,54.8,-1.2 rot 0.016,0.017,0.0419 scale 0.3831,0.3831 | L0 hip -83,-731,115 foot -178,-1193,121 fr -2.35 | L1 hip -199,160,580 foot -489,440,71 fr 2.38 | L2 hip 199,-160,633 foot 486,-459,134 fr -0.80 | L3 hip -245,824,88 foot -196,1342,80 fr 0.84
++70 obj 818.6,62.8,0.0 rotz 0.0416 x 0.000 y 0.000 scale 1.0000 | stance 819.0,54.8 heading 3.1416 | group 818.6,62.8 rz -6.2416 | parent of thigh is object false | hip1 local -199,160,580 low scale 1.90
+  P '' world 830.0,57.0,0.0 rot 0.000,0.000,0.0000 scale 0.3831,0.3831 | L0 hip -48,-744,102 foot -119,-1163,102 fr -2.37 | L1 hip -205,152,579 foot -522,355,48 fr 2.57 | L2 hip 205,-152,306 foot 456,-536,0 fr -0.99 | L3 hip -257,831,101 foot -159,1388,101 fr 0.83
++86 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 830.0,57.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,579 low scale 1.90
+
+ ✓ tests/zz-where.test.ts (1 test) 1086ms
+   ✓ prints where the object is against the stance  1085ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  17:27:21
+   Duration  5.03s (transform 2.81s, setup 2.84s, import 912ms, tests 1.09s, environment 0ms)
+

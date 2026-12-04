@@ -1,0 +1,64 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/cc_t98[39m
+
+ [31m❯[39m tests/c8s-sky.test.ts [2m([22m[2m32 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 3885[2mms[22m[39m
+     [32m✓[39m has no lightning before a hit, the first stroke at the hit, and none long after[32m 2[2mms[22m[39m
+     [32m✓[39m answers the arrow struck flat and the big gun with all three strokes, and the boss struck with one weaker stroke[32m 1[2mms[22m[39m
+     [32m✓[39m gives the same answer to the same view[32m 1[2mms[22m[39m
+     [32m✓[39m has no ash and no embers until the boss has formed, then more as the bar empties[32m 0[2mms[22m[39m
+     [32m✓[39m says where on the page the hit it answers was[32m 0[2mms[22m[39m
+     [33m[2m✓[22m[39m strikes on the beats of the film only, each one thing that stands, clear of the arrow, of the body of the boss and of the health bar [33m 337[2mms[22m[39m
+     [32m✓[39m draws a far bolt as lightning: 8 to 14 straight pieces of unequal length that all run downward, with sharp turns of which none is over 60 degrees and uneven light, small kinks between the turns, one fork a third of the height long and one to three short ones, all thinner than the trunk and ending in the air, a hard white core 3 to 5 px wide that marks itself sharp for the lens, with a narrow blue-violet glow, 3 frames, dark for 4, then 2 weaker frames on the same way, the same on any order of drawing, and from above tendrils that stay clear of the arrow[32m 22[2mms[22m[39m
+     [32m✓[39m winds the deck up from ARMS to FIRE: it turns by more than a third of a turn round the point above the arrow, opens there on a ring that grows, is lit blue-white from below, takes less of the sky away than before, and at FIRE the flare lights its under-side for 3 frames[32m 0[2mms[22m[39m
+     [32m✓[39m strikes the first thing of its list the guards let through: not within reach of the arrow, not a pillar that has fallen nor a corner gun a break has passed through, and still a thing[32m 1[2mms[22m[39m
+     [32m✓[39m under a low lens of the film draws a bolt only as far lightning whose foot stands behind the arena, below its floor, inside the picture and under the health bar, clear of the boss and the arrow, and keeps the flash alone where no such foot is seen[32m 27[2mms[22m[39m
+     [32m✓[39m answers the power-up: three strikes beside the arrow at its pulses, each foot on the floor 150 to 300 px from him and off the boss, the opening over him growing and its gold stronger at a pulse; no disc of light on the floor[32m 6[2mms[22m[39m
+     [32m✓[39m a strike beside the arrow lights the room in full for 2 frames, then fades to nothing over 4, with no second flicker while its bolt still stands, and lights the floor round its foot more than the rest of the room[32m 15[2mms[22m[39m
+     [32m✓[39m the tear along the beam is a long narrow rent laid where a lens beside the beam sees it, with a ragged lip and a light from the beam's far end[32m 1[2mms[22m[39m
+     [32m✓[39m the pulses throw a warm light on the room from the arrow's side, stronger at a pulse than between; the bolt at POWERUP is thinner toward its tip and its long fork drawn half as long[32m 1[2mms[22m[39m
+     [32m✓[39m answers the finishing blast: the blown ring is drawn out along the beam into a tear that stays open after GONE, the cloud banked along it is lit blue-white and no ember is drawn 6 px wide or wider[32m 0[2mms[22m[39m
+     [32m✓[39m draws the far ground as distance: dimmer far out, cooled in stretches, gone into the haze behind the health bar, and no brighter in round one than after it[32m 0[2mms[22m[39m
+     [32m✓[39m is made by the ground only in a frame of the real film, beside the ground and not under it, and reads no clock and no chance of its own[32m 1[2mms[22m[39m
+     [32m✓[39m is hidden by the ground on every frame the arena has not yet come, so a frame before ARRIVAL drawn after a later one keeps none of it[32m 0[2mms[22m[39m
+     [32m✓[39m draws the far ground under the page too in the film's first row only, from the frame after ARRIVAL to that row's cut, and never on the site[32m 66[2mms[22m[39m
+     [32m✓[39m carries the page's own ground on past its lower edge in that row only, lapped over the edge and held still against the ground's knocks[32m 2[2mms[22m[39m
+[31m     [31m×[31m leaves the plates of the far ground out of every row of the film that starts from 36 degrees above or more, keeps them in every row that starts at 18 degrees or less, and changes them on a cut only[39m[32m 24[2mms[22m[39m
+     [32m✓[39m the strike at ROUND2 is answered where its foot goes down: a hard flash for 2 frames, a flat white core with a ring and a ragged fan of thin rays, hidden by what stands in front of it[32m 1[2mms[22m[39m
+     [32m✓[39m the beam's far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE; narrow round the far end's way, and the body of a thick cloud and the low scud keep none of the side light[32m 0[2mms[22m[39m
+     [32m✓[39m the power-up opening under a low lens is a break in the cloud and no ring: torn at two sizes, a soft edge over more than half the radius, cloud left across it, the gold in patches and at less than half the lip's strength[32m 1[2mms[22m[39m
+     [32m✓[39m keeps the bolt off the fighting figure of round two: his parts and not one outline round them, 60 px kept on the bolt above the floor at every frame it is drawn in, and a struck thing no nearer him than the arrow[32m 10[2mms[22m[39m
+     [32m✓[39m no far bolt ends in the air: under a low lens it goes down in a soft flash that stands on the bolt between its foot and the floor's height, hidden by what stands in front of it, and the foot of a bolt seen from above is as it was[32m 1[2mms[22m[39m
+     [32m✓[39m the shaft of light after the blast leaves the top face of the Submit button alone: none of it is drawn over the face, the whole of it from 8 page px inside the face's edge outward, the face found by the sight line through each px and the button's own place, size, turn and height[32m 0[2mms[22m[39m
+     [32m✓[39m the shaft of light after the blast lifts neither the rim of the Submit button nor the arrow: round the two it is drawn only on what lies under 3 px above the floor, by the depth of the picture, and not at all on the 16 px of floor the button stands in[32m 0[2mms[22m[39m
+     [32m✓[39m draws none of the veil where the sight line meets the orange cap or its side walls, the whole of it from 2 px outside the cap's outline, on a tilted and turned button too, and the whole of it everywhere when the boss has not said where the cap is[32m 283[2mms[22m[39m
+     [32m✓[39m whatever stands 12 px or more in front of the cap keeps the whole veil: the part left off the cap is drawn as a second piece that passes only where the picture is nearer the lens than a point 12 px in front of the cap's top on the same sight line, and the two pieces together are the veil as it was[32m 2[2mms[22m[39m
+     [32m✓[39m keeps the cap free of the veil until 0.4 of the day is back after GONE, then brings 0.55 of its shade back over the cap by 0.75 of the day, which is film frame 10106; from 120 frames after GONE the room has no dusk and the veil is not drawn[32m 3[2mms[22m[39m
+     [33m[2m✓[22m[39m at 10000, 10020, 10040 and 10076 of the film the boss says where the cap is and none of the veil is drawn inside its outline; out of the film the cap is not said and the veil is whole [33m 3074[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/c8s-sky.test.ts[2m > [22mthe film sky and far ground[2m > [22mleaves the plates of the far ground out of every row of the film that starts from 36 degrees above or more, keeps them in every row that starts at 18 degrees or less, and changes them on a cut only
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2m❯[22m tests/c8s-sky.test.ts:[2m430:71[22m[39m
+    [90m428|[39m       [35mconst[39m least [33m=[39m row[33m.[39ma[33m.[39mel
+    [90m429|[39m       [35mconst[39m first [33m=[39m [34mplatesOut[39m(row[33m.[39m[35mfrom[39m)
+    [90m430|[39m       for (let f = row.from; f < row.until; f++) expect(platesOut(f)).…
+    [90m   |[39m                                                                       [31m^[39m
+    [90m431|[39m       [35mif[39m (least [33m>=[39m [34m36[39m) [34mexpect[39m(first)[33m.[39m[34mtoBe[39m([35mtrue[39m)
+    [90m432|[39m       [35mif[39m (least [33m<=[39m [34m18[39m) [34mexpect[39m(first)[33m.[39m[34mtoBe[39m([35mfalse[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m31 passed[39m[22m[90m (32)[39m
+[2m   Start at [22m 04:52:50
+[2m   Duration [22m 6.73s[2m (transform 2.04s, setup 2.09s, import 599ms, tests 3.88s, environment 0ms)[22m
+

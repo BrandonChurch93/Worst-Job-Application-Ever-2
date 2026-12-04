@@ -1,0 +1,6 @@
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/pages/marketing/index.ts, src/pages/step1/index.ts, src/ui/api.ts, ..., dynamic import will not move module into another chunk.
+
+FRAME g0 10166 first 100.54 again  least Infinity
+FRAME g0 10310 first 86.58 again  least Infinity
+FRAME g0 10400 first 55.28 again  least Infinity
+FRAME g0 10440 first 6.50 again  least Infinity

@@ -1,0 +1,22 @@
+diff --git a/src/boss/finish/quake.ts b/src/boss/finish/quake.ts
+index 0d07e75b..961c0c2e 100644
+--- a/src/boss/finish/quake.ts
++++ b/src/boss/finish/quake.ts
+@@ -1,5 +1,6 @@
+ // The ground under the charge: cracks lit from inside, grit, rocks that lift and hang, arcs and the ring of pressure.
+ // Frame of `object`: the ground's own. Everything is a pure function of the finish's input and state.
++import { roomDimNow } from '../../arena/roomlight'
+ import * as THREE from 'three'
+ import { hash01 } from '../../core/random'
+ import { feetFor } from '../../cursor/stand/rig'
+@@ -606,8 +607,8 @@ export function makeQuake(): Quake {
+       draws = 0
+       const dim = Math.min(1, i.room ?? 1)
+       const lit = 1 + (Math.max(1, i.room ?? 1) - 1) * coldOf(s)
+-      room.light = roomOf(q) * dim * lit
+-      room.env = dim * lit
++      room.light = Math.min(roomOf(q) * dim, roomDimNow()) * lit
++      room.env = Math.min(dim, roomDimNow()) * lit
+       room.glass = i.glass ?? i.room ?? 1
+       if (!q) {
+         for (const m of all) m.visible = false

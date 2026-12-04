@@ -1,0 +1,14 @@
+COUNTS on the built rider, MEASURED, my count (960 x 540):
+phrase 1 at x 424.9 to 745.0, y 490.5 to 522, frames 2821 to 3003:
+  he inside the box: 0 of 183 frames
+  he within 12 px of it: 0 of 183; nearest 17.9 px
+  (his solid parts, left of it, on 2963 and 2964)
+  dark or coloured page px under it: 0 of 183
+  the tool's own pass: 0 frames with a cut-out (113 before)
+phrase 2, frames 3017 to 3175, NOT moved (middle):
+  he inside 0, within 12 px 0 of 159 frames.
+  Moved right it would have him inside on 9 frames
+  (3121 to 3129), so by the Builder's rule it stays.
+THE HOP: 105 px left between 3003 and 3017 (13 frames
+with no panel between them). Named, not mended.
+Pale panel on a pale page, as before.

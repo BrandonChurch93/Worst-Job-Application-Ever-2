@@ -1,0 +1,4 @@
+{ "tag": "ze", "out": "/tmp/sess/r4/rows-e.json", "jobs": [
+  { "name": "line3b", "x": 428, "w": 314, "first": 3004, "last": 3179, "keep": [],
+    "boxes": [ { "name": "right", "x": 428, "y": 490.5, "w": 314, "h": 31.5, "first": 3004, "last": 3179 },
+               { "name": "now", "x": 323, "y": 490.5, "w": 314, "h": 31.5, "first": 3004, "last": 3179 } ] } ] }

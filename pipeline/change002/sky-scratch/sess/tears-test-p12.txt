@@ -1,0 +1,11 @@
+
+ RUN  v4.1.12 /tmp/cc_s95
+
+ ✓ tests/b-shell-screen-words.test.ts (12 tests) 102ms
+ ✓ tests/fight-tears.test.ts (10 tests) 120ms
+
+ Test Files  2 passed (2)
+      Tests  22 passed (22)
+   Start at  16:56:49
+   Duration  2.91s (transform 3.95s, setup 5.08s, import 106ms, tests 222ms, environment 0ms)
+

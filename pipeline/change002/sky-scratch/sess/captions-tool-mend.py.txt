@@ -1,0 +1,8 @@
+import sys
+p=sys.argv[1]
+s=open(p).read()
+a="const lines = copy.timedLines(c, script).map("
+b="const lines = copy.timedLines((await load('/src/config.ts')).config, script).map("
+assert s.count(a)==1
+open(p,'w').write(s.replace(a,b))
+print('laid: 1 line')

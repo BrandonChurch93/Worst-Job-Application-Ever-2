@@ -1,0 +1,8 @@
+53.2 about [1,1,1] | at +7 to +11: long 154 broadside 97% cap 62 beam 79
+53.2 about [0,-1,1] | at +7 to +11: long 149 broadside 95% cap 46 beam 94
+53.2 about [-1,1,-1] | at +7 to +11: long 146 broadside 92% cap 75 beam 67
+53.2 about [1,-1,-1] | at +7 to +11: long 146 broadside 92% cap 67 beam 107
+53.2 about [0,-1,-1] | at +7 to +11: long 145 broadside 92% cap 69 beam 96
+53.2 about [0,1,0] | at +7 to +11: long 143 broadside 90% cap 61 beam 123
+53.2 about [-1,1,0] | at +7 to +11: long 143 broadside 92% cap 84 beam 72
+53.2 about [-1,0,1] | at +7 to +11: long 142 broadside 90% cap 79 beam 73

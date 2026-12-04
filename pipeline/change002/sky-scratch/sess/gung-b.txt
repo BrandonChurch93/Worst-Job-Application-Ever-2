@@ -1,0 +1,2 @@
+52.1 turn -25 reach 310 kick 420 fall 2600 -- long 0 0% | eye0 in 100% cap 16 beam 60 he 29 end 469,82,548,132 | eye1 in 100% cap 31 beam 73 he 216 end 477,74,556,124 | eye2 in 100% cap 7 beam 73 he 219 end 734,11,768,54 | eye3 in 27% cap 61 beam 201 he 449 end 789,-59,834,14
+52.1 turn -25 reach 340 kick 420 fall 2600 -- long 0 0% | eye0 in 100% cap 20 beam 64 he 24 end 460,76,539,126 | eye1 in 100% cap 40 beam 82 he 220 end 468,68,547,118 | eye2 in 100% cap 14 beam 81 he 223 end 743,6,777,49 | eye3 in 20% cap 67 beam 211 he 458 end 800,-64,845,9

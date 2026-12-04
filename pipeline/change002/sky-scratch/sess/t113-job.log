@@ -1,0 +1,13 @@
+07:21:41
+still 2194 key OFF EXIT 0
+line 3 count pass EXIT 0
+  frames 2821 to 3003, step1, box 424.9 490.5 320.1 31.5: No need to worry about the shredded resume.
+captions: holes: 342 frames of 2 phrases, frames 2821 to 3175 only; the arrow's box was at a panel's on 161, drawn at the draft tier with the web assets; 0 frames have their own picture
+07:26:05
+BUILT [(0, 2821, 3003, 210, [424.9, 490.5, 320.1, 31.5]), (1, 3017, 3175, None, [323, 490.5, 314, 31.5])]
+rows-f EXIT 0
+FRAMES 183 PROBLEMS 1 ["warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."]
+07:30:42
+tsc EXIT 0
+1920 list EXIT 0
+exit stopped-by-ids

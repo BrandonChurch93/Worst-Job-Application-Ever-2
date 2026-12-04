@@ -1,0 +1,48 @@
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/pages/marketing/index.ts, src/pages/step1/index.ts, src/ui/api.ts, ..., dynamic import will not move module into another chunk.
+
+DBGC 7819 boss 960,590 far 960,-25 arrow -393,1582 :: 1368,440 1555,428 top 12910,-43527 no | gun.3 3407,775 top behind no | gun.2 -6186,6015 top behind no | 1368,655 1839,664 top behind no | pillar.0 -1514,555 top behind no | pillar.4 1561,8 top behind no | pillar.2 -3125,1768 top behind no | pillar.6 2209,341 top behind no | pillar.1 -130,293 top behind no | pillar.5 2128,-72 top 14356,-29421 no | pillar.3 -590,2134 top behind no | pillar.7 2828,154 top behind no | gun.0 -1094,497 top behind no | gun.3 3407,775 top behind no | gun.1 1773,-2 top 3606,-6166 no | gun.2 -6186,6015 top behind no | 1368,440 1555,428 top 12910,-43527 no | 745,805 621,1487 top behind no | 1140,300 1086,385 top 2479,-25604 no | 590,650 73,1225 top behind no | 1368,655 1839,664 top behind no | 770,285 442,513 top behind no | 1215,825 1863,1048 top behind no | 598,438 95,799 top behind no
+FRAME k2 7819 first 23.42 again  least Infinity
+DBGL 8064 lens none says behind framed -
+DBGS 8064 strike 1 page 563,925 z 210
+DBGL 8064.125 lens none says behind framed -
+DBGS 8064.125 strike 1 page 563,925 z 210
+DBG 8064.125 foot 965,544 top 965,544 z 0.32 lean px 0 on false
+DBGL 8064.375 lens none says behind framed -
+DBGS 8064.375 strike 1 page 563,925 z 210
+DBG 8064.375 foot 963,540 top 963,540 z 0.32 lean px 0 on false
+FRAME k2 8064 first 15.18 again  least Infinity
+DBGC 8226 boss 960,551 far 960,-190 arrow behind :: pillar.6 gone | pillar.4 815,490 top 850,-1074 no | 1368,655 1269,796 top 1186,-1033 no | 745,805 3943,1207 top 1663,-4324 no | pillar.0 behind top behind no | pillar.4 815,490 top 850,-1074 no | pillar.2 behind top behind no | pillar.6 gone | pillar.1 gone | pillar.5 958,569 top 959,-610 no | pillar.3 gone | pillar.7 gone | gun.0 behind top behind no | gun.3 1598,714 top 1476,-583 no | gun.1 712,718 top 754,-419 no | gun.2 behind top behind no | 1368,440 928,793 top 936,-956 no | 745,805 3943,1207 top 1663,-4324 no | 1140,300 539,810 top 672,-1350 no | 590,650 behind top 1079,-6995 no | 1368,655 1269,796 top 1186,-1033 no | 770,285 -670,920 top 231,-2920 no | 1215,825 1669,814 top 1435,-1443 no | 598,438 -14424,3440 top 188,-5552 no
+FRAME k2 8226 first 11.81 again  least Infinity
+DBGC 8928 boss 960,560 far 960,-146 arrow 626,530 :: 770,285 1163,564 top 1488,-5099 no | 598,438 822,544 top 628,-4470 no | 590,650 503,610 top -501,-7064 no | pillar.2 210,214 top -591,-3937 no | 745,805 234,808 top -81919,-372397 no | pillar.0 641,206 top 399,-2744 no | pillar.4 3761,405 top behind no | pillar.2 210,214 top -591,-3937 no | pillar.6 gone | pillar.1 gone | pillar.5 behind top behind no | pillar.3 gone | pillar.7 gone | gun.0 852,331 top 797,-1611 no | gun.3 behind top behind no | gun.1 19667,4063 top behind no | gun.2 -205,436 top -1642,-4088 no | 1368,440 3002,1569 top behind no | 745,805 234,808 top -81919,-372397 no | 1140,300 1823,808 top 108300,-405906 no | 590,650 503,610 top -501,-7064 no | 1368,655 3690,3566 top behind no | 770,285 1163,564 top 1488,-5099 no | 1215,825 743,3070 top behind no | 598,438 822,544 top 628,-4470 no
+FRAME k2 8928 first 14.48 again  least Infinity
+DBGC 9108 boss 263,748 far 90,-32 arrow 1437,663 :: 1140,300 991,606 top 1074,-8268 no | pillar.5 2199,217 top 6539,-12579 no | gun.3 4881,1541 top behind no | 1368,655 1776,978 top behind no | pillar.0 -1575,377 top behind no | pillar.4 gone | pillar.2 -4898,1069 top behind no | pillar.6 gone | pillar.1 gone | pillar.5 2199,217 top 6539,-12579 no | pillar.3 gone | pillar.7 gone | gun.0 -905,485 top -5861,-8515 no | gun.3 4881,1541 top behind no | gun.1 1837,335 top 2895,-3930 no | gun.2 -54067,20715 top behind no | 1368,440 1490,693 top 3888,-13693 no | 745,805 -367,1787 top behind no | 1140,300 991,606 top 1074,-8268 no | 590,650 -630,1280 top behind no | 1368,655 1776,978 top behind no | 770,285 303,647 top -1932,-10320 no | 1215,825 1682,1499 top behind no | 598,438 -210,850 top -49497,-126469 no
+FRAME k2 9108 first 15.34 again  least Infinity
+DBGC 9117 boss 253,742 far 75,-47 arrow 1449,668 :: 1140,300 999,605 top 1108,-8642 no | gun.1 1869,338 top 3015,-4113 no | 745,805 -416,1785 top behind no | pillar.0 -1536,356 top behind no | pillar.4 gone | pillar.2 -4739,998 top behind no | pillar.6 gone | pillar.1 gone | pillar.5 2244,218 top 7363,-14358 no | pillar.3 gone | pillar.7 gone | gun.0 -871,469 top -5506,-8144 no | gun.3 5177,1659 top behind no | gun.1 1869,338 top 3015,-4113 no | gun.2 -40168,15019 top behind no | 1368,440 1504,699 top 4248,-15299 no | 745,805 -416,1785 top behind no | 1140,300 999,605 top 1108,-8642 no | 590,650 -646,1264 top behind no | 1368,655 1792,996 top behind no | 770,285 307,641 top -1938,-10476 no | 1215,825 1681,1534 top behind no | 598,438 -210,838 top -47168,-120963 no
+FRAME k2 9117 first 14.87 again  least Infinity
+DBGC 9258 boss 960,500 far 960,-474 arrow -419,674 :: pillar.1 gone | gun.0 408,425 top 243,-1361 no | 598,438 361,595 top -111,-3994 no | pillar.0 111,258 top -287,-2640 no | pillar.4 gone | pillar.2 -698,207 top -2253,-5620 no | pillar.6 gone | pillar.1 gone | pillar.5 24937,-2266 top behind no | pillar.3 gone | pillar.7 gone | gun.0 408,425 top 243,-1361 no | gun.3 behind top behind no | gun.1 4341,636 top 56422,-88490 no | gun.2 -2046,568 top -9415,-13781 no | 1368,440 2558,1025 top behind no | 745,805 -1044,1040 top behind no | 1140,300 1422,675 top 2084,-7567 no | 590,650 -178,696 top -2102,-8991 no | 1368,655 9259,5547 top behind no | 770,285 771,578 top 640,-3465 no | 1215,825 behind top behind no | 598,438 361,595 top -111,-3994 no
+FRAME k2 9258 first 18.02 again  least Infinity
+DBGC 9350 boss 1010,249 far 1022,-343 arrow 960,903 :: 1140,300 1406,474 top behind no | 1368,440 1262,769 top behind no | pillar.2 786,23 top 608,-2685 no | 598,438 1032,262 top 1168,-4319 no | pillar.0 1059,23 top 1163,-2754 no | pillar.4 gone | pillar.2 786,23 top 608,-2685 no | pillar.6 gone | pillar.1 gone | pillar.5 gone | pillar.3 gone | pillar.7 gone | gun.0 1254,144 top 1501,-1966 no | gun.3 behind top behind no | gun.1 behind top behind no | gun.2 600,146 top 291,-2014 no | 1368,440 1262,769 top behind no | 745,805 607,299 top -537,-7362 no | 1140,300 1406,474 top behind no | 590,650 812,262 top 532,-4301 no | 1368,655 537,783 top behind no | 770,285 1237,302 top 2170,-7679 no | 1215,825 252,556 top behind no | 598,438 1032,262 top 1168,-4319 no
+FRAME k2 9350 first 19.69 again  least Infinity
+DBGC 9438 boss 960,126 far 960,-471 arrow 960,798 :: 1368,655 612,719 top behind no | 1140,300 1358,366 top behind no | 1368,440 1188,680 top behind no | 1215,825 252,508 top behind no | pillar.0 gone | pillar.4 gone | pillar.2 gone | pillar.6 gone | pillar.1 gone | pillar.5 gone | pillar.3 gone | pillar.7 gone | gun.0 1255,-176 top 1626,-3636 no | gun.3 -4269,4435 top behind no | gun.1 4941,2612 top behind no | gun.2 387,-160 top -408,-3964 no | 1368,440 1188,680 top behind no | 745,805 474,124 top -2353,-14163 no | 1140,300 1358,366 top behind no | 590,650 707,46 top -67,-7691 no | 1368,655 612,719 top behind no | 770,285 1215,110 top 2509,-12455 no | 1215,825 252,508 top behind no | 598,438 975,41 top 1018,-7437 no
+FRAME k2 9438 first 22.42 again  least Infinity
+DBGC 9558 boss 960,629 far 960,-34 arrow 1823,787 :: pillar.1 gone | 1140,300 1307,756 top 1412,-2927 no | 770,285 712,691 top 653,-2174 no | 1215,825 1379,1859 top 10961,-251402 no | pillar.0 gone | pillar.4 gone | pillar.2 gone | pillar.6 gone | pillar.1 gone | pillar.5 gone | pillar.3 gone | pillar.7 gone | gun.0 223,529 top 119,-1232 no | gun.3 behind top behind no | gun.1 2879,663 top 3538,-3557 no | gun.2 -2248,774 top -4089,-6207 no | 1368,440 1917,919 top 2408,-5265 no | 745,805 -411,1070 top -1484,-8220 no | 1140,300 1307,756 top 1412,-2927 no | 590,650 -118,830 top -539,-3905 no | 1368,655 2238,1308 top 4117,-15804 no | 770,285 712,691 top 653,-2174 no | 1215,825 1379,1859 top 10961,-251402 no | 598,438 309,721 top 138,-2508 no
+FRAME k2 9558 first 14.48 again  least Infinity
+DBGL 9667 lens none says behind framed -
+DBGS 9667 strike 11 page 598,438 z 0
+DBGL 9667.125 lens none says behind framed -
+DBGS 9667.125 strike 11 page 598,438 z 0
+DBG 9667.125 foot 1320,540 top 1320,540 z 0.97 lean px 0 on false
+DBGL 9667.375 lens none says behind framed -
+DBGS 9667.375 strike 11 page 598,438 z 0
+DBG 9667.375 foot 1320,539 top 1320,539 z 0.97 lean px 0 on false
+FRAME k2 9667 first 23.78 again  least Infinity
+DBGL 9745 lens none says behind framed -
+DBGS 9745 strike 12 page 598,438 z 0
+DBGL 9745.125 lens none says behind framed -
+DBGS 9745.125 strike 12 page 598,438 z 0
+DBG 9745.125 foot 784,750 top -641,-3475 z 0.98 lean px -495 on true
+DBGL 9745.375 lens none says behind framed -
+DBGS 9745.375 strike 12 page 598,438 z 0
+DBG 9745.375 foot 784,750 top -641,-3477 z 0.98 lean px -499 on true
+FRAME k2 9745 first 20.27 again  least Infinity
+exit 0

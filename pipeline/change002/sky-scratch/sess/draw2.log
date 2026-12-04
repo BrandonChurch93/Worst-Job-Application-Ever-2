@@ -1,0 +1,24 @@
+1796016943
+film: decision, frame 10502, 33 of the 224 of this piece, 1.86 s a frame, about 5.9 min left in it
+film: decision, frame 10574, 69 of the 224 of this piece, 1.78 s a frame, about 4.6 min left in it
+film: decision, frame 10650, 107 of the 224 of this piece, 1.73 s a frame, about 3.4 min left in it
+film: decision, frame 10726, 145 of the 224 of this piece, 1.69 s a frame, about 2.2 min left in it
+film: decision, frame 10796, 180 of the 224 of this piece, 1.70 s a frame, about 74.8 s left in it
+film: decision, frame 10866, 215 of the 224 of this piece, 1.71 s a frame, about 15.4 s left in it
+film: piece out/work/film/chunks/pieces/decision-010438-010884-preview-draft.mp4, 224 frames, rendered in 6.4 min, encoded in 3.3 s
+film: decision, frame 10952, 34 of the 223 of this piece, 1.81 s a frame, about 5.7 min left in it
+film: decision, frame 11018, 67 of the 223 of this piece, 1.83 s a frame, about 4.8 min left in it
+film: decision, frame 11082, 99 of the 223 of this piece, 1.86 s a frame, about 3.8 min left in it
+film: look written, out/work/film/looks/decision-010886-011330-preview-draft-at-11114.jpg
+film: decision, frame 11148, 132 of the 223 of this piece, 1.85 s a frame, about 2.8 min left in it
+film: decision, frame 11234, 175 of the 223 of this piece, 1.74 s a frame, about 83.4 s left in it
+film: decision, frame 11318, 217 of the 223 of this piece, 1.68 s a frame, about 10.1 s left in it
+film: piece out/work/film/chunks/pieces/decision-010886-011330-preview-draft.mp4, 223 frames, rendered in 6.2 min, encoded in 3.1 s
+film: chunk out/work/film/chunks/decision-preview-draft.mp4, 447 frames from 2 pieces, joined in 1.1 s
+film: decision whole, 447 frames, in 12.8 min: out/work/film/chunks/decision-preview-draft.mp4
+film: 447 frames rendered at 1.69 s a frame (preview, draft tier, picture read and written included), 0 frames left on disk
+film: wrote out/work/film-b-preview-draft-010438-011330.mp4, frames 10438 to 11330: h264 yuv420p, 960 by 540, 447 frames at 30 a second, 14.90 s, 3.833 Mbps, no sound
+film: copied 1 chunk and 0 loose pieces to /tmp/p18chunks
+film: done in 12.8 min
+exit 0
+1796017713

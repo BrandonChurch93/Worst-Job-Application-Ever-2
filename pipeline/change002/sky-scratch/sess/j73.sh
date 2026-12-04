@@ -1,0 +1,3 @@
+F="tests/b-video.test.ts tests/c8s-boss-away.test.ts tests/c8s-boss-blows.test.ts tests/c8s-boss-bolt.test.ts tests/c8s-boss-kick.test.ts tests/c8s-boss-pin.test.ts tests/c8s-boss-stab.test.ts tests/c8s-boss-swipe.test.ts tests/c8s-wire.test.ts tests/config.test.ts tests/k-fight-lens.test.ts tests/k-film-cues.test.ts tests/k-blast.test.ts tests/polish-turn2.test.ts tests/wire-vacuum-cut-on.test.ts tests/k-fight-shots.test.ts tests/c8-wounds.test.ts"
+cd /tmp/cc_7b
+npx vitest run $F --reporter=default --reporter=json --outputFile.json=/tmp/sess/7b-12on.json > /tmp/sess/7b-12on.log 2>&1; echo "7b4c3150 copy with the four film-only lengths on, the files EXIT $?"; sed 's/\x1b\[[0-9;]*m//g' /tmp/sess/7b-12on.log | rg "Test Files|Tests  " | cut -c1-200

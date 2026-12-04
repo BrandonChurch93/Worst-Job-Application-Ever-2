@@ -1,0 +1,8 @@
+cut: film B is 13924 frames (232.067 s) in 5 units and 32 beats
+cut: 30 of 30 beat events fell inside their beat, give or take 15 frames
+cut: 1698 events, 1235 with a cue; 10 narrator lines, 10 with a kept take
+cut: the opening of film A is 716 frames (11.933 s), the card loop 480 frames of step1-fire
+cut: wrote cut/CUTLIST.json
+cut: wrote cut/CUES.md
+cut: wrote cut/SHOTS.md
+cut: every beat's event fell inside its beat

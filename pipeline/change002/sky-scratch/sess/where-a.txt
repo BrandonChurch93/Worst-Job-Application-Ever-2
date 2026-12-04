@@ -1,0 +1,32 @@
+
+ RUN  v4.1.12 /tmp/cc_s95
+
+stdout | tests/zz-where.test.ts > prints where the object is against the stance
+WHERE
++-60 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 160.9,-75.4 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,253 low scale 1.90
++-1 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 730.3,37.1 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,257 low scale 1.90
++0 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 740.0,39.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -95,152,244 low scale 1.90
++1 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 741.4,39.3 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -61,152,267 low scale 1.90
++3 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 744.3,39.9 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local 7,152,307 low scale 1.90
++6 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 748.6,40.7 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local 40,152,353 low scale 1.90
++10 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 754.3,41.9 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -100,152,372 low scale 1.90
++20 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 768.6,44.7 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,448 low scale 1.90
++28 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 780.0,47.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -95,152,487 low scale 1.90
++31 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 783.1,47.6 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local 7,152,528 low scale 1.90
++44 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 796.6,50.3 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,560 low scale 1.90
++57 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 810.0,53.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -95,152,570 low scale 1.90
++58 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 810.7,53.1 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -61,152,581 low scale 1.90
++70 obj 818.6,62.8,0.0 rotz 0.0416 x 0.000 y 0.000 scale 1.0000 | stance 819.0,54.8 heading 3.1416 | group 818.6,62.8 rz -6.2416 | parent of thigh is object false | hip1 local -199,160,580 low scale 1.90
++86 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 830.0,57.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,579 low scale 1.90
++100 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 832.5,57.5 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,458 low scale 1.90
++114 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 834.9,58.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,107 low scale 1.90
++142 obj 0.0,0.0,0.0 rotz 0.0000 x 0.000 y 0.000 scale 1.0000 | stance 839.8,59.0 heading 3.1416 | group 0.0,0.0 rz 0.0000 | parent of thigh is object false | hip1 local -205,152,109 low scale 1.90
+
+ ✓ tests/zz-where.test.ts (1 test) 1252ms
+   ✓ prints where the object is against the stance  1250ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  17:26:39
+   Duration  5.15s (transform 2.75s, setup 2.82s, import 885ms, tests 1.25s, environment 0ms)
+

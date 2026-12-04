@@ -1,0 +1,12 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/p18[39m
+
+ [32m✓[39m tests/c8s-roomlight.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 176[2mms[22m[39m
+ [32m✓[39m tests/c8s-sky.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 3459[2mms[22m[39m
+     [33m[2m✓[22m[39m at 10000, 10020, 10040 and 10076 of the film the boss says where the cap is and none of the veil is drawn inside its outline; out of the film the cap is not said and the veil is whole [33m 2860[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m40 passed[39m[22m[90m (40)[39m
+[2m   Start at [22m 15:49:54
+[2m   Duration [22m 6.24s[2m (transform 3.59s, setup 4.43s, import 419ms, tests 3.63s, environment 0ms)[22m
+

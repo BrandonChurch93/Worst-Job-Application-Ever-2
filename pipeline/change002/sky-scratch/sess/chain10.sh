@@ -1,0 +1,3 @@
+cd /tmp/sess
+PATCHES="it8.py fill.py" TAG=tf FORMAT=preview CUT=160 FRAMES="7648 7660 7672 7698 7699 7700 7740 7900 8400 9980 10300" bash jobU.sh
+PATCHES="it8.py" TAG=td FORMAT=preview CUT=160 FRAMES="7698 7699" bash jobU.sh

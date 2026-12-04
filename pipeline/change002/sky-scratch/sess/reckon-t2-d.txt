@@ -1,0 +1,102 @@
+
+ RUN  v4.1.12 /tmp/cc_s95
+
+stdout | tests/zz-place.test.ts > prints where the torn parts go on the picture
+PLACE
+52.1+  1 W 12377 | part world 16,65,123 | cap world -20,-125,99 | off 36,189
+52.1+ 1 film 12377 | part 278,268,336,308 (58 by 40) in 100% low z 101 off the floor behind 0% (horizon y -1503) long 59 broadside 61% sight 0.82,0.47,-0.33 | hull 95,90,740,628 gap 1 | cap 395,318,505,365 gap 59 (in box 0 of 615, before 0; 0.96 px a unit) | he 133,329,265,529 gap 21 | beam gap 83 (in core 0, before 0)
+52.1+  2 W 12378 | part world 71,134,129 | cap world 6,-123,98 | off 65,258
+52.1+ 2 film 12378 | part 251,239,303,277 (52 by 38) in 100% low z 106 off the floor behind 0% (horizon y -1503) long 53 broadside 55% sight 0.82,0.48,-0.32 | hull 101,80,750,624 gap 0 | cap 406,315,515,354 gap 103 (in box 0 of 615, before 0; 0.96 px a unit) | he 111,333,244,535 gap 56 | beam gap 116 (in core 0, before 0)
+52.1+  3 W 12379 | part world 115,179,135 | cap world 32,-121,99 | off 83,300
+52.1+ 3 film 12379 | part 240,217,287,254 (47 by 37) in 100% low z 112 off the floor behind 0% (horizon y -1503) long 47 broadside 50% sight 0.82,0.48,-0.32 | hull 106,70,759,621 gap 5 | cap 417,311,524,341 gap 130 (in box 0 of 615, before 0; 0.95 px a unit) | he 98,335,232,539 gap 81 | beam gap 137 (in core 0, before 0)
+52.1+  4 W 12380 | part world 151,208,139 | cap world 57,-118,99 | off 93,327
+52.1+ 4 film 12380 | part 238,200,279,237 (41 by 37) in 100% low z 115 off the floor behind 0% (horizon y -1503) long 42 broadside 44% sight 0.82,0.48,-0.32 | hull 111,61,768,617 gap 6 | cap 427,307,533,329 gap 148 (in box 0 of 615, before 0; 0.95 px a unit) | he 93,336,227,540 gap 99 | beam gap 153 (in core 0, before 0)
+52.1+  6 W 12382 | part world 182,238,144 | cap world 79,-115,98 | off 103,353
+52.1+ 6 film 12382 | part 226,183,269,219 (43 by 36) in 100% low z 121 off the floor behind 0% (horizon y -1503) long 42 broadside 45% sight 0.82,0.49,-0.31 | hull 121,55,773,596 gap 19 | cap 434,303,539,322 gap 165 (in box 0 of 615, before 0; 0.95 px a unit) | he 93,337,227,540 gap 118 | beam gap 171 (in core 0, before 0)
+52.1+  8 W 12384 | part world 173,247,156 | cap world 65,-112,106 | off 109,359
+52.1+ 8 film 12384 | part 212,172,256,218 (44 by 46) in 100% low z 134 off the floor behind 0% (horizon y -1503) long 47 broadside 50% sight 0.82,0.49,-0.31 | hull 131,56,764,590 gap 31 | cap 424,292,531,327 gap 168 (in box 0 of 615, before 0; 0.95 px a unit) | he 97,336,231,539 gap 118 | beam gap 178 (in core 0, before 0)
+52.1+ 10 W 12386 | part world 162,251,159 | cap world 50,-109,110 | off 112,359
+52.1+10 film 12386 | part 203,169,253,225 (50 by 56) in 100% low z 136 off the floor behind 20% (horizon y -1503) long 59 broadside 63% sight 0.82,0.49,-0.31 | hull 140,64,754,584 gap 28 | cap 414,284,522,336 gap 161 (in box 0 of 615, before 0; 0.95 px a unit) | he 105,334,239,537 gap 109 | beam gap 174 (in core 0, before 0)
+52.1+ 14 W 12390 | part world 154,257,155 | cap world 37,-98,119 | off 117,354
+52.1+14 film 12390 | part 190,169,256,240 (66 by 71) in 100% low z 118 off the floor behind 29% (horizon y -1503) long 83 broadside 88% sight 0.81,0.49,-0.31 | hull 159,80,731,575 gap 9 | cap 398,266,506,343 gap 142 (in box 0 of 615, before 0; 0.95 px a unit) | he 128,330,260,532 gap 90 | beam gap 164 (in core 0, before 0)
+52.1+ 20 W 12396 | part world 218,265,124 | cap world 94,-87,121 | off 123,351
+52.1+20 film 12396 | part 213,180,294,247 (81 by 67) in 100% low z 81 off the floor behind 0% (horizon y -1503) long 92 broadside 100% sight 0.82,0.49,-0.31 | hull 180,62,748,558 gap 1 | cap 416,247,522,323 gap 122 (in box 0 of 615, before 0; 0.94 px a unit) | he 159,326,289,525 gap 79 | beam gap 146 (in core 0, before 0)
+52.1+ 40 W 12416 | part world 422,304,46 | cap world 288,-48,121 | off 134,353
+52.1+40 film 12416 | part 275,194,353,246 (78 by 52) in 100% low z 1 off the floor behind 0% (horizon y -1503) long 82 broadside 92% sight 0.82,0.48,-0.32 | hull 230,12,790,558 gap 0 | cap 470,193,572,265 gap 117 (in box 0 of 615, before 0; 0.91 px a unit) | he 164,325,294,524 gap 79 | beam gap 105 (in core 0, before 0)
+52.1+ 56 W 12432 | part world 576,335,46 | cap world 442,-18,121 | off 134,353
+52.1+56 film 12432 | part 318,154,394,205 (76 by 51) in 100% low z 1 off the floor behind 0% (horizon y -1503) long 80 broadside 92% sight 0.83,0.47,-0.31 | hull 231,-26,823,558 gap 0 | cap 511,152,610,221 gap 117 (in box 0 of 615, before 0; 0.89 px a unit) | he 164,325,294,524 gap 120 | beam gap 104 (in core 0, before 0)
+52.4+  1 W 12463 | part world 623,-142,132 | cap world 803,39,104 | off -180,-181
+52.4+ 1 film 12463 | part 657,-20,774,272 (117 by 292) in 95% low z 6 off the floor behind 64% (horizon y -1503) long 292 broadside 100% sight 0.86,0.40,-0.30 | hull 230,-114,911,558 gap 0 | cap 611,92,703,125 gap -9 (in box 26 of 2292, before 26; 0.84 px a unit) | he 126,331,258,532 gap 399 | beam gap 62 (in core 0, before 0)
+52.4+  2 W 12464 | part world 622,-165,135 | cap world 821,39,103 | off -199,-204
+52.4+ 2 film 12464 | part 667,-19,797,274 (130 by 293) in 95% low z 10 off the floor behind 65% (horizon y -1503) long 292 broadside 100% sight 0.86,0.40,-0.30 | hull 230,-119,917,558 gap 0 | cap 618,92,709,118 gap -2 (in box 16 of 2292, before 16; 0.84 px a unit) | he 106,334,240,537 gap 427 | beam gap 69 (in core 0, before 0)
+52.4+  3 W 12465 | part world 623,-179,137 | cap world 838,40,102 | off -215,-219
+52.4+ 3 film 12465 | part 669,-17,814,275 (145 by 292) in 96% low z 13 off the floor behind 66% (horizon y -1503) long 292 broadside 101% sight 0.87,0.40,-0.30 | hull 229,-124,924,558 gap 0 | cap 625,93,715,111 gap 4 (in box 0 of 2292, before 0; 0.84 px a unit) | he 96,336,230,539 gap 439 | beam gap 67 (in core 0, before 0)
+52.4+  4 W 12466 | part world 626,-187,137 | cap world 856,40,101 | off -230,-227
+52.4+ 4 film 12466 | part 667,-13,828,276 (161 by 289) in 96% low z 15 off the floor behind 66% (horizon y -1503) long 289 broadside 101% sight 0.87,0.40,-0.30 | hull 229,-129,930,558 gap 0 | cap 632,93,721,105 gap 9 (in box 0 of 2292, before 0; 0.84 px a unit) | he 93,337,227,540 gap 440 | beam gap 61 (in core 0, before 0)
+52.4+  6 W 12468 | part world 623,-196,136 | cap world 857,41,105 | off -235,-236
+52.4+ 6 film 12468 | part 652,-11,846,277 (194 by 288) in 96% low z 14 off the floor behind 65% (horizon y -1503) long 289 broadside 101% sight 0.87,0.40,-0.30 | hull 227,-131,930,558 gap 0 | cap 631,89,721,102 gap 15 (in box 0 of 2292, before 0; 0.84 px a unit) | he 93,337,227,540 gap 425 | beam gap 44 (in core 0, before 0)
+52.4+  8 W 12470 | part world 610,-199,134 | cap world 827,41,110 | off -217,-240
+52.4+ 8 film 12470 | part 641,-8,846,280 (205 by 288) in 96% low z 9 off the floor behind 57% (horizon y -1503) long 292 broadside 100% sight 0.87,0.40,-0.30 | hull 227,-125,918,558 gap 0 | cap 619,85,710,113 gap 19 (in box 0 of 2292, before 0; 0.84 px a unit) | he 98,336,232,539 gap 409 | beam gap 44 (in core 0, before 0)
+52.4+ 10 W 12472 | part world 596,-202,128 | cap world 796,42,114 | off -200,-243
+52.4+10 film 12472 | part 641,1,840,286 (199 by 285) in 100% low z 0 off the floor behind 51% (horizon y -1503) long 290 broadside 99% sight 0.87,0.40,-0.31 | hull 227,-115,905,561 gap 0 | cap 606,80,699,123 gap 18 (in box 0 of 2292, before 0; 0.84 px a unit) | he 107,334,240,537 gap 401 | beam gap 60 (in core 0, before 0)
+52.4+ 14 W 12476 | part world 574,-209,128 | cap world 751,44,120 | off -178,-252
+52.4+14 film 12476 | part 651,10,825,286 (174 by 276) in 100% low z 0 off the floor behind 48% (horizon y -1503) long 279 broadside 95% sight 0.86,0.40,-0.31 | hull 232,-96,892,564 gap 0 | cap 588,75,681,139 gap 25 (in box 0 of 2292, before 0; 0.85 px a unit) | he 130,331,262,532 gap 389 | beam gap 91 (in core 0, before 0)
+52.4+ 20 W 12482 | part world 578,-218,129 | cap world 760,45,121 | off -182,-263
+52.4+20 film 12482 | part 704,13,813,282 (109 by 269) in 100% low z 0 off the floor behind 49% (horizon y -1503) long 269 broadside 91% sight 0.87,0.40,-0.31 | hull 234,-99,887,565 gap 1 | cap 590,72,683,136 gap 39 (in box 0 of 2292, before 0; 0.85 px a unit) | he 159,327,289,527 gap 415 | beam gap 132 (in core 0, before 0)
+52.4+ 40 W 12502 | part world 601,-217,132 | cap world 800,48,118 | off -200,-264
+52.4+40 film 12502 | part 721,0,817,276 (96 by 276) in 100% low z 0 off the floor behind 51% (horizon y -1503) long 275 broadside 94% sight 0.87,0.39,-0.31 | hull 234,-111,991,564 gap 0 | cap 603,69,696,126 gap 37 (in box 0 of 2292, before 0; 0.84 px a unit) | he 115,334,247,536 gap 474 | beam gap 139 (in core 0, before 0)
+52.4+ 56 W 12518 | part world 624,-217,129 | cap world 800,53,121 | off -177,-270
+52.4+56 film 12518 | part 747,4,825,269 (78 by 265) in 100% low z 0 off the floor behind 52% (horizon y -1503) long 264 broadside 91% sight 0.87,0.39,-0.31 | hull 233,-120,1039,565 gap 0 | cap 600,63,692,126 gap 57 (in box 0 of 2292, before 0; 0.84 px a unit) | he 162,329,292,528 gap 455 | beam gap 157 (in core 0, before 0)
+53.1+  1 W 12491 | part world 900,291,129 | cap world 843,46,104 | off 58,245
+53.1+ 1 film 12491 | part 449,-77,599,128 (150 by 205) in 81% low z 5 off the floor behind 99% (horizon y -1503) long 217 broadside 91% sight 0.85,0.45,-0.28 | hull 234,-122,957,564 gap 0 | cap 621,83,713,116 gap 22 (in box 0 of 2340, before 0; 0.84 px a unit) | he 142,330,273,530 gap 204 | beam gap 46 (in core 0, before 0)
+53.1+  2 W 12492 | part world 861,341,139 | cap world 860,46,103 | off 1,295
+53.1+ 2 film 12492 | part 384,-80,549,123 (165 by 203) in 76% low z 19 off the floor behind 97% (horizon y -1503) long 226 broadside 94% sight 0.84,0.45,-0.28 | hull 234,-128,959,564 gap 0 | cap 628,83,719,109 gap 79 (in box 0 of 2340, before 0; 0.83 px a unit) | he 116,333,249,535 gap 210 | beam gap 74 (in core 0, before 0)
+53.1+  3 W 12493 | part world 834,372,148 | cap world 877,46,102 | off -43,326
+53.1+ 3 film 12493 | part 340,-81,513,117 (173 by 198) in 69% low z 34 off the floor behind 97% (horizon y -1503) long 233 broadside 97% sight 0.84,0.46,-0.28 | hull 233,-133,963,564 gap 0 | cap 635,84,724,102 gap 122 (in box 0 of 2340, before 0; 0.83 px a unit) | he 101,335,235,539 gap 218 | beam gap 93 (in core 0, before 0)
+53.1+  4 W 12494 | part world 814,390,157 | cap world 894,46,101 | off -81,344
+53.1+ 4 film 12494 | part 311,-78,486,116 (175 by 194) in 64% low z 52 off the floor behind 100% (horizon y -1503) long 238 broadside 99% sight 0.84,0.46,-0.28 | hull 233,-138,966,563 gap 4 | cap 641,84,730,96 gap 155 (in box 0 of 2340, before 0; 0.83 px a unit) | he 94,336,228,540 gap 228 | beam gap 105 (in core 0, before 0)
+53.1+  6 W 12496 | part world 789,416,173 | cap world 895,47,105 | off -106,369
+53.1+ 6 film 12496 | part 273,-75,473,115 (200 by 190) in 55% low z 57 off the floor behind 100% (horizon y -1503) long 240 broadside 100% sight 0.84,0.47,-0.28 | hull 233,-140,973,563 gap 28 | cap 641,80,730,93 gap 168 (in box 0 of 2340, before 0; 0.83 px a unit) | he 92,337,227,540 gap 222 | beam gap 127 (in core 0, before 0)
+53.1+  8 W 12498 | part world 780,435,183 | cap world 864,47,110 | off -84,388
+53.1+ 8 film 12498 | part 249,-72,458,112 (209 by 184) in 53% low z 64 off the floor behind 100% (horizon y -1503) long 235 broadside 98% sight 0.84,0.47,-0.28 | hull 234,-134,978,564 gap 34 | cap 628,76,719,104 gap 170 (in box 0 of 2340, before 0; 0.83 px a unit) | he 96,336,230,540 gap 224 | beam gap 138 (in core 0, before 0)
+53.1+ 10 W 12500 | part world 776,444,187 | cap world 832,47,114 | off -56,397
+53.1+10 film 12500 | part 238,-61,446,113 (208 by 174) in 52% low z 65 off the floor behind 100% (horizon y -1503) long 223 broadside 92% sight 0.84,0.47,-0.28 | hull 234,-124,986,564 gap 27 | cap 616,72,708,115 gap 170 (in box 0 of 2340, before 0; 0.84 px a unit) | he 104,335,238,538 gap 222 | beam gap 141 (in core 0, before 0)
+53.1+ 14 W 12504 | part world 773,445,167 | cap world 786,49,120 | off -13,396
+53.1+14 film 12504 | part 251,-26,433,141 (182 by 167) in 69% low z 25 off the floor behind 94% (horizon y -1503) long 213 broadside 89% sight 0.84,0.47,-0.28 | hull 234,-104,996,564 gap 5 | cap 597,68,689,131 gap 164 (in box 0 of 2340, before 0; 0.84 px a unit) | he 126,333,258,534 gap 192 | beam gap 121 (in core 0, before 0)
+53.1+ 20 W 12510 | part world 778,430,149 | cap world 792,51,120 | off -15,379
+53.1+20 film 12510 | part 326,-36,397,165 (71 by 201) in 78% low z 0 off the floor behind 87% (horizon y -1503) long 201 broadside 84% sight 0.84,0.47,-0.28 | hull 234,-111,1015,564 gap 43 | cap 598,66,690,129 gap 201 (in box 0 of 2340, before 0; 0.84 px a unit) | he 157,330,287,529 gap 165 | beam gap 136 (in core 0, before 0)
+53.1+ 40 W 12530 | part world 821,413,141 | cap world 842,54,118 | off -22,359
+53.1+40 film 12530 | part 339,-41,451,162 (112 by 203) in 72% low z 0 off the floor behind 87% (horizon y -1503) long 206 broadside 86% sight 0.84,0.47,-0.28 | hull 234,-124,1085,564 gap 17 | cap 614,63,706,112 gap 163 (in box 0 of 2340, before 0; 0.84 px a unit) | he 111,335,244,537 gap 173 | beam gap 112 (in core 0, before 0)
+53.1+ 56 W 12546 | part world 826,422,151 | cap world 820,58,119 | off 6,364
+53.1+56 film 12546 | part 338,-51,444,157 (106 by 208) in 67% low z 0 off the floor behind 88% (horizon y -1503) long 210 broadside 88% sight 0.84,0.47,-0.28 | hull 233,-153,1145,564 gap 38 | cap 603,60,695,123 gap 159 (in box 0 of 2340, before 0; 0.84 px a unit) | he 162,331,292,530 gap 174 | beam gap 135 (in core 0, before 0)
+53.3+  1 W 12549 | part world 1003,-69,135 | cap world 822,58,119 | off 181,-127
+53.3+ 1 film 12549 | part 595,199,797,561 (202 by 362) in 98% low z 7 off the floor behind 71% (horizon y -1604) long 369 broadside 98% sight -0.05,0.93,-0.36 | hull -1017,15,1937,588 gap 0 | cap 394,322,601,357 gap -6 (in box 15 of 2340, before 13; 1.19 px a unit) | he -1226,192,-1058,414 gap 1653 | beam gap 331 (in core 0, before 0)
+53.3+  2 W 12550 | part world 1025,-44,136 | cap world 822,58,118 | off 203,-101
+53.3+ 2 film 12550 | part 624,198,839,544 (215 by 346) in 100% low z 9 off the floor behind 85% (horizon y -1604) long 364 broadside 98% sight -0.05,0.93,-0.36 | hull -1017,16,1946,593 gap 0 | cap 394,323,601,358 gap 23 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1261,182,-1092,404 gap 1716 | beam gap 364 (in core 0, before 0)
+53.3+  3 W 12551 | part world 1040,-27,135 | cap world 822,58,116 | off 218,-85
+53.3+ 3 film 12551 | part 644,205,871,530 (227 by 325) in 100% low z 11 off the floor behind 92% (horizon y -1604) long 359 broadside 97% sight -0.04,0.93,-0.36 | hull -1017,18,1961,597 gap 0 | cap 394,325,601,360 gap 43 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1278,177,-1108,400 gap 1752 | beam gap 386 (in core 0, before 0)
+53.3+  4 W 12552 | part world 1051,-16,131 | cap world 822,58,114 | off 228,-74
+53.3+ 4 film 12552 | part 659,220,897,520 (238 by 300) in 100% low z 13 off the floor behind 95% (horizon y -1604) long 355 broadside 96% sight -0.04,0.93,-0.36 | hull -1017,20,1971,601 gap 0 | cap 395,327,601,363 gap 58 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1283,176,-1113,398 gap 1772 | beam gap 402 (in core 0, before 0)
+53.3+  6 W 12554 | part world 1064,-2,118 | cap world 823,58,108 | off 242,-60
+53.3+ 6 film 12554 | part 651,268,934,507 (283 by 239) in 100% low z 16 off the floor behind 96% (horizon y -1604) long 348 broadside 94% sight -0.04,0.93,-0.36 | hull -1017,27,1996,608 gap 1 | cap 395,334,602,369 gap 53 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1237,191,-1068,413 gap 1719 | beam gap 395 (in core 0, before 0)
+53.3+  8 W 12556 | part world 1072,4,92 | cap world 823,58,100 | off 249,-54
+53.3+ 8 film 12556 | part 635,315,957,507 (322 by 192) in 100% low z 10 off the floor behind 91% (horizon y -1604) long 345 broadside 94% sight -0.04,0.93,-0.37 | hull -1018,36,2020,615 gap 0 | cap 395,343,602,378 gap 33 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1187,207,-1020,430 gap 1655 | beam gap 366 (in core 0, before 0)
+53.3+ 10 W 12558 | part world 1077,7,61 | cap world 823,58,89 | off 253,-51
+53.3+10 film 12558 | part 624,346,971,513 (347 by 167) in 99% low z 2 off the floor behind 91% (horizon y -1604) long 348 broadside 95% sight -0.04,0.93,-0.37 | hull -1019,48,2043,618 gap 0 | cap 396,354,602,390 gap 35 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1157,217,-990,440 gap 1614 | beam gap 353 (in core 0, before 0)
+53.3+ 14 W 12562 | part world 1079,8,47 | cap world 824,58,64 | off 255,-51
+53.3+14 film 12562 | part 624,360,976,525 (352 by 165) in 98% low z 0 off the floor behind 93% (horizon y -1604) long 355 broadside 97% sight -0.03,0.93,-0.38 | hull -1020,77,2086,620 gap 0 | cap 397,383,603,418 gap 71 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1134,225,-968,448 gap 1592 | beam gap 359 (in core 0, before 0)
+53.3+ 20 W 12568 | part world 1082,8,47 | cap world 825,58,72 | off 257,-50
+53.3+20 film 12568 | part 632,360,981,525 (349 by 165) in 96% low z 0 off the floor behind 94% (horizon y -1604) long 352 broadside 96% sight -0.03,0.93,-0.38 | hull -1020,67,2157,621 gap 0 | cap 398,373,604,409 gap 81 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1175,200,-1008,422 gap 1640 | beam gap 375 (in core 0, before 0)
+53.3+ 40 W 12588 | part world 1086,10,47 | cap world 828,59,64 | off 258,-49
+53.3+40 film 12588 | part 638,360,986,524 (348 by 164) in 95% low z 0 off the floor behind 95% (horizon y -1604) long 351 broadside 96% sight -0.03,0.93,-0.38 | hull -1020,77,2400,617 gap 0 | cap 402,382,608,418 gap 73 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1125,230,-959,453 gap 1597 | beam gap 367 (in core 0, before 0)
+53.3+ 56 W 12604 | part world 1087,11,47 | cap world 831,60,64 | off 256,-48
+53.3+56 film 12604 | part 637,359,986,524 (349 by 165) in 95% low z 0 off the floor behind 95% (horizon y -1604) long 352 broadside 96% sight -0.03,0.93,-0.38 | hull -1020,76,2614,704 gap 0 | cap 406,382,612,417 gap 72 (in box 0 of 2340, before 0; 1.19 px a unit) | he -1129,211,-963,434 gap 1600 | beam gap 363 (in core 0, before 0)
+
+ ✓ tests/zz-place.test.ts (1 test) 14496ms
+   ✓ prints where the torn parts go on the picture  14494ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  16:44:19
+   Duration  18.63s (transform 2.94s, setup 2.72s, import 1.22s, tests 14.50s, environment 0ms)
+

@@ -1,0 +1,23 @@
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/ui/said.ts is dynamically imported by src/main.ts but also statically imported by src/audio/index.ts, src/audio/standin.ts, src/pages/marketing/index.ts, src/pages/step1/index.ts, src/ui/api.ts, ..., dynamic import will not move module into another chunk.
+
+STILL hd13 0 {"page":"boss","beat":"boss.slabs","at":0.46,"camera":"home"} 1090092
+STILL hd13 1 {"page":"boss","beat":"boss.finish","at":0.35,"camera":"home"} 854704
+STILL hd13 2 {"page":"boss","beat":"boss.finish","at":1,"camera":"home"} 1133742
+STILL hd13 3 {"page":"boss","camera":"home"} 970439
+STILL hd13 4 {"page":"boss","beat":"boss.slabs","at":0.2,"camera":"home"} 1086357
+STILL hd13 5 {"page":"boss","beat":"boss.finish","at":0.15,"camera":"home"} 947741
+STILL hd13 6 {"page":"boss","beat":"boss.finish","at":0.6,"camera":"home"} 1150262
+STILL hd13 7 {"page":"boss","beat":"boss.finish","at":0.85,"camera":"home"} 1149791
+exit 0
+LIVE STILLS hd13 vs base8: 0 px differ in 8 pictures
+CMP EXIT 0
+FRAME y3 600 first 5.14 again  least Infinity
+FRAME y3 2400 first 6.98 again  least Infinity
+FRAME y3 4000 first 3.71 again  least Infinity
+FRAME y3 5600 first 23.05 again  least Infinity
+FRAME y3 7000 first 16.55 again  least Infinity
+FRAME y3 7400 first 2.75 again  least Infinity
+PROBLEM warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+FILM STILLS OUTSIDE THE SCENE y3 vs before: 0 px differ in 6 pictures
+CMPF EXIT 0
+exit done

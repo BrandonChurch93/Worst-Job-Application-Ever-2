@@ -1,0 +1,44 @@
+diff --git a/dev/fd/63 b/src/scenes/fight/kit/tears.ts
+index 00000000..5b90737b 100644
+--- a/dev/fd/63
++++ b/src/scenes/fight/kit/tears.ts
+@@ -9,8 +9,9 @@ export const TEARS = { on: true }
+ 
+ interface Holder { look: { object: THREE.Object3D }; group: THREE.Object3D }
+ // tall: the boss's cell hands this on the frames where the whole figure is drawn standing (the death's second trial): then the legs of STAND leave in place of those of BREAKS and the parts lie until 54.1.
+-// sag: how far the standing figure has dropped on this frame (pixels over the floor, as the cell gives it to the states): a torn leg is free of the body and does not fold under it.
+-interface Stood { x: number; y: number; heading: number; gone?: number; tall?: boolean; sag?: number }
++// sag: how far the standing figure has dropped on this frame (pixels over the floor, as the cell gives it to the states; under 0 while the body is lifted): a torn leg is free of the body and neither folds under it nor is drawn out by it.
++// sagAt: the same figure for any frame: a leg torn off a lifted body falls from the height it hung at on its beat.
++interface Stood { x: number; y: number; heading: number; gone?: number; tall?: boolean; sag?: number; sagAt?: (n: number) => number }
+ 
+ // leg: which leg leaves whole (null: the seat round the cap, where a gun leaves). size: how large the break is against the last one. reach: how far out it goes, set to the eye on that break. turn: degrees its way is turned about the upright from straight out, under a quarter turn, so it stays in that eye and never goes across the cap. kick: its speed upward as it leaves. fall: how hard it is pulled down again, so it is back on the floor inside its eye. about: the line it turns about as it flies, set along that eye's sight so the leg keeps its bent shape to the eye (null: a line of its own).
+ // lay: a leg falls over flat, turned so many degrees by the time it lands about the line on the floor from its hip to its foot (its spin and `about` are then not used).
+@@ -135,14 +136,16 @@ function fly(leg: THREE.Object3D[], b: Break, k: number, t: number, size: number
+   if (Number.isFinite(up) && up !== 0) for (const o of leg) if (o.parent) { o.getWorldPosition(P).z += up; o.position.copy(o.parent.worldToLocal(P)) }
+ }
+ 
+-// A torn leg of the standing figure is folded as it stood before the drop: the hip back up by the drop, the same fold the states give a standing leg.
+-function unsag(leg: THREE.Object3D[], i: number, sag: number): void {
++// A torn leg of the standing figure keeps the fold it stood in: the hip back to its standing height by the drop or the lift, the foot back on the floor, the same fold the states give a standing leg; then the whole leg `rise` pixels up, the height it hung at on its beat.
++function unsag(leg: THREE.Object3D[], i: number, sag: number, rise: number): void {
+   const up = leg[0]!, low = leg[1]!, foot = leg[2]!, h = HIPS[i]!, long = low.scale.x
+   up.position.z += sag / K
++  if (sag < 0) foot.position.z = Math.min(foot.position.z, 0)
+   const ik = legIk([up.position.x, up.position.y, up.position.z], [foot.position.x, foot.position.y, foot.position.z], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * long, LEG.b * long)
+   up.rotation.set(0, -ik.up, ik.yaw)
+   low.position.set(...ik.knee)
+   low.rotation.set(0, -ik.down, ik.yaw2)
++  for (const o of leg) o.position.z += rise / K
+ }
+ // A piece the boss's kit has already shed from a leg and laid in the room (it is still the leg's child, but lies more than `far` from it) stays where the kit laid it when the leg is torn.
+ const HELD = { far: 200 } as const
+@@ -193,7 +196,7 @@ export const tear = (n: number, m: Holder, s: Stood): void => {
+     if (leg.length !== (b.leg === null ? 1 : 3)) return
+     if (b.leg === null && wounds[k]) leg[0]!.getWorldPosition(wounds[k]!)
+     const laid = s.tall === true ? laidOn(leg) : []
+-    if (s.tall === true && b.leg !== null && s.sag) unsag(leg, b.leg, s.sag)
++    if (s.tall === true && b.leg !== null && (s.sag || s.sagAt)) unsag(leg, b.leg, s.sag ?? 0, Math.max(0, -(s.sagAt?.(at(b.on)) ?? 0)))
+     ways[k] = outFrom(cap, leg[0]!.getWorldPosition(P), b.turn)
+     fly(leg, b, k, (n - at(b.on)) / fps, b.size, late, ways[k]!, laid)
+     relay(laid)

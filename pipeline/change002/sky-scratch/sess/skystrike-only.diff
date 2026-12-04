@@ -1,0 +1,50 @@
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index 3020bec1..3f2931b7 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -11,7 +11,7 @@ import { rnd } from './change'
+ import { ARENA, EYE, PAGE, SEAMS } from './layout'
+ import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
+ import { CAP_GLSL, capNow, capUniforms } from '../boss/film/cap'
+-import { ROOM, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke } from './roomlight'
++import { ROOM, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke, skyStrike } from './roomlight'
+ import { breaksBox, standing } from './solids'
+ import { clearOfBar } from './lava/bar'
+ import { sceneRow, sceneShot } from '../boss/film/shots'
+@@ -1176,6 +1176,7 @@ export function makeBeyond(seed: number): Beyond {
+       boltMat.uniforms.uHalo!.value.set(...(down ? bo.halo : bo.floor.colour))
+       chan.on = down
+     }
++    skyStrike.value.set(called.x, called.y, called.z, bolt.visible && frame !== null ? glows : 0)
+     const sharpAt = bolt.visible && down && glows > 0 && frame !== null ? (lensOf(frame, view)?.focus ?? 0) : 0
+     boltMark.visible = boltDeep.visible = sharpAt > 0
+     if (sharpAt > 0) boltMat.uniforms.uSharp!.value.y = sharpAt
+@@ -1307,6 +1308,7 @@ export function makeBeyond(seed: number): Beyond {
+     object,
+     pose,
+     dispose(): void {
++      skyStrike.value.set(0, 0, 0, 0)
+       for (const m of [skyMat, bedMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
+       for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
+       tex.dispose()
+diff --git a/src/arena/roomlight.ts b/src/arena/roomlight.ts
+index 8ca42192..d7bdfd37 100644
+--- a/src/arena/roomlight.ts
++++ b/src/arena/roomlight.ts
+@@ -1,5 +1,6 @@
+ // The film's room light for the boss scene: ONE curve of the film frame, 0 for day (the arena as it is approved, the look at the start) to 1 for storm dusk.
+ // The sky's file; every other part only reads it. Its frames are the fight's cues by name and its clock is the film's one clock, both from the cue file. Outside a frame of the real film there is no film frame and the light is day: the live site and every still draw as they did.
++import * as THREE from 'three'
+ import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
+ import { look, room } from '../post/look'
+ import { shadowTall } from '../post/studio'
+@@ -90,6 +91,9 @@ export const roomDayNow = (): number => { const f = frameIn(); return f === null
+ let stroke = 0
+ export const setRoomStroke = (k: number): void => { stroke = Math.min(1, Math.max(0, k)) }
+ 
++// The lightning's stroke for the picture now being drawn, as the sky said it at its last posing, for the other parts' own materials, which take this object as a uniform: x, y the foot of the stroke on the page (page px), z its height over the floor (px; under 0 where a far bolt's foot is hidden behind the ground), w its strength, 0 to 1, with its die-away in it and not times the room's light; w is 0 on every frame without a stroke and on the live site.
++export const skyStrike = { value: new THREE.Vector4(0, 0, 0, 0) }
++
+ // What is left of the room's own light for the picture now being drawn, 1 by day: the one factor the room's lights are multiplied by.
+ export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - ROOM.strike * stroke * stroke)
+ 

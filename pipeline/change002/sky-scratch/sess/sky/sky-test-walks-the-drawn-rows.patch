@@ -1,0 +1,29 @@
+--- a/tests/c8s-sky.test.ts	2026-12-03 04:48:36.903139688 +0000
++++ b/tests/c8s-sky.test.ts	2026-12-03 04:48:36.911139688 +0000
+@@ -6,7 +6,7 @@
+ import { HEALTH } from '../src/boss/plan'
+ import { BEYOND, bedWhole, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, sillHeld, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
+ import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+-import { ROWS } from '../src/boss/film/shots'
++import { ROWS, sceneRow, type Row } from '../src/boss/film/shots'
+ import { ROOM_CLEARS, roomDay, roomLight } from '../src/arena/roomlight'
+ import { CAP, capNow, capSet } from '../src/boss/film/cap'
+ import { makeBoss } from '../src/boss/look1/index'
+@@ -414,7 +414,16 @@
+     expect(BEYOND.skirt.above).toBeGreaterThan(18)
+     expect(platesOut(null)).toBe(false)
+     let out = 0, kept = 0
+-    for (const row of ROWS) {
++    const drawn: { row: Row; from: number; until: number }[] = []
++    for (let f = ROWS[0]!.from; f < ROWS[ROWS.length - 1]!.until; f++) {
++      const row = sceneRow(f)
++      const last = drawn[drawn.length - 1]
++      if (!row) continue
++      if (last && last.row === row && last.until === f) last.until = f + 1
++      else drawn.push({ row, from: f, until: f + 1 })
++    }
++    for (const { row: { a }, from, until } of drawn) {
++      const row = { a, from, until }
+       if (!row.a || row.until <= row.from) continue
+       const least = row.a.el
+       const first = platesOut(row.from)

@@ -1,0 +1,20 @@
+D in order n 5029 film 12033 leg 0 cap vis true world -385,-110,7 thigh 91,-149,97 far 486 local 192,-685,-328
+D in order n 5029 film 12033 leg 1 cap vis true world 56,11,144 thigh 91,-32,97 far 74 local 98,0,30
+D in order n 5313 film 12317 leg 0 cap vis true world -385,-110,7 thigh -169,-183,99 far 246 local 7,-363,-171
+D in order n 5313 film 12317 leg 1 cap vis true world -202,-28,151 thigh -169,-67,99 far 74 local 98,0,30
+D in order n 5317 film 12321 leg 0 cap vis true world -385,-110,7 thigh -169,-183,99 far 246 local 7,-363,-171
+D in order n 5317 film 12321 leg 1 cap vis true world -202,-28,151 thigh -169,-67,99 far 74 local 98,0,30
+D in order n 5374 film 12378 leg 0 cap vis true world -385,-110,7 thigh -82,-180,96 far 324 local 179,-410,-258
+D in order n 5374 film 12378 leg 1 cap vis true world -133,-30,136 thigh -82,-64,97 far 74 local 98,0,30
+D in order n 5457 film 12461 leg 0 cap vis true world -385,-110,7 thigh 652,-21,99 far 1045 local 621,-1394,-647
+D in order n 5457 film 12461 leg 1 cap vis true world 614,137,146 thigh 652,95,99 far 74 local 98,0,30
+D in order n 5498 film 12502 leg 0 cap vis true world -385,-110,7 thigh 727,-9,99 far 1120 local 1012,-1138,-776
+D in order n 5498 film 12502 leg 1 cap vis true world 690,142,152 thigh 727,107,100 far 74 local 98,0,30
+D in order n 5564 film 12568 leg 0 cap vis true world -385,-110,7 thigh 755,-1,50 far 1146 local 644,-1398,-978
+D in order n 5564 film 12568 leg 1 cap vis true world 736,137,118 thigh 755,116,50 far 74 local 98,0,30
+D in order n 5600 film 12604 leg 0 cap vis true world -385,-110,7 thigh 761,1,42 far 1152 local 639,-1375,-1034
+D in order n 5600 film 12604 leg 1 cap vis true world 746,136,111 thigh 761,117,42 far 74 local 98,0,30
+D fresh n 5498 film 12502 leg 0 cap vis true world -385,-110,7 thigh 727,-9,99 far 1120 local 1012,-1138,-776
+D fresh n 5498 film 12502 leg 1 cap vis true world 690,142,152 thigh 727,107,100 far 74 local 98,0,30
+D fresh n 5317 film 12321 leg 0 cap vis true world -385,-110,7 thigh -169,-183,99 far 246 local 7,-363,-171
+D fresh n 5317 film 12321 leg 1 cap vis true world -202,-28,151 thigh -169,-67,99 far 74 local 98,0,30

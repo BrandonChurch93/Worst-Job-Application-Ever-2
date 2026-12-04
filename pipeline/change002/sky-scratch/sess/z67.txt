@@ -1,0 +1,7 @@
+MEASURED, my count, all 72 frames of the phrase:
+BEFORE: dark px of the 0 under the panel on 17
+frames, 13654 to 13670, most 169 px on 13663.
+AFTER: 0 px of the page or of him under the panel
+or within 12 px of it on 72 of 72; nearest thing
+25.2 px (13647). Figure 218 rows above the panel.
+NAMED: a far hop, 4 frames after "to move forward".

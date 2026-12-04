@@ -1,0 +1,8 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at /tmp/cc_s95/pipeline/change002/shell-film-captions.mjs:187:40
+
+Node.js v20.20.2

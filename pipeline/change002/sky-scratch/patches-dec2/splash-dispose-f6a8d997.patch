@@ -1,0 +1,25 @@
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index 53fbf1d6..fec8cd25 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -1547,7 +1547,7 @@ export function makeBeyond(seed: number): Beyond {
+     pose,
+     dispose(): void {
+       for (const m of [skyMat, bedMat, plugMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat, dabMat, glowMat, edgeMat, noneMat]) m.dispose()
+-      for (const g of [sky.geometry, bed.geometry, plug.geometry, sillGeo, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry, footDab.geometry, smokeGlow.geometry, edge.geometry]) g.dispose()
++      for (const g of [sky.geometry, bed.geometry, plug.geometry, sillGeo, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, splash.geometry, lit.geometry, footDab.geometry, smokeGlow.geometry, edge.geometry]) g.dispose()
+       tex.dispose()
+       for (const t of [edgeTarget, edgeNone]) { t.depthTexture?.dispose(); t.dispose() }
+     }
+diff --git a/tests/c8s-sky.test.ts b/tests/c8s-sky.test.ts
+index d7a72401..cd1529df 100644
+--- a/tests/c8s-sky.test.ts
++++ b/tests/c8s-sky.test.ts
+@@ -391,6 +391,7 @@ describe('the film sky and far ground', () => {
+     expect(src.match(/sill\.visible = /g)).toHaveLength(2)
+     expect(src).toMatch(/sill\.visible = bedWhole\(frame\)\n/)
+     expect(src).not.toMatch(/ceramic\.dispose|sill\.material\.dispose/)
++    expect(src).toMatch(/for \(const g of \[[^\]]*splash\.geometry, lit\.geometry[^\]]*\]\) g\.dispose\(\)/)
+     const shaken = fs.readFileSync('src/pages/step4/real/index.ts', 'utf8')
+     expect(shaken).toMatch(/group\.position\.set\(k\.x, -k\.y, 0\)\n\s*group\.rotation\.z = -k\.roll/)
+     for (const k of [{ x: 0, y: 0, roll: 0 }, { x: 14, y: -9, roll: 0.004 }, { x: -22, y: 17, roll: -0.011 }, { x: 3, y: 40, roll: 0.3 }]) {
