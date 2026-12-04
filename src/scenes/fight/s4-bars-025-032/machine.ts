@@ -1,7 +1,7 @@
 import { at, ramp, within } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HULL, SLAM_FOOT, act, aimed, drawWith, ease, first, landing, leaned, mix, opened, pointOf, rearThenSlam, rocket, sparks, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HULL, KNEE_PLATE, OLD, SLAM_FOOT, act, aimed, calmShare, drawWith, ease, first, glint, leaned, mix, opened, pointOf, rearThenSlam, rocket, sparks, stamp, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, ROUND TWO, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -24,9 +24,13 @@ const pinned = (n: number): number | null => {
   return null
 }
 
-// THE KNEE PLATE bursts off under his third blast (29.1a) and lies in front of the machine to the end of the round; the joint stays bare.
-const PLATE = { off: '29.1a', to: { x: 575, y: 650, z: 0 } } as const
+// THE KNEE PLATE bursts off under his third blast (29.1a) and lies in front of the machine; the joint stays bare (the kit's KNEE_PLATE).
+// THE EYE burns twice as hot from 26.2+; on the three stamps and the pin (30.3 to 31.2) it is as at rest, so its glow stays the helm's size.
+const EYE = { hot: 2, from: '26.2+', rest: ['30.2+', '30.3', '31.2+', '31.3'] } as const
+const eyeAt = (n: number): number => (n < at(EYE.from) ? 1 : mix(EYE.hot, 1, ease(ramp(n, EYE.rest[0], EYE.rest[1])) * (1 - ease(ramp(n, EYE.rest[2], EYE.rest[3])))))
 
+// The swipe of 27.3 is a borrowed move whose feet stand elsewhere: its legs run from the calm ones and back over these frames.
+const SWIPES = { over: 8 } as const
 const stance = (asked: number): Stance => {
   const n = opened(asked)
   const p = leaned(n, BLOWS, him)
@@ -44,8 +48,8 @@ const stance = (asked: number): Stance => {
   return {
     ...p, old,
     turret: ease(ramp(n, '32.1', '32.2+')),
-    ...(n >= at(PLATE.off) ? { shed: { since: n - at(PLATE.off), to: PLATE.to } } : {}),
-    states: { glass: 1, eye: n >= at('26.2+') ? 2 : 1, sag: sag * (1 - ease(ramp(n, '30.2', '30.2+'))) }
+    calm: calmShare(HIT.swipe(n, '27.3'), OLD.swipe(0), OLD.swipe(1), SWIPES.over),
+    states: { glass: 1, eye: eyeAt(n), sag: sag * (1 - ease(ramp(n, '30.2', '30.2+'))) }
   }
 }
 
@@ -54,19 +58,21 @@ export const stand = (n: number): Stand => { const s = stance(n); return { x: s.
 // What its blow of the frame aims at and how far off him it lands, pixels on the page: for the measure of the hits.
 export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 // THE ROCKETS OF BAR 28, PLAIN STAND-INS: called on 28.2+, one lands where he knelt on 28.3 and three behind him on 28.3+, 28.4 and 28.4+. Until each
-// lands its own red light lies on its place and grows.
-const VOLLEY = { called: '28.2+', lands: ['28.3', '28.3+', '28.4', '28.4+'], behind: 9, high: 520, share: 1.6, alone: [[275, 517], [360, 640], [450, 430], [540, 560]] } as const
+// lands its own red light lay on its place; taken out for pass 5 (a red patch on the floor under him).
+// THE THREE STAMPS (30.3, 30.3+, 30.4): one round soft burst under the foot on each, gone before the next.
+const STAMPS = [BLOWS[2]!, BLOWS[3]!, BLOWS[4]!] as const
+const VOLLEY = { called: '28.2+', lands: ['28.3', '28.3+', '28.4', '28.4+'], behind: 9, high: 520, alone: [[275, 517], [360, 640], [450, 430], [540, 560]] } as const
 const fire: Fire = (n) => {
   const out: Flame[] = []
-  const knee = struck(at(PLATE.off))
-  if (knee) sparks(n, at(PLATE.off), knee, out)
+  const off = at(KNEE_PLATE.off), knee = struck(off)
+  if (knee) { sparks(n, off, knee, out); glint(n, off, knee, KNEE_PLATE.to, out) }
+  for (const b of STAMPS) { const on = at(b[1]), foot = aimed(on, [b], him).lands; if (foot) stamp(n, on, foot, out) }
   const called = at(VOLLEY.called)
   if (n < called || n > at('29.1')) return out
   const pod = pointOf(stance(n), -70, 0, 190)
   VOLLEY.lands.forEach((beat, i) => {
     const lands = at(beat), he = him(i === 0 ? called : lands - VOLLEY.behind) ?? { x: VOLLEY.alone[i]![0], y: VOLLEY.alone[i]![1] }
     const to = { x: he.x, y: he.y, z: 0 }
-    if (n < lands) out.push(landing(to, (n - called) / (lands - called), VOLLEY.share))
     rocket(n, pod, to, lands, VOLLEY.high, out)
   })
   return out
