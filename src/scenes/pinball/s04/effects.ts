@@ -27,7 +27,9 @@ export const E = {
   // The coal: its glow as a coal (0 to 1), and the frames over which his fire sinks to it after the third blow.
   coal: 0.55, sink: 6,
   // THE WIND-UP (T88 A 2): the level of the flame on him on windUp's frame and on the last before click3, and how bright his glass's rim goes.
-  wind: [0.12, 1], rim: 0.8,
+  wind: [0.35, 0.7], rim: 0.8,
+  // THE HOLD: the level of the flame on him from click2 to doorLit, and from doorLit to windUp (the wind-up starts where the second stands).
+  hold: [0.2, 0.35],
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
   click: 5, clickWide: [0.16, 0.42],
   // The ring's burst on the flipper runs this many frames from the click (the effects kit's number); the flipper's top lies this high over the floor.
@@ -111,6 +113,9 @@ export const draw: Draw = (at, out) => {
     // catch (T81: the scene's low place). T63 a: the coal JUMPS ONCE on the door's light, his answer to it, and falls back.
     const sunk = clamp((n - f(N.stop)) / E.sink), door = n - f(N.doorLit)
     if (sunk < 1) { fx.burn(out, { ...fire, lit, level: 1 - sunk }); fx.calm(out, sunk) }
+    // THE HOLD'S LEVELS (the picture and the sound's roar go by one list): a coal from the steel ball's blow to click2; the flipper's blow wakes a
+    // small flame (E.hold[0]) from click2; ONE jump (E.hold[1]) on the door's light; the wind-up takes it on from there.
+    else if (n >= f(N.click2)) fx.burn(out, { ...fire, lit, level: door >= 0 ? E.hold[1]! : E.hold[0]! })
     fx.coal(out, { ...fire, glow: Math.min(1, E.coal * sunk + (door >= 0 ? E.jump * Math.max(0, 1 - door / E.jumpDies) : 0)) })
   } else if (n < f(N.click3)) {
     // THE WIND-UP (T88 A 2): his fire rises with the wind-up, and with nothing else, a little more on every frame (T43): the coal's glow to full,
