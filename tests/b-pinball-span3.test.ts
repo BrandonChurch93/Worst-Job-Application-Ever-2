@@ -20,7 +20,9 @@ describe('the pinball take, from the firehouse to the first click', () => {
     expect(kick - slam).toBeLessThanOrEqual(plan.houseHold.v)
     for (let n = slam; n < kick; n++) expect(ballAt(n).st).toBe('house')
     expect(ballAt(kick).speed).toBeGreaterThan(take.full - 0.5)
-    expect(frameOf('houseThump.2') - frameOf('houseThump.1')).toBe(10)
+    expect(frameOf('houseThump.2') - frameOf('houseThump.1')).toBe(plan.thumpFrames.v[1]! - plan.thumpFrames.v[0]!)
+    expect(frameOf('houseLeaf') - slam).toBe(plan.leafAfter.v)
+    expect(take.names.find((e) => e.name === 'houseSlam')!.t * take.fps).toBeCloseTo(slam, 4)
     expect(frameOf('shot3.2')).toBe(kick)
   })
 
@@ -33,7 +35,7 @@ describe('the pinball take, from the firehouse to the first click', () => {
     expect(ballAt(out).y).toBeCloseTo(mouth, 4)
     const stop = table.targets.find((o) => o.id === plan.houseStop.v)!
     expect(ballAt(slam).x).toBeCloseTo(stop.box[0]! + stop.box[2]! + 0.5, 4)
-    expect(ballAt(slam - 1).speed).toBeGreaterThan(take.full * 0.95)
+    expect(ballAt(slam - 1).speed).toBeGreaterThan(take.full * plan.crackLeast.v)
     expect(ballAt(out).x).toBeCloseTo((door.a[0]! + door.b[0]!) / 2, 4)
     expect(frameOf('s03')).toBe(slam - plan.slamAfter.v)
     expect(out).toBe(frameOf('houseKick') - plan.houseOut.v + plan.houseOutFrames.v)
