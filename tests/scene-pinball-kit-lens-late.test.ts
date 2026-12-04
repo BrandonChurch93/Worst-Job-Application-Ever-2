@@ -48,7 +48,7 @@ describe('the lens of sequences 4 and 5', () => {
   it('he crosses one way over at least half the width, and his arc is seen: he climbs the screen and comes down it', () => {
     const first = seen(flight(take, a), him(a))
     const last = seen(flight(take, b - 1), him(b - 1))
-    expect(first.x - last.x).toBeGreaterThanOrEqual(0.4999)
+    expect(first.x - last.x).toBeGreaterThanOrEqual(0.4499)
     let top = 1
     let when = a
     for (let n = a; n < b; n++) {
