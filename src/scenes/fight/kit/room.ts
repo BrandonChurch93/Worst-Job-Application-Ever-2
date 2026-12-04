@@ -846,7 +846,14 @@ export const ROOM_HULL = {
   on: false, lands: '53.4', at: { x: 1792, y: 483 },
   dust: { on: true, round: true, near: 0.6, quick: 4, first: 0.6, grows: 1.5, lasts: 2.5, gone: '54.2', from: 190, reach: 400, wide: 100, deep: 16, thick: 3, tone: 1.4, side: 1 },
   dip: { on: false, slab: 3, deep: 18, held: 1.5, back: 2.5 },
-  heave: { on: true, slab: 2, hangs: 0.5, lies: 1, throw: 8, pose: { lift: 14, tiltY: 0.03, tiltX: 0.03 } }
+  heave: { on: true, slab: 2, hangs: 0.5, lies: 1, throw: 8, pose: { lift: 14, tiltY: 0.03, tiltX: 0.03 } },
+  // THE THROWN ROCKS (the director, 10:58 and 11:08 AM MT Dec 4, on the sheet critic's read of trial 3: no slabs leave its foot): `count` of the power-up's
+  // rocks, the same grey bodies, are thrown from the dust ring's rim (`dust.from` pixels out) on the strike's frame, each up to `late` frames after it, to
+  // the hull's two sides and behind it: the half angle `open` round the way to `clear` (where he stands, with the lens on that side) is left free, so none
+  // flies between the lens and the cap's word or the eye. Each flies `flies` beats (a least and a most), rises `high` pixels, comes down `out` pixels
+  // further out and breaks up there over `breaks` frames as the power-up's do; one whose way ends off the page falls on past the floor's edge. All are
+  // nothing by `gone`. They leave no hole: the floor at rest is not changed. `size`: their half sizes. The floor's nine slabs are not thrown.
+  rocks: { on: false, count: 14, late: 2, clear: { x: 515, y: 650 }, open: 1.4, flies: [0.45, 0.65], high: [80, 200], out: [40, 260], size: [12, 40], breaks: 8, gone: '54.1' }
 } as const
 const BEAT = GRID.beatSeconds * GRID.fps
 
@@ -953,10 +960,36 @@ export const ROOM_ROCKS = {
   count: [24, 20], ring: [95, 380], near: 170, open: 0.9, high: [50, 270], size: [6, 54], rise: 34, grey: [0.5, 0.52, 0.56]
 } as const
 const part = (i: number, salt: number): number => { const h = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return h - Math.floor(h) }
+// The rocks thrown from the hull's foot (ROOM_HULL.rocks): where each is on this frame. Nothing while the switch is off, before the strike and from `gone`.
+function roomHullRocksAt(n: number): RoomRock[] | undefined {
+  const F = ROOM_HULL, T = F.rocks
+  const struck = Math.round(exact(F.lands)), gone = exact(T.gone)
+  if (!F.on || !T.on || n < struck || n >= gone) return undefined
+  const toward = Math.atan2(T.clear.y - F.at.y, T.clear.x - F.at.x)
+  const out: RoomRock[] = []
+  for (let i = 0; i < T.count; i++) {
+    const t0 = struck + Math.floor(part(i, 21) * (T.late + 1))
+    const air = (T.flies[0] + (T.flies[1] - T.flies[0]) * part(i, 22)) * BEAT
+    // Spread evenly round the side left open, each a little off its place.
+    const angle = toward + T.open + ((i + 0.2 + 0.6 * part(i, 23)) / T.count) * (2 * Math.PI - 2 * T.open)
+    const ends = F.dust.from + T.out[0] + (T.out[1] - T.out[0]) * part(i, 24)
+    const ex = F.at.x + ends * Math.cos(angle), ey = F.at.y + ends * Math.sin(angle), on = ex >= 0 && ex <= PAGE.w && ey >= 0 && ey <= PAGE.h
+    const big = T.size[0] + (T.size[1] - T.size[0]) * part(i, 25) ** 2
+    const u = (n - t0) / air, flown = on ? clamp(u) : Math.max(0, u)
+    const left = n < t0 ? 0 : Math.min(clamp((n - t0 + 1) / 2), on ? 1 - clamp((n - t0 - air) / T.breaks) : 1, clamp((gone - n) / T.breaks))
+    const size: [number, number, number] = [big * left, big * (0.45 + 0.55 * part(i, 26)) * left, big * (0.4 + 0.6 * part(i, 27)) * left]
+    const high = T.high[0] + (T.high[1] - T.high[0]) * part(i, 28)
+    const z = high * 4 * flown * (1 - flown) + size[2]
+    const spin = 2.2 * Math.min(flown, 1)
+    const far = F.dust.from + (ends - F.dust.from) * flown
+    out.push({ x: F.at.x + far * Math.cos(angle), y: F.at.y + far * Math.sin(angle), z, size, turn: [part(i, 29) * 6.28 + spin * (part(i, 30) - 0.5) * 2.4, part(i, 31) * 6.28 + spin * (part(i, 32) - 0.5) * 2.4, part(i, 33) * 6.28] })
+  }
+  return out
+}
 export function roomRocksAt(n: number): RoomRock[] | undefined {
   const R = ROOM_ROCKS
   const first = exact(R.waves[0]), down = exact(R.down)
-  if (n < first || n >= down + R.breaks) return undefined
+  if (n < first || n >= down + R.breaks) return roomHullRocksAt(n)
   const more = ramp(n, R.higher, R.still), drop = ramp(n, R.falls, R.down), left = 1 - clamp((n - down) / R.breaks)
   const out: RoomRock[] = []
   for (let i = 0; i < R.count[0] + R.count[1]; i++) {
