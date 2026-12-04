@@ -10,7 +10,7 @@ const at = (place: string): number => {
 }
 const clock: Clock = { at, fps: 60 }
 // Where the numbers lie in the shape's list (the kit's own layout).
-const WHITE_AT = 30, SPARK = 36, SPARKS = 48, LENGTH = 78
+const MID = 18, WHITE_AT = 30, SPARK = 36, SPARKS = 48, LENGTH = 78
 const all = (n: number, who: Who = {}): { id: string; part: string; v: number[] }[] => lightsOfEven(n, clock, who, true) as { id: string; part: string; v: number[] }[]
 const FISTS = { '29.3+': { x: 770, y: 540, z: 250 }, '29.4': { x: 772, y: 536, z: 256 }, '29.4+': { x: 768, y: 542, z: 248 } }
 
@@ -79,26 +79,43 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(at('29.4') - at('29.3+')).toBeGreaterThanOrEqual(14)
     expect(at('29.4+') - at('29.4')).toBeGreaterThanOrEqual(14)
   })
-  it('grows the light between his hands from 33.3 to the blast, then lays his hand blast\'s own landing on the plate', () => {
-    const who = { palms: { x: 590, y: 700, z: 62 }, plate: { x: 612, y: 702, z: 60 }, he: { x: 560, y: 700 } }
+  it('grows the light between his hands from 33.3, sends ONE ball across from his palms to the plate, and lays his hand blast\'s own landing there on 33.4', () => {
+    const who = { palms: { x: 444, y: 561, z: 62 }, plate: { x: 548, y: 754, z: 120 }, he: { x: 444, y: 561 } }
     const palms = (n: number): number[] | undefined => all(n, who).find((s) => s.id === EVEN_ID.palms)?.v
     const blast = (n: number): number[] | undefined => all(n, who).find((s) => s.id === EVEN_ID.blast)?.v
-    const a = at(BLAST.from), b = at(BLAST.on)
+    const a = at(BLAST.from), b = at(BLAST.on), go = b - BLAST.fly
+    expect(BLAST.fly).toBeGreaterThanOrEqual(3)
     expect(palms(a - 1)).toBeUndefined()
-    expect(palms(a)!.slice(SPARK, SPARK + 6)).toEqual([1, 590, 700, 62, BLAST.r[0], BLAST.k[0]])
-    for (let n = a; n < b - 1; n++) expect(palms(n + 1)![SPARK + 4]!).toBeGreaterThan(palms(n)![SPARK + 4]!)
-    expect(palms(b - 1)![SPARK + 4]!).toBeGreaterThan(BLAST.r[1] - 2)
-    expect(palms(b)![SPARK + 4]!).toBeLessThan(palms(b - 1)![SPARK + 4]!)
-    for (let n = b; n < b + BLAST.gone - 1; n++) expect(palms(n + 1)![SPARK + 4]!).toBeLessThan(palms(n)![SPARK + 4]!)
-    expect(palms(b + BLAST.gone)).toBeUndefined()
-    // No blast before its beat; on it, the white at the plate, opening and thinning, and sparks thrown back toward him.
-    expect(blast(b - 1)).toBeUndefined()
-    expect(blast(b)!.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 612, 702, 60])
+    expect(palms(a)!.slice(SPARK, SPARK + 6)).toEqual([1, 444, 561, 62, BLAST.r[0], BLAST.k[0]])
+    for (let n = a; n < go - 1; n++) expect(palms(n + 1)![SPARK + 4]!).toBeGreaterThan(palms(n)![SPARK + 4]!)
+    expect(palms(go - 1)![SPARK + 4]!).toBeGreaterThan(BLAST.r[1] - 3)
+    // The light between his hands is spent as the ball leaves: gone within a few frames of that, and before the landing.
+    expect(palms(go)![SPARK + 4]!).toBeLessThan(palms(go - 1)![SPARK + 4]!)
+    for (let n = go; n < go + BLAST.gone - 1; n++) expect(palms(n + 1)![SPARK + 4]!).toBeLessThan(palms(n)![SPARK + 4]!)
+    expect(palms(go + BLAST.gone)).toBeUndefined()
+    // THE BALL: nothing before it leaves; on the frame it leaves it is AT his palms; then seen on every frame of its way, each step the
+    // same, straight to the plate, never slowing; no white while it flies.
+    expect(blast(go - 1)).toBeUndefined()
+    expect(blast(go)!.slice(MID, MID + 4)).toEqual([1, 444, 561, 62])
+    const far = Math.hypot(548 - 444, 754 - 561, 120 - 62)
+    for (let n = go; n < b; n++) {
+      const v = blast(n)!
+      expect(v[MID]).toBe(1)
+      expect(v[WHITE_AT]).toBe(0)
+      expect(Math.hypot(v[MID + 1]! - 444, v[MID + 2]! - 561, v[MID + 3]! - 62)).toBeCloseTo((far * (n - go)) / BLAST.fly, 6)
+    }
+    // ON the beat it has landed: no ball, the white at the plate, opening and thinning, and sparks thrown back toward him.
+    expect(blast(b)![MID]).toBe(0)
+    expect(blast(b)!.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 548, 754, 120])
     expect(blast(b + 4)![WHITE_AT + 4]!).toBeGreaterThan(blast(b)![WHITE_AT + 4]!)
     expect(blast(b + 4)![WHITE_AT + 5]!).toBeLessThan(blast(b)![WHITE_AT + 5]!)
     expect(blast(b)![SPARKS]).toBe(1)
-    expect(Math.cos(blast(b)![SPARKS + 6]!)).toBeLessThan(0)
+    expect(Math.sin(blast(b)![SPARKS + 6]!)).toBeLessThan(0)
     expect(blast(b + 40)).toBeUndefined()
+    // No palms handed in while it flies: no ball is guessed; the landing still stands on its beat.
+    const bare = (n: number): number[] | undefined => all(n, { plate: who.plate }).find((s) => s.id === EVEN_ID.blast)?.v
+    for (let n = go; n < b; n++) expect(bare(n)).toBeUndefined()
+    expect(bare(b)![WHITE_AT]).toBe(1)
     // Its white keeps its lamp as it stands; with the lamp put out the list is one longer, with a 1 there, and nothing else differs.
     expect(BLAST.lamp).toBe(true)
     expect(blast(b)!.length).toBe(LENGTH)
