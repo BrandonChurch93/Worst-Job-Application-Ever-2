@@ -4,6 +4,7 @@ import { FURNACE } from '../../../boss/look1/dread'
 import { BTN, HIPS, HULL, LEG } from '../../../boss/look1/numbers'
 import { K, legIk } from '../../../boss/look1/pose'
 import { lookKit, pillOutline, plateAt, ringPlate } from '../../../boss/look1/kit'
+import type { Emitter } from '../../../real/types'
 import { at } from '../clock'
 
 export const LAMP = { greaves: 0, knees: 1, hull: 2, blades: 3, helm: 4 } as const
@@ -20,8 +21,11 @@ export interface MachineStates {
   sag: number
   roar: number
   bare?: number
+  tip?: readonly [fore: number, left: number]
   press?: number
   chips?: boolean
+  floor?: number
+  seam?: number
 }
 
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
@@ -30,7 +34,7 @@ export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, 
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
 export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42, bow: 0.16 } as const
-export const BARE = { own: [0.692, 0.122, 0.0139], gloss: 0, whole: false, from: '5.1', lies: '55.3', not: [['8.1', '9.1'], ['13.1', '14.4'], ['32.1', '33.1']], blend: 4 } as const
+export const BARE = { own: [0.692, 0.122, 0.0139], gloss: 0, whole: false as boolean, from: '5.1', lies: '55.3', not: [['8.1', '9.1'], ['13.1', '14.4'], ['32.1', '33.1']], blend: 4 } as const
 export const bareAt = (n: number): number => {
   if (n >= at(BARE.lies)) return 1
   if (!BARE.whole || n < at(BARE.from)) return 0
@@ -40,7 +44,8 @@ export const bareAt = (n: number): number => {
 }
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
-export const WHITE = { colour: [3.4, 3, 2.4], reach: 26, deck: 0.5 } as const
+export const LEAN = { on: false as boolean } as const
+export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.48, 0.15] as [number, number, number], own: 0.8, power: 0.7, reach: 260, high: 40 }, deck: 0.5 } as const
 
 type Basic = THREE.MeshBasicMaterial
 const isBasic = (m: unknown): m is Basic => !!m && (m as Basic).isMeshBasicMaterial === true
@@ -51,7 +56,7 @@ const boxed = (o: THREE.Object3D, w: number, h: number): o is THREE.Mesh => {
 }
 const under = (o: THREE.Object3D, name: RegExp): boolean => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (name.test(q.name)) return true; return false }
 
-export interface StatesOf { set(s: MachineStates): void; turret: { keep(): void; put(): void; shut(): void }; found: Record<string, number> }
+export interface StatesOf { set(s: MachineStates, light?: (e: Emitter) => void): void; turret: { keep(): void; put(): void; shut(): void }; found: Record<string, number> }
 
 export function machineStates(object: THREE.Object3D): StatesOf {
   const kit = lookKit()
@@ -66,7 +71,8 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const kneeRing = all.find((m) => m.geometry.type === 'TorusGeometry' && (m.geometry as THREE.TorusGeometry).parameters.radius === ARMOUR.kneeSeam.r)
   const knees = one('knee lamps', kneeRing)
   const greaves = one('greave lamps', all.find((m) => m.geometry.type === 'BoxGeometry' && isBasic(m.material) && under(m, /^(thigh|shin)\./)))
-  const hullLine = one('hull seam lamps', all.find((m) => boxed(m, ARMOUR.seam.long, ARMOUR.seam.wide)))
+  const hullSeams = all.filter((m) => boxed(m, ARMOUR.seam.long, ARMOUR.seam.wide))
+  const hullLine = one('hull seam lamps', hullSeams[0])
   const helmEdges = all.filter((m) => boxed(m, ARMOUR.helm.edge.wide, ARMOUR.helm.edge.wide))
   const helmLine = one('helm lamps', helmEdges[0])
   const hotEdge = (c: THREE.Object3D): c is THREE.Mesh => isBasic((c as THREE.Mesh).material) && ((c as THREE.Mesh).material as Basic).vertexColors && !((c as THREE.Mesh).material as Basic).transparent
@@ -151,6 +157,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   leaf.position.set(0, -LID.side * (BTN.h / 2 + LID.over), 0)
   lid.add(leaf)
   body.add(lid)
+  const capAt = new THREE.Vector3()
   const whiteMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false })
   const white = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * WHITE.reach, BTN.h + 2 * WHITE.reach, BTN.r + WHITE.reach, 8), pillOutline(BTN.w + 2, BTN.h + 2, BTN.r + 1, 8).reverse(), 2, 0), whiteMat)
   white.castShadow = false
@@ -171,13 +178,15 @@ export function machineStates(object: THREE.Object3D): StatesOf {
 
   const spin = new THREE.Vector3()
   const pitchAxis = new THREE.Vector3(0, 1, 0)
+  const tipAxis = new THREE.Vector3()
   const arm = new THREE.Vector3()
   const stood = new THREE.Vector3()
   const faced = new THREE.Quaternion()
-  const set = (s: MachineStates): void => {
+  const set = (s: MachineStates, light?: (e: Emitter) => void): void => {
     const live = kneeRing!.visible && figure.visible
     const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1)
     const eye = Math.max(0, s.eye)
+    for (const m of hullSeams) m.scale.set(1, s.seam ?? 1, s.seam ?? 1)
     if (live) {
       greaves.color.multiplyScalar(lampOf(LAMP.greaves))
       knees.color.multiplyScalar(lampOf(LAMP.knees))
@@ -189,8 +198,9 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       deckSeam.color.multiplyScalar(lampOf(LAMP.hull))
       hatchSeam.color.multiplyScalar(lampOf(LAMP.hull))
       for (const m of sparks) m.opacity *= Math.min(1, lampOf(LAMP.hull))
-      floorGlow.opacity *= Math.min(1, lampOf(LAMP.hull))
-      pool.opacity *= Math.min(1, lampOf(LAMP.hull))
+      const floor = Math.min(1, Math.max(0, s.floor ?? lampOf(LAMP.hull)))
+      floorGlow.opacity *= floor
+      pool.opacity *= floor
       fire.scale.z *= Math.min(1, lampOf(LAMP.hull))
       fire.visible = lampOf(LAMP.hull) > 0.02
       slit.color.multiplyScalar(eye)
@@ -216,7 +226,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     glint.visible = flash > 0.01
     glint.position.x = (shut - 0.5) * (BTN.w + 2 * LID.over) * GLINT.reach
     glintMat.color.setRGB(GLINT.colour[0] * flash, GLINT.colour[1] * flash, GLINT.colour[2] * flash)
-    const bare = Math.min(1, Math.max(0, s.bare ?? 0))
+    const bare = Math.min(1, Math.max(0, s.bare ?? 0, WHITE.lamp ? WHITE.glow.own * Math.min(1, s.white) : 0))
     if (bare > 0) {
       const b = kit.button, e = b.emissive, rest = 1 - bare, dull = 1 - bare * (1 - BARE.gloss)
       e.setRGB(e.r * rest + BARE.own[0] * bare, e.g * rest + BARE.own[1] * bare, e.b * rest + BARE.own[2] * bare)
@@ -233,9 +243,14 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       lid.rotation.x += L.spin[0] * t
       lid.rotation.y += L.spin[1] * t
     }
-    white.visible = shown && s.white > 0
+    white.visible = WHITE.ring && shown && s.white > 0
     white.position.set(button.position.x, button.position.y, button.position.z + 1)
     whiteMat.color.setRGB(WHITE.colour[0] * s.white, WHITE.colour[1] * s.white, WHITE.colour[2] * s.white)
+    if (WHITE.lamp && light && shown && s.white > 0) {
+      const L = WHITE.glow
+      object.worldToLocal(button.getWorldPosition(capAt))
+      light({ x: capAt.x + 960, y: 540 - capAt.y, z: capAt.z + (BTN.tall + L.high) * K, colour: L.colour, power: L.power * s.white, reach: L.reach })
+    }
     bores.visible = shown && live && s.bores.some((b) => b > 0)
     boreMats.forEach((m, i) => { const b = Math.max(0, s.bores[i] ?? 0); m.color.setRGB(BORE.hot[0] * b, BORE.hot[1] * b, BORE.hot[2] * b) })
 
@@ -270,12 +285,12 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       const tall = helm.scale.x
       helm.position.set((px - spin.x) * tall, 0, (pz - spin.z) * tall)
     }
-    const sag = s.sag / K, bow = ROARS.bow * s.roar
-    if (live && (sag > 0 || bow > 0)) {
+    const sag = live ? s.sag / K : 0, fore = (live ? ROARS.bow * s.roar : 0) + (s.tip?.[0] ?? 0), left = s.tip?.[1] ?? 0, tip = Math.hypot(fore, left)
+    if (figure.visible && (sag > 0 || tip > 0)) {
       stood.copy(body.position)
       faced.copy(body.quaternion).invert()
       body.position.z -= sag
-      body.rotateY(bow)
+      if (tip > 0) body.rotateOnAxis(tipAxis.set(-left / tip, fore / tip, 0), tip)
       legs.forEach((l, i) => {
         const up = l.upper!, low = l.lower!, foot = l.foot!
         if (!up.visible) return

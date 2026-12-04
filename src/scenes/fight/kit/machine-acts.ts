@@ -4,6 +4,8 @@ import { SLAM } from '../../../boss/film/breaks'
 import { capNow, capSet } from '../../../boss/film/cap'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { setFightClock } from '../../../boss/fight/score'
+import { railKey, railNow } from '../../../boss/look1/draw'
+import { bossRim } from '../../../boss/look1/kit'
 import { BTN } from '../../../boss/look1/numbers'
 import { BIG } from '../../../boss/tune'
 import type { ViewBig, ViewGun } from '../../../boss/view'
@@ -103,6 +105,8 @@ export interface Stance {
   gone?: number
   after?: number
   cap?: { x: number; y: number; z: number; roll?: number; pitch?: number; turn?: number }
+  shed?: { since: number; to: Spot }
+  calm?: number
   blast?: { x: number; y: number }
 }
 
@@ -306,7 +310,9 @@ const carry = (m: Machine, by: { x: number; y: number; z: number; roll?: number;
 
 // With Thursday's long fight on, the old body adds that fight's own answers (a place, a turn, feet) to every old frame past the old round two. A borrowed
 // frame is posed with that fight's clock held before the fight, so the old move plays plain on the stand of the table, and the clock is put back.
-const BEFORE_FIGHT = (): number => 0
+// The old lamps read the same clock at three frames: the frame posed, the third hit and the fall. The third hit stands one frame after the held clock
+// and the fall far enough beyond it, so a move borrowed from the old film's last third burns its lamps and its eye whole, not as a dying machine's.
+const BEFORE_FIGHT = (file: number): number => (file === CUE.HIT3 ? 1 : file === CUE.FALL ? CUE.FALL - CUE.VOLLEY + 2 : 0)
 // The acted frame on which a frame's shutter opens. With the switch on the machine stands there for the whole of the frame, as the pointer does in the
 // old film's typing part: a body thrown 16 pixels a frame, drawn at two moments of one frame, shows the word on its cap twice. The switch is off.
 export const SHUTTER: { held: boolean } = { held: false }
@@ -324,9 +330,116 @@ export function act(asked: number, m: Machine, s: Stance, light?: (e: Emitter) =
   m.group.visible = s.hidden !== true
   if (s.hidden === true) return
   if (!FIGHT_ON) return posed(n, m, s, light)
-  setFightClock(BEFORE_FIGHT)
+  const old = s.old ?? OLD.calm
+  setFightClock((file) => (file === old ? 0 : BEFORE_FIGHT(file)))
   try { posed(n, m, s, light) } finally { setFightClock(fightOwn) }
 }
+
+// THE KNEE PLATE: the top plate of the near foreleg's thigh and the lamp on it are thrown off the leg and lie where they fall (page pixels and
+// pixels over the floor), turning as they fly and flat on the floor after; the joint is bare from then on. With no `shed` they sit on the leg.
+export const SHED = { leg: 'thigh.0', flight: 18, high: 130, turns: 1, yaw: 0.6, lies: 7, burst: 70, frames: 12, sparks: 9, far: 190, tail: 0.3, wide: 2.5 } as const
+// ORDER 693, ONE SWITCH: with `PLATE_STAYS.off` the plate lies where it fell and the joint is bare from 29.1a to the machine's end, in every cell;
+// without it the plate is back on the leg from 33.1, as it was built before. A cell that does not act through this kit calls `bared`.
+export const KNEE_PLATE = { off: '29.1a', back: '33.1', to: { x: 575, y: 650, z: 0 } } as const
+export const PLATE_STAYS: { off: boolean } = { off: true }
+export const shedAt = (n: number): Stance['shed'] => (n >= at(KNEE_PLATE.off) && (PLATE_STAYS.off || n < at(KNEE_PLATE.back)) ? { since: n - at(KNEE_PLATE.off), to: KNEE_PLATE.to } : undefined)
+export const bared = (n: number, m: Machine): void => shedPlate(m, shedAt(n))
+interface Plate { leg: THREE.Object3D; parts: { o: THREE.Object3D; rest: THREE.Matrix4; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 }[]; thin: THREE.Vector3 }
+const plates = new WeakMap<Machine, Plate | null>()
+const plateOf = (m: Machine): Plate | null => {
+  if (!plates.has(m)) {
+    const leg = m.look.object.getObjectByName(SHED.leg)
+    const boxes = (leg?.children ?? []).filter((c) => (c as THREE.Mesh).isMesh && (c as THREE.Mesh).geometry.type === 'BoxGeometry') as THREE.Mesh[]
+    const size = (b: THREE.Mesh): { width: number; height: number; depth: number } => (b.geometry as THREE.BoxGeometry).parameters
+    const plate = boxes.reduce<THREE.Mesh | null>((a, b) => (!a || size(b).width * size(b).height * size(b).depth > size(a).width * size(a).height * size(a).depth ? b : a), null)
+    const lamp = plate && leg ? leg.children[leg.children.indexOf(plate) + 1] : undefined
+    if (!leg || !plate) plates.set(m, null)
+    else {
+      const d = size(plate), thin = d.width <= d.height && d.width <= d.depth ? new THREE.Vector3(1, 0, 0) : d.height <= d.depth ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1)
+      const parts = [plate, ...(lamp && (lamp as THREE.Mesh).isMesh ? [lamp] : [])].map((o) => ({ o, rest: new THREE.Matrix4().compose(o.position, o.quaternion, o.scale), p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }))
+      plates.set(m, { leg, parts, thin })
+    }
+  }
+  return plates.get(m) ?? null
+}
+const UP = new THREE.Vector3(0, 0, 1), SIDE = new THREE.Vector3(1, 0, 0)
+function shedPlate(m: Machine, shed: Stance['shed']): void {
+  const k = plateOf(m)
+  if (!k) return
+  for (const p of k.parts) { p.o.position.copy(p.p); p.o.quaternion.copy(p.q); p.o.scale.copy(p.s) }
+  if (!shed || shed.since < 0) return
+  const root = m.group.parent
+  k.leg.updateWorldMatrix(true, false)
+  const leg = root ? new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(k.leg.matrixWorld) : k.leg.matrixWorld.clone()
+  const now = new THREE.Matrix4().multiplyMatrices(leg, k.parts[0]!.rest)
+  const from = new THREE.Vector3(), q0 = new THREE.Quaternion(), size = new THREE.Vector3()
+  now.decompose(from, q0, size)
+  const u = Math.min(1, shed.since / SHED.flight)
+  const at = new THREE.Vector3(mix(from.x, shed.to.x - 960, u), mix(from.y, 540 - shed.to.y, u), mix(from.z, shed.to.z + SHED.lies, u) + SHED.high * 4 * u * (1 - u))
+  const flat = new THREE.Quaternion().setFromAxisAngle(UP, SHED.yaw).multiply(new THREE.Quaternion().setFromUnitVectors(k.thin, UP))
+  const q = q0.clone().slerp(flat, ease(u)).premultiply(new THREE.Quaternion().setFromAxisAngle(SIDE, 2 * Math.PI * SHED.turns * u))
+  const moved = new THREE.Matrix4().compose(at, q, size).multiply(now.clone().invert())
+  const back = leg.clone().invert()
+  for (const p of k.parts) new THREE.Matrix4().multiplyMatrices(back, moved).multiply(leg).multiply(p.rest).decompose(p.o.position, p.o.quaternion, p.o.scale)
+}
+
+// A borrowed move whose feet stand elsewhere than the calm body's: its legs are run from the calm ones (share 1) to its own (share 0), so no foot
+// changes place in one frame where the move begins and ends.
+const LEGS = ['thigh', 'shin', 'foot'] as const
+const legsKept = new WeakMap<Machine, { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion }[]>()
+const legsOf = (m: Machine): { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion }[] => {
+  if (!legsKept.has(m)) legsKept.set(m, [0, 1, 2, 3].flatMap((i) => LEGS.map((k) => m.look.object.getObjectByName(`${k}.${i}`))).filter((o): o is THREE.Object3D => !!o).map((o) => ({ o, p: new THREE.Vector3(), q: new THREE.Quaternion() })))
+  return legsKept.get(m)!
+}
+// The look reads the room's light from the film frame it is posed at, so a borrowed frame brings its own hour: every colour of the calm frame, the
+// metals' shine, the cap's and the rim light are kept and put back after the borrowed pose, and the machine keeps one light through a move.
+interface Metal { m: THREE.MeshPhysicalMaterial; c: THREE.Color; e: THREE.Color | null; v: number[] }
+const metalsKept = new WeakMap<Machine, Metal[]>()
+const metalsOf = (m: Machine): Metal[] => {
+  if (!metalsKept.has(m)) {
+    const seen = new Set<THREE.Material>()
+    m.look.object.children[0]?.traverse((o) => { const k = (o as THREE.Mesh).material; for (const x of Array.isArray(k) ? k : k ? [k] : []) if ((x as THREE.MeshBasicMaterial).color) seen.add(x) })
+    metalsKept.set(m, [...seen].map((x) => ({ m: x as THREE.MeshPhysicalMaterial, c: new THREE.Color(), e: (x as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial ? new THREE.Color() : null, v: [] })))
+  }
+  return metalsKept.get(m)!
+}
+// What the calm machine does not show (the old film's vents of its last third, its sparks) a borrowed move does not show either.
+const shownKept = new WeakMap<Machine, { o: THREE.Object3D; on: boolean }[]>()
+const shownOf = (m: Machine): { o: THREE.Object3D; on: boolean }[] => {
+  if (!shownKept.has(m)) { const all: { o: THREE.Object3D; on: boolean }[] = []; m.look.object.children[0]?.traverse((o) => { all.push({ o, on: true }) }); shownKept.set(m, all) }
+  return shownKept.get(m)!
+}
+// The old film cuts the eye's glow away under its health bar, a box of the page; the fight has no bar, and under its lenses the cut is a hard edge
+// through the glow. An empty box: nothing is cut. The box is set as a look pose sets it, inside a film frame, so the look's bevel light stays on.
+const NO_RAIL = { box: [1, 0, 0, 0], band: 1 } as const
+const railed = new WeakSet<Machine>()
+export const unrailed = (m: Machine): void => {
+  if (railed.has(m)) return
+  railed.add(m)
+  m.look.object.traverse((o) => {
+    const k = (o as THREE.Mesh).material
+    if (!k || Array.isArray(k) || !String(k.customProgramCacheKey()).includes(railKey)) return
+    const before = o.onBeforeRender
+    o.onBeforeRender = (...all) => { before.apply(o, all); const was = filmFrameNow(); setFilmFrame(OLD.calm); railNow(NO_RAIL.box, 0, NO_RAIL.band); setFilmFrame(was) }
+  })
+}
+// The furnace's pools of light lie on the floor of the room, not under the machine: a borrowed move turns the whole machine about its stand, and the
+// pools are laid back where the room has them.
+interface Pool { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 }
+const poolsKept = new WeakMap<Machine, Pool[]>()
+const poolsOf = (m: Machine): Pool[] => {
+  if (!poolsKept.has(m)) poolsKept.set(m, m.look.object.children.filter((o) => (o as THREE.Mesh).geometry instanceof THREE.CircleGeometry).map((o) => ({ o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() })))
+  return poolsKept.get(m)!
+}
+const AT = new THREE.Vector3(), TURN = new THREE.Quaternion(), SIZE = new THREE.Vector3()
+// A part's place in the room the machine's group stands in.
+const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
+  o.updateWorldMatrix(true, false)
+  const room = m.group.parent
+  return room ? new THREE.Matrix4().copy(room.matrixWorld).invert().multiply(o.matrixWorld) : o.matrixWorld.clone()
+}
+// The share of the calm legs on a frame of a borrowed move: 1 at its first and last frame, 0 from `over` frames inside it.
+export const calmShare = (old: number | null, from: number, to: number, over: number): number => (old === null ? 0 : clamp(Math.max(1 - (old - from) / over, 1 - (to - old) / over)))
 
 function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): void {
   const old = s.old ?? OLD.calm
@@ -351,22 +464,60 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
   if (s.guns) view.boss.guns = [s.guns[0], s.guns[1]]
   if (s.big) view.boss.big = s.big
   if (s.gone !== undefined && s.gone > 0) { view.boss.gone = s.gone; view.boss.goneFor = s.after ?? 0; if (s.blast) view.scorch = { x0: s.blast.x, y0: s.blast.y, x1: place.x, y1: place.y } }
-  const lamp = pin && light ? (e: Emitter): void => { const c = Math.cos(turn), k = Math.sin(turn), dx = e.x - pin.x, dy = e.y - pin.y; light({ ...e, x: s.x + c * dx - k * dy, y: s.y + k * dx + c * dy }) } : light
+  const lit = 1 - (s.calm ?? 0)
+  const lamp = pin && light ? (e: Emitter): void => { const c = Math.cos(turn), k = Math.sin(turn), dx = e.x - pin.x, dy = e.y - pin.y; light({ ...e, power: e.power * lit, x: s.x + c * dx - k * dy, y: s.y + k * dx + c * dy }) } : light
   const was = filmFrameNow()
   const things = m.look.object.children
   for (const o of things) if (o.userData.fightHid === true) { o.visible = true; o.userData.fightHid = false }
+  for (const k of poolsOf(m)) { k.o.position.copy(k.p); k.o.quaternion.copy(k.q); k.o.scale.copy(k.s) }
   const lent = old !== OLD.calm
   try {
+    const legs = lent && s.calm !== undefined && s.calm > 0 ? legsOf(m) : null
+    if (legs) {
+      const gp = m.group.position.clone(), gr = m.group.rotation.z
+      m.group.position.set(0, 0, 0)
+      m.group.rotation.z = 0
+      setFilmFrame(OLD.calm)
+      m.look.pose({ ...view, boss: { ...view.boss, x: s.x, y: s.y, heading: s.heading }, arrow: { ...view.arrow, x: far.x, y: far.y } }, 1 / GRID.fps)
+      for (const l of legs) inRoom(m, l.o).decompose(l.p, l.q, SIZE)
+      m.group.position.copy(gp)
+      m.group.rotation.z = gr
+    }
+    const metals = lent ? metalsOf(m) : null
     if (lent) { setFilmFrame(OLD.calm); m.look.pose(view, 1 / GRID.fps); m.states.turret.keep() }
+    const rim = bossRim.value
+    const shown = lent ? shownOf(m) : null
+    if (shown) for (const k of shown) k.on = k.o.visible
+    if (metals) for (const k of metals) { k.c.copy(k.m.color); if (k.e) { k.e.copy(k.m.emissive); k.v = [k.m.metalness, k.m.roughness, k.m.envMapIntensity, k.m.clearcoat, k.m.specularIntensity] } }
     setFilmFrame(old)
     m.look.pose(view, 1 / GRID.fps, lamp)
+    if (shown) for (const k of shown) if (!k.on) k.o.visible = false
+    unrailed(m)
+    if (metals) {
+      bossRim.value = rim
+      for (const k of metals) { k.m.color.copy(k.c); if (k.e) { k.m.emissive.copy(k.e); k.m.metalness = k.v[0]!; k.m.roughness = k.v[1]!; k.m.envMapIntensity = k.v[2]!; k.m.clearcoat = k.v[3]!; k.m.specularIntensity = k.v[4]! } }
+    }
+    if (legs) for (const l of legs) {
+      inRoom(m, l.o).decompose(AT, TURN, SIZE)
+      const to = new THREE.Matrix4().compose(AT.lerp(l.p, s.calm!), TURN.slerp(l.q, s.calm!), SIZE)
+      if (l.o.parent) to.premultiply(inRoom(m, l.o.parent).invert())
+      to.decompose(l.o.position, l.o.quaternion, l.o.scale)
+    }
     if (lent) m.states.turret.put()
-    if (old >= CUE.STRAFE) things.forEach((o, i) => { if (i > 0 && o.visible) { o.visible = false; o.userData.fightHid = true } })
-    m.states.set({ ...CALM, bare: bareAt(n), ...s.states })
+    const pools = poolsOf(m)
+    if (old >= CUE.STRAFE) things.forEach((o, i) => { if (i > 0 && o.visible && !pools.some((k) => k.o === o)) { o.visible = false; o.userData.fightHid = true } })
+    if (pin) {
+      m.group.updateMatrix()
+      m.look.object.updateMatrix()
+      const back = new THREE.Matrix4().multiplyMatrices(m.group.matrix, m.look.object.matrix).invert().multiply(m.look.object.matrix)
+      for (const k of pools) new THREE.Matrix4().compose(k.p, k.q, k.s).premultiply(back).decompose(k.o.position, k.o.quaternion, k.o.scale)
+    }
+    m.states.set({ ...CALM, bare: bareAt(n), ...s.states }, lamp)
     if (n >= at('33.1')) m.states.turret.shut()
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
     else level(m)
+    shedPlate(m, s.shed ?? shedAt(n))
   } finally {
     setFilmFrame(was)
   }
@@ -399,12 +550,18 @@ export const arc = (a: Spot, b: Spot, high: number, u: number): Spot => ({ x: mi
 // called and growing until it lands (`u` 0 to 1); `share` makes it smaller where it lies on the machine, so the cap keeps its own colour.
 export const GLOW = { over: 26, power: [0.3, 0.85], reach: [40, 96] } as const
 export const landing = (to: Spot, u: number, share = 1): Flame => ({ kind: 'glow', at: to, colour: RED, power: mix(GLOW.power[0], GLOW.power[1], u) * share, reach: mix(GLOW.reach[0], GLOW.reach[1], u) * share })
-// A rocket: a lit bar over a hump to the place where it lands on frame `lands`; there a burst with a white core in a soft fall of fire, dust that
-// rises and thins, and a scorched mark with an ember in it that stays until `until`. Nothing of it has a hard edge.
-export const ROCKET = { flight: 30, tail: 0.08, wide: 10, blast: 20, burst: 120, lamp: 0.5, lit: 2, lift: 0.7, core: 0.3, dust: 54, rise: 70, puffs: 3, mark: 0.55, ember: 100, grey: [0.42, 0.4, 0.37], soot: [0.015, 0.012, 0.01] } as const
+// A rocket: a small dark body with a hot nose and a tail of the machine's orange that thins and fades, over a hump to the place where it lands on
+// frame `lands`; there a burst with a white core in a soft fall of fire, dust that rises and thins, and a scorched mark with an ember in it that
+// stays until `until`. Nothing of it is wider than the cap.
+export const ROCKET = { flight: 30, body: 0.035, dark: [0.05, 0.05, 0.06], nose: 8, tail: [[0.035, 0.07, 7, 0.8], [0.07, 0.11, 5, 0.5], [0.11, 0.15, 3.5, 0.28], [0.15, 0.2, 2, 0.12]], wide: 9, blast: 20, burst: 120, lamp: 0.5, lit: 2, lift: 0.7, core: 0.3, dust: 54, rise: 70, puffs: 3, mark: 0.55, ember: 100, grey: [0.42, 0.4, 0.37], soot: [0.015, 0.012, 0.01] } as const
 export const rocket = (n: number, from: Spot, to: Spot, lands: number, high: number, out: Flame[], until = lands + ROCKET.dust): void => {
   const u = (n - (lands - ROCKET.flight)) / ROCKET.flight
-  if (u > 0 && u < 1) out.push({ kind: 'bar', from: arc(from, to, high, u - ROCKET.tail), to: arc(from, to, high, u), wide: ROCKET.wide, colour: WHITE, k: 1, lamp: 0.6 })
+  if (u > 0 && u < 1) {
+    const p = (back: number): Spot => arc(from, to, high, Math.max(0, u - back))
+    for (const [a, b, wide, k] of ROCKET.tail) out.push({ kind: 'bar', from: p(b), to: p(a), wide, colour: HOT, k })
+    out.push({ kind: 'bar', from: p(ROCKET.body), to: p(0), wide: ROCKET.wide, colour: ROCKET.dark, k: 1 })
+    out.push({ kind: 'puff', at: p(0), r: ROCKET.nose, colour: HOT, k: 1, add: true }, { kind: 'glow', at: p(0), colour: HOT, power: 0.6, reach: 500 })
+  }
   if (n < lands) return
   const flat = to.z < 1
   if (n < until) {
@@ -533,3 +690,37 @@ const fire: PartMaker = {
   }
 }
 export const parts: Record<string, PartMaker> = { [FIRE]: fire }
+
+// A stamp of the foot: one round soft burst at the foot, no wider than the foot, with a white heart, gone in a few frames.
+export const STAMP = { r: 50, heart: 0.4, frames: 8, over: 40 } as const
+export const stamp = (n: number, on: number, at: { x: number; y: number }, out: Flame[]): void => {
+  const k = n - on
+  if (k < 0 || k >= STAMP.frames) return
+  const b = k / STAMP.frames, to = { x: at.x, y: at.y, z: STAMP.over }
+  out.push({ kind: 'puff', at: to, r: STAMP.r * (0.6 + 0.4 * ease(b)), colour: HOT, k: 0.9 * (1 - b), add: true })
+  out.push({ kind: 'puff', at: to, r: STAMP.r * STAMP.heart, colour: WHITE, k: (1 - b) * (1 - b), add: true })
+}
+// The thrown plate catches the light as it flies: a small hot glint rides it from the leg to where it lies, with a short tail.
+export const GLINT = { r: 16, tail: 0.14, wide: 4 } as const
+export const glint = (n: number, on: number, from: Spot, to: Spot, out: Flame[]): void => {
+  const k = n - on
+  if (k < 0 || k >= SHED.flight) return
+  const p = (u: number): Spot => ({ x: mix(from.x, to.x, u), y: mix(from.y, to.y, u), z: mix(from.z, to.z + SHED.lies, u) + SHED.high * 4 * u * (1 - u) })
+  const u = k / SHED.flight
+  out.push({ kind: 'bar', from: p(Math.max(0, u - GLINT.tail)), to: p(u), wide: GLINT.wide, colour: HOT, k: 0.6 })
+  out.push({ kind: 'puff', at: p(u), r: GLINT.r, colour: WHITE, k: 0.85, add: true }, { kind: 'glow', at: p(u), colour: HOT, power: 0.4, reach: 160 })
+}
+// A plate bursting off: a hot burst with a white core, and sparks thrown out from the place, each on its own low arc, for a few frames.
+export const sparks = (n: number, on: number, at: Spot, out: Flame[]): void => {
+  const k = n - on
+  if (k < 0 || k >= SHED.frames) return
+  const b = k / SHED.frames
+  out.push({ kind: 'puff', at, r: SHED.burst * (0.5 + 0.5 * ease(b)), colour: HOT, k: 0.9 * (1 - b), add: true })
+  out.push({ kind: 'puff', at, r: SHED.burst * 0.4, colour: WHITE, k: (1 - b) * (1 - b), add: true })
+  out.push({ kind: 'glow', at, colour: HOT, power: ROCKET.lamp * (1 - b), reach: SHED.burst * ROCKET.lit })
+  for (let i = 0; i < SHED.sparks; i++) {
+    const a = (i / SHED.sparks) * 2 * Math.PI + i * 0.7, up = 0.4 + (0.6 * ((i * 5) % SHED.sparks)) / SHED.sparks
+    const p = (u: number): Spot => ({ x: at.x + Math.cos(a) * SHED.far * u, y: at.y + Math.sin(a) * SHED.far * u * 0.6, z: Math.max(0, at.z * (1 - u * u) + SHED.high * up * 4 * u * (1 - u)) })
+    out.push({ kind: 'bar', from: p(Math.max(0, b - SHED.tail)), to: p(b), wide: SHED.wide, colour: HOT, k: 0.8 * (1 - b) })
+  }
+}
