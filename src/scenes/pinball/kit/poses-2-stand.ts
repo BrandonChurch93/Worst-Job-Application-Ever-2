@@ -167,13 +167,14 @@ const THUMPS: readonly number[] = [...[1, 2, 3, 4, 5, 6].filter((i) => has(`hous
 // The way he was going when the Student Loans plate stopped him (ruling T59 f): from his place two frames before the slam to his place on it, off the take.
 const INTO: V3 = sub(glassOf(ballAt(at('houseSlam'))).at, glassOf(ballAt(at('houseSlam') - 2)).at)
 // `out`: the frame the take moves him again (the leave to jolt his glass ends there, ruling T64 a).
-export const HOUSE = { from: at('houseSlam'), until: at('houseKick'), thumps: THUMPS, into: INTO, out: has('houseOut') ? at('houseOut') : at('houseKick') }
+// `land`: the frame the leaf lands on his crown (ruling T70; the take names it houseLeaf); until the clock has the name it is the slam's own frame.
+export const HOUSE = { from: at('houseSlam'), land: has('houseLeaf') ? at('houseLeaf') : at('houseSlam'), until: at('houseKick'), thumps: THUMPS, into: INTO, out: has('houseOut') ? at('houseOut') : at('houseKick') }
 const FRONT: V3 = [0.32, -0.88, 0.34]
 export function rough3(n: number): StandFrame {
   // His glass on the take's place, jolted under each of the leaf's blows (ruling T59 c). The lens stands on the take's place, so the jolt is seen.
   const taken = glassOf(ballAt(n))
   const under = n >= HOUSE.from && n < HOUSE.until
-  const glass: Glass = under ? { ...taken, at: add(taken.at, pinnedJolt(n, taken, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.out, into: HOUSE.into })) } : taken
+  const glass: Glass = under ? { ...taken, at: add(taken.at, pinnedJolt(n, taken, leafFoot(taken), HOUSE.thumps, { from: HOUSE.land, struck: HOUSE.from, until: HOUSE.out, into: HOUSE.into })) } : taken
   const far = BALL / (1 / 4) / (2 * Math.tan((fovDeg * Math.PI) / 360))
   const to: V3 = [taken.at[0], taken.at[1] + 0.04 * far, taken.at[2] + 0.02 * far]
   const lens: CameraPose = { eye: [to[0] + FRONT[0] * far, to[1] + FRONT[1] * far, to[2] + FRONT[2] * far], target: [to[0], to[1], to[2]], up: [0, 0, 1], fov: fovDeg, focus: far, aperture: 6 }
@@ -182,26 +183,30 @@ export function rough3(n: number): StandFrame {
   const rides = ride(n, glass, eye, { path: middle })
   // As the sequence's cell calls it: his point comes round from the seat he had the frame before the slam (point first along his way) under the first blow.
   const before = ride(HOUSE.from - 1, glassOf(ballAt(HOUSE.from - 1)), eye, { path: middle })
-  const seat = !under ? rides : pinned(n, glass, eye, leafFoot(taken), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.until, into: HOUSE.into, before, over: 5 })
+  const seat = !under ? rides : pinned(n, glass, eye, leafFoot(taken), HOUSE.thumps, { from: HOUSE.land, struck: HOUSE.from, until: HOUSE.until, into: HOUSE.into, before, over: 5 })
   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `pinned under the firehouse's door, frame ${n}` }
 }
 
-// ACTS 6 AND 7 ON A STAND-IN PATH (the take has no lawful path past sequence 2 yet): kicked back up the Street he rides point first; three steel balls come at him in
-// one file from the firehouse; glance, glance, stop. THE FRAMES ARE THE ONE CLOCK'S, read by name (`kickBack`, `steelHit.1` to `steelHit.3`); where the clock has no
+// ACTS 6 AND 7 ON A STAND-IN PATH (the take has no lawful path past sequence 2 yet): kicked back up the Street he rides point first; the steel balls come at him in
+// one file from the firehouse; each but the last glances off him, the last stops him. THE FRAMES ARE THE ONE CLOCK'S, read by name (`kickBack`, `steelHit.1` to `steelHit.3`); where the clock has no
 // such name yet the stand counts its own. Everything here but the acts is a stand-in: his path, the steel balls' paths, the blows, the lens.
 const P2 = (u: number, v: number): [number, number] => [u, TIER_Y[2]! + v]
 const named = (name: string, or: number): number => (has(name) ? at(name) : or)
-const HITS: readonly [number, number, number] = [named('steelHit.1', 739), named('steelHit.2', 749), named('steelHit.3', 759)]
-const KICK = named('kickBack', HITS[0] - 12)
+// The steel balls' blows: as many as the clock names (three while it names steelHit.1 to steelHit.3; ONE, steelHit, once span 4 runs by way C, ruling T81: one
+// steel ball, which stops him). Where the clock names none the stand counts three of its own.
+const CLOCKED: readonly number[] = has('steelHit') ? [at('steelHit')] : [1, 2, 3].filter((i) => has(`steelHit.${i}`)).map((i) => at(`steelHit.${i}`))
+const HITS: readonly number[] = CLOCKED.length ? CLOCKED : [739, 749, 759]
+const LAST = HITS.length - 1
+const KICK = named('kickBack', HITS[0]! - 12)
 // The frames worth drawing: from 8 frames before the kick back to 14 after the third blow.
-export const STEEL = { from: KICK - 8, until: HITS[2] + 14, kick: KICK, hits: HITS }
+export const STEEL = { from: KICK - 8, until: HITS[LAST]! + 14, kick: KICK, hits: HITS }
 const LEGS: { n: number; p: [number, number]; v: [number, number] }[] = (() => {
-  const legs = [{ n: HITS[0] - 50, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
+  const legs = [{ n: HITS[0]! - 50, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
   const kicks: [number, number][] = [[0.045, 0.01], [0.02, -0.04], [0, 0]]
   HITS.forEach((h, i) => {
     const l = legs[legs.length - 1]!
     const p: [number, number] = [l.p[0] + l.v[0] * (h - l.n), l.p[1] + l.v[1] * (h - l.n)]
-    legs.push({ n: h, p, v: i === 2 ? [0, 0] : [l.v[0] + kicks[i]![0], l.v[1] + kicks[i]![1]] })
+    legs.push({ n: h, p, v: i === LAST ? [0, 0] : [l.v[0] + kicks[i]![0], l.v[1] + kicks[i]![1]] })
   })
   return legs
 })()
@@ -225,8 +230,8 @@ const steelAt = (i: number, n: number): { at: V3; way: V3 } => {
   if (n <= hit) return { at: [touch[0] - way[0] * speed * (hit - n), touch[1] - way[1] * speed * (hit - n), touch[2]], way }
   // After the blow it glances off: the first to his left, the second to his right, the third rolls on past him.
   const side = i === 1 ? -1 : 1
-  const off: V3 = i === 2 ? [way[0] * -0.2 + way[1] * 0.98, way[1] * -0.2 - way[0] * 0.98, 0] : [way[0] * -0.3 - side * way[1] * 0.95, way[1] * -0.3 + side * way[0] * 0.95, 0]
-  const keep = i === 2 ? 22 : 20
+  const off: V3 = i === LAST ? [way[0] * -0.2 + way[1] * 0.98, way[1] * -0.2 - way[0] * 0.98, 0] : [way[0] * -0.3 - side * way[1] * 0.95, way[1] * -0.3 + side * way[0] * 0.95, 0]
+  const keep = i === LAST ? 22 : 20
   const now = heAt(n).at
   return { at: [now[0] - way[0] * BALL + off[0] * keep * (n - hit), now[1] - way[1] * BALL + off[1] * keep * (n - hit), touch[2]], way }
 }
@@ -239,10 +244,10 @@ export function rough4(n: number): StandFrame {
   const eye = lens.eye as V3
   // Act 6: before the kick back his tip is still on what he pointed at (the sign); from the kick he comes round and rides point first.
   const before = held(n, glass, eye, toWorld(px(MID + 4), px(TIER_Y[2]! + 1), px(floorZ(2))))
-  const rides = ride(n, glass, eye, { since: KICK, from: before, or: heAt(HITS[2] - 1).v })
+  const rides = ride(n, glass, eye, { since: KICK, from: before, or: heAt(HITS[LAST]! - 1).v })
   // Act 7: he turns to the first steel ball 9 frames before its blow, and to each of the others the frame after the blow before it; he is knocked by each; the third
   // stops him dead and hits hardest.
-  const comers: Comer[] = HITS.map((hit, i) => ({ ...steelAt(i, n), from: i === 0 ? hit - 9 : HITS[i - 1]! + 1, over: 6, hit, hard: i === 2 ? 1 : 0.75 }))
+  const comers: Comer[] = HITS.map((hit, i) => ({ ...steelAt(i, n), from: i === 0 ? hit - 9 : HITS[i - 1]! + 1, over: 6, hit, hard: i === LAST ? 1 : 0.75 }))
   const seat = facing(n, glass, eye, comers, { rest: rides })
   return { list: [...tableShapes(), ball(glass.at), ...HITS.map((_, i) => steel(i, steelAt(i, n).at))], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7, frame ${n}` }
 }
