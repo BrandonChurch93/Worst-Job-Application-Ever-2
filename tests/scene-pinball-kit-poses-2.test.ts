@@ -321,9 +321,10 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     let widest = 0, lifts = 0
     blows.forEach((b, i) => {
       const next = blows[i + 1] ?? HOUSE.until
-      // The lift: from the fifth frame after a blow (its throw is held on its own frame and the three after) to the frame before the next.
+      // The lift: from the fourth frame after a blow (its throw is held on its own frame and the three after; the true firehouse's blows come 8 frames apart,
+      // so the film has two pictures of a lift and he must be straining in both) to the frame before the next.
       const lift: number[] = []
-      for (let n = b + 5; n < next; n++) lift.push(n)
+      for (let n = b + 4; n < next; n++) lift.push(n)
       if (lift.length < 3) return
       lifts++
       // Up against the leaf: never thrown off it as a blow throws him; and never still: every frame of the lift turns him by 5 degrees or more from the last.
@@ -335,6 +336,8 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
       const shownFrames = lift.filter((n) => n % 2 === 0)
       for (const n of shownFrames) expect(Math.abs(side(n))).toBeGreaterThan(8)
       for (const n of shownFrames.slice(1)) expect(Math.sign(side(n))).toBe(-Math.sign(side(n - 2)))
+      // The film's first picture of a lift has him on the side the blow threw him to: he comes back onto the leaf without crossing it.
+      if (shownFrames.length) expect(Math.sign(side(shownFrames[0]!))).toBe(Math.sign(side(b + 1)))
       // Harder on each lift.
       const wide = Math.max(...shownFrames.map((n) => Math.abs(side(n))))
       expect(wide).toBeGreaterThan(widest + 1.5)

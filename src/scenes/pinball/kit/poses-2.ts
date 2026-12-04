@@ -222,11 +222,12 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
   let i = 0
   while (i < beats.length - 2 && n >= beats[i + 1]!) i++
   const t = clamp((n - beats[i]!) / Math.max(1, beats[i + 1]! - beats[i]!))
-  // The frames since the leaf's last blow, and how far its throw has let him go (0 while it is held, 1 from the fifth frame after it).
+  // The frames since the leaf's last blow, and how far its throw has let him go (0 while it is held, 1 from the fourth frame after it: the blows of the true
+  // firehouse come 6 and 8 frames apart, so a lift has two or four frames to strain in and none to come back slowly).
   let lift = 0
   while (lift < thumps.length && n >= thumps[lift]!) lift++
   const since = n - beats[lift]!
-  const letGo = n >= opts.from && n < opts.until ? clamp((since - HELD) / 2) : 0
+  const letGo = n >= opts.from && n < opts.until ? clamp(since - HELD) : 0
   // The rock: out to one side and back onto the leaf between two blows, the other side in the next stretch. It is under the blow's throw only: once the throw
   // has let him go his point is on the leaf's foot, straight up against it (ruling T75 a), and shakes there.
   const side = i % 2 === 0 ? 1 : -1
@@ -247,8 +248,8 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
   const gap = Math.max(4, (beats[1] ?? opts.until) - opts.from)
   const onLeaf = seat
   seat = knocked(seat, n, blows, { ring: Math.max(5, gap - HELD - 1), swing: opts.swing ?? 2.4, hold: HELD })
-  // Once the throw has let him go he is back ON the leaf's foot, not ringing about it: what is left of the blow's swing is taken out over three frames.
-  if (n >= opts.from && n < opts.until && since > HELD) seat = mixSeat(seat, onLeaf, ease((since - HELD) / 3))
+  // Once the throw has let him go he is back ON the leaf's foot, not ringing about it: he drives up against it within one frame of the hold's end.
+  if (n >= opts.from && n < opts.until && since > HELD) seat = mixSeat(seat, onLeaf, ease(since - HELD))
   // THE SHAKE OF THE STRAIN (ruling T75 a: "his point goes UP against the leaf as it lifts, as it does now, and SHAKES with the strain, harder on each lift; no
   // two frames of a lift alike"). From the frame a blow's throw lets him go until the next blow his point shakes about the leaf's foot: to one side and to the
   // other on every second frame (the film shows every other frame of the scene: each of its pictures has him on the other side), never twice as far, wider through
@@ -260,7 +261,12 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
     // (A frame may be asked between two whole frames: the shake then lies between the two, straight.)
     const SHAKE = [1, -0.4, -1, 0.4], whole = Math.floor(n), part = n - whole
     const beat = (SHAKE[((whole % 4) + 4) % 4]! * (1 - part) + SHAKE[(((whole + 1) % 4) + 4) % 4]! * part) * (0.92 + 0.08 * Math.sin(n * 1.3 + 0.5))
-    seat = swung(seat, seat.face, wide * letGo * beat)
+    // Which side first: the side the blow threw him to, on the first of the film's own frames (the scene's even ones) after the hold; so he comes back from
+    // the throw onto the leaf without crossing it, and the film's next picture has him across it.
+    const first = 2 * Math.ceil((beats[lift]! + HELD + 1) / 2)
+    const thrown = blows[blows.length - 1 - thumps.length + lift]?.turn ?? 1
+    const side0 = SHAKE[((first % 4) + 4) % 4]! > 0 ? thrown : -thrown
+    seat = swung(seat, seat.face, wide * letGo * beat * side0)
   }
   return seat
 }
