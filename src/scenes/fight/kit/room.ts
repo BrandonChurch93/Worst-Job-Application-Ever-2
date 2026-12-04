@@ -322,9 +322,54 @@ export function roomFades(at: At): number[] {
   return ROOM_IDS.map((id) => (ids.includes(id) ? 1 : 0))
 }
 
+// THE FORM PAGE AS THE FILM LEAVES IT: the draw list of the film's frame 7003, the frame before the scene's first (MEASURED by the arena helper on
+// December 4: read by script from the film's own frame, the page step4, 29 shapes; left out here are the Submit button's cap and its word, which are the
+// machine's from 5.1 on, and the three anchors of the old fight). The scene's page is bare, so the room lays these on it. They are the old page's own
+// shapes and are made real by the old page's own makers.
+const FORM_PAGE: readonly Shape[] = [
+  { id: 'header-title', part: 'shell', kind: 'text', x: 128, y: 85, w: 715.57958984375, h: 34.1943359375, z0: 0, z1: 0, tone: 'ink', words: 'copy:site.title', type: { font: 'inter-600', px: 47 } },
+  { id: 'progress-rail', part: 'shell', kind: 'capsule', x: 1066, y: 89, w: 688, h: 20, z0: -3, z1: 0, tone: 'pocket', role: 'progressRail', pocket: true },
+  { id: 'progress-1', part: 'shell', kind: 'disc', x: 1028, y: 61, w: 76, h: 76, z0: -3, z1: 10, tone: 'metal', role: 'progressButton' },
+  { id: 'progress-1-numeral', part: 'type', kind: 'text', x: 1060.080078125, y: 88.814453125, w: 11.83984375, h: 20.37109375, z0: 10, z1: 10, tone: 'ink', words: 'data:numerals.1', type: { font: 'inter-600', px: 28, align: 'centre' } },
+  { id: 'progress-2', part: 'shell', kind: 'disc', x: 1200, y: 61, w: 76, h: 76, z0: -3, z1: 10, tone: 'metal', role: 'progressButton' },
+  { id: 'progress-2-numeral', part: 'type', kind: 'text', x: 1229.27734375, y: 88.814453125, w: 17.4453125, h: 20.37109375, z0: 10, z1: 10, tone: 'ink', words: 'data:numerals.2', type: { font: 'inter-600', px: 28, align: 'centre' } },
+  { id: 'progress-3', part: 'shell', kind: 'disc', x: 1372, y: 61, w: 76, h: 76, z0: -3, z1: 10, tone: 'metal', role: 'progressButton' },
+  { id: 'progress-3-numeral', part: 'type', kind: 'text', x: 1401.0927734375, y: 88.814453125, w: 17.814453125, h: 20.37109375, z0: 10, z1: 10, tone: 'ink', words: 'data:numerals.3', type: { font: 'inter-600', px: 28, align: 'centre' } },
+  { id: 'progress-4', part: 'shell', kind: 'disc', x: 1544, y: 61, w: 76, h: 76, z0: -3, z1: 18, tone: 'accent', role: 'progressButtonCurrent' },
+  { id: 'progress-4-numeral', part: 'type', kind: 'text', x: 1572.67578125, y: 88.814453125, w: 18.6484375, h: 20.37109375, z0: 18, z1: 18, tone: 'inkLight', words: 'data:numerals.4', type: { font: 'inter-600', px: 28, align: 'centre' } },
+  { id: 'progress-5', part: 'shell', kind: 'disc', x: 1716, y: 61, w: 76, h: 76, z0: -3, z1: 10, tone: 'metal', role: 'progressButton' },
+  { id: 'progress-5-numeral', part: 'type', kind: 'text', x: 1745.427734375, y: 88.814453125, w: 17.14453125, h: 20.37109375, z0: 10, z1: 10, tone: 'ink', words: 'data:numerals.5', type: { font: 'inter-600', px: 28, align: 'centre' } },
+  { id: 'header-rule', part: 'shell', kind: 'box', x: 128, y: 160, w: 1664, h: 6, z0: 0, z1: 2, tone: 'metal', role: 'rule' },
+  { id: 'heading', part: 'type', kind: 'text', x: 128, y: 208, w: 268.4765625, h: 29.1015625, z0: 0, z1: 0, tone: 'ink', words: 'copy:step4.heading', type: { font: 'inter-display-600', px: 40 } },
+  { id: 'verify-card-open', part: 'verify-card', kind: 'box', x: 128, y: 336, w: 680, h: 274.3828125, z0: 0, z1: 12, tone: 'glass', role: 'card', r: 22 },
+  { id: 'verify-rule', part: 'verify-card', kind: 'box', x: 160, y: 532.376953125, w: 616, h: 2, z0: 12, z1: 14, tone: 'metal', role: 'divider', v: [616] },
+  { id: 'verify-confirmed-film', part: 'type', kind: 'text', x: 160, y: 562.376953125, w: 215.4130859375, h: 16.005859375, z0: 12, z1: 12, tone: 'ink', words: 'copy:step4.verify.confirmedFilm', type: { font: 'inter-400', px: 22 } },
+  { id: 'verify-title', part: 'type', kind: 'text', x: 160, y: 368, w: 259.861328125, h: 20.37109375, z0: 12, z1: 12, tone: 'ink', words: 'copy:step4.verify.title', type: { font: 'inter-600', px: 28 } },
+  { id: 'verify-body', part: 'type', kind: 'text', x: 160, y: 416.37109375, w: 507.8798828125, h: 16.005859375, z0: 12, z1: 12, tone: 'ink', words: 'copy:step4.verify.body', type: { font: 'inter-400', px: 22 } },
+  { id: 'verify-box', part: 'verify-card', kind: 'box', x: 160, y: 460.376953125, w: 44, h: 44, z0: 12, z1: 16, tone: 'accent', role: 'checkbox', r: 9, v: [1.6041666666666623] },
+  { id: 'verify-label', part: 'type', kind: 'text', x: 222, y: 472.9189453125, w: 193.5146484375, h: 18.916015625, z0: 12, z1: 12, tone: 'ink', words: 'copy:step4.verify.checkbox', type: { font: 'inter-500', px: 26 } },
+  { id: 'verify-fine-open', part: 'type', kind: 'text', x: 128, y: 630.3828125, w: 673.3828125, h: 38.095703125, z0: 0, z1: 0, tone: 'ink', words: 'copy:step4.verify.finePrint', type: { font: 'inter-400', px: 18, wrap: 680 } },
+  { id: 'submit', part: 'shell', kind: 'capsule', x: 811, y: 919, w: 298, h: 82, z0: -4, z1: 0, tone: 'dark', role: 'buttonSocket', pocket: true },
+  { id: 'verify-tick', part: 'verify-card', kind: 'box', x: 160, y: 460.376953125, w: 44, h: 44, z0: 16.8, z1: 17.5, tone: 'inkLight', v: [1, 1.6041666666666623] }
+]
+// FIRST PASS, a stand-in the old film's own way: from 5.1+ the form's things slide up off the page and are gone by 5.3, before the page splits.
+// The socket of the Submit button stays where it is until the room's own floor, which has the socket in it, takes the page's slab away.
+const FORM_FAR = 1400
+function formShapes(at: At, out: DrawList): void {
+  const split = roomTime(at.n) >= ARENA.clearAt
+  const u = ramp(at.n, '5.1+', '5.3')
+  const away = u * u * FORM_FAR
+  for (const s of FORM_PAGE) {
+    if (s.id === 'submit') {
+      if (!split) out.push({ ...s })
+    } else if (u < 1 && !split) out.push(away > 0 ? { ...s, y: s.y - away, moved: true, pocket: false } : { ...s })
+  }
+}
+
 export const ROOM_PART = 'fight-room'
 // What a room cell puts on the list: the room's one anchor over the whole page, and from the split on the well that takes the page's own slab away.
 export function roomShapes(at: At, out: DrawList): void {
+  formShapes(at, out)
   const over = { x: 0, y: 0, w: PAGE.w, h: PAGE.h, z1: 0, tone: 'dark' as const }
   if (roomTime(at.n) >= ARENA.clearAt) out.push({ ...over, id: 'fight-room-well', part: ROOM_PART, kind: 'well', z0: -ARENA.wellDepth })
   out.push({ ...over, id: 'fight-room', part: ROOM_PART, kind: 'anchor', z0: 0, v: [at.n, roomLow(at), ...roomFades(at)] })
