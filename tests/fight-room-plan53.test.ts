@@ -64,18 +64,21 @@ describe('the room on the cut of 53 bars', () => {
     expect(rocks?.length ?? 0).toBeGreaterThan(0)
   })
 
-  it('the three rockets of bar 11: the room answers each within three frames, where he lies and at the mark', () => {
-    const one = room.roomDustAt(first('11.3') + 3)?.rings ?? [], two = room.roomDustAt(first('11.3+') + 3)?.rings ?? [], three = room.roomDustAt(first('11.4') + 3)?.rings ?? []
-    expect(one.length).toBe(1)
-    expect(two.length).toBe(2)
-    expect(three.some((r) => r.x === 731 && r.y === 410)).toBe(true)
-    expect(heightAt(room.roomSlabsAt(first('11.3') + 3), 0, 920, 585)).toBeLessThan(-6)
+  it('the three rockets of bar 11, a beat apart: the room answers each within three frames, where he lies and at the mark', () => {
+    // The contacts as the clock names them (the whole frame nearest the beat): the room is there within three frames of each.
+    expect([clock.at('11.2'), clock.at('11.3'), clock.at('11.4')]).toEqual([714, 743, 772])
+    const rings = (cue: string) => room.roomDustAt(clock.at(cue) + 3)?.rings ?? []
+    expect(rings('11.2').some((r) => r.x === 920 && r.y === 585)).toBe(true)
+    expect(rings('11.3').some((r) => r.x === 920 && r.y === 585)).toBe(true)
+    expect(rings('11.4').some((r) => r.x === 715 && r.y === 399)).toBe(true)
+    expect(room.roomDustAt(clock.at('11.2') - 1)?.rings ?? []).toEqual([])
+    expect(heightAt(room.roomSlabsAt(clock.at('11.2') + 3), 0, 920, 585)).toBeLessThan(-6)
     const both = room.roomSlabsAt(first('11.4') + 3)
-    for (const [x, y] of [[920, 585], [731, 410]] as const) {
+    for (const [x, y] of [[920, 585], [715, 399]] as const) {
       expect(heightAt(both, 0, x, y)).toBeLessThan(-6)
       expect(heightAt(both, 0, x, y)).toBeGreaterThan(-20)
     }
-    expect(heightAt(room.roomSlabsAt(first('12.1')), 0, 731, 410)).toBeCloseTo(0, 5)
+    expect(heightAt(room.roomSlabsAt(first('12.1')), 0, 715, 399)).toBeCloseTo(0, 5)
     expect((room.roomRocksAt(first('11.4') + 3) ?? []).length).toBeLessThanOrEqual(44)
   })
 
@@ -129,7 +132,7 @@ describe('the room on the cut of 53 bars', () => {
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
-    for (const cue of ['13.1+', '13.4', '14.1', '14.2+']) expect((room.roomDustAt(first(cue) + 3)?.rings ?? []).some((r) => r.x === 619 && r.y === 369)).toBe(true)
+    for (const cue of ['13.1+', '13.4', '14.1', '14.2+']) expect((room.roomDustAt(first(cue) + 3)?.rings ?? []).some((r) => r.x === 617 && r.y === 366)).toBe(true)
     expect(room.roomSlabsAt(first('13.4') + 3)).toEqual(room.roomSlabsAt(first('13.1') - 1))
     expect((room.roomRocksAt(first('14.2+') + 3) ?? []).length).toBeLessThanOrEqual(44)
     expect(room.roomRocksAt(first('16.4'))).toBeUndefined()

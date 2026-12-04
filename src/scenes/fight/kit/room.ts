@@ -968,18 +968,19 @@ export interface RoomDrive { name: string; on: boolean; at: string; x: number; y
 export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // Knock 1, the first slam (planner B's round one; its place ruled 1:28 PM, on the middle slab): the foot stands in the hole until it lifts on 10.4.
   { name: 'slam', on: true, at: '10.2+', x: 1000, y: 612, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
-  // Knock 2, the three rockets (planner B's mend of 1:31 PM): the first drives him flat where he stands on 11.3, the second touches him there on 11.3+
-  // and knocks him along (rocks and dust only, `deep` 0), the third comes down on him at the mark on 11.4. Both places lie on the middle slab and no
-  // old crater lies near either: a small dip each, rocks, dust. The cracks of light that die there are the wreck helper's.
-  { name: 'burst one', on: true, at: '11.3', x: 920, y: 585, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
-  { name: 'burst two', on: true, at: '11.3+', x: 920, y: 585, deep: 0, turn: 0, holds: '11.4', back: '11.4+', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
-  { name: 'burst three', on: true, at: '11.4', x: 731, y: 410, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
+  // Knock 2, the three rockets, a beat apart (planner B's mend of 1:31 PM with the fight director's four rulings of 1:34 PM): the first drives him flat
+  // where he stands on 11.2, the second takes him there on 11.3 and knocks him along (rocks and dust only, `deep` 0), the third comes down on him at the
+  // mark on 11.4 (the mark: the machine helper's measure). Both places lie on the middle slab and no old wound is spent: a small dip each, rocks, dust.
+  // The light that dies there is the wreck helper's; the room puts no ring and no light on the floor.
+  { name: 'burst one', on: true, at: '11.2', x: 920, y: 585, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
+  { name: 'burst two', on: true, at: '11.3', x: 920, y: 585, deep: 0, turn: 0, holds: '11.3+', back: '11.4', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  { name: 'burst three', on: true, at: '11.4', x: 715, y: 399, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   // Knock 3, the pin (the same mend): he is held against pillar 1 on the beam's head from 13.1+ and each kick steps it up: dust jumps at the pillar's
   // foot on 13.1+, again on 13.4, rocks on 14.1, and the dust doubles on 14.2+. The place is the near side of the foot, toward the bore. No slab moves.
-  { name: 'pin one', on: true, at: '13.1+', x: 619, y: 369, deep: 0, turn: 0, holds: '13.2', back: '13.2+', blow: { dust: { reach: 110 }, rocks: false } },
-  { name: 'pin two', on: true, at: '13.4', x: 619, y: 369, deep: 0, turn: 0, holds: '13.4+', back: '14.1', blow: { dust: { reach: 110 }, rocks: false } },
-  { name: 'pin three', on: true, at: '14.1', x: 619, y: 369, deep: 0, turn: 0, holds: '14.1+', back: '14.2', blow: { dust: { reach: 110 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
-  { name: 'pin four', on: true, at: '14.2+', x: 619, y: 369, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  { name: 'pin one', on: true, at: '13.1+', x: 617, y: 366, deep: 0, turn: 0, holds: '13.2', back: '13.2+', blow: { dust: { reach: 110 }, rocks: false } },
+  { name: 'pin two', on: true, at: '13.4', x: 617, y: 366, deep: 0, turn: 0, holds: '13.4+', back: '14.1', blow: { dust: { reach: 110 }, rocks: false } },
+  { name: 'pin three', on: true, at: '14.1', x: 617, y: 366, deep: 0, turn: 0, holds: '14.1+', back: '14.2', blow: { dust: { reach: 110 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  { name: 'pin four', on: true, at: '14.2+', x: 617, y: 366, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   // Knock 4, the seesaw: the foot on the ring drives its end of the middle slab down; the far edge, toward (1319,710), kicks up 1.6 times as far.
   { name: 'seesaw', on: true, at: '17.1', x: 773, y: 460, deep: 20, turn: 1, holds: '17.3', back: '17.4', blow: { dust: { reach: 130 }, rocks: { count: 6 } } },
   // The crater of 40.4+ (planner B's even fight): the wound is the wreck helper's; the room gives the dip, the rocks and the dust.
@@ -995,7 +996,7 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
 // mark to the near side of pillar 1's foot within the one eighth to 13.1+, with no pit. Both ends follow the boss helper's exact line when it is named.
 export interface RoomRide { name: string; on: boolean; from: string; to: string; a: { x: number; y: number }; b: { x: number; y: number }; every: number; blow: Omit<RoomBlow, 'at' | 'x' | 'y'> }
 export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
-  { name: 'beam run', on: true, from: '13.1', to: '13.1+', a: { x: 731, y: 410 }, b: { x: 619, y: 369 }, every: 4, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } }
+  { name: 'beam run', on: true, from: '13.1', to: '13.1+', a: { x: 715, y: 399 }, b: { x: 617, y: 366 }, every: 4, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } }
 ])
 // The pose a driven slab holds: the place goes down `deep`, `turn` of it by tilting toward the place (never steeper than 0.1), the rest by sinking.
 export function roomDriven(x: number, y: number, deep: number, turn: number): { slab: number; pose: RoomSlab } {
