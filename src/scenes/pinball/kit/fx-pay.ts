@@ -272,8 +272,12 @@ export function goldFlood(out: DrawList, a: { from: Box; k: number }): void {
 // The gold in a floor's windows: the true light it throws (power, reach in balls, how far before the glass it stands).
 const BAND = { power: 1.6, reach: 3.2, before: 0.5 }
 const FLASH = { life: 9, size: 3.2, power: 7, reach: 7, hole: 0.62, round: 1.1 }
-// The white that opens from the blow (flash with `fill`): how far the round of white has run when it is whole, in half heights of the picture (half
-// way there it is a round of white about as high as the picture, soft to the corners; whole, it is the whole frame); how much white it adds (enough to be white); `rim`: THE WHITE LEAVES OPEN NO MORE THAN HIS OWN GLASS (ruling T99 a): where the opening
+// The white that opens from the blow (flash with `fill`). THE WHITE IS NEVER A CARD (rulings T117 A 4, T118 Q5: on no frame of the drain or the
+// pipe a mean over 190 of 255 or a share near white over 0.60): `most`: how far the round of white has run when it is whole, in half heights of
+// the picture, times its torn edge; it grows to that by like steps of the caller's `fill` (`grow`: 1 evenly) and whole it is STILL the torn round
+// burst, never the whole frame (the gold flash keeps the whole frame). `own`, `wane`: once he is far from the mouth it burst from (over the cut,
+// in the pipe) what is left of it stands round HIM, that share of `most`, and that much smaller each frame; `tail`: the opening along his fire
+// (how narrow at its end against his glass, how torn, how soft its edge); how much white it adds (enough to be white); `rim`: THE WHITE LEAVES OPEN NO MORE THAN HIS OWN GLASS (ruling T99 a): where the opening
 // ends and where the white is whole, in balls from his middle, seen at his own depth (what is seen INSIDE his glass is his glass's own draw: a
 // white laid behind him by this kit changes no pixel of the picture, measured December 4); `lead`: the part of a frame by
 // which the white is already on its way on the blow's own frame, so that the blow's frame shows a round of white and not rays alone; `rays`: how
@@ -284,7 +288,7 @@ const FLASH = { life: 9, size: 3.2, power: 7, reach: 7, hole: 0.62, round: 1.1 }
 // A COVER, NOT A LAMP (ruling T102 b): it lies over the picture where the burst is and adds nothing to what stands outside it, so a pale thing of
 // the table at rest (the lane) is never lit to a column by it. `near`: A WHITE THAT OPENS AT A DRAIN HAS ITS MIDDLE IN THE DRAIN'S MOUTH (ruling
 // T102 a): a blow within so many balls of a mouth of the table bursts from that mouth's own fixed place, not from where he is.
-const FILL = { reach: 1, white: 2, rim: [0.46, 0.52], lead: 1, rays: 0.35, torn: [0.7, 0.45, 0.15], fall: 2.2, near: 1.5 }
+const FILL = { most: 1.6, grow: 1, own: 0.5, wane: 0.7, tail: [0.45, 0.6, 1.5], white: 2, rim: [0.46, 0.52], lead: 1, rays: 0.35, torn: [0.7, 0.45, 0.15], fall: 2.2, near: 1.5 }
 // The drains' mouths: where a floor of the table opens into the chute below it, by the table's own layout: the middle of the opening, on the floor.
 const MOUTHS: Place[] = table.rails.filter((r) => r.id.startsWith('chute.')).map((r) => {
   const a = r.points[0]!
@@ -294,17 +298,23 @@ const MOUTHS: Place[] = table.rails.filter((r) => r.id.startsWith('chute.')).map
 const mouthBy = (p: Place): Place => MOUTHS.find((m) => Math.hypot(m.x - p.x, m.y - p.y) <= FILL.near) ?? p
 /** THE FLASH of a blow. `at`: the place of the blow; `age`: frames since it (it lives 9); `gold`: the gold flash at HQ; `ball` (optional): his place
  *  on the frame; `size`: against the plain flash (1); `life`: frames it lives, where it is to stand longer than the plain 9; `fill`: THE WHITE THAT OPENS FROM THE BLOW (ruling T64 d): the frames after the blow at which the white
- *  lies over the whole frame (it grows out of the blow's place till then, then holds, all white, as long as `life` says: give `life` the frames from
- *  the blow to the cut; with `fill: 0` it is over the whole frame on the blow's own frame; with `gold` it is gold, not white); `fade`: the frames after `life` over which that white dies away, so that the picture after the cut opens out of it too (0
- *  without it). The flash is open where he is: at the blow's place without `ball`, where his ball is with it. It is light only. */
-export function flash(out: DrawList, a: { at: Place; age: number; gold?: boolean; ball?: Place; size?: number; life?: number; fill?: number; fade?: number }): void {
+ *  is whole (it grows out of the blow's place till then, then holds as long as `life` says: give `life` the frames from the blow to the cut).
+ *  Whole, the white is a torn round burst at its largest reach and NEVER the whole frame (rulings T117 A 4, T118 Q5); with `gold` it is gold, not
+ *  white, and over the whole frame when whole (`fill: 0`: on the blow's own frame); `fade`: the frames after `life` over which it dies away (0
+ *  without it); `tail` (optional, with `ball`): the place his fire ends, so that the white is open along his fire as well as at his glass
+ *  (ruling T115 g: up to the cut and no further; without it nothing changes). The flash is open where he is: at the blow's place without
+ *  `ball`, where his ball is with it. It is light only. */
+export function flash(out: DrawList, a: { at: Place; age: number; gold?: boolean; ball?: Place; size?: number; life?: number; fill?: number; fade?: number; tail?: Place }): void {
   const life = Math.max(1, a.life ?? FLASH.life)
   const filled = a.fill !== undefined && a.fill >= 0
   const fade = filled ? Math.max(0, a.fade ?? 0) : 0
   if (a.age < 0 || a.age >= life + fade) return
-  const from = filled && a.fill! > 0 ? mouthBy(a.at) : a.at
+  const mouth = filled && a.fill! > 0 ? mouthBy(a.at) : a.at
+  // Once he is far from that mouth (the cut has taken him into the pipe) what is left of the white stands round HIM, small, and smaller each frame.
+  const gone = filled && a.fill! > 0 && !a.gold && a.ball !== undefined && Math.hypot(a.ball.x - mouth.x, a.ball.y - mouth.y) > FILL.near * 2
+  const from = gone ? a.ball! : mouth
   const at = { x: from.x, y: from.y, z: from.z + 0.5 }
-  const v = [(a.age * FLASH.life) / life, a.gold ? 1 : 0, ...heroOf(at, a.ball), a.size ?? 1, filled ? (a.fill! > 0 ? Math.min(1, (a.age + FILL.lead) / (a.fill! + FILL.lead)) : 1) : -1, a.age < life ? 1 : 1 - (a.age - life + 1) / (fade + 1)]
+  const v = [(a.age * FLASH.life) / life, a.gold ? 1 : 0, ...heroOf(at, a.ball), a.size ?? 1, filled ? (a.fill! > 0 ? Math.min(1, (a.age + FILL.lead) / (a.fill! + FILL.lead)) : 1) : -1, a.age < life ? 1 : 1 - (a.age - life + 1) / (fade + 1), 0, 0, gone ? FILL.own * Math.pow(FILL.wane, Math.max(0, a.age - a.fill!)) : 1, ...heroOf(at, filled && a.ball ? a.tail : undefined)]
   const id = `flash.${Math.round(a.at.x * 10)}_${Math.round(a.at.y * 10)}`
   out.push(mark(id, at, v))
 }
@@ -745,16 +755,19 @@ void main() {
 // The flash: one sheet that faces the lens. A burst round the blow, a ring that runs out, rays; open where his ball is, on every frame.
 function flashObject(): THREE.Object3D {
   return quiet(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { uAge: { value: 0 }, uGold: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSize: { value: 1 }, uFill: { value: -1 }, uWhite: { value: 1 }, uOpen: { value: 1 }, uHalo: { value: 0 } },
+    uniforms: { uAge: { value: 0 }, uGold: { value: 0 }, uHero: { value: new THREE.Vector3() }, uSize: { value: 1 }, uFill: { value: -1 }, uWhite: { value: 1 }, uOpen: { value: 1 }, uHalo: { value: 0 }, uReach: { value: 1 }, uTail: { value: new THREE.Vector4() } },
     vertexShader: /* glsl */ `
 uniform vec3 uHero;
 uniform float uSize;
 uniform float uFill;
 uniform float uHalo;
+uniform vec4 uTail;
 varying vec2 vUv;
 varying vec2 vHero;
+varying vec2 vTail;
 varying vec2 vFrame;
 varying float vDeep;
+varying float vDeepTail;
 void main() {
   vUv = position.xy;
   vFrame = vec2(0.0);
@@ -764,6 +777,10 @@ void main() {
   vHero = (h.xy * (c.z / h.z) - c.xy) / (uSize * ${(FLASH.size * BALL).toFixed(1)});
   // How much smaller a thing at his depth is seen than one on the sheet.
   vDeep = h.z / c.z;
+  // Where his fire ends, on this sheet, and how deep it lies (a white that opens along his fire).
+  vec4 t = modelViewMatrix * vec4(uTail.xyz, 1.0);
+  vTail = (t.xy * (c.z / min(t.z, -1e-3)) - c.xy) / (uSize * ${(FLASH.size * BALL).toFixed(1)});
+  vDeepTail = min(t.z, -1e-3) / c.z;
   // A flash that stands ROUND HIM: its middle is where the lens sees him, at the sheet's own depth.
   if (uHalo > 0.0) { c.xy = h.xy * (c.z / h.z); vHero = vec2(0.0); }
   gl_Position = projectionMatrix * vec4(c.xyz + vec3(position.xy * uSize * ${(FLASH.size * BALL).toFixed(1)}, 0.0), 1.0);
@@ -775,6 +792,8 @@ void main() {
     vUv = (position.xy - mid) / half2;
     // The way from the blow in the frame, in half heights of the picture.
     vFrame = (position.xy - mid) * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0);
+    // A blow behind the lens has no place in the picture: no white from it.
+    if (pc.w <= 0.0) vFrame = vec2(1e4);
     gl_Position = vec4(position.xy, -0.999, 1.0);
   }
 }`,
@@ -786,10 +805,14 @@ uniform float uFill;
 uniform float uWhite;
 uniform float uOpen;
 uniform float uHalo;
+uniform float uReach;
+uniform vec4 uTail;
 varying vec2 vUv;
 varying vec2 vHero;
+varying vec2 vTail;
 varying vec2 vFrame;
 varying float vDeep;
+varying float vDeepTail;
 ${NOISE}
 void main() {
   float d = length(vUv);
@@ -798,6 +821,16 @@ void main() {
   float die = (1.0 - u) * (1.0 - u);
   float hole = uFill >= 0.0 ? smoothstep(${FILL.rim[0].toFixed(2)}, ${FILL.rim[1].toFixed(2)}, length(vUv - vHero) * uSize * vDeep * ${FLASH.size.toFixed(2)}) : smoothstep(${(FLASH.hole / FLASH.size).toFixed(3)}, ${((FLASH.hole * 1.9) / FLASH.size).toFixed(3)}, length(vUv - vHero) * uSize);
   hole = mix(1.0, hole, uOpen);
+  // HIS FIRE IS SEEN GOING INTO THE MOUTH (rulings T117 A 4, T118 Q5, T115 g): where the caller gives the place his fire ends, the white is open
+  // along it too, from his glass back to that place: as wide as his glass at him, narrower at its end, its edge soft and torn, never the same on
+  // two frames. Without that place the white leaves open no more than his own glass (ruling T99 a).
+  if (uFill >= 0.0 && uTail.w > 0.5 && uOpen > 0.5) {
+    vec2 back = vTail - vHero;
+    float along = clamp(dot(vUv - vHero, back) / max(1e-6, dot(back, back)), 0.0, 1.0);
+    float wide = mix(1.0, ${FILL.tail[0].toFixed(2)}, along) * (${FILL.tail[1].toFixed(2)} + ${(1 - FILL.tail[1]).toFixed(2)} * 2.0 * noise(vec2(along * 6.0, 4.0 + floor(uAge) * 2.7)));
+    float off2 = length(vUv - vHero - back * along) * uSize * mix(vDeep, vDeepTail, along) * ${FLASH.size.toFixed(2)};
+    hole = min(hole, smoothstep(${FILL.rim[0].toFixed(2)} * wide, ${FILL.rim[1].toFixed(2)} * wide * ${FILL.tail[2].toFixed(2)}, off2));
+  }
   float core = exp(-d * d * mix(16.0, 7.0, u)) * die * 1.8;
   float ringAt = 0.2 + 0.8 * (1.0 - (1.0 - u) * (1.0 - u));
   float ring = exp(-pow((d - ringAt) * 16.0, 2.0)) * die * (1.0 - u);
@@ -811,7 +844,8 @@ void main() {
   // Round him the rays are short and thin: the ring is the light, the rays its edge.
   float l = (core + rays * (uHalo > 0.0 ? 0.45 : uFill >= 0.0 ? ${(0.9 * FILL.rays).toFixed(3)} : 0.9) + ring * 0.8 + halo) * hole;
   // The light the white's burst adds (its core, its rays) dies within two balls of the blow (ruling T102 b): past that it lights nothing of the table.
-  if (uFill >= 0.0) l *= mix(smoothstep(${(2 / FLASH.size).toFixed(3)}, ${(1 / FLASH.size).toFixed(3)}, d * uSize), 1.0, uGold);
+  // It comes up with the white (ruling T102 h): on the blow's own frame it is as far in as the white is.
+  if (uFill >= 0.0) l *= mix(smoothstep(${(2 / FLASH.size).toFixed(3)}, ${(1 / FLASH.size).toFixed(3)}, d * uSize) * clamp(uFill, 0.0, 1.0), 1.0, uGold);
   // The gold flash stays gold: it is never brighter than the gold of the doorway, so it does not burn out to white.
   l = mix(l, min(l, 0.85), uGold);
   vec3 hue = mix(vec3(1.5, 1.45, 1.32), vec3(1.0, 0.74, 0.27), uGold);
@@ -820,9 +854,10 @@ void main() {
   // some bearings than on others (never the same on two frames), and runs out past the frame's corners as it comes whole.
   vec2 bearing = vFrame / max(1e-4, length(vFrame));
   float tornAt = ${FILL.torn[0].toFixed(2)} + ${FILL.torn[1].toFixed(2)} * noise(bearing * 2.6 + vec2(5.0 + floor(uAge) * 1.9, 3.0)) + ${FILL.torn[2].toFixed(2)} * noise(bearing * 7.0 + vec2(2.0, 8.0 + floor(uAge) * 3.1));
-  float reach = sqrt(max(0.0, uFill)) * ${FILL.reach.toFixed(2)} * tornAt / pow(max(0.02, 1.0 - uFill), 0.25);
+  float reach = pow(clamp(uFill, 0.0, 1.0), ${FILL.grow.toFixed(2)}) * ${FILL.most.toFixed(2)} * uReach * tornAt;
   float run = length(vFrame) / max(1e-4, reach);
-  float white = uFill >= 1.0 ? 1.0 : uFill > 0.0 ? exp(-run * run * run * run * ${FILL.fall.toFixed(1)}) : 0.0;
+  // THE WHITE IS NEVER A CARD (rulings T117 A 4, T118 Q5): whole, it is still the torn round burst, at its largest reach. The gold keeps the whole frame.
+  float white = uFill >= 1.0 && uGold > 0.5 ? 1.0 : uFill > 0.0 ? exp(-run * run * run * run * ${FILL.fall.toFixed(1)}) : 0.0;
   // The gold is light laid on the picture, as it was. The white is a cover: it hides the picture where the burst is and lights nothing outside it;
   // it dies as the gold does.
   float lit = ${FILL.white.toFixed(1)} * white * hole;
@@ -965,7 +1000,9 @@ const maker: PartMaker = {
       u.uWhite!.value = v[8] ?? 1
       u.uOpen!.value = (v[5] ?? 0) > 1 ? 0 : 1
       u.uHalo!.value = v[9] ?? 0
-      const die = ((v[7] ?? -1) >= 0 ? 1 : Math.max(0, 1 - age / FLASH.life)) * ((v[9] ?? 0) > 0 ? FLASH.round * (v[9] ?? 0) : 1)
+      u.uReach!.value = v[11] ?? 1
+      ;(u.uTail!.value as THREE.Vector4).set(v[12] ?? 0, v[13] ?? 0, v[14] ?? 0, v[15] ?? 0)
+      const die = ((v[7] ?? -1) >= 0 ? ((v[1] ?? 0) > 0 ? 1 : (v[8] ?? 1) * (v[11] ?? 1)) : Math.max(0, 1 - age / FLASH.life)) * ((v[9] ?? 0) > 0 ? FLASH.round * (v[9] ?? 0) : 1)
       ctx.light({ x: s.x, y: s.y, z: s.z0, colour: (v[1] ?? 0) > 0 ? GOLD.colour : [1, 0.95, 0.85], power: FLASH.power * die * die * (v[6] ?? 1), reach: FLASH.reach * BALL * (v[6] ?? 1) })
     }
   },
