@@ -64,10 +64,6 @@ export const FLOOR53: readonly (readonly [string, number])[] = [
 export interface GroupSpec53 { name: string; eras: readonly FloorEra[]; holes: readonly number[]; at: string; from: number; to: number; over: number; rest: number | null; until?: string }
 // The frame before the old machine's fall: a group that rests here takes the fall with the floor, as the old film has it.
 export const REST53 = 9557
-// The frame before the old film's middle hole is born. The volley is the old film's last attack before its machine falls, and its last crater is 39 frames old
-// there: its clock runs on to here, so that its stones lie and its dust is gone before it rests. (From the middle hole's birth the old film cools every crater
-// near it; no group is shown past this frame before the floor's own clock has come to it.)
-export const REST_LATE53 = 9606
 export const GROUPS53: readonly GroupSpec53[] = [
   // ROUND ONE, bars 9 to 21.
   // The first slam (1000,612) and the three rockets ((920,585) to the mark, (715,399)) make no wound that lasts: no old crater lies within reach of those places.
@@ -82,8 +78,9 @@ export const GROUPS53: readonly GroupSpec53[] = [
   { name: 'barrage', eras: ['rockets'], holes: [33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45], at: '31.1', from: 9018, to: 9018, over: 0, rest: REST53 },
   // The hole at the foot of gun 0 (89,82), where he comes down on the gun. Opened after the floor's clock has passed its old moment: the floor's from 39.1.
   { name: 'gun-0', eras: [], holes: [27], at: '36.2+', from: 8875, to: 8875, over: 0, rest: null, until: '39.1' },
-  // THE VOLLEY, from 36.3: the six large craters, one every twelve frames.
-  { name: 'volley', eras: ['large'], holes: [47, 48, 49, 50, 51, 52], at: '36.3', from: 9458, to: 9458, over: 0, rest: REST_LATE53 },
+  // THE VOLLEY, from 36.3: the six large craters, one every twelve frames. It rests on the frame before the old machine's fall, like the barrage: on the fall's
+  // own frame the old film takes away what lies on his way to the button, and that must not come before this fight's fall. Its last crater is 39 frames old there.
+  { name: 'volley', eras: ['large'], holes: [47, 48, 49, 50, 51, 52], at: '36.3', from: 9458, to: 9458, over: 0, rest: REST53 },
   // THE SWEPT BEAM, from 37.4+: the channel, 96 frames, from its top left end (601,149) round the room to (1523,376). The floor's from the change of view on 42.1.
   { name: 'beam', eras: ['channel'], holes: [], at: '37.4+', from: 8088, to: 8088, over: 0, rest: null, until: '42.1' },
   // THE STRAFING RUN, from three frames after 38.4: the two rows of small pits, both together, left to right, 66 frames. The floor's from 42.1.
