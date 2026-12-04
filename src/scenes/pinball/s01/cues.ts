@@ -20,8 +20,8 @@ const rows: readonly Cue[] = [
   // The bed of his roll starts at the launch and follows his speed; it runs on into sequence 2.
   { at: E.launch, name: 'roll' },
   // THE LANE'S KNOCKS ARE HEARD, EACH ON ITS OWN PICTURE (T129 h, T127 y): one row for each knock the take names, none on a take without them.
-  // The sound's name is mine until the sound helper gives his; each a touch louder than the last is his to make (a row carries no level).
-  ...knockNames().map((at) => ({ at, name: 'lane-knock' })),
+  // The sound's name is the sound helper's (his word of 2:29 PM MT Dec 4), one for all the knocks; each a touch louder than the last is his to make (a row carries no level).
+  ...knockNames().map((at) => ({ at, name: 'lamp-knock' })),
   { at: E.sling1, name: 'sling-crack' },
   { at: E.doorStrike, name: 'door-strike' },
   // A bed, from the strike to the throw, rising with the three turns.
