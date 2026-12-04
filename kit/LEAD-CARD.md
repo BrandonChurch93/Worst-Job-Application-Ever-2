@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 At the start of every turn and after a shortening the lead reads THIS CARD ALONE, then works. Before a step that commits, pushes, briefs a builder to build, or quotes him, the lead asks the reading clerk (/root/brief_clerk, HIGH) for the rows that bind that step; no answer in 5 minutes = act on the card and say so in the next status. A status may go on the card alone. Helpers' machines do not share my disk: files come as attachments. Helpers are mailed HIGH. Long reads, diffs, logs and pictures go to helpers.
-Last change: 3:54 AM MT Dec 4, reading clerk.
+Last change: 3:55 AM MT Dec 4, reading clerk.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -25,7 +25,7 @@ R6. Then choreography shot by shot, then the build; what serves the plan is used
 R7. He does not approve the plan: each plan on one short page in the next status, no answer awaited; a rough pass (every sixth frame) at once when it plays.
 R8. All trials on the old fight are stopped, the fall too.
 R9. No go to render final, publish, merge to main or freeze. ElevenLabs held.
-Both choreographies in. Bases: wip/scene-fight 8fdcbd99, wip/scene-pinball cb691638. Rough pass 2 of the pinball scene is with him since 3:40 AM (Preview 59, Preview 60); the fight's pass 3 is drawing, files about 3:58 AM as an estimate. Thursday's film = laid-940b6514; main b66ff094.
+Both choreographies in. Bases: wip/scene-fight 8fdcbd99, wip/scene-pinball e1f91bf7. Rough pass 2 of the pinball scene is with him since 3:40 AM (Preview 59, Preview 60); the fight's pass 3 is drawing, files about 3:58 AM as an estimate. Thursday's film = laid-940b6514; main b66ff094.
 
 ## 3. Promised to him
 - A status at least every 2 working hours, at every finished unit and phase gate, at once for a rough pass or a decision.
