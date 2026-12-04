@@ -1,0 +1,156 @@
+diff -ruN c6/src/table/burst.ts s-e8/src/table/burst.ts
+--- c6/src/table/burst.ts	2026-12-01 23:55:47.627128846 +0000
++++ s-e8/src/table/burst.ts	2026-12-02 00:07:41.147128846 +0000
+@@ -1,8 +1,10 @@
+-// A steel ball bursting at the film's last save, drawn as a strike whose loot is `loot`. `on`: the film's switch for it; off, a steel ball only goes and nothing of this is made or drawn. `name`: the table event that makes one. `shards`: the pieces thrown. `out`, `up`: their speed along the floor and upward, in balls a second. `fall`: balls a second squared. `bounce`: the share of its speed a piece keeps at its one bounce. `from`: how high it starts, in balls. `least`, `seconds`: the shortest and the longest a piece is drawn, each piece by its own chance, `fade`: the last seconds in which it goes out. `long`, `wide`: its size in balls. `hot`, `cold`: its light when thrown and when it goes out. `light`: how many times the lamp of a hard strike; a burst draws no ring on the floor. `hard`: how hard each of the five in turn bursts, 0 to 3, the last the hardest; the one beside the clear ball is 0 and has no core, no white line and no lamp. `dim`: the share of a strike's light that a burst's core, lines, lamp and pieces have, so that none is brighter than the clear ball. `cores`: the radius of the white core for each hardness, in balls. `flash`: the seconds the core and the white lines live, two frames of the film. `short`: the shortest piece's length as a share of the longest. `tick`: the seconds between the two places its heading is read from.
++// A steel ball bursting at the film's last save, drawn as a strike whose loot is `loot`. `on`: the film's switch for it; off, a steel ball only goes and nothing of this is made or drawn. `name`: the table event that makes one. `shards`: the pieces thrown. `out`, `up`: their speed along the floor and upward, in balls a second. `fall`: balls a second squared. `bounce`: the share of its speed a piece keeps at its one bounce. `from`: how high it starts, in balls. `least`, `seconds`: the shortest and the longest a piece is drawn, each piece by its own chance, `fade`: the last seconds in which it goes out. `strip`: the same three for a bright strip, in seconds: the shortest and the longest one is drawn and the last in which it goes out; the dark pieces keep `least`, `seconds` and `fade`. `long`, `wide`: its size in balls. `hot`, `cold`: its light when thrown and when it goes out. `light`: how many times the lamp of a hard strike; a burst draws no ring on the floor. `hard`: how hard each of the five in turn bursts, 0 to 3, the last the hardest; the one beside the clear ball is 0 and has no core, no white line and no lamp. `dim`: the share of a strike's light that a burst's core, lines, lamp and pieces have, so that none is brighter than the clear ball. `cores`: the radius of the white core for each hardness, in balls. `flash`: the seconds the core and the white lines live, two frames of the film. `short`: the shortest piece's length as a share of the longest. `tick`: the seconds between the two places its heading is read from.
+ // Also: `flash` is how long the white core at a burst is drawn and `white` its light. `pieces`: how many dark pieces of the ball's steel shell a burst throws. `piece`: the four corners of one, in balls, before it is bent to the ball's round. `pieceCut`: how finely it is bent. `pieceOut`, `pieceUp`: their speed as the shards'. `pieceSize`: the smallest and the largest, as a share. `pieceSpin`: how fast one tumbles, in radians a second. `pieceLift`: how far over the floor one is held, in balls. `steel`: its colour, then how much it is metal and how rough. `edges`: the sides of a piece that are hot, by their corners. `edge`: how thick the hot line on such a side is, in balls. `edgeHot`, `edgeCold`: its light when thrown and when it goes out.
+-export const BURST = { on: true, name: 'burst', loot: 3, shards: 18, out: [5, 16], up: [2, 7], fall: 60, bounce: 0.45, from: 0.5, seconds: 14 / 60, least: 10 / 60, fade: 0.07, long: 0.35, wide: 0.015, hot: [3.6, 2.0, 0.5], cold: [1.6, 0.3, 0.05], cores: [0, 0.2, 0.32, 0.55], hard: [1, 0, 2, 2, 3], flash: 2 / 60, white: [5, 5, 5], short: 0.33, dim: 0.15, light: 0.35, tick: 1 / 240, pieces: 5, piece: [[-0.3, -0.2], [0.3, -0.24], [0.1, 0.22], [-0.2, 0.12]], pieceCut: 4, pieceOut: [3, 10], pieceUp: [3, 8], pieceSize: [0.7, 1.2], pieceSpin: 20, pieceLift: 0.25, steel: [0.16, 0.165, 0.175, 1, 0.3], edges: [[0, 1], [1, 2]], edge: 0.015, edgeHot: [1.8, 0.8, 0.15], edgeCold: [0.6, 0.1, 0.02] }
++export const BURST = { on: true, name: 'burst', loot: 3, shards: 18, out: [5, 16], up: [2, 7], fall: 60, bounce: 0.45, from: 0.5, seconds: 14 / 60, least: 10 / 60, fade: 0.07, strip: [1 / 60, 1.5 / 60, 1 / 60], long: 0.35, wide: 0.015, hot: [3.6, 2.0, 0.5], cold: [1.6, 0.3, 0.05], cores: [0, 0.2, 0.32, 0.55], hard: [1, 0, 2, 2, 3], flash: 2 / 60, white: [5, 5, 5], short: 0.33, dim: 0.15, light: 0.35, tick: 1 / 240, pieces: 5, piece: [[-0.3, -0.2], [0.3, -0.24], [0.1, 0.22], [-0.2, 0.12]], pieceCut: 4, pieceOut: [3, 10], pieceUp: [3, 8], pieceSize: [0.7, 1.2], pieceSpin: 20, pieceLift: 0.25, steel: [0.16, 0.165, 0.175, 1, 0.3], edges: [[0, 1], [1, 2]], edge: 0.015, edgeHot: [1.8, 0.8, 0.15], edgeCold: [0.6, 0.1, 0.02] }
+ // How long the piece of chance `u`, 0 to 1, is drawn, in seconds.
+ export const shardLife = (u: number): number => BURST.least + (BURST.seconds - BURST.least) * u
++// How long the bright strip of chance `u`, 0 to 1, is drawn, in seconds.
++export const stripLife = (u: number): number => BURST.strip[0]! + (BURST.strip[1]! - BURST.strip[0]!) * u
+ // The name a burst's strike carries for the steel ball `i`.
+ export const burstId = (i: number): string => `steel.${i}.burst`
+ // The lamp on the ball with the arrow while the machine stands at the save, so that the arrow reads white. `off`: how far from the ball's middle it hangs toward the camera, in balls; `power`, `reach`: as a strike's lamp, the reach in balls; `colour`: its light. `lens`: how many times its own strength the arrow's lamp inside the ball shines from the camera's side at full level, in place of from the arrow's own face. `fill`: how much even light from all sides is added to the arrow at full level, as a share of the lamp's own, so that a face turned from the lens is lit as well; it is kept small, because a side of the arrow that is turned full to the lens is near white from the lamp alone. `whole`: how much of the fast ball's dimming of the arrow's lamp is lifted at full level, 0 to 1, so that the arrow is as white in the frames before the ball has come to rest as after; 0 is the way before.
+diff -ruN c6/src/table/real/lights/fx.ts s-e8/src/table/real/lights/fx.ts
+--- c6/src/table/real/lights/fx.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-e8/src/table/real/lights/fx.ts	2026-12-02 00:07:41.147128846 +0000
+@@ -4,7 +4,7 @@
+ import type { Shape } from '../../../stage/types'
+ import { zoneAt } from '../../draw'
+ import { BALL } from '../../layout'
+-import { BURST, LAMP, shardLife } from '../../burst'
++import { BURST, LAMP, stripLife } from '../../burst'
+ import { SPARK } from '../../spark'
+ import { HEAT } from '../../show'
+ import { lit } from '../light'
+@@ -250,11 +250,10 @@
+ 
+ export const strikesIn = (ctx: RealContext, z: Zone): Shape[] => ctx.list.filter((s) => s.part === 'table-lights' && s.id.startsWith('fx.') && s.id !== HERO && s.v !== undefined && s.v.length >= 4 && zoneAt(s.y) === z.id).slice(-FX.strikes)
+ 
+-export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number {
++export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   posePinfx(group, z, ctx)
+   const f = made.get(group)
+-  if (!f) return 0
+-  let given = 0
++  if (!f) return
+   let sparks = 0
+   let rings = 0
+   let cores = 0
+@@ -270,10 +269,7 @@
+     eye.set(e[0], e[1], e[2])
+     const lamp = h.v![5] ?? 0
+     const far = Math.hypot(h.v![0]! - h.x, h.v![1]! - h.y, h.v![2]! - h.z0)
+-    if (lamp > 0 && far > 0) {
+-      given++
+-      ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+-    }
++    if (lamp > 0 && far > 0) ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+   }
+   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
+   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
+@@ -313,7 +309,6 @@
+     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
+     if (age < FX.lightSeconds) {
+       const k = 1 - age / FX.lightSeconds
+-      given++
+       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
+     }
+     const film = s.v![5] === 1
+@@ -396,9 +391,9 @@
+     if (burst && age < BURST.seconds) {
+       bursts.push([age, serial, p[0], p[1], p[2]])
+       for (let i = 0; i < BURST.shards && sparks < f.sparks.instanceMatrix.count; i++) {
+-        const life = shardLife(chance(serial, i + 680))
++        const life = stripLife(chance(serial, i + 680))
+         if (age >= life) continue
+-        const fade = Math.min(1, (life - age) / BURST.fade) * BURST.dim
++        const fade = Math.min(1, (life - age) / BURST.strip[2]!) * BURST.dim
+         const u = age / life
+         const way = 6.283185307179586 * chance(serial, i + 520)
+         const out = span(BURST.out, chance(serial, i + 560))
+@@ -441,5 +436,4 @@
+   set(f.coins, coins, false)
+   set(f.papers, papers, false)
+   poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) })
+-  return given
+ }
+diff -ruN c6/src/table/real/lights/index.ts s-e8/src/table/real/lights/index.ts
+--- c6/src/table/real/lights/index.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-e8/src/table/real/lights/index.ts	2026-12-02 00:07:40.635128846 +0000
+@@ -10,8 +10,6 @@
+ import { buildLamps, type Lamps } from './lamps'
+ import { levels, solo, soloed } from './levels'
+ import { zoneLight } from './state'
+-import { look } from '../../../post/look'
+-import { ROOM } from './room'
+ 
+ export * as colours from './colours'
+ export { groupsOf, levels, solo, soloed }
+@@ -30,7 +28,7 @@
+ 
+ function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   const b = built.get(o)
+-  const given = poseFx(o, z, ctx)
++  poseFx(o, z, ctx)
+   const s = zoneLight(z)
+   const groups = groupsOf(z)
+   const L = levels(ctx, z)
+@@ -54,29 +52,6 @@
+     wanted.sort((p, q) => q.share - p.share || p.g.index - q.g.index)
+     wanted.length = Math.min(wanted.length, TRUE.singles)
+   }
+-  const near: { g: Group; d: number; i: number }[] = []
+-  if (here && L.general > 0.02) {
+-    for (const g of groups) {
+-      if (g.mode !== 2) continue
+-      g.sources.forEach((src, i) => {
+-        if (src.z > 100) return
+-        const d = Math.hypot(src.x - bx, src.y - by)
+-        if (d < TRUE.lampFar) near.push({ g, d, i })
+-      })
+-    }
+-    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
+-    near.length = Math.min(near.length, TRUE.lamps)
+-  }
+-  const strength = (n: { g: Group; d: number; i: number }): number => n.g.sources[n.i]!.power * L.general * ease(TRUE.lampFar, TRUE.lampNear, n.d) * TRUE.cut
+-  if ((ctx.byId.get(ROOM.fire)?.v?.[0] ?? 0) > 0) {
+-    let roofs = 0
+-    for (const s of ctx.list) if (s.id.startsWith(ROOM.roofs) && (s.v?.[0] ?? 0) > 0) roofs++
+-    const room = look.emitters.pool - ROOM.others - roofs - given
+-    const all = [...wanted.map((w) => w.power * w.share), ...near.map(strength)].sort((p, q) => q - p)
+-    const least = room > 0 && all.length > room ? all[room - 1]! : 0
+-    for (let i = wanted.length - 1; i >= 0; i--) if (wanted[i]!.power * wanted[i]!.share < least) wanted.splice(i, 1)
+-    for (let i = near.length - 1; i >= 0; i--) if (strength(near[i]!) < least) near.splice(i, 1)
+-  }
+   let shadows = TRUE.shadows
+   for (const w of wanted) {
+     share[w.g.index] = w.share
+@@ -88,7 +63,17 @@
+   holes[0]!.set(0, 0, 1, 0)
+   holes[1]!.set(0, 0, 1, 0)
+   if (here && L.general > 0.02) {
+-    near.forEach((n, h) => {
++    const near: { g: Group; d: number; i: number }[] = []
++    for (const g of groups) {
++      if (g.mode !== 2) continue
++      g.sources.forEach((src, i) => {
++        if (src.z > 100) return
++        const d = Math.hypot(src.x - bx, src.y - by)
++        if (d < TRUE.lampFar) near.push({ g, d, i })
++      })
++    }
++    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
++    near.slice(0, TRUE.lamps).forEach((n, h) => {
+       const src = n.g.sources[n.i]!
+       const part = ease(TRUE.lampFar, TRUE.lampNear, n.d)
+       holes[h]!.set(src.x, src.y, TRUE.hole, part * TRUE.cut)
+diff -ruN c6/src/table/real/lights/room.ts s-e8/src/table/real/lights/room.ts
+--- c6/src/table/real/lights/room.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-e8/src/table/real/lights/room.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,2 +0,0 @@
+-// Room in the frame's pool of true lights while the clear ball burns, in the film only (the shape named by `fire` is on no draw list of the live site): the burning ball brings `others` true lights of its own (its fire's light and the white lamp on the arrow), every building alight (a shape whose name begins with `roofs`) brings one, and the sparks and the stand's lamp bring theirs, so the table's lamps near the ball take only what is left of the pool, the strongest first; the rest stay in the picture's light. Where those others fill the pool by themselves the table's lamps stay as they are: nothing they give up would keep the pool from joining. An overfilled pool joins two lights into one with the longer reach, which threw the arrow's lamp over the whole street.
+-export const ROOM = { fire: 'pinfx.fire.0', roofs: 'pinfx.roof.', others: 2 }

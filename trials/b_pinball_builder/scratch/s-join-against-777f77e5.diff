@@ -1,0 +1,317 @@
+diff -ruN c6/src/pages/step3/index.ts s-join/src/pages/step3/index.ts
+--- c6/src/pages/step3/index.ts	2026-12-01 23:07:10.547128846 +0000
++++ s-join/src/pages/step3/index.ts	2026-12-01 21:07:06.000000000 +0000
+@@ -1683,7 +1683,7 @@
+       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid || off || (s.mode === 'film' && b0.mode === 'tow'))) {
+         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
+         const mid = px(paid || off ? lies.z : b0.z) + BALL / 2
+-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 && !(s.mode === 'film' && s.saved) ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
++        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
+       }
+       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
+       const counts = (s as Rolled).over
+diff -ruN c6/src/pages/step3/video/bridge.ts s-join/src/pages/step3/video/bridge.ts
+--- c6/src/pages/step3/video/bridge.ts	2026-12-01 23:07:10.551128846 +0000
++++ s-join/src/pages/step3/video/bridge.ts	2026-12-01 21:07:06.000000000 +0000
+@@ -1,10 +1,5 @@
+-export interface VideoPlayer {
+-  ready(): boolean
+-  enter(): void
+-  clock(): number
+-  over(): boolean
+-  gone(): boolean
+-  leave(): void
+-}
++import type { VideoBridge, VideoPlayer } from '../../../video/player'
+ 
+-export const bridge: { player: VideoPlayer | null; hold: { in: boolean; out: boolean } | null; cues: { name: string; at: number; clock: number }[] | null; gaveUp: boolean; off: boolean } = { player: null, hold: null, cues: null, gaveUp: false, off: false }
++export type { VideoPlayer }
++
++export const bridge: VideoBridge = { player: null, hold: null, cues: null, gaveUp: false, off: false }
+diff -ruN c6/src/pages/step3/video/player.ts s-join/src/pages/step3/video/player.ts
+--- c6/src/pages/step3/video/player.ts	2026-12-01 23:07:10.551128846 +0000
++++ s-join/src/pages/step3/video/player.ts	2026-12-01 21:07:06.000000000 +0000
+@@ -1,153 +1,14 @@
+-import { config } from '../../../config'
+-import { fitPicture } from '../../../core/levelFit'
+-import { startLevelOf } from '../../../core/levelStart'
+-import { quality } from '../../../core/quality'
+-import { lessMotion, touchOnly } from '../../../ui/device'
+-import { bridge, type VideoPlayer } from './bridge'
++import { mountPlayer } from '../../../video/player'
++import { bridge } from './bridge'
+ import manifest from './manifest.json'
+ import { pickFile, VIDEO } from './plan'
+ 
+-interface Trace { buffer: number; width: number; asked: number; shown: number; played: number; fell: number; faded: number; left: number; waits: number; loaded: number; frames: { now: number; media: number; shown: number; count: number }[]; live: number[] }
+-
+ const sources = import.meta.glob('./pinball.*.part', { query: '?url', import: 'default', eager: true }) as Record<string, string>
+ const files = (manifest.files as { parts?: string[]; mime: string; width: number }[]).map((f) => ({ urls: (f.parts ?? []).map((p) => sources[`./${p}`] ?? ''), mime: f.mime, width: f.width })).filter((f) => f.urls.length > 0 && f.urls.every((u) => u !== ''))
+ 
+-// The width of the stage's drawing buffer when the video is mounted. src/main.ts has sized the stage by then on a visit, and says so by the size it gave the canvas on the page.
+-// A run that asks for a step mounts every page before the stage is sized: the buffer is then the one the stage gets next, at the level it starts at.
+-function bufferWidth(canvas: HTMLCanvasElement, asked: URLSearchParams): number {
+-  if (canvas.style.width !== '') return canvas.width
+-  return fitPicture(window.innerWidth, window.innerHeight, window.devicePixelRatio, quality(startLevelOf(asked.get('quality'), config.live.defaultQuality)).pixelRatioCap, false).width
+-}
+-
+ let mounted = false
+ 
+ export function mountVideo(): void {
+-  if (mounted || typeof document === 'undefined' || typeof window === 'undefined') return
+-  const asked = new URLSearchParams(window.location.search)
+-  const mode = asked.get('mode') ?? (lessMotion() && !touchOnly() && !asked.get('bot') ? 'film' : 'live')
+-  if (mode !== 'live' || (asked.get('clock') && asked.get('video') !== 'trace')) return
+-  mounted = true
+-  bridge.player = { ready: () => false, enter: () => undefined, clock: () => 0, over: () => true, gone: () => true, leave: () => undefined }
+-  const canvas = document.getElementById('stage') as HTMLCanvasElement | null
+-  const host = document.getElementById('controls')
+-  const video = document.createElement('video')
+-  const buffer = canvas ? bufferWidth(canvas, asked) : 0
+-  const pick = pickFile(files, buffer, (mime) => video.canPlayType(mime))
+-  if (!canvas || !host || !pick || asked.get('video') === 'off') {
+-    bridge.off = true
+-    return
+-  }
+-  video.muted = true
+-  video.playsInline = true
+-  video.preload = 'auto'
+-  video.disablePictureInPicture = true
+-  video.setAttribute('aria-hidden', 'true')
+-  video.tabIndex = -1
+-  video.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;margin:0;object-fit:fill;pointer-events:none;opacity:0;background:transparent'
+-  document.body.insertBefore(video, host)
+-  const trace: Trace | null = asked.get('video') === 'trace' ? { buffer, width: pick.width, asked: -1, shown: -1, played: -1, fell: -1, faded: -1, left: -1, waits: 0, loaded: -1, frames: [], live: [] } : null
+-  if (trace) (window as unknown as { videoTrace: Trace; videoBridge: typeof bridge }).videoTrace = trace
+-  if (trace) (window as unknown as { videoBridge: typeof bridge }).videoBridge = bridge
+-  if (trace) bridge.cues = []
+-  let primed = false
+-  let state: 'idle' | 'entering' | 'rising' | 'playing' | 'falling' | 'gone' | 'done' = 'idle'
+-  let wait = 0
+-  let since = 0
+-  const fit = (): void => {
+-    const r = canvas.getBoundingClientRect()
+-    video.style.left = `${r.left}px`
+-    video.style.top = `${r.top}px`
+-    video.style.width = `${r.width}px`
+-    video.style.height = `${r.height}px`
+-  }
+-  const frame = (now: number, meta: { mediaTime: number; expectedDisplayTime: number; presentedFrames: number }): void => {
+-    primed = true
+-    if (trace && state !== 'idle') trace.frames.push({ now, media: meta.mediaTime, shown: meta.expectedDisplayTime, count: meta.presentedFrames })
+-    video.requestVideoFrameCallback(frame)
+-  }
+-  const tick = (now: number): void => {
+-    if (state === 'idle' || state === 'gone' || state === 'done') return
+-    fit()
+-    if (state === 'entering') {
+-      if (trace) trace.live.push(now)
+-      if (--wait <= 0 && !bridge.hold?.in) {
+-        state = 'rising'
+-        since = now
+-        if (trace) trace.shown = now
+-      }
+-    }
+-    if (state === 'rising') {
+-      const k = Math.min(1, (now - since) / (VIDEO.fade * 1000))
+-      video.style.opacity = String(k)
+-      if (k >= 1) {
+-        state = 'playing'
+-        if (trace) trace.played = now
+-        void video.play().catch(() => undefined)
+-      }
+-    } else if (state === 'falling') {
+-      const k = Math.min(1, (now - since) / (VIDEO.fade * 1000))
+-      video.style.opacity = String(1 - k)
+-      if (k >= 1) {
+-        state = 'gone'
+-        if (trace) trace.faded = now
+-        return
+-      }
+-    }
+-    requestAnimationFrame(tick)
+-  }
+-  const player: VideoPlayer = {
+-    ready() {
+-      const ok = primed && video.readyState >= 3 && !video.error
+-      if (trace && !ok) trace.waits++
+-      return ok
+-    },
+-    enter() {
+-      if (state !== 'idle') return
+-      state = 'entering'
+-      wait = 2
+-      fit()
+-      if (trace) trace.asked = performance.now()
+-      requestAnimationFrame(tick)
+-    },
+-    clock: () => (state === 'playing' || state === 'falling' || state === 'gone' ? video.currentTime : 0),
+-    over: () => state === 'done' || state === 'falling' || state === 'gone' || video.ended || video.error !== null,
+-    gone() {
+-      if (state === 'playing' || state === 'rising' || state === 'entering') {
+-        const from = state
+-        state = 'falling'
+-        since = performance.now()
+-        if (trace) trace.fell = since
+-        video.pause()
+-        if (from === 'entering') state = 'gone'
+-      }
+-      return state !== 'falling'
+-    },
+-    leave() {
+-      if (state === 'idle') return
+-      state = 'idle'
+-      video.style.opacity = '0'
+-      video.pause()
+-      video.currentTime = 0
+-      if (trace) trace.left = performance.now()
+-    }
+-  }
+-  document.addEventListener('visibilitychange', () => {
+-    if (state !== 'playing' || video.ended) return
+-    if (document.visibilityState === 'hidden') video.pause()
+-    else void video.play().catch(() => undefined)
+-  })
+-  window.addEventListener('resize', fit)
+-  video.addEventListener('error', () => {
+-    if (state === 'playing') state = 'done'
+-  })
+-  if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(frame)
+-  else (video as HTMLVideoElement).addEventListener('loadeddata', () => { primed = true })
+-  void Promise.all(pick.urls.map((url) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))))
+-    .then((pieces) => {
+-      video.src = URL.createObjectURL(new Blob(pieces, { type: pick.mime.split(';')[0] }))
+-      if (trace) trace.loaded = performance.now()
+-      video.load()
+-      bridge.player = player
+-    })
+-    .catch(() => undefined)
++  if (mounted) return
++  mounted = mountPlayer({ bridge, files, pick: pickFile, fade: VIDEO.fade, param: 'video', names: { trace: 'videoTrace', bridge: 'videoBridge' } })
+ }
+diff -ruN c6/src/table/real/lights/fx.ts s-join/src/table/real/lights/fx.ts
+--- c6/src/table/real/lights/fx.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-join/src/table/real/lights/fx.ts	2026-12-01 21:07:06.000000000 +0000
+@@ -250,11 +250,10 @@
+ 
+ export const strikesIn = (ctx: RealContext, z: Zone): Shape[] => ctx.list.filter((s) => s.part === 'table-lights' && s.id.startsWith('fx.') && s.id !== HERO && s.v !== undefined && s.v.length >= 4 && zoneAt(s.y) === z.id).slice(-FX.strikes)
+ 
+-export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number {
++export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   posePinfx(group, z, ctx)
+   const f = made.get(group)
+-  if (!f) return 0
+-  let given = 0
++  if (!f) return
+   let sparks = 0
+   let rings = 0
+   let cores = 0
+@@ -270,16 +269,13 @@
+     eye.set(e[0], e[1], e[2])
+     const lamp = h.v![5] ?? 0
+     const far = Math.hypot(h.v![0]! - h.x, h.v![1]! - h.y, h.v![2]! - h.z0)
+-    if (lamp > 0 && far > 0) {
+-      given++
+-      ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+-    }
++    if (lamp > 0 && far > 0) ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+   }
+   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
+   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
++  f.back.visible = worn
+   // Film only: while the ball burns its fire is its rim, and the band of light is not drawn (the shape `pinfx.fire.0` is on no draw list of the live site).
+   f.rim.visible = worn && !((ctx.byId.get('pinfx.fire.0')?.v?.[0] ?? 0) > 0)
+-  f.back.visible = f.rim.visible
+   if (worn) {
+     const far = off.copy(eye).sub(hero).length()
+     turn.setFromUnitVectors(UP, off.normalize())
+@@ -313,7 +309,6 @@
+     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
+     if (age < FX.lightSeconds) {
+       const k = 1 - age / FX.lightSeconds
+-      given++
+       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
+     }
+     const film = s.v![5] === 1
+@@ -441,5 +436,4 @@
+   set(f.coins, coins, false)
+   set(f.papers, papers, false)
+   poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) })
+-  return given
+ }
+diff -ruN c6/src/table/real/lights/index.ts s-join/src/table/real/lights/index.ts
+--- c6/src/table/real/lights/index.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-join/src/table/real/lights/index.ts	2026-12-01 21:07:06.000000000 +0000
+@@ -10,8 +10,6 @@
+ import { buildLamps, type Lamps } from './lamps'
+ import { levels, solo, soloed } from './levels'
+ import { zoneLight } from './state'
+-import { look } from '../../../post/look'
+-import { ROOM } from './room'
+ 
+ export * as colours from './colours'
+ export { groupsOf, levels, solo, soloed }
+@@ -30,7 +28,7 @@
+ 
+ function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   const b = built.get(o)
+-  const given = poseFx(o, z, ctx)
++  poseFx(o, z, ctx)
+   const s = zoneLight(z)
+   const groups = groupsOf(z)
+   const L = levels(ctx, z)
+@@ -54,29 +52,6 @@
+     wanted.sort((p, q) => q.share - p.share || p.g.index - q.g.index)
+     wanted.length = Math.min(wanted.length, TRUE.singles)
+   }
+-  const near: { g: Group; d: number; i: number }[] = []
+-  if (here && L.general > 0.02) {
+-    for (const g of groups) {
+-      if (g.mode !== 2) continue
+-      g.sources.forEach((src, i) => {
+-        if (src.z > 100) return
+-        const d = Math.hypot(src.x - bx, src.y - by)
+-        if (d < TRUE.lampFar) near.push({ g, d, i })
+-      })
+-    }
+-    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
+-    near.length = Math.min(near.length, TRUE.lamps)
+-  }
+-  const strength = (n: { g: Group; d: number; i: number }): number => n.g.sources[n.i]!.power * L.general * ease(TRUE.lampFar, TRUE.lampNear, n.d) * TRUE.cut
+-  if ((ctx.byId.get(ROOM.fire)?.v?.[0] ?? 0) > 0) {
+-    let roofs = 0
+-    for (const s of ctx.list) if (s.id.startsWith(ROOM.roofs) && (s.v?.[0] ?? 0) > 0) roofs++
+-    const room = look.emitters.pool - ROOM.others - roofs - given
+-    const all = [...wanted.map((w) => w.power * w.share), ...near.map(strength)].sort((p, q) => q - p)
+-    const least = room > 0 && all.length > room ? all[room - 1]! : 0
+-    for (let i = wanted.length - 1; i >= 0; i--) if (wanted[i]!.power * wanted[i]!.share < least) wanted.splice(i, 1)
+-    for (let i = near.length - 1; i >= 0; i--) if (strength(near[i]!) < least) near.splice(i, 1)
+-  }
+   let shadows = TRUE.shadows
+   for (const w of wanted) {
+     share[w.g.index] = w.share
+@@ -88,7 +63,17 @@
+   holes[0]!.set(0, 0, 1, 0)
+   holes[1]!.set(0, 0, 1, 0)
+   if (here && L.general > 0.02) {
+-    near.forEach((n, h) => {
++    const near: { g: Group; d: number; i: number }[] = []
++    for (const g of groups) {
++      if (g.mode !== 2) continue
++      g.sources.forEach((src, i) => {
++        if (src.z > 100) return
++        const d = Math.hypot(src.x - bx, src.y - by)
++        if (d < TRUE.lampFar) near.push({ g, d, i })
++      })
++    }
++    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
++    near.slice(0, TRUE.lamps).forEach((n, h) => {
+       const src = n.g.sources[n.i]!
+       const part = ease(TRUE.lampFar, TRUE.lampNear, n.d)
+       holes[h]!.set(src.x, src.y, TRUE.hole, part * TRUE.cut)
+diff -ruN c6/src/table/real/lights/room.ts s-join/src/table/real/lights/room.ts
+--- c6/src/table/real/lights/room.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-join/src/table/real/lights/room.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,2 +0,0 @@
+-// Room in the frame's pool of true lights while the clear ball burns, in the film only (the shape named by `fire` is on no draw list of the live site): the burning ball brings `others` true lights of its own (its fire's light and the white lamp on the arrow), every building alight (a shape whose name begins with `roofs`) brings one, and the sparks and the stand's lamp bring theirs, so the table's lamps near the ball take only what is left of the pool, the strongest first; the rest stay in the picture's light. Where those others fill the pool by themselves the table's lamps stay as they are: nothing they give up would keep the pool from joining. An overfilled pool joins two lights into one with the longer reach, which threw the arrow's lamp over the whole street.
+-export const ROOM = { fire: 'pinfx.fire.0', roofs: 'pinfx.roof.', others: 2 }

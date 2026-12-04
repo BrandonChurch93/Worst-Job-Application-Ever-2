@@ -1,0 +1,227 @@
+From 90e8b8ffc41d0e6b71a411f9ccf3670180c3bbcc Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 08:09:59 +0000
+Subject: [PATCH] Pinball: a contact tap for the film's sound list, a reader
+ that moves nothing.
+
+TAP in src/table/physics.ts is off unless a script sets it. When on, it is told at the end of each step of the machine where each ball on the table was and went and what it touches. The page mutes it while it tries a stretch ahead of the film.
+The test draws the scene twice, tap off and tap on: every frame's balls, arrow, lens and events are the same.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step3/index.ts    |  4 ++-
+ src/table/physics.ts        | 49 ++++++++++++++++++++++++++++++------
+ tests/b-pinball-tap.test.ts | 50 +++++++++++++++++++++++++++++++++++++
+ 3 files changed, 95 insertions(+), 8 deletions(-)
+ create mode 100644 tests/b-pinball-tap.test.ts
+
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index ccd55791..3ea3b24f 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -37,7 +37,7 @@ import { between, keep, type Seen } from './lens'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+-import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
++import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+ import { mountVideo } from './video/player'
+ 
+@@ -1273,6 +1273,7 @@ export function makePage(): PageLogic {
+     const first = s.fx && s.fx.length > 0 ? s.fx[s.fx.length - STRIKE.each]! : 0
+     let out: Join | undefined
+     ghost = true
++    TAP.mute = true
+     for (let i = 0; s.t < FRENZY.to && i < RICOCHET.most * stepHz; i++) {
+       said.length = 0
+       logic.step({ ...io, step: io.step + i, time: io.time + i * io.dt, cursor: mute, emit: (name, x, y, hits) => { said.push([name, x, y, hits === true]) } })
+@@ -1280,6 +1281,7 @@ export function makePage(): PageLogic {
+       if (at >= 0 && s.fx![at + 1] === s.t && s.fx![at + 4] === 3 && s.t >= FRENZY.from && s.t < FRENZY.to) out = { t: s.t, m: mc.save(), score: [s.score, s.scoreAt, s.scoreWas], fx: s.fx!.slice(at), first, leg: 0, tries: 0, home: 0, said: said.map((e) => [...e] as Join['said'][number]) }
+     }
+     ghost = false
++    TAP.mute = false
+     s = keep.s
+     mc.load(keep.m)
+     return out
+diff --git a/src/table/physics.ts b/src/table/physics.ts
+index 657e9884..c579f15b 100644
+--- a/src/table/physics.ts
++++ b/src/table/physics.ts
+@@ -78,7 +78,12 @@ const distBox = (px: number, py: number, b: [number, number, number, number]): n
+ const newBall = (steel: boolean): BallState => ({ mode: 'none', steel, x: 0, y: 0, z: 0, vx: 0, vy: 0, tier: 0, rail: '', s: 0, speed: 0, hold: '', wait: 0, tx: 0, ty: 0, then: '', cool: 0, age: 0, fx: 0, fy: 0 })
+ const banks = [...new Set(table.targets.filter((t) => t.kind === 'drop').map((t) => t.id.slice(0, t.id.lastIndexOf('.'))))]
+ 
++// The film's sound list only: a reader that is told, at the end of each step of the machine, what each ball on the table did in it and what it touches. It reads; it sets nothing. `mute`: the page is trying a stretch ahead of the film, which the film does not show.
++export interface Tapped { step: number; inner: number; was: string[]; pre: (number[] | null)[]; post: (number[] | null)[]; touch: (number[][] | null)[]; balls: BallState[]; events: TableEvent[]; flip: [number, number] }
++export const TAP: { on: ((t: Tapped, names: Map<number, [string, string]>) => void) | null; mute: boolean; kicks: number[][] } = { on: null, mute: false, kicks: [] }
++
+ export class Machine {
++  private names = new Map<number, [string, string]>()
+   private world!: World
+   private ballHandles: number[] = []
+   private flipHandles: number[] = []
+@@ -122,31 +127,32 @@ export class Machine {
+   private build(): void {
+     if (!ready) throw new Error('The physics library is not started: await prepare() from src/pages/step3 first')
+     const world = new RAPIER.World({ x: 0, y: GRAVITY })
++    this.names = new Map()
+     world.timestep = DT
+     const fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
+     const rest = { wall: 0.35, guide: 0.2, rubber: 0.65 }
+-    for (const s of table.segs) world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed)
+-    for (const p of table.posts) world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed)
+-    for (const b of table.bumpers) world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed)
++    for (const s of table.segs) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed).handle, [s.kind, s.id])
++    for (const p of table.posts) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed).handle, ['post', p.id])
++    for (const b of table.bumpers) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed).handle, ['bumper', b.id])
+     for (const m of table.models) {
+       if (!m.solid) continue
+-      for (const [x, y, w, h] of solids(m)) world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed)
++      for (const [x, y, w, h] of solids(m)) this.names.set(world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed).handle, ['building', m.id])
+     }
+     for (const s of table.slings) {
+-      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed)
++      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed).handle, ['sling', s.id + (r > 0.5 ? '.face' : '.back')])
+     }
+     this.flipHandles = table.flippers.map((f) => {
+       const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(f.pivot[0], f.pivot[1]).setRotation((f.side === 'left' ? FLIP.rest : -FLIP.rest) * DEG))
+       const far = f.side === 'left' ? FLIP_REACH : -FLIP_REACH
+       const flank = RAPIER.ColliderDesc.convexHull(new Float32Array([0, -FLIP.radius, far, -FLIP.tip, far, FLIP.tip, 0, FLIP.radius]))!
+-      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body)
++      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) this.names.set(world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body).handle, ['bat', f.id])
+       return body.handle
+     })
+     this.balls = []
+     this.ballHandles = []
+     for (let i = 0; i < BALLS; i++) {
+       const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(-50 - i * 3, -50).setCcdEnabled(true).setCanSleep(false))
+-      world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body)
++      this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body).handle, ['ball', String(i)])
+       body.setEnabled(false)
+       this.ballHandles.push(body.handle)
+       this.balls.push(newBall(i > 0))
+@@ -245,6 +251,27 @@ export class Machine {
+     return this.world.getRigidBody(this.ballHandles[i]!)
+   }
+ 
++  private read(i: number): number[] {
++    const body = this.body(i)
++    const p = body.translation()
++    const v = body.linvel()
++    return [p.x, p.y, v.x, v.y]
++  }
++
++  private touches(i: number): number[][] {
++    const out: number[][] = []
++    const c = this.body(i).collider(0)
++    this.world.contactPairsWith(c, (o) => {
++      this.world.contactPair(c, o, (m, flipped) => {
++        let d = 9
++        for (let j = 0; j < m.numContacts(); j++) d = Math.min(d, m.contactDist(j))
++        const n = m.normal()
++        out.push([o.handle, m.numContacts(), d, flipped ? -n.x : n.x, flipped ? -n.y : n.y, m.numSolverContacts()])
++      })
++    })
++    return out
++  }
++
+   private say(name: string, ball: number, id: string): void {
+     const b = this.balls[ball]!
+     this.events.push({ name, ball, id, x: b.x, y: b.y })
+@@ -359,6 +386,7 @@ export class Machine {
+   kick(i: number, vx: number, vy: number): void {
+     const b = this.balls[i]!
+     if (b.mode !== 'plane') return
++    if (TAP.on !== null && !TAP.mute) TAP.kicks.push([i, b.x, b.y, b.vx, b.vy, vx, vy])
+     this.body(i).setLinvel({ x: vx, y: vy }, true)
+     b.vx = vx
+     b.vy = vy
+@@ -699,6 +727,7 @@ export class Machine {
+ 
+   step(left: boolean, right: boolean): TableEvent[] {
+     this.events = []
++    const inner = TAP.kicks.length
+     this.swell()
+     const dead = this.live && this.cut
+     const want: [boolean, boolean] = dead ? [false, false] : [left, right]
+@@ -738,7 +767,12 @@ export class Machine {
+       if (d > 0.05 && (m[3] === undefined || d < m[3]!)) this.kick(0, b.vx + (dx / d) * m[2]! * DT, b.vy + (dy / d) * m[2]! * DT)
+     }
+     const before = beside ? Math.hypot(this.balls[0]!.vx, this.balls[0]!.vy) : 0
++    const tapped = TAP.on !== null && !TAP.mute
++    const was = tapped ? this.balls.map((b) => `${b.mode}:${b.mode === 'rail' ? b.rail : b.mode === 'hold' ? b.hold : b.mode === 'tow' ? b.then : ''}`) : []
++    const pre = tapped ? this.balls.map((b, i) => (b.mode === 'plane' ? this.read(i) : null)) : []
+     this.world.step()
++    const post = tapped ? pre.map((p, i) => (p ? this.read(i) : null)) : []
++    const touch = tapped ? pre.map((p, i) => (p ? this.touches(i) : null)) : []
+     if (beside) {
+       const v = this.body(0).linvel()
+       if (Math.hypot(v.x, v.y) - before > MET) this.last['met'] = this.steps
+@@ -821,6 +855,7 @@ export class Machine {
+         this.say('ball-hit', 0, `steel.${i}`)
+       }
+     }
++    if (tapped) TAP.on!({ step: this.steps, inner, was, pre, post, touch, balls: this.balls.map((b) => ({ ...b })), events: this.events.map((e) => ({ ...e })), flip: [...this.flip] }, this.names)
+     this.steps++
+     return this.events
+   }
+diff --git a/tests/b-pinball-tap.test.ts b/tests/b-pinball-tap.test.ts
+new file mode 100644
+index 00000000..c03e0c51
+--- /dev/null
++++ b/tests/b-pinball-tap.test.ts
+@@ -0,0 +1,50 @@
++import { describe, expect, it } from 'vitest'
++import { config } from '../src/config'
++import { pages } from '../src/pages'
++import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
++import type { Shape } from '../src/stage/types'
++import { TAP } from '../src/table/physics'
++
++const FPS = 60
++const FRAMES = Math.round((config.film.units.find((u) => u.id === 'pinball')?.seconds ?? 0) * FPS)
++const ball = (s: Shape): boolean => s.id.startsWith('ball')
++
++const run = (): { records: string[]; events: number } => {
++  const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
++  const records: string[] = []
++  let said = 0
++  for (let f = 0; f < FRAMES; f++) {
++    const t = f / FPS
++    const frame = stage.frameAt(t)
++    const view = stage.page.camera?.('film', stage.pageTimeAt(t))
++    const events = stage.events.slice(said)
++    said = stage.events.length
++    records.push(JSON.stringify([frame.list.filter(ball), frame.cursor, view, events.map((e) => [e.name, e.step, e.x, e.y])]))
++  }
++  return { records, events: said }
++}
++
++describe('the contact tap is a reader: it moves nothing', () => {
++  it('leaves every frame of the scene as it is: each ball drawn, the arrow, the lens and every event, with the tap on and with it off', () => {
++    expect(TAP.on).toBeNull()
++    const plain = run()
++    let taps = 0
++    let touches = 0
++    TAP.on = (t) => {
++      taps++
++      for (const list of t.touch) touches += list ? list.length : 0
++    }
++    const tapped = run()
++    TAP.on = null
++    TAP.kicks.length = 0
++    expect(plain.records.length).toBe(FRAMES)
++    expect(FRAMES).toBeGreaterThan(2000)
++    expect(plain.events).toBeGreaterThan(100)
++    expect(taps).toBeGreaterThan(1000)
++    expect(touches).toBeGreaterThan(100)
++    let differ = 0
++    for (let f = 0; f < FRAMES; f++) if (plain.records[f] !== tapped.records[f]) differ++
++    expect(differ).toBe(0)
++    expect(tapped.events).toBe(plain.events)
++  }, 240000)
++})
+-- 
+2.53.0
+

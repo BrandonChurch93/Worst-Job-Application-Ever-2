@@ -1,0 +1,469 @@
+diff -ruN k-pv/src/pages/step3/hand.ts s-t6lc/src/pages/step3/hand.ts
+--- k-pv/src/pages/step3/hand.ts	2026-12-03 07:29:25.009149854 +0000
++++ s-t6lc/src/pages/step3/hand.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,27 +0,0 @@
+-import type { Shape } from '../../stage/types'
+-import { BALL } from '../../table/layout'
+-import list from './film-events.json'
+-
+-// The hand-over of what glows at a strike, in the film. `on`: 1 leaves out this page's own sparks, floor ring, white core, burst strips, hot edges and strike lamp at every handed strike, for the effects to draw them; 0 is the film as it stands. `from`: the kind of the scene's event from whose frame on strikes are handed over; empty is every strike of the scene. `kind`: what a strike is called in the scene's events (`film-events.json`). `near`: how far, in balls, a strike's shape may lie from its event's place, which is written to a hundredth of a ball.
+-export const HAND = { on: 0, from: 'flipper-save', kind: 'strike', near: 0.02 }
+-
+-interface Row { frame: number; kind: string; hard?: number; loot?: number; x?: number; y?: number }
+-const ALL: Row[] = (list as { events: Row[] }).events
+-const ROWS: Row[] = ALL.filter((e) => e.kind === HAND.kind)
+-
+-// The first film frame of the scene's event of kind `kind`, or the scene's first frame when `kind` is empty or no such event is listed.
+-export const frameOf = (kind: string): number => ALL.find((e) => e.kind === kind)?.frame ?? list.first
+-
+-// The film frame, as the scene's events give it, of the strike drawn as `s` at `time` (the page's seconds of the scene): of the strikes listed at its place with its hardness and loot, the one whose frame lies nearest to the frame its age points back to; -1 when none is listed.
+-export function fellAt(s: Shape, time: number): number {
+-  const due = list.first + list.fps * (time - s.v![0]!)
+-  let best = -1
+-  for (const e of ROWS) {
+-    if (e.hard !== s.v![1] || e.loot !== s.v![2] || Math.hypot((e.x ?? 0) * BALL - s.x, (e.y ?? 0) * BALL - s.y) > HAND.near * BALL) continue
+-    if (best < 0 || Math.abs(e.frame - due) < Math.abs(best - due)) best = e.frame
+-  }
+-  return best
+-}
+-
+-// Whether the strike drawn as `s` at `time` is handed over.
+-export const handed = (s: Shape, time: number): boolean => HAND.on === 1 && fellAt(s, time) >= frameOf(HAND.from)
+diff -ruN k-pv/src/pages/step3/index.ts s-t6lc/src/pages/step3/index.ts
+--- k-pv/src/pages/step3/index.ts	2026-12-03 07:29:25.009149854 +0000
++++ s-t6lc/src/pages/step3/index.ts	2026-12-02 22:35:35.863128846 +0000
+@@ -18,14 +18,13 @@
+ import { ANSWER } from '../../table/real/lights/levels'
+ import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
+ import { berth } from './director-arrow'
+-import { CLOCK, filmOf, sceneOf as scenePlain } from './clock'
+-import { builtAt, heldAt, sceneSlow, slowBy, slowShots, TEMPO } from './tempo'
++import { CLOCK, filmOf, sceneOf } from './clock'
+ import { PARTED, SPENT, borne, cardUp, leaves, lets, restView, rested, slid, spared, spend, spentShots, tipped, way } from './spent'
+ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
+ import { aheadNow, fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, shortNow, VAC, vacNow, windOf } from './vacuum'
+ import { REST, restTrial, START_WORDS, type Rest } from './rest'
+ import { VIEWS } from './views'
+-import { driftAt, keyed, leadAt, moveAt, MOVES, nearAt, partWay, SAVE_NEAR, swung } from './moves'
++import { driftAt, keyed, leadAt, moveAt, MOVES, nearAt, partWay, SAVE_NEAR } from './moves'
+ import { apronShade, chaseShape, launchKick, turned } from './launch'
+ import { SPREAD, aimStep, shutWait, spreadFrom } from './shutter'
+ import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
+@@ -39,7 +38,6 @@
+ import { firstShape, hold, holdBall, type Views } from './first'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
+-import { handed } from './hand'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+ import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+@@ -57,11 +55,10 @@
+ const beatAt = (id: string): { from: number; to: number } => beats.find((b) => b.id === `pinball.${id}`)!
+ const px = (v: number): number => v * BALL
+ 
+-const PRESS = seconds - TURN_HALF - 0.5
+ export const T = {
+   arrive: 0.7, seal: 3.4, tube: 3.95, lightsDown: 4.75, wake: 5.7, powerOn: 7.3, atPlunger: 9.25, plunger: 10.45, onTable: 11.9, doorKick: 12.9, doorOpen: 14.1, lobbyEnd: 14.9, officeKey: 17.4, inboxOn: 19.8, inboxBy: 20.3,
+   drops: [20.78, 20.88, 20.98], eject: 20.72, officeOpen: 24.3, officeBy: 24.9, firedOn: 27.4, firedTow: 27.45, firedBy: 27.2, scoopKick: 29.35, flapOn: 29.4, flapBy: 31.2, highwayEnd: 33.0, spiralEnd: 34.45, save: 35.6, streetOpen: 36.9, streetBy: 37.9,
+-  press: PRESS - slowBy
++  press: seconds - TURN_HALF - 0.5
+ }
+ const PACED = { ...T, ...PACE }
+ const MODES: { at: number; tier: number; mode: number }[] = [
+@@ -182,14 +179,13 @@
+   'table-save': { ...look('table-save', [MID - 0.15, Y2 + 19.5, 3.5], [MID, Y2 + 8.5, -2.2]), omit: LAST_OUT },
+   'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT },
+   'street-gate': look('table-save', [MID + VIEWS.gate.eye[0]!, Y2 + VIEWS.gate.eye[1]!, VIEWS.gate.eye[2]!], [MID + VIEWS.gate.at[0]!, Y2 + VIEWS.gate.at[1]!, VIEWS.gate.at[2]!]),
+-  'street-coil': look('table-save', [MID + VIEWS.coil.eye[0]!, Y2 + VIEWS.coil.eye[1]!, VIEWS.coil.eye[2]!], [MID + VIEWS.coil.at[0]!, Y2 + VIEWS.coil.at[1]!, VIEWS.coil.at[2]!]),
+   ...Object.fromEntries(MOVES.filter((m) => restView(m.shot)).map((m) => [m.shot, { ...look('home', [MID + m.eye[0], Y2 + m.eye[1], m.eye[2]], [MID + m.at[0], Y2 + m.at[1], m.at[2]]), ...(m.flat ? { up: [0, 1, 0] as [number, number, number] } : {}) }])),
+   'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
+ }
+-// 21.9166 and the seconds of `slowShots` fall a hair before a film frame's first step: a cut inside the open shutter puts a quarter of the old view into that frame at the final setting.
++// 21.9166 and 29.9666 fall a hair before a film frame's first step: a cut inside the open shutter puts a quarter of the old view into that frame at the final setting.
+ const FILM: [number, string, number][] = [
+   [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.9166, 'street-gate', 0], [22.5, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
+-  ...slowShots(), [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0],
++  [29.9666, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0],
+   ...spentShots(T.press)
+ ]
+ const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
+@@ -321,8 +317,6 @@
+   let s = fresh()
+   let body: object | null = null
+   let ghost = false
+-  const sceneOf = (time: number): number => (s.mode === 'film' ? sceneSlow(time) : scenePlain(time))
+-  const asBuilt = (time: number): number => (s.mode === 'film' ? builtAt(time) : time)
+   const X = (): typeof T => (s.mode === 'film' ? PACED : T)
+   const H = (): typeof HOLDS => (s.mode === 'film' ? PACED : HOLDS)
+   let m: Machine | null = null
+@@ -624,7 +618,7 @@
+     let i = 0
+     while (i + 1 < FILM.length && time >= FILM[i + 1]![0]) i++
+     const own = named(FILM[i]![1])!
+-    const mv = moveAt(FILM, i, time, s.mode === 'film' && restView(FILM[i]![1]) ? slowBy : 0)
++    const mv = moveAt(FILM, i, time)
+     const spot = (p: readonly number[]): [number, number, number] => toWorld(px(MID + p[0]!), px(TIER_Y[mv!.move.tier]! + p[1]!), px(p[2]!))
+     const far = mv ? [spot(mv.move.eye), spot(mv.move.at)] : null
+     const near = mv && mv.move.from ? [spot(mv.move.from.eye), spot(mv.move.from.at)] : [own.eye, own.target]
+@@ -637,7 +631,7 @@
+     const dr = mv ? null : driftAt(FILM, i, time, filmOf)
+     const ld = mv || dr ? null : leadAt(FILM, i, time, filmOf)
+     const gone = (p: readonly number[], d: readonly number[], k: number): [number, number, number] => [p[0]! + px(d[0]!) * (dr?.across ?? k), p[1]! - px(d[1]!) * k, p[2]! + px(d[2]!) * k]
+-    const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: mv.move.round ? swung(near[0]!, near[1]!, far[0]!, far[1]!, mv.k, mv.move.slack, mv.move.lead, mv.move.bow, mv.move.sag) : partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : dr ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, dr.drift.eye, dr.k), target: gone(own.target, dr.drift.at, dr.k) })! : ld ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, ld.lead.eye, ld.k), target: gone(own.target, ld.lead.at, ld.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
++    const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : dr ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, dr.drift.eye, dr.k), target: gone(own.target, dr.drift.at, dr.k) })! : ld ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, ld.lead.eye, ld.k), target: gone(own.target, ld.lead.at, ld.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
+     const blend = FILM[i]![1] === 'port' && short() ? FILM_PORT.push : FILM[i]![2]
+     const u = i > 0 && blend > 0 ? (time - FILM[i]![0]) / blend : 1
+     if (u >= 1) return restView(FILM[i]![1]) ? slid(now, 0) : now
+@@ -1344,8 +1338,7 @@
+         if (act === 'hold' || videoOn(vid)) return
+       }
+       s.time = io.time
+-      if (s.mode === 'film') s.pfx = pinfxStep(s.pfx, asBuilt(s.time), machine().balls)
+-      if (s.mode === 'film' && s.phase === 'sealed' && heldAt(io.time)) return
++      if (s.mode === 'film') s.pfx = pinfxStep(s.pfx, s.time, machine().balls)
+       if (s.skipped && (s.phase === 'wait' || s.phase === 'pull')) {
+         sealNow(io)
+         s.t = Math.max(s.t, T.streetBy)
+@@ -1527,13 +1520,12 @@
+         }
+       } else if (s.phase === 'open') {
+         s.opened += dt
+-        if (slowBy > 0 && s.mode === 'film' && s.opened >= TEMPO.landed && once('tempo.landed')) for (let j = Math.round(slowBy * stepHz); j > 0; j--) { s.opened += dt; s.t += dt }
+         if (s.opened >= 0.5 && once('peel-up')) {
+           io.cursor.heal()
+           io.cursor.act('exhausted')
+           if (!(s.mode === 'film' && rested === 2)) io.emit('peel-up', outlet.x, outlet.y, true)
+         }
+-        if (s.mode === 'film' && leaves(PRESS - scenePlain(io.time)) && once('peel-late')) io.emit('peel-up', outlet.x, outlet.y, true)
++        if (s.mode === 'film' && leaves(T.press - sceneOf(io.time)) && once('peel-late')) io.emit('peel-up', outlet.x, outlet.y, true)
+         if (s.mode === 'film' ? cardUp(s.opened, 0.7 + spared(SHELL.open)) : s.opened >= 0.7) s.phase = 'result'
+       } else if (s.phase === 'result') {
+         s.result += dt
+@@ -1548,7 +1540,7 @@
+           if (s.hold > 0.25) s.done = true
+         }
+       }
+-      if (s.mode === 'film' && (s.phase === 'open' || s.phase === 'result')) spend(io.cursor, s.phase === 'open' ? s.opened : s.opened + s.result, PRESS - scenePlain(io.time))
++      if (s.mode === 'film' && (s.phase === 'open' || s.phase === 'result')) spend(io.cursor, s.phase === 'open' ? s.opened : s.opened + s.result, T.press - sceneOf(io.time))
+       const inside = s.phase === 'sealed' && s.t >= T.lightsDown && !(ball().mode === 'rail' && ball().rail === 'drain') && !(ball().mode === 'hold' && ball().hold === 'outlet')
+       if (s.out[0]! < 0 && s.phase === 'sealed' && ball().mode === 'rail' && ball().rail === 'drain') s.out = [s.time, s.scroll, s.floor]
+       s.dim = Math.max(0, Math.min(1, s.dim + (inside ? dt / DIM : -dt / (s.out[0]! < 0 ? DIM : LEAVE.up))))
+@@ -1699,7 +1691,7 @@
+       const lies = seen3()
+       for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : shape)
+       const hits = strikeShapes(s.fx, s.t)
+-      if (s.mode === 'film') for (const h of hits) h.v!.push(1, ...(handed(h, asBuilt(s.time)) ? [1] : []))
++      if (s.mode === 'film') for (const h of hits) h.v!.push(1)
+       for (const shape of hits) out.push(shape)
+       const b0 = machine().balls[0]
+       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
+@@ -1727,7 +1719,7 @@
+       }
+       const once = s.mode === 'film' && hits.some((h) => h.v![2] === BURST.loot && h.v![0]! < THROW.life[1]!) ? firstShape(firsts, s.time + STEP, frameLag(s.time)) : null
+       if (once) out.push(once)
+-      if (s.mode === 'film') pinfxShapes(out, s.pfx, asBuilt(s.time))
++      if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
+       const counts = (s as Rolled).over
+       const most = s.mode === 'film' ? glassMost() : 1
+       const caps = s.mode === 'film' ? (s as Rolled).lit : undefined
+diff -ruN k-pv/src/pages/step3/moves.ts s-t6lc/src/pages/step3/moves.ts
+--- k-pv/src/pages/step3/moves.ts	2026-12-03 07:29:25.013149854 +0000
++++ s-t6lc/src/pages/step3/moves.ts	2026-12-02 19:41:47.000000000 +0000
+@@ -1,39 +1,23 @@
+ import { config, filmUncut } from '../../config'
+ 
+ // The film's shots that move where the shot list names a standing view: one eased move over the whole shot, from the view's own place to the place given here. `shot` is the view's name in the shot list and `nth` which of its shots in turn, from 0. `tier` is the floor the place is measured on, and `eye` and `at` are where the lens is and where it looks when the shot ends, as `[across from the middle, down the tier, up]` in balls. `from`, where a move has it, is where the shot starts in the film in place of the view's own place, given the same way.
+-export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] }; flat?: boolean; round?: boolean; ease?: number; slack?: number; lead?: number; bow?: number; sag?: number }
++export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] }; flat?: boolean }
+ export const MOVES: Move[] = [
+   { shot: 'table-replyall', nth: 0, tier: 1, eye: [2.6, 9.8, 4.8], at: [2.8, 4.4, -2], from: { eye: [0.2, 12.0, 5.2], at: [0.3, 6.8, -2] } },
+   { shot: 'street-gate', nth: 0, tier: 2, eye: [-0.8, 4.5, 1.2], at: [0, 0.6, -2.6] },
+-  { shot: 'street-coil', nth: 0, tier: 2, round: true, ease: 0, slack: 0.54, lead: 0.06, bow: 0.09, sag: 0.16, eye: [4.42, 2.8, 1.11], at: [5.14, 5.85, -1.55] },
+   { shot: 'spent-lean', nth: 0, tier: 2, eye: [-2.1, 31.11, 17.75], at: [-2.1, 18.75, 0.1], from: { eye: [-1.64, 32.36, 19.03], at: [-1.64, 19.1, 0.1] } },
+   { shot: 'spent-near', nth: 0, tier: 2, eye: [-6.88, 22.348, 7.792], at: [-6.88, 17.9, 0.1], from: { eye: [-6.88, 22.526, 8.1], at: [-6.88, 17.9, 0.1] } },
+   { shot: 'spent-above', nth: 0, tier: 2, flat: true, eye: [-2.15, 17.7, 22.19], at: [-2.15, 17.7, 0.1], from: { eye: [-2.15, 17.7, 24.36], at: [-2.15, 17.7, 0.1] } }
+ ]
+ 
+-// A move that goes round: the lens keeps to the place it looks at and swings round it the short way, its distance out and its height over that place each going evenly from the first to the last, where a plain move goes straight from place to place. A move with `round` goes so. `ease`: the share of the move's way that goes by the smooth ease, the rest at an even pace; without it the whole move is eased. `slack`: the share by which the swing turns faster than even at the share `lead` of the move and slower half the move later. `bow` and `sag`: how much further out and how much lower the lens is at the middle of the move, in page pixels.
+-export const swung = (a: readonly number[], ta: readonly number[], b: readonly number[], tb: readonly number[], k: number, slack = 0, lead = 0, bow = 0, sag = 0): [number, number, number] => {
+-  const mix = (p: number, q: number): number => p + (q - p) * k
+-  const turned = k + (slack * (Math.sin(2 * Math.PI * (k - lead)) + Math.sin(2 * Math.PI * lead))) / (2 * Math.PI)
+-  const mid = Math.sin(Math.PI * k) ** 2
+-  const from = Math.atan2(a[1]! - ta[1]!, a[0]! - ta[0]!)
+-  const to = Math.atan2(b[1]! - tb[1]!, b[0]! - tb[0]!)
+-  const way = Math.atan2(Math.sin(to - from), Math.cos(to - from))
+-  const out = mix(Math.hypot(a[0]! - ta[0]!, a[1]! - ta[1]!), Math.hypot(b[0]! - tb[0]!, b[1]! - tb[1]!)) + bow * mid
+-  return [mix(ta[0]!, tb[0]!) + out * Math.cos(from + way * turned), mix(ta[1]!, tb[1]!) + out * Math.sin(from + way * turned), mix(a[2]!, b[2]!) - sag * mid]
+-}
+-
+-// `sooner`: the seconds sooner the shot is counted as begun than the shot list says, where the film as built began it that much sooner: the move is then where it is as built at each instant, and the shot only shows less of its start.
+-export const moveAt = (film: readonly (readonly [number, string, number])[], i: number, time: number, sooner = 0): { move: Move; k: number } | null => {
++export const moveAt = (film: readonly (readonly [number, string, number])[], i: number, time: number): { move: Move; k: number } | null => {
+   const name = film[i]![1]
+   let nth = 0
+   for (let j = 0; j < i; j++) if (film[j]![1] === name) nth++
+   const move = MOVES.find((m) => m.shot === name && m.nth === nth)
+   if (!move) return null
+-  const begun = film[i]![0] - sooner
+-  const u = Math.max(0, Math.min(1, (time - begun) / Math.max(1e-6, film[Math.min(i + 1, film.length - 1)]![0] - begun)))
+-  const whole = u * u * (3 - 2 * u)
+-  return { move, k: move.ease === undefined ? whole : move.ease * whole + (1 - move.ease) * u }
++  const u = Math.max(0, Math.min(1, (time - film[i]![0]) / Math.max(1e-6, film[Math.min(i + 1, film.length - 1)]![0] - film[i]![0])))
++  return { move, k: u * u * (3 - 2 * u) }
+ }
+ 
+ // The film's standing views that drift: one eased move over the whole shot, from the view's own place to a place this far from it. `shot` and `nth` are as in `MOVES`. `eye` and `at` are how far the lens and the place it looks at have gone when the shot ends, as `[across, down the page, up]` in balls. A drift with a `key` is at the view's own place at that key's instant, and `eye` and `at` are how far it has gone from there when the shot ends: the view of the whole table comes in slowly, then pushes toward the plunger's lane as the ball is loaded. The views from over the apron (the low views of the Street tier and the view of the save) keep the lens where it is and turn the look only: tests/pinball-stage-out.test.ts and tests/pinball-stage.test.ts hold their lens to the named camera's place. The near view of the tray turns the look only as well: the frenzy's scouted strike is saved with its place as seen from the lens, and that saved place stays as it was. The move runs over the film's own seconds, so it does not jump where the scene's clock skips. `DRIFT.ease` is the share of the move that is eased; the rest goes at an even speed, so the lens is under way on the first frame after the cut.
+diff -ruN k-pv/src/pages/step3/spent.ts s-t6lc/src/pages/step3/spent.ts
+--- k-pv/src/pages/step3/spent.ts	2026-12-03 07:29:25.013149854 +0000
++++ s-t6lc/src/pages/step3/spent.ts	2026-12-02 22:35:35.867128846 +0000
+@@ -6,7 +6,7 @@
+ // `early`: the seconds before `out` at which the near view begins to go back, so that the move is longer and ends where it did; the pointer's own clock still counts from `out`.
+ // `soon`: the seconds sooner the card begins to rise in the near view when the film's own value PINBALL_CARD says 'soon', so that it rises, whole, while the view goes back to the page's own; without that value it rises when the view is the page's own again.
+ // In the near view the clear ball's two halves are gone from sight when the shell is the first number of the way open, fading over the second number before that; as built they sink out of sight later.
+-export const PARTED = [0.4167, 0.3333]
++export const PARTED = [0.4167, 0.1667]
+ // The share of the shell's opening after which the ball lets him out: in the near view as soon as the halves are gone from sight, so that he never stands in the port alone; as built when it is wholly open.
+ export const lets = (): number => (rested === 2 ? PARTED[0]! : 1)
+ // The seconds by which that lets him out before the shell is wholly open, counted in whole steps as the page counts the opening: the card waits them as well, so that it begins on the step it does as built. `whole` is the seconds the shell takes to open.
+diff -ruN k-pv/src/pages/step3/tempo.ts s-t6lc/src/pages/step3/tempo.ts
+--- k-pv/src/pages/step3/tempo.ts	2026-12-03 07:29:25.013149854 +0000
++++ s-t6lc/src/pages/step3/tempo.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,58 +0,0 @@
+-import order from '../../film-order.json'
+-import { stepHz } from '../../config'
+-import { sceneOf } from './clock'
+-
+-// The film's slow stretches. `slows`: each `[from, to, rate]`, between these seconds of the scene, taken to the nearest step, the film shows the scene at `rate` of its own speed; `most`: the seconds of film the table of steps is made for; `hair`: how far short of a whole step the sum of rates may fall and still count as one. Film only: the scene's own clock, and with it the machine, plays what it played. Each stretch begins and ends where a film frame begins and its rate is one over a whole number, so that every cut of the scene still falls on the first step of a film frame. The first stretch is the ball's first run down the garage's spiral ramp. `shots`: the views of the first run down the spiral while it is slowed, each the second of the scene a hair before a film frame's first step and the view's name; `plain`: the same stretch where nothing is slowed. `landed`: the seconds after the ball has opened by which his landing is over; from then the page counts those seconds and the machine's as the film as built does, the added seconds more, so that all he does from there to the press falls on the frames it has as built.
+-export const TEMPO = { slows: [[29.45, 30.15, 0.5]], most: 60, hair: 1e-9, shots: [[29.5249, 'street-coil'], [30.1332, 'street-low']] as [number, string][], plain: [[29.9666, 'street-low']] as [number, string][], landed: 1 }
+-// Whether the film slows them: only where src/film-order.json holds the value `pinballTempo` and it is on. Without it no stretch is slowed and the scene is as built.
+-const on = (order as { pinballTempo?: { on?: boolean } }).pinballTempo?.on === true
+-// The seconds of film the slow stretches add before the scene's later moments, counted in whole steps; none where the film does not slow them.
+-export const slowBy = on ? TEMPO.slows.reduce((sum, k) => sum + (Math.round((k[1]! - k[0]!) * stepHz) * (1 / k[2]! - 1)) / stepHz, 0) : 0
+-
+-export const slowShots = (): [number, string, number][] => (slowBy > 0 ? TEMPO.shots : TEMPO.plain).map((k) => [k[0], k[1], 0])
+-
+-const grid = (seconds: number): number => Math.round(seconds * stepHz)
+-
+-export function rateAt(scene: number): number {
+-  const n = grid(scene)
+-  if (slowBy <= 0) return 1
+-  for (const k of TEMPO.slows) if (n >= grid(k[0]!) && n < grid(k[1]!)) return k[2]!
+-  return 1
+-}
+-
+-const made: { plain: number[]; from: number } = { plain: [], from: -1 }
+-
+-const table = (): typeof made => {
+-  if (made.plain.length > 0) return made
+-  let n = 0
+-  let credit = 0
+-  made.plain.push(0)
+-  for (let j = 1; j <= Math.round(TEMPO.most * stepHz); j++) {
+-    credit += rateAt(sceneOf(n / stepHz))
+-    if (credit >= 1 - TEMPO.hair) {
+-      credit -= 1
+-      n++
+-    }
+-    if (made.from < 0 && n === made.plain[made.plain.length - 1]) made.from = j
+-    made.plain.push(n)
+-  }
+-  return made
+-}
+-
+-const plainStep = (j: number): number => {
+-  const t = table().plain
+-  return j < 0 ? 0 : j < t.length ? t[j]! : t[t.length - 1]! + j - (t.length - 1)
+-}
+-
+-export const heldAt = (film: number): boolean => {
+-  const j = Math.round(film * stepHz)
+-  return j > 0 && plainStep(j) === plainStep(j - 1)
+-}
+-
+-export const sceneSlow = (film: number): number => (early(film) ? sceneOf(film) : sceneOf(plainStep(Math.round(film * stepHz)) / stepHz))
+-
+-// Whether a second of the film lies before the first held step: there the film is as built, to the last digit.
+-export const early = (film: number): boolean => slowBy <= 0 || Math.round(film * stepHz) < table().from
+-
+-// The second of the film as built at which the scene stood where it stands at this second of the film: what is listed or timed on the film as built is asked by it.
+-export const builtAt = (film: number): number => (early(film) ? film : plainStep(Math.round(film * stepHz)) / stepHz)
+diff -ruN k-pv/src/pages/step3/views.ts s-t6lc/src/pages/step3/views.ts
+--- k-pv/src/pages/step3/views.ts	2026-12-03 07:29:25.013149854 +0000
++++ s-t6lc/src/pages/step3/views.ts	2026-12-02 19:41:47.000000000 +0000
+@@ -1,10 +1,9 @@
+-// The film's views of the long table, in balls: across the table from its left edge, down the page, up from the top floor. `low` looks up the length of the Street tier from behind the bats: where the eye is and where it looks, as `[across from the middle, down the tier, up]`. The same view stands behind the bats of the two tiers above. `storm` is low among the Office tier's cups for the storm of four balls, given as `low` is. `gate` looks from over the Street tier's high rail up at the gate the ball falls through from the Office tier, given as `low` is. `side` travels down the tier with the ball: the eye and the look as `[across from the middle, down from the ball, up]`, and `runs` gives for each shot from the side in turn how far down the tier the look stands when the shot starts and when it ends: one eased move a shot, never back. `save` is the film's view of the last save through the save camera: nearer and lower than the live site's, so that the apron below the bats stays out of the picture. `fired` is the film's view of the firehouse, which pushes in and turns with the ball in one move over the whole shot: `from` and `to`, where the eye is and where it looks when the shot begins and when it ends, as `[across from the table's left edge, down the Street tier, up]`; `ease`, the share of the move that starts and ends softly, the rest runs evenly. `coil` is where the lens stands, over the garage's spiral ramp, when the film that slows the ball's first run down it cuts to that run: given as `low` is; the move of `street-coil` swings it round the coil from there.
++// The film's views of the long table, in balls: across the table from its left edge, down the page, up from the top floor. `low` looks up the length of the Street tier from behind the bats: where the eye is and where it looks, as `[across from the middle, down the tier, up]`. The same view stands behind the bats of the two tiers above. `storm` is low among the Office tier's cups for the storm of four balls, given as `low` is. `gate` looks from over the Street tier's high rail up at the gate the ball falls through from the Office tier, given as `low` is. `side` travels down the tier with the ball: the eye and the look as `[across from the middle, down from the ball, up]`, and `runs` gives for each shot from the side in turn how far down the tier the look stands when the shot starts and when it ends: one eased move a shot, never back. `save` is the film's view of the last save through the save camera: nearer and lower than the live site's, so that the apron below the bats stays out of the picture. `fired` is the film's view of the firehouse, which pushes in and turns with the ball in one move over the whole shot: `from` and `to`, where the eye is and where it looks when the shot begins and when it ends, as `[across from the table's left edge, down the Street tier, up]`; `ease`, the share of the move that starts and ends softly, the rest runs evenly.
+ export const VIEWS = {
+   low: { eye: [0, 15.2, 1.2], at: [0, 3.5, -2.0] },
+   storm: { eye: [0.4, 9.4, 0.9], at: [-0.2, 5.8, -0.95] },
+   save: { eye: [-0.15, 16.6, 3.0], at: [0, 6.5, -2.2] },
+   gate: { eye: [-1.0, 4.0, 1.5], at: [0, -1.4, -2.1] },
+   side: { eye: [-8.6, 1.2, 4.4], at: [0.6, -0.4, -2.2], runs: [[4.0, 5.5], [5.0, 2.5], [2.5, 8.0]] },
+-  coil: { eye: [8.26, 4.83, 3.68], at: [4.61, 4.8, 1.32] },
+   fired: { from: { eye: [10.29, 9.89, 0.1], at: [11.95, 5.39, -1.8] }, to: { eye: [9.16, 8.26, 0.1], at: [4.52, 3.77, -2.08] }, ease: 0.5 }
+ }
+diff -ruN k-pv/src/table/handed.ts s-t6lc/src/table/handed.ts
+--- k-pv/src/table/handed.ts	2026-12-03 07:29:25.013149854 +0000
++++ s-t6lc/src/table/handed.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,2 +0,0 @@
+-// Where a strike's shape says that what glows at it is drawn by the effects and not here. `at`: the place in the strike's `v` of that mark (1 when handed over), right after the film's own mark. `edges`: the place in a burst's row, as the shell is posed, of whether its pieces' hot edges are drawn (0 leaves them out), right after the burst's age at the frame's first sample.
+-export const HANDED = { at: 6, edges: 6 }
+diff -ruN k-pv/src/table/real/lights/fx.ts s-t6lc/src/table/real/lights/fx.ts
+--- k-pv/src/table/real/lights/fx.ts	2026-12-03 07:29:25.017149854 +0000
++++ s-t6lc/src/table/real/lights/fx.ts	2026-12-02 22:00:34.000000000 +0000
+@@ -16,7 +16,6 @@
+ import { buildShell, poseShell, type Shell } from './shell'
+ import { firstAt, onceAt, pxAt } from './once'
+ import { ONCE, THROW } from '../../once'
+-import { HANDED } from '../../handed'
+ 
+ // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
+ // The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way, with `rimRound` sides. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `SHOW.foot` balls over the ball's foot is moved toward the camera's eye until it lies that high (`raised`), so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. The fifth number of the shape's `v` is the ball's speed in balls a second: the thin band loses its light evenly as the ball gains speed and is one with its halo from `rimFast` on, so a fast ball wears the halo alone and the thin line shows on a slow or a standing ball. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
+@@ -325,8 +324,7 @@
+     const heat = Math.max(0, Math.min(1, s.v![4] ?? 0))
+     const warm = HOT[serial % HOT.length]!
+     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
+-    const own = s.v![HANDED.at] !== 1
+-    if (own && age < FX.lightSeconds) {
++    if (age < FX.lightSeconds) {
+       const k = 1 - age / FX.lightSeconds
+       given++
+       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
+@@ -334,7 +332,7 @@
+     const film = s.v![5] === 1
+     const thrownOut = film ? Math.ceil(FX.sparks[hard]! * SPARK.share) : FX.sparks[hard]!
+     const life = burst ? BURST.flash : film ? SPARK.seconds : FX.sparkSeconds
+-    if (own && old < life) {
++    if (old < life) {
+       const k = 1 - old / life
+       for (let i = 0; i < thrownOut; i++) {
+         const way = 6.283185307179586 * chance(serial, i)
+@@ -354,7 +352,7 @@
+         f.sparks.setColorAt(sparks++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
+       }
+     }
+-    if (own && film && !burst && old < SPARK.ember) {
++    if (film && !burst && old < SPARK.ember) {
+       const fade = Math.min(1, (SPARK.ember - old) / SPARK.fade)
+       const u = old / SPARK.ember
+       for (let i = 0; i < Math.ceil(thrownOut * SPARK.hot) && sparks < f.sparks.instanceMatrix.count; i++) {
+@@ -375,7 +373,7 @@
+         f.sparks.setColorAt(sparks++, tint.setRGB((SPARK.warm[0]! + (SPARK.cold[0]! - SPARK.warm[0]!) * u) * lit, (SPARK.warm[1]! + (SPARK.cold[1]! - SPARK.warm[1]!) * u) * lit, (SPARK.warm[2]! + (SPARK.cold[2]! - SPARK.warm[2]!) * u) * lit))
+       }
+     }
+-    if (own && age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
++    if (age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
+       const u = age / FX.ringSeconds
+       const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL
+       turn.setFromAxisAngle(UP, serial * SOFT.turn)
+@@ -383,7 +381,7 @@
+       f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3 * SOFT.level, hot[1]! * (1 - u) * 0.3 * SOFT.level, hot[2]! * (1 - u) * 0.3 * SOFT.level))
+     }
+     const flash = burst ? BURST.flash : film ? SPARK.seconds : FX.coreSeconds
+-    if (own && age < flash && hard > 0) {
++    if (age < flash && hard > 0) {
+       const u = age / flash
+       const r = (burst ? BURST.cores[hard]! : FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (film ? SPARK.core : 1)) * (0.5 + 0.5 * u) * BALL
+       turn.identity()
+@@ -409,8 +407,8 @@
+       }
+     }
+     if (burst && old < (lag === null ? BURST.seconds : THROW.life[1]!)) {
+-      bursts.push([age, serial, p[0], p[1], p[2], old, own ? 1 : 0])
+-      for (let i = 0; own && i < (thinned ? THROW.ray[1]! : BURST.shards) && sparks < f.sparks.instanceMatrix.count; i++) {
++      bursts.push([age, serial, p[0], p[1], p[2], old])
++      for (let i = 0; i < (thinned ? THROW.ray[1]! : BURST.shards) && sparks < f.sparks.instanceMatrix.count; i++) {
+         const life = shardLife(chance(serial, i + 680))
+         if (old >= life) continue
+         const fade = Math.min(1, (life - old) / BURST.fade) * BURST.dim
+diff -ruN k-pv/src/table/real/lights/shell.ts s-t6lc/src/table/real/lights/shell.ts
+--- k-pv/src/table/real/lights/shell.ts	2026-12-03 07:29:25.025149854 +0000
++++ s-t6lc/src/table/real/lights/shell.ts	2026-12-02 22:00:34.000000000 +0000
+@@ -3,7 +3,6 @@
+ import { BURST, shardLife } from '../../burst'
+ import { BALL } from '../../layout'
+ import { THROW } from '../../once'
+-import { HANDED } from '../../handed'
+ import { lit } from '../light'
+ import type { Zone } from '../zone'
+ 
+@@ -202,7 +201,7 @@
+       const life = flight.life
+       const fade = Math.min(1, (life - age) / BURST.fade) * (once ? once.glow : 1)
+       const u = age / life
+-      for (const [from, till] of b[HANDED.edges] === 0 ? [] : BURST.edges) {
++      for (const [from, till] of BURST.edges) {
+         corner(from!, mid)
+         corner(till!, way)
+         const long = way.sub(mid).length()
+--- k-pv/src/film-order.json	2026-12-03 07:29:25.165149854 +0000
++++ s-t6lc/src/film-order.json	2026-12-02 21:37:45.000000000 +0000
+@@ -1,6 +1,6 @@
+ {
+-  "cutStep2": true,
+-  "opening": "light",
++  "cutStep2": false,
++  "opening": "scroll",
+   "openingStand": "past",
+   "openings": {
+     "hold": {
+@@ -26,7 +26,7 @@
+     }
+   },
+   "pinballRest": {
+-    "view": "near",
++    "view": "straight",
+     "card": "soon",
+     "seconds": {
+       "near": 13.65,
+@@ -35,7 +35,7 @@
+     }
+   },
+   "vacuumCut": {
+-    "on": true,
++    "on": false,
+     "unit": "pinball",
+     "first": 217,
+     "last": 414
+@@ -55,7 +55,7 @@
+   },
+   "stepRowWay": "left",
+   "fightLong": {
+-    "on": true,
++    "on": false,
+     "way": "hold",
+     "unit": "boss",
+     "breath": 0,
+@@ -127,7 +127,7 @@
+   },
+   "scrollSamples": 16,
+   "verifyRest": {
+-    "on": true,
++    "on": false,
+     "unit": "boss",
+     "at": 7584,
+     "frames": 316
+@@ -164,7 +164,7 @@
+     ]
+   },
+   "powerUp": {
+-    "on": true,
++    "on": false,
+     "unit": "boss",
+     "from": 8747,
+     "until": 8868,
+@@ -189,13 +189,8 @@
+     }
+   },
+   "decisionWait": {
+-    "on": true,
++    "on": false,
+     "unit": "decision",
+     "frames": 68
+-  },
+-  "step1Email": "one",
+-  "pinballTempo": {
+-    "on": true,
+-    "seconds": 0.7
+   }
+ }

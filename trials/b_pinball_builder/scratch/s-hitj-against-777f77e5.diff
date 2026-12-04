@@ -1,0 +1,609 @@
+diff -ruN c6/src/pages/step3/hits.ts s-hitj/src/pages/step3/hits.ts
+--- c6/src/pages/step3/hits.ts	1970-01-01 00:00:00.000000000 +0000
++++ s-hitj/src/pages/step3/hits.ts	2026-12-02 08:13:57.923128846 +0000
+@@ -0,0 +1,110 @@
++import * as film from '../../config'
++import { stepHz } from '../../config'
++import { cueOfEvent } from '../../audio/cues'
++import { GRAVITY, TIERS, table, tierAt } from '../../table/layout'
++import { TAP, type TableEvent, type Tapped } from '../../table/physics'
++
++// Brandon's note of December 2 on the pinball's sound: a ball hits many things that send no sound event. The film's page sends one for each such hit, read from the contact tap, which moves nothing.
++// on: the film's own switch (PINBALL_HITS in src/config.ts); off, the page sends what it sent. word: the first part of the event's name; the rest is the kind of thing, its name, the ball (0 is the clear ball) and the speed straight into the thing in ball widths a second.
++// apart: steps of the sim a touch may break for and still be the same touch. again: steps between two blows inside one touch. blow: ball widths a second, the change of speed in one step and the speed straight in from which a touch that is held counts as a new blow.
++// near: steps before a touch in which the sim's own word for the same ball and thing, if it has a sound, is that touch's sound. turn: degrees, and gain: share of the speed, from which a throw of the sim with no body there counts as a hit (a shut lift door). same: ball widths a second, under which a speed has not changed.
++export const HEARD = { on: (film as { PINBALL_HITS?: boolean }).PINBALL_HITS === true, word: 'touch', apart: 3, again: 6, blow: 1, near: 3, turn: 15, gain: 0.2, same: 0.000001 }
++// The sim's own throws, each with the kind of thing that throws: where the page gives one no sound, it is a hit like any other.
++export const THROWN: Record<string, string> = { bumper: 'bumper', sling: 'sling', shot: 'bat' }
++export const BALL_KIND = 'ball'
++export const DOOR = { kind: 'door', name: 'lift.door' }
++
++export interface Ears { open: Record<string, [number, number]>; told: [number, number, string][] }
++export interface Hit { name: string; ball: number; x: number; y: number }
++export const noEars = (): Ears => ({ open: {}, told: [] })
++
++let got: { t: Tapped; names: Map<number, [string, string]>; kicks: number[][] }[] = []
++let prior: typeof TAP.on = null
++const take: NonNullable<typeof TAP.on> = (t, names) => {
++  got.push({ t, names, kicks: TAP.kicks.slice(t.inner) })
++  if (prior) prior(t, names)
++  else TAP.kicks.length = 0
++}
++
++// The page listens to the tap or stops: a reader that a script set before is still told.
++export const attend = (on: boolean): void => {
++  if (on && TAP.on !== take) {
++    prior = TAP.on
++    TAP.on = take
++    got = []
++  } else if (!on && TAP.on === take) {
++    TAP.on = prior
++    prior = null
++    got = []
++  }
++}
++
++const steelOf = (i: number): string => `steel.${i}`
++const alike = (a: string, b: string): boolean => a === b || a.startsWith(b + '.') || b.startsWith(a + '.')
++const said = (ears: Ears, step: number, ball: number, id: string): boolean => ears.told.some((e) => step - e[0] >= 0 && step - e[0] <= HEARD.near && e[1] === ball && alike(e[2], id))
++
++// The sim's word for a ball and a thing has a sound of its own on this step.
++export const voiced = (ears: Ears, step: number, e: TableEvent, name: string): void => {
++  if (cueOfEvent(name) !== undefined) ears.told.push([step, e.ball, e.id])
++}
++
++const named = (kind: string, id: string, ball: number, speed: number): string => `${HEARD.word}:${kind}:${id}:${ball}:${speed.toFixed(2)}`
++
++// The hits of the steps the sim made since the last call, each with no sound of its own: called after the page has sent the sim's own events of the step.
++export const heardIn = (ears: Ears, step: number): Hit[] => {
++  const out: Hit[] = []
++  const fall = GRAVITY / stepHz
++  for (const { t, names, kicks } of got) {
++    for (const e of t.events) {
++      const kind = THROWN[e.name]
++      if (kind === undefined || said(ears, step, e.ball, e.id)) continue
++      const k = kicks.find((q) => q[0] === e.ball)
++      const bat = kind === THROWN['shot'] ? table.flippers.find((f) => f.tier === tierAt(e.y) && f.side === e.id) : undefined
++      out.push({ name: named(kind, bat ? bat.id : e.id, e.ball, k ? Math.hypot(k[3]!, k[4]!) : 0), ball: e.ball, x: e.x, y: e.y })
++      ears.told.push([step, e.ball, e.id])
++    }
++    for (const k of kicks) {
++      const [i, x, y, a0, a1, b0, b1] = k as [number, number, number, number, number, number, number]
++      if (t.events.some((e) => e.ball === i)) continue
++      const a = Math.hypot(a0, a1)
++      const b = Math.hypot(b0, b1)
++      const turn = a > 0 && b > 0 ? (Math.abs(Math.atan2(a0 * b1 - a1 * b0, a0 * b0 + a1 * b1)) * 180) / Math.PI : 0
++      if (!(turn > HEARD.turn || Math.abs(b - a) > HEARD.gain * Math.max(a, 1))) continue
++      if (Math.sign(a0) === Math.sign(b0) || Math.abs(a1 - b1) >= HEARD.same) continue
++      out.push({ name: named(DOOR.kind, `${TIERS[tierAt(y)]}.${DOOR.name}`, i, Math.abs(a0)), ball: i, x, y })
++    }
++    t.touch.forEach((list, i) => {
++      const pre = t.pre[i]
++      const post = t.post[i]
++      if (!list || !pre || !post) return
++      for (const c of list) {
++        if (c[5]! <= 0) continue
++        const [kind, id] = names.get(c[0]!) ?? ['', '']
++        const other = kind === BALL_KIND ? Number(id) : -1
++        if (other >= 0 && other < i) continue
++        const key = `${i}|${kind}|${id}`
++        const o = other >= 0 ? t.pre[other] : null
++        const straight = Math.abs((pre[2]! - (o ? o[2]! : 0)) * c[3]! + (pre[3]! - (o ? o[3]! : 0)) * c[4]!)
++        const changed = Math.hypot(post[2]! - pre[2]!, post[3]! - pre[3]! - fall)
++        const e = ears.open[key]
++        let hit = false
++        if (e && step - e[0] >= 0 && step - e[0] <= HEARD.apart) {
++          e[0] = step
++          if (changed > HEARD.blow && straight > HEARD.blow && step - e[1] >= HEARD.again) hit = true
++          if (changed > HEARD.blow) e[1] = step
++        } else {
++          ears.open[key] = [step, step]
++          hit = true
++        }
++        if (!hit) continue
++        const thing = other >= 0 ? steelOf(other) : id
++        if (other >= 0 ? i === 0 && said(ears, step, 0, thing) : said(ears, step, i, thing)) continue
++        out.push({ name: named(kind, thing, i, straight), ball: i, x: pre[0]!, y: pre[1]! })
++      }
++    })
++  }
++  got = []
++  for (const key of Object.keys(ears.open)) if (step - ears.open[key]![0] > HEARD.apart || step < ears.open[key]![0]) delete ears.open[key]
++  ears.told = ears.told.filter((e) => step - e[0] >= 0 && step - e[0] <= HEARD.near)
++  return out
++}
+diff -ruN c6/src/pages/step3/index.ts s-hitj/src/pages/step3/index.ts
+--- c6/src/pages/step3/index.ts	2026-12-01 23:07:10.547128846 +0000
++++ s-hitj/src/pages/step3/index.ts	2026-12-02 08:13:57.935128846 +0000
+@@ -35,8 +35,9 @@
+ import { between, keep, type Seen } from './lens'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
++import { attend, HEARD, heardIn, noEars, voiced, type Ears } from './hits'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+-import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
++import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+ import { mountVideo } from './video/player'
+ 
+@@ -123,6 +124,7 @@
+   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
+   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; due?: number[]; aim?: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
+   join?: Join
++  ears?: Ears
+   still?: number[]
+   runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
+ }
+@@ -1260,6 +1262,7 @@
+     const first = s.fx && s.fx.length > 0 ? s.fx[s.fx.length - STRIKE.each]! : 0
+     let out: Join | undefined
+     ghost = true
++    TAP.mute = true
+     for (let i = 0; s.t < FRENZY.to && i < RICOCHET.most * stepHz; i++) {
+       said.length = 0
+       logic.step({ ...io, step: io.step + i, time: io.time + i * io.dt, cursor: mute, emit: (name, x, y, hits) => { said.push([name, x, y, hits === true]) } })
+@@ -1267,6 +1270,7 @@
+       if (at >= 0 && s.fx![at + 1] === s.t && s.fx![at + 4] === 3 && s.t >= FRENZY.from && s.t < FRENZY.to) out = { t: s.t, m: mc.save(), score: [s.score, s.scoreAt, s.scoreWas], fx: s.fx!.slice(at), first, leg: 0, tries: 0, home: 0, said: said.map((e) => [...e] as Join['said'][number]) }
+     }
+     ghost = false
++    TAP.mute = false
+     s = keep.s
+     mc.load(keep.m)
+     return out
+@@ -1429,6 +1433,8 @@
+         spreadOn(io)
+         const before = ball()
+         const was = before.mode === 'plane' ? [before.vx, before.vy] : null
++        const ears = !ghost && s.mode === 'film' && HEARD.on ? (s.ears ??= noEars()) : null
++        attend(ears !== null)
+         const events = s.still && s.still[3] === 0 ? [] : mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
+         rollOver()
+         const after = ball()
+@@ -1456,7 +1462,11 @@
+             }
+           }
+         }
+-        for (const e of events) emitTable(io, e)
++        for (const e of events) emitTable(ears ? { ...io, emit: (name, x, y, hits) => { voiced(ears, io.step, e, name); io.emit(name, x, y, hits) } } : io, e)
++        if (ears) for (const h of heardIn(ears, io.step)) {
++          const at = seen(px(h.x), px(h.y), px(mc.balls[h.ball]!.z) + BALL / 2)
++          io.emit(h.name, at.x, at.y, false)
++        }
+         if (!ghost && s.join && s.t < s.join.t - dt / 2 && mc.score > s.join.score[0]!) mc.score = s.join.score[0]!
+         if (!ghost && s.join && Math.abs(s.t - s.join.t) < dt / 2) rejoin(io)
+         if (mc.score !== s.score) {
+@@ -1683,7 +1693,7 @@
+       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid || off || (s.mode === 'film' && b0.mode === 'tow'))) {
+         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
+         const mid = px(paid || off ? lies.z : b0.z) + BALL / 2
+-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 && !(s.mode === 'film' && s.saved) ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
++        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
+       }
+       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
+       const counts = (s as Rolled).over
+diff -ruN c6/src/pages/step3/video/bridge.ts s-hitj/src/pages/step3/video/bridge.ts
+--- c6/src/pages/step3/video/bridge.ts	2026-12-01 23:07:10.551128846 +0000
++++ s-hitj/src/pages/step3/video/bridge.ts	2026-12-02 08:13:57.843128846 +0000
+@@ -1,10 +1,5 @@
+-export interface VideoPlayer {
+-  ready(): boolean
+-  enter(): void
+-  clock(): number
+-  over(): boolean
+-  gone(): boolean
+-  leave(): void
+-}
++import type { VideoBridge, VideoPlayer } from '../../../video/player'
+ 
+-export const bridge: { player: VideoPlayer | null; hold: { in: boolean; out: boolean } | null; cues: { name: string; at: number; clock: number }[] | null; gaveUp: boolean; off: boolean } = { player: null, hold: null, cues: null, gaveUp: false, off: false }
++export type { VideoPlayer }
++
++export const bridge: VideoBridge = { player: null, hold: null, cues: null, gaveUp: false, off: false }
+diff -ruN c6/src/pages/step3/video/player.ts s-hitj/src/pages/step3/video/player.ts
+--- c6/src/pages/step3/video/player.ts	2026-12-01 23:07:10.551128846 +0000
++++ s-hitj/src/pages/step3/video/player.ts	2026-12-02 08:13:57.843128846 +0000
+@@ -1,153 +1,14 @@
+-import { config } from '../../../config'
+-import { fitPicture } from '../../../core/levelFit'
+-import { startLevelOf } from '../../../core/levelStart'
+-import { quality } from '../../../core/quality'
+-import { lessMotion, touchOnly } from '../../../ui/device'
+-import { bridge, type VideoPlayer } from './bridge'
++import { mountPlayer } from '../../../video/player'
++import { bridge } from './bridge'
+ import manifest from './manifest.json'
+ import { pickFile, VIDEO } from './plan'
+ 
+-interface Trace { buffer: number; width: number; asked: number; shown: number; played: number; fell: number; faded: number; left: number; waits: number; loaded: number; frames: { now: number; media: number; shown: number; count: number }[]; live: number[] }
+-
+ const sources = import.meta.glob('./pinball.*.part', { query: '?url', import: 'default', eager: true }) as Record<string, string>
+ const files = (manifest.files as { parts?: string[]; mime: string; width: number }[]).map((f) => ({ urls: (f.parts ?? []).map((p) => sources[`./${p}`] ?? ''), mime: f.mime, width: f.width })).filter((f) => f.urls.length > 0 && f.urls.every((u) => u !== ''))
+ 
+-// The width of the stage's drawing buffer when the video is mounted. src/main.ts has sized the stage by then on a visit, and says so by the size it gave the canvas on the page.
+-// A run that asks for a step mounts every page before the stage is sized: the buffer is then the one the stage gets next, at the level it starts at.
+-function bufferWidth(canvas: HTMLCanvasElement, asked: URLSearchParams): number {
+-  if (canvas.style.width !== '') return canvas.width
+-  return fitPicture(window.innerWidth, window.innerHeight, window.devicePixelRatio, quality(startLevelOf(asked.get('quality'), config.live.defaultQuality)).pixelRatioCap, false).width
+-}
+-
+ let mounted = false
+ 
+ export function mountVideo(): void {
+-  if (mounted || typeof document === 'undefined' || typeof window === 'undefined') return
+-  const asked = new URLSearchParams(window.location.search)
+-  const mode = asked.get('mode') ?? (lessMotion() && !touchOnly() && !asked.get('bot') ? 'film' : 'live')
+-  if (mode !== 'live' || (asked.get('clock') && asked.get('video') !== 'trace')) return
+-  mounted = true
+-  bridge.player = { ready: () => false, enter: () => undefined, clock: () => 0, over: () => true, gone: () => true, leave: () => undefined }
+-  const canvas = document.getElementById('stage') as HTMLCanvasElement | null
+-  const host = document.getElementById('controls')
+-  const video = document.createElement('video')
+-  const buffer = canvas ? bufferWidth(canvas, asked) : 0
+-  const pick = pickFile(files, buffer, (mime) => video.canPlayType(mime))
+-  if (!canvas || !host || !pick || asked.get('video') === 'off') {
+-    bridge.off = true
+-    return
+-  }
+-  video.muted = true
+-  video.playsInline = true
+-  video.preload = 'auto'
+-  video.disablePictureInPicture = true
+-  video.setAttribute('aria-hidden', 'true')
+-  video.tabIndex = -1
+-  video.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;margin:0;object-fit:fill;pointer-events:none;opacity:0;background:transparent'
+-  document.body.insertBefore(video, host)
+-  const trace: Trace | null = asked.get('video') === 'trace' ? { buffer, width: pick.width, asked: -1, shown: -1, played: -1, fell: -1, faded: -1, left: -1, waits: 0, loaded: -1, frames: [], live: [] } : null
+-  if (trace) (window as unknown as { videoTrace: Trace; videoBridge: typeof bridge }).videoTrace = trace
+-  if (trace) (window as unknown as { videoBridge: typeof bridge }).videoBridge = bridge
+-  if (trace) bridge.cues = []
+-  let primed = false
+-  let state: 'idle' | 'entering' | 'rising' | 'playing' | 'falling' | 'gone' | 'done' = 'idle'
+-  let wait = 0
+-  let since = 0
+-  const fit = (): void => {
+-    const r = canvas.getBoundingClientRect()
+-    video.style.left = `${r.left}px`
+-    video.style.top = `${r.top}px`
+-    video.style.width = `${r.width}px`
+-    video.style.height = `${r.height}px`
+-  }
+-  const frame = (now: number, meta: { mediaTime: number; expectedDisplayTime: number; presentedFrames: number }): void => {
+-    primed = true
+-    if (trace && state !== 'idle') trace.frames.push({ now, media: meta.mediaTime, shown: meta.expectedDisplayTime, count: meta.presentedFrames })
+-    video.requestVideoFrameCallback(frame)
+-  }
+-  const tick = (now: number): void => {
+-    if (state === 'idle' || state === 'gone' || state === 'done') return
+-    fit()
+-    if (state === 'entering') {
+-      if (trace) trace.live.push(now)
+-      if (--wait <= 0 && !bridge.hold?.in) {
+-        state = 'rising'
+-        since = now
+-        if (trace) trace.shown = now
+-      }
+-    }
+-    if (state === 'rising') {
+-      const k = Math.min(1, (now - since) / (VIDEO.fade * 1000))
+-      video.style.opacity = String(k)
+-      if (k >= 1) {
+-        state = 'playing'
+-        if (trace) trace.played = now
+-        void video.play().catch(() => undefined)
+-      }
+-    } else if (state === 'falling') {
+-      const k = Math.min(1, (now - since) / (VIDEO.fade * 1000))
+-      video.style.opacity = String(1 - k)
+-      if (k >= 1) {
+-        state = 'gone'
+-        if (trace) trace.faded = now
+-        return
+-      }
+-    }
+-    requestAnimationFrame(tick)
+-  }
+-  const player: VideoPlayer = {
+-    ready() {
+-      const ok = primed && video.readyState >= 3 && !video.error
+-      if (trace && !ok) trace.waits++
+-      return ok
+-    },
+-    enter() {
+-      if (state !== 'idle') return
+-      state = 'entering'
+-      wait = 2
+-      fit()
+-      if (trace) trace.asked = performance.now()
+-      requestAnimationFrame(tick)
+-    },
+-    clock: () => (state === 'playing' || state === 'falling' || state === 'gone' ? video.currentTime : 0),
+-    over: () => state === 'done' || state === 'falling' || state === 'gone' || video.ended || video.error !== null,
+-    gone() {
+-      if (state === 'playing' || state === 'rising' || state === 'entering') {
+-        const from = state
+-        state = 'falling'
+-        since = performance.now()
+-        if (trace) trace.fell = since
+-        video.pause()
+-        if (from === 'entering') state = 'gone'
+-      }
+-      return state !== 'falling'
+-    },
+-    leave() {
+-      if (state === 'idle') return
+-      state = 'idle'
+-      video.style.opacity = '0'
+-      video.pause()
+-      video.currentTime = 0
+-      if (trace) trace.left = performance.now()
+-    }
+-  }
+-  document.addEventListener('visibilitychange', () => {
+-    if (state !== 'playing' || video.ended) return
+-    if (document.visibilityState === 'hidden') video.pause()
+-    else void video.play().catch(() => undefined)
+-  })
+-  window.addEventListener('resize', fit)
+-  video.addEventListener('error', () => {
+-    if (state === 'playing') state = 'done'
+-  })
+-  if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(frame)
+-  else (video as HTMLVideoElement).addEventListener('loadeddata', () => { primed = true })
+-  void Promise.all(pick.urls.map((url) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))))
+-    .then((pieces) => {
+-      video.src = URL.createObjectURL(new Blob(pieces, { type: pick.mime.split(';')[0] }))
+-      if (trace) trace.loaded = performance.now()
+-      video.load()
+-      bridge.player = player
+-    })
+-    .catch(() => undefined)
++  if (mounted) return
++  mounted = mountPlayer({ bridge, files, pick: pickFile, fade: VIDEO.fade, param: 'video', names: { trace: 'videoTrace', bridge: 'videoBridge' } })
+ }
+diff -ruN c6/src/table/physics.ts s-hitj/src/table/physics.ts
+--- c6/src/table/physics.ts	2026-12-01 23:07:10.563128846 +0000
++++ s-hitj/src/table/physics.ts	2026-12-02 08:13:57.851128846 +0000
+@@ -78,7 +78,12 @@
+ const newBall = (steel: boolean): BallState => ({ mode: 'none', steel, x: 0, y: 0, z: 0, vx: 0, vy: 0, tier: 0, rail: '', s: 0, speed: 0, hold: '', wait: 0, tx: 0, ty: 0, then: '', cool: 0, age: 0, fx: 0, fy: 0 })
+ const banks = [...new Set(table.targets.filter((t) => t.kind === 'drop').map((t) => t.id.slice(0, t.id.lastIndexOf('.'))))]
+ 
++// The film's sound list only: a reader that is told, at the end of each step of the machine, what each ball on the table did in it and what it touches. It reads; it sets nothing. `mute`: the page is trying a stretch ahead of the film, which the film does not show.
++export interface Tapped { step: number; inner: number; was: string[]; pre: (number[] | null)[]; post: (number[] | null)[]; touch: (number[][] | null)[]; balls: BallState[]; events: TableEvent[]; flip: [number, number] }
++export const TAP: { on: ((t: Tapped, names: Map<number, [string, string]>) => void) | null; mute: boolean; kicks: number[][] } = { on: null, mute: false, kicks: [] }
++
+ export class Machine {
++  private names = new Map<number, [string, string]>()
+   private world!: World
+   private ballHandles: number[] = []
+   private flipHandles: number[] = []
+@@ -122,31 +127,32 @@
+   private build(): void {
+     if (!ready) throw new Error('The physics library is not started: await prepare() from src/pages/step3 first')
+     const world = new RAPIER.World({ x: 0, y: GRAVITY })
++    this.names = new Map()
+     world.timestep = DT
+     const fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
+     const rest = { wall: 0.35, guide: 0.2, rubber: 0.65 }
+-    for (const s of table.segs) world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed)
+-    for (const p of table.posts) world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed)
+-    for (const b of table.bumpers) world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed)
++    for (const s of table.segs) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed).handle, [s.kind, s.id])
++    for (const p of table.posts) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed).handle, ['post', p.id])
++    for (const b of table.bumpers) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed).handle, ['bumper', b.id])
+     for (const m of table.models) {
+       if (!m.solid) continue
+-      for (const [x, y, w, h] of solids(m)) world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed)
++      for (const [x, y, w, h] of solids(m)) this.names.set(world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed).handle, ['building', m.id])
+     }
+     for (const s of table.slings) {
+-      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed)
++      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed).handle, ['sling', s.id + (r > 0.5 ? '.face' : '.back')])
+     }
+     this.flipHandles = table.flippers.map((f) => {
+       const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(f.pivot[0], f.pivot[1]).setRotation((f.side === 'left' ? FLIP.rest : -FLIP.rest) * DEG))
+       const far = f.side === 'left' ? FLIP_REACH : -FLIP_REACH
+       const flank = RAPIER.ColliderDesc.convexHull(new Float32Array([0, -FLIP.radius, far, -FLIP.tip, far, FLIP.tip, 0, FLIP.radius]))!
+-      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body)
++      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) this.names.set(world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body).handle, ['bat', f.id])
+       return body.handle
+     })
+     this.balls = []
+     this.ballHandles = []
+     for (let i = 0; i < BALLS; i++) {
+       const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(-50 - i * 3, -50).setCcdEnabled(true).setCanSleep(false))
+-      world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body)
++      this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body).handle, ['ball', String(i)])
+       body.setEnabled(false)
+       this.ballHandles.push(body.handle)
+       this.balls.push(newBall(i > 0))
+@@ -245,6 +251,27 @@
+     return this.world.getRigidBody(this.ballHandles[i]!)
+   }
+ 
++  private read(i: number): number[] {
++    const body = this.body(i)
++    const p = body.translation()
++    const v = body.linvel()
++    return [p.x, p.y, v.x, v.y]
++  }
++
++  private touches(i: number): number[][] {
++    const out: number[][] = []
++    const c = this.body(i).collider(0)
++    this.world.contactPairsWith(c, (o) => {
++      this.world.contactPair(c, o, (m, flipped) => {
++        let d = 9
++        for (let j = 0; j < m.numContacts(); j++) d = Math.min(d, m.contactDist(j))
++        const n = m.normal()
++        out.push([o.handle, m.numContacts(), d, flipped ? -n.x : n.x, flipped ? -n.y : n.y, m.numSolverContacts()])
++      })
++    })
++    return out
++  }
++
+   private say(name: string, ball: number, id: string): void {
+     const b = this.balls[ball]!
+     this.events.push({ name, ball, id, x: b.x, y: b.y })
+@@ -359,6 +386,7 @@
+   kick(i: number, vx: number, vy: number): void {
+     const b = this.balls[i]!
+     if (b.mode !== 'plane') return
++    if (TAP.on !== null && !TAP.mute) TAP.kicks.push([i, b.x, b.y, b.vx, b.vy, vx, vy])
+     this.body(i).setLinvel({ x: vx, y: vy }, true)
+     b.vx = vx
+     b.vy = vy
+@@ -699,6 +727,7 @@
+ 
+   step(left: boolean, right: boolean): TableEvent[] {
+     this.events = []
++    const inner = TAP.kicks.length
+     this.swell()
+     const dead = this.live && this.cut
+     const want: [boolean, boolean] = dead ? [false, false] : [left, right]
+@@ -738,7 +767,12 @@
+       if (d > 0.05 && (m[3] === undefined || d < m[3]!)) this.kick(0, b.vx + (dx / d) * m[2]! * DT, b.vy + (dy / d) * m[2]! * DT)
+     }
+     const before = beside ? Math.hypot(this.balls[0]!.vx, this.balls[0]!.vy) : 0
++    const tapped = TAP.on !== null && !TAP.mute
++    const was = tapped ? this.balls.map((b) => `${b.mode}:${b.mode === 'rail' ? b.rail : b.mode === 'hold' ? b.hold : b.mode === 'tow' ? b.then : ''}`) : []
++    const pre = tapped ? this.balls.map((b, i) => (b.mode === 'plane' ? this.read(i) : null)) : []
+     this.world.step()
++    const post = tapped ? pre.map((p, i) => (p ? this.read(i) : null)) : []
++    const touch = tapped ? pre.map((p, i) => (p ? this.touches(i) : null)) : []
+     if (beside) {
+       const v = this.body(0).linvel()
+       if (Math.hypot(v.x, v.y) - before > MET) this.last['met'] = this.steps
+@@ -821,6 +855,7 @@
+         this.say('ball-hit', 0, `steel.${i}`)
+       }
+     }
++    if (tapped) TAP.on!({ step: this.steps, inner, was, pre, post, touch, balls: this.balls.map((b) => ({ ...b })), events: this.events.map((e) => ({ ...e })), flip: [...this.flip] }, this.names)
+     this.steps++
+     return this.events
+   }
+diff -ruN c6/src/table/real/lights/fx.ts s-hitj/src/table/real/lights/fx.ts
+--- c6/src/table/real/lights/fx.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-hitj/src/table/real/lights/fx.ts	2026-12-02 08:13:57.859128846 +0000
+@@ -250,11 +250,10 @@
+ 
+ export const strikesIn = (ctx: RealContext, z: Zone): Shape[] => ctx.list.filter((s) => s.part === 'table-lights' && s.id.startsWith('fx.') && s.id !== HERO && s.v !== undefined && s.v.length >= 4 && zoneAt(s.y) === z.id).slice(-FX.strikes)
+ 
+-export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number {
++export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   posePinfx(group, z, ctx)
+   const f = made.get(group)
+-  if (!f) return 0
+-  let given = 0
++  if (!f) return
+   let sparks = 0
+   let rings = 0
+   let cores = 0
+@@ -270,16 +269,13 @@
+     eye.set(e[0], e[1], e[2])
+     const lamp = h.v![5] ?? 0
+     const far = Math.hypot(h.v![0]! - h.x, h.v![1]! - h.y, h.v![2]! - h.z0)
+-    if (lamp > 0 && far > 0) {
+-      given++
+-      ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+-    }
++    if (lamp > 0 && far > 0) ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+   }
+   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
+   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
++  f.back.visible = worn
+   // Film only: while the ball burns its fire is its rim, and the band of light is not drawn (the shape `pinfx.fire.0` is on no draw list of the live site).
+   f.rim.visible = worn && !((ctx.byId.get('pinfx.fire.0')?.v?.[0] ?? 0) > 0)
+-  f.back.visible = f.rim.visible
+   if (worn) {
+     const far = off.copy(eye).sub(hero).length()
+     turn.setFromUnitVectors(UP, off.normalize())
+@@ -313,7 +309,6 @@
+     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
+     if (age < FX.lightSeconds) {
+       const k = 1 - age / FX.lightSeconds
+-      given++
+       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
+     }
+     const film = s.v![5] === 1
+@@ -441,5 +436,4 @@
+   set(f.coins, coins, false)
+   set(f.papers, papers, false)
+   poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) })
+-  return given
+ }
+diff -ruN c6/src/table/real/lights/index.ts s-hitj/src/table/real/lights/index.ts
+--- c6/src/table/real/lights/index.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-hitj/src/table/real/lights/index.ts	2026-12-02 08:13:57.859128846 +0000
+@@ -10,8 +10,6 @@
+ import { buildLamps, type Lamps } from './lamps'
+ import { levels, solo, soloed } from './levels'
+ import { zoneLight } from './state'
+-import { look } from '../../../post/look'
+-import { ROOM } from './room'
+ 
+ export * as colours from './colours'
+ export { groupsOf, levels, solo, soloed }
+@@ -30,7 +28,7 @@
+ 
+ function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   const b = built.get(o)
+-  const given = poseFx(o, z, ctx)
++  poseFx(o, z, ctx)
+   const s = zoneLight(z)
+   const groups = groupsOf(z)
+   const L = levels(ctx, z)
+@@ -54,29 +52,6 @@
+     wanted.sort((p, q) => q.share - p.share || p.g.index - q.g.index)
+     wanted.length = Math.min(wanted.length, TRUE.singles)
+   }
+-  const near: { g: Group; d: number; i: number }[] = []
+-  if (here && L.general > 0.02) {
+-    for (const g of groups) {
+-      if (g.mode !== 2) continue
+-      g.sources.forEach((src, i) => {
+-        if (src.z > 100) return
+-        const d = Math.hypot(src.x - bx, src.y - by)
+-        if (d < TRUE.lampFar) near.push({ g, d, i })
+-      })
+-    }
+-    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
+-    near.length = Math.min(near.length, TRUE.lamps)
+-  }
+-  const strength = (n: { g: Group; d: number; i: number }): number => n.g.sources[n.i]!.power * L.general * ease(TRUE.lampFar, TRUE.lampNear, n.d) * TRUE.cut
+-  if ((ctx.byId.get(ROOM.fire)?.v?.[0] ?? 0) > 0) {
+-    let roofs = 0
+-    for (const s of ctx.list) if (s.id.startsWith(ROOM.roofs) && (s.v?.[0] ?? 0) > 0) roofs++
+-    const room = look.emitters.pool - ROOM.others - roofs - given
+-    const all = [...wanted.map((w) => w.power * w.share), ...near.map(strength)].sort((p, q) => q - p)
+-    const least = room > 0 && all.length > room ? all[room - 1]! : 0
+-    for (let i = wanted.length - 1; i >= 0; i--) if (wanted[i]!.power * wanted[i]!.share < least) wanted.splice(i, 1)
+-    for (let i = near.length - 1; i >= 0; i--) if (strength(near[i]!) < least) near.splice(i, 1)
+-  }
+   let shadows = TRUE.shadows
+   for (const w of wanted) {
+     share[w.g.index] = w.share
+@@ -88,7 +63,17 @@
+   holes[0]!.set(0, 0, 1, 0)
+   holes[1]!.set(0, 0, 1, 0)
+   if (here && L.general > 0.02) {
+-    near.forEach((n, h) => {
++    const near: { g: Group; d: number; i: number }[] = []
++    for (const g of groups) {
++      if (g.mode !== 2) continue
++      g.sources.forEach((src, i) => {
++        if (src.z > 100) return
++        const d = Math.hypot(src.x - bx, src.y - by)
++        if (d < TRUE.lampFar) near.push({ g, d, i })
++      })
++    }
++    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
++    near.slice(0, TRUE.lamps).forEach((n, h) => {
+       const src = n.g.sources[n.i]!
+       const part = ease(TRUE.lampFar, TRUE.lampNear, n.d)
+       holes[h]!.set(src.x, src.y, TRUE.hole, part * TRUE.cut)
+diff -ruN c6/src/table/real/lights/room.ts s-hitj/src/table/real/lights/room.ts
+--- c6/src/table/real/lights/room.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-hitj/src/table/real/lights/room.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,2 +0,0 @@
+-// Room in the frame's pool of true lights while the clear ball burns, in the film only (the shape named by `fire` is on no draw list of the live site): the burning ball brings `others` true lights of its own (its fire's light and the white lamp on the arrow), every building alight (a shape whose name begins with `roofs`) brings one, and the sparks and the stand's lamp bring theirs, so the table's lamps near the ball take only what is left of the pool, the strongest first; the rest stay in the picture's light. Where those others fill the pool by themselves the table's lamps stay as they are: nothing they give up would keep the pool from joining. An overfilled pool joins two lights into one with the longer reach, which threw the arrow's lamp over the whole street.
+-export const ROOM = { fire: 'pinfx.fire.0', roofs: 'pinfx.roof.', others: 2 }

@@ -1,0 +1,21 @@
+What the pinball builder held on 2026-12-04T07:23Z, saved by order 677. A record only: nothing here is laid, joined or approved.
+
+Branch: wip/b_pinball_builder, on local/c8s-star b808b586 (53 commits that no remote branch had).
+
+uncommitted-in-c1-on-b808b586.patch
+  Three files that were never committed: src/pages/step3/seen.ts, tests/b-pinball-hits.test.ts, src/pages/step3/drawn.ts (new). Base b808b586.
+
+branches/
+  One file per local branch that no remote had, as mail patches of its own commits: local/c8s-front 055f0333, local/c8s-front-small de91265c, local/c8s-savenear 73286d3a, local/c8s-trial3 26cfb0a4, local/c8s-warm 171968e7, local/w-i7 ffd0e6c4.
+  Left out: local/measure-fx, local/measure-fx2, local/measure-fx3 (local merges of the effects helper's head, made for measuring only).
+
+patches/
+  The folder /home/user/workspace/patches as it stood: pieces handed to the wiring helper and scratch diffs, each named with its base.
+
+scratch/
+  One diff per scratch tree under /tmp/s-*, the pinball files only (src/pages/step3, src/table, src/film-order.json, tests/b-pinball*), against the nearest of four trees: /tmp/c1 (b808b586 with the three uncommitted files), /tmp/k-pv (bd814772 with the overlay 8c0d9379, Thursday's head), /tmp/c6 (777f77e5), /tmp/c4 (4e2a23f9). scratch/INDEX.txt names the base of each. fo-laid-near.json and fo-laid-lean.json are the two overlays of order 600.
+
+tools/
+  Measuring and walking scripts from /tmp, as they stood. Scratch quality.
+
+Checks before this push, on /tmp/c1 with the three uncommitted files in place: the pinball tests 24 files, 145 passed (EXIT 0); the type check EXIT 0. The live site check was not run for this push.

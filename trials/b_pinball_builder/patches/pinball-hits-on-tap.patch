@@ -1,0 +1,290 @@
+From ffd0e6c42950512b7ddf607d3c1a85d28be31f3e Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 08:20:07 +0000
+Subject: [PATCH] Pinball: the film's page sends an event for each hit of a
+ ball that has no sound of its own, behind one switch.
+
+Brandon's note of December 2: a ball hits many places where there is no sound. New file src/pages/step3/hits.ts reads the contact tap and names each such hit: touch, the kind of thing, the thing, the ball and the speed straight into it. Walls, guides, posts, buildings, bats, the faces of a sling and a bumper met again, a shut lift door, and ball on ball.
+The switch is the film's own PINBALL_HITS in src/config.ts; where the film gives none, the page sends what it sent. Film only. No ball, the arrow or the lens moves: the test draws the scene with it off and on.
+pinball-events.mjs leaves the new events out of film-events.json.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ pipeline/change002/pinball-events.mjs |   3 +-
+ src/pages/step3/hits.ts               | 110 ++++++++++++++++++++++++++
+ src/pages/step3/index.ts              |  10 ++-
+ tests/b-pinball-hits.test.ts          |  82 +++++++++++++++++++
+ 4 files changed, 203 insertions(+), 2 deletions(-)
+ create mode 100644 src/pages/step3/hits.ts
+ create mode 100644 tests/b-pinball-hits.test.ts
+
+diff --git a/pipeline/change002/pinball-events.mjs b/pipeline/change002/pinball-events.mjs
+index 9f9e50d9..32b0c08e 100644
+--- a/pipeline/change002/pinball-events.mjs
++++ b/pipeline/change002/pinball-events.mjs
+@@ -18,6 +18,7 @@ const { pages } = await load('/src/pages/index.ts')
+ const { tierAt, TIER_Y, APRON_Y, MID, TH } = await load('/src/table/layout.ts')
+ const { FINALE_EVENTS } = await load('/src/pages/step3/finale.ts')
+ const { HIT_EVENT } = await load('/src/pages/step3/pace.ts')
++const { HEARD } = await load('/src/pages/step3/hits.ts')
+ const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
+ const per = Math.round(hz / fps)
+ const round = (v) => Math.round(v * 100) / 100
+@@ -50,7 +51,7 @@ for (const e of stage.events) {
+   const at = Math.floor(e.step / per)
+   const parts = e.name.split(':')
+   if (parts[0] === HIT_EVENT) rows.push({ n: at, step: e.step, kind: 'strike', id: parts[2], ball: Number(parts[1]), hard: Number(parts[3]), loot: Number(parts[4]), x: round(e.x), y: round(e.y), tier: tierOf(e.y) })
+-  else if (parts[0] === 'strike' || LEFT_OUT.includes(e.name)) continue
++  else if (parts[0] === 'strike' || parts[0] === HEARD.word || LEFT_OUT.includes(e.name)) continue
+   else rows.push({ n: at, step: e.step, kind: NAMES[e.name] ?? e.name, event: e.name, ball: 0, ...(e.name === FINALE_EVENTS.dark ? { x: round(MID), y: round(TIER_Y[2] + TH / 2), tier: 2 } : clear[at] ?? clear[at - 1] ?? {}) })
+ }
+ for (const l of lives) rows.push({ ...l, step: l.n * per })
+diff --git a/src/pages/step3/hits.ts b/src/pages/step3/hits.ts
+new file mode 100644
+index 00000000..f2a3cfce
+--- /dev/null
++++ b/src/pages/step3/hits.ts
+@@ -0,0 +1,110 @@
++import * as film from '../../config'
++import { stepHz } from '../../config'
++import { cueOfEvent } from '../../audio/cues'
++import { GRAVITY, TIERS, table, tierAt } from '../../table/layout'
++import { TAP, type TableEvent, type Tapped } from '../../table/physics'
++
++// Brandon's note of December 2 on the pinball's sound: a ball hits many things that send no sound event. The film's page sends one for each such hit, read from the contact tap, which moves nothing.
++// on: the film's own switch (PINBALL_HITS in src/config.ts); off, the page sends what it sent. word: the first part of the event's name; the rest is the kind of thing, its name, the ball (0 is the clear ball) and the speed straight into the thing in ball widths a second.
++// apart: steps of the sim a touch may break for and still be the same touch. again: steps between two blows inside one touch. blow: ball widths a second, the change of speed in one step and the speed straight in from which a touch that is held counts as a new blow.
++// near: steps before a touch in which the sim's own word for the same ball and thing, if it has a sound, is that touch's sound. turn: degrees, and gain: share of the speed, from which a throw of the sim with no body there counts as a hit (a shut lift door). same: ball widths a second, under which a speed has not changed.
++export const HEARD = { on: (film as { PINBALL_HITS?: boolean }).PINBALL_HITS === true, word: 'touch', apart: 3, again: 6, blow: 1, near: 3, turn: 15, gain: 0.2, same: 0.000001 }
++// The sim's own throws, each with the kind of thing that throws: where the page gives one no sound, it is a hit like any other.
++export const THROWN: Record<string, string> = { bumper: 'bumper', sling: 'sling', shot: 'bat' }
++export const BALL_KIND = 'ball'
++export const DOOR = { kind: 'door', name: 'lift.door' }
++
++export interface Ears { open: Record<string, [number, number]>; told: [number, number, string][] }
++export interface Hit { name: string; ball: number; x: number; y: number }
++export const noEars = (): Ears => ({ open: {}, told: [] })
++
++let got: { t: Tapped; names: Map<number, [string, string]>; kicks: number[][] }[] = []
++let prior: typeof TAP.on = null
++const take: NonNullable<typeof TAP.on> = (t, names) => {
++  got.push({ t, names, kicks: TAP.kicks.slice(t.inner) })
++  if (prior) prior(t, names)
++  else TAP.kicks.length = 0
++}
++
++// The page listens to the tap or stops: a reader that a script set before is still told.
++export const attend = (on: boolean): void => {
++  if (on && TAP.on !== take) {
++    prior = TAP.on
++    TAP.on = take
++    got = []
++  } else if (!on && TAP.on === take) {
++    TAP.on = prior
++    prior = null
++    got = []
++  }
++}
++
++const steelOf = (i: number): string => `steel.${i}`
++const alike = (a: string, b: string): boolean => a === b || a.startsWith(b + '.') || b.startsWith(a + '.')
++const said = (ears: Ears, step: number, ball: number, id: string): boolean => ears.told.some((e) => step - e[0] >= 0 && step - e[0] <= HEARD.near && e[1] === ball && alike(e[2], id))
++
++// The sim's word for a ball and a thing has a sound of its own on this step.
++export const voiced = (ears: Ears, step: number, e: TableEvent, name: string): void => {
++  if (cueOfEvent(name) !== undefined) ears.told.push([step, e.ball, e.id])
++}
++
++const named = (kind: string, id: string, ball: number, speed: number): string => `${HEARD.word}:${kind}:${id}:${ball}:${speed.toFixed(2)}`
++
++// The hits of the steps the sim made since the last call, each with no sound of its own: called after the page has sent the sim's own events of the step.
++export const heardIn = (ears: Ears, step: number): Hit[] => {
++  const out: Hit[] = []
++  const fall = GRAVITY / stepHz
++  for (const { t, names, kicks } of got) {
++    for (const e of t.events) {
++      const kind = THROWN[e.name]
++      if (kind === undefined || said(ears, step, e.ball, e.id)) continue
++      const k = kicks.find((q) => q[0] === e.ball)
++      const bat = kind === THROWN['shot'] ? table.flippers.find((f) => f.tier === tierAt(e.y) && f.side === e.id) : undefined
++      out.push({ name: named(kind, bat ? bat.id : e.id, e.ball, k ? Math.hypot(k[3]!, k[4]!) : 0), ball: e.ball, x: e.x, y: e.y })
++      ears.told.push([step, e.ball, e.id])
++    }
++    for (const k of kicks) {
++      const [i, x, y, a0, a1, b0, b1] = k as [number, number, number, number, number, number, number]
++      if (t.events.some((e) => e.ball === i)) continue
++      const a = Math.hypot(a0, a1)
++      const b = Math.hypot(b0, b1)
++      const turn = a > 0 && b > 0 ? (Math.abs(Math.atan2(a0 * b1 - a1 * b0, a0 * b0 + a1 * b1)) * 180) / Math.PI : 0
++      if (!(turn > HEARD.turn || Math.abs(b - a) > HEARD.gain * Math.max(a, 1))) continue
++      if (Math.sign(a0) === Math.sign(b0) || Math.abs(a1 - b1) >= HEARD.same) continue
++      out.push({ name: named(DOOR.kind, `${TIERS[tierAt(y)]}.${DOOR.name}`, i, Math.abs(a0)), ball: i, x, y })
++    }
++    t.touch.forEach((list, i) => {
++      const pre = t.pre[i]
++      const post = t.post[i]
++      if (!list || !pre || !post) return
++      for (const c of list) {
++        if (c[5]! <= 0) continue
++        const [kind, id] = names.get(c[0]!) ?? ['', '']
++        const other = kind === BALL_KIND ? Number(id) : -1
++        if (other >= 0 && other < i) continue
++        const key = `${i}|${kind}|${id}`
++        const o = other >= 0 ? t.pre[other] : null
++        const straight = Math.abs((pre[2]! - (o ? o[2]! : 0)) * c[3]! + (pre[3]! - (o ? o[3]! : 0)) * c[4]!)
++        const changed = Math.hypot(post[2]! - pre[2]!, post[3]! - pre[3]! - fall)
++        const e = ears.open[key]
++        let hit = false
++        if (e && step - e[0] >= 0 && step - e[0] <= HEARD.apart) {
++          e[0] = step
++          if (changed > HEARD.blow && straight > HEARD.blow && step - e[1] >= HEARD.again) hit = true
++          if (changed > HEARD.blow) e[1] = step
++        } else {
++          ears.open[key] = [step, step]
++          hit = true
++        }
++        if (!hit) continue
++        const thing = other >= 0 ? steelOf(other) : id
++        if (other >= 0 ? i === 0 && said(ears, step, 0, thing) : said(ears, step, i, thing)) continue
++        out.push({ name: named(kind, thing, i, straight), ball: i, x: pre[0]!, y: pre[1]! })
++      }
++    })
++  }
++  got = []
++  for (const key of Object.keys(ears.open)) if (step - ears.open[key]![0] > HEARD.apart || step < ears.open[key]![0]) delete ears.open[key]
++  ears.told = ears.told.filter((e) => step - e[0] >= 0 && step - e[0] <= HEARD.near)
++  return out
++}
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 3ea3b24f..c17a96cc 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -36,6 +36,7 @@ import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './s
+ import { between, keep, type Seen } from './lens'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
++import { attend, HEARD, heardIn, noEars, voiced, type Ears } from './hits'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+ import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+@@ -124,6 +125,7 @@ interface State {
+   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
+   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; due?: number[]; aim?: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
+   join?: Join
++  ears?: Ears
+   still?: number[]
+   runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
+ }
+@@ -1445,6 +1447,8 @@ export function makePage(): PageLogic {
+         spreadOn(io)
+         const before = ball()
+         const was = before.mode === 'plane' ? [before.vx, before.vy] : null
++        const ears = !ghost && s.mode === 'film' && HEARD.on ? (s.ears ??= noEars()) : null
++        attend(ears !== null)
+         const events = s.still && s.still[3] === 0 ? [] : mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
+         rollOver()
+         const after = ball()
+@@ -1472,7 +1476,11 @@ export function makePage(): PageLogic {
+             }
+           }
+         }
+-        for (const e of events) emitTable(io, e)
++        for (const e of events) emitTable(ears ? { ...io, emit: (name, x, y, hits) => { voiced(ears, io.step, e, name); io.emit(name, x, y, hits) } } : io, e)
++        if (ears) for (const h of heardIn(ears, io.step)) {
++          const at = seen(px(h.x), px(h.y), px(mc.balls[h.ball]!.z) + BALL / 2)
++          io.emit(h.name, at.x, at.y, false)
++        }
+         if (!ghost && s.join && s.t < s.join.t - dt / 2 && mc.score > s.join.score[0]!) mc.score = s.join.score[0]!
+         if (!ghost && s.join && Math.abs(s.t - s.join.t) < dt / 2) rejoin(io)
+         if (mc.score !== s.score) {
+diff --git a/tests/b-pinball-hits.test.ts b/tests/b-pinball-hits.test.ts
+new file mode 100644
+index 00000000..8ebd336c
+--- /dev/null
++++ b/tests/b-pinball-hits.test.ts
+@@ -0,0 +1,82 @@
++import { describe, expect, it } from 'vitest'
++import * as film from '../src/config'
++import { config } from '../src/config'
++import { cueOfEvent } from '../src/audio/cues'
++import { pages } from '../src/pages'
++import { attend, BALL_KIND, DOOR, HEARD, THROWN } from '../src/pages/step3/hits'
++import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
++import { table } from '../src/table/layout'
++import { TAP } from '../src/table/physics'
++
++const FPS = 60
++const FRAMES = Math.round((config.film.units.find((u) => u.id === 'pinball')?.seconds ?? 0) * FPS)
++const MANY = 200
++const BALLS = 6
++const KINDS = ['wall', 'guide', 'rubber', 'post', 'bumper', 'building', 'sling', 'bat', BALL_KIND, DOOR.kind]
++const MET = ['wall', 'guide', 'post', 'building', 'bat', BALL_KIND]
++const mine = (name: string): boolean => name.startsWith(`${HEARD.word}:`)
++
++const run = (on: boolean): { records: string[]; hits: { name: string; step: number }[]; others: { name: string; step: number }[] } => {
++  const was = HEARD.on
++  HEARD.on = on
++  const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
++  const records: string[] = []
++  let said = 0
++  for (let f = 0; f < FRAMES; f++) {
++    const t = f / FPS
++    const frame = stage.frameAt(t)
++    const view = stage.page.camera?.('film', stage.pageTimeAt(t))
++    const events = stage.events.slice(said).filter((e) => !mine(e.name))
++    said = stage.events.length
++    records.push(JSON.stringify([frame.list.filter((s) => s.id.startsWith('ball')), frame.cursor, view, events.map((e) => [e.name, e.step, e.x, e.y])]))
++  }
++  HEARD.on = was
++  attend(false)
++  return { records, hits: stage.events.filter((e) => mine(e.name)).map((e) => ({ name: e.name, step: e.step })), others: stage.events.filter((e) => !mine(e.name)).map((e) => ({ name: e.name, step: e.step })) }
++}
++
++describe('the film\'s page sends an event for each hit of a ball that has no sound of its own', () => {
++  const plain = run(false)
++  const heard = run(true)
++
++  it('is off where the film gives no switch, and then the page sends none', () => {
++    if ((film as { PINBALL_HITS?: boolean }).PINBALL_HITS === true) return
++    expect(HEARD.on).toBe(false)
++    expect(plain.hits.length).toBe(0)
++    expect(TAP.on).toBeNull()
++  })
++
++  it('moves nothing: every frame\'s balls, arrow, lens and every other event are the same with it on', () => {
++    expect(FRAMES).toBeGreaterThan(2000)
++    let differ = 0
++    for (let f = 0; f < FRAMES; f++) if (plain.records[f] !== heard.records[f]) differ++
++    expect(differ).toBe(0)
++    expect(heard.others).toEqual(plain.others)
++  })
++
++  it('names the kind of thing, the thing, the ball and the speed straight into it', () => {
++    expect(heard.hits.length).toBeGreaterThan(MANY)
++    const things = new Set([...table.segs.map((s) => s.id), ...table.posts.map((p) => p.id), ...table.bumpers.map((b) => b.id), ...table.models.map((m) => m.id), ...table.flippers.map((f) => f.id)])
++    const seen = new Set<string>()
++    for (const h of heard.hits) {
++      const [word, kind, id, ball, speed] = h.name.split(':')
++      expect(word).toBe(HEARD.word)
++      expect(KINDS).toContain(kind)
++      seen.add(kind!)
++      expect(Number(ball)).toBeGreaterThanOrEqual(0)
++      expect(Number(ball)).toBeLessThan(BALLS)
++      expect(Number(speed)).toBeGreaterThanOrEqual(0)
++      if (kind === BALL_KIND) expect(Number(id!.slice(id!.lastIndexOf('.') + 1))).toBeGreaterThan(Number(ball))
++      else if (kind === DOOR.kind) expect(id!.endsWith(DOOR.name)).toBe(true)
++      else if (kind === 'sling') expect(table.slings.some((s) => id!.startsWith(s.id))).toBe(true)
++      else expect(things.has(id!), id).toBe(true)
++    }
++    for (const kind of MET) expect(seen.has(kind), kind).toBe(true)
++  })
++
++  it('sends none for a throw of the sim that has a sound already', () => {
++    const loud = heard.others.filter((e) => THROWN[e.name] !== undefined && cueOfEvent(e.name) !== undefined)
++    expect(loud.length).toBeGreaterThan(0)
++    for (const h of heard.hits) expect(cueOfEvent(h.name)).toBeUndefined()
++  })
++}, 240000)
+-- 
+2.53.0
+

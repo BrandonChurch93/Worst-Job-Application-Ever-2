@@ -1,0 +1,181 @@
+From 1656577842afb47298d71973e7831ac077ac9ea9 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 10:08:17 +0000
+Subject: [PATCH] Pinball: the film's page sends no seen knock of a ball that
+ is outside the film's picture at its throw (the Builder's ruling of 2:47 AM
+ MT: a sound with nothing seen is the same fault turned round).
+
+The ball's middle is read against the film's lens of that step. The throw still counts as told, so the others stay as they are: 34 seen knocks in the scene in place of 36; gone are the throws at steps 7643 (steel 5 by the street's top wall) and 8125 (steel 2 by the firehouse roof). The 261 true hits are as they were; 0 of 2,520 frames differ.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step3/hits.ts      |  4 ++--
+ src/pages/step3/index.ts     |  4 ++--
+ src/pages/step3/seen.ts      |  9 +++++----
+ tests/b-pinball-hits.test.ts | 24 ++++++++++++++++++++++--
+ 4 files changed, 31 insertions(+), 10 deletions(-)
+
+diff --git a/src/pages/step3/hits.ts b/src/pages/step3/hits.ts
+index de51fe45..75fca470 100644
+--- a/src/pages/step3/hits.ts
++++ b/src/pages/step3/hits.ts
+@@ -50,7 +50,7 @@ export const voiced = (ears: Ears, step: number, e: TableEvent, name: string): v
+ const named = (kind: string, id: string, ball: number, speed: number): string => `${HEARD.word}:${kind}:${id}:${ball}:${speed.toFixed(2)}`
+ 
+ // The hits of the steps the sim made since the last call, each with no sound of its own: called after the page has sent the sim's own events of the step.
+-export const heardIn = (ears: Ears, step: number): Hit[] => {
++export const heardIn = (ears: Ears, step: number, shown: (ball: number, x: number, y: number) => boolean): Hit[] => {
+   const out: Hit[] = []
+   const fall = GRAVITY / stepHz
+   for (const { t, names, kicks, thrown } of got) {
+@@ -104,7 +104,7 @@ export const heardIn = (ears: Ears, step: number): Hit[] => {
+       }
+     })
+     for (const h of out.slice(first)) real(ears.sight, step, h.ball, h.name.split(':')[2]!)
+-    out.push(...watch(ears.sight, step, t, names, thrown))
++    out.push(...watch(ears.sight, step, t, names, thrown, shown))
+   }
+   got = []
+   for (const key of Object.keys(ears.open)) if (step - ears.open[key]![0] > HEARD.apart || step < ears.open[key]![0]) delete ears.open[key]
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index c642eaa2..51905f8c 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -32,7 +32,7 @@ import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, S
+ import { BURST, burstId } from '../../table/burst'
+ import { CROWD_WEIGHT } from '../../table/crowd'
+ import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
+-import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './show'
++import { frameLag, RATTLE, ringShape, seenAt, showOn, steelTrail, trailShape } from './show'
+ import { between, keep, type Seen } from './lens'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
+@@ -1477,7 +1477,7 @@ export function makePage(): PageLogic {
+           }
+         }
+         for (const e of events) emitTable(ears ? { ...io, emit: (name, x, y, hits) => { voiced(ears, io.step, e, name); io.emit(name, x, y, hits) } } : io, e)
+-        if (ears) for (const h of heardIn(ears, io.step)) {
++        if (ears) for (const h of heardIn(ears, io.step, (i, x, y) => seenAt(filmPose(sceneOf(s.time)), px(x), px(y), px(mc.balls[i]!.z) + BALL / 2)[1] > 0)) {
+           const at = seen(px(h.x), px(h.y), px(mc.balls[h.ball]!.z) + BALL / 2)
+           io.emit(h.name, at.x, at.y, false)
+         }
+diff --git a/src/pages/step3/seen.ts b/src/pages/step3/seen.ts
+index 94252c80..fbe6ced5 100644
+--- a/src/pages/step3/seen.ts
++++ b/src/pages/step3/seen.ts
+@@ -5,6 +5,7 @@ import type { Tapped } from '../../table/physics'
+ // word: the first part of the event's name; the rest is as in a true hit (the kind of thing, its name, the ball, a speed in ball widths a second) and then the step of the throw, since the event is sent later. The speed is half the change of the ball's speed in the throw: what a true bounce that turns it so comes straight in at.
+ // turn: degrees a throw turns the ball by, from which it counts. skin: ball widths between two balls' skins, at or under which one is knocked by the other. soon: steps after the throw in which that gap is read, and in which a ball taken off the table is no longer drawn and has no knock.
+ // pair: steps before and after the throw with no true hit of the two balls. near: ball widths from a thing, at or under which the ball is knocked by it. thing: steps before and after the throw with no true hit of that thing.
++// A throw whose ball lies outside the film's picture gives no event, by the Builder's ruling that a sound with nothing seen is the same fault turned round; it still counts as told, so the others stay as they are.
+ // held: steps back in which a touch still counts as held at the throw. wait: steps after the throw at which the event is sent, the longer of pair and thing.
+ export const SEEN = { word: 'seen', turn: 30, skin: 0.1, soon: 4, pair: 16, near: 0.3, thing: 24, held: 3, wait: 24 }
+ const BALL = 'ball'
+@@ -12,7 +13,7 @@ const OFF = 'none'
+ const WIDE = 2 * R
+ const FAR = 9
+ 
+-export interface Turn { step: number; ball: number; x: number; y: number; kind: string; id: string; gap: number; hard: number; open: boolean; held: number[]; other: number; skin: number }
++export interface Turn { step: number; ball: number; x: number; y: number; kind: string; id: string; gap: number; hard: number; open: boolean; held: number[]; other: number; skin: number; shown: boolean }
+ export interface Sight { turns: Turn[]; real: [number, number, string][]; last: number[]; pairs: Record<string, number> }
+ export interface Knock { name: string; ball: number; x: number; y: number }
+ export const noSight = (): Sight => ({ turns: [], real: [], last: [], pairs: {} })
+@@ -27,7 +28,7 @@ export const real = (sight: Sight, step: number, ball: number, id: string): void
+ }
+ 
+ // One step of the sim as the tap gave it, with the page's throws before it: the throws that count are kept, and the knocks whose wait is over are given back.
+-export const watch = (sight: Sight, step: number, t: Tapped, names: Map<number, [string, string]>, thrown: number[][]): Knock[] => {
++export const watch = (sight: Sight, step: number, t: Tapped, names: Map<number, [string, string]>, thrown: number[][], shown: (ball: number, x: number, y: number) => boolean): Knock[] => {
+   const since = step - SEEN.held
+   for (const e of t.events) if (e.ball >= 0) sight.last[e.ball] = step
+   t.touch.forEach((list, i) => {
+@@ -47,7 +48,7 @@ export const watch = (sight: Sight, step: number, t: Tapped, names: Map<number,
+     const [kind, id] = handle === undefined ? ['', ''] : names.get(handle) ?? ['', '']
+     const d = handle === undefined ? 0 : Math.hypot(x - px!, y - py!)
+     const held = t.pre.map((_, o) => o).filter((o) => o !== i && (sight.pairs[pairOf(i, o)] ?? -FAR) >= since)
+-    sight.turns.push({ step, ball: i, x, y, kind, id, gap: handle === undefined ? FAR : d - R, hard: Math.hypot(b0 - a0, b1 - a1) / 2, open: !((sight.last[i] ?? -FAR) >= since), held, other: -1, skin: FAR })
++    sight.turns.push({ step, ball: i, x, y, kind, id, gap: handle === undefined ? FAR : d - R, hard: Math.hypot(b0 - a0, b1 - a1) / 2, open: !((sight.last[i] ?? -FAR) >= since), held, other: -1, skin: FAR, shown: shown(i, x, y) })
+   }
+   sight.turns = sight.turns.filter((turn) => step - turn.step > SEEN.soon || t.balls[turn.ball]?.mode !== OFF)
+   for (const turn of sight.turns) {
+@@ -71,7 +72,7 @@ export const watch = (sight: Sight, step: number, t: Tapped, names: Map<number,
+     const byThing = turn.open && turn.kind !== '' && turn.gap <= SEEN.near && none(turn, turn.ball, turn.id, SEEN.thing)
+     if (!byBall && !byThing) continue
+     const ball = byBall && (!byThing || turn.skin <= turn.gap)
+-    out.push({ name: `${SEEN.word}:${ball ? BALL : turn.kind}:${ball ? high : turn.id}:${ball ? low : turn.ball}:${turn.hard.toFixed(2)}:${turn.step}`, ball: turn.ball, x: turn.x, y: turn.y })
++    if (turn.shown) out.push({ name: `${SEEN.word}:${ball ? BALL : turn.kind}:${ball ? high : turn.id}:${ball ? low : turn.ball}:${turn.hard.toFixed(2)}:${turn.step}`, ball: turn.ball, x: turn.x, y: turn.y })
+     real(sight, turn.step, ball ? low : turn.ball, ball ? high : turn.id)
+   }
+   sight.turns = sight.turns.filter((turn) => step - turn.step < SEEN.wait && step >= turn.step)
+diff --git a/tests/b-pinball-hits.test.ts b/tests/b-pinball-hits.test.ts
+index 0383814a..2c6fe25f 100644
+--- a/tests/b-pinball-hits.test.ts
++++ b/tests/b-pinball-hits.test.ts
+@@ -5,9 +5,11 @@ import { cueOfEvent } from '../src/audio/cues'
+ import { pages } from '../src/pages'
+ import { attend, BALL_KIND, DOOR, HEARD, THROWN } from '../src/pages/step3/hits'
+ import { alike, SEEN } from '../src/pages/step3/seen'
++import { seenAt } from '../src/pages/step3/show'
+ import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+ import { table } from '../src/table/layout'
+ import { TAP } from '../src/table/physics'
++import type { CameraPose, Shape } from '../src/stage/types'
+ 
+ const FPS = 60
+ const FRAMES = Math.round((config.film.units.find((u) => u.id === 'pinball')?.seconds ?? 0) * FPS)
+@@ -18,12 +20,16 @@ const MET = ['wall', 'guide', 'post', 'building', 'bat', BALL_KIND]
+ const mine = (name: string): boolean => name.startsWith(`${HEARD.word}:`)
+ const sight = (name: string): boolean => name.startsWith(`${SEEN.word}:`)
+ const FEW = 10
++const PER = 4
++const CLEAR = 'ball.clear'
++const STEEL = 'ball.steel.'
+ 
+-const run = (on: boolean): { records: string[]; hits: { name: string; step: number }[]; knocks: { name: string; step: number }[]; others: { name: string; step: number }[] } => {
++const run = (on: boolean): { records: string[]; hits: { name: string; step: number }[]; knocks: { name: string; step: number }[]; others: { name: string; step: number }[]; shots: { view: CameraPose | null; balls: Shape[] }[] } => {
+   const was = HEARD.on
+   HEARD.on = on
+   const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
+   const records: string[] = []
++  const shots: { view: CameraPose | null; balls: Shape[] }[] = []
+   let said = 0
+   for (let f = 0; f < FRAMES; f++) {
+     const t = f / FPS
+@@ -31,12 +37,13 @@ const run = (on: boolean): { records: string[]; hits: { name: string; step: numb
+     const view = stage.page.camera?.('film', stage.pageTimeAt(t))
+     const events = stage.events.slice(said).filter((e) => !mine(e.name) && !sight(e.name))
+     said = stage.events.length
++    shots.push({ view: view ?? null, balls: frame.list.filter((s) => s.id.startsWith('ball')) })
+     records.push(JSON.stringify([frame.list.filter((s) => s.id.startsWith('ball')), frame.cursor, view, events.map((e) => [e.name, e.step, e.x, e.y])]))
+   }
+   HEARD.on = was
+   attend(false)
+   const told = (pick: (name: string) => boolean): { name: string; step: number }[] => stage.events.filter((e) => pick(e.name)).map((e) => ({ name: e.name, step: e.step }))
+-  return { records, hits: told(mine), knocks: told(sight), others: told((name) => !mine(name) && !sight(name)) }
++  return { records, hits: told(mine), knocks: told(sight), others: told((name) => !mine(name) && !sight(name)), shots }
+ }
+ 
+ describe('the film\'s page sends an event for each hit of a ball that has no sound of its own', () => {
+@@ -102,6 +109,19 @@ describe('the film\'s page sends an event for each hit of a ball that has no sou
+     expect(SEEN.wait).toBe(Math.max(SEEN.pair, SEEN.thing))
+   })
+ 
++  it('sends no knock of a ball that is outside the film\'s picture at its throw', () => {
++    for (const k of heard.knocks) {
++      const [, , , ball, , step] = k.name.split(':')
++      const at = Math.floor((Number(step) + 1) / PER)
++      const inside = [at, at + 1].some((f) => {
++        const shot = heard.shots[f]
++        const b = shot?.balls.find((s) => s.id === (ball === '0' ? CLEAR : STEEL + ball))
++        return shot?.view && b ? seenAt(shot.view, b.x + b.w / 2, b.y + b.h / 2, ((b.z0 ?? 0) + (b.z1 ?? b.z0 ?? 0)) / 2)[1] > 0 : false
++      })
++      expect(inside, k.name).toBe(true)
++    }
++  })
++
+   it('doubles no hit: no hit of the same ball on the same thing within the steps before or after the throw, and no second knock of them', () => {
+     for (const k of heard.knocks) {
+       const [, kind, id, ball, , step] = k.name.split(':')
+-- 
+2.53.0
+

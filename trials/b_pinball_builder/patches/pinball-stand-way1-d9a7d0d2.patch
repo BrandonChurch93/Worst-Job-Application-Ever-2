@@ -1,0 +1,87 @@
+From d9a7d0d2f6954643ecf2951fa7b388688a35384a Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 17:06:39 +0000
+Subject: [PATCH] Pinball stand: a shell piece that would stand over 80 film px
+ is drawn smaller and none from 100 px on (way 1), film only
+
+A piece of the burst's shell whose widest reach on film would pass ONCE.most (80 px) is drawn smaller the nearer the lens it stands, and from ONCE.gone (100 px) on it is not drawn; its hot sides go with it. The burst's numbers, pieceSize, the guard round the ball with the arrow and the live site are as they were. The look of 6917 to 6921 is not taken: the critic asks for a different throw on top of this.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/table/once.ts              |  4 ++--
+ src/table/real/lights/fx.ts    |  2 +-
+ src/table/real/lights/shell.ts | 19 ++++++++++++++-----
+ 3 files changed, 17 insertions(+), 8 deletions(-)
+
+diff --git a/src/table/once.ts b/src/table/once.ts
+index 15735571..acda6034 100644
+--- a/src/table/once.ts
++++ b/src/table/once.ts
+@@ -1,3 +1,3 @@
+ // Film only: what the film draws once a frame. The shutter's samples of one film frame are taken at different times and through different views; a thin bright thing drawn in each of them stands in the frame as many times as there are samples, side by side. The page gives the draw one shape with the view of now, the view of the frame's first sample and the seconds since that sample, and the draw puts such a thing where and as the first sample had it.
+-// `id`, `part`: that shape. Its `v` is, for the view of now and then for the view of the first sample, the eye and the place looked at in page pixels, the upright as a direction and the angle of view in degrees, and last the seconds since the first sample. `count`: how many numbers that is. `kept`: how many steps' views the page keeps to reach back to the frame's first step. `same`: two times nearer than this share of a step are the same step. The shape stands at the middle of the ball with the arrow as the first sample had it, and its `w` is 1 where that ball is guarded, so that what keeps clear of the ball keeps clear of it as the first sample did. `glow`: the share of their light the hot sides of a burst's shell pieces keep, drawn once a frame while the pieces themselves are drawn in every sample. `long`: the most film px such a side may be long, in a frame `frame` px wide and high.
+-export const ONCE = { id: 'lens.first', part: 'table-lights', count: 21, kept: 6, same: 0.25, glow: 0.66, long: 60, frame: [960, 540] }
++// `id`, `part`: that shape. Its `v` is, for the view of now and then for the view of the first sample, the eye and the place looked at in page pixels, the upright as a direction and the angle of view in degrees, and last the seconds since the first sample. `count`: how many numbers that is. `kept`: how many steps' views the page keeps to reach back to the frame's first step. `same`: two times nearer than this share of a step are the same step. The shape stands at the middle of the ball with the arrow as the first sample had it, and its `w` is 1 where that ball is guarded, so that what keeps clear of the ball keeps clear of it as the first sample did. `glow`: the share of their light the hot sides of a burst's shell pieces keep, drawn once a frame while the pieces themselves are drawn in every sample. `long`: the most film px such a side may be long, in a frame `frame` px wide and high. `most`, `gone`: a shell piece whose widest reach would be more than `most` film px in that frame is drawn smaller the nearer the lens it stands, and from `gone` on it is not drawn, so that no piece stands before the lens as a plate; its hot sides go with it.
++export const ONCE = { id: 'lens.first', part: 'table-lights', count: 21, kept: 6, same: 0.25, glow: 0.66, long: 60, frame: [960, 540], most: 80, gone: 100 }
+diff --git a/src/table/real/lights/fx.ts b/src/table/real/lights/fx.ts
+index fcf45a3b..8bd16294 100644
+--- a/src/table/real/lights/fx.ts
++++ b/src/table/real/lights/fx.ts
+@@ -450,6 +450,6 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
+   set(f.cores, cores, true)
+   set(f.coins, coins, false)
+   set(f.papers, papers, false)
+-  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long })
++  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long, most: ONCE.most, gone: ONCE.gone })
+   return given
+ }
+diff --git a/src/table/real/lights/shell.ts b/src/table/real/lights/shell.ts
+index 7c3e54c0..9c3fee1e 100644
+--- a/src/table/real/lights/shell.ts
++++ b/src/table/real/lights/shell.ts
+@@ -67,10 +67,18 @@ export function buildShell(group: THREE.Object3D, z: Zone, bursts: number, glow:
+ }
+ 
+ // What the film draws once a frame of a piece: `back` puts a thing where the frame's first sample saw it, `keep` is `Throw.keep` as that sample had it, `px` how many film px one page px at a place took in that sample, `glow` the share of their light the hot sides keep and `long` the most film px one may be long.
+-export interface Once { back: THREE.Matrix4; keep: (p: THREE.Vector3, r: number) => number; px: (p: THREE.Vector3) => number; glow: number; long: number }
++export interface Once { back: THREE.Matrix4; keep: (p: THREE.Vector3, r: number) => number; px: (p: THREE.Vector3) => number; glow: number; long: number; most: number; gone: number }
++
++const reach = Math.max(...BURST.piece.flatMap((a) => BURST.piece.map((b) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!)))) * BALL
++// The share of its size a piece of the size share `k` at `p` keeps in the film: all of it while its widest reach is at most `most` film px, none from `gone` on.
++const far = (once: Once | null, p: THREE.Vector3, k: number): number => {
++  if (!once) return 1
++  const u = Math.max(0, Math.min(1, (reach * k * once.px(p) - once.most) / (once.gone - once.most)))
++  return 1 - u * u * (3 - 2 * u)
++}
+ 
+ // Sets `out` to where the piece `i` of the burst `b` stands at the age `age`, and gives its size as a share; 0 where it is not drawn.
+-const stand = (out: THREE.Matrix4, b: number[], i: number, age: number, by: Throw, keep: (p: THREE.Vector3, r: number) => number): number => {
++const stand = (out: THREE.Matrix4, b: number[], i: number, age: number, by: Throw, keep: (p: THREE.Vector3, r: number) => number, once: Once | null): number => {
+   const serial = b[1]!
+   const life = shardLife(by.chance(serial, i + 960))
+   if (age >= life) return 0
+@@ -81,7 +89,8 @@ const stand = (out: THREE.Matrix4, b: number[], i: number, age: number, by: Thro
+   spin.set(turns + 6.283185307179586 * by.chance(serial, i + 900), turns * 0.6 * by.chance(serial, i + 920), to)
+   turn.setFromEuler(spin)
+   place.set(b[2]! + Math.cos(to) * q[0] * BALL, b[3]! + Math.sin(to) * q[0] * BALL, b[4]! + (q[1] + BURST.pieceLift) * BALL)
+-  const k = span(BURST.pieceSize, by.chance(serial, i + 840)) * fade * keep(place, BALL * 0.3)
++  const full = span(BURST.pieceSize, by.chance(serial, i + 840)) * fade * keep(place, BALL * 0.3)
++  const k = full * far(once, place, full)
+   if (k <= 0) return 0
+   out.compose(place, turn, size.set(k, k, k))
+   return k
+@@ -93,9 +102,9 @@ export function poseShell(s: Shell, bursts: number[][], by: Throw, once: Once |
+   let e = 0
+   for (const b of bursts) {
+     for (let i = 0; i < BURST.pieces; i++) {
+-      if (stand(own, b, i, b[0]!, by, by.keep) > 0) s.pieces.setMatrixAt(n++, own)
++      if (stand(own, b, i, b[0]!, by, by.keep, once) > 0) s.pieces.setMatrixAt(n++, own)
+       const age = once ? b[5]! : b[0]!
+-      const k = stand(own, b, i, age, by, once ? once.keep : by.keep)
++      const k = stand(own, b, i, age, by, once ? once.keep : by.keep, once)
+       if (k <= 0) continue
+       const seen = once ? once.px(place) : 0
+       if (once) own.premultiply(once.back)
+-- 
+2.53.0
+

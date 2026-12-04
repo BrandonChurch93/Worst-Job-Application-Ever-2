@@ -1,0 +1,28 @@
+From ece7051740acfb9e0144f15a81c5e77a16480496 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 09:41:08 +0000
+Subject: [PATCH] Pinball: in the film's near view of the rest the opened shell
+ parts for two frames, thins and is gone by film frame 7079 (the Builder's row
+ 3; the one number 0.3333 becomes 0.4167).
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step3/spent.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/pages/step3/spent.ts b/src/pages/step3/spent.ts
+index 554b43d4..b4b04d6c 100644
+--- a/src/pages/step3/spent.ts
++++ b/src/pages/step3/spent.ts
+@@ -4,7 +4,7 @@ import { stepHz } from '../../config'
+ // The film's rest on the result screen, where the arrow lies spent, pants, gathers himself and rises before he goes to Continue. The poses are the cursor's own: the page only tells it the time, every step from the ball's opening to the scene's end. Each list is `[as built, with the rest, with the rest in the near view]`. `leave` and `travel`: the seconds before the press at which the pointer leaves the port and the seconds it takes to the button. `out`: the seconds before the press at which the view begins to go back to the page's own. `card`: the seconds before the press at which the card begins to rise. `in`: the scene's second at which the view begins to go nearer, as the ball rolls into the port, and the seconds that move takes. `back`: the seconds the move back to the page's own view takes, as the list. `lies`: how far south of the middle of the page's own view the ball is as the near view's move in begins, in ball widths. `stand`: the seconds he stands, up, before the near view begins to go back. `lift`: the seconds before he is up at which his body first leaves the dish. `hair`: seconds a shot begins before its frame, so that the frame is in it.
+ export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0, 2.1, 7.05], card: [1.5, 1.5, 6.05], in: [37.7602, 1.0231], back: [0, 0.6, 1], stand: 0.2, lift: 1.2333, lies: 6.4792, hair: 0.0001 }
+ // In the near view the clear ball's two halves are gone from sight when the shell is the first number of the way open, fading over the second number before that; as built they sink out of sight later.
+-export const PARTED = [0.3333, 0.1667]
++export const PARTED = [0.4167, 0.1667]
+ // The seconds the film's own values give the scene for the rest, and which view it is seen in: 'near' on him in the port, the card rising only when he is up and the view is the page's own again; 'lean' from the south with the card over him; 'above' straight down on port and card; 'straight' the scene as built, with no rest. Without those values the scene is as built.
+ const seconds = (film as { PINBALL_REST?: number }).PINBALL_REST ?? 0
+ export const view = seconds > 0 ? (film as { PINBALL_VIEW?: string }).PINBALL_VIEW ?? 'straight' : 'straight'
+-- 
+2.53.0
+

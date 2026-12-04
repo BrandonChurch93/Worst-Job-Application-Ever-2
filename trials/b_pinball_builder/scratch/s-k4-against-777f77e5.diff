@@ -1,0 +1,134 @@
+diff -ruN c6/src/pages/step3/index.ts s-k4/src/pages/step3/index.ts
+--- c6/src/pages/step3/index.ts	2026-12-01 23:07:10.547128846 +0000
++++ s-k4/src/pages/step3/index.ts	2026-12-01 19:54:26.043128846 +0000
+@@ -1683,9 +1683,10 @@
+       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid || off || (s.mode === 'film' && b0.mode === 'tow'))) {
+         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
+         const mid = px(paid || off ? lies.z : b0.z) + BALL / 2
+-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 && !(s.mode === 'film' && s.saved) ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
++        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
+       }
+       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
++      for (let i = out.length - 1; i >= 0; i--) if (out[i]!.id === 'ball.clear') out.splice(i, 1)
+       const counts = (s as Rolled).over
+       const most = s.mode === 'film' ? glassMost() : 1
+       const caps = s.mode === 'film' ? (s as Rolled).lit : undefined
+diff -ruN c6/src/table/real/lights/fx.ts s-k4/src/table/real/lights/fx.ts
+--- c6/src/table/real/lights/fx.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-k4/src/table/real/lights/fx.ts	2026-12-01 19:54:12.111128846 +0000
+@@ -250,11 +250,10 @@
+ 
+ export const strikesIn = (ctx: RealContext, z: Zone): Shape[] => ctx.list.filter((s) => s.part === 'table-lights' && s.id.startsWith('fx.') && s.id !== HERO && s.v !== undefined && s.v.length >= 4 && zoneAt(s.y) === z.id).slice(-FX.strikes)
+ 
+-export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number {
++export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   posePinfx(group, z, ctx)
+   const f = made.get(group)
+-  if (!f) return 0
+-  let given = 0
++  if (!f) return
+   let sparks = 0
+   let rings = 0
+   let cores = 0
+@@ -270,10 +269,7 @@
+     eye.set(e[0], e[1], e[2])
+     const lamp = h.v![5] ?? 0
+     const far = Math.hypot(h.v![0]! - h.x, h.v![1]! - h.y, h.v![2]! - h.z0)
+-    if (lamp > 0 && far > 0) {
+-      given++
+-      ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+-    }
++    if (lamp > 0 && far > 0) ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+   }
+   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
+   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
+@@ -313,7 +309,6 @@
+     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
+     if (age < FX.lightSeconds) {
+       const k = 1 - age / FX.lightSeconds
+-      given++
+       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
+     }
+     const film = s.v![5] === 1
+@@ -441,5 +436,4 @@
+   set(f.coins, coins, false)
+   set(f.papers, papers, false)
+   poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) })
+-  return given
+ }
+diff -ruN c6/src/table/real/lights/index.ts s-k4/src/table/real/lights/index.ts
+--- c6/src/table/real/lights/index.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-k4/src/table/real/lights/index.ts	2026-12-01 19:54:12.111128846 +0000
+@@ -10,8 +10,6 @@
+ import { buildLamps, type Lamps } from './lamps'
+ import { levels, solo, soloed } from './levels'
+ import { zoneLight } from './state'
+-import { look } from '../../../post/look'
+-import { ROOM } from './room'
+ 
+ export * as colours from './colours'
+ export { groupsOf, levels, solo, soloed }
+@@ -30,7 +28,7 @@
+ 
+ function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   const b = built.get(o)
+-  const given = poseFx(o, z, ctx)
++  poseFx(o, z, ctx)
+   const s = zoneLight(z)
+   const groups = groupsOf(z)
+   const L = levels(ctx, z)
+@@ -54,29 +52,6 @@
+     wanted.sort((p, q) => q.share - p.share || p.g.index - q.g.index)
+     wanted.length = Math.min(wanted.length, TRUE.singles)
+   }
+-  const near: { g: Group; d: number; i: number }[] = []
+-  if (here && L.general > 0.02) {
+-    for (const g of groups) {
+-      if (g.mode !== 2) continue
+-      g.sources.forEach((src, i) => {
+-        if (src.z > 100) return
+-        const d = Math.hypot(src.x - bx, src.y - by)
+-        if (d < TRUE.lampFar) near.push({ g, d, i })
+-      })
+-    }
+-    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
+-    near.length = Math.min(near.length, TRUE.lamps)
+-  }
+-  const strength = (n: { g: Group; d: number; i: number }): number => n.g.sources[n.i]!.power * L.general * ease(TRUE.lampFar, TRUE.lampNear, n.d) * TRUE.cut
+-  if ((ctx.byId.get(ROOM.fire)?.v?.[0] ?? 0) > 0) {
+-    let roofs = 0
+-    for (const s of ctx.list) if (s.id.startsWith(ROOM.roofs) && (s.v?.[0] ?? 0) > 0) roofs++
+-    const room = look.emitters.pool - ROOM.others - roofs - given
+-    const all = [...wanted.map((w) => w.power * w.share), ...near.map(strength)].sort((p, q) => q - p)
+-    const least = room > 0 && all.length > room ? all[room - 1]! : 0
+-    for (let i = wanted.length - 1; i >= 0; i--) if (wanted[i]!.power * wanted[i]!.share < least) wanted.splice(i, 1)
+-    for (let i = near.length - 1; i >= 0; i--) if (strength(near[i]!) < least) near.splice(i, 1)
+-  }
+   let shadows = TRUE.shadows
+   for (const w of wanted) {
+     share[w.g.index] = w.share
+@@ -88,7 +63,17 @@
+   holes[0]!.set(0, 0, 1, 0)
+   holes[1]!.set(0, 0, 1, 0)
+   if (here && L.general > 0.02) {
+-    near.forEach((n, h) => {
++    const near: { g: Group; d: number; i: number }[] = []
++    for (const g of groups) {
++      if (g.mode !== 2) continue
++      g.sources.forEach((src, i) => {
++        if (src.z > 100) return
++        const d = Math.hypot(src.x - bx, src.y - by)
++        if (d < TRUE.lampFar) near.push({ g, d, i })
++      })
++    }
++    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
++    near.slice(0, TRUE.lamps).forEach((n, h) => {
+       const src = n.g.sources[n.i]!
+       const part = ease(TRUE.lampFar, TRUE.lampNear, n.d)
+       holes[h]!.set(src.x, src.y, TRUE.hole, part * TRUE.cut)
+diff -ruN c6/src/table/real/lights/room.ts s-k4/src/table/real/lights/room.ts
+--- c6/src/table/real/lights/room.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-k4/src/table/real/lights/room.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,2 +0,0 @@
+-// Room in the frame's pool of true lights while the clear ball burns, in the film only (the shape named by `fire` is on no draw list of the live site): the burning ball brings `others` true lights of its own (its fire's light and the white lamp on the arrow), every building alight (a shape whose name begins with `roofs`) brings one, and the sparks and the stand's lamp bring theirs, so the table's lamps near the ball take only what is left of the pool, the strongest first; the rest stay in the picture's light. Where those others fill the pool by themselves the table's lamps stay as they are: nothing they give up would keep the pool from joining. An overfilled pool joins two lights into one with the longer reach, which threw the arrow's lamp over the whole street.
+-export const ROOM = { fire: 'pinfx.fire.0', roofs: 'pinfx.roof.', others: 2 }

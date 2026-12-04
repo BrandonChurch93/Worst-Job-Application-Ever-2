@@ -1,0 +1,201 @@
+{
+  "cutStep2": true,
+  "opening": "light",
+  "openingStand": "past",
+  "openings": {
+    "hold": {
+      "seconds": 14.8,
+      "scrollFrom": 0,
+      "stops": [],
+      "second": 9
+    },
+    "light": {
+      "seconds": 17.6,
+      "scrollFrom": 8,
+      "stops": [
+        {
+          "hold": 1.4,
+          "slow": 0
+        },
+        {
+          "hold": 5.1,
+          "slow": 0
+        }
+      ],
+      "second": 11.8
+    }
+  },
+  "pinballRest": {
+    "view": "lean",
+    "card": "soon",
+    "seconds": {
+      "near": 13.65,
+      "lean": 6.0,
+      "above": 6.0
+    }
+  },
+  "vacuumCut": {
+    "on": true,
+    "unit": "pinball",
+    "first": 217,
+    "last": 414
+  },
+  "stepRow": 5,
+  "pinballSlow": {
+    "on": false,
+    "seconds": 0.7,
+    "after": 30.65
+  },
+  "seamArrow": {
+    "on": false,
+    "frames": 24,
+    "after": [
+      "step1"
+    ]
+  },
+  "stepRowWay": "left",
+  "fightLong": {
+    "on": true,
+    "way": "hold",
+    "unit": "boss",
+    "breath": 0,
+    "lastSpan": 0,
+    "from": 8868,
+    "until": 9667,
+    "pairs": [
+      [
+        8868,
+        "42.1",
+        0
+      ],
+      [
+        8928,
+        "43.4",
+        0
+      ],
+      [
+        8988,
+        "50.1",
+        0
+      ],
+      [
+        9078,
+        "52.4",
+        0
+      ],
+      [
+        9108,
+        "53.3",
+        0
+      ],
+      [
+        9258,
+        "55.2",
+        0
+      ],
+      [
+        9330,
+        "62.4",
+        0
+      ],
+      [
+        9438,
+        "66.1",
+        0
+      ],
+      [
+        9558,
+        "breath",
+        0
+      ],
+      [
+        9607,
+        "breath",
+        49
+      ]
+    ],
+    "score": {
+      "base": 8868,
+      "beatSeconds": 0.476249,
+      "fps": 60,
+      "firstBar": 42,
+      "lastBar": 71,
+      "tailBar": 79,
+      "tailBeats": 10,
+      "breathBar": 70
+    }
+  },
+  "scrollSamples": 16,
+  "verifyRest": {
+    "on": true,
+    "unit": "boss",
+    "at": 7584,
+    "frames": 316
+  },
+  "roundOne": {
+    "on": false,
+    "unit": "boss",
+    "blows": [
+      [
+        "strafe",
+        "STRAFE",
+        30
+      ],
+      [
+        "sweep",
+        "SWEEP",
+        0
+      ],
+      [
+        "hit1",
+        "HIT1",
+        0
+      ],
+      [
+        "slam",
+        "SLAM",
+        12
+      ],
+      [
+        "hit2",
+        "HIT2",
+        0
+      ]
+    ]
+  },
+  "powerUp": {
+    "on": true,
+    "unit": "boss",
+    "from": 8747,
+    "until": 8868,
+    "beats": 13,
+    "line": "line.boss.unfold.1",
+    "mark": "scream"
+  },
+  "beatBorders": {
+    "on": false,
+    "unit": "step1",
+    "at": {
+      "step1.resume": {
+        "to": 22.5
+      },
+      "step1.tug": {
+        "from": 22.5,
+        "to": 28.65
+      },
+      "step1.shredded": {
+        "from": 28.65
+      }
+    }
+  },
+  "decisionWait": {
+    "on": true,
+    "unit": "decision",
+    "frames": 68
+  },
+  "step1Email": "one",
+  "pinballTempo": {
+    "on": true,
+    "seconds": 0.7
+  }
+}

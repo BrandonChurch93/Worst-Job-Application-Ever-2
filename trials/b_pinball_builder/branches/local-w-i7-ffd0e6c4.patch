@@ -1,0 +1,845 @@
+From d7f663dd920a98b7f11a33616ea7287a4305505b Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 07:55:27 +0000
+Subject: [PATCH 1/4] Stand-in, never pushed: wiring's three reader lines of
+ c6c2cd60 on the join, as a base for a patch file.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step3/index.ts | 6 +++---
+ src/pages/step3/moves.ts | 4 ++--
+ 2 files changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 41849a25..7543c64c 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -1,4 +1,4 @@
+-import { config, stepHz } from '../../config'
++import { config, filmUncut, stepHz } from '../../config'
+ import type { LayoutNode } from '../../copy'
+ import { HANDOFF, restPose, type Acting, type CursorPose } from '../../cursor/body'
+ import { sealedFit } from '../../cursor/fit'
+@@ -45,8 +45,8 @@ export const prepare = (): Promise<void> => {
+   return startPhysics()
+ }
+ 
+-const beats = config.film.beats.filter((b) => b.unit === 'pinball')
+-const seconds = config.film.units.find((u) => u.id === 'pinball')!.seconds
++const beats = filmUncut.beats.filter((b) => b.unit === 'pinball')
++const seconds = filmUncut.units.find((u) => u.id === 'pinball')!.seconds
+ const live = config.live.pinball
+ const dt = 1 / stepHz
+ const beatAt = (id: string): { from: number; to: number } => beats.find((b) => b.id === `pinball.${id}`)!
+diff --git a/src/pages/step3/moves.ts b/src/pages/step3/moves.ts
+index 47cebdef..c8915ff4 100644
+--- a/src/pages/step3/moves.ts
++++ b/src/pages/step3/moves.ts
+@@ -1,4 +1,4 @@
+-import { config } from '../../config'
++import { config, filmUncut } from '../../config'
+ 
+ // The film's shots that move where the shot list names a standing view: one eased move over the whole shot, from the view's own place to the place given here. `shot` is the view's name in the shot list and `nth` which of its shots in turn, from 0. `tier` is the floor the place is measured on, and `eye` and `at` are where the lens is and where it looks when the shot ends, as `[across from the middle, down the tier, up]` in balls. `from`, where a move has it, is where the shot starts in the film in place of the view's own place, given the same way.
+ export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] } }
+@@ -42,7 +42,7 @@ const gathered = (u: number): number => KEYED.even * u + (1 - KEYED.even) * u *
+ // The film's second at which a key of the film lies: a drift that names a key is at the view's own place at that instant, short of it before and past it after, so that the key is shown from the named camera's place.
+ export const keyTime = (id: string): number => {
+   const key = (config.keys as { id: string; beat: string; at: number }[]).find((k) => k.id === id)!
+-  const beat = config.film.beats.find((b) => b.id === key.beat)!
++  const beat = filmUncut.beats.find((b) => b.id === key.beat)!
+   return beat.from + (beat.to - beat.from) * key.at
+ }
+ 
+-- 
+2.53.0
+
+
+From 9f67334c1fb5090d83cda8b3e81f89880ffa11a8 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 07:55:28 +0000
+Subject: [PATCH 2/4] Pinball, change note 013 item 7: the rest on the result
+ screen, film only, behind its switch.
+
+Three views of the rest, each behind the same switch: near, lean, above. The switch is the film's own pair PINBALL_REST (seconds) and PINBALL_VIEW; where the film gives neither, the scene is as built.
+New file src/pages/step3/spent.ts holds the numbers and the moves. index.ts and moves.ts read it.
+The card, its words, its place, its rise and the press are as they were.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step3/index.ts      | 29 ++++++++++++++----
+ src/pages/step3/moves.ts      |  7 +++--
+ src/pages/step3/spent.ts      | 54 ++++++++++++++++++++++++++++++++++
+ tests/b-pinball-spent.test.ts | 55 +++++++++++++++++++++++++++++++++++
+ 4 files changed, 137 insertions(+), 8 deletions(-)
+ create mode 100644 src/pages/step3/spent.ts
+ create mode 100644 tests/b-pinball-spent.test.ts
+
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 7543c64c..ccd55791 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -19,11 +19,12 @@ import { ANSWER } from '../../table/real/lights/levels'
+ import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
+ import { berth } from './director-arrow'
+ import { CLOCK, filmOf, sceneOf } from './clock'
++import { SPENT, borne, cardUp, leaves, restView, rested, spend, spentShots, tipped, way } from './spent'
+ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
+ import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
+ import { REST, restTrial, START_WORDS, type Rest } from './rest'
+ import { VIEWS } from './views'
+-import { driftAt, keyed, leadAt, moveAt, nearAt, partWay, SAVE_NEAR } from './moves'
++import { driftAt, keyed, leadAt, moveAt, MOVES, nearAt, partWay, SAVE_NEAR } from './moves'
+ import { apronShade, chaseShape, launchKick, turned } from './launch'
+ import { SPREAD, aimStep, shutWait, spreadFrom } from './shutter'
+ import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
+@@ -176,12 +177,14 @@ const NAMED: Record<string, CameraPose> = {
+   'table-save': { ...look('table-save', [MID - 0.15, Y2 + 19.5, 3.5], [MID, Y2 + 8.5, -2.2]), omit: LAST_OUT },
+   'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT },
+   'street-gate': look('table-save', [MID + VIEWS.gate.eye[0]!, Y2 + VIEWS.gate.eye[1]!, VIEWS.gate.eye[2]!], [MID + VIEWS.gate.at[0]!, Y2 + VIEWS.gate.at[1]!, VIEWS.gate.at[2]!]),
++  ...Object.fromEntries(MOVES.filter((m) => restView(m.shot)).map((m) => [m.shot, { ...look('home', [MID + m.eye[0], Y2 + m.eye[1], m.eye[2]], [MID + m.at[0], Y2 + m.at[1], m.at[2]]), ...(m.flat ? { up: [0, 1, 0] as [number, number, number] } : {}) }])),
+   'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
+ }
+ // 21.9166 and 29.9666 fall a hair before a film frame's first step: a cut inside the open shutter puts a quarter of the old view into that frame at the final setting.
+ const FILM: [number, string, number][] = [
+   [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.9166, 'street-gate', 0], [22.5, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
+-  [29.9666, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0]
++  [29.9666, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0],
++  ...spentShots(T.press)
+ ]
+ const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
+ const LENS: Record<string, number> = { tube: 9, 'table-wide': 5, 'table-lobby': 4, 'table-replyall': 12, 'table-nest': 12, 'table-fired': 3, 'table-save': 12, 'table-gap': 12, rail: 5, ride: 7, 'near-nest': 14, 'near-spent': 14 }
+@@ -305,6 +308,7 @@ export function makePage(): PageLogic {
+   const PORT_TOP = 28
+   const lastScroll = PAGE_H - 1080
+   let s = fresh()
++  let body: object | null = null
+   let ghost = false
+   const X = (): typeof T => (s.mode === 'film' ? PACED : T)
+   const H = (): typeof HOLDS => (s.mode === 'film' ? PACED : HOLDS)
+@@ -322,6 +326,10 @@ export function makePage(): PageLogic {
+     return { x: p.x / BALL, y: p.y / BALL, z: (p.z - BALL / 2) / BALL }
+   }
+   const powered = (): boolean => s.said.includes('wake')
++  const rolls = (): [number, number, number] => {
++    const b = seen3()
++    return toWorld(px(b.x), px(b.y), 0)
++  }
+   const drawn = (): number => {
+     const b = ball()
+     return b.mode === 'hold' && b.hold === 'plunger' && s.t < T.plunger ? Math.max(0, Math.min(1, (s.t - T.atPlunger) / (T.plunger - T.atPlunger - 0.15))) : 0
+@@ -621,7 +629,12 @@ export function makePage(): PageLogic {
+     if (u >= 1) return now
+     const before = named(FILM[i - 1]![1])!
+     const omit = now.omit ?? before.omit
+-    const mixed = mixPose(before, now, smooth(Math.max(0, u)))
++    const part = smooth(Math.max(0, u))
++    const straight = mixPose(before, now, part)
++    const on = rolls()
++    const from = borne(FILM[i]![1], before, on, [before.target[0], before.target[1] - px(SPENT.lies)])
++    const to = borne(FILM[i]![1], now, on, toWorld(px(OUTLET.x), px(OUTLET.y), 0))
++    const mixed = restView(FILM[i]![1]) || restView(FILM[i - 1]![1]) ? { ...straight, ...tipped(from.eye, from.target, to.eye, to.target, part) } : straight
+     return omit ? { ...mixed, omit } : mixed
+   }
+   const jolt = (): { x: number; y: number } => {
+@@ -1295,6 +1308,7 @@ export function makePage(): PageLogic {
+       if (m) m.reset()
+     },
+     step(io: StepIo) {
++      body = io.cursor
+       const mc = machine()
+       if (!ghost && s.mode === 'film' && s.phase === 'sealed' && RICOCHET.path === 'ricochet' && !s.join && s.t + dt * RICOCHET.early >= FRENZY.from && s.t < FRENZY.from) {
+         const j = scout(io)
+@@ -1495,9 +1509,10 @@ export function makePage(): PageLogic {
+         if (s.opened >= 0.5 && once('peel-up')) {
+           io.cursor.heal()
+           io.cursor.act('exhausted')
+-          io.emit('peel-up', outlet.x, outlet.y, true)
++          if (!(s.mode === 'film' && rested === 2)) io.emit('peel-up', outlet.x, outlet.y, true)
+         }
+-        if (s.opened >= 0.7) s.phase = 'result'
++        if (s.mode === 'film' && leaves(T.press - sceneOf(io.time)) && once('peel-late')) io.emit('peel-up', outlet.x, outlet.y, true)
++        if (s.mode === 'film' ? cardUp(s.opened, 0.7) : s.opened >= 0.7) s.phase = 'result'
+       } else if (s.phase === 'result') {
+         s.result += dt
+         const over = io.pointer.x >= go.x && io.pointer.x <= go.x + go.w && io.pointer.y >= go.y && io.pointer.y <= go.y + go.h
+@@ -1511,6 +1526,7 @@ export function makePage(): PageLogic {
+           if (s.hold > 0.25) s.done = true
+         }
+       }
++      if (s.mode === 'film' && (s.phase === 'open' || s.phase === 'result')) spend(io.cursor, s.phase === 'open' ? s.opened : s.opened + s.result, T.press - sceneOf(io.time))
+       const inside = s.phase === 'sealed' && s.t >= T.lightsDown && !(ball().mode === 'rail' && ball().rail === 'drain') && !(ball().mode === 'hold' && ball().hold === 'outlet')
+       if (s.out[0]! < 0 && s.phase === 'sealed' && ball().mode === 'rail' && ball().rail === 'drain') s.out = [s.time, s.scroll, s.floor]
+       s.dim = Math.max(0, Math.min(1, s.dim + (inside ? dt / DIM : -dt / (s.out[0]! < 0 ? DIM : LEAVE.up))))
+@@ -1712,7 +1728,8 @@ export function makePage(): PageLogic {
+         const at = filmHand(film, HANDOFF, port, TURN_HALF, T.arrive, FIGHT_END)
+         return { x: at.x, y: at.y, down: false, flipLeft, flipRight }
+       }
+-      const u = smooth(Math.min(1, Math.max(0, (time - (T.press - 1.2)) / 0.9)))
++      const share = Math.min(1, Math.max(0, (time - (T.press - SPENT.leave[rested]!)) / SPENT.travel[rested]!))
++      const u = way(body, share, smooth(share))
+       const from = { x: outlet.x, y: outlet.y - lastScroll }
+       return { x: from.x + (go.cx - from.x) * u, y: from.y + (go.cy - lastScroll - from.y) * u, down: time >= T.press && time < T.press + 0.2 }
+     },
+diff --git a/src/pages/step3/moves.ts b/src/pages/step3/moves.ts
+index c8915ff4..380399b1 100644
+--- a/src/pages/step3/moves.ts
++++ b/src/pages/step3/moves.ts
+@@ -1,10 +1,13 @@
+ import { config, filmUncut } from '../../config'
+ 
+ // The film's shots that move where the shot list names a standing view: one eased move over the whole shot, from the view's own place to the place given here. `shot` is the view's name in the shot list and `nth` which of its shots in turn, from 0. `tier` is the floor the place is measured on, and `eye` and `at` are where the lens is and where it looks when the shot ends, as `[across from the middle, down the tier, up]` in balls. `from`, where a move has it, is where the shot starts in the film in place of the view's own place, given the same way.
+-export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] } }
++export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] }; flat?: boolean }
+ export const MOVES: Move[] = [
+   { shot: 'table-replyall', nth: 0, tier: 1, eye: [2.6, 9.8, 4.8], at: [2.8, 4.4, -2], from: { eye: [0.2, 12.0, 5.2], at: [0.3, 6.8, -2] } },
+-  { shot: 'street-gate', nth: 0, tier: 2, eye: [-0.8, 4.5, 1.2], at: [0, 0.6, -2.6] }
++  { shot: 'street-gate', nth: 0, tier: 2, eye: [-0.8, 4.5, 1.2], at: [0, 0.6, -2.6] },
++  { shot: 'spent-lean', nth: 0, tier: 2, eye: [-2.1, 31.11, 17.75], at: [-2.1, 18.75, 0.1], from: { eye: [-1.64, 32.36, 19.03], at: [-1.64, 19.1, 0.1] } },
++  { shot: 'spent-near', nth: 0, tier: 2, eye: [-6.88, 22.348, 7.792], at: [-6.88, 17.9, 0.1], from: { eye: [-6.88, 22.526, 8.1], at: [-6.88, 17.9, 0.1] } },
++  { shot: 'spent-above', nth: 0, tier: 2, flat: true, eye: [-2.15, 17.7, 22.19], at: [-2.15, 17.7, 0.1], from: { eye: [-2.15, 17.7, 24.36], at: [-2.15, 17.7, 0.1] } }
+ ]
+ 
+ export const moveAt = (film: readonly (readonly [number, string, number])[], i: number, time: number): { move: Move; k: number } | null => {
+diff --git a/src/pages/step3/spent.ts b/src/pages/step3/spent.ts
+new file mode 100644
+index 00000000..f71bac11
+--- /dev/null
++++ b/src/pages/step3/spent.ts
+@@ -0,0 +1,54 @@
++import * as film from '../../config'
++import { stepHz } from '../../config'
++
++// The film's rest on the result screen, where the arrow lies spent, pants, gathers himself and rises before he goes to Continue. The poses are the cursor's own: the page only tells it the time, every step from the ball's opening to the scene's end. Each list is `[as built, with the rest, with the rest in the near view]`. `leave` and `travel`: the seconds before the press at which the pointer leaves the port and the seconds it takes to the button. `out`: the seconds before the press at which the view begins to go back to the page's own. `card`: the seconds before the press at which the card begins to rise. `in`: the scene's second at which the view begins to go nearer, as the ball rolls into the port, and the seconds that move takes. `back`: the seconds the move back to the page's own view takes, as the list. `lies`: how far south of the middle of the page's own view the ball is as the near view's move in begins, in ball widths. `stand`: the seconds he stands, up, before the near view begins to go back. `lift`: the seconds before he is up at which his body first leaves the dish. `hair`: seconds a shot begins before its frame, so that the frame is in it.
++export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0, 2.1, 7.05], card: [1.5, 1.5, 6.05], in: [37.7602, 1.0231], back: [0, 0.6, 1], stand: 0.2, lift: 1.2333, lies: 6.4792, hair: 0.0001 }
++// The seconds the film's own values give the scene for the rest, and which view it is seen in: 'near' on him in the port, the card rising only when he is up and the view is the page's own again; 'lean' from the south with the card over him; 'above' straight down on port and card; 'straight' the scene as built, with no rest. Without those values the scene is as built.
++const seconds = (film as { PINBALL_REST?: number }).PINBALL_REST ?? 0
++export const view = seconds > 0 ? (film as { PINBALL_VIEW?: string }).PINBALL_VIEW ?? 'straight' : 'straight'
++// Which of the three the film has: 0 as built, 1 the rest, 2 the rest in the near view.
++export const rested = view === 'near' ? 2 : view === 'lean' || view === 'above' ? 1 : 0
++
++// The seconds before the press at which he is up: where the view begins to go back, and in the near view `stand` before that.
++const up = SPENT.out[rested]! + (rested === 2 ? SPENT.stand : 0)
++
++export const spend = (cursor: object, since: number, until: number): void => {
++  if (rested > 0) (cursor as { spent?: (since: number, until: number, out: number) => void }).spent?.(since, until, up)
++}
++
++// The share of the way from the port to the button the pointer has gone at a share of the time it has for it: the cursor's own where it has one, a spent body's trudge, and else `even`.
++export const way = (cursor: object | null, k: number, even: number): number => (rested > 0 ? (cursor as { trudge?: (k: number) => number } | null)?.trudge?.(k) ?? even : even)
++
++// Whether the card may begin to rise, `opened` seconds after the ball's opening: as built it rises as soon as `due` seconds have gone; in the near view it waits the seconds that view adds before the press, taken half a step late, so that it begins on the same step of its frame as it does as built and rises the same, only later.
++export const cardUp = (opened: number, due: number): boolean => opened >= due + (rested === 2 ? seconds - (SPENT.card[2]! - SPENT.card[0]!) + 0.5 / stepHz : 0)
++
++// Whether this is the step at which his body first leaves the dish, `until` seconds before the press: in the near view only, where the sound of his peeling up belongs to his rise and not to the half second after the ball opens. `lift` is the seconds before he is up at which that is.
++export const leaves = (until: number): boolean => rested === 2 && until <= up + SPENT.lift + SPENT.hair
++
++export const spentShots = (press: number): [number, string, number][] => (rested > 0 ? [[SPENT.in[0]! - SPENT.hair, `spent-${view}`, SPENT.in[1]!], [press - SPENT.out[rested]! - SPENT.hair, 'follow', SPENT.back[rested]!]] : [])
++
++// Whether a shot of the film is one of the rest's own views.
++export const restView = (shot: string): boolean => shot.startsWith('spent-')
++
++// A view part of the way from one view to another, each given as its eye and the place it looks at, for a move between a far view and a near one: the distance to the place looked at goes by even shares of itself, so that what is seen grows or shrinks at one pace; the angle between the view and the page's upright goes straight from one to the other, so that a leaning view does not shed most of its lean at the start; and the place looked at goes as the distance does, so that one place of the page keeps its place in the picture through the whole move, everything else goes straight from or to it, and nothing beyond the page's edge comes into the picture.
++export const tipped = (a: readonly number[], from: readonly number[], b: readonly number[], to: readonly number[], k: number): { eye: [number, number, number]; target: [number, number, number] } => {
++  const o = [a[0]! - from[0]!, a[1]! - from[1]!, a[2]! - from[2]!]
++  const p = [b[0]! - to[0]!, b[1]! - to[1]!, b[2]! - to[2]!]
++  const first = Math.hypot(o[0]!, o[1]!, o[2]!)
++  const last = Math.hypot(p[0]!, p[1]!, p[2]!)
++  const far = first * Math.pow(last / first, k)
++  const done = Math.abs(last - first) > SPENT.hair ? (first - far) / (first - last) : k
++  const at = [0, 1, 2].map((i) => from[i]! + (to[i]! - from[i]!) * done) as [number, number, number]
++  const lean = Math.atan2(Math.hypot(o[0]!, o[1]!), o[2]!) * (1 - k) + Math.atan2(Math.hypot(p[0]!, p[1]!), p[2]!) * k
++  const x = o[0]! + (p[0]! - o[0]!) * k
++  const y = o[1]! + (p[1]! - o[1]!) * k
++  const flat = Math.hypot(x, y) || 1
++  return { eye: [at[0] + (far * Math.sin(lean) * x) / flat, at[1] + (far * Math.sin(lean) * y) / flat, at[2] + far * Math.cos(lean)], target: at }
++}
++
++// The near view's move in rides with the ball: both ends of the move are carried, whole, by the ball. `pose` is one end, `ball` where the ball is, `home` where the ball is when that end is as it was made: the dish he comes to rest in for the near view, and for the page's own view the place the ball has as the move begins, `lies` south of that view's middle. So the ball goes one straight eased way across the picture, and the near view is its own from the frame he is home.
++export const borne = <T extends { eye: [number, number, number]; target: [number, number, number] }>(shot: string, pose: T, ball: readonly number[], home: readonly number[]): T => {
++  if (shot !== 'spent-near') return pose
++  const by = [ball[0]! - home[0]!, ball[1]! - home[1]!]
++  return { ...pose, eye: [pose.eye[0] + by[0]!, pose.eye[1] + by[1]!, pose.eye[2]], target: [pose.target[0] + by[0]!, pose.target[1] + by[1]!, pose.target[2]] }
++}
+diff --git a/tests/b-pinball-spent.test.ts b/tests/b-pinball-spent.test.ts
+new file mode 100644
+index 00000000..cad2c543
+--- /dev/null
++++ b/tests/b-pinball-spent.test.ts
+@@ -0,0 +1,55 @@
++import { describe, expect, it } from 'vitest'
++import * as film from '../src/config'
++import { MOVES } from '../src/pages/step3/moves'
++import { SPENT, borne, cardUp, leaves, restView, rested, spentShots, tipped, view, way } from '../src/pages/step3/spent'
++
++const DUE = 0.7
++const PRESS = 40
++const POSE = { eye: [3, 40, 9] as [number, number, number], target: [3, 30, 0] as [number, number, number] }
++const FAR = { eye: [0, 0, 30] as [number, number, number], target: [0, 0, 0] as [number, number, number] }
++
++describe('change note 013 item 7: the rest on the result screen stands behind the film\'s own switch', () => {
++  it('has three views of its own, each a move from a place given', () => {
++    const shots = MOVES.filter((m) => restView(m.shot))
++    expect(shots.map((m) => m.shot).sort()).toEqual(['spent-above', 'spent-lean', 'spent-near'])
++    for (const m of shots) expect(m.from).toBeDefined()
++  })
++
++  it('is the scene as built where the film gives no seconds for the rest', () => {
++    if ((film as { PINBALL_REST?: number }).PINBALL_REST) return
++    expect(view).toBe('straight')
++    expect(rested).toBe(0)
++    expect(spentShots(PRESS)).toEqual([])
++    expect(cardUp(DUE, DUE)).toBe(true)
++    expect(cardUp(DUE - SPENT.hair, DUE)).toBe(false)
++    expect(leaves(0)).toBe(false)
++    expect(way(null, 0.3, 0.5)).toBe(0.5)
++    expect(SPENT.leave[0]).toBe(1.2)
++    expect(SPENT.travel[0]).toBe(0.9)
++  })
++
++  it('carries only the near view with the ball, whole', () => {
++    expect(borne('street-low', POSE, [9, 9], [1, 1])).toBe(POSE)
++    const b = borne('spent-near', POSE, [5, 7], [1, 1])
++    expect(b.eye).toEqual([POSE.eye[0] + 4, POSE.eye[1] + 6, POSE.eye[2]])
++    expect(b.target).toEqual([POSE.target[0] + 4, POSE.target[1] + 6, POSE.target[2]])
++  })
++
++  it('goes from one view to the other in one move, each end as it was given', () => {
++    const a = tipped(FAR.eye, FAR.target, POSE.eye, POSE.target, 0)
++    const z = tipped(FAR.eye, FAR.target, POSE.eye, POSE.target, 1)
++    for (let i = 0; i < 3; i++) {
++      expect(a.eye[i]).toBeCloseTo(FAR.eye[i]!, 6)
++      expect(a.target[i]).toBeCloseTo(FAR.target[i]!, 6)
++      expect(z.eye[i]).toBeCloseTo(POSE.eye[i]!, 6)
++      expect(z.target[i]).toBeCloseTo(POSE.target[i]!, 6)
++    }
++    let last = Math.hypot(FAR.eye[0] - FAR.target[0], FAR.eye[1] - FAR.target[1], FAR.eye[2] - FAR.target[2])
++    for (let k = 1; k <= 10; k++) {
++      const p = tipped(FAR.eye, FAR.target, POSE.eye, POSE.target, k / 10)
++      const far = Math.hypot(p.eye[0] - p.target[0], p.eye[1] - p.target[1], p.eye[2] - p.target[2])
++      expect(far).toBeLessThan(last)
++      last = far
++    }
++  })
++})
+-- 
+2.53.0
+
+
+From 90e8b8ffc41d0e6b71a411f9ccf3670180c3bbcc Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 08:09:59 +0000
+Subject: [PATCH 3/4] Pinball: a contact tap for the film's sound list, a
+ reader that moves nothing.
+
+TAP in src/table/physics.ts is off unless a script sets it. When on, it is told at the end of each step of the machine where each ball on the table was and went and what it touches. The page mutes it while it tries a stretch ahead of the film.
+The test draws the scene twice, tap off and tap on: every frame's balls, arrow, lens and events are the same.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step3/index.ts    |  4 ++-
+ src/table/physics.ts        | 49 ++++++++++++++++++++++++++++++------
+ tests/b-pinball-tap.test.ts | 50 +++++++++++++++++++++++++++++++++++++
+ 3 files changed, 95 insertions(+), 8 deletions(-)
+ create mode 100644 tests/b-pinball-tap.test.ts
+
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index ccd55791..3ea3b24f 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -37,7 +37,7 @@ import { between, keep, type Seen } from './lens'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+-import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
++import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+ import { mountVideo } from './video/player'
+ 
+@@ -1273,6 +1273,7 @@ export function makePage(): PageLogic {
+     const first = s.fx && s.fx.length > 0 ? s.fx[s.fx.length - STRIKE.each]! : 0
+     let out: Join | undefined
+     ghost = true
++    TAP.mute = true
+     for (let i = 0; s.t < FRENZY.to && i < RICOCHET.most * stepHz; i++) {
+       said.length = 0
+       logic.step({ ...io, step: io.step + i, time: io.time + i * io.dt, cursor: mute, emit: (name, x, y, hits) => { said.push([name, x, y, hits === true]) } })
+@@ -1280,6 +1281,7 @@ export function makePage(): PageLogic {
+       if (at >= 0 && s.fx![at + 1] === s.t && s.fx![at + 4] === 3 && s.t >= FRENZY.from && s.t < FRENZY.to) out = { t: s.t, m: mc.save(), score: [s.score, s.scoreAt, s.scoreWas], fx: s.fx!.slice(at), first, leg: 0, tries: 0, home: 0, said: said.map((e) => [...e] as Join['said'][number]) }
+     }
+     ghost = false
++    TAP.mute = false
+     s = keep.s
+     mc.load(keep.m)
+     return out
+diff --git a/src/table/physics.ts b/src/table/physics.ts
+index 657e9884..c579f15b 100644
+--- a/src/table/physics.ts
++++ b/src/table/physics.ts
+@@ -78,7 +78,12 @@ const distBox = (px: number, py: number, b: [number, number, number, number]): n
+ const newBall = (steel: boolean): BallState => ({ mode: 'none', steel, x: 0, y: 0, z: 0, vx: 0, vy: 0, tier: 0, rail: '', s: 0, speed: 0, hold: '', wait: 0, tx: 0, ty: 0, then: '', cool: 0, age: 0, fx: 0, fy: 0 })
+ const banks = [...new Set(table.targets.filter((t) => t.kind === 'drop').map((t) => t.id.slice(0, t.id.lastIndexOf('.'))))]
+ 
++// The film's sound list only: a reader that is told, at the end of each step of the machine, what each ball on the table did in it and what it touches. It reads; it sets nothing. `mute`: the page is trying a stretch ahead of the film, which the film does not show.
++export interface Tapped { step: number; inner: number; was: string[]; pre: (number[] | null)[]; post: (number[] | null)[]; touch: (number[][] | null)[]; balls: BallState[]; events: TableEvent[]; flip: [number, number] }
++export const TAP: { on: ((t: Tapped, names: Map<number, [string, string]>) => void) | null; mute: boolean; kicks: number[][] } = { on: null, mute: false, kicks: [] }
++
+ export class Machine {
++  private names = new Map<number, [string, string]>()
+   private world!: World
+   private ballHandles: number[] = []
+   private flipHandles: number[] = []
+@@ -122,31 +127,32 @@ export class Machine {
+   private build(): void {
+     if (!ready) throw new Error('The physics library is not started: await prepare() from src/pages/step3 first')
+     const world = new RAPIER.World({ x: 0, y: GRAVITY })
++    this.names = new Map()
+     world.timestep = DT
+     const fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
+     const rest = { wall: 0.35, guide: 0.2, rubber: 0.65 }
+-    for (const s of table.segs) world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed)
+-    for (const p of table.posts) world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed)
+-    for (const b of table.bumpers) world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed)
++    for (const s of table.segs) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed).handle, [s.kind, s.id])
++    for (const p of table.posts) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed).handle, ['post', p.id])
++    for (const b of table.bumpers) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed).handle, ['bumper', b.id])
+     for (const m of table.models) {
+       if (!m.solid) continue
+-      for (const [x, y, w, h] of solids(m)) world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed)
++      for (const [x, y, w, h] of solids(m)) this.names.set(world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed).handle, ['building', m.id])
+     }
+     for (const s of table.slings) {
+-      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed)
++      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed).handle, ['sling', s.id + (r > 0.5 ? '.face' : '.back')])
+     }
+     this.flipHandles = table.flippers.map((f) => {
+       const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(f.pivot[0], f.pivot[1]).setRotation((f.side === 'left' ? FLIP.rest : -FLIP.rest) * DEG))
+       const far = f.side === 'left' ? FLIP_REACH : -FLIP_REACH
+       const flank = RAPIER.ColliderDesc.convexHull(new Float32Array([0, -FLIP.radius, far, -FLIP.tip, far, FLIP.tip, 0, FLIP.radius]))!
+-      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body)
++      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) this.names.set(world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body).handle, ['bat', f.id])
+       return body.handle
+     })
+     this.balls = []
+     this.ballHandles = []
+     for (let i = 0; i < BALLS; i++) {
+       const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(-50 - i * 3, -50).setCcdEnabled(true).setCanSleep(false))
+-      world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body)
++      this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body).handle, ['ball', String(i)])
+       body.setEnabled(false)
+       this.ballHandles.push(body.handle)
+       this.balls.push(newBall(i > 0))
+@@ -245,6 +251,27 @@ export class Machine {
+     return this.world.getRigidBody(this.ballHandles[i]!)
+   }
+ 
++  private read(i: number): number[] {
++    const body = this.body(i)
++    const p = body.translation()
++    const v = body.linvel()
++    return [p.x, p.y, v.x, v.y]
++  }
++
++  private touches(i: number): number[][] {
++    const out: number[][] = []
++    const c = this.body(i).collider(0)
++    this.world.contactPairsWith(c, (o) => {
++      this.world.contactPair(c, o, (m, flipped) => {
++        let d = 9
++        for (let j = 0; j < m.numContacts(); j++) d = Math.min(d, m.contactDist(j))
++        const n = m.normal()
++        out.push([o.handle, m.numContacts(), d, flipped ? -n.x : n.x, flipped ? -n.y : n.y, m.numSolverContacts()])
++      })
++    })
++    return out
++  }
++
+   private say(name: string, ball: number, id: string): void {
+     const b = this.balls[ball]!
+     this.events.push({ name, ball, id, x: b.x, y: b.y })
+@@ -359,6 +386,7 @@ export class Machine {
+   kick(i: number, vx: number, vy: number): void {
+     const b = this.balls[i]!
+     if (b.mode !== 'plane') return
++    if (TAP.on !== null && !TAP.mute) TAP.kicks.push([i, b.x, b.y, b.vx, b.vy, vx, vy])
+     this.body(i).setLinvel({ x: vx, y: vy }, true)
+     b.vx = vx
+     b.vy = vy
+@@ -699,6 +727,7 @@ export class Machine {
+ 
+   step(left: boolean, right: boolean): TableEvent[] {
+     this.events = []
++    const inner = TAP.kicks.length
+     this.swell()
+     const dead = this.live && this.cut
+     const want: [boolean, boolean] = dead ? [false, false] : [left, right]
+@@ -738,7 +767,12 @@ export class Machine {
+       if (d > 0.05 && (m[3] === undefined || d < m[3]!)) this.kick(0, b.vx + (dx / d) * m[2]! * DT, b.vy + (dy / d) * m[2]! * DT)
+     }
+     const before = beside ? Math.hypot(this.balls[0]!.vx, this.balls[0]!.vy) : 0
++    const tapped = TAP.on !== null && !TAP.mute
++    const was = tapped ? this.balls.map((b) => `${b.mode}:${b.mode === 'rail' ? b.rail : b.mode === 'hold' ? b.hold : b.mode === 'tow' ? b.then : ''}`) : []
++    const pre = tapped ? this.balls.map((b, i) => (b.mode === 'plane' ? this.read(i) : null)) : []
+     this.world.step()
++    const post = tapped ? pre.map((p, i) => (p ? this.read(i) : null)) : []
++    const touch = tapped ? pre.map((p, i) => (p ? this.touches(i) : null)) : []
+     if (beside) {
+       const v = this.body(0).linvel()
+       if (Math.hypot(v.x, v.y) - before > MET) this.last['met'] = this.steps
+@@ -821,6 +855,7 @@ export class Machine {
+         this.say('ball-hit', 0, `steel.${i}`)
+       }
+     }
++    if (tapped) TAP.on!({ step: this.steps, inner, was, pre, post, touch, balls: this.balls.map((b) => ({ ...b })), events: this.events.map((e) => ({ ...e })), flip: [...this.flip] }, this.names)
+     this.steps++
+     return this.events
+   }
+diff --git a/tests/b-pinball-tap.test.ts b/tests/b-pinball-tap.test.ts
+new file mode 100644
+index 00000000..c03e0c51
+--- /dev/null
++++ b/tests/b-pinball-tap.test.ts
+@@ -0,0 +1,50 @@
++import { describe, expect, it } from 'vitest'
++import { config } from '../src/config'
++import { pages } from '../src/pages'
++import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
++import type { Shape } from '../src/stage/types'
++import { TAP } from '../src/table/physics'
++
++const FPS = 60
++const FRAMES = Math.round((config.film.units.find((u) => u.id === 'pinball')?.seconds ?? 0) * FPS)
++const ball = (s: Shape): boolean => s.id.startsWith('ball')
++
++const run = (): { records: string[]; events: number } => {
++  const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
++  const records: string[] = []
++  let said = 0
++  for (let f = 0; f < FRAMES; f++) {
++    const t = f / FPS
++    const frame = stage.frameAt(t)
++    const view = stage.page.camera?.('film', stage.pageTimeAt(t))
++    const events = stage.events.slice(said)
++    said = stage.events.length
++    records.push(JSON.stringify([frame.list.filter(ball), frame.cursor, view, events.map((e) => [e.name, e.step, e.x, e.y])]))
++  }
++  return { records, events: said }
++}
++
++describe('the contact tap is a reader: it moves nothing', () => {
++  it('leaves every frame of the scene as it is: each ball drawn, the arrow, the lens and every event, with the tap on and with it off', () => {
++    expect(TAP.on).toBeNull()
++    const plain = run()
++    let taps = 0
++    let touches = 0
++    TAP.on = (t) => {
++      taps++
++      for (const list of t.touch) touches += list ? list.length : 0
++    }
++    const tapped = run()
++    TAP.on = null
++    TAP.kicks.length = 0
++    expect(plain.records.length).toBe(FRAMES)
++    expect(FRAMES).toBeGreaterThan(2000)
++    expect(plain.events).toBeGreaterThan(100)
++    expect(taps).toBeGreaterThan(1000)
++    expect(touches).toBeGreaterThan(100)
++    let differ = 0
++    for (let f = 0; f < FRAMES; f++) if (plain.records[f] !== tapped.records[f]) differ++
++    expect(differ).toBe(0)
++    expect(tapped.events).toBe(plain.events)
++  }, 240000)
++})
+-- 
+2.53.0
+
+
+From ffd0e6c42950512b7ddf607d3c1a85d28be31f3e Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 08:20:07 +0000
+Subject: [PATCH 4/4] Pinball: the film's page sends an event for each hit of a
+ ball that has no sound of its own, behind one switch.
+
+Brandon's note of December 2: a ball hits many places where there is no sound. New file src/pages/step3/hits.ts reads the contact tap and names each such hit: touch, the kind of thing, the thing, the ball and the speed straight into it. Walls, guides, posts, buildings, bats, the faces of a sling and a bumper met again, a shut lift door, and ball on ball.
+The switch is the film's own PINBALL_HITS in src/config.ts; where the film gives none, the page sends what it sent. Film only. No ball, the arrow or the lens moves: the test draws the scene with it off and on.
+pinball-events.mjs leaves the new events out of film-events.json.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ pipeline/change002/pinball-events.mjs |   3 +-
+ src/pages/step3/hits.ts               | 110 ++++++++++++++++++++++++++
+ src/pages/step3/index.ts              |  10 ++-
+ tests/b-pinball-hits.test.ts          |  82 +++++++++++++++++++
+ 4 files changed, 203 insertions(+), 2 deletions(-)
+ create mode 100644 src/pages/step3/hits.ts
+ create mode 100644 tests/b-pinball-hits.test.ts
+
+diff --git a/pipeline/change002/pinball-events.mjs b/pipeline/change002/pinball-events.mjs
+index 9f9e50d9..32b0c08e 100644
+--- a/pipeline/change002/pinball-events.mjs
++++ b/pipeline/change002/pinball-events.mjs
+@@ -18,6 +18,7 @@ const { pages } = await load('/src/pages/index.ts')
+ const { tierAt, TIER_Y, APRON_Y, MID, TH } = await load('/src/table/layout.ts')
+ const { FINALE_EVENTS } = await load('/src/pages/step3/finale.ts')
+ const { HIT_EVENT } = await load('/src/pages/step3/pace.ts')
++const { HEARD } = await load('/src/pages/step3/hits.ts')
+ const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
+ const per = Math.round(hz / fps)
+ const round = (v) => Math.round(v * 100) / 100
+@@ -50,7 +51,7 @@ for (const e of stage.events) {
+   const at = Math.floor(e.step / per)
+   const parts = e.name.split(':')
+   if (parts[0] === HIT_EVENT) rows.push({ n: at, step: e.step, kind: 'strike', id: parts[2], ball: Number(parts[1]), hard: Number(parts[3]), loot: Number(parts[4]), x: round(e.x), y: round(e.y), tier: tierOf(e.y) })
+-  else if (parts[0] === 'strike' || LEFT_OUT.includes(e.name)) continue
++  else if (parts[0] === 'strike' || parts[0] === HEARD.word || LEFT_OUT.includes(e.name)) continue
+   else rows.push({ n: at, step: e.step, kind: NAMES[e.name] ?? e.name, event: e.name, ball: 0, ...(e.name === FINALE_EVENTS.dark ? { x: round(MID), y: round(TIER_Y[2] + TH / 2), tier: 2 } : clear[at] ?? clear[at - 1] ?? {}) })
+ }
+ for (const l of lives) rows.push({ ...l, step: l.n * per })
+diff --git a/src/pages/step3/hits.ts b/src/pages/step3/hits.ts
+new file mode 100644
+index 00000000..f2a3cfce
+--- /dev/null
++++ b/src/pages/step3/hits.ts
+@@ -0,0 +1,110 @@
++import * as film from '../../config'
++import { stepHz } from '../../config'
++import { cueOfEvent } from '../../audio/cues'
++import { GRAVITY, TIERS, table, tierAt } from '../../table/layout'
++import { TAP, type TableEvent, type Tapped } from '../../table/physics'
++
++// Brandon's note of December 2 on the pinball's sound: a ball hits many things that send no sound event. The film's page sends one for each such hit, read from the contact tap, which moves nothing.
++// on: the film's own switch (PINBALL_HITS in src/config.ts); off, the page sends what it sent. word: the first part of the event's name; the rest is the kind of thing, its name, the ball (0 is the clear ball) and the speed straight into the thing in ball widths a second.
++// apart: steps of the sim a touch may break for and still be the same touch. again: steps between two blows inside one touch. blow: ball widths a second, the change of speed in one step and the speed straight in from which a touch that is held counts as a new blow.
++// near: steps before a touch in which the sim's own word for the same ball and thing, if it has a sound, is that touch's sound. turn: degrees, and gain: share of the speed, from which a throw of the sim with no body there counts as a hit (a shut lift door). same: ball widths a second, under which a speed has not changed.
++export const HEARD = { on: (film as { PINBALL_HITS?: boolean }).PINBALL_HITS === true, word: 'touch', apart: 3, again: 6, blow: 1, near: 3, turn: 15, gain: 0.2, same: 0.000001 }
++// The sim's own throws, each with the kind of thing that throws: where the page gives one no sound, it is a hit like any other.
++export const THROWN: Record<string, string> = { bumper: 'bumper', sling: 'sling', shot: 'bat' }
++export const BALL_KIND = 'ball'
++export const DOOR = { kind: 'door', name: 'lift.door' }
++
++export interface Ears { open: Record<string, [number, number]>; told: [number, number, string][] }
++export interface Hit { name: string; ball: number; x: number; y: number }
++export const noEars = (): Ears => ({ open: {}, told: [] })
++
++let got: { t: Tapped; names: Map<number, [string, string]>; kicks: number[][] }[] = []
++let prior: typeof TAP.on = null
++const take: NonNullable<typeof TAP.on> = (t, names) => {
++  got.push({ t, names, kicks: TAP.kicks.slice(t.inner) })
++  if (prior) prior(t, names)
++  else TAP.kicks.length = 0
++}
++
++// The page listens to the tap or stops: a reader that a script set before is still told.
++export const attend = (on: boolean): void => {
++  if (on && TAP.on !== take) {
++    prior = TAP.on
++    TAP.on = take
++    got = []
++  } else if (!on && TAP.on === take) {
++    TAP.on = prior
++    prior = null
++    got = []
++  }
++}
++
++const steelOf = (i: number): string => `steel.${i}`
++const alike = (a: string, b: string): boolean => a === b || a.startsWith(b + '.') || b.startsWith(a + '.')
++const said = (ears: Ears, step: number, ball: number, id: string): boolean => ears.told.some((e) => step - e[0] >= 0 && step - e[0] <= HEARD.near && e[1] === ball && alike(e[2], id))
++
++// The sim's word for a ball and a thing has a sound of its own on this step.
++export const voiced = (ears: Ears, step: number, e: TableEvent, name: string): void => {
++  if (cueOfEvent(name) !== undefined) ears.told.push([step, e.ball, e.id])
++}
++
++const named = (kind: string, id: string, ball: number, speed: number): string => `${HEARD.word}:${kind}:${id}:${ball}:${speed.toFixed(2)}`
++
++// The hits of the steps the sim made since the last call, each with no sound of its own: called after the page has sent the sim's own events of the step.
++export const heardIn = (ears: Ears, step: number): Hit[] => {
++  const out: Hit[] = []
++  const fall = GRAVITY / stepHz
++  for (const { t, names, kicks } of got) {
++    for (const e of t.events) {
++      const kind = THROWN[e.name]
++      if (kind === undefined || said(ears, step, e.ball, e.id)) continue
++      const k = kicks.find((q) => q[0] === e.ball)
++      const bat = kind === THROWN['shot'] ? table.flippers.find((f) => f.tier === tierAt(e.y) && f.side === e.id) : undefined
++      out.push({ name: named(kind, bat ? bat.id : e.id, e.ball, k ? Math.hypot(k[3]!, k[4]!) : 0), ball: e.ball, x: e.x, y: e.y })
++      ears.told.push([step, e.ball, e.id])
++    }
++    for (const k of kicks) {
++      const [i, x, y, a0, a1, b0, b1] = k as [number, number, number, number, number, number, number]
++      if (t.events.some((e) => e.ball === i)) continue
++      const a = Math.hypot(a0, a1)
++      const b = Math.hypot(b0, b1)
++      const turn = a > 0 && b > 0 ? (Math.abs(Math.atan2(a0 * b1 - a1 * b0, a0 * b0 + a1 * b1)) * 180) / Math.PI : 0
++      if (!(turn > HEARD.turn || Math.abs(b - a) > HEARD.gain * Math.max(a, 1))) continue
++      if (Math.sign(a0) === Math.sign(b0) || Math.abs(a1 - b1) >= HEARD.same) continue
++      out.push({ name: named(DOOR.kind, `${TIERS[tierAt(y)]}.${DOOR.name}`, i, Math.abs(a0)), ball: i, x, y })
++    }
++    t.touch.forEach((list, i) => {
++      const pre = t.pre[i]
++      const post = t.post[i]
++      if (!list || !pre || !post) return
++      for (const c of list) {
++        if (c[5]! <= 0) continue
++        const [kind, id] = names.get(c[0]!) ?? ['', '']
++        const other = kind === BALL_KIND ? Number(id) : -1
++        if (other >= 0 && other < i) continue
++        const key = `${i}|${kind}|${id}`
++        const o = other >= 0 ? t.pre[other] : null
++        const straight = Math.abs((pre[2]! - (o ? o[2]! : 0)) * c[3]! + (pre[3]! - (o ? o[3]! : 0)) * c[4]!)
++        const changed = Math.hypot(post[2]! - pre[2]!, post[3]! - pre[3]! - fall)
++        const e = ears.open[key]
++        let hit = false
++        if (e && step - e[0] >= 0 && step - e[0] <= HEARD.apart) {
++          e[0] = step
++          if (changed > HEARD.blow && straight > HEARD.blow && step - e[1] >= HEARD.again) hit = true
++          if (changed > HEARD.blow) e[1] = step
++        } else {
++          ears.open[key] = [step, step]
++          hit = true
++        }
++        if (!hit) continue
++        const thing = other >= 0 ? steelOf(other) : id
++        if (other >= 0 ? i === 0 && said(ears, step, 0, thing) : said(ears, step, i, thing)) continue
++        out.push({ name: named(kind, thing, i, straight), ball: i, x: pre[0]!, y: pre[1]! })
++      }
++    })
++  }
++  got = []
++  for (const key of Object.keys(ears.open)) if (step - ears.open[key]![0] > HEARD.apart || step < ears.open[key]![0]) delete ears.open[key]
++  ears.told = ears.told.filter((e) => step - e[0] >= 0 && step - e[0] <= HEARD.near)
++  return out
++}
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 3ea3b24f..c17a96cc 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -36,6 +36,7 @@ import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './s
+ import { between, keep, type Seen } from './lens'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
++import { attend, HEARD, heardIn, noEars, voiced, type Ears } from './hits'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+ import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+@@ -124,6 +125,7 @@ interface State {
+   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
+   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; due?: number[]; aim?: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
+   join?: Join
++  ears?: Ears
+   still?: number[]
+   runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
+ }
+@@ -1445,6 +1447,8 @@ export function makePage(): PageLogic {
+         spreadOn(io)
+         const before = ball()
+         const was = before.mode === 'plane' ? [before.vx, before.vy] : null
++        const ears = !ghost && s.mode === 'film' && HEARD.on ? (s.ears ??= noEars()) : null
++        attend(ears !== null)
+         const events = s.still && s.still[3] === 0 ? [] : mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
+         rollOver()
+         const after = ball()
+@@ -1472,7 +1476,11 @@ export function makePage(): PageLogic {
+             }
+           }
+         }
+-        for (const e of events) emitTable(io, e)
++        for (const e of events) emitTable(ears ? { ...io, emit: (name, x, y, hits) => { voiced(ears, io.step, e, name); io.emit(name, x, y, hits) } } : io, e)
++        if (ears) for (const h of heardIn(ears, io.step)) {
++          const at = seen(px(h.x), px(h.y), px(mc.balls[h.ball]!.z) + BALL / 2)
++          io.emit(h.name, at.x, at.y, false)
++        }
+         if (!ghost && s.join && s.t < s.join.t - dt / 2 && mc.score > s.join.score[0]!) mc.score = s.join.score[0]!
+         if (!ghost && s.join && Math.abs(s.t - s.join.t) < dt / 2) rejoin(io)
+         if (mc.score !== s.score) {
+diff --git a/tests/b-pinball-hits.test.ts b/tests/b-pinball-hits.test.ts
+new file mode 100644
+index 00000000..8ebd336c
+--- /dev/null
++++ b/tests/b-pinball-hits.test.ts
+@@ -0,0 +1,82 @@
++import { describe, expect, it } from 'vitest'
++import * as film from '../src/config'
++import { config } from '../src/config'
++import { cueOfEvent } from '../src/audio/cues'
++import { pages } from '../src/pages'
++import { attend, BALL_KIND, DOOR, HEARD, THROWN } from '../src/pages/step3/hits'
++import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
++import { table } from '../src/table/layout'
++import { TAP } from '../src/table/physics'
++
++const FPS = 60
++const FRAMES = Math.round((config.film.units.find((u) => u.id === 'pinball')?.seconds ?? 0) * FPS)
++const MANY = 200
++const BALLS = 6
++const KINDS = ['wall', 'guide', 'rubber', 'post', 'bumper', 'building', 'sling', 'bat', BALL_KIND, DOOR.kind]
++const MET = ['wall', 'guide', 'post', 'building', 'bat', BALL_KIND]
++const mine = (name: string): boolean => name.startsWith(`${HEARD.word}:`)
++
++const run = (on: boolean): { records: string[]; hits: { name: string; step: number }[]; others: { name: string; step: number }[] } => {
++  const was = HEARD.on
++  HEARD.on = on
++  const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
++  const records: string[] = []
++  let said = 0
++  for (let f = 0; f < FRAMES; f++) {
++    const t = f / FPS
++    const frame = stage.frameAt(t)
++    const view = stage.page.camera?.('film', stage.pageTimeAt(t))
++    const events = stage.events.slice(said).filter((e) => !mine(e.name))
++    said = stage.events.length
++    records.push(JSON.stringify([frame.list.filter((s) => s.id.startsWith('ball')), frame.cursor, view, events.map((e) => [e.name, e.step, e.x, e.y])]))
++  }
++  HEARD.on = was
++  attend(false)
++  return { records, hits: stage.events.filter((e) => mine(e.name)).map((e) => ({ name: e.name, step: e.step })), others: stage.events.filter((e) => !mine(e.name)).map((e) => ({ name: e.name, step: e.step })) }
++}
++
++describe('the film\'s page sends an event for each hit of a ball that has no sound of its own', () => {
++  const plain = run(false)
++  const heard = run(true)
++
++  it('is off where the film gives no switch, and then the page sends none', () => {
++    if ((film as { PINBALL_HITS?: boolean }).PINBALL_HITS === true) return
++    expect(HEARD.on).toBe(false)
++    expect(plain.hits.length).toBe(0)
++    expect(TAP.on).toBeNull()
++  })
++
++  it('moves nothing: every frame\'s balls, arrow, lens and every other event are the same with it on', () => {
++    expect(FRAMES).toBeGreaterThan(2000)
++    let differ = 0
++    for (let f = 0; f < FRAMES; f++) if (plain.records[f] !== heard.records[f]) differ++
++    expect(differ).toBe(0)
++    expect(heard.others).toEqual(plain.others)
++  })
++
++  it('names the kind of thing, the thing, the ball and the speed straight into it', () => {
++    expect(heard.hits.length).toBeGreaterThan(MANY)
++    const things = new Set([...table.segs.map((s) => s.id), ...table.posts.map((p) => p.id), ...table.bumpers.map((b) => b.id), ...table.models.map((m) => m.id), ...table.flippers.map((f) => f.id)])
++    const seen = new Set<string>()
++    for (const h of heard.hits) {
++      const [word, kind, id, ball, speed] = h.name.split(':')
++      expect(word).toBe(HEARD.word)
++      expect(KINDS).toContain(kind)
++      seen.add(kind!)
++      expect(Number(ball)).toBeGreaterThanOrEqual(0)
++      expect(Number(ball)).toBeLessThan(BALLS)
++      expect(Number(speed)).toBeGreaterThanOrEqual(0)
++      if (kind === BALL_KIND) expect(Number(id!.slice(id!.lastIndexOf('.') + 1))).toBeGreaterThan(Number(ball))
++      else if (kind === DOOR.kind) expect(id!.endsWith(DOOR.name)).toBe(true)
++      else if (kind === 'sling') expect(table.slings.some((s) => id!.startsWith(s.id))).toBe(true)
++      else expect(things.has(id!), id).toBe(true)
++    }
++    for (const kind of MET) expect(seen.has(kind), kind).toBe(true)
++  })
++
++  it('sends none for a throw of the sim that has a sound already', () => {
++    const loud = heard.others.filter((e) => THROWN[e.name] !== undefined && cueOfEvent(e.name) !== undefined)
++    expect(loud.length).toBeGreaterThan(0)
++    for (const h of heard.hits) expect(cueOfEvent(h.name)).toBeUndefined()
++  })
++}, 240000)
+-- 
+2.53.0
+

@@ -1,0 +1,178 @@
+From 055f0333d40a36cb15ec3648ba48d731717501f2 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:18:50 +0000
+Subject: [PATCH] Step 3 film: the first steel ball crosses in front of the low
+ cup in the storm's first frames
+
+Local trial, not pushed: six pins of the state and the event list are red with it and wait for the Builder's word.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ pipeline/change002/pinball.md    | 11 +++++++++
+ src/pages/step3/film-events.json | 41 ++++++++++++++++++--------------
+ src/pages/step3/storm.ts         |  6 +++--
+ tests/b-pinball-storm.test.ts    | 21 +++++++++++++++-
+ 4 files changed, 58 insertions(+), 21 deletions(-)
+
+diff --git a/pipeline/change002/pinball.md b/pipeline/change002/pinball.md
+index b86682e4..43ffb5f5 100644
+--- a/pipeline/change002/pinball.md
++++ b/pipeline/change002/pinball.md
+@@ -431,3 +431,14 @@ A true fault among the 19: none found.
+ - MEASURED at the review setting, pixels within 420 px of the ball's middle that are blue (blue over 150 and more than 45 over red): 6124 18600 on head, 10559 now; 6126 32430, 24329; 6148 36574, 23432. The trail behind the ball is part of each count.
+ - What the picture shows: the long blue arcs are gone and short soft patches with a thin streak or two are left. The fine threads are not seen at the review setting where the ball's travel crosses them, because the blur of the moving ball takes them; they are seen where the travel lies along them.
+ - Tried and NOT in the tree (`/tmp/halo-full.patch`): the arcs tied to the ball's way, one on each flank with the tails meeting behind the ball. The way was read from the shape `show.trail`, which is there only after a strike of the clear ball, so 6124 and 6126 (before the storm's first strike) fall back to the pattern above. On 6148 the count is 15749 and all of the blue lies behind the ball with the trail. To have it from the storm's first frame the ball's way has to be written on the shape `fx.hero`, which changes what the scene writes: the Builder's word first.
++
++## R2-33 The first steel ball crosses in front of the cups (LOCAL, not pushed)
++
++Decided 01:18Z. The Builder's 18:09Z point 2 (second half) and 20:28Z point 5: one steel ball crosses in front of the cups within the first 12 frames of the storm, as a local commit, the pin edits a proposal.
++
++- The route: `FRONT` in `src/pages/step3/storm.ts`. Steel ball 1 leaves the inbox, goes off the right cup's side to the right slingshot, across the tier under the low cup to the left slingshot, up the left lane, into the left pocket, then behind the left cup as before.
++- MEASURED (ball places per frame, 1920 wide): the steel ball's middle is at x 696, 641, 587, 534, 389, 162 on frames 6120 to 6125, about 400 px wide; the low cup stands from x 435 to 741. It crosses the low cup from right to left on 6120 to 6124 and has left the picture by 6126.
++- MEASURED: the clear ball's places on 6100 to 6186 are the same as on the head. The state compare shows no cursor, s.face, s.was, s.lay; it shows events, m.balls, m.cool, m.last, m.score, m.snap, s.fx, s.hits, s.lit, s.over, s.pfx, s.runs, s.score, s.scoreAt, s.scoreWas on 6104 to 7277. Events 270 (were 265): five more strikes, none of the named keys moves.
++- A first try let the steel ball strike the low cup on the same step as the clear ball; the cup's rest of 0.01 s took a strike from the clear ball at 6139. The longer way round (up the left lane first) keeps the two apart.
++- Red with this commit (six tests in five files, all pins of the state or of the event list): polish-ball MAIN values 8 to 14, polish-lamps STATE and its count of changed frames (614 to 624), polish-gate and polish-save2 events 211 to 216 with their hashes, polish-port's list (575 to 585). Not edited: a proposal to the Builder.
++- Kept on the local branch `local/c8s-front`, off `agent/c8s-pinball`.
+diff --git a/src/pages/step3/film-events.json b/src/pages/step3/film-events.json
+index e764b401..694ca4f2 100644
+--- a/src/pages/step3/film-events.json
++++ b/src/pages/step3/film-events.json
+@@ -72,12 +72,15 @@
+     {"frame":6062,"second":21.733,"kind":"strike","id":"office.sling.right","ball":0,"hard":1,"loot":0,"x":12.33,"y":33.44,"tier":1},
+     {"frame":6102,"second":22.4,"kind":"ball-launch","ball":1,"x":14.56,"y":30.85,"tier":1},
+     {"frame":6108,"second":22.5,"kind":"ball-launch","ball":2,"x":14.5,"y":30.84,"tier":1},
++    {"frame":6109,"second":22.517,"kind":"strike","id":"office.bumper.2","ball":1,"hard":1,"loot":2,"x":12.14,"y":30.48,"tier":1},
+     {"frame":6114,"second":22.6,"kind":"ball-launch","ball":3,"x":14.5,"y":30.84,"tier":1},
++    {"frame":6115,"second":22.629,"kind":"strike","id":"office.sling.right","ball":1,"hard":1,"loot":0,"x":12.6,"y":33.11,"tier":1},
+     {"frame":6116,"second":22.638,"kind":"inbox-take","event":"inbox-take","ball":0,"x":14.49,"y":30.93,"tier":1},
+     {"frame":6116,"second":22.642,"kind":"strike","id":"steel.3","ball":0,"hard":2,"loot":0,"x":14.6,"y":30.85,"tier":1},
+     {"frame":6123,"second":22.754,"kind":"strike","id":"office.bumper.2","ball":2,"hard":1,"loot":2,"x":10.85,"y":28.43,"tier":1},
+     {"frame":6126,"second":22.813,"kind":"strike","id":"office.sling.right","ball":0,"hard":3,"loot":0,"x":12.88,"y":32.71,"tier":1},
+     {"frame":6127,"second":22.817,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.91,"y":28.69,"tier":1},
++    {"frame":6128,"second":22.846,"kind":"strike","id":"office.sling.left","ball":1,"hard":1,"loot":0,"x":7.4,"y":33.06,"tier":1},
+     {"frame":6129,"second":22.863,"kind":"strike","id":"office.bumper.3","ball":0,"hard":3,"loot":0,"x":11.2,"y":31.6,"tier":1},
+     {"frame":6131,"second":22.888,"kind":"strike","id":"office.bumper.2","ball":0,"hard":3,"loot":0,"x":11.75,"y":30.76,"tier":1},
+     {"frame":6131,"second":22.892,"kind":"strike","id":"office.bumper.1","ball":2,"hard":1,"loot":2,"x":9.4,"y":28.52,"tier":1},
+@@ -85,44 +88,46 @@
+     {"frame":6132,"second":22.913,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.84,"y":28.74,"tier":1},
+     {"frame":6134,"second":22.938,"kind":"strike","id":"office.bumper.2","ball":0,"hard":3,"loot":0,"x":11.76,"y":30.76,"tier":1},
+     {"frame":6135,"second":22.963,"kind":"strike","id":"office.bumper.3","ball":0,"hard":3,"loot":0,"x":11.26,"y":31.62,"tier":1},
+-    {"frame":6136,"second":22.967,"kind":"strike","id":"office.bumper.1","ball":1,"hard":1,"loot":2,"x":8.14,"y":30.74,"tier":1},
+     {"frame":6137,"second":22.988,"kind":"strike","id":"office.bumper.2","ball":0,"hard":3,"loot":0,"x":11.76,"y":30.75,"tier":1},
++    {"frame":6137,"second":22.992,"kind":"strike","id":"office.bumper.1","ball":1,"hard":1,"loot":2,"x":8.16,"y":30.73,"tier":1},
+     {"frame":6138,"second":23.013,"kind":"strike","id":"office.bumper.3","ball":0,"hard":3,"loot":0,"x":11.26,"y":31.62,"tier":1},
+     {"frame":6138,"second":23.013,"kind":"strike","id":"office.bumper.2","ball":2,"hard":1,"loot":2,"x":10.62,"y":28.5,"tier":1},
++    {"frame":6140,"second":23.033,"kind":"strike","id":"office.bumper.3","ball":1,"hard":1,"loot":2,"x":8.7,"y":31.56,"tier":1},
+     {"frame":6140,"second":23.038,"kind":"strike","id":"office.bumper.2","ball":0,"hard":3,"loot":0,"x":11.76,"y":30.75,"tier":1},
+-    {"frame":6143,"second":23.088,"kind":"strike","id":"office.bumper.3","ball":1,"hard":1,"loot":2,"x":8.73,"y":31.71,"tier":1},
++    {"frame":6142,"second":23.067,"kind":"strike","id":"office.bumper.1","ball":1,"hard":1,"loot":2,"x":8.3,"y":30.86,"tier":1},
++    {"frame":6144,"second":23.104,"kind":"strike","id":"office.bumper.3","ball":1,"hard":1,"loot":2,"x":8.75,"y":31.63,"tier":1},
+     {"frame":6144,"second":23.108,"kind":"strike","id":"office.sling.right","ball":0,"hard":3,"loot":0,"x":12.38,"y":33.5,"tier":1},
+-    {"frame":6145,"second":23.129,"kind":"strike","id":"office.bumper.1","ball":1,"hard":1,"loot":2,"x":8.27,"y":30.81,"tier":1},
+-    {"frame":6146,"second":23.142,"kind":"strike","id":"office.bumper.1","ball":2,"hard":1,"loot":2,"x":9.55,"y":28.63,"tier":1},
++    {"frame":6146,"second":23.133,"kind":"strike","id":"office.bumper.1","ball":2,"hard":1,"loot":2,"x":9.39,"y":28.5,"tier":1},
+     {"frame":6146,"second":23.146,"kind":"strike","id":"office.bumper.3","ball":3,"hard":1,"loot":2,"x":11.28,"y":31.59,"tier":1},
+-    {"frame":6148,"second":23.167,"kind":"strike","id":"office.bumper.3","ball":1,"hard":1,"loot":2,"x":8.72,"y":31.58,"tier":1},
+     {"frame":6149,"second":23.183,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.73,"y":30.8,"tier":1},
+     {"frame":6151,"second":23.221,"kind":"strike","id":"office.bumper.3","ball":3,"hard":1,"loot":2,"x":11.28,"y":31.57,"tier":1},
+     {"frame":6152,"second":23.242,"kind":"strike","id":"office.sling.left","ball":0,"hard":3,"loot":0,"x":7.1,"y":32.7,"tier":1},
+-    {"frame":6153,"second":23.258,"kind":"strike","id":"office.bumper.2","ball":2,"hard":1,"loot":2,"x":10.62,"y":28.5,"tier":1},
++    {"frame":6153,"second":23.254,"kind":"strike","id":"office.bumper.2","ball":2,"hard":1,"loot":2,"x":10.61,"y":28.5,"tier":1},
++    {"frame":6154,"second":23.267,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.89,"y":30.72,"tier":1},
+     {"frame":6155,"second":23.292,"kind":"strike","id":"office.bumper.3","ball":0,"hard":3,"loot":0,"x":8.78,"y":31.61,"tier":1},
++    {"frame":6156,"second":23.313,"kind":"strike","id":"office.bumper.3","ball":3,"hard":1,"loot":2,"x":11.26,"y":31.61,"tier":1},
+     {"frame":6157,"second":23.317,"kind":"strike","id":"office.bumper.1","ball":0,"hard":3,"loot":0,"x":8.25,"y":30.76,"tier":1},
+-    {"frame":6157,"second":23.329,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.89,"y":30.73,"tier":1},
+     {"frame":6158,"second":23.342,"kind":"strike","id":"office.bumper.3","ball":0,"hard":3,"loot":0,"x":8.74,"y":31.63,"tier":1},
+     {"frame":6160,"second":23.367,"kind":"strike","id":"office.bumper.1","ball":0,"hard":3,"loot":0,"x":8.24,"y":30.76,"tier":1},
+-    {"frame":6160,"second":23.375,"kind":"strike","id":"office.bumper.3","ball":3,"hard":1,"loot":2,"x":11.26,"y":31.62,"tier":1},
+-    {"frame":6160,"second":23.379,"kind":"strike","id":"office.bumper.1","ball":2,"hard":1,"loot":2,"x":9.4,"y":28.51,"tier":1},
++    {"frame":6160,"second":23.379,"kind":"strike","id":"office.bumper.1","ball":2,"hard":1,"loot":2,"x":9.47,"y":28.56,"tier":1},
+     {"frame":6161,"second":23.392,"kind":"strike","id":"office.bumper.3","ball":0,"hard":3,"loot":0,"x":8.74,"y":31.62,"tier":1},
+     {"frame":6163,"second":23.417,"kind":"strike","id":"office.bumper.1","ball":0,"hard":3,"loot":0,"x":8.24,"y":30.75,"tier":1},
+     {"frame":6167,"second":23.488,"kind":"strike","id":"office.sling.left","ball":0,"hard":3,"loot":0,"x":7.62,"y":33.51,"tier":1},
+-    {"frame":6168,"second":23.5,"kind":"strike","id":"office.bumper.2","ball":2,"hard":1,"loot":2,"x":10.61,"y":28.5,"tier":1},
++    {"frame":6168,"second":23.504,"kind":"strike","id":"office.bumper.2","ball":2,"hard":1,"loot":2,"x":10.57,"y":28.53,"tier":1},
++    {"frame":6170,"second":23.538,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.89,"y":28.7,"tier":1},
+     {"frame":6171,"second":23.55,"kind":"strike","id":"office.bumper.3","ball":0,"hard":3,"loot":0,"x":10.04,"y":32.86,"tier":1},
+-    {"frame":6174,"second":23.6,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.89,"y":28.7,"tier":1},
+     {"frame":6175,"second":23.621,"kind":"strike","id":"office.sling.right","ball":0,"hard":3,"loot":0,"x":12.87,"y":32.71,"tier":1},
+-    {"frame":6175,"second":23.621,"kind":"strike","id":"office.bumper.1","ball":2,"hard":1,"loot":2,"x":9.39,"y":28.5,"tier":1},
++    {"frame":6175,"second":23.625,"kind":"strike","id":"office.bumper.1","ball":2,"hard":1,"loot":2,"x":9.37,"y":28.49,"tier":1},
++    {"frame":6175,"second":23.629,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.9,"y":28.69,"tier":1},
+     {"frame":6178,"second":23.679,"kind":"strike","id":"office.bumper.3","ball":0,"hard":3,"loot":0,"x":10.54,"y":32.78,"tier":1},
+-    {"frame":6179,"second":23.692,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.89,"y":28.7,"tier":1},
+-    {"frame":6182,"second":23.742,"kind":"strike","id":"office.bumper.2","ball":2,"hard":1,"loot":2,"x":10.61,"y":28.5,"tier":1},
+-    {"frame":6185,"second":23.783,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":11.9,"y":28.69,"tier":1},
++    {"frame":6181,"second":23.725,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":2,"x":12.07,"y":28.88,"tier":1},
++    {"frame":6183,"second":23.754,"kind":"strike","id":"office.bumper.2","ball":2,"hard":1,"loot":2,"x":10.57,"y":28.53,"tier":1},
++    {"frame":6187,"second":23.821,"kind":"strike","id":"office.bumper.2","ball":3,"hard":1,"loot":0,"x":11.84,"y":28.73,"tier":1},
++    {"frame":6188,"second":23.838,"kind":"strike","id":"office.bumper.1","ball":1,"hard":1,"loot":0,"x":7.89,"y":29.01,"tier":1},
+     {"frame":6190,"second":23.875,"kind":"tier-fall","event":"tier-fall","ball":0,"x":10,"y":37.57,"tier":1},
+-    {"frame":6192,"second":23.9,"kind":"ball-gone","ball":1,"x":6.04,"y":27.42,"tier":1},
+-    {"frame":6192,"second":23.9,"kind":"ball-gone","ball":2,"x":7.04,"y":27.67,"tier":1},
+-    {"frame":6192,"second":23.9,"kind":"ball-gone","ball":3,"x":14.14,"y":27.28,"tier":1},
++    {"frame":6192,"second":23.9,"kind":"ball-gone","ball":1,"x":6.74,"y":28.44,"tier":1},
++    {"frame":6192,"second":23.9,"kind":"ball-gone","ball":2,"x":7.39,"y":27.58,"tier":1},
++    {"frame":6192,"second":23.9,"kind":"ball-gone","ball":3,"x":12.83,"y":27.51,"tier":1},
+     {"frame":6216,"second":24.304,"kind":"frenzy-start","event":"frenzy-on","ball":0,"x":10.38,"y":39.95,"tier":2},
+     {"frame":6223,"second":24.429,"kind":"strike","id":"street.sling.right","ball":0,"hard":3,"loot":0,"x":12.86,"y":43.9,"tier":2},
+     {"frame":6236,"second":24.633,"kind":"strike","id":"street.bank.drop.2","ball":0,"hard":2,"loot":0,"x":4.96,"y":42.08,"tier":2},
+diff --git a/src/pages/step3/storm.ts b/src/pages/step3/storm.ts
+index cc22f76a..a863ed32 100644
+--- a/src/pages/step3/storm.ts
++++ b/src/pages/step3/storm.ts
+@@ -23,12 +23,14 @@ const UP: readonly Stop[] = [[3.0, 4.2, 'office.lane', THROUGH], [3.0, 1.9, 'off
+ const BESIDE: Stop = [2.75, 4.4, 'office.lane', THROUGH]
+ const BACK: readonly Stop[] = [[3.0, 1.45, 'office.lane', THROUGH], [1.876, 2.22, 'office.bumper.2', 1]]
+ const ASIDE: Stop = [2.2, 2.4, 'office.lane', THROUGH]
++// The first steel ball's way to the front: off the right cup's side, the right slingshot, then (mirrored) the left slingshot and up the lane, wide of the low cup so that the two balls never strike it on one step.
++const FRONT: readonly Stop[] = [[2.06, 4.0, 'office.bumper.2', 1], [2.6, 6.62, 'office.sling.right', 1], [2.85, 3.8, 'office.lane', THROUGH]]
+ const RUNS: readonly (readonly Stop[])[] = [
+-  round([UP[0]!, BACK[0]!, left(BACK[0]!), left(BESIDE), ...[...POCKET, ...POCKET].reverse().map(left), left(BESIDE)], [left(BACK[0]!), left(ASIDE)]),
++  round([FRONT[0]!, FRONT[1]!, left(FRONT[1]!), left(FRONT[2]!), ...[...POCKET, ...POCKET].reverse().map(left), left(BESIDE)], [left(BACK[0]!), left(ASIDE)]),
+   round(UP, [[1.6, 1.4, 'office.lane', THROUGH], [0.475, 2.12, 'office.bumper.2', 1], [-1.6, 1.4, 'office.lane', THROUGH], [-0.475, 2.12, 'office.bumper.1', 1]]),
+   round([...UP, ...BACK, ...BACK, BACK[0]!, UP[1]!, BESIDE, ...[...POCKET, ...POCKET, POCKET[0]!].reverse(), BESIDE, UP[1]!], BACK)
+ ]
+-// The steel balls, where the lens sees them. The first runs across the back of the tier and down the left side into the left pocket while the clear ball is in the right one, rattles there and leaves for the back of the left cup before the clear ball comes across. The second stays behind the two upper cups. The third waits behind the right cup, comes down the right side into the right pocket when the clear ball has left it, rattles and goes back. None of them is thrown at the top wall: behind the cups they turn in the open, so that the clear ball keeps the most strikes.
++// The steel balls, where the lens sees them. The first comes off the right cup's side down to the right slingshot, crosses the tier in front of the low cup, nearest the lens, in the storm's first frames, goes off the left slingshot up the left side into the left pocket while the clear ball is in the right one, rattles there and leaves for the back of the left cup before the clear ball comes across. The second stays behind the two upper cups. The third waits behind the right cup, comes down the right side into the right pocket when the clear ball has left it, rattles and goes back. None of them is thrown at the top wall: behind the cups they turn in the open, so that the clear ball keeps the most strikes.
+ export const stormRun = (i: number): readonly Stop[] => RUNS[(i - 1) % RUNS.length]!
+ 
+ // A cup's answer to a strike in the storm, so that a hit has weight through the thing and not through light. `hop`: how high the paper cup jumps off its plate, in page pixels, in `up` seconds, and it is down again `down` seconds later, 12 frames of the film in all. `rock`: the size of its lean away from the ball, in radians; it leans out by three quarters of it, swings back past upright by a quarter and stands. `lid`: how far the lid is thrown off the cup at the top, in page pixels, over the same seconds. `flash`: the seconds the chrome plate flashes. `reach`: a strike this near a cup's middle, in balls, is that cup's.
+diff --git a/tests/b-pinball-storm.test.ts b/tests/b-pinball-storm.test.ts
+index a1155806..f548c409 100644
+--- a/tests/b-pinball-storm.test.ts
++++ b/tests/b-pinball-storm.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest'
+-import { CUPS, cupHop, cupLid, cupRock, cupsOn, faceIn, STORM } from '../src/pages/step3/storm'
++import { CUPS, cupHop, cupLid, cupRock, cupsOn, faceIn, STORM, stormRun } from '../src/pages/step3/storm'
+ import { STRIKE } from '../src/pages/step3/strikes'
+ import { STAND, standShare } from '../src/table/burst'
+ import type { Shape } from '../src/stage/types'
+@@ -91,3 +91,22 @@ describe('the windows beside the clear ball at the save', () => {
+     expect(STAND.reach).toBe(3)
+   })
+ })
++
++describe('the first steel ball in the storm', () => {
++  it('goes off the right slingshot and the left one, across the front of the low cup, before it rattles in the left pocket', () => {
++    const run = stormRun(1)
++    const names = run.map((p) => p[2])
++    const right = names.indexOf('office.sling.right')
++    const leftAt = names.indexOf('office.sling.left')
++    const pocket = names.indexOf('office.bumper.3')
++    expect(right).toBeGreaterThan(0)
++    expect(leftAt).toBe(right + 1)
++    expect(pocket).toBeGreaterThan(leftAt)
++    expect(run[right]![0]).toBeCloseTo(-run[leftAt]![0], 9)
++    expect(run[right]![1]).toBe(run[leftAt]![1])
++    expect(run[right]![1]).toBeGreaterThan(STORM.front)
++    expect(run[right]![1]).toBeLessThan(STORM.keep)
++    expect(stormRun(4)).toBe(run)
++    expect(stormRun(2)).not.toBe(run)
++  })
++})
+-- 
+2.53.0
+

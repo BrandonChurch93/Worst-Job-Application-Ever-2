@@ -1,0 +1,663 @@
+diff -ruN c1/src/pages/step3/first.ts s-t1h/src/pages/step3/first.ts
+--- c1/src/pages/step3/first.ts	2026-12-02 16:28:57.415128846 +0000
++++ s-t1h/src/pages/step3/first.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,31 +0,0 @@
+-import type { CameraPose, Shape } from '../../stage/types'
+-import { stepHz } from '../../config'
+-import { ONCE } from '../../table/once'
+-
+-// The film's views of the last steps, each with the step's time and, where the ball with the arrow is guarded, the middle of that ball, so that a step can name the view and the ball of the first step of its film frame.
+-export type Views = { time: number; pose: CameraPose; at: number[] | null }[]
+-
+-const near = (a: number, b: number): boolean => Math.abs(a - b) < ONCE.same / stepHz
+-
+-// Keeps the view of the step at `time`.
+-export function hold(views: Views, time: number, pose: CameraPose): void {
+-  if (views.length > 0 && near(views[views.length - 1]!.time, time)) views.pop()
+-  views.push({ time, pose, at: null })
+-  while (views.length > ONCE.kept) views.shift()
+-}
+-
+-// Keeps, with the view of the step at `time`, where the ball with the arrow stands: `hero` is its shape.
+-export function holdBall(views: Views, time: number, hero: Shape): void {
+-  const k = views.find((q) => near(q.time, time))
+-  if (k) k.at = [hero.x, hero.y, hero.z0]
+-}
+-
+-const numbers = (p: CameraPose): number[] => [p.eye[0] + 960, 540 - p.eye[1], p.eye[2], p.target[0] + 960, 540 - p.target[1], p.target[2], ...(p.up ?? [0, 1, 0]), p.fov]
+-
+-// The shape of `ONCE` for the step at `time`, which lies `lag` seconds into its film frame. Null where the view of the frame's first step was not kept.
+-export function firstShape(views: Views, time: number, lag: number): Shape | null {
+-  const now = views.find((k) => near(k.time, time))
+-  const first = views.find((k) => near(k.time, time - lag))
+-  if (!now || !first) return null
+-  return { id: ONCE.id, part: ONCE.part, kind: 'box', x: first.at?.[0] ?? 0, y: first.at?.[1] ?? 0, w: first.at ? 1 : 0, h: 0, z0: first.at?.[2] ?? 0, z1: first.at?.[2] ?? 0, tone: 'light', v: [...numbers(now.pose), ...numbers(first.pose), lag] }
+-}
+diff -ruN c1/src/pages/step3/hand.ts s-t1h/src/pages/step3/hand.ts
+--- c1/src/pages/step3/hand.ts	2026-12-03 02:23:39.540253731 +0000
++++ s-t1h/src/pages/step3/hand.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,27 +0,0 @@
+-import type { Shape } from '../../stage/types'
+-import { BALL } from '../../table/layout'
+-import list from './film-events.json'
+-
+-// The hand-over of what glows at a strike, in the film. `on`: 1 leaves out this page's own sparks, floor ring, white core, burst strips, hot edges and strike lamp at every handed strike, for the effects to draw them; 0 is the film as it stands. `from`: the kind of the scene's event from whose frame on strikes are handed over; empty is every strike of the scene. `kind`: what a strike is called in the scene's events (`film-events.json`). `near`: how far, in balls, a strike's shape may lie from its event's place, which is written to a hundredth of a ball.
+-export const HAND = { on: 0, from: 'flipper-save', kind: 'strike', near: 0.02 }
+-
+-interface Row { frame: number; kind: string; hard?: number; loot?: number; x?: number; y?: number }
+-const ALL: Row[] = (list as { events: Row[] }).events
+-const ROWS: Row[] = ALL.filter((e) => e.kind === HAND.kind)
+-
+-// The first film frame of the scene's event of kind `kind`, or the scene's first frame when `kind` is empty or no such event is listed.
+-export const frameOf = (kind: string): number => ALL.find((e) => e.kind === kind)?.frame ?? list.first
+-
+-// The film frame, as the scene's events give it, of the strike drawn as `s` at `time` (the page's seconds of the scene): of the strikes listed at its place with its hardness and loot, the one whose frame lies nearest to the frame its age points back to; -1 when none is listed.
+-export function fellAt(s: Shape, time: number): number {
+-  const due = list.first + list.fps * (time - s.v![0]!)
+-  let best = -1
+-  for (const e of ROWS) {
+-    if (e.hard !== s.v![1] || e.loot !== s.v![2] || Math.hypot((e.x ?? 0) * BALL - s.x, (e.y ?? 0) * BALL - s.y) > HAND.near * BALL) continue
+-    if (best < 0 || Math.abs(e.frame - due) < Math.abs(best - due)) best = e.frame
+-  }
+-  return best
+-}
+-
+-// Whether the strike drawn as `s` at `time` is handed over.
+-export const handed = (s: Shape, time: number): boolean => HAND.on === 1 && fellAt(s, time) >= frameOf(HAND.from)
+diff -ruN c1/src/pages/step3/index.ts s-t1h/src/pages/step3/index.ts
+--- c1/src/pages/step3/index.ts	2026-12-03 02:23:39.552253731 +0000
++++ s-t1h/src/pages/step3/index.ts	2026-12-02 10:41:07.411128846 +0000
+@@ -30,16 +30,13 @@
+ import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
+ import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
+ import { BURST, burstId } from '../../table/burst'
+-import { THROW } from '../../table/once'
+ import { CROWD_WEIGHT } from '../../table/crowd'
+ import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
+ import { frameLag, RATTLE, ringShape, seenAt, showOn, steelTrail, trailShape } from './show'
+ import { between, keep, type Seen } from './lens'
+-import { firstShape, hold, holdBall, type Views } from './first'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
+ import { attend, HEARD, heardIn, noEars, voiced, type Ears } from './hits'
+-import { handed } from './hand'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+ import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+@@ -661,7 +658,6 @@
+     return { x: x * k, y: y * k }
+   }
+   const lenses: Seen = []
+-  const firsts: Views = []
+   const filmPose = (time: number): CameraPose => {
+     const p = cut(time)
+     const a = jolt()
+@@ -1608,7 +1604,6 @@
+     },
+     draw(out: DrawList) {
+       if (s.mode === 'film') keep(lenses, s.time + STEP, shot(sceneOf(s.time + STEP)), filmPose(sceneOf(s.time + STEP)))
+-      if (s.mode === 'film') hold(firsts, s.time + STEP, lenses[lenses.length - 1]!.pose)
+       const mc = machine()
+       const states = activeStates()
+       const over: Record<string, Partial<Shape>> = s.pressed ? { ...stood, 'go-cap': { z1: config.scale.heights.button - config.scale.heights.keyTravel } } : { ...stood }
+@@ -1691,7 +1686,7 @@
+       const lies = seen3()
+       for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : shape)
+       const hits = strikeShapes(s.fx, s.t)
+-      if (s.mode === 'film') for (const h of hits) h.v!.push(1, ...(handed(h, s.time) ? [1] : []))
++      if (s.mode === 'film') for (const h of hits) h.v!.push(1)
+       for (const shape of hits) out.push(shape)
+       const b0 = machine().balls[0]
+       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
+@@ -1715,10 +1710,7 @@
+         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
+         const mid = px(paid || off ? lies.z : b0.z) + BALL / 2
+         out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 && !(s.mode === 'film' && s.saved) ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
+-        if (s.mode === 'film') holdBall(firsts, s.time + STEP, out[out.length - 1]!)
+       }
+-      const once = s.mode === 'film' && hits.some((h) => h.v![2] === BURST.loot && h.v![0]! < THROW.life[1]!) ? firstShape(firsts, s.time + STEP, frameLag(s.time)) : null
+-      if (once) out.push(once)
+       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
+       const counts = (s as Rolled).over
+       const most = s.mode === 'film' ? glassMost() : 1
+diff -ruN c1/src/pages/step3/spent.ts s-t1h/src/pages/step3/spent.ts
+--- c1/src/pages/step3/spent.ts	2026-12-03 02:23:47.224253731 +0000
++++ s-t1h/src/pages/step3/spent.ts	2026-12-02 10:41:07.411128846 +0000
+@@ -4,7 +4,7 @@
+ // The film's rest on the result screen, where the arrow lies spent, pants, gathers himself and rises before he goes to Continue. The poses are the cursor's own: the page only tells it the time, every step from the ball's opening to the scene's end. Each list is `[as built, with the rest, with the rest in the near view]`. `leave` and `travel`: the seconds before the press at which the pointer leaves the port and the seconds it takes to the button. `out`: the seconds before the press at which the view begins to go back to the page's own. `card`: the seconds before the press at which the card begins to rise. `in`: the scene's second at which the view begins to go nearer, as the ball rolls into the port, and the seconds that move takes. `back`: the seconds the move back to the page's own view takes, as the list. `lies`: how far south of the middle of the page's own view the ball is as the near view's move in begins, in ball widths. `stand`: the seconds he stands, up, before the near view begins to go back. `lift`: the seconds before he is up at which his body first leaves the dish. `hair`: seconds a shot begins before its frame, so that the frame is in it.
+ export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0, 2.1, 7.05], card: [1.5, 1.5, 6.05], in: [37.7602, 1.0231], back: [0, 0.6, 1], stand: 0.2, lift: 1.2333, lies: 6.4792, hair: 0.0001 }
+ // In the near view the clear ball's two halves are gone from sight when the shell is the first number of the way open, fading over the second number before that; as built they sink out of sight later.
+-export const PARTED = [0.4167, 0.3333]
++export const PARTED = [0.4167, 0.1667]
+ // The seconds the film's own values give the scene for the rest, and which view it is seen in: 'near' on him in the port, the card rising only when he is up and the view is the page's own again; 'lean' from the south with the card over him; 'above' straight down on port and card; 'straight' the scene as built, with no rest. Without those values the scene is as built.
+ const seconds = (film as { PINBALL_REST?: number }).PINBALL_REST ?? 0
+ export const view = seconds > 0 ? (film as { PINBALL_VIEW?: string }).PINBALL_VIEW ?? 'straight' : 'straight'
+diff -ruN c1/src/table/handed.ts s-t1h/src/table/handed.ts
+--- c1/src/table/handed.ts	2026-12-03 02:23:39.544253731 +0000
++++ s-t1h/src/table/handed.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,2 +0,0 @@
+-// Where a strike's shape says that what glows at it is drawn by the effects and not here. `at`: the place in the strike's `v` of that mark (1 when handed over), right after the film's own mark. `edges`: the place in a burst's row, as the shell is posed, of whether its pieces' hot edges are drawn (0 leaves them out), right after the burst's age at the frame's first sample.
+-export const HANDED = { at: 6, edges: 6 }
+diff -ruN c1/src/table/once.ts s-t1h/src/table/once.ts
+--- c1/src/table/once.ts	2026-12-02 22:13:23.411128846 +0000
++++ s-t1h/src/table/once.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,5 +0,0 @@
+-// Film only: what the film draws once a frame. The shutter's samples of one film frame are taken at different times and through different views; a thin bright thing drawn in each of them stands in the frame as many times as there are samples, side by side. The page gives the draw one shape with the view of now, the view of the frame's first sample and the seconds since that sample, and the draw puts such a thing where and as the first sample had it.
+-// `id`, `part`: that shape. Its `v` is, for the view of now and then for the view of the first sample, the eye and the place looked at in page pixels, the upright as a direction and the angle of view in degrees, and last the seconds since the first sample. `count`: how many numbers that is. `kept`: how many steps' views the page keeps to reach back to the frame's first step. `same`: two times nearer than this share of a step are the same step. The shape stands at the middle of the ball with the arrow as the first sample had it, and its `w` is 1 where that ball is guarded, so that what keeps clear of the ball keeps clear of it as the first sample did. `glow`: the share of their light the hot sides of a burst's shell pieces keep, drawn once a frame while the pieces themselves are drawn in every sample. `long`: the most film px such a side may be long, in a frame `frame` px wide and high.
+-export const ONCE = { id: 'lens.first', part: 'table-lights', count: 21, kept: 6, same: 0.25, glow: 0.66, long: 60, frame: [960, 540] }
+-// Film only: how the pieces of a steel ball's shell are thrown at the last save, so that they are seen. `aim`: the place on the street's floor they are thrown toward, in balls from the playfield's middle line and from the top of the third tier, up the table from where the ball with the arrow stands, the way it leaves. `spread`: how far to either side of that heading a piece may go, in radians. `out`, `up`: their speed along the floor and upward, in balls a second; below nought a piece is thrown at the floor and lies there. `life`: the shortest and the longest a piece is drawn, in seconds. `reach`: the smallest and the largest a piece may reach on film, in film px, each piece by its own chance; a piece that would reach further is drawn smaller. `once`: true, a piece is drawn once a frame where the first sample saw it, so that it keeps a hard edge while the view turns; false, in every sample, so that it smears with the world. `clear`: true, a piece the first sample saw behind the ball with the arrow is not drawn, so none is seen through its glass. `thick`: how thick the shell is, in balls. `steel`: its colour, then how much it is metal and how rough. `skip`: a piece that lands skips on up the table, each skip keeping this share of its speed upward and this share of its speed along the floor, until it would leave the floor slower than the third number, in balls a second; there it has come to rest. `rest`: the seconds after coming to rest in which it is gone. `stray`: the share of the pieces thrown aside of the heading (none now), by how many radians, and how many times faster at the least and at the most, each by its own chance. `wall`: the share of the steel's colour the four broken walls of a piece keep, and the share its hollow inner side keeps. `cool`: of that, the share of red, of green and of blue, so that the fire's red light leaves the walls and the hollow steel and not pink. `over`: where in the draw's order the pieces and their hot sides stand, after the ball's trail, so that a piece in the trail's light keeps its steel. `ray`: once the youngest shell is older than the third number, in seconds, no thin shard of a burst is longer than the first number in film px and of each burst only as many as the second number are drawn. `berth`: where the ball with the arrow stands at the last save, as `aim` is given, and how near to it a burst may lie, in balls: a burst nearer throws no piece, for its pieces would start hidden behind that ball and come out of nothing. `face`: the share of the steel's colour the outer face of a piece keeps, so that none stands pale beside the white arrow.
+-export const THROW = { aim: [-1.7, 6.4], spread: 1, out: [5, 14], up: [-2.8, 4], life: [13 / 60, 16 / 60], reach: [34, 72], once: true, clear: true, thick: 0.08, steel: [0.62, 0.64, 0.68, 0.9, 0.35], skip: [0.45, 0.6, 1.2], rest: 4 / 60, stray: [0, -0.96, 1.5, 2.4], wall: [0.14, 0.14], cool: [0.55, 0.8, 1], over: [6.2, 6.4], ray: [76, 2, 1 / 60], berth: [1.29, 8.36, 2], face: 0.13 }
+diff -ruN c1/src/table/real/lights/fx.ts s-t1h/src/table/real/lights/fx.ts
+--- c1/src/table/real/lights/fx.ts	2026-12-03 02:23:39.556253731 +0000
++++ s-t1h/src/table/real/lights/fx.ts	2026-12-02 10:41:07.423128846 +0000
+@@ -3,20 +3,17 @@
+ import { studio } from '../../../post/studio'
+ import type { Shape } from '../../../stage/types'
+ import { zoneAt } from '../../draw'
+-import { BALL, MID, TIER_Y } from '../../layout'
++import { BALL } from '../../layout'
+ import { BURST, LAMP, shardLife } from '../../burst'
+ import { SPARK } from '../../spark'
+ import { HEAT } from '../../show'
+ import { lit } from '../light'
+-import { local, localBalls, type Zone } from '../zone'
++import { local, type Zone } from '../zone'
+ import { buildShow, poseShow, raised, SHOW, type Show } from './show'
+ import { fade, FILM_HALO, wear } from './band'
+ import { floorRing, SOFT, softened, youngest } from './soft'
+ import { posePinfx } from './pinfx'
+ import { buildShell, poseShell, type Shell } from './shell'
+-import { firstAt, onceAt, pxAt } from './once'
+-import { ONCE, THROW } from '../../once'
+-import { HANDED } from '../../handed'
+ 
+ // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
+ // The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way, with `rimRound` sides. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `SHOW.foot` balls over the ball's foot is moved toward the camera's eye until it lies that high (`raised`), so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. The fifth number of the shape's `v` is the ball's speed in balls a second: the thin band loses its light evenly as the ball gains speed and is one with its halo from `rimFast` on, so a fast ball wears the halo alone and the thin line shows on a slow or a standing ball. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
+@@ -181,7 +178,6 @@
+ }
+ 
+ const at = new THREE.Matrix4()
+-const once = new THREE.Matrix4()
+ const turn = new THREE.Quaternion()
+ const unturn = new THREE.Quaternion()
+ const size = new THREE.Vector3()
+@@ -192,16 +188,12 @@
+ const spin = new THREE.Euler()
+ const eye = new THREE.Vector3()
+ const hero = new THREE.Vector3()
+-const eyeFirst = new THREE.Vector3()
+-const heroFirst = new THREE.Vector3()
+-const aim = new THREE.Vector3()
+-const berth = new THREE.Vector3()
+ const ray = new THREE.Vector3()
+ const off = new THREE.Vector3()
+ const UP = new THREE.Vector3(0, 0, 1)
+ 
+ // Moves a glowing thing of radius `r` sideways, as the camera sees it, until it stands clear of the ball with the arrow.
+-function clear(p: THREE.Vector3, r: number, on: boolean, eye: THREE.Vector3, hero: THREE.Vector3): void {
++function clear(p: THREE.Vector3, r: number, on: boolean): void {
+   if (!on) return
+   ray.copy(p).sub(eye)
+   const far = ray.length()
+@@ -231,8 +223,8 @@
+   return FX.veilLow + (1 - FX.veilLow) * u * u * (3 - 2 * u)
+ }
+ 
+-// How much of a thing of the radius `r` is drawn beside the ball with the arrow, 0 to 1: nothing in front of it or inside it within the first number of `coinOff` balls of its middle as the camera sees it, all of it from the second number on or far enough behind; without `deep` a thing behind it is not drawn either, so none is seen through its glass.
+-export function overBall(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: THREE.Vector3, deep = true): number {
++// How much of a thing of the radius `r` is drawn beside the ball with the arrow, 0 to 1: nothing in front of it or inside it within the first number of `coinOff` balls of its middle as the camera sees it, all of it from the second number on or far enough behind.
++export function overBall(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: THREE.Vector3): number {
+   ray.copy(p).sub(from)
+   const far = ray.length()
+   if (far < 1e-6) return 0
+@@ -242,7 +234,7 @@
+   const gap = (off.copy(from).addScaledVector(ray, along).sub(ball).length() - (r * along) / far) / BALL
+   const side = Math.max(0, Math.min(1, (gap - FX.coinOff[0]!) / (FX.coinOff[1]! - FX.coinOff[0]!)))
+   const behind = Math.max(0, Math.min(1, ((far - along) / BALL - FX.coinBehind[0]!) / (FX.coinBehind[1]! - FX.coinBehind[0]!)))
+-  return deep ? Math.max(side, behind) : side
++  return Math.max(side, behind)
+ }
+ 
+ // Where a thrown thing is after `t` seconds: out along the floor, up, and down again with one bounce, in balls. The last number is 1 once it lies still.
+@@ -284,10 +276,6 @@
+     }
+   }
+   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
+-  const lag = onceAt(ctx, z, once)
+-  const had = lag !== null && guarded && firstAt(ctx, z, eyeFirst, heroFirst)
+-  const seen = had ? eyeFirst : eye
+-  const stands = had ? heroFirst : hero
+   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
+   // Film only: while the ball burns its fire is its rim, and the band of light is not drawn (the shape `pinfx.fire.0` is on no draw list of the live site).
+   f.rim.visible = worn && !((ctx.byId.get('pinfx.fire.0')?.v?.[0] ?? 0) > 0)
+@@ -312,10 +300,8 @@
+   const struck = strikesIn(ctx, z)
+   const alive = struck.filter((s) => s.v![0]! < FX.ringSeconds)
+   const ringed = youngest(alive.map((s) => s.v![0]!), alive.map((s) => s.v![3]!))
+-  const thinned = lag !== null && struck.every((s) => Math.round(s.v![2]!) !== BURST.loot || Math.max(0, s.v![0]! - lag) > THROW.ray[2]!)
+   for (const s of struck) {
+     const age = s.v![0]!
+-    const old = lag === null ? age : Math.max(0, age - lag)
+     const loot = Math.round(s.v![2]!)
+     const burst = loot === BURST.loot
+     const hard = Math.max(burst ? 0 : 1, Math.min(3, Math.round(s.v![1]!)))
+@@ -325,8 +311,7 @@
+     const heat = Math.max(0, Math.min(1, s.v![4] ?? 0))
+     const warm = HOT[serial % HOT.length]!
+     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
+-    const own = s.v![HANDED.at] !== 1
+-    if (own && age < FX.lightSeconds) {
++    if (age < FX.lightSeconds) {
+       const k = 1 - age / FX.lightSeconds
+       given++
+       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
+@@ -334,48 +319,48 @@
+     const film = s.v![5] === 1
+     const thrownOut = film ? Math.ceil(FX.sparks[hard]! * SPARK.share) : FX.sparks[hard]!
+     const life = burst ? BURST.flash : film ? SPARK.seconds : FX.sparkSeconds
+-    if (own && old < life) {
+-      const k = 1 - old / life
++    if (age < life) {
++      const k = 1 - age / life
+       for (let i = 0; i < thrownOut; i++) {
+         const way = 6.283185307179586 * chance(serial, i)
+         const speed = span(FX.sparkSpeed, chance(serial, i + 40)) * (0.7 + 0.15 * hard)
+         const rise = span(FX.sparkRise, chance(serial, i + 80))
+-        const vz = rise - FX.sparkFall * old
+-        const zz = Math.max(0.05, 0.5 + rise * old - 0.5 * FX.sparkFall * old * old)
+-        place.set(p[0] + Math.cos(way) * speed * old * BALL, p[1] + Math.sin(way) * speed * old * BALL, p[2] + zz * BALL)
+-        clear(place, 0, guarded, seen, stands)
++        const vz = rise - FX.sparkFall * age
++        const zz = Math.max(0.05, 0.5 + rise * age - 0.5 * FX.sparkFall * age * age)
++        place.set(p[0] + Math.cos(way) * speed * age * BALL, p[1] + Math.sin(way) * speed * age * BALL, p[2] + zz * BALL)
++        clear(place, 0, guarded)
+         axis.set(Math.cos(way) * speed, Math.sin(way) * speed, vz).normalize()
+         turn.setFromUnitVectors(along, axis)
+         const long = Math.hypot(speed, vz) * FX.sparkLong * BALL * (0.4 + 0.6 * k) * (1 + (HEAT.sparks - 1) * heat) * (film ? SPARK.long : 1)
+         const wide = FX.sparkWide * BALL * (0.5 + hard * 0.25) * (film ? k : 1)
+         size.set(long, wide, wide)
+-        f.sparks.setMatrixAt(sparks, lag === null ? at.compose(place, turn, size) : at.compose(place, turn, size).premultiply(once))
+-        const lit = k * dim * (guarded ? veilAt(place, long, seen, stands) : 1)
++        f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
++        const lit = k * dim * (guarded ? veilAt(place, long, eye, hero) : 1)
+         f.sparks.setColorAt(sparks++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
+       }
+     }
+-    if (own && film && !burst && old < SPARK.ember) {
+-      const fade = Math.min(1, (SPARK.ember - old) / SPARK.fade)
+-      const u = old / SPARK.ember
++    if (film && !burst && age < SPARK.ember) {
++      const fade = Math.min(1, (SPARK.ember - age) / SPARK.fade)
++      const u = age / SPARK.ember
+       for (let i = 0; i < Math.ceil(thrownOut * SPARK.hot) && sparks < f.sparks.instanceMatrix.count; i++) {
+         const way = 6.283185307179586 * chance(serial, i)
+         const out = span(FX.sparkSpeed, chance(serial, i + 40)) * (0.7 + 0.15 * hard) * SPARK.out
+         const up = span(FX.sparkRise, chance(serial, i + 80))
+         const keep = chance(serial, i + 680) < SPARK.bounces ? SPARK.bounce : 0
+-        const q = thrown(out, up, SPARK.fall, keep, SPARK.from, old)
+-        const next = thrown(out, up, SPARK.fall, keep, SPARK.from, old + SPARK.tick)
++        const q = thrown(out, up, SPARK.fall, keep, SPARK.from, age)
++        const next = thrown(out, up, SPARK.fall, keep, SPARK.from, age + SPARK.tick)
+         place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + SPARK.size[1]!) * BALL)
+-        clear(place, 0, guarded, seen, stands)
++        clear(place, 0, guarded)
+         axis.set(Math.cos(way) * (next[0] - q[0]), Math.sin(way) * (next[0] - q[0]), next[1] - q[1])
+         if (axis.lengthSq() > 0) turn.setFromUnitVectors(along, axis.normalize())
+         const long = SPARK.size[0]! * (SPARK.mix[0]! + (SPARK.mix[1]! - SPARK.mix[0]!) * chance(serial, i + 720)) * BALL
+         size.set(long, SPARK.size[1]! * BALL, SPARK.size[1]! * BALL)
+-        f.sparks.setMatrixAt(sparks, lag === null ? at.compose(place, turn, size) : at.compose(place, turn, size).premultiply(once))
+-        const lit = fade * (guarded ? veilAt(place, long, seen, stands) : 1)
++        f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
++        const lit = fade * (guarded ? veilAt(place, long, eye, hero) : 1)
+         f.sparks.setColorAt(sparks++, tint.setRGB((SPARK.warm[0]! + (SPARK.cold[0]! - SPARK.warm[0]!) * u) * lit, (SPARK.warm[1]! + (SPARK.cold[1]! - SPARK.warm[1]!) * u) * lit, (SPARK.warm[2]! + (SPARK.cold[2]! - SPARK.warm[2]!) * u) * lit))
+       }
+     }
+-    if (own && age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
++    if (age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
+       const u = age / FX.ringSeconds
+       const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL
+       turn.setFromAxisAngle(UP, serial * SOFT.turn)
+@@ -383,12 +368,12 @@
+       f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3 * SOFT.level, hot[1]! * (1 - u) * 0.3 * SOFT.level, hot[2]! * (1 - u) * 0.3 * SOFT.level))
+     }
+     const flash = burst ? BURST.flash : film ? SPARK.seconds : FX.coreSeconds
+-    if (own && age < flash && hard > 0) {
++    if (age < flash && hard > 0) {
+       const u = age / flash
+       const r = (burst ? BURST.cores[hard]! : FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (film ? SPARK.core : 1)) * (0.5 + 0.5 * u) * BALL
+       turn.identity()
+       place.set(p[0], p[1], p[2] + BALL * 0.5)
+-      clear(place, r, guarded, eye, hero)
++      clear(place, r, guarded)
+       f.cores.setMatrixAt(cores, at.compose(place, turn, size.set(r, r, r)))
+       const lit = (1 - u) * 0.3 * dim * (guarded ? veilAt(place, r, eye, hero) : 1)
+       const white = burst ? BURST.white : hot
+@@ -408,25 +393,23 @@
+         f.coins.setMatrixAt(coins++, at.compose(place, turn, size.set(k, k, k)))
+       }
+     }
+-    if (burst && old < (lag === null ? BURST.seconds : THROW.life[1]!)) {
+-      bursts.push([age, serial, p[0], p[1], p[2], old, own ? 1 : 0])
+-      for (let i = 0; own && i < (thinned ? THROW.ray[1]! : BURST.shards) && sparks < f.sparks.instanceMatrix.count; i++) {
++    if (burst && age < BURST.seconds) {
++      bursts.push([age, serial, p[0], p[1], p[2]])
++      for (let i = 0; i < BURST.shards && sparks < f.sparks.instanceMatrix.count; i++) {
+         const life = shardLife(chance(serial, i + 680))
+-        if (old >= life) continue
+-        const fade = Math.min(1, (life - old) / BURST.fade) * BURST.dim
+-        const u = old / life
++        if (age >= life) continue
++        const fade = Math.min(1, (life - age) / BURST.fade) * BURST.dim
++        const u = age / life
+         const way = 6.283185307179586 * chance(serial, i + 520)
+         const out = span(BURST.out, chance(serial, i + 560))
+         const up = span(BURST.up, chance(serial, i + 600))
+-        const q = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, old)
+-        const next = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, old + BURST.tick)
++        const q = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, age)
++        const next = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, age + BURST.tick)
+         place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + BURST.wide) * BALL)
+         axis.set(Math.cos(way) * (next[0] - q[0]), Math.sin(way) * (next[0] - q[0]), next[1] - q[1])
+         if (axis.lengthSq() > 0) turn.setFromUnitVectors(along, axis.normalize())
+-        const long = BURST.long * BALL * (BURST.short + (1 - BURST.short) * chance(serial, i + 640))
+-        const most = thinned ? THROW.ray[0]! / 2 / Math.max(pxAt(ctx, z, place), 1e-6) : long
+-        size.set(Math.min(long, most), BURST.wide * BALL, BURST.wide * BALL)
+-        f.sparks.setMatrixAt(sparks, lag === null ? at.compose(place, turn, size) : at.compose(place, turn, size).premultiply(once))
++        size.set(BURST.long * BALL * (BURST.short + (1 - BURST.short) * chance(serial, i + 640)), BURST.wide * BALL, BURST.wide * BALL)
++        f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
+         f.sparks.setColorAt(sparks++, tint.setRGB((BURST.hot[0]! + (BURST.cold[0]! - BURST.hot[0]!) * u) * fade, (BURST.hot[1]! + (BURST.cold[1]! - BURST.hot[1]!) * u) * fade, (BURST.hot[2]! + (BURST.cold[2]! - BURST.hot[2]!) * u) * fade))
+       }
+     }
+@@ -457,6 +440,6 @@
+   set(f.cores, cores, true)
+   set(f.coins, coins, false)
+   set(f.papers, papers, false)
+-  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands, !THROW.clear) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long, aim: aim.set(...localBalls(z, MID + THROW.aim[0]!, TIER_Y[2]! + THROW.aim[1]!)), berth: berth.set(...localBalls(z, MID + THROW.berth[0]!, TIER_Y[2]! + THROW.berth[1]!)) })
++  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) })
+   return given
+ }
+diff -ruN c1/src/table/real/lights/once.ts s-t1h/src/table/real/lights/once.ts
+--- c1/src/table/real/lights/once.ts	2026-12-02 16:28:57.427128846 +0000
++++ s-t1h/src/table/real/lights/once.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,50 +0,0 @@
+-import * as THREE from 'three'
+-import type { RealContext } from '../../../real/types'
+-import { ONCE } from '../../once'
+-import { local, type Zone } from '../zone'
+-
+-const eye = new THREE.Vector3()
+-const at = new THREE.Vector3()
+-const up = new THREE.Vector3()
+-const now = new THREE.Matrix4()
+-const first = new THREE.Matrix4()
+-const wide = new THREE.Matrix4()
+-
+-const view = (out: THREE.Matrix4, z: Zone, v: number[], i: number): number => {
+-  const e = local(z, v[i]!, v[i + 1]!, v[i + 2]!)
+-  const t = local(z, v[i + 3]!, v[i + 4]!, v[i + 5]!)
+-  out.lookAt(eye.set(e[0], e[1], e[2]), at.set(t[0], t[1], t[2]), up.set(v[i + 6]!, v[i + 7]!, v[i + 8]!)).setPosition(eye)
+-  return Math.tan((v[i + 9]! * Math.PI) / 360)
+-}
+-
+-// Sets `out` to the move that puts a thing of the zone `z`, as the view of now sees it, where the view of the frame's first sample saw it, and gives the seconds since that sample. Null where the page gives no such shape: on the live site and wherever the film draws nothing once a frame.
+-export function onceAt(ctx: RealContext, z: Zone, out: THREE.Matrix4): number | null {
+-  const v = ctx.byId.get(ONCE.id)?.v
+-  if (!v || v.length < ONCE.count) return null
+-  const here = view(now, z, v, 0)
+-  const then = view(first, z, v, 10)
+-  out.copy(now).multiply(wide.makeScale(here / then, here / then, 1)).multiply(first.invert())
+-  return v[20]!
+-}
+-
+-// Sets `from` and `ball` to the eye and to the middle of the ball with the arrow as the frame's first sample had them, in the zone `z`. False where the page gives no such place.
+-export function firstAt(ctx: RealContext, z: Zone, from: THREE.Vector3, ball: THREE.Vector3): boolean {
+-  const s = ctx.byId.get(ONCE.id)
+-  if (!s || !s.v || s.v.length < ONCE.count || s.w < 1) return false
+-  const e = local(z, s.v[10]!, s.v[11]!, s.v[12]!)
+-  const c = local(z, s.x, s.y, s.z0)
+-  from.set(e[0], e[1], e[2])
+-  ball.set(c[0], c[1], c[2])
+-  return true
+-}
+-
+-// How many film px one page px at the place `p` of the zone `z` took in the view of the frame's first sample. 0 where the page gives no such shape or the place lies behind that view.
+-export function pxAt(ctx: RealContext, z: Zone, p: THREE.Vector3): number {
+-  const v = ctx.byId.get(ONCE.id)?.v
+-  if (!v || v.length < ONCE.count) return 0
+-  const e = local(z, v[10]!, v[11]!, v[12]!)
+-  const t = local(z, v[13]!, v[14]!, v[15]!)
+-  const far = Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2])
+-  const deep = ((p.x - e[0]) * (t[0] - e[0]) + (p.y - e[1]) * (t[1] - e[1]) + (p.z - e[2]) * (t[2] - e[2])) / far
+-  return deep > 0 ? ONCE.frame[1]! / 2 / Math.tan((v[19]! * Math.PI) / 360) / deep : 0
+-}
+diff -ruN c1/src/table/real/lights/shell.ts s-t1h/src/table/real/lights/shell.ts
+--- c1/src/table/real/lights/shell.ts	2026-12-03 02:23:39.572253731 +0000
++++ s-t1h/src/table/real/lights/shell.ts	2026-12-02 10:41:07.423128846 +0000
+@@ -2,8 +2,6 @@
+ import { studio } from '../../../post/studio'
+ import { BURST, shardLife } from '../../burst'
+ import { BALL } from '../../layout'
+-import { THROW } from '../../once'
+-import { HANDED } from '../../handed'
+ import { lit } from '../light'
+ import type { Zone } from '../zone'
+ 
+@@ -33,79 +31,30 @@
+   return bent(c[0]! * BALL, c[1]! * BALL, out)
+ }
+ 
+-// A piece of the shell as a solid: its outer face bent to the ball's round, its inner face `THROW.thick` nearer the ball's middle, and a flat wall on each of its four sides.
+ const patch = (): THREE.BufferGeometry => {
+-  const n = BURST.pieceCut
++  const g = new THREE.PlaneGeometry(1, 1, BURST.pieceCut, BURST.pieceCut)
++  const p = g.getAttribute('position') as THREE.BufferAttribute
+   const c = BURST.piece
+-  const r = BALL / 2
+-  const core = new THREE.Vector3(0, 0, -r)
+-  const inner = 1 - (THROW.thick * BALL) / r
+-  const at = (i: number, j: number, k: number): THREE.Vector3 => {
+-    const s = i / n
+-    const t = j / n
++  const v = new THREE.Vector3()
++  for (let i = 0; i < p.count; i++) {
++    const s = p.getX(i) + 0.5
++    const t = p.getY(i) + 0.5
+     const x = (c[0]![0]! * (1 - s) + c[1]![0]! * s) * (1 - t) + (c[3]![0]! * (1 - s) + c[2]![0]! * s) * t
+     const y = (c[0]![1]! * (1 - s) + c[1]![1]! * s) * (1 - t) + (c[3]![1]! * (1 - s) + c[2]![1]! * s) * t
+-    return bent(x * BALL, y * BALL, new THREE.Vector3()).sub(core).multiplyScalar(k).add(core)
+-  }
+-  const places: number[] = []
+-  const ways: number[] = []
+-  const tones: number[] = []
+-  const a = new THREE.Vector3()
+-  const b = new THREE.Vector3()
+-  const face = (p: THREE.Vector3[], round: number): void => {
+-    const flat = a.copy(p[1]!).sub(p[0]!).cross(b.copy(p[2]!).sub(p[0]!)).normalize().clone()
+-    const out = round === 0 ? flat : p[0]!.clone().sub(core).normalize().multiplyScalar(round)
+-    const q = flat.dot(out) < 0 ? [p[0]!, p[2]!, p[1]!] : p
+-    for (const v of q) {
+-      const w = round === 0 ? out : v.clone().sub(core).normalize().multiplyScalar(round)
+-      places.push(v.x, v.y, v.z)
+-      ways.push(w.x, w.y, w.z)
+-      if (round < 0) tones.push(THROW.wall[1]! * THROW.cool[0]!, THROW.wall[1]! * THROW.cool[1]!, THROW.wall[1]! * THROW.cool[2]!)
+-      else tones.push(THROW.face, THROW.face, THROW.face)
+-    }
++    bent(x * BALL, y * BALL, v)
++    p.setXYZ(i, v.x, v.y, v.z)
+   }
+-  const wall = (p: THREE.Vector3[], off: THREE.Vector3): void => {
+-    const flat = a.copy(p[1]!).sub(p[0]!).cross(b.copy(p[2]!).sub(p[0]!)).normalize().clone()
+-    const q = flat.dot(off) < 0 ? [p[0]!, p[2]!, p[1]!] : p
+-    if (flat.dot(off) < 0) flat.negate()
+-    for (const v of q) {
+-      places.push(v.x, v.y, v.z)
+-      ways.push(flat.x, flat.y, flat.z)
+-      tones.push(THROW.wall[0]! * THROW.cool[0]!, THROW.wall[0]! * THROW.cool[1]!, THROW.wall[0]! * THROW.cool[2]!)
+-    }
+-  }
+-  const middle = at(n / 2, n / 2, (1 + inner) / 2)
+-  for (let i = 0; i < n; i++) {
+-    for (let j = 0; j < n; j++) {
+-      for (const [k, round] of [[1, 1], [inner, -1]] as const) {
+-        face([at(i, j, k), at(i + 1, j, k), at(i + 1, j + 1, k)], round)
+-        face([at(i, j, k), at(i + 1, j + 1, k), at(i, j + 1, k)], round)
+-      }
+-    }
+-  }
+-  for (let i = 0; i < n; i++) {
+-    for (const [from, till] of [[[i, 0], [i + 1, 0]], [[i, n], [i + 1, n]], [[0, i], [0, i + 1]], [[n, i], [n, i + 1]]] as const) {
+-      const off = at(from[0], from[1], 1).add(at(till[0], till[1], 1)).multiplyScalar(0.5).sub(middle)
+-      wall([at(from[0], from[1], 1), at(till[0], till[1], 1), at(till[0], till[1], inner)], off)
+-      wall([at(from[0], from[1], 1), at(till[0], till[1], inner), at(from[0], from[1], inner)], off)
+-    }
+-  }
+-  const g = new THREE.BufferGeometry()
+-  g.setAttribute('position', new THREE.Float32BufferAttribute(places, 3))
+-  g.setAttribute('normal', new THREE.Float32BufferAttribute(ways, 3))
+-  g.setAttribute('color', new THREE.Float32BufferAttribute(tones, 3))
++  g.computeVertexNormals()
+   return g
+ }
+ 
+ export function buildShell(group: THREE.Object3D, z: Zone, bursts: number, glow: () => THREE.MeshBasicMaterial): Shell {
+-  const steel = lit(studio(new THREE.MeshStandardMaterial({ color: new THREE.Color(THROW.steel[0]!, THROW.steel[1]!, THROW.steel[2]!), metalness: THROW.steel[3]!, roughness: THROW.steel[4]!, vertexColors: true, transparent: true })), z)
++  const steel = lit(studio(new THREE.MeshStandardMaterial({ color: new THREE.Color(BURST.steel[0]!, BURST.steel[1]!, BURST.steel[2]!), metalness: BURST.steel[3]!, roughness: BURST.steel[4]!, side: THREE.DoubleSide })), z)
+   const pieces = new THREE.InstancedMesh(patch(), steel, bursts * BURST.pieces)
+   const edges = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0).scale(1, 0.5, 0.5), glow(), bursts * BURST.pieces * BURST.edges.length)
+   edges.setColorAt(0, new THREE.Color(1, 1, 1))
+-  edges.renderOrder = THROW.over[1]!
+-  edges.userData.order = THROW.over[1]!
+-  pieces.renderOrder = THROW.over[0]!
+-  pieces.userData.order = THROW.over[0]!
++  edges.renderOrder = 6
++  edges.userData.order = 6
+   pieces.name = 'fx-shell'
+   edges.name = 'fx-shell-edges'
+   for (const o of [pieces, edges]) {
+@@ -117,99 +66,35 @@
+   return { pieces, edges }
+ }
+ 
+-// What the film draws once a frame of a piece: `back` puts a thing where the frame's first sample saw it, `keep` is `Throw.keep` as that sample had it, `px` how many film px one page px at a place took in that sample, `glow` the share of their light the hot sides keep, `long` the most film px one may be long and `aim` the place the pieces are thrown toward and `berth` the place a burst must not lie near to throw any (`THROW.berth`).
+-export interface Once { back: THREE.Matrix4; keep: (p: THREE.Vector3, r: number) => number; px: (p: THREE.Vector3) => number; glow: number; long: number; aim: THREE.Vector3; berth: THREE.Vector3 }
+-
+-const reach = Math.max(...BURST.piece.flatMap((a) => BURST.piece.map((b) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!)))) * BALL
+-// The share of its size a piece of the size share `k` at `p` keeps in the film: all of it while its widest reach is at most `most` film px, and beyond that so much that it reaches `most`.
+-const far = (once: Once | null, p: THREE.Vector3, k: number, most: number): number => {
+-  if (!once) return 1
+-  const long = reach * k * once.px(p)
+-  return long <= most ? 1 : most / long
+-}
+-
+-// Where a piece thrown in the film is at the age `t`: how far along the floor, how high, and the age at which it came to rest, below nought while it still moves. Landed, it skips on by `THROW.skip`.
+-const skipped = (out: number, up: number, t: number): [number, number, number] => {
+-  const land = (up + Math.sqrt(up * up + 2 * BURST.fall * BURST.from)) / BURST.fall
+-  if (t <= land) return [out * t, BURST.from + up * t - 0.5 * BURST.fall * t * t, -1]
+-  let far = out * land
+-  let from = land
+-  let rise = BURST.fall * land - up
+-  let run = out
+-  for (;;) {
+-    rise *= THROW.skip[0]!
+-    run *= THROW.skip[1]!
+-    if (rise < THROW.skip[2]!) return [far, 0, from]
+-    const hop = (2 * rise) / BURST.fall
+-    if (t <= from + hop) return [far + run * (t - from), rise * (t - from) - 0.5 * BURST.fall * (t - from) * (t - from), -1]
+-    far += run * hop
+-    from += hop
+-  }
+-}
+-
+-// How the piece `i` of the burst `b` is thrown: its heading, its speed along the floor and upward, and how long it is drawn. In the film it is thrown toward `once.aim`, to either side of it by its own chance, a share of the pieces aside of that by `THROW.stray`, and it is gone `THROW.rest` after it has come to rest.
+-const flight = { to: 0, out: 0, up: 0, life: 0 }
+-const fly = (b: number[], i: number, by: Throw, once: Once | null): void => {
+-  const serial = b[1]!
+-  if (!once) {
+-    flight.to = 6.283185307179586 * by.chance(serial, i + 720)
+-    flight.out = span(BURST.pieceOut, by.chance(serial, i + 760))
+-    flight.up = span(BURST.pieceUp, by.chance(serial, i + 800))
+-    flight.life = shardLife(by.chance(serial, i + 960))
+-    return
+-  }
+-  const stray = by.chance(serial, i + 1000) < THROW.stray[0]!
+-  flight.to = Math.atan2(once.aim.y - b[3]!, once.aim.x - b[2]!) + THROW.spread * (2 * by.chance(serial, i + 720) - 1) + (stray ? THROW.stray[1]! : 0)
+-  flight.out = span(THROW.out, by.chance(serial, i + 760)) * (stray ? span([THROW.stray[2]!, THROW.stray[3]!], by.chance(serial, i + 1040)) : 1)
+-  flight.up = span(THROW.up, by.chance(serial, i + 800))
+-  flight.life = Math.min(span(THROW.life, by.chance(serial, i + 960)), skipped(flight.out, flight.up, Infinity)[2] + THROW.rest)
+-}
+-
+-// Sets `out` to where the piece `i` of the burst `b` stands at the age `age`, and gives its size as a share; 0 where it is not drawn.
+-const stand = (out: THREE.Matrix4, b: number[], i: number, age: number, by: Throw, keep: (p: THREE.Vector3, r: number) => number, once: Once | null): number => {
+-  const serial = b[1]!
+-  if (once && Math.hypot(b[2]! - once.berth.x, b[3]! - once.berth.y) < THROW.berth[2]! * BALL) return 0
+-  fly(b, i, by, once)
+-  if (age >= flight.life) return 0
+-  const fade = Math.min(1, (flight.life - age) / BURST.fade)
+-  const to = flight.to
+-  const q = once ? skipped(flight.out, flight.up, age) : by.thrown(flight.out, flight.up, BURST.fall, 0, BURST.from, age)
+-  const turns = BURST.pieceSpin * age * (0.5 + by.chance(serial, i + 880))
+-  spin.set(turns + 6.283185307179586 * by.chance(serial, i + 900), turns * 0.6 * by.chance(serial, i + 920), to)
+-  turn.setFromEuler(spin)
+-  place.set(b[2]! + Math.cos(to) * q[0] * BALL, b[3]! + Math.sin(to) * q[0] * BALL, b[4]! + (q[1] + BURST.pieceLift) * BALL)
+-  const full = span(BURST.pieceSize, by.chance(serial, i + 840)) * fade * keep(place, BALL * 0.3)
+-  const k = full * far(once, place, full, span(THROW.reach, by.chance(serial, i + 840)) * fade)
+-  if (k <= 0) return 0
+-  out.compose(place, turn, size.set(k, k, k))
+-  return k
+-}
+-
+-// Sets the pieces of the bursts alive: each of `bursts` is its age in seconds, its serial, its place in the zone and its age at the frame's first sample. With `once`, the film's, the hot sides of a piece are drawn once a frame, as the first sample had them, and with `THROW.once` the piece itself as well; without it the piece is drawn in every sample.
+-export function poseShell(s: Shell, bursts: number[][], by: Throw, once: Once | null = null): void {
++// Sets the pieces of the bursts alive: each of `bursts` is its age in seconds, its serial and its place in the zone.
++export function poseShell(s: Shell, bursts: number[][], by: Throw): void {
+   let n = 0
+   let e = 0
+   for (const b of bursts) {
++    const age = b[0]!
++    const serial = b[1]!
+     for (let i = 0; i < BURST.pieces; i++) {
+-      const whole = once !== null && THROW.once
+-      if (!whole && stand(own, b, i, b[0]!, by, by.keep, once) > 0) s.pieces.setMatrixAt(n++, own)
+-      const age = once ? b[5]! : b[0]!
+-      const k = stand(own, b, i, age, by, once ? once.keep : by.keep, once)
++      const life = shardLife(by.chance(serial, i + 960))
++      if (age >= life) continue
++      const fade = Math.min(1, (life - age) / BURST.fade)
++      const to = 6.283185307179586 * by.chance(serial, i + 720)
++      const q = by.thrown(span(BURST.pieceOut, by.chance(serial, i + 760)), span(BURST.pieceUp, by.chance(serial, i + 800)), BURST.fall, 0, BURST.from, age)
++      const turns = BURST.pieceSpin * age * (0.5 + by.chance(serial, i + 880))
++      spin.set(turns + 6.283185307179586 * by.chance(serial, i + 900), turns * 0.6 * by.chance(serial, i + 920), to)
++      turn.setFromEuler(spin)
++      place.set(b[2]! + Math.cos(to) * q[0] * BALL, b[3]! + Math.sin(to) * q[0] * BALL, b[4]! + (q[1] + BURST.pieceLift) * BALL)
++      const k = span(BURST.pieceSize, by.chance(serial, i + 840)) * fade * by.keep(place, BALL * 0.3)
+       if (k <= 0) continue
+-      const seen = once ? once.px(place) : 0
+-      if (once) own.premultiply(once.back)
+-      if (whole) s.pieces.setMatrixAt(n++, own)
+-      const life = flight.life
+-      const fade = Math.min(1, (life - age) / BURST.fade) * (once ? once.glow : 1)
++      own.compose(place, turn, size.set(k, k, k))
++      s.pieces.setMatrixAt(n++, own)
+       const u = age / life
+-      for (const [from, till] of b[HANDED.edges] === 0 ? [] : BURST.edges) {
++      for (const [from, till] of BURST.edges) {
+         corner(from!, mid)
+         corner(till!, way)
+         const long = way.sub(mid).length()
+         mid.addScaledVector(way, 0.5)
+         lean.setFromUnitVectors(ALONG, way.normalize())
+-        const short = once && long * k * seen > once.long ? once.long / (long * k * seen) : 1
+-        s.edges.setMatrixAt(e, at.compose(mid, lean, size.set((long / 2) * short, BURST.edge * BALL, BURST.edge * BALL)).premultiply(own))
++        s.edges.setMatrixAt(e, at.compose(mid, lean, size.set(long / 2, BURST.edge * BALL, BURST.edge * BALL)).premultiply(own))
+         s.edges.setColorAt(e++, tint.setRGB(span([BURST.edgeHot[0]!, BURST.edgeCold[0]!], u) * fade, span([BURST.edgeHot[1]!, BURST.edgeCold[1]!], u) * fade, span([BURST.edgeHot[2]!, BURST.edgeCold[2]!], u) * fade))
+       }
+     }
+@@ -218,7 +103,7 @@
+   s.pieces.visible = n > 0
+   s.edges.count = e
+   s.edges.visible = e > 0
+-  if (n === 0 && e === 0) return
++  if (n === 0) return
+   s.pieces.instanceMatrix.needsUpdate = true
+   s.pieces.computeBoundingSphere()
+   s.edges.instanceMatrix.needsUpdate = true

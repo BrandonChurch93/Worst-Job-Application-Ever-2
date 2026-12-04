@@ -1,0 +1,239 @@
+--- /dev/null
++++ b/src/pages/step3/hand.ts
+@@ -0,0 +1,27 @@
++import type { Shape } from '../../stage/types'
++import { BALL } from '../../table/layout'
++import list from './film-events.json'
++
++// The hand-over of what glows at a strike, in the film. `on`: 1 leaves out this page's own sparks, floor ring, white core, burst strips, hot edges and strike lamp at every handed strike, for the effects to draw them; 0 is the film as it stands. `from`: the kind of the scene's event from whose frame on strikes are handed over; empty is every strike of the scene. `kind`: what a strike is called in the scene's events (`film-events.json`). `near`: how far, in balls, a strike's shape may lie from its event's place, which is written to a hundredth of a ball.
++export const HAND = { on: 0, from: 'flipper-save', kind: 'strike', near: 0.02 }
++
++interface Row { frame: number; kind: string; hard?: number; loot?: number; x?: number; y?: number }
++const ALL: Row[] = (list as { events: Row[] }).events
++const ROWS: Row[] = ALL.filter((e) => e.kind === HAND.kind)
++
++// The first film frame of the scene's event of kind `kind`, or the scene's first frame when `kind` is empty or no such event is listed.
++export const frameOf = (kind: string): number => ALL.find((e) => e.kind === kind)?.frame ?? list.first
++
++// The film frame, as the scene's events give it, of the strike drawn as `s` at `time` (the page's seconds of the scene): of the strikes listed at its place with its hardness and loot, the one whose frame lies nearest to the frame its age points back to; -1 when none is listed.
++export function fellAt(s: Shape, time: number): number {
++  const due = list.first + list.fps * (time - s.v![0]!)
++  let best = -1
++  for (const e of ROWS) {
++    if (e.hard !== s.v![1] || e.loot !== s.v![2] || Math.hypot((e.x ?? 0) * BALL - s.x, (e.y ?? 0) * BALL - s.y) > HAND.near * BALL) continue
++    if (best < 0 || Math.abs(e.frame - due) < Math.abs(best - due)) best = e.frame
++  }
++  return best
++}
++
++// Whether the strike drawn as `s` at `time` is handed over.
++export const handed = (s: Shape, time: number): boolean => HAND.on === 1 && fellAt(s, time) >= frameOf(HAND.from)
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -19,7 +19,7 @@
+ import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
+ import { berth } from './director-arrow'
+ import { CLOCK, filmOf, sceneOf } from './clock'
+-import { PARTED, SPENT, borne, cardUp, leaves, lets, restView, rested, slid, spared, spend, spentShots, tipped, way } from './spent'
++import { SPENT, borne, cardUp, leaves, lets, parted, restView, rested, slid, spared, spend, spentShots, tipped, way } from './spent'
+ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
+ import { aheadNow, fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, shortNow, VAC, vacNow, windOf } from './vacuum'
+ import { REST, restTrial, START_WORDS, type Rest } from './rest'
+@@ -38,6 +38,7 @@
+ import { firstShape, hold, holdBall, type Views } from './first'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
++import { handed } from './hand'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+ import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+@@ -1687,11 +1688,11 @@
+       const struck = s.fall ? [since - FALL.still - FALL.top, since - BEND.second / s.fall[2]!] : [-1, -1]
+       const knock = struck.some((t) => t >= 0 && t < KNOCK.over)
+       for (const shape of fixedShapes()) out.push(shape.id in rings ? { ...shape, v: shape.id === 'loader.ring' && knock ? [rings[shape.id]!, gone >= 0 && gone < LET.over ? gone : 9, ...struck] : shape.id === 'loader.ring' && gone >= 0 && gone < LET.over ? [rings[shape.id]!, gone] : [rings[shape.id]!] } : shape)
+-      const shell = s.phase === 'sealed' && s.home >= 0 ? [Math.max(0, 1 - s.opened / SHELL.open), 9, 0, 0, 0, 9, ...(s.mode === 'film' && rested === 2 ? [0, ...PARTED] : [])] : [shutOf(ago(s.took) / SHELL.shut), Math.max(0, ago(s.took) - SHELL.shut), 0, s.blow[0]!, s.blow[1]!, Math.min(9, s.t - s.blow[2]!), ...(ago(s.took) < SHELL.shut ? [1] : [])]
++      const shell = s.phase === 'sealed' && s.home >= 0 ? [Math.max(0, 1 - s.opened / SHELL.open), 9, 0, 0, 0, 9, ...(s.mode === 'film' && rested === 2 ? [0, ...parted()] : [])] : [shutOf(ago(s.took) / SHELL.shut), Math.max(0, ago(s.took) - SHELL.shut), 0, s.blow[0]!, s.blow[1]!, Math.min(9, s.t - s.blow[2]!), ...(ago(s.took) < SHELL.shut ? [1] : [])]
+       const lies = seen3()
+       for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : shape)
+       const hits = strikeShapes(s.fx, s.t)
+-      if (s.mode === 'film') for (const h of hits) h.v!.push(1)
++      if (s.mode === 'film') for (const h of hits) h.v!.push(1, ...(handed(h, s.time) ? [1] : []))
+       for (const shape of hits) out.push(shape)
+       const b0 = machine().balls[0]
+       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
+--- a/src/pages/step3/spent.ts
++++ b/src/pages/step3/spent.ts
+@@ -7,6 +7,10 @@
+ // `soon`: the seconds sooner the card begins to rise in the near view when the film's own value PINBALL_CARD says 'soon', so that it rises, whole, while the view goes back to the page's own; without that value it rises when the view is the page's own again.
+ // In the near view the clear ball's two halves are gone from sight when the shell is the first number of the way open, fading over the second number before that; as built they sink out of sight later.
+ export const PARTED = [0.4167, 0.1667]
++// The film's switch for a longer fade of those halves: at 1 they fade over `over` of the shell's opening in place of the second number of PARTED, three frames down in place of two; 0 is the film as it stands. The first number is never touched, so no step of the scene moves.
++export const FADE = { on: 0, over: 0.3333 }
++// The two numbers of the halves as the film draws them now.
++export const parted = (): number[] => [PARTED[0]!, FADE.on === 1 ? FADE.over : PARTED[1]!]
+ // The share of the shell's opening after which the ball lets him out: in the near view as soon as the halves are gone from sight, so that he never stands in the port alone; as built when it is wholly open.
+ export const lets = (): number => (rested === 2 ? PARTED[0]! : 1)
+ // The seconds by which that lets him out before the shell is wholly open, counted in whole steps as the page counts the opening: the card waits them as well, so that it begins on the step it does as built. `whole` is the seconds the shell takes to open.
+--- /dev/null
++++ b/src/table/handed.ts
+@@ -0,0 +1,2 @@
++// Where a strike's shape says that what glows at it is drawn by the effects and not here. `at`: the place in the strike's `v` of that mark (1 when handed over), right after the film's own mark. `edges`: the place in a burst's row, as the shell is posed, of whether its pieces' hot edges are drawn (0 leaves them out), right after the burst's age at the frame's first sample.
++export const HANDED = { at: 6, edges: 6 }
+--- a/src/table/real/lights/fx.ts
++++ b/src/table/real/lights/fx.ts
+@@ -16,6 +16,7 @@
+ import { buildShell, poseShell, type Shell } from './shell'
+ import { firstAt, onceAt, pxAt } from './once'
+ import { ONCE, THROW } from '../../once'
++import { HANDED } from '../../handed'
+ 
+ // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
+ // The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way, with `rimRound` sides. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `SHOW.foot` balls over the ball's foot is moved toward the camera's eye until it lies that high (`raised`), so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. The fifth number of the shape's `v` is the ball's speed in balls a second: the thin band loses its light evenly as the ball gains speed and is one with its halo from `rimFast` on, so a fast ball wears the halo alone and the thin line shows on a slow or a standing ball. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
+@@ -324,7 +325,8 @@
+     const heat = Math.max(0, Math.min(1, s.v![4] ?? 0))
+     const warm = HOT[serial % HOT.length]!
+     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
+-    if (age < FX.lightSeconds) {
++    const own = s.v![HANDED.at] !== 1
++    if (own && age < FX.lightSeconds) {
+       const k = 1 - age / FX.lightSeconds
+       given++
+       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
+@@ -332,7 +334,7 @@
+     const film = s.v![5] === 1
+     const thrownOut = film ? Math.ceil(FX.sparks[hard]! * SPARK.share) : FX.sparks[hard]!
+     const life = burst ? BURST.flash : film ? SPARK.seconds : FX.sparkSeconds
+-    if (old < life) {
++    if (own && old < life) {
+       const k = 1 - old / life
+       for (let i = 0; i < thrownOut; i++) {
+         const way = 6.283185307179586 * chance(serial, i)
+@@ -352,7 +354,7 @@
+         f.sparks.setColorAt(sparks++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
+       }
+     }
+-    if (film && !burst && old < SPARK.ember) {
++    if (own && film && !burst && old < SPARK.ember) {
+       const fade = Math.min(1, (SPARK.ember - old) / SPARK.fade)
+       const u = old / SPARK.ember
+       for (let i = 0; i < Math.ceil(thrownOut * SPARK.hot) && sparks < f.sparks.instanceMatrix.count; i++) {
+@@ -373,7 +375,7 @@
+         f.sparks.setColorAt(sparks++, tint.setRGB((SPARK.warm[0]! + (SPARK.cold[0]! - SPARK.warm[0]!) * u) * lit, (SPARK.warm[1]! + (SPARK.cold[1]! - SPARK.warm[1]!) * u) * lit, (SPARK.warm[2]! + (SPARK.cold[2]! - SPARK.warm[2]!) * u) * lit))
+       }
+     }
+-    if (age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
++    if (own && age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
+       const u = age / FX.ringSeconds
+       const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL
+       turn.setFromAxisAngle(UP, serial * SOFT.turn)
+@@ -381,7 +383,7 @@
+       f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3 * SOFT.level, hot[1]! * (1 - u) * 0.3 * SOFT.level, hot[2]! * (1 - u) * 0.3 * SOFT.level))
+     }
+     const flash = burst ? BURST.flash : film ? SPARK.seconds : FX.coreSeconds
+-    if (age < flash && hard > 0) {
++    if (own && age < flash && hard > 0) {
+       const u = age / flash
+       const r = (burst ? BURST.cores[hard]! : FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (film ? SPARK.core : 1)) * (0.5 + 0.5 * u) * BALL
+       turn.identity()
+@@ -407,8 +409,8 @@
+       }
+     }
+     if (burst && old < (lag === null ? BURST.seconds : THROW.life[1]!)) {
+-      bursts.push([age, serial, p[0], p[1], p[2], old])
+-      for (let i = 0; i < (thinned ? THROW.ray[1]! : BURST.shards) && sparks < f.sparks.instanceMatrix.count; i++) {
++      bursts.push([age, serial, p[0], p[1], p[2], old, own ? 1 : 0])
++      for (let i = 0; own && i < (thinned ? THROW.ray[1]! : BURST.shards) && sparks < f.sparks.instanceMatrix.count; i++) {
+         const life = shardLife(chance(serial, i + 680))
+         if (old >= life) continue
+         const fade = Math.min(1, (life - old) / BURST.fade) * BURST.dim
+--- a/src/table/real/lights/shell.ts
++++ b/src/table/real/lights/shell.ts
+@@ -3,6 +3,7 @@
+ import { BURST, shardLife } from '../../burst'
+ import { BALL } from '../../layout'
+ import { THROW } from '../../once'
++import { HANDED } from '../../handed'
+ import { lit } from '../light'
+ import type { Zone } from '../zone'
+ 
+@@ -201,7 +202,7 @@
+       const life = flight.life
+       const fade = Math.min(1, (life - age) / BURST.fade) * (once ? once.glow : 1)
+       const u = age / life
+-      for (const [from, till] of BURST.edges) {
++      for (const [from, till] of b[HANDED.edges] === 0 ? [] : BURST.edges) {
+         corner(from!, mid)
+         corner(till!, way)
+         const long = way.sub(mid).length()
+--- /dev/null
++++ b/tests/b-pinball-fade.test.ts
+@@ -0,0 +1,22 @@
++import { afterEach, describe, expect, it } from 'vitest'
++import { FADE, PARTED, lets, parted } from '../src/pages/step3/spent'
++
++describe('the longer fade of the clear ball\'s halves stands behind its own switch', () => {
++  afterEach(() => {
++    FADE.on = 0
++  })
++
++  it('is off as built, and off the halves fade as they stand', () => {
++    expect(FADE.on).toBe(0)
++    expect(parted()).toEqual(PARTED)
++  })
++
++  it('changes the length of the fade alone when on, never the share at which they are gone', () => {
++    const let0 = lets()
++    FADE.on = 1
++    expect(parted()).toEqual([PARTED[0], FADE.over])
++    expect(FADE.over).toBeGreaterThan(PARTED[1]!)
++    expect(PARTED[0]! - FADE.over).toBeGreaterThan(0)
++    expect(lets()).toBe(let0)
++  })
++})
+--- /dev/null
++++ b/tests/b-pinball-hand.test.ts
+@@ -0,0 +1,44 @@
++import { afterEach, describe, expect, it } from 'vitest'
++import { fellAt, frameOf, HAND, handed } from '../src/pages/step3/hand'
++import list from '../src/pages/step3/film-events.json'
++import { HANDED } from '../src/table/handed'
++import { BALL } from '../src/table/layout'
++import type { Shape } from '../src/stage/types'
++
++interface Row { frame: number; kind: string; hard?: number; loot?: number; x?: number; y?: number }
++const rows = (list as { events: Row[] }).events
++const strikes = rows.filter((e) => e.kind === HAND.kind)
++const drawn = (e: Row, age: number): Shape => ({ id: 'fx.0', part: 'fx', kind: 'box', x: e.x! * BALL, y: e.y! * BALL, w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: [age, e.hard!, e.loot!, 0, 0] }) as Shape
++const at = (e: Row, age: number): number => (e.frame - list.first) / list.fps + age
++
++describe('the hand-over of what glows at a strike stands behind its own switch', () => {
++  afterEach(() => {
++    HAND.on = 0
++  })
++
++  it('is off as built, and off no strike is handed over', () => {
++    expect(HAND.on).toBe(0)
++    for (const e of strikes) expect(handed(drawn(e, 0), at(e, 0))).toBe(false)
++  })
++
++  it('finds every listed strike by its place, hardness, loot and age', () => {
++    expect(strikes.length).toBeGreaterThan(0)
++    for (const e of strikes) for (const age of [0, 0.05, 0.4]) expect(fellAt(drawn(e, age), at(e, age))).toBe(e.frame)
++    expect(fellAt({ ...drawn(strikes[0]!, 0), x: -9 * BALL }, 0)).toBe(-1)
++  })
++
++  it('hands over the strikes from its event on and none before, when on', () => {
++    const from = frameOf(HAND.from)
++    expect(from).toBe(rows.find((e) => e.kind === HAND.from)!.frame)
++    expect(frameOf('')).toBe(list.first)
++    expect(strikes.some((e) => e.frame < from)).toBe(true)
++    expect(strikes.some((e) => e.frame >= from)).toBe(true)
++    HAND.on = 1
++    for (const e of strikes) expect(handed(drawn(e, 0.05), at(e, 0.05))).toBe(e.frame >= from)
++  })
++
++  it('marks a handed strike right after the film\'s own mark, and a burst right after its first age', () => {
++    expect(HANDED.at).toBe(6)
++    expect(HANDED.edges).toBe(6)
++  })
++})

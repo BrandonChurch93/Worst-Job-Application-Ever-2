@@ -1,0 +1,27 @@
+{
+ "title": "The cursor lying spent in the open ball: the leaning view beside the near view, at the same moment",
+ "out": "/home/user/workspace/sheets/order600-lying-leaning-beside-near.png",
+ "foot": "Why the left frame is 5450, not 5600: the leaning version rests 6.0 s and the near version 13.65 s, so on played 5600 the leaning version already has him getting up. On leaning 5450 and near 5600 he lies flat in the same pose, 69 frames before he starts to gather himself (MEASURED from the scene data of both). The card stands over him in the leaning version; in the near version it rises after he is up.",
+ "sides": [
+  {
+   "file": "/tmp/o600/lean/p-5450.png",
+   "view": "lean",
+   "played": 5450,
+   "head": "LEFT: the leaning view (update 12's version, back by its switch)",
+   "switchnote": "One word changed from Thursday's value, in a scratch copy; no commit.",
+   "overlaynote": "No commit made.",
+   "pose": "He lies flat, the ball open, the card standing.",
+   "frame": "Frame: played 5450 on the leaning version's own clock, the same moment as Thursday's 5600; my own draw call 5450."
+  },
+  {
+   "file": "/tmp/o600/near/p-5600.png",
+   "view": "near",
+   "played": 5600,
+   "head": "RIGHT: the near view (as Thursday's film has it)",
+   "switchnote": "Thursday's value, unchanged.",
+   "overlaynote": "Source files equal to the tree Thursday's pictures came from.",
+   "pose": "He lies flat, the ball open, no card yet.",
+   "frame": "Frame: played 5600 of Thursday's count; my own draw call 5600."
+  }
+ ]
+}

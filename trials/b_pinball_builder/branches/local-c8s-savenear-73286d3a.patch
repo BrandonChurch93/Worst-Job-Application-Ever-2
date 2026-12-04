@@ -1,0 +1,62 @@
+From 73286d3a3de492cd7ec7034e7716f4c9c0bf4860 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 09:18:47 +0000
+Subject: [PATCH] Trial, not for push: the nearer view at the save
+
+Kept local until the Builder has viewed the sheet. No tests, pins not edited.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step3/index.ts |  8 +++++++-
+ src/pages/step3/moves.ts | 12 ++++++++++++
+ 2 files changed, 19 insertions(+), 1 deletion(-)
+
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 68712cee..5ed2dece 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -23,7 +23,7 @@ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
+ import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
+ import { REST, restTrial, START_WORDS, type Rest } from './rest'
+ import { VIEWS } from './views'
+-import { driftAt, keyed, leadAt, moveAt, partWay } from './moves'
++import { driftAt, keyed, leadAt, moveAt, nearAt, partWay, SAVE_NEAR } from './moves'
+ import { chaseShape, launchKick, turned } from './launch'
+ import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
+ import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
+@@ -555,6 +555,12 @@ export function makePage(): PageLogic {
+     const spot = (p: readonly number[]): [number, number, number] => toWorld(px(MID + p[0]!), px(TIER_Y[mv!.move.tier]! + p[1]!), px(p[2]!))
+     const far = mv ? [spot(mv.move.eye), spot(mv.move.at)] : null
+     const near = mv && mv.move.from ? [spot(mv.move.from.eye), spot(mv.move.from.at)] : [own.eye, own.target]
++    const nr = mv ? null : nearAt(FILM, i, time, filmOf)
++    if (nr !== null) {
++      const b = ball()
++      const on = toWorld(px(b.x), px(b.y), px(b.z) + BALL / 2 - px(SAVE_NEAR.under))
++      return lens(FILM[i]![1], { ...own, eye: partWay(own.eye, toWorld(px(MID + SAVE_NEAR.eye[0]!), px(TIER_Y[SAVE_NEAR.tier]! + SAVE_NEAR.eye[1]!), px(SAVE_NEAR.eye[2]!)), nr), target: partWay(own.target, on, nr * SAVE_NEAR.look) })!
++    }
+     const dr = mv ? null : driftAt(FILM, i, time, filmOf)
+     const ld = mv || dr ? null : leadAt(FILM, i, time, filmOf)
+     const gone = (p: readonly number[], d: readonly number[], k: number): [number, number, number] => [p[0]! + px(d[0]!) * k, p[1]! - px(d[1]!) * k, p[2]! + px(d[2]!) * k]
+diff --git a/src/pages/step3/moves.ts b/src/pages/step3/moves.ts
+index 65aab71d..3869ef1d 100644
+--- a/src/pages/step3/moves.ts
++++ b/src/pages/step3/moves.ts
+@@ -74,3 +74,15 @@ export const leadAt = (film: readonly (readonly [number, string, number])[], i:
+ }
+ 
+ export const partWay = (a: readonly number[], b: readonly number[], k: number): [number, number, number] => [a[0]! + (b[0]! - a[0]!) * k, a[1]! + (b[1]! - a[1]!) * k, a[2]! + (b[2]! - a[2]!) * k]
++
++// The nearer view at the save, in the film. `on`: 1 is this view, 0 is the low view of the Street tier as it stands. `shot` and `nth` are as in `MOVES`. `eye`: where the lens ends, as `[across from the middle, down the tier, up]` in balls on floor `tier`. `seconds`: the film's seconds from the cut in which it gets there, fast at first and slowing into its place, so that the move is under way before the bat's blow. `look`: the share of the way the look goes from the view's own place to the clear ball; `under`: how far below the ball's middle it looks, in balls.
++export const SAVE_NEAR = { on: 1, shot: 'street-low', nth: 5, tier: 2, eye: [-1.6, 9.6, -1.4], seconds: 0.25, look: 1, under: 0 }
++
++export const nearAt = (film: readonly (readonly [number, string, number])[], i: number, time: number, clock: (scene: number) => number): number | null => {
++  if (!SAVE_NEAR.on || film[i]![1] !== SAVE_NEAR.shot) return null
++  let nth = 0
++  for (let j = 0; j < i; j++) if (film[j]![1] === SAVE_NEAR.shot) nth++
++  if (nth !== SAVE_NEAR.nth) return null
++  const u = Math.max(0, Math.min(1, (clock(time) - clock(film[i]![0])) / SAVE_NEAR.seconds))
++  return 1 - (1 - u) * (1 - u)
++}
+-- 
+2.53.0
+

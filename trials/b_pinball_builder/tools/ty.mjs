@@ -1,0 +1,5 @@
+const { logic } = await import(process.argv[2] + '/tools/lib/logic.mjs')
+const { load, close } = await logic()
+const L = await load('/src/table/layout.ts')
+console.log(L.TIER_Y, L.MID, L.BALL)
+await close()

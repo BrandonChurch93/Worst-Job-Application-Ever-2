@@ -1,0 +1,138 @@
+diff -ruN c1/src/pages/step3/drawn.ts s-hd4/src/pages/step3/drawn.ts
+--- c1/src/pages/step3/drawn.ts	2026-12-02 10:40:18.031128846 +0000
++++ s-hd4/src/pages/step3/drawn.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,20 +0,0 @@
+-// Parts the machine draws that the run has no body for, beside which the film's page throws a ball: the eye reads a knock there. The page names a seen knock for such a throw (seen.ts); the run and every frame stay as they are.
+-// ball: the ball whose throws are read, the clear ball; the steel balls' turns are not chased, by the Builder's ruling of December 2. near: ball widths between the ball's skin and the part's, at or under which the throw is a knock on the part.
+-// list: for each part the kind and the name its knock is told by, in the words of the layout's bodies, the radius of one of its uprights and the middles of its uprights at the height of a ball's middle, in balls on the page. The one part is the trestle of the wire ramp whose two legs the clear ball passes on film frames 6370 to 6373.
+-export const DRAWN = { ball: 0, near: 0.3, list: [{ kind: 'post', id: 'street.highway.trestle', r: 0.047, at: [[8.792, 42.001], [8.544, 41.066]] }] }
+-
+-// The listed part a ball's middle is beside, and the gap between their skins in ball widths: none, when no part is that near.
+-export const partAt = (ball: number, x: number, y: number, half: number): { part: number; gap: number } => {
+-  let part = -1
+-  let gap = DRAWN.near
+-  if (ball !== DRAWN.ball) return { part, gap }
+-  DRAWN.list.forEach((p, n) => {
+-    for (const u of p.at) {
+-      const d = Math.hypot(x - u[0]!, y - u[1]!) - half - p.r
+-      if (d > gap) continue
+-      gap = d
+-      part = n
+-    }
+-  })
+-  return { part, gap }
+-}
+diff -ruN c1/src/pages/step3/seen.ts s-hd4/src/pages/step3/seen.ts
+--- c1/src/pages/step3/seen.ts	2026-12-02 10:40:18.043128846 +0000
++++ s-hd4/src/pages/step3/seen.ts	2026-12-02 21:12:54.119128846 +0000
+@@ -1,13 +1,11 @@
+ import { R } from '../../table/layout'
+ import type { Tapped } from '../../table/physics'
+-import { DRAWN, partAt } from './drawn'
+ 
+ // The Builder's order of December 2: where the page throws a ball again beside another ball or a thing it does not touch, the eye reads a knock that the list of true hits lacks. The film's page sends one event for each, of its own sort.
+ // word: the first part of the event's name; the rest is as in a true hit (the kind of thing, its name, the ball, a speed in ball widths a second) and then the step of the throw, since the event is sent later. The speed is half the change of the ball's speed in the throw: what a true bounce that turns it so comes straight in at.
+ // turn: degrees a throw turns the ball by, from which it counts. skin: ball widths between two balls' skins, at or under which one is knocked by the other. soon: steps after the throw in which that gap is read, and in which a ball taken off the table is no longer drawn and has no knock.
+ // pair: steps before and after the throw with no true hit of the two balls. near: ball widths from a thing, at or under which the ball is knocked by it. thing: steps before and after the throw with no true hit of that thing.
+ // A throw whose ball lies outside the film's picture gives no event, by the Builder's ruling that a sound with nothing seen is the same fault turned round; it still counts as told, so the others stay as they are.
+-// A throw beside a part the machine draws and the run has no body for (drawn.ts), with no ball and no thing that near, is a knock on that part.
+ // held: steps back in which a touch still counts as held at the throw. wait: steps after the throw at which the event is sent, the longer of pair and thing.
+ export const SEEN = { word: 'seen', turn: 30, skin: 0.1, soon: 4, pair: 16, near: 0.3, thing: 24, held: 3, wait: 24 }
+ const BALL = 'ball'
+@@ -15,7 +13,7 @@
+ const WIDE = 2 * R
+ const FAR = 9
+ 
+-export interface Turn { step: number; ball: number; x: number; y: number; kind: string; id: string; gap: number; hard: number; open: boolean; held: number[]; other: number; skin: number; shown: boolean; part: number }
++export interface Turn { step: number; ball: number; x: number; y: number; kind: string; id: string; gap: number; hard: number; open: boolean; held: number[]; other: number; skin: number; shown: boolean }
+ export interface Sight { turns: Turn[]; real: [number, number, string][]; last: number[]; pairs: Record<string, number> }
+ export interface Knock { name: string; ball: number; x: number; y: number }
+ export const noSight = (): Sight => ({ turns: [], real: [], last: [], pairs: {} })
+@@ -50,7 +48,7 @@
+     const [kind, id] = handle === undefined ? ['', ''] : names.get(handle) ?? ['', '']
+     const d = handle === undefined ? 0 : Math.hypot(x - px!, y - py!)
+     const held = t.pre.map((_, o) => o).filter((o) => o !== i && (sight.pairs[pairOf(i, o)] ?? -FAR) >= since)
+-    sight.turns.push({ step, ball: i, x, y, kind, id, gap: handle === undefined ? FAR : d - R, hard: Math.hypot(b0 - a0, b1 - a1) / 2, open: !((sight.last[i] ?? -FAR) >= since), held, other: -1, skin: FAR, shown: shown(i, x, y), part: partAt(i, x, y, R).part })
++    sight.turns.push({ step, ball: i, x, y, kind, id, gap: handle === undefined ? FAR : d - R, hard: Math.hypot(b0 - a0, b1 - a1) / 2, open: !((sight.last[i] ?? -FAR) >= since), held, other: -1, skin: FAR, shown: shown(i, x, y) })
+   }
+   sight.turns = sight.turns.filter((turn) => step - turn.step > SEEN.soon || t.balls[turn.ball]?.mode !== OFF)
+   for (const turn of sight.turns) {
+@@ -72,13 +70,10 @@
+     const high = steelOf(Math.max(turn.ball, turn.other))
+     const byBall = turn.other >= 0 && turn.skin <= SEEN.skin && !turn.held.includes(turn.other) && none(turn, low, high, SEEN.pair)
+     const byThing = turn.open && turn.kind !== '' && turn.gap <= SEEN.near && none(turn, turn.ball, turn.id, SEEN.thing)
+-    const drawn = !byBall && !byThing && turn.open && turn.part >= 0 ? DRAWN.list[turn.part]! : null
+-    if (!byBall && !byThing && !drawn) continue
++    if (!byBall && !byThing) continue
+     const ball = byBall && (!byThing || turn.skin <= turn.gap)
+-    const kind = drawn ? drawn.kind : turn.kind
+-    const id = drawn ? drawn.id : turn.id
+-    if (turn.shown) out.push({ name: `${SEEN.word}:${ball ? BALL : kind}:${ball ? high : id}:${ball ? low : turn.ball}:${turn.hard.toFixed(2)}:${turn.step}`, ball: turn.ball, x: turn.x, y: turn.y })
+-    real(sight, turn.step, ball ? low : turn.ball, ball ? high : id)
++    if (turn.shown) out.push({ name: `${SEEN.word}:${ball ? BALL : turn.kind}:${ball ? high : turn.id}:${ball ? low : turn.ball}:${turn.hard.toFixed(2)}:${turn.step}`, ball: turn.ball, x: turn.x, y: turn.y })
++    real(sight, turn.step, ball ? low : turn.ball, ball ? high : turn.id)
+   }
+   sight.turns = sight.turns.filter((turn) => step - turn.step < SEEN.wait && step >= turn.step)
+   sight.real = sight.real.filter((r) => step - r[0] <= SEEN.wait + Math.max(SEEN.pair, SEEN.thing) && step >= r[0])
+diff -ruN c1/src/pages/step3/spent.ts s-hd4/src/pages/step3/spent.ts
+--- c1/src/pages/step3/spent.ts	2026-12-03 02:23:47.224253731 +0000
++++ s-hd4/src/pages/step3/spent.ts	2026-12-02 21:12:54.119128846 +0000
+@@ -4,7 +4,7 @@
+ // The film's rest on the result screen, where the arrow lies spent, pants, gathers himself and rises before he goes to Continue. The poses are the cursor's own: the page only tells it the time, every step from the ball's opening to the scene's end. Each list is `[as built, with the rest, with the rest in the near view]`. `leave` and `travel`: the seconds before the press at which the pointer leaves the port and the seconds it takes to the button. `out`: the seconds before the press at which the view begins to go back to the page's own. `card`: the seconds before the press at which the card begins to rise. `in`: the scene's second at which the view begins to go nearer, as the ball rolls into the port, and the seconds that move takes. `back`: the seconds the move back to the page's own view takes, as the list. `lies`: how far south of the middle of the page's own view the ball is as the near view's move in begins, in ball widths. `stand`: the seconds he stands, up, before the near view begins to go back. `lift`: the seconds before he is up at which his body first leaves the dish. `hair`: seconds a shot begins before its frame, so that the frame is in it.
+ export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0, 2.1, 7.05], card: [1.5, 1.5, 6.05], in: [37.7602, 1.0231], back: [0, 0.6, 1], stand: 0.2, lift: 1.2333, lies: 6.4792, hair: 0.0001 }
+ // In the near view the clear ball's two halves are gone from sight when the shell is the first number of the way open, fading over the second number before that; as built they sink out of sight later.
+-export const PARTED = [0.4167, 0.3333]
++export const PARTED = [0.4167, 0.1667]
+ // The seconds the film's own values give the scene for the rest, and which view it is seen in: 'near' on him in the port, the card rising only when he is up and the view is the page's own again; 'lean' from the south with the card over him; 'above' straight down on port and card; 'straight' the scene as built, with no rest. Without those values the scene is as built.
+ const seconds = (film as { PINBALL_REST?: number }).PINBALL_REST ?? 0
+ export const view = seconds > 0 ? (film as { PINBALL_VIEW?: string }).PINBALL_VIEW ?? 'straight' : 'straight'
+diff -ruN c1/src/table/once.ts s-hd4/src/table/once.ts
+--- c1/src/table/once.ts	2026-12-02 22:13:23.411128846 +0000
++++ s-hd4/src/table/once.ts	2026-12-02 21:12:54.127128846 +0000
+@@ -2,4 +2,4 @@
+ // `id`, `part`: that shape. Its `v` is, for the view of now and then for the view of the first sample, the eye and the place looked at in page pixels, the upright as a direction and the angle of view in degrees, and last the seconds since the first sample. `count`: how many numbers that is. `kept`: how many steps' views the page keeps to reach back to the frame's first step. `same`: two times nearer than this share of a step are the same step. The shape stands at the middle of the ball with the arrow as the first sample had it, and its `w` is 1 where that ball is guarded, so that what keeps clear of the ball keeps clear of it as the first sample did. `glow`: the share of their light the hot sides of a burst's shell pieces keep, drawn once a frame while the pieces themselves are drawn in every sample. `long`: the most film px such a side may be long, in a frame `frame` px wide and high.
+ export const ONCE = { id: 'lens.first', part: 'table-lights', count: 21, kept: 6, same: 0.25, glow: 0.66, long: 60, frame: [960, 540] }
+ // Film only: how the pieces of a steel ball's shell are thrown at the last save, so that they are seen. `aim`: the place on the street's floor they are thrown toward, in balls from the playfield's middle line and from the top of the third tier, up the table from where the ball with the arrow stands, the way it leaves. `spread`: how far to either side of that heading a piece may go, in radians. `out`, `up`: their speed along the floor and upward, in balls a second; below nought a piece is thrown at the floor and lies there. `life`: the shortest and the longest a piece is drawn, in seconds. `reach`: the smallest and the largest a piece may reach on film, in film px, each piece by its own chance; a piece that would reach further is drawn smaller. `once`: true, a piece is drawn once a frame where the first sample saw it, so that it keeps a hard edge while the view turns; false, in every sample, so that it smears with the world. `clear`: true, a piece the first sample saw behind the ball with the arrow is not drawn, so none is seen through its glass. `thick`: how thick the shell is, in balls. `steel`: its colour, then how much it is metal and how rough. `skip`: a piece that lands skips on up the table, each skip keeping this share of its speed upward and this share of its speed along the floor, until it would leave the floor slower than the third number, in balls a second; there it has come to rest. `rest`: the seconds after coming to rest in which it is gone. `stray`: the share of the pieces thrown aside of the heading (none now), by how many radians, and how many times faster at the least and at the most, each by its own chance. `wall`: the share of the steel's colour the four broken walls of a piece keep, and the share its hollow inner side keeps. `cool`: of that, the share of red, of green and of blue, so that the fire's red light leaves the walls and the hollow steel and not pink. `over`: where in the draw's order the pieces and their hot sides stand, after the ball's trail, so that a piece in the trail's light keeps its steel. `ray`: once the youngest shell is older than the third number, in seconds, no thin shard of a burst is longer than the first number in film px and of each burst only as many as the second number are drawn. `berth`: where the ball with the arrow stands at the last save, as `aim` is given, and how near to it a burst may lie, in balls: a burst nearer throws no piece, for its pieces would start hidden behind that ball and come out of nothing. `face`: the share of the steel's colour the outer face of a piece keeps, so that none stands pale beside the white arrow.
+-export const THROW = { aim: [-1.7, 6.4], spread: 1, out: [5, 14], up: [-2.8, 4], life: [13 / 60, 16 / 60], reach: [34, 72], once: true, clear: true, thick: 0.08, steel: [0.62, 0.64, 0.68, 0.9, 0.35], skip: [0.45, 0.6, 1.2], rest: 4 / 60, stray: [0, -0.96, 1.5, 2.4], wall: [0.14, 0.14], cool: [0.55, 0.8, 1], over: [6.2, 6.4], ray: [76, 2, 1 / 60], berth: [1.29, 8.36, 2], face: 0.13 }
++export const THROW = { aim: [-1.7, 6.4], spread: 1, out: [5, 14], up: [-2.8, 4], life: [13 / 60, 16 / 60], reach: [34, 72], once: true, clear: true, thick: 0.08, steel: [0.62, 0.64, 0.68, 0.9, 0.35], skip: [0.45, 0.6, 1.2], rest: 4 / 60, stray: [0, -0.96, 1.5, 2.4], wall: [0.14, 0.28], cool: [0.55, 0.8, 1], over: [6.2, 6.4], ray: [76, 2, 1 / 60], berth: [1.29, 8.36, 2], face: 0.27 }
+--- c1/tests/b-pinball-hits.test.ts	2026-12-02 10:40:41.883128846 +0000
++++ s-hd4/tests/b-pinball-hits.test.ts	2026-12-02 21:12:54.139128846 +0000
+@@ -4,11 +4,10 @@
+ import { cueOfEvent } from '../src/audio/cues'
+ import { pages } from '../src/pages'
+ import { attend, BALL_KIND, DOOR, HEARD, THROWN } from '../src/pages/step3/hits'
+-import { DRAWN, partAt } from '../src/pages/step3/drawn'
+ import { alike, SEEN } from '../src/pages/step3/seen'
+ import { seenAt } from '../src/pages/step3/show'
+ import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+-import { BALL, R, table } from '../src/table/layout'
++import { table } from '../src/table/layout'
+ import { TAP } from '../src/table/physics'
+ import type { CameraPose, Shape } from '../src/stage/types'
+ 
+@@ -129,25 +128,6 @@
+     }
+   })
+ 
+-  it('names one knock for the drawn trestle the run has no body for, where the clear ball is thrown beside its leg', () => {
+-    const bodies = new Set([...table.segs.map((s) => s.id), ...table.posts.map((p) => p.id), ...table.bumpers.map((b) => b.id), ...table.models.map((m) => m.id), ...table.flippers.map((f) => f.id)])
+-    for (const p of DRAWN.list) expect(bodies.has(p.id), p.id).toBe(false)
+-    const told = heard.knocks.filter((k) => DRAWN.list.some((p) => p.id === k.name.split(':')[2]))
+-    expect(told.length).toBe(DRAWN.list.length)
+-    for (const k of told) {
+-      const [, kind, id, ball, , step] = k.name.split(':')
+-      const part = DRAWN.list.findIndex((p) => p.id === id)
+-      expect(kind).toBe(DRAWN.list[part]!.kind)
+-      expect(Number(ball)).toBe(DRAWN.ball)
+-      const shot = heard.shots[Math.floor((Number(step) + 1) / PER)]!
+-      const b = shot.balls.find((s) => s.id === CLEAR)!
+-      const at = partAt(DRAWN.ball, (b.x + b.w / 2) / BALL, (b.y + b.h / 2) / BALL, R)
+-      expect(at.part).toBe(part)
+-      expect(at.gap).toBeLessThanOrEqual(DRAWN.near)
+-    }
+-    expect(partAt(DRAWN.ball + 1, DRAWN.list[0]!.at[0]![0]!, DRAWN.list[0]!.at[0]![1]!, R).part).toBe(-1)
+-  })
+-
+   it('reads each throw once where a reader set before the page leaves the list of throws as it is', () => {
+     expect(beside.knocks).toEqual(heard.knocks)
+     expect(beside.hits).toEqual(heard.hits)

@@ -1,0 +1,50 @@
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -19,7 +19,7 @@
+ import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
+ import { berth } from './director-arrow'
+ import { CLOCK, filmOf, sceneOf } from './clock'
+-import { PARTED, SPENT, borne, cardUp, leaves, restView, rested, slid, spend, spentShots, tipped, way } from './spent'
++import { PARTED, SPENT, borne, cardUp, leaves, lets, restView, rested, slid, spared, spend, spentShots, tipped, way } from './spent'
+ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
+ import { aheadNow, fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, shortNow, VAC, vacNow, windOf } from './vacuum'
+ import { REST, restTrial, START_WORDS, type Rest } from './rest'
+@@ -1507,7 +1507,7 @@
+         if (b.mode === 'hold' && b.hold === 'outlet') {
+           if (s.home < 0) s.home = s.t
+           s.opened += dt
+-          if (s.opened >= SHELL.open) {
++          if (s.opened >= SHELL.open * (s.mode === 'film' ? lets() : 1)) {
+             mc.remove(0)
+             s.phase = 'open'
+             s.opened = 0
+@@ -1526,7 +1526,7 @@
+           if (!(s.mode === 'film' && rested === 2)) io.emit('peel-up', outlet.x, outlet.y, true)
+         }
+         if (s.mode === 'film' && leaves(T.press - sceneOf(io.time)) && once('peel-late')) io.emit('peel-up', outlet.x, outlet.y, true)
+-        if (s.mode === 'film' ? cardUp(s.opened, 0.7) : s.opened >= 0.7) s.phase = 'result'
++        if (s.mode === 'film' ? cardUp(s.opened, 0.7 + spared(SHELL.open)) : s.opened >= 0.7) s.phase = 'result'
+       } else if (s.phase === 'result') {
+         s.result += dt
+         const over = io.pointer.x >= go.x && io.pointer.x <= go.x + go.w && io.pointer.y >= go.y && io.pointer.y <= go.y + go.h
+--- a/src/pages/step3/spent.ts
++++ b/src/pages/step3/spent.ts
+@@ -7,6 +7,18 @@
+ // `soon`: the seconds sooner the card begins to rise in the near view when the film's own value PINBALL_CARD says 'soon', so that it rises, whole, while the view goes back to the page's own; without that value it rises when the view is the page's own again.
+ // In the near view the clear ball's two halves are gone from sight when the shell is the first number of the way open, fading over the second number before that; as built they sink out of sight later.
+ export const PARTED = [0.4167, 0.1667]
++// The share of the shell's opening after which the ball lets him out: in the near view as soon as the halves are gone from sight, so that he never stands in the port alone; as built when it is wholly open.
++export const lets = (): number => (rested === 2 ? PARTED[0]! : 1)
++// The seconds by which that lets him out before the shell is wholly open, counted in whole steps as the page counts the opening: the card waits them as well, so that it begins on the step it does as built. `whole` is the seconds the shell takes to open.
++export const spared = (whole: number): number => {
++  let [sum, steps, early] = [0, 0, -1]
++  while (sum < whole) {
++    sum += 1 / stepHz
++    steps++
++    if (early < 0 && sum >= whole * lets()) early = steps
++  }
++  return (steps - early) / stepHz
++}
+ // The seconds the film's own values give the scene for the rest, and which view it is seen in: 'near' on him in the port, the card rising only when he is up and the view is the page's own again; 'lean' from the south with the card over him; 'above' straight down on port and card; 'straight' the scene as built, with no rest. Without those values the scene is as built.
+ const seconds = (film as { PINBALL_REST?: number }).PINBALL_REST ?? 0
+ export const view = seconds > 0 ? (film as { PINBALL_VIEW?: string }).PINBALL_VIEW ?? 'straight' : 'straight'

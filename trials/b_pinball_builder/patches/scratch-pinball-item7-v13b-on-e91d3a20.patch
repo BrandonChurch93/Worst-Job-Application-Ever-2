@@ -1,0 +1,1612 @@
+diff --git a/src/config.ts b/src/config.ts
+index bd7beff..f1147da 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -1,9 +1,67 @@
+ // The one typed copy of config/showcase.json, checked at startup.
+ // No other file holds a number, an id, a name or an approved image path that the config holds.
+ import raw from '../config/showcase.json'
++import order from './film-order.json'
+ 
+ export type Config = typeof raw
+-export const config: Config = raw
++
++// The film's one switch on its order, src/film-order.json. Off, the config is the file as it is. On, the film reads no Step 2: the unit and its beats are left out
++// of film.units and film.beats, and the file keeps them. The frames of the film as the file has it stay the numbers every scene is written in (unitStart, sourceFrame).
++const OUT: readonly string[] = order.cutStep2 ? ['step2'] : []
++const startIn = (units: readonly { id: string; seconds: number }[], id: string): number => {
++  let t = 0
++  for (const u of units) {
++    if (u.id === id) return t
++    t += u.seconds
++  }
++  throw new Error(`No page called "${id}" in film.units`)
++}
++const ids = raw.film.units.map((u) => u.id)
++const seam: readonly (string | undefined)[] = OUT.length ? [ids[ids.indexOf(OUT[0]!) - 1], ids[ids.indexOf(OUT[OUT.length - 1]!) + 1]] : []
++// The opening on the careers page as the film plays it, also of src/film-order.json: 'scroll' is the config as it is. Another way gives the unit its own length
++// and its four beats their own times; src/pages/marketing/opening.ts holds what the page does with it.
++export type OpeningWay = 'scroll' | 'hold' | 'light'
++export const OPENING_WAY = order.opening as OpeningWay
++const way = OPENING_WAY === 'scroll' ? null : order.openings[OPENING_WAY]
++const FIRST = raw.film.units[0]!.id
++const firstBeats = raw.film.beats.filter((b) => b.unit === FIRST)
++const firstEnd = raw.film.units[0]!.seconds
++const lastFrom = firstBeats[firstBeats.length - 1]!.from
++const openingBeats = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => {
++  if (!way || b.unit !== FIRST) return b
++  const k = firstBeats.indexOf(b)
++  const press = way.seconds - (firstEnd - lastFrom)
++  const cuts = [0, firstBeats[0]!.to, way.second, press, way.seconds]
++  return { ...b, from: cuts[k]!, to: cuts[k + 1]!, event: k === 1 ? null : b.event }
++}
++// The seconds the arrow lies beaten on the result card of the pinball step before it presses Continue (change note 013 item 7), also of src/film-order.json.
++// film.units keeps its number: the film's pinball unit and its last beat are that much longer here, and 0 when the rest is off.
++export const PINBALL_VIEW: string = order.pinballRest.view
++export const PINBALL_REST = PINBALL_VIEW === 'straight' ? 0 : (order.pinballRest.seconds as Record<string, number>)[PINBALL_VIEW] ?? 0
++export const PINBALL_SLOW = 0
++export const PINBALL_CARD: string = 'soon'
++const RESTS = 'pinball'
++const restBeats = raw.film.beats.filter((b) => b.unit === RESTS)
++const rested = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (PINBALL_REST > 0 && b === restBeats[restBeats.length - 1] ? { ...b, to: b.to + PINBALL_REST } : b)
++const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : PINBALL_REST > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + PINBALL_REST } : u))
++export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
++export const config: Config = OUT.length || way || PINBALL_REST > 0 ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(openingBeats).map(rested) } } : raw
++export const allBeats = raw.film.beats
++// The frame of the film as the file has it that a frame of the film as it is played stands for: the same moment of the same unit.
++// `held`: a unit longer here than in the file stays on its own last frame there, so that no reader of the film's frame takes its tail for the next unit.
++export const sourceFrame = (frame: number, held = false): number => {
++  let t = 0
++  for (const u of config.film.units) {
++    const first = Math.round(t * raw.film.fps)
++    t += u.seconds
++    if (frame < Math.round(t * raw.film.fps) || u === config.film.units[config.film.units.length - 1]) {
++      const start = Math.round(startIn(raw.film.units, u.id) * raw.film.fps)
++      const own = Math.round(raw.film.units.find((x) => x.id === u.id)!.seconds * raw.film.fps)
++      return start + (held ? Math.min(frame - first, own - 1) : frame - first)
++    }
++  }
++  return frame
++}
+ 
+ export interface Checks {
+   // Every file under references/approved/, as the build's index lists them. Null where the folder does not exist: the host never gets it.
+@@ -38,7 +96,7 @@ export function configProblems(c: Config, checks: Checks): string[] {
+ 
+   const filmUnits = new Set(c.film.units.map((u) => u.id))
+   const units = new Set(c.units.map((u) => u.id))
+-  const beats = new Set(c.film.beats.map((b) => b.id))
++  const beats = new Set([...c.film.beats.map((b) => b.id), ...FILM_CUT.beats])
+   const cameras = new Set([...Object.keys(c.cameras), 'film'])
+   const keys = new Set(c.keys.map((k) => k.id))
+ 
+@@ -104,14 +162,8 @@ export function fail(problems: string[]): never {
+ // Small readers the rest of the code uses instead of reaching into the config by hand.
+ export const stepHz = config.sim.stepHz
+ export const filmSeconds = () => config.film.units.reduce((s, u) => s + u.seconds, 0)
+-export const unitStart = (id: string) => {
+-  let t = 0
+-  for (const u of config.film.units) {
+-    if (u.id === id) return t
+-    t += u.seconds
+-  }
+-  throw new Error(`No page called "${id}" in film.units`)
+-}
++export const unitStart = (id: string) => startIn(raw.film.units, id)
++export const filmStart = (id: string) => startIn(config.film.units, id)
+ export const beat = (id: string) => {
+   const b = config.film.beats.find((x) => x.id === id)
+   if (!b) throw new Error(`No beat called "${id}"`)
+diff --git a/src/cursor/body.ts b/src/cursor/body.ts
+index 244e86d..13254a4 100644
+--- a/src/cursor/body.ts
++++ b/src/cursor/body.ts
+@@ -2,8 +2,13 @@ import { config, stepHz } from '../config'
+ import { hash01 } from '../core/random'
+ import type { Emit } from '../stage/types'
+ import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
++import { FLUNG, FLUNG_STEPS, bracedPose, flungAt, flungPose, struckAt, type Brace, type Flung, type Lain } from './film/flung'
++import { spentPose, spentWay, type Spent } from './film/spent'
++import { TUGGED, tuggedPose } from './film/tugged'
+ import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
+ 
++const filmFrameNow = (): number | null => null
++
+ export const ACTING = ['plain', 'confident', 'nervous', 'shocked', 'angry', 'scared', 'proud', 'exhausted'] as const
+ export const REACTIONS = ['anticipate', 'flinch', 'doubleTake', 'recoil', 'dustOff', 'jump', 'duck', 'startle', 'cower', 'rear', 'snap', 'tap', 'dart', 'fume', 'stamp'] as const
+ export const DAMAGE = ['burn', 'shredded', 'reassembled', 'flattened', 'scorched'] as const
+@@ -147,11 +152,18 @@ export interface CursorPose {
+   rides?: boolean
+   // Standing in the room over a page that is coming in: the room's lights are brought round to it.
+   over?: boolean
++  // In the film's fight alone: what the hits have left on it, and the gold it carries.
++  // In the film alone, on the pinball's result screen: how it lies, pants and gets up.
++  spent?: Spent
++  // In the film alone, thrown by the one hit: how it lies and gets up.
++  lain?: Lain
+ }
+ 
+ export interface Place { x: number; y: number; z: number }
+ 
+ interface State {
++  spent?: [number, number, number?, number?]
++  trudge?: number
+   x: number
+   y: number
+   z: number
+@@ -191,6 +203,8 @@ interface State {
+   shed: number
+   // What holds the arms asks for this much more lean, in radians.
+   heave?: number
++  hauled?: { k: number; ux: number; uy: number }
++  hauling?: boolean
+   shedHands: [Place, Place] | null
+   arms: boolean
+   hands: [Place, Place] | null
+@@ -205,6 +219,8 @@ interface State {
+   drive: { x: number; y: number; z: number } | null
+   handback: number
+   shove: { x: number; y: number; t: number } | null
++  flung?: Flung
++  brace?: Brace
+   from: { x: number; y: number; over?: number }
+   aimed: number | null
+   // What the page asks of the body over its springs: an angle struck and held, a length pressed and held, a reaction held at its phase, a swing that dies away.
+@@ -214,6 +230,7 @@ interface State {
+   size?: number
+   sizeV?: number
+   spread?: { to: number; left: number } | null
++  wet?: { to: number; now: number }
+   held: number
+   sway: { amount: number; hz: number; whole: number; t: number } | null
+   swing: number
+@@ -326,8 +343,35 @@ export class CursorBody {
+     this.s.strips = null
+   }
+ 
+-  knock(vx: number, vy: number, vz = 0): void {
++  // The film's flinch before a blow from that way: tilted and curled away from it, its length kept.
++  brace(vx: number, vy: number): void {
++    const far = Math.hypot(vx, vy)
++    if (far >= 1 && filmFrameNow() !== null && !this.s.flung) this.s.brace = { ux: vx / far, uy: vy / far, n: 0 }
++  }
++
++  knock(vx: number, vy: number, vz = 0, asked = false): void {
+     const s = this.s
++    const far = Math.hypot(vx, vy)
++    const thrown = asked && filmFrameNow() !== null
++    if (thrown && far >= 1 && s.flung) {
++      s.flung.x += (vx / far) * FLUNG.jolt[1]
++      s.flung.y += (vy / far) * FLUNG.jolt[1]
++      s.flung.jolt = [s.flung.n, vx / far, vy / far]
++      return
++    }
++    if (thrown && far >= 1 && s.taken === null && !s.air && !s.inBall) {
++      for (const w of s.damage) {
++        if (!w.fresh || w.kind !== 'burn') continue
++        const at = struckAt(vx / far, vy / far)
++        w.x = at[0]
++        w.y = at[1]
++        w.fresh = false
++      }
++      s.shove = null
++      s.brace = undefined
++      s.flung = { x: s.x, y: s.y, ux: vx / far, uy: vy / far, n: 0, spin: this.hand && s.drawn !== undefined ? s.drawn - softLean(s.lean) : s.spin + s.swing, top: s.ground }
++      return
++    }
+     if (this.hand) s.thrown = dt
+     s.vx += vx
+     s.vy += vy
+@@ -427,6 +471,22 @@ export class CursorBody {
+     s.squashV = 0
+   }
+ 
++  // The film's fight alone, told each step the second of the scene: the hits, what they leave and how it feels are functions of that second.
++  direct(time: number): void {
++    const s = this.s
++  }
++
++  // The film's result screen of the pinball alone, told each step: the seconds since the ball let it out and the seconds until it presses. `out`: seconds before the press at which the view begins to go back. `card`: seconds after that at which the page's card begins to show, its own where not given.
++  spent(since: number, until: number, out?: number, card?: number): void {
++    this.s.spent = [since, until, out, card]
++  }
++
++  // The film's way from the port to the button, told each step: the share of its time gone. Gives back the share of the way done by then.
++  trudge(k: number): number {
++    this.s.trudge = k
++    return spentWay(k)
++  }
++
+   // Laid flat on the ground for `seconds`: the outline is drawn `scale` times its size in both directions and lies on the ground with no height under it. Then it springs back, once past its size.
+   spread(scale: number, seconds: number): void {
+     const s = this.s
+@@ -435,6 +495,12 @@ export class CursorBody {
+     s.sizeV = 0
+   }
+ 
++  // In the film the page may ask for sweat whatever the arrow feels: `amount` of it, eased in and out as a feeling's own sweat is.
++  wet(amount: number): void {
++    const s = this.s
++    s.wet = { to: Math.min(1, Math.max(0, amount)), now: s.wet?.now ?? 0 }
++  }
++
+   // The running reaction stops at the phase it has reached and stays there for `seconds`: a held pose. A new reaction ends the hold.
+   hold(seconds: number): void {
+     if (this.s.reaction !== null) this.s.held = Math.max(0, seconds)
+@@ -543,7 +609,22 @@ export class CursorBody {
+     const shoved = this.hand && s.shove !== null
+     const tail = this.hand && (s.tail ?? 0) > HIT.hold
+     if ((s.tail ?? 0) > 0) s.tail = s.tail! + dt > TAIL.over ? 0 : s.tail! + dt
+-    if (s.shove && !s.air && s.taken === null && !s.inBall) {
++    const zzB = (globalThis as { __zz?: { braceAt?: number } }).__zz?.braceAt
++    if (zzB !== undefined && filmFrameNow() === zzB) this.brace(-900, 0)
++    const zzJ = (globalThis as { __zz?: { jolts?: number[][] } }).__zz?.jolts
++    if (zzJ && s.flung) for (const j of zzJ) if (filmFrameNow() === j[0] && !(s.flung.jolt && s.flung.n - s.flung.jolt[0] < 2)) this.knock(j[1]!, j[2]!, 0, true)
++    if (s.flung) {
++      const f = s.flung
++      f.n += dt * config.film.fps
++      const at = flungAt(f)
++      const px = f.x + f.ux * at.along
++      const py = f.y + f.uy * at.along
++      const zzHold = (globalThis as { __zz?: { hold?: number } }).__zz?.hold
++      const zx = zzHold ? px : tx
++      const zy = zzHold ? py : ty
++      s.vx = (px + (zx - px) * at.back - s.x) / dt
++      s.vy = (py + (zy - py) * at.back - s.y) / dt
++    } else if (s.shove && !s.air && s.taken === null && !s.inBall) {
+       s.shove.t += dt
+       const u = Math.min(1, Math.max(0, (s.shove.t - HIT.hold) / HIT.back))
+       if (this.hand && u > 0 && s.reaction === 'recoil') s.reaction = null
+@@ -599,7 +680,7 @@ export class CursorBody {
+       if (now < MOVE.off && before >= MOVE.off && !(this.hand && s.arms)) s.squashV -= MOVE.land
+     }
+     let hop = 0
+-    const walking = !s.air && s.taken === null && !s.inBall && now > 180 && gait.hop > 0
++    const walking = !s.flung && !s.air && s.taken === null && !s.inBall && now > 180 && gait.hop > 0
+     if (walking) {
+       s.stride += (now * dt) / gait.stride
+       if (s.stride >= 1) {
+@@ -626,6 +707,13 @@ export class CursorBody {
+       s.z = floor
+       s.vz = Math.max(0, s.vz)
+     }
++    if (s.flung) {
++      const f = s.flung
++      const at = flungAt(f)
++      f.top = Math.max(f.top, s.ground)
++      s.z = f.top + (s.ground - f.top) * at.back + (floor - s.ground) * (1 - FLUNG.low * at.lie) + at.up
++      s.vz = 0
++    }
+     if (s.spread) {
+       s.size = s.spread.to
+       s.sizeV = 0
+@@ -642,7 +730,23 @@ export class CursorBody {
+       }
+     }
+     for (const key of FEEL_KEYS) s.feel[key] += (FEEL[s.acting][key] - s.feel[key]) * Math.min(1, (dt * 3) / FEEL_EASE[key])
+-    const pose = s.reaction ? reactionPose(s.reaction, 1 - s.reactionLeft / REACTION_SECONDS[s.reaction], s.dir) : null
++    if (s.wet) s.wet.now += (s.wet.to - s.wet.now) * Math.min(1, (dt * 3) / FEEL_EASE.sweat)
++    const posed = s.reaction && !s.flung ? reactionPose(s.reaction, 1 - s.reactionLeft / REACTION_SECONDS[s.reaction], s.dir) : null
++    const tugged = filmFrameNow() !== null && !(globalThis as { __zz?: { notug?: number } }).__zz?.notug && (s.arms || s.taken === 'shredder')
++    const hauling = tugged && posed !== null && (s.reaction === 'rear' || s.reaction === 'cower' || s.reaction === 'recoil')
++    const pose = hauling ? tuggedPose(posed, s.feel.stretch) : posed
++    s.hauling = hauling
++    if (tugged || s.hauled) {
++      const h = s.hauled ?? { k: 0, ux: 0, uy: -1 }
++      if (s.arms && s.hands) {
++        const hx = (s.hands[0].x + s.hands[1].x) / 2 - s.x
++        const hy = (s.hands[0].y + s.hands[1].y) / 2 - s.y
++        const far = Math.hypot(hx, hy)
++        if (far > 1) { h.ux = -hx / far; h.uy = -hy / far }
++      }
++      h.k += ((hauling && posed.stretch < 0 ? 1 : 0) - h.k) * Math.min(1, dt * TUGGED.ease)
++      s.hauled = tugged || h.k > 0.001 ? h : undefined
++    }
+     const dragging = s.acting === 'exhausted' && !s.air && s.taken === null && !s.inBall && now > 30
+     if (dragging) s.drag += (now * dt) / DRAG.stride
+     const rising = Math.max(0, Math.min(0.22, (s.z - floor) / 160))
+@@ -690,7 +794,9 @@ export class CursorBody {
+     const flying = free && (!this.hand || thrown) && !shoved && s.reaction !== 'rear' && s.reaction !== 'dart' && s.reaction !== 'fume' ? smooth01((s.z - floor - DIVE.high[0]) / (DIVE.high[1] - DIVE.high[0])) * smooth01((now - DIVE.fast[0]) / (DIVE.fast[1] - DIVE.fast[0])) : 0
+     const aimed = free || s.inBall ? s.aimed : null
+     const knocked = s.reaction === 'recoil' && pose && 1 - s.reactionLeft / REACTION_SECONDS.recoil < TUMBLE.share
+-    const over = (knocked ? TUMBLE.far * s.dir : flying > 0 ? DIVE.far * Math.sin(DIVE.tip - Math.atan2(-s.vy, s.vx)) * flying : 0) + (pose ? pose.turn * (aimed !== null ? 0.3 : 1) : 0) + (aimed !== null ? aimed - s.feel.lean : 0)
++    const over = (s.flung ? 0 : knocked ? TUMBLE.far * s.dir : flying > 0 ? DIVE.far * Math.sin(DIVE.tip - Math.atan2(-s.vy, s.vx)) * flying : 0) + (pose ? pose.turn * (aimed !== null ? 0.3 : 1) : 0) + (aimed !== null ? aimed - s.feel.lean : 0)
++    if (s.flung && s.flung.n >= FLUNG_STEPS) s.flung = undefined
++    if (s.brace && (s.brace.n += dt * config.film.fps) >= FLUNG.brace[3]) s.brace = undefined
+     const swing = over !== 0 ? TUMBLE.out : TUMBLE.back
+     s.spinV += (swing.k * (over - s.spin) - swing.c * s.spinV) * dt
+     s.spin += s.spinV * dt
+@@ -720,7 +826,7 @@ export class CursorBody {
+         s.thrown = (s.thrown ?? 0) + dt
+         if ((s.thrown > LED.thrown && !s.aloft) || s.thrown > LED.longest) s.thrown = 0
+       }
+-      const led = !thrown && !s.inBall && s.taken === null && s.aimed === null && s.struck === null && s.reaction !== 'recoil'
++      const led = !thrown && !s.inBall && s.taken === null && s.aimed === null && s.struck === null && s.reaction !== 'recoil' && !s.flung
+       if (led && s.drawn !== undefined) {
+         const to = Math.abs(want) <= LED.knee ? want : Math.sign(want) * (LED.knee + soft(Math.abs(want) - LED.knee, LED.most - LED.knee))
+         s.drawn += Math.max(-LED.rate * dt, Math.min(LED.rate * dt, to - s.drawn))
+@@ -784,15 +890,30 @@ export class CursorBody {
+     const shed = s.shed > 0 && s.shedHands !== null
+     const arms = s.arms || shed
+     const hands = s.arms ? s.hands : s.shedHands
+-    return {
++    const p: CursorPose = {
+       ...(this.hand && s.air ? { rides: true } : {}), x: s.x, y: s.y, z: s.z, squash: softSquash(s.squash), lean: softLean(s.lean), spin: this.hand && s.drawn !== undefined ? s.drawn - softLean(s.lean) : s.spin + s.swing, acting: s.acting, reaction: s.reaction,
+       reactionAt: s.reaction ? 1 - s.reactionLeft / REACTION_SECONDS[s.reaction] : 0,
+       damage: s.damage.map((d) => d.kind), healing, arms: arms && hands !== null, hands: arms && hands ? [{ ...hands[0] }, { ...hands[1] }] : null, onPage: s.onPage, inBall: s.inBall, face: s.inBall && s.face ? { ...s.face } : null, centred: s.inBall && s.centred, taken: s.taken !== null, scale: s.size ?? 1,
+-      bend: s.bend, feel: { ...s.feel }, gulp: s.gulp, ...(s.gulp >= 0 && s.ebb !== undefined ? { gulpSize: 1 - s.ebb / GULP.ebb } : {}),
++      bend: s.bend, feel: s.wet && filmFrameNow() !== null ? { ...s.feel, sweat: Math.max(s.feel.sweat, s.wet.now) } : { ...s.feel }, gulp: s.gulp, ...(s.gulp >= 0 && s.ebb !== undefined ? { gulpSize: 1 - s.ebb / GULP.ebb } : {}),
+       wounds: s.damage.map((d) => ({ kind: d.kind, at: Math.min(1, Math.max(0, 1 - d.left / Math.max(d.whole, dt))), x: d.x, y: d.y })),
+       strips: s.strips ? s.strips.map(emerged) : null,
+       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
+     }
++    if (s.hauled && filmFrameNow() !== null) {
++      p.x += s.hauled.ux * TUGGED.back * s.hauled.k
++      p.y += s.hauled.uy * TUGGED.back * s.hauled.k
++      p.z += TUGGED.lift * s.hauled.k
++    }
++    if (s.hauling && filmFrameNow() !== null) p.squash = Math.max(p.squash, TUGGED.least)
++    if (filmFrameNow() !== null && !(globalThis as { __zz?: { notug?: number } }).__zz?.notug && (s.arms || s.taken === 'shredder')) p.feel.pale = 0
++    const zzT = (globalThis as { __zz?: { noLean?: number; sq1?: number; dry?: number; calm?: number } }).__zz
++    if (zzT?.noLean) p.lean = 0
++    if (zzT?.sq1) p.squash = 1
++    if (zzT?.dry) p.feel = { ...p.feel, sweat: 0 }
++    if (zzT?.calm) p.feel = { ...freshFeel(), lean: p.feel.lean, stretch: p.feel.stretch }
++    ;(globalThis as { __dbg?: unknown }).__dbg = { x: s.x, y: s.y, z: s.z, g: s.ground, n: s.flung?.n, top: s.flung?.top, sq: s.squash, drawn: s.drawn, spin: s.spin, sw: s.swing, lean: p.lean, squash: p.squash, strain: s.strain, grip: s.grip, heave: s.heave, feel: p.feel, acting: p.acting, bend: p.bend, hands: p.hands ? 1 : 0, re: p.reaction, reAt: p.reactionAt, air: s.air ? 1 : 0, taken: s.taken, vy: s.vy }
++    const q = s.flung ? flungPose(p, s.flung) : s.brace ? bracedPose(p, s.brace) : p
++    return s.spent ? spentPose(q, s.spent[0], s.spent[1], s.spent[2], s.trudge, s.spent[3]) : q
+   }
+ 
+   save(): unknown {
+diff --git a/src/cursor/contract.ts b/src/cursor/contract.ts
+index d37fd86..f8488f7 100644
+--- a/src/cursor/contract.ts
++++ b/src/cursor/contract.ts
+@@ -25,6 +25,29 @@ export interface StripPose { x: number; y: number; z: number; rot: number; tilt:
+ 
+ // Everything the body can be asked to look like. Each number is 0 at rest unless it says otherwise.
+ export interface BodyLook {
++  // The face's own light in the film's dark room, as a share of its colour. None when absent.
++  own?: number
++  // The film's hairline cracks from the place of each hit: a third for each hit taken. None when absent.
++  deep?: number
++  // The film's result screen: how much the crazing keeps one weight at any size and from any side. None when absent.
++  even?: number
++  // The film's result screen, standing: how far the whole body tips its fore end down and how far it rolls to one wing, radians. None when absent.
++  sag?: readonly [number, number]
++  // The film's hit frame: pressed along a line through its middle, the line's way in outline units and the share of its size kept along it. None when absent.
++  press?: readonly [number, number, number]
++  // In the film alone, lying: the wide part broader across its length by this share, the tip and the tail's end kept. None when absent.
++  broad?: number
++  // In the film's fight alone, struck: the whole body bent to an arc about its middle, its length kept, -1 to 1. None when absent.
++  bow?: number
++  // How much of the gold's warmth the edge takes in the film's fight. None when absent.
++  warm?: number
++  // A small red glow in the middle of the soot at the tip, in the film's fight. None when absent.
++  ember?: number
++  // The soot's edge crumbles and its scorch runs down the arrow's edges, in the film's fight. None when absent.
++  soot?: number
++  // The film's flattened arrow: how much of its dark edge is kept under a melt and drawn jet black and glossy with the enamel still white, and what share of its thickness is taken away. None when absent.
++  rim?: number
++  low?: number
+   // Length along the arrow, 1 at rest. The body keeps its volume.
+   stretch: number
+   // Curl of the tail to one side, -1 to 1.
+@@ -57,10 +80,16 @@ export interface BodyLook {
+   crack: number
+   // A flat body lifting off the page from its tail corner.
+   peel: number
++  // A flat body lifting its tip off the floor, the rest peeling after it, 0 when not given.
++  rear?: number
++  // In the film alone, 0 to 1: the end lifted by `rear` shows its own side and not the black rim it lies with. Left out, the rim.
++  bared?: number
+   // A bulge that travels from tip to tail: how far along it is, 0 to 1, or -1 for none.
+   gulp: number
+   // The size of that bulge, 1 when not given.
+   gulpSize?: number
++  // The wide part swelling on a breath while the tip and the tail stay down, in the film alone. None when absent.
++  heave?: number
+   time: number
+ }
+ 
+@@ -71,6 +100,14 @@ export interface EffectsLook {
+   steam: number
+   // Wisps of smoke, each from a point of the outline.
+   smoke: { x: number; y: number; amount: number }[]
++  // In the film's fight alone: one soft column of smoke from a point of the outline, climbing off the page and leaning `lean` units along the page, x right and y up it, for each unit it climbs. Left out, none.
++  column?: { x: number; y: number; amount: number; lean: [number, number] } | null
++  // 0 to 1: the puff of dust runs out low along the floor and thins, where at 0 it swells in place. Left out everywhere but in the film.
++  runs?: number
++  // Where the dust comes from under the body, in outline units: a small pale puff on that side only. Left out or null: the ring round the whole body.
++  under?: readonly [number, number] | null
++  // In the film alone: the soft shade on the floor under a body lifted off it, `deep` units under the root and `amount` dark. Left out, none.
++  shade?: { deep: number; amount: number; far?: number; soft?: number; small?: number } | null
+   // A puff of dust: how far through it is, 0 to 1, or -1 for none.
+   dust: number
+   time: number
+diff --git b/src/cursor/film/flung.ts b/src/cursor/film/flung.ts
+new file mode 100644
+index 0000000..2e9dafb
+--- /dev/null
++++ b/src/cursor/film/flung.ts
+@@ -0,0 +1,170 @@
++import { config } from '../../config'
++import type { CursorPose } from '../body'
++import { OUTLINE, type LookMaker } from '../contract'
++import { AXIS } from '../model/shape'
++import { look as LIT } from '../../post/look'
++
++const unit = (v: number): number => Math.min(1, Math.max(0, v))
++const smooth = (t: number): number => t * t * (3 - 2 * t)
++const arc = (u: number): number => Math.sin(Math.PI * unit(u))
++const mix = (a: number, b: number, k: number): number => a + (b - a) * k
++const TAU = 2 * Math.PI
++
++// The film's one hit that throws him, asked for by the page with the knock. Counts are film frames; the body counts them by the sim's own time.
++// `hold`: the frame of the hit, where he stands yet, pressed to `press` of his length, his tail curled by `curl` and his tip whipped back by `whip`. `air`: he flies `far` px along the knock, `high` px up at the top, turning `turns` times over, tip back first, rolled about his own length by up to `tips` rad at the top, his face toward the key light, so that his thickness shows and his length is kept. `hops`: he strikes on his tip, goes `hop` px on and `tall` px up and falls over it, tail first. `slides`: he slides `slide` px, tail leading, and lies.
++// `lies`: he lies `flat` and `low`, shorter by `short`, his tail drooped by `droop`; he pants every `pant` frames, each breath as deep as `deeps` says in turn: a swell of `swell`, his wide part broader by `broad`, his stem's end lifted by `lifts` and wagged by `wags`, his wisp thinned and thickened between `wisp`, the shade under him `under` dark, larger and softer by so much. A blast told to him as he lies jolts him: `jolt` px off the deck and px away from it, down inside so many frames, turned by so much, then one bounce of so many px over so many frames; his shade is thrown so far then.
++// `back`: he hauls himself up: over the first share of `gather` he draws himself in by so much and winds back by so many rad; over the share `push` his fore end comes up by `fore`; between the shares of `stands` he comes off the deck and turns to his own heading, by `lift`: so many rad a frame for so many frames, a sag back by so much, then the rest faster and faster (the power), and none of it if the turn is under so many rad; his stem is bent behind him by `drags`, in the slow part, at the last of the turn, and the other way as it whips through; he goes `over` past his heading and back, and settles where the page has him.
++// `burnt`: the burn of the blow is his own burn wound, set on the edge the blow came through, seen from the place `struck` in his outline, its middle so many outline units outside it, so that it is a bite out of his edge.
++// `brace`: the flinch before the blow, asked for by the page: over so many frames he tilts by so much away from it and curls his tail by so much, his length kept, and lets go after so many frames if no blow comes.
++export const FLUNG = {
++  hold: 1, air: 7, hops: 6, slides: 12, lies: 20, back: 16,
++  press: 0.82, curl: 0.9, whip: 0.5,
++  far: 260, high: 60, turns: 1.5, tips: 0.8, hop: 45, tall: 20, slide: 40,
++  shade: [0.75, 0.55, 0.14, 1.8, 0.12, 8, 5],
++  flat: 0.7, low: 0.5, short: 0.04, droop: 0.3,
++  pant: 10, deeps: [1, 0.6], swell: 0.02, broad: 0.24, lifts: 0.6, wags: 0.14, heaves: [0.3, 0.16], wisp: [0.5, 1.3], under: [0.55, 0.12, 1.4], twitch: [13, 3, 0.3],
++  jolt: [20, 6, 3, 0.35, 4, 2, 0.2],
++  gather: [0.19, 0.1, 0.2], push: 0.78, fore: 0.3, stands: [0.19, 0.78], lift: [0.157, 3, 0.087, 1.7, 0.7], drags: [0.6, 1.3, 0.7], over: [0.14, 0.05],
++  brace: [2, 0.45, 0.6, 10, 7],
++  burnt: 0.6, struck: [3, 7]
++} as const
++export const FLUNG_STEPS = FLUNG.hold + FLUNG.air + FLUNG.hops + FLUNG.slides + FLUNG.lies + FLUNG.back
++
++// A throw as the body keeps it: where it began, the way of the knock, the frames since, the body's turn at the knock, and the last jolt (the frame it came at and its way).
++export interface Flung { x: number; y: number; ux: number; uy: number; n: number; spin: number; top: number; jolt?: [number, number, number] }
++export interface Brace { ux: number; uy: number; n: number }
++// What the thrown body asks its look for.
++export interface Lain { flat: number; low: number; rear: number; peel: number; puff: number; tip: readonly [number, number] | null; press: readonly [number, number, number] | null; wide: number; wisp: number; shade: { deep: number; amount: number; far: number; soft: number; small: number } | null }
++
++// Where the blow that knocks him along (ux, uy) leaves its burn: on the edge toward the blow.
++export function struckAt(ux: number, uy: number): [number, number] {
++  const from = FLUNG.struck
++  let best = Infinity
++  for (let i = 0; i < OUTLINE.length; i++) {
++    const p = OUTLINE[i]!
++    const q = OUTLINE[(i + 1) % OUTLINE.length]!
++    const ex = q[0] - p[0]
++    const ey = q[1] - p[1]
++    const wx = p[0] - from[0]
++    const wy = p[1] - from[1]
++    const d = ux * ey - uy * ex
++    if (Math.abs(d) < 1e-9) continue
++    const t = (wy * ex - wx * ey) / d
++    const e = (wx * uy - wy * ux) / d
++    if (t > 0 && e >= 0 && e <= 1 && t < best) best = t
++  }
++  const far = best === Infinity ? 0 : best + FLUNG.burnt
++  return [from[0] - ux * far, from[1] - uy * far]
++}
++
++const sense = (ux: number, uy: number, spin: number): number => {
++  const tx = -(AXIS[0] * Math.cos(spin) - AXIS[1] * Math.sin(spin))
++  const ty = -(AXIS[0] * Math.sin(spin) + AXIS[1] * Math.cos(spin))
++  return ux * ty - uy * tx < 0 ? -1 : 1
++}
++
++export function flungAt(f: Flung, swing = 0): { along: number; up: number; turn: number; rest: number; lie: number; back: number; stood: number; over: number; gather: number; drag: number; squash: number; bend: number; scale: number; rear: number; peel: number; puff: number; wide: number; wisp: number; kicked: number; tip: number; struck: number } {
++  const F = FLUNG
++  const n = f.n
++  const a = unit((n - F.hold) / F.air)
++  const b = unit((n - F.hold - F.air) / F.hops)
++  const c = unit((n - F.hold - F.air - F.hops) / F.slides)
++  const lain = n - F.hold - F.air - F.hops - F.slides
++  const Z = (globalThis as { __zz?: { turns?: number; back?: number; tips?: number; } }).__zz
++  const turns = Z?.turns ?? F.turns
++  const u = unit((lain - F.lies) / (Z?.back ?? F.back))
++  const back = smooth(u)
++  const way = sense(f.ux, f.uy, f.spin)
++  const land = f.spin + way * turns * TAU
++  const tail = Math.atan2(f.uy, f.ux) - Math.atan2(AXIS[1], AXIS[0])
++  const rest = tail + TAU * Math.round((land - tail) / TAU)
++  const down = b >= 1 ? 1 : 0
++  const breath = lain > 0 && u <= 0 ? (F.deeps[Math.min(F.deeps.length - 1, Math.floor(lain / F.pant))] ?? 1) * (0.5 - 0.5 * Math.cos((TAU * lain) / F.pant)) : 0
++  const since = f.jolt ? n - f.jolt[0] : -1
++  const j = since <= 0 ? 0 : since < F.jolt[2] ? 1 - (since / F.jolt[2]) * (since / F.jolt[2]) : 0
++  const hop = since > F.jolt[2] && since < F.jolt[2] + F.jolt[5] ? (F.jolt[4] / F.jolt[0]) * arc((since - F.jolt[2]) / F.jolt[5]) : 0
++  const struck = n <= F.hold ? 1 : 0
++  const pushed = F.fore * arc(u / F.push)
++  const gather = u > 0 ? arc(u / F.gather[0]) : 0
++  const twitch = lain > F.twitch[0] && u <= 0 ? arc((lain - F.twitch[0]) / F.twitch[1]) : 0
++  const swung = (u - F.stands[0]) / (F.stands[1] - F.stands[0])
++  const frames = (Z?.back ?? F.back) * (F.stands[1] - F.stands[0])
++  const t = unit(swung) * frames
++  const slow = F.lift[0] * F.lift[1]
++  const hauled = t <= F.lift[1] ? F.lift[0] * t : t <= F.lift[1] + 1 ? slow - F.lift[2] * (t - F.lift[1]) : slow - F.lift[2] + (swing - slow + F.lift[2]) * Math.pow((t - F.lift[1] - 1) / Math.max(1e-6, frames - F.lift[1] - 1), F.lift[3])
++  const stood = swung >= 1 ? 1 : swing > F.lift[4] ? hauled / swing : smooth(unit(swung))
++  const fast = unit((t - F.lift[1] - 1) / Math.max(1e-6, frames - F.lift[1] - 1))
++  const late = (u - F.stands[1]) / (1 - F.stands[1])
++  return {
++    along: F.far * a + F.hop * b + F.slide * (1 - (1 - c) * (1 - c)),
++    up: F.high * 4 * a * (1 - a) + F.tall * 4 * b * (1 - b) + F.jolt[0] * (j + hop),
++    turn: struck ? f.spin + way * F.whip : a < 1 ? f.spin + way * (F.whip + (turns * TAU - F.whip) * a) : mix(land, rest, smooth(b)) + way * (F.wags * (breath - 0.5) * down - F.jolt[3] * j),
++    rest,
++    lie: smooth(b) * (1 - stood),
++    back,
++    stood,
++    over: late <= 0 ? 0 : late < 0.5 ? F.over[0] * arc(late * 2) : -F.over[1] * arc(late * 2 - 1),
++    gather,
++    drag: swung <= 0 ? 0 : swung < 1 ? mix(F.drags[0] * unit(t / 2), F.drags[1], smooth(fast)) : late < 0.5 ? -F.drags[2] * arc(late * 2) : 0,
++    squash: struck ? 1 : mix(1, 1 - F.short, smooth(b) * (1 - stood)) * (1 - 0.1 * arc(b * 2 - 1)) * (1 - F.gather[1] * gather),
++    bend: struck ? -way * F.curl : a < 1 ? way * 0.35 : way * (F.droop + F.heaves[1] * (breath - 0.5) * down + F.twitch[2] * twitch) * smooth(b) * (1 - stood),
++    scale: 1 + F.swell * breath,
++    rear: pushed,
++    peel: u > 0 ? 0 : F.lifts * breath * down + 0.5 * j,
++    puff: F.heaves[0] * breath * down,
++    wide: F.broad * breath * down,
++    wisp: lain > 0 && u <= 0 ? mix(F.wisp[0], F.wisp[1], breath) : 1,
++    kicked: j,
++    tip: a > 0 && a < 1 ? (Z?.tips ?? F.tips) * Math.sin(Math.PI * a) : 0,
++    struck
++  }
++}
++
++export function flungPose(p: CursorPose, f: Flung): CursorPose {
++  const home = p.spin + TAU * Math.round((flungAt(f).rest - p.spin) / TAU)
++  const at = flungAt(f, Math.abs(home - flungAt(f).rest))
++  const swing = home < at.rest ? -1 : 1
++  const S = FLUNG.shade
++  const high = unit(at.up / FLUNG.high)
++  const turn = at.turn
++  const to = Math.atan2(-LIT.key.direction[1], LIT.key.direction[0])
++  const lain: Lain = {
++    flat: FLUNG.flat * at.lie, low: FLUNG.low * at.lie, rear: at.rear, peel: at.peel, puff: at.puff, tip: at.tip > 0 ? [0, -at.tip * (Math.cos(to - turn) * AXIS[1] - Math.sin(to - turn) * AXIS[0])] : null,
++    press: at.struck ? [f.ux * Math.cos(turn) + f.uy * Math.sin(turn), f.uy * Math.cos(turn) - f.ux * Math.sin(turn), FLUNG.press] : null,
++    wide: at.wide, wisp: at.wisp,
++    shade: at.up > 0.5 ? { deep: config.scale.heights.cursorHover + at.up - S[6], amount: mix(S[0], S[1], high) * unit(at.up / S[5]), far: Math.max(S[2] * high, FLUNG.jolt[6] * at.kicked), soft: mix(1, S[3], high), small: S[4] * high } : at.wide > 0 ? { deep: config.scale.heights.cursorHover * (1 - FLUNG.low * at.lie) - S[6], amount: FLUNG.under[0] * at.wide / FLUNG.broad, far: 0, soft: FLUNG.under[2], small: -FLUNG.under[1] * at.wide / FLUNG.broad } : null
++  }
++  return {
++    ...p, reaction: null, reactionAt: 0, lain,
++    spin: mix(at.turn, home, at.stood) + swing * (at.over - FLUNG.gather[2] * at.gather),
++    lean: p.lean * at.stood,
++    squash: mix(at.squash, p.squash, at.stood),
++    bend: mix(at.bend, p.bend, at.stood) + swing * at.drag,
++    scale: p.scale * at.scale
++  }
++}
++
++export function bracedPose(p: CursorPose, b: Brace): CursorPose {
++  const B = FLUNG.brace
++  const k = smooth(unit(b.n / B[0])) * (1 - smooth(unit((b.n - B[3] + 4) / 4)))
++  const way = sense(b.ux, b.uy, p.spin)
++  return { ...p, reaction: null, reactionAt: 0, x: p.x + b.ux * B[4] * k, y: p.y + b.uy * B[4] * k, spin: p.spin - way * B[1] * k, lean: p.lean * (1 - k), squash: mix(p.squash, 1, k), bend: mix(p.bend, way * B[2], k) }
++}
++
++export const flungLook: LookMaker | null = (pose, look) => {
++  const n = pose.lain
++  if (!n) return
++  const b = look.body
++  b.flat = Math.max(b.flat, n.flat)
++  b.low = Math.max(b.low ?? 0, n.low)
++  b.rear = Math.max(b.rear ?? 0, n.rear)
++  b.peel = Math.max(b.peel, n.peel)
++  b.puff = Math.max(b.puff, n.puff)
++  b.tremble = 0
++  if (n.tip) b.sag = n.tip
++  if (n.press) b.press = n.press
++  if (n.wide > 0) b.broad = n.wide
++  if (n.wisp !== 1) look.effects.smoke = look.effects.smoke.map((w) => ({ ...w, amount: w.amount * n.wisp }))
++  if (n.shade && !(globalThis as { __zz?: { noshade?: number } }).__zz?.noshade) look.effects.shade = n.shade
++  if (n.shade && (globalThis as { __zz?: { shadeT?: number } }).__zz?.shadeT) look.effects.shade = { deep: n.shade.deep, amount: 1, far: n.shade.far, soft: 1, small: 0 }
++}
+diff --git b/src/cursor/film/spent.ts b/src/cursor/film/spent.ts
+new file mode 100644
+index 0000000..3d345c7
+--- /dev/null
++++ b/src/cursor/film/spent.ts
+@@ -0,0 +1,209 @@
++import type { CursorPose } from '../body'
++import type { LookMaker } from '../contract'
++import { config } from '../../config'
++import { AXIS } from '../model/shape'
++
++const ramp = (u: number, a: number, b: number): number => Math.min(1, Math.max(0, (u - a) / (b - a)))
++const smooth = (t: number): number => t * t * (3 - 2 * t)
++const mix = (a: number, b: number, k: number): number => a + (b - a) * k
++const arc = (u: number): number => Math.sin(Math.PI * Math.min(1, Math.max(0, u)))
++const TAU = 2 * Math.PI
++const keyed = (list: readonly (readonly [number, number])[], u: number): number => {
++  if (u <= list[0]![0]) return list[0]![1]
++  for (let i = 1; i < list.length; i++) {
++    const [a, from] = list[i - 1]!
++    const [b, to] = list[i]!
++    if (u < b) {
++      const x = (u - a) / (b - a)
++      return mix(from, to, to > from ? 1 - (1 - x) * (1 - x) : x * x)
++    }
++  }
++  return list[list.length - 1]![1]
++}
++// How much of the film's hairlines the lying body shows.
++const DEEP = 0.34
++
++// The film's arrow after the pinball, on the result screen. Seconds before the press unless said. `gather` and `rise`: from when to when it tries and fails, and gets up. `ahead`: seconds before the view begins to go back by which it is up.
++// `land`, seconds after the ball lets it out: it falls for `drop` from `high` page pixels up, at the size it lies, turned by `tilt` and already `limp`; it strikes, `wide` wider and `low` flatter for `strike`, and bounces once, `hop` page pixels high, between the two times of `bounce`.
++// `pant`: lying, it pants till it gathers: a breath `every` so many seconds, full by the share `fills` of it, and how deep each is, the last the one before it gathers; filled, its body is wider across and its tip stays where it is. `keeps`: the breath it keeps between two of the breaths after. `spent`: how much flatter the last leaves it.
++// `draws`: the shares of the gather by which it has drawn in and till which it holds, and how narrow. `pushes`: the shares between which the tip end goes up a `third`, sags to `sag` and goes up whole. `tries`: the shares at which the tip is up, gives, is down and has settled. `strain`: the breath it holds as it pushes. `curl`: how far its tail curls with the push. `shake`: how far the lifted end shakes, how many times a second, and how far at the last, over the share `last`. `puff`: seconds of the small dust under the end that fell, and where under it. `slap`: how far the end bounces back up, how much wider and flatter the strike is and for what share, and how high the body hops, in hover heights (third). `pants`: the heavy breaths after, as `breaths`, in shares of the gather.
++// Where the view goes back to the film's own before the press, later than `rise` ends: the rise ends where the view begins to go back, and what follows is its own. `card`: seconds after that at which the card starts to come; by then it has the pointer's own size and outline again. `looks`: seconds after the card starts between which it turns its tip to it, and between which it turns back, by `look`. `takes`: seconds after the card starts between which it lets its breath go and slumps by `slump`.
++// `drags`: the way to the button, each drag as the shares of the time at which it starts and ends and the share of the way done by its end. `rests`: how far it slumps between two drags, twice that at the long stop. `hauls`: hover heights it gains in a drag. `lurch`: page pixels it staggers aside in one, to either side in turn.
++// `rises`, in shares of the rise: by `push` its fore end is up by `fore`, on its wings; it rests there till `rest`, shivering by the share and at the rate of `shiver`, takes the one breath of `breath` and draws its tail under by `tuck`; between the shares of `gives` it sinks by `sinks`, once; between the first and last shares of `reels` it reels back toward the way it lay, furthest at the middle one, by so many radians, and its fore end hangs by the last number; by `off` it is off the floor, `stand` hover heights up (the second once the view has gone back), still `soft` and running by `runs` (`thin` once the view has gone back) and `larger`, as a body nearer the lens; it is the page's pointer again only `settles` seconds before the press. `shade`: page pixels off the floor at which the soft shade under it is whole, and how dark that is. As it rests it gathers itself by `gathers`. Between the first two shares of `turn` it comes half round to the pointer's heading about its own middle and between the last two the rest of the way, where it stays till it goes, over `goes` seconds where no way is told. `droop`: standing, how far its fore end hangs, how much shorter it is, how it leans and bends. `heals`: seconds before the press between which its hairlines go.
++export const SPENT = {
++  wide: 1.35, gather: [3.8333, 3], rise: [3, 2.1], ahead: 0.3, leaves: 1.5,
++  land: { drop: 0.083, strike: 0.02, bounce: [0.092, 0.185], high: 80, hop: 27, tilt: -0.3, limp: 0.5, wide: 0.1, low: 0.3 },
++  pant: { every: 0.6667, fills: 0.42, deep: [1, 0.9, 1, 0.86, 1, 0.92, 1, 0.9, 1] }, keeps: 0.12, spent: -0.12,
++  draws: [0.04, 0.1, -0.4], pushes: [0.1, 0.22, 0.28, 0.5], third: 0.36, sag: 0.24, tries: [0.5, 0.64, 0.76, 0.84], heaves: [[0.5, 1], [0.55, 0.78], [0.6, 0.96], [0.64, 0.74]], slips: [0.62, 0.64, 0.1],
++  pants: [[0.76, 0.86, 1, 1.4]], tucks: [0.88, 1, 0.3, 0.7],
++  lift: 0.8, gives: 0.22, strain: 0.45, curl: 0.35, shake: [0.03, 8.57, 0.14, 13.3], last: 0.16, slap: [0.06, 0.04, 0, 0.15, 0.016], dust: 0.33, puff: [0.33, 2.5, 5],
++  rises: { push: 0.1, fores: [[0, 0], [0.06, 0.3], [0.1, 0.24], [0.17, 0.55], [0.24, 0.82], [0.32, 1], [0.4, 1.05], [0.48, 0.8]], eases: [0.36, 0.62], ups: [[0.28, 0], [0.38, 0.1], [0.5, 0.32], [0.62, 0.64], [0.72, 0.34], [0.9, 0.92], [1, 1]], loads: [0.12, 0.3, 0.05, 9], presses: [0.24, 0.34, 0.3], rest: 0.62, reels: [0.6, 0.72, 0.9, 0.24, 0.28], sways: [0.7, 0.98, 0.06], off: 0.94, turn: [0.1, 0.34, 0.4, 0.85], gathers: 0.08, sinks: 0, gives: [0.27, 0.36], fore: 1, shiver: [0.012, 6], breath: [0.02, 0.14, 0.3, 0.7], tuck: 0.35, stand: [7, 2], goes: 0.5, soft: 1, runs: 0.32, thin: 0.32, larger: 0.05, settles: 0.2, shade: [10, 0.9] }, heals: [0.2, 0.03],
++  breath: { lying: 0.5, up: 0.25, tail: 0.08, long: 0.01, every: 0.95, deep: 0.55, swells: 0.05, rocks: 0, wags: -0.3, rock: 0, prop: 0.3, arm: 9.5 },
++  lie: { spin: -1, mid: 55, bend: 0.4, melt: 0.32, low: 0.4 },
++  droop: { hang: 0.14, long: 1, lean: 0, bend: -0.42, tips: 0, rolls: 0.15, turn: -0.2 },
++  own: 0.7, sway: [0.03, 0.9], waver: [5, 1.1, 0.16], drop: [0.1, 0.8, 1.12],
++  card: 0.6, looks: [0.13, 0.37, 1.85, 2.3], look: 0.6, takes: [0.75, 1.15], slump: 0.3,
++  drags: [[0, 0.13, 0.24], [0.17, 0.31, 0.46], [0.36, 0.5, 0.62], [0.62, 0.78, 0.8], [0.84, 1, 1]], rests: 0.35, hauls: 1, lurch: 4
++} as const
++
++export interface Spent { lift: number; flat: number; rim: number; low: number; rear: number; heave: number; tremble: number; melt: number; crack: number; even: number; sag: readonly [number, number]; dust: number; runs: number; under: number; own: number }
++
++const breathed = (list: readonly (readonly number[])[], u: number, ends: number): number => {
++  for (let i = 0; i < list.length; i++) {
++    const [a, b, c, d] = list[i] as [number, number, number, number]
++    const was = i > 0 ? list[i - 1]![4] ?? SPENT.keeps : 0
++    if (u >= a && u < c) return u < b ? mix(was, d, smooth(ramp(u, a, b))) : mix(d, i === list.length - 1 ? ends : list[i]![4] ?? SPENT.keeps, smooth(ramp(u, b, c)))
++  }
++  return u >= list[list.length - 1]![2]! ? ends : u >= list[0]![0]! ? SPENT.keeps : 0
++}
++
++const panted = (before: number): number => {
++  const N = SPENT.pant
++  const n = Math.floor(before / N.every)
++  if (before <= 0 || n >= N.deep.length) return before <= 0 ? SPENT.spent : 0
++  const u = 1 - (before / N.every - n)
++  const deep = N.deep[N.deep.length - 1 - n]!
++  return u < N.fills ? mix(n === N.deep.length - 1 ? 0 : SPENT.spent, deep, smooth(u / N.fills)) : mix(deep, SPENT.spent, smooth((u - N.fills) / (1 - N.fills)))
++}
++
++// The share of the way to the button done at the share `k` of the time: drags with rests between, the first the fastest.
++export function spentWay(k: number): number {
++  let done = 0
++  for (const [a, b, w] of SPENT.drags) {
++    if (k <= a) return done
++    if (k < b) {
++      const x = (k - a) / (b - a)
++      return done + (w - done) * (0.4 * smooth(x) + 0.6 * (1 - (1 - x) * (1 - x)))
++    }
++    done = w
++  }
++  return 1
++}
++
++// Where it is in a drag at the share `k` of the time: how hard it hauls, how deep it rests, and to which side it staggers.
++const dragged = (k: number): { haul: number; rest: number; side: number } => {
++  const D = SPENT.drags
++  for (let i = 0; i < D.length; i++) {
++    const [a, b] = D[i] as readonly [number, number, number]
++    if (k < a) {
++      const from = i > 0 ? D[i - 1]![1] : 0
++      return { haul: 0, rest: i > 0 ? arc((k - from) / (a - from)) * (a - from > 0.1 ? 2 : 1) : 0, side: 0 }
++    }
++    if (k < b) return { haul: arc((k - a) / (b - a)), rest: 0, side: i % 2 ? 1 : -1 }
++  }
++  return { haul: 0, rest: 0, side: 0 }
++}
++
++// What it does `since` seconds after the ball let it out and `until` seconds before it presses. `out`: seconds before the press at which the view begins to go back. `gone`: the share of the time of its way to the button, where the page tells it; below 0 where it does not. `card`: seconds after the view begins to go back at which the page's card begins to show; its look toward the card follows it.
++export function spentPose(p: CursorPose, since: number, until: number, out: number = SPENT.rise[1], gone = -1, card: number = SPENT.card): CursorPose {
++  const S = SPENT
++  if (since < 0) return p
++  const late = Math.max(0, out - S.rise[1])
++  const short = until - late - S.ahead
++  const told = gone >= 0 && gone <= 1
++  const drag = told ? dragged(gone) : { haul: 0, rest: 0, side: 0 }
++  const seen = late > 0 ? out - until - card : -1
++  const look = late > 0 ? smooth(ramp(seen, S.looks[0], S.looks[1])) * (1 - smooth(ramp(seen, S.looks[2], S.looks[3]))) : 0
++  const taken = late > 0 ? smooth(ramp(seen, S.takes[0], S.takes[1])) * (told && gone > 0 ? 1 - ramp(gone, 0, S.drags[0][1] / 2) : 1) : 0
++  const L = S.land
++  const fell = ramp(since, 0, L.drop)
++  const land = since >= L.drop ? 1 : 0
++  const strike = land * (1 - ramp(since, L.drop, L.drop + L.strike))
++  const hopped = ramp(since, L.bounce[0], L.bounce[1])
++  const g = ramp(short, S.gather[0], S.gather[1])
++  const fall = ramp(g, S.tries[1], S.tries[2])
++  const P = S.pushes
++  const pushed = g < P[1] ? S.third * smooth(ramp(g, P[0], P[1])) : g < P[2] ? mix(S.third, S.sag, smooth(ramp(g, P[1], P[2]))) : mix(S.sag, 1, smooth(ramp(g, P[2], P[3])))
++  const tried = g < S.tries[1] ? pushed * keyed(S.heaves, g) : (1 - S.gives) * (1 - fall * fall * fall)
++  const shaking = g < S.tries[1] ? ramp(g, P[2], P[3]) * mix(S.shake[0], S.shake[2], ramp(g, S.tries[0], S.tries[1])) : 0
++  const slipped = S.slips[2] * smooth(ramp(g, S.slips[0], S.slips[1]))
++  const tucked = g >= S.tries[2] ? smooth(ramp(g, S.tucks[0], S.tucks[1])) : 0
++  const struck = g >= S.tries[2] ? 1 - ramp(g, S.tries[2], S.tries[2] + S.slap[4]) : 0
++  const hop = g >= S.tries[2] ? arc(ramp(g, S.tries[2], S.tries[3])) : 0
++  const r = ramp(short, S.rise[0], S.rise[1])
++  const R = S.rises
++  const up = keyed(R.ups, r)
++  const fore = keyed(R.fores, r) * (1 - smooth(ramp(r, R.eases[0], R.eases[1])))
++  const reel = smooth(ramp(r, R.reels[0], R.reels[1])) * (1 - smooth(ramp(r, R.reels[1], R.reels[2])))
++  const pressed = arc(ramp(r, R.presses[0], R.presses[1]))
++  const loaded = arc(ramp(r, R.loads[0], R.loads[1]))
++  const drop = smooth(ramp(until, S.drop[0], 0))
++  const firm = up * (1 - drop * S.drop[1]) * (1 - S.slump * taken) * (1 - S.rests * drag.rest)
++  const plain = smooth(ramp(out - until, 0, S.card))
++  const settled = smooth(ramp(until, R.settles, 0))
++  const stiff = firm * (1 - R.soft * (1 - settled))
++  const floored = land > 0 ? 1 - firm : 0
++  const lies = (land > 0 ? 1 - R.gathers * smooth(ramp(r, 0, R.rest)) : mix(L.limp, (1 + L.limp) / 2, fell)) * (1 - stiff)
++  const kept = 1 - 0.5 * (smooth(ramp(r, R.turn[0], R.turn[1])) + smooth(ramp(r, R.turn[2], R.turn[3])))
++  const turned = smooth(fell) * kept
++  const way = p.spin + L.tilt * (1 - smooth(fell)) + S.lie.spin * turned
++  const size = (1 + (S.wide - 1) * (1 - plain)) * (1 + R.larger * up * (1 - plain))
++  const mid = S.lie.mid * smooth(fell) * (size / S.wide) * (told ? 1 - smooth(ramp(gone, 0, S.drags[0][1])) : smooth(ramp(until, S.leaves - R.goes, S.leaves)))
++  const drawn = g >= S.tries[2] ? 0 : smooth(ramp(g, 0, S.draws[0]))
++  const stood = Math.max(0, r - R.rest) * (S.rise[0] - S.rise[1]) + Math.max(0, S.rise[1] - short)
++  const lying = g <= 0 ? panted(short - S.gather[0]) : g < S.tries[2] ? mix(mix(S.spent, S.draws[2], drawn), S.strain, smooth(ramp(g, P[0], P[3])) * (1 - fall)) : S.spent * (1 - up) + breathed(S.pants, g, 0) * (1 - ramp(r, 0, 0.1)) + (r > 0 ? breathed([R.breath], r, 0) : 0)
++  const breath = mix(lying, S.breath.deep * (0.5 - 0.5 * Math.cos((TAU * stood) / S.breath.every)), up) * land
++  const jolt = 0.6 * Math.sin(TAU * S.shake[1] * since) + 0.4 * Math.sin(TAU * S.shake[3] * since + 1.3)
++  const walk = told ? 0 : arc(ramp(until, S.leaves, 0.25))
++  const sway = (S.sway[0] * Math.sin(TAU * S.sway[1] * since) + R.sways[2] * Math.sin(TAU * ramp(r, R.sways[0], R.sways[1]))) * up * (1 - drop) + S.waver[2] * Math.sin(TAU * S.waver[1] * since + 1) * walk
++  const side = S.waver[0] * Math.sin(TAU * S.waver[1] * since) * walk + S.lurch * drag.side * drag.haul
++  const hang = mix(S.droop.hang, 1, Math.min(1, taken + drag.rest + R.reels[4] * reel)) * up
++  const rocked = Math.max(0, breath) * floored * (1 - ramp(g, 0, P[0]) * (1 - fall))
++  const rock = S.breath.rock * rocked + S.breath.prop * R.fore * fore
++  const rear = (S.breath.rocks * rocked + S.lift * Math.sqrt(Math.max(0, tried + jolt * shaking + S.slap[0] * hop)) + R.fore * fore * (1 - R.sinks * smooth(ramp(r, R.gives[0], R.gives[1]))) * (1 - R.shiver[0] * (0.5 + 0.5 * Math.sin(TAU * R.shiver[1] * since)) - R.loads[2] * loaded * (0.5 + 0.5 * Math.sin(TAU * R.loads[3] * since))) - hang) * (1 - drop)
++  const lift = config.scale.heights.cursorHover * mix(R.stand[0], R.stand[1], plain) * firm * (1 - drop)
++  const spent: Spent = {
++    lift,
++    flat: lies,
++    rim: land > 0 ? Math.max(lies, 1 - plain) : lies,
++    low: S.lie.low * lies * (1 - Math.min(1, Math.max(tried, fore))) + L.low * strike + S.slap[3] * struck,
++    rear,
++    heave: breath * mix(S.breath.up, S.breath.lying, lies),
++    tremble: 0,
++    melt: mix(S.lie.melt, mix(R.runs, R.thin, plain) * (1 - settled), firm),
++    crack: land * (1 - smooth(ramp(until, S.heals[0], S.heals[1]))),
++    even: land * (0.5 + 0.5 * up) * (1 - settled),
++    sag: [S.droop.tips * up * (1 - settled) - rock, S.droop.rolls * up * (1 - settled) + (S.tucks[2] * tucked + R.presses[2] * pressed) * (1 - up) * floored],
++    dust: land > 0 && since - L.drop < S.dust ? (since - L.drop) / S.dust : -1,
++    runs: g <= 0 ? 1 : 0,
++    under: 0,
++    own: S.own * Math.max(Math.min(1, Math.max(0, rear)), 4 * hopped * (1 - hopped)) * floored
++  }
++  return {
++    ...p, damage: [], wounds: [], spent,
++    x: p.x + side * Math.cos(p.spin) + mid * (-AXIS[0] * Math.cos(way) + AXIS[1] * Math.sin(way)), y: p.y + side * Math.sin(p.spin) + mid * (-AXIS[0] * Math.sin(way) - AXIS[1] * Math.cos(way)),
++    z: p.z + config.scale.heights.cursorHover * (S.slap[2] * hop + (mix(R.stand[0], R.stand[1], plain) * firm + S.hauls * drag.haul) * (1 - drop)) + L.high * (1 - fell * fell) + L.hop * 4 * hopped * (1 - hopped) + (config.cursor.heightPxAt1080 / 19) * p.scale * size * S.breath.arm * Math.sin(rock),
++    squash: mix(1, S.droop.long, up) + S.breath.long * breath,
++    spin: way + sway + S.look * look + S.droop.turn * up + slipped * kept + S.lie.spin * R.reels[3] * reel,
++    scale: p.scale * size * (1 + S.breath.swells * breath * up) * (1 + L.wide * strike + S.slap[1] * struck) * (1 + (S.drop[2] - 1) * drop),
++    lean: S.droop.lean * up * (1 - drop),
++    bend: mix(S.lie.bend * (1 - S.tucks[3] * tucked) + S.breath.wags * rocked + S.breath.tail * (breath - 0.3) * (1 - Math.min(1, fore)) + S.curl * tried + R.tuck * smooth(ramp(r, R.push, R.rest)), S.droop.bend, up),
++    feel: { ...p.feel, puff: 0, tremble: 0, melt: 0, pale: 0, heat: 0, steam: 0, sweat: 0 }
++  }
++}
++
++export const spentLook: LookMaker | null = (pose, look) => {
++  const n = pose.spent
++  if (!n) return
++  const b = look.body
++  b.flat = Math.max(b.flat, n.flat)
++  b.rim = n.rim
++  b.low = Math.max(b.low ?? 0, n.low)
++  b.rear = n.rear < 0 ? n.rear : Math.max(b.rear ?? 0, n.rear)
++  b.bared = Math.min(1, Math.max(0, n.rear * 4))
++  b.heave = n.heave
++  if (n.own > 0) b.own = Math.max(b.own ?? 0, n.own)
++  b.tremble = Math.max(b.tremble, n.tremble)
++  b.melt = Math.max(b.melt, n.melt)
++  b.crack = Math.max(b.crack, n.crack)
++  look.effects.sweat = 0
++  if (n.lift > 0.5) look.effects.shade = { deep: config.scale.heights.cursorHover + n.lift / pose.scale, amount: SPENT.rises.shade[1] * Math.min(1, n.lift / SPENT.rises.shade[0]) }
++  if (n.dust >= 0) {
++    look.effects.dust = n.dust
++    look.effects.runs = n.runs
++    look.effects.under = n.under > 0 ? [SPENT.puff[1], SPENT.puff[2]] : null
++  }
++  if (n.crack > 0) b.deep = Math.max(b.deep ?? 0, DEEP * n.crack)
++  if (n.even > 0) b.even = n.even
++  if (n.sag[0] !== 0 || n.sag[1] !== 0) b.sag = n.sag
++}
+diff --git b/src/cursor/film/tugged.ts b/src/cursor/film/tugged.ts
+new file mode 100644
+index 0000000..a12f9f0
+--- /dev/null
++++ b/src/cursor/film/tugged.ts
+@@ -0,0 +1,5 @@
++import type { ReactionPose } from '../act/feel'
++
++export const TUGGED = { least: 0.85, tilts: 0.35, back: 10, lift: 5, ease: 20 } as const
++
++export const tuggedPose = (r: ReactionPose, long: number): ReactionPose => ({ ...r, stretch: Math.max(r.stretch, TUGGED.least - long), lean: r.lean * TUGGED.tilts, turn: r.turn * TUGGED.tilts })
+diff --git a/src/cursor/look.ts b/src/cursor/look.ts
+index 11cd854..cacf3af 100644
+--- a/src/cursor/look.ts
++++ b/src/cursor/look.ts
+@@ -1,5 +1,7 @@
+ import { actingLook } from './act/acting'
+ import { damageLook } from './act/damage'
++import { flungLook } from './film/flung'
++import { spentLook } from './film/spent'
+ import type { CursorPose } from './body'
+ import { restLook, type CursorLook } from './contract'
+ 
+@@ -9,6 +11,8 @@ export function lookOf(c: CursorPose, time: number): CursorLook {
+   look.body.stretch = c.squash
+   actingLook?.(c, look)
+   damageLook?.(c, look)
++  spentLook?.(c, look)
++  flungLook?.(c, look)
+   if (c.inBall) {
+     look.effects.smoke = []
+     look.effects.steam = 0
+diff --git a/src/cursor/model/body.ts b/src/cursor/model/body.ts
+index 41ea301..4fa77f5 100644
+--- a/src/cursor/model/body.ts
++++ b/src/cursor/model/body.ts
+@@ -2,7 +2,7 @@ import * as THREE from 'three'
+ import type { Emitter } from '../../real/types'
+ import { hash01 } from '../../core/random'
+ import { UNIT, type BodyLook, type BodyModel, type StripPose } from '../contract'
+-import { Deform } from './deform'
++import { Deform, REAR } from './deform'
+ import { MAX_HOLES, bodyDepthMaterial, bodyMaterial, bodyUniforms, charMaterial, type BodyUniforms } from './material'
+ import { AXIS, heightAt, inside, solid } from './shape'
+ import { cutBand, stripSet, type StripSet } from './strips'
+@@ -103,8 +103,14 @@ export class Body implements BodyModel {
+     this.deform.lean(turn)
+     this.deform.fit()
+     const u = this.uniforms
++    u.uOwn.value = Math.max(0, look.own ?? 0)
++    u.uDeep.value = clamp01(look.deep ?? 0)
++    u.uWarm.value = clamp01(look.warm ?? 0)
++    u.uEmber.value = clamp01(look.ember ?? 0)
++    u.uSoot.value = Math.min(4, Math.max(0, look.soot ?? 0))
+     u.uState.value.set(clamp01(look.pale), clamp01(look.heat), clamp01(look.char), clamp01(look.melt))
+-    u.uShape.value.set(clamp01(look.flat), clamp01(look.sealed ?? 0), 0, 0)
++    u.uShape.value.set(clamp01(look.flat), clamp01(look.sealed ?? 0), clamp01(look.rim ?? 0), clamp01(look.even ?? 0))
++    u.uLift.value.set(REAR.hinge * Math.max(0, look.rear ?? 0), clamp01(look.bared ?? 0))
+     const crack = Math.max(clamp01(look.crack ?? 0), 0)
+     const seamCount = look.strips ? look.strips.length : Math.max(1, Math.round(look.seamCount ?? 9))
+     u.uMarks.value.set(crack, look.strips ? 0 : clamp01(look.seam ?? 0), seamCount, look.time)
+@@ -291,6 +297,7 @@ export class Body implements BodyModel {
+     for (let h = 0; h < MAX_HOLES; h++) {
+       const hole = look.holes[h]
+       const on = hole !== undefined && hole.r > 0.02
++      const bite = on && inside(hole.x, hole.y) < 0
+       for (let r = 0; r < rows; r++) {
+         for (let j = 0; j < HOLE_SEGMENTS; j++) {
+           const i = ((h * rows + r) * HOLE_SEGMENTS + j) * 3
+@@ -304,12 +311,23 @@ export class Body implements BodyModel {
+           const reach = hole.r * rag(ang, clamp01(hole.burnt ?? 1))
+           const ex = hole.x + Math.cos(ang) * reach
+           const ey = hole.y + Math.sin(ang) * reach
++          const out = bite ? Math.min(0, inside(ex, ey)) : 0
+           const d = Math.max(0, inside(ex, ey))
+-          const z = (heightAt(ex, ey) - 0.03) * (1 - HOLE_ROWS[r]!)
++          const z = out < 0 ? 0 : (heightAt(ex, ey) - 0.03) * (1 - HOLE_ROWS[r]!)
+           const up = clamp01(z / 2.3)
+           const crater = clamp01(hole.burnt ?? 1)
+           const k = reach * (BORE + (1 - BORE) * up + crater * (0.7 + 0.3 * Math.pow(up, 1.6) - BORE - (1 - BORE) * up)) * 1.012
+-          this.deform.point(hole.x + Math.cos(ang) * k, hole.y + Math.sin(ang) * k, z, d, p)
++          let wx = hole.x + Math.cos(ang) * k
++          let wy = hole.y + Math.sin(ang) * k
++          if (out < 0) {
++            const o = inside(wx, wy)
++            const gx = inside(wx + 0.05, wy) - inside(wx - 0.05, wy)
++            const gy = inside(wx, wy + 0.05) - inside(wx, wy - 0.05)
++            const g = Math.hypot(gx, gy) || 1
++            wx -= (gx / g) * (o - 0.05)
++            wy -= (gy / g) * (o - 0.05)
++          }
++          this.deform.point(wx, wy, z, d, p)
+           a[i] = p.x
+           a[i + 1] = p.y
+           a[i + 2] = p.z
+diff --git a/src/cursor/model/deform.ts b/src/cursor/model/deform.ts
+index 92672c6..f3d0667 100644
+--- a/src/cursor/model/deform.ts
++++ b/src/cursor/model/deform.ts
+@@ -16,8 +16,14 @@ const ROUND_TOP = 2.12
+ const PEEL_RADIUS = 9
+ const POINTS: [number, number, number, number][] = [[0, 0, 0.035, 9], [0, 16.2, 0.06, 5], [11.8, 11.6, 0.07, 5]]
+ const PEEL_TURN = 1.0
++export const REAR = { hinge: 16, turn: 1.35, hangs: 11, sinks: 0.45 }
+ // How much higher the body stands at the lump of a swallow, as a share of its height. `open` is kept small: the raise tilts the face under the lights, and a large one lays a dark band across it. `sealed` is what a body in the ball keeps: where it lies in the glass is measured from its outline as drawn, and the video of the pinball machine was made with it. The bulge of the outline that travels is the widening in `point`.
+ const GULP_RAISE = { open: 0.08, sealed: 0.35 }
++// A breath of the film's spent body. Drawn in (below 0), it is narrower by `in` about `at` and lower by `up`. Filled (above 0), its face swells into a dome `dome` units high at the `chest`, rounding up from the rim over `roll` units and dying away over `broad` toward both ends; its rim stands `edge` units higher there and its outline widens by `out` only.
++const BROAD = { at: 10.5, wide: 7 }
++// The film's fight, struck: the whole body bent to an arc about its middle, its length kept: `turn` radians between its two ends at 1.
++const BOW = { turn: 1.2, long: 20 }
++const HEAVE = { at: 12.5, wide: 4, in: 0.55, out: 0.44, up: 0.6, chest: 10.5, broad: 8, edge: 0.5, dome: 3.6, roll: 2 }
+ // The body stands a little out of plumb, as a thing photographed from just off its axis: its face sits up and to the left of its foot, so the dark wall shows on the side away from the lamp.
+ export const SLANT = 0.24
+ // A melting body: how much of the pose's squash it gives back, how its section rounds, how its stem runs, sways and hooks, how its tip bows, how its wings hang and how its folds stand.
+@@ -62,9 +68,16 @@ export class Deform {
+   melt = 0
+   pale = 0
+   flat = 0
++  low = 0
+   peel = 0
++  rear = 0
++  sag: readonly [number, number] | null = null
++  press: readonly [number, number, number] | null = null
++  broad = 0
++  bow = 0
+   gulp = -1
+   gulpSize = 1
++  heave = 0
+   time = 0
+   // The share of the tremble a point takes: a strip still under the shredder's hood takes none of the body's shake and takes it up as it comes out, so it does not jump at its birth.
+   shake = 1
+@@ -105,9 +118,16 @@ export class Deform {
+     this.melt = clamp01(look.melt)
+     this.pale = clamp01(look.pale)
+     this.flat = clamp01(look.flat)
++    this.low = clamp01(look.low ?? 0)
+     this.peel = clamp01(look.peel)
++    this.rear = Math.max(-1, Math.min(1, look.rear ?? 0))
++    this.sag = look.sag ?? null
++    this.press = look.press ?? null
++    this.broad = Math.max(0, look.broad ?? 0)
++    this.bow = look.bow ?? 0
+     this.gulp = look.gulp < 0 ? -1 : clamp01(look.gulp)
+     this.gulpSize = clamp01(look.gulpSize ?? 1)
++    this.heave = Math.max(-1, Math.min(1, look.heave ?? 0))
+     this.time = look.time
+     this.sealed = (look.sealed ?? 0) > 0
+     this.hold = 1
+@@ -177,6 +197,15 @@ export class Deform {
+       y -= (v1 - v) * AXIS[0]
+       z *= 1 + (this.sealed ? GULP_RAISE.sealed : GULP_RAISE.open) * lump
+     }
++    if (this.heave !== 0) {
++      const u = x * AXIS[0] + y * AXIS[1]
++      const v = x * AXIS[1] - y * AXIS[0]
++      const lump = Math.exp(-(((u - HEAVE.at) / HEAVE.wide) * ((u - HEAVE.at) / HEAVE.wide))) * this.heave
++      const side = this.heave < 0 ? HEAVE.in : HEAVE.out
++      x += side * lump * v * AXIS[1]
++      y -= side * lump * v * AXIS[0]
++      if (this.heave < 0) z *= 1 + HEAVE.up * lump
++    }
+     if (this.puff > 0) {
+       const p = this.puff
+       x = CENTRE[0] + (x - CENTRE[0]) * (1 + 0.09 * p)
+@@ -275,7 +304,12 @@ export class Deform {
+     }
+     x *= this.wide
+     y *= this.stretch
+-    z *= Math.min(1.45, Math.max(0.7, this.wide))
++    z *= Math.min(1.45, Math.max(0.7, this.wide)) * (1 - this.low)
++    if (this.heave > 0) {
++      const u = x0 * AXIS[0] + y0 * AXIS[1]
++      const part = Math.exp(-(((u - HEAVE.chest) / HEAVE.broad) * ((u - HEAVE.chest) / HEAVE.broad)))
++      z += this.heave * part * up * (HEAVE.edge + HEAVE.dome * (1 - Math.exp(-inset / HEAVE.roll)))
++    }
+     if (this.bend !== 0) {
+       const u = x * AXIS[0] + y * AXIS[1]
+       const v = x * AXIS[1] - y * AXIS[0]
+@@ -305,6 +339,65 @@ export class Deform {
+         y = u1 * AXIS[1] - v * AXIS[0]
+       }
+     }
++    if (this.rear > 0) {
++      const u = x * AXIS[0] + y * AXIS[1]
++      const v = x * AXIS[1] - y * AXIS[0]
++      const hinge = REAR.hinge * this.rear
++      if (u < hinge) {
++        const a = Math.min(REAR.turn * this.rear, (hinge - u) / PEEL_RADIUS)
++        const more = hinge - u - a * PEEL_RADIUS
++        const u1 = hinge - (PEEL_RADIUS - z) * Math.sin(a) - more * Math.cos(a)
++        z = PEEL_RADIUS - (PEEL_RADIUS - z) * Math.cos(a) + more * Math.sin(a)
++        x = u1 * AXIS[0] + v * AXIS[1]
++        y = u1 * AXIS[1] - v * AXIS[0]
++      }
++    }
++    if (this.rear < 0) {
++      const u = x * AXIS[0] + y * AXIS[1]
++      const v = x * AXIS[1] - y * AXIS[0]
++      if (u < REAR.hangs) {
++        const a = Math.min(-REAR.sinks * this.rear, (REAR.hangs - u) / PEEL_RADIUS)
++        const more = REAR.hangs - u - a * PEEL_RADIUS
++        const u1 = REAR.hangs - (PEEL_RADIUS + z) * Math.sin(a) - more * Math.cos(a)
++        z = (PEEL_RADIUS + z) * Math.cos(a) - PEEL_RADIUS - more * Math.sin(a)
++        x = u1 * AXIS[0] + v * AXIS[1]
++        y = u1 * AXIS[1] - v * AXIS[0]
++      }
++    }
++    if (this.broad > 0) {
++      const u = x * AXIS[0] + y * AXIS[1]
++      const v = x * AXIS[1] - y * AXIS[0]
++      const more = this.broad * Math.exp(-(((u - BROAD.at) / BROAD.wide) * ((u - BROAD.at) / BROAD.wide)))
++      x += more * v * AXIS[1]
++      y -= more * v * AXIS[0]
++    }
++    if (this.bow) {
++      const du = (x - CENTRE[0]) * AXIS[0] + (y - CENTRE[1]) * AXIS[1]
++      const dv = (x - CENTRE[0]) * AXIS[1] - (y - CENTRE[1]) * AXIS[0]
++      const r = BOW.long / (BOW.turn * this.bow)
++      const a = du / r
++      const u1 = (r - dv) * Math.sin(a)
++      const v1 = r - (r - dv) * Math.cos(a)
++      x = CENTRE[0] + u1 * AXIS[0] + v1 * AXIS[1]
++      y = CENTRE[1] + u1 * AXIS[1] - v1 * AXIS[0]
++    }
++    if (this.press) {
++      const d = (x - CENTRE[0]) * this.press[0] + (y - CENTRE[1]) * this.press[1]
++      const wide = 1 / Math.sqrt(this.press[2])
++      x = CENTRE[0] + (x - CENTRE[0] - d * this.press[0]) * wide + d * this.press[0] * this.press[2]
++      y = CENTRE[1] + (y - CENTRE[1] - d * this.press[1]) * wide + d * this.press[1] * this.press[2]
++    }
++    if (this.sag) {
++      const du = (x - CENTRE[0]) * AXIS[0] + (y - CENTRE[1]) * AXIS[1]
++      const dv = (x - CENTRE[0]) * AXIS[1] - (y - CENTRE[1]) * AXIS[0]
++      const cp = Math.cos(this.sag[0]), sp = Math.sin(this.sag[0]), cr = Math.cos(this.sag[1]), sr = Math.sin(this.sag[1])
++      const u1 = du * cp - z * sp
++      const z1 = z * cp + du * sp
++      const v1 = dv * cr - z1 * sr
++      z = z1 * cr + dv * sr
++      x = CENTRE[0] + u1 * AXIS[0] + v1 * AXIS[1]
++      y = CENTRE[1] + u1 * AXIS[1] - v1 * AXIS[0]
++    }
+     if (this.tremble > 0) {
+       x += (this.shakeX - this.shakeTurn * y) * this.shake
+       y += (this.shakeY + this.shakeTurn * x) * this.shake
+diff --git a/src/cursor/model/effects.ts b/src/cursor/model/effects.ts
+index f60343f..bed9b62 100644
+--- a/src/cursor/model/effects.ts
++++ b/src/cursor/model/effects.ts
+@@ -3,10 +3,51 @@ import { config } from '../../config'
+ import { hash01 } from '../../core/random'
+ import { look as picture } from '../../post/look'
+ import { studio } from '../../post/studio'
+-import { UNIT, type BodyModel, type EffectsLook, type EffectsModel } from '../contract'
+-import { CENTRE, inside } from './shape'
++import { OUTLINE, UNIT, type BodyModel, type EffectsLook, type EffectsModel } from '../contract'
++import { AXIS, CENTRE, inside } from './shape'
+ import { detailTexture } from './texture'
+ 
++// The key's colour by day, as the look holds it when this file is first read: the smoke keeps it whatever film frame the arrow is first made in.
++const KEY_DAY = [...picture.key.colour] as const
++// The film's one column of smoke: how many puffs, how high it climbs in outline units and in how many seconds, each puff's width at the foot and at the head, how far the puffs lie off its middle at the foot and for each unit climbed, how far its middle wanders for each unit, how tall a puff is in its own widths, its grey at the foot and at the head, how thick it is and how fast it thins.
++// The film's dust of a landing: how many times further it runs, how much more even its front is, how much less it swells, how much lower it lies, how much faster it thins, how much thinner it is from the first, how much greyer, how much longer and slimmer each puff is drawn along its way out, the way it fell toward, how little of the dust goes the other way and the share of puffs left out.
++const RUNS = { far: 1.6, even: 0.75, small: 0.25, low: 0.2, thins: 1.4, thin: 0.6, grey: 0.5, long: 2.2, slim: 0.55, toward: 2.7, lee: 0.25, gaps: 0.35 }
++// The film's small dust from under an end that fell: how many puffs, over what angle, from how far out, how much further they run, their size and its growth, in outline units, how pale and how thick.
++const UNDER = { puffs: 7, fan: 1.9, from: 1, far: [2, 3.5], size: [0.8, 1.3], grey: 0.84, alpha: 0.3 }
++const COLUMN = { puffs: 72, high: 13.5, seconds: 4.6, thin: 0.4, wide: 2, loose: [0.12, 0.1], wanders: 0.035, tall: 1.5, dark: 0.46, pale: 0.82, dense: 0.46, thins: 2.1, starts: 0.03 } as const
++// The shade under a lifted body, the body's own outline laid on the floor: over how many outline units its edge is soft, how dense it is, how far it is thrown for each unit of height as a share of what the key's own direction gives, and how far over the floor it lies.
++const SHADE = { soft: 1.3, dense: 0.6, throw: 0.14, over: 0.03 } as const
++const SHADE_VERTEX = /* glsl */ `
++uniform vec4 uBox;
++uniform float uFloor;
++varying vec2 vFloor;
++void main() {
++  vFloor = uBox.xy + position.xy * uBox.zw;
++  gl_Position = projectionMatrix * modelViewMatrix * vec4( vFloor, uFloor, 1.0 );
++}
++`
++const SHADE_FRAGMENT = /* glsl */ `
++uniform vec2 uAt[ ${OUTLINE.length} ];
++uniform float uSoft;
++uniform float uDense;
++varying vec2 vFloor;
++void main() {
++  float d = dot( vFloor - uAt[ 0 ], vFloor - uAt[ 0 ] );
++  float s = 1.0;
++  for ( int i = 0; i < ${OUTLINE.length}; i ++ ) {
++    int j = i == 0 ? ${OUTLINE.length - 1} : i - 1;
++    vec2 e = uAt[ j ] - uAt[ i ];
++    vec2 w = vFloor - uAt[ i ];
++    vec2 b = w - e * clamp( dot( w, e ) / max( dot( e, e ), 1e-6 ), 0.0, 1.0 );
++    d = min( d, dot( b, b ) );
++    bvec3 c = bvec3( vFloor.y >= uAt[ i ].y, vFloor.y < uAt[ j ].y, e.x * w.y > e.y * w.x );
++    if ( all( c ) || all( not( c ) ) ) s *= -1.0;
++  }
++  float a = uDense * ( 1.0 - smoothstep( -0.5 * uSoft, 0.5 * uSoft, s * sqrt( d ) ) );
++  if ( a < 0.003 ) discard;
++  gl_FragColor = vec4( 0.0, 0.0, 0.0, a );
++}
++`
+ const DROPS = 26
+ const STEAM = 96
+ const SMOKE_POINTS = 4
+@@ -169,6 +210,8 @@ class Effects implements EffectsModel {
+   private q = new THREE.Quaternion()
+   private up = new THREE.Vector3(0, 0, 1)
+   private a = new THREE.Vector3()
++  private shade: THREE.Mesh | null = null
++  private shadeAt = OUTLINE.map(() => new THREE.Vector2())
+   private cos = 1
+   private sin = 0
+ 
+@@ -186,7 +229,7 @@ class Effects implements EffectsModel {
+       uniforms: {
+         uDetail: { value: detailTexture() },
+         uKey: { value: new THREE.Vector3(...picture.key.direction).normalize() },
+-        uKeyColour: { value: new THREE.Vector3(...picture.key.colour) }
++        uKeyColour: { value: new THREE.Vector3(...KEY_DAY) }
+       },
+       vertexShader: PUFF_VERTEX,
+       fragmentShader: PUFF_FRAGMENT,
+@@ -223,6 +266,44 @@ class Effects implements EffectsModel {
+     const surface: Surface = own ? (x, y, out) => own.call(body, x, y, out) : (x, y, out) => body.anchor(x, y, out)
+     this.sweat(look, surface)
+     this.cloud(look, surface)
++    this.shadow(look, surface)
++  }
++
++  private shadow(look: EffectsLook, surface: Surface): void {
++    const shade = look.shade ?? null
++    if (!shade || shade.amount <= 0.01) {
++      if (this.shade) this.shade.visible = false
++      return
++    }
++    if (!this.shade) {
++      const m = new THREE.ShaderMaterial({
++        uniforms: { uAt: { value: this.shadeAt }, uBox: { value: new THREE.Vector4() }, uFloor: { value: 0 }, uSoft: { value: SHADE.soft * UNIT }, uDense: { value: 0 } },
++        vertexShader: SHADE_VERTEX,
++        fragmentShader: SHADE_FRAGMENT,
++        transparent: true,
++        depthWrite: false
++      })
++      this.shade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)
++      this.shade.frustumCulled = false
++      this.shade.userData.part = 'cursor-effects'
++      this.root.add(this.shade)
++    }
++    const u = (this.shade.material as THREE.ShaderMaterial).uniforms
++    const far = (shade.far ?? SHADE.throw) / picture.key.direction[2]
++    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
++    OUTLINE.forEach(([x, y], i) => {
++      this.on(surface, x, y, this.a)
++      const high = Math.max(0, this.a.z + shade.deep) * far
++      const at = this.shadeAt[i]!.set(this.a.x - picture.key.direction[0] * high, this.a.y - picture.key.direction[1] * high)
++      x0 = Math.min(x0, at.x); x1 = Math.max(x1, at.x); y0 = Math.min(y0, at.y); y1 = Math.max(y1, at.y)
++    })
++    const pad = SHADE.soft * UNIT * (shade.soft ?? 1)
++    if (shade.small) for (const at of this.shadeAt) at.set((x0 + x1) / 2 + (at.x - (x0 + x1) / 2) * (1 - shade.small), (y0 + y1) / 2 + (at.y - (y0 + y1) / 2) * (1 - shade.small))
++    u.uSoft!.value = pad
++    u.uBox!.value.set((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 + pad, (y1 - y0) / 2 + pad)
++    u.uFloor!.value = -shade.deep + SHADE.over * UNIT
++    u.uDense!.value = clamp01(shade.amount) * SHADE.dense
++    this.shade.visible = true
+   }
+ 
+   private sweat(look: EffectsLook, surface: Surface): void {
+@@ -313,6 +394,25 @@ class Effects implements EffectsModel {
+     return n
+   }
+ 
++  private column(n: number, x: number, y: number, z: number, amount: number, time: number, leanX: number, leanY: number): number {
++    const C = COLUMN
++    for (let i = 0; i < C.puffs; i++) {
++      const clock = time / C.seconds + i / C.puffs
++      const cycle = Math.floor(clock)
++      const t = clock - cycle
++      const h = C.high * Math.pow(t, 0.9)
++      const wander = C.wanders * h * Math.sin(h * 0.3 + 1.7 - time * 0.5)
++      const loose = C.loose[0] + C.loose[1] * h
++      const ox = leanX * h + wander + loose * (hash01(i, cycle, SEED + 71) - 0.5) * 2
++      const oy = leanY * h + 0.6 * wander + loose * (hash01(i, cycle, SEED + 72) - 0.5) * 2
++      const size = (C.thin + (C.wide - C.thin) * Math.pow(t, 1.2)) * (0.8 + 0.4 * hash01(i, cycle, SEED + 73)) * UNIT
++      const shade = C.dark + (C.pale - C.dark) * t
++      const alpha = amount * C.dense * smooth(Math.min(1, t / C.starts)) * Math.pow(1 - t, C.thins)
++      n = this.puff(n, x + ox * UNIT, y + oy * UNIT, z + h * UNIT, size, size, size * C.tall, 0, shade, shade * 1.005, shade * 1.02, alpha, 900 + i * 7 + cycle * 3)
++    }
++    return n
++  }
++
+   private cloud(look: EffectsLook, surface: Surface): void {
+     let n = 0
+     const steam = clamp01(look.steam)
+@@ -331,19 +431,40 @@ class Effects implements EffectsModel {
+       this.on(surface, s.x, s.y, this.a)
+       n = this.plume(n, this.a.x, this.a.y, this.a.z, amount, look.time, SMOKE_EACH, 2, 15, 4.8, 0.2, 1.9, 0.56, 0.84, 0.95, 40 + k * 9)
+     }
++    const col = look.column ?? null
++    if (col && col.amount > 0.01) {
++      this.on(surface, col.x, col.y, this.a)
++      n = this.column(n, this.a.x, this.a.y, this.a.z, clamp01(col.amount), look.time, col.lean[0], col.lean[1])
++    }
+     if (look.dust >= 0 && look.dust < 1) {
+       const d = look.dust
+       const ease = 1 - Math.pow(1 - d, 3)
++      const runs = clamp01(look.runs ?? 0)
+       this.on(surface, CENTRE[0], CENTRE[1], this.a)
+       const cx = this.a.x
+       const cy = this.a.y
+-      for (let i = 0; i < DUST; i++) {
+-        const ang = ((i + 0.7 * hash01(i, 41, SEED)) / DUST) * Math.PI * 2
+-        const from = (4.4 + 2.6 * Math.abs(Math.sin(ang)) + 1.6 * hash01(i, 44, SEED)) * UNIT
+-        const reach = from + (2 + 5 * hash01(i, 42, SEED)) * UNIT * ease
+-        const size = (1.7 + 3.0 * ease) * (0.6 + 0.8 * hash01(i, 43, SEED)) * UNIT
+-        const alpha = 0.46 * smooth(d / 0.07) * Math.pow(1 - d, 1.5)
+-        n = this.puff(n, cx + Math.cos(ang) * reach, cy + Math.sin(ang) * reach, -HOVER + 0.4 * UNIT * ease, size * 1.45, size, size * 0.36, ang, 0.74, 0.7, 0.64, alpha, 400 + i)
++      const under = look.under ?? null
++      if (under) {
++        this.on(surface, under[0], under[1], this.a)
++        const out = Math.atan2(this.a.y - cy, this.a.x - cx)
++        for (let i = 0; i < UNDER.puffs; i++) {
++          const ang = out + ((i + 0.7 * hash01(i, 41, SEED)) / UNDER.puffs - 0.5) * UNDER.fan
++          const reach = (UNDER.from + (UNDER.far[0] + UNDER.far[1] * hash01(i, 42, SEED)) * ease) * UNIT
++          const size = (UNDER.size[0] + UNDER.size[1] * ease) * (0.6 + 0.8 * hash01(i, 43, SEED)) * UNIT
++          const alpha = UNDER.alpha * smooth(d / 0.1) * Math.pow(1 - d, 2)
++          n = this.puff(n, this.a.x + Math.cos(ang) * reach, this.a.y + Math.sin(ang) * reach, -HOVER, size * 1.45, size, size * 0.2, ang, UNDER.grey, UNDER.grey, UNDER.grey, alpha, 400 + i)
++        }
++      } else {
++        for (let i = 0; i < DUST; i++) {
++          const ang = ((i + 0.7 * hash01(i, 41, SEED)) / DUST) * Math.PI * 2
++          const from = (4.4 + 2.6 * Math.abs(Math.sin(ang)) + 1.6 * hash01(i, 44, SEED)) * UNIT
++          const reach = from + (2 + 2.5 * RUNS.even * runs + 5 * (1 - RUNS.even * runs) * hash01(i, 42, SEED)) * UNIT * ease * (1 + RUNS.far * runs)
++          const size = (1.7 + 3.0 * ease * (1 - RUNS.small * runs)) * (0.6 + 0.8 * hash01(i, 43, SEED)) * UNIT
++          if (runs > 0 && hash01(i, 45, SEED) < RUNS.gaps) continue
++          const side = 1 - runs + runs * (RUNS.lee + (1 - RUNS.lee) * (0.5 + 0.5 * Math.cos(ang - RUNS.toward)) * (0.6 + 0.8 * hash01(i, 46, SEED)))
++          const alpha = 0.46 * side * (1 - RUNS.thin * runs) * smooth(d / 0.07) * Math.pow(1 - d, 1.5 + RUNS.thins * runs)
++          n = this.puff(n, cx + Math.cos(ang) * reach, cy + Math.sin(ang) * reach, -HOVER + 0.4 * UNIT * ease * (1 - runs), size * (1.45 + RUNS.long * runs), size * (1 - RUNS.slim * runs), size * (0.36 - RUNS.low * runs), ang, 0.74 + 0.08 * RUNS.grey * runs, 0.7 + 0.12 * RUNS.grey * runs, 0.64 + 0.18 * RUNS.grey * runs, alpha, 400 + i)
++        }
+       }
+     }
+     this.puffs.count = n
+@@ -361,6 +482,10 @@ class Effects implements EffectsModel {
+     this.puffs.geometry.dispose()
+     ;(this.drops.material as THREE.Material).dispose()
+     ;(this.puffs.material as THREE.Material).dispose()
++    if (this.shade) {
++      this.shade.geometry.dispose()
++      ;(this.shade.material as THREE.Material).dispose()
++    }
+   }
+ }
+ 
+diff --git a/src/cursor/model/material.ts b/src/cursor/model/material.ts
+index 2d8b836..5e82335 100644
+--- a/src/cursor/model/material.ts
++++ b/src/cursor/model/material.ts
+@@ -8,6 +8,16 @@ import { detailTexture } from './texture'
+ export const MAX_HOLES = 4
+ 
+ export interface BodyUniforms {
++  // The face's own light, as a share of its colour: 0 everywhere but in the film's dark room.
++  uOwn: { value: number }
++  // The film's hairline cracks: thirds of it are the hits taken, 0 everywhere but in the film's fight.
++  uDeep: { value: number }
++  // How much of the gold's warmth the edge takes: 0 everywhere but in the film's fight.
++  uWarm: { value: number }
++  // A small red glow in the middle of the soot: 0 everywhere but in the film's fight.
++  uEmber: { value: number }
++  // The soot's edge crumbles and its scorch runs down the arrow's edges: 0 everywhere but in the film's fight.
++  uSoot: { value: number }
+   // pale, heat, char, melt
+   uState: { value: THREE.Vector4 }
+   // crack, seam, the number of strips the seams are drawn for, time
+@@ -16,6 +26,7 @@ export interface BodyUniforms {
+   uCut: { value: THREE.Vector2 }
+   // flat, and three spare numbers.
+   uShape: { value: THREE.Vector4 }
++  uLift: { value: THREE.Vector2 }
+   // x, y, radius, glow of each hole, in outline units.
+   uHoles: { value: THREE.Vector4[] }
+   // How burnt each hole is: 1 a charred burn, 0 a clean punched hole.
+@@ -34,6 +45,10 @@ export const sealed = {
+ 
+ // How much of the ball's lamp reaches the body through the glass.
+ export const SEALED_LEVEL = 0.78
++// The film's result screen: the least half width of a craze line there, in px of the picture, so that the lines weigh the same lying, rising and standing.
++export const EVEN_PX = 0.62
++// And how much darker a craze line is drawn there once the body stands in the full light, so that it weighs what it weighed lying.
++export const EVEN_DARK = 0.3
+ // The lamp's own level once the ball is wholly inside the machine. Out on the page the lamp is off and the page's light is left as it is.
+ export const SEALED_FULL = 1.3
+ 
+@@ -57,10 +72,16 @@ outgoingLight += wjaSealed * clamp( 1.0 - dot( outgoingLight, vec3( 0.2126, 0.71
+ 
+ export function bodyUniforms(): BodyUniforms {
+   return {
++    uOwn: { value: 0 },
++    uDeep: { value: 0 },
++    uWarm: { value: 0 },
++    uEmber: { value: 0 },
++    uSoot: { value: 0 },
+     uState: { value: new THREE.Vector4() },
+     uMarks: { value: new THREE.Vector4() },
+     uCut: { value: new THREE.Vector2(-6.1, 1.4) },
+     uShape: { value: new THREE.Vector4() },
++    uLift: { value: new THREE.Vector2() },
+     uHoles: { value: Array.from({ length: MAX_HOLES }, () => new THREE.Vector4()) },
+     uBurnt: { value: new THREE.Vector4(1, 1, 1, 1) },
+     uDetail: { value: detailTexture() },
+@@ -111,12 +132,15 @@ uniform vec4 uState;
+ uniform vec4 uMarks;
+ uniform vec2 uCut;
+ uniform vec4 uShape;
++uniform vec2 uLift;
+ uniform sampler2D uDetail;
+ ${HOLE_COMMON}
+ vec3 wjaGlow = vec3( 0.0 );
++float wjaOwn = 1.0;
+ float wjaRough = 0.3;
+ float wjaFill = 0.0;
+ float wjaPlain = 0.0;
++float wjaJet = 0.0;
+ float wjaCoat = 1.0;
+ float wjaSpec = 1.0;
+ float wjaCoatRough = 0.05;
+@@ -164,9 +188,13 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
+     texture2D( uDetail, q / 1.9 + vec2( 0.0, e ) ).g - texture2D( uDetail, q / 1.9 - vec2( 0.0, e ) ).g );
+   float bare = step( 1.5, vInk );
+   float reach = clamp( 3.4 * fwidth( vInset ), 0.545, 0.92 );
+-  float ink = max( smoothstep( 0.3, 0.7, vInk ), 1.0 - smoothstep( reach - 0.03, reach + 0.03, vInset ) ) * ( 1.0 - bare ) * ( 1.0 - smoothstep( 0.0, 0.55, melt ) );
++  float ink = max( smoothstep( 0.3, 0.7, vInk ), 1.0 - smoothstep( reach - 0.03, reach + 0.03, vInset ) ) * ( 1.0 - bare ) * ( 1.0 - smoothstep( 0.0, 0.55, melt ) * ( 1.0 - uShape.z ) );
++  ink = max( ink * ( 1.0 - uShape.z * smoothstep( 1.45, 1.6, vRest.z ) ), uShape.z * ( 1.0 - smoothstep( 0.62, 0.72, vRest.z ) ) * ( 1.0 - bare ) );
++  float lifted = uLift.y * smoothstep( 0.0, 4.0, uLift.x - ( q.x * 0.409 + q.y * 0.912 ) );
++  ink *= 1.0 - lifted * smoothstep( 0.3, 0.75, vRest.z );
++  wjaOwn = 1.0 - 0.6 * lifted * ( 1.0 - smoothstep( 1.3, 1.55, vRest.z ) );
+   float face = 1.0 - ink;
+-  vec3 col = mix( enamel, edge * 0.62, ink );
++  vec3 col = mix( enamel, mix( mix( edge * 0.62, vec3( 0.47, 0.475, 0.49 ), clamp( uOwn * 1.25, 0.0, 1.0 ) * 0.85 * ( 1.0 - uShape.x ) ), vec3( 0.93, 0.66, 0.3 ), 0.8 * uWarm ), ink );
+   wjaRough = mix( 0.3, 0.46, ink );
+   wjaCoatRough = mix( 0.09, 0.26, ink );
+   wjaCoat = mix( 1.0, 0.32, ink );
+@@ -190,8 +218,12 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
+     vec3 cell = wjaCells( cq / 4.2 + vec2( 0.37, 0.61 ) );
+     vec3 twig = wjaCells( cq / 1.9 + vec2( 0.11, 0.83 ) );
+     float thin = 0.002 + 0.002 * fine.g;
+-    float line = 1.0 - smoothstep( thin, thin + max( fwidth( cell.x ) * 1.2, 0.005 ), cell.x );
+-    float branch = ( 1.0 - smoothstep( thin * 2.0, thin * 2.0 + max( fwidth( twig.x ) * 1.2, 0.01 ), twig.x ) ) * step( 0.45, cell.z ) * ( 1.0 - smoothstep( 0.1, 0.34, cell.x ) );
++    float evenWide = min( 1.0, 2.0 * uShape.w );
++    float evenDark = max( 0.0, 2.0 * uShape.w - 1.0 ) * ${EVEN_DARK.toFixed(2)};
++    float core = max( thin, fwidth( cell.x ) * ${EVEN_PX.toFixed(2)} * evenWide );
++    float twigCore = max( thin * 2.0, fwidth( twig.x ) * ${EVEN_PX.toFixed(2)} * evenWide );
++    float line = 1.0 - smoothstep( core, core + max( fwidth( cell.x ) * 1.2, 0.005 ), cell.x );
++    float branch = ( 1.0 - smoothstep( twigCore, twigCore + max( fwidth( twig.x ) * 1.2, 0.01 ), twig.x ) ) * step( 0.45, cell.z ) * ( 1.0 - smoothstep( 0.1, 0.34, cell.x ) );
+     float plate = cell.y * 6.2832;
+     float near = 1.0 - smoothstep( 0.0, 0.05, cell.x );
+     wjaCoatTilt += crack * vec2( cos( plate ), sin( plate ) ) * 0.012;
+@@ -199,13 +231,40 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
+     vec2 across = vec2( dFdx( cell.x ), -dFdy( cell.x ) );
+     vec2 toGap = -across / max( length( across ), 1e-6 );
+     float lip = ( 1.0 - smoothstep( thin, thin + 0.016, cell.x ) ) * ( 1.0 - line );
+-    wjaTilt += crack * lip * toGap * 0.5;
++    wjaTilt += crack * lip * toGap * 0.5 * ( 1.0 - evenWide );
+     col = mix( col, vec3( 0.80, 0.75, 0.65 ), crack * lip * 0.1 * smoothstep( 0.0, 0.8, dot( toGap, vec2( 0.6, 0.8 ) ) ) );
+-    col *= 1.0 - crack * ( 0.3 * line + 0.12 * branch + 0.02 * near );
++    col *= 1.0 - crack * ( ( 0.3 + evenDark ) * line + ( 0.12 + 0.5 * evenDark ) * branch + 0.02 * near );
+     col *= 1.0 - crack * 0.012 * ( cell.z - 0.5 );
+     wjaCoat *= 1.0 - 0.8 * crack * line;
+   }
+ 
++  // The film's cracks: up to four hairlines from the place of each hit, a pixel or two wide, each thinning to nothing.
++  if ( uDeep > 0.0 ) {
++    float px = max( length( fwidth( q ) ) * 0.7071, 0.0005 );
++    float cut = 0.0;
++    for ( int i = 0; i < 3; i ++ ) {
++      float k = clamp( uDeep * 3.0 - float( i ), 0.0, 1.0 );
++      vec2 from = i == 0 ? vec2( 1.7, 4.4 ) : i == 1 ? vec2( 4.3, 10.8 ) : vec2( 7.3, 14.6 );
++      vec2 d = q - from;
++      for ( int j = 0; j < 4; j ++ ) {
++        vec2 h = wjaHash2( vec2( float( i ) * 7.3 + 1.7, float( j ) * 3.1 + 0.9 ) );
++        float a = ( float( j ) + 0.2 + 0.6 * h.x ) * 1.5708 + float( i ) * 0.9;
++        vec2 u = vec2( cos( a ), sin( a ) );
++        float len = ( 2.6 + 3.4 * h.y ) * k;
++        float along = dot( d, u );
++        float bend = ( 0.2 * sin( along * 1.7 + h.x * 6.0 ) + 0.09 * sin( along * 4.3 + h.y * 9.0 ) ) * smoothstep( 0.0, 1.2, along );
++        float off = abs( dot( d, vec2( -u.y, u.x ) ) + bend );
++        float t = clamp( along / max( len, 0.001 ), 0.0, 1.0 );
++        float hair = mix( px, max( fwidth( off ) * 0.7071, 0.0005 ), min( 1.0, 2.0 * uShape.w ) );
++        float w = 0.5 * hair * ( 1.0 - 0.7 * t );
++        cut = max( cut, ( 1.0 - smoothstep( w, w + hair, off ) ) * step( 0.0, along ) * ( 1.0 - smoothstep( 0.75, 1.0, t ) ) * step( 0.001, k ) );
++      }
++    }
++    cut *= face;
++    col *= 1.0 - 0.7 * cut;
++    wjaCoat *= 1.0 - 0.8 * cut;
++  }
++
+   // The seams of a body put back together.
+   if ( uMarks.y > 0.0 ) {
+     float across = ( q.x * 0.912 - q.y * 0.409 - uCut.x ) / uCut.y;
+@@ -233,10 +292,11 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
+   // Char: a black crust of glossy lumps that crumbles at its edge and grows back from the tip, with a narrow amber fringe.
+   if ( charred > 0.0 ) {
+     float front = charred * 7.4;
+-    float ragged = along + ( wide.g - 0.5 ) * 2.0 + ( mid.b - 0.5 ) * 1.8 + ( fine.g - 0.5 ) * 1.1;
++    float ragged = along + ( wide.g - 0.5 ) * 2.0 + ( mid.b - 0.5 ) * 1.8 + ( fine.g - 0.5 ) * 1.1 + uSoot * ( ( fine.b - 0.5 ) * 2.2 + ( mid.g - 0.5 ) * 1.6 );
+     float crust = smoothstep( front + 0.12, front - 0.2, ragged );
+     float near = along + ( wide.g - 0.5 ) * 2.0 + ( mid.b - 0.5 ) * 1.2;
+-    float soot = smoothstep( front + 1.25, front + 0.05, near ) * smoothstep( 0.0, 0.12, charred );
++    float down = min( uSoot, 1.0 ) * ( 1.0 - smoothstep( 0.5, 1.7, vInset ) ) * ( 2.6 + 2.2 * mid.g );
++    float soot = smoothstep( front + 1.25 + down, front + 0.05, near ) * smoothstep( 0.0, 0.12, charred );
+     vec3 scorch = mix( vec3( 0.85, 0.48, 0.16 ), vec3( 0.14, 0.05, 0.012 ), soot * soot );
+     col = mix( col, col * scorch, pow( soot, 0.7 ) * ( 1.0 - crust ) * mix( 1.0, 0.55, ink ) );
+     wjaSpec *= 1.0 - 0.7 * soot;
+@@ -249,7 +309,9 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
+     wjaTilt += grain * 12.0 * crust;
+     wjaGlow += vec3( 0.2, 0.195, 0.185 ) * glint * crust;
+     float coal = crust * smoothstep( front - 1.3, front - 0.2, ragged ) * smoothstep( 0.66, 0.8, fine.b * 0.55 + mid.g * 0.6 );
+-    wjaGlow += vec3( 1.3, 0.42, 0.05 ) * coal * 1.2;
++    wjaGlow += vec3( 1.3, 0.42, 0.05 ) * coal * 1.2 * ( 1.0 - step( 0.0001, uOwn ) );
++    float heart = exp( -pow( ( ragged - front * 0.45 ) / max( front * 0.14, 0.05 ), 2.0 ) ) * crust * ( 0.55 + 0.45 * smoothstep( 0.3, 0.7, fine.b * 0.6 + mid.g * 0.5 ) );
++    wjaGlow += vec3( 1.0, 0.09, 0.012 ) * heart * uEmber * 1.1;
+   }
+ 
+   // Heat: the enamel glows from inside, deep red at the tip, through orange to a pale warm white where it dies out.
+@@ -274,12 +336,13 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
+ 
+   // Melt: the enamel runs over its own edge, wet and a little warmer.
+   if ( melt > 0.0 ) {
+-    col = mix( col, col * vec3( 1.0, 0.95, 0.83 ), melt );
++    float run = melt * ( 1.0 - uShape.z );
++    col = mix( col, col * vec3( 1.0, 0.95, 0.83 ), run );
+     float side = q.x * 0.912 - q.y * 0.409;
+     float vein = sin( side * 1.05 + 1.5 * sin( along * 0.42 + 1.0 ) + 0.7 * sin( along * 1.05 + side * 0.7 ) + 0.9 );
+     float blot = 0.5 + 0.5 * sin( along * 0.55 + side * 0.3 + 2.2 );
+     float streak = smoothstep( 0.05, 0.85, vein ) * smoothstep( 0.25, 1.0, vInset ) * ( 0.55 + 0.45 * blot );
+-    col = mix( col, col * vec3( 0.36, 0.31, 0.25 ), streak * melt * 0.8 );
++    col = mix( col, col * vec3( 0.36, 0.31, 0.25 ), streak * run * 0.8 );
+     wjaRough = mix( wjaRough, 0.14, melt );
+     wjaCoatRough = mix( wjaCoatRough, 0.04, melt );
+   }
+@@ -328,6 +391,13 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
+   }
+   wjaFill = 0.9 * mix( face, 0.3, pale );
+   wjaPlain = face;
++  wjaJet = ink * uShape.z;
++  col = mix( col, vec3( 0.012 ), wjaJet );
++  wjaGlow *= 1.0 - wjaJet;
++  wjaRough = mix( wjaRough, 0.5, wjaJet );
++  wjaSpec = mix( wjaSpec, 0.04, wjaJet );
++  wjaCoat = mix( wjaCoat, 0.4 * smoothstep( 1.1, 1.5, vRest.z ), wjaJet );
++  wjaCoatRough = mix( wjaCoatRough, 0.1, wjaJet );
+   return col;
+ }
+ `
+@@ -365,17 +435,18 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
+       '#include <begin_vertex>',
+       '#include <begin_vertex>\nvRest = aRest;\nvInk = aInk;\nvInset = aInset;\nvAcross = normalize( normalMatrix * vec3( 1.0, 0.0, 0.0 ) );\nvDown = normalize( normalMatrix * vec3( 0.0, -1.0, 0.0 ) );'
+     )
+-    shader.fragmentShader = ('uniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
++    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform float uWarm;\nuniform float uEmber;\nuniform float uSoot;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
+       .replace(ROOM_LIGHT, LIT)
+       .replace('#include <lights_fragment_end>', SEALED + '#include <lights_fragment_end>')
+       .replace('#include <opaque_fragment>', SEALED_TOP + '#include <opaque_fragment>')
+-      .replace('#include <color_fragment>', '#include <color_fragment>\nwjaHoles( vRest );\ndiffuseColor.rgb = wjaSurface( uEnamel, uEdge );')
++      .replace('#include <color_fragment>', '#include <color_fragment>\nwjaHoles( vRest );\nif ( uLift.y > 0.0 && vRest.z < 0.02 ) discard;\ndiffuseColor.rgb = wjaSurface( uEnamel, uEdge );')
+       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = wjaRough;')
+       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + vAcross * wjaTilt.x + vDown * wjaTilt.y );')
+       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize( clearcoatNormal + vAcross * wjaCoatTilt.x + vDown * wjaCoatTilt.y );')
+       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = saturate( wjaCoat );\nmaterial.specularColor *= wjaSpec;\nmaterial.specularF90 *= wjaSpec;\nmaterial.clearcoatRoughness = max( wjaCoatRough, 0.0525 );\ntotalEmissiveRadiance += diffuseColor.rgb * wjaFill * ( 1.0 - dot( normal, normalize( ( viewMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz ) ) );')
+-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow;')
++      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow + diffuseColor.rgb * uOwn * wjaOwn;')
+       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nvec3 wjaTone = max( diffuseColor.rgb, vec3( 1e-4 ) );\nreflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, wjaTone * vec3( 1.0, 0.975, 0.945 ) * dot( reflectedLight.directDiffuse / wjaTone, vec3( 0.25, 0.6, 0.15 ) ), 0.85 * wjaPlain );\nreflectedLight.directDiffuse *= 1.0 + ' + (FACE_LIFT - 1).toFixed(3) + ' * wjaPlain;')
++      .replace('#include <opaque_fragment>', 'vec3 wjaUnwarmed = outgoingLight;\n#include <opaque_fragment>')
+   }
+   m.customProgramCacheKey = () => 'wja-studio-cursor-body'
+   return m
+diff --git b/src/film-order.json b/src/film-order.json
+new file mode 100644
+index 0000000..5b0eafd
+--- /dev/null
++++ b/src/film-order.json
+@@ -0,0 +1,31 @@
++{
++  "cutStep2": false,
++  "opening": "scroll",
++  "openings": {
++    "hold": {
++      "seconds": 14.8,
++      "scrollFrom": 0,
++      "stops": [],
++      "second": 9
++    },
++    "light": {
++      "seconds": 17.6,
++      "scrollFrom": 8,
++      "stops": [
++        {
++          "hold": 1.4,
++          "slow": 0
++        },
++        {
++          "hold": 5.1,
++          "slow": 0
++        }
++      ],
++      "second": 11.8
++    }
++  },
++  "pinballRest": {
++    "view": "near",
++    "seconds": { "near": 13.65, "lean": 6.0, "above": 6.0 }
++  }
++}
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 51905f8..9751ae0 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -19,7 +19,7 @@ import { ANSWER } from '../../table/real/lights/levels'
+ import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
+ import { berth } from './director-arrow'
+ import { CLOCK, filmOf, sceneOf } from './clock'
+-import { PARTED, SPENT, borne, cardUp, leaves, restView, rested, spend, spentShots, tipped, way } from './spent'
++import { PARTED, SPENT, borne, cardUp, leaves, restView, rested, slid, spend, spentShots, tipped, way } from './spent'
+ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
+ import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
+ import { REST, restTrial, START_WORDS, type Rest } from './rest'
+@@ -628,7 +628,7 @@ export function makePage(): PageLogic {
+     const gone = (p: readonly number[], d: readonly number[], k: number): [number, number, number] => [p[0]! + px(d[0]!) * (dr?.across ?? k), p[1]! - px(d[1]!) * k, p[2]! + px(d[2]!) * k]
+     const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : dr ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, dr.drift.eye, dr.k), target: gone(own.target, dr.drift.at, dr.k) })! : ld ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, ld.lead.eye, ld.k), target: gone(own.target, ld.lead.at, ld.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
+     const u = i > 0 && FILM[i]![2] > 0 ? (time - FILM[i]![0]) / FILM[i]![2] : 1
+-    if (u >= 1) return now
++    if (u >= 1) return restView(FILM[i]![1]) ? slid(now, 0) : now
+     const before = named(FILM[i - 1]![1])!
+     const omit = now.omit ?? before.omit
+     const part = smooth(Math.max(0, u))
+@@ -636,7 +636,7 @@ export function makePage(): PageLogic {
+     const on = rolls()
+     const from = borne(FILM[i]![1], before, on, [before.target[0], before.target[1] - px(SPENT.lies)])
+     const to = borne(FILM[i]![1], now, on, toWorld(px(OUTLET.x), px(OUTLET.y), 0))
+-    const mixed = restView(FILM[i]![1]) || restView(FILM[i - 1]![1]) ? { ...straight, ...tipped(from.eye, from.target, to.eye, to.target, part) } : straight
++    const mixed = restView(FILM[i]![1]) || restView(FILM[i - 1]![1]) ? { ...straight, ...slid(tipped(from.eye, from.target, to.eye, to.target, part), restView(FILM[i - 1]![1]) ? part : 0, restView(FILM[i - 1]![1]) ? 1 : part) } : straight
+     return omit ? { ...mixed, omit } : mixed
+   }
+   const jolt = (): { x: number; y: number } => {
+diff --git a/src/pages/step3/spent.ts b/src/pages/step3/spent.ts
+index b4b04d6..4e387fc 100644
+--- a/src/pages/step3/spent.ts
++++ b/src/pages/step3/spent.ts
+@@ -1,8 +1,10 @@
+ import * as film from '../../config'
+ import { stepHz } from '../../config'
+ 
+-// The film's rest on the result screen, where the arrow lies spent, pants, gathers himself and rises before he goes to Continue. The poses are the cursor's own: the page only tells it the time, every step from the ball's opening to the scene's end. Each list is `[as built, with the rest, with the rest in the near view]`. `leave` and `travel`: the seconds before the press at which the pointer leaves the port and the seconds it takes to the button. `out`: the seconds before the press at which the view begins to go back to the page's own. `card`: the seconds before the press at which the card begins to rise. `in`: the scene's second at which the view begins to go nearer, as the ball rolls into the port, and the seconds that move takes. `back`: the seconds the move back to the page's own view takes, as the list. `lies`: how far south of the middle of the page's own view the ball is as the near view's move in begins, in ball widths. `stand`: the seconds he stands, up, before the near view begins to go back. `lift`: the seconds before he is up at which his body first leaves the dish. `hair`: seconds a shot begins before its frame, so that the frame is in it.
+-export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0, 2.1, 7.05], card: [1.5, 1.5, 6.05], in: [37.7602, 1.0231], back: [0, 0.6, 1], stand: 0.2, lift: 1.2333, lies: 6.4792, hair: 0.0001 }
++// The film's rest on the result screen, where the arrow lies spent, pants, gathers himself and rises before he goes to Continue. The poses are the cursor's own: the page only tells it the time, every step from the ball's opening to the scene's end. Each list is `[as built, with the rest, with the rest in the near view]`. `leave` and `travel`: the seconds before the press at which the pointer leaves the port and the seconds it takes to the button. `out`: the seconds before the press at which the view begins to go back to the page's own. `card`: the seconds before the press at which the card begins to rise. `in`: the scene's second at which the view begins to go nearer, as the ball rolls into the port, and the seconds that move takes. `back`: the seconds the move back to the page's own view takes, as the list. `lies`: how far south of the middle of the page's own view the ball is as the near view's move in begins, in ball widths. `stand`: the seconds he stands, up, before the near view begins to go back; below nought, the seconds the view has been going back when he is up. `lift`: the seconds before he is up at which his body first leaves the dish. `hair`: seconds a shot begins before its frame, so that the frame is in it.
++export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0, 2.1, 7.25], card: [1.5, 1.5, 6.05], in: [37.7602, 1.0231], back: [0, 0.6, 1.05], stand: 0, lift: 104 / 60, lies: 6.4792, hair: 0.0001, soon: 18 / 60, early: 12 / 60, slide: [10, 0.12, 0.25, 4] }
++// `early`: the seconds before `out` at which the near view begins to go back, so that the move is longer and ends where it did; the pointer's own clock still counts from `out`.
++// `soon`: the seconds sooner the card begins to rise in the near view when the film's own value PINBALL_CARD says 'soon', so that it rises, whole, while the view goes back to the page's own; without that value it rises when the view is the page's own again.
+ // In the near view the clear ball's two halves are gone from sight when the shell is the first number of the way open, fading over the second number before that; as built they sink out of sight later.
+ export const PARTED = [0.4167, 0.1667]
+ // The seconds the film's own values give the scene for the rest, and which view it is seen in: 'near' on him in the port, the card rising only when he is up and the view is the page's own again; 'lean' from the south with the card over him; 'above' straight down on port and card; 'straight' the scene as built, with no rest. Without those values the scene is as built.
+@@ -10,24 +12,32 @@ const seconds = (film as { PINBALL_REST?: number }).PINBALL_REST ?? 0
+ export const view = seconds > 0 ? (film as { PINBALL_VIEW?: string }).PINBALL_VIEW ?? 'straight' : 'straight'
+ // Which of the three the film has: 0 as built, 1 the rest, 2 the rest in the near view.
+ export const rested = view === 'near' ? 2 : view === 'lean' || view === 'above' ? 1 : 0
++const sooner = rested === 2 && (film as { PINBALL_CARD?: string }).PINBALL_CARD === 'soon' ? SPENT.soon : 0
+ 
+ // The seconds before the press at which he is up: where the view begins to go back, and in the near view `stand` before that.
+ const up = SPENT.out[rested]! + (rested === 2 ? SPENT.stand : 0)
+ 
+ export const spend = (cursor: object, since: number, until: number): void => {
+-  if (rested > 0) (cursor as { spent?: (since: number, until: number, out: number) => void }).spent?.(since, until, up)
++  if (rested > 0) (cursor as { spent?: (since: number, until: number, out: number, card?: number) => void }).spent?.(since, until, up, rested === 2 ? SPENT.out[2]! - SPENT.card[2]! - sooner : undefined)
+ }
+ 
+ // The share of the way from the port to the button the pointer has gone at a share of the time it has for it: the cursor's own where it has one, a spent body's trudge, and else `even`.
+ export const way = (cursor: object | null, k: number, even: number): number => (rested > 0 ? (cursor as { trudge?: (k: number) => number } | null)?.trudge?.(k) ?? even : even)
+ 
+ // Whether the card may begin to rise, `opened` seconds after the ball's opening: as built it rises as soon as `due` seconds have gone; in the near view it waits the seconds that view adds before the press, taken half a step late, so that it begins on the same step of its frame as it does as built and rises the same, only later.
+-export const cardUp = (opened: number, due: number): boolean => opened >= due + (rested === 2 ? seconds - (SPENT.card[2]! - SPENT.card[0]!) + 0.5 / stepHz : 0)
++export const cardUp = (opened: number, due: number): boolean => opened >= due + (rested === 2 ? seconds - (SPENT.card[2]! + sooner - SPENT.card[0]!) + 0.5 / stepHz : 0)
+ 
+ // Whether this is the step at which his body first leaves the dish, `until` seconds before the press: in the near view only, where the sound of his peeling up belongs to his rise and not to the half second after the ball opens. `lift` is the seconds before he is up at which that is.
+ export const leaves = (until: number): boolean => rested === 2 && until <= up + SPENT.lift + SPENT.hair
+ 
+-export const spentShots = (press: number): [number, string, number][] => (rested > 0 ? [[SPENT.in[0]! - SPENT.hair, `spent-${view}`, SPENT.in[1]!], [press - SPENT.out[rested]! - SPENT.hair, 'follow', SPENT.back[rested]!]] : [])
++export const spentShots = (press: number): [number, string, number][] => (rested > 0 ? [[SPENT.in[0]! - SPENT.hair, `spent-${view}`, SPENT.in[1]!], [press - SPENT.out[rested]! - (rested === 2 ? SPENT.early : 0) - SPENT.hair, 'follow', SPENT.back[rested]!]] : [])
++
++// The near view and the move out of it slid east so that the page's own west edge stays out of the picture: `slide` is the most page pixels in the move out, the share of that move by which the slide is all there, how late it lets go (the power of what is left of the move), and the page pixels the near view itself is slid. `k` is how far the move out has gone; `into`, how far the move in has come, takes its place while the view comes to him.
++export const slid = <T extends { eye: [number, number, number]; target: [number, number, number] }>(pose: T, k: number, into = 1): T => {
++  const u = Math.min(1, Math.max(0, k) / SPENT.slide[1]!)
++  const by = rested === 2 ? into * (SPENT.slide[3]! + (SPENT.slide[0]! - SPENT.slide[3]!) * u * u * (3 - 2 * u)) * Math.pow(Math.max(0, 1 - k), SPENT.slide[2]!) : 0
++  return by > 0 ? { ...pose, eye: [pose.eye[0] + by, pose.eye[1], pose.eye[2]], target: [pose.target[0] + by, pose.target[1], pose.target[2]] } : pose
++}
+ 
+ // Whether a shot of the film is one of the rest's own views.
+ export const restView = (shot: string): boolean => shot.startsWith('spent-')

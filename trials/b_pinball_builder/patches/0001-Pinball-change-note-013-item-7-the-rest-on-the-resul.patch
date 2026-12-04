@@ -1,0 +1,270 @@
+From 9f67334c1fb5090d83cda8b3e81f89880ffa11a8 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 07:55:28 +0000
+Subject: [PATCH] Pinball, change note 013 item 7: the rest on the result
+ screen, film only, behind its switch.
+
+Three views of the rest, each behind the same switch: near, lean, above. The switch is the film's own pair PINBALL_REST (seconds) and PINBALL_VIEW; where the film gives neither, the scene is as built.
+New file src/pages/step3/spent.ts holds the numbers and the moves. index.ts and moves.ts read it.
+The card, its words, its place, its rise and the press are as they were.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step3/index.ts      | 29 ++++++++++++++----
+ src/pages/step3/moves.ts      |  7 +++--
+ src/pages/step3/spent.ts      | 54 ++++++++++++++++++++++++++++++++++
+ tests/b-pinball-spent.test.ts | 55 +++++++++++++++++++++++++++++++++++
+ 4 files changed, 137 insertions(+), 8 deletions(-)
+ create mode 100644 src/pages/step3/spent.ts
+ create mode 100644 tests/b-pinball-spent.test.ts
+
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 7543c64c..ccd55791 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -19,11 +19,12 @@ import { ANSWER } from '../../table/real/lights/levels'
+ import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
+ import { berth } from './director-arrow'
+ import { CLOCK, filmOf, sceneOf } from './clock'
++import { SPENT, borne, cardUp, leaves, restView, rested, spend, spentShots, tipped, way } from './spent'
+ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
+ import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
+ import { REST, restTrial, START_WORDS, type Rest } from './rest'
+ import { VIEWS } from './views'
+-import { driftAt, keyed, leadAt, moveAt, nearAt, partWay, SAVE_NEAR } from './moves'
++import { driftAt, keyed, leadAt, moveAt, MOVES, nearAt, partWay, SAVE_NEAR } from './moves'
+ import { apronShade, chaseShape, launchKick, turned } from './launch'
+ import { SPREAD, aimStep, shutWait, spreadFrom } from './shutter'
+ import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
+@@ -176,12 +177,14 @@ const NAMED: Record<string, CameraPose> = {
+   'table-save': { ...look('table-save', [MID - 0.15, Y2 + 19.5, 3.5], [MID, Y2 + 8.5, -2.2]), omit: LAST_OUT },
+   'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT },
+   'street-gate': look('table-save', [MID + VIEWS.gate.eye[0]!, Y2 + VIEWS.gate.eye[1]!, VIEWS.gate.eye[2]!], [MID + VIEWS.gate.at[0]!, Y2 + VIEWS.gate.at[1]!, VIEWS.gate.at[2]!]),
++  ...Object.fromEntries(MOVES.filter((m) => restView(m.shot)).map((m) => [m.shot, { ...look('home', [MID + m.eye[0], Y2 + m.eye[1], m.eye[2]], [MID + m.at[0], Y2 + m.at[1], m.at[2]]), ...(m.flat ? { up: [0, 1, 0] as [number, number, number] } : {}) }])),
+   'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
+ }
+ // 21.9166 and 29.9666 fall a hair before a film frame's first step: a cut inside the open shutter puts a quarter of the old view into that frame at the final setting.
+ const FILM: [number, string, number][] = [
+   [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.9166, 'street-gate', 0], [22.5, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
+-  [29.9666, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0]
++  [29.9666, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0],
++  ...spentShots(T.press)
+ ]
+ const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
+ const LENS: Record<string, number> = { tube: 9, 'table-wide': 5, 'table-lobby': 4, 'table-replyall': 12, 'table-nest': 12, 'table-fired': 3, 'table-save': 12, 'table-gap': 12, rail: 5, ride: 7, 'near-nest': 14, 'near-spent': 14 }
+@@ -305,6 +308,7 @@ export function makePage(): PageLogic {
+   const PORT_TOP = 28
+   const lastScroll = PAGE_H - 1080
+   let s = fresh()
++  let body: object | null = null
+   let ghost = false
+   const X = (): typeof T => (s.mode === 'film' ? PACED : T)
+   const H = (): typeof HOLDS => (s.mode === 'film' ? PACED : HOLDS)
+@@ -322,6 +326,10 @@ export function makePage(): PageLogic {
+     return { x: p.x / BALL, y: p.y / BALL, z: (p.z - BALL / 2) / BALL }
+   }
+   const powered = (): boolean => s.said.includes('wake')
++  const rolls = (): [number, number, number] => {
++    const b = seen3()
++    return toWorld(px(b.x), px(b.y), 0)
++  }
+   const drawn = (): number => {
+     const b = ball()
+     return b.mode === 'hold' && b.hold === 'plunger' && s.t < T.plunger ? Math.max(0, Math.min(1, (s.t - T.atPlunger) / (T.plunger - T.atPlunger - 0.15))) : 0
+@@ -621,7 +629,12 @@ export function makePage(): PageLogic {
+     if (u >= 1) return now
+     const before = named(FILM[i - 1]![1])!
+     const omit = now.omit ?? before.omit
+-    const mixed = mixPose(before, now, smooth(Math.max(0, u)))
++    const part = smooth(Math.max(0, u))
++    const straight = mixPose(before, now, part)
++    const on = rolls()
++    const from = borne(FILM[i]![1], before, on, [before.target[0], before.target[1] - px(SPENT.lies)])
++    const to = borne(FILM[i]![1], now, on, toWorld(px(OUTLET.x), px(OUTLET.y), 0))
++    const mixed = restView(FILM[i]![1]) || restView(FILM[i - 1]![1]) ? { ...straight, ...tipped(from.eye, from.target, to.eye, to.target, part) } : straight
+     return omit ? { ...mixed, omit } : mixed
+   }
+   const jolt = (): { x: number; y: number } => {
+@@ -1295,6 +1308,7 @@ export function makePage(): PageLogic {
+       if (m) m.reset()
+     },
+     step(io: StepIo) {
++      body = io.cursor
+       const mc = machine()
+       if (!ghost && s.mode === 'film' && s.phase === 'sealed' && RICOCHET.path === 'ricochet' && !s.join && s.t + dt * RICOCHET.early >= FRENZY.from && s.t < FRENZY.from) {
+         const j = scout(io)
+@@ -1495,9 +1509,10 @@ export function makePage(): PageLogic {
+         if (s.opened >= 0.5 && once('peel-up')) {
+           io.cursor.heal()
+           io.cursor.act('exhausted')
+-          io.emit('peel-up', outlet.x, outlet.y, true)
++          if (!(s.mode === 'film' && rested === 2)) io.emit('peel-up', outlet.x, outlet.y, true)
+         }
+-        if (s.opened >= 0.7) s.phase = 'result'
++        if (s.mode === 'film' && leaves(T.press - sceneOf(io.time)) && once('peel-late')) io.emit('peel-up', outlet.x, outlet.y, true)
++        if (s.mode === 'film' ? cardUp(s.opened, 0.7) : s.opened >= 0.7) s.phase = 'result'
+       } else if (s.phase === 'result') {
+         s.result += dt
+         const over = io.pointer.x >= go.x && io.pointer.x <= go.x + go.w && io.pointer.y >= go.y && io.pointer.y <= go.y + go.h
+@@ -1511,6 +1526,7 @@ export function makePage(): PageLogic {
+           if (s.hold > 0.25) s.done = true
+         }
+       }
++      if (s.mode === 'film' && (s.phase === 'open' || s.phase === 'result')) spend(io.cursor, s.phase === 'open' ? s.opened : s.opened + s.result, T.press - sceneOf(io.time))
+       const inside = s.phase === 'sealed' && s.t >= T.lightsDown && !(ball().mode === 'rail' && ball().rail === 'drain') && !(ball().mode === 'hold' && ball().hold === 'outlet')
+       if (s.out[0]! < 0 && s.phase === 'sealed' && ball().mode === 'rail' && ball().rail === 'drain') s.out = [s.time, s.scroll, s.floor]
+       s.dim = Math.max(0, Math.min(1, s.dim + (inside ? dt / DIM : -dt / (s.out[0]! < 0 ? DIM : LEAVE.up))))
+@@ -1712,7 +1728,8 @@ export function makePage(): PageLogic {
+         const at = filmHand(film, HANDOFF, port, TURN_HALF, T.arrive, FIGHT_END)
+         return { x: at.x, y: at.y, down: false, flipLeft, flipRight }
+       }
+-      const u = smooth(Math.min(1, Math.max(0, (time - (T.press - 1.2)) / 0.9)))
++      const share = Math.min(1, Math.max(0, (time - (T.press - SPENT.leave[rested]!)) / SPENT.travel[rested]!))
++      const u = way(body, share, smooth(share))
+       const from = { x: outlet.x, y: outlet.y - lastScroll }
+       return { x: from.x + (go.cx - from.x) * u, y: from.y + (go.cy - lastScroll - from.y) * u, down: time >= T.press && time < T.press + 0.2 }
+     },
+diff --git a/src/pages/step3/moves.ts b/src/pages/step3/moves.ts
+index c8915ff4..380399b1 100644
+--- a/src/pages/step3/moves.ts
++++ b/src/pages/step3/moves.ts
+@@ -1,10 +1,13 @@
+ import { config, filmUncut } from '../../config'
+ 
+ // The film's shots that move where the shot list names a standing view: one eased move over the whole shot, from the view's own place to the place given here. `shot` is the view's name in the shot list and `nth` which of its shots in turn, from 0. `tier` is the floor the place is measured on, and `eye` and `at` are where the lens is and where it looks when the shot ends, as `[across from the middle, down the tier, up]` in balls. `from`, where a move has it, is where the shot starts in the film in place of the view's own place, given the same way.
+-export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] } }
++export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] }; flat?: boolean }
+ export const MOVES: Move[] = [
+   { shot: 'table-replyall', nth: 0, tier: 1, eye: [2.6, 9.8, 4.8], at: [2.8, 4.4, -2], from: { eye: [0.2, 12.0, 5.2], at: [0.3, 6.8, -2] } },
+-  { shot: 'street-gate', nth: 0, tier: 2, eye: [-0.8, 4.5, 1.2], at: [0, 0.6, -2.6] }
++  { shot: 'street-gate', nth: 0, tier: 2, eye: [-0.8, 4.5, 1.2], at: [0, 0.6, -2.6] },
++  { shot: 'spent-lean', nth: 0, tier: 2, eye: [-2.1, 31.11, 17.75], at: [-2.1, 18.75, 0.1], from: { eye: [-1.64, 32.36, 19.03], at: [-1.64, 19.1, 0.1] } },
++  { shot: 'spent-near', nth: 0, tier: 2, eye: [-6.88, 22.348, 7.792], at: [-6.88, 17.9, 0.1], from: { eye: [-6.88, 22.526, 8.1], at: [-6.88, 17.9, 0.1] } },
++  { shot: 'spent-above', nth: 0, tier: 2, flat: true, eye: [-2.15, 17.7, 22.19], at: [-2.15, 17.7, 0.1], from: { eye: [-2.15, 17.7, 24.36], at: [-2.15, 17.7, 0.1] } }
+ ]
+ 
+ export const moveAt = (film: readonly (readonly [number, string, number])[], i: number, time: number): { move: Move; k: number } | null => {
+diff --git a/src/pages/step3/spent.ts b/src/pages/step3/spent.ts
+new file mode 100644
+index 00000000..f71bac11
+--- /dev/null
++++ b/src/pages/step3/spent.ts
+@@ -0,0 +1,54 @@
++import * as film from '../../config'
++import { stepHz } from '../../config'
++
++// The film's rest on the result screen, where the arrow lies spent, pants, gathers himself and rises before he goes to Continue. The poses are the cursor's own: the page only tells it the time, every step from the ball's opening to the scene's end. Each list is `[as built, with the rest, with the rest in the near view]`. `leave` and `travel`: the seconds before the press at which the pointer leaves the port and the seconds it takes to the button. `out`: the seconds before the press at which the view begins to go back to the page's own. `card`: the seconds before the press at which the card begins to rise. `in`: the scene's second at which the view begins to go nearer, as the ball rolls into the port, and the seconds that move takes. `back`: the seconds the move back to the page's own view takes, as the list. `lies`: how far south of the middle of the page's own view the ball is as the near view's move in begins, in ball widths. `stand`: the seconds he stands, up, before the near view begins to go back. `lift`: the seconds before he is up at which his body first leaves the dish. `hair`: seconds a shot begins before its frame, so that the frame is in it.
++export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0, 2.1, 7.05], card: [1.5, 1.5, 6.05], in: [37.7602, 1.0231], back: [0, 0.6, 1], stand: 0.2, lift: 1.2333, lies: 6.4792, hair: 0.0001 }
++// The seconds the film's own values give the scene for the rest, and which view it is seen in: 'near' on him in the port, the card rising only when he is up and the view is the page's own again; 'lean' from the south with the card over him; 'above' straight down on port and card; 'straight' the scene as built, with no rest. Without those values the scene is as built.
++const seconds = (film as { PINBALL_REST?: number }).PINBALL_REST ?? 0
++export const view = seconds > 0 ? (film as { PINBALL_VIEW?: string }).PINBALL_VIEW ?? 'straight' : 'straight'
++// Which of the three the film has: 0 as built, 1 the rest, 2 the rest in the near view.
++export const rested = view === 'near' ? 2 : view === 'lean' || view === 'above' ? 1 : 0
++
++// The seconds before the press at which he is up: where the view begins to go back, and in the near view `stand` before that.
++const up = SPENT.out[rested]! + (rested === 2 ? SPENT.stand : 0)
++
++export const spend = (cursor: object, since: number, until: number): void => {
++  if (rested > 0) (cursor as { spent?: (since: number, until: number, out: number) => void }).spent?.(since, until, up)
++}
++
++// The share of the way from the port to the button the pointer has gone at a share of the time it has for it: the cursor's own where it has one, a spent body's trudge, and else `even`.
++export const way = (cursor: object | null, k: number, even: number): number => (rested > 0 ? (cursor as { trudge?: (k: number) => number } | null)?.trudge?.(k) ?? even : even)
++
++// Whether the card may begin to rise, `opened` seconds after the ball's opening: as built it rises as soon as `due` seconds have gone; in the near view it waits the seconds that view adds before the press, taken half a step late, so that it begins on the same step of its frame as it does as built and rises the same, only later.
++export const cardUp = (opened: number, due: number): boolean => opened >= due + (rested === 2 ? seconds - (SPENT.card[2]! - SPENT.card[0]!) + 0.5 / stepHz : 0)
++
++// Whether this is the step at which his body first leaves the dish, `until` seconds before the press: in the near view only, where the sound of his peeling up belongs to his rise and not to the half second after the ball opens. `lift` is the seconds before he is up at which that is.
++export const leaves = (until: number): boolean => rested === 2 && until <= up + SPENT.lift + SPENT.hair
++
++export const spentShots = (press: number): [number, string, number][] => (rested > 0 ? [[SPENT.in[0]! - SPENT.hair, `spent-${view}`, SPENT.in[1]!], [press - SPENT.out[rested]! - SPENT.hair, 'follow', SPENT.back[rested]!]] : [])
++
++// Whether a shot of the film is one of the rest's own views.
++export const restView = (shot: string): boolean => shot.startsWith('spent-')
++
++// A view part of the way from one view to another, each given as its eye and the place it looks at, for a move between a far view and a near one: the distance to the place looked at goes by even shares of itself, so that what is seen grows or shrinks at one pace; the angle between the view and the page's upright goes straight from one to the other, so that a leaning view does not shed most of its lean at the start; and the place looked at goes as the distance does, so that one place of the page keeps its place in the picture through the whole move, everything else goes straight from or to it, and nothing beyond the page's edge comes into the picture.
++export const tipped = (a: readonly number[], from: readonly number[], b: readonly number[], to: readonly number[], k: number): { eye: [number, number, number]; target: [number, number, number] } => {
++  const o = [a[0]! - from[0]!, a[1]! - from[1]!, a[2]! - from[2]!]
++  const p = [b[0]! - to[0]!, b[1]! - to[1]!, b[2]! - to[2]!]
++  const first = Math.hypot(o[0]!, o[1]!, o[2]!)
++  const last = Math.hypot(p[0]!, p[1]!, p[2]!)
++  const far = first * Math.pow(last / first, k)
++  const done = Math.abs(last - first) > SPENT.hair ? (first - far) / (first - last) : k
++  const at = [0, 1, 2].map((i) => from[i]! + (to[i]! - from[i]!) * done) as [number, number, number]
++  const lean = Math.atan2(Math.hypot(o[0]!, o[1]!), o[2]!) * (1 - k) + Math.atan2(Math.hypot(p[0]!, p[1]!), p[2]!) * k
++  const x = o[0]! + (p[0]! - o[0]!) * k
++  const y = o[1]! + (p[1]! - o[1]!) * k
++  const flat = Math.hypot(x, y) || 1
++  return { eye: [at[0] + (far * Math.sin(lean) * x) / flat, at[1] + (far * Math.sin(lean) * y) / flat, at[2] + far * Math.cos(lean)], target: at }
++}
++
++// The near view's move in rides with the ball: both ends of the move are carried, whole, by the ball. `pose` is one end, `ball` where the ball is, `home` where the ball is when that end is as it was made: the dish he comes to rest in for the near view, and for the page's own view the place the ball has as the move begins, `lies` south of that view's middle. So the ball goes one straight eased way across the picture, and the near view is its own from the frame he is home.
++export const borne = <T extends { eye: [number, number, number]; target: [number, number, number] }>(shot: string, pose: T, ball: readonly number[], home: readonly number[]): T => {
++  if (shot !== 'spent-near') return pose
++  const by = [ball[0]! - home[0]!, ball[1]! - home[1]!]
++  return { ...pose, eye: [pose.eye[0] + by[0]!, pose.eye[1] + by[1]!, pose.eye[2]], target: [pose.target[0] + by[0]!, pose.target[1] + by[1]!, pose.target[2]] }
++}
+diff --git a/tests/b-pinball-spent.test.ts b/tests/b-pinball-spent.test.ts
+new file mode 100644
+index 00000000..cad2c543
+--- /dev/null
++++ b/tests/b-pinball-spent.test.ts
+@@ -0,0 +1,55 @@
++import { describe, expect, it } from 'vitest'
++import * as film from '../src/config'
++import { MOVES } from '../src/pages/step3/moves'
++import { SPENT, borne, cardUp, leaves, restView, rested, spentShots, tipped, view, way } from '../src/pages/step3/spent'
++
++const DUE = 0.7
++const PRESS = 40
++const POSE = { eye: [3, 40, 9] as [number, number, number], target: [3, 30, 0] as [number, number, number] }
++const FAR = { eye: [0, 0, 30] as [number, number, number], target: [0, 0, 0] as [number, number, number] }
++
++describe('change note 013 item 7: the rest on the result screen stands behind the film\'s own switch', () => {
++  it('has three views of its own, each a move from a place given', () => {
++    const shots = MOVES.filter((m) => restView(m.shot))
++    expect(shots.map((m) => m.shot).sort()).toEqual(['spent-above', 'spent-lean', 'spent-near'])
++    for (const m of shots) expect(m.from).toBeDefined()
++  })
++
++  it('is the scene as built where the film gives no seconds for the rest', () => {
++    if ((film as { PINBALL_REST?: number }).PINBALL_REST) return
++    expect(view).toBe('straight')
++    expect(rested).toBe(0)
++    expect(spentShots(PRESS)).toEqual([])
++    expect(cardUp(DUE, DUE)).toBe(true)
++    expect(cardUp(DUE - SPENT.hair, DUE)).toBe(false)
++    expect(leaves(0)).toBe(false)
++    expect(way(null, 0.3, 0.5)).toBe(0.5)
++    expect(SPENT.leave[0]).toBe(1.2)
++    expect(SPENT.travel[0]).toBe(0.9)
++  })
++
++  it('carries only the near view with the ball, whole', () => {
++    expect(borne('street-low', POSE, [9, 9], [1, 1])).toBe(POSE)
++    const b = borne('spent-near', POSE, [5, 7], [1, 1])
++    expect(b.eye).toEqual([POSE.eye[0] + 4, POSE.eye[1] + 6, POSE.eye[2]])
++    expect(b.target).toEqual([POSE.target[0] + 4, POSE.target[1] + 6, POSE.target[2]])
++  })
++
++  it('goes from one view to the other in one move, each end as it was given', () => {
++    const a = tipped(FAR.eye, FAR.target, POSE.eye, POSE.target, 0)
++    const z = tipped(FAR.eye, FAR.target, POSE.eye, POSE.target, 1)
++    for (let i = 0; i < 3; i++) {
++      expect(a.eye[i]).toBeCloseTo(FAR.eye[i]!, 6)
++      expect(a.target[i]).toBeCloseTo(FAR.target[i]!, 6)
++      expect(z.eye[i]).toBeCloseTo(POSE.eye[i]!, 6)
++      expect(z.target[i]).toBeCloseTo(POSE.target[i]!, 6)
++    }
++    let last = Math.hypot(FAR.eye[0] - FAR.target[0], FAR.eye[1] - FAR.target[1], FAR.eye[2] - FAR.target[2])
++    for (let k = 1; k <= 10; k++) {
++      const p = tipped(FAR.eye, FAR.target, POSE.eye, POSE.target, k / 10)
++      const far = Math.hypot(p.eye[0] - p.target[0], p.eye[1] - p.target[1], p.eye[2] - p.target[2])
++      expect(far).toBeLessThan(last)
++      last = far
++    }
++  })
++})
+-- 
+2.53.0
+

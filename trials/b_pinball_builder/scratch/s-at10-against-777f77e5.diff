@@ -1,0 +1,300 @@
+diff -ruN c6/src/pages/step3/index.ts s-at10/src/pages/step3/index.ts
+--- c6/src/pages/step3/index.ts	2026-12-01 23:07:10.547128846 +0000
++++ s-at10/src/pages/step3/index.ts	2026-12-01 23:43:19.191128846 +0000
+@@ -1683,9 +1683,13 @@
+       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid || off || (s.mode === 'film' && b0.mode === 'tow'))) {
+         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
+         const mid = px(paid || off ? lies.z : b0.z) + BALL / 2
+-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 && !(s.mode === 'film' && s.saved) ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
++        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
+       }
+       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
++      if (s.mode === 'film' && b0) {
++        const sp = Math.hypot(b0.vx, b0.vy)
++        out.push({ id: 'pinfx.warm', part: 'table-lights', kind: 'box', x: 0, y: 0, w: 0, h: 0, z0: 0, z1: 0, tone: 'light', v: (out.find((o) => o.id === 'fx.hero')?.v?.[5] ?? 0) > 0.5 ? [0.8, 0, 0, 1, 1, 0.33, 0.05] : sp > 0.5 ? [1, -b0.vx / sp, -b0.vy / sp, -0.4, 1, 0.33, 0.05] : [0.6, 0, 0, 1, 1, 0.5, 0.15] })
++      }
+       const counts = (s as Rolled).over
+       const most = s.mode === 'film' ? glassMost() : 1
+       const caps = s.mode === 'film' ? (s as Rolled).lit : undefined
+diff -ruN c6/src/table/real/ball/bevel.ts s-at10/src/table/real/ball/bevel.ts
+--- c6/src/table/real/ball/bevel.ts	1970-01-01 00:00:00.000000000 +0000
++++ s-at10/src/table/real/ball/bevel.ts	2026-12-01 23:43:19.635128846 +0000
+@@ -0,0 +1,14 @@
++// The fire's light on the sides of the body sealed in the ball that are turned to the fire, in the film. `gain`: how much of the fire's colour those sides take at full strength. `flat`: how much of the way to the fire must lie across the picture (0 to 1) for the light to start and to be whole, so that a fire before or behind the ball lights no side. `spare`: how far a side must be turned to the fire (0 to 1) before it takes any of the light, so that the face, which looks at the lens, takes none. `top`: the level, in the shader's own light, past which this light lifts no channel of a side; a side already brighter stays as it is.
++export const BEVEL = { gain: 3, flat: [0.2, 0.6], spare: 0.35, top: 1.0 }
++
++// The part of the way to the fire that lies across the picture, as the body's shader takes it: `way` is the way from the ball's middle to the fire, `lens` the way from it to the lens. Its length is the light's share, 0 to 1.
++export const across = (way: readonly number[], lens: readonly number[]): number[] => {
++  const far = Math.hypot(lens[0]!, lens[1]!, lens[2]!) || 1
++  const long = Math.hypot(way[0]!, way[1]!, way[2]!) || 1
++  const on = (way[0]! * lens[0]! + way[1]! * lens[1]! + way[2]! * lens[2]!) / (far * long)
++  const flat = way.map((v, i) => v / long - (lens[i]! / far) * on)
++  const wide = Math.hypot(flat[0]!, flat[1]!, flat[2]!)
++  const t = Math.max(0, Math.min(1, (wide - BEVEL.flat[0]!) / (BEVEL.flat[1]! - BEVEL.flat[0]!)))
++  const share = t * t * (3 - 2 * t)
++  return flat.map((v) => (wide > 0 ? (v / wide) * share : 0))
++}
+diff -ruN c6/src/table/real/ball/glsl.ts s-at10/src/table/real/ball/glsl.ts
+--- c6/src/table/real/ball/glsl.ts	2026-12-01 23:07:10.563128846 +0000
++++ s-at10/src/table/real/ball/glsl.ts	2026-12-01 23:43:19.215128846 +0000
+@@ -1,4 +1,6 @@
+ import { BOXES, LAMPS } from './lamps'
++import { warmEdge } from './warm'
++import { rimEdge } from './rimline'
+ 
+ // The inner wall as it is drawn. The bore the arrow is fitted to is `RIN` in index.ts and lies outside it, so the wall reads thick and the arrow is never in it.
+ export const WALL = 0.84
+@@ -164,7 +166,11 @@
+ uniform float uOpen;
+ uniform float uGone;
+ uniform float uFast;
++uniform float uLine;
+ uniform float uBend;
++uniform vec4 uWarm;
++uniform vec3 uWarmCol;
++uniform float uWarmWide;
+ varying vec3 vO;
+ varying vec3 vP;
+ varying vec3 vN;
+@@ -456,6 +462,8 @@
+ 	col = mix( col, brim, lip * 0.85 );
+ 	alpha = mix( alpha, max( 0.5, min( 1.0, dot( brim, vec3( 0.2126, 0.7152, 0.0722 ) ) * 2.0 ) ), lip * 0.85 );
+ 
++${rimEdge}
++${warmEdge}
+ 	float glint;
+ 	float line = seamLine( glint );
+ 	vec3 Nb = normalize( N + vAxisY * 0.5 * sign( vO.y ) );
+diff -ruN c6/src/table/real/ball/index.ts s-at10/src/table/real/ball/index.ts
+--- c6/src/table/real/ball/index.ts	2026-12-01 23:07:10.563128846 +0000
++++ s-at10/src/table/real/ball/index.ts	2026-12-01 23:43:19.215128846 +0000
+@@ -13,6 +13,9 @@
+ import { backFragment, decalFragment, decalVertex, dropFragment, dropVertex, frontFragment, shellVertex, SQUASH, WALL } from './glsl'
+ import { BOXES, LAMPS, lightAt, washAt, type Light, type RGB } from './lamps'
+ import { FAST, fastAt } from './fast'
++import { RIMLINE } from './rimline'
++import { WARM, warmOf, warmWide } from './warm'
++import { across, BEVEL } from './bevel'
+ import { LAMP } from '../../burst'
+ import { line, TUBE } from '../frame/loader'
+ 
+@@ -223,8 +226,12 @@
+   uJaws: { value: 0 },
+   uGone: { value: 0 },
+   uFast: { value: 0 },
++  uLine: { value: 0 },
+   uBend: { value: 1 },
+   uPress: { value: new THREE.Vector4(1, 0, 0, 0) },
++  uWarm: { value: new THREE.Vector4(0, 0, 1, 0) },
++  uWarmCol: { value: new THREE.Vector3(0, 0, 0) },
++  uWarmWide: { value: 0 },
+   uSweat: { value: 0 }
+ })
+ 
+@@ -369,6 +376,7 @@
+     ;(u.uToPage!.value as THREE.Matrix4).multiplyMatrices(shift, inv)
+     eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(u.uToPage!.value as THREE.Matrix4)
+     ;(u.uEye!.value as THREE.Vector3).copy(eye)
++    u.uWarmWide!.value = warmWide(r, Math.hypot(eye.x, eye.y, eye.z - r), camera.projectionMatrix.elements[5]!)
+   }
+   back.onBeforeRender = front.onBeforeRender
+   const own: Own = { roll, decal, back, sweat, core, front, u, d }
+@@ -483,6 +491,7 @@
+   const hero = ctx.byId.get('fx.hero')
+   const most = within * Math.min(1, INSIDE.most / Math.max(1e-4, level + lack))
+   u.uFast!.value = fast * (1 - FAST.rim)
++  u.uLine!.value = RIMLINE.deep > 0 ? Math.min(1, Math.max(0, ctx.byId.get('pinfx.fire.0')?.v?.[0] ?? 0)) : 0
+   const beam = hero?.v?.[5] ?? 0
+   const lamp = most * (1 - (1 - FAST.arrow) * fast * (1 - beam * LAMP.whole))
+   const lit = INSIDE.key * lamp
+@@ -493,6 +502,17 @@
+     toward.set(hero.v[0]! - hero.x, hero.y - hero.v[1]!, hero.v[2]! - hero.z0 - r).normalize().multiplyScalar(LAMP.lens * beam)
+     sealed.from.value.set(SOFT_DIR.x * (1 - beam) + toward.x, SOFT_DIR.y * (1 - beam) + toward.y, SOFT_DIR.z * (1 - beam) + toward.z, INSIDE.face * (1 - beam))
+   } else sealed.from.value.set(SOFT_DIR.x, SOFT_DIR.y, SOFT_DIR.z, INSIDE.face)
++  const fire = warmOf(ctx.byId.get(WARM.id))
++  if (fire) {
++    ;(u.uWarm!.value as THREE.Vector4).set(fire[1]!, fire[2]!, fire[3]!, fire[0]!)
++    ;(u.uWarmCol!.value as THREE.Vector3).set(fire[4]!, fire[5]!, fire[6]!)
++    const side = hero && hero.v ? across([fire[1]!, fire[2]!, fire[3]!], [hero.v[0]! - hero.x, hero.y - hero.v[1]!, hero.v[2]! - hero.z0 - r]) : null
++    sealed.warm.value.set(fire[4]! * fire[0]! * BEVEL.gain, fire[5]! * fire[0]! * BEVEL.gain, fire[6]! * fire[0]! * BEVEL.gain, BEVEL.top)
++    sealed.way.value.set(side ? side[0]! : 0, side ? side[1]! : 0, side ? side[2]! : 0, BEVEL.spare)
++  } else {
++    ;(u.uWarm!.value as THREE.Vector4).set(0, 0, 1, 0)
++    sealed.warm.value.set(0, 0, 0, BEVEL.top)
++  }
+   u.uDrop!.value = L.drop
+   u.uTrue!.value = debug.grade === 'true' ? 1 : 0
+   u.uOpen!.value = jaws ? open : smooth(open / PARTING.swung)
+diff -ruN c6/src/table/real/ball/rimline.ts s-at10/src/table/real/ball/rimline.ts
+--- c6/src/table/real/ball/rimline.ts	1970-01-01 00:00:00.000000000 +0000
++++ s-at10/src/table/real/ball/rimline.ts	2026-12-01 23:43:19.215128846 +0000
+@@ -0,0 +1,15 @@
++// The dark edge a glass ball has, drawn in the film only while the ball burns (the first number of the shape `pinfx.fire.0` is its strength), in parts of the ball's radius as the lens sees it. From `from` to the outline what is seen there, glass and what is behind it alike, loses light with its hue kept: nothing at `from`, `deep` of it at the outline, rising as the power `bend` of the way there, so there is no step and the darkest ring is the outline itself. Round the ring it is full on the side turned from the room's light and `lit` of that on the side turned to it (`turn` is the cosine toward the light at which each holds), and `fire` of that again on the side of the ball's own fire (`flame`: the cosine toward the fire at which it begins and holds). On the third of the ring turned to the light (`lip`: the cosine toward the light at which that begins and is whole) the edge keeps only `under` of its strength, so the glass's own bright lip stays on top there.
++export const RIMLINE = { from: 0.92, deep: 0.55, bend: 1.74, lit: 0.45, turn: [0.6, 0.1], fire: 0.4, flame: [0, 0.8], lip: [0.3, 0.6], under: 0.15 }
++const n = (v: number): string => v.toFixed(3)
++export const rimEdge = /* glsl */ `
++	if ( uLine > 0.0 ) {
++		float rWay = clamp( ( rho - ${n(RIMLINE.from)} ) / ${n(1 - RIMLINE.from)}, 0.0, 1.0 );
++		float rRound = mix( ${n(RIMLINE.lit)}, 1.0, smoothstep( ${n(RIMLINE.turn[0]!)}, ${n(RIMLINE.turn[1]!)}, lightward ) );
++		vec3 rFlat = uWarm.xyz - V * dot( uWarm.xyz, V );
++		rRound *= 1.0 - ${n(1 - RIMLINE.fire)} * step( 1e-4, uWarm.w ) * smoothstep( ${n(RIMLINE.flame[0]!)}, ${n(RIMLINE.flame[1]!)}, dot( Np, rFlat / max( length( rFlat ), 1e-4 ) ) );
++		float rLip = smoothstep( ${n(RIMLINE.lip[0]!)}, ${n(RIMLINE.lip[1]!)}, lightward );
++		float rDark = uLine * ${n(RIMLINE.deep)} * pow( rWay, ${n(RIMLINE.bend)} ) * rRound * ( 1.0 - ${n(1 - RIMLINE.under)} * rLip );
++		col *= 1.0 - rDark;
++		alpha = 1.0 - ( 1.0 - alpha ) * ( 1.0 - rDark );
++	}
++`
+diff -ruN c6/src/table/real/ball/warm.ts s-at10/src/table/real/ball/warm.ts
+--- c6/src/table/real/ball/warm.ts	1970-01-01 00:00:00.000000000 +0000
++++ s-at10/src/table/real/ball/warm.ts	2026-12-01 23:43:19.215128846 +0000
+@@ -0,0 +1,31 @@
++import type { Shape } from '../../../stage/types'
++
++// The light the ball's own fire throws on it, in the film. The effects write one shape, `id`; its `v` is the strength (0 to 1), the way from the ball's middle to the fire on the page (x right, y down the page, z up from the floor) and the light's colour. Without the shape, or at strength 0, the ball is drawn as it always is.
++// `most`: the strength is never taken higher than this, whatever is written. `edge`: how much of the rim's own picture the light takes at the point nearest the fire, at full strength. `px`: how wide the lit edge is at that point, from where it begins to rise to the outline, in pixels of a picture `high` pixels high, whatever the ball's size; it thins with the angle to nothing, and is never taken wider than `widest` of the ball's radius. `soft`: the share of that width over which it rises on the inside. `side`: the cosine of the angle from the nearest point at which the edge is nothing and at which it is full, so that it is a crescent and gone by a sixth of a turn either side. `flat`: the edge is gone when the fire stands in line with the view (sine of the angle between them, gone and full), so it is never a ring. `lip`: where it thins to the outline, in shares of the radius.
++export const WARM = { id: 'pinfx.warm', most: 1, edge: 1, px: 10, high: 1080, widest: 0.25, soft: 0.7, side: [0.5, 1], flat: [0.2, 0.6], lip: [0.985, 1] }
++
++// The shape as the ball's shaders take it: the strength, the way to the fire with y up the page, the colour. Null when there is nothing to draw.
++export const warmOf = (s: Shape | undefined): number[] | null => {
++  const v = s?.v
++  if (!v) return null
++  const k = Math.min(WARM.most, Math.max(0, v[0] ?? 0))
++  const far = Math.hypot(v[1] ?? 0, v[2] ?? 0, v[3] ?? 0)
++  if (!(k > 0) || !(far > 1e-6)) return null
++  return [k, v[1]! / far, -v[2]! / far, v[3]! / far, Math.max(0, v[4] ?? 0), Math.max(0, v[5] ?? 0), Math.max(0, v[6] ?? 0)]
++}
++
++const n = (v: number): string => v.toFixed(3)
++// The edge's width in shares of the radius, for a ball of radius `r` seen from `far` away (both in page pixels) through a lens whose picture is `lens` times as high as it is far, halved (the second number of the diagonal of the camera's projection).
++export const warmWide = (r: number, far: number, lens: number): number => Math.min(WARM.widest, (WARM.px * 2 * Math.max(far, 1e-6)) / (WARM.high * Math.max(r, 1e-6) * Math.max(lens, 1e-6)))
++export const warmEdge = /* glsl */ `
++	if ( uWarm.w > 0.0 ) {
++		vec3 wFlat = uWarm.xyz - V * dot( uWarm.xyz, V );
++		float wAcross = length( wFlat );
++		float wSide = smoothstep( ${n(WARM.side[0]!)}, ${n(WARM.side[1]!)}, dot( Np, wFlat / max( wAcross, 1e-4 ) ) ) * smoothstep( ${n(WARM.flat[0]!)}, ${n(WARM.flat[1]!)}, wAcross );
++		float wDeep = max( uWarmWide * wSide, 1e-3 );
++		float wBand = smoothstep( 1.0 - wDeep, 1.0 - wDeep * ${n(1 - WARM.soft)}, rho );
++		float wLit = min( 1.0, uWarm.w * ${n(WARM.edge)} * wSide * wBand * ( 1.0 - 0.5 * smoothstep( ${n(WARM.lip[0]!)}, ${n(WARM.lip[1]!)}, rho ) ) );
++		col = mix( col, uWarmCol, wLit );
++		alpha = mix( alpha, 1.0, wLit );
++	}
++`
+diff -ruN c6/src/table/real/lights/fx.ts s-at10/src/table/real/lights/fx.ts
+--- c6/src/table/real/lights/fx.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-at10/src/table/real/lights/fx.ts	2026-12-01 23:43:19.223128846 +0000
+@@ -250,11 +250,10 @@
+ 
+ export const strikesIn = (ctx: RealContext, z: Zone): Shape[] => ctx.list.filter((s) => s.part === 'table-lights' && s.id.startsWith('fx.') && s.id !== HERO && s.v !== undefined && s.v.length >= 4 && zoneAt(s.y) === z.id).slice(-FX.strikes)
+ 
+-export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number {
++export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   posePinfx(group, z, ctx)
+   const f = made.get(group)
+-  if (!f) return 0
+-  let given = 0
++  if (!f) return
+   let sparks = 0
+   let rings = 0
+   let cores = 0
+@@ -270,10 +269,7 @@
+     eye.set(e[0], e[1], e[2])
+     const lamp = h.v![5] ?? 0
+     const far = Math.hypot(h.v![0]! - h.x, h.v![1]! - h.y, h.v![2]! - h.z0)
+-    if (lamp > 0 && far > 0) {
+-      given++
+-      ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+-    }
++    if (lamp > 0 && far > 0) ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+   }
+   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
+   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
+@@ -313,7 +309,6 @@
+     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
+     if (age < FX.lightSeconds) {
+       const k = 1 - age / FX.lightSeconds
+-      given++
+       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
+     }
+     const film = s.v![5] === 1
+@@ -441,5 +436,4 @@
+   set(f.coins, coins, false)
+   set(f.papers, papers, false)
+   poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) })
+-  return given
+ }
+diff -ruN c6/src/table/real/lights/index.ts s-at10/src/table/real/lights/index.ts
+--- c6/src/table/real/lights/index.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-at10/src/table/real/lights/index.ts	2026-12-01 23:43:19.227128846 +0000
+@@ -10,8 +10,6 @@
+ import { buildLamps, type Lamps } from './lamps'
+ import { levels, solo, soloed } from './levels'
+ import { zoneLight } from './state'
+-import { look } from '../../../post/look'
+-import { ROOM } from './room'
+ 
+ export * as colours from './colours'
+ export { groupsOf, levels, solo, soloed }
+@@ -30,7 +28,7 @@
+ 
+ function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   const b = built.get(o)
+-  const given = poseFx(o, z, ctx)
++  poseFx(o, z, ctx)
+   const s = zoneLight(z)
+   const groups = groupsOf(z)
+   const L = levels(ctx, z)
+@@ -54,29 +52,6 @@
+     wanted.sort((p, q) => q.share - p.share || p.g.index - q.g.index)
+     wanted.length = Math.min(wanted.length, TRUE.singles)
+   }
+-  const near: { g: Group; d: number; i: number }[] = []
+-  if (here && L.general > 0.02) {
+-    for (const g of groups) {
+-      if (g.mode !== 2) continue
+-      g.sources.forEach((src, i) => {
+-        if (src.z > 100) return
+-        const d = Math.hypot(src.x - bx, src.y - by)
+-        if (d < TRUE.lampFar) near.push({ g, d, i })
+-      })
+-    }
+-    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
+-    near.length = Math.min(near.length, TRUE.lamps)
+-  }
+-  const strength = (n: { g: Group; d: number; i: number }): number => n.g.sources[n.i]!.power * L.general * ease(TRUE.lampFar, TRUE.lampNear, n.d) * TRUE.cut
+-  if ((ctx.byId.get(ROOM.fire)?.v?.[0] ?? 0) > 0) {
+-    let roofs = 0
+-    for (const s of ctx.list) if (s.id.startsWith(ROOM.roofs) && (s.v?.[0] ?? 0) > 0) roofs++
+-    const room = look.emitters.pool - ROOM.others - roofs - given
+-    const all = [...wanted.map((w) => w.power * w.share), ...near.map(strength)].sort((p, q) => q - p)
+-    const least = room > 0 && all.length > room ? all[room - 1]! : 0
+-    for (let i = wanted.length - 1; i >= 0; i--) if (wanted[i]!.power * wanted[i]!.share < least) wanted.splice(i, 1)
+-    for (let i = near.length - 1; i >= 0; i--) if (strength(near[i]!) < least) near.splice(i, 1)
+-  }
+   let shadows = TRUE.shadows
+   for (const w of wanted) {
+     share[w.g.index] = w.share
+@@ -88,7 +63,17 @@
+   holes[0]!.set(0, 0, 1, 0)
+   holes[1]!.set(0, 0, 1, 0)
+   if (here && L.general > 0.02) {
+-    near.forEach((n, h) => {
++    const near: { g: Group; d: number; i: number }[] = []
++    for (const g of groups) {
++      if (g.mode !== 2) continue
++      g.sources.forEach((src, i) => {
++        if (src.z > 100) return
++        const d = Math.hypot(src.x - bx, src.y - by)
++        if (d < TRUE.lampFar) near.push({ g, d, i })
++      })
++    }
++    near.sort((p, q) => p.d - q.d || p.g.index - q.g.index || p.i - q.i)
++    near.slice(0, TRUE.lamps).forEach((n, h) => {
+       const src = n.g.sources[n.i]!
+       const part = ease(TRUE.lampFar, TRUE.lampNear, n.d)
+       holes[h]!.set(src.x, src.y, TRUE.hole, part * TRUE.cut)
+diff -ruN c6/src/table/real/lights/room.ts s-at10/src/table/real/lights/room.ts
+--- c6/src/table/real/lights/room.ts	2026-12-02 00:21:00.147128846 +0000
++++ s-at10/src/table/real/lights/room.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,2 +0,0 @@
+-// Room in the frame's pool of true lights while the clear ball burns, in the film only (the shape named by `fire` is on no draw list of the live site): the burning ball brings `others` true lights of its own (its fire's light and the white lamp on the arrow), every building alight (a shape whose name begins with `roofs`) brings one, and the sparks and the stand's lamp bring theirs, so the table's lamps near the ball take only what is left of the pool, the strongest first; the rest stay in the picture's light. Where those others fill the pool by themselves the table's lamps stay as they are: nothing they give up would keep the pool from joining. An overfilled pool joins two lights into one with the longer reach, which threw the arrow's lamp over the whole street.
+-export const ROOM = { fire: 'pinfx.fire.0', roofs: 'pinfx.roof.', others: 2 }

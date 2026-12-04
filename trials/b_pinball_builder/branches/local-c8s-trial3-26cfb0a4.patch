@@ -1,0 +1,338 @@
+From 2524a0622224a4516bf9ea81944b265fccd27712 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:39:16 +0000
+Subject: [PATCH 1/3] Step 3 film, trial: no halo in the storm, the trail alone
+ marks the ball, with a bright middle
+
+The trail follows the ball's own route there, from the storm's first frame. Film only. Local until the Builder has seen its sheet.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/pages/step3/index.ts      |  6 +--
+ src/pages/step3/show.ts       | 38 +++++++++++++++-
+ src/table/real/lights/fx.ts   |  4 +-
+ src/table/real/lights/show.ts | 12 ++++-
+ src/table/show.ts             |  4 +-
+ tests/b-pinball-trail.test.ts | 83 +++++++++++++++++++++++++++++++++++
+ 6 files changed, 136 insertions(+), 11 deletions(-)
+ create mode 100644 tests/b-pinball-trail.test.ts
+
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 8fada44b..684af260 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -28,7 +28,7 @@ import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, S
+ import { BURST, burstId } from '../../table/burst'
+ import { CROWD_WEIGHT } from '../../table/crowd'
+ import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
+-import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './show'
++import { frameLag, RATTLE, ringShape, routeTrail, showOn, steelTrail, trailShape } from './show'
+ import { between, keep, type Seen } from './lens'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
+@@ -1575,7 +1575,7 @@ export function makePage(): PageLogic {
+       if (s.mode === 'film') {
+         showOn(out, s.fx, s.t)
+         if (s.t >= STORM.from && s.t < X().officeBy + STORM.gone) cupsOn(out, s.fx, s.t, table.bumpers.filter((m) => m.tier === 1))
+-        const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
++        const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? (machine().quick > 0 ? routeTrail(s.fx, s.runs?.[0] ?? undefined, STORM_RUN, MID, Y1, s.t, b0.x, b0.y, b0.vx, b0.vy, px(b0.z) + BALL / 2) : trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2)) : null
+         if (tail) out.push(tail)
+         machine().balls.forEach((b, i) => {
+           const streak = i > 0 && b.mode === 'plane' ? steelTrail(i, s.fx, s.t, b.x, b.y, b.vx, b.vy, px(b.z) + BALL / 2) : null
+@@ -1587,7 +1587,7 @@ export function makePage(): PageLogic {
+       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid)) {
+         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
+         const mid = px(paid ? lies.z : b0.z) + BALL / 2
+-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
++        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1, machine().quick > 0 ? 1 : 0] : [])] })
+       }
+       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
+       const counts = (s as Rolled).over
+diff --git a/src/pages/step3/show.ts b/src/pages/step3/show.ts
+index fcf73872..1a726f88 100644
+--- a/src/pages/step3/show.ts
++++ b/src/pages/step3/show.ts
+@@ -1,7 +1,8 @@
+ import { config, stepHz } from '../../config'
+ import type { CameraPose, Shape } from '../../stage/types'
+-import { APRON_Y, BALL, table, tierAt, TIER_Y } from '../../table/layout'
+-import { CHAIN, HELD, TAILS, TRAIL, waveAt } from '../../table/show'
++import { APRON_Y, BALL, GRAVITY, table, tierAt, TIER_Y } from '../../table/layout'
++import { CHAIN, HELD, TAILS, TRAIL, TRAIL_FILM, waveAt } from '../../table/show'
++import { HOME, type Run, type Stop } from './routes'
+ import { STRIKE } from './strikes'
+ 
+ // The arrow inside the ball is shaken by every strike of a frenzy: how far, how many times a second, and for how long.
+@@ -42,6 +43,39 @@ export function trailShape(ring: number[] | undefined, t: number, x: number, y:
+   return { id: 'show.trail', part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: pts }
+ }
+ 
++// The trail of the clear ball on a written route, in the film's storm, where it alone marks the ball: from the ball back to the place it was last thrown on (or, on the steps between a strike and the throw that answers it, the place of that strike), then back through the route's stops before that, `long` at most. The first bend is always written, however near the ball, so that two steps blend bend by bend. `run`: the ball on its route; `route` with `ox`, `oy`, where the route's own middle lies in page balls; `vx`, `vy`: the ball's speed. Where the route has no earlier stop the trail ends at the place of the last strike of `TRAIL_FILM.struck` or harder, if that is young enough.
++export function routeTrail(ring: number[] | undefined, run: Run | undefined, route: readonly Stop[], ox: number, oy: number, t: number, x: number, y: number, vx: number, vy: number, z: number): Shape | null {
++  if (!run || run[0] === HOME) return trailShape(ring, t, x, y, z)
++  const pts = [x * BALL, y * BALL, z]
++  let left = TRAIL.long
++  let px = x
++  let py = y
++  const to = (qx: number, qy: number): void => {
++    const d = Math.hypot(qx - px, qy - py)
++    if (left <= 0 || pts.length >= TRAIL.points * 3) return
++    const k = d > 0 ? Math.min(1, left / d) : 1
++    px += (qx - px) * k
++    py += (qy - py) * k
++    left -= d
++    pts.push(px * BALL, py * BALL, z)
++  }
++  let hit = -1
++  if (ring) for (let i = ring.length - STRIKE.each; i >= 0 && ring[i + 1]! > run[1] && hit < 0; i -= STRIKE.each) if (ring[i + 4]! >= 3) hit = i
++  const since = Math.max(0, t - run[1])
++  if (hit >= 0) to(ring![hit + 2]!, ring![hit + 3]!)
++  else to(x - vx * since, y - vy * since + 0.5 * GRAVITY * since * since)
++  for (let j = run[0] - (hit >= 0 || run[3] > 0 ? 1 : 2); j >= 0; j--) to(ox + route[j % route.length]![0], oy + route[j % route.length]![1])
++  if (ring) {
++    for (let i = ring.length - STRIKE.each; i >= 0 && t - ring[i + 1]! <= TRAIL.seconds; i -= STRIKE.each) {
++      if (ring[i + 4]! < TRAIL_FILM.struck || ring[i + 1]! > run[1]) continue
++      to(ring[i + 2]!, ring[i + 3]!)
++      break
++    }
++  }
++  if (pts.length < 6) return null
++  return { id: 'show.trail', part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: pts }
++}
++
+ // The trail of the steel ball `i` in the film: two points in page pixels, the ball and the trail's end.
+ export function steelTrail(i: number, ring: number[] | undefined, t: number, x: number, y: number, vx: number, vy: number, z: number): Shape | null {
+   const speed = Math.hypot(vx, vy)
+diff --git a/src/table/real/lights/fx.ts b/src/table/real/lights/fx.ts
+index 0062e482..4b197797 100644
+--- a/src/table/real/lights/fx.ts
++++ b/src/table/real/lights/fx.ts
+@@ -272,8 +272,8 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
+   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
+   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
+   f.back.visible = worn
+-  // Film only: while the ball burns its fire is its rim, and the band of light is not drawn (the shape `pinfx.fire.0` is on no draw list of the live site).
+-  f.rim.visible = worn && !((ctx.byId.get('pinfx.fire.0')?.v?.[0] ?? 0) > 0)
++  // Film only: while the ball burns its fire is its rim, and the band of light is not drawn (the shape `pinfx.fire.0` is on no draw list of the live site). Nor is it drawn while the eighth number of the hero's `v` is 1, in the storm, where the trail alone marks the ball.
++  f.rim.visible = worn && !((ctx.byId.get('pinfx.fire.0')?.v?.[0] ?? 0) > 0) && h.v![7] !== 1
+   if (worn) {
+     const far = off.copy(eye).sub(hero).length()
+     turn.setFromUnitVectors(UP, off.normalize())
+diff --git a/src/table/real/lights/show.ts b/src/table/real/lights/show.ts
+index 1db6b228..20ede063 100644
+--- a/src/table/real/lights/show.ts
++++ b/src/table/real/lights/show.ts
+@@ -8,6 +8,8 @@ import { local, localBalls, type Zone } from '../zone'
+ // What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has. Across its width the ring's light rises from nothing at the inner side to its most at `ringPeak` of the way out, in `ringSteps` steps, and falls to nothing at the outer side in as many, level at both ends and at the top of each (`eased`), so it has no edge and no sharp crest; it is white where it is strongest and the pale blue elsewhere. Round its turn its strength is uneven: each pair of `ringWaves` is how many times a wave goes round and where it begins, in turns, and the weakest place has `ringLow` of the strongest. The ring does not tell the lens its distance: the lens spreads it by what lies behind it, which keeps it soft. `foot` and `pull`: a point of a ring of light round the ball that would lie lower than `foot` balls over the ball's foot is moved toward the camera's eye until it lies that high, at most `pull` of the way, so the floor does not cut it and a thing in front of the ball hides it. `nowhere`: where the ball with the arrow is taken to stand when no shape tells its place, in page pixels on each axis.
+ export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 96, ringPeak: 0.7, ringSteps: 6, ringWaves: [[2, 0.1], [5, 0.37], [9, 0.72]], ringLow: 0.12, foot: 0.12, pull: 0.5, nowhere: 1e7 }
+ const LAMP: [number, number, number] = [2.6, 1.9, 1.0]
++// How many pieces the trails are drawn in at most: the clear ball's, its bright middle in the film's storm, and the steel balls'.
++const ROOM = 2 * SHOW.pieces + TAILS.pieces * TAILS.most
+ const TAIL: [number, number, number] = [0.3, 1.3, 2.2]
+ const WHITE: [number, number, number] = [2.2, 2.3, 2.4]
+ const PALE: [number, number, number] = [0.45, 0.72, 1]
+@@ -122,7 +124,7 @@ export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.Mesh
+   const flares = mesh(soft(), lit, lamps.length, 'show-flares')
+   const streak = glow()
+   streak.vertexColors = true
+-  const trail = mesh(band(), streak, SHOW.pieces + TAILS.pieces * TAILS.most, 'show-trail')
++  const trail = mesh(band(), streak, ROOM, 'show-trail')
+   const halo = glow()
+   halo.vertexColors = true
+   const ring = new THREE.Mesh(hoop(), halo)
+@@ -181,8 +183,9 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3
+   for (let n = 0; n <= TAILS.most; n++) {
+     const t = ctx.byId.get(n === 0 ? 'show.trail' : `show.trail.${n}`)
+     if (!(t && t.v && t.v.length >= 6 && eye && zoneAt(t.y) === z.id)) continue
+-    const most = n === 0 ? SHOW.pieces : Math.min(k + TAILS.pieces, SHOW.pieces + TAILS.pieces * TAILS.most)
+     const thin = n === 0 && ctx.byId.get('fx.hero')?.v?.[6] === 1
++    const cored = thin && ctx.byId.get('fx.hero')?.v?.[7] === 1
++    const most = n === 0 ? SHOW.pieces * (cored ? 2 : 1) : Math.min(k + TAILS.pieces, ROOM)
+     const [from, to, broad] = thin ? [TAIL.map((v) => v * TRAIL_FILM.light), TAIL.map((v, i) => (v + (WHITE[i]! - v) * TRAIL_FILM.white) * TRAIL_FILM.light), TRAIL.wide * TRAIL_FILM.wide] : n === 0 ? [TAIL, WHITE, TRAIL.wide] : [TAILS.tail as [number, number, number], TAILS.white as [number, number, number], TAILS.wide]
+     const pieces = n === 0 ? SHOW.pieces : TAILS.pieces
+     const pts: [number, number, number][] = []
+@@ -219,6 +222,11 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3
+         const seen = fade * veil(mid, wide / 4 + long / parts / 2, eye, ball)
+         f.trail.setMatrixAt(k, m4.compose(mid, turn, size.set(long / parts, wide, 1)))
+         f.trail.setColorAt(k++, tint.setRGB((from[0] + (to[0] - from[0]) * lit) * seen, (from[1] + (to[1] - from[1]) * lit) * seen, (from[2] + (to[2] - from[2]) * lit) * seen))
++        if (cored && k < most) {
++          const hot = TRAIL_FILM.hot * fade ** TRAIL_FILM.fall
++          f.trail.setMatrixAt(k, m4.compose(mid, turn, size.set(long / parts, wide * TRAIL_FILM.core, 1)))
++          f.trail.setColorAt(k++, tint.setRGB((TAIL[0] + (WHITE[0] - TAIL[0]) * hot) * seen, (TAIL[1] + (WHITE[1] - TAIL[1]) * hot) * seen, (TAIL[2] + (WHITE[2] - TAIL[2]) * hot) * seen))
++        }
+       }
+       done += far
+     }
+diff --git a/src/table/show.ts b/src/table/show.ts
+index 682ec4e8..0480567d 100644
+--- a/src/table/show.ts
++++ b/src/table/show.ts
+@@ -4,8 +4,8 @@
+ export const WAVE = { speed: 30, band: 1.6, seconds: [0, 0.3, 0.4, 0.75], reach: [0, 6, 9, 80], level: [0, 0.6, 0.85, 1] }
+ // The trail behind the clear ball in a frenzy: `long` is its length, `seconds` the oldest strike it still bends at, `wide` its width at the ball, `points` the most bends it keeps.
+ export const TRAIL = { long: 4.2, seconds: 0.3, wide: 0.8, points: 6 }
+-// The same trail in the film, where the lens is low and close: `wide`, its width as a share of the live site's; `white`, how far its light at the ball goes from the tail's blue toward white; `light`, its light as a share of the live site's.
+-export const TRAIL_FILM = { wide: 0.5, white: 0.3, light: 0.6 }
++// The same trail in the film, where the lens is low and close: `wide`, its width as a share of the live site's; `white`, how far its light at the ball goes from the tail's blue toward white; `light`, its light as a share of the live site's. In the storm the trail alone marks the ball: `core`, the width of a bright middle as a share of the trail's; `hot`, how far the middle's light at the ball goes toward white; `fall`, the power by which that white falls off toward the tail; `struck`, the least hardness of the strike the trail ends at where the ball's route has no earlier stop.
++export const TRAIL_FILM = { wide: 0.5, white: 0.3, light: 0.6, core: 0.3, hot: 0.95, fall: 2, struck: 2 }
+ // The trail behind a steel ball in the film: straight back against its way, `seconds` of its speed long and at most `long`, cut short at the place the ball was last struck if that lies within `near` of the line. No trail under `least` balls a second or shorter than `short`. `wide`: its width at the ball. `pieces`: how many pieces one is drawn in, `most`: how many steel balls have one. `tail`, `white`: its light at its end and at the ball.
+ export const TAILS = { long: 1.5, seconds: 0.0375, near: 0.8, least: 6, short: 0.4, wide: 0.6, pieces: 8, most: 5, tail: [0.5, 0.75, 1.3], white: [1.5, 1.6, 1.7] }
+ // In a frenzy every `every`-th strike sets the tier's other cups off one after another, `gap` seconds apart, while the strike is younger than `seconds`.
+diff --git a/tests/b-pinball-trail.test.ts b/tests/b-pinball-trail.test.ts
+new file mode 100644
+index 00000000..b74eaf9e
+--- /dev/null
++++ b/tests/b-pinball-trail.test.ts
+@@ -0,0 +1,83 @@
++import { describe, expect, it } from 'vitest'
++import { HOME, type Run, type Stop } from '../src/pages/step3/routes'
++import { routeTrail, trailShape } from '../src/pages/step3/show'
++import { STRIKE } from '../src/pages/step3/strikes'
++import { BALL, GRAVITY } from '../src/table/layout'
++import { TRAIL, TRAIL_FILM } from '../src/table/show'
++
++const route: readonly Stop[] = [[2, 6, 'a', 0], [3, 6, 'b', 1], [1, 5, 'c', 1], [2, 4, 'd', 1], [1, 5, 'c', 1]]
++const strike = (t: number, x: number, y: number, hard: number): number[] => {
++  const one = new Array<number>(STRIKE.each).fill(0)
++  one[1] = t
++  one[2] = x
++  one[3] = y
++  one[4] = hard
++  return one
++}
++const points = (v: readonly number[]): number[][] => {
++  const out: number[][] = []
++  for (let i = 0; i < v.length; i += 3) out.push([v[i]! / BALL, v[i + 1]! / BALL])
++  return out
++}
++const long = (p: number[][]): number => p.slice(1).reduce((sum, q, i) => sum + Math.hypot(q[0]! - p[i]![0]!, q[1]! - p[i]![1]!), 0)
++
++describe("the clear ball's trail in the storm, where it alone marks the ball", () => {
++  it('runs from the ball to where it was thrown on, then back through the stops before that, and no longer than a trail is', () => {
++    const run: Run = [3, 10, 10.05, 0]
++    const since = 0.02
++    const got = routeTrail([], run, route, 10, 20, 10 + since, 11.5, 24.6, 30, -20, 7)!
++    const p = points(got.v!)
++    expect(got.id).toBe('show.trail')
++    expect(p[0]![0]).toBeCloseTo(11.5, 9)
++    expect(p[0]![1]).toBeCloseTo(24.6, 9)
++    expect(p[1]![0]).toBeCloseTo(11.5 - 30 * since, 9)
++    expect(p[1]![1]).toBeCloseTo(24.6 + 20 * since + 0.5 * GRAVITY * since * since, 9)
++    expect(p[2]![0]).toBeCloseTo(13, 9)
++    expect(p[2]![1]).toBeCloseTo(26, 9)
++    expect(long(p)).toBeLessThanOrEqual(TRAIL.long + 1e-9)
++    expect(long(p)).toBeGreaterThan(TRAIL.long - 1e-6)
++    expect(p.length).toBeLessThanOrEqual(TRAIL.points)
++  })
++
++  it('bends at the strike on the steps between a strike and the throw that answers it', () => {
++    const run: Run = [3, 10, 10.05, 0]
++    const ring = [...strike(9.9, 13, 26, 3), ...strike(10.04, 12, 24.1, 1), ...strike(10.046, 11.9, 24.05, 3)]
++    const p = points(routeTrail(ring, run, route, 10, 20, 10.05, 11.95, 24.1, -80, 40, 7)!.v!)
++    expect(p[1]).toEqual([11.9, 24.05])
++    expect(p[2]![0]).toBeCloseTo(11, 9)
++    expect(p[2]![1]).toBeCloseTo(25, 9)
++  })
++
++  it('writes its first bend however near the ball, so that two steps blend bend by bend', () => {
++    const run: Run = [4, 10, 10.05, 0]
++    const p = points(routeTrail([], run, route, 10, 20, 10, 12, 24, 30, -20, 7)!.v!)
++    expect(p[1]).toEqual([12, 24])
++    expect(p[2]![0]).toBeCloseTo(11, 9)
++  })
++
++  it('ends at the last hard strike where the route has no earlier stop, and takes a thrown-again ball back to the stop it left', () => {
++    const first: Run = [0, 10, 10.1, 0]
++    const ring = [...strike(9.99, 14.6, 24.3, TRAIL_FILM.struck), ...strike(10.03, 10.8, 21.9, 1)]
++    const p = points(routeTrail(ring, first, route, 10, 20, 10.05, 13, 24.8, -30, 0, 7)!.v!)
++    expect(p.length).toBe(3)
++    expect(p[2]![0]).toBeCloseTo(14.6, 9)
++    const again: Run = [2, 10, 10.05, 1]
++    const q = points(routeTrail([], again, route, 10, 20, 10.01, 12, 25.5, -30, -10, 7)!.v!)
++    expect(q[2]![0]).toBeCloseTo(13, 9)
++    expect(q[2]![1]).toBeCloseTo(26, 9)
++  })
++
++  it('is the trail of a frenzy when the ball is on no route or on its way home', () => {
++    const ring = [...strike(9.9, 13, 26, 3), ...strike(9.95, 12, 25, 3)]
++    expect(routeTrail(ring, undefined, route, 10, 20, 10, 11.5, 24.6, 30, -20, 7)).toEqual(trailShape(ring, 10, 11.5, 24.6, 7))
++    expect(routeTrail(ring, [HOME, 9.96, 10.2, 0], route, 10, 20, 10, 11.5, 24.6, 30, -20, 7)).toEqual(trailShape(ring, 10, 11.5, 24.6, 7))
++  })
++
++  it('has a bright middle narrower than itself, near white at the ball', () => {
++    expect(TRAIL_FILM.core).toBeGreaterThan(0)
++    expect(TRAIL_FILM.core).toBeLessThan(0.5)
++    expect(TRAIL_FILM.hot).toBeGreaterThanOrEqual(0.9)
++    expect(TRAIL_FILM.hot).toBeLessThanOrEqual(1)
++    expect(TRAIL_FILM.fall).toBeGreaterThanOrEqual(1)
++  })
++})
+-- 
+2.53.0
+
+
+From 061d677cfde914159374974d982e35b83ce76a46 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:39:38 +0000
+Subject: [PATCH 2/3] Step 3 film, trial: the trail test asks for the trail's
+ full length only where the ball has come that far
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ tests/b-pinball-trail.test.ts | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/tests/b-pinball-trail.test.ts b/tests/b-pinball-trail.test.ts
+index b74eaf9e..bbdad1e1 100644
+--- a/tests/b-pinball-trail.test.ts
++++ b/tests/b-pinball-trail.test.ts
+@@ -35,7 +35,11 @@ describe("the clear ball's trail in the storm, where it alone marks the ball", (
+     expect(p[2]![0]).toBeCloseTo(13, 9)
+     expect(p[2]![1]).toBeCloseTo(26, 9)
+     expect(long(p)).toBeLessThanOrEqual(TRAIL.long + 1e-9)
+-    expect(long(p)).toBeGreaterThan(TRAIL.long - 1e-6)
++    expect(p.length).toBe(4)
++    expect(p[3]![0]).toBeCloseTo(12, 9)
++    expect(p[3]![1]).toBeCloseTo(26, 9)
++    const far = points(routeTrail([], [3, 10, 10.2, 0], route, 10, 20, 10.1, 11.5, 24.6, 30, -20, 7)!.v!)
++    expect(long(far)).toBeCloseTo(TRAIL.long, 9)
+     expect(p.length).toBeLessThanOrEqual(TRAIL.points)
+   })
+ 
+-- 
+2.53.0
+
+
+From 26cfb0a4ca2d5d86f591efa6bc6d77d00c80b38a Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:51:02 +0000
+Subject: [PATCH 3/3] Notes: the storm trial without the halo
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ pipeline/change002/pinball.md | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/pipeline/change002/pinball.md b/pipeline/change002/pinball.md
+index b86682e4..a9183a29 100644
+--- a/pipeline/change002/pinball.md
++++ b/pipeline/change002/pinball.md
+@@ -431,3 +431,15 @@ A true fault among the 19: none found.
+ - MEASURED at the review setting, pixels within 420 px of the ball's middle that are blue (blue over 150 and more than 45 over red): 6124 18600 on head, 10559 now; 6126 32430, 24329; 6148 36574, 23432. The trail behind the ball is part of each count.
+ - What the picture shows: the long blue arcs are gone and short soft patches with a thin streak or two are left. The fine threads are not seen at the review setting where the ball's travel crosses them, because the blur of the moving ball takes them; they are seen where the travel lies along them.
+ - Tried and NOT in the tree (`/tmp/halo-full.patch`): the arcs tied to the ball's way, one on each flank with the tails meeting behind the ball. The way was read from the shape `show.trail`, which is there only after a strike of the clear ball, so 6124 and 6126 (before the storm's first strike) fall back to the pattern above. On 6148 the count is 15749 and all of the blue lies behind the ball with the trail. To have it from the storm's first frame the ball's way has to be written on the shape `fx.hero`, which changes what the scene writes: the Builder's word first.
++
++## R2-34 Trial: no halo in the storm, the trail alone marks the ball (LOCAL until the sheet is seen)
++
++Decided 01:50Z, on the Builder's 01:05Z ruling (3). Film only.
++
++- The halo is not drawn in the storm: the hero's shape carries an eighth number, 1 while the machine is in the storm, and the stage hides the band of light then. The dark disc behind the ball stays.
++- The trail has a bright middle there: `TRAIL_FILM.core` of its width, near white at the ball (`hot`), falling to the tail's blue by the power `fall`.
++- Found: the trail of a frenzy bends only at the clear ball's own strikes of the last 0.3 s, so before the storm's first strike (6126) and in the frame after each strike it was a stub of 0.2 to 0.8 balls. With the halo off that leaves the ball with no mark. So in the storm the trail follows the ball's written route (`routeTrail` in `src/pages/step3/show.ts`): from the ball to the place it was last thrown on, then back through the route's stops.
++- Found: on the step between a strike and the throw that answers it the ball already has the cup's own kick as its speed, and a trail drawn back along that speed points where the ball never was. On those steps the first bend is the strike's place. The first bend is always written, so that the stage blends two steps bend by bend.
++- MEASURED (every machine step, 6117 to 6186, `/tmp/trailcheck4.mjs`): the trail lies within 0.55 balls of where the ball was on 6117 to 6127 and within 0.2 balls from 6128 on. It is shorter than 2 balls on 6117 to 6119 (before the cut to the storm at 6120) and for half a frame at 6127.
++- Not right yet: on 6119 to 6127 the far end of the trail is a straight line where the ball's way had a bend that no state keeps (0.55 balls off, at the dim end).
++- The local commit `local/c8s-front` (R2-33, written on that branch) and the take `local/c8s-front-small` (the storm's steel balls drawn at 0.68, thrown as whole balls) are not in this branch.
+-- 
+2.53.0
+
