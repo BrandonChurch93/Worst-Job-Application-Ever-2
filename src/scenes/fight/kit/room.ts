@@ -852,14 +852,15 @@ export const ROOM_FALLS: readonly { id: string; at: string; early?: number }[] =
   { id: 'pillar.7', at: '54.1' }
 ], [
   // The cut of 53 bars (the plan's count): each piece is spent once. `early`: frames
-  // before its place on which the thing already stops standing (he is through the left glass about four frames before he lands on 21.1).
+  // before its place on which the thing already stops standing (he is through the left glass about four frames before he lands on 21.1; the swept
+  // beam's wash reaches pillar 3 about five frames before 38.2, by an even rate along its run).
   { id: 'pillar.1', at: '14.4' },
   { id: 'pane.0', at: '21.1', early: 4 },
   { id: 'pillar.2', at: '21.1' },
-  { id: 'pillar.3', at: '30.4+' },
+  { id: 'pillar.0', at: '32.1' },
   { id: 'pane.1', at: '34.4' },
   { id: 'pillar.6', at: '37.4' },
-  { id: 'pillar.0', at: '38.4+' },
+  { id: 'pillar.3', at: '38.2', early: 5 },
   { id: 'pillar.4', at: '49.3' },
   { id: 'pillar.5', at: '50.4' },
   { id: 'pillar.7', at: '52.1' }
@@ -867,7 +868,7 @@ export const ROOM_FALLS: readonly { id: string; at: string; early?: number }[] =
 // The corner guns in the order of ARENA.corners (far left, far right, near left, near right): struck dead (the body stays) or blown out of its hole (gone).
 export const ROOM_GUNS: readonly { dead?: string; gone?: string }[] = two<readonly { dead?: string; gone?: string }[]>(
   [{ gone: '35.4' }, { dead: '54.3' }, { dead: '28.3' }, { dead: '54.4' }],
-  [{ gone: '36.4+' }, { dead: '52.3' }, { dead: '31.4+' }, { dead: '52.4' }]
+  [{ gone: '36.2+' }, { dead: '52.3' }, { gone: '31.3' }, { dead: '52.4' }]
 )
 
 // What can fade before the lens, in the order its fades ride the room's shape.
@@ -1026,11 +1027,22 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'pin four', on: true, at: '14.2+', x: 617, y: 366, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   // Knock 4, the seesaw: the foot on the ring drives its end of the middle slab down; the far edge, toward (1319,710), kicks up 1.6 times as far.
   { name: 'seesaw', on: true, at: '17.1', x: 773, y: 460, deep: 20, turn: 1, holds: '17.3', back: '17.4', blow: { dust: { reach: 130 }, rocks: { count: 6 } } },
+  // BARS 29 TO 34. The machine is knocked back with its feet planted: low dust round it on the recoil of 29.1+ and along the skid of 30.2+ (the ride
+  // below); where the skid ends on 30.3 its hind feet bite and their end of the middle slab is driven down and held until it walks off. `deep` is small
+  // there because the whole machine stands on that slab. He is thrown through pillar 0 on 32.1: dust and rocks at its foot. The slam of 32.4+ stamps him
+  // flat under the landed sole at (404,561): his slab is driven down and held tilted under the pin, and settles in dust when he heaves the foot off on 33.2+. The foot comes
+  // down a foothold back on 33.4+ and stamps the same slab down again, held to the bar line.
+  { name: 'recoil', on: true, at: '29.1+', x: 740, y: 535, deep: 0, turn: 0, holds: '29.2', back: '29.2+', blow: { dust: { reach: 240 }, rocks: false } },
+  { name: 'skid ends', on: true, at: '30.3', x: 1110, y: 567, deep: 12, turn: 0.5, holds: '31.3', back: '32.1', blow: { dust: { reach: 200 }, rocks: { count: 6 } } },
+  { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
+  { name: 'stamped flat', on: true, at: '32.4+', x: 404, y: 561, deep: 14, turn: 0.5, holds: '33.2+', back: '33.3' },
+  { name: 'heaved off', on: true, at: '33.2+', x: 404, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
+  { name: 'stamp', on: true, at: '33.4+', x: 444, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
   // The crater of 40.4+: the wound is the wreck helper's; the room gives the dip, the rocks and the dust.
   { name: 'crater', on: true, at: '40.4+', x: 1283, y: 771, deep: 18, turn: 0.5, holds: '41.1+', back: '41.3' },
-  // He comes down on 42.1 where he rose: flat floor there (MEASURED on the wreck's side), so no slab moves and
-  // no rock is thrown: dust jumps in a ring round him and nothing lasts.
-  { name: 'lands', on: true, at: '42.1', x: 275, y: 517, deep: 0, turn: 0, holds: '42.2', back: '42.3', blow: { rocks: false } },
+  // He comes down on 42.1 beside where he rose and slides to it: flat floor there (MEASURED on the wreck's side),
+  // so no slab moves and no rock is thrown: dust jumps in a ring round his first touch, runs under his slide (the ride below) and nothing lasts.
+  { name: 'lands', on: true, at: '42.1', x: 350, y: 517, deep: 0, turn: 0, holds: '42.2', back: '42.3', blow: { rocks: false } },
   // The middle slab bows under the machine from 48.3, is 20 down and tilted on 48.4 and gives on 48.4+: flat again by 49.1,
   // which is already its lay on the walk. No blow: what flies there is the wreck helper's.
   { name: 'bow', on: true, at: '48.3', x: 829, y: 544, deep: 20, turn: 0.4, throw: 28, holds: '48.4+', back: '49.1', blow: false }
@@ -1062,7 +1074,11 @@ function roomLeanAt(n: number): RoomState['lean'] {
 export interface RoomRide { name: string; on: boolean; from: string; to: string; a: { x: number; y: number }; b: { x: number; y: number }; every: number; blow: Omit<RoomBlow, 'at' | 'x' | 'y'> }
 export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
   { name: 'beam run', on: true, from: '13.1', to: '13.1e', a: { x: 786, y: 423 }, b: { x: 715, y: 399 }, every: 2, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
-  { name: 'his flight', on: true, from: '13.1e', to: '13.1+', a: { x: 690, y: 391 }, b: { x: 642, y: 375 }, every: 3, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } }
+  { name: 'his flight', on: true, from: '13.1e', to: '13.1+', a: { x: 690, y: 391 }, b: { x: 642, y: 375 }, every: 3, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
+  // The skid of 30.2+: the hull, level again and a side step down the page, is driven 120 back along the page's width to (860,567), dust round it all the way, no rock.
+  { name: 'skid', on: true, from: '30.2+', to: '30.3', a: { x: 740, y: 567 }, b: { x: 860, y: 567 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
+  // His slide of 42.1: from his first touch to the cleared ring where he rose.
+  { name: 'his slide', on: true, from: '42.1', to: '42.1+', a: { x: 350, y: 517 }, b: { x: 275, y: 517 }, every: 3, blow: { dust: { reach: 70, lasts: 1 }, rocks: false } }
 ])
 // The pose a driven slab holds: the place goes down `deep`, `turn` of it by tilting toward the place (never steeper than 0.1), the rest by sinking.
 export function roomDriven(x: number, y: number, deep: number, turn: number): { slab: number; pose: RoomSlab } {

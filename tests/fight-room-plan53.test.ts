@@ -24,8 +24,8 @@ const heightAt = (slabs: ReturnType<RoomFile['roomSlabsAt']>, slab: number, x: n
 describe('the room on the cut of 53 bars', () => {
   it('each standing piece is spent once, on its own place of the music', () => {
     const spent: [string, string, number][] = [
-      ['pillar.1', '14.4', 0], ['pane.0', '21.1', 4], ['pillar.2', '21.1', 0], ['pillar.3', '30.4+', 0], ['pane.1', '34.4', 0],
-      ['pillar.6', '37.4', 0], ['pillar.0', '38.4+', 0], ['pillar.4', '49.3', 0], ['pillar.5', '50.4', 0], ['pillar.7', '52.1', 0]
+      ['pillar.1', '14.4', 0], ['pane.0', '21.1', 4], ['pillar.2', '21.1', 0], ['pillar.0', '32.1', 0], ['pane.1', '34.4', 0],
+      ['pillar.6', '37.4', 0], ['pillar.3', '38.2', 5], ['pillar.4', '49.3', 0], ['pillar.5', '50.4', 0], ['pillar.7', '52.1', 0]
     ]
     expect(room.ROOM_FALLS.length).toBe(10)
     for (const [id, cue, early] of spent) {
@@ -37,12 +37,12 @@ describe('the room on the cut of 53 bars', () => {
     expect(room.roomStateAt(first('21.1') - 4).down).toEqual(['pillar.1', 'pane.0'])
   })
 
-  it('the guns: gun 2 dead on 31.4+, gun 0 gone on 36.4+, guns 1 and 3 dead on 52.3 and 52.4', () => {
+  it('the guns: gun 2 gone on 31.3, gun 0 gone on 36.2+, guns 1 and 3 dead on 52.3 and 52.4', () => {
     const g = (cue: string, back = 0) => room.roomStateAt(first(cue) - back).guns!
-    expect(g('31.4+', 1)[2].dead).toBe(false)
-    expect(g('31.4+')[2].dead).toBe(true)
-    expect(g('36.4+', 1)[0].gone).toBe(false)
-    expect(g('36.4+')[0].gone).toBe(true)
+    expect(g('31.3', 1)[2].gone).toBe(false)
+    expect(g('31.3')[2].gone).toBe(true)
+    expect(g('36.2+', 1)[0].gone).toBe(false)
+    expect(g('36.2+')[0].gone).toBe(true)
     expect(g('52.3', 1)[1].dead).toBe(false)
     expect(g('52.3')[1].dead).toBe(true)
     expect(g('52.4', 1)[3].dead).toBe(false)
@@ -130,11 +130,26 @@ describe('the room on the cut of 53 bars', () => {
     expect(room.roomStateAt(mid).shadow).toBeUndefined()
   })
 
-  it('he comes down on 42.1 on flat floor: dust in a ring round him, no rock thrown and no slab moved', () => {
+  it('he comes down on 42.1 on flat floor: dust in a ring round his first touch, no rock thrown and no slab moved', () => {
     const n = clock.at('42.1') + 3
-    expect((room.roomDustAt(n)?.rings ?? []).some((r) => r.x === 275 && r.y === 517)).toBe(true)
+    expect((room.roomDustAt(n)?.rings ?? []).some((r) => r.x === 350 && r.y === 517)).toBe(true)
     expect(room.roomRocksAt(n)).toBeUndefined()
     expect(room.roomSlabsAt(n)).toBeUndefined()
+  })
+
+  it('bars 29 to 34: the slabs under the skid, the pin and the stamp go down on their beats, are held and come back; pillar 0 leaves on 32.1', () => {
+    const rows: [string, number, number, string, string][] = [['30.3', 1110, 567, '31.3', '32.1'], ['32.4+', 404, 561, '33.2+', '33.3'], ['33.4+', 444, 561, '34.1', '34.2']]
+    for (const [cue, x, y, holds, back] of rows) {
+      const slab = room.roomDriven(x, y, 12, 0.5).slab
+      expect(room.roomSlabsAt(first(cue) - 1), `flat before ${cue}`).toBeUndefined()
+      expect(heightAt(room.roomSlabsAt(first(cue) + 3), slab, x, y), `down on ${cue}`).toBeLessThan(-10)
+      expect(heightAt(room.roomSlabsAt(first(holds) - 1), slab, x, y), `held to ${holds}`).toBeLessThan(-10)
+      expect(room.roomSlabsAt(first(back) + 1), `flat by ${back}`).toBeUndefined()
+    }
+    const dust = (cue: string, x: number, y: number) => (room.roomDustAt(first(cue) + 3)?.rings ?? []).some((r) => r.x === x && r.y === y)
+    expect([dust('29.1+', 740, 535), dust('30.3', 1110, 567), dust('32.1', 185, 372), dust('33.2+', 404, 561)]).toEqual([true, true, true, true])
+    expect(room.roomRocksAt(first('29.1+') + 3)).toBeUndefined()
+    expect((room.roomDustAt(Math.round((first('30.2+') + first('30.3')) / 2))?.rings ?? []).length).toBeGreaterThan(0)
   })
 
   it('both fire on 46.1: eight slabs jump less the one he stands on', () => {
@@ -166,7 +181,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
-    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true]])
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true], ['skid', true], ['his slide', true]])
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
