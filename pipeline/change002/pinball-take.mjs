@@ -396,7 +396,6 @@ tracks['flipper.2'] = [{ t: 0, a: [rest] }, { t: tTip2, a: [rest + P.tipSag], w:
 const nSlam = frame(tSlam)
 legs.push({ t: tSlam, k: 'hold', st: 'house', p: [front[0], front[1], zStreet] })
 name('houseLeaf', (nSlam + P.leafAfter) / fps, 'cue', 'street.firehouse')
-P.thumpFrames.forEach((f, i) => name('houseThump.' + (i + 1), (nSlam + f) / fps, 'cue'))
 const tKick3 = (nSlam + P.houseHold - P.kickLead) / fps
 causes.push({ name: 'houseHold', t0: tSlam, t1: tKick3 })
 name('houseKick', tKick3, 'blow', 'street.firehouse')
@@ -409,10 +408,15 @@ const meet = (p, v, t, skip, want) => {
 const turned = (h) => add(h.v, h.n, -2 * dot(h.v, h.n))
 const aKick = (P.loansOn ? P.houseKickAt : P.houseKickPlain) / deg
 const out3 = [(mouth.a[0] + mouth.b[0]) / 2, front[1] + P.houseIn]
-const tOut3 = (nSlam + P.houseHold - P.houseOut) / fps
-legs.push({ t: tOut3, k: 'free', st: 'house', p: front, v: [((out3[0] - front[0]) * fps) / P.houseOutFrames, (P.houseIn * fps) / P.houseOutFrames], acc: [0, 0], z: zStreet })
-legs.push({ t: tOut3 + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [out3[0], out3[1], zStreet] })
-name('houseOut', tOut3 + P.houseOutFrames / fps, 'cue', 'street.firehouse')
+const driven = (i) => add(front, sub(out3, front), i / P.thumpFrames.length)
+P.thumpFrames.forEach((f, i) => {
+  const t = (nSlam + f) / fps
+  name('houseThump.' + (i + 1), t, 'cue')
+  legs.push({ t, k: 'free', st: 'house', p: driven(i), v: sub(driven(i + 1), driven(i)).map((x) => (x * fps) / P.houseOutFrames), acc: [0, 0], z: zStreet })
+  legs.push({ t: t + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [...driven(i + 1), zStreet] })
+})
+if (P.thumpFrames[P.thumpFrames.length - 1] !== P.houseHold - P.houseOut) throw new Error('The leaf\'s last blow does not fall houseOut frames before the kick')
+name('houseOut', (nSlam + P.thumpFrames[P.thumpFrames.length - 1] + P.houseOutFrames) / fps, 'cue', 'street.firehouse')
 let at3 = { t: tKick3, p: out3, v: [Math.cos(aKick) * P.full, Math.sin(aKick) * P.full], th: null }
 if (P.loansOn) {
   const hL = meet(at3.p, at3.v, at3.t, null, P.loansDrop)
@@ -632,15 +636,18 @@ const tClick3 = timeAt(nClick2 + P.click3After)
 name('windUp', tWind, 'cue', flipS.id)
 name('click3', tClick3, 'blow', flipS.id)
 const swing = P.click3Swing / fps
-tracks['flipper.' + flipS.index].push({ t: tClick2, a: [rest, (L.FLIP.up - rest) / snap] }, { t: tClick2 + snap, a: [L.FLIP.up] }, { t: tWind, a: [L.FLIP.up, P.windDown / (tClick3 - tWind)] }, { t: tClick3, a: [L.FLIP.up + P.windDown, -P.windDown / swing] }, { t: tClick3 + swing, a: [L.FLIP.up] })
+const oneMove = tWind < tClick2 + snap
+const lifted = Math.min(1, (tClick3 - tClick2) / snap)
+const aThrow = oneMove ? rest + (L.FLIP.up - rest) * lifted : L.FLIP.up + P.windDown
+tracks['flipper.' + flipS.index].push({ t: tClick2, a: [rest, (L.FLIP.up - rest) / snap] }, { t: tClick2 + snap, a: [L.FLIP.up] }, ...(oneMove ? [] : [{ t: tWind, a: [L.FLIP.up, P.windDown / (tClick3 - tWind)] }, { t: tClick3, a: [L.FLIP.up + P.windDown, -P.windDown / swing] }, { t: tClick3 + swing, a: [L.FLIP.up] }]))
 const arm = sub(pClick2, flipS.pivot)
 const th0 = Math.atan2(arm[1], arm[0])
 const turn = (a) => th0 - (a - rest) / deg
-legs.push({ t: tClick2, k: 'carry', st: 'held', c: flipS.pivot, r: len(arm), z: zStreet, th: [{ t: tClick2, a: [th0, -(L.FLIP.up - rest) / snap / deg] }, { t: tClick2 + snap, a: [turn(L.FLIP.up)] }, { t: tWind, a: [turn(L.FLIP.up), -P.windDown / (tClick3 - tWind) / deg] }] })
-causes.push({ name: 'flipperCatch', t0: tClick2, t1: tClick2 + snap + 1 / fps })
-const th3 = turn(L.FLIP.up + P.windDown)
+legs.push({ t: tClick2, k: 'carry', st: 'held', c: flipS.pivot, r: len(arm), z: zStreet, th: [{ t: tClick2, a: [th0, -(L.FLIP.up - rest) / snap / deg] }, ...(oneMove ? (lifted < 1 ? [] : [{ t: tClick2 + snap, a: [turn(L.FLIP.up)] }]) : [{ t: tClick2 + snap, a: [turn(L.FLIP.up)] }, { t: tWind, a: [turn(L.FLIP.up), -P.windDown / (tClick3 - tWind) / deg] }])] })
+causes.push({ name: 'flipperCatch', t0: tClick2, t1: oneMove ? tClick3 : tClick2 + snap + 1 / fps })
+const th3 = turn(aThrow)
 const pClick3 = [flipS.pivot[0] + len(arm) * Math.cos(th3), flipS.pivot[1] + len(arm) * Math.sin(th3)]
-const s5 = span5({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3 }, { t: tClick3, p: pClick3, th: S.thing(2, flipS.id), n: lineAt(L.FLIP.up + P.windDown).n })
+const s5 = span5({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3 }, { t: tClick3, p: pClick3, th: S.thing(2, flipS.id), n: lineAt(aThrow).n })
 const tEnd = s5.tEnd
 legs.push({ t: tEnd, k: 'hold', st: 'pipe', p: s5.pEnd })
 let nearSteel = 9
