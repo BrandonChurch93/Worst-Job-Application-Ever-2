@@ -1,47 +1,49 @@
 import { at, ramp, since, within } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HULL, OLD, RED, act, aimed, beam, burst, calmShare, drawWith, ease, first, landing, leaned, mix, moved, opened, pointOf, rearThenSlam, rocket, standOn, sweptAt, throwsTo, whereOf, woundThenSwipe, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HULL, MEETS, OLD, RED, act, aimed, beam, burst, calmShare, drawWith, ease, first, landing, leaned, mix, moved, opened, pointOf, rearThenSlam, rocket, standOn, sweptAt, throwsTo, whereOf, woundThenSwipe, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, ROUND ONE, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
 // The slam of 15.1 is not here: it is the ring's, on the table's place, and he is 405 pixels off.
-// THE BEATING (the plan of December 4), an option on this cell's own beats until the new table comes; off, the cell is as it was. On: the blow of
-// `bat.lands` is the slam of a forefoot, risen on `bat.up` and held in view until it falls on him; the blow of `knock.cut` is the swipe, wound on
-// `knock.winds` and held until its cut, from a stand that lays the cut on him and points it at `knock.toward`: walked to over `knock.in`, left over
-// `knock.out`, its legs run from the calm ones and back over `knock.over` frames.
-const BEATING = { on: false, bat: { up: '10.3', lands: '10.4' }, knock: { winds: '15.2', cut: '16.2+', toward: { x: 372, y: 550 }, in: ['15.1+', '16.1'], out: ['16.3+', '17.1'], over: 8 } } as const
-const BLOWS: readonly Blow[] = BEATING.on ? [['slam', BEATING.bat.lands, BEATING.bat.up]] : [['swipe', '10.4'], ['swipe', '16.1']]
+// THE BEATING (the plan of December 4), an option on this cell's own beats; off, the cell is as it was. On: the blow of `knock.cut` is the swipe, wound
+// on `knock.winds` and held until its cut, from a stand that lays the foot on the place `knock.on` on the frame of the cut and moves it at
+// `knock.toward`: walked to over `knock.in`, left over `knock.out`, its legs run from the calm ones and back over `knock.over` frames; the button's
+// glass is shut from the first frame, the press being played before this cell.
+const BEATING = { on: false, knock: { winds: '15.2', cut: '16.2+', on: { x: 1025, y: 880 }, toward: { x: 372, y: 550 }, in: ['15.1+', '16.1'], out: ['16.3+', '17.1'], over: 8 } } as const
+const BLOWS: readonly Blow[] = [['swipe', '10.4'], ['swipe', '16.1']]
+const BEATEN: readonly Blow[] = [['swipe', '10.4']]
 const him = whereOf(hero)
 const knock = (n: number): number | null => woundThenSwipe(n, BEATING.knock.winds, BEATING.knock.cut)
+export const knockStand = (): Stand => standOn(MEETS.swipe, BEATING.knock.on, throwsTo(BEATING.knock.on, BEATING.knock.toward))
 const knocked = <S extends Pick<Stance, 'x' | 'y' | 'heading' | 'walked'>>(n: number, p: S): S => {
-  const K = BEATING.knock, he = him(at(K.cut))
-  return he ? moved(p, standOn('swipe', he, throwsTo(he, K.toward)), ease(ramp(n, K.in[0], K.in[1])) * (1 - ease(ramp(n, K.out[0], K.out[1])))) : p
+  const K = BEATING.knock
+  return moved(p, knockStand(), ease(ramp(n, K.in[0], K.in[1])) * (1 - ease(ramp(n, K.out[0], K.out[1]))))
 }
 
-const stance = (asked: number): Stance => {
+const stance = (asked: number, beaten: boolean = BEATING.on): Stance => {
   const n = opened(asked)
-  const lean = leaned(n, BLOWS, him), p = BEATING.on ? knocked(n, lean) : lean
+  const lean = leaned(n, beaten ? BEATEN : BLOWS, him), p = beaten ? knocked(n, lean) : lean
   const to = sweptAt(n)
   const up = ease(ramp(n, '13.1', '13.2')) * (1 - ease(ramp(n, '14.3', '14.4')))
   const fires = within(n, '13.2', '14.3')
   const rage = n < at('13.1+') ? ramp(n, '13.1', '13.1+') : 1 - ramp(n, '13.1+', '13.2')
   const old = fires ? OLD.calm : first(
-    BEATING.on ? rearThenSlam(n, BEATING.bat.up, BEATING.bat.lands) : HIT.swipe(n, '10.4'),
+    HIT.swipe(n, '10.4'),
     HIT.recoil(n, '12.4+'),
     within(n, '13.1', '13.2') ? OLD.rear(rage) : null,
     rearThenSlam(n, '14.4', '15.1'),
-    BEATING.on ? knock(n) : HIT.swipe(n, '16.1')
+    beaten ? knock(n) : HIT.swipe(n, '16.1')
   )
   return {
     ...p, old,
-    ...(BEATING.on ? { calm: calmShare(knock(n), OLD.swipe(0), OLD.swipe(1), BEATING.knock.over) } : {}),
+    ...(beaten ? { calm: calmShare(knock(n), OLD.swipe(0), OLD.swipe(1), BEATING.knock.over) } : {}),
     turret: up,
     guns: within(n, '9.1', '10.1') ? burst(n, '9.1', '9.4+', p.him ? Math.atan2(p.him.y - p.y, p.him.x - p.x) : p.heading) : undefined,
     big: fires ? beam(n, p, to) : null,
     states: {
-      glass: Math.min(1, Math.max(0, since(n, '10.3') / 4)), eye: within(n, '12.4', '13.2') ? 2 : 1,
-      press: within(n, '10.2+', '10.3') ? Math.min(1, since(n, '10.2+') / 3) * (1 - ramp(n, '10.2+', '10.3')) : 0
+      glass: beaten ? 1 : Math.min(1, Math.max(0, since(n, '10.3') / 4)), eye: within(n, '12.4', '13.2') ? 2 : 1,
+      press: beaten ? 0 : within(n, '10.2+', '10.3') ? Math.min(1, since(n, '10.2+') / 3) * (1 - ramp(n, '10.2+', '10.3')) : 0
     }
   }
 }

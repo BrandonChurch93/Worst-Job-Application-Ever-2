@@ -156,7 +156,7 @@ export const WAY: Way = [
   ['49.4', 1070, 625], ['50.1', 1020, 635], ['50.2', 1020, 635], ['50.3', 970, 645], ['50.4', 920, 655], ['50.4+', 870, 665],
   ['52.1', 870, 665], ['52.4', 1700, 501], ['53.1', 1740, 493], ['53.2', 1770, 487], ['53.3', 1790, 483], ['54.1', 1800, 481]
 ]
-// The foot of the swept beam: the horseshoe of the old channel from its left end to its right (the director's rulings of 2:04 and 2:11 AM, December 4: five beats, on the fixed channel).
+// The foot of the swept beam: the horseshoe of the old channel from its left end to its right (five beats, on the fixed channel).
 export const SWEPT: Way = [['13.2', 601, 149], ['13.2+', 601, 149], ['13.3', 432, 283], ['13.4', 382, 679], ['14.1', 824, 1037], ['14.2', 1390, 959], ['14.2+', 1525, 699], ['14.3', 1523, 376]]
 // The two left pillars the beams of 37.1 and 37.2 cut (the choreography's ledger): the hull turns onto each beam's line on its hit.
 export const PILLARS = { far: { x: 185, y: 372 }, near: { x: 563, y: 925 } } as const
@@ -235,13 +235,19 @@ export const backed = <S extends Pick<Stance, 'x' | 'y' | 'walked' | 'him'>>(p: 
   const dx = p.x - p.him.x, dy = p.y - p.him.y, d = Math.hypot(dx, dy) || 1
   return { ...p, x: p.x + (dx / d) * far, y: p.y + (dy / d) * far, walked: (p.walked ?? 0) + far }
 }
-// The stand from which a blow lands on a place with no lean, the hull facing `heading`.
-export const standOn = (kind: keyof typeof LANDS, he: { x: number; y: number }, heading: number): Stand => {
-  const p = pointOf({ x: 0, y: 0, heading }, LANDS[kind].fore, LANDS[kind].left, 0)
+// Where the striking foot's middle is on the frame it meets him, by the hull's own measures and over the floor (read off the posed figure, frame by
+// frame): the slam's foot on its last frame in the air, by its underside, the frame before it is on the floor; the swipe's foot on the frame of its cut.
+export const MEETS = { slam: { fore: 178, left: -154, high: 95 }, swipe: { fore: 273, left: 34, high: 162 } } as const
+export interface Meets { fore: number; left: number }
+// The stand from which a point of the hull lies over a place, the hull facing `heading`.
+export const standOn = (on: Meets, he: { x: number; y: number }, heading: number): Stand => {
+  const p = pointOf({ x: 0, y: 0, heading }, on.fore, on.left, 0)
   return { x: he.x - p.x, y: he.y - p.y, heading }
 }
-// The heading on which the swipe's cut, which runs across the hull's front, points from one place at another: what it takes there is thrown that way.
-export const throwsTo = (he: { x: number; y: number }, toward: { x: number; y: number }): number => wrap(Math.atan2(toward.y - he.y, toward.x - he.x) - Math.atan2(CUT.a.left - CUT.b.left, CUT.b.fore - CUT.a.fore))
+// The heading on which the swipe's foot, which crosses the hull's front toward its right, moves from one place at another: what it meets is thrown that way.
+export const throwsTo = (he: { x: number; y: number }, toward: { x: number; y: number }): number => wrap(Math.atan2(toward.y - he.y, toward.x - he.x) - Math.PI / 2)
+// The heading on which a point of the hull lies on the line from a stand to a place: the least way to bring that point over the place.
+export const turnedOnto = (on: Meets, from: { x: number; y: number }, he: { x: number; y: number }): number => wrap(Math.atan2(he.y - from.y, he.x - from.x) - Math.atan2(-on.left, on.fore))
 // A share of the way to another stand: the stance moved and turned toward it, its legs walking the way.
 export const moved = <S extends Pick<Stance, 'x' | 'y' | 'heading' | 'walked'>>(p: S, to: Stand, share: number): S =>
   share === 0 ? p : { ...p, x: mix(p.x, to.x, share), y: mix(p.y, to.y, share), heading: p.heading + wrap(to.heading - p.heading) * share, walked: (p.walked ?? 0) + Math.hypot(to.x - p.x, to.y - p.y) * share }
@@ -365,7 +371,7 @@ export function act(asked: number, m: Machine, s: Stance, light?: (e: Emitter) =
 // THE KNEE PLATE: the top plate of the near foreleg's thigh and the lamp on it are thrown off the leg and lie where they fall (page pixels and
 // pixels over the floor), turning as they fly and flat on the floor after; the joint is bare from then on. With no `shed` they sit on the leg.
 export const SHED = { leg: 'thigh.0', flight: 18, high: 130, turns: 1, yaw: 0.6, lies: 7, burst: 70, frames: 12, sparks: 9, far: 190, tail: 0.3, wide: 2.5 } as const
-// ORDER 693, ONE SWITCH: with `PLATE_STAYS.off` the plate lies where it fell and the joint is bare from 29.1a to the machine's end, in every cell;
+// ONE SWITCH: with `PLATE_STAYS.off` the plate lies where it fell and the joint is bare from 29.1a to the machine's end, in every cell;
 // without it the plate is back on the leg from 33.1, as it was built before. A cell that does not act through this kit calls `bared`.
 export const KNEE_PLATE = { off: '29.1a', back: '33.1', to: { x: 575, y: 650, z: 0 } } as const
 export const PLATE_STAYS: { off: boolean } = { off: true }
