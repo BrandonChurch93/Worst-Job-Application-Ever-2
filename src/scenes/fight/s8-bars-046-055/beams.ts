@@ -84,11 +84,15 @@ export const draw: Draw = (at: At, out): void => {
   // Bar 54: with the hull's burst his beam goes out. From there this layer draws nothing: the dark is the room's.
   if (n < frameOf('46.1') || n >= frameOf('54.1')) return
   const he = (heroCell as Cell).spot?.(at) ?? heroStandIn(n)
-  const it = (machineCell as Cell).spot?.(at) ?? machineStandIn(n)
+  const machine = machineCell as Cell & { bores?: (n: number) => Spot[] }
+  const it = machine.spot?.(at) ?? machineStandIn(n)
   const far = Math.hypot(it.x - he.x, it.y - he.y) || 1
   const ux = (it.x - he.x) / far, uy = (it.y - he.y) / far
   const palms: Spot = { x: he.x + ux * PALM.out, y: he.y + uy * PALM.out, z: he.z + PALM.up }
-  const bores: Spot = { x: it.x - ux * BORE.out, y: it.y - uy * BORE.out, z: it.z + BORE.up }
+  // The mouth of the machine's beam: the middle one of the three bores the machine's cell gives (the boss helper's `bores`, PICKED by him from the hull's
+  // measures); while the cell gives none, a place before its middle.
+  const three = machine.bores?.(n) ?? []
+  const bores: Spot = three[Math.floor(three.length / 2)] ?? { x: it.x - ux * BORE.out, y: it.y - uy * BORE.out, z: it.z + BORE.up }
 
   // Until the ball goes into the core (51.3) the two beams meet in it; from 51.2 the machine's beam is swallowed; from 51.3 his beam ends on the machine.
   const struggle = n < frameOf('51.3')
