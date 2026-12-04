@@ -5,6 +5,6 @@ import { hero } from '../kit/s05-hero'
 import { spanTake } from '../kit/s05-standin-take'
 
 export const draw: Draw = (at, out) => {
-  // Inside HQ he is not seen: only the windows say where he is (shot 5.5).
+  // He is drawn on every frame the hero's kit says, inside HQ's tower too (ruling T93 a).
   if (hero(at.n, spanTake).seen) out.push(ballShape(spanTake.ballAt(at.n)))
 }

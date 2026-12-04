@@ -76,12 +76,8 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     expect(hero(take.frameOf(EV.cutSide) - 1, take).want).toBe(0)
   })
 
-  it('draws him going in, not while he climbs the tower, and again from the roof to the pipe', () => {
-    expect(hero(take.frameOf(EV.window) - 1, take).seen).toBe(true)
-    expect(hero(take.frameOf(EV.window), take).seen).toBe(false)
-    expect(hero(take.frameOf(EV.roof) - 1, take).seen).toBe(false)
-    expect(hero(take.frameOf(EV.roof), take).seen).toBe(true)
-    expect(hero(take.frameOf(EV.cutRide), take).seen).toBe(true)
+  it('draws him on every frame of the span, in the tower too (ruling T93 a)', () => {
+    for (let n = first; n < take.frameOf(EV.cutPage); n++) expect(hero(n, take).seen, `at ${n}`).toBe(true)
   })
 
   it.skipIf(lawful)('never cuts him from one place to another but on the cut into the pipe, never stands, and HQ carries him at 2 to 3 of 10', () => {

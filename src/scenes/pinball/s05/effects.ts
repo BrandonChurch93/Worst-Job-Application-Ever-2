@@ -9,7 +9,7 @@ import * as pay from '../kit/fx-pay'
 import { FX, fx, type FxCall } from '../kit/s05-fx'
 import { machine } from '../kit/s05-machine'
 import { EV, FULL, type BallAt } from '../kit/s05-shape'
-import { THROWER, TOWER, spanTake } from '../kit/s05-standin-take'
+import { THROWER, spanTake } from '../kit/s05-standin-take'
 
 export const calls = (n: number): FxCall[] => fx(n, spanTake)
 // The kit's place of a ball: x and y of its middle, z the height it rests at.
@@ -25,9 +25,14 @@ const THROW = { jet: 4, sparks: 0.6, quick: 3, dust: 1.5, flash: 1.5, light: 0.2
 const STRIKE = { size: 1.8, light: 3 }
 // In the pipe his fire streaks the whole length of the frame (ruling T66 l): the most his fire's body is long there, in balls.
 const PIPE = { long: 16 }
-// HIS LIGHT CLIMBING HQ (ruling T66 a and c): while HQ carries him a core of light is seen behind the panes at his own height, by light only; and each
-// floor is a blow on its own frame, each larger than the last, the roof's the largest. Sizes are shares of the kit's flare (1 is a ball and a half).
-const CLIMB = { core: 0.6, light: 0.5, first: 1, step: 0.2, roof: 2.6, before: 0.1 }
+// HE CLIMBING HQ (rulings T85 b 4, T93 a): the white halo round his glass on every frame of the climb: its size against the kit's flare (1 is a ball
+// and a half), how bright, and the share of its light on what stands by; `glow`: how full his glass is of his fire's glow there. The floors' white
+// flashes round him and their gold are the pay-out kit's and the light kit's (T85 b 2); the roof's burst is the largest blow of the tower.
+const CLIMB = { core: 0.9, level: 2, light: 0.3, roof: 2.6, glow: 1 }
+// THE DRAIN'S WHITE (rulings T88 E, T93 e): it begins on drainIn, never before its cause, rises over the frames to the cut and stands across it:
+// the share of its run it has on drainIn's own frame (a film picture: so the white is seen on its cause's frame and the cut itself lifts little),
+// the frames of the pipe it still stands white, and the frames it falls in after them. Before drainIn only his own light lies on the mouth's rim.
+const WHITE = { lead: 0.5, stand: 2, fade: 2 }
 const wayOf = (f: number): { x: number; y: number; z: number } => { const p = spanTake.ballAt(f - 1), q = spanTake.ballAt(f); return { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z } }
 
 export const draw: Draw = (a, out) => {
@@ -46,7 +51,7 @@ export const draw: Draw = (a, out) => {
   // The lamps and the dark are the light kit's (the table cell's one call); this cell draws only what burns and breaks.
   const fire = level(FX.comet)
   if (fire > 0) {
-    kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : 0, level: fire, ...(n >= ride ? { long: PIPE.long, near: [0, 0] as const } : {}) })
+    kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true } : {}), ...(n >= ride ? { long: PIPE.long, near: [0, 0] as const } : {}) })
     kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL) })
   }
   if (level(FX.jetFlare) > 0) kit.jet(out, { n, ball, was, age: age(FX.jetFlare), frames: spanTake.frameOf(EV.torn) - spanTake.frameOf(EV.blow) })
@@ -55,8 +60,10 @@ export const draw: Draw = (a, out) => {
   if (gold?.at) pay.goldFlood(out, { from: { x: gold.at[0] - 1, y: gold.at[1], w: 2, h: 0.1, z: gold.at[2] }, k: gold.level })
   // No ring of his glass stands in the doorway once HQ has him (ruling T76 a): inside he is told by his light climbing behind the panes, below.
   // The pay-out is paid to him (ruling T47): the floors pay as he climbs, the roof's burst throws him out and he flies and rolls on its coins to the pipe.
-  const seenBall = level(FX.glow) > 0 ? undefined : ball
-  pay.jackpotCoins(out, seenBall ? { n, ball: seenBall } : { n })
+  // His place on every frame of the climb is handed to the pay-out (ruling T85 b): the gold is open round him, each floor's white flash stands round
+  // him, and no coin leaves from his column.
+  const climbs = n >= spanTake.frameOf(EV.window) && n < spanTake.frameOf(EV.roof)
+  pay.jackpotCoins(out, { n, ball, ...(climbs ? { column: ball } : {}) })
   pay.streamCoins(out, { n, ball, was: was(1) })
   // Shot 5.6 alone: the coins that go into the pipe behind him, gone before its last six frames (the pay-out kit reads the names itself).
   pay.pipeCoins(out, { n, ball, was: was(1) })
@@ -73,10 +80,13 @@ export const draw: Draw = (a, out) => {
   kit.blow(out, { id: BLOW_ID + 1, at: { x: THROWER.lip[0], y: THROWER.lip[1], z: THROWER.lip[2] }, age: n - spanTake.frameOf(EV.throw), size: 1, level: THROW.flash, light: THROW.light })
   kit.blow(out, { id: BLOW_ID + 2, at: blowAt(EV.roof), age: n - spanTake.frameOf(EV.roof), size: CLIMB.roof })
   kit.blow(out, { id: BLOW_ID + 3, at: blowAt(EV.drain), age: n - spanTake.frameOf(EV.drain) })
-  // THE CUT INTO THE PIPE COMES OUT OF A FLASH (ruling T64 d, on drainIn by the director's word of 4:25): the white grows from the blow at the
-  // drain's gate over the whole frame in two frames, holds to the cut and dies in the pipe's first two. By light only; he stands open in it.
+  // THE CUT INTO THE PIPE COMES OUT OF THE DRAIN'S WHITE (rulings T64 d, T88 E, T93 e): the white begins on drainIn, is whole on the cut, stands
+  // on the pipe's first frames and falls from it. By light only; he stands open in it.
   const gate = spanTake.frameOf(EV.drain)
-  pay.flash(out, { at: placeOf(spanTake.ballAt(gate)), age: n - gate, ball, fill: 2, life: ride - gate, fade: 2 })
+  const run = (ride - gate) / (1 - WHITE.lead)
+  if (n >= gate) pay.flash(out, { at: placeOf(spanTake.ballAt(gate)), age: n - gate + run * WHITE.lead, ball, fill: run, life: run + WHITE.stand, fade: WHITE.fade })
+  // IN THE PIPE HIS GLASS IS FULL OF HIS FIRE'S GLOW (ruling T79 d): his arrow white on the orange of his own glass, from the cut to the span's end.
+  if (n >= ride) kit.glow(out, { n, ball, level: 1 })
   // THE RAMP THROWS HIM (ruling T73 a): on the throw's frame and the three after his fire is let go behind him as a jet, sparks leave the ramp's lip
   // and a puff of dust its foot. The ramp's own snap is the parts builder's.
   const thrown = n - spanTake.frameOf(EV.throw)
@@ -86,15 +96,11 @@ export const draw: Draw = (a, out) => {
   // He comes down on the red carpet (winLand): a puff of dust where he lands, the cause of what the landing costs him.
   const land = spanTake.ballAt(spanTake.frameOf(EV.winLand))
   kit.dust(out, { id: BLOW_ID + 6, from: { x0: land.x, x1: land.x, y: land.y, z: land.z - 0.5 }, age: n - spanTake.frameOf(EV.winLand), level: THROW.dust, puff: true })
-  // THE LIFT'S SEVEN BLOWS (rulings T66 c, T75 i): each floor is a blow on its own frame before the panes at his height, larger floor by floor, the
-  // roof's the largest. His light climbing behind the panes is the light kit's (ruling T66 a); no arrow is drawn there.
-  const first = spanTake.frameOf(EV.window), roof = spanTake.frameOf(EV.roof)
-  // Where he is on every picture of the tower (ruling T79 b): one small white core before the panes at his own height, climbing with him, by light only.
-  if (n >= spanTake.frameOf(EV.doorsIn) && n < roof && b.y < TOWER.front) kit.blow(out, { id: BLOW_ID + 10, at: { x: b.x, y: TOWER.front + CLIMB.before, z: b.z - 0.5 }, age: 0, size: CLIMB.core, light: CLIMB.light })
-  for (let k = 0; k < TOWER.floors; k++) {
-    const on = first + k * TOWER.floor
-    const p = spanTake.ballAt(on)
-    kit.blow(out, { id: BLOW_ID + 11 + k, at: { x: p.x, y: TOWER.front + CLIMB.before, z: p.z - 0.5 }, age: n - on, size: CLIMB.first + CLIMB.step * k })
+  // WHERE HE IS ON EVERY PICTURE OF THE TOWER (rulings T85 b 4, T93 a): he is drawn, his glass and his arrow, behind HQ's front; his glass is full
+  // of his fire's glow, his arrow white on it, and one white halo stands round his glass, nothing of it over him, climbing with him.
+  if (climbs) {
+    kit.glow(out, { n, ball, level: CLIMB.glow })
+    kit.blow(out, { id: BLOW_ID + 10, at: { x: b.x, y: b.y, z: b.z }, age: 0, size: CLIMB.core, level: CLIMB.level, light: CLIMB.light, around: true })
   }
   // The glass of HQ's front flies ahead of him as the roof's burst throws him out through it (rulings T75 h, T80 c; the pay-out kit's, behind its switch).
   const outAt = spanTake.frameOf(EV.roof)
