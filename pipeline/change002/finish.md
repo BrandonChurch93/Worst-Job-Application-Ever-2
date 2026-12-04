@@ -345,3 +345,10 @@ On the tree of `a2158a43`, the last change to any source file:
 53. What I said of my role: I built the first version of `src/cursor/stand/*` and `src/boss/finish/*` up to November 28; on the laid base `940b6514` other helpers have since added 4,700 lines in 18 files there (MEASURED, git diff --stat), which I have read by interface and header only.
 54. MEASURED at 08:07Z on `940b6514` in a spare worktree (removed again): `npx vitest run tests/b-finish.test.ts` EXIT 0, 23 of 23, 5 s; `npx tsc --noEmit -p .` EXIT 0, 4 s.
 55. This note is committed here and not pushed, by the brief's word (written at 08:08Z).
+
+## Building brief 1 of the fight director (read at 08:29Z on December 4)
+
+56. My cells: the layer beams in s3 (the waking, bars 17 to 24), s7 (the hush, 42 to 45) and s8 (the finish, 46 to 55) under `src/scenes/fight/`, on wiring's scene base cut from `laid-940b6514`, branch `wip/b_finish_builder`. No old file is edited; the old drawers are called.
+57. Five lines sent to the director at 08:31Z (before the 08:45Z it asked for). What I said I can block at once: his beam as the existing tube, the ball as a plain disc placed by a table in bars and beats, the machine's beam as a second tube, the dome and the white as discs, the point of light of 45.1 as the existing held ball. What I wait for: wiring's base, the fight builder's clock, the palms from acting, the bores and the core from boss.
+58. Decision: I call the drawers (`makeFinishFx`, `makeTube`, `makeOrb`) with a state my layer writes, not `makeFinish` or `finishState`, which read the old film's frame (11 and 21 places, MEASURED by grep on `940b6514`).
+59. Nothing built. I wait for wiring's mail with the branch and the commands. This note is local, not pushed.
