@@ -133,35 +133,43 @@ export const darkFlipper = (take: Take, n: number): View => {
   return { eye: DARK.eye, at: aim(DARK.eye, p, mix(DARK.sx[0], DARK.sx[1], k), mix(DARK.sy[0], DARK.sy[1], k), fov), fov, sharp: c, open: 0 }
 }
 
-// VIEW 15, OVER HIS SHOULDER, THEN THROWN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31, T31 b): behind him in the crook of the raised flipper, round
-// to the table's RIGHT of the line from HQ's door through him and well over the flipper, looking up the whole dark table: he a third of the frame's
-// height, left of the middle and low in the frame; the raised flipper under him and to his left, seen holding him; the lamp over HQ's door far ahead, up
-// to the right. The eye stands high enough that the flipper's edge is off his glass, and far enough round that the right Street slingshot's striped top
-// (it stands half a ball up the table of him) is beside his glass and not behind it (the director's two mends of 3:25 AM; SEEN on the strips of
-// de0fa6b9: from the old eye, 16 degrees up and to the left, the flipper covered his lower half and the slingshot stood behind his arrow). The lens
-// stands well off the line of his point, so he is never edge on. It holds this ONE STILL NEAR PICTURE from the cut through click 3 and 3 frames after
-// it, the flipper's answer and he in one frame (rulings 4, H; T31 b, point 2); then it goes after him, with no cut, and becomes the travelling lens of
-// the wire.
+// VIEW 15, OVER HIS SHOULDER DOWN THE DOOR'S LINE, THEN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31, T43, T63 b, d, e; T62 C2: it holds to the
+// border of sequence 5). The lens stands FAR behind him in the crook of the raised flipper, beyond the table's foot, a little to the table's right of the
+// line from HQ's door through him and low over it, and looks up the whole dark table through a LONG glass: he about a third of the frame's height, left
+// of the middle and low; the flipper under him, seen holding him; and HQ's lit door, 26 balls beyond him, drawn near by the long glass: whole, clear
+// of the top edge, on the line of his point and about half his width (the old near lens, 3 balls behind him with a wide glass, made it a dash a quarter
+// of his width at the top edge: SEEN by pin_s04 and planner A; a door as wide as he would need a lens 29 balls behind him). THE LENS IS NEVER AT REST
+// (T63 d): from the cut it creeps toward him, and faster from the frame the door lights. From `hold` frames after click 3 it goes with him (T63 e): it
+// travels up the table after him by `go` of his way and keeps its look on him, so with the long glass he is never under an eighth of the height.
 export const SHOULDER = {
-  // the lens's place from him: degrees round to the table's right of the line from HQ's door through him, degrees up, his size, the glass
-  round: 30, up: 30, size: 1 / 3, fov: 52,
+  // the lens's place from him on the click: degrees round to the table's right of the line from HQ's door through him, degrees up, balls off, the glass
+  round: 12, up: 20, far: 8, fov: 27.5,
+  // the creep: how much further off it stands on the cut and on the frame the door lights, as a share of `far`
+  cut: 0.16, lit: 0.12,
   // his place in the frame while he is held
-  sx: 0.42, sy: 0.7,
-  // after the click the picture stands still this many frames on the flipper's answer with him in it (rulings 4, H; T31 b, point 2); then the throw
-  hold: 3, throwFrames: 14
+  sx: 0.45, sy: 0.82,
+  // after the click the flipper's answer and he stay in the picture as it stands this many frames (T48 point 6: a blow is seen two frames running)
+  hold: 2,
+  // then the lens goes with him: by this share of his way, taken up over this many frames; and his place in the frame goes to this
+  go: 0.6, over: 6, sxGone: 0.48, syGone: 0.6
 }
-// The still picture of the hold: it does not move before the click's frame, nor on it, nor on the `hold` frames after it (T31 b, point 2), so the
-// flipper's swing and his going are seen against a still picture.
-const shoulderHeld = (take: Take): View => {
-  const home = ball(take, at(take, 'click3'))
-  const back = (Math.atan2(home[0] - DOOR[0], DOOR[1] - home[1]) * 180) / Math.PI
-  const eye = off(home, back - SHOULDER.round, SHOULDER.up, farFor(SHOULDER.size, SHOULDER.fov))
-  return { eye, at: aim(eye, home, SHOULDER.sx, SHOULDER.sy, SHOULDER.fov), fov: SHOULDER.fov, sharp: home, open: 0 }
-}
+const doorLitAt = (take: Take): number => Math.min(at(take, 'click3'), Math.max(at(take, 'shoulder'), take.frameOf('doorLit')))
 export const shoulder = (take: Take, n: number): View => {
-  const gone = at(take, 'click3') + SHOULDER.hold
-  if (n <= gone) return shoulderHeld(take)
-  return mixView(shoulderHeld(take), chase(take, n, WIRE), eased(n, gone, gone + SHOULDER.throwFrames))
+  const cut = at(take, 'shoulder'), lit = doorLitAt(take), click = at(take, 'click3'), gone = click + SHOULDER.hold
+  const home = ball(take, click)
+  const back = (Math.atan2(home[0] - DOORWAY[0], DOORWAY[1] - home[1]) * 180) / Math.PI
+  // how far off: from the cut to the light slowly, from the light to the click faster, and on after the click at the same pace (never at rest)
+  const pace = lit > cut ? (SHOULDER.cut - SHOULDER.lit) / (lit - cut) : 0
+  const press = click > lit ? SHOULDER.lit / (click - lit) : 0
+  const more = n < lit ? SHOULDER.lit + pace * (lit - n) : SHOULDER.lit - press * (n - lit)
+  const stood = off(home, back - SHOULDER.round, SHOULDER.up, SHOULDER.far * (1 + more))
+  if (n <= gone) return { eye: stood, at: aim(stood, home, SHOULDER.sx, SHOULDER.sy, SHOULDER.fov), fov: SHOULDER.fov, sharp: home, open: 0 }
+  const c = evened(take, n, 1)
+  const k = eased(n, gone, gone + SHOULDER.over)
+  const eye = add(stood, mul(sub(c, home), SHOULDER.go * k))
+  const held = aim(stood, home, SHOULDER.sx, SHOULDER.sy, SHOULDER.fov)
+  const withHim = aim(eye, c, mix(SHOULDER.sx, SHOULDER.sxGone, k), mix(SHOULDER.sy, SHOULDER.syGone, k), SHOULDER.fov)
+  return { eye, at: mix3(held, withHim, k), fov: SHOULDER.fov, sharp: c, open: 0 }
 }
 
 // VIEW 16, THE FLIGHT (shots 5.2 and 5.3, ONE view, one move: T22; T28; T29, points 2 and 3; T36; the director's words of 3:25 and 3:28 AM). The lens
