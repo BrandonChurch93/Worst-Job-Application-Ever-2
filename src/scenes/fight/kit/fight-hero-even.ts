@@ -11,11 +11,14 @@
 // 29.4+; he drops to the floor, runs back, turns in a skid, coils and flies into the kick in the eye on 30.2+; he lands on 30.3, slides back,
 // is up on guard, and starts back as the hatch opens on 30.4. The thirteen frames of his leap after 28.4+ are new too, since the chin he flies
 // at stands further off than the carried bars had it.
-// BARS 31 AND 32 are new keys too: he breaks away in a hook and runs up the page through the falling rockets, swerves past one hole and leaps the next as it opens, comes
-// down on the fallen top of pillar 1 on 31.3 and turns; on 31.4 he crosses his forearms and springs back off it, the thirteenth rocket bursts on
-// them on 31.4+ and he is gone backward through pillar 0 on 32.1; he lies in the dust, is on a knee on 32.2 and standing on 32.2+; on 32.3 he
-// crouches, on 32.4 he darts low at the machine, its sole meets his back in the air on 32.4+ and on the next frame he is flat under it, his
-// hands against the sole, pinned to the bar line of 33.
+// BARS 31 AND 32 are new keys too, laid to the table of the twelve rockets that fall on the room (the machine's kit's, read below): he gives
+// ground as they leave, breaks down the page, and the third bursts at his feet and throws him back and over once; he is up and running within
+// eight frames, up the page, over the fallen top of pillar 1 and round behind it with the eleventh and the twelfth at his heels; the twelfth
+// throws him forward onto the fallen top. He turns, looks up, sees the thirteenth, brings both forearms up and across before his point and
+// springs back; it bursts on them on 31.4+ and he is gone backward, fastest on the first frame and slower on every frame after, into pillar 0
+// on 32.1, which all but stops him; he tumbles out of its far side and rolls clear down the page as its top comes down, lies a few frames,
+// gets up and gives ground to his crouch of 32.3; on 32.4 he darts low at the machine, and on 32.4+ the falling sole drives him down onto his
+// knees, both hands flat under it; on the next frame he is flat under it, his hands against the sole, pinned to the bar line of 33.
 // BARS 33 AND 34 are new keys too: pinned, his arms shaking, to 33.2+, where his arms go straight, the foot is thrown up and he comes up onto a
 // knee; on 33.3 he turns both open palms across, down the page, at the thigh plate of the planted left foreleg, and the one blast is on the plate
 // on 33.4; he gets to his feet as the raised foot stamps. On 34.1 he crouches and runs in at the hull; he leaves the floor sixteen frames before
@@ -101,12 +104,13 @@ interface MachineKit {
   evenSole?: (clock: Clock, frame: number) => V3 | null
   evenBarrel?: (clock: Clock, frame: number) => Barrel | null
   evenPlate?: (clock: Clock, frame: number) => V3 | null
+  evenRockets?: (clock: Clock) => { lands: number; to: { x: number; y: number }; hole: boolean }[] | null
   EVEN_RIDES?: { along?: number }
 }
 const KIT_FILE = Object.values(import.meta.glob<MachineKit>('./machine-even.ts', { eager: true }))[0]
 // A name is looked for before it is read: a file in that place that lacks one is taken as not having it.
-const kitHas = <K extends 'evenHull' | 'evenSole' | 'evenBarrel' | 'evenPlate'>(name: K): MachineKit[K] | undefined => (KIT_FILE && Object.keys(KIT_FILE).includes(name) && typeof KIT_FILE[name] === 'function' ? KIT_FILE[name] : undefined)
-const MACHINE_KIT = { evenHull: kitHas('evenHull'), evenSole: kitHas('evenSole'), evenBarrel: kitHas('evenBarrel'), evenPlate: kitHas('evenPlate') }
+const kitHas = <K extends 'evenHull' | 'evenSole' | 'evenBarrel' | 'evenPlate' | 'evenRockets'>(name: K): MachineKit[K] | undefined => (KIT_FILE && Object.keys(KIT_FILE).includes(name) && typeof KIT_FILE[name] === 'function' ? KIT_FILE[name] : undefined)
+const MACHINE_KIT = { evenHull: kitHas('evenHull'), evenSole: kitHas('evenSole'), evenBarrel: kitHas('evenBarrel'), evenPlate: kitHas('evenPlate'), evenRockets: kitHas('evenRockets') }
 // The place along the barrel that rides his chest, where that file names one.
 const KIT_ALONG: number | undefined = KIT_FILE && Object.keys(KIT_FILE).includes('EVEN_RIDES') && typeof KIT_FILE.EVEN_RIDES?.along === 'number' ? KIT_FILE.EVEN_RIDES.along : undefined
 const whole3 = (p: V3 | null | undefined): p is V3 => !!p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])
@@ -210,6 +214,9 @@ const took = (name: string, by: Striker, p: readonly number[]): void => { struck
 // The one blast of his palms: the frame it leaves them, the frame it lands and where.
 const shots: { leaves: number; lands: number; to: V3 }[] = []
 
+// A key of a turn in the air: his middle is put on a place, in a shape.
+const mid = (k: Laid, when: When, move: Move, to: V3, dir: 1 | -1, o: Partial<StandPose>, turns: number): void => { const f = k.feetFor(move, dir, 'middle', to, o); k.put(when, move, f[0], f[1], f[2], dir, 'line', o, turns) }
+
 function bars29and30(k: Laid): readonly [number, number] {
   // AS CARRIED up to 28.4+: the crouch of 28.3, held. From the next frame he is gone from it, low, left to right, at the leaned chin.
   const wake = points(heroAt(carried(LEAP))!.pose).feet
@@ -278,13 +285,62 @@ function bars29and30(k: Laid): readonly [number, number] {
 const BURST: V3 = [483, 308, 115] // where the thirteenth rocket bursts on 31.4+: his crossed forearms are there on that frame, he just off the top's face
 const TOP_HIGH = 56 // how high the upper face of the fallen top of pillar 1 lies, where he stands on it: its keeper's figure (a square beam of side 56, lying flat)
 const SPRING = 12 // how far he springs back off it before the rocket is on him
-const PILLAR = { x: 185, y: 372, waist: 64 } as const // pillar 0, and how high he goes through it
-const DUST = { x: 122, y: 384, slides: 14 } as const // where his middle comes down beyond it, and how far he slides on
-// His crossed forearms held low before his chest, knees deep: on the fallen top, and with his shoes drawn up as he springs back off it.
-const BRACED: Partial<StandPose> = { hip: [-3, 16], lean: -0.3, hands: [[18, 37, 2], [8, 34, 4]], stretch: 0.94, strain: 1 }
-const SPRUNG: Partial<StandPose> = { ...BRACED, feet: [[-18, 9], [8, 7]], pitch: [0.5, 0.3] }
+const PILLAR = { x: 185, y: 372, waist: 64 } as const // pillar 0, and how high he meets it
+// Both forearms up and across before his point, toward the rocket, his head down behind them, knees deep: on the fallen top, and with his
+// shoes drawn up as he springs back off it.
+const BRACED: Partial<StandPose> = { hip: [-4, 12], lean: -0.75, hands: [[38, 47, 2], [30, 40, 12]], stretch: 0.94, strain: 1 }
+const SPRUNG: Partial<StandPose> = { ...BRACED, feet: [[-16, 10], [8, 8]], pitch: [0.5, 0.3] }
+// Driven down under the falling sole: on his knees, bowed, both hands flat under it over his back.
+const UNDER = (high: number): Partial<StandPose> => ({ hip: [-3, 11], lean: -0.95, hands: [[2, high, 0], [14, high, 2]], stretch: 0.92, strain: 1, tremble: 1 })
+
+// ---- THE TWELVE THAT FALL ON THE ROOM in bar 31: the frame each lands (counted from 31.1) and its place on the page ----
+// The table is the machine's kit's. Where that file is in the tree (a join) it is read; where it is not (this line alone), or where it does not
+// carry twelve holes with the three near him on the frames his run is laid to (give or take `SLACK`), the stand-in below answers.
+export interface Fall { lands: number; x: number; y: number }
+const FALLS = [[0, 1465, 563], [10, 1782, 740], [14, 408, 674], [20, 82, 987], [25, 77, 203], [30, 1838, 237], [35, 1318, 197], [40, 1269, 716], [45, 1121, 474], [50, 1831, 82], [55, 593, 228], [57, 521, 211]] as const
+const NEAR = { knock: [408, 674], heels: [593, 228], throws: [521, 211] } as const // the three that fall by him
+const SLACK = 4
+/** STAND-IN: the twelve landings in the order they fall. */
+export function evenFallsStandIn(): Fall[] { const b = at('31.1'); return FALLS.map(([j, x, y]) => ({ lands: b + j, x, y })) }
+const nearest = (all: readonly Fall[], p: readonly [number, number]): Fall => all.reduce((a, b) => (Math.hypot(b.x - p[0], b.y - p[1]) < Math.hypot(a.x - p[0], a.y - p[1]) ? b : a))
+const ownFalls = (): Fall[] | null => {
+  if (!MACHINE_KIT.evenRockets) return null
+  let own: { lands: number; to: { x: number; y: number }; hole: boolean }[] | null = null
+  try { own = MACHINE_KIT.evenRockets({ at, today }) } catch { own = null }
+  if (!Array.isArray(own)) return null
+  const holes = own.filter((r) => r && r.hole && r.to && Number.isFinite(r.lands) && Number.isFinite(r.to.x) && Number.isFinite(r.to.y)).map((r) => ({ lands: r.lands, x: r.to.x, y: r.to.y }))
+  const stand = evenFallsStandIn()
+  const fits = holes.length === stand.length && Object.values(NEAR).every((p) => { const its = nearest(holes, p); return Math.hypot(its.x - p[0], its.y - p[1]) < 1 && Math.abs(its.lands - nearest(stand, p).lands) <= SLACK })
+  return fits ? holes.sort((a, b) => a.lands - b.lands) : null
+}
+/** Whether the table of the twelve is the machine's kit's own (true) or the stand-in of this file (false). */
+export const EVEN_OWN_TABLE: boolean = ownFalls() !== null
+/** The twelve landings his run is laid to, in the order they fall. */
+export const evenFalls = (): Fall[] => ownFalls() ?? evenFallsStandIn()
+// How the third throws him: which way (away from its place, a unit on the page), how near he is on the frame before and on its own frame, how
+// far his middle goes on each frame after and how far it has come down, and the shapes he goes through as he turns over backward (the last
+// two a whole turn on).
+const KNOCKED = { away: [-0.8, -0.6], before: 20, on: 60, after: [26, 16, 9, 5], high: 14, falls: [10, 20, 24, 30], over: ['onBack', 'handstand', 'feetUp', 'floorCoil'] } as const
+// How the twelfth throws him: how far beyond its place he is on the frame before and on its own frame, how high his shoes are on its own frame and how far his
+// middle is over that frame's on each frame after, where on the fallen top he comes down, and how far along he is on each frame.
+const THROWN_ON = { before: 18, on: 40, high: 46, rises: [20, 33, 39, 37, 27, 10], lands: [480, 321], goes: [0.26, 0.46, 0.6, 0.72, 0.82, 0.92, 1] } as const
+// The shapes he goes through as he turns over forward in that flight, each with its lean where it is not the shape's own, and the whole turns taken off.
+const OVER_FORWARD: readonly (readonly [Move, number | null, number])[] = [['fly', -1.7, 0], ['feetUp', null, 0], ['handstand', null, -1], ['handstand', Math.PI - 0.85, -1], ['onBack', null, -1], ['ball', 0.5, -1], ['down', null, -1]]
+// How high his leap over the fallen top goes.
+const HURDLE = 84
+// Out of the rocket's burst: his pace on each frame to the pillar, as shares (the first the greatest, every one less than the one before, the
+// last under a quarter of the first).
+const FLUNG = [34, 30, 27, 24, 22, 20, 18.5, 17, 16, 15, 14.5, 14, 12, 7] as const
+// Out of the far side of pillar 0, turning over backward twice: the frame after 32.1, how high his shoes are, the shape, the whole turns put on.
+const ROLLS: readonly (readonly [number, number, Move, number])[] = [[3, 40, 'onBack', 0], [6, 14, 'handstand', 0], [9, 0, 'feetUp', 1], [12, 0, 'floorCoil', 1],
+  [15, 0, 'ball', 1], [18, 0, 'onBack', 1], [21, 8, 'handstand', 1], [23, 0, 'feetUp', 2], [25, 0, 'floorCoil', 2]]
+// The line his middle takes on the page from the pillar to where he lies bends through this place; his pace on it falls from the first share to the last.
+const ROLLS_BY = [135, 380] as const, ROLL_PACE = [7, 1.5] as const, ROLLS_FOR = 28
+const LIES = [116, 437] as const, CROUCHES = [112, 470] as const // where he comes to rest, and where he crouches on 32.3
 // Under the sole, on his back in his upright plane: both hands and one shoe against it, as in the pin of the 55-bar cut.
 const press = (hand: number, shoe: number, mid: number, deep: number, shake = 1): Partial<StandPose> => ({ hands: [[mid - 7, hand, deep], [mid + 7, hand - 2, deep]], feet: [[24, shoe], [40, 4]], strain: 1, tremble: shake })
+// His dart: each frame's step is this share of the one before, the first the longest.
+const DART_FALLS = 0.85
 const PIN_LOW = 36 // the least height of his hands under the landed sole, pixels: the sole rests on them and cannot be lower than his body is thick
 
 // His two hands and one shoe against the landed sole, set to the height it rests at on a frame.
@@ -296,52 +352,111 @@ const shaken = (n: number): Partial<StandPose> => {
 }
 
 function bars31and32(k: Laid, stood: readonly [number, number]): readonly [number, number] {
-  // THE RUN: he breaks from the opened hatch back and down the page, bends round to the left and comes up the page through the falling rockets,
-  // a stride every five or six frames at one pace; he swerves to the right as (521,211) opens ahead of him and runs round it toward (593,228).
-  const hook = [[-19, -33, 15], [-14, -90, 29], [-8, -140, -1], [-3, -156, -59], [3, -130, -115], [8, -78, -151], [14, -16, -171], [19, 45, -191]] as const
-  hook.forEach(([j, x, y], i) => k.put(['31.1', j], i % 2 ? 'runB' : 'runA', stood[0] + x, stood[1] + y, 0, i < 4 ? -1 : 1, 'line'))
-  const run = [[24, 512, 342], [30, 556, 292], [36, 606, 250], [42, 648, 216]] as const
-  run.forEach(([j, x, y], i) => k.put(['31.1', j], i % 2 ? 'runB' : 'runA', x, y, 0, 1, 'line'))
-  // He leaps as (593,228) opens, forty-five frames after the beat: turned to the left, over it, and down onto the fallen top of pillar 1 on 31.3.
+  const falls = evenFalls(), knock = nearest(falls, NEAR.knock), heels = nearest(falls, NEAR.heels), throws = nearest(falls, NEAR.throws)
+  const w = (f: number): When => ['31.1', f - at('31.1')]
+  const run = (i: number): Move => (i % 2 ? 'runB' : 'runA')
+  // HE GIVES GROUND as the rockets leave, a step at a time, his eye following them up; the first one down makes him duck.
+  const from: readonly [number, number] = [stood[0] - 7, stood[1]]
+  const gives = [[8, -6, 2, 0.16, 8, 42, 26, 52], [14, -12, 4, 0.3, 2, 40, 22, 58], [20, -18, 6, 0.36, -4, 38, 20, 66], [26, -23, 8, 0.24, 4, 42, 24, 54]] as const
+  for (const [j, x, y, lean, ax, ay, bx, by] of gives) k.put(['30.4', j], 'guard', from[0] + x, from[1] + y, 0, 1, 'smooth', { hip: [-4, 25], lean, hands: [[ax, ay, 8], [bx, by, 10]] })
+  const breaks: readonly [number, number] = [from[0] - 25, from[1] + 10]
+  k.put(w(knock.lands - 12), 'crouch', breaks[0], breaks[1], 0, 1, 'smooth')
+  // HE BREAKS down the page; the third comes down at his feet.
+  const away = KNOCKED.away, off = (d: number): readonly [number, number] => [knock.x + away[0] * d, knock.y + away[1] * d]
+  const q = off(KNOCKED.before), p0 = off(KNOCKED.on)
+  k.put(w(knock.lands - 8), 'runB', breaks[0], breaks[1], 0, 1, 'smooth')
+  k.put(w(knock.lands - 4), 'runA', breaks[0] + (q[0] - breaks[0]) * (4 / 7), breaks[1] + (q[1] - breaks[1]) * (4 / 7), 0, 1, 'line')
+  k.put(w(knock.lands - 1), 'runB', q[0], q[1], 0, 1, 'line')
+  // THE KNOCK, on the burst's own frame: he is thrown away from it, off his feet, goes over once and is down on a knee and a hand.
+  k.put(w(knock.lands), 'rag', p0[0], p0[1], KNOCKED.high, 1, 'line', { lean: 0.7 })
+  const lost = k.feetFor('rag', 1, 'middle', [0, 0, 0], { lean: 0.7 }), k0: V3 = [p0[0] - lost[0], p0[1] - lost[1], KNOCKED.high - lost[2]]
+  let gone = 0
+  KNOCKED.after.forEach((d, i) => { gone += d; mid(k, w(knock.lands + 1 + i), KNOCKED.over[i]!, [k0[0] + away[0] * gone, k0[1] + away[1] * gone, k0[2] - KNOCKED.falls[i]!], 1, {}, i < 2 ? 0 : 1) })
+  k.unwind(-1)
+  const rose = k.feetFor('down', 1, 'middle', [k0[0] + away[0] * (gone + 4), k0[1] + away[1] * (gone + 4), 0])
+  k.put(w(knock.lands + 6), 'down', rose[0], rose[1], 0, 1, 'line')
+  // HE RUNS ON, up the page: he looks back once, swerves once, goes over the fallen top of pillar 1 in one leap and round behind it to the
+  // left, past the eleventh's place five frames before it lands and past the twelfth's two frames before.
+  const e = heels.lands
+  const way = [[knock.lands + 8, rose[0] + 8.4, rose[1] - 11.2], [e - 28, 354.5, 541.6], [e - 23, 384.5, 465.7], [e - 18, 444, 403], [e - 15, 471.6, 360.2]] as const
+  way.forEach(([f, x, y], i) => k.put(w(f), run(i), x, y, 0, 1, 'line', i === 1 ? { lean: -0.1, hands: [[-30, 44, 4], [26, 34, 8]] } : {}))
+  const leaps = way[way.length - 1]!, over = [500, 316] as const, comes = [536.5, 282] as const
+  for (let i = 1; i < 6; i++) {
+    const a = i <= 3 ? [leaps[1], leaps[2]] as const : over, b = i <= 3 ? over : comes, u = i <= 3 ? i / 3 : (i - 3) / 3, v = i / 6
+    k.put(w(e - 15 + i), 'tuck', a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 4 * HURDLE * v * (1 - v), 1, 'line')
+  }
+  const round = [[e - 9, comes[0], comes[1], 1], [e - 5, 588, 234, 1], [e - 3, 572, 212, -1], [e - 1, 538, 206, -1]] as const
+  round.forEach(([f, x, y, dir], i) => k.put(w(f), run(i), x, y, 0, dir, 'line'))
+  // THE THROW, on the twelfth's own frame: forward off his feet, over once, down on the fallen top on a knee and a hand; he slides on along it.
+  const beyond = (d: number): readonly [number, number] => [throws.x - 0.375 * d, throws.y + 0.927 * d]
+  const b0 = beyond(THROWN_ON.before), b1 = beyond(THROWN_ON.on), t = throws.lands
+  k.put(w(t - 1), 'runB', b0[0], b0[1], 0, -1, 'line')
+  k.put(w(t), 'fly', b1[0], b1[1], THROWN_ON.high, -1, 'line', { lean: -1 })
+  const flew = k.feetFor('fly', -1, 'middle', [0, 0, 0], { lean: -1 }), t0: V3 = [b1[0] - flew[0], b1[1] - flew[1], THROWN_ON.high - flew[2]]
+  const knelt = k.feetFor('down', -1, 'middle', [0, 0, 0]), t1: readonly [number, number] = [THROWN_ON.lands[0] - knelt[0], THROWN_ON.lands[1] - knelt[1]]
+  THROWN_ON.goes.forEach((g2, i) => {
+    const [move, lean, turns] = OVER_FORWARD[i]!
+    if (i === THROWN_ON.goes.length - 1) k.put(w(t + 1 + i), move, THROWN_ON.lands[0], THROWN_ON.lands[1], TOP_HIGH, -1, 'line', {}, turns)
+    else mid(k, w(t + 1 + i), move, [t0[0] + (t1[0] - t0[0]) * g2, t0[1] + (t1[1] - t0[1]) * g2, t0[2] + THROWN_ON.rises[i]!], -1, lean === null ? {} : { lean }, turns)
+  })
+  k.unwind(1)
   // Where he stands on the top is found from the burst: his forearms are on it once he has sprung back.
   const g = k.feetFor('brace', 1, 'hands', BURST, SPRUNG), top: readonly [number, number] = [g[0] + SPRING, g[1]]
-  k.put(['31.1', 45], 'tuck', 630, 224, 26, -1, 'line')
-  k.put(['31.1', 51], 'tuck', 560, 262, 62, -1, 'line')
-  k.put('31.3', 'crouch', top[0], top[1], TOP_HIGH, -1, 'line')
-  // He turns to the machine and looks up.
-  k.put(['31.3', 8], 'guard', top[0], top[1], TOP_HIGH, 1, 'smooth', { lean: -0.4 })
-  k.put(['31.3', 17], 'guard', top[0] - 5, top[1], TOP_HIGH, 1, 'smooth', { hip: [-3, 24], lean: -0.62 })
-  k.put(['31.4', -3], 'guard', top[0], top[1], TOP_HIGH, 1, 'smooth', { lean: -0.22 })
-  // 31.4 he sees the rocket coming, crosses his forearms and sinks behind them; then he springs back off the top, his shoes drawn up.
-  k.put(['31.4', 5], 'brace', top[0], top[1], TOP_HIGH, 1, 'out', BRACED)
-  k.hold(['31.4+', -5])
-  // 31.4+ it bursts on his forearms. On the frame after he is gone backward, to the left, flat on his back in the air.
-  k.put('31.4+', 'brace', g[0], g[1], g[2], 1, 'out', SPRUNG)
+  k.put(w(t + 13), 'kneel', top[0], top[1], TOP_HIGH, -1, 'out')
+  // He turns to the machine, gets up and looks up.
+  k.put(w(t + 17), 'crouch', top[0], top[1], TOP_HIGH, 1, 'smooth')
+  k.put(w(t + 22), 'guard', top[0], top[1], TOP_HIGH, 1, 'smooth', { lean: -0.4 })
+  k.put('31.4', 'guard', top[0] - 5, top[1], TOP_HIGH, 1, 'smooth', { hip: [-3, 24], lean: -0.62 })
+  // He sees the thirteenth: he starts, and over the eight frames before it is on him both forearms come up and across before his point and
+  // he sinks behind them; then he springs back off the top, his shoes drawn up.
+  k.put(['31.4+', -9], 'guard', top[0], top[1], TOP_HIGH, 1, 'smooth', { lean: 0.06, hands: [[2, 34, 8], [30, 38, 10]] })
+  k.put(['31.4+', -2], 'brace', top[0], top[1], TOP_HIGH, 1, 'out', BRACED)
+  // 31.4+ it bursts on his forearms. From the frame after he is gone backward, to the left: the first frame the fastest, each one slower.
+  k.put('31.4+', 'brace', g[0], g[1], g[2], 1, 'line', SPRUNG)
   took('31.4+', 'rocket', BURST)
-  const flung = (when: When, mid: V3, lean: number, e: Ease): void => { const f = k.feetFor('rag', 1, 'middle', mid, { lean }); k.put(when, 'rag', f[0], f[1], f[2], 1, e, { lean }) }
-  // 32.1 he goes through pillar 0 at its waist, back first, and drops in the dust beyond it.
-  flung('32.1', [PILLAR.x, PILLAR.y, PILLAR.waist], 1.1, 'line')
-  took('32.1', 'pillar', [PILLAR.x, PILLAR.y, PILLAR.waist])
-  const lies = k.feetFor('onBack', 1, 'middle', [DUST.x, DUST.y, 0])
-  k.put(['32.1', 9], 'onBack', lies[0], lies[1], 0, 1, 'line')
-  k.put(['32.1', 18], 'onBack', lies[0] - DUST.slides, lies[1] + 2, 0, 1, 'out')
-  // He lies a moment, then gets up in the dust: on a knee on 32.2, standing on 32.2+, his eye on the machine.
-  k.hold(['32.2', -8])
-  const up: readonly [number, number] = [lies[0] - DUST.slides + 18, lies[1] + 2]
-  k.put('32.2', 'kneel', up[0], up[1], 0, 1, 'smooth')
-  k.held(4)
-  k.put('32.2+', 'guard', up[0], up[1], 0, 1, 'smooth')
-  k.hold(['32.3', -8])
-  // 32.3 THE WIND-UP: he is down in a crouch on the beat, sinks back on his heels and coils forward, never still, to 32.4.
+  const zero = k.feetFor('brace', 1, 'middle', [0, 0, 0], SPRUNG), m0: V3 = [g[0] - zero[0], g[1] - zero[1], g[2] - zero[2]]
+  const flung = (when: When, mid: V3, lean: number, e2: Ease): void => { const f = k.feetFor('rag', 1, 'middle', mid, { lean }); k.put(when, 'rag', f[0], f[1], f[2], 1, e2, { lean }) }
+  const flight = fo('32.1') - fo('31.4+'), shares = Array.from({ length: flight }, (_, i) => FLUNG[Math.min(FLUNG.length - 1, Math.round((i * (FLUNG.length - 1)) / Math.max(1, flight - 1)))]!), all = sum(shares)
+  const wall: V3 = [PILLAR.x, PILLAR.y, PILLAR.waist]
+  let done = 0
+  shares.forEach((v, i) => { done += v / all; const u = i === flight - 1 ? 1 : done; flung(['31.4+', i + 1], [m0[0] + (wall[0] - m0[0]) * u, m0[1] + (wall[1] - m0[1]) * u, m0[2] + (wall[2] - m0[2]) * u], 0.5 + 0.6 * u, 'line') })
+  // 32.1 pillar 0 all but stops him. He comes out of its far side tumbling, down to the floor, and rolls on down the page, clear of where its
+  // top comes down; he comes to rest on his back.
+  took('32.1', 'pillar', wall)
+  const lain = k.feetFor('onBack', 1, 'middle', [0, 0, 0]), ends: readonly [number, number] = [LIES[0] - lain[0], LIES[1] - lain[1]]
+  const pace = (j: number): number => { let d = 0; for (let i = 1; i <= j; i++) d += ROLL_PACE[0] + ((ROLL_PACE[1] - ROLL_PACE[0]) * (i - 1)) / (ROLLS_FOR - 1); return d }
+  const along = (j: number): readonly [number, number] => {
+    const u = pace(j) / pace(ROLLS_FOR), v = 1 - u
+    return [v * v * wall[0] + 2 * u * v * ROLLS_BY[0] + u * u * ends[0], v * v * wall[1] + 2 * u * v * ROLLS_BY[1] + u * u * ends[1]]
+  }
+  for (const [j, lift, move, turns] of ROLLS) { const m = along(j), f2 = k.feetFor(move, 1, 'middle', [m[0], m[1], 0]); k.put(['32.1', j], move, f2[0], f2[1], lift, 1, 'line', {}, turns) }
+  k.put(['32.1', ROLLS_FOR], 'onBack', LIES[0], LIES[1], 0, 1, 'out', {}, 2)
+  k.unwind(-2)
+  // He lies six frames, pushes up onto a knee and a hand, stands, and gives ground down the page, a step at a time, to his crouch.
+  k.hold(['32.1', 34])
+  k.put(['32.1', 38], 'down', LIES[0] + 2, LIES[1], 0, 1, 'smooth')
+  const rise = (fo('32.2+') - fo('32.1') - 38) / 2
+  k.put(['32.2+', -Math.round(rise)], 'kneel', LIES[0] + 2, LIES[1], 0, 1, 'smooth')
+  k.put('32.2+', 'guard', LIES[0] + 2, LIES[1], 0, 1, 'smooth')
+  const back = fo('32.3') - fo('32.2+'), up: readonly [number, number] = CROUCHES
+  k.put(['32.2+', Math.round(back / 3)], 'guard', LIES[0] + 1 + (up[0] - LIES[0]) * 0.36, LIES[1] + (up[1] - LIES[1]) * 0.36, 0, 1, 'smooth', { hip: [-5, 24], lean: 0.1, hands: [[10, 44, 8], [28, 54, 10]] })
+  k.put(['32.2+', Math.round((2 * back) / 3)], 'guard', LIES[0] + (up[0] - LIES[0]) * 0.72, LIES[1] + (up[1] - LIES[1]) * 0.72, 0, 1, 'smooth', { hip: [2, 25], lean: -0.2 })
+  // 32.3 THE WIND-UP: he is down in a crouch on the beat, sinks back on his heels, rocks forward, sinks again and coils, never still, to 32.4.
   const met = evenSole(at('32.4+')), f = k.feetFor('fly', 1, 'middle', met)
+  const winds = fo('32.4') - fo('32.3')
   k.put('32.3', 'crouch', up[0], up[1], 0, 1, 'smooth')
-  k.put(['32.3', 13], 'crouch', up[0] - 8, up[1], 0, 1, 'smooth', { hip: [-8, 13], lean: -0.12, stretch: 0.9 })
+  k.put(['32.3', Math.round(winds * 0.25)], 'crouch', up[0] - 9, up[1], 0, 1, 'smooth', { hip: [-10, 12], lean: -0.05, stretch: 0.9 })
+  k.put(['32.3', Math.round(winds * 0.5)], 'crouch', up[0] + 2, up[1], 0, 1, 'smooth', { hip: [3, 17], lean: -0.5, hands: [[-10, 26, 6], [12, 30, 8]] })
+  k.put(['32.3', Math.round(winds * 0.75)], 'crouch', up[0] - 10, up[1], 0, 1, 'smooth', { hip: [-12, 11], lean: 0.02, stretch: 0.9, hands: [[-30, 18, 6], [-14, 20, 8]] })
   k.put('32.4', 'crouch', up[0] + 4, up[1], 0, 1, 'smooth', { hip: [4, 14], lean: -0.7, stretch: 0.92 })
-  // 32.4 THE DART: he leaves the floor on the frame after the beat and goes in one line at the machine, low, at one pace, to the sole.
-  const dart = fo('32.4+') - fo('32.4'), part = 4 / dart
-  k.put(['32.4', 4], 'fly', up[0] + 4 + (f[0] - up[0] - 4) * part, up[1] + (f[1] - up[1]) * part, f[2] * 0.9, 1, 'line', { lean: -1.1 })
-  // 32.4+ THE SLAM: the sole meets his back in the air, his middle on the sole's middle on that frame.
-  k.put('32.4+', 'fly', f[0], f[1], f[2], 1, 'line')
+  // 32.4 THE DART: he leaves the floor on the frame after the beat and goes in one line at the machine, fastest off the floor and slower on
+  // every frame as he comes up under the sole.
+  const dart = fo('32.4+') - fo('32.4'), almost = (dart - 1) / dart
+  const leapt = (j: number, lean: number, e2: Ease): void => { const u = ((1 - DART_FALLS ** j) / (1 - DART_FALLS ** (dart - 1))) * almost; k.put(['32.4', j], 'fly', up[0] + 4 + (f[0] - up[0] - 4) * u, up[1] + (f[1] - up[1]) * u, f[2] * Math.min(1, 3 * u), 1, e2, { lean }) }
+  for (let j = 1; j < dart; j++) leapt(j, j < 4 ? -1.1 : -1.3, 'line')
+  // 32.4+ THE SLAM: on its own frame the falling sole drives him down onto his knees, bowed under it, both hands flat under the sole's middle.
+  const bowed = UNDER(met[2] / SCALE), r = k.feetFor('kneel', 1, 'hands', met, bowed)
+  k.put('32.4+', 'kneel', r[0], r[1], 0, 1, 'line', bowed)
   took('32.4+', 'sole', met)
   // On the frame after he is flat on the floor under the landed sole, on his back, his point still toward the machine, both hands and one shoe
   // against the sole: his hands are over his hips, where the sole's middle is, his point and his shoes out either side of it. Pinned so to the
