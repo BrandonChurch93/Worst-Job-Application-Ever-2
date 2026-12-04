@@ -11,8 +11,8 @@ import { N, ringFrom } from './table'
 
 // THE THINGS THAT CAN BE SWITCHED OFF ALONE in this sequence are the scene's (../switches, the wiring helper's file, changed on the director's word only):
 // ringSign, the pointer's ring round the sign You're Fired and its burst at the hit; burnSign, the sign on fire from his blow.
-// pin_s04's stand-in shapes beside the kit's calls that draw nothing yet. Strike a word when the kit's is built.
-export const STAND = { ring: false, click: false, doorLamp: true, crown: false, jet: false }
+// pin_s04's stand-in shapes beside the kit's calls that draw nothing yet. Strike a word when the kit's is built. (doorLamp struck: the table lights give HQ's door its warm lamp, their head d66445b7.)
+export const STAND = { ring: false, click: false, doorLamp: false, crown: false, jet: false }
 // The events of sequences before this one that an effect here counts from, by the take's name.
 const BEFORE = { caughtFire: 'houseKick' } as const
 // The named numbers of the effects, in frames unless said.
