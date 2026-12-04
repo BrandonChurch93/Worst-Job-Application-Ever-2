@@ -372,13 +372,16 @@ function formShapes(at: At, out: DrawList): void {
 // clocks are unset, so the room says it here, with the old film's own numbers: how much of the light the dusk takes, and the cold tint of what is left.
 // It is the light of the whole picture, so every layer stands in the same dusk, as in the old film. The scene puts day back at the start of every frame.
 // `on`: false leaves the whole fight in daylight. `last`: the dusk of the first fixed frame (0.78, MEASURED by the arena helper on the old film's frame
-// 10070), which the room takes behind the white of the last burst, between the two places of `settles`.
-export const ROOM_LIGHT = { on: true, last: 0.78, settles: ['54.1', '54.2'] } as const
+// 10070), which the room takes behind the white of the last burst, between the two places of `settles`. `floor`: true holds the whole fight at or above
+// that dusk; false lets the hush go as dark as the sky says.
+export const ROOM_LIGHT = { on: true, last: 0.78, floor: true, settles: ['54.1', '54.2'] } as const
 // The sky helper's own tale of the storm, where his kit is laid: the room's dusk is the sky's dark. Without it, the same numbers as he states them.
 const SKY = import.meta.glob<{ skyAt?: (n: number) => { dark: number; flash: number } }>('./sky.ts', { eager: true })
 export function roomDusk(n: number): { dusk: number; stroke: number } {
   const sky = SKY['./sky.ts']?.skyAt?.(n)
-  const dark = sky ? sky.dark : ramp(n, '6.1', '6.3') * (0.8 + 0.2 * ramp(n, '43.1', '44.1'))
+  const told = sky ? sky.dark : ramp(n, '6.1', '6.3') * (0.8 + 0.2 * ramp(n, '43.1', '44.1'))
+  // ONE FLOOR in the first pass (the director, 2:06 AM MT Dec 4): nothing in the fight is darker than the first fixed frame's dusk, the hush included.
+  const dark = ROOM_LIGHT.floor ? Math.min(ROOM_LIGHT.last, told) : told
   return { dusk: dark + (ROOM_LIGHT.last - dark) * ramp(n, ROOM_LIGHT.settles[0], ROOM_LIGHT.settles[1]), stroke: sky?.flash ?? 0 }
 }
 function roomLightSet(n: number): void {
