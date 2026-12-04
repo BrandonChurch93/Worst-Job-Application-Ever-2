@@ -16,8 +16,8 @@
 // bolt, coffee, roofFire, fireworks, scorch, near.
 // THE SWITCHES (../switches, wiring's file): `ring` takes `of`; a ring 'before' draws only while ringBefore is on, a ring 'sign' only while ringSign is.
 // REAL today, made here by the kit's own part `pinball-fx` (light alone; nothing at rest changes): ring, flipperRing, clickLight, blow, doorStreaks, glassRing.
-// STAND-INS today (the name can be called and takes what it will take; it draws nothing yet): jet, crown. The pay-out builder's four (shards, flash,
-// goldFlood, coins) are passed through from kit/fx-pay.ts.
+// REAL in a first build, built of the above: crown, jet. The pay-out builder's four (shards, flash, goldFlood, coins) are passed through from
+// kit/fx-pay.ts.
 import * as THREE from 'three'
 import type { DrawList, Shape } from '../../../stage/types'
 import type { PartMaker, RealContext } from '../../../real/types'
@@ -139,9 +139,12 @@ export function dark(out: DrawList, a: { level: number; keep?: readonly string[]
 /** SPARKS at a place (a rail's turn in the chute, the lamps snapping out). `age`: frames since the event; `id`: any whole number, one for each burst.
  *  `quick`: in so many frames the burst is past its peak (it is at its fullest on its own frame and the next, then thins to a third and drifts on):
  *  give 3 for a blow that must not outshine what comes 4 frames later (the slingshot before the door). Left out: the old burst, growing as it flies. */
-export function sparks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; quick?: number }): void {
+export function sparks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; quick?: number; size?: number }): void {
   if (a.age < 0 || a.age > 90) return
-  out.push(mark(`pinfx.sparks.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), a.quick && a.quick > 0 ? [a.age / FPS, a.id, a.quick / FPS] : [a.age / FPS, a.id]))
+  const quick = a.quick && a.quick > 0 ? a.quick / FPS : 0
+  // `size`: a share, 1 the burst as it was (about as large as he is on its second frame); 0.3 is a small burst: fewer sparks, less far, smaller.
+  const v = a.size !== undefined && a.size < 1 ? [a.age / FPS, a.id, quick, Math.max(0.1, a.size)] : quick > 0 ? [a.age / FPS, a.id, quick] : [a.age / FPS, a.id]
+  out.push(mark(`pinfx.sparks.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), v))
 }
 
 /** STEAM from a place (the firehouse's eaves while it holds him). `age`: frames since it began (it lasts 90); `thin` 1 to 0 blows it away. */
@@ -307,18 +310,41 @@ export function blow(out: DrawList, a: { id: number; at: { x: number; y: number;
 }
 /** DUST shaken from a lintel or a ledge by a blow, REAL: a thin fall of pale dust along a line, falling and spreading, gone in 20 frames. `from`:
  *  the line in balls (x0 to x1 across the page at y down the page, z the height it falls from); `age`: frames since the blow; `level` 0 to 1 (1 if
- *  left out; harder blows more); `id`: one for each fall on the list. Light alone: it leaves nothing behind. */
-export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: number; y: number; z: number }; age: number; level?: number }): void {
-  if (a.age < 0 || a.age >= DUST.life) return
+ *  left out; harder blows more); `id`: one for each fall on the list. Light alone: it leaves nothing behind.
+ *  `puff`: A PUFF ON THE FLOOR where he lands: give x0 = x1 = his place and z the floor; it spreads low and outward and is gone in 6 frames
+ *  (`frames` sets another life for either kind). */
+export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: number; y: number; z: number }; age: number; level?: number; puff?: boolean; frames?: number }): void {
+  const life = Math.max(3, a.frames ?? (a.puff ? DUST.puffLife : DUST.life))
+  if (a.age < 0 || a.age >= life) return
   const x0 = Math.min(a.from.x0, a.from.x1)
   const w = Math.abs(a.from.x1 - a.from.x0)
-  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(1, a.level ?? 1)), w * BALL, a.id] })
+  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(1, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life] })
 }
-const DUST = { life: 20, puffs: 14 }
-/** THE CROWN: his coal grown to full fire with a crown of flame on the rim (shot 4.5). `k` 0 to 1 through the half second of growing. */
-export function crown(_out: DrawList, _a: Fire & { k: number }): void {}
-/** THE JET: the gathered fire let go backward, 6 frames at the last flip, 4 at HQ's door. `age`: frames since it let go; `frames`: how long it lasts. */
-export function jet(_out: DrawList, _a: Fire & { age: number; frames: number }): void {}
+const DUST = { life: 20, puffLife: 6, puffs: 14 }
+/** THE CROWN, REAL (first build): his coal grown to full fire with a crown of flame on the rim (shot 4.5). `k` 0 to 1 through the half second of
+ *  growing: the coal's glow gives way to the whole fire and the rim of his glass goes white-gold, brightest as the fire comes whole. */
+export function crown(out: DrawList, a: Fire & { k: number }): void {
+  const k = Math.max(0, Math.min(1, a.k))
+  if (k < CROWN.coal) { coal(out, { ...a, glow: 1 }); return }
+  const up = (k - CROWN.coal) / (1 - CROWN.coal)
+  // The fire's own burst of catching (its first 13 frames) is the crown's flare: the crown runs through it and comes out steady.
+  fire(out, a, CROWN.low + (1 - CROWN.low) * up, up * CROWN.lit, 0)
+  glassRing(out, { ball: a.ball, k: CROWN.rim * Math.sin(Math.PI * Math.min(1, up * 1.2)) })
+}
+// The crown: the share of its time he is still a coal; the fire's level as it takes; how bright the rim of his glass goes.
+const CROWN = { coal: 0.15, low: 0.35, rim: 0.8, lit: 26 }
+/** THE JET, REAL (first build): the gathered fire let go backward, 6 frames at the last flip, 4 at HQ's door: his whole fire with ONE body of flame
+ *  thrown back along the way he came, longest on the jet's second frame and drawn in as it dies. `age`: frames since it let go; `frames`: how long
+ *  it lasts. Outside its frames it draws nothing: call `burn` or `comet` for the fire before and after. */
+export function jet(out: DrawList, a: Fire & { age: number; frames: number }): void {
+  if (a.age < 0 || a.age >= a.frames) return
+  const k = a.age / Math.max(1, a.frames)
+  fire(out, a, 1, JET.lit, 0)
+  const long = JET.long * (k < JET.peak ? 0.6 + 0.4 * (k / JET.peak) : 1 - 0.7 * ((k - JET.peak) / (1 - JET.peak)))
+  put(out, mark('pinfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0] * JET.wide, BODY.wide[1], BODY.piece, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1)), BODY.aside, BODY.rise, BODY.crownBack, BODY.near[0], BODY.near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
+}
+// The jet: the most it is long, in balls; the share of its time at which it is longest; how much wider than the comet's body at the ball.
+const JET = { long: 6, peak: 0.25, wide: 1.3, lit: 30 }
 // THE PAY-OUT'S FOUR are the pay-out builder's (kit/fx-pay.ts, part `pinball-pay`), passed through under the same names: glass breaking
 // (shards), a blow's flash at the pay-out (flash), gold light from a door or a window (goldFlood), coins (coins). Their numbers are in that file.
 export { shards, flash, goldFlood, coins } from './fx-pay'
@@ -709,12 +735,13 @@ function dustObject(): THREE.Object3D {
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3))
   geo.setIndex(idx)
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uAge: { value: 0 }, uLevel: { value: 1 }, uW: { value: BALL }, uLife: { value: DUST.life } },
+    uniforms: { uAge: { value: 0 }, uLevel: { value: 1 }, uW: { value: BALL }, uLife: { value: DUST.life }, uPuff: { value: 0 } },
     vertexShader: /* glsl */ `
 attribute vec3 aSeed;
 uniform float uAge;
 uniform float uW;
 uniform float uLife;
+uniform float uPuff;
 varying vec2 vUv;
 varying float vK;
 void main() {
@@ -723,10 +750,17 @@ void main() {
   float mine = max(0.0, t - aSeed.y * 0.06);
   vec3 p = vec3((aSeed.x - 0.5) * uW, -(4.0 + 46.0 * aSeed.z) * mine, -(30.0 + 70.0 * aSeed.z) * mine - 260.0 * mine * mine);
   float size = (5.0 + 12.0 * aSeed.y) * (1.0 + 4.0 * mine);
+  if (uPuff > 0.5) {
+    // A puff on the floor: out and low from the place of the blow, fast at first.
+    float turn = aSeed.x * 6.2831853 + aSeed.z * 2.0;
+    float far = (14.0 + 34.0 * aSeed.z) * sqrt(max(0.0, t) * 10.0);
+    p = vec3(cos(turn) * far, sin(turn) * far, 5.0 + 60.0 * aSeed.y * t);
+    size = (7.0 + 9.0 * aSeed.y) * (1.0 + 6.0 * t);
+  }
   vec4 c = modelViewMatrix * vec4(p, 1.0);
   c.xy += position.xy * size;
   vUv = position.xy;
-  vK = clamp(uAge / uLife, 0.0, 1.0) * step(0.0001, mine);
+  vK = clamp(uAge / uLife, 0.0, 1.0) * step(0.0001, mix(mine, 1.0, uPuff));
   gl_Position = projectionMatrix * c;
 }`,
     fragmentShader: /* glsl */ `
@@ -781,6 +815,8 @@ const maker: PartMaker = {
       u.uAge!.value = v[0] ?? 0
       u.uLevel!.value = v[1] ?? 0
       u.uW!.value = v[2] ?? BALL
+      u.uPuff!.value = v[4] ?? 0
+      u.uLife!.value = v[5] ?? DUST.life
     } else if (kind === 'wing') {
       u.uLevel!.value = v[0] ?? 0
       ;(u.uAt!.value as THREE.Vector3).set(v[1] ?? 0, v[3] ?? BALL, v[2] ?? BALL)
