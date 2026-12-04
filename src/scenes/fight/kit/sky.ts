@@ -36,7 +36,9 @@ export const SKY = {
     { at: '35.2', strong: 1, dies: 0.2, over: [1200, 540], cell: [0.11, 0.83] }, { at: '54.1', strong: 1, dies: 0.25, over: [1200, 540], cell: [0.48, 0.44] }
   ] as readonly { at: string; strong: number; dies: number; over: readonly [number, number]; bolt?: readonly number[]; cell: readonly [number, number] }[],
   // A stroke with a bolt: the seconds from one strike to the next, how strong each is against the first, and the seconds a bolt stands before it is out.
-  strike: { again: 0.13, share: [1, 0.7], stands: 0.066 },
+  // `from`: how high over the floor the bolt begins, in the cloud. The old film's strokes beside him stand 250 to 330 high, their tops laid for the old
+  // film's lens; under the fight's lens such a bolt began in the air under the cloud. It is drawn larger about its foot, whole, so that its way keeps its turns.
+  strike: { again: 0.13, share: [1, 0.7], stands: 0.066, from: 1000 },
   // What a white does to the cloud when the lens looks along the floor. `cloud`: how much of it the whole cloud takes (the old film gives it a fifth and
   // lights a patch over the stroke, which a low lens of the fight seldom holds in frame). `lifts`: how far it lifts the cap the old film keeps on a lit
   // cloud, so that the cloud can go white with the floor.
@@ -55,8 +57,9 @@ export const SKY = {
   edge: [0.42, 0.52],
   warm: 0.35,
   night: ['43.1', '44.1'],
-  // The ring in the cloud over his power-up: the places it opens between and closes between.
-  ring: { opens: ['24.1', '24.2'], closes: ['25.1', '25.2'] },
+  // The ring in the cloud over his power-up: the places it opens between and closes between. It is shut on the first frame of 25.1 (the director's
+  // order 7 of 4:06 AM, December 4: "the yellow swirl still hangs in the sky after the cut of 25.1").
+  ring: { opens: ['24.1', '24.2'], closes: ['24.3', '25.1'] },
   wake: [275, 517],
   machine: [1200, 540]
 } as const
@@ -183,6 +186,7 @@ export function viewFor(storm: number, seconds: number): BossView {
 const made = new WeakMap<THREE.Object3D, Beyond>()
 const GOLD = new THREE.Color(...BEYOND.pool.colour), COLD = new THREE.Color(...ROOM.rim.colour)
 type Lamp = { k: number; x: number; y: number; ax: number; ay: number }
+type Tall = { by: number; x: number; y: number }
 const smooth = (v: number): number => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t) }
 type Uniforms = Record<string, { value: any }>
 
@@ -209,7 +213,8 @@ export function groundOf(o: THREE.Object3D): Uniforms | null {
 // its pulse of gold and its embers: the bolt alone is borrowed, and a frame with it differs from the frame after it by the bolt and nothing else.
 // The bolt's own cold lamp is weighed by the strike's share (`glow`) while the bolt stands, and after it is lit from the same place as `lamp` gives it.
 // The broken ground beyond the floor is given back the day's light it has on every other frame of the fight.
-function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low: number, stroke: number, x: number, y: number, storm: number, drawn: boolean, heavy: number, hard: number, glow: number, lamp: Lamp | null): void {
+// The bolt is drawn larger about its foot by `tall`, and stands at its own size on every other frame.
+function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low: number, stroke: number, x: number, y: number, storm: number, drawn: boolean, heavy: number, hard: number, glow: number, lamp: Lamp | null, tall: Tall | null): void {
   const lowLens = low > BEYOND.bolt.low
   const seen = 1 - smooth(Math.min(1, Math.max(0, low)) * 4)
   const po = BEYOND.pool, ground = drawn ? grounds.get(o) : undefined
@@ -231,6 +236,12 @@ function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low
     const mat = (m as THREE.Mesh).material as THREE.ShaderMaterial | THREE.ShaderMaterial[] | undefined
     const u = mat && !Array.isArray(mat) ? (mat.uniforms as Uniforms | undefined) : undefined
     if (!u) return
+    if (u.uHard && u.uSharp) {
+      const by = tall?.by ?? 1
+      m.scale.setScalar(by)
+      m.position.set(tall ? tall.x * (1 - by) : 0, tall ? tall.y * (1 - by) : 0, 0)
+      return
+    }
     if (u.uClose && u.uSeen) {
       if (u.uShaft) m.visible = seen > 0.004 && (dark > 0.004 || flash > 0)
       u.uClose.value = dark
@@ -302,7 +313,9 @@ export const parts: Record<string, PartMaker> = {
       const last = old < 0 && of >= 0 && glow > 0 && low > BEYOND.bolt.low ? boltOf(of, view) : null
       const lean = last && ARENA.pillar.high > 0 ? last.z * (1 - Math.min(1, Math.max(0, low))) : 0
       const lamp = last && last.n >= BEYOND.bolt.at.length && last.k > 0 ? { k: glow * last.k, x: last.x + ARENA.leanX * lean, y: last.y - ARENA.lean * lean, ax: view.arrow.x, ay: view.arrow.y } : null
-      write(o, dark, flash, ring, low, stroke, x, y, storm, old >= 0, heavy, hard, glow, lamp)
+      const struck = old >= 0 ? boltOf(old, view) : null
+      const tall = struck && struck.live && struck.high > 0 && low > BEYOND.bolt.low ? { by: Math.max(1, SKY.strike.from / struck.high), x: struck.x - PAGE.w / 2, y: PAGE.h / 2 - struck.y } : null
+      write(o, dark, flash, ring, low, stroke, x, y, storm, old >= 0, heavy, hard, glow, lamp, tall)
     },
     drop: (o) => { made.get(o)?.dispose(); made.delete(o) }
   }

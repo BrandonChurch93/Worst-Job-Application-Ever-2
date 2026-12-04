@@ -202,6 +202,45 @@ describe('the bolt of the fight\'s sky: the old film\'s frame around the sky\'s 
     })
     made.drop?.(o)
   })
+  it('draws the bolt from the cloud down: larger about its foot on the frames it stands under a low lens, and at the old sky\'s own size on every other frame', () => {
+    const made = parts['fight-sky']!
+    const o = made.make({} as never, {} as never)
+    const bolts: THREE.Object3D[] = []
+    o.traverse((m) => { const u = ((m as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms; if (u?.uHard && u.uSharp) bolts.push(m) })
+    expect(bolts.length).toBeGreaterThan(0)
+    const pose = (n: number, low: number): void => { const shape = skyShape({ n, seq: 's3' } as never); shape.v![5] = low; made.pose?.(o, shape, {} as never) }
+    const plain = (): void => { for (const m of bolts) { expect(m.scale.toArray()).toEqual([1, 1, 1]); expect(m.position.toArray()).toEqual([0, 0, 0]) } }
+    for (const w of marked) w.bolt!.forEach((stroke, i) => {
+      const n = first(w, i), old = oldFrameAt(n), s = skyAt(n), struck = boltOf(old, viewFor(s.storm, s.seconds))
+      expect(struck.high).toBeGreaterThan(0)
+      expect(struck.high).toBeLessThan(SKY.strike.from)
+      pose(n, 1)
+      const by = SKY.strike.from / struck.high, foot = new THREE.Vector3(struck.x - 960, 540 - struck.y, 0)
+      for (const m of bolts) {
+        expect(m.scale.x).toBeCloseTo(by, 9)
+        expect(m.scale.z).toBeCloseTo(by, 9)
+        m.updateMatrix()
+        const stays = foot.clone().applyMatrix4(m.matrix), top = new THREE.Vector3(foot.x, foot.y, struck.high).applyMatrix4(m.matrix)
+        expect(stays.distanceTo(foot)).toBeLessThan(1e-6)
+        expect(top.z).toBeCloseTo(SKY.strike.from, 6)
+      }
+      pose(n + stands, 1)
+      plain()
+      pose(n, 0)
+      plain()
+      expect(stroke).toBeGreaterThanOrEqual(0)
+    })
+    pose(first(marked[0]!, 0) - 1, 1)
+    plain()
+    made.drop?.(o)
+  })
+  it('has shut the ring over his power-up by the first frame of 25.1, and holds it open while he powers up', () => {
+    expect(skyAt(at('25.1')).ring).toBe(0)
+    expect(skyAt(at('25.1') + 40).ring).toBe(0)
+    expect(skyAt(at('24.3') - 1).ring).toBe(1)
+    expect(skyAt(at('24.3') + 10).ring).toBeGreaterThan(0)
+    expect(skyAt(at('24.3') + 10).ring).toBeLessThan(1)
+  })
   it('leaves the old film\'s frame as it found it, on a frame with a bolt and on a frame without', () => {
     expect(filmFrameNow()).toBeNull()
     const made = parts['fight-sky']!
