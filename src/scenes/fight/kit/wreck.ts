@@ -7,14 +7,22 @@ import type { PartMaker } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { GRID, exact } from '../clock'
 import { makeWreckBody, type WreckBody } from './wreck-body'
-import { BURST_HITS, floorFrameAt, packState, unpackState, wreckStateAt, type WreckState } from './wreck-layer'
+import type { GroupOf } from './wreck-groups'
+import { BURST_HITS, FLOOR_CLOCK, FLOOR_GROUPS, floorFrameAt, packState, unpackState, wreckStateAt, type FloorGroup, type WreckState } from './wreck-layer'
 import { SETTLED } from './wreck-ledger'
 
 export const PART = 'fight-wreck'
 
 // Seconds of the scene (its acted frame over its rate) and the seconds of a place in the track on the same line: frames come from the clock alone.
 const secondsOf = (place: string): number => exact(place) / GRID.fps
-export const wreckStateOn = (n: number): WreckState => wreckStateAt(n / GRID.fps, secondsOf)
+// A CLOCK TO EACH GROUP OF THE FLOOR'S WOUNDS (wreck-layer.ts, FLOOR_GROUPS), BEHIND ITS OWN SWITCH, OFF AS SHIPPED (the fight director, 12:41 and 12:43 PM MT,
+// December 4: a switch for every new thing, off equal by hash). Off, the state has no groups, the shape's numbers are the numbers they were and the body is made
+// as it was: one old body on the floor's one clock.
+export const GROUPS_ON: boolean = false
+export const floorGroups = (on: boolean = GROUPS_ON): readonly FloorGroup[] | null => (on ? FLOOR_GROUPS : null)
+// What the body is made with: only the groups whose clock is not the floor's own (a group on the floor's clock is the floor: no body is made for it).
+export const groupsApart = (groups: readonly FloorGroup[] | null = floorGroups()): GroupOf[] => (groups ?? []).map((g, at) => ({ name: g.name, eras: g.eras, holes: g.holes, at, own: g.clock !== FLOOR_CLOCK })).filter((g) => g.own).map(({ own: _own, ...g }) => g)
+export const wreckStateOn = (n: number, groups: readonly FloorGroup[] | null = floorGroups()): WreckState => wreckStateAt(n / GRID.fps, secondsOf, groups)
 
 // The floor's frame on each of the five bursts under the last beam: given to the body once, when it is made.
 export const burstsAt = (): number[] => BURST_HITS.map((at) => floorFrameAt(secondsOf(at), secondsOf))
@@ -67,8 +75,8 @@ export const DUST_LESS = 0.7
 export const DUST_APART = 0.6
 export const DUST_LATE = 2
 export const dustThin = (): { from: number; by: number; size: number; split: { parts: number; size: number; apart: number; late: number } } => ({ from: floorFrameAt(secondsOf(DUST_THIN_HIT), secondsOf), by: DUST_BY, size: DUST_SIZE, split: { parts: DUST_PARTS, size: DUST_LESS, apart: DUST_APART, late: DUST_LATE } })
-// THE LENS'S SIGHT ON THE KILL (the director, 6:30 AM MT, December 4, from two critics on pass 5: "a black block in front"; "no part passes between the lens and the cap or
-// the beam on those frames"; and 7:05 AM MT, of the camera's five new views of the kill: no piece between the lens and the cap, the beam or him in any of the five). The
+// THE LENS'S SIGHT ON THE KILL (the director, 6:30 AM MT, December 4, from two critics on pass 5: a black block stood in front of the lens; no part may pass between the lens and the cap or
+// the beam on those frames; and 7:05 AM MT, of the camera's five new views of the kill: no piece between the lens and the cap, the beam or him in any of the five). The
 // camera's five eyes from 52.1 to 54.2, typed in from its rows FI-07 and FI-08 as the director gives them at 7:20 AM MT for the camera's third head: 53.1 to 53.2 as on its head 21199c76, the other four as on its head a4eba4e9 (the commit before this one holds the table for head 21199c76 whole, the one before that for a4eba4e9 whole): each a still eye on the page place `at`, `az` and `el`
 // degrees round and up from it, `lift` over the floor, far enough for a frame `tall` page pixels high at `fov` degrees; `shot`, the beats between which that lens holds,
 // cut to cut. The machine's places are the boss's (the camera's stand-in table, with the run from 52.1 to 52.4 taken as straight in time); he stands at KILL_HIM, the beam
@@ -175,7 +183,7 @@ const maker: PartMaker = {
     const root = new THREE.Group()
     root.name = PART
     // FIRST PASS: a kit of its own (the old arena's stuff, made new). The room's kit takes its place when the room's kit file is in the scene.
-    root.userData.wreck = makeWreckBody(config.seed, room()?.kit ?? makeKit(), root, { sweep: 'left-first', ...lastBeam() })
+    root.userData.wreck = makeWreckBody(config.seed, room()?.kit ?? makeKit(), root, { sweep: 'left-first', ...lastBeam(), groups: groupsApart() })
     return root
   },
   pose(o, s): void {

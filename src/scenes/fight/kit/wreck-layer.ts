@@ -26,9 +26,12 @@ export interface WreckState {
   toBorder: number
   // The cracks of light in the floor (wreck-cracks.ts), by the index of CRACK_SETS: how far each has run and how bright it is.
   cracks: CracksNow[]
+  // The old film's frame each group of the floor's wounds is shown at, by the index of the groups the state is read with (FloorGroup). Left out: no group has a clock of its
+  // own, and every wound is shown at `floor`.
+  floors?: number[]
 }
 
-// THE LAST BEAM, bars 52 to 54 (the director's polish order 1, 2:35 AM MT, December 4: "nothing lies still before it has fallen: the heaps of 52.1, 52.4, 54.1 land on their hits").
+// THE LAST BEAM, bars 52 to 54 (the director's polish order 1, 2:35 AM MT, December 4: nothing may lie still before it has fallen, and the heaps of 52.1, 52.4 and 54.1 land on their hits).
 // The old film threw a burst of pieces off the furrow at each of the old machine's five breaks and tore up three rows of big slabs beside it, all inside one second and a half.
 // The new fight spreads the machine's end over two bars and a half. On the floor's one clock those bursts came between the hits and everything lay still by 54.1. So each burst
 // and each heap has a clock of its own: nothing of it is seen before its hit, it flies from its hit at the film's own rate, and it comes to lie where the old film has it lie.
@@ -66,6 +69,50 @@ export const FLOOR_CLOCK: readonly (readonly [string, number])[] = [
   [BORDER, 10070]
 ]
 
+// A CLOCK TO EACH GROUP OF THE FLOOR'S WOUNDS (the fight director, 12:43 PM MT, December 4: a clock to each group of wounds, needed whatever the new rows say). On the
+// floor's one clock a wound can only come in the old film's order: pit rows, the channel, the slam, the left pits, the rocket craters, a gun's hole, the large craters.
+// A group names wounds of the old film and carries a clock of its own, written as FLOOR_CLOCK is; the body (wreck-body.ts, wreck-groups.ts) shows the group's wounds, and
+// nothing else, as the old film has them at that clock's frame. Where every group's frame is the floor's, the body is the body without groups, untouched: so a group
+// whose clock is FLOOR_CLOCK changes nothing, and from the place every clock runs with the floor's again the picture is the old film's own.
+// THE ERAS: the stretches of the old film in which each kind of wound is made. A wound is of the era its old frame of making lies in. Not in any era, and so always on the
+// floor's own clock: the old power-up's blast (8747), the hole the old machine falls through with its burnt bed and the rubble it throws (9558 to 9607), the furrow and
+// everything of the last beam (9838 on).
+export const FLOOR_ERAS = [
+  { name: 'pits', from: 7954, to: 8070 },
+  { name: 'channel', from: 8070, to: 8230 },
+  { name: 'slam', from: 8230, to: 8700 },
+  { name: 'left-pits', from: 8870, to: 9010 },
+  { name: 'rockets', from: 9010, to: 9300 },
+  { name: 'gun', from: 9300, to: 9450 },
+  { name: 'large', from: 9450, to: 9550 }
+] as const
+export type FloorEra = (typeof FLOOR_ERAS)[number]['name']
+// `eras`: the group has every wound of these eras that no group has by its hole. `holes`: the group has the wounds of these holes of the old film's table (HOLES, by
+// index): the hole, its rim, its soot, cracks, rubble, dust and smoke. `clock`: a place in the track and the old film's frame shown there, written as FLOOR_CLOCK is and
+// read by groupFrameAt: a wound made on old frame B comes on the beat of the row that shows B, and a group whose clock is FLOOR_CLOCK itself is the floor.
+export interface FloorGroup { name: string; eras: readonly FloorEra[]; holes: readonly number[]; clock: readonly (readonly [string, number])[] }
+// AS SHIPPED: one group to each era, every one on the floor's own clock. Turned on (wreck.ts, GROUPS_ON) it changes no frame; a new order of wounds is a clock typed here.
+export const FLOOR_GROUPS: readonly FloorGroup[] = FLOOR_ERAS.map((e) => ({ name: e.name, eras: [e.name], holes: [], clock: FLOOR_CLOCK }))
+
+// The old film's frame a clock shows at a place in the track: straight between two rows, held before the first and after the last.
+export function clockFrameAt(rows: readonly (readonly [string, number])[], seconds: number, secondsOf: SecondsOf): number {
+  if (seconds <= secondsOf(rows[0]![0])) return rows[0]![1]
+  for (let i = 0; i + 1 < rows.length; i++) {
+    const t0 = secondsOf(rows[i]![0]), t1 = secondsOf(rows[i + 1]![0])
+    if (seconds < t1) return rows[i]![1] + ((rows[i + 1]![1] - rows[i]![1]) * (seconds - t0)) / (t1 - t0)
+  }
+  return rows[rows.length - 1]![1]
+}
+
+// The old film's frame a group is shown at. Before its clock's first row: the floor's frame, and never past the frame before that row's (it shows no more than the floor
+// does, and nothing of what its first row is to bring). Between its rows: its own clock. From its last row on: that row's frame, held until the floor's frame has come as far, and
+// from there the floor's (the group runs with the floor again, and is the floor's to the last number).
+export function groupFrameAt(rows: readonly (readonly [string, number])[], seconds: number, secondsOf: SecondsOf, floor: number): number {
+  if (seconds < secondsOf(rows[0]![0])) return Math.min(floor, rows[0]![1] - 1)
+  if (seconds >= secondsOf(rows[rows.length - 1]![0])) return Math.max(floor, rows[rows.length - 1]![1])
+  return clockFrameAt(rows, seconds, secondsOf)
+}
+
 export function floorFrameAt(seconds: number, secondsOf: SecondsOf): number {
   const rows = FLOOR_CLOCK
   if (seconds <= secondsOf(rows[0]![0])) return rows[0]![1]
@@ -76,7 +123,8 @@ export function floorFrameAt(seconds: number, secondsOf: SecondsOf): number {
   return rows[rows.length - 1]![1]
 }
 
-export function wreckStateAt(seconds: number, secondsOf: SecondsOf): WreckState {
+// `groups`: the groups of the floor's wounds with a clock of their own. Left out: none, and the state is the state as it was before there were groups.
+export function wreckStateAt(seconds: number, secondsOf: SecondsOf, groups?: readonly FloorGroup[] | null): WreckState {
   const settled = seconds >= secondsOf(SETTLED), changed = seconds >= secondsOf(CHANGE_OVER)
   const since = (at: string): number | null => { const t = secondsOf(at); return seconds >= t ? seconds - t : null }
   const pillars: Age[] = [], panes: PaneAge[] = []
@@ -84,23 +132,38 @@ export function wreckStateAt(seconds: number, secondsOf: SecondsOf): WreckState 
     if (b.thing === 'pillar') pillars[b.index] = settled ? 'old' : since(b.at)
     if (b.thing === 'pane') panes[b.index] = changed ? { first: 'old', again: null } : { first: since(b.at), again: b.again ? since(b.again) : null }
   }
-  return { floor: floorFrameAt(seconds, secondsOf), pillars, panes, bursts: BURST_HITS.map(since), heaps: HEAP_HITS.map(since), toBorder: secondsOf(BORDER) - seconds, cracks: CRACK_SETS.map((c) => cracksAt(c, seconds, secondsOf)) }
+  const state: WreckState = { floor: floorFrameAt(seconds, secondsOf), pillars, panes, bursts: BURST_HITS.map(since), heaps: HEAP_HITS.map(since), toBorder: secondsOf(BORDER) - seconds, cracks: CRACK_SETS.map((c) => cracksAt(c, seconds, secondsOf)) }
+  // A clock that is the floor's own table gives the floor's own number, to the last bit; from the first fixed frame on every group is the old wreck as the floor has it.
+  if (groups && groups.length) state.floors = groups.map((g) => (g.clock === FLOOR_CLOCK || state.toBorder <= 0 ? state.floor : groupFrameAt(g.clock, seconds, secondsOf, state.floor)))
+  return state
 }
+// Whether a state shows any group of wounds at another frame than the floor's.
+export const floorsApart = (s: WreckState): boolean => !!s.floors && s.floors.some((f) => f !== s.floor)
+
+// For a test and for the reader: a group's clock runs forward in the track and in the old film, and shows nothing of the last beam (9837 is the old film's last frame
+// before it, as FLOOR_CLOCK's row before 52.1 has it): the floor's clock comes to that frame before the last beam, so from there every group runs with the floor, and the
+// last beam, the settling and the walk are the floor's alone. A clock that runs past the old machine's fall (9558 to 9607) before the floor does takes, on its own
+// wounds, what the old fall does to them there: the burnt bed's cooling within its reach of the middle hole, and the rubble the fall throws.
+export const GROUPS_END = 9837
+export const groupClockOrdered = (g: FloorGroup): boolean => g.clock === FLOOR_CLOCK || (g.clock.length > 0 && g.clock.every((r, i) => r[1] <= GROUPS_END && (i === 0 || (eighthOf(r[0]) > eighthOf(g.clock[i - 1]![0]) && r[1] >= g.clock[i - 1]![1]))))
 
 // For a test and for the reader: the rows of the floor's clock in the order of the track.
 export const floorClockOrdered = (): boolean => FLOOR_CLOCK.every((r, i) => i === 0 || (eighthOf(r[0]) > eighthOf(FLOOR_CLOCK[i - 1]![0]) && r[1] >= FLOOR_CLOCK[i - 1]![1]))
 
 // The state as plain numbers, for the draw list (a shape's `v`), and back. -1: it stands, or not yet. -2: as the old wreck has it.
 // In order: the floor's frame; the count of pillars and each pillar; the count of panes and two numbers for each pane; the five bursts; the three heaps; the seconds to the border; the reach and the glow of each set of cracks.
+// Then, only when the state has groups: their count and each group's frame. A state without groups packs to the numbers it always packed to.
 const num = (a: Age): number => (a === null ? -1 : a === 'old' ? -2 : a)
 const age = (n: number | undefined): Age => (n === undefined || n === -1 ? null : n === -2 ? 'old' : n)
 const secs = (n: number | undefined): number | null => (n === undefined || n < 0 ? null : n)
 export function packState(s: WreckState): number[] {
-  return [s.floor, s.pillars.length, ...s.pillars.map(num), s.panes.length, ...s.panes.flatMap((p) => [num(p.first), num(p.again)]), ...BURST_HITS.map((_, i) => num(s.bursts[i] ?? null)), ...HEAP_HITS.map((_, i) => num(s.heaps[i] ?? null)), s.toBorder, ...CRACK_SETS.flatMap((_, i) => [s.cracks[i]?.reach ?? 0, s.cracks[i]?.glow ?? 0])]
+  return [s.floor, s.pillars.length, ...s.pillars.map(num), s.panes.length, ...s.panes.flatMap((p) => [num(p.first), num(p.again)]), ...BURST_HITS.map((_, i) => num(s.bursts[i] ?? null)), ...HEAP_HITS.map((_, i) => num(s.heaps[i] ?? null)), s.toBorder, ...CRACK_SETS.flatMap((_, i) => [s.cracks[i]?.reach ?? 0, s.cracks[i]?.glow ?? 0]), ...(s.floors ? [s.floors.length, ...s.floors] : [])]
 }
 export function unpackState(v: readonly number[]): WreckState {
   const count = v[1] ?? 0, glass = v[2 + count] ?? 0, from = 3 + count, after = from + glass * 2
   const panes: PaneAge[] = []
   for (let i = 0; i < glass; i++) { const again = age(v[from + i * 2 + 1]); panes.push({ first: age(v[from + i * 2]), again: typeof again === 'number' ? again : null }) }
-  return { floor: v[0] ?? 0, pillars: v.slice(2, 2 + count).map(age), panes, bursts: BURST_HITS.map((_, i) => secs(v[after + i])), heaps: HEAP_HITS.map((_, i) => secs(v[after + BURST_HITS.length + i])), toBorder: v[after + BURST_HITS.length + HEAP_HITS.length] ?? 0, cracks: CRACK_SETS.map((_, i) => ({ reach: v[after + BURST_HITS.length + HEAP_HITS.length + 1 + i * 2] ?? 0, glow: v[after + BURST_HITS.length + HEAP_HITS.length + 2 + i * 2] ?? 0 })) }
+  const more = after + BURST_HITS.length + HEAP_HITS.length + 1 + CRACK_SETS.length * 2, groups = v[more]
+  const floors = groups !== undefined && groups > 0 ? { floors: Array.from({ length: groups }, (_, i) => v[more + 1 + i] ?? v[0] ?? 0) } : {}
+  return { ...floors, floor: v[0] ?? 0, pillars: v.slice(2, 2 + count).map(age), panes, bursts: BURST_HITS.map((_, i) => secs(v[after + i])), heaps: HEAP_HITS.map((_, i) => secs(v[after + BURST_HITS.length + i])), toBorder: v[after + BURST_HITS.length + HEAP_HITS.length] ?? 0, cracks: CRACK_SETS.map((_, i) => ({ reach: v[after + BURST_HITS.length + HEAP_HITS.length + 1 + i * 2] ?? 0, glow: v[after + BURST_HITS.length + HEAP_HITS.length + 2 + i * 2] ?? 0 })) }
 }

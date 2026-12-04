@@ -1,5 +1,5 @@
-// THE CRACKS OF THE POWER-UP (the wreck helper's file; the director's polish order 2, line B, and his word of 2:51 AM MT, December 4: "on 23.3+ the floor CRACKS OUTWARD from
-// his crater at (275,517), running on the hits to 24.2"). The first fixed frame does not show the floor at the crater (its lens begins at x 451), so by the director's word they
+// THE CRACKS OF THE POWER-UP (the wreck helper's file; the director's polish order 2, line B, and his word of 2:51 AM MT, December 4: on 23.3+ the floor cracks outward from
+// his crater at (275,517), and the cracks run on the hits to 24.2). The first fixed frame does not show the floor at the crater (its lens begins at x 451), so by the director's word they
 // are no lasting mark: they are LIGHT in the floor, racing outward a sixth of the way on each of six half beats, and the light dies by 25.1, where the arena's rocks strike.
 // THE CRACK UNDER HIS BACK FOOT (the director's polish order 6, line FF, and the cue sheet: 48.1 he plants his back foot at his stand, 48.1+ the slab cracks under it). His stand
 // is page (550,650), in the first fixed frame's lens, on the ground the old film keeps whole round him; so this too is light in the floor and no lasting mark: one leap on 48.1+,
