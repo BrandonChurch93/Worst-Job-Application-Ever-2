@@ -57,6 +57,7 @@ import { local, localBalls, zoneOf } from '../../../table/real/zone'
 import { at, has } from '../clock'
 import * as SWITCH from '../switches'
 import { ballAt, take, timeAt, trackAt } from './path'
+import * as POSES from './poses-2'
 
 const DEG = Math.PI / 180
 // A thing not yet struck answers as struck this many seconds ago (the old bodies are at rest long before this).
@@ -211,7 +212,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  houseDoorOpens: the firehouse's shut door seen on its way up before it bangs open on houseDoors (off: it is up at once on houseDoors);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1083,6 +1084,9 @@ export const HOUSE = {
   // own frame, on the frame before it, and on the one before that; never before the name `alarm` (his blow on the sign over its mouth: what sets it
   // off). From the frame after houseDoors it is flung to its top and rattles as before. Switch houseDoorOpens (off: up at once on houseDoors).
   alarm: 'signHit', opens: [0.8, 0.45, 0.12],
+  // THE LEAF GIVES (T112 a and h, T117 C; switch leafGives): the pixels his last shove lifts him at its top, handed to the pose kit's own reckoning
+  // (the same figure the cell hands his pose; the pose kit never lets it pass its own most).
+  gives: 16,
   // Pixels the leaf's middle sections buckle into the bay at a blow (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
   // line, not as a leaf that bows or jumps), and each section's share of the bow, from the sill up.
   bow: 13, shares: [0.35, 0.8, 1, 0.8, 0.35]
@@ -1122,6 +1126,16 @@ export const leafOnHim = (n: number): { raise: number; lean: number } => {
  *  0 to 1, radians it lies skewed, pixels its foot leans forward. */
 /** The frame the firehouse's leaf lands on him (for the light that comes up with it and the flash where its foot meets his crown), or -1. */
 export const leafLands = (): number => (has(HOUSE.leaf) ? at(HOUSE.leaf) : has(HOUSE.cue) ? at(HOUSE.cue) : has(HOUSE.lands) ? at(HOUSE.lands) + HOUSE.after : -1)
+/** THE LEAF GIVES (T112 a and h, T117 C; switch leafGives): the pixels the leaf's foot is raised by his shove on a frame, so that it stays on his crown
+ *  while he heaves it up between its blows and is down on him on each blow's own frame. The rise is the pose kit's own (`shoveRise`, with its switch
+ *  holdShove), read by the take's names: from the leaf's landing to the last blow. A pose kit that does not know the word gives nothing. */
+export const leafGive = (n: number): number => {
+  const rise = (POSES as { shoveRise?: (n: number, thumps: readonly number[], opts: { from: number; until?: number; shove?: number }) => number }).shoveRise
+  if (!KIT_SWITCH.leafGives || !rise || !has(HOUSE.out) || !has('houseThump.1') || !has('houseThump.2')) return 0
+  const land = leafLands()
+  if (land < 0) return 0
+  return rise(Math.floor(n + 1e-6), [at('houseThump.1'), at('houseThump.2'), at(HOUSE.out)], { from: land, until: at(HOUSE.out), shove: HOUSE.gives })
+}
 export const houseDoor = (n: number): { raise: number; rattle: number; skew: number; lean: number } => {
   const H = HOUSE
   let raise = HANGS
@@ -1155,10 +1169,12 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
       ;['houseThump.1', 'houseThump.2'].forEach((name, i) => { if (has(name) && at(name) < last) blows.push([at(name), H.rise[i] ?? 1, true]) })
       blows.push([last, H.last, true])
       if (last < kick) blows.push([kick, 1, false])
+      // While he shoves the leaf up (leafGives) the lift is HIS: the leaf's own lift before a blow is left out, and its foot rides his crown.
+      const give = held ? leafGive(n) : 0
       for (const [frame, strong, lifted] of blows) {
         const t = Math.round(n - frame)
         // The lift before a blow, only while it lies on him.
-        if (lifted && t < 0 && t >= -H.lifts.length && held) raise += ((H.lift * strong) / OLD_LEAF.travel) * H.lifts[H.lifts.length + t]!
+        if (lifted && t < 0 && t >= -H.lifts.length && held && give === 0) raise += ((H.lift * strong) / OLD_LEAF.travel) * H.lifts[H.lifts.length + t]!
         if (t < 0) continue
         // The blow, in its own picture and the next: on him the leaf springs back off his glass; on the sill it bounces. The latest blow alone.
         raise = on.raise + (t > 0 && t < H.jump.length ? (held ? H.spring : H.thump) * strong * H.jump[t]! : 0)
@@ -1175,6 +1191,7 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
         skew = lies * (hit ? H.jolt : 1 + H.sway * (2 * noise(n, 1) - 1))
         if (!hit && n < kick) raise += (H.quiver / OLD_LEAF.travel) * (0.35 + 0.65 * noise(n, 2))
       }
+      raise += give / OLD_LEAF.travel
       if (n >= kick && !has('houseDoors')) {
         // Shut behind him; with no later banging open in the take it goes back to where it hangs.
         const s = secondsSince('houseKick', n)
