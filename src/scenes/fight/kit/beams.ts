@@ -211,7 +211,7 @@ export interface Blow { on: string; x: number; y: number; z: number; from: { x: 
 // that foot was the frame before, so the sparks fly on along the sweep, up the page and to the left.
 // NOT YET HERE: the two places of 17.1 (they wait on the rows of bars 15 to 17).
 export const BLOWS: readonly Blow[] = [
-  { on: '10.2+', x: 1000, y: 612, z: 95, from: { x: 1000, y: 512 }, him: true },
+  { on: '10.2+', x: 988, y: 608, z: 95, from: { x: 988, y: 508 }, him: true },
   { on: '11.2', x: 920, y: 585, z: 150, from: { x: 920, y: 485 }, him: true },
   { on: '11.3', x: 920, y: 585, z: 3, from: { x: 994, y: 652 }, him: true, sweep: true },
   { on: '11.4', x: 689, y: 399, z: 106, from: { x: 689, y: 299 }, him: true },
