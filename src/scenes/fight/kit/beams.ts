@@ -38,7 +38,7 @@ export interface Sheath { half: number; k: number; phase: number; core: number }
 // `streak`: each spark is drawn as a short streak along its own path, as long as it flies in this many seconds (a round point shows no way of flight). Left out: 0, a round point as before. `fan`: how wide each of the two fans is, radians
 // (left out: what is left of 1.3 radians past `split`, as before). `glow`: how slowly a spark dims over its life, the power of what is left of it
 // (left out: 1.2 as before; smaller keeps it bright longer).
-export interface Sparks { x: number; y: number; z: number; back: number; age: number; k: number; burst?: { fast: number; big: number; life: number; split?: number; heavy?: number; streak?: number; fan?: number; glow?: number } }
+export interface Sparks { x: number; y: number; z: number; back: number; age: number; k: number; burst?: { fast: number; big: number; life: number; split?: number; heavy?: number; streak?: number; fan?: number; glow?: number; chips?: readonly [number, number, number] } }
 export interface BeamsState {
   // His beam, from his palms to the place it ends on; null: no beam.
   his: Ray | null
@@ -97,7 +97,8 @@ export function shapeOf(state: BeamsState): Shape {
   const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life, f.burst.split ?? 0, f.burst.heavy ?? 1, f.burst.streak ?? 0, f.burst.fan ?? -1, f.burst.glow ?? 1.2] : [0, 1, 1, 0, 0, 1, 0, -1, 1.2]), state.cool ?? 1, ...(state.sheathIts ? [1, state.sheathIts.half, state.sheathIts.k, state.sheathIts.phase, state.sheathIts.core] : [0, 0, 0, 0, 0]),
     // One number more, past the list's own length, only where the white's lamp is put out: every other frame's list is as it was.
     // And three more past that, only where the machine's band has a colour of its own.
-    ...(state.whiteLamp === false || state.tintIts ? [state.whiteLamp === false ? 1 : 0] : []), ...(state.tintIts ? [state.tintIts[0], state.tintIts[1], state.tintIts[2]] : [])]
+    // And three more past those, only where the sparks of a hit are chips: their colour. The three before them then hold the band's colour, its own blue where none is named.
+    ...(state.whiteLamp === false || state.tintIts || f?.burst?.chips ? [state.whiteLamp === false ? 1 : 0] : []), ...(state.tintIts || f?.burst?.chips ? [...(state.tintIts ?? BLUE)] : []), ...(f?.burst?.chips ? [...f.burst.chips] : [])]
   return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
 }
 
@@ -136,7 +137,11 @@ export function shotsOf(n: number, fps: number, shots: readonly Shot[], landings
 // lights it. `frames`: how long its sparks live; left out, STRIKE.sparks.frames. `sweep`: the blow is swept across what it strikes, so its
 // sparks fly ON along its way in one fan, STRIKE.sparks.sweep radians to each side; left out, they leave square to its way, to both sides.
 // `flash`: the white's radius on the strike's frame and on the next, in place of STRIKE.flash.seen (SEEN_SMALL where the striker's limb must be seen).
-export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean; flash?: readonly [number, number] }
+// `chips`: what the blow throws up is bits of the floor, not sparks: the same lumps on the same ways, laid over the picture in this colour, with no light in them.
+export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean; flash?: readonly [number, number]; chips?: readonly [number, number, number] }
+// THE CHIPS: the grey of broken floor in the room's light (the room's kit has the same grey for its rocks), how nearly a chip hides what is under it, and how
+// slowly it falls off from its middle (a chip is a body with an edge, not a glow). PICKED; to be set on a strip in motion.
+export const CHIPS = { grey: [0.5, 0.52, 0.56], thick: 0.9, fall: 0.7 } as const
 // `flash`: the white's radius and strength on the strike's frame and on the next, in px of the 1080 high picture as the lens sees it; never
 // wider on the page than `most` (a near lens) nor narrower than `least`. `sparks`: as the hit that wins throws them (the finish cell's HIT),
 // alive for `frames` frames. All PICKED; to be set on a strip in motion.
@@ -166,7 +171,7 @@ function lightOf(n: number, fps: number, blow: Strike, seen: ((p: { x: number; y
   const shape = shapeOf({
     his: null, its: null, ball: null, dome: null, spark: null, ...(blow.him ? { whiteLamp: false } : {}),
     white: lit < F.seen.length ? { ...at, r: clamp((blow.flash ?? F.seen)[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! } : null,
-    sparks: { ...at, back: Math.atan2(at.y - blow.from.y, at.x - blow.from.x), age: (n - blow.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: blow.sweep ? 0.001 : S.split, fan: blow.sweep ? S.sweep : S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: life / fps } }
+    sparks: { ...at, back: Math.atan2(at.y - blow.from.y, at.x - blow.from.x), age: (n - blow.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: blow.sweep ? 0.001 : S.split, fan: blow.sweep ? S.sweep : S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: life / fps, ...(blow.chips ? { chips: blow.chips } : {}) } }
   })
   return id === PART ? shape : { ...shape, id }
 }
@@ -200,7 +205,7 @@ export function lightsOf(n: number, fps: number, strikes: readonly Strike[], see
 // A blow as its two owners name it together (the striker's and the struck one's): its place in the music as the plan53 clock writes it
 // ('10.2+'), the place of contact on the page and over the floor, where the blow comes from on the page, and whether it lands on him.
 // The switch stays off until a strip in motion is asked for.
-export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean }
+export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean; chips?: readonly [number, number, number] }
 // THE BEATING (round one, bars 9 to 21), every one but the second slam on him, so those carry no lamp. The places are his own, as acting's keys print them
 // (his tip where he stands, his middle where he lies); the foot's are the boss's measure of its limbs. How far off each `from` lies is of
 // no weight (only the way counts): 100, PICKED.
@@ -222,9 +227,9 @@ export interface Blow { on: string; x: number; y: number; z: number; from: { x: 
 export const BLOWS: readonly Blow[] = [
   { on: '9.3', x: 1206, y: 590, z: 158, from: { x: 1192, y: 491 }, him: true },
   { on: '10.2+', x: 993, y: 615, z: 10, from: { x: 993, y: 515 }, him: true },
-  { on: '11.2', x: 920, y: 585, z: 150, from: { x: 1318, y: 620 }, him: true },
-  { on: '11.3', x: 914, y: 584.5, z: 20, from: { x: 1260, y: 784.5 }, him: true, sweep: true },
-  { on: '11.4', x: 788, y: 510, z: 12, from: { x: 948, y: 788 }, him: true },
+  { on: '11.2', x: 920, y: 585, z: 150, from: { x: 1318, y: 620 }, him: true, chips: CHIPS.grey },
+  { on: '11.3', x: 914, y: 584.5, z: 20, from: { x: 1260, y: 784.5 }, him: true, sweep: true, chips: CHIPS.grey },
+  { on: '11.4', x: 788, y: 510, z: 12, from: { x: 948, y: 788 }, him: true, chips: CHIPS.grey },
   { on: '13.1e', x: 692, y: 391, z: 116, from: { x: 787, y: 423 }, him: true },
   { on: '13.1+', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true },
   { on: '14.4', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true, sweep: true },
@@ -239,12 +244,12 @@ export const LIGHT = { on: false }
  */
 export function lightOfBlows(n: number, clock: { at: (place: string) => number; fps: number }, pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null, blows: readonly Blow[] = BLOWS, on: boolean = LIGHT.on): Shape | null {
   if (!on || !blows.length) return null
-  return strikesOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames, sweep: b.sweep })), (p) => seenBy(pose, p))
+  return strikesOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames, sweep: b.sweep, chips: b.chips })), (p) => seenBy(pose, p))
 }
 /** As lightOfBlows, with every blow alight on the frame: none, one or two shapes for the thin cell to push, each under its own name. */
 export function lightsOfBlows(n: number, clock: { at: (place: string) => number; fps: number }, pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null, blows: readonly Blow[] = BLOWS, on: boolean = LIGHT.on): Shape[] {
   if (!on || !blows.length) return []
-  return lightsOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames, sweep: b.sweep })), (p) => seenBy(pose, p))
+  return lightsOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames, sweep: b.sweep, chips: b.chips })), (p) => seenBy(pose, p))
 }
 
 // The age of a tube whose head's front lies `far` px from the hands with nothing to meet: the old headAt, turned round.
@@ -449,6 +454,7 @@ function poseSparks(puffs: THREE.Mesh[], v: readonly number[], i: number): void 
   // The sparks of one hit: all at once, once, faster and larger, each with the hit's own life.
   const hit = !!v[HITS] && v[HITS + 3]! > 0
   const fast = hit ? v[HITS + 1]! : 1, big = hit ? v[HITS + 2]! : 1, life = hit ? v[HITS + 3]! : FLECK.life
+  const chips = hit && v.length >= LENGTH + 7
   puffs.forEach((m, j) => {
     const late = hit ? 0 : (j / FLECK.most) * FLECK.life
     m.visible = on && j < count && age >= late && (!hit || age < life)
@@ -469,10 +475,12 @@ function poseSparks(puffs: THREE.Mesh[], v: readonly number[], i: number): void 
     const rise = z > 1 ? ((FLECK.up[0] + (FLECK.up[1] - FLECK.up[0]) * c) - FLECK.fall * (hit ? v[HITS + 5]! : 1) * t) * fast * half : 0
     ;(un.uWay!.value as THREE.Vector3).set(Math.cos(aim) * run, -Math.sin(aim) * run, rise)
     un.uSize!.value = FLECK.r * (0.7 + 0.6 * c) * big
-    un.uK!.value = (hit ? 2.8 : 1.8) * (1 - u) ** (hit ? v[HITS + 8]! : 1.2)
-    un.uFall!.value = hit ? 2.2 : 1.4
-    un.uBody!.value = 0
-    ;(un.uColour!.value as THREE.Color).setRGB(HOT[0], HOT[1], HOT[2])
+    const strong = (hit ? 2.8 : 1.8) * (1 - u) ** (hit ? v[HITS + 8]! : 1.2)
+    // Chips of the floor: laid over the picture in their own colour, never brighter than it. Else sparks: light, added.
+    un.uK!.value = chips ? Math.min(CHIPS.thick, strong) : strong
+    un.uFall!.value = chips ? CHIPS.fall : hit ? 2.2 : 1.4
+    un.uBody!.value = chips ? 1 : 0
+    ;(un.uColour!.value as THREE.Color).setRGB(chips ? v[LENGTH + 4]! : HOT[0], chips ? v[LENGTH + 5]! : HOT[1], chips ? v[LENGTH + 6]! : HOT[2])
   })
 }
 
