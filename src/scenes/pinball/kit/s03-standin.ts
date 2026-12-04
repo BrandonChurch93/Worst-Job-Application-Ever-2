@@ -12,7 +12,9 @@ export interface Ball { x: number; y: number; z: number; vx: number; vy: number;
 const S = TIER_Y[2]!
 const TENTH = 0.1
 const FLIPPER = table.flippers.find((f) => f.id === 'street.flipper.right')!
-const along = (k: number): [number, number] => [FLIPPER.pivot[0] - FLIP.length * k * Math.cos((FLIP.rest * Math.PI) / 180), FLIPPER.pivot[1] + FLIP.length * k * Math.sin((FLIP.rest * Math.PI) / 180) - 0.5 - FLIP.radius]
+const REST = (FLIP.rest * Math.PI) / 180
+const ON = 0.46 + FLIP.radius // balls from the flipper's middle line to his middle as he lies on it (the old page seats a ball on a flipper so)
+const along = (k: number): [number, number] => [FLIPPER.pivot[0] - FLIP.length * k * Math.cos(REST) - ON * Math.sin(REST), FLIPPER.pivot[1] + FLIP.length * k * Math.sin(REST) - ON * Math.cos(REST)]
 const HOP = 0.8 // balls he rises at the top of a hop through the air
 const AFTER = FPS // frames past the sequence's end the stand-in still knows a way for (up the wire)
 // The places of the blows (across, down the page, in balls) and what carries him from each to the next.

@@ -2,12 +2,12 @@
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { FLIP, TIER_Y, TH, table } from '../src/table/layout'
-import { ballAt, namesOf, rateAt, timeAt, trackAt } from '../src/scenes/pinball/s03/standin-take'
-import { EVENTS, at, cueFrames } from '../src/scenes/pinball/s03/cues'
+import { NAMES, at as takeAt } from '../src/scenes/pinball/clock'
+import { EVENTS, at, ballAt, rateAt, timeAt, trackAt } from '../src/scenes/pinball/kit/s03-names'
+import { cues } from '../src/scenes/pinball/s03/cues'
 import { actAt } from '../src/scenes/pinball/s03/hero'
-import { machineAt } from '../src/scenes/pinball/s03/machine'
-import { fxAt } from '../src/scenes/pinball/s03/fx'
-import { roomAt } from '../src/scenes/pinball/s03/room'
+import { machineAt, roomAt } from '../src/scenes/pinball/s03/table'
+import { fxAt } from '../src/scenes/pinball/s03/effects'
 
 it('dumps the calls of sequence 3', () => {
   const first = at('slam'), until = at('out')
@@ -20,5 +20,5 @@ it('dumps the calls of sequence 3', () => {
   }
   const frames = []
   for (let n = first - 12; n < until; n++) frames.push({ n, ball: ballAt(n), rate: rateAt(n), t: timeAt(n), flipper: trackAt('flipper.5', n), act: n >= first ? actAt(n) : null, machine: machineAt(n), fx: fxAt(n), room: roomAt(n) })
-  fs.writeFileSync(process.env.S03_DUMP ?? '/tmp/s03-calls.json', JSON.stringify({ first, until, events, cuts: namesOf('cut'), cues: cueFrames(), street, frames }))
+  fs.writeFileSync(process.env.S03_DUMP ?? '/tmp/s03-calls.json', JSON.stringify({ first, until, events, cuts: NAMES.filter((x) => x.name.startsWith('shot')).map((x) => ({ name: x.name, n: x.frame })), cues: cues.map((c) => ({ name: c.name, frame: takeAt(c.at) })), street, frames }))
 })

@@ -2,18 +2,25 @@
 // the pinball's own tumble; this file only says which, from when, and what it is handed. A plain function of n; no memory.
 import { table, FLIP } from '../../../table/layout'
 import { BALL, floorZ } from '../../../table/layout'
-import { restPose } from '../../../cursor/body'
-import type { Cursor } from '../contract'
+import { FPS } from '../clock'
+import { homePose, toWorld } from '../../../stage/camera'
+import type { Cursor, Lens } from '../contract'
+import { pointClick, pointClickMarks } from '../kit/poses-1'
+import { knocked, ride, type Blow } from '../kit/poses-2'
+import { seatPose, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
+import * as lensCell from './lens'
 import { at, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
 
 // MY OWN BEATS, each a length in frames counted from a named event. His act 5 runs on n, the film's own frames (ruling R8): in the slowed picture
 // he alone moves at his own pace.
 export const HERO = {
   flat: 6, // frames he lies thrown flat against the glass after a blow, before he tumbles
-  plant: 8, // frames after his landing in which he stops tumbling and plants himself
   hold: 20, // frames before the click on which his point is held still (lens notes)
-  dip: 5, // frames of the click's dip before he rides point first (the pose builder's own length wins once the kit gives it)
-  wake: 6 // frames before the hold over which the flipper wakes under his tip: the ring is whole through the 20 frames held still
+  wake: 6, // frames before the hold over which the flipper wakes under his tip: the ring is whole through the 20 frames held still
+  tumble: 2.2, // turns a true second while he tumbles in his glass
+  roll: 0.7, // and how far, in radians, the tumble rocks him out of the lens's plane, so it is a tumble and not a wheel
+  ring: 12, // frames a blow rings in him: thrown to the far wall of his glass and back
+  top: 44 // pixels the flipper's top lies above the Street's floor (src/table/draw.ts draws it so): where his point lands
 }
 
 // The flipper he points at: the right Street flipper, and the place on it under his glass (across, down the page, in balls).
@@ -46,13 +53,15 @@ export function actAt(n: number): Act {
     if (k < 1) return { act: 'flat', from: [b0.x, b0.y], k }
     return { act: 'tumble', turns: timeAt(n) - timeAt(at(blow) + HERO.flat) }
   }
-  if (n < click) {
-    const to = flipperUnder(n), holdFrom = click - HERO.hold, planted = Math.min(land + HERO.plant, holdFrom)
-    if (n < planted) return { act: 'pointClick', phase: 'plant', k: (n - land) / Math.max(1, planted - land), to, land, click }
-    if (n < holdFrom) return { act: 'pointClick', phase: 'turn', k: (n - planted) / Math.max(1, holdFrom - planted), to, land, click }
-    return { act: 'pointClick', phase: 'hold', k: (n - holdFrom) / HERO.hold, to, land, click }
+  // Act 5 is pin_pose_1's (kit/poses-1.ts): its own marks say when he has stopped, stands planted, has his tip on the place, and is done.
+  const m = pointClickMarks(land, click, HERO.hold)
+  if (n < m.done) {
+    const to = flipperUnder(Math.min(n, click))
+    if (n < m.stand) return { act: 'pointClick', phase: 'plant', k: (n - land) / Math.max(1, m.stand - land), to, land, click }
+    if (n < m.on) return { act: 'pointClick', phase: 'turn', k: (n - m.stand) / Math.max(1, m.on - m.stand), to, land, click }
+    if (n < click) return { act: 'pointClick', phase: 'hold', k: (n - m.on) / Math.max(1, click - m.on), to, land, click }
+    return { act: 'pointClick', phase: 'dip', k: (n - click) / Math.max(1, m.done - click), to, land, click }
   }
-  if (n < click + HERO.dip) return { act: 'pointClick', phase: 'dip', k: (n - click) / HERO.dip, to: flipperUnder(click), land, click }
   const b = ballAt(n)
   return { act: 'pointFirst', heading: Math.atan2(b.vy, b.vx) }
 }
@@ -60,27 +69,44 @@ export function actAt(n: number): Act {
 export const wakeAt = (n: number): number => {
   const click = at('click')
   if (n < at('land') || n >= click) return 0
-  return Math.min(1, Math.max(0, (n - (click - HERO.hold - HERO.wake)) / HERO.wake))
+  return Math.min(1, Math.max(0, (n - (pointClickMarks(at('land'), click, HERO.hold).on - HERO.wake)) / HERO.wake))
 }
 
-// THE ROUGH ARROW, until the pose builders' kit gives the acts: the plain arrow seated in the middle of his glass, turned as the act says and no
-// more (no size, no squash, no stretch: his approved look is as it is). Unseen while the firehouse holds him.
-const TUMBLE = 3.5 // turns a true second while he tumbles
-const headingOf = (n: number): number => {
-  const a = actAt(n), b = ballAt(n)
-  if (a.act === 'flat') return Math.atan2(b.y - a.from[1]!, b.x - a.from[0]!) + Math.PI
-  if (a.act === 'tumble') return a.turns * 2 * Math.PI * TUMBLE
-  if (a.act === 'pointClick') {
-    const aim = Math.atan2(a.to.y - b.y, a.to.x - b.x)
-    if (a.phase === 'hold' || a.phase === 'dip') return aim
-    const was = (timeAt(a.land) - timeAt(at('loans') + HERO.flat)) * 2 * Math.PI * TUMBLE
-    return a.phase === 'plant' ? was : was + (aim - was) * a.k
-  }
-  return a.act === 'pointFirst' ? a.heading : 0
+// HIS SEAT IN THE GLASS: the acts above as the pose kit's seats (kit/seat.ts, kit/poses-1.ts, kit/poses-2.ts): a turn and a place in the glass, never a size,
+// so nothing here can stretch, squash or scale him. The tumble is this file's (it runs on the take's true seconds); the blows are pin_pose_2's `knocked`;
+// act 5, the point and the click, is pin_pose_1's `pointClick`; act 6, point first, is pin_pose_2's `ride`.
+const px = (v: number): number => v * BALL
+/** The ball on frame n as the pose kit wants it: its middle in the stage's world and its way in pixels a film frame. */
+export const glassAt = (n: number): Glass => {
+  const b = ballAt(n), k = (BALL * b.rate) / FPS
+  return { at: toWorld(px(b.x), px(b.y), px(b.z) + BALL / 2), v: [b.vx * k, -b.vy * k, b.vz * k] }
 }
+const UP_TABLE: V3 = [0, 1, 0]
+// The tumble: a turn in the lens's plane that rocks out of it, on the take's true seconds, so it slows with the film.
+const tumbling = (n: number, glass: Glass, eye: V3): Seat => {
+  const t = timeAt(n) - timeAt(at('kick'))
+  const s = turned(UP_TABLE, sub(eye, glass.at), 1)
+  return swung(swung(s, s.face, 2 * Math.PI * HERO.tumble * t), s.tip, HERO.roll * Math.sin(2 * Math.PI * HERO.tumble * 0.37 * t))
+}
+// The three blows of the sequence, each with the way it drives him.
+const blowsAt = (): Blow[] => BLOWS.map((e) => ({ n: at(e), way: glassAt(at(e)).v as V3 }))
+const point = (n: number): V3 => {
+  const to = flipperUnder(n)
+  return toWorld(px(to.x), px(to.y), px(floorZ(2)) + HERO.top)
+}
+/** His seat in the glass on frame n for a lens whose eye is `eye`; null while the firehouse holds him. */
+export function seatAt(n: number, eye: V3): Seat | null {
+  const a = actAt(n), glass = glassAt(n)
+  if (a.act === 'unseen') return null
+  if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
+  const land = at('land'), click = at('click')
+  // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
+  const rest = knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
+  return pointClick({ n, land, click, glass, eye, point: point(Math.min(n, click)), rest, after: ride(n, glass, eye), still: HERO.hold })
+}
+const lensOf = (lensCell as { lens?: Lens }).lens
 export const cursor: Cursor = (c) => {
-  if (actAt(c.n).act === 'unseen') return null
-  const b = ballAt(c.n), px = (v: number): number => v * BALL
-  // The arrow at rest points up the page and to the left; `spin` turns it so its tip lies along the heading.
-  return restPose(px(b.x), px(b.y), { z: px(b.z), inBall: true, taken: true, centred: true, spin: headingOf(c.n) + (3 * Math.PI) / 4 })
+  const eye = lensOf?.(c)?.eye ?? homePose(0).eye
+  const seat = seatAt(c.n, eye)
+  return seat ? seatPose(seat, glassAt(c.n)) : null
 }
