@@ -11,7 +11,7 @@
 // The look is laid on HIS OWN PLACE, evened over a few frames so that it does not jerk on a blow; where he stands in the picture is set at each name.
 import { TIER_Y, floorZ } from '../../../../table/layout'
 import { NAMES, type Take } from './take'
-import { add, aim, mix, mul, share, smooth, sub, type V3, type View } from './math'
+import { add, aim, mix, mix3, mul, share, smooth, sub, type V3, type View } from './math'
 
 const Y2 = TIER_Y[2]!
 const G2 = floorZ(2)
@@ -22,13 +22,15 @@ export const K = {
   names: { sling: 'slingHazard', wall: 'wallTop', slow: 'slowFull' },
   // the lens's way: where it stands on the kick's frame; it LEAVES WITH HIM, at his own speed and along his own line as the take gives them on that
   // frame (ruling T75 e: no start from rest), and its speed dies to a third over `die` frames; `to` is where it has arrived when the film is fully slow
-  from: [6.5, 11.75, 1.3] as V3,
+  from: [7.2, 11.75, 1.3] as V3,
   to: [10.4, 12.55, 1.3] as V3,
-  die: 6,
+  die: 5,
   // the creep in, the whole view long (so the lens is never at rest), in balls over the view
   press: [0.25, -0.75, 0.2] as V3,
   // over how many frames each side his place is evened for the look
   even: 3,
+  // after the click the look stays on the flipper's answer and goes over to him across so many frames (L24: the answer and he in one picture first)
+  go: 9,
   // at each name: how wide the lens sees (degrees), and where he stands in the picture (across, down; 0 to 1)
   keys: [
     { on: 'kick', fov: 33, spot: [0.45, 0.46] },
@@ -37,7 +39,7 @@ export const K = {
     { on: 'slow', fov: 40, spot: [0.56, 0.4] },
     { on: 'land', fov: 48, spot: [0.56, 0.38] },
     { on: 'click', fov: 56, spot: [0.42, 0.36] },
-    { on: 'cut', fov: 56, spot: [0.4, 0.4] }
+    { on: 'cut', fov: 56, spot: [0.3, 0.4] }
   ] as { on: 'kick' | 'sling' | 'wall' | 'slow' | 'land' | 'click' | 'cut'; fov: number; spot: [number, number] }[]
 }
 
@@ -53,11 +55,20 @@ const ball = (take: Take, n: number): V3 => {
   const b = take.ballAt(n)
   return [b.x, b.y, b.z + 0.5]
 }
+// It never reads past the click from before it, nor back over the click from after it: the look does not know the blow before it falls.
 const evened = (take: Take, n: number): V3 => {
   const first = at(take, 'kick')
+  const click = at(take, 'click')
+  const lo = n > click ? click : first
+  const hi = n > click ? Infinity : click
   let sum: V3 = [0, 0, 0]
-  for (let i = -K.even; i <= K.even; i++) sum = add(sum, ball(take, Math.max(first, n + i)))
+  for (let i = -K.even; i <= K.even; i++) sum = add(sum, ball(take, Math.min(hi, Math.max(lo, n + i))))
   return mul(sum, 1 / (2 * K.even + 1))
+}
+// What the look is laid on: him, and for K.go frames after the click the place of the click going over to him.
+const held = (take: Take, n: number): V3 => {
+  const click = at(take, 'click')
+  return n <= click ? evened(take, n) : mix3(evened(take, click), evened(take, n), smooth(share(n, click, click + K.go)))
 }
 
 // Where the lens stands on a frame: the kick's place, and from it the way it is thrown with him (his own step on the kick's frame, dying), the rest of
@@ -84,6 +95,6 @@ export const kickToClick2 = (take: Take, n: number): View => {
   const k = smooth(share(n, at(take, a.on), at(take, b.on)))
   const fov = mix(a.fov, b.fov, k)
   const him = ball(take, n)
-  const look = aim(eye, evened(take, n), mix(a.spot[0], b.spot[0], k), mix(a.spot[1], b.spot[1], k), fov)
+  const look = aim(eye, held(take, n), mix(a.spot[0], b.spot[0], k), mix(a.spot[1], b.spot[1], k), fov)
   return { eye, at: look, fov, sharp: him, open: 0 }
 }
