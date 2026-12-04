@@ -149,7 +149,13 @@ describe('pinball scene, sequence 3: the effects, the room and the cues', () => 
     expect(fxAt(at('kick')).ring.state).toBe('off')
     expect(fxAt(at('land')).ring.state).toBe('off')
     expect(fxAt(tipOnAt() - 1).ring.state).toBe('off')
-    for (let n = tipOnAt(); n < at('click'); n++) expect(fxAt(n).ring, `frame ${n}`).toMatchObject({ state: 'flicker', level: FX.flicker })
+    for (let n = tipOnAt(); n < at('click'); n++) {
+      const r = fxAt(n).ring
+      expect(r.state, `frame ${n}`).toBe('flicker')
+      expect(r.level).toBeGreaterThanOrEqual(FX.flicker)
+      expect(r.level).toBeLessThan(1) // never solid before the click
+      if (n > tipOnAt()) expect(r.level).toBeGreaterThan(fxAt(n - 1).ring.level) // it gathers as the click nears
+    }
     expect(at('click') - tipOnAt()).toBeGreaterThanOrEqual(6)
     expect(fxAt(at('click')).ring.state).toBe('burst')
     // The firehouse's windows and lamps flash red on the slam's own frame and on each thump (rulings 4, N).

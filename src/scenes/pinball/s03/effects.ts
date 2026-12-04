@@ -30,7 +30,8 @@ export const FX = {
   clickRing: 8, // frames of the click's burst and of its glow on the flipper (the effects kit's own life for both): done before the next sequence
   shake: 6, // frames a thump shakes the lens (for the lens builder: the shake rides on the two thumps only)
   flash: 8, // frames a red flash of the firehouse's windows and lamps takes to die: on the slam and on each thump (rulings 4, N)
-  flicker: 0.5 // how far the pointer's ring is lit while it only flickers on the flipper, before his point is on it (ruling T34, point 2)
+  flickerTo: 0.9, // it is lit more often and brighter as the click nears, and solid only on the click's own frame (rulings T66 i, T67 b; SEEN at 0.5 throughout: dark 8 frames running)
+  flicker: 0.35 // how far the pointer's ring is lit while it only flickers on the flipper, before his point is on it (ruling T34, point 2)
 }
 // The four things of the scene that break or burn can each be switched off alone (order 679, point 5). Sequence 3 has none of the four: the sign
 // You're Fired does not burn here (it catches fire in shot 4.3); the fire of this sequence is on the ball.
@@ -63,7 +64,7 @@ export function fxAt(n: number): FxCalls {
     scorch: { on: lit, from: kick },
     embers: { on: n >= at('sling'), seconds: Math.max(0, timeAt(n) - timeAt(at('sling'))) },
     rate: rateAt(n),
-    ring: { id: FLIPPER_ID, state, level: state === 'burst' ? fall(since(n, 'click'), FX.clickRing) : state === 'flicker' ? FX.flicker : 0 },
+    ring: { id: FLIPPER_ID, state, level: state === 'burst' ? fall(since(n, 'click'), FX.clickRing) : state === 'flicker' ? FX.flicker + (FX.flickerTo - FX.flicker) * Math.min(1, (n - tipOnAt()) / Math.max(1, click - tipOnAt())) : 0 },
     clickRing: { on: n >= jab && n < jab + FX.clickRing, k: Math.min(1, Math.max(0, (n - jab) / FX.clickRing)), from: [c.x, c.y, c.z] },
     shake: held ? Math.max(fall(since(n, 'thump1'), FX.shake), fall(since(n, 'thump2'), FX.shake)) : 0,
     flash: held ? Math.max(fall(since(n, 'slam'), FX.flash), fall(since(n, 'thump1'), FX.flash), fall(since(n, 'thump2'), FX.flash)) : 0
