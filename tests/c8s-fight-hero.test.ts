@@ -3,6 +3,7 @@ import { CUES, at } from '../src/scenes/fight/clock'
 import { HERO_CONTACTS, HERO_SPAN, heroAt, heroPoints, heroShots, heroSpot } from '../src/scenes/fight/kit/fight-hero-keys'
 import { BODY, machineHull, machineStand } from '../src/scenes/fight/kit/fight-machine-standin'
 import { toPage } from '../src/cursor/stand/rig'
+import { LENGTH, MOVES } from '../src/scenes/fight/kit/fight-moves'
 
 // The hero of bars 17 to 41, first pass (blocking): what must hold whatever the poses become.
 const flat = (v: unknown): number[] => (typeof v === 'number' ? [v] : Array.isArray(v) ? v.flatMap(flat) : v && typeof v === 'object' ? Object.values(v).flatMap(flat) : [])
@@ -176,5 +177,31 @@ describe('the hero of bars 17 to 41', () => {
     expect(Math.abs(point('17.1', 6) - point('17.1+', 5))).toBeGreaterThan(5)
     // And the three crawls of bar 20 and the pull of 21.2: each its own swing.
     apart([['20.1', 14], ['20.2', 14], ['20.3', 14], ['21.2', 4]].map(([b, k]) => point(b as string, k as number)), 2)
+  })
+
+  it('is never stretched or squashed beyond what the approved figure shows: his length is 0.88 to 1.08 on every quarter frame, his chest 0.35 at most', () => {
+    // Order 679 as the lead read it (8:01 AM MT Dec 4): the measure is the approved figure's own range, not 1.00.
+    expect(LENGTH).toMatchObject({ least: 0.88, most: 1.08, chest: 0.35 })
+    for (const [name, m] of Object.entries(MOVES)) {
+      expect(m.stretch, name).toBeGreaterThanOrEqual(0.88)
+      expect(m.stretch, name).toBeLessThanOrEqual(1.08)
+      expect(m.puff, name).toBeLessThanOrEqual(0.35)
+    }
+    let read = 0, least = 1, most = 1
+    for (let n = at('17.1'); n < at('42.1'); n += 0.25) {
+      const p = heroAt(n)!.pose
+      expect(p.stretch, `frame ${n}`).toBeGreaterThanOrEqual(0.88)
+      expect(p.stretch, `frame ${n}`).toBeLessThanOrEqual(1.08)
+      expect(p.puff, `frame ${n}`).toBeLessThanOrEqual(0.35)
+      least = Math.min(least, p.stretch)
+      most = Math.max(most, p.stretch)
+      read++
+    }
+    expect(read).toBeGreaterThan(11000)
+    // The give before a blow is kept, at the cap: one frame before the uppercut of 25.1 and before the blow of 40.3 he is at 1.08, no more.
+    expect(most).toBe(1.08)
+    expect(heroAt(at('25.1') - 1)!.pose.stretch).toBe(1.08)
+    expect(heroAt(at('40.3') - 1)!.pose.stretch).toBe(1.08)
+    expect(least).toBeGreaterThanOrEqual(0.88)
   })
 })

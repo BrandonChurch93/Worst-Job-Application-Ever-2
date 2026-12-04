@@ -250,7 +250,7 @@ function s4(k: Laid): void {
   // as it dies, and on 26.1 his feet are already off the floor.
   k.put('25.4', 'skid', g.x - 74, g.y, 0, 1, 'line')
   k.put(['25.4', 12], 'skid', g.x - 96, g.y, 0, 1, 'out') // the skid ends right of the jagged glass of the left pane (page x 372)
-  k.put(['26.1', -4], 'crouch', g.x - 100, g.y, 0, 1, 'smooth', { lean: -0.5, stretch: 0.86 })
+  k.put(['26.1', -4], 'crouch', g.x - 100, g.y, 0, 1, 'smooth', { lean: -0.5, stretch: 0.88 })
   // Bar 26, beats 1 and 2: he pushes off and flies back in; 26.2+ the flying side kick into the eye.
   const eye = on('26.2+', BODY.eye), kk = k.feetFor('kick', 1, 'shoe', eye)
   k.put('26.1', 'fly', g.x - 84, g.y, 16, 1, 'in', { lean: -0.8 })
