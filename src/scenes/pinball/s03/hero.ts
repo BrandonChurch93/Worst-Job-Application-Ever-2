@@ -10,15 +10,14 @@ import { knocked, pinned, pinnedJolt, ride, type Blow } from '../kit/poses-2'
 import { seatAt as seatBefore } from '../s02/hero'
 import { add, seatPose, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
-import { at, leafLandAt, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
+import { at, leafLandAt, named, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
 
 // MY OWN BEATS, each a length in frames counted from a named event. His act 5 runs on n, the film's own frames (ruling R8): in the slowed picture
 // he alone moves at his own pace.
 export const HERO = {
   flat: 6, // frames he lies thrown flat against the glass after a blow, before he tumbles
   jab: 2, // frames before the click on which he jabs at the flipper: cause before effect (ruling T67 b)
-  hold: 20, // frames before the click on which his point is held still (lens notes)
-  wake: 6, // frames before the hold over which the flipper wakes under his tip: the ring is whole through the 20 frames held still
+  hold: 20, // frames before his jab on which his point is held still where the fall leaves room for them (lens notes; the pose kit's marks give fewer in a short fall)
   tumble: 2.2, // turns a true second while he tumbles in his glass
   roll: 0.7, // and how far, in radians, the tumble rocks him out of the lens's plane, so it is a tumble and not a wheel
   ring: 12, // frames a blow rings in him: thrown to the far wall of his glass and back
@@ -50,11 +49,14 @@ const BLOWS = ['kick', 'sling', 'wall'] as const // the kick (with Student Loans
  *  thrusts at the flipper before the flipper's ring goes solid and before the flipper moves (ruling T67 b). */
 export const jabAt = (): number => at('click') - HERO.jab
 /** The frame his tip is on the flipper and held there (the act's own mark): the ring under his tip may flicker from here, not before (T66 i). */
-export const tipOnAt = (): number => pointClickMarks(at('land'), jabAt(), HERO.hold).on
+export const tipOnAt = (): number => pointClickMarks(aimAt(), jabAt(), HERO.hold).on
+/** THE CLICK IS SET UP IN THE FALL (ruling T92 c): the frame he stops tumbling and turns his point down onto the dead flipper he is falling to. The top
+ *  wall's blow has rung out in him by then (HERO.flat); never later than his landing. */
+export const aimAt = (): number => Math.min(at('land'), at('wall') + HERO.flat)
 export function actAt(n: number): Act {
   if (n < at('slam')) return { act: 'runIn' }
   if (within(n, 'slam', 'kick')) return { act: 'held' }
-  const land = at('land'), click = at('click')
+  const land = aimAt(), click = at('click')
   if (n < land) {
     let blow: (typeof BLOWS)[number] = 'kick'
     for (const b of BLOWS) if (n >= at(b)) blow = b
@@ -75,13 +77,6 @@ export function actAt(n: number): Act {
   const b = ballAt(n)
   return { act: 'pointFirst', heading: Math.atan2(b.vy, b.vx) }
 }
-/** 0 to 1: the flipper waking under his tip, over the last frames of his turn; 1 through the 20 frames held still, up to the click. 0 from the click. */
-export const wakeAt = (n: number): number => {
-  const click = at('click')
-  if (n < at('land') || n >= click) return 0
-  return Math.min(1, Math.max(0, (n - (tipOnAt() - HERO.wake)) / HERO.wake))
-}
-
 // HIS SEAT IN THE GLASS: the acts above as the pose kit's seats (kit/seat.ts, kit/poses-1.ts, kit/poses-2.ts): a turn and a place in the glass, never a size,
 // so nothing here can stretch, squash or scale him. The tumble is this file's (it runs on the take's true seconds); the blows are pin_pose_2's `knocked`;
 // act 5, the point and the click, is pin_pose_1's `pointClick`; act 6, point first, is pin_pose_2's `ride`.
@@ -115,6 +110,8 @@ const tumbling = (n: number, glass: Glass, eye: V3): Seat => {
 }
 // The three blows of the sequence, each with the way it drives him.
 const blowsAt = (): Blow[] => BLOWS.map((e) => ({ n: at(e), way: glassAt(at(e)).v as V3 }))
+// The blows after his point is set: the flipper's bat on the click and, where the take names it, the left slingshot's kick (ruling T94 c).
+const batsAt = (): Blow[] => (['click', 'bank'] as const).filter((e) => named(e)).map((e) => ({ n: at(e), way: glassAt(at(e)).v as V3 }))
 const point = (n: number): V3 => {
   const to = flipperUnder(n)
   return toWorld(px(to.x), px(to.y), px(floorZ(2)) + HERO.top)
@@ -129,10 +126,12 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   // is where sequence 2 left it the frame before and comes round from there (T50, point 3).
   if (a.act === 'held') return pinned(n, glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into() })
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
-  const land = at('land'), click = at('click')
+  const land = aimAt(), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
   const rest = knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
-  return pointClick({ n, land, click: jabAt(), glass, eye, point: point(Math.min(n, click)), rest, after: ride(n, glass, eye), still: HERO.hold })
+  // AFTER THE CLICK HIS POINT LEADS HIS FLIGHT (ruling T91 A 4): point first along his way, struck by the left slingshot's kick on its own frame; he
+  // locks on the sign only from bank.2, in sequence 4. He is handed over the border with his point along his flight.
+  return pointClick({ n, land, click: jabAt(), glass, eye, point: point(Math.min(n, click)), rest, after: knocked(ride(n, glass, eye), n, batsAt(), { ring: HERO.ring }), still: HERO.hold })
 }
 const lensOf = (lensCell as { lens?: Lens }).lens
 export const cursor: Cursor = (c) => {

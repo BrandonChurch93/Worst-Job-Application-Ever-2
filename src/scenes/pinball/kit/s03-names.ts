@@ -15,16 +15,20 @@ export const EVENTS = {
   loans: 'loansBlow', // he strikes Student Loans on the kick's own frame; it does not move (rulings T34 b, T40 point 3)
   sling: 'slingHazard', // the right Street slingshot kicks him up the page (ruling T40)
   wall: 'wallTop', // he strikes the Street's top wall (ruling T40, point 1)
-  slowBegin: 'slowBegin', // on the top wall's own frame the film begins to slow (ruling T40, point 4)
-  slowFull: 'slowFull', // the film runs at a tenth from here
   land: 'try3Land', // he drops onto the dead right Street flipper; it sags
-  slowEnd: 'slowEnd', // the last slowed frame
-  click: 'click1', // his click: the flipper snaps; the film is at full speed from this frame
+  click: 'click1', // his click: the flipper snaps and bats him away (rulings T92, T94: wallTop to click1 runs at the true pace)
+  bank: 'bank.1', // the left Street slingshot's kick, on the last frame of the sequence (ruling T94 c); asked with named() before it is read
   out: 's04' // the first frame of sequence 4
 } as const
 export type EventId = keyof typeof EVENTS
 /** The frame of one of the sequence's events: the take's own, read by its name through the one clock. No frame is typed. */
 export const at = (e: EventId): number => takeAt(EVENTS[e])
+/** The frame he strikes the sign You're Fired (sequence 4's name signHit), or -1 where the take does not name it: his aim from the click (ruling
+ *  T87 i) reads his own place on that frame, the same point in both sequences. */
+export const signHitAt = (): number => (has('signHit') ? takeAt('signHit') : -1)
+/** True if the take names the event today AND it lies before the sequence's end: a name that has left the take is asked first and never read
+ *  (order 698), and a blow the clock gives to the next sequence is not drawn here. */
+export const named = (e: EventId): boolean => has(EVENTS[e]) && takeAt(EVENTS[e]) < takeAt(EVENTS.out)
 /** Frames since an event (negative before it). */
 export const since = (n: number, e: EventId): number => n - at(e)
 /** True from the frame of `from` up to, not with, the frame of `until`. */

@@ -5,8 +5,8 @@ import { FPS } from '../clock'
 import { BALL, FLIP, FLIP_REACH, TIER_Y, floorZ, table } from '../../../table/layout'
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
-import { at, fall, leafLandAt, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
-import { ringBefore } from '../switches'
+import { at, fall, leafLandAt, named, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
+import { ringBefore, ringSign } from '../switches'
 import { FLIPPER_ID, FLIPPER_INDEX, jabAt, tipOnAt } from './hero'
 import { flipperDeg } from '../kit/table-parts'
 
@@ -17,11 +17,15 @@ const LINTEL = { x0: 4.4, x1: 5.7, y: 3.7, up: 1.5 }
 const JAMB = { x: 4.45, up: 0.5 } // the plate's face at the left jamb, across in balls, and how high over the floor the flash stands
 const CROWN = { back: 0.3, up: 0.85 } // where the leaf's foot meets his crown: balls behind his middle and over the floor
 // The house's ladder (ruling T75 d): the leaf's landing, the two thumps, houseOut: each larger, houseOut's the largest of the firehouse.
-const BLOWS = [{ size: 0.5, light: 0.3 }, { size: 0.7, light: 0.5 }, { size: 0.9, light: 0.7 }, { size: 1.4, light: 1 }] as const
+const BLOWS = [{ size: 0.6, light: 0.45 }, { size: 0.8, light: 0.6 }, { size: 1.0, light: 0.8 }, { size: 1.4, light: 1 }] as const
+const SLAM_LIGHT = 0.1 // the slam's flash lifts the picture least of the house's blows: each blow after it is harder by measure (ruling T94 h 3)
+const BANK = { size: 0.5, frames: 6 } // the left slingshot's kick: a slingshot's crack, as sequence 4 calls it on (its E.crack and E.blow)
+const SIGN_RING = 8 // frames the ring on the sign flickers on from the click before it is held (sequence 4's E.flicker)
+// Sequence 4's kit, asked softly: the sign's place is its measure; a tree without the file draws no ring on the sign.
+const firedSign = Object.values(import.meta.glob<{ firedSign?: () => { c: [number, number, number]; w: number; h: number } }>('../kit/standin-s04.ts', { eager: true }))[0]?.firedSign
 const SPARK = 14 // frames a blow's sparks are called for
 const FULL_SPEED = 36 // balls a second: his speed at 10 of 10
 const LEAN = 0.3 // of a true frame between two places of his fire's tail
-const SLOWED = { lean: 0.1 } // while the film is slowed the tail lies closer to him
 
 export const FX = {
   steamClear: 6, // frames the steam takes to clear after the kick
@@ -49,6 +53,9 @@ export interface FxCalls {
   shake: number // 0 to 1, for the lens: on the two thumps only
   flash: number // 0 to 1, the red flash of the firehouse's windows and lamps: on the slam's own frame and on each thump; the house's body does not move
 }
+/** The frame the pointer's ring begins to flicker on the dead right flipper: the top wall's own frame, so the place he is falling to is marked through
+ *  the whole fall (ruling T92 c); never later than his point is on it. */
+export const ringOnAt = (): number => Math.min(tipOnAt(), at('wall'))
 /** The effects called on frame n of the scene. */
 export function fxAt(n: number): FxCalls {
   const b = ballAt(n), kick = at('kick'), click = at('click')
@@ -56,7 +63,7 @@ export function fxAt(n: number): FxCalls {
   const c = ballAt(click), jab = jabAt()
   // CAUSE BEFORE EFFECT (rulings T66 i, j, T67 b): the flipper is dark until his point is on it; the ring flickers under his tip while he holds it
   // there; he jabs and the light over his glass snaps on; on the click's own frame the flipper's ring goes solid and bursts.
-  const state = n >= click ? 'burst' : n >= tipOnAt() && ringBefore ? 'flicker' : 'off'
+  const state = n >= click ? 'burst' : n >= ringOnAt() && ringBefore ? 'flicker' : 'off'
   const shown = (b.speed * rateAt(n)) / FULL_SPEED
   return {
     steam: { level: held ? (since(n, 'slam') + 1) / (kick - at('slam')) : fall(since(n, 'kick'), FX.steamClear), seconds: Math.max(0, timeAt(n) - timeAt(at('slam'))) },
@@ -64,7 +71,7 @@ export function fxAt(n: number): FxCalls {
     scorch: { on: lit, from: kick },
     embers: { on: n >= at('sling'), seconds: Math.max(0, timeAt(n) - timeAt(at('sling'))) },
     rate: rateAt(n),
-    ring: { id: FLIPPER_ID, state, level: state === 'burst' ? fall(since(n, 'click'), FX.clickRing) : state === 'flicker' ? FX.flicker + (FX.flickerTo - FX.flicker) * Math.min(1, (n - tipOnAt()) / Math.max(1, click - tipOnAt())) : 0 },
+    ring: { id: FLIPPER_ID, state, level: state === 'burst' ? fall(since(n, 'click'), FX.clickRing) : state === 'flicker' ? FX.flicker + (FX.flickerTo - FX.flicker) * Math.min(1, (n - ringOnAt()) / Math.max(1, click - ringOnAt())) : 0 },
     clickRing: { on: n >= jab && n < jab + FX.clickRing, k: Math.min(1, Math.max(0, (n - jab) / FX.clickRing)), from: [c.x, c.y, c.z] },
     shake: held ? Math.max(fall(since(n, 'thump1'), FX.shake), fall(since(n, 'thump2'), FX.shake)) : 0,
     flash: held ? Math.max(fall(since(n, 'slam'), FX.flash), fall(since(n, 'thump1'), FX.flash), fall(since(n, 'thump2'), FX.flash)) : 0
@@ -95,9 +102,7 @@ export const draw: Draw = (c, out) => {
   // frames stays burning there after he has left. On the take's true seconds his flames lean back along the way he came, at the world's speed.
   // The kit lays his fire along the places `was` gives; a whole frame apart at his speed they lie 0.6 balls apart and the fire's tail stands where he
   // has left. `LEAN` of a true frame apart they lie close behind him: the fire rides on him and leans back along his way.
-  const slow = 1 - Math.min(1, Math.max(0, (rateAt(n) - 0.1) / 0.9)) // 0 at full speed, 1 at a tenth
-  const lean = LEAN + (SLOWED.lean - LEAN) * slow
-  const was: fx.Was = (back) => ballAt(frameAtTime(timeAt(n) - (back * lean) / FPS, n))
+  const was: fx.Was = (back) => ballAt(frameAtTime(timeAt(n) - (back * LEAN) / FPS, n))
   const clock = timeAt(n) * FPS // the take's slowed clock, in frames: flames, steam and lamps run on it (ruling R8)
   // NO STEAM at the eaves (the director, 5:16 AM MT December 4: struck; a pale thing on the brick with no cause the eye sees is worse than
   // nothing in the hold). `steam` stays in fxAt for the sound's hiss alone; nothing of it is drawn.
@@ -124,13 +129,23 @@ export const draw: Draw = (c, out) => {
   // his far rim (the touch itself is on his far side from the lens).
   // ONE flash, a thing at his left rim on the plate and no lift of the whole picture (rulings T70 c, T75 d: the kit's `light` 0.3).
   // It holds four frames and more, so a picture of the film carries it, and its sparks are born where he hits, at his left rim (ruling T88 D 2).
-  fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.9, level: 2, light: 0.3, frames: 8 })
+  fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.9, level: 2, light: SLAM_LIGHT, frames: 8 })
   if (since(n, 'slam') >= 0 && since(n, 'slam') < 8) fx.sparks(out, { id: 2, at: { x: door.x - 0.5, y: door.y }, age: since(n, 'slam'), size: 0.5, frames: 8, clear: 0.1 })
-  fx.dust(out, { id: 7, from: { x0: JAMB.x - 0.2, x1: JAMB.x + 0.2, y: door.y - 0.3, z: floorZ(2) + LINTEL.up }, age: since(n, 'slam') })
-  // Dust shaken from the firehouse's lintel by the leaf's landing and by each blow after it, more with each (rulings T41 e, T48 point 8).
   // The leaf's landing, each thump and the last blow: a flash where its foot strikes him, larger with each (ruling T41 e); the kick's own flash.
   HAMMER.forEach((e, i) => fx.blow(out, { id: 2 + i, at: { x: door.x, y: door.y - CROWN.back, z: floorZ(2) + CROWN.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), size: BLOWS[i]!.size, light: BLOWS[i]!.light }))
   // The kick's flash stands BEHIND him, at the door's foot (ruling T88 D 3): on houseKick's own picture he is the whitest thing before it.
   fx.blow(out, { id: 6, at: { x: ballAt(at('kick')).x, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + GLOW }, age: since(n, 'kick'), size: 1.2 })
-  HAMMER.forEach((e, i) => fx.dust(out, { id: i, from: { x0: LINTEL.x0, x1: LINTEL.x1, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + LINTEL.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), level: (i + 1) / HAMMER.length }))
+  // NO DUST on the brick (SEEN on the firehouse's every frame at 5:48 AM MT December 4: the lintel's dust stood as a pale smudge on the wall over the
+  // mouth, the fault the steam was struck for): the leaf itself, leaning out over his crown, is the thing that is seen to strike.
+  // THE FLIPPER'S BAT and the left slingshot's kick (rulings T92 c, T94 c, g): the click's flash stands on the click's frame and the next; the kick's
+  // flash at his rim on the side he strikes with, on the take's own frame (the frames after it are sequence 4's).
+  // The kick's flash is sequence 4's own call, begun here on its first frame (pin_s04, 5:55 AM MT December 4: the same place, size and life, so the
+  // three dying frames after the border are the same flash).
+  if (named('bank')) { const k = ballAt(at('bank')); fx.blow(out, { id: 0, at: { x: k.x, y: k.y, z: k.z + 0.5 }, age: since(n, 'bank'), size: BANK.size, frames: BANK.frames }) }
+  // HE CALLS HIS SHOT (ruling T91 A 4): the pointer's ring stands on the sign You're Fired from the click's own frame, flickering on, then held; it
+  // goes on in sequence 4 by the same call. The sign's box is sequence 4's (kit/standin-s04.ts): read where the tree holds that file, else no ring.
+  if (ringSign && firedSign && n >= click) {
+    const g = firedSign(), d = n - click
+    fx.ring(out, { round: { x: g.c[0] - g.w, y: g.c[1] - g.h, w: g.w * 2, h: g.h * 2, z: g.c[2] }, state: d < SIGN_RING ? 'flicker' : 'lit', k: d < SIGN_RING ? d / SIGN_RING : 1, n })
+  }
 }
