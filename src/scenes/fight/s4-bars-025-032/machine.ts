@@ -1,7 +1,7 @@
 import { at, ramp, within } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HULL, KNEE_PLATE, OLD, SLAM_FOOT, act, aimed, calmShare, drawWith, ease, first, glint, leaned, mix, opened, pointOf, rearThenSlam, rocket, sparks, stamp, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HULL, KNEE_PLATE, OLD, PLACES, SLAM_FOOT, act, aimed, calmShare, drawWith, ease, first, glint, leaned, mix, opened, pointOf, rearThenSlam, rocket, shower, sparks, stamp, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, ROUND TWO, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -24,21 +24,34 @@ const pinned = (n: number): number | null => {
   return null
 }
 
+// THE CLAW OF THE PIN: this machine's foot is a claw of two talons, 31 pixels long, and has no sole; under it he hides it. For the three stamps and the
+// pin the stamping claw spreads (wider and longer, a little taller) while the leg rears on 30.2 and closes again as he shoves it off. Off: as built.
+const CLAW = { on: false, foot: 'foot.1', wide: 2.2, tall: 1.3, opens: ['30.2', '30.2+'], shuts: ['31.3', '31.3+'] } as const
+const claw = (n: number): Stance['claw'] => {
+  const u = ease(ramp(n, CLAW.opens[0], CLAW.opens[1])) * (1 - ease(ramp(n, CLAW.shuts[0], CLAW.shuts[1])))
+  return CLAW.on && u > 0 ? { foot: CLAW.foot, size: [mix(1, CLAW.wide, u), mix(1, CLAW.wide, u), mix(1, CLAW.tall, u)] } : undefined
+}
 // THE KNEE PLATE bursts off under his third blast (29.1a) and lies in front of the machine; the joint stays bare (the kit's KNEE_PLATE).
 // THE EYE burns twice as hot from 26.2+; on the three stamps and the pin (30.3 to 31.2) it is as at rest, so its glow stays the helm's size.
-const EYE = { hot: 2, from: '26.2+', rest: ['30.2+', '30.3', '31.2+', '31.3'] } as const
-const eyeAt = (n: number): number => (n < at(EYE.from) ? 1 : mix(EYE.hot, 1, ease(ramp(n, EYE.rest[0], EYE.rest[1])) * (1 - ease(ramp(n, EYE.rest[2], EYE.rest[3])))))
+// HELD, a switch that is OFF: from 30.2 to 31.3+ the eye is as at rest and its glare is capped at its size at rest, so the foot is the loud thing.
+const EYE = { hot: 2, from: '26.2+', rest: ['30.2+', '30.3', '31.2+', '31.3'], held: { on: false, rest: ['30.1+', '30.2', '31.3+', '31.4'], glare: 190 } } as const
+const eyeAt = (n: number): number => { const r = EYE.held.on ? EYE.held.rest : EYE.rest; return n < at(EYE.from) ? 1 : mix(EYE.hot, 1, ease(ramp(n, r[0], r[1])) * (1 - ease(ramp(n, r[2], r[3])))) }
 
-// THE CANNON OF BAR 32 LEAVES IN VIEW: from his catch (32.2+) it goes with his hands (the fight builder's `holds`), its seat tears on 32.3 and a coil
-// snaps on each later mark; on 32.4a he throws it to page-right and up, turning, and it flies out of the picture. Off: it is gone on 32.4a as before.
-const TEAR = { on: false, catch: '32.2+', snaps: ['32.3', '32.4', '32.4e', '32.4+', '32.4a'], thrown: '32.4a', flies: [60, -3, 26], spin: 0.35, seat: [1229, 550, 146] } as const
+// THE CANNON OF BAR 32 LEAVES IN VIEW: from his catch (32.2+) it goes with his hands (the fight builder's `holds`) and its yoke and hoses stay on the
+// hull, the torn seat; four hoses stretch from the seat to its end and one snaps on each mark from 32.3a to 32.4+, thin sparks at the root only; one
+// frame before 32.4a it leaves his hands up the page to the right, fastest first, turning and smaller, on `seen` pictures, and then it is on none.
+// Off: gone on 32.4a as before.
+const TEAR = {
+  on: false, catch: '32.2+', tears: '32.3', snaps: ['32.3a', '32.4', '32.4e', '32.4+'], thrown: '32.4a', leaves: 1, seen: 4, flies: [35.5, -62.6, 46.8], slows: 0.95, spin: 0.4, shrinks: { by: 0.22, power: 1.67 },
+  seat: [1229, 550, 146], hose: { lies: [-15, -4, 3, 14], sags: [10, 24, 6, 17], cuts: 6, wide: 3, stub: 0.24, droop: 22, colour: [0.5, 0.19, 0.04] }
+} as const
 const held = (hero as { holds?: Where }).holds
 const torn = (n: number): Stance['torn'] => {
   if (!TEAR.on || !held || n < at(TEAR.catch)) return undefined
-  const a = held({ n: at(TEAR.catch) } as Parameters<Where>[0]), z = at(TEAR.thrown), b = held({ n: Math.min(n, z) } as Parameters<Where>[0])
+  const a = held({ n: at(TEAR.catch) } as Parameters<Where>[0]), z = at(TEAR.thrown) - TEAR.leaves, b = held({ n: Math.min(n, z) } as Parameters<Where>[0])
   if (!a || !b) return undefined
-  const k = Math.max(0, n - z)
-  return { by: { x: b.x - a.x + TEAR.flies[0] * k, y: b.y - a.y + TEAR.flies[1] * k, z: b.z - a.z + TEAR.flies[2] * k }, spin: TEAR.spin * k }
+  const k = Math.max(0, n - z), far = (1 - Math.pow(TEAR.slows, k)) / (1 - TEAR.slows)
+  return { by: { x: b.x - a.x + TEAR.flies[0] * far, y: b.y - a.y + TEAR.flies[1] * far, z: b.z - a.z + TEAR.flies[2] * far }, spin: TEAR.spin * k, size: Math.exp(-TEAR.shrinks.by * Math.pow(k, TEAR.shrinks.power)), gone: k >= TEAR.seen }
 }
 // The swipe of 27.3 is a borrowed move whose feet stand elsewhere: its legs run from the calm ones and back over these frames.
 const SWIPES = { over: 8 } as const
@@ -61,7 +74,9 @@ const stance = (asked: number): Stance => {
     turret: ease(ramp(n, '32.1', '32.2+')),
     calm: calmShare(HIT.swipe(n, '27.3'), OLD.swipe(0), OLD.swipe(1), SWIPES.over),
     states: { glass: 1, eye: eyeAt(n), sag: sag * (1 - ease(ramp(n, '30.2', '30.2+'))) },
-    torn: torn(n)
+    torn: torn(n),
+    claw: claw(n),
+    glare: EYE.held.on && within(n, EYE.held.rest[0], EYE.held.rest[3]) ? EYE.held.glare : undefined
   }
 }
 
@@ -73,13 +88,34 @@ export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 // lands its own red light lay on its place; taken out for pass 5 (a red patch on the floor under him).
 // THE THREE STAMPS (30.3, 30.3+, 30.4): one round soft burst under the foot on each, gone before the next.
 const STAMPS = [BLOWS[2]!, BLOWS[3]!, BLOWS[4]!] as const
+// Where the stamping foot's sole stands on each stamp's beat, read off the posed machine (35 to 58 pixels from the blow's own mark).
+const SOLES = [[514, 619], [537, 672], [532, 683]] as const
 const VOLLEY = { called: '28.2+', lands: ['28.3', '28.3+', '28.4', '28.4+'], behind: 9, high: 520, alone: [[275, 517], [360, 640], [450, 430], [540, 560]] } as const
 const fire: Fire = (n) => {
   const out: Flame[] = []
   const off = at(KNEE_PLATE.off), knee = struck(off)
   if (knee) { sparks(n, off, knee, out); glint(n, off, knee, KNEE_PLATE.to, out) }
-  for (const b of STAMPS) { const on = at(b[1]), foot = aimed(on, [b], him).lands; if (foot) stamp(n, on, foot, out) }
-  if (TEAR.on && held) for (const beat of TEAR.snaps) { const by = torn(at(beat))?.by; if (by) sparks(n, at(beat), { x: TEAR.seat[0] + by.x, y: TEAR.seat[1] + by.y, z: TEAR.seat[2] + by.z }, out) }
+  STAMPS.forEach((b, i) => { const sole = SOLES[i]!; stamp(n, at(b[1]), { x: sole[0], y: sole[1] }, out) })
+  const by = n >= at(TEAR.tears) ? torn(n)?.by : undefined
+  if (by) {
+    const was = stance(at(TEAR.catch)), now = stance(n), dx = TEAR.seat[0] - was.x, dy = TEAR.seat[1] - was.y, c = Math.cos(was.heading), k = Math.sin(was.heading)
+    const seat = pointOf(now, c * dx + k * dy, k * dx - c * dy, TEAR.seat[2]), cap = PLACES.button(now), away = Math.atan2(seat.y - cap.y, seat.x - cap.x)
+    const H = TEAR.hose
+    shower(n, at(TEAR.tears), seat, away, out)
+    TEAR.snaps.forEach((beat, i) => {
+      const from = { x: seat.x, y: seat.y + H.lies[i]!, z: seat.z }, to = { x: from.x + by.x, y: from.y + by.y, z: from.z + by.z }, whole = n < at(beat)
+      const on = (u: number, sag: number): Spot => ({ x: mix(from.x, to.x, u), y: mix(from.y, to.y, u), z: mix(from.z, to.z, u) - sag })
+      const run = (u0: number, u1: number, sag: (u: number) => number): void => {
+        for (let c = 0; c < H.cuts; c++) { const a = mix(u0, u1, c / H.cuts), b = mix(u0, u1, (c + 1) / H.cuts); out.push({ kind: 'bar', from: on(a, sag(a)), to: on(b, sag(b)), wide: H.wide, colour: H.colour, k: 1 }) }
+      }
+      if (whole) run(0, 1, (u) => H.sags[i]! * 4 * u * (1 - u))
+      else {
+        run(0, H.stub, (u) => (H.droop * u * u) / (H.stub * H.stub))
+        if (n <= at(TEAR.thrown) - TEAR.leaves) run(1, 1 - H.stub, (u) => (H.droop * (1 - u) * (1 - u)) / (H.stub * H.stub))
+      }
+      shower(n, at(beat), seat, away, out)
+    })
+  }
   const called = at(VOLLEY.called)
   if (n < called || n > at('29.1')) return out
   const pod = pointOf(stance(n), -70, 0, 190)
