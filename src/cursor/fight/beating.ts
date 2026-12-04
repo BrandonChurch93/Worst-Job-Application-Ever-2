@@ -13,21 +13,21 @@ const picture = (b: number, slack: number): number => (Math.round(b * FRAMES) + 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 
 const MUZZLE = { x: 999, y: 496, h: 116 } as const, PILLAR = { x: 577, y: 352, half: 28 } as const
-const BROAD = 26
+const BROAD = 26, FRONT = 15
 const RUN = Math.hypot(PILLAR.x - MUZZLE.x, PILLAR.y - MUZZLE.y)
 const along = (d: number): { x: number; y: number } => ({ x: mix(MUZZLE.x, PILLAR.x, d / RUN), y: mix(MUZZLE.y, PILLAR.y, d / RUN) })
 export const BEATING_PLACE = {
-  slam: { x: 1000, y: 612, h: 95 }, burst: { x: 920, y: 585 }, muzzle: MUZZLE, pillar: PILLAR, mark: along(300), pin: along(RUN - PILLAR.half - BROAD), skid: along(RUN + 176),
+  slam: { x: 1000, y: 612, h: 95 }, burst: { x: 920, y: 585 }, muzzle: MUZZLE, pillar: PILLAR, mark: along(300), pin: { x: along(RUN - PILLAR.half - BROAD).x, y: along(RUN - PILLAR.half - BROAD).y + FRONT }, skid: along(RUN + 176),
   seesaw: { x: 1270, y: 690 }, swipe: { x: 1025, y: 880, h: 162 }, lands: { x: 330, y: 522, h: F }
 } as const
 const WHEN = {
   click: beat(9, 2.5), flung: beat(9, 3), under: beat(10, 1), struck: beat(10, 2.5), rises: beat(10, 4.5), stops: beat(11, 1.65),
-  one: beat(11, 2), two: beat(11, 3), three: beat(11, 4), stirs: beat(12, 3), lifts: beat(12, 4), beam: beat(13, 1), slap: beat(13, 1.25), gives: beat(14, 4),
+  one: beat(11, 2), two: beat(11, 3), three: beat(11, 4), stirs: beat(12, 3), lifts: beat(12, 4), beam: beat(13, 1), taken: beat(13, 1.25), slap: beat(13, 1.5), gives: beat(14, 4),
   thump: beat(15, 2.5), dazed: beat(15, 4), sags: beat(16, 3), looks: beat(16, 4), tossed: beat(17, 1), away: beat(17, 4.5),
   falls: beat(19, 1), batted: beat(20, 2.5), lands: beat(21, 1)
 } as const
 const STRUCK = picture(WHEN.struck, SLACK), ONE = picture(WHEN.one, SLACK), TWO = picture(WHEN.two, SLACK), THREE = picture(WHEN.three, SLACK)
-const BEAMED = picture(WHEN.beam, SLACK), SLAPS = picture(WHEN.slap, SLACK), GIVES = picture(WHEN.gives, SLACK), THUMP = picture(WHEN.thump, SLACK), TOSSED = picture(WHEN.tossed, SLACK), BATTED = picture(WHEN.batted, SLACK), LANDS = picture(WHEN.lands, -SLACK)
+const BEAMED = picture(WHEN.taken, SLACK), SLAPS = picture(WHEN.slap, SLACK), GIVES = picture(WHEN.gives, SLACK), THUMP = picture(WHEN.thump, SLACK), TOSSED = picture(WHEN.tossed, SLACK), BATTED = picture(WHEN.batted, SLACK), LANDS = picture(WHEN.lands, -SLACK)
 
 const IN = ENTRANCE[ENTRANCE.length - 1]!
 const OVER = { x: P.button[0] + 70, y: P.button[1] + 30, h: P.button[2] + 62, point: -55, up: 1 } as const
@@ -111,7 +111,7 @@ export const ROCKETS: readonly PlainKey[] = [
   { b: WHEN.lifts + 0.28, ...READY, ease: 'smooth' },
   { b: WHEN.lifts + 0.48, ...READY, point: READY.point + SWAYS, ease: 'smooth' },
   { b: WHEN.lifts + 0.68, ...READY, point: READY.point - SWAYS / 2, ease: 'smooth' },
-  { b: BEAMED - STILL, ...READY, ease: 'smooth' },
+  { b: WHEN.lifts + 0.86, ...READY, ease: 'smooth' },
   { b: BEAMED, ...READY }
 ]
 
