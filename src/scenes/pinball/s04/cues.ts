@@ -26,7 +26,9 @@ export const planned: readonly { at: string; name: string }[] = [
   { at: N.click2, name: 'click' },
   { at: N.click2, name: 'flipper-rise' },
   { at: N.click2, name: 'roar-breath' },
-  { at: N.doorLit, name: 'spring-wind' },
+  // The sound builder's list 10: on doorLit his fire jumps once (a breath of the roar); the flipper's spring winds from windUp.
+  { at: N.doorLit, name: 'roar-breath' },
+  { at: N.windUp, name: 'spring-wind' },
   { at: N.click3, name: 'click' },
   { at: N.click3, name: 'flipper-crack' },
   { at: N.click3, name: 'fire-jet' },
