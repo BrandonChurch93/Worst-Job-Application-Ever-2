@@ -115,7 +115,7 @@ const HIT = { lead: 3, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: M
 // floor on 53.4 and lies dark, and his beam still burned into it up to the burst of 54.1). Behind this switch, OFF: his beam thins from `from`
 // and is out by `by`, down to `least` of its width as it goes; with it go the round at its head, the sparks of the strike and its light. From
 // `by` to the burst this layer draws nothing; the smoke of 54.1 is as built. With the switch off nothing here is read.
-const OUT: { on: boolean; from: string; by: string; least: number } = { on: false, from: '53.3', by: '53.4', least: 0.3 }
+const OUT: { on: boolean; from: string; by: string; least: number } = { on: true, from: '53.3', by: '53.4', least: 0.3 }
 // HIS BEAM IN BARS 52 AND 53 (the kit's sheath, a body of the finish helper's own in place of the old tube): the half width of its light and of
 // its white-hot core in px, how strong the light is; on each of the breaks (the wreck's beats 52.1, 52.4, 53.1, 53.2, 53.3) it flares: wider by
 // `wider`, stronger by `stronger`, gone again in `frames` frames; its ripples run `run` radians a frame down the beam (PICKED).
