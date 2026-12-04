@@ -82,3 +82,7 @@ Added at midday:
 | proof27.py, proofn.py | /tmp | | where the picture with the light differs from the picture as laid, on the steel ball's frames or on frames named |
 | capw.py | /tmp | | the cap on the steel ball measured: width and height of what rose by over half the peak's rise, and what changed far from it |
 | sheet33.py | /tmp | | builds the sheet for the look from two folders of frames |
+| table-lights.mend2.scratch.ts | /tmp/kit-m2.ts | 6e22a0e1da5fdb3522fe9d9acbbf64ac | the mended kit with the firehouse's ladder mended for a take that numbers three thumps or more (see its top line) |
+| zz-thump.test.scratch.ts, zz-row.test.scratch.ts | tests/ | | probes that print the kit's levels by frame and name on the take laid as the file (see their top lines) |
+| dr4.sh, dr5.sh | /tmp | | as dr3.sh with a take laid as the file for the draw only (/tmp/take-sling.json; dr5: a stand-in copy of it that keeps three names the base's cells still ask for); restores the tree |
+| sheetj.py | /tmp | | builds the joint sheet: the parts kit's dark steel body alone and with the cap |
