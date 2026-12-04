@@ -1,7 +1,7 @@
 // PINBALL SCENE, sequence 3 FIRED: THE ONE TABLE OF NAMES of the sequence (the director's ruling R4), by pin_s03. A kit file of the sequence's own.
 // THE TAKE IS THE CLOCK: no frame is typed in sequence 3. Every frame is asked by name through this file. Left: what the sequence calls
 // an event. Right: its name in the pinball builder's one list (pinball-event-names-1, 2:07 AM MT December 4). A name that changes is one edit here.
-import { at as takeAt } from '../clock'
+import { at as takeAt, has } from '../clock'
 
 export const EVENTS = {
   cutIn: 'shot3.1', // the old cut to the square-on view; it lies in sequence 2 and is struck there (ruling T35: one view from the triple kick through the hold)
@@ -40,3 +40,7 @@ export const fall = (age: number, over: number): number => (age < 0 ? 0 : Math.m
 // pinball builder's kit/path.ts. Span 3 of the take is a path since 3:45 AM MT December 4 (head cd08b882; the firehouse stop in 0cc15d5d); the
 // stand-in that stood here (kit/s03-standin.ts) is deleted.
 export { ballAt, rateAt, timeAt, trackAt } from './path'
+
+/** The frame the firehouse's leaf lands on his crown. The take is to name it leafLand (the director, 4:42 AM MT December 4: asked of wiring); until
+ *  the one clock has that name, it is the slam's own frame, and the crown's flash stays where it was. No frame is typed. */
+export const leafLandAt = (): number => (has('leafLand') ? takeAt('leafLand') : at('slam'))

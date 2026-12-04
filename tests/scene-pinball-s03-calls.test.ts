@@ -3,7 +3,7 @@ import { has, span, at as takeAt } from '../src/scenes/pinball/clock'
 import { pointClickMarks } from '../src/scenes/pinball/kit/poses-1'
 import { EVENTS, at, ballAt, rateAt, timeAt } from '../src/scenes/pinball/kit/s03-names'
 import { calls, cues } from '../src/scenes/pinball/s03/cues'
-import { HERO, actAt, glassAt, seatAt, wakeAt } from '../src/scenes/pinball/s03/hero'
+import { HERO, actAt, glassAt, jabAt, seatAt, tipOnAt, wakeAt } from '../src/scenes/pinball/s03/hero'
 import { MACHINE, machineAt, roomAt } from '../src/scenes/pinball/s03/table'
 import { FX, fxAt, draw as drawEffects } from '../src/scenes/pinball/s03/effects'
 import type { DrawList } from '../src/stage/types'
@@ -67,17 +67,19 @@ describe('pinball scene, sequence 3: the hero', () => {
     const acts = frames.filter((n) => n >= at('land') && n < at('click')).map((n) => actAt(n))
     expect(acts.every((a) => a.act === 'pointClick')).toBe(true)
     const phases = acts.map((a) => (a.act === 'pointClick' ? a.phase : ''))
-    // Held still from the pose kit's own mark `on` to the click: the 20 frames asked for where the landing leaves room, never under T31's 12.
-    const held = at('click') - pointClickMarks(at('land'), at('click'), HERO.hold).on
+    // Held still from the pose kit's own mark `on` to his jab: the 20 frames asked for where the landing leaves room, never under T31's 12; the jab
+    // lies HERO.jab frames before the click (cause before effect, ruling T67 b), so the click's own frame finds him already thrusting.
+    const held = jabAt() - tipOnAt()
     expect(phases.filter((p) => p === 'hold').length).toBe(held)
     expect(held).toBeGreaterThanOrEqual(12)
-    expect(phases.join(',')).toMatch(/^(plant,)+(turn,)+(hold,?)+$/)
+    expect(phases.filter((p) => p === 'dip').length).toBe(HERO.jab)
+    expect(phases.join(',')).toMatch(/^(plant,)+(turn,)+(hold,)+(dip,?)+$/)
     // The landing lies far enough before the click for the whole of the pose builder's act (35 frames or more).
     expect(at('click') - at('land')).toBeGreaterThanOrEqual(35)
   })
   it('his seat is the pose kit\'s: dead still in the frames held still but for the place the slowed ball carries him, never a size', () => {
     const eye: [number, number, number] = [900, -3000, 700]
-    const m = pointClickMarks(at('land'), at('click'), HERO.hold)
+    const m = pointClickMarks(at('land'), jabAt(), HERO.hold)
     const a = seatAt(m.on, eye)!, b = seatAt(m.lift - 1, eye)!
     expect(Math.hypot(a.tip[0] - b.tip[0], a.tip[1] - b.tip[1], a.tip[2] - b.tip[2])).toBeLessThan(0.05)
     for (const n of frames) {
@@ -87,10 +89,11 @@ describe('pinball scene, sequence 3: the hero', () => {
     }
     expect(Number.isFinite(glassAt(at('click')).v[0])).toBe(true)
   })
-  it('dips on the click and rides point first to the border', () => {
-    const c = actAt(at('click'))
+  it('jabs two frames before the click and rides point first to the border', () => {
+    const c = actAt(jabAt())
     expect(c.act === 'pointClick' && c.phase === 'dip' && c.k === 0).toBe(true)
-    const done = pointClickMarks(at('land'), at('click'), HERO.hold).done
+    expect(jabAt()).toBe(at('click') - HERO.jab)
+    const done = pointClickMarks(at('land'), jabAt(), HERO.hold).done
     if (done < until) { expect(actAt(done).act).toBe('pointFirst'); expect(actAt(until - 1).act).toBe('pointFirst') }
   })
 })
@@ -140,18 +143,21 @@ describe('pinball scene, sequence 3: the effects, the room and the cues', () => 
     const d = fxAt(at('click') - 1).fire.seconds - fxAt(at('click') - 2).fire.seconds
     expect(d).toBeCloseTo(0.1 / 60, 9)
   })
-  it('the ring is whole through the frames held still, and the click\'s ring of light has run out before the next sequence', () => {
-    for (let n = pointClickMarks(at('land'), at('click'), HERO.hold).on; n < at('click'); n++) expect(fxAt(n).ring.level).toBe(1)
-    // Before his point is on the flipper the ring only flickers, from the first picture of the one view, behind the switch ringBefore (T34; rulings 4, M).
-    expect(fxAt(at('kick') - 1).ring.state).toBe('off')
-    expect(fxAt(at('kick')).ring.state).toBe('flicker')
-    expect(fxAt(at('land')).ring.state).toBe('flicker')
-    expect(fxAt(at('click') - 1).ring).toMatchObject({ state: 'lit', level: 1 })
+  it('the ring flickers under his tip, the light over his glass snaps on with his jab, the flipper\'s ring is solid on the click; all run out before the next sequence', () => {
+    // CAUSE BEFORE EFFECT (T66 i, j, T67 b): the flipper is dark until his point is on it; from then the ring flickers under his tip (behind the
+    // switch ringBefore) for six frames or more; it is solid and bursting on the click's own frame, not before.
+    expect(fxAt(at('kick')).ring.state).toBe('off')
+    expect(fxAt(at('land')).ring.state).toBe('off')
+    expect(fxAt(tipOnAt() - 1).ring.state).toBe('off')
+    for (let n = tipOnAt(); n < at('click'); n++) expect(fxAt(n).ring, `frame ${n}`).toMatchObject({ state: 'flicker', level: FX.flicker })
+    expect(at('click') - tipOnAt()).toBeGreaterThanOrEqual(6)
     expect(fxAt(at('click')).ring.state).toBe('burst')
     // The firehouse's windows and lamps flash red on the slam's own frame and on each thump (rulings 4, N).
     for (const e of ['slam', 'thump1', 'thump2'] as const) expect(fxAt(at(e)).flash).toBe(1)
     expect(fxAt(at('kick')).flash).toBe(0)
-    expect(fxAt(at('click')).clickRing).toMatchObject({ on: true, k: 0 })
+    expect(fxAt(jabAt() - 1).clickRing.on).toBe(false)
+    expect(fxAt(jabAt()).clickRing).toMatchObject({ on: true, k: 0 })
+    expect(fxAt(at('click')).clickRing.on).toBe(true)
     expect(at('click') + FX.clickRing).toBeLessThanOrEqual(until)
     expect(fxAt(until - 1).clickRing.on && at('click') + FX.clickRing < until).toBe(false)
   })
@@ -174,15 +180,15 @@ describe('pinball scene, sequence 3: the effects, the room and the cues', () => 
   it('the effects layer calls the kit: no fire while the house holds him, one fire after, the scorch trail where he rolled, steam at the eaves', () => {
     const drawn = (n: number): DrawList => { const out: DrawList = []; drawEffects({ n, seq: 's03', local: n - first, frames: until - first, u: (n - first) / (until - first), seconds: n / 60 }, out); return out }
     const ids = (n: number): string[] => drawn(n).map((s) => s.id)
-    expect(ids(at('kick') - 1).some((i) => i.startsWith('pinfx.fire'))).toBe(false)
-    expect(ids(at('kick') - 1).filter((i) => i.startsWith('pinfx.steam')).length).toBe(2)
-    expect(ids(at('sling')).filter((i) => i.startsWith('pinfx.fire')).length).toBe(1)
+    expect(ids(at('kick') - 1).some((i) => /^kitfx\.fire/.test(i))).toBe(false)
+    expect(ids(at('kick') - 1).filter((i) => /^kitfx\.steam/.test(i)).length).toBe(2)
+    expect(ids(at('sling')).filter((i) => /^kitfx\.fire/.test(i)).length).toBe(1)
     // The click is seen whole in one view: the view is at the flipper 12 frames or more before the click and 9 or more after it (T31, point 1).
     expect(at('click') - at('land')).toBeGreaterThanOrEqual(12)
     expect(until - at('click')).toBeGreaterThanOrEqual(9)
-    expect(ids(at('land')).includes('pinfx.trail')).toBe(true)
+    expect(ids(at('land')).includes('kitfx.trail')).toBe(true)
     // The fire is handed the path he came by, newest first: it streams back along his path, never ahead of him.
-    const fire = drawn(at('sling') - 1).find((s) => s.id === 'pinfx.fire.0')!
+    const fire = drawn(at('sling') - 1).find((s) => s.id === 'kitfx.fire.0')!
     const b = ballAt(at('sling') - 1), w = ballAt(at('sling') - 3)
     expect(Math.sign(fire.v![8]! - fire.v![5]!) * Math.sign(w.x - b.x)).toBeGreaterThanOrEqual(0)
   })

@@ -16,6 +16,7 @@ import { at, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
 // he alone moves at his own pace.
 export const HERO = {
   flat: 6, // frames he lies thrown flat against the glass after a blow, before he tumbles
+  jab: 2, // frames before the click on which he jabs at the flipper: cause before effect (ruling T67 b)
   hold: 20, // frames before the click on which his point is held still (lens notes)
   wake: 6, // frames before the hold over which the flipper wakes under his tip: the ring is whole through the 20 frames held still
   tumble: 2.2, // turns a true second while he tumbles in his glass
@@ -45,6 +46,11 @@ export type Act =
 
 const BLOWS = ['kick', 'sling', 'wall'] as const // the kick (with Student Loans on its frame), the right slingshot, the top wall (ruling T40)
 /** The act the arrow is in on frame n of the scene, and what the act is handed. */
+/** The frame of his jab: the click's frame less HERO.jab. pin_pose_1's act of the point and the click is handed this frame as its click, so his tip
+ *  thrusts at the flipper before the flipper's ring goes solid and before the flipper moves (ruling T67 b). */
+export const jabAt = (): number => at('click') - HERO.jab
+/** The frame his tip is on the flipper and held there (the act's own mark): the ring under his tip may flicker from here, not before (T66 i). */
+export const tipOnAt = (): number => pointClickMarks(at('land'), jabAt(), HERO.hold).on
 export function actAt(n: number): Act {
   if (n < at('slam')) return { act: 'runIn' }
   if (within(n, 'slam', 'kick')) return { act: 'held' }
@@ -58,13 +64,13 @@ export function actAt(n: number): Act {
     return { act: 'tumble', turns: timeAt(n) - timeAt(at(blow) + HERO.flat) }
   }
   // Act 5 is pin_pose_1's (kit/poses-1.ts): its own marks say when he has stopped, stands planted, has his tip on the place, and is done.
-  const m = pointClickMarks(land, click, HERO.hold)
+  const m = pointClickMarks(land, jabAt(), HERO.hold)
   if (n < m.done) {
     const to = flipperUnder(Math.min(n, click))
     if (n < m.stand) return { act: 'pointClick', phase: 'plant', k: (n - land) / Math.max(1, m.stand - land), to, land, click }
     if (n < m.on) return { act: 'pointClick', phase: 'turn', k: (n - m.stand) / Math.max(1, m.on - m.stand), to, land, click }
-    if (n < click) return { act: 'pointClick', phase: 'hold', k: (n - m.on) / Math.max(1, click - m.on), to, land, click }
-    return { act: 'pointClick', phase: 'dip', k: (n - click) / Math.max(1, m.done - click), to, land, click }
+    if (n < m.click) return { act: 'pointClick', phase: 'hold', k: (n - m.on) / Math.max(1, m.click - m.on), to, land, click }
+    return { act: 'pointClick', phase: 'dip', k: (n - m.click) / Math.max(1, m.done - m.click), to, land, click }
   }
   const b = ballAt(n)
   return { act: 'pointFirst', heading: Math.atan2(b.vy, b.vx) }
@@ -73,7 +79,7 @@ export function actAt(n: number): Act {
 export const wakeAt = (n: number): number => {
   const click = at('click')
   if (n < at('land') || n >= click) return 0
-  return Math.min(1, Math.max(0, (n - (pointClickMarks(at('land'), click, HERO.hold).on - HERO.wake)) / HERO.wake))
+  return Math.min(1, Math.max(0, (n - (tipOnAt() - HERO.wake)) / HERO.wake))
 }
 
 // HIS SEAT IN THE GLASS: the acts above as the pose kit's seats (kit/seat.ts, kit/poses-1.ts, kit/poses-2.ts): a turn and a place in the glass, never a size,
@@ -126,7 +132,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   const land = at('land'), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
   const rest = knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
-  return pointClick({ n, land, click, glass, eye, point: point(Math.min(n, click)), rest, after: ride(n, glass, eye), still: HERO.hold })
+  return pointClick({ n, land, click: jabAt(), glass, eye, point: point(Math.min(n, click)), rest, after: ride(n, glass, eye), still: HERO.hold })
 }
 const lensOf = (lensCell as { lens?: Lens }).lens
 export const cursor: Cursor = (c) => {
