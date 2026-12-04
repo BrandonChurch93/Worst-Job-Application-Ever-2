@@ -540,20 +540,22 @@ export const COLUMN = {
 // No blow is like another: each floor is cut at its own places (`cuts`: shares of the column's width), thrown its own way (`across`, `out`,
 // `down`: balls a second) and turned at its own pace (`spin`: the tumble and the turn of a length over its flight).
 // THE LENGTHS PART ABOUT HIS ARROW AS THE LENS SEES IT, not about the column's middle: he rides behind the front and the sequence's lens stands
-// to one side, so his arrow is seen at `part` of the column's width (measured through that lens on the four names: 0.65 to 0.69), and a length
-// thrown outward drifts across the picture toward the lesser share. So every floor is cut at `part`; the lengths on its lesser side go that way
-// with `left` of `across` and the whole of `out`, those on the other side with `right` of `across` and only `lee` of `out`, so that they
-// leave his arrow too. `near`, `far`: the share of `across` a length at `part` and one at the column's edge get; `slow`: how much less outward
+// to one side, so his arrow is seen off the column's middle, and a length thrown outward drifts across the picture toward the lesser share.
+// The kit reads no lens: `part` is a number, set between the two places measured on the four names (0.65 to 0.69 of the column's width through
+// the lens of the base, 0.53 to 0.55 through the higher lens tried after it; T125 u), and the lengths next to it are thrown hard enough
+// across to be off his arrow's width in either on the frame after the blow. So every floor is cut at `part`; the lengths on its lesser side
+// go that way with `left` of `across` and the whole of `out`, those on the other side with `right` of `across` and only `lee` of `out`, so that
+// they leave his arrow too. `near`, `far`: the share of `across` a length at `part` and one at the column's edge get; `slow`: how much less outward
 // the edge's lengths go; `odd`, `even`: every second length's share of `out` and of `down`, and the others' share of `down`, so that
 // neighbours part at once. `rows`: the lid is cut front and back at this share of its depth; the back row lies behind his arrow and is thrown
 // `back` of `out`, so that it stays behind it.
 export const STRUCK = {
   names: ['window.2', 'window.3', 'window.4', 'window.5'],
-  part: 0.67,
-  cuts: [[0.3, 0.67, 0.86], [0.14, 0.33, 0.5, 0.67, 0.8], [0.42, 0.67], [0.12, 0.26, 0.4, 0.55, 0.67, 0.78, 0.9]],
+  part: 0.6,
+  cuts: [[0.3, 0.6, 0.86], [0.14, 0.33, 0.47, 0.6, 0.8], [0.38, 0.6], [0.12, 0.26, 0.4, 0.5, 0.6, 0.72, 0.9]],
   across: [11, 14, 10, 13], out: [15, 12, 17, 13], down: [6, 8, 5, 9],
   spin: [[2.4, 1.6], [3.4, 2.6], [1.8, 1.1], [4, 3.2]] as [number, number][],
-  left: 0.2, right: 1.4, lee: 0.35, near: 0.7, far: 1.3, slow: 0.3, odd: [0.8, 1.3] as [number, number], even: 0.7, rows: 0.45, back: 0
+  left: 0.7, right: 1.3, lee: 0.3, near: 1, far: 1.3, slow: 0.3, odd: [0.8, 1.3] as [number, number], even: 0.7, rows: 0.45, back: 0
 }
 const floorsOn = (): boolean => (KIT_SWITCH as { floorsOnCrown?: boolean }).floorsOnCrown === true
 const columnNames = (): string[] => (floorsOn() ? STRUCK.names : COLUMN.names)
