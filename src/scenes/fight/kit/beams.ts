@@ -95,12 +95,14 @@ function bareOf(tube: Tube): Bare {
 }
 
 // The soft rounds: how many radii of its body each is wide, how strong at its middle, and how fast it falls off (PICKED, first pass).
-const GLOW = { ball: [2.2, 2.2, 3], white: [1.7, 4, 2], spark: [3.5, 2, 3], dome: [1, 1, 1.3] } as const
+const GLOW = { ball: [1.9, 2.1, 3.6], white: [1.7, 4, 2], spark: [3.5, 2, 3], dome: [1, 1, 1.3] } as const
 // The smoke: how many lumps go round, the life of one in seconds, its grey, which way it drifts on the page (the lens of the last frames looks
 // straight down, so a rise over the floor is not seen: the old film let its smoke drift up the page too), how far from the fist it is born and how
 // far it drifts, px, its radius from birth to its end, px, and where in its round the first lump is when the beam goes out (PICKED by measure
 // against the old film's frame 12833: two small pale lumps, 32 and 43 px up the page from his right fist, 4 px in radius as seen; a soft round is seen at about half its radius).
-const WISP = { puffs: 4, life: 1.8, grey: 0.7, way: [-0.55, -0.83], from: 8, drift: 44, r: [6, 8.5], phase: 0.95 } as const
+// SOFT AND GREY (the picture critic's word of 4:14 AM MT, December 4: flat white rounds against 12833's soft grey): a lump is `grey`, at most
+// `thick` of the way to hiding what is under it, and falls off from its middle to nothing (`fall`), so it has no rim.
+const WISP = { puffs: 4, life: 1.8, grey: 0.6, thick: 0.62, fall: 1.7, way: [-0.55, -0.83], from: 8, drift: 44, r: [8.5, 12], phase: 0.95 } as const
 // The sparks of a strike: how many, the life of one in seconds, its speed along the floor, least and most, px a second, how fast it leaves the
 // floor, px a second, the fall, px a second a second, and its radius, px (PICKED).
 const FLECK = { most: 16, life: 0.5, speed: [200, 560], up: [150, 430], fall: 1100, r: 6 } as const
@@ -173,8 +175,8 @@ function poseSmoke(puffs: THREE.Mesh[], v: readonly number[], i: number): boolea
     m.position.set(v[i + 1]! + WISP.way[0] * far - WISP.way[1] * sway - 960, 540 - (v[i + 2]! + WISP.way[1] * far + WISP.way[0] * sway), v[i + 3]!)
     const un = (m.material as THREE.ShaderMaterial).uniforms
     un.uSize!.value = WISP.r[0] + (WISP.r[1] - WISP.r[0]) * u
-    un.uK!.value = alpha * 1.15
-    un.uFall!.value = 0.8
+    un.uK!.value = alpha * WISP.thick
+    un.uFall!.value = WISP.fall
     un.uBody!.value = 1
     ;(un.uColour!.value as THREE.Color).setRGB(WISP.grey, WISP.grey, WISP.grey)
   })
@@ -274,7 +276,7 @@ export const parts: Record<string, PartMaker> = {
       poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD)
       // The lumps are the smoke's when there is smoke; else they are the sparks of the strike.
       if (!poseSmoke(made.puffs, v, SMOKE)) poseSparks(made.puffs, v, SPARKS)
-      // The light of the layer: the beams and the ball are the light of the finish. Four lamps at most. A beam drawn narrow (low power) lights
+      // The light of the layer: the beams and the ball are the light of the finish. Five lamps at most. A beam drawn narrow (low power) lights
       // no less than six tenths of a whole one.
       if (v[MID] && v[MID + 5]! > 0.004) ctx.light({ x: v[MID + 1]!, y: v[MID + 2]!, z: v[MID + 3]! + 6, colour: WHITE, power: 3 * Math.min(1, v[MID + 5]!), reach: 1100, shadow: true })
       if (v[HIS]) ctx.light({ x: v[HIS + 1]! + (v[HIS + 4]! - v[HIS + 1]!) * 0.12, y: v[HIS + 2]! + (v[HIS + 5]! - v[HIS + 2]!) * 0.12, z: v[HIS + 3]! + (v[HIS + 8]! - v[HIS + 3]!) * 0.12 + 6, colour: COLD, power: 1.1 * Math.max(0.6, v[HIS + 6]!), reach: 620 })
@@ -283,10 +285,13 @@ export const parts: Record<string, PartMaker> = {
         const dx = v[HIS + 4]! - v[HIS + 1]!, dy = v[HIS + 5]! - v[HIS + 2]!, dz = v[HIS + 8]! - v[HIS + 3]!
         const k = Math.max(0.5, 1 - 200 / Math.max(1, Math.hypot(dx, dy, dz)))
         ctx.light({ x: v[HIS + 1]! + dx * k, y: v[HIS + 2]! + dy * k, z: v[HIS + 3]! + dz * k + 30, colour: COLD, power: 2.4, reach: 900 })
+        // A long beam (bars 52 and 53) also lights what it passes: a lamp at its middle, low over the floor it runs along.
+        if (Math.hypot(dx, dy, dz) > 600) ctx.light({ x: v[HIS + 1]! + dx * 0.5, y: v[HIS + 2]! + dy * 0.5, z: v[HIS + 3]! + dz * 0.5 + 20, colour: COLD, power: 2, reach: 800 })
       }
       if (v[ITS]) ctx.light({ x: v[ITS + 1]! + (v[ITS + 4]! - v[ITS + 1]!) * 0.12, y: v[ITS + 2]! + (v[ITS + 5]! - v[ITS + 2]!) * 0.12, z: v[ITS + 3]! + (v[ITS + 8]! - v[ITS + 3]!) * 0.12 + 6, colour: WHITE, power: 1.1 * Math.max(0.6, v[ITS + 6]!), reach: 620 })
       if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 4.5 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
-      if (v[SPARK] && !v[HIS]) ctx.light({ x: v[SPARK + 1]!, y: v[SPARK + 2]!, z: v[SPARK + 3]! + 6, colour: COLD, power: 0.9 * v[SPARK + 5]!, reach: 320 })
+      // The light between his hands lights him and the floor the more the wider it has grown (2.4 strong and 600 px far at 40 px of radius).
+      if (v[SPARK] && !v[HIS]) ctx.light({ x: v[SPARK + 1]!, y: v[SPARK + 2]!, z: v[SPARK + 3]! + 6, colour: COLD, power: 0.06 * v[SPARK + 4]! * v[SPARK + 5]!, reach: 240 + 9 * v[SPARK + 4]! })
     },
     drop(o: THREE.Object3D): void {
       const made = o.userData.made as Made | undefined

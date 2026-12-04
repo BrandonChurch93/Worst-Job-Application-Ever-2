@@ -11,6 +11,10 @@ import * as heroCell from './hero'
 const STAND_IN: Spot = { x: 620, y: 640, z: 0 }
 const PALM = { out: 70, up: 110 }
 
+// THE GATHERING (the director's orders of 4:02 and 4:06 AM MT, December 4: in bar 45 one thing must build): the light between his hands grows
+// from a point to a round wider than his two hands, radius in px from the first frame to 46.1 (PICKED).
+const GATHER = { r: [5, 40] } as const
+
 // A cell as its contract reads it: what it does not export yet is simply not there (and the build has nothing to warn of).
 const cellOf = (cell: object): Cell => cell
 
@@ -25,5 +29,5 @@ export const draw: Draw = (at: At, out): void => {
   const he = hero.spot?.(at) ?? STAND_IN
   const hands = hero.palms?.(at) ?? { x: he.x + PALM.out, y: he.y - 10, z: he.z + PALM.up }
   const grown = 1 - (1 - k) ** 2
-  out.push(shapeOf({ his: null, its: null, ball: null, dome: null, white: null, spark: { ...hands, r: 6 + 20 * grown, k: 0.35 + 0.65 * grown } }))
+  out.push(shapeOf({ his: null, its: null, ball: null, dome: null, white: null, spark: { ...hands, r: GATHER.r[0] + (GATHER.r[1] - GATHER.r[0]) * grown, k: 0.35 + 0.65 * grown } }))
 }

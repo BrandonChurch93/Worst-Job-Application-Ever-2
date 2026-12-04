@@ -61,8 +61,11 @@ const NARROW = { share: 0.065, least: 12, most: 31, ball: 1.6 }
 const NEAR_HIM = 0.2, NEAR_IT = 0.86
 // His beam from 52.1 on: how far open the tube is, and the radius of the round at its end, px (PICKED).
 const HEAD = { open: 0.55, r: 22 }
-// How wide the white of 51.3 opens, px: wider than the room is seen from any lens of these bars (PICKED).
-const WHITE_WIDE = 1600
+// THE WHITE OF 51.3 (the director's order of 4:02 AM MT, December 4): on no frame of bar 51 is the picture wholly white; he, his beam and the
+// machine's front are seen on every frame. The white is the ball: it swells as it nears the bores, bursts on the hit and runs down the beam into
+// the machine. `flash`: how many px its radius gains on the hit; `swell`: how many times its own size the ball is when it reaches the bores
+// (PICKED so that the white stays under half the picture on every frame, MEASURED on every frame of 51.2 to 52.1).
+const BURST = { flash: 200, swell: 1.8 }
 // How far into the hull his beam runs from 51.3 on: the share of the way from the bores to the machine's middle (PICKED). The beam
 // ends IN the machine, not before it; what is seen at the strike is the soft round and the sparks.
 const DEEP = 0.4
@@ -88,6 +91,19 @@ const TABLE: readonly { on: string; share: number; over?: string }[] = [
   { on: '51.2+', share: 0.95 },
   { on: '51.3', share: 1 }
 ]
+// THE SWING ON THE HITS OF BARS 47 AND 48 (the director's polish order 7 of 4:06 AM MT, December 4, line 2): the meeting point of the beams does
+// not creep: on each hit of the track in these two bars (the clock's map: 47.1, 47.3+, 48.1, 48.1+, 48.3) it lunges toward him by `far` of the
+// way in `into` frames and is driven back over `back` frames (PICKED). The two shoves of 48.4 and 48.4+ are rows of the table.
+const SWING = { hits: ['47.1', '47.3+', '48.1', '48.1+', '48.3'], far: 0.12, into: 3, back: 20, least: 0.07 } as const
+function swingAt(n: number): number {
+  let lunge = 0
+  for (const hit of SWING.hits) {
+    const t = n - exact(hit)
+    if (t < 0) continue
+    lunge += t < SWING.into ? t / SWING.into : Math.max(0, 1 - (t - SWING.into) / SWING.back) ** 2
+  }
+  return SWING.far * lunge
+}
 function shareAt(n: number): number {
   let share = TABLE[0]!.share
   for (const row of TABLE) {
@@ -136,7 +152,8 @@ export const draw: Draw = (at: At, out): void => {
 
   // Until the ball goes into the core (51.3) the two beams meet in it; from 51.2 the machine's beam is swallowed; from 51.3 his beam ends on the machine.
   const struggle = n < frameOf('51.3')
-  const share = shareAt(n)
+  const swing = swingAt(n)
+  const share = swing > 0 ? Math.max(SWING.least, shareAt(n) - swing) : shareAt(n)
   const mid: Spot = { x: mix(palms.x, bores.x, share), y: mix(palms.y, bores.y, share), z: mix(palms.z, bores.z, share) }
   // His beam thins from 50.4 while he has nothing left, and is whole again when he leaves the ground on 51.1.
   const thin = ramp(n, '50.4', '51.1') * (1 - ramp(n, '51.1', '51.1+'))
@@ -159,18 +176,19 @@ export const draw: Draw = (at: At, out): void => {
   // The ball: there from 46.1 until it goes into the core. After that the same round, small, is the head of his beam on the machine.
   // Its size: about one and a half beams across (the same ruling), so smaller where they stand closer and the beams are narrower (PICKED).
   const size = Math.min(BALL_MOST, NARROW.ball * half)
-  const ball: Ball | null = struggle ? { ...mid, r: size, alpha: 1 } : { ...bores, r: HEAD.r, alpha: ramp(n, '51.3+', '51.4') }
+  const swell = mix(1, BURST.swell, ramp(n, '51.2', '51.3') ** 2)
+  const ball: Ball | null = struggle ? { ...mid, r: size * swell, alpha: 1 } : { ...bores, r: HEAD.r, alpha: ramp(n, '51.3', '51.3+') }
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.
   const d = ramp(n, '46.1', '46.3')
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: 0.4 * (1 - d) } : null
-  // THE WHITE OF 51.3 (the director's polish order 1 of 2:35 AM MT, December 4, line 2): it fills the frame from the ball outward and is full white
-  // on the hit. It opens from the ball over the last eighth before 51.3, slowly and then all at once, so that its growing is seen on some eight
-  // frames, stands whole for a sixteenth, lets go over the next (down to where only its middle is whole white) and thins away to nothing by 52.1, where the machine's death begins and must be seen (PICKED: the
-  // eighth, the sixteenth, the width; the picture critic's word of 3:02 AM MT: the white stood as a blank card too long and opened in four frames).
-  const w = ramp(n, '51.2+', '51.3') ** 3
-  const gone = ramp(n, '51.3+', '52.1')
-  const from = struggle ? mid : bores
-  const white: Ball | null = w > 0 && gone < 1 ? { ...from, r: size + WHITE_WIDE * w, alpha: mix(1, 0.3, ramp(n, '51.3e', '51.3+')) * (1 - gone) ** 1.3 } : null
+  // THE WHITE OF 51.3: the ball's own burst. It grows out of the swelling ball over the last eighth before the hit, slowly and then all at once,
+  // is at its widest on the hit itself, and draws in over the next eighth while it runs from the bores down his beam into the hull, where the
+  // beam's head takes its place. It never fills the picture (BURST).
+  const up = ramp(n, '51.2+', '51.3') ** 3
+  const down = ramp(n, '51.3', '51.3+')
+  const burst = up * (1 - down) ** 1.5
+  const from = struggle ? mid : { x: mix(bores.x, end.x, down), y: mix(bores.y, end.y, down), z: mix(bores.z, end.z, down) }
+  const white: Ball | null = burst > 0 ? { ...from, r: size * swell + BURST.flash * burst, alpha: mix(0.5, 1, burst) } : null
 
   // THE SPARKS OF THE STRIKE (the director's orders of 2:53 and 3:03 AM MT, December 4): from the hit of 51.3 to the hull's burst his beam ends ON
   // the machine, and hot sparks are thrown back from where it strikes, toward him.
