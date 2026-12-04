@@ -1,5 +1,5 @@
 {
- "about": "THE ONE CLOCK FOR SPANS 2 TO 5 UNTIL THE PATH IS LAWFUL (the pinball director's orders of 2:54 and 2:58 AM MT, December 4; the pinball builder's word of 2:59 AM). For each of the spans 2 to 5: the frames the sequence builder's stand-in gives the take's names at his speed, counted from the span's first frame, and the span's length, as the four mails of 2:55 to 2:57 AM give them. TARGETS, none lawful. clock.ts lays a span of this file in place of the take's span while the take's span still has the length of the choreography's old target (`old`); a span the take has measured (any other length) is read from the take, and every span abuts the one before. The wiring helper's file; no builder edits it. chuteRail.1 stands on streetLand's frame and marks nothing; streetLand, slingCrack, carpetLand and pipeIn are stand-in names until the pinball builder's next list.",
+ "about": "THE ONE CLOCK FOR SPANS 2 TO 5 UNTIL THE PATH IS LAWFUL (the pinball director's orders of 2:54 and 2:58 AM MT, December 4; the pinball builder's word of 2:59 AM). For each of the spans 2 to 5: the frames the sequence builder's stand-in gives the take's names at his speed, counted from the span's first frame, and the span's length, as the four mails of 2:55 to 2:57 AM give them. TARGETS, none lawful. clock.ts lays a span of this file in place of the take's span while the take's span still has the length of the choreography's old target (`old`); a span the take has measured (any other length) is read from the take, and every span abuts the one before. The wiring helper's file; no builder edits it. chuteRail.1 stands on streetLand's frame and marks nothing; streetLand, slingCrack, carpetLand and pipeIn are stand-in names until the pinball builder's next list. MOVED ONCE at 3:43 AM MT, December 4, on the pinball director's order of 3:40: span 4 is pin_s04's stand-in after ruling T46 (259 frames, was 280; his head 00ec91b8) and span 5 is pin_s05's stand-in after rulings T47 and T49 a (193 frames, was 158; his mail of 3:42). Spans 2 and 3 are as before. wireOn2, burstStreet, shot5.3 and hqAir are not in pin_s05's new list and keep their old places in span 5, which did not move.",
  "old": {
   "s02": 270,
   "s03": 255,
@@ -87,7 +87,7 @@
    }
   },
   "s04": {
-   "length": 280,
+   "length": 259,
    "frames": {
     "s04": 0,
     "shot4.1": 0,
@@ -107,22 +107,22 @@
     "steelHit.1": 131,
     "steelHit.2": 141,
     "shot4.4": 144,
+    "heRolls": 151,
     "steelHit.3": 151,
-    "heRolls": 157,
+    "flipperOn": 159,
     "lampsOut": 163,
     "steelDrain.1": 167,
     "steelDrain.2": 175,
     "steelDrain.3": 183,
-    "flipperOn": 194,
-    "click2": 208,
-    "catchHeld": 216,
-    "shot4.5": 218,
-    "doorLit": 238,
-    "click3": 268
+    "click2": 187,
+    "catchHeld": 195,
+    "shot4.5": 197,
+    "doorLit": 217,
+    "click3": 247
    }
   },
   "s05": {
-   "length": 158,
+   "length": 193,
    "frames": {
     "s05": 0,
     "wireOn2": 0,
@@ -132,19 +132,27 @@
     "burstOffice": 25,
     "arcTop": 34,
     "shot5.3": 34,
+    "shot5.4": 53,
     "burstCorporate": 57,
     "carpetLand": 59,
-    "shot5.4": 60,
     "hqAir": 65,
     "hqStrike": 65,
     "doorTorn": 69,
     "hqDoorsIn": 70,
     "shot5.5": 76,
+    "window.1": 76,
     "windowFirst": 76,
-    "windowsRoof": 124,
-    "pipeIn": 136,
-    "shot5.6": 136,
-    "tubeIn": 136
+    "window.2": 82,
+    "window.3": 88,
+    "window.4": 94,
+    "window.5": 100,
+    "window.6": 106,
+    "windowsRoof": 106,
+    "winLand": 145,
+    "drainIn": 162,
+    "pipeIn": 171,
+    "shot5.6": 171,
+    "tubeIn": 171
    }
   }
  }
