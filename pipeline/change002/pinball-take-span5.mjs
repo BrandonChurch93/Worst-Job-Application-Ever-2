@@ -1,12 +1,20 @@
 // SPAN 5 OF THE PINBALL TAKE, THE WIN (ruling T60). Called by pipeline/change002/pinball-take.mjs with its own tools (H) and with click3 (at).
 // The flight: the flipper bats him up the Street's road to the foot of the ramp in the Street's top wall; the ramp throws him; one flight over the
-// Office and the dead Corporate flippers down onto HQ's revolving door. The tower: through the door and HQ's own doors, HQ's lift carries him up floor
-// by floor to the roof. The way out: the roof's burst throws him through the top of HQ's front onto the carpet, he rolls through the gap of the dead
-// Corporate flippers into Corporate's drain, and the cut finds him in the pipe. Found from the plan's numbers and the layout, nothing set.
+// Office and the dead Corporate flippers down onto HQ's revolving door.
+// THE FIRST PLAN (take-plan-span5.json): the tower: through the door and HQ's own doors, HQ's lift carries him up floor by floor to the roof. The way
+// out: the roof's burst throws him through the top of HQ's front onto the carpet, he rolls through the gap of the dead Corporate flippers into
+// Corporate's drain, and the cut finds him in the pipe.
+// THE SECOND PLAN (take-plan-span5-sling.json, its switches hqSling and pipeGive on): the door does not let him through. Its wing takes him round the
+// post and throws him back down the carpet, through the same gap, into Corporate's drain; he never goes into HQ, and the tower pays out behind him as
+// cues with no ball in them. In the pipe the riser's lid is the tube's round wall, and the last bend's wall gives under his blow so that he comes to
+// the take's end at the old film's pace. Found from the plan's numbers and the layout, nothing set.
 import { readFileSync } from 'node:fs'
 
-const plan = JSON.parse(readFileSync(new URL('../../src/scenes/pinball/take-plan-span5.json', import.meta.url), 'utf8'))
-const Q = Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v.v]))
+// The plan's numbers: called as it always was the span reads its first plan and lays the first take's span bit for bit; called with a plan's file name
+// as a third word it reads that plan (take-plan-span5-sling.json: the door's sling and the pipe's bend that gives, both behind that plan's switches).
+const PLAN = 'take-plan-span5.json'
+const read = (file) => Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../../src/scenes/pinball/' + file, import.meta.url), 'utf8'))).map(([k, v]) => [k, v.v]))
+let Q = read(PLAN)
 
 // His ride along a rail under the win's pull, UP it from its last point to its first or DOWN it from its first to its last: each stretch a piece of s
 // against time, his true speed falling by the rise and growing by the fall. from and to: how far along the rail's plan the ride begins and ends (down only).
@@ -52,7 +60,8 @@ const thrown = (H, t0, p, v, vz, z, zEnd) => {
   return { leg: { t: t0, k: 'free', st: 'air', p, v, acc: [0, a], z, zy }, T, place, high, tTop: vz / G, vEnd: [v[0], v[1] + a * T], vzEnd: vz - G * T }
 }
 
-export const span5 = (H, at) => {
+export const span5 = (H, at, planFile = PLAN) => {
+  Q = read(planFile)
   const { L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3 } = H
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1]
   const zStreet = L.floorZ(2)
@@ -154,6 +163,62 @@ export const span5 = (H, at) => {
   const speedStrike = Math.hypot(len(vStrike), vzStrike)
   if (Q.rampSnap && speedStrike < Q.strikeLeast * tenth) throw new Error('He strikes the door at ' + f3(speedStrike / tenth) + ' of 10')
 
+
+  // 5.4s THE SLING (behind the plan's switch hqSling; rulings T127 j and s): the revolving door does not let him through. Its wing takes him round the post and
+  // throws him back down the carpet at Corporate's drain. He never goes into HQ; the tower's steps are names with no ball in them.
+  let uGate, tGate, vGate, tRoof = null, top5 = null, zBurst = null, glass = null, slung = null
+  const chute = L.railOf(Q.outRail)
+  const head = [chute.points[0][0], chute.points[0][1]]
+  if (Q.hqSling) {
+    const r = len(sub(pStrike, door))
+    const thIn = Math.atan2(pStrike[1] - door[1], pStrike[0] - door[0])
+    const tan0 = [-Math.sin(thIn), Math.cos(thIn)]
+    const own = dot(vStrike, tan0)
+    const sense = Q.slingSense === 0 ? Math.sign(own) : Q.slingSense
+    const vOut = Q.slingOut * P.full
+    // where the wing lets him go: the one place on its circle from which, thrown along the circle at that speed, he rolls to the drain's head
+    const shot = (d) => {
+      const th = thIn + sense * d
+      const X = [door[0] + r * Math.cos(th), door[1] + r * Math.sin(th)]
+      const v = [-Math.sin(th) * vOut * sense, Math.cos(th) * vOut * sense]
+      if (v[1] <= 0) return { ok: false }
+      const u = (-v[1] + Math.sqrt(v[1] * v[1] + 2 * g * (head[1] - X[1]))) / g
+      return { ok: true, th, X, v, u, miss: X[0] + v[0] * u - head[0] }
+    }
+    let dOut = null
+    for (let d = 0.02; d < 2 * Math.PI; d += 0.01) { const a = shot(d - 0.01), b = shot(d); if (a.ok && b.ok && a.miss * b.miss <= 0) { dOut = root1((x) => shot(x).miss, d - 0.01, d); break } }
+    if (dOut === null) throw new Error('No place on the door\'s circle throws him at Corporate\'s drain')
+    const W = shot(dOut)
+    // the turn: his pace along the circle rises evenly from what the wing's blow leaves him to the throw's speed
+    let T, vIn
+    if (Q.slingFrames !== null) { T = Q.slingFrames / fps; vIn = (2 * dOut * r) / T - vOut } else { vIn = Q.slingIn === 'own' ? Math.abs(own) : Q.slingIn * P.full; T = (2 * dOut * r) / (vIn + vOut) }
+    if (vIn < 0) throw new Error('The turn\'s frames are more than the way round takes from a stand')
+    if (vIn > vOut + 1e-9) throw new Error('Round the post in ' + f3(T * fps) + ' frames he would start at ' + f3(vIn) + ' and be thrown slower, at ' + f3(vOut))
+    const w0 = (sense * vIn) / r, w1 = (sense * vOut) / r
+    legs.push({ t: tStrike, k: 'carry', st: 'door', c: door, r, z: Q.slingHigh ? zStrike : zTop, th: [{ t: tStrike, a: [thIn, w0, (w1 - w0) / (2 * T), 0] }] })
+    const tSling = tStrike + T
+    causes.push({ name: 'doorSling', t0: tStrike, t1: tSling })
+    name('doorSling', tSling, 'blow', 'corporate.revolving')
+    const hit8 = S.fly(W.X, W.v, 0, tSling, W.u - 1 / (fps * 8), S.thing(0, 'corporate.revolving') ?? null)
+    if (hit8 && !Q.outThrough.includes(hit8.th.id)) throw new Error('Slung, on the way down to Corporate\'s drain he strikes ' + hit8.th.id + ' at ' + hit8.p.map(f3) + ' frames after the throw ' + f3((hit8.t - tSling) * fps))
+    legs.push({ t: tSling, k: 'free', st: 'roll', p: W.X, v: W.v, acc: [0, g], z: zTop })
+    uGate = W.u
+    tGate = tSling + W.u
+    const vEnd = [W.v[0], W.v[1] + g * W.u]
+    vGate = vEnd[1]
+    name('drainIn', tGate, 'blow', 'corporate.gate')
+    // the tower pays out behind him: its steps and the roof's burst are names on HQ, no ball in them
+    const hqId = L.table.models.find((m) => m.id === 'corporate.hq').id
+    const t1 = tStrike + Q.payAfter / fps
+    const steps = Q.glassFloors + 2
+    for (let k = 1; k <= steps; k++) name('window.' + k, t1 + ((k - 1) * Q.payEvery) / fps, 'cue', hqId)
+    name('windowFirst', t1, 'cue', hqId)
+    const tPay = t1 + ((steps - 1) * Q.payEvery + Q.payRoofAfter) / fps
+    name('windowsRoof', tPay, 'cue', hqId)
+    // for the door's own turning track (the take's generator lays it): his angle round the post through the turn, as the carried leg has it
+    slung = { r, thIn, sense, own, dOut, W, T, vIn, vOut, tSling, tPay, vEnd, hit: hit8 ? hit8.th.id : 'nothing', turn: { t0: tStrike, t1: tSling, c: door, r, th: [{ t: tStrike, a: [thIn, w0, (w1 - w0) / (2 * T), 0] }], w0, w1, wingBehind: Math.asin(R / r) } }
+    notes.push(['span 5, THE SLING: balls from the post', f3(r), 'he strikes at degrees round it', f3(thIn * 180 / Math.PI), 'his own pace along the circle', f3(own), 'sense', sense, 'degrees round', f3(dOut * 180 / Math.PI), 'balls round', f3(dOut * r), 'frames', f3(T * fps), 'pace at the start', f3(vIn), 'of full', f3(vIn / P.full), 'at the throw', f3(vOut), 'thrown at', W.X.map(f3), 'way', W.v.map(f3), 'degrees off straight down', f3(Math.atan2(W.v[0], W.v[1]) * 180 / Math.PI), 'doorSling', frame(tSling), 'at frames', f3(tSling * fps), 'frames to the gate', f3(W.u * fps), 'drainIn', frame(tGate), 'at frames', f3(tGate * fps), 'pace at the gate', f3(len(vEnd)), 'down the page', f3(vEnd[1]), 'he passes', slung.hit, 'frames from hqStrike to drainIn', f3((tGate - tStrike) * fps), 'window.1', frame(t1), 'windowsRoof', frame(tPay)])
+  } else {
   // 5.4 the revolving door: it turns against him while he pushes through its reach, the frames the plan gives it; then it is torn off its post (doorTorn).
   // He sinks onto the carpet as he pushes through; with breakDoor off the door is not seen torn and this way cannot be shown.
   const way = unit(vStrike)
@@ -216,9 +281,9 @@ export const span5 = (H, at) => {
   // the slab turns him back: he falls from it, at the speed he struck it with, under the pull alone, for the plan's frames; then the roof bursts
   const back = thrown(H, tSlab, [pOut[0], yTop], [0, lean], -vLift * Q.roofBounce, zUnder, zUnder - vLift * Q.roofBounce * (Q.roofAfter / fps) - 0.5 * Q.winPull * (Q.roofAfter / fps) ** 2)
   legs.push(back.leg)
-  const tRoof = tSlab + back.T
-  const top5 = back.place(back.T)
-  const zBurst = back.high(back.T)
+  tRoof = tSlab + back.T
+  top5 = back.place(back.T)
+  zBurst = back.high(back.T)
   name('windowsRoof', tRoof, 'blow', hq.id)
   if (tRoof - tDoors > 1) throw new Error('HQ holds him ' + f3((tRoof - tDoors) * fps) + ' frames, longer than the one second a catch may take')
 
@@ -235,23 +300,25 @@ export const span5 = (H, at) => {
   const pLand = out5.place(out5.T)
   // where his centre goes through the front glass, for the panes that blow out with the burst
   const uGlass = root1((u) => front - out5.place(u)[1], 0, out5.T)
-  const glass = { under: zRoof - (out5.high(uGlass) + R), across: pLand[0] - hq.box[0], frames: uGlass * fps }
+  glass = { under: zRoof - (out5.high(uGlass) + R), across: pLand[0] - hq.box[0], frames: uGlass * fps }
   if (glass.under - R < Q.roofSlab) throw new Error('On his way out through HQ\'s front he strikes the roof')
   if (hq.h - glass.under - R < Q.lobbyHigh) throw new Error('On his way out through HQ\'s front he strikes the band over the doors, ' + f3(Q.lobbyHigh - (hq.h - glass.under - R)) + ' balls into it')
   name('winLand', tLand, 'blow', carpet.id)
 
   // 5.8 he keeps what he has along the ground and rolls down the carpet, through the gap of the dead Corporate flippers, into Corporate's drain (drainIn)
-  const chute = L.railOf(Q.outRail)
-  const head = [chute.points[0][0], chute.points[0][1]]
   if (Math.abs(head[0] - pLand[0]) > 1e-6) throw new Error('Corporate\'s drain does not lie on his line')
-  const uGate = root1((u) => pLand[1] + out5.vEnd[1] * u + 0.5 * g * u * u - head[1], 0, (head[1] - pLand[1]) / out5.vEnd[1])
+  uGate = root1((u) => pLand[1] + out5.vEnd[1] * u + 0.5 * g * u * u - head[1], 0, (head[1] - pLand[1]) / out5.vEnd[1])
   const hit8 = S.fly(pLand, out5.vEnd, 0, tLand, uGate - 1 / (fps * 8), S.thing(0, 'corporate.revolving') ?? null)
   if (hit8 && !Q.outThrough.includes(hit8.th.id)) throw new Error('On the way down to Corporate\'s drain he strikes ' + hit8.th.id + ' at ' + hit8.p.map(f3))
   legs.push({ t: tLand, k: 'free', st: 'roll', p: pLand, v: out5.vEnd, acc: [0, g], z: zTop })
-  const tGate = tLand + uGate
-  const vGate = out5.vEnd[1] + g * uGate
+  tGate = tLand + uGate
+  vGate = out5.vEnd[1] + g * uGate
   name('drainIn', tGate, 'blow', 'corporate.gate')
 
+  notes.push(['span 5, the door: he pushes through its reach, balls', f3(through), 'in frames', Q.doorTurnFrames, 'at of 10', f3(vDoor / tenth), 'doorTorn', frame(tTorn), 'he meets HQ\'s doors at', f3(yDoors), 'frames after doorTorn', f3(uDoors * fps), 'hqDoorsIn', frame(tDoors), 'at of 10', f3(vIn / tenth)])
+  notes.push(['span 5, the tower: the lift\'s foot at', f3(yFoot), 'frames from HQ\'s doors', f3((tLiftOn - tDoors) * fps), 'through the lobby of 10', f3(vLobby / tenth), 'through the glass floors of 10', f3(vLift / tenth), 'balls a second', f3(vLift), 'balls a glass floor', f3(floorHigh), 'frames a floor', Q.floorFrames, 'window.1', frame(tLiftOn), 'the roof\'s slab struck', frame(tSlab), 'falls back balls', f3(zUnder - zBurst), 'windowsRoof', frame(tRoof), 'frames from hqStrike to windowsRoof', f3((tRoof - tStrike) * fps), 'frames HQ holds him', f3((tRoof - tDoors) * fps)])
+  notes.push(['span 5, the roof: thrown at of 10', 10, 'from balls under the roof (his top)', f3(zRoof - zBurst - 2 * R), 'degrees under level', f3(dive), 'frames in the air', f3(out5.T * fps), 'his centre goes through the front glass, balls under the roof', f3(glass.under), 'balls from HQ\'s left side', f3(glass.across), 'his foot over the band over the doors', f3(hq.h - glass.under - R - Q.lobbyHigh), 'frames after windowsRoof', f3(glass.frames), 'winLand', frame(tLand), 'at', pLand.map(f3), 'of 10 whole', f3(Math.hypot(out5.vEnd[1], out5.vzEnd) / tenth), 'of 10 along the ground', f3(out5.vEnd[1] / tenth)])
+  }
   // 5.9 down Corporate's drain; at its foot the cut (shot5.6) finds him in the pipe's riser (pipeIn), at the speed he has; he strikes the riser's lid
   // (pipeTurn1), runs the level tube, strikes the last bend's wall (pipeTurn2) and rides down the outlet to the take's end (out), at Thursday's pace
   // (ruling T106). The 25.6 balls under the table between drain and riser get no frames (ruling T62 C6): the one leap of the take, across a cut.
@@ -295,9 +362,11 @@ export const span5 = (H, at) => {
   // At the riser's top the wall he strikes is the riser's lid, level over him: it takes his rise, he keeps what he has along the page (and the plan's
   // part of his rise), and the tube's round wall turns that into the level run.
   const level = Math.hypot(line[iR][0] - line[iR - 1][0], line[iR][1] - line[iR - 1][1]) / d3(line[iR], line[iR - 1])
-  const keep1 = Q.pipeLid ? Math.hypot(level, Q.pipeTurnBounce * Math.sqrt(1 - level * level)) : keeps(turn1)
-  const keep2 = keeps(turn2)
-  const blowsAt = [[iR, keep1], [iBlow2, keep2]]
+  // THE BEND THAT GIVES (behind the plan's switch pipeGive; rulings T127 aa and hh): the lid is read as the tube's round wall at half the turn, and the last bend's wall GIVES under
+  // his blow: it takes what it must so that he comes to the take's end at the join's pace (found below, nothing set).
+  const keep1 = Q.pipeLid && !Q.pipeGive ? Math.hypot(level, Q.pipeTurnBounce * Math.sqrt(1 - level * level)) : keeps(turn1)
+  const blowsAt = [[iR, keep1], [iBlow2, keeps(turn2)]]
+  const pipeMore = Q.pipeGive ? Q.pipeGiveMore : Q.pipeMore
   // his ride down the line from `from` to `to` (balls along its plan): each straight piece a leg of its own, his speed falling by the rise and growing
   // by the fall (the pull of the win's thrown legs, as on every rail), and falling at each turn's blow
   const rideLine = (v0, t0, from, to) => {
@@ -328,6 +397,7 @@ export const span5 = (H, at) => {
   }
   // the take ends on the tube's last stretch short of its end, he still going: THURSDAY'S OWN PLACE of its first played frame (ruling T106 a)
   const lastFlat = far - along[along.length - 2]
+  notes.push(['span 5, PIPE LINE: points', line.map((q, i) => i + ': ' + q.map(f3).join(',') + ' along ' + f3(along[i])).join(' | '), 'iR', iR, 'iBend0', iBend0, 'iBlow2', iBlow2, 'level', f3(level), 'turn1', f3(turn1 * 180 / Math.PI), 'turn2', f3(turn2 * 180 / Math.PI)])
   if (Q.pipeEndBefore < 0 || Q.pipeEndBefore >= lastFlat) throw new Error('The take\'s end does not lie on the pipe\'s last stretch')
   const endAt = far - Q.pipeEndBefore
   const last = line[line.length - 1]
@@ -336,7 +406,14 @@ export const span5 = (H, at) => {
   // found in the riser, going down the page as he went into the drain, so far under its top that the pipe takes the plan's frames more than it would
   // from the riser's top itself (ruling T80 d)
   const whole = (from) => rideLine(down.v1, tPipe, from, endAt).T
-  const more = (from) => whole(from) - whole(bend) - Q.pipeMore / fps
+  const more = (from) => whole(from) - whole(bend) - pipeMore / fps
+  if (Q.pipeGive) {
+    const short = (k) => { blowsAt[1][1] = k; if (more(0) < 0) throw new Error('The pipe under its riser\'s top is shorter than the plan\'s frames more'); return rideLine(down.v1, tPipe, root1(more, 0, bend - 1e-6), endAt).v1 - Q.joinPace }
+    const drawn = keeps(turn2)
+    if (short(drawn) <= 0) throw new Error('The bend\'s wall as drawn already leaves him at or under the join\'s pace; it has nothing to give')
+    if (short(Q.giveLeast) >= 0) throw new Error('Even keeping only ' + Q.giveLeast + ' of his pace at the bend he comes to the join too fast')
+    blowsAt[1][1] = root1(short, Q.giveLeast, drawn)
+  }
   if (more(0) < 0) throw new Error('The pipe under its riser\'s top is shorter than the plan\'s frames more')
   const cap = root1(more, 0, bend - 1e-6)
   const ride9 = rideLine(down.v1, tPipe, cap, endAt)
@@ -345,6 +422,7 @@ export const span5 = (H, at) => {
   for (const leg of ride9.legs) legs.push(leg)
   name('pipeIn', tPipe, 'blow', Q.pipeRail)
   ride9.hits.forEach((h, i) => name('pipeTurn' + (i + 1), h.t, 'blow', Q.pipeRail))
+  if (Q.pipeGive) causes.push({ name: 'pipeGive', t0: ride9.hits[1].t, t1: ride9.hits[1].t })
   const tOut = tPipe + ride9.T
   causes.push({ name: 'pipeClimb', t0: tPipe, t1: tOut })
 
@@ -359,10 +437,7 @@ export const span5 = (H, at) => {
   notes.push(['span 5, the flight: pull', Q.winPull, 'slope in the air', Q.winAirSlope, 'frames', f3(uDown * fps), 'balls high over the lip', f3((vz * vz) / (2 * Q.winPull)), 'of 10 at the top', f3(len([up[0] * vh, up[1] * vh + (Q.winAirSlope ? g : 0) * fl.tTop]) / tenth), 'over the floor, balls:', clear.map((c) => c[0] + ' ' + f3(c[1])).join(', ')])
   notes.push(['span 5, the door: he comes down', uAir !== null ? 'on the door from the air' : 'on ' + landed + ' at ' + pDown.map(f3) + ' and rolls ' + f3(rolled), 'hqStrike at', pStrike.map(f3), 'balls over the floor', f3(zStrike - zTop), 'of 10', f3(speedStrike / tenth), 'over the ground of 10', f3(len(vStrike) / tenth), 'degrees under level', f3(Math.atan2(-vzStrike, len(vStrike)) * (180 / Math.PI))])
   notes.push(['span 5, frames: burstCorporate', nCorp, 'the cut', Q.cutOnCorporate ? nCorp : 'none', 'hqStrike', nStrike, 'true frames from the edge to the strike', f3((tStrike - tThrow - uEdge) * fps)])
-  notes.push(['span 5, the door: he pushes through its reach, balls', f3(through), 'in frames', Q.doorTurnFrames, 'at of 10', f3(vDoor / tenth), 'doorTorn', frame(tTorn), 'he meets HQ\'s doors at', f3(yDoors), 'frames after doorTorn', f3(uDoors * fps), 'hqDoorsIn', frame(tDoors), 'at of 10', f3(vIn / tenth)])
-  notes.push(['span 5, the tower: the lift\'s foot at', f3(yFoot), 'frames from HQ\'s doors', f3((tLiftOn - tDoors) * fps), 'through the lobby of 10', f3(vLobby / tenth), 'through the glass floors of 10', f3(vLift / tenth), 'balls a second', f3(vLift), 'balls a glass floor', f3(floorHigh), 'frames a floor', Q.floorFrames, 'window.1', frame(tLiftOn), 'the roof\'s slab struck', frame(tSlab), 'falls back balls', f3(zUnder - zBurst), 'windowsRoof', frame(tRoof), 'frames from hqStrike to windowsRoof', f3((tRoof - tStrike) * fps), 'frames HQ holds him', f3((tRoof - tDoors) * fps)])
-  notes.push(['span 5, the roof: thrown at of 10', 10, 'from balls under the roof (his top)', f3(zRoof - zBurst - 2 * R), 'degrees under level', f3(dive), 'frames in the air', f3(out5.T * fps), 'his centre goes through the front glass, balls under the roof', f3(glass.under), 'balls from HQ\'s left side', f3(glass.across), 'his foot over the band over the doors', f3(hq.h - glass.under - R - Q.lobbyHigh), 'frames after windowsRoof', f3(glass.frames), 'winLand', frame(tLand), 'at', pLand.map(f3), 'of 10 whole', f3(Math.hypot(out5.vEnd[1], out5.vzEnd) / tenth), 'of 10 along the ground', f3(out5.vEnd[1] / tenth)])
   notes.push(['span 5, the way out: frames down the carpet to the drain', f3(uGate * fps), 'drainIn', frame(tGate), 'of 10', f3(vGate / tenth), 'frames in the drain', f3(down.T * fps), 'pipeIn', frame(tPipe), 'of 10', f3(down.v1 / tenth), 'found balls of plan under the riser\'s top', f3(bend - cap), 'strikes its lid on', frame(tBend), 'frames after pipeIn', f3((tBend - tPipe) * fps), 'frames in the pipe', f3(ride9.T * fps), 'out', frame(tOut), 'at frames', f3(tOut * fps), 'of 10', f3(ride9.v1 / tenth), 'the take ends at', pEnd.map(f3), 'balls before the rail\'s end', Q.pipeEndBefore, 'frames from hqStrike to out', f3((tOut - tStrike) * fps)])
-  notes.push(['span 5, the pipe: its turns, degrees', f3((turn1 * 180) / Math.PI), f3((turn2 * 180) / Math.PI), 'he keeps at each', f3(keep1), f3(keep2), 'the blows:', ride9.hits.map((h, k) => 'pipeTurn' + (k + 1) + ' frame ' + frame(h.t) + ' balls a second ' + f3(h.v0) + ' to ' + f3(h.v1)).join('; '), 'balls a second at the end', f3(ride9.v1), 'balls a frame', f3(ride9.v1 / fps)])
-  return { tEnd: tOut, pEnd, cuts, strike: { t: tStrike, p: [pStrike[0], pStrike[1], zStrike], v: [vStrike[0], vStrike[1], vzStrike] }, roof: { t: tRoof, p: [top5[0], top5[1], zBurst] }, glass, bend: { t: tBend, from: bend - cap } }
+  notes.push(['span 5, the pipe: its turns, degrees', f3((turn1 * 180) / Math.PI), f3((turn2 * 180) / Math.PI), 'he keeps at each', f3(keep1), f3(blowsAt[1][1]), 'the blows:', ride9.hits.map((h, k) => 'pipeTurn' + (k + 1) + ' frame ' + frame(h.t) + ' balls a second ' + f3(h.v0) + ' to ' + f3(h.v1)).join('; '), 'balls a second at the end', f3(ride9.v1), 'balls a frame', f3(ride9.v1 / fps)])
+  return { tEnd: tOut, pEnd, cuts, strike: { t: tStrike, p: [pStrike[0], pStrike[1], zStrike], v: [vStrike[0], vStrike[1], vzStrike] }, roof: tRoof === null ? null : { t: tRoof, p: [top5[0], top5[1], zBurst] }, slung, glass, bend: { t: tBend, from: bend - cap } }
 }

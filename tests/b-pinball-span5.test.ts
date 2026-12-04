@@ -41,7 +41,7 @@ const reckon = (t0: number) => {
     roll, frame: (t: number) => Math.ceil(t * fps - 1e-6), add: (a: V, b: V, k = 1): V => [a[0]! + b[0]! * k, a[1]! + b[1]! * k], sub, len, unit,
     angle: (a: V, b: V) => Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * (180 / Math.PI), root1, f3: (v: number) => Math.round(v * 1000) / 1000,
   }
-  const out = span5(H, { t: t0, p: [12, 45.25] }) as { tEnd: number; pEnd: V; cuts: [string, number, string][]; strike: { t: number; p: V; v: V }; roof: { t: number; p: V }; glass: { under: number; across: number; frames: number }; bend: { t: number; from: number } }
+  const out = span5(H, { t: t0, p: [12, 45.25] }) as unknown as { tEnd: number; pEnd: V; cuts: [string, number, string][]; strike: { t: number; p: V; v: V }; roof: { t: number; p: V }; glass: { under: number; across: number; frames: number }; bend: { t: number; from: number } }
   const when = (n: string): number => names.find((x) => x.name === n)!.t
   return { legs, names, causes, out, when, frame: H.frame }
 }
@@ -366,8 +366,10 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     expect((back[2]! - here.at[2]!) / (here.at[1]! - back[1]!)).toBeCloseTo(THURSDAY.sinks / THURSDAY.down, 3)
   })
 
-  // read from the take itself as soon as it holds the flight
-  const inTake = take.causes.some((c) => c.name === 'rampClimb')
+  // read from the take itself as soon as it holds the flight, and only from a take of the first plan (the door torn off, the tower, the roof):
+  // the second plan's take is read by b-pinball-span5-sling.test.ts
+  const first = take.names.some((x) => x.name === 'doorTorn')
+  const inTake = first && take.causes.some((c) => c.name === 'rampClimb')
   it.skipIf(!inTake)('holds in the take: in the air from the throw to the door, never under the ruled speed at the door', () => {
     for (let n = frameOf('rampThrow') + 1; n < frameOf('hqStrike'); n++) expect(ballAt(n).st).toBe('air')
     expect(ballAt(frameOf('hqStrike') - 1).speed).toBeGreaterThanOrEqual((plan5.strikeLeast.v * full) / 10)
@@ -377,7 +379,7 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     for (let n = frameOf('hqStrike'); n < frameOf('out'); n++) expect(ballAt(n).speed).toBeGreaterThan(full / 7)
   })
   // read from the take as soon as it holds the pipe's two blows (the 694 clock, ruling T106 f)
-  const turned = take.names.some((x) => x.name === 'pipeTurn1')
+  const turned = first && take.names.some((x) => x.name === 'pipeTurn1')
   it.skipIf(!turned)('holds in the take: both blows of the pipe before the end, the end on an even frame at Thursday\'s place and pace', () => {
     expect(frameOf('pipeIn')).toBeLessThan(frameOf('pipeTurn1'))
     expect(frameOf('pipeTurn1')).toBeLessThan(frameOf('pipeTurn2'))
