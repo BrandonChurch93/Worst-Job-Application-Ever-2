@@ -153,7 +153,12 @@ export const streetFlipper = (): V3 => {
   const p = f ? f.pivot : [MID + (MID - FLIP.pivotU), Y2 + FLIP.pivotV]
   return [p[0]!, p[1]!, G2]
 }
-export const darkEye = (): V3 => add(streetFlipper(), DARK.off)
+// steelNear (read only while catchRuns is on; T127 bz 3): on the steel blow NOTHING IS LARGER THAN HE, and he is a fifth of the height from the cut on. The
+// blow's place of the lens lies nearer the pivot across the table (`off`), so that he is nearer the lens than the steel ball that comes from the
+// table's left, and the glass on the cut and on the blow is narrower (`wide`, `blow`). Off, the place and the glass are DARK's.
+export const STEEL_NEAR = { off: [-0.8, 4.0, 4.0] as V3, wide: 31.5, blow: 32 }
+const nearOn = (): boolean => LAYS.steelNear && LAYS.catchRuns
+export const darkEye = (): V3 => add(streetFlipper(), nearOn() ? STEEL_NEAR.off : DARK.off)
 export const holdEye = (): V3 => add(streetFlipper(), DARK.hold)
 // The view's own frames, by the take's names (every name asked before it is read, order 698): the cut it begins on, kickBack, the blow, the last
 // frame of the blow's rest, the first frame of the still picture, the click, and the cut it ends on.
@@ -201,20 +206,58 @@ export const darkFlipper = (take: Take, n: number): View => {
 }
 // View 14 with catchRuns on: the same two places and the same move as above, with no still picture, and going on after him over the border.
 const catchJoins = (take: Take): number => Math.max(at(take, 'dark'), Math.min(at(take, 'flight'), row(take, 'click2|shot4.5|s05')) - CATCH.lead)
+// sweepFromKick (read only while catchRuns is on; T127 ba 3): THE ONE MOVE BEGINS ON kickBack, not after the blow's rest, so a take that gives the
+// way from the blow to the border few frames still turns the lens slowly. The move's clock does not run on a frame on which he stands (a blow's
+// stand: his place the same as on the frame before), so the picture holds whole through a stand. And the move goes no further toward the hold's
+// place than keeps the lens's turn at `most` degrees a frame or under: `reach` is the share of the way it goes, found from the take alone.
+export const SWEEP = { most: 4 }
+// clicksHeld (read only while sweepFromKick is on; T127 bz 4, T130 c): NOTHING OF THE LENS CHANGES FROM CLICK 2 TO CLICK 3. The one move from the
+// blow's place is done on click 2 and not on the border; from click 2 to click 3 place, look and glass do not change, so both taps are seen
+// against a picture that does not move and he goes up it by his own travel; from click 3 the look comes back to him over `back` frames.
+export const CLICKS = { back: 8 }
+// how many frames from the frame after `a` to `n` he stands on (his place equal to the frame before's)
+const stoodIn = (take: Take, a: number, n: number): number => {
+  let k = 0
+  for (let m = a + 1; m <= n; m++) if (gapOf(ball(take, m), ball(take, m - 1)) < 1e-9) k++
+  return k
+}
+const turnOf = (v: View, w: View): number => {
+  const p = unit(sub(v.at, v.eye)), q = unit(sub(w.at, w.eye))
+  return (Math.acos(Math.min(1, Math.max(-1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]))) * 180) / Math.PI
+}
 const catchRun = (take: Take, n: number): View => {
-  const { cut, kick, blow, free, still, click, end } = darkFrames(take)
+  if (!LAYS.sweepFromKick) return catchRunBy(take, n, 1)
+  const { kick, end } = darkFrames(take)
+  let reach = 1
+  for (let i = 0; i < 4; i++) {
+    let peak = 0
+    for (let m = kick; m < end; m++) peak = Math.max(peak, turnOf(catchRunBy(take, m, reach), catchRunBy(take, m + 1, reach)))
+    if (peak <= SWEEP.most) break
+    reach *= (SWEEP.most / peak) * 0.98
+  }
+  return catchRunBy(take, n, reach)
+}
+const catchRunBy = (take: Take, n: number, reach: number): View => {
+  const { cut, kick, blow, still, click, end } = darkFrames(take)
+  const early = LAYS.sweepFromKick, free = early ? kick : darkFrames(take).free
   const last = at(take, 'tube') - 1
   const mid = mix3(ball(take, click), ball(take, Math.max(click, end - 1)), CATCH.up)
-  const c = evenedIn(take, n, 3, cut, last), home = evenedIn(take, end, 3, cut, last)
+  const true0 = evenedIn(take, n, 3, cut, last), home = evenedIn(take, end, 3, cut, last)
+  // clicksHeld: the move is done on click 2 (`stop`); to click 3 the look stands where it stood on click 2, and comes back to him over CLICKS.back
+  const held = early && LAYS.clicksHeld && click < end, stop = held ? click : still
+  const second = held ? Math.min(end, Math.max(click, row(take, 'click3|shot4.5|s05'))) : click
+  const back = held && n > click ? smooth(share(n, second, second + CLICKS.back)) : 1
+  const c = held && n > click ? mix3(evenedIn(take, click, 3, cut, last), true0, back) : true0
   const stand = mix3(ball(take, cut), ball(take, blow), mix(DARK.lead, 1, share(n, cut, Math.max(cut + 1, kick))))
-  const s = eased(n, free, still)
+  const s = early ? reach * eased(n - stoodIn(take, kick, Math.min(n, stop)), kick, stop - stoodIn(take, kick, stop)) : eased(n, free, still)
   // what he has gone since the border, evened: nothing before it
-  const gone: V3 = n > end ? sub(c, home) : [0, 0, 0]
+  const gone: V3 = n > end ? mul(sub(true0, home), back) : [0, 0, 0]
   const eye = add(mix3(darkEye(), holdEye(), s), mul(gone, CATCH.go))
   const p = add(mix3(stand, mix3(c, mid, s), s), mul(gone, CATCH.look))
   let nearest = Infinity
   for (let m = click; m < end; m++) nearest = Math.min(nearest, gapOf(holdEye(), ball(take, m)))
-  const glass = n <= free ? mix(DARK.wide, DARK.blow, eased(n, cut, Math.max(cut + 1, kick))) : mix(DARK.blow, DARK.near, s)
+  const wide = nearOn() ? STEEL_NEAR.wide : DARK.wide, blown = nearOn() ? STEEL_NEAR.blow : DARK.blow
+  const glass = n <= free ? mix(wide, blown, eased(n, cut, Math.max(cut + 1, kick))) : mix(blown, DARK.near, s)
   const fov = Math.max(glass, mix(fovFor(gapOf(eye, n <= free ? stand : c), DARK.most), fovFor(nearest, DARK.most), s))
   return { eye, at: aim(eye, p, mix(DARK.sx[0], DARK.sx[1], s), mix(DARK.sy[0], DARK.sy[1], s), fov), fov, sharp: c, open: 0 }
 }
@@ -318,6 +361,10 @@ export const shoulder = (take: Take, n: number): View => {
 // THE NAMES OF SEQUENCE 5 THE LENS MOVES ON (pin_s05's list of 4:24 AM, T74 d). A name the take does not carry yet falls to a share of the way between
 // the two cuts round it, so every view stands on any take; no frame is typed.
 export const LATE_NAMES = { on: 'rampOn', ramp: 'rampThrow', top: 'arcTop', torn: 'doorTorn', past: 'window.3', roof: 'windowsRoof', land: 'winLand', drain: 'drainIn' } as const
+// a name of the take, asked: its frame, or no number where the take does not have it
+const asked = (take: Take, name: string): number => {
+  try { const n = take.frameOf(name); return Number.isFinite(n) ? n : NaN } catch { return NaN }
+}
 const named = (take: Take, name: string, lo: number, hi: number, part: number): number => {
   let n = NaN
   try { n = take.frameOf(name) } catch { n = NaN }
@@ -423,7 +470,7 @@ export const MOUTH = {
 //  towerPasses, from the first window to the sixth: THE FRONT PASSES HIM. The lens closes on him over `into` of the span until he is `size` of the
 //   picture's height, keeps him that size, and gives it back over the last `out` of the span, so HQ's front runs down past him at the pace he
 //   climbs, seen larger.
-export const LAYS = { arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false }
+export const LAYS = { arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false }
 // crownMeets (a second lay of towerPasses, read only while towerPasses is on; rulings T125 hh, ll, mm): the lens comes down to `level` degrees over him, `lead`
 // frames before the first window, and stays there to `out` of the way to the sixth, so the front's rail he is about to break stands over his glass's
 // top rim and not inside his disc; `low` is added to his place down the picture while it holds.
@@ -477,17 +524,113 @@ const mouthView = (take: Take, n: number, here: V3, land: number, end: number): 
 // THE CARPET RUN IS SEEN FROM THREE QUARTERS (T127 ak 1): the lens stands `side` balls to the right of the carpet's line, so he does not come
 // straight at it: he CROSSES the picture, from `sx[0]` of its width on doorSling to `sx[1]` on the view's last frame, the tower behind him.
 export const SLING = { past: 3, over: 1.6, side: 3, off: [3.4, 2.4] as [number, number], fov: [44, 50] as [number, number], sx: [0.66, 0.34] as [number, number], sy: [0.5, 0.64] as [number, number], give: 1, take: [1, 2] as [number, number], soft: 0, sink: 0.3 }
+// THE BACKHAND's numbers (read only on a take that has doorFling and doorCatch between the strike and the sling): the lens is at its place before
+// the door `by` frames after doorFling; that place, in balls from his place on the strike (to the table's right, down the table); where the middle
+// of his way is held across the picture; the lens is at the carpet's place `past` frames after doorSling and its look on him `take` frames after
+// it; `soft`: the look goes over eased.
+export const BACK = { by: 2, off: [1.6, 4.4] as [number, number], sx: 0.5, past: 5, take: 4, soft: 1 }
+// boutHeld (T129 f): THE BOUT AT THE DOOR, round after round. On a take that has doorCatch.2 before the sling the backhand's lens is ONE LOW LENS THAT HOLDS
+// STILL through the whole bout, so that the figure of eight is learnt and is seen to quicken: it stands on the table's middle line, `back` balls
+// down the table from the Corporate's gate and `over` balls over the carpet, and looks up the table at the revolving door, held in the picture's
+// middle across and `sy` of its height down. Its glass is the narrowest that keeps the far post of BOTH Corporate slingshots in the picture with
+// `room` balls to spare: the door, both slingshots and he are in it on every frame. The lens comes there from the flight's place between
+// hqStrike's stand and `by` frames after doorFling, evenly (`soft` of an eased pace), `pre` of the way being gone over the `ahead` frames before
+// hqStrike; from then to doorSling it is still.
+// FROM THE SLING HE COMES AT THE LENS (T127 ba 5): the lens does not swing to the side; it gives way before him, `give` balls (across, down the
+// table, up) by the view's last frame, so that he grows and is never over `most` of the height (the glass widens rather than let him be larger),
+// and its look goes over from the door to him in `take` frames, he held `to` of the picture's width and height; into the drain's mouth the look
+// goes down with him by `sink` of his fall, so he drops in the picture.
+export const BOUT = { back: 2.2, over: 1.2, room: 0.25, sy: 0.6, soft: 0.3, pre: 0.3, ahead: 10, by: 7, give: [1.5, 2.4, 0] as V3, most: 0.42, take: 10, to: [0.36, 0.46] as [number, number], sink: 0.1 }
+const boutPlace = (z: number): { eye: V3; look: V3; fov: number } => {
+  const gate = table.holds.find((h) => h.id === 'corporate.gate')!, door = table.holds.find((h) => h.id === 'corporate.revolving')!
+  const left = table.slings.find((q) => q.id === 'corporate.sling.left')!, right = table.slings.find((q) => q.id === 'corporate.sling.right')!
+  const x = (left.a[0] + right.a[0]) / 2, y = gate.c[1] + BOUT.back
+  const half = Math.abs(right.a[0] - left.a[0]) / 2 + BOUT.room, deep = y - Math.min(left.a[1], right.a[1])
+  return { eye: [x, y, G0 + BOUT.over], look: [x, door.c[1], z], fov: (2 * Math.atan(((half / deep) * 9) / 16) * 180) / Math.PI }
+}
+// THE SAVE (saveWide; T129 n; a take that has doorHurl.1 after the bout's catches): the door throws him at the drain and the right Corporate
+// flipper bats him back. The bout's lens does not move: its glass opens wider ONE TIME and its look turns, from `lead` frames before doorHurl.1 to saveBat.1
+// (`take` frames after doorHurl.1 where the take has no saveBat.1; `soft` of an eased pace), to the narrowest glass that holds, with `room` of the
+// picture to spare at each edge, the revolving door (its side a ball out for him, and `tall` balls of its height), the right Corporate flipper to
+// `cap` balls beyond its pivot, and the drain's mouth (the Corporate's gate, on the floor). From saveBat.1 to the take's last doorHurl it is
+// still: both bats and both catches are seen by one picture that does not change. From the last throw he comes at the lens and the lens gives
+// way before him as on the bout's way out (BOUT.give, most, take, to, sink), its clock not running while he stands.
+export const SAVE = { lead: 2, take: 4, soft: 0.5, room: 0.03, tall: 2, cap: 0.5, most: 80 }
+const savePlace = (b: { eye: V3; look: V3; fov: number }): { mid: V3; sx: number; sy: number; fov: number } => {
+  const gate = table.holds.find((h) => h.id === 'corporate.gate')!, door = table.holds.find((h) => h.id === 'corporate.revolving')!
+  const flip = table.flippers.find((f) => f.id === 'corporate.flipper.right')!
+  const held: V3[] = [[door.c[0] - door.r - 1, door.c[1], G0 + 0.5], [door.c[0], door.c[1], G0 + SAVE.tall], [flip.pivot[0] + SAVE.cap, flip.pivot[1], G0], [flip.pivot[0], flip.pivot[1], G0 + 0.5], [gate.c[0], gate.c[1], G0]]
+  const mid: V3 = [(door.c[0] + flip.pivot[0]) / 2, (door.c[1] + gate.c[1]) / 2, G0 + 0.5]
+  let sx = 0.5, sy = 0.5, fov = b.fov
+  for (; fov < SAVE.most; fov += 0.25) {
+    // the held places' box is put in the picture's middle (three rounds), then asked whether it is in with room
+    let fits = false
+    sx = 0.5
+    sy = 0.5
+    for (let round = 0; round < 4; round++) {
+      const q = held.map((h) => seen({ eye: b.eye, at: aim(b.eye, mid, sx, sy, fov), fov }, h))
+      const x0 = Math.min(...q.map((h) => h.x)), x1 = Math.max(...q.map((h) => h.x)), y0 = Math.min(...q.map((h) => h.y)), y1 = Math.max(...q.map((h) => h.y))
+      fits = x0 >= SAVE.room && x1 <= 1 - SAVE.room && y0 >= SAVE.room && y1 <= 1 - SAVE.room
+      if (fits || round === 3) break
+      sx += 0.5 - (x0 + x1) / 2
+      sy += 0.5 - (y0 + y1) / 2
+    }
+    if (fits) break
+  }
+  return { mid, sx, sy, fov }
+}
+const boutOn = (take: Take, caught: number, sling: number): boolean => {
+  const second = asked(take, 'doorCatch.2')
+  return LAYS.boutHeld && Number.isFinite(second) && second > caught && second < sling
+}
 const slingView = (take: Take, n: number, here: V3, strike: number, sling: number, end: number): View => {
   const w = share(n, sling, end)
-  const eye: V3 = [MID + SLING.side, mix(ball(take, sling)[1] + SLING.off[0], ball(take, end)[1] + SLING.off[1], Math.pow(w, SLING.give)), G0 + SLING.over]
+  const carpet: V3 = [MID + SLING.side, mix(ball(take, sling)[1] + SLING.off[0], ball(take, end)[1] + SLING.off[1], Math.pow(w, SLING.give)), G0 + SLING.over]
   let mid: V3 = [0, 0, 0]
   for (let m = strike; m < sling; m++) mid = add(mid, mul(ball(take, m), 1 / (sling - strike)))
   // into the drain's mouth the look goes down with him by `sink` of his fall: he drops in the picture and is not cut by its lower edge
   const him: V3 = [here[0], here[1], here[2] < G0 + 0.5 ? mix(G0 + 0.5, here[2], SLING.sink) : here[2]]
+  const fov = mix(SLING.fov[0], SLING.fov[1], w)
+  // THE BACKHAND (T128 e; a take that has doorFling and doorCatch between the strike and the sling): the door flings him to the slingshot, the
+  // slingshot bats him back, the door takes him again and slings him out. BOTH BLOWS AND THE SLINGSHOT ARE HELD IN ONE PICTURE: the lens stands
+  // before the door (BACK.off), low, and looks at the middle of his way, held BACK.sx across the picture; he goes across the picture to the
+  // slingshot and back by his own travel. From the frame the door takes him again the lens goes over to the carpet's place and its look to him.
+  const fling = asked(take, 'doorFling'), caught = asked(take, 'doorCatch')
+  if (Number.isFinite(fling) && Number.isFinite(caught) && strike < fling && fling < caught && caught < sling) {
+    // THE BOUT (boutHeld; a take that has doorCatch.2 before the sling): the lens is the bout's, still to the sling; from the sling it gives way
+    // before him down the table and its look goes over from the door to him.
+    if (boutOn(take, caught, sling)) {
+      const b = boutPlace(ball(take, caught)[2]), g = share(n, sling, end), v = smooth(share(n, sling, sling + BOUT.take))
+      // THE SAVE (saveWide): the glass opens wider one time about doorHurl.1 and is still to the last throw; from there the lens gives way before him
+      const hurl = asked(take, 'doorHurl.1')
+      if (LAYS.saveWide && Number.isFinite(hurl) && hurl > caught && hurl < end) {
+        let last = hurl
+        for (let k = 2, m = asked(take, `doorHurl.${k}`); Number.isFinite(m) && m > last && m < end; m = asked(take, `doorHurl.${++k}`)) last = m
+        const bat = asked(take, 'saveBat.1'), s = savePlace(b)
+        const u0 = share(n, hurl - SAVE.lead, Number.isFinite(bat) && bat > hurl ? bat : hurl + SAVE.take), u = mix(u0, smooth(u0), SAVE.soft)
+        const run = (m: number): number => m - stoodIn(take, last, Math.max(last, m))
+        const w = share(run(n), last, run(end)), t = smooth(share(run(n), last, run(last + BOUT.take)))
+        const eye: V3 = [b.eye[0] + BOUT.give[0] * w, b.eye[1] + BOUT.give[1] * w, b.eye[2] + BOUT.give[2] * w]
+        const he: V3 = [here[0], here[1], here[2] < G0 + 0.5 ? mix(G0 + 0.5, here[2], BOUT.sink) : here[2]]
+        const fov = mix(b.fov, Math.max(s.fov, fovFor(gapOf(eye, here), BOUT.most)), u)
+        const p = mix3(mix3(b.look, s.mid, u), he, t)
+        return { eye, at: aim(eye, p, mix(mix(0.5, s.sx, u), BOUT.to[0], t), mix(mix(BOUT.sy, s.sy, u), BOUT.to[1], t), fov), fov, sharp: here, open: 0 }
+      }
+      const eye: V3 = [b.eye[0] + BOUT.give[0] * g, b.eye[1] + BOUT.give[1] * g, b.eye[2] + BOUT.give[2] * g]
+      const glass = Math.max(b.fov, fovFor(gapOf(eye, here), BOUT.most))
+      const he: V3 = [here[0], here[1], here[2] < G0 + 0.5 ? mix(G0 + 0.5, here[2], BOUT.sink) : here[2]]
+      return { eye, at: aim(eye, mix3(b.look, he, v), mix(0.5, BOUT.to[0], v), mix(BOUT.sy, BOUT.to[1], v), glass), fov: glass, sharp: here, open: 0 }
+    }
+    const from = ball(take, strike), before: V3 = [from[0] + BACK.off[0], from[1] + BACK.off[1], G0 + SLING.over]
+    // (neither clock runs on a frame on which he stands: the picture holds whole through the second blow's stand)
+    const run = (m: number): number => m - stoodIn(take, caught, Math.max(caught, m))
+    const u = smooth(share(run(n), caught, run(sling + BACK.past))), v = share(run(n), caught, run(sling + BACK.take))
+    const eye = mix3(before, carpet, u), p = mix3(mid, him, mix(v, smooth(v), BACK.soft))
+    return { eye, at: aim(eye, p, mix(BACK.sx, mix(SLING.sx[0], SLING.sx[1], w), u), mix(SLING.sy[0], SLING.sy[1], w), fov), fov, sharp: here, open: 0 }
+  }
   const v = share(n, sling - SLING.take[0], sling + SLING.take[1])
   const p = mix3(mid, him, mix(v, smooth(v), SLING.soft))
-  const fov = mix(SLING.fov[0], SLING.fov[1], w)
-  return { eye, at: aim(eye, p, mix(SLING.sx[0], SLING.sx[1], w), mix(SLING.sy[0], SLING.sy[1], w), fov), fov, sharp: here, open: 0 }
+  return { eye: carpet, at: aim(carpet, p, mix(SLING.sx[0], SLING.sx[1], w), mix(SLING.sy[0], SLING.sy[1], w), fov), fov, sharp: here, open: 0 }
 }
 const HQ_MODEL = table.models.find((m) => m.id === 'corporate.hq')!
 const HQ_FRONT = HQ_MODEL.box[1] + HQ_MODEL.box[3], HQ_TALL = HQ_MODEL.h
@@ -555,10 +698,24 @@ export const winRide = (take: Take, n: number): View => {
   if (n <= grown) return grows(take, n)
   if (n < grown + join) return mixView(grows(take, n), ride, smooth((n - grown) / join))
   if (LAYS.slingOut) {
-    if (n <= strike) return ride
     const sling = Math.min(end, Math.max(strike + 1, row(take, 'doorSling|drainIn|shot5.6|out')))
     const here = ball(take, Math.min(end, Math.max(a, n))), there = Math.min(end, sling + SLING.past)
+    // (the bout: `pre` of the way to the bout's lens is gone over the `ahead` frames before hqStrike, so less is left for after its stand)
+    if (n <= strike) {
+      const c0 = asked(take, 'doorCatch')
+      if (!(Number.isFinite(c0) && boutOn(take, c0, sling)) || n <= strike - BOUT.ahead) return ride
+      return { ...mixView(ride, slingView(take, n, here, strike, sling, end), BOUT.pre * smooth(share(n, strike - BOUT.ahead, strike))), sharp: here, open: 0 }
+    }
     const m = slingView(take, n, here, strike, sling, end)
+    // THE BACKHAND (a take that has doorFling; the view is slingView's): the lens is at its place before the door BACK.by frames after doorFling. The
+    // move there does not run on a frame on which he stands (the blow's stand): the picture holds whole through it.
+    const fling = asked(take, 'doorFling')
+    if (Number.isFinite(fling) && fling > strike && fling < sling) {
+      const caught = asked(take, 'doorCatch'), bout = Number.isFinite(caught) && boutOn(take, caught, sling)
+      const by = Math.min(sling, fling + (bout ? BOUT.by : BACK.by)), still = stoodIn(take, strike, by)
+      const u = Math.min(1, Math.max(0, (n - strike - stoodIn(take, strike, n)) / Math.max(1, by - strike - still)))
+      return n >= by ? m : { ...mixView(ride, m, bout ? mix(BOUT.pre, 1, mix(u, smooth(u), BOUT.soft)) : smooth(u)), sharp: here, open: 0 }
+    }
     return n >= there ? m : { ...mixView(ride, m, smooth((n - strike) / (there - strike))), sharp: here, open: 0 }
   }
   // THE WAY DOWN (T108 e, i; T109 P5): from the landing the lens is at the drain's mouth; it comes there by one move that begins `after` frames after the roof and ends `past` frames after the landing
@@ -673,17 +830,27 @@ export const LATE_SHOTS: { view: string; shots: string; from: keyof typeof NAMES
   { view: '16 the-win', shots: '5.2 5.3 5.4 5.5', from: 'flight', to: 'tube', lens: winRide },
   { view: '20 tube-ride', shots: '5.6', from: 'tube', to: 'out', lens: tubeRide }
 ]
+// pipeLate (T127 bg 2, T128 z 2): THE CUT INTO THE PIPE falls `by` frames after the take's name for the pipe, on the first frame on which nothing of
+// the pipe's cap covers him (named by the owner of sequence 5's piece from its drawn frames). The pipe's view is not moved: it is on that frame what
+// it was on that frame; only the frame it is first shown on changes. On the frames between, view 16's lens stands on its last picture.
+export const PIPE_LATE = { by: 4 }
 // The frame a shot begins on: the take's frame for its name.
 const beginsAt = (take: Take, name: keyof typeof NAMES): number => at(take, name)
 export const lateShotAt = (take: Take, n: number): (typeof LATE_SHOTS)[number] | null => {
   for (const s of LATE_SHOTS) {
     // (catchRuns: view 14 ends on the border of sequence 5 and view 15 holds no frame)
     if (LAYS.catchRuns && s.lens === shoulder) continue
-    if (n >= beginsAt(take, s.from) && n < beginsAt(take, LAYS.catchRuns && s.lens === darkFlipper ? 'flight' : s.to)) return s
+    // (pipeLate: the cut into the pipe falls PIPE_LATE.by frames after the take's name for it, and never on or after the scene's last frame)
+    const late = (name: keyof typeof NAMES): number => beginsAt(take, name) + (LAYS.pipeLate && name === 'tube' ? Math.max(0, Math.min(PIPE_LATE.by, beginsAt(take, 'out') - beginsAt(take, 'tube') - 1)) : 0)
+    if (n >= late(s.from) && n < late(LAYS.catchRuns && s.lens === darkFlipper ? 'flight' : s.to)) return s
   }
   return null
 }
-export const lateViewAt = (take: Take, n: number): View | null => lateShotAt(take, n)?.lens(take, n) ?? null
+// (pipeLate: on the frames between the take's name for the pipe and the cut, view 16's lens stands on its last picture: he is under the floor)
+export const lateViewAt = (take: Take, n: number): View | null => {
+  const s = lateShotAt(take, n)
+  return s ? s.lens(take, LAYS.pipeLate && s.lens === winRide ? Math.min(n, beginsAt(take, 'tube') - 1) : n) : null
+}
 export const lateLensOf = (take: Take) => (n: number): CameraPose | null => {
   const v = lateViewAt(take, n)
   return v ? poseOf(v) : null
