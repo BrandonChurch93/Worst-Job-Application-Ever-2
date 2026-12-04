@@ -283,7 +283,8 @@ describe('polish keys: the page gives the arrow back on the live site', () => {
 })
 
 describe('polish keys: the film of step 1 is left as it was', () => {
-  it('draws no held key, no thrown light, and its pile where it lay', () => {
+  // Switched off for change note 012; its stand-in: tests/c8s-step1-pile.test.ts, "draws no held key, no thrown light, and the strips of the arrow in the tray of the machine".
+  it.skip('draws no held key, no thrown light, and its pile where it lay', () => {
     const s = new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver: new ScriptDriver(), film: filmOptions('step1') })
     let pile = false
     let struck = 0

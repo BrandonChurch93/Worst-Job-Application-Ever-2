@@ -6,9 +6,11 @@ import { BREAKS, CUE } from '../../boss/film/cues'
 import { arrowAt } from '../../boss/film/path'
 import { hash01 } from '../../core/random'
 import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
+import { played } from './pairs'
+import { walkKeptOff } from './walk'
 import { PAGE } from '../layout'
 import type { Puff } from './stuff'
-import { byFinish, coversFace, FINISH, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
+import { arrowsAt, byFinish, coversFace, FINISH, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
 import { lumpAt, lx, ly, slabOf, type Lump, type Wedge } from './plan'
 
 export const FURROW = {
@@ -277,6 +279,9 @@ export function thinnedAt(x: number, y: number, seed: number): number {
 export function clearedAt(x: number, y: number, half: number): number {
   const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
   if (Math.hypot(px - KEEP.button.x, py - KEEP.button.y) < KEEP.clear + half) return CUE.FALL
+  // (The Builder, 5:46 AM MT, December 2: with the fight's film-only length on, the three places kept for the walk as well (walk.ts): what a longer fight leaves lying on his
+  // path, by the button's box or by the letters is gone with the boss's fall, like what lies in the button's round. With the length off nothing is asked of them here.)
+  if (played() && walkKeptOff(px, py) < half) return CUE.FALL
   return onLane(px, py, half) ? CUE.FALL : Infinity
 }
 // The ground he walks and kneels on (the Builder, 2:56 and 3:08 PM MT; the boss helper for the fall's crater: no standing rim, no hollow inside the arena's clear round of the kneel spot from the fire on).
@@ -570,8 +575,9 @@ export type Carry = (l: Lump, f: number) => { x: number; y: number; z: number } 
 // Does a thrown piece stay FURROW.blown.arrow px or more (and its own half) from the arrow, in space where he flies, on every frame it is in the air?
 export function wayClear(to: Lump, carry?: Carry): boolean {
   for (let f = Math.ceil(to.born); f <= to.born + to.air * 60 + 1; f++) {
-    const him = arrowAt(f), p = carry?.(to, f) ?? lumpAt(to, (f - to.born) / 60)
-    if (him && Math.hypot(p.x - lx(him.x), p.y - ly(him.y), p.z - (him.z ?? 0)) < FURROW.blown.arrow + to.size / 2) return false
+    // (arrowsAt: with the fight's film-only length on he may be in many places while one frame of the file stands on the screen.)
+    const p = carry?.(to, f) ?? lumpAt(to, (f - to.born) / 60)
+    for (const him of arrowsAt(f)) if (Math.hypot(p.x - lx(him.x), p.y - ly(him.y), p.z - (him.z ?? 0)) < FURROW.blown.arrow + to.size / 2) return false
   }
   return true
 }

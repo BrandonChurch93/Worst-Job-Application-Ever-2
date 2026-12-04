@@ -5,6 +5,7 @@ import { local, type Zone } from '../zone'
 
 // The draw of the port, seen: streaks of dust that run over the page into the cup while the port pulls. The page gives a shape `loader.draw` whose `v` is how hard the port pulls, 0 to 1.
 // A second number, if given, is how far out the streaks start, of `far` (TRIAL, Order PV6: the waiting port draws from nearer).
+// A fourth, if given, is how many seconds ahead of the scene's clock the streaks and rings are drawn: the film's shorter fight ends on the streaks the cut that follows it begins on.
 // A third, if given, is how far the port only waits, 0 to 1 (TRIAL, Order PV7): the waiting port draws motes, not streaks. At 1 a streak is `wait[0]` of its length, `wait[1]` of the streaks are left out, and no ring of air is drawn.
 // `rings` rings of air close on the port, each from `ring[0]` px to `ring[1]` px in `ring[2]` seconds, drawn as `arcs` short streaks `thick` px wide.
 // `count` streaks start `far` px from the port and end `near` px from it, each in `seconds` (the slowest and the fastest); `swirl` is how far round the port one turns on its way, in radians; `long` its length at the start and at the cup, `wide` its width, `high` its height over the page at the start, all in px.
@@ -47,9 +48,10 @@ export function poseSuction(o: THREE.Object3D, z: Zone, ctx: RealContext): void 
   const c = local(z, PORT.x * BALL, PORT.y * BALL)
   const far = DRAW.far * Math.max(0, Math.min(1, ctx.byId.get('loader.draw')?.v?.[1] ?? 1))
   const waits = Math.max(0, Math.min(1, ctx.byId.get('loader.draw')?.v?.[2] ?? 0))
+  const time = ctx.time + (ctx.byId.get('loader.draw')?.v?.[3] ?? 0)
   for (let i = 0; i < DRAW.count; i++) {
     const period = DRAW.seconds[0]! + (DRAW.seconds[1]! - DRAW.seconds[0]!) * chance(i, 1)
-    const u = ctx.time / period + chance(i, 2)
+    const u = time / period + chance(i, 2)
     const f = u - Math.floor(u)
     const lap = Math.floor(u)
     const from = 6.283185307179586 * chance(i + lap * 7, 3)
@@ -62,7 +64,7 @@ export function poseSuction(o: THREE.Object3D, z: Zone, ctx: RealContext): void 
     m.setMatrixAt(i, at.compose(place, turn, size.set(long, wide, 1)))
   }
   for (let i = 0; i < DRAW.rings; i++) {
-    const u = ctx.time / DRAW.ring[2]! + i / DRAW.rings
+    const u = time / DRAW.ring[2]! + i / DRAW.rings
     const f = u - Math.floor(u)
     const r = (DRAW.ring[0]! + (DRAW.ring[1]! - DRAW.ring[0]!) * f * f) * (0.4 + 0.6 * pull)
     const long = (6.283185307179586 * r) / DRAW.arcs

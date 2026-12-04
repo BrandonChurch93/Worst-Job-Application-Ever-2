@@ -17,7 +17,7 @@ import { carriedAt } from './carry'
 import { UNDER, underlit } from '../lava/under'
 import { ARENA, EYE, PAGE, SLABS } from '../layout'
 import { KEEP } from '../clear'
-import { pieceKeeps, pieceTrod, plateSink, plateTrod, standsAt } from './feet'
+import { pieceKeeps, pieceTrod, plateSink, plateTrod, playedNow, standsAt } from './feet'
 import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import type { Kit } from '../props'
 import { lumpGeometry, setOldStands } from '../wreck'
@@ -25,7 +25,7 @@ import { makeStands, paneFlat } from './stands'
 import { pillarCuts, stumpRubble } from './cuts'
 import { finishBeamAt } from '../../boss/film/beam'
 import { FURROW, stoneFlight, stoneCoversFrom, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut, slabCoversFrom } from './furrow'
-import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
+import { ARROW, arrowHalts, blownOut, byFinish, nearArrow, restsAt } from './arrow'
 import { heaveRocks, heaveSlabs } from './heave'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
@@ -315,7 +315,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       return [char * 0.8, char + wide * 0.35, char + wide].map((u, k) => {
         const x = s.x + side * s.nx * u, y = s.y + side * s.ny * u
         let keep = 1
-        for (const a of arrowHalts()) if (a.to >= s.born) keep = Math.min(keep, Math.min(1, Math.max(0, (Math.hypot(x + 960 - a.x, 540 - y - a.y) - ARROW.gap) / (T.ash.clear - ARROW.gap))))
+        for (const a of restsAt(x + 960, 540 - y, T.ash.clear)) if (a.to >= s.born) keep = Math.min(keep, Math.min(1, Math.max(0, (Math.hypot(x + 960 - a.x, 540 - y - a.y) - ARROW.gap) / (T.ash.clear - ARROW.gap))))
         return marks.add(x, y, 0.2, { aCol: [...ASH, [T.ash.dark, T.ash.dark, 0][k]! * keep], aLife: [s.born, -2, 0, 0] })
       })
     })
@@ -683,7 +683,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           if (age < 0 || f >= raft.sweptW![n]!) { raft.boxes!.setMatrixAt(n, none); return }
           // A plate the shock wall lifts jumps as the wall passes and comes down tipped.
           const hop = w.from !== undefined && !w.life && age < WOUND.wedge.hopLong ? SHOCK.slam.high[0] * WOUND.wedge.hop * Math.sin((Math.PI * age) / WOUND.wedge.hopLong) : 0
-          const stands = standsAt(raft.trodW![n]!, f)
+          const stands = standsAt(raft.trodW![n]!, playedNow(f))
           const tip = w.tip * Math.min(1, age / WOUND.wedge.rise) ** 0.6 * stands
           const c = Math.cos(w.out), s = Math.sin(w.out), ct = Math.cos(tip), st = Math.sin(tip)
           const c2 = Math.cos(w.out + w.turn), s2 = Math.sin(w.out + w.turn)
@@ -719,7 +719,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           const nx = at.x, ny = at.y, nz = at.z
           if (l.slab0 !== undefined && l.slab0 !== l.slab && (f - l.born) / fps < l.air) { const c = carriedAt(l, f); if (c) { car.set(c.x, c.y, c.z).applyMatrix4(back.copy(raft.group.matrix).invert()); at.x = car.x; at.y = car.y; at.z = car.z } }
           // (What the finishing beam throws breaks where it lands: only a small piece of it stays. The same for an older piece the boss's fall throws off (breaks).)
-          const keeps = pieceKeeps(l, standsAt(raft.trodL![n]!, f)) * (l.hole < 0 && (l.born >= CUE.FIRE || l.breaks) && (f - l.born) / fps >= l.air ? Math.min(1, FURROW.rest / l.size) : 1)
+          const keeps = pieceKeeps(l, standsAt(raft.trodL![n]!, playedNow(f))) * (l.hole < 0 && (l.born >= CUE.FIRE || l.breaks) && (f - l.born) / fps >= l.air ? Math.min(1, FURROW.rest / l.size) : 1)
           m4.compose(v.set(at.x, at.y, at.z * keeps), q.setFromEuler(e.set(at.turn * 0.7, at.turn * 1.3, at.turn)), sc.set(l.size, l.size * (0.65 + 0.35 * l.pale), l.size * l.flat).multiplyScalar((l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps))
           // A piece of the spray is drawn out along its way: a streak as long as it goes in `streak` frames.
           if (l.streak) {

@@ -32,6 +32,8 @@ export const WIN_TYPE = { font: 'inter-600', px: 44 }
 export const PAPER_TITLE = { font: 'inter-600', px: 14 }
 export const PAPER_LINES = [0.36, 0.44, 0.52, 0.6, 0.7, 0.78, 0.86]
 export const SLOT = { w: 96, h: 10, cx: ZONE.x + ZONE.w * 0.84, cy: FORM_BOTTOM + 9 }
+// The film's machine stands on the bare page under the drop zone, clear of it on every side: the line where its two rollers meet.
+export const FILM_SLOT = { w: 104, h: 10, cx: ZONE.x + 540, cy: FORM_BOTTOM + 136 }
 // The machine's name plate: orange plastic beside the slot, on the side the tug does not use, its type large enough to be read at half size.
 export const PLATE_TYPE = { font: 'inter-600', px: 34, align: 'centre' as const }
 export const PLATE = { pad: 22, h: 52, gap: 18, thick: 8, r: 10 }

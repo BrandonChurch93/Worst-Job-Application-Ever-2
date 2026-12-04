@@ -4,16 +4,18 @@ import type { CameraPose } from '../../../stage/types'
 import { config } from '../../../config'
 import { buttonWidth, RIGHT } from '../../../shell/parts'
 import { CONTINUE_Y } from '../layout'
-import { browseBox, HALF_X, landing, PAPER, PAPER_REST, SLOT, TILE, ZONE } from './layout'
+import { browseBox, FILM_SLOT, HALF_X, landing, PAPER, PAPER_REST, SLOT as SITE_SLOT, TILE, ZONE } from './layout'
 
-// How much later than before change note 002 the film's bite and all that follows it come, in seconds: the room the new beats before the bite take. The tug, the loss and the strips keep their shape and their length.
-export const LATE = 1.5
+// How much later than before change note 002 the film's bite and all that follows it come, in seconds: the room the beats before the bite take, with the slower start of change note 012. The tug keeps its shape and its length.
+export const LATE = 2.6
 // How long the film holds on "Resume received" before the page turns, in seconds: the room the narrator's line on that message takes. The unit ends half a second after the turn starts.
-export const HOLD = 5.5
+export const HOLD = 5.47
 const TURN = config.film.units.find((u) => u.id === 'step1')!.seconds - 0.5
 
 // Seconds of the stage: the sheet's slide in, the bite, the tug in the film, and how long the arrow stays lost, live and in the film.
-export const RESUME_TIMES = { paperSlide: 0.42, bite: 0.4, tugFilm: 4.52, lost: 0.3, lostFilm: 0.84 }
+export const RESUME_TIMES = { paperSlide: 0.42, bite: 0.4, tugFilm: 4.52, lost: 0.3, lostFilm: 1.1 }
+// Change note 012, items 14, 16 and 17, in the film (film mode, so the cut list has the frames the picture has; the live site has none of it): the arrow is dragged to the mouth over `lostFilm` seconds and goes through the cutters in `through`, its strips coming out below in the same frames; they lie `lie` seconds before they gather, which takes `gather`. The arrow comes back whole in the tray, `off` px north of where it used to, and drags itself as far as it used to; the machine stays up `tidy` seconds after the message, until the arrow is off its tray.
+export const REAL = { through: 0.5, lie: 0.14, off: 50, gather: 0.38, tidy: 1.2 }
 // The beats before the bite, in seconds, in the film and on the live site, where the visitor sets the pace and each beat takes the room it needs: how long Browse stays down, the folder's way up and down, the file lit before the sheet leaves, the sheet's flight to the drop zone, how long it lies there, and the wind. The machine and its plate are up `machine` into the wind. `wait` is how long an idle visitor's folder stands open before the page picks the file itself.
 export const FLOW = {
   film: { press: 0.1, pop: 0.25, shut: 0.25, lit: 0.12, fly: 0.45, lie: 0.25, wind: 0.8 },
@@ -24,25 +26,50 @@ export const FLOW = {
 export const WIND = { off: 0.16, bend: 70, high: 64, swing: 0.75, turns: 1.6, streaks: 10, life: 0.36, every: 0.065, speed: 1800, heading: 0.52, long: [264, 168, 312], wide: 6, z: 30, spread: 250 }
 
 export const TUG = { stiff: 2600, damp: 36, strainPx: 9.6, lead: 0.4, shoulder: { x: 14, y: 30 }, hands: 31, rateLag: 0.07, inside: 4, least: 28, reach: { rest: 43, min: 37, max: 52, bite: 26, haul: 70 } }
-export const BITE = { x: SLOT.cx - PAPER.w / 2, y: SLOT.cy - PAPER.h + 11, jerk: 9, settle: 0.5, snap: 0.72 }
-export const HOOD = { y: SLOT.cy + 17, z: 26 }
+// What stands round the mouth, on the live site and in the film: where the bitten sheet lies, where the strips come out and how high, where the arrow's strips pile, and the film's frame of the tug.
+export interface Mouth {
+  film: boolean
+  SLOT: { w: number; h: number; cx: number; cy: number }
+  BITE: { x: number; y: number; jerk: number; settle: number; snap: number }
+  HOOD: { y: number; z: number }
+  PILE: { x: number; y: number }
+  FRAME: { w: number; mid: number; top: number }
+}
+const mouthOf = (slot: Mouth['SLOT'], film: boolean): Mouth => ({
+  film,
+  SLOT: slot,
+  BITE: { x: slot.cx - PAPER.w / 2, y: slot.cy - PAPER.h + 11, jerk: 9, settle: 0.5, snap: 0.72 },
+  HOOD: film ? { y: slot.cy + 46, z: 9 } : { y: slot.cy + 17, z: 26 },
+  PILE: film ? { x: slot.cx - 20, y: slot.cy + 62 } : { x: slot.cx - 20, y: slot.cy + 60 },
+  FRAME: film ? { w: 676, mid: slot.cx, top: slot.cy - 200 } : { w: 620, mid: slot.cx + 4, top: slot.cy - 205 }
+})
+const SITE = mouthOf(SITE_SLOT, false)
+const FILM = mouthOf(FILM_SLOT, true)
+// The film's place of the mouth and its timing go by the mode the page runs in; what the machine looks like goes by the film's lens, where it is drawn.
+export const mouthFor = (film: boolean): Mouth => (film ? FILM : SITE)
+export const BITE = SITE.BITE
+export const HOOD = SITE.HOOD
 export const FRINGE = { from: 0.12, step: 0.03, rate: 1.2, most: 0.34 }
-export const PILE = { x: SLOT.cx - 20, y: SLOT.cy + 60 }
+export const PILE = SITE.PILE
 export const SHRED = { in: 0.3, gone: 0.46, strips: 0.12, pile: 0.64, pileSeconds: 1.14, empty: 1.56, emptySeconds: 0.75, hold: 0.3, zip: 1.78, zipSeconds: 1.0, end: 2.8 }
+// The film's: the strips gather as soon as they lie, so the arrow is whole while the camera is still at the machine; it stands whole and held until "Resume received" does, and that has to come before `end`, where this stage is over.
+export const FILM_SHRED: typeof SHRED = { in: 0.1, gone: REAL.through, strips: 0, pile: 0, pileSeconds: REAL.through + REAL.lie, empty: REAL.through + 0.1, emptySeconds: 0.46, hold: 0.22, zip: REAL.through + REAL.lie, zipSeconds: REAL.gather, end: REAL.through + 0.8 }
+export const shredFor = (film: boolean): typeof SHRED => (film ? FILM_SHRED : SHRED)
 export const TRUDGE = { x: 96, y: 84, first: [0.42, 0.62] as [number, number], share: 0.42, second: [0.8, 1.02] as [number, number] }
 export const END = { sag: 0.03 }
 // The film's hold on the message, every time in seconds before the page turns: the arrow looks up at the message from where it dragged itself, goes up under it and sags, then trudges to Continue and presses it. `under` is where it stands under the message, as shares of the drop zone.
 export const AFTER = { look: 3.35, up: [3.05, 2.45] as [number, number], under: { x: 0.52, y: 0.83 }, sag: 2.28, go: [1.7, 0.52] as [number, number], on: { x: -6, y: 2 }, press: 0.3 }
-// The film before the bite, every time a second of the unit: a wind-up where it stands, a strut to Browse files, a look at the ordinary field, the press; a start at the folder, a walk to the file, the pick; proud, it struts back to stand by its sheet in the drop zone and dusts itself off; the wind makes it start and it runs after the sheet. `drop` is the second the wind lets the sheet go over the slot.
+// The film before the bite, every time a second of the unit: it looks at the new field where it stands, winds up and walks to Browse files in more than a second (change note 012, item 14), a look at the ordinary field, the press; a start at the folder, a walk to the file, the pick; proud, it struts back to stand by its sheet in the drop zone and dusts itself off; the wind makes it start and it runs after the sheet. `drop` is the second the wind lets the sheet go over the slot.
 export const RESUME = {
-  leave: 17.8, walk: [18.0, 18.5] as [number, number], on: { x: 12, y: 6 }, press: 18.75,
-  see: 18.87, toFile: [18.96, 19.26] as [number, number], file: { x: -8, y: -4 }, pick: 19.4,
-  proud: 19.56, back: [19.66, 20.06] as [number, number], beside: { x: 58, y: 66 }, dust: 20.1,
-  gust: 20.26, chase: [20.48, 20.92] as [number, number], near: { x: -96, y: -176 },
+  look: 18.02, leave: 18.3, walk: [18.5, 19.6] as [number, number], on: { x: 12, y: 6 }, press: 19.85,
+  see: 19.97, toFile: [20.06, 20.36] as [number, number], file: { x: -8, y: -4 }, pick: 20.5,
+  proud: 20.66, back: [20.76, 21.16] as [number, number], beside: { x: 58, y: 66 }, dust: 21.2,
+  gust: 21.36, chase: [21.58, 22.02] as [number, number], near: { x: -96, y: -176 },
   raise: 0, high: 0, drop: 19.52 + LATE
 }
 // The temper of the tug: a stamp as the sheet is caught, a wind-up before each haul, a second stamp, and nothing in the half second before the key picture. Then the big bite: a start, and it stands scared and still, pulled thin, until the sheet goes.
-export const TEMPER = { stamps: [20.14 + LATE, 22.02 + LATE], stamp: 330, hauls: [20.2 + LATE, 20.9 + LATE, 21.66 + LATE, 22.46 + LATE], scared: 23.2 + LATE, back: [23.52 + LATE, 23.96 + LATE], lost: [0, 0.46] as [number, number] }
+const temperOf = (late: number) => ({ stamps: [20.14 + late, 22.02 + late], stamp: 330, hauls: [20.2 + late, 20.9 + late, 21.66 + late, 22.46 + late], scared: 23.2 + late, back: [23.52 + late, 23.96 + late], lost: [0, 0.46] as [number, number] })
+export const TEMPER = temperOf(LATE)
 
 const TUG_CURVE: [number, number, number, number][] = [
   [0, 0.125, 0.2, 4], [0.3, 0.15, 0.14, 0], [0.8, 0.11, 0.28, 25], [1.05, 0.26, -0.12, 5], [1.55, 0.22, 0.42, 22], [1.8, 0.37, 0.06, 0], [2.3, 0.33, 0.52, 24],
@@ -64,6 +91,7 @@ export const tugCurve = (t: number): number => tugAt(t, 1)
 export const tugReach = (rate: number): number => Math.min(TUG.reach.max, Math.max(TUG.reach.min, TUG.reach.rest + rate * (rate > 0 ? TUG.reach.bite : TUG.reach.haul)))
 
 function tugPoint(tau: number): { x: number; y: number } {
+  const { SLOT } = FILM
   const amount = tugCurve(tau)
   const reach = tugReach((tugCurve(tau + 0.03) - tugCurve(tau - 0.03)) / 0.06)
   const lean = tugAt(tau, 2)
@@ -88,10 +116,14 @@ export interface Writer {
 // The film of the stage, every time a second of the unit. It answers the seconds of the drop, the bite and the loss.
 export function planResume(w: Writer): { drop: number; bite: number; lost: number } {
   // step1.resume: a wind-up, a strut to Browse files, the press, a start at the folder, the pick of the file, a proud strut back to the sheet, a start at the wind, a run after the sheet
+  const { SLOT, PILE } = FILM
+  const SHRED = FILM_SHRED
+  const lostFor = RESUME_TIMES.lostFilm
   const land = landing()
   const chip = browseBox()
   const browse = { x: chip.x + chip.w / 2 + RESUME.on.x, y: chip.y + chip.h / 2 + RESUME.on.y }
   const file = { x: PAPER_REST.x + PAPER.w / 2 + RESUME.file.x, y: PAPER_REST.y + PAPER.h / 2 + RESUME.file.y }
+  if (RESUME.look >= 0) w.cue(RESUME.look, { react: 'doubleTake' })
   w.cue(RESUME.leave, { react: 'anticipate' })
   w.cue(RESUME.leave + 0.02, { act: 'confident' })
   w.to(RESUME.walk[0], RESUME.walk[1], browse.x, browse.y, { arc: -34 })
@@ -129,7 +161,7 @@ export function planResume(w: Writer): { drop: number; bite: number; lost: numbe
   w.cue(lost + TEMPER.lost[1], { react: 'cower' })
 
   // step1.shredded: where it comes back together. It sags at what the form says and stays an arrow, then drags itself off the slot in two pulls with a stop between, bent and low
-  const whole = lost + RESUME_TIMES.lostFilm + SHRED.end
+  const whole = lost + lostFor + SHRED.end
   w.to(lost + 0.1, lost + 0.2, PILE.x, PILE.y, { ease: 'out' })
   w.cue(whole + END.sag, { act: 'exhausted' })
   const pull = (t0: number, t1: number, x: number, y: number, o: MoveOptions): boolean => {
@@ -137,10 +169,11 @@ export function planResume(w: Writer): { drop: number; bite: number; lost: numbe
     w.to(t0, t1, x, y, o)
     return true
   }
-  pull(whole + TRUDGE.first[0], whole + TRUDGE.first[1], PILE.x + TRUDGE.x * TRUDGE.share, PILE.y + TRUDGE.y * TRUDGE.share, { ease: 'out' })
-  pull(whole + TRUDGE.second[0], whole + TRUDGE.second[1], PILE.x + TRUDGE.x, PILE.y + TRUDGE.y, { ease: 'out' })
+  const off = TRUDGE.y + REAL.off
+  pull(whole + TRUDGE.first[0], whole + TRUDGE.first[1], PILE.x + TRUDGE.x * TRUDGE.share, PILE.y + off * TRUDGE.share, { ease: 'out' })
+  pull(whole + TRUDGE.second[0], whole + TRUDGE.second[1], PILE.x + TRUDGE.x, PILE.y + off, { ease: 'out' })
   // The hold on the message: every move that has its room before the page turns is made, so a shorter unit only loses the last of them.
-  const turn = lost + RESUME_TIMES.lostFilm + SHRED.empty + SHRED.emptySeconds + SHRED.hold + HOLD
+  const turn = lost + lostFor + SHRED.empty + SHRED.emptySeconds + SHRED.hold + HOLD
   if (turn - AFTER.look > w.free() && turn - AFTER.look < TURN) w.cue(turn - AFTER.look, { react: 'doubleTake' })
   if (pull(turn - AFTER.up[0], turn - AFTER.up[1], ZONE.x + ZONE.w * AFTER.under.x, ZONE.y + ZONE.h * AFTER.under.y, { ease: 'out', arc: 8 })) w.cue(turn - AFTER.sag, { react: 'cower' })
   const wide = buttonWidth('copy:step1.continue')
@@ -153,10 +186,12 @@ export function planResume(w: Writer): { drop: number; bite: number; lost: numbe
 
 // The film camera in the tug: one straight move in, one still frame, one straight move out. Until the wind it is at home, where the drop zone and the folder are both whole in the picture. The eye goes down one line from home to the frame with one ease on all of it and looks straight down the whole way, so one point of the page keeps its place on the screen. The frame holds the drop zone's lower rim, the slot, the machine, the whole cursor with its arms and where the pile lands, and stands still from before the first bite until the pile is down.
 const TUG_EDGE = HALF_X - 16
-const TUG_FRAME = { w: 620, mid: SLOT.cx + 4, top: SLOT.cy - 205 }
-const tugFrame = (): { x: number; y: number; w: number; h: number } => ({ x: Math.min(TUG_EDGE - TUG_FRAME.w, TUG_FRAME.mid - TUG_FRAME.w / 2), y: TUG_FRAME.top, w: TUG_FRAME.w, h: (TUG_FRAME.w * 9) / 16 })
-// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved.
-export const CAMERA = { in: [20.28, 21.2] as [number, number], key: 23.025, out: [26.2 + LATE, 26.8 + LATE] as [number, number] }
+const tugFrame = (): { x: number; y: number; w: number; h: number } => {
+  const f = FILM.FRAME
+  return { x: Math.min(TUG_EDGE - f.w, f.mid - f.w / 2), y: f.top, w: f.w, h: (f.w * 9) / 16 }
+}
+// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved. It starts out when the arrow is whole again and is home before the message shows.
+export const CAMERA = { in: [21.38, 22.3] as [number, number], key: 24.125, out: [29.13, 29.43] as [number, number] }
 const glide = (t: number): number => {
   const u = Math.min(1, Math.max(0, t))
   return u * u * u * (u * (u * 6 - 15) + 10)

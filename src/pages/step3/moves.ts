@@ -1,10 +1,13 @@
 import { config, filmUncut } from '../../config'
 
 // The film's shots that move where the shot list names a standing view: one eased move over the whole shot, from the view's own place to the place given here. `shot` is the view's name in the shot list and `nth` which of its shots in turn, from 0. `tier` is the floor the place is measured on, and `eye` and `at` are where the lens is and where it looks when the shot ends, as `[across from the middle, down the tier, up]` in balls. `from`, where a move has it, is where the shot starts in the film in place of the view's own place, given the same way.
-export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] } }
+export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] }; flat?: boolean }
 export const MOVES: Move[] = [
   { shot: 'table-replyall', nth: 0, tier: 1, eye: [2.6, 9.8, 4.8], at: [2.8, 4.4, -2], from: { eye: [0.2, 12.0, 5.2], at: [0.3, 6.8, -2] } },
-  { shot: 'street-gate', nth: 0, tier: 2, eye: [-0.8, 4.5, 1.2], at: [0, 0.6, -2.6] }
+  { shot: 'street-gate', nth: 0, tier: 2, eye: [-0.8, 4.5, 1.2], at: [0, 0.6, -2.6] },
+  { shot: 'spent-lean', nth: 0, tier: 2, eye: [-2.1, 31.11, 17.75], at: [-2.1, 18.75, 0.1], from: { eye: [-1.64, 32.36, 19.03], at: [-1.64, 19.1, 0.1] } },
+  { shot: 'spent-near', nth: 0, tier: 2, eye: [-6.88, 22.348, 7.792], at: [-6.88, 17.9, 0.1], from: { eye: [-6.88, 22.526, 8.1], at: [-6.88, 17.9, 0.1] } },
+  { shot: 'spent-above', nth: 0, tier: 2, flat: true, eye: [-2.15, 17.7, 22.19], at: [-2.15, 17.7, 0.1], from: { eye: [-2.15, 17.7, 24.36], at: [-2.15, 17.7, 0.1] } }
 ]
 
 export const moveAt = (film: readonly (readonly [number, string, number])[], i: number, time: number): { move: Move; k: number } | null => {

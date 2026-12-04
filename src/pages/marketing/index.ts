@@ -8,8 +8,8 @@ import { words } from '../../shell/words'
 import { careersCaptionLow, CAREERS_TOP } from '../../ui/said'
 import type { DrawList, GagInfo, Hint, PageContext, PageLogic, Pointer, Shape, StepIo } from '../../stage/types'
 import { careersLayout, PAGE, perkStates, T, TAPE, TICKER, WIDTH, Z } from './layout'
-import { AT_ROW, COMPARE, DRAFT, MOVE, REST, STAND_BEFORE, WAIT } from './opening'
-import { CUES, LANDING, OPENING, pageAt, planOf, pointerAt, PRESS_AT, REJECTED_CUES, scrollAt, type Marks, type Plan } from './script'
+import { AT_ROW, COMPARE, DRAFT, LOOKS, MOVE, REST, STAND_BEFORE, WAIT } from './opening'
+import { CUES, LANDING, lookAt, OPENING, pageAt, planOf, pointerAt, PRESS_AT, REJECTED_CUES, scrollAt, type Marks, type Plan } from './script'
 
 const dt = 1 / stepHz
 const hover = config.scale.heights.cursorHover
@@ -333,6 +333,7 @@ export function makePage(): PageLogic {
           s.cue++
         }
       }
+      if (DRAFT && LOOKS.length && s.mode === 'film' && !rejected()) io.cursor.aim(lookAt(plan, io.time))
       if (DRAFT && s.mode === 'film' && !rejected() && io.time >= PRESS_AT - MOVE.seconds && io.time < PRESS_AT) {
         const at = pageAt(marks, plan, io.time)
         io.cursor.place(at.x, at.y)
