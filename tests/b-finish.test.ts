@@ -314,8 +314,9 @@ describe('the legs rule: the arrow has legs in the power-up and in the finish on
   it('is reached from nowhere but the finish and the fight scene: no other file of the site takes the standing figure in', () => {
     const src = path.resolve(__dirname, '..', 'src')
     // The fight scene (src/scenes/fight) is a page of its own in which he keeps his arms and legs from the waking to the last frame (the lead's order 679
-    // point 4; the fight director's ruling of 1:57 AM MT, December 4): its files may take the figure in. The rule stands for every other file.
-    const own = [path.join(src, 'cursor', 'stand'), path.join(src, 'boss', 'finish'), path.join(src, 'scenes', 'fight')]
+    // point 4; the fight director's rulings of 1:57 and 2:07 AM MT, December 4): its files, and the files of his acting in the fight (src/cursor/fight),
+    // may take the figure in. The rule stands for every other file.
+    const own = [path.join(src, 'cursor', 'stand'), path.join(src, 'boss', 'finish'), path.join(src, 'scenes', 'fight'), path.join(src, 'cursor', 'fight')]
     const takers: string[] = []
     const walk = (dir: string): void => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
