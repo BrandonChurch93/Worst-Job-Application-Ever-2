@@ -1,4 +1,4 @@
-import numpy as np, soundfile as sf, scipy.signal as ss
+import numpy as np, soundfile as sf, scipy.signal as ss, os, sys, atexit, zlib
 SR = 48000; FPS = 60; SPF = SR // FPS
 K = '/home/user/workspace/wjae/out/work/sound-trials/round3/src/audio/kept/'
 def load(n):
@@ -6,8 +6,19 @@ def load(n):
 def g(d): return 10 ** (d / 20)
 def rms(x): return float(np.sqrt(np.mean(x * x)))
 def filt(x, kind, hz, o=4): return ss.sosfiltfilt(ss.butter(o, hz, kind, fs=SR, output='sos'), x)
+PUTS = {}
 def put(buf, x, i, gain=1.0):
     i = int(round(i)); x = x[:max(0, len(buf) - i)]; buf[i:i + len(x)] += x * gain
+    if len(x) and os.environ.get('PIN_PUTS'):
+        f = sys._getframe(1); nm = next((k for k, v in list(f.f_locals.items()) + list(f.f_globals.items()) if v is buf), '?'); key = (f.f_code.co_filename, f.f_code.co_name + ':' + nm, i, zlib.crc32(np.ascontiguousarray(x[:256]).tobytes())); st = np.asarray(x[:1152] * gain, dtype='float32')
+        if key not in PUTS or float(np.abs(st).max()) > 1e-5: PUTS[key] = (len(x), st, f.f_lineno)
+def _dump_puts():
+    d = os.environ.get('PIN_PUTS'); m = sys.modules.get('__main__')
+    if not d or not PUTS or m is None: return
+    n0 = int(getattr(m, 'N0', 0)); mg = float(getattr(m, 'M', 1.0)) if isinstance(getattr(m, 'M', 1.0), float) else 1.0; ks = sorted(PUTS, key=lambda k: (k[2], k[1])); st = np.zeros((len(ks), 1152), dtype='float32')
+    for j, k in enumerate(ks): v = PUTS[k][1]; st[j, :len(v)] = v
+    np.savez(os.path.join(d, 'puts-' + os.path.basename(sys.argv[0]).replace('.py', '') + '.npz'), stems=st, at=np.array([k[2] + n0 * SPF for k in ks]), length=np.array([PUTS[k][0] for k in ks]), buf=np.array([k[1] for k in ks]), src=np.array([os.path.basename(k[0]) for k in ks]), line=np.array([PUTS[k][2] for k in ks]), master=mg, n0=n0)
+atexit.register(_dump_puts)
 def fade(x, a, b):
     x = x.copy(); a = int(a * SR); b = int(b * SR)
     if a: x[:a] *= np.linspace(0, 1, a)

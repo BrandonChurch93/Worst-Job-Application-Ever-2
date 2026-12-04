@@ -22,7 +22,7 @@ for n in touch:
     else: RUNS.append([n, n + 1])
 rico = [(n, k) for n, k in span if k.startswith('ricochet')]; slings = [(n, k) for n, k in span if 'sling' in k.lower() and n > K_]; esl = [(n, k) for n, k in span if 'sling' in k.lower() and n <= A_]; SPARK = [n for n, k in span if k == 'wireHop']; KT = load('pin-target'); lands = [(n, k) for n, k in span if k.endswith('Land') and n > K_]
 kinds = {e['name']: e.get('kind', '') for e in d['names']}; known = lambda k: k.startswith(('cupHit.', 'ricochet', 'chuteRail', 'shot', 's0', 'coin')) or k in ('officeLand', 'cupsFast', 'smokeFirst', 'stormStart', 'gapTry', 'gapBatted', 'tripleAir', 'tripleKick', 'try2Pass', 'edge2', 'wireHop') or 'sling' in k.lower() or k.endswith('Land')
-nosound = [(n + N0, k, kinds.get(k, '')) for n, k in span if not known(k)]; MINGAP = 4; sounded = []
+nosound = [(n + N0, k, kinds.get(k, '')) for n, k in span if not known(k)]; MINGAP = int(sys.argv[3]) if len(sys.argv) > 3 else 4; sounded = []
 for j, (n, k) in enumerate(hits):
     if not sounded or n - hits[sounded[-1]][0] >= MINGAP: sounded.append(j)
 rolling = [0.0 if s == 'air' else 1.0 for s in state]; air = [1.0 if s == 'air' else 0.0 for s in state]
@@ -35,11 +35,14 @@ def sl3(x, n0, n1): return max(mean(x, n, n + 3) for n in range(n0, n1 - 2))
 CL = max(4, P_ - K_ - 1); CLAP = thunder(True)
 if F(CL) < len(CLAP): CLAP = CLAP[:F(CL)].copy(); CLAP[F(3):] *= np.linspace(1, 0, len(CLAP) - F(3))
 V = {'sland': 0.0, 'esl': -3.0, 'knock': 20.0, 'sling': 3.0, 'land': 0.0, 'kick': 0.0, 'thunder': 0.0, 'clap': 3.0, 'join': 2.0, 'tick': 8.0}; JOIN_FRAMES = 12; ROLL_LIFT = 3.0
+def cutk(j, n, k):
+    later = [m for m, _ in hits if m > n]; gap = later[0] - n if later else 99
+    return ks[cup_of(j, k)] if MINGAP >= 4 or gap >= 4 else tail(ks[cup_of(j, k)], max(2, gap) / FPS)
 def build(v, tick=True):
     fa = np.arange(NB) / SPF; rl, ar = RL * 10 ** (np.interp(fa, [0, JOIN_FRAMES], [ROLL_LIFT, 0.0]) / 20), AR * g(v['join']); rl = rl.copy(); ar = ar.copy(); rl[:JL] *= JF; ar[:JL] *= JF
     kick = np.zeros(NB)
     for j, (n, k) in enumerate(hits):
-        if j in sounded: put(kick, ks[cup_of(j, k)], F(n), g((v['land'] if j == 0 else v['kick']) + (2.0 if n >= STORM else (1.0 if n >= FAST else 0.0))))
+        if j in sounded: put(kick, cutk(j, n, k), F(n), g((v['land'] if j == 0 else v['kick']) + (2.0 if n >= STORM else (1.0 if n >= FAST else 0.0))))
     for n, k in rico: put(kick, tail(KT, 0.09) if 'standup' in ids.get(k, '') else tail(filt(load('drop-target.2'), 'lowpass', 3000), 0.07), F(n), g(v['kick'] - 2.0))
     eg = np.zeros(NB)
     for n, k in esl: put(eg, tail(load('sling.1' if 'left' in ids.get(k, '') else 'sling.2'), 0.05 if n >= A_ else 0.25), F(n), g(v['esl']))
