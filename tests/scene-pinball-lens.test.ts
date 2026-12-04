@@ -5,6 +5,7 @@ import { NAMES } from '../src/scenes/pinball/kit/lens/take'
 import { seen, type V3 } from '../src/scenes/pinball/kit/lens/math'
 import { lens as cell1 } from '../src/scenes/pinball/s01/lens'
 import { atOf } from '../src/scenes/pinball/contract'
+import { has } from '../src/scenes/pinball/clock'
 import { APRON_Y, TIER_Y, floorZ } from '../src/table/layout'
 
 // The lens of the pinball scene (pin_lens): a plain function of n on the take's names.
@@ -49,6 +50,20 @@ describe('the lens of the pinball scene', () => {
     for (let n = out - 1; n >= first; n -= 7) lensAt(n)
     expect(asked.map((n) => JSON.stringify(lensAt(n)))).toEqual(was)
   })
+  it('throws the firehouse view by the whole frame: a frame of a blow is one picture, never two laid over each other (ruling T112 q)', () => {
+    const far = (a: number, b: number) => {
+      const u = viewAt(take, a)!, v = viewAt(take, b)!
+      return Math.hypot(u.eye[0] - v.eye[0], u.eye[1] - v.eye[1], u.eye[2] - v.eye[2])
+    }
+    for (const blow of [NAMES.slam, NAMES.leaf, NAMES.thump1, NAMES.thump2]) {
+      if (!has(blow)) continue
+      const n = take.frameOf(blow)
+      // the throw comes on the blow's own frame, whole
+      expect(far(n - 0.01, n), blow).toBeGreaterThan(0.05)
+      // and while the frame's shutter is open the lens does not go on with it
+      for (let i = 0; i < 4; i++) expect(far(n + i, n + i + 0.5), `${blow} + ${i}`).toBeLessThan(0.02)
+    }
+  })
   it('is the same lens in a cell as in the kit', () => {
     expect(cell1(atOf(200))).toEqual(lensAt(200))
   })
@@ -57,6 +72,19 @@ describe('the lens of the pinball scene', () => {
     for (let n = take.frameOf(NAMES.launch); n < take.frameOf(NAMES.wire); n++) {
       if (n > take.frameOf(NAMES.tipTouch) && n < take.frameOf(NAMES.office)) continue
       expect(where(n).ahead, `n ${n} (${shotAt(take, n)!.view})`).toBe(true)
+    }
+  })
+  // view 6 where the firehouse has its own view (rulings T117 E, T113 q): close on him, with him at his own pace
+  it.runIf(has('houseMouth') && has('streetLand'))('goes with him from the triple kick to the firehouse\'s mouth: he a fifth of the height and over, the lens never thrown', () => {
+    const from = take.frameOf(NAMES.triple), to = take.frameOf(NAMES.house)
+    let before: V3 | null = null
+    for (let n = from; n < to; n++) {
+      const v = viewAt(take, n)!, m = middle(n), w = where(n)
+      const tall = 1 / (2 * Math.hypot(m[0] - v.eye[0], m[1] - v.eye[1], m[2] - v.eye[2]) * Math.tan((v.fov * Math.PI) / 360))
+      expect(tall, `n ${n}: his height in the picture`).toBeGreaterThanOrEqual(0.2)
+      expect(w.ahead && w.x > 0.3 && w.x < 0.7 && w.y > 0.3 && w.y < 0.7, `n ${n}: he in the middle of the picture`).toBe(true)
+      if (before) expect(Math.hypot(v.eye[0] - before[0], v.eye[1] - before[1], v.eye[2] - before[2]), `n ${n}: the lens's way in one frame, balls`).toBeLessThan(1.2)
+      before = v.eye
     }
   })
 })

@@ -29,10 +29,10 @@ const HIT = {
   kick: { id: 904, size: 0.6, flash: 4 },
   wire: { id: 900, size: 0.7, flash: 4, level: 1.4, burst: 4, spark: 0.3, clear: 0.55 }, // `level`: how bright the flare itself is (the kit's 1 to 2)
   // His landing on the Street: the kit's puff of dust on the floor under him, spreading low: how strong (the kit's 1 was SEEN whiter than he),
-  // and gone in so many frames (the blow's own frame and the three after). `on`: OFF by ruling T113 g: the kit's puff is a picture cut square by
-  // its own plane, SEEN as a pale block with straight edges behind his glass on streetLand's frame; it comes back on the director's word when
-  // the effects kit's round puff has been read by the critic. The landing keeps its cause seen without it.
-  dust: { id: 903, level: 0.6, frames: 4, on: false as boolean }
+  // and gone in so many frames (the blow's own frame and the three after). `on`: back ON by ruling T113 p: the kit's puff was cut square by
+  // the floor it stood on (SEEN as a pale block with straight edges behind his glass on streetLand's frame; off by T113 g); the kit now fades
+  // it out over the floor, and the critic has read it round. Off, the landing keeps its cause seen without it.
+  dust: { id: 903, level: 0.6, frames: 4, on: true as boolean }
 }
 // The coins a cup pays on a blow: how many, and their size against the table's coin.
 const COIN = { count: 4, size: 0.7 }
