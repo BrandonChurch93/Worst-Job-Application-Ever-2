@@ -202,14 +202,17 @@ const wakingStruck = (take: Take, n: number): View => {
   const then = evened(take, Math.min(n - FALLS.lag * Math.sin(Math.PI * share(n, at(take, 'in'), at(take, 'cupCatch'))) ** 2, last), 2)
   const back = sub(then, now)
   const set: View = { ...v, eye: add(v.eye, back), at: add(v.at, back) }
-  return VIEW01_DROPS ? dropped(take, n, v, set) : set
+  return VIEW01_DROPS ? dropped(take, n, set) : set
 }
-// HE GOES DOWN THE PICTURE AS HE DROPS (the sheet critic's read of 2:42 PM, December 4, a trial behind its own switch `view01Drops`, off): the
-// lens stands nearly straight over the tube, so the set back above shows his drop as a shrinking and a drift toward the picture's middle. On, the
-// set back lens is moved, whole and unturned, across its own look, so that he keeps the place across the picture he had before the set back and
-// sinks down it at an even pace, by `down` of its height at the tube's foot (the first frame he sinks no more, read off his path); from there to
-// the launch the lens has him back at his own place. The scene's first frame is not touched (the match to the old film's last picture stands).
-const DROPS = { down: 0.13 }
+// THE LENS FALLS WITH HIM AND HE OUTRUNS IT (the sheet critic's reads of 2:42 PM and 3:31 PM, December 4; a trial behind its own switch
+// `view01Drops`, off). He drops down the feed tube under the apron and is whole only from over him (drawn and seen: from 66 degrees over him
+// and lower the apron covers him on every frame of the drop), so the drop runs along the look and cannot go down the picture against a table
+// that stands. On, from the scene's first frame to the tube's foot (the first frame he sinks no more, read off his path) the lens keeps the
+// first frame's look and goes his own way with him, falling behind him by the power `gather` of the drop's share, by `behind` of his way at the
+// foot: the table grows from the first frame on, and he grows smaller and slips across the picture ever faster, as a fall gains speed. At the
+// foot the lens stops with him, and from there to the name `back` it goes over to the view it had before. The scene's first frame is not touched
+// (the match to the old film's last picture stands).
+const DROPS = { behind: 0.4, gather: 2, back: 'cupCatch' as keyof typeof NAMES }
 export const VIEW01_DROPS: boolean = (SWITCHES as unknown as Record<string, unknown>).view01Drops === true
 const tubeFoot = (take: Take): number => {
   let n = at(take, 'in')
@@ -217,21 +220,15 @@ const tubeFoot = (take: Take): number => {
   while (n < end && take.ballAt(n + 1).z < take.ballAt(n).z - 1e-3) n++
   return n
 }
-const dropped = (take: Take, n: number, own: View, set: View): View => {
-  const foot = tubeFoot(take), from = at(take, 'in')
-  if (foot <= from || n <= from || n >= at(take, 'launch')) return set
+const dropped = (take: Take, n: number, set: View): View => {
+  const foot = tubeFoot(take), from = at(take, 'in'), back = at(take, DROPS.back)
+  if (foot <= from || n <= from || n >= back) return set
   const c = evened(take, Math.min(n, at(take, 'launch') - 1), 2)
-  const sink = DROPS.down * share(n, from, foot) * (1 - eased(n, foot, at(take, 'launch')))
-  const want = seen(own, c), has = seen(set, c)
-  const f = unit(sub(set.at, set.eye))
-  const p1 = unit([f[1], -f[0], 0])
-  const p2: V3 = [f[1] * p1[2] - f[2] * p1[1], f[2] * p1[0] - f[0] * p1[2], f[0] * p1[1] - f[1] * p1[0]]
-  const moved = (d: V3): View => ({ ...set, eye: add(set.eye, d), at: add(set.at, d) })
-  const q1 = seen(moved(p1), c), q2 = seen(moved(p2), c)
-  const a1 = q1.x - has.x, b1 = q2.x - has.x, a2 = q1.y - has.y, b2 = q2.y - has.y
-  const wx = want.x - has.x, wy = want.y + sink - has.y
-  const det = a1 * b2 - a2 * b1 || 1
-  return moved(add(mul(p1, (wx * b2 - wy * b1) / det), mul(p2, (a1 * wy - a2 * wx) / det)))
+  const still = struckRound(take, from)
+  const m = Math.min(n, foot)
+  const way = mul(sub(evened(take, m, 2), evened(take, from, 2)), 1 - DROPS.behind * share(m, from, foot) ** DROPS.gather)
+  const dive: View = { ...still, eye: add(still.eye, way), at: add(still.at, way) }
+  return { ...mixView(dive, set, eased(n, foot, back)), sharp: c }
 }
 const struckRound = (take: Take, n: number): View => {
   // the place it goes round: he himself, and from the launch on the place he sat in the cup
