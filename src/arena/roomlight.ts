@@ -9,12 +9,10 @@ export const ROOM_CLEARS = 120
 
 // Every number of the curve.
 export const ROOM = {
-  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast, easing a little toward the WALK as it did; the curve is read from these keys up to GONE, where the storm breaks (see `roomLight`).
+  // keys: [film frame, light], eased from one to the next. Day until ARRIVAL, the frame at which the Submit button comes out of the page and the boss begins to form: nothing darkens at the tick of the box; from there the daylight drains to a quarter of the page's light in 56 frames (frame 7700), as the hull rises; from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast, easing a little toward the WALK as it did; the curve is read from these keys up to GONE, where the storm breaks (see `roomLight`).
   keys: [
     [SCENE.first, 0],
-    [CUE.DARK, 0],
-    [CUE.ARRIVAL - 24, 0.81],
-    [CUE.ARRIVAL, 0.81],
+    [CUE.ARRIVAL, 0],
     [CUE.ARRIVAL + 56, 0.81],
     [CUE.FORMED, 0.62],
     [CUE.POWERUP, 0.7],
@@ -31,9 +29,9 @@ export const ROOM = {
   // dark: the share of the room's own light that storm dusk takes away. strike: the share of that dark a full stroke of lightning gives back for its instant; a stroke gives by its square, so its dying tail leaves the room dark.
   dark: 0.93,
   strike: 0.9,
-  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, so the shadows are long. tallIn: the frames after DARK at which it starts to grow from nothing and the frames it takes: the site hands the live page over to the film one frame after DARK, and that frame and the one before it are drawn with the page's own shadows. From there it is one value to the scene's last frame.
+  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, so the shadows are long. tallFrom: the frames after ARRIVAL at which it starts, whole at once: the frame of the first cut of the lens (7700), so while the Submit button rises out of the page and flies, its shadow is the page's own short one and lies under it, and the long shadows begin with the new picture
   tall: 0.4,
-  tallIn: [2, 30],
+  tallFrom: 56,
   // rim: a cool light from low on the dusk horizon for the two stretches where the dark room loses the arrow and the boss's outline (from the roar at STAGE2 through the run after the change, the beams): [film frame, share] keys, eased like the curve; how strong it is at 1; its colour; how far round from the horizon the lens looks at it stands (radians; a quarter turn is the side) and how high (radians). It throws no shadow and lights what stands up, hardly the floor.
   rim: { keys: [[CUE.STAGE2 - 5, 0], [CUE.STAGE2, 1], [CUE.STAGE2 + 87, 1], [CUE.STAGE2 + 92, 0], [CUE.BEAMS3 - 5, 0], [CUE.BEAMS3, 1], [CUE.BEAMS3 + 100, 1], [CUE.VOLLEY, 0]], strength: 1.6, colour: [0.55, 0.72, 1.0], side: 1.75, high: 0.04 },
   // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
@@ -73,9 +71,9 @@ export function roomShaft(frame: number): number {
   return ease((frame - ROOM.shaft.from) / ROOM.shaft.frames)
 }
 
-// How much more of its height a thing keeps for its shadow at a film frame: nothing until `tallIn[0]` frames after DARK, then eased up to `tall`, nothing after the scene.
+// How much more of its height a thing keeps for its shadow at a film frame: nothing before `tallFrom` frames after ARRIVAL, `tall` from that frame on, nothing after the scene.
 export function roomTall(frame: number): number {
-  return frame > SCENE.last ? 0 : ROOM.tall * ease((frame - CUE.DARK - ROOM.tallIn[0]) / ROOM.tallIn[1])
+  return frame > SCENE.last || frame < CUE.ARRIVAL + ROOM.tallFrom ? 0 : ROOM.tall
 }
 
 // The same two for the picture now being drawn: day and no shaft whenever it is not a frame of the real film, or not a frame of this scene.
@@ -89,6 +87,12 @@ export const roomDayNow = (): number => { const f = frameIn(); return f === null
 // The lightning's stroke now, 0 to 1, as the sky said it at its last posing.
 let stroke = 0
 export const setRoomStroke = (k: number): void => { stroke = Math.min(1, Math.max(0, k)) }
+
+// The far lightning now, as the sky said it at its last posing: where its foot stands (page px, and its height) and how strong it is (0 to 1), or nothing: no far bolt lit, or not a frame of this scene.
+export type FarStrike = { x: number; y: number; z: number; k: number }
+let far: FarStrike | null = null
+export const setFarStrike = (at: FarStrike | null): void => { far = at }
+export const farStrikeNow = (): FarStrike | null => (frameIn() === null ? null : far)
 
 // What is left of the room's own light for the picture now being drawn, 1 by day: the one factor the room's lights are multiplied by.
 export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - ROOM.strike * stroke * stroke)

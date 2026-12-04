@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
+import { BEYOND, bedWhole, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, sillHeld, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { ROWS } from '../src/boss/film/shots'
 import { ROOM_CLEARS, roomDay, roomLight } from '../src/arena/roomlight'
@@ -73,7 +73,7 @@ describe('the film sky and far ground', () => {
     far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
     expect(boltOf(null, far).k).toBe(0)
     expect(boltOf(CUE.FORMED - 1, far).k).toBe(0)
-    expect(boltOf(CUE.SLAM + 40, far).k).toBe(0)
+    expect(boltOf(CUE.HIT2 + 40, far).k).toBe(0)
     b.at.forEach((s, n) => {
       const at = CUE[s.cue] + s.after
       const first = boltOf(at, far)
@@ -321,7 +321,8 @@ describe('the film sky and far ground', () => {
     const own = BEYOND.bolt.at[n]!
     expect('taper' in own && own.taper).toEqual([1.5, 0.5])
     expect('tail' in own && own.tail).toBe(0.5)
-    expect(BEYOND.bolt.at.filter((s) => 'taper' in s || 'tail' in s)).toHaveLength(1)
+    expect(BEYOND.bolt.at.filter((s) => 'tail' in s)).toHaveLength(1)
+    expect(BEYOND.bolt.at.filter((s) => 'taper' in s).map((s) => s.cue)).toEqual(['FALL', 'POWERUP'])
     expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).toMatch(/fork === path\.forks\[0\] \? Math\.ceil\(\(fork\.length - 1\) \* tail\)/)
   })
 
@@ -362,6 +363,45 @@ describe('the film sky and far ground', () => {
     expect(ground).not.toMatch(/root\.add\(\(?beyond/)
     const own = fs.readFileSync('src/arena/beyond.ts', 'utf8')
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
+  })
+
+  it('draws the far ground under the page too in the film\'s first row only, from the frame after ARRIVAL to that row\'s cut, and never on the site', () => {
+    const first = ROWS.find((r) => r.from === CUE.ARRIVAL + 1)!
+    expect(first.until).toBeGreaterThan(first.from)
+    expect(bedWhole(null)).toBe(false)
+    for (let f = SCENE.first; f <= CUE.ARRIVAL; f++) expect(bedWhole(f)).toBe(false)
+    for (let f = first.from; f < first.until; f++) expect(bedWhole(f)).toBe(true)
+    for (let f = first.until; f <= SCENE.last; f++) expect(bedWhole(f)).toBe(false)
+  })
+
+  it('carries the page\'s own ground on past its lower edge in that row only, lapped over the edge and held still against the ground\'s knocks', () => {
+    expect(BEYOND.sill.over).toBeGreaterThanOrEqual(2)
+    expect(BEYOND.sill.down).toBeGreaterThanOrEqual(400)
+    expect(BEYOND.sill.lift).toBeGreaterThan(0)
+    expect(BEYOND.sill.lift).toBeLessThan(1)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const sill = new THREE\.Mesh\(sillGeo, materials\(\)\.ceramic\)/)
+    expect(src).toMatch(/sill\.visible = false\n/)
+    expect(src.match(/sill\.visible = /g)).toHaveLength(2)
+    expect(src).toMatch(/sill\.visible = bedWhole\(frame\)\n/)
+    expect(src).not.toMatch(/ceramic\.dispose|sill\.material\.dispose/)
+    const shaken = fs.readFileSync('src/pages/step4/real/index.ts', 'utf8')
+    expect(shaken).toMatch(/group\.position\.set\(k\.x, -k\.y, 0\)\n\s*group\.rotation\.z = -k\.roll/)
+    for (const k of [{ x: 0, y: 0, roll: 0 }, { x: 14, y: -9, roll: 0.004 }, { x: -22, y: 17, roll: -0.011 }, { x: 3, y: 40, roll: 0.3 }]) {
+      const ground = new THREE.Group(), sill = new THREE.Group()
+      ground.position.set(k.x, -k.y, 0)
+      ground.rotation.z = -k.roll
+      const held = sillHeld(k)
+      sill.position.set(held.x, held.y, 0)
+      sill.rotation.z = held.roll
+      ground.add(sill)
+      ground.updateMatrixWorld(true)
+      for (const at of [[0, 0], [300, -500], [-760, -1210]] as const) {
+        const p = new THREE.Vector3(at[0], at[1], BEYOND.sill.lift).applyMatrix4(sill.matrixWorld)
+        expect(Math.abs(p.x - at[0])).toBeLessThan(1e-6)
+        expect(Math.abs(p.y - at[1])).toBeLessThan(1e-6)
+      }
+    }
   })
 
   it('leaves the plates of the far ground out of every row of the film that starts from 36 degrees above or more, keeps them in every row that starts at 18 degrees or less, and changes them on a cut only', () => {
@@ -495,6 +535,69 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/flareMat\.depthTest = lands/)
     expect(src).toMatch(/uSoft!\.value = lands \? bo\.landed\[2\] : 0/)
     expect(src).toMatch(/uWide!\.value = lands \? bo\.landed\[0\] : BEYOND\.land\.flare \* \(down \? bo\.foot\[0\] : 1\)/)
+  })
+
+  it('a bolt that lands beyond the arena is drawn behind the near smoke from STAGE2 on: it and its foot just under the columns\' draw order, and at their old orders before STAGE2 and for every other bolt', () => {
+    const b = BEYOND.bolt
+    expect(b.behind).toEqual([11.3, 11.35, 32, 33])
+    const fire = fs.readFileSync('src/arena/lava/fire.ts', 'utf8')
+    const columns = Number(/columns\.renderOrder = ([\d.]+)/.exec(fire)![1])
+    expect(columns).toBe(11.4)
+    expect(b.behind[0]).toBeLessThan(b.behind[1])
+    expect(b.behind[1]).toBeLessThan(columns)
+    expect(columns - b.behind[0]).toBeLessThan(0.2)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const behind = lands && frame !== null && frame >= CUE\.STAGE2/)
+    expect(src).toMatch(/bolt\.renderOrder = bolt\.userData\.order = bo\.behind\[behind \? 0 : 2\]/)
+    expect(src).toMatch(/flare\.renderOrder = flare\.userData\.order = bo\.behind\[behind \? 1 : 3\]/)
+  })
+
+  it('the strike of FALL, which lands behind a near column of smoke, is thick at the cloud and thins to its end, and is drawn once more over the smoke\'s thin top, fading out downward to the column\'s waist; no other strike is drawn twice', () => {
+    const own = BEYOND.bolt.at.find((s) => s.cue === 'FALL')!
+    expect('taper' in own && own.taper).toEqual([2.25, 0.75])
+    expect('forks' in own && own.forks).toBe(1.5)
+    expect('through' in own && own.through).toEqual([0.33, 0.65])
+    expect(BEYOND.bolt.at.filter((s) => 'through' in s || 'forks' in s)).toHaveLength(1)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/boltThrough\.renderOrder = boltThrough\.userData\.order = BEYOND\.bolt\.behind\[2\]/)
+    expect(src).toMatch(/boltThrough\.visible = behind && bolt\.visible && through !== null/)
+    expect(src).toMatch(/vT = aSide\.w \* \(uThrough\.y > uThrough\.x \? smoothstep\(uThrough\.x, uThrough\.y, position\.z\) : 1\.0\)/)
+    expect(src).toMatch(/boltThrough\.onAfterRender = \(\): void => \{ boltMat\.uniforms\.uThrough!\.value\.set\(1, 0\)/)
+  })
+
+  it('the strike of FALL falls four frames after the cut and dies while it burns: three frames ever dimmer and thinner, its last branch gone on the third, its second flash whole and then at half, its light on the cloud without a hard rim, and no landed flash at its foot', () => {
+    const b = BEYOND.bolt, own = b.at.find((s) => s.cue === 'FALL')!, n = b.at.indexOf(own)
+    expect(own.after).toBe(4)
+    expect(strikes()[n]!.frame).toBe(CUE.FALL + 4)
+    const far = view(100, {})
+    far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
+    expect(boltOf(CUE.FALL + 3, far).n).not.toBe(n)
+    expect(boltOf(CUE.FALL + 4, far).n).toBe(n)
+    expect(boltOf(CUE.FALL + 4, far).k).toBe(1)
+    if (!('life' in own)) throw new Error('the strike of FALL has no life')
+    const life = own.life
+    expect(life.glow).toHaveLength(b.full)
+    expect(life.wide).toHaveLength(b.full)
+    expect(life.again.glow).toEqual([1, 0.5])
+    expect(life.again.glow).toHaveLength(b.lives - b.again[0])
+    expect(life.again.wide).toHaveLength(b.lives - b.again[0])
+    for (const list of [life.glow, life.wide, life.again.glow, life.again.wide] as readonly (readonly number[])[]) {
+      expect(list[0]).toBe(1)
+      for (let i = 1; i < list.length; i++) expect(list[i]!).toBeLessThan(list[i - 1]!)
+    }
+    expect(life.lost).toBe(b.full - 1)
+    for (const t of [...life.through, ...life.again.through]) {
+      expect(t[0]).toBeLessThan(t[1])
+      expect(t[1]).toBeLessThan(own.through[1])
+    }
+    expect(life.cloud[0]).toBeLessThan(life.cloud[1])
+    expect(life.ball).toBe(0)
+    expect(b.at.filter((s) => 'life' in s)).toHaveLength(1)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const glows = \(age < bo\.full \? 1 : age >= bo\.again\[0\] && age < bo\.lives \? bo\.again\[1\] : 0\) \* \(\(life \? lifeOf\(life\.glow, life\.again\.glow\) : undefined\) \?\? 1\)/)
+    expect(src).toMatch(/smoothstep\(uPatchEdge\.x, uPatchEdge\.y, pr\), 1\.0, uFlared\)/)
+    expect(src).toMatch(/uPatchEdge: \{ value: new THREE\.Vector2\(-1, 0\) \}/)
+    expect(src).toMatch(/lands \? bo\.landed\[1\] \* glows \* \(life \? life\.ball : 1\) :/)
   })
 
   it('the shaft of light after the blast leaves the top face of the Submit button alone: none of it is drawn over the face, the whole of it from 8 page px inside the face\'s edge outward, the face found by the sight line through each px and the button\'s own place, size, turn and height', () => {

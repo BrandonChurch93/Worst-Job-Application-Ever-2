@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
-import { shockAt } from '../../boss/film/act'
+import { bossPlaceAt, shockAt } from '../../boss/film/act'
 import { finishBeamAt } from '../../boss/film/beam'
 import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/act/aura'
 import { beamEnd, furrow, furrowScorch, joined, type Rut } from '../wounds/furrow'
@@ -15,7 +15,7 @@ import { KEEP, WORDS, nearStand, wordsBox } from '../clear'
 import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt, slabCarry } from './slabs'
-import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+import { FLARE_GLSL, LAVA_DAY, LAVA_DAY_HOT, lavaDayFade, lavaDayKeep, lavaHotDay, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
 import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
 
@@ -610,8 +610,13 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
       attribute float aEnd;
       varying float vEnd;
       attribute float aSlab;
+      attribute vec2 aFlank;
+      varying vec2 vFlank;
+      varying float vPoolD;
       uniform mat4 uSlab[9];
       varying float vSunk;
+      varying float vLow;
+      varying float vHigh;
       varying float vRaised;
       varying float vFill;
       uniform float uFill, uDeep, uBed, uRound, uSunk;
@@ -631,12 +636,18 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // Where the room answers the arrow the lava stands higher in its channel for the while.
         float fill = clamp( lavaFillNear( uNear, position.xy, uFill ) + ${LAVA.answer.power.lift.toFixed(2)} * lavaFlare( position.xy ), 0.0, 1.0 );
         vFill = lavaFillNear( uNear, position.xy, uFill );
+        // By day after the blast the melt has sunk back: low in a cold channel, higher where it is still hot.
+        if ( uSunk < 0.5 ) fill = mix( fill, mix( ${LAVA_DAY_HOT.level[0].toFixed(2)}, ${LAVA_DAY_HOT.level[1].toFixed(2)}, lavaHotDay( position.xy ) ), uDay );
         float z = channel ? mix( -uDeep + 3.0, 1.1, fill ) : 1.1;
         // The channel is a trench that narrows to its bed: the lava is as wide as the trench is where it stands.
         float narrow = channel ? ( 1.0 - mix( uBed, 1.0, fill ) ) * ( 1.0 - uRound ) : 0.0;
+        // By day the bed lies whole from wall to wall at its level (the walls hide what they cover): a seam beside a sunk slab has no wall on
+        // that side, and a bed narrowed to a strip left a wire there with the pool's crust beside it.
+        if ( uSunk < 0.5 ) narrow *= 1.0 - uDay;
         vec3 p = vec3( position.xy - aOut.xy * abs( aLava.x ) * narrow + uLean * min( z, 0.0 ), z );
         vSunk = 0.0;
         vRaised = 0.0;
+        vLow = 0.0;
         // Past the lips it lies on a slab and goes where the slab goes; where the slab has sunk under the lava's level,
         // the lava stands over it.
         if ( aSlab > -0.5 ) {
@@ -645,6 +656,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           vSunk = clamp( -on.z / 10.0, 0.0, 1.0 ) * smoothstep( 0.35, 0.7, uFill );
           // An edge that stands up out of the floor carries no lava: its broken side shows.
           vRaised = clamp( ( on.z - 2.5 ) / 7.0, 0.0, 1.0 );
+          // How far the slab under this place has sunk, whatever the lava's level: nothing lights a top that lies under the floor.
+          vLow = clamp( -on.z / 3.0, 0.0, 1.0 );
           p = vec3( on.xy, max( on.z, 0.0 ) + 1.1 );
         }
         // A sunk pool: how much of the hole's far wall the lens sees here (px on the floor), and how far its near lip hides the lava.
@@ -666,6 +679,16 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           }
           vWall = uSunk * slant * vec2( max( 0.0, - side ), max( 0.0, side ) );
         }
+        // How high over the floor this place of the piece lies: the bloom lies on the floor's top alone, not on the piece's way down into the channel.
+        vHigh = p.z;
+        // How far the slab on each side of the seam has sunk here: beside a sunk slab the channel has no wall on that side.
+        vFlank = vec2( 0.0 );
+        if ( aFlank.x > -0.5 ) vFlank.x = smoothstep( ${LAVA_DAY_HOT.shoreAt[0].toFixed(1)}, ${LAVA_DAY_HOT.shoreAt[1].toFixed(1)}, - ( uSlab[ int( aFlank.x + 0.5 ) ] * vec4( position.xy, 0.0, 1.0 ) ).z );
+        if ( aFlank.y > -0.5 ) vFlank.y = smoothstep( ${LAVA_DAY_HOT.shoreAt[0].toFixed(1)}, ${LAVA_DAY_HOT.shoreAt[1].toFixed(1)}, - ( uSlab[ int( aFlank.y + 0.5 ) ] * vec4( position.xy, 0.0, 1.0 ) ).z );
+        // How far the seam here is off an ordinary channel: beside a slab that has sunk or been lifted, by how far it has (LAVA_DAY_HOT.broken.poolAt, px).
+        vPoolD = 0.0;
+        if ( aFlank.x > -0.5 ) vPoolD = max( vPoolD, smoothstep( ${LAVA_DAY_HOT.broken.poolAt[0].toFixed(1)}, ${LAVA_DAY_HOT.broken.poolAt[1].toFixed(1)}, abs( ( uSlab[ int( aFlank.x + 0.5 ) ] * vec4( position.xy, 0.0, 1.0 ) ).z ) ) );
+        if ( aFlank.y > -0.5 ) vPoolD = max( vPoolD, smoothstep( ${LAVA_DAY_HOT.broken.poolAt[0].toFixed(1)}, ${LAVA_DAY_HOT.broken.poolAt[1].toFixed(1)}, abs( ( uSlab[ int( aFlank.y + 0.5 ) ] * vec4( position.xy, 0.0, 1.0 ) ).z ) ) );
         gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
@@ -679,9 +702,21 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
       varying vec2 vAt;
       varying float vEnd;
       varying float vSunk;
+      varying float vLow;
+      varying float vHigh;
       varying float vRaised;
+      varying vec2 vFlank;
+      varying float vPoolD;
       ${NOISE}
       ${FLARE_GLSL}
+      // By day a hot seam lights what lies beside it: a warm bloom on the slab's bevel and top, strongest at the lip (bloom[0]: how much of the
+      // ground's own colour it replaces there) and gone bloom[1] px past the bevel. A tint, not an added light: pale ground cannot get brighter.
+      // (In the first pass alone: drawn again in the pass that lies over the pools it left a thin tan line on a pool's crust along the lip.)
+      float dayBloom( float d, float half_, vec2 at, float keep ) {
+        float off = d - half_;
+        float fall = 1.0 - smoothstep( 0.0, ${(ARENA.chamfer + LAVA_DAY_HOT.bloom[1]).toFixed(1)}, off );
+        return ${LAVA_DAY_HOT.bloom[0].toFixed(2)} * lavaDayNew( at ) * pow( lavaHotDay( at ), ${LAVA_DAY_HOT.bloomFalls.toFixed(2)} ) * fall * fall * step( 0.0, off ) * uDay * uLava * ( 1.0 - step( 0.5, uSunk ) ) * ( 1.0 - uRound ) * ( 1.0 - vRaised ) * ( 1.0 - vSunk ) * ( 1.0 - vLow ) * smoothstep( 0.2, 1.0, vHigh ) * keep * ( 1.0 - step( 0.5, uPass ) );
+      }
       void main() {
         float d = abs( vLava.x );
         float half_ = vLava.z;
@@ -733,7 +768,9 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           // lip that glows throws a little of its orange on the slab's edge beside it, as on the approved picture.
           float open_ = 1.0 - step( 0.5, uSunk );
           charred *= 1.0 - ${LAVA_DAY.lipSoot.toFixed(2)} * uDay * open_;
-          float glowDay = ${LAVA_DAY.edgeGlow.toFixed(2)} * exp( -away / ${LAVA_DAY.edgeReach.toFixed(1)} ) * smoothstep( 0.2, 0.8, dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5 ) * uDay * uLava * open_ * ( 1.0 - uRound ) * ( 1.0 - vRaised ) * keep;
+          float glowDay = ${LAVA_DAY.edgeGlow.toFixed(2)} * exp( -away / ${LAVA_DAY.edgeReach.toFixed(1)} ) * smoothstep( 0.2, 0.8, dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5 ) * uDay * uLava * open_ * ( 1.0 - uRound ) * ( 1.0 - vRaised ) * keep
+            // (Through the walk after the blast the lit lip cools with the day's heat, LAVA_DAY_HOT.edgeFalls; outside that walk uHotDay.w is 0 and it is as it was.)
+            * mix( 1.0, pow( clamp( uHotDay.w, 0.0001, 1.0 ), ${LAVA_DAY_HOT.edgeFalls.toFixed(2)} ), step( 0.0001, uHotDay.w ) );
           // The stain is a rim beside the channel or the pool that fades out over the floor, not a grey laid over the whole slab the flood stood on:
           // the floor outside the cut is pale as on the approved picture (the Builder, 4:50 PM MT).
           // No stain round the words over the button (the Builder, 5:41 PM MT: nothing lies across them, dark or pale).
@@ -741,6 +778,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           float clearW = smoothstep( ${WORDS.off.toFixed(1)}, ${(WORDS.off + WORDS.soft).toFixed(1)}, length( max( offW, 0.0 ) ) );
           charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep * clearW * exp( - max( away, 0.0 ) / ${LAVA_DAY.stainReach.toFixed(1)} ) );
           gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow + vec3( 1.0, 0.34, 0.035 ) * glowDay, charred );
+          float bloomOut = dayBloom( d, half_, vAt, 1.0 );
+          gl_FragColor = vec4( gl_FragColor.rgb * ( 1.0 - bloomOut ) + vec3( ${LAVA_DAY_HOT.warm.map((v) => v.toFixed(2)).join(', ')} ) * bloomOut, 1.0 - ( 1.0 - charred ) * ( 1.0 - bloomOut ) );
           if ( gl_FragColor.a + glow + glowDay < 0.004 ) discard;
           return;
         }
@@ -883,23 +922,111 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // is an orange band as on the approved picture, not a black one. Beside the cut too: it is the floor's seam, not lava.
         // As on the approved picture a seam by day is a channel, not a painted stripe: a deep orange bed in the shade of its lips, and
         // along each lip a thin bright orange line, the brighter on the lip that faces the lens. No planks: the bed's plates hardly show.
-        float bandDay = ( 1.0 - smoothstep( half_ + 2.5, half_ + 4.0, d ) ) * ( 1.0 - step( 0.5, uSunk ) ) * uDay * uLava * ( 1.0 - vSunk );
-        // The line lies on the lip itself, right to the edge of the slab: a line set in from the edge with a dark margin outside it reads as the highlight on a pipe.
+        // (In the pass over the pools it is kept where a slab has sunk: the cleft there has the same dark heart and the same thread of melt as any seam.)
+        float bandDay = ( 1.0 - smoothstep( half_ + 2.5, half_ + 4.0, d ) ) * ( 1.0 - step( 0.5, uSunk ) ) * uDay * uLava * ( 1.0 - vSunk * ( 1.0 - step( 0.5, uPass ) ) );
+        // Near the words over the fallen button a seam keeps the look it had (lavaDayNew: the words' box stays as it was to the px): a bed
+        // of deep orange in the shade of its lips, a thin bright line on the far lip, stretches of embers down its middle.
+        // (The Builder, 8:00 AM MT: one seam keeps one look, over the words too.)
+        float newD = 1.0;
         float lipDay = smoothstep( half_ * ${LAVA_DAY.lip[0].toFixed(2)}, half_ * ${LAVA_DAY.lip[1].toFixed(2)}, d ) * ( 1.0 - 0.8 * uRound );
         float lowDay = dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5;
         vec3 bedDay = vec3( ${LAVA_DAY.bed.map((v: number) => v.toFixed(3)).join(', ')} ) * ( 0.88 + 0.2 * id ) * ( 1.0 - 0.3 * crack ) * ( 0.62 + 0.38 * smoothstep( 0.0, half_ * 0.6, d ) );
-        // As on the approved picture the far lip glows (its wall faces the lens); the bed darkens toward the near lip, whose wall hides it, as a recess does.
         lowDay = smoothstep( 0.2, 0.8, lowDay );
         vec3 lipCol = vec3( 1.0, 0.34, 0.035 ) * ( 0.1 + 1.0 * lowDay );
         lipDay *= 0.35 + 0.65 * lowDay;
-        // Depth: the bed falls into shade toward the near lip, which stands between it and the lens, and takes the glow of the far lip on its other side.
         bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)} * smoothstep( 0.0, half_ * 0.9, d ) * ( 1.0 - 0.7 * uRound );
-        c = mix( c, mix( bedDay, lipCol, lipDay ), ${LAVA_DAY.band.toFixed(2)} * bandDay );
+        vec3 cWas = mix( c, mix( bedDay, lipCol, lipDay ), ${LAVA_DAY.band.toFixed(2)} * bandDay );
         float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
         float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
-        // Down the middle of the bed only stretches of embers are left, not a drawn line.
         seamDay *= smoothstep( 0.48, 0.72, lavaNoise( vec2( vLava.y * 0.013, 7.7 + vLava.z ) ) );
-        c = mix( c, vec3( 1.0, 0.4, 0.05 ) * ( 0.82 + 0.18 * swirl ) + vec3( 0.0, 0.16, 0.05 ) * seamDay * seamDay, ${LAVA_DAY.bright.toFixed(2)} * seamDay );
+        cWas = mix( cWas, vec3( 1.0, 0.4, 0.05 ) * ( 0.82 + 0.18 * swirl ) + vec3( 0.0, 0.16, 0.05 ) * seamDay * seamDay, ${LAVA_DAY.bright.toFixed(2)} * seamDay );
+        float offD = newD * bandDay * smoothstep( half_ + ${LAVA_DAY_HOT.over.toFixed(1)} - 0.6, half_ + ${LAVA_DAY_HOT.over.toFixed(1)} + 0.2, d );
+        // DRAFT 6: by day the melt has sunk back into its channel (the vertex shader: LAVA_DAY_HOT.level), so the ground's own lips and
+        // walls stand over it and hide it as the lens sees them: real depth, nothing painted for it. What this piece draws by day is the
+        // melt alone: brightest along its own middle, which wanders, under a dark crust that is whole at its two edges and torn open
+        // toward the middle; hot near the path of the blast and where the boss fell, a dark bed with a thin ember line far from them.
+        // A deep stretch keeps its heat longer than a shallow one (LAVA_DAY_HOT.fade.deep): the same pattern that makes the cooler stretches below.
+        float deepD = 1.0 - smoothstep( ${LAVA_DAY_HOT.fade.deepAt[0].toFixed(2)}, ${LAVA_DAY_HOT.fade.deepAt[1].toFixed(2)}, lavaNoise( vec2( vLava.y * 0.022, 31.0 + vLava.z ) ) );
+        float hotD = clamp( ${LAVA_DAY_HOT.fade.seen.toFixed(2)} * pow( clamp( uHotDay.w, 0.0001, 1.0 ), mix( ${LAVA_DAY_HOT.fade.deep[0].toFixed(2)}, ${LAVA_DAY_HOT.fade.deep[1].toFixed(2)}, deepD ) ) * step( 0.0001, uHotDay.w ) * lavaPlaceDay( vAt ), 0.0, 1.0 );
+        float inD = 1.0 - smoothstep( half_ + ${LAVA_DAY_HOT.over.toFixed(1)} - 1.2, half_ + ${LAVA_DAY_HOT.over.toFixed(1)} - 0.2, d );
+        float acrossD = abs( vLava.x - 0.3 * wander * ${(0.36).toFixed(2)} ) / max( half_, 1.0 );
+        // (Its tears are never finer than the picture can show: a finer pattern drew a zigzag of 2 to 3 px along both sides, like stitching.)
+        float tornD = lavaNoise( vec2( vLava.y * 0.045, vLava.x * 0.09 + 3.0 * vLava.z ) + 11.0 );
+        float nearD = lavaNearDay( vAt );
+        float nearO = nearD;
+        // Its width is never one width: it changes by a third and more along the seam (LAVA_DAY_HOT.broken.wide).
+        float openD = ( mix( ${LAVA_DAY_HOT.open[0].toFixed(2)}, ${LAVA_DAY_HOT.open[1].toFixed(2)}, hotD ) + ${LAVA_DAY_HOT.near.open.toFixed(2)} * nearO ) * ( 1.0 - ${LAVA_DAY_HOT.broken.wide.toFixed(2)} + ${(2 * LAVA_DAY_HOT.broken.wide).toFixed(2)} * lavaNoise( vec2( vLava.y * 0.016, 21.0 + vLava.z ) ) );
+        // Where it lies wide open its crust ends at a torn edge, not in a soft shoulder (a soft shoulder to each side of a bright middle read as a round bar).
+        float edgeD = mix( 0.45, ${LAVA_DAY_HOT.broken.edge.toFixed(2)}, nearO );
+        float crustD = smoothstep( openD - edgeD, openD + edgeD, acrossD + mix( 0.5, ${LAVA_DAY_HOT.broken.torn.toFixed(2)}, nearO ) * ( tornD - 0.5 ) );
+        // The melt lies open in unlike lengths, the crust whole between them (LAVA_DAY_HOT.breaks): never one bright stream down the middle.
+        float lengthsD = mix( 1.0, smoothstep( ${LAVA_DAY_HOT.lengths[0].toFixed(2)} - ${LAVA_DAY_HOT.near.lengths.toFixed(2)} * nearO, ${LAVA_DAY_HOT.lengths[1].toFixed(2)} - ${LAVA_DAY_HOT.near.lengths.toFixed(2)} * nearO, lavaNoise( vec2( vLava.y * 0.019, 13.0 + 2.0 * vLava.z ) ) ), mix( ${LAVA_DAY_HOT.breaks.toFixed(2)}, ${LAVA_DAY_HOT.near.breaks.toFixed(2)}, nearO ) );
+        crustD = max( crustD, 1.0 - lengthsD );
+        // Islands of dark crust lie in the open melt (LAVA_DAY_HOT.broken.isles).
+        float islesD = smoothstep( ${LAVA_DAY_HOT.broken.isles[0].toFixed(2)}, ${LAVA_DAY_HOT.broken.isles[1].toFixed(2)}, lavaNoise( vec2( vLava.y * 0.055, vLava.x * 0.11 + 17.0 + 3.0 * vLava.z ) ) );
+        crustD = max( crustD, islesD * nearO );
+        // All along a channel, far from the scorch too, it is broken (LAVA_DAY_HOT.broken.isle, shelf): islands of cold crust lie in its bed, and shelves of cold crust have
+        // grown in from its lips, so its width changes by a third and more. Never one ribbon of one width and one red.
+        float stretchI = vLava.y / ${LAVA_DAY_HOT.broken.isle.every.toFixed(1)} - ${LAVA_DAY_HOT.broken.isle.at.toFixed(2)};
+        vec2 ownI = lavaHash2( vec2( floor( stretchI ), ${LAVA_DAY_HOT.broken.isle.seed.toFixed(1)} + 7.0 * vLava.z ) );
+        vec2 offI = vec2( ( fract( stretchI ) - 0.5 - ${LAVA_DAY_HOT.broken.isle.strays.toFixed(2)} * ( ownI.x - 0.5 ) ) * ${LAVA_DAY_HOT.broken.isle.every.toFixed(1)} / mix( ${LAVA_DAY_HOT.broken.isle.long[0].toFixed(1)}, ${LAVA_DAY_HOT.broken.isle.long[1].toFixed(1)}, ownI.y ), ( vLava.x / max( half_, 1.0 ) - ${LAVA_DAY_HOT.broken.isle.aside.toFixed(2)} * ( fract( ownI.x * 7.3 ) - 0.5 ) ) / mix( ${LAVA_DAY_HOT.broken.isle.wide[0].toFixed(2)}, ${LAVA_DAY_HOT.broken.isle.wide[1].toFixed(2)}, fract( ownI.y * 5.1 ) ) );
+        float isleFarD = 1.0 - smoothstep( 0.8, 1.0, length( offI ) + ${LAVA_DAY_HOT.broken.isle.torn.toFixed(2)} * ( tornD - 0.5 ) );
+        float wideD = mix( ${LAVA_DAY_HOT.broken.shelf.toFixed(2)}, 1.1, smoothstep( 0.3, 0.7, lavaNoise( vec2( vLava.y * ${LAVA_DAY_HOT.broken.shelfRuns[0].toFixed(3)}, ${LAVA_DAY_HOT.broken.shelfRuns[1].toFixed(1)} + vLava.z ) ) ) );
+        float shelfD = smoothstep( wideD - 0.07, wideD + 0.07, acrossD + 0.22 * ( tornD - 0.5 ) );
+        float coldD = max( isleFarD, shelfD ) * ( 1.0 - vPoolD );
+        crustD = max( crustD, coldD );
+        // Through a pool's crust the seam is a dark cleft, the melt seen only in pools along it, none toward its ends (LAVA_DAY_HOT.upright).
+        float sizeD = pow( clamp( uHotDay.w, 0.0001, 1.0 ), mix( ${LAVA_DAY_HOT.upright.shrinks.toFixed(2)}, ${LAVA_DAY_HOT.upright.shrinksCleft.toFixed(2)}, vPoolD ) );
+        float stretchD = vLava.y / ${LAVA_DAY_HOT.upright.every.toFixed(1)} - ${LAVA_DAY_HOT.upright.at.toFixed(2)};
+        vec2 ownD = lavaHash2( vec2( floor( stretchD ), ${LAVA_DAY_HOT.upright.seed.toFixed(1)} + 7.0 * vLava.z ) );
+        // Every channel by day goes the cleft's way (LAVA_DAY_HOT.oneKind): its bed crusted over, the melt seen only in pools, so the seams are one kind.
+        float kindD = max( vPoolD, ${LAVA_DAY_HOT.oneKind.toFixed(2)} );
+        // A pool is torn, not an oval (LAVA_DAY_HOT.torn): its ends and its sides ragged, each pool its own width, lying off the middle of the bed.
+        vec2 own2D = lavaHash2( vec2( floor( stretchD ), ${LAVA_DAY_HOT.upright.seed.toFixed(1)} + 3.0 + 7.0 * vLava.z ) );
+        float ragD = lavaNoise( vec2( vLava.y * 0.13, vLava.x * 0.21 + 5.0 * vLava.z ) + 41.0 ) - 0.5;
+        float sideS = ( vLava.x - 0.3 * wander * ${(0.36).toFixed(2)} ) / max( half_, 1.0 ) - ${LAVA_DAY_HOT.torn.aside.toFixed(2)} * ( own2D.y - 0.5 ) * ( 1.0 - 0.5 * vPoolD );
+        float wideOwnD = mix( ${LAVA_DAY_HOT.torn.wide[0].toFixed(2)}, ${LAVA_DAY_HOT.torn.wide[1].toFixed(2)}, own2D.x );
+        float fromD = ( fract( stretchD ) - 0.5 - ${LAVA_DAY_HOT.upright.strays.toFixed(2)} * ( ownD.x - 0.5 ) ) / ( mix( ${LAVA_DAY_HOT.upright.long[0].toFixed(2)}, ${LAVA_DAY_HOT.upright.long[1].toFixed(2)}, ownD.y ) * sizeD ) + ${LAVA_DAY_HOT.torn.ends.toFixed(2)} * ragD;
+        float lensD = sqrt( max( 0.0, 1.0 - fromD * fromD ) ) * smoothstep( ${LAVA_DAY_HOT.upright.ends[0].toFixed(2)}, ${LAVA_DAY_HOT.upright.ends[1].toFixed(2)}, vEnd ) * step( 0.0001, uHotDay.w );
+        float sharePD = ( abs( sideS ) + ${LAVA_DAY_HOT.torn.edge.toFixed(2)} * ( tornD - 0.5 ) + ${LAVA_DAY_HOT.torn.fine.toFixed(2)} * ragD ) / max( 0.001, sizeD * lensD * wideOwnD );
+        // An ordinary channel lies in lengths (LAVA_DAY_HOT.bridge): here and there the lips have fallen in and broken stone lies across the bed from wall to wall, its ends torn.
+        float stretchB = vLava.y / ${LAVA_DAY_HOT.bridge.every.toFixed(1)};
+        vec2 ownB = lavaHash2( vec2( floor( stretchB ), ${LAVA_DAY_HOT.bridge.seed.toFixed(1)} + 7.0 * vLava.z ) );
+        float fromB = abs( fract( stretchB ) - 0.5 - ${LAVA_DAY_HOT.bridge.strays.toFixed(2)} * ( ownB.x - 0.5 ) ) * ${LAVA_DAY_HOT.bridge.every.toFixed(1)};
+        float halfB = mix( ${LAVA_DAY_HOT.bridge.long[0].toFixed(1)}, ${LAVA_DAY_HOT.bridge.long[1].toFixed(1)}, ownB.y ) * ( 0.55 + 0.9 * lavaNoise( vec2( vLava.x * 0.3 + 5.0 * vLava.z, vLava.y * 0.07 ) + 57.0 ) );
+        float bridgeAll = ( 1.0 - smoothstep( halfB - 1.2, halfB + 0.6, fromB ) ) * smoothstep( ${LAVA_DAY_HOT.upright.ends[0].toFixed(2)}, ${LAVA_DAY_HOT.upright.ends[1].toFixed(2)}, vEnd );
+        // The stone lies in pieces, the dark bed seen between them (bridge.pieces); no pool lies under it.
+        float bridgeD = bridgeAll * ( 1.0 - vPoolD ) * smoothstep( ${LAVA_DAY_HOT.bridge.pieces[0].toFixed(2)}, ${LAVA_DAY_HOT.bridge.pieces[1].toFixed(2)}, lavaFbm( mat2( 0.6, -0.8, 0.8, 0.6 ) * vec2( vLava.y, vLava.x ) * 0.13 + 91.0 + 3.0 * vLava.z ) );
+        float poolIn = ( 1.0 - smoothstep( ${LAVA_DAY_HOT.upright.melt[0].toFixed(2)}, ${LAVA_DAY_HOT.upright.melt[1].toFixed(2)}, sharePD ) ) * step( 0.02, lensD ) * ( 1.0 - bridgeAll );
+        crustD = mix( crustD, 1.0 - poolIn, kindD );
+        // Its heat changes along it in stretches, and is most beside the scorch (LAVA_DAY_HOT.broken.along, far): never one colour from end to end.
+        float alongD = 1.0 - ${LAVA_DAY_HOT.broken.along.toFixed(2)} * smoothstep( 0.3, 0.7, lavaNoise( vec2( vLava.y * 0.022, 31.0 + vLava.z ) ) );
+        float heatD = pow( hotD, 0.6 ) * ( 1.0 - crustD ) * ( 0.85 + 0.15 * lavaNoise( vec2( vLava.y * 0.03, 5.0 ) ) ) * alongD * mix( ${LAVA_DAY_HOT.broken.far.toFixed(2)}, 1.0, nearD ) * mix( 1.0, ${LAVA_DAY_HOT.broken.pool.toFixed(2)}, vPoolD );
+        vec3 meltC = lavaRamp( 0.08 + ( ${LAVA_DAY_HOT.top.toFixed(2)} - 0.08 ) * heatD );
+        // Cold crust by daylight in the shade of the slot: dry and dark, each plate its own, never one flat black.
+        // Beside the melt the bed is the seam's dark heart: warm and dark, lit a little by the melt, never black and never grey.
+        meltC = mix( meltC, vec3( ${LAVA_DAY_HOT.heart.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.62 + 0.5 * lavaNoise( vec2( vLava.y * 0.05, 9.0 ) ) ) * ( 0.6 + 0.4 * hotD ) * ( 1.0 - 0.45 * smoothstep( 0.5, 1.0, acrossD ) ), crustD );
+        meltC = mix( meltC, vec3( ${LAVA_DAY_HOT.broken.cold.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.7 + 0.6 * lavaNoise( vec2( vLava.y * 0.07, vLava.x * 0.12 + 3.0 ) ) ), coldD );
+        meltC = mix( meltC, mix( vec3( ${LAVA_DAY_HOT.torn.bed.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.6 + 0.8 * lavaNoise( vec2( vLava.y * 0.07, vLava.x * 0.12 + 3.0 ) ) ), vec3( ${LAVA_DAY_HOT.upright.wall.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.75 + 0.5 * lavaNoise( vec2( vLava.y * 0.06, 19.0 ) ) ), vPoolD ), crustD * kindD );
+        // The melt in a pool of the cleft glows by itself, far from the scorch too, and dims with the walk as all the heat does (LAVA_DAY_HOT.upright.glow, dims).
+        float lensH = sqrt( max( 0.0, 1.0 - fromD * fromD / ${(LAVA_DAY_HOT.upright.halo[0] * LAVA_DAY_HOT.upright.halo[0]).toFixed(3)} ) ) * smoothstep( ${LAVA_DAY_HOT.upright.ends[0].toFixed(2)}, ${LAVA_DAY_HOT.upright.ends[1].toFixed(2)}, vEnd ) * step( 0.0001, uHotDay.w );
+        // The glow round a pool is broken (LAVA_DAY_HOT.torn.rim): never a rim of one red.
+        float haloD = ${LAVA_DAY_HOT.upright.halo[2].toFixed(2)} * ( 1.0 - smoothstep( 0.3 * ${LAVA_DAY_HOT.upright.melt[1].toFixed(2)}, ${LAVA_DAY_HOT.upright.melt[1].toFixed(2)}, ( abs( sideS ) + ${LAVA_DAY_HOT.torn.edge.toFixed(2)} * ( tornD - 0.5 ) ) / max( 0.001, ${LAVA_DAY_HOT.upright.halo[1].toFixed(2)} * sizeD * lensH * wideOwnD ) ) ) * step( 0.02, lensH ) * ( 1.0 - poolIn ) * smoothstep( ${LAVA_DAY_HOT.torn.rim[0].toFixed(2)}, ${LAVA_DAY_HOT.torn.rim[1].toFixed(2)}, lavaNoise( vec2( vLava.y * 0.09, vLava.x * 0.17 + 23.0 + 2.0 * vLava.z ) ) );
+        meltC = mix( meltC, vec3( ${LAVA_DAY_HOT.upright.rim.map((v) => v.toFixed(3)).join(', ')} ) * mix( ${LAVA_DAY_HOT.upright.dims.toFixed(2)}, 1.0, clamp( uHotDay.w, 0.0, 1.0 ) ) * ( 0.55 + 0.9 * lavaNoise( vec2( vLava.y * 0.05, vLava.x * 0.1 + 37.0 ) ) ), haloD * kindD );
+        // Its bright core lies off its middle (LAVA_DAY_HOT.torn.core), and flecks of dark crust float in it away from the core.
+        vec2 coreAtD = vec2( fromD - ${LAVA_DAY_HOT.torn.core[0].toFixed(2)} * ( own2D.x - 0.5 ) * 2.0, sideS / max( 0.001, ${LAVA_DAY_HOT.upright.melt[1].toFixed(2)} * sizeD * wideOwnD ) - ${LAVA_DAY_HOT.torn.core[0].toFixed(2)} * ( ownD.x - 0.5 ) * 2.0 );
+        float coreD = exp( - dot( coreAtD, coreAtD ) / ${LAVA_DAY_HOT.torn.core[1].toFixed(3)} ) * ( 0.75 + 0.25 * lavaNoise( vec2( vLava.y * 0.11, vLava.x * 0.2 ) ) );
+        float fleckAt = mix( ${LAVA_DAY_HOT.torn.fleckCold.toFixed(2)}, ${LAVA_DAY_HOT.torn.fleck[0].toFixed(2)}, clamp( uHotDay.w, 0.0, 1.0 ) );
+        float fleckD = smoothstep( fleckAt, fleckAt + ${(LAVA_DAY_HOT.torn.fleck[1] - LAVA_DAY_HOT.torn.fleck[0]).toFixed(2)}, lavaNoise( vec2( vLava.y * 0.17, vLava.x * 0.29 + 13.0 + 3.0 * vLava.z ) ) ) * ( 1.0 - coreD );
+        vec3 poolC = mix( vec3( ${LAVA_DAY_HOT.upright.rim.map((v) => v.toFixed(3)).join(', ')} ), vec3( ${LAVA_DAY_HOT.upright.glow.map((v) => v.toFixed(3)).join(', ')} ), smoothstep( 0.08, 0.75, coreD ) ) * mix( ${LAVA_DAY_HOT.upright.dims.toFixed(2)}, 1.0, clamp( uHotDay.w, 0.0, 1.0 ) );
+        poolC = mix( poolC, vec3( ${LAVA_DAY_HOT.torn.bed.map((v) => v.toFixed(3)).join(', ')} ), fleckD );
+        meltC = mix( meltC, poolC, poolIn * kindD );
+        vec3 bridgeC = mix( vec3( ${LAVA_DAY_HOT.bridge.dark.map((v) => v.toFixed(3)).join(', ')} ), vec3( ${LAVA_DAY_HOT.bridge.lit.map((v) => v.toFixed(3)).join(', ')} ), smoothstep( 0.3, 0.7, lavaFbm( mat2( 0.8, 0.6, -0.6, 0.8 ) * vec2( vLava.y, vLava.x ) * 0.1 + 71.0 + 3.0 * vLava.z ) ) ) * ( 0.75 + 0.4 * lavaFbm( mat2( 0.6, -0.8, 0.8, 0.6 ) * vec2( vLava.y, vLava.x ) * 0.045 + 5.0 ) ) * ( 1.0 - 0.4 * smoothstep( 0.45, 1.0, acrossD ) );
+        meltC = mix( meltC, bridgeC, bridgeD );
+        // Far from the heat one thin ember line is left along the middle, in stretches (the approved picture's far seams).
+        float lineD = exp( - acrossD * acrossD / ${LAVA_DAY_HOT.line[0].toFixed(3)} ) * smoothstep( ${LAVA_DAY_HOT.line[1].toFixed(2)}, ${LAVA_DAY_HOT.line[2].toFixed(2)}, lavaNoise( vec2( vLava.y * 0.013, 7.7 + vLava.z ) ) ) * ( 1.0 - lavaPlaceDay( vAt ) ) * mix( ${LAVA_DAY_HOT.lineCools.toFixed(2)}, 1.0, clamp( uHotDay.w, 0.0, 1.0 ) ) * ( 1.0 - vPoolD ) * ( 1.0 - bridgeD );
+        meltC = mix( meltC, vec3( 1.0, 0.36, 0.04 ) * ${LAVA_DAY_HOT.lip.toFixed(2)} * 2.2, 0.85 * lineD );
+        c = mix( cWas, mix( c, meltC, bandDay * inD ), newD );
         // A pool by day: plates of rough grey crust, each its own grey, with a pale worn edge to each plate and dark cracks between
         // them. Toward the pool's edge the cracks open wide, so the crust lies there in broken pieces, and a thin rim of embers still
         // glows in them and under the lip, here and there, not as an unbroken ring. Never a flat black disc.
@@ -920,15 +1047,40 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float patchy = smoothstep( 0.12, 0.4, lavaNoise( vAt * 0.045 + 5.0 ) );
         float ember = ${LAVA_DAY.ember.toFixed(2)} * keep * ( patchy * crackD * shore * ( 0.15 + 0.85 * smoothstep( 0.45, 0.75, lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.42 + 2.0 ) ) ) + rimDay * exp( - ( inside - 2.2 ) * ( inside - 2.2 ) / 2.2 ) );
         c = mix( c, grey, poolDay );
-        c += vec3( 1.0, 0.34, 0.035 ) * ember * poolDay * ( 0.85 + 0.15 * sin( uTime * 2.1 + idE * 31.0 ) );
+        // Beside a slab that has sunk into a pool the channel has no wall on that side (and the lens cannot see the wall under its near lip):
+        // a whole band from lip to pool lay there flat, as if painted. Its bed is the pool's own shore there: dark and warm in the shade under
+        // the standing lip alone (LAVA_DAY_HOT.shore: that share of its width), the pool's crust from there on, their border torn.
+        float sideD = vLava.x / max( half_, 1.0 ) + 0.5 * ( tornD - 0.5 );
+        float shoreD = max( vFlank.x * ( 1.0 - smoothstep( ${(0.7 - LAVA_DAY_HOT.shore * 2).toFixed(2)}, ${(1.3 - LAVA_DAY_HOT.shore * 2).toFixed(2)}, sideD ) ), vFlank.y * smoothstep( ${(LAVA_DAY_HOT.shore * 2 - 1.3).toFixed(2)}, ${(LAVA_DAY_HOT.shore * 2 - 0.7).toFixed(2)}, sideD ) );
+        shoreD = max( shoreD, vFlank.x * vFlank.y );
+        c = mix( c, grey, shoreD * bandDay * newD * ( 1.0 - uRound ) );
+        // The cleft through a pool's crust (the second pass alone draws it): the edge of the crust on its lit side catches the day, a thin pale line; the wall under
+        // the other edge stands in its own shade (LAVA_DAY_HOT.upright.lip, lipWide, toLit).
+        if ( uPass > 0.5 ) {
+          float clD = mix( ${LAVA_DAY_HOT.cleft.toFixed(2)}, ${LAVA_DAY_HOT.broken.poolCleft.toFixed(2)}, vPoolD );
+          float litSide = clamp( ( - vOut.w * ${LAVA_DAY_HOT.upright.toLit[0].toFixed(2)} + vOut.z * ${LAVA_DAY_HOT.upright.toLit[1].toFixed(2)} ) * 4.0, -1.0, 1.0 );
+          float sW = sideD * litSide;
+          float lipLit = vPoolD * uDay * ( 1.0 - uRound ) * smoothstep( clD + 0.1 - ${LAVA_DAY_HOT.upright.lipWide.toFixed(2)} - 0.1, clD + 0.1 - ${LAVA_DAY_HOT.upright.lipWide.toFixed(2)}, sW );
+          c = mix( c, vec3( ${LAVA_DAY_HOT.upright.lip.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.85 + 0.3 * lavaNoise( vec2( vLava.y * 0.09, 27.0 ) ) ), lipLit );
+          c *= 1.0 - 0.55 * vPoolD * uDay * ( 1.0 - uRound ) * smoothstep( clD - 0.4, clD - 0.05, - sW );
+        }
+        // The pool's embers cool with the walk as the melt does, and flicker little: their red does not rise from the blast's end to the press.
+        float emberCool = mix( ${LAVA_DAY_HOT.embers[0].toFixed(2)}, 1.0, pow( clamp( uHotDay.w, 0.0001, 1.0 ), ${LAVA_DAY_HOT.emberFalls.toFixed(2)} ) * step( 0.0001, uHotDay.w ) );
+        c += vec3( 1.0, 0.34, 0.035 ) * ember * poolDay * emberCool * ( 1.0 - ${LAVA_DAY_HOT.embers[1].toFixed(2)} + ${LAVA_DAY_HOT.embers[1].toFixed(2)} * sin( uTime * 2.1 + idE * 31.0 ) );
         // Over the joints and the pools the inside of a seam is drawn once more. By night it fades in from its lips, a river through a pool; by day it is
         // whole from lip to lip, a channel cut through the pool's crust (faded in from its lips it lay over the crust as a see-through ribbon).
         float cover = uPass > 0.5 ? smoothstep( mix( 2.0, 0.0, uDay ), mix( 8.0, 1.5, uDay ), inside ) : 1.0;
+        // By day, where it crosses a pool it is no band from lip to lip (no wall stands in a pool: it lay there flat, as if painted): it is a
+        // cleft in the pool's crust, LAVA_DAY_HOT.cleft of its width, its two edges torn. (Off a pool the first pass lies under it, the same.)
+        if ( uPass > 0.5 ) cover *= mix( 1.0, 1.0 - smoothstep( mix( ${LAVA_DAY_HOT.cleft.toFixed(2)}, ${LAVA_DAY_HOT.broken.poolCleft.toFixed(2)}, vPoolD ) - 0.2, mix( ${LAVA_DAY_HOT.cleft.toFixed(2)}, ${LAVA_DAY_HOT.broken.poolCleft.toFixed(2)}, vPoolD ) + 0.2, abs( sideD ) ), uDay * ( 1.0 - uRound ) );
         // What has spilt over the lips is gone from the band beside the cut: the floor shows. In its channel it stays, cold.
         cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) );
         // The joint's edge by day is soft: it is where channels meet, not a body of its own.
         cover *= 1.0 - uDay * uRound * ( 1.0 - step( 0.5, uSunk ) ) * smoothstep( ${(ARENA.seamHalf + LAVA_DAY.joint - 6).toFixed(1)}, ${(ARENA.seamHalf + LAVA_DAY.joint).toFixed(1)}, d );
-        gl_FragColor = vec4( c * cover, cover );
+        // By day nothing of the seam's band lies on the lip or beside it: the slab's own edge shows, to its chipped rim.
+        cover *= 1.0 - offD;
+        float bloomIn = dayBloom( d, half_, vAt, 1.0 );
+        gl_FragColor = vec4( c * cover * ( 1.0 - bloomIn ) + vec3( ${LAVA_DAY_HOT.warm.map((v) => v.toFixed(2)).join(', ')} ) * bloomIn, 1.0 - ( 1.0 - cover ) * ( 1.0 - bloomIn ) );
       }`,
     transparent: true,
     blending: THREE.CustomBlending,
@@ -946,7 +1098,7 @@ function ribbons(): THREE.BufferGeometry {
   const half = ARENA.seamHalf
   const reach = LAVA.reach
   const cols = [-(half + reach + 150), -(half + reach + 75), -(half + reach), -(half + reach * 0.5), -(half + 12), -half, -half * 0.5, 0, half * 0.5, half, half + 12, half + reach * 0.5, half + reach, half + reach + 75, half + reach + 150]
-  const pos: number[] = [], lava: number[] = [], out: number[] = [], end: number[] = [], index: number[] = [], slab: number[] = []
+  const pos: number[] = [], lava: number[] = [], out: number[] = [], end: number[] = [], index: number[] = [], slab: number[] = [], flank: number[] = []
   // The lips twice: once as the edge of the lava in its channel, once as the edge of the slab.
   const lipL = cols.indexOf(-half), lipR = cols.indexOf(half)
   cols.splice(lipR, 0, half)
@@ -967,6 +1119,8 @@ function ribbons(): THREE.BufferGeometry {
         // Which slab it lies on: asked a little past the lip, on its own side.
         const off = Math.sign(d) * Math.max(Math.abs(d), half + 4)
         slab.push(onSlab[c] ? slabAt(p[i]!.x + nx * off, p[i]!.y - ny * off) : -1)
+        // The two slabs the seam runs between here, the one on its minus side first.
+        flank.push(slabAt(p[i]!.x - nx * (half + 4), p[i]!.y + ny * (half + 4)), slabAt(p[i]!.x + nx * (half + 4), p[i]!.y - ny * (half + 4)))
         lava.push(d, seam.along[i]!, half, reach)
         const s = d < 0 ? -1 : 1
         out.push(nx * s, ny * s, tx, ty)
@@ -990,6 +1144,7 @@ function ribbons(): THREE.BufferGeometry {
   g.setAttribute('aOut', new THREE.Float32BufferAttribute(out, 4))
   g.setAttribute('aEnd', new THREE.Float32BufferAttribute(end, 1))
   g.setAttribute('aSlab', new THREE.Float32BufferAttribute(slab, 1))
+  g.setAttribute('aFlank', new THREE.Float32BufferAttribute(flank, 2))
   g.setIndex(index)
   return g
 }
@@ -1056,7 +1211,7 @@ function smokeMaterial(ofJets = false): THREE.ShaderMaterial {
 }
 
 function round(list: { x: number; y: number; r: number; reach: number }[]): THREE.BufferGeometry {
-  const pos: number[] = [], lava: number[] = [], out: number[] = [], end: number[] = [], index: number[] = [], slab: number[] = []
+  const pos: number[] = [], lava: number[] = [], out: number[] = [], end: number[] = [], index: number[] = [], slab: number[] = [], flank: number[] = []
   const spokes = 28
   for (const o of list) {
     // The rim twice: the lava's edge and the slab's.
@@ -1072,6 +1227,7 @@ function round(list: { x: number; y: number; r: number; reach: number }[]): THRE
         lava.push(rings[k]!, a * o.r, o.r, o.reach)
         out.push(cx, cy, -cy, cx)
         end.push(1)
+        flank.push(-1, -1)
       }
     }
     for (let k = 0; k < rings.length - 1; k++) {
@@ -1088,6 +1244,7 @@ function round(list: { x: number; y: number; r: number; reach: number }[]): THRE
   g.setAttribute('aOut', new THREE.Float32BufferAttribute(out, 4))
   g.setAttribute('aEnd', new THREE.Float32BufferAttribute(end, 1))
   g.setAttribute('aSlab', new THREE.Float32BufferAttribute(slab, 1))
+  g.setAttribute('aFlank', new THREE.Float32BufferAttribute(flank, 2))
   g.setIndex(index)
   return g
 }
@@ -1905,6 +2062,13 @@ export function makeLava(seed: number): Lava {
     lavaFill.value = frame === null ? 0 : 1 + (UNDER.fillAtDusk - 1) * roomLightNow()
     // The day that comes back once the beam is gone: the lava's light, fire and smoke die down with it.
     lavaDay.value = frame === null ? 0 : roomDayNow()
+    // The heat the seams keep by day: from where the boss fell, and what the walk leaves of it (it cools from the blast's end to the press).
+    {
+      const fell = bossPlaceAt(CUE.DOWN)
+      const wb = wordsBox()
+      lavaDayKeep.value.set(wx((wb.x0 + wb.x1) / 2), wy((wb.y0 + wb.y1) / 2), (wb.x1 - wb.x0) / 2, (wb.y1 - wb.y0) / 2)
+      lavaHotDay.value.set(wx(fell.x), wy(fell.y), LAVA_DAY_HOT.fell, frame === null ? 0 : lavaDayFade((frame - CUE.WALK) / Math.max(1, CUE.PRESS - CUE.WALK)))
+    }
     lavaUnder.value = 0
     lavaDull.value = 0
     lavaWall.value.set(0, 0)

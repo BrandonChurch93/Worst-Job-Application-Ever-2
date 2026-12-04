@@ -4,21 +4,23 @@ import { look, room } from '../src/post/look'
 import { ROOM, ROOM_CLEARS, roomDay, roomDayNow, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, roomTall, setRoomStroke } from '../src/arena/roomlight'
 import { shadowTall } from '../src/post/studio'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+import { sceneRow } from '../src/boss/film/shots'
 
 const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
 
 describe('the room light of the film', () => {
   afterEach(() => { setFilmFrame(null); setRoomStroke(0) })
 
-  it('is day until DARK and starts to fall there', () => {
-    for (const f of [0, C.TICK, C.TICK + 100, C.DARK]) expect(roomLight(f)).toBe(0)
-    expect(roomLight(C.DARK + 30)).toBeGreaterThan(0)
+  it('is day until ARRIVAL, through the tick of the box and every frame after it, and starts to fall there', () => {
+    for (const f of [0, C.TICK, C.TICK + 100, C.DARK, C.DARK + 30, C.ARRIVAL - 24, C.ARRIVAL]) expect(roomLight(f)).toBe(0)
+    for (let f = C.DARK; f <= C.ARRIVAL; f += 0.125) expect(roomLight(f)).toBe(0)
+    expect(roomLight(C.ARRIVAL + 30)).toBeGreaterThan(0)
   })
 
-  it('never brightens from DARK to ARRIVAL, from FORMED to ROUND2 nor from 30 frames after ROUND2 to a second after STAGE2, is dark through the power-up, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1', () => {
+  it('never brightens from DARK to 56 frames after ARRIVAL, from FORMED to ROUND2 nor from 30 frames after ROUND2 to a second after STAGE2, is dark through the power-up, is a quarter of the light 56 frames after ARRIVAL with no step of more than a twentieth on the way, and stays between 0 and 1', () => {
     for (const f of [C.POWERUP + 20, C.POWERUP + 60, C.ROUND2]) expect(1 - ROOM.dark * roomLight(f)).toBeLessThan(0.12)
     expect(roomLight(C.ROUND2 + 30)).toBeLessThan(roomLight(C.STAGE2))
-    for (const [from, to] of [[C.DARK, C.ARRIVAL], [C.FORMED, C.ROUND2], [C.ROUND2 + 30, C.STAGE2 + 60]] as const) {
+    for (const [from, to] of [[C.DARK, C.ARRIVAL + 56], [C.FORMED, C.ROUND2], [C.ROUND2 + 30, C.STAGE2 + 60]] as const) {
       let was = 0
       for (let f = from; f <= to; f++) {
         const v = roomLight(f)
@@ -26,8 +28,9 @@ describe('the room light of the film', () => {
         was = v
       }
     }
-    for (const f of [C.ARRIVAL - 24, C.ARRIVAL]) expect(1 - ROOM.dark * roomLight(f)).toBeCloseTo(0.25, 1)
-    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL))
+    expect(1 - ROOM.dark * roomLight(C.ARRIVAL + 56)).toBeCloseTo(0.25, 1)
+    for (let f = C.ARRIVAL; f < C.ARRIVAL + 56; f++) expect(roomLight(f + 1) - roomLight(f)).toBeLessThan(0.05)
+    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL + 56))
     for (let f = C.TICK - 10; f <= C.END + 10; f += 0.5) {
       expect(roomLight(f)).toBeGreaterThanOrEqual(0)
       expect(roomLight(f)).toBeLessThanOrEqual(1)
@@ -133,7 +136,7 @@ describe('the room light of the film', () => {
     expect(ROOM.rim.high).toBeLessThan(0.1)
     expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
   })
-  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows grow in after it over about 30 frames and stay', () => {
+  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows wait through the row in which the button comes out and flies, to its last frame 7699, are whole at the first frame after the cut of the lens, and stay', () => {
     const lit = (f: number): number[] => {
       setFilmFrame(f)
       roomLightApply()
@@ -143,18 +146,11 @@ describe('the room light of the film', () => {
     expect(join[0]).toBe(0)
     expect(before[0]).toBe(0)
     join.forEach((v, i) => expect(Math.abs(v - before[i]!)).toBeLessThan(0.001))
-    for (let f = C.DARK - 2; f <= C.DARK + ROOM.tallIn[0]; f += 0.125) expect(roomTall(f)).toBe(0)
-    expect(ROOM.tallIn[0]).toBeGreaterThanOrEqual(2)
-    expect(ROOM.tallIn[1]).toBeGreaterThanOrEqual(20)
-    expect(ROOM.tallIn[1]).toBeLessThanOrEqual(40)
-    let was = 0
-    for (let f = C.DARK; f <= C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1] + 5; f += 0.5) {
-      const v = roomTall(f)
-      expect(v).toBeGreaterThanOrEqual(was)
-      expect(v - was).toBeLessThan(ROOM.tall * 0.05)
-      was = v
-    }
-    for (const f of [C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1], C.ARRIVAL, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
+    const cut = C.ARRIVAL + ROOM.tallFrom
+    for (let f = C.DARK - 2; f < cut; f += 0.125) expect(roomTall(f)).toBe(0)
+    expect(sceneRow(cut - 1)).toBe(sceneRow(C.ARRIVAL + 1))
+    expect(sceneRow(cut)).not.toBe(sceneRow(cut - 1))
+    for (const f of [cut, cut + 0.5, C.FORMED, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
     expect(roomTall(C.END + 1)).toBe(0)
     expect(lit(C.FIRE)[0]).toBe(ROOM.tall)
     setFilmFrame(null)
