@@ -2,18 +2,25 @@
 // The acts are the pose builders' (kit/poses-2.ts, kit/seat.ts): a seat is a turn and a place in the glass, never a size, so nothing here stretches, squashes
 // or scales him. The eye handed to every act is the eye of the lens that draws the frame (this sequence's own lens cell), on every frame, never another.
 import { AXIS } from '../../../cursor/model/shape'
+import { has } from '../clock'
 import type { Cursor } from '../contract'
+import { drawBack } from '../kit/poses-1'
 import { SHOW, glassOf, held, knocked, ride } from '../kit/poses-2'
 import { add, cross, mixSeat, mul, seatPose, smooth, sub, turned, unit, type V3 } from '../kit/seat'
 import { hero } from '../kit/s05-hero'
 import { EV, type P3 } from '../kit/s05-shape'
 import { spanTake } from '../kit/s05-standin-take'
+import { hqDoor } from '../kit/standin-s04'
 import { lens } from './lens'
 
 // The ball's middle over its foot, balls.
 const HALF = 0.5
 // Named numbers of his acting.
 export const H = {
+  // THE BORDER WITH SEQUENCE 4 (the director's T121 L 2, T91 C 27 (2)): sequence 4 leaves him loosed on the last click's own aim, HQ's door (the
+  // pose kit's act 8). He keeps that aim on this span's first frames and comes round to his heading as the act does: `loose` is the act's own
+  // count of frames from the click to where he is wholly on what follows. Without it his point turned over in one frame at the border.
+  loose: 9,
   // How hard the revolving door's blow knocks him, 0 to 1: he is not thrown off his line, the door gives.
   blow: 0.35,
   // The frames over which that blow rings in him: the frames the door resists him.
@@ -85,7 +92,10 @@ export const cursor: Cursor = (at) => {
   const round = t > 0 && t < 1 ? mixSeat(first, turned(inPicture(at, Math.PI * (0.5 - t)), sub(eye, glass.at), 1), Math.min(1, H.over.edge * t, H.over.edge * (1 - t))) : first
   // Over the flight his tip is held on HQ's door (act 1 as one held point); it never turns to the beach.
   const seat = h.want > 0 ? mixSeat(round, held(n, glass, eye, world(h.aim)), h.want) : round
+  // Off the last click he is still on the click's aim and comes round to this seat (the pose kit's act 8, as sequence 4 calls it).
+  const click = has(EV.click3) ? spanTake.frameOf(EV.click3) : n - H.loose
+  const loosed = n < click + H.loose ? drawBack({ n, aim: click, turn: 1, draw: click, click, glass, eye, point: world(hqDoor as P3), after: seat }) : seat
   // The one blow: the revolving door, struck along his own way.
   const blow = spanTake.frameOf(EV.blow)
-  return seatPose(knocked(seat, n, [{ n: blow, way: glassAt(blow).v, hard: H.blow }], { ring: H.ring }), glass)
+  return seatPose(knocked(loosed, n, [{ n: blow, way: glassAt(blow).v, hard: H.blow }], { ring: H.ring }), glass)
 }
