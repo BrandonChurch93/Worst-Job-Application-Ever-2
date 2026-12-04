@@ -1745,14 +1745,24 @@ export const STEEL = { part: 'pinball-steel', finish: FIN.zinc, tone: 0.26, of: 
 // model (a front counts as `house` lamps) draws the highlight toward itself, the nearer the stronger (by the square of the way, never nearer
 // than `soft` balls), so the nearest leads and the highlight does not jump when another comes nearer; `up`: how far the side is lifted off
 // the floor (1 = as high as far).
-export const STEEL_BODY = { shade: [0.02, 0.021, 0.024] as [number, number, number], rim: 0.35, edge: 0.8, glint: 0.3, tight: 22, lamps: 0.6, house: 4, soft: 0.5, up: 0.8 }
+export const STEEL_BODY = { shade: [0.02, 0.021, 0.024] as [number, number, number], rim: 0.35, edge: 0.8, glint: 0.62, tight: 70, halo: 0.02, wide: 10, off: 0.5, lamps: 0.35, house: 4, soft: 0.5, up: 0.8, red: [1, 0.16, 0.08] as [number, number, number], reds: ['street.firehouse'], blush: 0.03, dye: 0.7, tells: [0.05, 0.3] }
+// The highlight is always on the face the lens sees (a ball of steel shows one from every side): it sits `off` of the radius from the middle of
+// the ball as the lens sees it, toward the side of the lit things; small and hard (`glint`, `tight`) in a faint wide halo (`halo`, `wide`), which
+// is what tells steel from a matt ball. The lamps' light is bounded: however many lamps stand near, they add at most `lamps` of the shade, so
+// the ball is as dark under the street's lamps as in the open. Where the lit things near it are red (`reds`: the firehouse's mouth) it takes a
+// touch of their red (`red`): the share of red among the lit things dyes the highlight by `dye` and lays a soft blush of `blush` on that side;
+// `tells`: the share of red from which it begins to tell and the share at which it tells in full.
 const STEEL_GLSL = /* glsl */ `
 {
 	vec3 sbN = normalize( geometryNormal );
 	vec3 sbV = normalize( geometryViewDir );
 	float sbF = clamp( dot( sbN, sbV ), 0.0, 1.0 );
 	vec3 sbBody = sbShade * mix( sbLook.x, 1.0, smoothstep( 0.0, sbLook.y, sbF ) );
-	float sbH = pow( max( dot( sbN, normalize( normalize( sbTo ) + sbV ) ), 0.0 ), sbLook.w );
+	vec3 sbS = normalize( sbTo );
+	vec3 sbT = sbS - sbV * dot( sbS, sbV );
+	sbT = length( sbT ) > 0.001 ? normalize( sbT ) : vec3( 0.0, 1.0, 0.0 );
+	float sbA = dot( sbN, normalize( sbV * sbSpot.x + sbT * sbSpot.y ) );
+	float sbH = sbLook.z * pow( max( sbA, 0.0 ), sbLook.w ) + sbSpot.z * pow( max( sbA, 0.0 ), sbSpot.w );
 	vec3 sbLamp = vec3( 0.0 );
 	#if NUM_POINT_LIGHTS > 0
 	IncidentLight sbI;
@@ -1761,37 +1771,46 @@ const STEEL_GLSL = /* glsl */ `
 		sbLamp += sbI.color * max( dot( sbN, sbI.direction ), 0.0 );
 	}
 	#endif
-	outgoingLight = sbBody + sbLook.z * sbH * vec3( 1.0, 0.97, 0.92 ) + sbShade * sbLamps * sbLamp;
+	float sbM = max( sbLamp.r, max( sbLamp.g, sbLamp.b ) );
+	sbLamp *= ( 1.0 - exp( - sbM ) ) / max( sbM, 0.0001 );
+	vec3 sbDye = mix( vec3( 1.0, 0.97, 0.92 ), sbRed.rgb, sbRed.a * sbBlush.y );
+	outgoingLight = sbBody + sbH * sbDye + sbShade * sbLamps * sbLamp + sbRed.rgb * sbRed.a * sbBlush.x * pow( max( dot( sbN, normalize( sbV + sbT ) ), 0.0 ), 4.0 );
 }
 `
-let steelOwn: THREE.MeshStandardMaterial | undefined
-const steelBody = (): THREE.MeshStandardMaterial => {
-  if (steelOwn) return steelOwn
+const steelOwn: { m: THREE.MeshStandardMaterial; red: THREE.Vector4 }[] = []
+// Each ball has a body of its own (the same look, one program), since each takes its own share of red.
+const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vector4 } => {
+  if (steelOwn[i]) return steelOwn[i]!
+  const B = STEEL_BODY
   const m = studio(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }))
+  const red = new THREE.Vector4(B.red[0], B.red[1], B.red[2], 0)
   const room = m.onBeforeCompile
   m.onBeforeCompile = (shader, renderer) => {
     room.call(m, shader, renderer)
-    const B = STEEL_BODY
+    const lean = 2 * Math.asin(Math.min(1, Math.max(0, B.off)))
     shader.uniforms.sbShade = { value: new THREE.Vector3(...B.shade) }
     shader.uniforms.sbLook = { value: new THREE.Vector4(B.rim, B.edge, B.glint, B.tight) }
+    shader.uniforms.sbSpot = { value: new THREE.Vector4(Math.cos(lean / 2), Math.sin(lean / 2), B.halo, B.wide) }
     shader.uniforms.sbLamps = { value: B.lamps }
+    shader.uniforms.sbRed = { value: red }
+    shader.uniforms.sbBlush = { value: new THREE.Vector2(B.blush, B.dye) }
     // The side of the lit things is the ball's own first axis: each ball is turned toward them where it is posed.
     shader.vertexShader = 'varying vec3 sbTo;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nsbTo = normalize( ( modelViewMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );')
-    shader.fragmentShader = 'uniform vec3 sbShade;\nuniform vec4 sbLook;\nuniform float sbLamps;\nvarying vec3 sbTo;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', STEEL_GLSL + '#include <opaque_fragment>')
+    shader.fragmentShader = 'uniform vec3 sbShade;\nuniform vec4 sbLook;\nuniform vec4 sbSpot;\nuniform float sbLamps;\nuniform vec4 sbRed;\nuniform vec2 sbBlush;\nvarying vec3 sbTo;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', STEEL_GLSL + '#include <opaque_fragment>')
   }
-  m.customProgramCacheKey = () => 'wja-studio-pinball-steel-body-1'
+  m.customProgramCacheKey = () => 'wja-studio-pinball-steel-body-2'
   m.name = 'pinball.steel.body'
-  steelOwn = m
-  return m
+  steelOwn[i] = { m, red }
+  return steelOwn[i]!
 }
 const FIRST_AXIS = new THREE.Vector3(1, 0, 0)
-let litThings: { x: number; y: number; w: number }[] | undefined
+let litThings: { x: number; y: number; w: number; red: boolean }[] | undefined
+const litAll = (): { x: number; y: number; w: number; red: boolean }[] => (litThings ??= [...table.lamps.map((l) => ({ x: l.c[0]!, y: l.c[1]!, w: 1, red: false })), ...table.models.map((m) => ({ x: m.box[0] + m.box[2] / 2, y: m.box[1] + m.box[3], w: STEEL_BODY.house, red: STEEL_BODY.reds.includes(m.id) }))])
 /** The side of the lit things near a place on the page (pixels), in a zone's frame: a unit way. */
 export const steelLitSide = (px: number, py: number): THREE.Vector3 => {
   const B = STEEL_BODY
-  litThings ??= [...table.lamps.map((l) => ({ x: l.c[0]!, y: l.c[1]!, w: 1 })), ...table.models.map((m) => ({ x: m.box[0] + m.box[2] / 2, y: m.box[1] + m.box[3], w: B.house }))]
   const v = new THREE.Vector3()
-  for (const t of litThings) {
+  for (const t of litAll()) {
     const dx = t.x - px / BALL
     const dy = t.y - py / BALL
     const d = Math.hypot(dx, dy)
@@ -1805,10 +1824,23 @@ export const steelLitSide = (px: number, py: number): THREE.Vector3 => {
   v.z = B.up
   return v.normalize()
 }
+/** The share of red among the lit things near a place on the page (pixels), 0 to 1, each thing weighed as for the side, eased between `tells`. */
+export const steelRedShare = (px: number, py: number): number => {
+  const B = STEEL_BODY
+  let all = 0
+  let red = 0
+  for (const t of litAll()) {
+    const w = t.w / Math.max(Math.hypot(t.x - px / BALL, t.y - py / BALL), B.soft) ** 2
+    all += w
+    if (t.red) red += w
+  }
+  const t = all > 0 ? Math.min(1, Math.max(0, (red / all - B.tells[0]!) / (B.tells[1]! - B.tells[0]!))) : 0
+  return t * t * (3 - 2 * t)
+}
 const steelMade = (o: THREE.Object3D, s: Shape): void => {
   if (s.kind !== 'anchor' || !KIT_SWITCH.steelDark) return
   for (let i = 1; i <= STEEL.of; i++) {
-    const ball = meshOf(new Geo().f(STEEL.finish).ball(0, 0, 0, BALL / 2, 48, shade(TONE.steel, STEEL.tone)), KIT_SWITCH.steelOwnBody ? steelBody() : metalOf(zoneOf(s)), `steel.own.${i}`, { cast: true })
+    const ball = meshOf(new Geo().f(STEEL.finish).ball(0, 0, 0, BALL / 2, 48, shade(TONE.steel, STEEL.tone)), KIT_SWITCH.steelOwnBody ? steelBody(i).m : metalOf(zoneOf(s)), `steel.own.${i}`, { cast: true })
     ball.visible = false
     o.add(ball)
   }
@@ -1825,11 +1857,12 @@ const steelPosed = (o: THREE.Object3D, s: Shape, ctx: Parameters<NonNullable<Par
     ball.visible = !!b && zoneAt(b.y + b.h / 2) === here.id
     if (b && ball.visible) ball.position.set(...local(here, b.x + b.w / 2, b.y + b.h / 2, b.z0 + b.h / 2))
     if (b && ball.visible && KIT_SWITCH.steelOwnBody) ball.quaternion.setFromUnitVectors(FIRST_AXIS, steelLitSide(b.x + b.w / 2, b.y + b.h / 2))
+    if (b && ball.visible && KIT_SWITCH.steelOwnBody) steelBody(i).red.w = steelRedShare(b.x + b.w / 2, b.y + b.h / 2)
   }
 }
 // The old hardware with the steel ball this part's own, and nothing else of it changed (the ramp at rest is the old one).
 const steely: PartMaker = {
-  key: (s, ctx) => { const k = oldHardware.key(s, ctx); return k ? `steel-${KIT_SWITCH.steelOwnBody ? 2 : 1}|${k}` : k },
+  key: (s, ctx) => { const k = oldHardware.key(s, ctx); return k ? `steel-${KIT_SWITCH.steelOwnBody ? 3 : 1}|${k}` : k },
   make(s, ctx) { const o = oldHardware.make(s, ctx); steelMade(o, s); return o },
   pose(o, s, ctx) { oldHardware.pose?.(o, s, ctx); steelPosed(o, s, ctx) },
   drop: (o) => oldHardware.drop?.(o)
