@@ -6,51 +6,59 @@ import type { Shape } from '../../../stage/types'
 import { fixedShapes, movingShapes } from '../../../table/draw'
 import { table } from '../../../table/layout'
 import type { Machine } from '../../../table/physics'
-import { at, has } from '../clock'
+import { at } from '../clock'
 import type { Draw } from '../contract'
-// THE READER. Today a stand-in of the shape the pinball builder fixed; his path takes this one line.
-import * as reader from '../kit/s02-standin'
+// THE READER: the pinball builder's path (kit/path.ts) for every frame it has built; past that, my stand-in of the same shape, until his span 2 is here.
+import * as path from '../kit/path'
+import * as standIn from '../kit/s02-standin'
 
-// MY NAMES, each with the take's name for it. A name the take has is read from the take; one it does not have yet is read from the stand-in.
+// MY NAMES, each with the take's name for it (the pinball builder's list 1). One edit here when a name of the take changes.
 export const NAMES = {
-  land: 's02',                      // he lands on the top cup: the border in
-  cupHit: 'cupHit',                 // the list cupHit.1, cupHit.2, ... each with the id of its cup
-  cupsFast: 'cupsFast',             // the cups have quickened to eight blows a second
-  firstSmoke: 'firstSmoke',         // the first wisp inside his glass
-  stormStart: 'stormStart',         // the first lightning; the one shot closes in
-  gapTry: 'gapTry',                 // his tip turns to the gap between two cups
-  gapBatted: 'gapBatted',           // and is batted back
-  cutDemoted: 'shot-2.4',           // the cut to the flippers' end
-  tripleAir: 'tripleAir',           // the six frames of air begin
-  tripleKick: 'tripleKick',         // all three cups fire at once
-  ringOn: 'ring2On',                // the orange ring on the right Office flipper
-  ringOff: 'ring2Off',
-  flipperPass: 'officeFlipperPass', // his glass is past the flipper's tip
-  edge: 'shot-2.5',                 // he falls over the Office's edge, and the cut
-  chuteRail: 'chuteRail',           // the list of the rails that turn him
-  cutFirehouse: 'cutFirehouse',     // the cut to the firehouse, square on
-  mouth: 'firehouseMouth',          // he enters the firehouse's mouth
-  slam: 's03'                       // the border out: the slam is sequence 3's first frame
+  land: 'officeLand',       // he lands on the top cup: the border in, and the cut into the Office (rulings 2, T4)
+  cupHit: 'cupHit',         // the list cupHit.1, cupHit.2, ... each with the id of its cup
+  cupsFast: 'cupsFast',     // the first blow of the fastest passing
+  firstSmoke: 'smokeFirst', // the blow at which he first smokes
+  stormStart: 'stormStart', // the storm's first blow; the one shot closes in, no cut
+  gapTry: 'gapTry',         // he heads for the gap between two cups
+  gapBatted: 'gapBatted',   // the cup that bats him back
+  cutDemoted: 'shot2.4',    // the cut to the flippers' end
+  tripleAir: 'tripleAir',   // he hangs between the three cups: the six frames of air
+  tripleKick: 'tripleKick', // all three cups fire
+  flipperPass: 'try2Pass',  // his glass is past the dead right Office flipper's tip
+  edge: 'edge2',            // over the Office board's edge
+  cutEdge: 'shot2.5',       // the cut on it
+  chuteRail: 'chuteRail',   // the list of the turns the chute's rails give him
+  cutFirehouse: 'shot3.1',  // the cut to the firehouse, square on
+  mouth: 'houseMouth',      // he enters the firehouse's mouth
+  slam: 's03'               // the border out: the slam is sequence 3's first frame
 } as const
 export type Name = keyof typeof NAMES
 // The scene's frame of one of my names.
-export const frame = (name: Name): number => (has(NAMES[name]) ? at(NAMES[name]) : reader.frameOf(NAMES[name]))
+export const frame = (name: Name): number => at(NAMES[name])
+// THE RING ON THE RIGHT OFFICE FLIPPER (rulings 2, T19) has no name in the take: it is try2Pass and my own numbers, in frames. It lights `lead` frames
+// before his glass is past the tip, stays lit until his tip has come round to it, `seen` frames after the pass, and dies under his look over `die` frames.
+export const RING = { lead: 4, seen: 12, die: 6 }
+export const ringFrom = (): number => frame('flipperPass') - RING.lead
+export const ringSeen = (): number => frame('flipperPass') + RING.seen
+export const ringGone = (): number => ringSeen() + RING.die
+// How far the path is built: a frame under this is the path's, a frame from it on is the stand-in's.
+const built = (n: number): boolean => n < path.takeLength
+const whole = (): boolean => path.takeLength >= frame('slam')
+export const ballAt = (n: number): path.Ball => (built(n) ? path.ballAt(n) : standIn.ballAt(n))
+export const timeAt = path.timeAt
+export const trackAt = path.trackAt
 // Seconds of true time from one of my names to n: negative before it.
-export const since = (name: Name, n: number): number => reader.timeAt(n) - reader.timeAt(frame(name))
+export const since = (name: Name, n: number): number => timeAt(n) - timeAt(frame(name))
 // From a name up to, not with, another.
 export const between = (n: number, from: Name, until: Name): boolean => n >= frame(from) && n < frame(until)
-// The path and the tracks, for the other cells of this sequence.
-export const ballAt = reader.ballAt
-export const timeAt = reader.timeAt
-export const trackAt = reader.trackAt
-export const listOf = (name: Name): { name: string; n: number; id: string }[] => reader.namesLike(NAMES[name]).filter((e) => e.name !== NAMES[name])
+// A list of the take (cupHit.1, cupHit.2, ...) with the id of the thing struck. Until the path has built the span the list is the stand-in's.
+export const listOf = (name: 'cupHit' | 'chuteRail'): { name: string; n: number; id: string }[] => (whole() ? path.namesLike(NAMES[name]) : standIn.namesLike(NAMES[name])).map((e) => ({ name: e.name, n: e.n, id: e.id ?? '' }))
 
 const OFFICE = 1
 export const cups = table.bumpers.filter((b) => b.tier === OFFICE)
-// Every blow a cup gives in the span: the landing, the list, and the triple kick, in which all three fire.
+// Every blow a cup gives in the span: the list (its first is the landing), and the triple kick, in which all three fire.
 export const cupBlows = (): { n: number; id: string; all: boolean }[] => [
-  { n: frame('land'), id: listOf('cupHit')[0]?.id ?? cups[0]!.id, all: false },
-  ...listOf('cupHit').filter((e) => e.n > frame('land')).map((e) => ({ n: e.n, id: e.id, all: false })),
+  ...listOf('cupHit').map((e) => ({ n: e.n, id: e.id, all: false })),
   { n: frame('tripleKick'), id: '', all: true }
 ]
 // Seconds since a cup last struck him: 9 when never or long ago, as the old machine says it.

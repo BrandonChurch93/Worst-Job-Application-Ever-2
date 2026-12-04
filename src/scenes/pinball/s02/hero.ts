@@ -4,17 +4,24 @@
 import { restPose, type CursorPose } from '../../../cursor/body'
 import { berth } from '../../../pages/step3/director-arrow'
 import { toWorld } from '../../../stage/camera'
-import { BALL } from '../../../table/layout'
+import { BALL, FLIP_REACH, table } from '../../../table/layout'
 import type { Cell, Cursor } from '../contract'
 import * as lensCell from './lens'
-import { ballAt, chance, since, timeAt } from './table'
+import { ballAt, chance, ringFrom, ringGone, since, timeAt, trackAt } from './table'
 
 // How he sits in the glass: how far the face turns to the lens, how far back he lies, how hard a throw presses him to the wall.
 const SEAT = { turn: 0.9, back: 5, press: 20, wall: 0.6, lens: 0.8 }
-// The acts of this span, by the choreography's numbers: 5 thrown flat, 6 pinned to the glass, 4 the held point, 8 spent and smoking.
-export type Act = 'thrown' | 'pinned' | 'point' | 'spent'
-export const actAt = (n: number): Act =>
-  since('edge', n) >= 0 || since('flipperPass', n) >= 0 ? 'spent' : since('tripleKick', n) >= 0 ? 'point' : since('stormStart', n) >= 0 ? 'pinned' : 'thrown'
+// The acts of this span, by the pose brief's numbers: 5 thrown flat, 6 pinned to the glass, 2 the swing back to a passed thing (the right Office flipper
+// as its ring lights: rulings 2, T19), 8 spent and smoking. Act 4, the held point, is called nowhere.
+export type Act = 'thrown' | 'pinned' | 'swing' | 'spent'
+export const actAt = (n: number): Act => (n >= ringGone() ? 'spent' : n >= ringFrom() ? 'swing' : since('stormStart', n) >= 0 && since('tripleKick', n) < 0 ? 'pinned' : 'thrown')
+// The thing he swings back to: the tip of the right Office flipper, in balls.
+const flipper = table.flippers.find((f) => f.tier === 1 && f.side === 'right')!
+const tipOf = (n: number): [number, number] => {
+  const a = (trackAt(`flipper.${flipper.index}`, n) * Math.PI) / 180
+  return [flipper.pivot[0] - FLIP_REACH * Math.cos(a), flipper.pivot[1] + FLIP_REACH * Math.sin(a)]
+}
+const SWING = { frames: 10 }
 const TUMBLE = { turns: 9, every: 6, shake: 0.5, shakeHz: 40, spent: 0.9 }
 
 export const cursor: Cursor = (at) => {
@@ -23,8 +30,10 @@ export const cursor: Cursor = (at) => {
   const speed = Math.hypot(b.vx, b.vy) || 1
   // The wall he is thrown against: behind him, against the way he flies.
   const wall = act === 'thrown' || act === 'pinned' ? [-b.vx / speed, b.vy / speed] : null
-  const lean = act === 'thrown' ? timeAt(n) * TUMBLE.turns + chance(Math.floor(n / TUMBLE.every), 3) : act === 'pinned' ? TUMBLE.shake * Math.sin(timeAt(n) * TUMBLE.shakeHz) : act === 'point' ? 0 : TUMBLE.spent
-  const pose: Partial<CursorPose> = act === 'point' ? { acting: 'nervous' } : act === 'spent' ? { acting: 'scared' } : { acting: 'scared', reaction: 'recoil', reactionAt: 0.5 }
+  // The swing: his tip comes round, over SWING.frames, to where the flipper's tip lies from him on the page.
+  const tip = tipOf(n), to = Math.atan2(tip[0] - b.x, -(tip[1] - b.y)), come = Math.min(1, Math.max(0, (n - ringFrom()) / SWING.frames))
+  const lean = act === 'thrown' ? timeAt(n) * TUMBLE.turns + chance(Math.floor(n / TUMBLE.every), 3) : act === 'pinned' ? TUMBLE.shake * Math.sin(timeAt(n) * TUMBLE.shakeHz) : act === 'swing' ? to * come * come * (3 - 2 * come) : TUMBLE.spent
+  const pose: Partial<CursorPose> = act === 'swing' ? { acting: 'nervous' } : act === 'spent' ? { acting: 'scared' } : { acting: 'scared', reaction: 'recoil', reactionAt: 0.5 }
   const c = restPose(b.x * BALL, b.y * BALL, { z: b.z * BALL, inBall: true, taken: true, ...pose, lean })
   const w = toWorld(b.x * BALL, b.y * BALL, b.z * BALL + BALL / 2)
   const eye = (lensCell as Cell).lens?.(at)?.eye ?? [w[0], w[1], w[2] + 1000]
