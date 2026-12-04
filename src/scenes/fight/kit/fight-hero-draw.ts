@@ -28,8 +28,9 @@ export function drawHero(a: At, out: DrawList): void {
   const state: State = { limbs: s.limbs > 0 ? 1 : 0, fist: 1, wear: s.wear, leftArmLow: s.lowArm, spent: s.spent }
   if (!BODY.heroPlain || a.n >= at('23.1')) { BODY.heroShape(own as StandPose, state, out); return }
   // To 23.1 he lies as the plain arrow lies: the body's place and turn are acting's plain arrow; from 22.3 the arms on it are these keys'.
+  // On his two tries to rise (17.3, 18.1) his plane tips up off the floor: the arrow's own fifth number, how far it stands up.
   const m = s.plain ?? { x: heroSpot(a.n)!.x, y: heroSpot(a.n)!.y, high: s.pose.ground, point: 90 + (s.pose.lean * 180) / Math.PI }
-  const lain = BODY.heroPlain(m.x, m.y, m.high, m.point, 0)
+  const lain = BODY.heroPlain(m.x, m.y, m.high, m.point, s.plain?.up ?? 0)
   BODY.heroShape(s.plain ? lain : { ...lain, arms: s.pose.arms, each: s.pose.each, hands: s.pose.hands, grip: s.pose.grip, strain: s.pose.strain }, state, out)
 }
 
