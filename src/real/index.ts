@@ -3,6 +3,7 @@ import { real as step1 } from '../pages/step1/real'
 import { real as step2 } from '../pages/step2/real'
 import { real as step4 } from '../pages/step4/real'
 import { real as step5 } from '../pages/step5/real'
+import { sceneParts } from '../scenes'
 import { controls } from '../shell/real/controls'
 import { real as table } from '../table/real'
 import { ground } from '../shell/real/ground'
@@ -11,7 +12,8 @@ import type { Shape } from '../stage/types'
 import type { PartMaker, Real } from './types'
 
 const parts: Record<string, PartMaker | null> = { shell: controls }
-for (const page of [marketing, step1, step2, table, step4, step5]) {
+// The scenes that are pages of their own bring their makers as a page does (src/scenes).
+for (const page of [marketing, step1, step2, table, step4, step5, { parts: sceneParts }]) {
   for (const [name, maker] of Object.entries(page.parts)) {
     if (name in parts) throw new Error(`Two makers claim the part "${name}"`)
     parts[name] = maker
