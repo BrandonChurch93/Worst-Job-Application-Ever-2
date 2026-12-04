@@ -13,6 +13,11 @@ const KIT = import.meta.glob<{ parts?: Record<string, PartMaker>; panel?: Panel 
 // The words on the frame: the kit file `kit/words.ts` may export `panel`, which is given the line that lies on the frame and pushes its panel on the list,
 // over every picture layer. With none, a frame shows no words.
 type Panel = (row: Caption, at: At, out: DrawList) => void
+// One wire between two kits, asked for by the wreck's: the wreck is told how to read the room (the arena's `roomMade`), so it wears the room's stuff and
+// rides the room's slabs. Either kit missing, nothing is wired.
+const wire = (KIT['./kit/wreck.ts'] as { wreckRoomIs?: (read: unknown) => void } | undefined)?.wreckRoomIs
+const made = (KIT['./kit/room.ts'] as { roomMade?: unknown } | undefined)?.roomMade
+if (wire && made) wire(made)
 
 export const ID = 'fight'
 const cell = (span: Span, layer: Layer): Cell | undefined => CELLS[`./${span.folder}/${layer}.ts`]
