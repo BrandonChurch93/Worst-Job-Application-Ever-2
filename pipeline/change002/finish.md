@@ -352,3 +352,10 @@ On the tree of `a2158a43`, the last change to any source file:
 57. Five lines sent to the director at 08:31Z (before the 08:45Z it asked for). What I said I can block at once: his beam as the existing tube, the ball as a plain disc placed by a table in bars and beats, the machine's beam as a second tube, the dome and the white as discs, the point of light of 45.1 as the existing held ball. What I wait for: wiring's base, the fight builder's clock, the palms from acting, the bores and the core from boss.
 58. Decision: I call the drawers (`makeFinishFx`, `makeTube`, `makeOrb`) with a state my layer writes, not `makeFinish` or `finishState`, which read the old film's frame (11 and 21 places, MEASURED by grep on `940b6514`).
 59. Nothing built. I wait for wiring's mail with the branch and the commands. This note is local, not pushed.
+
+## The director's rulings of 1:34 AM MT on the five lines (read at 08:33Z on December 4)
+
+60. My cuts and stand-ins are accepted (section 5a of the new brief): the braid is out of the first pass; discs for the ball, the dome and the white; one tube for the machine's beams. The beam of the finish lies on the furrow's line, page (680,702) through (960,647) to (1952,451) (MEASURED by the wreck helper).
+61. The lead's standing rules are not lifted by the director: push only on the lead's word, one branch, one folder, closed files. So from here I work locally and commit without pushing, until the lead says otherwise.
+62. While I wait for wiring's base I drafted the ball's table for s8 in `trials/b_finish_builder/s8-ball-table-draft.md` (08:35Z; PICKED numbers, nothing drawn, no file of another owner touched).
+63. Owed next: one line to the director when my first sequence is blocked on this machine.
