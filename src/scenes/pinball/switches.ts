@@ -15,3 +15,5 @@ export const breakDoor = true
 export const breakHqDoors = true
 // The sign on fire.
 export const burnSign = true
+// The flat white field under the table from shot5.6 to out, a rough stand-in for the page under the pipe (order 681; kit/page-field.ts, pin_pose_2's).
+export const pageField = true
