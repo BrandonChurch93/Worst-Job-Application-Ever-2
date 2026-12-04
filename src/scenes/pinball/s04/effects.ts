@@ -139,13 +139,16 @@ export const E = {
   // it over the steel ball itself (the kit's `clear`): the dark ball stands out against it as it leaves. On steelKick the kicker that sends it
   // home flashes as the one that kicks him back does: on the kicker, past the point of its face the steel ball touches, on that frame and the next.
   steelSeen: false, outSize: 1.2, outLight: 0.3, outFrames: 6,
-  // HIS FLAME DOES NOT STAND OVER THE STEEL BALL THAT STRUCK HIM (T127 bz 2; switch `clearOfSteel`, off as committed). His way after the blow leads
-  // off from the steel ball, so the flame behind his way points at it. On, while that ball lies near, his whole fire is taken down (the kit's `level`: its cap `most`
-  // does not reach a fire that stands on a slow ball) to what the gap between the two rims has room for: `gapLeast` where they touch, `gapPer`
-  // more for every ball of gap; it is never out.
-  // (SEEN on drawn frames: `level` makes that fire fainter, not smaller, and it still stands over the steel ball. Kept off until the kit
-  // gives the standing fire a size.)
-  clearOfSteel: false, gapLeast: 0.45, gapPer: 0.6,
+  // HIS FLAME DOES NOT STAND OVER THE STEEL BALL THAT STRUCK HIM (T127 bz 2; switches `clearOfSteel` and `standSmall`, off as committed). His way
+  // after the blow leads off from the steel ball, so the flame behind his way points at it. `clearOfSteel`: from that blow to the second click
+  // the cap on his fire (the kit's `most`) is taken down to what the gap between the two rims has room for: `gapLeast` where they touch, `gapPer`
+  // more for every ball of gap. `standSmall`: over the same frames the slow fire that stands on him keeps `standShare` of its size (a field of
+  // the kit's burn; a kit that lacks it draws as before). SEEN on drawn frames: the cap clears the steel ball two and three pictures after the
+  // stand but leaves him little more than sparks on the stand itself; the small standing fire alone keeps him a flame there.
+  clearOfSteel: false, gapLeast: 0.15, gapPer: 0.5, standSmall: false, standShare: 0.2,
+  // HIS FIRE'S OWN LIGHT ON THE FLOOR (T130 ab 1; switch `floorLamp`, off as committed): on, the share `lampAt` of it is drawn (a field of the
+  // kit's burn; a kit that lacks it draws as before).
+  floorLamp: false, lampAt: 0.4,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
   scorch: 90,
   // The stand-ins' own: the jet's width and length in balls.
@@ -198,7 +201,7 @@ export const draw: Draw = (at, out) => {
   const stand = (t: number): number => { if (!E.held || !(t < Infinity)) return 0; let j = 0; while (j < 8 && ballAt(t + j).rate === 0) j++; return j }
   // The frames gone since a blow, the stand not counted: 0 on the blow's own frame and all through its stand.
   const after = (name: string): number => { const t = f(name), gone = n - t; return gone <= 0 ? gone : Math.max(0, gone - stand(t)) }
-  const soft = (E.soft ? { soft: true } : {}) as object
+  const soft = { ...(E.soft ? { soft: true } : {}), ...(E.floorLamp ? { lamp: E.lampAt } : {}) } as object
   // HIS FIRE LIES BEHIND HIM ON THE WAY HE IS STRUCK ALONG, FROM THE BLOW'S OWN FRAME. On the frame of a blow that turns him and the few after
   // it, his real past lies on the OLD way: the kit (which keeps no memory and reads only where he was) lays his flame there, so a ball kicked back
   // flies through his own old flame (the critic's read of 9:14 AM Dec 4: a pale crescent at his left rim on 508, the steel ball not yet
@@ -275,7 +278,7 @@ export const draw: Draw = (at, out) => {
       const sb = E.clearOfSteel && n >= f(N.stop) && n < f(N.click2) ? steelAt(1, n) : null
       const room = sb ? Math.min(1, E.gapLeast + E.gapPer * Math.max(0, Math.hypot(ball.x - sb.x, ball.y - sb.y) - 1)) : 1
       const knocked = turned > -Infinity && turned !== f(N.click2) ? E.knock + (1 - E.knock) * over(Math.max(0, n - turned - stand(turned)), E.knockFrames) : 1
-      fx.burn(out, { n, ball, was: turned > -Infinity ? struck(turned) : was, lit, most: cap * knocked, ...(room < 1 ? { level: room } : {}), ...soft })
+      fx.burn(out, { n, ball, was: turned > -Infinity ? struck(turned) : was, lit, most: cap * knocked * room, ...(E.standSmall && n >= f(N.stop) && n < f(N.click2) ? { stand: E.standShare } : {}), ...soft })
       if (n >= f(N.stop)) spray()
     }
     else if (!back) fx.burn(out, { n, ball, was, lit, most: rammed ? E.kicked : lipped ? E.lipped : 1, ...soft })
