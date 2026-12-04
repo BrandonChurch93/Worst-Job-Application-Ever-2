@@ -29,7 +29,6 @@ const stance = (n: number): Stance => {
     big: fires ? beam(n, p, to) : null,
     states: {
       glass: Math.min(1, Math.max(0, since(n, '10.3') / 4)), eye: within(n, '12.4', '13.2') ? 2 : 1,
-      hover: n < at('10.3') ? ease(ramp(n, '10.1', '10.1+')) : 0,
       press: within(n, '10.2+', '10.3') ? Math.min(1, since(n, '10.2+') / 3) * (1 - ramp(n, '10.2+', '10.3')) : 0
     }
   }
