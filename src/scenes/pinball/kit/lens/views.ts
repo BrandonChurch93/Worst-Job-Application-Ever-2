@@ -166,7 +166,7 @@ const DOORF = {
   // the wide place it opens on, the near place at the throw, and how far it gives way after the throw (added to the near place)
   wide: [4.2, Y0 + 11.4, G0 + 3.2] as V3, near: [7.4, Y0 + 10.45, G0 + 2.9] as V3, back: [0.3, 5.6, -0.6] as V3,
   // by the third turn the door's outline is about half the frame's height, his whole round in frame (T37 point 1)
-  fovWide: 40, fovNear: 30, fovOut: 40,
+  fovWide: 44, fovNear: 30, fovOut: 40,
   // the share of the press done as a creep before the blow, and how much of the rest is front-loaded into the first turn
   creep: 0.1, early: 0.6,
   // how far the look goes with him: on his run in, round the door, and coming out; and where the look sits in the frame (down from the top)
@@ -175,7 +175,7 @@ const DOORF = {
   lead: 3.0, rise: 0, catch: 4,
   // the look hands over from him to the door from so many frames before the blow to so many after (slowly, so the picture does not brake on the blow);
   // the move back over the edge begins so many frames before the third turn's name
-  hand: [2, 9] as [number, number], ahead: 1,
+  hand: [2, 9] as [number, number], ahead: 1, even: 4,
   open: 0
 }
 const doorFront = (take: Take, n: number, c: DoorCall): View => {
@@ -214,16 +214,19 @@ const DOORV = {
   // (both measured from the door's point). After the throw it rides with its look, so far down the table from him and over him (`out`), and so the
   // picture's upright never wheels as he passes under it.
   wide: [0, 1.2, 8.5] as V3, near: [0, 0.3, 5.5] as V3, out: [0.3, 1.8, 4.8] as V3,
-  fovWide: 40, fovNear: 30, fovOut: 40,
+  fovWide: 44, fovNear: 30, fovOut: 40,
   // the share of the press done as a creep before the blow, and how much of the rest is front-loaded into the first turn
   creep: 0.1, early: 0,
   // how far the look goes with him: on his run in, round the door, and coming out; and where the look sits in the frame (down from the top)
-  followIn: 0.45, followDoor: 0, followOut: 1, sy: 0.5, syOut: 0.5,
+  followIn: 0, followDoor: 0, followOut: 1, sy: 0.5, syOut: 0.5,
+  // on the cut the door stands so far down the frame, so that he, coming in from up the table, is whole in it with no turn of the lens toward him
+  // (a look that leaned to him here wheeled the picture's upright 30 degrees and braked on the blow: planner A's measure); it rises to the middle
+  syOpen: 0.6,
   // the look catches him from so many frames before the throw to so many after
   catch: [1, 8] as [number, number],
   // the look hands over from him to the door from so many frames before the blow to so many after (slowly, so the picture does not brake on the blow);
   // the move back over the edge begins so many frames before the third turn's name
-  hand: [2, 9] as [number, number], ahead: 1,
+  hand: [2, 9] as [number, number], ahead: 1, even: 4,
   open: 0
 }
 export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
@@ -241,11 +244,12 @@ export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
   // the LOOK catches him within a few frames of the throw (he is never out of the frame), and the lens's place goes with its look
   // (quickest at the throw and settling on him, so that he is never far down the frame and the lens gathers speed evenly)
   const go = c.out === false ? 0 : 1 - Math.pow(1 - share(n, c.thrown - DOORV.catch[0], c.thrown + DOORV.catch[1]), 2)
-  const eye = add(mix3(DOORV.door, b, go), mix3(mix3(DOORV.wide, DOORV.near, k), DOORV.out, out))
+  // (its place goes with his EVENED place, so that it does not stand still for a frame when a cup throws him back)
+  const eye = add(mix3(DOORV.door, evened(take, n, DOORV.even), go), mix3(mix3(DOORV.wide, DOORV.near, k), DOORV.out, out))
   const follow = mix(mix(DOORV.followIn, DOORV.followDoor, eased(n, c.strike - DOORV.hand[0], c.strike + DOORV.hand[1])), DOORV.followOut, go)
   const fov = mix(mix(DOORV.fovWide, DOORV.fovNear, k), DOORV.fovOut, out)
   const across = c.turned === undefined ? 0.5 : mix(c.turned, 0.5, eased(n, c.open, c.strike))
-  const look = aim(eye, mix3(DOORV.door, mix3(e, b, go), c.turned === undefined ? follow : follow * eased(n, c.open, c.strike)), across, mix(DOORV.sy, DOORV.syOut, go), fov)
+  const look = aim(eye, mix3(DOORV.door, mix3(e, b, go), c.turned === undefined ? follow : follow * eased(n, c.open, c.strike)), across, mix(mix(DOORV.syOpen, DOORV.sy, eased(n, c.open, c.strike + DOORV.hand[1])), DOORV.syOut, go), fov)
   return keep({ eye, at: look, fov, sharp: b, open: DOORV.open }, b)
 }
 
