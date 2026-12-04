@@ -1,0 +1,2 @@
+import { fightPlaceAt, fightPoseAt } from '/home/user/workspace/wja-scratch/c8/fight-join/src/boss/fight/choreo'
+for (const f of process.argv.slice(2).map(Number)) { const p = fightPoseAt(f)!; console.log(f, 'place', fightPlaceAt(f).map((v) => v.toFixed(1)).join(', '), 'x', p.x?.toFixed?.(1), 'y', p.y?.toFixed?.(1), 'ground', (p as any).ground, 'hip', p.hip.map((v) => v.toFixed(1)).join(','), 'lean', p.lean.toFixed(2), 'hands', p.hands.map((h) => h.map((v) => v.toFixed(0)).join(',')).join(' | '), 'feet', p.feet.map((h) => h.map((v) => v.toFixed(0)).join(',')).join(' | ')) }

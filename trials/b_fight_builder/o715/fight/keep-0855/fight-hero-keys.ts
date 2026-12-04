@@ -1,0 +1,384 @@
+// THE HERO OF BARS 17 TO 41 (sequences s3 to s6), FIRST PASS: BLOCKING. Kept by the fight helper.
+// What he does at every acted frame of the scene: his pose and his place, as plain numbers. One list of keys for the four sequences, so that each
+// border is one frame of one track: what s3 ends on is what s4 begins on. The four hero cells ask this file and nothing else.
+// A plain function of the frame: the keys are laid once when the file is read, from the clock's places (never a typed frame), and never changed.
+//
+// WHO AIMS AT WHOM (agreed with the boss helper, 1:44 AM MT Dec 4): whoever STRIKES aims at the other; the struck one reads nobody. So where HE strikes,
+// his place is found from a point of the machine (STAND-IN, kit/fight-machine-standin.ts, until the machine's kit exports them); where IT strikes, his
+// place is his own, written here, and the machine reads `heroSpot`.
+// While he stands on the machine (32.1 to 35.1, 38.3 to 39.1) his place is read from the machine at every frame: he goes where it goes.
+//
+// WHAT IS A STAND-IN HERE (the nearest move that was there, bent to the shot; each to be acted in the second pass): the drag of 18.3 and 18.4, the turn
+// away of 19.2, the grip on the spear point (22.3, 22.4), the rise under the leg (23.1), the flight through the glass (27.3+), the slalom's leans (28.3+ to 28.4+), the roll of 30.3, the press under the
+// foot (31.1), the catch and the heave of the cannon (32.2+, 32.3), the open hand over the glass (34.1 to 34.4), the roll over the beam (37.1), the
+// lunge (38.4), the stumble (40.1), the arm that hangs low from 37.4 (written as the hand of his trailing side: which arm that is on him is acting's).
+import { POSES } from '../../../cursor/stand/rig'
+import { at } from '../clock'
+import { BODY, machineHull, machineStand } from './fight-machine'
+import { MOVES, frameOf, lay, points, sample, type Key, type Laid, type Move, type Seat, type StandPose, type V3, type When } from './fight-moves'
+
+// Where he lies, wakes and powers up: fixed by the walk after the fight (RULED by the director; MEASURED by the wreck helper as the crater's place).
+export const WAKE = { x: 275, y: 517 } as const
+// A hand's breadth on the page, pixels (acting's: he is handed over 55 short of his waking place, two hand's breadths), and how high the lying arrow floats.
+const HAND = 27.5
+const LOW = 3
+// The plain arrow lying: which way his point shows on the page. 0 is up the page; a turn to the right is negative.
+const EAST = -Math.PI / 2
+const AWAY = Math.PI * 0.62
+
+// A point of the machine's body at a place of the clock.
+const on = (when: When, b: readonly [number, number, number]): V3 => machineHull(frameOf(when), b[0], b[1], b[2])
+const stood = (when: When): { x: number; y: number } => machineStand(frameOf(when))
+// Where he rides: on the glass over the button; in front of the bare button (toward the nose).
+const GLASS: Seat = BODY.button
+const FRONT: Seat = [BODY.lip, 0, BODY.deck]
+// On the glass he stands at its rear end when he takes the cannon: pixels from the glass's middle toward the machine's rear (the glass is 190 long).
+const REAR = 75
+
+// What leaves his hand: the frame it leaves the palm, the place of the clock it lands on, which hand's side, and the point it lands on.
+interface Shot { leaves: number; lands: number; to: V3 }
+const shots: Shot[] = []
+// What he lands on the machine or takes from it, for whoever draws a flash or a sound: the place of the clock, what, and where on the page.
+export interface Contact { at: string; frame: number; kind: 'punch' | 'kick' | 'blast' | 'block' | 'taken' | 'land'; x: number; y: number; z: number }
+const contacts: Contact[] = []
+const hit = (name: string, kind: Contact['kind'], p: V3): void => { contacts.push({ at: name, frame: at(name), kind, x: p[0], y: p[1], z: p[2] }) }
+
+// From 37.4 one arm hangs low and open: the move is thrown with the other.
+const low = (move: Move): StandPose => { const m = MOVES[move]; return { ...m, hands: [[-14, 14, 5], m.hands[1]], grip: [0, m.grip[1]] } }
+
+// Where the middle of his feet must be for the MIDDLE of the lying arrow to be on a place of the page, his point turned by `lean`.
+const lyingAt = (mx: number, my: number, lean: number): [number, number] => {
+  const hip = MOVES.lying.hip
+  return [mx - (hip[0] - Math.sin(lean) * 12), my + hip[1] + Math.cos(lean) * 12]
+}
+
+function s3(k: Laid): void {
+  // BORDER IN 17.1 (acting hands him over so, STATED 1:53 AM MT): the plain arrow, no limbs, flat, his middle at page (330,522), 3 pixels over the
+  // floor, two hand's breadths short of his waking place, his point toward the machine.
+  const x0 = WAKE.x + 2 * HAND, y0 = WAKE.y + 5, lie = { lean: EAST }, far = { lean: AWAY }
+  const A = lyingAt(x0, y0, EAST), B = lyingAt(WAKE.x + HAND, WAKE.y + 2.5, EAST), C = lyingAt(WAKE.x, WAKE.y, EAST), D = lyingAt(WAKE.x, WAKE.y, AWAY)
+  k.put('17.1', 'lying', ...A, LOW, 1, 'hold', lie)
+  k.put(['17.1', 6], 'lying', ...A, LOW + 20, 1, 'out', lie) // the shock lifts him a hand off the floor
+  k.put('17.1+', 'lying', ...A, LOW, 1, 'in', lie)
+  k.hold('18.3')
+  k.put('18.3+', 'lying', ...B, LOW, 1, 'out', lie) // he drags himself a hand's breadth (STAND-IN: he slides)
+  k.hold('18.4')
+  k.put('18.4+', 'lying', ...C, LOW, 1, 'out', lie)
+  k.hold('19.2')
+  k.put('20.1', 'lying', ...D, LOW, 1, 'smooth', far) // his point turns away, toward the edge and the dark
+  k.hold(['22.3', -4])
+  // 22.3 the first arm punches out and grips the point; 22.4 the second; 22.4+ the two shove it up a hand's breadth.
+  k.strike('22.3', 'gripOne', ...D, LOW, 1, 2, far)
+  k.hold(['22.4', -4])
+  k.strike('22.4', 'gripBoth', ...D, LOW, 1, 2, far)
+  k.put('22.4+', 'gripBoth', ...D, LOW, 1, 'out', { ...far, hands: [[-4, 40, 50], [6, 40, 50]] })
+  k.hold(['23.1', -3])
+  // 23.1 the legs punch out as a pair and he starts to rise under the leg, lifting it: by 23.2 he stands, both hands up under it.
+  k.put('23.1', 'gripBoth', ...D, LOW, 1, 'in', { ...far, legs: 1, feet: [[-14, 0], [14, 0]], hands: [[-4, 40, 50], [6, 40, 50]] })
+  k.put('23.2', 'lift', WAKE.x, WAKE.y, 0, 1, 'smooth')
+  // 23.2 to 24.3: the power-up stands in its approved pose (POSES.power of his body, with the dip before it; NAMED by acting 1:55 AM MT). Its flame is acting's.
+  k.put(['23.3+', -6], POSES.powerDip, WAKE.x, WAKE.y, 0, 1, 'smooth')
+  k.put('23.3+', POSES.power, WAKE.x, WAKE.y, 0, 1, 'out')
+  k.hold('24.2+')
+  k.put('24.3', 'crouch', WAKE.x, WAKE.y, 0, 1, 'smooth')
+  k.hold('24.4+')
+}
+
+function s4(k: Laid): void {
+  // 24.4+ he is gone from the crouch, low, left to right; BORDER 25.1: the flying uppercut lands under the open helm on the first frame of the shot.
+  const chin = on('25.1', BODY.chin), u = k.feetFor('upper', 1, 'top', chin)
+  k.put(['24.4+', 7], 'upWind', (WAKE.x + u[0]) / 2, (WAKE.y + u[1]) / 2, u[2] * 0.5, 1, 'in', { lean: -0.9 })
+  k.strike('25.1', 'upper', u[0], u[1], u[2], 1, 3)
+  hit('25.1', 'punch', chin)
+  k.put('25.2', 'upper', u[0] + 8, u[1], u[2] + 46, 1, 'out') // he hangs at the top of the blow
+  k.put(['25.3', -5], 'brace', u[0] - 10, u[1], 20, 1, 'in')
+  // 25.3 the hull falls and the near foreleg swats: guard up, he takes it on both forearms and skids left to 25.4.
+  const g = { x: u[0] - 30, y: u[1] }
+  k.put('25.3', 'brace', g.x, g.y, 0, 1, 'line')
+  hit('25.3', 'block', [g.x + 30, g.y, 85])
+  k.put(['25.3', 3], 'skid', g.x - 14, g.y, 0, 1, 'line')
+  k.put('25.4', 'skid', g.x - 96, g.y, 0, 1, 'out') // the skid ends right of the jagged glass of the left pane (page x 372)
+  k.put(['25.4', 10], 'crouch', g.x - 96, g.y, 0, 1, 'smooth')
+  k.hold('26.1')
+  // Bar 26, beats 1 and 2: he pushes off and flies back in; 26.2+ the flying side kick into the eye.
+  const eye = on('26.2+', BODY.eye), kk = k.feetFor('kick', 1, 'shoe', eye)
+  k.put('26.1+', 'fly', g.x - 40, g.y, 70, 1, 'in')
+  k.put(['26.2+', -6], 'kickWind', kk[0] - 70, kk[1], kk[2] - 10, 1, 'line')
+  k.strike('26.2+', 'kick', kk[0], kk[1], kk[2], 1, 3)
+  hit('26.2+', 'kick', eye)
+  // 26.3 to 26.4+: the flurry of four on the helm, one blow to an eighth, in the air; it gives a half step with each pair and he goes with it.
+  const blows: [string, Move, Move][] = [['26.3', 'windR', 'airR'], ['26.3+', 'windL', 'airL'], ['26.4', 'windR', 'airR'], ['26.4+', 'windL', 'airL']]
+  let last: V3 = kk
+  for (const [name, wind, blow] of blows) {
+    const face = on(name, BODY.face), f = k.feetFor(blow, 1, 'fist', face)
+    k.put([name, -6], wind, f[0] - 12, f[1], f[2], 1, 'smooth')
+    k.strike(name, blow, f[0], f[1], f[2], 1, 2)
+    hit(name, 'punch', face)
+    last = f
+  }
+  // 27.1 the helm butt takes him in the chest and throws him up and back, limbs loose (he is struck: the place is his own).
+  k.put(['27.1', -4], 'guard', last[0] - 6, last[1], last[2], 1, 'smooth')
+  k.put('27.1', 'rag', last[0] - 14, last[1], last[2], 1, 'line')
+  hit('27.1', 'taken', [last[0] + 20, last[1], last[2] + 50])
+  k.put('27.2', 'rag', last[0] - 190, last[1], last[2] + 170, 1, 'out', {}, 0.4)
+  k.unwind(-0.4)
+  // Beat 2: he rights himself and comes straight back in a dive; 27.3 the wing swat takes him out of it, leftward, flat and fast.
+  k.put('27.2+', 'flyCocked', last[0] - 150, last[1], last[2] + 150, 1, 'smooth')
+  const sw = { x: last[0] - 40, y: last[1], lift: last[2] + 40 }
+  k.put('27.3', 'fly', sw.x, sw.y, sw.lift, 1, 'in')
+  hit('27.3', 'taken', [sw.x + 40, sw.y, sw.lift + 40])
+  k.put(['27.3', 2], 'splat', sw.x - 30, sw.y, sw.lift, 1, 'line', {}, 0.25)
+  // 27.3+ he goes through the jagged glass left standing at the foot of the LEFT pane (the wall on page x 372) and comes down at the lip of his crater.
+  k.put('27.3+', 'splat', 372, WAKE.y + 4, 38, 1, 'line', {}, 0.25)
+  hit('27.3+', 'land', [372, WAKE.y + 4, 60])
+  k.put(['27.3+', 8], 'slide', WAKE.x + 62, WAKE.y + 3, 0, 1, 'line', {}, 0)
+  k.put('28.1', 'slide', WAKE.x + 26, WAKE.y + 2, 0, 1, 'out')
+  // 28.1 he slides out of the shards on one knee and one hand. WHAT IT COSTS HIM: to 28.2+ he only gets his head up and one foot under him.
+  k.put(['28.1', 8], 'down', WAKE.x + 22, WAKE.y + 2, 0, 1, 'smooth')
+  k.put('28.2+', 'kneel', WAKE.x + 22, WAKE.y + 2, 0, 1, 'smooth', { lean: -0.1 }) // still on one knee, he looks up
+  k.hold(['28.3', -3])
+  // 28.3 he leaves the floor, late; 28.3+, 28.4, 28.4+: a low slalom, three leans, toward the machine's near foreleg, each blast behind him.
+  const knee = on('29.1', BODY.knee), from = { x: WAKE.x + 22, y: WAKE.y + 2 }, to = { x: knee[0] - 150, y: knee[1] - 20 }
+  const way = (t: number, side: number): [number, number] => [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t + side * 34]
+  k.put('28.3', 'fly', ...way(0.06, 0), 26, 1, 'in')
+  k.put('28.3+', 'fly', ...way(0.3, 1), 34, 1, 'smooth', { lean: -1.05 })
+  k.put('28.4', 'fly', ...way(0.55, -1), 34, 1, 'smooth', { lean: -1.5 })
+  k.put('28.4+', 'fly', ...way(0.8, 1), 34, 1, 'smooth', { lean: -1.05 })
+  // 29.1 he bursts out of the smoke flying low, both hands forward; two hand blasts into the knee joint (29.1, 29.1+), then on past the knee and up.
+  const b1 = k.feetFor('both', 1, 'hands', [knee[0] - 150, knee[1], knee[2]], { lean: -1.1 })
+  k.put('29.1', 'both', to.x, to.y, b1[2], 1, 'line', { lean: -1.1 })
+  k.put('29.1+', 'both', to.x + 60, to.y + 8, b1[2], 1, 'line', { lean: -1.1 })
+  shots.push({ leaves: at('29.1') - 4, lands: at('29.1'), to: knee }, { leaves: at('29.1+') - 4, lands: at('29.1+'), to: knee })
+  hit('29.1', 'blast', knee)
+  hit('29.1+', 'blast', knee)
+  const m29 = stood('29.3'), deck = on('30.1', [-10, 0, BODY.deck])
+  k.put('29.2', 'fly', knee[0] + 40, knee[1] + 10, 120, 1, 'line', { lean: -0.6 })
+  k.put('29.3', 'fly', m29.x - 60, m29.y, 470, 1, 'out', { lean: -0.1 }) // out of the top of the frame; not in it on beat 3
+  k.put('29.4', 'heelUp', deck[0] - 30, deck[1], 520, 1, 'smooth')
+  // 30.1 he comes down out of the top of the frame with a heel drop on the deck.
+  const h = k.feetFor('heelDown', 1, 'shoe', deck)
+  k.put(['30.1', -3], 'heelUp', h[0] - 6, h[1], h[2] + 110, 1, 'in')
+  k.strike('30.1', 'heelDown', h[0], h[1], h[2], 1, 3)
+  hit('30.1', 'kick', deck)
+  k.put('30.2', 'skid', h[0], h[1], BODY.deck, 1, 'smooth')
+  // 30.2+ it bucks him off: he lands on the floor in front of it, on his back. 30.3 one roll, clear of the first stamp; 30.3+ he is slower, still down.
+  const fore = on('30.2+', BODY.forefoot), lain = { x: fore[0] - 70, y: stood('30.2+').y + 40 }
+  k.put(['30.2', 6], 'rag', (h[0] + lain.x) / 2, (h[1] + lain.y) / 2, BODY.deck + 70, 1, 'out', {}, 0.3)
+  k.unwind(-0.3)
+  k.put('30.2+', 'onBack', lain.x, lain.y, 0, 1, 'in')
+  hit('30.2+', 'land', [lain.x, lain.y, 0])
+  k.hold(['30.3', -6])
+  k.put('30.3', 'ball', lain.x - 34, lain.y, 26, 1, 'in', {}, 0.5)
+  k.put('30.3+', 'onBack', lain.x - 64, lain.y, 0, 1, 'out', {}, 1)
+  k.unwind(-1)
+  // 30.4 the third stamp pins him; the pin is held for the whole of beat 4. He does not move under it.
+  k.hold('31.1')
+  // 31.1 both hands and one shoe under the foot; through beat 2 he pushes it up; 31.3 he throws the leg off and is on his feet.
+  k.put(['31.1', 5], 'pressUp', lain.x - 64, lain.y, 0, 1, 'smooth')
+  k.put(['31.3', -4], 'pressUp', lain.x - 64, lain.y, 0, 1, 'smooth', { hands: [[2, 60, 6], [16, 58, 8]], feet: [[30, 52], [34, 4]] })
+  k.put('31.3', 'lift', lain.x - 64, lain.y, 0, 1, 'in')
+  hit('31.3', 'punch', [lain.x - 64, lain.y, 130])
+  k.held(4)
+  // 31.3 to 31.4 he leaps; 31.4 he is in the air over the deck, coming down; 32.1 his fist comes down on the glass over the button. The glass holds.
+  k.put('31.3+', 'crouch', lain.x - 60, lain.y, 0, 1, 'smooth')
+  const glass = on('32.1', GLASS), f32 = k.feetFor('kneel', 1, 'low', glass)
+  k.put('31.4', 'hamUp', f32[0] - 30, glass[1], glass[2] + 150, 1, 'smooth')
+  k.put(['32.1', -4], 'hamUp', f32[0] - 8, glass[1], glass[2] + 56, 1, 'in')
+  k.ride(GLASS)
+  k.strike('32.1', 'kneel', f32[0] - glass[0], 0, 0, 1, 3, { strain: 1 })
+  hit('32.1', 'punch', glass)
+  k.hold('32.2') // he looks at his fist on the glass for the rest of beat 1
+  // 32.2+ the cannon swings at him and he catches it at the pivot with both hands; 32.3 he heaves; 32.4 on the fourth sixteenth it leaves his hands.
+  k.put(['32.2+', -5], 'guard', f32[0] - glass[0], 0, 0, 1, 'smooth')
+  k.put('32.2+', 'catchBoth', REAR, 0, 0, 1, 'line')
+  hit('32.2+', 'block', on('32.2+', BODY.pivot))
+  k.held(3)
+  k.put('32.3', 'heave', REAR, 0, 0, 1, 'in')
+  k.put('32.4', 'heave', REAR - 6, 0, 0, 1, 'smooth', { lean: 0.62, tremble: 1 })
+  k.put('32.4a', 'lift', REAR - 8, 0, 0, 1, 'in', { lean: 0.3 })
+}
+
+function s5(k: Laid): void {
+  // BORDER 33.1: standing on the glass at the cannon's pivot, his hands empty. He lowers his arms on 33.3 and turns to the glass.
+  k.put('33.1', 'hand', REAR - 8, 0, 0, 1, 'smooth', { hands: [[-22, 37, 4], [34, 52, 10]], grip: [0, 0] })
+  k.hold('33.3')
+  k.put('33.4', 'hang', REAR - 4, 0, 0, 1, 'smooth')
+  k.put(['34.1', -8], 'hang', 44, 0, 0, -1, 'smooth')
+  // 34.1 he kneels on the glass; his open hand starts down toward the word, slowly; 34.4 it stops a hair above the glass. BORDER 35.1: he kneels so.
+  k.put('34.1', 'layHand', 30, 0, 0, -1, 'smooth', { hands: [[-20, 20, 5], [36, 30, 10]] })
+  k.put('34.4', 'layHand', 30, 0, 0, -1, 'line', { hands: [[-20, 20, 5], [40, 3, 10]] })
+  k.hold('35.1')
+}
+
+function s6(k: Laid): void {
+  // 35.1 the burst hits him and throws him up; 35.2 bore 1's bolt hits him; 35.3 he twists past bolt 2; 35.4 he bats bolt 3 away and dives.
+  const b = on('35.1', GLASS)
+  k.ride(null)
+  k.put(['35.1', 1], 'rag', b[0] + 30, b[1], b[2], 1, 'hold')
+  hit('35.1', 'taken', b)
+  k.put('35.1+', 'rag', b[0] - 130, b[1] + 10, b[2] + 200, 1, 'out', {}, 0.5)
+  k.put(['35.2', -1], 'rag', b[0] - 200, b[1] + 14, b[2] + 230, 1, 'line', {}, 1)
+  k.unwind(-1)
+  k.put('35.2', 'splat', b[0] - 204, b[1] + 14, b[2] + 230, 1, 'line')
+  hit('35.2', 'taken', [b[0] - 190, b[1] + 14, b[2] + 270])
+  k.put('35.2+', 'splat', b[0] - 290, b[1] + 16, b[2] + 200, 1, 'out')
+  k.put('35.3', 'tuck', b[0] - 310, b[1] + 16, b[2] + 150, 1, 'smooth', {}, -0.5)
+  k.put(['35.4', -6], 'backWind', b[0] - 320, b[1] + 16, b[2] + 130, 1, 'smooth', {}, -1)
+  k.unwind(1)
+  k.strike('35.4', 'backhand', b[0] - 320, b[1] + 16, b[2] + 130, 1, 2)
+  hit('35.4', 'block', [b[0] - 250, b[1] + 16, b[2] + 200])
+  // 36.1 dive meets charge: straight right on the helm. 36.2 roundhouse, blocked on a raised foreleg. 36.3 its spear on his crossed arms. 36.4 straight left.
+  const f1 = on('36.1', BODY.face), p1 = k.feetFor('airR', 1, 'fist', f1)
+  k.put(['36.1', -8], 'flyCocked', p1[0] - 120, p1[1], p1[2] + 20, 1, 'in')
+  k.strike('36.1', 'airR', p1[0], p1[1], p1[2], 1, 3)
+  hit('36.1', 'punch', f1)
+  const leg = on('36.2', [BODY.forefoot[0] + 10, 60, 150]), p2 = k.feetFor('spinKick', 1, 'shoe', leg)
+  k.put(['36.2', -8], 'kickWind', p2[0] - 20, p2[1], p2[2], 1, 'smooth')
+  k.strike('36.2', 'spinKick', p2[0], p2[1], p2[2], 1, 3)
+  hit('36.2', 'kick', leg)
+  const f3 = on('36.3', BODY.face), p3 = { x: f3[0] - 120, y: f3[1], lift: 110 }
+  k.put(['36.3', -6], 'guard', p3.x - 10, p3.y, p3.lift, 1, 'smooth')
+  k.put('36.3', 'brace', p3.x, p3.y, p3.lift, 1, 'line')
+  hit('36.3', 'block', [p3.x + 40, p3.y, p3.lift + 85])
+  k.held(3)
+  const f4 = on('36.4', BODY.face), p4 = k.feetFor('airL', 1, 'fist', f4)
+  k.put(['36.4', -7], 'windL', p4[0] - 30, p4[1], p4[2], 1, 'smooth')
+  k.strike('36.4', 'airL', p4[0], p4[1], p4[2], 1, 3)
+  hit('36.4', 'punch', f4)
+  // 37.1 beam 1: he rolls over it. 37.2 beam 2, low: he drops under it. 37.3 beam 3 takes him in the guard and drives him back down the arena.
+  k.put('37.1', 'ball', p4[0] - 60, p4[1], 250, 1, 'smooth', {}, 0.5)
+  k.put(['37.2', -8], 'tuck', p4[0] - 90, p4[1], 200, 1, 'line', {}, 1)
+  k.unwind(-1)
+  k.put('37.2', 'slide', p4[0] - 110, p4[1], 4, 1, 'in')
+  k.put(['37.3', -6], 'guard', p4[0] - 120, p4[1], 60, 1, 'smooth')
+  k.put('37.3', 'brace', p4[0] - 130, p4[1], 100, 1, 'line')
+  hit('37.3', 'block', [p4[0] - 90, p4[1], 185])
+  const back = { x: p4[0] - 520, y: p4[1] + 6, lift: 110 }
+  k.put(['37.4', -3], 'brace', back.x + 20, back.y, back.lift, 1, 'out')
+  // 37.4 he throws the beam off his guard and comes round. From here one arm hangs low.
+  k.strike('37.4', low('backhand'), back.x, back.y, back.lift, 1, 3)
+  hit('37.4', 'block', [back.x + 80, back.y, back.lift + 75])
+  // 38.1, 38.2 he spirals back up the line of fire; a right-hand blast bursts a bolt on each. STAND-IN: the bolt's place is 200 pixels before his hand.
+  const up1 = { x: back.x + 150, y: back.y - 3, lift: 150 }, up2 = { x: back.x + 400, y: back.y - 6, lift: 190 }
+  k.put('38.1', low('palmR'), up1.x, up1.y, up1.lift, 1, 'smooth', { lean: -0.7 }, -1)
+  k.unwind(1)
+  k.put('38.2', low('palmR'), up2.x, up2.y, up2.lift, 1, 'smooth', { lean: -0.7 }, -1)
+  k.unwind(1)
+  const bolt1: V3 = [up1.x + 310, up1.y, up1.lift + 66], bolt2: V3 = [up2.x + 310, up2.y, up2.lift + 66]
+  shots.push({ leaves: at('38.1') - 4, lands: at('38.1'), to: bolt1 }, { leaves: at('38.2') - 4, lands: at('38.2'), to: bolt2 })
+  hit('38.1', 'blast', bolt1)
+  hit('38.2', 'blast', bolt2)
+  // 38.3 he lands on the deck in front of the bare button; 38.4 he drops and lunges with his whole arm at the button, a finger short.
+  const d = on('38.3', FRONT)
+  k.put(['38.3', -6], low('guard'), d[0] - 60, d[1], d[2] + 70, 1, 'smooth')
+  k.ride(FRONT)
+  k.put('38.3', low('crouch'), 0, 0, 0, 1, 'in')
+  hit('38.3', 'land', d)
+  k.held(8)
+  k.put(['38.4', -5], low('windR'), -6, 0, 0, 1, 'smooth')
+  k.put('38.4', low('layHand'), -6, 0, 0, 1, 'in', { hands: [[-14, 14, 5], [10, 7, 10]], grip: [0, 0], lean: -0.7, strain: 1 })
+  k.hold(['39.1', -2])
+  // 39.1 a foreleg stabs down between his hand and the button: he leaps off backward. From here to 41.3 his places are counted from where the machine stands.
+  const off = (when: When, ahead: number, south = 14): [number, number] => { const m = stood(when); return [m.x - ahead, m.y + south] }
+  k.ride(null)
+  k.put('39.1', low('tuck'), d[0] - 40, d[1], d[2] + 30, 1, 'line', {}, 0.2)
+  // From 39.1+ to 39.4+ the lens looks straight down on them (the plan's pull straight up, FR-05): an upright figure is a line from there (MEASURED on a
+  // still of 39.4), so through this shot he lies in the page's plane, facing the lens, as he did in the old film's view from above. He is upright again on 40.1.
+  const FLAT = { rise: 0 }
+  k.put('39.1+', low('tuck'), ...off('39.1+', 290), 150, 1, 'out', FLAT, 1)
+  k.unwind(-1)
+  k.put(['39.2', -8], low('crouch'), ...off('39.2', 330), 0, 1, 'in', FLAT)
+  k.put('39.2', low('tuck'), ...off('39.2', 335), 120, 1, 'out', FLAT) // the swipe; he jumps it
+  k.put(['39.3', -8], low('crouch'), ...off('39.3', 300), 0, 1, 'in', FLAT)
+  k.put('39.3', low('guard'), ...off('39.3', 300, 62), 0, 1, 'out', { ...FLAT, lean: 0.2 }) // the stab into the floor; he turns aside
+  k.put(['39.4', -4], low('guard'), ...off('39.4', 270, 30), 0, 1, 'smooth', FLAT)
+  // 39.4 the low stab, dragged, lifts him off the ground; 40.1 he lands and stumbles: one knee and one hand touch the floor.
+  k.put('39.4', 'rag', ...off('39.4', 262, 20), 10, 1, 'line', FLAT)
+  hit('39.4', 'taken', [stood('39.4').x - 240, stood('39.4').y + 20, 40])
+  k.put('39.4+', 'rag', ...off('39.4', 290, 20), 150, 1, 'out', FLAT, 0.2)
+  k.unwind(-0.2)
+  k.put('40.1', low('down'), ...off('40.1', 330, 20), 0, 1, 'in')
+  hit('40.1', 'land', [stood('40.1').x - 330, stood('40.1').y + 20, 0])
+  k.held(10)
+  // 40.2 he draws his fist back; 40.3 his straight right into the eye and its foreleg into him on one frame. The stop of four frames is the clock's.
+  k.put('40.2', low('windR'), ...off('40.2', 320, 12), 0, 1, 'smooth')
+  const e = on('40.3', BODY.eye), p = k.feetFor(low('airR'), 1, 'fist', e)
+  k.put(['40.3', -6], low('windR'), p[0] - 50, p[1], p[2] - 40, 1, 'in')
+  k.strike('40.3', low('airR'), p[0], p[1], p[2], 1, 2)
+  hit('40.3', 'punch', e)
+  hit('40.3', 'taken', [p[0] + 10, p[1] + 20, p[2] + 30])
+  // 40.4 he tumbles left; 41.1 he lands in a skid, spent, both arms hanging; 41.3 the charge lands on his one raised arm; 41.4 the backhand throws him.
+  // On the table of record (version 3) the charge of 41.3 ends with its forefeet about 70 pixels right of where he punched on 40.3, so the tumble is
+  // nearly on the spot: up, over, and a little to the left; a longer one would leave the charge short of him.
+  const land = { x: p[0] - 30, y: p[1] + 30 }
+  k.put('40.4', 'rag', p[0] - 12, p[1] + 20, p[2] * 0.6, 1, 'out', {}, 0.75)
+  k.put(['41.1', -2], 'rag', land.x + 16, land.y, 16, 1, 'in', {}, 1)
+  k.unwind(-1)
+  k.put('41.1', 'skid', land.x + 10, land.y, 0, 1, 'line', { hands: [[-20, 16, 5], [22, 15, 5]], grip: [0, 0] })
+  hit('41.1', 'land', [land.x + 10, land.y, 0])
+  k.put(['41.1', 12], 'hang', land.x, land.y, 0, 1, 'out')
+  k.hold(['41.3', -6])
+  k.put('41.3', 'hang', land.x - 8, land.y, 0, 1, 'in', { hands: [[-20, 16, 5], [26, 60, 10]], grip: [0, 1], lean: 0.1, strain: 1 }) // one arm raised
+  hit('41.3', 'block', [land.x + 30, land.y, 95])
+  k.put(['41.4', -3], 'hang', land.x - 40, land.y, 0, 1, 'out', { hands: [[-20, 16, 5], [26, 56, 10]], lean: 0.2 })
+  // BORDER OUT 42.1: in the air, thrown up and to the left toward the LEFT EDGE of the arena, limp and spent, both arms hanging.
+  k.put('41.4', 'rag', land.x - 50, land.y, 20, 1, 'line')
+  hit('41.4', 'taken', [land.x - 20, land.y, 80])
+  const edge = { x: 150, y: 600 }
+  k.put('42.1', 'rag', edge.x + (land.x - 50 - edge.x) * 0.18, edge.y + (land.y - edge.y) * 0.18, 260, 1, 'out', { hands: [[-38, 30, 4], [34, 14, 4]] }, 0.6)
+}
+
+const KEYS: readonly Key[] = lay(machineHull, (k) => { s3(k); s4(k); s5(k); s6(k) })
+export const HERO_SPAN = { from: KEYS[0]!.f, to: KEYS[KEYS.length - 1]!.f } as const
+
+/** What the hero cells of s3 to s6 hand to his body for an acted frame. */
+export interface HeroState {
+  pose: StandPose
+  /** While he is the plain arrow (no limb out): his middle on the page, how high he floats, and where his point shows, degrees counter-clockwise from the page's right. */
+  plain: { x: number; y: number; high: number; point: number } | null
+  /** 0 the plain arrow, 1 the figure with arms and legs. */
+  limbs: number
+  /** The crater of his power-up is under him from 23.3+ (drawn by the hero's kit). */
+  crater: boolean
+  /** His wear, 0 to 3: 3 in every frame of bars 17 to 41 (RULED 1:48 AM MT Dec 4). */
+  wear: number
+  /** One arm hangs low from 37.4; both hang from 41.1. */
+  lowArm: boolean
+  spent: boolean
+}
+
+const mid = (p: StandPose): { x: number; y: number } => { const m = points(p).middle; return { x: m[0], y: m[1] } }
+
+/** His pose and place at an acted frame of bars 17 to 41 (fractions allowed), or null outside them. */
+export function heroAt(n: number): HeroState | null {
+  const pose = sample(KEYS, Math.min(n, HERO_SPAN.to), machineHull)
+  if (!pose || n >= at('42.1')) return null
+  const plain = pose.arms <= 0 && pose.legs <= 0 ? { ...mid(pose), high: pose.ground, point: 90 + (pose.lean * 180) / Math.PI } : null
+  return { pose, plain, limbs: Math.max(pose.arms, pose.legs), crater: n >= at('23.3+'), wear: 3, lowArm: n >= at('37.4'), spent: n >= at('41.1') }
+}
+
+/** Where he is, for the lens, the beams and the machine's aim: the middle of his body on the page and how high it is over the floor. */
+export function heroSpot(n: number): { x: number; y: number; z: number } | null {
+  const s = heroAt(n)
+  if (!s) return null
+  const m = points(s.pose).middle
+  return { x: m[0], y: m[1], z: m[2] }
+}
+/** More points on him: chest, head, guard, feet, hands. */
+export const heroPoints = (n: number): ReturnType<typeof points> | null => { const s = heroAt(n); return s ? points(s.pose) : null }
+
+/** The hand blasts in flight at a frame: where each is on the page and how far it has come, 0 to 1. It leaves his leading hand and lands on its place of the clock. */
+export function heroShots(n: number): { x: number; y: number; z: number; u: number; lands: number }[] {
+  const out: { x: number; y: number; z: number; u: number; lands: number }[] = []
+  for (const s of shots) {
+    if (n < s.leaves || n > s.lands) continue
+    const p = sample(KEYS, s.leaves, machineHull)
+    if (!p) continue
+    const hands = points(p).hands, from = hands[0][0] >= hands[1][0] ? hands[0] : hands[1], u = (n - s.leaves) / (s.lands - s.leaves)
+    out.push({ x: from[0] + (s.to[0] - from[0]) * u, y: from[1] + (s.to[1] - from[1]) * u, z: from[2] + (s.to[2] - from[2]) * u, u, lands: s.lands })
+  }
+  return out
+}
+
+/** Every blow he lands or takes in bars 17 to 41, by its place of the clock. */
+export const HERO_CONTACTS: readonly Contact[] = contacts

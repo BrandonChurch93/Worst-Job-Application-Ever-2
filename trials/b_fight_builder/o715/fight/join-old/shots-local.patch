@@ -1,0 +1,38 @@
+diff --git a/src/boss/film/shots.ts b/src/boss/film/shots.ts
+index d952951b..342754e7 100644
+--- a/src/boss/film/shots.ts
++++ b/src/boss/film/shots.ts
+@@ -66,9 +66,10 @@ export const ROWS: readonly Row[] = [
+   row('hit3', 9072, CUE.STAGE2, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 300, fov: 40, drop: 0.1 }, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 240, fov: 40, drop: 0.1 }, 'the fifth pillar breaks: the boss helper'),
+   row('roar', CUE.STAGE2, 9146, { on: 'boss', lift: 120, az: 139, free: true, el: 28, tall: 460, fov: 38, drop: 0.16 }, { on: 'boss', lift: 120, az: 134, free: true, el: 26, tall: 420, fov: 38, drop: 0.16 }, 'the boss changes and roars: the boss helper'),
+   row('change', 9146, 9158, { on: 'arrow', lift: 20, az: -70, el: 6, tall: 300, fov: 46, drop: 0 }, undefined, 'a low lens wants the sky'),
+-  row('flurry', 9158, 9194, { ...FACE, lift: 190, tall: 330 }, { ...FACE, lift: 190, tall: 290 }),
+-  row('uppercut', 9194, 9212, { ...FACE, lift: 200, el: 2, tall: 440 }),
+-  row('heel', 9212, 9226, { ...FACE, at: [1025, 556], lift: 350, tall: 300 }, { ...FACE, at: [1025, 556], lift: 190, tall: 300 }),
++  row('flurry', 9158, 9192, { ...FACE, lift: 190, tall: 330 }, { ...FACE, lift: 190, tall: 292 }),
++  row('butt', 9192, 9199, { ...FACE, lift: 225, tall: 350 }),
++  row('flight', 9199, 9216, { ...FACE, lift: 432, tall: 500 }),
++  row('heel', 9216, 9226, { ...FACE, at: [1025, 556], lift: 304.3, tall: 300 }, { ...FACE, at: [1025, 556], lift: 190, tall: 300 }),
+   row('hooks', 9226, 9241, { ...FACE, lift: 165, tall: 330 }),
+   row('dropkick', 9241, 9254, { ...FACE, at: [1090, 566], lift: 270, el: 4, tall: 430 }),
+   row('lands', 9254, 9266, { on: 'mid', lift: 60, az: -80, el: 12, tall: 420, span: 0.2, fov: 46, drop: 0 }, undefined, 'the gallop: the boss helper'),
+@@ -123,7 +124,18 @@ const fighter = (at: number): V3 | null => {
+   return p ? [p[0] - 960, 540 - p[1], p[2]] : null
+ }
+ 
+-export const sceneRow = (frame: number): Row | null => (SHOTS_ON ? ROWS.find((r) => frame >= r.from && frame < r.until) ?? null : null)
++// LOCAL LOOK HOOK of the fight helper's join. Never pushed.
++export const sceneRow = (frame: number): Row | null => {
++  const g = globalThis as { __row?: (Lens & { dx?: number }) | null }
++  if (g.__row === null) return null
++  const o = g.__row
++  if (o && o.dx === undefined) return { name: 'look', from: frame, until: frame + 1, a: o }
++  if (o) {
++    const p = fightAt(frame)
++    return { name: 'look', from: frame, until: frame + 1, a: p ? { ...o, at: [p[0] + (o.dx ?? 0), p[1]], lift: p[2] * 0.5 + (o.lift ?? 0) } : o }
++  }
++  return SHOTS_ON ? ROWS.find((r) => frame >= r.from && frame < r.until) ?? null : null
++}
+ 
+ // `frame`: the film frame being drawn, whole, so that every step of one shutter is in the same row. `at`: the step's own place in the film, by which the lens moves inside the row.
+ export function sceneShot(frame: number, at: number, pointer: V3, boss: V3): Shot | null {

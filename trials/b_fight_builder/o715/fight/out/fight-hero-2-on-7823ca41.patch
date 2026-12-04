@@ -1,0 +1,112 @@
+From 69cf3c91cb61d0b1090d13182fda55c39c60e488 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 09:28:57 +0000
+Subject: [PATCH] Fight scene, the hero: he reads the machine's own cells, and
+ lies to the lens in the shot from above
+
+His keys take the machine's stand from its cells of each sequence when they are
+in the build (the table stands in when they are not), with the deck's slope and
+sag under his feet. From 39.1+ to 39.4+, under the lens that looks straight
+down, he lies in the page's plane instead of standing as a line.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/scenes/fight/kit/fight-hero-keys.ts | 21 ++++++------
+ src/scenes/fight/kit/fight-machine.ts   | 43 +++++++++++++++++++++++++
+ 2 files changed, 55 insertions(+), 9 deletions(-)
+ create mode 100644 src/scenes/fight/kit/fight-machine.ts
+
+diff --git a/src/scenes/fight/kit/fight-hero-keys.ts b/src/scenes/fight/kit/fight-hero-keys.ts
+index d0b7f0ff..6a959d26 100644
+--- a/src/scenes/fight/kit/fight-hero-keys.ts
++++ b/src/scenes/fight/kit/fight-hero-keys.ts
+@@ -14,7 +14,7 @@
+ // lunge (38.4), the stumble (40.1), the arm that hangs low from 37.4 (written as the hand of his trailing side: which arm that is on him is acting's).
+ import { POSES } from '../../../cursor/stand/rig'
+ import { at } from '../clock'
+-import { BODY, machineHull, machineStand } from './fight-machine-standin'
++import { BODY, machineHull, machineStand } from './fight-machine'
+ import { MOVES, frameOf, lay, points, sample, type Key, type Laid, type Move, type Seat, type StandPose, type V3, type When } from './fight-moves'
+ 
+ // Where he lies, wakes and powers up: fixed by the walk after the fight (RULED by the director; MEASURED by the wreck helper as the crater's place).
+@@ -282,17 +282,20 @@ function s6(k: Laid): void {
+   const off = (when: When, ahead: number, south = 14): [number, number] => { const m = stood(when); return [m.x - ahead, m.y + south] }
+   k.ride(null)
+   k.put('39.1', low('tuck'), d[0] - 40, d[1], d[2] + 30, 1, 'line', {}, 0.2)
+-  k.put('39.1+', low('tuck'), ...off('39.1+', 290), 150, 1, 'out', {}, 1)
++  // From 39.1+ to 39.4+ the lens looks straight down on them (the plan's pull straight up, FR-05): an upright figure is a line from there (MEASURED on a
++  // still of 39.4), so through this shot he lies in the page's plane, facing the lens, as he did in the old film's view from above. He is upright again on 40.1.
++  const FLAT = { rise: 0 }
++  k.put('39.1+', low('tuck'), ...off('39.1+', 290), 150, 1, 'out', FLAT, 1)
+   k.unwind(-1)
+-  k.put(['39.2', -8], low('crouch'), ...off('39.2', 330), 0, 1, 'in')
+-  k.put('39.2', low('tuck'), ...off('39.2', 335), 120, 1, 'out') // the swipe; he jumps it
+-  k.put(['39.3', -8], low('crouch'), ...off('39.3', 300), 0, 1, 'in')
+-  k.put('39.3', low('guard'), ...off('39.3', 300, 62), 0, 1, 'out', { lean: 0.2 }) // the stab into the floor; he turns aside
+-  k.put(['39.4', -4], low('guard'), ...off('39.4', 270, 30), 0, 1, 'smooth')
++  k.put(['39.2', -8], low('crouch'), ...off('39.2', 330), 0, 1, 'in', FLAT)
++  k.put('39.2', low('tuck'), ...off('39.2', 335), 120, 1, 'out', FLAT) // the swipe; he jumps it
++  k.put(['39.3', -8], low('crouch'), ...off('39.3', 300), 0, 1, 'in', FLAT)
++  k.put('39.3', low('guard'), ...off('39.3', 300, 62), 0, 1, 'out', { ...FLAT, lean: 0.2 }) // the stab into the floor; he turns aside
++  k.put(['39.4', -4], low('guard'), ...off('39.4', 270, 30), 0, 1, 'smooth', FLAT)
+   // 39.4 the low stab, dragged, lifts him off the ground; 40.1 he lands and stumbles: one knee and one hand touch the floor.
+-  k.put('39.4', 'rag', ...off('39.4', 262, 20), 10, 1, 'line')
++  k.put('39.4', 'rag', ...off('39.4', 262, 20), 10, 1, 'line', FLAT)
+   hit('39.4', 'taken', [stood('39.4').x - 240, stood('39.4').y + 20, 40])
+-  k.put('39.4+', 'rag', ...off('39.4', 290, 20), 150, 1, 'out', {}, 0.2)
++  k.put('39.4+', 'rag', ...off('39.4', 290, 20), 150, 1, 'out', FLAT, 0.2)
+   k.unwind(-0.2)
+   k.put('40.1', low('down'), ...off('40.1', 330, 20), 0, 1, 'in')
+   hit('40.1', 'land', [stood('40.1').x - 330, stood('40.1').y + 20, 0])
+diff --git a/src/scenes/fight/kit/fight-machine.ts b/src/scenes/fight/kit/fight-machine.ts
+new file mode 100644
+index 00000000..347e000e
+--- /dev/null
++++ b/src/scenes/fight/kit/fight-machine.ts
+@@ -0,0 +1,43 @@
++// WHERE THE MACHINE IS, for the hero's keys (the fight helper's file). It reads the machine's own cells when they are in the build: each machine.ts of a
++// sequence gives stand(n) = { x, y, heading } on the acted frame (the boss helper's; the boss-look helper's cell of bars 33 and 34 gives machineAt(n).stand
++// and sagAt(n), how far the deck has sunk). Where a cell gives none (this branch alone, before the join) the stand-in's table answers instead, so the
++// hero's keys are laid either way and no place of the machine is typed in them.
++// Plain numbers; a plain function of the scene frame (fractions allowed); nothing kept.
++import { sequenceAt } from '../clock'
++import { BODY, machineStand as tabled } from './fight-machine-standin'
++
++type V3 = [number, number, number]
++interface Stand { x: number; y: number; heading: number }
++interface Cell { stand?: (n: number) => Stand; machineAt?: (n: number) => { stand: Stand }; sagAt?: (n: number) => number }
++const CELLS: Record<string, Cell> = {}
++for (const [path, cell] of Object.entries(import.meta.glob('../s*-bars-*/machine.ts', { eager: true }) as Record<string, Cell>)) {
++  const id = /\/(s\d+)-bars-/.exec(path)
++  if (id) CELLS[id[1]!] = cell
++}
++const sag = Object.values(CELLS).find((c) => typeof c.sagAt === 'function')?.sagAt
++
++// The deck rises toward the tail by this much for each pixel (MEASURED by the boss-look helper, 2:01 AM MT Dec 4), counted from the glass's middle.
++const SLOPE = 0.129
++
++/** True when the machine's own cells answer for this frame; false when the stand-in's table does. */
++export function machineIsOwn(frame: number): boolean {
++  const cell = CELLS[sequenceAt(frame)?.id ?? '']
++  return typeof cell?.stand === 'function' || typeof cell?.machineAt === 'function'
++}
++
++/** The middle of the hull on the page and which way it faces (pi is page-left). */
++export function machineStand(frame: number): { x: number; y: number; facing: number } {
++  const cell = CELLS[sequenceAt(frame)?.id ?? '']
++  const own = cell?.stand ? cell.stand(frame) : cell?.machineAt ? cell.machineAt(frame).stand : null
++  return own ? { x: own.x, y: own.y, facing: own.heading } : tabled(frame)
++}
++
++/** A point of the hull by its own measures (pixels ahead along the nose, to its left as it faces, up from the floor): page x, page y, pixels above the floor.
++ *  A point on the glass's top (the deck he rides) follows the deck's slope and its sag. */
++export function machineHull(frame: number, fwd: number, left: number, up: number): V3 {
++  const m = machineStand(frame), c = Math.cos(m.facing), k = Math.sin(m.facing)
++  const deck = up === BODY.button[2] ? SLOPE * (BODY.button[0] - fwd) - (sag ? sag(frame) : 0) : 0
++  return [m.x + c * fwd + k * left, m.y + k * fwd - c * left, up + deck]
++}
++
++export { BODY }
+-- 
+2.53.0
+

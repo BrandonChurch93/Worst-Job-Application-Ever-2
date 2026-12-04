@@ -1,0 +1,2 @@
+import { fightFxAt, fightPoseAt, fightPlaceAt } from '/home/user/workspace/wja-scratch/c8/fight-wt/src/boss/fight/choreo'
+for (const f of process.argv.slice(2).map(Number)) { const fx = fightFxAt(f) as Record<string, unknown>; console.log(f, JSON.stringify(fightPlaceAt(f)), Object.entries(fx).map(([k, v]) => `${k}:${Array.isArray(v) ? v.length : JSON.stringify(v)}`).join(' ')); console.log(JSON.stringify(fx).slice(0, 700)) }

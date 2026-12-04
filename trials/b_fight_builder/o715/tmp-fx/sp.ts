@@ -1,0 +1,3 @@
+import { fightFxAt } from '/home/user/workspace/wja-scratch/c8/fight-wt/src/boss/fight/choreo'
+for (const f of [9045, 9046, 9047]) console.log(f, fightFxAt(f).sparks.filter((k) => k.line).map((k) => `at ${k.x.toFixed(0)},${k.y.toFixed(0)},${k.z.toFixed(0)} line ${k.line!.map((v) => v.toFixed(0)).join(',')} a ${k.a.toFixed(2)}`).join(' | '))
+for (const f of [9063, 9064, 9066, 9070, 9076, 9080, 9081]) { const d = fightFxAt(f).sparks.filter((k) => k.dust); console.log(f, d.length, d.slice(0, 5).map((k) => `at ${k.x.toFixed(0)},${k.y.toFixed(0)},${k.z.toFixed(0)} r ${k.r.toFixed(1)} a ${k.a.toFixed(2)} ${(k as any).grey ? 'grey' : 'pale'}`).join(' | ')) }

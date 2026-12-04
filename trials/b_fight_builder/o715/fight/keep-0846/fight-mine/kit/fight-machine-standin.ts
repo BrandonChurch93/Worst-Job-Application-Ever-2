@@ -1,0 +1,52 @@
+// STAND-IN, kept by the fight helper until the machine's own kit exports these places: where the machine stands at a scene frame and where a point
+// of its hull is on the page, as its owner PICKED them for the first pass (machine-places-v2.md, the boss helper, 1:42 AM MT Dec 4) and MEASURED them
+// on the old body (deck, button, eye, belly, forefeet). The body here is the body AT REST, level, facing page-left: no lift, no knee, no buck, no reel.
+// Every number the hero aims with comes through this file, so that swapping it for the machine's kit is one import.
+// Plain numbers; a plain function of the scene frame (fractions allowed); nothing kept.
+import { at } from '../clock'
+
+type V3 = [number, number, number]
+// A row: on `from` it leaves the place before; on `to` it stands at (x, y). Bars 16 to 41 only (the hero of sequences s3 to s6).
+const ROWS: readonly (readonly [string, string, number, number])[] = [
+  ['16.1', '16.1', 1040, 565],
+  ['16.4+', '17.1', 916, 556], ['18.2+', '18.3', 792, 547], ['18.3+', '18.4', 668, 538], ['18.4+', '19.1', 545, 529],
+  ['23.3+', '23.4', 700, 535],
+  ['26.3', '26.3+', 750, 537], ['26.4', '26.4+', 800, 540],
+  ['31.3', '31.4', 1040, 550],
+  ['35.4', '36.1', 1000, 565], ['36.1+', '36.2', 1060, 570], ['36.2+', '36.3', 1120, 575], ['36.3+', '36.4', 1215, 585],
+  ['39.1+', '39.2', 1115, 582], ['39.2+', '39.3', 1015, 578], ['39.3+', '39.4', 915, 575],
+  ['40.3+', '40.4', 1300, 580],
+  ['41.2', '41.3', 1190, 602], ['41.3+', '41.4', 1150, 609]
+]
+const LAID = ROWS.map(([from, to, x, y]) => ({ from: at(from), to: at(to), x, y }))
+
+/** The middle of the hull on the page. It faces page-left throughout. */
+export function machineStand(frame: number): { x: number; y: number; facing: number } {
+  let x = LAID[0]!.x, y = LAID[0]!.y
+  for (const r of LAID) {
+    if (frame >= r.to) { x = r.x; y = r.y; continue }
+    if (frame > r.from) { const t = (frame - r.from) / (r.to - r.from); x += (r.x - x) * t; y += (r.y - y) * t }
+    break
+  }
+  return { x, y, facing: Math.PI }
+}
+
+/** A point of the hull by its own measures (pixels ahead along the nose, to its left, up from the floor): page x, page y, pixels above the floor. */
+export function machineHull(frame: number, fwd: number, left: number, up: number): V3 {
+  const m = machineStand(frame)
+  return [m.x - fwd, m.y + left, up]
+}
+
+// The body's measures in pixels (MEASURED by the boss helper on the base's code unless said): ahead of the middle, to its left, above the floor.
+export const BODY = {
+  deck: 123, // the deck's top
+  button: [40, 0, 133] as const, // the top of the glass over the button; how far ahead of the middle: PICKED by the fight helper, UNKNOWN
+  pivot: [-25, 0, 186] as const, // the cannon's pivot on the coil; PICKED by the fight helper from the old body (coil 186 up), UNKNOWN
+  eye: [154, 0, 230] as const,
+  face: [154, 0, 200] as const, // the helm's face plate, the middle of it; the height PICKED
+  chin: [125, 0, 150] as const, // under the open helm; PICKED by the fight helper, UNKNOWN
+  crown: [120, 0, 237] as const,
+  belly: 93,
+  forefoot: [161, 143, 0] as const, // the near forefoot (its left: the page's south); the far one is 143 to the other side
+  knee: [150, 125, 95] as const // the near foreleg's knee joint; PICKED by the fight helper, UNKNOWN
+} as const

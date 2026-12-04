@@ -1,0 +1,35 @@
+From b1a700c0f2772d13fff9ea76d03559cf76e7945e Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 04:47:10 +0000
+Subject: [PATCH 1/2] Fight tests: the rise pins his height above the ground
+ under him (own 9063)
+
+The pin (463, 590, 42) carried the height of the slab under him and was read
+on this branch's older floor; on wiring's tip a4eee659 the slab lies higher
+and the same pose reads 44. His page place is pinned as before; his height is
+pinned less the ground under him (40.5 on both floors). No pose changes.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ tests/c8s-fight-keys.test.ts | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/tests/c8s-fight-keys.test.ts b/tests/c8s-fight-keys.test.ts
+index f41da469..7c22ee0a 100644
+--- a/tests/c8s-fight-keys.test.ts
++++ b/tests/c8s-fight-keys.test.ts
+@@ -452,7 +452,10 @@ describe('round two: the rise after the throw', () => {
+     expect(fightPoseIn(landed + 2)!.grip[1]).toBe(1)
+     expect(Math.max(...fightPoseIn(landed + 3)!.hands.map((h) => h[1]))).toBeGreaterThan(40)
+     // Nothing of the landing or of the leap has moved: the frame he lands on and the first of the leap are as they were.
+-    expect(fightPlaceIn(landed)!.map((v) => Math.round(v))).toEqual([463, 590, 42])
++    // His height is pinned above the ground under him, not above the page's flat floor: the slabs lie at other heights on other trees (wiring MEASURED 44 for
++    // 42 on a4eee659, 9:34 PM MT; his height less the ground is 40.5 on both).
++    expect(fightPlaceIn(landed)!.slice(0, 2).map((v) => Math.round(v))).toEqual([463, 590])
++    expect(fightPlaceIn(landed)![2] - fightPoseIn(landed)!.ground).toBeCloseTo(40.5, 1)
+     expect(fightPlaceIn(landed + 4)!.map((v) => Math.round(v))).toEqual([476, 597, 81])
+     const limbs = (f: number): number[] => fightLimbsIn(f)!.map((l) => l[1])
+     for (let f = landed + 1; f <= landed + 3; f++) limbs(f).forEach((l, n) => expect(l, `limb ${n} on ${f}`).toBeLessThanOrEqual((n < 2 ? 43 : 40) + 0.5))
+-- 
+2.53.0
+

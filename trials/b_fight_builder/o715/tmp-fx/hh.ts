@@ -1,0 +1,2 @@
+const { fightPoseAt } = await import(process.cwd() + '/src/boss/fight/choreo.ts')
+for (let f = 9038; f <= 9050; f++) { const p = fightPoseAt(f); console.log(f, 'x', p.x.toFixed(1), 'hip', JSON.stringify(p.hip.map((v: number) => +v.toFixed(1))), 'lean', p.lean.toFixed(2), 'hands', JSON.stringify(p.hands.map((h: number[]) => h.map((v) => +v.toFixed(1)))), 'feet', JSON.stringify(p.feet.map((h: number[]) => h.map((v) => +v.toFixed(1)))), 'bend', JSON.stringify(p.bend), 'taut', p.taut) }
