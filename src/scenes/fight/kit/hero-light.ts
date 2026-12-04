@@ -8,6 +8,7 @@ const over = { transparent: true, depthWrite: false, toneMapped: false, fog: fal
 export const LIGHT = {
   rim: { k: 0.9, dark: 2.5, high: 600 },
   pool: { r: 150, k: 0.16, falls: 150 },
+  shade: 1,
   column: { wide: 260, back: 52, front: 0.06, low: 150, burst: 430, grown: 620, cloud: 1500, pool: 230, floor: 0.1, hot: 190 },
   ring: { seconds: 0.28, k: 0.75 },
   flash: 0.2, rises: 0.14,

@@ -30,7 +30,7 @@ export const FINISH: readonly FigKey[] = [
   { b: beat(48, 4.65), pose: POSES.fireOver, x: STAND[0] + 8, y: STAND[1], ease: 'out' },
   { b: beat(49, 1), pose: POSES.fire, x: STAND[0], y: STAND[1] },
   { b: beat(51, 1), pose: POSES.fire, x: STAND[0], y: STAND[1] },
-  { b: beat(51, 1.5), pose: ALONG, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2], ease: 'out' },
+  { b: beat(51, 1.75), pose: ALONG, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
   { b: beat(52, 3), pose: ALONG, x: UP_AT[0] + 4, y: UP_AT[1], h: UP_AT[2] - 8 },
   { b: beat(54, 1), pose: ALONG, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
   { b: beat(54, 1.4), pose: ROCKED, x: UP_AT[0] - 24, y: UP_AT[1], h: UP_AT[2] + 12, ease: 'out' },
@@ -42,5 +42,5 @@ export const FINISH: readonly FigKey[] = [
   { b: beat(56, 1), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0 }
 ]
 
-const stood = (b: number): number => (b >= beat(55, 1) ? 0 : smooth(span(b, beat(51, 1), beat(51, 1.5))))
+const stood = (b: number): number => (b >= beat(55, 1) ? 0 : smooth(span(b, beat(51, 1), beat(51, 1.75))))
 export const heroFinish = (b: number): StandPose => upright(figAt(FINISH, b), stood(b))
