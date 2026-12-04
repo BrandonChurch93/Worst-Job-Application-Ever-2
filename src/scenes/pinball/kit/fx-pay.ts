@@ -102,8 +102,10 @@ const capOf = (most: number): number => (most <= 24 ? 24 : most <= 64 ? 64 : mos
  *  from the mouth's end is thrown to its own side, away from the mouth's middle (0 without it): a row of windows then throws its coins apart; `life`: the frames a coin is seen, where it is to be gone
  *  sooner than the old table's 84 (it shrinks out over its last frames); `clear`: so many balls to each side of the mouth's middle from which no coin
  *  leaves (his column: the coins leave beside it and, with `fan`, are thrown away from it); `keep`: his middle's place down the table, in balls,
- *  on a frame of his run down it: with it no coin lies over a picture in the floor or a flipper's top that he has not passed yet. */
-export function coins(out: DrawList, a: { id: number; at: Place; age: number; count?: number; up?: number; way?: { x: number; y: number; z: number }; wide?: number; flow?: number; stop?: number; floor?: number; size?: number; ball?: Place; bays?: number; high?: number; stay?: boolean; spread?: number; fan?: number; life?: number; clear?: number; keep?: number }): void {
+ *  on a frame of his run down it: with it no coin lies over a picture in the floor or a flipper's top that he has not passed yet; `ring`: the
+ *  coins are thrown OUT OF A WALL, to every side in the wall's own plane (the page's x and the height), at so many balls a frame, from round the
+ *  mouth's rim (`wide` by `high`), and only a little out from the wall: a burst that opens round what comes out of the wall's middle. */
+export function coins(out: DrawList, a: { id: number; at: Place; age: number; count?: number; up?: number; way?: { x: number; y: number; z: number }; wide?: number; flow?: number; stop?: number; floor?: number; size?: number; ball?: Place; bays?: number; high?: number; stay?: boolean; spread?: number; fan?: number; life?: number; clear?: number; keep?: number; ring?: number }): void {
   const count = Math.max(0, Math.round(a.count ?? 8))
   const life = Math.max(2, Math.min(COIN.life, a.life ?? COIN.life))
   const flow = Math.max(0, a.flow ?? 0)
@@ -115,7 +117,7 @@ export function coins(out: DrawList, a: { id: number; at: Place; age: number; co
   const flowing = Math.min(stay ? a.age + 1 : life, Number.isFinite(stop) ? stop : life)
   const cap = capOf(count + Math.ceil(flow * flowing) + 1)
   const way = a.way
-  out.push(mark(`coins.${a.id}`, a.at, [a.age, a.id, count, a.up ?? 1, way ? 1 : 0, way?.x ?? 0, way?.y ?? 0, way?.z ?? 0, a.wide ?? 0, flow, Number.isFinite(stop) ? stop : -1, drop, a.size ?? 1, cap, ...heroOf(a.at, a.ball), Math.max(0, Math.round(a.bays ?? 0)), stay ? 1 : 0, a.spread ?? (way ? 0.3 : 1), a.high ?? 0, a.fan ?? 0, life, Math.max(0, a.clear ?? 0), a.keep === undefined ? 0 : 1, a.keep ?? 0]))
+  out.push(mark(`coins.${a.id}`, a.at, [a.age, a.id, count, a.up ?? 1, way ? 1 : 0, way?.x ?? 0, way?.y ?? 0, way?.z ?? 0, a.wide ?? 0, flow, Number.isFinite(stop) ? stop : -1, drop, a.size ?? 1, cap, ...heroOf(a.at, a.ball), Math.max(0, Math.round(a.bays ?? 0)), stay ? 1 : 0, a.spread ?? (way ? 0.3 : 1), a.high ?? 0, a.fan ?? 0, life, Math.max(0, a.clear ?? 0), a.keep === undefined ? 0 : 1, a.keep ?? 0, Math.max(0, a.ring ?? 0)]))
 }
 
 // THE JACKPOT (shot 5.5). HQ lights in six steps, on the take's names `window.1` to `window.6`, or, where the take has not got them, as the light kit
@@ -156,7 +158,7 @@ const JACKPOT = {
   // thrown `lead` frames ahead so that it is wide on its own frame, its coins `size` against the old table's coin, with a flash that stands
   // `flashLife` frames. After it `flow` coins a frame keep coming from the roof while he goes down the table (ruling T108 b); the coins that go
   // down the table with him are streamCoins'.
-  roof: { burst: 240, up: 2.1, spread: 1.4, wide: 1.6, lead: 2, size: 1.15, flash: 2.6, flashLife: 18, flow: 8, way: { x: 0, y: 0.15, z: 0.1 }, flowUp: 0.8, flowSpread: 0.45 },
+  roof: { burst: 240, up: 0.25, spread: 0.5, wide: 1.6, lead: 0.6, size: 1.15, flash: 2.6, flashLife: 18, flow: 8, way: { x: 0, y: 0.15, z: 0.1 }, flowUp: 0.8, flowSpread: 0.45, ring: 0.42, mouth: 1.1, rise: [0.4, 0.7, 1] },
   // The gold that stands in a floor's windows as it pays: full on the pay's own frames, then held lower to the end: a floor's panes stay gold once
   // blown (ruling T79 c).
   glare: { full: 4, fall: 6, held: 0.55 }
@@ -235,12 +237,19 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
   if (hqLitAt(last) < roofAt) step(last, 500 + JACKPOT.steps + 1, { x: mid, y: front, z: ground + HQ.h - JACKPOT.roofDown * 0.5 }, JACKPOT.roofDown * 0.5)
   const top = { x: mid, y: y + h * 0.62, z: ground + HQ.h }
   const t = a.n - roofAt
-  if (t >= 0) coins(out, { id: 500 + JACKPOT.steps - 1, at: top, age: t + R.lead, count: R.burst, up: R.up, spread: R.spread, wide: R.wide, floor: ground, size: R.size, stay: true, ball: a.ball, ...keep })
+  // THE ROOF'S BURST COMES OUT OF THE HOUSE'S FRONT WHERE HE COMES OUT OF IT (ruling T121 M): from round the hole he is thrown through, to
+  // every side in the front's own plane and only a little out from it, so that it opens ROUND HIM AND BEHIND HIM as he falls; it leaves over the
+  // burst's frames from its own frame, most of it after that frame.
+  const hole = { x: hqPanes.at.x, y: hqPanes.at.y, z: hqPanes.at.z + 0.5 }
+  if (t >= 0) coins(out, { id: 500 + JACKPOT.steps - 1, at: hole, age: t + R.lead, count: R.burst, up: R.up, spread: R.spread, wide: R.mouth, high: R.mouth, ring: R.ring, floor: ground, size: R.size, stay: true, ball: a.ball, ...keep })
   coins(out, { id: 500 + JACKPOT.steps, at: top, age: t, count: 0, flow: R.flow, up: R.flowUp, way: R.way, spread: R.flowSpread, wide: R.wide, floor: ground, stay: true, ball: a.ball, ...keep })
   // The roof's flash: light and rays, and no ring running out from it (ruling T108 j 5: a ring round the tower reads as a drawn circle).
+  // It stands at the hole in the front, behind him, open at his glass, and COMES UP over its first frames (`rise`: its size on each of them
+  // against its full size), so that the picture does not turn gold in one frame; then it dies as before.
   if (t >= 0 && t < R.flashLife) {
-    const lit = { x: top.x, y: top.y, z: top.z }
-    out.push(mark('flash.roof', lit, [(t * FLASH.life) / R.flashLife, 1, ...heroOf(lit, a.ball), R.flash, -1, 1, 0, 1]))
+    const lit = hole
+    const up2 = R.rise.length - 1
+    out.push(mark('flash.roof', lit, [(Math.max(0, t - up2) * FLASH.life) / (R.flashLife - up2), 1, ...heroOf(lit, a.ball), R.flash * R.rise[Math.min(Math.floor(t), up2)]!, -1, 1, 0, 1]))
   }
 }
 
@@ -637,6 +646,7 @@ function poseCoins(o: THREE.Object3D, s: Shape): void {
   const fan = v[22] ?? 0
   const life = v[23] ?? COIN.life
   const clear = Math.min(v[24] ?? 0, wide / 2)
+  const ring = v[27] ?? 0
   const fade = Math.min(COIN.fade, life / 2)
   const cap = mesh.instanceMatrix.count
   let made = 0
@@ -647,15 +657,17 @@ function poseCoins(o: THREE.Object3D, s: Shape): void {
     // Where it leaves: anywhere along the mouth, or out of the middle of one of its windows.
     const xAny = bays > 0 ? ((Math.floor(r(1) * bays) + 0.5 + (r(8) - 0.5) * 0.5) / bays - 0.5) * wide : (r(1) - 0.5) * wide
     // None leaves from the middle that is kept clear: the mouth is the two ends beside it.
-    const x0 = clear > 0 ? (xAny < 0 ? -1 : 1) * (clear + (Math.abs(xAny) / (wide / 2)) * (wide / 2 - clear)) : xAny
-    const z0 = (r(9) - 0.5) * high
-    // How it is thrown, in balls a frame along the page's x and y, and up: on its way if it has one, and scattered to every side.
     const turn = r(2) * Math.PI * 2
+    // Out of a wall: it leaves from the mouth's rim, on its own bearing in the wall's plane.
+    const x0 = ring > 0 ? Math.cos(turn) * wide * 0.5 * (0.6 + 0.4 * r(1)) : clear > 0 ? (xAny < 0 ? -1 : 1) * (clear + (Math.abs(xAny) / (wide / 2)) * (wide / 2 - clear)) : xAny
+    const z0 = ring > 0 ? Math.sin(turn) * high * 0.5 * (0.6 + 0.4 * r(1)) : (r(9) - 0.5) * high
+    // How it is thrown, in balls a frame along the page's x and y, and up: on its way if it has one, and scattered to every side.
     const outward = (mix(COIN.out[0]!, COIN.out[1]!, r(3)) / FPS) * spread
     const hard = aimed ? 0.55 + 0.9 * r(10) : 0
-    const vx = wx * hard + Math.cos(turn) * outward + (wide > 0 ? (x0 / (wide / 2)) * fan : 0)
-    const vy = wy * hard + Math.sin(turn) * outward
-    const vz = wz * hard + (mix(COIN.up[0]!, COIN.up[1]!, r(4)) / FPS) * up * (aimed ? 0.5 : 1)
+    const flung = ring * (0.4 + 0.8 * r(11))
+    const vx = ring > 0 ? wx * hard + Math.cos(turn) * flung : wx * hard + Math.cos(turn) * outward + (wide > 0 ? (x0 / (wide / 2)) * fan : 0)
+    const vy = ring > 0 ? wy * hard + outward : wy * hard + Math.sin(turn) * outward
+    const vz = ring > 0 ? wz * hard + Math.sin(turn) * flung + (mix(COIN.up[0]!, COIN.up[1]!, r(4)) / FPS) * up : wz * hard + (mix(COIN.up[0]!, COIN.up[1]!, r(4)) / FPS) * up * (aimed ? 0.5 : 1)
     const speed = Math.hypot(vx, vy)
     const f = flight(speed, vz, drop - z0, t)
     const along = speed > 0 ? f.run / speed : 0
