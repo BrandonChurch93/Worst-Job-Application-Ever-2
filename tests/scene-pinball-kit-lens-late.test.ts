@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { DOORS_TOP, DOORWAY, LATE_SHOTS, PIPE, SHOULDER, shoulder, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
+import { DARK, DOORS_TOP, DOORWAY, LATE_SHOTS, PIPE, SHOULDER, darkEye, darkFlipper, shoulder, streetFlipper, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
 import { spanTake } from '../src/scenes/pinball/kit/s05-standin-take'
 import { railOf } from '../src/table/layout'
 
@@ -26,19 +26,52 @@ describe('the lens of sequences 4 and 5', () => {
     expect(lateLensAt(to)).toBeNull()
     for (let n = from; n < to; n++) expect(lateShotAt(take, n), `n ${n}`).not.toBeNull()
   })
+  it('the steel blow is in ONE picture of a standing lens: he whole in it on every frame from shot4.4 to the cut, the nearer to the lens of the two balls, the flipper under the picture whole (T103 c, g; T68 e)', () => {
+    const from = take.frameOf(NAMES.dark), to = take.frameOf(NAMES.shoulder)
+    expect(to).toBeGreaterThan(from)
+    const eye = darkEye(), pivot = streetFlipper()
+    for (let n = from; n < to; n += 0.5) {
+      const v = darkFlipper(take, n), b = take.ballAt(n)
+      // the lens stands: it turns and closes its glass, it does not travel
+      expect(v.eye).toEqual(eye)
+      const he = seen(v, [b.x, b.y, b.z + 0.5])
+      expect(he.ball, `n ${n}`).toBeGreaterThanOrEqual(1 / 8)
+      expect(he.ball, `n ${n}`).toBeLessThanOrEqual(DARK.most + 0.01)
+      expect(he.x - (he.ball / 2) * (9 / 16), `n ${n}`).toBeGreaterThan(0.03)
+      expect(he.x + (he.ball / 2) * (9 / 16), `n ${n}`).toBeLessThan(0.97)
+      expect(he.y - he.ball / 2, `n ${n}`).toBeGreaterThan(0.03)
+      expect(he.y + he.ball / 2, `n ${n}`).toBeLessThan(0.97)
+      // the steel ball comes from the firehouse, on the table's left: a ball one ball to his left is further from the lens than he, so never larger
+      const d = (p: number[]) => Math.hypot(p[0]! - eye[0], p[1]! - eye[1], p[2]! - eye[2])
+      expect(d([b.x - 1, b.y, b.z + 0.5]), `n ${n}`).toBeGreaterThan(d([b.x, b.y, b.z + 0.5]))
+      // the flipper's pivot in the picture (its foot on the floor; the drawn flipper stands some 50 pixels higher: SEEN on drawn frames)
+      const f = seen(v, [pivot[0], pivot[1], pivot[2] + 0.3])
+      expect(f.x, `n ${n}`).toBeGreaterThan(0.05)
+      expect(f.x, `n ${n}`).toBeLessThan(0.95)
+      expect(f.y, `n ${n}`).toBeLessThan(0.97)
+    }
+  })
   it('before click 3 he and HQ\'s door are in ONE picture: the door over his crown, whole and clear of the top edge on every frame, he whole and an eighth of the height or more, the lens never at rest (T88 A, T63 d, T28)', () => {
     const cut = take.frameOf(NAMES.shoulder), click = take.frameOf(NAMES.click3)
     expect(click).toBeGreaterThan(cut)
+    let wind = click
+    try { wind = Math.min(click, Math.max(cut, take.frameOf('windUp'))) } catch { /* a take without the name: no coming in */ }
     for (let n = cut; n <= click; n++) {
       const v = shoulder(take, n), b = take.ballAt(n)
       const he = seen(v, [b.x, b.y, b.z + 0.5]), top = seen(v, DOORS_TOP), mid = seen(v, DOORWAY)
-      expect(top.y, `n ${n}`).toBeCloseTo(SHOULDER.top, 3)
+      // to the wind-up the door's top stands at its place under the top edge; from the wind-up the lens comes in on him (T103 d) and the door may
+      // rise to the top edge and over it, on the last four frames only
+      if (n <= wind) expect(top.y, `n ${n}`).toBeCloseTo(SHOULDER.top, 3)
+      else { expect(top.y, `n ${n}`).toBeLessThan(SHOULDER.top + 1e-3); if (n < click - 4) expect(top.y, `n ${n}`).toBeGreaterThan(0) }
+      // on the click he is a quarter of the height, and not lower in the frame than leaves the flipper under him whole
+      if (n === click) { expect(he.ball, `n ${n}`).toBeGreaterThan(0.24); expect(he.ball, `n ${n}`).toBeLessThan(0.26); expect(he.y, `n ${n}`).toBeLessThan(SHOULDER.low + 0.005) }
       // on the click he and the door stand as far either side of the picture's middle; never more than a ball's width apart across
       if (n === click) expect(Math.abs(mid.x + he.x - 1), `n ${n}`).toBeLessThan(0.01)
       // the lens clear of the cap of the pipe's mouth, on the table's middle line at its foot
       expect(v.eye[0], `n ${n}`).toBeGreaterThanOrEqual(10 + SHOULDER.clear - 1e-9)
       expect(mid.y, `n ${n}`).toBeLessThan(he.y - he.ball)
-      expect(Math.abs(he.x - mid.x) * (16 / 9), `n ${n}`).toBeLessThan(he.ball)
+      // the door over his crown: never more than a ball's width from him across (a quarter more while the nearer lens, slid clear of the cap, comes in)
+      expect(Math.abs(he.x - mid.x) * (16 / 9), `n ${n}`).toBeLessThan(he.ball * (n <= wind ? 1 : 1.25))
       expect(he.ball, `n ${n}`).toBeGreaterThanOrEqual(1 / 8)
       expect(he.y + he.ball / 2, `n ${n}`).toBeLessThan(0.97)
       if (n > cut) {

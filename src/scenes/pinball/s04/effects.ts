@@ -7,12 +7,12 @@ import { ballAt, frameOf, hasFrame, steelAt, trackAt } from '../kit/standin-s04-
 import { F2, firedSign, fxShapes, hqDoor, type Fx, type V3 } from '../kit/standin-s04'
 import { FLIP, FLIP_REACH, table } from '../../../table/layout'
 import { burnSign, ringSign } from '../switches'
-import { N } from './table'
+import { N, ringFrom } from './table'
 
 // THE THINGS THAT CAN BE SWITCHED OFF ALONE in this sequence are the scene's (../switches, the wiring helper's file, changed on the director's word only):
 // ringSign, the pointer's ring round the sign You're Fired and its burst at the hit; burnSign, the sign on fire from his blow.
-// pin_s04's stand-in shapes beside the kit's calls that draw nothing yet. Strike a word when the kit's is built.
-export const STAND = { ring: false, click: false, doorLamp: true, crown: false, jet: false }
+// pin_s04's stand-in shapes beside the kit's calls that draw nothing yet. Strike a word when the kit's is built. (doorLamp struck: the table lights give HQ's door its warm lamp, their head d66445b7.)
+export const STAND = { ring: false, click: false, doorLamp: false, crown: false, jet: false }
 // The events of sequences before this one that an effect here counts from, by the take's name.
 const BEFORE = { caughtFire: 'houseKick' } as const
 // The named numbers of the effects, in frames unless said.
@@ -21,20 +21,38 @@ export const E = {
   wireEase: 6,
   // The ring round the sign flickers on over these frames from the coil's mouth, then it stays; its burst outward at the hit runs this long.
   flicker: 8, burst: 10,
-  // The sign's fire stands whole this many frames after his blow.
-  signUp: 8,
+  // The sign's fire stands whole this many frames after his blow. THE HOLD (T88 M): from lampsOut it dies, and by click2 it is embers at this level,
+  // so that HQ's door is the brightest thing in the hold.
+  signUp: 8, signEmber: 0.12,
   // The coal: its glow as a coal (0 to 1), and the frames over which his fire sinks to it after the third blow.
   coal: 0.55, sink: 6,
-  // In the hold his fire has risen this far (0 to 1) by the time the door's lamp lights.
-  early: 0.35,
-  // The ring on the flipper flickers awake under his tip over this many frames, and is lit this long before he is on the flipper.
-  wake: 8, ahead: 6,
+  // THE WIND-UP (T88 A 2): the level of the flame on him on windUp's frame and on the last before click3, and how bright his glass's rim goes.
+  wind: [0.35, 0.7], rim: 0.8,
+  // THE HOLD: the level of the flame on him from click2 to doorLit, and from doorLit to windUp (the wind-up starts where the second stands).
+  hold: [0.2, 0.35],
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
   click: 5, clickWide: [0.16, 0.42],
   // The ring's burst on the flipper runs this many frames from the click (the effects kit's number); the flipper's top lies this high over the floor.
   flipBurst: 8, top: 0.6,
+  // The ring flickers this many frames before a click; the light over his glass comes on this many before it; the share of light the flipper's
+  // blow under him throws on what stands by.
+  tell: 6, jab: 2, under: 0.3,
   // A blow's flash: its frames, and the size of a small one (a slingshot's crack), of a ball and a half.
-  blow: 6, crack: 0.5, sling: 0.8, jump: 0.35, jumpDies: 6, holdFire: [0.24, 0.38],
+  blow: 6, crack: 0.5, sling: 0.8, jump: 0.35, jumpDies: 6,
+  // On click2 the ring's line is this thick against the kit's own (the director, 5:13 AM: the flipper's flash does not wash him pale).
+  thin: 0.5,
+  // The sparks at the lip of the chute's mouth on bank.2 live this many frames.
+  lip: 10,
+  // The flash on the sign's face at signHit: its size (1 is about a ball and a half across) and how bright.
+  face: 1.8, faceLevel: 1.6,
+  // The run of flash up the wall from his strike to the sign's face: where each stands on that way (0 he, 1 the sign) and its size.
+  join: [0.3, 0.55, 0.78], joinSize: [0.8, 1, 1.2],
+  // The flash at the wall where he rams the house, round his glass: its size (the house takes a harder blow than a slingshot gives).
+  ram: 1.8,
+  // The flash at his rim where the steel ball strikes him (T103 c: seen on steelHit's own film picture): its size and how bright.
+  steel: 1.3, steelLevel: 1.6,
+  // The blow climbs the wall from his strike to the sign in this many frames: the sign's flash, its ring's burst and its fire wait for it.
+  climb: 2,
   // The jet at click3: its frames.
   jet: 6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
@@ -47,14 +65,14 @@ export const E = {
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
 const RIGHT = table.flippers.find((x) => x.tier === 2 && x.side === 'right')!
 
-// The first frame of the ring on the flipper.
-const ringOn = (): number => frameOf(N.flipperOn) - E.ahead - E.wake
+// The first frame of the ring on the flipper: the tell before click2 (T67 b). The flipper is DEAD in the drop (T81) and dark until then.
+const ringOn = (): number => frameOf(N.click2) - E.tell
 // The stand-in shapes of a frame (see STAND), in the order they are drawn.
 export const standInsAt = (n: number): Fx[] => {
   const f = frameOf, b = ballAt(n), here: V3 = [b.x, b.y, b.z], out: Fx[] = []
   const sign = firedSign()
-  if (STAND.ring && ringSign && n >= f(N.coilOut) && n < f(N.signHit) + E.burst) {
-    const d = n - f(N.coilOut), gone = n - f(N.signHit)
+  if (STAND.ring && ringSign && n >= f(ringFrom()) && n < f(N.signHit) + E.burst) {
+    const d = n - f(ringFrom()), gone = n - f(N.signHit)
     if (gone >= 0) out.push({ name: 'burst.sign', at: sign.c, v: [sign.w, sign.h, 1.6 * (gone / E.burst)] })
     else if (d >= E.flicker || Math.floor(d) % 4 < 2) out.push({ name: 'ring.sign', at: sign.c, v: [sign.w, sign.h, 0] })
   }
@@ -62,7 +80,7 @@ export const standInsAt = (n: number): Fx[] => {
     const age = n - f(name)
     if (STAND.click && age >= 0 && age < E.click) out.push({ name: 'click', at: here, v: [E.clickWide[0]! + (E.clickWide[1]! - E.clickWide[0]!) * (age / E.click)] })
   }
-  if (STAND.ring && n >= ringOn() && n < f(N.click3) + E.jet && (n >= ringOn() + E.wake || Math.floor(n - ringOn()) % 4 < 2)) out.push({ name: 'ring.flipper', at: [RIGHT.pivot[0], RIGHT.pivot[1], F2], v: [trackAt('flipper.5', n), FLIP_REACH] })
+  if (STAND.ring && n >= ringOn() && n < f(N.click3) + E.jet && (n >= ringOn() + E.tell || Math.floor(n - ringOn()) % 4 < 2)) out.push({ name: 'ring.flipper', at: [RIGHT.pivot[0], RIGHT.pivot[1], F2], v: [trackAt('flipper.5', n), FLIP_REACH] })
   // The lamp over HQ's door has a light (the table-lights kit's) and no body yet: a small red body, so that what he points at is seen to light.
   if (STAND.doorLamp && n >= f(N.doorLit)) out.push({ name: 'door.lamp', at: hqDoor, v: [E.lamp] })
   const grow = clamp((n - f(N.doorLit)) / (f(N.click3) - f(N.doorLit)))
@@ -72,13 +90,8 @@ export const standInsAt = (n: number): Fx[] => {
   return out
 }
 
-// How far his fire has gathered in the hold, 0 to 1: from the cut to the door's light it rises to E.early, then to full at click3.
-const gather = (n: number): number => {
-  const cut = frameOf(N.cutShoulder), door = frameOf(N.doorLit), click = frameOf(N.click3)
-  // T63 a: his fire JUMPS ONCE on the door's light and falls back onto its rise.
-  const jump = n >= door ? E.jump * Math.max(0, 1 - (n - door) / E.jumpDies) : 0
-  return Math.min(1, (n < door ? E.early * clamp((n - cut + 1) / (door - cut)) : E.early + (1 - E.early) * clamp((n - door + 1) / (click - door))) + jump)
-}
+// The numbers of the flipper's blows on click3 and on click2 among the blows' flashes (the list below holds 0 to 7).
+const BLOWS = 8, SAVE = 9, FACE = 10, JOIN = 11
 export const draw: Draw = (at, out) => {
   const n = at.n, f = frameOf, ball = ballAt(n), was = (back: number) => ballAt(n - back)
   const lit = n - f(BEFORE.caughtFire), fire = { n, ball, was }
@@ -89,66 +102,100 @@ export const draw: Draw = (at, out) => {
 
   // THE DARK (ruling R9) is the table-lights kit's, called by this sequence's table layer: every lamp out at lampsOut in one frame.
 
-  // HIS FIRE. Full from the border to the third steel ball's blow: one long body of flame on the wire (4.1), a helix on the coil's glass (4.2, the
-  // fire's own trail round the turns), a tail on the board, with the scorch of his way on the Street's floor.
-  if (n < f(N.steelHit[2])) {
+  // HIS FIRE. Full from the border to the steel ball's blow, a tail on the board, with the scorch of his way to the sign on the Street's floor
+  // (and, while the take still has the wire: one long body of flame on it).
+  if (n < f(N.stop)) {
     fx.burn(out, { ...fire, lit })
-    fx.wireFire(out, Math.min(clamp((n - f(N.wireOn)) / E.wireEase), clamp((f(N.coilIn) - n) / E.wireEase)))
-    if (n >= f(N.coilOut)) fx.scorch(out, { was, frames: Math.min(E.scorch, n - f(N.coilOut)) })
-  } else if (n < f(N.cutShoulder)) {
-    // Stopped dead by the third: his fire sinks to a coal, and a coal he stays down the slope, onto the flipper and through the catch.
-    const sunk = clamp((n - f(N.steelHit[2])) / E.sink)
+    if (hasFrame(N.wireOn) && hasFrame(N.coilIn)) fx.wireFire(out, Math.min(clamp((n - f(N.wireOn)) / E.wireEase), clamp((f(N.coilIn) - n) / E.wireEase)))
+    if (n >= f(ringFrom())) fx.scorch(out, { was, frames: Math.min(E.scorch, n - f(ringFrom())) })
+  } else if (n < f(N.windUp)) {
+    // Stopped dead by the steel ball: his fire sinks to a coal, and a coal he stays down the slope, onto the dead flipper, through the save and the
+    // catch (T81: the scene's low place). T63 a: the coal JUMPS ONCE on the door's light, his answer to it, and falls back.
+    const sunk = clamp((n - f(N.stop)) / E.sink), door = n - f(N.doorLit)
     if (sunk < 1) { fx.burn(out, { ...fire, lit, level: 1 - sunk }); fx.calm(out, sunk) }
-    fx.coal(out, { ...fire, glow: E.coal * sunk })
+    // THE HOLD'S LEVELS (the picture and the sound's roar go by one list): a coal from the steel ball's blow to click2; the flipper's blow wakes a
+    // small flame (E.hold[0]) from click2; ONE jump (E.hold[1]) on the door's light; the wind-up takes it on from there.
+    else if (n >= f(N.click2)) fx.burn(out, { ...fire, lit, level: door >= 0 ? E.hold[1]! : E.hold[0]! })
+    fx.coal(out, { ...fire, glow: Math.min(1, E.coal * sunk + (door >= 0 ? E.jump * Math.max(0, 1 - door / E.jumpDies) : 0)) })
   } else if (n < f(N.click3)) {
-    // THE DECISION (T43): his fire rises from the FIRST frame of the hold, slowly to the door's light and then faster to full at click3, with its
-    // crown of flame on the rim: something gathers on every frame.
-    const grow = gather(n)
-    fx.coal(out, { ...fire, glow: E.coal + (1 - E.coal) * grow })
-    // T63 k: before the jet his fire is never wider than one and a half of his width: the flame is held under `holdFire`, which itself rises a little on every frame.
-    const held = Math.min(grow, E.holdFire[0]! + (E.holdFire[1]! - E.holdFire[0]!) * clamp((n - f(N.cutShoulder)) / (f(N.click3) - f(N.cutShoulder))))
-    fx.burn(out, { ...fire, lit: n - f(N.cutShoulder), level: held })
-    fx.crown(out, { ...fire, k: held })
+    // THE WIND-UP (T88 A 2): his fire rises with the wind-up, and with nothing else, a little more on every frame (T43): the coal's glow to full,
+    // his glass filling with the fire's glow behind his arrow, its rim going white-gold, and a flame no larger than he (the kit's fire follows his
+    // speed, and he is held). T63 k: before the jet his fire is never wider than one and a half of his width.
+    const up = clamp((n - f(N.windUp) + 1) / (f(N.click3) - f(N.windUp)))
+    fx.coal(out, { ...fire, glow: E.coal + (1 - E.coal) * up })
+    fx.glow(out, { n, ball, level: up })
+    fx.burn(out, { ...fire, lit, level: E.wind[0]! + (E.wind[1]! - E.wind[0]!) * up })
+    fx.glassRing(out, { ball, k: E.rim * up })
   } else {
     // click3: the gathered fire lets go backward as a jet; then the comet's fire behind him to the wire.
     const d = n - f(N.click3)
     if (d < E.jet) fx.jet(out, { ...fire, age: d, frames: E.jet })
     fx.comet(out, { ...fire, lit: n - f(N.doorLit), air: d })
+    // T88 A 3: what click3 buys is SEEN: his glass stays full of the fire's glow behind his arrow and its rim white-gold, so he is no dark ball
+    // before his own jet and his arrow is read.
+    fx.glow(out, { n, ball, level: 1 })
+    fx.glassRing(out, { ball, k: E.rim })
   }
 
   // EVERY BLOW HAS ITS FLASH (the kit's blow: full on its own frame and in the picture on the next, the law of two frames): small at the two banks
   // and the kick back, a ball and a half at the sign and at each steel ball, where the two meet.
-  const blows: [string, number][] = [[N.bank1, E.crack], [N.bank2, E.crack], [N.signHit, 1], [N.kickBack, E.crack], ...N.steelHit.map((x): [string, number] => [x, 1]), [N.slingWire, E.sling]]
-  blows.forEach(([name, size], id) => {
+  // (name, size, the steel ball that strikes him there or 0)
+  const blows: [string, number, number][] = [[N.bank1, E.crack, 0], [N.bank2, E.crack, 0], [N.signHit, E.ram, 0], [N.kickBack, E.crack, 0], [N.slingWire, E.sling, 0], ...N.steelHit.map((x, i): [string, number, number] => [x, E.steel, i + 1])]
+  blows.forEach(([name, size, steel], id) => {
     if (!hasFrame(name)) return
     const age = n - f(name)
     if (age < 0 || age >= E.blow) return
-    const b = ballAt(f(name)), s = id > 3 && id < 7 ? steelAt(id - 3, f(name)) : null
-    fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow })
+    const b = ballAt(f(name)), s = steel ? steelAt(steel, f(name)) : null
+    // (On signHit the flash at him stands behind and around his glass, never over it: his arrow is read in the ram; the sign's face has its own below.)
+    fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow, around: name === N.signHit, level: s ? E.steelLevel : 1 })
   })
 
-  // HE CALLS HIS SHOT: the pointer's ring flickers on round the sign from the coil's mouth, stays through both banks, bursts outward at the hit.
-  if (ringSign && n >= f(N.coilOut) && n < f(N.signHit) + E.burst) {
-    const d = n - f(N.coilOut), gone = n - f(N.signHit)
+  // THE RAM (T102 g, way A): IT IS THE HOUSE HE RAMS. He strikes the firehouse's wall under the sign, some three balls from the sign's middle. On
+  // signHit's own frame the blow's flash stands at the wall where he strikes (above, round his glass) with dust shaken from the wall over him; the
+  // blow then RUNS UP THE WALL as a run of the same flash, each later than the one below it, and the sign's own flash, its ring's burst and its fire
+  // FOLLOW it, E.climb frames after the blow. Nothing new stands at rest.
+  { const age = n - f(N.signHit); if (age >= 0 && age < E.blow + E.climb) {
+    const b = ballAt(f(N.signHit)), from = { x: b.x, y: b.y, z: b.z + 0.5 }
+    fx.dust(out, { id: 0, from: { x0: b.x - 0.5, x1: b.x + 0.3, y: b.y, z: b.z + 1.6 }, age, level: 1.5 })
+    E.join.forEach((t, i) => fx.blow(out, { id: JOIN + i, at: { x: from.x + (sign.c[0] - from.x) * t, y: from.y + (sign.c[1] - from.y) * t, z: from.z + (sign.c[2] - from.z) * t }, age: age - t * E.climb, size: E.joinSize[i] ?? 1, frames: E.blow, light: 0.3 }))
+    fx.blow(out, { id: FACE, at: { x: sign.c[0], y: sign.c[1], z: sign.c[2] }, age: age - E.climb, size: E.face, frames: E.blow, level: E.faceLevel })
+  } }
+
+  // bank.2 is the lip of the chute's mouth in the top wall (T91 A 3): the lip is SEEN struck, sparks at it with the flash.
+  if (hasFrame(N.bank2)) { const age = n - f(N.bank2), b = ballAt(f(N.bank2)); if (age >= 0 && age < E.lip) fx.sparks(out, { id: 0, at: { x: b.x, y: b.y }, age, frames: E.lip }) }
+
+  // HE CALLS HIS SHOT: the pointer's ring flickers on round the sign from the first frame of his way to it, stays, bursts outward at the hit.
+  if (ringSign && n >= f(ringFrom()) && n < f(N.signHit) + E.climb + E.burst) {
+    const d = n - f(ringFrom()), gone = n - f(N.signHit) - E.climb
     if (gone >= 0) fx.ring(out, { round: signBox, state: 'burst', k: gone / E.burst, n })
     else if (d < E.flicker) fx.ring(out, { round: signBox, state: 'flicker', k: d / E.flicker, n })
     else fx.ring(out, { round: signBox, state: 'lit', k: 1, n })
   }
-  // The sign burns from his blow: alone until the kick back, and on through the dark.
-  if (burnSign && n >= f(N.signHit)) fx.roofFire(out, { n, model: 'street.firehouse', age: n - f(N.signHit), level: clamp((n - f(N.signHit)) / E.signUp) })
+  // The sign burns from his blow: alone until the kick back; from lampsOut it dies and by click2 it is embers (T88 M), a plain function of n.
+  if (burnSign && n >= f(N.signHit) + E.climb) {
+    const die = clamp((n - f(N.lampsOut)) / Math.max(1, f(N.click2) - f(N.lampsOut))), fall = die * die * (3 - 2 * die)
+    fx.roofFire(out, { n, model: 'street.firehouse', age: n - f(N.signHit) - E.climb, level: clamp((n - f(N.signHit) - E.climb + 1) / E.signUp) * (1 - (1 - E.signEmber) * fall), dying: die > 0 })
+  }
 
-  // The pointer's ring on the right Street flipper (the kit's ring on a flipper, ruling T39: one closed line round its top): it wakes under his tip,
-  // is lit to click2, bursts on the click's frame, is lit again through the hold and bursts at click3.
-  if (n >= ringOn() && n < f(N.click3) + E.flipBurst) {
-    const d = n - ringOn(), c2 = n - f(N.click2), c3 = n - f(N.click3), bat = { flipper: RIGHT, deg: trackAt('flipper.5', n), n }
-    if (c3 >= 0) fx.flipperRing(out, { ...bat, state: 'burst', k: c3 / E.flipBurst })
-    else if (c2 >= 0 && c2 < E.flipBurst) fx.flipperRing(out, { ...bat, state: 'burst', k: c2 / E.flipBurst })
-    else if (d < E.wake) fx.flipperRing(out, { ...bat, state: 'flicker', k: d / E.wake })
-    else fx.flipperRing(out, { ...bat, state: 'lit', k: 1 })
+  // The pointer's ring on the right Street flipper (the kit's ring on a flipper, ruling T39: one closed line round its top). THE CLICK IS TOLD
+  // (T67 b, T77 g): the ring flickers under him on the `tell` frames before each click, is solid on the click's own frame and bursts from it. At no
+  // other time is it lit: the flipper is dead in the drop (T81), and in the hold HQ's door is the only thing that lights (T88 A 2).
+  {
+    const c2 = n - f(N.click2), c3 = n - f(N.click3), bat = { flipper: RIGHT, deg: trackAt('flipper.5', n), n }
+    if (c3 >= 0 && c3 < E.flipBurst) fx.flipperRing(out, { ...bat, state: 'burst', k: c3 / E.flipBurst })
+    else if (c3 >= -E.tell && c3 < 0) fx.flipperRing(out, { ...bat, state: 'flicker', k: (c3 + E.tell) / E.tell })
+    else if (c2 >= 0 && c2 < E.flipBurst) fx.flipperRing(out, { ...bat, state: 'burst', k: c2 / E.flipBurst, wide: E.thin * 2.2 })
+    else if (c2 >= -E.tell && c2 < 0) fx.flipperRing(out, { ...bat, state: 'flicker', k: (c2 + E.tell) / E.tell })
   }
   // The click's light lies ON the flipper where he is struck (T31 b, point 4): the place on the flipper's middle line nearest him, on its top.
   const along = (ball.x - RIGHT.pivot[0]) * ux + (ball.y - RIGHT.pivot[1]) * uy
-  ;[N.click2, N.click3].forEach((name, id) => { if (n >= f(name)) fx.clickLight(out, { id, at: { x: RIGHT.pivot[0] + ux * along, y: RIGHT.pivot[1] + uy * along, z: F2 + E.top }, age: n - f(name) }) })
+  const under = { x: RIGHT.pivot[0] + ux * along, y: RIGHT.pivot[1] + uy * along, z: F2 + E.top }
+  // click2 and click3: he is thrown by what he clicked: the flipper's blow UNDER him, a thing and no lift of the picture (the flipper's top is never
+  // whiter than he; on click2 the flash stands under and beside him and does not wash him pale: the director, 5:13 AM).
+  if (n >= f(N.click2)) fx.blow(out, { id: SAVE, at: under, age: n - f(N.click2), size: E.crack, frames: E.blow, light: E.under })
+  if (n >= f(N.click3)) fx.blow(out, { id: BLOWS, at: under, age: n - f(N.click3), size: E.crack, frames: E.blow, light: E.under })
+  // The light over his glass snaps on two frames before each click (T67 b 2; on click3 his point stays on the door, T77 g).
+  ;[N.click2, N.click3].forEach((name, i) => { const age = n - f(name) + E.jab; if (age >= 0) fx.clickLight(out, { id: i + 1, at: { x: ball.x, y: ball.y, z: ball.z + 1 }, age }) })
 
   standInsAt(n).forEach((s, i) => fxShapes(out, s, i))
 }
