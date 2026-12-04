@@ -15,6 +15,8 @@
 //   doorStands(n)             true while the revolving door stands whole and sharp (before he strikes it)
 //   doorTurn(n)               radians the door has turned since it stood: the take's track of the door, with its jolt at his blow (DOOR_SEAT below)
 //   doorRate(n)               radians a second it turns at (for the effects helper's streaks and the lens)
+//   doorSmear(n)              radians of arc each wing is smeared over while the door whirls (T30 b point 1): on the strike's own frame the arc the
+//                             wing jolted through; a full quarter from turn 1 on, so no four wings stand; 0 again when the door has run down
 //   flipperDeg(i, n)          degrees of a flipper, the layout's index (25 hangs, -25 is up): the tip knocked limp, the sag, the three clicks
 //   cupSince(id, n), cupsFire(n)   a cup struck; all three cups firing at once (seconds since)
 //   houseShut(n), houseSince(n)    the firehouse's door: slammed on him, opening at the kick; seconds since slam, thump 1, thump 2, kick   STAND-IN
@@ -27,11 +29,14 @@
 //   partsAt(n)                all of the above as one state
 //   drawTable(n, out, light)  the old table's shapes with every moving part in that state, pushed on the draw list; `light` is the lights kit's
 //   tableShapes(state, light) the same for a state a caller has changed
+import * as THREE from 'three'
+import type { PartMaker } from '../../../real/types'
 import type { DrawList, Shape } from '../../../stage/types'
-import { fixedShapes, movingShapes } from '../../../table/draw'
+import { anchorId, fixedShapes, movingShapes } from '../../../table/draw'
 import { BALL, FLIP, FLIP_REACH, floorZ, table } from '../../../table/layout'
 import type { Machine } from '../../../table/physics'
-import { DOOR as OLD_DOOR } from '../../../table/real/models/corporate/revolving'
+import { DOOR as OLD_DOOR, buildRevolving, dropRevolving } from '../../../table/real/models/corporate/revolving'
+import { zoneOf } from '../../../table/real/zone'
 import { at, has } from '../clock'
 import * as SWITCH from '../switches'
 import { take, timeAt, trackAt } from './path'
@@ -123,6 +128,56 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
   return [was?.[0] ?? 0, secondsFor(share), 0]
 }
 
+// THE DOOR WHIRLING: SMEARED GLASS (T30 b point 1, T30 c point 2). Four wings alike cannot show a turn of 30 to 45 degrees a frame at any rate of
+// pictures, and are not asked to: on his blow's own frame they jolt, each drawn with the glass it swept in that frame; from
+// turn 1 on the sweep is a full quarter, so that no four wings stand anywhere and the door is a drum of glass round its post. What carries the turning
+// is he, his light and the drum of light (the effects helper's). The smeared door is a part of the scene (pinball-door), built by the old door's own
+// builder, so that the door whole and the door smeared by nothing are the same picture; the old door is laid by while it whirls and is back, whole,
+// when it has run down. The ribs of the sweep lie at another place in every picture (a drum of even ribs would itself stand still).
+export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 8, frames: 3, full: QUARTER, grow: 3, least: 0.5 * DEG }
+/** Radians of arc each wing is smeared over on a frame. */
+export const doorSmear = (n: number): number => {
+  if (!has('doorStrike') || n < at('doorStrike')) return 0
+  // On his blow's own frame each wing is drawn with the glass it swept in that frame, from where it stood: the jolt and its way are in one picture.
+  const swept = Math.abs(doorTurn(n) - doorTurn(n - 1))
+  return Math.min(WHIRL.full, swept * (1 + (WHIRL.frames - 1) * smooth((n - at('doorStrike')) / WHIRL.grow)))
+}
+const scatter = (n: number): number => { const x = Math.sin(n * 12.9898 + 4.1414) * 43758.5453; return x - Math.floor(x) }
+const whirling = new WeakMap<THREE.Object3D, { rotor: THREE.Object3D; ribs: THREE.Mesh[] }>()
+const whirl: PartMaker = {
+  key: (s) => (s.kind === 'anchor' ? `whirl-1|${s.id}` : ''),
+  make(s, ctx) {
+    const o = buildRevolving(zoneOf(s), ctx)
+    const rotor = o.children[0]!
+    const glass = rotor.children.find((c) => c.name.startsWith('revolving.glass')) as THREE.Mesh
+    const ribs: THREE.Mesh[] = [glass]
+    for (let j = 1; j < WHIRL.ribs; j++) {
+      const rib = new THREE.Mesh(glass.geometry, glass.material)
+      rib.name = `${WHIRL.part}.rib.${j}`
+      rib.renderOrder = glass.renderOrder
+      rib.receiveShadow = glass.receiveShadow
+      rib.userData = { ...glass.userData }
+      rotor.add(rib)
+      ribs.push(rib)
+    }
+    whirling.set(o, { rotor, ribs })
+    return o
+  },
+  pose(o, s) {
+    const w = whirling.get(o)
+    if (!w) return
+    const [turn = 0, smear = 0, u = 0] = s.v ?? []
+    w.rotor.rotation.z = OLD_DOOR.rest - turn
+    const share = smear / WHIRL.full
+    const count = Math.max(1, Math.min(WHIRL.ribs, Math.ceil(share * WHIRL.ribs)))
+    // Each rib lies where the wing was a little earlier: behind it, against the turn.
+    w.ribs.forEach((rib, j) => { rib.visible = j < count; rib.rotation.z = ((j + u * share) * smear) / count })
+  },
+  drop: dropRevolving
+}
+/** The makers of this kit's parts of the scene (found by the scene's page by their place). */
+export const parts: Record<string, PartMaker> = { [WHIRL.part]: whirl }
+
 /** Degrees of a flipper, the layout's index: 25 hangs, -25 is up. The take's track: the tip knocked and hanging limp, the sag, the clicks. */
 export const flipperDeg = (i: number, n: number): number => {
   const name = `flipper.${i}`
@@ -183,8 +238,10 @@ export interface PartsAt {
   pull: number
   // Degrees of each flipper, index as table.flippers.
   flippers: number[]
-  // The revolving door: radians turned since it stood.
+  // The revolving door: radians turned since it stood; radians of arc each wing is smeared over; where the smear's ribs lie, 0 to 1.
   door: number
+  smear: number
+  scatter: number
   // Seconds since a thing of the layout was last struck, by the old table's own key; absent: long ago.
   since: Record<string, number>
   // The cold steel balls on the table.
@@ -201,7 +258,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), since, steel }
 }
 
 /** The old table's shapes with every moving part in a state. */
@@ -212,8 +269,15 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
     flipperAngle: (): number => FLIP.rest,
     balls: [{ mode: 'none' }, ...s.steel.map((p) => ({ mode: 'free', x: p.x, y: p.y, z: p.z, tier: 2 }))]
   } as unknown as Machine
-  const out: Shape[] = [...fixedShapes()]
-  for (const shape of movingShapes(fake, [], false, light.levels, s.pull, true, light.website)) {
+  const whirls = s.smear > WHIRL.least
+  const out: Shape[] = []
+  for (const shape of [...fixedShapes(), ...movingShapes(fake, [], false, light.levels, s.pull, true, light.website)]) {
+    if (whirls && shape.part === WHIRL.old) {
+      // The door whirling: the scene's own part stands where the old door's anchor stood; the old door's other shapes stay on the list under it.
+      if (shape.kind === 'anchor') out.push({ ...shape, id: anchorId(WHIRL.part, shape.id.slice(shape.id.lastIndexOf('.') + 1)), part: WHIRL.part, v: [s.door, s.smear, s.scatter] })
+      else out.push({ ...shape, part: WHIRL.part })
+      continue
+    }
     if (shape.id.startsWith('flipper.')) {
       // The old table draws all left flippers at one angle and all right ones at another: each flipper's own bar is laid here at its own angle.
       const f = table.flippers.find((x) => `flipper.${x.id}` === shape.id)!
