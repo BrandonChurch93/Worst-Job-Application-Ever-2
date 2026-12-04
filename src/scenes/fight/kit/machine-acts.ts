@@ -150,7 +150,7 @@ export const WAY: Way = [
   ['49.4', 1070, 625], ['50.1', 1020, 635], ['50.2', 1020, 635], ['50.3', 970, 645], ['50.4', 920, 655], ['50.4+', 870, 665],
   ['52.1', 870, 665], ['52.4', 1700, 501], ['53.1', 1740, 493], ['53.2', 1770, 487], ['53.3', 1790, 483], ['54.1', 1800, 481]
 ]
-// The foot of the swept beam: the horseshoe of the old channel from its left end to its right (the director's rulings of 2:04 and 2:11 AM, December 4: five beats, on the fixed channel).
+// The foot of the swept beam: the horseshoe of the old channel from its left end to its right (five beats, on the fixed channel).
 export const SWEPT: Way = [['13.2', 601, 149], ['13.2+', 601, 149], ['13.3', 432, 283], ['13.4', 382, 679], ['14.1', 824, 1037], ['14.2', 1390, 959], ['14.2+', 1525, 699], ['14.3', 1523, 376]]
 // The two left pillars the beams of 37.1 and 37.2 cut (the choreography's ledger): the hull turns onto each beam's line on its hit.
 export const PILLARS = { far: { x: 185, y: 372 }, near: { x: 563, y: 925 } } as const
@@ -349,7 +349,7 @@ export function act(asked: number, m: Machine, s: Stance, light?: (e: Emitter) =
 // THE KNEE PLATE: the top plate of the near foreleg's thigh and the lamp on it are thrown off the leg and lie where they fall (page pixels and
 // pixels over the floor), turning as they fly and flat on the floor after; the joint is bare from then on. With no `shed` they sit on the leg.
 export const SHED = { leg: 'thigh.0', flight: 18, high: 130, turns: 1, yaw: 0.6, lies: 7, burst: 70, frames: 12, sparks: 9, far: 190, tail: 0.3, wide: 2.5 } as const
-// ORDER 693, ONE SWITCH: with `PLATE_STAYS.off` the plate lies where it fell and the joint is bare from 29.1a to the machine's end, in every cell;
+// ONE SWITCH: with `PLATE_STAYS.off` the plate lies where it fell and the joint is bare from 29.1a to the machine's end, in every cell;
 // without it the plate is back on the leg from 33.1, as it was built before. A cell that does not act through this kit calls `bared`.
 export const KNEE_PLATE = { off: '29.1a', back: '33.1', to: { x: 575, y: 650, z: 0 } } as const
 export const PLATE_STAYS: { off: boolean } = { off: true }
@@ -409,7 +409,7 @@ const metalsKept = new WeakMap<Machine, Metal[]>()
 const metalsOf = (m: Machine): Metal[] => {
   if (!metalsKept.has(m)) {
     const seen = new Set<THREE.Material>()
-    m.look.object.children[0]?.traverse((o) => { const k = (o as THREE.Mesh).material; for (const x of Array.isArray(k) ? k : k ? [k] : []) if ((x as THREE.MeshBasicMaterial).color) seen.add(x) })
+    m.look.object.children[0]?.traverse((o) => { const k = (o as THREE.Mesh).isMesh ? (own(o) as THREE.Material | THREE.Material[] | undefined) : (o as THREE.Mesh).material; for (const x of Array.isArray(k) ? k : k ? [k] : []) if ((x as THREE.MeshBasicMaterial).color) seen.add(x) })
     metalsKept.set(m, [...seen].map((x) => ({ m: x as THREE.MeshPhysicalMaterial, c: new THREE.Color(), e: (x as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial ? new THREE.Color() : null, v: [] })))
   }
   return metalsKept.get(m)!
@@ -490,7 +490,13 @@ const relit = (m: Machine, share: number): void => {
   for (let i = 0; i < keep; i++) rest[i]!.me.material = rest[i]!.me.userData.whole as THREE.Material
 }
 const shells = new WeakMap<Machine, { hull: THREE.Object3D; pieces: THREE.Object3D[] } | null>()
-const own = (o: THREE.Object3D | undefined): unknown => (o as THREE.Mesh | undefined)?.userData.whole ?? (o as THREE.Mesh | undefined)?.material
+// A part's own material is the first of what it remembers and what it wears that is not one of the look's worn states.
+const own = (o: THREE.Object3D | undefined): unknown => {
+  const me = o as THREE.Mesh | undefined, kit = lookKit()
+  if (!me) return undefined
+  const worn = (x: unknown): boolean => x === kit.scorched || x === kit.torn || x === kit.inBeam || x === kit.cold || kit.heated.includes(x as THREE.MeshPhysicalMaterial)
+  return [me.userData.whole, me.userData.own, me.material].find((x) => x !== undefined && !worn(x)) ?? me.material
+}
 const shellOf = (m: Machine): { hull: THREE.Object3D; pieces: THREE.Object3D[] } | null => {
   if (!shells.has(m)) {
     const kit = lookKit(), groups = capOf(m)?.parent?.children ?? []
@@ -512,7 +518,7 @@ const stoodWhole = (m: Machine, share: number): void => {
   parts.forEach((me, i) => {
     const lone = me.material as THREE.Material & { isMeshBasicMaterial?: boolean }
     if (lone.isMeshBasicMaterial || lone.transparent) return
-    if (parts.length - i <= out) { me.userData.whole ??= me.material; me.material = dark } else if (me.userData.whole) me.material = me.userData.whole as THREE.Material
+    if (parts.length - i <= out) { me.userData.whole ??= own(me); me.material = dark } else if (me.userData.whole) me.material = me.userData.whole as THREE.Material
   })
 }
 // `wounds` (a share of the old death, given with `gone` at 0): the old look is posed once on that share before the pose of the frame, and every part
@@ -569,7 +575,7 @@ const woundsLaid = (m: Machine, share: number): void => {
     to.elements[14]! += BODY_IS.z * seat
     if (w.o.parent) to.premultiply(inRoom(m, w.o.parent).invert())
     to.decompose(w.o.position, w.o.quaternion, SIZE)
-    for (const k of w.skins) { k.me.userData.whole ??= k.me.material; k.me.material = k.as }
+    for (const k of w.skins) { k.me.userData.whole ??= own(k.me); k.me.material = k.as }
   }
   if (any) body.userData.torn = true
 }
