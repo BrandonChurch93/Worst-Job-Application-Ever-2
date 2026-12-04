@@ -60,8 +60,8 @@ export const FINISH: readonly FigKey[] = [
   { b: beat(54, 1), pose: ALONG, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
   { b: beat(54, 1.4), pose: ROCKED, x: UP_AT[0] - 24, y: UP_AT[1], h: UP_AT[2] + 12, ease: 'out' },
   { b: beat(54, 3), pose: ALONG, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
-  { b: beat(55, 1), pose: HANG, x: UP_AT[0] + 6, y: UP_AT[1] + 12, h: 168 },
-  { b: beat(55, 3), pose: HANG, x: UP_AT[0] + 10, y: UP_AT[1] + 22, h: 160 },
+  { b: beat(55, 1), pose: HANG, x: LAST_FEET[0] + 110, y: LAST_FEET[1] - 150, h: 168 },
+  { b: beat(55, 3), pose: HANG, x: LAST_FEET[0] + 100, y: LAST_FEET[1] - 135, h: 160 },
   { b: beat(55, 4), pose: LANDS, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, ease: 'in' },
   { b: beat(55, 4.5), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, ease: 'out' },
   { b: beat(56, 1), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0 }
