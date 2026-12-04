@@ -60,7 +60,13 @@ export const farAt = (): number[] => FAR_HITS.map((at) => floorFrameAt(secondsOf
 export const DUST_THIN_HIT = '53.3'
 export const DUST_BY = 0.3
 export const DUST_SIZE = 0.5
-export const dustThin = (): { from: number; by: number; size: number } => ({ from: floorFrameAt(secondsOf(DUST_THIN_HIT), secondsOf), by: DUST_BY, size: DUST_SIZE })
+// EACH THINNED PUFF AS THREE SMALLER ONES SET APART (the sheet critic, 7:18 AM MT, December 4, on pass 6's proof: the puffs read as flat round blobs; the director, 7:20 AM
+// MT: yes, each as two or three smaller ones). DUST_PARTS of it, each DUST_LESS times as wide as the one before, DUST_APART of its width from it, DUST_LATE frames later.
+export const DUST_PARTS = 3
+export const DUST_LESS = 0.7
+export const DUST_APART = 0.6
+export const DUST_LATE = 2
+export const dustThin = (): { from: number; by: number; size: number; split: { parts: number; size: number; apart: number; late: number } } => ({ from: floorFrameAt(secondsOf(DUST_THIN_HIT), secondsOf), by: DUST_BY, size: DUST_SIZE, split: { parts: DUST_PARTS, size: DUST_LESS, apart: DUST_APART, late: DUST_LATE } })
 // THE LENS'S SIGHT ON THE KILL (the director, 6:30 AM MT, December 4, from two critics on pass 5: "a black block in front"; "no part passes between the lens and the cap or
 // the beam on those frames"; and 7:05 AM MT, of the camera's five new views of the kill: no piece between the lens and the cap, the beam or him in any of the five). The
 // camera's five eyes from 52.1 to 54.2, typed in from its rows FI-07 and FI-08 as the director gives them at 7:20 AM MT for the camera's third head: 53.1 to 53.2 as on its head 21199c76, the other four as on its head a4eba4e9 (the commit before this one holds the table for head 21199c76 whole, the one before that for a4eba4e9 whole): each a still eye on the page place `at`, `az` and `el`
@@ -123,7 +129,19 @@ export const killSight = (): { clear: number; near: number; far: number; cone: n
   }
   return { clear: SIGHT_CLEAR, near: SIGHT_NEAR, far: SIGHT_FAR, cone: 0, least: SIGHT_LEAST, lines }
 }
-export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear>; dust: { far: number[]; thin: ReturnType<typeof dustThin> }; dusk: ReturnType<typeof duskFrom>; sight: ReturnType<typeof killSight> } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear(), dust: { far: farAt(), thin: dustThin() }, dusk: duskFrom(), sight: killSight() })
+// THE RUBBLE BY THE HULL KEPT LOW (the director's polish order 10, point 2, 7:58 AM MT, December 4: the rubble within one machine's width of the hull kept low and dark
+// through bars 52 and 53, so that the body's outline stands free). From LOW_HITS[0], where the machine stands at the far end, to the cut of LOW_HITS[1]: a piece of the
+// wreck at rest within LOW_WIDE pixels of the hull's place (the boss's table, as the sight's; half the hull and one hull's width more, a stand-in of 90 and 180) stands
+// no higher than LOW_TALL pixels over the floor (wreck-body.ts, WreckMake.low). What flies is not touched: the breaks keep their bursts.
+export const LOW_HITS = ['52.4', '54.2'] as const
+export const LOW_TALL = 40
+export const LOW_WIDE = 270
+export const killLow = (): { tall: number; wide: number; from: number; until: number; lines: { state: WreckState; at: [number, number] }[] } => {
+  const first = secondsOf(BURST_HITS[0]), lines: { state: WreckState; at: [number, number] }[] = []
+  for (let n = Math.ceil(exact(LOW_HITS[0])); n < exact(LOW_HITS[1]); n++) lines.push({ state: wreckStateOn(n), at: killMachine(n) })
+  return { tall: LOW_TALL, wide: LOW_WIDE, from: secondsOf(LOW_HITS[0]) - first, until: secondsOf(LOW_HITS[1]) - first, lines }
+}
+export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear>; dust: { far: number[]; thin: ReturnType<typeof dustThin> }; dusk: ReturnType<typeof duskFrom>; sight: ReturnType<typeof killSight>; low: ReturnType<typeof killLow> } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear(), dust: { far: farAt(), thin: dustThin() }, dusk: duskFrom(), sight: killSight(), low: killLow() })
 
 // The wreck of the acted frame `n` as one shape: an anchor over the whole page, with the state as its numbers. The last number: 1 from the place the wreck is settled.
 export function wreckShape(n: number): Shape {
@@ -137,7 +155,10 @@ const AT_REST: readonly THREE.Matrix4[] = Array.from({ length: 9 }, () => new TH
 // THE ROOM, when it is in the scene. Whoever joins the layers hands the wreck a way to read the room as last made (the arena helper's roomMade() fits as it is): from then the wreck
 // wears the room's stuff if the room is made before it, and on EVERY frame rides the room's nine slab places as last posed, so that room and wreck move as one, to the last frame.
 // Not called: the first pass above. It is a wire, set once when the scene is put together, and holds nothing of a frame.
-export interface WreckRoom { kit: Kit; slabs: readonly THREE.Matrix4[] }
+// `faded` (the director, 7:20 and 7:25 AM MT, December 4: a fallen stump is rubble and may be left out of a lens's way; a standing pillar stays): how far the lens has faded
+// each pillar out of its way, by the pillar's id, as the room is last posed (the room's own list, RoomState.fade). A stump and its fallen top are not drawn while their
+// pillar is faded past the old film's own mark (STUMP_FADE). Left out, or a room that does not hand it: every stump is drawn, as before.
+export interface WreckRoom { kit: Kit; slabs: readonly THREE.Matrix4[]; faded?: Readonly<Record<string, number>> | null }
 let room: () => WreckRoom | null = () => null
 export const wreckRoomIs = (read: (() => WreckRoom | null) | null): void => { room = read ?? (() => null) }
 
@@ -154,7 +175,7 @@ const maker: PartMaker = {
     const body = o.userData.wreck as WreckBody, v = s.v
     if (!v || v.length < 3) { o.visible = false; return }
     o.visible = true
-    body.pose(unpackState(v.slice(1)), { slabs: room()?.slabs ?? (v[0] ? null : AT_REST) })
+    body.pose(unpackState(v.slice(1)), { slabs: room()?.slabs ?? (v[0] ? null : AT_REST), faded: room()?.faded ?? null })
   },
   drop(o): void { (o.userData.wreck as WreckBody | undefined)?.dispose() }
 }
