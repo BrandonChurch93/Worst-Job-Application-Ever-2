@@ -36,6 +36,10 @@ export interface WreckBody {
   hidden: readonly { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[]
   // The pieces kept low by the hull (see WreckMake.low): the mesh, the place in it, how far it is sunk (pixels), and the seconds after the first hit between which it is.
   lowered: readonly { mesh: THREE.InstancedMesh; at: number; drop: number; down: readonly [number, number, number]; from: number; until: number; x: number; y: number; top: number }[]
+  // The fallen pillar tops kept low by the hull once they lie: the pillar, how far it sinks (pixels), its middle on the page and its top as it lies.
+  loweredTops: readonly { index: number; drop: number; x: number; y: number; top: number; half: THREE.Object3D }[]
+  // Each pillar's fallen top as this body holds it, by the pillar (for a check).
+  tops: readonly { index: number; half: THREE.Object3D }[]
   // The cracks of light in the floor (CRACK_SETS): hung in the old wounds' own space, so they lean as the floor leans.
   cracks: readonly Cracks[]
 }
@@ -150,16 +154,19 @@ export interface WreckMake {
   // (thrown, lifted or lying) that is at least `least` pixels from its middle to its furthest corner and on such a frame stands between `near` and `far` of the way from the
   // eye, with its middle nearer one of the lines than its own reach and `clear` pixels (for the first `core` places of a line: and `cone` times its way from the eye besides; or, where the line gives `round`, the half width of each place seen, that share of it,
   // the middle of the lens's picture), and with its top as it stands turned no further under that line than the same width, is not drawn while that lens holds: no flight of it is changed, and before and after it is where it always was. Read once, when the
-  // body is made, with no room's slabs. Left out: every piece is drawn on every frame.
-  sight?: { clear: number; near: number; far: number; cone: number; least: number; lines: readonly { state: WreckState; eye: readonly [number, number, number]; to: readonly (readonly [number, number, number])[]; core: number; round?: readonly number[]; from: number; until: number }[] } | null
+  // body is made, with no room's slabs. Left out: every piece is drawn on every frame. `back` (for a long lens, whose eye stands thousands of pixels off, so that a share
+  // of its way is hundreds of pixels wide): where it is given, the stretch ends `back` pixels short of each place seen and `far` is not read. `dwell`: where it is
+  // given, a piece is kept out of a held view only if it stands in the way on that many of its lines or more (a stone that passes is left).
+  sight?: { clear: number; near: number; far: number; back?: number; dwell?: number; cone: number; least: number; lines: readonly { state: WreckState; eye: readonly [number, number, number]; to: readonly (readonly [number, number, number])[]; core: number; round?: readonly number[]; from: number; until: number }[] } | null
   // THE RUBBLE BY THE HULL KEPT LOW (the director's polish order 10, point 2, 7:58 AM MT, December 4, from three critics on pass 6: the machine is not told from the rubble;
   // the rubble within one machine's width of the hull is kept low through bars 52 and 53, so that the body's outline stands free). `lines`: one for each frame of the
   // stretch, with the wreck's `state` on it and the hull's place `at` (page pixels). A piece of the old wreck's many that on such a frame is at rest (where it was the frame
   // before), stands with its top more than `tall` pixels over the floor and has its middle within `wide` pixels of the hull's place is drawn sunk, straight down, by as
   // much as its top stands over `tall` at its highest, from `from` to `until` seconds after the first hit (cut to cut): it rises, turns and lies as it did, that much
   // lower, and before and after it is where it always was. Read once, when the body is made, with no room's slabs, before the lens's sight is read. Left out: every piece
-  // as high as the old film has it.
-  low?: { tall: number; wide: number; from: number; until: number; lines: readonly { state: WreckState; at: readonly [number, number] }[] } | null
+  // as high as the old film has it. `ease`: the seconds over which the sink comes in from `from` (where `from` is no cut). A pillar's fallen top that lies there sinks
+  // the same way from the frame it comes to rest; its fall is not changed.
+  low?: { tall: number; wide: number; ease?: number; from: number; until: number; lines: readonly { state: WreckState; at: readonly [number, number] }[] } | null
   // The dust of each old burst by its place: with `far` (the floor's frame of each old burst's hit at the far end) a puff is born on the hit a piece leaving the floor at its
   // place would fly on. Left out: every puff of an old burst is born on that burst's own new hit, wherever it lies.
   // `thin`: the dust of the old film born on the floor's frame `from` or after it is drawn `size` times as wide and `by` times as strong (the director, 6:30 and 6:35 AM MT,
@@ -445,6 +452,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
   const axis = new THREE.Vector3()
   const hide = (list: readonly THREE.Object3D[]): void => { for (const o of list) o.visible = false }
 
+  const lowEase = make.low?.ease ?? 0
   const pose = (state: WreckState, how: WreckPose = {}): void => {
     const faded = how.faded ?? null, upright = how.upright ?? 0
     // The pieces' dusk: the old film's light as far past its power-up as the floor's frame is past `from`, read out of the old pose first.
@@ -504,6 +512,12 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
       if (life) life.x = state.floor - age * fps
       const at = halfAt(b.c, Math.min(age, landed(b.c)))
       b.half.position.set(at.x, at.y, at.z)
+      // A fallen top that lies by the hull is rubble as any other piece (the director, 8:19 AM MT, December 4): its fall is drawn as it is, and from the frame it comes to
+      // rest it sinks, over `ease` seconds, to the height the rubble there is kept to, while that stretch lasts.
+      const sink = lowTops.get(n), tk = state.bursts[0] ?? null
+      if (sink !== undefined && make.low && tk !== null && tk >= make.low.from && tk < make.low.until && age >= landed(b.c) && state.floor < CUE.WALK) {
+        b.half.position.z -= sink * (lowEase > 0 ? Math.min(1, (age - landed(b.c)) / lowEase, (tk - make.low.from) / lowEase) : 1)
+      }
       b.half.quaternion.setFromAxisAngle(axis.set(-Math.sin(b.c.dir), Math.cos(b.c.dir), 0), at.tip)
     })
     // Each pane by its own age: the first break is the old shot (jagged glass left standing in the rail), the second the old blast.
@@ -528,7 +542,9 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     if (t !== null && state.floor < CUE.WALK) for (const h of lowered) if (t >= h.from && t < h.until) {
       const into = h.mesh.instanceMatrix.array
       if (!filled(into, h.at)) continue
-      into[h.at * 16 + 12]! += h.down[0]; into[h.at * 16 + 13]! += h.down[1]; into[h.at * 16 + 14]! += h.down[2]
+      // (Where the stretch begins inside a held view, the sink comes in over `ease` seconds.)
+      const k = lowEase > 0 ? Math.min(1, (t - h.from) / lowEase) : 1
+      into[h.at * 16 + 12]! += h.down[0] * k; into[h.at * 16 + 13]! += h.down[1] * k; into[h.at * 16 + 14]! += h.down[2] * k
       h.mesh.instanceMatrix.needsUpdate = true
     }
     // The lens's sight on the kill: nothing of a piece kept out of it is drawn while its lens holds.
@@ -537,6 +553,8 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
 
   // (The list of the pieces kept out of the lens's sight is filled further down; the pose reads it, so it stands here, empty, before anything is posed.)
   const hidden: { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[] = []
+  // (And the fallen tops kept low by the hull, by the pillar's place in the old list: how far each sinks once it lies. Filled where the rubble kept low is read.)
+  const lowTops = new Map<number, number>(), lowTopsAt: { index: number; drop: number; x: number; y: number; top: number; half: THREE.Object3D }[] = []
   // The many of the old wreck, and the way from a mesh's own space to the room's (no room's slabs: the rafts lie at rest).
   const manyOf = (): THREE.InstancedMesh[] => { const many: THREE.InstancedMesh[] = []; wounds.object.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) many.push(o as THREE.InstancedMesh) }); return many }
   const roomOf = (mesh: THREE.Object3D): THREE.Matrix4 => { let top = mesh; while (top.parent) top = top.parent; top.updateMatrixWorld(true); return new THREE.Matrix4().copy(top.matrixWorld).invert().multiply(mesh.matrixWorld) }
@@ -578,6 +596,22 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     })
     // Only a piece the pose writes anew on every frame can be drawn lower for a while and then be where it always was: a piece laid once when the body is made (the
     // panes' glass) is left as it is. Found by a mark the pose must wipe out.
+    // The fallen tops: each as it lies once it has landed, its box in the room.
+    inner.bodies.forEach((b, n) => {
+      const at = halfAt(b.c, landed(b.c)), was = b.half.position.clone(), turn = b.half.quaternion.clone()
+      b.half.position.set(at.x, at.y, at.z)
+      b.half.quaternion.setFromAxisAngle(axis.set(-Math.sin(b.c.dir), Math.cos(b.c.dir), 0), at.tip)
+      let root: THREE.Object3D = b.half
+      while (root.parent) root = root.parent
+      root.updateMatrixWorld(true)
+      const box = new THREE.Box3().setFromObject(b.half).applyMatrix4(new THREE.Matrix4().copy(root.matrixWorld).invert())
+      b.half.position.copy(was); b.half.quaternion.copy(turn)
+      if (box.isEmpty()) return
+      const x = (box.min.x + box.max.x) / 2 + PAGE.w / 2, y = PAGE.h / 2 - (box.min.y + box.max.y) / 2, top = box.max.z
+      if (top <= low.tall || !low.lines.some((l) => Math.hypot(x - l.at[0], y - l.at[1]) < low.wide)) return
+      lowTops.set(n, top - low.tall)
+      lowTopsAt.push({ index: b.c.index, drop: top - low.tall, x, y, top, half: b.half })
+    })
     const all = [...found.values()], kept = all.map((h) => h.mesh.instanceMatrix.array[h.at * 16 + 14]!), MARK = 12345678
     if (all.length) {
       for (const h of all) h.mesh.instanceMatrix.array[h.at * 16 + 14] = MARK
@@ -588,9 +622,9 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
   // The pieces that stand in the lens's sight (see WreckMake.sight), read once on the frames named, each from the body as posed on that frame.
   const sight = make.sight
   if (sight) {
-    if (!(sight.clear >= 0 && sight.cone >= 0 && sight.least >= 0 && sight.near >= 0 && sight.far > sight.near && sight.far <= 1)) throw new Error('wreck body: the sight kept clear wants widths of 0 or more and a stretch of the way from the eye')
+    if (!(sight.clear >= 0 && sight.cone >= 0 && sight.least >= 0 && sight.near >= 0 && sight.far > sight.near && sight.far <= 1 && (sight.back === undefined || sight.back >= 0))) throw new Error('wreck body: the sight kept clear wants widths of 0 or more and a stretch of the way from the eye')
     const many = manyOf()
-    const found = new Map<string, (typeof hidden)[number]>()
+    const found = new Map<string, (typeof hidden)[number]>(), seen = new Map<string, number>()
     const m = new THREE.Matrix4(), c = new THREE.Vector3()
     for (const l of sight.lines) {
       pose(l.state)
@@ -610,17 +644,21 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
           for (let k = 0; k < l.to.length; k++) {
             const to = l.to[k]!, dx = to[0] - l.eye[0], dy = to[1] - l.eye[1], dz = to[2] - l.eye[2], long = Math.hypot(dx, dy, dz)
             const u = ((x - l.eye[0]) * dx + (y - l.eye[1]) * dy + (z - l.eye[2]) * dz) / (long * long)
-            if (u < sight.near || u > sight.far) continue
+            if (u < sight.near || u > (sight.back === undefined ? sight.far : 1 - sight.back / long)) continue
             const wide = sight.clear + (l.round ? (l.round[k] ?? 0) * u : k < l.core ? sight.cone * u * long : 0)
             if (Math.hypot(x - l.eye[0] - dx * u, y - l.eye[1] - dy * u, z - l.eye[2] - dz * u) >= reach + wide) continue
-            if (l.eye[2] + dz * u - top >= wide) continue
-            if (!found.has(`${mesh.id}:${i}:${l.from}:${l.until}`)) found.set(`${mesh.id}:${i}:${l.from}:${l.until}`, { mesh, at: i, from: l.from, until: l.until, reach, x, y, up: z })
+            // Under the line: a place seen is no taller under its middle than its middle stands over the floor, so a piece whose top lies under the line to its foot is
+            // not in the way (with a long lens the rubble kept low before the hull would else be taken for standing in it).
+            if (l.eye[2] + dz * u - top >= (l.round ? sight.clear + Math.min(l.round[k] ?? 0, Math.max(0, to[2])) * u : wide)) continue
+            const key = `${mesh.id}:${i}:${l.from}:${l.until}`
+            seen.set(key, (seen.get(key) ?? 0) + 1)
+            if (!found.has(key)) found.set(key, { mesh, at: i, from: l.from, until: l.until, reach, x, y, up: z })
             break
           }
         }
       }
     }
-    hidden.push(...found.values())
+    for (const [key, h] of found) if ((seen.get(key) ?? 0) >= (sight.dwell ?? 1)) hidden.push(h)
   }
 
   return {
@@ -630,6 +668,8 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     fliers: fliers.map((f) => ({ mesh: f.mesh, at: f.at, after: f.after, x: f.x, y: f.y, born: f.born, rest: f.rest, long: f.long })),
     hidden: hidden.map((h) => ({ ...h })),
     lowered: lowered.map((h) => ({ ...h, down: [h.down[0], h.down[1], h.down[2]] as const })),
+    loweredTops: lowTopsAt.map((h) => ({ ...h })),
+    tops: inner.bodies.map((b) => ({ index: b.c.index, half: b.half })),
     cracks,
     dispose(): void { wounds.dispose(); for (const c of cracks) c.dispose(); for (const o of own) o.stands.dispose() }
   }
