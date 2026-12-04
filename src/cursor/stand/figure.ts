@@ -589,6 +589,7 @@ export function makeStand(): Stand {
     look.body.tremble = p.tremble
     wornBody(look.body)
     if (p.wear !== undefined) wearBody(look.body, p.wear)
+    if (p.own !== undefined) look.body.own = p.own
     body.root.rotation.set(0, 0, p.lean)
     body.root.position.set(0, 0, 0)
     body.apply(look.body)
