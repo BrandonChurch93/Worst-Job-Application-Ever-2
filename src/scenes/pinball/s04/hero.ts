@@ -4,10 +4,10 @@
 import type { At, Cursor } from '../contract'
 import { homePose } from '../../../stage/camera'
 import { BALL, FLIP_REACH, table } from '../../../table/layout'
-import { ballAt, frameOf, steelAt, trackAt } from '../kit/standin-s04-take'
+import { ballAt, frameOf, hasFrame, steelAt, trackAt } from '../kit/standin-s04-take'
 import { F2, firedSign, hqDoor } from '../kit/standin-s04'
 import { seatPose, type Glass, type Seat, type V3 } from '../kit/seat'
-import { facing, glassOf, held, knocked, ride, want, type Comer } from '../kit/poses-2'
+import { facing, glassOf, held, knocked, ride, want, type Blow, type Comer } from '../kit/poses-2'
 import { drawBack, drawBackMarks, pointClick } from '../kit/poses-1'
 import { lens } from './lens'
 import { N } from './table'
@@ -18,6 +18,12 @@ export const H = {
   call: 6,
   // How hard each blow knocks him, 0 to 1: the sign he rams, then the three steel balls (the third stops him dead).
   ram: 0.8, blows: [0.8, 0.9, 1],
+  // A slingshot's blow knocks him this hard (slingWire, the two banks, the kick back). EVERY BLOW'S ANSWER holds on the name's frame and this many
+  // after it, dying (ruling T48 point 6 made exact; the pose kit's law for every blow).
+  sling: 0.5, hold: 3,
+  // Act 5 has this many frames from its beginning to the click where the take gives the room (pin_pose_1: 35 or more): on way C he plants in the
+  // drop, the dead flipper ahead of him, and is on it to the click.
+  room: 35,
   // He turns to face a steel ball this many frames after the blow before it (the first: as it leaves the doors).
   turn: 3,
   // Act 5 at the flipper: the last frames before the click in which he is held dead still (the pose sheet: 20; the kit shortens it to the room there is).
@@ -38,7 +44,8 @@ const RIGHT = table.flippers.find((x) => x.tier === 2 && x.side === 'right')!
 // held still while he rolls along it and the draw-off before the click reads (pin_pose_1, 3:32 AM).
 const flipperPlace = (n: number): V3 => {
   const a = (trackAt('flipper.5', n) * Math.PI) / 180, ux = -Math.cos(a), uy = Math.sin(a), b = ballAt(n)
-  const along = (b.x - RIGHT.pivot[0]) * ux + (b.y - RIGHT.pivot[1]) * uy
+  // (never off its ends: while he is still coming down the slope at it, the place is the nearest of the flipper's own top)
+  const along = Math.min(FLIP_REACH, Math.max(0, (b.x - RIGHT.pivot[0]) * ux + (b.y - RIGHT.pivot[1]) * uy))
   return world([RIGHT.pivot[0] + ux * along, RIGHT.pivot[1] + uy * along, F2 + H.top])
 }
 const SIGN = (): V3 => world(firedSign().c)
@@ -52,27 +59,32 @@ const path = (n: number): V3 => { const b = ballAt(n); return world([b.x, b.y, b
 export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   const f = frameOf, glass = glassOf(ballAt(n))
   const done = (seat: Seat): { seat: Seat; glass: Glass } => ({ seat, glass })
-  // 4.1 and the coil: point first (act 6). From here on he never tumbles again unless struck.
+  // A blow of the table on him, by its name: he is thrown the way he leaves it, and his answer holds on the name's frame and the three after (T48).
+  const struck = (seat: Seat, names: readonly string[], hard: number): Seat => knocked(seat, n, names.filter(hasFrame).map((x): Blow => ({ n: f(x), way: wayOf(ballAt(f(x) + 1)), hard })), { hold: H.hold })
+  // 4.1 and the coil: point first (act 6). From here on he never tumbles again unless struck. The left slingshot's blow onto the wire (slingWire).
   const rides = ride(n, glass, eye, { path })
-  if (n < f(N.coilOut)) return done(rides)
-  // 4.2 from the coil's mouth: HE CALLS HIS SHOT. His tip goes to the sign You're Fired and is held on it through both banks (act 1, one mark).
-  if (n < f(N.signHit)) return done(want(n, glass, eye, [{ from: f(N.coilOut), at: SIGN(), over: H.call }], { rest: rides }))
+  if (n < f(N.coilOut)) return done(struck(rides, [N.slingWire], H.sling))
+  // 4.2 from the coil's mouth: HE CALLS HIS SHOT. His tip goes to the sign You're Fired and is held on it through both banks (act 1, one mark);
+  // each bank knocks it off and he brings it back.
+  if (n < f(N.signHit)) return done(struck(want(n, glass, eye, [{ from: f(N.coilOut), at: SIGN(), over: H.call }], { rest: rides }), [N.bank1, N.bank2], H.sling))
   // 4.3: he rams the sign and is thrown back onto the right slingshot, his point still on it.
-  const rammed = knocked(held(n, glass, eye, SIGN()), n, [{ n: f(N.signHit), way: wayOf(ballAt(f(N.signHit) + 1)), hard: H.ram }])
+  const rammed = struck(held(n, glass, eye, SIGN()), [N.signHit], H.ram)
   if (n < f(N.kickBack)) return done(rammed)
-  // Kicked back up at the sign: point first, then he faces each steel ball as it comes and is knocked by each (act 7); the third stops him dead.
-  if (n < f(N.steelHit[2]) + H.reel) {
-    const comers: Comer[] = [0, 1, 2].map((i) => {
-      const out = f(N.steelOut[i]!), hit = f(N.steelHit[i]!), s = steelAt(i + 1, Math.max(out, n)) ?? steelAt(i + 1, hit)!
-      return { at: world([s.x, s.y, s.z + 0.5]), from: i === 0 ? out + H.turn : f(N.steelHit[i - 1]!) + H.turn, hit, way: wayOf(steelAt(i + 1, hit - 1)!), hard: H.blows[i], ...(i > 0 ? { round: 1 as const } : {}) }
+  // Kicked back up at the sign: point first, then he faces each steel ball as it comes and is knocked by each (act 7); the last stops him dead
+  // (way C, T69: the one, square on him).
+  if (n < f(N.stop) + H.reel) {
+    const comers: Comer[] = N.steelHit.map((name, i) => {
+      const out = f(N.steelOut[i]!), hit = f(name), s = steelAt(i + 1, Math.max(out, n)) ?? steelAt(i + 1, hit) ?? steelAt(i + 1, hit - 1)!
+      return { at: world([s.x, s.y, s.z + 0.5]), from: i === 0 ? out + H.turn : f(N.steelHit[i - 1]!) + H.turn, hit, way: wayOf(steelAt(i + 1, hit - 1)!), hard: H.blows[H.blows.length - N.steelHit.length + i], ...(i > 0 ? { round: 1 as const } : {}) }
     })
-    const back = ride(n, glass, eye, { since: f(N.kickBack), from: rammed, or: [0, -1, 0], path })
+    const back = struck(ride(n, glass, eye, { since: f(N.kickBack), from: rammed, or: [0, -1, 0], path }), [N.kickBack], H.sling)
     return done(facing(n, glass, eye, comers, { rest: back }))
   }
-  // 4.4: a coal, he rolls straight down onto the dead flipper, point first, and comes last. Act 5: he plants, points at the flipper under him, is held
-  // still, and clicks at click2.
+  // 4.4: a coal, he goes straight down the slope onto the dead flipper, point first. Act 5: he plants, points at the flipper (ahead of him in the
+  // drop, then under him), is held still, and clicks at click2: THE SAVE (T68 d).
   const rolls = ride(n, glass, eye, { or: [0, -1, 0], path })
-  const five = pointClick({ n, land: f(N.flipperOn) + H.plant, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
+  const land = Math.max(f(N.stop) + H.reel, Math.min(f(N.flipperOn) + H.plant, f(N.click2) - H.room))
+  const five = pointClick({ n, land, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
   // 4.5: THE DECISION (T63 a). He lands pointing as he came; HQ's door lights; he ANSWERS it, his tip swinging onto the lit door; then he is drawn like an arrow on a
   // string (act 8): he leans back off his aim and the tremble grows; click3 looses him, point first (act 6).
   return done(drawBack({ n, ...drawBackMarks(f(N.doorLit)), click: f(N.click3), glass, eye, point: DOOR, from: five, after: rides }))
