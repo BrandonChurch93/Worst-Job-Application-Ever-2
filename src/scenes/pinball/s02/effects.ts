@@ -11,16 +11,21 @@ const OFFICE = 1, STREET = 2
 // picture on the next) and, on a slingshot's kick, the kit's quick burst of sparks after it. For each: its number on the list, the flash's size
 // (a share, 1 about a ball and a half across) and how many frames the flash and the burst are drawn; no speck drifts on after. The Street
 // slingshot's is the crack's cause seen; the Office slingshots throw a smaller one on each kick on the way round the cups; the dead flipper's
-// knock and the wire's foot get the small flash alone, on two frames (nothing of the wire's is left on houseMouth: the eye is on the door's leaf).
+// knock, the triple's kick and the wire's foot get the small flash alone. EVERY flash holds on the blow's own frame and the three after, dying
+// (ruling T48 point 6 made exact: the film shows the scene's even frames, so a flash of two frames can be one picture of the film).
 const HIT = {
   quick: 3,
   // How far from his middle the flash lies, toward the thing that struck him (his own half width: on its own frame the flash is beside him on the
   // thing, not inside his glass).
   off: 0.5,
-  crack: { id: 901, size: 1, flash: 6, burst: 12 },
-  office: { id: 910, size: 0.6, flash: 4, burst: 8 },
-  knock: { id: 902, size: 0.8, flash: 2 },
-  wire: { id: 900, size: 0.5, flash: 2 },
+  // How high over the floor he rolls on the flash stands (his own middle; the kit's flare takes its height from this).
+  high: 0.5,
+  // `spark`: the burst's size (a share; 1 is the burst as it was); `clear`: no spark is born nearer his middle than so many balls (none over him).
+  crack: { id: 901, size: 1, flash: 6, burst: 12, spark: 1, clear: 0 }, // spark 1 and clear 0: the burst as it was, SEEN good from the frame after the crack
+  office: { id: 910, size: 0.6, flash: 4, burst: 8, spark: 0.6, clear: 0.55 },
+  knock: { id: 902, size: 0.8, flash: 4, burst: 4, spark: 0.3, clear: 0 },
+  kick: { id: 904, size: 0.6, flash: 4 },
+  wire: { id: 900, size: 0.5, flash: 4 },
   // His landing on the Street: the kit's puff of dust on the floor under him (it spreads low and is gone in 6 frames).
   dust: { id: 903 }
 }
@@ -99,19 +104,25 @@ export const draw: Draw = ({ n }, out) => {
     const b = ballAt(m), v0 = ballAt(m - 1), v1 = ballAt(m + 1)
     const tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty)
     const k = t > 1e-6 ? HIT.off / t : 0
-    fx.blow(out, { id, at: { x: b.x - tx * k, y: b.y - ty * k, z: b.z }, age: n - m, size, frames })
+    fx.blow(out, { id, at: { x: b.x - tx * k, y: b.y - ty * k, z: b.z + HIT.high }, age: n - m, size, frames })
   }
-  const burst = (id: number, m: number, frames: number): void => {
-    const b = ballAt(m)
-    if (n >= m && n < m + frames) fx.sparks(out, { id, at: { x: b.x, y: b.y }, age: n - m, quick: HIT.quick })
+  const burst = (id: number, m: number, h: { burst: number; spark: number; clear: number }, tip = false): void => {
+    if (n < m || n >= m + h.burst) return
+    // At his place, born round his rim; the dead flipper's small one at the flipper's tip, where the flash lies.
+    const b = ballAt(m), v0 = ballAt(m - 1), v1 = ballAt(m + 1)
+    const tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty), k = tip && t > 1e-6 ? HIT.off / t : 0
+    const own = h.spark < 1 || h.clear > 0 ? { size: h.spark, frames: h.burst, clear: h.clear } : {}
+    fx.sparks(out, { id, at: { x: b.x - tx * k, y: b.y - ty * k }, age: n - m, quick: HIT.quick, ...own })
   }
   listOf('slingOffice').forEach((e, i) => {
     flash(HIT.office.id + i, e.n, HIT.office.size, HIT.office.flash)
-    burst(HIT.office.id + i, e.n, HIT.office.burst)
+    burst(HIT.office.id + i, e.n, HIT.office)
   })
   flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
+  burst(HIT.knock.id, frame('knock'), HIT.knock, true)
+  flash(HIT.kick.id, frame('tripleKick'), HIT.kick.size, HIT.kick.flash)
   flash(HIT.crack.id, crack, HIT.crack.size, HIT.crack.flash)
-  burst(HIT.crack.id, crack, HIT.crack.burst)
+  burst(HIT.crack.id, crack, HIT.crack)
   const land = frame('streetLand'), ground = ballAt(land)
   fx.dust(out, { id: HIT.dust.id, from: { x0: ground.x, x1: ground.x, y: ground.y, z: floorZ(STREET) }, age: n - land, puff: true })
   if (has(NAMES.wireHop)) flash(HIT.wire.id, at(NAMES.wireHop), HIT.wire.size, HIT.wire.flash)
