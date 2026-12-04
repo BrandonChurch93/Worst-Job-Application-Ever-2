@@ -5,7 +5,7 @@ import type { CameraPose, DrawList } from '../../../stage/types'
 import { DOORS, fixedShapes, movingShapes } from '../../../table/draw'
 import { APRON_Y, BALL, COS25, FLIP, FLIP_REACH, floorZ, MID, SIN25, table, TIER_Y } from '../../../table/layout'
 import { Machine } from '../../../table/physics'
-import { at, ramp } from '../clock'
+import { at, has, ramp } from '../clock'
 import { ballAt } from './path'
 import { facing, glassOf, held, knocked, passing, ride, strain, swingBack, want, type Comer, type Mark } from './poses-2'
 import { len, mixSeat, seatPose, sub, type Glass, type Seat, type V3 } from './seat'
@@ -156,13 +156,17 @@ export function rough2(n: number): StandFrame {
   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `act 2, the swing back, frame ${n}` }
 }
 
-// ACTS 6 AND 7 ON A STAND-IN PATH (the take has no path past sequence 1 yet): he rolls down the Street point first; three steel balls come at him in one file from the
-// firehouse; glance, glance, stop. The stand's own count of frames, 0 to 72. Everything here but the acts is a stand-in: his path, the steel balls' paths, the blows, the lens.
+// ACTS 6 AND 7 ON A STAND-IN PATH (the take has no lawful path past sequence 2 yet): kicked back up the Street he rides point first; three steel balls come at him in
+// one file from the firehouse; glance, glance, stop. THE FRAMES ARE THE ONE CLOCK'S, read by name (`kickBack`, `steelHit.1` to `steelHit.3`); where the clock has no
+// such name yet the stand counts its own. Everything here but the acts is a stand-in: his path, the steel balls' paths, the blows, the lens.
 const P2 = (u: number, v: number): [number, number] => [u, TIER_Y[2]! + v]
-const HITS = [30, 45, 60] as const
-// His path: straight legs, the speed changed by each blow; the third stops him.
+const named = (name: string, or: number): number => (has(name) ? at(name) : or)
+const HITS: readonly [number, number, number] = [named('steelHit.1', 739), named('steelHit.2', 749), named('steelHit.3', 759)]
+const KICK = named('kickBack', HITS[0] - 12)
+// The frames worth drawing: from 8 frames before the kick back to 14 after the third blow.
+export const STEEL = { from: KICK - 8, until: HITS[2] + 14, kick: KICK, hits: HITS }
 const LEGS: { n: number; p: [number, number]; v: [number, number] }[] = (() => {
-  const legs = [{ n: -20, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
+  const legs = [{ n: HITS[0] - 50, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
   const kicks: [number, number][] = [[0.045, 0.01], [0.02, -0.04], [0, 0]]
   HITS.forEach((h, i) => {
     const l = legs[legs.length - 1]!
@@ -200,13 +204,15 @@ const steel = (i: number, at: V3): DrawList[number] => ({ id: `ball.steel.${i + 
 
 export function rough4(n: number): StandFrame {
   const glass = heAt(n)
-  const lens = lensOn(glass.at, 1 / 6, 0.05)
+  // Near: his ball a quarter of the frame's height, the lens a little up the table from him so that the comers are seen coming.
+  const lens = { ...lensOn(glass.at, 1 / 4, 0.06), aperture: 6 }
   const eye = lens.eye as V3
-  // Act 6: before the click (stand frame 4) his tip is still on what he pointed at; from it he comes round and rides point first.
+  // Act 6: before the kick back his tip is still on what he pointed at (the sign); from the kick he comes round and rides point first.
   const before = held(n, glass, eye, toWorld(px(MID + 4), px(TIER_Y[2]! + 1), px(floorZ(2))))
-  const rides = ride(n, glass, eye, { since: 4, from: before, or: heAt(HITS[2] - 1).v })
-  // Act 7: he turns to each steel ball 9 frames before its blow and is knocked by it; the third stops him dead and hits hardest.
-  const comers: Comer[] = HITS.map((hit, i) => ({ ...steelAt(i, n), from: hit - 9, hit, hard: i === 2 ? 1 : 0.7 }))
-  const seat = facing(n, glass, eye, comers, { rest: rides })
-  return { list: [...tableShapes(), ball(glass.at), ...HITS.map((_, i) => steel(i, steelAt(i, n).at))], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7, stand frame ${n}` }
+  const rides = ride(n, glass, eye, { since: KICK, from: before, or: heAt(HITS[2] - 1).v })
+  // Act 7: he turns to the first steel ball 9 frames before its blow, and to each of the others the frame after the blow before it; he is knocked by each; the third
+  // stops him dead and hits hardest.
+  const comers: Comer[] = HITS.map((hit, i) => ({ ...steelAt(i, n), from: i === 0 ? hit - 9 : HITS[i - 1]! + 1, over: 6, hit, hard: i === 2 ? 1 : 0.75 }))
+  const seat = facing(n, glass, eye, comers, { rest: rides, ring: 9 })
+  return { list: [...tableShapes(), ball(glass.at), ...HITS.map((_, i) => steel(i, steelAt(i, n).at))], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7, frame ${n}` }
 }
