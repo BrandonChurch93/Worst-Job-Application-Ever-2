@@ -31,7 +31,7 @@ const maker: PartMaker = {
     const root = new THREE.Group()
     root.name = PART
     // FIRST PASS: a kit of its own (the old arena's stuff, made new). The room's kit takes its place when the room's kit file is in the scene.
-    root.userData.wreck = makeWreckBody(config.seed, makeKit(), root)
+    root.userData.wreck = makeWreckBody(config.seed, makeKit(), root, { sweep: 'left-first' })
     return root
   },
   pose(o, s): void {
