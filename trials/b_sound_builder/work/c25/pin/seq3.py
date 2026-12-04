@@ -33,8 +33,9 @@ LEAF = R('houseLeaf') if 'houseLeaf' in fr and SLAM < R('houseLeaf') < KICK else
 HAMMER = len(TH) >= 3
 if HAMMER:
     TH1W, TH2W = -16.4, -13.2
-    if LEAF == TH[0]: WANT.pop('slam'); V['slam'] = -30.0
+    if LEAF in TH: WANT.pop('slam'); V['slam'] = -30.0
     if OUT is not None and KICK - OUT < 3: WANT.pop('out'); V['out'] = -30.0
+SIX = HAMMER and all(b - a >= 6 for a, b in zip(TH, TH[1:])); LEAFS = tail(load('doors-slam'), 4 / FPS); LEAFD = f1(thump) - 3.0 - f1(LEAFS)
 def hammer(n):
     nxt = [q for q in TH + [OUT, KICK] if q is not None and q > n]; gap = min(nxt) - n if nxt else 99
     if HAMMER: nk = [q for q in TH + [KICK] if q > n]; return tail(thump, min(4, max(2, min(nk) - n - 1)) / FPS)
@@ -43,6 +44,7 @@ def build(v):
     sl = np.zeros(NB); put(sl, load('doors-slam'), F(LEAF), g(v['slam']))
     if T59F: put(sl, LK, F(SLAM), g(v['kb'] + KD))
     for q in (1, 7): put(sl, bell, F(SLAM + q), g(v['kb'] + 1.0))
+    if SIX and LEAF in TH: put(sl, LEAFS, F(LEAF), g(v['th1'] + (v['th2'] - v['th1']) * TH.index(LEAF) / max(1, len(TH) - 1) + LEAFD))
     tp = np.zeros(NB)
     for j, n in enumerate(TH): put(tp, hammer(n), F(n), g(v['th1'] + (v['th2'] - v['th1']) * j / max(1, len(TH) - 1)))
     if OUT is not None: put(tp, thump, F(OUT), g(v['out']))
@@ -85,7 +87,7 @@ rep = {'file': name, 'sha256': h(name), 'ladder met': bool(ok), 'T100 b: click1 
  'stems peak': {k: round(float(20 * np.log10(np.abs(q).max() * M + 1e-12)), 1) for k, q in stems.items()}}
 if HAMMER:
     lo8 = lambda x, a, b: [float(10 * np.log10((x[k:k + 384] ** 2).mean() + 1e-12)) for k in range(F(a), F(b), 384)]; LB = filt(mix, 'lowpass', 500); TS = stems['house-thump'] * M; ends = TH[1:] + [KICK]
-    rep |= {'T127 v, the hammer: frames of the three blows, of houseOut and of the kick': [n + N0 for n in TH] + [OUT + N0 if OUT is not None else None, KICK + N0], 'T127 v: each blow alone, its loudest 24 ms': r1([p24(TS[F(a):F(b)]) for a, b in zip(TH, ends)]), 'T127 v: each blow alone, its length in frames': [min(4, max(2, b - a - 1)) for a, b in zip(TH, ends)], 'T127 v: the lay under 500 Hz by 8 ms, each blow: its loudest 8 ms, then the lowest 8 ms after that and before the next blow (the kick after the third)': [r1([max(q), min(q[int(np.argmax(q)):])]) for q in [lo8(LB, a, b) for a, b in zip(TH, ends)]], 'T127 v: the whole lay, three frames from blow 1, from blow 2, the two frames from blow 3, three frames from the kick': r1([mean(mix, TH[0], TH[0] + 3), mean(mix, TH[1], TH[1] + 3), mean(mix, TH[-1], min(TH[-1] + 3, KICK)), mean(mix, KICK, KICK + 3)]), 'T127 v: the leaf slam is not laid when houseLeaf is on the first blow; houseOut has no thump of its own when the kick is under 3 frames after it': [LEAF == TH[0], OUT is not None and KICK - OUT < 3], 'T127 v: the gains of the three blows, dB': r1([V['th1'] + (V['th2'] - V['th1']) * j / (len(TH) - 1) for j in range(len(TH))])}
+    rep |= {'T127 v, the hammer: frames of the three blows, of houseOut and of the kick': [n + N0 for n in TH] + [OUT + N0 if OUT is not None else None, KICK + N0], 'T127 v: each blow alone, its loudest 24 ms': r1([p24(TS[F(a):F(b)]) for a, b in zip(TH, ends)]), 'T127 v: each blow alone, its length in frames': [min(4, max(2, b - a - 1)) for a, b in zip(TH, ends)], 'T127 v: the lay under 500 Hz by 8 ms, each blow: its loudest 8 ms, then the lowest 8 ms after that and before the next blow (the kick after the third)': [r1([max(q), min(q[int(np.argmax(q)):])]) for q in [lo8(LB, a, b) for a, b in zip(TH, ends)]], 'T127 v: the whole lay, three frames from blow 1, from blow 2, the two frames from blow 3, three frames from the kick': r1([mean(mix, TH[0], TH[0] + 3), mean(mix, TH[1], TH[1] + 3), mean(mix, TH[-1], min(TH[-1] + 3, KICK)), mean(mix, KICK, KICK + 3)]), 'T127 v, aj 4: the leaf slam is laid with the blow it falls on (cut to four frames, 3 dB under that blow on its first frame) only when the blows stand six frames apart; houseOut has no thump of its own when the kick is under 3 frames after it': [bool(SIX and LEAF in TH), OUT is not None and KICK - OUT < 3], 'T127 v: the gains of the three blows, dB': r1([V['th1'] + (V['th2'] - V['th1']) * j / (len(TH) - 1) for j in range(len(TH))])}
 if OUT is not None: rep |= {'T51: houseOut, the third and hardest thump (the front edge of the one stroke), frame': OUT + N0, 'T51: gains of the thumps, dB (the third 3 dB over the second: my choice)': r1([V['th1'], V['th2'], V['th2'] + 3.0]), 'T51: the one stroke is held at the bang level on the louder of its two readings (three frames from houseOut, three frames from houseKick)': True, 'T51: the lay by frame from houseOut less 4 to the kick plus 3': r1([mean(mix, n, n + 1) for n in range(OUT - 4, KICK + 4)]), 'T51: three frames from houseOut; three frames from houseKick (the ladder reads here); the three frames before houseOut (the dip)': r1([mean(mix, OUT, OUT + 3), mean(mix, KICK, KICK + 3), mean(mix, OUT - 3, OUT)]), 'T51: the thump alone on the frame of houseOut': round(mean(stems['house-thump'] * M, OUT, OUT + 1), 1), 'T51: houseOut, its first 10 ms over the 50 ms before, dB': round(on10(mix, OUT), 1)}
 json.dump(rep, open('seq3.json', 'w'), indent=1)
 for k, q in rep.items(): print(k, ':', q)

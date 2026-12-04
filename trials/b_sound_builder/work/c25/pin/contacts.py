@@ -5,15 +5,21 @@ take = json.load(open(CK + '/pinball-take.json')); TAKE = hashlib.sha256(open(CK
 NOTHING_STRUCK = ('launch',); TOUCH = {'doorTurn': 'the door', 'wireHop': 'highway', 'houseThump': 'street.firehouse', 'rampOn': 'chute', 'hqDoorsIn': 'corporate.doors', 'steelOut': 'street.firehouse', 'steelHome': 'street.firehouse'}
 KINDS = (('bumper', 'cup'), ('sling', 'sling'), ('flipper', 'flipper'), ('revolving', 'door'), ('the door', 'door'), ('corporate.doors', 'glass doors'), ('firehouse', 'house'), ('standup', 'target'), ('bank', 'target'), ('.top', 'wall'), ('floor', 'wood floor'), ('carpet', 'carpet'), ('corporate.hq', 'glass floor'), ('chute', 'rail'), ('highway', 'wire'), ('gate', 'gate'), ('drain', 'pipe'), ('pipe', 'pipe'), ('plunger', 'plunger'))
 def kind_of(r):
-    if r['ball'] == 'steel': return 'steel out' if 'Out' in r['names'][0] else 'steel home' if 'Home' in r['names'][0] else 'steel on steel'
+    sk = steel(r['names'][0])
+    if sk and sk[0] in ('Out', 'Home', 'Clack', 'Kick', 'Bat'): return {'Out': 'steel out', 'Home': 'steel home', 'Clack': 'steel on steel', 'Kick': 'sling', 'Bat': 'flipper'}[sk[0]]
     if r['strikes'] == 'steel': return 'steel ball'
     return next((kd for key, kd in KINDS if key in r['strikes']), 'unknown')
+def steel(nm):
+    m = re.match(r'^steel(Out|Hit|Kick|Home|Clack|Bat|Knock)((?:\.\d+)*)$', nm); return (m.group(1), [int(q) for q in m.group(2).split('.') if q] or [1]) if m else None
+sb = lambda k: 'steel' if k == 1 else 'steel.%d' % k
 def from_take():
     rows = []
     for e in take['names']:
         nm = e['name']; base = re.sub(r'\d+$', '', nm.split('.')[0])
-        if (e['kind'] == 'blow' and nm not in NOTHING_STRUCK) or (e['kind'] == 'cue' and base in TOUCH):
-            ball = 'steel' if nm in ('steelOut', 'steelHome') else 'he and steel' if e.get('id') == 'steel' else 'he'; st = e.get('id') or TOUCH.get(base, '')
+        sk = steel(nm)
+        if (e['kind'] == 'blow' and nm not in NOTHING_STRUCK) or (e['kind'] == 'cue' and base in TOUCH) or sk:
+            ball = 'he and steel' if e.get('id') == 'steel' else 'steel' if nm.startswith('steel') else 'he'; st = e.get('id') or TOUCH.get(base, '')
+            if sk: ball = 'he and ' + sb(sk[1][0]) if sk[0] == 'Hit' else ' and '.join(sb(k) for k in sk[1]) if sk[0] == 'Clack' else sb(sk[1][0]); st = 'steel' if sk[0] in ('Hit', 'Clack') else st
             same = [r for r in rows if r['n'] == e['n'] and r['ball'] == ball and r['strikes'] == st]
             if same: same[0]['names'].append(nm)
             else: rows.append({'n': e['n'], 'ball': ball, 'strikes': st, 'names': [nm]})

@@ -11,8 +11,8 @@ STK = fr['plungerBlow'] if 'plungerBlow' in fr else fr['launch'] + 2; STKN = 'pl
 J['three frames from each name, on the joined file'] = {k: [fr[k], t3(fr[k])] for k in LAD if k in fr}
 J['the four lamps wake, three frames from each, then the release on launch, then the strike'] = [[k, fr[k], t3(fr[k])] for k in ('lampPlate', 'lampStreet', 'lampOffice', 'lampCorporate', 'launch')] + [[STKN, STK, t3(STK)]]
 J['T103 h, T100 i 1: three frames from the strike (the ladder rung of the launch is read here); the strike over the last lamp (6 dB or more asked)'] = [STKN, STK, t3(STK), round(t3(STK) - t3(fr['lampCorporate']), 1)]
-J['T100 i 4: the lay by frame from 3 after lampCorporate to the strike; the lowest frame (not under -50 asked)'] = (lambda q: [q, min(q)])([t1(n) for n in range(fr['lampCorporate'] + 3, STK)])
-J['T100 i 2: the lay by frame from lampsOut to the frame before flipperOn; the lowest frame'] = (lambda q: [q, min(q)])([t1(n) for n in range(fr['lampsOut'], fr['flipperOn'])])
+J['T100 i 4: the lay by frame from 3 after lampCorporate to the strike; the lowest frame (not under -50 asked)'] = (lambda q: [q, min(q) if q else None])([t1(n) for n in range(fr['lampCorporate'] + 3, STK)])
+J['T100 i 2: the lay by frame from lampsOut to the frame before flipperOn; the lowest frame'] = (lambda q: [q, min(q) if q else None])([t1(n) for n in range(fr['lampsOut'], fr['flipperOn'])])
 J['T100 i 3: the lay by three frames from arcTop to hqStrike'] = [t3(n) for n in range(fr['arcTop'], fr['hqStrike'] - 2, 3)]
 PE = fr['pipeTurn2'] - 9 if 'pipeTurn2' in fr else NF - 4; J['T108 h 3: the lay by frame from windowsRoof to out; the lowest frame from windowsRoof plus 3 to the end of the run of the pay-out; that end (frame)'] = [[t1(n) for n in range(fr['windowsRoof'], NF)], min(t1(n) for n in range(fr['windowsRoof'] + 3, PE)), PE]
 c = fr['cupCatch']; w18 = [db(m[n * 800:(n + 18) * 800]) for n in range(c, NF - 18)]
