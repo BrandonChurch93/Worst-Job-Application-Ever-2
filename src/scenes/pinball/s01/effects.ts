@@ -18,13 +18,9 @@ export const FX = {
   // flipper does not lift. Behind the scene's switch ringBefore (the lead's ruling, 2:20 AM MT Dec 4).
   streetRing: 20,
   // THE SLINGSHOT'S SPARKS (the director, 2:51 AM MT Dec 4, on planner A's reading): at their fullest on sling1's own frame and the one after,
-  // past their peak and thinning by doorStrike, then the second moving thing through the turns, to the throw (T30 point 5). The kit's burst opens
-  // slowly from a point, so the age given to it runs ahead: it opens `slingLead` frames old, rushes `slingRush` frames on within about `slingSettle`
-  // frames, and from there drifts at `slingDrift` of the film's rate, so that its last embers go out at the throw.
-  slingLead: 5,
-  slingRush: 14,
-  slingSettle: 2.5,
-  slingDrift: 0.55,
+  // past their peak and thinning by doorStrike, then the second moving thing through the turns, to the throw (T30 point 5). The effects kit's
+  // `quick`: in so many frames the burst is past its peak, thins to a third and drifts on.
+  slingQuick: 3,
   // The struck wing's sparks open this many frames old, so that they are seen leaving the wing on the strike's own frame (T30 point 3), and live
   // this long; this many coins burst from the door on each of its turns.
   wingLead: 2,
@@ -62,8 +58,7 @@ export const draw: Draw = (a, out) => {
   // SHOT 1.3: the left slingshot's kick. Its sparks burst on the blow's own frame and drift, thinning, while he is in the door, to the throw.
   if (since('sling1', n) >= 0 && since('doorThrow', n) < 0) {
     const struck = ballAt(f('sling1'))
-    const s = since('sling1', n)
-    fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: FX.slingLead + FX.slingRush * (1 - Math.exp(-s / FX.slingSettle)) + FX.slingDrift * s })
+    fx.sparks(out, { id: 1, at: { x: struck.x, y: struck.y }, age: since('sling1', n), quick: FX.slingQuick })
   }
   // The door is seen to start on the strike's own frame (T30 point 3): sparks leave the struck wing.
   if (since('doorStrike', n) >= 0 && since('doorStrike', n) < FX.wingSparks) {

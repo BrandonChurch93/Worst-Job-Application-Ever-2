@@ -28,6 +28,13 @@ export const HERO = {
   // by him on every frame 194 to 225 through the lens: his tip is on the beach while the beach is in the picture, 198 to 218).
   beachReach: 8.8,
   beachLag: 1,
+  // He lets go of the beach on the last frame it is whole in the picture (T38 point 1): this many frames after the take's `arc` (the sheet critic
+  // SAW it whole to there through view 2; pin_lens names the frame when his view moves), and comes back to his way over `beachBack` frames.
+  beachHold: 6,
+  beachBack: 8,
+  // THE CATCH is a blow (T38 point 3, pin_pose_2's): it rocks his tip this hard, and he is still again this many frames later, on the plate.
+  catchHard: 0.7,
+  catchRing: 12,
   // ACT 3: how hard he strains at the lobby as the door takes him, rising to full by the third turn.
   strainFrom: 0.35,
   // Before the catch his heading is the way he has gone over this many frames.
@@ -78,10 +85,11 @@ export function seatAt(n: number, eye: V3): Seat {
   // no heading from that: it leaves the heading he was caught on for the plate (pin_pose_2, 2:33 AM MT Dec 4).
   const fall = Math.min(n, f('cupCatch'))
   const looks = want(n, glass, eye, marks, { rest: ride(fall, { at: glass.at, v: glassOf(ballAt(fall)).v }, eye, { path: middle, ease: HERO.fallEase }) })
-  if (n < f('launch')) return looks
+  const caught = knocked(looks, n, [{ n: f('cupCatch'), way: glassOf(ballAt(f('cupCatch') - 1)).v, hard: HERO.catchHard, turn: 1 }], { ring: HERO.catchRing })
+  if (n < f('launch')) return caught
   // SHOT 1.2: fired up the lane point first; on the arc the Retirement beach draws his tip and he trails it as he is carried by (ACT 2).
-  const rides = ride(n, glass, eye, { since: f('launch'), from: looks, over: HERO.fired, path: middle })
-  const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: HERO.beachLag, reach: px(HERO.beachReach), else: rides })
+  const rides = ride(n, glass, eye, { since: f('launch'), from: caught, over: HERO.fired, path: middle })
+  const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: HERO.beachLag, reach: px(HERO.beachReach), until: f('arc') + HERO.beachHold, over: HERO.beachBack, else: rides })
   // SHOT 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn (ACT 3); thrown out, his tip
   // is still on the door (rulings 2, T2). He does not notice the ring on the flipper he clips.
   const strains = strain(n, glass, eye, PLACES.lobby, HERO.strainFrom + (1 - HERO.strainFrom) * ramp(n, E.doorStrike, E.doorTurn3))
