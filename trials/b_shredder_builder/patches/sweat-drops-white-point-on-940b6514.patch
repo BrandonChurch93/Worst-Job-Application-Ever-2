@@ -1,0 +1,105 @@
+diff --git a/src/pages/step1/real/shreds.ts b/src/pages/step1/real/shreds.ts
+index 59aac2f7..148d4c25 100644
+--- a/src/pages/step1/real/shreds.ts
++++ b/src/pages/step1/real/shreds.ts
+@@ -23,7 +23,64 @@ export const FEED = { tail: [8.25, 18.4] as [number, number], turn: -Math.atan2(
+ // As they hang out of the cover the strips stand `apart` px from one another, straight down the tray under the middle of the mouth, rolled no more than `roll` radians so that their white is up, and swing `far` radians to and fro, `hz` times a second, each out of step with its neighbour.
+ const SWING = { far: 0.13, hz: 3.4, apart: 1.3, roll: 0.14 }
+ const TALLY = { step: 5, z: 0.3, layer: 0.1, fan: 0.12, lean: 0.03, apart: 0.5, low: 0.09, up: 5, sag: 0.05, calm: 0.25, across: [[4, 0.15, 12], [10, -0.14, 14], [1, 0.1, 10]] as [number, number, number][] }
+-interface Twin { body: BodyModel; strips: boolean; effects: EffectsModel | null; arms: Arms | null }
++interface Twin { body: BodyModel; strips: boolean; effects: EffectsModel | null; arms: Arms | null; flung: THREE.InstancedMesh | null }
++// A TRIAL of the longer drag: the sweat of the strain, which leaves him in drops while he is braced, since a bead on white enamel reads as a dent. From frame `from` of the drag one drop leaves his head every `every` frames, to one side and the other by turns, and each blow of `burst` (its frame, its count and the side it jerks him to: 1 east, -1 west, 0 neither) throws its drops within `spread` frames, `hard` times as far and most of them the way of the jerk. The drops of one blow share out its `spread` frames and the reach of each range between them, so that no two fly as one. A drop leaves `out` px to the side of a place `at` of the way down him and up to `down` px south of it, flies `side` px on, `north` px up the page and `up` px high and falls `fall` times as fast as it rose, within its `life` frames. Each is `size` px thick, more of them small than big, and clear: `clear`, toward `lit` by `top` on the side that faces up, with one `spot` of white toward the light as wide as `point` makes it, a `dark` lower edge and `rim` of that dark round its outline, as wide as `edge` makes it, whatever lamp is on. None is born once he is taken.
++const FLUNG = { most: 32, from: 46, every: 8, life: 14, burst: [[36, 5, 0], [69, 6, 1], [105, 8, -1]] as [number, number, number][], spread: 4, hard: 1.4, until: 138, at: 0.2, out: [5, 14] as [number, number], down: 14, side: [8, 24] as [number, number], north: [-3, 7] as [number, number], up: [10, 21] as [number, number], fall: 3.4, lift: 6, size: [0.8, 1.4] as [number, number], clear: [0.16, 0.38, 0.8] as [number, number, number], dark: [0.03, 0.1, 0.3] as [number, number, number], rim: 0.85, edge: [0.62, 0.34] as [number, number], spot: [-0.3, 0.42, 0.86] as [number, number, number], point: [0.9, 0.955] as [number, number], lit: [0.5, 0.72, 1] as [number, number, number], top: 0.4, form: [[0, -2.5], [0.16, -1.9], [0.4, -1.2], [0.7, -0.55], [0.93, -0.05], [1, 0.3], [0.9, 0.66], [0.62, 0.93], [0.3, 1.05], [0, 1.08]] as [number, number][] }
++function flungDrops(): THREE.InstancedMesh {
++  const water = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 }))
++  const law = water.onBeforeCompile
++  water.onBeforeCompile = (shader, renderer) => {
++    law.call(water, shader, renderer)
++    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `vec3 dropN = normalize( normal );\nfloat dropFace = saturate( dot( dropN, normalize( vViewPosition ) ) );\nfloat dropUnder = max( smoothstep( 0.9, 0.5, dropFace ) * smoothstep( 0.35, -0.15, dropN.y ), ${FLUNG.rim.toFixed(3)} * smoothstep( ${FLUNG.edge[0].toFixed(3)}, ${FLUNG.edge[1].toFixed(3)}, dropFace ) );\nfloat dropSpot = smoothstep( ${FLUNG.point[0].toFixed(3)}, ${FLUNG.point[1].toFixed(3)}, dot( dropN, normalize( vec3( ${FLUNG.spot.map((c) => c.toFixed(3)).join(', ')} ) ) ) );\nvec3 dropBody = mix( vec3( ${FLUNG.clear.map((c) => c.toFixed(3)).join(', ')} ), vec3( ${FLUNG.lit.map((c) => c.toFixed(3)).join(', ')} ), ${FLUNG.top.toFixed(3)} * smoothstep( 0.1, 0.8, dropN.y ) * smoothstep( 0.3, 0.75, dropFace ) );\noutgoingLight = mix( mix( dropBody, vec3( ${FLUNG.dark.map((c) => c.toFixed(3)).join(', ')} ), dropUnder ), vec3( 1.0 ), dropSpot );\n#include <opaque_fragment>`)
++  }
++  water.customProgramCacheKey = () => 'wja-studio-flung'
++  const form = new THREE.LatheGeometry(FLUNG.form.map(([r, y]) => new THREE.Vector2(r, y)), 14)
++  form.rotateX(Math.PI / 2)
++  const drops = new THREE.InstancedMesh(form, water, FLUNG.most)
++  drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
++  drops.frustumCulled = false
++  drops.count = 0
++  drops.visible = false
++  return drops
++}
++const flungAt = new THREE.Object3D()
++const flungWay = new THREE.Vector3()
++const FORTH = new THREE.Vector3(0, 0, 1)
++// The drops in the air at frame `n` of the drag, in the frame of the arrow in the cutters, which is pitched `pitch` about the nip: from the place (hx, hy) of his head.
++function sweated(drops: THREE.InstancedMesh, n: number, hx: number, hy: number, pitch: number, fade: number): void {
++  const c = Math.cos(pitch)
++  const sn = Math.sin(pitch)
++  let made = 0
++  const one = (born: number, id: number, sideOf: number, hard: number, slot = 0, of = 1): void => {
++    const age = n - born
++    if (age < 0 || age >= FLUNG.life || made >= FLUNG.most) return
++    const u = age / FLUNG.life
++    const h = (k: number): number => (of > 1 && k % 2 === 1 && k < 6 ? (((slot * ((k + 1) >> 1)) % of) + hash01(id, k, 211)) / of : hash01(id, k, 211))
++    const side = sideOf * lerp(FLUNG.side[0], FLUNG.side[1], h(1)) * hard
++    const north = lerp(FLUNG.north[0], FLUNG.north[1], h(2)) * hard
++    const up = lerp(FLUNG.up[0], FLUNG.up[1], h(3)) * hard
++    const dx = sideOf * lerp(FLUNG.out[0], FLUNG.out[1], h(5)) + side * u
++    const dy = north * u - FLUNG.down * h(6)
++    const dz = FLUNG.lift + up * (2.2 * u - FLUNG.fall * u * u)
++    const size = lerp(FLUNG.size[0], FLUNG.size[1], h(4) ** 1.2) * Math.min(1, (age + 0.5) / 1.5) * Math.min(1, (1 - u) / 0.2) * fade
++    flungWay.set(side, north * c + up * (2.2 - 2 * FLUNG.fall * u) * sn, -north * sn + up * (2.2 - 2 * FLUNG.fall * u) * c).normalize()
++    flungAt.position.set(hx + dx, hy + dy * c + dz * sn, -dy * sn + dz * c)
++    flungAt.quaternion.setFromUnitVectors(FORTH, flungWay)
++    flungAt.scale.setScalar(size)
++    flungAt.updateMatrix()
++    drops.setMatrixAt(made++, flungAt.matrix)
++  }
++  if (fade > 0) {
++    const first = Math.max(0, Math.ceil((n - FLUNG.life - FLUNG.from) / FLUNG.every))
++    for (let k = first; FLUNG.from + k * FLUNG.every <= Math.min(n, FLUNG.until); k++) one(FLUNG.from + k * FLUNG.every, k, k % 2 ? 1 : -1, 1)
++    FLUNG.burst.forEach(([born, count, way], i) => {
++      for (let j = 0; j < count; j++) one(born + (FLUNG.spread * (j + hash01(j, i, 37))) / count, 1000 + i * 16 + j, way === 0 ? (j % 2 ? 1 : -1) : j === 0 ? -way : way, FLUNG.hard, j, count)
++    })
++  }
++  drops.count = made
++  drops.visible = made > 0
++  drops.instanceMatrix.needsUpdate = true
++}
+ // A TRIAL of the longer drag: the arms he grows for the tug of war, on the body the machine draws: each leaves `root` of the way in from its shoulder, as on the page, and a hand held is `hold` px over what it holds. Once a shoulder is under the cutters its arm leaves the mouth at the `lip`: px north of the line the rollers meet on and px over it. An arm the cutters have taken whole ends `gone` px over the page, under the line the rollers meet on, where no eye reaches.
+ const BRACE = { root: 0.2, hold: 1, beads: 0, bulk: 1.3, glove: 0.8, grain: 0.02, dull: 1, dim: 1, tuck: 0.75, keep: 8, lip: [1.5, 5] as [number, number], gone: 8 }
+ // Braced, he rears about the nip: radians more upright than the cutters hold him, by the frames since the loss. Up as the first blow lands, let down as the second throws him across. As the last pull takes him he tips up `last` more, so that what is through the cutters goes down under the cover and none of it shows on the tray; once he is through he is not drawn. His tail bends no more than `bend` while he is braced.
+@@ -165,7 +222,9 @@ export function makeTwin(strips: boolean): THREE.Group {
+       cooled(enamel)
+     })
+   }
+-  group.userData.twin = { body, strips, effects, arms } satisfies Twin
++  const flung = arms ? flungDrops() : null
++  if (flung) group.add(flung)
++  group.userData.twin = { body, strips, effects, arms, flung } satisfies Twin
+   return group
+ }
+ 
+@@ -393,6 +452,13 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+       cool.by.value = quick > 0 ? clamp01((t * 60) / COOL.within) : 0
+       if (o.parent) o.parent.localToWorld(rim.mouth.value.set(FILM_SLOT.cx - 960, 540 - FILM_SLOT.cy, RIM.z))
+       braced(o, twin, twin.arms, (v[10] ?? -1) * 60, ctx.time, flare)
++      if (twin.flung) {
++        const cl = Math.cos(laid)
++        const sl = Math.sin(laid)
++        const tx = FEED.tail[0] * UNIT * FLUNG.at
++        const ty = -FEED.tail[1] * UNIT * squash * FLUNG.at
++        sweated(twin.flung, since, tip.position.x + tx * cl - ty * sl, tip.position.y + tx * sl + ty * cl, pitch, quick > 0 ? 1 - lastTook(t * 60) : 1)
++      }
+     }
+     return
+   }
+@@ -430,5 +496,9 @@ export function dropTwin(o: THREE.Object3D): void {
+     twin.body.dispose()
+     twin.effects?.dispose()
+     twin.arms?.dispose()
++    if (twin.flung) {
++      twin.flung.geometry.dispose()
++      ;(twin.flung.material as THREE.Material).dispose()
++    }
+   }
+ }
