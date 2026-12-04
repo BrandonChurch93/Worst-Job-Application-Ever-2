@@ -7,7 +7,7 @@ const ROWS: readonly LensRow[] = [
   { id: 'HU-02', from: '43.1', until: '44.1', he: [[620, 640, 0], [620, 640, 0]], a: { on: 'boss', rel: true, free: true, az: 180, el: -8, lift: 160, tall: 340, fov: 26, open: 0 }, b: { on: 'boss', rel: true, free: true, az: 180, el: -8, lift: 165, tall: 270, fov: 26, open: 0 } },
   { id: 'HU-03', from: '44.1', until: '44.3', he: [[620, 640, 0], [620, 640, 0]], a: { on: 'arrow', az: -50, el: 32, lift: 30, tall: 260, fov: 40, open: 0 }, b: { on: 'arrow', az: -50, el: 26, lift: 40, tall: 215, fov: 40, open: 0 } },
   { id: 'HU-04', from: '44.3', until: '45.1', he: [[620, 640, 0], [620, 640, 0]], side: -0.12, a: { on: 'arrow', az: -125, el: 28, lift: 0, tall: 250, fov: 40, open: 0 } },
-  { id: 'HU-05', from: '45.1', until: '46.1', hold: '44.3', he: [[620, 640, 0], [620, 640, 0]], side: -0.12, a: { on: 'arrow', az: -125, el: 28, lift: 0, tall: 250, fov: 40, open: 0 } }
+  { id: 'HU-05', from: '45.1', until: '46.1', hold: '44.3', he: [[620, 640, 0], [620, 640, 0]], side: -0.12, a: { on: 'arrow', az: -125, el: 28, lift: 0, tall: 250, fov: 40, open: 0, over: [0, 0.5], ease: [0, 1] }, b: { on: 'arrow', az: -125, el: 20, lift: 72, tall: 310, fov: 40, open: 0 } }
 ]
 
 export const rows = ROWS
