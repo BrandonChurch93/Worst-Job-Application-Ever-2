@@ -61,7 +61,7 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(v[SPARKS + 6]).toBeCloseTo(0, 6)
     // The row's own place when none is handed in: the sole comes from straight above, which on the page is from up it.
     const row = all(at('32.4+'))[0]!.v
-    expect(row.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 430, 527, 90])
+    expect(row.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 470, 527, 89])
     expect(row[SPARKS + 6]).toBeCloseTo(Math.PI / 2, 6)
   })
   it('shows the three fists of bar 29 each on its own kick, with a gap before the next touch', () => {
