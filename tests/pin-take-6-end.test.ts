@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import plan from '../src/scenes/pinball/take-plan-end.json'
 
-// The end, tried in the take's own tool by tools/zz-pin_take_6/trial.mjs (no file of the tool is changed), on the ninth lay and on the tenth: once with the word
+// The end, tried in the take's own tool by tools/zz-pin_take_6/trial.mjs (no file of the tool is changed), on the ninth lay, the tenth and the eleventh (which has the end laid in it, so that both runs give the lay): once with the word
 // off, once on.
 type Name = { name: string; n: number; t: number; kind: string; id?: string }
 type Span = { n: number; t: number; r0: number; r1: number; len: number }
@@ -27,7 +27,7 @@ const run = (lay: string, on: boolean): string => {
 const md5 = (s: string): string => createHash('md5').update(s).digest('hex')
 const [toThud, toKnock, toDrain] = plan.frames.v as [number, number, number]
 
-for (const lay of ['ninth', 'tenth']) {
+for (const lay of ['ninth', 'tenth', 'eleventh']) {
   const offText = run(lay, false)
   const off = JSON.parse(offText) as Take
   const take = JSON.parse(run(lay, true)) as Take
@@ -100,7 +100,9 @@ for (const lay of ['ninth', 'tenth']) {
       expect(at('pipeTurn1').n - at('pipeIn').n).toBe(2)
       expect(at('pipeTurn2').n % 2).toBe(0)
       expect(at('out').n % 2).toBe(0)
-      expect(take.names.map((x) => x.name).filter((x) => !off.names.some((o) => o.name === x))).toEqual([plan.thud.v, plan.knock.v])
+      // the end's two blows are the only new names; on the eleventh lay they stand in the lay itself, so that none is new and both are there
+      expect(take.names.map((x) => x.name).filter((x) => !off.names.some((o) => o.name === x))).toEqual(lay === 'eleventh' ? [] : [plan.thud.v, plan.knock.v])
+      expect(take.names.filter((x) => x.name === plan.thud.v || x.name === plan.knock.v).length).toBe(2)
     })
   })
 }

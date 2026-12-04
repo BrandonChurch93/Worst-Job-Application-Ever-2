@@ -1,8 +1,9 @@
 // A trial in the take's own tool, with no file of the tool's owner changed: the tool's text and its fifth span's are read, the lines a unit needs of
 // them are set into copies that lie beside them for the length of the run and are taken away again, and the take is written where the third word says.
 // node tools/zz-pin_take_6/trial.mjs <lay> <win> <out file>
-//   TAKE_STRIKER=1 turns the high striker's word on for the run (its lines lie in the tool itself); TAKE_END=1 the end's (its lines are set here).
-// With neither word the copy's take is the tool's own, bit for bit.
+//   TAKE_STRIKER=1 turns the high striker's word on for the run, TAKE_END=1 the end's (their lines lie in the tool itself);
+//   TAKE_PAY_STEPS='[0,2,4,4,6,6]' sets the pay-out's steps on those frames behind the first (its lines are set here).
+// With no word the copy's take is the tool's own, bit for bit.
 import { readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
@@ -21,12 +22,12 @@ const span = 'pinball-take-span5' + tag
 const made = []
 let r
 try {
-  // THE END's lines in the fifth span: the throw's place, pace and way are the end's where its word is on, and its two blows are laid before the drain
+  // THE PAY-OUT's steps in the fifth span: where the word TAKE_PAY_STEPS gives a list of frames (one for each step, counted from the first), the steps
+  // lie on those frames and the roof's burst follows the last of them; without the word the lines give what the tool's own give, bit for bit.
+  // (THE END's lines, which were set here, lie in the fifth span itself since the eleventh lay.)
   made.push(swaps('pinball-take-span5.mjs', [
-    ["import { bout, save } from './pinball-take-bout.mjs'\n", "import { bout, save } from './pinball-take-bout.mjs'\nimport { ending } from './pinball-take-end.mjs'\n"],
-    ["    const vOut = Q.slingOut * P.full\n", "    let vOut = Q.slingOut * P.full\n"],
-    ["    const W = shot(dOut)\n", "    let W = shot(dOut)\n    const fin = saved ? ending(H, { c: door, r, sense, th0, head, z: zTop }, Q) : null\n    if (fin) { dOut = fin.d; W = fin.W; vOut = fin.vOut }\n"],
-    ["    uGate = W.u\n    tGate = tSling + W.u\n    const vEnd = [W.v[0], W.v[1] + g * W.u]\n", "    const laid = fin ? fin.lay(tSling) : null\n    uGate = laid ? laid.u : W.u\n    tGate = tSling + uGate\n    const vEnd = laid ? laid.v : [W.v[0], W.v[1] + g * W.u]\n"],
+    ["    for (let k = 1; k <= steps; k++) name('window.' + k, t1 + ((k - 1) * Q.payEvery) / fps, 'cue', hqId)\n", "    const paySteps = process.env.TAKE_PAY_STEPS ? JSON.parse(process.env.TAKE_PAY_STEPS) : null\n    if (paySteps && (paySteps.length !== steps || paySteps.some((x, i) => !Number.isInteger(x) || x < (i ? paySteps[i - 1] : 0)))) throw new Error('The pay-out\\'s steps are ' + steps + ' whole frames, none before the one below it')\n    const stepAt = (k) => (paySteps ? paySteps[k - 1] : (k - 1) * Q.payEvery)\n    for (let k = 1; k <= steps; k++) name('window.' + k, t1 + stepAt(k) / fps, 'cue', hqId)\n"],
+    ["    const tPay = t1 + ((steps - 1) * Q.payEvery + Q.payRoofAfter) / fps\n", "    const tPay = t1 + (stepAt(steps) + Q.payRoofAfter) / fps\n"],
   ]))
   made.push(swaps('pinball-take.mjs', [
     ["import { span5 } from './pinball-take-span5.mjs'\n", "import { span5 } from './" + span + "'\n"],
