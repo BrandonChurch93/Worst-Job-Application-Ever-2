@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import type { BossLook } from '../../../boss/look1'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
-import { RISEN, TURRET } from '../../../boss/look1/pose'
+import { RISEN } from '../../../boss/look1/pose'
 import type { BossView, ViewGun } from '../../../boss/view'
 import type { Emitter } from '../../../real/types'
 import type { DrawList } from '../../../stage/types'
@@ -18,11 +18,8 @@ export interface Stand {
   stage: 0 | 1 | 2
   him: { x: number; y: number }
   time: number
+  old?: number
 }
-
-export const CANNON = { down: 1, back: (TURRET.rise[1] + TURRET.swing[0]) / 2 } as const
-export const CANNON_UP_AT_REST = { on: false }
-export const cannonRest = (): number => (CANNON_UP_AT_REST.on ? CANNON.back : CANNON.down)
 
 export const BORROWED = { low: CUE.FORMED - RISEN.from, calm: CUE.FORMED - 1 } as const
 export const borrowedFrame = (rise: number): number => BORROWED.low + (BORROWED.calm - BORROWED.low) * Math.min(1, Math.max(0, rise))
@@ -50,11 +47,19 @@ export const machineDraw = (at: At, out: DrawList): void => {
   out.push({ id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [at.n] })
 }
 
+const SHOCKS = [46.2, 46.25, 46.26, 46.4, 46.45, 46.6, 46.62]
+const shock = (o: THREE.Object3D): boolean => (o as THREE.Mesh).frustumCulled === false && SHOCKS.includes(o.renderOrder)
+
 export function stand(m: Machine, at: Stand, s: MachineStates, light?: (e: Emitter) => void): void {
   const was = filmFrameNow()
-  setFilmFrame(borrowedFrame(at.rise))
+  const things = m.look.object.children
+  for (const o of things) if (o.userData.fightHid === true) { o.visible = true; o.userData.fightHid = false }
   try {
+    if (at.old !== undefined) { setFilmFrame(borrowedFrame(at.rise)); m.look.pose(viewOf(at), 1 / 60); m.states.turret.keep() }
+    setFilmFrame(at.old ?? borrowedFrame(at.rise))
     m.look.pose(viewOf(at), 1 / 60, light)
+    if (at.old !== undefined) m.states.turret.put()
+    if (at.old !== undefined) things.forEach((o, i) => { if (i > 0 && o.visible && !shock(o)) { o.visible = false; o.userData.fightHid = true } })
     m.states.set(s)
   } finally {
     setFilmFrame(was)

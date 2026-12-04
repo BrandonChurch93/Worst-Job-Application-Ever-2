@@ -36,7 +36,6 @@ const SETS = {
     { label: `${label}, high eye`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: low(1150, 560, 2.4, 38, -50) },
     { label: `${label}, straight down`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: top(1150, 560, 2.4) }
   ]) },
-  up: { cols: 4, w: 640, h: 360, shots: ['7.1+', '7.2', '7.2+', '7.4', '8.1+', '9.1'].flatMap((place) => [false, true].map((cannonUp) => ({ label: `${place}, cannon ${cannonUp ? 'UP AT REST (the pick)' : 'down (base)'}`, layer: 's1', place, cannonUp, cam: low(1150, 560, 2.2, 42, 140) }))) },
   inside: { cols: 3, w: 640, h: 360, shots: [[0, 'turret 0 (inside)'], [0.01, 'turret 0.01'], [0.16, 'turret 0.16 (hatch slid)']].flatMap(([turret, label]) => [
     { label: `${label}, straight down`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: top(1150, 560, 2.4) }
   ]).concat([[0, 'turret 0 (inside)']].flatMap(([turret, label]) => [
@@ -45,6 +44,8 @@ const SETS = {
     { label: `${label}, high eye from the side`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: low(1200, 560, 3.2, 40, 0) }
   ])) },
   dark: { cols: 2, w: 700, h: 394, shots: [{ label: '34.1 straight down', layer: 's5', place: '34.1', cam: top(1040, 550, 3.6) }, { label: '34.1 low', layer: 's5', place: '34.1', cam: low(1040, 550, 3.2) }, { label: '34.1 low from the rear', layer: 's5', place: '34.1', cam: low(1040, 550, 3.2, 50, 100) }, { label: '34.1 low from the front', layer: 's5', place: '34.1', cam: low(1040, 550, 3.2, 50, -100) }] },
+  roar: { cols: 4, w: 640, h: 360, shots: [[271, '7.2+'], [336, '8.1 less 7'], [343, '8.1'], [348, '8.1 and 5'], [357, '8.1+'], [371, '8.2'], [386, '8.2+'], [400, '8.3'], [414, '8.3+'], [429, '8.4'], [443, '8.4+'], [456, '9.1 less 1']].map(([frame, label]) => ({ label, layer: 's1', frame, cam: low(1050, 560, 1.7, 62, -70) })).concat([[257, '7.2'], [271, '7.2+'], [348, '8.1 and 5'], [357, '8.1+'], [386, '8.2+'], [414, '8.3+'], [429, '8.4'], [456, '9.1 less 1']].map(([frame, label]) => ({ label: `${label}, straight down`, layer: 's1', frame, cam: top(960, 540, 1) }))) },
+  oldroar: { cols: 4, w: 640, h: 360, shots: [9106, 9114, 9119, 9123, 9130, 9145, 9155, 9163].map((borrow) => ({ label: `old frame ${borrow}, stage 0`, layer: 's1', place: '9.1', borrow, stage: 0, more: { eye: 1 }, cam: low(1050, 560, 1.7, 62, -70) })).concat([9106, 9119, 9130, 9155].map((borrow) => ({ label: `old frame ${borrow}, stage 0, straight down`, layer: 's1', place: '9.1', borrow, stage: 0, more: { eye: 1 }, cam: top(960, 540, 1) }))) },
   kit: { cols: 4, w: 640, h: 360, shots: [
     ...[0, 0.5, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) })),
     { label: 'guard on', layer: 's5', place: '33.1', more: { glass: 1, guard: true, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) },

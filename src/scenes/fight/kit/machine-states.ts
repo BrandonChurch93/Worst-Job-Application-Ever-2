@@ -25,7 +25,7 @@ export interface MachineStates {
 
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
 
-export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 34, lean: 0.5, at: -0.22, colour: [0.2, 0.22, 0.22], dark: 0.3 } } as const
+export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 20, lean: 0.5, at: -0.32, colour: [0.1, 0.11, 0.11], dark: 0.3 } } as const
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
 export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42 } as const
@@ -43,7 +43,7 @@ const boxed = (o: THREE.Object3D, w: number, h: number): o is THREE.Mesh => {
 }
 const under = (o: THREE.Object3D, name: RegExp): boolean => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (name.test(q.name)) return true; return false }
 
-export interface StatesOf { set(s: MachineStates): void; found: Record<string, number> }
+export interface StatesOf { set(s: MachineStates): void; turret: { keep(): void; put(): void }; found: Record<string, number> }
 
 export function machineStates(object: THREE.Object3D): StatesOf {
   const kit = lookKit()
@@ -97,6 +97,15 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const hatchSeam = one('hatch seam', hatch?.children.find((c) => isBasic((c as THREE.Mesh).material) && ((c as THREE.Mesh).material as Basic).userData.base !== undefined) as THREE.Mesh | undefined)
   const sparks = dress.children.filter((c) => (c as THREE.Sprite).isSprite && (c as THREE.Sprite).material.color.r > 2 * (c as THREE.Sprite).material.color.g).map((c) => (c as THREE.Sprite).material)
   if (sparks.length !== FURNACE.embers) throw new Error('machine states: the furnace sparks have changed')
+  const carriage = body.children.find((c) => c.type === 'Group' && c.children.length === 1 && c.children[0]!.children.some((w) => (w as THREE.Mesh).material === kit.joint))
+  if (!hatch || !carriage) throw new Error('machine states: the turret not found')
+  const turretParts: THREE.Object3D[] = [hatch]
+  carriage.traverse((c) => { turretParts.push(c) })
+  const kept = turretParts.map((c) => ({ c, p: c.position.clone(), q: c.quaternion.clone(), s: c.scale.clone(), v: c.visible }))
+  const turret = {
+    keep: (): void => { for (const k of kept) { k.p.copy(k.c.position); k.q.copy(k.c.quaternion); k.s.copy(k.c.scale); k.v = k.c.visible } },
+    put: (): void => { for (const k of kept) { k.c.position.copy(k.p); k.c.quaternion.copy(k.q); k.c.scale.copy(k.s); k.c.visible = k.v } }
+  }
   const chips = object.getObjectByName('boss-look1-fx')?.children[1] as THREE.InstancedMesh | undefined
   if (!chips || !chips.isInstancedMesh) throw new Error('machine states: the old chips not found')
   const legs = [0, 1, 2, 3].map((i) => ({ upper: figure.getObjectByName(`thigh.${i}`), lower: figure.getObjectByName(`shin.${i}`), foot: figure.getObjectByName(`foot.${i}`) }))
@@ -256,5 +265,5 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       })
     }
   }
-  return { set, found: { lamps: 5, helmHalves: halves.length, wings: wings.length, deckSeams: deckSeams.length, legs: legs.length, ember: ember ? 1 : 0, sparks: sparks.length } }
+  return { set, turret, found: { lamps: 5, helmHalves: halves.length, wings: wings.length, deckSeams: deckSeams.length, legs: legs.length, ember: ember ? 1 : 0, sparks: sparks.length } }
 }
