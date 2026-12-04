@@ -71,6 +71,14 @@ export interface RoomState {
   rocks?: readonly RoomRock[] | null
   // 0 to 1: how far the light of the seams' bed is banked where slabs stand apart (the floor broken for good). Nothing is banked while the floor lies at rest.
   bed?: number
+  // Dust lying low on the floor: one ring that runs out from a place, and a puff along the seams of each slab (in the order of SLABS). Left out: none.
+  dust?: RoomDust | null
+}
+// `ring`: its middle (page pixels), how far out it has run, how high it stands and how thick it is (0 to 1). `seams`: by slab, how thick the puff along
+// its seams is (0 to 1) and how far it has risen (0 to 1).
+export interface RoomDust {
+  ring?: { x: number; y: number; r: number; wide: number; thick: number }
+  seams?: readonly ({ thick: number; spread: number } | undefined)[]
 }
 
 export type RoomLight = (e: Emitter) => void
@@ -203,6 +211,79 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   const rockList = Array.from({ length: ROOM_ROCKS.count[0] + ROOM_ROCKS.count[1] }, (_, i) => {
     const m = new THREE.Mesh(rockGeos[(i * 3) % ROCK_KINDS]!, rockStuff)
     m.castShadow = true
+    m.frustumCulled = false
+    m.visible = false
+    rocks.add(m)
+    return m
+  })
+  // The dust: a low wall standing in a ring and a low wall along each slab's seams, feet on the floor, drawn only while there is dust.
+  const dustNoise = /* glsl */ `
+    float dustHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
+    float dustNoise( vec2 p ) {
+      vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+      return mix( mix( dustHash( i ), dustHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( dustHash( i + vec2( 0.0, 1.0 ) ), dustHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+    }`
+  const dustColour = new THREE.Vector3(ROOM_DUST.colour[0], ROOM_DUST.colour[1], ROOM_DUST.colour[2])
+  const ringStuff = new THREE.ShaderMaterial({
+    uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 } },
+    vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: /* glsl */ `
+      uniform float uDim, uThick;
+      uniform vec3 uDust;
+      varying vec2 vUv;
+      ${dustNoise}
+      void main() {
+        float low = 1.0 - vUv.y;
+        float grain = 0.4 + 0.6 * dustNoise( vec2( vUv.x * 90.0, vUv.y * 2.5 ) );
+        gl_FragColor = vec4( uDust * ( 0.22 + 0.78 * uDim ), uThick * low * sqrt( low ) * grain );
+      }`,
+    side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false
+  })
+  // A low wall of dust standing in a ring, so a low lens sees it too: its foot on the floor, thinning upward.
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 96, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), ringStuff)
+  ring.frustumCulled = false
+  ring.visible = false
+  rocks.add(ring)
+  const seamStuffs = SLABS.map((_, i) => new THREE.ShaderMaterial({
+    uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 }, uSeed: { value: i * 7.3 } },
+    vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: /* glsl */ `
+      uniform float uDim, uThick, uSeed;
+      uniform vec3 uDust;
+      varying vec2 vUv;
+      ${dustNoise}
+      void main() {
+        float low = 1.0 - vUv.y;
+        float grain = 0.3 + 0.7 * dustNoise( vec2( vUv.x * 0.06 + uSeed, vUv.y * 2.0 ) );
+        gl_FragColor = vec4( uDust * ( 0.22 + 0.78 * uDim ), uThick * low * grain );
+      }`,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false
+  }))
+  const seamDust = SLABS.map((slab, i) => {
+    const pos: number[] = [], uv: number[] = []
+    let along = 0
+    slab.open.forEach((open, j) => {
+      const a = slab.outline[j]!, b = slab.outline[(j + 1) % slab.outline.length]!
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy)
+      if (open && len > 0.01) {
+        // A low wall standing on the seam: its foot on the floor (0), its top one high (the puff's height is its scale).
+        const q = [[a.x, a.y, along, 0], [a.x, a.y, along, 1], [b.x, b.y, along + len, 1], [b.x, b.y, along + len, 0]]
+        for (const c of [0, 1, 2, 0, 2, 3]) { pos.push(q[c]![0]! - 960, 540 - q[c]![1]!, q[c]![3]!); uv.push(q[c]![2]!, q[c]![3]!) }
+      }
+      along += len
+    })
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+    const m = new THREE.Mesh(g, seamStuffs[i]!)
+    m.material.side = THREE.DoubleSide
     m.frustumCulled = false
     m.visible = false
     rocks.add(m)
@@ -361,6 +442,26 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       m.rotation.set(0, 0, r.turn[2])
     })
 
+    // The dust.
+    const dust = s.dust
+    ring.visible = !!dust?.ring && dust.ring.thick > 0.004
+    if (ring.visible) {
+      const u = ringStuff.uniforms
+      u.uDim!.value = lamp.light
+      u.uThick!.value = dust!.ring!.thick
+      ring.position.set(dust!.ring!.x - 960, 540 - dust!.ring!.y, 0)
+      ring.scale.set(dust!.ring!.r, dust!.ring!.r, dust!.ring!.wide)
+    }
+    seamDust.forEach((m, i) => {
+      const d = dust?.seams?.[i]
+      m.visible = !!d && d.thick > 0.004
+      if (!d || !m.visible) return
+      const u = seamStuffs[i]!.uniforms
+      u.uDim!.value = lamp.light
+      u.uThick!.value = d.thick
+      m.scale.set(1, 1, ROOM_DUST.seam.wide * Math.max(0.05, d.spread))
+    })
+
     // The surge of light as the page splits.
     if (light && t >= ARENA.splitAt && t < ARENA.splitAt + 1.1) {
       const surge = seamLight(t) - 1
@@ -382,6 +483,10 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       holeGeo.dispose()
       bedStuff.dispose()
       crustStuff.dispose()
+      ringStuff.dispose()
+      ring.geometry.dispose()
+      for (const m of seamStuffs) m.dispose()
+      for (const m of seamDust) m.geometry.dispose()
       crust.geometry.dispose()
       pillars.dispose()
       panes.dispose()
@@ -439,10 +544,60 @@ const thrown = (k: number): number => 1 - (1 - k) * (1 - k) * (1 - k)
 // THE HEAVES. A slab is thrown up on the hit of `at` (whole within `throw` frames), hangs, drops from `falls` and lies at rest again on `down`: so nobody
 // who walks the floor later finds it moved. Only slabs on which neither he nor the machine stands at that time (the boss helper's table of its feet,
 // 2:53 AM MT Dec 4: at the power-up they stand on slabs 7, 0, 8 and 6), and only away from the line between lens and fighters.
+// The blows that land on the floor in bars 17 to 21, by the cue sheet: 17.1 its foot comes down (its four feet are on slab 0); 18.3 a step and 18.4 a
+// second step (its forefeet are on slabs 8 and 6); 19.1 the last foot plants over him (slab 7); 21.1 the spear leg comes down on him (slab 7): dust, which
+// the sheet has thinning at 22.1. `dip`: pixels down on the hit. `back`: when the slab is level again. `gone`: when its dust is gone.
+export const ROOM_HITS: readonly { slab: number; at: string; back: string; gone: string; dip: number }[] = [
+  { slab: 0, at: '17.1', back: '17.1+', gone: '17.2', dip: 4 },
+  { slab: 8, at: '18.3', back: '18.3+', gone: '18.4', dip: 3 },
+  { slab: 6, at: '18.4', back: '18.4+', gone: '19.1', dip: 3 },
+  { slab: 7, at: '19.1', back: '19.1+', gone: '19.2', dip: 4 },
+  { slab: 7, at: '21.1', back: '21.1+', gone: '22.1', dip: 4 }
+]
+export const ROOM_DUST = {
+  colour: [0.96, 0.87, 0.74],
+  ring: { at: { x: 1150, y: 560 }, hit: '8.1', past: '8.2+', gone: '8.4', from: 140, reach: 1050, wide: 54, thick: 0.6 },
+  seam: { wide: 70, thick: 0.75 }
+} as const
 export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
   { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
-  { slab: 5, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: 0.03 } }
+  { slab: 5, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: 0.03 } },
+  // 15.1+ and 15.2 (a slab heaves, a second slab heaves): he is in the air over slab 3 and the machine's four feet are on slab 0 (MEASURED by the arena
+  // helper from the hero cell and the boss helper's places, 3:04 AM MT Dec 4), so the two slabs beside his are the ones that heave.
+  { slab: 2, at: '15.1+', falls: '15.2+', down: '15.3', throw: 10, pose: { lift: 16, tiltY: 0.05, tiltX: -0.04 } },
+  { slab: 4, at: '15.2', falls: '15.2+', down: '15.3', throw: 10, pose: { lift: 16, tiltY: 0.05, tiltX: 0.04 } },
+  // 36.1 (a ring lifts the slabs) and 46.1 (slabs jump, 46.1+ they land): he is in the air over slab 0 and the machine stands on slab 0 at both; the eight
+  // slabs round the middle lift their inner edges and are down again before anyone can stand on them.
+  ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((slab) => {
+    const m = SLAB_MIDDLES[slab]!, dx = m.x - PAGE.w / 2, dy = m.y - PAGE.h / 2, far = Math.hypot(dx, dy) || 1
+    const pose = { tiltY: 0.035 * (dx / far), tiltX: 0.035 * (dy / far) }
+    return [
+      { slab, at: '36.1', falls: '36.1+', down: '36.2', throw: 8, pose: { lift: 12, ...pose } },
+      { slab, at: '46.1', falls: '46.1', down: '46.1+', throw: 4, pose: { lift: 9, ...pose } }
+    ]
+  }),
+  // THE HITS OF BARS 17 TO 21 (the director, 2:59 AM MT Dec 4): the struck slab dips a few pixels on the hit and is back by the next half beat.
+  ...ROOM_HITS.map((h) => ({ slab: h.slab, at: h.at, falls: h.at, down: h.back, throw: 2, pose: { lift: -h.dip } }))
 ]
+// DUST. `colour`: a warm pale cream, a PICK by eye. `ring`: the roar of 8.1 (the director, 3:03 AM MT Dec 4): from
+// the frame after the hit a ring runs out over the floor from the machine's stand, is `reach` out (past him) by `past`, and thins to nothing by `gone`.
+// `wide`: how high the ring stands. `seam`: the puff along a struck slab's seams: how high it stands at the last (`wide`) and how thick it is at the first.
+export function roomDustAt(n: number): RoomDust | undefined {
+  const g = ROOM_DUST.ring, hit = exact(g.hit)
+  const out: { ring?: RoomDust['ring']; seams?: ({ thick: number; spread: number } | undefined)[] } = {}
+  if (n > hit && n < exact(g.gone)) {
+    const u = (n - hit) / (exact(g.past) - hit)
+    out.ring = { x: g.at.x, y: g.at.y, r: g.from + (g.reach - g.from) * u, wide: g.wide, thick: g.thick * clamp((n - hit) / 3) * (1 - ramp(n, g.past, g.gone)) }
+  }
+  for (const h of ROOM_HITS) {
+    const a = exact(h.at), b = exact(h.gone)
+    if (n < a || n >= b) continue
+    const u = (n - a) / (b - a)
+    out.seams ??= SLABS.map(() => undefined)
+    out.seams[h.slab] = { thick: ROOM_DUST.seam.thick * (1 - u) * (1 - u), spread: 0.3 + 0.7 * Math.sqrt(u) }
+  }
+  return out.ring || out.seams ? out : undefined
+}
 export function roomSlabsAt(n: number): RoomSlab[] | undefined {
   const k = thrown(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
   const heaved = ROOM_HEAVES.map((h) => { const d = ramp(n, h.falls, h.down); return n < exact(h.at) ? 0 : thrown(clamp((n - exact(h.at)) / h.throw)) * (1 - d * d) })
@@ -503,7 +658,7 @@ export function roomStateAt(n: number, low = 0, fade: readonly number[] = []): R
   const faded: Record<string, number> = {}
   ROOM_IDS.forEach((id, i) => { if ((fade[i] ?? 0) > 0) faded[id] = fade[i]! })
   const guns = ROOM_GUNS.map((g, i) => ({ aim: REST_AIM[i]!, dead: from(n, g.dead), gone: from(n, g.gone) })) as unknown as RoomState['guns']
-  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]), rocks: roomRocksAt(n) }
+  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]), rocks: roomRocksAt(n), dust: roomDustAt(n) }
 }
 
 // How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor): what stands is stood upright and in shade by it.
