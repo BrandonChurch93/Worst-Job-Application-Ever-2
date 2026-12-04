@@ -36,22 +36,21 @@ const FLIPPER = table.flippers.find((x) => x.tier === BORDER.tier && x.side === 
 const BLOW_ID = 50
 // THE RAMP'S THROW (rulings T60 E, T73 a): the frames his fire is let go behind him as a jet; how large the sparks at the ramp's lip are (a share of
 // the kit's burst) and in how many frames they are past their peak; the level of the puff of dust at the ramp's foot.
-const THROW = { jet: 4, sparks: 0.6, quick: 3, dust: 1.5, flash: 1.5, light: 0.2 }
+const THROW = { jet: 4, sparks: 0.6, quick: 3, dust: 0.6, flash: 1.5, light: 0.2 }
 // hqStrike's flare round him: its size against the kit's flare, and the share of its light on what stands by (the scene's largest lift).
 const STRIKE = { size: 1.8, light: 3 }
 // In the pipe his fire streaks the whole length of the frame (ruling T66 l): the most his fire's body is long there, in balls.
-// `piece`: how long one piece of that body is, in balls: short, so the fire follows the tube round its bends. `glow`: his glass's glow from the cut to
-// the lid's blow (pipeTurn1), where it goes out (ruling T116 e). `flash`, `light`: the flare of each of the pipe's two blows against the kit's, and
+// `piece`: how long one piece of that body is, in balls: short, so the fire follows the tube round its bends. `flash`, `light`: the flare of each of the pipe's two blows against the kit's, and
 // the share of its light on what stands by.
 // `down`: the frames from the lid's blow over which ALL his fire goes down, the fire behind him with the glow, evenly to none (ruling T118 Q3: one
 // event, no relighting); `thread`, `smoke`: the coal's least glow, which leaves only its thread of smoke, and the frames that thread stands after
-// the fire is down. `sparks`, `quick`, `dust`: what flies off the cap's inside at his crown on that blow, as the ramp's throw has them.
-const PIPE = { long: 16, piece: 0.7, glow: 0.5, flash: 1, light: 0.3, down: 4, thread: 0.02, smoke: 4, sparks: 0.6, quick: 3, dust: 1 }
+// the fire is down; `out`: the frames after the blow at which his rim comes out from under the cap, the thread with it. `sparks`, `quick`, `dust`: what flies off the cap's inside at his crown on that blow, as the ramp's throw has them.
+const PIPE = { long: 16, piece: 0.7, flash: 2, light: 0.6, down: 4, out: 2, thread: 0.02, smoke: 4, sparks: 0.6, quick: 3, dust: 1 }
 // HE CLIMBING HQ (rulings T85 b 4, T93 a, T117 B 4). The floors' white flashes round him and their gold are the pay-out kit's and the light kit's
 // (T85 b 2); the roof's burst is the largest blow of the tower: `roof`, its size against the kit's flare (1 is a ball and a half).
-// `glow`: his glass's glow on the climb, at half its level until the kit offers a rim (ruling T117 B 4). `behind`: how far behind his middle, away
-// from the lens, the roof's burst is laid, in balls: behind him, not round him with a hole (the same ruling).
-const CLIMB = { roof: 2.6, glow: 0.5, behind: 3 }
+// `behind`: how far behind his middle, away from the lens, the roof's burst is laid, in balls: behind him, not round him with a hole (ruling
+// T117 B 4).
+const CLIMB = { roof: 2.6, behind: 3 }
 // THE DRAIN'S WHITE (rulings T88 E, T117 A 4, T118 Q5, T120 R2): a torn round burst at the mouth, never a card. It begins on drainIn, never
 // before its cause, rises over the frames to the cut and is GONE on the cut: `stand`, the frames of the pipe it still stands, is none.
 // `lead`: the share of its run it has on drainIn's own frame (none: the pay-out kit's fill holds the lead). `life`: the frames past its run the
@@ -65,6 +64,9 @@ const WHITE = { lead: 0, stand: 0, life: 2, tail: 2 }
 const RISER = { size: 0.6, from: 0.4, to: 0.8, light: 0.6 }
 // The join with Thursday's film: his glass's glow holds until `hold` frames before the span's end and falls evenly over them to none on the last frame, with his fire.
 const JOIN = { hold: 4 }
+// THE WAY DOWN (ruling T121 B 3): he rolls at the lens, so a long fire behind him stands far up the table over HQ's door, loose from him. From
+// the landing his fire's body is no longer than `long` balls: it stands at his back, over his glass.
+const DOWN = { long: 2.5 }
 const wayOf = (f: number): { x: number; y: number; z: number } => { const p = spanTake.ballAt(f - 1), q = spanTake.ballAt(f); return { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z } }
 
 export const draw: Draw = (a, out) => {
@@ -84,10 +86,13 @@ export const draw: Draw = (a, out) => {
   // Frames since the last flip (sequence 4's click3), by the take's name.
   const flip = has(HANDED.click) ? n - at(HANDED.click) : HANDED.jet
   // The lid's blow puts all his fire down (ruling T118 Q3): whole on the blow's own frame, none `PIPE.down` frames after it and never again.
-  const put = has(EV.turn1) ? Math.max(0, Math.min(1, 1 - (n - at(EV.turn1)) / PIPE.down)) : 1
+  // IN THE RISER AND UNDER ITS CAP HE IS UNSEEN, AND SO IS HIS FIRE (the critic's read of sheet be29a560: a flame on the cap before anything
+  // strikes it reads as a cap that burns, and his fire over the cap's wall makes the steel see-through): from the cut no fire of his is drawn
+  // over the cap; the blow is told by the flash and the sparks out of the cap, and he comes out with his fire down.
+  const put = has(EV.turn1) ? (n >= ride ? 0 : 1) : 1
   const fire = level(FX.comet) * put
   if (fire > 0) {
-    kit.comet(out, { n, ball, was, lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true } : {}), ...(n >= ride ? { long: PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
+    kit.comet(out, { n, ball, was, lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
     // The crown burns at his fire's own level (the kit writes his fire anew on this call: one level for both).
     kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL), level: fire })
   }
@@ -152,7 +157,7 @@ export const draw: Draw = (a, out) => {
   // ON A TAKE WITH THE PIPE'S TWO BLOWS (rulings T116 e, T118 Q3): the glow stands at half its level from the cut to the lid's blow and goes down
   // from that blow with his fire: the lid puts it down, a cause seen, and from there his arrow is read in clear glass.
   const embers = Math.max(0, Math.min(1, (spanTake.frameOf(EV.cutPage) - 1 - n) / (JOIN.hold - 1)))
-  const lit = has(EV.turn1) ? PIPE.glow * put : embers
+  const lit = has(EV.turn1) ? 0 : embers
   if (n >= ride && lit > 0) kit.glow(out, { n, ball, level: lit })
   // THE PIPE'S TWO BLOWS ARE SEEN (ruling T106 h): a flash where he strikes the lid, and one where he strikes the last bend's wall, each on its
   // name's frame and the three after, a thing at his rim and no lift of the whole picture.
@@ -171,7 +176,7 @@ export const draw: Draw = (a, out) => {
     const struck = n - at(EV.turn1)
     kit.sparks(out, { id: BLOW_ID + 13, at: { x: lid.x, y: lid.y }, age: struck, quick: PIPE.quick, size: PIPE.sparks, frames: PIPE.down })
     kit.dust(out, { id: BLOW_ID + 14, from: { x0: lid.x, x1: lid.x, y: lid.y, z: lid.z }, age: struck, level: PIPE.dust, puff: true })
-    if (fire <= 0 && struck >= PIPE.down && struck < PIPE.down + PIPE.smoke) kit.coal(out, { n, ball, was, glow: PIPE.thread })
+    if (struck >= PIPE.out && struck < PIPE.down + PIPE.smoke) kit.coal(out, { n, ball, was, glow: PIPE.thread })
   }
   // THE RAMP THROWS HIM (ruling T73 a): on the throw's frame and the three after his fire is let go behind him as a jet, sparks leave the ramp's lip
   // and a puff of dust its foot. The ramp's own snap is the parts builder's.
@@ -182,9 +187,8 @@ export const draw: Draw = (a, out) => {
   // He comes down on the red carpet (winLand): a puff of dust where he lands, the cause of what the landing costs him.
   const land = spanTake.ballAt(spanTake.frameOf(EV.winLand))
   kit.dust(out, { id: BLOW_ID + 6, from: { x0: land.x, x1: land.x, y: land.y, z: land.z - 0.5 }, age: n - spanTake.frameOf(EV.winLand), level: THROW.dust, puff: true })
-  // WHERE HE IS ON EVERY PICTURE OF THE TOWER (rulings T85 b 4, T93 a): he is drawn, his glass and his arrow, behind HQ's front; his glass holds
-  // his fire's glow, his arrow white on it. No halo is drawn round him (ruling T117 B 4: it read as a drawn circle).
-  if (climbs) kit.glow(out, { n, ball, level: CLIMB.glow })
+  // WHERE HE IS ON EVERY PICTURE OF THE TOWER (rulings T85 b 4, T93 a): he is drawn, his glass and his arrow, behind HQ's front, his arrow white
+  // in clear glass. No halo and no glow is drawn round him (rulings T117 B 4, T121 B 1: each read as a drawn disc, a badge on the building).
   // The glass of HQ's front flies ahead of him as the roof's burst throws him out through it (rulings T75 h, T80 c; the pay-out kit's, behind its switch).
   const outAt = spanTake.frameOf(EV.roof)
   pay.shards(out, { id: 3, at: pay.hqPanes.at, way: wayOf(outAt + 2), age: n - outAt, ball })
