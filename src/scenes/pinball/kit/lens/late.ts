@@ -514,7 +514,7 @@ export const MOUTH = {
 // ground (T131 cj; ONE word for four things laid before the words were: the dark hold nearer and lower with the flipper whole, the way down from the roof
 // to the mouth, the ramp's foot and the trestle's legs in the picture on the throw, the pipe brought to rest): off, every frame's lens is the base's, read
 // from ./late-base, and no other word is read; on, the lens is this file's. Every other word stands on it.
-export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false }
+export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false }
 // crownMeets (a second lay of towerPasses, read only while towerPasses is on; rulings T125 hh, ll, mm): the lens comes down to `level` degrees over him, `lead`
 // frames before the first window, and stays there to `out` of the way to the sixth, so the front's rail he is about to break stands over his glass's
 // top rim and not inside his disc; `low` is added to his place down the picture while it holds.
@@ -609,6 +609,48 @@ export const SAVE = { lead: 2, take: 4, soft: 0.5, room: 0.03, tall: 2, cap: 0.5
 // height as he rolls, so his pace in the picture does not die as the lens backs off before him; the look follows `sink` of his drop under the
 // carpet and no more, so he drops in the picture by his own fall, into the chute. He is never over `most` of the height.
 export const DROP = { give: [1.5, 3.2, 2.4] as V3, pow: 1.15, across: 0.42, low: 0.66, sink: 0, most: 0.36 }
+// endHeld (T131 af, T131 br; read only while saveWide is on; a take that has flipperThud and globeKnock after its last doorHurl): THE END IS ONE
+// PICTURE THAT STANDS. From the last throw the lens goes, in one move done `lead` frames before flipperThud, to a place down the table from the
+// drain's mouth (`side` balls to the table's right of the mouth, `back` balls down the table, `over` balls over the carpet) and stands there to the
+// pipe: the dead right flipper to `cap` balls beyond its pivot, the right globe lamp to `tall` balls over the carpet and the drain's mouth to
+// `deep` balls under it are in the picture with `room` to spare, and he goes through it by his own travel: on to the flipper, up to the lamp, down
+// the carpet into the mouth. The glass is the one that makes him `size` of the height where he is farthest, at the lamp; nearer he is larger.
+export const END = { side: 1.4, back: 5.2, over: 2.6, size: 0.2, room: 0.04, cap: 0.5, tall: 1.6, deep: 1, lead: 0, sink: 1.6 }
+const endPlace = (take: Take, knock: number): { eye: V3; mid: V3; sx: number; sy: number; fov: number } => {
+  const gate = table.holds.find((h) => h.id === 'corporate.gate')!, flip = table.flippers.find((f) => f.id === 'corporate.flipper.right')!
+  const lamp = table.posts.find((q) => q.id === 'corporate.globe.right')!
+  const eye: V3 = [gate.c[0] + END.side, gate.c[1] + END.back, G0 + END.over], far = ball(take, knock)
+  const fov = fovFor(gapOf(eye, far), END.size)
+  const held: V3[] = [[flip.pivot[0] + END.cap, flip.pivot[1], G0], [flip.pivot[0], flip.pivot[1], G0 + 0.5], [gate.c[0] - 0.5, gate.c[1], G0 - END.deep], [gate.c[0] + 0.5, gate.c[1], G0], [lamp.c[0], lamp.c[1], G0 + END.tall], [lamp.c[0], lamp.c[1], G0], [far[0], far[1], far[2] + 0.5]]
+  const mid: V3 = [(gate.c[0] + flip.pivot[0]) / 2, (lamp.c[1] + gate.c[1]) / 2, G0 + 0.5]
+  let sx = 0.5, sy = 0.5
+  for (let round = 0; round < 4; round++) {
+    const q = held.map((h) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, h))
+    sx += 0.5 - (Math.min(...q.map((h) => h.x)) + Math.max(...q.map((h) => h.x))) / 2
+    sy += 0.5 - (Math.min(...q.map((h) => h.y)) + Math.max(...q.map((h) => h.y))) / 2
+  }
+  return { eye, mid, sx, sy, fov }
+}
+// towerHeld (T131 dc; read only while saveWide is on; a take that has windowFirst and windowsRoof): THE TOWER IS HELD WHILE ITS WINDOWS CLIMB. The
+// lens stays where it is and keeps its glass; only its look rises, over `lead` frames to windowFirst, until HQ's top (`crown` balls over its box)
+// stands `room` of the height under the picture's upper edge, and it comes down again over `fall` frames from windowsRoof (slowly enough that no
+// picture turns more than the 4 degrees of T82 from the one before). The rise stops short where his glass would come nearer than `foot` of the height to the lower edge: he is never given up
+// for the tower. Nothing of him is changed, and his size in the picture is the same, the lens and the glass being the same.
+export const TOWER = { lead: 6, fall: 8, room: 0.03, crown: 0.2, foot: 0.03 }
+const towerLift = (take: Take, n: number, eye: V3, look: V3, sx: number, sy: number, fov: number, here: V3): number => {
+  if (!LAYS.towerHeld) return sy
+  const first = asked(take, 'windowFirst'), roof = asked(take, LATE_NAMES.roof)
+  if (!Number.isFinite(first) || !Number.isFinite(roof) || roof <= first) return sy
+  const w = smooth(share(n, first - TOWER.lead, first)) * (1 - smooth(share(n, roof, roof + TOWER.fall)))
+  if (w <= 0) return sy
+  const top: V3 = [HQ.mid[0], HQ.mid[1], HQ.mid[2] + HQ.tall / 2 + TOWER.crown]
+  let d = 0
+  for (let round = 0; round < 4; round++) {
+    const v = { eye, at: aim(eye, look, sx, sy + d, fov), fov }, r = seen(v, top), he = seen(v, here)
+    d = Math.max(0, d + Math.min(TOWER.room - r.y, 1 - TOWER.foot - (he.y + he.ball / 2)))
+  }
+  return sy + d * w
+}
 const savePlace = (b: { eye: V3; look: V3; fov: number }): { mid: V3; sx: number; sy: number; fov: number } => {
   const gate = table.holds.find((h) => h.id === 'corporate.gate')!, door = table.holds.find((h) => h.id === 'corporate.revolving')!
   const flip = table.flippers.find((f) => f.id === 'corporate.flipper.right')!
@@ -661,6 +703,16 @@ const slingView = (take: Take, n: number, here: V3, strike: number, sling: numbe
         for (let k = 2, m = asked(take, `doorHurl.${k}`); Number.isFinite(m) && m > last && m < end; m = asked(take, `doorHurl.${++k}`)) last = m
         const bat = asked(take, 'saveBat.1'), low = boutPlace(ball(take, caught)[2], Math.min(BOUT.over, SAVE.over)), s = savePlace(low)
         const u0 = share(n, hurl - SAVE.lead, Number.isFinite(bat) && bat > hurl ? bat : hurl + SAVE.take), u = mix(u0, smooth(u0), SAVE.soft)
+        // (endHeld: from the last throw the lens goes to the end's place and stands there; nothing of it follows him)
+        const thud = asked(take, 'flipperThud'), knock = asked(take, 'globeKnock')
+        if (LAYS.endHeld && n > last && Number.isFinite(thud) && Number.isFinite(knock) && thud > last && knock > thud && knock < end) {
+          const e = endPlace(take, knock), k = smooth(share(n, last, thud - END.lead))
+          const eye = mix3(mix3(b.eye, low.eye, u), e.eye, k), fov = mix(mix(b.fov, s.fov, u), e.fov, k)
+          // (into the mouth the look dips by `sink` balls for each ball he has dropped under the carpet, so he is not cut by the lower edge as he goes in)
+          const look = mix3(mix3(b.look, s.mid, u), e.mid, k), dip = END.sink * Math.max(0, G0 + 0.5 - here[2])
+          const to: V3 = [look[0], look[1], look[2] - dip], ex = mix(mix(0.5, s.sx, u), e.sx, k)
+          return { eye, at: aim(eye, to, ex, towerLift(take, n, eye, to, ex, mix(mix(BOUT.sy, s.sy, u), e.sy, k), fov, here), fov), fov, sharp: here, open: 0 }
+        }
         const run = (m: number): number => m - stoodIn(take, last, Math.max(last, m))
         const w = share(run(n), last, run(end)), t = smooth(share(run(n), last, run(last + BOUT.take)))
         // (fallSeen: as it gives way the lens also rises, so it looks down the carpet into the drain's mouth; he goes down the picture as he
@@ -670,7 +722,8 @@ const slingView = (take: Take, n: number, here: V3, strike: number, sling: numbe
         const he: V3 = [here[0], here[1], here[2] < G0 + 0.5 ? mix(G0 + 0.5, here[2], fall ? DROP.sink : BOUT.sink) : here[2]]
         const fov = mix(b.fov, Math.max(s.fov, fovFor(gapOf(eye, here), fall ? DROP.most : BOUT.most)), u)
         const p = mix3(mix3(b.look, s.mid, u), he, t)
-        return { eye, at: aim(eye, p, mix(mix(0.5, s.sx, u), fall ? DROP.across : BOUT.to[0], t), mix(mix(BOUT.sy, s.sy, u), down, t), fov), fov, sharp: here, open: 0 }
+        const px = mix(mix(0.5, s.sx, u), fall ? DROP.across : BOUT.to[0], t)
+        return { eye, at: aim(eye, p, px, towerLift(take, n, eye, p, px, mix(mix(BOUT.sy, s.sy, u), down, t), fov, here), fov), fov, sharp: here, open: 0 }
       }
       const eye: V3 = [b.eye[0] + BOUT.give[0] * g, b.eye[1] + BOUT.give[1] * g, b.eye[2] + BOUT.give[2] * g]
       const glass = Math.max(b.fov, fovFor(gapOf(eye, here), BOUT.most))
@@ -933,9 +986,14 @@ export const PIPE_LATE = { by: 4 }
 // pipeByTurn (T130 o; read only while pipeLate is on): on a take that names the pipe's first turn the `by` frames are counted from that turn and
 // not from the pipe's own name, since a take may lay the turn later and he is then still at the cap on the older count. A take without the name
 // counts as pipeLate does. The cut never falls before the pipe's own name nor on or after the scene's last frame.
+// pipeSoon (T131 cx 1; read only while pipeLate is on, and then before pipeByTurn): the cut falls on the first film picture (an even frame of the
+// scene) at or after `by` frames past the take's pipeIn, so the pipe's first turn is seen in the pipe and the mouth does not stand empty before it.
+// A take without pipeIn counts from the pipe's own name. Never before that name, never on or after the scene's last frame.
+export const PIPE_SOON = { by: 2 }
 export const pipeCut = (take: Take): number => {
   const tube = at(take, 'tube'), out = at(take, 'out')
   if (!LAYS.pipeLate) return tube
+  if (LAYS.pipeSoon) return Math.max(tube, Math.min(2 * Math.ceil((Math.max(tube, row(take, 'pipeIn|shot5.6|out')) + PIPE_SOON.by) / 2), out - 1))
   const from = LAYS.pipeByTurn ? Math.max(tube, row(take, 'pipeTurn1|shot5.6|out')) : tube
   return Math.max(tube, Math.min(from + PIPE_LATE.by, out - 1))
 }
