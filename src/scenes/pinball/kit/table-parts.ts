@@ -185,7 +185,7 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
 // when it has run down. The ribs of the sweep lie at another place in every picture (a drum of even ribs would itself stand still).
 // T30 d (he is never lost in it): the sweep is thin, three ribs of glass over 36 degrees behind each wing and each rib lower than the one before it, so
 // that there is no drum, no rim and no flat top: post and arrow are read through it, and the sweep of the wing ahead of him ends short of him.
-export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16 }
+export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4 }
 /** This kit's own picture switches, each on by default and each off alone (they lie here until wiring gives them a home in ../switches):
  *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
@@ -217,7 +217,7 @@ const doorFromFront = (n: number): boolean => has(CLEAR.front) && n >= at(CLEAR.
 // flies off sideways (to the side of the post it stood on) and inward, up the table, never past HQ's sill; it rises, tumbles, falls and lies flat.
 // Pixels a frame it flies sideways, inward and up at first, how fast these die (a second), its fall, radians a frame it tumbles about its own
 // length and spins, the share of its length's sine toward the lens from which a wing counts as on the lens's side.
-export const RIPPED = { name: 'hqStrike', side: 34, inward: 10, rise: 9, die: 5, fall: 900, tumble: 0.5, spin: 0.12, front: 0.05 }
+export const RIPPED = { name: 'hqStrike', side: 36, inward: 10, rise: 9, die: 9, fall: 900, tumble: 0.5, spin: 0.12, front: 0.05 }
 /** For each of the door's four wings: seconds since it was torn away (-1 while it is held), then the door's turn on the frame it went. */
 export const wingsTorn = (n: number): number[] => {
   const out = [-1, -1, -1, -1, 0, 0, 0, 0]
@@ -341,6 +341,9 @@ const whirl: PartMaker = {
       const back = ((rib.j + u * share) * smear) / count
       rib.mesh.rotation.z = back
       rib.mesh.scale.z = 1 - WHIRL.lower * rib.j
+      // A rib is the wing's afterimage, not a wing: it is thinner than the wing across its glass, so the sharp wings read as the door's leaves (T65 a).
+      if (rib.wing % 2 === 0) rib.mesh.scale.y = WHIRL.thin
+      else rib.mesh.scale.x = WHIRL.thin
       let seen = rib.j < count
       if (seen && torn < 0 && KIT_SWITCH.sweepClear) {
         // The part's own frame: x as the page's, y against the page's.
