@@ -2,7 +2,7 @@
 // ../kit/s05-fx.ts gives for the frame. Each thing that breaks is its own call, so each is off alone by its switch (../kit/s05-shape.ts, Breaks).
 // A call the kit has not built yet draws nothing and need not change when it is built. What breaks and what pays (shards, the flash, the gold flood,
 // the coins) is the pay-out kit's (kit/fx-pay.ts, pin_fx_pay): each blow's own place and his way on its frame, fixed for the event's whole life.
-import { since } from '../clock'
+import { at, has, since } from '../clock'
 import type { Draw } from '../contract'
 import * as kit from '../kit/fx'
 import * as pay from '../kit/fx-pay'
@@ -16,6 +16,11 @@ export const calls = (n: number): FxCall[] => fx(n, spanTake)
 const placeOf = (b: BallAt): kit.Place => ({ x: b.x, y: b.y, z: b.z - 0.5 })
 // The event he caught fire on, in sequence 3: the kit counts the age of his fire from it.
 const LIT = 'houseKick'
+// HIS STATE IS ONE ACROSS THE BORDER (the director's ruling of 6:09 AM MT Dec 4): sequence 4 hands him over off the last flip (click3) with his
+// glass full of his fire's glow, its rim white-gold and the jet of the flip behind him; this span takes him up so and lets it fall only with a
+// cause the viewer sees: the ramp throws him and his fire is let go behind him. `jet`: the frames of the flip's jet, counted from click3;
+// `glow`, `rim`: his glass as sequence 4 leaves it; `fall`: the frames from the ramp's throw over which the two fall away in the air.
+const HANDED = { click: 'click3', lit: 'doorLit', jet: 6, glow: 1, rim: 0.8, fall: 8 }
 // The first of the kit's ids for this span's blows.
 const BLOW_ID = 50
 // THE RAMP'S THROW (rulings T60 E, T73 a): the frames his fire is let go behind him as a jet; how large the sparks at the ramp's lip are (a share of
@@ -51,8 +56,16 @@ export const draw: Draw = (a, out) => {
   // The lamps and the dark are the light kit's (the table cell's one call); this cell draws only what burns and breaks.
   const fire = level(FX.comet)
   if (fire > 0) {
-    kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true } : {}), ...(n >= ride ? { long: PIPE.long, near: [0, 0] as const } : {}) })
+    kit.comet(out, { n, ball, was, lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : 0, level: fire, ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true } : {}), ...(n >= ride ? { long: PIPE.long, near: [0, 0] as const } : {}) })
     kit.crown(out, { n, ball, was, k: Math.min(1, b.speed / FULL) })
+  }
+  // The flip's jet runs out behind him, and his glass is held as sequence 4 hands it over, until the ramp throws him.
+  const flip = has(HANDED.click) ? n - at(HANDED.click) : HANDED.jet
+  if (flip >= 0 && flip < HANDED.jet) kit.jet(out, { n, ball, was, age: flip, frames: HANDED.jet })
+  const held = Math.max(0, Math.min(1, 1 - (n - spanTake.frameOf(EV.throw)) / HANDED.fall))
+  if (held > 0) {
+    kit.glow(out, { n, ball, level: HANDED.glow * held })
+    kit.glassRing(out, { ball, k: HANDED.rim * held })
   }
   if (level(FX.jetFlare) > 0) kit.jet(out, { n, ball, was, age: age(FX.jetFlare), frames: spanTake.frameOf(EV.torn) - spanTake.frameOf(EV.blow) })
   if (level(FX.doorWreck) > 0) pay.shards(out, { id: 1, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.torn))), way: wayOf(spanTake.frameOf(EV.torn)), age: age(FX.doorWreck), ball })
@@ -64,6 +77,8 @@ export const draw: Draw = (a, out) => {
   // him, and no coin leaves from his column.
   const climbs = n >= spanTake.frameOf(EV.window) && n < spanTake.frameOf(EV.roof)
   pay.jackpotCoins(out, { n, ball, ...(climbs ? { column: ball } : {}) })
+  // His column of HQ's front breaks one floor ahead of him (ruling T95): its small shards are the pay-out kit's, by the take's names.
+  pay.columnShards(out, { n, ball })
   pay.streamCoins(out, { n, ball, was: was(1) })
   // Shot 5.6 alone: the coins that go into the pipe behind him, gone before its last six frames (the pay-out kit reads the names itself).
   pay.pipeCoins(out, { n, ball, was: was(1) })
@@ -106,6 +121,6 @@ export const draw: Draw = (a, out) => {
   const outAt = spanTake.frameOf(EV.roof)
   pay.shards(out, { id: 3, at: pay.hqPanes.at, way: wayOf(outAt + 2), age: n - outAt, ball })
   pay.shards(out, { id: 2, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.doorsIn))), way: wayOf(spanTake.frameOf(EV.doorsIn)), age: n - spanTake.frameOf(EV.doorsIn), ball })
-  pay.coins(out, { id: 20, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.torn))), age: n - spanTake.frameOf(EV.torn), count: 14, ball })
+  pay.coins(out, { id: 20, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.torn))), age: n - spanTake.frameOf(EV.torn), count: 6, size: 0.45, life: 9, ball })
   if (level(FX.works) > 0) for (const id of [0, 1, 2]) kit.fireworks(out, { id, at: { x: 6 + id * 4, y: spanTake.ballAt(spanTake.frameOf(EV.blow)).y + id }, age: age(FX.works) - id * 8, colour: id })
 }
