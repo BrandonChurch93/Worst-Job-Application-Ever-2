@@ -12,6 +12,8 @@ import { FIREHOUSE_DECK } from '../models/street/firehouse'
 
 const BALLS = 8
 const EACH = FIRE.flames + FIRE.smoke + FIRE.embers + 4 + 2 * RAIL.frames + RIDE.pieces
+// The most pieces the one body of flame in the air is laid from (the option `pinfx.body`).
+const BODY_MOST = 64
 const MOST = BALLS * EACH
 
 const NOISE = /* glsl */ `
@@ -43,6 +45,7 @@ uniform float uLean;
 uniform float uTall;
 uniform float uBall;
 uniform vec3 uWay;
+uniform vec3 uNear;
 varying vec2 vUv;
 varying vec4 vP;
 varying vec4 vQ;
@@ -87,6 +90,8 @@ void main() {
   vUv = position.xy;
   vP = aP;
   vQ = aQ;
+  // The options pinfx.body and pinfx.near: what flies thins to nothing as it comes nearer the lens than the ball is (uNear: gone at this share of the ball's depth, whole at that share; 0 off, 1 the smoke, tongues and embers of the fire, 2 every piece in the air). Off, nothing changes.
+  if (uNear.z > 0.5) vQ.x *= mix(1.0, smoothstep(uNear.x, uNear.y, c.z / min((modelViewMatrix * vec4(uHero, 1.0)).z, -0.0001)), step(aP.w, uNear.z > 1.5 ? 99.0 : 2.5));
   vView = p;
   vHero = (modelViewMatrix * vec4(uHero, 1.0)).xyz;
   vWay = (modelViewMatrix * vec4(uWay, 0.0)).xyz;
@@ -412,7 +417,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -484,6 +489,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     n++
   }
   // While steel balls burn too it is the riot: every tail is cut short.
+  // The option `pinfx.cheap` (a scene's own; the old film never gives it): a cheap fire for a rough pass. [every which tongue is drawn, smoke, embers, the true light, the pools on the floor, how much wider a tongue is, how much of the gusts stands]
+  const cheap = ctx.byId.get('pinfx.cheap')?.v ?? [1, 1, 1, 1, 1, 1, 1]
   const dark = ctx.byId.get('pinfx.dark')?.v?.[0] ?? 0
   const crowd = Math.min(1, fires.reduce((sum, s) => sum + (Math.round(s.v![1]!) === 0 ? 0 : s.v![0]!), 0))
   const keep = 1 - (1 - FIRE.riotKeep) * crowd
@@ -531,8 +538,12 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     const lives = FIRE.slowLife + (1 - FIRE.slowLife) * fast
     // A ball at rest burns low: its fire stands about 1.2 balls high, behind and round it.
     const low = FIRE.restTall + (1 - FIRE.restTall) * fast
+    // The option `pinfx.body` (a scene's own; the old film never gives it): in the air the clear ball's fire is ONE body streaming back along its way. [how much, how long in balls, half width at the ball and at the tail's end, how long a piece, how many pieces, how far aside, how much it climbs, how far the crown is laid back, the share of the ball's depth from the lens at which it is gone and at which it is whole, how old the piece at the ball is (0 white-hot), smoke kept, embers kept]
+    const body = ball === 0 && level > 0 && comet === 0 ? ctx.byId.get('pinfx.body')?.v : undefined
+    const bodied = body ? Math.max(0, Math.min(1, body[0]!)) : 0
     // The tongues.
     for (let i = 0; i < FIRE.flames && level > 0; i++) {
+      if (cheap[0]! > 1 && i % cheap[0]! !== 0) continue
       // A share of the tongues is the crown: it stays on the ball and stands up, so the ball is seen to burn from every side. The rest is the tail: left where the ball was, thinning and cooling to its end.
       if (steel && chance(i, ball * 97 + 41) > FIRE.steelShare) continue
       const crown = chance(i, ball * 97 + 12) < FIRE.crown
@@ -543,13 +554,15 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const key = i + cyc * 131
       // A lick: a tongue of the tail that breaks free, is left behind when the rest has gone and dies a little later.
       const lick = !crown && chance(key, 18) < FIRE.licks
+      // In the one body no loose tongue is left behind the ball: the tail is the body alone.
+      if (bodied > 0 && !crown && chance(i, 219) < bodied) continue
       const a01 = age / (life * (crown ? 1 : lives) * (lick ? FIRE.lickLife : 1))
       if (age > reach || a01 >= 1) continue
       if (!crown && !lick) {
         if (chance(key, 13) < FIRE.torn * a01 * a01) continue
         // The tail is uneven: the fire comes off the ball in gusts, so there are thick stretches and thin ones.
         const gust = chance(Math.floor((time - age) * FIRE.gustHz) + ball * 977, 16)
-        if (chance(key, 17) < FIRE.gusts * gust) continue
+        if (chance(key, 17) < FIRE.gusts * gust * (cheap[6] ?? 1)) continue
       }
       // A tongue is never born before the ball was lit: the fire starts where the ball caught it.
       const back = Math.min(Math.max(0, since), crown ? age * FIRE.crownDrag : age)
@@ -569,7 +582,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const up = crown ? 0.3 + 0.7 * chance(key, 4) : chance(key, 4) * 1.1 - 0.1
       const flat = Math.sqrt(Math.max(0, 1 - Math.min(1, up) * Math.min(1, up)))
       const shell = FIRE.shell * BALL * (0.5 + 0.6 * chance(key, 5)) * (crown ? 1 : 1 + 1.2 * a01)
-      const rise = FIRE.climb * BALL * age * (0.5 + chance(key, 6)) * (crown ? 1.5 : 1) * low
+      const rise = FIRE.climb * BALL * age * (0.5 + chance(key, 6)) * (crown ? 1.5 : 1) * low * (crown && body ? 1 - 0.8 * Math.min(1, bodied * (body[8] ?? 0)) : 1)
       const sway = Math.sin(time * FIRE.swayHz * 2 * Math.PI * (0.6 + 0.8 * chance(i, 7)) + chance(i, 8) * 6.3) * FIRE.sway * BALL * a01
       const x = P[0] + Math.cos(turn) * flat * shell + sway
       const y = P[1] + Math.sin(turn) * flat * shell
@@ -580,12 +593,14 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const grow = (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + a01 * 1.1))) * sized * (1 + FIRE.burstTall * burst) * (lick ? 0.7 : 1)
       const small = steel ? FIRE.steelSize : 1
       const long = FIRE.tall * BALL * grow * small * low * (1 + Math.min(FIRE.stretch, speed * FIRE.stretchBy) * (1 - (1 - FIRE.riotStretch) * crowd)) * (crown ? 1 + FIRE.crownFast * fast : 1)
-      const lean = FIRE.lean * (crown ? FIRE.crownLean : 1)
+      // In the one body the crown is laid back along the way the ball came: no torch stands on the ball.
+      const laid = crown && body ? bodied * (body[8] ?? 0) : 0
+      const lean = FIRE.lean * (crown ? FIRE.crownLean + (1 - FIRE.crownLean) * Math.min(1, laid) + Math.max(0, laid - 1) : 1)
       // The crown splays out from the ball, so the fire is seen round it from straight above too; more so in the burst of catching fire.
       const splay = (crown ? FIRE.splay : FIRE.splay * 0.3) * (1 + FIRE.splayBurst * burst) * FIRE.climb * BALL
       let ax = bx * lean + (chance(key, 14) - 0.5) * FIRE.climb * BALL + Math.cos(turn) * splay
       let ay = by * lean + (chance(key, 15) - 0.5) * FIRE.climb * BALL + Math.sin(turn) * splay
-      let az = bz * lean + FIRE.climb * BALL
+      let az = bz * lean + FIRE.climb * BALL * (1 - 0.8 * Math.min(1, laid))
       const al = Math.hypot(ax, ay, az) || 1
       ax = (ax / al) * long
       ay = (ay / al) * long
@@ -593,20 +608,22 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const swell = 0.55 + 0.45 * Math.min(1, a01 * 5)
       const wide = span(FIRE.wide, a01) * swell * BALL * (0.6 + 0.4 * chance(key, 10)) * (0.55 + 0.45 * sized) * small * (1 + 0.2 * burst) * (1 + (COMET.wide - 1) * comet)
       // A tongue stretched by speed grows wider with it: a flame, not a spike.
-      const fat = Math.max(wide, long / FIRE.slim)
+      const fat = Math.max(wide, long / FIRE.slim) * (cheap[5] || 1)
       put(1, x - ax * 0.18, y - ay * 0.18, zz - az * 0.18, ax, ay, az, fat, a01, chance(key, 11), 1, level, steel, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet)
       // Each of the comet's tongues has a twin of soot, the same flame a little wider and longer: drawn before all the flames, it shows only where no flame covers it, so the fire has a thin dark ragged edge on a pale ground.
       if (comet > 0 && !steel && i % COMET.edgeEvery === 0) put(0, x - ax * 0.18 - ax * COMET.edgeOut, y - ay * 0.18 - ay * COMET.edgeOut, zz - az * 0.18 - az * COMET.edgeOut, ax * COMET.edgeLong, ay * COMET.edgeLong, az * COMET.edgeLong, fat * COMET.edgeWide, a01, chance(key, 11), 1, level * COMET.edgeDark, 0, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet + 2)
     }
     // On the wire the clear ball's fire is one body of flame: broad tongues that overlap, laid along the way it came and sliding back from the ball to the tail, hottest at the ball and thinning to the tail's end.
     const ride = ball === 0 && level > 0 && comet === 0 ? (ctx.byId.get('pinfx.ride')?.v?.[0] ?? 0) : 0
-    if (ride > 0) {
+    const R = bodied > 0 ? { pieces: Math.max(1, Math.min(BODY_MOST, Math.round(body![5] ?? RIDE.pieces))), long: body![1] ?? RIDE.long, wide: [body![2] ?? RIDE.wide[0]!, body![3] ?? RIDE.wide[1]!], tall: body![4] ?? RIDE.tall, spread: body![6] ?? RIDE.spread, rise: body![7] ?? RIDE.rise } : RIDE
+    const flows = bodied > 0 ? bodied : ride
+    if (flows > 0) {
       const flow = time * RIDE.flow
       const first = Math.floor(flow)
-      for (let k = 0; k < RIDE.pieces; k++) {
-        const u = (k + flow - first) / RIDE.pieces
+      for (let k = 0; k < R.pieces; k++) {
+        const u = (k + flow - first) / R.pieces
         const key = first - k
-        const want = (RIDE.clear + u * RIDE.long) * BALL
+        const want = (RIDE.clear + u * R.long) * BALL
         let j = 1
         while (j < TRACK.points - 1 && far[j]! < want) j++
         if (far[j]! < want) continue
@@ -619,14 +636,16 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
         const dz = B[2] - P[2]
         const dl = Math.hypot(dx, dy, dz) || 1
         const fl = Math.hypot(dx, dy) || 1
-        const long = RIDE.tall * BALL * (0.8 + 0.4 * chance(key, 201))
-        const side = (chance(key, 202) - 0.5) * 2 * RIDE.spread * BALL * (0.35 + 0.65 * u)
-        const wide = span(RIDE.wide, u) * BALL * (0.85 + 0.3 * chance(key, 203))
-        put(1, P[0] - (dy / fl) * side, P[1] + (dx / fl) * side, P[2] + (chance(key, 204) - 0.4) * 0.3 * BALL, (dx / dl) * long, (dy / dl) * long, (dz / dl) * long + RIDE.rise * long, wide, 0.1 + 0.6 * u, chance(key, 205), 1, level * ride, 0, u * 0.9, 0)
+        const long = R.tall * BALL * (0.8 + 0.4 * chance(key, 201))
+        const side = (chance(key, 202) - 0.5) * 2 * R.spread * BALL * (0.35 + 0.65 * u)
+        const wide = span(R.wide, u) * BALL * (0.85 + 0.3 * chance(key, 203))
+        put(1, P[0] - (dy / fl) * side, P[1] + (dx / fl) * side, P[2] + (chance(key, 204) - 0.4) * 0.3 * BALL, (dx / dl) * long, (dy / dl) * long, (dz / dl) * long + R.rise * long, wide, (bodied > 0 ? body![11] ?? 0.1 : 0.1) + 0.6 * u, chance(key, 205), 1, level * flows, 0, u * 0.9, 0)
       }
     }
     // Where the ball rode a wire ramp the two wires under it glow dull red and cool: a piece for each film frame of the way it came.
+    const inAir = ball === 0 ? (ctx.byId.get('pinfx.air')?.v?.[0] ?? 0) : 0 // The option `pinfx.air` (a scene's own; the old film never gives it): so many of the newest places of the way lie in the air, on no wire, and no wire glows under them.
     for (let j = 0; j < RAIL.frames && j / TRACK.hz < since && level > 0; j++) {
+      if (j < inAir) continue
       along(path, j / TRACK.hz, P)
       along(path, (j + 1) / TRACK.hz, B)
       if (Math.min(P[2], B[2]) - BALL / 2 < RAIL.over * BALL) continue
@@ -643,6 +662,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     }
     // The smoke: a dark thread behind and above the fire.
     for (let i = 0; i < FIRE.smoke; i++) {
+      if (!cheap[1] || (bodied > 0 && !body![12])) break
       const life = FIRE.smokeLife * (0.8 + 0.4 * chance(i, ball * 97 + 21))
       const u = time / life + chance(i, ball * 97 + 22)
       const cyc = Math.floor(u)
@@ -665,6 +685,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     }
     // The embers: thrown out, falling, dying on the floor.
     for (let i = 0; i < FIRE.embers; i++) {
+      if (!cheap[2] || (bodied > 0 && !body![13])) break
       const life = FIRE.emberLife * (0.5 + chance(i, ball * 97 + 31))
       const u = time / life + chance(i, ball * 97 + 32)
       const cyc = Math.floor(u)
@@ -728,8 +749,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     if (steel && dark > 0) put(3, path[0]!, path[1]!, path[2]!, 0, 0, 0, BALL / 2, 0, ball * 0.37, 10, dark * level * FIRE.steelRim, 1, 0, BALL * 0.55)
     // The comet of the last shot throws far more light, and farther: it races over the floor and the lamps as the ball passes.
     const power = FIRE.lightPower * (steel ? FIRE.steelLight : 1) * Math.max(level, smoulder * 0.35) * flick * (1 + 0.3 * burst) * (1 + (COMET.light - 1) * comet)
-    ctx.light({ x: v[5]!, y: v[6]!, z: v[7]! + FIRE.lightHigh * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power, reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
-    pools.push([path[0]!, path[1]!, path[2]!, glow * flick * (1 + 0.2 * burst) * (1 + (COMET.pool - 1) * comet), steel, ball])
+    if (cheap[3]) ctx.light({ x: v[5]!, y: v[6]!, z: v[7]! + FIRE.lightHigh * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power, reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
+    if (cheap[4]) pools.push([path[0]!, path[1]!, path[2]!, glow * flick * (1 + 0.2 * burst) * (1 + (COMET.pool - 1) * comet), steel, ball])
   }
   // The order they are drawn in: smoke, then the tongues from the oldest, then the embers and the heat. The pieces are moved into that order in place.
   const order: number[] = []
@@ -753,6 +774,9 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
   b.mat.uniforms.uTime!.value = time
   b.mat.uniforms.uGuard!.value = guard ? 1 : 0
   b.mat.uniforms.uCrowd!.value = crowd
+  const near = ctx.byId.get('pinfx.body')?.v
+  if (near && near[0]! > 0 && (near[10] ?? 0) > (near[9] ?? 0)) b.mat.uniforms.uNear!.value.set(near[9]!, near[10]!, 1)
+  else b.mat.uniforms.uNear!.value.set(0, 1, 0)
   b.mesh.visible = n > 0
   return pools
 }
@@ -803,8 +827,11 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
   const paper = mine.find((s) => s.id === 'pinfx.paper')
   if (paper) {
     const [age, left, long] = paper.v as [number, number, number]
+    // A fourth number (a scene's own; the old film never gives it): the share of the sheets that is drawn.
+    const share = paper.v![3] ?? 1
     const at = local(z, paper.x, paper.y, paper.z0)
     for (let i = 0; i < STORM.sheets; i++) {
+      if (share < 1 && chance(i, 279) >= share) continue
       const early = chance(i, 71) < STORM.burst
       const born = early ? STORM.burstSeconds * chance(i, 72) * chance(i, 73) : STORM.burstSeconds * 0.5 + (long - STORM.burstSeconds * 0.5) * chance(i, 72)
       const t = age - born
@@ -1064,6 +1091,10 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     b.mat.uniforms.uHero!.value.set(h[0], h[1], h[2])
     b.mat.uniforms.uGuard!.value = 1
   } else b.mat.uniforms.uGuard!.value = 0
+  // The option `pinfx.near` (a scene's own; the old film never gives it): paper, steam, sparks and all else in the air thin to nothing as they come nearer the lens than the clear ball is. [gone at this share of the ball's depth, whole at that share]
+  const near = ctx.byId.get('pinfx.near')?.v
+  if (near && b.mat.uniforms.uGuard!.value === 1 && near[1]! > near[0]!) b.mat.uniforms.uNear!.value.set(near[0]!, near[1]!, 2)
+  else b.mat.uniforms.uNear!.value.set(0, 1, 0)
   for (const name of ['aAt', 'aAxis', 'aP', 'aQ']) (b.geo.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true
   b.geo.instanceCount = n
   b.mat.uniforms.uTime!.value = time
