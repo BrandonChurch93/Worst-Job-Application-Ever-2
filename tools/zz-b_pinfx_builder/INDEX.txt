@@ -211,6 +211,8 @@ Order 716: a quoted phrase in a comment was taken out of the copy here (count at
 867 4ffec6f338328fd99b3dbf827e920b5b machine/slash-tmp/meas.py <- /tmp/meas.py; replaces UNKNOWN or nothing
 1300 e7cf115d1ea047641f11e92359bf6dae machine/slash-tmp/inv.py <- /tmp/inv.py; replaces UNKNOWN or nothing
 3949 b6187fba8d1c76ee1edde76d8df6fc96 machine/slash-tmp/arch.py <- /tmp/arch.py; replaces UNKNOWN or nothing
+124016 bbe59ae4e10323353eddb8267dfa4c7c machine/tmp/lights-pinfx.wip136.scratch.ts <- tmp/src_table_real_lights_pinfx.ts.wip136; replaces src/table/real/lights/pinfx.ts
+37406 3bf5b31ff9f52ddaa68cc7cf2f0d46ca machine/tmp/table-pinfx.wip136.scratch.ts <- tmp/src_table_pinfx.ts.wip136; replaces src/table/pinfx.ts
 Held off under order 716, not here, on my machine only (bytes, md5, where it lies):
 4491 894e62a1a3be7dc2a8f3193e01caf676 keep-pb-scratch/mend11/puff-as-read.patch
 1264 4ed41c466bcc60dee0bdfc9f464bf4ac keep-pb-scratch/puff4_patch.py
