@@ -207,7 +207,7 @@ export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring
 // way he was going when the plate stopped him, in the stage's world (any length; left out: no plate, the leaf alone). With it the landing is the hardest blow of the
 // hold and throws him two ways at once: ON, against the glass on the plate's side (he goes on when his glass is stopped), and off the leaf as before.
 // Every blow's throw holds on its own frame and the three after it, dying (the law for every blow of the scene), then he works his tip back on.
-// `struck` (ruling T70: he strikes the plate on houseSlam; the leaf is seen falling and lands on leafLand, some frames after): the frame of the plate's blow where it
+// `struck` (ruling T70: he strikes the plate on houseSlam; the leaf is seen falling and lands on houseLeaf, some frames after): the frame of the plate's blow where it
 // comes before the landing `from`. Then the plate's blow is a blow of its own, the hardest, and the landing is the leaf's alone; both throw his point down. Left
 // out, or the landing's own frame: the two are one blow.
 // BETWEEN THE BLOWS (ruling T75 a): his point is straight UP against the leaf's foot as the leaf lifts, and SHAKES with the strain; see `shake` below.
@@ -271,7 +271,7 @@ const HELD = 3
 // `into`: the way he ran into the plate on the landing's frame. Then the landing is two blows in one (the plate's and the leaf's): the hardest, and it throws him on
 // along his way as much as off the leaf.
 // `struck`: the frame of the plate's blow where it comes BEFORE the leaf's landing (ruling T70: he strikes the plate on houseSlam, the leaf is seen falling and lands
-// on leafLand). Then the plate's blow stands alone, first in the list, the hardest, along his way; the landing is the leaf's alone. Left out, or on the landing's
+// on houseLeaf). Then the plate's blow stands alone, first in the list, the hardest, along his way; the landing is the leaf's alone. Left out, or on the landing's
 // own frame: the two are one blow, as before.
 const leafBlows = (glass: Glass, at: V3, thumps: readonly number[], from: number, into?: V3, struck?: number): Blow[] => {
   const way = sub(glass.at, at)
@@ -312,7 +312,7 @@ export function jolt(n: number, blows: readonly Blow[], opts: { far?: number; ri
 // scene's switches; off: nothing, the take's place alone). `until`: the frame the take moves him again (houseOut): no blow on it or after it jolts him and nothing
 // is added from it on (left out: every blow handed in counts).
 // `struck` (ruling T70): the frame of the plate's blow where it comes before the leaf's landing; the spring back off the plate starts there (left out: on `from`).
-// THE LEAF'S LANDING (ruling T75 b: "on leafLand HE GIVES: he is driven down a tenth of his width and comes back"): on `from` his glass is driven a tenth of his
+// THE LEAF'S LANDING (ruling T75 b: "on leafLand (the take names it houseLeaf) HE GIVES: he is driven down a tenth of his width and comes back"): on `from` his glass is driven a tenth of his
 // ball straight away from the leaf's foot along the floor (`give`, left out: 0.1 of his ball; no part to the side), still near half of it on the third frame
 // after, back on the take's place by `ring` frames after. Into the floor it cannot go: the way has what points into the floor taken out.
 export const pinnedJolt = (n: number, glass: Glass, at: V3, thumps: readonly number[], opts: { from: number; struck?: number; until?: number; far?: number; ring?: number; into?: V3; give?: number }): V3 => {
