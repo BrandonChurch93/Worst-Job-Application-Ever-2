@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { makeSim } from './pinball-sim.mjs'
 import { span5 } from './pinball-take-span5.mjs'
 import { roundOne } from './pinball-take-round.mjs'
+import { striker } from './pinball-take-striker.mjs'
+import { back } from './pinball-take-back.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const server = await createServer({ root, configFile: root + '/vite.config.ts', server: { middlewareMode: true, hmr: false, watch: null, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } })
@@ -294,8 +296,11 @@ legs.push({ t: tOut, k: 'free', st: 'roll', p: E, v: W.r1.v0, acc: [0, g], z: zT
 const tS1 = tOut + W.r1.T
 name('sling1', tS1, 'blow', slingL.id)
 legs.push({ t: tS1, k: 'free', st: 'roll', p: W.A, v: W.r2.v0, acc: [0, g], z: zTop })
-const tDoor = tS1 + W.r2.T
-name('doorStrike', tDoor, 'blow', 'corporate.revolving')
+const tDoor1 = tS1 + W.r2.T
+name('doorStrike', tDoor1, 'blow', 'corporate.revolving')
+const backed = P.backToStart ? back({ P, fps, g, legs, causes, notes, tracks, name, root1, f3, launch, railLen, cup, zStreet, zTop, door, E, W, slingL, kickAcc, wait, frame }, tDoor1) : null
+const tDoor = backed ? backed.tDoor : tDoor1
+if (backed) name('doorStrike.2', tDoor, 'blow', 'corporate.revolving')
 const whirl = [0, 1, 2].map((i) => ({ t: tDoor + W.knots[i], a: [W.th[i], W.w[i], (W.w[i + 1] - W.w[i]) / (2 * (W.knots[i + 1] - W.knots[i])), 0] }))
 legs.push({ t: tDoor, k: 'carry', st: 'door', c: door, r: P.doorReach, z: zTop, th: whirl })
 name('doorTurn1', tDoor + W.marks[0], 'cue')
@@ -308,6 +313,7 @@ const seat = -((((P.doorWingAt / deg - W.thIn - quarter / 2) % quarter) + quarte
 const tSeat = P.doorSeat / fps
 if (tSeat >= W.knots[1]) throw new Error('The door takes its seat about him later than its first even turn lasts')
 tracks.door = [{ t: 0, a: [0] }, { t: tDoor, a: [0, W.w[0] + seat / tSeat, 0, 0] }, { t: tDoor + tSeat, a: [W.w[0] * tSeat + seat, W.w[0], 0, 0] }, ...whirl.slice(1).map((p) => ({ t: p.t, a: [p.a[0] - W.thIn + seat, p.a[1], p.a[2], 0] })), { t: tThrow, a: [W.thOut - W.thIn + seat + rates[2] * P.doorFade], w: [-rates[2] * P.doorFade, 1 / P.doorFade, 0, Math.PI / 2] }]
+if (backed) tracks.door = backed.doorTrack(tracks.door)
 legs.push({ t: tThrow, k: 'free', st: 'roll', p: W.X, v: W.vX, acc: [0, g], z: zTop })
 const tTip = tThrow + W.r3.T
 name('tipTouch', tTip, 'blow', flipL.id)
@@ -751,9 +757,12 @@ const way2 = (L.FLIP_REACH - P.clickShort - dot(sub(drop.p, flipS.pivot), l0.d))
 if (way2 <= 0) throw new Error('He drops beyond the place of the click')
 legs.push({ t: tOn2, k: 'free', st: 'roll', p: drop.p, v: [l0.e[0] * along2, l0.e[1] * along2], acc: [l0.e[0] * g * l0.e[1], l0.e[1] * g * l0.e[1]], z: zStreet })
 const tRoll2 = root1((u) => along2 * u + 0.5 * g * l0.e[1] * u * u - way2, 0, 3)
-const tClick2 = tOn2 + tRoll2
 const pClick2 = add(drop.p, l0.e, way2)
+const hs = striker({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3, stop: hitStop, timeAt }, { t: tOn2 + tRoll2, p: pClick2, th: S.thing(2, flipS.id), n: l0.n, steel })
+const tClick2 = hs ? hs.t : tOn2 + tRoll2
+if (hs) for (const [k, tr] of Object.entries(hs.tracks)) tracks[k].push(...tr)
 name('click2', tClick2, 'blow', flipS.id)
+if (round && P.lampsWith === 'click2') name('lampsOut', tClick2, 'cue')
 const nClick2 = frame(tClick2)
 name('catchHeld', timeAt(nClick2 + P.catchAfter), 'cue', flipS.id)
 name('doorLit', timeAt(nClick2 + P.doorLitAfter), 'cue')
@@ -828,7 +837,7 @@ let nearAfter = 9
 for (let t = tSteelOut; t < tPlunk; t += 1 / (fps * 8)) {
   if (Math.abs(t - tStop) < 1 / (fps * 4)) continue
   const sl = steel[0].legs.reduce((a, q) => (q.t <= t ? q : a))
-  const him = t < tKickBack ? flown(w4.hS.p, w4.vBack, t - tSign) : t < tStop ? flown(K.p, blow.v0, t - tKickBack) : !P.steelThrow || t < tOn2 ? flown(blow.q, vThrown, t - tStop) : t < tClick2 ? add(drop.p, l0.e, along2 * (t - tOn2) + 0.5 * g * l0.e[1] * (t - tOn2) * (t - tOn2)) : t < tClick3 ? pClick2 : t < foot5.t ? flown(leg5.p, leg5.v, t - tClick3) : null
+  const him = t < tKickBack ? flown(w4.hS.p, w4.vBack, t - tSign) : t < tStop ? flown(K.p, blow.v0, t - tKickBack) : !P.steelThrow || t < tOn2 ? flown(blow.q, vThrown, t - tStop) : hs && t >= tOn2 + tRoll2 && t < tClick2 ? hs.at(t) : t < tClick2 ? add(drop.p, l0.e, along2 * (t - tOn2) + 0.5 * g * l0.e[1] * (t - tOn2) * (t - tOn2)) : t < tClick3 ? pClick2 : t < foot5.t ? flown(leg5.p, leg5.v, t - tClick3) : null
   if (!him) break
   const apart = len(sub(flown(sl.p, sl.v, t - sl.t), him))
   if (t >= tSign) nearSteel = Math.min(nearSteel, apart)
@@ -882,7 +891,8 @@ const out = {
   tracks: JSON.parse(JSON.stringify(tracks, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))),
   steel: JSON.parse(JSON.stringify(steel, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))),
   causes: causes.map((c) => ({ name: c.name, n0: frame(c.t0), n1: until(c.t1), t0: Math.round(c.t0 * 1e6) / 1e6, t1: Math.round(c.t1 * 1e6) / 1e6 })),
-  fire: [{ n: 0, state: 'none' }]
+  fire: [{ n: 0, state: 'none' }],
+  ...(backed ? { leaps: backed.leaps.map((x) => ({ ...x, n: frame(x.t) })) } : {})
 }
 writeFileSync(root + '/src/scenes/pinball/take' + lay + win + '.json', JSON.stringify(out, null, 1) + '\n')
 for (const n of notes) say(n.join(' '))

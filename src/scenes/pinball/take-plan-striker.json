@@ -1,0 +1,106 @@
+{
+  "about": {
+    "v": "THE HIGH STRIKER, unit 2 of the Street's beating: the numbers of pipeline/change002/pinball-take-striker.mjs. From the stand on the right Street flipper a flipper bats him up the Street, round after round, to a mark that stands higher each round; he comes back down onto a flipper, either one, and that one bats him next; the last round brings him down onto the stand's flipper and along it to the stand, where the take's own click takes him.",
+    "what": "what this plan is"
+  },
+  "highStriker": {
+    "v": false,
+    "what": "the unit's own switch: off, the module returns nothing and every take is as it was; on, the rounds below are laid between the stand at the flipper and the take's double click"
+  },
+  "batStand": {
+    "v": 2,
+    "what": "frames the whole take stands on each bat"
+  },
+  "batUp": {
+    "v": 2,
+    "what": "frames the flipper stands up after a bat before it falls back to its rest"
+  },
+  "blowsApart": {
+    "v": 8,
+    "what": "fewest frames between one hard blow and the next"
+  },
+  "steelClear": {
+    "v": 1.5,
+    "what": "fewest balls between his middle and a steel ball's while the unit runs; two balls that touch stand 1 apart"
+  },
+  "rounds": {
+    "v": [
+      {
+        "on": "street.sling.left",
+        "kind": "sling",
+        "name": "striker.sling",
+        "at": 0.5,
+        "up": 12,
+        "down": 10,
+        "stand": 0
+      },
+      {
+        "on": "street.police",
+        "kind": "road",
+        "deg": -59.2571,
+        "pace": 0.8638,
+        "marks": [
+          {
+            "on": "street.police",
+            "name": "striker.police",
+            "stand": 2
+          }
+        ],
+        "spins": [],
+        "home": "street.flipper.left",
+        "frames": [
+          12,
+          26
+        ],
+        "turn": [
+          "pace",
+          "deg"
+        ]
+      },
+      {
+        "on": "street.top",
+        "kind": "road",
+        "deg": -56.2453,
+        "pace": 0.966,
+        "marks": [
+          {
+            "on": "street.police.roof",
+            "name": "striker.roofGraze",
+            "graze": true
+          },
+          {
+            "on": "street.top",
+            "name": "striker.top",
+            "stand": 3
+          }
+        ],
+        "spins": [
+          "striker.spinner",
+          "striker.spinnerBack"
+        ],
+        "home": "street.flipper.right",
+        "land": "striker.land",
+        "spinKeep": 0.932,
+        "frames": [
+          18,
+          35,
+          2
+        ],
+        "turn": [
+          "pace",
+          "keep",
+          "deg"
+        ]
+      }
+    ],
+    "what": "the rounds in order, each mark higher up the Street than the one before: the thing struck (on), its kind, the name of its blow, the part of a slingshot's face from its top (at), the frames from the bat to the mark (up, an even count), the frames the take stands on the mark's blow (stand), the frames from the mark home to the flipper (down; stand and down together an even count) A round of the kind road is an honest one: deg is the angle of the bat on the page (0 to the right, minus 90 straight up the Street), pace its part of full, marks the things that turn him like a mirror, in order, each with its name and the frames it stands, spins the names of the spinner's whirls in order (he passes through it), home the flipper he comes down to, which bats him next; land names the last landing, on the stand's flipper above the stand, from where he runs down it to the stand. frames are the whole counts of frames after the bat at which the hard blows fall, in order, then the landing, then (with land) the run down the flipper to the stand; turn names what is turned for each of those counts in the same order: pace (the bat's), deg (its angle), keep (spinKeep, the part of his pace the spinner leaves him at each pass). A mark with graze is a cue and has no stand."
+  },
+  "spinReach": {
+    "v": 0.4,
+    "what": "balls past either end of the spinner that his middle may pass and still whirl it: his rim covers its end by a tenth of a ball at least"
+  },
+  "spinKeepLeast": {
+    "v": 0.85,
+    "what": "the least part of his pace the spinner may leave him as he passes through it"
+  }
+}
