@@ -1,4 +1,4 @@
-import { BRACE, ROAR, SLAMS, STAB, SWIPE, bossStandAt, pinnedAt } from '../../../boss/film/act'
+import { BRACE, ROAR, SLAMS, STAB, SWIPE, bossStandAt, headingAt, pinnedAt } from '../../../boss/film/act'
 import { SLAM } from '../../../boss/film/breaks'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { BIG } from '../../../boss/tune'
@@ -12,6 +12,7 @@ import { CALM, type MachineStates } from './machine-states'
 // The machine's acts by name over a place (the boss helper's file). An act borrows the old body's move by a frame of the old film, read from the old
 // film's own tables; where that frame is pinned to an old place, the whole body is carried to the place of the table of record. On a borrowed frame
 // of the old fight everything of the old look but the body itself is hidden for that frame: the old floor marks, pits and fire lie at old places.
+// Where the old frame turns the body by its own heading (the old strafe to the old crawl), the body is turned back about its own place.
 export const LEFT = Math.PI
 export const HULL = { z: 57, eye: { fore: 154, z: 230 }, button: { z: 133 }, bores: { fore: 115, z: 51, side: 29 }, foot: { fore: 161, side: 143 }, cannon: { back: 203, z: 105 }, spear: 271 } as const
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
@@ -125,7 +126,9 @@ export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => vo
   m.group.visible = s.hidden !== true
   if (s.hidden === true) return
   const old = s.old ?? OLD.calm
-  const pin = pinnedAt(old) ? bossStandAt(old) : null
+  const stood = pinnedAt(old) ? bossStandAt(old) : null
+  const faced = stood ? stood.heading : headingAt(old)
+  const pin = stood ?? (faced !== null ? { x: s.x, y: s.y, heading: faced } : null)
   const turn = pin ? s.heading - pin.heading : 0
   const far = s.him ?? pointOf(s, 300, 0, 0)
   let him = { x: far.x, y: far.y }
