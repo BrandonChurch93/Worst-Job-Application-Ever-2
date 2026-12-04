@@ -271,14 +271,15 @@ export const roomTime = (n: number): number => (n < 0 ? -1 : 0.66 * ramp(n, '5.2
 // What stands shoots up from 6.4 (EN-02): pillars and panes first, the corner guns last, all up by 7.1.
 export const roomRise = (n: number): number => 1.0 + 0.9 * ramp(n, '6.4', '7.1')
 
-// THE LEDGER'S ROWS OF THE ROOM (wreck helper's ledger v1 with the director's ruling of 1:42 AM): from its place on, the room no longer draws the thing.
+// THE LEDGER'S ROWS OF THE ROOM (wreck helper's ledger v1 with the director's rulings of 1:42 AM and 1:59 AM, December 4: the swept beam of bar 13
+// cuts the left far inner pillar, the left far outer one falls to the first beam of 37.1): from its place on, the room no longer draws the thing.
 export const ROOM_FALLS: readonly { id: string; at: string }[] = [
-  { id: 'pillar.0', at: '13.3' },
+  { id: 'pillar.1', at: '13.3' },
   { id: 'pane.1', at: '15.2' },
   { id: 'pane.0', at: '16.2+' },
   { id: 'pillar.2', at: '17.1' },
   { id: 'pillar.6', at: '36.4' },
-  { id: 'pillar.1', at: '37.1' },
+  { id: 'pillar.0', at: '37.1' },
   { id: 'pillar.3', at: '37.2' },
   { id: 'pillar.4', at: '46.1' },
   { id: 'pillar.5', at: '52.4' },
