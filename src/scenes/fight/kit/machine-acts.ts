@@ -194,9 +194,12 @@ export const leaned = (n: number, blows: readonly Blow[], him: Him, rest?: { x: 
   const p = wayAt(n), s = standAt(n), a = aimed(n, blows, him), h = him(n)
   return { x: s.x + a.dx, y: s.y + a.dy, heading: s.heading + a.turn, walked: p.walked, vx: p.vx, vy: p.vy, him: h ? { x: h.x, y: h.y } : rest }
 }
+// The swept beam is the old body's own blast. It is asked half way through the time the blast stands and at half the width of this morning's first
+// pass: the old code then draws its glare at the mouth four tenths as large and the bar six tenths as wide, so the bar is seen to its foot.
+const BLAST = { wide: BIG.wide, age: BIG.beam / 2 } as const
 export const beam = (n: number, s: { x: number; y: number; heading: number }, to: { x: number; y: number }, lit = true): ViewBig => {
   const from = pointOf(s, 0, 0, 0)
-  return { tell: 1, aim: Math.atan2(to.y - from.y, to.x - from.x), firedAt: lit ? secondsOf(n) - 1 / GRID.fps : null, x0: from.x, y0: from.y, x1: to.x, y1: to.y, width: BIG.wide * 2 }
+  return { tell: 1, aim: Math.atan2(to.y - from.y, to.x - from.x), firedAt: lit ? secondsOf(n) - BLAST.age : null, x0: from.x, y0: from.y, x1: to.x, y1: to.y, width: BLAST.wide }
 }
 const EVERY = 7
 export const burst = (n: number, from: string, until: string, aim: number): [ViewGun, ViewGun] => {
