@@ -1,0 +1,17 @@
+scratch, unread: wiring's uncommitted trial tree named m9, as a patch on the commit efccfe7c. Files: src/boss/fight/choreo.ts 
+Text only, outside src, taken in by nothing. The switch file src/film-order.json is not in it.
+diff --git a/src/boss/fight/choreo.ts b/src/boss/fight/choreo.ts
+index 89444308f..78d5ecadc 100644
+--- a/src/boss/fight/choreo.ts
++++ b/src/boss/fight/choreo.ts
+@@ -1218,5 +1218,6 @@ LAID = true
+ // whoever wires the fight's length into the file); with no clock set the two counts are one, and the two families give the same.
+-export const fightPoseAt = (film: number): StandPose | null => fightPoseIn(fightClock(film))
+-export const fightPlaceAt = (film: number): [number, number, number] | null => fightPlaceIn(fightClock(film))
+-export const fightLiftAt = (film: number): [number, number] => fightLiftIn(fightClock(film))
+-export const fightFxAt = (film: number): FightFx => fightFxIn(fightClock(film))
++const TRIAL_ARMS = 9667
++export const fightPoseAt = (film: number): StandPose | null => (film >= TRIAL_ARMS ? null : fightPoseIn(fightClock(film)))
++export const fightPlaceAt = (film: number): [number, number, number] | null => (film >= TRIAL_ARMS ? null : fightPlaceIn(fightClock(film)))
++export const fightLiftAt = (film: number): [number, number] => (film >= TRIAL_ARMS ? [0, 0] : fightLiftIn(fightClock(film)))
++export const fightFxAt = (film: number): FightFx => (film >= TRIAL_ARMS ? { ghosts: [], blasts: [], hits: [], sparks: [] } : fightFxIn(fightClock(film)))

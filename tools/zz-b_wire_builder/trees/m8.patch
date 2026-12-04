@@ -1,0 +1,10 @@
+scratch, unread: wiring's uncommitted trial tree named m8, as a patch on the commit efccfe7c. Files: src/app.ts 
+Text only, outside src, taken in by nothing. The switch file src/film-order.json is not in it.
+diff --git a/src/app.ts b/src/app.ts
+index ab4f42bb7..67ae2eefd 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -460,2 +460,3 @@ export class App {
+     pose(0)
++    ;(window as unknown as { __sceneHook?: (s: unknown) => void }).__sceneHook?.(this.view.scene)
+     await this.engine.picture(this.shot(pose), { samples: count, frame: ownFrame(played) + 1, diagnostic: this.diagnostic })

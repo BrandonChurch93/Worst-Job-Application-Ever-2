@@ -1,0 +1,110 @@
+scratch, unread: wiring's uncommitted trial tree named piece, as a patch on the commit 59376eaa. Files: src/audio/cues.ts src/audio/index.ts src/audio/standin.ts src/copy.ts src/film/retime.ts 
+Text only, outside src, taken in by nothing. The switch file src/film-order.json is not in it.
+diff --git a/src/audio/cues.ts b/src/audio/cues.ts
+index 82920395e..5be31eec8 100644
+--- a/src/audio/cues.ts
++++ b/src/audio/cues.ts
+@@ -213,5 +213,6 @@ export const unitPage: Record<string, string> = { 'marketing': 'marketing', 'ste
+ // keeps: the line is not taken back when its page is left; it is set off by the turn away from that page.
++// beat: a line with no event is set off at the start of this beat in place of its own.
+ // loud: the caption shows the line in capitals, large.
+ // steps.hidesOnRise: the caption leaves when the camera's rise begins, riseAfterFire() of src/ui/rise.ts after the last mark, while the voice goes on.
+-export interface SpokenRow { event: string | null; until: string[]; after?: string; mark?: { phrase: number; event: string }; jump?: string[]; keeps?: boolean; loud?: boolean; steps?: { next: string; last: string; ends?: string; hidesOnRise?: boolean } }
++export interface SpokenRow { event: string | null; until: string[]; after?: string; mark?: { phrase: number; event: string }; jump?: string[]; keeps?: boolean; beat?: string; loud?: boolean; steps?: { next: string; last: string; ends?: string; hidesOnRise?: boolean } }
+ 
+@@ -219,3 +220,6 @@ export const spoken: Record<string, SpokenRow> = {
+   'marketing.stroll.0': { event: null, until: ['button-press'] },
+-  'step1.firstName.0': { event: 'candidate-sensed', until: ['field-done'] },
++  'marketing.apply.0': { event: 'button-press', until: [], keeps: true },
++  'step1.email.0': { event: 'candidate-sensed', until: ['field-done'] },
++  'step1.email.1': { event: 'slab-drop', until: [] },
++  'step1.tug.0': { event: 'arms-out', until: [] },
+   'step1.shredded.0': { event: 'resume-received', until: [] },
+@@ -225,5 +229,4 @@ export const spoken: Record<string, SpokenRow> = {
+   'boss.verify.0': { event: 'checkbox', until: ['boss-formed'] },
+-  'boss.unfold.0': { event: 'boss-formed', until: ['turret-rise', 'power-down'], jump: ['boss-turn'] },
+-  'boss.unfold.1': { event: null, after: 'boss.unfold.0', until: ['turret-rise', 'power-down'], mark: { phrase: -1, event: 'music-in' } },
+-  'boss.unfold.2': { event: null, after: 'boss.unfold.1', until: ['turret-rise', 'power-down'] },
++  'boss.unfold.0': { event: 'button-crack', until: ['boss-formed'] },
++  'boss.unfold.1': { event: 'boss-formed', until: ['turret-rise', 'power-down'], jump: ['boss-turn'], mark: { phrase: -1, event: 'music-in' } },
+   'boss.finish.0': { event: 'finish-arms', until: ['boss-gone'], steps: { next: 'finish-charge', last: 'finish-fire', hidesOnRise: true } },
+@@ -243,2 +246,7 @@ export const markStandsFor: Record<string, string> = { 'boss-music': 'music-in'
+ 
++// The rows that stand in place of rows of `spoken` while the film has a draft opening (src/film-order.json, change note 013): src/audio/standin.ts lays them over, the config loads nothing of the sound.
++export const spokenInDraftOpening: Record<string, SpokenRow> = {
++  'marketing.apply.0': { event: null, beat: 'marketing.ticker', until: [], keeps: true }
++}
++
+ // The lines an event of the stage on a page sets off, in table order.
+diff --git a/src/audio/index.ts b/src/audio/index.ts
+index 30b6973c3..8e2b1fe5c 100644
+--- a/src/audio/index.ts
++++ b/src/audio/index.ts
+@@ -989,3 +989,3 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
+       for (const [key, row] of Object.entries(spoken)) {
+-        if (row.event !== null || row.after !== undefined || lines.get(key)?.beat !== id) continue
++        if (row.event !== null || row.after !== undefined || (row.beat ?? lines.get(key)?.beat) !== id) continue
+         desk.restart()
+diff --git a/src/audio/standin.ts b/src/audio/standin.ts
+index 62a628bc9..70e54107c 100644
+--- a/src/audio/standin.ts
++++ b/src/audio/standin.ts
+@@ -5,3 +5,3 @@
+ // A line on marks is kept as any other is: with a take its times are the take's, and until then they are the stand-in's.
+-import { config } from '../config'
++import { config, OPENING_WAY } from '../config'
+ import { narration } from '../copy'
+@@ -9,5 +9,7 @@ import { sayable } from '../ui/said'
+ import shipped from '../../public/audio/index.json'
+-import { spoken, unitPage } from './cues'
++import { spoken, spokenInDraftOpening, unitPage } from './cues'
+ import { riseAfterFire } from '../ui/rise'
+ 
++if (OPENING_WAY !== 'scroll') Object.assign(spoken, spokenInDraftOpening)
++
+ export const wordCount = (text: string): number => text.split(/\s+/).filter((w) => w.length > 0).length
+@@ -16,2 +18,5 @@ export interface Phrase { words: string; from: number; to: number }
+ 
++// The parts of a line: at its pause marks, and where it has none at its sentence ends (a stand-in until takes with word times exist). Three dots end no sentence.
++export const partsOf = (text: string, pauseMark: string): string[] => (text.includes(pauseMark) ? text.split(pauseMark) : text.split(/(?<=[^.][.!?])\s+/))
++
+ // The phrases of a line with the seconds, from the line's start, over which each is shown.
+@@ -20,3 +25,3 @@ export function phrasesOf(text: string, pauseMark: string, wordsPerSecond: numbe
+   let before = 0
+-  for (const part of text.split(pauseMark)) {
++  for (const part of partsOf(text, pauseMark)) {
+     const words = part.trim().split(/\s+/).filter((w) => w.length > 0).join(' ')
+@@ -46,3 +51,3 @@ export function phrasesOver(text: string, pauseMark: string, seconds: number): P
+ 
+-type Film = Record<string, { at: number; text: string; loud?: boolean; join?: string; standIn?: { seconds: number; starts: number[] } }[]>
++type Film = Record<string, { at: number; text: string; parts?: string[]; loud?: boolean; join?: string; standIn?: { seconds: number; starts: number[] } }[]>
+ 
+@@ -50,3 +55,3 @@ type Film = Record<string, { at: number; text: string; loud?: boolean; join?: st
+ export function phrasesAt(text: string, pauseMark: string, starts: number[], seconds: number): Phrase[] {
+-  const words = text.split(pauseMark).map((part) => part.trim().split(/\s+/).filter((w) => w.length > 0).join(' ')).filter((w) => w.length > 0)
++  const words = partsOf(text, pauseMark).map((part) => part.trim().split(/\s+/).filter((w) => w.length > 0).join(' ')).filter((w) => w.length > 0)
+   return words.map((w, k) => ({ words: w, from: starts[k] ?? seconds, to: starts[k + 1] ?? seconds }))
+@@ -79,3 +84,4 @@ export function standIns(film: Film = narration.film as Film, drafts: Film = dra
+     const kept = take !== undefined && take.words === line.text && take.seconds > 0
+-    const phrases = kept ? (take.starts ? phrasesAt(line.text, pauseMark, take.starts, take.seconds) : phrasesOver(line.text, pauseMark, take.seconds)) : line.standIn ? phrasesAt(line.text, pauseMark, line.standIn.starts, line.standIn.seconds) : phrasesOf(line.text, pauseMark, wordsPerSecond)
++    const marked = line.parts ? line.parts.join(` ${pauseMark} `) : line.text
++    const phrases = kept ? (take.starts ? phrasesAt(marked, pauseMark, take.starts, take.seconds) : phrasesOver(marked, pauseMark, take.seconds)) : line.standIn ? phrasesAt(marked, pauseMark, line.standIn.starts, line.standIn.seconds) : phrasesOf(marked, pauseMark, wordsPerSecond)
+     out.set(key, { key, id: `line.${key}`, beat, index, page: keyPage(key), at: line.at, text: line.text, words: sayable(line.text, pauseMark), seconds: kept ? take.seconds : phrases.length ? phrases[phrases.length - 1]!.to : 0, phrases, draft: !settled, loud: line.loud === true || spoken[key]?.loud === true, join: line.join ?? ' ', kept, ...(kept && take.peak !== undefined ? { peak: take.peak } : {}), ...(kept && take.holdEnd !== undefined && take.holdEnd > 0 && take.holdEnd < take.seconds ? { holdEnd: take.holdEnd } : {}) })
+diff --git a/src/copy.ts b/src/copy.ts
+index 2e00c68c6..154462b96 100644
+--- a/src/copy.ts
++++ b/src/copy.ts
+@@ -16,3 +16,3 @@ export const narration: Narration = rawNarration
+ 
+-export interface FilmLine { at: number; text: string }
++export interface FilmLine { at: number; text: string; say?: string }
+ 
+diff --git a/src/film/retime.ts b/src/film/retime.ts
+index 93121f4b2..ab2f913ed 100644
+--- a/src/film/retime.ts
++++ b/src/film/retime.ts
+@@ -30,3 +30,3 @@ export function lineStarts(events: FilmEvent[], script: Map<string, StandIn> = s
+     if (line === undefined) continue
+-    const beat = c.film.beats.find((b) => b.id === keyBeat(key))
++    const beat = c.film.beats.find((b) => b.id === (row.beat ?? keyBeat(key)))
+     const base = beat === undefined ? undefined : unitStart.get(beat.unit)

@@ -1,0 +1,23 @@
+scratch, unread: wiring's uncommitted trial tree named p1, as a patch on the commit efccfe7c. Files: src/boss/film/shots.ts 
+Text only, outside src, taken in by nothing. The switch file src/film-order.json is not in it.
+diff --git a/src/boss/film/shots.ts b/src/boss/film/shots.ts
+index d952951be..6395ac379 100644
+--- a/src/boss/film/shots.ts
++++ b/src/boss/film/shots.ts
+@@ -4,2 +4,3 @@ import { CUE, SAID, SCENE } from './cues'
+ import { arrowAt, fightAt } from './path'
++import { fightClock } from '../fight/score'
+ 
+@@ -128,3 +129,3 @@ export const sceneRow = (frame: number): Row | null => (SHOTS_ON ? ROWS.find((r)
+ // `frame`: the film frame being drawn, whole, so that every step of one shutter is in the same row. `at`: the step's own place in the film, by which the lens moves inside the row.
+-export function sceneShot(frame: number, at: number, pointer: V3, boss: V3): Shot | null {
++function sceneShotZ(frame: number, at: number, pointer: V3, boss: V3): Shot | null {
+   const r = sceneRow(frame)
+@@ -195 +196,7 @@ export function horizonIn(l: FilmLens): number | null {
+ export const SKY_ROWS = { SLAM: 'slam-rear', STAGE2: 'change', BEAMS3: 'beams', FALL: 'fall' } as const
++
++export function sceneShot(frame: number, at: number, pointer: V3, boss: V3): Shot | null {
++  const zz = sceneShotZ(frame, at, pointer, boss)
++  if (zz) ((globalThis as { __zzShots?: unknown[] }).__zzShots ??= []).push({ frame, at, seen: at, own: fightClock(at), row: sceneRow(frame)?.name, fighter: fighter(at), pointer, boss, eye: zz.pose.eye, target: zz.pose.target, who: String(new Error().stack).split('\n').slice(2, 6).map((l) => l.trim().replace(/^at /, '')).join(' < ') })
++  return zz
++}
