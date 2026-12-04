@@ -33,7 +33,10 @@ describe('the lens of sequences 4 and 5', () => {
       const v = shoulder(take, n), b = take.ballAt(n)
       const he = seen(v, [b.x, b.y, b.z + 0.5]), top = seen(v, DOORS_TOP), mid = seen(v, DOORWAY)
       expect(top.y, `n ${n}`).toBeCloseTo(SHOULDER.top, 3)
-      expect(Math.abs(mid.x - 0.5), `n ${n}`).toBeLessThan(0.01)
+      // on the click he and the door stand as far either side of the picture's middle; never more than a ball's width apart across
+      if (n === click) expect(Math.abs(mid.x + he.x - 1), `n ${n}`).toBeLessThan(0.01)
+      // the lens clear of the cap of the pipe's mouth, on the table's middle line at its foot
+      expect(v.eye[0], `n ${n}`).toBeGreaterThanOrEqual(10 + SHOULDER.clear - 1e-9)
       expect(mid.y, `n ${n}`).toBeLessThan(he.y - he.ball)
       expect(Math.abs(he.x - mid.x) * (16 / 9), `n ${n}`).toBeLessThan(he.ball)
       expect(he.ball, `n ${n}`).toBeGreaterThanOrEqual(1 / 8)
