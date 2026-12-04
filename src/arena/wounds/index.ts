@@ -28,6 +28,7 @@ import { FURROW, stoneFlight, stoneCoversFrom, frontAt, tornAt, beamEnd, furrowH
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow, restsAt } from './arrow'
 import { heaveRocks, heaveSlabs } from './heave'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
+import { FALL, makeFall } from './fall'
 import { BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
 export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void; dispose(): void }
@@ -634,6 +635,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   const car = new THREE.Vector3(), back = new THREE.Matrix4()
 
   stands?.place(rafts.map((r) => r.group))
+  // (TRIAL, order 674: what the machine's strike does to the ground where it lands. Gone from the frame the finishing beam is fired.)
+  const struck = keep(makeFall(seed, stone, lit))
+  ;(rafts[slabOf(FALL.at[0], FALL.at[1])]?.group ?? root).add(struck.object)
 
   const pose = (_view: BossView, upright = 0, _light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void => {
     const f = filmFrameNow()
@@ -648,6 +652,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     needSlabMap()
     now.frame.value = f
     now.dim.value = Math.max(NIGHT, roomDimNow())
+    { const dbg = (globalThis as any).__sw?.fall as number | undefined /* DBG, trial only: an age forced from the draw tool */; struck.pose(dbg !== undefined ? FALL.strike + dbg : playedNow(f), dbg !== undefined || f < CUE.FIRE, now.dim.value) }
     // (paler than the pane's own shards: the glass on the lips is pale green in the approved picture)
     paneStuff.color.setRGB(1.25, 1.02, 1.06).multiplyScalar(0.3 + 0.7 * now.dim.value)
     now.night.value = roomLightNow()

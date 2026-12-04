@@ -1,7 +1,6 @@
 import { config, stepHz } from '../../config'
 import { hash01 } from '../../core/random'
 import type { Acting } from '../../cursor/body'
-import { setArrowOneSample } from '../../film-sharp'
 import { boxOf, drawLayout } from '../../shell/layout'
 import { block } from '../../shell/metrics'
 import { SCREEN_H, TYPE } from '../../shell/parts'
@@ -12,12 +11,8 @@ import { CAP_TOP, DECK, DECK_TOP, hatchCentre, homePlaces, keyAt, onDeck, seatIn
 import { buildLayout, FIELDS, SLAB, STAGES, stageState, type FieldName } from './layout'
 import { makeResume } from './resume'
 import { filmCamera, makePlan, makePlanSolo, ONE, pointerAt, soloCamera, SHRED, START, SWAP, TIMES, type Plan } from './script'
-import { SOLO, soloDraft, soloNow, soloOneSample } from './solo'
+import { SOLO, soloDraft, soloNow } from './solo'
 import { BLAST, Turrets, TURRET, type TurretsState } from './turrets'
-
-// The film's one-field step 1 hands its answer in to the arrow's one sample (src/film-sharp.ts): the frames soloOneSample names are drawn from the shutter's first sample, the frames he is thrown
-// (film frames 1672 to 1697 of the file's count, which is the count the film hands in) from its last. With the trial off soloOneSample is false on every frame, and the film as it stands keeps the open shutter.
-setArrowOneSample((frame) => (soloOneSample(frame) ? (frame >= 1672 && frame < 1698 ? 'last' : 'first') : false))
 
 const live = config.live
 const heights = config.scale.heights
@@ -29,8 +24,6 @@ const SWING = 0.12
 const SHAKE = { seconds: 0.25, px: 5.5, reach: 460, hop: 15 }
 // The stem a blown cap leaves in its well: a square post `side` px across (`bit`: the mark by which the slabs' maker knows it, its `POST_BIT`)
 const POST = { side: 13, bit: -2 }
-// The marks by which the slabs' maker knows the lip of deck metal bent up at a torn well and the bare stem of a shallow one (its `LIP_BIT` and `BARE_BIT`), and a thin pale edge of the deck's metal (`RIM_BIT`)
-const WELL_BITS = { lip: -3, bare: -4, rim: -5 }
 const RATTLE = { seconds: 0.22, px: 2.4 }
 const NEAR = 130
 const SINGE = 0.2
@@ -100,7 +93,7 @@ const BREAKS: [number, number, number, number][] = [
   ...PLATES.plates.flatMap((q) => q.points.map((a, k) => [a[0]!, a[1]!, q.points[(k + 1) % q.points.length]![0]!, q.points[(k + 1) % q.points.length]![1]!] as [number, number, number, number])),
   ...PLATES.runs.flatMap((r) => r.slice(1).map((b, k) => [r[k]![0]!, r[k]![1]!, b[0]!, b[1]!] as [number, number, number, number]))
 ]
-export const offBreak = (x: number, y: number): number => Math.min(...BREAKS.map(([ax, ay, bx, by]) => {
+const offBreak = (x: number, y: number): number => Math.min(...BREAKS.map(([ax, ay, bx, by]) => {
   const t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1), 0, 1)
   return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t)
 }))
@@ -129,9 +122,7 @@ interface State {
   slabClear: number
   broken: { key: number; t: number; ux: number; uy: number; x: number; y: number }[]
   // One field: the caps a blast knocked off their keys (SOLO.pops): `t` the seconds since
-  popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number; well?: 'torn' | 'bare' }[]
-  // One field: the caps a blast left knocked askew in their seats (SOLO.dents)
-  dented: { key: number; sunk: number; lean: [number, number]; push: [number, number] }[]
+  popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number }[]
   craters: { x: number; y: number; t: number }[]
   accepted: boolean
   slow: number
@@ -329,7 +320,7 @@ export function makePage(): PageLogic {
 
   const fresh = (mode: Mode, seed: number): State => ({
     mode, seed, time: 0, phase: 'rest', phaseTime: 0, stage: 0, stageTime: SWAP.in, fields: { done: 0, total: STAGES.length }, board: 0, boardUp: false, values: { name: '', email: '' },
-    queue: [], held: '', click: 0, keyDown: {}, drum: 0, shock: 0, slabs: [], slabDue: [], slabClear: -1, broken: [], popped: [], dented: [], craters: [], accepted: false, slow: 0, slowFired: false, realFired: false,
+    queue: [], held: '', click: 0, keyDown: {}, drum: 0, shock: 0, slabs: [], slabDue: [], slabClear: -1, broken: [], popped: [], craters: [], accepted: false, slow: 0, slowFired: false, realFired: false,
     singe: 0, armed: false, seat: 9, shake: 9, shakeAt: { x: 0, y: 0 }, struckAt: { x: 0, y: 0 }, shakeAmp: 1, thud: 9, thudKey: -1, thudLean: { x: 0, y: 1 }, caret: 9, glow: 9,
     pressed: -1, skipped: false, cleaned: false, done: false, solo: false, fixing: false, blown: 0, loose: [], jolts: [], cue: 0, cx: START.x, cy: START.y, acted: null
   })
@@ -460,16 +451,10 @@ export function makePage(): PageLogic {
     const emit: Emit = (name, x, y, hit) => {
       io.emit(name, x, y, hit)
       if (name === 'bolt-hit' && !hit && s.shock <= 0 && s.acted !== 'proud' && Math.hypot(x - body.x, y - body.y) < NEAR) io.cursor.react('flinch')
-      const last = SOLO.shots[SOLO.shots.length - 1]!.on
-      if (name === 'bolt-hit' && !hit && s.solo && typeof last !== 'string' && Math.hypot(x - last[0], y - last[1]) < 3) io.cursor.shy(x, y)
       // One field: a blast that bursts on a cap written in SOLO.pops knocks it off its key
       const pop = s.solo && name === 'bolt-hit' && !hit ? SOLO.pops.find((q) => Math.hypot(x - q.on[0], y - q.on[1]) < 3) : undefined
       const popKey = pop ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
-      if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn, well: pop.well })
-      // One field: a blast that bursts on a cap written in SOLO.dents leaves it knocked askew in its seat, and it stays so (the deck takes the fire: Builder, December 2, 4:08 PM MT)
-      const dentKey = s.solo && name === 'bolt-hit' && !hit ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
-      const dent = dentKey >= 0 ? SOLO.dents.find((q) => q.key === seats[dentKey]!.name) : undefined
-      if (dent && !s.dented.some((q) => q.key === dentKey)) s.dented.push({ key: dentKey, sunk: dent.sunk, lean: dent.lean, push: dent.push })
+      if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn })
       if ((name === 'bolt-hit' || (s.solo && name === 'bolt-fire')) && !hit && s.shake >= SHAKE.seconds && onDeck(x, y)) {
         s.shake = 0
         s.shakeAmp = TAP.shake
@@ -743,7 +728,7 @@ export function makePage(): PageLogic {
       const a = ctx.applicant ?? { firstName: film.filmFirstName, email: film.filmEmail }
       plan = makePlan(a.firstName, a.email)
       planSolo = makePlanSolo(a.email)
-      if (ctx.mode === 'film' && soloNow(true)) startSolo()
+      if (ctx.mode === 'film' && soloNow()) startSolo()
     },
     step(io: StepIo) {
       s.time = io.time
@@ -756,7 +741,7 @@ export function makePage(): PageLogic {
         s.pressed = 0
       }
       if (s.time < io.dt * 2) act(io, 'confident')
-      if (s.mode === 'film' && !s.solo && s.time < io.dt * 1.5 && soloNow(true)) startSolo()
+      if (s.mode === 'film' && !s.solo && s.time < io.dt * 1.5 && soloNow()) startSolo()
       if (s.mode === 'film') {
         const cues = (s.solo ? planSolo : plan).cues
         while (s.cue < cues.length && cues[s.cue]!.at <= s.time) {
@@ -993,13 +978,6 @@ export function makePage(): PageLogic {
             at.y += knocked.push[1]
             thrown = true
           }
-          // One field: a cap a blast knocked askew lies pushed aside in its seat, so that its dark well shows beside it
-          const dent = s.solo ? s.dented.find((k) => k.key === key) : undefined
-          if (dent) {
-            at.x += dent.push[0]
-            at.y += dent.push[1]
-            thrown = true
-          }
           let pin = 0
           s.slabs.forEach((b, n) => {
             if (!b.landed || !(at.x < b.x + SLAB.w && at.x + seat.w > b.x && at.y < b.y + SLAB.h && at.y + seat.h > b.y)) return
@@ -1032,8 +1010,7 @@ export function makePage(): PageLogic {
           const held = pinned ? pin : struck !== 0 ? struck : tap
           const sunk = clamp(held, -0.25, 1)
           // One field: the key the hit fell on stays down in its bed, tipped, from the frame after the hit
-          // (and a cap a blast knocked askew stays down in its bed, tipped its own way)
-          const bent: { sunk: number; lean: number[] } | null = s.solo && charred && !down && tick !== 0 ? SOLO.hit : dent && !down ? dent : null
+          const bent = s.solo && charred && !down && tick !== 0 ? SOLO.hit : null
           const press = sunk * TRAVEL + wave + (askew && !down ? askew.sunk * TRAVEL : 0) + (bent ? bent.sunk * TRAVEL : 0)
           const top = CAP_TOP + off + hop - press
           if (key === s.thudKey) strikeTop = Math.max(strikeTop, top)
@@ -1048,7 +1025,7 @@ export function makePage(): PageLogic {
           const sink = sinks && down && !pinned ? clamp(struck, -1, 1) : driven
           const tipX = lean * (down ? 0 : s.thudLean.x) * Math.min(1, SLAB_HOP.wide / seat.w) + (askew && !down ? askew.lean[1] * Math.min(1, SLAB_HOP.wide / seat.w) : bent ? bent.lean[1] : 0)
           const tipY = lean * (down ? 1 : s.thudLean.y) + (askew && !down ? askew.lean[0] : bent ? bent.lean[0] : 0)
-          over[`key-${seat.name}`] = { x: at.x, y: at.y, z0: DECK_TOP + off + hop, z1: top, mechanism: top >= heights.machineMinTop, moved: away, ...(down ? { tone: 'pocket' as const } : {}), v: [depth, hop, 0, heat, tipY, tipX, ...(sinks ? [sink] : []), ...(dent && sinks ? [1] : [])] }
+          over[`key-${seat.name}`] = { x: at.x, y: at.y, z0: DECK_TOP + off + hop, z1: top, mechanism: top >= heights.machineMinTop, moved: away, ...(down ? { tone: 'pocket' as const } : {}), v: [depth, hop, 0, heat, tipY, tipX, ...(sinks ? [sink] : [])] }
           const legend = boxOf(layout, `key-${seat.name}`)
           const label = seat.name === 'space' ? null : boxOf(layout, `key-${seat.name}-legend`)
           if (label) over[`key-${seat.name}-legend`] = !seen ? null : { x: label.x + (at.x - legend.x) - TIP.lever * tipX + SINK.x * sink, y: label.y + (at.y - legend.y) - TIP.lever * tipY + SINK.y * sink, z0: top, z1: top, moved: away }
@@ -1388,72 +1365,9 @@ export function makePage(): PageLogic {
           const seat = seats[k.key]!
           const q = popAt(k)
           const bed = DECK_TOP + off
-          const W = SOLO.wells
-          const inset = k.well === 'torn' ? W.torn.inset : k.well === 'bare' ? W.bare.inset : 7
-          const wx = seat.x + inset
-          const wy = seat.y + inset
-          const ww = seat.w - 2 * inset
-          const wh = seat.h - 2 * inset
-          out.push({ id: `slab-crack-pop${k.key}-well`, part: 'slabs', kind: 'box', x: wx, y: wy, w: ww, h: wh, z0: bed + 0.5, z1: bed + 0.5, tone: 'dark', v: k.well === 'bare' ? [1, W.bare.dark] : [1] })
-          if (k.well === 'bare') {
-            // A shallow well is a recess, not a grey box: its upper and left walls stand in their own shade, its lower and right walls are lit, its upper edge is a thin pale rim, and the stem throws its shade down and to the right
-            const [wall, dark, cast] = W.bare.shade
-            const rim = W.bare.rim
-            out.push({ id: `slab-crack-pop${k.key}-s0`, part: 'slabs', kind: 'box', x: wx, y: wy, w: ww, h: wall, z0: bed + 0.56, z1: bed + 0.56, tone: 'dark', v: [1, dark] })
-            out.push({ id: `slab-crack-pop${k.key}-s1`, part: 'slabs', kind: 'box', x: wx + wall / 2 - (wh - wall) / 2, y: wy + wall + (wh - wall) / 2 - wall / 2, w: wh - wall, h: wall, z0: bed + 0.56, z1: bed + 0.56, rot: Math.PI / 2, tone: 'dark', v: [1, dark] })
-            out.push({ id: `slab-crack-pop${k.key}-s2`, part: 'slabs', kind: 'box', x: seat.cx - W.bare.stem / 2 + cast, y: seat.cy + W.bare.stem / 2, w: W.bare.stem, h: cast, z0: bed + 0.56, z1: bed + 0.56, tone: 'dark', v: [1, dark] })
-            out.push({ id: `slab-crack-pop${k.key}-s3`, part: 'slabs', kind: 'box', x: seat.cx + W.bare.stem / 2 + cast / 2 - (W.bare.stem - cast) / 2, y: seat.cy - W.bare.stem / 2 + cast + (W.bare.stem - cast) / 2 - cast / 2, w: W.bare.stem - cast, h: cast, z0: bed + 0.56, z1: bed + 0.56, rot: Math.PI / 2, tone: 'dark', v: [1, dark] })
-            out.push({ id: `slab-bit-pop${k.key}-rim0`, part: 'slabs', kind: 'box', x: wx - rim, y: wy - rim, w: ww + 2 * rim, h: rim, z0: bed - 1.6, z1: bed + 0.4, tone: 'raised', v: [0, 0, WELL_BITS.rim, 0] })
-            out.push({ id: `slab-bit-pop${k.key}-rim1`, part: 'slabs', kind: 'box', x: wx, y: wy + wh - rim, w: ww, h: rim, z0: bed - 1.6, z1: bed + 0.4, tone: 'raised', v: [0, 0, WELL_BITS.rim, 0] })
-            out.push({ id: `slab-bit-pop${k.key}-rim2`, part: 'slabs', kind: 'box', x: wx + ww - rim, y: wy + wall, w: rim, h: wh - wall - rim, z0: bed - 1.6, z1: bed + 0.4, tone: 'raised', v: [0, 0, WELL_BITS.rim, 0] })
-          }
-          if (k.well === 'torn') {
-            const T = W.torn
-            const torn = (id: string, sx: number, sy: number, a: number, long: number, from: number, to: number): void => {
-              out.push({ id, part: 'slabs', kind: 'box', x: sx + (Math.cos(a) * long) / 2 - long / 2, y: sy + (Math.sin(a) * long) / 2 - from / 2, w: long, h: from, z0: bed + 0.55, z1: bed + 0.55, rot: a, tone: 'dark', v: [1, from, to] })
-            }
-            // The well's edge is torn, not cut: a few bites out of the deck's metal, unlike in size, each ragged with two or three points
-            T.bites.forEach(([side, at, long, root, lean, points], j) => {
-              const out0 = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][side]!
-              const along = side === 0 || side === 2 ? [1, 0] : [0, 1]
-              const bx = side === 0 || side === 2 ? wx + at * ww : side === 1 ? wx + ww : wx
-              const by = side === 1 || side === 3 ? wy + at * wh : side === 2 ? wy + wh : wy
-              for (let p = 0; p < points; p++) {
-                const part = root / points
-                const off = (p + 0.5 - points / 2) * part
-                const a = out0 + lean + (hash01(k.key * 8 + j, p, 152) - 0.5) * 0.9
-                const far = long * (0.5 + 0.5 * hash01(k.key * 8 + j, p, 151))
-                torn(`slab-crack-pop${k.key}-b${j}-${p}`, bx + along[0]! * off - Math.cos(out0) * 2, by + along[1]! * off - Math.sin(out0) * 2, a, far + 2, part * 1.25, 1.2)
-              }
-            })
-            // One long tear from the well to the deck's upper edge; its lower side stands raised and pale
-            let tx = wx + T.tear.at * ww
-            let ty = wy + 1
-            T.tear.parts.forEach(([a, long, from, to], j) => {
-              torn(`slab-crack-pop${k.key}-t${j}`, tx, ty, a, long, from, to)
-              if (j > 0) {
-                const mx = tx + (Math.cos(a) * long) / 2 - Math.sin(a) * (from / 2 + T.tear.rim / 2)
-                const my = ty + (Math.sin(a) * long) / 2 + Math.cos(a) * (from / 2 + T.tear.rim / 2)
-                out.push({ id: `slab-bit-pop${k.key}-rim${j}`, part: 'slabs', kind: 'box', x: mx - (long * 0.8) / 2, y: my - T.tear.rim / 2, w: long * 0.8, h: T.tear.rim, z0: bed - 0.8, z1: bed + 1.2, tone: 'raised', v: [0, 0, WELL_BITS.rim, -a] })
-              }
-              tx += Math.cos(a) * long
-              ty += Math.sin(a) * long
-            })
-            // A flap of the deck's own metal, curled up at the well's east end; its shadow falls on the cap beside it
-            const [wide, tall, , turned] = T.flap
-            out.push({ id: `slab-bit-pop${k.key}-lip`, part: 'slabs', kind: 'box', x: wx + ww - wide + T.foot, y: seat.cy - tall / 2, w: wide, h: tall, z0: bed + 0.6, z1: bed + 2.6, tone: 'raised', v: [0, 0, WELL_BITS.lip, turned] })
-            // (the light comes from the upper left: the flap's shadow lies east of it, on the gutter and on the near edge of the cap beside it)
-            const [castX, castY, castW, castH, castDark] = T.cast
-            out.push({ id: `slab-shadow-pop${k.key}-lip`, part: 'slabs', kind: 'box', x: seat.x + seat.w + castX - castW / 2, y: seat.cy + castY - castH / 2, w: castW, h: castH, z0: CAP_TOP + off + 3, z1: CAP_TOP + off + 3, tone: 'dark', v: [castDark] })
-            // (the deck is dented round the hole: a soft shade on the side of it that faces the light)
-            const [dipX, dipY, dipW, dipH, dipDark] = T.dip
-            out.push({ id: `slab-shadow-pop${k.key}`, part: 'slabs', kind: 'box', x: seat.x + dipX - dipW / 2, y: seat.y + dipY - dipH / 2, w: dipW, h: dipH, z0: bed + 0.45, z1: bed + 0.45, tone: 'dark', v: [dipDark] })
-            const glow = T.glow[0] * clamp(1 - k.t / T.glow[1], 0, 1) ** 2
-            if (glow > 0.01) out.push({ id: `slab-crack-pop${k.key}-glow`, part: 'slabs', kind: 'box', x: wx - 8, y: wy - 8, w: ww + 16, h: wh + 16, z0: bed + 0.7, z1: bed + 0.7, tone: 'dark', v: [glow] })
-          }
-          // (the stem is one square charred post, nearly of the well's own dark: two crossed pale bars read as a first-aid cross or a game mark; Builder and critic, December 2, 8:47 and 8:53 AM MT. In the shallow well it stands bare, one square peg still)
-          const post = k.well === 'bare' ? W.bare.stem : POST.side
-          out.push({ id: `slab-bit-pop${k.key}-stem`, part: 'slabs', kind: 'box', x: seat.cx - post / 2, y: seat.cy - post / 2, w: post, h: post, z0: bed + 0.8, z1: bed + 5.8, tone: 'dark', v: [0, 0, k.well === 'bare' ? WELL_BITS.bare : POST.bit, 0] })
+          out.push({ id: `slab-crack-pop${k.key}-well`, part: 'slabs', kind: 'box', x: seat.x + 7, y: seat.y + 7, w: seat.w - 14, h: seat.h - 14, z0: bed + 0.5, z1: bed + 0.5, tone: 'dark', v: [1] })
+          // (the stem is one square charred post, nearly of the well's own dark: two crossed pale bars read as a first-aid cross or a game mark; Builder and critic, December 2, 8:47 and 8:53 AM MT)
+          out.push({ id: `slab-bit-pop${k.key}-stem`, part: 'slabs', kind: 'box', x: seat.cx - POST.side / 2, y: seat.cy - POST.side / 2, w: POST.side, h: POST.side, z0: bed + 0.8, z1: bed + 5.8, tone: 'dark', v: [0, 0, POST.bit, 0] })
           out.push({ id: `slab-bit-pop${k.key}-0`, part: 'slabs', kind: 'box', x: q.x - seat.w / 2, y: q.y - seat.h / 2, w: seat.w, h: seat.h, z0: q.z, z1: q.z + CAP_TOP - DECK_TOP, r: 6, tone: 'raised', v: [q.a, q.b, -1, q.c] })
           const name = `key-${seat.name}-legend`
           const legend = legendShapes.get(name)
@@ -1601,7 +1515,6 @@ export function makePage(): PageLogic {
       s.slabClear = -1
       s.broken = []
       s.popped = []
-      s.dented = []
       s.craters = []
       s.accepted = false
       s.values = { name: '', email: '' }

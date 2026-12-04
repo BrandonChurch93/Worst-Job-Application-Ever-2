@@ -19,10 +19,6 @@ const WINDOWS = [[1920, 1080], [960, 540], [1280, 720], [1024, 640]]
 // The least clear room on each side of the panel, as a share of the picture's width, the shake of the last step taken off.
 const MARGIN = 0.04
 const S = CAPTION.shout
-// Row 91 and version 20: the film shows the approved words of the shout from content/film-screen.json, film only, so its row is sized from its own letters; the live site's row is untouched.
-const shown = read<{ lines: Record<string, { phrases: { words: string }[] }> }>('content/film-screen.json').lines['boss.finish.0']!.phrases.map((x) => x.words.toUpperCase())
-// The most the film's row may differ in height from the live site's row of the same step, in px of the 1920 film.
-const ROW_SLACK = 2
 
 describe('the shout on one row', () => {
   it('is measured on the panel as it is now: the kept list was made from this src/ui/said.ts', () => {
@@ -87,7 +83,7 @@ describe('the shout on one row', () => {
     expect(shoutMost(1, 2, 1, 1920)).toBeCloseTo((S.low - S.top - S.shakePx - 2 * CAPTION.padY) / 2, 6)
   })
 
-  it('holds the same row in the film: the pictures of the film\'s captions show the approved words on one row, from the same top, in the middle and inside the same width at 1920 by 1080 and at 960 by 540', () => {
+  it('is the same in the film: the pictures of the film\'s captions hold the same boxes at 1920 by 1080 and at 960 by 540', () => {
     for (const [file, width, height] of [['pipeline/change002/shell-film-captions.json', 1920, 1080], ['pipeline/change002/shell-film-captions-960x540.json', 960, 540]] as [string, number, number][]) {
       const film = read<Film>(file)
       expect(film.size).toEqual({ width, height })
@@ -97,14 +93,8 @@ describe('the shout on one row', () => {
       caps.forEach((cap, i) => {
         const s = w.steps[i]!
         expect(cap.key, file).toBe(s.key)
-        const name = `${file}, step ${i}`
-        const [x, y, wide, high] = cap.panel.box as [number, number, number, number]
-        const u = width / 1920
-        expect(cap.panel.words, name).toBe(shown[i])
-        expect(Math.abs(y - s.panel.box[1]!), name).toBeLessThanOrEqual(0.5)
-        expect(Math.abs(x + wide / 2 - width / 2), name).toBeLessThanOrEqual(0.5)
-        expect(wide, name).toBeLessThanOrEqual(S.wide * u + 0.5)
-        expect(Math.abs(high - s.panel.box[3]!), name).toBeLessThanOrEqual(ROW_SLACK * u)
+        expect(cap.panel.words, `${file}, step ${i}`).toBe(s.panel.words)
+        cap.panel.box.forEach((v, k) => expect(Math.abs(v - s.panel.box[k]!), `${file}, step ${i}, box ${k}`).toBeLessThanOrEqual(0.5))
       })
     }
   })

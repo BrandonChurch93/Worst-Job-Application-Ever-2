@@ -9,7 +9,6 @@ import { arrowAt } from '../film/path'
 import { filmLens } from '../film/shots'
 import { actOf } from '../../cursor/act/pain'
 import { PARRIES, type Parry, type ParryWhat } from '../fight/parries'
-import { fightClock } from '../fight/score'
 import { BODY, hullPointAt } from '../film/top'
 import { CANNON } from './numbers'
 import { K } from './pose'
@@ -17,8 +16,6 @@ import { SOLID } from '../tune'
 import { band, lay, order, quad, soft, spindle, star, streak, underBar } from './draw'
 
 const SHOT: ParryWhat = 'shot'
-const ahead = (to: number, f: number): number => (to <= f ? to - f : Math.max(to - f, fightClock(to) - fightClock(f)))
-export const lastSparkAge = (f: number): number => fightClock(f) - fightClock(LAST_SPARK + 1) + 1
 
 export const MARK = {
   clear: 0.012,
@@ -336,7 +333,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     const film = frame !== null
     const f = frame ?? 0
     falls.forEach((b, i) => {
-      const left = ahead(b.frame, f)
+      const left = b.frame - f
       const since = -left
       const light = roomLightNow()
       const flick = 1 - R.flick * hash01(Math.round(f), i, 84)
@@ -464,7 +461,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
 
     const B = MARK.beams
     cuts.forEach((cut, i) => {
-      const since = -ahead(cut.frame, f)
+      const since = f - cut.frame
       const lit = film && up && since >= -B.lead - B.tell && since < B.pass + B.fade
       const struck = film && up && since >= 0 && since < B.hitFor
       beams[i]!.visible = lit
@@ -510,7 +507,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       lay(boltSheath.geometry, a[0] - 960, 540 - a[1], a[2], b[0] - 960, 540 - b[1], b[2], w * T.sheath)
     }
 
-    lastBurst.show(film && up, lastSparkAge(f), () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
+    lastBurst.show(film && up, f - LAST_SPARK, () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
     stabBurst.show(film, f - STAB.lands, () => STAB.point)
 
     shock('stage2', frame, x, y)

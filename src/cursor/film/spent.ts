@@ -8,14 +8,6 @@ const smooth = (t: number): number => t * t * (3 - 2 * t)
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
 const arc = (u: number): number => Math.sin(Math.PI * Math.min(1, Math.max(0, u)))
 const TAU = 2 * Math.PI
-const eased = (list: readonly (readonly [number, number])[], u: number): number => {
-  for (let i = 1; i < list.length; i++) {
-    const [a, from] = list[i - 1]!
-    const [b, to] = list[i]!
-    if (u < b) return mix(from, to, smooth(ramp(u, a, b)))
-  }
-  return list[list.length - 1]![1]
-}
 const keyed = (list: readonly (readonly [number, number])[], u: number): number => {
   if (u <= list[0]![0]) return list[0]![1]
   for (let i = 1; i < list.length; i++) {
@@ -35,8 +27,8 @@ const DEEP = 0.34
 // `land`, seconds after the ball lets it out: it begins as it stood in the ball, `short`, leant by `lean`, as soft as `melt`, at the `size` and the page pixels `at` aside and `from` up that keep it where the ball held it; for `drop` it is tossed `high` page pixels up, at its top by the share `tips`, turns to the way it lies in even steps, grows evenly to `wide` and goes `limp`; it strikes, `wide` wider and `low` flatter for `strike`, and bounces once, `hop` page pixels high, between the two times of `bounce` after the strike. `under`: whether its dust is the small low puff.
 // `pant`: lying, it pants till it gathers. `breaths`, first to last: how long each is and how deep, a third number where the breath is caught half way in, by the shares and depths of `catch`; a breath is full by the share `fills` of it; one of no depth is a rest. `last`: the seconds over which it fills the last one, how deep, and the seconds it holds it before it gathers. Filled, its body is wider across and its tip stays where it is. `keeps`: the breath it keeps between two of the breaths after. `spent`: how much flatter a breath leaves it.
 // `draws`: the shares of the gather by which it has drawn in and till which it holds, and how narrow. `pushes`: the shares between which the tip end goes up a `third`, sags to `sag` and goes up whole. `tries`: the shares at which the tip is up, gives, is down and has settled. `strain`: the breath it holds as it pushes. `curl`: how far its tail curls with the push. `shake`: how far the lifted end shakes, how many times a second, and how far at the last, over the share `last`. `puff`: seconds of the small dust under the end that fell, and where under it. `slap`: how far the end bounces back up, how much wider and flatter the strike is and for what share, and how high the body hops, in hover heights (third). `pants`: the heavy breaths after, as `breaths`, in shares of the gather.
-// Where the view goes back to the film's own before the press, later than `rise` ends: the rise ends where the view begins to go back, and what follows is its own. `card`: seconds after that at which the card starts to come; by then it has the pointer's own size and outline again. `looks`: seconds after the card starts between which it turns its tip to it, and between which it turns back, by `look`. `takes`: its slumps as it stands, each as the seconds after the card starts at which it begins to sink, is lowest and is up again, the share it sinks by, how far its fore end hangs and the radians it tips aside.
-// `drags`: the way to the button, each drag as the shares of the time at which it starts and ends and the share of the way done by its end. `rests`: how far it slumps between two drags, twice that at the long stop. `dips`: how much shorter it sinks in the rest after each of the first two. `hauls`: hover heights it gains in a drag. `lurch`: page pixels it staggers aside in one, to either side in turn.
+// Where the view goes back to the film's own before the press, later than `rise` ends: the rise ends where the view begins to go back, and what follows is its own. `card`: seconds after that at which the card starts to come; by then it has the pointer's own size and outline again. `looks`: seconds after the card starts between which it turns its tip to it, and between which it turns back, by `look`. `takes`: seconds after the card starts between which it lets its breath go and slumps by `slump`.
+// `drags`: the way to the button, each drag as the shares of the time at which it starts and ends and the share of the way done by its end. `rests`: how far it slumps between two drags, twice that at the long stop. `hauls`: hover heights it gains in a drag. `lurch`: page pixels it staggers aside in one, to either side in turn.
 // `rises`, in shares of the rise: by `push` its fore end is up by `fore`, on its wings; it rests there till `rest`, shivering by the share and at the rate of `shiver`, takes the one breath of `breath` and draws its tail under by `tuck`; between the shares of `gives` it sinks by `sinks`, once; between the first and last shares of `reels` it reels back toward the way it lay, furthest at the middle one, by so many radians, and its fore end hangs by the last number; by `off` it is off the floor, `stand` hover heights up (the second once the view has gone back), still `soft` and running by `runs` (`thin` once the view has gone back) and `larger`, as a body nearer the lens; it is the page's pointer again only `settles` seconds before the press. `shade`: page pixels off the floor at which the soft shade under it is whole, and how dark that is. As it rests it gathers itself by `gathers`. Between the first two shares of `turn` it comes half round to the pointer's heading about its own middle and between the last two the rest of the way, where it stays till it goes, over `goes` seconds where no way is told. `droop`: standing, how far its fore end hangs, how much shorter it is, how it leans and bends. `heals`: seconds before the press between which its hairlines go.
 export const SPENT = {
   wide: 1.35, gather: [4.5, 3.6667], rise: [3.6667, 2.1], ahead: 0.3, leaves: 1.5,
@@ -44,14 +36,14 @@ export const SPENT = {
   pant: { fills: 0.42, breaths: [[28 / 60, 1.62], [32 / 60, 1.56], [36 / 60, 1.52], [44 / 60, 0.9], [50 / 60, 0.82, 1], [36 / 60, 0.96], [42 / 60, 0.63], [12 / 60, 0]], last: [40 / 60, 1.12, 10 / 60], catch: [0.4, 0.58, 0.55, 0.45] }, keeps: 0.12, spent: -0.12,
   draws: [0.2, 0.1, -0.4], pushes: [0.1, 0.22, 0.28, 0.5], third: 0.36, sag: 0.24, tries: [0.5, 0.64, 0.76, 0.84], heaves: [[0.5, 1], [0.55, 0.78], [0.6, 0.96], [0.64, 0.74]], slips: [0.61, 0.65, 0.1],
   pants: [[0.76, 0.86, 1, 1.4]], tucks: [0.88, 1, 0.3, 0.7],
-  lift: 0.8, gives: 0.22, strain: 0.45, curl: 0.35, shake: [0.03, 8.57, 0.14, 13.3], last: 0.16, slap: [0.06, 0.04, 0, 0.15, 0.016], dust: 0.2, puff: [0.33, 2.5, 5],
+  lift: 0.8, gives: 0.22, strain: 0.45, curl: 0.35, shake: [0.03, 8.57, 0.14, 13.3], last: 0.16, slap: [0.06, 0.04, 0, 0.15, 0.016], dust: 0.33, puff: [0.33, 2.5, 5],
   rises: { push: 0.1, fores: [[0, 0], [0.06, 0.3], [0.1, 0.24], [0.17, 0.55], [0.24, 0.82], [0.32, 1], [0.4, 1.05], [0.48, 0.8]], eases: [0.36, 0.62], ups: [[0.28, 0], [0.38, 0.1], [0.5, 0.32], [0.62, 0.64], [0.7, 0.34], [0.81, 0.3], [0.94, 0.92], [1, 1]], loads: [0.12, 0.3, 0.05, 9], presses: [0.24, 0.34, 0.3], rest: 0.62, reels: [0.6, 0.72, 0.94, 0.24, 0.28], sways: [0.7, 0.98, 0.06], off: 0.94, turn: [0.1, 0.34, 0.4, 0.85], gathers: 0.08, sinks: 0, gives: [0.27, 0.36], fore: 1, shiver: [0.012, 6], breath: [0.02, 0.14, 0.3, 0.7], tuck: 0.35, stand: [7, 2], goes: 0.5, soft: 1, runs: 0.32, thin: 0.32, larger: 0.05, settles: 0.2, shade: [10, 0.9] }, heals: [0.2, 0.03],
   breath: { lying: 0.5, up: 0.25, tail: 0.08, long: 0.01, every: 0.95, deep: 0.55, near: 1, lead: 0.342, swells: 0.05, rocks: 0, wags: -0.3, rock: 0, prop: 0.3, arm: 9.5 },
   lie: { spin: -1, mid: 55, bend: 0.4, melt: 0.32, low: 0.4 },
   droop: { hang: 0.14, long: 1, lean: 0, bend: -0.42, tips: 0, rolls: 0.15, turn: -0.2 },
   own: 0.7, sway: [0.03, 0.9, 0.07], waver: [5, 1.1, 0.16], drop: [0.1, 0.8, 1.12],
-  card: 0.6, looks: [0.13, 0.37, 1.85, 2.3], look: 0.6, takes: [[0.4, 0.58, 0.7, 1.12, 0.5, 1, 0, 0.31, 0, 0, 1], [1.15, 1.3, 1.36, 1.64, 0.3, 0, 0.35, 0.14, 0.085, 0.05, 0]], catch: [[0, 1], [0.4, 0.42], [0.56, 0.58], [1, 0]], foot: 0.9,
-  drags: [[0, 0.105, 0.16], [0.17, 0.3, 0.46], [0.36, 0.5, 0.62], [0.62, 0.78, 0.8], [0.84, 1, 1]], rests: 0.35, dips: 0.12, hauls: 1, lurch: 4
+  card: 0.6, looks: [0.13, 0.37, 1.85, 2.3], look: 0.6, takes: [0.75, 1.15], slump: 0.3,
+  drags: [[0, 0.13, 0.24], [0.17, 0.31, 0.46], [0.36, 0.5, 0.62], [0.62, 0.78, 0.8], [0.84, 1, 1]], rests: 0.35, hauls: 1, lurch: 4
 } as const
 
 export interface Spent { lift: number; flat: number; rim: number; low: number; rear: number; heave: number; tremble: number; melt: number; crack: number; even: number; sag: readonly [number, number]; dust: number; runs: number; under: number; own: number }
@@ -125,19 +117,7 @@ export function spentPose(p: CursorPose, since: number, until: number, out: numb
   const drag = told ? dragged(gone) : { haul: 0, rest: 0, side: 0 }
   const seen = late > 0 ? out - until - card : -1
   const look = late > 0 ? smooth(ramp(seen, S.looks[0], S.looks[1])) * (1 - smooth(ramp(seen, S.looks[2], S.looks[3]))) : 0
-  let sunk = 0
-  let taken = 0
-  let tipped = 0
-  let sat = 0
-  if (late > 0) for (const [a, b, h, c, deep, hangs, aside, short, keeps, leads, caught] of S.takes) {
-    const back = (at: number): number => (caught ? eased(S.catch, ramp(at, h, c)) : 1 - smooth(ramp(at, h, c)))
-    const k = seen < h ? smooth(ramp(seen, a, b)) : back(seen)
-    const first = seen + leads < h ? smooth(ramp(seen + leads, a, b)) : back(seen + leads)
-    sunk += deep * k
-    taken += hangs * k
-    tipped += aside * first
-    sat += short * k + keeps * (seen < h ? smooth(ramp(seen, a, b)) : told ? 1 - smooth(ramp(gone, 0, S.drags[0][1])) : 1)
-  }
+  const taken = late > 0 ? smooth(ramp(seen, S.takes[0], S.takes[1])) * (told && gone > 0 ? 1 - ramp(gone, 0, S.drags[0][1] / 2) : 1) : 0
   const L = S.land
   const fell = ramp(since, 0, L.drop)
   const tossed = fell < L.tips ? smooth(fell / L.tips) : 1 - ((fell - L.tips) / (1 - L.tips)) ** 2
@@ -162,7 +142,7 @@ export function spentPose(p: CursorPose, since: number, until: number, out: numb
   const pressed = arc(ramp(r, R.presses[0], R.presses[1]))
   const loaded = arc(ramp(r, R.loads[0], R.loads[1]))
   const drop = smooth(ramp(until, S.drop[0], 0))
-  const firm = up * (1 - drop * S.drop[1]) * (1 - sunk) * (1 - S.rests * drag.rest)
+  const firm = up * (1 - drop * S.drop[1]) * (1 - S.slump * taken) * (1 - S.rests * drag.rest)
   const plain = smooth(ramp(out - until, 0, S.card))
   const settled = smooth(ramp(until, R.settles, 0))
   const stiff = firm * (1 - R.soft * (1 - settled))
@@ -172,9 +152,6 @@ export function spentPose(p: CursorPose, since: number, until: number, out: numb
   const way = p.spin + S.lie.spin * fell * kept
   const size = (1 + (L.size ** (1 - fell) * S.wide ** fell - 1) * (1 - plain)) * (1 + R.larger * up * (1 - plain))
   const mid = S.lie.mid * (size / S.wide) * (told ? 1 - smooth(ramp(gone, 0, S.drags[0][1])) : smooth(ramp(until, S.leaves - R.goes, S.leaves)))
-  if (told && gone < S.drags[2][0]) sat += S.dips * smooth(Math.min(1, 1.5 * drag.rest))
-  const sits = 0.5 * config.cursor.heightPxAt1080 * p.scale * size * sat
-  const foot = S.foot * config.cursor.heightPxAt1080 * p.scale * size
   const drawn = g >= S.tries[2] ? 0 : smooth(ramp(g, 0, S.draws[0]))
   const near = 1 - smooth(ramp(out - until, S.card, 2 * S.card))
   const stood = Math.max(0, S.rise[1] + S.breath.lead - short)
@@ -189,7 +166,6 @@ export function spentPose(p: CursorPose, since: number, until: number, out: numb
   const rock = S.breath.rock * rocked + S.breath.prop * R.fore * fore
   const rear = (S.breath.rocks * rocked + S.lift * Math.sqrt(Math.max(0, tried + jolt * shaking + S.slap[0] * hop)) + R.fore * fore * (1 - R.sinks * smooth(ramp(r, R.gives[0], R.gives[1]))) * (1 - R.shiver[0] * (0.5 + 0.5 * Math.sin(TAU * R.shiver[1] * since)) - R.loads[2] * loaded * (0.5 + 0.5 * Math.sin(TAU * R.loads[3] * since))) - hang) * (1 - drop)
   const lift = config.scale.heights.cursorHover * mix(R.stand[0], R.stand[1], plain) * firm * (1 - drop)
-  const turned = way + sway + S.look * look + S.droop.turn * up + slipped * kept + S.lie.spin * R.reels[3] * reel
   const spent: Spent = {
     lift,
     flat: lies,
@@ -205,14 +181,14 @@ export function spentPose(p: CursorPose, since: number, until: number, out: numb
     dust: land > 0 && since - L.drop < S.dust ? (since - L.drop) / S.dust : -1,
     runs: g <= 0 ? 1 : 0,
     under: g <= 0 ? L.under : 0,
-    own: S.own * Math.min(1, Math.max(0, rear)) * floored
+    own: S.own * Math.max(Math.min(1, Math.max(0, rear)), 4 * hopped * (1 - hopped)) * floored
   }
   return {
     ...p, damage: [], wounds: [], spent,
-    x: p.x + L.at[0] * (1 - smooth(fell)) + side * Math.cos(p.spin) + (mid - sits) * (-AXIS[0] * Math.cos(way) + AXIS[1] * Math.sin(way)) + foot * (AXIS[0] * (Math.cos(turned) - Math.cos(turned + tipped)) - AXIS[1] * (Math.sin(turned) - Math.sin(turned + tipped))), y: p.y + L.at[1] * (1 - smooth(fell)) + side * Math.sin(p.spin) + (mid - sits) * (-AXIS[0] * Math.sin(way) - AXIS[1] * Math.cos(way)) + foot * (AXIS[0] * (Math.sin(turned) - Math.sin(turned + tipped)) + AXIS[1] * (Math.cos(turned) - Math.cos(turned + tipped))),
+    x: p.x + L.at[0] * (1 - smooth(fell)) + side * Math.cos(p.spin) + mid * (-AXIS[0] * Math.cos(way) + AXIS[1] * Math.sin(way)), y: p.y + L.at[1] * (1 - smooth(fell)) + side * Math.sin(p.spin) + mid * (-AXIS[0] * Math.sin(way) - AXIS[1] * Math.cos(way)),
     z: p.z + config.scale.heights.cursorHover * (S.slap[2] * hop + (mix(R.stand[0], R.stand[1], plain) * firm + S.hauls * drag.haul) * (1 - drop)) + (L.from * (1 - smooth(fell)) + L.high * tossed) * (1 - land) + L.hop * 4 * hopped * (1 - hopped) + (config.cursor.heightPxAt1080 / 19) * p.scale * size * S.breath.arm * Math.sin(rock),
-    squash: mix(L.short, mix(1, S.droop.long, up) + S.breath.long * breath, fell) * (1 - sat),
-    spin: turned + tipped,
+    squash: mix(L.short, mix(1, S.droop.long, up) + S.breath.long * breath, fell),
+    spin: way + sway + S.look * look + S.droop.turn * up + slipped * kept + S.lie.spin * R.reels[3] * reel,
     scale: p.scale * size * (1 + S.breath.swells * breath * up) * (1 + L.wide * strike + S.slap[1] * struck) * (1 + (S.drop[2] - 1) * drop),
     lean: mix(L.lean, S.droop.lean * up * (1 - drop), fell),
     bend: mix(S.lie.bend * (1 - S.tucks[3] * tucked) + S.breath.wags * rocked + S.breath.tail * (breath - 0.3) * (1 - Math.min(1, fore)) + S.curl * tried + R.tuck * smooth(ramp(r, R.push, R.rest)), S.droop.bend, up),

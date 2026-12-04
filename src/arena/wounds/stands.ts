@@ -288,7 +288,7 @@ export function makeStands(kit: Kit): Stands {
     for (const g of [stump, half]) { g.visible = false; g.traverse((o) => { o.frustumCulled = false }) }
     // The sparks and dust of the cut at the waist, the smoke off the hot face, the dust where the upper part lands.
     const dx = Math.cos(c.dir), dy = Math.sin(c.dir)
-    for (let j = 0; j < 4; j++) puffs.push({ slab: c.slab, puff: { x: c.x, y: c.y, z: c.waist, size: 34 + 10 * j, born: c.born, smoke: false, seed: (n * 7 + j) / 61, far: 40 + 22 * j, wx: Math.cos(c.face + j * 1.57), wy: Math.sin(c.face + j * 1.57) } })
+    for (let j = 0; j < 4; j++) puffs.push({ slab: c.slab, puff: { x: c.x, y: c.y, z: c.waist, size: 34 + 10 * j, born: c.born, smoke: false, seed: (n * 7 + j) / 61, far: 40 + 22 * j, wx: Math.cos(c.dir + j * 1.57), wy: Math.sin(c.dir + j * 1.57) } })
     if (hot) for (let j = 0; j < 2; j++) puffs.push({ slab: c.slab, puff: { x: c.x, y: c.y, z: c.waist, size: 26 + 8 * j, born: c.born + 8 + 14 * j, smoke: true, seed: (n * 5 + j) / 37, far: 90 + 40 * j, wx: dx * 20, wy: dy * 20 } })
     const down = c.born + Math.round((c.slide + CUT.fall) * fps)
     for (let j = 0; j < 5; j++) puffs.push({ slab: c.slab, puff: { x: c.x + dx * (c.off + (c.long * j) / 4), y: c.y + dy * (c.off + (c.long * j) / 4), z: 0, size: 40 + 9 * (j % 3), born: down, smoke: false, seed: (n * 11 + j) / 53, far: 46 + 14 * (j % 2), wx: -dy * (j % 2 ? 1 : -1), wy: dx * (j % 2 ? 1 : -1) } })

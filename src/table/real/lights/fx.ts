@@ -16,7 +16,6 @@ import { posePinfx } from './pinfx'
 import { buildShell, poseShell, type Shell } from './shell'
 import { firstAt, onceAt, pxAt } from './once'
 import { ONCE, THROW } from '../../once'
-import { HANDED } from '../../handed'
 
 // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
 // The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way, with `rimRound` sides. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `SHOW.foot` balls over the ball's foot is moved toward the camera's eye until it lies that high (`raised`), so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. The fifth number of the shape's `v` is the ball's speed in balls a second: the thin band loses its light evenly as the ball gains speed and is one with its halo from `rimFast` on, so a fast ball wears the halo alone and the thin line shows on a slow or a standing ball. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
@@ -325,8 +324,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
     const heat = Math.max(0, Math.min(1, s.v![4] ?? 0))
     const warm = HOT[serial % HOT.length]!
     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
-    const own = s.v![HANDED.at] !== 1
-    if (own && age < FX.lightSeconds) {
+    if (age < FX.lightSeconds) {
       const k = 1 - age / FX.lightSeconds
       given++
       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
@@ -334,7 +332,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
     const film = s.v![5] === 1
     const thrownOut = film ? Math.ceil(FX.sparks[hard]! * SPARK.share) : FX.sparks[hard]!
     const life = burst ? BURST.flash : film ? SPARK.seconds : FX.sparkSeconds
-    if (own && old < life) {
+    if (old < life) {
       const k = 1 - old / life
       for (let i = 0; i < thrownOut; i++) {
         const way = 6.283185307179586 * chance(serial, i)
@@ -354,7 +352,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
         f.sparks.setColorAt(sparks++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
       }
     }
-    if (own && film && !burst && old < SPARK.ember) {
+    if (film && !burst && old < SPARK.ember) {
       const fade = Math.min(1, (SPARK.ember - old) / SPARK.fade)
       const u = old / SPARK.ember
       for (let i = 0; i < Math.ceil(thrownOut * SPARK.hot) && sparks < f.sparks.instanceMatrix.count; i++) {
@@ -375,7 +373,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
         f.sparks.setColorAt(sparks++, tint.setRGB((SPARK.warm[0]! + (SPARK.cold[0]! - SPARK.warm[0]!) * u) * lit, (SPARK.warm[1]! + (SPARK.cold[1]! - SPARK.warm[1]!) * u) * lit, (SPARK.warm[2]! + (SPARK.cold[2]! - SPARK.warm[2]!) * u) * lit))
       }
     }
-    if (own && age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
+    if (age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
       const u = age / FX.ringSeconds
       const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL
       turn.setFromAxisAngle(UP, serial * SOFT.turn)
@@ -383,7 +381,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
       f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3 * SOFT.level, hot[1]! * (1 - u) * 0.3 * SOFT.level, hot[2]! * (1 - u) * 0.3 * SOFT.level))
     }
     const flash = burst ? BURST.flash : film ? SPARK.seconds : FX.coreSeconds
-    if (own && age < flash && hard > 0) {
+    if (age < flash && hard > 0) {
       const u = age / flash
       const r = (burst ? BURST.cores[hard]! : FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (film ? SPARK.core : 1)) * (0.5 + 0.5 * u) * BALL
       turn.identity()
@@ -409,8 +407,8 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
       }
     }
     if (burst && old < (lag === null ? BURST.seconds : THROW.life[1]!)) {
-      bursts.push([age, serial, p[0], p[1], p[2], old, own ? 1 : 0])
-      for (let i = 0; own && i < (thinned ? THROW.ray[1]! : BURST.shards) && sparks < f.sparks.instanceMatrix.count; i++) {
+      bursts.push([age, serial, p[0], p[1], p[2], old])
+      for (let i = 0; i < (thinned ? THROW.ray[1]! : BURST.shards) && sparks < f.sparks.instanceMatrix.count; i++) {
         const life = shardLife(chance(serial, i + 680))
         if (old >= life) continue
         const fade = Math.min(1, (life - old) / BURST.fade) * BURST.dim

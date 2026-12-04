@@ -701,9 +701,8 @@ export const FIREBALL = {
   lick: { wide: 0.15, back: 0.5, core: 0.11, at: [-0.15, -0.3, 0.2, 0, 0.32, -0.22], side: [1, -1, -1, 1, -1, 1], high: [0.3, 0.27, 0.25, 0.32, 0.28, 0.26] },
   // (a lick stands off the round of the head, forward of its neck, and leans back only a little: placed on the neck or swept far back it left a round bite in the head's side; the critic, December 2, 12:46 PM MT)
   // (the shed sparks are no row of crumbs: each is thrown off the tail to one side at `turn` radians from the way back, `out` px a frame, and they are of unlike size and of three tones: white-yellow, orange, dark)
-  // (twice as many, and 3 to 5 px across over their three frames (`size` is half of that at birth), where they were two to four of under 3 px and hardly seen; the critic, December 2, 1:00 PM MT. Three frames of them and the drop's own six sparks fill the thirty places of a blast's sparks: no more without more places.)
   // The tail sheds: on every film frame `shed.many` sparks of `shed.size` px are left behind the tail, each alive `shed.life` frames at most, none ahead of the head
-  shed: { many: [4, 8] as [number, number], size: [2.2, 4] as [number, number], life: [2, 3] as [number, number], along: [0.3, 1] as [number, number], side: 0.3, carry: 0.2, long: 1.7, turn: [0.5, 1.25] as [number, number], out: [4, 9] as [number, number], tones: [[1, 0.93, 0.62], [1, 0.5, 0.1], [0.5, 0.13, 0.03]] as [number, number, number][] },
+  shed: { many: [2, 4] as [number, number], size: [1.6, 3.4] as [number, number], life: [2, 3] as [number, number], along: [0.3, 1] as [number, number], side: 0.3, carry: 0.2, long: 1.7, turn: [0.5, 1.25] as [number, number], out: [4, 9] as [number, number], tones: [[1, 0.93, 0.62], [1, 0.5, 0.1], [0.5, 0.13, 0.03]] as [number, number, number][] },
   skinTone: [1.25, 0.25, 0] as [number, number, number],
   warm: 880, fall: 0.13, cool: [0.03, 0.26, 0.72] as [number, number, number],
   draw: 0.25,
@@ -833,8 +832,7 @@ export const BROKEN: [number, number, number, number][][] = [
   [[-0.3, -0.04, 0.82, 1.15], [0.3, 0.16, 0.74, 1.05], [0.76, -0.34, 0.34, 0.6]]
 ]
 // The large lump is cleft: a wedge cut into it from its edge at this angle (radians), `deep` of its half width and `wide` radians across, one for each of the three.
-// `edge`: the dark edge of the large lump begins at this share of its half width, is full that much farther out and gone at the lump's own edge, is this strong, and this dense at its fullest; `dark` is its colour, the brown black of a burst's own smoke.
-export const CLEFT = { at: [0.15, 3.0, 1.6], deep: 0.5, wide: 0.26, edge: [0.66, 0.1, 0.95, 0.85] as [number, number, number, number], dark: [0.2, 0.1, 0.06] as [number, number, number] }
+export const CLEFT = { at: [0.15, 3.0, 1.6], deep: 0.5, wide: 0.26 }
 // A body's tongues: `a` the radians off the picture's x, `long` its length (1 is the longest), `half` its half width where it leaves the root, `bend` how it curls, `off` where along the root it stands (lengths across, from the middle).
 // The root is no round pad (the critic, December 2, 6:16 AM MT): it is a low broad bed along the cap's edge, `round` of a length to each side across the lean and `deep` along it, at `BODY.root` of the picture's width.
 // Out of the bed stands one mass of fire, `mass` of a length high at its middle, its top uneven; the tongues are the tips that leave that mass, of unlike length, slant and curl. Tongues that stood apart down to the root read as a fork.
@@ -876,9 +874,6 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
     const v = ((y + 0.5) / tall) * 2 - 1
     let dense: number
     let heat: number
-    let soot = 0
-    let rim = 0
-    let over = 0
     if (kind === 'flame') {
       // A flame: widest in its first third, tapering to a point, bent once; its outer half is torn across into two or three pieces; it is brightest at its root and falls off to its tip
       const mid = 0.3 * Math.sin(u * 3.1 + 0.4) * u
@@ -912,17 +907,7 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
         const holes = smooth((0.55 * cloud(u, v, 8, 8, 881 + kindN) + 0.45 * cloud(u, v, 17, 17, 884 + kindN) - 1.3 * (r - (i ? 0.5 : 0.66))) / 0.24)
         dense = Math.max(dense, (1 - smooth((r - 0.5) / 0.5)) * holes * (0.82 + 0.18 * cloud(u, v, 7, 7, 887 + kindN)))
         heat = Math.max(heat, (1 - smooth(r / 0.92)) * hot)
-        // (the largest lump has a dark edge on the side away from its cleft, so that it has a lit side and a side in its own smoke: without it the lumps read as popcorn; the critic, December 2, 1:00 PM MT)
-        // (it lies outside the fire, on the lump's thin outer rim, and does not take the fire's place: the burst is no weaker for it)
-        if (i === 0) {
-          soot = smooth((r - CLEFT.edge[0]) / CLEFT.edge[1]) * smooth((-Math.cos(a - CLEFT.at[kindN]!) - 0.1) / 0.6)
-          rim = soot * (1 - smooth((r - CLEFT.edge[0] - CLEFT.edge[1]) / (1 - CLEFT.edge[0] - CLEFT.edge[1]))) * CLEFT.edge[3] * (0.6 + 0.4 * cloud(u, v, 9, 9, 890 + kindN))
-        }
-        else over = Math.max(over, 1 - smooth((r - 1) / 0.5))
       })
-      // (dark only clear of the other lumps: none of it on a small lump or round it as a ring)
-      soot *= 1 - over
-      dense = Math.max(dense, rim * (1 - over))
     } else if (square) {
       // One body of fire. In lengths of its longest tongue: the root at 0, 0
       const T = BODY.tongues[kind === 'body0' ? 0 : kind === 'body1' ? 1 : 2]!
@@ -969,7 +954,6 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
     c = blend(c, F.white, smooth((heat - 0.72) / 0.25))
     // (the thinnest of it is a deeper orange, never a dark line)
     c = blend(blend(F.orange, F.red, 0.3), c, smooth(dense / 0.3))
-    if (soot > 0) c = blend(c, CLEFT.dark, soot * CLEFT.edge[2])
     const alpha = Math.min(1, dense * (kind === 'flame' ? 1.6 : kind === 'ember' ? 2.8 : 1.9))
     data.set([Math.round(255 * c[0]), Math.round(255 * c[1]), Math.round(255 * c[2]), Math.round(255 * alpha)], (y * wide + x) * 4)
   }

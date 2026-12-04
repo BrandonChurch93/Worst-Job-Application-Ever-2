@@ -1,12 +1,9 @@
 import { config, stepHz } from '../config'
 import { hash01 } from '../core/random'
 import type { Emit } from '../stage/types'
-import { CINE } from '../pages/step1/resume/script'
-import { TUGGED, tuggedPose } from './film/tugged'
 import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
 import { directed, filmed, type Marks, type Pain } from './act/pain'
 import { filmFrameNow } from '../boss/film/cues'
-import { SHY_STEPS, shiedPose, type Shy } from './film/shied'
 import { spentPose, spentWay, type Spent } from './film/spent'
 import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
 
@@ -204,8 +201,6 @@ interface State {
   shed: number
   // What holds the arms asks for this much more lean, in radians.
   heave?: number
-  hauled?: { k: number; ux: number; uy: number }
-  hauling?: boolean
   shedHands: [Place, Place] | null
   arms: boolean
   hands: [Place, Place] | null
@@ -224,7 +219,6 @@ interface State {
   aimed: number | null
   // What the page asks of the body over its springs: an angle struck and held, a length pressed and held, a reaction held at its phase, a swing that dies away.
   struck: { turn: number; left: number } | null
-  shy?: Shy
   pressed: { squash: number; left: number } | null
   // Laid flat on the ground: its size as drawn, the spring that takes it back, and what holds it there.
   size?: number
@@ -340,13 +334,6 @@ export class CursorBody {
     this.s.damage = []
     this.s.windowLeft = 0
     this.s.strips = null
-  }
-
-  // In the film alone: a burst at that place of the page beside him. He flinches away from it where he stands.
-  shy(x: number, y: number): void {
-    const s = this.s
-    const far = Math.hypot(s.x - x, s.y - y)
-    if (far >= 1 && filmFrameNow() !== null && s.taken === null && !s.air && !s.inBall) s.shy = { ux: (s.x - x) / far, uy: (s.y - y) / far, n: 0 }
   }
 
   knock(vx: number, vy: number, vz = 0): void {
@@ -682,29 +669,10 @@ export class CursorBody {
       }
     }
     for (const key of FEEL_KEYS) s.feel[key] += (FEEL[s.acting][key] - s.feel[key]) * Math.min(1, (dt * 3) / FEEL_EASE[key])
-    if (s.shy && (s.shy.n += dt * config.film.fps) >= SHY_STEPS) s.shy = undefined
     const pose = s.reaction ? reactionPose(s.reaction, 1 - s.reactionLeft / REACTION_SECONDS[s.reaction], s.dir) : null
     const dragging = s.acting === 'exhausted' && !s.air && s.taken === null && !s.inBall && now > 30
     if (dragging) s.drag += (now * dt) / DRAG.stride
     const rising = Math.max(0, Math.min(0.22, (s.z - floor) / 160))
-    const tugged = CINE.on && filmFrameNow() !== null && (s.arms || s.taken === 'shredder')
-    const hauling = tugged && pose !== null && (s.reaction === 'rear' || s.reaction === 'cower' || s.reaction === 'recoil')
-    const pressed = hauling && pose.stretch < 0
-    if (hauling) Object.assign(pose, tuggedPose(pose, s.feel.stretch))
-    if (hauling) s.hauling = true
-    else delete s.hauling
-    if (tugged || s.hauled) {
-      const h = s.hauled ?? { k: 0, ux: 0, uy: -1 }
-      if (s.arms && s.hands) {
-        const hx = (s.hands[0].x + s.hands[1].x) / 2 - s.x
-        const hy = (s.hands[0].y + s.hands[1].y) / 2 - s.y
-        const far = Math.hypot(hx, hy)
-        if (far > 1) { h.ux = -hx / far; h.uy = -hy / far }
-      }
-      h.k += ((pressed ? 1 : 0) - h.k) * Math.min(1, dt * TUGGED.ease)
-      if (tugged || h.k > 0.001) s.hauled = h
-      else delete s.hauled
-    }
     let stretch = s.feel.stretch + (pose ? pose.stretch : 0) + Math.min(MOVE.long, now / MOVE.per) + rising + s.feel.bounce * Math.sin((s.ticks / stepHz) * 3 * Math.PI)
     if (dragging) stretch += DRAG.pulse * Math.sin(s.drag * 2 * Math.PI)
     const ax = Math.max(-1, Math.min(1, (s.vx - ax0) / dt / 90000))
@@ -848,15 +816,11 @@ export class CursorBody {
       reactionAt: s.reaction ? 1 - s.reactionLeft / REACTION_SECONDS[s.reaction] : 0,
       damage: s.damage.map((d) => d.kind), healing, arms: arms && hands !== null, hands: arms && hands ? [{ ...hands[0] }, { ...hands[1] }] : null, onPage: s.onPage, inBall: s.inBall, face: s.inBall && s.face ? { ...s.face } : null, centred: s.inBall && s.centred, taken: s.taken !== null, scale: s.size ?? 1,
       bend: s.bend, feel: { ...s.feel }, gulp: s.gulp, ...(s.gulp >= 0 && s.ebb !== undefined ? { gulpSize: 1 - s.ebb / GULP.ebb } : {}),
-      ...(filmFrameNow() !== null && s.hauled ? { x: s.x + s.hauled.ux * TUGGED.back * s.hauled.k, y: s.y + s.hauled.uy * TUGGED.back * s.hauled.k, z: s.z + TUGGED.lift * s.hauled.k } : {}),
-      ...(filmFrameNow() !== null && s.hauling ? { squash: Math.max(softSquash(s.squash), TUGGED.least) } : {}),
-      ...(CINE.on && filmFrameNow() !== null && (s.arms || s.taken === 'shredder') ? { feel: { ...s.feel, pale: 0 } } : {}),
       wounds: s.damage.map((d) => ({ kind: d.kind, at: Math.min(1, Math.max(0, 1 - d.left / Math.max(d.whole, dt))), x: d.x, y: d.y })),
       strips: s.strips ? s.strips.map(emerged) : null,
       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
     }
-    const f = s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
-    const q = s.shy && filmFrameNow() !== null ? shiedPose(f, s.shy) : f
+    const q = s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
     return s.spent && filmFrameNow() !== null ? spentPose(q, s.spent[0], s.spent[1], s.spent[2], s.trudge, s.spent[3]) : q
   }
 

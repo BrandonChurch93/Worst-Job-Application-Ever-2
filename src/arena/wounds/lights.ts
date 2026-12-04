@@ -1,10 +1,11 @@
 // The light the film's wounds throw: for whoever lights the boss, the pillars and the floor to take as point terms in a material of their own. Nothing is drawn here.
-// Pure: a function of the film frame alone. No film frame, no light.
+// Pure: a function of the film frame alone. No film frame, no light. (But for the two wounds born early, late.ts: their light is born with them, by the fight's own count.)
 import { CUE } from '../../boss/film/cues'
 import { PAGE } from '../layout'
 import { HOLES, SLAM_AT, WOUND, fps, trench } from './plan'
 import { lavaAt } from '../lava'
 import { beamEnd, filledAt } from './furrow'
+import { lateLead } from './late'
 
 // x, y: page px (y down, as the fight has it). z: px above the floor. r, g, b: linear light, already times its strength. reach: px at which it is gone.
 export interface WoundLight { x: number; y: number; z: number; r: number; g: number; b: number; reach: number }
@@ -41,7 +42,7 @@ export function woundLights(frame: number | null): WoundLight[] {
   }
   // A hole: the flash of the blow, then its core as it cools to what it keeps.
   for (const o of HOLES) {
-    const age = (frame - o.born) / fps
+    const age = (frame + lateLead(o, frame) - o.born) / fps
     if (age < 0) continue
     const big = o.kind === 'pit' ? 0.35 : 1
     const heat = o.kept + (1 - o.kept) * Math.exp(-age / o.cool)

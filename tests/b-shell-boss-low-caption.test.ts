@@ -8,19 +8,17 @@ import { BOSS_LOW_PLACE, CAPTION, captionLow, KEYS_PLACE } from '../src/ui/said'
 // The lines of the film whose panel takes the low place of the boss page, the words of their phrases in order,
 // and the y of the panel's upper and lower edge there in pixels of the 1920 by 1080 film.
 const LOW_LINES = ['boss.unfold.1', 'boss.unfold.2']
-const WORDS = ['But then they remember their...', 'STUDENT LOANS!']
+const WORDS = ['But then', 'they remember', 'their student loans.', 'They turn back.', 'One more round.']
 const EDGES = [982, 1044]
 // At 960 wide the panel is 31.5 px high, 63 px of the page, so its upper edge lies up to this many px of the page higher there.
 const HALF_SIZE_PX = 1
-// The frames the kept lists were looked through for the arrow in front of those panels: the first of "But then they remember their..." to the last of "STUDENT LOANS!".
-const LOOKED = 'frames 8516 to 8810 only'
+// The frames the kept lists were looked through for the arrow in front of those panels: the first of "But then" to the last of "One more round.".
+const LOOKED = 'frames 8518 to 8797 only'
 
 interface Kept { key: string; phrase: number; words: string; page: string; lowerEdgeY: number; step?: unknown; panel: { box: number[] } }
 interface KeptList { size: { width: number; height: number }; captions: Kept[]; holes: { looked: string; frames: { key: string; frame: number }[] } }
 const read = (name: string) => JSON.parse(readFileSync(path.resolve(__dirname, `../pipeline/change002/${name}.json`), 'utf8')) as KeptList
 const lists = [read('shell-film-captions'), read('shell-film-captions-960x540')]
-// Follows the Builder's word of December 2, 9:03 PM MT: line N3, shown with no voice, lies at the place over the keyboard, which the film's screen file names for it; a line the screen file names a place for keeps that place.
-const placed: Record<string, string> = Object.fromEntries(((JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as { marked?: { key: string; place?: string }[] }).marked ?? []).filter((m) => m.place !== undefined).map((m) => [m.key, m.place!]))
 const unitOf = (key: string): string => config.film.beats.find((b) => b.id === key.slice(0, key.lastIndexOf('.')))!.unit
 
 describe('the caption of the film while the arrow comes down the middle of the boss page', () => {
@@ -58,7 +56,7 @@ describe('the caption of the film while the arrow comes down the middle of the b
       for (const x of others) {
         const name = `${x.key} phrase ${x.phrase}`
         expect(x.page, name).not.toBe(BOSS_LOW_PLACE)
-        expect(x.page, name).toBe(placed[x.key] ?? filmLinePage(x.key, unitOf(x.key)))
+        expect(x.page, name).toBe(filmLinePage(x.key, unitOf(x.key)))
         if (unitOf(x.key) !== 'boss') continue
         expect(x.page, name).toBe('step4')
         expect(x.lowerEdgeY, name).toBe(CAPTION.lowOn.step4)

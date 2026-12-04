@@ -5,7 +5,7 @@ import { makeSound, type SoundIndex } from '../src/audio/index'
 import { config } from '../src/config'
 import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
-import { CAPTION, CAREERS_TOP, careersCaptionLow, makeCaption } from '../src/ui/said'
+import { CAPTION, CAREERS_TOP, makeCaption } from '../src/ui/said'
 
 // Order G13c, point 4: the site's own film mode lays the careers captions where the exported film does.
 // The test plays the site's film over line 1 as src/main.ts does: at each picture it tells the sound the unit and the film's scroll (filmPicture: sound.filmPage),
@@ -48,13 +48,12 @@ class FakeContext {
     return Promise.resolve()
   }
 }
-// The frames on which the eight phrases of the voice text of line 1 begin in the site's film mode, and the last frame of the last, as the film's list held them
-// while it showed the same eight phrases. Row 91: the exported film now takes version 20's texts and its breaks from the laid recording's word times (content/film-screen.json, film only), so it is not compared here; the live site is untouched.
-const FIRSTS = [8, 70, 97, 170, 230, 280, 337, 394]
-const LAST = 467
+interface Kept { key: string; phrase: number; words: string; page: string; lowerEdgeY: number; first: number; last: number }
+const kept = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions.json'), 'utf8')) as { fps: number; captions: Kept[] }
 // The index of the test holds the room tone and line 1 as the build's index names it (its length and the start of each phrase); the bytes behind them are stand-ins.
 const shipped = JSON.parse(readFileSync(path.resolve(__dirname, '../public/audio/index.json'), 'utf8')) as { lines: { id: string }[] }
 const index = { version: 1, pack: { file: 'sfx.bin', bytes: 0 }, sfx: [], loops: [{ id: 'room-tone', file: 'room-tone.flac', seconds: 2, mime: 'audio/flac' }], lines: shipped.lines.filter((l) => l.id === 'line.marketing.stroll.0') } as unknown as SoundIndex
+const LINE = 'marketing.stroll.0'
 const fps = config.film.fps
 
 describe('the careers captions in the site\'s own film mode', () => {
@@ -75,15 +74,17 @@ describe('the careers captions in the site\'s own film mode', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('lays each of the eight phrases of line 1 at the place of the film\'s scroll on the frame it begins, the upper place for the four begun at the top of the page, and holds it while the phrase stands', async () => {
+  it('lays each of the eight phrases of line 1 at the place the kept list of the exported film names, and holds it while the phrase stands', async () => {
     const film = new Stage({ mode: 'film', flow: filmFlow('marketing'), pages, driver: new ScriptDriver(), film: filmOptions('marketing') })
     const s = makeSound({ base: './audio/', index, caption: makeCaption })
     await s.unlock()
     const ctx = contexts[contexts.length - 1]!
     ctx.currentTime = 50
     s.start()
+    const want = kept.captions.filter((x) => x.key === LINE)
+    expect(want).toHaveLength(8)
     const seen = new Map<string, { place: number; first: number; moved: boolean }>()
-    for (let f = 0; f <= LAST + 30; f++) {
+    for (let f = 0; f <= want[7]!.last + 30; f++) {
       const T = f / fps
       ctx.currentTime = 50 + T
       s.filmPage('marketing', film.frameAt(T).scroll)
@@ -100,13 +101,14 @@ describe('the careers captions in the site\'s own film mode', () => {
       else if (was.place !== place) was.moved = true
     }
     console.info(`MEASURED the site's film mode: ${[...seen].map(([w, x]) => `"${w}" from frame ${x.first} at ${x.place}`).join('; ')}`)
-    expect(seen.size).toBe(FIRSTS.length)
-    ;[...seen].forEach(([words, got], i) => {
-      expect(got.place, words).toBe(i < 4 ? CAREERS_TOP.low : CAPTION.low)
-      expect(got.place, words).toBe(careersCaptionLow(film.frameAt(got.first / fps).scroll))
-      expect(got.moved, words).toBe(false)
-      expect(Math.abs(got.first - FIRSTS[i]!), words).toBeLessThanOrEqual(2)
-    })
+    expect([...seen.keys()]).toEqual(want.map((x) => x.words))
+    for (const x of want) {
+      const got = seen.get(x.words)!
+      expect(got.place, x.words).toBe(x.lowerEdgeY)
+      expect(got.moved, x.words).toBe(false)
+      expect(Math.abs(got.first - x.first), x.words).toBeLessThanOrEqual(2)
+    }
+    expect(want.map((x) => x.lowerEdgeY)).toEqual([1017, 1017, 1017, 1017, 1044, 1044, 1044, 1044].map((y) => (y === 1017 ? CAREERS_TOP.low : CAPTION.low)))
   })
 
   it('tells the panel the place of the page on any other unit, and no longer the last place of a live visit', async () => {

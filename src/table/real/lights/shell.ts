@@ -3,7 +3,6 @@ import { studio } from '../../../post/studio'
 import { BURST, shardLife } from '../../burst'
 import { BALL } from '../../layout'
 import { THROW } from '../../once'
-import { HANDED } from '../../handed'
 import { lit } from '../light'
 import type { Zone } from '../zone'
 
@@ -202,7 +201,7 @@ export function poseShell(s: Shell, bursts: number[][], by: Throw, once: Once | 
       const life = flight.life
       const fade = Math.min(1, (life - age) / BURST.fade) * (once ? once.glow : 1)
       const u = age / life
-      for (const [from, till] of b[HANDED.edges] === 0 ? [] : BURST.edges) {
+      for (const [from, till] of BURST.edges) {
         corner(from!, mid)
         corner(till!, way)
         const long = way.sub(mid).length()

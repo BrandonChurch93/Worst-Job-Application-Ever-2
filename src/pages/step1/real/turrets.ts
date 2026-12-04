@@ -9,7 +9,7 @@ import { BRUSH, kit, lit, turn } from './keyboard-kit'
 import { EMIT, fx, GLOW, overlay } from './turret-fx'
 import { addBurstWarm, addHeavyBolt, BODY, BURST, burstStep, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, shortOfNote, wordAway, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
 import { SOLO } from '../solo'
-import { legendKey, seats, SINK, TIP } from '../keyboard'
+import { legendKey, seats } from '../keyboard'
 import { materials } from '../../../shell/materials'
 import { BLAST, LETTERS, letterHalf } from '../turrets'
 
@@ -30,8 +30,6 @@ const m4 = new THREE.Matrix4()
 const q4 = new THREE.Quaternion()
 const e3 = new THREE.Euler()
 const v3 = new THREE.Vector3()
-const tipQ = new THREE.Quaternion()
-const tipE = new THREE.Euler()
 const w3 = new THREE.Vector3()
 const mix = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
@@ -415,7 +413,7 @@ function makeBolt(): THREE.Object3D {
   tails.frustumCulled = false
   tails.setColorAt(0, new THREE.Color(1.1, 1.1, 1.1))
   tails.setColorAt(1, new THREE.Color(2.4, 5, 12))
-  const sparks = overlay(new THREE.InstancedMesh(f.orb, f.sparkMaterial, Math.max(BLAST_LOOK.sparks, HEAVY_LOOK.sparks, FIREBALL.sparks + 3 * FIREBALL.shed.many[1])), 5) as THREE.InstancedMesh
+  const sparks = overlay(new THREE.InstancedMesh(f.orb, f.sparkMaterial, Math.max(BLAST_LOOK.sparks, HEAVY_LOOK.sparks, FIREBALL.sparks)), 5) as THREE.InstancedMesh
   sparks.frustumCulled = false
   const skinMaterial = f.haloMaterial.clone()
   const skin = overlay(new THREE.Mesh(f.quad, skinMaterial), 3)
@@ -478,7 +476,7 @@ function poseBolt(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     // (which side of its own line the word lies on: the page's y runs down, the drop's own y up)
     const off = need * -Math.sign(wx * Math.sin(a) - wy * Math.cos(a))
     if (small < r) { d.skin.scale.multiplyScalar(small / r); d.skin.position.y += off; d.head.position.y += off }
-    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob + off, 10 + lob * 0.5, small, flown, born, age, seed, BLAST.boltSpeed, capBehind(hx, hy, a + Math.PI), (back, aside) => !onSpared(hx - Math.cos(a) * back - Math.sin(a) * aside, hy - Math.sin(a) * back + Math.cos(a) * aside, SPARED.short + FIREBALL.shed.size[1]) && !onSpared(hx - Math.cos(a) * back + Math.sin(a) * aside, hy - Math.sin(a) * back - Math.cos(a) * aside, SPARED.short + FIREBALL.shed.size[1]))
+    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob + off, 10 + lob * 0.5, small, flown, born, age, seed, BLAST.boltSpeed, capBehind(hx, hy, a + Math.PI), (back, aside) => !onSpared(hx - Math.cos(a) * back - Math.sin(a) * aside, hy - Math.sin(a) * back + Math.cos(a) * aside) && !onSpared(hx - Math.cos(a) * back + Math.sin(a) * aside, hy - Math.sin(a) * back - Math.cos(a) * aside))
   }
   d.sparks.visible = fat
   const L = heavy ? HEAVY_LOOK : BLAST_LOOK
@@ -546,8 +544,8 @@ export const capBehind = (x: number, y: number, a: number): number => {
   }
   return least
 }
-// Whether a place of the page lies on the cap of M, Enter or Backspace, each grown by `by` px (`SPARED.short`, and for a chip of a drop's tail its own half width more, so that its edge too stays off the cap): no spark shed by a drop's tail is drawn there
-export const onSpared = (x: number, y: number, by = SPARED.short): boolean => seats.some((k) => SPARED.keys.includes(k.name) && x > k.x - by && x < k.x + k.w + by && y > k.y - by && y < k.y + k.h + by)
+// Whether a place of the page lies on the cap of M, Enter or Backspace, each grown by `SPARED.short` px: no spark shed by a drop's tail is drawn there
+export const onSpared = (x: number, y: number): boolean => seats.some((k) => SPARED.keys.includes(k.name) && x > k.x - SPARED.short && x < k.x + k.w + SPARED.short && y > k.y - SPARED.short && y < k.y + k.h + SPARED.short)
 // How far the light of a burst may reach from a place of the page before it meets the cap of M, Enter or Backspace: the three are not lit by a burst (Builder, December 2, 11:18 AM MT)
 export const shortOfSpared = (x: number, y: number, reach: number): number => {
   let least = reach
@@ -577,7 +575,7 @@ export const sparedAt = (x: number, y: number, a: number, note?: { x: number; y:
 }
 export const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46,
   // The film's one-field step 1: a heavy blast's landing. Its mark is `heavyMark` times as wide, its burst `burst` px across growing by `burstGrow` over `burstSeconds`, with `heavySparks` sparks thrown `heavyOut` px a second and smoke for `heavySmoke` seconds
-  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 8, sparkFrom: [16, 26] as [number, number], sparkFan: 0.8, sparkSpread: [2.4, 3] as [number, number], sparkApart: 0.33, sparkOff: 0.35, sparkKinds: [3.5, 19, 8.5], sparkLean: 0.03, heartSize: [1.0, 1.345] as [number, number], heartFlat: 0.2, heartTurn: [[1058, 974, -1.05]] as [number, number, number][], sparkSlant: 0.45, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heart: [92, 84, 60] as [number, number, number], heartStrong: [1, 0.92, 0.62] as [number, number, number], heavyDark: 0.86, digitDark: 0.74, sevenDark: 0.6, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
+  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 8, sparkFrom: [16, 26] as [number, number], sparkFan: 0.8, sparkSpread: [2.4, 3] as [number, number], sparkApart: 0.33, sparkOff: 0.35, sparkKinds: [3.5, 19, 8.5], sparkLean: 0.03, heartSize: [0.94, 1.27] as [number, number], heartFlat: 0.2, sparkSlant: 0.45, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heart: [92, 84, 60] as [number, number, number], heartStrong: [1, 0.92, 0.62] as [number, number, number], heavyDark: 0.86, digitDark: 0.74, sevenDark: 0.6, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
 
 function makeScorch(s: Shape): THREE.Object3D {
   const f = fx()
@@ -636,32 +634,12 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
   let near = SCORCH.snap
   // (a written blast's burn, the film's one-field step 1: the cap it lies on is found with the deck's shake taken out, so a burn in the well of a blown cap does not leap to the cap below on the frames the deck is thrown a px toward it, and come back; the critic, December 2, 11:54 AM MT)
   const shake = (s.v?.[4] ?? 0) > 0 ? (ctx.list.find((c) => c.id === 'keyboard-deck')?.v?.[2] ?? 0) : 0
-  // (and a written blast's burn that lies in a key's seat lies on that key's own cap or, when the cap is off its key, in its well: never on a neighbour's cap. The next row's cap is 36 px from a seat's middle, the very reach of the snap, and a cap that hops off its key would hand its burn to the key below)
-  const own = (s.v?.[4] ?? 0) > 0 ? seats.find((k) => cx >= k.x && cx <= k.x + k.w && cy >= k.y && cy <= k.y + k.h) : undefined
   for (const c of ctx.list) {
     if (c.role !== 'keycap' || c.kind === 'text' || Math.abs(c.z1 - top) > SCORCH.ride) continue
-    if (own && c.id !== `key-${own.name}`) continue
     const far = Math.hypot(Math.max(c.x - cx, 0, cx - c.x - c.w), Math.max(c.y - shake - cy, 0, cy - c.y + shake - c.h))
     if (far >= near) continue
     near = far
     cap = c
-  }
-  // (and a cap that hopped on its blast and came down twisted in its own seat carries its burn: it is the same cap, face up again, turned on its stem. Not while it is in the air, and not a cap thrown out onto the page: a burn does not fly)
-  const hopped = own && !cap ? ctx.list.find((c) => c.id === `slab-bit-pop${seats.indexOf(own)}-0`) : undefined
-  const twisted = own && hopped && hopped.v && hopped.v[0]! >= 2 * Math.PI - 1e-6 && Math.hypot(hopped.x + hopped.w / 2 - own.cx, hopped.y + hopped.h / 2 - own.cy) < 8 ? hopped : null
-  // (the two caps a blast throws out leave wells that are unlike; the critic, December 2, 5:46 PM MT. The shallow well, `v[1]` on its shape, is left clean: its cap took the burn, which is not drawn while the cap is in the air and lies on its face where it comes to rest. The well torn open, the one with a flap, keeps its burn, cut off at the well's own edge, so that the torn metal round it is seen. A cap that only hops leaves its burn on the deck round its well while it is up)
-  const well = own && hopped && !twisted ? ctx.list.find((c) => c.id === `slab-crack-pop${seats.indexOf(own)}-well`) : undefined
-  const bare = !!well && !!well.v && well.v.length === 2
-  const rides = bare && hopped && hopped.v && hopped.v[0]! >= 2 * Math.PI - 1e-6 ? hopped : null
-  const flap = well && !bare ? ctx.list.find((c) => c.id === `slab-bit-pop${seats.indexOf(own!)}-lip`) : undefined
-  if (twisted) cap = twisted
-  else if (rides) cap = rides
-  else if (well && flap) {
-    // (and at the flap's foot: the flap stands over the burn, bare metal)
-    x0 = Math.max(x0, well.x - cx)
-    x1 = Math.min(x1, well.x + well.w - cx, flap.x - cx)
-    y0 = Math.max(y0, -(well.y + well.h - cy))
-    y1 = Math.min(y1, -(well.y - cy))
   }
   if (cap) {
     const e = SCORCH.shoulder
@@ -676,38 +654,16 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
     const keep = cap.w > SCORCH.bar || (s.v?.[4] ?? 0) > 0 ? 0 : Math.min(cap.w > SCORCH.wide ? SCORCH.word : SCORCH.legend, (right - left) / 2 - m)
     if (keep > 0 && Math.abs(ox - mid) < keep) ox = mid + (ox > mid || (ox === mid && (d.seed & 1) === 1) ? keep : -keep)
     oy = Math.min(high - m, Math.max(low + m, 0))
-    // (on a thrown cap the burn lies at the cap's middle, where the blast struck it)
-    if (rides) { ox = (left + right) / 2; oy = (low + high) / 2 }
     x0 = Math.max(ox - reach, left)
     x1 = Math.min(ox + reach, right)
     y0 = Math.max(oy - reach, low)
     y1 = Math.min(oy + reach, high)
-  } else if (bare) x1 = x0
+  }
   d.at = [ox, oy]
   d.cap = cap ? [cap.x + cap.w / 2 - cx, -(cap.y + cap.h / 2 - cy), cap.w, cap.h] : null
   // (the 7 has the thinnest bar of them: its burn is lighter still; the critic, December 2, 9:45 AM MT)
-  const capId = (twisted || rides) && own ? `key-${own.name}` : cap ? cap.id : ''
-  d.digit = !/^key-\d$/.test(capId) ? 0 : capId === 'key-7' ? SCORCH.sevenDark : SCORCH.digitDark
-  // The film's one-field step 1: a cap a blast left knocked askew in its seat (it carries an eighth number) keeps its burn in its own tipped top. The burn is turned and sunk as the cap is (the cap's own pose, real/keyboard.ts: about its middle, by v[4] and v[5], sunk by 11 px a radian), or the cap's raised side would cut it off along a straight line
-  if (cap && cap.v && cap.v.length > 7) {
-    const a = cap.v[4]!, b = cap.v[5]!, held = cap.v[6]!
-    const px = cap.x + cap.w / 2 - cx + SINK.x * held - TIP.lever * b, py = -(cap.y + cap.h / 2 - cy) - SINK.y * held + TIP.lever * a
-    tipQ.setFromEuler(tipE.set(a, b, 0))
-    // (the cap's letter lies flat over its tipped top, and the burn lies over the letter as on every cap, which is what makes the letter read black on it: so the tipped burn is lifted by what its lean drops under the letter's box, 20 px to each side and 16 up and down, and is nowhere under the letter)
-    v3.set(-px, -py, 0).applyQuaternion(tipQ)
-    d.mark.quaternion.copy(tipQ)
-    d.mark.position.set(px + v3.x, py + v3.y, 1.25 + cap.z1 - s.z0 + Math.abs(b) * 20 + Math.abs(a) * 16)
-  } else if (cap && (twisted || rides)) {
-    // (the twisted cap's burn is turned with it about the cap's middle, as its letter is)
-    const px = cap.x + cap.w / 2 - cx, py = -(cap.y + cap.h / 2 - cy)
-    tipQ.setFromEuler(tipE.set(0, 0, -cap.v![3]!))
-    v3.set(-px, -py, 0).applyQuaternion(tipQ)
-    d.mark.quaternion.copy(tipQ)
-    d.mark.position.set(px + v3.x, py + v3.y, 1.25 + cap.z1 - s.z0)
-  } else {
-    d.mark.quaternion.identity()
-    d.mark.position.set(0, 0, 1.25 + (cap ? cap.z1 : top) - s.z0)
-  }
+  d.digit = cap === null || !/^key-\d$/.test(cap.id) ? 0 : cap.id === 'key-7' ? SCORCH.sevenDark : SCORCH.digitDark
+  d.mark.position.z = 1.25 + (cap ? cap.z1 : top) - s.z0
   d.mark.visible = x1 > x0 && y1 > y0
   if (!d.mark.visible) return
   const p = d.geometry.getAttribute('position') as THREE.BufferAttribute
@@ -1022,9 +978,6 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const material = new THREE.MeshBasicMaterial({ map: firePicture(thrown ? (['burst0', 'burst1', 'burst2'] as FireKind[])[d.seed % 3]! : 'heart'), transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false })
     const mesh = overlay(new THREE.Mesh(fx().quad, material), 26)
     mesh.rotation.z = hash01(d.seed, 5, 6) * Math.PI * 2
-    // (a written burst beside his way is turned so that none of its lumps lies toward him: `heartTurn` names the place of such a burst on the page and the radians its heart is turned on by; the critic, December 2, 1:00 PM MT)
-    const turned = thrown ? SCORCH.heartTurn.find(([x, y]) => Math.hypot(s.x + s.w / 2 - x, s.y + s.h / 2 - y) < 40) : undefined
-    if (turned) mesh.rotation.z += turned[2]
     o.add(mesh)
     d.heart = { mesh, material }
   }
@@ -1034,7 +987,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     d.heart.mesh.visible = alive && heavy && wide > 0
     if (d.heart.mesh.visible) {
       d.heart.mesh.position.set(d.at[0] + by[0], d.at[1] + by[1], hit ? 3.4 : 3)
-      // (no two written bursts are twins in their heart: each is a broken mass of its own size round what the ball was, 0.85 to 1.15 of it, and `heartFlat` out of round, by its own seed; none is weaker on the whole than the ball was, and the hit's stays the largest of all. `heartSize` is that range times 1.105, for a broken mass fills less of its picture than the ball did, and 1.06 more since the large lump's outer rim on one side is dark: the fire is no smaller for that edge. The critic, December 2, 12:46 PM and 1:00 PM MT)
+      // (no two written bursts are twins in their heart: each is a broken mass of its own size round what the ball was, 0.85 to 1.15 of it, and `heartFlat` out of round, by its own seed; none is weaker on the whole than the ball was, and the hit's stays the largest of all. `heartSize` is that range times 1.105, for a broken mass fills less of its picture than the ball did. The critic, December 2, 12:46 PM MT)
       const less = thrown ? SCORCH.heartSize[0] + (SCORCH.heartSize[1] - SCORCH.heartSize[0]) * hash01(d.seed, 5, 56) : 1
       const flat = thrown ? SCORCH.heartFlat * hash01(d.seed, 5, 53) : 0
       d.heart.mesh.scale.set(wide * less, wide * less * (1 - flat), 1)

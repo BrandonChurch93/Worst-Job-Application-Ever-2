@@ -6,7 +6,7 @@ import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
 import { BEYOND, bedWhole, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, sillHeld, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
-import { ROWS, sceneRow, type Row } from '../src/boss/film/shots'
+import { ROWS } from '../src/boss/film/shots'
 import { ROOM_CLEARS, roomDay, roomLight } from '../src/arena/roomlight'
 import { CAP, capNow, capSet } from '../src/boss/film/cap'
 import { makeBoss } from '../src/boss/look1/index'
@@ -414,17 +414,7 @@ describe('the film sky and far ground', () => {
     expect(BEYOND.skirt.above).toBeGreaterThan(18)
     expect(platesOut(null)).toBe(false)
     let out = 0, kept = 0
-    // The rows the film draws (sceneRow frame by frame), not the old table alone: in round two the cuts are the fight's own once the camera's piece is laid (Builder, December 2, 9:39 PM MT).
-    const drawn: { row: Row; from: number; until: number }[] = []
-    for (let f = ROWS[0]!.from; f < ROWS[ROWS.length - 1]!.until; f++) {
-      const row = sceneRow(f)
-      const last = drawn[drawn.length - 1]
-      if (!row) continue
-      if (last && last.row === row && last.until === f) last.until = f + 1
-      else drawn.push({ row, from: f, until: f + 1 })
-    }
-    for (const { row: { a }, from, until } of drawn) {
-      const row = { a, from, until }
+    for (const row of ROWS) {
       if (!row.a || row.until <= row.from) continue
       const least = row.a.el
       const first = platesOut(row.from)

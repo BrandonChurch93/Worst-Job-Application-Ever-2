@@ -121,7 +121,7 @@ export function planResume(w: Writer): { drop: number; bite: number; lost: numbe
   // step1.resume: a wind-up, a strut to Browse files, the press, a start at the folder, the pick of the file, a proud strut back to the sheet, a start at the wind, a run after the sheet
   const { SLOT, PILE } = FILM
   const SHRED = FILM_SHRED
-  const lostFor = RESUME_TIMES.lostFilm + (CINE.on && DRAG_LONG.on ? DRAG_LONG.frames / 60 : 0)
+  const lostFor = RESUME_TIMES.lostFilm
   const land = landing()
   const chip = browseBox()
   const browse = { x: chip.x + chip.w / 2 + RESUME.on.x, y: chip.y + chip.h / 2 + RESUME.on.y }
@@ -201,31 +201,6 @@ const glide = (t: number): number => {
 }
 
 export const CINE = { on: false }
-// A TRIAL of a longer drag, inside CINE only and off until the Builder's word: the cutters have the arrow `frames` frames longer, three blows for two, and every frame after it is that much later. While it lasts the lens nears the mouth by `near` of its distance in one eased move and its aim goes `sink` px south and `east` px east.
-export const DRAG_LONG = { on: false, frames: 72, near: 0.16, sink: 50, east: 36, first: 24, low: 5, last: { in: 10, air: 16, held: 12, late: 10, took: [[0, 0], [2, 0.2], [4, 0.23], [5.1, 0.46], [7, 0.48], [8.1, 0.56], [9.95, 0.565], [10, 1]] as [number, number][], up: [2, 0.5] as [number, number], jerk: [0.16, 2, 0.9] as [number, number, number] }, count: { on: false, tilt: [48, 52] as [number, number], far: 0.1, low: 42, near: 0.04, sink: 92 } }
-// The last pull, in three stages one can see: the share of what is left of him the cutters have by the frames since it began. A third and held by his arms, two thirds, the last of him, gone.
-export const lastTook = (frames: number): number => {
-  const keys = DRAG_LONG.last.took
-  if (frames <= 0) return 0
-  for (let i = 1; i < keys.length; i++) {
-    const [at, far] = keys[i]!
-    const [was, from] = keys[i - 1]!
-    if (frames <= at) return from + (far - from) * (1 - (1 - (frames - was) / (at - was)) ** 2)
-  }
-  return 1
-}
-// How far he is tipped up in the last pull, 0 to 1: `up[1]` of it within `up[0]` frames, the rest as the cutters take him.
-export const lastUp = (frames: number): number => {
-  const [within, share] = DRAG_LONG.last.up
-  const first = share * Math.min(1, Math.max(0, frames / within))
-  return first + (1 - first) * lastTook(frames)
-}
-// As the cutters catch him he jerks about the nip: radians to the east, from `jerk[1]` frames on, one swing in two frames and dying.
-export const lastJerk = (frames: number): number => {
-  const [far, from, die] = DRAG_LONG.last.jerk
-  const since = frames - from
-  return since <= 0 || since > 4 ? 0 : far * Math.exp(-since * die) * Math.sin(Math.PI * since)
-}
 // A TRIAL, off until the Builder's word: the lens of the fight. Through the wind, from frame `wind`, it comes down in one eased move to a near view of the mouth from the south, its aim trailing the arrow north by `trail` and its eye standing back by `widen` on the way; it creeps for `creep` frames from the bite and eases back to a held view by frame `high`, changes its framing on each haul of the machine within `whip` frames and drifts in between, is knocked back at the loss within `knock` frames, glides after the arrow to the frame `fled` and on to the brink of the mouth by `back`, is knocked down with the first blow within `knock` frames and stands on the machine while the arrow is dragged, then holds the mouth and the tray through the cutters and goes home as the film's own does.
 // Each framing: tilt off straight down, degrees; the eye's turn east of south, degrees; its distance; where it looks, from the mouth, east and north, and how high; the angle of view; the roll; and 1 where up in the picture is up from the page, not page north. While the arrow is dragged the lens stands on the machine and nears it by no more than 1 less `still`.
 const MOUTH = { x: FILM_SLOT.cx - 960, y: 540 - FILM_SLOT.cy }
@@ -255,14 +230,9 @@ const rawOf = (v: number[], push = 1): Raw => {
 }
 const rawPose = (p: CameraPose): Raw => ({ eye: [...p.eye], target: [...p.target], up: [...(p.up ?? [0, 1, 0])], fov: p.fov })
 const second = (frame: number): number => (frame - 1140) / 60
-function cineCamera(at: number): CameraPose {
+function cineCamera(time: number): CameraPose {
   const c = CINE_AT
-  const more = DRAG_LONG.on ? DRAG_LONG.frames / 60 : 0
-  const from = second(c.back + c.knock)
-  const span = second(c.into) - from
-  const time = at <= from ? at : at >= from + span + more ? at - more : from + ((at - from) * span) / (span + more)
-  const tray = c.tray + (DRAG_LONG.on ? DRAG_LONG.last.late : 0)
-  if (time <= second(c.wind) || time >= second(tray)) return ownCamera(time)
+  if (time <= second(c.wind) || time >= second(c.tray)) return ownCamera(time)
   const own = rawOf(VIEWS.pre!)
   const first = rawOf(VIEWS.first!)
   if (time <= second(c.bite)) {
@@ -291,13 +261,9 @@ function cineCamera(at: number): CameraPose {
   keys.push({ at: c.loss + 1 + c.knock, raw: rawOf(VIEWS.land!), ease: 2 })
   keys.push({ at: c.fled, raw: rawOf(VIEWS.fled!), ease: 0 })
   keys.push({ at: c.back, raw: rawOf(VIEWS.brink!), ease: 0 })
-  const tally = DRAG_LONG.count
-  const opened = tally.on ? VIEWS.drag!.map((n, j) => (j === 0 ? tally.tilt[0] : j === 2 ? n * (1 + tally.far) : j === 3 ? n + DRAG_LONG.first : j === 4 ? n - tally.low : n)) : VIEWS.drag!.map((n, j) => (j === 3 ? n + DRAG_LONG.first : j === 4 ? n - DRAG_LONG.low : n))
-  keys.push({ at: c.back + c.knock, raw: rawOf(DRAG_LONG.on ? opened : VIEWS.drag!), ease: 2 })
-  const sunk = tally.on ? VIEWS.drag!.map((n, j) => (j === 0 ? tally.tilt[1] : j === 2 ? n * (1 - tally.near) : j === 4 ? n - tally.sink : j === 3 ? n + DRAG_LONG.east : n)) : VIEWS.drag!.map((n, j) => (j === 2 ? n * (1 - DRAG_LONG.near) : j === 4 ? n - DRAG_LONG.sink : j === 3 ? n + DRAG_LONG.east : n))
-  keys.push(DRAG_LONG.on ? { at: c.into, raw: rawOf(sunk), ease: 3 } : { at: c.into, raw: rawOf(VIEWS.drag!, c.still), ease: 1 })
-  if (DRAG_LONG.on) keys.push({ at: c.into + DRAG_LONG.last.held, raw: rawOf(sunk), ease: 1 })
-  keys.push({ at: tray, raw: rawPose(ownCamera(second(tray))), ease: c.down })
+  keys.push({ at: c.back + c.knock, raw: rawOf(VIEWS.drag!), ease: 2 })
+  keys.push({ at: c.into, raw: rawOf(VIEWS.drag!, c.still), ease: 1 })
+  keys.push({ at: c.tray, raw: rawPose(ownCamera(second(c.tray))), ease: c.down })
   let i = 1
   while (i < keys.length - 1 && time > second(keys[i]!.at)) i++
   const a = keys[i - 1]!

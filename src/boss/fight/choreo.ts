@@ -13,7 +13,7 @@ import { SEATS } from './seats'
 
 type V2 = [number, number]
 type Ease = 'smooth' | 'out' | 'in' | 'line' | 'hold'
-interface Key { f: number; p: StandPose; e: Ease; c?: StandPose } // c: while the shutter is open this key's pose is HELD and mixed toward c by SMEAR, not toward the next key
+interface Key { f: number; p: StandPose; e: Ease }
 
 // Round two runs the length of the fight's bars of the track (score.ts); `from` is a draft frame until the film's cue file moves.
 // `until` is asked for, not kept: the Breath's length is set from the take's marks (score.ts), and the end moves with it.
@@ -441,13 +441,7 @@ function make(): Key[] {
       // leg of 9043 and 9044 was written 24.9 and 25.15 long and came to 26 only where the floor under the fore shoe is sunk 4.1 px (this branch's base); the
       // join's floor is sunk 1.6 px there. A leg is written to hold on ANY floor: 26.4 long on both frames, swung 2.4 and 3.4 degrees further forward so
       // that the sole is still drawn 0.3 px over a flat floor (longer straight down it lay under the slab). On the join's floor: 26.87 and 26.82.)
-      // (The sheet critic on sheet 1r-c1, 20:44Z: "on 9043 and 9044 the fore shoe is not told from the dark at the leg's foot; the leg ends in a stump".
-      // MEASURED: the blow's pose carries the fore toe pointed 0.5 radians DOWN, right for a leg trailing in the air on 9039; from 9042 the sole is down
-      // and the pointed toe was drawn into the block under it. On sheet 1r-c2, 21:49Z: flat "not taken (a stump with a nib of about 8 px)"; TOE UP "TAKEN
-      // AT DRAFT. It reads as a shoe set down heel first, plainest on 9044"; asked: "the toe's turn no more than 0.3 radians a frame from 9041 to 9044".
-      // The toe on 9040 to 9044 as he took it: 0.5, 0.4, 0.25 down, then 0.2 and 0.35 up, which turns 0.45 radians in the one frame 9042 to 9043.
-      // MENDED to his 0.3 a frame at most: 0.5, 0.35, 0.09 down, then 0.2 and 0.35 up (0.15, 0.26, 0.29 and 0.15 radians a frame).)
-      return { ...h, ...b, x: h.x + GIVES[k - 1]!, hands: [[...limb(b, STAND.shoulders[0], 150 + 3.5 * k, 23 + 1.4 * k), 4], h.hands[1]], feet: [limb(b, STAND.hips[0], -135 - 5 * k, 33 + k), limb(b, STAND.hips[1], -92 + 8 * k + [0, 0, 0, 2.4, 3.4][k - 1]!, 29 - 0.45 * k - [0, 0, 0, 0.8, 0.35][k - 1]!)], bend: [[-0.3 - 0.1 * k, -1 + 0.1 * k], [0, 0]], pitch: [h.pitch[0], h.pitch[1] * [1, 0.7, 0.18, -0.4, -0.7][k - 1]!] }
+      return { ...h, ...b, x: h.x + GIVES[k - 1]!, hands: [[...limb(b, STAND.shoulders[0], 150 + 3.5 * k, 23 + 1.4 * k), 4], h.hands[1]], feet: [limb(b, STAND.hips[0], -135 - 5 * k, 33 + k), limb(b, STAND.hips[1], -92 + 8 * k + [0, 0, 0, 2.4, 3.4][k - 1]!, 29 - 0.45 * k - [0, 0, 0, 0.8, 0.35][k - 1]!)], bend: [[-0.3 - 0.1 * k, -1 + 0.1 * k], [0, 0]] }
     }
     keys.push({ f: A.shield + 1, e: 'line', p: press(1, [31, 28], 0.94) })
     keys.push({ ...hold, e: 'line', p: press(2, [33, 28], 0.92) })
@@ -558,14 +552,10 @@ function make(): Key[] {
   // 'stop' hand and bears on nothing"); CLOSED "TAKEN AT DRAFT AS A STEP": "on 9065 a small fist low on a straight arm, on the floor beyond him: that
   // reads as a hand that bears". SUNK and BORNE: the fore hand at the arm's reach east of the card, 13 toward the lens, closing (0.7, then 1). MEASURED
   // by probe through that lens: the two fists 60 px apart at 960 on both frames. 9066 "taken at review: both fists up, large, a plain guard".)
-  // The sheet critic on the clip, 5:31 PM MT (b) and (c): "9066 a pop (up 45 px in one frame)"; "the fore arm with an elbow, the fist on the floor within
-  // one card's width of the card, no loop wider than the card". He is lowest on the frame after he lands and pushes up from there over three frames
-  // (the fist still on the floor on the first of them); the fore fist bears `FIST_IN` east of his hip, not at the arm's reach.
-  const FIST_IN = 33
   const LANDED: StandPose = S([-8, 15], -0.44, [[-16, 1, 24], [48, 34, 8]], [1, 0.4], [[-38, 0], [30, 0]], { strain: 0.8, stretch: 0.93 })
-  const SUNK: StandPose = S([-10, 11.9], -0.56, [[-19, 1, 24], [FIST_IN, 4, 15]], [1, 0.7], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.86 })
-  const BORNE: StandPose = S([-8, 20.6], -0.54, [[-16, 1, 24], [FIST_IN, 1, 15]], [1, 1], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.9 })
-  const RISING: StandPose = S([-2, 29.6], -0.48, [[-32, 47, 0], [28, 43, 8]], [1, 1], [[-10, 3], [17, 0]], { strain: 0.8 })
+  const SUNK: StandPose = S([-10, 9], -0.56, [[-19, 1, 24], [43, 6, 13]], [1, 0.7], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.86 })
+  const BORNE: StandPose = S([-11, 7], -0.62, [[-20, 1, 24], [43, 1, 13]], [1, 1], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.84 })
+  const RISING: StandPose = S([-5, 22], -0.5, [[-36, 42, 0], [26, 36, 8]], [1, 1], [[-38, 0], [30, 0]], { strain: 0.8 })
   const OFF = 13
   const floorMid = (LANDED.hip[1] + mid(LANDED.lean)[1]) * FIGHT.scale
   // One pull for the whole arc: up `rise` and down to the floor in `frames`.
@@ -626,29 +616,20 @@ function make(): Key[] {
   // (The same suite, the claim behind the first: on 9046 the rear leg written 29.9 was 28.93 on this branch's sunk floor and 29.53 on the join's, where a
   // folded leg is 29 or less. It is written 28.5: folded on any floor (28.13 on the join's).)
   fly(T0, C0, LEANS[0]!, [[162, 39], [-147, 36.5]], [[-171, 34], [-95, 29]], [[0.3, -1], [0.45, -0.9]], 'hold')
-  // THE SMEAR OF THE THROW (9046 to 9062). As committed before, the open shutter mixed each frame's pose toward the next: at a turn of about 42 degrees a
-  // frame the card was drawn as a fan. (The sheet critic on the clip of 9040 to 9066, every frame at review, December 3 00:31Z: way (c), the pose held and
-  // his place running half as far inside the frame, with the landing held whole, "TAKEN AT REVIEW AS A STEP"; MEASURED by him: one body on every frame, the
-  // turn one way on every frame, his place never back, "no flicker between".) Each key of the flight carries the SAME pose at the NEXT frame's middle (`c`):
-  // inside a frame he does not turn, and his place runs on SMEAR of the way there. At whole frames nothing changes: every pose and place is as it was.
-  const carried = (n: number, fly1: (at: V2) => void): void => { fly1(middle(n + 1)); const c = keys.pop()!.p; fly1(middle(n)); keys[keys.length - 1]!.c = c }
-  carried(1, (at) => fly(T0 + 1, at, LEANS[1]!, [[190, 30], [-67, 35]], [[-135, 28.5], [-93, 36]], [[0.6, -1], [0.5, -0.8]], 'hold'))
-  carried(2, (at) => fly(T0 + 2, at, LEANS[2]!, [[215, 32], [-60, 41]], [[-112, 28], [-86, 38]], [[0.8, -0.6], [0.8, 0.2]]))
+  fly(T0 + 1, middle(1), LEANS[1]!, [[190, 30], [-67, 35]], [[-135, 28.5], [-93, 36]], [[0.6, -1], [0.5, -0.8]], 'hold')
+  fly(T0 + 2, middle(2), LEANS[2]!, [[215, 32], [-60, 41]], [[-112, 28], [-86, 38]], [[0.8, -0.6], [0.8, 0.2]])
   for (let n = 3; n < ARC.frames; n++) {
     const at = LEANS[n]! / DEG, L = limbsOn(n)
-    carried(n, (to) => fly(T0 + n, to, LEANS[n]!, [[L[0][0] + at, L[0][1]], [L[1][0] + at, L[1][1]]], [[L[2][0] + at, L[2][1]], [L[3][0] + at, L[3][1]]], [turned(ELBOWS[0], LEANS[n]!), turned(ELBOWS[1], LEANS[n]!)]))
+    fly(T0 + n, middle(n), LEANS[n]!, [[L[0][0] + at, L[0][1]], [L[1][0] + at, L[1][1]]], [[L[2][0] + at, L[2][1]], [L[3][0] + at, L[3][1]]], [turned(ELBOWS[0], LEANS[n]!), turned(ELBOWS[1], LEANS[n]!)])
   }
   // One whole turn is taken off the last key of the flight (the same picture), so that the skid is reached the short way.
-  // (This second key of 9062 carries no `c`: inside that one frame he opens toward the landing as before, and so he was drawn on the clip the critic took.)
   { const k = keys[keys.length - 1]!; keys.push({ f: k.f, e: 'hold', p: { ...k.p, lean: k.p.lean - TURN, pitch: [k.p.pitch![0] + TURN, k.p.pitch![1] + TURN] } }) }
   // He lands on both shoes, going backwards, low and forward against the slide, the fore fist down by the floor: dust at both shoes. He sinks for one
   // frame and is off the floor the frame after: 60 px up or more when the foreleg spears the slab (9068).
   const TL = T0 + ARC.frames, xL = middle(ARC.frames)[0] - (LANDED.hip[0] + mid(LANDED.lean)[0]) * FIGHT.scale
   put(TL, LANDED, xL, S1[1], 0, 1, 'line')
-  keys[keys.length - 1]!.c = keys[keys.length - 1]!.p // the landing is held whole across the shutter (the critic's yes and the Builder's)
   stomps.push(TL); stomps.push(TL + 1); thuds.add(TL); thuds.add(TL + 1); plough(TL, TL + 1)
   put(TL + 1, SUNK, xL - ARC.sink, S1[1], 0, 1, 'line')
-  keys[keys.length - 1]!.c = keys[keys.length - 1]!.p // and the frame he sinks
   put(TL + 2, BORNE, xL - ARC.sink - 3, S1[1], 0, 1, 'line')
   put(TL + 3, RISING, xL - ARC.sink - 3, S1[1], 0, 1, 'hold')
   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
@@ -772,73 +753,19 @@ function make(): Key[] {
     put(B.hook - 6, 'windL', bx + 20, hy, hz * 0.5, 1, 'out', { feet: [[-34, 6], [-10, 0]], pitch: [0.7, 0.3] })
     force = 0.5
     strike(B.hook, 'hookL', hx, hy, hz, 1, 3, HOOK); lands(B.hook, 'punch', 1)
-    // 46.4 to 46.4a: IT STRIKES AT HIM FOUR TIMES ON THE SIXTEENTHS, AND HE ANSWERS FOUR UNLIKE WAYS. As committed before he hopped back 34 px four times,
-    // one picture four times. (The sheet critic, December 2 5:13 PM MT: "he moves on each of the four, 40 px or more at 960 between gather (9408, 9415,
-    // 9422, 9429) and contact (9411, 9418, 9425, 9432), no two moves alike (a hop back, a duck, a side step, a slide under)"; "one of the four is met and not
-    // dodged: the foot stops on his gloves and he is driven back 20 px or more". The owner, note 013: "people getting knocked around ... blocking it".)
-    // The boss helper aims each of the first three at his place four frames before it lands and reads the fourth from his gloves: so he stands still on
-    // the fourth frame before each and starts on the third. The stab (46.4): a HOP BACK onto a skid. The hook (46.4e), swept level: a SLIDE on his knees
-    // under it, toward the machine. Both forelegs (46.4+): a BACK HANDSPRING over one hand, away from it, upside down as they land. The drop (46.4a): MET on
-    // crossed gloves over his head, his knees give, and it drives him back on his shoes; he heaves it off and comes in with the backfist of 47.1, whose
-    // frame and place are as they were.
+    // He comes down before it, and it stamps at him four times on the sixteenths (46.4): each stamp lands where he stood a sixteenth before.
     let px = hx - 14, py = hy + 4
     put(B.hook + 12, 'crouch', px, py, 0, 1, 'in')
     put(B.stamps[0] - 8, 'guard', px, py, 0, 1, 'smooth')
+    B.stamps.forEach((f, n) => {
+      const b = bossAt(f), nx = Math.min(px - 34, b.x - 300), ny = b.y + 44
+      put(f - 3, 'guard', (px + nx) / 2 - 6, (py + ny) / 2, 14, 1, 'out', { lean: 0.26, hip: [-4, 27], feet: n % 2 ? [[-30, 4], [8, 10]] : [[-26, 10], [14, 2]] })
+      put(f, 'crouch', nx, ny, 0, 1, 'in', { lean: 0.1, hip: [-4, 19] })
+      px = nx; py = ny
+    })
+    // 47.1: out of the last step, a backfist; the other foreleg bars it.
     const [kx, ky, kz] = feetOn(off(B.back, -215, 50, 75), reach('backhand', 1, 'punch'))
-    const DODGE = { hop: 96, skid: 10, slide: 150, on: 4, spring: [52, 100, 126, 148, 166, 178], driven: [28, 46] } as const
-    const sy = (f: number): number => bossAt(f).y + 44
-    { // The stab: a hop back.
-      const f = B.stamps[0], y = sy(f)
-      put(f - 3, 'crouch', px, py, 0, 1, 'smooth', { lean: 0.1, hip: [-4, 19] })
-      put(f - 2, 'guard', px - 36, (py * 2 + y) / 3, 16, 1, 'line', { lean: 0.3, hip: [-4, 27], hands: [[-30, 36, 6], [28, 52, 10]], feet: [[-30, 8], [12, 14]], pitch: [0.5, 0.9] })
-      put(f - 1, 'guard', px - 70, (py + y * 2) / 3, 18, 1, 'line', { lean: 0.2, hip: [-5, 26], hands: [[-34, 30, 6], [24, 46, 10]], feet: [[-36, 4], [8, 12]], pitch: [0.2, 0.7] })
-      put(f, 'skid', px - DODGE.hop, y, 0, 1, 'line', { hip: [-6, 16] })
-      put(f + 1, 'skid', px - DODGE.hop - DODGE.skid, y, 0, 1, 'line')
-      plough(f, f + 1)
-      px -= DODGE.hop + DODGE.skid; py = y
-      put(f + 3, 'guard', px, py, 0, 1, 'out') }
-    { // The hook: a slide under it on his knees, leant back, one hand trailing on the floor.
-      const f = B.stamps[1], y = sy(f), ARMS: [V3, V3] = [[-48, 3, 4], [-12, 28, 6]]
-      put(f - 3, 'crouch', px, py, 0, 1, 'smooth', { lean: 0.06, hip: [-2, 18] })
-      put(f - 2, 'slide', px + 52, (py + y) / 2, 0, 1, 'line', { lean: 0.4, hip: [-2, 16], hands: [[-26, 22, 4], [-4, 34, 6]] })
-      put(f - 1, 'slide', px + 104, y, 0, 1, 'line', { lean: 0.9, hip: [-6, 12], hands: ARMS, grip: [0, 1] })
-      put(f, 'slide', px + DODGE.slide, y, 0, 1, 'line', { lean: 1.05, hip: [-6, 11], hands: ARMS, grip: [0, 1] })
-      put(f + 1, 'slide', px + DODGE.slide + 8, y, 0, 1, 'line', { lean: 0.9, hip: [-5, 12], hands: [[-40, 4, 4], [-8, 28, 6]], grip: [0, 1] })
-      plough(f - 1, f + 1)
-      px += DODGE.slide + DODGE.on; py = y
-      put(f + 2, 'kneel', px, py, 0, 1, 'line', { lean: 0.38 })
-      put(f + 3, 'crouch', px, py, 0, 1, 'line', { lean: 0.05, hip: [-3, 18] }) }
-    { // Both forelegs: a back handspring. Each frame of it is one picture (`c`, as in the throw of 43.3): he does not turn while the shutter is open.
-      const f = B.stamps[2], y = sy(f), x0 = px, W = DODGE.spring
-      const air = (g: number, at: V2, to: V2, lean: number, arms: [V2, V2], legs: [V2, V2]): void => {
-        const one = (m: V2): void => { const q = mid(lean); put(g, 'airR', m[0] - (HIPF[0] + q[0]) * FIGHT.scale, y, m[1] - (HIPF[1] + q[1]) * FIGHT.scale, 1, 'line', flung(lean, HIPF, arms, legs, [turned(ELBOWS[0], lean), turned(ELBOWS[1], lean)])) }
-        one(to); const c = keys.pop()!.p; one(at); keys[keys.length - 1]!.c = c
-      }
-      const M: V2[] = [[x0 - W[0], 74], [x0 - W[1], 64], [x0 - W[2], 60], [x0 - W[3], 60], [x0 - W[4], 60]]
-      put(f - 3, 'crouch', px, py, 0, 1, 'line', { lean: 0.2, hip: [-4, 17], hands: [[20, 40, 8], [30, 30, 10]] })
-      air(f - 2, M[0]!, M[1]!, 1.0, [[170, 40], [135, 42]], [[-112, 28], [-78, 30]])
-      air(f - 1, M[1]!, M[2]!, 2.1, [[-160, 41], [172, 38]], [[75, 36], [110, 40]])
-      air(f, M[2]!, M[3]!, Math.PI, [[-92, 42.5], [172, 36]], [[62, 36], [118, 40]])
-      air(f + 1, M[3]!, M[4]!, 4.2, [[-50, 38], [-80, 30]], [[160, 34], [-165, 40]])
-      air(f + 2, M[4]!, M[4]!, 5.3, [[-5, 40], [-35, 36]], [[-120, 34], [-155, 20]])
-      px = x0 - W[5]; py = y
-      put(f + 3, 'crouch', px, py, 0, 1, 'line', { lean: -0.2, hip: [-2, 17], feet: [[-22, 0], [-6, 0]] }, 1); unwind(-1)
-      stomps.push(f + 3) }
-    { // The drop: met. The gloves are crossed over his head, his tip ducked forward from under them; it lands, his knees give, it drives him back.
-      const f = B.stamps[3], y = sy(f), D = DODGE.driven
-      put(f - 3, 'guard', px, py, 0, 1, 'line', { hands: [[10, 52, 10], [22, 58, 12]] })
-      put(f - 1, 'brace', px, y, 0, 1, 'line', { lean: 0.5, hip: [2, 20], hands: [[-4, 72, 12], [-12, 70, 14]], feet: [[-30, 0], [16, 0]] })
-      const MET: Partial<StandPose> = { lean: 0.45, hip: [2, 15], hands: [[-4, 64, 12], [-12, 61, 14]], stretch: 0.92, feet: [[-32, 0], [16, 0]] }
-      put(f, 'brace', px, y, 0, 1, 'line', MET)
-      put(f + 1, 'brace', px - D[0], y, 0, 1, 'line', { ...MET, hip: [1, 13], hands: [[-5, 62, 12], [-13, 59, 14]], feet: [[-34, 0], [18, 0]] })
-      put(f + 2, 'brace', px - D[1], y, 0, 1, 'line', { ...MET, hip: [1, 13], hands: [[-5, 62, 12], [-13, 59, 14]], feet: [[-36, 0], [18, 0]] })
-      plough(f, f + 2)
-      px -= D[1]; py = y
-      // He heaves it off, up and toward the machine, and springs in after it.
-      put(B.back - 4, 'brace', px + 4, (py + ky) / 2, 0, 1, 'line', { lean: 0.2, hip: [0, 24], hands: [[2, 82, 12], [-8, 80, 14]], stretch: 1, feet: [[-30, 0], [16, 0]] })
-      put(B.back - 3, 'lift', (px * 2 + kx) / 3, ky, 8, 1, 'line', { lean: -0.2, hip: [3, 28], hands: [[12, 90, 5], [40, 70, 8]], feet: [[-30, 4], [14, 0]], pitch: [0.6, 0] }) }
-    // 47.1: out of the heave, a backfist; the other foreleg bars it.
-    put(B.back - 2, 'backWind', (px + kx * 3) / 4, ky, 0, 1, 'line')
+    put(B.back - 4, 'backWind', (px + kx) / 2, ky, 0, 1, 'out')
     force = 0.45
     strike(B.back, 'backhand', kx, ky, kz, 1, 3); lands(B.back, 'punch', 1)
     // 47.1a: it stabs low; he hops the point. 47.2+: he comes down with a front kick; crossed forelegs catch the shoe.
@@ -1269,15 +1196,12 @@ function make(): Key[] {
   return keys
 }
 const STEPPED: readonly [number, number][] = []
-// How far of the way to the next frame's place a carried key runs while the shutter is open (see `carried`): half.
-const SMEAR = 0.5
 function sample(keys: readonly Key[], film: number): StandPose {
   let i = 0
   while (i + 1 < keys.length && keys[i + 1]!.f <= film) i++
   const a = keys[i]!
   const b = keys[i + 1]
   if (!b || b.f <= a.f) return a.p
-  if (a.c) return film <= a.f || a.c === a.p ? a.p : { ...mixPose(a.p, a.c, ((film - a.f) / (b.f - a.f)) * SMEAR), scale: FIGHT.scale }
   const t = eased((film - a.f) / (b.f - a.f), b.e)
   return t <= 0 ? a.p : { ...mixPose(a.p, b.p, t), scale: FIGHT.scale }
 }

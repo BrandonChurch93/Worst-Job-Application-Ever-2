@@ -2,9 +2,6 @@ import { hash01 } from '../../core/random'
 import { BLOWS, type Blow } from '../../cursor/film/blows'
 import { barrelSparks } from './barrel'
 import { bossPlaceAt } from './act'
-import { answersBlow } from './answers'
-import { fightClock } from '../fight/score'
-import { FIGHT_BEFORE, fileFilm } from '../../film-clock'
 
 export const ANSWER = {
   own: 1000,
@@ -17,9 +14,6 @@ export const ANSWER = {
 
 const mix = (r: readonly number[], k: number): number => r[0]! + (r[1]! - r[0]!) * k
 
-export const blowClock = (file: number): number => fightClock(file)
-export const blowFile = (own: number): number => (fightClock(own) === own ? own : fileFilm(own + FIGHT_BEFORE))
-
 export interface Stagger { x: number; y: number; pitch: number; roll: number; helm: number; dip: number }
 export function staggerOf(b: Blow, index: number, age: number): Stagger | null {
   const S = ANSWER.stagger
@@ -30,9 +24,9 @@ export function staggerOf(b: Blow, index: number, age: number): Stagger | null {
   return { x: b.from[0] * back * (1 - down), y: b.from[1] * back * (1 - down), dip: mix(S.dip, b.force) * down * e, pitch: mix(S.pitch, b.force) * (b.kind === 'kick' ? S.kick : 1) * e * (1 - down * (1 + S.nod)), roll: S.roll * b.force * e * (hash01(index, 1, 131) < 0.5 ? -1 : 1), helm: b.kind === 'kick' ? 0 : mix(S.helm, b.force) * e }
 }
 export function staggerAt(frame: number): Stagger {
-  const out: Stagger = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 }, own = blowClock(frame)
+  const out: Stagger = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 }
   BLOWS.forEach((b, i) => {
-    const one = answersBlow(b.frame) ? null : staggerOf(b, i, own - b.frame)
+    const one = staggerOf(b, i, frame - b.frame)
     if (!one) return
     out.x += one.x
     out.y += one.y
@@ -45,35 +39,34 @@ export function staggerAt(frame: number): Stagger {
 }
 
 export interface Landed { index: number; fwd: number; left: number; z: number; dir: [number, number]; force: number; kind: Blow['kind']; age: number }
-const landed = (b: Blow, index: number, own: number): Landed => {
-  const at = bossPlaceAt(blowFile(b.frame))
+const landed = (b: Blow, index: number, frame: number): Landed => {
+  const at = bossPlaceAt(b.frame)
   const c = Math.cos(at.heading), s = Math.sin(at.heading)
   const dx = b.x - at.x, dy = b.y - at.y
-  return { index, fwd: dx * c + dy * s, left: dx * s - dy * c, z: b.z, dir: [b.from[0] * c + b.from[1] * s, b.from[0] * s - b.from[1] * c], force: b.force, kind: b.kind, age: own - b.frame }
+  return { index, fwd: dx * c + dy * s, left: dx * s - dy * c, z: b.z, dir: [b.from[0] * c + b.from[1] * s, b.from[0] * s - b.from[1] * c], force: b.force, kind: b.kind, age: frame - b.frame }
 }
 
 export interface Dent extends Landed { r: number; heat: number }
 export function dentsAt(frame: number): Dent[] {
   const D = ANSWER.dent
-  const out: Dent[] = [], own = blowClock(frame)
+  const out: Dent[] = []
   BLOWS.forEach((b, i) => {
-    if (own < b.frame || answersBlow(b.frame) === 'guard') return
-    const l = landed(b, i, own)
+    if (frame < b.frame) return
+    const l = landed(b, i, frame)
     out.push({ ...l, r: mix(D.r, b.force), heat: D.keep + (1 - D.keep) * Math.exp(-l.age / D.cool) })
   })
   return out
 }
 
 export function tornAt(frame: number): Landed[] {
-  const out: Landed[] = [], own = blowClock(frame)
-  BLOWS.forEach((b, i) => { if (b.force >= ANSWER.torn.force && own >= b.frame) out.push(landed(b, i, own)) })
+  const out: Landed[] = []
+  BLOWS.forEach((b, i) => { if (b.force >= ANSWER.torn.force && frame >= b.frame) out.push(landed(b, i, frame)) })
   return out
 }
 
 export function handClear(frame: number, lead: number, trail: number): number {
   let near = Infinity
-  const own = blowClock(frame)
-  for (const b of BLOWS) if (b.kind !== 'blast') { const d = own - b.frame; near = Math.min(near, d < 0 ? -d - lead : d - trail) }
+  for (const b of BLOWS) if (b.kind !== 'blast') { const d = frame - b.frame; near = Math.min(near, d < 0 ? -d - lead : d - trail) }
   return near
 }
 
@@ -86,11 +79,11 @@ function crowdOf(i: number, frame: number): number {
 
 export function blowSparks(frame: number): BlowSpark[] {
   const A = ANSWER
-  const out: BlowSpark[] = [], own = blowClock(frame)
+  const out: BlowSpark[] = []
   BLOWS.forEach((b, i) => {
-    const age = own - b.frame
+    const age = frame - b.frame
     if (age < 0 || age > A.sparks.life) return
-    out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, down: b.down ?? 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) * (b.kind === 'blast' ? 1 : A.flash.hand) : 0, count: (b.kind !== 'blast' && age < A.sparks.late) || answersBlow(b.frame) ? 0 : Math.round(mix(A.sparks.count, b.force) * crowdOf(i, own)) })
+    out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, down: b.down ?? 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) * (b.kind === 'blast' ? 1 : A.flash.hand) : 0, count: b.kind !== 'blast' && age < A.sparks.late ? 0 : Math.round(mix(A.sparks.count, b.force) * crowdOf(i, frame)) })
   })
   barrelSparks().forEach((b, i) => {
     const age = frame - b.frame

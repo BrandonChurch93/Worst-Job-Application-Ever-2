@@ -6,7 +6,7 @@ const script = makeScript({ checkbox: { cx: 0, cy: 0 } } as Step4Layout)
 
 // The fighting figure's middle in round two (page px and the px above the floor), read from the fight's own file when it is in the build; null outside round two or without it.
 type Place = [number, number, number]
-const FIGHT = import.meta.glob<{ fightPlaceAt?: (film: number) => Place | null; fightPlaceIn?: (own: number) => Place | null; bossAt?: (own: number) => { x: number; y: number }; fightContacts?: () => { frame: number }[] }>('../fight/choreo.ts', { eager: true })
+const FIGHT = import.meta.glob<{ fightPlaceAt?: (film: number) => Place | null }>('../fight/choreo.ts', { eager: true })
 export function fightAt(frame: number): Place | null {
   for (const m of Object.values(FIGHT)) {
     const p = m.fightPlaceAt?.(frame)
@@ -14,21 +14,6 @@ export function fightAt(frame: number): Place | null {
   }
   return null
 }
-export function fightIn(own: number): Place | null {
-  for (const m of Object.values(FIGHT)) {
-    const p = m.fightPlaceIn?.(own)
-    if (p) return p
-  }
-  return null
-}
-export function bossIn(own: number): [number, number] | null {
-  for (const m of Object.values(FIGHT)) {
-    const p = m.bossAt?.(own)
-    if (p) return [p.x, p.y]
-  }
-  return null
-}
-export const fightBlows = (): number[] => Object.values(FIGHT).flatMap((m) => m.fightContacts?.().map((c) => c.frame) ?? [])
 
 // True when the fight is in the build, so that in round two the film's lens and arrowAt follow the fighting figure and not the pointer.
 export const lensOnFight = (): boolean => fightAt(CUE.ROUND2) !== null

@@ -8,8 +8,6 @@ import { wornBody } from '../act/pain'
 import { FLAME, makeFlame } from './flame'
 import { makeOrb } from './orb'
 import { makeLimbLight } from './edge'
-import { CUE, filmFrameNow } from '../../boss/film/cues'
-import { sceneRow } from '../../boss/film/shots'
 import { look as picture } from '../../post/look'
 import { STAND, jawOf, tilt, type StandPose } from './rig'
 import { CAMERA } from '../../boss/tune'
@@ -264,13 +262,6 @@ function rimStuff(): THREE.ShaderMaterial {
         gl_FragColor = vec4(mix(vec3(1.0, 0.46, 0.12), vec3(0.8, 0.92, 1.1), cold / max(uK + cold + side, 1e-4)), a);
       }`
   })
-}
-
-const fistEnd = (): number => {
-  const row = sceneRow(CUE.DOWN)?.name
-  let f = CUE.DOWN
-  while (row !== undefined && f > CUE.ROUND2 && sceneRow(f - 1)?.name === row) f--
-  return f
 }
 
 export function makeStand(): Stand {
@@ -571,9 +562,9 @@ export function makeStand(): Stand {
       }
     }
     orb.apply(p.orb, time)
-    limbLight.apply(p.arms, orb.held(), arms.shut ?? 0, [to[0]!.y, to[1]!.y])
+    limbLight.apply(p.arms, orb.held())
     const lit = orb.held() ? null : lampOf(p.lamp)
-    if (lit) limbLight.apply(p.arms, lit, arms.shut ?? 0, [to[0]!.y, to[1]!.y])
+    if (lit) limbLight.apply(p.arms, lit)
     flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))], licks)
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
@@ -627,8 +618,6 @@ export function makeStand(): Stand {
       arms.cup = p.cup ?? null
       arms.bend = p.bend ?? null
       arms.clench = Math.min(1, p.legs)
-      const fought = filmFrameNow() ?? -1
-      arms.fist = fought >= CUE.ROUND2 && fought < CUE.DOWN && fought < fistEnd() ? 1 : 0
       arms.taut = p.taut ?? 0
       arms.over = 2 * Math.max(from[0]!.z, from[1]!.z)
       look.arms.grip = [p.grip[0], p.grip[1]]
