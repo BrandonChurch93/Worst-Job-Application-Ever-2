@@ -13,7 +13,7 @@ import { FIGHT_ON, fightOwn } from '../../../film-clock'
 import { GRID, STOPS, acted, at, beatAt, ramp, trackSecondsAt } from '../clock'
 import { spanAt, type At, type Draw, type Spot, type Where } from '../contract'
 import { BORROWED, machineDraw, viewOf, type Machine } from './machine-stand'
-import { CALM, type MachineStates } from './machine-states'
+import { CALM, bareAt, type MachineStates } from './machine-states'
 
 // The machine's acts by name over a place (the boss helper's file). An act borrows the old body's move by a frame of the old film, read from the old
 // film's own tables; where that frame is pinned to an old place, the whole body is carried to the place of the table of record. On a borrowed frame
@@ -343,7 +343,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     m.look.pose(view, 1 / GRID.fps, lamp)
     if (lent) m.states.turret.put()
     if (old >= CUE.STRAFE) things.forEach((o, i) => { if (i > 0 && o.visible) { o.visible = false; o.userData.fightHid = true } })
-    m.states.set({ ...CALM, ...s.states })
+    m.states.set({ ...CALM, bare: bareAt(n), ...s.states })
     if (n >= at('33.1')) m.states.turret.shut()
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
