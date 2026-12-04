@@ -44,6 +44,7 @@ export const LIGHT = {
   // never black (the cup, the lane and the plate are found), `lit` once the boards are lit; between the two by how lit the table is.
   room: { dark: 0.2, lit: 0.05 },
   // The dark at the cup: a low cool light with no body over the plunger cup while the table is dark, so the cup he sits in is found.
+  apron: { dark: 0.07 },
   cup: { power: 1.2, reach: 3.5, lift: 1.6, colour: [0.55, 0.66, 0.9] as RGB },
   // A bank waking: it comes up over `rise` frames and throws a burst that dies over `burst` frames.
   wake: { rise: 5, burst: 14, flash: 0.55 },
@@ -273,6 +274,13 @@ function scale(out: DrawList, by: Triple, flash: Triple = NONE, red = 0): void {
 }
 
 // ───────────────────────────── the lights with no lamp of the old table ─────────────────────────────
+// The pale apron at the player's end keeps its white when the room's light falls (the old table's own rule); in the dark it falls with the lamps,
+// by the old table's own option `show.apron` (src/table/real/frame/index.ts).
+function apronShade(out: DrawList, dark: number): void {
+  if (dark <= 0) return
+  const was = out.find((s) => s.id === 'show.apron')?.v?.[0] ?? 1
+  put(out, { id: 'show.apron', part: 'table-lights', kind: 'box', x: 0, y: 0, w: 0, h: 0, z0: 0, z1: 0, tone: 'light', v: [was * (1 - dark * (1 - LIGHT.apron.dark))] })
+}
 // The plunger cup is where the path has him on `lampPlate`: he sits in it then.
 function cupLight(out: DrawList, n: number, dark: number): void {
   if (dark <= 0 || n >= f('lampCorporate') + LIGHT.wake.rise) return
@@ -335,6 +343,7 @@ export function all(out: DrawList, n: number): void {
   general(out, l.banks, l.flash, l.houseRed * (most > 0 ? 1 : 0), l.room)
   chaseLamps(out, l.chase)
   cupLight(out, n, l.dark)
+  apronShade(out, l.dark)
   plateLight(out, l.plate * (l.chase < 0 ? 1 : l.chase === 2 ? 1.5 : 0.7))
   doorLight(out, l.doorLamp)
   goldLight(out, l.hqGold)
@@ -350,6 +359,7 @@ export function darkTable(out: DrawList, n: number): void {
   const w = wakeAt(n)
   fx.dark(out, { level: 1 - Math.max(...w.banks), keep: [...ANCHORS, ...out.filter((s) => s.id.startsWith('lamp.') || s.id.startsWith('insert.')).map((s) => s.id)] })
   cupLight(out, n, 1 - Math.max(...w.banks))
+  apronShade(out, 1 - Math.max(...w.banks))
 }
 /** THE FOUR BANKS WAKING from the bottom up: the plate (`lampPlate`), the Street (`lampStreet`), the Office (`lampOffice`), Corporate with HQ's gold and the lamp over its door (`lampCorporate`). */
 export function wake(out: DrawList, n: number): void {
