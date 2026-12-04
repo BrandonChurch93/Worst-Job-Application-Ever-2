@@ -302,6 +302,16 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(heroEvenLimb(h + 1, 'hands')![2]).toBeGreaterThan(heroEvenLimb(h, 'hands')![2] + 20)
     expect(heroEvenLimb(h + 3, 'hands')![2]).toBeGreaterThan(85)
     expect(evenSole(h + 3)[2]).toBeGreaterThan(heroEvenLimb(h + 3, 'hands')![2])
+    // while the sole is still within his arms' reach his hands are on it, across the floor as well as in height: on the frame after the beat at least
+    let shoved = 0
+    for (let n = h + 1; n <= h + 3 && evenSole(n)[2] <= 93.5; n++, shoved++) {
+      const sole = evenSole(n), hands = heroEvenLimb(n, 'hands')!
+      expect(Math.hypot(sole[0] - hands[0], sole[1] - hands[1]), `frame ${n}`).toBeLessThan(2)
+      expect(Math.abs(sole[2] - hands[2]), `frame ${n}`).toBeLessThan(0.5)
+    }
+    expect(shoved).toBeGreaterThan(0)
+    // and on the frames after, let go, they still point after it: nearer to it across the floor than where they held it
+    expect(Math.hypot(evenSole(h + 3)[0] - heroEvenLimb(h + 3, 'hands')![0], evenSole(h + 3)[1] - heroEvenLimb(h + 3, 'hands')![1])).toBeLessThan(Math.hypot(evenSole(h + 3)[0] - evenSole(h)[0], evenSole(h + 3)[1] - evenSole(h)[1]) - 20)
     // on a knee by the ninth frame, on the floor, within 20 pixels of where the sole pinned him, low, and there to the stamp
     const knelt = at('33.2+') + 9, low = evenSole(h)
     expect(p3(heroEvenPoints(knelt)!.feet)[2]).toBeCloseTo(0, 6)

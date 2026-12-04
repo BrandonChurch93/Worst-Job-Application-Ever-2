@@ -129,16 +129,17 @@ const on = (when: When, b: readonly [number, number, number]): V3 => evenHull(fo
 // ---- THE MACHINE'S FOOT of bar 32 (the same way: its own function where its kit file is in the tree, a stand-in set to its measures where not) ----
 // The middle of the sole of its right forefoot: it waits up over the floor, comes down in one frame onto his back in the air on 32.4+, and on the
 // frame after it is down on his hands, 16 pixels left and 21 down the page of where it met him, 36 up. It rests there, bearing down, to the
-// heave of 33.2+, which throws it up; it hangs raised and comes down a foothold back on the stamp of 33.4+.
+// heave of 33.2+, which throws it back up the line it fell on, a frame to where it met him and a frame to where it waited; it hangs raised
+// there and comes down a foothold back on the stamp of 33.4+.
 const SOLE = { waits: [478.9, 516.1, 117.8], meets: [470.1, 527.4, 89], lands: [453.7, 548.3, 36], stamps: [484, 561, 0] } as const
-const THROWN = [70, 100, 122, 136, 144, 148, 150] as const // its height on each frame after the heave, pixels: thrown up and hung there
+const THROWN = [89, 117.8, 132, 141, 146, 149, 150] as const // its height on each frame after the heave, pixels: thrown up and hung there
 const STAMP = 4 // the frames it takes to come down on the stamp
 /** STAND-IN: the middle of the sole of its right forefoot on the page (x, y, pixels over the floor) at a frame of bars 32 and 33. */
 export function evenSoleStandIn(frame: number): V3 {
   const h = at('33.2+')
   if (frame > h) {
-    const t = unit((frame - (at('33.4+') - STAMP)) / STAMP), up = THROWN[Math.min(frame - h, THROWN.length) - 1]!
-    return [SOLE.lands[0] + (SOLE.stamps[0] - SOLE.lands[0]) * t, SOLE.lands[1] + (SOLE.stamps[1] - SOLE.lands[1]) * t, up * (1 - t)]
+    const t = unit((frame - (at('33.4+') - STAMP)) / STAMP), up = THROWN[Math.min(frame - h, THROWN.length) - 1]!, hung = frame - h < 2 ? SOLE.meets : SOLE.waits
+    return [hung[0] + (SOLE.stamps[0] - hung[0]) * t, hung[1] + (SOLE.stamps[1] - hung[1]) * t, up * (1 - t)]
   }
   const c = at('32.4+'), a = frame <= c ? SOLE.waits : SOLE.meets, b = frame <= c ? SOLE.meets : SOLE.lands, t = unit(frame <= c ? frame - (c - 1) : frame - c)
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
@@ -288,7 +289,7 @@ const SPRING = 12 // how far he springs back off it before the rocket is on him
 const PILLAR = { x: 185, y: 372, waist: 64 } as const // pillar 0, and how high he meets it
 // Both forearms up and across before his point, toward the rocket, his head down behind them, knees deep: on the fallen top, and with his
 // shoes drawn up as he springs back off it.
-const BRACED: Partial<StandPose> = { hip: [-4, 12], lean: -0.75, hands: [[38, 47, 2], [30, 40, 12]], stretch: 0.94, strain: 1 }
+const BRACED: Partial<StandPose> = { hip: [-4, 12], lean: -0.45, hands: [[26, 47, 2], [18, 40, 12]], stretch: 0.94, strain: 1 }
 const SPRUNG: Partial<StandPose> = { ...BRACED, feet: [[-16, 10], [8, 8]], pitch: [0.5, 0.3] }
 // Driven down under the falling sole: on his knees, bowed, both hands flat under it over his back.
 const UNDER = (high: number): Partial<StandPose> => ({ hip: [-3, 11], lean: -0.95, hands: [[2, high, 0], [14, high, 2]], stretch: 0.92, strain: 1, tremble: 1 })
@@ -472,6 +473,7 @@ function bars31and32(k: Laid, stood: readonly [number, number]): readonly [numbe
 
 // ---- THE PLACES of bars 33 and 34 ----
 const REACH = 93 // how high his hands go from his back with his arms straight, pixels
+const SHOVE = 42 // how far across the floor his hands follow the sole from where they held it, pixels
 const THIGH: V3 = [551.9, 812, 162.2] // STAND-IN: the middle of the thigh plate of the planted left foreleg before the blast: its keeper's figure, RECKONED by it
 const SHOT = 6 // the frames the ball flies from his palms to the plate
 // On his knees, both open palms turned across, out of his plane, down the page.
@@ -502,10 +504,15 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   const a = at('33.2+')
   for (let n = at('33.1') + 2; n < a; n += 2) k.put(['33.1', n - at('33.1')], 'pressUp', p[0], p[1], 0, -1, 'line', { ...shaken(n), stretch: 0.96 })
   k.put('33.2+', 'pressUp', p[0], p[1], 0, -1, 'line', { ...shaken(a), stretch: 0.96 })
-  // 33.2+ THE HEAVE: his arms go straight under the sole as it is thrown up, three frames, as far as they reach.
+  // 33.2+ THE HEAVE: his arms go straight under the sole as it is thrown up, three frames, as far as they reach. His hands stay on the sole
+  // sideways too while it is within reach, so the push is seen to send it off him: the pose's two sideways measures are solved for its place.
+  const handsOf = (o: Partial<StandPose>): V3 => { const f = k.feetFor('pressUp', -1, 'hands', [0, 0, 0], o); return [p[0] - f[0], p[1] - f[1], -f[2]] }
   for (let j = 1; j <= 3; j++) {
-    const hand = Math.min(REACH, Math.max(PIN_LOW, evenSole(a + j)[2])) / SCALE
-    k.put(['33.2+', j], 'pressUp', p[0], p[1], 0, -1, 'line', { ...press(hand + 1, hand - 6, 0, -3, 0.3), stretch: 0.98 + 0.02 * j })
+    const sole = evenSole(a + j), hand = Math.min(REACH, Math.max(PIN_LOW, sole[2])) / SCALE, o = (mid: number, deep: number): Partial<StandPose> => ({ ...press(hand + 1, hand - 6, mid, deep, 0.3), stretch: 0.98 + 0.02 * j })
+    const b = handsOf(o(0, -3)), m = handsOf(o(1, -3)), d = handsOf(o(0, -2)), mx = m[0] - b[0], my = m[1] - b[1], dx = d[0] - b[0], dy = d[1] - b[1], det = mx * dy - my * dx
+    const far = Math.hypot(sole[0] - b[0], sole[1] - b[1]), share = far > SHOVE ? SHOVE / far : 1, wx = (sole[0] - b[0]) * share, wy = (sole[1] - b[1]) * share
+    const mid = Math.abs(det) < 1e-9 ? 0 : (wx * dy - wy * dx) / det, deep = Math.abs(det) < 1e-9 ? 0 : (mx * wy - my * wx) / det
+    k.put(['33.2+', j], 'pressUp', p[0], p[1], 0, -1, 'line', o(mid, -3 + deep))
   }
   // He comes up under the rising foot onto a knee, in one move, both arms still up; he is there six frames after his arms let it go.
   const low = evenSole(a), kn = k.feetFor('kneel', 1, 'middle', [low[0] + 8, low[1] + 4, 0])
