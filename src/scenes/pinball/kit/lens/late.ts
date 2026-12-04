@@ -292,9 +292,9 @@ export const HQ = {
 //   FORWARD WITH HIM THROUGH THE DOORWAY (T66 e); on the blow he is over a quarter of the frame's height.
 //  THE CLIMB: the lens rides his height, so it RISES UP HQ'S FRONT AT HIS PACE and is at the roof with him on windowsRoof (T66 b); it comes level
 //   with him and draws slowly off, so the floor he is passing stands whole across the picture.
-//  THE WAY OUT: he leaps off the roof TOWARD the lens; it gives way before him down the table and climbs over him, looking back up the table and
-//   down at him: HQ paying out behind him, the carpet, the gap of the dead Corporate flippers and the drain's gate under him as he reaches them
-//   (T66 k), and he is seen going INTO the drain from above.
+//  THE WAY OUT: he leaps off the roof TOWARD the lens; it gives way before him down the table and from two frames before the roof goes DOWN to the
+//   drain's mouth (MOUTH, below: T108 e replaces the view from above of T66 k). The last two keys of each row below (the landing, the last frame
+//   before the pipe) are what the move to the mouth starts from; from the landing on the picture is the mouth's alone.
 export const WIN = {
   // at: s05 (the first four are read from the view over his shoulder), rampOn, rampThrow, three frames after it, arcTop, the blow, the first window, the roof, the landing, the last frame before the pipe
   // degrees round (180 is straight down the table from him; less is to the table's right)
@@ -314,6 +314,28 @@ export const WIN = {
   after: 3, even: 2,
   // the frames over which the ride grows out of the view over his shoulder (measured: a snap onto him on the border moved the lens 91 pixels in one frame, 2 before and 37 after)
   join: 8
+}
+// THE WAY DOWN TO THE DRAIN (T108 e, i: planner B's pick, the director's word of 7:01 AM): a lost ball is watched from above falling away between two
+// flippers; A WINNER COMES AT YOU WITH HIS WIN BEHIND HIM. From the landing to the cut into the pipe the lens LOOKS BACK UP THE TABLE FROM THE DRAIN'S
+// MOUTH, on his own line (the table's middle: pin_pose_2's measure of 7:00 AM, on the line his point reads straight down at the lens with no turn, half
+// a ball aside it swings 26 degrees in one frame), level with his middle, a little beyond the lip of the Corporate tier, and gives way before him a
+// little on every frame (the lens is never at rest). He comes at the lens and grows on every film picture; HQ's front stands whole over his head; the
+// dead flippers lie edge on from the picture's sides. The lens does not follow his drop into the mouth: he sinks into it.
+// Every place is the layout's: the middle line, the Corporate tier's foot, its floor.
+export const MOUTH = {
+  // how high over the carpet the lens is, in balls; how far beyond the tier's foot it stands on the landing and on the last frame before the pipe
+  over: 0.8, beyond: [1.4, 2.18] as [number, number],
+  // the glass; his place in the picture, across, and down on the landing and at the end (he on the carpet: on the way into the mouth he sinks under it)
+  fov: 54, sx: 0.5, sy: [0.66, 0.55] as [number, number],
+  // the move to the mouth begins so many frames before the roof
+  before: 2
+}
+const mouthView = (take: Take, n: number, here: V3, land: number, end: number): View => {
+  const w = share(n, land, end)
+  const eye: V3 = [MID, TIER_Y[1]! + mix(MOUTH.beyond[0], MOUTH.beyond[1], w), G0 + MOUTH.over]
+  // his place on the carpet: not lower, so the picture does not fall with him into the mouth; before the landing he is over it and is held as he is
+  const p: V3 = [here[0], here[1], Math.max(here[2], G0 + 0.5)]
+  return { eye, at: aim(eye, p, MOUTH.sx, mix(MOUTH.sy[0], MOUTH.sy[1], w), MOUTH.fov), fov: MOUTH.fov, sharp: here, open: 0 }
 }
 export const roofAt = (take: Take): number => named(take, LATE_NAMES.roof, at(take, 'jackpot'), at(take, 'tube') - 1, 0.6)
 export const winRide = (take: Take, n: number): View => {
@@ -335,7 +357,15 @@ export const winRide = (take: Take, n: number): View => {
   const eye = off(c, k('round'), k('up'), k('far'))
   const ride: View = { eye, at: aim(eye, c, k('sx'), k('sy'), fov), fov, sharp: ball(take, Math.min(end, Math.max(a, n))), open: 0 }
   // no cut and no lurch on the border: over the first `join` frames the ride grows out of the view over his shoulder, which goes on after him
-  return n < a + W.join ? mixView(shoulder(take, n), ride, smooth((n - a + 1) / (W.join + 1))) : ride
+  if (n < a + W.join) return mixView(shoulder(take, n), ride, smooth((n - a + 1) / (W.join + 1)))
+  // THE WAY DOWN (T108 e, i; T109 P5): from the landing the lens is at the drain's mouth; it comes there by one move that begins `before` frames ahead of the roof
+  const go = roof - MOUTH.before
+  if (n <= go) return ride
+  const here = ball(take, Math.min(end, Math.max(a, n)))
+  if (n >= land) return mouthView(take, n, here, land, end)
+  const w = eased(n, go, land), there = mouthView(take, land, here, land, end), was = seen(ride, here)
+  const e = mix3(ride.eye, there.eye, w), f = mix(ride.fov, there.fov, w)
+  return { eye: e, at: aim(e, here, mix(was.x, MOUTH.sx, w), mix(was.y, MOUTH.sy[0], w), f), fov: f, sharp: here, open: 0 }
 }
 
 // VIEW 20, in the outlet pipe (shot 5.6; rulings T24, T27, T62, T80 d): THURSDAY'S LENS, CARRIED. The lens is the old film's own lens of its first
