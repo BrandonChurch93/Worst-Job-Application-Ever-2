@@ -90,3 +90,7 @@ Added at midday:
 | table-lights.mend4.scratch.ts | /tmp/kit-m5.ts | 872455c0679f37c74e538b43c8c6dd10 | mend3 with two switches more, off unless the scene's switches carry them (the lane's lamps he clips go out; the gold's flood by steps through a bout at the door), and the call tableFlash (see its top line) |
 | zz-lane.test.scratch.ts | tests/zz-lane.test.ts | | the probe of those two switches on the take laid as the file (see its top lines) |
 | dr6.sh | /tmp/dr6.sh | | as dr5.sh on a stand-in copy of the lane bout take that keeps three names the base's cells still ask for; restores the tree |
+| table-lights.mend5.scratch.ts | /tmp/kit-m10.ts | 4434c65fc335f2b7cd2e5d3b266a2e02 | mend4 without the lane's own flash, with two switches more, off unless the scene's switches carry them: the right Corporate flipper's lamp on the save, and the door's two lights kept over the door while the door holds him |
+| zz-door.test.scratch.ts | tests/zz-door.test.ts | | the probe of the door's two lights by frame (see its top lines) |
+| dr7.sh | /tmp/dr7.sh | | as dr6.sh on a stand-in copy of the third lay; restores the tree |
+| dr8.sh | /tmp/dr8.sh | | as dr6.sh on a stand-in copy of the seventh lay; restores the tree |
