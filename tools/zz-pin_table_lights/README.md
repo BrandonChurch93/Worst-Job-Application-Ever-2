@@ -86,3 +86,4 @@ Added at midday:
 | zz-thump.test.scratch.ts, zz-row.test.scratch.ts | tests/ | | probes that print the kit's levels by frame and name on the take laid as the file (see their top lines) |
 | dr4.sh, dr5.sh | /tmp | | as dr3.sh with a take laid as the file for the draw only (/tmp/take-sling.json; dr5: a stand-in copy of it that keeps three names the base's cells still ask for); restores the tree |
 | sheetj.py | /tmp | | builds the joint sheet: the parts kit's dark steel body alone and with the cap |
+| table-lights.mend3.scratch.ts | /tmp/kit-m4base.ts | 25081bc309c0b719658655087896ed1b | mend2 with two switches of its own, off unless the scene's switches carry them (the Street kept lit; the door's lamp gold only in a dark), and the gold's flood from doorCatch where the take has it (see its top line); one comment line differs from the kit drawn with in pass 9 (83bb7011c545f20addc3c2c40a172964), no line of code |
