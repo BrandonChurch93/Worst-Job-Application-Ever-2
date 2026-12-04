@@ -104,6 +104,14 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     }
   })
 
+  it('first knock: falling to the floor he passes wide of the place measured for the front of the machine\'s reared hull, by forty or more along his whole length', () => {
+    const part = [1096, 742, 184] as const
+    for (let b = shot(beat(9, 4)); b <= shot(T.under); b += STEP) {
+      const a = at(b), t = tip(b)
+      for (let s = 0; s <= 8; s++) expect(Math.hypot(a[0] + ((t.x - a[0]) * s) / 8 - part[0], a[1] + ((t.y - a[1]) * s) / 8 - part[1], a[2] + ((t.z - a[2]) * s) / 8 - part[2])).toBeGreaterThan(40)
+    }
+  })
+
   it('first knock: stopped there he only turns, his tip climbing to the spot and never dipping, and is done turning with most of a beat to spare', () => {
     let last = tip(T.under).z
     expect(SPOT.slam.h - last).toBeGreaterThan(40)
@@ -211,10 +219,16 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(SPOT.muzzle.h - tip(hit).z).toBeLessThan(25)
   })
 
-  it('third knock: the second rocket spot and his resting place past the pillar lie on the gun\'s one line, the spot three hundred from its mouth; his hold is a little nearer the lens than the pillar\'s front', () => {
+  it('third knock: the second rocket spot and his resting place past the pillar lie on the gun\'s one line, the spot three hundred along it from the point the line is drawn from, and ninety past the gun\'s mouth where the machine now stands it; his hold is a little nearer the lens than the pillar\'s front', () => {
     const m = SPOT.muzzle, p = SPOT.pillar
     const off = (q: { x: number; y: number }): number => Math.abs((q.x - m.x) * (p.y - m.y) - (q.y - m.y) * (p.x - m.x)) / Math.hypot(p.x - m.x, p.y - m.y)
     for (const q of [SPOT.mark, SPOT.skid]) expect(off(q)).toBeLessThan(1e-6)
+    expect(off(SPOT.mouth)).toBeLessThan(1)
+    expect(Math.abs(Math.hypot(SPOT.mouth.x - SPOT.mark.x, SPOT.mouth.y - SPOT.mark.y) - 90)).toBeLessThan(2)
+    for (let b = T.stirs; b <= T.taken; b += STEP) {
+      const a = at(b), t = tip(b)
+      for (let s = 0; s <= 8; s++) expect(Math.hypot(a[0] + ((t.x - a[0]) * s) / 8 - SPOT.mouth.x, a[1] + ((t.y - a[1]) * s) / 8 - SPOT.mouth.y, a[2] + ((t.z - a[2]) * s) / 8 - SPOT.mouth.h)).toBeGreaterThan(60)
+    }
     expect(off(SPOT.pin)).toBeGreaterThan(10)
     expect(off(SPOT.pin)).toBeLessThan(16)
     expect(SPOT.pin.y - (p.y + p.half)).toBeGreaterThan(0)

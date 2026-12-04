@@ -17,7 +17,7 @@ const BROAD = 26, FRONT = 15
 const RUN = Math.hypot(PILLAR.x - MUZZLE.x, PILLAR.y - MUZZLE.y)
 const along = (d: number): { x: number; y: number } => ({ x: mix(MUZZLE.x, PILLAR.x, d / RUN), y: mix(MUZZLE.y, PILLAR.y, d / RUN) })
 export const BEATING_PLACE = {
-  slam: { x: 1000, y: 612, h: 95 }, burst: { x: 920, y: 585 }, muzzle: MUZZLE, pillar: PILLAR, mark: along(300), pin: { x: along(RUN - PILLAR.half - BROAD).x, y: along(RUN - PILLAR.half - BROAD).y + FRONT }, skid: along(RUN + 176),
+  slam: { x: 988, y: 608, h: 95 }, burst: { x: 920, y: 585 }, muzzle: MUZZLE, mouth: { x: 800, y: 428, h: 116 }, pillar: PILLAR, mark: along(300), pin: { x: along(RUN - PILLAR.half - BROAD).x, y: along(RUN - PILLAR.half - BROAD).y + FRONT }, skid: along(RUN + 176),
   seesaw: { x: 1270, y: 690 }, swipe: { x: 1025, y: 880, h: 162 }, lands: { x: 330, y: 522, h: F }
 } as const
 const WHEN = {
@@ -33,7 +33,7 @@ const IN = ENTRANCE[ENTRANCE.length - 1]!
 const OVER = { x: P.button[0] + 70, y: P.button[1] + 30, h: P.button[2] + 62, point: -55, up: 1 } as const
 const TALL = HERO.scale * (STAND.tip[1] - POSES.lying.hip[1]), ASIDE = HERO.scale * (STAND.tip[0] - POSES.lying.hip[0])
 const UPRIGHT = CURSOR + 360
-const LEANS = 0.5, SLAM = BEATING_PLACE.slam, TOSS = 160, FROM = { x: 55, y: 96 } as const
+const LEANS = 0.5, SLAM = BEATING_PLACE.slam, TOSS = 160, FROM = { x: -110, y: 100 } as const
 const UNDER = {
   x: SLAM.x - ASIDE, y: SLAM.y + TALL * Math.cos((LEANS * Math.PI) / 2), h: SLAM.h - TALL * Math.sin((LEANS * Math.PI) / 2), point: UPRIGHT, up: LEANS
 } as const
