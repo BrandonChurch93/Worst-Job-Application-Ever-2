@@ -5,7 +5,7 @@ import { BTN, HIPS, HULL, LEG } from '../../../boss/look1/numbers'
 import { K, legIk } from '../../../boss/look1/pose'
 import { lookKit, pillOutline, plateAt, ringPlate } from '../../../boss/look1/kit'
 import type { Emitter } from '../../../real/types'
-import { at } from '../clock'
+import { GRID, at } from '../clock'
 
 export const LAMP = { greaves: 0, knees: 1, hull: 2, blades: 3, helm: 4 } as const
 
@@ -47,6 +47,10 @@ export const bareAt = (n: number): number => {
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const LEAN = { on: false as boolean } as const
+export const DEATH = { on: true as boolean, from: '35.1', at: '53.3', over: 6 } as const
+export const darkOf = (burst: number): number => DEATH.on ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(DEATH.at) - at(DEATH.from))) / DEATH.over)) : 0
+export const EYE_OUT = { on: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
+export const shutOf = (burst: number): number => EYE_OUT.on ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(EYE_OUT.by) - at(EYE_OUT.from)) + EYE_OUT.over) / EYE_OUT.over)) : 0
 export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.48, 0.15] as [number, number, number], own: 1, power: 0.25, reach: 260, high: 6, sheen: 0 }, deck: 0.5 } as const
 
 type Basic = THREE.MeshBasicMaterial
@@ -186,8 +190,9 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const faced = new THREE.Quaternion()
   const set = (s: MachineStates, light?: (e: Emitter) => void): void => {
     const live = kneeRing!.visible && figure.visible
-    const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1)
-    const eye = Math.max(0, s.eye)
+    const lives = 1 - darkOf(s.burst)
+    const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1) * lives
+    const eye = Math.max(0, s.eye) * (1 - shutOf(s.burst))
     for (const m of hullSeams) m.scale.set(1, s.seam ?? 1, s.seam ?? 1)
     if (live) {
       greaves.color.multiplyScalar(lampOf(LAMP.greaves))
@@ -200,7 +205,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       deckSeam.color.multiplyScalar(lampOf(LAMP.hull))
       hatchSeam.color.multiplyScalar(lampOf(LAMP.hull))
       for (const m of sparks) m.opacity *= Math.min(1, lampOf(LAMP.hull))
-      const floor = Math.min(1, Math.max(0, s.floor ?? lampOf(LAMP.hull)))
+      const floor = Math.min(1, Math.max(0, s.floor ?? lampOf(LAMP.hull))) * lives
       floorGlow.opacity *= floor
       pool.opacity *= floor
       fire.scale.z *= Math.min(1, lampOf(LAMP.hull))
@@ -211,7 +216,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       cone.opacity *= Math.min(1, eye)
       streak.visible = streak.visible && eye > 0.02
       const C = ARMOUR.core
-      const c = Math.max(0, s.core), base = Math.min(1, c / CALM.core)
+      const c = Math.max(0, s.core) * lives, base = Math.min(1, c / CALM.core)
       coreMat.color.setRGB(C.dim[0] * base + (C.white[0] - C.dim[0]) * c, C.dim[1] * base + (C.white[1] - C.dim[1]) * c, C.dim[2] * base + (C.white[2] - C.dim[2]) * c)
     }
     if (s.chips !== true) chips.visible = false
@@ -255,7 +260,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       light({ x: capAt.x + 960, y: 540 - capAt.y, z: capAt.z + (BTN.tall + L.high) * K, colour: L.colour, power: L.power * s.white, reach: L.reach })
     }
     bores.visible = shown && live && s.bores.some((b) => b > 0)
-    boreMats.forEach((m, i) => { const b = Math.max(0, s.bores[i] ?? 0); m.color.setRGB(BORE.hot[0] * b, BORE.hot[1] * b, BORE.hot[2] * b) })
+    boreMats.forEach((m, i) => { const b = Math.max(0, s.bores[i] ?? 0) * lives; m.color.setRGB(BORE.hot[0] * b, BORE.hot[1] * b, BORE.hot[2] * b) })
 
     guard.visible = guard.visible && s.guard && (!thrown || t < BURST.gone)
     if (thrown && guard.visible) {
