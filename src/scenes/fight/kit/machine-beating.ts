@@ -1,8 +1,13 @@
+import * as THREE from 'three'
+import { makeBoss } from '../../../boss/look1'
+import { setBossWounds } from '../../../boss/look1/dread'
+import type { PartMaker, RealContext } from '../../../real/types'
+import type { Shape } from '../../../stage/types'
 import { at, ramp, since, within } from '../clock'
-import type { Draw, Spot, Where } from '../contract'
-import { HIT, HOT, HULL, OLD, ROCKET, SLAM_FOOT, act, beam, calmShare, drawWith, ease, first, mix, moved, pointOf, rearThenSlam, type Fire, type Flame, type Him, type Stance, type Stand } from './machine-acts'
-import type { MachinePose } from './machine-stand'
-import { LAMP } from './machine-states'
+import { atOf, type Draw, type Spot, type Where } from '../contract'
+import { HIT, HOT, HULL, OLD, ROCKET, SLAM_FOOT, act, beam, calmShare, drawWith, ease, first, mix, moved, parts as kitParts, pointOf, rearThenSlam, type Fire, type Flame, type Him, type Stance, type Stand } from './machine-acts'
+import type { Machine, MachinePose } from './machine-stand'
+import { LAMP, machineStates } from './machine-states'
 
 // The machine of the first round of the beating, for a thin cell: a cell calls `roundOne` and exports what it gives.
 // Every place and beat is in the table `ROUND_ONE`; frames come from the clock. Pixels on the page, heights over the floor, headings in degrees.
@@ -34,11 +39,51 @@ export const ROUND_ONE: RoundOne = {
   cannon: { opens: '12.4', up: '13.1', eye: 2, far: 700 }
 }
 
+// The parts of the machine of the new count: they ask no folder and no span, only the function whose draw was last called.
+const HULL53 = 'fight-machine-53', FIRE53 = 'fight-machine-fire-53'
+let bound: { pose: MachinePose; fire: Fire } | null = null
+const kitFire = Object.values(kitParts)[0]!
+const hull53: PartMaker = {
+  key: (s: Shape): string | null => (s.kind === 'anchor' ? HULL53 : ''),
+  make(): THREE.Object3D {
+    setBossWounds(false)
+    const look = makeBoss(), group = new THREE.Group(), held = new THREE.Group()
+    group.add(look.object)
+    held.add(group)
+    held.userData.machine = { look, states: machineStates(look.object), group } satisfies Machine
+    return held
+  },
+  pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+    const m = o.userData.machine as Machine, n = s.v?.[0]
+    m.group.position.set(0, 0, 0)
+    m.group.rotation.set(0, 0, 0)
+    m.group.scale.set(1, 1, 1)
+    m.group.visible = bound !== null && n !== undefined
+    if (bound && n !== undefined) bound.pose(n, m, ctx.light)
+  },
+  drop(o: THREE.Object3D): void {
+    ;(o.userData.machine as Machine | undefined)?.look.dispose()
+  }
+}
+const fire53: PartMaker = {
+  key: (s: Shape): string | null => (s.kind === 'anchor' ? FIRE53 : ''),
+  make: (s: Shape, ctx: RealContext): THREE.Object3D => kitFire.make(s, ctx),
+  pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+    const n = s.v?.[0]
+    o.visible = bound !== null && n !== undefined
+    if (!bound || n === undefined) return
+    drawWith(bound.fire)(atOf(n), [])
+    kitFire.pose?.(o, s, ctx)
+  },
+  drop: (o: THREE.Object3D): void => kitFire.drop?.(o)
+}
+export const parts: Record<string, PartMaker> = { [HULL53]: hull53, [FIRE53]: fire53 }
+
 const RAD = Math.PI / 180
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 const unit = (u: number): number => Math.min(1, Math.max(0, u))
 
-export interface Beating { pose: MachinePose; stand: (n: number) => Stand; spot: Where; fire: Fire; draw: Draw; stance: (n: number) => Stance; old: (n: number) => number | null; nose: (i: number, n: number) => Spot | null }
+export interface Beating { pose: MachinePose; stand: (n: number) => Stand; spot: Where; fire: Fire; draw: Draw; parts: Record<string, PartMaker>; stance: (n: number) => Stance; old: (n: number) => number | null; nose: (i: number, n: number) => Spot | null }
 
 // `him`: where he is on a frame, for the eye; `on`: the rockets' places as numbers, which overrule the table's.
 export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x: number; y: number; z?: number } | null)[] } = {}): Beating {
@@ -122,10 +167,17 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     }
     return out
   }
+  const pose: MachinePose = (n, m, light) => act(n, m, stance(n), light)
+  const mine = { pose, fire }
+  const draw: Draw = (a, out) => {
+    bound = mine
+    out.push({ id: HULL53, part: HULL53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [a.n] })
+    out.push({ id: FIRE53, part: FIRE53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'light', v: [a.n] })
+  }
   return {
-    pose: (n, m, light) => act(n, m, stance(n), light),
+    pose, parts,
     stand: (n) => { const s = stand(n); return { x: s.x, y: s.y, heading: s.heading } },
     spot: (a) => { const s = stand(a.n); return { x: s.x, y: s.y, z: HULL.z } },
-    fire, draw: drawWith(fire), stance, old, nose
+    fire, draw, stance, old, nose
   }
 }

@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1/index'
 import { at } from '../src/scenes/fight/clock'
+import { atOf } from '../src/scenes/fight/contract'
 import { pointOf } from '../src/scenes/fight/kit/machine-acts'
-import { ROUND_ONE, roundOne } from '../src/scenes/fight/kit/machine-beating'
+import { ROUND_ONE, parts, roundOne } from '../src/scenes/fight/kit/machine-beating'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 
 const figure = () => {
@@ -106,5 +107,29 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     expect(lamp(hit)).toBeCloseTo(ROUND_ONE.tell.lamps, 1)
     expect(lamp(hit + 1)).toBe(1)
     expect(one.stance(hit + 1).states!.eye).toBe(1)
+  })
+  it('its own two parts draw it with no folder asked: the hull stands where the function says and the fire shows only while a rocket flies', () => {
+    const list: Parameters<typeof one.draw>[1] = []
+    one.draw(atOf(at('11.1') + 4), list)
+    expect(list.map((x) => x.part)).toEqual(Object.keys(parts))
+    expect(one.parts).toBe(parts)
+    const ctx = { light: () => undefined } as never
+    const [hullShape, fireShape] = list as [typeof list[number], typeof list[number]]
+    const hullPart = parts[hullShape.part!]!, firePart = parts[fireShape.part!]!
+    const o = hullPart.make(hullShape, ctx), fl = firePart.make(fireShape, ctx)
+    hullPart.pose!(o, hullShape, ctx); firePart.pose!(fl, fireShape, ctx)
+    o.updateMatrixWorld(true)
+    const w = new THREE.Vector3(), m = o.userData.machine as { look: { object: THREE.Object3D } }
+    m.look.object.getObjectByName('foot.0')!.getWorldPosition(w)
+    const own = new THREE.Vector3()
+    f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(at('11.1') + 4, f.m as never); f.room.updateMatrixWorld(true)
+    f.look.object.getObjectByName('foot.0')!.getWorldPosition(own)
+    expect(w.distanceTo(own)).toBeLessThan(1e-6)
+    expect(fl.children.filter((k) => k.visible).length).toBeGreaterThan(0)
+    const still: typeof list = []
+    one.draw(atOf(at('10.3')), still)
+    firePart.pose!(fl, still[1]!, ctx)
+    expect(fl.children.filter((k) => k.visible).length).toBe(0)
+    hullPart.drop?.(o); firePart.drop?.(fl)
   })
 })
