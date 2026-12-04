@@ -1,0 +1,61 @@
+# tools/zz-pin_table_lights: SCRATCH, UNREAD (order 715, Dec 4 2026)
+
+The light kit's (pin_table_lights) scratch, pushed so that it lies on GitHub. Nothing here is read, joined or imported by anything: this folder is outside src and tests; every TypeScript file ends .scratch.ts.
+The scratch kits have no switch of their own: each would replace src/scenes/pinball/kit/table-lights.ts outright (md5 of that file at head 99b53e1c: 934a53542f0dcb91b37603d4e5c2a451). Each carries one line at its top saying so; 'md5 before the line' is the md5 of the scratch file as it lay on the builder's machine.
+
+| file here | lay at | md5 before the line | what |
+|---|---|---|---|
+| table-lights.b.scratch.ts | /tmp/kit-b.ts | f18f259aadf11dd004777cfe13873adc | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.c.scratch.ts | /tmp/kit-c.ts | 425dd1b8a8797137f747ff783c415c2e | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.d.scratch.ts | /tmp/kit-d.ts | 207c5444974cb89ec63f7423e007335c | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.d4.scratch.ts | /tmp/kit-d4.ts | af1e95a4bc3794c8fd8b335b9f3999e2 | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.f1.scratch.ts | /tmp/kit-f1.ts | 223d148eb1067a6c4a6a66622bbfe99b | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.f2.scratch.ts | /tmp/kit-f2.ts | d7c9430796b06ab51ebaf4e122509c28 | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.g1.scratch.ts | /tmp/kit-g1.ts | de2ba5db001209e196c7bc60a85151f6 | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.g2.scratch.ts | /tmp/kit-g2.ts | 224a06b36cd1b05f774391ad5f19116d | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.run.scratch.ts | /tmp/kit-run.ts | 6808510a50ff836ad6fe7f91270d4e28 | an earlier state of the run of the lamps down the table (lampsRunDown), superseded by the pushed kit |
+| table-lights.run2.scratch.ts | /tmp/kit-run2.ts | cc6eb2d2dcc5be79bd5119ac0ed16e95 | an earlier state of the run of the lamps down the table (lampsRunDown), superseded by the pushed kit |
+| table-lights.run3.scratch.ts | /tmp/kit-run3.ts | 4a74a014033ab9183e2ba4ca19545cec | an earlier state of the run of the lamps down the table (lampsRunDown), superseded by the pushed kit |
+| table-lights.run4.scratch.ts | /tmp/kit-run4.ts | f51c82c2cc304585ab2354cbbdb93eaa | an earlier state of the run of the lamps down the table (lampsRunDown), superseded by the pushed kit |
+| table-lights.s1.scratch.ts | /tmp/kit-s1.ts | 3d2e1d781573e4672e0cbe248b6d8490 | an earlier state of the Street's rise from click3 (T119 g, h), superseded by the pushed kit |
+| table-lights.s2.scratch.ts | /tmp/kit-s2.ts | 32ae9b692754872fff864a4e1cee616a | an earlier state of the Street's rise from click3 (T119 g, h), superseded by the pushed kit |
+| table-lights.s3.scratch.ts | /tmp/kit-s3.ts | 9bc6560aefe7655b48994d950b44fa07 | the Street's rise with the ramp lit evenly (T119 h before k), superseded by the pushed kit; also the start of D 4's scratch (kit-d5.ts is the same bytes) |
+| table-lights.s3ref.scratch.ts | /tmp/kit-s3ref.ts | 00bd432ec4b481358dfea545fe4d63a1 | an earlier state of the Street's rise from click3 (T119 g, h), superseded by the pushed kit |
+| table-lights.s4b.scratch.ts | /tmp/kit-s4b.ts | 7de512fb4c4931b2670116110d99d1b0 | the dropped variant of the ramp's light on click3 (T119 k) |
+| table-lights.st.scratch.ts | /tmp/kit-st.ts | 6fb371fe2a34c77ac11b212d4c3561cb | an earlier state of the Street's rise from click3 (T119 g, h), superseded by the pushed kit |
+| table-lights.v1.scratch.ts | /tmp/kit-v1.ts | 4f28ba4c034f1d054f626d963dffc001 | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.v2.scratch.ts | /tmp/kit-v2.ts | 5aafc95bb3a644180eaa23a35a41556e | an earlier trial state of the kit (the hold, his face, the frame's ways), superseded |
+| table-lights.xh.scratch.ts | /tmp/kit-xh.ts | ee6ba863718b5401965966ba6d50ca69 | probe: the pushed kit with his riding light out |
+| table-lights.xf.scratch.ts | /tmp/kit-xf.ts | 937acc37524426905a7f840bacd741d5 | probe: the pushed kit with the far door light out |
+| table-lights.xr.scratch.ts | /tmp/kit-xr.ts | b3983efd2b098e25713d59583a7a6f86 | probe: the pushed kit with the room at 0 in the dark |
+| table-lights.xhr.scratch.ts | /tmp/kit-xhr.ts | cbbd331eac24ea6e660663ed58056c6e | probe: the pushed kit with his riding light out and the room at 0 |
+| lay.scratch.ts | /tmp/lay.ts | 6681700130fc26914abfb7866fad10d6 | a probe of the table's layout or draw list; replaces no file |
+| q.scratch.ts | /tmp/q.ts | 61470661cb5f18d78a4b5ea424b04117 | a probe of the table's layout or draw list; replaces no file |
+| q.test.scratch.ts | /tmp/q.test.ts | fc3daa4265eddd33b270ec82554eb175 | a probe of the table's layout or draw list; replaces no file |
+| d4.patch | /tmp/d4.patch | e50e4d10e646990f4f88edee2d8ffea4 | D 4: the lamps going out in a run from the blow's place (T117 D 4), a patch on table-lights.s3.scratch.ts; no switch yet (lampsOutRun is asked of wiring) |
+| bars-wide.diff | /tmp/bars-wide.diff | 4e28ea85404065ba4d03c9c9d043e914 | an old scratch diff, UNKNOWN whether used |
+| dr.sh | /tmp/dr.sh | 9509eb3d29040b4e7efe7ddb92c77008 | a draw or proof script of the builder's machine (paths under /tmp) |
+| proof-rise.sh | /tmp/proof-rise.sh | c77a7fb63154b81b8209cf779de6bda1 | a draw or proof script of the builder's machine (paths under /tmp) |
+| proof-run.sh | /tmp/proof-run.sh | 151ee4bf87f5762807c004a03f81e874 | a draw or proof script of the builder's machine (paths under /tmp) |
+| s2.sh | /tmp/s2.sh | b32a9cd0c29b052eb4a42cb078f8cc12 | a draw or proof script of the builder's machine (paths under /tmp) |
+| s3.sh | /tmp/s3.sh | 771fdee5b0ee26fcce8dccbdc82cf23f | a draw or proof script of the builder's machine (paths under /tmp) |
+| resp.sh | /tmp/resp.sh | f83c4f2785ebd3654f287d69843d67b4 | a draw or proof script of the builder's machine (paths under /tmp) |
+| runv.sh | /tmp/runv.sh | 889b236f7b3b83af3ad16b2b087aa440 | a draw or proof script of the builder's machine (paths under /tmp) |
+| off.mjs | /tmp/off.mjs | 9b7dd8c6b13712a077b9b64e8e32402d | the switch-off draw used for the hash proofs |
+| bc.py | /tmp/bc.py | b2b59da963208c9faff85d653d8231a1 | a measure or sheet script (paths under /tmp) |
+| crop5.py | /tmp/crop5.py | 126b1aa5352df387fa8d1ec6dab19edf | a measure or sheet script (paths under /tmp) |
+| face.py | /tmp/face.py | af45fa0d11e5b3cf957b4b62853db2c7 | a measure or sheet script (paths under /tmp) |
+| face5.py | /tmp/face5.py | 0fbd6f16b517d6b95ef45f72e774c874 | a measure or sheet script (paths under /tmp) |
+| fm.py | /tmp/fm.py | c6141bc858bf2558befddf3def04221c | a measure or sheet script (paths under /tmp) |
+| lift.py | /tmp/lift.py | 2acb93937e99a52dfb50ed652ada6c8c | a measure or sheet script (paths under /tmp) |
+| seg.py | /tmp/seg.py | 4afac5bc6ce46a7ac129241e4e79c9af | a measure or sheet script (paths under /tmp) |
+| strip.py | /tmp/strip.py | 053c7ff9f5db0f28cd37b29a21ec7218 | a measure or sheet script (paths under /tmp) |
+| var.py | /tmp/var.py | 01b53d3402b57f9e8a19f366e686acea | a measure or sheet script (paths under /tmp) |
+| var2.py | /tmp/var2.py | b91fc71799e0c5563df96e36cf0ec45c | a measure or sheet script (paths under /tmp) |
+| var3.py | /tmp/var3.py | 1b9879eaeb071c86566c56299359b6c8 | a measure or sheet script (paths under /tmp) |
+| var4.py | /tmp/var4.py | 36c5cb9a910690f4d5e41b3a61b5dcd0 | a measure or sheet script (paths under /tmp) |
+| var5.py | /tmp/var5.py | 37addc98fd7b6c12f6ab5059e748a73e | a measure or sheet script (paths under /tmp) |
+| var6.py | /tmp/var6.py | 41302dcf7c78cd57dc895b66f3efd509 | a measure or sheet script (paths under /tmp) |
+| var7.py | /tmp/var7.py | 749ade89b77ee154cf836d84e2021886 | a measure or sheet script (paths under /tmp) |
+
+Bytes as on the builder's machine for every file without a top line (the patch, the diff, the scripts).

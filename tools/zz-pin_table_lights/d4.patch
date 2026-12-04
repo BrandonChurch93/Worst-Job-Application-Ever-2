@@ -1,0 +1,30 @@
+23c23
+< import { APRON_Y, BALL, TIER_Y, floorZ, table, tierAt } from '../../../table/layout'
+---
+> import { APRON_Y, BALL, TH, TIER_Y, W, floorZ, table, tierAt } from '../../../table/layout'
+108,109c108,111
+<   // The blackout: the boards go out one after the other down the table, `step` frames apart, each over `fade` frames.
+<   out: { step: 1, fade: 2 },
+---
+>   // The blackout: THE LAMPS GO OUT IN A RUN FROM THE BLOW'S PLACE OUTWARD (T117 D 4): from `lampsOut`, over `run` frames, each lamp and each board's
+>   // general light dying over `fade` frames, the later the further it stands from where the steel ball struck him (`steelHit`; where he is on
+>   // `lampsOut` where the take has no such name). No picture goes from lit to black in one step.
+>   out: { run: 6, fade: 4 },
+242,244c244,253
+< /** The lamps going out as a WAVE DOWN THE TABLE (T68 f): Corporate from `lampsOut`, the Office and the Street each `step` frames after the board
+<  *  above, each board out over `fade` frames: four frames from the first lamp falling to the last one out. */
+< const downAt = (n: number, k: number): number => { const t = f('lampsOut') + LIGHT.out.step * k; return n < t ? 1 : clamp(1 - (n - t + 1) / LIGHT.out.fade) }
+---
+> /** The lamps going out as a RUN FROM THE BLOW'S PLACE OUTWARD (T117 D 4; before it a wave down the table, T68 f): how lit a thing standing at
+>  *  (x, y) balls still is: 1 until the run reaches it, out `fade` frames later; the farthest corner of the table is out `run` frames after `lampsOut`. */
+> const goneAt = (n: number, x: number, y: number): number => {
+>   const p = ballAt(has('steelHit') ? at('steelHit') : f('lampsOut'))
+>   const far = Math.max(...[0, W].flatMap((cx) => [TIER_Y[0]!, APRON_Y].map((cy) => Math.hypot(cx - p.x, cy - p.y))))
+>   const t = f('lampsOut') + (LIGHT.out.run - LIGHT.out.fade) * (Math.hypot(x - p.x, y - p.y) / far)
+>   return n < t ? 1 : clamp(1 - (n - t + 1) / LIGHT.out.fade)
+> }
+> /** A board's general light in the run: by its middle. */
+> const downAt = (n: number, k: number): number => goneAt(n, W / 2, TIER_Y[k]! + TH / 2)
+672a682,683
+>   // The run of the blackout, lamp by lamp: no lamp stands lit behind the run.
+>   if (n >= f('lampsOut') && n < f('lampsOut') + LIGHT.out.run) for (const s of out) if (isLamp(s)) s.v = [Math.min(s.v![0]!, goneAt(n, (s.x + s.w / 2) / BALL, (s.y + s.h / 2) / BALL)), ...s.v!.slice(1)]

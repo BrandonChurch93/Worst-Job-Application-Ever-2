@@ -1,0 +1,33 @@
+diff --git a/src/scenes/pinball/kit/table-lights.ts b/src/scenes/pinball/kit/table-lights.ts
+index b96e704c..97d9e003 100644
+--- a/src/scenes/pinball/kit/table-lights.ts
++++ b/src/scenes/pinball/kit/table-lights.ts
+@@ -108,7 +108,7 @@ export const LIGHT = {
+   // tower's sides and front, the pixels its top stays under the next floor); the glow is by light only, `foot` of its level at the floor's foot and
+   // `head` at its top, so a room reads behind the glass (T55 c). `roof`: how far the roof's burst on `windowsRoof` throws every lit floor up, dying
+   // over `burst` frames: the largest light of the pay-out (T55 b).
+-  windows: { floors: 4, steps: 5, power: 1.8, reach: 1.9, first: 2.15, under: 0.0625, behind: 0.2, flash: 0.9, fall: 8, pane: 0.34, foot: 0.22, head: 1.25, side: 9, front: 7, slab: 5, roof: 3.4, burst: 14, after: 2 },
++  windows: { floors: 4, steps: 5, power: 1.8, reach: 1.9, first: 2.15, under: 0.0625, behind: 0.2, flash: 0.9, fall: 8, pane: 0.34, foot: 0.22, head: 1.25, side: 2, front: 2, slab: 5, edge: 1, over: 9, before: 1.5, bar: 1.25, roof: 3.4, burst: 14, after: 2 },
+   // HIS LIGHT CLIMBING INSIDE HQ (T66 a): a white-gold core behind the front glass, `wide` balls across, at the floor he is passing: it rises from
+   // the doorway's head on `windowFirst` through each floor on that floor's frame to the roof on `windowsRoof`, and is gone `out` frames after.
+   // By light only: he is not drawn and his look is not touched.
+@@ -497,7 +497,7 @@ function windowLights(out: DrawList, n: number): void {
+     if (n < t) return
+     const level = 1 + w.roof * fall(n, f('windowsRoof'), w.burst)
+     light(out, `window.${i + 1}`, p.x, p.y - w.behind, p.z, w.power * level, colour, w.reach)
+-    put(out, { id: `${PART}.pane.${i + 1}`, part: PART, kind: 'box', x: px(HQ.box[0]), y: px(HQ.box[1]), w: px(HQ.box[2]), h: px(HQ.box[3]), z0: p.z - high / 2, z1: p.z + high / 2 - w.slab, tone: 'light', v: [w.pane * level, colour[0], colour[1], colour[2]] })
++    put(out, { id: `${PART}.pane.${i + 1}`, part: PART, kind: 'box', x: px(HQ.box[0]), y: px(HQ.box[1]), w: px(HQ.box[2]), h: px(HQ.box[3]), z0: p.z - high / 2 - (i === 0 ? w.slab : 0), z1: p.z + high / 2, tone: 'light', v: [w.pane * level, colour[0], colour[1], colour[2], i < w.floors - 1 ? 1 : 0] })
+   })
+ }
+ // His light climbing behind the panes: where it stands on a frame, by the floors' own frames.
+@@ -724,7 +724,9 @@ function pane(s: Shape): THREE.Object3D {
+     const g = new THREE.PlaneGeometry(wide, high, 1, 6)
+     const at = g.getAttribute('position'), shade = new Float32Array(at.count * 3)
+     for (let i = 0; i < at.count; i++) {
+-      const up = at.getY(i) / high + 0.5, v = w.foot + (w.head - w.foot) * up ** 1.4
++      // The lowest row's height is a hair UNDER nought by rounding, and a fraction's power of that is no number: it drew as a black bar along the
++      // foot of every lit floor (the director, 5:18 AM). Held at nought to one.
++      const up = clamp(at.getY(i) / high + 0.5), v = w.foot + (w.head - w.foot) * up ** 1.4
+       shade[3 * i] = v; shade[3 * i + 1] = v; shade[3 * i + 2] = v
+     }
+     g.setAttribute('color', new THREE.BufferAttribute(shade, 3))
