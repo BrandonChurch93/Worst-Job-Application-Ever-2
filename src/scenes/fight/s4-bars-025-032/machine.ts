@@ -1,5 +1,5 @@
 import { at, ramp, within } from '../clock'
-import type { Where } from '../contract'
+import type { Spot, Where } from '../contract'
 import * as hero from './hero'
 import { HIT, HULL, SLAM_FOOT, act, aimed, drawWith, ease, first, landing, leaned, mix, opened, pointOf, rearThenSlam, rocket, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
@@ -68,3 +68,12 @@ const fire: Fire = (n) => {
 export const draw = drawWith(fire)
 export const pose: MachinePose = (n, m, light) => act(n, m, stance(n), light)
 export const spot: Where = (a) => { const s = stance(a.n); return { x: s.x, y: s.y, z: HULL.z } }
+// What his hand blasts of bar 29 land on: the knee of the near foreleg, page pixels and pixels over the floor, null on other frames. The knee is read
+// off the body at rest and at the top of its recoil (ahead, to the near side, up) and runs between the two as the recoil of each hit does.
+const KNEE = { hits: ['29.1', '29.1+'], to: '29.2', rest: [129, 146, 160], top: [94, 134, 136], kick: 5, out: 8 } as const
+export const struck = (n: number): Spot | null => {
+  if (n < at(KNEE.hits[0]) || n >= at(KNEE.to)) return null
+  const k = n - Math.max(...KNEE.hits.map((b) => at(b)).filter((f) => f <= n))
+  const u = k <= KNEE.kick ? k / KNEE.kick : Math.max(0, 1 - (k - KNEE.kick) / KNEE.out)
+  return pointOf(stance(n), mix(KNEE.rest[0], KNEE.top[0], u), mix(KNEE.rest[1], KNEE.top[1], u), mix(KNEE.rest[2], KNEE.top[2], u))
+}
