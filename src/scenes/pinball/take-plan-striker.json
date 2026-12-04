@@ -1,11 +1,83 @@
 {
- "about": { "v": "THE HIGH STRIKER, unit 2 of the Street's beating: the numbers of pipeline/change002/pinball-take-striker.mjs. From the stand on the right Street flipper that one flipper bats him up the Street to a mark that stands higher each round, and each mark sends him back onto the place he was batted from.", "what": "what this plan is" },
- "highStriker": { "v": false, "what": "the unit's own switch: off, the module returns nothing and every take is as it was; on, the rounds below are laid between the stand at the flipper and the take's double click" },
- "batStand": { "v": 2, "what": "frames the whole take stands on each bat" },
- "batUp": { "v": 2, "what": "frames the flipper stands up after a bat before it falls back to its rest" },
- "blowsApart": { "v": 8, "what": "fewest frames between one hard blow and the next" },
- "steelClear": { "v": 1.5, "what": "fewest balls between his middle and a steel ball's while the unit runs; two balls that touch stand 1 apart" },
- "rounds": { "v": [
-  { "on": "street.sling.left", "kind": "sling", "name": "striker.sling", "at": 0.5, "up": 12, "down": 10, "stand": 0 }
- ], "what": "the rounds in order, each mark higher up the Street than the one before: the thing struck (on), its kind, the name of its blow, the part of a slingshot's face from its top (at), the frames from the bat to the mark (up, an even count), the frames the take stands on the mark's blow (stand), the frames from the mark home to the flipper (down; stand and down together an even count)" }
+  "about": {
+    "v": "THE HIGH STRIKER, unit 2 of the Street's beating: the numbers of pipeline/change002/pinball-take-striker.mjs. From the stand on the right Street flipper that one flipper bats him up the Street to a mark that stands higher each round, and each mark sends him back onto the place he was batted from.",
+    "what": "what this plan is"
+  },
+  "highStriker": {
+    "v": false,
+    "what": "the unit's own switch: off, the module returns nothing and every take is as it was; on, the rounds below are laid between the stand at the flipper and the take's double click"
+  },
+  "batStand": {
+    "v": 2,
+    "what": "frames the whole take stands on each bat"
+  },
+  "batUp": {
+    "v": 2,
+    "what": "frames the flipper stands up after a bat before it falls back to its rest"
+  },
+  "blowsApart": {
+    "v": 8,
+    "what": "fewest frames between one hard blow and the next"
+  },
+  "steelClear": {
+    "v": 1.5,
+    "what": "fewest balls between his middle and a steel ball's while the unit runs; two balls that touch stand 1 apart"
+  },
+  "rounds": {
+    "v": [
+      {
+        "on": "street.sling.left",
+        "kind": "sling",
+        "name": "striker.sling",
+        "at": 0.5,
+        "up": 12,
+        "down": 10,
+        "stand": 0
+      },
+      {
+        "on": "street.police",
+        "kind": "road",
+        "deg": -59.6,
+        "pace": 0.9,
+        "marks": [
+          {
+            "on": "street.police",
+            "name": "striker.police",
+            "stand": 2
+          }
+        ],
+        "spins": [],
+        "home": "street.flipper.left"
+      },
+      {
+        "on": "street.top",
+        "kind": "road",
+        "deg": -47.0585,
+        "pace": 0.9,
+        "marks": [
+          {
+            "on": "street.police.roof",
+            "name": "striker.roof",
+            "stand": 0
+          },
+          {
+            "on": "street.top",
+            "name": "striker.top",
+            "stand": 3
+          }
+        ],
+        "spins": [
+          "striker.spinner",
+          "striker.spinnerBack"
+        ],
+        "home": "street.flipper.right",
+        "land": "striker.land"
+      }
+    ],
+    "what": "the rounds in order, each mark higher up the Street than the one before: the thing struck (on), its kind, the name of its blow, the part of a slingshot's face from its top (at), the frames from the bat to the mark (up, an even count), the frames the take stands on the mark's blow (stand), the frames from the mark home to the flipper (down; stand and down together an even count) A round of the kind road is an honest one: deg is the angle of the bat on the page (0 to the right, minus 90 straight up the Street), pace its part of full, marks the things that turn him like a mirror, in order, each with its name and the frames it stands, spins the names of the spinner's whirls in order (he passes through it), home the flipper he comes down to, which bats him next; land names the last landing, on the stand's flipper above the stand, from where he runs down it to the stand."
+  },
+  "spinReach": {
+    "v": 0.4,
+    "what": "balls past either end of the spinner that his middle may pass and still whirl it: his rim covers its end by a tenth of a ball at least"
+  }
 }
