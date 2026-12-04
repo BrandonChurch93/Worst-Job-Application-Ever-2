@@ -76,3 +76,9 @@ the low view's half of the kick's cut. Behind pin_lens's switch for that cut, re
 thrown with him from the last frame of the kick's stand and not from the kick's own frame, where his step is nothing. With the switch
 off, or on a take.ts without it, the file answers as the D6 file does. probes/kc.ts prints, frame by frame about the kick, the view
 that holds the frame, his size and place, and how far the lens went and turned. No picture of it was drawn on this machine.
+
+D7 (ruling T127 bw 1, 4 December, 2:12 PM Mountain Time): lays/click.D7.scratch.ts is the D6 file with the kick's stand and one lay
+more, D7: D6 with the end of the look round eased about the click and him 0.39 across the picture on it. Measured by projection on
+the take with the stands: lens turn 3.49 degrees a frame at the most, he 0.203 of the height at the least, the look round's pace
+2.5, 2.0, 1.1, 0.1, -0.9, -1.4 degrees a frame over the six frames about the click. Switch: farBall set to D7; off as committed.
+trials/far_D7_T127bw.json is the reckoned lay, trials/far_D7_terms.txt its terms.

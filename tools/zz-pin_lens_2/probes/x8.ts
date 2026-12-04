@@ -88,6 +88,7 @@ const evalP = (p: Pm | null, full: boolean, say = false) => {
   let pen = 0, mt = 0, mtAt = 0, least = 9, rods = 0, minMove = 9, minAt = 0, maxArrow = 0, arAt = 0, fifth = 0
   const rows: string[] = []
   let pv: View | null = null, ps: ReturnType<typeof seen> | null = null, pe = 0, pa = 0, pd = 0, pey = 0
+  let pyaw = 0, pdy = 0
   for (let n = J - 3; n <= END; n++) {
     const s0 = stateAt(p, n), v = viewOf(s0), b = Bm[n]!, s = seen(v, b), e: V3 = [s0[0]!, s0[1]!, s0[2]!]
     let note = ''
@@ -132,6 +133,15 @@ const evalP = (p: Pm | null, full: boolean, say = false) => {
     if (pv && ps) {
       const tu = (Math.acos(Math.min(1, dot(unit(sub(v.at, v.eye)), unit(sub(pv.at, pv.eye))))) * 180) / Math.PI
       const lp = len(sub(v.eye, pv.eye)), mv = Math.hypot(s.x - ps.x, ((s.y - ps.y) * 9) / 16), at = wrap(ar - pa)
+      // the ground's slide in the picture (the place he stood on a frame ago, seen by the lens then and now) and the look round's pace and its change
+      const so = seen(v, Bm[n - 1] ?? b), gs = Math.hypot(so.x - ps.x, ((so.y - ps.y) * 9) / 16), dy = ((s0[3]! - pyaw + 540) % 360) - 180, ddy = Math.abs(dy - pdy)
+      if (say) note += ` | ground slid ${(gs * 100).toFixed(1)}, look round ${dy.toFixed(2)} a frame`
+      if (n > J) {
+        if (o.slide && n >= W + (o.slideFrom ?? 4) && n <= W + (o.slideTo ?? 7)) pen += Math.max(0, gs - o.slide * mv) * (o.slidew ?? 20000)
+        if (o.ease && n >= C - (o.easeBack ?? 3) && n <= C + (o.easeOn ?? 4) && n > J + 1) pen += Math.max(0, ddy - o.ease) * (o.easew ?? 800)
+        if (o.clickX && n === C) pen += Math.max(0, Math.abs(s.x - o.clickX) - 0.015) * (o.cxw ?? 20000)
+      }
+      pdy = dy
       if (n > J) {
         if (n < C || true) { if (tu > mt) { mt = tu; mtAt = n } pen += Math.max(0, tu - (o.turn ?? 2.4)) * 400 }
         pen += Math.max(0, 0.03 - lp) * 3000 + Math.max(0, lp - (o.fast ?? 0.9)) * 500
@@ -166,7 +176,7 @@ const evalP = (p: Pm | null, full: boolean, say = false) => {
     if (o.closew && pv && Bm[n - 1] && n > LAND && n <= C) pen += Math.max(0, len(sub(Bm[n - 1]!, pv.eye)) - len(sub(b, v.eye)) - len(sub(b, Bm[n - 1]!)) * (o.closeShare ?? 0.97)) * o.closew
     if (say && Bm[n - 1]) { const dn = len(sub(b, v.eye)), dp = len(sub(Bm[n - 1]!, viewOf(stateAt(p, n - 1)).eye)); note += ` | lens nearer him by ${(dp - dn).toFixed(2)}, he flew ${len(sub(b, Bm[n - 1]!)).toFixed(2)}`; if (n === SL || n === SL + 1) { const q = seen(v, SLP); note += ` | sling's point ${q.x.toFixed(2)} across ${q.y.toFixed(2)} down` } }
     if (say && n >= A) rows.push(`${n}: size ${s.ball.toFixed(3)}, at ${s.x.toFixed(2)} across ${s.y.toFixed(2)} down; lens ${e.map((x) => x.toFixed(2)).join(',')} glass ${v.fov.toFixed(1)};${note} [pen ${(pen - pen0).toFixed(0)}]`)
-    pv = v; ps = s; pa = ar; pd = dw; pey = e[1]
+    pv = v; ps = s; pa = ar; pd = dw; pey = e[1]; pyaw = s0[3]!
   }
   return { pen, mt, mtAt, least, rods, minMove, minAt, maxArrow, arAt, fifth, rows }
 }
