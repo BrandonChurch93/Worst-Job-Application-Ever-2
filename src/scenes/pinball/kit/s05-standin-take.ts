@@ -83,7 +83,8 @@ const LANDED = SMASH + AIR
 const BLOW = LANDED + S.roll
 const TORN = BLOW + gap(EV.blow, EV.torn)
 const RESISTED = (TORN - BLOW) * S.resist * PACE
-const DOORS_IN = TORN + Math.ceil(Math.max(0, STRIKE[1] - LOBBY[1] - RESISTED) / PACE)
+// HQ's own doors go in after the revolving door is torn off, never on its frame.
+const DOORS_IN = TORN + Math.max(1, Math.ceil((STRIKE[1] - LOBBY[1] - RESISTED) / PACE))
 const WINDOW = DOORS_IN + S.gold
 const RIDE = WINDOW + S.jackpot
 const FRAMES: Record<string, number> = {
