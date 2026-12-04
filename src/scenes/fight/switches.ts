@@ -8,8 +8,8 @@
 //   strike: the death told by the strike (the boss's look, DEATH.strike, kit/machine-states.ts)
 //   out:    the last beam going out (the finish's OUT, s8-bars-046-055/beams.ts)
 //   lens:   the camera's rows for the death (DEATH_TRIAL, s8-bars-046-055/lens.ts)
-//   fold:   the fold of the helm's crown blade (the boss's look, FOLD, kit/machine-states.ts); false until it has been read
+//   fold:   the fold of the helm's crown blade (the boss's look, FOLD, kit/machine-states.ts); true since its frames were read
 export type Trial3Event = 'tall' | 'hull' | 'rocks' | 'strike' | 'out' | 'lens' | 'fold'
-export const TRIAL3: { on: boolean } & Record<Trial3Event, boolean> = { on: false, tall: true, hull: true, rocks: true, strike: true, out: true, lens: true, fold: false }
+export const TRIAL3: { on: boolean } & Record<Trial3Event, boolean> = { on: false, tall: true, hull: true, rocks: true, strike: true, out: true, lens: true, fold: true }
 /** Whether an event of trial 3 is drawn: the master AND the event's own flag. */
 export const trial3 = (event: Trial3Event): boolean => TRIAL3.on && TRIAL3[event]
