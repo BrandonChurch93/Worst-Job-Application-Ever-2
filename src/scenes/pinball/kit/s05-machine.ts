@@ -17,9 +17,7 @@ export const M = {
   // The torn door is in the air this long.
   flung: 40,
   // Every lamp strobes from the first window on: frames of one flash.
-  strobe: 6,
-  // The score reels run up to speed in this long.
-  reels: 12
+  strobe: 6
 }
 
 export interface MachineAt {
@@ -41,9 +39,9 @@ export interface MachineAt {
   hqDoors: { open: number; blown: boolean }
   // HQ's windows: the share of floors lit, from the street to the roof.
   windows: number
-  // The pay-out: every lamp strobing (the flash's level, 0 or 1), the score reels' speed 0 to 1.
+  // The pay-out: every lamp strobing (the flash's level, 0 or 1) from the first window on. The score on the displays stays as it is today (ruling T23: no reels).
+  paying: boolean
   strobe: number
-  reels: number
   // From the cut to the white page on, today's own frames are played (ruling R3).
   today: boolean
 }
@@ -67,7 +65,7 @@ export function machine(n: number, take: Take, breaks: Breaks = ALL_BREAK): Mach
     hqDoors: { open: smooth(between(n, f(EV.doorsIn) - M.blown, f(EV.doorsIn))), blown: breaks.hqDoors },
     windows: between(n, f(EV.window), f(EV.roof)),
     strobe: paying && Math.floor((n - f(EV.window)) / (M.strobe / 2)) % 2 === 0 ? 1 : 0,
-    reels: ramp(n, f(EV.window), M.reels),
+    paying,
     today: n >= f(EV.cutPage)
   }
 }

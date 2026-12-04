@@ -77,7 +77,7 @@ for f in d['frames']:
     lines = [
         'HE: ' + ('today\'s own frames' if h['today'] else ('not drawn, a glow' if not h['seen'] else ('tip held on HQ\'s doors, share %.2f' % h['want'] if h['want'] > 0 else 'point first (act 6)'))),
         'TABLE: lamps street %d office %d corporate %d | door lamp %s | lip %s | wire end %.2f' % (m['lamps']['street'], m['lamps']['office'], m['lamps']['corporate'], 'gold' if dl['gold'] >= 1 else 'red', 'broken' if m['coilLip']['broken'] else 'whole', m['wireEnd']),
-        '       revolving door %s | HQ doors open %.2f | windows %.2f | strobe %d | reels %.2f' % ('torn off' if m['revolving']['torn'] else 'on its post', m['hqDoors']['open'], m['windows'], m['strobe'], m['reels']),
+        '       revolving door %s | HQ doors open %.2f | windows %.2f | strobe %d' % ('torn off' if m['revolving']['torn'] else 'on its post', m['hqDoors']['open'], m['windows'], m['strobe']),
         'EFFECTS: ' + ', '.join('%s %.1f' % (c['name'], c['level']) for c in f['fx']),
         'HEARD: ' + ', '.join(c['sound'] for c in d['cues'] if c['from'] <= n <= max(c['to'], c['from'] + step - 1)),
     ]

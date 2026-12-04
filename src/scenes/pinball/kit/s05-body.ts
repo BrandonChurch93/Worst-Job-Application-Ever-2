@@ -38,7 +38,7 @@ export function tableShapes(n: number, take: Take, m: MachineAt): Shape[] {
     flipperAngle: (): number => FLIP.rest
   } as unknown as Machine
   const strobe = m.strobe
-  const paying = m.reels > 0
+  const paying = m.paying
   const level = [m.lamps.corporate, m.lamps.office, m.lamps.street].map((v) => (paying ? 0.35 + 0.65 * strobe : v))
   const lit = table.inserts.map((i) => level[i.tier]! > 0.5)
   const website = DUSK + (1 - DUSK) * 0.5 * ((level[0]! + level[1]! + level[2]!) / 3)
