@@ -30,7 +30,7 @@ export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, 
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
 export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42, bow: 0.16 } as const
-export const BARE = { own: [0.692, 0.122, 0.0139], gloss: 0, whole: true, from: '5.1', lies: '55.3', not: [['8.1', '9.1'], ['13.1', '14.4'], ['32.1', '33.1']], blend: 4 } as const
+export const BARE = { own: [0.692, 0.122, 0.0139], gloss: 0, whole: false, from: '5.1', lies: '55.3', not: [['8.1', '9.1'], ['13.1', '14.4'], ['32.1', '33.1']], blend: 4 } as const
 export const bareAt = (n: number): number => {
   if (n >= at(BARE.lies)) return 1
   if (!BARE.whole || n < at(BARE.from)) return 0

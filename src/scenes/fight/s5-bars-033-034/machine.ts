@@ -8,8 +8,8 @@ export const FALSE_WIN = {
   sag: 20,
   drops: [0.4, 0.2, 0.2, 0.2],
   drop: 8,
-  out: 5,
-  surge: 1.6,
+  out: 9,
+  surge: { blades: 6, legs: 6, hull: 10, eye: 3.5 },
   white: 6,
   steps: { blades: '33.1', legs: '33.2', hull: '33.3', eye: '33.4', white: '34.4' }
 } as const
@@ -20,17 +20,17 @@ export const sagAt = (n: number): number => { const W = FALSE_WIN; return W.sag 
 
 export function machineAt(n: number): { stand: Stand; states: MachineStates } {
   const W = FALSE_WIN
-  const left = (from: string): number => { const k = (since(n, from) - 1) / (W.out - 1); return k < 0 ? 1 : k >= 1 ? 0 : W.surge * (1 - k) ** 2 }
+  const left = (part: keyof typeof W.surge): number => { const k = (since(n, W.steps[part]) - 1) / (W.out - 1); return k < 0 ? 1 : k >= 1 ? 0 : W.surge[part] * (1 - k) ** 2 }
   const lamps = [1, 1, 1, 1, 1]
-  lamps[LAMP.blades] = left(W.steps.blades)
-  lamps[LAMP.knees] = left(W.steps.legs)
-  lamps[LAMP.greaves] = left(W.steps.legs)
-  lamps[LAMP.hull] = left(W.steps.hull)
-  lamps[LAMP.helm] = left(W.steps.hull)
+  lamps[LAMP.blades] = left('blades')
+  lamps[LAMP.knees] = left('legs')
+  lamps[LAMP.greaves] = left('legs')
+  lamps[LAMP.hull] = left('hull')
+  lamps[LAMP.helm] = left('hull')
   const white = smooth(Math.min(1, Math.max(0, since(n, W.steps.white) / W.white)))
   return {
     stand: { x: W.stand.x, y: W.stand.y, heading: W.stand.heading, form: 1, turret: 0, rise: 1, stage: 0, him: { x: W.stand.x, y: W.stand.y }, time: n / 60 },
-    states: { ...CALM, lamps, eye: left(W.steps.eye), core: Math.max(CALM.core * left(W.steps.hull), white), white, glass: 1, bare: bareAt(n), sag: sagAt(n) }
+    states: { ...CALM, lamps, eye: left('eye'), core: Math.max(CALM.core * left('hull'), white), white, glass: 1, bare: bareAt(n), sag: sagAt(n) }
   }
 }
 
