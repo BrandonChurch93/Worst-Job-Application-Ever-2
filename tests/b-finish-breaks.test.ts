@@ -7,7 +7,7 @@ import { FIRE } from '../src/boss/finish/acting'
 import { BREAKS } from '../src/boss/look1/pose'
 import { SHOUT } from '../src/boss/tune'
 
-// The blast takes the boss apart in five breaks (Brandon, November 27: "absolutely destroying the boss piece by piece").
+// The blast takes the boss apart in five breaks, one after another.
 // Each break has a sound of its own, the fire roars for as long as the blast holds, and the boss gone has no sound of its own.
 // No sound is made or heard here: every claim is a row of the list, a name in a file, or a length in a record.
 

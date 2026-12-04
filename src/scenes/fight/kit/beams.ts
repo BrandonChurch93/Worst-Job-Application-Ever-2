@@ -11,12 +11,12 @@ import type { Shape } from '../../../stage/types'
 //   the white           a soft round of white that grows from the core (STAND-IN)
 //   the light between his hands   a small soft round in his beam's blue-white (STAND-IN). The old orb of his hands (src/cursor/stand/orb.ts) is the
 //                                 nearer thing, but the old test of the legs rule (tests/b-finish.test.ts) lets no file outside the finish take that
-//                                 folder in, and the lead keeps that test as it is (2:20 AM MT, December 4).
-// THE GLOW (STAND-IN, the director's orders of 2:23 and 2:37 AM MT, December 4, line L): the ball, the white and the hand light are each a soft round
+//                                 folder in, and that test is kept as it is.
+// THE GLOW (STAND-IN): the ball, the white and the hand light are each a soft round
 // of light that faces the lens, a hot core with a falling glow and no hard edge; there is no flat disc among them.
-// THE SMOKE (STAND-IN, the director's order of 2:35): when his beam has gone out, small pale lumps of smoke rise over his fists, two of them
+// THE SMOKE (STAND-IN): when his beam has gone out, small pale lumps of smoke rise over his fists, two of them
 // standing in the air at a time, as the old film's first fixed frame (12833) has them.
-// THE SPARKS (STAND-IN, the director's orders of 2:53 and 3:03): where his beam strikes the machine in bars 52 and 53, hot sparks are thrown back
+// THE SPARKS (STAND-IN): where his beam strikes the machine in bars 52 and 53, hot sparks are thrown back
 // from the strike and fall. What lights the floor, him and the machine's
 // front are the layer's lamps: true lights of the page's own pool (src/post/emitters.ts), the ball's and the white's throwing shadows.
 // A cell gives the whole state of a frame as plain numbers (BeamsState); the maker keeps no memory from frame to frame: it sets every value on every pose.
@@ -31,12 +31,11 @@ export interface Smoke { x: number; y: number; z: number; age: number; k: number
 // The sparks thrown from where a beam strikes: the place, the way back along the beam on the page (radians), the seconds since the strike, how many, 0 to 1.
 // The glow about a beam (see THE SHEATH below).
 export interface Sheath { half: number; k: number; phase: number; core: number }
-// `burst`: the sparks of one hit (the director's polish order 10 of 7:58 AM MT, December 4, point 5: the hit seen to land): all of them are thrown
+// `burst`: the sparks of one hit (so that the hit is seen to land): all of them are thrown
 // at once and once only, `fast` times as fast and `big` times as large (a far lens needs both), and each lives `life` seconds. Left out: they are
 // thrown one after another for as long as the beam strikes. `split`: none of them flies nearer than this many radians to the line it is aimed
 // along (two fans, one to each side: what stands on that line stays clear). `heavy`: how many times as fast they fall. Left out: 0 and 1.
-// `streak`: each spark is drawn as a short streak along its own path, as long as it flies in this many seconds (the picture critic's word of
-// 8:48 AM MT, December 4: points tell no direction). Left out: 0, a round point as before. `fan`: how wide each of the two fans is, radians
+// `streak`: each spark is drawn as a short streak along its own path, as long as it flies in this many seconds (a round point shows no way of flight). Left out: 0, a round point as before. `fan`: how wide each of the two fans is, radians
 // (left out: what is left of 1.3 radians past `split`, as before). `glow`: how slowly a spark dims over its life, the power of what is left of it
 // (left out: 1.2 as before; smaller keeps it bright longer).
 export interface Sparks { x: number; y: number; z: number; back: number; age: number; k: number; burst?: { fast: number; big: number; life: number; split?: number; heavy?: number; streak?: number; fan?: number; glow?: number } }
@@ -52,17 +51,19 @@ export interface BeamsState {
   whiteHid?: boolean
   // How many times as tall as wide the white is, as the lens sees it. Left out: a round.
   whiteTall?: number
+  // Whether the white throws its light on what stands near (its lamp). false: the round alone is drawn and nothing near it is lit (a strike that lands on him, so that the white does not light his face). Left out: it lights, as ever.
+  whiteLamp?: boolean
   // His beam as a hot core in its own light (THE SHEATH): the half width of the light in px, how strong, where its ripples are (radians), and
   // the half width of the core in px. While it is given the old tube of his beam is not drawn. Left out: the old tube alone.
   sheath?: Sheath | null
-  // The machine's beam as the same hot core in its own light (the picture critic's word of 8:35 AM MT, December 4, on bar 46: his band and the
-  // machine's old tube read as two unlike beams joined with a seam). While it is given the old tube of its beam is not drawn. Left out: the old tube.
+  // The machine's beam as the same hot core in its own light (on bar 46 his band and the machine's old tube did not match where they met). While it is given the old tube of its beam is not drawn. Left out: the old tube.
   sheathIts?: Sheath | null
+  // The colour of the light of the machine's band (red, green, blue, each 0 to 1); its core stays white. Left out: the beams' own blue.
+  tintIts?: readonly [number, number, number] | null
   // How strong the layer's lamps are on this frame, as a share of their own power (a near lens needs less). Left out: whole.
   lamps?: number
   // How hot the layer's own white is on this frame, as a share: the band, the ball and the light at his hands. Under a near lens they fill the
-  // picture and the picture's glow spreads their white over floor and sky alike (the arena's measure on 46.1, by the director at 7:23 AM MT,
-  // December 4); a cooler white stays in the beam. Left out: whole.
+  // picture and the picture's glow spreads their white over floor and sky alike (measured on 46.1); a cooler white stays in the beam. Left out: whole.
   cool?: number
   // The light between his hands before he fires.
   spark: Spark | null
@@ -72,7 +73,7 @@ export interface BeamsState {
   sparks?: Sparks | null
 }
 
-// HIS HAND BLASTS (the director's word of 4:17 AM MT, December 4: nobody drew them). A shot in flight, as the fight helper's keys give it (the
+// HIS HAND BLASTS (they had no drawing before this file). A shot in flight, as the fight helper's keys give it (the
 // page place, the height, how far it has come, the frame it lands on), and a landing (its frame and place).
 export interface Shot { x: number; y: number; z: number; u: number; lands: number }
 export interface Landing { frame: number; x: number; y: number; z: number }
@@ -93,7 +94,10 @@ const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = D
 /** The one shape of the beams layer for a frame: an anchor that carries the state as numbers. A cell pushes it on the draw list. */
 export function shapeOf(state: BeamsState): Shape {
   const s = state.spark, k = state.smoke, f = state.sparks
-  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life, f.burst.split ?? 0, f.burst.heavy ?? 1, f.burst.streak ?? 0, f.burst.fan ?? -1, f.burst.glow ?? 1.2] : [0, 1, 1, 0, 0, 1, 0, -1, 1.2]), state.cool ?? 1, ...(state.sheathIts ? [1, state.sheathIts.half, state.sheathIts.k, state.sheathIts.phase, state.sheathIts.core] : [0, 0, 0, 0, 0])]
+  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life, f.burst.split ?? 0, f.burst.heavy ?? 1, f.burst.streak ?? 0, f.burst.fan ?? -1, f.burst.glow ?? 1.2] : [0, 1, 1, 0, 0, 1, 0, -1, 1.2]), state.cool ?? 1, ...(state.sheathIts ? [1, state.sheathIts.half, state.sheathIts.k, state.sheathIts.phase, state.sheathIts.core] : [0, 0, 0, 0, 0]),
+    // One number more, past the list's own length, only where the white's lamp is put out: every other frame's list is as it was.
+    // And three more past that, only where the machine's band has a colour of its own.
+    ...(state.whiteLamp === false || state.tintIts ? [state.whiteLamp === false ? 1 : 0] : []), ...(state.tintIts ? [state.tintIts[0], state.tintIts[1], state.tintIts[2]] : [])]
   return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
 }
 
@@ -123,6 +127,115 @@ export function shotsOf(n: number, fps: number, shots: readonly Shot[], landings
   })
 }
 
+// THE LIGHT OF A BLOW (the light's share of a strike; one small cell reads the owners' cells and calls this). Where a limb, a blast or a body strikes: the kit's white, small, on the strike's own frame and the next,
+// and the kit's sparks of one hit, short streaks thrown all at once, away from the striker in two fans to the sides of the blow's line, so the
+// place of contact itself stays clear. No new look: the white of a shot's landing and the sparks of the hit that wins, at a blow's size.
+// A strike as its owners name it: its frame (from the clock, never typed), the place of contact, and where the striker's blow comes from on
+// the page (the sparks fly on from the contact, away from there).
+// `him`: the blow lands on him, so the white is drawn with no lamp (his face is never brighter); left out, it lands on the machine and the lamp
+// lights it. `frames`: how long its sparks live; left out, STRIKE.sparks.frames. `sweep`: the blow is swept across what it strikes, so its
+// sparks fly ON along its way in one fan, STRIKE.sparks.sweep radians to each side; left out, they leave square to its way, to both sides.
+export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean }
+// `flash`: the white's radius and strength on the strike's frame and on the next, in px of the 1080 high picture as the lens sees it; never
+// wider on the page than `most` (a near lens) nor narrower than `least`. `sparks`: as the hit that wins throws them (the finish cell's HIT),
+// alive for `frames` frames. All PICKED; to be set on a strip in motion.
+export const STRIKE = { flash: { seen: [48, 36], alpha: [1, 0.55], least: 10, most: 120 }, sparks: { frames: 16, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: Math.PI / 2, fan: 0.5, glow: 0.8, heavy: 3, streak: 2, sweep: 0.5 } } as const
+/** How many px of the 1080 high picture one page px is at a place, under a lens (eye, target, fov as the contract's camera gives them); 1 where there is no lens. */
+export function seenBy(pose: { eye: readonly number[]; target: readonly number[]; fov: number } | null | undefined, p: { x: number; y: number; z: number }): number {
+  if (!pose) return 1
+  const f = [pose.target[0]! - pose.eye[0]!, pose.target[1]! - pose.eye[1]!, pose.target[2]! - pose.eye[2]!]
+  const long = Math.hypot(f[0]!, f[1]!, f[2]!)
+  if (long < 1e-6) return 1
+  const deep = ((p.x - 960 - pose.eye[0]!) * f[0]! + (540 - p.y - pose.eye[1]!) * f[1]! + (p.z - pose.eye[2]!) * f[2]!) / long
+  return deep > 1 ? 1080 / (2 * deep * Math.tan((pose.fov * Math.PI) / 360)) : 1
+}
+// The light of ONE blow on frame `n`, or null when none of it is left: the flash on its frame and the next, the sparks for their life.
+function lightOf(n: number, fps: number, blow: Strike, seen: ((p: { x: number; y: number; z: number }) => number) | undefined, id: string): Shape | null {
+  // The acted frame is not always a whole number: the picture of the flash is the whole frame it lies in.
+  const lit = Math.floor(n - blow.frame + 1e-6)
+  const life = blow.frames ?? STRIKE.sparks.frames
+  if (lit < 0 || lit >= life) return null
+  const at = { x: blow.x, y: blow.y, z: blow.z }
+  const scale = seen?.(at) ?? 1
+  const clamp = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
+  const F = STRIKE.flash, S = STRIKE.sparks
+  const shape = shapeOf({
+    his: null, its: null, ball: null, dome: null, spark: null, ...(blow.him ? { whiteLamp: false } : {}),
+    white: lit < F.seen.length ? { ...at, r: clamp(F.seen[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! } : null,
+    sparks: { ...at, back: Math.atan2(at.y - blow.from.y, at.x - blow.from.x), age: (n - blow.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: blow.sweep ? 0.001 : S.split, fan: blow.sweep ? S.sweep : S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: life / fps } }
+  })
+  return id === PART ? shape : { ...shape, id }
+}
+/**
+ * The shape of the light of the last blow that has landed by frame `n`, or null when there is none to show. `seen`: how many picture px a page
+ * px is at a place on this frame (seenBy with the cell's lens); left out, 1. A plain function of the frame: nothing is kept.
+ */
+export function strikesOf(n: number, fps: number, strikes: readonly Strike[], seen?: (p: { x: number; y: number; z: number }) => number): Shape | null {
+  let last: Strike | null = null
+  for (const s of strikes) if (s.frame <= n + 1e-6 && (!last || s.frame > last.frame)) last = s
+  return last ? lightOf(n, fps, last, seen, PART) : null
+}
+// THE SECOND PAIR (two contacts on one frame, as the seesaw of 17.1 and the pair of 40.4 need). The beams part draws one flash and one set of sparks to a shape, so each blow that is alight gets a shape of its OWN, with a
+// name of its own, drawn by the same part: the same look, twice. At most PAIRS of them a frame, the last landed first; where more are alight
+// the oldest are left out. The names are not the beams cells' own name, so a blow's light never takes the place of a cell's beams.
+export const PAIRS = 2
+export const BLOW_ID = 'fight-blow-'
+/** The shapes of the light of every blow alight on frame `n`: none, one or two (PAIRS). Plain: nothing is kept. */
+export function lightsOf(n: number, fps: number, strikes: readonly Strike[], seen?: (p: { x: number; y: number; z: number }) => number): Shape[] {
+  const out: Shape[] = []
+  const order = strikes.map((s, i) => ({ s, i })).filter((o) => o.s.frame <= n + 1e-6).sort((a, b) => b.s.frame - a.s.frame || a.i - b.i)
+  for (const o of order) {
+    if (out.length >= PAIRS) break
+    const shape = lightOf(n, fps, o.s, seen, BLOW_ID + out.length)
+    if (shape) out.push(shape)
+  }
+  return out
+}
+
+// THE BLOWS OF THE LONGER FIGHT, for the thin cell that wiring writes in a new sequence's folder: it calls lightOfBlows and nothing else.
+// A blow as its two owners name it together (the striker's and the struck one's): its place in the music as the plan53 clock writes it
+// ('10.2+'), the place of contact on the page and over the floor, where the blow comes from on the page, and whether it lands on him.
+// The switch stays off until a strip in motion is asked for.
+export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean }
+// THE BEATING (round one, bars 9 to 21), every one on him, so none carries a lamp. The places are his own, as acting's keys print them
+// (his tip where he stands, his middle where he lies); the foot's are the boss's measure of its limbs. How far off each `from` lies is of
+// no weight (only the way counts): 100, PICKED.
+// The slam: the foot comes from STRAIGHT ABOVE on to his top, 95 over the floor; on the page straight above lies up the page, so the
+// sparks leave to the left and the right of him.
+// The three rockets: one on his tip at the top of his hop, from above; two on him where he lies, from the lower right along the line
+// of his skid, its sparks flying on that way; three on his tip where he stands on the mark. The way each comes in is PICKED until the
+// machine's print of the rockets' noses stands.
+// The beam: its head takes him at his tip a sixteenth after it fires, from the gun's side; an eighth after the shot he strikes pillar 1,
+// 116 over the floor, and on 14.4 goes through it, the sparks flying on.
+// The knockdown: struck at the foot's middle, 162 over the floor, by the left foreleg swept along the machine's front; `from` is where
+// that foot was the frame before, so the sparks fly on along the sweep, up the page and to the left.
+// NOT YET HERE: the two places of 17.1 (they wait on the rows of bars 15 to 17).
+export const BLOWS: readonly Blow[] = [
+  { on: '10.2+', x: 1000, y: 612, z: 95, from: { x: 1000, y: 512 }, him: true },
+  { on: '11.2', x: 920, y: 585, z: 150, from: { x: 920, y: 485 }, him: true },
+  { on: '11.3', x: 920, y: 585, z: 3, from: { x: 994, y: 652 }, him: true, sweep: true },
+  { on: '11.4', x: 689, y: 399, z: 106, from: { x: 689, y: 299 }, him: true },
+  { on: '13.1e', x: 692, y: 391, z: 116, from: { x: 787, y: 423 }, him: true },
+  { on: '13.1+', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true },
+  { on: '14.4', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true, sweep: true },
+  { on: '20.2+', x: 1024, y: 880, z: 162, from: { x: 1044, y: 893 }, him: true, sweep: true }
+]
+export const LIGHT = { on: false }
+/**
+ * The light of the blows for a frame of the scene, or null. `clock`: the functions of the clock the cell stands under (its `at` gives a
+ * place's frame; frames are never typed) and its frames a second. `pose`: the camera of the frame where the cell has it (the flash and the
+ * sparks keep their size in the picture); left out: page px.
+ */
+export function lightOfBlows(n: number, clock: { at: (place: string) => number; fps: number }, pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null, blows: readonly Blow[] = BLOWS, on: boolean = LIGHT.on): Shape | null {
+  if (!on || !blows.length) return null
+  return strikesOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames, sweep: b.sweep })), (p) => seenBy(pose, p))
+}
+/** As lightOfBlows, with every blow alight on the frame: none, one or two shapes for the thin cell to push, each under its own name. */
+export function lightsOfBlows(n: number, clock: { at: (place: string) => number; fps: number }, pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null, blows: readonly Blow[] = BLOWS, on: boolean = LIGHT.on): Shape[] {
+  if (!on || !blows.length) return []
+  return lightsOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames, sweep: b.sweep })), (p) => seenBy(pose, p))
+}
+
 // The age of a tube whose head's front lies `far` px from the hands with nothing to meet: the old headAt, turned round.
 function ageOf(far: number): number {
   const [first, share, gather] = TUBE.travel
@@ -137,7 +250,7 @@ interface Made { his: Tube; its: Tube; glows: THREE.Mesh[]; puffs: THREE.Mesh[];
 
 // THE OLD HEAD, LEFT OUT. The old tube draws its head as a flat white round that faces the lens and is drawn before whatever stands in the beam
 // (the first of the bodies of its tongues mesh, seed 300). In the fight a beam always ends IN something, the ball or the machine's hull, and that
-// round stood there as a flat white disc with a hard edge (the picture critic's word on bars 47, 51, 52 and 53). Here the tongues are drawn from a
+// round stood there as a flat white disc with a hard edge (seen on bars 47, 51, 52 and 53). Here the tongues are drawn from a
 // second geometry of this file's own that shares the old one's corners and carries every seed but the first; the old body is not changed, and its
 // tube then ends as its own wall does, softly.
 interface Bare { mesh: THREE.Mesh; full: THREE.InstancedBufferGeometry; lean: THREE.InstancedBufferGeometry }
@@ -159,7 +272,7 @@ const GLOW = { ball: [1.9, 2.1, 3.6], white: [1.7, 4, 2], spark: [2.6, 2, 2.8], 
 // straight down, so a rise over the floor is not seen: the old film let its smoke drift up the page too), how far from the fist it is born and how
 // far it drifts, px, its radius from birth to its end, px, and where in its round the first lump is when the beam goes out (PICKED by measure
 // against the old film's frame 12833: two small pale lumps, 32 and 43 px up the page from his right fist, 4 px in radius as seen; a soft round is seen at about half its radius).
-// SOFT AND GREY (the picture critic's word of 4:14 AM MT, December 4: flat white rounds against 12833's soft grey): a lump is `grey`, at most
+// SOFT AND GREY (the old film's frame 12833 has them soft and grey, not flat and white): a lump is `grey`, at most
 // `thick` of the way to hiding what is under it, and falls off from its middle to nothing (`fall`), so it has no rim.
 const WISP = { puffs: 4, life: 1.8, grey: 0.6, thick: 0.62, fall: 1.7, way: [-0.55, -0.83], from: 8, drift: 44, r: [6.5, 9], phase: 0.95 } as const
 // The sparks of a strike: how many, the life of one in seconds, its speed along the floor, least and most, px a second, how fast it leaves the
@@ -167,11 +280,10 @@ const WISP = { puffs: 4, life: 1.8, grey: 0.6, thick: 0.62, fall: 1.7, way: [-0.
 const FLECK = { most: 16, life: 0.5, speed: [200, 560], up: [150, 430], fall: 1100, r: 6 } as const
 const HOT: [number, number, number] = [1, 0.62, 0.22]
 const LAMP = { out: 110, low: 24, most: 1.2, wide: 40 } as const
-// THE LIGHT BEHIND HIS HANDS (the picture critic's word of 4:46 AM MT, December 4, on bar 45: the white lay ON him, his face flat white, cracks and
-// rim lost; asked: the light behind and between the hands, his cracks kept). The wide glow of the gathering is drawn BEHIND px further from the lens
+// THE LIGHT BEHIND HIS HANDS (on bar 45 a glow drawn before him hid his face and its marks). The wide glow of the gathering is drawn BEHIND px further from the lens
 // than the ball stands, so his body hides it and stands before it; only the small hot core (GLOW.core) is drawn where the ball is, between his hands (PICKED).
 const BEHIND = 60
-// SEEN ROUND HIS FISTS (the picture critic's word of 5:35 AM MT, December 4: the face is kept but the ball is not seen, his fists hide it): the
+// SEEN ROUND HIS FISTS (drawn behind them the ball is hidden by his fists): the
 // small hot core is drawn FRONT px nearer the lens than the ball stands, so it lies over his fists and not behind them; it is small (GLOW.core)
 // so it does not reach his face. The lamp of the gathering is sized by no more than LAMP.wide of the ball's radius (PICKED).
 const FRONT = 30
@@ -221,8 +333,7 @@ const soft = (order: number, depth: boolean): THREE.Mesh => {
   m.visible = false
   return m
 }
-// THE SHEATH (the director's word of 4:15 AM MT, December 4, on bars 52 and 53: a flat white band with blue edges, the same shape on both; a hot
-// core and its light on what it passes). In those bars his beam is a body of this file's own and the old tube is not drawn: a band from the
+// THE SHEATH (bars 52 and 53: in place of a flat band, a hot core and its light on what it passes). In those bars his beam is a body of this file's own and the old tube is not drawn: a band from the
 // beam's root to its end that always faces the lens, white-hot on the beam's line, falling through the beam's blue to nothing at its sides,
 // a little wider toward the strike, with ripples that run down it. It adds light and has no edge.
 const band = (order: number): THREE.Mesh => {
@@ -423,6 +534,7 @@ export const parts: Record<string, PartMaker> = {
       ;(made.glows[1]!.material as THREE.ShaderMaterial).uniforms.uTall!.value = v[TALL]! || 1
       poseSheath(made.sheath, v)
       poseSheath(made.sheathIts, v, ITS, SHEATH_ITS)
+      ;((made.sheathIts.material as THREE.ShaderMaterial).uniforms.uColour!.value as THREE.Color).setRGB(v[LENGTH + 1] ?? BLUE[0], v[LENGTH + 2] ?? BLUE[1], v[LENGTH + 3] ?? BLUE[2])
       poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD, BEHIND, cool)
       poseGlow(made.glows[4]!, v, SPARK, GLOW.core, COLD, -FRONT, cool)
       // The lumps are the smoke's when there is smoke; else they are the sparks of the strike.
@@ -441,9 +553,8 @@ export const parts: Record<string, PartMaker> = {
         if (Math.hypot(dx, dy, dz) > 600) ctx.light({ x: v[HIS + 1]! + dx * 0.5, y: v[HIS + 2]! + dy * 0.5, z: v[HIS + 3]! + dz * 0.5 + 20, colour: COLD, power: 2, reach: 800 })
       }
       if (v[ITS]) ctx.light({ x: v[ITS + 1]! + (v[ITS + 4]! - v[ITS + 1]!) * 0.12, y: v[ITS + 2]! + (v[ITS + 5]! - v[ITS + 2]!) * 0.12, z: v[ITS + 3]! + (v[ITS + 8]! - v[ITS + 3]!) * 0.12 + 6, colour: WHITE, power: 1.1 * dim * Math.max(0.6, v[ITS + 6]!), reach: 620 })
-      if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 3 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
-      // The light between his hands lights the floor the more the wider it has grown, and him only a little (the director's word of 4:39 AM MT,
-      // December 4: his face keeps its marks). So its lamp does not stand between his hands, a hand's breadth from his face: it stands LAMP.out
+      if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004 && !v[LENGTH]) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 3 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
+      // The light between his hands lights the floor the more the wider it has grown, and him only a little (so that his face keeps its marks). So its lamp does not stand between his hands, a hand's breadth from his face: it stands LAMP.out
       // px before them, toward the machine at the right, low over the floor, and is no stronger than LAMP.most (PICKED).
       if (v[SPARK] && !v[HIS]) ctx.light({ x: v[SPARK + 1]! + LAMP.out, y: v[SPARK + 2]!, z: Math.max(LAMP.low, v[SPARK + 3]! * 0.3), colour: COLD, power: Math.min(LAMP.most, 0.03 * Math.min(LAMP.wide, v[SPARK + 4]!) * v[SPARK + 5]!), reach: 240 + 9 * Math.min(LAMP.wide, v[SPARK + 4]!) })
     },
