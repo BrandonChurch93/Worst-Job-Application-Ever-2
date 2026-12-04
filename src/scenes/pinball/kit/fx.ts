@@ -12,8 +12,9 @@
 // Frames are scene frames (60 a second) and may lie between two frames. Places are in balls, as the layout and the path count them.
 // In the slowed stretch of shot 3.3 (ruling R8) give `clock`: the take's slowed clock(n) in frames; flames, embers, steam and lamps then run on it.
 //
-// REAL today (drawn by the table's own lights from a shape this file pushes): burn, coal, comet, wireFire, calm, lamps, dark, sparks, steam, paper,
-// bolt, coffee, roofFire, fireworks, scorch, near.
+// REAL today (drawn by the kit's own copy of the fire's maker, ./fire.ts, from a shape `kitfx.*` this file pushes; the old film's maker
+// src/table/real/lights/pinfx.ts is as its base has it and draws nothing of the scene's: order 686): burn, coal, comet, wireFire, calm, sparks, steam,
+// paper, bolt, coffee, roofFire, fireworks, scorch, near. `lamps` and `dark` turn the table's own lamps down in the list.
 // THE SWITCHES (../switches, wiring's file): `ring` takes `of`; a ring 'before' draws only while ringBefore is on, a ring 'sign' only while ringSign is.
 // REAL today, made here by the kit's own part `pinball-fx` (light alone; nothing at rest changes): ring, flipperRing, clickLight, blow, doorStreaks, glassRing.
 // REAL in a first build, built of the above: crown, jet. The pay-out builder's four (shards, flash, goldFlood, coins) are passed through from
@@ -25,6 +26,8 @@ import { APRON_Y, BALL, FLIP, FLIP_REACH, floorZ, table, tierAt, TIER_Y, type Fl
 import { BLACKOUT, chance, CHAR, CUP, STORM, TOWN, TRACK, TRAIL } from '../../../table/pinfx'
 import { CUPS as CUPS_HOP } from '../../../pages/step3/storm'
 import { BAT_LINE, batOutline } from '../../../table/real/play/flippers'
+import { zone, zones } from '../../../table/real/zone'
+import { poseFire } from './fire'
 import { ringBefore, ringSign } from '../switches'
 
 /** A place of the ball in balls: x and y of its middle on the page, z the height it rests at (the layout's: the Street's floor -3, the Office's -2, Corporate's -1). */
@@ -42,11 +45,26 @@ const FPS = 60
 const clampY = (y: number): number => Math.max(TIER_Y[0]!, Math.min(APRON_Y - 0.01, y))
 const floorAt = (y: number): number => floorZ(tierAt(clampY(y)))
 const mark = (id: string, x: number, y: number, z: number, v: number[]): Shape => ({ id, part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z * BALL, z1: z * BALL, tone: 'light', v })
+// THE FIRE'S HOSTS (order 686): the kit's own maker of the fire (./fire.ts) draws under one object of the part `pinball-fx` for each tier, laid as the
+// tier's anchor is. They come into the list with the first shape `kitfx.*` of a frame and draw nothing where no such shape is.
+const HOSTS: Shape[] = zones.filter((z) => z.tier >= 0).map((z) => ({ id: `pinball-fx.host.${z.id}`, part: 'pinball-fx', kind: 'anchor', x: 0, y: z.top, w: 1920, h: z.height, z0: z.floor, z1: z.floor, tone: 'dark' }))
+const host = (out: DrawList): void => {
+  if (out.some((o) => o.id === HOSTS[0]!.id)) return
+  for (const h of HOSTS) out.push({ ...h })
+}
 const put = (out: DrawList, s: Shape): void => {
+  if (s.id.startsWith('kitfx.')) host(out)
   const i = out.findIndex((o) => o.id === s.id)
   if (i >= 0) out[i] = s
   else out.push(s)
 }
+const add = (out: DrawList, s: Shape): void => {
+  host(out)
+  out.push(s)
+}
+// The old lights read two ids of the old film to make room for the fire: the ball's rim is not drawn and the room's lamps give way while `pinfx.fire.0`
+// burns, and each burning roof `pinfx.roof.*` is counted. The kit hands them a bare level under those ids; the old maker draws nothing from so short a shape.
+const told = (out: DrawList, id: string, at: Shape, level: number): void => put(out, { id, part: 'table-lights', kind: 'box', x: at.x, y: at.y, w: 0, h: 0, z0: at.z0, z1: at.z1, tone: 'light', v: [level] })
 const px = (p: Place): [number, number, number] => [p.x * BALL, p.y * BALL, p.z * BALL + BALL / 2]
 
 interface Fire { n: number; clock?: number; ball: Place; was: Was }
@@ -54,8 +72,10 @@ const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number
   const head = px(a.ball)
   const v: number[] = [level, 0, (a.clock ?? a.n) / FPS, lit / FPS, fourth]
   for (let j = 0; j < TRACK.points; j++) v.push(...(j === 0 ? head : px(a.was(j))))
-  put(out, { id: 'pinfx.fire.0', part: 'table-lights', kind: 'box', x: head[0], y: head[1], w: 0, h: 0, z0: head[2], z1: head[2], tone: 'light', v })
-  if (ROUGH) put(out, mark('pinfx.cheap', 0, TIER_Y[0]!, 0, [3, 0, 0, 1, 0, 1.6, 1]))
+  const fire: Shape = { id: 'kitfx.fire.0', part: 'table-lights', kind: 'box', x: head[0], y: head[1], w: 0, h: 0, z0: head[2], z1: head[2], tone: 'light', v }
+  put(out, fire)
+  told(out, 'pinfx.fire.0', fire, v[0] ?? 0)
+  if (ROUGH) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [3, 0, 0, 1, 0, 1.6, 1]))
 }
 
 /** HE BURNS: the fire on his ball, its flames leaning back along the way he came. `lit`: frames since he caught fire (the burst of catching is its first
@@ -86,8 +106,8 @@ export function comet(out: DrawList, a: Fire & { lit: number; air?: number; leve
   const fast = Math.hypot(a.ball.x - b.x, a.ball.y - b.y, a.ball.z - b.z) * (FPS / 3)
   const long = Math.max(BODY.short, Math.min(a.long ?? BODY.long, fast * BODY.bySpeed))
   const near = a.near ?? BODY.near
-  put(out, mark('pinfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0], BODY.wide[1], BODY.piece, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1) * Math.max(0.4, long / BODY.long)), BODY.aside, BODY.rise, BODY.crownBack, near[0], near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
-  put(out, mark('pinfx.air', 0, TIER_Y[0]!, 0, [Math.max(0, Math.ceil(a.air ?? 0))]))
+  put(out, mark('kitfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0], BODY.wide[1], BODY.piece, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1) * Math.max(0.4, long / BODY.long)), BODY.aside, BODY.rise, BODY.crownBack, near[0], near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
+  put(out, mark('kitfx.air', 0, TIER_Y[0]!, 0, [Math.max(0, Math.ceil(a.air ?? 0))]))
 }
 // The one body of flame, as tried on the flight test of December 4 (side view and a near view from the left of his path): the most it is long in
 // balls; half its width at the ball and at the tail's end; how long one piece is; how many pieces; how far they stray aside; how much they climb;
@@ -98,17 +118,17 @@ const BODY = { long: 8, short: 1.2, bySpeed: 0.55, wide: [1.25, 0.3] as const, p
  *  a piece is nearer than `gone` of the ball's own distance from the lens, whole from `whole` of it (try 0.6 and 0.95). The ball's own shape
  *  (`ball.clear`) must be on the list. */
 export function near(out: DrawList, a: { gone: number; whole: number }): void {
-  put(out, mark('pinfx.near', 0, TIER_Y[0]!, 0, [a.gone, a.whole]))
+  put(out, mark('kitfx.near', 0, TIER_Y[0]!, 0, [a.gone, a.whole]))
 }
 
 /** ONE LONG BODY OF FLAME on the wire ride (shot 4.1), over the fire of `burn`. `k` 0 to 1 eases it in and out. */
 export function wireFire(out: DrawList, k: number): void {
-  if (k > 0) put(out, mark('pinfx.ride', 0, TIER_Y[0]!, 0, [Math.min(1, k)]))
+  if (k > 0) put(out, mark('kitfx.ride', 0, TIER_Y[0]!, 0, [Math.min(1, k)]))
 }
 
 /** His fire taken down as he comes to a stand (in a catch seen near), 0 to 1: at 1 the flames are gone and the glow is left. */
 export function calm(out: DrawList, k: number): void {
-  if (k > 0) put(out, mark('pinfx.calm', 0, TIER_Y[0]!, 0, [Math.min(1, k)]))
+  if (k > 0) put(out, mark('kitfx.calm', 0, TIER_Y[0]!, 0, [Math.min(1, k)]))
 }
 
 /** THE LAMPS, bank by bank: how lit each board's lamps and inserts are, 0 to 1, as [Corporate, Office, Street]; `flash` adds a burst of light on a board
@@ -133,7 +153,7 @@ export function dark(out: DrawList, a: { level: number; keep?: readonly string[]
   const level = Math.max(0, Math.min(1, a.level))
   if (level <= 0) return
   lamps(out, { banks: [1 - level, 1 - level, 1 - level], keep: a.keep })
-  put(out, mark('pinfx.dark', 0, TIER_Y[0]!, 0, [level]))
+  put(out, mark('kitfx.dark', 0, TIER_Y[0]!, 0, [level]))
 }
 
 /** SPARKS at a place (a rail's turn in the chute, the lamps snapping out). `age`: frames since the event; `id`: any whole number, one for each burst.
@@ -143,7 +163,7 @@ export function sparks(out: DrawList, a: { id: number; at: { x: number; y: numbe
   if (a.age < 0 || a.age > 90) return
   const quick = a.quick && a.quick > 0 ? a.quick / FPS : 0
   // `size`: a share, 1 the burst as it was (about as large as he is on its second frame); 0.3 is a small burst: fewer sparks, less far, smaller.
-  // A sized burst is the kit's own (part `pinball-fx`, in this file): the old sparks' maker is not touched and draws only the burst as it was.
+  // A sized burst is made in this file; the burst as it was is drawn by the kit's copy of the fire's maker (./fire.ts). The old film's maker draws neither.
   // `frames`: every spark is gone by so many frames (a burst of 8 frames at a slingshot's kick). `clear`: no spark is born nearer the place than
   // so many balls (0.55 at his place: no speck over him). Either one makes it the kit's own burst too.
   if ((a.size !== undefined && a.size < 1) || a.frames !== undefined || a.clear !== undefined) {
@@ -151,13 +171,13 @@ export function sparks(out: DrawList, a: { id: number; at: { x: number; y: numbe
     out.push({ id: `pinball-fx.spark.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: clampY(a.at.y) * BALL, w: 0, h: 0, z0: floorAt(a.at.y) * BALL, z1: floorAt(a.at.y) * BALL, tone: 'light', v: [a.age / FPS, a.id, quick, Math.max(0.1, Math.min(1, a.size ?? 1)), (a.frames ?? 0) / FPS, Math.max(0, a.clear ?? 0) * BALL] })
     return
   }
-  out.push(mark(`pinfx.sparks.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), quick > 0 ? [a.age / FPS, a.id, quick] : [a.age / FPS, a.id]))
+  add(out, mark(`kitfx.sparks.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), quick > 0 ? [a.age / FPS, a.id, quick] : [a.age / FPS, a.id]))
 }
 
 /** STEAM from a place (the firehouse's eaves while it holds him). `age`: frames since it began (it lasts 90); `thin` 1 to 0 blows it away. */
 export function steam(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; thin?: number }): void {
   if (a.age < 0 || a.age >= 90) return
-  out.push(mark(`pinfx.steam.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.id, a.thin ?? 1]))
+  add(out, mark(`kitfx.steam.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.id, a.thin ?? 1]))
 }
 
 /** THE PAPER BLIZZARD over a board. `age`: frames since the storm began; `storm`: how many frames the storm lasts; `left` 1 to 0 fades it away
@@ -165,7 +185,7 @@ export function steam(out: DrawList, a: { id: number; at: { x: number; y: number
  *  storm hides him. After `storm` frames the paper hangs in the air until `left` falls. To keep the near sheets off him, call `near` too. */
 export function paper(out: DrawList, a: { at: { x: number; y: number }; age: number; storm: number; left?: number; share?: number }): void {
   if (a.age < 0 || (a.left ?? 1) <= 0 || (a.share ?? 1) <= 0) return
-  out.push(mark('pinfx.paper', a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.left ?? 1, a.storm / FPS, Math.min(1, a.share ?? 1)]))
+  add(out, mark('kitfx.paper', a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.left ?? 1, a.storm / FPS, Math.min(1, a.share ?? 1)]))
 }
 
 const cupOf = (id: string): { c: readonly [number, number]; r: number; tier: number } | undefined => table.bumpers.find((b) => b.id === id)
@@ -177,7 +197,7 @@ export function bolt(out: DrawList, a: { n: number; id: number; from: string; to
   const q = cupOf(a.to)
   const life = STORM.bolt * FPS
   if (!p || !q || a.age < 0 || a.age >= life) return
-  out.push(mark(`pinfx.bolt.${a.id}`, p.c[0], p.c[1], floorZ(p.tier), [a.age / life, a.id, a.n / FPS, q.c[0] * BALL, q.c[1] * BALL, floorZ(q.tier) * BALL, 0]))
+  add(out, mark(`kitfx.bolt.${a.id}`, p.c[0], p.c[1], floorZ(p.tier), [a.age / life, a.id, a.n / FPS, q.c[0] * BALL, q.c[1] * BALL, floorZ(q.tier) * BALL, 0]))
 }
 
 /** COFFEE jumps from a struck cup, away from the ball. `cup`: the cup's id; `ball`: his place at the blow; `age`: frames since the blow; `hard` 0 to 1. */
@@ -187,7 +207,7 @@ export function coffee(out: DrawList, a: { id: number; cup: string; ball: { x: n
   const dx = cup.c[0] - a.ball.x
   const dy = cup.c[1] - a.ball.y
   const d = Math.hypot(dx, dy) || 1
-  out.push(mark(`pinfx.cup.${a.id}`, cup.c[0], cup.c[1], floorZ(cup.tier), [a.age / FPS, a.id, dx / d, dy / d, a.hard ?? 1, cup.r, CUPS_HOP.hop, CUPS_HOP.up]))
+  add(out, mark(`kitfx.cup.${a.id}`, cup.c[0], cup.c[1], floorZ(cup.tier), [a.age / FPS, a.id, dx / d, dy / d, a.hard ?? 1, cup.r, CUPS_HOP.hop, CUPS_HOP.up]))
 }
 
 /** A BUILDING OR A SIGN BURNS: flames on the roof of a model of the layout (its id, as `street.firehouse`). `age`: frames since it caught; `level` 0 to 1;
@@ -198,13 +218,15 @@ export function roofFire(out: DrawList, a: { n: number; clock?: number; model: s
   if (m < 0 || a.age < 0 || level <= 0) return
   const model = table.models[m]!
   const [x, y, w, h] = model.box
-  out.push({ id: `pinfx.roof.${m}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m, (a.clock ?? a.n) / FPS, a.age / FPS, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, a.dying ? 1 : 0, 1 + CHAR.on.indexOf(model.id)] })
+  const roof: Shape = { id: `kitfx.roof.${m}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m, (a.clock ?? a.n) / FPS, a.age / FPS, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, a.dying ? 1 : 0, 1 + CHAR.on.indexOf(model.id)] }
+  add(out, roof)
+  told(out, `pinfx.roof.${m}`, roof, level)
 }
 
 /** FIREWORKS over a board (tried at the pay-out, shot 5.5). `age`: frames since it was fired; `colour` 0, 1, 2...; `id`: one for each rocket. Left out of the rough setting. */
 export function fireworks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; colour?: number }): void {
   if (ROUGH || a.age < 0) return
-  out.push(mark(`pinfx.works.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.id, a.colour ?? 0, 0]))
+  add(out, mark(`kitfx.works.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), [a.age / FPS, a.id, a.colour ?? 0, 0]))
 }
 
 /** THE SCORCH TRAIL his fire draws on the floor: the way he came over the last `frames` frames, where he rolled on a floor. `left` 1 to 0 takes it away. */
@@ -219,7 +241,7 @@ export function scorch(out: DrawList, a: { was: Was; frames: number; left?: numb
     v.push(back / FPS, p.x * BALL, p.y * BALL, floorAt(p.y) * BALL, 0, 1)
   }
   v[1] = (v.length - 2) / 6
-  if (v[1]! > 0) put(out, { id: 'pinfx.trail', part: 'table-lights', kind: 'box', x: v[3]!, y: v[4]!, w: 0, h: 0, z0: v[5]!, z1: v[5]!, tone: 'light', v })
+  if (v[1]! > 0) put(out, { id: 'kitfx.trail', part: 'table-lights', kind: 'box', x: v[3]!, y: v[4]!, w: 0, h: 0, z0: v[5]!, z1: v[5]!, tone: 'light', v })
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -317,10 +339,12 @@ export function blow(out: DrawList, a: { id: number; at: { x: number; y: number;
   const level = k < 1 / life ? 1 : (1 - k) * (1 - k) / ((1 - 1 / life) * (1 - 1 / life)) * BLOW.next
   out.push({ id: `pinball-fx.flare.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: a.at.y * BALL, w: 0, h: 0, z0: a.at.z * BALL, z1: a.at.z * BALL, tone: 'light', v: [level, BLOW.wide * size * BALL * (1 + 0.25 * k), size] })
 }
-// A blow's flash: half its width at size 1, in balls; how much of it stands on the frame after its own.
-const BLOW = { wide: 0.75, next: 0.7 }
+// A blow's flash: half its width at size 1, in balls; how much of it stands on the frame after its own; the power of its light on what stands by
+// (at 4 a pale stone wall beside it went white, as bright as his arrow: seen on houseSlam; no burst is brighter than he).
+// `lift`: how far before its place it is drawn, toward the lens, in balls.
+const BLOW = { wide: 0.75, next: 0.7, light: 1, lift: 1.5 }
 /** DUST shaken from a lintel or a ledge by a blow, REAL: a thin fall of pale dust along a line, falling and spreading, gone in 20 frames. `from`:
- *  the line in balls (x0 to x1 across the page at y down the page, z the height it falls from); `age`: frames since the blow; `level` 0 to 1 (1 if
+ *  the line in balls (x0 to x1 across the page at y down the page, z the height it falls from); `age`: frames since the blow; `level` 0 to 2 (1 if
  *  left out; harder blows more); `id`: one for each fall on the list. Light alone: it leaves nothing behind.
  *  `puff`: A PUFF ON THE FLOOR where he lands: give x0 = x1 = his place and z the floor; it spreads low and outward and is gone in 6 frames
  *  (`frames` sets another life for either kind). */
@@ -329,7 +353,7 @@ export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: num
   if (a.age < 0 || a.age >= life) return
   const x0 = Math.min(a.from.x0, a.from.x1)
   const w = Math.abs(a.from.x1 - a.from.x0)
-  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(1, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life] })
+  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(2, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life] })
 }
 const DUST = { life: 20, puffLife: 6, puffs: 14 }
 /** FIRE SQUEEZED OUT TO THE SIDES, REAL (first build): a blow comes down on him while he burns and his fire is pressed out flat along the floor to
@@ -365,7 +389,7 @@ export function jet(out: DrawList, a: Fire & { age: number; frames: number }): v
   const k = a.age / Math.max(1, a.frames)
   fire(out, a, 1, JET.lit, 0)
   const long = JET.long * (k < JET.peak ? 0.6 + 0.4 * (k / JET.peak) : 1 - 0.7 * ((k - JET.peak) / (1 - JET.peak)))
-  put(out, mark('pinfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0] * JET.wide, BODY.wide[1], BODY.piece, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1)), BODY.aside, BODY.rise, BODY.crownBack, BODY.near[0], BODY.near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
+  put(out, mark('kitfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0] * JET.wide, BODY.wide[1], BODY.piece, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1)), BODY.aside, BODY.rise, BODY.crownBack, BODY.near[0], BODY.near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
 }
 // The jet: the most it is long, in balls; the share of its time at which it is longest; how much wider than the comet's body at the ball.
 const JET = { long: 6, peak: 0.25, wide: 1.3, lit: 30 }
@@ -424,7 +448,9 @@ export function doorStreaks(out: DrawList, a: { at: { x: number; y: number; z: n
 // RULED 3:37 AM MT Dec 4 (T30 d again, sharper): nothing of light in the door is as bright as his arrow, and the drum is no wider than one and a
 // half of him: its wall runs on his middle's own path (over 0), a trail of light behind him round the post; `band`: how far the flat band reaches
 // inside and outside the wall, as a share of the radius; `bandHigh`: its height as a share of the drum's.
-const DRUM = { over: 0, tall: 0.9, band: 0.3, bandHigh: 0.5, rate: [6, 30] as const, level: [0.7, 1] as const, die: 10, wing: [0.6, 0] as const, flash: 3, flashLevel: 0.8, fling: 0.6, most: 0.8 }
+// 4:25 AM MT Dec 4 (T65 a; seen by the critic from above): the two leaves are the brightest things of the door, so the drum's rings stand under
+// his light on the wing at his back (0.6): thin 0.35, thick 0.5.
+const DRUM = { over: 0, tall: 0.9, band: 0.3, bandHigh: 0.5, rate: [6, 30] as const, level: [0.35, 0.5] as const, die: 10, wing: [0.6, 0] as const, flash: 3, flashLevel: 0.8, fling: 0.6, most: 0.8 }
 /** HIS GLASS AS THE ONE BRIGHT THING going round in the whirling door, REAL: a bright rim on his glass, HIS OWN LIGHT thrown on what is near him
  *  (the two wings that hold him: ruling T30 b point 2 b; no mark is left on the door) and, with `was`, THE SMEAR (ruling T30 point 2): an afterimage
  *  behind the glass along his round, as long as his travel in `frames` frames (default 1); he himself is not stretched. `k` 0 to 1 (give more than
@@ -777,9 +803,9 @@ void main() {
   if (uPuff > 0.5) {
     // A puff on the floor: out and low from the place of the blow, fast at first.
     float turn = aSeed.x * 6.2831853 + aSeed.z * 2.0;
-    float far = (14.0 + 34.0 * aSeed.z) * sqrt(max(0.0, t) * 10.0);
-    p = vec3(cos(turn) * far, sin(turn) * far, 5.0 + 60.0 * aSeed.y * t);
-    size = (7.0 + 9.0 * aSeed.y) * (1.0 + 6.0 * t);
+    float far = (26.0 + 52.0 * aSeed.z) * sqrt(max(0.0, t) * 10.0 + 0.15);
+    p = vec3(cos(turn) * far, sin(turn) * far, 8.0 + 70.0 * aSeed.y * t);
+    size = (16.0 + 16.0 * aSeed.y) * (1.0 + 6.0 * t);
   }
   vec4 c = modelViewMatrix * vec4(p, 1.0);
   c.xy += position.xy * size;
@@ -789,12 +815,14 @@ void main() {
 }`,
     fragmentShader: /* glsl */ `
 uniform float uLevel;
+uniform float uPuff;
 varying vec2 vUv;
 varying float vK;
 void main() {
   float d = length(vUv);
-  float a = (1.0 - smoothstep(0.15, 1.0, d)) * smoothstep(0.0, 0.08, vK) * (1.0 - vK) * uLevel;
-  gl_FragColor = vec4(vec3(0.5, 0.45, 0.39) * a * 0.55, 0.3 * a);
+  // A puff on the floor is there on its own frame (no fade in) and paler than the fall from a ledge: it lies on a dark floor.
+  float a = (1.0 - smoothstep(0.15, 1.0, d)) * mix(smoothstep(0.0, 0.08, vK), 1.0, uPuff) * (1.0 - vK) * uLevel;
+  gl_FragColor = vec4(vec3(0.5, 0.45, 0.39) * a * mix(0.55, 1.7, uPuff), mix(0.3, 0.6, uPuff) * a);
 }`,
     ...LIGHT
   })
@@ -881,13 +909,18 @@ function flareObject(): THREE.Object3D {
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3])
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uR: { value: BALL } },
+    uniforms: { uLevel: { value: 1 }, uR: { value: BALL }, uLift: { value: BLOW.lift * BALL } },
     vertexShader: /* glsl */ `
 uniform float uR;
+uniform float uLift;
 varying vec2 vUv;
 void main() {
   vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  c.xy += position.xy * uR;
+  // The flare stands before the thing that is struck: it is drawn nearer the lens along the line of sight (its place and its size in the picture
+  // keep), so a plate, a jamb or a slingshot lifted by the blow does not hide it on the blow's own frame.
+  float near = max(0.2, 1.0 - uLift / max(1.0, length(c.xyz)));
+  c.xyz *= near;
+  c.xy += position.xy * uR * near;
   vUv = position.xy;
   gl_Position = projectionMatrix * c;
 }`,
@@ -999,16 +1032,20 @@ const maker: PartMaker = {
     if (kind === 'squeeze' || kind === 'flare') return `${kind}:${s.id}`
     if (kind === 'spark') return `spark:${Math.round(s.v?.[1] ?? 0)}`
     if (kind === 'wing') return `wing:${s.id}`
+    if (kind === 'host') return `host:${s.id}`
     return null
   },
   make(s: Shape): THREE.Object3D {
     const kind = kindOf(s)
+    if (kind === 'host') return new THREE.Group()
     return kind === 'spark' ? sparkObject(s) : kind === 'flare' ? flareObject() : kind === 'squeeze' ? squeezeObject() : kind === 'dust' ? dustObject() : kind === 'drum' ? drumObject() : kind === 'wing' ? wingObject() : kind === 'glass' || kind === 'smear' ? glassObject() : ringObject(s)
   },
   pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+    const kind = kindOf(s)
+    // A host of the kit's own fire: every shape `kitfx.*` of its tier is drawn under it (./fire.ts).
+    if (kind === 'host') return poseFire(o, zone(s.id.slice(s.id.lastIndexOf('.') + 1)), ctx)
     const v = s.v ?? []
     const u = uniformsOf(o)
-    const kind = kindOf(s)
     if (kind === 'ring' || kind === 'click' || kind === 'bat') {
       u.uLevel!.value = v[0] ?? 0
       u.uSpread!.value = v[1] ?? 0
@@ -1041,7 +1078,7 @@ const maker: PartMaker = {
     } else if (kind === 'flare') {
       u.uLevel!.value = v[0] ?? 0
       u.uR!.value = v[1] ?? BALL
-      if ((v[0] ?? 0) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.9, 0.7], power: 4 * v[0]! * Math.min(1, 0.5 + 0.5 * (v[2] ?? 1)), reach: 3 * BALL * Math.max(0.3, v[2] ?? 1) })
+      if ((v[0] ?? 0) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.9, 0.7], power: BLOW.light * v[0]! * Math.min(1, 0.5 + 0.5 * (v[2] ?? 1)), reach: 3 * BALL * Math.max(0.3, v[2] ?? 1) })
     } else if (kind === 'squeeze') {
       u.uAge!.value = v[0] ?? 0
       u.uLevel!.value = v[1] ?? 0
@@ -1074,9 +1111,12 @@ const maker: PartMaker = {
     }
   },
   drop(o: THREE.Object3D): void {
-    const m = o as THREE.Mesh
-    m.geometry.dispose()
-    ;(m.material as THREE.Material).dispose()
+    o.traverse((c) => {
+      const m = c as THREE.Mesh
+      if (!m.isMesh) return
+      m.geometry.dispose()
+      ;(m.material as THREE.Material).dispose()
+    })
   }
 }
 /** The scene's own real part: every shape this file pushes with the part `pinball-fx` is made here. */
