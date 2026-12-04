@@ -1,0 +1,11 @@
+{
+ "about": { "v": "THE HIGH STRIKER, unit 2 of the Street's beating: the numbers of pipeline/change002/pinball-take-striker.mjs. From the stand on the right Street flipper that one flipper bats him up the Street to a mark that stands higher each round, and each mark sends him back onto the place he was batted from.", "what": "what this plan is" },
+ "highStriker": { "v": false, "what": "the unit's own switch: off, the module returns nothing and every take is as it was; on, the rounds below are laid between the stand at the flipper and the take's double click" },
+ "batStand": { "v": 2, "what": "frames the whole take stands on each bat" },
+ "batUp": { "v": 2, "what": "frames the flipper stands up after a bat before it falls back to its rest" },
+ "blowsApart": { "v": 8, "what": "fewest frames between one hard blow and the next" },
+ "steelClear": { "v": 1.5, "what": "fewest balls between his middle and a steel ball's while the unit runs; two balls that touch stand 1 apart" },
+ "rounds": { "v": [
+  { "on": "street.sling.left", "kind": "sling", "name": "striker.sling", "at": 0.5, "up": 12, "down": 10, "stand": 0 }
+ ], "what": "the rounds in order, each mark higher up the Street than the one before: the thing struck (on), its kind, the name of its blow, the part of a slingshot's face from its top (at), the frames from the bat to the mark (up, an even count), the frames the take stands on the mark's blow (stand), the frames from the mark home to the flipper (down; stand and down together an even count)" }
+}
