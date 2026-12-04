@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+import { BLOW_ID, PART, STRIKE } from '../src/scenes/fight/kit/beams'
+import { BLAST, EVEN, EVEN_ID, ROWS, SHOES, lightsOfEven, type Clock, type Who } from '../src/scenes/fight/kit/blows29'
+
+// A clock that counts as the 53-bar clock counts (a bar of 114.3 frames from bar 5, a beat of a quarter of it, '+' half a beat on); the
+// cell that calls the function hands in the true one.
+const at = (place: string): number => {
+  const half = place.endsWith('+'), [bar, beat] = (half ? place.slice(0, -1) : place).split('.').map(Number)
+  return Math.round((bar! - 5) * 114.3 + (beat! - 1 + (half ? 0.5 : 0)) * 28.575)
+}
+const clock: Clock = { at, fps: 60 }
+// Where the numbers lie in the shape's list (the kit's own layout).
+const WHITE_AT = 30, SPARK = 36, SPARKS = 48, LENGTH = 78
+const all = (n: number, who: Who = {}): { id: string; part: string; v: number[] }[] => lightsOfEven(n, clock, who, true) as { id: string; part: string; v: number[] }[]
+const FISTS = { '29.3+': { x: 770, y: 540, z: 250 }, '29.4': { x: 772, y: 536, z: 256 }, '29.4+': { x: 768, y: 542, z: 248 } }
+
+describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
+  it('is off as it stands and gives nothing on any frame', () => {
+    expect(EVEN.on).toBe(false)
+    for (let n = 0; n <= 5600; n++) expect(lightsOfEven(n, clock, { at: FISTS, palms: { x: 600, y: 700, z: 60 }, plate: { x: 620, y: 700, z: 60 }, shoes: { x: 500, y: 600, z: 0 } })).toEqual([])
+  })
+  it('counts as the clock counts, and names nine contacts, three of them on him', () => {
+    expect([at('13.1'), at('17.1'), at('46.1'), at('49.2')]).toEqual([914, 1372, 4686, 5058])
+    expect(ROWS.map((r) => r.on)).toEqual(['29.1', '29.3+', '29.4', '29.4+', '30.2+', '31.4+', '32.4+', '34.2+', '34.3'])
+    expect(ROWS.filter((r) => r.him).map((r) => r.on)).toEqual(['31.4+', '32.4+', '34.2+'])
+  })
+  it('with nothing handed in draws only the contacts whose rows are measured, and no other frame of bars 29 to 34', () => {
+    const lit = new Set<number>()
+    for (let n = at('29.1') - 30; n < at('35.1') + 30; n++) if (all(n).length) lit.add(n)
+    const due = new Set<number>()
+    for (const on of ['29.1', '31.4+', '32.4+']) for (let t = 0; t < STRIKE.sparks.frames; t++) due.add(at(on) + t)
+    expect([...lit].sort((a, b) => a - b)).toEqual([...due].sort((a, b) => a - b))
+  })
+  it('lights a contact on its frame and the next, at its place, with sparks for their life, as a shape of its own name drawn by the beams part', () => {
+    const a = at('29.1')
+    expect(all(a - 1)).toEqual([])
+    const first = all(a)[0]!
+    expect(first.id).toBe(BLOW_ID + 0)
+    expect(first.id).not.toBe(PART)
+    expect(first.part).toBe(PART)
+    expect(first.v.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 734, 538, 179])
+    expect(all(a + 1)[0]!.v[WHITE_AT]).toBe(1)
+    expect(all(a + 1)[0]!.v[WHITE_AT + 5]!).toBeLessThan(first.v[WHITE_AT + 5]!)
+    expect(all(a + 2)[0]!.v[WHITE_AT]).toBe(0)
+    for (let t = 0; t < STRIKE.sparks.frames; t++) expect(all(a + t)[0]!.v.slice(SPARKS, SPARKS + 4)).toEqual([1, 734, 538, 179])
+    expect(all(a + STRIKE.sparks.frames)).toEqual([])
+    // The uppercut comes from below, which on the page is from down it: its way is straight up the page.
+    expect(first.v[SPARKS + 6]).toBeCloseTo(-Math.PI / 2, 6)
+  })
+  it('keeps the lamp where the machine is struck and carries none where he is', () => {
+    // The kit's list is one longer, with a 1 there, where the white has no lamp.
+    expect(all(at('29.1'))[0]!.v.length).toBe(LENGTH)
+    for (const on of ['31.4+', '32.4+']) { const v = all(at(on))[0]!.v; expect(v.length).toBe(LENGTH + 1); expect(v[LENGTH]).toBe(1) }
+    const chest = all(at('34.2+'), { at: { '34.2+': { x: 520, y: 690, z: 70 } } })[0]!.v
+    expect(chest[LENGTH]).toBe(1)
+    expect(all(at('34.3'), { at: { '34.3': { x: 640, y: 700, z: 110 } } }).find((s) => s.id === BLOW_ID + 0)!.v.length).toBe(LENGTH)
+  })
+  it('takes each place from the owners when it is handed in, and the way the blow comes from', () => {
+    const v = all(at('32.4+'), { at: { '32.4+': { x: 400, y: 500, z: 77, from: { x: 300, y: 500 } } } })[0]!.v
+    expect(v.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 400, 500, 77])
+    expect(v[SPARKS + 6]).toBeCloseTo(0, 6)
+    // The row's own place when none is handed in: the sole comes from straight above, which on the page is from up it.
+    const row = all(at('32.4+'))[0]!.v
+    expect(row.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 430, 527, 90])
+    expect(row[SPARKS + 6]).toBeCloseTo(Math.PI / 2, 6)
+  })
+  it('shows the three fists of bar 29 each on its own kick, with a gap before the next touch', () => {
+    const who = { at: FISTS }
+    for (const on of ['29.3+', '29.4', '29.4+'] as const) {
+      const a = at(on), p = FISTS[on]
+      for (let t = 0; t < 12; t++) { const s = all(a + t, who); expect(s.length).toBe(1); expect(s[0]!.v.slice(SPARKS, SPARKS + 4)).toEqual([1, p.x, p.y, p.z]) }
+      expect(all(a, who)[0]!.v[WHITE_AT]).toBe(1)
+      expect(all(a + 1, who)[0]!.v[WHITE_AT]).toBe(1)
+      expect(all(a + 2, who)[0]!.v[WHITE_AT]).toBe(0)
+      // The gap: nothing at all between the end of its sparks and the next fist.
+      expect(all(a + 12, who)).toEqual([])
+      expect(all(a + 13, who)).toEqual([])
+    }
+    expect(at('29.4') - at('29.3+')).toBeGreaterThanOrEqual(14)
+    expect(at('29.4+') - at('29.4')).toBeGreaterThanOrEqual(14)
+  })
+  it('grows the light between his hands from 33.3 to the blast, then lays his hand blast\'s own landing on the plate', () => {
+    const who = { palms: { x: 590, y: 700, z: 62 }, plate: { x: 612, y: 702, z: 60 }, he: { x: 560, y: 700 } }
+    const palms = (n: number): number[] | undefined => all(n, who).find((s) => s.id === EVEN_ID.palms)?.v
+    const blast = (n: number): number[] | undefined => all(n, who).find((s) => s.id === EVEN_ID.blast)?.v
+    const a = at(BLAST.from), b = at(BLAST.on)
+    expect(palms(a - 1)).toBeUndefined()
+    expect(palms(a)!.slice(SPARK, SPARK + 6)).toEqual([1, 590, 700, 62, BLAST.r[0], BLAST.k[0]])
+    for (let n = a; n < b - 1; n++) expect(palms(n + 1)![SPARK + 4]!).toBeGreaterThan(palms(n)![SPARK + 4]!)
+    expect(palms(b - 1)![SPARK + 4]!).toBeGreaterThan(BLAST.r[1] - 2)
+    expect(palms(b)![SPARK + 4]!).toBeLessThan(palms(b - 1)![SPARK + 4]!)
+    for (let n = b; n < b + BLAST.gone - 1; n++) expect(palms(n + 1)![SPARK + 4]!).toBeLessThan(palms(n)![SPARK + 4]!)
+    expect(palms(b + BLAST.gone)).toBeUndefined()
+    // No blast before its beat; on it, the white at the plate, opening and thinning, and sparks thrown back toward him.
+    expect(blast(b - 1)).toBeUndefined()
+    expect(blast(b)!.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 612, 702, 60])
+    expect(blast(b + 4)![WHITE_AT + 4]!).toBeGreaterThan(blast(b)![WHITE_AT + 4]!)
+    expect(blast(b + 4)![WHITE_AT + 5]!).toBeLessThan(blast(b)![WHITE_AT + 5]!)
+    expect(blast(b)![SPARKS]).toBe(1)
+    expect(Math.cos(blast(b)![SPARKS + 6]!)).toBeLessThan(0)
+    expect(blast(b + 40)).toBeUndefined()
+    // Without the places, neither.
+    for (let n = a; n < b + 30; n++) expect(all(n)).toEqual([])
+  })
+  it('streams sparks under his shoes from 34.2+, thinning to nothing, and only where the shoes are on the floor', () => {
+    const who = { shoes: { x: 500, y: 690, z: 0 } }
+    const shoes = (n: number, w: Who = who): number[] | undefined => all(n, w).find((s) => s.id === EVEN_ID.shoes)?.v
+    const a = at(SHOES.on)
+    expect(shoes(a - 1)).toBeUndefined()
+    for (let t = 0; t < SHOES.frames; t++) { const v = shoes(a + t)!; expect(v.slice(SPARKS, SPARKS + 4)).toEqual([1, 500, 690, SHOES.z]); expect(v[WHITE_AT]).toBe(0) }
+    expect(shoes(a)![SPARKS + 5]).toBe(1)
+    expect(shoes(a + SHOES.frames - 1)![SPARKS + 5]!).toBeLessThan(0.1)
+    // Thrown toward what shoves him: with nothing said, the machine's side, the right.
+    expect(shoes(a)![SPARKS + 6]).toBeCloseTo(0, 6)
+    expect(shoes(a + SHOES.frames)).toBeUndefined()
+    expect(shoes(a + 3, { shoes: { x: 500, y: 690, z: 30 } })).toBeUndefined()
+  })
+  it('is a plain function of the frame: asked twice, in any order, it says the same; every shape of a frame has its own name; every number is finite', () => {
+    const who = { at: { ...FISTS, '30.2+': { x: 700, y: 567, z: 230 }, '34.2+': { x: 520, y: 690, z: 70 }, '34.3': { x: 640, y: 700, z: 110 } }, palms: { x: 590, y: 700, z: 62 }, plate: { x: 612, y: 702, z: 60 }, shoes: { x: 500, y: 690, z: 0 }, pose: { eye: [0, -300, 900], target: [0, 0, 0], fov: 30 } }
+    const frames: number[] = []
+    for (let n = at('29.1') - 2; n < at('35.1'); n++) frames.push(n)
+    const once = frames.map((n) => all(n, who))
+    const back = [...frames].reverse().map((n) => all(n, who)).reverse()
+    expect(back).toEqual(once)
+    let most = 0
+    for (const shapes of once) {
+      most = Math.max(most, shapes.length)
+      expect(new Set(shapes.map((s) => s.id)).size).toBe(shapes.length)
+      for (const s of shapes) { expect(s.part).toBe(PART); expect(s.id).not.toBe(PART); for (const x of s.v) expect(Number.isFinite(x)).toBe(true) }
+    }
+    expect(most).toBeLessThanOrEqual(5)
+    console.info(`WORKED OUT (plan53, the test's clock): contacts on ${ROWS.map((r) => `${r.on} = ${at(r.on)}`).join(', ')}; the light between his hands from ${at(BLAST.from)} to ${at(BLAST.on)}; most shapes on one frame ${most}`)
+  })
+})
