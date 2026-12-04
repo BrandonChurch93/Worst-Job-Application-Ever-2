@@ -21,7 +21,9 @@ const joltOf = (r: Row53, n: number): number => {
 }
 
 const FOOT = { on: 'arena', az: -90, fov: 30, open: 0 } as const
-const SLAM: Glass = { ...FOOT, at: [1010, 640], lift: 108, el: 6, tall: 300 }
+const FLING: Glass = { on: 'arena', at: [1100, 740], lift: 150, az: -70, el: 0, tall: 530, fov: 30, open: 0 }
+const RISE: Glass = { on: 'arena', at: [1040, 740], lift: 220, az: -80, el: 16, tall: 600, fov: 30, open: 0 }
+const LANDS: Glass = { ...FOOT, at: [1000, 740], lift: 100, el: 32, tall: 460 }
 const SLAMMED: Glass = { ...FOOT, at: [1016, 660], lift: 40, el: 32, tall: 300 }
 const ABOVE = { on: 'arena', az: -90, el: 40, fov: 40, open: 0 } as const
 const BACK: Glass = { ...ABOVE, at: [1125, 600], lift: 80, tall: 415 }
@@ -56,9 +58,10 @@ const DECK: Glass = { on: 'arena', at: [830, 704], lift: 200, az: -75, el: 10, t
 const PANE: Glass = { on: 'arena', at: [1560, 550], lift: 100, az: -150, el: 38, tall: 560, fov: 40, open: 0 }
 
 export const ROWS53: readonly Row53[] = [
-  { id: 'B1-click', from: '9.1', until: '10.1', a: { on: 'arena', at: [1150, 560], lift: 130, az: -100, el: 55, tall: 380, fov: 40, open: 0 } },
-  { id: 'B1-wait', from: '10.1', until: '10.2+', a: SLAM },
-  { id: 'B1-slam', from: '10.2+', until: '10.4', a: { ...SLAM, over: [0.07, 0.6], ease: [0, 1] }, b: SLAMMED },
+  { id: 'B1-click', from: '9.1', until: '9.3', a: FLING },
+  { id: 'B1-fling', from: '9.3', until: '10.1', a: { ...FLING, over: [0.05, 0.62], ease: [0, 1] }, via: RISE, b: LANDS },
+  { id: 'B1-wait', from: '10.1', until: '10.2+', a: LANDS },
+  { id: 'B1-slam', from: '10.2+', until: '10.4', a: { ...LANDS, over: [0.07, 0.6], ease: [0, 1] }, b: SLAMMED },
   { id: 'B1-lies', from: '10.4', until: '11.1', a: SLAMMED },
   { id: 'B2-back', from: '11.1', until: '11.3', a: BACK },
   { id: 'B2-two', from: '11.3', until: '11.4', a: { ...BACK, over: [0.11, 0.8], ease: [0, 1] }, b: THREE },
