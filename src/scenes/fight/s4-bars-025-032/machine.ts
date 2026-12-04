@@ -1,7 +1,7 @@
 import { at, ramp, within } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HULL, SLAM_FOOT, act, aimed, drawWith, ease, first, landing, leaned, mix, opened, pointOf, rearThenSlam, rocket, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HULL, SLAM_FOOT, act, aimed, drawWith, ease, first, landing, leaned, mix, opened, pointOf, rearThenSlam, rocket, sparks, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, ROUND TWO, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -24,6 +24,9 @@ const pinned = (n: number): number | null => {
   return null
 }
 
+// THE KNEE PLATE bursts off under his third blast (29.1a) and lies in front of the machine to the end of the round; the joint stays bare.
+const PLATE = { off: '29.1a', to: { x: 575, y: 650, z: 0 } } as const
+
 const stance = (asked: number): Stance => {
   const n = opened(asked)
   const p = leaned(n, BLOWS, him)
@@ -41,6 +44,7 @@ const stance = (asked: number): Stance => {
   return {
     ...p, old,
     turret: ease(ramp(n, '32.1', '32.2+')),
+    ...(n >= at(PLATE.off) ? { shed: { since: n - at(PLATE.off), to: PLATE.to } } : {}),
     states: { glass: 1, eye: n >= at('26.2+') ? 2 : 1, sag: sag * (1 - ease(ramp(n, '30.2', '30.2+'))) }
   }
 }
@@ -54,6 +58,8 @@ export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 const VOLLEY = { called: '28.2+', lands: ['28.3', '28.3+', '28.4', '28.4+'], behind: 9, high: 520, share: 1.6, alone: [[275, 517], [360, 640], [450, 430], [540, 560]] } as const
 const fire: Fire = (n) => {
   const out: Flame[] = []
+  const knee = struck(at(PLATE.off))
+  if (knee) sparks(n, at(PLATE.off), knee, out)
   const called = at(VOLLEY.called)
   if (n < called || n > at('29.1')) return out
   const pod = pointOf(stance(n), -70, 0, 190)

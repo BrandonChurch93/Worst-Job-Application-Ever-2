@@ -103,6 +103,7 @@ export interface Stance {
   gone?: number
   after?: number
   cap?: { x: number; y: number; z: number; roll?: number; pitch?: number; turn?: number }
+  shed?: { since: number; to: Spot }
   blast?: { x: number; y: number }
 }
 
@@ -328,6 +329,48 @@ export function act(asked: number, m: Machine, s: Stance, light?: (e: Emitter) =
   try { posed(n, m, s, light) } finally { setFightClock(fightOwn) }
 }
 
+// THE KNEE PLATE: the top plate of the near foreleg's thigh and the lamp on it are thrown off the leg and lie where they fall (page pixels and
+// pixels over the floor), turning as they fly and flat on the floor after; the joint is bare from then on. With no `shed` they sit on the leg.
+export const SHED = { leg: 'thigh.0', flight: 18, high: 130, turns: 1, yaw: 0.6, lies: 7, burst: 70, frames: 12, sparks: 9, far: 190, tail: 0.3, wide: 5 } as const
+interface Plate { leg: THREE.Object3D; parts: { o: THREE.Object3D; rest: THREE.Matrix4; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 }[]; thin: THREE.Vector3 }
+const plates = new WeakMap<Machine, Plate | null>()
+const plateOf = (m: Machine): Plate | null => {
+  if (!plates.has(m)) {
+    const leg = m.look.object.getObjectByName(SHED.leg)
+    const boxes = (leg?.children ?? []).filter((c) => (c as THREE.Mesh).isMesh && (c as THREE.Mesh).geometry.type === 'BoxGeometry') as THREE.Mesh[]
+    const size = (b: THREE.Mesh): { width: number; height: number; depth: number } => (b.geometry as THREE.BoxGeometry).parameters
+    const plate = boxes.reduce<THREE.Mesh | null>((a, b) => (!a || size(b).width * size(b).height * size(b).depth > size(a).width * size(a).height * size(a).depth ? b : a), null)
+    const lamp = plate && leg ? leg.children[leg.children.indexOf(plate) + 1] : undefined
+    if (!leg || !plate) plates.set(m, null)
+    else {
+      const d = size(plate), thin = d.width <= d.height && d.width <= d.depth ? new THREE.Vector3(1, 0, 0) : d.height <= d.depth ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1)
+      const parts = [plate, ...(lamp && (lamp as THREE.Mesh).isMesh ? [lamp] : [])].map((o) => ({ o, rest: new THREE.Matrix4().compose(o.position, o.quaternion, o.scale), p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }))
+      plates.set(m, { leg, parts, thin })
+    }
+  }
+  return plates.get(m) ?? null
+}
+const UP = new THREE.Vector3(0, 0, 1), SIDE = new THREE.Vector3(1, 0, 0)
+function shedPlate(m: Machine, shed: Stance['shed']): void {
+  const k = plateOf(m)
+  if (!k) return
+  for (const p of k.parts) { p.o.position.copy(p.p); p.o.quaternion.copy(p.q); p.o.scale.copy(p.s) }
+  if (!shed || shed.since < 0) return
+  const root = m.group.parent
+  k.leg.updateWorldMatrix(true, false)
+  const leg = root ? new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(k.leg.matrixWorld) : k.leg.matrixWorld.clone()
+  const now = new THREE.Matrix4().multiplyMatrices(leg, k.parts[0]!.rest)
+  const from = new THREE.Vector3(), q0 = new THREE.Quaternion(), size = new THREE.Vector3()
+  now.decompose(from, q0, size)
+  const u = Math.min(1, shed.since / SHED.flight)
+  const at = new THREE.Vector3(mix(from.x, shed.to.x - 960, u), mix(from.y, 540 - shed.to.y, u), mix(from.z, shed.to.z + SHED.lies, u) + SHED.high * 4 * u * (1 - u))
+  const flat = new THREE.Quaternion().setFromAxisAngle(UP, SHED.yaw).multiply(new THREE.Quaternion().setFromUnitVectors(k.thin, UP))
+  const q = q0.clone().slerp(flat, ease(u)).premultiply(new THREE.Quaternion().setFromAxisAngle(SIDE, 2 * Math.PI * SHED.turns * u))
+  const moved = new THREE.Matrix4().compose(at, q, size).multiply(now.clone().invert())
+  const back = leg.clone().invert()
+  for (const p of k.parts) new THREE.Matrix4().multiplyMatrices(back, moved).multiply(leg).multiply(p.rest).decompose(p.o.position, p.o.quaternion, p.o.scale)
+}
+
 function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): void {
   const old = s.old ?? OLD.calm
   const stood = pinnedAt(old) ? bossStandAt(old) : null
@@ -367,6 +410,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
     else level(m)
+    shedPlate(m, s.shed)
   } finally {
     setFilmFrame(was)
   }
@@ -533,3 +577,18 @@ const fire: PartMaker = {
   }
 }
 export const parts: Record<string, PartMaker> = { [FIRE]: fire }
+
+// A plate bursting off: a hot burst with a white core, and sparks thrown out from the place, each on its own low arc, for a few frames.
+export const sparks = (n: number, on: number, at: Spot, out: Flame[]): void => {
+  const k = n - on
+  if (k < 0 || k >= SHED.frames) return
+  const b = k / SHED.frames
+  out.push({ kind: 'puff', at, r: SHED.burst * (0.5 + 0.5 * ease(b)), colour: HOT, k: 0.9 * (1 - b), add: true })
+  out.push({ kind: 'puff', at, r: SHED.burst * 0.4, colour: WHITE, k: (1 - b) * (1 - b), add: true })
+  out.push({ kind: 'glow', at, colour: HOT, power: ROCKET.lamp * (1 - b), reach: SHED.burst * ROCKET.lit })
+  for (let i = 0; i < SHED.sparks; i++) {
+    const a = (i / SHED.sparks) * 2 * Math.PI + i * 0.7, up = 0.4 + (0.6 * ((i * 5) % SHED.sparks)) / SHED.sparks
+    const p = (u: number): Spot => ({ x: at.x + Math.cos(a) * SHED.far * u, y: at.y + Math.sin(a) * SHED.far * u * 0.6, z: Math.max(0, at.z * (1 - u * u) + SHED.high * up * 4 * u * (1 - u)) })
+    out.push({ kind: 'bar', from: p(Math.max(0, b - SHED.tail)), to: p(b), wide: SHED.wide, colour: i % 2 ? HOT : WHITE, k: 1 - b })
+  }
+}
