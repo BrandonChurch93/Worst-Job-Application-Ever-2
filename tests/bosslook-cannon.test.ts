@@ -3,7 +3,7 @@ import './setup'
 import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1'
 import { act, type Stance } from '../src/scenes/fight/kit/machine-acts'
-import { CANNON_LOOSE, cannonLoose, type CannonWhere } from '../src/scenes/fight/kit/machine-cannon'
+import { CANNON_LOOSE, cannonLoose, cannonSeat, type CannonWhere } from '../src/scenes/fight/kit/machine-cannon'
 import { type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 
@@ -120,6 +120,24 @@ describe('the cannon as a loose piece: one function, its own switch', () => {
     a.look.dispose()
     b.look.dispose()
   }))
+
+  it('the seat: where the standing cannon is, in the loose piece\'s own terms, so the piece leaves the hull from the very place with no jump; nothing when no cannon stands', () => {
+    const m = make()
+    const p = parts(m)
+    act(N, m, stance(1000, 500, 0.7))
+    expect(cannonSeat(m)).toBeNull()
+    for (const s of [stance(1000, 500, 0.7), stance(700, 820, -2.1)]) {
+      act(N, m, { ...s, turret: 1 })
+      const plain = sums(m.look.object)
+      const stood = world(p.root).elements.slice()
+      const seat = cannonSeat(m)!
+      expect(sums(m.look.object)).toBe(plain)
+      expect(seat.z).toBeGreaterThan(60)
+      on(() => { expect(cannonLoose(m, seat)).toBe(true) })
+      world(p.root).elements.forEach((v, i) => expect(v).toBeCloseTo(stood[i]!, 3))
+    }
+    m.look.dispose()
+  })
 
   it('its lamps go from the old rest to the old stood-up level by the share handed in, and no heat shows', () => on(() => {
     const m = make()

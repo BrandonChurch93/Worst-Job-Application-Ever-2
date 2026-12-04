@@ -44,6 +44,19 @@ const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
 const AT = new THREE.Vector3(), SIZE = new THREE.Vector3(), SPARE = new THREE.Vector3(), TURN = new THREE.Quaternion()
 const lamp = (span: readonly [number, number], u: number): number => span[0] + (span[1] - span[0]) * Math.min(1, Math.max(0, u))
 
+const LIE = new THREE.Euler(0, 0, 0, 'ZYX')
+export const cannonSeat = (m: Machine): CannonWhere | null => {
+  const p = partsOf(m)
+  let seen = true
+  for (let o: THREE.Object3D | null = p.root; o && o !== m.group.parent; o = o.parent) if (!o.visible) seen = false
+  if (!seen) return null
+  const here = inRoom(m, p.root)
+  here.decompose(AT, TURN, SIZE)
+  AT.set(CANNON_LOOSE.grip, 0, 0).applyMatrix4(here)
+  LIE.setFromQuaternion(TURN, 'ZYX')
+  return { x: AT.x + 960, y: 540 - AT.y, z: AT.z, turn: LIE.z, tip: -LIE.y, roll: LIE.x }
+}
+
 export const cannonLoose = (m: Machine, where: CannonWhere | null): boolean => {
   if (!CANNON_LOOSE.on || !where) return false
   const p = partsOf(m)
