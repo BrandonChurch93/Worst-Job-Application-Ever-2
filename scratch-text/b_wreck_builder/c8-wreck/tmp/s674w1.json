@@ -1,0 +1,123 @@
+{
+ "out": "sheet-674-wreck-1.png",
+ "per": 3,
+ "heads": [
+  "ORDER 674, THE WRECK HELPER, sheet 1, 5:19 PM MT Dec 3, free disk 868 MB. TRIAL, in no commit and in no film. Draft, 960 by 540, the film's own lens.",
+  "Draw f674e: Thursday's head bd814772 + overlay md5 8c0d9379 + the boss's trial 4 (md5 0d0fb1de) + my trial. Not the boss's trial 5 (barrel times differ) and not the fight's watch trial.",
+  "Own frame = played + 391. 'With' = my trial shown; 'without' = the same draw with my new piece hidden. MEASURED on this draw, film px, any level: 12001: 4,489 differ; 12064: 17,995;",
+  "12095: 6,276; after the cut, 12099 and 12119: 0 film px differ. By my probe (not a picture): every piece the same on own 12066, 12096, 12124; nearest piece to him 322 page px.",
+  "BELOW THE BAR, said plainly: at the hit only a small fan of sparks and a dark knot of smoke read; the bits of plating do not read. At the strike no dust is seen, the stones are specks,",
+  "and one heaved plate (cyan box, tiles 4 and 5) is pale grey on orange ground and reads pasted. The orange hole under the leg is my OLDER crater, re-keyed to the strike in this trial."
+ ],
+ "crops": [
+  {
+   "src": "s47/f674e/f11606-t2.png",
+   "crop": [
+    0,
+    100,
+    960,
+    270
+   ],
+   "l1": "1. WITH, own 11997 (played 11606), the frame of the hit, real size, film y 100 to 270, draft. The fight's flash covers the place struck; my pieces are not seen in it.",
+   "l2": "Submit on this tile: orange of the cap 368 film px in x 640 to 840 (flash over it); the word is the boss's and the fight's here; my part against it not measured (no 'without' drawn): UNKNOWN.",
+   "boxes": [
+    [
+     484,
+     40,
+     629,
+     143
+    ]
+   ]
+  },
+  {
+   "src": "s47/f674e/f11608-t2.png",
+   "crop": [
+    0,
+    100,
+    960,
+    270
+   ],
+   "l1": "2. WITH, own 11999 (played 11608), real size, film y 100 to 270, draft. Cyan box: a dark knot of smoke and short sparks at the place struck. Small. Nothing of mine across him (left).",
+   "l2": "Submit on this tile: orange of the cap 665 film px, its left edge at film x 711; my pieces lie left of x 640 (SEEN). No 'without' drawn for this frame: 0 px on the word is UNKNOWN here.",
+   "boxes": [
+    [
+     484,
+     40,
+     629,
+     143
+    ]
+   ]
+  },
+  {
+   "src": "s47/f674e/f11610-t2.png",
+   "crop": [
+    0,
+    100,
+    960,
+    270
+   ],
+   "l1": "3. WITH, own 12001 (played 11610), real size, film y 100 to 270, draft. Cyan box: sparks fan back from the place struck; 1,478 film px differ by 24 levels or more, all inside x 484 to 629.",
+   "l2": "Submit on this tile: orange of the cap 589 film px with and 589 without; inside the word's box (x 680 to 800, y 175 to 235) 0 film px differ. The word's own look is the boss's.",
+   "boxes": [
+    [
+     484,
+     40,
+     629,
+     143
+    ]
+   ]
+  },
+  {
+   "src": "s47/f674e/f11669-t2.png",
+   "crop": [
+    0,
+    330,
+    960,
+    480
+   ],
+   "l1": "4. WITH, own 12060 (played 11669), the STRIKE, real size, film y 330 to 480, draft. Cyan box: one heaved plate, pale grey: reads pasted. No dust seen. The hull fills the right half.",
+   "l2": "Submit on this tile: the cap and its word are not in view in this lens (SEEN). Nothing of mine before the lens.",
+   "boxes": [
+    [
+     245,
+     85,
+     335,
+     135
+    ]
+   ]
+  },
+  {
+   "src": "s47/f674e/f11675-t2.png",
+   "crop": [
+    0,
+    330,
+    960,
+    480
+   ],
+   "l1": "5. WITH, own 12066 (played 11675), REST, real size, film y 330 to 480, draft. The orange hole under the leg: my older crater (page 829, 544), open since the strike by the re-key.",
+   "l2": "Submit on this tile: the cap and its word are not in view in this lens (SEEN). Against 'without' on own 12064: 2,301 film px differ by 24 levels or more, in x 108 to 442.",
+   "boxes": [
+    [
+     245,
+     85,
+     335,
+     135
+    ]
+   ]
+  }
+ ],
+ "thirds": [
+  {
+   "src": "s47/f674e/f11664-t2.png",
+   "label": "WITH, own 12055 (played 11664), 1/3 size, draft"
+  },
+  {
+   "src": "s47/f674e/f11673-t2.png",
+   "label": "WITH, own 12064 (played 11673), 1/3 size, draft"
+  },
+  {
+   "src": "s47/f674e/f11704-t2.png",
+   "label": "WITH, own 12095 (played 11704), 1/3, last before cut"
+  }
+ ]
+}

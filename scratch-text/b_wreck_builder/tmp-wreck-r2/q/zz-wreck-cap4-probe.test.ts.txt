@@ -1,0 +1,50 @@
+// PROBE, not committed: which ride holds the big lifted pieces of slab 3 and slab 4 that stand between the lens of 54.1 and the cap, and when each rises.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { GRID, exact } from '../src/scenes/fight/clock'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { HEAP_HITS, BURST_HITS } from '../src/scenes/fight/kit/wreck-layer'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = [`HEAP_HITS ${HEAP_HITS.join(' ')} BURST_HITS ${BURST_HITS.join(' ')} fps ${GRID.fps}`]
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    const want: Record<string, number[]> = { 'wounds-slab-3': [45, 46, 47, 48, 50, 51, 52, 54], 'wounds-slab-4': [22] }
+    w.rides.forEach((r, n) => {
+      const by = new Map<string, number[]>()
+      for (const p of r.pieces) { const k = p.mesh.parent?.name ?? '?'; by.set(k, [...(by.get(k) ?? []), p.at]) }
+      for (const [name, at] of by) out.push(`ride ${n} heap ${r.heap} index ${r.index} lo ${r.lo} rest ${r.rest} mesh ${name} count ${at.length} at ${at.slice(0, 14).join(',')} WANTED ${(want[name] ?? []).filter((i) => at.includes(i)).join(',')}`)
+    })
+    const fl = w.fliers.filter((f) => (want[f.mesh.parent?.name ?? ''] ?? []).includes(f.at))
+    out.push(`fliers among the wanted: ${fl.map((f) => `${f.mesh.parent?.name}#${f.at} after ${f.after.toFixed(3)} from (${f.x.toFixed(0)},${f.y.toFixed(0)})`).join(' ')}`)
+    // When each wanted piece is first there, and its height through bars 52 to 54.
+    const names = ['52.1', '52.4', '53.1', '53.2', '53.3', '54.1', '54.2', '54.3', '55.1', '55.3']
+    w.object.traverse((o) => {
+      const m = o as unknown as THREE.InstancedMesh
+      if (!m.isInstancedMesh || !want[m.parent?.name ?? '']) return
+      for (const i of want[m.parent!.name]!) {
+        if (i >= m.count) continue
+        const row: string[] = []
+        for (const at of names) for (const d of [-2, 4, 20]) { w.pose(wreckStateOn(Math.round(exact(at)) + d)); const a = m.instanceMatrix.array; const there = [0, 1, 2, 4, 5, 6, 8, 9, 10].some((k) => a[i * 16 + k] !== 0); row.push(`${at}${d >= 0 ? '+' : ''}${d}:${there ? `${(a[i * 16 + 12]! + 960).toFixed(0)},${(540 - a[i * 16 + 13]!).toFixed(0)},z${a[i * 16 + 14]!.toFixed(0)}` : '-'}`) }
+        out.push(`${m.parent!.name}#${i} ro${m.renderOrder} ${row.join(' ')}`)
+      }
+    })
+    // The plain meshes of slab 3 near (1780,680): names up the tree.
+    w.pose(wreckStateOn(Math.round(exact('54.1')) + 5)); w.object.updateMatrixWorld(true)
+    w.object.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || !m.geometry) return
+      for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox()
+      const box = m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3())
+      if (Math.hypot(mid.x + 960 - 1780, 540 - mid.y - 670) > 80 || Math.max(size.x, size.y) > 300) return
+      const chain: string[] = []; for (let p: THREE.Object3D | null = o; p; p = p.parent) chain.push(p.name || p.type)
+      out.push(`PLAIN at 54.1+5 page(${(mid.x + 960).toFixed(0)},${(540 - mid.y).toFixed(0)}) up${mid.z.toFixed(0)} size ${size.x.toFixed(0)}x${size.y.toFixed(0)}x${size.z.toFixed(0)} ro${m.renderOrder} :: ${chain.join(' < ')}`)
+    })
+    console.log(out.join('\n'))
+    w.dispose()
+  })
+})

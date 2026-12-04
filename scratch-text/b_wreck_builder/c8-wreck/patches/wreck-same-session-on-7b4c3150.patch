@@ -1,0 +1,29 @@
+--- a/src/arena/wounds/index.ts	2026-12-02 19:40:54.662652298 +0000
++++ b/src/arena/wounds/index.ts	2026-12-02 19:40:54.722652298 +0000
+@@ -8,6 +8,7 @@
+ import type { BossView } from '../../boss/view'
+ import { capped } from '../../boss/film/cap'
+ import { hash01 } from '../../core/random'
++import { ownFrameNow, playedFrameNow, setPlayedFrame } from '../../film-clock'
+ import { studio } from '../../post/studio'
+ import type { Emitter } from '../../real/types'
+ import { lavaAt } from '../lava'
+@@ -175,7 +176,18 @@
+ 
+ const FALL_SPREAD = 5
+ // `into`: the arena's root. The wounds hang in it only while a film frame is drawn, so the live arena's tree of bodies is the one it was.
++// THE SAME WRECK WHATEVER FRAME THE SESSION BEGAN ON (the boss helper, 12:29 PM MT, December 2, by the Builder's word of 12:16 PM MT: the film is drawn in slices, each a fresh
++// session). The wreck's lists are made once, here, and ask the fight where the arrow and the boss are on every frame of the file. The fight's clock (src/film-clock.ts,
++// fightOwn) answers the frame of the file that is ON THE SCREEN with the moment as played, so a list made while the film rests on a frame of the file took that one frame's
++// place from whatever moment of the rest the session began on: MEASURED in the boss helper's scratch tree, played 10000 alone against 10000 after 9700, two pieces at the
++// arrow's legs lay otherwise. So the lists are made with the played frame put aside (every frame of the file then answers with the last moment it is played on) and the
++// played frame is put back before anything is posed.
+ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): FilmWounds {
++  const played = playedFrameNow(), own = ownFrameNow()
++  setPlayedFrame(null)
++  try { return makeWounds(seed, kit, into) } finally { setPlayedFrame(played, own) }
++}
++function makeWounds(seed: number, kit?: Kit, into?: THREE.Object3D): FilmWounds {
+   // The boss helper's stand-in craters, trench and foot cracks are film-only drawings; they give way to these from the start, so that the boss's pose never draws them in a frame before this pose has run.
+   setBossWounds(false)
+   const root = new THREE.Group()

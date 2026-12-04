@@ -1,0 +1,62 @@
+{
+ "out": "sheet-94a.png",
+ "heads": [
+  "SHEET 94a, the wreck helper, 12:11 AM MT Dec 3, free disk 1822 MB. STATE C4 (C3 with things taken away and broken up) ON THE WALK. NOT FOR THURSDAY. Draft. Scratch, no commit of C4.",
+  "Join cb4be3a6: red 22,750 film px on own 10230, 23,711 on 10370; bright orange of the low strip 915 and 914 film px. Red = R over 140 and R over 1.6 B, outside the cap's box + 12. Levels unchanged.",
+  "Against OFF on both tiles: cap's box, whole button with its rim (x 566 to 752, y 344 to 418), ring box + 10, words' box: 0 film px. Lit by me within 30 film px of the whole button: 0 film px on both.",
+  "Left cyan box: the stone at film (598, 490), the light round it out, no crossing left. Right cyan box: the bar at x 633 to 673, now three dashes of 5 to 8 film px. Far left cyan box: a dash of 11 film px.",
+  "BELOW THE BAR, said plainly: what is left on the walk is a few orange dashes, alike and in a row; they read as ticks, not coals. The ground reads cold: red is at the join's level, not hotter. No fade is seen."
+ ],
+ "tiles": [
+  {
+   "src": "s47/g26/f10230.png",
+   "l1": "1. HEAT ON, STATE C4, own 10230 (the walk), whole frame, 1:1, draft. Red 22,826 film px = 0.3 in 100 over the join (C3: 10.1). Bright orange of the low strip 640 film px (C3 1,028, OFF 550, join 915).",
+   "l2": "Submit measured on this tile: cap's box 8,461 orange film px, 497 white film px of the word, the same px as OFF (0 film px differ): whole and single. Words' box against the join: 1 film px by 1 level.",
+   "boxes": [
+    [
+     586,
+     478,
+     610,
+     502
+    ],
+    [
+     627,
+     488,
+     684,
+     502
+    ],
+    [
+     506,
+     472,
+     540,
+     486
+    ]
+   ]
+  },
+  {
+   "src": "s47/g26/f10370.png",
+   "l1": "2. HEAT ON, STATE C4, own 10370 (the press), whole frame, 1:1, draft. Red 23,236 film px = 2.0 in 100 UNDER the join (C3: 4.2 over). Bright orange of the low strip 575 film px (C3 837, OFF 526, join 914).",
+   "l2": "Submit measured on this tile: cap's box 7,732 orange film px, 494 white film px of the word, the same px as OFF (0 film px differ): whole and single. Words' box against the join: 0 film px.",
+   "boxes": [
+    [
+     586,
+     478,
+     610,
+     502
+    ],
+    [
+     627,
+     488,
+     684,
+     502
+    ],
+    [
+     506,
+     472,
+     540,
+     486
+    ]
+   ]
+  }
+ ]
+}

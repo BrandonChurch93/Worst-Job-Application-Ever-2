@@ -1,0 +1,46 @@
+// PROBE, not committed: what of my body stands within 200 pixels of (1800,412) on 54.1 (stumps, tops, lifted pieces), page pixels.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { exact } from '../src/scenes/fight/clock'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+import { PANES } from '../src/arena/layout'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = []
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    const n = Math.ceil(exact('54.1')) + 4
+    w.pose(wreckStateOn(n)); w.object.updateMatrixWorld(true)
+    out.push(`PANES ${JSON.stringify(PANES).slice(0, 700)}`)
+    w.object.traverse((g) => {
+      if (!g.parent?.name.startsWith('wounds-slab-')) return
+      for (let p: THREE.Object3D | null = g; p; p = p.parent) if (!p.visible) return
+      const inst = g as THREE.InstancedMesh
+      if (inst.isInstancedMesh) {
+        if (!inst.geometry.boundingBox) inst.geometry.computeBoundingBox(); const bb = inst.geometry.boundingBox!
+        for (let i = 0; i < inst.count; i++) {
+          const mat = new THREE.Matrix4(); inst.getMatrixAt(i, mat)
+          if (![0, 1, 2, 4, 5, 6, 8, 9, 10].some((j) => mat.elements[j] !== 0)) continue
+          mat.premultiply(inst.matrixWorld)
+          const box = new THREE.Box3(); for (const bx of [bb.min.x, bb.max.x]) for (const by of [bb.min.y, bb.max.y]) for (const bz of [bb.min.z, bb.max.z]) box.expandByPoint(new THREE.Vector3(bx, by, bz).applyMatrix4(mat))
+          const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3())
+          if (Math.hypot(c.x + 960 - 1800, 540 - c.y - 412) > 200 || Math.max(s.x, s.y) > 500 || box.max.z < 25) continue
+          out.push(`PIECE ${g.parent!.name}#${i} ${inst.geometry.getAttribute('aShape') ? 'lifted' : 'lump'} box x${(box.min.x + 960).toFixed(0)}..${(box.max.x + 960).toFixed(0)} y${(540 - box.max.y).toFixed(0)}..${(540 - box.min.y).toFixed(0)} up ${box.min.z.toFixed(0)}..${box.max.z.toFixed(0)}`)
+        }
+        return
+      }
+      if (g.type !== 'Group') return
+      const box = new THREE.Box3(); let cnt = 0
+      g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return; const pos = m.geometry.attributes.position!; for (let i = 0; i < pos.count; i++) { box.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(m.matrixWorld)); cnt++ } })
+      if (!cnt) return
+      const c = box.getCenter(new THREE.Vector3())
+      if (Math.hypot(c.x + 960 - 1800, 540 - c.y - 412) > 200 || box.max.x - box.min.x > 500) return
+      out.push(`GROUP ${g.parent!.name} box x${(box.min.x + 960).toFixed(0)}..${(box.max.x + 960).toFixed(0)} y${(540 - box.max.y).toFixed(0)}..${(540 - box.min.y).toFixed(0)} up ${box.min.z.toFixed(0)}..${box.max.z.toFixed(0)}`)
+    })
+    console.log(out.join('\n'))
+    w.dispose()
+  })
+})

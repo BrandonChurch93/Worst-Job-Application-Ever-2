@@ -1,0 +1,50 @@
+// PROBE, not committed: the five moved stones of 54.1 against the cap on the screen (lens row FI-09 of the camera's d2937631), for a few shifts.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { mixRig, poseOf } from '../src/boss/finish/camera'
+import { rigOf } from '../src/boss/film/shots'
+import { exact } from '../src/scenes/fight/clock'
+import { CAP_CLEAR, CAP_FROM, farAfter, lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+const smooth = (x: number): number => x * x * (3 - 2 * x)
+const A = { on: 'arena', at: [1780, 485], az: -125, el: 28, lift: 100, tall: 520, fov: 45, open: 0 } as never, B = { on: 'arena', at: [1100, 560], az: -125, el: 35, tall: 1050, fov: 45, open: 0 } as never
+const CAP: [number, number, number, number][] = [[0, 1800, 480, 68], [6, 1767, 487, 128], [12, 1735, 494, 180], [28.24, 1648, 511, 271], [56.8, 1490, 543, 300]]
+const cap = (k: number): THREE.Vector3 => { for (let i = 1; i < CAP.length; i++) { const a = CAP[i - 1]!, b = CAP[i]!; if (k <= b[0]) { const t = (k - a[0]) / (b[0] - a[0]); return new THREE.Vector3(a[1] + (b[1] - a[1]) * t - 960, 540 - (a[2] + (b[2] - a[2]) * t), a[3] + (b[3] - a[3]) * t) } } return new THREE.Vector3() }
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = []
+    for (const shift of [[0, 0], [57, -82], [80, -115], [40, -100]] as const) {
+      const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), cap: { at: CAP_FROM, clear: CAP_CLEAR, shift } })
+      const held = w.fliers.filter((f) => f.after >= farAfter()[4]! - 1e-9 && Math.hypot(f.x - shift[0] - CAP_FROM[0], f.y - shift[1] - CAP_FROM[1]) < CAP_CLEAR)
+      out.push(`== shift (${shift}) : ${held.length} stones; leave the floor at ${held.map((f) => `(${f.x.toFixed(0)},${f.y.toFixed(0)})`).join(' ')}`)
+      for (const k of [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 28, 40, 70, 110]) {
+        const n = Math.ceil(exact('54.1')) + k, u = (n - exact('54.1')) / (exact('55.1') - exact('54.1'))
+        const hero: [number, number, number] = [40, -80, 200], machine: [number, number, number] = [840, 59, 0]
+        const x = Math.min(1, Math.max(0, (u - 0.05) / 0.4)), pose = poseOf(mixRig(rigOf(A, hero, machine), rigOf(B, hero, machine), smooth(x)))
+        const cam = new THREE.PerspectiveCamera(pose.fov, 16 / 9, 1, 20000)
+        cam.position.set(...pose.eye); cam.up.set(...(pose.up ?? [0, 0, 1])); cam.lookAt(new THREE.Vector3(...pose.target)); cam.updateMatrixWorld(true); cam.updateProjectionMatrix()
+        const scr = (p: THREE.Vector3): [number, number, number] => { const d = -p.clone().applyMatrix4(cam.matrixWorldInverse).z; const q = p.clone().project(cam); return [960 + q.x * 960, 540 - q.y * 540, d] }
+        w.pose(wreckStateOn(n)); w.object.updateMatrixWorld(true)
+        const c = cap(Math.min(k, 56)); let cx0 = 1e9, cx1 = -1e9, cy0 = 1e9, cy1 = -1e9
+        for (let a = 0; a < 32; a++) { const s = scr(new THREE.Vector3(c.x + 96 * Math.cos(a * Math.PI / 16), c.y + 36.5 * Math.sin(a * Math.PI / 16), c.z)); cx0 = Math.min(cx0, s[0]); cx1 = Math.max(cx1, s[0]); cy0 = Math.min(cy0, s[1]); cy1 = Math.max(cy1, s[1]) }
+        const cd = scr(c)[2]
+        const rows = held.map((f, i) => {
+          const m = f.mesh; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox!
+          const mat = new THREE.Matrix4(); m.getMatrixAt(f.at, mat)
+          if (![0, 1, 2, 4, 5, 6, 8, 9, 10].some((j) => mat.elements[j] !== 0)) return `#${i} not there`
+          mat.premultiply(m.matrixWorld)
+          let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z1 = -1e9, d0 = 1e9, px = 0, py = 0
+          for (const bx of [bb.min.x, bb.max.x]) for (const by of [bb.min.y, bb.max.y]) for (const bz of [bb.min.z, bb.max.z]) { const v = new THREE.Vector3(bx, by, bz).applyMatrix4(mat), s = scr(v); x0 = Math.min(x0, s[0]); x1 = Math.max(x1, s[0]); y0 = Math.min(y0, s[1]); y1 = Math.max(y1, s[1]); z1 = Math.max(z1, v.z); d0 = Math.min(d0, s[2]); px += v.x / 8; py += v.y / 8 }
+          const over = Math.max(0, Math.min(x1, cx1) - Math.max(x0, cx0)) > 0 && Math.max(0, Math.min(y1, cy1) - Math.max(y0, cy0)) > 0
+          return `#${i} page(${(px + 960).toFixed(0)},${(540 - py).toFixed(0)}) top ${z1.toFixed(0)} ${over ? (d0 < cd ? 'OVER THE CAP, IN FRONT' : 'behind the cap') : 'clear'}`
+        })
+        out.push(`  +${k}: cap box x${cx0.toFixed(0)}..${cx1.toFixed(0)} y${cy0.toFixed(0)}..${cy1.toFixed(0)} | ${rows.join(' | ')}`)
+      }
+      w.dispose()
+    }
+    console.log(out.join('\n'))
+  })
+})

@@ -1,0 +1,57 @@
+--- a/src/arena/wounds/cuts.ts	2026-12-03 00:32:52.314652298 +0000
++++ b/src/arena/wounds/cuts.ts	2026-12-03 00:39:36.366652298 +0000
+@@ -14,7 +14,11 @@
+   waist: { cut: [0.42, 0.56], shot: [0.2, 0.3] }, gone: { cut: 0, shot: 44 },
+   // A shot pillar beside a place the arrow rests under a close lens (the Builder, 10:28 AM MT: beside the arrow the stump filled the frame): broken lower, to `share` of the height, with a steep torn top; the upper part is thrown to the far side from the lens of that rest, `off` px and more, `arc` px high on its way.
+   // near: how close to the resting arrow that is, px. least: the lowest point of the torn top, px. rubble: how many lumps stay at its foot, how far from its middle, their sizes, px.
+-  low: { near: 120, share: 1 / 3, slope: 0.5, jag: 5, least: 4, off: 80, arc: 46, rubble: 12, far: [36, 74], size: [5, 15] },
++  // (The Builder, 5:22 PM MT, December 2: "the top of cut pillar 4 lies as the new lens asks"; "the stump's torn face STAYS AS IT IS ON THE TIP, so that nothing can change
++  // from ARMS to the press by construction". MEASURED by the wiring helper with the face following the lens: 77 and 141 px at the picture's top right corner on two frames of
++  // the walk.) face: the way a low stump's torn face slopes, by the pillar's index, radians, arena frame: the way its top went on the join. It is kept here as a number and
++  // does not follow the lens of the arrow's rest, which only says where the top lies; so a lens that is moved moves the top and never the stump.
++  low: { near: 120, share: 1 / 3, slope: 0.5, jag: 5, least: 4, off: 80, arc: 46, rubble: 12, far: [36, 74], size: [5, 15], face: { 4: 0.9434230552347144 } },
+   // How steep the cut face is, radians, and how rough: a beam leaves a clean slanted face, a shot a torn one.
+   slope: { cut: [0.3, 0.46], shot: [0.1, 0.22] }, jag: { cut: 1.4, shot: 8 },
+   // The upper part: seconds it slides down the face, how far (in sides), seconds it falls, the bounce.
+@@ -38,6 +42,8 @@
+   // the way the face slopes down and the upper part goes (radians, arena frame), how long that part is, how far from the foot its near end rests
+   dir: number; long: number; off: number
+   slide: number
++  // the way the torn face itself slopes down: the stump's top and the top's torn end, and the dust of the break. The same as dir but at a low stump (CUT.low.face).
++  face: number
+   // broken low beside a resting arrow
+   low?: boolean
+ }
+@@ -45,7 +51,7 @@
+ // The height of the cut face over the point (u, v) of the pillar's section, measured from the floor.
+ export function faceAt(c: PillarCut, u: number, v: number): number {
+   const rough = c.jag * (hash01(c.id, Math.round(u * 3) * 31 + Math.round(v * 3), 401) - 0.5) * 2
+-  const z = c.waist - Math.tan(c.slope) * (u * Math.cos(c.dir) + v * Math.sin(c.dir)) + rough
++  const z = c.waist - Math.tan(c.slope) * (u * Math.cos(c.face) + v * Math.sin(c.face)) + rough
+   return c.low ? Math.max(CUT.low.least + 0.3 * rough, z) : z
+ }
+ 
+@@ -87,10 +93,11 @@
+       }
+       return true
+     }
++    const kept = low ? (CUT.low.face as Readonly<Record<number, number>>)[b.index] : undefined
+     let dir = first, off: number = CUT.off[0]
+     // (A thrown top keeps to the far side: no more than a sixth of a turn off the way from the lens.)
+     search: for (const o of CUT.off) { if (low && o < CUT.low.off) continue; for (const w of CUT.ways) { if (low && Math.abs(w) > 1.05) continue; if (free(first + w, o)) { dir = first + w; off = o; break search } } }
+-    out.push({ index: b.index, id: b.id, born: b.frame, how, x: lx(p.x), y: ly(p.y), slab: slabOf(p.x, p.y), waist, slope: low ? CUT.low.slope : span(CUT.slope[how], hash01(b.id, 3, 400)), jag: low ? CUT.low.jag : CUT.jag[how], dir, long, off, slide: CUT.slide[how], ...(low ? { low } : {}) })
++    out.push({ index: b.index, id: b.id, born: b.frame, how, x: lx(p.x), y: ly(p.y), slab: slabOf(p.x, p.y), waist, slope: low ? CUT.low.slope : span(CUT.slope[how], hash01(b.id, 3, 400)), jag: low ? CUT.low.jag : CUT.jag[how], dir, long, off, slide: CUT.slide[how], face: kept ?? dir, ...(low ? { low } : {}) })
+   }
+   return out
+ }
+--- a/src/arena/wounds/stands.ts	2026-12-03 00:32:52.314652298 +0000
++++ b/src/arena/wounds/stands.ts	2026-12-03 00:39:36.326652298 +0000
+@@ -288,7 +288,7 @@
+     for (const g of [stump, half]) { g.visible = false; g.traverse((o) => { o.frustumCulled = false }) }
+     // The sparks and dust of the cut at the waist, the smoke off the hot face, the dust where the upper part lands.
+     const dx = Math.cos(c.dir), dy = Math.sin(c.dir)
+-    for (let j = 0; j < 4; j++) puffs.push({ slab: c.slab, puff: { x: c.x, y: c.y, z: c.waist, size: 34 + 10 * j, born: c.born, smoke: false, seed: (n * 7 + j) / 61, far: 40 + 22 * j, wx: Math.cos(c.dir + j * 1.57), wy: Math.sin(c.dir + j * 1.57) } })
++    for (let j = 0; j < 4; j++) puffs.push({ slab: c.slab, puff: { x: c.x, y: c.y, z: c.waist, size: 34 + 10 * j, born: c.born, smoke: false, seed: (n * 7 + j) / 61, far: 40 + 22 * j, wx: Math.cos(c.face + j * 1.57), wy: Math.sin(c.face + j * 1.57) } })
+     if (hot) for (let j = 0; j < 2; j++) puffs.push({ slab: c.slab, puff: { x: c.x, y: c.y, z: c.waist, size: 26 + 8 * j, born: c.born + 8 + 14 * j, smoke: true, seed: (n * 5 + j) / 37, far: 90 + 40 * j, wx: dx * 20, wy: dy * 20 } })
+     const down = c.born + Math.round((c.slide + CUT.fall) * fps)
+     for (let j = 0; j < 5; j++) puffs.push({ slab: c.slab, puff: { x: c.x + dx * (c.off + (c.long * j) / 4), y: c.y + dy * (c.off + (c.long * j) / 4), z: 0, size: 40 + 9 * (j % 3), born: down, smoke: false, seed: (n * 11 + j) / 53, far: 46 + 14 * (j % 2), wx: -dy * (j % 2 ? 1 : -1), wy: dx * (j % 2 ? 1 : -1) } })

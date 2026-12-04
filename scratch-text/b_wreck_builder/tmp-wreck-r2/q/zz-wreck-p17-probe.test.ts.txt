@@ -1,0 +1,44 @@
+// PROBE, not committed: (a) pillar 7's cut top, page pixels, 54.1 +0 to +10; (b) the light my pieces take, frame by frame, 23.1 to 24.1; (c) which stuff the lifted stones of slab 8 wear.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { exact } from '../src/scenes/fight/clock'
+import { now } from '../src/arena/wounds/stuff'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = []
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    for (let k = 0; k <= 10; k++) {
+      const n = Math.ceil(exact('54.1')) + k
+      w.pose(wreckStateOn(n)); w.object.updateMatrixWorld(true)
+      const rows: string[] = []
+      w.object.getObjectByName('wounds-slab-3')!.children.forEach((g) => {
+        if (g.type !== 'Group' || !g.visible) return
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, px = 0, py = 0, cnt = 0
+        g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const pos = m.geometry.attributes.position!; for (let i = 0; i < pos.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(m.matrixWorld); x0 = Math.min(x0, v.x + 960); x1 = Math.max(x1, v.x + 960); y0 = Math.min(y0, 540 - v.y); y1 = Math.max(y1, 540 - v.y); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); px += v.x; py += v.y; cnt++ } })
+        if (!cnt || Math.hypot(px / cnt + 960 - 1802, 540 - py / cnt - 712) > 260) return
+        rows.push(`middle page(${(px / cnt + 960).toFixed(0)},${(540 - py / cnt).toFixed(0)}) box x${x0.toFixed(0)}..${x1.toFixed(0)} y${y0.toFixed(0)}..${y1.toFixed(0)} up ${z0.toFixed(0)}..${z1.toFixed(0)}`)
+      })
+      out.push(`P7 +${k} scene ${n}: ${rows.join(' | ')}`)
+    }
+    const a = Math.round(exact('23.1')), b = Math.round(exact('24.1'))
+    out.push(`23.1 scene ${a} floor ${wreckStateOn(a).floor.toFixed(2)}; 24.1 scene ${b} floor ${wreckStateOn(b).floor.toFixed(2)}`)
+    let last = -1
+    for (let n = a - 3; n <= b + 6; n++) { const st = wreckStateOn(n); w.pose(st); const d = now.dim.value; if (Math.abs(d - last) > 0.0005 || n === b || n === a) out.push(`DIM scene ${n} floor ${st.floor.toFixed(2)}: dim ${d.toFixed(4)} night ${now.night.value.toFixed(4)} day ${now.day.value.x.toFixed(3)}`); last = d }
+    w.pose(wreckStateOn(b)); w.object.updateMatrixWorld(true)
+    const s8 = w.object.getObjectByName('wounds-slab-8')!
+    s8.traverse((o) => {
+      const m = o as THREE.InstancedMesh
+      if (!m.isInstancedMesh) return
+      const mat = m.material as THREE.Material & { uniforms?: Record<string, { value: unknown }> }
+      let shown = 0; for (let i = 0; i < m.count; i++) if ([0, 1, 2, 4, 5, 6, 8, 9, 10].some((j) => m.instanceMatrix.array[i * 16 + j] !== 0)) shown++
+      out.push(`S8 mesh count ${m.count} shown ${shown} stuff ${mat.type} ${mat.uniforms ? `uKey ${!!mat.uniforms.uKey} uDim-is-now.dim ${mat.uniforms.uDim === now.dim}` : ''} aShape ${!!m.geometry.getAttribute('aShape')} parent ${m.parent?.name || m.parent?.type}`)
+    })
+    console.log(out.join('\n'))
+    w.dispose()
+  })
+})

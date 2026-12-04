@@ -1,0 +1,122 @@
+diff --git a/src/arena/wounds/furrow.ts b/src/arena/wounds/furrow.ts
+index 0d199459..19acf1e8 100644
+--- a/src/arena/wounds/furrow.ts
++++ b/src/arena/wounds/furrow.ts
+@@ -44,6 +44,9 @@ export const FURROW = {
+   // face: px kept free round the Submit button's box and the words' box as every lens of the finish sees them, by every thrown piece on every frame of its flight and at rest while the beam burns.
+   // (20: the slab a piece rides on is itself heaved some px, and that is not in the piece's own height.)
+   face: 20,
++  // blown: an older stone or plate that a lens of the finish would see on or by the words or the button leaves with the boss's fall (stoneFlight). far: px it is thrown, least and most;
++  // more: px farther for each ring of places tried; air: seconds in the air; high: px at the top of its way; words, button: px its resting place keeps from the words' box and the button's box.
++  blown: { far: [90, 170], more: 60, air: [0.3, 0.42], high: [22, 54], words: 40, button: 91 },
+   // (The Builder, 2:56 and 3:46 PM MT: a bright torn lip that runs ahead of the beam's head; the lip glows white-blue at the head as it travels.) The floor tears open `lead` frames before the head's front is there;
+   // the lips glow from the tear back to `long` px behind the head.
+   // The lip the lenses see is the one at the beam's skin, where the tube meets the floor (the trough's own lips lie under the beam's body): short torn pieces of white-blue light on the floor on both sides,
+@@ -444,6 +447,11 @@ export function slabCoversFrom(x: number, y: number, out: number, turn: number,
+   }
+   return Infinity
+ }
++// The same for a stone of the older wreck that lies at rest at (x, y) in the arena's frame, `size` px across: the first film frame at which a lens of the finish sees it on or by them.
++export function stoneCoversFrom(x: number, y: number, size: number, from: number): number {
++  for (let f = Math.max(from, CUE.ARMS); f <= CUE.GONE + 24; f += 3) if (coversFace(x + PAGE.w / 2, PAGE.h / 2 - y, size * 0.3, size / 2, f, FURROW.face)) return f
++  return Infinity
++}
+ const slabCovers = (x: number, y: number, out: number, turn: number, flat: number, wide: number, high: number, from: number): boolean => slabCoversFrom(x, y, out, turn, flat, wide, high, from) < Infinity
+ export function furrowLifts(): readonly Wedge[] {
+   if (lifts) return lifts
+@@ -679,6 +687,21 @@ export function crossesFinish(l: Lump): boolean {
+   for (let f = land + 1; f <= CUE.GONE + 24; f += 2) if (coversFace(r.x + PAGE.w / 2, PAGE.h / 2 - r.y, r.z, wide, f, FURROW.face)) return true
+   return false
+ }
++// (The sheet critic on sheet 55: the stones seen leaving with the blast, none switched off in place.) The way an older stone or plate goes from where it lay when a blast at (cx, cy) (arena
++// frame) takes it at film frame `at`: outward from the blast, tumbling, to a place where it may lie for good: free ground, off the cut, the barrel, the words and the button, and where no
++// lens of the finish sees it on or by the words or the button. The first such place of those tried; null when there is none.
++export function stoneFlight(l: Lump, at: number, seed: number, cx: number, cy: number): Lump | null {
++  const d = Math.hypot(l.x - cx, l.y - cy), a0 = d > 0.5 ? Math.atan2(l.y - cy, l.x - cx) : 6.283 * h(seed, 39)
++  for (let k = 0; k < 28; k++) {
++    const ring = Math.floor(k / 7), turn = (k % 7 === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil((k % 7) / 2) * 0.3) + 0.2 * (h(seed, 40 + k) - 0.5)
++    const far = FURROW.blown.far[0] + (FURROW.blown.far[1] - FURROW.blown.far[0]) * h(seed, 50) + FURROW.blown.more * ring
++    const x = l.x + Math.cos(a0 + turn) * far, y = l.y + Math.sin(a0 + turn) * far, px = x + PAGE.w / 2, py = PAGE.h / 2 - y, half = l.size / 2
++    if (!furrowFree(px, py, at, half) || onCut(x, y, half) || offBarrel(px, py) < half || offWords(px, py) < FURROW.blown.words + half || offButton(px, py) < FURROW.blown.button + half) continue
++    if (stoneCoversFrom(x, y, l.size * SKEW, CUE.ARMS) < Infinity) continue
++    return { ...l, hole: -1, born: at, x0: l.x, y0: l.y, x, y, air: FURROW.blown.air[0] + (FURROW.blown.air[1] - FURROW.blown.air[0]) * h(seed, 51) + 0.0008 * far, high: FURROW.blown.high[0] + (FURROW.blown.high[1] - FURROW.blown.high[0]) * h(seed, 52), spin: 5 + 9 * h(seed, 31), slab: slabOf(px, py), gone: undefined, ends: undefined, rest: undefined }
++  }
++  return null
++}
+ function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: number, born: number, size: number, far: number, high: number, air: number, flat: number, pale: number, swap = true, forward = 0): Lump | null {
+   // While the low lens looks, everything is thrown to the side away from it: nothing flies between the lens and the beam.
+   const away = awayAt(s, born) || awayAt(s, born + Math.ceil(air * 60))
+diff --git a/src/arena/wounds/index.ts b/src/arena/wounds/index.ts
+index 72ff2d70..49625ced 100644
+--- a/src/arena/wounds/index.ts
++++ b/src/arena/wounds/index.ts
+@@ -23,7 +23,7 @@ import { lumpGeometry, setOldStands } from '../wreck'
+ import { makeStands, paneFlat } from './stands'
+ import { pillarCuts, stumpRubble } from './cuts'
+ import { finishBeamAt } from '../../boss/film/beam'
+-import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowEdge, furrowRip, slabCoversFrom, furrowNotches, TORN_MARK, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
++import { FURROW, stoneFlight, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowEdge, furrowRip, slabCoversFrom, stoneCoversFrom, furrowNotches, TORN_MARK, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
+ import { ARROW, arrowHalts, blownOut, byFinish, finishEyeAt, nearArrow } from './arrow'
+ import { HEAVE, heaveRocks, heaveSlabs } from './heave'
+ import { seamLight, seamWay } from './seam'
+@@ -178,6 +178,7 @@ function filed(c: Crack): { slab: number; crack: Crack }[] {
+ }
+ 
+ // `into`: the arena's root. The wounds hang in it only while a film frame is drawn, so the live arena's tree of bodies is the one it was.
++const FALL_SPREAD = 5
+ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): FilmWounds {
+   // The boss helper's stand-in craters, trench and foot cracks are film-only drawings; they give way to these from the start, so that the boss's pose never draws them in a frame before this pose has run.
+   setBossWounds(false)
+@@ -520,6 +521,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+     for (const p of furrowPuffs()) rafts[p.slab]!.puffs.push(p.puff)
+   }
+   // What of the older wreck lies in the beam's way is gone when its head passes.
++  // (blown: the older stones and plates the boss's fall throws off, each on its way from where it lay; FALL_SPREAD: over so many frames from the blow.)
++  const blown: Lump[] = []
++  const blast = HOLES.length && HOLES[HOLES.length - 1]!.born >= CUE.FALL ? HOLES[HOLES.length - 1]! : null
+   for (const raft of rafts) {
+     // (and what would lie on the button's ground is gone from the boss's fall)
+     raft.sweptW = raft.wedges.map((w, n) => w.lip ? w.gone ?? Infinity : Math.min(w.gone ?? Infinity, (w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? Math.min(sweptAt(w.x, w.y), thinnedAt(w.x, w.y, hash01(n, w.hole + 7, 530))) : Infinity, clearedAt(w.x - Math.cos(w.out) * Math.cos(w.tip) * w.long / 2, w.y - Math.sin(w.out) * Math.cos(w.tip) * w.long / 2, Math.max(w.long, w.wide) / 2), kneltAt(w.x, w.y, Math.max(w.long, w.wide) / 2, w.from ?? HOLES[w.hole]?.born ?? Infinity), w.hole >= 0 && HOLES[w.hole] ? kneltAt(HOLES[w.hole]!.x, HOLES[w.hole]!.y, HOLES[w.hole]!.r, HOLES[w.hole]!.born) : Infinity))
+@@ -528,14 +532,32 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+     raft.wedges.forEach((w, n) => {
+       if (w.lip || (w.from ?? HOLES[w.hole]?.born ?? Infinity) >= CUE.FIRE || raft.sweptW![n]! <= CUE.ARMS) return
+       const seen = slabCoversFrom(w.x, w.y, w.out, w.turn, w.long * Math.cos(w.tip), w.wide, w.long * Math.sin(w.tip), CUE.ARMS)
+-      if (seen < Infinity) raft.sweptW![n] = Math.min(raft.sweptW![n]!, seen - 3, CUE.FIRE + Math.round(6 * hash01(n, w.hole + 7, 532)))
++      if (seen >= Infinity) return
++      const born = w.from ?? HOLES[w.hole]!.born
++      // (None switched off in place, the sheet critic on sheet 55: it leaves with the boss's fall, thrown outward from it, as a broken plate; one that the fall itself would raise there is not raised.)
++      const at = blast ? blast.born + Math.round(FALL_SPREAD * hash01(n, w.hole + 7, 532)) : -Infinity
++      const size = Math.max(w.long, w.wide)
++      const to = blast && born < blast.born - 2 ? stoneFlight({ hole: -1, born: at, x0: w.x, y0: w.y, x: w.x, y: w.y, size, flat: w.thick / size, air: 0, high: 0, spin: 0, turn: w.out + w.turn, pale: 0.5 + 0.5 * w.shade, slab: w.slab, plate: true }, at, n + 137 * (w.hole + 7), blast.x, blast.y) : null
++      if (to) blown.push(to)
++      raft.sweptW![n] = to ? Math.min(raft.sweptW![n]!, at) : -Infinity
+     })
+     // (Round two under his feet: what he treads on lies flat from the frame his foot comes.)
+     raft.trodW = raft.wedges.map((w) => plateTrod(w, w.from ?? HOLES[w.hole]?.born ?? Infinity))
+     raft.trodL = raft.lumps.map((l) => pieceTrod(l))
+     raft.sweptL = raft.lumps.map((l, n) => Math.min(l.gone ?? Infinity, l.ends ?? Infinity, l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 531))) : Infinity, clearedAt(l.x, l.y, l.size / 2), kneltAt(l.x, l.y, l.size / 2, l.born)))
++    // (The same for a stone of the older wreck: seen by a lens of the finish on or by the words or the button, it goes with the blast.)
++    raft.lumps.forEach((l, n) => {
++      if (l.born >= CUE.FIRE || raft.sweptL![n]! <= CUE.ARMS) return
++      const seen = stoneCoversFrom(l.x, l.y, l.size, CUE.ARMS)
++      if (seen >= Infinity) return
++      const at = blast ? blast.born + Math.round(FALL_SPREAD * hash01(n, l.hole + 7, 533)) : -Infinity
++      const to = blast && l.born < blast.born - 2 ? stoneFlight(l, at, n + 131 * (l.hole + 7), blast.x, blast.y) : null
++      if (to) blown.push(to)
++      raft.sweptL![n] = to ? Math.min(raft.sweptL![n]!, at) : -Infinity
++    })
+     raft.sweptG = raft.glass.map((l, n) => Math.min(l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 532))) : Infinity, clearedAt(l.x, l.y, l.size / 2)))
+   }
++  for (const l of blown) { const raft = rafts[l.slab]!; raft.lumps.push(l); raft.trodL!.push(pieceTrod(l)); raft.sweptL!.push(Math.min(sweptAt(l.x, l.y), clearedAt(l.x, l.y, l.size / 2), kneltAt(l.x, l.y, l.size / 2, l.born))) }
+ 
+   // The burnt middle: where the boss comes down the floor round it is soot and cooled crust, laid over what glowed there; its edge runs out from the blow.
+   const fallen = HOLES[HOLES.length - 1]
+@@ -719,7 +741,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+     now.dust.value.set(CUE.FIRE, beamEnd())
+     now.flat.value.set(KEEP.kneel.x - PAGE.w / 2, PAGE.h / 2 - KEEP.kneel.y, KEEP.clear, CUE.FIRE)
+     { const line = furrow(), Q = FURROW.quench; if (line.length) { const a = line[0]!, b = line[line.length - 1]!; now.blast.value.set(a.x, a.y, b.x, b.y); now.blastK.value.set(Math.min(1, Math.max(0, (f - CUE.FIRE) / Q.frames)), Q.reach, CUE.FIRE) } }
+-    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; now.hot.value = hotAt(f); if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
++    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; now.hot.value = hotAt(f); if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } else now.front.value = 1e9 }
+     // The picture's own lean, as every standing thing has it, taken out as far as a low lens stands things upright.
+     const k = 1 - Math.min(1, Math.max(0, upright))
+     root.matrix.set(1, 0, k * ARENA.leanX, 0, 0, 1, k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, k / EYE, 1)

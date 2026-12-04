@@ -1,0 +1,41 @@
+diff --git a/src/arena/wreck.ts b/src/arena/wreck.ts
+index 46afc8c1..c939e2d4 100644
+--- a/src/arena/wreck.ts
++++ b/src/arena/wreck.ts
+@@ -19,6 +19,8 @@ export interface Wreck { object: THREE.Group; pose(view: BossView, light?: (e: E
+ 
+ // How long each part of a break lasts, in seconds.
+ export const FILM_FLASH = 0.3
++let oldStands = true
++export function setOldStands(on: boolean): void { oldStands = on }
+ export const BREAK = { flash: 0.24, sparks: 0.7, fly: 0.55, smoke: 1.7, glint: 0.18, light: 0.5 }
+ const SPARKS_EACH = 64
+ const SMOKE_EACH = 20
+@@ -319,10 +321,12 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
+     pillars.forEach((p, i) => {
+       const k = brokenBy(view.breaks, t, STANDS[i]!)
+       const s = stumps[i]!
+-      s.lean.visible = !!k
+-      if (s.lying) s.lying.visible = !!k
++      const old = !!k && (oldStands || k.id < FIRST_ID)
++      s.lean.visible = old
++      if (s.lying) s.lying.visible = old
+       if (!k) return
+       p.root.visible = false
++      if (!old) return
+       const age = t - k.at
+       const l = lineOf(k, seed)
+       const fly = clamp01(age / BREAK.fly)
+@@ -353,10 +357,11 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
+     panes.forEach((p, i) => {
+       const k = brokenBy(view.breaks, t, STANDS[PILLARS.length + i]!)
+       const tt = teeth[i]!
+-      tt.lean.visible = !!k && (faded?.[PANES[i]!.id] ?? 0) < 1
++      tt.lean.visible = !!k && (faded?.[PANES[i]!.id] ?? 0) < 1 && (oldStands || k.id < FIRST_ID)
+       if (!k) return
+       p.whole.visible = false
+       p.shade.visible = false
++      if (!oldStands && k.id >= FIRST_ID) return
+       const l = lineOf(k, seed)
+       // Where along the pane the line went through.
+       const cross = Math.abs(l.ux) > 1e-6 ? k.y0 + ((p.x - k.x0) / l.ux) * l.uy : (p.y0 + p.y1) / 2

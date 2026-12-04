@@ -1,0 +1,82 @@
+diff --git a/src/arena/wounds/carry.ts b/src/arena/wounds/carry.ts
+index f022ac3..2bf5b7f 100644
+--- a/src/arena/wounds/carry.ts
++++ b/src/arena/wounds/carry.ts
+@@ -6,12 +6,22 @@ import { lumpAt, type Lump } from './plan'
+ 
+ const a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Matrix4()
+ 
+-export function carriedAt(l: Lump, f: number): { x: number; y: number; z: number } | null {
++// (`kept`: a slab's pose at a frame is the same for every piece asked about; one who asks about many pieces on the same frames hands in a map and each pose is worked out once.
++// MEASURED 4:20 AM MT, December 2: the search for the three steered plates asked for the same poses many thousand times and took three quarters of the 14 s the wounds took to make.)
++export type Poses = Map<number, THREE.Matrix4>
++function pose(slab: number, f: number, kept?: Poses): THREE.Matrix4 {
++  if (!kept) return slabMatrix(slab, f, m)
++  const key = slab * 1e6 + f
++  let at = kept.get(key)
++  if (!at) { at = slabMatrix(slab, f, new THREE.Matrix4()); kept.set(key, at) }
++  return at
++}
++export function carriedAt(l: Lump, f: number, kept?: Poses): { x: number; y: number; z: number } | null {
+   const age = (f - l.born) / 60, p = lumpAt(l, age)
+   if (!p.shown) return null
+-  b.set(p.x, p.y, p.z).applyMatrix4(slabMatrix(l.slab, f, m))
++  b.set(p.x, p.y, p.z).applyMatrix4(pose(l.slab, f, kept))
+   const k = Math.min(1, age / l.air)
+   if (l.slab0 === undefined || l.slab0 === l.slab || k >= 1) return { x: b.x, y: b.y, z: b.z }
+-  a.set(p.x, p.y, p.z).applyMatrix4(slabMatrix(l.slab0, f, m))
++  a.set(p.x, p.y, p.z).applyMatrix4(pose(l.slab0, f, kept))
+   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }
+ }
+diff --git a/src/arena/wounds/furrow.ts b/src/arena/wounds/furrow.ts
+index 7b1c062..5c0888a 100644
+--- a/src/arena/wounds/furrow.ts
++++ b/src/arena/wounds/furrow.ts
+@@ -982,13 +982,21 @@ export interface Flown { to: Lump; px: number; sx: number; sy: number; side: num
+ // (carry: where the slabs have carried a piece on its way at a frame, see carry.ts; without it the floor is taken as at rest.)
+ export function lensFlights(l: Lump, blow: number, seed: number, taken?: (x: number, y: number, r: number) => boolean, carry?: Carry): Flown[] {
+   const L = FURROW.blown.lens, half = l.size / 2, out: Flown[] = []
++  // (where the arrow is on a frame, asked once a frame and not once for every flight tried)
++  const hims = new Map<number, ReturnType<typeof arrowAt>>()
++  const himAt = (f: number): ReturnType<typeof arrowAt> => { if (!hims.has(f)) hims.set(f, arrowAt(f)); return hims.get(f)! }
++  const lies = new Map<number, boolean>()
+   for (let j = 0; j < L.births; j++) for (let k = 0; k < 48; k++) for (const far of L.far) {
+     const at = blow + j
+     const a = (6.283 * k) / 48, x = l.x + Math.cos(a) * far, y = l.y + Math.sin(a) * far, px = x + PAGE.w / 2, py = PAGE.h / 2 - y
+-    if (!furrowFree(px, py, at, half) || onCut(x, y, half) || offBarrel(px, py) < half || offWords(px, py) < FURROW.blown.words + half || offButton(px, py) < FURROW.blown.button + half) continue
+-    if (stoneCoversFrom(x, y, l.size * SKEW, CUE.ARMS) < Infinity) continue
++    if (!furrowFree(px, py, at, half)) continue
++    // (whether the place will do as a place to lie does not turn on the frame the piece leaves: asked once for the place, not once for each of the `births` frames)
+     const rest = Math.min(l.size, FURROW.rest) / 2 + FURROW.blown.seam, on = slabOf(px, py)
+-    if (on < 0 || [0, 1, 2, 3, 4, 5, 6, 7].some((q) => slabOf(px + Math.cos(q * 0.7854) * rest, py + Math.sin(q * 0.7854) * rest) !== on) || taken?.(x, y, rest - FURROW.blown.seam)) continue
++    const place = k * 1000 + far
++    if (!lies.has(place)) lies.set(place, !(onCut(x, y, half) || offBarrel(px, py) < half || offWords(px, py) < FURROW.blown.words + half || offButton(px, py) < FURROW.blown.button + half
++      || stoneCoversFrom(x, y, l.size * SKEW, CUE.ARMS) < Infinity
++      || on < 0 || [0, 1, 2, 3, 4, 5, 6, 7].some((q) => slabOf(px + Math.cos(q * 0.7854) * rest, py + Math.sin(q * 0.7854) * rest) !== on) || !!taken?.(x, y, rest - FURROW.blown.seam)))
++    if (!lies.get(place)) continue
+     for (const air of L.air) for (const high of L.high) {
+       const to: Lump = { ...l, hole: -1, born: at, x0: l.x, y0: l.y, x, y, air, high, flat: Math.max(l.flat, L.thick), spin: 5 + 9 * h(seed, 31), slab: on, slab0: slabOf(l.x + PAGE.w / 2, PAGE.h / 2 - l.y), gone: undefined, breaks: true, lava: true }
+       const lands = at + Math.ceil(air * 60), long = l.size * 1.1 + (0.35 * far) / (air * 60)
+@@ -998,7 +1006,7 @@ export function lensFlights(l: Lump, blow: number, seed: number, taken?: (x: num
+         const flying = f >= at && f < lands, q = lumpAt(to, (f - at) / 60), p = q.shown ? carry?.(to, f) ?? q : null
+         track.push(flying ? p : null)
+         if (!p) continue
+-        const v = inFilm(p.x, p.y, p.z, flying ? long : Math.min(l.size, FURROW.rest), f), him = arrowAt(f), s = seenAt(f)
++        const v = inFilm(p.x, p.y, p.z, flying ? long : Math.min(l.size, FURROW.rest), f), him = himAt(f), s = seenAt(f)
+         if (flying && him && Math.hypot(p.x - lx(him.x), p.y - ly(him.y), p.z - (him.z ?? 0)) < FURROW.blown.arrow + half) ok = false
+         if (!v || !s) continue
+         if (f === blow + L.at) { if (flying && v.whole) judged = { to, px: v.px, sx: v.sx, sy: v.sy, side: v.sx - (s.him?.sx ?? 960), front: 0, offMast: true, track }; else ok = false }
+diff --git a/src/arena/wounds/index.ts b/src/arena/wounds/index.ts
+index d1b02d2..93c4180 100644
+--- a/src/arena/wounds/index.ts
++++ b/src/arena/wounds/index.ts
+@@ -581,7 +581,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+   if (blast) {
+     const L = FURROW.blown.lens
+     const order = blown.map((l, i) => i).filter((i) => blown[i]!.plate && from[i] && blown[i]!.size >= L.least).sort((a, b) => blown[b]!.size - blown[a]!.size).slice(0, L.count)
+-    const cands = order.map((i) => { const was = blown[i]!; return lensFlights({ ...was, x: was.x0, y: was.y0 }, blast.born, 977 + i, (x, y, r) => taken(x, y, r) && Math.hypot(was.x - x, was.y - y) >= r + Math.min(was.size, FURROW.rest) / 2, carriedAt) })
++    const poses = new Map<number, THREE.Matrix4>()
++    const cands = order.map((i) => { const was = blown[i]!; return lensFlights({ ...was, x: was.x0, y: was.y0 }, blast.born, 977 + i, (x, y, r) => taken(x, y, r) && Math.hypot(was.x - x, was.y - y) >= r + Math.min(was.size, FURROW.rest) / 2, (l, f) => carriedAt(l, f, poses)) })
+     const DBG_NOLENS = false // SCRATCH-DBG: never committed (restore: the line below without it)
+     const three = order.length === L.count && !DBG_NOLENS ? lensThree(cands) : null
+     const steered: Lump[] = []

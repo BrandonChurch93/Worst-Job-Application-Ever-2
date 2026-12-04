@@ -1,0 +1,9 @@
+{"out":"sheet-89a.png",
+"heads":["SHEET 89a, the wreck helper, 7:23 PM MT Dec 2. THE HEAT AT THE PRESS, own frame 10370, draft, 960 by 540, 1:1 unless said. Scratch tree, in no commit, nothing pushed.",
+"Join cb4be3a6 on 10370: red 23,711 film px; bright orange of the low strip 914 film px; east and low red 851 film px. Red = R over 140 and R over 1.6 B, outside the cap's box + 12.",
+"ON (draw g13): red 26,514 film px = 11.8 in 100 over the join (asked 15 to 25: BELOW). Bright orange low strip 1,193 (join 914). East and low red 1,073 (join 851). OFF: 22,993 / 526 / 583."],
+"tiles":[
+{"src":"s47/g13/f10370.png","l1":"1. HEAT ON, own 10370 (the press), whole frame, draft 960 by 540. Button + 10 px ring, cap's box, words' box: 0 film px against OFF and 0 film px against the join.","l2":"Cap inside: 4,799 orange film px, 510 white film px of the word (join: the same picture, 0 px). The coal bed now runs east past film x 700, to about x 867."},
+{"src":"s47/g13/f10370.png","crop":[480,405,960,540],"zoom":2,"l1":"2. HEAT ON, own 10370, the low strip east, film x 480 to 960, y 405 to 540, shown at 2 times, draft. Three new lengths: x 700 to 745, x 803 to 840, x 857 to 867.","l2":"Button's ring is 0 film px against OFF here too. Below the bar, plainly: the two far lengths are small (about 37 and 10 film px long) between a block and the gun."},
+{"src":"s47/o1/f10370.png","crop":[480,405,960,540],"zoom":2,"l1":"3. HEAT OFF, the same tree, own 10370, the same place at 2 times, draft. The dark berm east of x 700 is this ground's soot; under it the join's low vein is hidden.","l2":"OFF red 22,993 film px whole tile; bright orange low strip 526 film px. The button is the same picture as in tile 2 (0 film px)."}
+]}

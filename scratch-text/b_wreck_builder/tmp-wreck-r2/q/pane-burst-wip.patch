@@ -1,0 +1,170 @@
+diff --git a/src/scenes/fight/kit/wreck-body.ts b/src/scenes/fight/kit/wreck-body.ts
+index ea925610..1af2cf7d 100644
+--- a/src/scenes/fight/kit/wreck-body.ts
++++ b/src/scenes/fight/kit/wreck-body.ts
+@@ -32,6 +32,8 @@ export interface WreckBody {
+   // Each thrown piece of the last beam, on a clock of its own: `after`, seconds after the first hit at which it leaves the floor; `x`, `y`, where (page pixels); `born`, the old
+   // frame it is first seen on; `rest`, the old frame by which all of its old burst lies; `long`, the frames its flight takes.
+   fliers: readonly { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number; long: number }[]
++  // The lying glass a pane's second break flings from his height (see WreckMake.pane): the mesh, the place in it and the frames its flight takes.
++  flung: readonly { mesh: THREE.InstancedMesh; at: number; long: number }[]
+   // The pieces the lens of the kill is kept clear of (see WreckMake.sight): the mesh, the place in it, and the seconds after the first hit between which nothing of it is drawn.
+   hidden: readonly { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[]
+   // The cracks of light in the floor (CRACK_SETS): hung in the old wounds' own space, so they lean as the floor leans.
+@@ -150,6 +152,12 @@ export interface WreckMake {
+   // the middle of the lens's picture) is not drawn while that lens holds: no flight of it is changed, and before and after it is where it always was. Read once, when the
+   // body is made, with no room's slabs. Left out: every piece is drawn on every frame.
+   sight?: { clear: number; near: number; far: number; cone: number; least: number; lines: readonly { state: WreckState; eye: readonly [number, number, number]; to: readonly (readonly [number, number, number])[]; core: number; from: number; until: number }[] } | null
++  // The second break of a pane, from his height (the director, 5:36 AM MT, December 4: "for pass 6 build the faster, taller burst as an option behind a switch: it breaks
++  // at his height (80 up) on 27.3+, the pieces leave along his path as fast as he or faster, and he is seen through them"). The old film's second break only blows the
++  // glass out low, under 16 pixels up. With this, each piece of glass the old film lays `least` pixels or more from the rail on that break leaves the rail from
++  // `up` pixels over the floor (each `spread` higher or lower by its own number), at `speed` pixels a frame toward the place the old film lays it, slowing, over an arc
++  // `lift` high, turning; it lies where and as the old film lays it, and PANE_SETTLED seconds after the break the old pose has it again. Left out: the old film's break.
++  pane?: { index: number; up: number; spread: number; speed: number; lift: number; least: number } | null
+   // The dust of each old burst by its place: with `far` (the floor's frame of each old burst's hit at the far end) a puff is born on the hit a piece leaving the floor at its
+   // place would fly on. Left out: every puff of an old burst is born on that burst's own new hit, wherever it lies.
+   // `thin`: the dust of the old film born on the floor's frame `from` or after it is drawn `size` times as wide and `by` times as strong (the director, 6:30 and 6:35 AM MT,
+@@ -380,6 +388,30 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
+     for (const b of s.bodies) { b.stump.visible = false; b.half.visible = false }
+     return { ...s, sheet: s.sheets.find((x) => x.g.index === index) ?? null, innerSheet: inner.sheets.find((x) => x.g.index === index) ?? null }
+   })
++  // The glass of a pane's second break from his height (see WreckMake.pane): each piece, where it leaves the rail, the frames its flight takes and how it lies.
++  const burst = make.pane ?? null
++  const flung: { mesh: THREE.InstancedMesh; at: number; lies: THREE.Matrix4; from: THREE.Vector3; long: number; turn: number }[] = []
++  if (burst) {
++    const o = own[burst.index], g = o?.sheet?.g
++    if (!o || !o.sheet || !g || !Number.isFinite(g.blown) || !(burst.speed > 0)) throw new Error('wreck body: the pane to burst from his height has no second break in the old film')
++    const lying = o.sheet.parts.slice(2, 4) as THREE.InstancedMesh[]
++    if (lying.length !== 2 || !lying.every((m) => m.isInstancedMesh)) throw new Error('wreck body: the pane\'s lying glass is not placed as read')
++    o.stands.pose(g.blown - 1, null)
++    const ere = lying.map((m) => Float32Array.from(m.instanceMatrix.array))
++    o.stands.pose(g.blown + PANE_SETTLED * fps, null)
++    lying.forEach((mesh, n) => {
++      const lies = mesh.instanceMatrix.array
++      for (let i = 0; i < mesh.count; i++) {
++        // The glass of the second break: not there on the frame before it, lying after it, `least` pixels or more from the rail.
++        if (!filled(lies, i) || filled(ere[n]!, i)) continue
++        const ex = lies[i * 16 + 12]!, ey = lies[i * 16 + 13]!
++        if (Math.abs(ex - g.x) < burst.least) continue
++        const from = new THREE.Vector3(g.x, g.y + (ey - g.y) * 0.5, burst.up + burst.spread * Math.sin(i * 2.4 + n))
++        flung.push({ mesh, at: i, lies: new THREE.Matrix4().fromArray(lies, i * 16), from, long: Math.max(4, (2 * Math.hypot(ex - from.x, ey - from.y)) / burst.speed), turn: 2 + 3 * Math.abs(Math.sin(i * 1.7 + n)) })
++      }
++    })
++    if (!flung.length) throw new Error('wreck body: the old film lays no glass on that pane\'s second break')
++  }
+   if (make.stone === 'side' && sideLit(wounds.object) < 1) throw new Error('wreck body: no thrown stone of the old film is found to light from the side')
+   // The dusk on the broken pieces: their stuff reads its room light from a number of this body's own (the old film's one number for all its wounds is left as it is).
+   const pieceDim = make.dusk ? { value: now.dim.value } : null
+@@ -399,6 +431,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
+   const cracks = CRACK_SETS.map(makeCracks)
+   for (const c of cracks) wounds.object.add(c.object)
+   const axis = new THREE.Vector3()
++  const flungAt = new THREE.Vector3(), flungSize = new THREE.Vector3(), flungTurn = new THREE.Quaternion(), flungSpin = new THREE.Quaternion(), flungIs = new THREE.Matrix4()
+   const hide = (list: readonly THREE.Object3D[]): void => { for (const o of list) o.visible = false }
+ 
+   const pose = (state: WreckState, how: WreckPose = {}): void => {
+@@ -476,6 +509,21 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
+       const frame = p.again !== null && Number.isFinite(g.blown) ? g.blown + p.again * fps : Math.min(p.first < PANE_SETTLED ? flying : Math.max(g.shot + PANE_SETTLED * fps, state.floor), g.blown - 1)
+       o.stands.pose(frame, faded)
+       for (const b of o.bodies) { b.stump.visible = false; b.half.visible = false }
++      // The second break from his height: each flung piece on its own short flight, then as the old film lays it.
++      if (burst && index === burst.index && p.again !== null && p.again < PANE_SETTLED) {
++        for (const f of flung) {
++          const u = Math.min(1, (p.again * fps) / f.long)
++          if (u >= 1) f.mesh.setMatrixAt(f.at, f.lies)
++          else {
++            const out = 1 - (1 - u) * (1 - u)
++            f.lies.decompose(flungAt, flungTurn, flungSize)
++            flungAt.set(f.from.x + (flungAt.x - f.from.x) * out, f.from.y + (flungAt.y - f.from.y) * out, f.from.z * (1 - u * u) + flungAt.z * u * u + burst.lift * 4 * u * (1 - u))
++            flungTurn.multiply(flungSpin.setFromAxisAngle(axis.set(Math.cos(f.turn * 5), Math.sin(f.turn * 5), 0), (1 - u) * f.turn))
++            f.mesh.setMatrixAt(f.at, flungIs.compose(flungAt, flungTurn, flungSize))
++          }
++          f.mesh.instanceMatrix.needsUpdate = true
++        }
++      }
+       for (const s of o.sheets) if (s !== o.sheet) hide(s.parts)
+       for (const g of o.groups) g.visible = true
+     })
+@@ -528,6 +576,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
+     rides: rides.map((r) => ({ heap: r.heap, index: r.index, lo: r.lo, rest: r.rest, pieces: r.parts.flatMap((p) => p.at.map((at) => ({ mesh: p.mesh, at }))) })),
+     fliers: fliers.map((f) => ({ mesh: f.mesh, at: f.at, after: f.after, x: f.x, y: f.y, born: f.born, rest: f.rest, long: f.long })),
+     hidden: hidden.map((h) => ({ ...h })),
++    flung: flung.map((f) => ({ mesh: f.mesh, at: f.at, long: f.long })),
+     cracks,
+     dispose(): void { wounds.dispose(); for (const c of cracks) c.dispose(); for (const o of own) o.stands.dispose() }
+   }
+diff --git a/src/scenes/fight/kit/wreck.ts b/src/scenes/fight/kit/wreck.ts
+index 54fc2619..817082e6 100644
+--- a/src/scenes/fight/kit/wreck.ts
++++ b/src/scenes/fight/kit/wreck.ts
+@@ -105,7 +105,12 @@ export const killSight = (): { clear: number; near: number; far: number; cone: n
+   }
+   return { clear: SIGHT_CLEAR, near: SIGHT_NEAR, far: SIGHT_FAR, cone: SIGHT_CONE, least: SIGHT_LEAST, lines }
+ }
+-export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear>; dust: { far: number[]; thin: ReturnType<typeof dustThin> }; dusk: ReturnType<typeof duskFrom>; sight: ReturnType<typeof killSight> } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear(), dust: { far: farAt(), thin: dustThin() }, dusk: duskFrom(), sight: killSight() })
++// THE LEFT PANE'S SECOND BREAK, FROM HIS HEIGHT (the director, 5:36 AM MT, December 4: "for pass 6 build the faster, taller burst as an option behind a switch: it breaks
++// at his height (80 up) on 27.3+, the pieces leave along his path as fast as he or faster, and he is seen through them"). He is flung through the pane's line 80 pixels
++// up at 9.4 pixels a frame (MEASURED on the fight builder's head as it stood in pass 5); the glass leaves the rail at PANE_BURST.speed, 80 up, each piece up to `spread`
++// higher or lower, and lies where the old film lays it.
++export const PANE_BURST = { index: 0, up: 80, spread: 25, speed: 12, lift: 20, least: 5 } as const
++export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear>; dust: { far: number[]; thin: ReturnType<typeof dustThin> }; dusk: ReturnType<typeof duskFrom>; sight: ReturnType<typeof killSight>; pane: typeof PANE_BURST } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear(), dust: { far: farAt(), thin: dustThin() }, dusk: duskFrom(), sight: killSight(), pane: PANE_BURST })
+ 
+ // The wreck of the acted frame `n` as one shape: an anchor over the whole page, with the state as its numbers. The last number: 1 from the place the wreck is settled.
+ export function wreckShape(n: number): Shape {
+diff --git a/tests/c8w-fight-wreck-kit.test.ts b/tests/c8w-fight-wreck-kit.test.ts
+index 9091c05f..1c829e38 100644
+--- a/tests/c8w-fight-wreck-kit.test.ts
++++ b/tests/c8w-fight-wreck-kit.test.ts
+@@ -7,7 +7,7 @@ import { halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
+ import { now as woundsNow } from '../src/arena/wounds/stuff'
+ import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+ import { GRID, exact } from '../src/scenes/fight/clock'
+-import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, DUST_BY, DUST_SIZE, DUST_THIN_HIT, KILL_EYES, MACHINE_CARRY, PART, capLater, burstsAfter, burstsAt, dustThin, farAfter, farAt, killEye, killMachine, killSight, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
++import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, DUST_BY, DUST_SIZE, DUST_THIN_HIT, KILL_EYES, MACHINE_CARRY, PANE_BURST, PART, capLater, burstsAfter, burstsAt, dustThin, farAfter, farAt, killEye, killMachine, killSight, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+ import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
+ import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
+ import { DUSK_FALLS, PIECE_OLD, STONE_KEY, makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+@@ -647,6 +647,43 @@ describe('the wreck body', () => {
+       expect(gone).toBeGreaterThan(0)
+     } finally { open.dispose(); clear.dispose() }
+   })
++  it('bursts the left pane\'s lying glass on 27.3+ from his height: each piece leaves the rail between 55 and 105 pixels up, faster than he flies, and lies where the old film lays it; before the break, two seconds after it and to the border nothing differs', () => {
++    const plain = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), pane: null }), w = last()
++    try {
++      expect(PANE_BURST).toEqual({ index: 0, up: 80, spread: 25, speed: 12, lift: 20, least: 5 })
++      expect(plain.flung.length).toBe(0)
++      expect(w.flung.length).toBeGreaterThanOrEqual(8)
++      const a = many(plain.object), b = many(w.object), where = new Map(b.map((m, n) => [m, n] as const)), t = secondsOf('27.3+')
++      const mine = new Set(w.flung.map((f) => `${where.get(f.mesh)}:${f.at}`))
++      expect(mine.size).toBe(w.flung.length)
++      const differ = (sec: number): string[] => {
++        const s = wreckStateAt(sec, secondsOf), out: string[] = []
++        plain.pose(s); w.pose(s)
++        b.forEach((m, n) => { const x = a[n]!.instanceMatrix.array, y = m.instanceMatrix.array; for (let i = 0; i < m.count; i++) for (let j = 0; j < 16; j++) if (x[i * 16 + j] !== y[i * 16 + j]) { out.push(`${n}:${i}`); break } })
++        return out
++      }
++      // Nothing differs before the break, from PANE_SETTLED seconds after it, on the last beam or at the border.
++      for (const sec of [secondsOf('16.2+') + 0.1, t - 0.02, t + 2.02, secondsOf('33.1'), secondsOf('52.1') + 0.3, secondsOf('55.1'), secondsOf(BORDER) + 0.02]) expect(differ(sec)).toEqual([])
++      // On the break only the flung pieces differ.
++      const first = differ(t + 0.001)
++      expect(first.length).toBeGreaterThan(0)
++      for (const k of first) expect(mine.has(k)).toBe(true)
++      const at = (f: (typeof w.flung)[number]): [number, number, number] => { const m = f.mesh.instanceMatrix.array; return [m[f.at * 16 + 12]!, m[f.at * 16 + 13]!, m[f.at * 16 + 14]!] }
++      w.pose(wreckStateAt(t + 0.001, secondsOf)); const p0 = w.flung.map(at)
++      w.pose(wreckStateAt(t + 0.001 + 1 / GRID.fps, secondsOf)); const p1 = w.flung.map(at)
++      w.pose(wreckStateAt(t + 1.9, secondsOf)); const end = w.flung.map(at)
++      plain.pose(wreckStateAt(t + 1.9, secondsOf))
++      const old = w.flung.map((f) => { const m = a[where.get(f.mesh)!]!.instanceMatrix.array; return [m[f.at * 16 + 12]!, m[f.at * 16 + 13]!, m[f.at * 16 + 14]!] })
++      w.flung.forEach((f, n) => {
++        // His height, each a little higher or lower; faster than his 9.4 pixels a frame as it leaves; down in under half a second; lying where the old film lays it.
++        expect(p0[n]![2]).toBeGreaterThan(54); expect(p0[n]![2]).toBeLessThan(106)
++        expect(Math.hypot(p1[n]![0] - p0[n]![0], p1[n]![1] - p0[n]![1])).toBeGreaterThan(9.4)
++        expect(f.long).toBeLessThan(30)
++        for (let k = 0; k < 3; k++) expect(Math.abs(end[n]![k]! - old[n]![k]!)).toBeLessThan(0.01)
++      })
++      console.log(`PANE: ${w.flung.length} pieces flung from his height; flights of ${Math.min(...w.flung.map((f) => f.long)).toFixed(1)} to ${Math.max(...w.flung.map((f) => f.long)).toFixed(1)} frames; leaving at ${Math.min(...w.flung.map((_, n) => Math.hypot(p1[n]![0] - p0[n]![0], p1[n]![1] - p0[n]![1]))).toFixed(1)} to ${Math.max(...w.flung.map((_, n) => Math.hypot(p1[n]![0] - p0[n]![0], p1[n]![1] - p0[n]![1]))).toFixed(1)} pixels a frame, ${Math.min(...p0.map((p) => p[2])).toFixed(0)} to ${Math.max(...p0.map((p) => p[2])).toFixed(0)} up`)
++    } finally { plain.dispose(); w.dispose() }
++  })
+ })
+ 
+ describe('the cracks of light in the floor', () => {

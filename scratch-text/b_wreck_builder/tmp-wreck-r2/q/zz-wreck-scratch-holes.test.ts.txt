@@ -1,0 +1,8 @@
+import { describe, it } from 'vitest'
+import { HOLES } from '../src/arena/wounds/plan'
+describe('scratch: the old film holes', () => {
+  it('lists them', () => {
+    const rows = HOLES.map((o, n) => `${n} ${o.kind} x ${Math.round(o.x)} y ${Math.round(o.y)} r ${Math.round(o.r)} born ${o.born} far ${Math.round(Math.hypot(o.x - 728, o.y - 596))}`)
+    console.log('HOLES ' + HOLES.length + '\n' + rows.join('\n'))
+  })
+})

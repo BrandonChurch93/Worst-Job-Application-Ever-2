@@ -1,0 +1,162 @@
+diff --git a/src/arena/wounds/furrow.ts b/src/arena/wounds/furrow.ts
+index d256016..b4acdaf 100644
+--- a/src/arena/wounds/furrow.ts
++++ b/src/arena/wounds/furrow.ts
+@@ -6,6 +6,8 @@ import { BREAKS, CUE } from '../../boss/film/cues'
+ import { arrowAt } from '../../boss/film/path'
+ import { hash01 } from '../../core/random'
+ import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
++import { played } from './pairs'
++import { walkKeptOff } from './walk'
+ import { PAGE } from '../layout'
+ import type { Puff } from './stuff'
+ import { arrowsAt, byFinish, coversFace, FINISH, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
+@@ -277,6 +279,9 @@ export function thinnedAt(x: number, y: number, seed: number): number {
+ export function clearedAt(x: number, y: number, half: number): number {
+   const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
+   if (Math.hypot(px - KEEP.button.x, py - KEEP.button.y) < KEEP.clear + half) return CUE.FALL
++  // (The Builder, 5:46 AM MT, December 2: with the fight's film-only length on, the three places kept for the walk as well (walk.ts): what a longer fight leaves lying on his
++  // path, by the button's box or by the letters is gone with the boss's fall, like what lies in the button's round. With the length off nothing is asked of them here.)
++  if (played() && walkKeptOff(px, py) < half) return CUE.FALL
+   return onLane(px, py, half) ? CUE.FALL : Infinity
+ }
+ // The ground he walks and kneels on (the Builder, 2:56 and 3:08 PM MT; the boss helper for the fall's crater: no standing rim, no hollow inside the arena's clear round of the kneel spot from the fire on).
+diff --git a/src/arena/wounds/walk.ts b/src/arena/wounds/walk.ts
+new file mode 100644
+index 0000000..18cac4e
+--- /dev/null
++++ b/src/arena/wounds/walk.ts
+@@ -0,0 +1,38 @@
++// The three places kept for the walk. (The Partner's limit, 5:24 AM MT, December 2: "No piece may lie on his path, on the button or over any letter of the words Click to
++// submit in ANY frame of the walk, in either state of the lengths." The Builder, 5:46 AM MT, point 3: "add as kept places: his path from (550,650) to the fallen button at
++// (960,650) with a margin of his own width, the button's box and the box of the words, each with a margin you state in px.")
++// Page px. Read by name: where he stands for the blast (LAST.stand), where the button fell (FALLEN), the line his feet walk as the arena measured it (walkLine), the button's
++// box of the two boxes (BOXES) and the words' own letters (WORDS). No number of the walk is copied here and nothing here moves him, the button, the words or the lens.
++import { FALLEN } from '../../boss/plan'
++import { LAST } from '../../boss/tune'
++import { walkLine } from '../clear'
++import { BOXES, WORDS } from './arrow'
++
++// path: px to either side of his line and of his feet's line, and beyond their ends: his own width with his ring, as measured in the join's pictures of 10166 to 10370
++// (kept.ts has the same 64). button: px round the button's box. letters: px round the box of the letters themselves.
++// (MEASURED on join cb4be3a6 and on the tree of 7b4c3150, 6:22 AM MT, December 2, every second frame of the walk: the nearest piece lying on the floor is 71 px from his
++// line, 65 px from his feet's line, 43 px from the button's box and 23 px from the letters' box. So these margins take nothing off the ground he saw.)
++// low: a piece whose underside is higher than this over the floor is in the air and does not lie.
++export const WALK_KEPT = { path: 64, button: 32, letters: 16, low: 6 } as const
++
++const offLine = (px: number, py: number, ax: number, ay: number, bx: number, by: number): number => {
++  const vx = bx - ax, vy = by - ay
++  const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / Math.max(vx * vx + vy * vy, 1e-9)))
++  return Math.hypot(px - ax - vx * t, py - ay - vy * t)
++}
++const offBox = (px: number, py: number, x0: number, y0: number, x1: number, y1: number): number => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(y0 - py, 0, py - y1))
++
++// How far a place of the page lies from each of the three kept places themselves (0 on them), page px.
++export function walkOff(px: number, py: number): { path: number; button: number; letters: number } {
++  const w = walkLine()
++  return {
++    path: Math.min(offLine(px, py, LAST.stand[0], LAST.stand[1], FALLEN.x, FALLEN.y), offLine(px, py, w.from.x, w.from.y, w.to.x, w.to.y)),
++    button: offBox(px, py, BOXES.button[0], BOXES.button[1], BOXES.button[2], BOXES.button[3]),
++    letters: offBox(px, py, WORDS.x - WORDS.half[0], WORDS.y - WORDS.half[1], WORDS.x + WORDS.half[0], WORDS.y + WORDS.half[1])
++  }
++}
++// How far outside the kept places with their margins a place lies; 0 or less inside one of them.
++export function walkKeptOff(px: number, py: number): number {
++  const o = walkOff(px, py)
++  return Math.min(o.path - WALK_KEPT.path, o.button - WALK_KEPT.button, o.letters - WALK_KEPT.letters)
++}
+diff --git a/tests/c8-wounds-walk.test.ts b/tests/c8-wounds-walk.test.ts
+new file mode 100644
+index 0000000..5bd0b5f
+--- /dev/null
++++ b/tests/c8-wounds-walk.test.ts
+@@ -0,0 +1,89 @@
++// The Partner's limit (5:24 AM MT, December 2): "No piece may lie on his path, on the button or over any letter of the words Click to submit in ANY frame of the walk, in
++// either state of the lengths." The Builder (5:46 AM MT): the three kept places of the walk, each with a stated margin; the px of any piece inside them on every second
++// frame of the walk is 0.
++// Measured here on the wounds as they are DRAWN: the film's own pose of every piece (stone, plate, rim slab, pane) on every second frame from WALK to PRESS, its box from above.
++import { describe, expect, it } from 'vitest'
++import * as THREE from 'three'
++
++const LENGTHS = import.meta.glob<{ filmLengthsOn: () => Promise<void> }>('./lib/film-lengths.ts')
++const lengthsOn = Object.values(LENGTHS)[0]
++
++async function measure(): Promise<{ drawn: number; lying: string[]; flying: string[]; least: { path: number; button: number; letters: number } }> {
++  const { makeFilmWounds } = await import('../src/arena/wounds/index')
++  const { setFilmFrame, CUE } = await import('../src/boss/film/cues')
++  const { WALK_KEPT, walkOff } = await import('../src/arena/wounds/walk')
++  const w = makeFilmWounds(7)
++  const m4 = new THREE.Matrix4(), v = new THREE.Vector3()
++  const lying = new Set<string>(), flying = new Set<string>(), least = { path: Infinity, button: Infinity, letters: Infinity }
++  let drawn = 0
++  try {
++    for (let f = CUE.WALK; f <= CUE.PRESS; f += 2) {
++      setFilmFrame(f)
++      w.pose({} as never, 0)
++      w.object.updateMatrixWorld(true)
++      w.object.traverse((o) => {
++        const im = o as THREE.InstancedMesh
++        if (!im.isInstancedMesh) return
++        for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return
++        if (!im.geometry.boundingBox) im.geometry.computeBoundingBox()
++        const bb = im.geometry.boundingBox!
++        for (let i = 0; i < im.count; i++) {
++          im.getMatrixAt(i, m4)
++          if (Math.abs(m4.elements[0]!) + Math.abs(m4.elements[1]!) + Math.abs(m4.elements[2]!) < 1e-6) continue
++          m4.premultiply(im.matrixWorld)
++          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity
++          for (let c = 0; c < 8; c++) {
++            v.set(c & 1 ? bb.max.x : bb.min.x, c & 2 ? bb.max.y : bb.min.y, c & 4 ? bb.max.z : bb.min.z).applyMatrix4(m4)
++            x0 = Math.min(x0, v.x + 960); x1 = Math.max(x1, v.x + 960); y0 = Math.min(y0, 540 - v.y); y1 = Math.max(y1, 540 - v.y); z0 = Math.min(z0, v.z)
++          }
++          drawn++
++          // the piece's box against each kept place: the nearest of the box's edge points (every 4 px along its rim, and its middle)
++          const off = { path: Infinity, button: Infinity, letters: Infinity }
++          const nx = Math.max(1, Math.ceil((x1 - x0) / 4)), ny = Math.max(1, Math.ceil((y1 - y0) / 4))
++          for (let a = 0; a <= nx; a++) for (let b = 0; b <= ny; b++) {
++            if (a > 0 && a < nx && b > 0 && b < ny && !(a === nx >> 1 && b === ny >> 1)) continue
++            const q = walkOff(x0 + ((x1 - x0) * a) / nx, y0 + ((y1 - y0) * b) / ny)
++            off.path = Math.min(off.path, q.path); off.button = Math.min(off.button, q.button); off.letters = Math.min(off.letters, q.letters)
++          }
++          const inside = off.path < WALK_KEPT.path || off.button < WALK_KEPT.button || off.letters < WALK_KEPT.letters
++          const tag = `frame ${f}: a piece ${Math.max(x1 - x0, y1 - y0).toFixed(0)} px at (${((x0 + x1) / 2).toFixed(0)},${((y0 + y1) / 2).toFixed(0)}), ${z0.toFixed(0)} px over the floor: ${off.path.toFixed(0)} px from his path, ${off.button.toFixed(0)} from the button's box, ${off.letters.toFixed(0)} from the letters`
++          if (z0 > WALK_KEPT.low) { if (inside) flying.add(tag); continue }
++          least.path = Math.min(least.path, off.path); least.button = Math.min(least.button, off.button); least.letters = Math.min(least.letters, off.letters)
++          if (inside) lying.add(tag)
++        }
++      })
++    }
++  } finally { setFilmFrame(null); w.dispose() }
++  return { drawn, lying: [...lying], flying: [...flying], least }
++}
++const say = (tag: string, m: Awaited<ReturnType<typeof measure>>): void => console.log(`WALK KEPT, lengths ${tag}: ${m.drawn} poses of pieces on 151 frames; lying inside a kept place: ${m.lying.length}; nearest lying piece: ${m.least.path.toFixed(1)} px from his path, ${m.least.button.toFixed(1)} from the button's box, ${m.least.letters.toFixed(1)} from the letters; in the air over a kept place: ${m.flying.length} poses${m.flying.length ? ', first ' + m.flying[0] + ', last ' + m.flying[m.flying.length - 1] : ''}`)
++
++describe('the three kept places of the walk', () => {
++  it('have no piece lying in them on any second frame of the walk, with the fight\'s length off', async () => {
++    const m = await measure()
++    say('off', m)
++    expect(m.drawn).toBeGreaterThan(100000)
++    expect(m.lying).toEqual([])
++  }, 120000)
++  it.skipIf(!lengthsOn)('nor with the fight\'s length on', async () => {
++    await (await lengthsOn!()).filmLengthsOn()
++    const { played } = await import('../src/arena/wounds/pairs')
++    expect(played()).not.toBeNull()
++    const m = await measure()
++    say('on', m)
++    expect(m.drawn).toBeGreaterThan(100000)
++    expect(m.lying).toEqual([])
++  }, 120000)
++  it('and the margins are his own width, and the ground he saw is not swept for them', async () => {
++    const { WALK_KEPT, walkKeptOff, walkOff } = await import('../src/arena/wounds/walk')
++    // (the kept ground of note 013's item 13, where the tree has it, is drawn by the same width)
++    const kept = Object.values(import.meta.glob<{ KEPT: { walk: { r: number } } }>('../src/arena/wounds/kept.ts', { eager: true }))[0]
++    if (kept) expect(WALK_KEPT.path).toBe(kept.KEPT.walk.r)
++    // on his line, on the button and on a letter: inside; a body length off his line and well off both boxes: outside
++    expect(walkKeptOff(700, 650)).toBeLessThan(0)
++    expect(walkKeptOff(960, 650)).toBeLessThan(0)
++    expect(walkKeptOff(960, 372)).toBeLessThan(0)
++    expect(walkKeptOff(700, 500)).toBeGreaterThan(0)
++    expect(walkOff(960, 372).letters).toBe(0)
++  })
++})

@@ -1,0 +1,39 @@
+{
+"out": "sheet-90a.png",
+"heads": [
+"SHEET 90a, the wreck helper, 8:35 PM MT Dec 2. THE HEAT IN THE WALK: own 10250 whole, own 10370 (the press) in two cuts. Draft, 960 by 540. Scratch tree, in no commit, nothing pushed.",
+"Join cb4be3a6: red 22,955 film px on 10250 and 23,711 on 10370; bright orange of the low strip 948 and 914 film px. Red = R over 140 and R over 1.6 B, outside the cap's box + 12.",
+"ON (draw g15): red 27,239 on 10250 = 18.7 in 100 over the join; 26,458 on 10370 = 11.6 in 100 (asked 15 to 25 at the press: BELOW). Bright orange low strip 1,265 and 959. OFF: 22,252 / 22,993."
+],
+"tiles": [
+{
+"src": "s47/g15/f10250.png",
+"l1": "1. HEAT ON, own 10250 (the walk), whole frame, draft 960 by 540, shown 1:1. THE STILL I NAME. Whole button + 10 px, cap's box, words' box: 0 film px against OFF and against the join.",
+"l2": "Submit measured on this tile: cap's box 8,460 orange film px, 498 white film px of the word, whole and single (the join: the same picture, 0 film px)."
+},
+{
+"src": "s47/g15/f10370.png",
+"crop": [
+480,
+420,
+960,
+540
+],
+"zoom": 2,
+"l1": "2. HEAT ON, own 10370 (the press), the low strip east, film x 480 to 960, y 420 to 540, shown at 2 times, draft. The button is not in this cut (its ring ends at y 418).",
+"l2": "The fork at x 700 to 781 is now lumps with lit cracks: largest bright orange stroke there 15 film px, 9 long, 2.0 wide (was 257 px, 37 long, 8.9 wide). Third length and the tail: out."
+},
+{
+"src": "s47/g15/f10370.png",
+"crop": [
+520,
+170,
+880,
+270
+],
+"zoom": 2,
+"l1": "3. HEAT ON, own 10370, the upper trench, film x 520 to 880, y 170 to 270, shown at 2 times, draft. One new patch shows: x 677 to 720, y 213 to 231 (214 film px changed by over 24).",
+"l2": "Below the bar, plainly: it reads SMALL and as one forked crack, not yet a patch of lumps; the second patch (x 610 to 640) does not show. 113 film px from the ring. No button in this cut."
+}
+]
+}

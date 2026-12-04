@@ -1,0 +1,39 @@
+{
+"out": "sheet-90b.png",
+"heads": [
+"SHEET 90b, the wreck helper, 8:55 PM MT Dec 2. A STEP SHOWN, NOT A CANDIDATE: draw g16 (heat ON), draft, 960 by 540. Scratch tree, in no commit, nothing pushed. Tiles 1 and 2 are below the bar.",
+"Join cb4be3a6: red 10,416 film px on own 10106, 22,955 on 10250, 23,711 on 10370; bright orange of the low strip 344, 948 and 914 film px. Red = R over 140 and R over 1.6 B, outside the cap's box + 12.",
+"ON (g16): red 24,205 on 10106; 27,559 on 10250 = 20.1 in 100 over the join; 26,732 on 10370 = 12.7 in 100 (asked 15 to 25 at the press: BELOW). Bright orange low strip 1,767 / 1,263 / 959."
+],
+"tiles": [
+{
+"src": "s47/g16/f10106.png",
+"crop": [
+380,
+435,
+720,
+535
+],
+"zoom": 2,
+"l1": "1. HEAT ON, own 10106 (the blast just ended), the low strip, film x 380 to 720, y 435 to 535, shown at 2 times, draft. The beds torn into lumps: largest bright orange shape 60 film px,",
+"l2": "15 long, 5.7 wide (before: 494 px, 53 long, 12.6 wide). BELOW the bar: the left blots and the smear at x 500 to 570, y 485 to 500 are still soft. No button in this cut (its box ends at y 388)."
+},
+{
+"src": "s47/g16/f10250.png",
+"crop": [
+520,
+170,
+880,
+270
+],
+"zoom": 2,
+"l1": "2. HEAT ON, own 10250 (the walk), the upper trench, film x 520 to 880, y 170 to 270, shown at 2 times, draft. Two patches show, at x 640 to 700 and at x 795 to 830 (the second lies EAST of x 790).",
+"l2": "BELOW the bar, plainly: each reads as a STAR of four or five arms, not as a patch of lumps (a patch 22 px deep holds one joint and a half). Being redone with smaller lumps. No button in this cut."
+},
+{
+"src": "s47/g16/f10370.png",
+"l1": "3. HEAT ON, own 10370 (the press), whole frame, draft 960 by 540, shown 1:1. Whole button + 10 px, cap's box, words' box: 0 film px against OFF and against the join.",
+"l2": "Submit measured on this tile: cap's box 7,732 orange film px, 494 white film px of the word, whole and single. The upper patches here are the stars of tile 2: not for ruling."
+}
+]
+}

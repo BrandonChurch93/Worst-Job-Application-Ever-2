@@ -1,0 +1,84 @@
+{
+"out": "sheet-91a.png",
+"heads": [
+"SHEET 91a, the wreck helper, 9:43 PM MT Dec 2, free disk 2300 MB. MARKED FRAMES AND THE ONE UPPER PATCH: NOT A CANDIDATE. Draft, 960 by 540. Scratch tree, in no commit, nothing pushed.",
+"Join cb4be3a6: red 10,416 film px on own 10106, 22,955 on 10250, 23,711 on 10370; bright orange of the low strip 344, 948 and 914 film px. Red = R over 140 and R over 1.6 B, outside the cap's box + 12.",
+"ON (draw g18, the strip's state): red 27,450 film px on own 10250 = 19.6 in 100 over the join; bright orange of the low strip 1,263 film px (join 948, OFF 543).",
+"MY RECKONING WAS WRONG: the wash on pieces is not the cause of the soft blots. Wash off changed 0 film px in each of the four boxes of tile 1; so did the cap put on everywhere."
+],
+"tiles": [
+{
+"src": "s47/dbg5/f10106.png",
+"crop": [
+380,
+435,
+720,
+535
+],
+"zoom": 2,
+"l1": "1. MARKED FRAME, WASH OFF, heat ON, own 10106 (the blast just ended), the low strip, film x 380 to 720, y 435 to 535, shown at 2 times, draft. Cyan boxes: the four places measured.",
+"l2": "Against the same frame with the wash ON: 0 film px changed in each box. BELOW the bar: the left blot and the low smear in the middle are soft. No button in this cut (its box ends at y 388).",
+"boxes": [
+[
+6,
+10,
+150,
+140
+],
+[
+240,
+10,
+400,
+80
+],
+[
+230,
+90,
+390,
+134
+],
+[
+500,
+10,
+679,
+110
+]
+]
+},
+{
+"src": "s47/dbg7/f10106.png",
+"crop": [
+380,
+435,
+720,
+535
+],
+"zoom": 2,
+"l1": "2. THE SAME FRAME IN FALSE COLOURS (a debug draw, never in the film): GREEN = my ground glow (the beds), BLUE = the light beside the old vein. Film x 380 to 720, y 435 to 535, at 2 times, draft.",
+"l2": "The soft smears are the BLUE: left blot 2,044 lit film px = 1,281 green + 688 blue; middle top 2,107 = 1,221 + 412; low smear 1,214 = 791 + 372; right strokes 1,502 = 1,256 + 0. The green is torn lumps."
+},
+{
+"src": "s47/g18/f10250.png",
+"crop": [
+560,
+190,
+760,
+260
+],
+"zoom": 4,
+"l1": "3. HEAT ON, own 10250 (the walk), THE ONE UPPER PATCH, film x 560 to 760, y 190 to 260, shown at 4 times, draft. The patch lies at film x 631 to 696, y 222 to 241. The east one is out.",
+"l2": "BELOW the bar, plainly: a row of four dark lumps ringed by lit cracks, about one and a half rows deep (asked three), lumps about 12 px (asked 8.5); largest bright shape 53 film px, 10 long, 6.0 wide (asked 5)."
+},
+{
+"src": "s47/g18/f10250.png",
+"crop": [
+0,
+150,
+960,
+450
+],
+"l1": "4. HEAT ON, own 10250 (the walk), film y 150 to 450, whole width, 1:1, draft. Whole button + 10 px, cap's box and the words' box: 0 film px against OFF and against the join on this frame.",
+"l2": "Submit measured on this tile: cap's box 8,460 orange film px, 498 white film px of the word, whole and single. The upper patch is the small orange net above the button, at film y 222 to 241."
+}
+]
+}

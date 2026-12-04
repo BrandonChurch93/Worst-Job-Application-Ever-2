@@ -1,0 +1,25 @@
+// PROBE, not committed: what the parts found in the way are.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+describe('probe', () => {
+  it('prints', () => {
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() }), out: string[] = []
+    const want = new Set([123, 124, 157, 158, 141, 130, 129, 147, 138, 103, 102, 113, 114, 125, 126, 127])
+    for (const n of [5300, 5454, 5530]) {
+      w.pose(wreckStateOn(n)); w.object.updateMatrixWorld(true)
+      w.object.traverse((o) => {
+        if (!want.has(o.id)) return
+        const m = o as THREE.Mesh, g = m.geometry, mat = m.material as THREE.ShaderMaterial
+        let vis = true; for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) vis = false
+        g.computeBoundingBox(); const b = g.boundingBox!.clone().applyMatrix4(m.matrixWorld)
+        const frag = (mat.fragmentShader ?? ''), i = frag.lastIndexOf('gl_FragColor')
+        out.push(`ID ${o.id} scene ${n} ${vis ? 'SHOWN' : 'hidden'} parent ${o.parent?.name} order ${m.renderOrder} ${m.type}${(m as never as THREE.InstancedMesh).isInstancedMesh ? ' x' + (m as never as THREE.InstancedMesh).count : ''} attrs [${Object.keys(g.attributes).join(',')}] verts ${g.getAttribute('position')?.count} mat ${mat.type} ${mat.name} transparent ${mat.transparent} side ${mat.side} depthWrite ${mat.depthWrite} blending ${mat.blending} uniforms [${Object.keys(mat.uniforms ?? {}).join(',')}] box page x ${(b.min.x + 960).toFixed(0)}..${(b.max.x + 960).toFixed(0)} y ${(540 - b.max.y).toFixed(0)}..${(540 - b.min.y).toFixed(0)} up ${b.min.z.toFixed(0)}..${b.max.z.toFixed(0)} | ${n === 5454 ? frag.slice(Math.max(0, i - 260), i + 120).replace(/\s+/g, ' ') : ''}`)
+      })
+    }
+    console.log(out.join('\n'))
+  })
+})

@@ -1,0 +1,27 @@
+diff --git a/src/boss/film/shots.ts b/src/boss/film/shots.ts
+index a73033aa..2c8efd4c 100644
+--- a/src/boss/film/shots.ts
++++ b/src/boss/film/shots.ts
+@@ -75,7 +75,8 @@ export const ROWS: readonly Row[] = [
+   row('volley', CUE.VOLLEY, 9498, { on: 'arrow', lift: 30, az: 0, rel: true, el: 36, tall: 280, span: 0.2, fov: 40, drop: 0.18 }, undefined, 'the volley: the boss helper'),
+   row('volley-hits', 9498, CUE.FALL, { on: 'boss', lift: 80, az: -70, el: 36, tall: 560, fov: 40 }, { on: 'boss', lift: 80, az: -78, el: 36, tall: 500, fov: 40 }),
+   row('fall', CUE.FALL, CUE.DOWN + 12, { on: 'boss', lift: 100, az: -68, el: 6, tall: 440, fov: 45, drop: 0.06 }),
+-  row('down', CUE.DOWN + 12, CUE.ARMS, { on: 'boss', lift: 40, az: -112, el: 46, tall: 640, fov: 40 }, { on: 'boss', lift: 40, az: -104, el: 50, tall: 700, fov: 40 })
++  row('down', CUE.DOWN + 12, CUE.ARMS, { on: 'boss', lift: 40, az: -112, el: 46, tall: 640, fov: 40 }, { on: 'boss', lift: 40, az: -104, el: 50, tall: 700, fov: 40 }),
++  row('zz', CUE.ARMS, 99999, { on: 'boss', lift: 30, az: -150, el: 13, tall: 520, fov: 45 })
+ ]
+ 
+ const bearing = (from: V3, to: V3): number => Math.atan2(to[1] - from[1], to[0] - from[0]) / RAD
+diff --git a/src/pages/step4/index.ts b/src/pages/step4/index.ts
+index fc113bfc..b3b45cd9 100644
+--- a/src/pages/step4/index.ts
++++ b/src/pages/step4/index.ts
+@@ -233,7 +233,7 @@ export function makePage(): PageLogic {
+   const rowClock = (): number => (firstAt >= 0 && s.clock > firstAt && s.clock - firstAt < 0.75 / config.film.fps ? firstAt : s.clock) - LEAD
+   const shotNow = (): Shot | null => {
+     if (!LOOK1_ON || s.inSocket || s.clock < 0) return null
+-    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock()) ?? fighting()
++    if (s.fin.arms < -5) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock()) ?? fighting()
+     const w = rising()
+     return w ? riseShot(w.r, RISE, w.feet, w.from) : fighting()
+   }

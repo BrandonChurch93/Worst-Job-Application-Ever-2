@@ -1,0 +1,106 @@
+diff --git a/tests/c8-wounds-letters.test.ts b/tests/c8-wounds-letters.test.ts
+index 67707f2f..0d03ad3c 100644
+--- a/tests/c8-wounds-letters.test.ts
++++ b/tests/c8-wounds-letters.test.ts
+@@ -18,9 +18,9 @@ import { makeLayout } from '../src/pages/step4/layout'
+ vi.mock('../src/arena/wreck', async (real) => ({ ...(await real<typeof import('../src/arena/wreck')>()), setOldStands: vi.fn() }))
+ 
+ // Where the finish's lens stands at a film frame (page px, and px over the floor), as the finish's own camera gives it for the film; from above where it gives none.
+-function eyeAt(f: number): { x: number; y: number; z: number } {
++function eyeAt(f: number): { x: number; y: number; z: number; lens: boolean } {
+   const shot = f >= CUE.ARMS && f <= CUE.PRESS ? finishShot((f - CUE.ARMS) / SCENE.fps, marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps)) : null
+-  return shot ? { x: shot.pose.eye[0] + PAGE.w / 2, y: PAGE.h / 2 - shot.pose.eye[1], z: shot.pose.eye[2] } : { x: PAGE.w / 2, y: PAGE.h / 2, z: 1440 }
++  return shot ? { x: shot.pose.eye[0] + PAGE.w / 2, y: PAGE.h / 2 - shot.pose.eye[1], z: shot.pose.eye[2], lens: true } : { x: PAGE.w / 2, y: PAGE.h / 2, z: 1440, lens: false }
+ }
+ 
+ type P = [number, number]
+@@ -124,6 +124,89 @@ describe('the wreck and the letters after the blast', () => {
+     console.log(`LETTERS frames ${first} to ${SCENE.last} (${frames}); pieces drawn a frame ${fewest} to ${most}; kinds ${[...kinds].join(', ')}; within ${NEAR} px of the words ${onWords}, of the button ${onButton}; nearest ${least.toFixed(1)} px`)
+   }, 180000)
+ 
++  it('keeps every piece that is drawn off the orange face of the Submit button and 10 px or more from its outline, from the word Submit and from the words Click to submit, through the lens of the finish on every frame from the fire to the end of the scene', () => {
++    const NEAR = 10
++    const said = makeLayout().defeated
++    const words = rect(said.x, said.y, said.x + said.w, said.y + said.h * 1.33)
++    const button = rect(KEEP.button.x - SIZE.button.w / 2, KEEP.button.y - SIZE.button.h / 2, KEEP.button.x + SIZE.button.w / 2, KEEP.button.y + SIZE.button.h / 2)
++    // (The sheet critic on sheets 52 and 53: nothing on the orange face or within 10 px of a letter. Counted from the frame the beam fires, through the film's own lens while it has one.)
++    const first = CUE.FIRE
++    const fake = new THREE.MeshPhysicalMaterial()
++    const w = makeFilmWounds(7, { standing: fake, fallen: fake, broken: fake } as never)
++    const m = new THREE.Matrix4(), mi = new THREE.Matrix4(), up = new THREE.Matrix4(), v = new THREE.Vector3()
++    // An object's place on its slab's ground: its own matrices up to the wounds' root (the root's is the picture's lean, laid on below).
++    const chain = (o: THREE.Object3D): THREE.Matrix4 => { up.identity(); for (let p: THREE.Object3D | null = o; p && p !== w.object; p = p.parent) { if (p.matrixAutoUpdate) p.updateMatrix(); up.premultiply(p.matrix) } return up }
++    const shown = (o: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true }
++    let frames = 0, most = 0, fewest = Infinity
++    const onFace = [0, 0, 0, 0], onWord = [0, 0, 0, 0], nearOutline = [0, 0, 0, 0], onWords = [0, 0, 0, 0]
++    // The word Submit on the face: MEASURED on the picture at 10250, about 80 by 22 px about the button's middle.
++    const word = rect(KEEP.button.x - 40, KEEP.button.y - 11, KEEP.button.x + 40, KEEP.button.y + 11)
++    const kinds = new Set<string>(), hits: string[] = []
++    try {
++      for (let f = first; f <= SCENE.last; f++) {
++        setFilmFrame(f)
++        w.pose({} as never, 1)
++        const eye = eyeAt(f), lens = eye.lens
++        let drawn = 0
++        const one = (pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, box: boolean): void => {
++          // (quickly past what lies far off: its middle against both boxes, with twice its largest side to spare)
++          const e = m.elements, reach = 2 * Math.max(Math.hypot(e[0]!, e[1]!, e[2]!), Math.hypot(e[4]!, e[5]!, e[6]!), Math.hypot(e[8]!, e[9]!, e[10]!)) * (pos.count > 60 ? 200 : 1) + 2 * Math.abs(e[14]!) + 60
++          const cx = e[12]! + PAGE.w / 2, cy = PAGE.h / 2 - e[13]!
++          drawn++
++          if (pos.count <= 60 && offRect(words, cx, cy) > reach && offRect(button, cx, cy) > reach) return
++          const a: P[] = [], b: P[] = []
++          for (let k = 0; k < pos.count; k++) {
++            // (a plate's own skew in its shader, at its widest)
++            v.set(pos.getX(k) * (box ? 1.56 : 1), pos.getY(k) * (box ? 1.28 : 1), pos.getZ(k)).applyMatrix4(m)
++            const z = Math.max(0, v.z), px = v.x + PAGE.w / 2, py = PAGE.h / 2 - v.y, s = eye.z / Math.max(1, eye.z - z)
++            // as the film's eye sees it on the floor, and with the picture's own lean
++            a.push([eye.x + (px - eye.x) * s, eye.y + (py - eye.y) * s])
++            b.push([px + ARENA.leanX * z, py - ARENA.lean * z])
++          }
++          // (Through the finish's own lens the piece is where that lens sees it; from above, where no such lens is given, also where the picture's lean shows it.)
++          const ha = hull(a), hb = lens ? ha : hull([...a, ...b])
++          const dO = Math.min(apart(ha, button), apart(hb, button)), dS = Math.min(apart(ha, word), apart(hb, word)), dW = Math.min(apart(ha, words), apart(hb, words))
++          const tell = (what: string, d: number): void => { if (hits.length < 12) hits.push(`${f} ${what} ${d.toFixed(1)} at ${cx.toFixed(0)},${cy.toFixed(0)}`) }
++          const band = f < 9900 ? 0 : f < 9966 ? 1 : f < 10047 ? 2 : 3
++          if (dO <= 0) { onFace[band]!++; tell('FACE', dO) }
++          if (dS < NEAR) { onWord[band]!++; tell('SUBMIT', dS) }
++          if (dO < NEAR) { nearOutline[band]!++; tell('OUTLINE', dO) }
++          if (dW < NEAR) { onWords[band]!++; tell('CLICK', dW) }
++        }
++        w.object.traverse((o) => {
++          const mesh = o as THREE.Mesh
++          // (the marks, glows, holes, smoke and dust carry a drawing order of their own and are no pieces)
++          const im = o as THREE.InstancedMesh
++          if (!mesh.isMesh || (!im.isInstancedMesh && mesh.userData.order !== undefined) || !shown(mesh)) return
++          const pos = mesh.geometry.getAttribute('position')
++          if (!im.isInstancedMesh) { kinds.add('whole'); m.copy(chain(mesh)); one(pos, false); return }
++          const box = mesh.geometry.getAttribute('aShape') !== undefined
++          kinds.add(box ? 'plate' : `thrown ${pos.count}`)
++          const base = chain(mesh).clone()
++          for (let i = 0; i < im.count; i++) {
++            im.getMatrixAt(i, mi)
++            if (Math.abs(mi.elements[0]!) + Math.abs(mi.elements[1]!) + Math.abs(mi.elements[2]!) < 1e-6) continue
++            m.multiplyMatrices(base, mi)
++            one(pos, box)
++          }
++        })
++        frames++
++        most = Math.max(most, drawn); fewest = Math.min(fewest, drawn)
++      }
++    } finally { setFilmFrame(null); w.dispose() }
++    // Something is counted on every frame: over a thousand pieces lie there, of every kind.
++    expect(kinds.has('plate') && kinds.has('whole') && kinds.size >= 4, [...kinds].join(', ')).toBe(true)
++    expect(frames).toBe(SCENE.last - first + 1)
++    expect(fewest).toBeGreaterThan(1000)
++    const sum = (n: number[]): number => n.reduce((a, b) => a + b, 0)
++    // Piece-frames, by stretch: fire to 9899 | 9900 to 9965 | 9966 to 10046 | 10047 to the end. None anywhere.
++    expect(sum(onFace), `pieces on the orange face: ${onFace.join(' | ')}; ${hits.join('; ')}`).toBe(0)
++    expect(sum(onWord), `pieces within ${NEAR} px of the word Submit: ${onWord.join(' | ')}; ${hits.join('; ')}`).toBe(0)
++    expect(sum(nearOutline), `pieces within ${NEAR} px of the button's outline: ${nearOutline.join(' | ')}; ${hits.join('; ')}`).toBe(0)
++    expect(sum(onWords), `pieces within ${NEAR} px of Click to submit: ${onWords.join(' | ')}; ${hits.join('; ')}`).toBe(0)
++    console.log(`FACE frames ${first} to ${SCENE.last} (${frames}); pieces drawn a frame ${fewest} to ${most}; on the orange face ${onFace.join(' | ')}; within ${NEAR} px of the word Submit ${onWord.join(' | ')}; of the outline ${nearOutline.join(' | ')}; of Click to submit ${onWords.join(' | ')}`)
++  }, 300000)
++
+   // (The Builder, 2:41 AM MT: dust only as a low dark streak, never a pale haze. 3:30 AM MT: a broad pale blur west of the button at 10076 was the beam's lip dust, still hanging as the day came back.)
+   it('lets the dust the finishing beam throws be gone on the frame after the beam, before the day returns', () => {
+     const end = beamEnd()

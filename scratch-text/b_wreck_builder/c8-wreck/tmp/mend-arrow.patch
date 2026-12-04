@@ -1,0 +1,26 @@
+diff --git a/src/arena/wounds/arrow.ts b/src/arena/wounds/arrow.ts
+index de9eb162..df21048f 100644
+--- a/src/arena/wounds/arrow.ts
++++ b/src/arena/wounds/arrow.ts
+@@ -141,6 +141,21 @@ export function hidesFinish(px: number, py: number, z: number, half: number, fra
+   return false
+ }
+ 
++// (The sheet critic on sheets 52 and 53: nothing on the orange face of the Submit button or within 10 px of a letter, of Submit or of Click to submit, through any lens of the finish.)
++// Does a thing of this half size at (px, py), `z` px over the floor, lie on the button's box or on the words' box as that lens sees it at a film frame, or within `pad` px of either?
++// Measured on the floor: the thing is laid along its line of sight onto the floor, and grows with it.
++export function coversFace(px: number, py: number, z: number, half: number, frame: number, pad = 0): boolean {
++  const e = finishEyeAt(frame)
++  if (!e) return false
++  // (A tumbling piece: its lowest, middle and highest reach, each laid along its own line of sight.)
++  for (const at of half > 0 ? [Math.max(0, z - half), z, z + half] : [z]) {
++    if (at >= e.z - 1) continue
++    const t = e.z / (e.z - at), qx = e.x + (px - e.x) * t, qy = e.y + (py - e.y) * t
++    const face = Math.hypot(Math.max(0, Math.abs(qx - FALLEN.x) - SIZE.button.w / 2), Math.max(0, Math.abs(qy - FALLEN.y) - SIZE.button.h / 2))
++    if (face < half * t + pad || offWords(qx, qy) < half * t + pad) return true
++  }
++  return false
++}
+ let halts: Halt[] | null = null
+ export function arrowHalts(): readonly Halt[] {
+   if (halts) return halts

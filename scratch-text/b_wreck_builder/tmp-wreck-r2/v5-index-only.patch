@@ -1,0 +1,51 @@
+diff --git a/src/arena/wounds/index.ts b/src/arena/wounds/index.ts
+index bff3556c..ba9ed2ae 100644
+--- a/src/arena/wounds/index.ts
++++ b/src/arena/wounds/index.ts
+@@ -12,7 +12,7 @@ import { studio } from '../../post/studio'
+ import type { Emitter } from '../../real/types'
+ import { lavaAt } from '../lava'
+ import { woundHeat } from './lights'
+-import { slabMatrix } from '../lava/slabs'
++import { LANDING, slabMatrix } from '../lava/slabs'
+ import { carriedAt } from './carry'
+ import { UNDER, underlit } from '../lava/under'
+ import { ARENA, EYE, PAGE, SLABS } from '../layout'
+@@ -673,6 +673,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+     root.matrix.set(1, 0, k * ARENA.leanX, 0, 0, 1, k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, k / EYE, 1)
+     root.matrixWorldNeedsUpdate = true
+     stands?.pose(f, faded)
++    // Whether a thing that is gone from the file's frame `at` is gone on the frame on the screen. (The machine's landing, the Builder's order 674, 5:55 PM MT
++    // Dec 3: what leaves the button's ground with the boss's fall (furrow.ts clearedAt) leaves on the hull's strike where the film rests before the fall: by the
++    // fight's own count, slabs.ts LANDING. Everything else, and all of it with the lengths off, by the file's frame as before.)
++    const leftBy = (f: number, at: number): boolean => (LANDING && at === CUE.FALL ? playedNow(f) >= LANDING.strike : f >= at)
+     rafts.forEach((raft, i) => {
+       if (WOUND.ride > 0) slabMatrix(i, f, raft.group.matrix)
+       else raft.group.matrix.identity()
+@@ -680,7 +684,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       if (raft.boxes) {
+         raft.wedges.forEach((w, n) => {
+           const age = (f - (w.from ?? HOLES[w.hole]!.born)) / fps
+-          if (age < 0 || f >= raft.sweptW![n]!) { raft.boxes!.setMatrixAt(n, none); return }
++          if (age < 0 || leftBy(f, raft.sweptW![n]!)) { raft.boxes!.setMatrixAt(n, none); return }
+           // A plate the shock wall lifts jumps as the wall passes and comes down tipped.
+           const hop = w.from !== undefined && !w.life && age < WOUND.wedge.hopLong ? SHOCK.slam.high[0] * WOUND.wedge.hop * Math.sin((Math.PI * age) / WOUND.wedge.hopLong) : 0
+           const stands = standsAt(raft.trodW![n]!, playedNow(f))
+@@ -698,7 +702,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       }
+       if (raft.panes) {
+         raft.glass.forEach((l, n) => {
+-          if (f < l.born + 6 || f >= raft.sweptG![n]!) { raft.panes!.setMatrixAt(n, none); return }
++          if (f < l.born + 6 || leftBy(f, raft.sweptG![n]!)) { raft.panes!.setMatrixAt(n, none); return }
+           m4.compose(v.set(l.x, l.y, 1.2), q.setFromEuler(e.set(0.05 * Math.sin(l.turn * 3), 0.05 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size, l.size * l.flat, 3))
+           raft.panes!.setMatrixAt(n, m4)
+         })
+@@ -710,7 +714,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+           const flat = (l.plate || l.chunk) && !!raft.slabs
+           const into = flat ? raft.slabs! : raft.stones!
+           if (flat) raft.stones!.setMatrixAt(n, none)
+-          if (!at.shown || f >= raft.sweptL![n]!) { into.setMatrixAt(n, none); return }
++          if (!at.shown || leftBy(f, raft.sweptL![n]!)) { into.setMatrixAt(n, none); return }
+           // The power-up's burst blows a chip that lies near the arrow outward.
+           let lift = 0
+           if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z; lift = b.z }

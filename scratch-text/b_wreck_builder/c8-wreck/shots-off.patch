@@ -1,0 +1,13 @@
+diff --git a/src/boss/film/shots.ts b/src/boss/film/shots.ts
+index 8fb4a3da..7c2736bc 100644
+--- a/src/boss/film/shots.ts
++++ b/src/boss/film/shots.ts
+@@ -23,7 +23,7 @@ const OVER: Lens = { on: 'arrow', lift: 30, az: 10, rel: true, el: 22, tall: 220
+ const SLAMMED = CUE.SLAM + 12
+ const row = (name: string, from: number, until: number, a: Lens | null, b?: Lens, todo?: string): Row => ({ name, from, until, a, ...(b ? { b } : {}), ...(todo ? { todo } : {}) })
+ 
+-export const SHOTS_ON = true
++export const SHOTS_ON = false
+ // How far the picture is set down, as a share of its height, so that nothing that matters stands under the health bar.
+ export const UNDER_BAR = 0.08
+ export const ROWS: readonly Row[] = [

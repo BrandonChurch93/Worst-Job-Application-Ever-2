@@ -1,0 +1,206 @@
+--- a/src/arena/wounds/cuts.ts
++++ b/src/arena/wounds/cuts.ts
+@@ -4,7 +4,7 @@
+ import { hash01 } from '../../core/random'
+ import { KEEP, nearKeep, pushClear } from '../clear'
+ import { ARENA, PAGE, PANES, PILLARS } from '../layout'
+-import { filmLens } from '../../boss/film/shots'
++import { filmLens, type FilmLens } from '../../boss/film/shots'
+ import { lx, ly, slabOf, type Lump } from './plan'
+ import { ARROW, SIGHT, arrowHalts, inSight, nearArrow, offArrow } from './arrow'
+ 
+@@ -14,7 +14,11 @@
+   waist: { cut: [0.42, 0.56], shot: [0.2, 0.3] }, gone: { cut: 0, shot: 44 },
+   // A shot pillar beside a place the arrow rests under a close lens (the Builder, 10:28 AM MT: beside the arrow the stump filled the frame): broken lower, to `share` of the height, with a steep torn top; the upper part is thrown to the far side from the lens of that rest, `off` px and more, `arc` px high on its way.
+   // near: how close to the resting arrow that is, px. least: the lowest point of the torn top, px. rubble: how many lumps stay at its foot, how far from its middle, their sizes, px.
+-  low: { near: 120, share: 1 / 3, slope: 0.5, jag: 5, least: 4, off: 80, arc: 46, rubble: 12, far: [36, 74], size: [5, 15] },
++  // (The Builder, 5:22 PM MT, December 2: "the top of cut pillar 4 lies as the new lens asks"; "the stump's torn face STAYS AS IT IS ON THE TIP, so that nothing can change
++  // from ARMS to the press by construction". MEASURED by the wiring helper with the face following the lens: 77 and 141 px at the picture's top right corner on two frames of
++  // the walk.) face: the way a low stump's torn face slopes, by the pillar's index, radians, arena frame: the way its top went on the join. It is kept here as a number and
++  // does not follow the lens of the arrow's rest, which only says where the top lies; so a lens that is moved moves the top and never the stump.
++  low: { near: 120, share: 1 / 3, slope: 0.5, jag: 5, least: 4, off: 80, arc: 46, rubble: 12, far: [36, 74], size: [5, 15], face: { 4: 0.9434230552347144 }, unseen: { pad: 16, more: 0.06 } },
+   // How steep the cut face is, radians, and how rough: a beam leaves a clean slanted face, a shot a torn one.
+   slope: { cut: [0.3, 0.46], shot: [0.1, 0.22] }, jag: { cut: 1.4, shot: 8 },
+   // The upper part: seconds it slides down the face, how far (in sides), seconds it falls, the bounce.
+@@ -38,6 +42,8 @@
+   // the way the face slopes down and the upper part goes (radians, arena frame), how long that part is, how far from the foot its near end rests
+   dir: number; long: number; off: number
+   slide: number
++  // the way the torn face itself slopes down: the stump's top and the top's torn end, and the dust of the break. The same as dir but at a low stump (CUT.low.face).
++  face: number
+   // broken low beside a resting arrow
+   low?: boolean
+ }
+@@ -45,7 +51,7 @@
+ // The height of the cut face over the point (u, v) of the pillar's section, measured from the floor.
+ export function faceAt(c: PillarCut, u: number, v: number): number {
+   const rough = c.jag * (hash01(c.id, Math.round(u * 3) * 31 + Math.round(v * 3), 401) - 0.5) * 2
+-  const z = c.waist - Math.tan(c.slope) * (u * Math.cos(c.dir) + v * Math.sin(c.dir)) + rough
++  const z = c.waist - Math.tan(c.slope) * (u * Math.cos(c.face) + v * Math.sin(c.face)) + rough
+   return c.low ? Math.max(CUT.low.least + 0.3 * rough, z) : z
+ }
+ 
+@@ -61,6 +67,56 @@
+   return best
+ }
+ 
++// (The Builder, 6:03 PM MT, December 2, on the critic's digest 498: the lying top of a pillar broken low lies wholly out of the picture of the arrow's rest beside it.)
++// The lenses of that rest, and whether a point of the arena (z up) stands in one's picture, the frame taken wider by `more` of its half on every side.
++function restLenses(from: number, to: number): FilmLens[] {
++  const out: FilmLens[] = []
++  for (let f = from; f <= to; f += 2) { const l = filmLens(f); if (l) out.push(l) }
++  return out
++}
++function inPicture(l: FilmLens, x: number, y: number, z: number, more: number): boolean {
++  const d = [l.target[0] - l.eye[0], l.target[1] - l.eye[1], l.target[2] - l.eye[2]], n = Math.hypot(d[0]!, d[1]!, d[2]!) || 1
++  const f = [d[0]! / n, d[1]! / n, d[2]! / n]
++  const s = [f[1]! * l.up[2] - f[2]! * l.up[1], f[2]! * l.up[0] - f[0]! * l.up[2], f[0]! * l.up[1] - f[1]! * l.up[0]], m = Math.hypot(s[0]!, s[1]!, s[2]!) || 1
++  const r = [s[0]! / m, s[1]! / m, s[2]! / m], u = [r[1]! * f[2]! - r[2]! * f[1]!, r[2]! * f[0]! - r[0]! * f[2]!, r[0]! * f[1]! - r[1]! * f[0]!]
++  const v = [x - l.eye[0], y - l.eye[1], z - l.eye[2]]
++  const deep = v[0]! * f[0]! + v[1]! * f[1]! + v[2]! * f[2]!
++  if (deep <= 1) return false
++  const half = deep * Math.tan((l.fov * Math.PI) / 360) * (1 + more)
++  return Math.abs(v[0]! * r[0]! + v[1]! * r[1]! + v[2]! * r[2]!) < half * (PAGE.w / PAGE.h) && Math.abs(v[0]! * u[0]! + v[1]! * u[1]! + v[2]! * u[2]!) < half
++}
++// Whether any of a lying top stands in one of those pictures: its box on the floor from `off` to `off + long` along `dir` from the foot (arena frame), taken `pad` px larger on every side.
++export function topSeen(lenses: readonly FilmLens[], x: number, y: number, dir: number, off: number, long: number): boolean {
++  const side = ARENA.pillar.side, U = CUT.low.unseen, dx = Math.cos(dir), dy = Math.sin(dir)
++  for (const l of lenses) for (let i = 0; i <= 14; i++) {
++    const s = off - U.pad + ((long + 2 * U.pad) * i) / 14
++    for (const w of [-1, 0, 1]) for (const z of [0, side / 2, side + U.pad]) if (inPicture(l, x + dx * s - dy * w * (side / 2 + U.pad), y + dy * s + dx * w * (side / 2 + U.pad), z, U.more)) return true
++  }
++  return false
++}
++// The same for a cut as it lies: null where no arrow rests beside it.
++export function topInRest(c: PillarCut, rest: { from: number; to: number } | undefined): boolean | null {
++  return rest ? topSeen(restLenses(Math.max(c.born, rest.from), rest.to), c.x, c.y, c.dir, c.off, c.long) : null
++}
++
++// The place a lying top takes among the offsets and the ways of CUT, the ways counted from `first`: the first FREE one.
++// A thrown top (low) keeps to the far side, no more than a sixth of a turn off the way from the lens, and starts no nearer than CUT.low.off.
++// With lenses of a rest (lensed) it takes the first free place that is `unseen`, on the far side first and then on any side; where none is unseen, the first free place as before.
++// With no free place at all: the first way at the first offset.
++export function topPlace(first: number, low: boolean, lensed: boolean, free: (dir: number, off: number) => boolean, unseen: (dir: number, off: number) => boolean): { dir: number; off: number } {
++  let dir = first, off: number = CUT.off[0], found = false
++  for (const far of low && lensed ? [true, false] : [true]) for (const o of CUT.off) {
++    if (low && o < CUT.low.off) continue
++    for (const w of CUT.ways) {
++      if (low && far && Math.abs(w) > 1.05) continue
++      if (!free(first + w, o)) continue
++      if (!found) { dir = first + w; off = o; found = true }
++      if (!lensed || unseen(first + w, o)) return { dir: first + w, off: o }
++    }
++  }
++  return { dir, off }
++}
++
+ export function pillarCuts(): PillarCut[] {
+   const P = ARENA.pillar, half = P.side / 2
+   const out: PillarCut[] = []
+@@ -87,10 +143,11 @@
+       }
+       return true
+     }
+-    let dir = first, off: number = CUT.off[0]
+-    // (A thrown top keeps to the far side: no more than a sixth of a turn off the way from the lens.)
+-    search: for (const o of CUT.off) { if (low && o < CUT.low.off) continue; for (const w of CUT.ways) { if (low && Math.abs(w) > 1.05) continue; if (free(first + w, o)) { dir = first + w; off = o; break search } } }
+-    out.push({ index: b.index, id: b.id, born: b.frame, how, x: lx(p.x), y: ly(p.y), slab: slabOf(p.x, p.y), waist, slope: low ? CUT.low.slope : span(CUT.slope[how], hash01(b.id, 3, 400)), jag: low ? CUT.low.jag : CUT.jag[how], dir, long, off, slide: CUT.slide[how], ...(low ? { low } : {}) })
++    const kept = low ? (CUT.low.face as Readonly<Record<number, number>>)[b.index] : undefined
++    // (Out of the picture of that rest, whole, where a free way is: topPlace above.)
++    const lenses = rest ? restLenses(Math.max(b.frame, rest.from), rest.to) : []
++    const { dir, off } = topPlace(first, low, lenses.length > 0, free, (d, o) => !topSeen(lenses, lx(p.x), ly(p.y), d, o, long))
++    out.push({ index: b.index, id: b.id, born: b.frame, how, x: lx(p.x), y: ly(p.y), slab: slabOf(p.x, p.y), waist, slope: low ? CUT.low.slope : span(CUT.slope[how], hash01(b.id, 3, 400)), jag: low ? CUT.low.jag : CUT.jag[how], dir, long, off, slide: CUT.slide[how], face: kept ?? dir, ...(low ? { low } : {}) })
+   }
+   return out
+ }
+--- a/src/arena/wounds/stands.ts
++++ b/src/arena/wounds/stands.ts
+@@ -288,7 +288,7 @@
+     for (const g of [stump, half]) { g.visible = false; g.traverse((o) => { o.frustumCulled = false }) }
+     // The sparks and dust of the cut at the waist, the smoke off the hot face, the dust where the upper part lands.
+     const dx = Math.cos(c.dir), dy = Math.sin(c.dir)
+-    for (let j = 0; j < 4; j++) puffs.push({ slab: c.slab, puff: { x: c.x, y: c.y, z: c.waist, size: 34 + 10 * j, born: c.born, smoke: false, seed: (n * 7 + j) / 61, far: 40 + 22 * j, wx: Math.cos(c.dir + j * 1.57), wy: Math.sin(c.dir + j * 1.57) } })
++    for (let j = 0; j < 4; j++) puffs.push({ slab: c.slab, puff: { x: c.x, y: c.y, z: c.waist, size: 34 + 10 * j, born: c.born, smoke: false, seed: (n * 7 + j) / 61, far: 40 + 22 * j, wx: Math.cos(c.face + j * 1.57), wy: Math.sin(c.face + j * 1.57) } })
+     if (hot) for (let j = 0; j < 2; j++) puffs.push({ slab: c.slab, puff: { x: c.x, y: c.y, z: c.waist, size: 26 + 8 * j, born: c.born + 8 + 14 * j, smoke: true, seed: (n * 5 + j) / 37, far: 90 + 40 * j, wx: dx * 20, wy: dy * 20 } })
+     const down = c.born + Math.round((c.slide + CUT.fall) * fps)
+     for (let j = 0; j < 5; j++) puffs.push({ slab: c.slab, puff: { x: c.x + dx * (c.off + (c.long * j) / 4), y: c.y + dy * (c.off + (c.long * j) / 4), z: 0, size: 40 + 9 * (j % 3), born: down, smoke: false, seed: (n * 11 + j) / 53, far: 46 + 14 * (j % 2), wx: -dy * (j % 2 ? 1 : -1), wy: dx * (j % 2 ? 1 : -1) } })
+--- /dev/null
++++ b/tests/c8-wounds-top.test.ts
+@@ -0,0 +1,77 @@
++// (The sheet critic's digest 498, point 1, December 2, on the camera's rest beside pillar 4: the lying top read as "a pale faceted boulder beside a dark stump", its torn end alone in
++// the frame. The Builder, 6:03 PM MT: of the critic's two ways, "(ii) the top lies wholly out of this frame"; 6:30 PM MT: "Way (ii) is the way.")
++// The top of a pillar broken low beside a resting arrow lies out of every picture of that rest, by a rule and with no place pinned: among the free places, far side first.
++import { describe, expect, it } from 'vitest'
++import { CUT, pillarCuts, topPlace, topSeen } from '../src/arena/wounds/cuts'
++import type { FilmLens } from '../src/boss/film/shots'
++
++const all = (): boolean => true
++const none = (): boolean => false
++const lens = (eye: [number, number, number], target: [number, number, number], fov = 40): FilmLens => ({ row: 'test', eye, target, up: [0, 0, 1], fov })
++const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9
++
++describe('where the top of a cut pillar comes to lie', () => {
++  it('lies at the first free place when no lens of a rest is asked, as it always did', () => {
++    // A pillar cut by a beam, no rest beside it: the first offset, the first way.
++    expect(topPlace(0.3, false, false, all, none)).toEqual({ dir: 0.3, off: CUT.off[0] })
++    // The first free one in the order of the offsets and, within an offset, of the ways.
++    const w3 = CUT.ways[3]!
++    expect(topPlace(0.3, false, false, (d, o) => o === CUT.off[1] && near(d, 0.3 + w3), none)).toEqual({ dir: 0.3 + w3, off: CUT.off[1] })
++    // A top thrown beside a rest: no nearer than CUT.low.off and on the far side only (no more than a sixth of a turn off the way from the lens).
++    expect(topPlace(0.3, true, false, all, none)).toEqual({ dir: 0.3, off: CUT.low.off })
++    const side = CUT.ways.find((w) => Math.abs(w) > 1.05)!
++    expect(topPlace(0.3, true, false, (d) => near(d, 0.3 + side), none)).toEqual({ dir: 0.3, off: CUT.off[0] })
++    // Nothing free at all: the first way at the first offset.
++    expect(topPlace(0.3, true, true, none, all)).toEqual({ dir: 0.3, off: CUT.off[0] })
++  })
++  it("takes the first free place that stands in no picture of the rest, on the far side first and then on any side", () => {
++    const offs = CUT.off.filter((o) => o >= CUT.low.off)
++    expect(offs.length).toBeGreaterThanOrEqual(3)
++    // Unseen from the third offset on, one way of the far side only: that one, though nearer places are free.
++    const got = topPlace(1, true, true, all, (d, o) => o >= offs[2]! && near(d, 1 - 1))
++    expect(got).toEqual({ dir: 0, off: offs[2] })
++    // Unseen only on the near side: the far side is asked through every offset first, then any side.
++    const sideways = CUT.ways.filter((w) => Math.abs(w) > 1.05)
++    expect(sideways.length).toBeGreaterThan(0)
++    const last = sideways[sideways.length - 1]!
++    expect(topPlace(1, true, true, all, (d, o) => o === offs[0] && near(d, 1 + last))).toEqual({ dir: 1 + last, off: offs[0] })
++    // A far side place further out wins over a near side place close by.
++    expect(topPlace(1, true, true, all, (d, o) => (o === offs[offs.length - 1] && near(d, 1)) || (o === offs[0] && near(d, 1 + last)))).toEqual({ dir: 1, off: offs[offs.length - 1] })
++    // Never a place that is not free, however unseen.
++    expect(topPlace(1, true, true, (d, o) => o === offs[1] && near(d, 1 + CUT.ways[1]!), all)).toEqual({ dir: 1 + CUT.ways[1]!, off: offs[1] })
++  })
++  it('lies as before where no free place is out of the picture: the rule changes nothing then', () => {
++    for (const first of [0, 0.9434, -2.1]) for (const free of [all, (d: number, o: number) => o >= CUT.off[2]! && Math.cos(d - first) > 0.5, (d: number) => Math.sin(d * 7) > 0]) {
++      expect(topPlace(first, true, true, free, none)).toEqual(topPlace(first, true, false, free, none))
++    }
++  })
++  it('counts a top as seen when any of its box stands in a picture, and not when the lens looks elsewhere', () => {
++    const long = 145
++    // A lens south of the foot, looking down at it: the top lying east of the foot is in its picture.
++    expect(topSeen([lens([0, -600, 300], [0, 0, 0])], 0, 0, 0, 80, long)).toBe(true)
++    // The same lens turned to look away from it: behind the lens, not seen.
++    expect(topSeen([lens([0, -600, 300], [0, -1200, 0])], 0, 0, 0, 80, long)).toBe(false)
++    // A top far off to the side of a narrow picture: not seen; with one of several lenses turned to it: seen.
++    expect(topSeen([lens([0, -600, 300], [0, 0, 0], 20)], 2000, 0, 0, 80, long)).toBe(false)
++    expect(topSeen([lens([0, -600, 300], [0, 0, 0], 20), lens([0, -600, 300], [2100, 0, 0], 20)], 2000, 0, 0, 80, long)).toBe(true)
++    // No lens, nothing seen.
++    expect(topSeen([], 0, 0, 0, 80, long)).toBe(false)
++    // Its torn end alone at the frame's edge counts: the box is taken larger and the picture wider.
++    expect(CUT.low.unseen.pad).toBeGreaterThanOrEqual(10)
++    expect(CUT.low.unseen.more).toBeGreaterThanOrEqual(0.04)
++    // A top whose near end stands just inside the picture's east edge and runs out of it: seen. Moved on along its own way until all of it is out: not seen.
++    const l = lens([0, -600, 300], [0, 0, 0])
++    let out = -1
++    for (let x = 0; x <= 1600; x += 20) if (!topSeen([l], x, 0, 0, 80, long)) { out = x; break }
++    expect(out).toBeGreaterThan(100)
++    for (let x = out; x <= out + 800; x += 40) expect(topSeen([l], x, 0, 0, 80, long)).toBe(false)
++  })
++  it('keeps every top of the film at one of the offsets of the rule, a thrown one no nearer than its least', () => {
++    const cuts = pillarCuts()
++    expect(cuts.length).toBeGreaterThan(0)
++    for (const c of cuts) {
++      expect(CUT.off as readonly number[]).toContain(c.off)
++      if (c.low) expect(c.off).toBeGreaterThanOrEqual(CUT.low.off)
++    }
++  })
++})

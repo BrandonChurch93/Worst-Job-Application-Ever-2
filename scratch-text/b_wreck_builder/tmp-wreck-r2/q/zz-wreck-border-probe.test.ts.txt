@@ -1,0 +1,47 @@
+// PROBE, not committed: the wounds' light numbers at film 12832 (my body) against the old wounds at old frame 10070.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { makeFilmWounds } from '../src/arena/wounds'
+import { now } from '../src/arena/wounds/stuff'
+import { setFilmFrame } from '../src/boss/film/cues'
+import { GRID, exact } from '../src/scenes/fight/clock'
+import { lastBeam } from '../src/scenes/fight/kit/wreck'
+import { wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const secondsOf = (at: string): number => exact(at) / GRID.fps
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+const dump = (): string => Object.entries(now).map(([k, u]) => { const v = (u as { value: unknown }).value; return `${k}=${typeof v === 'number' ? v.toFixed(4) : v && typeof v === 'object' && 'toArray' in (v as object) ? (v as THREE.Vector3).toArray().map((x) => x.toFixed(3)).join('/') : '?'}` }).join(' ')
+const marks = (o: THREE.Object3D): string => { let n = 0, shown = 0; o.traverse((x) => { if (Math.abs(x.renderOrder - 45.7) < 1e-6 || Math.abs(x.renderOrder - 45.75) < 1e-6) { n++; let v = true; for (let p: THREE.Object3D | null = x; p; p = p.parent) v = v && p.visible; if (v) shown++ } }); return `${shown} of ${n} shown` }
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = []
+    const body = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    for (const film of [12617, 12776, 12832]) {
+      const s = wreckStateAt((film - 7004) / 60, secondsOf)
+      body.pose(s)
+      out.push(`MINE film ${film} floor ${s.floor.toFixed(3)} marks ${marks(body.object)} :: ${dump()}`)
+    }
+    const s = wreckStateAt(secondsOf('56.1'), secondsOf); body.pose(s)
+    out.push(`MINE border floor ${s.floor.toFixed(3)} marks ${marks(body.object)} :: ${dump()}`)
+    const g = new THREE.Group(), old = makeFilmWounds(7, kit(), g)
+    for (const f of [10069, 10070, 10071]) { setFilmFrame(f); old.pose(null as never, 0, undefined, null); out.push(`OLD frame ${f} marks ${marks(old.object)} :: ${dump()}`) }
+    // The mark meshes one by one: my body at the border's state against the old body at 10070.
+    const sig = (o: THREE.Object3D): string[] => { const list: string[] = []; o.updateMatrixWorld(true); o.traverse((x) => { if (!(Math.abs(x.renderOrder - 45.7) < 1e-6 || Math.abs(x.renderOrder - 45.75) < 1e-6)) return; const m = x as THREE.Mesh, mat = m.material as THREE.ShaderMaterial, g = m.geometry; let h = 0; for (const [name, at] of Object.entries(g.attributes)) { const arr = (at as THREE.BufferAttribute).array as ArrayLike<number>; let q = 0; for (let i = 0; i < arr.length; i++) q = (q * 31 + Math.round(arr[i]! * 1000)) | 0; h = (h * 131 + q + name.length) | 0 } const own = Object.entries(mat.uniforms).filter(([, u]) => !Object.values(now).includes(u as never)).map(([k, u]) => `${k}:${typeof u.value === 'number' ? u.value : u.value && (u.value as { isTexture?: boolean }).isTexture ? 'tex' + (u.value as THREE.Texture).id : JSON.stringify(u.value)}`).join(','); list.push(`${x.parent?.name} ro${x.renderOrder} vis${x.visible} geo${h} idx${g.index?.count ?? -1} dr${g.drawRange.start}-${g.drawRange.count} tr${mat.transparent} bl${mat.blending} dt${mat.depthTest} dw${mat.depthWrite} fs${mat.fragmentShader.length} mw${m.matrixWorld.elements.map((e) => e.toFixed(2)).join('/')} own[${own}]`) }); return list }
+    setFilmFrame(10070); old.pose(null as never, 0, undefined, null); const b = sig(old.object)
+    body.pose(wreckStateAt((12832 - 7004) / 60, secondsOf)); const a = sig(body.object)
+    let same = 0; a.forEach((line, i) => { if (line === b[i]) same++; else out.push(`DIFF ${i}\n  MINE ${line}\n  OLD  ${b[i]}`) })
+    out.push(`MARK MESHES same ${same} of ${a.length} (old has ${b.length})`); out.push(`SAMPLE ${a[0]}`)
+    const meshes = (o: THREE.Object3D): THREE.Mesh[] => { const l: THREE.Mesh[] = []; o.traverse((x) => { if (Math.abs(x.renderOrder - 45.7) < 1e-6 || Math.abs(x.renderOrder - 45.75) < 1e-6) l.push(x as THREE.Mesh) }); return l }
+    const mm = meshes(body.object), oo = meshes(old.object)
+    for (const n of [0, 1]) for (const [name, at] of Object.entries(mm[n]!.geometry.attributes)) {
+      const x = at as THREE.BufferAttribute, y = oo[n]!.geometry.getAttribute(name) as THREE.BufferAttribute
+      const per: number[] = new Array(x.itemSize).fill(0); let lo = Infinity, hi = -Infinity, olo = Infinity, ohi = -Infinity, late = 0
+      for (let i = 0; i < x.array.length; i++) if (Math.abs(x.array[i]! - y.array[i]!) > 1e-4) { per[i % x.itemSize]!++; lo = Math.min(lo, x.array[i]!); hi = Math.max(hi, x.array[i]!); olo = Math.min(olo, y.array[i]!); ohi = Math.max(ohi, y.array[i]!); if (x.array[i]! > 10069.8) late++ }
+      out.push(`ATTR mesh${n} ${name} size${x.itemSize} count${x.count}/${y.count} differ per part ${per.join(',')} mine ${lo}..${hi} old ${olo}..${ohi} over10069.8:${late} sameObject:${x === y}`)
+    }
+    setFilmFrame(null)
+    console.log('\n' + out.join('\n'))
+  })
+})

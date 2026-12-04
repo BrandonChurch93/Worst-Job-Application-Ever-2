@@ -1,0 +1,97 @@
+--- a/src/arena/wounds/plan.ts
++++ b/src/arena/wounds/plan.ts
+@@ -162,7 +162,11 @@
+     const wx = p.x + Math.cos(outward) * long * Math.cos(tip), wy = p.y + Math.sin(outward) * long * Math.cos(tip)
+     // No lifted piece where the arrow rests afterwards.
+     if (nearArrow(wx + PAGE.w / 2, PAGE.h / 2 - wy, o.born, long + 20)) continue
+-    out.push({ hole: n, x: wx, y: wy, out: outward, long, wide, thick, tip, turn: 0.5 * (h(o.id, 120 + j, 302) - 0.5), shade: 0.62 + 0.38 * h(o.id, 140 + j, 302), slab: o.slab })
++    // (The sheet critic on sheet 81s, 6:04 AM MT, December 2, of such a plate through the slam's low lens: "a ribbon lying on the floor"; "out of this view, or solid and
++    // dark-sided; either".) In a low lens's way it is a solid wedge of the floor (Wedge.heave): no hollow under it, dark broken sides, a lit lip; and none is broken loose on the
++    // slab he lies on when the slam lands, which breaks then (TIPPED.under).
++    if (low && onLay(wx, wy, long / 2)) continue
++    out.push({ hole: n, x: wx, y: wy, out: outward, long, wide, thick, tip, turn: 0.5 * (h(o.id, 120 + j, 302) - 0.5), shade: low ? 0.9 + 0.1 * h(o.id, 140 + j, 302) : 0.62 + 0.38 * h(o.id, 140 + j, 302), slab: o.slab, ...(low ? { heave: true } : {}) })
+   }
+   return out
+ }
+@@ -183,12 +187,21 @@
+   // does not rest. Where the first push already left it clear of both, as on every piece of join cb4be3a6, nothing is changed.
+   if (nearKeep(at.x, at.y).d >= KEEP.clear) return at
+   const edge = inside(pushClear(at.x, at.y, 14, salt % 2 === 0))
++  // (MEASURED 7:15 AM MT, December 2, on the slam tree: nine pieces of five wounds slid to the one first free place, page (475,496), and lay there as one heap: the "white box"
++  // of sheet 82o.) Not every piece to the first free place: each takes one of the first REST_SPREAD.places free places along the edge by its own number and stands
++  // off the edge by its own measure.
++  let skip = Math.floor(h(salt, Math.round(px), 415) * REST_SPREAD.places), first: { x: number; y: number } | null = null
++  const off = 14 + REST_SPREAD.off * h(salt, Math.round(py), 416)
+   for (let k = 0; k <= 40; k++) for (const s of salt % 2 === 0 ? [1, -1] : [-1, 1]) {
+-    const q = inside(pushClear(edge.x + s * k * 12, edge.y, 14, salt % 2 === 0))
+-    if (nearKeep(q.x, q.y).d >= KEEP.clear && !nearArrow(q.x, q.y, born, 0) && !overBar(q.x, q.y)) return q
++    if (k === 0 && s !== (salt % 2 === 0 ? 1 : -1)) continue
++    const q = inside(pushClear(edge.x + s * k * 12, edge.y, off, salt % 2 === 0))
++    if (nearKeep(q.x, q.y).d < KEEP.clear || nearArrow(q.x, q.y, born, 0) || overBar(q.x, q.y)) continue
++    first ??= q
++    if (skip-- <= 0) return q
+   }
+-  return edge
++  return first ?? edge
+ }
++const REST_SPREAD = { places: 7, off: 26 } as const
+ // A thrown piece: where it starts, where it comes to rest and stays, its size, the seconds it is in the air and how high it goes.
+ // chunk: a small block broken out of the floor, drawn in the floor's own stuff with a pale top and dark broken sides, lying on its flat side (not a tumbled stone).
+ export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean; gone?: number; streak?: number; plate?: boolean; chunk?: boolean; thick?: number; breaks?: boolean; slab0?: number; lava?: boolean; floor?: boolean; face?: [number, number, number]; faceAt?: number; rollRate?: number }
+@@ -771,6 +784,29 @@
+   }
+   return false
+ }
++// Is a place on the slab he lies on when the slam lands (TIPPED.under), with `more` px round it?
++function onLay(x: number, y: number, more: number): boolean {
++  const lay = slamLay()
++  return !!lay && Math.hypot(x - lay.x, y - lay.y) < Math.max(TIPPED.under.long, TIPPED.under.wide) / 2 + more
++}
++// Does the slam's low lens see a place on the floor, on any frame it stands low (to 30 frames past the landing of the feet)? Its least distance from that eye in page px, or
++// null where the lens never turns to it or the film has no such lens. SEEN: half: the half angle of that lens's picture across, with a margin (MEASURED on the slam tree:
++// about 675 film px at 960 for a page px one px from the eye, so half the picture is atan(480 / 675) = 0.62); px: that scale; most: the widest piece in film px at 960 that
++// may lie in that picture (the sheet critic on sheet 81s: "each piece under about 60 px (the standing bound)").
++export const SEEN = { half: 0.66, px: 675, most: 60 } as const
++export function slamSeen(x: number, y: number): number | null {
++  let best: number | null = null
++  for (const s of lyingSights()) {
++    if (s.f > SLAM_AT.frame + 30) break
++    if (s.e[2]! > WAY.lens) continue
++    let d = Math.atan2(y - s.e[1]!, x - s.e[0]!) - Math.atan2(s.a[1]! - s.e[1]!, s.a[0]! - s.e[0]!)
++    d = Math.atan2(Math.sin(d), Math.cos(d))
++    if (Math.abs(d) >= SEEN.half) continue
++    const far = Math.hypot(x - s.e[0]!, y - s.e[1]!)
++    if (best === null || far < best) best = far
++  }
++  return best
++}
+ // (The Builder, 11:51 PM MT, December 1: "bare floor where he lands and lies (8250 to 8682)"; 12:49 AM MT, December 2: "Keep a clear patch under him and one body length
+ // round him free of plates, piles and dark wedges; cracks may run up to it"; and no skid mark of mine: the acting helper owns it.) The line from where he comes down after the
+ // slam has thrown him to where he lies. r: the patch under him and a body length more, free of plates, chips, thrown pieces and soot; patch: the patch itself, where no dry crack runs.
+@@ -868,6 +904,26 @@
+     { ...w, x: w.x + sx * b, y: w.y + sy * b, wide: wb, tip: w.tip * (0.3 + 0.35 * h(id, 4, 389)), turn: w.turn + 0.07 * (h(id, 5, 389) - 0.5), shade: w.shade * (0.95 + 0.05 * h(id, 7, 389)), seed: id + 1 }
+   ]
+ }
++// A low plate the slam's low lens sees (slamSeen): solid pieces side by side, each no wider than SEEN.most film px in that picture, each tipped its own share of the plate's
++// tip and turned a little its own way, a thin split between them. (The sheet critic on sheet 81s, of the plate as two hollow halves: "a ribbon lying on the floor"; "out of
++// this view, or solid and dark-sided".) Null where that lens does not see it: there it stays in its two halves.
++export function lowParts(w: Wedge): Wedge[] | null {
++  const run = w.long * Math.cos(w.tip), mx = w.x - (Math.cos(w.out) * run) / 2, my = w.y - (Math.sin(w.out) * run) / 2
++  const d = slamSeen(mx, my)
++  if (d === null) return null
++  const id = Math.round(w.x * 7 + w.y * 13), n = Math.max(2, Math.ceil((w.wide * SEEN.px) / d / (SEEN.most * 0.8)))
++  const share = Array.from({ length: n }, (_, i) => 0.7 + 0.6 * h(id, 20 + i, 389)), sum = share.reduce((a, b) => a + b, 0)
++  const sx = -Math.sin(w.out + w.turn), sy = Math.cos(w.out + w.turn), out: Wedge[] = []
++  let at = -w.wide / 2
++  share.forEach((k, i) => {
++    const wide = (w.wide * k) / sum, off = at + wide / 2
++    at += wide
++    // (the highest of them is the plate's own tip; its neighbours lie lower, none flat)
++    const tip = w.tip * (i === Math.floor(h(id, 19, 389) * n) ? 1 : 0.4 + 0.5 * h(id, 40 + i, 389))
++    out.push({ ...w, x: w.x + sx * off, y: w.y + sy * off, wide: wide - LOW_GAP[1], tip, turn: w.turn + 0.1 * (h(id, 60 + i, 389) - 0.5), shade: 0.9 + 0.08 * h(id, 80 + i, 389), heave: true, sink: 0, seed: id + i })
++  })
++  return out
++}
+ // The split between a low plate's two pieces: a thin dark line from its low end to where the two broken ends part.
+ export function lowSplit(w: Wedge): Crack {
+   const id = Math.round(w.x * 7 + w.y * 13)

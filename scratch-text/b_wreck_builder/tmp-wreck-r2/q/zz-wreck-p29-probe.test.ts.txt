@@ -1,0 +1,59 @@
+// PROBE, not committed: what of the wreck is large in the lens's frame, nearer than the machine, on the kill's named frames.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { exact, KILL_EYES, killEye, killMachine, lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+describe('probe', () => {
+  it('prints', () => {
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), sight: null }), out: string[] = []
+    const rows: [number, number][] = [[5436, 0], [5450, 0], [5524, 1], [5536, 1]]
+    for (const [n, r] of rows) {
+      const row = KILL_EYES[r]!, machine = killMachine(n), eye = killEye(row, machine)
+      const cam = new THREE.PerspectiveCamera(row.fov, 16 / 9, 1, 20000)
+      cam.up.set(0, 0, 1); cam.position.set(eye[0] - 960, 540 - eye[1], eye[2]); cam.lookAt(machine[0] - 960, 540 - machine[1], row.lift)
+      cam.updateMatrixWorld(true); cam.updateProjectionMatrix()
+      const reach = Math.hypot(eye[0] - machine[0], eye[1] - machine[1], eye[2] - row.lift)
+      w.pose(wreckStateOn(n)); w.object.updateMatrixWorld(true)
+      const found: { area: number; line: string }[] = []
+      const see = (box: THREE.Box3, mat: THREE.Matrix4, label: string): void => {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, near = Infinity, behind = 0
+        const c = new THREE.Vector3(), mid = box.getCenter(new THREE.Vector3()).applyMatrix4(mat)
+        for (let k = 0; k < 8; k++) {
+          c.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(mat)
+          const d = c.clone().applyMatrix4(cam.matrixWorldInverse); if (-d.z < 1) { behind++; continue }
+          near = Math.min(near, -d.z); c.project(cam)
+          x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); y0 = Math.min(y0, c.y); y1 = Math.max(y1, c.y)
+        }
+        if (behind === 8 || near > reach * 0.9) return
+        const a0 = Math.max(-1, x0), a1 = Math.min(1, x1), b0 = Math.max(-1, y0), b1 = Math.min(1, y1)
+        if (a1 <= a0 || b1 <= b0) return
+        const area = ((a1 - a0) * (b1 - b0)) / 4
+        if (area < 0.004) return
+        const size = box.getSize(new THREE.Vector3())
+        found.push({ area, line: `  ${(area * 100).toFixed(1)}% of frame, ${(near / reach * 100).toFixed(0)}% of the way${behind ? ' (partly behind lens)' : ''}, frame x ${((a0 + 1) * 480).toFixed(0)}-${((a1 + 1) * 480).toFixed(0)} y ${((1 - b1) * 270).toFixed(0)}-${((1 - b0) * 270).toFixed(0)} of 960x540; page (${(mid.x + 960).toFixed(0)},${(540 - mid.y).toFixed(0)}) ${mid.z.toFixed(0)} up; own size ${size.x.toFixed(0)}x${size.y.toFixed(0)}x${size.z.toFixed(0)}; ${label}` })
+      }
+      w.object.traverse((o) => {
+        const m = o as THREE.Mesh
+        if (!m.isMesh) return
+        let vis = true, names = ''; for (let p: THREE.Object3D | null = o; p; p = p.parent) { if (!p.visible) vis = false; if (p.name) names = p.name + '/' + names }
+        if (!vis) return
+        const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox()
+        const b = g.boundingBox!, whole = b.max.x - b.min.x > 1500
+        const im = m as never as THREE.InstancedMesh
+        const mat = Array.isArray(m.material) ? m.material[0]! : m.material
+        const label = `${names} id ${o.id} order ${m.renderOrder} ${mat.type}${mat.transparent ? ' see-through' : ' solid'}${whole ? ' WHOLE-PAGE SHEET' : ''}`
+        if (whole) return
+        if (im.isInstancedMesh) {
+          const t = new THREE.Matrix4()
+          for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, t); if (Math.hypot(t.elements[0]!, t.elements[1]!, t.elements[2]!) < 1e-6) continue; see(b, t.premultiply(m.matrixWorld), `${label} #${i}`) }
+        } else see(b, m.matrixWorld, label)
+      })
+      found.sort((a, b) => b.area - a.area)
+      out.push(`SCENE ${n} (film ${7004 + n}) eye page (${eye[0].toFixed(0)},${eye[1].toFixed(0)}) ${eye[2].toFixed(0)} up, machine (${machine[0].toFixed(0)},${machine[1].toFixed(0)}), ${found.length} parts over 0.4% of the frame nearer than 90% of the way:`)
+      for (const f of found.slice(0, 16)) out.push(f.line)
+    }
+    console.log(out.join('\n'))
+  })
+})

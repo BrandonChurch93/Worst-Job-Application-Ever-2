@@ -1,0 +1,26 @@
+diff --git a/src/boss/film/shots.ts b/src/boss/film/shots.ts
+index a73033aa..f3edadd5 100644
+--- a/src/boss/film/shots.ts
++++ b/src/boss/film/shots.ts
+@@ -29,7 +29,7 @@ const OVER: Lens = { on: 'arrow', lift: 30, az: 10, rel: true, el: 22, tall: 220
+ const SLAMMED = CUE.SLAM + 12
+ const row = (name: string, from: number, until: number, a: Lens | null, b?: Lens, todo?: string): Row => ({ name, from, until, a, ...(b ? { b } : {}), ...(todo ? { todo } : {}) })
+ 
+-export const SHOTS_ON = true
++export const SHOTS_ON = false
+ // How far the picture is set down, as a share of its height, so that nothing that matters stands under the health bar.
+ export const UNDER_BAR = 0.08
+ export const ROWS: readonly Row[] = [
+diff --git a/src/pages/step4/index.ts b/src/pages/step4/index.ts
+index fc113bfc..b3b45cd9 100644
+--- a/src/pages/step4/index.ts
++++ b/src/pages/step4/index.ts
+@@ -233,7 +233,7 @@ export function makePage(): PageLogic {
+   const rowClock = (): number => (firstAt >= 0 && s.clock > firstAt && s.clock - firstAt < 0.75 / config.film.fps ? firstAt : s.clock) - LEAD
+   const shotNow = (): Shot | null => {
+     if (!LOOK1_ON || s.inSocket || s.clock < 0) return null
+-    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock()) ?? fighting()
++    if (s.fin.arms < -5) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock()) ?? fighting()
+     const w = rising()
+     return w ? riseShot(w.r, RISE, w.feet, w.from) : fighting()
+   }

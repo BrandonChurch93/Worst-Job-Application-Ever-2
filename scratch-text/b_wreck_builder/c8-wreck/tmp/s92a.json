@@ -1,0 +1,48 @@
+{
+"out": "sheet-92a.png",
+"heads": [
+"SHEET 92a, the wreck helper, 10:26 PM MT Dec 2, free disk 2202 MB. THE UPPER PATCH OUT (the critic's ask a) AND THE VEIN'S SIDE LIGHT TORN ON 10106. NOT A CANDIDATE. Draft. Scratch, no commit.",
+"Join cb4be3a6: red 10,416 film px on own 10106, 22,955 on 10250, 23,711 on 10370; bright orange of the low strip 344, 948 and 914 film px. Red = R over 140 and R over 1.6 B, outside the cap's box + 12.",
+"State B (draw g21): red 27,134 film px on own 10250 = 18.2 in 100 over the join (19.6 with the patch); 26,368 on 10370 = 11.2 in 100. Whole button + 10, cap's box, words' box: 0 film px against OFF and join.",
+"BELOW THE BAR, both: as heat the walk does not read hot (the critic's ruling of 10:18 PM); and the tearing on 10106 is too weak: the left blot is still a soft cloud (tiles 2 and 3)."
+],
+"tiles": [
+{
+"src": "s47/g21/f10250.png",
+"l1": "1. HEAT ON, STATE B, own 10250 (the walk), whole frame, 1:1, draft. THE UPPER PATCH IS OUT. Cyan box: where it lay. Against state A (draw g18): 1,157 film px changed, all inside film x 629 to 697,",
+"l2": "y 221 to 243; 0 film px changed anywhere else. Submit measured on this tile: cap's box 8,460 orange film px, 498 white film px of the word, whole and single. Nothing else changed.",
+"boxes": [
+[
+625,
+217,
+701,
+247
+]
+]
+},
+{
+"src": "s47/dbg5/f10106.png",
+"crop": [
+380,
+438,
+720,
+532
+],
+"zoom": 2,
+"l1": "2. BEFORE (state A), heat ON, own 10106 (the blast just ended), the low strip, film x 380 to 720, y 438 to 532, shown at 2 times, draft. No button in this cut (its box ends at y 388).",
+"l2": "Bright orange in film y 440 and below: 1,767 film px. The left blot a soft cloud, the middle a broad mass with a soft smear under it."
+},
+{
+"src": "s47/g21/f10106.png",
+"crop": [
+380,
+438,
+720,
+532
+],
+"zoom": 2,
+"l1": "3. AFTER (state B: the vein's side light torn by lumps, crust and seams before own 10230 only), the same frame and cut, at 2 times, draft. No button in this cut.",
+"l2": "Bright orange in film y 440 and below: 1,644 film px. A few more dark seams; the left blot STILL a soft cloud: only the third of this light above the walk's level is torn. BELOW the bar."
+}
+]
+}

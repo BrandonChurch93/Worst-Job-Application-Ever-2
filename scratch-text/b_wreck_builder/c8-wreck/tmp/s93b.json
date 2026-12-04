@@ -1,0 +1,47 @@
+{
+ "out": "sheet-93b.png",
+ "heads": [
+  "SHEET 93b, the wreck helper, 11:10 PM MT Dec 2, free disk 2019 MB. OWN 10106 (the blast just ended), THE LOW STRIP AT TWICE: STATE B, C2 AND C3. NOT FOR THURSDAY. Draft. Scratch, no commit.",
+  "Join cb4be3a6: red 10,416 film px on own 10106; bright orange of the low strip 344 film px. Each tile: film x 380 to 720, y 438 to 532, shown at 2 times. No button in this cut (its box ends at film y 388).",
+  "Whole frame, each state: cap's box, whole button, ring box + 10 against OFF: 0 film px (OFF differs from the join by 22 film px in the cap's box there). Lit by me within 30 film px of it: 38 film px, nearest 25.",
+  "BELOW THE BAR, said plainly: C3 is the first where the lumps part and glow from the heart, but the middle still reads as a tortoise shell of like lumps, and the left blot keeps a soft smear under its lumps."
+ ],
+ "tiles": [
+  {
+   "src": "s47/g21/f10106.png",
+   "crop": [
+    380,
+    438,
+    720,
+    532
+   ],
+   "zoom": 2,
+   "l1": "1. STATE B (sheet 92a's tile 3, for the eye), heat ON, own 10106, the low strip at 2 times, draft. Bright orange in film y 440 and below: 1,644 film px. Red on the whole frame 23,378 film px.",
+   "l2": "The left blot a soft cloud, the middle one orange field under a net of dark joints."
+  },
+  {
+   "src": "s47/g23/f10106.png",
+   "crop": [
+    380,
+    438,
+    720,
+    532
+   ],
+   "zoom": 2,
+   "l1": "2. STATE C2 (the side light torn whole, cores rounded and graded), heat ON, the same frame and cut at 2 times, draft. Bright orange in film y 440 and below: 1,329 film px. Red, whole frame: 21,248 film px.",
+   "l2": "Still an orange field under a net: the lumps are lit whole, edge to edge. BELOW the bar."
+  },
+  {
+   "src": "s47/g24/f10106.png",
+   "crop": [
+    380,
+    438,
+    720,
+    532
+   ],
+   "zoom": 2,
+   "l1": "3. STATE C3 (C2 and: each lump of the torn beds and of the side light glows from its heart, dark at its rim), the same frame and cut at 2 times, draft. Bright orange 1,203 film px. Red 18,721 film px.",
+   "l2": "The joints are dark and wide now and the lumps part; widest new bright shape 8.5 film px, longest 47. The lumps are too alike in size. BELOW the bar by my eye."
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+for t in tip heat; do cd /home/user/workspace/wja-scratch/c8/wreck/$t; npx vitest run tests/c8-wounds.test.ts -t "film frame" > /tmp/wreck-vt3-$t.out 2>&1; echo "EXIT $?" >> /tmp/wreck-vt3-$t.out; done

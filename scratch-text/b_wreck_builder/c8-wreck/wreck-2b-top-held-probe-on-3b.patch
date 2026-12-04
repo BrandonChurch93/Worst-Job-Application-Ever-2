@@ -1,0 +1,24 @@
+--- a/src/arena/wounds/cuts.ts
++++ b/src/arena/wounds/cuts.ts
+@@ -117,6 +117,9 @@
+   return { dir, off }
+ }
+ 
++// PROBE ONLY, in no commit: see where it is read below. Off unless the build's environment says VITE_WJA_TOP_HELD=1.
++const TOP_HELD = import.meta.env.VITE_WJA_TOP_HELD === '1'
++
+ export function pillarCuts(): PillarCut[] {
+   const P = ARENA.pillar, half = P.side / 2
+   const out: PillarCut[] = []
+@@ -146,7 +149,10 @@
+     const kept = low ? (CUT.low.face as Readonly<Record<number, number>>)[b.index] : undefined
+     // (Out of the picture of that rest, whole, where a free way is: topPlace above.)
+     const lenses = rest ? restLenses(Math.max(b.frame, rest.from), rest.to) : []
+-    const { dir, off } = topPlace(first, low, lenses.length > 0, free, (d, o) => !topSeen(lenses, lx(p.x), ly(p.y), d, o, long))
++    let { dir, off } = topPlace(first, low, lenses.length > 0, free, (d, o) => !topSeen(lenses, lx(p.x), ly(p.y), d, o, long))
++    // PROBE ONLY, in no commit (the Builder, 5:22 PM MT, December 2: "a probe-only switch (an env name, off by default, in no commit) that also holds the TOP at its old
++    // direction"). With VITE_WJA_TOP_HELD=1 in the environment of the build the top of a low stump lies the way its kept face slopes, at the first rest that is free there.
++    if (TOP_HELD && kept !== undefined) { dir = kept; off = CUT.off[0]; for (const o of CUT.off) { if (o < CUT.low.off) continue; if (free(kept, o)) { off = o; break } } }
+     out.push({ index: b.index, id: b.id, born: b.frame, how, x: lx(p.x), y: ly(p.y), slab: slabOf(p.x, p.y), waist, slope: low ? CUT.low.slope : span(CUT.slope[how], hash01(b.id, 3, 400)), jag: low ? CUT.low.jag : CUT.jag[how], dir, long, off, slide: CUT.slide[how], face: kept ?? dir, ...(low ? { low } : {}) })
+   }
+   return out

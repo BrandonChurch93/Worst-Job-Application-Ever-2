@@ -1,0 +1,56 @@
+// PROBE, not committed: the five moved stones of 54.1 against the cap on the screen (lens row FI-09 of the camera's d2937631), for a few shifts.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { mixRig, poseOf } from '../src/boss/finish/camera'
+import { rigOf } from '../src/boss/film/shots'
+import { exact } from '../src/scenes/fight/clock'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+const smooth = (x: number): number => x * x * (3 - 2 * x)
+const A = { on: 'arena', at: [1780, 485], az: -125, el: 28, lift: 100, tall: 520, fov: 45, open: 0 } as never, B = { on: 'arena', at: [1100, 560], az: -125, el: 35, tall: 1050, fov: 45, open: 0 } as never
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = []
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    const held = w.fliers.filter((f) => f.long !== 60)
+    out.push(`== ${held.length} stones; leave at ${held.map((f) => `(${f.x.toFixed(0)},${f.y.toFixed(0)}) long ${f.long}`).join(' ')}`)
+    const t0 = exact('54.1'), t1 = exact('55.1')
+    const worst: string[] = held.map(() => '')
+    for (let k = 0; k <= 116; k++) {
+      const n = Math.ceil(t0) + k, u = Math.min(1, (n - t0) / (t1 - t0))
+      const hero: [number, number, number] = [40, -80, 200], machine: [number, number, number] = [840, 59, 0]
+      const x = Math.min(1, Math.max(0, (u - 0.05) / 0.4)), pose = poseOf(mixRig(rigOf(A, hero, machine), rigOf(B, hero, machine), smooth(x)))
+      const cam = new THREE.PerspectiveCamera(pose.fov, 16 / 9, 1, 20000)
+      cam.position.set(...pose.eye); cam.up.set(...(pose.up ?? [0, 0, 1])); cam.lookAt(new THREE.Vector3(...pose.target)); cam.updateMatrixWorld(true); cam.updateProjectionMatrix()
+      const scr = (p: THREE.Vector3): [number, number, number] => { const d = -p.clone().applyMatrix4(cam.matrixWorldInverse).z; const q = p.clone().project(cam); return [960 + q.x * 960, 540 - q.y * 540, d] }
+      w.pose(wreckStateOn(n)); w.object.updateMatrixWorld(true)
+      const c = new THREE.Vector3(1800 + (1180 - 1800) * u - 960, 540 - (481 + (606 - 481) * u), 68 + 4 * u * (1 - u) * 300); let cx0 = 1e9, cx1 = -1e9, cy0 = 1e9, cy1 = -1e9
+      for (let a = 0; a < 32; a++) { const s = scr(new THREE.Vector3(c.x + 96 * Math.cos(a * Math.PI / 16), c.y + 36.5 * Math.sin(a * Math.PI / 16), c.z)); cx0 = Math.min(cx0, s[0]); cx1 = Math.max(cx1, s[0]); cy0 = Math.min(cy0, s[1]); cy1 = Math.max(cy1, s[1]) }
+      const cd = scr(c)[2]
+      const rows = held.map((f, i) => {
+        const m = f.mesh; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox!
+        const mat = new THREE.Matrix4(); m.getMatrixAt(f.at, mat)
+        if (![0, 1, 2, 4, 5, 6, 8, 9, 10].some((j) => mat.elements[j] !== 0)) return `#${i} gone`
+        mat.premultiply(m.matrixWorld)
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z1 = -1e9, z0 = 1e9, d0 = 1e9, px = 0, py = 0
+        for (const bx of [bb.min.x, bb.max.x]) for (const by of [bb.min.y, bb.max.y]) for (const bz of [bb.min.z, bb.max.z]) { const v = new THREE.Vector3(bx, by, bz).applyMatrix4(mat), s = scr(v); x0 = Math.min(x0, s[0]); x1 = Math.max(x1, s[0]); y0 = Math.min(y0, s[1]); y1 = Math.max(y1, s[1]); z1 = Math.max(z1, v.z); z0 = Math.min(z0, v.z); d0 = Math.min(d0, s[2]); px += v.x / 8; py += v.y / 8 }
+        const over = Math.max(0, Math.min(x1, cx1) - Math.max(x0, cx0)) > 0 && Math.max(0, Math.min(y1, cy1) - Math.max(y0, cy0)) > 0
+        const gx = px + 960, gy = 540 - py
+        const p5 = (gx > 1707 && gx < 1802 && gy > 301 && gy < 401 && z0 < 122) || (gx > 1762 && gx < 1903 && gy > 228 && gy < 358 && z0 < 63)
+        const off = x1 < 0 || x0 > 1920 || y1 < 0 || y0 > 1080
+        const tag = `${over ? (d0 < cd ? 'FRONT-OF-CAP' : 'behind-cap') : ''}${p5 ? ' IN-PILLAR5' : ''}${off ? ' off-screen' : ''}`
+        if (over && d0 < cd) worst[i] += ` F+${k}`
+        if (p5) worst[i] += ` P+${k}`
+        if (off) worst[i] += ` o+${k}`
+        return `#${i} (${gx.toFixed(0)},${gy.toFixed(0)}) z${z0.toFixed(0)}..${z1.toFixed(0)} scr y${y0.toFixed(0)} ${tag}`
+      })
+      if (k % 6 === 0 || k < 14) out.push(`  +${k}: cap scr x${cx0.toFixed(0)}..${cx1.toFixed(0)} y${cy0.toFixed(0)}..${cy1.toFixed(0)} | ${rows.join(' | ')}`)
+    }
+    worst.forEach((s, i) => out.push(`WORST #${i}:${s || ' none'}`))
+    w.dispose()
+    console.log(out.join('\n'))
+  })
+})

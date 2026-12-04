@@ -1,0 +1,94 @@
+{
+ "out": "sheet-674-wreck-2.png",
+ "per": 3,
+ "heads": [
+  "ORDER 674, THE WRECK HELPER, sheet 2, 5:52 PM MT Dec 3, free disk 1,155 MB. TRIAL, in no commit and in no film. Draft, 960 by 540, the film's own lens, real size.",
+  "Draws f674h and f674i: Thursday's head bd814772 + overlay md5 8c0d9379 + the boss's trial 5 (md5 429d3a51) + my trial. Not the boss's later trials, not the arena's patch.",
+  "Own frame = played + 391. EVEN played frames only. 'With' = my trial shown; 'without' = the same draw with my new piece hidden. Counts are film px, with against without.",
+  "VARIANT B (the lead, 5:30 PM): stones and loose pieces lie by own 12078, dust gone by own 12080. Probe (not a picture): 'Tests  2 passed (2)', 'VITEST EXIT 0': every piece the",
+  "same on own 12078, 12080, 12096, 12124. After the cut, played 11708: 0 film px differ. Played 11688 (own 12079): 17,996 differ (3,099 by 24 levels+); 11704: 7,761 (3,064).",
+  "BELOW THE BAR, said plainly: (1) FORBIDDEN, tile 7: on played 11676 a puff of my dust stands over the cap's upper edge, 14 film px above the word (582 film px by 3 levels+ in",
+  "x 734-781, y 275-298). To be mended next. (2) Through this low lens the dust is one lumpy cloud left of the leg, not a ring. (3) The stones are few and small (tiles 5, 6).",
+  "(4) The cracks are thin lines. (5) My pieces of the hit are not drawn on own 11997 and 11998 (the flash is white over the place); they fly from 11997 and show from 11999."
+ ],
+ "thirds": [],
+ "crops": [
+  {
+   "src": "tmp/s2-t1.png",
+   "crop": [
+    0,
+    0,
+    960,
+    110
+   ],
+   "l1": "1. THE HIT, own 11997 (played 11606), film x 440-920, y 140-250. Cyan: the word's box. Nothing of mine is drawn on this frame: 0 film px differ in the whole frame.",
+   "l2": "Submit: 0 film px differ in the word's box (x 654-731, y 187-206). Cap region x 640-770, y 180-232: orange 688 with, 688 without. The flash over the word is the fight's."
+  },
+  {
+   "src": "tmp/s2-t2.png",
+   "crop": [
+    0,
+    0,
+    960,
+    110
+   ],
+   "l1": "2. Own 11999 (played 11608), same place. Sparks and plating leave the place struck (left of the hull's blade). 10,584 film px differ (4,125 by 24 levels+).",
+   "l2": "Submit: 0 film px differ in the word's box (x 684-756, y 192-212); nearest differing px 28 film px from it. Orange 1,287 with, 1,287 without; white 345 and 345."
+  },
+  {
+   "src": "tmp/s2-t3.png",
+   "crop": [
+    0,
+    0,
+    960,
+    170
+   ],
+   "l1": "3. Own 12001 and 12003 (played 11610, 11612), film x 330-810, y 60-230. Three plates of 48 to 62 page px fly off up and down the picture; the spark fan goes back toward him.",
+   "l2": "Submit: in the cap's region 0 film px differ on both (11610: orange 1,447 and 1,447, nearest 7 px; 11612: 1,310 and 1,310, nearest 41 px). Nothing of mine across him."
+  },
+  {
+   "src": "tmp/s2-t4.png",
+   "crop": [
+    0,
+    0,
+    960,
+    130
+   ],
+   "l1": "4. THE STRIKE is own 12060 = played 11669, odd, not a picture. Film x 80-560, y 340-470. Left: before. Right: 2nd frame of it: cracks open, first dust under the leg.",
+   "l2": "Submit: not in this crop. In the whole frame on 11670: 0 film px differ within 8 px of the cap; nearest differing px 132 film px. 22,156 differ (6,770 by 24 levels+)."
+  },
+  {
+   "src": "tmp/s2-t5.png",
+   "crop": [
+    0,
+    0,
+    960,
+    130
+   ],
+   "l1": "5. Own 12063 and 12067 (played 11672, 11676). The dust rolls out low from under the leg; a few stones are in the air (ochre flecks). 11672: 27,784 differ; 11676: 25,403.",
+   "l2": "Submit: not in this crop. 11672: 0 film px within 8 px of the cap, nearest 168 px. 11676: NOT clear of the cap, see tile 7. The orange hole is my older crater, re-keyed."
+  },
+  {
+   "src": "tmp/s2-t6.png",
+   "crop": [
+    0,
+    0,
+    960,
+    130
+   ],
+   "l1": "6. Own 12075 and 12095 (played 11684, 11704). Left: dust thinning, stones down. Right: REST. The bright crack and dark floor at the lower left are the arena's slab drop,",
+   "l2": "not mine (in 'without' alike). Submit: not in this crop. 11704: 0 film px within 8 px of the cap, nearest 145 px. 11684: no 'without' drawn: UNKNOWN."
+  },
+  {
+   "src": "tmp/s2-t7.png",
+   "crop": [
+    0,
+    0,
+    960,
+    130
+   ],
+   "l1": "7. THE FAULT: own 12067 (played 11676), film x 480-960, y 230-360, with and without. Cyan: a puff of my dust over the flames at the cap's upper edge.",
+   "l2": "Submit: the word itself: 0 film px differ by 3 levels+ below y 298; the word is at about y 312 to 326. FORBIDDEN as it stands (on the cap). On 11688: 27 film px by 3 levels+ at x 782-792, y 289-294."
+  }
+ ]
+}

@@ -1,0 +1,290 @@
+--- a/src/arena/wounds/arrow.ts
++++ b/src/arena/wounds/arrow.ts
+@@ -9,6 +9,7 @@
+ import { feetFor, finishShot, marksOf } from '../../boss/finish/camera'
+ import { finishBeamAt } from '../../boss/film/beam'
+ import { SIZE } from '../../boss/look1/pose'
++import { played } from './pairs'
+ 
+ // A place the arrow stays at (page px) and the film frames it is there.
+ export interface Halt { x: number; y: number; from: number; to: number; gap: number }
+@@ -195,13 +196,53 @@
+ // (For a test: the plan under another film's rests.)
+ let asRests: readonly Halt[] | null = null
+ export function withRests<T>(list: readonly Halt[], run: () => T): T { const was = asRests; asRests = list; try { return run() } finally { asRests = was } }
++// Every moment the film plays up to the fight's end with the fight's film-only length on (pairs.ts), in order: his place then and the frame of the file that is on the screen,
++// which is the number a wound's first frame is written in. Before the fight by the frame of the file, as ever; inside it by the wiring helper's pairs, his place from the fight
++// helper's place at the fight's own frame. Not past the fight's end: from there the finish has him, and its places are kept below (finishPlace, wordPlaces) and by the arena's
++// kept line; the film's path asked there gives the script's parked pointer at (1340,240), where nobody stands. Empty with the length off.
++export interface Moment { x: number; y: number; z: number; f: number }
++let moments: (Moment | null)[] | null = null
++let momentsAt: Map<number, Moment[]> | null = null
++function playedMoments(): readonly (Moment | null)[] {
++  if (moments) return moments
++  moments = []
++  momentsAt = new Map()
++  const on = played()
++  if (!on) return moments
++  for (let f = CUE.FORMED; f < on.pairs[0]![1]; f++) { const a = arrowAt(f); moments.push(a ? { x: a.x, y: a.y, z: a.z ?? 0, f } : null) }
++  for (const [own, file] of on.pairs) { const q = on.placeIn(own); moments.push(q ? { x: q[0], y: q[1], z: q[2], f: file } : null) }
++  for (const m of moments) if (m) { const l = momentsAt.get(m.f); if (l) l.push(m); else momentsAt.set(m.f, [m]) }
++  return moments
++}
++// Where he is while frame f of the file is on the screen: one place with the length off (the film's path), and with it on every place of his in the played frames that show
++// this frame of the file (inside a hold he fights on while the wounds stand still), and none past the fight's end, where the finish has him.
++export function arrowsAt(f: number): readonly { x: number; y: number; z?: number }[] {
++  const on = played()
++  if (on) { playedMoments(); return momentsAt!.get(f) ?? [] }
++  const a = arrowAt(f)
++  return a ? [a] : []
++}
+ let halts: Halt[] | null = null
+ export function arrowHalts(): readonly Halt[] {
+   if (asRests) return asRests
+   if (halts) return halts
+   halts = []
+   let open: Halt | null = null, last: { x: number; y: number } | null = null
+-  for (let f = CUE.FORMED; f <= SCENE.last + 1; f++) {
++  if (played()) {
++    // The same rule as below over the played moments. A rest is `least` played frames long, however few frames of the file pass in them: a rest inside a hold begins and
++    // ends on one frame of the file.
++    let count = 0, was = CUE.FORMED
++    const shut = (): void => { if (open && count > ARROW.least) halts!.push(open); open = null }
++    for (const p of playedMoments()) {
++      if (p && last && Math.hypot(p.x - last.x, p.y - last.y) <= ARROW.slow) {
++        if (open && Math.hypot(p.x - open.x, p.y - open.y) > ARROW.gap / 2) shut()
++        if (!open) { open = { x: p.x, y: p.y, from: was, to: p.f, gap: ARROW.gap }; count = 2 } else { open.to = p.f; count++ }
++      } else shut()
++      last = p
++      if (p) was = p.f
++    }
++    shut()
++  } else for (let f = CUE.FORMED; f <= SCENE.last + 1; f++) {
+     const p = f <= SCENE.last ? arrowAt(f) : null
+     const still = !!p && !!last && Math.hypot(p.x - last.x, p.y - last.y) <= ARROW.slow
+     if (still && p) {
+@@ -226,6 +267,8 @@
+ // Does the arrow, resting or passing, come within `within` px of (px, py) at any film frame from `born` on? (His place on the floor, as the film's path gives it.)
+ let walked: ({ x: number; y: number } | null)[] | null = null
+ export function arrowPasses(px: number, py: number, born: number, within: number): boolean {
++  // (With the fight's length on: every played moment, dated by the frame of the file on the screen then.)
++  if (played()) return playedMoments().some((m) => !!m && m.f >= Math.floor(born) && Math.hypot(px - m.x, py - m.y) < within)
+   if (!walked) { walked = []; for (let f = CUE.FORMED; f <= SCENE.last; f++) walked.push(arrowAt(f) ?? null) }
+   for (let f = Math.max(CUE.FORMED, Math.floor(born)); f <= SCENE.last; f++) {
+     const a = walked[f - CUE.FORMED]
+--- a/src/arena/wounds/feet.ts
++++ b/src/arena/wounds/feet.ts
+@@ -3,6 +3,7 @@
+ // height over the floor = p.feet[i][1] * p.scale + p.ground). No number of the fight is copied here: when its path moves, what is trodden flat moves with it.
+ import { FIGHT, fightPoseAt } from '../../boss/fight/choreo'
+ import { PAGE } from '../layout'
++import { played } from './pairs'
+ 
+ // near: a thing whose edge lies within this many px of a foot is under it. flat: px over the floor it may still stand then. down: the frames in which it goes down before the foot comes.
+ export const TROD = { near: 20, flat: 10, down: 4 } as const
+@@ -13,6 +14,18 @@
+ export function footfalls(): readonly Foot[] {
+   if (feet) return feet
+   feet = []
++  // (The Builder, 5:46 AM MT, December 2: with the fight's film-only length on, every played frame of the fight by the wiring helper's pairs: the pose at the fight's own
++  // frame, dated by the frame of the file that is on the screen then, so a footfall inside a hold is known. With the length off the loop below runs as on join cb4be3a6.)
++  const on = played()
++  if (on) {
++    for (const [own, file] of on.pairs) {
++      const p = on.poseIn(own)
++      if (!p) continue
++      const k = p.scale ?? FIGHT.scale
++      for (const ft of p.feet) feet.push({ frame: file, x: p.x + ft[0] * k, y: p.y, high: ft[1] * k + (p.ground ?? 0) })
++    }
++    return feet
++  }
+   for (let f = FIGHT.from; f < FIGHT.until; f++) {
+     const p = fightPoseAt(f)
+     if (!p) continue
+--- a/src/arena/wounds/furrow.ts
++++ b/src/arena/wounds/furrow.ts
+@@ -8,7 +8,7 @@
+ import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
+ import { PAGE } from '../layout'
+ import type { Puff } from './stuff'
+-import { byFinish, coversFace, FINISH, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
++import { arrowsAt, byFinish, coversFace, FINISH, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
+ import { lumpAt, lx, ly, slabOf, type Lump, type Wedge } from './plan'
+ 
+ export const FURROW = {
+@@ -570,8 +570,9 @@
+ // Does a thrown piece stay FURROW.blown.arrow px or more (and its own half) from the arrow, in space where he flies, on every frame it is in the air?
+ export function wayClear(to: Lump, carry?: Carry): boolean {
+   for (let f = Math.ceil(to.born); f <= to.born + to.air * 60 + 1; f++) {
+-    const him = arrowAt(f), p = carry?.(to, f) ?? lumpAt(to, (f - to.born) / 60)
+-    if (him && Math.hypot(p.x - lx(him.x), p.y - ly(him.y), p.z - (him.z ?? 0)) < FURROW.blown.arrow + to.size / 2) return false
++    // (arrowsAt: with the fight's film-only length on he may be in many places while one frame of the file stands on the screen.)
++    const p = carry?.(to, f) ?? lumpAt(to, (f - to.born) / 60)
++    for (const him of arrowsAt(f)) if (Math.hypot(p.x - lx(him.x), p.y - ly(him.y), p.z - (him.z ?? 0)) < FURROW.blown.arrow + to.size / 2) return false
+   }
+   return true
+ }
+--- a/tests/c8-wounds.test.ts
++++ b/tests/c8-wounds.test.ts
+@@ -19,6 +19,20 @@
+ 
+ vi.mock('../src/arena/wreck', async (real) => ({ ...(await real<typeof import('../src/arena/wreck')>()), setOldStands: vi.fn() }))
+ 
++// (The Builder, 5:46 AM MT, December 2, "two clocks": with the fight's film-only length on the fight is played over more frames than the file gives it, and a frame of the file
++// is held while he fights on.) Where he is while frame f of the file is on the screen, read here from the film's path, the wiring helper's pairs and the fight's own place, and
++// not from the wounds' helper: one place with the length off or on a tree without it; with it on every place of his in the played frames that show this frame, none past the fight's end.
++const CLOCK = Object.values(import.meta.glob<{ FIGHT_ON?: boolean; fightPairs?: () => readonly (readonly [number, number])[] }>('../src/film-clock.ts', { eager: true }))[0]
++const CHOREO = Object.values(import.meta.glob<{ fightPlaceIn?: (own: number) => [number, number, number] | null }>('../src/boss/fight/choreo.ts', { eager: true }))[0]
++const PAIRS = CLOCK?.FIGHT_ON && CLOCK.fightPairs && CHOREO?.fightPlaceIn ? CLOCK.fightPairs() : null
++const SHOWN = new Map<number, { x: number; y: number }[]>()
++if (PAIRS) for (const [own, file] of PAIRS) { const q = CHOREO!.fightPlaceIn!(own); if (q) SHOWN.set(file, [...(SHOWN.get(file) ?? []), { x: q[0], y: q[1] }]) }
++function hisPlaces(f: number): { x: number; y: number }[] {
++  if (PAIRS && f >= PAIRS[0]![1]) return SHOWN.get(f) ?? []
++  const a = arrowAt(f)
++  return a ? [a] : []
++}
++
+ describe('the wounds of the boss arena in the film', () => {
+   it('makes one hole for every crater of the list and one under every gun that breaks, at the frame the list gives', () => {
+     const craters = FILM_BREAKS.filter((b) => b.thing === 'crater')
+@@ -79,10 +93,10 @@
+       // (the arrow's own places on the floor, frame by frame, read here from the film's path and not from the wounds' helper)
+       let least = Infinity, inside = 0
+       for (let f = o.born; f <= SCENE.last; f++) {
+-        const a = arrowAt(f)
+-        if (!a) continue
+-        least = Math.min(least, Math.hypot(a.x - px, a.y - py))
+-        if (inMouth(o, a.x - PAGE.w / 2, PAGE.h / 2 - a.y)) inside++
++        for (const a of hisPlaces(f)) {
++          least = Math.min(least, Math.hypot(a.x - px, a.y - py))
++          if (inMouth(o, a.x - PAGE.w / 2, PAGE.h / 2 - a.y)) inside++
++        }
+       }
+       if (nearArrow(px, py, o.born, WOUND.pit.off) || least < WOUND.pit.pass) {
+         close++
+@@ -469,8 +483,8 @@
+     const fin = finishPlace()
+     for (const a of halts) {
+       if (a.x === fin.x && a.y === fin.y && a.from === fin.from) continue
+-      const mid = arrowAt(Math.round((a.from + a.to) / 2))!
+-      expect(Math.hypot(mid.x - a.x, mid.y - a.y)).toBeLessThanOrEqual(ARROW.gap / 2 + ARROW.slow)
++      const mid = hisPlaces(Math.round((a.from + a.to) / 2))
++      expect(Math.min(...mid.map((q) => Math.hypot(q.x - a.x, q.y - a.y))), `the rest at (${a.x.toFixed(0)},${a.y.toFixed(0)}) from ${a.from} to ${a.to}`).toBeLessThanOrEqual(ARROW.gap / 2 + ARROW.slow)
+     }
+     // Where the film's lens lies low beside the arrow in the change (the camera helper, 8:00 AM MT) the clear ground is wider.
+     const change = ROWS.filter((r) => ARROW.closeRows.includes(r.name))
+--- /dev/null
++++ b/src/arena/wounds/pairs.ts
+@@ -0,0 +1,32 @@
++// The fight as it is PLAYED when its film-only length is on (the Builder, 5:46 AM MT, December 2, on the wiring helper's finding of 5:35 AM MT: "two clocks meet in one
++// comparison"). With the length on the fight is played over many more frames than the file gives it: a frame of the file is held on the screen while he fights on. Asked by
++// the frame of the file, his place is one moment of each hold, and past the fight's end moments that are never played. So with the length on my plan takes his place from the
++// wiring helper's pairing: "the fight's own frame with the frame of the file on screen, once for every played frame of the fight; never the fight past its end".
++// Both are read by name where the build has them, as the film's path reads the fight (src/boss/film/path.ts): the pairs and the switch from the wiring helper's
++// src/film-clock.ts, the place and the pose at the fight's OWN frame from the fight helper's choreo.ts (its "In" forms). On a tree without them, and with the length off,
++// played() is null and every loop of mine runs exactly as on join cb4be3a6. No number of the fight or of the clock is copied here.
++import type { fightPoseAt } from '../../boss/fight/choreo'
++
++type Pose = ReturnType<typeof fightPoseAt>
++type Pair = readonly [own: number, file: number]
++const CLOCK = import.meta.glob<{ FIGHT_ON?: boolean; fightPairs?: () => readonly Pair[] }>('../../film-clock.ts', { eager: true })
++const CHOREO = import.meta.glob<{ fightPlaceIn?: (own: number) => [number, number, number] | null; fightPoseIn?: (own: number) => Pose }>('../../boss/fight/choreo.ts', { eager: true })
++
++export interface Played {
++  // One pair for every played frame of the fight, in order: the fight's own frame, and the frame of the file on the screen then (the number a wound's first frame is written in).
++  pairs: readonly Pair[]
++  // His middle at the fight's own frame: page px and the px over the floor. His pose then.
++  placeIn: (own: number) => [number, number, number] | null
++  poseIn: (own: number) => Pose
++}
++let made: Played | null | undefined
++export function played(): Played | null {
++  if (made !== undefined) return made
++  made = null
++  const clock = Object.values(CLOCK)[0], choreo = Object.values(CHOREO)[0]
++  if (clock?.FIGHT_ON && clock.fightPairs && choreo?.fightPlaceIn && choreo.fightPoseIn) {
++    const pairs = clock.fightPairs()
++    if (pairs.length) made = { pairs, placeIn: choreo.fightPlaceIn, poseIn: choreo.fightPoseIn }
++  }
++  return made
++}
+--- /dev/null
++++ b/tests/c8-wounds-pairs.test.ts
+@@ -0,0 +1,77 @@
++// The Builder, 5:46 AM MT, December 2 ("two clocks"): with the fight's film-only length OFF my plan asks his place by the frame of the file, exactly as on join cb4be3a6;
++// with it ON, from the wiring helper's pairing: the fight's own frame with the frame of the file on the screen, once for every played frame, never the fight past its end.
++import { describe, expect, it, vi } from 'vitest'
++
++// The wiring helper's switch for tests (tests/lib/film-lengths.ts); on a tree without it there is no length to turn on and the second half is skipped.
++const LENGTHS = import.meta.glob<{ filmLengthsOn: () => Promise<void> }>('./lib/film-lengths.ts')
++const lengthsOn = Object.values(LENGTHS)[0]
++
++describe('the arrow\'s places with the fight\'s length off', () => {
++  it('are asked by the frame of the file, one place a frame, and the feet one pair a frame of the fight', async () => {
++    vi.resetModules()
++    const { played } = await import('../src/arena/wounds/pairs')
++    const { arrowsAt, arrowHalts } = await import('../src/arena/wounds/arrow')
++    const { footfalls } = await import('../src/arena/wounds/feet')
++    const { arrowAt } = await import('../src/boss/film/path')
++    const { CUE, SCENE } = await import('../src/boss/film/cues')
++    const { FIGHT, fightPoseAt } = await import('../src/boss/fight/choreo')
++    expect(played()).toBeNull()
++    for (let f = CUE.FORMED; f <= SCENE.last; f += 7) { const a = arrowAt(f); expect(arrowsAt(f)).toEqual(a ? [a] : []) }
++    // (a rest of the file's own clock is never shorter than the least it is counted by)
++    for (const a of arrowHalts().filter((q) => q.gap >= 60 && q.from >= CUE.FORMED && q.to <= SCENE.last + 1 && q.from < CUE.ARMS)) expect(a.to - a.from).toBeGreaterThanOrEqual(10)
++    let n = 0
++    for (let f = FIGHT.from; f < FIGHT.until; f++) if (fightPoseAt(f)) n += 2
++    expect(footfalls().length).toBe(n)
++    expect(footfalls()[0]!.frame).toBe(FIGHT.from)
++  })
++})
++
++describe.skipIf(!lengthsOn)('the arrow\'s places with the fight\'s length on', () => {
++  it('come from the pairs: every stand of his in a played frame is a rest, dated by the frame of the file on the screen, and nothing past the fight\'s end', async () => {
++    await (await lengthsOn!()).filmLengthsOn()
++    const { played } = await import('../src/arena/wounds/pairs')
++    const { ARROW, arrowsAt, arrowHalts, finishPlace, wordPlaces } = await import('../src/arena/wounds/arrow')
++    const { footfalls } = await import('../src/arena/wounds/feet')
++    const on = played()
++    expect(on).not.toBeNull()
++    const pairs = on!.pairs, first = pairs[0]![1], last = pairs[pairs.length - 1]![1]
++    expect(pairs.length).toBeGreaterThan(last - first + 1)
++    for (let i = 1; i < pairs.length; i++) expect(pairs[i]![1]).toBeGreaterThanOrEqual(pairs[i - 1]![1])
++    const rests = arrowHalts()
++    // Every run of `least` or more played frames in which he moves no more than `slow` px a frame is covered: each of its moments lies inside the gap of a rest that stands
++    // on that frame of the file (or ended no more than `least` frames before it: the short tail a long drift leaves, as with the length off).
++    const at = pairs.map(([own]) => on!.placeIn(own))
++    let runs = 0, held = 0
++    for (let i = 1; i < at.length;) {
++      let j = i
++      while (j < at.length && at[j] && at[j - 1] && Math.hypot(at[j]![0] - at[j - 1]![0], at[j]![1] - at[j - 1]![1]) <= ARROW.slow) j++
++      if (j - i >= ARROW.least) {
++        runs++
++        if (pairs[i - 1]![1] === pairs[j - 1]![1]) held++
++        for (let k = i - 1; k < j; k++) {
++          const p = at[k]!, f = pairs[k]![1]
++          expect(rests.some((a) => a.from <= f && a.to + ARROW.least >= f && Math.hypot(p[0] - a.x, p[1] - a.y) < a.gap), `played frame ${k} of the fight (file ${f}) at (${p[0].toFixed(0)},${p[1].toFixed(0)})`).toBe(true)
++        }
++      }
++      i = Math.max(j, i + 1)
++    }
++    expect(runs).toBeGreaterThan(10)
++    // (the case the file's clock could not see: a whole stand inside one held frame of the file)
++    expect(held).toBeGreaterThan(0)
++    expect(rests.some((a) => a.from === a.to && a.from > first && a.from < last)).toBe(true)
++    // Past the fight's end only the finish's own places: where he stands for the blast, and the row under the words.
++    const after = rests.filter((a) => a.to > last)
++    expect(after).toEqual([finishPlace(), ...wordPlaces()])
++    // While one frame of the file is held he is in every place of the played frames that show it.
++    const count = new Map<number, number>()
++    pairs.forEach(([, file], i) => { if (at[i]) count.set(file, (count.get(file) ?? 0) + 1) })
++    for (const [file, n] of count) expect(arrowsAt(file).length).toBe(n)
++    expect(Math.max(...count.values())).toBeGreaterThan(1)
++    // The feet: two for every played frame, dated by the frame of the file, none past the fight's end.
++    const feet = footfalls()
++    expect(feet.length).toBe(2 * pairs.filter(([own]) => on!.poseIn(own)).length)
++    for (let i = 1; i < feet.length; i++) expect(feet[i]!.frame).toBeGreaterThanOrEqual(feet[i - 1]!.frame)
++    expect(feet[0]!.frame).toBe(first)
++    expect(feet[feet.length - 1]!.frame).toBeLessThanOrEqual(last)
++  })
++})

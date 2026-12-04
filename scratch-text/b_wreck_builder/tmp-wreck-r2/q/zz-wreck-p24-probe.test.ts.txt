@@ -1,0 +1,54 @@
+// PROBE, not committed: (A) what of the wreck's body still moves from 55.1 to the border; (B) the left pane on 27.3+.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { paneCuts } from '../src/arena/wounds/cuts'
+import { exact } from '../src/scenes/fight/clock'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+describe('probe', () => {
+  it('prints', () => {
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() }), out: string[] = []
+    const many: THREE.InstancedMesh[] = []; w.object.traverse((x) => { if ((x as THREE.InstancedMesh).isInstancedMesh) many.push(x as THREE.InstancedMesh) })
+    const all: THREE.Object3D[] = []; w.object.traverse((x) => all.push(x))
+    const snap = (n: number): { inst: Float32Array[]; obj: string[]; fl: number } => { const s = wreckStateOn(n); w.pose(s); w.object.updateMatrixWorld(true); return { inst: many.map((m) => Float32Array.from(m.instanceMatrix.array)), obj: all.map((o) => `${o.visible ? 1 : 0}|${Array.from(o.matrixWorld.elements).map((v) => v.toFixed(2)).join(',')}`), fl: s.floor } }
+    // (A)
+    let prev = snap(Math.ceil(exact('55.1')) - 1)
+    const rows: string[] = []
+    for (let n = Math.ceil(exact('55.1')); n <= Math.floor(exact('56.1')); n++) {
+      const here = snap(n); let pieces = 0, far = 0, objs = 0
+      here.inst.forEach((a, i) => { const b = prev.inst[i]!; for (let k = 0; k < a.length; k += 16) { let d = 0; for (let j = 0; j < 16; j++) d = Math.max(d, Math.abs(a[k + j]! - b[k + j]!)); if (d > 1e-4) pieces++; if (d > 0.5) far++ } })
+      here.obj.forEach((s, i) => { if (s !== prev.obj[i]) objs++ })
+      rows.push(`${n}(fl ${here.fl.toFixed(1)}): ${pieces}/${far}/${objs}`)
+      prev = here
+    }
+    out.push(`(A) frame (floor): pieces changed / moved over half a pixel / objects changed, 55.1=${exact('55.1').toFixed(1)} 55.2=${exact('55.2').toFixed(1)} 56.1=${exact('56.1').toFixed(1)}`)
+    for (let i = 0; i < rows.length; i += 8) out.push('  ' + rows.slice(i, i + 8).join('  '))
+    // (B)
+    const g = paneCuts()
+    out.push(`(B) panes: ${g.map((p) => `index ${p.index} x ${p.x} y ${p.y} shot ${p.shot} blown ${p.blown} cross ${p.cross.toFixed(0)} shards ${p.shards.length} burst ${p.burst.length}`).join(' ; ')}`)
+    const t = exact('27.3+')
+    for (const k of [-2, 0, 1, 3, 6, 10, 16, 24, 40, 80]) {
+      const n = Math.ceil(t) + k, s = wreckStateOn(n); w.pose(s); w.object.updateMatrixWorld(true)
+      const near: string[] = []
+      w.object.traverse((x) => {
+        const m = x as THREE.Mesh; if (!m.isMesh && !(x as THREE.InstancedMesh).isInstancedMesh) return
+        let vis = true; for (let o: THREE.Object3D | null = x; o; o = o.parent) if (!o.visible) vis = false
+        if (!vis) return
+        const im = x as THREE.InstancedMesh
+        if (im.isInstancedMesh) {
+          let c = 0, sx = 0, sy = 0, sz = 0, zmax = -1e9, xmin = 1e9, xmax = -1e9; const mat = new THREE.Matrix4(), v = new THREE.Vector3()
+          for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, mat); if (![0, 1, 2, 4, 5, 6, 8, 9, 10].some((j) => mat.elements[j] !== 0)) continue; v.setFromMatrixPosition(mat).applyMatrix4(im.matrixWorld); const px = v.x + 960, py = 540 - v.y; if (px < 150 || px > 620 || py < 330 || py > 770) continue; c++; sx += px; sy += py; sz += v.z; zmax = Math.max(zmax, v.z); xmin = Math.min(xmin, px); xmax = Math.max(xmax, px) }
+          if (c) near.push(`inst#${im.id} n${c} mean(${(sx / c).toFixed(0)},${(sy / c).toFixed(0)},${(sz / c).toFixed(0)}) x${xmin.toFixed(0)}..${xmax.toFixed(0)} zmax${zmax.toFixed(0)}`)
+        } else {
+          if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld)
+          const cx = (b.min.x + b.max.x) / 2 + 960, cy = 540 - (b.min.y + b.max.y) / 2
+          if (cx > 250 && cx < 500 && cy > 330 && cy < 770 && b.max.x - b.min.x < 300) near.push(`mesh#${m.id} x${(b.min.x + 960).toFixed(0)}..${(b.max.x + 960).toFixed(0)} y${(540 - b.max.y).toFixed(0)}..${(540 - b.min.y).toFixed(0)} z${b.min.z.toFixed(0)}..${b.max.z.toFixed(0)}`)
+        }
+      })
+      out.push(`  27.3+ ${k >= 0 ? '+' : ''}${k} (scene ${n}) pane0 ${JSON.stringify(s.panes[0])}: ${near.join(' | ')}`)
+    }
+    console.log(out.join('\n'))
+  })
+})

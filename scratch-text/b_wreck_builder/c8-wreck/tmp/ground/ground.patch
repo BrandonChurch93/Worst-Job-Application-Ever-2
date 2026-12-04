@@ -1,0 +1,130 @@
+--- /tmp/index-stuff.ts	2026-12-01 21:00:56.738652298 +0000
++++ /tmp/ground-stuff.ts	2026-12-01 21:00:56.714652298 +0000
+@@ -232,7 +232,13 @@
+   // (Not a flat orange face: the light climbs the wall from its foot and dies within the lower half, broken by the wall's own blocks and layers.)
+   // (The Builder, 7:38 PM MT: the bed right of the button as rock, not an orange-brown strip; the trough left of the button without its dark outline, widening into the band.)
+   // By day the cut's ground is charred rock in blocks, bed and trough alike; the trough's low walls are that rock too, so it has no outline and lies in the band as its cracked middle.
+-  vec3 rockDay = vec3( 0.062, 0.056, 0.051 ) * ( 0.5 + 0.85 * ( 0.55 * wNoise( vP * 0.16 + 3.0 ) + 0.45 * wNoise( vP * 0.47 + 11.0 ) ) ) * ( 0.42 + 0.58 * smoothstep( 0.03, 0.2, wCrack( vP * 0.045 + 3.0 ) ) );
++  vec3 rockDay = vec3( 0.062, 0.056, 0.051 ) * ( 0.5 + 0.85 * ( 0.55 * wNoise( vP * 0.16 + 3.0 ) + 0.45 * wNoise( vP * 0.47 + 11.0 ) ) ) * ( 0.78 + 0.44 * wNoise( vP * 1.1 + 5.0 ) );
++  // (No net of joints over all of it: that net read as a print of flat cells. Its cracks are the short pieces of bedCrack below.)
++  // (The Builder, 12:10 PM MT, December 1: toward near black round the button, as in his approved picture.) The rock of the cut is darkest in a long oval round the button along the beam's line.
++  {
++    vec2 bd = normalize( uBlast.zw - uBlast.xy ), rb = vX - vec2( ${glf(KEEP.button.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - KEEP.button.y)} );
++    rockDay *= 1.0 - 0.5 * ( 1.0 - smoothstep( 0.3, 1.0, length( vec2( dot( rb, bd ) / 300.0, dot( rb, vec2( -bd.y, bd.x ) ) / 120.0 ) ) ) );
++  }
+   wall = mix( wall, rockDay * ( 0.8 + 0.2 * vS.y ), trough * uDay.x * ( 1.0 - uBeam ) );
+   wall += vec3( 0.95, 0.27, 0.04 ) * ( 1.0 - 0.92 * uDay.x ) * alive * ( 1.0 - trough ) * ( since < 0.0 ? 0.0 : 0.05 + 0.95 * left ) * pow( smoothstep( 0.22, 0.98, vS.x ), 1.7 ) * ( 0.7 + 0.3 * smoothstep( 0.1, 0.8, vS.y ) ) * layer * clamp( block * block, 0.25, 1.4 );
+ #else
+@@ -246,10 +252,14 @@
+   // The crust itself: dark broken plates, in the shade of the near wall on that side.
+   floorCol += ( vec3( 0.0045, 0.004, 0.0036 ) * ( 0.3 + 1.4 * plates ) + vec3( 0.075, 0.068, 0.062 ) * rub * ( 0.45 + 0.55 * wNoise( vP * 0.4 ) ) ) * clamp( vS.y * 1.3, 0.1, 1.0 ) * ( 0.35 + 0.65 * uDim ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+   // (The Builder, 6:45 PM MT: the bed is charred rock one can see by day: dark grey, rough, with embers glowing in its cracks. Not flat black: a bed, not a hole.)
+-  float bedCrack = 1.0 - smoothstep( 0.005, 0.024, abs( plates - 0.5 ) );
++  // (The Builder and the sheet critic, December 1, on 10250: no print of flat cells with a contour line each, no orange wires. A LOCAL TRIAL.) The cracks of the bed are straight broken joints
++  // that meet at angles, hair thin, seen only in short pieces with whole rock between; the rock itself matt and rough.
++  float bedJoint = wCrack( vP * 0.028 + 3.0 + 0.12 * vec2( wNoise( vP * 0.07 + 3.0 ), wNoise( vP * 0.07 + 19.0 ) ) );
++  float bedPiece = smoothstep( 0.5, 0.64, 0.6 * wNoise( vP * 0.022 + 31.0 ) + 0.4 * wNoise( vP * 0.06 + 47.0 ) );
++  float bedCrack = ( 1.0 - smoothstep( 0.012, 0.04, bedJoint ) ) * bedPiece;
+   {
+-    float rock = 0.55 * wNoise( vP * 0.16 + 3.0 ) + 0.45 * wNoise( vP * 0.47 + 11.0 );
+-    floorCol += rockDay * ( 0.75 + 0.5 * rock ) * ( 1.0 - 0.85 * bedCrack ) * uDay.x * clamp( vS.y * 1.3, 0.6, 1.0 ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
++    float rock = 0.4 * wNoise( vP * 0.16 + 3.0 ) + 0.35 * wNoise( vP * 0.47 + 11.0 ) + 0.25 * wNoise( vP * 1.1 + 5.0 );
++    floorCol += rockDay * ( 0.7 + 0.6 * rock ) * ( 1.0 - 0.6 * bedCrack ) * uDay.x * clamp( vS.y * 1.3, 0.6, 1.0 ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+   }
+ #endif
+ #ifdef FURROW
+@@ -259,9 +269,10 @@
+   {
+     float drift = smoothstep( 0.36, 0.62, wNoise( vX * 0.035 + 9.0 ) );
+     float ember = smoothstep( 0.8, 0.9, wNoise( vX * 0.42 + 41.0 ) ) * drift;
+-    embers = vec3( 0.78, 0.24, 0.04 ) * ember * ( 0.6 + 0.4 * sin( uFrame * 0.06 + vX.x * 0.21 + vX.y * 0.13 ) ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+-    // (in the cracks of the bed: thin glowing lines in stretches, dark between)
+-    embers += vec3( 0.8, 0.23, 0.035 ) * bedCrack * smoothstep( 0.42, 0.7, wNoise( vX * 0.02 + 27.0 ) ) * ( 0.55 + 0.3 * sin( uFrame * 0.045 + vX.x * 0.08 ) ) * uDay.x * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
++    // (By day a dull ember red, far under the button's orange: single dots, fewer.)
++    embers = mix( vec3( 0.78, 0.24, 0.04 ), vec3( 0.4, 0.095, 0.016 ), uDay.x ) * ember * mix( 1.0, smoothstep( 0.45, 0.7, wNoise( vX * 0.013 + 71.0 ) ), uDay.x ) * ( 0.6 + 0.4 * sin( uFrame * 0.06 + vX.x * 0.21 + vX.y * 0.13 ) ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
++    // (in the cracks of the bed by day: two or three short broken veins, a dull ember red with no glow round them)
++    embers += vec3( 0.36, 0.085, 0.014 ) * bedCrack * smoothstep( 0.7, 0.8, wNoise( vX * 0.016 + 27.0 ) ) * ( 0.7 + 0.3 * sin( uFrame * 0.045 + vX.x * 0.08 ) ) * uDay.x * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+     // (The Builder, 6:45 PM MT: the button sits in it with its glow under it.) The fallen button's own light on the bed round it.
+     embers += vec3( 0.62, 0.2, 0.035 ) * 0.5 * uDay.x * ( 1.0 - smoothstep( 2.0, 24.0, length( max( abs( vX - vec2( ${glf(KEEP.button.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - KEEP.button.y)} ) ) - vec2( ${glf(SIZE.button.w / 2)}, ${glf(SIZE.button.h / 2)} ), 0.0 ) ) ) );
+   }
+@@ -474,7 +485,8 @@
+     thick *= mix( 0.92, 0.62 + 0.76 * wNoise( vP * 0.34 + 41.0 ), calm );
+     // A broken crust: the char lies in plates, darker than ash, with black joints between them.
+     float joint = abs( fract( ( wNoise( vP * 0.06 + 23.0 ) + 0.35 * wNoise( vP * 0.17 + 5.0 ) ) * 5.0 ) - 0.5 );
+-    thick *= mix( 1.0, 0.9 - 0.6 * ( 1.0 - smoothstep( 0.03, 0.1, joint ) ), isChar * smoothstep( 0.55, 0.85, a ) );
++    // (By day no such plates: their joints were the level lines of a noise and read as the contour lines of a map. A matt scorch.)
++    thick *= mix( 1.0, 0.9 - 0.6 * ( 1.0 - smoothstep( 0.03, 0.1, joint ) ), isChar * smoothstep( 0.55, 0.85, a ) * ( 1.0 - uDay.x ) );
+     // Pale ash lies down the middle of the beam's path, in drifts.
+     float ash = smoothstep( 0.928, 0.955, a ) * smoothstep( 0.28, 0.62, lump ) * isChar;
+     thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.42 * ash );
+@@ -516,11 +528,31 @@
+       float dd = distance( bq, g + vec2( wHash( g * 1.7 + 3.1 ), wHash( g * 2.3 + 17.3 ) ) );
+       if ( dd < bestD ) { bestD = dd; cell = g; }
+     }
+-    float broken = off + ${glf(BAND.step)} * ( wHash( cell * 3.7 + 13.0 ) - 0.5 ) + 8.0 * ( wNoise( vP * 0.09 + 61.0 ) - 0.5 );
++    // (The Builder, 10:18 AM MT, December 1: no flat dark shape with ruler edges and a square corner.) The edge is torn in tongues that lie along the beam's line, as the blast swept the soot,
++    // and breaks up finely; no straight piece and no corner. It reaches no farther than the stepped edge did.
++    float tongue = 0.62 * wNoise( vec2( along * 0.011, acr0 * 0.085 ) + 13.0 ) + 0.38 * wNoise( vec2( along * 0.034, acr0 * 0.21 ) + 29.0 );
++    float broken = off + ${glf(BAND.step)} * clamp( ( tongue - 0.5 ) * 2.1, -0.5, 0.5 ) + 8.0 * ( wNoise( vP * 0.09 + 61.0 ) - 0.5 ) + 7.0 * ( wNoise( vP * 0.45 + 83.0 ) - 0.5 ) * uDay.x;
+     float inside = 1.0 - smoothstep( wide * ${BAND.edge.toFixed(2)} - 3.0, wide * ${BAND.edge.toFixed(2)} + 3.0, broken );
+     float a0 = a;
+     if ( vLife.y < 0.0 && vLife.y > -1.5 ) a = mix( a, max( a, 0.92 ), uDay.x * inside * smoothstep( 0.02, 0.12, a ) );
++    // (A matt scorch as in the approved picture of the button left behind: charcoal with soot swept in streaks along the beam's line, darkest round the cut and at the button, thinner and a
++    // warm dark brown toward its torn edge; rough in the small, no flat fill.)
++    if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
++      float swept = 0.6 * wNoise( vec2( along * 0.009, acr0 * 0.12 ) + 51.0 ) + 0.4 * wNoise( vec2( along * 0.03, acr0 * 0.4 ) + 7.0 );
++      float rough = 0.55 * wNoise( vP * 0.5 + 17.0 ) + 0.45 * wNoise( vP * 1.3 + 3.0 );
++      float outer = smoothstep( wide * 0.3, wide * 0.86, broken );
++      vec3 soot = mix( vec3( 0.034, 0.031, 0.03 ), vec3( 0.105, 0.078, 0.058 ), outer * ( 0.35 + 0.65 * swept ) ) * ( 0.62 + 0.5 * swept + 0.42 * rough ) * uDim;
++      // (toward near black round the button, in the same long oval as the rock of the cut)
++      soot *= 1.0 - 0.5 * ( 1.0 - smoothstep( 0.3, 1.0, length( vec2( along / 300.0, acr0 / 120.0 ) ) ) );
++      c = mix( c, soot, uDay.x * inside * smoothstep( 0.02, 0.12, a0 ) );
++    }
+     a *= 1.0 - uDay.z * uDay.x * ( 1.0 - inside );
++    // (The approved picture: the scorch does not end on a line. Over its last 34 px the soot thins to powder, in streaks along the beam's line, the pale floor showing between.)
++    if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
++      float edgeT = smoothstep( wide * ${BAND.edge.toFixed(2)} - 34.0, wide * ${BAND.edge.toFixed(2)} + 2.0, broken );
++      float dust = 0.5 * wNoise( vec2( along * 0.045, acr0 * 0.5 ) + 91.0 ) + 0.5 * wNoise( vP * 0.8 + 37.0 );
++      a *= mix( 1.0, smoothstep( edgeT * 1.1 - 0.42, edgeT * 1.1 - 0.12, dust ), uDay.x * inside );
++    }
+     // (The approved picture: past the broken edge a spray of soot and crumbs of crust, thick at the edge and thinning out.) Grains of soot over BAND.spray px past the edge, by day, on the band only.
+     if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
+       float past = clamp( ( broken - wide * ${BAND.edge.toFixed(2)} ) / ${glf(BAND.spray)}, 0.0, 1.0 );
+@@ -545,8 +577,9 @@
+       a = max( a, 0.92 * uDay.x * grain * ( 1.0 - inside ) * ( 1.0 - past * past ) * smoothstep( 0.02, 0.12, a0 ) );
+     }
+     if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
+-      float fleck = smoothstep( 0.84, 0.92, wNoise( vP * 0.47 + 53.0 ) ) * smoothstep( 0.38, 0.66, wNoise( vP * 0.03 + 11.0 ) );
+-      c += vec3( 0.5, 0.15, 0.025 ) * fleck * uDay.x * ( 0.55 + 0.35 * sin( uFrame * 0.05 + vP.x * 0.19 + vP.y * 0.11 ) ) * ( 1.0 - smoothstep( wide * 0.5, wide * 0.95, off ) );
++      // (The Builder, 10:18 AM MT, December 1: a few flecks only, a dull ember red, darker than the button.)
++      float fleck = smoothstep( 0.9, 0.95, wNoise( vP * 0.47 + 53.0 ) ) * smoothstep( 0.56, 0.74, wNoise( vP * 0.03 + 11.0 ) );
++      c += vec3( 0.4, 0.095, 0.016 ) * fleck * uDay.x * inside * ( 0.55 + 0.35 * sin( uFrame * 0.05 + vP.x * 0.19 + vP.y * 0.11 ) ) * ( 1.0 - smoothstep( wide * 0.5, wide * 0.95, off ) );
+       // (The Builder, 7:38 PM MT: glowing cracks in long streaks along the line; cracks, not flecks.) The band's ground is broken in blocks longer along the beam than across; the joints glow in two long
+       // streaks, one on each side of the cut, that close toward the band's two points, in stretches with dark between. Never brighter than the button.
+       vec2 bn = normalize( dv );
+@@ -561,8 +594,13 @@
+       float streak = ( 1.0 - smoothstep( 9.0, 30.0 + 0.1 * wide, abs( abs( acr ) - mid ) ) ) * smoothstep( 0.3, 0.55, wNoise( vec2( along * 0.009, sign( acr ) * 7.0 ) + 23.0 ) );
+       streak = piece * max( streak, 0.3 * smoothstep( 0.66, 0.82, wNoise( vec2( along * 0.014, acr * 0.03 ) + 37.0 ) ) ) * smoothstep( 14.0, 36.0, off ) * ( 1.0 - smoothstep( wide * 0.62, wide * 0.8, off ) );
+       float breathe = 0.7 + 0.3 * sin( uFrame * 0.04 + along * 0.05 + acr * 0.03 );
+-      c *= 1.0 - 0.4 * uDay.x * ( 1.0 - smoothstep( 0.02, 0.08, jointD ) ) * ( 1.0 - streak ) * smoothstep( 0.35, 0.6, wNoise( vP * 0.02 + 77.0 ) );
+-      c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ) + vec3( 0.12, 0.018, 0.004 ) * ( 1.0 - smoothstep( 0.05, 0.2, jointD ) ) ) * max( ${BAND.joints.toFixed(2)} * streak * uDay.x, hotStreak * hotK * ( 1.0 - uDay.x ) ) * breathe;
++      // (By day: no net of dark wavy joints and no glowing net. Hair cracks in short pieces, dark; and of the joints only two or three short broken stretches glow, a dull ember red, a thin core
++      // with no glow round it, each a few tens of px.)
++      float hair = smoothstep( 0.6, 0.72, 0.6 * wNoise( vP * 0.02 + 77.0 ) + 0.4 * wNoise( vP * 0.055 + 9.0 ) );
++      c *= 1.0 - 0.45 * uDay.x * ( 1.0 - smoothstep( 0.01, 0.035, jointD ) ) * hair * inside;
++      float shortVein = smoothstep( 0.72, 0.8, 0.6 * wNoise( vec2( along * 0.02, acr * 0.05 ) + 63.0 ) + 0.4 * wNoise( vec2( along * 0.06, acr * 0.13 ) + 5.0 ) ) * smoothstep( 14.0, 36.0, off ) * ( 1.0 - smoothstep( wide * 0.55, wide * 0.75, off ) ) * inside;
++      c += vec3( 0.36, 0.085, 0.014 ) * ( 1.0 - smoothstep( 0.012, 0.04, jointD ) ) * shortVein * uDay.x * breathe;
++      c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ) + vec3( 0.12, 0.018, 0.004 ) * ( 1.0 - smoothstep( 0.05, 0.2, jointD ) ) ) * hotStreak * hotK * ( 1.0 - uDay.x ) * breathe;
+       // (The Builder, 8:09 PM MT: veins long, 150 to 400 px, running along the band and forking.) Three veins on each side of the cut, each a ragged line that wanders along the band and lies lit in long
+       // stretches with dark between; where two wander together they fork. A thin bright core with a little glow round it; never brighter than the button.
+       float veins = 0.0;
+@@ -574,7 +612,8 @@
+         veins = max( veins, lit * ( ( 1.0 - smoothstep( 1.0, 2.8, far ) ) + 0.22 * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
+       }
+       veins *= smoothstep( 26.0, 44.0, off ) * inside * ( 1.0 - smoothstep( wide * 0.66, wide * 0.8, off ) );
+-      c += vec3( 0.52, 0.15, 0.025 ) * veins * max( uDay.x, smoothstep( 92.0, 114.0, off ) * hotK * ( 1.0 - uDay.x ) ) * breathe;
++      // (The Builder: no long veins by day. They burn while the bed is hot and are out as the day returns.)
++      c += vec3( 0.52, 0.15, 0.025 ) * veins * smoothstep( 92.0, 114.0, off ) * hotK * ( 1.0 - uDay.x ) * breathe;
+     }
+   }
+   gl_FragColor = vec4( c, a * onSlab * min( 1.0, 0.3 + age * 14.0 ) );

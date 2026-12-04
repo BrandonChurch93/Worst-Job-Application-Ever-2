@@ -1,0 +1,19 @@
+// PROBE, not committed: the world matrix of the meshes of the five high stones.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { exact } from '../src/scenes/fight/clock'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+describe('probe', () => {
+  it('prints', () => {
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    const held = w.fliers.filter((f) => f.long !== 60), out: string[] = []
+    for (const k of [0, 30, 60, 114, 200]) {
+      w.pose(wreckStateOn(Math.ceil(exact('54.1')) + k)); w.object.updateMatrixWorld(true)
+      held.forEach((f, i) => out.push(`+${k} #${i} mesh ${f.mesh.id} at ${f.at}: ${Array.from(f.mesh.matrixWorld.elements).map((v) => v.toFixed(3)).join(' ')}`))
+    }
+    console.log(out.join('\n'))
+  })
+})

@@ -1,0 +1,36 @@
+{
+ "out": "sheet-94b.png",
+ "heads": [
+  "SHEET 94b, the wreck helper, 12:11 AM MT Dec 3, free disk 1822 MB. OWN 10106 (the blast just ended), THE LOW STRIP AT TWICE: C3 OVER C4. NOT FOR THURSDAY. Draft. Scratch, no commit of C4.",
+  "Join cb4be3a6: red 10,416 film px on own 10106; bright orange of the low strip 344 film px. Each tile: film x 380 to 720, y 438 to 532, shown at 2 times. No button in this cut (its box ends at film y 388).",
+  "Whole frame, both states: cap's box, whole button, ring box + 10 against OFF: 0 film px (OFF differs from the join by 22 film px in the cap's box there). Lit by me within 30 film px of it: 37 film px, nearest 25.",
+  "NOT ONLY TAKEN AWAY, said plainly: the new unlike lumps fall in new places, so 2,628 film px of C4 are brighter by over 8 of luma than both C3 and OFF (1,518 by over 24; 749 of them east of x 790).",
+  "In sum less light: px lit over OFF 16,778 (C3 23,039); east of x 790 6,106 (C3 7,370); most luma 214 (C3 213). Yellower than the cap: 493 film px (C3 1,028). 'Never yellow' is NOT met."
+ ],
+ "tiles": [
+  {
+   "src": "s47/g24/f10106.png",
+   "crop": [
+    380,
+    438,
+    720,
+    532
+   ],
+   "zoom": 2,
+   "l1": "1. STATE C3 (sheet 93b's tile 3, for the eye), heat ON, own 10106, the low strip at 2 times, draft. Bright orange of the low strip 1,203 film px. Red on the whole frame 18,721 film px.",
+   "l2": "Low field orange 3,286 film px in 103 shapes, largest 659. Top band (x 490 to 640, y 440 to 452) 367 warm film px. The light round the stone, the left smear and the like lumps as you named them."
+  },
+  {
+   "src": "s47/g26/f10106.png",
+   "crop": [
+    380,
+    438,
+    720,
+    532
+   ],
+   "zoom": 2,
+   "l1": "2. STATE C4, heat ON, the same frame and cut at 2 times, draft. Bright orange of the low strip 279 film px (OFF 148, join 344). Red on the whole frame 14,106 film px = 35.4 in 100 over the join (C3: 79.7).",
+   "l2": "Low field orange 1,493 film px in 94 shapes, largest 271; 7 of 40+ px, 31 of 6 to 39, 56 under 6. Top band 220 (OFF 34). BELOW the bar by my eye: dashes left of the stone in a row; dotted squares show."
+  }
+ ]
+}

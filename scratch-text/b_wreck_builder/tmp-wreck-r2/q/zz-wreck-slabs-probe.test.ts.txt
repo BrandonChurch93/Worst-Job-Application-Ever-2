@@ -1,0 +1,23 @@
+// PROBE, not committed: how the arena's floor slabs stand by the machine's last place (1800,481) in the old film's frames the floor clock gives at 54.1.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { slabAt, slabMatrix, slabPose } from '../src/arena/lava/slabs'
+import { SLABS } from '../src/arena/layout'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = []
+    out.push(`slab ids: ${SLABS.map((s, i) => `${i}=${s.id}`).join(' ')}`)
+    for (const i of [3, 4, 7]) out.push(`slab ${i} ${SLABS[i]!.id} outline ${SLABS[i]!.outline.map((p) => `(${p.x.toFixed(0)},${p.y.toFixed(0)})`).join(' ')}`)
+    for (const f of [9700, 9838, 9997, 10016, 10018, 10024, 10046, 10070]) {
+      out.push(`-- old frame ${f}: pose of slab 7 ${JSON.stringify(slabPose(7, f)).slice(0, 300)}`)
+      for (const y of [420, 480, 520, 560, 600, 640, 700]) {
+        const row: string[] = []
+        for (const x of [1640, 1700, 1740, 1780, 1800, 1840, 1880, 1915]) { const i = slabAt(x, y), v = new THREE.Vector3(x - 960, 540 - y, 0).applyMatrix4(slabMatrix(i, f)); row.push(`${x}:s${i} ${v.z.toFixed(0)}up${Math.hypot(v.x + 960 - x, 540 - v.y - y) > 3 ? `->(${(v.x + 960).toFixed(0)},${(540 - v.y).toFixed(0)})` : ''}`) }
+        out.push(`  y${y}  ${row.join('  ')}`)
+      }
+    }
+    console.log(out.join('\n'))
+  })
+})

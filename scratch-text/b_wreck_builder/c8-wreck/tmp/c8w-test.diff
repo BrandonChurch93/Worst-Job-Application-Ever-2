@@ -1,0 +1,51 @@
+diff --git a/tests/c8-wounds.test.ts b/tests/c8-wounds.test.ts
+index 2696e52c..a0916dbb 100644
+--- a/tests/c8-wounds.test.ts
++++ b/tests/c8-wounds.test.ts
+@@ -18,6 +18,20 @@ import { setOldStands } from '../src/arena/wreck'
+ 
+ vi.mock('../src/arena/wreck', async (real) => ({ ...(await real<typeof import('../src/arena/wreck')>()), setOldStands: vi.fn() }))
+ 
++// (The Builder, 5:46 AM MT, December 2, "two clocks": with the fight's film-only length on the fight is played over more frames than the file gives it, and a frame of the file
++// is held while he fights on.) Where he is while frame f of the file is on the screen, read here from the film's path, the wiring helper's pairs and the fight's own place, and
++// not from the wounds' helper: one place with the length off or on a tree without it; with it on every place of his in the played frames that show this frame, none past the fight's end.
++const CLOCK = Object.values(import.meta.glob<{ FIGHT_ON?: boolean; fightPairs?: () => readonly (readonly [number, number])[] }>('../src/film-clock.ts', { eager: true }))[0]
++const CHOREO = Object.values(import.meta.glob<{ fightPlaceIn?: (own: number) => [number, number, number] | null }>('../src/boss/fight/choreo.ts', { eager: true }))[0]
++const PAIRS = CLOCK?.FIGHT_ON && CLOCK.fightPairs && CHOREO?.fightPlaceIn ? CLOCK.fightPairs() : null
++const SHOWN = new Map<number, { x: number; y: number }[]>()
++if (PAIRS) for (const [own, file] of PAIRS) { const q = CHOREO!.fightPlaceIn!(own); if (q) SHOWN.set(file, [...(SHOWN.get(file) ?? []), { x: q[0], y: q[1] }]) }
++function hisPlaces(f: number): { x: number; y: number }[] {
++  if (PAIRS && f >= PAIRS[0]![1]) return SHOWN.get(f) ?? []
++  const a = arrowAt(f)
++  return a ? [a] : []
++}
++
+ describe('the wounds of the boss arena in the film', () => {
+   it('makes one hole for every crater of the list and one under every gun that breaks, at the frame the list gives', () => {
+     const craters = FILM_BREAKS.filter((b) => b.thing === 'crater')
+@@ -78,10 +92,10 @@ describe('the wounds of the boss arena in the film', () => {
+       // (the arrow's own places on the floor, frame by frame, read here from the film's path and not from the wounds' helper)
+       let least = Infinity, inside = 0
+       for (let f = o.born; f <= SCENE.last; f++) {
+-        const a = arrowAt(f)
+-        if (!a) continue
+-        least = Math.min(least, Math.hypot(a.x - px, a.y - py))
+-        if (inMouth(o, a.x - PAGE.w / 2, PAGE.h / 2 - a.y)) inside++
++        for (const a of hisPlaces(f)) {
++          least = Math.min(least, Math.hypot(a.x - px, a.y - py))
++          if (inMouth(o, a.x - PAGE.w / 2, PAGE.h / 2 - a.y)) inside++
++        }
+       }
+       if (nearArrow(px, py, o.born, WOUND.pit.off) || least < WOUND.pit.pass) {
+         close++
+@@ -468,8 +482,8 @@ describe('the wounds of the boss arena in the film', () => {
+     const fin = finishPlace()
+     for (const a of halts) {
+       if (a.x === fin.x && a.y === fin.y && a.from === fin.from) continue
+-      const mid = arrowAt(Math.round((a.from + a.to) / 2))!
+-      expect(Math.hypot(mid.x - a.x, mid.y - a.y)).toBeLessThanOrEqual(ARROW.gap / 2 + ARROW.slow)
++      const mid = hisPlaces(Math.round((a.from + a.to) / 2))
++      expect(Math.min(...mid.map((q) => Math.hypot(q.x - a.x, q.y - a.y))), `the rest at (${a.x.toFixed(0)},${a.y.toFixed(0)}) from ${a.from} to ${a.to}`).toBeLessThanOrEqual(ARROW.gap / 2 + ARROW.slow)
+     }
+     // Where the film's lens lies low beside the arrow in the change (the camera helper, 8:00 AM MT) the clear ground is wider.
+     const change = ROWS.filter((r) => ARROW.closeRows.includes(r.name))

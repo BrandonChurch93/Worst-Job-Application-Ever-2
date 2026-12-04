@@ -1,0 +1,61 @@
+// PROBE, not committed: what of my body lies over the thrown cap ON THE SCREEN through the camera's lens row FI-09 (54.1 to 55.1), copied from wip/b_camera_builder-fight d2937631.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { mixRig, poseOf } from '../src/boss/finish/camera'
+import { rigOf } from '../src/boss/film/shots'
+import { GRID, exact } from '../src/scenes/fight/clock'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+const smooth = (x: number): number => x * x * (3 - 2 * x)
+const A = { on: 'arena', at: [1780, 485], az: -125, el: 28, lift: 100, tall: 520, fov: 45, open: 0 } as never, B = { on: 'arena', at: [1100, 560], az: -125, el: 35, tall: 1050, fov: 45, open: 0 } as never
+const CAP: [number, number, number, number][] = [[0, 1800, 480, 68], [6, 1767, 487, 128], [12, 1735, 494, 180], [28.24, 1648, 511, 271], [56.8, 1490, 543, 300]]
+const cap = (k: number): THREE.Vector3 => { for (let i = 1; i < CAP.length; i++) { const a = CAP[i - 1]!, b = CAP[i]!; if (k <= b[0]) { const t = (k - a[0]) / (b[0] - a[0]); return new THREE.Vector3(a[1] + (b[1] - a[1]) * t - 960, 540 - (a[2] + (b[2] - a[2]) * t), a[3] + (b[3] - a[3]) * t) } } return new THREE.Vector3() }
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = []
+    for (const [label, make] of [['5d5cf5a5 (five stones fly on 54.1)', { ...lastBeam(), cap: null }], ['f4c0423c (five stones held to 54.2)', lastBeam()]] as const) {
+      const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...make })
+      out.push(`== ${label}`)
+      for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]) for (const dz of [-20, -40, -60]) {
+        const n = Math.ceil(exact('54.1')) + k, u = (n - exact('54.1')) / (exact('55.1') - exact('54.1'))
+        const hero: [number, number, number] = [40, -80, 200], machine: [number, number, number] = [840, 59, 0]
+        const x = Math.min(1, Math.max(0, (u - 0.05) / 0.4)), rig = mixRig(rigOf(A, hero, machine), rigOf(B, hero, machine), smooth(x)), pose = poseOf(rig)
+        const cam = new THREE.PerspectiveCamera(pose.fov, 16 / 9, 1, 20000)
+        cam.position.set(...pose.eye); cam.up.set(...(pose.up ?? [0, 0, 1])); cam.lookAt(new THREE.Vector3(...pose.target)); cam.updateMatrixWorld(true); cam.updateProjectionMatrix()
+        const scr = (p: THREE.Vector3): [number, number] => { const q = p.clone().project(cam); return [960 + q.x * 960, 540 - q.y * 540] }
+        w.pose(wreckStateOn(n)); w.object.updateMatrixWorld(true)
+        const c = cap(k); c.z += dz; const cs = scr(c), eye = new THREE.Vector3(...pose.eye)
+        const by = new Map<string, { n: number; x0: number; x1: number; y0: number; y1: number; near: number }>()
+        let all = 0, hid = 0
+        for (let i = -8; i <= 8; i++) for (let j = -4; j <= 4; j++) {
+          const a = i / 8, b = j / 4
+          if (a * a + b * b > 1.0001) continue
+          all++
+          const p = new THREE.Vector3(c.x + a * 96, c.y + b * 36.5, c.z), dir = p.clone().sub(eye), far = dir.length()
+          const hit = new THREE.Raycaster(eye, dir.normalize(), 1, far - 3).intersectObject(w.object, true).find((h) => {
+            const m = h.object as THREE.Mesh
+            if (!m.isMesh) return false
+            for (let o: THREE.Object3D | null = h.object; o; o = o.parent) if (!o.visible) return false
+            if (!m.geometry.boundingBox) m.geometry.computeBoundingBox()
+            const bb = m.geometry.boundingBox!
+            return h.instanceId !== undefined || bb.max.x - bb.min.x < 900 // not the whole-page sheets of marks, which the picture cuts to their own slab and a ray cannot
+          })
+          if (!hit) continue
+          hid++
+          const names: string[] = []; for (let o: THREE.Object3D | null = hit.object; o && names.length < 1; o = o.parent) if (o.name) names.push(o.name)
+          const m = hit.object as THREE.Mesh, mat = new THREE.Matrix4(); if (hit.instanceId !== undefined) { (m as unknown as THREE.InstancedMesh).getMatrixAt(hit.instanceId, mat); mat.premultiply(m.matrixWorld) } else mat.copy(m.matrixWorld)
+          const box = m.geometry.boundingBox!.clone().applyMatrix4(mat), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3())
+          const key = `${(names[0] ?? m.type).replace('wounds-', '')}${hit.instanceId !== undefined ? '#' + hit.instanceId : ''} page(${(mid.x + 960).toFixed(0)},${(540 - mid.y).toFixed(0)}) up${mid.z.toFixed(0)} size${size.x.toFixed(0)}x${size.y.toFixed(0)}x${size.z.toFixed(0)}`
+          const s = scr(p), e = by.get(key) ?? { n: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, near: 1e9 }
+          e.n++; e.x0 = Math.min(e.x0, s[0] - cs[0]); e.x1 = Math.max(e.x1, s[0] - cs[0]); e.y0 = Math.min(e.y0, s[1] - cs[1]); e.y1 = Math.max(e.y1, s[1] - cs[1]); e.near = Math.min(e.near, far - hit.distance); by.set(key, e)
+        }
+        out.push(`k${k} dz${dz} cap page(${(c.x + 960).toFixed(0)},${(540 - c.y).toFixed(0)}) up${c.z.toFixed(0)} scr(${cs[0].toFixed(0)},${cs[1].toFixed(0)}) :: ${hid} of ${all} hidden${[...by].map(([key, e]) => ` | ${e.n} by ${key}, ${e.x0.toFixed(0)}..${e.x1.toFixed(0)} right ${e.y0.toFixed(0)}..${e.y1.toFixed(0)} down, ${e.near.toFixed(0)} in front`).join('')}`)
+      }
+      w.dispose()
+    }
+    console.log(out.join('\n'))
+  })
+})

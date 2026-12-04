@@ -1,0 +1,69 @@
+// PROBE, not committed: what of my body stands by him at the power-up through the camera's lens row WU-07 (23.3+ to 24.3), copied from wip/b_camera_builder-fight d2937631.
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { mixRig, poseOf } from '../src/boss/finish/camera'
+import { rigOf } from '../src/boss/film/shots'
+import { GRID, exact } from '../src/scenes/fight/clock'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+const L = { on: 'arrow', az: -108, el: 22, lift: 40, tall: 320, fov: 45, open: 0 } as never
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = []
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    for (const [at, d] of [['23.3+', 2], ['24.1', 0], ['24.3', -2]] as const) {
+      const n = Math.round(exact(at)) + d, st = wreckStateOn(n)
+      const hero: [number, number, number] = [275 - 960, 540 - 517, 0], machine: [number, number, number] = [0, 0, 0]
+      const pose = poseOf(rigOf(L, hero, machine))
+      const cam = new THREE.PerspectiveCamera(pose.fov, 16 / 9, 1, 20000)
+      cam.position.set(...pose.eye); cam.up.set(...(pose.up ?? [0, 0, 1])); cam.lookAt(new THREE.Vector3(...pose.target)); cam.updateMatrixWorld(true); cam.updateProjectionMatrix()
+      const scr = (p: THREE.Vector3): [number, number, number] => { const dd = -p.clone().applyMatrix4(cam.matrixWorldInverse).z; const q = p.clone().project(cam); return [960 + q.x * 960, 540 - q.y * 540, dd] }
+      w.pose(st); w.object.updateMatrixWorld(true)
+      const feet = scr(new THREE.Vector3(...hero)), head = scr(new THREE.Vector3(hero[0], hero[1], 110))
+      out.push(`== ${at}${d >= 0 ? '+' : ''}${d} scene ${n} floor ${st.floor.toFixed(1)} eye page(${(pose.eye[0] + 960).toFixed(0)},${(540 - pose.eye[1]).toFixed(0)}) up${pose.eye[2].toFixed(0)}; he: feet on screen (${feet[0].toFixed(0)},${feet[1].toFixed(0)}) head, 110 up, (${head[0].toFixed(0)},${head[1].toFixed(0)}), ${feet[2].toFixed(0)} away; pillars ${JSON.stringify(st.pillars)}`)
+      const rows: [number, string][] = []
+      const add = (label: string, pts: THREE.Vector3[]): void => {
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, d0 = 1e9, d1 = -1e9, px = 0, py = 0
+        for (const v of pts) { const s = scr(v); x0 = Math.min(x0, s[0]); x1 = Math.max(x1, s[0]); y0 = Math.min(y0, s[1]); y1 = Math.max(y1, s[1]); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); d0 = Math.min(d0, s[2]); d1 = Math.max(d1, s[2]); px += v.x / pts.length; py += v.y / pts.length }
+        if (d0 < 30 || x1 < feet[0] - 330 || x0 > feet[0] + 330 || y1 < head[1] - 330 || y0 > feet[1] + 60) return
+        if (y1 - y0 < 28 && x1 - x0 < 28) return
+        rows.push([Math.abs((x0 + x1) / 2 - feet[0]), `${label} page(${(px + 960).toFixed(0)},${(540 - py).toFixed(0)}) up ${z0.toFixed(0)}..${z1.toFixed(0)}; on screen ${(x0 - feet[0]).toFixed(0)}..${(x1 - feet[0]).toFixed(0)} right of his feet, ${(feet[1] - y1).toFixed(0)}..${(feet[1] - y0).toFixed(0)} above them; ${((d0 + d1) / 2 - feet[2]).toFixed(0)} ${(d0 + d1) / 2 > feet[2] ? 'BEHIND' : 'in front of'} him`])
+      }
+      w.object.traverse((o) => {
+        const m = o as THREE.Mesh
+        if (!m.isMesh || !m.geometry) return
+        for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox()
+        const bb = m.geometry.boundingBox!
+        if (!isFinite(bb.min.x) || bb.isEmpty()) return
+        const chain: string[] = []; for (let p: THREE.Object3D | null = o; p && chain.length < 3; p = p.parent) chain.push((p.name || p.type).replace('wounds-', ''))
+        const inst = (m as unknown as THREE.InstancedMesh).isInstancedMesh ? (m as unknown as THREE.InstancedMesh) : null
+        if (inst) {
+          for (let i = 0; i < inst.count; i++) {
+            const mat = new THREE.Matrix4(); inst.getMatrixAt(i, mat)
+            if (![0, 1, 2, 4, 5, 6, 8, 9, 10].some((k) => mat.elements[k] !== 0)) continue
+            mat.premultiply(m.matrixWorld)
+            const pts: THREE.Vector3[] = []; for (const cx of [bb.min.x, bb.max.x]) for (const cy of [bb.min.y, bb.max.y]) for (const cz of [bb.min.z, bb.max.z]) pts.push(new THREE.Vector3(cx, cy, cz).applyMatrix4(mat))
+            const size = new THREE.Box3().setFromPoints(pts).getSize(new THREE.Vector3())
+            if (Math.max(size.x, size.y) > 500) continue
+            add(`${chain[1]}#${i} (piece ${size.x.toFixed(0)}x${size.y.toFixed(0)}x${size.z.toFixed(0)}, ${Object.keys(m.geometry.attributes).includes('aShape') ? 'lifted or loose stone' : 'other'})`, pts)
+          }
+        } else {
+          if (bb.max.x - bb.min.x > 900) return
+          const pos = m.geometry.attributes.position!, pts: THREE.Vector3[] = []
+          for (let i = 0; i < pos.count; i += Math.max(1, Math.floor(pos.count / 400))) pts.push(new THREE.Vector3().fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(m.matrixWorld))
+          const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material & { uniforms?: Record<string, unknown> }
+          add(`${chain.join('<')} (${mat.type}${mat.uniforms ? ' ' + Object.keys(mat.uniforms).slice(-3).join(',') : ''}${mat.transparent ? ' see-through' : ''})`, pts)
+        }
+      })
+      rows.sort((a, b) => a[0] - b[0])
+      for (const r of rows.slice(0, 16)) out.push('  ' + r[1])
+      out.push(`  (${rows.length} things of mine in that part of the picture)`)
+    }
+    console.log(out.join('\n'))
+    w.dispose()
+  })
+})

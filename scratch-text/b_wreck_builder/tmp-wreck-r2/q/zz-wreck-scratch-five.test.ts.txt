@@ -1,0 +1,57 @@
+// PROBE, not committed: the five tall stones of 54.1 through the camera's profile death row (c14f5617 / 44df33c7: at [1766,481] az -84 el 20 lift 186 tall 450 fov 6).
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { setFilmFrame } from '../src/boss/film/cues'
+import { poseOf } from '../src/boss/finish/camera'
+import { rigOf } from '../src/boss/film/shots'
+import { exact } from '../src/scenes/fight/clock'
+import { lastBeam, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+const D = { on: 'arena', at: [1766, 481], az: -84, el: 20, lift: 186, tall: 450, fov: 6, open: 0 } as never
+describe('probe', () => {
+  it('prints', () => {
+    const out: string[] = []
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    try {
+      const high = w.fliers.filter((f) => f.long !== 60)
+      const pose = poseOf(rigOf(D, [40, -80, 200], [840, 59, 0]))
+      const cam = new THREE.PerspectiveCamera(pose.fov, 16 / 9, 1, 40000)
+      cam.position.set(...pose.eye); cam.up.set(...(pose.up ?? [0, 0, 1])); cam.lookAt(new THREE.Vector3(...pose.target)); cam.updateMatrixWorld(true); cam.updateProjectionMatrix()
+      const eye = new THREE.Vector3(...pose.eye)
+      const scr = (p: THREE.Vector3): [number, number] => { const q = p.clone().project(cam); return [480 + q.x * 480, 270 - q.y * 270] }
+      const room = (px: number, py: number, z: number): THREE.Vector3 => new THREE.Vector3(px - 960, 540 - py, z)
+      out.push(`eye room (${pose.eye.map((v: number) => v.toFixed(0)).join(',')}) fov ${pose.fov}; stones ${high.length}`)
+      const t541 = exact('54.1'), t542 = exact('54.2'), t551 = exact('55.1')
+      const foot = scr(room(1800, 481, 0)), tip = scr(room(1800, 481, 360)), left = scr(room(1800 - 90, 481, 68)), right = scr(room(1800 + 90, 481, 68))
+      out.push(`figure at page (1800,481): foot picture (${foot[0].toFixed(0)},${foot[1].toFixed(0)}), tip 360 up (${tip[0].toFixed(0)},${tip[1].toFixed(0)}), 90 left (${left[0].toFixed(0)},${left[1].toFixed(0)}), 90 right (${right[0].toFixed(0)},${right[1].toFixed(0)}), ${eye.distanceTo(room(1800, 481, 68)).toFixed(0)} from the eye`)
+      let nearCap = 1e9, inFigure = 0, inFigureBefore = 0, inPicture = 0, frames = 0, capBox = 0
+      for (let n = Math.ceil(t541); n < t542; n++) {
+        frames++
+        w.pose(wreckStateOn(n)); w.object.updateMatrixWorld(true)
+        const u = (n - t541) / (t551 - t541), cap = room(1800 + (1180 - 1800) * u, 481 + (606 - 481) * u, 68 + 4 * u * (1 - u) * 300), cs = scr(cap)
+        const row: string[] = []
+        for (const f of high) {
+          const a = f.mesh.instanceMatrix.array
+          if (![0, 1, 2, 4, 5, 6, 8, 9, 10].some((k) => a[f.at * 16 + k] !== 0)) { row.push('-'); continue }
+          if (!f.mesh.geometry.boundingBox) f.mesh.geometry.computeBoundingBox()
+          const m = new THREE.Matrix4().fromArray(Array.from(a.slice(f.at * 16, f.at * 16 + 16))).premultiply(f.mesh.matrixWorld)
+          const box = f.mesh.geometry.boundingBox!.clone().applyMatrix4(m), p = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3())
+          const s = scr(p), d = Math.hypot(s[0] - cs[0], s[1] - cs[1])
+          nearCap = Math.min(nearCap, d)
+          if (Math.abs(s[0] - cs[0]) < 96 * 1.2 && Math.abs(s[1] - cs[1]) < 50 * 1.13) capBox++
+          const on = s[0] >= 0 && s[0] <= 960 && s[1] >= 0 && s[1] <= 540
+          if (on) inPicture++
+          const fig = s[0] > left[0] && s[0] < right[0] && s[1] < foot[1] && s[1] > tip[1]
+          if (fig) { inFigure++; if (eye.distanceTo(p) < eye.distanceTo(room(1800, 481, p.z))) inFigureBefore++ }
+          row.push(`page(${(p.x + 960).toFixed(0)},${(540 - p.y).toFixed(0)}) up${p.z.toFixed(0)} size${Math.max(size.x, size.y, size.z).toFixed(0)} pic(${s[0].toFixed(0)},${s[1].toFixed(0)})${fig ? ' FIG' : ''}`)
+        }
+        if ((n - Math.ceil(t541)) % 4 === 0 || n + 1 >= t542) out.push(`film ${7004 + n} cap pic(${cs[0].toFixed(0)},${cs[1].toFixed(0)}) :: ${row.join(' | ')}`)
+      }
+      out.push(`frames ${frames}; stone-frames in picture ${inPicture}; nearest a stone's middle comes to the cap's middle on the picture: ${nearCap.toFixed(0)} pixels (of 960 by 540); stone-frames inside the cap's box on the picture ${capBox}; stone-frames with the middle inside the figure's column on the picture ${inFigure}, of them nearer the eye than the figure ${inFigureBefore}`)
+    } finally { setFilmFrame(null); w.dispose() }
+    console.log('FIVE\n' + out.join('\n'))
+  })
+})

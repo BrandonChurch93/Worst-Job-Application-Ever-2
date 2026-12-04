@@ -1,0 +1,411 @@
+diff --git a/src/arena/wounds/cuts.ts b/src/arena/wounds/cuts.ts
+index e48b395f..afb71e94 100644
+--- a/src/arena/wounds/cuts.ts
++++ b/src/arena/wounds/cuts.ts
+@@ -107,7 +107,8 @@ export const GLASS = {
+   ring: { r: [90, 115], high: 100, tilt: 0.5 },
+   // The burst itself (the Builder, 9:14 AM MT: 20 to 30 pieces in the first 12 frames, the nearest six 60 to 120 px long on the film's frame, the rest 20 to 50; they fan outward from the two sides of the hole and spin).
+   // These fly and do not stay: each breaks to dust where it lands. count: how many a shot throws beside the shards that stay; big: how many of them are large; sizes, px; out: how far along the rail, away from the hole; off: how far from the pane, away from the boss; fly: seconds; spin: radians; up, down: the most of a turn up and down from level they leave at.
+-  burst: { count: 16, big: 6, bigger: [14, 22], size: [5, 10], out: [50, 190], off: [20, 150], fly: 0.6, spin: 5, up: 0.08, down: 0.5 },
++  // panes: how many of the large ones are whole pieces of pane, and their length (the Builder, 9:56 AM MT: for the first 10 frames a few large panes turning near the lens, at least twice the size, each with one bright rim).
++  burst: { count: 16, big: 6, panes: 4, pane: [34, 48], bigger: [14, 22], size: [5, 10], out: [50, 190], off: [20, 150], fly: 0.6, spin: 5, up: 0.08, down: 0.5 },
+   // The clear ground round a resting arrow for glass, px (the Builder, 8:38 AM MT: 80, in every row).
+   clear: 80,
+   // Round the arrow (the Builder, 7:33 AM MT): within `near` px of any place the film rests it lie at most `few` pieces, none longer than `small` (half the arrow, which is 74 px from corner to corner).
+@@ -120,7 +121,7 @@ export const GLASS = {
+ export interface Shard { x: number; y: number; size: number; wide: number; turn: number; born: number; from: number; high: number; three: boolean; lean: number }
+ // A shard standing in the rail: where along it (from its middle), how wide, how high, its lean and turn, and which outline.
+ // A piece of the burst: where it leaves the pane (along the rail from its middle, and over the floor), how far it goes along the rail and off the pane, its size and outline.
+-export interface Flyer { from: number; high: number; dy: number; dx: number; size: number; wide: number; turn: number; three: boolean }
++export interface Flyer { from: number; high: number; dy: number; dx: number; size: number; wide: number; turn: number; three: boolean; pane: boolean }
+ export interface RailShard { s: number; w: number; high: number; lean: number; yaw: number; three: boolean }
+ export interface PaneCut {
+   index: number; x: number; y: number; slab: number; long: number
+@@ -193,10 +194,12 @@ export function paneCuts(): PaneCut[] {
+         // Half from each side of the hole; the big ones nearest the lens, which stands outside the pane.
+         const edge = j % 2 === 0 ? 1 : -1, r = span(GLASS.ring.r, hash01(shot.id, j, 451)), tilt = B.up - (B.up + B.down) * hash01(shot.id, j, 452)
+         const big = j < B.big
++        const pane = j < B.panes, size = pane ? span(B.pane, hash01(shot.id, j, 455)) : big ? span(B.bigger, hash01(shot.id, j, 455)) : span(B.size, hash01(shot.id, j, 455))
+         burst.push({
+-          from: cross + edge * r * Math.cos(tilt), high: GLASS.ring.high + r * Math.sin(tilt),
++          // (a pane leaves with its whole length outside the hole)
++          from: cross + edge * (r + (pane ? size * 0.5 : 0)) * Math.cos(tilt), high: GLASS.ring.high + r * Math.sin(tilt),
+           dy: edge * span(B.out, hash01(shot.id, j, 453)), dx: side * span(B.off, big ? 0.55 + 0.45 * hash01(shot.id, j, 454) : hash01(shot.id, j, 454) * 0.7),
+-          size: big ? span(B.bigger, hash01(shot.id, j, 455)) : span(B.size, hash01(shot.id, j, 455)), wide: 0.4 + 0.45 * hash01(shot.id, j, 456), turn: hash01(shot.id, j, 457) * 6.283, three: j % 4 < 2
++          size, wide: pane ? 0.62 + 0.25 * hash01(shot.id, j, 456) : 0.4 + 0.45 * hash01(shot.id, j, 456), turn: hash01(shot.id, j, 457) * 6.283, three: j % 4 < 2, pane
+         })
+       }
+     }
+diff --git a/src/arena/wounds/index.ts b/src/arena/wounds/index.ts
+index f589f663..2a056298 100644
+--- a/src/arena/wounds/index.ts
++++ b/src/arena/wounds/index.ts
+@@ -2,6 +2,7 @@
+ // Drawn only on a frame of the real film (filmFrameNow() not null): on the live site and in every still nothing here is seen. Every value is a function of the film frame and of the boss helper's one list of breaks.
+ // Every wound is filed under the slab it lies on and rides that slab's pose (the arena helper's slabMatrix).
+ import * as THREE from 'three'
++import { SHOCK } from '../../boss/film/act'
+ import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
+ import { setBossWounds } from '../../boss/look1/dread'
+ import type { BossView } from '../../boss/view'
+@@ -15,7 +16,7 @@ import { ARENA, EYE, PAGE, SLABS } from '../layout'
+ import { roomDimNow, roomLightNow } from '../roomlight'
+ import type { Kit } from '../props'
+ import { lumpGeometry, setOldStands } from '../wreck'
+-import { makeStands } from './stands'
++import { FROST, makeStands } from './stands'
+ import { ARROW, arrowHalts, blownOut, nearArrow } from './arrow'
+ import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
+ import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
+@@ -418,7 +419,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+     if (puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(puffs)), puff), 46.2))
+     if (raft.lumps.length) {
+       const m = new THREE.InstancedMesh(stone, lit, raft.lumps.length)
+-      raft.lumps.forEach((l, i) => { const k = 0.32 + 0.68 * l.pale; m.setColorAt(i, col.setRGB(CHAR[0] + (CERAMIC[0] - CHAR[0]) * k, CHAR[1] + (CERAMIC[1] - CHAR[1]) * k, CHAR[2] + (CERAMIC[2] - CHAR[2]) * k)) })
++      raft.lumps.forEach((l, i) => { const k = 0.32 + 0.68 * l.pale; if (l.glass) m.setColorAt(i, col.setRGB(FROST.face[0] * 0.8, FROST.face[1] * 0.8, FROST.face[2] * 0.8)); else m.setColorAt(i, col.setRGB(CHAR[0] + (CERAMIC[0] - CHAR[0]) * k, CHAR[1] + (CERAMIC[1] - CHAR[1]) * k, CHAR[2] + (CERAMIC[2] - CHAR[2]) * k)) })
+       m.castShadow = true
+       m.receiveShadow = true
+       m.frustumCulled = false
+@@ -461,8 +462,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       raft.group.matrixWorldNeedsUpdate = true
+       if (raft.boxes) {
+         raft.wedges.forEach((w, n) => {
+-          const age = (f - HOLES[w.hole]!.born) / fps
++          const age = (f - (w.from ?? HOLES[w.hole]!.born)) / fps
+           if (age < 0) { raft.boxes!.setMatrixAt(n, none); return }
++          // A plate the shock wall lifts jumps as the wall passes and comes down tipped.
++          const hop = w.from !== undefined && age < WOUND.wedge.hopLong ? SHOCK.slam.high[0] * WOUND.wedge.hop * Math.sin((Math.PI * age) / WOUND.wedge.hopLong) : 0
+           const tip = w.tip * Math.min(1, age / WOUND.wedge.rise) ** 0.6
+           const c = Math.cos(w.out), s = Math.sin(w.out), ct = Math.cos(tip), st = Math.sin(tip)
+           const c2 = Math.cos(w.out + w.turn), s2 = Math.sin(w.out + w.turn)
+@@ -470,7 +473,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+           uy.set(-s2, c2, 0)
+           uz.set(c2 * st, s2 * st, ct)
+           m4.makeBasis(ux, uy, uz).scale(sc.set(w.long, w.wide, w.thick))
+-          m4.setPosition(w.x - c * ct * w.long / 2 + c * st * w.thick / 2, w.y - s * ct * w.long / 2 + s * st * w.thick / 2, st * w.long / 2 + ct * w.thick / 2 - 0.3 * w.thick)
++          m4.setPosition(w.x - c * ct * w.long / 2 + c * st * w.thick / 2, w.y - s * ct * w.long / 2 + s * st * w.thick / 2, st * w.long / 2 + ct * w.thick / 2 - 0.3 * w.thick + hop)
+           raft.boxes!.setMatrixAt(n, m4)
+         })
+         raft.boxes.instanceMatrix.needsUpdate = true
+diff --git a/src/arena/wounds/plan.ts b/src/arena/wounds/plan.ts
+index 9d4f7940..a54af3f1 100644
+--- a/src/arena/wounds/plan.ts
++++ b/src/arena/wounds/plan.ts
+@@ -1,6 +1,7 @@
+ // The wounds of the boss arena in the film, as numbers: where each hole is, its own outline, what it lifts and throws, the trench the swept beam cuts and the ring cracks of the slam.
+ // Read from the boss helper's one list of breaks and from nothing else. Everything is in the arena's own frame: x = page x - 960, y = 540 - page y, z up, page px. Nothing here draws.
+ import { FILM_BREAKS, SWEEP, sweepAngleAt, sweepReach, type FilmBreak } from '../../boss/film/breaks'
++import { SHOCK, shockAt } from '../../boss/film/act'
+ import { CUE, SCENE, cueEnd } from '../../boss/film/cues'
+ import { hash01 } from '../../core/random'
+ import { slabAt } from '../lava/slabs'
+@@ -23,7 +24,8 @@ export const WOUND = {
+   // pit: the same for one shot of a strafing gun: long in the gun's line, shallow, soon cold.
+   pit: { deep: 0.5, cool: 0.9, kept: 0.1, sides: 16, lobes: [0.2, 0.12, 0.12, 0.06], long: [1.25, 1.6], grow: 0.62 },
+   // wedge: the pieces of floor a blast lifts round its rim: how many, how long for the radius, how thick, how far tipped (radians), the seconds they take to come up.
+-  wedge: { count: [5, 8], long: [0.7, 1.15], thick: [8, 14], tip: [0.22, 0.75], rise: 0.09, pit: [3, 5] },
++  // hop: how high a plate jumps as the shock wall lifts it, in heights of that wall; hopLong: seconds.
++  wedge: { count: [5, 8], long: [0.7, 1.15], thick: [8, 14], tip: [0.22, 0.75], rise: 0.09, pit: [3, 5], hop: 0.9, hopLong: 0.2 },
+   // rubble: thrown pieces that stay where they fall: how many, their size, how far for the radius, the seconds in the air, how high.
+   rubble: { count: [12, 18], size: [4, 13], far: [1.25, 4.6], air: [0.22, 0.62], high: [24, 150], chips: [4, 7], chip: [2.2, 5.5], spread: 0.6 },
+   // crack: ring and ray cracks round a crater, in radii; widths in px.
+@@ -37,7 +39,7 @@ export const WOUND = {
+   // (The Builder, 8:06 AM MT, on the approved picture: a pale ash margin outside the char, cream white and soft with black flecks on it, about as wide as the char band on each side; the molten blotches small, in two fine rows along the inner edges of the char.)
+   // ash: how far the margin reaches beyond the char, px; how much of it shows; within how many px of a resting arrow it thins to nothing, so that the white arrow never lies on pale ash.
+   // trench: the channel the swept beam cuts. Steps along it, half width and its play, depth, where its lips, scorch and glow end (px from the middle), cooling seconds, what stays lit.
+-  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 84], flecks: 0.7, glow: 20, ash: { wide: [56, 92], dark: 0.8, clear: 120 }, molten: { island: [120, 400], gap: [40, 140], every: 3, strand: [6, 17], thick: [2, 3.8], turn: 1.25, fork: 0.6, at: [0.42, 0.9], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
++  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 84], flecks: 0.95, glow: 20, ash: { wide: [56, 92], dark: 0.8, clear: 120 }, molten: { island: [120, 400], gap: [40, 140], every: 3, strand: [6, 17], thick: [2, 3.8], turn: 1.25, swell: [0.3, 1.3], fork: 0.6, at: [0.42, 0.9], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], slag: { every: 5, size: [9, 19], at: [0.7, 1.08], glass: 7, chunk: [16, 30], clear: 180 }, run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
+   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
+   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
+   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
+@@ -120,7 +122,8 @@ export const HOLES: readonly Hole[] = (() => {
+ })()
+ 
+ // A piece of floor lifted at a hole's rim: where its low outer end lies, the way it points (outward), its three sizes and how far it is tipped up.
+-export interface Wedge { hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean }
++// from: the film frame it lifts at, where that is not the frame its hole opens (the slam's plates lift as the shock wall reaches them).
++export interface Wedge { hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean; from?: number }
+ export function wedgesOf(o: Hole, n: number): Wedge[] {
+   const big = o.kind !== 'pit'
+   const count = Math.round(span(big ? WOUND.wedge.count : WOUND.wedge.pit, h(o.id, 20, 302)))
+@@ -158,7 +161,7 @@ function rest(px: number, py: number, salt: number, born: number): { x: number;
+   return at
+ }
+ // A thrown piece: where it starts, where it comes to rest and stays, its size, the seconds it is in the air and how high it goes.
+-export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number }
++export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean }
+ export function rubbleOf(o: Hole, n: number): Lump[] {
+   const big = o.kind !== 'pit'
+   const R = WOUND.rubble
+@@ -279,6 +282,14 @@ export const SLAM_AT = (() => {
+   return { x: feet.reduce((a, o) => a + o.x, 0) / feet.length, y: feet.reduce((a, o) => a + o.y, 0) / feet.length, frame: Math.min(...feet.map((o) => o.born)) }
+ })()
+ 
++// The film frame at which the slam's shock wall, running out over the floor from the feet, reaches a place `d` px from them.
++// (The wall is the boss helper's: its start is the first frame its shockAt answers, its speed and reach its SHOCK. Nothing of it is copied here.)
++export const wallAt = (() => {
++  let start = CUE.SLAM
++  for (let k = 0; k < 240 && !shockAt(start, 'slam'); k++) start++
++  return (d: number): number => start + SHOCK.slam.long * (1 - Math.sqrt(Math.max(0, 1 - d / SHOCK.slam.far)))
++})()
++
+ // The slam's cracks through all nine slabs: long cracks that run out from the feet to the page's edges, forking, thick where they start; and a few broken rings between them.
+ export function slamCracks(): Crack[] {
+   const S = WOUND.slam
+@@ -290,7 +301,7 @@ export function slamCracks(): Crack[] {
+   }
+   for (let j = 0; j < S.rings; j++) {
+     const R = S.first + S.step * j
+-    arcs(out, 950 + j, (a) => { const r = R + 16 * Math.sin(a * 3 + j * 1.7) + 9 * Math.sin(a * 7 + j); return { x: SLAM_AT.x + Math.cos(a) * r, y: SLAM_AT.y + Math.sin(a) * r } }, Math.max(48, Math.round((6.283 * R) / 13)), S.gap, S.ringWide * (1 - 0.25 * j), { born: SLAM_AT.frame + R / S.speed, hot: 1, cool: S.cool, kept: S.kept * (1 - 0.15 * j), glow: S.glow, lip: j === 0 }, S.edge)
++    arcs(out, 950 + j, (a) => { const r = R + 16 * Math.sin(a * 3 + j * 1.7) + 9 * Math.sin(a * 7 + j); return { x: SLAM_AT.x + Math.cos(a) * r, y: SLAM_AT.y + Math.sin(a) * r } }, Math.max(48, Math.round((6.283 * R) / 13)), S.gap, S.ringWide * (1 - 0.25 * j), { born: Math.max(SLAM_AT.frame, wallAt(R)), hot: 1, cool: S.cool, kept: S.kept * (1 - 0.15 * j), glow: S.glow, lip: j === 0 }, S.edge)
+   }
+   // Fine dry cracks in the ground round the arrow, with no lava in them: the floor there is broken too.
+   const at = slamHalt()
+@@ -323,7 +334,7 @@ export function slamPlates(hole: number): Wedge[] {
+       const long = span(P.long, h(n, 4 + i, 362)) * (0.6 + 0.4 * k), tip = span(WOUND.wedge.tip, h(n, 5 + i, 363)) * (0.55 + 0.45 * k)
+       const x = p.x + nx * (p.w / 2 + long * Math.cos(tip)), y = p.y + ny * (p.w / 2 + long * Math.cos(tip))
+       if (!inPage(x, y, 4) || overBar(x + PAGE.w / 2, PAGE.h / 2 - y, 40) || nearArrow(x + PAGE.w / 2, PAGE.h / 2 - y, SLAM_AT.frame, long + 30)) continue
+-      out.push({ hole, x, y, out: Math.atan2(ny, nx), long, wide: span(P.wide, h(n, 6 + i, 364)) * (0.6 + 0.4 * k), thick: span(P.thick, h(n, 7 + i, 365)), tip, turn: 0.3 * (h(n, 8 + i, 366) - 0.5), shade: 0.5 + 0.5 * h(n, 9 + i, 367), slab: slabOf(p.x + PAGE.w / 2, PAGE.h / 2 - p.y) })
++      out.push({ hole, x, y, out: Math.atan2(ny, nx), long, wide: span(P.wide, h(n, 6 + i, 364)) * (0.6 + 0.4 * k), thick: span(P.thick, h(n, 7 + i, 365)), tip, turn: 0.3 * (h(n, 8 + i, 366) - 0.5), shade: 0.5 + 0.5 * h(n, 9 + i, 367), slab: slabOf(p.x + PAGE.w / 2, PAGE.h / 2 - p.y), from: Math.max(c.born, wallAt(Math.hypot(x - SLAM_AT.x, y - SLAM_AT.y))) })
+     }
+   })
+   return out
+@@ -351,7 +362,7 @@ export function slamFront(hole: number): Wedge[] {
+     const mx = (rx + x) / 2 + PAGE.w / 2, my = PAGE.h / 2 - (ry + y) / 2
+     if (!inPage(rx, ry, 24) || !inPage(x, y, 24) || overBar(mx, my, 40) || nearArrow(mx, my, SLAM_AT.frame, Math.max(long, wide) / 2 + 6) || nearKeep(mx, my).d < KEEP.clear) continue
+     if (out.some((o) => Math.hypot(o.x - x, o.y - y) < F.apart)) continue
+-    out.push({ hole, x, y, out: toward + Math.PI, long, wide, thick: span(F.thick, h(j, 6, 386)), tip, turn: 0.5 * (h(j, 7, 386) - 0.5), shade: 0.62 + 0.38 * h(j, 8, 386), slab: slabOf(mx, my), cold: true })
++    out.push({ hole, x, y, out: toward + Math.PI, long, wide, thick: span(F.thick, h(j, 6, 386)), tip, turn: 0.5 * (h(j, 7, 386) - 0.5), shade: 0.62 + 0.38 * h(j, 8, 386), slab: slabOf(mx, my), cold: true, from: wallAt(Math.hypot(x - SLAM_AT.x, y - SLAM_AT.y)) })
+   }
+   return out
+ }
+@@ -421,11 +432,17 @@ export function trenchRubble(line: readonly Station[]): Lump[] {
+   return line.map((s, i) => {
+     const side = h(i, 1, 350) < 0.5 ? -1 : 1
+     const u = h(i, 2, 350)
+-    const far = s.half + span(T.thrown, u * u)
++    // Every few steps a lump of slag stays on the furrow's lip: bigger, dark, lumpy (the Builder, 9:56 AM MT).
++    const slag = i % T.slag.every === 2
++    // And now and then a chunk of the shot pane's glass, lying flat.
++    const wants = !slag && i % T.slag.glass === 5
++    const far = slag || wants ? charHalf(i) * span(T.slag.at, u) + (wants ? 10 : 0) : s.half + span(T.thrown, u * u)
+     const along = 30 * (h(i, 3, 350) - 0.5)
+     const at = rest(s.x + side * s.nx * far - s.ny * along + PAGE.w / 2, PAGE.h / 2 - (s.y + side * s.ny * far + s.nx * along), i, s.born)
+     const x = lx(at.x), y = ly(at.y)
+-    return { hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size: span(T.chip, h(i, 4, 350) ** 1.8), flat: 0.45 + 0.5 * h(i, 5, 350), air: span(R.air, u), high: span(R.high, h(i, 6, 350)) * 0.4, spin: 4 + 14 * h(i, 7, 350), turn: 6.283 * h(i, 8, 350), pale: h(i, 9, 350), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y) }
++    // No glass of the furrow within 150 px of a place the film rests the arrow (the Builder: at most two glass pieces there; the pane's own shards have that share).
++    const glass = wants && arrowHalts().every((q) => Math.hypot(q.x - at.x, q.y - at.y) > T.slag.clear)
++    return { hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size: glass ? span(T.slag.chunk, h(i, 4, 350)) : slag ? span(T.slag.size, h(i, 4, 350)) : span(T.chip, h(i, 4, 350) ** 1.8), flat: glass ? 0.22 : slag ? 0.6 + 0.35 * h(i, 5, 350) : 0.45 + 0.5 * h(i, 5, 350), air: span(R.air, u), high: span(R.high, h(i, 6, 350)) * 0.4, spin: 4 + 14 * h(i, 7, 350), turn: 6.283 * h(i, 8, 350), pale: slag ? 0.12 * h(i, 9, 350) : h(i, 9, 350), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y), ...(glass ? { glass: true } : {}) }
+   })
+ }
+ // How far to each side of its middle the beam's path is charred at step n: the band of the approved picture (about 90 px across, 100 where it runs slanted), never of one width.
+@@ -466,7 +483,7 @@ export function trenchMolten(line: readonly Station[]): Crack[] {
+           out.push({ pts: [{ x, y, w: w * 0.55 }, { x: mid.x, y: mid.y, w }, { x: x + dx * long, y: y + dy * long, w: w * 0.45 }], born: s.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 3 })
+           return mid
+         }
+-        const a = (h(c * 53 + j, side, 396) - 0.5) * 2 * M.turn, long = span(M.strand, h(c * 53 + j, side, 397) ** 1.4), w = span(M.thick, h(c * 53 + j, side, 399))
++        const a = (h(c * 53 + j, side, 396) - 0.5) * 2 * M.turn, long = span(M.strand, h(c * 53 + j, side, 397) ** 1.4), w = span(M.thick, h(c * 53 + j, side, 399)) * (h(c * 53 + j, side, 387) < M.swell[0] ? M.swell[1] : 1)
+         const mid = strand(x0, y0, a, long, w, c * 53 + j)
+         // A fork from its kink: there the two run together and it is hottest.
+         if (h(c * 53 + j, side, 398) < M.fork) strand(mid.x, mid.y, a + (h(c * 53 + j, side, 388) < 0.5 ? -1 : 1) * (0.6 + 0.7 * h(c * 53 + j, side, 389)), Math.max(M.strand[0], long * 0.65), w * 0.85, c * 97 + j)
+diff --git a/src/arena/wounds/stands.ts b/src/arena/wounds/stands.ts
+index 464a415a..f9122974 100644
+--- a/src/arena/wounds/stands.ts
++++ b/src/arena/wounds/stands.ts
+@@ -84,9 +84,11 @@ function face(side: number, z: (u: number, v: number) => number, drop: number, t
+ // A shard of broken glass, one unit long and one unit thick: a flat piece with three or five sharp corners and straight edges. Its face is frosted and pale; the edges that look toward the light are bright, the others in shade; one glint at a corner.
+ // (The Builder, 8:38 AM MT. Its first outline stands on a flat foot with a point up, for the shards left in the rail.)
+ // (The Builder, 9:14 AM MT: sea-green like the glass in his picture, not grey; a body: the shade side dark enough to read against a pale sky, a bright rim, a little of what is behind seen through.)
+-const FROST = { face: [0.42, 0.78, 0.66], deep: 0.5, shade: [0.07, 0.25, 0.22], edge: [0.82, 1, 0.94], glint: [1, 1, 1], light: [-0.5, 0.86] } as const
++export const FROST = { face: [0.42, 0.78, 0.66], deep: 0.5, shade: [0.07, 0.25, 0.22], edge: [0.82, 1, 0.94], glint: [1, 1, 1], light: [-0.5, 0.86], rim: 0.085 } as const
+ // What stands in the rail is a splinter: a flat foot, its point well off to one side, one of the two with a second lower tooth.
+-const OUTLINE: Record<'three' | 'five' | 'blade' | 'fang', [number, number][]> = {
++const OUTLINE: Record<'three' | 'five' | 'blade' | 'fang' | 'pane', [number, number][]> = {
++  // A piece of pane: broad, five straight edges, its longest the one that catches the light.
++  pane: [[-0.5, -0.36], [0.34, -0.5], [0.5, 0.08], [0.12, 0.5], [-0.4, 0.3]],
+   three: [[-0.42, -0.5], [0.5, -0.5], [0.12, 0.5]],
+   five: [[-0.5, -0.5], [0.4, -0.5], [0.5, -0.02], [0.08, 0.5], [-0.3, 0.06]],
+   blade: [[-0.5, -0.5], [0.5, -0.5], [0.42, 0.5], [0.1, -0.08]],
+@@ -112,6 +114,12 @@ function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
+   // The glint: a sliver along one edge at the sharpest corner, a hair over the face.
+   const g0 = pts[pts.length - 2]!, g1 = pts[pts.length - 1]!, g2 = pts[0]!
+   tri([g0[0], g0[1], 1.02], [g0[0] + (g1[0] - g0[0]) * 0.7, g0[1] + (g1[1] - g0[1]) * 0.7, 1.02], [g0[0] + (g2[0] - g0[0]) * 0.3 + (g1[0] - g0[0]) * 0.25, g0[1] + (g2[1] - g0[1]) * 0.3 + (g1[1] - g0[1]) * 0.25, 1.02], FROST.glint, 1)
++  if (outline === 'pane') {
++    // One bright rim along its longest edge, on both faces: the edge of the glass catching the room's light.
++    const a = pts[0]!, b = pts[1]!, n = [-(b[1] - a[1]), b[0] - a[0]], w = FROST.rim / Math.hypot(n[0]!, n[1]!)
++    const a2 = [a[0] + n[0]! * w + (b[0] - a[0]) * 0.06, a[1] + n[1]! * w + (b[1] - a[1]) * 0.06], b2 = [b[0] + n[0]! * w - (b[0] - a[0]) * 0.1, b[1] + n[1]! * w - (b[1] - a[1]) * 0.1]
++    for (const z of [1.03, -0.03]) { tri([...a, z], [...b, z], [...b2, z], FROST.edge, 1); tri([...a, z], [...b2, z], [...a2, z], FROST.edge, 1) }
++  }
+   const g = new THREE.BufferGeometry()
+   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4))
+@@ -121,7 +129,8 @@ function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
+ // The faces of a broken pillar (the Builder, 8:22 and 8:38 AM MT: no flat face; the column's grain running up it, panel seams, cracks running down from the break, soot rising from the foot, an orange rim low down toward the lava, a cool pale rim at the break toward the sky).
+ // All of it is laid in the body's own frame, so it rides with the body; the soot and the orange rim go by the height over the floor.
+ // lit: the share of the lava's glow a broken column's skin takes (the Builder, 9:14 AM MT: less orange). chip: how far in from a corner the skin is chipped pale, px.
+-const SCAR = { panel: 30, seam: 3, dark: 0.88, crack: [14, 34], soot: 50, sooty: 0.93, rim: 4, rimPower: 0.7, up: 60, upPower: 0.03, burnt: 0.6, lit: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
++// (The Builder, 9:56 AM MT: seams and cracks on its faces, the glow only on the cut edge. So: no orange rim at the foot, next to none of the lava's glow on the skin, soot only low down, and each seam a dark groove with a pale lip under it that reads on a face in shade.)
++const SCAR = { panel: 26, seam: 3, lip: 0.2, dark: 0.9, crack: [20, 46], soot: 22, sooty: 0.85, rim: 4, rimPower: 0, up: 60, upPower: 0, burnt: 0.6, lit: 0.12, corner: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
+ function scarred<T extends THREE.MeshStandardMaterial>(material: T): T {
+   const before = material.onBeforeCompile
+   const key = material.customProgramCacheKey
+@@ -163,9 +172,13 @@ vec3 scarRim = vec3( 0.0 );
+ 		scarShade = ( 1.0 - ${SCAR.dark.toFixed(2)} * max( scarSeam, scarCrack ) ) * ( 1.0 - ${SCAR.sooty.toFixed(2)} * min( 1.0, scarSoot ) ) * ( 0.7 + 0.6 * scarGrain );
+ 		// The corners of the column are chipped: pale and cool in broken runs, and they catch the sky, so that a column in shade keeps an outline.
+ 		float scarCorner = smoothstep( ${(ARENA.pillar.side / 2).toFixed(1)} - ${SCAR.chip.toFixed(1)} * ( 0.4 + 1.2 * scarNoise( vec3( vScarP.z * 0.11, 5.0, 2.0 ) ) ), ${(ARENA.pillar.side / 2).toFixed(1)} - 0.3, min( abs( vScarP.x ), abs( vScarP.y ) ) );
+-		scarShade = mix( scarShade, 1.0, scarCorner );
++		scarShade = mix( scarShade, ${SCAR.corner.toFixed(2)}, scarCorner );
++		// Under each seam and beside each crack a pale lip catches the sky.
++		float scarLip = ( 1.0 - smoothstep( 0.4, 2.2, abs( mod( vScarP.z + 4.0 * scarNoise( vScarP * 0.02 ) + ${(SCAR.panel * 0.3).toFixed(1)} + 3.2, ${SCAR.panel.toFixed(1)} ) - ${(SCAR.panel / 2).toFixed(1)} ) ) ) * ( 1.0 - scarSeam );
++		scarLip = max( scarLip, 0.8 * ( smoothstep( 0.3, 0.36, abs( scarAcross - 0.5 ) ) - smoothstep( 0.36, 0.5, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) ) );
++		scarRim += vec3( ${SCAR.cool.map((v) => (v * SCAR.lip).toFixed(3)).join(', ')} ) * scarLip * ( 1.0 - min( 1.0, scarSoot ) ) * scarDim;
+ 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.75 * scarCorner );
+-		scarRim += vec3( ${SCAR.cool.map((v) => (v * 0.16).toFixed(3)).join(', ')} ) * scarCorner * scarDim;
++		scarRim += vec3( ${SCAR.cool.map((v) => (v * 0.26).toFixed(3)).join(', ')} ) * scarCorner * scarDim;
+ 		// The chipped edge of the break: pale and cool, toward the sky.
+ 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.6 * ( 1.0 - smoothstep( 0.6, ${SCAR.edge.toFixed(1)}, vScarB + 1.5 * scarNoise( vScarP * 0.4 ) ) ) );
+ 	}`)
+@@ -203,6 +216,7 @@ export function makeStands(kit: Kit): Stands {
+   const frosted = [lyingStuff], tones = frosted.map((m) => m.color.clone())
+   const flats = [keep(shardFlat('five')), keep(shardFlat('three'))]
+   const splinters = [keep(shardFlat('fang')), keep(shardFlat('blade'))]
++  const wholePane = keep(shardFlat('pane'))
+   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at3 = new THREE.Vector3(), sc = new THREE.Vector3()
+   const none = new THREE.Matrix4().makeScale(0, 0, 0)
+   // A piece set on its edge: its length along the pane, its width up, its thickness across the pane.
+@@ -236,9 +250,9 @@ export function makeStands(kit: Kit): Stands {
+       mesh.visible = false
+       return { mesh, mine }
+     })
+-    const flying = [false, true].map((three, k) => {
+-      const mine = g.burst.filter((s) => s.three === three)
+-      const mesh = new THREE.InstancedMesh(flats[k]!, lyingStuff, Math.max(1, mine.length))
++    const flying = [0, 1, 2].map((k) => {
++      const mine = g.burst.filter((s) => (k === 2 ? s.pane : !s.pane && s.three === (k === 1)))
++      const mesh = new THREE.InstancedMesh(k === 2 ? wholePane : flats[k]!, lyingStuff, Math.max(1, mine.length))
+       mesh.frustumCulled = false
+       mesh.renderOrder = 4
+       mesh.visible = false
+diff --git a/src/arena/wounds/stuff.ts b/src/arena/wounds/stuff.ts
+index b2b5aadb..f4890ae6 100644
+--- a/src/arena/wounds/stuff.ts
++++ b/src/arena/wounds/stuff.ts
+@@ -183,14 +183,16 @@ void main() {
+     // A molten patch: a ragged outline, red at its edge, yellow at its heart, by day as well.
+     // It is a cluster of lumps, not one streak: fine noise breaks it up from within.
+     float k = vCol.a + 0.5 * ( crust - 0.5 ) + 0.8 * ( wNoise( vP * 0.31 + 3.0 ) - 0.5 ) + 0.45 * ( wNoise( vP * 0.9 ) - 0.5 );
+-    a = smoothstep( 0.32, 0.44, k );
+-    // A dark red edge, an orange body, and only the heart of it white-yellow.
+-    melt = heat * ( 0.42 + 0.3 * smoothstep( 0.6, 0.9, k ) + 0.42 * smoothstep( 1.0, 1.25, k ) );
++    a = smoothstep( 0.2, 0.36, k );
++    // (The Builder, 9:56 AM MT: the glow deep orange to red inside the cracks, yellow only at a few hot spots, a dark red edge to every glowing line.)
++    // Hot spots lie in a few places along the run, not all through it.
++    float spot = smoothstep( 0.6, 0.78, wNoise( vP * 0.045 + 9.0 ) );
++    melt = heat * ( 0.2 + 0.2 * smoothstep( 0.42, 0.75, k ) + 0.12 * smoothstep( 0.85, 1.15, k ) + 0.42 * spot * smoothstep( 0.9, 1.2, k ) );
+     dayCap = 0.95;
+   }
+   vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
+   // Soot does not end on a line: it breaks up into flecks where it thins.
+-  float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
++  float ragged = smoothstep( 0.2, 0.5, a + 0.8 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.5 * ( wNoise( vP * 0.42 ) - 0.5 ) );
+   if ( vLife.y < 0.0 ) {
+     // Thin soot is a warm brown, thick soot a grainy char.
+     // Thick char is rough: coarse lumps and fine grain, with paler ash lying in its heart.
+@@ -203,9 +205,12 @@ void main() {
+     thick *= 1.0 - 0.6 * smoothstep( 0.7, 0.9, wNoise( vP * 0.5 + 31.0 ) );
+     // A grain of a few px all through it: no flat fill.
+     thick *= 0.62 + 0.76 * wNoise( vP * 0.34 + 41.0 );
++    // A broken crust: the char lies in plates, darker than ash, with black joints between them.
++    float joint = abs( fract( ( wNoise( vP * 0.06 + 23.0 ) + 0.35 * wNoise( vP * 0.17 + 5.0 ) ) * 5.0 ) - 0.5 );
++    thick *= mix( 1.0, 0.72 - 0.5 * ( 1.0 - smoothstep( 0.03, 0.1, joint ) ), isChar * smoothstep( 0.55, 0.85, a ) );
+     // Pale ash lies down the middle of the beam's path, in drifts.
+     float ash = smoothstep( 0.928, 0.955, a ) * smoothstep( 0.28, 0.62, lump ) * isChar;
+-    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.4 * ash );
++    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.2 * ash );
+     c = mix( vec3( 0.3, 0.235, 0.18 ), thick, smoothstep( 0.3, 0.8, a ) ) * uDim;
+     // No outline, and no soft fog either: the edge is powder, broken up finely where the soot thins.
+     float powder = smoothstep( 0.25, 0.55, a + 0.5 * ( fine - 0.5 ) + 0.5 * ( wNoise( vP * 0.31 ) - 0.5 ) );
+diff --git a/tests/c8-wounds.test.ts b/tests/c8-wounds.test.ts
+index 54536225..d2b51262 100644
+--- a/tests/c8-wounds.test.ts
++++ b/tests/c8-wounds.test.ts
+@@ -7,7 +7,8 @@ import { CUT, GLASS, halfAt, landed, paneCuts, pillarCuts } from '../src/arena/w
+ import { ARROW, BURST, arrowHalts, blownOut, nearArrow } from '../src/arena/wounds/arrow'
+ import { ROWS } from '../src/boss/film/shots'
+ import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
+-import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamFront, slamPlates, slamRubble, trench, trenchMolten, trenchRubble, wedgesOf } from '../src/arena/wounds/plan'
++import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamFront, slamPlates, slamRubble, trench, trenchMolten, trenchRubble, wallAt, wedgesOf } from '../src/arena/wounds/plan'
++import { SHOCK, shockAt } from '../src/boss/film/act'
+ import { makeFilmWounds } from '../src/arena/wounds'
+ import { FILM_BREAKS, SWEEP } from '../src/boss/film/breaks'
+ import { CUE, SCENE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+@@ -194,7 +195,7 @@ describe('the wounds of the boss arena in the film', () => {
+       expect(long).toBeLessThanOrEqual(WOUND.trench.molten.strand[1] + 0.01)
+       // None of it within 60 px of a place the arrow rests at after the beam.
+       for (const p of c.pts) expect(nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, c.born)).toBe(false)
+-      for (const p of c.pts) { expect(p.w).toBeGreaterThan(0.6); expect(p.w).toBeLessThanOrEqual(WOUND.trench.molten.thick[1]) }
++      for (const p of c.pts) { expect(p.w).toBeGreaterThan(0.6); expect(p.w).toBeLessThanOrEqual(5) }
+     }
+     for (const c of m) {
+       expect(c.kept).toBeGreaterThan(0.3)
+@@ -421,6 +422,37 @@ describe('the wounds of the boss arena in the film', () => {
+     }
+   })
+ 
++  it('leaves slag and chunks of glass on the lips of the beam\'s furrow, no glass of it near a place the film rests the arrow', () => {
++    // (The Builder, 9:56 AM MT: lumps of slag and glass chunks on the furrow's lips.)
++    const r = trenchRubble(trench())
++    const S = WOUND.trench.slag
++    const slag = r.filter((l) => !l.glass && l.size >= S.size[0]), glass = r.filter((l) => l.glass)
++    expect(slag.length).toBeGreaterThan(20)
++    expect(glass.length).toBeGreaterThan(8)
++    for (const l of glass) {
++      expect(l.size).toBeGreaterThanOrEqual(S.chunk[0])
++      for (const a of arrowHalts()) expect(Math.hypot(l.x + PAGE.w / 2 - a.x, PAGE.h / 2 - l.y - a.y)).toBeGreaterThan(150)
++    }
++  })
++
++  it('throws a few large panes with the burst of a shot pane, each at least twice the size of the other large pieces, none starting inside the hole', () => {
++    // (The Builder, 9:56 AM MT: for the first 10 frames a few large panes turning near the lens, at least twice the size.)
++    const B = GLASS.burst
++    expect(B.pane[0]).toBeGreaterThanOrEqual(2 * B.bigger[0])
++    expect(B.pane[1]).toBeGreaterThanOrEqual(2 * B.bigger[1])
++    for (const p of paneCuts()) {
++      if (!p.burst.length) continue
++      const panes = p.burst.filter((f) => f.pane)
++      expect(panes.length).toBe(B.panes)
++      for (const f of panes) {
++        expect(f.size).toBeGreaterThanOrEqual(B.pane[0])
++        // Its nearer end is no closer to the hole's middle than the rim it left, and it goes on outward.
++        expect(Math.hypot(f.from - p.cross, f.high - GLASS.ring.high) - f.size / 2).toBeGreaterThanOrEqual(GLASS.ring.r[0] - 1 - f.size * 0.07)
++        expect(Math.sign(f.dy)).toBe(Math.sign(f.from - p.cross))
++      }
++    }
++  })
++
+   it('lifts three to five larger plates on the lens\'s side of the arrow after the slam, none on the arrow\'s clear ground', () => {
+     const foot = HOLES.findIndex((o) => o.kind === 'slam')
+     const plates = slamFront(foot)
+@@ -461,4 +493,22 @@ describe('the wounds of the boss arena in the film', () => {
+     }
+     expect(least).toBeGreaterThanOrEqual(ARROW.hot - 6)
+   })
++  it('lifts the slam\'s plates as the boss helper\'s shock wall reaches them, nearest first', () => {
++    // (The Builder, by the boss helper at 7:50 AM MT: my plates lift to the wall as it passes. Its shockAt and SHOCK are read, not copied.)
++    let start = CUE.SLAM
++    while (!shockAt(start, 'slam')) start++
++    const foot = HOLES.findIndex((o) => o.kind === 'slam')
++    const plates = slamPlates(foot)
++    expect(plates.length).toBeGreaterThan(10)
++    for (const w of plates) {
++      const d = Math.hypot(w.x - SLAM_AT.x, w.y - SLAM_AT.y)
++      expect(w.from).toBeGreaterThanOrEqual(start)
++      // The wall is at the plate, to within a frame of its run, when the plate lifts (or the plate's own crack opened later).
++      const wall = shockAt(Math.round(wallAt(d)), 'slam')
++      if (wall) expect(Math.abs(wall.r - d)).toBeLessThan(SHOCK.slam.far / SHOCK.slam.long * 2 + 1)
++      expect(w.from!).toBeGreaterThanOrEqual(wallAt(d) - 0.001)
++    }
++    const near = plates.filter((w) => Math.hypot(w.x - SLAM_AT.x, w.y - SLAM_AT.y) < 200), far = plates.filter((w) => Math.hypot(w.x - SLAM_AT.x, w.y - SLAM_AT.y) > 600)
++    if (near.length && far.length) expect(Math.max(...near.map((w) => w.from!))).toBeLessThan(Math.min(...far.map((w) => w.from!)))
++  })
+ })

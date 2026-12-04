@@ -1,0 +1,32 @@
+import * as THREE from 'three'
+import { describe, it, vi } from 'vitest'
+import { GRID, exact } from '../src/scenes/fight/clock'
+import { lastBeam } from '../src/scenes/fight/kit/wreck'
+import { floorFrameAt } from '../src/scenes/fight/kit/wreck-layer'
+import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+const secondsOf = (at: string): number => exact(at) / GRID.fps
+describe('scratch', () => {
+  it('lists the puffs born from film 12540 to 12570', () => {
+    const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam() })
+    const floor = (film: number): number => floorFrameAt((film - 7004) / 60, secondsOf)
+    const filmOf = (born: number): number => { for (let n = 12300; n < 12840; n++) if (floor(n) >= born) return n; return -1 }
+    const rows: string[] = []
+    const count = new Map<number, number>()
+    w.object.traverse((x) => {
+      const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'), p = g?.getAttribute?.('aAt')
+      if (!(at && at.itemSize === 4 && g.getAttribute('aWay'))) return
+      for (let i = 0; i < at.count; i++) {
+        const f = filmOf(at.getX(i))
+        if (f >= 12500 && f <= 12640) count.set(f, (count.get(f) ?? 0) + 1)
+        if (f >= 12540 && f <= 12570) rows.push(`film ${f} ${at.getY(i) < 0.5 ? 'dust' : 'smoke'} page (${(p.getX(i) + 960).toFixed(0)},${(540 - p.getY(i)).toFixed(0)}) up ${p.getZ(i).toFixed(0)} size ${p.getW(i).toFixed(0)} mesh ${x.name}`)
+      }
+    })
+    console.log('PUFFS 12540-12570: ' + rows.length + '\n' + rows.join('\n'))
+    console.log('BIRTHS BY FILM FRAME 12500-12640: ' + [...count.entries()].sort((a, b) => a[0] - b[0]).map(([f, n]) => `${f}:${n}`).join(' '))
+    console.log('FLOOR ' + [12547, 12548, 12559, 12562, 12605].map((n) => `${n}=${floor(n).toFixed(2)}`).join(' '))
+    w.dispose()
+  })
+})

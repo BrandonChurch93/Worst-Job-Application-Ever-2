@@ -1,0 +1,50 @@
+{
+ "out": "sheet-93a.png",
+ "heads": [
+  "SHEET 93a, the wreck helper, 11:10 PM MT Dec 2, free disk 2019 MB. STATE C3 (side light torn through the whole walk, lumps lit from the heart, cores) ON THE WALK. NOT FOR THURSDAY. Draft. Scratch.",
+  "Join cb4be3a6: red 22,750 film px on own 10230, 23,711 on 10370; bright orange of the low strip 915 and 914 film px. Red = R over 140 and R over 1.6 B, outside the cap's box + 12. Levels unchanged.",
+  "Against OFF on both tiles: cap's box, whole button with its rim (x 566 to 752, y 344 to 418), ring box + 10, words' box: 0 film px. Lit by me within 30 film px of the whole button: 0 film px on both.",
+  "BELOW THE BAR, said plainly: (1) the crossing round the white stone at film (598, 490) still has four arms (left cyan box); (2) the stroke at film x 633 to 673, y 491 to 500 is 41 film px unbroken, over your 15",
+  "(right cyan box); (3) the cores are small flat chips, not lumps with crust; (4) within 60 film px of the button the coals are brighter than the cap (most luma 195 and 180 against the cap's 130), as in state B."
+ ],
+ "tiles": [
+  {
+   "src": "s47/g24/f10230.png",
+   "l1": "1. HEAT ON, STATE C3, own 10230 (the walk begins to cool), whole frame, 1:1, draft. Red 25,050 film px = 10.1 in 100 over the join. Bright orange of the low strip 1,028 film px (OFF 550, join 915).",
+   "l2": "Submit measured on this tile: cap's box 8,461 orange film px, 497 white film px of the word in 7 parts, the same px as OFF: whole and single. Words' box against the join: 1 film px by 1 level.",
+   "boxes": [
+    [
+     576,
+     476,
+     606,
+     510
+    ],
+    [
+     627,
+     484,
+     680,
+     506
+    ]
+   ]
+  },
+  {
+   "src": "s47/g24/f10370.png",
+   "l1": "2. HEAT ON, STATE C3, own 10370 (the press), whole frame, 1:1, draft. Red 24,705 film px = 4.2 in 100 over the join (state B: 11.2). Bright orange of the low strip 837 film px (OFF 526, join 914).",
+   "l2": "Submit measured on this tile: cap's box 7,732 orange film px, 494 white film px of the word in 7 parts, the same px as OFF: whole and single. The fade from tile 1: cores duller and fewer; the long stroke stays.",
+   "boxes": [
+    [
+     576,
+     476,
+     606,
+     510
+    ],
+    [
+     627,
+     484,
+     680,
+     506
+    ]
+   ]
+  }
+ ]
+}

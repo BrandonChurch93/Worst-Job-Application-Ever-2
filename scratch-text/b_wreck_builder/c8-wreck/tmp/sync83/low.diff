@@ -1,0 +1,32 @@
+diff --git a/src/arena/wounds/low.ts b/src/arena/wounds/low.ts
+index 29c83b36..49448fc6 100644
+--- a/src/arena/wounds/low.ts
++++ b/src/arena/wounds/low.ts
+@@ -66,7 +66,26 @@ export function lowGeometry(): THREE.BufferGeometry {
+ // on render l9s, frames 8242 and 8244 through the slam's low lens: a low plate's broken end stood 2.6 px high over a hollow one sees through, its side 14 to 30 in 100 darker
+ // than the floor: a pale strip on a pale floor.) face: how dark the broken faces are against the top, from and to; lip: the lit lip along the broken edge: its width as a share
+ // of the piece's long way, its depth as a share of its height, how pale it is; top: the top's own tone toward the broken edge (a heaved top turns from the room's light).
+-export const HEAVE = { face: [0.3, 0.44], lip: { wide: 0.05, deep: 0.16, pale: 1.16 }, top: [1, 0.9] } as const
++// hot: the colour of the lit edge of a lip the slam's wall lifts in the far dark band, the floor's own hot colour, in linear light (the sheet critic on sheet 81s,
++// 6:04 AM MT, December 2: "In the far dark band a thin lit edge on each lip, 2 to 3 px, in the floor's own hot colour, no haze: yes, as a trial").
++export const HEAVE = { face: [0.3, 0.44], lip: { wide: 0.05, deep: 0.16, pale: 1.16 }, top: [1, 0.9], hot: [1, 0.42, 0.13] } as const
++// The lit edge of such a wedge alone: the band between its broken face and its top, a hair proud of it, so that it can be drawn in a colour of its own with the wedge's own
++// matrix (index.ts: the lips of the slam's wall).
++export function heaveEdgeGeometry(): THREE.BufferGeometry {
++  const rim = lowOutline(), n = rim.length, L = HEAVE.lip, at: number[] = []
++  const high = (u: number): number => Math.max(0, 0.5 - u)
++  for (let i = 0; i < n; i++) {
++    const a = rim[i]!, b = rim[(i + 1) % n]!
++    const za = high(a[0]), zb = high(b[0])
++    if (za <= 0 && zb <= 0) continue
++    const ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1, ox = (ey / l) * 0.012, oy = (-ex / l) * 0.012
++    at.push(a[0] + ox, a[1] + oy, za * (1 - L.deep), b[0] + ox, b[1] + oy, zb * (1 - L.deep), b[0] + ox, b[1] + oy, zb * 1.01)
++    at.push(a[0] + ox, a[1] + oy, za * (1 - L.deep), b[0] + ox, b[1] + oy, zb * 1.01, a[0] + ox, a[1] + oy, za * 1.01)
++  }
++  const g = new THREE.BufferGeometry()
++  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
++  return g
++}
+ export function heaveGeometry(): THREE.BufferGeometry {
+   const rim = lowOutline(), n = rim.length, L = HEAVE.lip
+   const at: number[] = [], nor: number[] = [], col: number[] = []

@@ -1,0 +1,447 @@
+--- tmp/port/theirs/index.ts	2026-12-02 20:14:51.962652298 +0000
++++ heat/src/arena/wounds/index.ts	2026-12-02 20:16:16.802652298 +0000
+@@ -19 +19 @@
+-import { KEEP } from '../clear'
++import { KEEP, offButton } from '../clear'
+@@ -27,2 +27,2 @@
+-import { FURROW, stoneFlight, stoneCoversFrom, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut, slabCoversFrom } from './furrow'
+-import { ARROW, arrowHalts, blownOut, byFinish, nearArrow, restsAt } from './arrow'
++import { FURROW, inFilm, lensFlights, lensThree, seenAt, wayClear, onCut, offBarrel, furrowFree, stoneFlight, stoneCoversFrom, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut, slabCoversFrom } from './furrow'
++import { ARROW, arrowHalts, blownOut, byFinish, nearArrow, offWords, restsAt } from './arrow'
+@@ -30,2 +30,6 @@
+-import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
+-import { BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
++import { HOLES, SLAM_AT, SLAM_MID, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFan, slamFront, slamGrit, slamChips, slamTipped, lipGap, waveAt, wallAt, slamHalt, slamNear, slamPlates, gapUnder, lowHalves, lowParts, lowRim, lowSplit, inBare, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
++import { SMOKE, SMOKE_DRAWN, smokeMesh, smokeNow, smokeOn } from './smoke'
++import { HEAVE, heaveEdgeGeometry, heaveGeometry, lowGeometry } from './low'
++import { keptIn, keptNow } from './kept'
++import { oldHoleStuff, oldMarkStuff } from './old'
++import { NEAR_DUST, WAVE_DUST, heatAt, BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
+@@ -47 +51 @@
+-interface Raft { group: THREE.Group; holes: Corners; cut: Corners; plough: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; sweptW?: number[]; sweptL?: number[]; trodW?: number[]; trodL?: number[]; sweptG?: number[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh; slabs?: THREE.InstancedMesh; glass: Lump[]; panes?: THREE.InstancedMesh }
++interface Raft { group: THREE.Group; holes: Corners; cut: Corners; plough: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; sweptW?: number[]; sweptL?: number[]; trodW?: number[]; trodL?: number[]; sweptG?: number[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh; slabs?: THREE.InstancedMesh; heaves?: THREE.InstancedMesh; lips?: THREE.InstancedMesh; edges?: THREE.InstancedMesh; lows?: THREE.InstancedMesh; glass: Lump[]; panes?: THREE.InstancedMesh }
+@@ -49,0 +54,2 @@
++// The colour of a low broken piece's top under the room's lights, set so that a level top reads as the floor beside it; and how dark its broken sides are against it.
++const FLOOR_TOP = [1.02, 1.01, 0.98] as const
+@@ -86 +92,2 @@
+-function band(into: Corners, pts: readonly { x: number; y: number; w: number; a?: number }[], z: number, wide: number, col: readonly number[], life: readonly number[], soft = false): void {
++// (`b` on a place: its own first frame, where the band opens along its length; otherwise the band's.)
++function band(into: Corners, pts: readonly { x: number; y: number; w: number; a?: number; b?: number }[], z: number, wide: number, col: readonly number[], lifeOf: readonly number[], soft = false): void {
+@@ -89,0 +97 @@
++    const life = p.b === undefined ? lifeOf : [p.b, lifeOf[1]!, lifeOf[2]!, lifeOf[3]!]
+@@ -101,0 +110,4 @@
++// (The sheet critic, 4:04 AM MT, December 2, on the low lens of the slam: "the cracks in the near floor read as thin black wires laid on the floor: give them a lit lip or a width
++// that says break".) The pale lit side of a torn dry crack's groove: from which width of the crack it is drawn, how wide, how far off the dark, how pale. (Was from 1.1, 0.7 wide,
++// 0.3 off, 0.6.)
++export const TORN_LIP = { from: 0.7, wide: 1.1, off: 0.45, pale: 0.8 } as const
+@@ -103,2 +115,15 @@
+-const fat = (pts: Crack['pts'], k: number): Crack['pts'] => pts.map((p) => ({ x: p.x, y: p.y, w: Math.max(WOUND.crack.fine, p.w * k), a: Math.min(1, (p.w * k) / WOUND.crack.fine) }))
+-function crack(raft: Raft, c: Crack): void {
++const fat = (pts: readonly { x: number; y: number; w: number; b?: number }[], k: number): { x: number; y: number; w: number; a: number; b?: number }[] => pts.map((p) => ({ x: p.x, y: p.y, w: Math.max(WOUND.crack.fine, p.w * k), a: Math.min(1, (p.w * k) / WOUND.crack.fine), b: p.b }))
++function crack(raft: Raft, c0: Crack): void {
++  // (a crack of the slam that opens along its length: each place with its own first frame, waveAt in plan.ts)
++  const c = c0.wave ? { ...c0, pts: c0.pts.map((p) => ({ ...p, b: waveAt(c0, p.x, p.y) })) } : c0
++  // A torn dry crack (plan.ts torn): drawn at its own widths, thin where it is thin, with the pale lit side of its groove along the side away from the room's light where it is
++  // wide enough to have one. No least width: under a close lens a line of one width is a bar.
++  if (c.torn) {
++    const life = [c.born, 1, 0, 0], dark = c.dim ?? 0.9
++    // (The sheet critic on sheet 75a: "a darker band 3 to 5 px beside each", at 1920 under the close lens: under half a page px.) The floor's skin is bruised beside the crack: a faint
++    // dark band on its side toward the room's light, where the crack is wide enough to have one.
++    band(raft.marks, c.pts.map((p) => ({ ...p, x: p.x - 0.5 * p.w - 0.25, y: p.y + 0.45 * p.w + 0.2, w: 0.9, a: p.w > 0.5 ? 1 : 0 })), 0.28, 1, [...SOOT, 0.3 * dark], life)
++    band(raft.marks, c.pts, 0.3, 1, [...SOOT, dark], life)
++    band(raft.marks, c.pts.map((p) => ({ ...p, x: p.x + 0.5 * p.w + TORN_LIP.off, y: p.y - 0.45 * p.w - TORN_LIP.off, w: TORN_LIP.wide, a: p.w > TORN_LIP.from ? 1 : 0 })), 0.36, 1, [0.74, 0.73, 0.71, TORN_LIP.pale * dark], life)
++    return
++  }
+@@ -108,2 +133,2 @@
+-  if (c.lip) band(raft.marks, c.pts.filter((p) => p.w > 4).map((p) => ({ x: p.x + 0.34 * p.w, y: p.y - 0.31 * p.w, w: p.w })), 0.36, 0.22, [0.74, 0.73, 0.71, 0.85], [c.born, 1, 0, 0])
+-  if (c.glow > 0) band(raft.glow, c.pts.map((p) => ({ x: p.x, y: p.y, w: c.glow + p.w, a: Math.min(1, p.w / WOUND.crack.fine) })), 0.5, 2, [1, 1, 1, 0.3], [c.born, c.cool, 1, c.kept], true)
++  if (c.lip) band(raft.marks, c.pts.filter((p) => p.w > 4).map((p) => ({ ...p, x: p.x + 0.34 * p.w, y: p.y - 0.31 * p.w, w: p.w })), 0.36, 0.22, [0.74, 0.73, 0.71, 0.85], [c.born, 1, 0, 0])
++  if (c.glow > 0) band(raft.glow, c.pts.map((p) => ({ ...p, x: p.x, y: p.y, w: c.glow + p.w, a: Math.min(1, p.w / WOUND.crack.fine) })), 0.5, 2, [1, 1, 1, 0.3], [c.born, c.cool, 1, c.kept], true)
+@@ -130 +155,5 @@
+-    const deep = half * F.deep
++    // (The sheet critic on sheet 79s, 4:37 AM MT, December 2: "the glowing lump at its end reads as orange jelly". SEEN in the slam's low lens: where a fissure passes from one
++    // slab to the next and the slabs stand unlike, its cut hung open in the air at the slab's edge, glowing bed and all.) Toward a slab's edge the cut grows shallow over its
++    // last EDGE_SHALLOW places and has no depth at the edge itself: from above its width is as before, from the side nothing hangs.
++    const toEdge = Math.min(c.ends?.[0] ? i : EDGE_SHALLOW, c.ends?.[1] && m === c.pts.length ? m - 1 - i : EDGE_SHALLOW)
++    const deep = half * F.deep * Math.min(1, toEdge / EDGE_SHALLOW)
+@@ -132 +161,2 @@
+-    const plain = [c.born, 1, 0, 0]
++    const bp = waveAt(c, p.x, p.y)
++    const plain = [bp, 1, 0, 0]
+@@ -134,2 +164,2 @@
+-      cut: across.map((u, k) => raft.cut.add(p.x + nx * half * u, p.y + ny * half * u, -deep * fall[k]!, { aC: [p.x, p.y, half, c.born], aD: [nx, ny, c.cool * 3, Math.max(c.kept, 0.4)], aAmp: [0, 0, 0, 0], aPh: [0, 0, 0, 0], aS: [fall[k]!, (k < 2 ? lit(-1) : k > 2 ? lit(1) : 0.5) * (1 - 0.5 * fall[k]!)] })),
+-      soot: [-1, 1].map((side) => [1, 1 + F.soot / half].map((u, k) => raft.marks.add(p.x + side * nx * half * u, p.y + side * ny * half * u, 0.22, { aCol: [...SOOT, k === 0 ? 0.85 : 0], aLife: [c.born, -1, 0, 0] }))),
++      cut: across.map((u, k) => raft.cut.add(p.x + nx * half * u, p.y + ny * half * u, -deep * fall[k]!, { aC: [p.x, p.y, half, bp], aD: [nx, ny, c.cool * 3, Math.max(c.kept, 0.4)], aAmp: [0, 0, 0, 0], aPh: [0, 0, 0, 0], aS: [fall[k]!, (k < 2 ? lit(-1) : k > 2 ? lit(1) : 0.5) * (1 - 0.5 * fall[k]!)] })),
++      soot: [-1, 1].map((side) => [1, 1 + F.soot / half].map((u, k) => raft.marks.add(p.x + side * nx * half * u, p.y + side * ny * half * u, 0.22, { aCol: [...SOOT, k === 0 ? 0.85 : 0], aLife: [bp, -1, 0, 0] }))),
+@@ -143 +173 @@
+-      glow: [-(F.glow + half), 0, F.glow + half].map((u, k) => raft.glow.add(p.x + nx * u, p.y + ny * u, 0.5, { aCol: [1, 1, 1, k === 1 ? 0.34 : 0], aLife: [c.born, c.cool * 3, 1, Math.max(c.kept, 0.4)] }))
++      glow: [-(F.glow + half), 0, F.glow + half].map((u, k) => raft.glow.add(p.x + nx * u, p.y + ny * u, 0.5, { aCol: [1, 1, 1, k === 1 ? 0.34 : 0], aLife: [bp, c.cool * 3, 1, Math.max(c.kept, 0.4)] }))
+@@ -156,0 +187 @@
++const EDGE_SHALLOW = 3
+@@ -157,0 +189 @@
++// (`ends`: whether the piece's first and last place lie at a slab's edge, not at the crack's own end.)
+@@ -161 +193 @@
+-  let slab = -1
++  let slab = -1, cut = false
+@@ -166 +198,2 @@
+-      if (pts.length > 1) out.push({ slab, crack: { ...c, pts } })
++      if (pts.length > 1) out.push({ slab, crack: { ...c, pts, ends: [out.length > 0 || cut, true] } })
++      cut = true
+@@ -172 +205 @@
+-  if (pts.length > 1) out.push({ slab, crack: { ...c, pts } })
++  if (pts.length > 1) out.push({ slab, crack: { ...c, pts, ends: [cut, false] } })
+@@ -176,0 +210,8 @@
++// (The Builder, 2:13 AM MT, December 2: the lens for 8230 to 8250 lies low and faces the boss. SEEN on my draw of the wiring helper's slam tree with the camera helper's lens, 8236 to
++// 8244: the slam's dust, pale puffs of 44 to 90 px that face the eye, stood as one pale haze across the middle of the frame and hid the boss's feet and the floor's answer. The
++// standing rule: never a pale haze; dust only as a low dark streak.) The slam's dust is the low dark kind, as where a piece is torn up: this share of the old size, out in its
++// first frames along the floor and gone in three quarters of a second.
++export const SLAM_DUST = { size: 0.12 } as const
++// The draw orders of what lies on the floor, for those who draw between them (the arena helper's upright fire: after the marks, before the dust).
++// (`over`: once the boss is gone the join's own ground is kept under the button, the words and the walk at the orders it had, 2, `marks` and `glow`; the new ground lies over it in these.)
++export const WOUND_ORDER = { marks: 45.7, glow: 45.75, over: { marks: 45.76, cut: 45.77, glow: 45.78 }, dust: 46.2 } as const
+@@ -237 +278 @@
+-      raft.puffs.push({ x: o.x, y: o.y, z: 0, size: o.r * P.dustSize * (0.7 + 0.6 * h(o.id, j, 324)), born: o.born, smoke: false, seed: h(o.id, j, 325), far: o.r * (P.out[0] + (P.out[1] - P.out[0]) * h(o.id, j, 326)), wx: Math.cos(a), wy: Math.sin(a) })
++      raft.puffs.push({ x: o.x, y: o.y, z: 0, size: o.r * P.dustSize * (0.7 + 0.6 * h(o.id, j, 324)) * (o.kind === 'slam' ? SLAM_DUST.size : 1), kick: o.kind === 'slam', born: o.born, smoke: false, seed: h(o.id, j, 325), far: o.r * (P.out[0] + (P.out[1] - P.out[0]) * h(o.id, j, 326)), wx: Math.cos(a), wy: Math.sin(a) })
+@@ -252,0 +294,2 @@
++    for (const l of slamGrit(foot)) rafts[l.slab]!.lumps.push(l)
++    for (const l of slamChips(foot)) rafts[l.slab]!.lumps.push(l)
+@@ -258 +301 @@
+-      raft.puffs.push({ x: w.x, y: w.y, z: 0, size: 60 + 30 * h(j, 1, 392), born: Math.ceil(w.from ?? SLAM_AT.frame) + 1 + Math.round(4 * h(j, 2, 392)), smoke: false, seed: h(j, 3, 392), far: 50 + 50 * h(j, 4, 392), wx: Math.cos(w.out), wy: Math.sin(w.out) })
++      raft.puffs.push({ x: w.x, y: w.y, z: 0, size: (60 + 30 * h(j, 1, 392)) * SLAM_DUST.size, kick: true, born: Math.ceil(w.from ?? SLAM_AT.frame) + 1 + Math.round(4 * h(j, 2, 392)), smoke: false, seed: h(j, 3, 392), far: 50 + 50 * h(j, 4, 392), wx: Math.cos(w.out), wy: Math.sin(w.out) })
+@@ -260,0 +304,28 @@
++    // The plates the slam tips and leaves tipped: the slab he lay on, two or three between the net's cracks, and the lips the wall lifts on its way to him (plan.ts TIPPED). Each
++    // is a low piece of the floor cracked through, with the thin dark gap round its broken end, as the front plates below.
++    for (const w of slamTipped(foot)) {
++      const raft = rafts[w.slab]!
++      // (a solid wedge of the floor is one piece and has no hollow under it; a lip the wall only heaves lies back)
++      if (w.back) for (const c of lipGap(w)) crack(raft, c)
++      if (w.back || w.heave) { raft.wedges.push(w); continue }
++      for (const half of lowHalves(w)) {
++        crack(raft, gapUnder(half))
++        raft.wedges.push(half)
++      }
++      crack(raft, lowSplit(w))
++    }
++    // The dust of the wall on its way from the feet to him (stuff.ts WAVE_DUST): rows of low dark puffs across the net's fan, each born as the wall reaches it and gone a few frames
++    // later. None on his bare floor.
++    {
++      const fan = slamFan()
++      if (fan) for (let r = WAVE_DUST.from, row = 0; r < fan.far - 20; r += WAVE_DUST.step, row++) {
++        const n = Math.max(1, Math.round((Math.abs(fan.to - fan.from) * r) / WAVE_DUST.every))
++        for (let i = 0; i < n; i++) {
++          if (h(i, row, 409) < WAVE_DUST.torn) continue
++          const a = fan.from + ((fan.to - fan.from) * (i + h(i, row, 410))) / n, rr = r + WAVE_DUST.step * (h(i, row, 411) - 0.5)
++          const x = SLAM_AT.x + Math.cos(a) * rr, y = SLAM_AT.y + Math.sin(a) * rr
++          if (inBare(x, y, 0) || Math.abs(x) > PAGE.w / 2 - 4 || Math.abs(y) > PAGE.h / 2 - 4) continue
++          rafts[slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)]!.puffs.push({ x, y, z: 0, size: WAVE_DUST.size * (0.75 + 0.5 * h(i, row, 412)), kick: true, wave: true, born: wallAt(rr) + WAVE_DUST.late, smoke: false, seed: h(i, row, 413), far: WAVE_DUST.far, wx: Math.cos(a), wy: Math.sin(a) })
++        }
++      }
++    }
+@@ -261,0 +333 @@
++    // (The sheet critic on sheets 72 and 73: low broken floor, a piece cracked through with a lit and a dark edge, grit, a chip or two, a faint scorch; no flat black wedge.)
+@@ -263,4 +335,33 @@
+-      const raft = rafts[w.slab]!
+-      crack(raft, gapUnder(w))
+-      raft.wedges.push(w)
+-      raft.puffs.push({ x: w.x, y: w.y, z: 0, size: 40 + 20 * h(j, 1, 387), born: SLAM_AT.frame + 3 + Math.round(6 * h(j, 2, 387)), smoke: false, seed: h(j, 3, 387), far: 40 + 40 * h(j, 4, 387), wx: Math.cos(w.out + Math.PI), wy: Math.sin(w.out + Math.PI) })
++      const raft = rafts[w.slab]!, born = Math.ceil(w.from ?? SLAM_AT.frame), life = [born, 1, 0, 0]
++      // its two pieces, the dark line of the split between them and the thin dark gap round each broken end (no dark patch under a piece: a mark is drawn over what lies
++      // within a px or so of the floor, and a patch showed as a flat black shape on the lower piece)
++      // (where the slam's low lens sees it: solid pieces side by side, plan.ts lowParts)
++      const parts = lowParts(w)
++      if (parts) raft.wedges.push(...parts)
++      else {
++        for (const half of lowHalves(w)) {
++          crack(raft, gapUnder(half))
++          raft.wedges.push(half)
++        }
++        crack(raft, lowSplit(w))
++      }
++      // a faint scorch beside it, drawn out along the line from the feet
++      {
++        const a = w.out, x = w.x + Math.cos(a) * 6, y = w.y + Math.sin(a) * 6, r = 12 + 8 * h(j, 5, 387)
++        const c0 = raft.marks.add(x, y, 0.15, { aCol: [...SOOT, 0.2 + 0.1 * h(j, 6, 387)], aLife: life }), edge: number[] = []
++        for (let i = 0; i < 12; i++) { const b = (i / 12) * 6.283, k = r * (0.7 + 0.6 * h(j, 10 + i, 387)); const u = Math.cos(b) * k * 1.6, v = Math.sin(b) * k * 0.7; edge.push(raft.marks.add(x + Math.cos(a) * u - Math.sin(a) * v, y + Math.sin(a) * u + Math.cos(a) * v, 0.15, { aCol: [...SOOT, 0], aLife: life })) }
++        for (let i = 0; i < 12; i++) raft.marks.tri(c0, edge[i]!, edge[(i + 1) % 12]!)
++      }
++      // grit along its broken end, and a chip or two that jump as it breaks and lie by it
++      const end = lowRim(w, 1.12)
++      for (let i = 0; i < 9; i++) {
++        const t = h(j, 30 + i, 387), n = 2 + Math.floor(1.999 * t), k = 2 * t - Math.floor(2 * t), a0 = end[n]!, b0 = end[(n + 1) % 5]!
++        const x = a0.x + (b0.x - a0.x) * k + 5 * (h(j, 40 + i, 387) - 0.5), y = a0.y + (b0.y - a0.y) * k + 5 * (h(j, 50 + i, 387) - 0.5), r = 0.5 + 0.9 * h(j, 60 + i, 387), b = 6.283 * h(j, 70 + i, 387)
++        const g = [0, 2.2, 4.3].map((d) => raft.marks.add(x + Math.cos(b + d) * r, y + Math.sin(b + d) * r * 0.8, 0.3, { aCol: [...SOOT, 0.75], aLife: life }))
++        raft.marks.tri(g[0]!, g[1]!, g[2]!)
++      }
++      for (let i = 0; i < 2; i++) {
++        const p = end[2 + i + Math.round(h(j, 80 + i, 387))]!, x = p.x + 6 * (h(j, 81 + i, 387) - 0.5), y = p.y + 6 * (h(j, 83 + i, 387) - 0.5)
++        if (inBare(x, y, 0)) continue
++        raft.lumps.push({ hole: foot, born, x0: x, y0: y, x, y, size: 3.5 + 3 * h(j, 85 + i, 387), flat: 0.4 + 0.3 * h(j, 87 + i, 387), air: 0.1 + 0.08 * h(j, 89 + i, 387), high: 4 + 7 * h(j, 91 + i, 387), spin: 2, turn: 6.283 * h(j, 93 + i, 387), pale: h(j, 95 + i, 387), slab: w.slab, chunk: true, floor: true })
++      }
+@@ -272 +373 @@
+-      rafts[slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)]!.puffs.push({ x, y, z: 0, size: 44 + 22 * h(j, 3, 383), born: SLAM_AT.frame + 5 + Math.round(8 * h(j, 4, 383)), smoke: false, seed: h(j, 5, 383), far: 50 + 60 * h(j, 6, 383), wx: (x - SLAM_AT.x) / m, wy: (y - SLAM_AT.y) / m })
++      rafts[slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)]!.puffs.push({ x, y, z: 0, size: (44 + 22 * h(j, 3, 383)) * SLAM_DUST.size, kick: true, born: SLAM_AT.frame + 5 + Math.round(8 * h(j, 4, 383)), smoke: false, seed: h(j, 5, 383), far: 50 + 60 * h(j, 6, 383), wx: (x - SLAM_AT.x) / m, wy: (y - SLAM_AT.y) / m })
+@@ -278 +379,4 @@
+-      const x = SLAM_AT.x + Math.cos(a) * far, y = SLAM_AT.y + Math.sin(a) * far
++      // (The Builder, about 8:25 AM MT, December 2: "The marks that stay (cracks, rings, rubble) lie as on join cb4be3a6, laid from the old point (833, 407).") The soot
++      // stains are marks that stay: laid about SLAM_MID. (MEASURED 9:35 AM MT on draws h8 and h8w of 10250 against the join: laid about the blow's new centre they had
++      // moved 80 px, and the thin soot over the words was gone: 2,312 px of the words' box up to 5 levels off, 140 px of the cap's 10 px ring up to 2.)
++      const x = SLAM_MID.x + Math.cos(a) * far, y = SLAM_MID.y + Math.sin(a) * far
+@@ -281,0 +386 @@
++      if (inBare(x, y, r * 0.8)) continue
+@@ -291 +396 @@
+-      rafts[HOLES[foot]!.slab]!.puffs.push({ x: SLAM_AT.x + Math.cos(a) * 70, y: SLAM_AT.y + Math.sin(a) * 70, z: 0, size: S.dustSize[0] + (S.dustSize[1] - S.dustSize[0]) * h(j, 6, 380), born: SLAM_AT.frame, smoke: false, seed: h(j, 7, 380), far: S.dustFar[0] + (S.dustFar[1] - S.dustFar[0]) * h(j, 8, 380), wx: Math.cos(a), wy: Math.sin(a) })
++      rafts[HOLES[foot]!.slab]!.puffs.push({ x: SLAM_AT.x + Math.cos(a) * 70, y: SLAM_AT.y + Math.sin(a) * 70, z: 0, size: (S.dustSize[0] + (S.dustSize[1] - S.dustSize[0]) * h(j, 6, 380)) * SLAM_DUST.size, kick: true, born: SLAM_AT.frame, smoke: false, seed: h(j, 7, 380), far: S.dustFar[0] + (S.dustFar[1] - S.dustFar[0]) * h(j, 8, 380), wx: Math.cos(a), wy: Math.sin(a) })
+@@ -301 +406,2 @@
+-  for (const l of trenchGlass(line)) rafts[l.slab]!.glass.push(l)
++  // (none on the bare floor where he lands and lies after the slam: under the close lens there a shard of the shot panes is a dark wedge at the picture's edge; it never falls there at all)
++  for (const l of trenchGlass(line)) if (!inBare(l.x, l.y, l.size / 2)) rafts[l.slab]!.glass.push(l)
+@@ -368 +474,2 @@
+-      const life = [a.born + 1, 1, 0, 0], colour = [...SOOT, 0.95]
++      // (their fourth number, -7, marks them as flecks for the mark stuff: it changes nothing from above; under a low lens they are torn to soot, stuff.ts)
++      const life = [a.born + 1, 1, 0, -7], colour = [...SOOT, 0.95]
+@@ -485,0 +593,2 @@
++  // (from: the raised plate each was, where it was one.)
++  const from: ({ swept: number[]; n: number } | null)[] = []
+@@ -515 +624 @@
+-      if (to) blown.push(to)
++      if (to) { blown.push(to); from.push({ swept: raft.sweptW!, n }) }
+@@ -529 +638 @@
+-      if (to) blown.push(to)
++      if (to) { blown.push(to); from.push(null) }
+@@ -533,0 +643,57 @@
++  // (A LOCAL TRIAL, the Builder 10:12 AM MT and the sheet critic on sheet 60: the three largest plates the fall throws are steered through the view of the film's lens, unlike in the frame
++  // they leave on, in height and in size; chips, grit and a low dark streak of dust leave with each, and a burst at the ground on its first two frames.)
++  if (blast) {
++    const L = FURROW.blown.lens
++    const order = blown.map((l, i) => i).filter((i) => blown[i]!.plate && from[i] && blown[i]!.size >= L.least).sort((a, b) => blown[b]!.size - blown[a]!.size).slice(0, L.count)
++    const poses = new Map<number, THREE.Matrix4>()
++    const cands = order.map((i) => { const was = blown[i]!; return lensFlights({ ...was, x: was.x0, y: was.y0 }, blast.born, 977 + i, (x, y, r) => taken(x, y, r) && Math.hypot(was.x - x, was.y - y) >= r + Math.min(was.size, FURROW.rest) / 2, (l, f) => carriedAt(l, f, poses)) })
++    const three = order.length === L.count ? lensThree(cands) : null
++    const steered: Lump[] = []
++    if (three) three.forEach((t, k) => {
++      const i = order[k]!, to = t.to
++      blown[i] = to
++      steered.push(to)
++      from[i]!.swept[from[i]!.n] = to.born
++      // (It shows a face to the lens on the judged frames, each its own: the first its torn underside, the second its top, the third its underside; and tumbles about its way, each at its own pace.)
++      const at = blast.born + L.at - 0.5, s = seenAt(Math.floor(at)), p = carriedAt(to, at)
++      if (s && p) {
++        const see = new THREE.Vector3(s.eye[0]! - p.x, s.eye[1]! - p.y, s.eye[2]! - p.z).normalize()
++        const side = new THREE.Vector3(0, 0, 1).cross(see).normalize()
++        see.applyAxisAngle(side, [0.5, -0.45, 0.6][k % 3]!).applyAxisAngle(new THREE.Vector3(0, 0, 1), [0.45, -0.5, 0.3][k % 3]!)
++        if (k % 3 !== 1) see.negate()
++        to.face = [see.x, see.y, see.z]; to.faceAt = at; to.rollRate = [0.04, -0.07, 0.12][k % 3]!
++      }
++      const go = Math.hypot(to.x - to.x0, to.y - to.y0) || 1, wx = (to.x - to.x0) / go, wy = (to.y - to.y0) / go, on = slabOf(to.x0 + PAGE.w / 2, PAGE.h / 2 - to.y0)
++      if (on < 0) return
++      // (dust where it lifts: a low dark streak along its way, and a burst outward at the ground on its first two frames)
++      for (let j = 0; j < L.dust; j++) {
++        const u = hash01(i, j, 541), side = (hash01(i, j, 542) - 0.5) * to.size * 0.8
++        rafts[on]!.puffs.push({ x: to.x0 + wx * to.size * (u - 0.3) - wy * side, y: to.y0 + wy * to.size * (u - 0.3) + wx * side, z: 2, size: to.size * (0.3 + 0.3 * hash01(i, j, 543)), born: to.born + Math.floor(3 * u), smoke: false, seed: hash01(i, j, 544), far: to.size * (0.6 + 1.4 * u), wx, wy, kick: true })
++      }
++      for (let j = 0; j < 7; j++) {
++        const a = 6.283 * (j + hash01(i, j, 545)) / 7
++        rafts[on]!.puffs.push({ x: to.x0 + Math.cos(a) * to.size * 0.3, y: to.y0 + Math.sin(a) * to.size * 0.3, z: 2, size: to.size * (0.22 + 0.2 * hash01(i, j, 546)), born: to.born + (j % 2), smoke: false, seed: hash01(i, j, 547), far: to.size * (0.5 + 0.6 * hash01(i, j, 548)), wx: Math.cos(a), wy: Math.sin(a), kick: true })
++      }
++      // (chips and grit: torn ground, small and unlike, most of them close behind the plate and a few thrown wide; none where a rule of the plates forbids one, none across the arrow or the button in the picture)
++      const heading = Math.atan2(wy, wx)
++      for (let j = 0; j < L.chips + L.grit; j++) {
++        const chip = j < L.chips
++        const size = chip ? 5 + 9 * hash01(i, j, 551) ** 2.2 : 2 + 2.5 * hash01(i, j, 551)
++        for (let tries = 0; tries < 6; tries++) {
++          const sp = (hash01(i, j * 7 + tries, 552) - 0.5) * (hash01(i, j, 553) < 0.25 ? 2.4 : 0.9), far = go * (0.2 + 0.75 * hash01(i, j * 7 + tries, 554) ** 1.5)
++          const x0 = to.x0 + (hash01(i, j, 555) - 0.5) * to.size * 0.8, y0 = to.y0 + (hash01(i, j, 556) - 0.5) * to.size * 0.8
++          const x = x0 + Math.cos(heading + sp) * far, y = y0 + Math.sin(heading + sp) * far, px = x + PAGE.w / 2, py = PAGE.h / 2 - y, half = size / 2
++          const lands = slabOf(px, py), leaves = slabOf(x0 + PAGE.w / 2, PAGE.h / 2 - y0)
++          if (lands < 0 || leaves < 0 || !furrowFree(px, py, to.born, half) || onCut(x, y, half) || offBarrel(px, py) < half || offWords(px, py) < FURROW.blown.words + half || offButton(px, py) < FURROW.blown.button + half) continue
++          if (stoneCoversFrom(x, y, size, CUE.ARMS) < Infinity || (size >= FURROW.blown.grit && taken(x, y, half))) continue
++          const c: Lump = { hole: -1, born: to.born + Math.floor(3 * hash01(i, j, 557)), x0, y0, x, y, size, flat: chip ? 0.35 + 0.4 * hash01(i, j, 558) : 0.7, air: to.air * (0.55 + 0.6 * hash01(i, j, 559)), high: to.high * (0.25 + 0.7 * hash01(i, j, 560)), spin: 6 + 12 * hash01(i, j, 561), turn: 6.283 * hash01(i, j, 562), pale: 0.3 + 0.4 * hash01(i, j, 563), slab: lands, slab0: leaves, breaks: true, lava: true, streak: chip ? undefined : 1.5 }
++          if (!wayClear(c, carriedAt)) continue
++          let ok = true
++          for (let f = c.born; f < c.born + c.air * 60 && ok; f++) { const q = carriedAt(c, f), v = q && inFilm(q.x, q.y, q.z, size, f); if (v && v.seen && (v.arrow < 40 || v.button < L.button)) ok = false }
++          if (!ok) continue
++          blown.push(c); from.push(null)
++          break
++        }
++      }
++    })
++  }
+@@ -561,0 +728,7 @@
++  // The same piece for the room's light: its top the floor's tone, its broken sides the same stuff (darker only by how the room's light falls on them: a lit and a dark edge, no flat black), its underside darker (no brown).
++  // (low.ts: a ragged outline, a broken grey side that takes the room's light, a worn rim)
++  const lowBox = keep(lowGeometry())
++  const heaveBox = keep(heaveGeometry()), lipBox = keep(heaveGeometry(HEAVE.under))
++  // (the lit edge of the lips the slam's wall lifts: a colour of its own, the floor's hot colour, that the room's shadow does not take: low.ts HEAVE.hot)
++  const heaveEdge = keep(heaveEdgeGeometry()), edgeHot = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(HEAVE.hot[0], HEAVE.hot[1], HEAVE.hot[2]), side: THREE.DoubleSide }))
++  const floorLit = keep(capped(beamLit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, vertexColors: true }))), false, false))
+@@ -567,0 +741 @@
++  let smoke: THREE.Mesh | null = null
+@@ -569,0 +744,4 @@
++  const ploughs: THREE.Mesh[] = []
++  // (kept.ts: the join's own ground, of the same shapes, seen only once the boss is gone and only where it is kept; the new marks and their light move over it then.)
++  const olds: THREE.Mesh[] = [], newMarks: THREE.Mesh[] = [], newGlows: THREE.Mesh[] = []
++  const old = <M extends THREE.Mesh>(m: M): M => { m.visible = false; olds.push(m); return m }
+@@ -571,5 +749,5 @@
+-    if (marksGeo) raft.group.add(order(new THREE.Mesh(marksGeo, keep(markStuff(false, slab))), 45.7))
+-    if (glowGeo) raft.group.add(order(new THREE.Mesh(glowGeo, keep(markStuff(true, slab))), 45.75))
+-    if (!raft.holes.empty) raft.group.add(order(holeMesh(keep(raft.holes.geometry()), keep(holeStuff(false))), 2))
+-    if (!raft.cut.empty) raft.group.add(order(holeMesh(keep(raft.cut.geometry()), keep(holeStuff(true))), 2))
+-    if (!raft.plough.empty) raft.group.add(order(holeMesh(keep(raft.plough.geometry()), keep(holeStuff(true, true))), 2))
++    if (marksGeo) { const m = order(new THREE.Mesh(marksGeo, keep(markStuff(false, slab))), WOUND_ORDER.marks); newMarks.push(m); raft.group.add(m, old(order(new THREE.Mesh(marksGeo, keep(oldMarkStuff(false, slab))), WOUND_ORDER.marks))) }
++    if (glowGeo) { const m = order(new THREE.Mesh(glowGeo, keep(markStuff(true, slab))), WOUND_ORDER.glow); newGlows.push(m); raft.group.add(m, old(order(new THREE.Mesh(glowGeo, keep(oldMarkStuff(true, slab))), WOUND_ORDER.glow))) }
++    if (!raft.holes.empty) { const g = keep(raft.holes.geometry()); raft.group.add(order(holeMesh(g, keep(holeStuff(false))), 2), old(order(holeMesh(g, keep(oldHoleStuff(false))), 2))) }
++    if (!raft.cut.empty) { const g = keep(raft.cut.geometry()); raft.group.add(order(holeMesh(g, keep(holeStuff(true))), 2), old(order(holeMesh(g, keep(oldHoleStuff(true))), 2))) }
++    if (!raft.plough.empty) { const g = keep(raft.plough.geometry()); const m = order(holeMesh(g, keep(holeStuff(true, true))), 2); ploughs.push(m); raft.group.add(m, old(order(holeMesh(g, keep(oldHoleStuff(true, true))), 2))) }
+@@ -595 +773,3 @@
+-    if (puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(puffs)), puff), 46.2))
++    if (puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(puffs)), puff), WOUND_ORDER.dust))
++    // (The Builder, 3:23 PM MT, December 1: one thin pale column of smoke rising from the ground at the upper right of the button's cap, by day. A LOCAL TRIAL.)
++    if (slab === slabOf(SMOKE.foot[0], SMOKE.foot[1])) { const m = smokeMesh(); keep(m.geometry); keep(m.material as THREE.Material); smoke = order(m, WOUND_ORDER.dust); smoke.visible = false; raft.group.add(smoke) }
+@@ -609 +789 @@
+-        raft.lumps.forEach((l, i) => { life.set([l.born, 1, 0, 0], i * 4); shape.set([h(l.hole + 3, i, 336) - 0.5, 1.4 * (h(l.hole + 3, i, 337) - 0.5), 0.9 * h(l.hole + 3, i, 338)], i * 3) })
++        raft.lumps.forEach((l, i) => { life.set(l.lava ? [l.born, l.air, 2, 0] : [l.born, 1, 0, 0], i * 4); shape.set([h(l.hole + 3, i, 336) - 0.5, 1.4 * (h(l.hole + 3, i, 337) - 0.5), 0.9 * h(l.hole + 3, i, 338)], i * 3) })
+@@ -620,0 +801,40 @@
++    // (The sheet critic on sheet 73, the cause proven there: my piece's stuff takes none of the room's lights, so a level top read 20 levels darker than the floor beside it.) The
++    // low broken pieces of the floor and the chips that jump by them are drawn in a stuff of the room, lit by the room's lights and shadows as the floor is: one place for every
++    // plate and after them one for every thrown piece of this slab, the places of the others empty.
++    if (raft.wedges.some((w) => w.low || w.broken) || raft.lumps.some((l) => l.floor)) {
++      const m = new THREE.InstancedMesh(lowBox, floorLit, raft.wedges.length + raft.lumps.length), empty = new THREE.Matrix4().makeScale(0, 0, 0)
++      for (let i = 0; i < m.count; i++) { m.setMatrixAt(i, empty); m.setColorAt(i, col.setRGB(FLOOR_TOP[0], FLOOR_TOP[1], FLOOR_TOP[2])) }
++      raft.wedges.forEach((w, i) => { if (w.low || w.broken) m.setColorAt(i, col.setRGB(FLOOR_TOP[0] * w.shade, FLOOR_TOP[1] * w.shade, FLOOR_TOP[2] * w.shade)) })
++      raft.lumps.forEach((l, i) => { if (l.floor) { const k = 0.9 + 0.1 * l.pale; m.setColorAt(raft.wedges.length + i, col.setRGB(FLOOR_TOP[0] * k, FLOOR_TOP[1] * k, FLOOR_TOP[2] * k)) } })
++      m.castShadow = true
++      m.receiveShadow = true
++      m.frustumCulled = false
++      raft.lows = m
++      raft.group.add(m)
++    }
++    // The floor's heaved wedges (plan.ts Wedge.heave, low.ts heaveGeometry), in the same stuff of the room: one place for every plate, the places of the others empty.
++    if (raft.wedges.some((w) => w.heave)) {
++      const m = new THREE.InstancedMesh(heaveBox, floorLit, raft.wedges.length), empty = new THREE.Matrix4().makeScale(0, 0, 0)
++      raft.wedges.forEach((w, i) => { m.setMatrixAt(i, empty); m.setColorAt(i, col.setRGB(FLOOR_TOP[0] * w.shade, FLOOR_TOP[1] * w.shade, FLOOR_TOP[2] * w.shade)) })
++      m.castShadow = true
++      m.receiveShadow = true
++      m.frustumCulled = false
++      raft.heaves = m
++      raft.group.add(m)
++      // (the lips of the slam's wall: heaved whole, a dark face under the low end (low.ts HEAVE.under), in a mesh of their own; and the hot edge at the foot of that face, for
++      // the lips that may have one (plan.ts Wedge.hot). The sheet critic, 7:47 AM MT, December 2: "the hot edge thin and in the gap, not a stroke along the top".)
++      if (raft.wedges.some((w) => w.heave && w.back)) {
++        const l = new THREE.InstancedMesh(lipBox, floorLit, raft.wedges.length)
++        raft.wedges.forEach((w, i) => { l.setMatrixAt(i, empty); l.setColorAt(i, col.setRGB(FLOOR_TOP[0] * w.shade, FLOOR_TOP[1] * w.shade, FLOOR_TOP[2] * w.shade)) })
++        l.castShadow = true
++        l.receiveShadow = true
++        l.frustumCulled = false
++        raft.lips = l
++        raft.group.add(l)
++        const e = new THREE.InstancedMesh(heaveEdge, edgeHot, raft.wedges.length)
++        raft.wedges.forEach((_, i) => e.setMatrixAt(i, empty))
++        e.frustumCulled = false
++        raft.edges = e
++        raft.group.add(e)
++      }
++    }
+@@ -634,0 +855 @@
++  const fx = new THREE.Vector3(), fy = new THREE.Vector3(), fz = new THREE.Vector3()
+@@ -653,0 +875,3 @@
++    now.low.value = upright > 0 ? 1 : 0
++    // (the old plain dust thinned close to the glass: on the frames of the slam's low lens alone, stuff.ts NEAR_DUST)
++    now.nearDust.value = f >= SLAM_AT.frame - NEAR_DUST.frames[0] && f <= SLAM_AT.frame + NEAR_DUST.frames[1] ? 1 : 0
+@@ -654,0 +879,16 @@
++    // (The Builder, 3:23 PM MT, December 1: the scorch lies across the seams by day, after the blast, while the slabs lie still.)
++    now.seam.value = f >= CUE.GONE ? now.day.value.x : 0
++    now.heat.value = heatAt(f, CUE.GONE, CUE.PRESS)
++    // (Note 013, item 13: smoking. The Builder: ONE soft curling column at the cap; it stays, thin, through the walk, the landing and the press.)
++    smokeNow.value.set(SMOKE_DRAWN ? smokeOn(f, CUE.GONE) * now.seam.value : 0, CUE.GONE)
++    if (smoke) smoke.visible = smokeNow.value.x > 0
++    // (The Builder, 4:2x PM MT, December 1: inside the reach of this ground only this ground may be seen. MEASURED by a switch draw at 10250: with the channel's trough painted black a warm
++    // haze of another layer still lay on it by the button, up to 72, 61, 50 of 255, where the band beside it covers that layer.) Once the boss is gone the channel is drawn with the band, in its
++    // turn (WOUND_ORDER.cut, just over the marks), and no longer under everything; what stands in front of it still hides it, by depth.
++    const over = f >= CUE.GONE
++    for (const m of ploughs) { (m.material as THREE.Material).transparent = over; m.renderOrder = m.userData.order = over ? WOUND_ORDER.over.cut : 2 }
++    // (kept.ts: from the same frame the join's own ground lies under the button, the words and the walk, at the orders it had, and the new ground over it.)
++    keptNow.value = keptIn(f, CUE.GONE)
++    for (const m of olds) m.visible = keptNow.value > 0
++    for (const m of newMarks) m.renderOrder = m.userData.order = over ? WOUND_ORDER.over.marks : WOUND_ORDER.marks
++    for (const m of newGlows) m.renderOrder = m.userData.order = over ? WOUND_ORDER.over.glow : WOUND_ORDER.glow
+@@ -670 +910 @@
+-    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; now.hot.value = hotAt(f); if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
++    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; now.after.value = f >= CUE.GONE ? 1 - now.beam.value : 0; now.hot.value = hotAt(f); if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
+@@ -683 +923,5 @@
+-          if (age < 0 || f >= raft.sweptW![n]!) { raft.boxes!.setMatrixAt(n, none); return }
++          // (A low broken piece of the floor is drawn in the room's light, in the mesh of such pieces; its place in this one stays empty. It does not hop.)
++          // (a slab of the furrow's lips that the walk sees, Wedge.broken: the same pose as a box, drawn as a broken piece of the floor)
++          const into = w.heave && w.back && raft.lips ? raft.lips : w.heave && raft.heaves ? raft.heaves : (w.low || w.broken) && raft.lows ? raft.lows : raft.boxes!
++          if (into !== raft.boxes) raft.boxes!.setMatrixAt(n, none)
++          if (age < 0 || f >= raft.sweptW![n]!) { into.setMatrixAt(n, none); if (into === raft.lips) raft.edges?.setMatrixAt(n, none); return }
+@@ -685 +929 @@
+-          const hop = w.from !== undefined && !w.life && age < WOUND.wedge.hopLong ? SHOCK.slam.high[0] * WOUND.wedge.hop * Math.sin((Math.PI * age) / WOUND.wedge.hopLong) : 0
++          const hop = w.from !== undefined && !w.life && !w.low && age < WOUND.wedge.hopLong ? SHOCK.slam.high[0] * WOUND.wedge.hop * Math.sin((Math.PI * age) / WOUND.wedge.hopLong) : 0
+@@ -687 +931,2 @@
+-          const tip = w.tip * Math.min(1, age / WOUND.wedge.rise) ** 0.6 * stands
++          // (A plate the wall only heaves, Wedge.back: up fast, then back flat.)
++          const tip = w.back ? w.tip * Math.min(1, age / w.back[0]) ** 0.6 * (1 - Math.min(1, Math.max(0, (age - w.back[1]) / w.back[2])) ** 2) : w.tip * Math.min(1, age / (w.quick ?? WOUND.wedge.rise)) ** 0.6 * stands
+@@ -692,0 +938,10 @@
++          // (a heaved wedge: it stays on the floor and only its broken end's height changes; gone while it is lower than a hair)
++          if (into === raft.heaves || into === raft.lips) {
++            const high = w.long * st
++            if (high < 0.05) { into.setMatrixAt(n, none); raft.edges?.setMatrixAt(n, none); return }
++            m4.makeBasis(ux.set(c2, s2, 0), uy.set(-s2, c2, 0), uz.set(0, 0, 1)).scale(sc.set(w.long * ct, w.wide, high))
++            m4.setPosition(w.x - c * ct * w.long / 2, w.y - s * ct * w.long / 2, 0)
++            into.setMatrixAt(n, m4)
++            if (w.back && w.hot) raft.edges?.setMatrixAt(n, m4)
++            return
++          }
+@@ -694,2 +949,2 @@
+-          m4.setPosition(w.x - c * ct * w.long / 2 + c * st * w.thick / 2, w.y - s * ct * w.long / 2 + s * st * w.thick / 2, st * w.long / 2 + ct * w.thick / 2 - 0.3 * w.thick + hop - plateSink(w.thick, stands))
+-          raft.boxes!.setMatrixAt(n, m4)
++          m4.setPosition(w.x - c * ct * w.long / 2 + c * st * w.thick / 2, w.y - s * ct * w.long / 2 + s * st * w.thick / 2, st * w.long / 2 + ct * w.thick / 2 - (w.low ? 0.5 * w.thick + (w.sink ?? 0) : 0.3 * w.thick) + hop - plateSink(w.thick, stands))
++          into.setMatrixAt(n, m4)
+@@ -697,0 +953,4 @@
++        if (raft.lows) raft.lows.instanceMatrix.needsUpdate = true
++        if (raft.heaves) raft.heaves.instanceMatrix.needsUpdate = true
++        if (raft.lips) raft.lips.instanceMatrix.needsUpdate = true
++        if (raft.edges) raft.edges.instanceMatrix.needsUpdate = true
+@@ -709,0 +969,11 @@
++          // (A chip of the floor that jumps where it breaks out and lies there: in the room's light, in the mesh of the low pieces, flat, a little askew while it is in the air.)
++          if (l.floor && raft.lows) {
++            const n2 = raft.wedges.length + n, k = Math.min(1, Math.max(0, (f - l.born) / fps / l.air)), up = Math.sin(Math.PI * k)
++            raft.stones!.setMatrixAt(n, none)
++            raft.slabs?.setMatrixAt(n, none)
++            if (!at.shown || f >= raft.sweptL![n]!) { raft.lows.setMatrixAt(n2, none); return }
++            const keeps = pieceKeeps(l, standsAt(raft.trodL![n]!, f)), thin = l.size * (l.thick ?? Math.max(0.22, Math.min(0.4, l.flat * 0.5)))
++            m4.compose(v.set(at.x, at.y, (thin * 0.5 + l.high * 4 * k * (1 - k)) * keeps), q.setFromEuler(e.set(0.5 * up * (l.pale - 0.5), 0.45 * up * (l.flat - 0.6), l.turn + 0.3 * k)), sc.set(l.size * 1.1, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(keeps))
++            raft.lows.setMatrixAt(n2, m4)
++            return
++          }
+@@ -739,0 +1010,10 @@
++            // (A plate steered through the film's picture shows a face to the lens: its flat side is turned to where `face` looks, its length lies along its way as nearly as that lets it, and it
++            // tumbles about its length at its own pace.)
++            if (then.shown && go > 0.5 && l.face && (f - l.born) / fps < l.air) {
++              fz.set(l.face[0], l.face[1], l.face[2])
++              fx.copy(way).addScaledVector(fz, -way.dot(fz))
++              if (fx.lengthSq() < 1e-4) fx.set(1, 0, 0).addScaledVector(fz, -fz.x)
++              fx.normalize()
++              fy.crossVectors(fz, fx)
++              m4.compose(v.set(at.x, at.y, at.z), q.setFromRotationMatrix(back.makeBasis(fx, fy, fz)).multiply(roll.setFromAxisAngle(ALONG, (l.rollRate ?? 0) * (f - (l.faceAt ?? l.born)))), sc.set(l.size * 1.1 + go * 0.35, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
++            }
+@@ -749,0 +1030,16 @@
++  // SCRATCH-DBG: the draw tool's layers off (window.__woundOff: marks, glow, over, dust, bodies, olds). Out before any commit.
++  const dbgHid = new Set<THREE.Object3D>() // SCRATCH-DBG
++  const dbgPose: FilmWounds['pose'] = (view, upright, light, faded) => { // SCRATCH-DBG
++    for (const o of dbgHid) o.visible = true // SCRATCH-DBG
++    dbgHid.clear() // SCRATCH-DBG
++    pose(view, upright, light, faded) // SCRATCH-DBG
++    const offs = String((globalThis as { __woundOff?: string }).__woundOff ?? '').split(',').filter(Boolean) // SCRATCH-DBG
++    if (!offs.length) return // SCRATCH-DBG
++    if (offs.includes('all')) { root.visible = false; return } // SCRATCH-DBG
++    root.traverse((o) => { // SCRATCH-DBG
++      const m = o as THREE.Mesh, n = m.userData.order as number | undefined // SCRATCH-DBG
++      if (!m.isMesh || !m.visible) return // SCRATCH-DBG
++      const tag = olds.includes(m) ? 'olds' : n === undefined ? 'bodies' : n === WOUND_ORDER.marks ? 'marks' : n === WOUND_ORDER.glow ? 'glow' : n === WOUND_ORDER.dust ? 'dust' : n === WOUND_ORDER.over.marks ? 'omarks' : n === WOUND_ORDER.over.cut ? 'ocut' : n === WOUND_ORDER.over.glow ? 'oglow' : 'over' // SCRATCH-DBG
++      if (offs.includes(tag) || (offs.includes('over') && tag[0] === 'o' && tag !== 'olds')) { m.visible = false; dbgHid.add(m) } // SCRATCH-DBG
++    }) // SCRATCH-DBG
++  } // SCRATCH-DBG
+@@ -752 +1048 @@
+-    pose,
++    pose: dbgPose, // SCRATCH-DBG (was: pose,)
