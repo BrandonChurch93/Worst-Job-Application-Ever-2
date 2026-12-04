@@ -503,6 +503,8 @@ export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: num
   out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(2, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life, 0, 0, a.grit && !a.puff ? Math.max(0.25, a.drop ?? GRIT.drop) * BALL : 0] })
 }
 const DUST = { life: 20, puffLife: 6, puffs: 14 }
+// A floor puff's piece: how high it is for its width.
+const PUFF = { low: 0.5 }
 // Grit (the sheet critic, 8:26 AM MT December 4: "small sharp grains in the brick's own dusty colour, each with a short streak downward ... a
 // thin dust fall behind them"): a piece's half width and half length in pixels of the table, a grain's half width (least, most), its streak.
 const GRIT = { wide: 30, long: 36, grain: [1.4, 2.1], streak: 4, drop: 1.5, life: 8 }
@@ -1006,9 +1008,11 @@ void main() {
   if (uPuff > 0.5) {
     // A puff on the floor: out and low from the place of the blow, fast at first.
     float turn = aSeed.x * 6.2831853 + aSeed.z * 2.0;
-    float far = (26.0 + 52.0 * aSeed.z) * sqrt(max(0.0, t) * 10.0 + 0.15);
-    p = vec3(cos(turn) * far, sin(turn) * far, 8.0 + 70.0 * aSeed.y * t);
-    size = (16.0 + 16.0 * aSeed.y) * (1.0 + 6.0 * t);
+    // STRUCK UP BY THE BLOW (T113 r): largest and brightest on the blow's own frame, lying on the floor under his foot, thrown out low to
+    // both sides; on each frame after it has run a little farther out and is thinner. It does not rise to his middle.
+    float far = (34.0 + 62.0 * aSeed.z) * (0.72 + 0.28 * sqrt(min(1.0, max(0.0, t) * 15.0)));
+    size = (30.0 + 14.0 * aSeed.y) * (1.0 + 1.5 * t);
+    p = vec3(cos(turn) * far, sin(turn) * far * 0.4 - 10.0, ${PUFF.low.toFixed(2)} * size + 10.0 * aSeed.y * t);
   }
   if (uPuff > 1.5) {
     // Smoke knocked off him by a blow: thrown the way he is thrown (uWay, in pixels: how far its front has gone when it has stopped), fast at
@@ -1018,14 +1022,16 @@ void main() {
     p = vec3(uWay * (0.25 + 0.75 * aSeed.z) * gone + across * (aSeed.x - 0.5) * (0.25 + 0.5 * gone), 10.0 + (30.0 + 260.0 * aSeed.y) * t);
     size = (13.0 + 13.0 * aSeed.y) * (1.0 + 7.0 * t);
   }
+  // A puff on the floor (uPuff 1, not the smoke) is a low piece: wider than it is high.
+  float low = uPuff > 0.5 && uPuff < 1.5 ? ${PUFF.low.toFixed(2)} : 1.0;
   vec4 c = modelViewMatrix * vec4(p, 1.0);
   vec3 zv = (modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz;
   // A piece of grit is laid along the fall as the lens sees it (the table's upright), ${GRIT.wide} pixels to each side and ${GRIT.long} up and down.
   vec2 fallDir = normalize(zv.xy + vec2(0.0, 0.0001));
   if (uGrit > 0.5) c.xy += position.x * ${GRIT.wide.toFixed(1)} * vec2(fallDir.y, -fallDir.x) + position.y * ${GRIT.long.toFixed(1)} * fallDir;
-  else c.xy += position.xy * size;
+  else c.xy += position.xy * size * vec2(1.0, low);
   // How high over the place it was given (a puff's floor) this corner of the piece stands, in pixels: a puff fades to nothing before the floor.
-  vHigh = uPuff > 0.5 ? p.z + dot(zv, vec3(position.xy * size, 0.0)) / dot(zv, zv) : 999.0;
+  vHigh = uPuff > 0.5 ? p.z + dot(zv, vec3(position.xy * size * vec2(1.0, low), 0.0)) / dot(zv, zv) : 999.0;
   vUv = position.xy;
   vK = clamp(uAge / uLife, 0.0, 1.0) * step(0.0001, mix(mine, 1.0, uPuff));
   // The first grains leave on the blow's own frame, the last when six tenths of its frames have gone: it falls through all of them.
@@ -1047,7 +1053,7 @@ varying float vFall;
 void main() {
   float d = length(vUv);
   // A puff on the floor is there on its own frame (no fade in) and paler than the fall from a ledge: it lies on a dark floor.
-  float a = (1.0 - smoothstep(0.15, 1.0, d)) * mix(smoothstep(0.0, 0.08, vK), 1.0, uPuff) * (1.0 - vK) * uLevel * smoothstep(0.0, 14.0, vHigh);
+  float a = (1.0 - smoothstep(0.15, 1.0, d)) * mix(smoothstep(0.0, 0.08, vK), 1.0, uPuff) * (1.0 - vK) * mix(1.0, 1.0 - vK, step(0.5, uPuff) * (1.0 - step(1.5, uPuff))) * uLevel * smoothstep(0.0, uPuff > 0.5 && uPuff < 1.5 ? 10.0 : 14.0, vHigh);
   // Smoke (uPuff 2) is grey and covers what lies behind it more than dust does.
   if (uPuff > 1.5) { gl_FragColor = vec4(vec3(0.36, 0.35, 0.34) * a * 0.9, 0.75 * a); return; }
   // Grit is brick-warm and covers what lies behind it: it reads small, on a pale wall as on a dark one.
