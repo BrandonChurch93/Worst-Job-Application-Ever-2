@@ -617,17 +617,28 @@ name('houseDoors', tSteelOut, 'cue', P.signOn)
 name('steelHit', tStop, 'blow', 'steel')
 name('heRolls', tStop, 'cue')
 name('lampsOut', timeAt(frame(tStop) + P.lampsAfter), 'cue')
-legs.push({ t: tStop, k: 'free', st: 'roll', p: blow.q, v: blow.kept, acc: [0, g], z: zStreet })
-const home = roll(blow.st, mouthP, blow.give)
+const steelIn = dot(blow.u, blow.n)
+const himOut = P.steelThrow ? (blow.give + P.steelWeight * steelIn - P.steelWeight * P.steelGive * (blow.give - steelIn)) / (1 + P.steelWeight) : 0
+const steelOut = P.steelThrow ? (blow.give + P.steelWeight * steelIn + P.steelGive * (blow.give - steelIn)) / (1 + P.steelWeight) : blow.give
+const vThrown = add(blow.kept, blow.n, himOut)
+legs.push({ t: tStop, k: 'free', st: 'roll', p: blow.q, v: vThrown, acc: [0, g], z: zStreet })
+const steelOn = P.steelThrow ? add(blow.u, blow.n, steelOut - steelIn) : null
+const steelMeets = P.steelThrow ? S.fly(blow.st, steelOn, 2, tStop, 2, null) : null
+if (P.steelThrow && (!steelMeets || steelMeets.th.id !== slR.id)) throw new Error('After its blow the steel ball meets ' + (steelMeets ? steelMeets.th.id + ' at ' + steelMeets.p.map(f3) : 'nothing'))
+const tSteelKick = P.steelThrow ? tStop + steelMeets.T : tStop
+const steelFrom = P.steelThrow ? steelMeets.p : blow.st
+const home = roll(steelFrom, mouthP, P.steelThrow ? P.full * P.steelHomeSpeed : steelOut)
 const vSteel = home.v0
-const steelBack = S.fly(blow.st, vSteel, 2, tStop, home.T - 1 / (fps * 8), null)
+if (P.steelThrow && angle(vSteel, steelMeets.n) > P.kickCone) throw new Error('The steel ball\'s way home lies too far off the slingshot\'s square: ' + f3(angle(vSteel, steelMeets.n)))
+const steelBack = S.fly(steelFrom, vSteel, 2, tSteelKick, home.T - 1 / (fps * 8), P.steelThrow ? steelMeets.th : null)
 if (steelBack) throw new Error('On its way back into the firehouse the steel ball meets ' + steelBack.th.id + ' at ' + steelBack.p.map(f3))
-const tHome = tStop + home.T
+const tHome = tSteelKick + home.T
+if (P.steelThrow) name('steelKick', tSteelKick, 'blow', slR.id)
 name('steelHome', tHome, 'cue', P.signOn)
-const steel = [{ id: 'steel', t0: tSteelOut, t1: tHome, legs: [{ t: tSteelOut, p: mouthP, v: u0, acc: [0, g] }, { t: tStop, p: blow.st, v: vSteel, acc: [0, g] }] }]
+const steel = [{ id: 'steel', t0: tSteelOut, t1: tHome, legs: [{ t: tSteelOut, p: mouthP, v: u0, acc: [0, g] }, ...(P.steelThrow ? [{ t: tStop, p: blow.st, v: steelOn, acc: [0, g] }] : []), { t: tSteelKick, p: steelFrom, v: vSteel, acc: [0, g] }] }]
 const tPlunk = tHome
-const drop = S.fly(blow.q, blow.kept, 2, tStop, 3, null)
-if (!drop || drop.th.id !== flipS.id) throw new Error('Knocked down by the steel ball, he lands on ' + (drop ? drop.th.id : 'nothing'))
+const drop = S.fly(blow.q, vThrown, 2, tStop, 3, null)
+if (!drop || drop.th.id !== flipS.id) throw new Error('Knocked down by the steel ball, he lands on ' + (drop ? drop.th.id + ' at ' + drop.p.map(f3) : 'nothing'))
 const tOn2 = tStop + drop.T
 name('flipperOn', tOn2, 'blow', flipS.id)
 const along2 = dot(drop.v, l0.e)
@@ -658,16 +669,37 @@ causes.push({ name: 'flipperCatch', t0: tClick2, t1: oneMove ? tClick3 : tClick2
 const th3 = turn(aThrow)
 const pClick3 = [flipS.pivot[0] + len(arm) * Math.cos(th3), flipS.pivot[1] + len(arm) * Math.sin(th3)]
 const s5 = span5({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3 }, { t: tClick3, p: pClick3, th: S.thing(2, flipS.id), n: lineAt(aThrow).n }, win ? 'take-plan-span5' + win + '.json' : undefined)
+if (s5.slung && P.doorAgain) {
+  const q = s5.slung.turn
+  const tSpin = timeAt(s5.cuts.find((c) => c[0] === 's05')[1])
+  const lead = q.t0 - tSpin
+  const from = W.thOut - W.thIn + seat + rates[2] * P.doorFade * (1 - Math.exp(-(tSpin - tThrow) / P.doorFade))
+  const want = q.th[0].a[0] - q.wingBehind - P.doorWingAt / deg
+  const even = (q.w0 * lead) / 2
+  const gain = even + ((((want - from - even + quarter / 2) % quarter) + quarter) % quarter) - quarter / 2
+  if (lead <= 0 || gain < (q.w0 * lead) / 3 || gain > (2 * q.w0 * lead) / 3) throw new Error('The door cannot quicken evenly into its second blow')
+  const spun = from + gain + q.w0 * (q.t1 - q.t0) + ((q.w1 - q.w0) * (q.t1 - q.t0)) / 2
+  tracks.door.push({ t: tSpin, a: [from, 0, (3 * gain - q.w0 * lead) / (lead * lead), (q.w0 * lead - 2 * gain) / (lead * lead * lead)] }, { t: q.t0, a: [from + gain, q.w0, (q.w1 - q.w0) / (2 * (q.t1 - q.t0)), 0] }, { t: q.t1, a: [spun + q.w1 * P.doorFade], w: [-q.w1 * P.doorFade, 1 / P.doorFade, 0, Math.PI / 2] })
+  notes.push(['door, second visit: it turns from frame', f3(tSpin * fps), 'in the sense of its blow, from rest to radians a second', f3(q.w0), 'on the strike and', f3(q.w1), 'on the throw; turns before the strike', f3(gain / (2 * Math.PI)), 'a wing stands this many degrees behind his middle on the strike', f3(q.wingBehind * deg)])
+}
 const tEnd = s5.tEnd
 legs.push({ t: tEnd, k: 'hold', st: 'pipe', p: s5.pEnd })
+const leg5 = legs.find((q) => q.t === tClick3 && q.k === 'free')
+const foot5 = legs.find((q) => q.t > tClick3 && q.k === 'rail')
 let nearSteel = 9
+let nearAfter = 9
 for (let t = tSteelOut; t < tPlunk; t += 1 / (fps * 8)) {
   if (Math.abs(t - tStop) < 1 / (fps * 4)) continue
   const sl = steel[0].legs.reduce((a, q) => (q.t <= t ? q : a))
-  const him = t < tKickBack ? flown(w4.hS.p, w4.vBack, t - tSign) : t < tStop ? flown(K.p, blow.v0, t - tKickBack) : flown(blow.q, blow.kept, t - tStop)
-  if (t >= tSign) nearSteel = Math.min(nearSteel, len(sub(flown(sl.p, sl.v, t - sl.t), him)))
+  const him = t < tKickBack ? flown(w4.hS.p, w4.vBack, t - tSign) : t < tStop ? flown(K.p, blow.v0, t - tKickBack) : !P.steelThrow || t < tOn2 ? flown(blow.q, vThrown, t - tStop) : t < tClick2 ? add(drop.p, l0.e, along2 * (t - tOn2) + 0.5 * g * l0.e[1] * (t - tOn2) * (t - tOn2)) : t < tClick3 ? pClick2 : t < foot5.t ? flown(leg5.p, leg5.v, t - tClick3) : null
+  if (!him) break
+  const apart = len(sub(flown(sl.p, sl.v, t - sl.t), him))
+  if (t >= tSign) nearSteel = Math.min(nearSteel, apart)
+  if (P.steelThrow && t >= tOn2) nearAfter = Math.min(nearAfter, apart)
 }
 if (nearSteel < 2 * R - 1e-3) throw new Error('He and the steel ball lie in one another: ' + f3(nearSteel))
+if (P.steelThrow && nearAfter < P.steelClear) throw new Error('After he lands the steel ball comes nearer him than the plan lets it: ' + f3(nearAfter))
+if (P.steelThrow) notes.push(['throw: weight', P.steelWeight, 'give', P.steelGive, 'along the line of middles he comes at', f3(blow.give), 'the steel ball at', f3(steelIn), 'he leaves at', f3(himOut), 'the steel ball at', f3(steelOut), 'thrown at', f3(len(vThrown)), 'toward', vThrown.map(f3), 'onto the flipper frames after the blow', f3(drop.T * fps), 'the steel ball meets the slingshot at', steelMeets.p.map(f3), 'frames after the blow', f3(steelMeets.T * fps), 'its way home off the slingshot\'s square', f3(angle(vSteel, steelMeets.n)), 'frames home', f3(home.T * fps), 'nearest they come after he lands, balls between middles', f3(nearAfter)])
 notes.push(['steel: leaves frames after signHit', P.steelAfter, 'its road ends on the slingshot at', steelRoad.p.map(f3), 'frames', f3(steelRoad.T * fps), 'kick back at degrees', f3(blow.th), 'off the slingshot square', f3(angle(blow.v0, K.n)), 'blow at', blow.q.map(f3), 'frames after the kick', f3(blow.T * fps), 'off square', f3(blow.off), 'his speed', f3(len(blow.v)), 'its speed', f3(len(blow.u)), 'nearest they come otherwise', f3(nearSteel)])
 notes.push(['GLANCE: off square by the two balls\' meeting', f3(blow.off), 'his own way off the line of middles', f3(blow.offOwn), 'he gives', f3(blow.give), 'keeps', f3(len(blow.kept)), 'toward', blow.kept.map(f3), 'of 10 before', f3(len(blow.v) / (P.full / 10)), 'after', f3(len(blow.kept) / (P.full / 10)), 'steel home frames', f3(home.T * fps), 'degrees between the push and its way home', f3(angle(vSteel, blow.n)), 'frames blow to flipper', f3(drop.T * fps), 'blow to click2', f3((tClick2 - tStop) * fps), 'lands at speed', f3(len(drop.v)), 'keeps along', f3(along2)])
 notes.push(['steel after: it flies back to the firehouse\'s mouth with the part he gave it, frames', f3(home.T * fps), 'degrees between the push and its way home', f3(angle(vSteel, blow.n))])
