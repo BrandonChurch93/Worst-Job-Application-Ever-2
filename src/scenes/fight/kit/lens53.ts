@@ -25,10 +25,9 @@ const FLING: Glass = { on: 'arena', at: [1100, 740], lift: 150, az: -70, el: 0, 
 const RISE: Glass = { on: 'arena', at: [1040, 740], lift: 220, az: -80, el: 16, tall: 600, fov: 30, open: 0 }
 const LANDS: Glass = { ...FOOT, at: [1000, 740], lift: 100, el: 32, tall: 460 }
 const SLAMMED: Glass = { ...FOOT, at: [1016, 660], lift: 40, el: 32, tall: 300 }
-const ABOVE = { on: 'arena', az: -90, el: 40, fov: 40, open: 0 } as const
-const BACK: Glass = { ...ABOVE, at: [1125, 600], lift: 80, tall: 415 }
-const THREE: Glass = { ...ABOVE, at: [715, 399], lift: 130, tall: 330 }
-const WALK: Glass = { ...ABOVE, at: [950, 512], lift: 40, tall: 400 }
+const ONE: Glass = { on: 'arena', at: [940, 640], lift: 260, az: -134, el: 10, tall: 560, fov: 40, open: 0 }
+const TWO: Glass = { on: 'arena', at: [950, 640], lift: 110, az: -134, el: 46, tall: 420, fov: 40, open: 0 }
+const MARK: Glass = { on: 'arena', at: [910, 490], lift: 100, az: -145, el: 38, tall: 500, fov: 40, open: 0 }
 const LOW = { on: 'arena', az: -90, el: 12, fov: 30, open: 0 } as const
 const BORE: Glass = { ...LOW, at: [860, 424], lift: 85, tall: 352 }
 const PIN: Glass = { ...LOW, at: [677, 400], lift: 95, tall: 338 }
@@ -63,11 +62,11 @@ export const ROWS53: readonly Row53[] = [
   { id: 'B1-wait', from: '10.1', until: '10.2+', a: LANDS },
   { id: 'B1-slam', from: '10.2+', until: '10.4', a: { ...LANDS, over: [0.07, 0.6], ease: [0, 1] }, b: SLAMMED },
   { id: 'B1-lies', from: '10.4', until: '11.1', a: SLAMMED },
-  { id: 'B2-back', from: '11.1', until: '11.3', a: BACK },
-  { id: 'B2-two', from: '11.3', until: '11.4', a: { ...BACK, over: [0.11, 0.8], ease: [0, 1] }, b: THREE },
-  { id: 'B2-three', from: '11.4', until: '12.1', a: THREE },
-  { id: 'B2-walk', from: '12.1', until: '12.2', a: { ...THREE, ease: [0, 1] }, b: WALK },
-  { id: 'B2-wide', from: '12.2', until: '12.4', a: WALK },
+  { id: 'B2-one', from: '11.1', until: '11.2', a: ONE },
+  { id: 'B2-flat', from: '11.2', until: '11.3', a: { ...ONE, over: [0.11, 0.6], ease: [0, 1] }, b: TWO },
+  { id: 'B2-two', from: '11.3', until: '11.4', a: { ...TWO, over: [0.11, 0.62], ease: [0, 1] }, b: MARK },
+  { id: 'B2-three', from: '11.4', until: '12.1', a: MARK },
+  { id: 'B2-walk', from: '12.1', until: '12.4', a: MARK },
   { id: 'B3-bore', from: '12.4', until: '13.1', a: BORE },
   { id: 'B3-beam', from: '13.1', until: '13.3', a: { ...BORE, over: [0.35, 0.9], ease: [0, 1] }, b: PIN },
   { id: 'B3-pin', from: '13.3', until: '15.3', a: PIN },
