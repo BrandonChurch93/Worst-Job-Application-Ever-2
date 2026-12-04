@@ -3699,3 +3699,14 @@ Bar 27 findings so far (MEASURED in scratch tests, SEEN on stills j24, j26): con
 - Critic on sheet s (5:38): pane on 10004 TAKEN AS A STEP; stamps NOT TAKEN (burst a white point, head's glow louder, his arrow hidden, blade over the word). Director: they ride pass 5 named; for pass 6: head's glow down, burst three times as large at the sole, blade clear of the word on 30.3 to 31.2.
 - Flagged to the director for a ruling: lead's 'from 32.4 no cannon on any picture' against order 8 point 5 (cannon now on 10198, 10199).
 - Mails 5:45 to 5:46: critic (sheet t), director (HIGH, second head), wiring, fight builder (LOW).
+
+## 2026-12-04 13:15 UTC bar 32 second and third try, the pin's claw
+- Critic on sheet t (5:49): NOT TAKEN, flight three frames, sparks straws. Director: OFF head 34870625 rides pass 5; ON line for pass 6.
+- Pushed 34870625 (TEAR off), 75c24f00 (seat stays: yoke and hoses, kit TORN.stays; shower(); spin flat about the middle), c4279a87 (flight slows and goes away from the lens; four hoses; CLAW). Tests 24 pass and tsc before each.
+- MEASURED (scratch vitest, removed): bar 32 lens eye (232,-191,488) aim (80,-10,150) world; picture right = world (0.766,0.643,0), up = (-0.527,0.628,0.574), away = (-0.369,0.439,-0.819). The flight's way is right + 0.5 up + 0.9 away.
+- MEASURED: film 10204 is a cut to a wide shot, so the flight has seven frames (10197 to 10203) in my sequence.
+- Critic on sheet u (6:05): sparks TAKEN AS A STEP; throw NOT TAKEN (gathers speed, keeps its size: pulled, not thrown); drum not read as the seat.
+- THE PIN: MEASURED foot.1 on his hands within 1 pixel on 31.1 to 31.3. The look's foot is a claw (model.ts line 129: two talons, L 82 units, K 0.383 = 31 pixels), no sole. DECISION: CLAW in s4 (kit Stance.claw scales the named foot after the pose; the look resets scale on each pose, index.ts line 85): 2.2 wide, 1.3 tall, opens 30.2 to 30.2+, shuts 31.3 to 31.3+. Switch off in the head until a read and a word.
+- Sheets to the critic: u 14c97470fa980fa6024df3fcfd9b5cb7; v cc232b44c5170570af48942d23f805f9; w 3942a31ac1ec2ff8e3160d7a53c7918f. No read of v, w yet.
+- To the shell (5:54): the button's seat is two unnamed hull meshes (hull.trim, hull.bed), not set fresh by the pose.
+- Bar 10 (10.3+ to 10.4+) drawn (/tmp/bs/j35): he is cut by the top edge on 7661 and no limb of the machine is near him. Open.
