@@ -43,6 +43,8 @@ export const draw: Draw = (a, out) => {
   const seenBall = level(FX.glow) > 0 ? undefined : ball
   pay.jackpotCoins(out, seenBall ? { n, ball: seenBall } : { n })
   pay.streamCoins(out, { n, ball, was: was(1) })
+  // Shot 5.6 alone: the coins that go into the pipe behind him, gone before its last six frames (the pay-out kit reads the names itself).
+  pay.pipeCoins(out, { n, ball, was: was(1) })
   // The blows of the span, each in the picture on two frames running (ruling T48, point 6): the revolving door, and the pipe's cap.
   pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball })
   kit.blow(out, { id: 50, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow) })
