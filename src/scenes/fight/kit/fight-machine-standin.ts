@@ -51,5 +51,5 @@ export const BODY = {
   crown: [120, 0, 237] as const,
   belly: 93,
   forefoot: [161, 143, 0] as const, // the near forefoot (its left: the page's south); the far one is 143 to the other side
-  knee: [150, 125, 95] as const // the near foreleg's knee joint; PICKED by the fight helper, UNKNOWN
+  knee: [129, 146, 160] as const // the near foreleg's knee joint on 29.1 and 29.1+: MEASURED by the boss helper on the drawn body, 4:26 AM MT Dec 4 (page (671,686), 160 up)
 } as const
