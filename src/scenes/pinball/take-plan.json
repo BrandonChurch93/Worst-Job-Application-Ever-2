@@ -24,6 +24,8 @@
   "doorReach": {"v": 0.75, "what": "balls from the revolving door's post to his middle while the door carries him"},
   "doorTurns": {"v": [12, 10, 8], "what": "frames of the door's three whole turns, each quicker"},
   "doorLast": {"v": 3, "what": "frames more at the last turn's rate before the door lets him go"},
+  "doorWingAt": {"v": 45, "what": "degrees from the table's x at which a wing of the revolving door stands at rest, its four wings a quarter turn apart"},
+  "doorSeat": {"v": 4, "what": "frames from his strike in which the door, slower than he, takes its seat about him so that he sits midway between two wings"},
   "doorFade": {"v": 0.6, "what": "seconds in which the door's whirl dies away after it has thrown him"},
   "tipGive": {"v": 0.3, "what": "share of his speed into the dead flipper's tip that it gives back"},
   "edgeX": {"v": 10.1, "what": "balls across the page at which he goes over the Corporate board's edge, inside the chute's mouth"},
