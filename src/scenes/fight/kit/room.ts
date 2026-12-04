@@ -87,16 +87,20 @@ export interface Room {
 }
 
 const clamp = (v: number): number => Math.min(1, Math.max(0, v))
-export interface RoomRock { x: number; y: number; z: number; size: readonly [number, number, number]; turn: readonly [number, number, number] }
-// One broken lump, a little over one pixel across before it is sized: an icosahedron with every corner pushed in or out by a fixed share.
-function rockShape(): THREE.BufferGeometry {
-  const g = new THREE.IcosahedronGeometry(1, 0)
+// `hole`: the half width of the hole it left in the floor, 0 while it still lies in it.
+export interface RoomRock { x: number; y: number; z: number; size: readonly [number, number, number]; turn: readonly [number, number, number]; hole?: number }
+// One broken lump, a little over one pixel across before it is sized: an icosahedron with every corner pushed in or out by a fixed share and the whole
+// sheared, each `kind` its own way, so no two kinds have one outline. `kind` 0 to ROCK_KINDS - 1.
+const ROCK_KINDS = 5
+function rockShape(kind: number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, kind % 2)
   const p = g.getAttribute('position')
+  const lean = 0.25 * kind - 0.5
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453
-    const k = 0.72 + 0.5 * (h - Math.floor(h))
-    p.setXYZ(i, x * k, y * k, z * k)
+    const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + kind * 5.17) * 43758.5453
+    const k = 0.55 + 0.8 * (h - Math.floor(h))
+    p.setXYZ(i, (x + lean * z) * k, y * k * (1 - 0.12 * kind), (z + 0.3 * lean * x) * k)
   }
   g.computeVertexNormals()
   return g
@@ -104,8 +108,9 @@ function rockShape(): THREE.BufferGeometry {
 const SEAM_LAMPS: { x: number; y: number }[] = [{ x: 598, y: 438 }, { x: 1368, y: 655 }, { x: 960, y: 812 }]
 const REST: RoomGun = { aim: 0 }
 // The bed under a broken floor. `banked`: the share of the seam bed's light taken where slabs stand apart. `z`: how deep the dark crust lies, just under the
-// seams' bed. `wide`, `high`: its size about the page's middle, past every edge a low lens sees.
-const BED = { banked: 0.94, z: -ARENA.seamDepth - 1, wide: 4200, high: 3000 } as const
+// seams' bed. `wide`, `high`: its size about the page's middle: the page's own, so nothing of it lies under the apron or shows past the floor's edge.
+// `crust`: its colour, a warm dark brown, a PICK by eye against the gaps of the first fixed frame.
+const BED = { banked: 0.985, z: -ARENA.seamDepth - 1, wide: PAGE.w, high: PAGE.h, crust: [0.58, 0.3, 0.14] } as const
 
 export function* roomSteps(seed: number = config.seed): Steps<Room> {
   const root = new THREE.Group()
@@ -147,10 +152,11 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   bedStuff.customProgramCacheKey = wallStuff.customProgramCacheKey
   if (bedMesh) bedMesh.material = bedStuff
   const crustStuff = new THREE.ShaderMaterial({
-    uniforms: { uDim: { value: 1 }, uHot: { value: 1 } },
+    uniforms: { uDim: { value: 1 }, uHot: { value: 1 }, uCrust: { value: new THREE.Vector3(BED.crust[0], BED.crust[1], BED.crust[2]) } },
     vertexShader: 'varying vec2 vAt;\nvoid main() { vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
     fragmentShader: /* glsl */ `
       uniform float uDim, uHot;
+      uniform vec3 uCrust;
       varying vec2 vAt;
       float crustHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
       float crustNoise( vec2 p ) {
@@ -161,7 +167,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       void main() {
         float plate = crustNoise( vAt * 0.021 ) + 0.5 * crustNoise( vAt * 0.057 + 7.0 );
         float vein = 1.0 - smoothstep( 0.0, 0.022, abs( plate - 0.75 ) );
-        vec3 crust = vec3( 0.036, 0.031, 0.03 ) * ( 0.7 + 0.6 * crustNoise( vAt * 0.19 ) ) * ( 0.22 + 0.78 * uDim );
+        vec3 crust = uCrust * ( 0.7 + 0.6 * crustNoise( vAt * 0.19 ) ) * ( 0.22 + 0.78 * uDim );
         gl_FragColor = vec4( crust + vec3( 0.34, 0.06, 0.01 ) * vein * uHot, 1.0 );
       }`,
     toneMapped: false,
@@ -173,11 +179,29 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   crust.visible = false
   ground.slabs.top.parent!.add(crust)
   // The rocks of the power-up: bits of the page's ceramic, made once and hidden until the room is told where they are.
-  const rockGeo = rockShape()
+  const rockGeos = Array.from({ length: ROCK_KINDS }, (_, i) => rockShape(i))
   const rocks = new THREE.Group()
   rocks.matrixAutoUpdate = false
-  const rockList = Array.from({ length: ROOM_ROCKS.count[0] + ROOM_ROCKS.count[1] }, () => {
-    const m = new THREE.Mesh(rockGeo, kit.chip)
+  // The floor's own grey, matt where it broke; and the hole each one leaves, as dark as the old ground's cracks, lying on the floor.
+  const rockStuff = (kit.chip as THREE.MeshPhysicalMaterial).clone()
+  rockStuff.onBeforeCompile = kit.chip.onBeforeCompile
+  rockStuff.customProgramCacheKey = kit.chip.customProgramCacheKey
+  rockStuff.color.setRGB(ROOM_ROCKS.grey[0], ROOM_ROCKS.grey[1], ROOM_ROCKS.grey[2])
+  const holeStuff = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.016, 0.014, 0.013), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
+  const holeGeo = new THREE.CircleGeometry(1, 7)
+  {
+    const p = holeGeo.getAttribute('position')
+    for (let i = 1; i < p.count; i++) { const h = Math.sin(i * 91.7) * 43758.5453, k = 0.7 + 0.5 * (h - Math.floor(h)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, 0) }
+  }
+  const holeList = Array.from({ length: ROOM_ROCKS.count[0] + ROOM_ROCKS.count[1] }, () => {
+    const m = new THREE.Mesh(holeGeo, holeStuff)
+    m.frustumCulled = false
+    m.visible = false
+    rocks.add(m)
+    return m
+  })
+  const rockList = Array.from({ length: ROOM_ROCKS.count[0] + ROOM_ROCKS.count[1] }, (_, i) => {
+    const m = new THREE.Mesh(rockGeos[(i * 3) % ROCK_KINDS]!, rockStuff)
     m.castShadow = true
     m.frustumCulled = false
     m.visible = false
@@ -328,6 +352,14 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       m.scale.set(r.size[0], r.size[1], r.size[2])
       m.rotation.set(r.turn[0], r.turn[1], r.turn[2])
     })
+    holeList.forEach((m, i) => {
+      const r = s.rocks?.[i]
+      m.visible = !!r && (r.hole ?? 0) > 0.01
+      if (!r || !m.visible) return
+      m.position.set(r.x - 960, 540 - r.y, 0.5)
+      m.scale.set(r.hole!, r.hole! * 0.78, 1)
+      m.rotation.set(0, 0, r.turn[2])
+    })
 
     // The surge of light as the page splits.
     if (light && t >= ARENA.splitAt && t < ARENA.splitAt + 1.1) {
@@ -344,7 +376,10 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     pose,
     dispose(): void {
       ground.dispose()
-      rockGeo.dispose()
+      for (const g of rockGeos) g.dispose()
+      rockStuff.dispose()
+      holeStuff.dispose()
+      holeGeo.dispose()
       bedStuff.dispose()
       crustStuff.dispose()
       crust.geometry.dispose()
@@ -401,12 +436,27 @@ const REST_AIM = ARENA.corners.map((c) => Math.atan2(PAGE.h / 2 - c.y, PAGE.w / 
 export const ROOM_FLOOR = { last: CUE.WALK, settles: ['54.1', '54.2'] } as const
 // The nine are THROWN on the hit of the first place of `settles`: most of the way in the first frames, then to rest by the second place. Nothing moves before the hit.
 const thrown = (k: number): number => 1 - (1 - k) * (1 - k) * (1 - k)
+// THE HEAVES. A slab is thrown up on the hit of `at` (whole within `throw` frames), hangs, drops from `falls` and lies at rest again on `down`: so nobody
+// who walks the floor later finds it moved. Only slabs on which neither he nor the machine stands at that time (the boss helper's table of its feet,
+// 2:53 AM MT Dec 4: at the power-up they stand on slabs 7, 0, 8 and 6), and only away from the line between lens and fighters.
+export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
+  { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
+  { slab: 5, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: 0.03 } }
+]
 export function roomSlabsAt(n: number): RoomSlab[] | undefined {
   const k = thrown(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
-  if (k <= 0) return undefined
+  const heaved = ROOM_HEAVES.map((h) => { const d = ramp(n, h.falls, h.down); return n < exact(h.at) ? 0 : thrown(clamp((n - exact(h.at)) / h.throw)) * (1 - d * d) })
+  if (k <= 0 && !heaved.some((u) => u > 0)) return undefined
   return SLABS.map((_, i) => {
     const p = slabPose(i, ROOM_FLOOR.last)
-    return { lift: p.lift * k, tiltX: p.tiltX * k, tiltY: p.tiltY * k, turn: p.turn * k, slideX: p.slideX * k, slideY: p.slideY * k }
+    const out = { lift: p.lift * k, tiltX: p.tiltX * k, tiltY: p.tiltY * k, turn: p.turn * k, slideX: p.slideX * k, slideY: p.slideY * k }
+    ROOM_HEAVES.forEach((h, j) => {
+      if (h.slab !== i || heaved[j]! <= 0) return
+      out.lift += (h.pose.lift ?? 0) * heaved[j]!
+      out.tiltX += (h.pose.tiltX ?? 0) * heaved[j]!
+      out.tiltY += (h.pose.tiltY ?? 0) * heaved[j]!
+    })
+    return out
   })
 }
 
@@ -415,9 +465,10 @@ export function roomSlabsAt(n: number): RoomSlab[] | undefined {
 // over `breaks` frames. Before the first wave there is nothing, and after the last has broken up there is nothing: the floor at rest is not changed.
 // `ring`: how far from the crater they start, page pixels. `open`: half the angle left free toward the machine, which stands to the right of him, for
 // the rocks further out than `near`. `high`: how high they hang. `size`: their half sizes. `rise`: the frames a rock takes to its first height.
+// `grey`: the floor's grey in the room's light, a PICK by eye. Each leaves a dark hole in the floor while it is out, and falls back into it.
 export const ROOM_ROCKS = {
   at: { x: 275, y: 517 }, waves: ['23.4', '23.4+'], higher: '24.2', still: '24.3', falls: '24.4+', down: '25.1', breaks: 8,
-  count: [24, 20], ring: [95, 380], near: 170, open: 0.9, high: [50, 270], size: [12, 42], rise: 34
+  count: [24, 20], ring: [95, 380], near: 170, open: 0.9, high: [50, 270], size: [6, 54], rise: 34, grey: [0.5, 0.52, 0.56]
 } as const
 const part = (i: number, salt: number): number => { const h = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return h - Math.floor(h) }
 export function roomRocksAt(n: number): RoomRock[] | undefined {
@@ -434,15 +485,15 @@ export function roomRocksAt(n: number): RoomRock[] | undefined {
     const free = far > R.near ? R.open : 0
     const angle = free + part(i, 3) * (2 * Math.PI - 2 * free)
     const x = Math.min(PAGE.w - 20, Math.max(20, R.at.x + far * Math.cos(angle))), y = Math.min(PAGE.h - 20, Math.max(20, R.at.y + far * Math.sin(angle)))
-    const big = R.size[0] + (R.size[1] - R.size[0]) * part(i, 4) * part(i, 4) * (wave ? 1.25 : 1)
-    const size: [number, number, number] = [big * left, big * (0.6 + 0.4 * part(i, 5)) * left, big * (wave ? 0.34 : 0.5 + 0.4 * part(i, 6)) * left]
+    const big = R.size[0] + (R.size[1] - R.size[0]) * part(i, 4) ** 2.6 * (wave ? 1.25 : 1)
+    const size: [number, number, number] = [big * left, big * (0.45 + 0.55 * part(i, 5)) * left, big * (wave ? 0.22 + 0.3 * part(i, 6) : 0.4 + 0.6 * part(i, 6)) * left]
     const u = clamp((n - t0) / R.rise), up = 1 - (1 - u) * (1 - u) * (1 - u)
     const high = R.high[0] + (R.high[1] - R.high[0]) * part(i, 7) * (1 - 0.5 * (far - R.ring[0]) / (R.ring[1] - R.ring[0]))
     // It sways a little while it rises and not at all once it hangs still.
     const sway = Math.sin((n - t0) * 0.09 + part(i, 8) * 6.28) * 5 * up * (1 - more)
     const z = n < t0 ? -big : (-big * 0.6 * (1 - up) + (high * (0.7 * up + 0.3 * more) + sway)) * (1 - drop * drop) + size[2] * drop * drop
     const spin = up * (1 - 0.4 * more) + 1.6 * drop * drop
-    out.push({ x, y, z, size: n < t0 ? [0, 0, 0] : size, turn: [part(i, 9) * 6.28 + spin * (part(i, 10) - 0.5) * 2.4, part(i, 11) * 6.28 + spin * (part(i, 12) - 0.5) * 2.4, part(i, 13) * 6.28] })
+    out.push({ x, y, z, size: n < t0 ? [0, 0, 0] : size, hole: n < t0 ? 0 : big * 0.95 * Math.min(1, (n - t0) / 4) * left, turn: [part(i, 9) * 6.28 + spin * (part(i, 10) - 0.5) * 2.4, part(i, 11) * 6.28 + spin * (part(i, 12) - 0.5) * 2.4, part(i, 13) * 6.28] })
   }
   return out
 }
