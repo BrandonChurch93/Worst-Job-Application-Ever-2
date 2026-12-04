@@ -248,7 +248,11 @@ export function flipperRing(out: DrawList, a: { id?: number; flipper: Flipper | 
   const tip = [f.pivot[0] + dir * FLIP_REACH * Math.cos(t), f.pivot[1] + FLIP_REACH * Math.sin(t)]
   const mid = [(f.pivot[0] + tip[0]!) / 2, (f.pivot[1] + tip[1]!) / 2]
   const z = floorZ(f.tier) * BALL + RING.batTop
-  out.push({ id: `pinball-fx.bat.${a.id ?? f.index}`, part: 'pinball-fx', kind: 'box', x: (mid[0]! - FLIP_REACH / 2) * BALL, y: (mid[1]! - FLIP.radius) * BALL, w: FLIP_REACH * BALL, h: 2 * FLIP.radius * BALL, z0: z, z1: z, rot: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]), tone: 'accent', v: [lit[0], lit[1], a.wide ?? RING.wide, RING.hot, 0] })
+  const put = (id: string, level: number, spread: number): void => { out.push({ id, part: 'pinball-fx', kind: 'box', x: (mid[0]! - FLIP_REACH / 2) * BALL, y: (mid[1]! - FLIP.radius) * BALL, w: FLIP_REACH * BALL, h: 2 * FLIP.radius * BALL, z0: z, z1: z, rot: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]), tone: 'accent', v: [level, spread, a.wide ?? RING.wide, RING.hot, 0] }) }
+  put(`pinball-fx.bat.${a.id ?? f.index}`, lit[0], lit[1])
+  // THE CLICK IS A BLOW, NOT A LIGHT GOING OUT (planner C on T39's proof): on the click's frame the line on the flipper is at its brightest, brighter
+  // than it was lit, and it STAYS LIT on the flipper through the burst (ruling T39 b). After the burst's 6 frames the caller goes on with 'lit' or 'out'.
+  if (a.state === 'burst') { const k = Math.max(0, Math.min(1, a.k)); put(`pinball-fx.bat.${a.id ?? f.index}.on`, 1 + (RING.clickOn - 1) * (1 - k) * (1 - k), 0) }
 }
 type RingState = 'flicker' | 'lit' | 'burst' | 'out'
 type RingOf = 'before' | 'sign' | 'click'
@@ -276,10 +280,10 @@ const ringLight = (a: { state: RingState; k: number; n: number; of?: RingOf }): 
 // the plan's orange; if it is not read it is made wider or brighter first, another colour goes to the lead through the director.
 // A flipper's ring: how far inside the flipper's outer line it is drawn and how high over the floor it lies, in pixels (the old bat's moulded top
 // is 56 high and drawn in by its lip and crown).
-const RING = { batIn: 13, batTop: 57.5, high: 0.46, wide: 2.2, hot: 0, burst: 0.9, burstLevel: 0.6, clickLife: 6, clickRun: 0.03, clickFrom: 0.12, clickWide: 4.5, clickLevel: 0.55 }
+const RING = { batIn: 13, batTop: 57.5, high: 0.46, wide: 2.2, hot: 0, burst: 0.9, burstLevel: 0.9, clickOn: 1.7, clickLife: 6, clickRun: 0.03, clickFrom: 0.2, clickWide: 7, clickLevel: 1 }
 /** THE CLICK'S LIGHT, REAL: a soft glow with no line of its own (ruling T39: the burst is the ONE ring), lying on the flipper at the place of the
  *  click and lighting the flipper and the floor round it, in the ring's own colour, never brighter than his glass. `at`: the place in balls, z the
- *  height it lies at (a flipper's top is the floor + 0.6); `age`: frames since the click (it lives 6, about half a ball across); `id`: one for each
+ *  height it lies at (a flipper's top is the floor + 0.6); `age`: frames since the click (it lives 6, about a ball and a half across); `id`: one for each
  *  click's light on the list. */
 export function clickLight(out: DrawList, a: { id?: number; at: { x: number; y: number; z: number }; age: number }): void {
   if (a.age < 0 || a.age >= RING.clickLife) return
@@ -664,7 +668,7 @@ const uniformsOf = (o: THREE.Object3D): Record<string, THREE.IUniform> => ((o as
 const maker: PartMaker = {
   key(s: Shape): string | null {
     const kind = kindOf(s)
-    if (kind === 'bat') return 'bat'
+    if (kind === 'bat') return `bat:${s.id}`
     if (kind === 'ring' || kind === 'click') return `ring:${hashed(s.w)}:${hashed(s.h)}:${hashed(s.r ?? 0)}`
     if (kind === 'drum' || kind === 'glass' || kind === 'smear') return kind
     if (kind === 'wing') return `wing:${s.id}`
@@ -686,7 +690,7 @@ const maker: PartMaker = {
       u.uHigh!.value = v[4] ?? 0
       u.uSoft!.value = v[5] ?? 0
       // The click's light lies on the flipper and the floor round it for its few frames.
-      if (kind === 'click' && (v[0] ?? 0) > 0) ctx.light({ x: s.x + s.w / 2, y: s.y + s.h / 2, z: s.z0 + 0.4 * BALL, colour: [1, 0.72, 0.38], power: 2.2 * v[0]!, reach: 2.4 * BALL })
+      if (kind === 'click' && (v[0] ?? 0) > 0) ctx.light({ x: s.x + s.w / 2, y: s.y + s.h / 2, z: s.z0 + 0.4 * BALL, colour: [1, 0.72, 0.38], power: 4 * v[0]!, reach: 3 * BALL })
     } else if (kind === 'wing') {
       u.uLevel!.value = v[0] ?? 0
       ;(u.uAt!.value as THREE.Vector3).set(v[1] ?? 0, v[3] ?? BALL, v[2] ?? BALL)
