@@ -1,7 +1,7 @@
 import { at, ramp, within } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HULL, KNEE_PLATE, OLD, SLAM_FOOT, act, aimed, calmShare, drawWith, ease, first, glint, leaned, mix, opened, pointOf, rearThenSlam, rocket, sparks, stamp, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HULL, KNEE_PLATE, OLD, PLACES, SLAM_FOOT, act, aimed, calmShare, drawWith, ease, first, glint, leaned, mix, opened, pointOf, rearThenSlam, rocket, shower, sparks, stamp, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, ROUND TWO, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -29,16 +29,17 @@ const pinned = (n: number): number | null => {
 const EYE = { hot: 2, from: '26.2+', rest: ['30.2+', '30.3', '31.2+', '31.3'] } as const
 const eyeAt = (n: number): number => (n < at(EYE.from) ? 1 : mix(EYE.hot, 1, ease(ramp(n, EYE.rest[0], EYE.rest[1])) * (1 - ease(ramp(n, EYE.rest[2], EYE.rest[3])))))
 
-// THE CANNON OF BAR 32 LEAVES IN VIEW: from his catch (32.2+) it goes with his hands (the fight builder's `holds`), its seat tears on 32.3 and a coil
-// snaps on each later mark; on 32.4a he throws it to page-right and up, turning, and it flies out of the picture. Off: it is gone on 32.4a as before.
-const TEAR = { on: false, catch: '32.2+', snaps: ['32.3', '32.4', '32.4e', '32.4+', '32.4a'], thrown: '32.4a', flies: [60, -3, 26], spin: 0.35, seat: [1229, 550, 146] } as const
+// THE CANNON OF BAR 32 LEAVES IN VIEW: from his catch (32.2+) it goes with his hands (the fight builder's `holds`) and its yoke and hoses stay on the
+// hull, the torn seat; sparks fly from the seat, away from the cap, on 32.3 and on each coil mark; on 32.4a he throws it to page-right and up and it
+// flies, turning, to the sequence's last frame. Off: it is gone on 32.4a as before.
+const TEAR = { on: false, catch: '32.2+', snaps: ['32.3', '32.4', '32.4e', '32.4+', '32.4a'], thrown: '32.4a', flies: [12, -8, 4], gathers: 0.3, spin: 0.2, seat: [1229, 550, 146] } as const
 const held = (hero as { holds?: Where }).holds
 const torn = (n: number): Stance['torn'] => {
   if (!TEAR.on || !held || n < at(TEAR.catch)) return undefined
   const a = held({ n: at(TEAR.catch) } as Parameters<Where>[0]), z = at(TEAR.thrown), b = held({ n: Math.min(n, z) } as Parameters<Where>[0])
   if (!a || !b) return undefined
-  const k = Math.max(0, n - z)
-  return { by: { x: b.x - a.x + TEAR.flies[0] * k, y: b.y - a.y + TEAR.flies[1] * k, z: b.z - a.z + TEAR.flies[2] * k }, spin: TEAR.spin * k }
+  const k = Math.max(0, n - z), far = k + TEAR.gathers * k * k
+  return { by: { x: b.x - a.x + TEAR.flies[0] * far, y: b.y - a.y + TEAR.flies[1] * far, z: b.z - a.z + TEAR.flies[2] * far }, spin: TEAR.spin * k }
 }
 // The swipe of 27.3 is a borrowed move whose feet stand elsewhere: its legs run from the calm ones and back over these frames.
 const SWIPES = { over: 8 } as const
@@ -79,7 +80,11 @@ const fire: Fire = (n) => {
   const off = at(KNEE_PLATE.off), knee = struck(off)
   if (knee) { sparks(n, off, knee, out); glint(n, off, knee, KNEE_PLATE.to, out) }
   for (const b of STAMPS) { const on = at(b[1]), foot = aimed(on, [b], him).lands; if (foot) stamp(n, on, foot, out) }
-  if (TEAR.on && held) for (const beat of TEAR.snaps) { const by = torn(at(beat))?.by; if (by) sparks(n, at(beat), { x: TEAR.seat[0] + by.x, y: TEAR.seat[1] + by.y, z: TEAR.seat[2] + by.z }, out) }
+  if (TEAR.on && held && n >= at(TEAR.snaps[0])) {
+    const was = stance(at(TEAR.catch)), now = stance(n), dx = TEAR.seat[0] - was.x, dy = TEAR.seat[1] - was.y, c = Math.cos(was.heading), k = Math.sin(was.heading)
+    const seat = pointOf(now, c * dx + k * dy, k * dx - c * dy, TEAR.seat[2]), cap = PLACES.button(now)
+    for (const beat of TEAR.snaps) shower(n, at(beat), seat, Math.atan2(seat.y - cap.y, seat.x - cap.x), out)
+  }
   const called = at(VOLLEY.called)
   if (n < called || n > at('29.1')) return out
   const pod = pointOf(stance(n), -70, 0, 190)
