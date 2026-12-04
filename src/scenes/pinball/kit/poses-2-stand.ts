@@ -5,7 +5,7 @@ import type { CameraPose, DrawList } from '../../../stage/types'
 import { DOORS, fixedShapes, movingShapes } from '../../../table/draw'
 import { APRON_Y, BALL, COS25, FLIP, FLIP_REACH, floorZ, MID, SIN25, table, TIER_Y } from '../../../table/layout'
 import { Machine } from '../../../table/physics'
-import { at, ramp } from '../clock'
+import { at, has, ramp } from '../clock'
 import { ballAt } from './path'
 import { facing, glassOf, held, knocked, passing, ride, strain, swingBack, want, type Comer, type Mark } from './poses-2'
 import { len, mixSeat, seatPose, sub, type Glass, type Seat, type V3 } from './seat'
@@ -77,8 +77,12 @@ const PLACES = {
 const middle = (n: number): V3 => glassOf(ballAt(n)).at
 
 // His seat on any frame of sequence 1.
-// Act 2 at the beach: how many frames behind the true line he looks from, and how near the beach must be to draw his tip at all, in balls (full under 0.375 of it).
-export const BEACH = { lag: 1, reach: 8.8 }
+// Act 2 at the beach: how many frames behind the true line he looks from, how near the beach must be to draw his tip at all, in balls (full under 0.375 of it), how
+// many frames after `arc` the beach is last whole in the picture (ruling T38, point 1: the lens builder says this frame; 6 is what was seen in view 2 on pin_s01's head
+// d36122e6) and over how many frames he comes back to his way.
+export const BEACH = { lag: 1, reach: 8.8, hold: 6, over: 8 }
+// The catch in the cup: how hard it rocks him, 0 to 1, and over how many frames the rocking dies.
+export const CATCH = { hard: 0.85, ring: 18 }
 export function seat1(n: number, eye: V3): Seat {
   const glass = glassOf(ballAt(n))
   // Shot 1.1: caught in the cup, his tip is on the plate as it lights, sweeps in one turn past the right Street flipper and up the table, and holds on the gold.
@@ -91,12 +95,14 @@ export function seat1(n: number, eye: V3): Seat {
   // heading from that: it leaves the heading he was caught on for the plate.
   const fall = Math.min(n, at('cupCatch'))
   const looks = want(n, glass, eye, marks, { rest: ride(fall, { at: glass.at, v: glassOf(ballAt(fall)).v }, eye, { path: middle, ease: 6 }) })
-  if (n < at('launch')) return looks
+  // The catch is a blow: it rocks his tip and he settles onto the plate as the spring gives under him (the rest in the cup is not one still picture).
+  const caught = knocked(looks, n, [{ n: at('cupCatch'), way: glassOf(ballAt(at('cupCatch') - 1)).v, hard: CATCH.hard, turn: 1 }], { ring: CATCH.ring })
+  if (n < at('launch')) return caught
   // Shot 1.2: fired up the lane point first; the Retirement beach draws his tip as he comes up beside it, his tip stays on it while he is carried round the arc past it
   // (a compass needle: his way turns, his tip does not leave the beach), and lets go as it falls behind. The lag is short and the reach long, so that his tip is on the
   // beach on the frames where the beach is in the picture with him (he is abreast of it 3 frames before `arc`), not after it has gone.
-  const rides = ride(n, glass, eye, { since: at('launch'), from: looks, over: 6, path: middle })
-  const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: BEACH.lag, reach: px(BEACH.reach), else: rides })
+  const rides = ride(n, glass, eye, { since: at('launch'), from: caught, over: 6, path: middle })
+  const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: BEACH.lag, reach: px(BEACH.reach), until: at('arc') + BEACH.hold, over: BEACH.over, else: rides })
   // Shot 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn; thrown out, his tip is still on the door.
   const strains = strain(n, glass, eye, PLACES.lobby, 0.35 + 0.65 * ramp(n, 'doorStrike', 'doorTurn3'))
   const door = mixSeat(passes, strains, ramp(n, 'sling1', 'doorStrike'))
@@ -123,46 +129,44 @@ export function roughLow(n: number): StandFrame {
   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `sequence 1, the door seen low, frame ${n}` }
 }
 
-// ACT 2 AGAIN, THE SWING BACK IN THE SECOND FALL, ON A STAND-IN PATH (shot 2.4; rulings T19 and T33, point 5; the take has no path there yet). The stand's own count of
-// frames, 0 to 27, by the ruling's counts from the triple kick: he hangs between the cups; the kick (stand frame KICK) sends him straight down the middle; he clips the
-// dead LEFT Office flipper's tip 6 frames after; he is over the board's edge at 8, lands on the Street at 13, and the cut is at 19. Everything but the act is a stand-in.
-const KICK = 6
+// ACT 2 AGAIN, THE SWING BACK IN THE SECOND FALL, ON THE TAKE'S PATH (shots 2.4 and 2.5; rulings T19, T33 point 5 and T35 b). Every frame is read by its name: the triple
+// kick sends him down the middle, he clips the tip of the dead LEFT Office flipper (`try2Pass`), goes over the board's edge, lands on the Street and the right Street
+// slingshot cracks him (`slingCrack`, the cut). The act and his path are the true ones; the lens is a stand-in for the lens kit's one view of T35.
 const LEFT_OFFICE = table.flippers.find((x) => x.tier === 1 && x.side === 'left')!
 const TIP2: [number, number] = [LEFT_OFFICE.pivot[0] + FLIP_REACH * COS25, LEFT_OFFICE.pivot[1] + FLIP_REACH * SIN25]
-const RATE2 = 0.6
-const he2 = (n: number): Glass => {
-  const t = Math.max(0, n - KICK)
-  // Down the table past the tip, a ball's half and the tip's half to its right; from the edge he falls one floor in 5 frames.
-  const x = TIP2[0] + FLIP.tip + 0.5 + 0.04
-  const y = TIP2[1] + RATE2 * (t - 6)
-  const drop = Math.max(0, Math.min(1, (t - 8) / 5))
-  const z = px(floorZ(1) + (floorZ(2) - floorZ(1)) * drop * drop) + BALL / 2
-  return { at: toWorld(px(x), px(y), z), v: t > 0 ? [0, -px(RATE2), 0] : [0, 0, 0] }
-}
 export const FLIPPER2: V3 = toWorld(px(TIP2[0]), px(TIP2[1]), px(floorZ(1) + 0.4))
+const FLIPPER2_MID: V3 = toWorld(px((TIP2[0] + LEFT_OFFICE.pivot[0]) / 2), px((TIP2[1] + LEFT_OFFICE.pivot[1]) / 2), px(floorZ(1) + 0.4))
+// Where the stand's lens looks from: down the table from him, to his right and above, looking back up at the flipper over him.
+const BACK: V3 = [0.33, -0.67, 0.67]
 export function rough2(n: number): StandFrame {
-  const glass = he2(n)
-  // The lens goes over the edge and down with him, high on his right, looking back up the table: the flipper stays in the frame above him (rulings T32 and T33).
-  // It draws back as he leaves the flipper behind, so both stay in the picture, and aims between them, nearer him.
-  const follow = he2(Math.max(n, KICK + 2)).at
-  const gap = len(sub(FLIPPER2, follow)) / BALL
-  const back = 1 + Math.max(0, gap - 2) / 5
-  const eye: V3 = [follow[0] + px(2.2 * back), follow[1] - px(4.6 * back), follow[2] + px(4.6 * back)]
-  const to: [number, number, number] = [glass.at[0] + (FLIPPER2[0] - glass.at[0]) * 0.45, glass.at[1] + (FLIPPER2[1] - glass.at[1]) * 0.45, glass.at[2] + (FLIPPER2[2] - glass.at[2]) * 0.45]
-  const lens: CameraPose = { eye: [eye[0], eye[1], eye[2]], target: to, up: [0, 0, 1], fov: fovDeg, focus: len(sub(glass.at, eye)), aperture: 15 }
-  // Before the kick he hangs with his tip up the table (a stand-in for the storm's pinned seat); from the kick his point comes onto the flipper.
-  const rest = ride(n, { at: glass.at, v: [0, 1, 0] }, eye)
-  const seat = swingBack(n, glass, eye, FLIPPER2, (m) => he2(m).at, { from: KICK, on: KICK + 6, rest })
-  return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `act 2, the swing back, stand frame ${n}` }
+  const glass = glassOf(ballAt(n))
+  // The lens goes over the edge and down with him, looking back up the table: the whole flipper stays in the frame above him and he below it (T35 b). It stands far
+  // enough off that both are in the picture, never nearer than a quarter of the frame's height for him.
+  const he = middle(Math.max(n, at('tripleKick') + 2))
+  const gap = len(sub(FLIPPER2_MID, he)) / BALL
+  const tall = Math.max(4, gap * 0.8 + 2.6)
+  const far = (tall * BALL) / (2 * Math.tan((fovDeg * Math.PI) / 360))
+  const to: V3 = [(he[0] + FLIPPER2_MID[0]) / 2, (he[1] + FLIPPER2_MID[1]) / 2, (he[2] + FLIPPER2_MID[2]) / 2]
+  const eye: V3 = [to[0] + BACK[0] * far, to[1] + BACK[1] * far, to[2] + BACK[2] * far]
+  const lens: CameraPose = { eye: [eye[0], eye[1], eye[2]], target: [to[0], to[1], to[2]], up: [0, 0, 1], fov: fovDeg, focus: far, aperture: 4 }
+  // Before the kick his tip is on the way he came into it (a stand-in for the storm's pinned seat, which is the sequence builder's); from the kick his point comes
+  // onto the flipper.
+  const rest = ride(n, { at: glass.at, v: glassOf(ballAt(at('tripleKick') - 1)).v }, eye)
+  const seat = swingBack(n, glass, eye, FLIPPER2, middle, { from: at('tripleKick'), on: at('try2Pass'), rest })
+  return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `act 2, the swing back, frame ${n}` }
 }
 
-// ACTS 6 AND 7 ON A STAND-IN PATH (the take has no path past sequence 1 yet): he rolls down the Street point first; three steel balls come at him in one file from the
-// firehouse; glance, glance, stop. The stand's own count of frames, 0 to 72. Everything here but the acts is a stand-in: his path, the steel balls' paths, the blows, the lens.
+// ACTS 6 AND 7 ON A STAND-IN PATH (the take has no lawful path past sequence 2 yet): kicked back up the Street he rides point first; three steel balls come at him in
+// one file from the firehouse; glance, glance, stop. THE FRAMES ARE THE ONE CLOCK'S, read by name (`kickBack`, `steelHit.1` to `steelHit.3`); where the clock has no
+// such name yet the stand counts its own. Everything here but the acts is a stand-in: his path, the steel balls' paths, the blows, the lens.
 const P2 = (u: number, v: number): [number, number] => [u, TIER_Y[2]! + v]
-const HITS = [30, 45, 60] as const
-// His path: straight legs, the speed changed by each blow; the third stops him.
+const named = (name: string, or: number): number => (has(name) ? at(name) : or)
+const HITS: readonly [number, number, number] = [named('steelHit.1', 739), named('steelHit.2', 749), named('steelHit.3', 759)]
+const KICK = named('kickBack', HITS[0] - 12)
+// The frames worth drawing: from 8 frames before the kick back to 14 after the third blow.
+export const STEEL = { from: KICK - 8, until: HITS[2] + 14, kick: KICK, hits: HITS }
 const LEGS: { n: number; p: [number, number]; v: [number, number] }[] = (() => {
-  const legs = [{ n: -20, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
+  const legs = [{ n: HITS[0] - 50, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
   const kicks: [number, number][] = [[0.045, 0.01], [0.02, -0.04], [0, 0]]
   HITS.forEach((h, i) => {
     const l = legs[legs.length - 1]!
@@ -200,13 +204,15 @@ const steel = (i: number, at: V3): DrawList[number] => ({ id: `ball.steel.${i + 
 
 export function rough4(n: number): StandFrame {
   const glass = heAt(n)
-  const lens = lensOn(glass.at, 1 / 6, 0.05)
+  // Near: his ball a quarter of the frame's height, the lens a little up the table from him so that the comers are seen coming.
+  const lens = { ...lensOn(glass.at, 1 / 4, 0.06), aperture: 6 }
   const eye = lens.eye as V3
-  // Act 6: before the click (stand frame 4) his tip is still on what he pointed at; from it he comes round and rides point first.
+  // Act 6: before the kick back his tip is still on what he pointed at (the sign); from the kick he comes round and rides point first.
   const before = held(n, glass, eye, toWorld(px(MID + 4), px(TIER_Y[2]! + 1), px(floorZ(2))))
-  const rides = ride(n, glass, eye, { since: 4, from: before, or: heAt(HITS[2] - 1).v })
-  // Act 7: he turns to each steel ball 9 frames before its blow and is knocked by it; the third stops him dead and hits hardest.
-  const comers: Comer[] = HITS.map((hit, i) => ({ ...steelAt(i, n), from: hit - 9, hit, hard: i === 2 ? 1 : 0.7 }))
-  const seat = facing(n, glass, eye, comers, { rest: rides })
-  return { list: [...tableShapes(), ball(glass.at), ...HITS.map((_, i) => steel(i, steelAt(i, n).at))], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7, stand frame ${n}` }
+  const rides = ride(n, glass, eye, { since: KICK, from: before, or: heAt(HITS[2] - 1).v })
+  // Act 7: he turns to the first steel ball 9 frames before its blow, and to each of the others the frame after the blow before it; he is knocked by each; the third
+  // stops him dead and hits hardest.
+  const comers: Comer[] = HITS.map((hit, i) => ({ ...steelAt(i, n), from: i === 0 ? hit - 9 : HITS[i - 1]! + 1, over: 6, hit, hard: i === 2 ? 1 : 0.75 }))
+  const seat = facing(n, glass, eye, comers, { rest: rides, ring: 9 })
+  return { list: [...tableShapes(), ball(glass.at), ...HITS.map((_, i) => steel(i, steelAt(i, n).at))], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7, frame ${n}` }
 }
