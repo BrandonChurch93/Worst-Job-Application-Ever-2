@@ -1,7 +1,7 @@
 import { GRID, at, ramp, since } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HULL, LEFT, OLD, act, aimed, along, ease, first, leaned, mix, opened, pointOf, whereOf, type Aim, type Blow, type Stance, type Stand, type Way } from '../kit/machine-acts'
+import { BORES, HIT, HULL, LEFT, OLD, act, aimed, along, backed, ease, first, leaned, mix, opened, pointOf, stepped, whereOf, type Aim, type Blow, type Stance, type Stand, type Way } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 import { BREAKS } from '../../../boss/look1/pose'
 
@@ -50,15 +50,18 @@ const thrown = (n: number): NonNullable<Stance['cap']> | null => {
   return { x: b.x - BACK[0]![1], y: b.y - BACK[0]![2], z, roll, pitch, turn }
 }
 
+// THE STEP of 48.4: it gives one step back from him and is home again by 49.2, before the next hit.
+const STEP = { on: '48.4', far: 60, out: 8, home: ['49.1', '49.2'] } as const
+
 const stance = (asked: number): Stance => {
   const n = opened(asked)
-  const q = leaned(n, BLOWS, him, WAKE), cap = thrown(n)
+  const q = backed(leaned(n, BLOWS, him, WAKE), STEP.far * stepped(n, STEP.on, STEP.out, STEP.home)), cap = thrown(n)
   const p = cap ? { ...q, heading: mix(q.heading, LEFT, ease(ramp(n, '54.1', '54.3'))), cap } : q
   const old = first(HIT.recoil(n, '46.1'), HIT.recoil(n, '49.3'), HIT.recoil(n, '52.1'), HIT.recoil(n, '52.4'), HIT.recoil(n, '53.1'), HIT.recoil(n, '53.2'))
   const seams = n >= at('51.4') ? LAMPS.seams : 1
   return {
     ...p, old, stage: 1, gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
-    states: { glass: 0, core: 1, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [1, 1, 1], lamps: [seams, seams, seams, seams, seams] }
+    states: { glass: 0, core: 1, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [BORES.full, BORES.full, BORES.full], lamps: [seams, seams, seams, seams, seams] }
   }
 }
 
