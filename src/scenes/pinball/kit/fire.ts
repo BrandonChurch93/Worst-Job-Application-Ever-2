@@ -119,6 +119,7 @@ uniform vec3 uPaper;
 uniform vec3 uBolt;
 uniform float uDark;
 uniform float uComet;
+uniform float uLittle;
 uniform float uBall;
 uniform vec3 uColumn;
 uniform vec3 uFoam;
@@ -223,6 +224,10 @@ void main() {
     // The edge is soft, and softer on a tongue that comes at the camera, which is large in the picture.
     // The comet's tongues end in a harder edge, so their dark red tips are solid and stand on a pale ground.
     a = smoothstep(0.0, mix(mix(0.5, 0.36, smoothstep(0.2, 0.8, vFore)) + 0.45 * far, 0.2, cm * uEdge), dens);
+    // The coal-sized fire of a slow ball (the kit's uLittle, T67 c): orange at its root and solid, no white and no pale yellow in it, so that it
+    // reads as fire on a pale ground too.
+    heat = mix(heat, min(heat, 0.5) + 0.12 * root, uLittle * (1.0 - steel));
+    a = mix(a, min(1.0, a * 1.8), uLittle * (1.0 - steel));
     rgb = steel > 0.5 ? ramp(uSteel, heat) : ramp(uClear, heat);
     // White only in the small heart at the ball.
     float heart = smoothstep(0.66, 0.98, bare) * (1.0 - smoothstep(0.05, 0.3, age)) * (1.0 - smoothstep(0.1, 0.45, y));
@@ -233,7 +238,7 @@ void main() {
     head = max(head, uComet * cw * smoothstep(0.25, 0.7, bare) * (1.0 - smoothstep(0.0, 0.14, tail)) * (1.0 - steel));
     // The comet's one white tongue hangs on the ball: whitest at the rim, gone a ball behind it, so no white patch stands loose in the tail.
     float hung = cm * zone * smoothstep(0.15, 0.55, dens) * (1.0 - smoothstep(0.45, 1.1, backBy)) * 0.85;
-    rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone * (1.0 - smoothstep(0.6, 1.1, backBy)), cm), hung));
+    rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone * (1.0 - smoothstep(0.6, 1.1, backBy)), cm), hung) * (1.0 - uLittle * (1.0 - steel)));
     rgb *= mix(1.0, uSteelDim, steel);
     // Only the first third of the tail is solid; the rest thins to nothing.
     a *= mix(0.85, 1.0, smoothstep(0.1, 0.5, heat)) * level * (1.0 - mix(0.55 * tail * tail, 0.95 * smoothstep(0.33, 1.0, tail), uCrowd));
@@ -421,7 +426,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uLittle: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -546,13 +551,15 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     const slow = ball === 0 && level > 0 ? ctx.byId.get('kitfx.little')?.v : undefined
     const little = slow ? Math.max(0, Math.min(1, slow[0]!)) : 0
     const tiny = 1 - (1 - (slow?.[1] ?? 0.4)) * little
+    if (ball === 0) b!.mat.uniforms.uLittle!.value = little
     const low = (FIRE.restTall + (1 - FIRE.restTall) * fast) * tiny
     // The option `kitfx.body` (a scene's own; the old film never gives it): in the air the clear ball's fire is ONE body streaming back along its way. [how much, how long in balls, half width at the ball and at the tail's end, how long a piece, how many pieces, how far aside, how much it climbs, how far the crown is laid back, the share of the ball's depth from the lens at which it is gone and at which it is whole, how old the piece at the ball is (0 white-hot), smoke kept, embers kept]
     const body = ball === 0 && level > 0 && comet === 0 ? ctx.byId.get('kitfx.body')?.v : undefined
     const bodied = body ? Math.max(0, Math.min(1, body[0]!)) : 0
     // The tongues.
     for (let i = 0; i < FIRE.flames && level > 0; i++) {
-      if (cheap[0]! > 1 && i % cheap[0]! !== 0) continue
+      // (The coal-sized fire keeps all the tongues of its crown in a rough pass too: they are few, and a third of them is no fire.)
+      if (cheap[0]! > 1 && i % cheap[0]! !== 0 && !(little > 0.5 && !steel && chance(i, ball * 97 + 12) < FIRE.crown)) continue
       // A share of the tongues is the crown: it stays on the ball and stands up, so the ball is seen to burn from every side. The rest is the tail: left where the ball was, thinning and cooling to its end.
       if (steel && chance(i, ball * 97 + 41) > FIRE.steelShare) continue
       const crown = chance(i, ball * 97 + 12) < FIRE.crown
