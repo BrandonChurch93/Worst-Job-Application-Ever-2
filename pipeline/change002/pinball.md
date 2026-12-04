@@ -752,3 +752,12 @@ Decisions, each mine unless a ruling is named:
 - The wire: his speed falls evenly from what he has at the foot to `wireTop` of full speed at the top (the shot's 7 of 10); the named cause is `wireClimb`. The coil: it rises evenly to `coilFoot` of full speed at the foot (the shot's 8 of 10).
 - Out of the coil's foot he goes down the page in the right inlane; what he meets first ends what exists.
 - Names: `slingWire`, `wireOn`, `coilIn` and `shot4.2`, `coilOut` and `shot4.3`. The border stays `s04` and sequence 4 keeps its old length of 390 frames until the whole span is measured, so that wiring's clock goes on laying the stand-in over it and no start moves on a half-built span.
+
+## The firehouse: he runs into the Student Loans plate at the left jamb (T59 f, 4:13 AM MT, December 4)
+
+- Ruling: "he strikes the STUDENT LOANS PLATE at the left jamb and it is CALLED that; houseSlam n 473; the hold 29 frames; no later name moves; s03 and shot3.1 stay on 472."
+- MEASURED before (take CSV of 9e82a90e): 35.69 balls a second on 471, 0.00 on 472 at [5.05, 41.96], no surface struck: the scoop alone took him in the middle of the mouth.
+- MEASURED in the take's sim along his own way from slingCrack: the first solid thing is `street.bank.drop.2` (its face at x 4.45, 0.05 balls in front of the jamb's line), met square on at [4.95, 41.96], 0.12 of a frame after n 472. The stone's corner behind it cannot be reached.
+- Laid: plan `houseStop` (the plate), `slamAfter` 1, `houseHold` 29, `thumpFrames` 9 and 19. The generator throws if the thing met at the stop is not `houseStop`. On 472 he is at x 5.020 at 35.67 balls a second, on 473 at rest at 4.95. The squeeze-out on houseOut brings him from the plate to the middle of the mouth [5.05, 42.05]; the kick is unchanged.
+- MEASURED against the take before: one name moved (houseSlam 472 to 473), three legs differ of 71, length 678 unchanged; the speed check 455 to 520: all five lists none.
+- My own test mended: `tests/b-pinball-span3.test.ts`, the test of the stop under the leaf now also holds him against the plate, at speed the frame before, and the border one frame before the slam.
