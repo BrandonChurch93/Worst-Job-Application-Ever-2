@@ -189,18 +189,25 @@ function s4(k: Laid): void {
   k.put(['27.1', -4], 'guard', last[0] - 6, last[1], last[2], 1, 'smooth')
   k.put('27.1', 'rag', last[0] - 14, last[1], last[2], 1, 'line')
   hit('27.1', 'taken', [last[0] + 20, last[1], last[2] + 50])
-  k.put('27.2', 'rag', last[0] - 190, last[1], last[2] + 170, 1, 'out', {}, 0.4)
+  // (How high: so that his point stays under the top edge of the wide lens of this shot; he was cut by it, the director's order 5 line Z.)
+  k.put('27.2', 'rag', last[0] - 190, last[1], last[2] + 90, 1, 'out', {}, 0.4)
   k.unwind(-0.4)
   // Beat 2: he rights himself and comes straight back in a dive; 27.3 the wing swat takes him out of it, leftward, flat and fast.
-  k.put('27.2+', 'flyCocked', last[0] - 150, last[1], last[2] + 150, 1, 'smooth')
+  k.put('27.2+', 'flyCocked', last[0] - 150, last[1], last[2] + 84, 1, 'smooth')
   const sw = { x: last[0] - 40, y: last[1], lift: last[2] + 40 }
   k.put('27.3', 'fly', sw.x, sw.y, sw.lift, 1, 'in')
   hit('27.3', 'taken', [sw.x + 40, sw.y, sw.lift + 40])
   k.put(['27.3', 2], 'splat', sw.x - 30, sw.y, sw.lift, 1, 'line', {}, 0.25)
+  // THE FLIGHT (order 5 line Z): half a beat from the swat to the glass, seen: he goes over in a low arc, flat, arms and legs trailing, and turns
+  // once and a quarter on the way, so that he comes to the glass back first.
+  k.put(['27.3', 8], 'rag', (sw.x - 30 + 372) / 2 + 10, (sw.y + WAKE.y + 4) / 2, (sw.lift + 38) / 2 + 34, 1, 'line', { hands: [[-46, 40, 4], [40, 44, 4]], feet: [[-30, 10], [30, 8]] }, 0.75)
   // 27.3+ he goes through the jagged glass left standing at the foot of the LEFT pane (the wall on page x 372) and comes down at the lip of his crater.
-  k.put('27.3+', 'splat', 372, WAKE.y + 4, 38, 1, 'line', {}, 0.25)
+  k.put('27.3+', 'splat', 372, WAKE.y + 4, 38, 1, 'line', {}, 1.25)
   hit('27.3+', 'land', [372, WAKE.y + 4, 60])
-  k.put(['27.3+', 8], 'slide', WAKE.x + 62, WAKE.y + 3, 0, 1, 'line', {}, 0)
+  k.unwind(-1)
+  // Through it he still turns, low, and comes down on his side at the lip of his crater.
+  k.put(['27.3+', 5], 'rag', 350, WAKE.y + 4, 24, 1, 'line', {}, 0.55)
+  k.put(['27.3+', 10], 'slide', WAKE.x + 58, WAKE.y + 3, 0, 1, 'in', {}, 0)
   k.put('28.1', 'slide', WAKE.x + 26, WAKE.y + 2, 0, 1, 'out')
   // 28.1 he slides out of the shards on one knee and one hand. WHAT IT COSTS HIM: to 28.2+ he only gets his head up and one foot under him.
   k.put(['28.1', 8], 'down', WAKE.x + 22, WAKE.y + 2, 0, 1, 'smooth')
@@ -236,22 +243,35 @@ function s4(k: Laid): void {
   k.unwind(-0.3)
   k.put('30.2+', 'onBack', lain.x, lain.y, 0, 1, 'in')
   hit('30.2+', 'land', [lain.x, lain.y, 0])
-  k.hold(['30.3', -6])
+  k.hold(['30.3', -8])
   // The roll is a turn in his own plane with his limbs flung out, so that his white and his four limbs show to the high lens of this shot: tucked
   // into a ball he was a dark lump there (MEASURED on a still of 30.3, 2:27 AM MT).
-  k.put('30.3', 'onBack', lain.x - 34, lain.y, 18, 1, 'in', { hands: [[-46, 26, 4], [-22, 40, 4]], feet: [[24, 20], [38, 4]] }, 0.5)
-  k.put('30.3+', 'onBack', lain.x - 64, lain.y, 0, 1, 'out', {}, 1)
+  // WHERE HE ROLLS: out from under the foot toward the lens of this shot (page-left and page-down), by more than the foot is wide: on a still of
+  // 30.3 (3:39 AM MT) the foreleg stood on his place and hid him. The second roll is shorter and slower: the second stamp clips him.
+  k.put('30.3', 'onBack', lain.x - 40, lain.y + 56, 18, 1, 'in', { hands: [[-46, 26, 4], [-22, 40, 4]], feet: [[24, 20], [38, 4]] }, 0.5)
+  k.put('30.3+', 'onBack', lain.x - 64, lain.y + 84, 0, 1, 'in', {}, 1)
   k.unwind(-1)
-  // 30.4 the third stamp pins him; the pin is held for the whole of beat 4. He does not move under it.
-  k.hold('31.1')
-  // 31.1 both hands and one shoe under the foot; through beat 2 he pushes it up; 31.3 he throws the leg off and is on his feet.
-  k.put(['31.1', 5], 'pressUp', lain.x - 64, lain.y, 0, 1, 'smooth')
-  k.put(['31.3', -4], 'pressUp', lain.x - 64, lain.y, 0, 1, 'smooth', { hands: [[2, 60, 6], [16, 58, 8]], feet: [[30, 52], [34, 4]] })
-  k.put('31.3', 'lift', lain.x - 64, lain.y, 0, 1, 'in')
-  hit('31.3', 'punch', [lain.x - 64, lain.y, 130])
+  // 30.4 the third stamp pins him: the blow flattens him, his limbs flung wide; then he lies under it for the whole of beat 4 and does not move.
+  const px = lain.x - 64, py = lain.y + 84
+  k.hold('30.4')
+  k.put(['30.4', 2], 'onBack', px, py, 0, 1, 'line', { hands: [[-52, 6, 4], [-46, 22, 4]], feet: [[38, 14], [44, 2]], stretch: 0.92 })
+  k.put(['30.4', 9], 'onBack', px, py, 0, 1, 'smooth', { stretch: 0.94 })
+  k.hold(['31.1', -5])
+  // THE PIN (the director's order 5 line W): he is UNDER the foot and fights it, and it reads as strain. 31.1 both hands and one shoe are under the
+  // sole, low; to 31.2 he gets it a hand up, shaking; on 31.2+ it presses him back down; just before 31.3 he has it highest. The boss's foot rides
+  // on his two hands (`heroPoints(n).guard`).
+  const press = (hand: number, shoe: number, shake = 1): Partial<StandPose> => ({ hands: [[2, hand, 6], [16, hand - 2, 8]], feet: [[30, shoe], [34, 4]], strain: 1, tremble: shake })
+  k.put('31.1', 'pressUp', px, py, 0, 1, 'in', press(36, 30, 0.6))
+  k.put('31.2', 'pressUp', px, py, 0, 1, 'smooth', press(50, 44))
+  k.put(['31.2', 6], 'pressUp', px, py, 0, 1, 'line', press(47, 41))
+  k.put('31.2+', 'pressUp', px, py, 0, 1, 'in', press(41, 35))
+  k.put(['31.3', -4], 'pressUp', px, py, 0, 1, 'smooth', press(62, 54))
+  // 31.3 he shoves the leg off toward the machine and comes up on one knee behind the shove, both palms out and up: not with his arms in the air.
+  k.put('31.3', { ...MOVES.kneel, lean: -0.42, hands: [[44, 58, 10], [50, 44, 12]], grip: [0, 0], strain: 1, stretch: 1.04 }, px, py, 0, 1, 'in')
+  hit('31.3', 'punch', [px + 62, py, 95])
   k.held(4)
   // 31.3 to 31.4 he leaps; 31.4 he is in the air over the deck, coming down; 32.1 his fist comes down on the glass over the button. The glass holds.
-  k.put('31.3+', 'crouch', lain.x - 60, lain.y, 0, 1, 'smooth')
+  k.put('31.3+', 'crouch', px + 4, py, 0, 1, 'smooth')
   const glass = on('32.1', GLASS), f32 = k.feetFor('kneel', 1, 'low', glass)
   k.put('31.4', 'hamUp', f32[0] - 30, glass[1], glass[2] + 150, 1, 'smooth')
   k.put(['32.1', -4], 'hamUp', f32[0] - 8, glass[1], glass[2] + 56, 1, 'in')
