@@ -1,8 +1,8 @@
 // FIGHT SCENE, FINISH, the beams layer (the finish helper's cell). FIRST PASS, BLOCKING: his beam is the old tube; the machine's beam is a second tube;
 // the ball, the dome and the white are plain white balls (STAND-INS, the director's ruling of 1:33 AM, December 4). No braid, no hanging rocks.
 // What it may export (draw) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
-import { at as frameOf, exact, ramp } from '../clock'
-import type { At, Cell, Draw, Spot } from '../contract'
+import { at as frameOf, exact, GRID, ramp, since } from '../clock'
+import type { At, Cell, Draw, Spot, Where } from '../contract'
 import { shapeOf, type Ball, type Ray } from '../kit/beams'
 import * as heroCell from './hero'
 import * as machineCell from './machine'
@@ -49,6 +49,8 @@ const JOLT = 3
 const SLIM = 1 / 3
 const BALL_MOST = 46
 const NEAR_HIM = 0.2, NEAR_IT = 0.86
+// How wide the white of 51.3 opens, px: wider than the room is seen from any lens of these bars (PICKED).
+const WHITE_WIDE = 3600
 const TABLE: readonly { on: string; share: number; over?: string }[] = [
   { on: '46.1', share: 0.5 },
   { on: '46.3+', share: 0.44 },
@@ -82,16 +84,29 @@ function shareAt(n: number): number {
   return share
 }
 
+// A cell as its contract reads it: what it does not export yet is simply not there (and the build has nothing to warn of).
+const cellOf = (cell: object): Cell => cell
+
 export const draw: Draw = (at: At, out): void => {
   const n = at.n
-  // Bar 54: with the hull's burst his beam goes out. From there this layer draws nothing: the dark is the room's.
-  if (n < frameOf('46.1') || n >= frameOf('54.1')) return
-  const he = (heroCell as Cell).spot?.(at) ?? heroStandIn(n)
-  const machine = machineCell as Cell & { bores?: (n: number) => Spot[] }
+  if (n < frameOf('46.1')) return
+  // Where his palms are: the hero's cell says it (`palms`, acting's call); while it does not, a place before his middle (PICKED).
+  const hero: Cell & { palms?: Where } = cellOf(heroCell)
+  const he = hero.spot?.(at) ?? heroStandIn(n)
+  // Bar 54: with the hull's burst his beam goes out. From there this layer draws one thing: the smoke that rises from his hands, thick within half
+  // a second and standing to the scene's last frame, where the old film's first fixed frame has it (the director's order of 2:35 AM MT, December 4).
+  if (n >= frameOf('54.1')) {
+    const hands = hero.palms?.(at) ?? { x: he.x + PALM.out, y: he.y, z: he.z + PALM.up }
+    const age = since(n, '54.1') / GRID.fps
+    const k = Math.min(1, Math.max(0, (age - 0.05) / 0.45))
+    out.push(shapeOf({ his: null, its: null, ball: null, dome: null, white: null, spark: null, smoke: { ...hands, age, k: k * k * (3 - 2 * k) } }))
+    return
+  }
+  const machine: Cell & { bores?: (n: number) => Spot[] } = cellOf(machineCell)
   const it = machine.spot?.(at) ?? machineStandIn(n)
   const far = Math.hypot(it.x - he.x, it.y - he.y) || 1
   const ux = (it.x - he.x) / far, uy = (it.y - he.y) / far
-  const palms: Spot = { x: he.x + ux * PALM.out, y: he.y + uy * PALM.out, z: he.z + PALM.up }
+  const palms: Spot = hero.palms?.(at) ?? { x: he.x + ux * PALM.out, y: he.y + uy * PALM.out, z: he.z + PALM.up }
   // The mouth of the machine's beam: the middle one of the three bores the machine's cell gives (the boss helper's `bores`, PICKED by him from the hull's
   // measures); while the cell gives none, a place before its middle.
   const three = machine.bores?.(n) ?? []
@@ -109,20 +124,22 @@ export const draw: Draw = (at: At, out): void => {
   // 60 px), so the ball has room to travel; on 51.3, when he wins, his beam swells to its full width with the white. The old tube is half as wide at
   // a third open, and no dimmer for it.
   const open = SLIM + (1 - SLIM) * ramp(n, '51.3', '51.3+')
-  const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, power, open }
-  const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: SLIM } : null
+  const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, toZ: end.z, power, open }
+  const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, toZ: mid.z, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: SLIM } : null
   // The ball: there from 46.1 until it goes into the core.
   // Its size: no wider than one and a half beams (the same ruling), and a fifth of the way between palms and bores where they stand closer (PICKED).
-  const room = Math.hypot(bores.x - palms.x, bores.y - palms.y)
+  const room = Math.hypot(bores.x - palms.x, bores.y - palms.y, bores.z - palms.z)
   const size = Math.min(BALL_MOST, Math.max(20, 0.2 * room))
   const ball: Ball | null = struggle ? { ...mid, r: size, alpha: 1 } : null
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.
   const d = ramp(n, '46.1', '46.3')
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: 0.4 * (1 - d) } : null
-  // The white on 51.3: from the core outward, up to his hands and not over him (he is the dark shape at the left of it); it thins over 51.4.
-  const w = ramp(n, '51.3', '51.3+')
-  const gone = ramp(n, '51.4', '52.1')
-  const white: Ball | null = n >= frameOf('51.3') && gone < 1 ? { x: bores.x, y: bores.y, z: bores.z, r: 40 + Math.max(0, far - PALM.out - BORE.out - 50) * w, alpha: 1 - gone } : null
+  // THE WHITE OF 51.3 (the director's polish order 1 of 2:35 AM MT, December 4, line 2): it fills the frame from the ball outward and is full white
+  // on the hit. It opens from the ball over the last sixteenth before 51.3, slowly and then all at once, stands whole for half a beat, and thins
+  // away to nothing by 52.1, where the machine's death begins and must be seen (PICKED: the sixteenth, the half beat, the width).
+  const w = ramp(n, '51.2a', '51.3') ** 3
+  const gone = ramp(n, '51.3+', '52.1')
+  const white: Ball | null = w > 0 && gone < 1 ? { x: end.x, y: end.y, z: end.z, r: size + WHITE_WIDE * w, alpha: (1 - gone) ** 2 } : null
 
   out.push(shapeOf({ his, its, ball, dome, white, spark: null }))
 }
