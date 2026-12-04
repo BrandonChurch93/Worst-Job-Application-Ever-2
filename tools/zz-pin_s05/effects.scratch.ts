@@ -73,8 +73,9 @@ const climbOn = (): boolean => (switches as Record<string, unknown>)[CLIMB.word]
 // `lag` balls a step up: it stands over the plate's upper edge, above his glass, never on the plate's face.
 const PLATE = { word: 'plateLight', lead: 1, over: 0.3, tongue: [0.25, 0.32, 0.38, 0.42, 0.45] as const, reach: 1, lag: 0.4, slip: 6 / 1e3 }
 // THE THROW FINDS HIM FIRST (ruling T125 kk 2), a trial behind a word of its own (`word`), read only with the one fire across the border: his
-// afterimage behind his glass back to the lip on the first `smear` frames after the throw (`streak`: its levels), and the ramp's flash at `near` of a frame behind the lip, at its largest on the throw's frame and `glow` of it after.
-const TOSS = { word: 'throwLit', streak: [1, 0.8, 0.5] as const, ringId: 'pinball-fx.glass', smear: 3, glow: [1, 0.6, 0.35, 0.2] as const, near: 0.25 }
+// streak from the lip to his rim (`rim`: where it ends, in balls from his middle; `gap`: between its flashes; `thin`: a flash's size; gone after
+// `frames`), and the ramp's flash at `near` of a frame behind the lip, at its largest on the throw's frame and `glow` of it after.
+const TOSS = { word: 'throwLit', glow: [1, 0.6, 0.35, 0.2] as const, near: 0.25, rim: 0.6, gap: 0.05, most: 60, thin: 0.13, bright: 2, frames: 4, rayId: 9 }
 const tossOn = (): boolean => !handedOn() && (switches as Record<string, unknown>)[TOSS.word] === true
 const plateOn = (): boolean => climbOn() && (switches as Record<string, unknown>)[PLATE.word] === true
 // The first of the kit's ids for this span's blows.
@@ -352,10 +353,15 @@ export const draw: Draw = (a, out) => {
   if (handed) kit.jet(out, { n, ball, was, age: thrown, frames: THROW.jet })
   // Thrown and bare until the lens is at his side, his rim is lit, more each frame, so that he is found in the wide dark picture.
   if (!handed && flown >= 0 && flown < CARRY.rim.length) kit.glow(out, { n, ball, level: CARRY.rim[flown]!, rim: true })
-  // The kit's afterimage alone: its bright ring round his glass is taken off the list again (no ring round him).
-  if (tossOn() && flown >= 1 && flown <= TOSS.smear) {
-    kit.glassRing(out, { ball, k: TOSS.streak[flown - 1]!, was, frames: flown })
-    for (let i = out.length - 1; i >= 0; i--) if (out[i]!.id === TOSS.ringId) out.splice(i, 1)
+  // A streak of light from the ramp's lip up to the rim of his glass on the side he came from, behind him and none of it on his glass: a row
+  // of the kit's small flashes with no light of their own on the table, full on the throw's frame and dying over the next three.
+  if (tossOn() && flown >= 0 && flown < TOSS.frames) {
+    const lip = placeOf(spanTake.ballAt(throwAt - TOSS.near)), mid = { x: ball.x, y: ball.y, z: ball.z + 0.5 }
+    const far = Math.hypot(mid.x - lip.x, mid.y - lip.y, mid.z - lip.z) - TOSS.rim, count = Math.min(TOSS.most, Math.floor(far / TOSS.gap) + 1)
+    for (let i = 0; far > 0 && i < count; i++) {
+      const k = (far - i * TOSS.gap) / (far + TOSS.rim)
+      kit.blow(out, { id: BLOW_ID * TOSS.rayId + i, at: { x: lip.x + (mid.x - lip.x) * k, y: lip.y + (mid.y - lip.y) * k, z: lip.z + (mid.z - lip.z) * k }, age: flown, size: TOSS.thin, frames: TOSS.frames, level: TOSS.bright, light: 0 })
+    }
   }
   // With the one fire across the border the throw's cause is a flash on the ramp's face at its lip, under and behind him where he left it, and not on his glass.
   if (!handed && !tossOn()) kit.blow(out, { id: BLOW_ID + CARRY.struck.id + 9, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.throw) - CARRY.struck.behind)), age: thrown, size: CARRY.lip[0], level: CARRY.lip[1], light: CARRY.lip[2] })
