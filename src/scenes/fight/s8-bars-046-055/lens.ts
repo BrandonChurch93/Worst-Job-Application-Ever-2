@@ -1,5 +1,6 @@
 // FIGHT SCENE, FINISH, the lens layer (camera's cell). `lens` is the camera of the frame; `fades` is the list of pillars and panes the room fades before it.
 import { fadesOf, lensOf, type LensRow } from '../kit/lens'
+import type { At, Lens } from '../contract'
 import { FIXED_LENS } from '../fixed'
 
 const SIDE: LensRow['a'] = { on: 'arrow', az: -90, el: 0, lift: 60, tall: 190, fov: 40, open: 0 }
@@ -25,6 +26,19 @@ const ROWS: readonly LensRow[] = [
   { id: 'FI-10', from: '55.4a', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
 ]
 
+// The death trial, a switch that is OFF: with it on, a row below stands in for the row above of the same beats.
+export const DEATH_TRIAL: { on: boolean } = { on: false }
+const TRIAL: readonly LensRow[] = [
+  { id: 'FI-07', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '52.1', until: '52.4', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1250, 560], az: -150, el: 10, lift: 262, tall: 640, fov: 5, open: 0 } },
+  { id: 'FI-07', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '52.4', until: '53.1', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1250, 560], az: -150, el: 10, lift: 262, tall: 640, fov: 5, open: 0 } },
+  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.1', until: '53.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1250, 560], az: -150, el: 10, lift: 262, tall: 640, fov: 5, open: 0 } },
+  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.2', until: '53.3', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1250, 560], az: -150, el: 10, lift: 262, tall: 640, fov: 5, open: 0 } },
+  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.3', until: '54.2', jolt: ['53.4'], joltBy: 1.85, he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1790, 483], az: -132, el: 35, lift: 170, tall: 620, fov: 8, open: 0 } }
+]
+const TRIAL_ROWS: readonly LensRow[] = ROWS.map((r) => TRIAL.find((t) => t.from === r.from && t.until === r.until) ?? r)
+const plain = lensOf(ROWS), tried = lensOf(TRIAL_ROWS), plainFades = fadesOf(ROWS), triedFades = fadesOf(TRIAL_ROWS)
+
 export const rows = ROWS
-export const lens = lensOf(ROWS)
-export const fades = fadesOf(ROWS)
+export const trialRows = TRIAL_ROWS
+export const lens: Lens = (at) => (DEATH_TRIAL.on ? tried : plain)(at)
+export const fades = (at: At): readonly string[] => (DEATH_TRIAL.on ? triedFades : plainFades)(at)
