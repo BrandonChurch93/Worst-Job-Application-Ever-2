@@ -1,5 +1,5 @@
 diff --git a/src/pages/step1/resume/script.ts b/src/pages/step1/resume/script.ts
-index 5114537d..9aff8417 100644
+index 5114537d..207de572 100644
 --- a/src/pages/step1/resume/script.ts
 +++ b/src/pages/step1/resume/script.ts
 @@ -59,6 +59,10 @@ export const TRUDGE = { x: 96, y: 84, first: [0.42, 0.62] as [number, number], s
@@ -7,9 +7,9 @@ index 5114537d..9aff8417 100644
  // The film's hold on the message, every time in seconds before the page turns: the arrow looks up at the message from where it dragged itself, goes up under it and sags, then trudges to Continue and presses it. `under` is where it stands under the message, as shares of the drop zone.
  export const AFTER = { look: 3.35, up: [3.05, 2.45] as [number, number], under: { x: 0.52, y: 0.83 }, sag: 2.28, go: [1.7, 0.52] as [number, number], on: { x: -6, y: 2 }, press: 0.3 }
 +// A TRIAL inside CINE, the press on Continue: the arrow looks up and goes under the message `early` seconds sooner and sets out `sooner` seconds sooner, since worn out it walks no faster, and is at the button `there` seconds before the page turns, its tip `on` from the button's middle so that its body stands on the middle, and it hops `air` seconds before the press and comes down on the button as the button goes down.
-+export const AFTER_PRESS = { early: 0.75, sooner: 0.55, there: 0.95, on: { x: -10, y: -18 }, air: 0.22 }
++export const AFTER_PRESS = { early: 0.85, sooner: 0.65, there: 1, on: { x: -10, y: -18 }, air: 0.22 }
 +// A TRIAL inside CINE, the view under the message: from the machine the lens goes to `box` of the page, which holds the message, the tray and the arrow, in place of home, and stands there; between `near` seconds before the page turns, as the arrow goes up under the message, it nears to `under`, which holds the message and the arrow under it; and it goes home between `home` seconds before the page turns, as the arrow walks to Continue.
-+export const AFTER_VIEW = { box: { x: 16, y: 446, w: 1118, h: 629 }, under: { x: 50, y: 297, w: 960, h: 540 }, near: [3.8, 3.05] as [number, number], home: [2.25, 0.95] as [number, number] }
++export const AFTER_VIEW = { box: { x: 16, y: 446, w: 1118, h: 629 }, under: { x: 50, y: 297, w: 960, h: 540 }, near: [3.9, 3.15] as [number, number], home: [2.35, 0.95] as [number, number] }
  // The film before the bite, every time a second of the unit: it looks at the new field where it stands, winds up and walks to Browse files in more than a second (change note 012, item 14), a look at the ordinary field, the press; a start at the folder, a walk to the file, the pick; proud, it struts back to stand by its sheet in the drop zone and dusts itself off; the wind makes it start and it runs after the sheet. `drop` is the second the wind lets the sheet go over the slot.
  export const RESUME = {
    look: 18.02, leave: 18.3, walk: [18.5, 19.6] as [number, number], on: { x: 12, y: 6 }, press: 19.85,
