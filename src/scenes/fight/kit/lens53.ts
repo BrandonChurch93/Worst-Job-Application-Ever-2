@@ -59,7 +59,7 @@ const PANE: Glass = { on: 'arena', at: [1560, 550], lift: 100, az: -150, el: 38,
 
 export const ROWS53: readonly Row53[] = [
   { id: 'B1-click', from: '9.1', until: '9.3', a: FLING },
-  { id: 'B1-fling', from: '9.3', until: '10.1', a: { ...FLING, over: [0.05, 0.62], ease: [0, 1] }, via: RISE, b: LANDS },
+  { id: 'B1-fling', from: '9.3', until: '10.1', a: { ...FLING, over: [0.18, 0.62], ease: [0, 1] }, via: RISE, b: LANDS },
   { id: 'B1-wait', from: '10.1', until: '10.2+', a: LANDS },
   { id: 'B1-slam', from: '10.2+', until: '10.4', a: { ...LANDS, over: [0.07, 0.6], ease: [0, 1] }, b: SLAMMED },
   { id: 'B1-lies', from: '10.4', until: '11.1', a: SLAMMED },
