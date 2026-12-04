@@ -5,7 +5,8 @@
 // Frame of `object`: the old arena's. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page pixels.
 import * as THREE from 'three'
 import { whole, type SlicedMaker, type Steps } from '../../../boss/slices'
-import { lookKit } from '../../../boss/look1/kit'
+import { UNDERLIT, lookKit } from '../../../boss/look1/kit'
+import { LEGLIT } from '../../../boss/look1/pose'
 import type { ViewCorner } from '../../../boss/view'
 import { config } from '../../../config'
 import { studio } from '../../../post/studio'
@@ -19,7 +20,7 @@ import { makeBodies } from '../../../arena/lava/bodies'
 import { SLAB_MIDDLES, slabAt, slabPose } from '../../../arena/lava/slabs'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { makeLava, type Lava } from '../../../arena/lava'
-import { lavaDay, lavaFill, lavaNear } from '../../../arena/lava/under'
+import { lavaDay, lavaFill, lavaNear, underlit } from '../../../arena/lava/under'
 import { ARENA, EYE, PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
 import { gunsSteps, makeKit, makePanes, makePillars, poseGun, type Kit } from '../../../arena/props'
 import { clock, PLAN } from '../clock/now'
@@ -168,6 +169,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   lookKit()
   yield
   const guns = yield* gunsSteps(kit)
+  const gunStuff = ROOM_GUN_STUFF.on ? roomGunsOwn(guns.list.map((g) => g.root)) : []
   root.add(ground.object, pillars.object, panes.object, guns.object)
   // The floor as nine bodies (the old film's own), for a floor that is not at rest. Posed with a frame outside the old scene every slab lies at rest; the room then sets each slab's place itself.
   const bodies = makeBodies(ground.slabs)
@@ -816,6 +818,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       pillars.dispose()
       panes.dispose()
       guns.dispose()
+      gunStuff.forEach((m) => m.dispose())
       bodies.dispose()
       kit.own.forEach((m) => m.dispose())
       ghosts.forEach((m) => m.dispose())
@@ -865,6 +868,26 @@ export const ROOM_FALLS: readonly { id: string; at: string; early?: number }[] =
   { id: 'pillar.5', at: '50.4' },
   { id: 'pillar.7', at: '52.1' }
 ])
+// THE CORNER GUNS' OWN STUFF, behind its switch (`on`: false, and then every frame is as it was). The old maker builds the guns from the machine's own
+// kit, so three parts of each gun (cradle, body, base) wear the very stuff the machine's body wears, and the machine's pose lights that stuff. The room
+// is drawn before the machine: its guns then show what the machine's pose left on the frame drawn before, and a frame drawn alone differs from the
+// same frame in a run. On: at the build the guns take copies of those three, which nothing else holds, made the way the kit makes its own; the cradle
+// keeps one fixed glow, `cradle` of its own colour (the share the machine gives its legs whenever it is shown), the body and the base none. The old
+// kit and the old maker are not changed, and the machine's own parts keep their stuff.
+export const ROOM_GUN_STUFF = { on: false as boolean, cradle: LEGLIT }
+// Gives the guns under `roots` their own copies of the three; returns the copies, which the room disposes of.
+export function roomGunsOwn(roots: readonly THREE.Object3D[], cradle: number = ROOM_GUN_STUFF.cradle): THREE.MeshPhysicalMaterial[] {
+  const k = lookKit()
+  const own = new Map<THREE.Material, THREE.MeshPhysicalMaterial>()
+  for (const [stuff, glow] of [[k.limb, cradle], [k.gunBody, 0], [k.gunBase, 0]] as const) {
+    const copy = underlit(studio(stuff.clone()), UNDERLIT.reach, UNDERLIT.strength)
+    copy.emissive.copy(stuff.color).multiplyScalar(glow)
+    own.set(stuff, copy)
+  }
+  for (const r of roots) r.traverse((o) => { const me = o as THREE.Mesh, copy = own.get(me.material as THREE.Material); if (copy) me.material = copy })
+  return [...own.values()]
+}
+
 // The corner guns in the order of ARENA.corners (far left, far right, near left, near right): struck dead (the body stays) or blown out of its hole (gone).
 export const ROOM_GUNS: readonly { dead?: string; gone?: string }[] = two<readonly { dead?: string; gone?: string }[]>(
   [{ gone: '35.4' }, { dead: '54.3' }, { dead: '28.3' }, { dead: '54.4' }],

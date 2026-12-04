@@ -339,3 +339,39 @@ describe('the room on the cut of 53 bars', () => {
     expect(room.roomRocksAt(first('16.4'))).toBeUndefined()
   })
 })
+
+describe('the corner guns behind their own switch', () => {
+  it('is off as committed; on, the guns wear copies that the machine cannot light, so a frame alone and in a run are one', async () => {
+    expect(room.ROOM_GUN_STUFF.on).toBe(false)
+    const { makeGun } = await import('../src/boss/look1/gun')
+    const { lookKit } = await import('../src/boss/look1/kit')
+    const { LEGLIT } = await import('../src/boss/look1/pose')
+    const kit = lookKit(), shared = [kit.limb, kit.gunBody, kit.gunBase]
+    const guns = [makeGun(), makeGun(), makeGun(), makeGun()]
+    const worn = () => guns.map((g) => { const out: number[] = []; g.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined; if (m?.emissive) out.push(m.emissive.r, m.emissive.g, m.emissive.b) }); return out })
+    const wears = (m: THREE.Material) => guns.some((g) => { let yes = false; g.root.traverse((o) => { if ((o as THREE.Mesh).material === m) yes = true }); return yes })
+    // What the machine's pose does to its own stuff: nothing yet (a frame drawn alone), then lit (a run). Without the copies the guns follow it.
+    const alone = worn()
+    for (const m of shared) m.emissive.copy(m.color).multiplyScalar(LEGLIT + 0.42)
+    expect(worn()).not.toEqual(alone)
+    for (const m of shared) { m.emissive.setScalar(0); expect(wears(m)).toBe(true) }
+    const copies = room.roomGunsOwn(guns.map((g) => g.root))
+    expect(copies.length).toBe(3)
+    for (const m of shared) expect(wears(m)).toBe(false)
+    const fresh = worn()
+    for (const m of shared) m.emissive.copy(m.color).multiplyScalar(LEGLIT + 0.42)
+    expect(worn()).toEqual(fresh)
+    for (const m of shared) m.emissive.setScalar(0)
+    // The cradle's one glow is the legs' share of its own colour; the body and the base have none.
+    expect(copies[0]!.emissive.r).toBeCloseTo(kit.limb.color.r * LEGLIT, 6)
+    expect(copies[0]!.emissive.r).toBeCloseTo(0.1135, 4)
+    expect([copies[1]!.emissive.r, copies[1]!.emissive.g, copies[1]!.emissive.b, copies[2]!.emissive.r, copies[2]!.emissive.g, copies[2]!.emissive.b]).toEqual([0, 0, 0, 0, 0, 0])
+    // A copy is drawn by the same program as the stuff it copies, and differs from it in nothing but its glow.
+    for (const [i, m] of shared.entries()) {
+      expect(copies[i]!.customProgramCacheKey()).toBe(m.customProgramCacheKey())
+      expect([copies[i]!.color.getHex(), copies[i]!.roughness, copies[i]!.metalness, copies[i]!.specularIntensity, copies[i]!.envMapIntensity]).toEqual([m.color.getHex(), m.roughness, m.metalness, m.specularIntensity, m.envMapIntensity])
+    }
+    copies.forEach((m) => m.dispose())
+    guns.forEach((g) => g.dispose())
+  })
+})
