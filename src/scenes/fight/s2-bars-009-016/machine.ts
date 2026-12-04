@@ -1,7 +1,7 @@
 import { at, ramp, since, within } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { HIT, HOT, HULL, OLD, RED, WHITE, act, aimed, arc, beam, burst, drawWith, ease, first, leaned, mix, pointOf, rearThenSlam, sweptAt, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
+import { HIT, HOT, HULL, OLD, RED, WHITE, act, aimed, arc, beam, burst, drawWith, ease, first, landing, leaned, mix, pointOf, rearThenSlam, sweptAt, whereOf, type Aim, type Blow, type Fire, type Flame, type Stance, type Stand } from '../kit/machine-acts'
 import type { MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, ROUND ONE, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -42,7 +42,7 @@ export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 // THE ROCKETS AND THEIR MARKS (11.1 to 12.4+), PLAIN STAND-INS. Twelve marks bloom round him where he lies, three at a time; four rockets land on 11.4
 // and four on 11.4+; the last four marks slide after him, climb onto the machine and take its own four rockets on 12.3, 12.3+, 12.4 and 12.4+.
 const FLAT = { x: 1000, y: 640 } as const
-const MARK = { round: 150, r: 34, grow: 6, live: 46, blast: 14, burst: 120, high: 420, own: 560, flight: 30, tail: 0.08, wide: 10 } as const
+const MARK = { less: 0.55, round: 150, r: 34, grow: 6, live: 46, blast: 14, burst: 120, high: 420, own: 560, flight: 30, tail: 0.08, wide: 10 } as const
 const BLOOMS = ['11.1', '11.1+', '11.2', '11.2+'] as const
 const VOLLEYS = ['11.4', '11.4+'] as const
 const OWN = ['12.3', '12.3+', '12.4', '12.4+'] as const
@@ -60,10 +60,11 @@ const fire: Fire = (n) => {
   const c = lain(), s = stand(n), pod = pointOf(s, -70, 0, 190)
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * 2 * Math.PI, home: Spot = { x: c.x + Math.cos(a) * MARK.round, y: c.y + Math.sin(a) * MARK.round * 0.8, z: 0 }
-    const k = Math.min(1, Math.max(0, since(n, BLOOMS[i % 4]!) / MARK.grow))
+    const bloom = at(BLOOMS[i % 4]!)
     const set = i % 3, j = (i - 2) / 3
     if (set < 2) {
       const lands = at(VOLLEYS[set]!)
+      if (n < lands && n >= bloom) out.push(landing(home, (n - bloom) / (lands - bloom)))
       rocket(n, pod, home, lands, MARK.high, out)
       continue
     }
@@ -73,6 +74,7 @@ const fire: Fire = (n) => {
     const slid = ease(ramp(n, '11.4+', '12.1')), up = ease(ramp(n, '12.2+', '12.3'))
     const on: Spot = { x: mix(mix(home.x, under.x, slid), seat.x, up), y: mix(mix(home.y, under.y, slid), seat.y, up), z: mix(0, seat.z, up) }
     const lands = at(OWN[j]!)
+    if (n < lands && n >= bloom) out.push(landing(on, (n - bloom) / (lands - bloom), 1 - MARK.less * up))
     rocket(n, { x: pod.x, y: pod.y, z: pod.z }, seat, lands, MARK.own, out)
   }
   return out

@@ -306,6 +306,7 @@ export type Flame =
   | { kind: 'bar'; from: Spot; to: Spot; wide: number; colour: Rgb; k: number; lamp?: number }
   | { kind: 'ring'; at: Spot; r: number; colour: Rgb; k: number }
   | { kind: 'ball'; at: Spot; r: number; colour: Rgb; k: number; lamp?: number }
+  | { kind: 'glow'; at: Spot; colour: Rgb; power: number; reach: number }
 export type Fire = (n: number) => readonly Flame[]
 export const HOT: Rgb = [3, 1.5, 0.5]
 export const RED: Rgb = [2.4, 0.25, 0.12]
@@ -320,6 +321,18 @@ export const drawWith = (fire: Fire): Draw => (a: At, out: DrawList): void => {
 }
 // A thing that flies from a place to a place over a hump: where it is, 0 to 1 along.
 export const arc = (a: Spot, b: Spot, high: number, u: number): Spot => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.z, b.z, u) + high * Math.sin(Math.PI * clamp(u)) })
+// A rocket's own red light on the place where it will land: no drawn sign, only light on the floor or the plating, small and weak when the rocket is
+// called and growing until it lands (`u` 0 to 1); `share` makes it smaller where it lies on the machine, so the cap keeps its own colour.
+export const GLOW = { over: 26, power: [0.5, 3.2], reach: [70, 230] } as const
+export const landing = (to: Spot, u: number, share = 1): Flame => ({ kind: 'glow', at: to, colour: RED, power: mix(GLOW.power[0], GLOW.power[1], u) * share, reach: mix(GLOW.reach[0], GLOW.reach[1], u) * share })
+// A rocket as a plain stand-in: a lit bar over a hump to the place where it lands on frame `lands`, then a ball of fire there.
+export const ROCKET = { flight: 30, tail: 0.08, wide: 10, blast: 14, burst: 120 } as const
+export const rocket = (n: number, from: Spot, to: Spot, lands: number, high: number, out: Flame[]): void => {
+  const u = (n - (lands - ROCKET.flight)) / ROCKET.flight
+  if (u > 0 && u < 1) out.push({ kind: 'bar', from: arc(from, to, high, u - ROCKET.tail), to: arc(from, to, high, u), wide: ROCKET.wide, colour: WHITE, k: 1, lamp: 0.6 })
+  const b = (n - lands) / ROCKET.blast
+  if (b >= 0 && b < 1) out.push({ kind: 'ball', at: to, r: ROCKET.burst * (0.3 + 0.7 * ease(b)), colour: HOT, k: 1 - b, lamp: 2 })
+}
 
 interface Lit { bars: THREE.Mesh[]; rings: THREE.Mesh[]; balls: THREE.Mesh[]; box: THREE.BoxGeometry; ring: THREE.RingGeometry; ball: THREE.SphereGeometry }
 const AXIS = new THREE.Vector3(1, 0, 0)
@@ -359,6 +372,8 @@ const fire: PartMaker = {
         if (long > 0) m.quaternion.setFromUnitVectors(AXIS, d.divideScalar(long))
         paint(m, f.colour, f.k)
         if (f.lamp && f.k > 0.004) ctx.light({ x: f.from.x, y: f.from.y, z: f.from.z + 6, colour: [f.colour[0] / 3, f.colour[1] / 3, f.colour[2] / 3], power: f.lamp * f.k, reach: 500 })
+      } else if (f.kind === 'glow') {
+        if (f.power > 0.004) ctx.light({ x: f.at.x, y: f.at.y, z: f.at.z + GLOW.over, colour: [f.colour[0] / 3, f.colour[1] / 3, f.colour[2] / 3], power: f.power, reach: f.reach })
       } else if (f.kind === 'ring') {
         const m = made.rings[rings] ?? (made.rings[rings] = lit(made.ring, o))
         rings++
