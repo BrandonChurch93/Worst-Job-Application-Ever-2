@@ -166,16 +166,19 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
-    const run = room.ROOM_RIDES.find((r) => r.name === 'beam run')!
-    expect(run.on).toBe(true)
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true]])
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
     const foot = (frame: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === 617 && r.y === 366)
-    // He strikes the pillar on 13.1e, the sixteenth after 13.1: the first dust at its foot is there within three frames of it, not before.
-    expect([clock.at('13.1'), clock.at('13.1e')]).toEqual([914, 922])
-    expect(foot(clock.at('13.1e') - 1)).toBe(false)
-    expect(foot(clock.at('13.1e') + 3)).toBe(true)
+    // The beam fires on 13.1, takes him at the mark on 13.1e and he slaps onto the pillar on 13.1+: the floor answers under the beam's head from the
+    // first kick, at the mark when it takes him, and the first dust at the pillar's foot is on the second kick, not before.
+    expect([clock.at('13.1'), clock.at('13.1e'), clock.at('13.1+')]).toEqual([914, 922, 929])
+    const mark = (frame: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === 715 && r.y === 399)
+    expect(mark(clock.at('13.1e') - 1)).toBe(false)
+    expect(mark(clock.at('13.1e') + 3)).toBe(true)
+    expect(foot(clock.at('13.1+') - 1)).toBe(false)
+    expect(foot(clock.at('13.1+') + 3)).toBe(true)
     for (const cue of ['13.4', '14.1', '14.2+']) expect(foot(clock.at(cue) + 3)).toBe(true)
     expect(room.roomSlabsAt(first('13.4') + 3)).toEqual(room.roomSlabsAt(first('13.1') - 1))
     expect((room.roomRocksAt(first('14.2+') + 3) ?? []).length).toBeLessThanOrEqual(44)

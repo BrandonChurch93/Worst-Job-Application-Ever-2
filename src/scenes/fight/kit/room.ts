@@ -1019,8 +1019,8 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'burst two', on: true, at: '11.3', x: 920, y: 585, deep: 0, turn: 0, holds: '11.3+', back: '11.4', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   { name: 'burst three', on: true, at: '11.4', x: 715, y: 399, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   // Knock 3, the pin (the same mend): he is held against pillar 1 on the beam's head from 13.1+ and each kick steps it up: dust jumps at the pillar's
-  // foot when he strikes it (13.1e, the sixteenth after 13.1, as the keeper of the clock names it), again on 13.4, rocks on 14.1, and the dust doubles on 14.2+. The place is the near side of the foot, toward the bore. No slab moves.
-  { name: 'pin one', on: true, at: '13.1e', x: 617, y: 366, deep: 0, turn: 0, holds: '13.2', back: '13.2+', blow: { dust: { reach: 110 }, rocks: false } },
+  // foot when he slaps onto it on the bar's second kick, 13.1+, again on 13.4, rocks on 14.1, and the dust doubles on 14.2+. The place is the near side of the foot, toward the bore. No slab moves.
+  { name: 'pin one', on: true, at: '13.1+', x: 617, y: 366, deep: 0, turn: 0, holds: '13.2', back: '13.2+', blow: { dust: { reach: 110 }, rocks: false } },
   { name: 'pin two', on: true, at: '13.4', x: 617, y: 366, deep: 0, turn: 0, holds: '13.4+', back: '14.1', blow: { dust: { reach: 110 }, rocks: false } },
   { name: 'pin three', on: true, at: '14.1', x: 617, y: 366, deep: 0, turn: 0, holds: '14.1+', back: '14.2', blow: { dust: { reach: 110 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
   { name: 'pin four', on: true, at: '14.2+', x: 617, y: 366, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
@@ -1056,11 +1056,13 @@ function roomLeanAt(n: number): RoomState['lean'] {
   return { [P.id]: [-a * dy / far, a * dx / far] }
 }
 // ROCKS AND DUST ALONG A RUN (the cut of 53 bars only): something is driven over the floor from `a` to `b` between two places of the music, and every
-// `every` frames the floor under it spits a small blow. `on`: false leaves the row out. The beam's run of 13.1 (planner B's mend of 1:31 PM): from the
-// mark to the near side of pillar 1's foot by 13.1e, the sixteenth after 13.1, where he strikes the pillar, with no pit. The mark is the machine helper's measure.
+// `every` frames the floor under it spits a small blow. `on`: false leaves the row out. The beam of bar 13, laid on the bar's two kicks: its
+// head leaves the mouth on 13.1 and crosses the floor to him at the mark by 13.1e; from there it carries him to pillar 1, where he stops on 13.1+. The
+// floor answers under both, with no pit. The line and the mark are the machine helper's measure; the first run starts a little before the mouth.
 export interface RoomRide { name: string; on: boolean; from: string; to: string; a: { x: number; y: number }; b: { x: number; y: number }; every: number; blow: Omit<RoomBlow, 'at' | 'x' | 'y'> }
 export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
-  { name: 'beam run', on: true, from: '13.1', to: '13.1e', a: { x: 715, y: 399 }, b: { x: 617, y: 366 }, every: 2, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } }
+  { name: 'beam run', on: true, from: '13.1', to: '13.1e', a: { x: 942, y: 477 }, b: { x: 715, y: 399 }, every: 2, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
+  { name: 'his flight', on: true, from: '13.1e', to: '13.1+', a: { x: 690, y: 391 }, b: { x: 642, y: 375 }, every: 3, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } }
 ])
 // The pose a driven slab holds: the place goes down `deep`, `turn` of it by tilting toward the place (never steeper than 0.1), the rest by sinking.
 export function roomDriven(x: number, y: number, deep: number, turn: number): { slab: number; pose: RoomSlab } {
