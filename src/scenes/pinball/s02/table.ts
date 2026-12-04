@@ -10,6 +10,7 @@ import { at } from '../clock'
 import type { Draw } from '../contract'
 // THE READER: the pinball builder's path (kit/path.ts) for every frame it has built; past that, my stand-in of the same shape, until his span 2 is here.
 import * as path from '../kit/path'
+import { all } from '../kit/table-lights'
 import * as standIn from '../kit/s02-standin'
 
 // MY NAMES, each with the take's name for it (the pinball builder's list 1). One edit here when a name of the take changes.
@@ -21,30 +22,29 @@ export const NAMES = {
   stormStart: 'stormStart', // the storm's first blow; the one shot closes in, no cut
   gapTry: 'gapTry',         // he heads for the gap between two cups
   gapBatted: 'gapBatted',   // the cup that bats him back
-  cutDemoted: 'shot2.4',    // the cut to the flippers' end
-  tripleAir: 'tripleAir',   // he hangs between the three cups: the six frames of air
-  tripleKick: 'tripleKick', // all three cups fire
-  flipperPass: 'try2Pass',  // his glass is past the dead right Office flipper's tip
+  tripleAir: 'tripleAir',   // he hangs between the three cups: the six frames of air, the cups' view's last pictures
+  tripleKick: 'tripleKick', // all three cups fire; the cut into the one view of the fall is on this frame (T32)
+  knock: 'try2Pass',        // he clips the tip of the dead LEFT Office flipper: a dead knock, and the ring on it is lit (T33)
   edge: 'edge2',            // over the Office board's edge
-  cutEdge: 'shot2.5',       // the cut on it
-  chuteRail: 'chuteRail',   // the list of the turns the chute's rails give him
-  cutFirehouse: 'shot3.1',  // the cut to the firehouse, square on
-  mouth: 'houseMouth',      // he enters the firehouse's mouth
-  slam: 's03'               // the border out: the slam is sequence 3's first frame
+  streetLand: 'streetLand', // he lands on the Street. STAND-IN NAME: the take has none yet (the pinball builder's next list)
+  crack: 'slingCrack',      // the right Street slingshot cracks him across. STAND-IN NAME, as above
+  chuteRail: 'chuteRail',   // the list of the turns the chute's rails give him (empty on the way of T33: open place L)
+  slam: 's03'               // the border out: the door shuts on him; the slam is sequence 3's first frame
 } as const
 export type Name = keyof typeof NAMES
 // The scene's frame of one of my names.
-export const frame = (name: Name): number => at(NAMES[name])
-// THE RING ON THE RIGHT OFFICE FLIPPER (rulings 2, T19) has no name in the take: it is try2Pass and my own numbers, in frames. It lights `lead` frames
-// before his glass is past the tip, stays lit until his tip has come round to it, `seen` frames after the pass, and dies under his look over `die` frames.
-export const RING = { lead: 4, seen: 12, die: 6 }
+export const frame = (name: Name): number => (path.takeLength >= at(NAMES.slam) ? at(NAMES[name]) : standIn.frameOf(NAMES[name]))
+// THE RING ON THE LEFT DEAD OFFICE FLIPPER (T32, point 3 as mended by T33, point 5; rulings 4, L): its first flicker comes when his point comes onto
+// the flipper, `onto` frames after the triple kick; it is LIT on the knock's own frame and above him as he falls; it dies, flickering out, over
+// `die` frames from the slingshot's crack, as the lens swings with him (T35). It lifts nothing.
+export const RING = { onto: 2, die: 6 }
 // THE SWITCH ringBefore (the lead's ruling of 2:20 AM MT Dec 4) is the base's (../switches, the wiring helper's): the ring's appearances before the first
 // click, mine among them. Off: no ring is drawn and its tick is not cued; the shot plays whole, since no cut, no pose and no other frame of this span
 // hangs on the ring.
 export { ringBefore } from '../switches'
-export const ringFrom = (): number => frame('flipperPass') - RING.lead
-export const ringSeen = (): number => frame('flipperPass') + RING.seen
-export const ringGone = (): number => ringSeen() + RING.die
+export const ringFrom = (): number => frame('tripleKick') + RING.onto
+export const ringLit = (): number => frame('knock')
+export const ringGone = (): number => frame('crack') + RING.die
 // How far the path is built: a frame under this is the path's, a frame from it on is the stand-in's.
 const built = (n: number): boolean => n < path.takeLength
 const whole = (): boolean => path.takeLength >= frame('slam')
@@ -88,14 +88,33 @@ export const officeLevel = (n: number): number => {
 // One lamp of the Office after the storm: dead, half or whole, by its own number, the same on every frame after.
 const lampLeft = (i: number): number => (chance(i, 7) < LAMPS.dead ? LAMPS.deadLevel : chance(i, 9) < 0.5 ? 1 : 0.5)
 
+// THE DEAD OFFICE FLIPPERS hang as the take's track has them; the LEFT one's tip is knocked `deg` degrees lower by his dead knock, over `frames`
+// frames from the knock's own frame, and hangs limp there (T33, point 2: the knock is seen).
+const KNOCK = { deg: 5, frames: 3 }
+export const flipperOf = (side: 'left' | 'right'): (typeof table.flippers)[number] => table.flippers.find((f) => f.tier === OFFICE && f.side === side)!
+export const flipperDeg = (side: 'left' | 'right', n: number): number =>
+  trackAt(`flipper.${flipperOf(side).index}`, n) + (side === 'left' && n >= frame('knock') ? KNOCK.deg * Math.min(1, (n - frame('knock') + 1) / KNOCK.frames) : 0)
+// The right Street slingshot, as the layout names it.
+const SLING = 'street.sling.right'
+// THE TAKE'S FRAME FOR A FRAME OF MINE, for the kits that read the take by name (kit/table-lights.ts): the same frame once the path has built the span;
+// until then the stand-in's way is shorter than the take's targets, and a frame between two of my names is laid as far between the take's two.
+const MARKS: Name[] = ['land', 'stormStart', 'tripleKick', 'edge', 'slam']
+export const takeFrame = (n: number): number => {
+  if (whole()) return n
+  for (let i = 0; i + 1 < MARKS.length; i++) {
+    const a = frame(MARKS[i]!), b = frame(MARKS[i + 1]!)
+    if (n < b) return n < a ? n : at(NAMES[MARKS[i]!]) + ((n - a) / (b - a)) * (at(NAMES[MARKS[i + 1]!]) - at(NAMES[MARKS[i]!]))
+  }
+  return at(NAMES.slam) + (n - frame('slam'))
+}
 // The old drawing asks a machine what to show. This one keeps nothing: it answers from the take at n.
 const machineAt = (n: number): Machine => {
   const none = { mode: 'none' as const, steel: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, tier: OFFICE, rail: '', s: 0, speed: 0, hold: '', wait: 0, tx: 0, ty: 0, then: '', cool: 0, age: 0, fx: 0, fy: 0 }
   const m = {
     balls: [none], on: {} as Record<string, boolean>, down: [] as boolean[], gate: [true, true, true], live: false, taken: -1, mom: false,
-    since: (key: string): number => (cups.some((c) => c.id === key) ? sinceCup(key, n) : key === `flash.${OFFICE}` ? sinceAny(n) : 9),
-    // Every flipper hangs dead in this span: the angle is the take's track.
-    flipperAngle: (side: 'left' | 'right'): number => trackAt(`flipper.${table.flippers.find((f) => f.tier === OFFICE && f.side === side)!.index}`, n)
+    // The cups by their blows; the right Street slingshot by its crack (it flashes and jolts on the crack's own frame: T35, point 1).
+    since: (key: string): number => (cups.some((c) => c.id === key) ? sinceCup(key, n) : key === `flash.${OFFICE}` ? sinceAny(n) : key === SLING && n >= frame('crack') ? since('crack', n) : 9),
+    flipperAngle: (side: 'left' | 'right'): number => flipperDeg(side, n)
   }
   return m as unknown as Machine
 }
@@ -119,4 +138,6 @@ export const draw: Draw = ({ n }, out) => {
     }
     out.push(copy)
   }
+  // THE WHOLE LIGHT OF THE FRAME is the table lights' (kit/table-lights.ts): the storm on the Office's bank, the plate, the firehouse's red.
+  all(out, takeFrame(n))
 }
