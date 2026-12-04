@@ -48,6 +48,10 @@ const HIT = {
   // A touch falls inside the frame before the one that carries its name: his place at the touch is sought on so many steps of that frame.
   steps: 8
 }
+// THE STORM RISES IN A STEP (T130 y; the sheet critic's read of the short rattle: the flashes were one size until its last blows, and the first stood a
+// gap away from his glass). In the storm the flash sits `out` balls outside the cup's rim, on his glass; the last flash is `last` in size; and
+// from the blow `from` of the way through the storm on, the growth jumps at once by the share `up` of the whole. `on`: off, as before.
+const RISE = { on: false as boolean, out: 0.3, last: 1.05, from: 0.45, up: 0.35 }
 // The coins a cup pays on a blow: how many, and their size against the table's coin.
 const COIN = { count: 4, size: 0.7 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
@@ -64,6 +68,9 @@ const nextCup = (id: string): string => cups[(cups.findIndex((c) => c.id === id)
 // THE STORM'S BOLT GOES BY HIM (T127 bi 2): from the cup that struck it jumps to the OTHER cup of the two he is thrown between (the cup of the
 // blow next to this one in the list), so the bolt crosses the gap he lies in and not the lids away from him. `on`: off, to the next of the three.
 const PAIR = { on: true as boolean }
+// THE BOLT MEETS HIM (T127 bi 2): the bolt runs from the one cup to his middle on the frame drawn and from him to the other, by the effects
+// kit's own field `via`; a kit that has no such field draws the bolt as before, from cup to cup. `on`: off, no place is handed over.
+const VIA = { on: true as boolean }
 const pairCup = (hits: { id: string }[], i: number): string => {
   const other = [hits[i + 1], hits[i - 1]].find((h) => h && h.id && h.id !== hits[i]!.id)
   return PAIR.on && other ? other.id : nextCup(hits[i]!.id)
@@ -100,7 +107,8 @@ export const draw: Draw = ({ n }, out) => {
   listOf('cupHit').forEach((h, i, all) => {
     if (h.n < storm || h.n >= kick || h.n - lastBolt < BOLT.least) return
     lastBolt = h.n
-    fx.bolt(out, { n, id: i, from: h.id, to: pairCup(all, i), age: n - h.n })
+    const call = { n, id: i, from: h.id, to: pairCup(all, i), age: n - h.n, ...(VIA.on ? { via: { x: ball.x, y: ball.y, z: ball.z } } : {}) }
+    fx.bolt(out, call)
   })
   if (n >= storm) {
     fx.paper(out, { at: { x: MID, y: TIER_Y[OFFICE]! + PAPER.down }, age: n - storm, storm: kick - storm, share: PAPER.share, left: Math.min(1, 1 - (n - kick) / PAPER.hangs) })
@@ -161,8 +169,10 @@ export const draw: Draw = ({ n }, out) => {
     const dx = b.x - cup.c[0], dy = b.y - cup.c[1], d = Math.hypot(dx, dy) || 1
     // How far through the storm this blow lies: 0 on its first, 1 on the last cup blow before the triple kick.
     const k = last > storm ? Math.max(0, Math.min(1, (h.n - storm) / (last - storm))) : 0
-    const look = h.n >= storm ? { size: HIT.cup.storm.size[0] + (HIT.cup.storm.size[1] - HIT.cup.storm.size[0]) * k, level: HIT.cup.storm.level[0] + (HIT.cup.storm.level[1] - HIT.cup.storm.level[0]) * k } : HIT.cup
-    fx.blow(out, { id: HIT.cup.id + i, at: { x: cup.c[0] + (dx / d) * (cup.r + HIT.cup.out), y: cup.c[1] + (dy / d) * (cup.r + HIT.cup.out), z: b.z + HIT.cup.high[0] + (HIT.cup.high[1] - HIT.cup.high[0]) * Math.max(0, Math.min(1, HIT.cup.near - dy / d)) }, age: n - h.n, size: look.size, frames: HIT.cup.flash, level: look.level, light: HIT.cup.light })
+    const rise = RISE.on && h.n >= storm, g = rise ? k * (1 - RISE.up) + (k >= RISE.from ? RISE.up : 0) : k
+    const top = rise ? RISE.last : HIT.cup.storm.size[1], reach = cup.r + (rise ? RISE.out : HIT.cup.out)
+    const look = h.n >= storm ? { size: HIT.cup.storm.size[0] + (top - HIT.cup.storm.size[0]) * g, level: HIT.cup.storm.level[0] + (HIT.cup.storm.level[1] - HIT.cup.storm.level[0]) * g } : HIT.cup
+    fx.blow(out, { id: HIT.cup.id + i, at: { x: cup.c[0] + (dx / d) * reach, y: cup.c[1] + (dy / d) * reach, z: b.z + HIT.cup.high[0] + (HIT.cup.high[1] - HIT.cup.high[0]) * Math.max(0, Math.min(1, HIT.cup.near - dy / d)) }, age: n - h.n, size: look.size, frames: HIT.cup.flash, level: look.level, light: HIT.cup.light })
   })
   if (HIT.wall.on) listOf('ricochet').forEach((e, i) => {
     if (n < e.n || n >= e.n + HIT.wall.flash) return
