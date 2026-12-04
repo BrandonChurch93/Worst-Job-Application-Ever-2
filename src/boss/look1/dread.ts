@@ -9,7 +9,7 @@ import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt,
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
-import { CAP, capLit, capSet } from '../film/cap'
+import { CAP, capHeld, capLit, capSet } from '../film/cap'
 import { sceneShot } from '../film/shots'
 import { dayBack } from '../film/day'
 import type { BossView } from '../view'
@@ -275,14 +275,14 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
     const day = film ? buttonDay(f, roomLightNow()) : 0
     if (film && p.shown) {
-      const own = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
+      const own = capHeld(f, roomLightNow(), Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1])).own, shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
       kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day) / (1 + shaft.colour[1] * lift), buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day) / (1 + shaft.colour[2] * lift))
     } else kit.button.emissive.copy(buttonLit)
     kit.button.color.setRGB(buttonFace.r * (1 - (1 - TALL.face[0]) * day), buttonFace.g * (1 - (1 - TALL.face[1]) * day), buttonFace.b * (1 - (1 - TALL.face[2]) * day))
     kit.button.clearcoat = buttonCoat * (1 - TALL.matt * day)
     kit.button.roughness = buttonRough + (1 - buttonRough) * TALL.matt * day
     kit.button.specularIntensity = buttonShine * (1 - TALL.matt * day)
-    kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss * (1 - TALL.matt * day) : buttonEnv
+    kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss * (1 - TALL.matt * day) * capHeld(f, roomLightNow(), 0).mirror : buttonEnv
     for (const s of seams) s.visible = live
     if (!live) for (const s of scars) s.g.visible = false
     dress.visible = live

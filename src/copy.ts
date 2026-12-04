@@ -3,7 +3,7 @@
 import rawCopy from '../content/copy.json'
 import rawDrafts from '../content/copy-drafts.json'
 import rawNarration from '../content/narration.json'
-import { FILM_CUT, type Config } from './config'
+import { FILM_CUT, VACUUM_CUT, filmUncut, playedSeconds, type Config } from './config'
 
 export type Copy = typeof rawCopy
 export type Drafts = typeof rawDrafts.words
@@ -46,7 +46,8 @@ export function timedLines(c: Config, n: Narration): TimedLine[] {
     for (const b of c.film.beats.filter((x) => x.unit === u.id).sort((a, x) => a.from - x.from)) {
       const lines = ((n.film as Record<string, FilmLine[]>)[b.id] ?? []).slice().sort((a, x) => a.at - x.at)
       lines.forEach((line, index) => {
-        const start = pageStart + b.from + line.at * (b.to - b.from)
+        const whole = VACUUM_CUT.frames > 0 && b.unit === VACUUM_CUT.unit ? filmUncut.beats.find((x) => x.id === b.id) ?? b : b
+        const start = pageStart + playedSeconds(b.unit, whole.from + line.at * (whole.to - whole.from))
         out.push({ beat: b.id, index, text: line.text, start, end: start + spokenWords(line.text, n.pauseMark) / c.audio.narratorMaxWordsPerSecond })
       })
     }

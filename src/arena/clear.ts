@@ -60,6 +60,19 @@ export function offButton(x: number, y: number): number {
   const b = outline()
   return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1))
 }
+// The floor that is kept under the Submit button and under its words (the Builder, 3:08 to 3:42 AM MT, December 2): it does not break, tilt, sink or scorch
+// for any cue of the fight. A rule of the floor, not a list of blows: no part of a new hole, its rim, its rubble or its stain may lie inside the two boxes
+// (the button's outline and the words' box). Not a margin round them: "the rule is there to keep the two boxes as he saw them, not to sweep the floor round
+// them". What he has seen there on the join cb4be3a6 stays (the lava's pools he has seen, lava/index.ts GEYSERS_SEEN; the finishing blast's own ground,
+// whose cut is ruled by `LIP` and `WORDS`).
+// How far (x, y) lies from the nearer of the two boxes; 0 on them and inside them. Page px.
+export function offKept(x: number, y: number): number {
+  return Math.min(offWords(x, y), offButton(x, y))
+}
+// May nothing new lie here? `r`: the radius of the hole with its rim and rubble; `stain`: how far beyond that its scorch fades out. True: keep out.
+export function floorKept(x: number, y: number, r = 0, stain = 0): boolean {
+  return offKept(x, y) <= r + stain
+}
 const offLine = (x: number, y: number, a: { x: number; y: number }, b: { x: number; y: number }): number => {
   const vx = b.x - a.x, vy = b.y - a.y
   const t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / Math.max(vx * vx + vy * vy, 1e-9)))

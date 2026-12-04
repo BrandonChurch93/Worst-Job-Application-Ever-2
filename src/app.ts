@@ -2,14 +2,16 @@ import * as THREE from 'three'
 import build from 'virtual:build-info'
 import register from '../parts/PARTS.json'
 import { config, configProblems, fail, filmStart, filmUncut, formatById, ownFrame, pageSeconds, sourceFrame, stepHz, tierSamples, unitStart, SCROLL_SAMPLES } from './config'
-import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, setPlayedFrame } from './film/fight'
+import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, playedFrameNow, setPlayedFrame } from './film/fight'
 import { contentProblems, copy, narration, type LayoutNode } from './copy'
 import { eventCues } from './audio/cues'
 import { setFilmFrame } from './boss/film/cues'
+import { arrowSample } from './film-sharp'
 import { roomLightApply } from './arena/roomlight'
 import { assetSet, type AssetSet } from './core/assets'
 import { pageReady, showPage, stageLoading } from './core/load'
 import { Engine, LightRig, type Shot } from './core/renderer'
+import { samples } from './core/sampler'
 import type { TargetKind } from './core/accumulator'
 import { restPose, type CursorPose } from './cursor/body'
 import { cursorSheet } from './cursor/sheets'
@@ -410,10 +412,14 @@ export class App {
       stage.page.frameStart?.()
       this.first = -1
     }
-    const frame = stage.frameAt(time)
+    const frame = stage.frameAt(time, FIGHT_LONG && unit === FIGHT_UNIT ? playedFrameNow() ?? undefined : undefined)
     const page = stage.page
     const pose = this.poseFor('film', page, frame, stage.pageTimeAt(time))
     return { frame: seenBy(frame, pose), page, pose }
+  }
+
+  private setSource(played: number): void {
+    setFilmFrame(sourceFrame(played, true))
   }
 
   async renderFilmFrame(played: number, tier: string): Promise<void> {
@@ -426,20 +432,33 @@ export class App {
     setFilmFrame(frameIndex)
     setPlayedFrame(played, ownFrame(played))
     this.gate(unit, true)
-    const pose = (s: number) => {
-      setFilmFrame(FIGHT_LONG ? sourceFrame(played + s * open * config.film.fps, true) : frameIndex + s * open * config.film.fps)
+    const sharp = arrowSample(frameIndex)
+    let own: Pick<Frame, 'cursor' | 'cursors'> | null = null
+    const at = (s: number) => {
+      if (FIGHT_LONG) this.setSource(played + s * open * config.film.fps)
+      else setFilmFrame(frameIndex + s * open * config.film.fps)
       setPlayedFrame(played + s * open * config.film.fps, ownFrame(played + s * open * config.film.fps))
       roomLightApply()
-      const f = this.filmFrame(unit, FIGHT_LONG ? this.filmMomentAt((played + s * open * config.film.fps) / config.film.fps).time : time + s * open)
-      this.put(f.frame, f.page, f.pose)
+      return this.filmFrame(unit, FIGHT_LONG ? this.filmMomentAt((played + s * open * config.film.fps) / config.film.fps).time : time + s * open)
+    }
+    const pose = (s: number) => {
+      const f = at(s)
+      if (sharp && !own) own = { cursor: f.frame.cursor, cursors: f.frame.cursors }
+      this.put(own ? { ...f.frame, ...own } : f.frame, f.page, f.pose)
       this.setCamera(f.pose)
     }
     this.mark(this.film(unit), time)
     const close = FIGHT_LONG ? this.filmMomentAt((played + open * config.film.fps) / config.film.fps).time : time + open
     const scrolls = SCROLL_SAMPLES > tierSamples(tier) && this.film(unit).frameAt(time).scroll !== this.film(unit).frameAt(close).scroll
+    const count = scrolls ? SCROLL_SAMPLES : tierSamples(tier)
     this.first = time
+    if (sharp === 'last') {
+      let f = at(0)
+      for (const s of samples(count)) f = at(s.shutter)
+      own = { cursor: f.frame.cursor, cursors: f.frame.cursors }
+    }
     pose(0)
-    await this.engine.picture(this.shot(pose), { samples: scrolls ? SCROLL_SAMPLES : tierSamples(tier), frame: ownFrame(played) + 1, diagnostic: this.diagnostic })
+    await this.engine.picture(this.shot(pose), { samples: count, frame: ownFrame(played) + 1, diagnostic: this.diagnostic })
     setFilmFrame(null)
     setPlayedFrame(null)
     roomLightApply()
@@ -459,7 +478,7 @@ export class App {
     try {
       for (const frameIndex of frames) {
         const { unit, time } = this.filmMoment(frameIndex)
-        setFilmFrame(sourceFrame(frameIndex, true))
+        this.setSource(frameIndex)
         setPlayedFrame(frameIndex, ownFrame(frameIndex))
         this.gate(unit, true)
         const pose = (s: number) => {

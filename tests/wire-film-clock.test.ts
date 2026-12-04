@@ -7,7 +7,7 @@ import { fightEvents } from '../src/boss/fight/events'
 import { BREATH, SCORE, beatAt, breathAt, fightFrames, setBreathSilence, breathSilence } from '../src/boss/fight/score'
 import { config, unitStart } from '../src/config'
 import { CUE, type CueName } from '../src/boss/film/cues'
-import { FIGHT_BEFORE, FIGHT_ON, FIGHT_ROOM, FIGHT_UNIT, POWER_UP, POWER_UP_FRAMES, ROUND_ONE, fightFilm, fightRoomProblem, scoreBeatAt, scoreBreathAt, scoreFrames } from '../src/film/fight'
+import { FIGHT_BEFORE, FIGHT_ON, FIGHT_ROOM, FIGHT_UNIT, POWER_UP, POWER_UP_FRAMES, ROUND_ONE, fightFilm, fightPairs, fightRoomProblem, scoreBeatAt, scoreBreathAt, scoreFrames } from '../src/film/fight'
 import { powerUpBeats, powerUpProblem } from '../src/film/takes'
 
 describe('the film clock beside the config', () => {
@@ -69,5 +69,14 @@ describe('the film clock beside the config', () => {
     expect(FIGHT_ROOM).toBe(order.fightLong.until - order.fightLong.from)
     expect(SCORE.frames).toBeGreaterThan(FIGHT_ROOM)
     expect(fightRoomProblem()).toBe(FIGHT_ON ? null : `the fight is ${SCORE.frames - FIGHT_ROOM} frames longer than its room and is not whole`)
+  })
+
+  it('pairs every played frame of the fight with the frame of the file on the screen then: with the fight\'s length off, the frames of its room, each with itself', () => {
+    const pairs = fightPairs()
+    expect(pairs.length).toBe(FIGHT_ON ? SCORE.frames : FIGHT_ROOM)
+    expect(pairs[0]).toEqual([order.fightLong.from, order.fightLong.from])
+    expect(pairs[pairs.length - 1]![1]).toBe(order.fightLong.until - 1)
+    if (!FIGHT_ON) expect(pairs).toEqual(Array.from({ length: FIGHT_ROOM }, (_, i) => [order.fightLong.from + i, order.fightLong.from + i]))
+    expect(fightPairs()).toBe(pairs)
   })
 })

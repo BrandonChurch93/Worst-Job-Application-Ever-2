@@ -6,6 +6,7 @@
 import { BLOWS } from '../../cursor/film/blows'
 import { BLASTS, FIGHT, fightContacts, fightPlaceIn, fightTail } from './choreo'
 import { CUES, SCORE, breathAt, cueFrames, fightClock, scoreStamp } from './score'
+import { CUE } from '../film/cues'
 
 export type FightEventName =
   | 'fight-fist-light' | 'fight-fist-heavy' | 'fight-foot-light' | 'fight-foot-heavy'
@@ -51,11 +52,12 @@ export function fightEvents(): readonly FightEvent[] {
 
 // The events between two steps of the page: `was` and `now` are the frame of the step before and of this step as the film FILE has them; they go through the
 // fight's clock (score.ts), and every event whose own frame is after the one and not after the other is given, once. An event's `frame` stays in the fight's own
-// count. Nothing outside round two; nothing when the film goes backwards.
+// count. Nothing outside round two; nothing when the film goes backwards; nothing from the frame the clock gives for CUE.ARMS on (the fight's room in the file
+// ends on the frame before it: with no clock the long score would go on sounding over the finish, the walk and the press).
 export function fightEventsIn(was: number, now: number): FightEvent[] {
-  const after = fightClock(was), upTo = fightClock(now)
-  if (!(upTo > after) || upTo < FIGHT.from || after >= FIGHT.until) return []
-  return fightEvents().filter((e) => e.frame > after && e.frame <= upTo)
+  const after = fightClock(was), upTo = fightClock(now), end = fightClock(CUE.ARMS)
+  if (!(upTo > after) || upTo < FIGHT.from || after >= FIGHT.until || after >= end) return []
+  return fightEvents().filter((e) => e.frame > after && e.frame <= upTo && e.frame < end)
 }
 
 // How many of each name: for the wiring's test and the sound list.

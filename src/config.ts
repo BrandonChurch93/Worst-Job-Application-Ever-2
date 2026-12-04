@@ -50,6 +50,8 @@ const CUT_SECONDS = VACUUM_CUT.frames / raw.film.fps
 const CUT_FROM = VACUUM_CUT.first / raw.film.fps
 const cutAt = (s: number): number => (CUT_SECONDS > 0 && s > CUT_FROM ? Math.max(CUT_FROM, Number((s - CUT_SECONDS).toFixed(9))) : s)
 const cutOut = <B extends { unit: string; from: number; to: number }>(b: B): B => (CUT_SECONDS > 0 && b.unit === VACUUM_CUT.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)
+// The second of its unit, as the film plays it, of a second of a page: what lies past the cut is that much sooner, what lies in it falls on the cut.
+export const playedSeconds = (unit: string, page: number): number => (unit === VACUUM_CUT.unit ? cutAt(page) : page)
 // The second of a page for a second of its unit as the film plays it: past the cut the page is that much further on.
 export const pageSeconds = (unit: string, played: number): number => (CUT_SECONDS > 0 && unit === VACUUM_CUT.unit && played >= CUT_FROM - 1e-9 ? played + CUT_SECONDS : played)
 const LONGER = PINBALL_REST + PINBALL_SLOW

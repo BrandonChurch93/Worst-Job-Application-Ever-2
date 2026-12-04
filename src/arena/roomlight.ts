@@ -3,18 +3,17 @@
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { look, room } from '../post/look'
 import { shadowTall } from '../post/studio'
+import { lavaBounceK, lavaDull, lavaSoot, lavaUnder, lavaWall } from './lava/under'
 
 // The frames the storm takes to break after GONE: over them the room's light comes back from storm dusk to day.
 export const ROOM_CLEARS = 120
 
 // Every number of the curve.
 export const ROOM = {
-  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast, easing a little toward the WALK as it did; the curve is read from these keys up to GONE, where the storm breaks (see `roomLight`).
+  // keys: [film frame, light], eased from one to the next. Day until ARRIVAL, the frame at which the Submit button comes out of the page and the boss begins to form: nothing darkens at the tick of the box; from there the daylight drains to a quarter of the page's light in 56 frames (frame 7700), as the hull rises; from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast, easing a little toward the WALK as it did; the curve is read from these keys up to GONE, where the storm breaks (see `roomLight`).
   keys: [
     [SCENE.first, 0],
-    [CUE.DARK, 0],
-    [CUE.ARRIVAL - 24, 0.81],
-    [CUE.ARRIVAL, 0.81],
+    [CUE.ARRIVAL, 0],
     [CUE.ARRIVAL + 56, 0.81],
     [CUE.FORMED, 0.62],
     [CUE.POWERUP, 0.7],
@@ -31,9 +30,9 @@ export const ROOM = {
   // dark: the share of the room's own light that storm dusk takes away. strike: the share of that dark a full stroke of lightning gives back for its instant; a stroke gives by its square, so its dying tail leaves the room dark.
   dark: 0.93,
   strike: 0.9,
-  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, so the shadows are long. tallIn: the frames after DARK at which it starts to grow from nothing and the frames it takes: the site hands the live page over to the film one frame after DARK, and that frame and the one before it are drawn with the page's own shadows. From there it is one value to the scene's last frame.
+  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, so the shadows are long. tallFrom: the frames after ARRIVAL at which it starts, whole at once: the frame of the first cut of the lens (7700), so while the Submit button rises out of the page and flies, its shadow is the page's own short one and lies under it, and the long shadows begin with the new picture
   tall: 0.4,
-  tallIn: [2, 30],
+  tallFrom: 56,
   // rim: a cool light from low on the dusk horizon for the two stretches where the dark room loses the arrow and the boss's outline (from the roar at STAGE2 through the run after the change, the beams): [film frame, share] keys, eased like the curve; how strong it is at 1; its colour; how far round from the horizon the lens looks at it stands (radians; a quarter turn is the side) and how high (radians). It throws no shadow and lights what stands up, hardly the floor.
   rim: { keys: [[CUE.STAGE2 - 5, 0], [CUE.STAGE2, 1], [CUE.STAGE2 + 87, 1], [CUE.STAGE2 + 92, 0], [CUE.BEAMS3 - 5, 0], [CUE.BEAMS3, 1], [CUE.BEAMS3 + 100, 1], [CUE.VOLLEY, 0]], strength: 1.6, colour: [0.55, 0.72, 1.0], side: 1.75, high: 0.04 },
   // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
@@ -73,9 +72,9 @@ export function roomShaft(frame: number): number {
   return ease((frame - ROOM.shaft.from) / ROOM.shaft.frames)
 }
 
-// How much more of its height a thing keeps for its shadow at a film frame: nothing until `tallIn[0]` frames after DARK, then eased up to `tall`, nothing after the scene.
+// How much more of its height a thing keeps for its shadow at a film frame: nothing before `tallFrom` frames after ARRIVAL, `tall` from that frame on, nothing after the scene.
 export function roomTall(frame: number): number {
-  return frame > SCENE.last ? 0 : ROOM.tall * ease((frame - CUE.DARK - ROOM.tallIn[0]) / ROOM.tallIn[1])
+  return frame > SCENE.last || frame < CUE.ARRIVAL + ROOM.tallFrom ? 0 : ROOM.tall
 }
 
 // The same two for the picture now being drawn: day and no shaft whenever it is not a frame of the real film, or not a frame of this scene.
@@ -96,8 +95,8 @@ export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - RO
 // The key's and the fill's colours by day, as the look holds them when this file is first read.
 const DAY = { key: [...look.key.colour], dome: [...look.dome.colour] } as const
 
-// Writes that factor and the dusk's colour to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back.
-export const roomLightApply = (): void => {
+// Writes that factor and the dusk's colour to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back. Unless the arena calls it while it is posed (`posed`), it also puts back what only a posed arena writes: the cold beam's share of the room's light, the glass's, and the lava's light from below, so that a frame drawn without the arena does not keep them from the frame drawn before it.
+export const roomLightApply = (posed = false): void => {
   const dim = roomDimNow(), k = roomLightNow()
   room.light = dim
   room.env = dim
@@ -107,4 +106,12 @@ export const roomLightApply = (): void => {
     look.key.colour[i] = DAY.key[i]! + (ROOM.tint.key[i]! - DAY.key[i]!) * k
     look.dome.colour[i] = DAY.dome[i]! + (ROOM.tint.dome[i]! - DAY.dome[i]!) * k
   }
+  if (posed) return
+  room.beam = 1
+  room.glass = 1
+  lavaUnder.value = 0
+  lavaDull.value = 0
+  lavaWall.value.set(0, 0)
+  lavaBounceK.value.set(0, 0)
+  lavaSoot.value.z = 0
 }

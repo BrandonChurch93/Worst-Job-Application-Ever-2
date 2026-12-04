@@ -105,6 +105,16 @@ export const restFrameNow = (): number | null => (REST.on && own !== null && own
 // The fight's own frame (the score's base and on, to the end of the score and past it) for a frame of the file. The frame of the file that is on the screen answers
 // with the frame as played, so the fight goes on through a rest; any other answers with the last frame it is played on.
 export const fightOwn = (file: number): number => (file <= OLD.from ? file : (own !== null && Math.abs(fileFilm(own) - file) < 1e-6 ? own : fightFilm(file)) - BEFORE)
+// The fight as it is played, frame by frame: the fight's own frame and the frame of the file that is on the screen at that moment. With the fight's length off:
+// the frames the file gives the fight, each with itself. With it on, a frame of the file that is held stands in one pair for every frame it is held.
+let paired: (readonly [number, number])[] | null = null
+export const fightPairs = (): readonly (readonly [own: number, file: number])[] => {
+  if (paired) return paired
+  paired = []
+  const frames = FIGHT_ON ? fightPlayedFrames() : FIGHT_ROOM
+  for (let n = OLD.from; n < OLD.from + frames; n++) paired.push([n, FIGHT_ON ? fileFilm(n + BEFORE) : n])
+  return paired
+}
 export const FIGHT_BREATH = SILENT
 // The frames the unit is played longer before the fight begins.
 export const FIGHT_BEFORE = BEFORE
