@@ -62,7 +62,7 @@ export const LIGHT = {
   // the last) and on the kick, dying over `fall` frames. The light stands `in` balls inside the mouth and `low` balls over the floor. `lamps`: how
   // much of it the old table's own red lamps take (the beacon, the lamp before the mouth): none, for that lamp stands before the house's face and
   // paints the stone beside the mouth (T59 d); they keep their look at rest.
-  house: { held: 0.45, fall: 9, power: 3.2, reach: 2.2, in: 0.45, low: 0.2, first: 0.7, lamps: 0 },
+  house: { held: 0.45, fall: 9, power: 4.2, reach: 1.45, in: 0.45, low: 0.2, first: 0.7, lamps: 0 },
   // The drain's chase: a step every `step` seconds of the take's own clock, three steps inward (outer lamps, inner lamps, the plate); the lamps that are not lit stand at `rest`.
   chase: { step: 0.1, rest: 0.22 },
   // The plate Unemployment Office: its light, and the flash at each plunk dying over `fall` frames.
@@ -95,8 +95,9 @@ export const LIGHT = {
   flipper: { before: 12, after: 12, power: 4, lit: 2.6, reach: 1.8, lift: 0.9, colour: [1, 0.93, 0.8] as RGB, glow: 0.85, click: 6, inset: 0.78, top: 63 },
   // A blow read by what it leaves behind: the thing he struck stays lit for `frames` frames after he has gone (T34, point 3).
   // `sign`: a slingshot struck has its own plate going light for the blow's frames (T48, point 1); `plate`: the pixels the plate's top stands over
-  // the floor; `near`: the balls from the blow within which a slingshot counts as the thing struck.
-  blow: { frames: 12, power: 4.5, reach: 2, lift: 0.6, sign: 0.8, plate: 50, near: 2.2 }
+  // the floor; `near`: the balls from the blow within which a slingshot counts as the thing struck; `on`: the reach of a light that stands on a
+  // struck thing he is not at, kept short so it lights the thing and not the house beside it.
+  blow: { frames: 12, power: 4.5, reach: 2, lift: 0.6, sign: 0.8, plate: 50, near: 2.2, on: 1.1 }
 }
 // The blows that stay lit behind him, in the order of his line.
 /** The thing a blow is struck on, where it is not the thing he stands at on the blow's frame. */
@@ -424,7 +425,7 @@ function blowLights(out: DrawList, n: number): void {
       const corners = [0, 1, 2].flatMap((k) => [xs[k]! - (x + w / 2), -(ys[k]! - (y + h / 2))])
       put(out, { id: `${PART}.glow.blow.${i + 1}`, part: PART, kind: 'box', x, y, w, h, z0: z, z1: z + 1, tone: 'light', v: [LIGHT.blow.sign * lit, c[0], c[1], c[2], ...corners] })
     }
-    light(out, `blow.${i + 1}`, b.x, b.y, px(b.z + LIGHT.blow.lift), LIGHT.blow.power * (0.4 + 0.6 * fall(n, t, LIGHT.blow.frames)), STREET_SODIUM, LIGHT.blow.reach)
+    light(out, `blow.${i + 1}`, b.x, b.y, px(b.z + LIGHT.blow.lift), LIGHT.blow.power * (0.4 + 0.6 * fall(n, t, LIGHT.blow.frames)), STREET_SODIUM, thing ? LIGHT.blow.on : LIGHT.blow.reach)
   })
 }
 // The chase's lamps: the lit step at the board's level, the others at rest. Call after the lamps have their board's level.
