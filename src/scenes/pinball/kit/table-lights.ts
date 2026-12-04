@@ -50,8 +50,9 @@ export const LIGHT = {
   wake: { rise: 5, burst: 14, flash: 0.55 },
   // The Office in the storm: each frame its lamps stand between `low` and 1; one frame in `dip` they fall to `deep`. After the storm they are left at `left`.
   storm: { low: 0.62, deep: 0.18, dip: 7, left: 0.8 },
-  // The Office's bank bursts on each blow of a cup (`cupHit.N`) and dies in `fall` frames; brighter while the storm blows.
-  cups: { fall: 6, calm: 0.55, storm: 1 },
+  // The Office's bank bursts on a blow of a cup (`cupHit.N`) and dies in `fall` frames; brighter while the storm blows. A blow less than `gap` frames
+  // after the last burst does not burst (the thunder's own rule), so the rattle is flashes with dark between and he stays the brightest thing.
+  cups: { fall: 6, gap: 10, calm: 0.4, storm: 0.75 },
   // The firehouse while it holds him: its red stands at `held` and is thrown full on each thump and on the kick, dying over `fall` frames.
   house: { held: 0.45, fall: 9, power: 2.6, reach: 3.2 },
   // The drain's chase: a step every `step` seconds of the take's own clock, three steps inward (outer lamps, inner lamps, the plate); the lamps that are not lit stand at `rest`.
@@ -59,8 +60,8 @@ export const LIGHT = {
   // The plate Unemployment Office: its light, and the flash at each plunk dying over `fall` frames.
   plate: { power: 1.5, reach: 2.6, lift: 0.7, flash: 2.4, fall: 14 },
   // The lamp over HQ's revolving door: its light, the spike on the frame it changes (red at the strike, lit alone, gold at the blow) dying over `fall` frames.
-  // It flashes again on the throw's own frame (rulings 4, J).
-  door: { power: 1.7, reach: 2.4, lift: 1.7, spike: 1.3, fall: 10, gold: 2.2, thrown: 1.6 },
+  // It flashes again on the throw's own frame (rulings 4, J). Off until the strike (`white` 0; the director, 2:54 AM): the old table has no lamp there.
+  door: { power: 3.2, white: 0, reach: 2.4, lift: 1.7, spike: 0.8, fall: 10, gold: 1.2, thrown: 0.8 },
   // HQ's gold: the light on its front.
   gold: { power: 1.4, reach: 3.4, lift: 2.6, flood: 2.6 },
   // A bank bursting on under the flight: its burst dies over `fall` frames.
@@ -70,7 +71,7 @@ export const LIGHT = {
   // The jackpot: every lamp strobes, one round every `period` frames (3 a second), each board a third of a round after the one above, never under `low`.
   jackpot: { period: 20, low: 0.3, flash: 0.5 },
   // The flipper lit at a click: from `before` frames before the click to `after` frames after it.
-  flipper: { before: 12, after: 12, power: 1.2, reach: 1.6, lift: 0.9 },
+  flipper: { before: 12, after: 12, power: 4, reach: 1.8, lift: 0.9, colour: [1, 0.93, 0.8] as RGB },
   // A blow read by what it leaves behind: the thing he struck stays lit for `frames` frames after he has gone (T34, point 3).
   blow: { frames: 12, power: 2, reach: 1.8, lift: 0.6 }
 }
@@ -158,7 +159,7 @@ const doorLampAt = (n: number): Lamp1 => {
   if (n >= f('lampsOut')) return { level: 0, colour: STREET_RED }
   // Red on the strike's own frame (T30, point 3).
   if (n >= f('doorStrike')) return { level: spike(f('doorStrike')) + LIGHT.door.thrown * fall(n, f('doorThrow'), LIGHT.door.fall), colour: STREET_RED }
-  return { level: ease((n - f('lampCorporate') + 1) / LIGHT.wake.rise), colour: CORPORATE_WHITE }
+  return { level: LIGHT.door.white * ease((n - f('lampCorporate') + 1) / LIGHT.wake.rise), colour: CORPORATE_WHITE }
 }
 const hqGoldAt = (n: number): number => {
   if (n >= f('hqStrike')) return 1 + LIGHT.gold.flood * ease((n - f('hqStrike')) / 12)
@@ -193,7 +194,12 @@ const flipperAt = (n: number): number => {
 
 const cupsAt = (n: number): number => {
   let v = 0
-  for (const t of many('cupHit')) if (n >= t && n < t + LIGHT.cups.fall) v = Math.max(v, fall(n, t, LIGHT.cups.fall))
+  let last = -Infinity
+  for (const t of many('cupHit')) {
+    if (t - last < LIGHT.cups.gap) continue
+    last = t
+    if (n >= t && n < t + LIGHT.cups.fall) v = Math.max(v, fall(n, t, LIGHT.cups.fall))
+  }
   return v * (n >= f('stormStart') && n < f('edge2') ? LIGHT.cups.storm : LIGHT.cups.calm)
 }
 
@@ -320,7 +326,7 @@ function windowLights(out: DrawList, share: number, strobe: number): void {
 }
 function flipperLight(out: DrawList, level: number): void {
   if (!FLIPPER) return
-  light(out, 'flipper', FLIPPER.pivot[0] - 0.9, FLIPPER.pivot[1] + 0.35, px(floorZ(2) + LIGHT.flipper.lift), LIGHT.flipper.power * level, STREET_SODIUM, LIGHT.flipper.reach)
+  light(out, 'flipper', FLIPPER.pivot[0] - 0.9, FLIPPER.pivot[1] + 0.35, px(floorZ(2) + LIGHT.flipper.lift), LIGHT.flipper.power * level, LIGHT.flipper.colour, LIGHT.flipper.reach)
 }
 // A blow left lit: a light where he was on the blow's own frame (the path's place, so it is on the thing he struck), dying over the frames after.
 function blowLights(out: DrawList, n: number): void {
