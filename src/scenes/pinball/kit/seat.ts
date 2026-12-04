@@ -82,6 +82,11 @@ export function turned(way: V3, to: V3, show = 0.6, up: V3 = [0, 0, 1]): Seat {
 // THE TURN TO A POINT: his tip on the point `at` (the stage's world), from where the ball is. `eye`: the lens's eye.
 export const aimed = (glass: Glass, eye: V3, at: V3, show = 0.6): Seat => turned(sub(at, glass.at), sub(eye, glass.at), show)
 
+// HOW MUCH OF HIM THE LENS SEES, 0 to 1: the share of his flat side turned to the eye. 1: flat to the lens; 0: edge on, a thin dark line in the glass. A seat made by
+// `turned` or `aimed` WITH THE EYE OF THE LENS THAT DRAWS THE FRAME is never under its `show` (0.6 left alone). A seat made with another eye (a lens of another shot,
+// the scene's standing lens) may be edge on to the lens that draws: a builder proves his calls with this, on every frame, with the eye his lens cell gives.
+export const shown = (seat: Seat, glass: Glass, eye: V3): number => Math.abs(dot(unit(seat.face), unit(sub(eye, glass.at))))
+
 type Q = readonly [number, number, number, number]
 const quat = (s: Seat): Q => {
   // The turn that carries x to his tip, z to his face.
