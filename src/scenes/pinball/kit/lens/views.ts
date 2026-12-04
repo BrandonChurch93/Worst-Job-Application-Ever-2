@@ -166,13 +166,20 @@ const STRUCK = {
   stayHigh: 2.5,
   // the look is MOVED, not turned, while the lens stands more than `steep` degrees over him (a turned look loses its upright there); it is all
   // turned by `flat` degrees
-  steep: 74, flat: 56
+  steep: 74, flat: 56,
+  // HE LEAVES AS A PICTURE (the sheet critic's read of 1:09 PM, December 4, on the first strip of this take): the move does not end on the
+  // launch. It goes on round the cup for `past` frames after it, slowing by `slow` of its pace, while the blow sends him away up the lane: he
+  // is seen to go, small and fast, from a lens that is still coming down behind where he sat. Then the lens goes after him: from `after` to
+  // `caught` frames after the launch this view gives way to the ride below, which closes on him as he passes the garage's tower
+  past: 6, slow: 0.5, after: 4, caught: 15
 }
 const waitGone = (take: Take): boolean => at(take, 'launch') - at(take, 'cupCatch') < STRUCK.room
 const wakingStruck = (take: Take, n: number): View => {
-  const c = evened(take, n, 2)
-  // its way: none on the scene's first frame, all of it on the frame before the launch, even in time
-  const w = share(n, at(take, 'in'), at(take, 'launch') - 1)
+  // the place it goes round: he himself, and from the launch on the place he sat in the cup
+  const c = evened(take, Math.min(n, at(take, 'launch') - 1), 2)
+  // its way: none on the scene's first frame, all of it `past` frames after the launch; nearly even in time, a little slower toward its end
+  const u = share(n, at(take, 'in'), at(take, 'launch') + STRUCK.past)
+  const w = (1 + STRUCK.slow) * u - STRUCK.slow * u * u
   const round: V3 = mix3(WAKING.open, WAKING.launch, w)
   round[1] = mix(WAKING.open[1], WAKING.launch[1], Math.pow(w, STRUCK.stayHigh))
   // his size goes evenly from the first key to the last, and the glass with it; how far off the lens stands follows from the two
@@ -197,9 +204,8 @@ const wakingStruck = (take: Take, n: number): View => {
   const side = moved(add(mul(p1, (wx * b2 - wy * b1) / det), mul(p2, (a1 * wy - a2 * wx) / det)))
   return mixView(side, aimed, turned)
 }
-const wakingBefore = (take: Take, n: number): View => (waitGone(take) ? wakingStruck(take, n) : wakingIn(take, n))
 // Where view 1 stands on its last frame in the cup (the jackpot's last picture comes back to it).
-export const wakingHome = (take: Take): View => wakingBefore(take, at(take, 'launch') - 1)
+export const wakingHome = (take: Take): View => (waitGone(take) ? wakingStruck(take, at(take, 'launch') + STRUCK.past) : wakingIn(take, at(take, 'launch') - 1))
 // VIEWS 1 AND 2 FROM THE LAUNCH TO THE LANE'S END (rulings T88 B, T103 a): ONE ride behind him on his own way. The lens LEAVES WITH HIM and closes
 // on him, low, so that he is the largest thing while he passes the garage's tower; then it falls back and rises over the rail's top for the open
 // table and rides behind him to the name the lane ends on. Its place is his own place so many balls BACK ALONG HIS WAY (before the cup: straight
@@ -291,7 +297,12 @@ const ride = (take: Take, n: number): View => {
   const sx = mix(mix(WAKING.across[3]!, RIDE.ahead, eased(t, 0, RIDE.in)), RIDE.across, gone), sy = mix(mix(WAKING.down[3]!, RIDE.room, eased(t, 1, 1 + RIDE.struck)), RIDE.down, eased(t, 3 + RIDE.struck, 1 + RIDE.gone))
   return keep({ eye, at: aim(eye, c, sx, sy, fov), fov, sharp: c, open: 0 }, ball(take, n))
 }
-export const waking = (take: Take, n: number): View => (n < at(take, 'launch') ? keep(wakingBefore(take, n), ball(take, n)) : ride(take, n))
+export const waking = (take: Take, n: number): View => {
+  const launch = at(take, 'launch')
+  if (!waitGone(take)) return n < launch ? keep(wakingIn(take, n), ball(take, n)) : ride(take, n)
+  if (n < launch + STRUCK.after) return keep(wakingStruck(take, n), ball(take, n))
+  return keep(mixView(wakingStruck(take, n), ride(take, n), eased(n, launch + STRUCK.after, launch + STRUCK.caught)), ball(take, n))
+}
 // VIEW 2, the lane and the arc (shot 1.2): the same ride goes on over the top bend to the lane's end; no cut is seen on the name between them.
 export const laneCrane = (take: Take, n: number): View => ride(take, n)
 
@@ -640,6 +651,10 @@ const HOUSE = {
   // the one before and the last the hardest. A blow's throw there ENDS BEFORE THE NEXT BLOW LANDS (it holds as many frames of `beat` as lie
   // before the next blow's name, so two throws never lie over each other however near the blows stand), and the leaf's own lean throws nothing
   hammer: [['slam', 0.07, [-1, 0, 0.3]], ['thump1', 0.1, [0.3, 0, 1]], ['thump2', 0.14, [-0.3, 0, 1]], ['thump3', 0.19, [0.3, 0, 1]]] as [keyof typeof NAMES, number, V3][],
+  // through the hammer the look sinks evenly from the slam, so that by the last blow (`by`, a name) he stands `up` of the picture's height higher
+  // than at the slam: each blow drives him a little down the table, and the hardest throw of the picture is the last, so without it his glass
+  // comes within 4 pixels of the picture's foot on the last blow's own frame (measured by the lens alone on the take of 607 frames)
+  rise: { by: 'thump3' as keyof typeof NAMES, up: 26 / 540 },
   // the press: from the slam to the last blow (`to`, a name) the lens comes in on him evenly until its way to him is `left` of what it was at the
   // slam; after the last blow its pace falls evenly to rest over `ease` frames
   press: { to: 'blow3' as keyof typeof NAMES, left: 0.911, ease: 4 },
@@ -691,7 +706,7 @@ export const firehouse = (take: Take, n: number): View => {
   })
   const stand: V3 = [rest[0] + HOUSE.off[0], rest[1] + HOUSE.off[1], G2 + HOUSE.off[2]]
   const eye = near === 1 ? stand : add(rest, mul(sub(stand, rest), near))
-  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down - HOUSE.lift.up * lifted(take, n), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
+  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down - HOUSE.lift.up * lifted(take, n) - (hammer ? HOUSE.rise.up * share(n, slam, at(take, HOUSE.rise.by)) : 0), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
 }
 
 // VIEW 9, FROM THE KICK THROUGH THE FIRST CLICK (shots 3.2 and 3.3: ONE view; ruling T34). It looks along his way, low, from beyond the right Street
