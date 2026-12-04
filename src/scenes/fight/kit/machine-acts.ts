@@ -96,6 +96,7 @@ export interface Stance {
   hidden?: boolean
   gone?: number
   after?: number
+  lift?: number
   blast?: { x: number; y: number }
 }
 
@@ -278,6 +279,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     m.states.set({ ...CALM, ...s.states })
     if (n >= at('33.1')) m.states.turret.shut()
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
+    if (s.lift) m.group.position.z += s.lift
   } finally {
     setFilmFrame(was)
   }
