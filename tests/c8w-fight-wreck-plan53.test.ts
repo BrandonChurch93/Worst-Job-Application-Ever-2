@@ -1,5 +1,6 @@
 // The wreck on the count of 53 bars: the table, the function a thin cell calls, and the body it makes. The clock here is a stand-in with even beats; the real one is
 // handed in by the cell.
+import { createHash } from 'node:crypto'
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { HOLES } from '../src/arena/wounds/plan'
@@ -259,5 +260,91 @@ describe('the wreck on the count of 53 bars: the body', () => {
         expect(all(a)).toEqual(all(b))
       }
     } finally { wreckRoomIs(null); setFilmFrame(null); if (a) mine.drop?.(a); if (b) theirs.drop?.(b) }
+  })
+})
+
+describe('the wreck on the count of 53 bars: the smoke on a running frame, behind its switch', () => {
+  // Every stuff of a body that is written as a program of its own, by its two texts and the names of its numbers.
+  const stuffs = (o: THREE.Object3D): THREE.ShaderMaterial[] => {
+    const out = new Set<THREE.ShaderMaterial>()
+    o.traverse((x) => { const of = (x as THREE.Mesh).material; for (const m of Array.isArray(of) ? of : of ? [of] : []) if ((m as THREE.ShaderMaterial).isShaderMaterial) out.add(m as THREE.ShaderMaterial) })
+    return [...out]
+  }
+  const hashOf = (o: THREE.Object3D): string => createHash('sha256').update(stuffs(o).map((m) => `${m.vertexShader}\u0000${m.fragmentShader}\u0000${Object.keys(m.uniforms).sort().join(',')}`).join('\u0001')).digest('hex')
+  const OLD_LINE = 'float ph = fract( age / period + aLife.z * 7.31 );'
+  const lagsOf = (o: THREE.Object3D): number[] => stuffs(o).filter((m) => m.uniforms.uLag).map((m) => m.uniforms.uLag!.value as number)
+
+  it('is off unless asked: the same shapes to the last number and the same stuff, by hash, as the wreck made without the argument', () => {
+    const plain = wreck53(CLOCK), off = wreck53(CLOCK, {}, { smoke: 'old' }), none = wreck53(CLOCK, {}, {})
+    const hashShapes = (w: ReturnType<typeof wreck53>): string => { const h = createHash('sha256'); for (let n = 0; n <= first(w.frameOf(BORDER53)) + 330; n += 7) h.update(JSON.stringify(w.shape(n))); return h.digest('hex') }
+    expect(hashShapes(off)).toBe(hashShapes(plain))
+    expect(hashShapes(none)).toBe(hashShapes(plain))
+    const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    let a: THREE.Object3D | null = null, b: THREE.Object3D | null = null
+    try {
+      a = plain.parts[PART53]!.make(plain.shape(0), {} as never)
+      b = off.parts[PART53]!.make(off.shape(0), {} as never)
+      expect(hashOf(b)).toBe(hashOf(a))
+      for (const o of [a, b]) {
+        expect(lagsOf(o)).toEqual([])
+        expect(stuffs(o).filter((m) => m.vertexShader.includes(OLD_LINE)).length).toBeGreaterThan(0)
+        expect(stuffs(o).some((m) => m.vertexShader.includes('uLag'))).toBe(false)
+      }
+      for (const at of ['17.1~40', '36.4+~12', '47.3+~9', '52.1', '54.1~45']) {
+        const n = first(plain.frameOf(at))
+        plain.parts[PART53]!.pose!(a, plain.shape(n), {} as never)
+        off.parts[PART53]!.pose!(b, off.shape(n), {} as never)
+        expect([at, all(b)]).toEqual([at, all(a)])
+      }
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (a) plain.parts[PART53]!.drop?.(a); if (b) off.parts[PART53]!.drop?.(b) }
+  })
+  it('asked for, hands every body its lag behind one running frame: the same moment of the smoke in the body and in every group, the old film\'s rate through the fight, and none from the walk on', () => {
+    const w = wreck53(CLOCK, {}, { smoke: 'runs' }), plain = wreck53(CLOCK), part = w.parts[PART53]!
+    const border = first(w.frameOf(BORDER53)), rate = 60 / CLOCK.fps, end = FLOOR53[FLOOR53.length - 1]![1]
+    // The shape carries the running frame as its second number and is otherwise the plain one's.
+    for (const n of [0, 911, 3333, border - 1, border, border + 90]) {
+      const v = w.shape(n).v!, p = plain.shape(n).v!
+      expect(v.length).toBe(p.length + 1)
+      expect([v[0], ...v.slice(2)]).toEqual([...p])
+      if (n >= border) expect(v[1]).toBe(-1)
+      else expect(v[1]).toBeCloseTo(end - (w.frameOf(BORDER53) - n) * rate, 9)
+    }
+    // It runs at the old film's own rate, and comes to the border on the old film's frame of the border, which is where the floor's own clock stands from there on.
+    expect(w.shape(2000).v![1]! - w.shape(1999).v![1]!).toBeCloseTo(rate, 9)
+    expect(Math.abs(end - w.shape(border - 1).v![1]!)).toBeLessThanOrEqual(2 * rate)
+    expect([w.stateOn(border).floor, w.stateOn(border + 60).floor]).toEqual([end, end])
+    const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    let a: THREE.Object3D | null = null, b: THREE.Object3D | null = null
+    try {
+      a = part.make(w.shape(0), {} as never)
+      b = plain.parts[PART53]!.make(plain.shape(0), {} as never)
+      const body = a.userData.wreck as WreckBody, g = body.groups!
+      // The body's own smoke and each group's are written anew, each with a lag of its own; nothing else of the stuff is changed.
+      const lagOf = (o: THREE.Object3D): number => { const l = lagsOf(o); expect(l.length).toBeGreaterThan(0); expect(new Set(l).size).toBe(1); return l[0]! }
+      for (const o of [body.object, ...g.bodies.map((q) => q.object)]) {
+        for (const m of stuffs(o)) { expect(m.vertexShader.includes(OLD_LINE)).toBe(false); expect(!!m.uniforms.uLag).toBe(m.vertexShader.includes('uLag')) }
+        expect(stuffs(o).filter((m) => m.uniforms.uLag).length).toBeGreaterThan(0)
+      }
+      for (const at of ['17.1~40', '25.1', '32.1', '36.4+~12', '40.2', '46.4~30', '47.3+~9', '48.4', '51.2']) {
+        const n = first(w.frameOf(at)), s = w.stateOn(n), run = w.shape(n).v![1]!
+        part.pose!(a, w.shape(n), {} as never)
+        expect(g.apart).toBe(true)
+        expect(lagOf(body.object) + s.floor).toBeCloseTo(run, 6)
+        g.bodies.forEach((q, k) => expect(lagOf(q.object) + s.floors![k]!).toBeCloseTo(run, 6))
+        // Everything but the smoke's lag is the plain wreck's picture on that frame.
+        plain.parts[PART53]!.pose!(b, plain.shape(n), {} as never)
+        expect([at, all(a)]).toEqual([at, all(b)])
+      }
+      // From the walk on no body lags: the smoke is the old film's.
+      for (const k of [0, 1, 45, 329]) {
+        part.pose!(a, w.shape(border + k), {} as never)
+        expect(lagOf(body.object)).toBe(0)
+        for (const q of g.bodies) expect(lagOf(q.object)).toBe(0)
+        plain.parts[PART53]!.pose!(b, plain.shape(border + k), {} as never)
+        expect(all(a)).toEqual(all(b))
+      }
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (a) part.drop?.(a); if (b) plain.parts[PART53]!.drop?.(b) }
   })
 })

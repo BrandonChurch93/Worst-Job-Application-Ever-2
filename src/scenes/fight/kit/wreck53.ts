@@ -20,6 +20,9 @@ export const PART53 = 'fight-wreck-53'
 export interface Clock53 { fps: number; exact(at: string): number }
 // The moments handed in with it, each as a frame of the scene. Left out, or null: the place wreck-plan53.ts falls back on.
 export type Moments53 = Partial<Record<Moment53, number | null>>
+// What is switched, each off unless asked for; with all of it off the wreck is as it is without this argument, to the last number.
+// smoke 'runs': the smoke over the big holes rises at the old film's own rate through the whole fight, the same in every group (wreck-body.ts, WreckMake.smoke).
+export interface Switches53 { smoke?: 'old' | 'runs' }
 
 const PLACE = /^(@[a-z]+|\d+\.[1-4]\+?)(?:~(-?\d+))?$/
 // A place of the table cut into its bar and beat (or its moment) and its frames after it.
@@ -55,7 +58,7 @@ export interface Wreck53 {
 // The floor lies at rest under the wreck until the wreck is settled, unless a room is in the scene (wreck.ts, wreckRoomIs): then the wreck rides the room's nine slabs.
 const AT_REST: readonly THREE.Matrix4[] = Array.from({ length: 9 }, () => new THREE.Matrix4())
 
-export function wreck53(clock: Clock53, moments: Moments53 = {}): Wreck53 {
+export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switches53 = {}): Wreck53 {
   if (!(clock.fps > 0)) throw new Error('wreck53: the clock handed in has no rate')
   const memo = new Map<string, number>()
   // The scene's frame of a place of the table: frames come from the clock handed in, and from nowhere else.
@@ -99,10 +102,15 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}): Wreck53 {
     return {
       sweep: 'left-first', groups: apart, cracks: CRACKS53,
       burstsAt: BURST_HITS53.map(floorOn), after: BURST_HITS53.map((at) => secondsOf(at) - first), far: FAR_HITS53.map((at) => secondsOf(at) - first), carry: MACHINE_CARRY, stone: 'side',
-      cap: null, dust: { far: FAR_HITS53.map(floorOn), thin: null }, dusk: { from: floorOn(DUSK_HIT53) }, sight: null, low: null
+      cap: null, dust: { far: FAR_HITS53.map(floorOn), thin: null }, dusk: { from: floorOn(DUSK_HIT53) }, sight: null, low: null,
+      ...(runs ? { smoke: 'runs' as const } : {})
     }
   }
   const settled = frameOf(SETTLED53)
+  // The smoke's running frame on the scene's frame `n`: the old film's frame of the border, counted back from the border at the old film's own rate. From the
+  // border on there is none (-1): there the floor's own clock stands on that frame, and the smoke is the old film's.
+  const runs = switches.smoke === 'runs', border = frameOf(BORDER53), last = FLOOR53[FLOOR53.length - 1]![1]
+  const runOn = (n: number): number => (n >= border ? -1 : last - (border - n) * rate)
   const maker: PartMaker = {
     key: (s) => (s.kind === 'anchor' ? PART53 : ''),
     make(): THREE.Object3D {
@@ -115,14 +123,15 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}): Wreck53 {
       const body = o.userData.wreck as WreckBody, v = s.v
       if (!v || v.length < 3) { o.visible = false; return }
       o.visible = true
-      body.pose(unpackState(v.slice(1), CRACKS53.length), { slabs: wreckRoom()?.slabs ?? (v[0] ? null : AT_REST), faded: wreckRoom()?.faded ?? null })
+      const run = runs ? v[1]! : -1
+      body.pose(unpackState(v.slice(runs ? 2 : 1), CRACKS53.length), { slabs: wreckRoom()?.slabs ?? (v[0] ? null : AT_REST), faded: wreckRoom()?.faded ?? null, run: run < 0 ? null : run })
     },
     drop(o): void { (o.userData.wreck as WreckBody | undefined)?.dispose() }
   }
   return {
     part: PART53,
     parts: { [PART53]: maker },
-    shape: (n) => ({ id: PART53, part: PART53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= settled ? 1 : 0, ...packState(stateOn(n), CRACKS53.length)] }),
+    shape: (n) => ({ id: PART53, part: PART53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= settled ? 1 : 0, ...(runs ? [runOn(n)] : []), ...packState(stateOn(n), CRACKS53.length)] }),
     stateOn, frameOf, plan, groups
   }
 }
