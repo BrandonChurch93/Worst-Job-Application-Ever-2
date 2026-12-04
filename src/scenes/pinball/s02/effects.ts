@@ -13,6 +13,8 @@ const CHUTE = { dark: 0.7, over: 10 }
 const BEACON = { at: 3 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
 const COAL = { wisp: 0.25, glow: 0.8 }
+// The lamps' burst on a cup's blow: how bright at the blow, and over how many frames it dies.
+const FLASH = { most: 0.8, frames: 6 }
 // Where the paper blows: the middle of the Office board, down its tier.
 const PAPER = { down: 5 }
 // The cup a bolt jumps to from the cup that struck: the next of the three.
@@ -38,6 +40,10 @@ export const draw: Draw = ({ n }, out) => {
       fx.coins(out, { id, at: { x: cup.c[0], y: cup.c[1], z: floorZ(OFFICE) }, age: n - b.n })
     }
   })
+
+  // 1b. THE OFFICE'S LAMPS FLASH on every blow of a cup: a burst on the Office's bank that dies over FLASH.frames, so the cup's answer is seen at once.
+  const last = Math.min(...cupBlows().filter((b) => b.n <= n).map((b) => n - b.n), Infinity)
+  if (last < FLASH.frames) fx.lamps(out, { banks: [1, 1, 1], flash: [0, FLASH.most * (1 - last / FLASH.frames), 0] })
 
   // 2. THE SMOULDER: nothing before the blow he first smokes at; a wisp to the storm; then it rises to the glow he keeps to the slam.
   const smoke = frame('firstSmoke')
