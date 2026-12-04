@@ -1,4 +1,4 @@
-// The places his path is blocked on, page px (x right, y down) and px over the floor. Each is PICKED for the first pass; the owner is named.
+// The places his path is blocked on, page px (x right, y down) and px over the floor. Each is PICKED for the first pass, and each says whose figure it is.
 export const PLACES = {
   // arena: the socket the button is torn from.
   socket: [960, 960],
