@@ -419,4 +419,108 @@ describe('the heat the finishing blast leaves in the ground', () => {
     expect(rag.gap[1]).toBeGreaterThan(rag.gap[0])
     expect(src).toContain('veinCore = max( veinCore, part * lit * ragGap * ( 1.0 - smoothstep( 0.8 * ragW, 2.4 * ragW, far ) ) );')
   })
+
+  it("state C4 takes away and breaks up only: two places out, no fork burning, the light beside a seam a lip, the net in unlike pieces, the veins in short strokes under 5 px wide, lumps of three sizes (the sheet critic on sheets 93a and 93b, 11:13 PM MT, December 2)", () => {
+    // (The critic: "it only takes away and breaks up, no new light": "(a) the light round the stone out, both X's (film (598, 490) and about x 707); (b) the bar at x 633
+    // to 673 broken or out (I measure 42 by 11 px); (c) on 10106 lumps of unlike size, a few large, many small, none in rows, the left smear out; (d) the level band at the
+    // top of the strip out or broken; (e) the dashes fewer and unlike, or out". The Builder, 11:18 PM MT: never yellow, no level raised, only falling.)
+    const L = HEAT.light, src = readFileSync(new URL('../src/arena/wounds/stuff.ts', import.meta.url), 'utf8')
+    // (a) The two places, in arena px (film x - 660, 270 - film y in the walk's view), each dark for 14 px or more round its middle, and clear of the button's ring.
+    expect(L.out.length).toBe(2)
+    for (const [film, o] of [[[598, 490], L.out[0]!], [[707, 490], L.out[1]!]] as const) {
+      expect(Math.abs(o[0] - (film[0] - 660))).toBeLessThanOrEqual(6)
+      expect(Math.abs(o[1] - (270 - film[1]))).toBeLessThanOrEqual(6)
+      // (wLightOut: nothing where exp(-d2) > 0.6, d < 0.71 of the half size)
+      expect(0.71 * Math.min(o[2], o[3])).toBeGreaterThanOrEqual(12)
+      expect(Math.max(o[2], o[3])).toBeLessThanOrEqual(30)
+      // The whole button with its dark rim is film x 566 to 752, y 344 to 418: the place's soft edge (1.27 of its half height) ends under it.
+      expect(270 - (o[1] + 1.27 * o[3])).toBeGreaterThan(418 + 30)
+    }
+    // No fork burns: a seam and a coals' joint are dark at the place where three meet, and the light beside a seam goes with it.
+    for (const f of [L.forks.seam, L.forks.coal]) { expect(f[0]).toBeGreaterThanOrEqual(0.1); expect(f[1]).toBeGreaterThan(f[0]) }
+    expect(src).toContain('float seamFork = smoothstep( ${glx(HEAT.light.forks.seam[0])}, ${glx(HEAT.light.forks.seam[1])}, wFork( sq * ${glx(HEAT.seam.cell)} + 71.0 ).y );')
+    expect(src).toContain('        arm *= seamFork;\n')
+    expect(src).toContain('        halo *= seamFork;\n')
+    expect(src).toContain('* coalLine * coalFork * netK + ${glx(HEAT.light.coal.lip[0])} * coalLip * coalLip * coalFork * ( 1.0 - coalLine ) )')
+    // (e) The light beside a seam is a lip of 6 px or less (the seams' unit is 1 / HEAT.seam.cell px), no field for the net to cut into dashes; the net lets fewer
+    // pieces through than in state C3 and has a wider noise in it.
+    expect(L.halo / HEAT.seam.cell).toBeLessThanOrEqual(6)
+    expect(L.net.piece[0]).toBeGreaterThanOrEqual(0.54)
+    expect(L.net.wide[1]).toBeGreaterThanOrEqual(0.3)
+    expect(L.net.wide[1]).toBeLessThanOrEqual(0.6)
+    expect(L.net.wide[0]).toBeLessThan(L.net.fine / 2)
+    // (b), (d) The veins. The core's WHOLE width is 2 * 2.4 * most (the older pin above read the half as the whole): under 5 px.
+    expect(2 * 2.4 * L.veinRag.wide[1]).toBeLessThanOrEqual(5)
+    expect(L.veinRag.wide[1] / L.veinRag.wide[0]).toBeGreaterThanOrEqual(2)
+    // Short unlike strokes: a dark gap between any two (a stroke begins past its cell's start and never passes its end), none over 15 px even where the noise
+    // stretches a cell most (a value noise's steepest slope is 1.5 a wave), a share of the cells dark, and no stroke brighter than the vein was.
+    const b = L.brk
+    expect(b.from[0]).toBeGreaterThanOrEqual(0.15)
+    expect(b.from[0] + b.from[1]).toBeLessThan(0.9)
+    const stretch = 1 / (1 - 1.5 * b.warp[0] / b.warp[1])
+    expect(b.cell * (1 - b.from[0]) * stretch).toBeLessThanOrEqual(15)
+    // (MEASURED on draw g25: strokes of 1 to 9 px on a core of up to 4.8 px stood as upright ticks.) No stroke is shorter than the widest core is wide, and the
+    // longest is twice the shortest or more.
+    expect(b.cell * b.long[0]).toBeGreaterThanOrEqual(2 * 2.4 * L.veinRag.wide[1])
+    expect((b.long[0] + b.long[1]) / b.long[0]).toBeGreaterThanOrEqual(2)
+    expect(b.dark).toBeGreaterThanOrEqual(0.25)
+    expect(b.dark).toBeLessThanOrEqual(0.6)
+    expect(b.level[1]).toBeLessThanOrEqual(1)
+    expect(b.level[0]).toBeLessThan(b.level[1])
+    expect(b.side).toBeLessThanOrEqual(1)
+    // The vein nearest the button breaks the same way only outside the whole button's ring (its corner lies up to 29 arena px off the cap's box) and outside
+    // the px where the veins are the join's to the px (veinRing[0]).
+    expect(b.near[0]).toBeGreaterThanOrEqual(L.veinRing[0] + 4)
+    expect(b.near[0]).toBeGreaterThan(29)
+    expect(b.near[1]).toBeGreaterThan(b.near[0])
+    expect(src).toContain('        ragGap *= brK;\n')
+    expect(src).toContain('veinBeside = max( veinBeside, part * lit * mix( ${glx(HEAT.light.brk.side)}, 1.0, brG ) * ( 1.0 - smoothstep( 2.0, ${glx(HEAT.light.veinFar)}, far ) ) );')
+    expect(src).toContain('mix( mix( veins, veinsB, smoothstep( ${glx(HEAT.light.brk.near[0])}, ${glx(HEAT.light.brk.near[1])}, dBoxV ) * uAfter ), veinsP, nearV ) * veinCool')
+    expect(src).toContain('veinsB = max( veinsB, lit * ( brK * ( 1.0 - smoothstep( 1.0, 2.8, far ) ) + 0.22 * brG * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );')
+    expect(src).toContain('veinsP = max( veinsP, min( 1.0, part ) * lit * ( ragGap * ( 1.0 - smoothstep( 1.0 * ragW, 2.8 * ragW, far ) ) + 0.22 * ragGap0 * brG * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );')
+    // The light beside a vein and its soft glow lie in groups (a smooth noise along the vein), not cut by the strokes: no upright ticks.
+    expect(b.group[2]).toBeGreaterThan(b.group[1])
+    expect(b.group[0]).toBeGreaterThanOrEqual(1.5 * b.cell)
+    // (e) The strewn dashes are the join's flecks on the kept ground. Outside the ring, south of the button's own height and well clear of the words (arena y 162
+    // to 181), they stand only in patches: a factor of at most 1, eased in with the walk; in the ring and with the heat off it is not there.
+    const ft = L.fleckThin
+    expect(ft[2]).toBeGreaterThan(ft[1])
+    expect(ft[1]).toBeGreaterThanOrEqual(0.4)
+    expect(ft[3]).toBeLessThanOrEqual(162 - 60)
+    expect(src).toContain('mix( wave, ${glx(HEAT.light.fleckStill)}, calm ) * mix( 1.0, wVeinLeft( p, frame ), ring ) * thin')
+    expect(src).toContain('  float thin = mix( 1.0, smoothstep( ${glx(HEAT.light.fleckThin[1])}, ${glx(HEAT.light.fleckThin[2])}, wNoise( p * ${glx(HEAT.light.fleckThin[0])} + 301.0 ) ), calm * ( 1.0 - smoothstep( ${glx(HEAT.light.fleckThin[3] - 20)}, ${glx(HEAT.light.fleckThin[3])}, p.y ) ) );')
+    // The stroke's own factor, in numbers, is never over 1 for any cell: it only takes away.
+    const ss = (a: number, c: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (c - a))); return t * t * (3 - 2 * t) }
+    let most = 0, dark = 0, seen = 0
+    for (let h1 = 0; h1 <= 1; h1 += 0.1) for (let h2 = 0; h2 <= 1; h2 += 0.1) for (let h3 = 0; h3 <= 1; h3 += 0.1) for (let f = 0; f < 1; f += 0.02) {
+      const s0 = b.from[0] + b.from[1] * h1, e = Math.min(1, s0 + b.long[0] + b.long[1] * h2)
+      const k = ss(s0 - 0.05, s0 + 0.05, f) * (1 - ss(e - 0.05, e + 0.05, f)) * (b.level[0] + (b.level[1] - b.level[0]) * h3)
+      most = Math.max(most, k); seen++
+      if (f < b.from[0] - 0.05) { dark++; expect(k).toBe(0) }
+    }
+    expect(most).toBeLessThanOrEqual(1)
+    expect(most).toBeGreaterThan(0.9)
+    expect(dark).toBeGreaterThan(1000)
+    expect(seen).toBeGreaterThan(60000)
+    // (c) Lumps of three sizes: a few large (twice the middle size or more), many small; a dark joint where two sizes meet; all three uses of the lumps take them.
+    const z = L.sizes
+    expect(1 / z.big[1]).toBeGreaterThanOrEqual(1.8)
+    expect(z.small[1]).toBeGreaterThanOrEqual(1.25)
+    expect(z.small[0]).toBeLessThan(z.big[0])
+    // (the sizes' noise lies round 0.5: fewer places over big[0] than under small[0])
+    expect(z.big[0] - 0.5).toBeGreaterThan(0.5 - z.small[0])
+    expect(z.joint).toBeGreaterThan(0)
+    expect(src).toContain('  G.x = min( G.x, ${glx(HEAT.light.sizes.joint)} * min( abs( n - ${glx(HEAT.light.sizes.big[0])} ), abs( n - ${glx(HEAT.light.sizes.small[0])} ) ) );')
+    expect(src).toContain('        tornF = wLumps( tornF, vP, 1.0 );\n')
+    expect(src).toContain('        vtF = wLumps( vtF, vP, 1.0 );\n')
+    expect(src).toContain('        coalF = wLumps( coalF, vP, coalUp );\n')
+    // No level is raised by it: the levels of state C3 stand (line, beside, the coals' and the cores' own, the hottest the light may be).
+    expect(L.line).toBe(2.1)
+    expect(L.beside).toBe(1.7)
+    expect(L.coal.line).toEqual([1.1, 2.0])
+    expect(L.cores.level).toEqual([0.38, 0.95])
+    expect(L.most).toEqual([0.8, 2.0])
+    expect(L.veinHot).toBe(1.5)
+    expect(L.veinBeside).toBe(0.6)
+  })
 })
