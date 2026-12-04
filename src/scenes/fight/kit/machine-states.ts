@@ -93,6 +93,10 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   if (wings.length !== 2) throw new Error('machine states: wings not found')
   const guard = body.children.find((c) => c.type === 'Group' && c.children.some((w) => (w as THREE.Mesh).material === kit.glass))
   if (!guard) throw new Error('machine states: guard not found')
+  const hatch = body.children.find((c) => c.type === 'Group' && c.children.some((w) => (w as THREE.Mesh).material === kit.hatch))
+  const hatchSeam = one('hatch seam', hatch?.children.find((c) => isBasic((c as THREE.Mesh).material) && ((c as THREE.Mesh).material as Basic).userData.base !== undefined) as THREE.Mesh | undefined)
+  const sparks = dress.children.filter((c) => (c as THREE.Sprite).isSprite && (c as THREE.Sprite).material.color.r > 2 * (c as THREE.Sprite).material.color.g).map((c) => (c as THREE.Sprite).material)
+  if (sparks.length !== FURNACE.embers) throw new Error('machine states: the furnace sparks have changed')
   const chips = object.getObjectByName('boss-look1-fx')?.children[1] as THREE.InstancedMesh | undefined
   if (!chips || !chips.isInstancedMesh) throw new Error('machine states: the old chips not found')
   const legs = [0, 1, 2, 3].map((i) => ({ upper: figure.getObjectByName(`thigh.${i}`), lower: figure.getObjectByName(`shin.${i}`), foot: figure.getObjectByName(`foot.${i}`) }))
@@ -159,6 +163,8 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       if (ember) ember.color.multiplyScalar(lampOf(LAMP.blades))
       helmLine.color.multiplyScalar(lampOf(LAMP.helm))
       deckSeam.color.multiplyScalar(lampOf(LAMP.hull))
+      hatchSeam.color.multiplyScalar(lampOf(LAMP.hull))
+      for (const m of sparks) m.opacity *= Math.min(1, lampOf(LAMP.hull))
       floorGlow.opacity *= Math.min(1, lampOf(LAMP.hull))
       pool.opacity *= Math.min(1, lampOf(LAMP.hull))
       fire.scale.z *= Math.min(1, lampOf(LAMP.hull))
@@ -250,5 +256,5 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       })
     }
   }
-  return { set, found: { lamps: 5, helmHalves: halves.length, wings: wings.length, deckSeams: deckSeams.length, legs: legs.length, ember: ember ? 1 : 0 } }
+  return { set, found: { lamps: 5, helmHalves: halves.length, wings: wings.length, deckSeams: deckSeams.length, legs: legs.length, ember: ember ? 1 : 0, sparks: sparks.length } }
 }

@@ -44,6 +44,7 @@ const SETS = {
     { label: `${label}, high eye from the rear`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: low(1230, 560, 4, 40, 90) },
     { label: `${label}, high eye from the side`, layer: 's1', place: '9.1', turret, more: { glass: 0 }, cam: low(1200, 560, 3.2, 40, 0) }
   ])) },
+  dark: { cols: 2, w: 700, h: 394, shots: [{ label: '34.1 straight down', layer: 's5', place: '34.1', cam: top(1040, 550, 3.6) }, { label: '34.1 low', layer: 's5', place: '34.1', cam: low(1040, 550, 3.2) }, { label: '34.1 low from the rear', layer: 's5', place: '34.1', cam: low(1040, 550, 3.2, 50, 100) }, { label: '34.1 low from the front', layer: 's5', place: '34.1', cam: low(1040, 550, 3.2, 50, -100) }] },
   kit: { cols: 4, w: 640, h: 360, shots: [
     ...[0, 0.5, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) })),
     { label: 'guard on', layer: 's5', place: '33.1', more: { glass: 1, guard: true, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) },

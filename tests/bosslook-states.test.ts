@@ -26,7 +26,7 @@ const sums = (o: THREE.Object3D): string => {
 describe('the machine of the fight scene: states kit, s1 and s5', () => {
   it('finds every part of the old body it writes to', () => {
     const m = make()
-    expect(m.states.found).toEqual({ lamps: 5, helmHalves: 2, wings: 2, deckSeams: 2, legs: 4, ember: 1 })
+    expect(m.states.found).toEqual({ lamps: 5, helmHalves: 2, wings: 2, deckSeams: 2, legs: 4, ember: 1, sparks: 30 })
     m.look.dispose()
   })
 
