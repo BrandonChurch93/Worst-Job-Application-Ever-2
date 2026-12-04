@@ -196,7 +196,12 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
 // when it has run down. The ribs of the sweep lie at another place in every picture (a drum of even ribs would itself stand still).
 // T30 d (he is never lost in it): the sweep is thin, three ribs of glass over 36 degrees behind each wing and each rib lower than the one before it, so
 // that there is no drum, no rim and no flat top: post and arrow are read through it, and the sweep of the wing ahead of him ends short of him.
-export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6, far: [1, 0.8, 0.6, 0.42], bay: 0.7 }
+export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6, far: [1, 0.8, 0.6, 0.42, 0.34, 0.27], sweep: 4, fade: [1, 0.75, 0.5], pace: [5.2, 7.4], bay: 0.7 }
+// (pin_s01, 6:55 AM: the far wings' fans stood as bright on the last turns as before.) The glass's colour barely dims it: its brightness is what it
+// mirrors. So a wing away from him and every rib are drawn THINNER GLASS too (the glass's own density, its second coordinate, at the same share as
+// its colour), and both fall further with the door's PACE: the first `sweep` levels of `far` by the sweep's share as before, the further ones as the
+// pace goes from the first to the second figure of `pace` (turns a second: the whirl as he strikes it, the whirl of the last turns); `fade` is a
+// rib's own share over the same pace.
 /** This kit's own picture switches, each on by default and each off alone (they lie here until wiring gives them a home in ../switches):
  *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
@@ -277,7 +282,7 @@ const WING_MID = [(OLD_DOOR.post + 4 + OLD_DOOR.reach) / 2, OLD_DOOR.foot + OLD_
 const rip = { q: new THREE.Quaternion(), z: new THREE.Vector3(0, 0, 1), axis: new THREE.Vector3(), mid: new THREE.Vector3() }
 const whirling = new WeakMap<THREE.Object3D, Whirling>()
 const whirl: PartMaker = {
-  key: (s) => (s.kind === 'anchor' ? `whirl-4|${s.id}` : ''),
+  key: (s) => (s.kind === 'anchor' ? `whirl-5|${s.id}` : ''),
   make(s, ctx) {
     const o = buildRevolving(zoneOf(s), ctx)
     const rotor = o.children[0]!
@@ -300,11 +305,14 @@ const whirl: PartMaker = {
         // (5:46 AM, seen: the brightest things of the whirling door were the two sharp wings AWAY from him, the page's glass with its bright edge.
         // While it whirls the wings of his bay keep their colour and stand bolder; a wing away from him is drawn in its own glass at a share
         // `far` of its colour, the lower the faster the door turns, and at its own thickness. At rest the old glass of four, untouched.)
-        const tones = j !== 0 ? undefined : WHIRL.far.map((level) => {
-          if (level >= 1) return wing
-          const g = wing.clone()
+        const tones = (j !== 0 ? WHIRL.fade : WHIRL.far).map((level) => {
+          const whole = j !== 0 ? pale : wing
+          if (level >= 1) return whole
+          const g = whole.clone()
           const c = g.getAttribute('color') as THREE.BufferAttribute | undefined
           if (c) for (let i = 0; i < c.array.length; i++) (c.array as Float32Array)[i] = c.array[i]! * level
+          const d = g.getAttribute('uv') as THREE.BufferAttribute | undefined
+          if (d) for (let i = 0; i < d.count; i++) d.setY(i, d.getY(i) * level)
           made.push(g)
           return g
         })
@@ -366,6 +374,8 @@ const whirl: PartMaker = {
       w.rotor.position.z += OLD_DOOR.reach * Math.sin(tip) * Math.max(Math.abs(Math.sin(z)), Math.abs(Math.cos(z)))
     }
     const share = smear / WHIRL.full
+    // How far the door's pace has come from the whirl as he struck it to the whirl of the last turns, 0 to 1 (the pace rides behind the wings' eight).
+    const fast = smooth(((wings[8] ?? 0) - WHIRL.pace[0]!) / (WHIRL.pace[1]! - WHIRL.pace[0]!))
     const count = Math.max(1, Math.min(WHIRL.ribs, Math.ceil(share * WHIRL.ribs)))
     // The wings of his bay: a wing that passes within `bay` balls of his middle (the part's own frame: x as the page's, y against the page's).
     const nearWing = [0, 1, 2, 3].map((k) => { const a = w.rotor.rotation.z + k * QUARTER; return CLEAR.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < WHIRL.bay) })
@@ -374,12 +384,13 @@ const whirl: PartMaker = {
         const near = nearWing[rib.wing]!
         const across = near ? 1 + (WHIRL.bold - 1) * Math.min(1, share) : 1
         const tones = rib.tones ?? []
-        rib.mesh.geometry = (near ? tones[0] : tones[Math.round(Math.min(1, share) * (tones.length - 1))]) ?? rib.mesh.geometry
+        rib.mesh.geometry = (near ? tones[0] : tones[Math.round(Math.min(1, share) * (WHIRL.sweep - 1)) + Math.round(fast * (tones.length - WHIRL.sweep))]) ?? rib.mesh.geometry
         rib.mesh.scale.set(rib.wing % 2 === 0 ? 1 : across, rib.wing % 2 === 0 ? across : 1, 1)
         rib.mesh.visible = smear > WHIRL.least && torn < 0 && (wings[rib.wing] ?? -1) < 0
         continue
       }
-      // Each rib lies where the wing was a little earlier: behind it, against the turn.
+      // Each rib lies where the wing was a little earlier: behind it, against the turn; the faster the door, the thinner its glass.
+      rib.mesh.geometry = rib.tones?.[Math.round(fast * (WHIRL.fade.length - 1))] ?? rib.mesh.geometry
       const back = ((rib.j + u * share) * smear) / count
       rib.mesh.rotation.z = back
       rib.mesh.scale.z = 1 - WHIRL.lower * rib.j
@@ -1281,6 +1292,8 @@ export interface PartsAt {
   door: number
   smear: number
   scatter: number
+  // Turns a second the door turns at, before the win's front view of it (absent or 0: none; the win's door is drawn as it was).
+  pace?: number
   // The firehouse's door: how far it is raised (0 shut, 1 its whole travel), the pixels its middle buckles into the bay, the radians it lies skewed, the
   // pixels its foot leans forward (the last two absent: none).
   house: { raise: number; bow: number; skew?: number; lean?: number }
@@ -1565,7 +1578,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
 }
 
 // THE PAGE'S OWN SIGNS ON THE MODELS (T78 d). The page lays each model's sign as a shape of words on its roof (sign.<the model>), and the old model
@@ -1614,7 +1627,7 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   // part's anchor stood, and the old part's other shapes stay on the list under it.
   const stands: Record<string, { part: string; v: number[] }> = {}
   const wings = s.wings ?? [-1, -1, -1, -1, 0, 0, 0, 0]
-  if (s.smear > WHIRL.least || s.torn >= 0 || wings.slice(0, 4).some((t) => t >= 0)) stands[WHIRL.old] = { part: WHIRL.part, v: [s.door, s.smear, s.scatter, s.ball[0], s.ball[1], s.torn, SWITCH.breakHqDoors ? 1 : 0, s.lie ?? s.door, s.front === false ? 0 : 1, ...wings] }
+  if (s.smear > WHIRL.least || s.torn >= 0 || wings.slice(0, 4).some((t) => t >= 0)) stands[WHIRL.old] = { part: WHIRL.part, v: [s.door, s.smear, s.scatter, s.ball[0], s.ball[1], s.torn, SWITCH.breakHqDoors ? 1 : 0, s.lie ?? s.door, s.front === false ? 0 : 1, ...wings.slice(0, 8), s.pace ?? 0] }
   if (s.hq > 0 || s.glass || s.column) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq, s.glass?.[0] ?? -1, s.column ?? 0, s.column && s.rooms ? 1 : 0, ...(s.column ? s.bars ?? s.rooms ?? [] : [])] }
   const slings = [s.since['street.sling.left'] ?? LONG_AGO, s.since['street.sling.right'] ?? LONG_AGO]
   if (KIT_SWITCH.slingJolt && Math.min(...slings) < JOLT.seconds) stands[JOLT.old] = { part: JOLT.part, v: slings }
