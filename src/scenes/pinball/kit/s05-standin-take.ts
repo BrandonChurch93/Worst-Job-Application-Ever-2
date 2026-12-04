@@ -13,7 +13,10 @@ import { MID, TH, TIER_Y, floorZ, holdOf, railOf, table } from '../../../table/l
 import { RIDE_FRAMES, RIDE_STEP, rideAt } from './s05-pipe'
 import { EV, FULL, clamp01, type BallAt, type Fire, type P3, type St, type Take } from './s05-shape'
 
-import { at } from '../clock'
+import { at as nameAt, has } from '../clock'
+// A NAME THE TAKE DOES NOT CARRY NEVER COMES: its frame is read as one after the scene's last, so that every thing hung on it has not begun
+// on any frame of the scene and nothing stops for want of it.
+const at = (name: string): number => (has(name) ? nameAt(name) : nameAt(EV.cutPage) + 1)
 import * as path from './path'
 import * as before from './standin-s04-take'
 
