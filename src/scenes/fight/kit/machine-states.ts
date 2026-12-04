@@ -24,6 +24,8 @@ export interface MachineStates {
   tip?: readonly [fore: number, left: number]
   press?: number
   chips?: boolean
+  floor?: number
+  seam?: number
 }
 
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
@@ -69,7 +71,8 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const kneeRing = all.find((m) => m.geometry.type === 'TorusGeometry' && (m.geometry as THREE.TorusGeometry).parameters.radius === ARMOUR.kneeSeam.r)
   const knees = one('knee lamps', kneeRing)
   const greaves = one('greave lamps', all.find((m) => m.geometry.type === 'BoxGeometry' && isBasic(m.material) && under(m, /^(thigh|shin)\./)))
-  const hullLine = one('hull seam lamps', all.find((m) => boxed(m, ARMOUR.seam.long, ARMOUR.seam.wide)))
+  const hullSeams = all.filter((m) => boxed(m, ARMOUR.seam.long, ARMOUR.seam.wide))
+  const hullLine = one('hull seam lamps', hullSeams[0])
   const helmEdges = all.filter((m) => boxed(m, ARMOUR.helm.edge.wide, ARMOUR.helm.edge.wide))
   const helmLine = one('helm lamps', helmEdges[0])
   const hotEdge = (c: THREE.Object3D): c is THREE.Mesh => isBasic((c as THREE.Mesh).material) && ((c as THREE.Mesh).material as Basic).vertexColors && !((c as THREE.Mesh).material as Basic).transparent
@@ -183,6 +186,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     const live = kneeRing!.visible && figure.visible
     const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1)
     const eye = Math.max(0, s.eye)
+    for (const m of hullSeams) m.scale.set(1, s.seam ?? 1, s.seam ?? 1)
     if (live) {
       greaves.color.multiplyScalar(lampOf(LAMP.greaves))
       knees.color.multiplyScalar(lampOf(LAMP.knees))
@@ -194,8 +198,9 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       deckSeam.color.multiplyScalar(lampOf(LAMP.hull))
       hatchSeam.color.multiplyScalar(lampOf(LAMP.hull))
       for (const m of sparks) m.opacity *= Math.min(1, lampOf(LAMP.hull))
-      floorGlow.opacity *= Math.min(1, lampOf(LAMP.hull))
-      pool.opacity *= Math.min(1, lampOf(LAMP.hull))
+      const floor = Math.min(1, Math.max(0, s.floor ?? lampOf(LAMP.hull)))
+      floorGlow.opacity *= floor
+      pool.opacity *= floor
       fire.scale.z *= Math.min(1, lampOf(LAMP.hull))
       fire.visible = lampOf(LAMP.hull) > 0.02
       slit.color.multiplyScalar(eye)
