@@ -61,7 +61,7 @@ export const cardsOf = (burst: number, struck?: number): number => {
   return k >= at(DEATH.late.back) - at(DEATH.late.at) ? 1 : 1 - part(k, DEATH.late.lamps[0], DEATH.late.lamps[1])
 }
 export const CARDS = [50, 52] as const
-export const FOLD = { on: trial3('fold'), blade: 0, up: 18, from: '53.3', over: 6, until: '54.1' } as const
+export const FOLD = { on: trial3('fold'), blade: 0, up: 25, from: '53.3', over: 6, until: '54.1' } as const
 export const foldOf = (burst: number): number => {
   if (!FOLD.on || past(burst, FOLD.until) >= 0) return 0
   const k = part(past(burst, FOLD.from) + FOLD.over, 0, FOLD.over)

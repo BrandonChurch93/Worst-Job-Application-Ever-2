@@ -246,7 +246,7 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
   it('one crown blade folds up for the death row only: eased in over the six frames before 53.3, full on it, held, let go on 54.1, and no other body turns, moves or grows', () => {
     const since = (n: number): number => (n - at(DEATH.from)) / GRID.fps
     const a = at(FOLD.from), b = at(FOLD.until)
-    expect([a + 7004, b + 7004, FOLD.over, FOLD.up, FOLD.blade]).toEqual([12548, 12605, 6, 18, 0])
+    expect([a + 7004, b + 7004, FOLD.over, FOLD.up, FOLD.blade]).toEqual([12548, 12605, 6, 25, 0])
     expect(a - FOLD.over + 7004).toBe(12542)
     for (const n of [at('5.1'), at('35.1'), a - FOLD.over - 1, a - FOLD.over, b, b + 1, at('55.4'), at('55.4') + 400]) expect(foldOf(since(n))).toBe(0)
     expect(foldOf(-1)).toBe(0)
