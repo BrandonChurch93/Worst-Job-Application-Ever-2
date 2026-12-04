@@ -30,11 +30,21 @@ def from_table(path):
     return [{'n': int(float(r['frame'])), 'ball': r.get('ball', 'he') or 'he', 'strikes': r.get('strikes', ''), 'names': [r.get('name') or 'row %d' % (i + 1)]} for i, r in enumerate(csv.DictReader(open(path)))]
 rows = sorted(from_table(TABLE) if TABLE else from_take(), key=lambda r: (r['n'], r['names'][0]))
 for r in rows: r['kind'] = kind_of(r)
+for a, b in [q.split('=') for q in os.environ.get('PIN_ONE', '').split(',') if '=' in q]:
+    ra = next((r for r in rows if a in r['names']), None); rb = next((r for r in rows if b in r['names']), None)
+    if ra is not None and rb is not None and ra is not rb: rb['names'].append(a); rows.remove(ra)
+WINDOWS = os.environ.get('PIN_WINDOWS', '') == '1'
+if WINDOWS:
+    for nm in ('windowFirst', 'windowsRoof'):
+        if nm in take['frames'] and not any(nm in r['names'] for r in rows): rows.append({'n': take['frames'][nm], 'ball': 'none', 'strikes': 'the windows', 'names': [nm], 'kind': 'window'})
+    rows.sort(key=lambda r: (r['n'], r['names'][0]))
 SERVES = {('seq1', '<module>:cup'): ('cup-drop', ('plunger',)), ('seq1', '<module>:bang0'): ('spring-bang', ('plunger',)), ('seq1', 'build:sl'): ('sling-crack', ('sling',)), ('seq1', 'door:out'): ('door: strike, knocks, throw', ('door',)), ('seq1', 'build:tip'): ('dead-knock', ('flipper',)),
           ('seq2', 'build:kick'): ('cup-kicker or ricochet-knock', ('cup', 'wall', 'target')), ('seq2', 'build:eg'): ('sling-crack', ('sling',)), ('seq2', 'build:clap'): ('thunderclap', ('cup',)), ('seq2', 'build:kn'): ('dead-knock', ('flipper',)), ('seq2', 'build:ld'): ('street-landing', ('wood floor',)), ('seq2', 'build:sg'): ('sling-crack', ('sling',)), ('seq2', 'build:spk'): ('spark-tick', ('wire',)),
           ('seq3', 'build:sl'): ('house-slam', ('house',)), ('seq3', 'build:tp'): ('house-thump', ('house',)), ('seq3', 'build:bg'): ('firehouse-bang', ('house',)), ('seq3', 'build:ln'): ('loans-blow', ('target',)), ('seq3', 'build:sg'): ('sling-crack', ('sling',)), ('seq3', 'build:wk'): ('wall-knock', ('wall',)), ('seq3', 'build:fl'): ('landing on the flipper', ('flipper',)), ('seq3', 'build:ck'): ('the click', ('flipper',)),
           ('seq4c', 'build:wkn'): ('wall-knock', ('wall',)), ('seq4c', 'build:sn'): ('sign-blow', ('house',)), ('seq4c', 'build:sg'): ('sling-crack', ('sling',)), ('seq4c', 'build:st'): ('steel-on-glass', ('steel ball',)), ('seq4c', 'build:ld'): ('landing on the flipper', ('flipper',)), ('seq4c', 'build:cl'): ('the click', ('flipper',)),
           ('seq5', 'build:th'): ('ramp-throw', ('rail',)), ('seq5', 'build:cm'): ('comet-blow', ('door',)), ('seq5', 'build:c2'): ('comet-blow', ('door',)), ('seq5', 'build:sk'): ('sling-crack', ('sling',)), ('seq5', 'door:out'): ('door: strike, knocks, throw', ('door',)), ('seq5', 'build:sg'): ('steel-and-glass', ('door',)), ('seq5', '<module>:pay'): ('payout bang', ('glass floor',)), ('seq5', '<module>:roofb'): ('roof-burst', ('glass floor',)), ('seq5', 'build:ld'): ('carpet-landing', ('carpet',)), ('seq5', 'build:kn'): ('gate-knock', ('gate',)), ('seq5', 'build:bt'): ('door-bat', ('door',)), ('seq5', '<module>:grat'): ('glass-rattle', ('pipe',)), ('seq5', '<module>:PIPEK'): ('pipe-knock', ('pipe',))}
+if WINDOWS:
+    for k in (('seq5', '<module>:pay'), ('seq5', '<module>:roofb')): SERVES[k] = (SERVES[k][0], SERVES[k][1] + ('window',))
 NO_HIT = {('seq1', 'build:clunks'), ('seq1', 'build:tks'), ('seq1', 'ratchet2:out'), ('seq1', '<module>:rub0'), ('seq1', '<module>:rel0'), ('seq1', '<module>:tick'), ('seq2', 'build:coins'), ('seq2', 'build:th'), ('seq2', 'build:tk'), ('seq2', 'build:cl'), ('seq3', 'wind_ticks:out'), ('seq3', 'build:dk'), ('seq3', 'build:fc'), ('seq4c', '<module>:dg0'), ('seq4c', 'build:dg'), ('seq4c', 'build:fx'), ('seq4c', 'wind_short:out'), ('seq4c', 'build:jt'), ('seq5', 'build:cl'), ('seq5', 'alone3:b'), ('seq5', '<module>:hiss')}
 puts = []; allputs = []; strange = set()
 for q in ('seq1', 'seq2', 'seq3', 'seq4c', 'seq5'):
@@ -86,7 +96,7 @@ def recipe(kind, j, bat=False):
     return tail(load('pin-target'), 0.09), 'kept pin-target, 90 ms (THE KIND STRUCK IS NOT IN THE TABLE)', 'WEAK'
 LEAST = float(os.environ.get('PIN_LEAST', '0')); N = len(lay); t3 = lambda m, n: db(m[n * SPF:(n + 3) * SPF]); t1 = lambda m, n: db(m[n * SPF:(n + 1) * SPF]); fr = take['frames']
 def clicks(m): return {k: [fr[k], db(m[fr[k] * SPF:fr[k] * SPF + 1152]), round(db(m[fr[k] * SPF:fr[k] * SPF + 1152]) - max(t1(m, n) for n in range(fr[k] - 6, fr[k])), 1)] for k in ('click1', 'click2', 'click3') if k in fr}
-RISE = float(os.environ.get('PIN_RISE', '0')); RUP = float(os.environ.get('PIN_RISE_UP', '6')); SQMOST = float(os.environ.get('PIN_RISE_SQUEEZE', '4')); HAM = [k for k in ('houseSlam', 'houseThump.1', 'houseThump.2', 'houseThump.3', 'houseKick') if k in fr]; WIN = os.environ.get('PIN_RISE_WIN', '') == '1'; AHEAD = (2880 if WIN else SPF) if RISE > 0 else 0; NEAR = (8 if WIN else 3) * SPF; SMIN = [0.0]; GIVE = float(os.environ.get('PIN_GIVE', '0')) if WIN else 0.0
+RISE = float(os.environ.get('PIN_RISE', '0')); RUP = float(os.environ.get('PIN_RISE_UP', '6')); SQMOST = float(os.environ.get('PIN_RISE_SQUEEZE', '4')); HAM = [k for k in ('houseSlam', 'houseThump.1', 'houseThump.2', 'houseThump.3', 'houseKick') if k in fr]; WIN = os.environ.get('PIN_RISE_WIN', '') == '1'; AHEAD = (2880 if WIN else SPF) if RISE > 0 else 0; NEAR = (8 if WIN else 3) * SPF; SMIN = [0.0]; GIVE = float(os.environ.get('PIN_GIVE', '0')) if WIN else 0.0; HARD = set(q for q in os.environ.get('PIN_RISE_HARD', '').split(',') if q) if WIN else set(); HUP = float(os.environ.get('PIN_RISE_HARD_UP', '6')); HSQ = float(os.environ.get('PIN_RISE_HARD_SQUEEZE', '6')); CAIM = float(os.environ['PIN_CATCH_AIM']) if os.environ.get('PIN_CATCH_AIM') and WIN else None; CTOL = float(os.environ.get('PIN_CATCH_TOL', '0.2' if WIN else '0.1')); HGAP = int(os.environ.get('PIN_RISE_HARD_GAP', '0')) if WIN else 0; HARD = HARD or ({'*'} if HGAP else set()); DOWNMOST = float(os.environ.get('PIN_RUNG_DOWN', '3')); EATMOST = int(float(os.environ.get('PIN_RISE_HARD_EAT', '25')) * 48); SHORTMOST = float(os.environ.get('PIN_RISE_HARD_SHORT', '0')); ONE = dict(q.split('=') for q in os.environ.get('PIN_ONE', '').split(',') if '=' in q)
 def rise_win(m, n):
     t = n * SPF; b = m[max(0, t - 2880):max(1, t - 480)]; cq = np.r_[0, np.cumsum(m[t:t + 1921] ** 2)]; a = max((cq[i + 960] - cq[i]) / 960 for i in range(0, max(1, len(cq) - 960), 48))
     return float(10 * np.log10(a + 1e-12) - 10 * np.log10((b ** 2).mean() + 1e-12))
@@ -96,6 +106,7 @@ def env(at, ln, d, ahead=0):
     return i, e[:N - i]
 def render(cs, bed0):
     S = np.zeros(N)
+    for c in cs: c['cutby'] = 0.0
     for c in cs:
         if c['duck'] > 0: i, e = env(c['at'], c['len'], c['duck'], 0 if (c['row'] or {}).get('inrung') else AHEAD); S[i:i + len(e)] += e; c['env'] = (i, e); c['env0'] = env(c['at'], c['len'], c['duck'])
         else: c['env'] = None
@@ -114,9 +125,14 @@ def render(cs, bed0):
                     i, e = o['env']; lo, hi = max(i, at), min(i + len(e), at + len(x))
                     if hi > lo: Sk[lo - at:hi - at] -= e[lo - i:hi - i]
                     if o['at'] > at:
-                        i, e = env(o['at'], o['len'], o['duck'], int(np.clip(o['at'] - at - (2400 if WIN and c.get('isrung') else 1152) - 96, 0, AHEAD)) if o['env'][0] < o['env0'][0] else 0); lo, hi = max(i, at), min(i + len(e), at + len(x))
+                        i, e = env(o['at'], o['len'], o['duck'], int(np.clip(o['at'] - at - max(1152 if c.get('isrung') else 480, (2400 if WIN and c.get('isrung') else 1152) - o.get('eat', 0)) - 96, 0, AHEAD)) if o['env'][0] < o['env0'][0] else 0); lo, hi = max(i, at), min(i + len(e), at + len(x))
                         if hi > lo: Sk[lo - at:hi - at] += e[lo - i:hi - i]
         if WIN: Sk = np.clip(Sk, -DUCKMOST, 0.0)
+        for o in cs if WIN and not c['hold'] else []:
+            sh = o.get('short', 0.0)
+            if sh > 0 and at < o['at'] and o['at'] - at < NEAR:
+                keep = max(1152 if c.get('isrung') else 480, (2400 if c.get('isrung') else 1152) - o.get('eat', 0)); s0 = max(at + keep, o['at'] - 3840); a = 960 if s0 == o['at'] - 3840 else 240; i0 = s0 - at
+                if i0 < len(x): e = np.full(len(x) - i0, -sh); k = min(a, len(e)); e[:k] = -sh * (0.5 - 0.5 * np.cos(np.pi * np.arange(k) / a)); Sk[i0:] += e; c['cutby'] = max(c.get('cutby', 0.0), sh)
         if GIVE > 0 and not c['hold']:
             Gk = G[at:at + len(x)].copy()
             for o in cs:
@@ -148,13 +164,13 @@ def measure(cs, out, gn=None):
 SAME = dict(q.split('=') for q in os.environ.get('PIN_SAME', '').split(',') if '=' in q); layer = np.zeros(N); added = []; LANE = []; LSTEP = 1.0; SQAT = []; BATS = []; BAT1 = float(os.environ.get('PIN_BAT', '-13')); BSTEP = 2.0; SILLU = float(os.environ.get('PIN_SILL_UNDER', '-1')); CK6 = sorted((fr[k], k) for k in ('click1', 'click2', 'click3') if k in fr); RUNGS = [k for k in ('plungerBlow', 'doorStrike', 'doorThrow', 'tripleKick', 'houseKick', 'signHit', 'steelHit', 'rampThrow', 'hqStrike') if k in fr] + sorted((k for k in fr if re.match(r'^doorCatch(\.\d+)?$', k)), key=lambda k: fr[k]) + [k for k in ('windowsRoof',) if k in fr]; before_click = []
 for r in rows: r['duck'] = 0.0; r['up'] = 0.0
 need = lambda r: max(r['over_db'], r.get('grp_db', -99.0)) if r.get('with') else r['over_db']; DUCKMOST = float(os.environ.get('PIN_DUCK_MOST', '9')); UPMOST = 12.0; SOFT = -30.0
-for r in rows: r['close'] = any(0 < r['n'] - q['n'] <= 2 for q in rows); r['rattle'] = r['kind'] == 'cup' and r['close']; r['inrung'] = next((k for k in RUNGS if 0 < r['n'] - fr[k] <= 2), None)
+for r in rows: r['hard'] = bool(set(r['names']) & HARD) or (HGAP > 0 and r['kind'] != 'window' and r['n'] - max([q['n'] for q in rows if q['n'] < r['n']] + [-99]) >= HGAP); r['close'] = any(0 < r['n'] - q['n'] <= 2 for q in rows); r['rattle'] = r['kind'] == 'cup' and r['close']; r['inrung'] = next((k for k in RUNGS if 0 < r['n'] - fr[k] <= 2), None)
 want = lambda r: min(need(r), r['rise'] - RISE + LEAST) if RISE > 0 and not r['rattle'] and not r['inrung'] and 'rise' in r else need(r)
 under0 = sum(1 for r in rows if r['over_db'] is not None and r['over_db'] < LEAST)
 if MODE == 'lay':
     cs = [{'at': p['at'], 'x': p['x'][:max(0, N - p['at'])], 'len': p['len'], 'row': p['row'], 'hold': p['cue'] == 'the click', 'duck': 0.0, 'up': 0.0} for p in puts if p['used'] or p['cue'] == 'the click']
     for j, r in enumerate([r for r in rows if r['cue'] is None]):
-        x, label, flag = recipe(r['kind'], j, any('Sling' in q for q in r['names'])); at = r['n'] * SPF; seg = lay[at:at + 1152]; aim = float(np.clip(db(seg) + 3.0, -20.0 if r['kind'] == 'sling' else -34.0, -16.0 if r['kind'] == 'sill' else -18.0)); aim = BAT1 + BSTEP * len(BATS) if r['kind'] == 'flipper bat' else aim; aim = next((q['stem_db'] - SILLU for q in rows if q['n'] == r['n'] - 2 and q['kind'] == 'house' and q.get('stem_db') is not None), aim) if r['kind'] == 'sill' else aim; BATS += [aim] if r['kind'] == 'flipper bat' else []; aim = max(aim, LANE[-1] + LSTEP) if r['kind'] == 'lamp' and LANE else aim; LANE += [aim] if r['kind'] == 'lamp' else []; x = tail(x, min(len(x) / SR, (min([q['n'] for q in rows if q['n'] > r['n']] + [N // SPF]) - r['n']) / FPS)) if (RISE > 0 and r['kind'] == 'sill') or r['kind'] == 'steel gone' else x; x = x * g(aim - db(x[:1152])); x = x[:N - at]; src = next((p for p in puts if p['used'] and p['row'] is not None and p['row']['names'][0] == SAME.get(r['names'][0])), None)
+        x, label, flag = recipe(r['kind'], j, any('Sling' in q for q in r['names'])); at = r['n'] * SPF; seg = lay[at:at + 1152]; aim = float(np.clip(db(seg) + 3.0, -20.0 if r['kind'] == 'sling' else -34.0, -16.0 if r['kind'] == 'sill' else -18.0)); aim = BAT1 + BSTEP * len(BATS) if r['kind'] == 'flipper bat' else aim; aim = next((q['stem_db'] - SILLU for q in rows if q['n'] == r['n'] - 2 and q['kind'] == 'house' and q.get('stem_db') is not None), aim) if r['kind'] == 'sill' else aim; BATS += [aim] if r['kind'] == 'flipper bat' else []; aim = max(aim, LANE[-1] + LSTEP) if r['kind'] == 'lamp' and LANE else aim; LANE += [aim] if r['kind'] == 'lamp' else []; x = tail(x, min(len(x) / SR, (min([q['n'] for q in rows if q['n'] > r['n']] + [N // SPF]) - r['n']) / FPS)) if (RISE > 0 and r['kind'] == 'sill') or r['kind'] == 'steel gone' or (HARD and r['kind'] == 'flipper bat') else x; x = x * g(aim - db(x[:1152])); x = x[:N - at]; src = next((p for p in puts if p['used'] and p['row'] is not None and p['row']['names'][0] == SAME.get(r['names'][0])), None)
         if src is not None: at = r['n'] * SPF + src['at'] - src['row']['n'] * SPF; x = src['x'][:N - at].copy(); label = 'the same cue as %s: %s' % (SAME[r['names'][0]], src['cue']); flag = ''
         nxt = next(((cf, k) for cf, k in CK6 if cf > r['n']), None)
         layer[at:at + len(x)] += x; r.update(cue=label, by='contact layer', at=at, note=('UNHEARD and WEAK' if flag else 'UNHEARD')); added.append(r); cs.append({'at': at, 'x': x, 'len': len(x), 'row': r, 'hold': False, 'duck': 0.0, 'up': 0.0})
@@ -163,7 +179,7 @@ if MODE == 'lay':
         told = os.environ.get('PIN_SMALL_PAY_TOLD', '') == '1'; a0 = (fr[SP] + (int(os.environ.get('PIN_SMALL_PAY_AFTER', '4')) if told else 3)) * SPF; a1 = min([r['n'] for r in rows if r['n'] > fr[SP]] + [N // SPF]) * SPF; x = tail(onset(load('coins.1')), (a1 - a0) / SR)[:a1 - a0]
         if told: x = onset(load('coins.1'))[:a1 - a0].copy(); x[-48:] *= np.linspace(1, 0, 48)
         x = x * g(SPD - db(x)); layer[a0:a0 + len(x)] += x; small = (a0, len(x))
-        if told: sprow = {'n': a0 // SPF, 'names': ['the small pay'], 'kind': 'pay', 'by': 'contact layer', 'rattle': False, 'close': False, 'inrung': None, 'duck': 0.0, 'up': 0.0}; cs.append({'at': a0, 'x': x, 'len': len(x), 'row': sprow, 'hold': False, 'duck': 0.0, 'up': 0.0})
+        if told: sprow = {'n': a0 // SPF, 'names': ['the small pay'], 'kind': 'pay', 'by': 'contact layer', 'rattle': False, 'close': False, 'hard': False, 'inrung': None, 'duck': 0.0, 'up': 0.0}; cs.append({'at': a0, 'x': x, 'len': len(x), 'row': sprow, 'hold': False, 'duck': 0.0, 'up': 0.0})
     base = lay + layer
     for k in RUNGS:
         n = fr[k]; here = [c for c in cs if n * SPF - 480 <= c['at'] < (n + 1) * SPF]
@@ -185,44 +201,50 @@ if MODE == 'lay':
     out, gn, dip = fin(); under1 = sum(1 for r in rows if r['over_db'] < LEAST)
     for c in cs: c['soft'] = c['row'] is not None and c['row']['stem_db'] < SOFT
     pass; rung_up = {}; rung_none = []; held = []
-    TOL = 0.05 if WIN else 0.1; off = lambda: [k for k in RUNGS if t3(lay, fr[k]) - t3(out, fr[k]) >= TOL or (k in rung_up and t3(out, fr[k]) - t3(lay, fr[k]) >= TOL)]
+    TOL = 0.05 if WIN else 0.1; GIVEN = set(); aim3 = lambda k: CAIM if CAIM is not None and k.startswith('doorCatch') else t3(lay, fr[k]); off = lambda: [k for k in RUNGS if aim3(k) - t3(out, fr[k]) >= TOL or ((k in rung_up or HARD) and t3(out, fr[k]) - aim3(k) >= TOL)]
     def rung_hit(k): n = fr[k]; here = [c for c in cs if n * SPF - 480 <= c['at'] < (n + 1) * SPF and not c['hold']]; return max(here, key=lambda c: db(c['x'][:2400])) if here else None
-    for step in range(60 if WIN else 36):
-        low = [c for c in cs if c['row'] is not None and want(c['row']) < LEAST]; fell = off(); deep = [c for c in cs if c['row'] is not None and (c['duck'] > 0 or c.get('give', 0.0) > 0 or (c['up'] > 0 and not c.get('rung'))) and want(c['row']) > LEAST + 1.0] if step < 30 else []
+    for step in range(90 if HARD else 60 if WIN else 36):
+        low = [c for c in cs if c['row'] is not None and want(c['row']) < LEAST]; fell = off(); deep = [c for c in cs if c['row'] is not None and (c['duck'] > 0 or c.get('give', 0.0) > 0 or c.get('short', 0.0) > 0 or (c['up'] > 0 and not c.get('rung'))) and want(c['row']) > LEAST + (0.4 if c.get('short', 0.0) > 0 else 1.0)] if step < (60 if HARD else 30) else []
         hl = []
         for a, b in zip(HAM, HAM[1:]):
             gap = t3(out, fr[a]) + 0.2 - t3(out, fr[b]); c = rung_hit(b)
             if RISE > 0 and gap > 0 and c is not None and c['up'] < UPMOST and b not in RUNGS: c['up'] = min(UPMOST, c['up'] + gap + 0.2); c['rung'] = True; hl.append(c)
-        sil = sorted((c for c in cs if c['row'] is not None and c['row']['kind'] == 'sill'), key=lambda c: c['at'])
+        sil = sorted((c for c in cs if c['row'] is not None and c['row']['kind'] == 'sill'), key=lambda c: c['at']); bt = sorted((c for c in cs if c['row'] is not None and c['row']['kind'] == 'flipper bat'), key=lambda c: c['at']) if HARD else []
         for a, b in zip(sil, sil[1:]):
             gap = a['row']['stem_db'] + 0.3 - b['row']['stem_db']
             if RISE > 0 and gap > 0 and b['up'] < UPMOST: b['up'] = min(UPMOST, b['up'] + gap + 0.1); b['rung'] = True; hl.append(b)
         if not low and not fell and not deep and not hl: break
         for c in deep:
-            d = want(c['row']) - LEAST - 0.5
+            d = want(c['row']) - LEAST - (0.2 if c.get('short', 0.0) > 0 else 0.5)
             if c.get('give', 0.0) > 0: c['give'] = max(0.0, c['give'] - d); continue
+            if c.get('short', 0.0) > 0: c['short'] = max(0.0, c['short'] - d); continue
             if c['duck'] > 0 and (c.get('rung') or not (c['soft'] and c['up'] > 0)): c['duck'] = max(0.0, c['duck'] - (0.5 * d if c.get('rung') else d))
             elif not c.get('rung'): c['up'] = max(0.0, c['up'] - d)
         for c in low:
             nd = LEAST - want(c['row'])
             fr1 = c['row']['n'] * SPF; sqz = need(c['row']) >= LEAST and gn is not None and float(20 * np.log10(gn[fr1:fr1 + SPF].min())) < -SQMOST; cap = UPMOST if need(c['row']) < LEAST else c['up'] if sqz else min(UPMOST, RUP); nd = nd if need(c['row']) < LEAST else min(nd, 0.7)
-            if WIN and (c['row']['kind'] in ('house', 'sill', 'flipper bat') or c['row']['close']) and need(c['row']) >= LEAST: cap = c['up']
+            hard = c['row'].get('hard') and need(c['row']) >= LEAST
+            if hard: cap = min(HUP if float(20 * np.log10(gn[fr1:fr1 + SPF].min())) >= -HSQ or gn is None else c['up'], max(0.0, -1.5 + HSQ - float(20 * np.log10(np.abs(c['x']).max() + 1e-9)))) if gn is not None else HUP
+            elif WIN and (c['row']['kind'] in ('house', 'sill', 'flipper bat') or c['row']['close']) and need(c['row']) >= LEAST: cap = c['up']
+            if hard and c in bt[:-1]: cap = min(cap, c['up'] + max(0.0, bt[bt.index(c) + 1]['row']['stem_db'] - 0.3 - c['row']['stem_db']))
             if c['soft'] and c['up'] < cap and not c.get('fixed'): c['up'] = min(cap, c['up'] + nd + 0.3)
             elif (step < 14 or c.get('rung')) and c['duck'] < DUCKMOST: c['duck'] = min(DUCKMOST, c['duck'] + nd + 0.5)
             elif GIVE > 0 and c['duck'] >= DUCKMOST and c.get('give', 0.0) < GIVE: c['give'] = min(GIVE, c.get('give', 0.0) + nd + 0.5)
+            elif hard and c['duck'] >= DUCKMOST and c.get('short', 0.0) < SHORTMOST: c['short'] = min(SHORTMOST, c.get('short', 0.0) + nd + 0.5)
             elif c['up'] < cap and not c.get('fixed'): c['up'] = min(cap, c['up'] + nd + 0.3)
-            if WIN and not c.get('rung'): c['up'] = min(c['up'], max(0.0, -1.5 + SQMOST - float(20 * np.log10(np.abs(c['x']).max() + 1e-9))))
+            elif hard and c.get('eat', 0) < EATMOST: c['eat'] = c.get('eat', 0) + 240; GIVEN.update(k for k in RUNGS if 0 < c['row']['n'] - fr[k] <= 7)
+            if WIN and not c.get('rung') and not hard: c['up'] = min(c['up'], max(0.0, -1.5 + SQMOST - float(20 * np.log10(np.abs(c['x']).max() + 1e-9))))
         if low or deep or hl: out, gn, dip = fin(); fell = off()
         for k in RUNGS:
             n = fr[k]
-            if t3(out, n) - t3(lay, n) >= 0.1 and rung_up.get(k, 0.0) <= 0.0:
+            if t3(out, n) - aim3(k) >= 0.1 and rung_up.get(k, 0.0) <= 0.0:
                 for c in cs:
                     if c['up'] > 0 and c is not rung_hit(k) and c['at'] < (n + 3) * SPF and c['at'] + len(c['x']) > n * SPF: c['up'] = 0.0; c['fixed'] = True; held.append([c['row']['n'], c['row']['names'], k] if c['row'] is not None else [c['at'] // SPF, [], k]); fell = fell or [k]
         for k in fell:
             c = rung_hit(k); n = fr[k]
-            if c is None or (c['up'] >= 12.0 and t3(out, n) < t3(lay, n)): rung_none.append(k); continue
-            w = slice(n * SPF, (n + 3) * SPF); ph = np.zeros(N); ph[c['at']:c['at'] + len(c['part'])] = c['part'] * (gn[c['at']:c['at'] + len(c['part'])] if gn is not None else 1.0); P1 = float((out[w] ** 2).mean()); PH = float((ph[w] ** 2).mean()) + 1e-15; P0 = float((lay[w] ** 2).mean()); rest = max(P1 - PH, 0.0)
-            add = float(np.clip(10 * np.log10(max(P0 - rest, 1e-15) / PH), -6.0, 6.0)); c['up'] = float(np.clip(c['up'] + add, 0.0, 12.0)); c['rung'] = True; rung_up[k] = round(c['up'], 1)
+            if c is None or (c['up'] >= 12.0 and t3(out, n) < aim3(k)) or (HARD and gn is not None and t3(out, n) < aim3(k) and float(20 * np.log10(gn[n * SPF:(n + 3) * SPF].min())) < -HSQ): rung_none.append(k); continue
+            w = slice(n * SPF, (n + 3) * SPF); ph = np.zeros(N); ph[c['at']:c['at'] + len(c['part'])] = c['part'] * (gn[c['at']:c['at'] + len(c['part'])] if gn is not None else 1.0); P1 = float((out[w] ** 2).mean()); PH = float((ph[w] ** 2).mean()) + 1e-15; P0 = float((lay[w] ** 2).mean()) if not HARD else 10 ** (aim3(k) / 10); rest = max(P1 - PH, 0.0)
+            add = float(np.clip(10 * np.log10(max(P0 - rest, 1e-15) / PH), -6.0, 6.0)); lack = aim3(k) - t3(out, n); add = lack if HARD and (add * lack < 0 or rest <= 0.0) else add; c['up'] = float(np.clip(c['up'] + add, -DOWNMOST if HARD else 0.0, 12.0)); c['rung'] = True; rung_up[k] = round(c['up'], 1)
         if fell: out, gn, dip = fin()
     full = out; pk = float(20 * np.log10(np.abs(full).max()))
     for c in cs:
@@ -260,9 +282,11 @@ if MODE == 'lay':
     if small: a0, ln = small; print('the small pay (kept coins.1) after', SP, ': from frame', a0 // SPF, 'for', round(ln / SR, 3), 's; alone', round(db(layer[a0:a0 + ln]), 1), 'dBFS; the file written over the same span', round(db(full[a0:a0 + ln]), 1))
     cat = [(k, float(10 * np.log10((full[fr[k] * SPF:(fr[k] + 3) * SPF] ** 2).mean() + 1e-12))) for k in RUNGS if k.startswith('doorCatch')]; lane = [(r['names'][0], r['stem_db']) for r in rows if r['kind'] == 'lamp' and r['stem_db'] is not None]
     hurl = min([fr[k] for k in fr if re.match(r'^doorHurl(\.\d+)?$', k)] or [10 ** 9]); bout = [c for c in cat if fr[c[0]] < hurl]; top = bout[-1] if len(bout) > 1 and float(os.environ.get('PIN_CATCH_TOP', '0')) > 0 else None; bats = [(r['names'][0], r['stem_db']) for r in rows if r['kind'] == 'flipper bat' and r['stem_db'] is not None]
-    order = [c[0] for c in cat if (top and c is not top and c[1] >= top[1]) or (c is not top and abs(c[1] - cat[0][1]) > (0.2 if WIN else 0.1))] + [b[0] for a, b in zip(lane, lane[1:]) if b[1] <= a[1]] + [b[0] for a, b in zip(bats, bats[1:]) if b[1] <= a[1]]
+    order = [c[0] for c in cat if (top and c is not top and c[1] >= top[1]) or (c is not top and abs(c[1] - cat[0][1]) > CTOL)] + [b[0] for a, b in zip(lane, lane[1:]) if b[1] <= a[1]] + [b[0] for a, b in zip(bats, bats[1:]) if b[1] <= a[1]]
     ham = [(k, round(float(10 * np.log10((full[fr[k] * SPF:(fr[k] + 3) * SPF] ** 2).mean() + 1e-12)), 2)) for k in ('houseSlam', 'houseThump.1', 'houseThump.2', 'houseThump.3', 'houseKick') if k in fr]; order += [b[0] for a, b in zip(ham, ham[1:]) if b[1] <= a[1]]; sl = [(r['names'][0], r['stem_db']) for r in rows if r['kind'] == 'sill' and r['stem_db'] is not None]; order += [b[0] for a, b in zip(sl, sl[1:]) if b[1] <= a[1]] if RISE > 0 else []; print('the bounces on the sill, each cue alone in its first 24 ms, in their order :', sl); print('the hammer on the file written, three frames, in its order :', ham)
-    print('the door\'s catches on the file written, three frames, in their order :', [[k, round(v, 2)] for k, v in cat]); print('the knocks in the lane, each cue alone in its first 24 ms, in their order :', lane); print('the flipper\'s bats, each cue alone in its first 24 ms, in their order :', bats); print('the top catch (the bout\'s last; None when all are aimed equal) :', top[0] if top else None); print('the frame where the limiter squeezes the file written most :', SQAT); print('out of order: a catch at or over the top or more than %g dB off the first, a knock, a bat or a blow of the hammer not over the one before (empty is in order) :' % (0.2 if WIN else 0.1), order)
+    print('the door\'s catches on the file written, three frames, in their order :', [[k, round(v, 2)] for k, v in cat]); print('the knocks in the lane, each cue alone in its first 24 ms, in their order :', lane); print('the flipper\'s bats, each cue alone in its first 24 ms, in their order :', bats); print('the top catch (the bout\'s last; None when all are aimed equal) :', top[0] if top else None); print('the frame where the limiter squeezes the file written most :', SQAT); print('out of order: a catch at or over the top or more than %g dB off the first, a knock, a bat or a blow of the hammer not over the one before (empty is in order) :' % CTOL, order)
     if SQAT: print('the cues that begin within two frames of it: frame, names, ducked under it, raised, the cue\'s own peak as laid dBFS :', [[c['at'] // SPF, (c['row'] or {}).get('names'), round(c['duck'], 1), round(c['up'], 1), round(float(20 * np.log10(np.abs(c['part']).max() + 1e-9)), 1)] for c in cs if abs(c['at'] // SPF - SQAT[0]) <= 2])
+    if HARD: print('the blows that must rise: frame, names, rise, ducked under it, raised, the body of the blow before it shortened by (dB), how far that reaches into the kept front of the blow before it (ms) :', [[c['row']['n'], c['row']['names'], c['row']['rise'], round(c['duck'], 1), round(c['up'], 1), round(c.get('short', 0.0), 1), c.get('eat', 0) / 48.0] for c in cs if c['row'] is not None and c['row'].get('hard')])
+    if HARD: print('rungs whose three frames a blow that must rise was let into: name, on the lay read, on the file written, its hit raised :', [[k, t3(lay, fr[k]), t3(out, fr[k]), rung_up.get(k, 0.0)] for k in RUNGS if k in GIVEN]); print('blows whose body is shortened for the one after: frame, names, by dB :', [[c['row']['n'], c['row']['names'], round(c['cutby'], 1)] for c in cs if c['row'] is not None and c.get('cutby', 0.0) > 0]); print('the aim of the door\'s catches over three frames (None: as the lay read has them) :', CAIM); print('blows that count as one with another (one sound, its front on the later frame) :', ONE)
     if GIVE > 0: print('where the duck was not enough the rings of the cues before give way further, the lay under them no deeper: frame, names, further dB, of at most %g :' % GIVE, [[c['row']['n'], c['row']['names'], round(c['give'], 1)] for c in cs if c['row'] is not None and c.get('give', 0.0) > 0])
 sys.exit(2 if strange else 1 if un else 3 if low and MODE == 'lay' else 4 if order else 0)
