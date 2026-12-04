@@ -457,12 +457,17 @@ export const hqLeaves = (n: number): number => {
 // cut in this part's own copies of its meshes, by the old model's own numbers (`bay`, `inset`, `under`, `of`: src/table/real/models/corporate/hq.ts).
 // A cell whose ball is a stand-in of its own hands the moment in: drawTable's last word { glass: [seconds since the name] }.
 export const GLASS_OUT = {
-  name: 'panesOut', bays: 4, floors: 3, of: 4, bay: 31, inset: 6, under: 6, glass: 2, rail: 3.2, lead: 1, drag: 8, fall: 60,
+  name: 'panesOut', else: 'windowsRoof', bays: 4, floors: 3, of: 4, bay: 31, inset: 6, under: 6, glass: 2, rail: 3.2, lead: 1, drag: 8, fall: 60,
   // The three mullions (left, middle, right), then the lower and the upper rail.
   flung: [[-9, 30, 5, 1.5], [7, 34, 9, 2.5], [11, 28, 3, 1.5], [-12, 25, 1, 1], [13, 31, 7, 2]] as [number, number, number, number][]
 }
 /** HQ's front blown out: [seconds since the name]; absent before it and with the switch off. */
-export const hqGlassOut = (n: number): number[] | undefined => (!SWITCH.breakHqPanes || !has(GLASS_OUT.name) || n < at(GLASS_OUT.name) ? undefined : [secondsSince(GLASS_OUT.name, n)])
+// The name it goes on: the take's `name`; a take that has no such name yet gives the roof's own burst (`else`), the frame ruling T75 h sets it on.
+const glassOutOn = (): string | null => (has(GLASS_OUT.name) ? GLASS_OUT.name : has(GLASS_OUT.else) ? GLASS_OUT.else : null)
+export const hqGlassOut = (n: number): number[] | undefined => {
+  const name = SWITCH.breakHqPanes ? glassOutOn() : null
+  return name === null || n < at(name) ? undefined : [secondsSince(name, n)]
+}
 /** The hole in HQ's front, in balls as the layout gives places: its middle across, the front it lies in, its width, and its foot and top over Corporate's floor. */
 export const hqHole = (): { x: number; y: number; wide: number; foot: number; top: number } => {
   const m = table.models.find((x) => x.id === 'corporate.hq')!
