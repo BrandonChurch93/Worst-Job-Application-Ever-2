@@ -256,7 +256,9 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
     const wide = Math.min(0.55, (opts.shake ?? 0.26) * (1 + 0.5 * lift)) * (0.7 + 0.3 * clamp(since / Math.max(1, beats[lift + 1]! - beats[lift]!)))
     // Four frames to a shake: far out to one side, a little past the leaf's foot, far out to the other, a little past it again. On the film's own frames (every
     // other one of the scene's) he is far out on the other side in each picture; the width wavers so that no shake is the one before it.
-    const beat = [1, -0.4, -1, 0.4][((n % 4) + 4) % 4]! * (0.84 + 0.16 * Math.sin(n * 1.3 + 0.5))
+    // (A frame may be asked between two whole frames: the shake then lies between the two, straight.)
+    const SHAKE = [1, -0.4, -1, 0.4], whole = Math.floor(n), part = n - whole
+    const beat = (SHAKE[((whole % 4) + 4) % 4]! * (1 - part) + SHAKE[(((whole + 1) % 4) + 4) % 4]! * part) * (0.84 + 0.16 * Math.sin(n * 1.3 + 0.5))
     seat = swung(seat, seat.face, wide * letGo * beat)
   }
   return seat
