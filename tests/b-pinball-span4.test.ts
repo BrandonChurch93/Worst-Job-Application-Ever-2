@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import plan from '../src/scenes/pinball/take-plan.json'
 import { FLIP, railOf, table, floorZ } from '../src/table/layout'
-import { ballAt, frameOf, take, trackAt } from '../src/scenes/pinball/kit/path'
+import { ballAt, frameOf, steelAt, take, trackAt } from '../src/scenes/pinball/kit/path'
 
 const lip = (() => { const o = table.openings.find((x) => x.id === plan.lipOf.v)!; return o.a[0]! > o.b[0]! ? o.a : o.b })()
 const flipper = table.flippers.find((f) => f.id === 'street.flipper.right')!
@@ -68,6 +68,16 @@ describe('the pinball take, from the first click to the kick back', () => {
       expect(ballAt(n).y).toBeGreaterThan(ballAt(n - 1).y)
     }
     expect(plan.glance.v).toBeLessThanOrEqual(plan.stopSquare.v)
+  })
+
+  it('has the steel ball at the firehouse\'s mouth on steelOut\'s own frame, and none the frame before', () => {
+    const out = frameOf('steelOut')
+    const first = take.steel![0]!.legs[0]!
+    const at = steelAt('steel', out)!
+    expect(at.x).toBeCloseTo(first.p[0]!, 4)
+    expect(at.y).toBeCloseTo(first.p[1]!, 4)
+    expect(steelAt('steel', out - 1)).toBeNull()
+    expect(steelAt('steel', frameOf('steelHit'))).not.toBeNull()
   })
 
   it('lets the flipper fall back to rest at once after the first click', () => {
