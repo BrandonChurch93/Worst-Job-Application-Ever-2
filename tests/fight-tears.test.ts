@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { at } from '../src/scenes/fight/clock'
-import { TEARS, tear } from '../src/scenes/fight/kit/tears'
+import { LAIN, TEARS, stoodLeg, tear } from '../src/scenes/fight/kit/tears'
 
 // A stand-in for the machine as the look poses it: four legs of three pieces each, set anew on every pose, and the cap.
 function machine() {
@@ -154,5 +154,93 @@ describe('the fight scene: the parts torn off the machine in bars 52 and 53', ()
     expect(seen(at('53.3'))).toBe(0)
     expect(a.cap.position.equals(rest)).toBe(true)
     expect(a.cap.visible).toBe(true)
+  })
+  it('leaves two legs standing when the whole figure is drawn: leg 3 on 53.1, no leg on 53.2, leg 2 on 53.3, leg 1 never, the parts lying until 54.1, and acts as before when that is not handed in', () => {
+    const a = machine(), b = machine(), tall = { ...stood, tall: true }
+    const moved = (n: number): boolean[] => { a.pose(); const rest = a.legs.map((l) => l[0]!.position.clone()); tear(n, a.m, tall); return a.legs.map((l, i) => !l[0]!.visible || l[0]!.position.distanceTo(rest[i]!) > 1) }
+    expect(moved(at('52.4') + 1)).toEqual([true, false, false, false])
+    expect(moved(at('53.1'))).toEqual([true, false, false, false])
+    expect(moved(at('53.1') + 1)).toEqual([true, false, false, true])
+    expect(moved(at('53.2') + 6)).toEqual([true, false, false, true])
+    expect(moved(at('53.3'))).toEqual([true, false, false, true])
+    expect(moved(at('53.3') + 1)).toEqual([true, false, true, true])
+    for (let n = at('52.1'); n < at('54.3'); n += 7) expect(moved(n)[1], String(n)).toBe(false)
+    a.pose()
+    tear(at('54.1') - 1, a.m, tall)
+    for (const i of [0, 2, 3]) expect(a.legs[i]!.every((g) => g.visible), String(i)).toBe(true)
+    a.pose()
+    tear(at('54.1'), a.m, tall)
+    for (const i of [0, 2, 3]) expect(a.legs[i]!.every((g) => !g.visible), String(i)).toBe(true)
+    expect(a.legs[1]!.every((g) => g.visible)).toBe(true)
+    for (const n of [at('52.4') + 3, at('53.1') + 5, at('53.2') + 4, at('53.3'), at('54.1')]) {
+      a.pose()
+      tear(n, a.m, { ...stood, tall: false })
+      b.pose()
+      tear(n, b.m, stood)
+      expect(a.read(), String(n)).toEqual(b.read())
+    }
+  })
+  it('lays a torn leg of the whole figure flat on the floor, leaves a piece the boss has already shed in the room where it lies, and folds the leg from the height it stood at when the drop is handed in', () => {
+    const a = machine(), tall = { ...stood, tall: true }
+    const shed = new THREE.Group()
+    shed.position.set(900, 300, -100)
+    a.legs[0]![0]!.add(shed)
+    a.pose()
+    a.held.updateMatrixWorld(true)
+    const lies = shed.getWorldPosition(new THREE.Vector3())
+    const heights = (i: number): number[] => a.legs[i]!.map((g) => g.getWorldPosition(new THREE.Vector3()).z)
+    const spread = (z: number[]): number => Math.max(...z) - Math.min(...z)
+    expect(spread(heights(0))).toBeGreaterThan(90)
+    for (const [i, on] of [[0, '52.4'], [3, '53.1'], [2, '53.3']] as const) {
+      a.pose()
+      shed.position.set(900, 300, -100)
+      shed.quaternion.identity()
+      tear(at(on) + 26, a.m, tall)
+      expect(spread(heights(i)), on).toBeLessThan(6)
+      expect(Math.max(...heights(i)), on).toBeLessThan(40)
+    }
+    for (const n of [at('52.4') + 1, at('52.4') + 9, at('53.2'), at('54.1') - 1]) {
+      a.pose()
+      shed.position.set(900, 300, -100)
+      shed.quaternion.identity()
+      tear(n, a.m, tall)
+      a.held.updateMatrixWorld(true)
+      expect(shed.getWorldPosition(new THREE.Vector3()).distanceTo(lies), String(n)).toBeLessThan(0.01)
+    }
+    const hip = (sag?: number): number => { a.pose(); tear(at('53.3') + 1, a.m, sag === undefined ? tall : { ...tall, sag }); return a.legs[2]![0]!.getWorldPosition(new THREE.Vector3()).z }
+    expect(hip(56)).toBeGreaterThan(hip() + 10)
+  })
+  it('keeps a torn leg of the lifted figure in one fold, where the body stood on its break and fallen from the height its hip hung at, whatever the frame poses, and reads a drop under nought as none when no such place is handed in', () => {
+    const a = machine(), tall = { ...stood, tall: true }
+    const was = (n: number): { x: number; y: number; heading: number; sag: number } => ({ x: 1660 + (n - at('52.4')) * 0.7, y: 480, heading: Math.PI, sag: n < at('52.4') ? 0 : n < at('53.3') ? -Math.min(125, (n - at('52.4')) * 2) : 56 })
+    const shape = (i: number): number[] => { const [h, k, f] = a.legs[i]!.map((g) => g.getWorldPosition(new THREE.Vector3())); return [...h!.toArray(), ...k!.toArray(), ...f!.toArray()] }
+    const shake = (by: number): void => a.legs.forEach((leg) => leg.forEach((g, j) => { g.position.x += by * (j + 1); g.position.z += by; g.rotation.y += by / 100 }))
+    for (const [i, on] of [[0, '52.4'], [3, '53.1'], [2, '53.3']] as const) {
+      const lies = [26, 40, at('54.1') - 1 - at(on)].map((f, j) => {
+        a.pose()
+        shake(17 * j)
+        a.m.look.object.position.set(700 + 31 * j, 60 - 9 * j, 12 * j)
+        tear(at(on) + f, a.m, { ...tall, x: 1660 + 40 * j, sag: was(at(on) + f).sag, stoodAt: was })
+        a.held.updateMatrixWorld(true)
+        return shape(i)
+      })
+      a.m.look.object.position.set(700, 60, 0)
+      for (const l of lies.slice(1)) l.forEach((v, c) => expect(v, `${on} ${c}`).toBeCloseTo(lies[0]![c]!, 2))
+      expect(Math.max(lies[0]![2]!, lies[0]![5]!, lies[0]![8]!), on).toBeLessThan(70)
+      const rise = Math.max(0, -was(at(on)).sag), p = stoodLeg(i, 1, rise, Math.PI)
+      expect(p.hip[2], on).toBeCloseTo(LAIN.hipZ[i]! + rise / (226 / 590), 6)
+      expect(Math.hypot(p.knee[0] - p.hip[0], p.knee[1] - p.hip[1], p.knee[2] - p.hip[2]), on).toBeCloseTo(200, 3)
+      a.pose()
+      tear(at(on) + 1, a.m, { ...tall, stoodAt: was })
+      a.held.updateMatrixWorld(true)
+      const hip = a.legs[i]![0]!.getWorldPosition(new THREE.Vector3()), from = was(at(on))
+      expect(Math.hypot(hip.x - (from.x - 960), hip.y - (540 - from.y)), on).toBeLessThan(400)
+      expect(hip.z, on).toBeGreaterThan((LAIN.hipZ[i]! * 226) / 590 + rise - 60)
+      const beat = [0, 23].map((by) => { a.pose(); shake(by); tear(at(on), a.m, { ...tall, stoodAt: was }); a.held.updateMatrixWorld(true); return shape(i) })
+      beat[1]!.forEach((v, c) => expect(v, `${on} beat ${c}`).toBeCloseTo(beat[0]![c]!, 6))
+    }
+    const hip = (sag?: number): number => { a.pose(); tear(at('53.3') + 1, a.m, sag === undefined ? tall : { ...tall, sag }); return a.legs[2]![0]!.getWorldPosition(new THREE.Vector3()).z }
+    expect(hip(-125)).toBe(hip())
+    expect(hip(-125)).toBe(hip(0))
   })
 })
