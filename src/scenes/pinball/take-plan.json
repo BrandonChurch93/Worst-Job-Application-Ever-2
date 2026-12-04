@@ -18,6 +18,7 @@
   "lampSeconds": { "v": [0.5, 1, 1.5, 2], "what": "seconds at which the four banks of lamps wake, from the bottom up: the plate, the Street, the Office, Corporate" },
   "launchSpeed": { "v": 36, "what": "balls a second off the plunger and up the lane" },
   "arcFrom": { "v": 31.1, "what": "balls up the launch rail where the top arc begins to take speed" },
+  "arcBends": { "v": [[13, 15], [16, 18]], "what": "points of the launch rail between which each of its two bends lies; each bend takes half of what the arc takes, the straight between them takes nothing" },
   "arcOut": { "v": 32.4, "what": "balls a second at the launch rail's end, after the arc" },
   "sling1Out": { "v": 32.4, "what": "balls a second off the left Corporate slingshot's kick" },
   "sling1From": { "v": 0.6, "what": "share of the left Corporate slingshot's face, from its top, where the search for his place on it begins" },
@@ -36,6 +37,8 @@
   "tipSwing": { "v": 50, "what": "the knocked flipper's swing, in radians a second" },
   "slack": { "v": 0.03, "what": "balls he may cut into a solid thing in the offline check before the check fails" },
   "fall": { "v": 0.2, "what": "share of his speed that may go within the window without a seen cause" },
+  "graphKey": { "v": "red line: his speed, 10 is 36 balls a second. black: a blow. grey: a cue. blue: a cut or a border. green band: a named cause of a fall of speed, with its frames. orange: a fall beside no cause, a rest or a tow.", "what": "the key printed on the speed graph" },
+  "fallLeast": { "v": 0.02, "what": "balls a second: a fall of speed from one frame to the next larger than this must lie beside a named cause in the strict check" },
   "fallFrames": { "v": 6, "what": "frames of the window in which a fall of speed is looked for" },
   "causeFrames": { "v": 3, "what": "frames within which a seen cause must lie for a fall of speed to pass" },
   "still": { "v": 0.5, "what": "balls a second under which he counts as resting" }
