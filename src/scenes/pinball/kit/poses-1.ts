@@ -18,12 +18,13 @@ const arrive = (t: number): number => 1 - Math.pow(1 - clamp01(t), 3)
 export const SLACK = 2.7
 // The click's draw-off: how far his tip swings off the place before it comes down, radians, and over how many frames. Made large (the director's word of
 // 2:52 AM MT, Dec 4: the swing is seen on a strip at playing size without being told where to look): a third of a right angle and more, a turn only.
+// It is spread over 6 frames and eased at both ends (the director, 3:28 AM: a lean and not a flick).
 export const LIFT = 0.6
-export const LIFT_FRAMES = 4
+export const LIFT_FRAMES = 6
 // Act 8: how far his tip is drawn off his aim at the fullest, radians, where the caller names none, and the least it may be (so a caller's small number
 // cannot make the lean unseen); and how far the tremble swings him at its fullest, radians.
-export const LEAN = 0.7
-export const LEAN_LEAST = 0.6
+export const LEAN = 0.8
+export const LEAN_LEAST = 0.7
 export const TREMBLE = 0.12
 
 // The lens's own right and up at the ball, from its eye and its up (the table's lenses keep z up).
@@ -95,7 +96,7 @@ export function pointClick(o: PointClick): Seat {
   // angle whatever way his point lies; his flat side stays turned to the lens as it was.
   const { e, high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
   const side = dot(cross(e, on.tip), high) >= 0 ? 1 : -1
-  const off = o.n < m.lift ? 0 : o.n < m.click ? arrive((o.n - m.lift + 1) / (m.click - m.lift)) : 0
+  const off = o.n < m.lift ? 0 : o.n < m.click ? ease((o.n - m.lift + 1) / (m.click - m.lift)) : 0
   const push = o.n < m.click ? -off : o.n < m.up ? 1 : 1 - ease((o.n - m.up + 1) / (m.done - m.up))
   const drawn = off > 0 ? swung(on, e, side * LIFT * off) : on
   const pressed: Seat = { ...drawn, shift: mul(drawn.tip, SLACK * push) }
@@ -139,8 +140,10 @@ export function drawBack(o: DrawBack): Seat {
     // The lean grows slowly and then more, as a string is drawn; the middle is back against the glass by the first third and stays there.
     const pull = k * k
     // The lean and the tremble are turns about the LENS'S OWN LINE OF SIGHT (T31 b, point 3), so they read on the screen at their full angle.
+    // Its sense: his tip goes DOWN the screen, away from straight up, so the lean never passes through "tip up" (which reads as no lean at all: SEEN
+    // on the strip of de0fa6b9) and ends well to one side of it; at the flipper that is a lean into the flipper under him (the director, 3:25 AM).
     const { e, high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
-    const side = dot(cross(e, on.tip), high) >= 0 ? 1 : -1
+    const side = dot(cross(e, on.tip), high) >= 0 ? -1 : 1
     const back = swung(on, e, side * Math.max(LEAN_LEAST, o.lean ?? LEAN) * pull)
     return shaking({ ...back, shift: mul(back.tip, -SLACK * ease(k * 3)) }, e, o.n, pull)
   }

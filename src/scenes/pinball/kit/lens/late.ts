@@ -130,17 +130,20 @@ export const darkFlipper = (take: Take, n: number): View => {
   return { eye: DARK.eye, at: aim(DARK.eye, p, mix(DARK.sx[0], DARK.sx[1], k), mix(DARK.sy[0], DARK.sy[1], k), fov), fov, sharp: c, open: 0 }
 }
 
-// VIEW 15, OVER HIS SHOULDER, THEN THROWN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31): behind him in the crook of the raised flipper, a little to
-// the table's left of the line from HQ's door through him and low over the floor, looking up the whole dark table: he a third of the frame's height in the
-// middle of the frame, the raised flipper under him from its pivot (right) to its tip (left), seen holding him, the wire's foot up to the left, the lamp over HQ's door far ahead. The lens stands well
-// off the line of his point (he points up the wire, to the left), so he is never edge on. It holds this ONE STILL NEAR PICTURE from the cut through click 3
-// and 3 frames after it, the flipper's answer and he in one frame, as he is thrown away up the screen (rulings 4, H); then it goes after him, with no cut, and becomes the travelling lens of
+// VIEW 15, OVER HIS SHOULDER, THEN THROWN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31, T31 b): behind him in the crook of the raised flipper, round
+// to the table's RIGHT of the line from HQ's door through him and well over the flipper, looking up the whole dark table: he a third of the frame's
+// height, left of the middle and low in the frame; the raised flipper under him and to his left, seen holding him; the lamp over HQ's door far ahead, up
+// to the right. The eye stands high enough that the flipper's edge is off his glass, and far enough round that the right Street slingshot's striped top
+// (it stands half a ball up the table of him) is beside his glass and not behind it (the director's two mends of 3:25 AM; SEEN on the strips of
+// de0fa6b9: from the old eye, 16 degrees up and to the left, the flipper covered his lower half and the slingshot stood behind his arrow). The lens
+// stands well off the line of his point, so he is never edge on. It holds this ONE STILL NEAR PICTURE from the cut through click 3 and 3 frames after
+// it, the flipper's answer and he in one frame (rulings 4, H; T31 b, point 2); then it goes after him, with no cut, and becomes the travelling lens of
 // the wire.
 export const SHOULDER = {
-  // the lens's place from him: degrees round to the table's right of the line from HQ's door through him (less than nothing: to its left), degrees up, his size, the glass
-  round: -14, up: 16, size: 1 / 3, fov: 46,
+  // the lens's place from him: degrees round to the table's right of the line from HQ's door through him, degrees up, his size, the glass
+  round: 30, up: 30, size: 1 / 3, fov: 52,
   // his place in the frame while he is held
-  sx: 0.5, sy: 0.52,
+  sx: 0.42, sy: 0.7,
   // after the click the picture stands still this many frames on the flipper's answer with him in it (rulings 4, H; T31 b, point 2); then the throw
   hold: 3, throwFrames: 14
 }
