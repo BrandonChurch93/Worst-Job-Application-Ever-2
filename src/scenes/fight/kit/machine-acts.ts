@@ -45,6 +45,8 @@ export const OLD = {
   fall: (u: number): number => mix(CUE.FALL, CUE.DOWN, u)
 } as const
 
+// The slam's foot falls from this height over the floor in the strike's frames, by a square law (read off the old body, frame by frame).
+export const SLAM_FOOT = { top: 115 } as const
 const strike = (n: number, beat: string, from: number, hit: number, end: number): number | null => {
   const f = hit + n - at(beat)
   return f >= from && f <= end ? f : null
@@ -54,6 +56,8 @@ export const HIT = {
   slam: (n: number, beat: string): number | null => strike(n, beat, SLAM_FROM, SLAM_HIT, SLAM_END),
   swipe: (n: number, beat: string): number | null => strike(n, beat, SWIPE.from, SWIPE_HIT, SWIPE.down),
   spear: (n: number, beat: string): number | null => strike(n, beat, STAB.from, STAB.lands, STAB.down),
+  // The old frame of the slam on which the falling foot is `high` pixels over the floor: the foot held on a thing that lifts it.
+  lifted: (high: number): number => SLAM_HIT - SLAMS.strike * (1 - Math.sqrt(1 - clamp(high / SLAM_FOOT.top))),
   recoil: (n: number, beat: string): number | null => { const k = n - at(beat); return k < 0 || k > BRACE.kick + BRACE.out ? null : k <= BRACE.kick ? CUE.POWERUP + k : RECOIL_END - BRACE.out + k - BRACE.kick }
 } as const
 export const first = (...frames: (number | null)[]): number => frames.find((f) => f !== null) ?? OLD.calm
@@ -168,7 +172,7 @@ const CUT = { a: local(SWIPE.cut[0], SWIPE.a), b: local(SWIPE.cut[1], SWIPE.b) }
 export const LANDS = {
   swipe: { fore: (CUT.a.fore + CUT.b.fore) / 2, left: (CUT.a.left + CUT.b.left) / 2, before: SWIPE_HIT - SWIPE.from, after: SWIPE.down - SWIPE_HIT },
   spear: { ...local(STAB.lands, STAB.point), before: STAB.lands - STAB.from, after: STAB.down - STAB.lands },
-  slam: { fore: HULL.foot.fore, left: HULL.foot.side, before: SLAM_HIT - SLAM_FROM, after: SLAM_END - SLAM_HIT }
+  slam: { fore: HULL.foot.fore, left: -HULL.foot.side, before: SLAM_HIT - SLAM_FROM, after: SLAM_END - SLAM_HIT }
 } as const
 export const REACH = { commit: 6, turn: (70 * Math.PI) / 180, lean: 150, back: 120 } as const
 // A blow: its kind, the beat its hit falls on, the beat it rises on where it is held up first, the beat it stays down to where it stays down.
