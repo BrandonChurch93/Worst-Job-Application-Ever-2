@@ -1,14 +1,14 @@
 // PINBALL SCENE, THE GRIND (sequence 2, pin_s02): the effects layer. Which effect on which frame; the effects themselves are the kit's (kit/fx.ts, the
 // effects helper's). Every frame is a name of the take, or a name and a named number of my own. Each call below is off alone by leaving it out.
-import { anchorId } from '../../../table/draw'
-import { BALL, FLIP, FLIP_REACH, MID, TIERS, TIER_Y, floorZ } from '../../../table/layout'
+import { FLIP, FLIP_REACH, MID, TIER_Y, floorZ } from '../../../table/layout'
+import { at, has } from '../clock'
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
-import { RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringBefore, ringFrom, ringGone, ringLit } from './table'
+import { NAMES, RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringBefore, ringFrom, ringGone, ringLit } from './table'
 
-const OFFICE = 1, STREET = 2
-// THE RED LIGHT: which number of the Street's lights is the firehouse's beacon, as the old drawing writes it; it rises from the edge to the slam.
-const BEACON = { at: 3 }
+const OFFICE = 1
+// The wire's spark: its number among the bursts, and in how many frames it is past its peak.
+const SPARK = { wire: 900, quick: 2 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
 const COAL = { wisp: 0.25, glow: 0.8 }
 // Where the paper blows: the middle of the Office board, down its tier; the share of its sheets that are drawn at all; and how the sheets nearer
@@ -18,13 +18,13 @@ const PAPER = { down: 5, share: 0.5, gone: 0.6, whole: 0.95 }
 const nextCup = (id: string): string => cups[(cups.findIndex((c) => c.id === id) + 1) % cups.length]!.id
 // The LEFT dead Office flipper's own box, in balls, for the pointer's ring: the one he knocks (T33, point 5).
 const flipper = flipperOf('left')
-// The ring lies flat on the flipper's TOP (the flipper stands 44 pixels off its floor) and a little outside its outline; and how thick its line is
-// against the form's own, for it is seen from far (T32, point 6).
-const RIM = { top: 44 / BALL + 0.03, out: 0.22, wide: 2.6 }
+// The ring lies on the flipper's TOP (the effects kit lifts it by a flipper's own height) and a little outside its outline; and how thick its line
+// is against the form's own, for it is seen from far (T32, point 6).
+const RIM = { out: 0.22, wide: 2.6 }
 const flipperBox = (n: number): fx.Box => {
   const a = (flipperDeg('left', n) * Math.PI) / 180, thick = FLIP.radius + FLIP.tip
   const tip = [flipper.pivot[0] + FLIP_REACH * Math.cos(a), flipper.pivot[1] + FLIP_REACH * Math.sin(a)]
-  return { x: (flipper.pivot[0] + tip[0]!) / 2 - FLIP_REACH / 2 - RIM.out, y: (flipper.pivot[1] + tip[1]!) / 2 - thick / 2 - RIM.out, w: FLIP_REACH + 2 * RIM.out, h: thick + 2 * RIM.out, z: floorZ(OFFICE) + RIM.top, turn: Math.atan2(tip[1]! - flipper.pivot[1], tip[0]! - flipper.pivot[0]) }
+  return { x: (flipper.pivot[0] + tip[0]!) / 2 - FLIP_REACH / 2 - RIM.out, y: (flipper.pivot[1] + tip[1]!) / 2 - thick / 2 - RIM.out, w: FLIP_REACH + 2 * RIM.out, h: thick + 2 * RIM.out, z: floorZ(OFFICE), turn: Math.atan2(tip[1]! - flipper.pivot[1], tip[0]! - flipper.pivot[0]) }
 }
 
 export const draw: Draw = ({ n }, out) => {
@@ -68,18 +68,10 @@ export const draw: Draw = ({ n }, out) => {
   if (ringBefore && n >= ringLit() && n < crack) fx.ring(out, { round: flipperBox(n), state: 'lit', k: 1, n, of: 'before', wide: RIM.wide })
   if (ringBefore && n >= crack && n < ringGone()) fx.ring(out, { round: flipperBox(n), state: 'out', k: (n - crack) / RING.die, n, of: 'before', wide: RIM.wide })
 
-  // 6. SPARKS where each rail of the chute turns him.
-  listOf('chuteRail').forEach((r, i) => {
-    const at = ballAt(r.n)
-    fx.sparks(out, { id: i, at: { x: at.x, y: at.y }, age: n - r.n })
-  })
-
-  // 7. THE RED LIGHT RISING (not the kit's: mine). The firehouse's own red beacon, the Street's, rises from the edge to the slam: the red light
-  //    reaches him before the door does. (The dark is the table lights' alone; nothing here darkens the table: T28, point 6.)
-  const edge = frame('edge'), slam = frame('slam')
-  if (n >= edge) {
-    const red = Math.min(1, (n - edge) / (slam - edge))
-    const street = out.find((s) => s.id === anchorId('table-lights', TIERS[STREET]!))
-    if (street?.v) street.v = street.v.map((v, i) => (i === BEACON.at ? Math.max(v, red) : v))
+  // 6. THE WIRE'S SPARK: a burst at his place on the frame he crosses the wire's foot (wireHop), fullest on its own frame (rulings 4, L: sparks only
+  //    where he touches a thing; he touches no rail in this fall). The firehouse's red is the table lights', on the slam; nothing here lights it.
+  if (has(NAMES.wireHop)) {
+    const hop = at(NAMES.wireHop), w = ballAt(hop)
+    if (n >= hop) fx.sparks(out, { id: SPARK.wire, at: { x: w.x, y: w.y }, age: n - hop, quick: SPARK.quick })
   }
 }
