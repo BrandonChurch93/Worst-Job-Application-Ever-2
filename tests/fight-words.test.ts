@@ -24,8 +24,20 @@ function approved(file: ScreenFile): Set<string> {
   return out
 }
 
+// A row with no frame: only a row whose every bar the cut drops can have none. A dropped bar keeps its number and takes no time.
+const none = (c: { in: string; out: string }): boolean => at(c.out) === at(c.in)
+const barGone = (b: number): boolean => at(`${b}.1`) === at(`${b + 1}.1`)
+const allGone = (c: { in: string; out: string }): boolean => {
+  const last = c.out.endsWith('.1') ? parseInt(c.out, 10) - 1 : parseInt(c.out, 10)
+  for (let b = parseInt(c.in, 10); b <= last; b++) if (!barGone(b)) return false
+  return true
+}
+
 describe('the fight scene: the words on screen', () => {
   const shown = scene.captions()
+  it('only a row whose every bar the cut drops is left without a frame', () => {
+    for (const c of CAPTIONS) expect(none(c), c.in).toBe(allGone(c))
+  })
   it('every caption row of the cue sheet stands word for word in the approved words of Thursday\'s film', () => {
     const known = approved(screen)
     expect(CAPTIONS.length).toBe(9)
@@ -38,16 +50,17 @@ describe('the fight scene: the words on screen', () => {
     expect(shown.length).toBe(7)
     shown.forEach((c, k) => {
       expect(c.from).toBeGreaterThanOrEqual(0)
-      expect(c.to).toBeGreaterThan(c.from)
+      if (none(rows[k]!)) expect(c.to).toBe(c.from)
+      else expect(c.to).toBeGreaterThan(c.from)
       if (k > 0) expect(c.from).toBeGreaterThanOrEqual(shown[k - 1]!.to)
     })
   })
   it('the two rows under the form page are left to the film as it stands', () => {
     expect(s0).toEqual([])
-    expect(CAPTIONS.filter((c) => c.seq === 's0').every((c) => at(c.out) < 0)).toBe(true)
+    expect(CAPTIONS.filter((c) => c.seq === 's0').every((c) => at(c.out) <= 0)).toBe(true)
   })
   it('a sequence gives its own rows and no other', () => {
-    for (const s of SEQUENCES) for (const c of captionsOf(s.id)) expect(at(c.in) >= s.frame && at(c.in) < s.frame + s.frames, `${s.id} ${c.in}`).toBe(true)
+    for (const s of SEQUENCES) for (const c of captionsOf(s.id)) expect(at(c.in) >= s.frame && (at(c.in) < s.frame + s.frames || none(c)), `${s.id} ${c.in}`).toBe(true)
     expect(s3.map((c) => c.in)).toEqual(['17.2', '19.2', '21.2', '23.1'])
   })
   it('the line of the loans completes where its first part ends', () => {
@@ -61,6 +74,7 @@ describe('the fight scene: the words on screen', () => {
       expect(r.first).toBe(at(CAPTIONS[i]!.in))
       expect(r.until).toBe(at(CAPTIONS[i]!.out))
       expect(r.line.start).toBe(r.first / GRID.fps)
+      if (none(CAPTIONS[i]!)) { expect(captionAt(panelAt(r.first))?.words).not.toBe(r.line.words); continue }
       expect(captionAt(panelAt(r.first))?.words).toBe(r.line.words)
       expect(captionAt(panelAt(r.until - 1))?.words).toBe(r.line.words)
       expect(captionAt(panelAt(r.first - 1))?.words).not.toBe(r.line.words)

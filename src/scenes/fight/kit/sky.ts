@@ -1,53 +1,76 @@
 import * as THREE from 'three'
 import { BEYOND, makeBeyond, stormOf, type Beyond } from '../../../arena/beyond'
-import { ARENA } from '../../../arena/layout'
+import { ARENA, PAGE } from '../../../arena/layout'
+import { roomLight } from '../../../arena/roomlight'
+import { CUE } from '../../../boss/film/cues'
 import { HEALTH } from '../../../boss/plan'
 import type { BossView } from '../../../boss/view'
 import { config } from '../../../config'
 import type { PartMaker } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { GRID, ramp, since } from '../clock'
-import type { At } from '../contract'
+import { FOLDERS, type At, type Cell } from '../contract'
 
-// The sky of the fight, first pass. Every number of this file is the sky helper's own.
+// The sky of the fight, first pass. Every number of this file is the sky helper's own, but the dusk of each part, which is read from the old film's room light.
 export const SKY = {
   // The places between which the sky darkens into the storm.
   comes: ['6.1', '6.3'],
-  // How dark the storm stands through the rounds, 0 day to 1 night.
-  dusk: 0.8,
-  // The places between which the room goes dark in the hush; it stays so to the last frame.
-  hush: ['43.1', '44.1'],
-  // The strokes of lightning at the waking, and the seconds in which one dies away.
-  strokes: ['24.1', '24.2', '24.2+'],
-  strokeDies: 0.14,
-  // The plain white on the deck when the core lights: its place, how strong, the seconds in which it dies away.
-  white: { at: '35.2', strong: 0.8, dies: 0.2 },
+  // The dusk by place, 0 day to 1 night, straight between two places: each is the old film's own dusk on one of its cues. From the hush on it is night;
+  // on the last beats it settles to the dusk of the first fixed frame, behind the last white.
+  dusk: [
+    ['6.3', roomLight(CUE.ROUND1)], ['23.3+', roomLight(CUE.POWERUP)], ['24.1', roomLight(CUE.ROUND2)], ['25.1', roomLight(CUE.ROUND2)], ['25.2', roomLight(CUE.ROCKETS)],
+    ['35.2', roomLight(CUE.STAGE2)], ['43.1', roomLight(CUE.STAGE2)], ['44.1', 1], ['54.1', 1], ['54.2', roomLight(CUE.WALK)]
+  ] as readonly (readonly [string, number])[],
+  // The whites: a place, how strong, the seconds in which it dies away, and the place of the page it strikes over (page pixels). The three of the waking
+  // strike over where he wakes (the director's late ruling of 1:29 AM, December 4: "about" 275, 517); the white when the core lights and the last white
+  // stand over the machine's place, which is the sky's own reckoning.
+  whites: [
+    { at: '24.1', strong: 1, dies: 0.14, over: [275, 517] }, { at: '24.2', strong: 1, dies: 0.14, over: [275, 517] }, { at: '24.2+', strong: 1, dies: 0.14, over: [275, 517] },
+    { at: '35.2', strong: 0.8, dies: 0.2, over: [1200, 540] }, { at: '54.1', strong: 1, dies: 0.25, over: [1200, 540] }
+  ] as readonly { at: string; strong: number; dies: number; over: readonly [number, number] }[],
   // The ring in the cloud over his power-up: the places it opens between and closes between.
   ring: { opens: ['24.1', '24.2'], closes: ['25.1', '25.2'] },
-  // Where he wakes, page pixels (the director's late ruling of 1:29 AM, December 4, "about"): the ring opens over it.
   wake: [275, 517],
-  // Where the machine's middle is taken to stand for the sky's own reckoning, page pixels.
   machine: [1200, 540]
 } as const
 
-export interface SkyState { storm: number; dark: number; flash: number; ring: number; seconds: number }
-
-const fade = (n: number, place: string, dies: number): number => { const f = since(n, place); return f < 0 ? 0 : Math.exp(-f / GRID.fps / dies) }
+// storm: how far the storm has come, 0 to 1. dark: the dusk, 0 day to 1 night; the room reads it for its own light. flash: the white of a stroke now, 0 to 1.
+// ring: how far the ring over his power-up is open. stroke: which white it is (-1: none), and x, y: the place of the page it stands over.
+export interface SkyState { storm: number; dark: number; flash: number; ring: number; seconds: number; stroke: number; x: number; y: number }
 
 export function skyAt(n: number): SkyState {
   const storm = ramp(n, SKY.comes[0], SKY.comes[1])
-  const hush = ramp(n, SKY.hush[0], SKY.hush[1])
-  let flash = SKY.white.strong * fade(n, SKY.white.at, SKY.white.dies)
-  for (const p of SKY.strokes) flash = Math.max(flash, fade(n, p, SKY.strokeDies))
+  let dark = SKY.dusk[0]![1]
+  for (let i = 1; i < SKY.dusk.length; i++) { const k = ramp(n, SKY.dusk[i - 1]![0], SKY.dusk[i]![0]); dark += (SKY.dusk[i]![1] - SKY.dusk[i - 1]![1]) * k }
+  let flash = 0, stroke = -1
+  SKY.whites.forEach((w, i) => {
+    const f = since(n, w.at)
+    const k = f < 0 ? 0 : w.strong * Math.exp(-f / GRID.fps / w.dies)
+    if (k > flash) { flash = k; stroke = i }
+  })
+  if (flash < 0.002) { flash = 0; stroke = -1 }
+  const over = stroke < 0 ? SKY.machine : SKY.whites[stroke]!.over
   const ring = ramp(n, SKY.ring.opens[0], SKY.ring.opens[1]) * (1 - ramp(n, SKY.ring.closes[0], SKY.ring.closes[1]))
-  return { storm, dark: storm * (SKY.dusk + (1 - SKY.dusk) * hush), flash: flash * (1 - hush), ring, seconds: n / GRID.fps }
+  return { storm, dark: storm * dark, flash, ring, seconds: n / GRID.fps, stroke, x: over[0], y: over[1] }
+}
+
+// How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor), reckoned as the room reckons it (kit/room.ts, roomLow), so that
+// what the sky stands upright stands as the room's things do. Where the camera's cell gives no lens the scene's standing lens looks straight down.
+const LENSES = import.meta.glob<Cell>('../s*/lens.ts', { eager: true })
+export function skyLow(a: At): number {
+  const pose = LENSES[`../${FOLDERS[a.seq]}/lens.ts`]?.lens?.(a) ?? null
+  if (!pose) return 0
+  const dx = pose.eye[0] - pose.target[0], dy = pose.eye[1] - pose.target[1], dz = pose.eye[2] - pose.target[2]
+  const tilt = Math.acos(Math.min(1, Math.max(0, dz / Math.max(1e-6, Math.hypot(dx, dy, dz))))) * 180 / Math.PI
+  const u = Math.min(1, Math.max(0, (tilt - 8) / 32))
+  return u * u * (3 - 2 * u)
 }
 
 export const PART = 'fight-sky'
 
 export const skyShape = (a: At): Shape => {
   const s = skyAt(a.n)
-  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [s.storm, s.dark, s.flash, s.ring, s.seconds] }
+  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [s.storm, s.dark, s.flash, s.ring, s.seconds, skyLow(a), s.stroke, s.x, s.y] }
 }
 
 const viewOf = (form: number, lost: number, seconds: number): BossView => {
@@ -76,25 +99,55 @@ export function viewFor(storm: number, seconds: number): BossView {
 }
 
 const made = new WeakMap<THREE.Object3D, Beyond>()
+const smooth = (v: number): number => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t) }
+type Uniforms = Record<string, { value: any }>
+
+// With the old film's clocks unset the old sky poses itself as by day with no stroke: what the frame asks is written into its stuffs after its own posing,
+// each as the old posing writes it from the old film's frame.
+function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low: number, stroke: number, x: number, y: number, storm: number): void {
+  const lowLens = low > BEYOND.bolt.low
+  const seen = 1 - smooth(Math.min(1, Math.max(0, low)) * 4)
+  const po = BEYOND.pool
+  o.traverse((m) => {
+    const mat = (m as THREE.Mesh).material as THREE.ShaderMaterial | THREE.ShaderMaterial[] | undefined
+    const u = mat && !Array.isArray(mat) ? (mat.uniforms as Uniforms | undefined) : undefined
+    if (!u) return
+    if (u.uClose && u.uSeen) {
+      if (u.uShaft) m.visible = seen > 0.004 && (dark > 0.004 || flash > 0)
+      u.uClose.value = dark
+      u.uSeen.value = seen
+      if (u.uFlash) u.uFlash.value = flash * dark
+      if (u.uFrom) u.uFrom.value.set((x - PAGE.w / 2) / (PAGE.w / 2), (PAGE.h / 2 - y) / (PAGE.h / 2))
+      return
+    }
+    if (u.uBoltAt && u.uTurn) {
+      u.uDusk.value = dark
+      u.uFlash.value = flash * (lowLens ? BEYOND.deck.wide : 1)
+      u.uBoltAt.value.set(x - PAGE.w / 2, PAGE.h / 2 - y, BEYOND.deck.patch[0], lowLens ? BEYOND.deck.patch[1] * flash : 0)
+      if (u.uCell && stroke >= 0) u.uCell.value.set((stroke * 0.37) % 1, (stroke * 0.61) % 1, BEYOND.depth.cell.size)
+      u.uTurn.value.x = po.turn * ring
+      u.uTurn.value.z = po.open[0] + (po.open[1] - po.open[0]) * smooth(ring)
+      u.uTurn.value.w = ring
+      if (u.uSeenAt) u.uSeenAt.value = ring > 0 && lowLens ? po.seen : 0
+      if (u.uDeep) u.uDeep.value = lowLens ? po.deep * ring : 0
+      return
+    }
+    if (u.uDusk) u.uDusk.value = dark
+    if (u.uGlow && u.uFar && u.uK && !u.uDusk) u.uK.value = 0.3 + 0.7 * dark
+    if (u.uLitK) u.uLitK.value = dark * BEYOND.skirt.cold
+    if (u.uAmount && u.uDim) u.uDim.value = 1 - 0.6 * dark
+    else if (u.uAmount) u.uAmount.value = storm * (0.35 + 0.65 * dark)
+  })
+}
 
 export const parts: Record<string, PartMaker> = {
   [PART]: {
     key: () => PART,
     make: () => { const b = makeBeyond(config.seed); made.set(b.object, b); return b.object },
     pose: (o, s) => {
-      const [storm = 0, dark = 0, flash = 0, ring = 0, seconds = 0] = s.v ?? []
-      made.get(o)?.pose(viewFor(storm, seconds), 0)
-      o.traverse((m) => {
-        const mat = (m as THREE.Mesh).material as THREE.ShaderMaterial | THREE.ShaderMaterial[] | undefined
-        const u = mat && !Array.isArray(mat) ? mat.uniforms : undefined
-        if (!u) return
-        if (u.uDusk) u.uDusk.value = dark
-        if (u.uFlash) u.uFlash.value = flash
-        if (u.uTurn && u.uGold) {
-          u.uTurn.value.w = ring
-          u.uTurn.value.z = BEYOND.pool.open[1]
-        }
-      })
+      const [storm = 0, dark = 0, flash = 0, ring = 0, seconds = 0, low = 0, stroke = -1, x = SKY.machine[0], y = SKY.machine[1]] = s.v ?? []
+      made.get(o)?.pose(viewFor(storm, seconds), low)
+      write(o, dark, flash, ring, low, stroke, x, y, storm)
     },
     drop: (o) => { made.get(o)?.dispose(); made.delete(o) }
   }
