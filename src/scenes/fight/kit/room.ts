@@ -67,6 +67,8 @@ export interface RoomState {
   shade?: number
   // The nine slabs in the order of SLABS (middle, top, top-right, right, bottom-right, bottom, bottom-left, left, top-left). Left out: the floor lies at rest.
   slabs?: readonly (RoomSlab | undefined)[] | null
+  // 0 to 1: how far the light of the seams' bed is banked where slabs stand apart (the floor broken for good). Nothing is banked while the floor lies at rest.
+  bed?: number
 }
 
 export type RoomLight = (e: Emitter) => void
@@ -85,6 +87,9 @@ export interface Room {
 const clamp = (v: number): number => Math.min(1, Math.max(0, v))
 const SEAM_LAMPS: { x: number; y: number }[] = [{ x: 598, y: 438 }, { x: 1368, y: 655 }, { x: 960, y: 812 }]
 const REST: RoomGun = { aim: 0 }
+// The bed under a broken floor. `banked`: the share of the seam bed's light taken where slabs stand apart. `z`: how deep the dark crust lies, just under the
+// seams' bed. `wide`, `high`: its size about the page's middle, past every edge a low lens sees.
+const BED = { banked: 0.94, z: -ARENA.seamDepth - 1, wide: 4200, high: 3000 } as const
 
 export function* roomSteps(seed: number = config.seed): Steps<Room> {
   const root = new THREE.Group()
@@ -116,6 +121,41 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     const u = ((o as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms?.uDim
     if (u && !sides.includes(u)) sides.push(u)
   })
+  // THE BED UNDER A BROKEN FLOOR. At rest the seam's bed is the light itself (the old ground's own). Where slabs stand apart after an event the bed would
+  // show as a flat bright patch and, past it, whatever lies behind the page: so the bed gets its own copy of the wall's stuff, whose light the room banks,
+  // and under it lies one dark crust with dull veins over the whole floor, shown only while slabs are moved. Nothing at rest changes.
+  const wallStuff = ground.slabs.walls.material as THREE.MeshBasicMaterial
+  const bedMesh = ground.slabs.walls.parent!.children.find((c) => c !== ground.slabs.walls && (c as THREE.Mesh).material === wallStuff) as THREE.Mesh | undefined
+  const bedStuff = wallStuff.clone()
+  bedStuff.onBeforeCompile = wallStuff.onBeforeCompile
+  bedStuff.customProgramCacheKey = wallStuff.customProgramCacheKey
+  if (bedMesh) bedMesh.material = bedStuff
+  const crustStuff = new THREE.ShaderMaterial({
+    uniforms: { uDim: { value: 1 }, uHot: { value: 1 } },
+    vertexShader: 'varying vec2 vAt;\nvoid main() { vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: /* glsl */ `
+      uniform float uDim, uHot;
+      varying vec2 vAt;
+      float crustHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
+      float crustNoise( vec2 p ) {
+        vec2 i = floor( p ), f = fract( p );
+        f = f * f * ( 3.0 - 2.0 * f );
+        return mix( mix( crustHash( i ), crustHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( crustHash( i + vec2( 0.0, 1.0 ) ), crustHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+      }
+      void main() {
+        float plate = crustNoise( vAt * 0.021 ) + 0.5 * crustNoise( vAt * 0.057 + 7.0 );
+        float vein = 1.0 - smoothstep( 0.0, 0.022, abs( plate - 0.75 ) );
+        vec3 crust = vec3( 0.036, 0.031, 0.03 ) * ( 0.7 + 0.6 * crustNoise( vAt * 0.19 ) ) * ( 0.22 + 0.78 * uDim );
+        gl_FragColor = vec4( crust + vec3( 0.34, 0.06, 0.01 ) * vein * uHot, 1.0 );
+      }`,
+    toneMapped: false,
+    fog: false
+  })
+  const crust = new THREE.Mesh(new THREE.PlaneGeometry(BED.wide, BED.high), crustStuff)
+  crust.position.set(ARENA.leanX * BED.z, ARENA.lean * BED.z, BED.z)
+  crust.frustumCulled = false
+  crust.visible = false
+  ground.slabs.top.parent!.add(crust)
   const AT_REST = -1
   const pillarSlab = PILLARS.map((p) => slabAt(p.x, p.y))
   const paneSlab = PANES.map((p) => slabAt(p.x, (p.y0 + p.y1) / 2))
@@ -215,9 +255,13 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       r.o.matrixAutoUpdate = r.auto
       r.o.matrixWorldNeedsUpdate = true
     }
+    const banked = moved ? clamp(s.bed ?? 0) : 0
+    bedStuff.color.copy(wallStuff.color).multiplyScalar(1 - BED.banked * banked)
+    crust.visible = moved
     if (moved) {
       bodies.pose(AT_REST, k)
       for (const u of sides) u.value = lamp.light
+      crustStuff.uniforms.uDim!.value = lamp.light
       const lean = 1 - k
       shear.set(1, 0, ARENA.leanX * lean, 0, 0, 1, ARENA.lean * lean, 0, 0, 0, 1, 0, 0, 0, 0, 1)
       unshear.set(1, 0, -ARENA.leanX * lean, 0, 0, 1, -ARENA.lean * lean, 0, 0, 0, 1, 0, 0, 0, 0, 1)
@@ -258,6 +302,9 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     pose,
     dispose(): void {
       ground.dispose()
+      bedStuff.dispose()
+      crustStuff.dispose()
+      crust.geometry.dispose()
       pillars.dispose()
       panes.dispose()
       guns.dispose()
@@ -309,9 +356,10 @@ const REST_AIM = ARENA.corners.map((c) => Math.atan2(PAGE.h / 2 - c.y, PAGE.w / 
 // `last`: the floor of the first fixed frame, which is the old film's own table of slabs at its cue WALK, called and not copied. The nine go to it
 // between the two places of `settles`, behind the white of the hull's burst, and stand so to the scene's last frame.
 export const ROOM_FLOOR = { last: CUE.WALK, settles: ['54.1', '54.2'] } as const
-const eased = (k: number): number => k * k * (3 - 2 * k)
+// The nine are THROWN on the hit of the first place of `settles`: most of the way in the first frames, then to rest by the second place. Nothing moves before the hit.
+const thrown = (k: number): number => 1 - (1 - k) * (1 - k) * (1 - k)
 export function roomSlabsAt(n: number): RoomSlab[] | undefined {
-  const k = eased(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
+  const k = thrown(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
   if (k <= 0) return undefined
   return SLABS.map((_, i) => {
     const p = slabPose(i, ROOM_FLOOR.last)
@@ -324,7 +372,7 @@ export function roomStateAt(n: number, low = 0, fade: readonly number[] = []): R
   const faded: Record<string, number> = {}
   ROOM_IDS.forEach((id, i) => { if ((fade[i] ?? 0) > 0) faded[id] = fade[i]! })
   const guns = ROOM_GUNS.map((g, i) => ({ aim: REST_AIM[i]!, dead: from(n, g.dead), gone: from(n, g.gone) })) as unknown as RoomState['guns']
-  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n) }
+  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]) }
 }
 
 // How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor): what stands is stood upright and in shade by it.
@@ -420,18 +468,36 @@ function roomLightSet(n: number): void {
   }
 }
 
+// THE LIGHT ON HIM. The room's dusk is the light of the whole picture, so it greys him too: in the old film his own glow rose as the room went dark, by the
+// old film's clock, which is unset in the scene. So the room hangs one warm white lamp over him wherever his cell says he is (the `spot` of the sequence's
+// hero.ts), as strong as the dusk is deep: it whitens him and lifts the ground round him, so his dark limbs stand against lit ground. Nothing by day, and it
+// is gone behind the white of the last burst (the first fixed frame has no such lamp). `on`: false hangs none. Each number is a PICK, not an approved look.
+export const ROOM_HIS_LIGHT = { on: true, lift: 190, power: 0.75, reach: 560, colour: [1, 0.97, 0.93] as [number, number, number], ends: ['54.1', '54.2'] } as const
+const HEROES = import.meta.glob<Cell>('../s*/hero.ts', { eager: true })
+export function roomHisLight(at: At): [number, number, number, number] {
+  if (!ROOM_HIS_LIGHT.on) return [0, 0, 0, 0]
+  const he = HEROES[`../${FOLDERS[at.seq]}/hero.ts`]?.spot?.(at) ?? null
+  if (!he) return [0, 0, 0, 0]
+  const k = (roomDusk(at.n).dusk / ROOM_LIGHT.last) * (1 - ramp(at.n, ROOM_HIS_LIGHT.ends[0], ROOM_HIS_LIGHT.ends[1]))
+  return [he.x, he.y, he.z, Math.max(0, k)]
+}
+
 export const ROOM_PART = 'fight-room'
 // What a room cell puts on the list: the room's one anchor over the whole page, and from the split on the well that takes the page's own slab away.
 export function roomShapes(at: At, out: DrawList): void {
   formShapes(at, out)
   const over = { x: 0, y: 0, w: PAGE.w, h: PAGE.h, z1: 0, tone: 'dark' as const }
   if (roomTime(at.n) >= ARENA.clearAt) out.push({ ...over, id: 'fight-room-well', part: ROOM_PART, kind: 'well', z0: -ARENA.wellDepth })
-  out.push({ ...over, id: 'fight-room', part: ROOM_PART, kind: 'anchor', z0: 0, v: [at.n, roomLow(at), ...roomFades(at)] })
+  out.push({ ...over, id: 'fight-room', part: ROOM_PART, kind: 'anchor', z0: 0, v: [at.n, roomLow(at), ...roomHisLight(at), ...roomFades(at)] })
 }
 
 // The room as last made, for the wreck layer (its kit, its picture of wounds, where each slab stands as last posed). Null until it is made.
 let made: Room | null = null
 export const roomMade = (): Room | null => made
+// THE WRECK'S WIRE. Where the wreck helper's kit is laid it is handed the room as last made, through its own wire (wreckRoomIs in kit/wreck.ts): the wreck
+// then wears the room's stuff and rides the room's nine slabs on every frame, so room and wreck move and darken as one. Without his kit nothing is done.
+const WRECK = import.meta.glob<{ wreckRoomIs?: (read: (() => { kit: Kit; slabs: readonly THREE.Matrix4[] } | null) | null) => void }>('./wreck.ts', { eager: true })
+WRECK['./wreck.ts']?.wreckRoomIs?.(roomMade)
 
 const roomPart: SlicedMaker = {
   key: (s: Shape): string | null => (s.kind === 'anchor' ? 'room' : ''),
@@ -447,7 +513,9 @@ const roomPart: SlicedMaker = {
   },
   pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     roomLightSet(s.v?.[0] ?? 0)
-    ;(o.userData.room as Room).pose(roomStateAt(s.v?.[0] ?? 0, s.v?.[1] ?? 0, s.v?.slice(2)), ctx.light)
+    ;(o.userData.room as Room).pose(roomStateAt(s.v?.[0] ?? 0, s.v?.[1] ?? 0, s.v?.slice(6)), ctx.light)
+    const k = s.v?.[5] ?? 0
+    if (k > 0) ctx.light({ x: s.v![2]!, y: s.v![3]!, z: s.v![4]! + ROOM_HIS_LIGHT.lift, colour: [...ROOM_HIS_LIGHT.colour], power: ROOM_HIS_LIGHT.power * k, reach: ROOM_HIS_LIGHT.reach })
   },
   drop(o: THREE.Object3D): void {
     const room = o.userData.room as Room | undefined
