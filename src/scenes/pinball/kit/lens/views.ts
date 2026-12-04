@@ -33,6 +33,20 @@ const heading = (take: Take, n: number, half = 6): V3 => {
   return [0, -1, 0]
 }
 
+// RULING T28, point 1, for a lens that stands: where he would be cut by the frame's edge the look goes with him just far enough that his whole glass stays
+// inside, a margin clear of the edge. A plain sum on the view and his place; no memory.
+const KEEP = { margin: 0.05 }
+const keep = (v: View, c: V3, margin = KEEP.margin): View => {
+  const s = seen(v, c)
+  if (!s.ahead) return v
+  const ry = s.ball / 2 + margin
+  const rx = (s.ball / 2) * (9 / 16) + margin
+  const x = Math.max(rx, Math.min(1 - rx, s.x))
+  const y = Math.max(ry, Math.min(1 - ry, s.y))
+  if (x === s.x && y === s.y) return v
+  return { ...v, at: aim(v.eye, c, x, y, v.fov) }
+}
+
 // The lens that travels behind him: back along his way, up, looking a little ahead of him.
 const CHASE = { back: 4.0, up: 2.3, ahead: 0.7, fov: 40, open: 5 }
 const chase = (take: Take, n: number, k = CHASE): View => {
@@ -44,40 +58,57 @@ const chase = (take: Take, n: number, k = CHASE): View => {
 // The old wide view of the whole table (Thursday's `table-wide`).
 const WIDE: View = { eye: [MID, APRON_Y + 17.4, 8.4], at: [MID, Y2 + 0.45, -1.86], fov: 35, open: 0 }
 
-// VIEW 1, the waking (shot 1.1; ruling T25, point 1): ONE view, and he never leaves the frame. Low at the player's end, in the well at the table's foot,
-// close behind his glass in the cup and a little above it, on the left of the plunger (the feed tube comes down on its right), looking UP THE TABLE over him: he is large in the lower
-// foreground, the right Street flipper lies beside him on the left, the table lies beyond up to HQ at the far end. The lens does not travel the board
-// and never rests: it rises and presses a little from the first frame to the last. He sinks toward it as the plunger winds, and at the launch he goes
-// away from it up the lane; the cut falls where he is small up the lane.
+// VIEW 1, the waking (shot 1.1; rulings T25 point 1, T31 point 2, T28): ONE view, and he never leaves the frame. It never travels the board: it stays
+// in the well at the table's foot, close behind his cup, and comes round behind him. It opens above the right rail, looking down the feed tube's glass
+// at him as he comes, and sinks with him into the cup (the catch is seen). On the plate's lamp it is low on the plunger's right and the picture holds
+// HIM and the lit plate Unemployment Office together (the plate at the left, he large at the right). Then the look comes round with his tip, up the
+// table, the lens sliding behind him to the plunger's left, pressing in: he is large in the lower foreground, the right Street flipper lies beside him,
+// the boards wake beyond him up the table. It never rests: it presses and rises a little to the last frame. He sinks toward it as the plunger winds,
+// and at the launch he goes away from it up the lane; the cut falls where he is small up the lane.
 const WAKING = {
-  from: [17.0, APRON_Y + 1.85, -0.8] as V3, to: [17.15, APRON_Y + 1.7, -0.6] as V3, fov: 66, open: 2,
-  // where he stands in the frame: as he comes down the feed, in the cup, and going away up the lane
-  feed: [0.76, 0.34] as [number, number], cup: [0.65, 0.69] as [number, number], away: [0.55, 0.42] as [number, number],
-  // how far the look goes with him while the plunger winds him down (the rest of his sinking is seen), and over how many frames it settles and lets go
-  follow: 0.45, settle: 20, letGo: 6,
+  // the lens's places: above the rail as he comes down the feed; low on the plunger's right for the plate; low on its left as the look has come round;
+  // and where it has pressed to on the last frame
+  feedEye: [18.0, APRON_Y + 1.95, 0.9] as V3, plateEye: [18.1, APRON_Y + 1.9, -0.5] as V3, cupEye: [16.75, APRON_Y + 1.8, -0.7] as V3, lastEye: [16.6, APRON_Y + 1.68, -0.35] as V3,
+  fov: 64, open: 0,
+  // where he stands in the frame: as he comes down the feed, with the plate (on its lamp), with the table beyond him, and going away up the lane
+  feed: [0.6, 0.45] as [number, number], plate: [0.82, 0.66] as [number, number], cup: [0.72, 0.66] as [number, number], away: [0.55, 0.42] as [number, number],
+  // how many frames after the catch the lens has sunk, how many after the plate's lamp the look starts round, how far the look goes with him while the
+  // plunger winds him down, and how fast it lets go at the launch
+  sink: 8, hold: 8, follow: 0.45, letGo: 6,
   // going away up the lane the lens presses in on him by its glass, so he is never small
-  awayFov: 32
+  awayFov: 26
 }
-// The waking's view at a share k of its length (0 its first frame, 1 its last), looking at the place p set at (sx, sy) of the frame.
-const wakingEye = (k: number): V3 => mix3(WAKING.from, WAKING.to, k)
+const wakingEye = (take: Take, n: number): V3 => {
+  const caught = at(take, 'cupCatch')
+  const plate = at(take, 'lampPlate')
+  const banks = at(take, 'lampCorporate')
+  const down = eased(n, at(take, 'in'), caught + WAKING.sink)
+  const round = eased(n, plate + WAKING.hold, banks)
+  // it never rests: while it waits low for the plate it still creeps toward its next place
+  const creep = 0.06 * share(n, caught, plate + WAKING.hold)
+  const low = mix3(WAKING.plateEye, WAKING.cupEye, Math.max(round, creep))
+  return mix3(mix3(WAKING.feedEye, low, down), WAKING.lastEye, share(n, banks, at(take, 'lane')) * round)
+}
+// Where view 1 stands on its last frame in the cup (the jackpot's last picture comes back to it).
 export const wakingHome = (take: Take): View => {
-  const cup = ball(take, at(take, 'cupCatch'))
-  const eye = wakingEye(0)
+  const cup = ball(take, at(take, 'launch') - 1)
+  const eye = WAKING.cupEye
   return { eye, at: aim(eye, cup, WAKING.cup[0], WAKING.cup[1], WAKING.fov), fov: WAKING.fov, sharp: cup, open: WAKING.open }
 }
 export const waking = (take: Take, n: number): View => {
   const caught = at(take, 'cupCatch')
   const launch = at(take, 'launch')
+  const plate = at(take, 'lampPlate')
   const cup = ball(take, caught)
   const c = evened(take, n, 2)
-  const eye = wakingEye(share(n, at(take, 'in'), at(take, 'lane')))
+  const eye = wakingEye(take, n)
   const down = eased(n, at(take, 'in'), caught)
+  const round = eased(n, plate + WAKING.hold, at(take, 'lampCorporate'))
   const off = eased(n, launch, at(take, 'lane'))
-  const follow = n < launch ? mix(1, WAKING.follow, eased(n, caught, caught + WAKING.settle)) : mix(WAKING.follow, 1, eased(n, launch, launch + WAKING.letGo))
-  const sx = mix(mix(WAKING.feed[0], WAKING.cup[0], down), WAKING.away[0], off)
-  const sy = mix(mix(WAKING.feed[1], WAKING.cup[1], down), WAKING.away[1], off)
+  const follow = n < launch ? mix(1, WAKING.follow, eased(n, caught, plate)) : mix(WAKING.follow, 1, eased(n, launch, launch + WAKING.letGo))
+  const place = (i: 0 | 1): number => mix(mix(mix(WAKING.feed[i], WAKING.plate[i], down), WAKING.cup[i], round), WAKING.away[i], off)
   const fov = mix(WAKING.fov, WAKING.awayFov, off)
-  return { eye, at: aim(eye, mix3(cup, c, follow), sx, sy, fov), fov, sharp: c, open: WAKING.open }
+  return keep({ eye, at: aim(eye, mix3(cup, c, follow), place(0), place(1), fov), fov, sharp: c, open: WAKING.open }, ball(take, n))
 }
 
 // VIEW 2, the lane and the arc (shot 1.2; T25 point 4 and its rider, point 1): a travelling lens HIGH over him and on the inner side of the bend, off
@@ -91,51 +122,109 @@ export const laneCrane = (take: Take, n: number): View => {
   return { eye, at: aim(eye, c, CRANE.sx, CRANE.sy, CRANE.fov), fov: CRANE.fov, sharp: c, open: 0 }
 }
 
-// VIEW 3, the door (shot 1.3; T25 point 5 and its rider, points 2 and 3): cut in on the lane's foot, BEFORE the slingshot. It opens wide from the
-// carpet's foot: the left slingshot, his run and the door in one view. From the door's blow it presses in on him through the three turns, quicker as
-// the door quickens, and comes round a little as it does; it never stands still. It ends low below the carpet's foot, the door's whole circle in frame
-// and the tips of the two Corporate flippers in the lower corners (the left one is the one that lights); at the throw he comes out at the lens and it
-// gives way before him a little.
-const DOORVIEW = { eye: [10.3, Y0 + 13.1, G0 + 1.65] as V3, at: [9.6, Y0 + 6.0, G0 + 0.3] as V3, fov: 37, open: 3 }
-const DOORWIDE = { eye: [8.3, Y0 + 14.7, G0 + 3.4] as V3, at: [8.0, Y0 + 5.7, G0 + 0.4] as V3, creep: 0.12, quicken: 1.6, back: [0.0, 0.9, 0.35] as V3 }
-export const doorRest = (): View => ({ eye: DOORVIEW.eye, at: DOORVIEW.at, fov: DOORVIEW.fov, sharp: [9.5, Y0 + 6.1, G0 + 0.5], open: DOORVIEW.open })
-export const doorPress = (take: Take, n: number): View => {
-  const rest = doorRest()
-  const strike = at(take, 'doorStrike')
-  const thrown = at(take, 'doorThrow')
+// VIEW 3, THE DOOR VIEW (shot 1.3, and CALLED AGAIN by shot 5.4: ruling T29, point 1; T25 point 5 and its rider; T28). ONE view, built once. It is
+// cut in on the lane's foot, BEFORE the slingshot, and opens wide and low from below the carpet's foot: the left slingshot, his run and the door in one
+// picture, the two Corporate flippers lying across the foreground. It never stands still: it creeps in to the door's blow, then presses in on him through
+// the three turns, quicker as the door quickens, by its place and by its glass, until his whole circle round the door fills the picture's height and he
+// is about a third of it. At the throw he comes OUT at the lens and it gives way before him, back and up, so he is never cut by the frame's foot and
+// the left Corporate flipper's tip comes into the lower foreground under him. His whole glass is kept inside the frame on every frame (T28 point 1).
+// The frames it turns on are given by the caller as a DoorCall, by event names of the take; none is typed here.
+// `turned` (shot 5.4, ruling T36 b point 2): the view opens turned to the right, the door at that share across the frame, and turns back to its own
+// framing by the blow.
+export type DoorCall = { open: number; strike: number; thrown: number; end: number; out?: boolean; turned?: number }
+const DOORV = {
+  door: [9.5, Y0 + 6.1, G0 + 0.5] as V3,
+  // the wide place it opens on, the near place at the throw, and how far it gives way after the throw (added to the near place)
+  wide: [8.3, Y0 + 12.2, G0 + 3.1] as V3, near: [7.4, Y0 + 10.45, G0 + 2.9] as V3, back: [0.3, 5.6, -0.6] as V3,
+  // by the third turn the door's outline is about half the frame's height, his whole round in frame (T37 point 1)
+  fovWide: 40, fovNear: 30, fovOut: 40,
+  // the share of the press done as a creep before the blow, and how the rest quickens
+  creep: 0.14, quicken: 1.6,
+  // how far the look goes with him: on his run in, round the door, and coming out; and where the look sits in the frame (down from the top)
+  followIn: 0.5, followDoor: 0.12, followOut: 1, sy: 0.5, syOut: 0.5,
+  // a ball that comes from the lens's side (shot 5.4) is never behind it: the lens stands at least this far down the table from him, and that much higher
+  lead: 3.0, rise: 0,
+  open: 0
+}
+export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
+  const c: DoorCall = call ?? { open: at(take, 'door'), strike: at(take, 'doorStrike'), thrown: at(take, 'doorThrow'), end: at(take, 'office'), out: true }
+  const b = ball(take, n)
+  const e = evened(take, n, 2)
   // How far in: a slow creep from the cut to the blow, then the press, quickening to the throw.
-  const k = n < strike ? DOORWIDE.creep * share(n, at(take, 'door'), strike) : DOORWIDE.creep + (1 - DOORWIDE.creep) * Math.pow(share(n, strike, thrown), DOORWIDE.quicken)
-  const away = mul(DOORWIDE.back, share(n, thrown, at(take, 'office')))
-  return { eye: add(mix3(DOORWIDE.eye, rest.eye, k), away), at: mix3(DOORWIDE.at, rest.at, k), fov: rest.fov, sharp: n < thrown ? rest.sharp : ball(take, n), open: mix(0, rest.open ?? 0, k) }
+  const k = n < c.strike ? DOORV.creep * share(n, c.open, c.strike) : DOORV.creep + (1 - DOORV.creep) * Math.pow(share(n, c.strike, c.thrown), DOORV.quicken)
+  // he is thrown hard, so the lens gives way at once and slows into the cut
+  const out = c.out === false ? 0 : 1 - Math.pow(1 - share(n, c.thrown, c.end), 2)
+  let eye = add(mix3(DOORV.wide, DOORV.near, k), mul(DOORV.back, out))
+  const short = b[1] + DOORV.lead - eye[1]
+  if (short > 0) eye = add(eye, [0, short, short * DOORV.rise])
+  const follow = mix(mix(DOORV.followIn, DOORV.followDoor, eased(n, c.strike - 3, c.strike + 3)), DOORV.followOut, out)
+  const fov = mix(mix(DOORV.fovWide, DOORV.fovNear, k), DOORV.fovOut, out)
+  const across = c.turned === undefined ? 0.5 : mix(c.turned, 0.5, eased(n, c.open, c.strike))
+  const look = aim(eye, mix3(DOORV.door, mix3(e, b, out), c.turned === undefined ? follow : follow * eased(n, c.open, c.strike)), across, mix(DOORV.sy, DOORV.syOut, out), fov)
+  return keep({ eye, at: look, fov, sharp: b, open: DOORV.open }, b)
+}
+export const doorRest = (): View => {
+  const fov = DOORV.fovNear
+  return { eye: DOORV.near, at: aim(DOORV.near, DOORV.door, 0.5, DOORV.sy, fov), fov, sharp: DOORV.door, open: DOORV.open }
 }
 
 // VIEW 18, the same place again (shot 5.4 and the gold at the head of 5.5): the door view of shot 1.3, still.
 const DOOR: V3 = [MID, Y0 + 5.02, G0 + 0.9]
 export const carpetGold = (_take: Take, _n: number): View => doorRest()
 
-// VIEW 5, among the cups (shots 2.1 and 2.3, one shot): closes in as the first lightning strikes.
-const CUPS = { mid: [MID, Y1 + 3.9, G1 + 0.4] as V3, far: [0.4, 5.4, 2.9] as V3, near: [0.3, 4.2, 2.3] as V3, fov: 40, close: 24 }
-export const cups = (take: Take, n: number): View => {
+// VIEW 5, the cups (shots 2.1 to 2.3, ONE view: T28 point 5; T37 point 5): there is NO CUT into it. The door view goes over the Corporate edge with
+// him, he steady in the frame, lands with him on the cup's crown and IS this view from there: high over the three cups, so that none of them hides him,
+// travelling part of the way with him as he is thrown from cup to cup, and pressing in as the blows quicken (from the first lightning). He is never cut
+// by the frame.
+const CUPS = {
+  mid: [MID, Y1 + 3.9, G1 + 0.5] as V3, far: [0.5, 4.6, 6.4] as V3, near: [0.4, 3.9, 5.4] as V3, fov: 40, close: 40,
+  // how far the lens goes with him over the board, and how far its look
+  travel: 0.5, follow: 0.6,
+  // the one move out of the door view: it begins this many frames before the landing's name and is done this many after
+  before: 8, after: 14
+}
+const cupsHigh = (take: Take, n: number): View => {
   const l = at(take, 'storm')
   const k = eased(n, l, l + CUPS.close)
-  return { eye: add(CUPS.mid, mix3(CUPS.far, CUPS.near, k)), at: CUPS.mid, fov: CUPS.fov, sharp: CUPS.mid, open: 4 }
+  // Its place and its look go with him evened over his throws, so it does not twitch on each blow.
+  const c = evened(take, n, 6)
+  const eye = add(mix3(CUPS.mid, evened(take, n, 9), CUPS.travel), mix3(CUPS.far, CUPS.near, k))
+  return keep({ eye, at: mix3(CUPS.mid, c, CUPS.follow), fov: CUPS.fov, sharp: c, open: 0 }, ball(take, n))
 }
+// THE ONE MOVE from the door into the cups (T37 point 5): from a few frames before he lands to a few after, the lens goes from the door view's place to
+// the cups' place, its look held on him the whole way.
+const doorToCups = (take: Take, n: number): View => {
+  const land = at(take, 'office')
+  const k = eased(n, land - CUPS.before, land + CUPS.after)
+  const d = doorPress(take, n)
+  if (k <= 0) return d
+  const c = cupsHigh(take, n)
+  if (k >= 1) return c
+  const b = ball(take, n)
+  const eye = mix3(d.eye, c.eye, k)
+  const fov = mix(d.fov, c.fov, k)
+  const held = aim(eye, b, 0.5, 0.5, fov)
+  return keep({ eye, at: mix3(held, c.at, eased(n, land, land + CUPS.after)), fov, sharp: b, open: 0 }, b)
+}
+export const doorView = (take: Take, n: number): View => doorToCups(take, n)
+export const cups = (take: Take, n: number): View => doorToCups(take, n)
 
-// VIEW 6, the Office's low end (shot 2.4): Thursday's `office-low`.
-const OFFICE_END: View = { eye: [MID, Y1 + 15.2, 1.2], at: [MID, Y1 + 3.5, -2.7], fov: 40, open: 0 }
-export const officeEnd = (_take: Take, _n: number): View => OFFICE_END
+// VIEW 6, the Office's low end (shot 2.4, the swing back): Thursday's `office-low`, the right Office flipper in frame; the look tips down with him as
+// he passes under the lens, so he is not cut by the frame's foot.
+const OFFICE_END: View = { eye: [MID, Y1 + 15.2, 1.2], at: [MID, Y1 + 3.5, -2.7], fov: 36, open: 0 }
+export const officeEnd = (take: Take, n: number): View => keep(OFFICE_END, ball(take, n))
 
 // VIEW 7, over the Office's edge to the Street (shot 2.5): falls with him and comes round toward the firehouse.
 const EDGE = { off: [1.5, 4.4, 2.7] as V3, fov: 40 }
 export const streetFall = (take: Take, n: number): View => {
   const c = evened(take, n, 3)
-  return { eye: add(c, EDGE.off), at: c, fov: EDGE.fov, sharp: c, open: 5 }
+  return { eye: add(c, EDGE.off), at: c, fov: EDGE.fov, sharp: c, open: 0 }
 }
 
-// VIEW 8, the firehouse square-on (shot 3.1): pushes in; shakes on the two thumps and on nothing else.
-const FIRED = { mouth: [5.05, Y2 + 3.8, G2 + 1.0] as V3, side: 0.3, far: 6.8, near: 5.6, fov: 35, shake: 0.07, shakeFrames: 9 }
+// VIEW 8, the firehouse square-on (shot 3.1; rulings 3, point 11): no push. It stands square on the front, which fills the view, and shakes on the
+// two thumps and on nothing else.
+const FIRED = { mouth: [5.05, Y2 + 3.8, G2 + 1.0] as V3, side: 0.3, far: 5.8, fov: 35, shake: 0.07, shakeFrames: 9 }
 export const firedSquare = (take: Take, n: number): View => {
-  const d = mix(FIRED.far, FIRED.near, share(n, at(take, 'firehouse'), at(take, 'kick')))
   let dx = 0
   let dz = 0
   for (const name of ['thump1', 'thump2'] as const) {
@@ -146,20 +235,20 @@ export const firedSquare = (take: Take, n: number): View => {
       dz += a * Math.cos(t * 2.3)
     }
   }
-  const eye: V3 = [FIRED.mouth[0] + FIRED.side + dx, FIRED.mouth[1] + d, FIRED.mouth[2] + dz]
-  return { eye, at: [FIRED.mouth[0] + dx, FIRED.mouth[1], FIRED.mouth[2] + dz], fov: FIRED.fov, sharp: FIRED.mouth, open: 3 }
+  const eye: V3 = [FIRED.mouth[0] + FIRED.side + dx, FIRED.mouth[1] + FIRED.far, FIRED.mouth[2] + dz]
+  return { eye, at: [FIRED.mouth[0] + dx, FIRED.mouth[1], FIRED.mouth[2] + dz], fov: FIRED.fov, sharp: FIRED.mouth, open: 0 }
 }
 
 // VIEW 9, the Street from the left (shot 3.2): travels beside him.
 const LEFT = { off: [-6.2, 0.9, 3.6] as V3, fov: 36 }
 export const streetLeft = (take: Take, n: number): View => {
   const c = evened(take, n, 5)
-  return { eye: add(c, LEFT.off), at: c, fov: LEFT.fov, sharp: c, open: 5 }
+  return { eye: add(c, LEFT.off), at: c, fov: LEFT.fov, sharp: c, open: 0 }
 }
 
 // VIEW 10, at the right Street flipper, from its right side (shot 3.3): still.
 const TURN = { eye: [16.2, Y2 + 10.3, G2 + 1.3] as V3, at: [9.5, Y2 + 7.6, G2 + 0.4] as V3, fov: 44 }
-export const turnFlipper = (take: Take, n: number): View => ({ eye: TURN.eye, at: TURN.at, fov: TURN.fov, sharp: ball(take, n), open: 4 })
+export const turnFlipper = (take: Take, n: number): View => keep({ eye: TURN.eye, at: TURN.at, fov: TURN.fov, sharp: ball(take, n), open: 0 }, ball(take, n))
 
 // VIEW 11, up the wire (shot 4.1): the travelling lens behind him.
 const WIRE = { back: 4.0, up: 2.0, ahead: 0.8, fov: 42, open: 5 }
