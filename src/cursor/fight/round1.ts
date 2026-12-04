@@ -61,7 +61,10 @@ export const ROUND1: readonly PlainKey[] = [
   { b: beat(16, 1), x: P.bat[0], y: P.bat[1], h: P.bat[2], point: 2620, up: 1, ease: 'in' },
   { b: beat(16, 2.5), x: P.pane[0], y: 545, h: 45, point: 3200, up: 0.4 },
   { b: beat(16, 3), x: REST[0], y: REST[1], h: F, point: 3240, up: 0, ease: 'out' },
-  // R1-08: he does not move.
+  // R1-08: he lies where he fell and only stirs: a roll of his point, one try to lift it on 16.4, down again on the bar line exactly as he landed.
+  { b: beat(16, 3.5), x: REST[0] + 2, y: REST[1], h: F, point: 3234, up: 0.05 },
+  { b: beat(16, 4), x: REST[0] - 2, y: REST[1] + 1, h: F + 3, point: 3246, up: 0.14 },
+  { b: beat(16, 4.5), x: REST[0], y: REST[1], h: F + 1, point: 3238, up: 0.04 },
   { b: beat(17, 1), x: REST[0], y: REST[1], h: F, point: 3240, up: 0 }
 ]
 

@@ -102,14 +102,26 @@ describe('his cells of the fight, the plain arrow of bars 5 to 16', () => {
     expect(at(16, 2.5)[1]).toBeLessThan(PLACES.pane[2])
   })
 
-  it('he lies flat and still from 16.3 to the bar line, short of the place where he will wake, his point toward the machine', () => {
+  it('from 16.3 to the bar line he lies short of the place where he will wake and only stirs: never the same for half a beat, never over 4 pixels from where he fell or 4 off his lying height, and on the bar line flat again exactly as he landed, his point toward the machine', () => {
     const a = keyAt(ROUND1, beat(16, 3))
     const z = keyAt(ROUND1, beat(17, 1))
-    expect([a.x, a.y, a.h, a.up]).toEqual([z.x, z.y, z.h, z.up])
+    expect([a.x, a.y, a.h, a.up, a.point]).toEqual([z.x, z.y, z.h, z.up, z.point])
     expect(a.up).toBe(0)
+    expect(a.h).toBe(HERO.flat)
     expect(a.x - PLACES.waking[0]).toBeGreaterThan(30)
     expect(a.x - PLACES.waking[0]).toBeLessThan(80)
     expect(((a.point % 360) + 360) % 360).toBe(0)
+    for (let b = beat(16, 3); b <= beat(17, 1); b += STEP / 4) {
+      const k = keyAt(ROUND1, b)
+      expect(Math.hypot(k.x - a.x, k.y - a.y)).toBeLessThanOrEqual(4)
+      expect(k.h).toBeGreaterThanOrEqual(HERO.flat)
+      expect(k.h - HERO.flat).toBeLessThanOrEqual(4)
+      expect(k.up).toBeLessThanOrEqual(0.15)
+      expect(Math.abs(k.point - a.point)).toBeLessThanOrEqual(8)
+      if (b + 0.5 > beat(17, 1)) continue
+      const n = keyAt(ROUND1, b + 0.5)
+      expect([k.x, k.y, k.h, k.up, k.point]).not.toEqual([n.x, n.y, n.h, n.up, n.point])
+    }
   })
 
   it('he stays inside the room and never under the floor', () => {
