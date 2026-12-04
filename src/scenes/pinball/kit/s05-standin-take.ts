@@ -2,9 +2,10 @@
 // It types no frame. It begins on the take's own border `s05`, runs at HIS SPEED from place to place and ENDS EARLY (the director, 2:33 AM MT Dec 4: the take
 // is the clock; an early end is right, a crawl is wrong): each event lies where the way and his speed put it, or the take's own count of frames after the
 // event before it where the count is a thing's own (the door resists four frames). It goes when the take holds the span.
-// The ball: up the wire at 10 of 10, one thrown arc from the coil's lip onto the revolving door (10, 6 of 10 at its top, falling again), through the door
+// The ball: up the wire at 10 of 10, one thrown arc from the coil's lip onto the red carpet's foot (10, 6 of 10 at its top, falling again), up the carpet, through the door
 // and into HQ, which swallows him; then the ride out (shot 5.6, a part of its own). Not searched, not the law's check.
 import { MID, TH, TIER_Y, floorZ, holdOf, railAt, railLength, railOf } from '../../../table/layout'
+import { RIDE_FRAMES, rideAt } from './s05-pipe'
 import { EV, FULL, clamp01, type BallAt, type Fire, type P3, type St, type Take } from './s05-shape'
 
 import { at } from '../clock'
@@ -16,6 +17,11 @@ export const S = {
   fps: 60,
   // His speed at the top of the arc (ruling T9: 6 of 10 or more).
   top: 0.6,
+  // He comes down on the red carpet's foot, this many frames of his way before the door, so that he goes up the carpet into the door and the door view
+  // takes him up going up the screen (ruling T29, point 2; T36, point 3).
+  roll: 6,
+  // The door view is cut to this many frames after he lands.
+  cut: 1,
   // His speed while the revolving door resists him (never slower than 8).
   resist: 0.8,
   // How far he runs on into the building before it holds him, balls.
@@ -25,8 +31,8 @@ export const S = {
   // The jackpot, from the first window to the cut into the pipe (ruling T29, point 6: a target of 60 frames).
   jackpot: 60
 }
-const PACE = FULL / S.fps
 
+const PACE = FULL / S.fps
 const Y0 = TIER_Y[0]!
 const wire = railOf('highway')
 // He leaves the wire where it bends down into the coil: a little short of its end.
@@ -51,36 +57,36 @@ const door = holdOf('corporate.revolving')
 const STRIKE: P3 = [MID, Y0 + 6.1 + door.r, floorZ(0) + 0.5]
 const LOBBY: P3 = [MID, Y0 + 5.02, floorZ(0) + 0.5]
 const INSIDE: P3 = [MID, LOBBY[1] - S.inside, floorZ(0) + 0.5]
+const LAND: P3 = [MID, STRIKE[1] + S.roll * PACE, floorZ(0) + 0.5]
 const mix = (a: P3, b: P3, u: number): P3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 // The take's own count of frames from one of its names to another.
 const gap = (a: string, b: string): number => at(b) - at(a)
 
-// THE FLIGHT, a thrown ball: he leaves the lip at 10 of 10, his speed over the ground is his speed at the top, and the pull is what brings him down on the door.
-const FLAT = Math.hypot(STRIKE[0] - LIP[0], STRIKE[1] - LIP[1])
+// THE FLIGHT, a thrown ball: he leaves the lip at 10 of 10, his speed over the ground is his speed at the top, and the pull is what brings him down on the carpet.
+const FLAT = Math.hypot(LAND[0] - LIP[0], LAND[1] - LIP[1])
 const AIR = Math.round((FLAT / (S.top * FULL)) * S.fps)
 const AIR_S = AIR / S.fps
 const UP0 = FULL * Math.sqrt(1 - S.top * S.top)
-const PULL = (2 * (UP0 * AIR_S - (STRIKE[2] - LIP[2]))) / (AIR_S * AIR_S)
+const PULL = (2 * (UP0 * AIR_S - (LAND[2] - LIP[2]))) / (AIR_S * AIR_S)
 const flightAt = (frames: number): P3 => {
   const t = frames / S.fps
-  const p = mix(LIP, STRIKE, frames / AIR)
+  const p = mix(LIP, LAND, frames / AIR)
   return [p[0], p[1], LIP[2] + UP0 * t - (PULL * t * t) / 2]
 }
 // The frame of the flight on which he crosses a line across the table (a board's near edge).
-const over = (y: number): number => Math.ceil(clamp01((LIP[1] - y) / (LIP[1] - STRIKE[1])) * AIR)
+const over = (y: number): number => Math.ceil(clamp01((LIP[1] - y) / (LIP[1] - LAND[1])) * AIR)
 
 // THE STAND-IN'S FRAMES, each from the one before it.
 const IN = at(EV.in)
 const SMASH = IN + Math.ceil(wireWay / PACE)
-const BLOW = SMASH + AIR
+const LANDED = SMASH + AIR
+const BLOW = LANDED + S.roll
 const TORN = BLOW + gap(EV.blow, EV.torn)
 const RESISTED = (TORN - BLOW) * S.resist * PACE
-const DOORS_IN = TORN + Math.ceil(Math.max(0, STRIKE[1] - LOBBY[1] - RESISTED) / PACE)
+// HQ's own doors go in after the revolving door is torn off, never on its frame.
+const DOORS_IN = TORN + Math.max(1, Math.ceil((STRIKE[1] - LOBBY[1] - RESISTED) / PACE))
 const WINDOW = DOORS_IN + S.gold
 const RIDE = WINDOW + S.jackpot
-// Shot 5.6, the ride out, is a part of its own (it can be taken back alone): how many frames it lasts and where he is in it.
-const RIDE_FRAMES = 0
-const rideAt = (_frames: number): P3 => INSIDE
 const FRAMES: Record<string, number> = {
   [EV.in]: IN,
   [EV.smash]: SMASH,
@@ -88,7 +94,7 @@ const FRAMES: Record<string, number> = {
   [EV.office]: SMASH + over(TIER_Y[1]! + TH),
   [EV.top]: SMASH + Math.round((UP0 / PULL) * S.fps),
   [EV.corporate]: SMASH + over(Y0 + TH),
-  [EV.cutLow]: BLOW - gap(EV.cutLow, EV.blow),
+  [EV.cutLow]: LANDED + S.cut,
   [EV.blow]: BLOW,
   [EV.torn]: TORN,
   [EV.doorsIn]: DOORS_IN,
@@ -103,7 +109,8 @@ const f = (name: string): number => FRAMES[name] ?? at(name)
 
 function place(n: number): { at: P3; carry: St } {
   if (n < SMASH) return { at: wireAt(WIRE_END - (SMASH - n) * PACE * WIRE_FLAT), carry: 'rail' }
-  if (n < BLOW) return { at: flightAt(n - SMASH), carry: 'air' }
+  if (n < LANDED) return { at: flightAt(n - SMASH), carry: 'air' }
+  if (n < BLOW) return { at: mix(STRIKE, LAND, (BLOW - n) / S.roll), carry: 'roll' }
   // The door resists to `doorTorn`: he goes on at eight tenths of his pace, then at all of it, to HQ's doors and on into the building, which holds him.
   const way = n < TORN ? (n - BLOW) * S.resist * PACE : RESISTED + (n - TORN) * PACE
   const whole = STRIKE[1] - INSIDE[1]

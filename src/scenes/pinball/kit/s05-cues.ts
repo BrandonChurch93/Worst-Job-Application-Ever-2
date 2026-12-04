@@ -19,7 +19,11 @@ export const CUES: Cue[] = [
   { sound: 'steel-and-glass', on: EV.torn },
   { sound: 'steel-and-glass', on: EV.doorsIn },
   // The whole machine paying out at once, with him inside it.
-  { sound: 'payout', on: EV.window, to: EV.cutRide }
+  { sound: 'payout', on: EV.window, to: EV.cutRide },
+  // The ride out in today's own outlet pipe (shot 5.6).
+  { sound: 'roll-tube', on: EV.cutRide, to: EV.cutPage, follows: 'speed' },
+  { sound: 'glass-rattle', on: EV.cutRide },
+  { sound: 'fire-hiss', on: EV.cutRide }
   // From `out` on the sound is today's own, as the pictures are (rulings 3, point 14 b): no cue of this sequence lies after it.
 ]
 

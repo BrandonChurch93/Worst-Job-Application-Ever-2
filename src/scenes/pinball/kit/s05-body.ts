@@ -9,6 +9,7 @@ import type { CameraPose, Shape } from '../../../stage/types'
 import { config } from '../../../config'
 import { EV, clamp01, smooth, type BallAt, type P3, type Take } from './s05-shape'
 import { DOOR } from './s05-hero'
+import { rideLens } from './s05-pipe'
 import type { MachineAt } from './s05-machine'
 
 const px = (v: number): number => v * BALL
@@ -103,6 +104,7 @@ export function standInLens(n: number, take: Take): CameraPose {
     const was = take.ballAt(f(EV.cutLow) - V.dive.lead)
     return seeing([was.x - V.dive.left, was.y, was.z + V.dive.up], DOOR, V.dive.door[0], V.dive.door[1], V.dive.fov)
   }
+  if (n >= f(EV.cutRide)) return rideLens(at, h)
   const k = 1 - V.hq.press * clamp01((n - f(EV.cutWide)) / (f(EV.cutRide) - f(EV.cutWide)))
   const to: P3 = [MID + V.hq.at[0], Y0 + V.hq.at[1], floorZ(0) + V.hq.at[2]]
   return pose(mix(to, [MID + V.hq.eye[0], Y0 + V.hq.eye[1], floorZ(0) + V.hq.eye[2]], k), to, V.hq.fov)
