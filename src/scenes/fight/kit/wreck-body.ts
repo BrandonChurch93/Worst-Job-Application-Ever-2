@@ -106,11 +106,14 @@ interface Ride {
   parts: { mesh: THREE.InstancedMesh; at: number[]; lies: Float32Array; now: Float32Array }[]
 }
 // A THROWN PIECE FLIES WHEN THE MACHINE IS THERE. The old film throws its five sprays off the whole length of the furrow; in the scene the blast carries the machine along it from
-// the first hit to the second and breaks it four times more at the far end. So each thrown piece has a clock of its own, by where it leaves the floor: left of CARRIED it flies as
-// the machine passes it, on the first half beat on which the machine has reached it (the machine's place a straight line in time from `carry.from` on the first hit to `carry.to` on the second); from CARRIED on it
-// flies on one of the machine's later breaks at the far end, each old spray on its own (`far`, in the old order), as many frames after the hit as the old film throws it after
-// its break. The flight itself is the old film's, frame for frame, read once when the body is made; where it comes to lie is the old film's place.
-const CARRIED = 1600, HALF_BEATS = 6
+// the first hit to the second and breaks it four times more at the far end. So each thrown piece has a clock of its own, by where it leaves the floor.
+// FIVE BREAKS, EACH ON ITS BEAT, STILLNESS BETWEEN (the director's polish order 7, line 4, 4:06 AM MT, December 4: "the five breaks 52.1, 52.4, 53.1, 53.2, 54.1 each one piece
+// coming off on its beat with stillness between; now it is one churn of grey plates and two are felt"). So no piece flies between the hits any more: left of CARRIED a piece
+// flies on the first hit if it lies within the first NEAR of the machine's way from `carry.from` to `carry.to` (the blast's own round), and on the second hit, where the machine
+// strikes the far end, if it lies further along the furrow the machine has by then torn open; from CARRIED on it flies on one of the machine's breaks at the far end, each old
+// spray on its own (`far`, in the old order), no more than LATE frames after the hit. The flight itself is the old film's, frame for frame, read once when the body is made;
+// where it comes to lie is the old film's place.
+const CARRIED = 1600, NEAR = 0.25, LATE = 3
 interface Flier { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number; path: Float32Array; lies: Float32Array }
 const filled = (a: ArrayLike<number>, i: number): boolean => { for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) if (a[i * 16 + k] !== 0) return true; return false }
 
@@ -123,6 +126,51 @@ export interface WreckMake {
   // The seconds after the first hit on which the far end's pieces of each of the five old sprays fly.
   far?: readonly number[] | null
   carry?: { from: readonly [number, number]; to: readonly [number, number] } | null
+  // The beam's light on the thrown and lifted stone. 'old' (and left out): the old film's, pale blue-white plates. 'side': dark stone lit only on the faces that look at the
+  // beam (the director, 3:54 AM MT, December 4, from the sheet critic on the join: "big pale blue-grey slabs with no shading, lighter than the sky, read as card or ice";
+  // "as dark as the floor they come from, the broken faces darker, lit only on the side toward the beam").
+  stone?: 'old' | 'side'
+}
+// The old film's line for the beam's light on a thrown lump (arena/wounds/stuff.ts, beamLit), and ours for 'side'. Changed in this body's own stuff only, as it is compiled;
+// the old file is not touched, and a body made without 'side' is the old film's to the last number.
+const STONE_OLD = 'totalEmissiveRadiance += ( diffuseColor.rgb * vec3( 0.8, 0.98, 1.35 ) * ( 0.06 + 1.8 * wbFace ) + vec3( 0.1, 0.15, 0.26 ) * wbFace ) * woundBeam * wbReach;'
+const STONE_SIDE = 'float wbSide = smoothstep( 0.3, 0.95, wbFace );\n\t\ttotalEmissiveRadiance += ( diffuseColor.rgb * vec3( 0.8, 0.98, 1.35 ) * 0.62 + vec3( 0.1, 0.15, 0.26 ) * 0.5 ) * wbSide * woundBeam * wbReach;'
+export const STONE_KEY = '-wreck-stone-side'
+// The same on a broken piece of the floor (arena/wounds/stuff.ts, the piece's own stuff): the old film's two lines, and ours. No flat share of the beam's light on every face:
+// a piece is as dark as the room leaves it and takes the beam only on the faces that look at it; its torn edges keep a thin line of it.
+export const PIECE_OLD = [
+  'col += ( base * vec3( 0.75, 0.95, 1.4 ) * ( 0.55 + 2.4 * facing ) + vec3( 0.42, 0.58, 0.95 ) * facing ) * uBeam * reach * ( 1.0 - 0.9 * lipSlab );',
+  'col += vec3( 0.6, 0.78, 1.2 ) * torn * ( 0.4 + 0.6 * facing ) * uBeam * reach;',
+] as const
+const PIECE_SIDE = [
+  'float sideLit = smoothstep( 0.3, 0.95, facing );\n  col += ( base * vec3( 0.75, 0.95, 1.4 ) * 1.5 + vec3( 0.42, 0.58, 0.95 ) * 0.5 ) * sideLit * uBeam * reach * ( 1.0 - 0.9 * lipSlab );',
+  'col += vec3( 0.6, 0.78, 1.2 ) * torn * ( 0.1 + 0.6 * sideLit ) * uBeam * reach;',
+] as const
+function sideLit(root: THREE.Object3D): number {
+  const done = new Set<THREE.Material>()
+  root.traverse((o) => {
+    const of = (o as THREE.Mesh).material
+    for (const m of Array.isArray(of) ? of : of ? [of] : []) {
+      const own = m as THREE.ShaderMaterial
+      if (!done.has(m) && own.isShaderMaterial && PIECE_OLD.every((line) => own.fragmentShader.includes(line))) {
+        done.add(m)
+        PIECE_OLD.forEach((line, i) => { own.fragmentShader = own.fragmentShader.replace(line, PIECE_SIDE[i]) })
+        own.needsUpdate = true
+        continue
+      }
+      if (done.has(m) || !(m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial || !m.customProgramCacheKey().includes('wound-beam')) continue
+      done.add(m)
+      const before = m.onBeforeCompile, key = m.customProgramCacheKey
+      m.onBeforeCompile = (shader, renderer) => {
+        before.call(m, shader, renderer)
+        if (!shader.fragmentShader.includes(STONE_OLD)) throw new Error('wreck body: the old line of the beam\'s light on thrown stone is not found')
+        shader.fragmentShader = shader.fragmentShader.replace(STONE_OLD, STONE_SIDE)
+      }
+      m.customProgramCacheKey = () => `${key.call(m)}${STONE_KEY}`
+      m.needsUpdate = true
+    }
+  })
+  return done.size
 }
 export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make: WreckMake = {}): WreckBody {
   // The old wounds, whole, with their own stands inside (the pillars and panes as the old pose has them at the floor's frame).
@@ -190,7 +238,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
           const path = paths[n]!.get(i)!, born = first[n]![i]!, x = path[12]! + PAGE.w / 2, y = PAGE.h / 2 - path[13]!
           const dx = carry.to[0] - carry.from[0], dy = carry.to[1] - carry.from[1]
           const share = Math.min(1, Math.max(0, ((x - carry.from[0]) * dx + (y - carry.from[1]) * dy) / (dx * dx + dy * dy)))
-          const when = x < CARRIED ? (Math.ceil(share * HALF_BEATS - 1e-9) / HALF_BEATS) * after[1]! : far[w.index]! + (born - w.lo) / fps
+          const when = x < CARRIED ? (share < NEAR ? 0 : after[1]!) : far[w.index]! + Math.min(LATE, born - w.lo) / fps
           fliers.push({ mesh, at: i, after: when, x, y, born, rest, path, lies: lies.slice(k * 16, k * 16 + 16) })
         })
       })
@@ -218,6 +266,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     for (const b of s.bodies) { b.stump.visible = false; b.half.visible = false }
     return { ...s, sheet: s.sheets.find((x) => x.g.index === index) ?? null, innerSheet: inner.sheets.find((x) => x.g.index === index) ?? null }
   })
+  if (make.stone === 'side' && sideLit(wounds.object) < 1) throw new Error('wreck body: no thrown stone of the old film is found to light from the side')
   // The cracks of light: hung last, after everything of the old film has been found in the old body.
   const cracks = CRACK_SETS.map(makeCracks)
   for (const c of cracks) wounds.object.add(c.object)

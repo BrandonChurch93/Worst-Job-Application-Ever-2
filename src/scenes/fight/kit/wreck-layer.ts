@@ -34,11 +34,12 @@ export interface WreckState {
 // and each heap has a clock of its own: nothing of it is seen before its hit, it flies from its hit at the film's own rate, and it comes to lie where the old film has it lie.
 // Each old burst is a spray of thirty to seventy pieces thrown off the whole length of the furrow (MEASURED: from x 710 to x 1896), and they come to lie where the first fixed
 // frame shows them. The hits are the machine's five breaks of the cue sheet; which thrown piece flies on which, by where it leaves the floor, is the body's (wreck-body.ts):
-// as the machine is carried past it between the first hit and the second, or on one of the last four at the far end.
+// on the first hit by the machine's first place, on the second along the furrow it has torn open, or on one of the last four at the far end. Nothing flies between the hits.
 export const BURST_HITS = ['52.1', '52.4', '53.1', '53.2', '54.1'] as const
-// The three rows of lifted slabs by the furrow (the ledger's row 21): the first by the button's seat on the first break, the second as the machine is carried past it
-// (MEASURED: the row's middle at x 1217, 0.42 of the way), the third on the hull's burst.
-export const HEAP_HITS = ['52.1', '52.2+', '54.1'] as const
+// The three rows of lifted slabs by the furrow (the ledger's row 21): the first by the button's seat on the first break, the second (its middle at x 1217, 0.42 of the
+// machine's way) on the second break, where the machine strikes the far end and the furrow behind it heaves, the third on the hull's burst. Each on a beat of the five
+// (the director's polish order 7, line 4): until 4:06 AM MT, December 4, the second stood on the half beat 52.2+, as the machine was carried past it.
+export const HEAP_HITS = ['52.1', '52.4', '54.1'] as const
 
 // The floor's clock: a place in the track and the old film's frame shown there; straight between two rows, held before the first and after the last.
 // Old frames, for the reader: pit rows 7984 to 8050; the swept beam's channel 8088 to 8184; the slam 8238; the power-up's blast 8747; the left pit row and the far left gun's hole 8873 to 8875;
