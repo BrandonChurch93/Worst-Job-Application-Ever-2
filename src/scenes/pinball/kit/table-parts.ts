@@ -59,7 +59,30 @@ const FLIP_HIGH = 44
 // gains `lead` on the take's track (on the blow's own frame it has turned about 39 degrees, the track's 27 and the leap's 12) and keeps it from then
 // on, the wings 45 degrees ahead of him and behind him. At rest and before the blow nothing changes; `lead` 0 gives the take's track bare.
 // SINCE THE TAKE b1e1e57e THE TRACK SEATS HIM ITSELF (T30 b point 4): the lead is 0 and the door turns by the take's track bare.
-export const DOOR_SEAT = { lead: 0, frames: 4 }
+// T57 b (HE DOES NOT PASS THROUGH A LEAF ON ANY FRAME). MEASURED on the take 0cc15d5d: from the fifth frame after his blow to the throw he rides in
+// ONE bay, the wing behind him touching him; but he comes in ON the standing wing he strikes and the track turns it BEHIND him, through him, on
+// the blow's frame, the frame before it and the three after (he lies 44, 32, 20, 11 and 1 pixels deep in it). So THE WING HE STRIKES GOES AHEAD OF
+// HIM: he pushes it open. From `before` frames before his blow the struck wing is held just ahead of his glass, reckoned from his place on each
+// frame; within `after` frames that is the take's track a quarter turn on, which a door of four wings shows as the track's own picture, and it
+// stays so. Nothing moves before he touches the wing.
+export const DOOR_SEAT = { lead: 0, frames: 4, before: 2, after: 6 }
+/** Radians the door stands ahead of the take's track because he pushes the wing he struck (0 to a quarter turn). */
+const pushedOpen = (n: number): number => {
+  if (!KIT_SWITCH.doorPushed || !has('doorStrike')) return 0
+  const a = at('doorStrike')
+  if (n < a - DOOR_SEAT.before) return 0
+  if (n > a + DOOR_SEAT.after) return QUARTER
+  const hub = holdOf('corporate.revolving').c
+  const bearing = (m: number): [number, number] => { const b = ballAt(m); return [Math.atan2(b.y - hub[1], b.x - hub[0]), Math.hypot(b.x - hub[0], b.y - hub[1])] }
+  const glass = 0.5 + OLD_DOOR.thick / 2 / BALL
+  const [ang, d] = bearing(n)
+  if (d >= OLD_DOOR.reach / BALL + glass) return 0
+  // The standing wing nearest his bearing as he strikes: the one he pushes.
+  const struck = OLD_DOOR.rest + Math.round((bearing(a - 1)[0] - OLD_DOOR.rest) / QUARTER) * QUARTER
+  let past = ang - struck - trackAt('door', n)
+  past -= Math.round(past / (2 * Math.PI)) * 2 * Math.PI
+  return Math.max(0, Math.min(QUARTER, past + Math.asin(Math.min(1, glass / d))))
+}
 // A dead flipper sags under him by this many degrees (the old flipper hangs at FLIP.rest); a raised flipper holds at FLIP.up.
 export const SAG = 5
 
@@ -114,8 +137,8 @@ export const doorStands = (n: number): boolean => n < at('doorStrike')
 /** Radians the revolving door has turned since it stood: the take's track, seated on him. 0 until his blow. */
 export const doorTurn = (n: number): number => {
   const turned = trackAt('door', n)
-  if (turned <= 0) return 0
-  return turned + DOOR_SEAT.lead * clamp((secondsSince('doorStrike', n) * take.fps) / DOOR_SEAT.frames) - doorAgainst(n)
+  if (turned <= 0) return pushedOpen(n)
+  return turned + DOOR_SEAT.lead * clamp((secondsSince('doorStrike', n) * take.fps) / DOOR_SEAT.frames) + pushedOpen(n) - doorAgainst(n)
 }
 /** THE DOOR AT THE WIN (T29 point 2): it moves on his blow's own frame (hqStrike) and turns AGAINST him, the way it did not turn when it threw him
  *  out, until it is torn off. A stand-in while the take's track of the door has no span 5: degrees it has turned by the blow's own picture, degrees
@@ -167,7 +190,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
  *  slingJolt: a Street slingshot's plate leaping on a blow (off: the old plate's own small lift);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true }
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
