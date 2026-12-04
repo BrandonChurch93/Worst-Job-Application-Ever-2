@@ -1,3 +1,11 @@
-// FIGHT SCENE, FALSE WIN, the lens layer. An empty cell: it gives nothing yet. Its owner writes it and nobody else does.
-// What it may export (lens) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
-export {}
+// FIGHT SCENE, FALSE WIN, the lens layer (camera's cell). `lens` is the camera of the frame; `fades` is the list of pillars and panes the room fades before it.
+import { fadesOf, lensOf, type LensRow } from '../kit/lens'
+
+const ROWS: readonly LensRow[] = [
+  { id: 'FW-01', from: '33.1', until: '34.1', he: [[1040, 550, 220], [1040, 550, 220]], a: { on: 'arena', at: [800, 560], az: -130, el: 14, lift: 100, tall: 900, fov: 40, open: 0 } },
+  { id: 'FW-02', from: '34.1', until: '35.1', he: [[1040, 550, 220], [1040, 550, 220]], a: { on: 'boss', az: -90, el: 90, lift: 150, tall: 220, fov: 40, ease: [0, 1] }, b: { on: 'boss', az: -90, el: 90, lift: 150, tall: 150, fov: 40 } }
+]
+
+export const rows = ROWS
+export const lens = lensOf(ROWS)
+export const fades = fadesOf(ROWS)

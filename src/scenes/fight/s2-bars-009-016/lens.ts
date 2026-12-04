@@ -1,3 +1,17 @@
-// FIGHT SCENE, ROUND ONE, the lens layer. An empty cell: it gives nothing yet. Its owner writes it and nobody else does.
-// What it may export (lens) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
-export {}
+// FIGHT SCENE, ROUND ONE, the lens layer (camera's cell). `lens` is the camera of the frame; `fades` is the list of pillars and panes the room fades before it.
+import { fadesOf, lensOf, type LensRow } from '../kit/lens'
+
+const ROWS: readonly LensRow[] = [
+  { id: 'R1-01', from: '9.1', until: '10.1', he: [[420, 620, 20], [1000, 570, 20]], follow: true, a: { on: 'mid', rel: true, free: true, az: 45, el: 4, lift: 60, tall: 200, span: 0.55, fov: 58, open: 0 } },
+  { id: 'R1-02', from: '10.1', until: '11.1', he: [[1150, 560, 200], [1050, 560, 300]], side: 0.14, a: { on: 'boss', az: -100, el: 55, lift: 130, tall: 380, fov: 40, open: 0 } },
+  { id: 'R1-03', from: '11.1', until: '12.1', he: [[700, 700, 0], [760, 680, 0]], a: { on: 'arrow', az: -90, el: 40, lift: 10, tall: 330, fov: 40, open: 0 } },
+  { id: 'R1-04', from: '12.1', until: '13.1', he: [[600, 560, 60], [960, 560, 200]], side: 0.22, a: { on: 'boss', az: -90, el: 2, lift: 120, tall: 380, fov: 36, open: 0 } },
+  { id: 'R1-05', keep: ['pane.0', 'pillar.2'], from: '13.1', until: '15.1', he: [[960, 560, 200], [250, 560, 0]], follow: true, side: -0.18, a: { on: 'arrow', rel: true, free: true, az: 40, el: 8, lift: 30, tall: 260, fov: 55, open: 0 } },
+  { id: 'R1-06', keep: ['pane.0', 'pillar.2'], from: '15.1', until: '15.3', he: [[330, 600, 0], [310, 560, 150]], a: { on: 'mid', rel: true, free: true, az: 45, el: 4, lift: 50, tall: 120, span: 0.8, fov: 58, open: 0 } },
+  { id: 'R1-07', keep: ['pane.0', 'pillar.2'], from: '15.3', until: '16.3', he: [[600, 580, 420], [390, 520, 0]], follow: true, a: { on: 'arena', at: [640, 650], az: -90, el: 2, lift: 300, tall: 700, fov: 36, open: 0, over: [0.25, 0.5], ease: [0, 1] }, b: { on: 'arrow', az: -90, el: 4, lift: 20, tall: 300, fov: 40, open: 0 } },
+  { id: 'R1-08', keep: ['pane.0', 'pillar.2'], from: '16.3', until: '17.1', he: [[390, 520, 0], [390, 520, 0]], a: { on: 'arrow', az: -50, el: 16, lift: 14, tall: 170, fov: 45, open: 0 } }
+]
+
+export const rows = ROWS
+export const lens = lensOf(ROWS)
+export const fades = fadesOf(ROWS)
