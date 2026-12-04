@@ -120,10 +120,10 @@ export const stand = (n: number): Stand => { const s = placed(n); return { x: s.
 export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 // THE TEARS OF THE KILL are the second hand's (tears.ts of the kit, read only if it is there): after the pose of the frame it is handed the
 // machine, where it stands and the share of the old death; what it burns goes on the picture with the machine's fire.
-const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number; tall?: boolean }) => void; flames?: (n: number) => readonly Flame[] }>('../kit/tears.ts', { eager: true })
+const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number; tall?: boolean; sag?: number }) => void; flames?: (n: number) => readonly Flame[] }>('../kit/tears.ts', { eager: true })
 const torn = Object.values(TEARS)[0]
 export const draw = drawWith((n) => torn?.flames?.(n) ?? [])
-export const pose: MachinePose = (n, m, light) => { const s = stance(n), stood = placed(n); act(n, m, s, light); torn?.tear?.(n, m, { x: stood.x, y: stood.y, heading: stood.heading, gone: s.wounds ?? s.gone ?? 0, ...(s.wounds !== undefined ? { tall: true } : {}) }) }
+export const pose: MachinePose = (n, m, light) => { const s = stance(n), stood = placed(n); act(n, m, s, light); torn?.tear?.(n, m, { x: stood.x, y: stood.y, heading: stood.heading, gone: s.wounds ?? s.gone ?? 0, ...(s.wounds !== undefined ? { tall: true, sag: s.states?.sag ?? 0 } : {}) }) }
 export const spot: Where = (a) => { const s = placed(a.n); return a.n >= at('54.1') ? null : { x: s.x, y: s.y, z: HULL.z } }
 // The mouths of the three bores, top to bottom of the page as it faces left: page pixels and pixels over the floor.
 export const bores = (n: number): Spot[] => { const s = placed(n); return [-1, 0, 1].map((k) => pointOf(s, HULL.bores.fore, k * HULL.bores.side, HULL.bores.z)) }
