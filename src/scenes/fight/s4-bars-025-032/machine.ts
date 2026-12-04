@@ -24,21 +24,31 @@ const pinned = (n: number): number | null => {
   return null
 }
 
+// THE CLAW OF THE PIN: this machine's foot is a claw of two talons, 31 pixels long, and has no sole; under it he hides it. For the three stamps and the
+// pin the stamping claw spreads (wider and longer, a little taller) while the leg rears on 30.2 and closes again as he shoves it off. Off: as built.
+const CLAW = { on: false, foot: 'foot.1', wide: 2.2, tall: 1.3, opens: ['30.2', '30.2+'], shuts: ['31.3', '31.3+'] } as const
+const claw = (n: number): Stance['claw'] => {
+  const u = ease(ramp(n, CLAW.opens[0], CLAW.opens[1])) * (1 - ease(ramp(n, CLAW.shuts[0], CLAW.shuts[1])))
+  return CLAW.on && u > 0 ? { foot: CLAW.foot, size: [mix(1, CLAW.wide, u), mix(1, CLAW.wide, u), mix(1, CLAW.tall, u)] } : undefined
+}
 // THE KNEE PLATE bursts off under his third blast (29.1a) and lies in front of the machine; the joint stays bare (the kit's KNEE_PLATE).
 // THE EYE burns twice as hot from 26.2+; on the three stamps and the pin (30.3 to 31.2) it is as at rest, so its glow stays the helm's size.
 const EYE = { hot: 2, from: '26.2+', rest: ['30.2+', '30.3', '31.2+', '31.3'] } as const
 const eyeAt = (n: number): number => (n < at(EYE.from) ? 1 : mix(EYE.hot, 1, ease(ramp(n, EYE.rest[0], EYE.rest[1])) * (1 - ease(ramp(n, EYE.rest[2], EYE.rest[3])))))
 
 // THE CANNON OF BAR 32 LEAVES IN VIEW: from his catch (32.2+) it goes with his hands (the fight builder's `holds`) and its yoke and hoses stay on the
-// hull, the torn seat; sparks fly from the seat, away from the cap, on 32.3 and on each coil mark; on 32.4a he throws it to page-right and up and it
-// flies, turning, to the sequence's last frame. Off: it is gone on 32.4a as before.
-const TEAR = { on: false, catch: '32.2+', snaps: ['32.3', '32.4', '32.4e', '32.4+', '32.4a'], thrown: '32.4a', flies: [12, -8, 4], gathers: 0.3, spin: 0.2, seat: [1229, 550, 146] } as const
+// hull, the torn seat; four hoses stretch from the seat to its end and one snaps on each coil mark, with sparks thrown away from the cap; on 32.4a he
+// throws it up the page and away from the lens, fastest as it leaves his hands, turning, to the sequence's last frame. Off: gone on 32.4a as before.
+const TEAR = {
+  on: false, catch: '32.2+', tears: '32.3', snaps: ['32.4', '32.4e', '32.4+', '32.4a'], thrown: '32.4a', flies: [7.9, -62.8, -20.9], slows: 0.92, spin: 0.2,
+  seat: [1229, 550, 146], hose: { apart: 9, sag: 12, wide: 3.5, stub: 0.22, colour: [0.5, 0.19, 0.04] }
+} as const
 const held = (hero as { holds?: Where }).holds
 const torn = (n: number): Stance['torn'] => {
   if (!TEAR.on || !held || n < at(TEAR.catch)) return undefined
   const a = held({ n: at(TEAR.catch) } as Parameters<Where>[0]), z = at(TEAR.thrown), b = held({ n: Math.min(n, z) } as Parameters<Where>[0])
   if (!a || !b) return undefined
-  const k = Math.max(0, n - z), far = k + TEAR.gathers * k * k
+  const k = Math.max(0, n - z), far = (1 - Math.pow(TEAR.slows, k)) / (1 - TEAR.slows)
   return { by: { x: b.x - a.x + TEAR.flies[0] * far, y: b.y - a.y + TEAR.flies[1] * far, z: b.z - a.z + TEAR.flies[2] * far }, spin: TEAR.spin * k }
 }
 // The swipe of 27.3 is a borrowed move whose feet stand elsewhere: its legs run from the calm ones and back over these frames.
@@ -62,7 +72,8 @@ const stance = (asked: number): Stance => {
     turret: ease(ramp(n, '32.1', '32.2+')),
     calm: calmShare(HIT.swipe(n, '27.3'), OLD.swipe(0), OLD.swipe(1), SWIPES.over),
     states: { glass: 1, eye: eyeAt(n), sag: sag * (1 - ease(ramp(n, '30.2', '30.2+'))) },
-    torn: torn(n)
+    torn: torn(n),
+    claw: claw(n)
   }
 }
 
@@ -80,10 +91,20 @@ const fire: Fire = (n) => {
   const off = at(KNEE_PLATE.off), knee = struck(off)
   if (knee) { sparks(n, off, knee, out); glint(n, off, knee, KNEE_PLATE.to, out) }
   for (const b of STAMPS) { const on = at(b[1]), foot = aimed(on, [b], him).lands; if (foot) stamp(n, on, foot, out) }
-  if (TEAR.on && held && n >= at(TEAR.snaps[0])) {
+  const by = n >= at(TEAR.tears) ? torn(n)?.by : undefined
+  if (by) {
     const was = stance(at(TEAR.catch)), now = stance(n), dx = TEAR.seat[0] - was.x, dy = TEAR.seat[1] - was.y, c = Math.cos(was.heading), k = Math.sin(was.heading)
-    const seat = pointOf(now, c * dx + k * dy, k * dx - c * dy, TEAR.seat[2]), cap = PLACES.button(now)
-    for (const beat of TEAR.snaps) shower(n, at(beat), seat, Math.atan2(seat.y - cap.y, seat.x - cap.x), out)
+    const seat = pointOf(now, c * dx + k * dy, k * dx - c * dy, TEAR.seat[2]), cap = PLACES.button(now), away = Math.atan2(seat.y - cap.y, seat.x - cap.x)
+    const H = TEAR.hose
+    shower(n, at(TEAR.tears), seat, away, out)
+    TEAR.snaps.forEach((beat, i) => {
+      const side = (i - (TEAR.snaps.length - 1) / 2) * H.apart, from = { x: seat.x, y: seat.y + side, z: seat.z }
+      const whole = n < at(beat), u = whole ? 1 : H.stub
+      const to = { x: from.x + by.x * u, y: from.y + by.y * u, z: from.z + by.z * u - (whole ? 0 : H.sag * 2) }
+      const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, z: (from.z + to.z) / 2 - (whole ? H.sag : 0) }
+      out.push({ kind: 'bar', from, to: mid, wide: H.wide, colour: H.colour, k: 1 }, { kind: 'bar', from: mid, to, wide: H.wide, colour: H.colour, k: 1 })
+      shower(n, at(beat), seat, away, out)
+    })
   }
   const called = at(VOLLEY.called)
   if (n < called || n > at('29.1')) return out

@@ -109,6 +109,7 @@ export interface Stance {
   calm?: number
   blast?: { x: number; y: number }
   torn?: { by: Spot; spin: number }
+  claw?: { foot: string; size: readonly [number, number, number] }
 }
 
 const TIME = 60
@@ -535,6 +536,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
       to.decompose(l.o.position, l.o.quaternion, l.o.scale)
     }
     if (lent) m.states.turret.put()
+    if (s.claw) m.look.object.getObjectByName(s.claw.foot)?.scale.multiply(new THREE.Vector3(...s.claw.size))
     const pools = poolsOf(m)
     if (old >= CUE.STRAFE) things.forEach((o, i) => { if (i > 0 && o.visible && !pools.some((k) => k.o === o)) { o.visible = false; o.userData.fightHid = true } })
     if (pin) {
