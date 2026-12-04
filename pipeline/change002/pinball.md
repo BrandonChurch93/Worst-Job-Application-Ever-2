@@ -808,3 +808,7 @@ Decisions, each mine unless a ruling is named:
 - Plan numbers struck, read by no line any more: wireBank, wireBankAt, wireTop, coilFoot, rampFloor, rampGive, rampGiveIn, pressAfter, bank2At, signSpeed, slowRate, slowFrames. take-targets.json is the old plan's record, read for no built span, left as it is.
 - Mended, my own tests: b-pinball-span4 is written anew for the new way (order, the names gone, free roll, the lip, the wire's height, speed, the flipper's fall); b-pinball-span3 reads one span of the clock and no slowed film, and asks 3 frames from the landing to the click in place of the slowed 35.
 - Not done, pin_s04's ask: click2's key is laid at its true time 575.929, so on 576 the flipper stands 0.85 degrees off its rest.
+
+## T92 e, click3After 25.94, 12:45 UTC Dec 4
+
+- Laid on the director's word of 5:44 AM MT: click3 is struck 0.06 of a frame before click2's frame + 26 and keeps its frame 602, its place and its angle. MEASURED against 989bcfb6: hqStrike 651 to 650, arcTop 636 to 635, doorTorn 655 to 654, pipeIn and shot5.6 701 to 700; no other name moves; length 720; the speed check's five lists none. click1 456, click2 576, click3 602, hqStrike 650: all four even.

@@ -98,7 +98,7 @@
   "doorLitAfter": {"v": 8, "what": "frames after click2 at which the door of HQ lights"},
   "windAfter": {"v": 12, "what": "frames after click2 at which the raised flipper begins to wind down for the throw"},
   "windDown": {"v": 18, "what": "degrees the raised flipper winds down before click3"},
-  "click3After": {"v": 26, "what": "frames from click2 to click3"},
+  "click3After": {"v": 25.94, "what": "frames from click2's frame to click3: struck a hair before the 26th picture, so that click3 and the strike on the headquarters fall on click2's parity (ruling T92 e)"},
   "click3Swing": {"v": 2, "what": "frames in which the flipper swings up on click3"},
   "leapCuts": {"v": ["shot5.6"], "what": "cuts that carry a leap of his which gets no frames: the speed check passes the frame before each (ruling T62 C6)"},
   "s04After": {"v": 9, "what": "frames after the first click of the border of sequence 4, where the near view at the flipper ends"},
