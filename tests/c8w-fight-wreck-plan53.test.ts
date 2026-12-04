@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
+import { CUT, halfAt, landed, pillarCuts } from '../src/arena/wounds/cuts'
 import { HOLES } from '../src/arena/wounds/plan'
 import { CUE, cueEnd, setFilmFrame } from '../src/boss/film/cues'
 import { GRID, exact } from '../src/scenes/fight/clock'
@@ -12,7 +13,7 @@ import { BURST_HITS, FLOOR_CLOCK, FLOOR_ERAS, GROUPS_END, HEAP_HITS, unpackState
 import type { WreckBody } from '../src/scenes/fight/kit/wreck-body'
 import { makeCracks } from '../src/scenes/fight/kit/wreck-cracks'
 import { eraOf, groupOf, type GroupOf } from '../src/scenes/fight/kit/wreck-groups'
-import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, REST53, SETTLED53 } from '../src/scenes/fight/kit/wreck-plan53'
+import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, REST53, SETTLED53, TOPS53 } from '../src/scenes/fight/kit/wreck-plan53'
 import { DUST_GONE53, DUST_NEXT53, PART53, clockOf, placeOf, wreck53, type Clock53 } from '../src/scenes/fight/kit/wreck53'
 
 await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
@@ -327,6 +328,51 @@ describe('the wreck on the count of 53 bars: the body', () => {
       for (const k of WALK) {
         mine.pose!(a, w.shape(border + k), {} as never)
         expect(all(a)).toEqual(walk55.get(k))
+      }
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (a) mine.drop?.(a) }
+  })
+  it('brings the top of pillar 0 down within the table\'s 25 frames, the old fall played faster, and every other top in the old film\'s own time', () => {
+    expect(TOPS53).toEqual({ 0: 25 })
+    const w = wreck53(CLOCK), mine = w.parts[PART53]!
+    const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    let a: THREE.Object3D | null = null
+    try {
+      a = mine.make(w.shape(0), {} as never)
+      const body = a.userData.wreck as WreckBody
+      const cuts = pillarCuts()
+      expect(cuts.map((c) => c.index).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+      for (const c of cuts) {
+        // The body's own stump of this pillar and, placed next after it, its top.
+        const list = body.object.getObjectByName(`wounds-slab-${c.slab}`)!.children
+        const at = list.findIndex((o) => o.children.length === 2 && o.position.x === c.x && o.position.y === c.y)
+        expect(at).toBeGreaterThanOrEqual(0)
+        const top = list[at + 1]!
+        expect(top.children.length).toBe(3)
+        const hit = w.frameOf(LEDGER53.find((b) => b.thing === 'pillar' && b.index === c.index)!.at)
+        // The old film's frames from the break to the top's first touch, and ours.
+        const old = (c.slide + CUT.fall) * CLOCK.fps, touch = TOPS53[c.index] ?? old
+        expect(old).toBeCloseTo(c.how === 'cut' ? 55.2 : 38.4, 6)
+        const placed = (n: number): [number, number, number] => { mine.pose!(a!, w.shape(n), {} as never); return [top.position.x, top.position.y, top.position.z] }
+        const near = (got: readonly number[], want: { x: number; y: number; z: number }): void => { expect(got[0]).toBeCloseTo(want.x, 6); expect(got[1]).toBeCloseTo(want.y, 6); expect(got[2]).toBeCloseTo(want.z, 6) }
+        // Frame by frame it is where the old fall has it, that many times further on; and from the frame it lies, where the old film lays it.
+        for (const k of [0, 1, 2, 5, 9, 14, 20, 24, 25, 26, 30, 40, 56, 70]) {
+          const n = first(hit) + k, age = (n - hit) / CLOCK.fps
+          near(placed(n), halfAt(c, Math.min((age * old) / touch, landed(c))))
+        }
+        if (c.index !== 0) continue
+        // Pillar 0: it has left its place on the first frame after the hit, it gathers speed on its way down, and it has touched within 25 frames of the hit.
+        const rest = halfAt(c, c.slide + CUT.fall), lies = halfAt(c, landed(c)), from = halfAt(c, 0)
+        const way = [0, 1, 2, 3].map((k) => placed(first(hit) + 1 + k * 6))
+        const far = (p: readonly number[], q: readonly number[]): number => Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!)
+        expect(far(way[0]!, [from.x, from.y, from.z])).toBeGreaterThan(0)
+        expect(far(way[1]!, way[0]!)).toBeLessThan(far(way[2]!, way[1]!))
+        expect(far(way[2]!, way[1]!)).toBeLessThan(far(way[3]!, way[2]!))
+        expect(placed(Math.floor(hit + 25) - 1)[2]).toBeGreaterThan(rest.z)
+        near(placed(Math.ceil(hit + 25)), halfAt(c, Math.min(((Math.ceil(hit + 25) - hit) / 25) * (c.slide + CUT.fall), landed(c))))
+        expect(placed(Math.ceil(hit + 25))[2]).toBeLessThanOrEqual(rest.z + CUT.bounce.high)
+        near(placed(Math.ceil(hit + (25 * landed(c)) / (c.slide + CUT.fall))), lies)
+        near(placed(Math.ceil(hit) + 120), lies)
       }
     } finally { wreckRoomIs(null); setFilmFrame(null); if (a) mine.drop?.(a) }
   })

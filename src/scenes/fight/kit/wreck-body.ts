@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { makeFilmWounds } from '../../../arena/wounds'
 import { STUMP_FADE, makeStands, type Stands } from '../../../arena/wounds/stands'
-import { halfAt, landed, paneCuts, pillarCuts, type PaneCut, type PillarCut } from '../../../arena/wounds/cuts'
+import { CUT, halfAt, landed, paneCuts, pillarCuts, type PaneCut, type PillarCut } from '../../../arena/wounds/cuts'
 import { fps } from '../../../arena/wounds/plan'
 import { now } from '../../../arena/wounds/stuff'
 import { PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
@@ -192,6 +192,10 @@ export interface WreckMake {
   // same for the body and for every group, so the smoke rises at one rate everywhere and does not start again where a group is handed to the floor. How thick a
   // column is, and when it first shows, stay with the wound's own age.
   smoke?: 'old' | 'runs'
+  // A pillar's top down sooner. By the pillar's index: the seconds after its break in which its top first touches the floor. The old fall (it slides off the
+  // stump, tips and falls, then rocks once) is played that much faster, the same way and to the same place; the stump and its face are as they were.
+  // Left out, null or no number: the old film's own time (0.92 seconds for a top cut off, 0.64 for one shot off).
+  tops?: readonly (number | null | undefined)[] | null
 }
 // The old film's line for where a puff of smoke is on its way up (arena/wounds/stuff.ts, the puffs), and ours for 'runs': the same with the body's lag behind the
 // running frame added to the wound's age. Changed in this body's own stuff only; the old file is not touched, and a body made without 'runs' is the old film's.
@@ -469,6 +473,13 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
   // The born frame of each hot cut face, as the old body made it: the face's glow is read from the floor's frame and this.
   const lifeOf = (o: THREE.Object3D): THREE.Vector3 | null => { const m = (o.children[1] as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined; const u = m?.uniforms?.uLife?.value; return u instanceof THREE.Vector3 ? u : null }
   const born = inner.bodies.map((b) => lifeOf(b.stump)?.x ?? null)
+  // How many times as fast each pillar's top falls (WreckMake.tops): 1 where nothing is asked.
+  const quick = inner.bodies.map((b) => {
+    const s = make.tops?.[b.c.index]
+    if (s === null || s === undefined) return 1
+    if (!(s > 0)) throw new Error('wreck body: a top that is down sooner wants seconds above 0')
+    return (b.c.slide + CUT.fall) / s
+  })
   // One more set of stands for each pane, for the pane's own clock: only that pane's glass of it is ever shown.
   const own = PANES.map((_, index) => {
     const s = standsIn(kit)
@@ -557,7 +568,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
       b.half.visible = on
       if (age === null) return
       if (life) life.x = state.floor - age * fps
-      const at = halfAt(b.c, Math.min(age, landed(b.c)))
+      const at = halfAt(b.c, Math.min(age * quick[n]!, landed(b.c)))
       b.half.position.set(at.x, at.y, at.z)
       b.half.quaternion.setFromAxisAngle(axis.set(-Math.sin(b.c.dir), Math.cos(b.c.dir), 0), at.tip)
     })

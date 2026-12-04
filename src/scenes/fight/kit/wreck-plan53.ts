@@ -32,6 +32,11 @@ export const LEDGER53: readonly LedgerBreak[] = [
   { thing: 'gun', index: 3, id: 'gun.3', x: 1824, y: 981, at: '52.4', end: 'dead', by: 'a piece of the hull' }
 ]
 
+// THE TOPS THAT ARE DOWN SOONER. By the pillar's index: the frames of the scene after its hit on which its top first touches the floor. The old film's top takes
+// 0.92 seconds to come down (it slides off the stump before it falls) and seems to hang where a body has just gone through the pillar; here the same fall is
+// played faster. A pillar not named falls in the old film's own time.
+export const TOPS53: Readonly<Record<number, number>> = { 0: 25 }
+
 // Under the white of the great blast a pane's rest goes to its last state. From SETTLED53 the wreck is the old wreck as the first fixed frame has it; that frame stands on BORDER53.
 export const CHANGE_OVER53 = '49.2+'
 export const SETTLED53 = '53.1'
