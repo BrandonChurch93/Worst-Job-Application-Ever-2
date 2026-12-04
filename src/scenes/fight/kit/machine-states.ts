@@ -26,6 +26,7 @@ export interface MachineStates {
   chips?: boolean
   floor?: number
   seam?: number
+  struck?: number
 }
 
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
@@ -47,10 +48,13 @@ export const bareAt = (n: number): number => {
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const LEAN = { on: false as boolean } as const
-export const DEATH = { on: true as boolean, strike: false as boolean, from: '35.1', at: '53.3', over: 6, late: { at: '53.3+', lamps: [0, 4], eye: [2, 6] } } as const
-const outOf = (burst: number, beat: string, a: number, b: number): number => Math.min(1, Math.max(0, (burst * GRID.fps - (at(beat) - at(DEATH.from)) - a) / (b - a)))
-export const darkOf = (burst: number): number => !DEATH.on ? 0 : DEATH.strike ? outOf(burst, DEATH.late.at, DEATH.late.lamps[0], DEATH.late.lamps[1]) : outOf(burst, DEATH.at, 0, DEATH.over)
-export const eyeDarkOf = (burst: number): number => DEATH.on && DEATH.strike ? outOf(burst, DEATH.late.at, DEATH.late.eye[0], DEATH.late.eye[1]) : 0
+export const DEATH = { on: true as boolean, strike: false as boolean, from: '35.1', at: '53.3', over: 6, late: { at: '53.4', lamps: [0, 6], eye: [6, 12] } } as const
+const part = (k: number, a: number, b: number): number => Math.min(1, Math.max(0, (k - a) / (b - a)))
+const past = (burst: number, beat: string): number => burst * GRID.fps - (at(beat) - at(DEATH.from))
+const late = (burst: number, struck?: number): number => struck ?? past(burst, DEATH.late.at)
+export const darkOf = (burst: number, struck?: number): number => !DEATH.on ? 0 : DEATH.strike ? part(late(burst, struck), DEATH.late.lamps[0], DEATH.late.lamps[1]) : part(past(burst, DEATH.at), 0, DEATH.over)
+export const eyeDarkOf = (burst: number, struck?: number): number => DEATH.on && DEATH.strike ? part(late(burst, struck), DEATH.late.eye[0], DEATH.late.eye[1]) : 0
+export const LIFT = { reach: 0.8 } as const
 export const EYE_OUT = { on: true as boolean, line: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
 export const shutOf = (burst: number): number => EYE_OUT.on && !(DEATH.on && DEATH.strike) ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(EYE_OUT.by) - at(EYE_OUT.from)) + EYE_OUT.over) / EYE_OUT.over)) : 0
 export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.48, 0.15] as [number, number, number], own: 1, power: 0.25, reach: 260, high: 6, sheen: 0 }, deck: 0.5 } as const
@@ -193,11 +197,11 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const faced = new THREE.Quaternion()
   const set = (s: MachineStates, light?: (e: Emitter) => void): void => {
     const live = kneeRing!.visible && figure.visible
-    const lives = 1 - darkOf(s.burst)
+    const lives = 1 - darkOf(s.burst, s.struck)
     const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1) * lives
-    const lids = (1 - shutOf(s.burst)) * (1 - eyeDarkOf(s.burst))
+    const out = eyeDarkOf(s.burst, s.struck), lids = (1 - shutOf(s.burst)) * (1 - out)
     const eye = Math.max(0, s.eye) * lids
-    streak.material.color.copy(streakRed).multiplyScalar(EYE_OUT.line || eyeDarkOf(s.burst) > 0 ? Math.min(1, lids * Math.max(1, s.eye)) : 1)
+    streak.material.color.copy(streakRed).multiplyScalar(EYE_OUT.line || out > 0 ? Math.min(1, lids * Math.max(1, s.eye)) : 1)
     for (const m of hullSeams) m.scale.set(1, s.seam ?? 1, s.seam ?? 1)
     if (live) {
       greaves.color.multiplyScalar(lampOf(LAMP.greaves))
@@ -299,7 +303,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       helm.position.set((px - spin.x) * tall, 0, (pz - spin.z) * tall)
     }
     const sag = live ? s.sag / K : 0, fore = (live ? ROARS.bow * s.roar : 0) + (s.tip?.[0] ?? 0), left = s.tip?.[1] ?? 0, tip = Math.hypot(fore, left)
-    if (figure.visible && (sag > 0 || tip > 0)) {
+    if (figure.visible && (sag !== 0 || tip > 0)) {
       stood.copy(body.position)
       faced.copy(body.quaternion).invert()
       body.position.z -= sag
@@ -311,6 +315,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
         const h = HIPS[i]!
         arm.copy(up.position).sub(stood).applyQuaternion(faced).applyQuaternion(body.quaternion).add(body.position)
         const hip: [number, number, number] = [arm.x, arm.y, arm.z]
+        if (sag < 0) { const wide = Math.hypot(hip[0] - foot.position.x, hip[1] - foot.position.y), reach = (LEG.a + LEG.b) * long * LIFT.reach; foot.position.z = Math.max(foot.position.z, hip[2] - Math.sqrt(Math.max(0, reach * reach - wide * wide))) }
         const ik = legIk(hip, [foot.position.x, foot.position.y, foot.position.z], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * long, LEG.b * long)
         up.position.set(...hip)
         up.rotation.set(0, -ik.up, ik.yaw)

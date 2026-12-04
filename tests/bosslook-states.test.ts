@@ -180,5 +180,43 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     expect(shutOf(since(at(EYE_OUT.by) - EYE_OUT.over))).toBe(0)
     expect(shutOf(since(at(EYE_OUT.by)))).toBeCloseTo(shut, 6)
   })
-
+  it('the strike is one number: lamps out over six frames from it, then the eye, evenly over the next six', () => {
+    const struck = DEATH.on && DEATH.strike
+    const [l0, l1] = DEATH.late.lamps, [e0, e1] = DEATH.late.eye
+    expect([l0, l1 - l0, e0 - l1, e1 - e0]).toEqual([0, 6, 0, 6])
+    expect(at(DEATH.late.at) + 7004).toBe(12576)
+    for (const any of [-1, 0, 90]) {
+      if (!struck) {
+        for (const k of [-5, 0, 3, 9, 40]) expect([darkOf(any, k), eyeDarkOf(any, k)]).toEqual([darkOf(any), 0])
+        continue
+      }
+      expect([darkOf(any, -1), darkOf(any, l0), eyeDarkOf(any, l1), eyeDarkOf(any, e0)]).toEqual([0, 0, 0, 0])
+      expect(darkOf(any, (l0 + l1) / 2)).toBeCloseTo(0.5, 6)
+      expect([darkOf(any, l1), darkOf(any, l1 + 40), eyeDarkOf(any, e1), eyeDarkOf(any, e1 + 40)]).toEqual([1, 1, 1, 1])
+      for (let k = 1; k <= e1 - e0; k++) expect(eyeDarkOf(any, e0 + k) - eyeDarkOf(any, e0 + k - 1)).toBeCloseTo(1 / (e1 - e0), 6)
+    }
+    const k = at(DEATH.late.at) - at(DEATH.from)
+    if (struck) expect([darkOf((k + l1 / 2) / GRID.fps), eyeDarkOf((k + (e0 + e1) / 2) / GRID.fps)]).toEqual([darkOf(-1, l1 / 2), eyeDarkOf(-1, (e0 + e1) / 2)])
+  })
+  it('a lift is a sag below zero: the body rises, no foot sinks, a far lift takes the feet off the floor, and the false win never asks for one', () => {
+    const m = make()
+    const a = falseWin(at('33.1'))
+    const foot = m.look.object.getObjectByName('foot.0')!, body = m.look.object.getObjectByName('boss-button')!.parent!
+    stand(m, a.stand, { ...a.states, sag: 0 })
+    const before = [body.position.z, foot.position.x, foot.position.y, foot.position.z]
+    stand(m, a.stand, { ...a.states, sag: -20 })
+    expect(body.position.z).toBeGreaterThan(before[0]!)
+    expect([foot.position.x, foot.position.y]).toEqual(before.slice(1, 3))
+    expect(foot.position.z).toBeGreaterThanOrEqual(before[3]!)
+    stand(m, a.stand, { ...a.states, sag: -125 })
+    expect(foot.position.z).toBeGreaterThan(before[3]! + 20)
+    stand(m, a.stand, { ...a.states, sag: 0 })
+    expect([body.position.z, foot.position.x, foot.position.y, foot.position.z]).toEqual(before)
+    stand(m, a.stand, { ...a.states, sag: -125 })
+    const all: number[] = []
+    m.look.object.traverse((c) => { all.push(c.position.x, c.position.y, c.position.z, c.rotation.x, c.rotation.y, c.rotation.z) })
+    expect(all.every(Number.isFinite)).toBe(true)
+    for (let n = at('33.1'); n < at('35.1'); n++) expect(falseWin(n).states.sag).toBeGreaterThanOrEqual(0)
+    m.look.dispose()
+  })
 })
