@@ -196,7 +196,7 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
 // when it has run down. The ribs of the sweep lie at another place in every picture (a drum of even ribs would itself stand still).
 // T30 d (he is never lost in it): the sweep is thin, three ribs of glass over 36 degrees behind each wing and each rib lower than the one before it, so
 // that there is no drum, no rim and no flat top: post and arrow are read through it, and the sweep of the wing ahead of him ends short of him.
-export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6, far: [1, 0.85, 0.7, 0.55], bay: 0.7 }
+export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6, far: [1, 0.8, 0.6, 0.42], bay: 0.7 }
 /** This kit's own picture switches, each on by default and each off alone (they lie here until wiring gives them a home in ../switches):
  *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
@@ -217,7 +217,7 @@ const scatter = (n: number): number => { const x = Math.sin(n * 12.9898 + 4.1414
 // THE SWEEP IS NOT DRAWN BETWEEN HIM AND THE LENS (T30 d point 1). Every view of the door looks up the table from the player's end (the door view,
 // the choreography's shot 1.3): a rib of the sweep that stands before him as seen from there is left out. The four sharp wings are the old door's own
 // and always stand. `before` and `beside` are balls: how far a rib may stand toward the lens of his middle, and beside it, and still be drawn.
-export const CLEAR = { from: [0, 1] as [number, number], before: -0.3, beside: 0.75, at: [0.3, 0.62], front: 'shot5.4', along: [0.2, 0.32, 0.44, 0.56, 0.66], over: 0.52 }
+export const CLEAR = { from: [0, 1] as [number, number], before: -0.3, beside: 0.75, at: [0.3, 0.62], front: 'shot5.4', along: [0.2, 0.32, 0.44, 0.56, 0.66], over: 0.64 }
 // T65 a (4:22 AM): the door view of shot 1.3 is FROM ABOVE (T30 g, T53 f): nothing of the door stands between him and that lens, so before the
 // front view of the win (the name `front`) a rib is left out only where it would lie over his own glass (within `over` balls of his middle at one
 // of the places `along` it): the sweep then fans evenly behind all four wings, the wing he pushes ahead of him and the wing at his back both seen.
@@ -367,11 +367,11 @@ const whirl: PartMaker = {
     }
     const share = smear / WHIRL.full
     const count = Math.max(1, Math.min(WHIRL.ribs, Math.ceil(share * WHIRL.ribs)))
+    // The wings of his bay: a wing that passes within `bay` balls of his middle (the part's own frame: x as the page's, y against the page's).
+    const nearWing = [0, 1, 2, 3].map((k) => { const a = w.rotor.rotation.z + k * QUARTER; return CLEAR.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < WHIRL.bay) })
     for (const rib of w.ribs) {
       if (rib.j === 0) {
-        // A wing of his bay: it passes within `bay` balls of his middle (the part's own frame: x as the page's, y against the page's).
-        const a = w.rotor.rotation.z + rib.wing * QUARTER
-        const near = CLEAR.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < WHIRL.bay)
+        const near = nearWing[rib.wing]!
         const across = near ? 1 + (WHIRL.bold - 1) * Math.min(1, share) : 1
         const tones = rib.tones ?? []
         rib.mesh.geometry = (near ? tones[0] : tones[Math.round(Math.min(1, share) * (tones.length - 1))]) ?? rib.mesh.geometry
@@ -387,6 +387,9 @@ const whirl: PartMaker = {
       if (rib.wing % 2 === 0) rib.mesh.scale.y = WHIRL.thin
       else rib.mesh.scale.x = WHIRL.thin
       let seen = rib.j < count
+      // A wing of his bay is ONE BAR (pin_s01: a bunch of ribs stood where one bar was looked for, and ribs crossed the edge of his glass): its
+      // afterimages are not drawn, the bold wing alone stands beside him. The wings away from him keep their sweep: they carry the turning.
+      if (seen && torn < 0 && nearWing[rib.wing]) seen = false
       if (seen && torn < 0 && KIT_SWITCH.sweepClear) {
         // The part's own frame: x as the page's, y against the page's.
         const a = w.rotor.rotation.z + rib.wing * QUARTER + back
