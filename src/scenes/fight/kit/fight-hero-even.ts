@@ -1,4 +1,4 @@
-// THE HERO UNDER THE SECOND CLOCK (the cut of 53 bars), from 21.1 on. Kept by the fight helper. BLOCKING of bars 29 to 32; bars 33 and 34 follow.
+// THE HERO UNDER THE SECOND CLOCK (the cut of 53 bars), from 21.1 on. Kept by the fight helper. BLOCKING of bars 29 to 34.
 // One function of the frame for the thin cells of the new sequences: `heroEvenAt` (his pose and place), `drawHeroEven` (the same handed to his
 // body) and `spotHeroEven` (where he is, for the lens, the beams and the machine's aim). Frames are scene frames of the cut of 53 bars; places
 // are written as bar and beat of that cut and asked of its clock (../clock/plan53). Nothing is kept from frame to frame.
@@ -15,12 +15,20 @@
 // them on 31.4+ and he is gone backward through pillar 0 on 32.1; he lies in the dust, is on a knee on 32.2 and standing on 32.2+; on 32.3 he
 // crouches, on 32.4 he darts low at the machine, its sole meets his back in the air on 32.4+ and on the next frame he is flat under it, his
 // hands against the sole, pinned to the bar line of 33.
+// BARS 33 AND 34 are new keys too: pinned, his arms shaking, to 33.2+, where his arms go straight, the foot is thrown up and he comes up onto a
+// knee; on 33.3 he turns both open palms across, down the page, at the thigh plate of the planted left foreleg, and the one blast is on the plate
+// on 33.4; he gets to his feet as the raised foot stamps. On 34.1 he leaps for the deck; on 34.2+ he is in the air over it and the falling barrel
+// takes him on the chest, carries him forward and down in three frames onto the helm's crest, where both his shoes bite and it stops dead; on
+// 34.3 he heaves and the pivot tears; from the frame after the loose piece is in his hands (`evenCannon`), he turns once with it and lets go on
+// 34.3+, and it flies at the right glass. He stands on the crest to the bar line of 35.
 //
 // WHO AIMS AT WHOM, as ever: whoever strikes aims at the other; the struck one reads nobody. In bars 29 and 30 every blow is his and his place
 // is found from a point of the machine (`evenHull`, below): the machine's own function where its owner's kit file is in the tree, and where it
 // is not, a STAND-IN set to the figures its owner measured on its own body. The rocket of 31.4+ is aimed at a fixed place of the room, and his
 // forearms are on that place on that frame (`EVEN_TAKEN`). THE SLAM of 32.4+ is the one blow he takes whose places are read from the striker:
-// where the sole meets him and where he lies under it come from the foot (`evenSole`, below, found the same way as the hull).
+// where the sole meets him and where he lies under it come from the foot (`evenSole`, below, found the same way as the hull). The blast of
+// 33.4 is aimed at a place of the page its owner measured (the thigh plate). THE BARREL of 34.2+ is read from the striker too (`evenBarrel`,
+// found the same way): his chest is on one place along its underside from the contact to the stop.
 import type { StandPose } from '../../../cursor/stand/rig'
 import type { DrawList } from '../../../stage/types'
 import type { At } from '../contract'
@@ -28,7 +36,7 @@ import { at, today } from '../clock/plan53'
 import { drawHero } from './fight-hero-draw'
 import { WAKE, heroAt, type Contact, type HeroState } from './fight-hero-keys'
 import { BODY, machineHull, machineStand } from './fight-machine'
-import { LENGTH, MOVES, SCALE, lay, limbOf, points, sample, type Ease, type Hull, type Key, type Laid, type Limb, type V3, type When } from './fight-moves'
+import { LENGTH, MOVES, SCALE, lay, limbOf, points, sample, type Ease, type Hull, type Key, type Laid, type Limb, type Move, type V3, type When } from './fight-moves'
 
 const fo = (w: When): number => (typeof w === 'string' ? at(w) : at(w[0]) + w[1])
 const unit = (v: number): number => Math.min(1, Math.max(0, v))
@@ -45,6 +53,7 @@ const DRIVEN = [20.9, 10.7, 5.1, 1.8, 0.9, 0.4, 0.15, 0.05] as const // the foot
 const FISTS = [['29.3+', 30], ['29.4', 24], ['29.4+', 17]] as const // each fist and how far it knocks the leaned body back
 const KNOCK = [0.7, 0.22, 0.08] as const // the share of a knock on each of the three frames after contact
 const SIDE = 32 // the side step down the page as it comes level
+const SLAM_STAND = { x: 660, y: 704 } as const // where it stands for the slam of bar 32: it walks there from 31.2 to 32.1
 const KICKED = [32.5, 26.0, 20.3, 15.4, 11.3, 7.8, 4.2, 2.0, 0.5] as const // the skid of 30.2+, pixels on each frame after contact (120 in all)
 // The lean, by a point's height: how far back, down the page and up a point of the hull stands when the body is leaned as on the bar line.
 const leaned = (up: number): V3 => [159 + ((up - 150) * 37) / 80, 3 + ((up - 150) * 2) / 80, 29 + ((up - 150) * 5) / 80]
@@ -65,10 +74,15 @@ function reel(frame: number): number {
 const carried = (frame: number): number => (today(Math.min(frame, at('29.1'))) ?? today(at('29.1'))!).frame
 // How far it has come down level: 0 leaned, 1 level, eased over 30.1 to 30.2.
 const levelled = (frame: number): number => { const t = unit((frame - at('30.1')) / (at('30.2') - at('30.1'))); return t * t * (3 - 2 * t) }
-/** STAND-IN: the middle of its feet on the page at a frame of bars 21 to 30. It faces page-left. */
+// How far it has walked to the slam's stand: 0 before 31.2, 1 from 32.1, eased.
+const walked = (frame: number): number => { const t = unit((frame - at('31.2')) / (at('32.1') - at('31.2'))); return t * t * (3 - 2 * t) }
+const sum = (steps: readonly number[]): number => steps.reduce((a, v) => a + v, 0)
+/** STAND-IN: the middle of its feet on the page at a frame of bars 21 to 34. It faces page-left. After the kick it walks to the slam's stand
+ *  (31.2 to 32.1), and the blast of 33.4 drives it one foothold back, as the uppercut did. */
 export function evenStand(frame: number): { x: number; y: number } {
   if (frame <= LEAP) { const s = machineStand(carried(frame)); return { x: s.x, y: s.y } }
-  return { x: STOOD.x + taken(DRIVEN, frame - at('29.1')) + taken(KICKED, frame - at('30.2+')), y: STOOD.y + SIDE * levelled(frame) }
+  const x = STOOD.x + taken(DRIVEN, frame - at('29.1')) + taken(KICKED, frame - at('30.2+')), y = STOOD.y + SIDE * levelled(frame), w = walked(frame)
+  return { x: x + (SLAM_STAND.x - (STOOD.x + sum(DRIVEN) + sum(KICKED))) * w + taken(DRIVEN, frame - at('33.4')), y: y + (SLAM_STAND.y - (STOOD.y + SIDE)) * w }
 }
 /** STAND-IN: a point of its hull by its own measures (pixels ahead along the nose, to its left, up from the floor) on the page at a frame. */
 export const evenStandIn: Hull = (frame, fwd, left, up) => {
@@ -79,30 +93,95 @@ export const evenStandIn: Hull = (frame, fwd, left, up) => {
 // THE MACHINE'S OWN FUNCTION for these bars is its owner's kit file, found by its place as his body is found below: where that file is in the tree
 // (a join), every point he aims at is asked of it, with the second clock handed in; where it is not (this line alone), the stand-in answers.
 interface Clock { at(name: string): number; today(frame: number): { frame: number } | null }
-interface MachineKit { evenHull?: (clock: Clock, frame: number, fwd: number, left: number, up: number) => V3; evenSole?: (clock: Clock, frame: number) => V3 | null }
-const MACHINE_KIT = Object.values(import.meta.glob<MachineKit>('./machine-even.ts', { eager: true }))[0] ?? {}
+interface Barrel { pivot: V3; mouth: V3 }
+interface MachineKit {
+  evenHull?: (clock: Clock, frame: number, fwd: number, left: number, up: number) => V3 | null
+  evenSole?: (clock: Clock, frame: number) => V3 | null
+  evenBarrel?: (clock: Clock, frame: number) => Barrel | null
+}
+const KIT_FILE = Object.values(import.meta.glob<MachineKit>('./machine-even.ts', { eager: true }))[0]
+// A name is looked for before it is read: a file in that place that lacks one is taken as not having it.
+const kitHas = <K extends keyof MachineKit>(name: K): MachineKit[K] | undefined => (KIT_FILE && Object.keys(KIT_FILE).includes(name) && typeof KIT_FILE[name] === 'function' ? KIT_FILE[name] : undefined)
+const MACHINE_KIT = { evenHull: kitHas('evenHull'), evenSole: kitHas('evenSole'), evenBarrel: kitHas('evenBarrel') }
+const whole3 = (p: V3 | null | undefined): p is V3 => !!p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])
 /** Whether the points he aims at come from the machine's own kit (true) or from the stand-in of this file (false). */
 export const EVEN_OWN_HULL: boolean = typeof MACHINE_KIT.evenHull === 'function'
-/** A point of the machine's hull by its own measures (pixels ahead along the nose, to its left, up from the floor) on the page at a frame. */
+/** A point of the machine's hull by its own measures (pixels ahead along the nose, to its left, up from the floor) on the page at a frame.
+ *  Where the machine's own function gives no place for a frame (bars it is not keyed for yet), the stand-in answers. */
 export const evenHull: Hull = (frame, fwd, left, up) => {
   if (frame <= LEAP || !MACHINE_KIT.evenHull) return evenStandIn(frame, fwd, left, up)
-  return MACHINE_KIT.evenHull({ at, today }, frame, fwd, left, up)
+  let own: V3 | null = null
+  try { own = MACHINE_KIT.evenHull({ at, today }, frame, fwd, left, up) } catch { own = null }
+  return whole3(own) ? own : evenStandIn(frame, fwd, left, up)
 }
 const on = (when: When, b: readonly [number, number, number]): V3 => evenHull(fo(when), b[0], b[1], b[2])
 
 // ---- THE MACHINE'S FOOT of bar 32 (the same way: its own function where its kit file is in the tree, a stand-in set to its measures where not) ----
 // The middle of the sole of its right forefoot: it waits up over the floor, comes down in one frame onto his back in the air on 32.4+, and on the
-// frame after it is down on his hands, 16 pixels left and 21 down the page of where it met him, 36 up. It rests there to the bar line of 33.
-const SOLE = { waits: [478.9, 516.1, 117.8], meets: [470.1, 527.4, 89], lands: [454, 548, 36] } as const
-/** STAND-IN: the middle of the sole of its right forefoot on the page (x, y, pixels over the floor) at a frame of bar 32. */
+// frame after it is down on his hands, 16 pixels left and 21 down the page of where it met him, 36 up. It rests there, bearing down, to the
+// heave of 33.2+, which throws it up; it hangs raised and comes down a foothold back on the stamp of 33.4+.
+const SOLE = { waits: [478.9, 516.1, 117.8], meets: [470.1, 527.4, 89], lands: [453.7, 548.3, 36], stamps: [484, 561, 0] } as const
+const THROWN = [70, 100, 122, 136, 144, 148, 150] as const // its height on each frame after the heave, pixels: thrown up and hung there
+const STAMP = 4 // the frames it takes to come down on the stamp
+/** STAND-IN: the middle of the sole of its right forefoot on the page (x, y, pixels over the floor) at a frame of bars 32 and 33. */
 export function evenSoleStandIn(frame: number): V3 {
+  const h = at('33.2+')
+  if (frame > h) {
+    const t = unit((frame - (at('33.4+') - STAMP)) / STAMP), up = THROWN[Math.min(frame - h, THROWN.length) - 1]!
+    return [SOLE.lands[0] + (SOLE.stamps[0] - SOLE.lands[0]) * t, SOLE.lands[1] + (SOLE.stamps[1] - SOLE.lands[1]) * t, up * (1 - t)]
+  }
   const c = at('32.4+'), a = frame <= c ? SOLE.waits : SOLE.meets, b = frame <= c ? SOLE.meets : SOLE.lands, t = unit(frame <= c ? frame - (c - 1) : frame - c)
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }
 /** Whether the sole's places come from the machine's own kit (true) or from the stand-in of this file (false). */
 export const EVEN_OWN_SOLE: boolean = typeof MACHINE_KIT.evenSole === 'function'
-/** The middle of the sole of the machine's right forefoot on the page (x, y, pixels over the floor) at a frame of bar 32. */
-export const evenSole = (frame: number): V3 => MACHINE_KIT.evenSole?.({ at, today }, frame) ?? evenSoleStandIn(frame)
+/** The middle of the sole of the machine's right forefoot on the page (x, y, pixels over the floor) at a frame of bars 32 and 33. */
+export const evenSole = (frame: number): V3 => {
+  let own: V3 | null = null
+  try { own = MACHINE_KIT.evenSole?.({ at, today }, frame) ?? null } catch { own = null }
+  return whole3(own) ? own : evenSoleStandIn(frame)
+}
+
+// ---- THE MACHINE'S CANNON of bar 34 (the same way again) ----
+// It comes up upright behind the deck on 34.1, falls forward along the hull's middle line in six frames, fastest into 34.2+, and stops dead three
+// frames after it, short of level; on 34.3 the pivot tears. Its line on a frame is two places: the pivot and the mouth.
+const PIVOT = [-180, 0, 190] as const // the pivot by the hull's measures: behind the hull's middle, on its middle line, up from the floor
+const BARREL = { long: 490, half: 11 } as const // the mouth's distance from the pivot, and half the thin tube's thickness where he meets it
+const MEETS = 326 // the place along the barrel, pixels from the pivot, whose underside is on his chest from the contact to the stop
+const FALL = [90, 85, 73, 55, 41, 28] as const // STAND-IN: degrees over level on the six frames from three before the contact; then the stop
+/** Where his shoes bite: the helm's crest by the hull's measures. His pose stands on this place; his chest is 3 pixels behind it. */
+export const EVEN_CREST = [133, 0, 222] as const
+const CHEST = 62 // how high his chest is over his shoes when braced, pixels (measured on the pose)
+// The stand-in's stop: the angle at which the underside at MEETS rests his chest's height over the crest.
+const STOP = ((): number => {
+  let lo = 0, hi = 60
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2, a = (mid * Math.PI) / 180; if (PIVOT[2] + MEETS * Math.sin(a) - BARREL.half * Math.cos(a) > EVEN_CREST[2] + CHEST) hi = mid; else lo = mid }
+  return (lo + hi) / 2
+})()
+const fallen = (frame: number): number => { const j = frame - (at('34.2+') - 3); return j <= 0 ? FALL[0] : j < FALL.length ? FALL[j]! : STOP }
+const standInBarrel = (frame: number): Barrel => {
+  const a = (fallen(frame) * Math.PI) / 180
+  return { pivot: evenHull(frame, PIVOT[0], PIVOT[1], PIVOT[2]), mouth: evenHull(frame, PIVOT[0] + BARREL.long * Math.cos(a), PIVOT[1], PIVOT[2] + BARREL.long * Math.sin(a)) }
+}
+/** STAND-IN: the barrel's line (its pivot and its mouth on the page, x, y, pixels over the floor) at a frame from 34.1 to 34.3; null outside. */
+export const evenBarrelStandIn = (frame: number): Barrel | null => (frame < at('34.1') || frame > at('34.3') ? null : standInBarrel(frame))
+/** Whether the barrel's line comes from the machine's own kit (true) or from the stand-in of this file (false). */
+export const EVEN_OWN_BARREL: boolean = typeof MACHINE_KIT.evenBarrel === 'function'
+/** The barrel's line at a frame from 34.1 to 34.3 (its pivot and its mouth on the page); null outside. */
+export const evenBarrel = (frame: number): Barrel | null => {
+  let own: Barrel | null = null
+  try { own = MACHINE_KIT.evenBarrel?.({ at, today }, frame) ?? null } catch { own = null }
+  return own && whole3(own.pivot) && whole3(own.mouth) ? own : evenBarrelStandIn(frame)
+}
+// The underside of the barrel at a place along it (pixels from the pivot) on a frame: on the hull's middle line, half the tube below its line.
+function barrelPoint(frame: number, d: number): V3 {
+  const b = evenBarrel(frame) ?? standInBarrel(frame), base = evenHull(frame, PIVOT[0], PIVOT[1], PIVOT[2]), fore = evenHull(frame, PIVOT[0] + 100, PIVOT[1], PIVOT[2])
+  const l = Math.hypot(fore[0] - base[0], fore[1] - base[1]) || 1, hx = (fore[0] - base[0]) / l, hy = (fore[1] - base[1]) / l
+  const a = Math.atan2(b.mouth[2] - b.pivot[2], (b.mouth[0] - b.pivot[0]) * hx + (b.mouth[1] - b.pivot[1]) * hy), run = d * Math.cos(a) + BARREL.half * Math.sin(a)
+  return [b.pivot[0] + hx * run, b.pivot[1] + hy * run, b.pivot[2] + d * Math.sin(a) - BARREL.half * Math.cos(a)]
+}
+/** The place of the barrel's underside that is on his chest on 34.2+, followed by frame (x, y, pixels over the floor): the striking point. */
+export const evenBarrelOn = (frame: number): V3 => barrelPoint(frame, MEETS)
 
 // ---- HIS POSES that the kit's moves do not have (each inside his length, 0.88 to 1.08, at his one size) ----
 // The legs of a blow thrown in the air: they trail.
@@ -113,8 +192,11 @@ const hit = (name: string, kind: Contact['kind'], p: V3): void => { contacts.pus
 // Which limb lands on which place: for the print of the seven frames about a contact.
 const blows: { at: string; limb: Limb; point: readonly [number, number, number] }[] = []
 // The blows HE TAKES and what he breaks with his body: the place on the page, the height, and what it is.
-const struck: { at: string; frame: number; by: 'rocket' | 'pillar' | 'sole'; x: number; y: number; z: number }[] = []
-const took = (name: string, by: 'rocket' | 'pillar' | 'sole', p: readonly number[]): void => { struck.push({ at: name, frame: at(name), by, x: p[0]!, y: p[1]!, z: p[2]! }) }
+type Striker = 'rocket' | 'pillar' | 'sole' | 'barrel'
+const struck: { at: string; frame: number; by: Striker; x: number; y: number; z: number }[] = []
+const took = (name: string, by: Striker, p: readonly number[]): void => { struck.push({ at: name, frame: at(name), by, x: p[0]!, y: p[1]!, z: p[2]! }) }
+// The one blast of his palms: the frame it leaves them, the frame it lands and where.
+const shots: { leaves: number; lands: number; to: V3 }[] = []
 
 function bars29and30(k: Laid): readonly [number, number] {
   // AS CARRIED up to 28.4+: the crouch of 28.3, held. From the next frame he is gone from it, low, left to right, at the leaned chin.
@@ -166,8 +248,8 @@ function bars29and30(k: Laid): readonly [number, number] {
 }
 
 // ---- THE ROOM of bars 31 and 32, as the second clock's rows have it (page pixels) ----
-const BURST: V3 = [483, 308, 60] // where the thirteenth rocket bursts on 31.4+: his crossed forearms are there on that frame
-const TOP_HIGH = 12 // how high the upper face of the fallen top of pillar 1 lies, where he stands on it: RECKONED, not measured
+const BURST: V3 = [483, 308, 115] // where the thirteenth rocket bursts on 31.4+: his crossed forearms are there on that frame, he just off the top's face
+const TOP_HIGH = 56 // how high the upper face of the fallen top of pillar 1 lies, where he stands on it: its owner's figure (a square beam of side 56, lying flat)
 const SPRING = 12 // how far he springs back off it before the rocket is on him
 const PILLAR = { x: 185, y: 372, waist: 64 } as const // pillar 0, and how high he goes through it
 const DUST = { x: 122, y: 384, slides: 14 } as const // where his middle comes down beyond it, and how far he slides on
@@ -178,7 +260,10 @@ const SPRUNG: Partial<StandPose> = { ...BRACED, feet: [[-18, 9], [8, 7]], pitch:
 const press = (hand: number, shoe: number, mid: number, deep: number, shake = 1): Partial<StandPose> => ({ hands: [[mid - 7, hand, deep], [mid + 7, hand - 2, deep]], feet: [[24, shoe], [40, 4]], strain: 1, tremble: shake })
 const PIN_LOW = 36 // the least height of his hands under the landed sole, pixels: the sole rests on them and cannot be lower than his body is thick
 
-function bars31and32(k: Laid, stood: readonly [number, number]): void {
+// His two hands and one shoe against the landed sole, set to the height it rests at on a frame.
+const pinned = (n: number): Partial<StandPose> => { const hand = Math.max(PIN_LOW, evenSole(n)[2]) / SCALE; return press(hand + 1, hand - 6, 0, -3, 0.6) }
+
+function bars31and32(k: Laid, stood: readonly [number, number]): readonly [number, number] {
   // 31.1 THE RUN, up the page through the falling rockets: a stride every six frames. He is off before the one at (408,674) bursts behind him on
   // 31.1+, swerves to the right as (521,211) opens ahead of him twenty frames after the beat, and runs round it toward (593,228).
   const run: readonly (readonly [number, number, number])[] = [
@@ -229,15 +314,95 @@ function bars31and32(k: Laid, stood: readonly [number, number]): void {
   // On the frame after he is flat on the floor under the landed sole, on his back, his point still toward the machine, both hands and one shoe
   // against the sole: his hands are over his hips, where the sole's middle is, his point and his shoes out either side of it. Pinned so to the
   // bar line of 33: he does not move, and on every second frame his hands are set to the height the sole rests at on that frame.
-  const pinned = (n: number): Partial<StandPose> => { const hand = Math.max(PIN_LOW, evenSole(n)[2]) / SCALE; return press(hand + 1, hand - 6, 0, -3, 0.6) }
   const first = at('32.4+') + 1, down = evenSole(first)
   const p = k.feetFor('pressUp', -1, 'hands', [down[0], down[1], Math.max(PIN_LOW, down[2])], pinned(first))
   k.put(['32.4+', 1], 'pressUp', p[0], p[1], 0, -1, 'line', { ...pinned(first), stretch: 0.9 })
   for (let n = first + 2; n < at('33.1'); n += 2) k.put(['32.4+', n - at('32.4+')], 'pressUp', p[0], p[1], 0, -1, 'line', { ...pinned(n), stretch: 0.96 })
   k.put('33.1', 'pressUp', p[0], p[1], 0, -1, 'line', { ...pinned(at('33.1')), stretch: 0.96 })
+  return [p[0], p[1]]
 }
 
-const KEYS: readonly Key[] = lay(evenHull, (k) => bars31and32(k, bars29and30(k)), at)
+// ---- THE PLACES of bars 33 and 34 ----
+const REACH = 93 // how high his hands go from his back with his arms straight, pixels
+const THIGH: V3 = [551.9, 812, 162] // the middle of the thigh plate of the planted left foreleg before the blast: its owner's figure, RECKONED by it
+const SHOT = 6 // the frames the ball flies from his palms to the plate
+// On his knees, both open palms turned across, out of his plane, down the page.
+const ACROSS: Partial<StandPose> = { hip: [-3, 14], lean: -0.12, hands: [[6, 33, 58], [20, 27, 60]], grip: [0, 0], strain: 0.8 }
+// On the crest: his shoes closer than the catch has them, both on the crest's length (it carries a shoe from 100 to 175 ahead of the hull's middle).
+const BITES: Partial<StandPose> = { feet: [[-24, 0], [14, 0]] }
+const GRIP = 36 // how far before his feet he holds the middle of the loose piece, pixels
+const HELD: Partial<StandPose> = { ...BITES, hands: [[21, 46, 8], [27, 36, 10]] }
+const TURNS_FROM = 2 // the frames after the tear on which his turn with the piece begins
+const GLASS: V3 = [1592, 550, 180] // the right glass, and how high the piece goes through it (the height RECKONED, not measured)
+const TUMBLE = 0.55 // the piece's turn end over end in flight, radians a frame
+// Where the middle of his feet must be for his CHEST to be on a place: the kit's limbs have no chest, so it is reckoned from his middle.
+const still: Hull = () => [0, 0, 0]
+const chestFeet = (k: Laid, move: Move, dir: 1 | -1, target: V3, o: Partial<StandPose>): V3 => {
+  const pts = points(lay(still, (q) => q.put('34.1', move, 0, 0, 0, dir, 'line', o), at)[0]!.p), f = k.feetFor(move, dir, 'middle', target, o)
+  return [f[0] - (pts.chest[0] - pts.middle[0]), f[1] - (pts.chest[1] - pts.middle[1]), f[2] - (pts.chest[2] - pts.middle[2])]
+}
+
+function bars33and34(k: Laid, p: readonly [number, number]): void {
+  // 33.1 to 33.2+: the foot bears down and he does not move; his arms shake under it, a new picture every second frame.
+  const a = at('33.2+')
+  const shaken = (n: number): Partial<StandPose> => { const hand = Math.max(PIN_LOW, evenSole(n)[2]) / SCALE; return press(hand + 1, hand - 6, n % 4 < 2 ? 1.2 : -1.2, -3, 1) }
+  for (let n = at('33.1') + 2; n < a; n += 2) k.put(['33.1', n - at('33.1')], 'pressUp', p[0], p[1], 0, -1, 'line', { ...shaken(n), stretch: 0.96 })
+  k.put('33.2+', 'pressUp', p[0], p[1], 0, -1, 'line', { ...shaken(a), stretch: 0.96 })
+  // 33.2+ THE HEAVE: his arms go straight under the sole as it is thrown up, three frames, as far as they reach.
+  for (let j = 1; j <= 3; j++) {
+    const hand = Math.min(REACH, Math.max(PIN_LOW, evenSole(a + j)[2])) / SCALE
+    k.put(['33.2+', j], 'pressUp', p[0], p[1], 0, -1, 'line', { ...press(hand + 1, hand - 6, 0, -3, 0.3), stretch: 0.98 + 0.02 * j })
+  }
+  // He comes up under the rising foot onto a knee, in one move, both arms still up; he is there six frames after his arms let it go.
+  const low = evenSole(a), kn = k.feetFor('kneel', 1, 'middle', [low[0] + 8, low[1] + 4, 0])
+  k.put(['33.2+', 9], 'kneel', kn[0], kn[1], 0, 1, 'out', { hands: [[-6, 52, 4], [12, 56, 6]], grip: [0, 0], lean: -0.05, strain: 1 })
+  k.hold('33.3')
+  // 33.3 HIS WIND-UP: from the beat he turns both open palms across, down the page, at the thigh plate of the planted left foreleg, and holds them there.
+  k.put(['33.3', 7], 'kneel', kn[0], kn[1], 0, 1, 'smooth', ACROSS)
+  k.hold(['33.4', -SHOT - 3])
+  // The ball leaves his palms: his arms go straight behind it. 33.4 it is on the plate.
+  k.put(['33.4', -SHOT], 'kneel', kn[0], kn[1], 0, 1, 'in', { ...ACROSS, hands: [[8, 34, 65], [22, 28, 67]], lean: -0.2, strain: 1 })
+  shots.push({ leaves: at('33.4') - SHOT, lands: at('33.4'), to: THIGH })
+  hit('33.4', 'blast', THIGH)
+  k.hold(['33.4', 3])
+  // 33.4+ he gets to his feet as the raised foot stamps, his eye on the deck; then he coils.
+  k.put('33.4+', 'guard', kn[0], kn[1], 0, 1, 'smooth')
+  k.hold(['34.1', -8])
+  k.put('34.1', 'crouch', kn[0], kn[1], 0, 1, 'smooth', { lean: -0.5 })
+  // 34.1 THE LEAP for the deck: off the floor on the frame after the beat, fast off it and slowing as he rises, so that on 34.2+ he hangs at the
+  // top of it over the deck, his chest on the place where the falling barrel's underside will be on that frame.
+  const c = at('34.2+'), frames = c - at('34.1'), meets = evenBarrelOn(c), f0 = chestFeet(k, 'catchBoth', 1, meets, HANG)
+  for (const j of [7, 14, 21, 28, 35]) {
+    const t = j / frames, high = 1 - (1 - t) ** 2
+    k.put(['34.1', j], 'guard', kn[0] + (f0[0] - kn[0]) * t, kn[1] + (f0[1] - kn[1]) * t, f0[2] * high, 1, 'line', { ...HANG, lean: -0.5 + 0.36 * t })
+  }
+  // 34.2+ THE BARREL takes him in the air, its underside on his chest; he goes with that place of it, forward and down, for three frames.
+  k.put('34.2+', 'catchBoth', f0[0], f0[1], f0[2], 1, 'line', HANG)
+  took('34.2+', 'barrel', meets)
+  for (const j of [1, 2]) { const f = chestFeet(k, 'catchBoth', 1, evenBarrelOn(c + j), HANG); k.put(['34.2+', j], 'catchBoth', f[0], f[1], f[2], 1, 'line', HANG) }
+  // Both his shoes bite the helm's crest and it stops dead: from here he stands on the hull and goes where it goes, his arms locked round the barrel.
+  k.ride(EVEN_CREST)
+  k.put(['34.2+', 3], 'catchBoth', 0, 0, 0, 1, 'line', { ...BITES, stretch: 0.94, tremble: 1 })
+  k.put(['34.2+', 6], 'catchBoth', 0, 0, 0, 1, 'out', { ...BITES, tremble: 0.6 })
+  k.hold(['34.3', -7])
+  // He sinks under it, his back bowed; 34.3 his legs drive straight and he heaves: the pivot tears.
+  k.put(['34.3', -2], 'catchBoth', 0, 0, 0, 1, 'smooth', { ...BITES, hip: [4, 14], lean: -0.45, hands: [[38, 30, 10], [44, 22, 12]], stretch: 0.9 })
+  k.put('34.3', 'heave', 0, 0, 0, 1, 'in', BITES)
+  hit('34.3', 'block', evenHull(at('34.3'), PIVOT[0], PIVOT[1], PIVOT[2]))
+  // From the frame after, the loose piece is in his fists, held at its middle before his chest. He turns once with it, seen as his figure
+  // turning to the other side and back, and on 34.3+ both arms are thrown out after it as it leaves them.
+  k.put(['34.3', TURNS_FROM], 'catchBoth', 0, 0, 0, 1, 'out', HELD)
+  const half = Math.round((at('34.3+') - at('34.3') - TURNS_FROM) / 2)
+  k.put(['34.3', TURNS_FROM + half], 'catchBoth', 0, 0, 0, -1, 'line', HELD)
+  k.put(['34.3+', -1], 'catchBoth', 0, 0, 0, 1, 'line', HELD)
+  k.put('34.3+', 'both', 0, 0, 0, 1, 'line', BITES)
+  k.held(4)
+  // He stands on the crest and looks after it, his arms hanging, to the bar line of 35.
+  k.put(['34.3+', 14], 'hang', 0, 0, 0, 1, 'smooth', BITES)
+  k.hold('35.1')
+}
+
+const KEYS: readonly Key[] = lay(evenHull, (k) => bars33and34(k, bars31and32(k, bars29and30(k))), at)
 
 // ---- THE STIRS of bars 24 to 26 (a TRIAL behind a switch: the second argument of `heroEvenAt`, `stirs` of the cells' argument) ----
 // Off (as it is unless asked), every frame of bars 21 to 28 is the carried keys' frame and nothing here is read. On, three stretches of the plain
@@ -313,14 +478,14 @@ function stirred(n: number, old: HeroState): HeroState {
   return { ...old, pose, plain: { x: m[0], y: m[1], high: pose.ground + SCALE * MOVES.lying.hip[1] * Math.sin((up * Math.PI) / 2), point: 90 + (pose.lean * 180) / Math.PI, up }, limbs: 0 }
 }
 
-/** The first and the one-past-last scene frame (53-bar cut) these keys answer for: from the bar line of 29 to the bar line of 33. His leap into
+/** The first and the one-past-last scene frame (53-bar cut) these keys answer for: from the bar line of 29 to the bar line of 35. His leap into
  *  the bar line, the frames after 28.4+, is theirs too (`EVEN_LEAP`): it is aimed at the leaned chin, so those frames are no longer the carried ones. */
-export const EVEN_SPAN = { from: at('29.1'), to: at('33.1') } as const
+export const EVEN_SPAN = { from: at('29.1'), to: at('35.1') } as const
 /** The last frame of bar 28 the carried keys answer for. */
 export const EVEN_LEAP = LEAP
 
 /** His pose and place at a scene frame of the 53-bar cut (fractions allowed): bars 21 to 28 from the carried keys up to his leap of 28.4+, the
- *  leap and bars 29 to 32 from the new ones; null outside them. */
+ *  leap and bars 29 to 34 from the new ones; null outside them. */
 export function heroEvenAt(n: number, stirs = false): HeroState | null {
   if (n < at('21.1') || n >= EVEN_SPAN.to) return null
   if (n <= LEAP) {
@@ -343,13 +508,54 @@ export const heroEvenPoints = (n: number): ReturnType<typeof points> | null => {
 /** A limb of his on the page at a frame: the fist or shoe furthest along the blow, the highest hand, and so on (page x, page y, height). */
 export const heroEvenLimb = (n: number, limb: Limb): V3 | null => { const s = heroEvenAt(n); return s ? limbOf(s.pose, 1, limb) : null }
 
+/** The ball of his palms in flight at a frame: where it is on the page (x, y, pixels over the floor), how far it has come (0 to 1) and the
+ *  frame it lands. It leaves the place between his two palms and lands on the thigh plate on 33.4. Empty on every other frame. */
+export function heroEvenShots(n: number): { x: number; y: number; z: number; u: number; lands: number }[] {
+  const out: { x: number; y: number; z: number; u: number; lands: number }[] = []
+  for (const s of shots) {
+    if (n < s.leaves || n > s.lands) continue
+    const p = sample(KEYS, s.leaves, evenHull)
+    if (!p) continue
+    const from = points(p).guard, u = (n - s.leaves) / (s.lands - s.leaves)
+    out.push({ x: from[0] + (s.to[0] - from[0]) * u, y: from[1] + (s.to[1] - from[1]) * u, z: from[2] + (s.to[2] - from[2]) * u, u, lands: s.lands })
+  }
+  return out
+}
+/** The light between his palms, 0 to 1: it grows from 33.3 to the frame the ball leaves them and is gone three frames after. */
+export function heroEvenGlow(n: number): number {
+  const from = at('33.3'), leaves = at('33.4') - SHOT
+  return n <= from ? 0 : n <= leaves ? (n - from) / (leaves - from) : unit(1 - (n - leaves) / 3)
+}
+
+/** THE LOOSE PIECE: the cannon's numbers by frame once it is torn off, for whoever draws it; null up to the frame of the tear (34.3) and from
+ *  the bar line of 35. x, y: page pixels of the piece's middle; z: pixels of that middle over the floor; turn: radians, the way the muzzle
+ *  points on the page seen from above, 0 toward page right, a quarter turn toward the page's top; tip: radians the muzzle is lifted above
+ *  level, running on round the circle as it goes end over end; roll: radians about its own length; lit: 0 to 1.
+ *  In his fists (the frame after the tear to 34.3+) its middle is GRIP before his feet at the height of his hands and goes round him once as he
+ *  turns; from 34.3+ it flies in one line at the right glass at three times the pace it had in the turn, end over end. */
+export function evenCannon(n: number): { x: number; y: number; z: number; turn: number; tip: number; roll: number; lit: number } | null {
+  const tear = at('34.3'), goes = at('34.3+'), from = tear + TURNS_FROM
+  if (n <= tear || n >= at('35.1')) return null
+  const held = (f: number): V3 => {
+    const seat = evenHull(f, EVEN_CREST[0], EVEN_CREST[1], EVEN_CREST[2]), round = 2 * Math.PI * unit((f - from) / (goes - from))
+    return [seat[0] + GRIP * Math.cos(round), seat[1] - GRIP * Math.sin(round), seat[2] + ((HELD.hands![0][1] + HELD.hands![1][1]) / 2) * SCALE]
+  }
+  const b = evenBarrel(tear), lifted = b ? Math.atan2(b.mouth[2] - b.pivot[2], Math.hypot(b.mouth[0] - b.pivot[0], b.mouth[1] - b.pivot[1])) : 0
+  if (n <= goes) {
+    const round = 2 * Math.PI * unit((n - from) / (goes - from)), h = held(n)
+    return { x: h[0], y: h[1], z: h[2], turn: Math.PI + round, tip: lifted * (1 - unit((n - tear) / (TURNS_FROM + 3))), roll: 0, lit: 0 }
+  }
+  const h = held(goes), pace = 3 * ((2 * Math.PI * GRIP) / (goes - from)), way: V3 = [GLASS[0] - h[0], GLASS[1] - h[1], GLASS[2] - h[2]], l = Math.hypot(way[0], way[1], way[2]), d = pace * (n - goes)
+  return { x: h[0] + (way[0] / l) * d, y: h[1] + (way[1] / l) * d, z: h[2] + (way[2] / l) * d, turn: 3 * Math.PI, tip: TUMBLE * (n - goes), roll: 0, lit: 0 }
+}
+
 /** Every blow he lands in bars 29 and 30, by its place of the clock (frames of the 53-bar cut): for whoever draws a flash there. */
 export const EVEN_CONTACTS: readonly Contact[] = contacts
 /** The blows HE lands, each with the limb that lands and the point of the machine it lands on (the machine's own measures). */
 export const EVEN_BLOWS: readonly { at: string; limb: Limb; point: readonly [number, number, number] }[] = blows
 /** What strikes HIM in bars 31 and 32 and what he breaks with his body, by its place of the clock (frames of the 53-bar cut): the rocket on his
  *  forearms, the pillar he goes through, the sole on his back. For whoever draws a flash, a burst or a break there. */
-export const EVEN_TAKEN: readonly { at: string; frame: number; by: 'rocket' | 'pillar' | 'sole'; x: number; y: number; z: number }[] = struck
+export const EVEN_TAKEN: readonly { at: string; frame: number; by: 'rocket' | 'pillar' | 'sole' | 'barrel'; x: number; y: number; z: number }[] = struck
 
 // ---- for the thin cells ----
 interface State { limbs?: number; fist?: number; wear?: number; leftArmLow?: boolean; spent?: boolean }
@@ -361,7 +567,7 @@ interface Body {
 // His body is acting's kit, found by its place as the old cells find it: without that file this draws nothing and still says where he is.
 const BODY_KIT = Object.values(import.meta.glob<Body>('./hero.ts', { eager: true }))[0] ?? {}
 
-/** The hero layer of a frame of bars 21 to 32 of the 53-bar cut: `a.n` is the acted frame of that cut. */
+/** The hero layer of a frame of bars 21 to 34 of the 53-bar cut: `a.n` is the acted frame of that cut. */
 export function drawHeroEven(a: { n: number; stirs?: boolean }, out: DrawList): void {
   if (a.n <= LEAP) {
     const t = today(a.n)
@@ -383,5 +589,5 @@ export function drawHeroEven(a: { n: number; stirs?: boolean }, out: DrawList): 
   const { scale: _size, ...own } = s.pose
   BODY_KIT.heroShape(own as StandPose, { limbs: 1, fist: 1, wear: s.wear, leftArmLow: s.lowArm, spent: s.spent }, out)
 }
-/** Where he is in a frame of bars 21 to 32 of the 53-bar cut. */
+/** Where he is in a frame of bars 21 to 34 of the 53-bar cut. */
 export const spotHeroEven = (a: { n: number; stirs?: boolean }): { x: number; y: number; z: number } | null => heroEvenSpot(a.n, a.stirs)

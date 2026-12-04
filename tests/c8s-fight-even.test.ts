@@ -1,13 +1,14 @@
 // The hero under the second clock of the fight scene (src/scenes/fight/kit/fight-hero-even.ts): bars 21 to 28 are the carried keys frame for frame
-// up to his leap of 28.4+, the leap and bars 29 to 32 are one track, every blow he lands in bars 29 and 30 is on its point of the machine on
-// its beat, and the two blows he takes in bars 31 and 32 (the rocket on his forearms, the sole on his back) are on him on their beats, each with
-// the numbers of the strike test. The machine here is the file's own stand-in. No typed frame: places are asked by bar and beat.
+// up to his leap of 28.4+, the leap and bars 29 to 34 are one track, every blow he lands in bars 29 and 30 is on its point of the machine on
+// its beat, and the blows he takes (the rocket on his forearms on 31.4+, the sole on his back on 32.4+, the barrel on his chest on 34.2+) are on
+// him on their beats, each with the numbers of the strike test; bar 33 is the pin, the heave and the one blast of his palms; bar 34 ends with
+// the loose piece of the cannon in his hands and in flight. The machine here is the file's own stand-in. No typed frame: places are asked by bar and beat.
 // With ZZ_OUT set the prints of the seven frames about each contact are written to that file (for a mail; never kept in the tree).
 import { writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import * as cut55 from '../src/scenes/fight/clock'
 import { at, today } from '../src/scenes/fight/clock/plan53'
-import { EVEN_BLOWS, EVEN_CONTACTS, EVEN_LEAP, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenHull, evenSole, evenSoleStandIn, evenStand, evenStandIn, heroEvenAt, heroEvenLimb, heroEvenPoints, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
+import { EVEN_BLOWS, EVEN_CONTACTS, EVEN_CREST, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenHull, evenSole, evenSoleStandIn, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
 import { heroAt } from '../src/scenes/fight/kit/fight-hero-keys'
 import { LENGTH, SCALE } from '../src/scenes/fight/kit/fight-moves'
 import { strikePrint, strikeRows, strikeVerdict, type P3 } from '../src/scenes/fight/kit/fight-strike'
@@ -18,9 +19,9 @@ const prints: string[] = []
 // the most he may move in one frame of the leap of 28.4+ (about 460 pixels in fourteen frames)
 const LEAP_MOST = 60
 
-describe('the hero under the second clock of the fight scene, bars 21 to 32', () => {
+describe('the hero under the second clock of the fight scene, bars 21 to 34', () => {
   it('bars 21 to 28 are the carried keys, frame for frame, up to his leap; the leap joins them as one track; outside them he is not answered for', () => {
-    expect(EVEN_SPAN).toEqual({ from: at('29.1'), to: at('33.1') })
+    expect(EVEN_SPAN).toEqual({ from: at('29.1'), to: at('35.1') })
     expect(EVEN_LEAP).toBe(at('28.4+'))
     for (let n = at('21.1'); n <= EVEN_LEAP; n++) expect(heroEvenAt(n), `frame ${n}`).toEqual(heroAt(today(n)!.frame))
     expect(today(at('21.1'))!.frame).toBe(cut55.at('17.1'))
@@ -29,13 +30,13 @@ describe('the hero under the second clock of the fight scene, bars 21 to 32', ()
     expect(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])).toBeLessThan(40)
     expect(b[0]).toBeGreaterThan(a[0])
     expect(heroEvenAt(at('21.1') - 1)).toBeNull()
-    expect(heroEvenAt(at('33.1'))).toBeNull()
-    expect(heroEvenAt(at('33.1') - 1)).not.toBeNull()
+    expect(heroEvenAt(at('35.1'))).toBeNull()
+    expect(heroEvenAt(at('35.1') - 1)).not.toBeNull()
   })
 
   it('a plain function of the frame: his size never changes, his length stays inside the approved range, and he moves on every frame as one track', () => {
     let fastest = 0
-    for (let n = EVEN_LEAP + 1; n < at('33.1'); n++) {
+    for (let n = EVEN_LEAP + 1; n < at('35.1'); n++) {
       const s = heroEvenAt(n)!
       expect(heroEvenAt(n)).toEqual(s)
       expect(s.pose.scale, `frame ${n}`).toBe(SCALE)
@@ -43,9 +44,10 @@ describe('the hero under the second clock of the fight scene, bars 21 to 32', ()
       expect(s.pose.stretch).toBeLessThanOrEqual(LENGTH.most)
       expect(s.limbs).toBe(1)
       expect(s.plain).toBeNull()
-      // no frame throws him farther than the leap into the uppercut, but the one frame on which the sole drives him to the floor
+      // no frame throws him farther than the leap into the uppercut, but the one frame on which the sole drives him to the floor and the three
+      // on which the barrel carries him down onto the crest
       const a = spot(n), b = spot(n - 1), step = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-      expect(step, `frame ${n}`).toBeLessThan(n <= at('29.1') ? LEAP_MOST : n === at('32.4+') + 1 ? 100 : 40)
+      expect(step, `frame ${n}`).toBeLessThan(n <= at('29.1') ? LEAP_MOST : n === at('32.4+') + 1 || (n > at('34.2+') && n <= at('34.2+') + 3) ? 100 : 40)
       fastest = Math.max(fastest, step)
     }
     expect(fastest).toBeGreaterThan(30)
@@ -93,7 +95,8 @@ describe('the hero under the second clock of the fight scene, bars 21 to 32', ()
       prints.push(strikePrint(`HIS BLOW of ${b.at}: his ${b.limb === 'shoe' ? 'shoe' : b.limb === 'top' ? 'raised fist' : 'fist'} (the striking point) on a point of the machine (${EVEN_OWN_HULL ? "the machine's own function" : "a STAND-IN set to its owner's figures"})`, 'plan53', rows, 'its point'))
     }
     expect(EVEN_CONTACTS.map((c) => [c.at, c.frame, c.kind])).toEqual([
-      ['29.1', at('29.1'), 'punch'], ['29.3+', at('29.3+'), 'punch'], ['29.4', at('29.4'), 'punch'], ['29.4+', at('29.4+'), 'punch'], ['30.2+', at('30.2+'), 'kick']
+      ['29.1', at('29.1'), 'punch'], ['29.3+', at('29.3+'), 'punch'], ['29.4', at('29.4'), 'punch'], ['29.4+', at('29.4+'), 'punch'], ['30.2+', at('30.2+'), 'kick'],
+      ['33.4', at('33.4'), 'blast'], ['34.3', at('34.3'), 'block']
     ])
     // after the uppercut his raised fist never passes the chin it struck
     for (let n = at('29.1'); n <= at('29.2'); n++) expect(heroEvenLimb(n, 'top')![0], `frame ${n}`).toBeLessThanOrEqual(evenHull(n, 125, 0, 150)[0] + 1e-9)
@@ -124,18 +127,19 @@ describe('the hero under the second clock of the fight scene, bars 21 to 32', ()
       if (d < 60) expect(feet(n)[2], `frame ${n}`).toBeGreaterThan(20)
     }
     expect(nearest).toBeLessThan(20)
-    // 31.3 he is down on the fallen top of pillar 1, within ten pixels of its place, and does not leave it before he springs
+    // 31.3 he is down on the fallen top of pillar 1, within ten pixels of its place, his shoes on its upper face 56 up, and does not leave it before he springs
     const top = heroEvenAt(at('31.3'))!.pose
+    expect(feet(at('31.3'))[2]).toBeCloseTo(56, 6)
     expect(Math.hypot(top.x - 483, top.y - 308)).toBeLessThan(10)
     for (let n = at('31.3'); n <= at('31.4+') - 5; n++) { const p = heroEvenAt(n)!.pose; expect([p.x, p.y], `frame ${n}`).toEqual([top.x, top.y]) }
     // he faces the machine again within eight frames of landing: his hands are to the right of his middle
     expect(heroEvenLimb(at('31.3') + 8, 'hands')![0]).toBeGreaterThan(spot(at('31.3') + 8)[0])
   })
 
-  it('the two blows he takes are on him on their beats and throw him: the rocket on his crossed forearms on 31.4+, the sole on his back on 32.4+', () => {
-    expect(EVEN_TAKEN.map((t) => [t.at, t.frame, t.by])).toEqual([['31.4+', at('31.4+'), 'rocket'], ['32.1', at('32.1'), 'pillar'], ['32.4+', at('32.4+'), 'sole']])
-    // THE ROCKET: its place is the room's, (483,308) 60 up; the striking point here is a stand-in that comes down the picture from the right on one line
-    const c = at('31.4+'), burst: P3 = [483, 308, 60]
+  it('the blows he takes in bars 31 and 32 are on him on their beats and throw him: the rocket on his crossed forearms on 31.4+, the sole on his back on 32.4+', () => {
+    expect(EVEN_TAKEN.map((t) => [t.at, t.frame, t.by])).toEqual([['31.4+', at('31.4+'), 'rocket'], ['32.1', at('32.1'), 'pillar'], ['32.4+', at('32.4+'), 'sole'], ['34.2+', at('34.2+'), 'barrel']])
+    // THE ROCKET: its place is the room's, (483,308), 115 up (he stands on the fallen top, 56 up, and his forearms are that high); the striking point here is a stand-in that comes down the picture from the right on one line
+    const c = at('31.4+'), burst: P3 = [483, 308, 115]
     const rocket = (n: number): P3 | null => (n > c ? null : [burst[0] + (c - n) * 18, burst[1] - (c - n) * 6, burst[2] + (c - n) * 23])
     const arms = (n: number): P3[] => [p3(heroEvenLimb(n, 'hands')!), p3(heroEvenPoints(n)!.chest)]
     const rows = strikeRows({ contact: c, body: arms, middle: spot, striker: rocket }), v = strikeVerdict(rows)
@@ -158,7 +162,7 @@ describe('the hero under the second clock of the fight scene, bars 21 to 32', ()
     const s = at('32.4+')
     expect(typeof EVEN_OWN_SOLE).toBe('boolean')
     const tenth = (v: readonly number[]): number[] => v.map((x) => Math.round(x * 10) / 10)
-    expect([s - 1, s, s + 1, at('33.1')].map((n) => tenth(evenSoleStandIn(n)))).toEqual([[478.9, 516.1, 117.8], [470.1, 527.4, 89], [454, 548, 36], [454, 548, 36]])
+    expect([s - 1, s, s + 1, at('33.1')].map((n) => tenth(evenSoleStandIn(n)))).toEqual([[478.9, 516.1, 117.8], [470.1, 527.4, 89], [453.7, 548.3, 36], [453.7, 548.3, 36]])
     // 32.3 the wind-up: he is in a crouch on the floor from the beat to 32.4, low, and never still for twelve frames together
     let still = 0
     for (let n = at('32.3'); n <= at('32.4'); n++) {
@@ -193,6 +197,135 @@ describe('the hero under the second clock of the fight scene, bars 21 to 32', ()
     expect(spot(s + 1)[2]).toBeLessThan(25)
     expect(heroEvenAt(s + 1)!.pose.ground).toBe(0)
     for (let n = s + 2; n < at('33.1'); n++) expect(spot(n), `frame ${n}`).toEqual(spot(s + 1))
+  })
+
+  it('bar 33: pinned and shaking to 33.2+, the heave onto a knee, both palms across at the thigh plate on 33.3, the one blast on the plate on 33.4, on his feet for the stamp', () => {
+    const h = at('33.2+'), lain = spot(at('33.1'))
+    // pinned: he does not move, and the middle between his hands is at the sole's height on every frame, the hands shaking sideways under it
+    let shook = 0
+    for (let n = at('33.1'); n <= h; n++) {
+      expect(spot(n), `frame ${n}`).toEqual(lain)
+      expect(Math.abs(heroEvenLimb(n, 'hands')![2] - Math.max(36, evenSole(n)[2])), `frame ${n}`).toBeLessThan(0.5)
+      if (Math.abs(heroEvenLimb(n, 'hands')![0] - heroEvenLimb(n - 1, 'hands')![0]) > 0.5) shook++
+    }
+    expect(shook).toBeGreaterThan(8)
+    // the heave: his hands go up with the sole as far as his arms reach (over 85 pixels by the third frame), and the sole leaves them
+    expect(heroEvenLimb(h + 1, 'hands')![2]).toBeGreaterThan(heroEvenLimb(h, 'hands')![2] + 20)
+    expect(heroEvenLimb(h + 3, 'hands')![2]).toBeGreaterThan(85)
+    expect(evenSole(h + 3)[2]).toBeGreaterThan(heroEvenLimb(h + 3, 'hands')![2])
+    // on a knee by the ninth frame, on the floor, within 20 pixels of where the sole pinned him, low, and there to the stamp
+    const knelt = at('33.2+') + 9, low = evenSole(h)
+    expect(p3(heroEvenPoints(knelt)!.feet)[2]).toBeCloseTo(0, 6)
+    expect(Math.hypot(spot(knelt)[0] - low[0], spot(knelt)[1] - low[1])).toBeLessThan(20)
+    expect(p3(heroEvenPoints(knelt)!.head)[2]).toBeLessThan(95)
+    for (let n = knelt; n <= at('33.4') + 3; n++) { const f = heroEvenAt(n)!.pose; expect([f.x, f.y], `frame ${n}`).toEqual([heroEvenAt(knelt)!.pose.x, heroEvenAt(knelt)!.pose.y]) }
+    // 33.3: from the seventh frame after the beat both palms are out across, down the page of his middle by 80 pixels or more, toward the plate
+    const plate: P3 = [551.9, 812, 162]
+    for (let n = at('33.3') + 7; n <= at('33.4'); n++) expect(heroEvenLimb(n, 'hands')![1] - spot(n)[1], `frame ${n}`).toBeGreaterThan(80)
+    expect(heroEvenLimb(at('33.3') + 7, 'hands')![0]).toBeGreaterThan(spot(at('33.3') + 7)[0])
+    // the light between them grows from the beat to the frame the ball leaves and is gone three frames after
+    const leaves = at('33.4') - 6
+    expect(heroEvenGlow(at('33.3'))).toBe(0)
+    for (let n = at('33.3') + 1; n <= leaves; n++) expect(heroEvenGlow(n), `frame ${n}`).toBeGreaterThan(heroEvenGlow(n - 1))
+    expect(heroEvenGlow(leaves)).toBe(1)
+    expect(heroEvenGlow(leaves + 3)).toBe(0)
+    // the one blast: it leaves the place between his palms, crosses at 25 to 45 pixels a frame and is on the plate on 33.4; none on any other frame
+    expect(heroEvenShots(leaves - 1)).toEqual([])
+    expect(heroEvenShots(at('33.4') + 1)).toEqual([])
+    const first = heroEvenShots(leaves)[0]!, hands = heroEvenLimb(leaves, 'hands')!
+    expect(Math.hypot(first.x - hands[0], first.y - hands[1], first.z - hands[2])).toBeLessThan(1e-6)
+    for (let n = leaves + 1; n <= at('33.4'); n++) {
+      const a = heroEvenShots(n)[0]!, b = heroEvenShots(n - 1)[0]!, pace = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+      expect(heroEvenShots(n)).toHaveLength(1)
+      expect(pace, `frame ${n}`).toBeGreaterThan(25)
+      expect(pace, `frame ${n}`).toBeLessThan(45)
+    }
+    const landed = heroEvenShots(at('33.4'))[0]!
+    expect([landed.x, landed.y, landed.z, landed.u]).toEqual([...plate, 1])
+    expect(EVEN_CONTACTS.find((c) => c.at === '33.4')).toMatchObject({ kind: 'blast', frame: at('33.4'), x: plate[0], y: plate[1], z: plate[2] })
+    // the stand-in hull is driven one foothold back by it, fastest on the frame after, and the stand-in foot stamps on 33.4+
+    expect(evenStand(at('33.4'))).toEqual({ x: 660, y: 704 })
+    expect(evenStand(at('33.4') + 1).x - 660).toBeCloseTo(20.9, 6)
+    expect(evenStand(at('33.4+')).x).toBeCloseTo(700, 6)
+    expect(evenSoleStandIn(at('33.4+') - 1)[2]).toBeGreaterThan(0)
+    expect(evenSoleStandIn(at('33.4+'))).toEqual([484, 561, 0])
+    // 33.4+ he is on his feet (his point over a hundred pixels up), on the floor
+    expect(p3(heroEvenPoints(at('33.4+'))!.head)[2]).toBeGreaterThan(100)
+    expect(p3(heroEvenPoints(at('33.4+'))!.feet)[2]).toBeCloseTo(0, 6)
+  })
+
+  it('bar 34: the leap for the deck, the barrel on his chest in the air on 34.2+, three frames down onto the crest, the heave, the turn with the loose piece and its flight at the right glass', () => {
+    const l = at('34.1'), c = at('34.2+'), chest = (n: number): P3 => p3(heroEvenPoints(n)!.chest), feet = (n: number): P3 => p3(heroEvenPoints(n)!.feet)
+    // coiled on the floor on the beat; off it on the frame after; he rises on every frame, fast off the floor and slowing: under 8 a frame at the top
+    expect(feet(l)[2]).toBeCloseTo(0, 6)
+    expect(spot(l)[2]).toBeLessThan(45)
+    for (let n = l + 1; n <= c; n++) { expect(feet(n)[2], `frame ${n}`).toBeGreaterThan(feet(n - 1)[2]); expect(spot(n)[0], `frame ${n}`).toBeGreaterThan(spot(n - 1)[0]) }
+    const step = (n: number): number => { const a = spot(n), b = spot(n - 1); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) }
+    expect(step(l + 2)).toBeGreaterThan(15)
+    for (let n = c - 6; n <= c; n++) expect(step(n), `frame ${n}`).toBeLessThan(8)
+    // the stand-in barrel: upright until three frames before the contact, falling its fastest into the contact, stopped dead three frames after
+    expect(evenBarrelStandIn(l - 1)).toBeNull()
+    expect(evenBarrelStandIn(at('34.3') + 1)).toBeNull()
+    const lifted = (n: number): number => { const b = evenBarrelStandIn(n)!; return (Math.atan2(b.mouth[2] - b.pivot[2], Math.hypot(b.mouth[0] - b.pivot[0], b.mouth[1] - b.pivot[1])) * 180) / Math.PI }
+    expect(lifted(c - 3)).toBeCloseTo(90, 6)
+    const falls = [c - 2, c - 1, c, c + 1, c + 2, c + 3].map((n) => lifted(n - 1) - lifted(n))
+    expect(Math.max(...falls)).toBe(falls[2])
+    expect(lifted(c + 3)).toBeGreaterThan(15)
+    expect(lifted(c + 3)).toBeLessThan(22)
+    for (let n = c + 4; n <= at('34.3'); n++) expect(lifted(n), `frame ${n}`).toBe(lifted(c + 3))
+    expect(typeof EVEN_OWN_BARREL).toBe('boolean')
+    expect(evenBarrel(c)).not.toBeNull()
+    // THE STRIKE: his chest is on the barrel's underside on the frame of contact and on the two after; the numbers of the strike test hold
+    const rows = strikeRows({ contact: c, body: (n) => [chest(n)], striker: (n) => p3(evenBarrelOn(n)) }), v = strikeVerdict(rows)
+    expect(rows[3]!.gap).toBeLessThan(1e-6)
+    expect(v).toMatchObject({ contact: true, hard: true, away: true, holds: true })
+    for (const n of [c + 1, c + 2]) { const a = chest(n), b = evenBarrelOn(n); expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), `frame ${n}`).toBeLessThan(1e-6) }
+    prints.push(strikePrint(`THE BARREL of 34.2+: he is the struck body (his chest); the striking point is the place of the barrel's underside that meets him, 326 pixels from the pivot (${EVEN_OWN_BARREL ? "the machine's own function" : "a STAND-IN set to its owner's figures"})`, 'plan53', rows))
+    // three frames after contact both shoes are on the crest: his pose stands on the hull's place of it, his shoes 112 and 169 ahead of the hull's
+    // middle, both on the crest's length (100 to 175), and he does not leave it to the bar line of 35
+    for (let n = c + 3; n < at('35.1'); n++) {
+      const seat = evenHull(n, EVEN_CREST[0], EVEN_CREST[1], EVEN_CREST[2]), s = heroEvenAt(n)!.pose
+      expect([s.x, s.y, s.ground], `frame ${n}`).toEqual([seat[0], seat[1], seat[2]])
+    }
+    const braced = heroEvenAt(c + 3)!.pose, mid = evenHull(c + 3, 0, 0, 0)
+    const ahead = braced.feet.map((f) => mid[0] - (braced.x + f[0] * SCALE)).sort((a, b) => a - b)
+    expect(ahead[0]).toBeGreaterThan(100 + 8)
+    expect(ahead[1]).toBeLessThan(175 - 4)
+    // with the stand-in barrel his chest is then within three pixels of the underside's place (62 over his shoes, over 130 ahead of the hull's middle)
+    if (!EVEN_OWN_BARREL) { const a = chest(c + 3), b = evenBarrelOn(c + 3); expect(Math.hypot(a[0] - b[0], a[2] - b[2])).toBeLessThan(3); expect(mid[0] - a[0]).toBeCloseTo(130, 0) }
+    // THE LOOSE PIECE: none up to the frame of the tear; from the frame after it is at his hands, and goes round him once before 34.3+
+    const tear = at('34.3'), goes = at('34.3+')
+    expect(evenCannon(tear)).toBeNull()
+    expect(evenCannon(l)).toBeNull()
+    expect(evenCannon(at('35.1'))).toBeNull()
+    const seat = evenHull(tear + 1, EVEN_CREST[0], EVEN_CREST[1], EVEN_CREST[2])
+    for (let n = tear + 1; n <= goes; n++) {
+      const p = evenCannon(n)!
+      expect(Math.hypot(p.x - seat[0], p.y - seat[1]), `frame ${n}`).toBeCloseTo(36, 6)
+      expect(p.z - seat[2]).toBeCloseTo(61.5, 6)
+      expect(p.turn).toBeGreaterThanOrEqual(evenCannon(Math.max(tear + 1, n - 1))!.turn)
+    }
+    expect(evenCannon(tear + 1)!.turn).toBeCloseTo(Math.PI, 6)
+    expect(evenCannon(goes)!.turn).toBeCloseTo(3 * Math.PI, 6)
+    // his hands are on it while he faces page right at the start and the end of the turn
+    for (const n of [tear + 2, goes - 1]) { const p = evenCannon(n)!, g = heroEvenLimb(n, 'hands')!; expect(Math.abs(p.x - g[0]), `frame ${n}`).toBeLessThan(8); expect(Math.abs(p.z - g[2])).toBeLessThan(3) }
+    // from 34.3+ it flies on one line to the right at three times the pace it had in the turn, end over end, and is through the right glass
+    // (1592,550) after 34.4 and before the third of the four sixteenths
+    const pace = (n: number): number => { const a = evenCannon(n)!, b = evenCannon(n - 1)!; return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) }
+    const turning = pace(goes - 2)
+    for (let n = goes + 1; n < at('35.1'); n++) {
+      expect(pace(n) / turning, `frame ${n}`).toBeGreaterThan(2.9)
+      expect(pace(n) / turning, `frame ${n}`).toBeLessThan(3.2)
+      expect(evenCannon(n)!.x).toBeGreaterThan(evenCannon(n - 1)!.x)
+      expect(evenCannon(n)!.tip).toBeGreaterThan(evenCannon(n - 1)!.tip)
+    }
+    let through = 0
+    for (let n = goes; n < at('35.1'); n++) if (evenCannon(n)!.x < 1592) through = n + 1
+    expect(through).toBeGreaterThan(at('34.4'))
+    expect(through).toBeLessThan(at('34.4') + 14)
+    // the last frame of bar 34: he stands on the crest, his arms hanging, still
+    expect(spot(at('35.1') - 1)).toEqual(spot(at('35.1') - 2))
+    prints.push(`HIS PLACE ON THE LAST FRAME OF BAR 34 (plan53 scene frame ${at('35.1') - 1}): his shoes' place ${feet(at('35.1') - 1).map((x) => x.toFixed(0)).join(' by ')} up, his middle ${spot(at('35.1') - 1).map((x) => x.toFixed(0)).join(' by ')} up; the loose piece is through the glass on frame ${through}`)
     if (process.env.ZZ_OUT) writeFileSync(process.env.ZZ_OUT, prints.join('\n\n') + '\n')
   })
 })
