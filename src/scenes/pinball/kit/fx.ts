@@ -115,8 +115,9 @@ export function burn(out: DrawList, a: Fire & { lit: number; level?: number; fol
   fire(out, a, level, a.lit, 0)
   if (a.follow === false) return
   const k = Math.max(0, Math.min(1, (pace(a) - FOLLOW.slow) / (FOLLOW.fly - FOLLOW.slow)))
-  // The burst of catching fire is whole at any speed (its first 13 frames; it comes down to the coal over the 8 after, if he is slow).
-  const little = (1 - k * k * (3 - 2 * k)) * Math.max(0, Math.min(1, (a.lit - 13) / 8))
+  // On every frame (T88 C 3): a fire that is lit on a slow ball is a coal from its first frame, it does not grow while he sits; struck, it
+  // jumps (his speed over the last frame counts at once).
+  const little = 1 - k * k * (3 - 2 * k)
   if (little > 0) put(out, mark('kitfx.little', 0, TIER_Y[0]!, 0, [little, FOLLOW.size]))
   if (little > 0) ember(out, a, 0.7 * little * level)
 }
