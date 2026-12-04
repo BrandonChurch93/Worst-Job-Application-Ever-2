@@ -1,7 +1,11 @@
-// PINBALL SCENE, sequence 3 FIRED, the machine layer, by pin_s03: which behaviour of the table is called on which frame. The behaviours are the
+// PINBALL SCENE, FIRED (shots 3.1 to 3.3), the table layer, by pin_s03: which behaviour of the table is called on which frame. The behaviours are the
 // pinball builder's; this file says which, when and how far. A plain function of n; no memory. What moves with the world runs on the take's true
 // seconds (timeAt), so it slows with the film in shot 3.3.
-import { at, since, within, timeAt, trackAt } from './cues'
+import { FLIP } from '../../../table/layout'
+import { fixedShapes, movingShapes } from '../../../table/draw'
+import type { Machine } from '../../../table/physics'
+import type { Draw } from '../contract'
+import { at, fall, since, within, timeAt, trackAt } from '../kit/s03-names'
 import { FLIPPER_ID, FLIPPER_INDEX, wakeAt } from './hero'
 
 export const MACHINE = {
@@ -25,7 +29,6 @@ export interface MachineCalls {
   flipper: { id: string; index: number; degrees: number; wake: number } // the right Street flipper: the take's angle, less the hair it lifts; wake 0 to 1 lit from inside
   dead: readonly number[] // the flippers that hang dead
 }
-const fall = (age: number, over: number): number => (age < 0 ? 0 : Math.max(0, 1 - age / over))
 /** The table's behaviours on frame n of the scene. */
 export function machineAt(n: number): MachineCalls {
   const seconds = (e: Parameters<typeof at>[0]): number => timeAt(n) - timeAt(at(e))
@@ -43,4 +46,33 @@ export function machineAt(n: number): MachineCalls {
     flipper: { id: FLIPPER_ID, index: FLIPPER_INDEX, degrees: trackAt(`flipper.${FLIPPER_INDEX}`, n) - MACHINE.wake * wakeAt(n), wake },
     dead: MACHINE.dead
   }
+}
+
+// THE ROOM: what the lamps of the boards and the dark round the table do.
+
+export interface RoomCalls {
+  street: number // the Street's lamps: 1 lit
+  office: number // the Office behind him: as the storm left its lamps
+  firehouseRed: number // the red light of the firehouse and its sign on the floor before it: fuller while it holds him
+  dark: number // how much of the room beyond the table's sides the dark hides: 1 whole
+}
+/** The room on frame n of the scene. */
+export const roomAt = (n: number): RoomCalls => ({ street: 1, office: 1, firehouseRed: within(n, 'slam', 'kick') ? 1 : n < at('sling') ? 0.6 : 0.4, dark: 1 })
+
+// THE ROUGH TABLE, until the pinball builder's kit draws the table from the take: today's table as the old page draws it, standing, asked for its
+// state by the old names. Nothing of the old table is edited and none of its clocks runs: every "seconds since" it asks for is answered here from
+// the take's true seconds. Only the right Street flipper moves; the other five hang.
+const NEVER = 99
+const stateAt = (n: number, right: number): Machine => {
+  const m = machineAt(n), secs = (e: Parameters<typeof at>[0]): number => (n >= at(e) ? timeAt(n) - timeAt(at(e)) : NEVER)
+  const held = within(n, 'slam', 'kick')
+  const sinces: Record<string, number> = { 'scoop-in:street.firehouse': secs('slam'), 'scoop-kick:street.firehouse': secs('kick'), 'street.sling.left': secs('sling'), 'flash.2': Math.min(secs('thump1'), secs('thump2'), secs('kick')), 'street.bank': secs('loans') }
+  void m
+  return { balls: held ? [{ mode: 'hold', hold: 'street.firehouse', tier: 2, x: 0, y: 0, z: 0 }] : [], on: {}, gate: [], down: [], live: false, taken: 0, mom: false, since: (name: string) => sinces[name] ?? NEVER, flipperAngle: (side: string) => (side === 'right' ? right : FLIP.rest) } as unknown as Machine
+}
+export const draw: Draw = (c, out) => {
+  const m = machineAt(c.n), id = `flipper.${m.flipper.id}`
+  out.push(...fixedShapes())
+  for (const s of movingShapes(stateAt(c.n, FLIP.rest), [], true)) if (s.id !== id) out.push(s)
+  for (const s of movingShapes(stateAt(c.n, m.flipper.degrees), [], true)) if (s.id === id) out.push(s)
 }

@@ -1,7 +1,7 @@
-// PINBALL SCENE, sequence 3 FIRED, the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
+// PINBALL SCENE, FIRED (shots 3.1 to 3.3), the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
-import { at, since, within, ballAt, rateAt, timeAt } from './cues'
+import { at, fall, since, within, ballAt, rateAt, timeAt } from '../kit/s03-names'
 import { FLIPPER_ID, wakeAt } from './hero'
 
 export const FX = {
@@ -21,7 +21,6 @@ export interface FxCalls {
   clickRing: { on: boolean; k: number; from: [number, number, number] } // the ring of light over the glass from his tip: k 0 to 1 as it runs out
   shake: number // 0 to 1, for the lens: on the two thumps only
 }
-const fall = (age: number, over: number): number => (age < 0 ? 0 : Math.max(0, 1 - age / over))
 /** The effects called on frame n of the scene. */
 export function fxAt(n: number): FxCalls {
   const b = ballAt(n), kick = at('kick'), click = at('click')
