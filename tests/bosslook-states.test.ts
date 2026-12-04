@@ -5,7 +5,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
-import { BARE, CALM, DEATH, EYE_OUT, LAMP, LID, PRESS, bareAt, darkOf, eyeDarkOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, DEATH, EYE_OUT, LAMP, LID, PRESS, bareAt, darkOf, eyeDarkOf, lineOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -197,6 +197,14 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     }
     const k = at(DEATH.late.at) - at(DEATH.from)
     if (struck) expect([darkOf((k + l1 / 2) / GRID.fps), eyeDarkOf((k + (e0 + e1) / 2) / GRID.fps)]).toEqual([darkOf(-1, l1 / 2), eyeDarkOf(-1, (e0 + e1) / 2)])
+  })
+  it('the red line of the eye goes out with the eye on the strike, a sixth a frame, and is as it was while the eye lives', () => {
+    const [e0, e1] = DEATH.late.eye, span = e1 - e0
+    for (const eye of [1, 2]) {
+      for (let k = 1; k <= span; k++) expect(lineOf(1 - k / span, eye, k / span)).toBeCloseTo(1 - k / span, 6)
+      expect(lineOf(0, eye, 1)).toBe(0)
+      for (const lids of [1, 0.75, 0.5, 0.25, 0]) expect(lineOf(lids, eye, 0)).toBe(EYE_OUT.line ? Math.min(1, lids * eye) : 1)
+    }
   })
   it('a lift is a sag below zero: the body rises, no foot sinks, a far lift takes the feet off the floor, and the false win never asks for one', () => {
     const m = make()

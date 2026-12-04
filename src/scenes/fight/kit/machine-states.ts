@@ -57,6 +57,7 @@ export const eyeDarkOf = (burst: number, struck?: number): number => DEATH.on &&
 export const LIFT = { reach: 0.8 } as const
 export const EYE_OUT = { on: true as boolean, line: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
 export const shutOf = (burst: number): number => EYE_OUT.on && !(DEATH.on && DEATH.strike) ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(EYE_OUT.by) - at(EYE_OUT.from)) + EYE_OUT.over) / EYE_OUT.over)) : 0
+export const lineOf = (lids: number, eye: number, out: number): number => out > 0 ? lids : EYE_OUT.line ? Math.min(1, lids * Math.max(1, eye)) : 1
 export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.48, 0.15] as [number, number, number], own: 1, power: 0.25, reach: 260, high: 6, sheen: 0 }, deck: 0.5 } as const
 
 type Basic = THREE.MeshBasicMaterial
@@ -201,7 +202,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1) * lives
     const out = eyeDarkOf(s.burst, s.struck), lids = (1 - shutOf(s.burst)) * (1 - out)
     const eye = Math.max(0, s.eye) * lids
-    streak.material.color.copy(streakRed).multiplyScalar(EYE_OUT.line || out > 0 ? Math.min(1, lids * Math.max(1, s.eye)) : 1)
+    streak.material.color.copy(streakRed).multiplyScalar(lineOf(lids, s.eye, out))
     for (const m of hullSeams) m.scale.set(1, s.seam ?? 1, s.seam ?? 1)
     if (live) {
       greaves.color.multiplyScalar(lampOf(LAMP.greaves))
