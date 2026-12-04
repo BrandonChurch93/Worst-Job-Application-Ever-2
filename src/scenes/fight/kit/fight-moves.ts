@@ -11,6 +11,11 @@ export type Ease = 'smooth' | 'out' | 'in' | 'line' | 'hold'
 
 // His size in the fight: 1.5 of the cursor's own, never changed (a standing rule).
 export const SCALE = 1.5
+// HIS LENGTH (order 679 as the lead read it 8:01 AM MT Dec 4: not stretched or squashed beyond what the approved pictures show; the fight director
+// 8:09 AM MT): the approved figure's own poses run from 0.88 to 1.08 of his length along the arrow, and no move or key of the fight goes outside
+// that. The give on the frame before a blow (his length times 1.16) is kept, capped at 1.08. His chest swells no more than the rig's own 0.35.
+export const LENGTH = { least: 0.88, most: 1.08, chest: 0.35, give: 1.16 } as const
+const fit = (v: number): number => Math.min(LENGTH.most, Math.max(LENGTH.least, v))
 const TURN = Math.PI * 2
 
 // A pose facing page-right (the enemy is to the right). `dir` -1 mirrors it.
@@ -62,7 +67,7 @@ export const MOVES = {
   // The wind-up of an uppercut: the fist at the knee.
   upWind: S([-2, 15], 0.1, [[14, 36, 8], [8, 6, 8]], [1, 1], [[-24, 0], [22, 0]], { stretch: 0.9, strain: 0.6 }),
   // The uppercut at contact: the fist over the head, the body stretched after it, the feet off the floor.
-  upper: S([5, 34], -0.22, [[-24, 24, 4], [30, 78, 10]], [1, 1], [[-16, 2], [8, 12]], { pitch: [0.8, 0.5], stretch: 1.12, strain: 1, taut: 1 }),
+  upper: S([5, 34], -0.22, [[-24, 24, 4], [30, 78, 10]], [1, 1], [[-16, 2], [8, 12]], { pitch: [0.8, 0.5], stretch: 1.08, strain: 1, taut: 1 }),
   // A side kick: the wind-up (knee up) and the contact (the leg straight, the body leant away).
   // The shoe of the leg that lands is 40 px or more from its hip (the leg's own length), so that the leg is drawn straight and not as a bow.
   kickWind: S([-4, 30], 0.3, [[-26, 44, 6], [10, 50, 8]], [1, 1], [[-10, 0], [12, 30]], { pitch: [0, 0.4], knees: [1, 1] }),
@@ -75,7 +80,7 @@ export const MOVES = {
   // Coiled under a thing, both hands on the floor.
   floorCoil: S([-4, 14], -0.9, [[8, 0, 4], [24, 0, 6]], [0, 0], [[-24, 0], [-8, 0]], { stretch: 0.9 }),
   // Upside down on the hands, both feet driven up.
-  feetUp: S([8, 40], -2.6, [[-8, 0, 4], [10, 0, 6]], [0, 0], [[20, 78], [32, 74]], { pitch: [-1.4, -1.4], stretch: 1.1, strain: 1 }),
+  feetUp: S([8, 40], -2.6, [[-8, 0, 4], [10, 0, 6]], [0, 0], [[20, 78], [32, 74]], { pitch: [-1.4, -1.4], stretch: 1.08, strain: 1 }),
   // A handstand on a thing, the body straight over it.
   handstand: S([0, 44], Math.PI, [[-9, 0, 4], [9, 0, 6]], [0, 0], [[-6, 84], [8, 82]], { pitch: [-1.5, -1.5], stretch: 1.05 }),
   // Both heels driven down on a thing.
@@ -84,7 +89,7 @@ export const MOVES = {
   runA: S([6, 25], -0.5, [[34, 40, 8], [-26, 30, 4]], [1, 1], [[-34, 12], [20, 0]], { pitch: [1.0, 0] }),
   runB: S([6, 27], -0.5, [[-26, 30, 4], [34, 42, 8]], [1, 1], [[14, 2], [-28, 16]], { pitch: [0, 1.0] }),
   // Rolled into a ball.
-  ball: S([0, 15], -0.6, [[10, 14, 6], [16, 20, 6]], [1, 1], [[-8, 4], [8, 2]], { stretch: 0.86 }),
+  ball: S([0, 15], -0.6, [[10, 14, 6], [16, 20, 6]], [1, 1], [[-8, 4], [8, 2]], { stretch: 0.88 }),
   // Thrown: limbs loose.
   rag: S([0, 28], 0.5, [[-38, 52, 4], [34, 20, 4]], [0, 0], [[-26, 16], [22, 6]], { pitch: [0.6, 0.2] }),
   // Flat against a pillar.
@@ -101,7 +106,7 @@ export const MOVES = {
   // the forearm upright over it (the elbow up) and the other fist drawn back.
   hamUp: S([-4, 28], 0.42, [[-20, 42, 6], [12, 82, 2]], [1, 1], [[-26, 8], [-6, 14]], { pitch: [0.8, 0.6], strain: 0.7, bend: [[0, -1], [0.9, -0.4]] }),
   hamDown: S([8, 28], -0.62, [[-12, 46, 4], [54, 30, 0]], [1, 1], [[-34, 14], [-14, 6]], { pitch: [0.9, 0.5], strain: 1, stretch: 1.04, bend: [[0, -1], [-0.2, 0.95]] }),
-  hammerUp: S([0, 30], 0.3, [[2, 96, 8], [8, 98, 10]], [1, 1], [[-22, 10], [-6, 18]], { pitch: [0.8, 0.6], stretch: 1.1, strain: 0.7 }),
+  hammerUp: S([0, 30], 0.3, [[2, 96, 8], [8, 98, 10]], [1, 1], [[-22, 10], [-6, 18]], { pitch: [0.8, 0.6], stretch: 1.08, strain: 0.7 }),
   hammer: S([8, 28], -0.62, [[44, 32, 10], [48, 28, 12]], [1, 1], [[-34, 14], [-14, 6]], { pitch: [0.9, 0.5], strain: 1, stretch: 1.04 }),
   // A blast from one open hand: the other is cocked at the hip.
   palmR: S([4, 26], -0.24, [[-10, 30, 6], [74, 44, 12]], [0.6, 0], [[-30, 0], [20, 0]], { strain: 0.8, taut: 1 }),
@@ -116,7 +121,7 @@ export const MOVES = {
   both: S([9, 24], -0.3, [[70, 52, 12], [72, 36, 13]], [0, 0], [[-38, 0], [24, 0]], { strain: 1, stretch: 1.04, taut: 1, puff: 0.2 }),
   // Knees at the chest in the air, both soles turned at the enemy; then both legs shot out, the body flat behind them.
   dropWind: S([0, 30], 0.8, [[10, 44, 8], [20, 52, 8]], [1, 1], [[10, 22], [16, 30]], { pitch: [-0.3, -0.3], stretch: 0.92, strain: 0.6 }),
-  dropKick: S([-8, 30], 1.32, [[-44, 40, 6], [-36, 58, 8]], [1, 1], [[44, 31], [47, 40]], { pitch: [-0.9, -0.9], strain: 1, stretch: 1.12, taut: 1 }),
+  dropKick: S([-8, 30], 1.32, [[-44, 40, 6], [-36, 58, 8]], [1, 1], [[44, 31], [47, 40]], { pitch: [-0.9, -0.9], strain: 1, stretch: 1.08, taut: 1 }),
   // After it: arms hanging.
   spent: S([2, 27], -0.16, [[-34, 24, 5], [40, 23, 5]], [0, 0], [[-14, 0], [16, 0]], { stretch: 0.97 }),
   // A flying knee: the knee chambered at the chest as he comes down, then driven forward, the shin folded under it, the other leg trailing straight.
@@ -159,7 +164,7 @@ export const MOVES = {
   // Kneeling, one open hand held out low before him, palm down (34.1 to 34.4).
   layHand: S([-3, 13], -0.34, [[-20, 20, 5], [40, 12, 10]], [0.6, 0], [[-24, 0], [18, 0]], { stretch: 0.95, knees: [1, 1] }),
   // Flat out along the deck, the whole right arm thrown forward, fingers open (38.4).
-  lunge: S([6, 12], -1.2, [[-24, 14, 4], [78, 14, 12]], [1, 0], [[-48, 4], [-36, 0]], { pitch: [1.2, 1.2], stretch: 1.1, taut: 1, strain: 1 }),
+  lunge: S([6, 12], -1.2, [[-24, 14, 4], [78, 14, 12]], [1, 0], [[-48, 4], [-36, 0]], { pitch: [1.2, 1.2], stretch: 1.08, taut: 1, strain: 1 }),
   // The left arm hangs low while the right fights (from 37.3): what is said of a move is said for the right hand only.
   lowLeft: S([0, 26], -0.14, [[-14, 14, 5], [32, 52, 10]], [0, 1], [[-22, 0], [18, 0]])
 } satisfies Record<string, StandPose>
@@ -170,7 +175,7 @@ const eased = (t: number, e: Ease): number => (e === 'hold' ? 0 : e === 'line' ?
 // The figure stands upright in the scene: its plane is turned up from the page by `tip` over the standing figure's own rise. Lying (rise 0) it lies flat.
 export const UP = Math.PI / 2 - 0.698
 // His size is the cursor's own while his legs are in and 1.5 of it once they are out, as the approved power-up has it (src/boss/finish/acting.ts); never else.
-const whole = (p: StandPose): StandPose => ({ ...p, scale: 1 + (SCALE - 1) * Math.min(1, Math.max(0, p.legs)), tip: UP * p.rise })
+const whole = (p: StandPose): StandPose => ({ ...p, stretch: fit(p.stretch), puff: Math.min(LENGTH.chest, p.puff), scale: 1 + (SCALE - 1) * Math.min(1, Math.max(0, p.legs)), tip: UP * p.rise })
 
 /** A point of the machine by its own measures (pixels ahead along its nose, to its left, up from the floor) on the page at a frame: page x, page y, pixels above the floor. */
 export type Hull = (frame: number, fwd: number, left: number, up: number) => V3
@@ -233,7 +238,7 @@ export function lay(hull: Hull, build: (k: Laid) => void): readonly Key[] {
     strike: (when, move, x, y, lift = 0, dir = 1, hold = 2, o = {}, turns = 0) => {
       const c = frameOf(when), w = keys[keys.length - 1], h = made(c, move, x, y, lift, dir, 'line', o, turns)
       // The smear is a place of its own between the two: it rides nothing.
-      if (w && c - w.f >= 2) push({ f: c - 1, e: 'in', p: whole({ ...mixPose(w.p, h.p, 0.6), stretch: h.p.stretch * 1.16 }) })
+      if (w && c - w.f >= 2) push({ f: c - 1, e: 'in', p: whole({ ...mixPose(w.p, h.p, 0.6), stretch: h.p.stretch * LENGTH.give }) })
       push(h)
       k.held(hold)
     },
