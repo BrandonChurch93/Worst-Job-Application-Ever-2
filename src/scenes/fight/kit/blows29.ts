@@ -60,12 +60,14 @@ export const ROWS: readonly Row[] = [
 ]
 // How far off a blow's `from` is laid along its way: of no weight (only the way counts).
 const OFF = 100
-// THE BLAST OF 33.4 (both palms, point blank, into the knee plate). The light between his hands grows from `from` to `on`: `r` px in
-// radius and `k` strong, first to last (smaller than the gathering of bar 45: a hand blast, not the finish); on the blast it is gone within
-// `gone` frames, and the plate takes his hand blast's own landing (the kit's burst and sparks). `lamp`: the landing's white lights what
+// THE BLAST OF 33.4 (ONE, from both palms, across the floor into the thigh plate of the leg the machine stands on). The light between
+// his hands grows from `from` until the ball leaves, `r` px in radius and `k` strong, first to last (smaller than the gathering of bar
+// 45: a hand blast, not the finish), and is gone within `gone` frames of that. The ball (his hand shot, as the kit has it) leaves his
+// palms `fly` frames before `on` and is seen on each of those frames on its way, straight from the palms to the plate; ON `on` it lands
+// and the plate takes his hand blast's own landing (the kit's burst and sparks). `fly` nought: point blank, no ball. `lamp`: the landing's white lights what
 // stands near, as it always has (it lands on the machine); false puts that lamp out, should his face brighten beside it. All PICKED; to be
 // set on a strip in motion.
-export const BLAST = { from: '33.3', on: '33.4', r: [8, 40], k: [0.35, 1], gone: 3, lamp: true }
+export const BLAST = { from: '33.3', on: '33.4', fly: 5, r: [8, 40], k: [0.35, 1], gone: 3, lamp: true }
 // THE SPARKS UNDER HIS SHOES (34.2+): they stream as the shoes bite, and die: the sparks of his beam's strike, `z` px over the floor, thrown
 // from his shoes toward what shoves him (the blow's `from`; left out, the machine's side, the right), alive `frames` frames and thinning
 // over the last `out` of them (PICKED).
@@ -94,16 +96,18 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
   }
   const out: Shape[] = lightsOf(n, fps, strikes, seen)
 
-  // THE LIGHT BETWEEN HIS HANDS, from 33.3 to the blast, and gone at once after it.
-  const grows = f(BLAST.from), fires = f(BLAST.on)
+  // THE LIGHT BETWEEN HIS HANDS, from 33.3 until the ball leaves, and gone at once after that.
+  const grows = f(BLAST.from), lands = f(BLAST.on), fires = lands - Math.max(0, BLAST.fly)
   if (who.palms && n >= grows && n < fires + BLAST.gone) {
     const grown = fires > grows ? clamp((n - grows) / (fires - grows), 0, 1) : 1
     const left = n < fires ? 1 : 1 - (n - fires + 1) / (BLAST.gone + 1)
     out.push({ ...shapeOf({ ...none, spark: { ...who.palms, r: mix(BLAST.r[0], BLAST.r[1], grown) * left, k: mix(BLAST.k[0], BLAST.k[1], grown) * left } }), id: EVEN_ID.palms })
   }
-  // THE BLAST: his hand blast's own landing, at the plate.
+  // THE BLAST: the ball on its way from his palms to the plate, then his hand blast's own landing, at the plate.
   if (who.plate && n >= fires) {
-    const landed = shotsOf(n, fps, [], [{ frame: fires, x: who.plate.x, y: who.plate.y, z: who.plate.z }], null, who.he ?? null)
+    const u = lands > fires ? (n - fires) / (lands - fires) : 1, p = who.palms, q = who.plate
+    const flying = p && u < 1 ? [{ x: mix(p.x, q.x, u), y: mix(p.y, q.y, u), z: mix(p.z, q.z, u), u, lands }] : []
+    const landed = shotsOf(n, fps, flying, [{ frame: lands, x: q.x, y: q.y, z: q.z }], null, who.he ?? null)
     // The kit's list is one longer, with a 1 there, where the white has no lamp.
     if (landed) out.push({ ...landed, id: EVEN_ID.blast, v: lamp ? landed.v : [...(landed.v ?? []), 1] })
   }

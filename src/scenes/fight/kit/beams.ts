@@ -203,8 +203,9 @@ export interface Blow { on: string; x: number; y: number; z: number; from: { x: 
 // The slam: the foot comes from STRAIGHT ABOVE on to his top, 95 over the floor; on the page straight above lies up the page, so the
 // sparks leave to the left and the right of him.
 // The three rockets: one on his tip at the top of his hop, from above; two on him where he lies, from the lower right along the line
-// of his skid, its sparks flying on that way; three on his tip where he stands on the mark. The way each comes in is PICKED until the
-// machine's print of the rockets' noses stands.
+// of his skid, its sparks flying on that way; three on his tail end where two left him, 40 over the floor, coming in low on a slant
+// from the foot of the page (the plan's row; the machine's owner may swing that line a little). The way each comes in is PICKED until
+// the machine's print of the rockets' noses stands.
 // The beam: its head takes him at his tip a sixteenth after it fires, from the gun's side; an eighth after the shot he strikes pillar 1,
 // 116 over the floor, and on 14.4 goes through it, the sparks flying on.
 // The knockdown: struck at the foot's middle, 162 over the floor, by the left foreleg swept along the machine's front; `from` is where
@@ -214,7 +215,7 @@ export const BLOWS: readonly Blow[] = [
   { on: '10.2+', x: 988, y: 608, z: 95, from: { x: 988, y: 508 }, him: true },
   { on: '11.2', x: 920, y: 585, z: 150, from: { x: 920, y: 485 }, him: true },
   { on: '11.3', x: 920, y: 585, z: 3, from: { x: 994, y: 652 }, him: true, sweep: true },
-  { on: '11.4', x: 689, y: 399, z: 106, from: { x: 689, y: 299 }, him: true },
+  { on: '11.4', x: 788, y: 510, z: 40, from: { x: 948, y: 788 }, him: true },
   { on: '13.1e', x: 692, y: 391, z: 116, from: { x: 787, y: 423 }, him: true },
   { on: '13.1+', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true },
   { on: '14.4', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true, sweep: true },
