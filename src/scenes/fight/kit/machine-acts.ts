@@ -1,12 +1,14 @@
+import * as THREE from 'three'
 import { BRACE, ROAR, SLAMS, STAB, SWIPE, bossStandAt, headingAt, pinnedAt } from '../../../boss/film/act'
 import { SLAM } from '../../../boss/film/breaks'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { BIG } from '../../../boss/tune'
 import type { ViewBig, ViewGun } from '../../../boss/view'
-import type { Emitter } from '../../../real/types'
+import type { Emitter, PartMaker, RealContext } from '../../../real/types'
+import type { DrawList, Shape } from '../../../stage/types'
 import { GRID, at, beatAt, ramp, trackSecondsAt } from '../clock'
-import { spanAt, type At, type Spot, type Where } from '../contract'
-import { BORROWED, viewOf, type Machine } from './machine-stand'
+import { spanAt, type At, type Draw, type Spot, type Where } from '../contract'
+import { BORROWED, machineDraw, viewOf, type Machine } from './machine-stand'
 import { CALM, type MachineStates } from './machine-states'
 
 // The machine's acts by name over a place (the boss helper's file). An act borrows the old body's move by a frame of the old film, read from the old
@@ -16,7 +18,7 @@ import { CALM, type MachineStates } from './machine-states'
 export const LEFT = Math.PI
 export const HULL = { z: 57, eye: { fore: 154, z: 230 }, button: { z: 133 }, bores: { fore: 120, z: 91, side: 28 }, foot: { fore: 161, side: 143 }, cannon: { back: 203, z: 105 }, spear: 271 } as const
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
-const mix = (a: number, b: number, u: number): number => a + (b - a) * clamp(u)
+export const mix = (a: number, b: number, u: number): number => a + (b - a) * clamp(u)
 export const ease = (u: number): number => { const k = clamp(u); return k * k * (3 - 2 * k) }
 
 const SLAM_FROM = CUE.SLAM + SLAM.rear - SLAMS.strike - SLAMS.held - SLAMS.rise
@@ -243,3 +245,90 @@ export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => vo
     setFilmFrame(was)
   }
 }
+
+// THE MACHINE'S FIRE, FIRST PASS: PLAIN STAND-INS (rockets, target marks, the beams of the bores). A cell says what burns on a frame as a list of plain
+// things; one part of the scene draws the list. Each is a place-holder for a look that is not made: a lit bar, a flat ring on a surface, a lit ball.
+export type Rgb = readonly [number, number, number]
+export type Flame =
+  | { kind: 'bar'; from: Spot; to: Spot; wide: number; colour: Rgb; k: number; lamp?: number }
+  | { kind: 'ring'; at: Spot; r: number; colour: Rgb; k: number }
+  | { kind: 'ball'; at: Spot; r: number; colour: Rgb; k: number; lamp?: number }
+export type Fire = (n: number) => readonly Flame[]
+export const HOT: Rgb = [3, 1.5, 0.5]
+export const RED: Rgb = [2.4, 0.25, 0.12]
+export const WHITE: Rgb = [3, 2.8, 2.4]
+const FIRE = 'fight-machine-fire'
+const FIRES = new Map<string, Fire>()
+// A machine cell's draw: the machine, and its fire of the frame. The cell's list is kept by its sequence, for the part to ask.
+export const drawWith = (fire: Fire): Draw => (a: At, out: DrawList): void => {
+  machineDraw(a, out)
+  FIRES.set(a.seq, fire)
+  out.push({ id: FIRE, part: FIRE, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'light', v: [a.n] })
+}
+// A thing that flies from a place to a place over a hump: where it is, 0 to 1 along.
+export const arc = (a: Spot, b: Spot, high: number, u: number): Spot => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.z, b.z, u) + high * Math.sin(Math.PI * clamp(u)) })
+
+interface Lit { bars: THREE.Mesh[]; rings: THREE.Mesh[]; balls: THREE.Mesh[]; box: THREE.BoxGeometry; ring: THREE.RingGeometry; ball: THREE.SphereGeometry }
+const AXIS = new THREE.Vector3(1, 0, 0)
+const lit = (g: THREE.BufferGeometry, into: THREE.Object3D): THREE.Mesh => {
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }))
+  m.frustumCulled = false
+  into.add(m)
+  return m
+}
+const paint = (m: THREE.Mesh, colour: Rgb, k: number): void => {
+  const mat = m.material as THREE.MeshBasicMaterial
+  mat.color.setRGB(colour[0], colour[1], colour[2])
+  mat.opacity = clamp(k)
+  m.visible = k > 0.004
+}
+const fire: PartMaker = {
+  key: (s: Shape): string | null => (s.kind === 'anchor' ? FIRE : ''),
+  make(): THREE.Object3D {
+    const o = new THREE.Group()
+    const made: Lit = { bars: [], rings: [], balls: [], box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.RingGeometry(0.8, 1, 48), ball: new THREE.SphereGeometry(1, 24, 16) }
+    o.userData.fire = made
+    return o
+  },
+  pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+    const made = o.userData.fire as Lit
+    const n = s.v?.[0]
+    const list = n === undefined ? [] : FIRES.get(spanAt(n).id)?.(n) ?? []
+    for (const m of [...made.bars, ...made.rings, ...made.balls]) m.visible = false
+    let bars = 0, rings = 0, balls = 0
+    for (const f of list) {
+      if (f.kind === 'bar') {
+        const m = made.bars[bars] ?? (made.bars[bars] = lit(made.box, o))
+        bars++
+        const d = new THREE.Vector3(f.to.x - f.from.x, f.from.y - f.to.y, f.to.z - f.from.z), long = d.length()
+        m.position.set((f.from.x + f.to.x) / 2 - 960, 540 - (f.from.y + f.to.y) / 2, (f.from.z + f.to.z) / 2)
+        m.scale.set(Math.max(1, long), f.wide, f.wide)
+        if (long > 0) m.quaternion.setFromUnitVectors(AXIS, d.divideScalar(long))
+        paint(m, f.colour, f.k)
+        if (f.lamp && f.k > 0.004) ctx.light({ x: f.from.x, y: f.from.y, z: f.from.z + 6, colour: [f.colour[0] / 3, f.colour[1] / 3, f.colour[2] / 3], power: f.lamp * f.k, reach: 500 })
+      } else if (f.kind === 'ring') {
+        const m = made.rings[rings] ?? (made.rings[rings] = lit(made.ring, o))
+        rings++
+        m.position.set(f.at.x - 960, 540 - f.at.y, f.at.z + 1.5)
+        m.scale.set(f.r, f.r, 1)
+        paint(m, f.colour, f.k)
+      } else {
+        const m = made.balls[balls] ?? (made.balls[balls] = lit(made.ball, o))
+        balls++
+        m.position.set(f.at.x - 960, 540 - f.at.y, f.at.z)
+        m.scale.setScalar(f.r)
+        paint(m, f.colour, f.k)
+        if (f.lamp && f.k > 0.004) ctx.light({ x: f.at.x, y: f.at.y, z: f.at.z + 6, colour: [f.colour[0] / 3, f.colour[1] / 3, f.colour[2] / 3], power: f.lamp * f.k, reach: f.r * 6 })
+      }
+    }
+  },
+  drop(o: THREE.Object3D): void {
+    const made = o.userData.fire as Lit | undefined
+    if (!made) return
+    for (const m of [...made.bars, ...made.rings, ...made.balls]) (m.material as THREE.Material).dispose()
+    made.box.dispose()
+    made.ring.dispose()
+    made.ball.dispose()
+  }
+}
+export const parts: Record<string, PartMaker> = { [FIRE]: fire }
