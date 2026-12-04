@@ -1,5 +1,6 @@
 // The honest roads of the Street by the take's own flight law: from a place on a flipper, batted every way, he is turned like a mirror by all that is
 // no kicker; the road ends on a flipper (home), on a slingshot (a kicker) or after four turns. Printed: the roads that hold the thing asked for.
+// A road with no end in the time, or of more turns than five, is printed as far as it was followed.
 // node tools/zz-pin_take_6/aim.mjs <left|right> <balls from the pivot along the flipper, or x,y of his middle> <pace> <first angle> <last angle> <step>   (this file: one place, one pace, a sweep of angles)
 import { logic } from '../lib/logic.mjs'
 import { makeSim } from '../../pipeline/change002/pinball-sim.mjs'
@@ -26,7 +27,7 @@ const road = (p0, v0, skip0) => {
   const seen = []
   for (let i = 0; i < 5; i++) {
     const h = S.fly(p, v, 2, t, 1.2, skip)
-    if (!h) return null
+    if (!h) return { seen, end: 'no end in the time', T: t }
     // the spinner: his middle crosses its line while he overlaps it
     const ys = spin[1] + spin[3] / 2
     const A = 0.5 * g, B = v[1], C = p[1] - ys
@@ -39,7 +40,7 @@ const road = (p0, v0, skip0) => {
     p = h.p
     skip = h.th
   }
-  return null
+  return { seen, end: 'more turns', T: t }
 }
 const fl = L.table.flippers.find((x) => x.tier === 2 && x.side === side)
 const th = S.thing(2, fl.id)
