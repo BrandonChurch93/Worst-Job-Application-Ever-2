@@ -118,12 +118,18 @@ const pace = (a: Fire): number => {
  *  slow, the whole fire when he flies; `follow: false` keeps the whole fire at any speed.
  *  `held: true` (the critic on the wind-up, 9:19 AM MT December 4: "a white ring round his glass"; ruled: none round his rim while he is held):
  *  HE IS HELD, whatever way the call tells for his flame to lean by: the fire that hugs his rim (the corona) is no crown round him: it stands on
- *  one shoulder and over his top alone, the other side of his rim bare. Without it every picture is as it was. */
-export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean; most?: number; held?: boolean }): void {
+ *  one shoulder and over his top alone, the other side of his rim bare. Without it every picture is as it was.
+ *  `since`: frames since A BLOW THAT TURNED HIM BACK the way he came (T123 c; SEEN on kickBack + 1 and + 2: thrown back
+ *  along his own way, his tail lay where he had been, which was now BEFORE him, a pale crescent and an orange arc at his leading rim). With it his
+ *  fire knows nothing of his way before that blow: it starts anew at the blow's place and lies behind him from the first frame. Left out, every
+ *  picture is as it was. */
+export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean; most?: number; held?: boolean; since?: number; bow?: number }): void {
   const level = Math.max(0, Math.min(1, a.level ?? 1))
   if (level <= 0 || a.lit < 0) return
+  if (a.since !== undefined && a.since >= 0) { const far = a.since, was = a.was; a = { ...a, was: (back) => was(Math.min(back, far)) } }
   fire(out, a, level, a.lit, 0)
   if (a.held === true) put(out, mark('kitfx.held', 0, TIER_Y[0]!, 0, [1]))
+  if (a.bow !== undefined && a.bow < 1) put(out, mark('kitfx.bow', 0, TIER_Y[0]!, 0, [Math.max(0, a.bow)]))
   if (a.follow === false) return
   // `most` 0 to 1 (T117 D 3: his fire smaller than he before the steel ball's blow): however fast he is, his fire is no more than this share of
   // the way from the coal no larger than he (0) to the whole streaming fire (1).
@@ -475,8 +481,17 @@ export function clickLight(out: DrawList, a: { id?: number; at: { x: number; y: 
  *  `around`: THE FLASH BEHIND AND AROUND HIM, never over his glass (T67 a, hqStrike): give `at` as HIS MIDDLE (z his height plus half a ball) and
  *  `around: true`: the flare is a halo round his glass, brightest at his rim, with nothing of it over him.
  *  `wash` 0 to 1, with `around` (T108 j 5, T115 f: the halo read as a drawn circle): at 1 the halo has no edge at his rim and no white heart: it
- *  rises softly from his rim outward and dies, wide, a light behind him and not a ring. Give a larger `size` with it (1.6 and over). */
-export function blow(out: DrawList, a: { id: number; at: { x: number; y: number; z: number }; age: number; size?: number; frames?: number; light?: number; level?: number; around?: boolean; wash?: number }): void {
+ *  rises softly from his rim outward and dies, wide, a light behind him and not a ring. Give a larger `size` with it (1.6 and over).
+ *  `clear`: the balls that stand at the blow, two at most, each a place as `ballAt` gives it: nothing of the flash lies over a ball named there,
+ *  as the lens sees it; it is seen between them and round them. For a wide flash only: a small one at the meeting point would be cut away whole.
+ *  `heart: true`, with `clear`: the kit's own small pale light is kept where the two balls meet. Off if left out: a scene that draws its own
+ *  flare at the meeting point leaves it out, so there is one light there and never two.
+ *  `flare: false`: THE LAMP ALONE. Nothing of the flash is drawn; its light on what stands round it is thrown as if it were (by `level`, `light`,
+ *  `size`, dying the same way). For a blow whose flare the scene draws itself.
+ *  `reach`: how far that light reaches, in balls (left out: three times `size`, as before). A blow that must not lift the whole picture takes 3
+ *  or less.
+ *  With all four left out every picture is as it was. */
+export function blow(out: DrawList, a: { id: number; at: { x: number; y: number; z: number }; age: number; size?: number; frames?: number; light?: number; level?: number; around?: boolean; wash?: number; clear?: readonly Place[]; heart?: boolean; flare?: boolean; reach?: number }): void {
   // Never under four frames: the film shows the even n only, so the name's frame and the three after are two shown pictures (T48 point 6).
   const life = Math.max(4, a.frames ?? 6)
   if (a.age < 0 || a.age >= life) return
@@ -484,13 +499,18 @@ export function blow(out: DrawList, a: { id: number; at: { x: number; y: number;
   const size = Math.max(0.1, a.size ?? 1)
   // Full on its own frame: the shutter's moments of that frame have an age under one, and the flare is whole through all of them.
   const level = k < 1 / life ? 1 : (1 - k) * (1 - k) / ((1 - 1 / life) * (1 - 1 / life)) * BLOW.next
-  out.push({ id: `pinball-fx.flare.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: a.at.y * BALL, w: 0, h: 0, z0: a.at.z * BALL, z1: a.at.z * BALL, tone: 'light', v: [level * Math.max(0, Math.min(2, a.level ?? 1)), BLOW.wide * size * BALL * (1 + 0.25 * k), size, a.around ? BLOW.hole * BALL : 0, Math.max(0, Math.min(4, a.light ?? 1)), 0, a.around ? Math.max(0, Math.min(1, a.wash ?? 0)) : 0] })
+  // The four later fields ride behind the old numbers and only when one of them is given: [reach in pixels or 0, 1 for no flare plus 2 for the
+  // heart, then each ball's middle from the flash's place: to the right, up the page, toward the lens side of the table, in pixels].
+  const more = a.clear || a.heart || a.flare === false || a.reach !== undefined ? [Math.max(0, a.reach ?? 0) * BALL, (a.flare === false ? 1 : 0) + (a.heart ? 2 : 0), ...(a.clear ?? []).slice(0, 2).flatMap((b) => [(b.x - a.at.x) * BALL, -(b.y - a.at.y) * BALL, (b.z + 0.5 - a.at.z) * BALL])] : []
+  out.push({ id: `pinball-fx.flare.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: a.at.y * BALL, w: 0, h: 0, z0: a.at.z * BALL, z1: a.at.z * BALL, tone: 'light', v: [level * Math.max(0, Math.min(2, a.level ?? 1)), BLOW.wide * size * BALL * (1 + 0.25 * k), size, a.around ? BLOW.hole * BALL : 0, Math.max(0, Math.min(4, a.light ?? 1)), 0, a.around ? Math.max(0, Math.min(1, a.wash ?? 0)) : 0, ...more] })
 }
 // A blow's flash: half its width at size 1, in balls; how much of it stands on the frame after its own; the power of its light on what stands by
 // (at 4 a pale stone wall beside it went white, as bright as his arrow: seen on houseSlam; no burst is brighter than he).
 // `lift`: how far before its place it is drawn, toward the lens, in balls.
 // `hole`: round him (`around`) nothing of the flare lies nearer his middle than this, in balls: his glass and a hair more.
-const BLOW = { wide: 0.75, next: 0.7, light: 1, lift: 1.5, hole: 0.54 }
+// `clear`, `core`: round each ball named there nothing of the wide light lies nearer its middle than this, in balls; the hot heart that stays
+// where they meet is this wide, in balls.
+const BLOW = { wide: 0.75, next: 0.7, light: 1, lift: 1.5, hole: 0.54, clear: 0.52, core: 0.24 }
 /** DUST shaken from a lintel or a ledge by a blow, REAL: a thin fall of pale dust along a line, falling and spreading, gone in 20 frames. `from`:
  *  the line in balls (x0 to x1 across the page at y down the page, z the height it falls from); `age`: frames since the blow; `level` 0 to 2 (1 if
  *  left out; harder blows more); `id`: one for each fall on the list. Light alone: it leaves nothing behind.
@@ -1199,13 +1219,27 @@ function flareObject(): THREE.Object3D {
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3])
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uR: { value: BALL }, uLift: { value: BLOW.lift * BALL }, uHole: { value: 0 }, uCoal: { value: 0 }, uWash: { value: 0 } },
+    uniforms: { uLevel: { value: 1 }, uR: { value: BALL }, uLift: { value: BLOW.lift * BALL }, uHole: { value: 0 }, uCoal: { value: 0 }, uWash: { value: 0 }, uBallA: { value: new THREE.Vector4() }, uBallB: { value: new THREE.Vector4() }, uClear: { value: BLOW.clear * BALL }, uCore: { value: 0 } },
     vertexShader: /* glsl */ `
 uniform float uR;
 uniform float uLift;
+uniform vec4 uBallA;
+uniform vec4 uBallB;
+uniform float uClear;
 varying vec2 vUv;
+varying vec3 vBallA;
+varying vec3 vBallB;
+// Where a ball's middle falls on the flash as the lens sees it, in the flash's own half widths, and the ball's half width there.
+vec3 ballOn(vec4 b, vec4 c) {
+  if (b.w < 0.5) return vec3(0.0);
+  vec4 q = modelViewMatrix * vec4(b.xyz, 1.0);
+  float s = c.z / min(-1.0, q.z);
+  return vec3((q.xy * s - c.xy) / uR, uClear * s / uR);
+}
 void main() {
   vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  vBallA = ballOn(uBallA, c);
+  vBallB = ballOn(uBallB, c);
   // The flare stands before the thing that is struck: it is drawn nearer the lens along the line of sight (its place and its size in the picture
   // keep), so a plate, a jamb or a slingshot lifted by the blow does not hide it on the blow's own frame.
   float near = max(0.2, 1.0 - uLift / max(1.0, length(c.xyz)));
@@ -1219,7 +1253,10 @@ uniform float uLevel;
 uniform float uHole;
 uniform float uCoal;
 uniform float uWash;
+uniform float uCore;
 varying vec2 vUv;
+varying vec3 vBallA;
+varying vec3 vBallB;
 void main() {
   float d = length(vUv);
   // Round him (uHole, a share of the flare's half width): nothing of the flare lies over his glass; it is brightest at his rim and dies outward.
@@ -1230,6 +1267,14 @@ void main() {
   float heart = (1.0 - smoothstep(0.0, 0.35, d)) * mask * (1.0 - uWash);
   // A lamp's warm white at the heart, the form's warm light round it; under his arrow's white.
   vec3 col = vec3(0.95, 0.62, 0.3) * soft * soft + vec3(0.75, 0.66, 0.5) * heart;
+  // The balls that stand at the blow (clear): nothing of the flash over either, as the lens sees them.
+  // The wide soft light is cut away over them; where they meet a small hot heart stays (uCore, a share of the flare's half width, well short
+  // of his arrow): the blow is a point of light between two solid balls, with its light behind and round them.
+  float cut = 1.0;
+  if (vBallA.z > 0.0) cut *= smoothstep(vBallA.z, vBallA.z * 1.08, length(vUv - vBallA.xy));
+  if (vBallB.z > 0.0) cut *= smoothstep(vBallB.z, vBallB.z * 1.08, length(vUv - vBallB.xy));
+  col *= cut;
+  if (vBallA.z > 0.0 && uCore > 0.0) col += (vec3(0.75, 0.66, 0.5) + 0.5 * vec3(0.95, 0.62, 0.3)) * (1.0 - smoothstep(0.35 * uCore, uCore, length(vUv))) * (1.0 - cut);
   float cover = 0.0;
   // The coal in his glass: a deep orange, hottest at its heart, no white in it.
   if (uCoal > 0.5) col = vec3(1.0, 0.36, 0.05) * soft + vec3(0.5, 0.3, 0.05) * heart;
@@ -1468,17 +1513,20 @@ const maker: PartMaker = {
       const k = Math.max(0, 1 - age / (quick > 0 ? Math.min(0.25, quick * 2) : 0.25))
       if (k > 0) ctx.light({ x: s.x, y: s.y, z: s.z0 + 0.5 * BALL, colour: [1, 0.6, 0.2], power: 2 * k * size, reach: 3 * BALL * Math.max(0.3, size) })
     } else if (kind === 'flare') {
-      u.uLevel!.value = v[0] ?? 0
+      u.uLevel!.value = (v[8] ?? 0) % 2 >= 1 ? 0 : v[0] ?? 0
       u.uR!.value = v[1] ?? BALL
       u.uHole!.value = (v[3] ?? 0) > 0 ? Math.min(0.9, v[3]! / (v[1] ?? BALL)) : 0
       u.uCoal!.value = v[5] ?? 0
       u.uWash!.value = Math.max(0, Math.min(1, v[6] ?? 0))
+      u.uCore!.value = (v[8] ?? 0) >= 2 ? BLOW.core * BALL / Math.max(1, v[1] ?? BALL) : 0
+      ;(u.uBallA!.value as THREE.Vector4).set(v[9] ?? 0, v[10] ?? 0, v[11] ?? 0, v.length >= 12 ? 1 : 0)
+      ;(u.uBallB!.value as THREE.Vector4).set(v[12] ?? 0, v[13] ?? 0, v[14] ?? 0, v.length >= 15 ? 1 : 0)
       // The coal's red heart is drawn after his glass's back and before its front (the ball's own orders are 900001 and 900004).
       o.traverse((c) => { c.renderOrder = (v[5] ?? 0) > 2.5 ? 900002.25 : (v[5] ?? 0) > 1.5 ? 900002.5 : 8 })
       // The heart and the glow stand BEHIND his middle, away from the lens: his arrow is a solid thing in the middle of his glass and must hide
       // them where it lies over them, never they it.
       u.uLift!.value = ((v[5] ?? 0) > 2.5 ? GLOW.lift : (v[5] ?? 0) > 1.5 ? EMBER.heartLift : (v[5] ?? 0) > 0 ? EMBER.lift : BLOW.lift) * BALL
-      if ((v[0] ?? 0) > 0 && (v[4] ?? 1) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.9, 0.7], power: BLOW.light * (v[4] ?? 1) * v[0]! * Math.min(1, 0.5 + 0.5 * (v[2] ?? 1)), reach: 3 * BALL * Math.max(0.3, v[2] ?? 1) })
+      if ((v[0] ?? 0) > 0 && (v[4] ?? 1) > 0) ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.9, 0.7], power: BLOW.light * (v[4] ?? 1) * v[0]! * Math.min(1, 0.5 + 0.5 * (v[2] ?? 1)), reach: (v[7] ?? 0) > 0 ? v[7]! : 3 * BALL * Math.max(0.3, v[2] ?? 1) })
     } else if (kind === 'squeeze') {
       u.uAge!.value = v[0] ?? 0
       u.uLevel!.value = v[1] ?? 0

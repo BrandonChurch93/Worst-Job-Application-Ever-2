@@ -601,6 +601,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     // tongue of the clear ball's tail is drawn farther back along his way than so many balls; they thin out over the last third before it.
     // The option `kitfx.held` (burn with held: true): he is held, and his fire is no crown round his rim: one flame off one shoulder and over his top.
     const heldBall = ball === 0 && (ctx.byId.get('kitfx.held')?.v?.[0] ?? 0) > 0
+    const bow = ball === 0 ? Math.max(0, Math.min(1, ctx.byId.get('kitfx.bow')?.v?.[0] ?? 1)) : 1
     const tailMost = ball === 0 && level > 0 && comet === 0 ? (ctx.byId.get('kitfx.tail')?.v?.[0] ?? 0) * BALL : 0
     // The tongues.
     for (let i = 0; i < FIRE.flames && level > 0; i++) {
@@ -800,7 +801,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
         const long = COMET.fringeLong * BALL / fl
         put(0, P[0], P[1], P[2] + 0.15 * BALL, (B[0] - P[0]) * long, (B[1] - P[1]) * long, (B[2] - P[2]) * long, span(COMET.fringeWide, k / COMET.fringe) * BALL, 0.15 + 0.55 * k / COMET.fringe, chance(k, 71), 0, 1, 0, COMET.fringeDark * comet, 2)
       }
-      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * Math.max(0, 1 - comet * COMET.coronaOut), heldBall ? 1 : 0, moving, FIRE.corona)
+      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * bow * Math.max(0, 1 - comet * COMET.coronaOut), heldBall ? 1 : 0, moving, FIRE.corona)
       // A white light on the arrow from the camera's side, so the arrow in the burning ball is never a dark mark.
       // Not while the ball stands: there the table's own lamp is on the arrow, and the two together burn its face out.
       const h = ctx.byId.get('fx.hero')
