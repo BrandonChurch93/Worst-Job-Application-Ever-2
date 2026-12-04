@@ -190,9 +190,10 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
  *  slingJolt: a Street slingshot's plate leaping on a blow (off: the old plate's own small lift); plateShudder: the Student Loans plate he
- *  runs into on houseSlam shuddering and standing (off: it stands still); doorPushed: the revolving door's struck wing going ahead of him;
+ *  runs into on houseSlam shuddering and standing (off: it stands still); wingsTorn: the revolving door's wings on the lens's side of the post torn
+ *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true }
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -204,7 +205,33 @@ const scatter = (n: number): number => { const x = Math.sin(n * 12.9898 + 4.1414
 // THE SWEEP IS NOT DRAWN BETWEEN HIM AND THE LENS (T30 d point 1). Every view of the door looks up the table from the player's end (the door view,
 // the choreography's shot 1.3): a rib of the sweep that stands before him as seen from there is left out. The four sharp wings are the old door's own
 // and always stand. `before` and `beside` are balls: how far a rib may stand toward the lens of his middle, and beside it, and still be drawn.
-export const CLEAR = { from: [0, 1] as [number, number], before: -0.3, beside: 0.75, at: [0.3, 0.62] }
+export const CLEAR = { from: [0, 1] as [number, number], before: -0.3, beside: 0.75, at: [0.3, 0.62], front: 'shot5.4', along: [0.2, 0.32, 0.44, 0.56, 0.66], over: 0.6 }
+// T65 a (4:22 AM): the door view of shot 1.3 is FROM ABOVE (T30 g, T53 f): nothing of the door stands between him and that lens, so before the
+// front view of the win (the name `front`) a rib is left out only where it would lie over his own glass (within `over` balls of his middle at one
+// of the places `along` it): the sweep then fans evenly behind all four wings, the wing he pushes ahead of him and the wing at his back both seen.
+/** True from the frame the door is looked at from the front (the win's door view). */
+const doorFromFront = (n: number): boolean => has(CLEAR.front) && n >= at(CLEAR.front)
+// THE WINGS TORN AWAY AT THE WIN (T53 b made exact, 4:15 AM; switch wingsTorn). On `name` his blow tears out of its clamps every wing that stands on
+// the lens's side of the post (the door view of the win looks up the table from the player's end), and each wing that the door, turning against him,
+// swings round to that side before it is torn off whole: so from two frames after the blow no wing stands between him and the lens. A torn wing
+// flies off sideways (to the side of the post it stood on) and inward, up the table, never past HQ's sill; it rises, tumbles, falls and lies flat.
+// Pixels a frame it flies sideways, inward and up at first, how fast these die (a second), its fall, radians a frame it tumbles about its own
+// length and spins, the share of its length's sine toward the lens from which a wing counts as on the lens's side.
+export const RIPPED = { name: 'hqStrike', side: 34, inward: 10, rise: 9, die: 5, fall: 900, tumble: 0.5, spin: 0.12, front: 0.05 }
+/** For each of the door's four wings: seconds since it was torn away (-1 while it is held), then the door's turn on the frame it went. */
+export const wingsTorn = (n: number): number[] => {
+  const out = [-1, -1, -1, -1, 0, 0, 0, 0]
+  if (!KIT_SWITCH.wingsTorn || !has(RIPPED.name) || n < at(RIPPED.name)) return out
+  const first = at(RIPPED.name)
+  const last = Math.min(Math.floor(n + 1e-6), has('doorTorn') && SWITCH.breakDoor ? at('doorTorn') - 1 : first + 12)
+  for (let k = 0; k < 4; k++) {
+    for (let f = first; f <= last; f++) {
+      const turn = doorTurn(f)
+      if (-Math.sin(OLD_DOOR.rest - turn + k * QUARTER) > RIPPED.front) { out[k] = (n - f) / take.fps; out[4 + k] = turn; break }
+    }
+  }
+  return out
+}
 // THE DOOR TORN OFF (switch breakDoor): from doorTorn it leaves its place whole, up the table into HQ's doorway with him, rising and tumbling.
 // Pixels a frame it flies and rises at first, how fast both die (a second), radians a frame it tumbles.
 // With HQ's doors left shut (breakHqDoors off): frames it takes to fall over at their sill; how far it rocks as it lands (a share of a quarter turn), the
@@ -233,10 +260,12 @@ const wingOf = (glass: THREE.BufferGeometry, k: number): THREE.BufferGeometry =>
   g.boundingBox = glass.boundingBox
   return g
 }
-interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh }[]; made: THREE.BufferGeometry[] }
+interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[] }
+const WING_MID = [(OLD_DOOR.post + 4 + OLD_DOOR.reach) / 2, OLD_DOOR.foot + OLD_DOOR.tall / 2]
+const rip = { q: new THREE.Quaternion(), z: new THREE.Vector3(0, 0, 1), axis: new THREE.Vector3(), mid: new THREE.Vector3() }
 const whirling = new WeakMap<THREE.Object3D, Whirling>()
 const whirl: PartMaker = {
-  key: (s) => (s.kind === 'anchor' ? `whirl-3|${s.id}` : ''),
+  key: (s) => (s.kind === 'anchor' ? `whirl-4|${s.id}` : ''),
   make(s, ctx) {
     const o = buildRevolving(zoneOf(s), ctx)
     const rotor = o.children[0]!
@@ -256,13 +285,28 @@ const whirl: PartMaker = {
         ribs.push({ wing: k, j, mesh: rib })
       }
     }
-    whirling.set(o, { rotor, home: rotor.position.clone(), ribs, made })
+    // Each wing once more, alone (hidden until a wing is torn away: then the old glass of four is not drawn and each wing is drawn by itself).
+    const loose: THREE.Group[] = []
+    for (let k = 0; k < 4; k++) {
+      const holder = new THREE.Group()
+      holder.name = `${WHIRL.part}.wing.${k}`
+      const wing = new THREE.Mesh(made[k]!, glass.material)
+      wing.renderOrder = glass.renderOrder
+      wing.receiveShadow = glass.receiveShadow
+      wing.userData = { ...glass.userData }
+      wing.position.set(-WING_MID[0]! * Math.cos(k * QUARTER), -WING_MID[0]! * Math.sin(k * QUARTER), -WING_MID[1]!)
+      holder.add(wing)
+      holder.visible = false
+      o.add(holder)
+      loose.push(holder)
+    }
+    whirling.set(o, { rotor, home: rotor.position.clone(), ribs, made, glass, loose })
     return o
   },
   pose(o, s) {
     const w = whirling.get(o)
     if (!w) return
-    const [turn = 0, smear = 0, u = 0, bx = 99, by = 99, torn = -1, through = 1, lie = 0] = s.v ?? []
+    const [turn = 0, smear = 0, u = 0, bx = 99, by = 99, torn = -1, through = 1, lie = 0, front = 1, ...wings] = s.v ?? []
     w.rotor.rotation.set(0, 0, OLD_DOOR.rest - turn)
     w.rotor.position.copy(w.home)
     if (torn >= 0 && through > 0.5) {
@@ -301,14 +345,46 @@ const whirl: PartMaker = {
       if (seen && torn < 0 && KIT_SWITCH.sweepClear) {
         // The part's own frame: x as the page's, y against the page's.
         const a = w.rotor.rotation.z + rib.wing * QUARTER + back
-        for (const r of CLEAR.at) {
+        for (const r of front > 0.5 ? CLEAR.at : CLEAR.along) {
           const dx = r * Math.cos(a) - bx
           const dy = -r * Math.sin(a) - by
-          if (dx * CLEAR.from[0] + dy * CLEAR.from[1] > CLEAR.before && Math.abs(dx * CLEAR.from[1] - dy * CLEAR.from[0]) < CLEAR.beside) seen = false
+          if (front > 0.5 ? dx * CLEAR.from[0] + dy * CLEAR.from[1] > CLEAR.before && Math.abs(dx * CLEAR.from[1] - dy * CLEAR.from[0]) < CLEAR.beside : Math.hypot(dx, dy) < CLEAR.over) seen = false
         }
       }
+      if ((wings[rib.wing] ?? -1) >= 0) seen = false
       rib.mesh.visible = seen
     }
+    // The wings torn away: the old glass of four gives way to each wing alone, a held one on the post as it stood, a torn one in flight.
+    const any = wings.slice(0, 4).some((t) => t >= 0)
+    w.glass.visible = !any
+    w.loose.forEach((holder, k) => {
+      holder.visible = any
+      if (!any) return
+      const t = wings[k] ?? -1
+      rip.mid.set(WING_MID[0]! * Math.cos(k * QUARTER), WING_MID[0]! * Math.sin(k * QUARTER), WING_MID[1]!)
+      if (t < 0) {
+        holder.quaternion.copy(w.rotor.quaternion)
+        holder.position.copy(rip.mid).applyQuaternion(w.rotor.quaternion).add(w.rotor.position)
+        return
+      }
+      const stood = OLD_DOOR.rest - (wings[4 + k] ?? 0)
+      const a = stood + k * QUARTER
+      const side = Math.cos(a) >= 0 ? 1 : -1
+      // The frames it flies before it lies on the floor, and the tumble that brings it down flat there.
+      const height = (x: number): number => RIPPED.rise * ((1 - Math.exp(-RIPPED.die * x)) / RIPPED.die) * take.fps - (RIPPED.fall * x * x) / 2
+      const low = -(WING_MID[1]! - OLD_DOOR.thick / 2 - 0.5)
+      let land = 0.2
+      while (land < 3 && height(land) > low) land += 1 / take.fps
+      const turns = Math.max(0, Math.round((RIPPED.tumble * land * take.fps - Math.PI / 2) / Math.PI)) * Math.PI + Math.PI / 2
+      const x = Math.min(t, land)
+      const gone = ((1 - Math.exp(-RIPPED.die * x)) / RIPPED.die) * take.fps
+      holder.position.copy(rip.mid).applyAxisAngle(rip.z, stood).add(w.home)
+      holder.position.x += side * RIPPED.side * gone
+      holder.position.y += Math.min(RIPPED.inward * gone, Math.max(0, doorToSill()))
+      holder.position.z += Math.max(low, height(x))
+      holder.quaternion.setFromAxisAngle(rip.z, stood + side * RIPPED.spin * x * take.fps)
+      holder.quaternion.multiply(rip.q.setFromAxisAngle(rip.axis.set(Math.cos(k * QUARTER), Math.sin(k * QUARTER), 0), (turns * x) / land))
+    })
   },
   drop(o) {
     for (const g of whirling.get(o)?.made ?? []) g.dispose()
@@ -669,6 +745,9 @@ export interface PartsAt {
   // Where he is from the revolving door's middle, balls; seconds since the door was torn off, or -1; radians HQ's leaves stand open.
   ball: [number, number]
   torn: number
+  // The revolving door's four wings torn away: seconds since each went (-1: held), then the door's turn as each went; the door seen from the front.
+  wings?: number[]
+  front?: boolean
   hq: number
   // Radians the door had turned when it met HQ's shut doors (only with the doors left shut; absent: as `door`).
   lie?: number
@@ -764,7 +843,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
 }
 
 /** The old table's shapes with every moving part in a state. */
@@ -778,7 +857,8 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   // A part of the scene stands in for an old part only while its thing is away from its look at rest: the scene's own part stands where the old
   // part's anchor stood, and the old part's other shapes stay on the list under it.
   const stands: Record<string, { part: string; v: number[] }> = {}
-  if (s.smear > WHIRL.least || s.torn >= 0) stands[WHIRL.old] = { part: WHIRL.part, v: [s.door, s.smear, s.scatter, s.ball[0], s.ball[1], s.torn, SWITCH.breakHqDoors ? 1 : 0, s.lie ?? s.door] }
+  const wings = s.wings ?? [-1, -1, -1, -1, 0, 0, 0, 0]
+  if (s.smear > WHIRL.least || s.torn >= 0 || wings.slice(0, 4).some((t) => t >= 0)) stands[WHIRL.old] = { part: WHIRL.part, v: [s.door, s.smear, s.scatter, s.ball[0], s.ball[1], s.torn, SWITCH.breakHqDoors ? 1 : 0, s.lie ?? s.door, s.front === false ? 0 : 1, ...wings] }
   if (s.hq > 0) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq] }
   const slings = [s.since['street.sling.left'] ?? LONG_AGO, s.since['street.sling.right'] ?? LONG_AGO]
   if (KIT_SWITCH.slingJolt && Math.min(...slings) < JOLT.seconds) stands[JOLT.old] = { part: JOLT.part, v: slings }
