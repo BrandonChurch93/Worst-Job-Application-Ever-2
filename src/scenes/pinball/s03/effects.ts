@@ -121,11 +121,11 @@ export const draw: Draw = (c, out) => {
   fx.blow(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5, z: floorZ(2) + GLOW }, age: since(n, 'wall') })
   // On the slam he strikes the Student Loans plate at the bay's left jamb (ruling T59 f): the blow's flash and the dust there too, laid to rise over
   // his far rim (the touch itself is on his far side from the lens).
-  fx.blow(out, { id: 7, at: { x: JAMB.x, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 1.2 })
+  fx.blow(out, { id: 7, at: { x: JAMB.x, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.9 })
   fx.dust(out, { id: 7, from: { x0: JAMB.x - 0.2, x1: JAMB.x + 0.2, y: door.y - 0.3, z: floorZ(2) + LINTEL.up }, age: since(n, 'slam') })
   // Dust shaken from the firehouse's lintel by the leaf's landing and by each blow after it, more with each (rulings T41 e, T48 point 8).
   // The leaf's landing, each thump and the last blow: a flash where its foot strikes him, larger with each (ruling T41 e); the kick's own flash.
   HAMMER.forEach((e, i) => fx.blow(out, { id: 2 + i, at: { x: door.x, y: door.y - CROWN.back, z: floorZ(2) + CROWN.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), size: 0.5 + 0.15 * i }))
   fx.blow(out, { id: 6, at: { x: door.x, y: door.y, z: floorZ(2) + GLOW }, age: since(n, 'kick'), size: 1.2 })
-  HAMMER.forEach((e, i) => fx.dust(out, { id: i, from: { x0: LINTEL.x0, x1: LINTEL.x1, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + LINTEL.up }, age: since(n, e), level: (i + 1) / HAMMER.length }))
+  HAMMER.forEach((e, i) => fx.dust(out, { id: i, from: { x0: LINTEL.x0, x1: LINTEL.x1, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + LINTEL.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), level: (i + 1) / HAMMER.length }))
 }
