@@ -279,7 +279,19 @@ const FLASH = { life: 9, size: 3.2, power: 7, reach: 7, hole: 0.62, round: 1.1 }
 // which the white is already on its way on the blow's own frame, so that the blow's frame shows a round of white and not rays alone; `rays`: how
 // much of the plain flash's rays stand in it; `torn`: the least share of its run the white reaches on any bearing, and how much more it reaches on
 // its long and on its fine bearings (a burst, not a disc); `fall`: how fast it falls off from the blow (no line where it ends).
-const FILL = { reach: 3, white: 2, rim: [0.46, 0.52], lead: 0.5, rays: 0.35, torn: [0.7, 0.45, 0.15], fall: 2.2 }
+// THE WHITE COMES UP EVENLY (ruling T102 h): the picture's light rises by like steps from the blow's own frame (`lead`: it stands one step in on that
+// frame) to the frame `fill` on which it is whole: no picture of it changes much more than the others. THE WHITE IS
+// A COVER, NOT A LAMP (ruling T102 b): it lies over the picture where the burst is and adds nothing to what stands outside it, so a pale thing of
+// the table at rest (the lane) is never lit to a column by it. `near`: A WHITE THAT OPENS AT A DRAIN HAS ITS MIDDLE IN THE DRAIN'S MOUTH (ruling
+// T102 a): a blow within so many balls of a mouth of the table bursts from that mouth's own fixed place, not from where he is.
+const FILL = { reach: 1, white: 2, rim: [0.46, 0.52], lead: 1, rays: 0.35, torn: [0.7, 0.45, 0.15], fall: 2.2, near: 1.5 }
+// The drains' mouths: where a floor of the table opens into the chute below it, by the table's own layout: the middle of the opening, on the floor.
+const MOUTHS: Place[] = table.rails.filter((r) => r.id.startsWith('chute.')).map((r) => {
+  const a = r.points[0]!
+  const b = r.points[r.points.length - 1]!
+  return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: a[2] - 0.5 }
+})
+const mouthBy = (p: Place): Place => MOUTHS.find((m) => Math.hypot(m.x - p.x, m.y - p.y) <= FILL.near) ?? p
 /** THE FLASH of a blow. `at`: the place of the blow; `age`: frames since it (it lives 9); `gold`: the gold flash at HQ; `ball` (optional): his place
  *  on the frame; `size`: against the plain flash (1); `life`: frames it lives, where it is to stand longer than the plain 9; `fill`: THE WHITE THAT OPENS FROM THE BLOW (ruling T64 d): the frames after the blow at which the white
  *  lies over the whole frame (it grows out of the blow's place till then, then holds, all white, as long as `life` says: give `life` the frames from
@@ -290,7 +302,8 @@ export function flash(out: DrawList, a: { at: Place; age: number; gold?: boolean
   const filled = a.fill !== undefined && a.fill >= 0
   const fade = filled ? Math.max(0, a.fade ?? 0) : 0
   if (a.age < 0 || a.age >= life + fade) return
-  const at = { x: a.at.x, y: a.at.y, z: a.at.z + 0.5 }
+  const from = filled && a.fill! > 0 ? mouthBy(a.at) : a.at
+  const at = { x: from.x, y: from.y, z: from.z + 0.5 }
   const v = [(a.age * FLASH.life) / life, a.gold ? 1 : 0, ...heroOf(at, a.ball), a.size ?? 1, filled ? (a.fill! > 0 ? Math.min(1, (a.age + FILL.lead) / (a.fill! + FILL.lead)) : 1) : -1, a.age < life ? 1 : 1 - (a.age - life + 1) / (fade + 1)]
   const id = `flash.${Math.round(a.at.x * 10)}_${Math.round(a.at.y * 10)}`
   out.push(mark(id, at, v))
@@ -314,11 +327,11 @@ export function flash(out: DrawList, a: { at: Place; age: number; gold?: boolean
 // 4 (ruling T95 a, c, h, i): ONE FLOOR OF HIS COLUMN, the four middle bays of a floor of glass, blown out one floor ahead of him: small shards and
 // the slim steel between them, flung OUTWARD AND DOWN to both sides (`down`: no piece is thrown up), gone in 6 frames.
 const BREAKS = [
-  { on: breakCoilLip, count: 30, size: [0.07, 0.2], wide: 0.7, high: 0.5, life: 30, take: 0.75, scatter: 0.09, gold: 0, down: 0 },
-  { on: breakDoor, count: 64, size: [0.16, 0.56], wide: 1.5, high: 1.3, life: 16, take: 0.5, scatter: 0.2, gold: 1, down: 0 },
-  { on: breakHqDoors, count: 54, size: [0.16, 0.6], wide: DOORS.w, high: DOORS.h, life: 16, take: 0.7, scatter: 0.12, gold: 1, down: 0 },
-  { on: breakHqPanes, count: 84, size: [0.04, 0.42], wide: PANES.bays * JACKPOT.bay, high: PANES.floors * PANES_FLOOR, life: 18, take: 0.9, scatter: 0.2, gold: 1, down: 0 },
-  { on: breakHqColumn, count: 22, size: [0.04, 0.15], wide: PANES.bays * JACKPOT.bay, high: PANES_FLOOR, life: 6, take: 1, scatter: 0.2, gold: 1, down: 1 }
+  { on: breakCoilLip, count: 30, size: [0.07, 0.2], wide: 0.7, high: 0.5, life: 30, take: 0.75, scatter: 0.09, gold: 0, down: 0, near: 1 },
+  { on: breakDoor, count: 64, size: [0.16, 0.56], wide: 1.5, high: 1.3, life: 16, take: 0.5, scatter: 0.2, gold: 1, down: 0, near: 1 },
+  { on: breakHqDoors, count: 54, size: [0.16, 0.6], wide: DOORS.w, high: DOORS.h, life: 16, take: 0.7, scatter: 0.12, gold: 1, down: 0, near: 1 },
+  { on: breakHqPanes, count: 84, size: [0.04, 0.42], wide: PANES.bays * JACKPOT.bay, high: PANES.floors * PANES_FLOOR, life: 18, take: 0.9, scatter: 0.2, gold: 1, down: 0, near: 1 },
+  { on: breakHqColumn, count: 22, size: [0.07, 0.24], wide: PANES.bays * JACKPOT.bay, high: PANES_FLOOR, life: 6, take: 1, scatter: 0.5, gold: 1, down: 1, near: 0.4 }
 ] as const
 const GLASS = { fall: 30, fade: 8, fast: 0.9 }
 /** Where the middle of HQ's front blows out (break 3): the middle of the hole, and the way straight out of the front, for a caller that has no way
@@ -797,6 +810,8 @@ void main() {
   float halo = (far < 0.3 ? exp(-pow((far - 0.3) / 0.09, 2.0)) : exp(-(far - 0.3) / mix(0.04, 0.14, torn))) * die * uHalo * (0.2 + 0.8 * torn) * smoothstep(1.0, 0.7, d);
   // Round him the rays are short and thin: the ring is the light, the rays its edge.
   float l = (core + rays * (uHalo > 0.0 ? 0.45 : uFill >= 0.0 ? ${(0.9 * FILL.rays).toFixed(3)} : 0.9) + ring * 0.8 + halo) * hole;
+  // The light the white's burst adds (its core, its rays) dies within two balls of the blow (ruling T102 b): past that it lights nothing of the table.
+  if (uFill >= 0.0) l *= mix(smoothstep(${(2 / FLASH.size).toFixed(3)}, ${(1 / FLASH.size).toFixed(3)}, d * uSize), 1.0, uGold);
   // The gold flash stays gold: it is never brighter than the gold of the doorway, so it does not burn out to white.
   l = mix(l, min(l, 0.85), uGold);
   vec3 hue = mix(vec3(1.5, 1.45, 1.32), vec3(1.0, 0.74, 0.27), uGold);
@@ -805,10 +820,14 @@ void main() {
   // some bearings than on others (never the same on two frames), and runs out past the frame's corners as it comes whole.
   vec2 bearing = vFrame / max(1e-4, length(vFrame));
   float tornAt = ${FILL.torn[0].toFixed(2)} + ${FILL.torn[1].toFixed(2)} * noise(bearing * 2.6 + vec2(5.0 + floor(uAge) * 1.9, 3.0)) + ${FILL.torn[2].toFixed(2)} * noise(bearing * 7.0 + vec2(2.0, 8.0 + floor(uAge) * 3.1));
-  float reach = uFill * ${FILL.reach.toFixed(1)} * tornAt / sqrt(max(0.02, 1.0 - uFill));
+  float reach = sqrt(max(0.0, uFill)) * ${FILL.reach.toFixed(2)} * tornAt / pow(max(0.02, 1.0 - uFill), 0.25);
   float run = length(vFrame) / max(1e-4, reach);
-  float white = uFill >= 1.0 ? 1.0 : uFill > 0.0 ? exp(-run * run * ${FILL.fall.toFixed(1)}) : 0.0;
-  gl_FragColor = vec4(hue * l + mix(vec3(1.0), vec3(1.0, 0.8, 0.42), uGold) * ${FILL.white.toFixed(1)} * white * hole * (uFill >= 1.0 ? uWhite * uWhite : 1.0), 0.0);
+  float white = uFill >= 1.0 ? 1.0 : uFill > 0.0 ? exp(-run * run * run * run * ${FILL.fall.toFixed(1)}) : 0.0;
+  // The gold is light laid on the picture, as it was. The white is a cover: it hides the picture where the burst is and lights nothing outside it;
+  // it dies as the gold does.
+  float lit = ${FILL.white.toFixed(1)} * white * hole;
+  float cover = (1.0 - uGold) * min(1.0, lit) * (uFill >= 1.0 ? uWhite * uWhite : 1.0);
+  gl_FragColor = vec4(hue * l * (1.0 - cover) + vec3(1.0, 0.8, 0.42) * uGold * lit * (uFill >= 1.0 ? uWhite * uWhite : 1.0) + vec3(${FILL.white.toFixed(1)}) * cover, cover);
 }`,
     ...LIGHT
   })), 9)
@@ -861,6 +880,8 @@ function poseShards(o: THREE.Object3D, s: Shape): void {
   const drop = v[5] ?? -1
   ;((mesh.material as THREE.ShaderMaterial).uniforms.payHero!.value as THREE.Vector4).set(v[6] ?? 0, v[7] ?? 0, v[8] ?? 0, (v[9] ?? 0) > 0 ? BALL / 2 : 0)
   ;(mesh.material as THREE.ShaderMaterial).uniforms.uGold!.value = b.gold
+  // Small glass may come nearer the lens than a coin may before it is held back (`near`: the share of the two distances that stands for this break).
+  ;(mesh.material as THREE.ShaderMaterial).uniforms.payNear!.value = b.near
   const seed = (v[1] ?? 0) * 3571 + 29 + (v[10] ?? 0) * 977
   const g = GLASS.fall / (FPS * FPS)
   const flat = Math.hypot(wx, wy)
@@ -883,7 +904,7 @@ function poseShards(o: THREE.Object3D, s: Shape): void {
     const hit = Math.sqrt(Math.max(0, vz * vz + 2 * g * (z0 - drop)))
     const land = (vz + hit) / g
     const t = Math.min(age, land)
-    const k = Math.min(1, (b.life - age) / GLASS.fade, age > land ? 1 - (age - land) / 4 : 1)
+    const k = Math.min(1, (b.life - age) / (b.life < GLASS.fade ? b.life / 3 : GLASS.fade), age > land ? 1 - (age - land) / 4 : 1)
     if (k <= 0) continue
     const size = mix(b.size[0], b.size[1], r(6) * r(6)) * BALL * k
     P.set((ax * u * b.wide * 0.5 + vx * t) * BALL, -(ay * u * b.wide * 0.5 + vy * t) * BALL, (z0 + vz * t - (g * t * t) / 2) * BALL)
