@@ -38,7 +38,7 @@ const CLIMB = { core: 0.9, level: 2, light: 0.3, roof: 2.6, glow: 1 }
 // THE DRAIN'S WHITE (rulings T88 E, T93 e): it begins on drainIn, never before its cause, rises over the frames to the cut and stands across it:
 // the share of its run it has on drainIn's own frame (a film picture: so the white is seen on its cause's frame and the cut itself lifts little),
 // the frames of the pipe it still stands white, and the frames it falls in after them. Before drainIn only his own light lies on the mouth's rim.
-const WHITE = { lead: 0.5, stand: 2, fade: 2 }
+const WHITE = { lead: 0, stand: 2, fade: 2 }
 // The join with Thursday's film: his glass's glow holds until `hold` frames before the span's end and falls evenly over them to none on the last frame, with his fire.
 const JOIN = { hold: 4 }
 const wayOf = (f: number): { x: number; y: number; z: number } => { const p = spanTake.ballAt(f - 1), q = spanTake.ballAt(f); return { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z } }
