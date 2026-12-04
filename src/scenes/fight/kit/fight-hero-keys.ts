@@ -53,6 +53,8 @@ const HEAVE: readonly Partial<StandPose>[] = [
   { hip: [-16, 31], lean: 0.82, hands: [[-16, 88, 10], [-8, 80, 12]], stretch: 1.08, strain: 1, tremble: 1 }
 ]
 
+// The legs of a stand at rest: the rig's own, a knee bowed to each side and a shoe turned to each side (bar 33 on the glass, bar 41 on the floor).
+const REST: Partial<StandPose> = { knees: [-1, 1], toes: [-1, 1] }
 const heave = (i: number): Partial<StandPose> => ({ ...HEAVE[i]!, feet: stand(REAR - 6 - 4 * i, 30) })
 
 // What leaves his hand: the frame it leaves the palm, the place of the clock it lands on, which hand's side, and the point it lands on.
@@ -68,14 +70,20 @@ const low = (move: Move): StandPose => { const m = MOVES[move]; return { ...m, h
 
 // THE TWO TRIES TO RISE of the plain arrow (17.3 and 18.1): how far his plane tips up off the floor, 0 flat and 1 upright, higher the second time.
 // The share of it on each frame after the beat: up, a shake, the top, a shake, and down. A plain function of the frame.
-const TRIES: readonly (readonly [string, number])[] = [['17.3', 0.25], ['18.1', 0.4]]
-const TRY: readonly (readonly [number, number])[] = [[0, 0], [5, 0.6], [9, 0.4], [13, 1], [17, 0.75], [21, 0]]
+// EACH LYING POSE ITS OWN (the director, 8:48 AM MT Dec 4, from the critic on the sheet 62219738: turns of 12 and 21 degrees are too small to see).
+// Two more tips of his plane, each with its own share by frame: the shock of 17.1 throws him up tumbling (THROWN), and on his third and hardest pull
+// (18.2) his point rears up off the floor before it bites (REARED).
+type Share = readonly (readonly [number, number])[]
+const TRY: Share = [[0, 0], [5, 0.6], [9, 0.4], [13, 1], [17, 0.75], [21, 0]]
+const THROWN: Share = [[0, 0], [6, 1], [10, 0.5], [14, 0]]
+const REARED: Share = [[0, 0], [5, 1], [9, 0.5], [13, 0]]
+const TRIES: readonly (readonly [string, number, Share])[] = [['17.1', 0.4, THROWN], ['17.3', 0.25, TRY], ['18.1', 0.4, TRY], ['18.2', 0.3, REARED]]
 export function heroTips(n: number): number {
-  for (const [beat, top] of TRIES) {
+  for (const [beat, top, share] of TRIES) {
     const k = n - at(beat)
-    if (k <= 0 || k >= TRY[TRY.length - 1]![0]) continue
-    for (let i = 1; i < TRY.length; i++) {
-      const [f0, v0] = TRY[i - 1]!, [f1, v1] = TRY[i]!
+    if (k <= 0 || k >= share[share.length - 1]![0]) continue
+    for (let i = 1; i < share.length; i++) {
+      const [f0, v0] = share[i - 1]!, [f1, v1] = share[i]!
       if (k <= f1) return top * (v0 + ((v1 - v0) * (k - f0)) / (f1 - f0))
     }
   }
@@ -94,13 +102,15 @@ function s3(k: Laid): void {
   const x0 = WAKE.x + 2 * HAND, y0 = WAKE.y + 5, lie = { lean: EAST }, far = { lean: AWAY }
   const A = lyingAt(x0, y0, EAST), D = lyingAt(WAKE.x, WAKE.y, AWAY)
   // He lies with his middle on a place of the page, his point turned by `lean`, `lift` pixels over where he floats.
-  const lies = (when: When, mx: number, my: number, lean: number, lift = 0, e: 'hold' | 'line' | 'in' | 'out' | 'smooth' = 'smooth'): void => k.put(when, 'lying', ...lyingAt(mx, my, lean), LOW + lift, 1, e, { lean })
+  const lies = (when: When, mx: number, my: number, lean: number, lift = 0, e: 'hold' | 'line' | 'in' | 'out' | 'smooth' = 'smooth', stretch = 1): void => k.put(when, 'lying', ...lyingAt(mx, my, lean), LOW + lift, 1, e, { lean, stretch })
   const W = WAKE, T = Math.PI
   k.put('17.1', 'lying', ...A, LOW, 1, 'hold', lie)
-  k.put(['17.1', 6], 'lying', ...lyingAt(x0, y0, EAST - 0.26), LOW + 20, 1, 'out', { lean: EAST - 0.26 }) // the shock lifts him a hand off the floor and twists him
-  lies('17.1+', x0, y0, EAST + 0.14, 0, 'in')
-  lies(['17.1+', 4], x0, y0, EAST + 0.12, 6, 'out') // he lands and jumps once more, lower, turned the other way than the first time
-  lies(['17.1+', 9], x0, y0, EAST, 0, 'in')
+  // The shock throws him a hand off the floor, tumbling: turned 46 degrees, his plane tipped up (THROWN), at his longest. He comes down flat and
+  // short (0.88), turned the other way; hops once more, low and short, turned 40 degrees to that side; and settles a little askew.
+  lies(['17.1', 6], x0, y0, EAST - 0.8, 20, 'out', 1.08)
+  lies('17.1+', x0, y0, EAST + 0.3, 0, 'in', 0.88)
+  lies(['17.1+', 4], x0, y0, EAST + 0.7, 8, 'out', 0.9)
+  lies(['17.1+', 9], x0, y0, EAST + 0.1, 0, 'in')
   // HE IS NEVER STILL FOR MORE THAN HALF A BEAT (the director, 6:29 AM MT Dec 4, on pass 5: he lay still in two held pictures; before it, polish
   // order 2 line C and order 4 line T). No cue is moved: the shocks of 17.1 and 17.1+ stand, the steps of 18.3 and 18.4 stand. Between them he
   // fights to get away and cannot. He is the plain arrow, so it is his point that does it: on beats 2 and 4 of bar 17 and beat 2 of bar 18 he PULLS
@@ -113,25 +123,30 @@ function s3(k: Laid): void {
     const half = `${beat}+`
     lies([beat, 5], ...got(d0), EAST + swing, lift, 'out')
     lies([beat, 9], ...got(d0 + 1), EAST + swing * 0.75, lift - 1, 'line')
-    lies(half, ...got(d1), EAST - swing * 0.36, lift, 'smooth')
+    // The point has bitten and gone ahead, the tail has not come yet: he is at his longest (1.08); then the tail whips after it and he is bunched short.
+    lies([beat, 12], ...got(d0 + (d1 - d0) * 0.35), EAST + swing * 0.5, lift / 2, 'line', 1.08)
+    lies(half, ...got(d1), EAST - swing * 0.36, lift, 'smooth', 0.92)
     lies([half, 5], ...got(d1), EAST + rest, 0, 'out')
   }
   // The try: his point turns and shakes on the floor while his plane tips up off it (`heroTips`, below, on the same frames) and falls back.
-  const rise = (beat: string, d0: number, d1: number, turn: number, rest: number): void => {
+  // It fails: he falls over ACROSS his line (`drop`: far to one side, flat and short), lies so three frames, and slips back askew (`rest`).
+  const rise = (beat: string, d0: number, d1: number, turn: number, drop: number, rest: number): void => {
+    const down = TRY[TRY.length - 1]![0]
     TRY.forEach(([f, share], i) => { if (i > 0 && i < TRY.length - 1) lies([beat, f], ...got(d0), EAST + turn * (0.55 + 0.6 * share), 0, i === 1 ? 'out' : 'line') })
-    lies([beat, TRY[TRY.length - 1]![0]], ...got(d0), EAST - Math.sign(turn) * 0.09, 0, 'in') // he drops askew
-    lies([beat, TRY[TRY.length - 1]![0] + 5], ...got(d1), EAST + rest, 0, 'out') // and slips back
+    lies([beat, down], ...got(d0), EAST + drop, 0, 'in', 0.9) // he drops across
+    lies([beat, down + 3], ...got(d0 + (d1 - d0) * 0.3), EAST + drop * 0.96, 0, 'line')
+    lies([beat, down + 6], ...got(d1), EAST + rest, 0, 'out') // and slips back
   }
   k.hold('17.2')
-  pull('17.2', 0, 8, 0.36, 0.06, 3)
+  pull('17.2', 0, 8, -0.5, 0.1, 3)
   k.hold('17.3')
-  rise('17.3', 8, 0, 0.2, -0.24)
+  rise('17.3', 8, 0, -0.2, 1.5, 0.35)
   k.hold('17.4')
-  pull('17.4', 0, 12, -0.44, -0.1, 4)
+  pull('17.4', 0, 12, 0.85, -0.1, 4)
   k.hold('18.1')
-  rise('18.1', 12, 2, -0.3, 0.14)
+  rise('18.1', 12, 2, 0.3, -1.2, -0.5)
   k.hold('18.2')
-  pull('18.2', 2, 9, 0.52, 0, 6)
+  pull('18.2', 2, 9, 1.1, 0, 6)
   k.hold('18.3')
   // 18.3 and 18.4, its two steps: each shakes him off the floor, then he drags himself a hand's breadth toward the left edge: his point swings
   // out toward the edge first, his tail comes after it.
@@ -420,9 +435,13 @@ function s4(k: Laid): void {
 
 function s5(k: Laid): void {
   // BORDER 33.1: standing on the glass at the cannon's pivot, his hands empty. He lowers his arms on 33.3 and turns to the glass.
-  k.put('33.1', 'hand', REAR + 4, 0, 0, 1, 'smooth', { hands: [[-22, 37, 4], [34, 52, 10]], grip: [0, 0] })
+  // HIS LEGS AT REST ARE THE RIG'S OWN (the director, 8:48 AM MT Dec 4, from the critic on film 10214: his legs read as one black knot, two shoes
+  // could not be counted). The fight's moves bow both knees toward the enemy, which is right for a crouch; standing still and tall it laid one leg
+  // along the glass and threw the other knee up. Standing here he has the legs of the rig's own `ready`: hip 31 high, one knee bowed to each side,
+  // one shoe turned to each side, the feet 38 apart (57 pixels). His front foot stays 94 behind the glass's middle. (`REST`, above; bar 41 has it too.)
+  k.put('33.1', 'hand', REAR + 4, 0, 0, 1, 'smooth', { ...REST, hip: [1, 31], feet: [[-18, 0], [20, 0]], hands: [[-22, 40, 4], [34, 55, 10]], grip: [0, 0] })
   k.hold('33.3')
-  k.put('33.4', 'hang', REAR - 4, 0, 0, 1, 'smooth')
+  k.put('33.4', 'hang', REAR, 0, 0, 1, 'smooth', { ...REST, hip: [2, 30], feet: [[-15, 0], [17, 0]], hands: [[-20, 19, 5], [22, 18, 5]] })
   // BAR 34 IS SEEN FROM STRAIGHT ABOVE (the lens FW-02, 34.1 to 35.1). Upright he was a black line across the word to that eye (the director's polish
   // order 2 line D). So for this bar he is laid in the plane of the deck, as a figure lies on a page: he kneels at the tail end of the glass, BESIDE the
   // word and facing it, whole and white to the eye above, and no limb of his lies over the word. He kneels down where he stands in the last frames of
@@ -553,11 +572,13 @@ function s6(k: Laid): void {
   k.unwind(-1)
   k.put('41.1', 'skid', land.x + 10, land.y, 0, 1, 'line', { hands: [[-20, 16, 5], [22, 15, 5]], grip: [0, 0] })
   hit('41.1', 'land', [land.x + 10, land.y, 0])
-  k.put(['41.1', 12], 'hang', land.x, land.y, 0, 1, 'out')
+  // His stand here has the legs of the mended stand on the glass (the director, 8:57 AM MT Dec 4): the rig's own, parted, both shoes to be counted.
+  const atRest: Partial<StandPose> = { ...REST, hip: [2, 30], feet: [[-15, 0], [17, 0]] }
+  k.put(['41.1', 12], 'hang', land.x, land.y, 0, 1, 'out', { ...atRest, hands: [[-20, 19, 5], [22, 18, 5]] })
   k.hold(['41.3', -6])
-  k.put('41.3', 'hang', land.x - 8, land.y, 0, 1, 'in', { hands: [[-20, 16, 5], [26, 60, 10]], grip: [0, 1], lean: 0.1, strain: 1 }) // one arm raised
+  k.put('41.3', 'hang', land.x - 8, land.y, 0, 1, 'in', { ...atRest, hands: [[-20, 19, 5], [26, 60, 10]], grip: [0, 1], lean: 0.1, strain: 1 }) // one arm raised
   hit('41.3', 'block', [land.x + 30, land.y, 95])
-  k.put(['41.4', -3], 'hang', land.x - 40, land.y, 0, 1, 'out', { hands: [[-20, 16, 5], [26, 56, 10]], lean: 0.2 })
+  k.put(['41.4', -3], 'hang', land.x - 40, land.y, 0, 1, 'out', { ...atRest, hands: [[-20, 19, 5], [26, 56, 10]], lean: 0.2 })
   // BORDER OUT 42.1: in the air, thrown up and to the left toward the LEFT EDGE of the arena, limp and spent, both arms hanging.
   k.put('41.4', 'rag', land.x - 50, land.y, 20, 1, 'line')
   hit('41.4', 'taken', [land.x - 20, land.y, 80])
