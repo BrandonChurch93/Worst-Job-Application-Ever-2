@@ -24,19 +24,18 @@ export const S = {
   // THE PULL OF THE WIN'S FLIGHTS, balls a second each second (ruling T60, point 3, made exact 4:12 AM: 73.5; a ruled softening, not the machine's
   // fall of 363). In the air of the win's thrown legs nothing else acts on him (T60 F). It holds for the flight to the door and the throw from the roof.
   pull: 73.5,
-  // The cut into the door view (ruling T60, point 4, in this order): Corporate bursts on the frame he comes over it; the cut is `lit` frames after
-  // that or later; then as near `before` frames before the blow as is left, and not under `least`; on an even frame where one is left.
-  before: 8,
-  lit: 4,
-  least: 4,
+  // The Office's lamps burst on this many frames after the ramp's throw (ruling T73 a: the throw's flash is seen at the ramp's lip on its own four
+  // frames, not as a lift of the whole picture's light); he is well over the Office's floor by then.
+  officeLit: 4,
   // His speed while the revolving door resists him (never slower than 8).
   resist: 0.8,
-  // HQ CARRIES HIM UP THE TOWER (ruling T60, point 5): this many frames from one floor's lighting to the next, the floors counted as the light kit
-  // counts them; he goes straight up, unseen, at the pace that follows (the height by the frames: between 2 and 3 of 10), this far inside HQ's front
-  // wall, balls (the roof's burst throws him out over that wall).
-  floor: 5,
+  // HQ CARRIES HIM UP THE TOWER (rulings T60, point 5, and T75 i): the lift takes this many frames a floor, six floors' blows (window.1 to window.6)
+  // and the roof's burst as the seventh, one floor after the sixth; he goes straight up, his arrow unseen and his light seen, at the pace that
+  // follows (the height by the frames: between 2 and 3 of 10), this far inside HQ's front wall, balls (the roof's burst throws him out through the
+  // top of that front: T75 h).
+  floor: 4,
   floors: 6,
-  inside: 0.5,
+  inside: 1,
   // He comes down from the roof on the red carpet, this far up it from its foot, balls.
   onCarpet: 0.5
 }
@@ -91,6 +90,8 @@ const AIR = (LIP[1] - STRIKE_Y) / OFF_FLAT
 const STRUCK = flightAt(AIR)
 // His pace as he meets the door: what the rise from the lip has cost him.
 const AT_DOOR = Math.sqrt(PACE * PACE - 2 * PULL_F * (STRUCK[2] - LIP[2]))
+/** The ramp that throws him, for the effects of the throw: its foot on the Street's road and its lip at the Office's floor (a ball's middle over each). */
+export const THROWER = { foot: RAMP[0]!, lip: LIP }
 /** What the stand-in's flight comes to, for the mails and the test: the pull, the frames in the air, how high over the carpet he meets the door (balls), its top, his speed at the door (of 10). */
 export const FLIGHT = { pull: S.pull, air: AIR, overCarpet: STRUCK[2] - REST, top: LIP[2] + (OFF_UP * OFF_UP) / (2 * PULL_F), atDoor: (AT_DOOR / PACE) * 10 }
 
@@ -99,16 +100,19 @@ const BLOW = Math.ceil(OFF + AIR)
 const TORN = BLOW + gap(EV.blow, EV.torn)
 const RESISTED = (TORN - BLOW) * S.resist * PACE
 
-// INSIDE HQ (ruling T60, point 5): HQ takes him. From the torn door he is slowed evenly to the tower's own pace as he comes to the foot of his way up;
-// from the first window's frame he is carried straight up, one floor in `floor` frames, to the roof on `windowsRoof`.
+// INSIDE HQ (rulings T60, point 5, and T76 a): from the torn door he goes on IN at the pace the door left him, never slower than 8 and never holding
+// a place, to the foot of the lift; the lift catches him there on the first window's frame (the catch is a blow, seen: T75 i) and carries him
+// straight up, one floor in `floor` frames, to the roof on `windowsRoof`.
 const hq = table.models.find((m) => m.id === 'corporate.hq')!
 const FRONT_Y = hq.box[1] + hq.box[3]
 const CORE_Y = FRONT_Y - S.inside - 0.5
-const CLIMB = S.floor * (S.floors - 1)
+/** HQ's front, down the table, and the frames from one floor's lighting to the next: for his light climbing behind the panes (ruling T66 a). */
+export const TOWER = { front: FRONT_Y, floor: S.floor, floors: S.floors }
+const CLIMB = S.floor * S.floors
 const RISE = hq.h / CLIMB
 const CATCH_WAY = STRIKE_Y - RESISTED - CORE_Y
-const CATCH = Math.ceil((2 * CATCH_WAY) / (S.resist * PACE + RISE))
-const CATCH_PACE = (2 * CATCH_WAY) / CATCH - RISE
+const CATCH = Math.max(1, Math.round(CATCH_WAY / (S.resist * PACE)))
+const CATCH_PACE = CATCH_WAY / CATCH
 // HQ's own doors go in after the revolving door is torn off, never on its frame.
 const DOORS_IN = TORN + 1
 const WINDOW = TORN + CATCH
@@ -117,7 +121,7 @@ const ROOF = WINDOW + CLIMB
 const wayIn = (n: number): number => {
   if (n < TORN) return (n - BLOW) * S.resist * PACE
   const f = Math.min(n, WINDOW) - TORN
-  return RESISTED + CATCH_PACE * f - ((CATCH_PACE - RISE) * f * f) / (2 * CATCH)
+  return RESISTED + CATCH_PACE * f
 }
 
 // THE WAY OUT (rulings T47, T60 point 6 and T62 C6): the roof's burst throws him out at 10 of 10, by the win's pull, forward and down HQ's front onto
@@ -155,22 +159,16 @@ function outAt(frames: number): { at: P3; carry: St } {
 
 // Corporate bursts on the frame he comes over its near edge, in the air (ruling T60, point 4).
 const CORP = Math.ceil(OFF + (LIP[1] - (Y0 + TH)) / OFF_FLAT)
-// The cut into the door view: `lit` frames after Corporate's burst or later; then as near `before` frames before the blow as is left, not under
-// `least`; on an even frame where one is left between the two.
-const CUT_LOW = ((): number => {
-  const lo = CORP + S.lit
-  const hi = Math.max(lo, BLOW - S.least)
-  const cut = Math.min(hi, Math.max(lo, BLOW - S.before))
-  if (cut % 2 === 0) return cut
-  return cut + 1 <= hi ? cut + 1 : cut - 1 >= lo ? cut - 1 : cut
-})()
+// The cut into the door view, if the lens cuts at all (ruling T76 d: first choice no cut from the throw to the roof; second, ONE cut on Corporate's
+// burst's own frame, he keeping his place and side across it; the 4 after the burst and the 8 before the blow yield).
+const CUT_LOW = CORP
 const FRAMES: Record<string, number> = {
   [EV.in]: IN,
   // The Street bursts on as he comes up its road: the border itself (ruling T62, C1). The one view of the road and the flight starts on it (C2).
   [EV.street]: IN,
   [EV.cutSide]: IN,
   [EV.throw]: THROW,
-  [EV.office]: THROW,
+  [EV.office]: THROW + S.officeLit,
   [EV.top]: Math.round(OFF + OFF_UP / PULL_F),
   [EV.corporate]: CORP,
   [EV.cutLow]: CUT_LOW,
