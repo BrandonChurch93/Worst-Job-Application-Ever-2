@@ -23,6 +23,11 @@ export const gone = (): Name[] => (Object.keys(E) as Name[]).filter((k) => !has(
 export const f = (name: Name): number => (has(E[name]) ? at(E[name]) : has(E.until) ? at(E.until) : Infinity)
 /** Frames since a name (negative before it). */
 export const since = (name: Name, n: number): number => n - f(name)
+/** 0 before the first name, 1 from the second on, even between them. Both are asked through `f`, so a name the take has lost throws nothing (order 698). */
+export const ramp = (n: number, from: Name, until: Name): number => {
+  const a = f(from), b = f(until)
+  return b <= a ? (n >= a ? 1 : 0) : Math.min(1, Math.max(0, (n - a) / (b - a)))
+}
 
 // THE FRAME THE PLUNGER'S TIP MEETS HIM (T103 h, the director's yes of 6:43 AM MT Dec 4). MEASURED on the take: its name `launch` is the plunger's
 // RELEASE (the knob at full draw, the tip away from him in the housing); the tip comes home over the next frames and the take holds him still till it

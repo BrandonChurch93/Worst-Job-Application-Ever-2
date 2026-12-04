@@ -6,14 +6,13 @@ import { basis, homePose, toWorld } from '../../../stage/camera'
 import type { CameraPose } from '../../../stage/types'
 import { DOORS } from '../../../table/draw'
 import { APRON_Y, BALL, floorZ, MID, table, TIER_Y } from '../../../table/layout'
-import { ramp } from '../clock'
 import type { Cursor, Lens } from '../contract'
 import { ballAt } from '../kit/path'
 import { glassOf, knocked, passing, ride, strain, trembling, want, type Mark } from '../kit/poses-2'
 import { add, kept, mixSeat, mul, seatPose, smooth, sub, swung, turned, unit, type Seat, type V3 } from '../kit/seat'
 import { plungerDraw } from '../kit/table-parts'
 import * as lensCell from './lens'
-import { E, f, launchStruck, since } from './table'
+import { f, launchStruck, ramp } from './table'
 
 // NAMED NUMBERS (frames at the take's rate; lengths in balls unless said).
 export const HERO = {
@@ -155,7 +154,7 @@ function actAt(n: number, eye: V3): Seat {
   const looks = want(n, glass, eye, marks, { rest: ride(fall, { at: glass.at, v: glassOf(ballAt(fall)).v }, eye, { path: middle, ease: HERO.fallEase }) })
   const caught = knocked(looks, n, [{ n: f('cupCatch'), way: glassOf(ballAt(f('cupCatch') - 1)).v, hard: HERO.catchHard, turn: 1 }], { ring: HERO.catchRing })
   if (n < f('launch')) {
-    const drawn = Math.max(0, plungerDraw(n)) * ramp(n, E.cupCatch, E.lampPlate)
+    const drawn = Math.max(0, plungerDraw(n)) * ramp(n, 'cupCatch', 'lampPlate')
     const back = mul(unit(glassOf(ballAt(f('launch') + 1)).v, [0, 1, 0]), -HERO.windBack * drawn)
     const trembles = trembling({ ...caught, shift: add(caught.shift, back) }, n, HERO.windTremble * drawn)
     const wound = swung(trembles, trembles.face, HERO.windShake * drawn * drawn * Math.sin(n * HERO.windBeat))
@@ -170,8 +169,8 @@ function actAt(n: number, eye: V3): Seat {
   const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: HERO.beachLag, reach: px(HERO.beachReach), until: f('arc') + HERO.beachHold, over: HERO.beachBack, else: rides })
   // SHOT 1.3: from the slingshot's blow his tip goes to the lobby; in the door he strains at it, harder with every turn (ACT 3); thrown out, his tip
   // is still on the door (rulings 2, T2). He does not notice the ring on the flipper he clips.
-  const strains = strain(n, glass, eye, PLACES.lobby, HERO.strainFrom + (1 - HERO.strainFrom) * ramp(n, E.doorStrike, E.doorTurn3))
-  const door = mixSeat(passes, strains, ramp(n, E.sling1, E.doorStrike))
+  const strains = strain(n, glass, eye, PLACES.lobby, HERO.strainFrom + (1 - HERO.strainFrom) * ramp(n, 'doorStrike', 'doorTurn3'))
+  const door = mixSeat(passes, strains, ramp(n, 'sling1', 'doorStrike'))
   // The blows that throw him in his glass: the launch (flat against the back of the glass as he goes away up the lane), the slingshot, the throw.
   const struck = knocked(door, n, [
     { n: hit, way: glassOf(ballAt(hit + 1)).v, hard: HERO.launchHard },

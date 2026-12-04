@@ -144,7 +144,7 @@ export const draw: Draw = (a, out) => {
   fx.blow(out, { id: 4, at: { x: touch.x - ((after.x - before.x) / turn) * FX.blowOff, y: touch.y - ((after.y - before.y) / turn) * FX.blowOff, z: touch.z + 0.5 }, age: since('tipTouch', n), size: FX.tipSize })
   // THE WIND-UP IS READ BY HIS LIGHT GATHERING (T72 d): from the catch to the launch the light on his glass rises, quickening; the launch spends it.
   if (since('cupCatch', n) >= 0 && n < hit) {
-    const u = clamp(since('cupCatch', n) / (f('launch') - f('cupCatch')))
+    const u = clamp(since('cupCatch', n) / Math.max(1, f('launch') - f('cupCatch')))
     fx.glassRing(out, { ball, k: FX.gather * u * u })
   }
   // HIS GLASS is the one bright thing the eye follows round, and it smears along its round (T30 point 2: a trail, he is not stretched).

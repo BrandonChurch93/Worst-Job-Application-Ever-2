@@ -5,7 +5,8 @@ import { ringBefore } from '../switches'
 import { has } from '../clock'
 import { E, LATER } from './table'
 
-export const cues: readonly Cue[] = [
+// Every row as written; a row whose name the take has lost is left out below, so the list never asks the clock for a name it has not (order 698).
+const rows: readonly Cue[] = [
   { at: E.cupCatch, name: 'cup-drop' },
   // A bed, from the ball in the cup to the launch, quickening.
   { at: E.cupCatch, name: 'spring-ratchet' },
@@ -29,3 +30,4 @@ export const cues: readonly Cue[] = [
   // The ring's faint tick as it first flickers on the right Street flipper (shot 1.1, rulings 2, T18). It goes with the ring: behind ringBefore.
   ...(ringBefore ? [{ at: E.ringStreet, name: 'electric-tick' }] : [])
 ]
+export const cues: readonly Cue[] = rows.filter((c) => has(c.at))
