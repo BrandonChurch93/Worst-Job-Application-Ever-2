@@ -95,3 +95,21 @@ export const standInLens = (n: number, b: { x: number; y: number; z: number }): 
   const u = ease((n - at('stormStart')) / CLOSE)
   return look(mix(LOW.eye, STORM.eye, u), mix(mix(LOW.at, STORM.at, u), ball, FOLLOW.cups), FOV)
 }
+
+// THE LENS KIT ON THE TAKE, for this span's own draws until pin_lens binds his kit to the pinball builder's take (today kit/lens/index.ts reads its own
+// stand-in at the choreography's frames). A take of the shape the lens kit reads (kit/lens/take.ts), made of the reader a caller hands in; the lens kit's
+// names on the left, the take's on the right. A name the take does not have yet is put before the span (`early`) or far after it.
+const LENS_NAMES: Record<string, string> = { seq1: 's01', seq2: 's02', lightning1: 'stormStart', firehouseSlam: 's03', firehouseKick: 'houseKick' }
+const LENS_EARLY = ['shot1.4']
+const LENS_FAR = 100000
+export const lensTake = <B>(reader: { frameOf(name: string): number; ballAt(n: number): B; takeLength: number }, ballOf: (n: number) => B): { frameOf(name: string): number; ballAt(n: number): B; takeLength: number } => ({
+  frameOf: (name) => {
+    try {
+      return reader.frameOf(LENS_NAMES[name] ?? name)
+    } catch {
+      return LENS_EARLY.includes(name) ? reader.frameOf('s02') : LENS_FAR
+    }
+  },
+  ballAt: ballOf,
+  takeLength: reader.takeLength
+})

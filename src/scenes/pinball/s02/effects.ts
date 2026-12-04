@@ -4,7 +4,7 @@ import { anchorId } from '../../../table/draw'
 import { FLIP, FLIP_REACH, MID, TIERS, TIER_Y, floorZ, table } from '../../../table/layout'
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
-import { ballAt, cupBlows, cups, frame, listOf, ringFrom, ringGone, trackAt } from './table'
+import { ballAt, cupBlows, cups, frame, listOf, ringBefore, ringFrom, ringGone, trackAt } from './table'
 
 const OFFICE = 1, STREET = 2
 // THE DARK CHUTE: how dark the table goes as he falls over the Office's edge, over how many frames; it lifts on the cut to the firehouse.
@@ -54,7 +54,8 @@ export const draw: Draw = ({ n }, out) => {
   cups.forEach((c, i) => fx.bolt(out, { n, id: 1000 + i, from: c.id, to: nextCup(c.id), age: n - kick }))
 
   // 5. THE POINTER'S RING on the right Office flipper (rulings 2, T19): it wakes as he passes the tip and dies under his look. Flicker only: no lift.
-  if (n >= ringFrom() && n < ringGone()) fx.ring(out, { round: flipperBox(n), state: 'flicker', k: (n - ringFrom()) / (ringGone() - ringFrom()), n })
+  //    Behind the switch ringBefore: off, this call alone is left out.
+  if (ringBefore && n >= ringFrom() && n < ringGone()) fx.ring(out, { round: flipperBox(n), state: 'flicker', k: (n - ringFrom()) / (ringGone() - ringFrom()), n })
 
   // 6. SPARKS where each rail of the chute turns him.
   listOf('chuteRail').forEach((r, i) => {

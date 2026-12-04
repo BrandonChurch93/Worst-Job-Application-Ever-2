@@ -38,6 +38,10 @@ export const frame = (name: Name): number => at(NAMES[name])
 // THE RING ON THE RIGHT OFFICE FLIPPER (rulings 2, T19) has no name in the take: it is try2Pass and my own numbers, in frames. It lights `lead` frames
 // before his glass is past the tip, stays lit until his tip has come round to it, `seen` frames after the pass, and dies under his look over `die` frames.
 export const RING = { lead: 4, seen: 12, die: 6 }
+// THE SWITCH ringBefore (the lead's ruling of 2:20 AM MT Dec 4): the ring's appearances before the first click, mine among them, are behind one switch.
+// Off: no ring is drawn and its tick is not cued; the shot plays whole, since no cut, no pose and no other frame of this span hangs on the ring.
+// Here it reads the build's setting VITE_RING_BEFORE (anything but '0' is on); when the base names the switch's one home, this line is the one edit.
+export const ringBefore: boolean = import.meta.env.VITE_RING_BEFORE !== '0'
 export const ringFrom = (): number => frame('flipperPass') - RING.lead
 export const ringSeen = (): number => frame('flipperPass') + RING.seen
 export const ringGone = (): number => ringSeen() + RING.die

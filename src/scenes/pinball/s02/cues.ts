@@ -3,7 +3,7 @@
 // A cue whose event the take does not have yet is kept back until it has: the list below is whole, the list given out is what the take can place.
 import { has } from '../clock'
 import type { Cue } from '../contract'
-import { NAMES, RING, cups, frame, listOf } from './table'
+import { NAMES, RING, cups, frame, listOf, ringBefore } from './table'
 
 // `after`: frames after the event, a named number of mine, where the take has no name for the moment itself (negative: before it).
 export interface GrindCue extends Cue { to?: string; cup?: number; after?: number; kind: 'shot' | 'bed' | 'mark' }
@@ -29,7 +29,8 @@ export const wanted: readonly GrindCue[] = [
   { at: NAMES.tripleKick, name: 'thunderclap', kind: 'shot' },
   { at: NAMES.tripleKick, name: 'machine-cut', kind: 'mark' },
   // The ring's faint tick: the ring lights RING.lead frames before this name (table.ts); the take has no name for the ring.
-  { at: NAMES.flipperPass, after: -RING.lead, name: 'electric-tick', kind: 'shot' },
+  // It goes with the ring: off with the switch ringBefore.
+  ...(ringBefore ? [{ at: NAMES.flipperPass, after: -RING.lead, name: 'electric-tick', kind: 'shot' } as GrindCue] : []),
   { at: NAMES.edge, name: 'relay-clunk', kind: 'shot' },
   { at: `${NAMES.chuteRail}.1`, to: NAMES.mouth, name: 'rail-screech', kind: 'bed' }
 ]
