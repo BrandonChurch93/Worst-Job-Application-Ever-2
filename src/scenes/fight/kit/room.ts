@@ -117,8 +117,9 @@ const SEAM_LAMPS: { x: number; y: number }[] = [{ x: 598, y: 438 }, { x: 1368, y
 const REST: RoomGun = { aim: 0 }
 // The bed under a broken floor. `banked`: the share of the seam bed's light taken where slabs stand apart. `z`: how deep the dark crust lies, just under the
 // seams' bed. `wide`, `high`: its size about the page's middle: the page's own, so nothing of it lies under the apron or shows past the floor's edge.
-// `crust`: its colour, a warm dark brown, a PICK by eye against the gaps of the first fixed frame.
-const BED = { banked: 0.985, z: -ARENA.seamDepth - 1, wide: PAGE.w, high: PAGE.h, crust: [0.58, 0.3, 0.14] } as const
+// `crust`: its colour, a dark brown: MEASURED by the arena helper (4:09 AM MT Dec 4, film 12832 beside 12833 on the join with the lens's roll laid) the
+// gaps stood at about (79,65,56) and (89,66,47) where the first fixed frame has (43,33,31) and (47,37,33), so the first PICK (0.58, 0.3, 0.14) was cut until the gaps stood near the fixed frame's.
+const BED = { banked: 0.985, z: -ARENA.seamDepth - 1, wide: PAGE.w, high: PAGE.h, crust: [0.13, 0.065, 0.04] } as const
 
 export function* roomSteps(seed: number = config.seed): Steps<Room> {
   const root = new THREE.Group()
