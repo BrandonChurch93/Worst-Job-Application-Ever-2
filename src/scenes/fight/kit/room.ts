@@ -67,6 +67,10 @@ export interface RoomState {
   shade?: number
   // The nine slabs in the order of SLABS (middle, top, top-right, right, bottom-right, bottom, bottom-left, left, top-left). Left out: the floor lies at rest.
   slabs?: readonly (RoomSlab | undefined)[] | null
+  // Rocks torn out of the floor that hang over it (the power-up): each where it is on this frame, page pixels and height, its three half sizes and turns.
+  rocks?: readonly RoomRock[] | null
+  // 0 to 1: how far the light of the seams' bed is banked where slabs stand apart (the floor broken for good). Nothing is banked while the floor lies at rest.
+  bed?: number
 }
 
 export type RoomLight = (e: Emitter) => void
@@ -83,8 +87,30 @@ export interface Room {
 }
 
 const clamp = (v: number): number => Math.min(1, Math.max(0, v))
+// `hole`: the half width of the hole it left in the floor, 0 while it still lies in it.
+export interface RoomRock { x: number; y: number; z: number; size: readonly [number, number, number]; turn: readonly [number, number, number]; hole?: number }
+// One broken lump, a little over one pixel across before it is sized: an icosahedron with every corner pushed in or out by a fixed share and the whole
+// sheared, each `kind` its own way, so no two kinds have one outline. `kind` 0 to ROCK_KINDS - 1.
+const ROCK_KINDS = 5
+function rockShape(kind: number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, kind % 2)
+  const p = g.getAttribute('position')
+  const lean = 0.25 * kind - 0.5
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + kind * 5.17) * 43758.5453
+    const k = 0.55 + 0.8 * (h - Math.floor(h))
+    p.setXYZ(i, (x + lean * z) * k, y * k * (1 - 0.12 * kind), (z + 0.3 * lean * x) * k)
+  }
+  g.computeVertexNormals()
+  return g
+}
 const SEAM_LAMPS: { x: number; y: number }[] = [{ x: 598, y: 438 }, { x: 1368, y: 655 }, { x: 960, y: 812 }]
 const REST: RoomGun = { aim: 0 }
+// The bed under a broken floor. `banked`: the share of the seam bed's light taken where slabs stand apart. `z`: how deep the dark crust lies, just under the
+// seams' bed. `wide`, `high`: its size about the page's middle: the page's own, so nothing of it lies under the apron or shows past the floor's edge.
+// `crust`: its colour, a warm dark brown, a PICK by eye against the gaps of the first fixed frame.
+const BED = { banked: 0.985, z: -ARENA.seamDepth - 1, wide: PAGE.w, high: PAGE.h, crust: [0.58, 0.3, 0.14] } as const
 
 export function* roomSteps(seed: number = config.seed): Steps<Room> {
   const root = new THREE.Group()
@@ -116,6 +142,73 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     const u = ((o as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms?.uDim
     if (u && !sides.includes(u)) sides.push(u)
   })
+  // THE BED UNDER A BROKEN FLOOR. At rest the seam's bed is the light itself (the old ground's own). Where slabs stand apart after an event the bed would
+  // show as a flat bright patch and, past it, whatever lies behind the page: so the bed gets its own copy of the wall's stuff, whose light the room banks,
+  // and under it lies one dark crust with dull veins over the whole floor, shown only while slabs are moved. Nothing at rest changes.
+  const wallStuff = ground.slabs.walls.material as THREE.MeshBasicMaterial
+  const bedMesh = ground.slabs.walls.parent!.children.find((c) => c !== ground.slabs.walls && (c as THREE.Mesh).material === wallStuff) as THREE.Mesh | undefined
+  const bedStuff = wallStuff.clone()
+  bedStuff.onBeforeCompile = wallStuff.onBeforeCompile
+  bedStuff.customProgramCacheKey = wallStuff.customProgramCacheKey
+  if (bedMesh) bedMesh.material = bedStuff
+  const crustStuff = new THREE.ShaderMaterial({
+    uniforms: { uDim: { value: 1 }, uHot: { value: 1 }, uCrust: { value: new THREE.Vector3(BED.crust[0], BED.crust[1], BED.crust[2]) } },
+    vertexShader: 'varying vec2 vAt;\nvoid main() { vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: /* glsl */ `
+      uniform float uDim, uHot;
+      uniform vec3 uCrust;
+      varying vec2 vAt;
+      float crustHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
+      float crustNoise( vec2 p ) {
+        vec2 i = floor( p ), f = fract( p );
+        f = f * f * ( 3.0 - 2.0 * f );
+        return mix( mix( crustHash( i ), crustHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( crustHash( i + vec2( 0.0, 1.0 ) ), crustHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+      }
+      void main() {
+        float plate = crustNoise( vAt * 0.021 ) + 0.5 * crustNoise( vAt * 0.057 + 7.0 );
+        float vein = 1.0 - smoothstep( 0.0, 0.022, abs( plate - 0.75 ) );
+        vec3 crust = uCrust * ( 0.7 + 0.6 * crustNoise( vAt * 0.19 ) ) * ( 0.22 + 0.78 * uDim );
+        gl_FragColor = vec4( crust + vec3( 0.34, 0.06, 0.01 ) * vein * uHot, 1.0 );
+      }`,
+    toneMapped: false,
+    fog: false
+  })
+  const crust = new THREE.Mesh(new THREE.PlaneGeometry(BED.wide, BED.high), crustStuff)
+  crust.position.set(ARENA.leanX * BED.z, ARENA.lean * BED.z, BED.z)
+  crust.frustumCulled = false
+  crust.visible = false
+  ground.slabs.top.parent!.add(crust)
+  // The rocks of the power-up: bits of the page's ceramic, made once and hidden until the room is told where they are.
+  const rockGeos = Array.from({ length: ROCK_KINDS }, (_, i) => rockShape(i))
+  const rocks = new THREE.Group()
+  rocks.matrixAutoUpdate = false
+  // The floor's own grey, matt where it broke; and the hole each one leaves, as dark as the old ground's cracks, lying on the floor.
+  const rockStuff = (kit.chip as THREE.MeshPhysicalMaterial).clone()
+  rockStuff.onBeforeCompile = kit.chip.onBeforeCompile
+  rockStuff.customProgramCacheKey = kit.chip.customProgramCacheKey
+  rockStuff.color.setRGB(ROOM_ROCKS.grey[0], ROOM_ROCKS.grey[1], ROOM_ROCKS.grey[2])
+  const holeStuff = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.016, 0.014, 0.013), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
+  const holeGeo = new THREE.CircleGeometry(1, 7)
+  {
+    const p = holeGeo.getAttribute('position')
+    for (let i = 1; i < p.count; i++) { const h = Math.sin(i * 91.7) * 43758.5453, k = 0.7 + 0.5 * (h - Math.floor(h)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, 0) }
+  }
+  const holeList = Array.from({ length: ROOM_ROCKS.count[0] + ROOM_ROCKS.count[1] }, () => {
+    const m = new THREE.Mesh(holeGeo, holeStuff)
+    m.frustumCulled = false
+    m.visible = false
+    rocks.add(m)
+    return m
+  })
+  const rockList = Array.from({ length: ROOM_ROCKS.count[0] + ROOM_ROCKS.count[1] }, (_, i) => {
+    const m = new THREE.Mesh(rockGeos[(i * 3) % ROCK_KINDS]!, rockStuff)
+    m.castShadow = true
+    m.frustumCulled = false
+    m.visible = false
+    rocks.add(m)
+    return m
+  })
+  ground.slabs.top.parent!.add(rocks)
   const AT_REST = -1
   const pillarSlab = PILLARS.map((p) => slabAt(p.x, p.y))
   const paneSlab = PANES.map((p) => slabAt(p.x, (p.y0 + p.y1) / 2))
@@ -215,9 +308,13 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       r.o.matrixAutoUpdate = r.auto
       r.o.matrixWorldNeedsUpdate = true
     }
+    const banked = moved ? clamp(s.bed ?? 0) : 0
+    bedStuff.color.copy(wallStuff.color).multiplyScalar(1 - BED.banked * banked)
+    crust.visible = moved
     if (moved) {
       bodies.pose(AT_REST, k)
       for (const u of sides) u.value = lamp.light
+      crustStuff.uniforms.uDim!.value = lamp.light
       const lean = 1 - k
       shear.set(1, 0, ARENA.leanX * lean, 0, 0, 1, ARENA.lean * lean, 0, 0, 0, 1, 0, 0, 0, 0, 1)
       unshear.set(1, 0, -ARENA.leanX * lean, 0, 0, 1, -ARENA.lean * lean, 0, 0, 0, 1, 0, 0, 0, 0, 1)
@@ -243,6 +340,27 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       for (const m of by) m.identity()
     }
 
+    // The rocks that hang: leant as the picture leans, like everything that has a height.
+    const lean = 1 - k
+    rocks.matrix.set(1, 0, ARENA.leanX * lean, 0, 0, 1, ARENA.lean * lean, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+    rocks.matrixWorldNeedsUpdate = true
+    rockList.forEach((m, i) => {
+      const r = s.rocks?.[i]
+      m.visible = !!r && r.size[0] > 0.01
+      if (!r || !m.visible) return
+      m.position.set(r.x - 960, 540 - r.y, r.z)
+      m.scale.set(r.size[0], r.size[1], r.size[2])
+      m.rotation.set(r.turn[0], r.turn[1], r.turn[2])
+    })
+    holeList.forEach((m, i) => {
+      const r = s.rocks?.[i]
+      m.visible = !!r && (r.hole ?? 0) > 0.01
+      if (!r || !m.visible) return
+      m.position.set(r.x - 960, 540 - r.y, 0.5)
+      m.scale.set(r.hole!, r.hole! * 0.78, 1)
+      m.rotation.set(0, 0, r.turn[2])
+    })
+
     // The surge of light as the page splits.
     if (light && t >= ARENA.splitAt && t < ARENA.splitAt + 1.1) {
       const surge = seamLight(t) - 1
@@ -258,6 +376,13 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     pose,
     dispose(): void {
       ground.dispose()
+      for (const g of rockGeos) g.dispose()
+      rockStuff.dispose()
+      holeStuff.dispose()
+      holeGeo.dispose()
+      bedStuff.dispose()
+      crustStuff.dispose()
+      crust.geometry.dispose()
       pillars.dispose()
       panes.dispose()
       guns.dispose()
@@ -309,14 +434,68 @@ const REST_AIM = ARENA.corners.map((c) => Math.atan2(PAGE.h / 2 - c.y, PAGE.w / 
 // `last`: the floor of the first fixed frame, which is the old film's own table of slabs at its cue WALK, called and not copied. The nine go to it
 // between the two places of `settles`, behind the white of the hull's burst, and stand so to the scene's last frame.
 export const ROOM_FLOOR = { last: CUE.WALK, settles: ['54.1', '54.2'] } as const
-const eased = (k: number): number => k * k * (3 - 2 * k)
+// The nine are THROWN on the hit of the first place of `settles`: most of the way in the first frames, then to rest by the second place. Nothing moves before the hit.
+const thrown = (k: number): number => 1 - (1 - k) * (1 - k) * (1 - k)
+// THE HEAVES. A slab is thrown up on the hit of `at` (whole within `throw` frames), hangs, drops from `falls` and lies at rest again on `down`: so nobody
+// who walks the floor later finds it moved. Only slabs on which neither he nor the machine stands at that time (the boss helper's table of its feet,
+// 2:53 AM MT Dec 4: at the power-up they stand on slabs 7, 0, 8 and 6), and only away from the line between lens and fighters.
+export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
+  { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
+  { slab: 5, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: 0.03 } }
+]
 export function roomSlabsAt(n: number): RoomSlab[] | undefined {
-  const k = eased(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
-  if (k <= 0) return undefined
+  const k = thrown(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
+  const heaved = ROOM_HEAVES.map((h) => { const d = ramp(n, h.falls, h.down); return n < exact(h.at) ? 0 : thrown(clamp((n - exact(h.at)) / h.throw)) * (1 - d * d) })
+  if (k <= 0 && !heaved.some((u) => u > 0)) return undefined
   return SLABS.map((_, i) => {
     const p = slabPose(i, ROOM_FLOOR.last)
-    return { lift: p.lift * k, tiltX: p.tiltX * k, tiltY: p.tiltY * k, turn: p.turn * k, slideX: p.slideX * k, slideY: p.slideY * k }
+    const out = { lift: p.lift * k, tiltX: p.tiltX * k, tiltY: p.tiltY * k, turn: p.turn * k, slideX: p.slideX * k, slideY: p.slideY * k }
+    ROOM_HEAVES.forEach((h, j) => {
+      if (h.slab !== i || heaved[j]! <= 0) return
+      out.lift += (h.pose.lift ?? 0) * heaved[j]!
+      out.tiltX += (h.pose.tiltX ?? 0) * heaved[j]!
+      out.tiltY += (h.pose.tiltY ?? 0) * heaved[j]!
+    })
+    return out
   })
+}
+
+// THE ROCKS OF THE POWER-UP (Brandon's own words: the floor cracks outward from the crater, rocks lift and hang). Round his crater bits of the floor
+// tear loose in two waves, rise, rise higher on `higher`, hang still from `still`, drop from `falls` and strike the floor on `down`, where they break up
+// over `breaks` frames. Before the first wave there is nothing, and after the last has broken up there is nothing: the floor at rest is not changed.
+// `ring`: how far from the crater they start, page pixels. `open`: half the angle left free toward the machine, which stands to the right of him, for
+// the rocks further out than `near`. `high`: how high they hang. `size`: their half sizes. `rise`: the frames a rock takes to its first height.
+// `grey`: the floor's grey in the room's light, a PICK by eye. Each leaves a dark hole in the floor while it is out, and falls back into it.
+export const ROOM_ROCKS = {
+  at: { x: 275, y: 517 }, waves: ['23.4', '23.4+'], higher: '24.2', still: '24.3', falls: '24.4+', down: '25.1', breaks: 8,
+  count: [24, 20], ring: [95, 380], near: 170, open: 0.9, high: [50, 270], size: [6, 54], rise: 34, grey: [0.5, 0.52, 0.56]
+} as const
+const part = (i: number, salt: number): number => { const h = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return h - Math.floor(h) }
+export function roomRocksAt(n: number): RoomRock[] | undefined {
+  const R = ROOM_ROCKS
+  const first = exact(R.waves[0]), down = exact(R.down)
+  if (n < first || n >= down + R.breaks) return undefined
+  const more = ramp(n, R.higher, R.still), drop = ramp(n, R.falls, R.down), left = 1 - clamp((n - down) / R.breaks)
+  const out: RoomRock[] = []
+  for (let i = 0; i < R.count[0] + R.count[1]; i++) {
+    const wave = i < R.count[0] ? 0 : 1
+    const t0 = exact(R.waves[wave]) + Math.floor(part(i, 1) * 9)
+    const far = R.ring[0] + (R.ring[1] - R.ring[0]) * Math.sqrt(part(i, 2))
+    // Round the crater; the far ones leave the side of the machine free.
+    const free = far > R.near ? R.open : 0
+    const angle = free + part(i, 3) * (2 * Math.PI - 2 * free)
+    const x = Math.min(PAGE.w - 20, Math.max(20, R.at.x + far * Math.cos(angle))), y = Math.min(PAGE.h - 20, Math.max(20, R.at.y + far * Math.sin(angle)))
+    const big = R.size[0] + (R.size[1] - R.size[0]) * part(i, 4) ** 2.6 * (wave ? 1.25 : 1)
+    const size: [number, number, number] = [big * left, big * (0.45 + 0.55 * part(i, 5)) * left, big * (wave ? 0.22 + 0.3 * part(i, 6) : 0.4 + 0.6 * part(i, 6)) * left]
+    const u = clamp((n - t0) / R.rise), up = 1 - (1 - u) * (1 - u) * (1 - u)
+    const high = R.high[0] + (R.high[1] - R.high[0]) * part(i, 7) * (1 - 0.5 * (far - R.ring[0]) / (R.ring[1] - R.ring[0]))
+    // It sways a little while it rises and not at all once it hangs still.
+    const sway = Math.sin((n - t0) * 0.09 + part(i, 8) * 6.28) * 5 * up * (1 - more)
+    const z = n < t0 ? -big : (-big * 0.6 * (1 - up) + (high * (0.7 * up + 0.3 * more) + sway)) * (1 - drop * drop) + size[2] * drop * drop
+    const spin = up * (1 - 0.4 * more) + 1.6 * drop * drop
+    out.push({ x, y, z, size: n < t0 ? [0, 0, 0] : size, hole: n < t0 ? 0 : big * 0.95 * Math.min(1, (n - t0) / 4) * left, turn: [part(i, 9) * 6.28 + spin * (part(i, 10) - 0.5) * 2.4, part(i, 11) * 6.28 + spin * (part(i, 12) - 0.5) * 2.4, part(i, 13) * 6.28] })
+  }
+  return out
 }
 
 // `fade`: by the place in ROOM_IDS, 0 to 1, how far a pillar or a pane is faded out of the way of the lens.
@@ -324,7 +503,7 @@ export function roomStateAt(n: number, low = 0, fade: readonly number[] = []): R
   const faded: Record<string, number> = {}
   ROOM_IDS.forEach((id, i) => { if ((fade[i] ?? 0) > 0) faded[id] = fade[i]! })
   const guns = ROOM_GUNS.map((g, i) => ({ aim: REST_AIM[i]!, dead: from(n, g.dead), gone: from(n, g.gone) })) as unknown as RoomState['guns']
-  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n) }
+  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]), rocks: roomRocksAt(n) }
 }
 
 // How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor): what stands is stood upright and in shade by it.
@@ -420,18 +599,55 @@ function roomLightSet(n: number): void {
   }
 }
 
+// THE LIGHT ON HIM. The room's dusk is the light of the whole picture, so it greys him too: in the old film his own glow rose as the room went dark, by the
+// old film's clock, which is unset in the scene. So the room hangs one warm white lamp over him wherever his cell says he is (the `spot` of the sequence's
+// hero.ts), as strong as the dusk is deep: it whitens him and lifts the ground round him, so his dark limbs stand against lit ground. Nothing by day, and it
+// is gone behind the white of the last burst (the first fixed frame has no such lamp). `on`: false hangs none. Each number is a PICK, not an approved look.
+export const ROOM_HIS_LIGHT = { on: true, lift: 190, power: 0.75, reach: 560, colour: [1, 0.97, 0.93] as [number, number, number], ends: ['54.1', '54.2'] } as const
+const HEROES = import.meta.glob<Cell>('../s*/hero.ts', { eager: true })
+export function roomHisLight(at: At): [number, number, number, number] {
+  if (!ROOM_HIS_LIGHT.on) return [0, 0, 0, 0]
+  const he = HEROES[`../${FOLDERS[at.seq]}/hero.ts`]?.spot?.(at) ?? null
+  if (!he) return [0, 0, 0, 0]
+  const k = (roomDusk(at.n).dusk / ROOM_LIGHT.last) * (1 - ramp(at.n, ROOM_HIS_LIGHT.ends[0], ROOM_HIS_LIGHT.ends[1]))
+  return [he.x, he.y, he.z, Math.max(0, k)]
+}
+
+// NOTHING HANGS BETWEEN THE LENS AND HIM. A rock that would hang on the line from the eye of the frame's lens to him is drawn smaller the nearer it is to
+// that line, and not at all within `clear` pixels of it; from `whole` pixels on it is whole. Without a lens cell or without him nothing is changed.
+export const ROOM_SIGHT = { clear: 50, whole: 130 } as const
+export function roomEye(at: At): [number, number, number, number] {
+  const pose: CameraPose | null = LENSES[`../${FOLDERS[at.seq]}/lens.ts`]?.lens?.(at) ?? null
+  return pose ? [pose.eye[0], pose.eye[1], pose.eye[2], 1] : [0, 0, 0, 0]
+}
+function inSight(rocks: readonly RoomRock[], eye: readonly number[], he: readonly number[]): RoomRock[] {
+  const hx = he[0]! - 960, hy = 540 - he[1]!, hz = he[2]!
+  const dx = hx - eye[0]!, dy = hy - eye[1]!, dz = hz - eye[2]!, long = dx * dx + dy * dy + dz * dz
+  return rocks.map((r) => {
+    const px = r.x - 960 - eye[0]!, py = 540 - r.y - eye[1]!, pz = r.z - eye[2]!
+    const t = Math.min(1.05, Math.max(0, (px * dx + py * dy + pz * dz) / Math.max(1e-6, long)))
+    const off = Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - r.size[0]
+    const u = clamp((off - ROOM_SIGHT.clear) / (ROOM_SIGHT.whole - ROOM_SIGHT.clear)), k = u * u * (3 - 2 * u)
+    return k >= 1 ? r : { ...r, size: [r.size[0] * k, r.size[1] * k, r.size[2] * k] as const }
+  })
+}
+
 export const ROOM_PART = 'fight-room'
 // What a room cell puts on the list: the room's one anchor over the whole page, and from the split on the well that takes the page's own slab away.
 export function roomShapes(at: At, out: DrawList): void {
   formShapes(at, out)
   const over = { x: 0, y: 0, w: PAGE.w, h: PAGE.h, z1: 0, tone: 'dark' as const }
   if (roomTime(at.n) >= ARENA.clearAt) out.push({ ...over, id: 'fight-room-well', part: ROOM_PART, kind: 'well', z0: -ARENA.wellDepth })
-  out.push({ ...over, id: 'fight-room', part: ROOM_PART, kind: 'anchor', z0: 0, v: [at.n, roomLow(at), ...roomFades(at)] })
+  out.push({ ...over, id: 'fight-room', part: ROOM_PART, kind: 'anchor', z0: 0, v: [at.n, roomLow(at), ...roomHisLight(at), ...roomEye(at), ...roomFades(at)] })
 }
 
 // The room as last made, for the wreck layer (its kit, its picture of wounds, where each slab stands as last posed). Null until it is made.
 let made: Room | null = null
 export const roomMade = (): Room | null => made
+// THE WRECK'S WIRE. Where the wreck helper's kit is laid it is handed the room as last made, through its own wire (wreckRoomIs in kit/wreck.ts): the wreck
+// then wears the room's stuff and rides the room's nine slabs on every frame, so room and wreck move and darken as one. Without his kit nothing is done.
+const WRECK = import.meta.glob<{ wreckRoomIs?: (read: (() => { kit: Kit; slabs: readonly THREE.Matrix4[] } | null) | null) => void }>('./wreck.ts', { eager: true })
+WRECK['./wreck.ts']?.wreckRoomIs?.(roomMade)
 
 const roomPart: SlicedMaker = {
   key: (s: Shape): string | null => (s.kind === 'anchor' ? 'room' : ''),
@@ -447,7 +663,11 @@ const roomPart: SlicedMaker = {
   },
   pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     roomLightSet(s.v?.[0] ?? 0)
-    ;(o.userData.room as Room).pose(roomStateAt(s.v?.[0] ?? 0, s.v?.[1] ?? 0, s.v?.slice(2)), ctx.light)
+    const state = roomStateAt(s.v?.[0] ?? 0, s.v?.[1] ?? 0, s.v?.slice(10))
+    const k = s.v?.[5] ?? 0
+    if (state.rocks && k > 0 && (s.v?.[9] ?? 0) > 0) state.rocks = inSight(state.rocks, s.v!.slice(6, 9), s.v!.slice(2, 5))
+    ;(o.userData.room as Room).pose(state, ctx.light)
+    if (k > 0) ctx.light({ x: s.v![2]!, y: s.v![3]!, z: s.v![4]! + ROOM_HIS_LIGHT.lift, colour: [...ROOM_HIS_LIGHT.colour], power: ROOM_HIS_LIGHT.power * k, reach: ROOM_HIS_LIGHT.reach })
   },
   drop(o: THREE.Object3D): void {
     const room = o.userData.room as Room | undefined
