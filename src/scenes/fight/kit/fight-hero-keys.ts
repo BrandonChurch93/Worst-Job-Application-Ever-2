@@ -166,12 +166,15 @@ function s4(k: Laid): void {
   k.put('25.3', 'brace', g.x, g.y, 0, 1, 'line')
   hit('25.3', 'block', [g.x + 30, g.y, 85])
   k.put(['25.3', 3], 'skid', g.x - 14, g.y, 0, 1, 'line')
-  k.put('25.4', 'skid', g.x - 96, g.y, 0, 1, 'out') // the skid ends right of the jagged glass of the left pane (page x 372)
-  k.put(['25.4', 10], 'crouch', g.x - 96, g.y, 0, 1, 'smooth')
-  k.hold('26.1')
+  // He is never still here (critics of pass 3: he stood still from 25.4 to 26.1): the skid runs on past beat 4, slowing, he sinks into the coil
+  // as it dies, and on 26.1 his feet are already off the floor.
+  k.put('25.4', 'skid', g.x - 74, g.y, 0, 1, 'line')
+  k.put(['25.4', 12], 'skid', g.x - 96, g.y, 0, 1, 'out') // the skid ends right of the jagged glass of the left pane (page x 372)
+  k.put(['26.1', -4], 'crouch', g.x - 100, g.y, 0, 1, 'smooth', { lean: -0.5, stretch: 0.86 })
   // Bar 26, beats 1 and 2: he pushes off and flies back in; 26.2+ the flying side kick into the eye.
   const eye = on('26.2+', BODY.eye), kk = k.feetFor('kick', 1, 'shoe', eye)
-  k.put('26.1+', 'fly', g.x - 40, g.y, 70, 1, 'in')
+  k.put('26.1', 'fly', g.x - 84, g.y, 16, 1, 'in', { lean: -0.8 })
+  k.put('26.1+', 'fly', g.x - 30, g.y, 74, 1, 'line')
   k.put(['26.2+', -6], 'kickWind', kk[0] - 70, kk[1], kk[2] - 10, 1, 'line')
   k.strike('26.2+', 'kick', kk[0], kk[1], kk[2], 1, 3)
   hit('26.2+', 'kick', eye)
@@ -214,7 +217,10 @@ function s4(k: Laid): void {
   k.put('28.2+', 'kneel', WAKE.x + 22, WAKE.y + 2, 0, 1, 'smooth', { lean: -0.1 }) // still on one knee, he looks up
   k.hold(['28.3', -3])
   // 28.3 he leaves the floor, late; 28.3+, 28.4, 28.4+: a low slalom, three leans, toward the machine's near foreleg, each blast behind him.
-  const knee = on('29.1', BODY.knee), from = { x: WAKE.x + 22, y: WAKE.y + 2 }, to = { x: knee[0] - 150, y: knee[1] - 20 }
+  const knee = on('29.1', BODY.knee), from = { x: WAKE.x + 22, y: WAKE.y + 2 }, fore29 = on('29.1', BODY.forefoot)
+  // IN FRONT OF THE FORELEG (the director, 4:02 AM MT: from every near-side eye he flew behind it for about 14 frames): his whole path of bar 29
+  // lies `SOUTH` floor pixels toward the lower edge of the page from the near forefoot, until he is up over the leg.
+  const SOUTH = 80, to = { x: knee[0] - 150, y: fore29[1] + SOUTH }
   const way = (t: number, side: number): [number, number] => [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t + side * 34]
   k.put('28.3', 'fly', ...way(0.06, 0), 26, 1, 'in')
   k.put('28.3+', 'fly', ...way(0.3, 1), 34, 1, 'smooth', { lean: -1.05 })
@@ -223,12 +229,13 @@ function s4(k: Laid): void {
   // 29.1 he bursts out of the smoke flying low, both hands forward; two hand blasts into the knee joint (29.1, 29.1+), then on past the knee and up.
   const b1 = k.feetFor('both', 1, 'hands', [knee[0] - 150, knee[1], knee[2]], { lean: -1.1 })
   k.put('29.1', 'both', to.x, to.y, b1[2], 1, 'line', { lean: -1.1 })
-  k.put('29.1+', 'both', to.x + 60, to.y + 8, b1[2], 1, 'line', { lean: -1.1 })
+  k.put('29.1+', 'both', to.x + 60, to.y + 4, b1[2], 1, 'line', { lean: -1.1 })
   shots.push({ leaves: at('29.1') - 4, lands: at('29.1'), to: knee }, { leaves: at('29.1+') - 4, lands: at('29.1+'), to: knee })
   hit('29.1', 'blast', knee)
   hit('29.1+', 'blast', knee)
   const m29 = stood('29.3'), deck = on('30.1', [-10, 0, BODY.deck])
-  k.put('29.2', 'fly', knee[0] + 40, knee[1] + 10, 120, 1, 'line', { lean: -0.6 })
+  k.put('29.2', 'fly', knee[0] + 40, fore29[1] + SOUTH + 4, 120, 1, 'line', { lean: -0.6 })
+  k.put(['29.2', 10], 'fly', knee[0] + 76, fore29[1] + SOUTH - 10, 300, 1, 'line', { lean: -0.3 }) // straight up on the near side first, then over
   k.put('29.3', 'fly', m29.x - 60, m29.y, 470, 1, 'out', { lean: -0.1 }) // out of the top of the frame; not in it on beat 3
   k.put('29.4', 'heelUp', deck[0] - 30, deck[1], 520, 1, 'smooth')
   // 30.1 he comes down out of the top of the frame with a heel drop on the deck.
