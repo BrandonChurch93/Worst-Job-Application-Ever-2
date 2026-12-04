@@ -470,7 +470,7 @@ export const HOUSE = {
   // T41 d: the name the leaf lands on, and the name of its last blow that brings him out from under it (the frame before the kick); the pixels it lifts before a thump and its shares on the three frames
   // before the thump; the last blow's strength (the thumps' are `rise`); the share of its travel it springs back off his glass; the radians it lies
   // skewed on him and how much more on a blow's own frame.
-  lands: 'houseSlam', out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.045, jolt: 1.7,
+  lands: 'houseSlam', out: 'houseOut', falls: 1.3, lift: 12, lifts: [0.35, 0.8, 1], last: 1.35, spring: 0.035, skew: 0.045, jolt: 1.9, deeper: 0.25, sway: 0.45, quiver: 2.6,
   // Seconds it stands flung up after the kick before it comes down to where it hangs, and the seconds that takes (the old door's own).
   flung: 1.4, back: 1.2,
   // Pixels the leaf's middle sections buckle into the bay at a blow (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
@@ -489,6 +489,8 @@ const LEAF = {
   y: HOUSE_AT.box[1] + HOUSE_AT.box[3] - (FIREHOUSE_DECK.wall + OLD_LEAF.depth) / BALL,
   x0: HOUSE_AT.bay?.[0] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2] * 0.46, x1: HOUSE_AT.bay?.[1] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2]
 }
+/** A number from 0 to 1 that is another on every frame (`k`: which of several). */
+const noise = (n: number, k: number): number => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
 /** Where the leaf's foot is held by him on a frame: the share of its travel it stands raised (0: he is not under it), the pixels its foot leans forward. */
 export const leafOnHim = (n: number): { raise: number; lean: number } => {
   const b = ballAt(n)
@@ -545,11 +547,16 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
         raise = on.raise + (t > 0 && t < H.jump.length ? (held ? H.spring : H.thump) * strong * H.jump[t]! : 0)
         if (t < H.bulge.length) rattle = Math.max(H.tremble * 0.4, Math.min(1, strong) * H.bulge[t]!)
       }
-      // On him it lies skewed, the other way after each blow, and more on a blow's own frame.
+      // On him it lies skewed, the SAME way after every blow and deeper with each (`deeper`), and more on a blow's own frame: a blow drives its
+      // low side down past where it stood, in that one picture (T59 a: each thump is a small thump 2). It NEVER RESTS between blows and no two
+      // pictures of the hold are alike (T59 b): it quivers on him, `quiver` pixels up and down and a share `sway` of its skew, another amount
+      // on every frame.
       if (held) {
         const done = blows.filter(([frame]) => n >= frame).length
         const hit = blows.some(([frame]) => Math.round(n - frame) === 0)
-        skew = H.skew * (done % 2 === 1 ? 1 : -1) * (hit ? H.jolt : 1)
+        const lies = -H.skew * (1 + H.deeper * (done - 1))
+        skew = lies * (hit ? H.jolt : 1 + H.sway * (2 * noise(n, 1) - 1))
+        if (!hit && n < kick) raise += (H.quiver / OLD_LEAF.travel) * (0.35 + 0.65 * noise(n, 2))
       }
       if (n >= kick && !has('houseDoors')) {
         // Shut behind him; with no later banging open in the take it goes back to where it hangs.
