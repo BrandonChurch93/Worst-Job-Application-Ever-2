@@ -9,12 +9,12 @@ export const ENTRANCE = {
   socket: { x: 960, y: 960 },
   stand: { x: 1150, y: 560, heading: Math.PI },
   him: { x: 420, y: 600 },
-  flash: { seconds: 0.12, frames: 8 },
+  flash: { seconds: 0.12, frames: 8, from: 0.3 },
   slam: { frames: 8, legs: FORM.legs[3] + FORM.legTime },
   form: { tear: FORM.launch, bare: FORM.clamp[0] + 0.006, clad: 0.2, land: FORM.land, built: 1 },
   hatch: { open: TURRET.rise[0] - 0.01 },
   turret: { up: ['8.1', '8.2+'], down: ['8.4', '9.1'], early: 3 },
-  roar: { hit: '8.1', lead: 3, in: 5, until: '8.3+', out: ROAR.out, eye: 1.7, hot: 1.35 }
+  roar: { hit: '8.1', lead: 3, in: 3, until: '8.3+', out: ROAR.out, eye: 1.7, hot: 1.35 }
 } as const
 
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
@@ -24,13 +24,13 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
   const E = ENTRANCE, F = E.form
   const torn = F.tear + E.flash.seconds / TIMES.form + 0.001
   const k5 = since(n, '5.1'), k7 = since(n, '7.1')
-  const form = k5 < E.flash.frames ? mix(F.tear, torn, Math.max(0, k5) / E.flash.frames)
+  const form = k5 < E.flash.frames ? mix(mix(F.tear, torn, E.flash.from), torn, Math.max(0, k5) / E.flash.frames)
     : n < at('6.1') ? mix(torn, F.bare, (k5 - E.flash.frames) / (at('6.1') - at('5.1') - E.flash.frames))
     : n < at('6.4') ? mix(F.bare, F.clad, ramp(n, '6.1', '6.4'))
     : n < at('7.1') ? mix(F.clad, F.land, ramp(n, '6.4', '7.1') ** 2)
     : k7 < E.slam.frames ? mix(F.land, E.slam.legs, k7 / E.slam.frames)
     : mix(E.slam.legs, F.built, smooth(Math.min(1, (k7 - E.slam.frames) / (at('7.2') - at('7.1') - E.slam.frames))))
-  const flown = Math.min(1, Math.max(0, (form - FORM.launch) / (FORM.land - FORM.launch)))
+  const flown = Math.min(1, Math.max(0, (form - torn) / (FORM.land - torn)))
   const T = E.turret, R = E.roar
   const sunk = Math.min(1, Math.max(0, since(n, T.down[0]) / (at(T.down[1]) - at(T.down[0]) - T.early)))
   const turret = n < at('7.2+') ? E.hatch.open * smooth(ramp(n, '7.1', '7.1+')) * (1 - ramp(n, '7.2', '7.2+') ** 2)
