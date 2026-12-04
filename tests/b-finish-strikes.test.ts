@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLOWS, LIGHT, STRIKE, lightOfBlows, seenBy, strikesOf, type Blow, type Strike } from '../src/scenes/fight/kit/beams'
+import { BLOWS, BLOW_ID, LIGHT, PAIRS, PART, STRIKE, lightOfBlows, lightsOf, lightsOfBlows, seenBy, strikesOf, type Blow, type Strike } from '../src/scenes/fight/kit/beams'
 
 // Where the numbers of the white and of the sparks lie in the shape's list (the kit's own order: two beams of 9, the ball, the dome, the white).
 const WHITE = 30, SPARKS = 48, HITS = 63
@@ -83,5 +83,44 @@ describe('the light of a blow', () => {
     expect(lightOfBlows(999, clock, null, [named], true)).toBeNull()
     expect(lightOfBlows(1000, clock, null, [named], true)).toEqual(strikesOf(1000, 60, [blow], () => 1))
     expect(lightOfBlows(1000, clock, null, [named], false)).toBeNull()
+  })
+})
+
+describe('the second pair: two contacts on one frame', () => {
+  const foot: Strike = { frame: 1000, x: 773, y: 460, z: 0, from: { x: 773, y: 360 } }
+  const edge: Strike = { frame: 1000, x: 900, y: 470, z: 20, from: { x: 800, y: 470 }, him: true }
+  it('gives each blow alight a shape of its own, under its own name, drawn by the beams part', () => {
+    const both = lightsOf(1000, 60, [foot, edge])
+    expect(both.length).toBe(2)
+    expect(both.map((s) => s.id)).toEqual([BLOW_ID + '0', BLOW_ID + '1'])
+    for (const s of both) { expect(s.part).toBe(PART); expect(s.id).not.toBe(PART) }
+    expect([numbers(both[0])[WHITE + 1], numbers(both[0])[WHITE + 2]]).toEqual([773, 460])
+    expect([numbers(both[1])[WHITE + 1], numbers(both[1])[WHITE + 2]]).toEqual([900, 470])
+    // The one on him has its lamp out; the one on the floor keeps it.
+    expect(numbers(both[1]).length).toBe(numbers(both[0]).length + 1)
+  })
+  it('each is the very light the single blow has, to the last number', () => {
+    for (const n of [1000, 1001, 1007, 1015]) {
+      expect(numbers(lightsOf(n, 60, [foot, edge])[0])).toEqual(numbers(strikesOf(n, 60, [foot])))
+      expect(numbers(lightsOf(n, 60, [foot, edge])[1])).toEqual(numbers(strikesOf(n, 60, [edge])))
+    }
+  })
+  it('shows the last landed first, never more than the pair, and none once their sparks are out', () => {
+    const later: Strike = { ...blow, frame: 1004 }, last: Strike = { ...blow, frame: 1006, x: 300 }
+    expect(lightsOf(999, 60, [foot, edge]).length).toBe(0)
+    const three = lightsOf(1006, 60, [foot, later, last])
+    expect(three.length).toBe(PAIRS)
+    expect(numbers(three[0])[SPARKS + 1]).toBe(300)
+    expect(numbers(three[1])[SPARKS + 1]).toBe(later.x)
+    expect(lightsOf(1000 + STRIKE.sparks.frames, 60, [foot, edge]).length).toBe(0)
+    // A blow whose sparks are out leaves its place to an older one still alight.
+    const quick: Strike = { ...last, frames: 2 }
+    expect(lightsOf(1008, 60, [foot, later, quick]).map((s) => numbers(s)[SPARKS + 1])).toEqual([later.x, foot.x])
+  })
+  it('is off as it stands, and switched on gives the named blows one at a time', () => {
+    const clock = { at: (place: string): number => ({ '10.2+': 614, '20.2+': 1757 })[place] ?? -1, fps: 60 }
+    for (let n = 600; n <= 1800; n += 1) expect(lightsOfBlows(n, clock)).toEqual([])
+    expect(lightsOfBlows(614, clock, null, BLOWS, true).length).toBe(1)
+    expect(numbers(lightsOfBlows(614, clock, null, BLOWS, true)[0])).toEqual(numbers(lightOfBlows(614, clock, null, BLOWS, true)))
   })
 })

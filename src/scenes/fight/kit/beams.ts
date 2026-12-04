@@ -151,6 +151,23 @@ export function seenBy(pose: { eye: readonly number[]; target: readonly number[]
   const deep = ((p.x - 960 - pose.eye[0]!) * f[0]! + (540 - p.y - pose.eye[1]!) * f[1]! + (p.z - pose.eye[2]!) * f[2]!) / long
   return deep > 1 ? 1080 / (2 * deep * Math.tan((pose.fov * Math.PI) / 360)) : 1
 }
+// The light of ONE blow on frame `n`, or null when none of it is left: the flash on its frame and the next, the sparks for their life.
+function lightOf(n: number, fps: number, blow: Strike, seen: ((p: { x: number; y: number; z: number }) => number) | undefined, id: string): Shape | null {
+  // The acted frame is not always a whole number: the picture of the flash is the whole frame it lies in.
+  const lit = Math.floor(n - blow.frame + 1e-6)
+  const life = blow.frames ?? STRIKE.sparks.frames
+  if (lit < 0 || lit >= life) return null
+  const at = { x: blow.x, y: blow.y, z: blow.z }
+  const scale = seen?.(at) ?? 1
+  const clamp = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
+  const F = STRIKE.flash, S = STRIKE.sparks
+  const shape = shapeOf({
+    his: null, its: null, ball: null, dome: null, spark: null, ...(blow.him ? { whiteLamp: false } : {}),
+    white: lit < F.seen.length ? { ...at, r: clamp(F.seen[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! } : null,
+    sparks: { ...at, back: Math.atan2(at.y - blow.from.y, at.x - blow.from.x), age: (n - blow.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: blow.sweep ? 0.001 : S.split, fan: blow.sweep ? S.sweep : S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: life / fps } }
+  })
+  return id === PART ? shape : { ...shape, id }
+}
 /**
  * The shape of the light of the last blow that has landed by frame `n`, or null when there is none to show. `seen`: how many picture px a page
  * px is at a place on this frame (seenBy with the cell's lens); left out, 1. A plain function of the frame: nothing is kept.
@@ -158,20 +175,24 @@ export function seenBy(pose: { eye: readonly number[]; target: readonly number[]
 export function strikesOf(n: number, fps: number, strikes: readonly Strike[], seen?: (p: { x: number; y: number; z: number }) => number): Shape | null {
   let last: Strike | null = null
   for (const s of strikes) if (s.frame <= n + 1e-6 && (!last || s.frame > last.frame)) last = s
-  if (!last) return null
-  // The acted frame is not always a whole number: the picture of the flash is the whole frame it lies in.
-  const lit = Math.floor(n - last.frame + 1e-6)
-  const life = last.frames ?? STRIKE.sparks.frames
-  if (lit >= life) return null
-  const at = { x: last.x, y: last.y, z: last.z }
-  const scale = seen?.(at) ?? 1
-  const clamp = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
-  const F = STRIKE.flash, S = STRIKE.sparks
-  return shapeOf({
-    his: null, its: null, ball: null, dome: null, spark: null, ...(last.him ? { whiteLamp: false } : {}),
-    white: lit < F.seen.length ? { ...at, r: clamp(F.seen[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! } : null,
-    sparks: { ...at, back: Math.atan2(at.y - last.from.y, at.x - last.from.x), age: (n - last.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: last.sweep ? 0.001 : S.split, fan: last.sweep ? S.sweep : S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: life / fps } }
-  })
+  return last ? lightOf(n, fps, last, seen, PART) : null
+}
+// THE SECOND PAIR (the director's word of 1:05 and 1:18 PM MT, December 4: two contacts on one frame, as the seesaw of 17.1 and the pair of
+// 40.4 ask). The beams part draws one flash and one set of sparks to a shape, so each blow that is alight gets a shape of its OWN, with a
+// name of its own, drawn by the same part: the same look, twice. At most PAIRS of them a frame, the last landed first; where more are alight
+// the oldest are left out. The names are not the beams cells' own name, so a blow's light never takes the place of a cell's beams.
+export const PAIRS = 2
+export const BLOW_ID = 'fight-blow-'
+/** The shapes of the light of every blow alight on frame `n`: none, one or two (PAIRS). Plain: nothing is kept. */
+export function lightsOf(n: number, fps: number, strikes: readonly Strike[], seen?: (p: { x: number; y: number; z: number }) => number): Shape[] {
+  const out: Shape[] = []
+  const order = strikes.map((s, i) => ({ s, i })).filter((o) => o.s.frame <= n + 1e-6).sort((a, b) => b.s.frame - a.s.frame || a.i - b.i)
+  for (const o of order) {
+    if (out.length >= PAIRS) break
+    const shape = lightOf(n, fps, o.s, seen, BLOW_ID + out.length)
+    if (shape) out.push(shape)
+  }
+  return out
 }
 
 // THE BLOWS OF THE LONGER FIGHT, for the thin cell that wiring writes in a new sequence's folder: it calls lightOfBlows and nothing else.
@@ -197,6 +218,11 @@ export const LIGHT = { on: false }
 export function lightOfBlows(n: number, clock: { at: (place: string) => number; fps: number }, pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null, blows: readonly Blow[] = BLOWS, on: boolean = LIGHT.on): Shape | null {
   if (!on || !blows.length) return null
   return strikesOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames, sweep: b.sweep })), (p) => seenBy(pose, p))
+}
+/** As lightOfBlows, with every blow alight on the frame: none, one or two shapes for the thin cell to push, each under its own name. */
+export function lightsOfBlows(n: number, clock: { at: (place: string) => number; fps: number }, pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null, blows: readonly Blow[] = BLOWS, on: boolean = LIGHT.on): Shape[] {
+  if (!on || !blows.length) return []
+  return lightsOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames, sweep: b.sweep })), (p) => seenBy(pose, p))
 }
 
 // The age of a tube whose head's front lies `far` px from the hands with nothing to meet: the old headAt, turned round.
