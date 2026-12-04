@@ -27,16 +27,35 @@ export const MACHINE_CARRY = { from: [870, 665], to: [1700, 501] } as const
 // beat of the five, and it left no stillness before 54.1.)
 export const FAR_HITS = ['52.4', '53.1', '53.2', '53.2', '54.1'] as const
 export const farAfter = (): number[] => FAR_HITS.map((at) => secondsOf(at) - secondsOf(BURST_HITS[0]))
-// THE CAP'S WAY IS KEPT CLEAR. On 54.1 the hull bursts and the cap is thrown from the machine's last place (the boss's table of record, v5: (1800,481)) back toward (960,650).
-// Five pieces of the old film's last spray leave the floor 58 pixels from that place on the same frame and fly across it (MEASURED, 4:40 AM MT, December 4: three of them pass
-// within 15 pixels of the cap's middle six frames on, if the cap goes straight in time). The sheet critic on the join, 54.1: "a dark plate lies over the lower right third of the
-// tilted cap"; the director, 4:30 AM MT: "If it is one of your slabs, move it off the cap's path". So a far-end piece of the last spray that leaves the floor within CAP_CLEAR
-// pixels of CAP_FROM flies one beat later, on CAP_HIT, when the cap has gone: its flight and where it comes to lie are the old film's still.
+// THE CAP'S WAY IS KEPT CLEAR, AND PIECES KEEP FALLING. On 54.1 the hull bursts and the cap is thrown from the machine's last place (the boss's table of record, v5:
+// (1800,481)) back toward (960,650). Five pieces of the old film's last spray, its tall stones, leave the floor 58 pixels from that place on the same frame and fly across
+// the cap's lower left edge through the lens of 54.1 (MEASURED by rays, 5:00 AM MT, December 4, lens row FI-09 of the camera's d2937631). The director, 4:47 AM MT: they
+// stay on 54.1, the break keeps its tall burst on the beat, and they leave the floor about 100 pixels behind the machine as the lens sees it, clear of the cap's way; no
+// sixth throw on 54.2. And his polish order 8, point 4, 5:16 AM MT: pieces keep falling through 54.3 and 54.4, no frame of those two beats equal to the one before.
+// So a far-end piece of the last spray that leaves the floor within CAP_CLEAR pixels of CAP_FROM leaves it on 54.1 from its old place moved by CAP_BEHIND, which takes
+// the five from (1743,494) to (1857,399): 100 pixels behind the machine's last place along FI-09's line of sight on the floor (az -125 degrees: 0.574 right, 0.819 up the
+// page), beside what is left of pillar 5 and not in it. Each flies one high arc to where the old film lays it, under CAP_FALL (the cap's own arc, 300 high from 54.1 to
+// 55.1, falls at 0.185 pixels a frame a frame): one comes down on each of CAP_LANDS, the one that lies nearest the bottom of the page first, the two that lie up the page
+// beyond pillar 5 last and so highest over it.
 export const CAP_FROM = [1800, 481] as const
 export const CAP_CLEAR = 120
+export const CAP_BEHIND = [114, -95] as const
+export const CAP_FALL = 0.2
+export const CAP_LANDS = ['54.3', '54.3+', '54.4', '54.4+', '55.1'] as const
+export const capClear = (): { at: typeof CAP_FROM; clear: number; high: { from: typeof CAP_BEHIND; fall: number; lands: number[] } } => ({ at: CAP_FROM, clear: CAP_CLEAR, high: { from: CAP_BEHIND, fall: CAP_FALL, lands: CAP_LANDS.map((at) => secondsOf(at) - secondsOf(BURST_HITS[0])) } })
+// KEPT ASIDE, OFF (f4c0423c's way, in case the lens of 54.1 changes): the same pieces fly one beat later, on CAP_HIT, when the cap has gone, on the old film's own way.
+// It makes 54.2 a sixth time stones leave the floor. Asked for by name: makeWreckBody(..., { ...lastBeam(), cap: capLater() }).
 export const CAP_HIT = '54.2'
-export const capClear = (): { at: typeof CAP_FROM; clear: number; after: number } => ({ at: CAP_FROM, clear: CAP_CLEAR, after: secondsOf(CAP_HIT) - secondsOf(BURST_HITS[0]) })
-export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear> } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear() })
+export const capLater = (): { at: typeof CAP_FROM; clear: number; after: number } => ({ at: CAP_FROM, clear: CAP_CLEAR, after: secondsOf(CAP_HIT) - secondsOf(BURST_HITS[0]) })
+// THE DUSK ON THE BROKEN PIECES. The old film's dusk falls at its power-up, which the floor's clock reaches on 23.3+. The lifted pieces of the top-left slab stand right
+// behind him in the power-up's lens and read pale (acting, SEEN on six stills; the director, 5:09 AM MT, December 4: darker in the dusk, they take the dusk from 23.1; they
+// do not lie flatter). The floor's frame of DUSK_HIT:
+export const DUSK_HIT = '23.1'
+export const duskFrom = (): { from: number } => ({ from: floorFrameAt(secondsOf(DUSK_HIT), secondsOf) })
+// THE DUST OF EACH OLD BURST RISES WHERE AND WHEN ITS STONES FLY: by its place, on the same hit as a piece leaving the floor there (near the machine's first place on 52.1,
+// further along the furrow on 52.4, at the far end on the far hit of its old burst). The floor's frame of each far hit:
+export const farAt = (): number[] => FAR_HITS.map((at) => floorFrameAt(secondsOf(at), secondsOf))
+export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear>; dust: { far: number[] }; dusk: ReturnType<typeof duskFrom> } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear(), dust: { far: farAt() }, dusk: duskFrom() })
 
 // The wreck of the acted frame `n` as one shape: an anchor over the whole page, with the state as its numbers. The last number: 1 from the place the wreck is settled.
 export function wreckShape(n: number): Shape {

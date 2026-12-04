@@ -8,6 +8,7 @@ import { makeFilmWounds } from '../../../arena/wounds'
 import { STUMP_FADE, makeStands, type Stands } from '../../../arena/wounds/stands'
 import { halfAt, landed, paneCuts, pillarCuts, type PaneCut, type PillarCut } from '../../../arena/wounds/cuts'
 import { fps } from '../../../arena/wounds/plan'
+import { now } from '../../../arena/wounds/stuff'
 import { PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
 import type { Kit } from '../../../arena/props'
 import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
@@ -29,8 +30,8 @@ export interface WreckBody {
   // For the reader and the test: what rides a clock of its own under the last beam (none when the body is made without `burstsAt`).
   rides: readonly { heap: boolean; index: number; lo: number; rest: number; pieces: readonly { mesh: THREE.InstancedMesh; at: number }[] }[]
   // Each thrown piece of the last beam, on a clock of its own: `after`, seconds after the first hit at which it leaves the floor; `x`, `y`, where (page pixels); `born`, the old
-  // frame it is first seen on; `rest`, the old frame by which all of its old burst lies.
-  fliers: readonly { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number }[]
+  // frame it is first seen on; `rest`, the old frame by which all of its old burst lies; `long`, the frames its flight takes.
+  fliers: readonly { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number; long: number }[]
   // The cracks of light in the floor (CRACK_SETS): hung in the old wounds' own space, so they lean as the floor leans.
   cracks: readonly Cracks[]
 }
@@ -114,7 +115,9 @@ interface Ride {
 // spray on its own (`far`, in the old order), no more than LATE frames after the hit. The flight itself is the old film's, frame for frame, read once when the body is made;
 // where it comes to lie is the old film's place.
 const CARRIED = 1600, NEAR = 0.25, LATE = 3
-interface Flier { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number; path: Float32Array; lies: Float32Array }
+// The old film's dusk falls in this many frames from its power-up (arena/roomlight.ts, the keys of ROOM: POWERUP to POWERUP + 20); from there its light is the dusk's.
+export const DUSK_FALLS = 20
+interface Flier { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number; long: number; path: Float32Array; lies: Float32Array; held: boolean }
 const filled = (a: ArrayLike<number>, i: number): boolean => { for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) if (a[i * 16 + k] !== 0) return true; return false }
 
 export interface WreckMake {
@@ -126,9 +129,20 @@ export interface WreckMake {
   // The seconds after the first hit on which the far end's pieces of each of the five old sprays fly.
   far?: readonly number[] | null
   carry?: { from: readonly [number, number]; to: readonly [number, number] } | null
-  // The cap's way kept clear: a far-end piece of the last spray that leaves the floor within `clear` pixels of `at` (page pixels) flies `after` seconds after the first hit
-  // (and no more than LATE frames later) in place of on the last hit. Left out: every piece of the last spray flies on the last hit.
-  cap?: { at: readonly [number, number]; clear: number; after: number } | null
+  // The cap's way kept clear, for the far-end pieces of the last spray that leave the floor within `clear` pixels of `at` (page pixels), one way or the other.
+  // `high`: they leave the floor on the last hit as every other piece of it does, from their old place moved by `from` (page pixels), and each flies ONE arc straight to the
+  // place the old film lays it, under `fall` (pixels a frame a frame), turning as it turns in the old flight; the one the old film lays lowest on the page comes down
+  // first, the n-th `lands[n]` seconds after the first hit. From there, and at the first fixed frame, each lies where the old film has it.
+  // `after`: they fly `after` seconds after the first hit (and no more than LATE frames later) in place of on the last hit, on the old film's own way.
+  // Left out: every piece of the last spray flies on the last hit, where and as the old film throws it.
+  cap?: { at: readonly [number, number]; clear: number; after?: number | null; high?: { from: readonly [number, number]; fall: number; lands: readonly number[] } | null } | null
+  // The dusk on the broken pieces of the floor. `from`: the floor's frame from which the pieces take the light the old film gives them at its power-up (CUE.POWERUP, where
+  // its dusk begins to fall) and after, each frame as far past the power-up as the floor's frame is past `from`; never lighter than the old film has them on that frame. From
+  // the frame the old dusk has fallen (POWERUP + DUSK_FALLS) they take the old film's light again, which is the same. Left out: the old film's light on every frame.
+  dusk?: { from: number } | null
+  // The dust of each old burst by its place: with `far` (the floor's frame of each old burst's hit at the far end) a puff is born on the hit a piece leaving the floor at its
+  // place would fly on. Left out: every puff of an old burst is born on that burst's own new hit, wherever it lies.
+  dust?: { far: readonly number[] } | null
   // The beam's light on the thrown and lifted stone. 'old' (and left out): the old film's, pale blue-white plates. 'side': dark stone lit only on the faces that look at the
   // beam (the director, 3:54 AM MT, December 4, from the sheet critic on the join: "big pale blue-grey slabs with no shading, lighter than the sky, read as card or ice";
   // "as dark as the floor they come from, the broken faces darker, lit only on the side toward the beam").
@@ -192,6 +206,8 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
   const rides: Ride[] = [], fliers: Flier[] = []
   if (make.burstsAt && make.burstsAt.length >= BREAKS.length) {
     const after = make.after, carry = make.carry, far = make.far
+    // How far along the machine's way from the first hit to the second a place lies, 0 to 1.
+    const shareOf = (x: number, y: number): number => { const dx = carry!.to[0] - carry!.from[0], dy = carry!.to[1] - carry!.from[1]; return Math.min(1, Math.max(0, ((x - carry!.from[0]) * dx + (y - carry!.from[1]) * dy) / (dx * dx + dy * dy))) }
     if (!after || after.length < BREAKS.length || !far || far.length < BREAKS.length || !carry) throw new Error('wreck body: the clocks of the last beam want the hits\' seconds and the machine\'s line')
     const many: THREE.InstancedMesh[] = []
     wounds.object.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) many.push(o as THREE.InstancedMesh) })
@@ -239,16 +255,60 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
         if (w.heap) { parts.push({ mesh, at, lies, now: new Float32Array(at.length * 16) }); return }
         at.forEach((i, k) => {
           const path = paths[n]!.get(i)!, born = first[n]![i]!, x = path[12]! + PAGE.w / 2, y = PAGE.h / 2 - path[13]!
-          const dx = carry.to[0] - carry.from[0], dy = carry.to[1] - carry.from[1]
-          const share = Math.min(1, Math.max(0, ((x - carry.from[0]) * dx + (y - carry.from[1]) * dy) / (dx * dx + dy * dy)))
+          const share = shareOf(x, y)
           const held = !!make.cap && x >= CARRIED && w.index === BREAKS.length - 1 && Math.hypot(x - make.cap.at[0], y - make.cap.at[1]) < make.cap.clear
-          const when = x < CARRIED ? (share < NEAR ? 0 : after[1]!) : (held ? make.cap!.after : far[w.index]!) + Math.min(LATE, born - w.lo) / fps
-          fliers.push({ mesh, at: i, after: when, x, y, born, rest, path, lies: lies.slice(k * 16, k * 16 + 16) })
+          const late = held ? make.cap!.after ?? null : null
+          const when = x < CARRIED ? (share < NEAR ? 0 : after[1]!) : (late ?? far[w.index]!) + Math.min(LATE, born - w.lo) / fps
+          fliers.push({ mesh, at: i, after: when, x, y, born, rest, long: FLIGHT, path, lies: lies.slice(k * 16, k * 16 + 16), held })
         })
       })
       if (w.heap) rides.push({ heap: w.heap, index: w.index, lo: w.lo, rest, parts })
     }
     if (late.parts.length) rides.push(late)
+    // The pieces by the cap's first place, each on one high arc of its own (see WreckMake.cap.high).
+    const high = make.cap?.high
+    if (high) {
+      const a = new THREE.Matrix4(), at = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), sa = new THREE.Vector3(), sb = new THREE.Vector3()
+      // (A piece the old film has shrunk to nothing has no turn to read: it keeps the other end's.)
+      const read = (m: Float32Array, o: number, q: THREE.Quaternion, sc: THREE.Vector3): boolean => {
+        if (!filled(m, o / 16) || Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!) < 1e-6 || Math.hypot(m[o + 4]!, m[o + 5]!, m[o + 6]!) < 1e-6 || Math.hypot(m[o + 8]!, m[o + 9]!, m[o + 10]!) < 1e-6) { sc.set(0, 0, 0); return false }
+        a.fromArray(m, o).decompose(at, q, sc)
+        return true
+      }
+      // A piece's own middle (its shape is not drawn about its mesh's zero), where a matrix of the old film puts it.
+      const middle = (f: Flier): THREE.Vector3 => { if (!f.mesh.geometry.boundingBox) f.mesh.geometry.computeBoundingBox(); return f.mesh.geometry.boundingBox!.getCenter(new THREE.Vector3()) }
+      const put = (m: Float32Array, o: number, c: THREE.Vector3): THREE.Vector3 => c.clone().applyMatrix4(a.fromArray(m, o))
+      // The old wounds' own space leans as the floor leans: the arc is laid out in the room's space (page pixels and true height) and brought back into the mesh's own,
+      // as the old film has that space on its last break.
+      poseOld(BREAKS[BREAKS.length - 1]!, 0, null)
+      const room = (mesh: THREE.Object3D): THREE.Matrix4 => { let top = mesh; while (top.parent) top = top.parent; top.updateMatrixWorld(true); return new THREE.Matrix4().copy(top.matrixWorld).invert().multiply(mesh.matrixWorld) }
+      // The one the old film lays nearest the bottom of the page comes down first, the one it lays highest up the page last.
+      fliers.filter((f) => f.held).sort((p, q) => p.lies[13]! - q.lies[13]! || p.at - q.at).forEach((f, n) => {
+        const frames = (high.lands[Math.min(n, high.lands.length - 1)]! - f.after) * fps
+        if (!(frames > 2)) throw new Error('wreck body: a piece by the cap wants to come down after it leaves the floor')
+        if (!filled(f.lies, 0)) throw new Error('wreck body: a piece by the cap has no place to lie in the old film')
+        const long = Math.ceil(frames), old = f.path, to = new Float32Array((long + 1) * 16), c = middle(f)
+        // The old flight's last moving frame: from there it lies (or is gone).
+        let still = FLIGHT
+        while (still > 1 && Array.from({ length: 16 }, (_, j) => j).every((j) => Math.abs(old[(still - 1) * 16 + j]! - old[FLIGHT * 16 + j]!) < 1e-6)) still--
+        const out = room(f.mesh), back = out.clone().invert(), p0 = put(old, 0, c).applyMatrix4(out), p1 = put(f.lies, 0, c).applyMatrix4(out)
+        p0.x += high.from[0]; p0.y -= high.from[1]
+        for (let k = 0; k < long; k++) {
+          const u = k / frames, turn = u * still, lo = Math.floor(turn), hi = Math.min(still, lo + 1)
+          const okA = read(old, lo * 16, qa, sa), okB = read(old, hi * 16, qb, sb)
+          if (!okA && !okB) continue
+          if (!okA) qa.copy(qb); else if (okB) qa.slerp(qb, turn - lo)
+          sa.lerp(sb, turn - lo)
+          // Its middle goes straight in time across the page and on one arc in height; it turns about its own middle.
+          a.compose(at.set(0, 0, 0), qa, sa)
+          const off = c.clone().applyMatrix4(a)
+          const mid = new THREE.Vector3(p0.x + (p1.x - p0.x) * u, p0.y + (p1.y - p0.y) * u, p0.z + (p1.z - p0.z) * u + high.fall * frames * frames * 0.5 * u * (1 - u)).applyMatrix4(back)
+          a.setPosition(mid.x - off.x, mid.y - off.y, mid.z - off.z).toArray(to, k * 16)
+        }
+        to.set(f.lies, long * 16)
+        f.path = to; f.long = long; f.x += high.from[0]; f.y += high.from[1]
+      })
+    }
     // The dust of each old burst: born on the floor's frame of its new hit, in this body's own shapes only.
     const seen = new Set<unknown>()
     wounds.object.traverse((o) => {
@@ -256,7 +316,15 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
       const a = g?.getAttribute?.('aLife') as THREE.BufferAttribute | undefined
       if (!a || a.itemSize !== 4 || !g.getAttribute('aWay') || seen.has(a)) return
       seen.add(a)
-      for (let i = 0; i < a.count; i++) { const n = (BREAKS as readonly number[]).indexOf(a.getX(i)); if (n >= 0 && a.getY(i) < 0.5) a.setX(i, make.burstsAt![n]!) }
+      const at = g.getAttribute('aAt') as THREE.BufferAttribute | undefined, dust = make.dust
+      if (dust && (dust.far.length < BREAKS.length || !at)) throw new Error('wreck body: the dust by its place wants the floor\'s frame of each far hit and each puff\'s place')
+      for (let i = 0; i < a.count; i++) {
+        const n = (BREAKS as readonly number[]).indexOf(a.getX(i))
+        if (n < 0 || a.getY(i) >= 0.5) continue
+        if (!dust) { a.setX(i, make.burstsAt![n]!); continue }
+        const x = at!.getX(i) + PAGE.w / 2, y = PAGE.h / 2 - at!.getY(i)
+        a.setX(i, x < CARRIED ? make.burstsAt![shareOf(x, y) < NEAR ? 0 : 1]! : dust.far[n]!)
+      }
       a.needsUpdate = true
     })
   }
@@ -271,6 +339,20 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     return { ...s, sheet: s.sheets.find((x) => x.g.index === index) ?? null, innerSheet: inner.sheets.find((x) => x.g.index === index) ?? null }
   })
   if (make.stone === 'side' && sideLit(wounds.object) < 1) throw new Error('wreck body: no thrown stone of the old film is found to light from the side')
+  // The dusk on the broken pieces: their stuff reads its room light from a number of this body's own (the old film's one number for all its wounds is left as it is).
+  const pieceDim = make.dusk ? { value: now.dim.value } : null
+  if (pieceDim) {
+    if (!(make.dusk!.from < CUE.POWERUP)) throw new Error('wreck body: the pieces\' dusk wants a floor\'s frame before the old power-up')
+    let found = 0
+    wounds.object.traverse((o) => {
+      const of = (o as THREE.Mesh).material
+      for (const m of Array.isArray(of) ? of : of ? [of] : []) {
+        const own = m as THREE.ShaderMaterial
+        if (own.isShaderMaterial && own.uniforms.uKey && own.uniforms.uDim === now.dim) { own.uniforms.uDim = pieceDim; found++ }
+      }
+    })
+    if (found < 1) throw new Error('wreck body: no broken piece of the old film is found to take the dusk')
+  }
   // The cracks of light: hung last, after everything of the old film has been found in the old body.
   const cracks = CRACK_SETS.map(makeCracks)
   for (const c of cracks) wounds.object.add(c.object)
@@ -279,6 +361,9 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
 
   const pose = (state: WreckState, how: WreckPose = {}): void => {
     const faded = how.faded ?? null, upright = how.upright ?? 0
+    // The pieces' dusk: the old film's light as far past its power-up as the floor's frame is past `from`, read out of the old pose first.
+    let dusk: number | null = null
+    if (pieceDim && state.floor >= make.dusk!.from && state.floor < CUE.POWERUP + DUSK_FALLS) { poseOld(Math.min(CUE.POWERUP + DUSK_FALLS, CUE.POWERUP + state.floor - make.dusk!.from), upright, faded); dusk = now.dim.value }
     // The bursts and the heaps of the last beam, each at its own frame: read out first, written back after the floor's pose.
     // 0: nothing of it yet. 1: flying, on its own clock. 2: it lies, and the floor's frame has not come to it. 3: the floor's frame has it as it lies.
     const how2 = rides.map((r) => {
@@ -298,10 +383,11 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
       if (state.floor >= CUE.WALK) return -3
       if (since === null) return -1
       const own = Math.floor((since - f.after) * fps + 1e-6)
-      return own < 0 ? -1 : own > FLIGHT ? (state.floor < f.rest ? -2 : -3) : own
+      return own < 0 ? -1 : own > f.long ? (state.floor < f.rest ? -2 : -3) : own
     })
     // The floor: the old pose at the old frame.
     poseOld(state.floor, upright, faded)
+    if (pieceDim) pieceDim.value = dusk === null ? now.dim.value : Math.min(dusk, now.dim.value)
     fliers.forEach((f, n) => {
       const k = frames[n]!
       if (k === -3) return
@@ -357,7 +443,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     object: wounds.object,
     pose,
     rides: rides.map((r) => ({ heap: r.heap, index: r.index, lo: r.lo, rest: r.rest, pieces: r.parts.flatMap((p) => p.at.map((at) => ({ mesh: p.mesh, at }))) })),
-    fliers: fliers.map((f) => ({ mesh: f.mesh, at: f.at, after: f.after, x: f.x, y: f.y, born: f.born, rest: f.rest })),
+    fliers: fliers.map((f) => ({ mesh: f.mesh, at: f.at, after: f.after, x: f.x, y: f.y, born: f.born, rest: f.rest, long: f.long })),
     cracks,
     dispose(): void { wounds.dispose(); for (const c of cracks) c.dispose(); for (const o of own) o.stands.dispose() }
   }
