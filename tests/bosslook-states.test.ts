@@ -84,7 +84,7 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     const a = falseWin(at('33.1'))
     const button = m.look.object.getObjectByName('boss-button')!
     const face = (button.children[0] as THREE.Mesh).material as THREE.MeshPhysicalMaterial
-    const read = (more: object): number[] => { stand(m, a.stand, { ...a.states, ...more }); return [face.color.r, face.color.g, face.color.b, face.emissive.r, face.emissive.g, face.emissive.b, button.position.z] }
+    const read = (more: object): number[] => { stand(m, a.stand, { ...a.states, ...more }); return [face.color.r, face.color.g, face.color.b, face.emissive.r, face.emissive.g, face.emissive.b, button.position.z, face.clearcoat, face.specularIntensity, face.envMapIntensity] }
     const open = read({ glass: 0 })
     expect(read({ glass: 1 })).toEqual(open)
     const pressed = read({ glass: 0, press: 1 })
@@ -92,8 +92,10 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     expect(pressed.slice(0, 6)).toEqual(open.slice(0, 6))
     expect(read({ glass: 0 })).toEqual(open)
     const bare = read({ glass: 0, bare: 1 })
-    expect([bare[3]! - open[3]!, bare[4]! - open[4]!, bare[5]! - open[5]!].map((v) => Number(v.toFixed(6)))).toEqual([...BARE.lift])
-    expect(bare.slice(0, 3)).toEqual(open.slice(0, 3))
+    expect(bare.slice(3, 6).map((v) => Number(v.toFixed(6)))).toEqual([...BARE.own])
+    expect(bare.slice(0, 3)).toEqual([0, 0, 0])
+    expect(bare.slice(7)).toEqual([0, 0, 0])
+    expect(bare[6]).toBe(open[6])
     expect(read({ glass: 0 })).toEqual(open)
     const panes: THREE.Mesh[] = []
     button.parent!.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && (me.material as THREE.Material).transparent && (me.material as THREE.MeshBasicMaterial).opacity === LID.clear) panes.push(me) })

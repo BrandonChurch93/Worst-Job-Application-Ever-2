@@ -29,7 +29,7 @@ export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, 
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
 export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42, bow: 0.16 } as const
-export const BARE = { lift: [0.52, 0.08, 0.003] } as const
+export const BARE = { own: [0.692, 0.122, 0.0139] } as const
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const WHITE = { colour: [3.4, 3, 2.4], reach: 26, deck: 0.5 } as const
@@ -209,7 +209,14 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     glint.position.x = (shut - 0.5) * (BTN.w + 2 * LID.over) * GLINT.reach
     glintMat.color.setRGB(GLINT.colour[0] * flash, GLINT.colour[1] * flash, GLINT.colour[2] * flash)
     const bare = Math.min(1, Math.max(0, s.bare ?? 0))
-    if (bare > 0) kit.button.emissive.setRGB(kit.button.emissive.r + BARE.lift[0] * bare, kit.button.emissive.g + BARE.lift[1] * bare, kit.button.emissive.b + BARE.lift[2] * bare)
+    if (bare > 0) {
+      const b = kit.button, e = b.emissive, rest = 1 - bare
+      e.setRGB(e.r * rest + BARE.own[0] * bare, e.g * rest + BARE.own[1] * bare, e.b * rest + BARE.own[2] * bare)
+      b.color.multiplyScalar(rest)
+      b.clearcoat *= rest
+      b.specularIntensity *= rest
+      b.envMapIntensity *= rest
+    }
     button.position.z -= PRESS.deep * Math.min(1, Math.max(0, s.press ?? 0))
     if (thrown) {
       const L = BURST.lid
