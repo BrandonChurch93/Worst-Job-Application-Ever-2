@@ -5,6 +5,7 @@
 // shown at an old film frame that this table bends to the new fight: one clock for the whole floor, so a small wound comes in the old order, not always on its own beat.
 // Each pillar and each pane has a clock of its own and breaks on its beat of the ledger. From SETTLED on everything is the old wreck as the first fixed frame has it.
 import { BORDER, CHANGE_OVER, LEDGER, SETTLED, eighthOf } from './wreck-ledger'
+import { CRACK_SETS, cracksAt, type CracksNow } from './wreck-cracks'
 
 // Seconds of the track at a place written as the cue sheet writes it: given by the clock folder.
 export type SecondsOf = (at: string) => number
@@ -23,6 +24,8 @@ export interface WreckState {
   heaps: (number | null)[]
   // Seconds from here to the border, the first fixed frame (nought or less from there on).
   toBorder: number
+  // The cracks of light in the floor (wreck-cracks.ts), by the index of CRACK_SETS: how far each has run and how bright it is.
+  cracks: CracksNow[]
 }
 
 // THE LAST BEAM, bars 52 to 54 (the director's polish order 1, 2:35 AM MT, December 4: "nothing lies still before it has fallen: the heaps of 52.1, 52.4, 54.1 land on their hits").
@@ -53,10 +56,12 @@ export const FLOOR_CLOCK: readonly (readonly [string, number])[] = [
   ['37.1', 9342], ['37.4', 9386],
   ['39.2', 9458], ['39.3', 9470], ['39.4', 9482], ['40.4', 9506], ['41.2', 9518],
   ['46.1', 9558], ['46.3', 9607], ['51.4+', 9837],
-  // The last beam. The furrow opens over the half beat before 52.1 and its head stands at the first burst's place, (1116,614), on 52.1 (old frame 9848), so that no piece is thrown
-  // from floor the furrow has not reached. The old film's fifth and last break (10018) stands on the hull's burst, 54.1, and the old beam's last frame (10046) two beats on, so
-  // that the dust of that burst is seen (the old body takes the beam's dust away with the beam's last frame). The bursts and the heaps have clocks of their own (BURST_HITS).
-  ['52.1', 9848], ['54.1', 10018], ['54.3', 10046],
+  // The last beam. THE FURROW'S HEAD GOES WITH THE MACHINE: the old furrow is born from (680,702) on old frame 9838 to (1952,451) on 9865, 47 pixels a frame, and the blast carries
+  // the machine straight in time from (870,665) on 52.1 to (1700,501) on 52.4 (the boss's table of record, v5). So the furrow opens over the half beat before 52.1 as far as the
+  // machine's first place (old frame 9842), runs under the machine to 52.4 (9860), and from there the floor runs on to the old film's fifth and last break (10018) on the hull's
+  // burst, 54.1: the furrow's last 250 pixels open past the machine in the first beat of bar 53. The old beam's last frame (10046) stands two beats after 54.1, so that the dust
+  // of that burst is seen (the old body takes the beam's dust away with the beam's last frame). The thrown pieces and the heaps have clocks of their own (BURST_HITS).
+  ['52.1', 9842], ['52.4', 9860], ['54.1', 10018], ['54.3', 10046],
   [BORDER, 10070]
 ]
 
@@ -78,23 +83,23 @@ export function wreckStateAt(seconds: number, secondsOf: SecondsOf): WreckState 
     if (b.thing === 'pillar') pillars[b.index] = settled ? 'old' : since(b.at)
     if (b.thing === 'pane') panes[b.index] = changed ? { first: 'old', again: null } : { first: since(b.at), again: b.again ? since(b.again) : null }
   }
-  return { floor: floorFrameAt(seconds, secondsOf), pillars, panes, bursts: BURST_HITS.map(since), heaps: HEAP_HITS.map(since), toBorder: secondsOf(BORDER) - seconds }
+  return { floor: floorFrameAt(seconds, secondsOf), pillars, panes, bursts: BURST_HITS.map(since), heaps: HEAP_HITS.map(since), toBorder: secondsOf(BORDER) - seconds, cracks: CRACK_SETS.map((c) => cracksAt(c, seconds, secondsOf)) }
 }
 
 // For a test and for the reader: the rows of the floor's clock in the order of the track.
 export const floorClockOrdered = (): boolean => FLOOR_CLOCK.every((r, i) => i === 0 || (eighthOf(r[0]) > eighthOf(FLOOR_CLOCK[i - 1]![0]) && r[1] >= FLOOR_CLOCK[i - 1]![1]))
 
 // The state as plain numbers, for the draw list (a shape's `v`), and back. -1: it stands, or not yet. -2: as the old wreck has it.
-// In order: the floor's frame; the count of pillars and each pillar; the count of panes and two numbers for each pane; the five bursts; the three heaps; the seconds to the border.
+// In order: the floor's frame; the count of pillars and each pillar; the count of panes and two numbers for each pane; the five bursts; the three heaps; the seconds to the border; the reach and the glow of each set of cracks.
 const num = (a: Age): number => (a === null ? -1 : a === 'old' ? -2 : a)
 const age = (n: number | undefined): Age => (n === undefined || n === -1 ? null : n === -2 ? 'old' : n)
 const secs = (n: number | undefined): number | null => (n === undefined || n < 0 ? null : n)
 export function packState(s: WreckState): number[] {
-  return [s.floor, s.pillars.length, ...s.pillars.map(num), s.panes.length, ...s.panes.flatMap((p) => [num(p.first), num(p.again)]), ...BURST_HITS.map((_, i) => num(s.bursts[i] ?? null)), ...HEAP_HITS.map((_, i) => num(s.heaps[i] ?? null)), s.toBorder]
+  return [s.floor, s.pillars.length, ...s.pillars.map(num), s.panes.length, ...s.panes.flatMap((p) => [num(p.first), num(p.again)]), ...BURST_HITS.map((_, i) => num(s.bursts[i] ?? null)), ...HEAP_HITS.map((_, i) => num(s.heaps[i] ?? null)), s.toBorder, ...CRACK_SETS.flatMap((_, i) => [s.cracks[i]?.reach ?? 0, s.cracks[i]?.glow ?? 0])]
 }
 export function unpackState(v: readonly number[]): WreckState {
   const count = v[1] ?? 0, glass = v[2 + count] ?? 0, from = 3 + count, after = from + glass * 2
   const panes: PaneAge[] = []
   for (let i = 0; i < glass; i++) { const again = age(v[from + i * 2 + 1]); panes.push({ first: age(v[from + i * 2]), again: typeof again === 'number' ? again : null }) }
-  return { floor: v[0] ?? 0, pillars: v.slice(2, 2 + count).map(age), panes, bursts: BURST_HITS.map((_, i) => secs(v[after + i])), heaps: HEAP_HITS.map((_, i) => secs(v[after + BURST_HITS.length + i])), toBorder: v[after + BURST_HITS.length + HEAP_HITS.length] ?? 0 }
+  return { floor: v[0] ?? 0, pillars: v.slice(2, 2 + count).map(age), panes, bursts: BURST_HITS.map((_, i) => secs(v[after + i])), heaps: HEAP_HITS.map((_, i) => secs(v[after + BURST_HITS.length + i])), toBorder: v[after + BURST_HITS.length + HEAP_HITS.length] ?? 0, cracks: CRACK_SETS.map((_, i) => ({ reach: v[after + BURST_HITS.length + HEAP_HITS.length + 1 + i * 2] ?? 0, glow: v[after + BURST_HITS.length + HEAP_HITS.length + 2 + i * 2] ?? 0 })) }
 }
