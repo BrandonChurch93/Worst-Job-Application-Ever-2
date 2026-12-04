@@ -25,7 +25,7 @@ R6. Then choreography shot by shot, then the build; what serves the plan is used
 R7. He does not approve the plan: each plan on one short page in the next status, no answer awaited; a rough pass (every sixth frame) at once when it plays.
 R8. All trials on the old fight are stopped, the fall too.
 R9. No go to render final, publish, merge to main or freeze. ElevenLabs held.
-Bases: wip/scene-fight 8fdcbd99, wip/scene-pinball 44b1af2a. Previews 61 to 63 with him 4:45 AM. Thursday's film = laid-940b6514; main b66ff094.
+Bases: wip/scene-fight 8fdcbd99, wip/scene-pinball 3b37d516. Previews 61 to 63 with him 4:45 AM. Thursday's film = laid-940b6514; main b66ff094.
 
 ## 3. Promised to him
 - A status at least every 2 working hours, at every finished unit and phase gate, at once for a rough pass or a decision.
