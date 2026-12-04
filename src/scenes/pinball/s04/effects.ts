@@ -47,6 +47,8 @@ export const E = {
   join: [0.3, 0.55, 0.78], joinSize: [0.8, 1, 1.2],
   // The flash at the wall where he rams the house, round his glass: its size (the house takes a harder blow than a slingshot gives).
   ram: 1.8,
+  // The flash at his rim where the steel ball strikes him (T103 c: seen on steelHit's own film picture): its size and how bright.
+  steel: 1.3, steelLevel: 1.6,
   // The blow climbs the wall from his strike to the sign in this many frames: the sign's flash, its ring's burst and its fire wait for it.
   climb: 2,
   // The jet at click3: its frames.
@@ -133,14 +135,14 @@ export const draw: Draw = (at, out) => {
   // EVERY BLOW HAS ITS FLASH (the kit's blow: full on its own frame and in the picture on the next, the law of two frames): small at the two banks
   // and the kick back, a ball and a half at the sign and at each steel ball, where the two meet.
   // (name, size, the steel ball that strikes him there or 0)
-  const blows: [string, number, number][] = [[N.bank1, E.crack, 0], [N.bank2, E.crack, 0], [N.signHit, E.ram, 0], [N.kickBack, E.crack, 0], [N.slingWire, E.sling, 0], ...N.steelHit.map((x, i): [string, number, number] => [x, 1, i + 1])]
+  const blows: [string, number, number][] = [[N.bank1, E.crack, 0], [N.bank2, E.crack, 0], [N.signHit, E.ram, 0], [N.kickBack, E.crack, 0], [N.slingWire, E.sling, 0], ...N.steelHit.map((x, i): [string, number, number] => [x, E.steel, i + 1])]
   blows.forEach(([name, size, steel], id) => {
     if (!hasFrame(name)) return
     const age = n - f(name)
     if (age < 0 || age >= E.blow) return
     const b = ballAt(f(name)), s = steel ? steelAt(steel, f(name)) : null
     // (On signHit the flash at him stands behind and around his glass, never over it: his arrow is read in the ram; the sign's face has its own below.)
-    fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow, around: name === N.signHit })
+    fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow, around: name === N.signHit, level: s ? E.steelLevel : 1 })
   })
 
   // THE RAM (T102 g, way A): IT IS THE HOUSE HE RAMS. He strikes the firehouse's wall under the sign, some three balls from the sign's middle. On
