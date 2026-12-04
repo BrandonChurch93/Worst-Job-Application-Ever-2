@@ -8,7 +8,7 @@ const ROWS: readonly LensRow[] = [
   { id: 'FI-01', from: '46.1', until: '47.1', he: [[620, 640, 0], [620, 640, 0]], a: WIDEST },
   { id: 'FI-02', from: '47.1', until: '48.1', he: [[620, 640, 0], [600, 644, 0]], side: -0.15, a: SIDE },
   { id: 'FI-03', from: '48.1', until: '49.1', he: [[600, 644, 0], [600, 644, 0]], side: -0.25, a: { on: 'arrow', az: -140, el: 2, lift: 12, tall: 120, fov: 60, open: 0 } },
-  { id: 'FI-04', from: '49.1', until: '50.1', he: [[600, 644, 0], [600, 644, 0]], side: 0.25, a: { on: 'boss', az: -68, el: 14, lift: 200, tall: 360, fov: 45, open: 0 } },
+  { id: 'FI-04', from: '49.1', until: '50.1', he: [[600, 644, 0], [600, 644, 0]], side: 0.25, a: { on: 'boss', az: -74, el: 14, lift: 200, tall: 360, fov: 45, open: 0 } },
   { id: 'FI-05', from: '50.1', until: '51.1', he: [[600, 644, 0], [600, 644, 0]], a: { on: 'mid', az: -90, el: 6, lift: 150, tall: 0, span: 0.72, fov: 36, open: 0 } },
   { id: 'FI-06', from: '51.1', until: '52.1', he: [[600, 644, 0], [640, 650, 150]], follow: true, side: -0.2, a: { on: 'arrow', az: -138, el: 6, lift: 70, tall: 240, fov: 50, open: 0 } },
   { id: 'FI-07', from: '52.1', until: '53.1', he: [[700, 655, 150], [700, 655, 150]], side: -0.15, a: SIDE },
