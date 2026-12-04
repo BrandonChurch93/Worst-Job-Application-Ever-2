@@ -108,7 +108,9 @@ export interface Stance {
   shed?: { since: number; to: Spot }
   calm?: number
   blast?: { x: number; y: number }
-  torn?: { by: Spot; spin: number }
+  torn?: { by: Spot; spin: number; size?: number; gone?: boolean }
+  glare?: number
+  claw?: { foot: string; size: readonly [number, number, number] }
 }
 
 const TIME = 60
@@ -439,18 +441,47 @@ const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
   const room = m.group.parent
   return room ? new THREE.Matrix4().copy(room.matrixWorld).invert().multiply(o.matrixWorld) : o.matrixWorld.clone()
 }
-// The cannon in his hands and thrown: the whole carriage is carried off its seat by so many pixels of the room and turned about the page's upright.
-const UPRIGHT = new THREE.Vector3(0, 1, 0)
-const seats = new WeakMap<THREE.Object3D, THREE.Quaternion>()
-const seated = (m: Machine): void => { const c = carriageOf(m), q = c ? seats.get(c) : undefined; if (c && q) { c.quaternion.copy(q); seats.delete(c) } }
-const tear = (m: Machine, t: { by: Spot; spin: number }): void => {
-  const c = carriageOf(m)
-  if (!c || !c.parent) return
-  seats.set(c, c.quaternion.clone())
+// The cannon in his hands and thrown: the carriage is carried off its seat by so many pixels of the room, turned flat about its own middle and, thrown far, drawn smaller about it.
+// Its yoke and hoses stay on the hull where they sat: the torn seat. Gone: the seat alone is left.
+// The eye's own glare swells on a blow; `glare` holds it to so many pixels across where the foot is to be the loud thing.
+const UPRIGHT = new THREE.Vector3(0, 0, 1)
+const glares = new WeakMap<Machine, THREE.Object3D | null>()
+const glareOf = (m: Machine): THREE.Object3D | null => {
+  if (!glares.has(m)) {
+    let hit: THREE.Object3D | null = null
+    m.look.object.traverse((o) => { if (!hit && o.children.some((k) => (k as THREE.Sprite).isSprite) && (o.children[1] as THREE.Mesh | undefined)?.isMesh) hit = o.children[1]! })
+    glares.set(m, hit)
+  }
+  return glares.get(m) ?? null
+}
+const TORN = { stays: [4, 5] } as const
+interface Kept { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3; v: boolean }
+const seats = new WeakMap<THREE.Object3D, Kept[]>()
+const seated = (m: Machine): void => {
+  const c = carriageOf(m), was = c ? seats.get(c) : undefined
+  if (!c || !was) return
+  for (const k of was) { k.o.position.copy(k.p); k.o.quaternion.copy(k.q); k.o.scale.copy(k.s); k.o.visible = k.v }
+  seats.delete(c)
+}
+const tear = (m: Machine, t: NonNullable<Stance['torn']>): void => {
+  const c = carriageOf(m), root = c?.children[0]
+  if (!c || !c.parent || !root) return
+  const stays = TORN.stays.map((i) => root.children[i]).filter((o): o is THREE.Object3D => o !== undefined)
+  const rest = root.children.filter((o) => !stays.includes(o))
+  seats.set(c, [c, ...stays, ...rest].map((o) => ({ o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), v: o.visible })))
   c.visible = true
-  inRoom(m, c).decompose(AT, TURN, SIZE)
-  const to = new THREE.Matrix4().compose(AT.add(new THREE.Vector3(t.by.x, -t.by.y, t.by.z)), new THREE.Quaternion().setFromAxisAngle(UPRIGHT, t.spin).multiply(TURN), SIZE)
+  if (t.gone) rest.forEach((o) => { o.visible = false })
+  const sat = stays.map((o) => inRoom(m, o))
+  const was = inRoom(m, c), room = m.group.parent
+  const mid = new THREE.Box3().setFromObject(c).getCenter(new THREE.Vector3())
+  if (room) mid.applyMatrix4(new THREE.Matrix4().copy(room.matrixWorld).invert())
+  const to = new THREE.Matrix4().makeTranslation(mid.x + t.by.x, mid.y - t.by.y, mid.z + t.by.z)
+    .multiply(new THREE.Matrix4().makeRotationAxis(UPRIGHT, t.spin))
+    .multiply(new THREE.Matrix4().makeScale(t.size ?? 1, t.size ?? 1, t.size ?? 1))
+    .multiply(new THREE.Matrix4().makeTranslation(-mid.x, -mid.y, -mid.z))
+    .multiply(was)
   to.premultiply(inRoom(m, c.parent).invert()).decompose(c.position, c.quaternion, c.scale)
+  stays.forEach((o, i) => { sat[i]!.premultiply(inRoom(m, root).invert()).decompose(o.position, o.quaternion, o.scale) })
 }
 // The share of the calm legs on a frame of a borrowed move: 1 at its first and last frame, 0 from `over` frames inside it.
 export const calmShare = (old: number | null, from: number, to: number, over: number): number => (old === null ? 0 : clamp(Math.max(1 - (old - from) / over, 1 - (to - old) / over)))
@@ -519,6 +550,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
       to.decompose(l.o.position, l.o.quaternion, l.o.scale)
     }
     if (lent) m.states.turret.put()
+    if (s.claw) m.look.object.getObjectByName(s.claw.foot)?.scale.multiply(new THREE.Vector3(...s.claw.size))
     const pools = poolsOf(m)
     if (old >= CUE.STRAFE) things.forEach((o, i) => { if (i > 0 && o.visible && !pools.some((k) => k.o === o)) { o.visible = false; o.userData.fightHid = true } })
     if (pin) {
@@ -531,6 +563,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     if (n >= at('33.1')) m.states.turret.shut()
     else if (s.torn) tear(m, s.torn)
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
+    if (s.glare !== undefined) { const g = glareOf(m); if (g && g.scale.x > s.glare) g.scale.setScalar(s.glare) }
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
     else level(m)
     shedPlate(m, s.shed ?? shedAt(n))
@@ -707,14 +740,14 @@ const fire: PartMaker = {
 }
 export const parts: Record<string, PartMaker> = { [FIRE]: fire }
 
-// A stamp of the foot: one round soft burst at the foot, no wider than the foot, with a white heart, gone in a few frames.
-export const STAMP = { r: 50, heart: 0.4, frames: 8, over: 40 } as const
+// A stamp of the foot: one round soft burst low at the foot, orange, with a small white heart, strongest on the beat and gone in a few frames.
+export const STAMP = { r: 150, heart: 0.25, frames: 8, over: 30, colour: [3, 1, 0.2] } as const
 export const stamp = (n: number, on: number, at: { x: number; y: number }, out: Flame[]): void => {
   const k = n - on
   if (k < 0 || k >= STAMP.frames) return
   const b = k / STAMP.frames, to = { x: at.x, y: at.y, z: STAMP.over }
-  out.push({ kind: 'puff', at: to, r: STAMP.r * (0.6 + 0.4 * ease(b)), colour: HOT, k: 0.9 * (1 - b), add: true })
-  out.push({ kind: 'puff', at: to, r: STAMP.r * STAMP.heart, colour: WHITE, k: (1 - b) * (1 - b), add: true })
+  out.push({ kind: 'puff', at: to, r: STAMP.r * (0.6 + 0.4 * ease(b)), colour: STAMP.colour, k: 0.9 * (1 - b), add: true })
+  out.push({ kind: 'puff', at: { ...to, z: to.z + 1 }, r: STAMP.r * STAMP.heart, colour: HOT, k: (1 - b) * (1 - b), add: true })
 }
 // The thrown plate catches the light as it flies: a small hot glint rides it from the leg to where it lies, with a short tail.
 export const GLINT = { r: 16, tail: 0.14, wide: 4 } as const
@@ -725,6 +758,20 @@ export const glint = (n: number, on: number, from: Spot, to: Spot, out: Flame[])
   const u = k / SHED.flight
   out.push({ kind: 'bar', from: p(Math.max(0, u - GLINT.tail)), to: p(u), wide: GLINT.wide, colour: HOT, k: 0.6 })
   out.push({ kind: 'puff', at: p(u), r: GLINT.r, colour: WHITE, k: 0.85, add: true }, { kind: 'glow', at: p(u), colour: HOT, power: 0.4, reach: 160 })
+}
+// A seat tearing: a small hot burst and a fan of thin short sparks thrown one way over the page, each thinner toward its tail.
+export const SHOWER = { frames: 7, sparks: 7, far: 110, fan: 0.8, tail: 0.22, wide: 1.1, burst: 16, high: 46 } as const
+export const shower = (n: number, on: number, at: Spot, away: number, out: Flame[]): void => {
+  const k = n - on
+  if (k < 0 || k >= SHOWER.frames) return
+  const b = (k + 1) / SHOWER.frames
+  out.push({ kind: 'puff', at, r: SHOWER.burst * (0.5 + 0.5 * ease(b)), colour: HOT, k: 0.8 * (1 - b), add: true })
+  for (let i = 0; i < SHOWER.sparks; i++) {
+    const a = away + SHOWER.fan * (((i + 0.5) / SHOWER.sparks) * 2 - 1), far = SHOWER.far * (0.55 + (0.45 * ((i * 3) % SHOWER.sparks)) / SHOWER.sparks)
+    const p = (u: number): Spot => ({ x: at.x + Math.cos(a) * far * u, y: at.y + Math.sin(a) * far * u, z: Math.max(0, at.z + SHOWER.high * (0.4 + (0.6 * ((i * 5) % SHOWER.sparks)) / SHOWER.sparks) * 4 * u * (1 - u)) })
+    const tail = Math.max(0, b - SHOWER.tail), half = (tail + b) / 2
+    out.push({ kind: 'bar', from: p(tail), to: p(half), wide: SHOWER.wide / 2, colour: HOT, k: 0.5 * (1 - b) }, { kind: 'bar', from: p(half), to: p(b), wide: SHOWER.wide, colour: HOT, k: 0.9 * (1 - b) })
+  }
 }
 // A plate bursting off: a hot burst with a white core, and sparks thrown out from the place, each on its own low arc, for a few frames.
 export const sparks = (n: number, on: number, at: Spot, out: Flame[]): void => {
