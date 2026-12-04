@@ -83,8 +83,10 @@ export interface RoomState {
 // `ring`: its middle (page pixels), how far out it has run, how high it stands and how thick it is (0 to 1). `seams`: by slab, how thick the puff along
 // its seams is (0 to 1) and how far it has risen (0 to 1).
 export interface RoomDust {
-  ring?: { x: number; y: number; r: number; wide: number; thick: number }
+  ring?: { x: number; y: number; r: number; wide: number; thick: number; deep?: number; flat?: boolean }
   seams?: readonly ({ thick: number; spread: number } | undefined)[]
+  // Ash adrift round a place: the place on the page and how many seconds it has drifted.
+  ash?: { x: number; y: number; t: number }
 }
 
 export type RoomLight = (e: Emitter) => void
@@ -273,6 +275,51 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     rocks.add(m)
     return m
   })
+  // The same dust lying flat on the floor as a band that runs outward (a stamp's ring: `flat`), so a lens that looks down on the floor sees a whole
+  // ring and not only the near and the far wall. Soft at both rims, its grain clouds. Its running rim is the pale dust and what trails behind it the
+  // floor's dark grit, so it reads on a pale slab as on a dark one.
+  const flatStuff = new THREE.ShaderMaterial({
+    uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uGrit: { value: new THREE.Vector3(ROOM_DUST.stamps.grit[0], ROOM_DUST.stamps.grit[1], ROOM_DUST.stamps.grit[2]) }, uThick: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying vec2 vAt;
+      void main() {
+        vAt = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uDim, uThick;
+      uniform vec3 uDust, uGrit;
+      varying vec2 vAt;
+      ${dustNoise}
+      void main() {
+        float rad = length( vAt );
+        float band = smoothstep( 0.5, 0.8, rad ) * ( 1.0 - smoothstep( 0.9, 1.0, rad ) );
+        float cloud = 0.6 * dustNoise( vAt * 7.0 + 11.0 ) + 0.4 * dustNoise( vAt * 2.6 + 3.0 );
+        float grain = 0.5 + 0.5 * smoothstep( 0.15, 0.85, cloud );
+        vec3 tone = mix( uGrit, 1.2 * uDust, smoothstep( 0.78, 0.92, rad ) * ( 0.6 + 0.4 * cloud ) );
+        gl_FragColor = vec4( tone * ( 0.22 + 0.78 * uDim ), uThick * band * grain );
+      }`,
+    side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false
+  })
+  const flatGeo = new THREE.RingGeometry(0.46, 1, 96, 1)
+  const flat = new THREE.Mesh(flatGeo, flatStuff)
+  flat.frustumCulled = false
+  flat.visible = false
+  rocks.add(flat)
+  // Ash adrift (bars 17 and 18, while he lies): a few small flecks that rise slowly and are carried one way, each born small, grown and gone again.
+  // Where each fleck is comes from the seconds drifted alone; nothing is kept from frame to frame.
+  const ashGeo = new THREE.IcosahedronGeometry(1, 0)
+  const ashStuff = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: ROOM_DUST.ash.thick, depthWrite: false, toneMapped: false, fog: false })
+  const ash = new THREE.InstancedMesh(ashGeo, ashStuff, ROOM_DUST.ash.count)
+  ash.frustumCulled = false
+  ash.visible = false
+  rocks.add(ash)
+  const ashAt = new THREE.Matrix4()
+  const frac = (v: number): number => v - Math.floor(v)
   const seamStuffs = SLABS.map((_, i) => new THREE.ShaderMaterial({
     uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 }, uSeed: { value: i * 7.3 } },
     vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
@@ -504,12 +551,35 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       ringStuff.uniforms.uThick!.value = dust!.ring!.thick
     }
     ring.forEach((m, j) => {
-      const r = ringOn ? dust!.ring!.r - j * ROOM_DUST.ring.deep : 0
+      const r = ringOn ? dust!.ring!.r - j * (dust!.ring!.deep ?? ROOM_DUST.ring.deep) : 0
       m.visible = ringOn && r > 1
       if (!m.visible) return
       m.position.set(dust!.ring!.x - 960, 540 - dust!.ring!.y, 0)
       m.scale.set(r, r, dust!.ring!.wide * (1 - (0.5 * j) / ROOM_DUST.ring.walls))
     })
+    flat.visible = ringOn && !!dust!.ring!.flat
+    if (flat.visible) {
+      flatStuff.uniforms.uDim!.value = lamp.light
+      flatStuff.uniforms.uThick!.value = dust!.ring!.thick
+      flat.position.set(dust!.ring!.x - 960, 540 - dust!.ring!.y, ROOM_DUST.stamps.lies)
+      flat.scale.set(dust!.ring!.r, dust!.ring!.r, 1)
+    }
+    ash.visible = !!dust?.ash
+    if (ash.visible) {
+      const A = ROOM_DUST.ash, d = dust!.ash!, g = 0.22 + 0.78 * lamp.light
+      ashStuff.color.setRGB(A.colour[0] * g, A.colour[1] * g, A.colour[2] * g)
+      for (let i = 0; i < A.count; i++) {
+        const turn = d.t / A.life + frac(i * 0.6180339887), go = Math.floor(turn), p = turn - go, age = p * A.life
+        const h = (k: number): number => frac(Math.sin((i + 1) * 12.9898 + (go + 1) * 78.233 + k * 37.719) * 43758.5453)
+        const far = A.reach[0] + (A.reach[1] - A.reach[0]) * Math.sqrt(h(1)), ang = 2 * Math.PI * h(2)
+        const x = d.x + Math.cos(ang) * far + A.drift[0] * age + A.sway * Math.sin(2 * Math.PI * (p + h(3)))
+        const y = d.y + Math.sin(ang) * far + A.drift[1] * age
+        const z = A.high[0] + (A.high[1] - A.high[0]) * h(4) + A.rise * age
+        const size = (A.size[0] + (A.size[1] - A.size[0]) * h(5)) * Math.sin(Math.PI * p)
+        ash.setMatrixAt(i, ashAt.makeScale(size, size, size).setPosition(x - 960, 540 - y, z))
+      }
+      ash.instanceMatrix.needsUpdate = true
+    }
     seamDust.forEach((m, i) => {
       const d = dust?.seams?.[i]
       m.visible = !!d && d.thick > 0.004
@@ -544,6 +614,10 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       crustStuff.dispose()
       ringStuff.dispose()
       ringGeo.dispose()
+      flatStuff.dispose()
+      flatGeo.dispose()
+      ashStuff.dispose()
+      ashGeo.dispose()
       for (const m of seamStuffs) m.dispose()
       for (const m of seamDust) m.geometry.dispose()
       crust.geometry.dispose()
@@ -638,7 +712,20 @@ export const ROOM_DUST = {
   seam: { wide: 80, thick: 1 },
   // 21.1, the spear leg comes down on him: dust at the spear's point (the crater's middle), which the cue sheet has thinning at 22.1. It bursts out to
   // `reach` fast and then hangs; `wide` is how high it stands.
-  puff: { at: { x: 275, y: 517 }, hit: '21.1', gone: '22.1', from: 24, reach: 190, wide: 120, thick: 0.9 }
+  puff: { at: { x: 275, y: 517 }, hit: '21.1', gone: '22.1', from: 24, reach: 190, wide: 120, thick: 0.9 },
+  // THE THREE STAMPS (the director's order 9, 6:30 AM MT Dec 4, by the lead's word: the foot is the loud thing, on each landing the ground answers): a
+  // dust ring from the foot, low and fast, gone in half a beat, so the three count as three. `hits`: the cue each foot lands on, the cue its ring is
+  // gone by, and where the foot lands on the page (MEASURED by the arena helper, 6:37 AM MT, from the machine's own aim on wiring's join 0811367c: if a foot moves, these move). It runs from `from` out to `reach`, most of the way in its first frames; `wide`: how high
+  // it stands; `deep`: how far apart its walls stand; `lies`: how high over the floor its flat band lies; `grit`: the dark of what trails behind its pale rim. `on`: false leaves the three out.
+  stamps: {
+    on: true, from: 40, reach: 300, wide: 30, thick: 1, deep: 15, lies: 10, grit: [0.2, 0.17, 0.15],
+    hits: [{ at: '30.3', gone: '30.3+', x: 547, y: 571 }, { at: '30.3+', gone: '30.4', x: 534, y: 617 }, { at: '30.4', gone: '30.4+', x: 537, y: 648 }]
+  },
+  // ASH ADRIFT WHILE HE LIES (order 9, point 2: bars 17 to 18, nothing moves in the picture for three seconds): from `from` until `until`, the two cuts
+  // of that lens, `count` flecks drift round `at` (where he lies, MEASURED by the arena helper from the hero cell on join 0811367c): born `reach` pixels
+  // from it and `high` over the floor, rising `rise` and carried `drift` pixels a second, swaying `sway`, each living `life` seconds, `size` pixels
+  // across at its largest; `colour`: dark, so it reads on the pale slab he lies on. `on`: false leaves it out.
+  ash: { on: false, from: '17.1', until: '18.3', at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 15, drift: [20, -7], sway: 7, life: 3.4, size: [1.3, 3], thick: 0.8, colour: [0.17, 0.16, 0.16] }
 } as const
 export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
   { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
@@ -667,7 +754,9 @@ export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; do
 // `wide`: how high the ring stands. `seam`: the puff along a struck slab's seams: how high it stands at the last (`wide`) and how thick it is at the first.
 export function roomDustAt(n: number): RoomDust | undefined {
   const g = ROOM_DUST.ring, hit = exact(g.hit)
-  const out: { ring?: RoomDust['ring']; seams?: ({ thick: number; spread: number } | undefined)[] } = {}
+  const out: { ring?: RoomDust['ring']; seams?: ({ thick: number; spread: number } | undefined)[]; ash?: RoomDust['ash'] } = {}
+  const A = ROOM_DUST.ash
+  if (A.on && n >= exact(A.from) && n < exact(A.until)) out.ash = { x: A.at.x, y: A.at.y, t: (n - exact(A.from)) / GRID.fps }
   if (n > hit && n < exact(g.gone)) {
     const u = (n - hit) / (exact(g.over) - hit)
     out.ring = { x: g.at.x, y: g.at.y, r: g.from + (g.him - g.from) * u, wide: g.wide, thick: g.thick * clamp((n - hit) / 3) * (1 - ramp(n, g.past, g.gone)) }
@@ -677,6 +766,13 @@ export function roomDustAt(n: number): RoomDust | undefined {
     const u = (n - exact(f.hit)) / (exact(f.gone) - exact(f.hit)), burst = 1 - (1 - u) ** 4
     out.ring = { x: f.at.x, y: f.at.y, r: f.from + (f.reach - f.from) * burst, wide: f.wide * (0.5 + 0.5 * burst), thick: f.thick * (1 - u) * (1 - u) }
   }
+  const t = ROOM_DUST.stamps
+  if (t.on && !out.ring) for (const h of t.hits) {
+    const a = exact(h.at), b = exact(h.gone)
+    if (n < a || n >= b) continue
+    const u = (n - a) / (b - a), burst = 1 - (1 - u) ** 3
+    out.ring = { x: h.x, y: h.y, r: t.from + (t.reach - t.from) * burst, wide: t.wide, thick: t.thick * clamp((n - a) / 2) * (1 - u * u), deep: t.deep, flat: true }
+  }
   for (const h of ROOM_HITS) {
     const a = exact(h.at), b = exact(h.gone)
     if (n < a || n >= b) continue
@@ -684,7 +780,7 @@ export function roomDustAt(n: number): RoomDust | undefined {
     out.seams ??= SLABS.map(() => undefined)
     out.seams[h.slab] = { thick: ROOM_DUST.seam.thick * (1 - u) * (1 - u), spread: 0.3 + 0.7 * Math.sqrt(u) }
   }
-  return out.ring || out.seams ? out : undefined
+  return out.ring || out.seams || out.ash ? out : undefined
 }
 export function roomSlabsAt(n: number): RoomSlab[] | undefined {
   const k = thrown(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
