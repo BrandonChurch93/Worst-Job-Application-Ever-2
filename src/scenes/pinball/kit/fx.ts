@@ -490,18 +490,22 @@ const BLOW = { wide: 0.75, next: 0.7, light: 1, lift: 1.5, hole: 0.54 }
  *  `puff`: A PUFF ON THE FLOOR where he lands: give x0 = x1 = his place and z the floor; it spreads low and outward and is gone in 6 frames
  *  (`frames` sets another life for either kind).
  *  `grit: true` (T112 j: "grit falling where the leaf meets the brick as he shoves"; for a fall seen small, in a low or a wide view): the same
- *  fall as GRIT: each piece a handful of small hard grains, brick's dark red and mortar's pale grey, with a thin veil of dust between them,
- *  falling nearly twice as far in the same frames (past the top of his glass from a lintel over him) and hardly drifting. More grains at a
- *  higher level. Not for a puff. NOT YET A STEP: the sheet critic read it at 8:26 AM MT December 4 as specks hanging, not grit falling; it is
- *  being mended and no scene calls it until it has his read. */
-export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: number; y: number; z: number }; age: number; level?: number; puff?: boolean; frames?: number; grit?: boolean }): void {
-  const life = Math.max(3, a.frames ?? (a.puff ? DUST.puffLife : DUST.life))
+ *  fall as GRIT: small sharp grains in the brick's own dusty colour, each with a short streak above it, falling a ball's height and
+ *  in four frames and hardly drifting, a thin fall of dust behind them; each grain is gone when it has fallen `drop` balls (1.5 if left
+ *  out: give the height of the ledge over the floor, or less to end it over his arrow). It falls for `frames` (8 if left out: the grains
+ *  leave over the first six tenths of them). More grains at a higher level. Not for a puff. GIVE `from.y` THE WALL'S FACE, not the
+ *  wall's middle: a grain inside the brick is hidden by it (SEEN: at the firehouse lintel's own y the grains showed only through the door). */
+export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: number; y: number; z: number }; age: number; level?: number; puff?: boolean; frames?: number; grit?: boolean; drop?: number }): void {
+  const life = Math.max(3, a.frames ?? (a.puff ? DUST.puffLife : a.grit ? GRIT.life : DUST.life))
   if (a.age < 0 || a.age >= life) return
   const x0 = Math.min(a.from.x0, a.from.x1)
   const w = Math.abs(a.from.x1 - a.from.x0)
-  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(2, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life, 0, 0, a.grit && !a.puff ? 1 : 0] })
+  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(2, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life, 0, 0, a.grit && !a.puff ? Math.max(0.25, a.drop ?? GRIT.drop) * BALL : 0] })
 }
 const DUST = { life: 20, puffLife: 6, puffs: 14 }
+// Grit (the sheet critic, 8:26 AM MT December 4: "small sharp grains in the brick's own dusty colour, each with a short streak downward ... a
+// thin dust fall behind them"): a piece's half width and half length in pixels of the table, a grain's half width (least, most), its streak.
+const GRIT = { wide: 30, long: 36, grain: [1.4, 2.1], streak: 4, drop: 1.5, life: 8 }
 /** HIS FIRE IS KNOCKED OUT BY A BLOW (T114 g 3), REAL: a puff of grey smoke at his place on the blow's frame, thrown the way he is thrown,
  *  slowing, spreading and rising, gone in `frames` (12 if left out). `at`: his place on the blow's frame, in balls; `way`: the way he is thrown
  *  (any length; only its direction counts); `far`: how far the smoke's front runs, in balls (3 if left out: it leaps ahead of him and hangs, and he rolls on under it); `age`: frames since the blow;
@@ -988,16 +992,16 @@ varying vec2 vUv;
 varying float vK;
 varying float vHigh;
 varying float vSeed;
+varying float vFall;
 void main() {
   float t = uAge / 60.0;
   // Each puff leaves a little after the blow, falls at its own speed and drifts out from the wall.
-  float mine = max(0.0, t - aSeed.y * 0.06);
+  float mine = max(0.0, t - aSeed.y * mix(0.06, 0.01 * uLife, step(0.5, uGrit)));
   vec3 p = vec3((aSeed.x - 0.5) * uW, -(4.0 + 46.0 * aSeed.z) * mine, -(30.0 + 70.0 * aSeed.z) * mine - 260.0 * mine * mine);
   float size = (5.0 + 12.0 * aSeed.y) * (1.0 + 4.0 * mine);
-  // As grit: each piece is a handful of small hard grains (the fragment's), falling nearly twice as far and hardly spreading.
-  p.z *= 1.0 + 0.8 * uGrit;
-  p.y *= 1.0 - 0.6 * uGrit;
-  size = mix(size, (15.0 + 11.0 * aSeed.y) * (1.0 + 1.2 * mine), uGrit);
+  // As grit: each piece is up to six grains (the fragment's), FALLING: a ball's height and more in four frames, faster as they go,
+  // hardly drifting out from the wall.
+  if (uGrit > 0.5) p = vec3((aSeed.x - 0.5) * uW, -(3.0 + 10.0 * aSeed.z) * mine, -(1000.0 + 400.0 * aSeed.z) * mine - 3000.0 * mine * mine);
   vSeed = aSeed.y * 13.0 + aSeed.z * 7.0;
   if (uPuff > 0.5) {
     // A puff on the floor: out and low from the place of the blow, fast at first.
@@ -1015,12 +1019,20 @@ void main() {
     size = (13.0 + 13.0 * aSeed.y) * (1.0 + 7.0 * t);
   }
   vec4 c = modelViewMatrix * vec4(p, 1.0);
-  c.xy += position.xy * size;
-  // How high over the place it was given (a puff's floor) this corner of the piece stands, in pixels: a puff fades to nothing before the floor.
   vec3 zv = (modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz;
+  // A piece of grit is laid along the fall as the lens sees it (the table's upright), ${GRIT.wide} pixels to each side and ${GRIT.long} up and down.
+  vec2 fallDir = normalize(zv.xy + vec2(0.0, 0.0001));
+  if (uGrit > 0.5) c.xy += position.x * ${GRIT.wide.toFixed(1)} * vec2(fallDir.y, -fallDir.x) + position.y * ${GRIT.long.toFixed(1)} * fallDir;
+  else c.xy += position.xy * size;
+  // How high over the place it was given (a puff's floor) this corner of the piece stands, in pixels: a puff fades to nothing before the floor.
   vHigh = uPuff > 0.5 ? p.z + dot(zv, vec3(position.xy * size, 0.0)) / dot(zv, zv) : 999.0;
   vUv = position.xy;
   vK = clamp(uAge / uLife, 0.0, 1.0) * step(0.0001, mix(mine, 1.0, uPuff));
+  // The first grains leave on the blow's own frame, the last when six tenths of its frames have gone: it falls through all of them.
+  if (uGrit > 0.5) vK = step(aSeed.y * 0.01 * uLife, t) * max(0.001, clamp(uAge / uLife, 0.0, 1.0));
+  // How far this corner of a piece of grit has fallen from the place it was shaken from, in pixels: no grain is drawn above that place
+  // and each is gone when it has fallen as far as it was given (uGrit): it does not fall through the floor, or onto him.
+  vFall = -p.z - position.y * ${GRIT.long.toFixed(1)};
   gl_Position = projectionMatrix * c;
 }`,
     fragmentShader: /* glsl */ `
@@ -1031,6 +1043,7 @@ varying vec2 vUv;
 varying float vK;
 varying float vHigh;
 varying float vSeed;
+varying float vFall;
 void main() {
   float d = length(vUv);
   // A puff on the floor is there on its own frame (no fade in) and paler than the fall from a ledge: it lies on a dark floor.
@@ -1039,19 +1052,23 @@ void main() {
   if (uPuff > 1.5) { gl_FragColor = vec4(vec3(0.36, 0.35, 0.34) * a * 0.9, 0.75 * a); return; }
   // Grit is brick-warm and covers what lies behind it: it reads small, on a pale wall as on a dark one.
   if (uGrit > 0.5) {
-    // Nine places on the piece, a grain in most of them, each at its own spot and of its own size: brick's dark red or mortar's pale grey, hard at
-    // its edge. A thin veil of dust between them. More grains at a higher level.
-    vec2 g = (vUv * 0.5 + 0.5) * 3.0;
-    vec2 cell = floor(g);
-    float h1 = fract(sin(dot(cell + vSeed, vec2(12.9898, 78.233))) * 43758.5453);
+    // Twenty-eight places on the piece (seven side by side, four high), a grain in about half of them, each at its own place and of its own size: a small sharp head in the brick's
+    // own red (one in four mortar's pale grey) with a short streak above it, the way it came. A thin fall of dust behind them.
+    float u = (vUv.x * 0.5 + 0.5) * 7.0;
+    float w = (vUv.y * 0.5 + 0.5) * 4.0;
+    float h1 = fract(sin(dot(vec2(floor(u), floor(w)) + vSeed, vec2(12.9898, 78.233))) * 43758.5453);
     float h2 = fract(h1 * 57.31);
     float h3 = fract(h1 * 113.7);
-    float r = 0.1 + 0.13 * h1;
-    float grain = (1.0 - smoothstep(r * 0.6, r, length(fract(g) - (0.25 + 0.5 * vec2(h2, h3))))) * step(0.6 - 0.25 * uLevel, h3);
-    float fade = smoothstep(0.0, 0.08, vK) * (1.0 - vK * vK) * min(1.0, uLevel);
-    float veil = (1.0 - smoothstep(0.2, 1.0, d)) * 0.2 * fade;
+    float r = ${GRIT.grain[0].toFixed(1)} + ${(GRIT.grain[1] - GRIT.grain[0]).toFixed(1)} * h1;
+    float dx = (fract(u) - (0.3 + 0.4 * h2)) * ${(GRIT.wide * 2 / 7).toFixed(2)};
+    float dy = (fract(w) - (0.15 + 0.3 * h3)) * ${(GRIT.long * 2 / 4).toFixed(2)};
+    // The grain itself is whole; the streak above it is fainter and dies upward.
+    float body = abs(dy) <= r ? 1.0 : dy > 0.0 ? 0.45 * (1.0 - smoothstep(r, r + ${GRIT.streak.toFixed(1)}, dy)) : 0.0;
+    float grain = (1.0 - smoothstep(r * 0.6, r, abs(dx))) * body * step(0.85 - 0.3 * uLevel, fract(h1 * 271.3));
+    float fade = (1.0 - vK * vK) * step(0.0005, vK) * min(1.0, uLevel) * step(0.0, vFall) * (1.0 - smoothstep(0.7 * uGrit, uGrit, vFall));
+    float veil = (1.0 - smoothstep(0.1, 1.0, d)) * 0.16 * fade;
     float ga = grain * fade;
-    gl_FragColor = vec4(mix(vec3(0.3, 0.16, 0.1), vec3(0.6, 0.54, 0.46), step(0.6, h2)) * ga + vec3(0.5, 0.45, 0.39) * veil * 0.5, min(1.0, ga + veil * 0.4));
+    gl_FragColor = vec4(mix(vec3(0.52, 0.09, 0.045), vec3(0.42, 0.3, 0.24), step(0.75, h2)) * ga + vec3(0.3, 0.2, 0.16) * veil * 0.5, min(1.0, 0.95 * ga + veil * 0.4));
     return;
   }
   gl_FragColor = vec4(vec3(0.5, 0.45, 0.39) * a * mix(0.55, 1.7, uPuff), mix(0.3, 0.6, uPuff) * a);
