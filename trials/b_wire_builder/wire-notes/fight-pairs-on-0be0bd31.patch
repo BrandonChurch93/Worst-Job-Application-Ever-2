@@ -1,0 +1,93 @@
+diff --git a/src/film-clock.ts b/src/film-clock.ts
+index 3205c1a7..845b5223 100644
+--- a/src/film-clock.ts
++++ b/src/film-clock.ts
+@@ -105,6 +105,16 @@ export const restFrameNow = (): number | null => (REST.on && own !== null && own
+ // The fight's own frame (the score's base and on, to the end of the score and past it) for a frame of the file. The frame of the file that is on the screen answers
+ // with the frame as played, so the fight goes on through a rest; any other answers with the last frame it is played on.
+ export const fightOwn = (file: number): number => (file <= OLD.from ? file : (own !== null && Math.abs(fileFilm(own) - file) < 1e-6 ? own : fightFilm(file)) - BEFORE)
++// The fight as it is played, frame by frame: the fight's own frame and the frame of the file that is on the screen at that moment. With the fight's length off:
++// the frames the file gives the fight, each with itself. With it on, a frame of the file that is held stands in one pair for every frame it is held.
++let paired: (readonly [number, number])[] | null = null
++export const fightPairs = (): readonly (readonly [own: number, file: number])[] => {
++  if (paired) return paired
++  paired = []
++  const frames = FIGHT_ON ? fightPlayedFrames() : FIGHT_ROOM
++  for (let n = OLD.from; n < OLD.from + frames; n++) paired.push([n, FIGHT_ON ? fileFilm(n + BEFORE) : n])
++  return paired
++}
+ export const FIGHT_BREATH = SILENT
+ // The frames the unit is played longer before the fight begins.
+ export const FIGHT_BEFORE = BEFORE
+diff --git a/tests/wire-film-clock.test.ts b/tests/wire-film-clock.test.ts
+index 63beade1..9094441a 100644
+--- a/tests/wire-film-clock.test.ts
++++ b/tests/wire-film-clock.test.ts
+@@ -7,7 +7,7 @@ import { fightEvents } from '../src/boss/fight/events'
+ import { BREATH, SCORE, beatAt, breathAt, fightFrames, setBreathSilence, breathSilence } from '../src/boss/fight/score'
+ import { config, unitStart } from '../src/config'
+ import { CUE, type CueName } from '../src/boss/film/cues'
+-import { FIGHT_BEFORE, FIGHT_ON, FIGHT_ROOM, FIGHT_UNIT, POWER_UP, POWER_UP_FRAMES, ROUND_ONE, fightFilm, fightRoomProblem, scoreBeatAt, scoreBreathAt, scoreFrames } from '../src/film/fight'
++import { FIGHT_BEFORE, FIGHT_ON, FIGHT_ROOM, FIGHT_UNIT, POWER_UP, POWER_UP_FRAMES, ROUND_ONE, fightFilm, fightPairs, fightRoomProblem, scoreBeatAt, scoreBreathAt, scoreFrames } from '../src/film/fight'
+ import { powerUpBeats, powerUpProblem } from '../src/film/takes'
+ 
+ describe('the film clock beside the config', () => {
+@@ -70,4 +70,13 @@ describe('the film clock beside the config', () => {
+     expect(SCORE.frames).toBeGreaterThan(FIGHT_ROOM)
+     expect(fightRoomProblem()).toBe(FIGHT_ON ? null : `the fight is ${SCORE.frames - FIGHT_ROOM} frames longer than its room and is not whole`)
+   })
++
++  it('pairs every played frame of the fight with the frame of the file on the screen then: with the fight\'s length off, the frames of its room, each with itself', () => {
++    const pairs = fightPairs()
++    expect(pairs.length).toBe(FIGHT_ON ? SCORE.frames : FIGHT_ROOM)
++    expect(pairs[0]).toEqual([order.fightLong.from, order.fightLong.from])
++    expect(pairs[pairs.length - 1]![1]).toBe(order.fightLong.until - 1)
++    if (!FIGHT_ON) expect(pairs).toEqual(Array.from({ length: FIGHT_ROOM }, (_, i) => [order.fightLong.from + i, order.fightLong.from + i]))
++    expect(fightPairs()).toBe(pairs)
++  })
+ })
+diff --git a/tests/wire-film-lengths.test.ts b/tests/wire-film-lengths.test.ts
+index 6b5fa97c..dd0b7bf0 100644
+--- a/tests/wire-film-lengths.test.ts
++++ b/tests/wire-film-lengths.test.ts
+@@ -4,7 +4,7 @@ import raw from '../config/showcase.json'
+ import order from '../src/film-order.json'
+ import { SCORE } from '../src/boss/fight/score'
+ import { config } from '../src/config'
+-import { FIGHT_EXTRA, FIGHT_ON, FIGHT_ROOM, FIGHT_UNIT, POWER_UP, REST_FRAMES, ROUND_ONE, fightRoomProblem } from '../src/film/fight'
++import { FIGHT_BEFORE, FIGHT_EXTRA, FIGHT_ON, FIGHT_ROOM, FIGHT_UNIT, POWER_UP, REST_FRAMES, ROUND_ONE, fightOwn, fightPairs, fightRoomProblem, setPlayedFrame } from '../src/film/fight'
+ import { FILM_LENGTHS } from './lib/film-lengths'
+ 
+ describe('a test of the fight sets the film-only lengths on for itself', () => {
+@@ -23,4 +23,31 @@ describe('a test of the fight sets the film-only lengths on for itself', () => {
+     expect(FIGHT_EXTRA).toBeGreaterThanOrEqual(SCORE.frames - FIGHT_ROOM)
+     expect(fightRoomProblem()).toBeNull()
+   })
++
++  it('pairs every played frame of the whole fight with the frame of the file on the screen then, the held frames once for each frame they are held', () => {
++    const pairs = fightPairs()
++    expect(pairs.length).toBe(SCORE.frames)
++    expect(pairs.map((p) => p[0])).toEqual(Array.from({ length: SCORE.frames }, (_, i) => SCORE.base + i))
++    expect(pairs[0]![1]).toBe(order.fightLong.from)
++    expect(pairs[pairs.length - 1]![1]).toBe(order.fightLong.until - 1)
++    const last = new Map<number, number>()
++    let held = 0
++    for (let i = 0; i < pairs.length; i++) {
++      const [own, file] = pairs[i]!
++      expect(Number.isInteger(file), `${own}`).toBe(true)
++      if (i > 0) { const step = file - pairs[i - 1]![1]; expect(step === 0 || step === 1, `${own}`).toBe(true); if (step === 0) held++ }
++      last.set(file, own)
++    }
++    expect(last.size).toBe(FIGHT_ROOM)
++    expect(held).toBe(SCORE.frames - FIGHT_ROOM)
++    try {
++      for (const [own, file] of pairs) {
++        setPlayedFrame(0, own + FIGHT_BEFORE)
++        expect(fightOwn(file), `${own}`).toBe(own)
++      }
++    } finally {
++      setPlayedFrame(null)
++    }
++    for (const [file, own] of last) expect(fightOwn(file), `${file}`).toBe(own)
++  })
+ })

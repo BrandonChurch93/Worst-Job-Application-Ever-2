@@ -1,0 +1,40 @@
+diff --git a/src/pages/step3/index.ts b/src/pages/step3/index.ts
+index 41849a25..7543c64c 100644
+--- a/src/pages/step3/index.ts
++++ b/src/pages/step3/index.ts
+@@ -1,4 +1,4 @@
+-import { config, stepHz } from '../../config'
++import { config, filmUncut, stepHz } from '../../config'
+ import type { LayoutNode } from '../../copy'
+ import { HANDOFF, restPose, type Acting, type CursorPose } from '../../cursor/body'
+ import { sealedFit } from '../../cursor/fit'
+@@ -45,8 +45,8 @@ export const prepare = (): Promise<void> => {
+   return startPhysics()
+ }
+ 
+-const beats = config.film.beats.filter((b) => b.unit === 'pinball')
+-const seconds = config.film.units.find((u) => u.id === 'pinball')!.seconds
++const beats = filmUncut.beats.filter((b) => b.unit === 'pinball')
++const seconds = filmUncut.units.find((u) => u.id === 'pinball')!.seconds
+ const live = config.live.pinball
+ const dt = 1 / stepHz
+ const beatAt = (id: string): { from: number; to: number } => beats.find((b) => b.id === `pinball.${id}`)!
+diff --git a/src/pages/step3/moves.ts b/src/pages/step3/moves.ts
+index 47cebdef..c8915ff4 100644
+--- a/src/pages/step3/moves.ts
++++ b/src/pages/step3/moves.ts
+@@ -1,4 +1,4 @@
+-import { config } from '../../config'
++import { config, filmUncut } from '../../config'
+ 
+ // The film's shots that move where the shot list names a standing view: one eased move over the whole shot, from the view's own place to the place given here. `shot` is the view's name in the shot list and `nth` which of its shots in turn, from 0. `tier` is the floor the place is measured on, and `eye` and `at` are where the lens is and where it looks when the shot ends, as `[across from the middle, down the tier, up]` in balls. `from`, where a move has it, is where the shot starts in the film in place of the view's own place, given the same way.
+ export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] } }
+@@ -42,7 +42,7 @@ const gathered = (u: number): number => KEYED.even * u + (1 - KEYED.even) * u *
+ // The film's second at which a key of the film lies: a drift that names a key is at the view's own place at that instant, short of it before and past it after, so that the key is shown from the named camera's place.
+ export const keyTime = (id: string): number => {
+   const key = (config.keys as { id: string; beat: string; at: number }[]).find((k) => k.id === id)!
+-  const beat = config.film.beats.find((b) => b.id === key.beat)!
++  const beat = filmUncut.beats.find((b) => b.id === key.beat)!
+   return beat.from + (beat.to - beat.from) * key.at
+ }
+ 

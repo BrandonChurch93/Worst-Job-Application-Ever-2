@@ -1,0 +1,55 @@
+The pinball film's stage hash at the two joins of the pinball video, read on each commit that touches src/pages/step3 or src/table (no merges) from 40583430^ to e506a25e, against that commit's first parent.
+The record pins: from 2acd56e0, to b444f09a (src/pages/step3/video/manifest.json, last written in c1c0b979, 11-29 16:24Z).
+Written 2026-12-01 14:14Z.
+
+same  732dc5d5 | from 2acd56e0 to b444f09a
+same  14f9ec60 | from 2acd56e0 to b444f09a
+same  fdbd4357 | from 2acd56e0 to b444f09a
+same  e891577e | from 2acd56e0 to b444f09a
+same  fa3645e7 | from 2acd56e0 to b444f09a
+same  99b83fd0 | from 2acd56e0 to b444f09a
+MOVED 75fc23b1 11-29 17:39Z | from 2acd56e0 to b444f09a -> from af16b482 to 6a59c40c | Trial: only a pressed cap goes down, and a press is kept (Order PV7, points 2 and 4)
+same  5c589451 | from af16b482 to 6a59c40c
+same  7c835dbf | from af16b482 to 6a59c40c
+MOVED 408dd7c8 11-29 18:02Z | from af16b482 to 6a59c40c -> from 2acd56e0 to b444f09a | Trial: the kept press stands beside step 3's saved state and is saved only when true, so that the state of a r
+same  00cf3645 | from 2acd56e0 to b444f09a
+MOVED 40583430 11-29 20:49Z | from 2acd56e0 to b444f09a -> from 2acd56e0 to cc9a1933 | Step 3, order P1: the ball ricochets across the Office tier in the frenzy, a wave of light from every strike, 
+same  c8b0b541 | from 2acd56e0 to cc9a1933
+same  4e28bf51 | from 2acd56e0 to cc9a1933
+same  31f18ff5 | from 2acd56e0 to cc9a1933
+same  0975a246 | from 2acd56e0 to cc9a1933
+same  12aae4bf | from 2acd56e0 to cc9a1933
+same  40fdaf18 | from 2acd56e0 to cc9a1933
+same  699daeb5 | from 2acd56e0 to cc9a1933
+same  bf39dc6d | from 2acd56e0 to cc9a1933
+MOVED 95556c5d 11-30 08:22Z | from 2acd56e0 to cc9a1933 -> from 2acd56e0 to 542ed9ad | Spike C8-S1: film pace table, skips inside the holds, longer street frenzy
+MOVED aad1493b 11-30 08:40Z | from 2acd56e0 to 542ed9ad -> from 2acd56e0 to 21610c44 | Spike C8-S1: the ball burns at full heat, end of the take as before, camera passes clear of the hits
+same  aec38242 | from 2acd56e0 to 21610c44
+MOVED 741c6df8 11-30 10:17Z | from 2acd56e0 to 21610c44 -> from 2acd56e0 to 542ed9ad | Pinball, round 2 item 1: the list of the scene's events for the effects helper; the spike's fire out of the tr
+MOVED d0e23e82 11-30 10:52Z | from 2acd56e0 to 542ed9ad -> from 2acd56e0 to 08d7ee24 | Pinball round 2: the street run as a written route with the bats in it, no coin after the first frenzy, the dr
+same  fd183b85 | from 2acd56e0 to 542ed9ad
+same  231e7c24 | from 2acd56e0 to 08d7ee24
+MOVED 21baa040 11-30 11:23Z | from 2acd56e0 to 08d7ee24 -> from 156dc7d0 to 1b24506b | Pinball: the effects helper's six hook lines, film path only
+MOVED 75e3a59f 11-30 12:03Z | from 156dc7d0 to 1b24506b -> from 156dc7d0 to f80cac7e | Pinball film: firehouse at speed, fast highway and garage, riot route to the save, last shot, low and side vie
+MOVED ed1a5952 11-30 12:20Z | from 156dc7d0 to f80cac7e -> from 05fa4622 to 142ec776 | Pinball film: six balls in the riot on the Street tier, burst at the save
+same  4a2c210a | from 2acd56e0 to 08d7ee24
+MOVED 0121265d 11-30 12:50Z | from 05fa4622 to 142ec776 -> from 05fa4622 to 01fb20e4 | Pinball round 2: the held instant at the save with five bursts, the last shot from a low stop
+same  304a157a | from 18400f8e to e084c4c7
+same  931cf72f | from 18400f8e to 8d0e37dc
+same  a022b6c5 | from 18400f8e to 8d0e37dc
+MOVED 9e67e3ab 11-30 13:48Z | from 05fa4622 to 01fb20e4 -> from 05fa4622 to 3cd5cb94 | Pinball round 2: second ride over the wire with the rail camera looking back down it, bursts one by one, film 
+MOVED 2ff2ece2 11-30 14:14Z | from 05fa4622 to 3cd5cb94 -> from 05fa4622 to 1812228a | Pinball film: the five steel balls close in round the bat for the save, the save thrown from the top wall, the
+same  56a16c3d | from 18400f8e to 460bb525
+MOVED bae6e001 11-30 14:40Z | from 05fa4622 to 1812228a -> from 05fa4622 to bb9998d6 | Pinball film: the stand at the save cut to 9 frames with a burst every second frame, the run after it on long 
+same  aafa3fad | from 18400f8e to d7cbc79c
+same  fdb956b3 | from 18400f8e to af4d289a
+same  08cfc3fc | from 18400f8e to af4d289a
+MOVED 42fbbdc9 11-30 15:32Z | from 05fa4622 to bb9998d6 -> from 05fa4622 to ab6d622c | Pinball film: low views in place of the flat ones, dimmer windows and smaller bursts at the stand, fewer and s
+same  896f09a7 | from 05fa4622 to ab6d622c
+same  70852f6e | from 18400f8e to af4d289a
+same  80afa6c0 | from 18400f8e to 1e86da68
+same  69f2a791 | from 18400f8e to 1e86da68
+EXIT walk 0
+Tue Dec  1 14:14:24 UTC 2026
+
+STATED by the pinball helper at 14:19Z on 2026-12-01 (passed on by the lead at 14:22Z): at the second join exactly one key differs, page.m.snap, the saved snapshot of the physics engine; every readable part is equal.

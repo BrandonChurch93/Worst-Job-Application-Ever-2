@@ -1,0 +1,293 @@
+From b447580dee2df143951cca0cfc6a445f9d850244 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 00:47:23 +0000
+Subject: [PATCH] Draft: one film switch that takes Step 2 out of the film's
+ cut, off.
+
+src/film/order.json holds the switch, cutStep2, false. Off, the config is
+the file as it is and nothing changes. On, the film reads no Step 2: the
+unit and its five beats are left out of film.units and film.beats for the
+code and for the tools, and config/showcase.json keeps every number.
+
+The scenes after the cut keep the frame numbers they are written in: the
+boss's cue table and every part that reads the film frame get the frame
+of the whole film (sourceFrame), so a frame of the cut film from Step 3 on
+is the same picture as the frame 1494 later in the whole film.
+
+The live site's own list of pages is not touched and keeps Step 2. The
+step row is left as built, five discs.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/app.ts              | 16 ++++++++--------
+ src/capture/showcase.ts |  6 +++---
+ src/config.ts           | 33 +++++++++++++++++++++++----------
+ src/copy.ts             |  8 +++++---
+ src/film/cut.ts         | 10 +++++-----
+ src/film/order.json     |  3 +++
+ src/main.ts             |  4 ++--
+ tools/lib/paths.mjs     |  6 +++++-
+ 8 files changed, 54 insertions(+), 32 deletions(-)
+ create mode 100644 src/film/order.json
+
+diff --git a/src/app.ts b/src/app.ts
+index 54f6ec14..3dfb1f74 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,7 +1,7 @@
+ import * as THREE from 'three'
+ import build from 'virtual:build-info'
+ import register from '../parts/PARTS.json'
+-import { beat as beatOf, config, configProblems, fail, formatById, stepHz, tierSamples, unitStart } from './config'
++import { beat as beatOf, config, configProblems, fail, filmStart, formatById, sourceFrame, stepHz, tierSamples } from './config'
+ import { contentProblems, copy, narration, type LayoutNode } from './copy'
+ import { eventCues } from './audio/cues'
+ import { setFilmFrame } from './boss/film/cues'
+@@ -414,10 +414,10 @@ export class App {
+     this.tier = tier
+     this.setLevel(null)
+     this.engine.setSize(this.format.width, this.format.height)
+-    setFilmFrame(frameIndex)
++    setFilmFrame(sourceFrame(frameIndex))
+     this.gate(unit, true)
+     const pose = (s: number) => {
+-      setFilmFrame(frameIndex + s * open * config.film.fps)
++      setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
+       roomLightApply()
+       const f = this.filmFrame(unit, time + s * open)
+       this.put(f.frame, f.page, f.pose)
+@@ -426,7 +426,7 @@ export class App {
+     this.mark(this.film(unit), time)
+     this.first = time
+     pose(0)
+-    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frameIndex + 1, diagnostic: this.diagnostic })
++    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: sourceFrame(frameIndex) + 1, diagnostic: this.diagnostic })
+     setFilmFrame(null)
+     roomLightApply()
+     this.note(unit)
+@@ -445,10 +445,10 @@ export class App {
+     try {
+       for (const frameIndex of frames) {
+         const { unit, time } = this.filmMoment(frameIndex)
+-        setFilmFrame(frameIndex)
++        setFilmFrame(sourceFrame(frameIndex))
+         this.gate(unit, true)
+         const pose = (s: number) => {
+-          setFilmFrame(frameIndex + s * open * config.film.fps)
++          setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
+           const f = this.filmFrame(unit, time + s * open)
+           this.put(f.frame, f.page, f.pose)
+           this.setCamera(f.pose)
+@@ -457,7 +457,7 @@ export class App {
+         this.first = time
+         pose(0)
+         this.hole.probed = false
+-        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: frameIndex + 1, diagnostic: 'beauty' })
++        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: sourceFrame(frameIndex) + 1, diagnostic: 'beauty' })
+         setFilmFrame(null)
+         if (this.hole.probed) met.push(frameIndex)
+       }
+@@ -529,6 +529,6 @@ export class App {
+   }
+ 
+   unitStart(unit: string): number {
+-    return unitStart(unit)
++    return filmStart(unit)
+   }
+ }
+diff --git a/src/capture/showcase.ts b/src/capture/showcase.ts
+index de3053ac..ef3ab9f2 100644
+--- a/src/capture/showcase.ts
++++ b/src/capture/showcase.ts
+@@ -1,7 +1,7 @@
+ import * as THREE from 'three'
+ import build from 'virtual:build-info'
+ import { App, pageUnits, type CursorState, type StillSpec } from '../app'
+-import { config, filmSeconds, stepHz, unitStart } from '../config'
++import { config, filmSeconds, filmStart, stepHz } from '../config'
+ import { narration, timedLines } from '../copy'
+ import { assetSet } from '../core/assets'
+ import { pages } from '../pages'
+@@ -628,8 +628,8 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
+       return table ?? { tiers: [], openings: [], rails: [], holds: [], sealed: [] }
+     },
+     film() {
+-      const units = config.film.units.map((u) => ({ id: u.id, first: frameOf(unitStart(u.id)), last: frameOf(unitStart(u.id) + u.seconds) - 1 }))
+-      const beats = config.film.beats.map((b) => ({ id: b.id, first: frameOf(unitStart(b.unit) + b.from), last: frameOf(unitStart(b.unit) + b.to) - 1 }))
++      const units = config.film.units.map((u) => ({ id: u.id, first: frameOf(filmStart(u.id)), last: frameOf(filmStart(u.id) + u.seconds) - 1 }))
++      const beats = config.film.beats.map((b) => ({ id: b.id, first: frameOf(filmStart(b.unit) + b.from), last: frameOf(filmStart(b.unit) + b.to) - 1 }))
+       const lines = timedLines(config, narration).map((l) => ({ beat: l.beat, first: frameOf(l.start), last: Math.max(frameOf(l.start), frameOf(l.end) - 1) }))
+       return { frameCount: frameOf(filmSeconds()), units, beats, lines }
+     },
+diff --git a/src/config.ts b/src/config.ts
+index bd7beffb..a940b055 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -1,9 +1,28 @@
+ // The one typed copy of config/showcase.json, checked at startup.
+ // No other file holds a number, an id, a name or an approved image path that the config holds.
+ import raw from '../config/showcase.json'
++import order from './film/order.json'
+ 
+ export type Config = typeof raw
+-export const config: Config = raw
++
++// The film's one switch on its order, src/film/order.json. Off, the config is the file as it is. On, the film reads no Step 2: the unit and its beats are left out
++// of film.units and film.beats, and the file keeps them. The frames of the film as the file has it stay the numbers every scene is written in (unitStart, sourceFrame).
++const OUT: readonly string[] = order.cutStep2 ? ['step2'] : []
++const startIn = (units: readonly { id: string; seconds: number }[], id: string): number => {
++  let t = 0
++  for (const u of units) {
++    if (u.id === id) return t
++    t += u.seconds
++  }
++  throw new Error(`No page called "${id}" in film.units`)
++}
++const outFirst = OUT.length ? Math.round(startIn(raw.film.units, OUT[0]!) * raw.film.fps) : 0
++const outFrames = Math.round(raw.film.units.filter((u) => OUT.includes(u.id)).reduce((s, u) => s + u.seconds, 0) * raw.film.fps)
++const ids = raw.film.units.map((u) => u.id)
++const seam: readonly (string | undefined)[] = OUT.length ? [ids[ids.indexOf(OUT[0]!) - 1], ids[ids.indexOf(OUT[OUT.length - 1]!) + 1]] : []
++export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), first: outFirst, frames: outFrames, seam }
++export const config: Config = OUT.length ? { ...raw, film: { ...raw.film, units: raw.film.units.filter((u) => !OUT.includes(u.id)), beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)) } } : raw
++export const sourceFrame = (frame: number): number => (frame >= FILM_CUT.first ? frame + FILM_CUT.frames : frame)
+ 
+ export interface Checks {
+   // Every file under references/approved/, as the build's index lists them. Null where the folder does not exist: the host never gets it.
+@@ -38,7 +57,7 @@ export function configProblems(c: Config, checks: Checks): string[] {
+ 
+   const filmUnits = new Set(c.film.units.map((u) => u.id))
+   const units = new Set(c.units.map((u) => u.id))
+-  const beats = new Set(c.film.beats.map((b) => b.id))
++  const beats = new Set([...c.film.beats.map((b) => b.id), ...FILM_CUT.beats])
+   const cameras = new Set([...Object.keys(c.cameras), 'film'])
+   const keys = new Set(c.keys.map((k) => k.id))
+ 
+@@ -104,14 +123,8 @@ export function fail(problems: string[]): never {
+ // Small readers the rest of the code uses instead of reaching into the config by hand.
+ export const stepHz = config.sim.stepHz
+ export const filmSeconds = () => config.film.units.reduce((s, u) => s + u.seconds, 0)
+-export const unitStart = (id: string) => {
+-  let t = 0
+-  for (const u of config.film.units) {
+-    if (u.id === id) return t
+-    t += u.seconds
+-  }
+-  throw new Error(`No page called "${id}" in film.units`)
+-}
++export const unitStart = (id: string) => startIn(raw.film.units, id)
++export const filmStart = (id: string) => startIn(config.film.units, id)
+ export const beat = (id: string) => {
+   const b = config.film.beats.find((x) => x.id === id)
+   if (!b) throw new Error(`No beat called "${id}"`)
+diff --git a/src/copy.ts b/src/copy.ts
+index aaf0618f..2e00c68c 100644
+--- a/src/copy.ts
++++ b/src/copy.ts
+@@ -3,7 +3,7 @@
+ import rawCopy from '../content/copy.json'
+ import rawDrafts from '../content/copy-drafts.json'
+ import rawNarration from '../content/narration.json'
+-import type { Config } from './config'
++import { FILM_CUT, type Config } from './config'
+ 
+ export type Copy = typeof rawCopy
+ export type Drafts = typeof rawDrafts.words
+@@ -88,7 +88,7 @@ export function contentProblems(c: Config, cp: Copy, n: Narration, layouts: Reco
+   const out: string[] = []
+   const beats = new Set(c.film.beats.map((b) => b.id))
+   const spoken = n.film as Record<string, FilmLine[]>
+-  for (const id of Object.keys(spoken)) if (!beats.has(id)) out.push(`narration: it has the beat "${id}", which the config does not have`)
++  for (const id of Object.keys(spoken)) if (!beats.has(id) && !FILM_CUT.beats.includes(id)) out.push(`narration: it has the beat "${id}", which the config does not have`)
+   for (const id of beats) if (spoken[id] === undefined) out.push(`narration: it lacks the beat "${id}", which the config has`)
+   for (const [id, lines] of Object.entries(spoken)) {
+     for (const line of lines) if (!(line.at >= 0 && line.at < 1)) out.push(`narration: a line of "${id}" starts at ${line.at}, which is not inside its beat`)
+@@ -97,7 +97,9 @@ export function contentProblems(c: Config, cp: Copy, n: Narration, layouts: Reco
+   for (let i = 1; i < lines.length; i++) {
+     const a = lines[i - 1]!
+     const b = lines[i]!
+-    if (a.end + c.audio.lineGapSeconds > b.start + 1e-9) {
++    const unitOf = (id: string): string | undefined => c.film.beats.find((x) => x.id === id)?.unit
++    const overCut = FILM_CUT.step2 && unitOf(a.beat) === FILM_CUT.seam[0] && unitOf(b.beat) === FILM_CUT.seam[1]
++    if (a.end + c.audio.lineGapSeconds > b.start + 1e-9 && !overCut) {
+       out.push(`narration: the line "${a.text}" of "${a.beat}" runs to ${a.end.toFixed(2)} s at ${c.audio.narratorMaxWordsPerSecond} words a second, and the next line, of "${b.beat}", starts at ${b.start.toFixed(2)} s, with less than ${c.audio.lineGapSeconds} s between them`)
+     }
+   }
+diff --git a/src/film/cut.ts b/src/film/cut.ts
+index 93333c67..a3875453 100644
+--- a/src/film/cut.ts
++++ b/src/film/cut.ts
+@@ -1,5 +1,5 @@
+ import { cueOfEvent } from '../audio/cues'
+-import { config, filmSeconds, stepHz, unitStart } from '../config'
++import { config, filmSeconds, filmStart, stepHz } from '../config'
+ import { narration, timedLines } from '../copy'
+ import { basis, homePose } from '../stage/camera'
+ import { ScriptDriver, Stage, wholeFilmFlow } from '../stage/stage'
+@@ -42,13 +42,13 @@ export const lineId = (beat: string, index: number): string => `line.${beat}.${i
+ 
+ function spans(): { units: Span[]; beats: CutBeat[] } {
+   const units = config.film.units.map((u) => {
+-    const first = frameOf(unitStart(u.id))
+-    const last = frameOf(unitStart(u.id) + u.seconds) - 1
++    const first = frameOf(filmStart(u.id))
++    const last = frameOf(filmStart(u.id) + u.seconds) - 1
+     return { id: u.id, first, last, frames: last - first + 1 }
+   })
+   const beats = config.film.beats.map((b) => {
+-    const first = frameOf(unitStart(b.unit) + b.from)
+-    const last = frameOf(unitStart(b.unit) + b.to) - 1
++    const first = frameOf(filmStart(b.unit) + b.from)
++    const last = frameOf(filmStart(b.unit) + b.to) - 1
+     return { id: b.id, unit: b.unit, first, last, frames: last - first + 1, event: null as BeatEvent | null }
+   })
+   return { units, beats }
+diff --git a/src/film/order.json b/src/film/order.json
+new file mode 100644
+index 00000000..136ca70c
+--- /dev/null
++++ b/src/film/order.json
+@@ -0,0 +1,3 @@
++{
++  "cutStep2": false
++}
+diff --git a/src/main.ts b/src/main.ts
+index 2f514ea8..238073b9 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,6 +1,6 @@
+ import { App, type StillSpec } from './app'
+ import { makeShowcase, type Showcase } from './capture/showcase'
+-import { beat as beatOf, config, filmSeconds, stepHz, unitStart } from './config'
++import { beat as beatOf, config, filmSeconds, filmStart, stepHz } from './config'
+ import { copy } from './copy'
+ import type { TargetKind } from './core/accumulator'
+ import { quality, qualityIds, type QualityId } from './core/quality'
+@@ -229,7 +229,7 @@ function play(first: PlayMode): void {
+   if (oneUnit && !config.film.units.some((u) => u.id === oneUnit)) throw new Error(`No page called "${oneUnit}"`)
+   const body = oneUnit ? config.film.units.find((u) => u.id === oneUnit)!.seconds : filmSeconds()
+   const total = lead + body
+-  const beats = config.film.beats.filter((b) => !oneUnit || b.unit === oneUnit).map((b) => ({ id: b.id, at: lead + (oneUnit ? 0 : unitStart(b.unit)) + b.from }))
++  const beats = config.film.beats.filter((b) => !oneUnit || b.unit === oneUnit).map((b) => ({ id: b.id, at: lead + (oneUnit ? 0 : filmStart(b.unit)) + b.from }))
+   let T = 0
+   let playing = !lessMotion()
+   let heardTo = 0
+diff --git a/tools/lib/paths.mjs b/tools/lib/paths.mjs
+index 9af514ad..36ecabf4 100644
+--- a/tools/lib/paths.mjs
++++ b/tools/lib/paths.mjs
+@@ -9,7 +9,11 @@ export const writeJson = (p, v) => {
+   fs.mkdirSync(path.dirname(p), { recursive: true })
+   fs.writeFileSync(p, JSON.stringify(v, null, 2) + '\n')
+ }
+-export const config = () => readJson(at('config', 'showcase.json'))
++export const config = () => {
++  const c = readJson(at('config', 'showcase.json'))
++  if (!readJson(at('src', 'film', 'order.json')).cutStep2) return c
++  return { ...c, film: { ...c.film, units: c.film.units.filter((u) => u.id !== 'step2'), beats: c.film.beats.filter((b) => b.unit !== 'step2') } }
++}
+ export const args = (argv = process.argv.slice(2)) => {
+   const out = { _: [] }
+   for (let i = 0; i < argv.length; i++) {
+-- 
+2.53.0
+

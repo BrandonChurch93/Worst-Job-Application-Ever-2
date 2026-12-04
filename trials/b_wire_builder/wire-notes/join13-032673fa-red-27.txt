@@ -1,0 +1,27 @@
+tests/b-video.test.ts > the video is of the scene as it is built now > carries the state and the hash of the film at both joins, and its events between them
+tests/config.test.ts > a name that does not exist > a key names a missing beat
+tests/config.test.ts > a name that does not exist > a key names a missing camera
+tests/config.test.ts > a name that does not exist > a key names a missing unit
+tests/config.test.ts > a name that does not exist > a sheet names a missing camera
+tests/config.test.ts > a name that does not exist > a sheet names a missing unit
+tests/config.test.ts > a name that does not exist > a still names a missing beat
+tests/config.test.ts > a name that does not exist > a still names a missing camera
+tests/config.test.ts > a name that does not exist > a still names a missing unit
+tests/config.test.ts > a name that does not exist > the camera name film always exists, for a key, a sheet and a still
+tests/config.test.ts > an approved image is missing > a key names an image that is not there
+tests/config.test.ts > an approved image is missing > the image of a key
+tests/config.test.ts > failing loudly > throws with every problem in the message
+tests/config.test.ts > names that must be a beat, a key or a cue > an entry of deliver.cardLoop.candidates is not a key
+tests/config.test.ts > names that must be a beat, a key or a cue > cursor.armsOnlyInBeat is not a beat
+tests/config.test.ts > names that must be a beat, a key or a cue > the table of events to cues names a cue that audio.sfx does not have
+tests/config.test.ts > sums and rates > budget.phaseHours adds up to less than budget.runHours
+tests/config.test.ts > sums and rates > budget.phaseHours adds up to more than budget.runHours
+tests/config.test.ts > sums and rates > film.fps equal to both rates is accepted
+tests/config.test.ts > sums and rates > film.fps is not a whole multiple of deliver.cardLoop.fps
+tests/config.test.ts > sums and rates > film.fps is not a whole multiple of film.previewFps
+tests/config.test.ts > the beats of a page > do not start at zero
+tests/config.test.ts > the beats of a page > end before the page does
+tests/config.test.ts > the beats of a page > leave a gap
+tests/config.test.ts > the beats of a page > overlap
+tests/config.test.ts > the real config > has no problems
+tests/config.test.ts > the real config > has no problems as an unbroken clone

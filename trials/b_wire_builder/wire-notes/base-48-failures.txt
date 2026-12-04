@@ -1,0 +1,48 @@
+tests/b-pinball-show.test.ts > order P1, item 7: the ball ricochets across the Office tier in the frenzy > every event from the end of the frenzy on stays on its step
+tests/b-pinball-show.test.ts > order P1, item 7: the ball ricochets across the Office tier in the frenzy > from 32 s on the page, the machine and the arrow are in the very state the old path leaves them in
+tests/b-pinball.test.ts > the frenzy in the film > hammers the ball at least eight times a second in the office and four on the street, every strike of them as hard as a strike gets
+tests/b-pinball.test.ts > the frenzy in the film > opens and shuts twice: in the office when its numbers say, and on the street until the bank has fallen
+tests/b-pinball.test.ts > the frenzy in the film > pays coins from the rail while the ball rides the highway and its spiral, so that no second from the frenzy on the street to the bat's save is without a strike
+tests/b-video.test.ts > the video is of the scene as it is built now > carries the state and the hash of the film at both joins, and its events between them
+tests/config.test.ts > a name that does not exist > a key names a missing beat
+tests/config.test.ts > a name that does not exist > a key names a missing camera
+tests/config.test.ts > a name that does not exist > a key names a missing unit
+tests/config.test.ts > a name that does not exist > a sheet names a missing camera
+tests/config.test.ts > a name that does not exist > a sheet names a missing unit
+tests/config.test.ts > a name that does not exist > a still names a missing beat
+tests/config.test.ts > a name that does not exist > a still names a missing camera
+tests/config.test.ts > a name that does not exist > a still names a missing unit
+tests/config.test.ts > a name that does not exist > the camera name film always exists, for a key, a sheet and a still
+tests/config.test.ts > an approved image is missing > a key names an image that is not there
+tests/config.test.ts > an approved image is missing > the image of a key
+tests/config.test.ts > failing loudly > throws with every problem in the message
+tests/config.test.ts > names that must be a beat, a key or a cue > an entry of deliver.cardLoop.candidates is not a key
+tests/config.test.ts > names that must be a beat, a key or a cue > cursor.armsOnlyInBeat is not a beat
+tests/config.test.ts > names that must be a beat, a key or a cue > the table of events to cues names a cue that audio.sfx does not have
+tests/config.test.ts > sums and rates > budget.phaseHours adds up to less than budget.runHours
+tests/config.test.ts > sums and rates > budget.phaseHours adds up to more than budget.runHours
+tests/config.test.ts > sums and rates > film.fps equal to both rates is accepted
+tests/config.test.ts > sums and rates > film.fps is not a whole multiple of deliver.cardLoop.fps
+tests/config.test.ts > sums and rates > film.fps is not a whole multiple of film.previewFps
+tests/config.test.ts > the beats of a page > do not start at zero
+tests/config.test.ts > the beats of a page > end before the page does
+tests/config.test.ts > the beats of a page > leave a gap
+tests/config.test.ts > the beats of a page > overlap
+tests/config.test.ts > the real config > has no problems
+tests/config.test.ts > the real config > has no problems as an unbroken clone
+tests/cut-of-build.test.ts > the files of cut/ > are, byte for byte, what this build gives: run npm run cut and commit cut/ when this fails
+tests/cut-of-build.test.ts > the plan a mix is laid by > is read from the committed cut list and carries the sum of that file
+tests/pinball-stage-out.test.ts > the cameras that look in over the apron > switches only on a cut of the film, and never touches what the page draws
+tests/pinball-stage.test.ts > the cameras of the pinball machine > cuts inside the beats and never beside a hit
+tests/pinball-stage.test.ts > the cameras of the pinball machine > shakes a little on a hard hit and is still again half a second later
+tests/pinball-stage.test.ts > the cameras of the pinball machine > shows every key of the film through the camera the key names
+tests/polish-ball.test.ts > the ball off a visitor's flipper > leaves the film as it was: the take replayed gives the same state every three seconds
+tests/polish-gate.test.ts > the ball's first frames out of the port, in the film > moves no event of the film's machine
+tests/polish-lamps.test.ts > a ball over a window in the floor > brings the brighter light up over four frames from the frame the middle of the ball is over the glass
+tests/polish-lamps.test.ts > a ball over a window in the floor > draws a frame from a kept state as it draws it stepped from the start, in the middle of a rise
+tests/polish-lamps.test.ts > a ball over a window in the floor > draws and saves what it did with no ball in reach of a window
+tests/polish-lamps.test.ts > a ball over a window in the floor > leaves the ball its place, its speed and its roll across the white window and the amber one
+tests/polish-lamps.test.ts > a ball over a window in the floor > steps the machine and the page as before on every frame of the film: the saved state without the count is the same
+tests/polish-port.test.ts > the machine page's own moments in the film > moves no event of the take
+tests/polish-save2.test.ts > the film's take of the machine > holds every gate at its one number and moves no event of the film's machine
+tests/table-runner-roll.test.ts > the rail shot of the film > has the roll set on its first frame and gone on the first frame after it

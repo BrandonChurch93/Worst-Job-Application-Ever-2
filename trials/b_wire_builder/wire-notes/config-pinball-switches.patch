@@ -1,0 +1,29 @@
+diff --git a/src/config.ts b/src/config.ts
+index 395bd6a4..981b177e 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -37,12 +37,21 @@ const openingBeats = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beat
+ // The seconds the arrow lies beaten on the result card of the pinball step before it presses Continue (change note 013 item 7), also of src/film-order.json.
+ // film.units keeps its number: the film's pinball unit and its last beat are that much longer here, and 0 when the rest is off.
+ export const PINBALL_REST = order.pinballRest.on ? order.pinballRest.seconds : 0
++// The seconds of film the slowed moments of the pinball step add (item 6): the step's own seconds stay, the film shows some of them at a lower rate.
++export const PINBALL_SLOW = order.pinballSlow.on ? order.pinballSlow.seconds : 0
++export const PINBALL_LEAN = order.pinballLean.on
++const LONGER = PINBALL_REST + PINBALL_SLOW
+ const RESTS = 'pinball'
+ const restBeats = raw.film.beats.filter((b) => b.unit === RESTS)
+-const rested = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (PINBALL_REST > 0 && b === restBeats[restBeats.length - 1] ? { ...b, to: b.to + PINBALL_REST } : b)
+-const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : PINBALL_REST > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + PINBALL_REST } : u))
++// The slowed moment ends at `after` seconds of the step: the beat it lies in ends that much later and every later beat of the unit comes that much later. The rest is added to the last beat.
++const SLOW_AFTER = order.pinballSlow.after
++const rested = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] =>
++  LONGER > 0 && b.unit === RESTS
++    ? { ...b, from: b.from + (b.from >= SLOW_AFTER ? PINBALL_SLOW : 0), to: b.to + (b.to >= SLOW_AFTER ? PINBALL_SLOW : 0) + (b === restBeats[restBeats.length - 1] ? PINBALL_REST : 0) }
++    : b
++const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : LONGER > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + LONGER } : u))
+ export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
+-export const config: Config = OUT.length || way || PINBALL_REST > 0 ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(openingBeats).map(rested) } } : raw
++export const config: Config = OUT.length || way || LONGER > 0 ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(openingBeats).map(rested) } } : raw
+ export const allBeats = raw.film.beats
+ // The frame of the film as the file has it that a frame of the film as it is played stands for: the same moment of the same unit.
+ // `held`: a unit longer here than in the file stays on its own last frame there, so that no reader of the film's frame takes its tail for the next unit.

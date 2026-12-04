@@ -1,0 +1,59 @@
+ FAIL  tests/b-shell-boss-low-caption.test.ts > the caption of the film while the arrow comes down the middle of the boss page > moves no other line: every other phrase of the boss part keeps the place of the boss page, and no phrase of another part is named the low place
+ FAIL  tests/b-shell-lit.test.ts > the light on the film's lifted arrow while a page comes in > has an arrow standing over a page that comes in from edge on in five turns, and never one that rides
+ FAIL  tests/b-shell-lit.test.ts > the light on the film's lifted arrow while a page comes in > leaves them on the frames where a leaving page pulls back toward the viewer under a lifted arrow
+ FAIL  tests/b-shell-session.test.ts
+ FAIL  tests/b-shell-turn.test.ts > the film's arrow at a page turn > does the same in the film, where each unit has a stage of its own
+ FAIL  tests/b-shell-wait.test.ts > change note 004, item 3: Continue on step 2 waits for the narrator > is never asked for in the film
+ FAIL  tests/b-step2-arrow-seen.test.ts > the struck arrow of step 2 lies in plain view > is wholly seen in every step of the film from the blow until it sets out for Continue
+ FAIL  tests/b-step2-arrow-seen.test.ts > the struck arrow of step 2 lies in plain view > is wholly seen in every step of the film on its way from the last STOP button to the lever
+ FAIL  tests/b-step2-arrow-seen.test.ts > the struck arrow of step 2 lies in plain view > is wholly seen in the film while it lies, at four frames from 75.0 to 76.2 s
+ FAIL  tests/b-step2-arrow-seen.test.ts > the struck arrow of step 2 lies in plain view > lies still in the film from its landing until it sets out for Continue, clear of the words of the sign
+ FAIL  tests/b-step2.test.ts > change 002, step 2: one field at a time > reports three fields, none done with the phone in hand, all three when Continue is offered, and never fewer than before
+ FAIL  tests/b-step2.test.ts > change 002, step 2: one field at a time > says when a field is done and when the next comes up, twice and three times, in order
+ FAIL  tests/b-step2.test.ts > change 002, step 2: one field at a time > says when each machine comes out of the page and goes back into it, once each, around its gag
+ FAIL  tests/b-step2.test.ts > change 002, step 2: one field at a time > shows the field alone and then the machine alone on the bare page: no field, box or tray behind a machine, and one machine at a time
+ FAIL  tests/b-step2.test.ts > change 002, step 2: the date of birth > a reel in the film stops on the applicant's own legend on the step the arrow presses its button
+ FAIL  tests/b-step2.test.ts > change 002, step 2: the lowest band of the page is left to the spoken words > draws no field, stage, sign, crank, button of a stage or footnote in the lowest 150 px, on any step of the film
+ FAIL  tests/b-step2.test.ts > change 002, step 2: the volume crank > never lays the crank's grip over the bars, the sign, the line above the machine or the lowest band, at any angle, and draws no machine with the footnote
+ FAIL  tests/b-step2.test.ts > change 002, step 2: the volume crank > puts up the sign as the crank comes out of the page, before the crank is touched
+ FAIL  tests/b-step2.test.ts > change 002, step 2: the volume crank > the film: the level rises only on a step the crank turns, and the crank turns until the level is full
+ FAIL  tests/b-turn-face.test.ts > the landing of every page turn of the film > has six turns, each as long as it was: sixty frames
+ FAIL  tests/b-turn-face.test.ts > the landing of every page turn of the film > still closes on the seat from far off: the frame before the contact is more than seven degrees open
+ FAIL  tests/b-turn-face.test.ts > the landing of every page turn of the film > stops the slab on the frame of the contact for good: no frame from the seat on is off flat
+ FAIL  tests/b-video.test.ts > the video is of the scene as it is built now > carries the state and the hash of the film at both joins, and its events between them
+ FAIL  tests/content.test.ts > a line that runs into the next > is found between two lines of one beat
+ FAIL  tests/content.test.ts > a line that runs into the next > is found when the gap asked for in the config is longer than the film
+ FAIL  tests/content.test.ts > the times of the lines > holds every line of the film once
+ FAIL  tests/cut-of-build.test.ts > the files of cut/ > are, byte for byte, what this build gives: run npm run cut and commit cut/ when this fails
+ FAIL  tests/cut-of-build.test.ts > the plan a mix is laid by > is read from the committed cut list and carries the sum of that file
+ FAIL  tests/film-captions-place.test.ts > where the film lays the captions > keeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list's fire mark, in both kept lists
+ FAIL  tests/film-cut.test.ts > the cut list > matches cut/CUTLIST.json in its frame counts when the file exists
+ FAIL  tests/k-beam.test.ts > the stand-in slab of the big beam > is left out of every drawing of the real film and is in the list when no film frame is set
+ FAIL  tests/k-darts.test.ts > the arrow of round two in the film > ends the stages on the same frames without the darts
+ FAIL  tests/k-darts.test.ts > the arrow of round two in the film > fires as before outside the film
+ FAIL  tests/k-film-cues.test.ts > the cue table of the film fight > reads the film clock only inside the drawing of a film frame
+ FAIL  tests/polish-turn2.test.ts > polish, every turn of the film from its seat on > holds every value of the stage equal to before on every step from the seat on, the angle through the leaving half apart and with it the place of the lifted arrow where a slab is tipped past 60 degrees, each by the law of its own angle, and nothing else differs before the seat
+ FAIL  tests/stage.test.ts > the stage > turns the page at the same moment in a unit of the film and in the whole film
+ FAIL  tests/step2-dial-acting.test.ts > the acting of step 2 > keeps each event of the page at its time in the longer film
+ FAIL  tests/step2-dial.test.ts > the dial on the page > comes up out of the page whole: on every step it is in the list it is as tall as it stands, and it is not in the list before its field is pressed
+ FAIL  tests/step2-dial.test.ts > the dial on the page > is drawn by one object: the wheel carries it and every other shape of the dial rides on it
+ FAIL  tests/step2-dial.test.ts > the dial on the page > lacquers the hub and cuts the face finer under the shared studio rules, never with a material of another law
+ FAIL  tests/step2-dial.test.ts > the dial on the page > lays its soft shade on the page away from the key once it stands, and keeps it under the plate
+ FAIL  tests/step2-dial.test.ts > the dial on the page > rises as one body: its top is the wheel's top and its numerals stay on the plate
+ FAIL  tests/step2-dial.test.ts > the dial on the page > shows its numerals as words of the legends, never as shapes of its own
+ FAIL  tests/step2-dial.test.ts > the dial on the page > turns by the number the wheel is given, and the holes of the list are where the holes of the wheel are
+ FAIL  tests/step2-dial.test.ts > the rows as they are built > builds a hole on its way open for the width it has
+ FAIL  tests/step2-dial.test.ts > the rows as they are built > builds the hole as a lit lip, a wall that darkens to its foot and a dark floor, all finite, inside the hole and no deeper than its plan
+ FAIL  tests/step2-dial.test.ts > the rows as they are built > cuts the hole into the page as a round pocket, as deep as its plan and never wider
+ FAIL  tests/step2-dial.test.ts > the rows as they are built > lights the pressed field with one ring lying in its pocket, and none before the press
+ FAIL  tests/step2-dial.test.ts > the rows as they are built > makes every shape of the rows real on every beat
+ FAIL  tests/step2-dial.test.ts > the rows as they are built > never leaves a reel's legend lying bare on the page: a legend is in the list only while its own reel is, it lies on its reel's face, and the machine is in the list without its legends on some steps of its coming and of its going
+ FAIL  tests/step2-dial.test.ts > the rows as they are built > sets the row titles semi-bold over a regular helper line, each a key of the copy
+ FAIL  tests/step2-fix.test.ts > step 2 after its fixer > keeps the arrow at the grip while the crank winds back to run away
+ FAIL  tests/step2-fix.test.ts > step 2 after its fixer > lays the coins down on the bare page above the lowest band, where all but the last few lie still
+ FAIL  tests/step2-fix.test.ts > step 2 after its fixer > shows the level as a whole percent
+ FAIL  tests/step2-fix.test.ts > step 2 after its fixer > stands the tip on the lower right shoulder of the cap at the dial key
+ FAIL  tests/step2-fix.test.ts > step 2 after its fixer > sweeps every coin into the hatch as the machine goes: each is last seen above the floor of the open hatch and inside it, and none once it has shut
+ FAIL  tests/step2-keeper.test.ts > the film of step 2 as its keeper left it > shuts the page over the dial and over the slot machine only once each is under it
+ FAIL  tests/step2-keeper.test.ts > the parts of step 2 as their keeper left them > never moves the cursor to a grip or onto a machine in one step
+ FAIL  tests/step2.test.ts

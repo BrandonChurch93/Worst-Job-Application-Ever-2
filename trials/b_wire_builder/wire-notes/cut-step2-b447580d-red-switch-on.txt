@@ -1,0 +1,151 @@
+Reds with the film switch cutStep2 ON, commit b447580d on cb4be3a6. 105 failed | 3018 passed | 60 skipped, 46 files failed. EXIT suite-on 1 Wed Dec 2 01:00:53 UTC 2026
+
+NEW with the switch on (117 lines; a line with no test name is a file that could not be read in):
+tests/audio-late.test.ts > the power-up sound laid so that its bell falls on the burst > on the live site starts the burst less 0.60 s after its event, once, after the line's end and 0.1 s, on the keen and the clumsy visit
+tests/audio-levels-moments.test.ts > a line heard for less than its file > on the keen visit says of the shout that it skips its silent lead-in, by the engine's own number, and of no other line
+tests/audio-levels-moments.test.ts > a moment that waits for its line > is heard whole in the visit that waits and cut short by the keen bot, and waits only where the keen bot cuts
+tests/audio-levels-moments.test.ts > where a line was heard, from the log of the narrator > agrees with the voices of the keen visit, and finds every moment set off by its own event and heard there
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > gets each of the events the sound waited for from its page, once where it is once
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > keeps the volume at 1 on every page but step 2, where the crank takes it from a tenth to the whole
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > lets the keen visitor hear only lines of the script, each once in a run, set off on its own page, line 1 first, never two at once and never two closer than the gap
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > never lets the visitor who skips every step hear a line about a gag he did not see
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > on the clumsy visit lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > on the clumsy visit says the two parts after the first part of line 7 whole, has nothing of line 7 taken back by the turrets, has the music and the gold of the page on their words, and the lock where the page's rise ends
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > on the clumsy visit with the press of Decision made in a later phrase of line 8, ends line 8 at the pause of that phrase and turns the page one gap after it, with line 9 on the turn
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > on the clumsy visit, with the visit holding the turn of Decision as well as the page does, lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > on the keen visit lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > on the keen visit says the two parts after the first part of line 7 whole, has nothing of line 7 taken back by the turrets, has the music and the gold of the page on their words, and the lock where the page's rise ends
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > on the keen visit with the press of Decision made in a later phrase of line 8, ends line 8 at the pause of that phrase and turns the page one gap after it, with line 9 on the turn
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > on the keen visit, with the visit holding the turn of Decision as well as the page does, lets nothing of line 8 sound after the page turn, starts line 9 on the turn, finds nothing left to hold, and ends line 7 at the end of a sentence
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > runs the fight music from the phrase of line 7 that names it, or the event of the stage that stands for it, to the power down of the boss, the shredder inside step 1, and the room tone from the turn away from the careers page to the turn back to it
+tests/audio-visit.test.ts > a whole visit of the live site through the stage and the sound engine > turns the crank from nothing to 100 percent and reads the output of the engine at each tenth: it is the level the crank shows
+tests/b-arrow-rides.test.ts [ tests/b-arrow-rides.test.ts ]
+tests/b-resume-visitors.test.ts > the resume stage on the live site, for visitors who are bad at it > lets 200 clumsy seeded visitors through, none of them by a skip
+tests/b-shell-boss-low-caption.test.ts > the caption of the film while the arrow comes down the middle of the boss page > moves no other line: every other phrase of the boss part keeps the place of the boss page, and no phrase of another part is named the low place
+tests/b-shell-chrome.test.ts > the header hook > leaves every page of the build as it was: none but the careers page and step 4 says anything of the header, the careers page has its own navigation and says no header and its caption line, step 4 says it is in place before its fight, and the frame holds what the page drew
+tests/b-shell-chrome.test.ts > the header hook > takes every header shape off the top of the screen at 0
+tests/b-shell-fields.test.ts > the field progress contract > draws a page with a rail that reports nothing, null, or no fields at all as 0 of 1: bare on step 1, filled up to the collar of the step in hand after it, and steps 1 and 2, which take one field at a time, report 0 of 3 at their start with a notch at each boundary
+tests/b-shell-fields.test.ts > the field progress contract > fills in the orange of the button in hand, with a notch at each boundary between two fields
+tests/b-shell-fields.test.ts > the field progress contract > fills the steps behind the step in hand as well
+tests/b-shell-lit.test.ts > the light on the film's lifted arrow while a page comes in > has an arrow standing over a page that comes in from edge on in five turns, and never one that rides
+tests/b-shell-lit.test.ts > the light on the film's lifted arrow while a page comes in > leaves them on the frames where a leaving page pulls back toward the viewer under a lifted arrow
+tests/b-shell-seam.test.ts [ tests/b-shell-seam.test.ts ]
+tests/b-shell-session.test.ts [ tests/b-shell-session.test.ts ]
+tests/b-shell-turn.test.ts > the film's arrow at a page turn > does the same in the film, where each unit has a stage of its own
+tests/b-shell-wait-clock.test.ts > change note 004, item 3: Continue on step 2 and a sound clock that stands still > with the clock running Continue is not to be pressed before line 4b has ended, and the bound is never what ends the wait
+tests/b-shell-wait-clock.test.ts > change note 004, item 3: Continue on step 2 and a sound clock that stands still > with the clock stopped 0.5 s after crank-full the line is owed for its seconds and LIVE.owedOverSeconds of the page, Continue is pressed and both bots finish the visit
+tests/b-shell-wait.test.ts [ tests/b-shell-wait.test.ts ]
+tests/b-step2-arrow-seen.test.ts > the struck arrow of step 2 lies in plain view > is wholly seen in every step of the film from the blow until it sets out for Continue
+tests/b-step2-arrow-seen.test.ts > the struck arrow of step 2 lies in plain view > is wholly seen in every step of the film on its way from the last STOP button to the lever
+tests/b-step2-arrow-seen.test.ts > the struck arrow of step 2 lies in plain view > is wholly seen in the film while it lies, at four frames from 75.0 to 76.2 s
+tests/b-step2-arrow-seen.test.ts > the struck arrow of step 2 lies in plain view > is wholly seen on the live site from the blow until it is whole again, whoever turns the crank
+tests/b-step2-arrow-seen.test.ts > the struck arrow of step 2 lies in plain view > lies still in the film from its landing until it sets out for Continue, clear of the words of the sign
+tests/b-step2.test.ts > change 002, step 2: one field at a time > reports three fields, none done with the phone in hand, all three when Continue is offered, and never fewer than before
+tests/b-step2.test.ts > change 002, step 2: one field at a time > says when a field is done and when the next comes up, twice and three times, in order
+tests/b-step2.test.ts > change 002, step 2: one field at a time > says when each machine comes out of the page and goes back into it, once each, around its gag
+tests/b-step2.test.ts > change 002, step 2: one field at a time > shows the field alone and then the machine alone on the bare page: no field, box or tray behind a machine, and one machine at a time
+tests/b-step2.test.ts > change 002, step 2: the date of birth > a reel in the film stops on the applicant's own legend on the step the arrow presses its button
+tests/b-step2.test.ts > change 002, step 2: the date of birth > a visitor who never presses a stop is not kept: the reels stop themselves
+tests/b-step2.test.ts > change 002, step 2: the date of birth > a visitor who stops the reels anywhere is let through with the missed line, in one short beat
+tests/b-step2.test.ts > change 002, step 2: the date of birth > the visitor types a date, stops each reel on it and is paid in coins
+tests/b-step2.test.ts > change 002, step 2: the lowest band of the page is left to the spoken words > draws no field, stage, sign, crank, button of a stage or footnote in the lowest 150 px, on any step of the film
+tests/b-step2.test.ts > change 002, step 2: the volume crank > a visitor on the live site: the level rises only on a step the crank turns, and the crank turns until the level is full
+tests/b-step2.test.ts > change 002, step 2: the volume crank > never lays the crank's grip over the bars, the sign, the line above the machine or the lowest band, at any angle, and draws no machine with the footnote
+tests/b-step2.test.ts > change 002, step 2: the volume crank > puts up the sign as the crank comes out of the page, before the crank is touched
+tests/b-step2.test.ts > change 002, step 2: the volume crank > the film: the level rises only on a step the crank turns, and the crank turns until the level is full
+tests/b-turn-face.test.ts > the landing of every page turn of the film > has six turns, each as long as it was: sixty frames
+tests/b-turn-face.test.ts > the landing of every page turn of the film > still closes on the seat from far off: the frame before the contact is more than seven degrees open
+tests/b-turn-face.test.ts > the landing of every page turn of the film > stops the slab on the frame of the contact for good: no frame from the seat on is off flat
+tests/boss.test.ts > step 4, the boss > goes through the live site with every bot
+tests/content.test.ts > a line that runs into the next > is found between two lines of one beat
+tests/content.test.ts > a line that runs into the next > is found when the gap asked for in the config is longer than the film
+tests/content.test.ts > the times of the lines > holds every line of the film once
+tests/cut-of-build.test.ts > the files of cut/ > are, byte for byte, what this build gives: run npm run cut and commit cut/ when this fails
+tests/cut-of-build.test.ts > the plan a mix is laid by > is read from the committed cut list and carries the sum of that file
+tests/film-captions-place.test.ts > where the film lays the captions > keeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list's fire mark, in both kept lists
+tests/film-cut.test.ts > the cut list > matches cut/CUTLIST.json in its frame counts when the file exists
+tests/k-beam.test.ts > the stand-in slab of the big beam > is left out of every drawing of the real film and is in the list when no film frame is set
+tests/k-darts.test.ts > the arrow of round two in the film > ends the stages on the same frames without the darts
+tests/k-darts.test.ts > the arrow of round two in the film > fires as before outside the film
+tests/k-film-cues.test.ts > the cue table of the film fight > reads the film clock only inside the drawing of a film frame
+tests/polish-hand.test.ts [ tests/polish-hand.test.ts ]
+tests/polish-tug.test.ts [ tests/polish-tug.test.ts ]
+tests/polish-turn2.test.ts > polish, every turn of the film from its seat on > holds every value of the stage equal to before on every step from the seat on, the angle through the leaving half apart and with it the place of the lifted arrow where a slab is tipped past 60 degrees, each by the law of its own angle, and nothing else differs before the seat
+tests/review.test.ts > --max-mb > leaves nothing out when the folder already fits
+tests/review.test.ts > --max-mb > leaves out the largest videos first until the folder fits, and says so at the top
+tests/review.test.ts > the review page with nothing made yet
+tests/review.test.ts > the review page with things to show
+tests/site-controls-boot.test.ts > what loads behind the message > the message pulls in no page, no stage, no sound, no picture of the site and no drawing library
+tests/site-controls-said.test.ts > the live region through the whole site > clumsy: every message the pages show is written once, in the order it came, as the text of the copy, and no two writes closer than the time of the first
+tests/site-controls-said.test.ts > the live region through the whole site > keen: every message the pages show is written once, in the order it came, as the text of the copy, and no two writes closer than the time of the first
+tests/site-controls-said.test.ts > the live region through the whole site > skipper: every message the pages show is written once, in the order it came, as the text of the copy, and no two writes closer than the time of the first
+tests/site-finish-film.test.ts [ tests/site-finish-film.test.ts ]
+tests/site-finish-skip.test.ts [ tests/site-finish-skip.test.ts ]
+tests/site-finish.test.ts [ tests/site-finish.test.ts ]
+tests/site-loading.test.ts > the wait before a page turn > hands the cursor back within live.controlTakenMaxSeconds for every bot when every turn is held for the whole wait
+tests/site-loading.test.ts > the wait before a page turn > holds a turn for as long as the code of the next page has not arrived, with the tip tapping, and goes once it has
+tests/site-loading.test.ts > the wait before a page turn > never holds a film: a stage in film mode steps the same with the wait set
+tests/site-loading.test.ts > the wait before a page turn > turns after exactly the wait when the pictures of step 3 never arrive, with the cursor tapping all the while
+tests/site-loading.test.ts > the wait before a page turn > turns at once when the next page is ready: the visit is the same step for step as with no wait at all
+tests/site-loading.test.ts > the wait before a page turn > turns when the pictures arrive, 1 s into the wait
+tests/site-pointer-listeners.test.ts > site pointer listeners: the flippers of step 3 > on every other page a button pressed in the band is nothing: the page and the hero go on exactly as without it
+tests/site-pointer.test.ts [ tests/site-pointer.test.ts ]
+tests/site-standins.test.ts > the stand-in paths are gone > finds a maker that answers every shape of every frame of two whole visits, but for the parts that wait for their pictures
+tests/stage.test.ts > the stage > turns the page at the same moment in a unit of the film and in the whole film
+tests/step1.test.ts > step 1: live > ends soon after a skip, from any stage, with the cursor whole and free
+tests/step1.test.ts > step 1: live > gives a hint at every stage
+tests/step1.test.ts > step 1: the layout > shows no word that is not a key, at any moment of the film or of a live run
+tests/step2-dial-acting.test.ts > the acting of step 2 > keeps each event of the page at its time in the longer film
+tests/step2-dial.test.ts > the dial on the page > comes up out of the page whole: on every step it is in the list it is as tall as it stands, and it is not in the list before its field is pressed
+tests/step2-dial.test.ts > the dial on the page > is drawn by one object: the wheel carries it and every other shape of the dial rides on it
+tests/step2-dial.test.ts > the dial on the page > lacquers the hub and cuts the face finer under the shared studio rules, never with a material of another law
+tests/step2-dial.test.ts > the dial on the page > lays its soft shade on the page away from the key once it stands, and keeps it under the plate
+tests/step2-dial.test.ts > the dial on the page > rises as one body: its top is the wheel's top and its numerals stay on the plate
+tests/step2-dial.test.ts > the dial on the page > shows its numerals as words of the legends, never as shapes of its own
+tests/step2-dial.test.ts > the dial on the page > turns by the number the wheel is given, and the holes of the list are where the holes of the wheel are
+tests/step2-dial.test.ts > the rows as they are built > builds a hole on its way open for the width it has
+tests/step2-dial.test.ts > the rows as they are built > builds the hole as a lit lip, a wall that darkens to its foot and a dark floor, all finite, inside the hole and no deeper than its plan
+tests/step2-dial.test.ts > the rows as they are built > cuts the hole into the page as a round pocket, as deep as its plan and never wider
+tests/step2-dial.test.ts > the rows as they are built > lights the pressed field with one ring lying in its pocket, and none before the press
+tests/step2-dial.test.ts > the rows as they are built > makes every shape of the rows real on every beat
+tests/step2-dial.test.ts > the rows as they are built > never leaves a reel's legend lying bare on the page: a legend is in the list only while its own reel is, it lies on its reel's face, and the machine is in the list without its legends on some steps of its coming and of its going
+tests/step2-dial.test.ts > the rows as they are built > sets the row titles semi-bold over a regular helper line, each a key of the copy
+tests/step2-fix.test.ts > step 2 after its fixer > keeps the arrow at the grip while the crank winds back to run away
+tests/step2-fix.test.ts > step 2 after its fixer > lays the coins down on the bare page above the lowest band, where all but the last few lie still
+tests/step2-fix.test.ts > step 2 after its fixer > shows the level as a whole percent
+tests/step2-fix.test.ts > step 2 after its fixer > stands the tip on the lower right shoulder of the cap at the dial key
+tests/step2-fix.test.ts > step 2 after its fixer > sweeps every coin into the hatch as the machine goes: each is last seen above the floor of the open hatch and inside it, and none once it has shut
+tests/step2-keeper.test.ts > the film of step 2 as its keeper left it > shuts the page over the dial and over the slot machine only once each is under it
+tests/step2-keeper.test.ts > the parts of step 2 as their keeper left them > never moves the cursor to a grip or onto a machine in one step
+tests/step2.test.ts [ tests/step2.test.ts ]
+
+OF THE 27 CARRIED AS KNOWN, still red (1):
+tests/b-video.test.ts > the video is of the scene as it is built now > carries the state and the hash of the film at both joins, and its events between them
+
+OF THE 27 CARRIED AS KNOWN, not red in this run (26):
+tests/config.test.ts > a name that does not exist > a key names a missing beat
+tests/config.test.ts > a name that does not exist > a key names a missing camera
+tests/config.test.ts > a name that does not exist > a key names a missing unit
+tests/config.test.ts > a name that does not exist > a sheet names a missing camera
+tests/config.test.ts > a name that does not exist > a sheet names a missing unit
+tests/config.test.ts > a name that does not exist > a still names a missing beat
+tests/config.test.ts > a name that does not exist > a still names a missing camera
+tests/config.test.ts > a name that does not exist > a still names a missing unit
+tests/config.test.ts > a name that does not exist > the camera name film always exists, for a key, a sheet and a still
+tests/config.test.ts > an approved image is missing > a key names an image that is not there
+tests/config.test.ts > an approved image is missing > the image of a key
+tests/config.test.ts > failing loudly > throws with every problem in the message
+tests/config.test.ts > names that must be a beat, a key or a cue > an entry of deliver.cardLoop.candidates is not a key
+tests/config.test.ts > names that must be a beat, a key or a cue > cursor.armsOnlyInBeat is not a beat
+tests/config.test.ts > names that must be a beat, a key or a cue > the table of events to cues names a cue that audio.sfx does not have
+tests/config.test.ts > sums and rates > budget.phaseHours adds up to less than budget.runHours
+tests/config.test.ts > sums and rates > budget.phaseHours adds up to more than budget.runHours
+tests/config.test.ts > sums and rates > film.fps equal to both rates is accepted
+tests/config.test.ts > sums and rates > film.fps is not a whole multiple of deliver.cardLoop.fps
+tests/config.test.ts > sums and rates > film.fps is not a whole multiple of film.previewFps
+tests/config.test.ts > the beats of a page > do not start at zero
+tests/config.test.ts > the beats of a page > end before the page does
+tests/config.test.ts > the beats of a page > leave a gap
+tests/config.test.ts > the beats of a page > overlap
+tests/config.test.ts > the real config > has no problems
+tests/config.test.ts > the real config > has no problems as an unbroken clone

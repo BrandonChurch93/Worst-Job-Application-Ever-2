@@ -1,0 +1,828 @@
+From b447580dee2df143951cca0cfc6a445f9d850244 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 00:47:23 +0000
+Subject: [PATCH 1/4] Draft: one film switch that takes Step 2 out of the
+ film's cut, off.
+
+src/film/order.json holds the switch, cutStep2, false. Off, the config is
+the file as it is and nothing changes. On, the film reads no Step 2: the
+unit and its five beats are left out of film.units and film.beats for the
+code and for the tools, and config/showcase.json keeps every number.
+
+The scenes after the cut keep the frame numbers they are written in: the
+boss's cue table and every part that reads the film frame get the frame
+of the whole film (sourceFrame), so a frame of the cut film from Step 3 on
+is the same picture as the frame 1494 later in the whole film.
+
+The live site's own list of pages is not touched and keeps Step 2. The
+step row is left as built, five discs.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/app.ts              | 16 ++++++++--------
+ src/capture/showcase.ts |  6 +++---
+ src/config.ts           | 33 +++++++++++++++++++++++----------
+ src/copy.ts             |  8 +++++---
+ src/film/cut.ts         | 10 +++++-----
+ src/film/order.json     |  3 +++
+ src/main.ts             |  4 ++--
+ tools/lib/paths.mjs     |  6 +++++-
+ 8 files changed, 54 insertions(+), 32 deletions(-)
+ create mode 100644 src/film/order.json
+
+diff --git a/src/app.ts b/src/app.ts
+index 54f6ec14..3dfb1f74 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,7 +1,7 @@
+ import * as THREE from 'three'
+ import build from 'virtual:build-info'
+ import register from '../parts/PARTS.json'
+-import { beat as beatOf, config, configProblems, fail, formatById, stepHz, tierSamples, unitStart } from './config'
++import { beat as beatOf, config, configProblems, fail, filmStart, formatById, sourceFrame, stepHz, tierSamples } from './config'
+ import { contentProblems, copy, narration, type LayoutNode } from './copy'
+ import { eventCues } from './audio/cues'
+ import { setFilmFrame } from './boss/film/cues'
+@@ -414,10 +414,10 @@ export class App {
+     this.tier = tier
+     this.setLevel(null)
+     this.engine.setSize(this.format.width, this.format.height)
+-    setFilmFrame(frameIndex)
++    setFilmFrame(sourceFrame(frameIndex))
+     this.gate(unit, true)
+     const pose = (s: number) => {
+-      setFilmFrame(frameIndex + s * open * config.film.fps)
++      setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
+       roomLightApply()
+       const f = this.filmFrame(unit, time + s * open)
+       this.put(f.frame, f.page, f.pose)
+@@ -426,7 +426,7 @@ export class App {
+     this.mark(this.film(unit), time)
+     this.first = time
+     pose(0)
+-    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frameIndex + 1, diagnostic: this.diagnostic })
++    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: sourceFrame(frameIndex) + 1, diagnostic: this.diagnostic })
+     setFilmFrame(null)
+     roomLightApply()
+     this.note(unit)
+@@ -445,10 +445,10 @@ export class App {
+     try {
+       for (const frameIndex of frames) {
+         const { unit, time } = this.filmMoment(frameIndex)
+-        setFilmFrame(frameIndex)
++        setFilmFrame(sourceFrame(frameIndex))
+         this.gate(unit, true)
+         const pose = (s: number) => {
+-          setFilmFrame(frameIndex + s * open * config.film.fps)
++          setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
+           const f = this.filmFrame(unit, time + s * open)
+           this.put(f.frame, f.page, f.pose)
+           this.setCamera(f.pose)
+@@ -457,7 +457,7 @@ export class App {
+         this.first = time
+         pose(0)
+         this.hole.probed = false
+-        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: frameIndex + 1, diagnostic: 'beauty' })
++        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: sourceFrame(frameIndex) + 1, diagnostic: 'beauty' })
+         setFilmFrame(null)
+         if (this.hole.probed) met.push(frameIndex)
+       }
+@@ -529,6 +529,6 @@ export class App {
+   }
+ 
+   unitStart(unit: string): number {
+-    return unitStart(unit)
++    return filmStart(unit)
+   }
+ }
+diff --git a/src/capture/showcase.ts b/src/capture/showcase.ts
+index de3053ac..ef3ab9f2 100644
+--- a/src/capture/showcase.ts
++++ b/src/capture/showcase.ts
+@@ -1,7 +1,7 @@
+ import * as THREE from 'three'
+ import build from 'virtual:build-info'
+ import { App, pageUnits, type CursorState, type StillSpec } from '../app'
+-import { config, filmSeconds, stepHz, unitStart } from '../config'
++import { config, filmSeconds, filmStart, stepHz } from '../config'
+ import { narration, timedLines } from '../copy'
+ import { assetSet } from '../core/assets'
+ import { pages } from '../pages'
+@@ -628,8 +628,8 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
+       return table ?? { tiers: [], openings: [], rails: [], holds: [], sealed: [] }
+     },
+     film() {
+-      const units = config.film.units.map((u) => ({ id: u.id, first: frameOf(unitStart(u.id)), last: frameOf(unitStart(u.id) + u.seconds) - 1 }))
+-      const beats = config.film.beats.map((b) => ({ id: b.id, first: frameOf(unitStart(b.unit) + b.from), last: frameOf(unitStart(b.unit) + b.to) - 1 }))
++      const units = config.film.units.map((u) => ({ id: u.id, first: frameOf(filmStart(u.id)), last: frameOf(filmStart(u.id) + u.seconds) - 1 }))
++      const beats = config.film.beats.map((b) => ({ id: b.id, first: frameOf(filmStart(b.unit) + b.from), last: frameOf(filmStart(b.unit) + b.to) - 1 }))
+       const lines = timedLines(config, narration).map((l) => ({ beat: l.beat, first: frameOf(l.start), last: Math.max(frameOf(l.start), frameOf(l.end) - 1) }))
+       return { frameCount: frameOf(filmSeconds()), units, beats, lines }
+     },
+diff --git a/src/config.ts b/src/config.ts
+index bd7beffb..a940b055 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -1,9 +1,28 @@
+ // The one typed copy of config/showcase.json, checked at startup.
+ // No other file holds a number, an id, a name or an approved image path that the config holds.
+ import raw from '../config/showcase.json'
++import order from './film/order.json'
+ 
+ export type Config = typeof raw
+-export const config: Config = raw
++
++// The film's one switch on its order, src/film/order.json. Off, the config is the file as it is. On, the film reads no Step 2: the unit and its beats are left out
++// of film.units and film.beats, and the file keeps them. The frames of the film as the file has it stay the numbers every scene is written in (unitStart, sourceFrame).
++const OUT: readonly string[] = order.cutStep2 ? ['step2'] : []
++const startIn = (units: readonly { id: string; seconds: number }[], id: string): number => {
++  let t = 0
++  for (const u of units) {
++    if (u.id === id) return t
++    t += u.seconds
++  }
++  throw new Error(`No page called "${id}" in film.units`)
++}
++const outFirst = OUT.length ? Math.round(startIn(raw.film.units, OUT[0]!) * raw.film.fps) : 0
++const outFrames = Math.round(raw.film.units.filter((u) => OUT.includes(u.id)).reduce((s, u) => s + u.seconds, 0) * raw.film.fps)
++const ids = raw.film.units.map((u) => u.id)
++const seam: readonly (string | undefined)[] = OUT.length ? [ids[ids.indexOf(OUT[0]!) - 1], ids[ids.indexOf(OUT[OUT.length - 1]!) + 1]] : []
++export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), first: outFirst, frames: outFrames, seam }
++export const config: Config = OUT.length ? { ...raw, film: { ...raw.film, units: raw.film.units.filter((u) => !OUT.includes(u.id)), beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)) } } : raw
++export const sourceFrame = (frame: number): number => (frame >= FILM_CUT.first ? frame + FILM_CUT.frames : frame)
+ 
+ export interface Checks {
+   // Every file under references/approved/, as the build's index lists them. Null where the folder does not exist: the host never gets it.
+@@ -38,7 +57,7 @@ export function configProblems(c: Config, checks: Checks): string[] {
+ 
+   const filmUnits = new Set(c.film.units.map((u) => u.id))
+   const units = new Set(c.units.map((u) => u.id))
+-  const beats = new Set(c.film.beats.map((b) => b.id))
++  const beats = new Set([...c.film.beats.map((b) => b.id), ...FILM_CUT.beats])
+   const cameras = new Set([...Object.keys(c.cameras), 'film'])
+   const keys = new Set(c.keys.map((k) => k.id))
+ 
+@@ -104,14 +123,8 @@ export function fail(problems: string[]): never {
+ // Small readers the rest of the code uses instead of reaching into the config by hand.
+ export const stepHz = config.sim.stepHz
+ export const filmSeconds = () => config.film.units.reduce((s, u) => s + u.seconds, 0)
+-export const unitStart = (id: string) => {
+-  let t = 0
+-  for (const u of config.film.units) {
+-    if (u.id === id) return t
+-    t += u.seconds
+-  }
+-  throw new Error(`No page called "${id}" in film.units`)
+-}
++export const unitStart = (id: string) => startIn(raw.film.units, id)
++export const filmStart = (id: string) => startIn(config.film.units, id)
+ export const beat = (id: string) => {
+   const b = config.film.beats.find((x) => x.id === id)
+   if (!b) throw new Error(`No beat called "${id}"`)
+diff --git a/src/copy.ts b/src/copy.ts
+index aaf0618f..2e00c68c 100644
+--- a/src/copy.ts
++++ b/src/copy.ts
+@@ -3,7 +3,7 @@
+ import rawCopy from '../content/copy.json'
+ import rawDrafts from '../content/copy-drafts.json'
+ import rawNarration from '../content/narration.json'
+-import type { Config } from './config'
++import { FILM_CUT, type Config } from './config'
+ 
+ export type Copy = typeof rawCopy
+ export type Drafts = typeof rawDrafts.words
+@@ -88,7 +88,7 @@ export function contentProblems(c: Config, cp: Copy, n: Narration, layouts: Reco
+   const out: string[] = []
+   const beats = new Set(c.film.beats.map((b) => b.id))
+   const spoken = n.film as Record<string, FilmLine[]>
+-  for (const id of Object.keys(spoken)) if (!beats.has(id)) out.push(`narration: it has the beat "${id}", which the config does not have`)
++  for (const id of Object.keys(spoken)) if (!beats.has(id) && !FILM_CUT.beats.includes(id)) out.push(`narration: it has the beat "${id}", which the config does not have`)
+   for (const id of beats) if (spoken[id] === undefined) out.push(`narration: it lacks the beat "${id}", which the config has`)
+   for (const [id, lines] of Object.entries(spoken)) {
+     for (const line of lines) if (!(line.at >= 0 && line.at < 1)) out.push(`narration: a line of "${id}" starts at ${line.at}, which is not inside its beat`)
+@@ -97,7 +97,9 @@ export function contentProblems(c: Config, cp: Copy, n: Narration, layouts: Reco
+   for (let i = 1; i < lines.length; i++) {
+     const a = lines[i - 1]!
+     const b = lines[i]!
+-    if (a.end + c.audio.lineGapSeconds > b.start + 1e-9) {
++    const unitOf = (id: string): string | undefined => c.film.beats.find((x) => x.id === id)?.unit
++    const overCut = FILM_CUT.step2 && unitOf(a.beat) === FILM_CUT.seam[0] && unitOf(b.beat) === FILM_CUT.seam[1]
++    if (a.end + c.audio.lineGapSeconds > b.start + 1e-9 && !overCut) {
+       out.push(`narration: the line "${a.text}" of "${a.beat}" runs to ${a.end.toFixed(2)} s at ${c.audio.narratorMaxWordsPerSecond} words a second, and the next line, of "${b.beat}", starts at ${b.start.toFixed(2)} s, with less than ${c.audio.lineGapSeconds} s between them`)
+     }
+   }
+diff --git a/src/film/cut.ts b/src/film/cut.ts
+index 93333c67..a3875453 100644
+--- a/src/film/cut.ts
++++ b/src/film/cut.ts
+@@ -1,5 +1,5 @@
+ import { cueOfEvent } from '../audio/cues'
+-import { config, filmSeconds, stepHz, unitStart } from '../config'
++import { config, filmSeconds, filmStart, stepHz } from '../config'
+ import { narration, timedLines } from '../copy'
+ import { basis, homePose } from '../stage/camera'
+ import { ScriptDriver, Stage, wholeFilmFlow } from '../stage/stage'
+@@ -42,13 +42,13 @@ export const lineId = (beat: string, index: number): string => `line.${beat}.${i
+ 
+ function spans(): { units: Span[]; beats: CutBeat[] } {
+   const units = config.film.units.map((u) => {
+-    const first = frameOf(unitStart(u.id))
+-    const last = frameOf(unitStart(u.id) + u.seconds) - 1
++    const first = frameOf(filmStart(u.id))
++    const last = frameOf(filmStart(u.id) + u.seconds) - 1
+     return { id: u.id, first, last, frames: last - first + 1 }
+   })
+   const beats = config.film.beats.map((b) => {
+-    const first = frameOf(unitStart(b.unit) + b.from)
+-    const last = frameOf(unitStart(b.unit) + b.to) - 1
++    const first = frameOf(filmStart(b.unit) + b.from)
++    const last = frameOf(filmStart(b.unit) + b.to) - 1
+     return { id: b.id, unit: b.unit, first, last, frames: last - first + 1, event: null as BeatEvent | null }
+   })
+   return { units, beats }
+diff --git a/src/film/order.json b/src/film/order.json
+new file mode 100644
+index 00000000..136ca70c
+--- /dev/null
++++ b/src/film/order.json
+@@ -0,0 +1,3 @@
++{
++  "cutStep2": false
++}
+diff --git a/src/main.ts b/src/main.ts
+index 2f514ea8..238073b9 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,6 +1,6 @@
+ import { App, type StillSpec } from './app'
+ import { makeShowcase, type Showcase } from './capture/showcase'
+-import { beat as beatOf, config, filmSeconds, stepHz, unitStart } from './config'
++import { beat as beatOf, config, filmSeconds, filmStart, stepHz } from './config'
+ import { copy } from './copy'
+ import type { TargetKind } from './core/accumulator'
+ import { quality, qualityIds, type QualityId } from './core/quality'
+@@ -229,7 +229,7 @@ function play(first: PlayMode): void {
+   if (oneUnit && !config.film.units.some((u) => u.id === oneUnit)) throw new Error(`No page called "${oneUnit}"`)
+   const body = oneUnit ? config.film.units.find((u) => u.id === oneUnit)!.seconds : filmSeconds()
+   const total = lead + body
+-  const beats = config.film.beats.filter((b) => !oneUnit || b.unit === oneUnit).map((b) => ({ id: b.id, at: lead + (oneUnit ? 0 : unitStart(b.unit)) + b.from }))
++  const beats = config.film.beats.filter((b) => !oneUnit || b.unit === oneUnit).map((b) => ({ id: b.id, at: lead + (oneUnit ? 0 : filmStart(b.unit)) + b.from }))
+   let T = 0
+   let playing = !lessMotion()
+   let heardTo = 0
+diff --git a/tools/lib/paths.mjs b/tools/lib/paths.mjs
+index 9af514ad..36ecabf4 100644
+--- a/tools/lib/paths.mjs
++++ b/tools/lib/paths.mjs
+@@ -9,7 +9,11 @@ export const writeJson = (p, v) => {
+   fs.mkdirSync(path.dirname(p), { recursive: true })
+   fs.writeFileSync(p, JSON.stringify(v, null, 2) + '\n')
+ }
+-export const config = () => readJson(at('config', 'showcase.json'))
++export const config = () => {
++  const c = readJson(at('config', 'showcase.json'))
++  if (!readJson(at('src', 'film', 'order.json')).cutStep2) return c
++  return { ...c, film: { ...c.film, units: c.film.units.filter((u) => u.id !== 'step2'), beats: c.film.beats.filter((b) => b.unit !== 'step2') } }
++}
+ export const args = (argv = process.argv.slice(2)) => {
+   const out = { _: [] }
+   for (let i = 0; i < argv.length; i++) {
+-- 
+2.53.0
+
+
+From d5e942c96ef8ff5457cf57190885131629db2e45 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 01:05:11 +0000
+Subject: [PATCH 2/4] Draft: the Step 2 film switch moves out of the boot chunk
+ and leaves the live Step 2 whole
+
+The switch file is src/film-order.json. The live Step 2 and the sound read
+the whole beat list, so the site keeps Step 2 with the switch on. Tools that
+run without the file read the switch as off.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/audio/index.ts                       | 4 ++--
+ src/config.ts                            | 5 +++--
+ src/{film/order.json => film-order.json} | 0
+ src/pages/step2/index.ts                 | 4 ++--
+ tools/lib/paths.mjs                      | 3 ++-
+ 5 files changed, 9 insertions(+), 7 deletions(-)
+ rename src/{film/order.json => film-order.json} (100%)
+
+diff --git a/src/audio/index.ts b/src/audio/index.ts
+index fd3c30ba..30b6973c 100644
+--- a/src/audio/index.ts
++++ b/src/audio/index.ts
+@@ -2,7 +2,7 @@
+ // Nothing here is created, fetched or played before unlock(), which the visitor's first click or key press calls.
+ // The narrator's lines are silent stand-ins (change note 003): no take is fetched or played, a line holds its time and gives its caption.
+ // The index of the sound files is part of the build, so the engine knows from the start whether there is any sound to play.
+-import { config, stepHz } from '../config'
++import { allBeats, config, stepHz } from '../config'
+ import { narration } from '../copy'
+ import { openingFrames, openingTimes } from '../film/opening'
+ import { wallSeconds } from '../ui/clock'
+@@ -356,7 +356,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
+   const base = o.base.endsWith('/') ? o.base : `${o.base}/`
+   const audio = config.audio
+   const narrator = new Narrator({ minGap: audio.liveNarratorMinGapSeconds, lineGap: audio.lineGapSeconds, beatLate: LIVE.beatLateSeconds, liveLate: LIVE.liveLateSeconds })
+-  const unitOfBeat = (beat: string): string | undefined => config.film.beats.find((x) => x.id === beat)?.unit
++  const unitOfBeat = (beat: string): string | undefined => allBeats.find((x) => x.id === beat)?.unit
+   const pageOfBeat = (beat: string): string | null => unitPage[unitOfBeat(beat) ?? ''] ?? null
+   const lines = standIns(o.script?.film, o.script?.drafts, undefined, undefined, (o.index ?? (shipped as SoundIndex)).lines)
+   const desk = new LiveDesk(narrator, Object.fromEntries([...lines.values()].filter((l) => !spoken[l.key]?.keeps).map((l) => [l.id, l.page])))
+diff --git a/src/config.ts b/src/config.ts
+index a940b055..ec53794a 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -1,11 +1,11 @@
+ // The one typed copy of config/showcase.json, checked at startup.
+ // No other file holds a number, an id, a name or an approved image path that the config holds.
+ import raw from '../config/showcase.json'
+-import order from './film/order.json'
++import order from './film-order.json'
+ 
+ export type Config = typeof raw
+ 
+-// The film's one switch on its order, src/film/order.json. Off, the config is the file as it is. On, the film reads no Step 2: the unit and its beats are left out
++// The film's one switch on its order, src/film-order.json. Off, the config is the file as it is. On, the film reads no Step 2: the unit and its beats are left out
+ // of film.units and film.beats, and the file keeps them. The frames of the film as the file has it stay the numbers every scene is written in (unitStart, sourceFrame).
+ const OUT: readonly string[] = order.cutStep2 ? ['step2'] : []
+ const startIn = (units: readonly { id: string; seconds: number }[], id: string): number => {
+@@ -22,6 +22,7 @@ const ids = raw.film.units.map((u) => u.id)
+ const seam: readonly (string | undefined)[] = OUT.length ? [ids[ids.indexOf(OUT[0]!) - 1], ids[ids.indexOf(OUT[OUT.length - 1]!) + 1]] : []
+ export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), first: outFirst, frames: outFrames, seam }
+ export const config: Config = OUT.length ? { ...raw, film: { ...raw.film, units: raw.film.units.filter((u) => !OUT.includes(u.id)), beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)) } } : raw
++export const allBeats = raw.film.beats
+ export const sourceFrame = (frame: number): number => (frame >= FILM_CUT.first ? frame + FILM_CUT.frames : frame)
+ 
+ export interface Checks {
+diff --git a/src/film/order.json b/src/film-order.json
+similarity index 100%
+rename from src/film/order.json
+rename to src/film-order.json
+diff --git a/src/pages/step2/index.ts b/src/pages/step2/index.ts
+index 3f2b852f..a6268fb7 100644
+--- a/src/pages/step2/index.ts
++++ b/src/pages/step2/index.ts
+@@ -1,4 +1,4 @@
+-import { config, stepHz } from '../../config'
++import { allBeats, config, stepHz } from '../../config'
+ import type { LayoutNode } from '../../copy'
+ import { Random, stream } from '../../core/random'
+ import { restPose, type Acting } from '../../cursor/body'
+@@ -243,7 +243,7 @@ export function drawBuilt(page: { draw(out: DrawList): void }, out: DrawList): v
+ 
+ export function makePage(): PageLogic {
+   const layout = buildLayout()
+-  const beats = config.film.beats.filter((b) => b.unit === 'step2')
++  const beats = allBeats.filter((b) => b.unit === 'step2')
+   const gags: GagInfo[] = beats.map((b) => ({ id: b.id, event: (b as { event?: string | null }).event ?? null }))
+   const go = boxOf(layout, 'continue-cap')
+   const up = ROWS.map((name) => rowParts(layout, name))
+diff --git a/tools/lib/paths.mjs b/tools/lib/paths.mjs
+index 36ecabf4..b9c6ef69 100644
+--- a/tools/lib/paths.mjs
++++ b/tools/lib/paths.mjs
+@@ -11,7 +11,8 @@ export const writeJson = (p, v) => {
+ }
+ export const config = () => {
+   const c = readJson(at('config', 'showcase.json'))
+-  if (!readJson(at('src', 'film', 'order.json')).cutStep2) return c
++  const order = at('src', 'film-order.json')
++  if (!fs.existsSync(order) || !readJson(order).cutStep2) return c
+   return { ...c, film: { ...c.film, units: c.film.units.filter((u) => u.id !== 'step2'), beats: c.film.beats.filter((b) => b.unit !== 'step2') } }
+ }
+ export const args = (argv = process.argv.slice(2)) => {
+-- 
+2.53.0
+
+
+From bbde0e078029420ab03f80df27dcb3baf15404bf Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 01:40:27 +0000
+Subject: [PATCH 3/4] Draft: two film-only values in src/film-order.json, both
+ off (change note 013 items 1 to 3 and 7)
+
+"opening": "scroll" is the careers page as built. "hold" is Draft 1 (the hero holds, line 1, a pause, line N1, the press on the Apply under the headline) and "light" is Draft 2 (line 1 at the hero, a quick scroll to the comparison, a look, down to the last section, line N1 there, the press on that section's Apply). The unit's length and its four beats come from "openings"; config/showcase.json keeps its numbers.
+
+"pinballRest": the seconds the arrow lies on the result card before it presses Continue. On, the film's pinball unit and its last beat are that much longer; film.units keeps 42. PINBALL_REST of src/config.ts is the number for the page.
+
+Local scratch only. Not pushed.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/app.ts                     |  8 +++---
+ src/config.ts                  | 45 ++++++++++++++++++++++++++++++----
+ src/film-order.json            | 30 ++++++++++++++++++++++-
+ src/pages/marketing/index.ts   | 13 ++++++++--
+ src/pages/marketing/opening.ts | 15 ++++++++++++
+ src/pages/marketing/script.ts  | 17 +++++++------
+ tools/lib/paths.mjs            | 20 ++++++++++++---
+ 7 files changed, 126 insertions(+), 22 deletions(-)
+ create mode 100644 src/pages/marketing/opening.ts
+
+diff --git a/src/app.ts b/src/app.ts
+index 3dfb1f74..c36712aa 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -414,10 +414,10 @@ export class App {
+     this.tier = tier
+     this.setLevel(null)
+     this.engine.setSize(this.format.width, this.format.height)
+-    setFilmFrame(sourceFrame(frameIndex))
++    setFilmFrame(sourceFrame(frameIndex, true))
+     this.gate(unit, true)
+     const pose = (s: number) => {
+-      setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
++      setFilmFrame(sourceFrame(frameIndex, true) + s * open * config.film.fps)
+       roomLightApply()
+       const f = this.filmFrame(unit, time + s * open)
+       this.put(f.frame, f.page, f.pose)
+@@ -445,10 +445,10 @@ export class App {
+     try {
+       for (const frameIndex of frames) {
+         const { unit, time } = this.filmMoment(frameIndex)
+-        setFilmFrame(sourceFrame(frameIndex))
++        setFilmFrame(sourceFrame(frameIndex, true))
+         this.gate(unit, true)
+         const pose = (s: number) => {
+-          setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
++          setFilmFrame(sourceFrame(frameIndex, true) + s * open * config.film.fps)
+           const f = this.filmFrame(unit, time + s * open)
+           this.put(f.frame, f.page, f.pose)
+           this.setCamera(f.pose)
+diff --git a/src/config.ts b/src/config.ts
+index ec53794a..395bd6a4 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -16,14 +16,49 @@ const startIn = (units: readonly { id: string; seconds: number }[], id: string):
+   }
+   throw new Error(`No page called "${id}" in film.units`)
+ }
+-const outFirst = OUT.length ? Math.round(startIn(raw.film.units, OUT[0]!) * raw.film.fps) : 0
+-const outFrames = Math.round(raw.film.units.filter((u) => OUT.includes(u.id)).reduce((s, u) => s + u.seconds, 0) * raw.film.fps)
+ const ids = raw.film.units.map((u) => u.id)
+ const seam: readonly (string | undefined)[] = OUT.length ? [ids[ids.indexOf(OUT[0]!) - 1], ids[ids.indexOf(OUT[OUT.length - 1]!) + 1]] : []
+-export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), first: outFirst, frames: outFrames, seam }
+-export const config: Config = OUT.length ? { ...raw, film: { ...raw.film, units: raw.film.units.filter((u) => !OUT.includes(u.id)), beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)) } } : raw
++// The opening on the careers page as the film plays it, also of src/film-order.json: 'scroll' is the config as it is. Another way gives the unit its own length
++// and its four beats their own times; src/pages/marketing/opening.ts holds what the page does with it.
++export type OpeningWay = 'scroll' | 'hold' | 'light'
++export const OPENING_WAY = order.opening as OpeningWay
++const way = OPENING_WAY === 'scroll' ? null : order.openings[OPENING_WAY]
++const FIRST = raw.film.units[0]!.id
++const firstBeats = raw.film.beats.filter((b) => b.unit === FIRST)
++const firstEnd = raw.film.units[0]!.seconds
++const lastFrom = firstBeats[firstBeats.length - 1]!.from
++const openingBeats = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => {
++  if (!way || b.unit !== FIRST) return b
++  const k = firstBeats.indexOf(b)
++  const press = way.seconds - (firstEnd - lastFrom)
++  const cuts = [0, firstBeats[0]!.to, way.second, press, way.seconds]
++  return { ...b, from: cuts[k]!, to: cuts[k + 1]!, event: k === 1 ? null : b.event }
++}
++// The seconds the arrow lies beaten on the result card of the pinball step before it presses Continue (change note 013 item 7), also of src/film-order.json.
++// film.units keeps its number: the film's pinball unit and its last beat are that much longer here, and 0 when the rest is off.
++export const PINBALL_REST = order.pinballRest.on ? order.pinballRest.seconds : 0
++const RESTS = 'pinball'
++const restBeats = raw.film.beats.filter((b) => b.unit === RESTS)
++const rested = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (PINBALL_REST > 0 && b === restBeats[restBeats.length - 1] ? { ...b, to: b.to + PINBALL_REST } : b)
++const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : PINBALL_REST > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + PINBALL_REST } : u))
++export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
++export const config: Config = OUT.length || way || PINBALL_REST > 0 ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(openingBeats).map(rested) } } : raw
+ export const allBeats = raw.film.beats
+-export const sourceFrame = (frame: number): number => (frame >= FILM_CUT.first ? frame + FILM_CUT.frames : frame)
++// The frame of the film as the file has it that a frame of the film as it is played stands for: the same moment of the same unit.
++// `held`: a unit longer here than in the file stays on its own last frame there, so that no reader of the film's frame takes its tail for the next unit.
++export const sourceFrame = (frame: number, held = false): number => {
++  let t = 0
++  for (const u of config.film.units) {
++    const first = Math.round(t * raw.film.fps)
++    t += u.seconds
++    if (frame < Math.round(t * raw.film.fps) || u === config.film.units[config.film.units.length - 1]) {
++      const start = Math.round(startIn(raw.film.units, u.id) * raw.film.fps)
++      const own = Math.round(raw.film.units.find((x) => x.id === u.id)!.seconds * raw.film.fps)
++      return start + (held ? Math.min(frame - first, own - 1) : frame - first)
++    }
++  }
++  return frame
++}
+ 
+ export interface Checks {
+   // Every file under references/approved/, as the build's index lists them. Null where the folder does not exist: the host never gets it.
+diff --git a/src/film-order.json b/src/film-order.json
+index 136ca70c..9dba63bd 100644
+--- a/src/film-order.json
++++ b/src/film-order.json
+@@ -1,3 +1,31 @@
+ {
+-  "cutStep2": false
++  "cutStep2": false,
++  "opening": "scroll",
++  "openings": {
++    "hold": {
++      "seconds": 14.8,
++      "scrollFrom": 0,
++      "stops": [],
++      "second": 9
++    },
++    "light": {
++      "seconds": 17.6,
++      "scrollFrom": 8,
++      "stops": [
++        {
++          "hold": 1.4,
++          "slow": 0
++        },
++        {
++          "hold": 5.1,
++          "slow": 0
++        }
++      ],
++      "second": 11.8
++    }
++  },
++  "pinballRest": {
++    "on": false,
++    "seconds": 3.6
++  }
+ }
+diff --git a/src/pages/marketing/index.ts b/src/pages/marketing/index.ts
+index bbbb7d32..3df874c8 100644
+--- a/src/pages/marketing/index.ts
++++ b/src/pages/marketing/index.ts
+@@ -8,6 +8,7 @@ import { words } from '../../shell/words'
+ import { careersCaptionLow, CAREERS_TOP } from '../../ui/said'
+ import type { DrawList, GagInfo, Hint, PageContext, PageLogic, Pointer, Shape, StepIo } from '../../stage/types'
+ import { careersLayout, PAGE, perkStates, T, TAPE, TICKER, WIDTH, Z } from './layout'
++import { COMPARE, DRAFT } from './opening'
+ import { CUES, LANDING, OPENING, planOf, pointerAt, REJECTED_CUES, scrollAt, type Marks, type Plan } from './script'
+ 
+ const dt = 1 / stepHz
+@@ -78,7 +79,7 @@ const mod = (a: number, n: number): number => ((a % n) + n) % n
+ 
+ // The film's opening on this page: where the arrow goes and how the page scrolls under it.
+ export function careersOpening(): { marks: Marks; plan: Plan } {
+-  const { layout, height } = careersLayout()
++  const { layout, height, sections } = careersLayout()
+   const maxScroll = height - SCREEN_H
+   const caps = BUTTONS.map((id) => boxOf(layout, `${id}-cap`))
+   const hero = caps[HERO]!
+@@ -98,6 +99,14 @@ export function careersOpening(): { marks: Marks; plan: Plan } {
+     { x: last.x + last.w + 92, y: last.cy - 2, scroll: maxScroll }
+   ]
+   const straight = (a: { x: number; y: number }, b: { x: number; y: number }) => [{ f: 0, x: a.x, y: a.y }, { f: 1, x: b.x, y: b.y }]
++  if (DRAFT) {
++    const on = DRAFT.stops.length ? last : hero
++    const look = Math.min(maxScroll, sections.comparison! - COMPARE.above)
++    const places = DRAFT.stops.length ? [{ x: stand.x, y: stand.y + look, scroll: look }, { x: last.x + last.w + 92, y: last.cy - 2, scroll: maxScroll }] : []
++    const routes = places.map((p, k) => straight(k ? places[k - 1]! : stand, p))
++    const draft: Marks = { start, stand, stops: places, routes, perch: { x: on.x + on.w + 26, y: on.y - 18 }, press: { x: on.x + on.w * 0.76, y: on.cy - 4 } }
++    return { marks: draft, plan: planOf(places.map((p) => p.scroll)) }
++  }
+   const above = salary.y - 34
+   const marks: Marks = {
+     start,
+@@ -321,7 +330,7 @@ export function makePage(): PageLogic {
+       const tip = { x: io.cursor.x, y: io.cursor.y }
+       const walking = !io.cursor.inAir && !io.cursor.taken
+       for (let i = 0; i < perkCount; i++) {
+-        if (!s.over[i] && walking && inside(cards[i]!, tip)) {
++        if (!s.over[i] && walking && !(DRAFT && s.mode === 'film') && inside(cards[i]!, tip)) {
+           s.over[i] = true
+           io.emit('card-flip', cards[i]!.cx, cards[i]!.cy, false)
+           if (!s.took) {
+diff --git a/src/pages/marketing/opening.ts b/src/pages/marketing/opening.ts
+new file mode 100644
+index 00000000..cb555ef7
+--- /dev/null
++++ b/src/pages/marketing/opening.ts
+@@ -0,0 +1,15 @@
++import order from '../../film-order.json'
++import { OPENING_WAY } from '../../config'
++
++// The opening as the film plays it, by the way src/film-order.json names. 'scroll' is the opening as built: the page goes down its five places and the last button is pressed.
++// 'hold' is change note 013's Draft 1: the page stays at its top, line 1, a pause, line N1, and the button under the headline is pressed as N1 ends.
++// 'light' is its Draft 2: the top for line 1, a quick scroll to the comparison, a short look, down to the last section, N1 there, and that section's button is pressed as N1 ends.
++// `total` is the time from the first frame to the press, `second` is when line N1 starts, `stops` are the places the page stops at with their holds; the last hold ends with the press.
++export const AFTER = 1
++const way = OPENING_WAY === 'scroll' ? null : order.openings[OPENING_WAY]
++export const DRAFT = way
++  ? { way: OPENING_WAY, total: way.seconds - AFTER, scrollFrom: way.scrollFrom, stops: way.stops as { hold: number; slow: number }[], second: way.second }
++  : null
++
++// How far over its section the page stops for the look at the comparison, in page px.
++export const COMPARE = { above: 60 }
+diff --git a/src/pages/marketing/script.ts b/src/pages/marketing/script.ts
+index 21933b3f..c411066a 100644
+--- a/src/pages/marketing/script.ts
++++ b/src/pages/marketing/script.ts
+@@ -1,22 +1,24 @@
+ import { config } from '../../config'
+ import { HANDOFF, type Acting, type Reaction } from '../../cursor/body'
+ import type { Pointer } from '../../stage/types'
++import { AFTER, DRAFT } from './opening'
+ 
+ // The opening of the film on the careers page, every number of it. `total` is the time from the first frame to the press of Apply at the
+ // bottom, when the button goes down. `line` is how long the narrator's line 1 runs: 22 words at 1.6 words a second. `after` is what the page
+ // has left after the press, the stage's turn into step 1 inside it. `key` is the moment of the key still, at the top with the arrow by the main button. `ramp` is how long the scroll takes to slow down or to pick up again.
+ // The page holds at the top until `scrollFrom` and on its way down slows at its five places: for `hold` seconds it goes at the share `slow`
+ // of its speed between stops. The fifth place is the bottom: the page stands there for its `hold`, which ends with the press.
+-export const OPENING = {
++const BUILT = {
+   total: 18,
+   key: 2.4,
+   line: 13.75,
+-  after: 1,
++  after: AFTER,
+   ramp: 0.45,
+-  places: ['salary', 'badge', 'lol', 'ghosting', 'button'] as const,
++  places: ['salary', 'badge', 'lol', 'ghosting', 'button'] as readonly string[],
+   scrollFrom: 3,
+   stops: [{ hold: 1.3, slow: 0.12 }, { hold: 1, slow: 0.12 }, { hold: 1, slow: 0.12 }, { hold: 1, slow: 0.12 }, { hold: 1.55, slow: 0 }]
+ }
++export const OPENING = DRAFT ? { ...BUILT, total: DRAFT.total, scrollFrom: DRAFT.scrollFrom, stops: DRAFT.stops, places: DRAFT.stops.length ? ['compare', 'button'] : [] } : BUILT
+ 
+ // The press as the page plays it: the arrow hops onto the button's rim at `hop`, clicks at `click`, and its own run-up and jump end on the cap `lead` later, which is the press.
+ export const PRESS = { lead: 0.78, hop: 0.37, ready: 0.73, down: 0.15 }
+@@ -54,6 +56,7 @@ export function planOf(scrolls: number[]): Plan {
+   const o = OPENING
+   const r = OPENING.ramp
+   const n = scrolls.length
++  if (!n) return { speed: 0, legs: [], holds: [], end: 0 }
+   const slow = (k: number): number => (k < 0 || k === n - 1 ? 0 : o.stops[k]!.slow)
+   const hold = (k: number): number => (k === n - 1 ? 0 : o.stops[k]!.hold)
+   let held = 0
+@@ -100,7 +103,7 @@ function legAt(p: Plan, l: Leg, time: number): number {
+ 
+ // How far down the website the film has scrolled, in px, at each moment.
+ export function scrollAt(p: Plan, time: number): number {
+-  if (time <= p.legs[0]!.t0) return 0
++  if (!p.legs.length || time <= p.legs[0]!.t0) return 0
+   for (let k = 0; k < p.legs.length; k++) {
+     const l = p.legs[k]!
+     if (time < l.t1) return legAt(p, l, time)
+@@ -124,14 +127,14 @@ function routeAt(route: { f: number; x: number; y: number }[], f: number): { x:
+ 
+ // Where the arrow is on the page at each moment: it strolls to the main button, goes down the page with the scroll from place to place, and presses the last button.
+ export function pageAt(m: Marks, p: Plan, time: number): { x: number; y: number } {
+-  const first = p.legs[0]!
+-  if (time <= first.t0) return along([{ t: 0, ...m.start }, { t: 0.2, ...m.start }, { t: 1.3, x: m.stand.x - 16, y: m.stand.y, e: 'line' }, { t: 1.45, ...m.stand }], time)
++  const first = p.legs[0]
++  if (first ? time <= first.t0 : time < PRESS_AT - PRESS.hop) return along([{ t: 0, ...m.start }, { t: 0.2, ...m.start }, { t: 1.3, x: m.stand.x - 16, y: m.stand.y, e: 'line' }, { t: 1.45, ...m.stand }], time)
+   for (let k = 0; k < p.legs.length; k++) {
+     const l = p.legs[k]!
+     if (time < l.t1) return routeAt(m.routes[k]!, (legAt(p, l, time) - l.from) / (l.to - l.from))
+     if (time < p.holds[k]!.t1) return m.stops[k]!
+   }
+-  const last = m.stops[m.stops.length - 1]!
++  const last = m.stops[m.stops.length - 1] ?? m.stand
+   return along([{ t: PRESS_AT - PRESS.hop, ...last }, { t: PRESS_AT - PRESS.hop + 0.04, ...m.perch }, { t: PRESS_AT - 0.02, ...m.perch }, { t: PRESS_AT, ...m.press }], time)
+ }
+ 
+diff --git a/tools/lib/paths.mjs b/tools/lib/paths.mjs
+index b9c6ef69..d84ebadd 100644
+--- a/tools/lib/paths.mjs
++++ b/tools/lib/paths.mjs
+@@ -11,9 +11,23 @@ export const writeJson = (p, v) => {
+ }
+ export const config = () => {
+   const c = readJson(at('config', 'showcase.json'))
+-  const order = at('src', 'film-order.json')
+-  if (!fs.existsSync(order) || !readJson(order).cutStep2) return c
+-  return { ...c, film: { ...c.film, units: c.film.units.filter((u) => u.id !== 'step2'), beats: c.film.beats.filter((b) => b.unit !== 'step2') } }
++  const file = at('src', 'film-order.json')
++  const order = fs.existsSync(file) ? readJson(file) : {}
++  const way = order.opening && order.opening !== 'scroll' ? order.openings[order.opening] : null
++  const rest = order.pinballRest && order.pinballRest.on ? order.pinballRest.seconds : 0
++  if (!order.cutStep2 && !way && !rest) return c
++  const out = order.cutStep2 ? ['step2'] : []
++  const first = c.film.units[0]
++  const firstBeats = c.film.beats.filter((b) => b.unit === first.id)
++  const cuts = way ? [0, firstBeats[0].to, way.second, way.seconds - (first.seconds - firstBeats[firstBeats.length - 1].from), way.seconds] : []
++  const beats = c.film.beats.filter((b) => !out.includes(b.unit)).map((b) => {
++    const k = way ? firstBeats.indexOf(b) : -1
++    return k < 0 ? b : { ...b, from: cuts[k], to: cuts[k + 1], event: k === 1 ? null : b.event }
++  })
++  const rests = beats.filter((b) => b.unit === 'pinball')
++  if (rest) beats[beats.indexOf(rests[rests.length - 1])] = { ...rests[rests.length - 1], to: rests[rests.length - 1].to + rest }
++  const units = c.film.units.filter((u) => !out.includes(u.id)).map((u) => (way && u.id === first.id ? { ...u, seconds: way.seconds } : rest && u.id === 'pinball' ? { ...u, seconds: u.seconds + rest } : u))
++  return { ...c, film: { ...c.film, units, beats } }
+ }
+ export const args = (argv = process.argv.slice(2)) => {
+   const out = { _: [] }
+-- 
+2.53.0
+
+
+From 59376eaa4ee73f74e6f51921d31611d3b43c9df1 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 01:40:27 +0000
+Subject: [PATCH 4/4] Draft: one table for the two lengths a voice take sets,
+ the power-up and the finish (change note 013 item 10)
+
+src/film/takes.ts names, for each, the take in the sound index, the two marks the length runs between, and the two cues of the boss scene it lies between. Until the take is in the index the length is the film's as it is. Nothing reads the table yet: the cue table is not mine to change.
+
+Local scratch only. Not pushed.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/film/takes.ts        | 36 ++++++++++++++++++++++++++++++++++++
+ tests/wire-takes.test.ts | 38 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 74 insertions(+)
+ create mode 100644 src/film/takes.ts
+ create mode 100644 tests/wire-takes.test.ts
+
+diff --git a/src/film/takes.ts b/src/film/takes.ts
+new file mode 100644
+index 00000000..d4c9b21a
+--- /dev/null
++++ b/src/film/takes.ts
+@@ -0,0 +1,36 @@
++// The two lengths of the boss scene that a voice take sets (change note 013 item 10). A mark is the file's 'start' or 'end', the index's 'peak' or 'holdEnd',
++// or a number k for the start of phrase k (below zero counts from the last). The from-mark lands no sooner than `noSooner` s after the first cue.
++import { shippedLines, type KeptLine } from '../audio/standin'
++import { SHOUT_LINE, SHOUT_RULE, shoutFloor } from '../boss/tune'
++import { config } from '../config'
++
++export type Mark = 'start' | 'end' | 'peak' | 'holdEnd' | number
++export type TakeName = 'powerUp' | 'finish'
++export interface TakeRow { take: string; from: Mark; to: Mark; phrases: number; noSooner: number; after: number; leastAfter: number; standIn: number; cues: readonly [string, string] }
++export interface TakeLength { name: TakeName; seconds: number; frames: number; from: 'take' | 'stand-in'; cues: readonly [string, string] }
++
++export const SCREAM_TAKE = 'line.boss.scream.0'
++
++export const takeRows = (): Record<TakeName, TakeRow> => ({
++  powerUp: { take: SCREAM_TAKE, from: 'start', to: 'end', phrases: 0, noSooner: 0, after: 0, leastAfter: 0, standIn: 121 / 60, cues: ['POWERUP', 'ROUND2'] },
++  finish: { take: `line.${SHOUT_LINE}`, from: 'peak', to: 'end', phrases: 3, noSooner: shoutFloor(), after: SHOUT_RULE.held, leastAfter: SHOUT_RULE.least, standIn: 379 / 60, cues: ['ARMS', 'GONE'] }
++})
++
++export function markOf(take: KeptLine, mark: Mark): number | null {
++  const starts = take.starts ?? []
++  if (mark === 'start') return 0
++  if (mark === 'end') return take.seconds > 0 ? take.seconds : null
++  if (mark === 'holdEnd') return take.holdEnd ?? null
++  if (mark === 'peak') return take.peak !== undefined && take.peak > 0 ? take.peak : starts[starts.length - 1] ?? null
++  return starts[mark < 0 ? starts.length + mark : mark] ?? null
++}
++
++export function takeLength(name: TakeName, takes: readonly KeptLine[] = shippedLines(), fps: number = config.film.fps): TakeLength {
++  const row = takeRows()[name]
++  const take = takes.find((t) => t.id === row.take)
++  const a = take && (take.starts ?? []).length >= row.phrases ? markOf(take, row.from) : null
++  const b = take ? markOf(take, row.to) : null
++  const kept = a !== null && b !== null && b > a
++  const seconds = kept ? Math.max(row.noSooner, a) + Math.max(b - a + row.after, row.leastAfter) : row.standIn
++  return { name, seconds: Number(seconds.toFixed(3)), frames: Math.round(seconds * fps), from: kept ? 'take' : 'stand-in', cues: row.cues }
++}
+diff --git a/tests/wire-takes.test.ts b/tests/wire-takes.test.ts
+new file mode 100644
+index 00000000..2b9f9726
+--- /dev/null
++++ b/tests/wire-takes.test.ts
+@@ -0,0 +1,38 @@
++import { describe, expect, it } from 'vitest'
++import { CUE } from '../src/boss/film/cues'
++import { SHOUT, shoutOf } from '../src/boss/tune'
++import { markOf, SCREAM_TAKE, takeLength, takeRows } from '../src/film/takes'
++
++describe('the lengths a voice take sets', () => {
++  it('stand in for the film as it is while no take says otherwise', () => {
++    expect(takeLength('powerUp', []).frames).toBe(CUE.ROUND2 - CUE.POWERUP)
++    expect(takeLength('finish', []).frames).toBe(CUE.GONE - CUE.ARMS)
++    expect(takeLength('powerUp', []).from).toBe('stand-in')
++  })
++
++  it('gives the finish of the kept shout the length the boss scene works out from the same take', () => {
++    const now = takeLength('finish')
++    expect(now.seconds).toBeCloseTo(SHOUT.gone - SHOUT.arms, 3)
++    expect(now.cues).toEqual(['ARMS', 'GONE'])
++  })
++
++  it('agrees with the marks of the shout for any take of three phrases or more', () => {
++    const id = takeRows().finish.take
++    const takes = [
++      { starts: [0.1, 0.66, 1.3], peak: 1.85, seconds: 4.015 },
++      { starts: [0.1, 0.54, 1.46], peak: 2.08, seconds: 3.52 },
++      { starts: [0.1, 1.04, 4.13], seconds: 6.26 },
++      { starts: [0, 0.6, 4.2], seconds: 5.5 },
++      { starts: [0.1, 0.7, 1.6], peak: 2.2, seconds: 5 },
++      { starts: [0.1, 0.5, 0.9], peak: 1.1, seconds: 1.6 }
++    ]
++    for (const t of takes) expect(takeLength('finish', [{ id, ...t }]).seconds, JSON.stringify(t)).toBeCloseTo(shoutOf(t).gone, 3)
++  })
++
++  it('follows the marks of a new take', () => {
++    expect(takeLength('powerUp', [{ id: SCREAM_TAKE, seconds: 3.2, starts: [0.05] }])).toMatchObject({ seconds: 3.2, frames: 192, from: 'take' })
++    expect(markOf({ id: 'x', seconds: 5, starts: [0.1, 0.7, 1.6] }, 'peak')).toBe(1.6)
++    expect(markOf({ id: 'x', seconds: 5, starts: [0.1, 0.7, 1.6] }, -2)).toBe(0.7)
++    expect(markOf({ id: 'x', seconds: 5 }, 'holdEnd')).toBeNull()
++  })
++})
+-- 
+2.53.0
+

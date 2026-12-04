@@ -1,0 +1,112 @@
+diff -ru /tmp/fight-before-wrap/choreo.ts src/boss/fight/choreo.ts
+--- /tmp/fight-before-wrap/choreo.ts	2026-12-02 03:30:13.324776299 +0000
++++ src/boss/fight/choreo.ts	2026-12-02 03:30:13.352776299 +0000
+@@ -2,6 +2,7 @@
+ // Plain numbers: no three.js, no clock, no state. Every function here is a pure function of the film frame (fractions allowed).
+ // The figure lives in one plane that shows its white face to the south of the page, so every blow is thrown along the page's x axis or up and down.
+ // Places are page px; `lift` is px above the floor: carried by the hip, hands and feet over the floor, and by `ground` on a thing he stands on.
++import { fightFilm } from '../../film/fight'
+ import { POSES, STAND, floorHigh, mixPose, toPage, type StandPose, type V3 } from '../finish/acting'
+ import { config } from '../../config'
+ import { OUTLINE_BOX } from '../../cursor/contract'
+@@ -828,7 +829,7 @@
+   return (SOLES = out)
+ }
+ // How far each foot is lifted at a film frame, px: for the pose, for the tests and for whoever asks what the floor did to him.
+-export function fightLiftAt(film: number): [number, number] {
++export function fightLiftIn(film: number): [number, number] {
+   if (!LAID) return [0, 0]
+   const f = Math.floor(film) - FIGHT.from, all = soles()
+   if (!(f >= 0) || f >= all.length) return [0, 0]
+@@ -848,7 +849,7 @@
+ function poseOnly(film: number): StandPose | null {
+   const p = drawnAt(film)
+   if (!p) return null
+-  const [a, b] = fightLiftAt(film)
++  const [a, b] = fightLiftIn(film)
+   if (a === 0 && b === 0) return p
+   // One unit of a foot's height in the figure's own plane is this many px up.
+   const m = (a + b) / 2, k = page(p, 0, 1)[2] - page(p, 0, 0)[2]
+@@ -856,13 +857,13 @@
+ }
+ 
+ // What the figure looks like at a film frame of round two; null outside it.
+-export function fightPoseAt(film: number): StandPose | null {
++export function fightPoseIn(film: number): StandPose | null {
+   const p = poseOnly(film)
+   return p ? { ...p, flame: flameAt(film) } : null
+ }
+ 
+ // The figure's middle: page px and the px above the floor. For the lens and for the boss's helm and guns.
+-export function fightPlaceAt(film: number): [number, number, number] | null {
++export function fightPlaceIn(film: number): [number, number, number] | null {
+   const p = poseOnly(film)
+   if (!p) return null
+   const c = toPage({ ...p, rise: 1, tip: Math.PI / 2 - 0.698 }, p.hip[0], p.hip[1] + 12, 0)
+@@ -990,7 +991,7 @@
+ // ghosts: none, anywhere (the Builder's ruling of December 1: speed is carried by the open shutter, the pose and the boss's answer); the list stays for whoever reads it.
+ // blasts: a short fat ball from `from` (its tail) to `to` (its head); `hit` on the frames its head is on the boss.
+ // hits: a flash at each contact, `age` frames old.
+-export function fightFxAt(film: number): FightFx {
++export function fightFxIn(film: number): FightFx {
+   const now = poseOnly(film)
+   if (!now) return { ghosts: [], blasts: [], hits: [] }
+   const ghosts: FightFx['ghosts'] = []
+@@ -1031,3 +1032,9 @@
+ export const fightKeys = (): readonly { f: number }[] => all()
+ 
+ LAID = true
++
++// For whoever hands the film's frame as the file has it (src/film/fight.ts): the same four, asked with that frame.
++export const fightPoseAt = (film: number): StandPose | null => fightPoseIn(fightFilm(film))
++export const fightPlaceAt = (film: number): [number, number, number] | null => fightPlaceIn(fightFilm(film))
++export const fightLiftAt = (film: number): [number, number] => fightLiftIn(fightFilm(film))
++export const fightFxAt = (film: number): FightFx => fightFxIn(fightFilm(film))
+diff -ru /tmp/fight-before-wrap/events.ts src/boss/fight/events.ts
+--- /tmp/fight-before-wrap/events.ts	2026-12-02 03:30:13.324776299 +0000
++++ src/boss/fight/events.ts	2026-12-02 03:30:13.352776299 +0000
+@@ -3,8 +3,9 @@
+ // Nothing here makes a sound or asks for one. The page sends them with the mechanism it has (`io.emit(name, x, y, false)`), from one line:
+ //   for (const e of fightEventsIn(was, now)) io.emit(e.name, e.x, e.y, false)        (was, now: the film frame of the step before and of this step)
+ // The limb and the strength are in the name, since an event carries a name and a place and nothing else.
++import { fightFilm } from '../../film/fight'
+ import { BLOWS } from '../../cursor/film/blows'
+-import { BLASTS, FIGHT, fightContacts, fightPlaceAt } from './choreo'
++import { BLASTS, FIGHT, fightContacts, fightPlaceIn } from './choreo'
+ import { CUES, SCORE, beatAt } from './score'
+ 
+ export type FightEventName =
+@@ -19,7 +20,7 @@
+ // the place where he is on that frame, and carries the strike's name from the sheet. Counted when asked, not when the file is read.
+ export interface Strike { frame: number; x: number; y: number; what: string }
+ const strikes = (taken: (t: string) => boolean): Strike[] =>
+-  CUES.filter((c) => c.strike && c.taken && taken(c.taken)).map((c) => { const f = SCORE.base + c.d, p = fightPlaceAt(f)!; return { frame: f, x: Math.round(p[0]), y: Math.round(p[1]), what: c.strike! } })
++  CUES.filter((c) => c.strike && c.taken && taken(c.taken)).map((c) => { const f = SCORE.base + c.d, p = fightPlaceIn(f)!; return { frame: f, x: Math.round(p[0]), y: Math.round(p[1]), what: c.strike! } })
+ export const fightEscapes = (): Strike[] => strikes((t) => t === 'DODGE')
+ // A strike he blocks lands on him too: it is a blow he takes, on his arms.
+ export const fightStruck = (): Strike[] => strikes((t) => t !== 'DODGE')
+@@ -33,12 +34,12 @@
+     const limb = b.kind === 'kick' ? 'foot' : 'fist'
+     out.push({ frame: b.frame, name: `fight-${limb}-${b.force >= HEAVY ? 'heavy' : 'light'}`, x: b.x, y: b.y, limb, force: b.force })
+   }
+-  for (const b of BLASTS) { const p = fightPlaceAt(b.leave)!; out.push({ frame: b.leave, name: 'fight-blast-fire', x: Math.round(p[0]), y: Math.round(p[1]), what: b.both ? 'both' : 'one' }) }
++  for (const b of BLASTS) { const p = fightPlaceIn(b.leave)!; out.push({ frame: b.leave, name: 'fight-blast-fire', x: Math.round(p[0]), y: Math.round(p[1]), what: b.both ? 'both' : 'one' }) }
+   for (const c of fightContacts()) if (c.kind === 'parry') out.push({ frame: c.frame, name: 'fight-parry', x: Math.round(c.x), y: Math.round(c.y) })
+   for (const e of fightEscapes()) out.push({ frame: e.frame, name: 'fight-escape', x: e.x, y: e.y, what: e.what })
+   for (const s of fightStruck()) out.push({ frame: s.frame, name: 'fight-struck', x: s.x, y: s.y, what: s.what })
+   // The Breath: the end of bar 69, where the band stops and he stands and breathes (cue 70.1). It stays on the end of bar 69 whatever the Breath's length.
+-  { const f = SCORE.base + beatAt('70.1'), p = fightPlaceAt(f)!; out.push({ frame: f, name: 'fight-breath', x: Math.round(p[0]), y: Math.round(p[1]) }) }
++  { const f = SCORE.base + beatAt('70.1'), p = fightPlaceIn(f)!; out.push({ frame: f, name: 'fight-breath', x: Math.round(p[0]), y: Math.round(p[1]) }) }
+   // In the order of the film; on one frame, in the order above.
+   made = out.map((e, n) => ({ e, n })).sort((a, b) => a.e.frame - b.e.frame || a.n - b.n).map((r) => r.e)
+   return made
+@@ -46,7 +47,8 @@
+ 
+ // The events whose frame is after `after` and not after `upTo` (film frames). Asked once for each step of the page with the frame of the step before,
+ // every event is given once. Nothing outside round two; nothing when the film goes backwards.
+-export function fightEventsIn(after: number, upTo: number): FightEvent[] {
++export function fightEventsIn(was: number, now: number): FightEvent[] {
++  const after = fightFilm(was), upTo = fightFilm(now)
+   if (!(upTo > after) || upTo < FIGHT.from || after >= FIGHT.until) return []
+   return fightEvents().filter((e) => e.frame > after && e.frame <= upTo)
+ }

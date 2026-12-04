@@ -1,0 +1,189 @@
+From 094b0156ee3d024f31b4b96ad7f2b9d47d26ad22 Mon Sep 17 00:00:00 2001
+From: Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 08:36:05 +0000
+Subject: [PATCH] Film, the lengths on: a frame inside a hold is made again for
+ every frame the film plays
+
+The stage kept one frame for each step of the page and gave it back for every later frame of a hold, so the view and the drawing of the first frame drawn there stood for the rest (found by the camera helper).
+The film now hands the stage the frame it plays as a stamp, only where the lengths are on and only in the fight's unit; a kept frame is made again once the stamp has moved.
+With the lengths off no stamp is given and the stage takes the path it always took.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+---
+ src/app.ts                    |   4 +-
+ src/stage/stage.ts            |  14 ++++-
+ tests/wire-hold-frame.test.ts | 101 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 116 insertions(+), 3 deletions(-)
+ create mode 100644 tests/wire-hold-frame.test.ts
+
+diff --git a/src/app.ts b/src/app.ts
+index d701142a..ecc88e9a 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -2,7 +2,7 @@ import * as THREE from 'three'
+ import build from 'virtual:build-info'
+ import register from '../parts/PARTS.json'
+ import { config, configProblems, fail, filmStart, filmUncut, formatById, ownFrame, pageSeconds, sourceFrame, stepHz, tierSamples, unitStart, SCROLL_SAMPLES } from './config'
+-import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, setPlayedFrame } from './film/fight'
++import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, playedFrameNow, setPlayedFrame } from './film/fight'
+ import { contentProblems, copy, narration, type LayoutNode } from './copy'
+ import { eventCues } from './audio/cues'
+ import { setFilmFrame } from './boss/film/cues'
+@@ -410,7 +410,7 @@ export class App {
+       stage.page.frameStart?.()
+       this.first = -1
+     }
+-    const frame = stage.frameAt(time)
++    const frame = stage.frameAt(time, FIGHT_LONG && unit === FIGHT_UNIT ? playedFrameNow() ?? undefined : undefined)
+     const page = stage.page
+     const pose = this.poseFor('film', page, frame, stage.pageTimeAt(time))
+     return { frame: seenBy(frame, pose), page, pose }
+diff --git a/src/stage/stage.ts b/src/stage/stage.ts
+index 14241696..35f67758 100644
+--- a/src/stage/stage.ts
++++ b/src/stage/stage.ts
+@@ -146,6 +146,7 @@ export class Stage {
+   private made = new Map<string, PageLogic>()
+   private checkpoints = new Map<number, Saved>()
+   private frames = new Map<number, Frame>()
++  private stamps = new Map<number, number>()
+   driver: Driver
+ 
+   constructor(readonly o: StageOptions) {
+@@ -616,14 +617,25 @@ export class Stage {
+     return made
+   }
+ 
+-  frameAt(time: number): Frame {
++  // `stamp` is the film's played frame, given only where the film holds the page still while its own frames go on (the film's lengths). A kept frame is made again
++  // once the stamp has moved, where the stage stands on its step or the stamp is a whole frame away, so the page is asked for its view and its drawing on every frame of a hold,
++  // whatever was drawn before. Without a stamp nothing here differs.
++  frameAt(time: number, stamp?: number): Frame {
+     const s = Math.max(0, time) * stepHz
+     const n = Math.floor(s + 1e-7)
+     const alpha = Math.min(1, Math.max(0, s - n))
++    if (stamp !== undefined && this.frames.has(n)) {
++      const kept = this.stamps.get(n)
++      if (kept !== stamp && (this.step === n || kept === undefined || Math.abs(stamp - kept) >= 1)) this.frames.delete(n)
++    }
+     let a = this.frames.get(n)
+     if (!a) {
+       this.goto(n)
+       a = this.snap()
++      if (stamp !== undefined) {
++        for (const k of [...this.stamps.keys()]) if (!this.frames.has(k)) this.stamps.delete(k)
++        this.stamps.set(n, stamp)
++      }
+     }
+     if (alpha < 1e-6) return a
+     let b = this.frames.get(n + 1)
+diff --git a/tests/wire-hold-frame.test.ts b/tests/wire-hold-frame.test.ts
+new file mode 100644
+index 00000000..7c30e823
+--- /dev/null
++++ b/tests/wire-hold-frame.test.ts
+@@ -0,0 +1,101 @@
++import fs from 'node:fs'
++import path from 'node:path'
++import { describe, expect, it } from 'vitest'
++import { pages } from '../src/pages'
++import { playedFrameNow, setPlayedFrame } from '../src/film/fight'
++import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
++import type { PageMaker } from '../src/stage/types'
++import { filmLengthsOn } from './lib/film-lengths'
++
++const seen = (maker: PageMaker, now: () => number | null): PageMaker => () => {
++  const p = maker()
++  const real = p.view.bind(p)
++  p.view = () => {
++    const f = now()
++    return f === null ? real() : { eye: [0, 0, 1000 + f], target: [0, 0, 0], fov: 30 }
++  }
++  return p
++}
++
++describe('a kept frame of the stage and the stamp of the film', () => {
++  const boss = (): Stage => new Stage({ mode: 'film', flow: filmFlow('boss'), pages: { ...pages, step4: seen(pages.step4!, playedFrameNow) }, driver: new ScriptDriver(), film: filmOptions('boss') })
++  const at = (s: Stage, time: number, played: number, stamp?: number): string => {
++    setPlayedFrame(played)
++    try {
++      return JSON.stringify(s.frameAt(time, stamp))
++    } finally {
++      setPlayedFrame(null)
++    }
++  }
++
++  it('gives the kept frame back without a stamp, as it always did', () => {
++    const s = boss()
++    const first = at(s, 1, 100)
++    expect(at(s, 1, 101)).toBe(first)
++    expect(at(s, 1, 250)).toBe(first)
++  }, 120000)
++
++  it('makes the frame again when the stamp has moved, whatever was drawn before', () => {
++    const s = boss()
++    const a = at(s, 1, 100, 100)
++    const b = at(s, 1, 101, 101)
++    expect(b).not.toBe(a)
++    expect(JSON.parse(b).view.eye[2]).toBe(1101)
++    expect(at(s, 1, 101, 101)).toBe(b)
++    at(s, 1 + 2 / 240, 300, 300)
++    expect(at(s, 1, 100, 100)).toBe(a)
++    at(s, 1.5, 300, 300)
++    at(s, 0.5, 40, 40)
++    expect(at(s, 1, 100, 100)).toBe(a)
++    expect(at(s, 1, 101, 101)).toBe(b)
++    const alone = boss()
++    expect(at(alone, 1, 101, 101)).toBe(b)
++    expect(at(alone, 1, 100, 100)).toBe(a)
++    const part = at(s, 1 + 0.5 / 240, 101.5, 101.5)
++    expect(at(boss(), 1 + 0.5 / 240, 101.5, 101.5)).toBe(part)
++  }, 120000)
++
++  it('is handed the played frame by the film where the lengths are on, and nothing where they are off', () => {
++    const text = fs.readFileSync(path.resolve(__dirname, '../src/app.ts'), 'utf8')
++    expect(text.match(/stage\.frameAt\(time, ([^\n]*)\)\n/)?.[1]).toBe('FIGHT_LONG && unit === FIGHT_UNIT ? playedFrameNow() ?? undefined : undefined')
++  })
++})
++
++describe('a frame inside a hold of the film, the lengths on', () => {
++  it('is the same drawn first, last or after a frame of another place, and is not the frame before it', async () => {
++    await filmLengthsOn()
++    const { config, unitStart } = await import('../src/config')
++    const clock = await import('../src/film/fight')
++    const stage = await import('../src/stage/stage')
++    const all = (await import('../src/pages')).pages
++    const fps = config.film.fps
++    const first = Math.round(unitStart(clock.FIGHT_UNIT) * fps)
++    const count = Math.round(config.film.units.find((u) => u.id === clock.FIGHT_UNIT)!.seconds * fps)
++    const held: number[] = []
++    for (let k = 1; k < count && held.length < 60; k++) if (clock.fileFilm(first + k) === clock.fileFilm(first + k - 1)) held.push(k)
++    expect(held.length).toBe(60)
++    expect(held[59]! - held[0]!).toBe(59)
++    const make = (): InstanceType<typeof stage.Stage> => new stage.Stage({ mode: 'film', flow: stage.filmFlow(clock.FIGHT_UNIT), pages: { ...all, step4: seen(all.step4!, clock.playedFrameNow) }, driver: new stage.ScriptDriver(), film: stage.filmOptions(clock.FIGHT_UNIT) })
++    const draw = (s: InstanceType<typeof stage.Stage>, k: number): string => {
++      clock.setPlayedFrame(first + k)
++      try {
++        return JSON.stringify(s.frameAt((clock.fileFilm(first + k) - first) / fps, clock.playedFrameNow() ?? undefined))
++      } finally {
++        clock.setPlayedFrame(null)
++      }
++    }
++    const early = held[5]!, late = held[40]!, other = held[0]! - 30
++    const forward = make()
++    const a = draw(forward, early)
++    const b = draw(forward, late)
++    expect(JSON.parse(a).time).toBe(JSON.parse(b).time)
++    expect(b).not.toBe(a)
++    expect(JSON.parse(b).view.eye[2]).toBe(1000 + first + late)
++    draw(forward, other)
++    expect(draw(forward, late)).toBe(b)
++    expect(draw(forward, early)).toBe(a)
++    const backward = make()
++    expect(draw(backward, late)).toBe(b)
++    expect(draw(backward, early)).toBe(a)
++  }, 240000)
++})
+-- 
+2.53.0
+

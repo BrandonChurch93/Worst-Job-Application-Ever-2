@@ -1,0 +1,13 @@
+tests/cut-of-build.test.ts > the files of cut/ > are, byte for byte, what this build gives: run npm run cut and commit cut/ when this fails
+tests/cut-of-build.test.ts > the plan a mix is laid by > is read from the committed cut list and carries the sum of that file
+tests/polish-ball.test.ts > the ball off a visitor's flipper > leaves the film as it was: the take replayed gives the same state every three seconds
+tests/polish-keys.test.ts > polish keys: the film of step 1 is left as it was > draws no held key, no thrown light, and its pile where it lay
+tests/polish-keys2.test.ts > polish keys 2: what is heard on step 1 is what was heard > holds the same events at the same frames in the film as the cut list keeps for step 1
+tests/polish-lamps.test.ts > a ball over a window in the floor > steps the machine and the page as before on every frame of the film: the saved state without the count is the same
+tests/polish-tug-strips.test.ts > polish tug: the strips of the shredded arrow come out of the mouth > the film of step 1: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall
+tests/polish-tug-strips.test.ts > polish tug: the strips of the shredded arrow come out of the mouth > the film of step 1: they show only once the arrow is shredded, and lie low under the hood on their first frame
+tests/polish-tug3.test.ts > the arrow in the tug of the film > is as it was, and turns no more than the named degrees in a frame
+tests/step1-script.test.ts > step 1: the script of the film > hangs strips of paper under the hood from the first bite, never draws one back in, and frames them at the key picture
+tests/step1-script.test.ts > step 1: the script of the film > keeps the cursor, the hands and the slot well inside the frame all through the tug
+tests/step1-script.test.ts > step 1: the script of the film > moves straight in to one frame 590 px of page wide left of the field column, stands dead still there from before the first bite to the pile, and moves straight out
+tests/step1.test.ts > the hold after the shredder > lands the reset at least 1.4 s before the page turns, seen front-on from home all the while
