@@ -242,10 +242,11 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
     const plate = blows.length - 1 - thumps.length // 1 where the plate's blow stands alone before the landing, else 0
     blows = blows.map((b, j) => ({ ...b, turn: (j < plate || (j - plate) % 2 === 0 ? down : -down) as 1 | -1 }))
   }
-  // A blow is held three frames after its own, then rings out over what is left of the first stretch between two blows, so he is back on the leaf before the next.
+  // A blow is held three frames after its own, then rings out (over five frames or what is left of the first stretch between two blows, the longer; what is left of
+  // it past the hold is taken out below, so he is back on the leaf before the next).
   const gap = Math.max(4, (beats[1] ?? opts.until) - opts.from)
   const onLeaf = seat
-  seat = knocked(seat, n, blows, { ring: Math.max(3, gap - HELD - 1), swing: opts.swing ?? 2.4, hold: HELD })
+  seat = knocked(seat, n, blows, { ring: Math.max(5, gap - HELD - 1), swing: opts.swing ?? 2.4, hold: HELD })
   // Once the throw has let him go he is back ON the leaf's foot, not ringing about it: what is left of the blow's swing is taken out over three frames.
   if (n >= opts.from && n < opts.until && since > HELD) seat = mixSeat(seat, onLeaf, ease((since - HELD) / 3))
   // THE SHAKE OF THE STRAIN (ruling T75 a: "his point goes UP against the leaf as it lifts, as it does now, and SHAKES with the strain, harder on each lift; no
@@ -258,7 +259,7 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
     // other one of the scene's) he is far out on the other side in each picture; the width wavers so that no shake is the one before it.
     // (A frame may be asked between two whole frames: the shake then lies between the two, straight.)
     const SHAKE = [1, -0.4, -1, 0.4], whole = Math.floor(n), part = n - whole
-    const beat = (SHAKE[((whole % 4) + 4) % 4]! * (1 - part) + SHAKE[(((whole + 1) % 4) + 4) % 4]! * part) * (0.84 + 0.16 * Math.sin(n * 1.3 + 0.5))
+    const beat = (SHAKE[((whole % 4) + 4) % 4]! * (1 - part) + SHAKE[(((whole + 1) % 4) + 4) % 4]! * part) * (0.92 + 0.08 * Math.sin(n * 1.3 + 0.5))
     seat = swung(seat, seat.face, wide * letGo * beat)
   }
   return seat
@@ -294,14 +295,21 @@ export function jolt(n: number, blows: readonly Blow[], opts: { far?: number; ri
   let off: V3 = [0, 0, 0]
   blows.forEach((b, i) => {
     const t = n - b.n
-    if (t < 0 || t >= ring) return
+    // Back on the take's place on the frame before the next blow (ruling T64 a), where the blows leave room for the three held frames.
+    const r = ringTo(ring, b.n, blows)
+    if (t < 0 || t >= r) return
     const flat = unit([b.way[0], b.way[1], 0], [0, -1, 0])
     const side: V3 = [-flat[1], flat[0], 0]
     const sign = b.turn ?? (i % 2 === 0 ? 1 : -1)
-    const k = t <= HELD ? 1 - (0.55 * t) / HELD : 0.45 * (1 - ease((t - HELD) / Math.max(1, ring - HELD)))
+    const k = t <= HELD ? 1 - (0.55 * t) / HELD : 0.45 * (1 - ease((t - HELD) / Math.max(1, r - HELD)))
     off = add(off, mul(add(flat, mul(side, 0.5 * sign)), far * clamp(b.hard ?? 1) * k))
   })
   return off
+}
+// The frames a jolt lasts: `ring`, cut so that it is over on the frame before the next blow after `from`, but never under the blow's own frame and the three after.
+const ringTo = (ring: number, from: number, blows: readonly { n: number }[]): number => {
+  const next = Math.min(...blows.filter((x) => x.n > from).map((x) => x.n), Infinity)
+  return Math.max(HELD + 1, Math.min(ring, next - from - 1))
 }
 /** The jolt of his glass under the firehouse's leaf: `jolt` for the blows of `pinned` (the same frames, the same hardness). Add it to the glass's place. */
 // `into` (ruling T59 f): the way he ran into the Student Loans plate on the landing's frame. With it the landing's jolt is to BOTH: under the leaf as every blow, and
@@ -320,7 +328,7 @@ export const pinnedJolt = (n: number, glass: Glass, at: V3, thumps: readonly num
   const start = opts.into && opts.struck !== undefined ? Math.min(opts.struck, opts.from) : opts.from
   if (n < start || (opts.until !== undefined && n >= opts.until)) return [0, 0, 0]
   const ring = Math.max(HELD + 1, opts.ring ?? 7)
-  const dying = (t: number, last: number): number => (t <= HELD ? 1 - ((1 - last) * t) / HELD : last * (1 - ease((t - HELD) / Math.max(1, ring - HELD))))
+  const dying = (t: number, last: number, r: number): number => (t <= HELD ? 1 - ((1 - last) * t) / HELD : last * (1 - ease((t - HELD) / Math.max(1, r - HELD))))
   // The thumps after the landing, as every blow; the landing itself is the give.
   let blows = leafBlows(glass, at, thumps, opts.from).filter((b) => b.n > opts.from && (opts.until === undefined || b.n < opts.until))
   const on = opts.into ? unit([opts.into[0], opts.into[1], 0], [0, -1, 0]) : undefined
@@ -330,14 +338,16 @@ export const pinnedJolt = (n: number, glass: Glass, at: V3, thumps: readonly num
     return { ...b, turn: (-flat[1] * on[0] + flat[0] * on[1] < 0 ? 1 : -1) as 1 | -1 }
   })
   let off = jolt(n, blows, { far: opts.far, ring: opts.ring })
-  const land = n - opts.from
-  if (land >= 0 && land < ring) {
+  // The give is over on the frame before the first thump, where the thump leaves room for the landing's own frame and the three after.
+  const land = n - opts.from, landRing = ringTo(ring, opts.from, blows)
+  if (land >= 0 && land < landRing) {
     const away = sub(glass.at, at)
-    off = add(off, mul(unit([away[0], away[1], 0], [0, -1, 0]), (opts.give ?? 0.1 * ROOM.ball) * dying(land, 0.45)))
+    off = add(off, mul(unit([away[0], away[1], 0], [0, -1, 0]), (opts.give ?? 0.1 * ROOM.ball) * dying(land, 0.45, landRing)))
   }
   if (!on) return off
-  const t = n - start
-  if (t >= 1 && t < ring) off = add(off, mul(on, -(opts.far ?? 0.12 * ROOM.ball) * (t <= HELD ? 1 - (0.5 * (t - 1)) / (HELD - 1) : 0.5 * (1 - ease((t - HELD) / Math.max(1, ring - HELD))))))
+  // The spring back off the plate: where the leaf lands some frames after the plate's blow it is over on the frame after the landing.
+  const t = n - start, plateRing = start < opts.from ? Math.max(HELD + 1, Math.min(ring, opts.from - start + 1)) : ring
+  if (t >= 1 && t < plateRing) off = add(off, mul(on, -(opts.far ?? 0.12 * ROOM.ball) * (t <= HELD ? 1 - (0.5 * (t - 1)) / (HELD - 1) : 0.5 * (1 - ease((t - HELD) / Math.max(1, plateRing - HELD))))))
   // Never into the plate: whatever of it is left along his way is taken out.
   const along = dot(off, on)
   return along > 0 ? sub(off, mul(on, along)) : off
