@@ -208,13 +208,42 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
   const side = i % 2 === 0 ? 1 : -1
   if (n >= opts.from) seat = swung(seat, seat.face, side * (opts.rock ?? 0.45) * load * Math.sin(Math.PI * t))
   // The blows: the leaf's landing and every thump after it, each harder, each against the side he rocks to next (so the blow turns him about).
-  const way = sub(glass.at, at)
-  // The leaf's landing is a hard blow already (0.78 of the hardest); each after it is harder, the last the hardest.
-  const blows: Blow[] = beats.slice(0, -1).map((b, j) => ({ n: b, way, hard: 0.78 + 0.22 * (j / Math.max(1, beats.length - 2)), turn: j % 2 === 0 ? -1 : 1 }))
+  const blows = leafBlows(glass, at, thumps, opts.from)
   // A blow rings for about as long as the first stretch between two blows lasts, so he is back on the leaf before the next.
   const gap = Math.max(4, (beats[1] ?? opts.until) - opts.from)
   return knocked(seat, n, blows, { ring: gap * 0.9, swing: opts.swing ?? 2.4 })
 }
+
+// The leaf's blows on him: its landing and every thump after it. The leaf's landing is a hard blow already (0.78 of the hardest); each after it is harder, the last the
+// hardest. Each drives him from the leaf's foot toward his middle and throws his tip the other way round than the one before.
+const leafBlows = (glass: Glass, at: V3, thumps: readonly number[], from: number): Blow[] => {
+  const way = sub(glass.at, at)
+  return [from, ...thumps].map((b, j) => ({ n: b, way, hard: 0.78 + 0.22 * (j / Math.max(1, thumps.length)), turn: j % 2 === 0 ? -1 : 1 }))
+}
+
+// THE JOLT OF HIS GLASS UNDER A BLOW (ruling T59 c: "he answers each blow on its own frame and the next: his glass jolts, his arrow jumps"): how far his glass is driven
+// off the place the take gives it on this frame, in the stage's world, pixels. Full on the blow's own frame, four fifths on the next (so it is in the picture on two
+// frames running), then back to the take's place over the rest of `ring` frames (left out: 6). It goes ALONG THE FLOOR: the way the blow drives him with what points into
+// the floor taken out, and half as far to one side, the other side on the next blow. `far`: how far the hardest blow drives it (left out: 0.12 of his ball, about 12
+// pixels of the stage). The CALLER adds it to the glass's place for his ball and for his act alike; the take's path is not changed. Nothing is scaled.
+export function jolt(n: number, blows: readonly Blow[], opts: { far?: number; ring?: number } = {}): V3 {
+  const far = opts.far ?? 0.12 * ROOM.ball
+  const ring = Math.max(2, opts.ring ?? 6)
+  let off: V3 = [0, 0, 0]
+  blows.forEach((b, i) => {
+    const t = n - b.n
+    if (t < 0 || t >= ring) return
+    const flat = unit([b.way[0], b.way[1], 0], [0, -1, 0])
+    const side: V3 = [-flat[1], flat[0], 0]
+    const sign = b.turn ?? (i % 2 === 0 ? 1 : -1)
+    const k = t <= 1 ? 1 - 0.2 * t : 0.8 * (1 - ease((t - 1) / (ring - 1)))
+    off = add(off, mul(add(flat, mul(side, 0.5 * sign)), far * clamp(b.hard ?? 1) * k))
+  })
+  return off
+}
+/** The jolt of his glass under the firehouse's leaf: `jolt` for the blows of `pinned` (the same frames, the same hardness). Add it to the glass's place. */
+export const pinnedJolt = (n: number, glass: Glass, at: V3, thumps: readonly number[], opts: { from: number; far?: number; ring?: number }): V3 =>
+  jolt(n, leafBlows(glass, at, thumps, opts.from), { far: opts.far, ring: opts.ring })
 
 // A COMER: a steel ball on this frame. `at`: its middle now. `from`: the frame he turns to face it. `hit`: the frame of its blow. `way`: which way the blow drove him. `hard` 0 to 1.
 // `round`: which way round he comes to face it as the lens sees it, 1 or -1 (left out: the shorter way). Give it for a comer from dead behind him: there the shorter
