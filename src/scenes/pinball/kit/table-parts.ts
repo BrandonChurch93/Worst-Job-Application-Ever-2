@@ -54,6 +54,7 @@ import { DOOR as OLD_LEAF, FIREHOUSE_DECK, MOUTH } from '../../../table/real/mod
 import { Geo, type V3 } from '../../../table/real/hardware/geo'
 import { rounded } from '../../../table/real/hardware/kit'
 import { FIN, TONE, mesh as meshOf, metalOf, shade } from '../../../table/real/hardware/mats'
+import { studio } from '../../../post/studio'
 import { local, localBalls, zoneOf } from '../../../table/real/zone'
 import { toWorld } from '../../../stage/camera'
 import { FPS, at, has } from '../clock'
@@ -217,7 +218,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  floorsOnCrown: each glass floor of his column in HQ's front breaks as his crown comes through its foot, thrown outward and down (off: one name
  *  ahead of him and along the front, as before);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, floorsOnCrown: false, shaftFloorTorn: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1734,10 +1735,80 @@ const oldHardware = HARDWARE[RAMP.old]!
 // the old chrome ball. The finish is the hardware's zinc (a dull metal): as a mirror (the steel finish) the ball showed the room as a ring of
 // spokes and a peak at its foot (the sheet critic, 6:23 AM); dulled, it is a dark round body with small soft highlights.
 export const STEEL = { part: 'pinball-steel', finish: FIN.zinc, tone: 0.26, of: 3 }
+// THE STEEL BALL'S OWN BODY (T123 ii), behind this kit's switch `steelOwnBody` (under steelDark); off, the ball is in the zone's metal as it
+// was. In the zone's metal the ball took the zone's light and its room: pale before the firehouse's lit mouth, darker a zone on, so that it
+// was not one ball from end to end. With the switch on every steel ball (as many as are on the table, `STEEL.of` at most, each the same)
+// wears one body of its own that the room's light does not reach: a dark shade `shade`, the same wherever it stands; toward its outline it
+// darkens to `rim` of that shade (full shade where its face is turned `edge` or more toward the lens); ONE soft highlight of strength `glint`
+// and tightness `tight` on the side of the lit things near it; and of the table's light only the lamps that are laid as lamps (the light
+// kit's), as a soft light of `lamps` on the side they stand. The side of the lit things: every lamp of the table and the lit front of every
+// model (a front counts as `house` lamps) draws the highlight toward itself, the nearer the stronger (by the square of the way, never nearer
+// than `soft` balls), so the nearest leads and the highlight does not jump when another comes nearer; `up`: how far the side is lifted off
+// the floor (1 = as high as far).
+export const STEEL_BODY = { shade: [0.02, 0.021, 0.024] as [number, number, number], rim: 0.35, edge: 0.8, glint: 0.3, tight: 22, lamps: 0.6, house: 4, soft: 0.5, up: 0.8 }
+const STEEL_GLSL = /* glsl */ `
+{
+	vec3 sbN = normalize( geometryNormal );
+	vec3 sbV = normalize( geometryViewDir );
+	float sbF = clamp( dot( sbN, sbV ), 0.0, 1.0 );
+	vec3 sbBody = sbShade * mix( sbLook.x, 1.0, smoothstep( 0.0, sbLook.y, sbF ) );
+	float sbH = pow( max( dot( sbN, normalize( normalize( sbTo ) + sbV ) ), 0.0 ), sbLook.w );
+	vec3 sbLamp = vec3( 0.0 );
+	#if NUM_POINT_LIGHTS > 0
+	IncidentLight sbI;
+	for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+		getPointLightInfo( pointLights[ i ], geometryPosition, sbI );
+		sbLamp += sbI.color * max( dot( sbN, sbI.direction ), 0.0 );
+	}
+	#endif
+	outgoingLight = sbBody + sbLook.z * sbH * vec3( 1.0, 0.97, 0.92 ) + sbShade * sbLamps * sbLamp;
+}
+`
+let steelOwn: THREE.MeshStandardMaterial | undefined
+const steelBody = (): THREE.MeshStandardMaterial => {
+  if (steelOwn) return steelOwn
+  const m = studio(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }))
+  const room = m.onBeforeCompile
+  m.onBeforeCompile = (shader, renderer) => {
+    room.call(m, shader, renderer)
+    const B = STEEL_BODY
+    shader.uniforms.sbShade = { value: new THREE.Vector3(...B.shade) }
+    shader.uniforms.sbLook = { value: new THREE.Vector4(B.rim, B.edge, B.glint, B.tight) }
+    shader.uniforms.sbLamps = { value: B.lamps }
+    // The side of the lit things is the ball's own first axis: each ball is turned toward them where it is posed.
+    shader.vertexShader = 'varying vec3 sbTo;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nsbTo = normalize( ( modelViewMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );')
+    shader.fragmentShader = 'uniform vec3 sbShade;\nuniform vec4 sbLook;\nuniform float sbLamps;\nvarying vec3 sbTo;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', STEEL_GLSL + '#include <opaque_fragment>')
+  }
+  m.customProgramCacheKey = () => 'wja-studio-pinball-steel-body-1'
+  m.name = 'pinball.steel.body'
+  steelOwn = m
+  return m
+}
+const FIRST_AXIS = new THREE.Vector3(1, 0, 0)
+let litThings: { x: number; y: number; w: number }[] | undefined
+/** The side of the lit things near a place on the page (pixels), in a zone's frame: a unit way. */
+export const steelLitSide = (px: number, py: number): THREE.Vector3 => {
+  const B = STEEL_BODY
+  litThings ??= [...table.lamps.map((l) => ({ x: l.c[0]!, y: l.c[1]!, w: 1 })), ...table.models.map((m) => ({ x: m.box[0] + m.box[2] / 2, y: m.box[1] + m.box[3], w: B.house }))]
+  const v = new THREE.Vector3()
+  for (const t of litThings) {
+    const dx = t.x - px / BALL
+    const dy = t.y - py / BALL
+    const d = Math.hypot(dx, dy)
+    if (d < 1e-6) continue
+    const w = t.w / (Math.max(d, B.soft) ** 2 * d)
+    v.x += w * dx
+    v.y -= w * dy
+  }
+  if (v.lengthSq() < 1e-12) v.set(0, 1, 0)
+  v.normalize()
+  v.z = B.up
+  return v.normalize()
+}
 const steelMade = (o: THREE.Object3D, s: Shape): void => {
   if (s.kind !== 'anchor' || !KIT_SWITCH.steelDark) return
   for (let i = 1; i <= STEEL.of; i++) {
-    const ball = meshOf(new Geo().f(STEEL.finish).ball(0, 0, 0, BALL / 2, 48, shade(TONE.steel, STEEL.tone)), metalOf(zoneOf(s)), `steel.own.${i}`, { cast: true })
+    const ball = meshOf(new Geo().f(STEEL.finish).ball(0, 0, 0, BALL / 2, 48, shade(TONE.steel, STEEL.tone)), KIT_SWITCH.steelOwnBody ? steelBody() : metalOf(zoneOf(s)), `steel.own.${i}`, { cast: true })
     ball.visible = false
     o.add(ball)
   }
@@ -1753,11 +1824,12 @@ const steelPosed = (o: THREE.Object3D, s: Shape, ctx: Parameters<NonNullable<Par
     const b = ctx.byId.get(`ball.steel.${i}`)
     ball.visible = !!b && zoneAt(b.y + b.h / 2) === here.id
     if (b && ball.visible) ball.position.set(...local(here, b.x + b.w / 2, b.y + b.h / 2, b.z0 + b.h / 2))
+    if (b && ball.visible && KIT_SWITCH.steelOwnBody) ball.quaternion.setFromUnitVectors(FIRST_AXIS, steelLitSide(b.x + b.w / 2, b.y + b.h / 2))
   }
 }
 // The old hardware with the steel ball this part's own, and nothing else of it changed (the ramp at rest is the old one).
 const steely: PartMaker = {
-  key: (s, ctx) => { const k = oldHardware.key(s, ctx); return k ? `steel-1|${k}` : k },
+  key: (s, ctx) => { const k = oldHardware.key(s, ctx); return k ? `steel-${KIT_SWITCH.steelOwnBody ? 2 : 1}|${k}` : k },
   make(s, ctx) { const o = oldHardware.make(s, ctx); steelMade(o, s); return o },
   pose(o, s, ctx) { oldHardware.pose?.(o, s, ctx); steelPosed(o, s, ctx) },
   drop: (o) => oldHardware.drop?.(o)
