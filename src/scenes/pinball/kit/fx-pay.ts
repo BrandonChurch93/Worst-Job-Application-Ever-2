@@ -290,7 +290,7 @@ const mouthAhead = (p: Place): Place | undefined => MOUTHS.find((m) => Math.abs(
 // its coins set out, none after, the first `wait` frames in) is given its age for the frame and, as `lag[0]`, how far behind him its coins set
 // out; each runs his way at `run` balls a frame; `ahead`: no coin of it is drawn farther before him than this, in balls. `keep`: the flock
 // keeps off the pictures in the floor and the flippers' tops he has not passed yet (RUN, above).
-const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number; free?: boolean; near?: number; over?: boolean; streak?: number; cone?: number; small?: number; deep?: number; band?: number; ring?: number; past?: number; flat?: number; once?: number; ahead?: number; wait?: number; run?: readonly number[]; gain?: number; size?: number; hug?: number; side?: number; keep?: boolean; lane?: number }, mouth?: Place): void => {
+const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, level: number, f: { count: number; lag: readonly number[]; round: number; wide: number; under: number; free?: boolean; near?: number; over?: boolean; streak?: number; cone?: number; small?: number; deep?: number; band?: number; ring?: number; past?: number; flat?: number; once?: number; ahead?: number; wait?: number; run?: readonly number[]; gain?: number; size?: number; hug?: number; side?: number; keep?: boolean; lane?: number; pass?: number; thin?: number }, mouth?: Place): void => {
   if (level <= 0) return
   const dx = ball.x - was.x, dy = ball.y - was.y, dz = ball.z - was.z
   const len = Math.hypot(dx, dy, dz)
@@ -302,7 +302,7 @@ const flock = (out: DrawList, id: string, n: number, ball: Place, was: Place, le
     const mx = mouth.x - ball.x, my = mouth.y - ball.y, far = Math.hypot(mx, my)
     way = far > 0.2 && my > 0 ? [mx / far, my / far, 0] : [0, 1, 0]
   }
-  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, f.free ? -1e6 : floorAt(ball.y) - at.z, capOf(f.count), f.near ?? 1, f.over ? 1 : 0, f.streak ?? 0, mouth ? 1 : 0, mouth ? mouth.x - at.x : 0, mouth ? mouth.y - at.y : 0, mouth ? mouth.z + 0.5 - at.z : 0, f.cone ?? 0, f.small ?? 1, f.deep ?? 1, f.band ?? 0, f.ring ?? 0, f.past ?? 0, f.flat ?? 1, f.once ?? 0, f.ahead ?? -1, f.wait ?? 0, f.run?.[0] ?? 0, f.run?.[1] ?? 0, f.gain ?? 0, f.size ?? 0, f.hug ?? 0, f.side ?? 0, f.keep ? 1 : 0, ball.y, f.lane ?? 0]))
+  out.push(mark(`flock.${id}`, at, [n, way[0]!, way[1]!, way[2]!, clamp01(level), f.count, f.lag[0]!, f.lag[1]!, f.round, f.wide, f.under, f.free ? -1e6 : floorAt(ball.y) - at.z, capOf(f.count), f.near ?? 1, f.over ? 1 : 0, f.streak ?? 0, mouth ? 1 : 0, mouth ? mouth.x - at.x : 0, mouth ? mouth.y - at.y : 0, mouth ? mouth.z + 0.5 - at.z : 0, f.cone ?? 0, f.small ?? 1, f.deep ?? 1, f.band ?? 0, f.ring ?? 0, f.past ?? 0, f.flat ?? 1, f.once ?? 0, f.ahead ?? -1, f.wait ?? 0, f.run?.[0] ?? 0, f.run?.[1] ?? 0, f.gain ?? 0, f.size ?? 0, f.hug ?? 0, f.side ?? 0, f.keep ? 1 : 0, ball.y, f.lane ?? 0, f.pass ?? 0, f.thin ?? 0]))
 }
 /** THE STREAM OF COINS HE RIDES (shot 5.5, after the roof's burst): from `windowsRoof`, when the burst throws him out of the roof, to `shot5.6`, the
  *  pipe's mouth, coins go with him: under and behind him, none between the lens and him; and from `winLand` the pay-out comes down the table
@@ -343,7 +343,7 @@ export function streamCoins(out: DrawList, a: { n: number; ball: Place; was: Pla
 // director's word of 4:11 AM MT, December 4, for the pipe only; like every coin, never over his glass: it passes him at his glass's rim, `band`),
 // and is seen from near (`near`: in the pipe the lens rides close, so its coins grow small only at this share of the usual distance from the
 // lens). `clean`: the frames before `out` in which there is none, whatever the take's names say (he is clean at the cut).
-const PIPE = { count: 28, lag: [0.8, -4.2], round: 1, wait: 4.7, emit: 1.8, run: [0.4, 0.5], gain: 0.3, turn: 5, streak: 1.5, size: 0.6, wide: 0.26, hug: 0.5, side: 2.74, under: 0, free: true, near: 0.25, over: true, band: 0.15, clean: 6 }
+const PIPE = { count: 12, lag: [1, -6], round: 1, wait: 5, emit: 0.6, run: [0.42, 0.5], gain: 1.6, pass: 3.2, turn: 0, streak: 1.5, size: 0.6, wide: 0.26, hug: 0.57, side: 2.74, thin: 0.1, under: 0, free: true, near: 0.25, over: true, band: 0.08, clean: 6 }
 /** THE PIPE'S COINS (shot 5.6): from the pipe's first turn (`pipeTurn1`; without that name, from `shot5.6`) coins run with him and past him along
  *  the pipe, never over him, and are gone ahead before its second turn (`pipeTurn2`); there is none in the last 6 frames before `out`. Call it on
  *  every frame; outside those frames it draws nothing. `n`: the scene's frame; `ball`: his place on it (his foot, as the take gives it); `was`:
@@ -734,10 +734,15 @@ function poseFlock(o: THREE.Object3D, s: Shape): void {
   const gain = v[32] ?? 0, size = (v[33] ?? 0) > 0 ? v[33]! : 1, hug = v[34] ?? 0, side = v[35] ?? 0
   // The lane before him that the flock keeps clear: so many balls to each side of his way.
   const lane = (v[38] ?? 0) * BALL
+  // THE SAME FEW GO PAST HIM (the sheet critic, 9:43 AM MT, December 4: "coins coming into being ahead, not the same few going past"): for
+  // `pass` frames after it sets out a coin of a flock that comes once goes evenly, so that it is behind him, level with him and before him on
+  // three frames; only then it gains. `thin`: beside him it lies FLAT AGAINST THE WALL (seen on its edge from the side, a dash of gold in the
+  // little room past his glass) and counts as so much of a coin for the keep-clear rule.
+  const pass = v[39] ?? 0, thin = v[40] ?? 0
   // He is at this shape's own place: nothing of it is drawn over his ball.
   ;(mesh.userData.hero as { value: THREE.Vector4 }).value.set(0, 0, 0, BALL / 2)
   ;(mesh.userData.near as { value: number }).value = v[13] ?? 1
-  ;(mesh.userData.grain as { value: number }).value = GRAIN.coin * ((v[33] ?? 0) > 0 ? v[33]! : 1)
+  ;(mesh.userData.grain as { value: number }).value = GRAIN.coin * ((v[33] ?? 0) > 0 ? v[33]! : 1) * ((v[40] ?? 0) > 0 ? v[40]! : 1)
   ;(mesh.userData.band as { value: number }).value = (v[23] ?? 0) > 0 ? v[23]! : KEEP_BAND
   runFill((mesh.userData.off as { value: THREE.Vector4[] }).value, s, (v[36] ?? 0) > 0, v[37] ?? 0)
   // His way in the shape's own room (the page's y runs the other way), and two ways across it.
@@ -752,7 +757,8 @@ function poseFlock(o: THREE.Object3D, s: Shape): void {
     // A coin of a flock that comes once sets out within `once` frames and runs its way one time, from `lag0` behind him to `lag1`; else it comes
     // again, round after round.
     const went = n - wait - r(1) * once
-    const ran = once > 0 ? mix(run0, run1, r(2)) * went + 0.5 * gain * went * went * Math.sign(went) : 0
+    const late = Math.max(0, went - pass)
+    const ran = once > 0 ? mix(run0, run1, r(2)) * went + 0.5 * gain * (pass > 0 ? late * late : went * went * Math.sign(went)) : 0
     const u = once > 0 ? ran / Math.max(1e-4, lag0 - lag1) : (r(1) + (n / round) * (0.6 + 0.8 * r(2))) % 1
     if (u < 0 || u >= 1) continue
     const lag = (once > 0 ? lag0 - ran : mix(lag0, lag1, u)) * BALL
@@ -786,7 +792,8 @@ function poseFlock(o: THREE.Object3D, s: Shape): void {
     }
     if (streak > 0) {
       // A streak: the coin as the eye has it in one frame of so fast a fall: drawn out along the way, its face rolled about the way.
-      const roll = r(8) * Math.PI * 2 + n * 0.5 * (0.6 + r(6))
+      // Beside him, flat against the wall: its face is turned to the wall (its edge to the lens that rides beside the pipe).
+      const roll = thin > 0 && hug > 0 && lag / BALL > -0.8 ? turn + Math.PI / 2 : r(8) * Math.PI * 2 + n * 0.5 * (0.6 + r(6))
       Y3.copy(A3).multiplyScalar(Math.cos(roll)).addScaledVector(B3, Math.sin(roll))
       Z3.crossVectors(D3, Y3)
       Q.setFromRotationMatrix(R4.makeBasis(D3, Y3, Z3))
