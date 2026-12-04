@@ -10,7 +10,7 @@ import * as V from './views'
 export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (take: Take, n: number) => View }[] = [
   { view: '01 waking', shots: '1.1', from: 'in', to: 'lane', lens: V.waking },
   { view: '02 lane-crane', shots: '1.2', from: 'lane', to: 'door', lens: V.laneCrane },
-  { view: '03 door', shots: '1.3', from: 'door', to: 'office', lens: V.doorPress },
+  { view: '03 door', shots: '1.3', from: 'door', to: 'office', lens: V.doorView },
   { view: '05 cups', shots: '2.1 2.3', from: 'office', to: 'officeEnd', lens: V.cups },
   { view: '06 office-end', shots: '2.4', from: 'officeEnd', to: 'officeEdge', lens: V.officeEnd },
   { view: '07 street-fall', shots: '2.5', from: 'officeEdge', to: 'firehouse', lens: V.streetFall },
