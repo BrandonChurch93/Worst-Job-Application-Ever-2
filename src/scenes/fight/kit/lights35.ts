@@ -53,10 +53,10 @@ export const LATE_ID = { shot: 'fight-late-shot-', land: 'fight-late-land-', bol
 // THE HEAVY SHOTS (36.3 on): each a SHORT STREAK of the bolt's own make, lying along its line of flight as it arcs: the band, `long` px
 // from its tail to its front (shorter at the start: it grows from `least` of that over the first `grow` of the flight, so no tail stands
 // behind the mouth), a white core `core` px in half width in a light `light` cores wide, `k` strong, ripples running `run` radians a
-// frame, the round head `head` px in radius at its front. Its lamp is out: six fly at once and the layer's lamps are five at most. `tint`:
+// frame, the round head `head` px in radius at its front (nought: no head, a bare band; the bolt's `head` the same). Its lamp is out: six fly at once and the layer's lamps are five at most. `tint`:
 // the colour of its light; none: the beams' own. Where one lands: his hand blast's own landing, sparks thrown back the way it came; on
 // him, with no lamp (his face is never brighter). At most `most` are drawn. All PICKED; to be set on a strip in motion.
-export const HEAVY = { long: 64, least: 0.25, grow: 0.12, core: 9, light: 2.2, k: 0.5, run: 0.5, head: 13, most: 6, tint: null as readonly [number, number, number] | null }
+export const HEAVY = { long: 64, least: 0.25, grow: 0.12, core: 9, light: 2.2, k: 0.5, run: 0.5, head: 13 as number, most: 6, tint: null as readonly [number, number, number] | null }
 // THE BOLT (39.2+, the blow that puts him in the floor): the kit's band as the machine's beam has it, a white core `core` px in half
 // width in a light `light` cores wide, `k` strong, its ripples running `run` radians a frame, with the beam's round head `head` px in
 // radius at its front. On the landing it is `wide` wider and stronger within `up` frames and falls back over `down`, and the kit's light
@@ -105,7 +105,7 @@ export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean
     const dx = Math.cos(s.heading) * flat, dy = Math.sin(s.heading) * flat, dz = climb * flat
     const its: Ray = { x: s.x - dx * long, y: s.y - dy * long, z: s.z - dz * long, toX: s.x, toY: s.y, toZ: s.z, power: 1, open: 1 / 3 }
     const sheathIts: Sheath = { core: HEAVY.core, half: HEAVY.core * HEAVY.light, k: HEAVY.k, phase: -n * HEAVY.run }
-    out.push({ ...shapeOf({ ...none, its, sheathIts, tintIts: fire.heavy ?? null, lamps: 0, ball: { x: s.x, y: s.y, z: s.z, r: HEAVY.head, alpha: 1 } }), id: LATE_ID.shot + i })
+    out.push({ ...shapeOf({ ...none, its, sheathIts, tintIts: fire.heavy ?? null, lamps: 0, ball: HEAVY.head > 0 ? { x: s.x, y: s.y, z: s.z, r: HEAVY.head, alpha: 1 } : null }), id: LATE_ID.shot + i })
   })
   ;(who.landed ?? []).slice(0, HEAVY.most).forEach((l, i) => {
     if (!l || l.frame > n) return
@@ -121,7 +121,7 @@ export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean
     const core = BOLT.core * (1 + BOLT.wide * fire)
     const its: Ray = { x: b.x, y: b.y, z: b.z, toX: b.toX, toY: b.toY, toZ: b.toZ, power: 1, open: 1 / 3 }
     const sheathIts: Sheath = { core, half: core * BOLT.light, k: BOLT.k * (1 + BOLT.wide * fire), phase: -n * BOLT.run }
-    out.push({ ...shapeOf({ ...none, its, sheathIts, tintIts: tint, lamps: 0, ball: { x: b.toX, y: b.toY, z: b.toZ, r: BOLT.head * (1 + BOLT.wide * fire), alpha: 1 } }), id: LATE_ID.bolt })
+    out.push({ ...shapeOf({ ...none, its, sheathIts, tintIts: tint, lamps: 0, ball: BOLT.head > 0 ? { x: b.toX, y: b.toY, z: b.toZ, r: BOLT.head * (1 + BOLT.wide * fire), alpha: 1 } : null }), id: LATE_ID.bolt })
   }
   const struck = who.back ?? (who.bolt ? { x: who.bolt.toX, y: who.bolt.toY, z: who.bolt.toZ } : null)
   if (struck && who.bolt) lightsOf(n, fps, [{ frame: lands, x: struck.x, y: struck.y, z: struck.z, from: { x: who.bolt.x, y: who.bolt.y }, him: true }], seen).forEach((s, i) => out.push({ ...s, id: LATE_ID.struck + i }))
