@@ -111,13 +111,20 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     }
   })
 
-  it('orders the burst, the cut and the blow as ruled: Corporate bursts, the door view is cut to 4 or more after it, 4 or more before the blow', () => {
+  it('orders the burst, the cut and the blow as ruled: the one cut lies on Corporate`s burst`s own frame, well before the blow; the Office bursts after the throw`s flash; he goes in at 8 or more and the lift takes 4 frames a floor', () => {
     const corp = take.frameOf(EV.corporate)
     const cut = take.frameOf(EV.cutLow)
     const blow = take.frameOf(EV.blow)
-    expect(cut - corp).toBeGreaterThanOrEqual(S.lit)
-    expect(blow - cut).toBeGreaterThanOrEqual(S.least)
-    expect(cut % 2).toBe(0)
+    expect(cut).toBe(corp)
+    expect(blow - cut).toBeGreaterThanOrEqual(8)
+    expect(take.frameOf(EV.office) - take.frameOf(EV.throw)).toBeGreaterThanOrEqual(2)
+    expect(take.frameOf(EV.roof) - take.frameOf(EV.window)).toBe(S.floor * S.floors)
+    expect(S.floor).toBe(4)
+    const ten = FULL / S.fps
+    for (let n = blow + 1; n <= take.frameOf(EV.window); n++) {
+      const a = take.ballAt(n - 1), b = take.ballAt(n)
+      expect(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / ten, `at ${n}`).toBeGreaterThanOrEqual(0.79)
+    }
     expect(take.frameOf(EV.drain) % 2).toBe(0)
     expect(take.frameOf(EV.cutRide) - take.frameOf(EV.drain)).toBeGreaterThanOrEqual(3)
   })

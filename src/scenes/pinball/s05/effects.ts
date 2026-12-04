@@ -9,7 +9,7 @@ import * as pay from '../kit/fx-pay'
 import { FX, fx, type FxCall } from '../kit/s05-fx'
 import { machine } from '../kit/s05-machine'
 import { EV, FULL, type BallAt } from '../kit/s05-shape'
-import { spanTake } from '../kit/s05-standin-take'
+import { THROWER, TOWER, spanTake } from '../kit/s05-standin-take'
 
 export const calls = (n: number): FxCall[] => fx(n, spanTake)
 // The kit's place of a ball: x and y of its middle, z the height it rests at.
@@ -18,6 +18,12 @@ const placeOf = (b: BallAt): kit.Place => ({ x: b.x, y: b.y, z: b.z - 0.5 })
 const LIT = 'houseKick'
 // The first of the kit's ids for this span's blows.
 const BLOW_ID = 50
+// THE RAMP'S THROW (rulings T60 E, T73 a): the frames his fire is let go behind him as a jet; how large the sparks at the ramp's lip are (a share of
+// the kit's burst) and in how many frames they are past their peak; the level of the puff of dust at the ramp's foot.
+const THROW = { jet: 4, sparks: 0.6, quick: 3, dust: 1.5 }
+// HIS LIGHT CLIMBING HQ (ruling T66 a and c): while HQ carries him a core of light is seen behind the panes at his own height, by light only; and each
+// floor is a blow on its own frame, each larger than the last, the roof's the largest. Sizes are shares of the kit's flare (1 is a ball and a half).
+const CLIMB = { core: 0.55, first: 1, step: 0.2, roof: 2.6, before: 0.1 }
 const wayOf = (f: number): { x: number; y: number; z: number } => { const p = spanTake.ballAt(f - 1), q = spanTake.ballAt(f); return { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z } }
 
 export const draw: Draw = (a, out) => {
@@ -43,7 +49,7 @@ export const draw: Draw = (a, out) => {
   if (level(FX.doorWreck) > 0) pay.shards(out, { id: 1, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.torn))), way: wayOf(spanTake.frameOf(EV.torn)), age: age(FX.doorWreck), ball })
   const gold = list.find((c) => c.name === FX.goldFlood)
   if (gold?.at) pay.goldFlood(out, { from: { x: gold.at[0] - 1, y: gold.at[1], w: 2, h: 0.1, z: gold.at[2] }, k: gold.level })
-  if (level(FX.glow) > 0) kit.glassRing(out, { ball, k: level(FX.glow) })
+  // No ring of his glass stands in the doorway once HQ has him (ruling T76 a): inside he is told by his light climbing behind the panes, below.
   // The pay-out is paid to him (ruling T47): the floors pay as he climbs, the roof's burst throws him out and he flies and rolls on its coins to the pipe.
   const seenBall = level(FX.glow) > 0 ? undefined : ball
   pay.jackpotCoins(out, seenBall ? { n, ball: seenBall } : { n })
@@ -54,7 +60,26 @@ export const draw: Draw = (a, out) => {
   // revolving door, the roof's burst, the gate of Corporate's drain. The kit's blow is full on its own frame; its height is the floor and half a ball.
   const blowAt = (name: string): kit.Place => { const p = spanTake.ballAt(spanTake.frameOf(name)); return { x: p.x, y: p.y, z: p.z } }
   pay.flash(out, { at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.blow))), age: n - spanTake.frameOf(EV.blow), gold: true, ball })
-  ;[EV.blow, EV.throw, EV.roof, EV.drain].forEach((name, i) => kit.blow(out, { id: BLOW_ID + i, at: blowAt(name), age: n - spanTake.frameOf(name) }))
+  ;[EV.blow, EV.throw, EV.roof, EV.drain].forEach((name, i) => kit.blow(out, { id: BLOW_ID + i, at: blowAt(name), age: n - spanTake.frameOf(name), size: name === EV.roof ? CLIMB.roof : 1 }))
+  // THE RAMP THROWS HIM (ruling T73 a): on the throw's frame and the three after his fire is let go behind him as a jet, sparks leave the ramp's lip
+  // and a puff of dust its foot. The ramp's own snap is the parts builder's.
+  const thrown = n - spanTake.frameOf(EV.throw)
+  kit.jet(out, { n, ball, was, age: thrown, frames: THROW.jet })
+  kit.sparks(out, { id: BLOW_ID + 4, at: { x: THROWER.lip[0], y: THROWER.lip[1] }, age: thrown, quick: THROW.quick, size: THROW.sparks })
+  kit.dust(out, { id: BLOW_ID + 5, from: { x0: THROWER.foot[0], x1: THROWER.foot[0], y: THROWER.foot[1], z: THROWER.foot[2] - 0.5 }, age: thrown, level: THROW.dust, puff: true })
+  // He comes down on the red carpet (winLand): a puff of dust where he lands, the cause of what the landing costs him.
+  const land = spanTake.ballAt(spanTake.frameOf(EV.winLand))
+  kit.dust(out, { id: BLOW_ID + 6, from: { x0: land.x, x1: land.x, y: land.y, z: land.z - 0.5 }, age: n - spanTake.frameOf(EV.winLand), level: THROW.dust, puff: true })
+  // HIS LIGHT CLIMBS HQ (ruling T66 a, c): from the frame HQ's doors go in to the roof's burst a core of light stands before the panes at his own
+  // height and climbs with him; each floor is a blow on its own frame, larger floor by floor. No arrow is drawn there: it is light alone.
+  const first = spanTake.frameOf(EV.window), roof = spanTake.frameOf(EV.roof)
+  const front = { x: b.x, y: TOWER.front + CLIMB.before, z: b.z - 0.5 }
+  if (n >= spanTake.frameOf(EV.doorsIn) && n < roof && b.y < TOWER.front) kit.blow(out, { id: BLOW_ID + 10, at: front, age: 0, size: CLIMB.core })
+  for (let k = 0; k < TOWER.floors; k++) {
+    const on = first + k * TOWER.floor
+    const p = spanTake.ballAt(on)
+    kit.blow(out, { id: BLOW_ID + 11 + k, at: { x: p.x, y: TOWER.front + CLIMB.before, z: p.z - 0.5 }, age: n - on, size: CLIMB.first + CLIMB.step * k })
+  }
   pay.shards(out, { id: 2, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.doorsIn))), way: wayOf(spanTake.frameOf(EV.doorsIn)), age: n - spanTake.frameOf(EV.doorsIn), ball })
   pay.coins(out, { id: 20, at: placeOf(spanTake.ballAt(spanTake.frameOf(EV.torn))), age: n - spanTake.frameOf(EV.torn), count: 14, ball })
   if (level(FX.works) > 0) for (const id of [0, 1, 2]) kit.fireworks(out, { id, at: { x: 6 + id * 4, y: spanTake.ballAt(spanTake.frameOf(EV.blow)).y + id }, age: age(FX.works) - id * 8, colour: id })
