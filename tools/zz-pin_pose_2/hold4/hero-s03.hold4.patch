@@ -1,0 +1,25 @@
+SCRATCH, UNREAD (order 715, December 4), applied by nothing: pin_pose_2's one change in sequence 3's hero: the shove is handed to his point on every frame of the hold, as a patch. It goes on src/scenes/pinball/s03/hero.ts as in the base 6ce7219d, md5 8a9ce83c8d56bfc5d858426925739005, and gives the file of md5 c0f7eb6b4c439cd6dd38787f21f9153d. Switch: holdShove (wiring's) for the hold; with it off the lay's frames come out the same by hash on 388, 396, 404 and 412.
+diff --git a/src/scenes/pinball/s03/hero.ts b/src/scenes/pinball/s03/hero.ts
+index 859ee9db1..fbe400bc5 100644
+--- a/src/scenes/pinball/s03/hero.ts
++++ b/src/scenes/pinball/s03/hero.ts
+@@ -123,6 +123,10 @@ const shove = (n: number): object => (leafSeen(n) && PARTS.KIT_SWITCH?.leafGives
+ /** Whether he shoves the leaf up on frame n (for the sparks where leaf and crown grind). */
+ export const shovesAt = (n: number): boolean => 'shove' in shove(n) && joltAt(n)[2] > 0.5
+ const rock = (n: number): object => (leafSeen(n) ? { push: 4, ...shove(n) } : {})
++// HE FIGHTS THE LEAF FROM THE SLAM TO THE KICK (T112 gg; pin_pose_2's call): his POINT is handed the shove on every frame of the hold, also before
++// the leaf has landed and after the last blow, where his glass is handed none (the glass's rise is `shove` above, as it was). The pose kit turns his
++// point with it and nothing else; with the kit's switch holdShove off it does nothing.
++const fights = (): object => ((parts as { KIT_SWITCH?: { leafLeansOut?: boolean } }).KIT_SWITCH?.leafLeansOut === true && PARTS.KIT_SWITCH?.leafGives === true ? { shove: PARTS.HOUSE?.gives ?? 16 } : {})
+ // UNDER THE LEAF HE IS TAKEN ON THE WHOLE FRAME (ruling T112 o 4: his arrow white and whole on the blows' frames, not a ghost): from the leaf's
+ // landing to the kick each picture shows his glass and his arrow whole in one place, as the parts kit takes its leaf. A blow turns him at once; caught
+ // at several turns inside one picture his arrow read as see-through, and his crown stood at other heights than the leaf inside the same picture.
+@@ -160,7 +164,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
+   // THE HOLD (rulings T41 d and e, T50): the leaf has come down on the back of his crown. pin_pose_2's act: his tip on the leaf's foot, rocking and
+   // straining under it, thrown off it by the leaf's landing and by each thump, harder each time; no two frames alike. On the slam's frame his point
+   // is where sequence 2 left it the frame before and comes round from there (T50, point 3).
+-  if (a.act === 'held') return pinned(whole(n), glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into(), ...shove(n) })
++  if (a.act === 'held') return pinned(whole(n), glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into(), ...fights() })
+   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
+   const land = aimAt(), click = at('click')
+   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
