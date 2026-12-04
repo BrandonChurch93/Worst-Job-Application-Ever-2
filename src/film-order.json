@@ -192,5 +192,13 @@
     "on": false,
     "unit": "decision",
     "frames": 68
+  },
+  "scenes": {
+    "fight": {
+      "on": false,
+      "unit": "boss",
+      "from": 7645,
+      "until": 10070
+    }
   }
 }
