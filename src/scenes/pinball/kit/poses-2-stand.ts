@@ -8,7 +8,7 @@ import { Machine } from '../../../table/physics'
 import { at, ramp } from '../clock'
 import { ballAt } from './path'
 import { facing, glassOf, held, knocked, passing, ride, strain, want, type Comer, type Mark } from './poses-2'
-import { mixSeat, seatPose, type Glass, type Seat, type V3 } from './seat'
+import { len, mixSeat, seatPose, sub, type Glass, type Seat, type V3 } from './seat'
 
 // A TEST STAND for the arrow's acts (pin_pose_2's): one act on a still ball of the old table, at three sizes of the ball in the frame, for a sheet of frames.
 // It is no cell and no part of the scene: nothing of the scene calls it. A builder who wants a sheet calls `stand(i)` from scratch cells that are not committed.
@@ -106,6 +106,17 @@ export function rough(n: number): StandFrame {
   const lens = lensOn(glass.at, share, 0.1)
   const seat = seat1(n, lens.eye as V3)
   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `sequence 1, rough, frame ${n}` }
+}
+
+// THE SAME, SEEN LOW: the door's frames of sequence 1 through a still lens low at the carpet's foot (a stand-in for the lens kit's view 3: the eye less than a ball over
+// the floor, looking level at the door). It is here to prove that he is not edge on to a level lens: his flat side is turned to whatever eye the caller gives.
+const LOW = { eye: toWorld(px(11.0), px(TIER_Y[0]! + 9.3), px(floorZ(0) + 0.9)), at: toWorld(px(9.5), px(TIER_Y[0]! + 5.0), px(floorZ(0) + 1.0)), fov: 50 }
+export function roughLow(n: number): StandFrame {
+  const glass = glassOf(ballAt(n))
+  const far = len(sub(glass.at, LOW.eye))
+  const lens: CameraPose = { eye: [LOW.eye[0], LOW.eye[1], LOW.eye[2]], target: [LOW.at[0], LOW.at[1], LOW.at[2]], up: [0, 0, 1], fov: LOW.fov, focus: far, aperture: 15 }
+  const seat = seat1(n, LOW.eye)
+  return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `sequence 1, the door seen low, frame ${n}` }
 }
 
 // ACTS 6 AND 7 ON A STAND-IN PATH (the take has no path past sequence 1 yet): he rolls down the Street point first; three steel balls come at him in one file from the
