@@ -140,3 +140,11 @@ whole from the cut to fourteen frames after the blow at its name and slides 2 to
 the cut's first picture and 0.205 at the least after the blow; the lens turns 3.77 degrees a frame at the most before the cut and
 3.36 after. probes/tq.ts tries places, keys and the hand over in memory; sc6.ts and dp.py made a table of standpoints and searched
 it; cb.ts counts what crosses him on a free way; eq.ts compares his size with the steel ball's; alt.ts reckons two other lenses.
+
+lays/click.land.scratch.ts: the cuts file with a fourth trial switch, kickCutLand, off unless named and read only with kickCutClear:
+on the first picture after the kick's cut the look is turned so that he stands nearer the place the view before the cut last
+showed him, he keeps that much off his laid place while the lens turns its most, and the look eases back before the right
+slingshot's blow, whose frame is as laid. Measured by projection on the eighth lay: with the switch off all 701 views equal the
+cuts file's; on, nine frames differ, from the cut's frame on; he stands at 0.60 of the width and 0.55 of the height on the cut's
+first picture instead of 0.50 and 0.47; the lens turns 3.94 degrees a frame at the most, where it turned 3.75, and then slows
+by 2.5 degrees within one frame, two frames before the blow. Not drawn.
