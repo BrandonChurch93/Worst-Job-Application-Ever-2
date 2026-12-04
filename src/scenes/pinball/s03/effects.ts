@@ -7,7 +7,7 @@ import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
 import { at, fall, leafLandAt, named, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
 import { ringBefore, ringSign } from '../switches'
-import { FLIPPER_ID, FLIPPER_INDEX, jabAt, tipOnAt } from './hero'
+import { FLIPPER_ID, FLIPPER_INDEX, jabAt, joltAt, shovesAt, tipOnAt } from './hero'
 import { flipperDeg } from '../kit/table-parts'
 
 const GLOW = 0.6 // balls over the floor the click's glow sits at: on the flipper's top (the effects helper, 3:25 AM MT December 4)
@@ -15,11 +15,36 @@ const GLOW = 0.6 // balls over the floor the click's glow sits at: on the flippe
 const HAMMER = ['slam', 'thump1', 'thump2', 'squeeze'] as const
 const LINTEL = { x0: 4.4, x1: 5.7, y: 3.7, up: 1.5 }
 const JAMB = { x: 4.45, up: 0.5 } // the plate's face at the left jamb, across in balls, and how high over the floor the flash stands
-const CROWN = { back: 0.3, up: 0.85 } // where the leaf's foot meets his crown: balls behind his middle and over the floor
-// The house's ladder (ruling T75 d): the leaf's landing, the two thumps, houseOut: each larger, houseOut's the largest of the firehouse.
-const BLOWS = [{ size: 1.1, light: 1.0 }, { size: 1.2, light: 1.0 }, { size: 1.35, light: 1.0 }, { size: 1.6, light: 1.3 }] as const
+const CROWN = { back: 0.3, fore: 0.1, up: 1.05, grind: 0.35, low: 0.9 } // where the leaf meets his crown: balls before his middle (toward the lens) and over his glass's foot; `back`: the landing's sparks on the floor behind him
+// EACH BLOW'S LIGHT DIES OVER ALL THE FRAMES TO THE NEXT BLOW (rulings T112 j 2, n 3): the share of the blow's own light left on each frame since
+// it; set so that two pictures six frames apart are never lit alike between two blows (the thumps lie eight apart). The kit's flare dies by the
+// square (KIT: its share on the frame after its own, the most its `light` takes, the life it is asked for the tail); the tail asks the kit's
+// full light and takes the flare itself down, so that the flash is a flash on its own frame and the three after and a dying ember after that.
+const TAIL = [1, 0.92, 0.84, 0.76, 0.64, 0.48, 0.32, 0.16] as const
+const KIT = { next: 0.7, most: 4, life: 24 }
+// THE GLOW OF THE TWO THUMPS: the power of the light the house's front takes on the blow's own frame (the kit's `light` times its flare's level);
+// thump 2 more than thump 1. By measure (8:50 AM MT December 4, the lens's view 07, every frame): one of power lifts the picture's mean by 7 of
+// 255, and between two blows the picture six frames on differs by 17 and over only if the light has fallen by 1.7 of power in two frames.
+const THUMP_GLOW = [0, 3.6, 4.2, 0] as const
+// The tail's ember is a light BEHIND AND ROUND HIM, nothing of it over his glass (ruling T112 o 4: the blow's wash does not go over his glass; the
+// kit's `around` with `wash`), wide enough that the house's front takes its light (the kit's reach goes with the size).
+// SPARKS WHERE LEAF AND CROWN GRIND WHILE HE SHOVES (ruling T112 n 3): a burst for each shove, born on its first frame, larger with each shove.
+const GRIND = [0.2, 0.25, 0.3] as const
+const EMBER = 2.2 // the size of the tail's light round him
+// The effects' kit 0666759f and later (it brought the flipper's streak, a burst's height and the glow's wash together with `snuff`).
+const KIT_NEW = 'snuff' in fx
+// The house's ladder (rulings T75 d, T94 h 3): the leaf's landing, the two thumps, houseOut: each larger, houseOut's the largest of the firehouse.
+// Set by measure in the low view under the leaf (the lens's view 07; 8:12 AM MT December 4, every frame drawn, the lift of the picture's mean on
+// the blow's own frame): the slam 5.1, the landing 9.5, thump 1 12.1, thump 2 15.2, houseOut 18.5, the kick 26.5. As it stood (lights 1, 1, 1, 1.3,
+// the flash 0.85 of a ball up and hidden in the low view) thump 1 showed no flash at all.
+const BLOWS = [{ size: 0.8, light: 0.1, rim: 0.3 }, { size: 1.2, light: 2.4, rim: 0.5 }, { size: 1.35, light: 2.6, rim: 0.75 }, { size: 1.4, light: 1.6, rim: 0.9 }] as const
+// HOW LONG EACH BLOW'S LIGHT LIVES: to the next blow's own frame and no shorter (ruling T112 j 2: the leaf's colour changes only with a cause seen).
+// The film joins lights when there are too many, so a light of mine that is born or dies between two blows turns the leaf on his crown from
+// orange-red to pale tan in one frame (SEEN 7:58 AM MT December 4: with my lights out it is tan on every frame). Each light now dies on the next blow.
+const blowLife = (i: number): number => { const e = HAMMER[i]!, next = HAMMER[i + 1]; const from = e === 'slam' ? leafLandAt() : at(e); return Math.max(4, (next ? at(next) : at('kick')) - from) }
 const SLAM_LIGHT = 0.05 // the slam's flash lifts the picture least of the house's blows: each blow after it is harder by measure (ruling T94 h 3)
 const BANK = { size: 0.5, frames: 6 } // the left slingshot's kick: a slingshot's crack, as sequence 4 calls it on (its E.crack and E.blow)
+const STREAK = 4 // frames the click's streak along the flipper's flank lives (the effects kit's own life for it)
 const SIGN_RING = 8 // frames the ring on the sign flickers on from the click before it is held (sequence 4's E.flicker)
 // Sequence 4's kit, asked softly: the sign's place is its measure; a tree without the file draws no ring on the sign.
 const firedSign = Object.values(import.meta.glob<{ firedSign?: () => { c: [number, number, number]; w: number; h: number } }>('../kit/standin-s04.ts', { eager: true }))[0]?.firedSign
@@ -118,13 +143,17 @@ export const draw: Draw = (c, out) => {
   if (f.scorch.on) fx.scorch(out, { was: wasAt(f.scorch.to), frames: f.scorch.to - f.scorch.from, left: f.scorch.left })
   // The pointer's ring round the flipper: flickering from the kick, lit while his point is on the flipper, bursting outward at the click. The click's
   // ring of light over the glass.
-  if (f.ring.state !== 'off' && f.ring.level > 0) fx.flipperRing(out, { flipper: FLIPPER_INDEX, deg: flipperDeg(FLIPPER_INDEX, n), state: f.ring.state, k: f.ring.state === 'burst' ? since(n, 'click') / FX.clickRing : f.ring.level, n, of: f.ring.state === 'flicker' ? 'before' : 'click' })
+  // ON THE CLICK: A STREAK ALONG THE FLIPPER'S FLANK, four frames, dying (the effects helper, 8:29 AM MT December 4; ruling T112 e: the burst's
+  // ring lay over his arrow on click1 and the frame after): no loop that can cross him.
+  // (On a base whose kit has no streak the burst stands as it stood: KIT_NEW.)
+  if (f.ring.state === 'burst' && KIT_NEW) { if (since(n, 'click') < STREAK) fx.flipperRing(out, { flipper: FLIPPER_INDEX, deg: flipperDeg(FLIPPER_INDEX, n), state: 'streak' as 'burst', k: since(n, 'click') / STREAK, n, of: 'click' }) }
+  else if (f.ring.state !== 'off' && f.ring.level > 0) fx.flipperRing(out, { flipper: FLIPPER_INDEX, deg: flipperDeg(FLIPPER_INDEX, n), state: f.ring.state, k: f.ring.state === 'burst' ? since(n, 'click') / FX.clickRing : f.ring.level, n, of: f.ring.state === 'flicker' ? 'before' : 'click' })
   // The click's glow, on the flipper at the place under him where he strikes it.
   if (f.clickRing.on) fx.clickLight(out, { at: { x: f.clickRing.from[0], y: f.clickRing.from[1], z: floorZ(2) + GLOW }, age: n - jabAt() })
   // Sparks where the leaf's foot meets his crown on the leaf's landing (the director, 4:42 AM MT December 4: there only, no flame on the floor)
   // and where he strikes the top wall (ruling T40): each a blow, fullest on its own frame.
   const door = ballAt(at('slam')), wall = ballAt(at('wall')), sling = ballAt(at('sling'))
-  if (n - leafLandAt() >= 0 && n - leafLandAt() < 8) fx.sparks(out, { id: 0, at: { x: door.x, y: door.y - CROWN.back }, age: n - leafLandAt(), size: 0.5, frames: 8, clear: 0.5 })
+  if (n - leafLandAt() >= 0 && n - leafLandAt() < blowLife(0)) fx.sparks(out, { id: 0, at: { x: door.x, y: door.y - CROWN.back }, age: n - leafLandAt(), size: 0.3, frames: blowLife(0), clear: 0.5 })
   if (since(n, 'wall') >= 0 && since(n, 'wall') < SPARK) fx.sparks(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5 }, age: since(n, 'wall'), quick: 3 })
   // A blow's flash (in the picture on its own frame and the next: the law of two frames): the right slingshot's crack and the top wall's blow.
   fx.blow(out, { id: 0, at: { x: sling.x + 0.5, y: sling.y, z: floorZ(2) + GLOW }, age: since(n, 'sling') })
@@ -136,7 +165,32 @@ export const draw: Draw = (c, out) => {
   fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.7, level: 1.2, light: SLAM_LIGHT, frames: 8 })
   if (since(n, 'slam') >= 0 && since(n, 'slam') < 8) fx.sparks(out, { id: 2, at: { x: door.x - 0.5, y: door.y }, age: since(n, 'slam'), size: 0.5, frames: 8, clear: 0.1 })
   // The leaf's landing, each thump and the last blow: a flash where its foot strikes him, larger with each (ruling T41 e); the kick's own flash.
-  HAMMER.forEach((e, i) => fx.blow(out, { id: 2 + i, at: { x: door.x, y: door.y - CROWN.back, z: floorZ(2) + CROWN.up }, age: n - (e === 'slam' ? leafLandAt() : at(e)), size: BLOWS[i]!.size, light: BLOWS[i]!.light }))
+  // EACH BLOW SHOWS AT THE PLACE IT LANDS (ruling T112 b): a bright rim on his glass on the blow's own frame and the three after, dying, more with
+  // each blow; its light lives on, all but out, to the next blow (blowLife).
+  // AT HIS CROWN (the sheet critic, 8:16 AM MT December 4: the flash stood 40 to 60 pixels over his crown): the flash, the rim and the sparks are
+  // laid where his glass is drawn on this frame (the take's place with the jolt and his shove), on its top.
+  const j = joltAt(n), glass = { x: ball.x + j[0] / BALL, y: ball.y - j[1] / BALL, z: ball.z + j[2] / BALL }
+  const crown = { x: glass.x, y: glass.y + CROWN.fore, z: glass.z + CROWN.up }
+  // (Handed by name, not written in the call: the height of a burst and the glow's `wash` are words of the effects' kit 0666759f; a kit without
+  // them takes the rest.)
+  const grind = { x: glass.x, y: glass.y + CROWN.grind, z: glass.z + CROWN.low }
+  HAMMER.forEach((e, i) => {
+    const from = e === 'slam' ? leafLandAt() : at(e), age = n - from, life = blowLife(i)
+    if (age < 0 || age >= life) return
+    fx.glassRing(out, { ball: glass, k: BLOWS[i]!.rim * Math.max(0.02, 1 - age / 4) })
+    // The shove that follows this blow: its sparks from the frame he first rises.
+    let start = -1
+    for (let m = from + 1; m < from + life && start < 0; m++) if (shovesAt(m)) start = m
+    if (start >= 0 && n >= start) fx.sparks(out, { id: 10 + i, at: grind, age: n - start, size: GRIND[Math.min(i, GRIND.length - 1)]!, frames: from + life - start, clear: 0 })
+    const whole = Math.floor(age + 1e-6)
+    // The landing (its light is small) and a blow with under eight frames to the next: the kit's own dying.
+    if (i === 0 || life < TAIL.length) { fx.blow(out, { id: 2 + i, at: crown, age, size: BLOWS[i]!.size, light: BLOWS[i]!.light, frames: life }); return }
+    // A thump: the flash at his crown, with no light of its own, and the glow round him that carries the light down to the next blow.
+    fx.blow(out, { id: 2 + i, at: crown, age, size: BLOWS[i]!.size, light: 0, frames: life })
+    const kit = whole < 1 ? 1 : KIT.next * Math.pow((1 - age / KIT.life) / (1 - 1 / KIT.life), 2)
+    const glow = { id: 20 + i, at: { x: glass.x, y: glass.y, z: glass.z + 0.5 }, age, size: EMBER, around: true, wash: 1, light: KIT.most, level: (THUMP_GLOW[i]! * TAIL[Math.min(whole, TAIL.length - 1)]!) / (KIT.most * kit), frames: KIT.life }
+    fx.blow(out, glow)
+  })
   // The kick's flash stands BEHIND him, at the door's foot (ruling T88 D 3): on houseKick's own picture he is the whitest thing before it.
   fx.blow(out, { id: 6, at: { x: ballAt(at('kick')).x, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + GLOW }, age: since(n, 'kick'), size: 1.2 })
   // NO DUST on the brick (SEEN on the firehouse's every frame at 5:48 AM MT December 4: the lintel's dust stood as a pale smudge on the wall over the

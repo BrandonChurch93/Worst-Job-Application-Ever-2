@@ -54,6 +54,10 @@ export const EV = {
   winLand: 'winLand',
   drain: 'drainIn',
   cutRide: 'shot5.6',
+  // The pipe's two blows on the 694 clock (ruling T106 h, i): the lid at the riser's top, the last bend's wall. A take without them has no such blow:
+  // read them with has().
+  turn1: 'pipeTurn1',
+  turn2: 'pipeTurn2',
   cutPage: 'out'
 } as const
 
