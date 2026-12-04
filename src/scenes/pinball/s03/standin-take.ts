@@ -1,7 +1,7 @@
-// STAND-IN of the take, by pin_s03, NOT the pinball builder's file and never committed in its place. It has the shape the pinball builder fixed
+// STAND-IN of the take, by pin_s03, NOT the pinball builder's take.ts, and deleted when his take holds sequence 3. It has the shape the pinball builder fixed
 // (his mail of 1:56 AM MT, December 4): frameOf, ballAt, timeAt, rateAt, trackAt, namesOf, namesLike, takeLength. The ball goes on straight lines
 // between the places of sequence 3's events; the frames are the choreography's targets. Nothing here is searched or true.
-import { FLIP, TIER_Y, floorZ, table } from '../../table/layout'
+import { FLIP, TIER_Y, floorZ, table } from '../../../table/layout'
 
 export type St = 'rail' | 'cup' | 'roll' | 'door' | 'air' | 'held' | 'tube' | 'bowl'
 export type Fire = 'none' | 'coal' | 'roar' | 'jet'
@@ -21,7 +21,7 @@ const ROWS: [string, number, Name['kind'], string | undefined, [number, number],
   ['firehouseThump2', 770, 'cue', 'street.firehouse', [5.05, S + 3.9], 'held', 'none'],
   ['firehouseKick', 780, 'blow', 'street.firehouse', [5.05, S + 4.35], 'roll', 'roar'],
   ['slingHazard', 810, 'blow', 'street.sling.left', [6.95, S + 6.2], 'roll', 'roar'],
-  ['shot3.2', 810, 'cut', undefined, [6.95, S + 6.2], 'roll', 'roar'],
+  ['shot3.2', 787, 'cut', undefined, [6.95, S + 6.2], 'roll', 'roar'],
   ['loansBlow', 870, 'blow', 'street.bank', [4.95, S + 4.4], 'air', 'roar'],
   ['shot3.3', 870, 'cut', undefined, [4.95, S + 4.4], 'air', 'roar'],
   ['slowBegin', 918, 'cue', undefined, [11.2, S + 8.4], 'air', 'roar'],
@@ -52,7 +52,7 @@ export function frameOf(name: string): number {
   if (!r) throw new Error(`take (stand-in): no name "${name}"`)
   return r[1]
 }
-const WAY = ROWS.filter((r) => r[2] !== 'cut' && r[2] !== 'border')
+const WAY = ROWS.filter((r) => r[2] === 'blow' || r[0] === 'end')
 export function ballAt(n: number): Ball {
   let i = 0
   while (i < WAY.length - 2 && n >= WAY[i + 1]![1]) i++

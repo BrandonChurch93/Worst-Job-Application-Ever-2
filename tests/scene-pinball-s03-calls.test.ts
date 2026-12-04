@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ballAt, frameOf, namesOf, rateAt, timeAt } from '../src/scenes/pinball/take'
-import { EVENTS, at, cueFrames, cues } from '../src/scenes/pinball/s03-f0750-1004/cues'
-import { HERO, actAt, wakeAt } from '../src/scenes/pinball/s03-f0750-1004/hero'
-import { machineAt } from '../src/scenes/pinball/s03-f0750-1004/machine'
-import { FX, fxAt } from '../src/scenes/pinball/s03-f0750-1004/fx'
-import { roomAt } from '../src/scenes/pinball/s03-f0750-1004/room'
+import { ballAt, frameOf, namesOf, rateAt, timeAt } from '../src/scenes/pinball/s03/standin-take'
+import { EVENTS, at, cueFrames, cues } from '../src/scenes/pinball/s03/cues'
+import { HERO, actAt, wakeAt } from '../src/scenes/pinball/s03/hero'
+import { machineAt } from '../src/scenes/pinball/s03/machine'
+import { FX, fxAt } from '../src/scenes/pinball/s03/fx'
+import { roomAt } from '../src/scenes/pinball/s03/room'
 
 // Sequence 3 of the pinball scene, FIRED: the calls of its five layers, read against the take (whichever take lies at src/scenes/pinball/take.ts).
 // No frame is typed here either: every frame is an event of the take, or a named length from one.
@@ -13,9 +13,14 @@ const frames = Array.from({ length: until - first }, (_, i) => first + i)
 
 describe('pinball scene, sequence 3: the take has what the sequence reads', () => {
   it('every event of the table of names is in the take, and they fall in order', () => {
-    const order = ['cutIn', 'slam', 'thump1', 'thump2', 'kick', 'sling', 'loans', 'slowBegin', 'slowFull', 'land', 'click', 'out'] as const
+    const order = ['cutIn', 'slam', 'thump1', 'thump2', 'kick', 'cut2', 'sling', 'loans', 'cut3', 'slowBegin', 'slowFull', 'land', 'click', 'out'] as const
     expect(Object.keys(EVENTS).sort()).toEqual([...order].sort())
-    for (let i = 1; i < order.length; i++) expect(at(order[i]!), `${order[i - 1]} before ${order[i]}`).toBeGreaterThan(at(order[i - 1]!) - (order[i] === 'slam' ? 0 : 0))
+    for (let i = 1; i < order.length; i++) expect(at(order[i]!), `${order[i - 1]} before ${order[i]}`).toBeGreaterThanOrEqual(at(order[i - 1]!))
+  })
+  it('the cut out of the firehouse falls after the kick and before the slingshot, which is struck inside shot 3.2 (lens notes 2, point 2)', () => {
+    expect(at('cut2')).toBeGreaterThan(at('kick'))
+    expect(at('cut2')).toBeLessThan(at('sling'))
+    expect(at('cut3')).toBe(at('loans'))
   })
   it('the sequence starts on its border and ends on the frame before the next', () => {
     const borders = namesOf('border').map((b) => b.n)

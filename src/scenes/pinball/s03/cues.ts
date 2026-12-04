@@ -1,6 +1,10 @@
 // PINBALL SCENE, sequence 3 FIRED (shots 3.1 to 3.3), the cues layer, by pin_s03. A name and an event of the take for every sound; no sound is made here.
 // THE TAKE IS THE CLOCK: no frame is typed in this folder. Every frame is read from the take by name, and a beat of my own is a name plus a named number.
-import { frameOf } from '../take'
+// THE ONE SEAM TO THE TAKE: every layer of this folder reads the take through these two lines. Today they point at a stand-in of the take's fixed
+// shape (standin-take.ts, straight lines, target frames); when the pinball builder's take.ts holds sequence 3 they point at '../take' and the
+// stand-in is deleted. Nothing else in the folder changes but the names in EVENTS.
+import { frameOf } from './standin-take'
+export { ballAt, frameOf, namesOf, rateAt, timeAt, trackAt } from './standin-take'
 
 // THE ONE TABLE OF NAMES of this folder (the director's ruling R4): the take's name for each event sequence 3 reads. When the pinball builder's list
 // gives the names that stand, this table is the one edit. Left: what the folder calls it. Right: the take's name.
@@ -10,8 +14,10 @@ export const EVENTS = {
   thump1: 'firehouseThump1', // the first thump from inside (ruling R6)
   thump2: 'firehouseThump2', // the second
   kick: 'firehouseKick', // BANG: the house kicks him out, on fire
-  sling: 'slingHazard', // the hazard slingshot cracks him on; the cut to shot 3.2 falls on it
-  loans: 'loansBlow', // he strikes Student Loans, which rocks; the cut to shot 3.3 falls on it
+  cut2: 'shot3.2', // the cut to the side view, a few frames after the kick as he fills the frame (lens notes 2, point 2)
+  sling: 'slingHazard', // the hazard slingshot cracks him on, inside shot 3.2, on the half second
+  loans: 'loansBlow', // he strikes Student Loans, which rocks
+  cut3: 'shot3.3', // the cut to the view at the right Street flipper, on the Student Loans blow
   slowBegin: 'slowBegin', // the film begins to slow, he still in the air
   slowFull: 'slowFull', // the film runs at a tenth from here
   land: 'try3Land', // he drops onto the dead right Street flipper; it sags

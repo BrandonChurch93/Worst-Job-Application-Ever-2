@@ -1,8 +1,7 @@
 // PINBALL SCENE, sequence 3 FIRED, the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
-import { ballAt, rateAt, timeAt } from '../take'
-import { at, since, within } from './cues'
+import { at, since, within, ballAt, rateAt, timeAt } from './cues'
 import { FLIPPER_ID, wakeAt } from './hero'
 
 export const FX = {

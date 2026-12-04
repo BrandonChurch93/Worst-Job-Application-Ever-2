@@ -1,13 +1,15 @@
 # pin_s03: sequence 3 of the new pinball scene, FIRED (shots 3.1 to 3.3)
 
-A record, pushed so that the work does not lie on one machine only. The scene's base (wip/scene-pinball) and the take were not on GitHub when this was
-written, so these files are kept here and not under src/: they move into the sequence's own folder the minute the base exists.
+The sequence's own files are in `src/scenes/pinball/s03/`: cues.ts, hero.ts, machine.ts, fx.ts, room.ts (the five layers, each a plain function of
+the scene's frame n with no memory) and standin-take.ts (a STAND-IN of the take in the shape the pinball builder fixed; straight lines, target
+frames; deleted when his take.ts holds sequence 3). No frame is typed in the layers: every frame is an event of the take, read by name through the
+one table of names in cues.ts. The checks are `tests/scene-pinball-s03-calls.test.ts`. Nothing in the film reads these files yet: the scene's base
+(wip/scene-pinball) was not on GitHub when this was written, so Thursday's film is untouched by them.
+
+Here, under trials:
 
 - `pin_s03-call-sheet-1.txt`: the call sheet (events, poses, table behaviours, effects, sounds) as sent to the pinball director.
-- `stand-in/take.ts`: a STAND-IN of the take in the shape the pinball builder fixed (frameOf, ballAt, timeAt, rateAt, trackAt, namesOf, namesLike,
-  takeLength). The ball goes on straight lines; the frames are the choreography's targets. Not the pinball builder's file.
-- `stand-in/s03/cues.ts, hero.ts, machine.ts, fx.ts, room.ts`: the five layers of the sequence as plain functions of the scene's frame n, with no
-  memory. No frame is typed in them: every frame is an event of the take, read by name through the one table of names in cues.ts.
-- `stand-in/scene-pinball-s03-calls.test.ts`: 17 checks of those calls against the take.
-
-To run them: copy `stand-in/take.ts` to `src/scenes/pinball/take.ts`, `stand-in/s03/` to `src/scenes/pinball/s03-f0750-1004/`, the test to `tests/`.
+- `blocking/dump.test.ts`: writes every frame's calls of the five layers, with the Street's layout, as JSON. Copy it into `tests/` under any name,
+  run it with `npx vitest run`, and remove the copy (it is a tool, not a check).
+- `blocking/blocking.py`: draws that JSON as a BLOCKING DIAGRAM seen from straight above, 960 by 540, a panel of the calls beside it. It is not the
+  film's picture; it shows what is called when. `python3 blocking.py /tmp/s03-calls.json OUTDIR 6` draws every sixth frame.

@@ -1,8 +1,7 @@
 // PINBALL SCENE, sequence 3 FIRED, the machine layer, by pin_s03: which behaviour of the table is called on which frame. The behaviours are the
 // pinball builder's; this file says which, when and how far. A plain function of n; no memory. What moves with the world runs on the take's true
 // seconds (timeAt), so it slows with the film in shot 3.3.
-import { timeAt, trackAt } from '../take'
-import { at, since, within } from './cues'
+import { at, since, within, timeAt, trackAt } from './cues'
 import { FLIPPER_ID, FLIPPER_INDEX, wakeAt } from './hero'
 
 export const MACHINE = {

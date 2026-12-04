@@ -1,8 +1,7 @@
 // PINBALL SCENE, sequence 3 FIRED, the hero layer, by pin_s03: which act of the arrow is called on which frame. The acts are the pose builders' kit and
 // the pinball's own tumble; this file only says which, from when, and what it is handed. A plain function of n; no memory.
 import { table, FLIP } from '../../../table/layout'
-import { ballAt, timeAt, trackAt } from '../take'
-import { at, since, within } from './cues'
+import { at, since, within, ballAt, timeAt, trackAt } from './cues'
 
 // MY OWN BEATS, each a length in frames counted from a named event. His act 5 runs on n, the film's own frames (ruling R8): in the slowed picture
 // he alone moves at his own pace.
