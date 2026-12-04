@@ -58,6 +58,8 @@ export interface BeamsState {
   sheath?: Sheath | null
   // The machine's beam as the same hot core in its own light (on bar 46 his band and the machine's old tube did not match where they met). While it is given the old tube of its beam is not drawn. Left out: the old tube.
   sheathIts?: Sheath | null
+  // The colour of the light of the machine's band (red, green, blue, each 0 to 1); its core stays white. Left out: the beams' own blue.
+  tintIts?: readonly [number, number, number] | null
   // How strong the layer's lamps are on this frame, as a share of their own power (a near lens needs less). Left out: whole.
   lamps?: number
   // How hot the layer's own white is on this frame, as a share: the band, the ball and the light at his hands. Under a near lens they fill the
@@ -94,7 +96,8 @@ export function shapeOf(state: BeamsState): Shape {
   const s = state.spark, k = state.smoke, f = state.sparks
   const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life, f.burst.split ?? 0, f.burst.heavy ?? 1, f.burst.streak ?? 0, f.burst.fan ?? -1, f.burst.glow ?? 1.2] : [0, 1, 1, 0, 0, 1, 0, -1, 1.2]), state.cool ?? 1, ...(state.sheathIts ? [1, state.sheathIts.half, state.sheathIts.k, state.sheathIts.phase, state.sheathIts.core] : [0, 0, 0, 0, 0]),
     // One number more, past the list's own length, only where the white's lamp is put out: every other frame's list is as it was.
-    ...(state.whiteLamp === false ? [1] : [])]
+    // And three more past that, only where the machine's band has a colour of its own.
+    ...(state.whiteLamp === false || state.tintIts ? [state.whiteLamp === false ? 1 : 0] : []), ...(state.tintIts ? [state.tintIts[0], state.tintIts[1], state.tintIts[2]] : [])]
   return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
 }
 
@@ -194,14 +197,28 @@ export function lightsOf(n: number, fps: number, strikes: readonly Strike[], see
 // ('10.2+'), the place of contact on the page and over the floor, where the blow comes from on the page, and whether it lands on him.
 // The switch stays off until a strip in motion is asked for.
 export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean }
-// THE BEATING, the first two, both on him, by the boss's measure of its limbs.
-// Blow 1: the foot comes from STRAIGHT ABOVE on to his top, 95 over the floor; on the page straight above lies up the page, so the sparks
-// leave to the left and the right of him. The knockdown: his middle, 162 over the floor, struck by the left foreleg swept along the
-// machine's front, so the sparks fly on along the sweep, toward the left pane (its near end at 372, 750 by acting's table of places). How
-// far off each `from` lies is of no weight (only the way counts): 100, PICKED.
+// THE BEATING (round one, bars 9 to 21), every one on him, so none carries a lamp. The places are his own, as acting's keys print them
+// (his tip where he stands, his middle where he lies); the foot's are the boss's measure of its limbs. How far off each `from` lies is of
+// no weight (only the way counts): 100, PICKED.
+// The slam: the foot comes from STRAIGHT ABOVE on to his top, 95 over the floor; on the page straight above lies up the page, so the
+// sparks leave to the left and the right of him.
+// The three rockets: one on his tip at the top of his hop, from above; two on him where he lies, from the lower right along the line
+// of his skid, its sparks flying on that way; three on his tip where he stands on the mark. The way each comes in is PICKED until the
+// machine's print of the rockets' noses stands.
+// The beam: its head takes him at his tip a sixteenth after it fires, from the gun's side; an eighth after the shot he strikes pillar 1,
+// 116 over the floor, and on 14.4 goes through it, the sparks flying on.
+// The knockdown: struck at the foot's middle, 162 over the floor, by the left foreleg swept along the machine's front; `from` is where
+// that foot was the frame before, so the sparks fly on along the sweep, up the page and to the left.
+// NOT YET HERE: the two places of 17.1 (they wait on the rows of bars 15 to 17).
 export const BLOWS: readonly Blow[] = [
   { on: '10.2+', x: 1000, y: 612, z: 95, from: { x: 1000, y: 512 }, him: true },
-  { on: '20.2+', x: 1025, y: 880, z: 162, from: { x: 1123, y: 900 }, him: true, sweep: true }
+  { on: '11.2', x: 920, y: 585, z: 150, from: { x: 920, y: 485 }, him: true },
+  { on: '11.3', x: 920, y: 585, z: 3, from: { x: 994, y: 652 }, him: true, sweep: true },
+  { on: '11.4', x: 689, y: 399, z: 106, from: { x: 689, y: 299 }, him: true },
+  { on: '13.1e', x: 692, y: 391, z: 116, from: { x: 787, y: 423 }, him: true },
+  { on: '13.1+', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true },
+  { on: '14.4', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true, sweep: true },
+  { on: '20.2+', x: 1024, y: 880, z: 162, from: { x: 1044, y: 893 }, him: true, sweep: true }
 ]
 export const LIGHT = { on: false }
 /**
@@ -517,6 +534,7 @@ export const parts: Record<string, PartMaker> = {
       ;(made.glows[1]!.material as THREE.ShaderMaterial).uniforms.uTall!.value = v[TALL]! || 1
       poseSheath(made.sheath, v)
       poseSheath(made.sheathIts, v, ITS, SHEATH_ITS)
+      ;((made.sheathIts.material as THREE.ShaderMaterial).uniforms.uColour!.value as THREE.Color).setRGB(v[LENGTH + 1] ?? BLUE[0], v[LENGTH + 2] ?? BLUE[1], v[LENGTH + 3] ?? BLUE[2])
       poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD, BEHIND, cool)
       poseGlow(made.glows[4]!, v, SPARK, GLOW.core, COLD, -FRONT, cool)
       // The lumps are the smoke's when there is smoke; else they are the sparks of the strike.
