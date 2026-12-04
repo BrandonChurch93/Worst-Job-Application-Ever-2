@@ -8,21 +8,23 @@ export const TEARS = { on: true }
 interface Holder { look: { object: THREE.Object3D }; group: THREE.Object3D }
 interface Stood { x: number; y: number; heading: number; gone?: number }
 
-// leg: which leg leaves whole (null: the seat round the cap, where a gun leaves). size: how large the break is against the last one. reach: how far out it comes to lie, set to the width of the eye on that break. east: a lean of its way toward the page's right, so it stays in the eye from above. narrow: how much of its sideways way is taken off, so it goes up the picture of the long lens and not out of its side. kick: its speed upward as it leaves.
+// leg: which leg leaves whole (null: the seat round the cap, where a gun leaves). size: how large the break is against the last one. reach: how far out it goes, set to the eye on that break. turn: degrees its way is turned about the upright from straight out, under a quarter turn, so it stays in that eye and never goes across the cap. kick: its speed upward as it leaves. fall: how hard it is pulled down again, so it is back on the floor inside its eye.
 const BREAKS = [
-  { on: '52.1', leg: null, size: 0.55, reach: 130, east: 0, narrow: 0, kick: 420 },
-  { on: '52.4', leg: 0, size: 0.8, reach: 280, east: 0, narrow: 0, kick: 420 },
-  { on: '53.1', leg: 2, size: 1, reach: 150, east: 4, narrow: 0, kick: 420 },
-  { on: '53.2', leg: 3, size: 1.25, reach: 200, east: 0, narrow: 0.8, kick: 1100 }
+  { on: '52.1', leg: null, size: 0.55, reach: 130, turn: 0, kick: 420, fall: 2600 },
+  { on: '52.4', leg: 0, size: 0.8, reach: 200, turn: 0, kick: 2600, fall: 12000 },
+  { on: '53.1', leg: 2, size: 1, reach: 240, turn: -65, kick: 300, fall: 2600 },
+  { on: '53.2', leg: 3, size: 1.25, reach: 380, turn: 78, kick: 1500, fall: 8000 }
 ] as const
 const UNTIL = '53.3'
 // Each part flies straight out from the cap, on the floor's plane the line from the cap through its root: away from the cap, never across it. It leaves fast and is braked, so it comes to lie its break's `reach` away, free of the body, and stays in the picture.
-const THROW = { brake: 0.055, fall: 2600, spin: 9, lie: 14 } as const
+// big: a torn leg is drawn this much larger than life in its flight only, life size as it leaves and where it comes to lie.
+const THROW = { brake: 0.055, spin: 9, lie: 14, big: 1.5, swell: 0.05, shrink: 0.12 } as const
 const SEAT = { far: 46, low: 8 } as const
 const SPARK = { n: 16, speed: [420, 1500], life: [0.22, 0.5], fall: 1700, size: 24, again: 12, few: 5 } as const
 const SMOKE = { n: 5, round: 34, rise: 150, drift: 60, size: [48, 174], k: 0.5 } as const
-const FLASH = { full: 2, tail: 8, r: 200, after: 110, core: 0.3, lift: 50, out: 0.45 } as const
-const EMBER = { frames: 30, size: 80, trail: 6, step: 1.5 } as const
+// The flash sits at the wound, a little out from the cap so the body does not hide it, small and torn, so the leg itself stays solid.
+const FLASH = { full: 2, tail: 8, r: 120, after: 70, lift: 30, out: 0.3, spikes: 9 } as const
+const EMBER = { frames: 30, size: 34, trail: 6, step: 1.5 } as const
 const GUN = 'look1-gun'
 const HOT = new THREE.Color(3, 1.5, 0.5)
 const SOOT = new THREE.Color(0.05, 0.045, 0.04)
@@ -35,10 +37,12 @@ const hash = (a: number, b: number, c: number): number => {
 }
 const bump = (u: number): number => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u))
 
-function soft(core = 0): THREE.DataTexture {
-  const w = 32, data = new Uint8Array(w * w * 4)
+function soft(torn = 0): THREE.DataTexture {
+  const w = torn ? 64 : 32, data = new Uint8Array(w * w * 4)
   for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
-    const r = Math.hypot(i + 0.5 - w / 2, j + 0.5 - w / 2) / (w / 2), a = Math.min(1, Math.max(0, 1 - r) / (1 - core))
+    const x = i + 0.5 - w / 2, y = j + 0.5 - w / 2, turn = (Math.atan2(y, x) / (2 * Math.PI) + 0.5) * torn, n = Math.floor(turn), ph = turn - n
+    const edge = torn ? 0.22 + 0.78 * hash(n % torn, 7, 9) * Math.pow(1 - Math.abs(2 * ph - 1), 2.2) : 1
+    const r = Math.hypot(x, y) / (w / 2) / edge, a = Math.max(0, 1 - r)
     data.set([255, 255, 255, Math.round(255 * a * a)], (j * w + i) * 4)
   }
   const t = new THREE.DataTexture(data, w, w)
@@ -56,8 +60,8 @@ function kitOf(m: Holder): Kit {
   const spark = new THREE.SpriteMaterial({ map, color: HOT, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, transparent: true })
   const one = (mat: THREE.SpriteMaterial): THREE.Sprite => { const s = new THREE.Sprite(mat); s.visible = false; root.add(s); return s }
   const dark = (): THREE.SpriteMaterial => new THREE.SpriteMaterial({ map, color: SOOT, depthWrite: false, toneMapped: false, transparent: true, opacity: 0 })
-  const full = soft(FLASH.core)
-  const streak = new THREE.SpriteMaterial({ map: full, color: HOT, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, transparent: true })
+  const full = soft(FLASH.spikes)
+  const streak = new THREE.SpriteMaterial({ map, color: HOT, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, transparent: true })
   const lit = (): THREE.SpriteMaterial => new THREE.SpriteMaterial({ map: full, color: WHITE, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, transparent: true, opacity: 0 })
   const kit: Kit = {
     root,
@@ -75,10 +79,11 @@ function kitOf(m: Holder): Kit {
 
 const P = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), AXIS = new THREE.Vector3()
 
-const landed = (k: number, z0: number): number => (BREAKS[k]!.kick + Math.sqrt(BREAKS[k]!.kick ** 2 + 2 * THROW.fall * Math.max(0, z0 - THROW.lie))) / THROW.fall
+const smooth = (u: number): number => { const c = Math.min(1, Math.max(0, u)); return c * c * (3 - 2 * c) }
+const landed = (k: number, z0: number): number => (BREAKS[k]!.kick + Math.sqrt(BREAKS[k]!.kick ** 2 + 2 * BREAKS[k]!.fall * Math.max(0, z0 - THROW.lie))) / BREAKS[k]!.fall
 const arc = (t: number, k: number, way: readonly number[], z0: number): THREE.Vector3 => {
   const size = BREAKS[k]!.size, out = BREAKS[k]!.reach * (0.85 + 0.15 * size) * (1 - Math.exp(-t / THROW.brake)), u = Math.min(t, landed(k, z0))
-  return D.set(way[0]! * out, way[1]! * out, Math.max(Math.min(0, THROW.lie - z0), BREAKS[k]!.kick * u - 0.5 * THROW.fall * u * u))
+  return D.set(way[0]! * out, way[1]! * out, Math.max(Math.min(0, THROW.lie - z0), BREAKS[k]!.kick * u - 0.5 * BREAKS[k]!.fall * u * u))
 }
 
 // A part leaves whole: its pieces turn as one about the middle one and fly on one arc, then lie where they land; once the old body's own death takes the parts, it is not drawn.
@@ -88,9 +93,11 @@ function fly(leg: THREE.Object3D[], k: number, t: number, size: number, late: bo
   arc(t, k, way, C.z)
   AXIS.set(hash(k, 1, 5) - 0.5, hash(k, 2, 5) - 0.5, 0.6 + hash(k, 3, 5)).normalize()
   R.setFromAxisAngle(AXIS, THROW.spin * size * Math.min(t, landed(k, C.z)))
+  const big = leg.length > 1 ? 1 + (THROW.big - 1) * smooth(t / THROW.swell) * (1 - smooth((t - landed(k, C.z) + THROW.shrink) / THROW.shrink)) : 1
   for (const o of leg) {
     if (late || !o.parent) { o.visible = false; continue }
-    o.getWorldPosition(P).sub(C).applyQuaternion(R).add(C).add(D)
+    o.getWorldPosition(P).sub(C).multiplyScalar(big).applyQuaternion(R).add(C).add(D)
+    o.scale.multiplyScalar(big)
     o.parent.getWorldQuaternion(Q)
     o.quaternion.premultiply(Q).premultiply(R).premultiply(Q.invert())
     o.position.copy(o.parent.worldToLocal(P))
@@ -104,9 +111,9 @@ function tornGun(look: THREE.Object3D): THREE.Object3D[] {
   const gun = guns[1]
   return gun && gun.visible ? [gun] : []
 }
-const outFrom = (cap: THREE.Vector3, root: THREE.Vector3, east: number, narrow: number): readonly number[] => {
-  const dx = root.x - cap.x, dy = root.y - cap.y, d = Math.hypot(dx, dy) || 1, x = (dx / d) * (1 - narrow) + east, y = dy / d, l = Math.hypot(x, y) || 1
-  return [x / l, y / l]
+const outFrom = (cap: THREE.Vector3, root: THREE.Vector3, turn: number): readonly number[] => {
+  const dx = root.x - cap.x, dy = root.y - cap.y, d = Math.hypot(dx, dy) || 1, a = (turn * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a)
+  return [(dx * c - dy * sn) / d, (dx * sn + dy * c) / d]
 }
 
 export const tear = (n: number, m: Holder, s: Stood): void => {
@@ -129,13 +136,13 @@ export const tear = (n: number, m: Holder, s: Stood): void => {
   })
   const ends: (THREE.Object3D | null)[] = BREAKS.map(() => null)
   const cap = look.getObjectByName('boss-button')?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(s.x, s.y, 0)
-  const ways: (readonly number[])[] = BREAKS.map((b, k) => outFrom(cap, wounds[k] ?? cap, b.east, b.narrow))
+  const ways: (readonly number[])[] = BREAKS.map((b, k) => outFrom(cap, wounds[k] ?? cap, b.turn))
   BREAKS.forEach((b, k) => {
     if (n < at(b.on)) return
     const leg = b.leg === null ? tornGun(look) : ['thigh', 'shin', 'foot'].map((p) => look.getObjectByName(`${p}.${b.leg}`)).filter((o): o is THREE.Object3D => o !== undefined)
     if (leg.length !== (b.leg === null ? 1 : 3)) return
     if (b.leg === null && wounds[k]) leg[0]!.getWorldPosition(wounds[k]!)
-    ways[k] = outFrom(cap, leg[0]!.getWorldPosition(P), b.east, b.narrow)
+    ways[k] = outFrom(cap, leg[0]!.getWorldPosition(P), b.turn)
     fly(leg, k, (n - at(b.on)) / fps, b.size, late, ways[k]!)
     if (leg[0]!.visible) ends[k] = leg[0]!
   })

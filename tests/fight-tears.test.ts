@@ -19,8 +19,9 @@ function machine() {
     g.visible = true
     g.position.set((i < 2 ? 1 : -1) * (90 + 30 * j), (i % 2 ? 1 : -1) * (70 + 40 * j), 110 - 50 * j)
     g.rotation.set(0, 0.2 * j, 0.3 * i)
+    g.scale.set(1, 1, 1)
   }))
-  const read = (): number[] => legs.flat().flatMap((g) => [g.visible ? 1 : 0, ...g.position.toArray(), ...g.quaternion.toArray()])
+  const read = (): number[] => legs.flat().flatMap((g) => [g.visible ? 1 : 0, ...g.position.toArray(), ...g.quaternion.toArray(), ...g.scale.toArray()])
   return { m: { look: { object }, group }, held, legs, cap, pose, read }
 }
 const stood = { x: 1660, y: 480, heading: Math.PI, gone: 0.5 }
@@ -83,15 +84,27 @@ describe('the fight scene: the parts torn off the machine in bars 52 and 53', ()
     expect(sprites(a)).toEqual(sprites(b))
     expect(sprites(a).length).toBeGreaterThan(200)
   })
+  it('draws a torn leg larger than life in its flight only: life size on its break, one and a half times six frames on and never more, life size again where it lies', () => {
+    const a = machine()
+    const size = (n: number, i: number): number[] => { a.pose(); tear(n, a.m, stood); return a.legs[i]!.map((g) => g.scale.x) }
+    for (const [i, on] of [[0, '52.4'], [2, '53.1'], [3, '53.2']] as const) {
+      expect(size(at(on), i), on).toEqual([1, 1, 1])
+      for (const v of size(at(on) + 6, i)) expect(v, on).toBeCloseTo(1.5, 5)
+      for (let f = 0; f < 29; f++) for (const v of size(at(on) + f, i)) expect(v, on).toBeLessThanOrEqual(1.5 + 1e-9)
+      expect(size(at(on) + 6, 1), on).toEqual([1, 1, 1])
+    }
+    for (const v of size(at('53.1') + 28, 2)) expect(v).toBeCloseTo(1, 5)
+  })
   it('is bright at the tear for two pictures and no more, and throws the second gun on 52.1, never the first', () => {
     const a = machine()
     const guns = [0, 1].map((i) => { const g = new THREE.Group(); g.name = 'look1-gun'; a.m.look.object.add(g); return g })
     const set = (): void => { a.pose(); guns.forEach((g, i) => { g.visible = true; g.position.set(40, i ? -120 : 120, 100); g.rotation.set(0, 0, 0) }) }
     const widest = (n: number): number => { set(); tear(n, a.m, stood); return Math.max(...a.held.getObjectByName('fight-tears')!.children.filter((o) => o.visible && ((o as THREE.Sprite).material as THREE.SpriteMaterial).blending === THREE.AdditiveBlending).map((o) => o.scale.x)) }
-    for (const on of ['52.4', '53.1', '53.2']) {
-      expect(widest(at(on)), on).toBeGreaterThan(150)
-      expect(widest(at(on) + 1), on).toBeGreaterThan(150)
-      expect(widest(at(on) + 2), on).toBeLessThan(150)
+    for (const [on, size] of [['52.4', 0.8], ['53.1', 1], ['53.2', 1.25]] as const) {
+      expect(widest(at(on)), on).toBeGreaterThan(100 * size)
+      expect(widest(at(on) + 1), on).toBeGreaterThan(100 * size)
+      expect(widest(at(on) + 2), on).toBeLessThan(100 * size)
+      expect(widest(at(on)), on).toBeLessThan(160 * size)
     }
     set()
     const rest = guns.map((g) => g.position.clone())
