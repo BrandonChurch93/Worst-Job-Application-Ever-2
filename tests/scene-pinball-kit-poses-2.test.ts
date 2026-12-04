@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, glassOf, held, knocked, passing, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
-import { BEACH, FLIPPER2, rough, rough2, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
+import { BEACH, FLIPPER2, HOUSE, leafFoot, rough, rough2, rough3, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
 import { floorZ, table } from '../src/table/layout'
 import { at } from '../src/scenes/pinball/clock'
 import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
@@ -222,5 +222,33 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     const g = (n: number): Glass => ({ at: kicked(n), v: sub(kicked(n + 1), kicked(n)) })
     const up = aimed(g(50), eye, [0, -1000, -240])
     for (let n = 50; n < 60; n++) expect(deg(ride(n, g(n), eye, { since: 50, from: up, path: kicked }).tip, [0, 1, 0])).toBeLessThan(20)
+  })
+  it('pinned under the firehouse door, on the take: he fights the leaf on every frame of the hold; each blow is in him on two frames running, and harder than the last', () => {
+    const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
+    const off = (n: number): number => deg(rough3(n).seat.tip, sub(leafFoot(rough3(n).glass), rough3(n).glass.at))
+    const blows = [HOUSE.from, ...HOUSE.thumps]
+    expect(blows.length).toBeGreaterThan(1)
+    let last = 0
+    for (const b of blows) {
+      // Thrown off the leaf on the blow's own frame and on the next (the film shows every second frame), further by each blow.
+      expect(off(b)).toBeGreaterThan(20)
+      expect(off(b + 1)).toBeGreaterThan(20)
+      expect(Math.max(off(b), off(b + 1))).toBeGreaterThan(last)
+      last = Math.max(off(b), off(b + 1))
+    }
+    // He works his tip back onto the leaf before the next blow, and is on it when the last one squeezes him out.
+    for (const b of [...HOUSE.thumps, HOUSE.until]) expect(off(b - 1)).toBeLessThan(20)
+    let least = 1
+    for (let n = HOUSE.from; n < HOUSE.until; n++) {
+      const a = rough3(n)
+      expect(a.cursor.squash).toBe(1)
+      expect(a.cursor.scale).toBe(1)
+      expect(rough3(n).seat).toEqual(a.seat)
+      least = Math.min(least, shown(a.seat, a.glass, a.lens.eye as V3))
+      // Never the same picture twice: no frame of the hold has his tip where another frame has it, and none follows the last without a turn.
+      for (let m = n + 1; m < HOUSE.until; m++) expect(deg(a.seat.tip, rough3(m).seat.tip) + len(sub(a.seat.shift, rough3(m).seat.shift))).toBeGreaterThan(0.3)
+      if (n + 1 < HOUSE.until) expect(deg(a.seat.tip, rough3(n + 1).seat.tip)).toBeLessThan(60)
+    }
+    expect(least).toBeGreaterThan(0.5)
   })
 })
