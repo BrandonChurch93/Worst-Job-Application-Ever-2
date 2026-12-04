@@ -21,9 +21,11 @@ export const FX = {
   // past their peak and thinning by doorStrike, then the second moving thing through the turns, to the throw (T30 point 5). The effects kit's
   // `quick`: in so many frames the burst is past its peak, thins to a third and drifts on.
   slingQuick: 3,
-  // The struck wing's sparks open this many frames old, so that they are seen leaving the wing on the strike's own frame (T30 point 3), and live
-  // this long; this many coins burst from the door on each of its turns.
-  wingLead: 2,
+  // The struck wing's sparks (T30 point 3) open this many frames old: the kit's burst carries a flash of its own, three balls wide, for its first
+  // 15 frames, and that flash lay over him on the strike's frames (seen on the every-frame strip, 241 to 243). Opened past it, the sparks are seen
+  // leaving the wing on the strike's own frame and the wing's flash is the effects kit's one alone (in its doorStreaks). They live this long; this
+  // many coins burst from the door on each of its turns.
+  wingLead: 15,
   wingSparks: 24,
   coins: 5,
   // The drum of light dies this many frames after the throw (the effects helper's word, 2:57 AM MT Dec 4); the way he leaves by is read off the
@@ -32,14 +34,6 @@ export const FX = {
   wayFrames: 2
 }
 const DEG = Math.PI / 180
-// A flipper's own outline box in balls, as it hangs on this frame (the table-parts kit gives its angle).
-const flipperBox = (fl: typeof STREET_FLIPPER, n: number): fx.Box => {
-  const a = flipperDeg(fl.index, n) * DEG
-  const dir = fl.side === 'left' ? 1 : -1
-  const tip = [fl.pivot[0] + dir * FLIP_REACH * Math.cos(a), fl.pivot[1] + FLIP_REACH * Math.sin(a)]
-  const wide = FLIP.radius + FLIP.tip
-  return { x: (fl.pivot[0] + tip[0]!) / 2 - FLIP_REACH / 2, y: (fl.pivot[1] + tip[1]!) / 2 - wide / 2, w: FLIP_REACH, h: wide, z: floorZ(fl.tier), turn: Math.atan2(tip[1]! - fl.pivot[1], tip[0]! - fl.pivot[0]) }
-}
 const door = table.holds.find((h) => h.id === 'corporate.revolving')!
 const clamp = (v: number): number => Math.max(0, Math.min(1, v))
 // The door's rim, in balls a second: the table-parts kit's one door (the take's track, seated on him).
@@ -53,7 +47,7 @@ export const draw: Draw = (a, out) => {
   if (ringBefore && street >= 0 && street < FX.streetRing) {
     // It stutters on through the first half of its life and dies flickering out through the second: he did not get hold of it.
     const k = street / FX.streetRing
-    fx.ring(out, { id: 1, round: flipperBox(STREET_FLIPPER, n), state: k < 0.5 ? 'flicker' : 'out', k: k < 0.5 ? k * 2 : k * 2 - 1, n, of: 'before' })
+    fx.flipperRing(out, { id: 1, flipper: STREET_FLIPPER, deg: flipperDeg(STREET_FLIPPER.index, n), state: k < 0.5 ? 'flicker' : 'out', k: k < 0.5 ? k * 2 : k * 2 - 1, n, of: 'before' })
   }
   // SHOT 1.3: the left slingshot's kick. Its sparks burst on the blow's own frame and drift, thinning, while he is in the door, to the throw.
   if (since('sling1', n) >= 0 && since('doorThrow', n) < 0) {
