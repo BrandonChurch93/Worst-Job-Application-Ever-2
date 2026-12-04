@@ -104,7 +104,9 @@ const within = (x: number, least: number, most: number): number => Math.min(most
 // own radius twice over; its glow is seen past it). The flash as it stands is 0.35 by this measure (190 px of radius in a picture 1080 px high).
 // MEASURED on single stills of the fullest picture, the share of the picture at 230 of 255 or brighter: 0.09 as it stands, 0.44 with 1,
 // 0.99 with 2. `pictures`: how many frames it lasts; 3 is the flash's own three, more draws the same rise and fall out longer.
-const GIANT = { on: false, wide: 2, pictures: 3 }
+// `late`: how many frames after the hit's own frame it begins (the flash as it stands: 1), so the hit is seen landing before the picture
+// goes white. The first numbers for a strip in motion are the director's of 12:51 PM MT: 2, 14 (about half a beat) and 4.
+const GIANT = { on: false, wide: 2, pictures: 14, late: 4 }
 // The flash's size and strength on picture `i` of `count`: its own three values where there are three, the same line drawn out where more.
 const drawnOut = (keys: readonly number[], i: number, count: number): number => {
   if (count <= 1) return keys[1]!
@@ -291,7 +293,7 @@ export const draw: Draw = (at: At, out): void => {
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: DOME_K * (1 - d) } : null
   // THE FLASH OF 51.3 (FLASH, above): three pictures at the mouth of the bores, from `late` frames after the hit's own; never hidden by the hull.
   // The acted frame is not always a whole number (the contract's word): the picture of the flash is the whole frame it lies in.
-  const lit = Math.floor(n - frameOf('51.3') - FLASH.late + 1e-6)
+  const lit = Math.floor(n - frameOf('51.3') - (GIANT.on ? GIANT.late : FLASH.late) + 1e-6)
   const flash = lit >= 0 && lit < (GIANT.on ? GIANT.pictures : FLASH.r.length) ? lit : -1
   const near = Math.max(0, 1 - FLASH.back / room)
   const strike: Spot = { x: mix(palms.x, bores.x, near), y: mix(palms.y, bores.y, near), z: mix(palms.z, bores.z, near) }
