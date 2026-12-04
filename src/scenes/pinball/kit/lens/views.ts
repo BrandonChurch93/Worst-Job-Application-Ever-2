@@ -593,7 +593,12 @@ const HOUSE = {
   beat: [1, 0.85, -0.5, -0.35],
   // the press: from the slam to the last blow (`to`, a name) the lens comes in on him evenly until its way to him is `left` of what it was at the
   // slam; after the last blow its pace falls evenly to rest over `ease` frames
-  press: { to: 'blow3' as keyof typeof NAMES, left: 0.911, ease: 4 }
+  press: { to: 'blow3' as keyof typeof NAMES, left: 0.911, ease: 4 },
+  // the lift (T112 nn), part of the press and under its switch: while the press goes in, the look sinks so that he comes to stand `up` of the
+  // picture's height higher than at rest, evenly from the slam, all of it there on `by` (a name) and from there on; so that his glass keeps room
+  // under it when the second thump throws the picture down. 9.5 pixels of 540 and no more: two frames after that thump the picture is thrown the
+  // other way, and the gold rim of the sign then has 6 pixels of room left under the picture's top (seen on a drawn frame)
+  lift: { by: 'thump2' as keyof typeof NAMES, up: 9.5 / 540 }
 }
 // the press's own switch: on unless the scene's switches say `holdPress = false` (the line in ../../switches.ts is the wiring helper's)
 // SCRATCH, UNREAD (order 715): the press is pushed but not yet read by the sheet critic, so it is HELD OFF here whatever the switch says; with it
@@ -607,6 +612,12 @@ const pressed = (take: Take, n: number): number => {
   if (n <= to) return (n - from) / (to - from)
   const m = Math.min(n - to, HOUSE.press.ease)
   return 1 + (m - (m * m) / (2 * HOUSE.press.ease)) / (to - from)
+}
+// How much of the lift stands: none at the slam, all of it on its name, evenly between, all of it after. No memory.
+const lifted = (take: Take, n: number): number => {
+  const from = at(take, 'slam'), to = at(take, HOUSE.lift.by)
+  if (!HOLD_PRESS || to <= from || n <= from) return 0
+  return Math.min(1, (n - from) / (to - from))
 }
 export const firehouse = (take: Take, n: number): View => {
   const slam = at(take, 'slam')
@@ -625,7 +636,7 @@ export const firehouse = (take: Take, n: number): View => {
   }
   const stand: V3 = [rest[0] + HOUSE.off[0], rest[1] + HOUSE.off[1], G2 + HOUSE.off[2]]
   const eye = near === 1 ? stand : add(rest, mul(sub(stand, rest), near))
-  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down, HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
+  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down - HOUSE.lift.up * lifted(take, n), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
 }
 
 // VIEW 9, FROM THE KICK THROUGH THE FIRST CLICK (shots 3.2 and 3.3: ONE view; ruling T34). It looks along his way, low, from beyond the right Street
