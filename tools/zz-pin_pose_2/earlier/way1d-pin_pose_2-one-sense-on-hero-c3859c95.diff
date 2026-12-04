@@ -1,0 +1,16 @@
+8c8
+< import { add, cross, dot, mixSeat, mul, seatPose, smooth, spending, sub, turned, unit, type V3 } from '../kit/seat'
+---
+> import { add, cross, dot, mixSeat, mul, seatPose, smooth, spending, spentLean, sub, turned, unit, type V3 } from '../kit/seat'
+81c81,85
+<   const share = 1 - (H.join.spin - bend) / whole
+---
+>   // WAY 1, ONE SENSE FROM THE CAP'S BLOW (the director, 9:10 AM MT Dec 4): as he spends himself his point comes off his line by the exhausted state's own
+>   // lean (the kit's `spentLean`, none with pipeSpent off) times the kit's share, WITH the clock, the sense of this turn, so the two never run against
+>   // each other; the rest of the turn grows as before and still hands him to Thursday's spin at Thursday's rate.
+>   const lean = Math.min(spentLean(), whole)
+>   const share = 1 - (H.join.spin - bend) / (whole - lean)
+83c87
+<   return way(n) - whole * Math.pow((n - t1) / (t2 - t1), power)
+---
+>   return way(n) - lean * spending(n, t1) - (whole - lean) * Math.pow((n - t1) / (t2 - t1), power)

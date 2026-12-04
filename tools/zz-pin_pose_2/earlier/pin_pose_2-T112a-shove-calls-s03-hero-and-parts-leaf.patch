@@ -1,0 +1,56 @@
+diff --git a/src/scenes/pinball/kit/table-parts.ts b/src/scenes/pinball/kit/table-parts.ts
+index 711036785..50771f279 100644
+--- a/src/scenes/pinball/kit/table-parts.ts
++++ b/src/scenes/pinball/kit/table-parts.ts
+@@ -49,6 +49,7 @@ import { parts as PLAY } from '../../../table/real/play'
+ import { parts as CORPORATE } from '../../../table/real/models/corporate'
+ import { DOOR as OLD_DOOR, buildRevolving, dropRevolving } from '../../../table/real/models/corporate/revolving'
+ import { doorOf as oldHouseDoor, parts as STREET } from '../../../table/real/models/street'
++import { shoveRise } from './poses-2'
+ import { DOOR as OLD_LEAF, FIREHOUSE_DECK, MOUTH } from '../../../table/real/models/street/firehouse'
+ import { Geo, type V3 } from '../../../table/real/hardware/geo'
+ import { rounded } from '../../../table/real/hardware/kit'
+@@ -1057,8 +1058,10 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
+       // From its landing the leaf is taken on the whole frame: each picture shows the leaf whole in one place (a leaf caught at two places inside
+       // one picture read as doubled lines along its planks: the sheet critic, 3:11 AM).
+       n = Math.floor(n + 1e-6)
+-      const on = leafOnHim(n)
+-      const held = on.raise > 0
++      const on0 = leafOnHim(n)
++      const held = on0.raise > 0
++      const GIVES = held && has('houseThump.1') && has('houseThump.2') && has(H.out)
++      const on = GIVES ? { ...on0, raise: on0.raise + shoveRise(n, [at('houseThump.1'), at('houseThump.2'), at(H.out)], { from: land, until: at(H.out), shove: 16 }) / OLD_LEAF.travel } : on0
+       raise = on.raise
+       lean = on.lean
+       rattle = H.tremble * (0.4 + 0.6 * scatter(n))
+@@ -1072,7 +1075,7 @@ export const houseDoor = (n: number): { raise: number; rattle: number; skew: num
+       for (const [frame, strong, lifted] of blows) {
+         const t = Math.round(n - frame)
+         // The lift before a blow, only while it lies on him.
+-        if (lifted && t < 0 && t >= -H.lifts.length && held) raise += ((H.lift * strong) / OLD_LEAF.travel) * H.lifts[H.lifts.length + t]!
++        if (lifted && t < 0 && t >= -H.lifts.length && held && !GIVES) raise += ((H.lift * strong) / OLD_LEAF.travel) * H.lifts[H.lifts.length + t]!
+         if (t < 0) continue
+         // The blow, in its own picture and the next: on him the leaf springs back off his glass; on the sill it bounces. The latest blow alone.
+         raise = on.raise + (t > 0 && t < H.jump.length ? (held ? H.spring : H.thump) * strong * H.jump[t]! : 0)
+diff --git a/src/scenes/pinball/s03/hero.ts b/src/scenes/pinball/s03/hero.ts
+index 35421a350..1ed912b21 100644
+--- a/src/scenes/pinball/s03/hero.ts
++++ b/src/scenes/pinball/s03/hero.ts
+@@ -114,7 +114,7 @@ const into = (): V3 => sub(takenAt(at('slam')).at, takenAt(at('slam') - 2).at)
+ // SEEN lying on him: from its landing to the last blow, and only where the table-parts kit in the tree leans the leaf out over his crown (its switch
+ // leafLeansOut; a kit without it draws no leaf on him, and then there is no rock). At most 4 pixels; a pose kit that does not know the word takes nothing.
+ export const leafSeen = (n: number): boolean => (parts as { KIT_SWITCH?: { leafLeansOut?: boolean } }).KIT_SWITCH?.leafLeansOut === true && n >= leafLandAt() && n < at('squeeze')
+-const rock = (n: number): object => (leafSeen(n) ? { push: 4 } : {})
++const rock = (n: number): object => (leafSeen(n) ? { push: 4, shove: 16 } : {})
+ export const joltAt = (n: number): V3 => (within(n, 'slam', 'squeeze') ? pinnedJolt(n, takenAt(n), leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('squeeze'), into: into(), ...rock(n) }) : [0, 0, 0])
+ /** His glass on frame n where it is drawn: the take's place, with the jolt under the leaf's blows. */
+ export const glassAt = (n: number): Glass => { const g = takenAt(n); return { ...g, at: add(g.at, joltAt(n)) } }
+@@ -148,7 +148,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
+   // THE HOLD (rulings T41 d and e, T50): the leaf has come down on the back of his crown. pin_pose_2's act: his tip on the leaf's foot, rocking and
+   // straining under it, thrown off it by the leaf's landing and by each thump, harder each time; no two frames alike. On the slam's frame his point
+   // is where sequence 2 left it the frame before and comes round from there (T50, point 3).
+-  if (a.act === 'held') return pinned(n, glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into() })
++  if (a.act === 'held') return pinned(n, glass, eye, leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('kick'), before, over: LEAF.turn, into: into(), ...(leafSeen(n) ? { shove: 16 } : {}) })
+   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
+   const land = aimAt(), click = at('click')
+   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.

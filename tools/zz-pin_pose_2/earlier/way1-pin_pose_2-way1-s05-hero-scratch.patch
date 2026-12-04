@@ -1,0 +1,22 @@
+diff --git a/src/scenes/pinball/s05/hero.ts b/src/scenes/pinball/s05/hero.ts
+index 5e74ddd51..de50dd047 100644
+--- a/src/scenes/pinball/s05/hero.ts
++++ b/src/scenes/pinball/s05/hero.ts
+@@ -9,6 +9,10 @@ import { hero } from '../kit/s05-hero'
+ import { EV, type P3 } from '../kit/s05-shape'
+ import { spanTake } from '../kit/s05-standin-take'
+ import { lens } from './lens'
++import * as clock from '../clock'
++// WAY 1 (T91 C 19), scratch: the share of Thursday's exhausted state. OVER: 0 = whole on the lid's blow's own frame; 4 = over four frames after it.
++const OVER: number = 0
++const spent = (n: number): number => (!clock.has('pipeTurn1') || n < clock.at('pipeTurn1') ? 0 : OVER === 0 ? 1 : Math.min(1, (n - clock.at('pipeTurn1') + 1) / (OVER + 1)))
+ 
+ // The ball's middle over its foot, balls.
+ const HALF = 0.5
+@@ -74,5 +78,5 @@ export const cursor: Cursor = (at) => {
+   const seat = h.want > 0 ? mixSeat(first, held(n, glass, eye, world(h.aim)), h.want) : first
+   // The one blow: the revolving door, struck along his own way.
+   const blow = spanTake.frameOf(EV.blow)
+-  return seatPose(knocked(seat, n, [{ n: blow, way: glassAt(blow).v, hard: H.blow }], { ring: H.ring }), glass)
++  return seatPose(knocked(seat, n, [{ n: blow, way: glassAt(blow).v, hard: H.blow }], { ring: H.ring }), glass, {}, spent(n))
+ }

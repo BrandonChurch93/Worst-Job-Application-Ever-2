@@ -1,0 +1,15 @@
+diff --git a/src/scenes/pinball/s04/hero.ts b/src/scenes/pinball/s04/hero.ts
+index 0c5a29fc0..54e456902 100644
+--- a/src/scenes/pinball/s04/hero.ts
++++ b/src/scenes/pinball/s04/hero.ts
+@@ -92,7 +92,9 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
+   // (T68 d). He has come round before he plants.
+   // (However short the take makes the drop, his point is on the flipper `told` frames before the click: T67 b asks six.)
+   const land = Math.min(f(N.click2) - H.told, Math.max(home + H.round, Math.min(hasFrame(N.flipperOn) ? f(N.flipperOn) + H.plant : f(N.click2), f(N.click2) - H.room)))
+-  const five = pointClick({ n, land, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
++  const five = glance
++    ? pointClick({ n, land: f(N.click2) - H.told - 8, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still, plant: false })
++    : pointClick({ n, land, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
+   // 4.5: THE DECISION (T63 a). He lands pointing as he came; HQ's door lights; he ANSWERS it, his tip swinging onto the lit door; then he is drawn like an arrow on a
+   // string (act 8): he leans back off his aim and the tremble grows; click3 looses him, point first (act 6).
+   // (The marks are the take's names, T89: he begins to turn `sees` frames after the door lights and is on it by windUp, where the wind-up begins.)

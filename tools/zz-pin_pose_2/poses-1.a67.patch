@@ -1,0 +1,23 @@
+diff --git a/src/scenes/pinball/kit/poses-1.ts b/src/scenes/pinball/kit/poses-1.ts
+index cdd477e94..07683790d 100644
+--- a/src/scenes/pinball/kit/poses-1.ts
++++ b/src/scenes/pinball/kit/poses-1.ts
+@@ -108,6 +108,9 @@ export interface PointClick {
+   // The least share of his length the lens is to see (seat.ts: aimed). Left out: 0.6.
+   show?: number
+   up?: V3
++  // SCRATCH (pin_pose_2's offer, T116 a (3)): how far his tip swings off the place before the jab, radians (left out: LIFT). 0: his point stays on the
++  // place from `on` through the click; the tap is then his press along his own point alone.
++  lift?: number
+ }
+ 
+ // The parts of act 5 in frames from the landing, for a landing-to-click span of L frames: he has stopped by `stop`, stands planted to `stand`, has his tip on the place by `on`, and is dead still from there to the click.
+@@ -143,7 +146,7 @@ export function pointClick(o: PointClick): Seat {
+   const side = dot(cross(e, on.tip), high) >= 0 ? 1 : -1
+   const off = o.n < m.lift ? 0 : o.n < m.jab ? ease((o.n - m.lift + 1) / (m.jab - m.lift)) : 0
+   const push = o.n < m.jab ? -off : o.n < m.up ? 1 : 1 - ease((o.n - m.up + 1) / (m.done - m.up))
+-  const drawn = off > 0 ? swung(on, e, side * LIFT * off) : on
++  const drawn = off > 0 ? swung(on, e, side * (o.lift ?? LIFT) * off) : on
+   const pressed: Seat = { ...drawn, shift: mul(drawn.tip, SLACK * push) }
+   if (o.after && o.n >= m.up) return mixSeat(pressed, o.after, ease((o.n - m.up + 1) / (m.done - m.up)))
+   return pressed

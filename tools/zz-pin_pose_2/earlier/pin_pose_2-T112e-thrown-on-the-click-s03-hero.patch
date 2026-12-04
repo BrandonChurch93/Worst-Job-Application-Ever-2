@@ -1,0 +1,22 @@
+diff --git a/src/scenes/pinball/s03/hero.ts b/src/scenes/pinball/s03/hero.ts
+index 35421a350..a139fc65f 100644
+--- a/src/scenes/pinball/s03/hero.ts
++++ b/src/scenes/pinball/s03/hero.ts
+@@ -135,7 +135,7 @@ const blowsAt = (): Blow[] => BLOWS.map((e) => ({ n: at(e), way: glassAt(at(e)).
+ // his answer held on the name's frame and the three after. The same call, word for word, as sequence 4 makes from the border on.
+ const path = (n: number): V3 => takenAt(n).at
+ const flies = (n: number, glass: Glass, eye: V3): Seat =>
+-  knocked(ride(n, glass, eye, { path }), n, named('bank') ? [{ n: at('bank'), way: takenAt(at('bank') + 1).v as V3, hard: HERO.sling }] : [], { hold: HERO.held })
++  knocked(ride(n, glass, eye, { since: named('bank') && n >= at('bank') ? at('bank') : at('click'), path }), n, named('bank') ? [{ n: at('bank'), way: takenAt(at('bank') + 1).v as V3, hard: HERO.sling }] : [], { hold: HERO.held })
+ const point = (n: number): V3 => {
+   const to = flipperUnder(n)
+   return toWorld(px(to.x), px(to.y), px(floorZ(2)) + HERO.top)
+@@ -155,6 +155,8 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
+   const rest = knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
+   // AFTER THE CLICK HIS POINT LEADS HIS FLIGHT (ruling T91 A 4): point first along his way, struck by the left slingshot's kick on its own frame; he
+   // locks on the sign only from bank.2, in sequence 4. He is handed over the border with his point along his flight.
++  // THROWN TO HIS NEW HEADING ON THE CLICK ITSELF (ruling T112 e): from the click's own frame his point leads the way the flipper throws him.
++  if (n >= click) return flies(n, glass, eye)
+   return pointClick({ n, land, click: clickHanded(), ...NO_PLANT, glass, eye, point: point(Math.min(n, click)), rest, after: flies(n, glass, eye), still: HERO.hold, show: HERO.show })
+ }
+ const lensOf = (lensCell as { lens?: Lens }).lens
