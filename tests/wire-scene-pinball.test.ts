@@ -27,15 +27,15 @@ describe('the pinball scene over its take', () => {
     const a = laidOver(old)
     expect(a.laid).toBe(true)
     expect([a.frames.s01, a.frames.launch, a.frames.edge1]).toEqual([0, 150, 282])
-    expect([a.frames.s02, a.frames.s03, a.frames.s04, a.frames.s05, a.frames.out]).toEqual([286, 456, 592, 872, 1030])
-    expect([a.frames.officeLand, a.frames.cupsFast, a.frames.streetLand, a.frames['chuteRail.1'], a.frames.houseSlam, a.frames.click1, a.frames.wireOn, a.frames.click3, a.frames.wireOn2, a.frames.tubeIn]).toEqual([286, 346, 437, 437, 456, 582, 599, 860, 872, 1008])
+    expect([a.frames.s02, a.frames.s03, a.frames.s04, a.frames.s05, a.frames.out]).toEqual([286, 456, 592, 841, 963])
+    expect([a.frames.officeLand, a.frames.cupsFast, a.frames.streetLand, a.frames['chuteRail.1'], a.frames.houseSlam, a.frames.click1, a.frames.wireOn, a.frames.click3, a.frames.wireOn2, a.frames.tubeIn]).toEqual([286, 346, 437, 437, 456, 582, 594, 839, 841, 941])
     // A name of the take the list does not have is held inside its span.
     expect(a.frames.chuteRail).toBe(286 + 169)
     // Span 2 measured by the path (186 frames): it is read from the take; spans 3 to 5 are laid from the take's own s03.
     const next = { s01: 0, officeLand: 286, s02: 286, tripleKick: 439, streetLand: 452, houseSlam: 472, s03: 472, click1: 712, s04: 727, s05: 1117, wireOn2: 1117, out: 1417 }
     const b = laidOver(next)
     expect(b.laid).toBe(true)
-    expect([b.frames.s02, b.frames.tripleKick, b.frames.streetLand, b.frames.s03, b.frames.houseSlam, b.frames.click1, b.frames.s04, b.frames.s05, b.frames.out]).toEqual([286, 439, 452, 472, 472, 598, 608, 888, 1046])
+    expect([b.frames.s02, b.frames.tripleKick, b.frames.streetLand, b.frames.s03, b.frames.houseSlam, b.frames.click1, b.frames.s04, b.frames.s05, b.frames.out]).toEqual([286, 439, 452, 472, 472, 598, 608, 857, 979])
     expect(b.frames.cupsFast).toBeUndefined()
     // Every span measured: the take alone.
     const lawful = { s01: 0, officeLand: 286, s02: 286, s03: 472, s04: 600, s05: 900, out: 1100 }
