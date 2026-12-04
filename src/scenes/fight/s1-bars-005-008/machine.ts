@@ -14,7 +14,7 @@ export const ENTRANCE = {
   form: { tear: FORM.launch, bare: FORM.clamp[0] + 0.006, clad: 0.2, land: FORM.land, built: 1 },
   hatch: { open: TURRET.rise[0] - 0.01 },
   turret: { up: ['8.1', '8.2+'], down: ['8.4', '9.1'], early: 3 },
-  roar: { hit: '8.1', lead: 3, in: 5, until: '8.3+', out: ROAR.out, eye: 1.7, hot: 1.35 }
+  roar: { hit: '8.1', lead: 3, in: 3, until: '8.3+', out: ROAR.out, eye: 1.7, hot: 1.35 }
 } as const
 
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
