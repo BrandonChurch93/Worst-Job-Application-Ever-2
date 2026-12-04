@@ -42,8 +42,12 @@ export const LATER = { plungerBlow: 'plungerBlow' } as const
 // on. They are counted from 1 and asked with has() first, each in turn, to the first the take does not answer to (`KNOCK.most` at the most): a
 // take without them gives an empty list and nothing hangs on it. Kept out of `E` for the same reason as `plungerBlow`.
 export const KNOCK = { name: 'laneKnock.', most: 8 } as const
+// MY OWN SWITCH FOR THE LANE'S KNOCKS (T129 h, T129 r), COMMITTED OFF: off, the list is empty on every take, so no flash is drawn and no cue row
+// is written. On (the director's word only): each knock the take names has its two flashes (effects.ts) and its cue row (cues.ts).
+export const laneKnocks = false as boolean
 export const knockNames = (): string[] => {
   const list: string[] = []
+  if (!laneKnocks) return list
   for (let k = 1; k <= KNOCK.most && has(KNOCK.name + k); k++) list.push(KNOCK.name + k)
   return list
 }

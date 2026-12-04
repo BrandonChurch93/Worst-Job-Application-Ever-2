@@ -81,9 +81,7 @@ export const FX = {
   // flash and his glass draw as they did at b3b2dcd7 on every take. ON: his rim of light from laneOut, the slingshot's flash, the strike's flash at
   // full on doorStrike's own frame, the drum a comet, his glass's afterimage off (T129 d). It is turned on the director's word only.
   blowsSeen: false as boolean,
-  // MY OWN SWITCH FOR THE LANE'S KNOCKS (T129 h). On: each lamp he strikes in the launch lane has a contact flash on the knock's own frame. Off, or
-  // on a take that does not name the knocks: nothing is drawn by it, at rest nothing changes.
-  laneKnocks: true as boolean,
+  // THE LANE'S KNOCKS (T129 h) hang on the switch laneKnocks in table.ts: off, or on a take that does not name them, the list of knocks is empty.
   // The knock's two flashes, each a share of a blow's (the dead flipper's tip is `tipSize`); each knock's are this much larger than the one
   // before, as the sound's is louder; `knockLevel` is their brightness (1 a blow's own, the launch's is 1.6). How far to each side of his middle they lie, and how high over the lane's floor, in balls. The kit's own
   // numbers of the knocks' flashes begin at `knockId` (1 to 6 are the sequence's other blows).
@@ -180,7 +178,7 @@ export const draw: Draw = (a, out) => {
   // `knockSide` balls to the left and right of his middle across his way, at full on the knock's own frame and dying over the frames after as every
   // blow's does. They RIDE beside him while they die: left standing they would be behind him and small by the next shown frame. Beside him, never
   // over his glass (T86); no burst of sparks, which the lens behind him would see across his glass.
-  if (FX.laneKnocks) knocks().forEach((k0, i) => {
+  knocks().forEach((k0, i) => {
     const age = n - k0
     if (age < 0) return
     const here = ballAt(k0)
