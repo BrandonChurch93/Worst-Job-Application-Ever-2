@@ -171,7 +171,10 @@ const STRUCK = {
   // launch. It goes on round the cup for `past` frames after it, slowing by `slow` of its pace, while the blow sends him away up the lane: he
   // is seen to go, small and fast, from a lens that is still coming down behind where he sat. Then the lens goes after him: from `after` to
   // `caught` frames after the launch this view gives way to the ride below, which closes on him as he passes the garage's tower
-  past: 6, slow: 0.5, after: 4, caught: 15
+  past: 6, slow: 0.5, after: 4, caught: 15,
+  // (the director's ruling T127 ao of 1:27 PM: he must not hang small before the lens goes after him. The giving way is counted from the BLOW
+  // that sends him, by its name, where the take has it: from `afterBlow` to `caughtBlow` frames after that blow)
+  afterBlow: 0, caughtBlow: 9
 }
 const waitGone = (take: Take): boolean => at(take, 'launch') - at(take, 'cupCatch') < STRUCK.room
 const wakingStruck = (take: Take, n: number): View => {
@@ -300,8 +303,11 @@ const ride = (take: Take, n: number): View => {
 export const waking = (take: Take, n: number): View => {
   const launch = at(take, 'launch')
   if (!waitGone(take)) return n < launch ? keep(wakingIn(take, n), ball(take, n)) : ride(take, n)
-  if (n < launch + STRUCK.after) return keep(wakingStruck(take, n), ball(take, n))
-  return keep(mixView(wakingStruck(take, n), ride(take, n), eased(n, launch + STRUCK.after, launch + STRUCK.caught)), ball(take, n))
+  // from which frame to which this view gives way to the ride: counted from the plunger's blow where the take names it, else from the launch
+  const blow = at(take, 'plungerBlow')
+  const [from, to] = blow > launch ? [blow + STRUCK.afterBlow, blow + STRUCK.caughtBlow] : [launch + STRUCK.after, launch + STRUCK.caught]
+  if (n < from) return keep(wakingStruck(take, n), ball(take, n))
+  return keep(mixView(wakingStruck(take, n), ride(take, n), eased(n, from, to)), ball(take, n))
 }
 // VIEW 2, the lane and the arc (shot 1.2): the same ride goes on over the top bend to the lane's end; no cut is seen on the name between them.
 export const laneCrane = (take: Take, n: number): View => ride(take, n)
@@ -383,8 +389,16 @@ const DOORV = {
   // the catch: his place is evened over so many frames either side, let in from so many frames before that reach; the move out to the place over
   // the edge begins so many frames before the third turn's name and ends so many after the throw
   even: 4, catch: [0, 12] as [number, number], ahead: 1,
-  open: 0
+  open: 0,
+  // IT OPENS NEARER (ruling T129 d, its own switch `view03Near`): on the cut the lens stands lower over the door (`wideNear` in place of `wide`)
+  // and, with its look, `lean` of the way from the door's point toward where he is on the cut, so that he is 0.16 of the picture's height or
+  // more on the cut's own frame and not small in a corner; lens and look glide back over the door as one stiff pair, all of the way by the
+  // door's blow, so the picture's upright does not wheel
+  wideNear: [0, 1.2, 6.8] as V3, lean: 0.4
 }
+// view 03's nearer opening: OFF unless the scene's switches say `view03Near = true` (the line in ../../switches.ts is the wiring helper's); off,
+// the view is as it was to the last figure
+export const VIEW03_NEAR: boolean = (SWITCHES as unknown as Record<string, unknown>).view03Near === true
 export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
   if (call) return doorFront(take, n, call)
   const c: DoorCall = { open: at(take, 'door'), strike: at(take, 'doorStrike'), thrown: at(take, 'doorThrow'), end: at(take, 'office'), out: true, back: at(take, 'doorTurn3') - DOORV.ahead }
@@ -400,8 +414,11 @@ export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
   // never goes faster than he does (a lens that waited for the throw had to overtake him, and lurched). The evened place is let in over the last
   // frames before the throw; until then the lens stands over the door.
   const go = c.out === false ? 0 : eased(n, c.thrown - DOORV.even - DOORV.catch[0], c.thrown - 1)
-  const base = mix3(DOORV.door, evened(take, n, DOORV.even), go)
-  const eye = add(base, mix3(mix3(DOORV.wide, DOORV.near, k), DOORV.out, out))
+  // (the nearer opening: the pair leans toward his place on the cut and is back over the door by the blow)
+  const lean = VIEW03_NEAR && n < c.strike ? DOORV.lean * (1 - eased(n, c.open, c.strike)) : 0
+  const over = lean > 0 ? mix3(DOORV.door, [ball(take, c.open)[0], ball(take, c.open)[1], DOORV.door[2]], lean) : DOORV.door
+  const base = mix3(over, evened(take, n, DOORV.even), go)
+  const eye = add(base, mix3(mix3(VIEW03_NEAR ? DOORV.wideNear : DOORV.wide, DOORV.near, k), DOORV.out, out))
   const fov = mix(mix(DOORV.fovWide, DOORV.fovNear, k), DOORV.fovOut, out)
   // THE LOOK and the lens's place are one stiff pair: the look stays on the point the lens stands over, so the picture's upright never wheels as he
   // passes under it, on his run in, round the door or thrown. He moves in the frame; the frame does not turn to him.
@@ -651,10 +668,14 @@ const HOUSE = {
   // the one before and the last the hardest. A blow's throw there ENDS BEFORE THE NEXT BLOW LANDS (it holds as many frames of `beat` as lie
   // before the next blow's name, so two throws never lie over each other however near the blows stand), and the leaf's own lean throws nothing
   hammer: [['slam', 0.07, [-1, 0, 0.3]], ['thump1', 0.1, [0.3, 0, 1]], ['thump2', 0.14, [-0.3, 0, 1]], ['thump3', 0.19, [0.3, 0, 1]]] as [keyof typeof NAMES, number, V3][],
-  // through the hammer the look sinks evenly from the slam, so that by the last blow (`by`, a name) he stands `up` of the picture's height higher
-  // than at the slam: each blow drives him a little down the table, and the hardest throw of the picture is the last, so without it his glass
-  // comes within 4 pixels of the picture's foot on the last blow's own frame (measured by the lens alone on the take of 607 frames)
-  rise: { by: 'thump3' as keyof typeof NAMES, up: 26 / 540 },
+  // through the hammer the look sinks evenly from the slam, so that by the hammer's FIRST blow (`by`, a name) he stands `up` of the picture's
+  // height higher than at the slam, and stays there: each blow throws the picture down on its own frame and drives him a little down the
+  // table, and his glass is shoved down by the leaf besides, so that without it his glass comes within 4 pixels of the picture's foot on the
+  // last blow's own frame (measured by the lens alone on the take of 607 frames). All of it stands by the first blow, since the critic's read
+  // of 1:25 PM on the drawn picture found the least room under his rim on the first two blows' own frames. No more than this: two frames
+  // after the last blow the picture is thrown the other way, and the house's sign then has 13 pixels left under the picture's top (measured
+  // by the lens alone on the take of 588 frames)
+  rise: { by: 'thump1' as keyof typeof NAMES, up: 26 / 540 },
   // the press: from the slam to the last blow (`to`, a name) the lens comes in on him evenly until its way to him is `left` of what it was at the
   // slam; after the last blow its pace falls evenly to rest over `ease` frames
   press: { to: 'blow3' as keyof typeof NAMES, left: 0.911, ease: 4 },

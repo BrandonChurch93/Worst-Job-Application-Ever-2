@@ -2,11 +2,13 @@
 // A frame by name is the wiring helper's at(name) (../../clock.ts, which reads take.json); the ball is the pinball builder's ballAt(n) (../path.ts): his
 // place in balls as src/table/layout.ts writes places (z is the floor under him: his middle is half a ball higher) and his speed in true balls a second.
 import { at, has } from '../../clock'
-import { ballAt as pathBall, type Ball } from '../path'
+import { ballAt as pathBall, timeAt, type Ball } from '../path'
+import * as SWITCHES from '../../switches'
 import { standInBall } from './standin'
 
 export type { Ball }
-export interface Take { frameOf(name: string): number; ballAt(n: number): Ball }
+// (timeOf: the table's own time on a frame, in seconds, where the take has a clock of its own; a take without one has no stands)
+export interface Take { frameOf(name: string): number; ballAt(n: number): Ball; timeOf?(n: number): number }
 
 // THE ONE TABLE OF NAMES (ruling R4): my word for a place of the take on the left, the take's names on the right. When a name of the take changes,
 // this table is the one edit.
@@ -42,6 +44,8 @@ export const NAMES = {
   lampStreet: first('lampStreet|lampPlate|cupCatch|s01'),
   lampCorporate: first('lampCorporate|lampStreet|lampPlate|cupCatch|s01'),
   launch: first('launch|shot1.2|shot1.3|s02'),
+  // (the blow that sends him up the lane; a take without the name answers with the launch itself)
+  plungerBlow: first('plungerBlow|launch|shot1.2|shot1.3|s02'),
   arc: first('arc|shot1.3|s02'),
   sling1: first('sling1|shot1.3|s02'),
   doorStrike: first('doorStrike|sling1|shot1.3|s02'),
@@ -79,8 +83,27 @@ export const frameOf = (row: string): number => {
 }
 export const take: Take = {
   frameOf,
+  timeOf: timeAt,
   ballAt(n: number): Ball {
     const b = pathBall(n)
     return b.st === 'end' ? standInBall(n) : b
   }
 }
+
+// A BLOW'S STAND (ruling T128 l): the take may hold the table's time still on a blow, for the blow's own frame and a few more. The first frame
+// AFTER such a stand is the first whole frame on which the table's time has gone on from the blow's; where the take holds no stand on that
+// frame (the time has gone on by the very next one), or has no clock of its own, the answer is the frame itself. Read from the take's clock,
+// no frame typed and no memory kept.
+export const afterStand = (take: Take, frame: number): number => {
+  if (!take.timeOf) return frame
+  const t = take.timeOf(frame), end = take.frameOf(NAMES.out)
+  let n = frame
+  while (n < end && take.timeOf(n + 1) <= t + 1e-9) n++
+  return n > frame ? n + 1 : frame
+}
+// THE KICK'S CUT (ruling T127 bb of 1:44 PM), its own switch `kickCutAfterStand`: OFF unless the scene's switches say `kickCutAfterStand = true`
+// (the line in ../../switches.ts is the wiring helper's). Off: the firehouse's view ends and the low view begins on the kick's own frame, as
+// before. On: the firehouse's near view holds through the kick's stand and the cut falls on the first frame after it, when he is leaving.
+export const KICK_CUT_AFTER_STAND: boolean = (SWITCHES as unknown as Record<string, unknown>).kickCutAfterStand === true
+// The frame on which the view from the kick begins (the firehouse's view ends on the frame before it).
+export const kickCut = (take: Take): number => (KICK_CUT_AFTER_STAND ? afterStand(take, take.frameOf(NAMES.kick)) : take.frameOf(NAMES.kick))

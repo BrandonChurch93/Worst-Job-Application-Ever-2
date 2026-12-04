@@ -1,7 +1,7 @@
 // PINBALL SCENE, THE LENS (pin_lens): where the lens is, where it looks and how wide it sees, at every n of the table's clock, as a plain function of n
 // that keeps no memory. THE TAKE IS THE CLOCK: every cut below is a name of the take (the one table of names is in ./take.ts); no frame is typed here.
 import type { CameraPose } from '../../../../stage/types'
-import { NAMES, take, type Name, type Take } from './take'
+import { NAMES, kickCut, take, type Name, type Take } from './take'
 import { poseOf, type View } from './math'
 import * as V from './views'
 import { kickToClick2 } from './click'
@@ -30,8 +30,10 @@ export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (
 ]
 
 // Which shot holds n (null before the scene, and from the cut to the page on).
+// The frame a cut falls on: its name's frame; the kick's cut alone may fall after the kick's stand (./take.ts kickCut, behind its switch, off).
+export const cutAt = (take: Take, name: Name): number => (name === 'kick' ? kickCut(take) : take.frameOf(NAMES[name]))
 export const shotAt = (take: Take, n: number): (typeof SHOTS)[number] | null => {
-  for (const s of SHOTS) if (n >= take.frameOf(NAMES[s.from]) && n < take.frameOf(NAMES[s.to])) return s
+  for (const s of SHOTS) if (n >= cutAt(take, s.from) && n < cutAt(take, s.to)) return s
   return null
 }
 export const viewAt = (take: Take, n: number): View | null => shotAt(take, n)?.lens(take, n) ?? null
