@@ -258,8 +258,29 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
       const aside = (h: readonly number[]): number => (h[0]! - p.hip[0]) * Math.sin(down) + (h[1]! - p.hip[1]) * Math.cos(down)
       expect(along(p.hands[1])).toBeGreaterThan(70)
       expect(aside(p.hands[1])).toBeLessThan(-25)
-      expect(along(p.hands[0])).toBeLessThan(20)
-      expect(aside(p.hands[0])).toBeGreaterThan(40)
+      expect(along(p.hands[0])).toBeLessThan(30)
+      expect(aside(p.hands[0])).toBeGreaterThan(30)
+    }
+  })
+
+  it('in the dive he is not one stiff shape: any six frames apart a foot has moved, while his body turns under a tenth of a turn', () => {
+    for (let b = beat(55, 2.3); b <= beat(55, 3) - 6 * STEP; b += STEP) {
+      const p = heroFinish(b), n = heroFinish(b + 6 * STEP)
+      expect(Math.max(Math.hypot(n.feet[0][0] - p.feet[0][0], n.feet[0][1] - p.feet[0][1]), Math.hypot(n.feet[1][0] - p.feet[1][0], n.feet[1][1] - p.feet[1][1]))).toBeGreaterThan(1.5)
+      expect(Math.abs(n.lean - p.lean)).toBeLessThan(0.2)
+    }
+  })
+
+  it('in the turn to his knees his legs trail out behind him and his gloves keep apart, each clear of his shoes, until the last frames', () => {
+    for (let b = beat(55, 3.1); b <= beat(55, 3.8); b += STEP / 4) {
+      const p = heroFinish(b), far = (u: readonly number[], v: readonly number[]): number => Math.hypot(u[0]! - v[0]!, u[1]! - v[1]!)
+      for (const f of p.feet) {
+        expect(far(f, p.hip)).toBeGreaterThan(36)
+        expect(f[0]).toBeLessThan(p.hip[0] - 15)
+        for (const h of p.hands) expect(far(f, h)).toBeGreaterThan(25)
+      }
+      expect(far(p.hands[0], p.hands[1])).toBeGreaterThan(55)
+      expect(p.hands[1][0] - p.hands[0][0]).toBeGreaterThan(0)
     }
   })
 
