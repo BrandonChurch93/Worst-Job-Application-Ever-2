@@ -44,6 +44,7 @@ export const NAMES = {
   slam: 'houseSlam',
   thump1: 'houseThump.1',
   thump2: 'houseThump.2',
+  blow3: 'houseOut',
   try3Land: 'try3Land',
   click1: 'click1',
   signHit: 'signHit',
