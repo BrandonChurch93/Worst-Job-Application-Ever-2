@@ -179,8 +179,8 @@ export const FLIGHT = {
   last: { round: 60, up: 30, far: 5.0, fov: 42 },
   // where he is in the frame on the first frame (0 to 1 across, 0 to 1 down): never in the outer tenth (T42)
   from: [0.88, 0.5] as [number, number],
-  // the least he crosses, of the frame's width (T29, point 3; T36, point 1: half the width wins)
-  cross: 0.5,
+  // the least he crosses, of the frame's width (T29, point 3; T36, point 1, eased to 0.45 by T52 b so that the door view takes him within a tenth)
+  cross: 0.45,
   // the nearest the lens comes to him at the flight's end, in balls (the ball then about a third of the frame's height)
   nearest: 3.9,
   // and the farthest it stays from him there (the ball then a sixth)
@@ -192,8 +192,12 @@ export const FLIGHT = {
 }
 // THE CUT FROM THE FLIGHT INTO THE DOOR VIEW (T49 a): the only cut between the flight and the gold. It falls this many frames before the blow on HQ's
 // door, counted from the take's name for the blow; no frame is typed.
-export const DOORCUT = { before: 12 }
-export const doorCut = (take: Take): number => Math.max(at(take, 'flight') + 2, at(take, 'hqStrike') - DOORCUT.before)
+export const DOORCUT = { before: 8 }
+export const doorCut = (take: Take): number => {
+  const n = Math.max(at(take, 'flight') + 2, at(take, 'hqStrike') - DOORCUT.before)
+  // on the even frame nearest (the film shows the scene's even frames), the later one of two: he is nearer the door there
+  return n + (n % 2)
+}
 export const flight = (take: Take, n: number): View => {
   const a = at(take, 'flight')
   const b = doorCut(take)
@@ -237,36 +241,40 @@ export const flight = (take: Take, n: number): View => {
 // so the door stays ahead of him and above over the cut (T36 b, point 2), and turns back to its own framing by the blow. HOW FAR it opens turned is
 // read from where he is on the view's first frame: it is turned so that HE opens at `he` across the frame (T36 b: about 0.45), the door then about 0.35
 // across where he lands in front of it; the door is never further left than `least` nor right of `most`. A sum over the take's names; no memory.
-export const DOORCALL = { door: 0.35, he: 0.56, least: 0.1, most: 0.45, top: 0.26 }
-const doorCall = (take: Take, turned: number) => ({ open: doorCut(take), strike: at(take, 'hqStrike'), thrown: at(take, 'jackpot'), end: at(take, 'jackpot'), out: false, turned })
+export const DOORCALL = { door: 0.35, he: 0.5, least: 0.0, most: 0.45, top: 0.26, wide: 6 }
+const doorCall = (take: Take, turned: number) => ({ open: doorCut(take), strike: at(take, 'hqStrike'), thrown: at(take, 'jackpot'), end: at(take, 'jackpot'), out: false, turned, home: jackpotWide(take, at(take, 'jackpot')) })
+// The called view with its glass opened by `wide` degrees on the cut, closing to its own glass by the frame before the blow (T53 f, point 4): on the
+// cut's own frame he is still a long way from the door, and only a wider glass holds HQ's lit doorway and its carpet in the picture with him inside a
+// tenth of where the flight left him. The eye is untouched.
+const doorWide = (take: Take, n: number, turned: number): View => {
+  const v = doorPress(take, n, doorCall(take, turned))
+  return { ...v, fov: v.fov + DOORCALL.wide * (1 - eased(n, doorCut(take), at(take, 'hqStrike') - 1)) }
+}
 const doorCalled = (take: Take, n: number): View => {
   const open = doorCut(take)
   const here = ball(take, open)
   let turned = DOORCALL.door
-  for (let i = 0; i < 3; i++) turned = Math.min(DOORCALL.most, Math.max(DOORCALL.least, turned - (seen(doorPress(take, open, doorCall(take, turned)), here).x - DOORCALL.he)))
-  return doorPress(take, n, doorCall(take, turned))
+  for (let i = 0; i < 3; i++) turned = Math.min(DOORCALL.most, Math.max(DOORCALL.least, turned - (seen(doorWide(take, open, turned), here).x - DOORCALL.he)))
+  return doorWide(take, n, turned)
 }
-// The called view is RE-AIMED at its two ends, its eye and its glass untouched (T49 a, T44): on the cut he is still in the air, so the picture is let
-// down until his glass is clear of the frame's top (he at `top` down the frame at the highest), and that is given back by the blow; from the blow to
-// the frame before the gold the picture is brought to where the standing view of 5.5 has the doorway, so the lit doorway lies at the same place on both
-// sides of that cut. Both shifts are sums over the take's names; no memory.
+// The called view goes over, evenly from the cut through the blow, to the standing view of 5.5 (pin_lens's `home`, T53 c and f): on its last frame
+// the doorway has that view's place, size and side, and the lens does not brake on the blow. One thing is RE-AIMED, the eye untouched (T49 a): on
+// the cut he is still in the air, so the picture is let down until his glass is clear of the frame's top (he at `top` down the frame at the highest),
+// and that is given back by the blow. A sum over the take's names; no memory.
 export const carpetGold = (take: Take, n: number): View => {
   const open = doorCut(take)
   const strike = at(take, 'hqStrike')
-  const gold = at(take, 'jackpot')
   const v = doorCalled(take, n)
   const first = seen(doorCalled(take, open), ball(take, open))
   const down = Math.max(0, DOORCALL.top - first.y) * (1 - eased(n, open, strike - 1))
-  const last = seen(doorCalled(take, gold - 1), DOORWAY)
-  const there = seen(jackpotWide(take, gold), DOORWAY)
-  const k = eased(n, strike, gold - 1)
+  if (down <= 0) return v
   const d = seen(v, DOOR)
-  return { ...v, at: aim(v.eye, DOOR, d.x + (there.x - last.x) * k, d.y + down + (there.y - last.y) * k, v.fov) }
+  return { ...v, at: aim(v.eye, DOOR, d.x, d.y + down, v.fov) }
 }
 
 // VIEW 19, the jackpot (shot 5.5; rulings 3, 16 d; T28 point 1; T30 C; T44; the director's word of 3:39 AM): HQ HOLDS HIM AND FILLS THE VIEW, AND THE
 // VIEW STANDS: the one picture of the scene where the lens rests, from its first frame to its last. The lens stands down the table from HQ's front, a
-// little to the right and low, looking up at it, so its windows are read floor by floor as his glow climbs inside and each floor pays: HQ a little
+// little to the LEFT (the side the door view stands on, so the revolving door does not change sides over the cut) and low, looking up at it, so its windows are read floor by floor as his glow climbs inside and each floor pays: HQ a little
 // over half of the frame's height, room over its roof for the burst, its doorway at its foot. No shake, no draw-back.
 const HQ_BOX = table.models.find((m) => m.id === 'corporate.hq')
 export const HQ = {
@@ -277,7 +285,7 @@ export const HQ = {
 export const JACKPOT = {
   // the lens's place from HQ's middle: degrees round (180 is straight down the page), degrees up, HQ's share of the frame's height, the glass, and
   // where HQ's middle sits in the frame
-  round: 164, up: 8, share: 0.54, fov: 40, sx: 0.5, sy: 0.48
+  round: 196, up: 8, share: 0.54, fov: 40, sx: 0.5, sy: 0.48
 }
 export const jackpotWide = (_take: Take, _n: number): View => {
   const J = JACKPOT

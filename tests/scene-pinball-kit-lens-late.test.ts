@@ -21,8 +21,10 @@ describe('the lens of sequences 4 and 5', () => {
     expect(lateLensAt(to)).toBeNull()
     for (let n = from; n < to; n++) expect(lateShotAt(take, n), `n ${n}`).not.toBeNull()
   })
-  it('the flight is one view from shot5.2 to the one cut into the door view, 12 frames before the blow on the door (T49 a)', () => {
-    expect(b).toBe(take.frameOf(NAMES.hqStrike) - 12)
+  it('the flight is one view from shot5.2 to the one cut into the door view, on the even frame 8 before the blow on the door or the next (T49 a, T54 a)', () => {
+    expect(b % 2).toBe(0)
+    expect(take.frameOf(NAMES.hqStrike) - b).toBeGreaterThanOrEqual(7)
+    expect(take.frameOf(NAMES.hqStrike) - b).toBeLessThanOrEqual(8)
     for (let n = b; n < take.frameOf(NAMES.jackpot); n++) expect(lateShotAt(take, n)!.view).toBe('18 carpet-gold')
     for (let n = a; n < b; n++) expect(lateShotAt(take, n)!.view).toBe('16 flight')
   })
@@ -48,7 +50,7 @@ describe('the lens of sequences 4 and 5', () => {
   it('he crosses one way over at least half the width, and his arc is seen: he climbs the screen and comes down it', () => {
     const first = seen(flight(take, a), him(a))
     const last = seen(flight(take, b - 1), him(b - 1))
-    expect(first.x - last.x).toBeGreaterThanOrEqual(0.4999)
+    expect(first.x - last.x).toBeGreaterThanOrEqual(0.4499)
     let top = 1
     let when = a
     for (let n = a; n < b; n++) {
@@ -76,6 +78,15 @@ describe('the lens of sequences 4 and 5', () => {
     const after = seen(jackpotWide(take, gold), DOORWAY)
     expect(Math.abs(before.x - after.x)).toBeLessThan(0.1)
     expect(Math.abs(before.y - after.y)).toBeLessThan(0.1)
+    // the doorway's height and its side of the revolving door are the standing view's on the door view's last frame (T53 c)
+    const tall = (v: ReturnType<typeof jackpotWide>): number => seen(v, [DOORWAY[0], DOORWAY[1], DOORWAY[2] - 0.75]).y - seen(v, [DOORWAY[0], DOORWAY[1], DOORWAY[2] + 0.75]).y
+    expect(Math.abs(tall(carpetGold(take, gold - 1)) - tall(jackpotWide(take, gold)))).toBeLessThan(0.03)
+    expect(Math.sign(seen(carpetGold(take, gold - 1), DOOR).x - before.x)).toBe(Math.sign(seen(jackpotWide(take, gold), DOOR).x - after.x))
+    // on the cut's own frame HQ's doorway is in the picture, both its posts (T53 f, point 4)
+    for (const x of [DOORWAY[0] - 0.95, DOORWAY[0] + 0.95]) {
+      const p = seen(carpetGold(take, b), [x, DOORWAY[1], DOORWAY[2]])
+      expect(p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98).toBe(true)
+    }
     // the standing view stands
     expect(jackpotWide(take, gold)).toEqual(jackpotWide(take, gold + 20))
   })
