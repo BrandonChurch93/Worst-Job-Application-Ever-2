@@ -24,6 +24,17 @@ describe('the pinball take, from the firehouse to the first click', () => {
     expect(frameOf('shot3.2')).toBe(kick)
   })
 
+  it('stops him under the door leaf, deeper than the mouth, and brings him forward to the mouth before the kick', () => {
+    const slam = frameOf('houseSlam')
+    const out = frameOf('houseOut')
+    const door = table.openings.find((o) => o.id === 'street.firehouse.door')!
+    const mouth = door.a[1]! + 0.5
+    for (let n = slam; n <= out - plan.houseOutFrames.v; n++) expect(ballAt(n).y).toBeCloseTo(mouth - plan.houseIn.v, 4)
+    expect(ballAt(out).y).toBeCloseTo(mouth, 4)
+    expect(out).toBe(frameOf('houseKick') - plan.houseOut.v + plan.houseOutFrames.v)
+    expect(out).toBeLessThan(frameOf('houseKick'))
+  })
+
   it('strikes Student Loans on the frame of the kick while its switch is on', () => {
     if (plan.loansOn.v) expect(frameOf('loansBlow')).toBe(frameOf('houseKick'))
     else expect(take.frames.loansBlow).toBeUndefined()
