@@ -62,8 +62,10 @@ export const ROWS: readonly Row[] = [
 const OFF = 100
 // THE BLAST OF 33.4 (both palms, point blank, into the knee plate). The light between his hands grows from `from` to `on`: `r` px in
 // radius and `k` strong, first to last (smaller than the gathering of bar 45: a hand blast, not the finish); on the blast it is gone within
-// `gone` frames, and the plate takes his hand blast's own landing (the kit's burst and sparks). All PICKED; to be set on a strip in motion.
-export const BLAST = { from: '33.3', on: '33.4', r: [8, 40], k: [0.35, 1], gone: 3 } as const
+// `gone` frames, and the plate takes his hand blast's own landing (the kit's burst and sparks). `lamp`: the landing's white lights what
+// stands near, as it always has (it lands on the machine); false puts that lamp out, should his face brighten beside it. All PICKED; to be
+// set on a strip in motion.
+export const BLAST = { from: '33.3', on: '33.4', r: [8, 40], k: [0.35, 1], gone: 3, lamp: true }
 // THE SPARKS UNDER HIS SHOES (34.2+): they stream as the shoes bite, and die: the sparks of his beam's strike, `z` px over the floor, thrown
 // from his shoes toward what shoves him (the blow's `from`; left out, the machine's side, the right), alive `frames` frames and thinning
 // over the last `out` of them (PICKED).
@@ -76,9 +78,9 @@ const none = { his: null, its: null, ball: null, dome: null, white: null, spark:
 /**
  * The shapes of the light of bars 29 to 34 for a frame of the scene: none, or as many as are alight (two contacts at most, the blast, the
  * light between his hands, the sparks under his shoes), each under its own name. `n`: the acted frame. `clock`: the clock's own `at` and
- * frames a second. `who`: the places of the frame (Who).
+ * frames a second. `who`: the places of the frame (Who). `lamp`: whether the blast's white lights what stands near.
  */
-export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean = EVEN.on): Shape[] {
+export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean = EVEN.on, lamp: boolean = BLAST.lamp): Shape[] {
   if (!on) return []
   const f = clock.at, fps = clock.fps
   const seen = (p: Place): number => seenBy(who.pose, p)
@@ -102,7 +104,8 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
   // THE BLAST: his hand blast's own landing, at the plate.
   if (who.plate && n >= fires) {
     const landed = shotsOf(n, fps, [], [{ frame: fires, x: who.plate.x, y: who.plate.y, z: who.plate.z }], null, who.he ?? null)
-    if (landed) out.push({ ...landed, id: EVEN_ID.blast })
+    // The kit's list is one longer, with a 1 there, where the white has no lamp.
+    if (landed) out.push({ ...landed, id: EVEN_ID.blast, v: lamp ? landed.v : [...(landed.v ?? []), 1] })
   }
   // THE SPARKS UNDER HIS SHOES: only where they are on the floor.
   const bites = n - f(SHOES.on)
