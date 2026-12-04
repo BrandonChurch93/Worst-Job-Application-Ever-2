@@ -711,3 +711,11 @@ Branch for the take: `wip/b_pinball_builder-pinball` (order 680 point 2), cut fr
 - My own law test read the list of causes as one name; it now reads that the launch rail holds no cause. The graph labels only named causes and wraps its key; a climb is a band with no label.
 - Slips of mine, said to the director: a mail stamped 09:44Z was sent near 09:36Z without reading the clock; I told wiring slingCrack 459, it is 458.
 - Fetch rule from the lead (10:05Z): named branches only.
+
+## The take, the door's angle in the track (T30 b point 4, 10:12Z Dec 4)
+
+- The fact: the door's wings stand at 45 degrees and every quarter turn from it at rest (`DOOR.rest` in the model); he strikes at 232.23 degrees about the post, 7.23 past a wing's line. The table-parts builder ran the door 52.2 degrees ahead of the track so that he sat between two wings.
+- Decided: the track itself seats him. From his strike the door turns slower than he for `doorSeat` frames (4), 20.6 degrees a frame against his 30, and falls 37.77 degrees behind him: the same picture as 52.23 ahead, by the four wings, but no wing passes through his middle and the door never turns faster than it will a moment later. From frame 245 to the throw he sits midway between two wings (MEASURED: 44.9 to 45.1 degrees from the wing behind on the frames file, which rounds to a thousandth of a ball).
+- His path did not move: only the track `door` differs in the take (MEASURED by comparing the two files key by key). No name's frame moved. Both lists of the check read none.
+- New named numbers: `doorWingAt` 45, `doorSeat` 4. New test file `tests/b-pinball-door-seat.test.ts`. My own older test held the door to whole turns from the strike; it now holds the second and third turn whole and the first short by less than a quarter.
+- The table-parts builder's lead is 0 from this head on.
