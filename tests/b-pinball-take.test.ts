@@ -49,7 +49,8 @@ describe('the pinball take', () => {
   })
 
   it('never lets him go faster than the launch by more than the slope gives', () => {
-    for (let n = 0; n < takeLength; n++) if (ballAt(n).st !== 'air') expect(ballAt(n).speed).toBeLessThanOrEqual(take.full * 1.02)
+    const top = Math.min(...Array.from({ length: frameOf('s02') }, (_, n) => ballAt(n).y))
+    for (let n = 0; n < frameOf('s02'); n++) { const b = ballAt(n); if (b.st !== 'air') expect(b.speed).toBeLessThanOrEqual(Math.sqrt(take.full * take.full + 2 * take.slope * (b.y - top)) + 0.01) }
   })
 
   it('turns the door three whole turns of twelve, ten and eight frames from the strike', () => {

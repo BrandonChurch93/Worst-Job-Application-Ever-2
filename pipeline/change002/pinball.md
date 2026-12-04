@@ -691,3 +691,10 @@ Branch for the take: `wip/b_pinball_builder-pinball` (order 680 point 2), cut fr
 - No name's frame moved (MEASURED: frames that differ, none; length 288).
 - The check's rule as it was: it failed only a fall of more than a fifth within 6 frames with no blow within 3 frames, and skipped the cup whole. A second, strict list now stands beside it: any fall of more than 0.02 balls a second from one frame to the next must lie within 3 frames of a blow, inside a named cause (`take.causes`) or on a free roll up the page (a climb). Both lists read none.
 - The graph: scale to 12 or above the highest speed, every name upright on its own leader, a green band for every named cause, the plan's key printed on it. A span can be drawn alone: two more arguments, first and last frame.
+
+## The take, the director's rulings on the three falls (09:26Z Dec 4)
+
+- STRUCK by the director: a bend's rub is none of rule 1's causes. He keeps 36 through the whole arc and off the lane; the left slingshot gives back what he brought, turned (`arcOut`, `arcBends`, `sling1Out` are gone from the plan). The first thing that takes speed from him is the door.
+- The door's mend and the cup's cause stand. The strict list is the scene's check from now on; a named cause must be one of rule 1's three (a climb, a catch seen near, speed given to a thing that shows it).
+- Names moved: `shot1.2` falls on `laneOffice` (T25), `shot1.3` on `laneOut` (T25 b), new cue `ringStreet` 9 frames after `lampPlate` (T18, asked by pin_s01). The scene's first span is 286 frames.
+- My own test of an hour ago held him under 36.72 everywhere on the floor; with the lane at 36 he rolls down the slope to 36.8 before the slingshot. The test now holds him under what the launch and the slope together give at his place.
