@@ -18,7 +18,7 @@ export const LEDGER53: readonly LedgerBreak[] = [
   { thing: 'pillar', index: 1, id: 'pillar.1', x: 577, y: 352, at: '14.4', end: 'down', by: 'his body on the head of the beam; its top lies 1.08 seconds later' },
   { thing: 'pane', index: 0, id: 'pane.0', x: 372, y: 550, at: '@glass', end: 'down', by: 'his body, batted through it' },
   { thing: 'pillar', index: 2, id: 'pillar.2', x: 157, y: 712, at: '21.1', end: 'down', by: 'the shock of the foot of the machine' },
-  { thing: 'gun', index: 2, id: 'gun.2', x: 82, y: 987, at: '31.3', end: 'dead', by: 'a rocket of the barrage, the last but one' },
+  { thing: 'gun', index: 2, id: 'gun.2', x: 82, y: 987, at: '31.1~20', end: 'dead', by: 'a rocket of the barrage, the fourth' },
   { thing: 'pillar', index: 0, id: 'pillar.0', x: 185, y: 372, at: '32.1', end: 'down', by: 'his body, thrown through it by a rocket' },
   { thing: 'pane', index: 1, id: 'pane.1', x: 1592, y: 550, at: '34.4', end: 'down', by: 'the cannon, thrown through it' },
   { thing: 'gun', index: 0, id: 'gun.0', x: 89, y: 82, at: '36.2+', end: 'gone', by: 'bars 29 to 41, as their page has it' },
@@ -77,10 +77,24 @@ export const GROUPS53: readonly GroupSpec53[] = [
   // (Its era begins eight old frames before the two holes: those are run in the frame before 17.1, so that the holes open on 17.1.)
   // It rests at the end of its era, before the old power-up's blast (8747): that blast it takes with the floor, on the floor's beat.
   { name: 'ring', eras: ['slam'], holes: [23, 24], at: '17.1~-1', from: 8230, to: 8238, over: 1, rest: 8700 },
-  // BARS 29 TO 41: the four attacks of the machine, each on one clock, in the old film's order at the old film's own rate, and the holes at the feet of two guns.
-  // THE ROCKET BARRAGE, from 31.1: a rocket every five frames. Ten craters, the hole at the foot of gun 1 (the gun stands) and the hole at the foot of gun 2 (55
-  // frames after the first). The old film's second rocket, (558,477), is not of it: that crater is `ball` below.
-  { name: 'barrage', eras: ['rockets'], holes: [33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45], at: '31.1', from: 9018, to: 9018, over: 0, rest: REST53 },
+  // BARS 29 TO 41: the four attacks of the machine, at the old film's own rate (the volley, the beam and the small pits each on one clock, in the old film's order),
+  // and the holes at the feet of two guns.
+  // THE ROCKET BARRAGE, from 31.1: the old film's twelve places, opened in this fight's own order. The old film lands a rocket every five frames (none on the second
+  // slot); here seven places keep their old slots and five are moved to another frame, so that the ones beside him open where he has just been. Holes that are
+  // moved by the same number of frames share a clock; each of the five is moved by its own number and has a clock, and a body, of its own. Every one rests on the
+  // frame before the old machine's fall, like the seven. The old film's second rocket, (558,477), is not of the barrage: that crater is `ball` below.
+  // The seven on their old slots: (1465,563) on 31.1, (1782,740) 10 frames after it, (77,203) 25, (1838,237) 30, (1318,197) 35, (1269,716) 40 and the hole at the
+  // foot of gun 1 (1831,82; the gun stands) 50.
+  { name: 'barrage', eras: ['rockets'], holes: [33, 35, 38, 39, 40, 41, 43], at: '31.1', from: 9018, to: 9018, over: 0, rest: REST53 },
+  // The one that lands beside him, (408,674), on the eighth after 31.1: a frame before its old slot.
+  { name: 'knock', eras: [], holes: [36], at: '31.1+', from: 9033, to: 9033, over: 0, rest: REST53 },
+  // The hole at the foot of gun 2 (82,987), the far corner, 20 frames after 31.1 in place of 55: the gun is gone in that rocket.
+  { name: 'gun-2', eras: [], holes: [44], at: '31.1~20', from: 9073, to: 9073, over: 0, rest: REST53 },
+  // (1121,474), 45 frames after 31.1 in place of 60.
+  { name: 'barrage-late', eras: [], holes: [45], at: '31.1~45', from: 9078, to: 9078, over: 0, rest: REST53 },
+  // The last two, at his heels: (593,228) 55 frames after 31.1 in place of 45, and (521,211) on 31.3, the twelfth, in place of 20.
+  { name: 'heels', eras: [], holes: [42], at: '31.1~55', from: 9063, to: 9063, over: 0, rest: REST53 },
+  { name: 'throw', eras: [], holes: [37], at: '31.3', from: 9038, to: 9038, over: 0, rest: REST53 },
   // The hole at the foot of gun 0 (89,82), where he comes down on the gun. Opened after the floor's clock has passed its old moment: the floor's from 39.1.
   { name: 'gun-0', eras: [], holes: [27], at: '36.2+', from: 8875, to: 8875, over: 0, rest: null, until: '39.1' },
   // THE VOLLEY, from 36.3: the six large craters, one every twelve frames. It rests on the frame before the old machine's fall, like the barrage: on the fall's
