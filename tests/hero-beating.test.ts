@@ -27,7 +27,7 @@ const across = (b: number, x: number, y: number): number => Math.hypot(at(b)[0] 
 describe('his plain-arrow keys for the longer fight, all five knocks', () => {
   it('keys run forward and the named moments are in order', () => {
     for (let i = 1; i < BEATING.length; i++) expect(BEATING[i]!.b).toBeGreaterThan(BEATING[i - 1]!.b)
-    const order = [T.click, T.flung, T.under, T.struck, T.rises, T.stops, T.one, T.two, T.three, T.stirs, T.lifts, T.beam, T.taken, T.slap, T.gives, T.thump, T.dazed, T.sags, T.looks, T.tossed, T.away, T.falls, T.batted, T.glass, T.lands]
+    const order = [T.click, T.flung, T.under, T.struck, T.rises, T.stops, T.one, T.two, T.three, T.stirs, T.lifts, T.beam, T.taken, T.slap, T.gives, T.thump, T.dazed, T.goes, T.sags, T.looks, T.tossed, T.away, T.falls, T.batted, T.glass, T.lands]
     for (let i = 1; i < order.length; i++) expect(order[i]!).toBeGreaterThan(order[i - 1]!)
     expect(BLOW1[BLOW1.length - 1]!.b).toBe(T.rises)
     expect(Math.abs(ROCKETS[ROCKETS.length - 1]!.b - T.taken) * FRAMES).toBeLessThan(0.6)
@@ -302,25 +302,62 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(gone(hit + 9 * STEP, T.dazed)).toBe(0)
   })
 
-  it('fourth knock: he gets up leaning, lurches from side to side across to the slab, drops flat there, lies still, then raises only his tip and holds it', () => {
-    expect(keyAt(BEATING, T.dazed + 0.4).up).toBe(1)
-    const lean = keyAt(BEATING, T.dazed + 0.4).point % 360
-    expect(Math.abs(lean - (keyAt(BEATING, T.rises + 0.45).point % 360))).toBeGreaterThan(25)
-    const line = (b: number): number => (at(b)[0] - SPOT.skid.x) * (SPOT.seesaw.y - SPOT.skid.y) - (at(b)[1] - SPOT.skid.y) * (SPOT.seesaw.x - SPOT.skid.x)
-    let sides = 0, last = 0
-    for (let b = T.dazed + 0.4; b <= T.sags; b += STEP) {
-      const side = Math.sign(Math.round(line(b) / 1000))
-      if (side !== 0 && side !== last) { sides++; last = side }
-      expect(pace(b)).toBeLessThan(22)
-    }
-    expect(sides).toBeGreaterThanOrEqual(4)
-    const k = keyAt(BEATING, T.sags + 0.5)
-    expect([k.x, k.y, k.h, k.up]).toEqual([SPOT.seesaw.x, SPOT.seesaw.y, HERO.flat, 0])
-    expect(gone(T.sags + 0.5, T.looks)).toBe(0)
-    const lift = tip(T.looks + 0.4).z - tip(T.looks).z
+  it('15.3: his tip comes up off the floor where he lies and waits, then he is upright on the same spot and at rest in the picture of 15.4', () => {
+    expect(gone(T.dazed - 0.15, T.dazed)).toBe(0)
+    const lift = tip(T.dazed + 0.3).z - tip(T.dazed).z
     expect(lift).toBeGreaterThan(20)
-    expect(lift).toBeLessThan(40)
-    expect(gone(T.looks + 0.4, shot(T.tossed))).toBe(0)
+    expect(lift).toBeLessThan(45)
+    expect(gone(T.dazed + 0.3, T.dazed + 0.6)).toBe(0)
+    const up = keyAt(BEATING, T.dazed + 0.85)
+    expect([up.x, up.y, up.up]).toEqual([SPOT.skid.x, SPOT.skid.y, 1])
+    for (let b = T.dazed; b <= T.goes; b += STEP) expect(across(b, SPOT.skid.x, SPOT.skid.y)).toBeLessThan(1e-6)
+    expect(gone(T.dazed + 0.85, shot(T.goes))).toBe(0)
+  })
+
+  it('15.4 to 16.3: upright, he crosses to the far end of the slab in two straight lines at one pace of 12 or more a picture, with one corner of 50 degrees or more, never nearer than 200 to where the machine stood', () => {
+    const go = shot(T.goes), end = shot(T.sags)
+    const off = (b: number, p: { x: number; y: number }, q: { x: number; y: number }): number => Math.abs((at(b)[0] - p.x) * (q.y - p.y) - (at(b)[1] - p.y) * (q.x - p.x)) / Math.hypot(q.x - p.x, q.y - p.y)
+    const first = pace(go + STEP)
+    expect(first).toBeGreaterThan(12)
+    let corners = 0
+    for (let b = go + STEP; b < end - STEP; b += STEP) {
+      expect(keyAt(BEATING, b).up).toBe(1)
+      expect(Math.min(off(b, SPOT.skid, SPOT.corner), off(b, SPOT.corner, SPOT.far))).toBeLessThan(1e-6)
+      expect(Math.hypot(at(b)[0] - 1033, at(b)[1] - 507)).toBeGreaterThan(200)
+      if (Math.abs(pace(b) - first) > 0.01) corners++
+      else expect(pace(b)).toBeCloseTo(first, 2)
+    }
+    expect(corners).toBeLessThanOrEqual(1)
+    const a = Math.atan2(SPOT.corner.y - SPOT.skid.y, SPOT.corner.x - SPOT.skid.x), c = Math.atan2(SPOT.far.y - SPOT.corner.y, SPOT.far.x - SPOT.corner.x)
+    expect((Math.abs(a - c) * 180) / Math.PI).toBeGreaterThan(50)
+    expect(across(end, SPOT.far.x, SPOT.far.y)).toBeLessThan(first)
+    expect(pace(end - STEP)).toBeGreaterThan(12)
+  })
+
+  it('16.3: at the far end he is thrown flat and slides back along the slab toward its near end, fast at first, a body length in all, turning half round on the floor until his tip points at the near end; then he stands, leaning that way, and is at rest for a beat before 17.1', () => {
+    const hit = shot(T.sags), line = Math.hypot(SPOT.far.x - SPOT.near.x, SPOT.far.y - SPOT.near.y)
+    for (let n = 0; n < 3; n++) {
+      expect(pace(hit + n * STEP)).toBeGreaterThan(15)
+      expect(Math.hypot(at(hit + (n + 1) * STEP)[0] - SPOT.near.x, at(hit + (n + 1) * STEP)[1] - SPOT.near.y)).toBeLessThan(Math.hypot(at(hit + n * STEP)[0] - SPOT.near.x, at(hit + n * STEP)[1] - SPOT.near.y))
+    }
+    const back = Math.hypot(SPOT.far.x - SPOT.seesaw.x, SPOT.far.y - SPOT.seesaw.y)
+    expect(back).toBeCloseTo(HERO.scale * STAND.tip[1], 6)
+    expect(Math.abs((SPOT.seesaw.x - SPOT.far.x) * (SPOT.near.y - SPOT.far.y) - (SPOT.seesaw.y - SPOT.far.y) * (SPOT.near.x - SPOT.far.x)) / line).toBeLessThan(1e-6)
+    const down = keyAt(BEATING, hit + 3 * STEP), lies = keyAt(BEATING, T.sags + 0.6)
+    expect(down.up).toBeLessThan(0.2)
+    for (let b = T.thump; b <= shot(T.tossed); b += STEP) expect(tip(b).z).toBeGreaterThanOrEqual(0)
+    expect([lies.x, lies.y, lies.h, lies.up]).toEqual([SPOT.seesaw.x, SPOT.seesaw.y, HERO.flat, 0])
+    expect(lies.point - keyAt(BEATING, hit + 3 * STEP + STEP / 10).point).toBeGreaterThan(175)
+    expect(lies.point - keyAt(BEATING, hit + 3 * STEP + STEP / 10).point).toBeLessThanOrEqual(180)
+    const t = tip(T.sags + 0.6)
+    const aim = Math.atan2(t.y - lies.y, t.x - lies.x) - Math.atan2(SPOT.near.y - lies.y, SPOT.near.x - lies.x)
+    expect(Math.abs((aim * 180) / Math.PI)).toBeLessThan(1)
+    expect(gone(T.sags + 0.6, T.looks - 0.25)).toBe(0)
+    const up = keyAt(BEATING, T.looks)
+    expect([up.x, up.y, up.up]).toEqual([SPOT.seesaw.x, SPOT.seesaw.y, 1])
+    expect(tip(T.looks).x).toBeLessThan(up.x)
+    expect(gone(T.looks, shot(T.tossed))).toBe(0)
+    expect((T.tossed - T.looks) * FRAMES).toBeGreaterThan(28)
   })
 
   it('fourth knock: from rest he goes straight up, no later step longer than the first, turns once over in each of two eighths, and is far overhead three and a half beats on', () => {
