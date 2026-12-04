@@ -5,7 +5,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
-import { BARE, CALM, DEATH, LAMP, LID, PRESS, bareAt, darkOf, machineStates } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, DEATH, EYE_OUT, LAMP, LID, PRESS, bareAt, darkOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -171,6 +171,10 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     expect(darkOf(since(at(DEATH.at) + DEATH.over / 2))).toBeCloseTo(full / 2, 6)
     expect(darkOf(since(at(DEATH.at) + DEATH.over))).toBeCloseTo(full, 6)
     expect(darkOf(since(at('55.4')))).toBe(full)
+    const shut = EYE_OUT.on ? 1 : 0
+    expect(shutOf(-1)).toBe(0)
+    expect(shutOf(since(at(EYE_OUT.by) - EYE_OUT.over))).toBe(0)
+    expect(shutOf(since(at(EYE_OUT.by)))).toBeCloseTo(shut, 6)
   })
 
 })
