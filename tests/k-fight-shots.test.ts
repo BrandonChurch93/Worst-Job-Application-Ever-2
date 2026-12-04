@@ -32,7 +32,8 @@ describe('the shot table of the boss scene', () => {
     const down = ROWS.filter((r) => !r.a && r.from < CUE.ROUND2)
     expect(down.length).toBeLessThanOrEqual(3)
     for (const r of down) expect(r.until - r.from).toBeLessThan(2 * SCENE.fps)
-    expect(sceneShot(down[0]!.from, down[0]!.from, arrow, boss)).toBeNull()
+    for (const r of down) expect(sceneShot(r.from, r.from, arrow, boss)).toBeNull()
+    for (let f = 8076; f < CUE.SWEEP; f++) expect(sceneRow(f)!.name === 'warning' && sceneShot(f, f, arrow, boss) !== null).toBe(true)
   })
 
   it('a lens that does not have the boss as its subject stands under 35 degrees only in the rows the director ordered low, and never under 2', () => {
@@ -114,7 +115,7 @@ describe('the shot table of the boss scene', () => {
     const fade = sceneFades(r.from + 20, r.from + 20, behind, boss)
     expect(fade).not.toBeNull()
     expect(Object.values(fade!).every((k) => k > 0 && k <= 1)).toBe(true)
-    expect(sceneFades(r.from - 10, r.from - 10, behind, boss)).toBeNull()
+    expect(sceneFades(r.from + 20, r.from + 20, arrow, boss)).toBeNull()
   })
 
   it('pillar.0 and pillar.3 are not drawn in the whole hit1 row, where the shake would knock them into the left and the right frame edge', () => {
