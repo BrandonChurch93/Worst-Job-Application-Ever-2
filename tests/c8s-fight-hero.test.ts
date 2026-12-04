@@ -113,4 +113,22 @@ describe('the hero of bars 17 to 41', () => {
     // The throw goes the other way: toward the tail, his hands ahead of his feet again.
     expect(heroPoints(at('32.4a'))!.guard[0]).toBeGreaterThan(heroPoints(at('32.4+'))!.guard[0] + 80)
   })
+
+  it('is never still for more than half a beat from 17.1 to 18.3: he pulls, tries to rise and slips, and is back within a hand of where he lay', () => {
+    const a = at('17.1'), b = at('18.3'), half = at('17.1+') - a
+    const said = (n: number): string => { const p = heroAt(n)!.plain!; return [p.x, p.y, p.high, p.point, p.up].map((v) => v.toFixed(2)).join(',') }
+    let run = 0
+    for (let n = a + 1; n <= b; n++) { run = said(n) === said(n - 1) ? run + 1 : 0; expect(run, `frame ${n}`).toBeLessThanOrEqual(half) }
+    // The cues stand: he is the plain arrow, on acting's place on 17.1, thrown a hand up by the shock, and the steps of 18.3 and 18.4 bring him to his waking place.
+    expect(heroAt(a)!.plain).toMatchObject({ x: 330, y: 522, high: 3, up: 0 })
+    expect(heroAt(a + 6)!.plain!.high).toBeGreaterThan(20)
+    expect(Math.abs(heroAt(b)!.plain!.x - 330)).toBeLessThan(27.5)
+    expect(heroAt(at('19.1'))!.plain).toMatchObject({ x: 275, y: 517, high: 3, up: 0 })
+    // Two tries to rise, the second higher; his plane is flat on every beat they do not fill, and he has no limb.
+    const top = (beat: string): number => Math.max(...Array.from({ length: half * 2 }, (_, i) => heroAt(at(beat) + i)!.plain!.up))
+    expect(top('17.3')).toBeGreaterThan(0.2)
+    expect(top('18.1')).toBeGreaterThan(top('17.3'))
+    for (const beat of ['17.1', '17.2', '17.4', '18.2', '18.3', '18.4']) expect(top(beat), beat).toBe(0)
+    for (let n = a; n <= b; n++) expect(heroAt(n)!.limbs).toBe(0)
+  })
 })

@@ -15,7 +15,7 @@
 import { POSES } from '../../../cursor/stand/rig'
 import { at } from '../clock'
 import { BODY, machineHull, machineStand } from './fight-machine'
-import { MOVES, frameOf, lay, points, sample, type Key, type Laid, type Move, type Seat, type StandPose, type V3, type When } from './fight-moves'
+import { MOVES, SCALE, frameOf, lay, points, sample, type Key, type Laid, type Move, type Seat, type StandPose, type V3, type When } from './fight-moves'
 
 // Where he lies, wakes and powers up: fixed by the walk after the fight (RULED by the director; MEASURED by the wreck helper as the crater's place).
 export const WAKE = { x: 275, y: 517 } as const
@@ -53,6 +53,22 @@ const hit = (name: string, kind: Contact['kind'], p: V3): void => { contacts.pus
 // From 37.4 one arm hangs low and open: the move is thrown with the other.
 const low = (move: Move): StandPose => { const m = MOVES[move]; return { ...m, hands: [[-14, 14, 5], m.hands[1]], grip: [0, m.grip[1]] } }
 
+// THE TWO TRIES TO RISE of the plain arrow (17.3 and 18.1): how far his plane tips up off the floor, 0 flat and 1 upright, higher the second time.
+// The share of it on each frame after the beat: up, a shake, the top, a shake, and down. A plain function of the frame.
+const TRIES: readonly (readonly [string, number])[] = [['17.3', 0.25], ['18.1', 0.4]]
+const TRY: readonly (readonly [number, number])[] = [[0, 0], [5, 0.6], [9, 0.4], [13, 1], [17, 0.75], [21, 0]]
+export function heroTips(n: number): number {
+  for (const [beat, top] of TRIES) {
+    const k = n - at(beat)
+    if (k <= 0 || k >= TRY[TRY.length - 1]![0]) continue
+    for (let i = 1; i < TRY.length; i++) {
+      const [f0, v0] = TRY[i - 1]!, [f1, v1] = TRY[i]!
+      if (k <= f1) return top * (v0 + ((v1 - v0) * (k - f0)) / (f1 - f0))
+    }
+  }
+  return 0
+}
+
 // Where the middle of his feet must be for the MIDDLE of the lying arrow to be on a place of the page, his point turned by `lean`.
 const lyingAt = (mx: number, my: number, lean: number): [number, number] => {
   const hip = MOVES.lying.hip
@@ -72,23 +88,40 @@ function s3(k: Laid): void {
   lies('17.1+', x0, y0, EAST + 0.1, 0, 'in')
   lies(['17.1+', 4], x0, y0, EAST - 0.05, 5, 'out') // he lands and jumps once more, lower
   lies(['17.1+', 9], x0, y0, EAST, 0, 'in')
-  // HE MOVES ON EVERY HIT (the director's polish order 2 line C and order 4 line T). On beat 3 of bar 17 and beat 1 of bar 18 he tries to get his
-  // point off the floor and cannot: it comes up, shakes and drops, higher the second time.
+  // HE IS NEVER STILL FOR MORE THAN HALF A BEAT (the director, 6:29 AM MT Dec 4, on pass 5: he lay still in two held pictures; before it, polish
+  // order 2 line C and order 4 line T). No cue is moved: the shocks of 17.1 and 17.1+ stand, the steps of 18.3 and 18.4 stand. Between them he
+  // fights to get away and cannot. He is the plain arrow, so it is his point that does it: on beats 2 and 4 of bar 17 and beat 2 of bar 18 he PULLS
+  // (the point swings out, bites, the tail is dragged after it toward his waking place); on 17.3 and 18.1 he TRIES TO RISE (the point comes up,
+  // shakes, higher the second time) and it fails: he drops and SLIPS back what he had won. `d` is how far he has got along the line to that place.
+  const got = (d: number): [number, number] => [x0 - d, y0 - (d * 5) / (2 * HAND)]
+  const pull = (beat: string, d0: number, d1: number): void => {
+    const half = `${beat}+`
+    lies([beat, 5], ...got(d0), EAST + 0.36, 3, 'out')
+    lies([beat, 9], ...got(d0 + 1), EAST + 0.27, 2, 'line')
+    lies(half, ...got(d1), EAST - 0.13, 3, 'smooth')
+    lies([half, 5], ...got(d1), EAST, 0, 'out')
+  }
+  // The try: his point turns and shakes on the floor while his plane tips up off it (`heroTips`, below, on the same frames) and falls back.
+  const rise = (beat: string, d0: number, d1: number, turn: number): void => {
+    TRY.forEach(([f, share], i) => { if (i > 0 && i < TRY.length - 1) lies([beat, f], ...got(d0), EAST + turn * (0.55 + 0.6 * share), 0, i === 1 ? 'out' : 'line') })
+    lies([beat, TRY[TRY.length - 1]![0]], ...got(d0), EAST - 0.07, 0, 'in') // he drops askew
+    lies([beat, TRY[TRY.length - 1]![0] + 5], ...got(d1), EAST, 0, 'out') // and slips back
+  }
+  k.hold('17.2')
+  pull('17.2', 0, 8)
   k.hold('17.3')
-  lies(['17.3', 5], x0, y0, EAST + 0.16, 5, 'out')
-  lies(['17.3', 9], x0, y0, EAST + 0.1, 3, 'line')
-  lies(['17.3', 13], x0, y0, EAST + 0.18, 6, 'line')
-  lies('17.3+', x0, y0, EAST, 0, 'in')
+  rise('17.3', 8, 0, 0.2)
+  k.hold('17.4')
+  pull('17.4', 0, 12)
   k.hold('18.1')
-  lies(['18.1', 6], x0, y0, EAST + 0.26, 9, 'out')
-  lies(['18.1', 10], x0, y0, EAST + 0.19, 6, 'line')
-  lies(['18.1', 14], x0, y0, EAST + 0.28, 10, 'line')
-  lies(['18.1', 22], x0, y0, EAST, 0, 'in')
+  rise('18.1', 12, 2, 0.28)
+  k.hold('18.2')
+  pull('18.2', 2, 8)
   k.hold('18.3')
   // 18.3 and 18.4, its two steps: each shakes him off the floor, then he drags himself a hand's breadth toward the left edge: his point swings
   // out toward the edge first, his tail comes after it.
-  lies(['18.3', 3], x0, y0, EAST - 0.08, 9, 'out')
-  lies(['18.3', 7], x0 - 6, y0 - 0.5, EAST + 0.3, 2, 'in')
+  lies(['18.3', 3], ...got(8), EAST - 0.08, 9, 'out')
+  lies(['18.3', 7], ...got(13), EAST + 0.3, 2, 'in')
   lies('18.3+', W.x + HAND + 4, W.y + 2.5, EAST - 0.14, 3, 'smooth')
   lies(['18.3+', 6], W.x + HAND, W.y + 2.5, EAST, 0, 'out')
   k.hold('18.4')
@@ -489,8 +522,10 @@ export const HERO_SPAN = { from: KEYS[0]!.f, to: KEYS[KEYS.length - 1]!.f } as c
 /** What the hero cells of s3 to s6 hand to his body for an acted frame. */
 export interface HeroState {
   pose: StandPose
-  /** While he is the plain arrow (no limb out): his middle on the page, how high he floats, and where his point shows, degrees counter-clockwise from the page's right. */
-  plain: { x: number; y: number; high: number; point: number } | null
+  /** While he is the plain arrow (no limb out): his middle on the page, how high it floats, where his point shows (degrees counter-clockwise from the
+   *  page's right) and how far his plane stands up off the floor (0 flat, 1 upright: the tries to rise of 17.3 and 18.1; his middle is lifted with it,
+   *  so that the edge he tips on stays where it floats). */
+  plain: { x: number; y: number; high: number; point: number; up: number } | null
   /** 0 the plain arrow, 1 the figure with arms and legs. */
   limbs: number
   /** The crater of his power-up is under him from 23.3+ (drawn by the hero's kit). */
@@ -508,7 +543,8 @@ const mid = (p: StandPose): { x: number; y: number } => { const m = points(p).mi
 export function heroAt(n: number): HeroState | null {
   const pose = sample(KEYS, Math.min(n, HERO_SPAN.to), machineHull)
   if (!pose || n >= at('42.1')) return null
-  const plain = pose.arms <= 0 && pose.legs <= 0 ? { ...mid(pose), high: pose.ground, point: 90 + (pose.lean * 180) / Math.PI } : null
+  const up = heroTips(n)
+  const plain = pose.arms <= 0 && pose.legs <= 0 ? { ...mid(pose), high: pose.ground + SCALE * POSES.lying.hip[1] * Math.sin((up * Math.PI) / 2), point: 90 + (pose.lean * 180) / Math.PI, up } : null
   return { pose, plain, limbs: Math.max(pose.arms, pose.legs), crater: n >= at('23.3+'), wear: 3, lowArm: n >= at('37.4'), spent: n >= at('41.1') }
 }
 
