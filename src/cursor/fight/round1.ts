@@ -9,7 +9,7 @@ const IN = ENTRANCE[ENTRANCE.length - 1]!
 const REST = [P.waking[0] + 55, P.waking[1] + 5] as const
 const L = P.shoe[1][0] + 30
 const N = P.shoe[2][1] - 37
-const CATCH = [1453, 681] as const
+const CATCH = [1525, 699] as const
 const STOP = [1555, 540] as const
 
 export const ROUND1: readonly PlainKey[] = [
@@ -42,14 +42,14 @@ export const ROUND1: readonly PlainKey[] = [
   // R1-05: the hang before the helm, the bolt to the far left, one lap of the horseshoe a body length ahead of the beam's foot: down the left side inside the pane, across the near side in front of the machine on 14.1, up the right side. Caught on 14.2+, one skip on 14.3, flat and still on 14.4.
   { b: beat(13, 1), x: P.eye[0] - 46, y: P.eye[1] + 4, h: 330, point: 740, up: 1, ease: 'smooth' },
   { b: beat(13, 2), x: P.eye[0] - 46, y: P.eye[1] + 4, h: 330, point: 740, up: 1 },
-  { b: beat(13, 2.5), x: 500, y: 330, h: 130, point: 900, up: 1, ease: 'in' },
-  { b: beat(13, 3), x: 440, y: 420, h: 120, point: 960, up: 1 },
+  { b: beat(13, 2.5), x: 480, y: 345, h: 130, point: 900, up: 1, ease: 'in' },
+  { b: beat(13, 3), x: 425, y: 395, h: 120, point: 960, up: 1 },
   { b: beat(13, 4), x: L + 63, y: 745, h: 115, point: 1000, up: 1 },
   { b: beat(14, 1), x: 940, y: N, h: 110, point: 1080, up: 1 },
-  { b: beat(14, 2), x: 1400, y: 850, h: 105, point: 1150, up: 1 },
-  { b: beat(14, 2.5), x: CATCH[0] + 7, y: CATCH[1] - 6, h: 100, point: 1170, up: 1 },
-  { b: beat(14, 3), x: 1510, y: 600, h: 8, point: 1850, up: 0.5 },
-  { b: beat(14, 3.5), x: 1540, y: 560, h: 60, point: 2210, up: 0.3, ease: 'out' },
+  { b: beat(14, 2), x: 1440, y: 862, h: 105, point: 1150, up: 1 },
+  { b: beat(14, 2.5), x: CATCH[0], y: CATCH[1] - 100, h: 100, point: 1170, up: 1 },
+  { b: beat(14, 3), x: 1545, y: 565, h: 8, point: 1850, up: 0.5 },
+  { b: beat(14, 3.5), x: 1552, y: 548, h: 50, point: 2210, up: 0.3, ease: 'out' },
   { b: beat(14, 4), x: STOP[0], y: STOP[1], h: F, point: 2250, up: 0, ease: 'in' },
   // R1-06: the slam on 15.1 and his dart up along the right pane, thrown up and back by the slab on 15.2+.
   { b: beat(15, 1), x: STOP[0], y: STOP[1], h: F, point: 2250, up: 0 },
