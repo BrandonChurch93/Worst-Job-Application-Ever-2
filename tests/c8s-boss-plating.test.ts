@@ -5,14 +5,14 @@ import { ANSWER, CHIPS, FLANK, bucklesAt } from '../src/boss/film/blows-answer'
 import { CUE } from '../src/boss/film/cues'
 import { ARMOUR } from '../src/boss/look1/armour'
 import { CHIPPED, SPARKS, makeBlows } from '../src/boss/look1/blows'
-import { PLATES, PLATING, dentOn, makePlating, plateAt, rowOf } from '../src/boss/look1/plating'
+import { PLATES, PLATING, dentsOn, makePlating, plateAt, rowOf } from '../src/boss/look1/plating'
 import { K } from '../src/boss/look1/pose'
 
 const flurry = BLOWS.filter((b) => b.frame > CUE.STAGE2 && b.frame < CUE.GALLOP && b.kind === 'punch' && b.from[0] < 0 && b.frame <= 9190)
 const halves = (): { half: THREE.Group; side: number }[] => [1, -1].map((side) => ({ half: new THREE.Group(), side }))
 
 describe('the plates on the flanks of the helm in the film', () => {
-  it('takes every blow of the hand to the face as a buckle and no blast, hot on its frame and cooled to its ember a second on', () => {
+  it('takes every blow of the hand to the face as a buckle and no blast, hot on its frame and cold a second on', () => {
     expect(flurry.length).toBe(9)
     for (const b of flurry) {
       const i = BLOWS.indexOf(b)
@@ -28,47 +28,93 @@ describe('the plates on the flanks of the helm in the film', () => {
     for (const x of bucklesAt(CUE.DOWN)) expect(blasts).not.toContain(x.index)
   })
 
-  it('adds the damage up through the flurry: one more dent with each blow, and the struck plate at the front stands further out after it than before, never past its most', () => {
+  it('adds the damage up through the flurry in ONE dent that deepens with each blow, and the struck plate at the front stands further out after it than before, never past its most', () => {
     const first = flurry[0]!, last = flurry[flurry.length - 1]!
     const row = rowOf(first.z)
-    const front = PLATES.find((p) => p.row === row && p.ahead === 0)!
-    let had = bucklesAt(first.frame - 1).length
-    for (const b of flurry) { const n = bucklesAt(b.frame).length; expect(n).toBe(had + 1); had = n }
+    const front = PLATES.findIndex((p) => p.row === row && p.ahead === 0)
     for (const side of [1, -1]) {
-      const before = plateAt(bucklesAt(first.frame - 1), front, side).tilt
-      const after = plateAt(bucklesAt(last.frame + FLANK.jolt[1]), front, side).tilt
+      const had = dentsOn(bucklesAt(first.frame - 1), side).filter((d) => d.plate === front).length
+      let deep = 0
+      for (const b of flurry) {
+        const mine = dentsOn(bucklesAt(b.frame), side).filter((d) => d.plate === front)
+        expect(mine.length).toBe(had + 1)
+        const d = mine[mine.length - 1]!
+        expect(d.deep).toBeGreaterThanOrEqual(deep)
+        deep = d.deep
+      }
+      expect(deep).toBeGreaterThan(PLATING.dent.deep[0])
+      expect(deep).toBeLessThanOrEqual(PLATING.dent.deep[1])
+      const before = plateAt(bucklesAt(first.frame - 1), PLATES[front]!, side).tilt
+      const after = plateAt(bucklesAt(last.frame + FLANK.jolt[1]), PLATES[front]!, side).tilt
       expect(after - before).toBeGreaterThan(0.03)
       for (let f = CUE.FORMED; f <= CUE.DOWN; f += 3) for (const p of PLATES) expect(plateAt(bucklesAt(f), p, side).tilt).toBeLessThanOrEqual(FLANK.most + 2 * FLANK.jolt[0] * 1.4 * 3)
-      expect(plateAt(bucklesAt(CUE.FORMED), front, side)).toEqual({ tilt: 0, heat: 0 })
+      expect(plateAt(bucklesAt(CUE.FORMED), PLATES[front]!, side)).toEqual({ tilt: 0, heat: 0 })
     }
   })
 
-  it('keeps every dent on its own plate, and the plates no more than 2 px of the page proud of the wall', () => {
-    for (const side of [1, -1]) for (const b of bucklesAt(Infinity)) {
-      const d = dentOn(b, side), p = PLATES[d.plate]!
-      const w = p.x[1] - p.x[0] - PLATING.gap, tall = p.long - PLATING.gap
-      expect(d.x - d.r).toBeGreaterThanOrEqual(0)
-      expect(d.x + d.r).toBeLessThanOrEqual(w)
-      expect(Math.abs(d.y) + d.r).toBeLessThanOrEqual(tall / 2)
+  it('keeps every dent wide, shallow, on its own plate and clear of the next, and the plates no more than 2 px of the page proud of the wall', () => {
+    for (const side of [1, -1]) {
+      const all = dentsOn(bucklesAt(Infinity), side)
+      expect(all.length).toBeGreaterThan(1)
+      expect(all.length).toBeLessThan(bucklesAt(Infinity).length)
+      all.forEach((d, n) => {
+        const p = PLATES[d.plate]!
+        const w = p.x[1] - p.x[0] - PLATING.gap, tall = p.long - PLATING.gap
+        expect(p.ahead).toBe(0)
+        expect(d.x).toBeGreaterThan(0)
+        expect(d.x).toBeLessThan(w)
+        expect(Math.abs(d.y)).toBeLessThan(tall / 2)
+        expect(2 * d.r).toBeGreaterThanOrEqual(3 * 14)
+        expect(d.r).toBeLessThanOrEqual(PLATING.dent.most)
+        expect(d.deep).toBeLessThanOrEqual(PLATING.thick - PLATING.lift)
+        for (const o of all.slice(0, n)) if (o.plate === d.plate) expect(Math.hypot(o.x - d.x, o.y - d.y)).toBeGreaterThanOrEqual(PLATING.dent.join * Math.min(o.r, d.r) * 0.9)
+      })
     }
-    expect((PLATING.lift + PLATING.thick + PLATING.bolt.tall + PLATING.dent.proud) * K).toBeLessThanOrEqual(2.1)
+    expect((PLATING.lift + PLATING.thick + PLATING.bolt.tall) * K).toBeLessThanOrEqual(2.1)
+    expect((PLATING.lift + PLATING.thick + PLATING.bolt.tall + PLATING.bolt.out + PLATING.dent.ridge[0] * PLATING.dent.deep[1]) * K).toBeLessThanOrEqual(3)
     for (const xs of PLATING.cols) { expect(xs[0]).toBe(0); expect(xs[xs.length - 1]).toBe(ARMOUR.helm.deep) }
   })
 
-  it('is not there on the live site, and in the film shows the dents of the blows that have landed and no other', () => {
+  it('is not there on the live site; in the film a dent is hot for three frames at the blow and dark after, and the seams are dim but beside fresh damage', () => {
     const hs = halves()
     const plating = makePlating(hs)
     const roots = hs.map((h) => h.half.children[0]!)
+    const seen = (r: THREE.Object3D): { dents: number; lit: number; seam: number } => {
+      let dents = 0, lit = 0, seam = 0
+      r.traverse((o) => {
+        const me = o as THREE.Mesh
+        if (typeof o.userData.dents === 'number') dents += o.userData.dents
+        if (!me.isMesh) return
+        const mat = me.material as THREE.MeshBasicMaterial
+        const heat = me.geometry.getAttribute('heat')
+        if (heat) { let most = 0; for (let i = 0; i < heat.count; i++) most = Math.max(most, heat.getX(i)); if (most > 0) lit++; expect(most).toBeLessThanOrEqual(PLATING.hot[0]) }
+        if (mat.isMeshBasicMaterial) seam = Math.max(seam, mat.color.r)
+      })
+      return { dents, lit, seam }
+    }
     plating.pose(null, 1)
     for (const r of roots) expect(r.visible).toBe(false)
-    const f = flurry[3]!.frame
-    plating.pose(f, 1)
-    for (const r of roots) {
-      expect(r.visible).toBe(true)
-      let dents = 0
-      r.traverse((o) => { if (o.userData.dent !== undefined && o.visible) dents++ })
-      expect(dents).toBe(bucklesAt(f).length)
-    }
+    plating.pose(CUE.FORMED, 1)
+    for (const r of roots) expect(seen(r)).toEqual({ dents: 0, lit: 0, seam: PLATING.seam[0] * PLATING.dim })
+    const last = flurry[flurry.length - 1]!.frame
+    roots.forEach((r, n) => {
+      const side = hs[n]!.side
+      for (const age of [0, 1, 2]) {
+        plating.pose(last + age, 1)
+        expect(r.visible).toBe(true)
+        expect(seen(r).lit).toBe(1)
+        expect(seen(r).dents).toBe(dentsOn(bucklesAt(last + age), side).length)
+      }
+      plating.pose(last, 1)
+      const hot = seen(r).seam
+      expect(hot).toBeGreaterThan(PLATING.seam[0] * 0.5)
+      plating.pose(last + PLATING.flash.length, 1)
+      expect(seen(r).lit).toBe(0)
+      expect(seen(r).seam).toBeLessThan(hot)
+    })
+    const quiet = BLOWS.filter((b) => b.kind !== 'blast').reduce((m, b) => Math.max(m, b.frame), 0) + 60
+    plating.pose(quiet, 1)
+    for (const r of roots) { expect(seen(r).lit).toBe(0); expect(seen(r).seam).toBeLessThan(PLATING.seam[0] * (PLATING.dim + 0.03)) }
     plating.pose(null, 1)
     for (const r of roots) expect(r.visible).toBe(false)
   })

@@ -59,7 +59,7 @@ export function dentsAt(frame: number): Dent[] {
 }
 
 export const CHIPS = { pool: 96, count: [3, 7], out: [3.5, 8], up: [5, 10], pull: 0.55, size: [0.6, 1.1], spin: [0.25, 0.7], white: [3.2, 2.9, 2.1], cool: [1.8, 0.7, 0.15], root: [0.8, 3] } as const
-export const FLANK = { ahead: -0.3, share: [1, 0.5, 0.2], col: [1, 0.35], tilt: [0.03, 0.07], most: 0.26, skew: 0.4, soft: 0.5, jolt: [0.05, 6], cool: 24, keep: 0.22, r: [7, 13] } as const
+export const FLANK = { ahead: -0.3, share: [1, 0.5, 0.2], col: [1, 0.35], tilt: [0.03, 0.07], most: 0.16, skew: 0.4, soft: 0.5, jolt: [0.05, 6], cool: 14, keep: 0 } as const
 export interface Buckle { index: number; z: number; force: number; age: number; heat: number }
 export function bucklesAt(frame: number): Buckle[] {
   const F = FLANK

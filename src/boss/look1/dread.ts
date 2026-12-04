@@ -32,6 +32,7 @@ import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
 export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 1, deep: [0.95, 0.52], face: [1, 0.88, 0.52], matt: 0.95 } as const
+export const FACE = { lift: 1.08 } as const
 export const buttonDay = dayBack
 export function buttonGlow(frame: number, light: number): number {
   if (frame <= CUE.GONE) return TALL.ember * light
@@ -213,6 +214,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const buttonOwn = kit.button.color.clone().multiplyScalar(TALL.button)
   const buttonEnv = kit.button.envMapIntensity
   const buttonFace = kit.button.color.clone()
+  const faceDay = buttonGlow(CUE.GONE + 1, 0)
   const buttonCoat = kit.button.clearcoat
   const buttonRough = kit.button.roughness
   const buttonShine = kit.button.specularIntensity
@@ -274,12 +276,17 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     for (const d of dimmed) { d.mat.color.copy(d.base).multiplyScalar(dim); d.mat.metalness = d.metal + Math.max(0, TALL.metal - d.metal) * night; d.mat.envMapIntensity = d.env * (1 - (1 - TALL.env) * night) }
     for (const c of limbs) { if (live && c.material === kit.limb) c.material = limbDark; else if (!live && c.material === limbDark) c.material = kit.limb }
     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
-    const day = film ? buttonDay(f, roomLightNow()) : 0
+    const lain = film && p.shown ? ease((f - CUE.FALL) / (CUE.DOWN - CUE.FALL)) : 0
+    const lamps = roomDimNow()
+    const day = Math.max(film ? buttonDay(f, roomLightNow()) : 0, lain)
+    const part = 1 - lain * (1 - lamps)
     if (film && p.shown) {
-      const own = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
-      kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day) / (1 + shaft.colour[1] * lift), buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day) / (1 + shaft.colour[2] * lift))
+      const held = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
+      const own = held + (faceDay + FACE.lift * (1 - part * lamps) - held) * lain
+      const red = buttonOwn.r * own, green = buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day), blue = buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day)
+      kit.button.emissive.setRGB(red / (1 + shaft.colour[0] * lift), green / (1 + shaft.colour[1] * lift), blue / (1 + shaft.colour[2] * lift))
     } else kit.button.emissive.copy(buttonLit)
-    kit.button.color.setRGB(buttonFace.r * (1 - (1 - TALL.face[0]) * day), buttonFace.g * (1 - (1 - TALL.face[1]) * day), buttonFace.b * (1 - (1 - TALL.face[2]) * day))
+    kit.button.color.setRGB(buttonFace.r * part * (1 - (1 - TALL.face[0]) * day), buttonFace.g * part * (1 - (1 - TALL.face[1]) * day), buttonFace.b * part * (1 - (1 - TALL.face[2]) * day))
     kit.button.clearcoat = buttonCoat * (1 - TALL.matt * day)
     kit.button.roughness = buttonRough + (1 - buttonRough) * TALL.matt * day
     kit.button.specularIntensity = buttonShine * (1 - TALL.matt * day)
