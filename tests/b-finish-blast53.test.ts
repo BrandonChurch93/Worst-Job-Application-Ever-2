@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { BLAST, beamsOfBlast, THICK, WHITE, type Clock } from '../src/scenes/fight/kit/blast53'
+
+// A clock of the test's own, shaped as the clock of 53 bars is: bar 46 begins on scene frame 4686, a beat is 28.575 frames, 60 a second.
+// The cell that calls the function hands in the true clock; here only the order and the spacing of the places matter.
+const at = (place: string): number => {
+  const m = /^(\d+)\.(\d)(\+?)$/.exec(place)!
+  return Math.round(4686 + ((Number(m[1]) - 46) * 4 + (Number(m[2]) - 1) + (m[3] ? 0.5 : 0)) * 28.575)
+}
+const clock: Clock = { at, fps: 60 }
+const HIS = 0, ITS = 9, MID = 18, WHITE_AT = 30, SPARKS = 48, SHEATH = 57, LAMPS = 62, SHEATH_ITS = 73, LENGTH = 78
+const v = (n: number, who = {}, white = WHITE, times = THICK.times): number[] => (beamsOfBlast(n, clock, who, true, white, times) as { v: number[] }).v
+const far = (a: number[], i: number, b: number[], j: number): number => Math.hypot(a[i + 1]! - b[j + 1]!, a[i + 2]! - b[j + 2]!, a[i + 3]! - b[j + 3]!)
+
+describe('the beams of bars 46 to 49 under the clock of 53 bars (the finish helper)', () => {
+  it('is off as it stands, so the thin cell that calls it draws nothing', () => {
+    expect(BLAST.on).toBe(false)
+    expect(WHITE.giant).toBe(false)
+    for (let n = 4600; n <= 5200; n++) expect(beamsOfBlast(n, clock)).toBeNull()
+  })
+  it('switched on, gives one whole list of plain numbers on every frame of the four bars, and nothing outside them', () => {
+    expect(beamsOfBlast(at('46.1') - 1, clock, {}, true)).toBeNull()
+    expect(beamsOfBlast(at('50.1'), clock, {}, true)).toBeNull()
+    for (let n = at('46.1'); n < at('50.1'); n++) {
+      const list = v(n)
+      expect(list.length === LENGTH || list.length === LENGTH + 1).toBe(true)
+      for (const x of list) expect(Number.isFinite(x)).toBe(true)
+      expect(v(n)).toEqual(list)
+    }
+  })
+  it('bears the ball halfway, slams it on to his fists on 46.4, holds it there to 48.1 and lays it on the hull from 48.3 to the hit', () => {
+    // Between the hits of bar 46 (each jolts it toward him) it stands halfway: his beam and the machine's, each ending in it, are as long.
+    const born = v(at('46.3') - 1)
+    expect(far(born, MID, born, HIS)).toBeCloseTo(far(born, MID, born, ITS), 6)
+    expect(v(at('46.1'))[MID]).toBe(1)
+    for (const n of [at('46.4'), at('47.1'), at('47.3+'), at('48.1')]) {
+      const list = v(n)
+      expect(far(list, MID, list, HIS)).toBeLessThanOrEqual(list[MID + 4]! + 1e-6)
+    }
+    for (const n of [at('48.3'), at('48.4+'), at('49.1'), at('49.2') - 1]) {
+      const list = v(n), hands = far(list, MID, list, HIS)
+      expect(list[ITS]).toBe(0)
+      expect(hands).toBeGreaterThan(list[MID + 4]!)
+      // His beam ends in the ball, and the ball lies its own radius from the hull: further from his hands than on any earlier beat.
+      expect(hands).toBeGreaterThan(far(v(at('48.1')), MID, v(at('48.1')), HIS))
+    }
+    // Driven through the hull on the hit: four frames after it no ball stands where it was pressed.
+    expect(v(at('49.2') + 4)[MID + 5]).toBe(0)
+  })
+  it('makes the machine\'s one band twice as thick from 46.3+, and his twice as thick from 49.1+', () => {
+    expect(v(at('46.4') + 20)[SHEATH_ITS + 4]! / v(at('46.3') + 10)[SHEATH_ITS + 4]!).toBeGreaterThanOrEqual(2)
+    expect(v(at('49.1+') + 3)[SHEATH + 4]! / v(at('49.1'))[SHEATH + 4]!).toBeCloseTo(2, 5)
+  })
+  it('lights the three contacts: on his fists with no lamp, on the hull with the lamp', () => {
+    for (const place of ['46.4', '46.4+']) {
+      const list = v(at(place))
+      expect(list[WHITE_AT]).toBe(1)
+      expect(list.length).toBe(LENGTH + 1)
+      expect(list[SPARKS]).toBe(1)
+      // The sparks of a touch on his fists live 12 frames: a gap shows before the next touch.
+      expect(v(at(place) + 11)[SPARKS]).toBe(1)
+      expect(v(at(place) + 12)[SPARKS]).toBe(0)
+    }
+    const hull = v(at('48.3'))
+    expect(hull[WHITE_AT]).toBe(1)
+    expect(hull.length).toBe(LENGTH)
+    expect(v(at('48.3') + 2)[WHITE_AT]).toBe(0)
+  })
+  it('throws sparks at his heels while he is driven back, 47.1 to 47.3+, low over the floor', () => {
+    for (let n = at('47.1'); n < at('47.3+'); n++) { const list = v(n); expect(list[SPARKS]).toBe(1); expect(list[SPARKS + 3]).toBeLessThan(10) }
+    expect(v(at('47.3+'))[SPARKS]).toBe(0)
+    // Heels that are off the floor throw none.
+    expect(v(at('47.1') + 5, { heels: { x: 500, y: 650, z: 40 } })[SPARKS]).toBe(0)
+  })
+  it('shows the hit for four frames before any white, then the small white for three; the giant white only behind its own switch', () => {
+    for (let t = 0; t < 4; t++) { const list = v(at('49.2') + t); expect(list[WHITE_AT]).toBe(0); expect(list[SPARKS]).toBe(1) }
+    for (let t = 4; t < 7; t++) expect(v(at('49.2') + t)[WHITE_AT]).toBe(1)
+    expect(v(at('49.2') + 7)[WHITE_AT]).toBe(0)
+    const giant = { giant: true, wide: 2, pictures: 14, late: 4 }
+    for (let t = 4; t < 18; t++) expect(v(at('49.2') + t, {}, giant)[WHITE_AT]).toBe(1)
+    expect(v(at('49.2') + 18, {}, giant)[WHITE_AT]).toBe(0)
+    expect(v(at('49.2') + 10, {}, giant)[WHITE_AT + 4]!).toBeGreaterThan(5 * v(at('49.2') + 5)[WHITE_AT + 4]!)
+  })
+  it('swells his beam on the hit to the number it is given, ends it in the machine, and brings it to the carried band by the bar line', () => {
+    const four = v(at('49.3')), five = v(at('49.3'), {}, WHITE, 5)
+    expect(four[SHEATH + 4]).toBeCloseTo(26 * 4, 5)
+    expect(five[SHEATH + 4]).toBeCloseTo(26 * 5, 5)
+    expect(five[SHEATH + 1]).toBeCloseTo(110 * 5, 5)
+    const last = v(at('50.1') - 1)
+    expect(last[SHEATH + 1]!).toBeGreaterThan(110 * 1.35 - 1)
+    expect(last[SHEATH + 1]!).toBeLessThan(110 * 1.35 + 20)
+    // He is in the air on the hit and the beam comes down on the machine.
+    const hit = v(at('49.2'))
+    expect(hit[HIS + 3]!).toBeGreaterThan(hit[HIS + 8]! + 300)
+  })
+  it('takes the places the owners\' cells hand in, and holds the lamps down while the ball lies on his fists', () => {
+    const palms = { x: 700, y: 600, z: 90 }, bores = { x: 1000, y: 560, z: 120 }
+    const list = v(at('47.1'), { palms, bores })
+    expect([list[HIS + 1], list[HIS + 2], list[HIS + 3]]).toEqual([700, 600, 90])
+    expect([list[ITS + 1], list[ITS + 2], list[ITS + 3]]).toEqual([1000, 560, 120])
+    expect(list[LAMPS]).toBeCloseTo(0.25, 6)
+    expect(v(at('49.1'), { palms, bores })[LAMPS]).toBe(1)
+  })
+})
