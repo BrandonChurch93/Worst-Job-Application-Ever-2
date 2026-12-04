@@ -1,6 +1,7 @@
 // SPAN 5 OF THE PINBALL TAKE, THE WIN (ruling T60). Called by pipeline/change002/pinball-take.mjs with its own tools (H) and with click3 (at).
 // The flight: the flipper bats him up the Street's road to the foot of the ramp in the Street's top wall; the ramp throws him; one flight over the
-// Office and the dead Corporate flippers; the landing; the roll up the carpet into the revolving door. Found from the plan's numbers, nothing set.
+// Office and the dead Corporate flippers down onto HQ's revolving door. The tower: through the door and HQ's own doors, HQ's lift carries him up floor
+// by floor to the roof. Found from the plan's numbers and the layout, nothing set.
 import { readFileSync } from 'node:fs'
 
 const plan = JSON.parse(readFileSync(new URL('../../src/scenes/pinball/take-plan-span5.json', import.meta.url), 'utf8'))
@@ -49,6 +50,7 @@ const thrown = (H, t0, p, v, vz, z, zEnd) => {
 
 export const span5 = (H, at) => {
   const { L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3 } = H
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1]
   const zStreet = L.floorZ(2)
   const zOffice = L.floorZ(1)
   const zTop = L.floorZ(0)
@@ -148,20 +150,68 @@ export const span5 = (H, at) => {
   const speedStrike = Math.hypot(len(vStrike), vzStrike)
   if (Q.rampSnap && speedStrike < Q.strikeLeast * tenth) throw new Error('He strikes the door at ' + f3(speedStrike / tenth) + ' of 10')
 
-  // the border of the sequence lies on burstStreet (ruling T62 C1); the one cut from the flight into the door view: on an even frame, no less than
-  // cutLeast after burstCorporate and no less than cutLeast before hqStrike, and of those the nearest to cutBefore before hqStrike (rulings T54 a, T60 point 4)
+  // 5.4 the revolving door: it turns against him while he pushes through its reach, the frames the plan gives it; then it is torn off its post (doorTorn).
+  // He sinks onto the carpet as he pushes through; with breakDoor off the door is not seen torn and this way cannot be shown.
+  const way = unit(vStrike)
+  if (Math.abs(way[0]) > 1e-6) throw new Error('The way through the door is laid for a line straight up the table; his line leans ' + f3(way[0]))
+  const through = -2 * dot(sub(pStrike, door), way)
+  if (!(through > 0)) throw new Error('He does not go through the door\'s reach')
+  const pOut = add(pStrike, way, through)
+  const tTorn = tStrike + Q.doorTurnFrames / fps
+  const vDoor = through / (Q.doorTurnFrames / fps)
+  if (vDoor > len(vStrike)) throw new Error('The door\'s reach is longer than he goes in its frames; it would not hold against him')
+  legs.push({ t: tStrike, k: 'free', st: 'door', p: pStrike, v: [way[0] * vDoor, way[1] * vDoor], acc: [0, 0], z: zStrike, ...(zStrike > zTop + 1e-9 ? { zy: [[pOut[1], zTop], [pStrike[1], zStrike]] } : {}) })
+  causes.push({ name: 'doorTurn', t0: tStrike, t1: tTorn })
+  name('doorTorn', tTorn, 'blow', 'corporate.revolving')
+
+  // 5.5 HQ's own doors: he rolls on up the carpet and meets them on the lobby's line (hqDoorsIn); they are blown inward and he does not slow at them
+  const hq = L.table.models.find((m) => m.id === 'corporate.hq')
+  const lobby = L.table.openings.find((o) => o.id === 'corporate.lobby')
+  if (Math.abs(pOut[0] - (lobby.a[0] + lobby.b[0]) / 2) > Math.abs(lobby.a[0] - lobby.b[0]) / 2 - R) throw new Error('He does not meet HQ\'s doors within the lobby\'s opening')
+  const yDoors = lobby.a[1] + R
+  if (pOut[1] < yDoors) throw new Error('Out of the door\'s reach he is already past HQ\'s doors')
+  const vOut = [way[0] * vDoor, way[1] * vDoor]
+  const uDoors = pOut[1] - yDoors < 1e-9 ? 0 : root1((u) => pOut[1] + vOut[1] * u + 0.5 * g * u * u - yDoors, 0, (pOut[1] - yDoors) / (vDoor * 0.5))
+  if (uDoors > 0) {
+    const hit5 = S.fly(pOut, vOut, 0, tTorn, uDoors - 1 / (fps * 8), S.thing(0, 'corporate.revolving') ?? null)
+    if (hit5 && hit5.th.id !== 'corporate.revolving' && hit5.th.id !== 'corporate.doors') throw new Error('Between the door and HQ\'s doors he strikes ' + hit5.th.id + ' at ' + hit5.p.map(f3))
+    legs.push({ t: tTorn, k: 'free', st: 'roll', p: pOut, v: vOut, acc: [0, g], z: zTop })
+  }
+  const tDoors = tTorn + uDoors
+  const vIn = -(vOut[1] + g * uDoors)
+  name('hqDoorsIn', tDoors, 'cue', 'corporate.doors')
+
+  // 5.6 the tower (rulings T60 point 5, T66 a to c, T75 i): HQ has him. He runs in level to the lift's foot just behind the front glass; the lift takes him
+  // and carries him up, each floor in the plan's frames, to the top of the house; the roof's burst follows as the seventh blow.
+  const front = hq.box[1] + hq.box[3]
+  const yFoot = front - R - Q.liftBehind
+  const zRoof = zTop + hq.h
+  const tLiftOn = tDoors + (yDoors - yFoot) / vIn
+  legs.push({ t: tDoors, k: 'free', st: 'house', p: [pOut[0], yDoors], v: [0, -vIn], acc: [0, 0], z: zTop })
+  const tRise = (Q.floors * Q.floorFrames) / fps
+  const tRoof = tLiftOn + tRise
+  const yTop = yFoot - Q.liftLean
+  legs.push({ t: tLiftOn, k: 'free', st: 'house', p: [pOut[0], yFoot], v: [0, -Q.liftLean / tRise], acc: [0, 0], z: zTop, zy: [[yTop, zRoof], [yFoot, zTop]] })
+  causes.push({ name: 'houseLift', t0: tDoors, t1: tRoof })
+  for (let k = 1; k <= Q.floors; k++) name('window.' + k, tLiftOn + ((k - 0.5) * Q.floorFrames) / fps, 'cue', hq.id)
+  name('windowFirst', tLiftOn + (0.5 * Q.floorFrames) / fps, 'cue', hq.id)
+  name('windowsRoof', tRoof, 'blow', hq.id)
+  const vLift = Math.hypot(Q.liftLean, hq.h) / tRise
+  if (tRoof - tDoors > 1) throw new Error('HQ holds him ' + f3((tRoof - tDoors) * fps) + ' frames, longer than the one second a catch may take')
+
+
+  // the border of the sequence lies on burstStreet (ruling T62 C1). From rampThrow to the roof there is at most ONE cut, on burstCorporate's own frame
+  // (ruling T76 d); if the flight's view can arrive at the door with no cut, the plan's switch takes it out.
   const nStrike = frame(tStrike)
   const nCorp = frame(tThrow + uEdge)
-  const fits = []
-  for (let n = nCorp + Q.cutLeast; n <= nStrike - Q.cutLeast; n++) if (n % 2 === 0) fits.push(n)
-  if (!fits.length) throw new Error('No even frame lies ' + Q.cutLeast + ' after burstCorporate (' + nCorp + ') and ' + Q.cutLeast + ' before hqStrike (' + nStrike + ')')
-  const nCut = fits.reduce((a, b) => (Math.abs(b - (nStrike - Q.cutBefore)) < Math.abs(a - (nStrike - Q.cutBefore)) ? b : a))
-  const cuts = [['s05', frame(tBurst), 'border'], ['shot5.4', nCut, 'cut']]
+  const cuts = [['s05', frame(tBurst), 'border'], ...(Q.cutOnCorporate ? [['shot5.4', nCorp, 'cut']] : [])]
 
   notes.push(['span 5, the bat: he leaves click3 at', at.p.map(f3), 'at degrees', f3(Math.atan2(r1.v0[1], r1.v0[0]) * (180 / Math.PI)), 'frames to the ramp\'s foot', f3(r1.T * fps), 'speed there', f3(vFoot), 'the ramp turns him, degrees', f3(turn)])
   notes.push(['span 5, the ramp: frames', f3(climb.T * fps), 'speed he brings to its lip', f3(climb.v1), 'speed he is thrown with', f3(vLip), 'degrees over the board', f3(climb.lift * (180 / Math.PI))])
   notes.push(['span 5, the flight: pull', Q.winPull, 'slope in the air', Q.winAirSlope, 'frames', f3(uDown * fps), 'balls high over the lip', f3((vz * vz) / (2 * Q.winPull)), 'of 10 at the top', f3(len([up[0] * vh, up[1] * vh + (Q.winAirSlope ? g : 0) * fl.tTop]) / tenth), 'over the floor, balls:', clear.map((c) => c[0] + ' ' + f3(c[1])).join(', ')])
   notes.push(['span 5, the door: he comes down', uAir !== null ? 'on the door from the air' : 'on ' + landed + ' at ' + pDown.map(f3) + ' and rolls ' + f3(rolled), 'hqStrike at', pStrike.map(f3), 'balls over the floor', f3(zStrike - zTop), 'of 10', f3(speedStrike / tenth), 'over the ground of 10', f3(len(vStrike) / tenth), 'degrees under level', f3(Math.atan2(-vzStrike, len(vStrike)) * (180 / Math.PI))])
-  notes.push(['span 5, frames: burstCorporate', nCorp, 'the cut', nCut, 'hqStrike', nStrike, 'the cut after the burst', nCut - nCorp, 'the strike after the cut', nStrike - nCut, 'true frames from the edge to the strike', f3((tStrike - tThrow - uEdge) * fps)])
-  return { tEnd: tStrike, pEnd: [pStrike[0], pStrike[1], zStrike], vEnd: [vStrike[0], vStrike[1], vzStrike], cuts }
+  notes.push(['span 5, frames: burstCorporate', nCorp, 'the cut', Q.cutOnCorporate ? nCorp : 'none', 'hqStrike', nStrike, 'true frames from the edge to the strike', f3((tStrike - tThrow - uEdge) * fps)])
+  notes.push(['span 5, the door: he pushes through its reach, balls', f3(through), 'in frames', Q.doorTurnFrames, 'at of 10', f3(vDoor / tenth), 'doorTorn', frame(tTorn), 'he meets HQ\'s doors at', f3(yDoors), 'frames after doorTorn', f3(uDoors * fps), 'hqDoorsIn', frame(tDoors), 'at of 10', f3(vIn / tenth)])
+  notes.push(['span 5, the tower: the lift\'s foot at', f3(yFoot), 'frames from HQ\'s doors', f3((tLiftOn - tDoors) * fps), 'the lift of 10', f3(vLift / tenth), 'balls a second', f3(vLift), 'frames a floor', Q.floorFrames, 'window.1', frame(tLiftOn + (0.5 * Q.floorFrames) / fps), 'windowsRoof', frame(tRoof), 'frames from hqStrike to windowsRoof', f3((tRoof - tStrike) * fps), 'frames HQ holds him', f3((tRoof - tDoors) * fps)])
+  return { tEnd: tRoof, pEnd: [pOut[0], yTop, zRoof], cuts, strike: { t: tStrike, p: [pStrike[0], pStrike[1], zStrike], v: [vStrike[0], vStrike[1], vzStrike] } }
 }

@@ -11,6 +11,10 @@
   "zyKnots": {"v": 4, "what": "knots in one film frame by which his height in a flight is written against his place down the page"},
   "landClear": {"v": 0.3, "what": "balls at least between his landing on Corporate and the head of Corporate's drain ramp below it"},
   "overLeast": {"v": 1.2, "what": "balls at least between his underside and the floor of the board under him while he passes over the Office's cups, the top wall and the tips of the dead Corporate flippers; less than this over a thing the search calls a strike"},
-  "cutBefore": {"v": 8, "what": "frames before hqStrike of the cut into the door view (ruling T54 a), on the even frame nearest to that"},
-  "cutLeast": {"v": 4, "what": "frames at least between burstCorporate and that cut, and at least between that cut and hqStrike (ruling T60 point 4); the director's wish of 6 between the cut and hqStrike is met whenever burstCorporate falls on an even frame"}
+  "cutOnCorporate": {"v": true, "what": "whether the one cut the win may have between rampThrow and the roof is laid, on burstCorporate's own frame, as shot5.4 (ruling T76 d, second choice); off, there is no cut at all and the flight's view arrives at the door (first choice, if the lens can)"},
+  "doorTurnFrames": {"v": 4, "what": "frames the revolving door turns against him after hqStrike before it is torn off its post on doorTorn (the choreography, ruling T62 A7 b); in them he pushes through the door's reach on his line"},
+  "liftBehind": {"v": 0.15, "what": "balls between him and the inside of HQ's front glass at the lift's foot: the lift stands just behind the front, so that his light climbs behind the panes"},
+  "liftLean": {"v": 0.05, "what": "balls the lift's line leans into the house from its foot to the roof: the take's file writes his height against his place down the table, so the line cannot stand plumb"},
+  "floors": {"v": 6, "what": "floors of HQ the lift carries him past, window.1 at the street to window.6 under the roof, each named on the frame he passes its middle"},
+  "floorFrames": {"v": 4, "what": "frames the lift takes for one floor (ruling T75 i); windowsRoof falls half a floor after window.6, the seventh blow"}
 }
