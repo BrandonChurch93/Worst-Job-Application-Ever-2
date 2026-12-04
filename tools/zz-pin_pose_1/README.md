@@ -8,6 +8,9 @@ of it is joined, and nothing imports it. It lies outside `src` on the director's
   it would replace, that file's md5, and the trial's own md5 without that line.
 - `late.lays.scratch.ts`: the one trial AHEAD of the read file: the read file plus two lays of view 16's numbers, each behind its own switch
   (`LAYS.arcTravels`, `LAYS.towerPasses`), both off; off, the view's numbers are the read file's. Reckoned by projection only, no frame drawn.
+- `late.meet.scratch.ts`: a trial ahead of `late.lays.scratch.ts`: a third switch (`LAYS.crownMeets`, read only while `LAYS.towerPasses` is on) brings
+  the lens level with him on the tower so that each floor's rail stands over his crown before he breaks it; the arc's lay no longer widens the
+  glass. All three switches off; off, the view's numbers are the read file's. Reckoned by projection only when pushed, no frame drawn.
 - `s04-lens.new.scratch.ts`: a trial of `src/scenes/pinball/s04/lens.ts`.
 - `scene-pinball-kit-lens-late.e1.scratch.ts`: a trial of `tests/scene-pinball-kit-lens-late.test.ts`, for the trial `late.e1`.
 - `tests/zz-*.test.ts`: measuring probes (they print numbers; they prove nothing). They were run from the repo's `tests/` folder and import by
