@@ -1101,13 +1101,13 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'stamp', on: true, at: '33.4+', x: 484, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
   // He runs in and leaves the floor at (523,690) on 34.2: a small puff.
   { name: 'he leaves the floor', on: true, at: '34.2', x: 523, y: 690, deep: 0, turn: 0, holds: '34.2+', back: '34.3', blow: { dust: { reach: 50 }, rocks: false } },
-  // BAR 37. Struck on 37.3 the machine is driven back on its feet along y 722 (the ride below) and its back end goes through pillar 6 on 37.4: dust
-  // and small rocks at the pillar's foot. On 37.4+ it rocks back to its deepest lean with its feet planted: each hind foot stands on its own slab,
-  // and each is driven down and held tilted until it comes off the lean on 38.1. The hind prints are RECKONED from the machine's stand and the
-  // spread of its feet; the machine's own prints set them true.
+  // BAR 37. Struck on 37.3 the machine is driven back on its feet from (800,694) to (1200,722) (the ride below) and its back end goes through pillar 6 on 37.4: dust
+  // and small rocks at the pillar's foot. The pillar sets it one foothold forward, to (1160,722); on 37.4+ each hind foot stands on its own slab,
+  // and each is driven down and held tilted until 38.1. The hind prints are the machine's own spread, measured on its form standing level, about
+  // that stand; its keyed feet set the places and the frames true.
   { name: 'through pillar 6', on: true, at: '37.4', x: 1397, y: 722, deep: 0, turn: 0, holds: '37.4+', back: '38.1', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
-  { name: 'leans back, left hind', on: true, at: '37.4+', x: 1395, y: 914, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
-  { name: 'leans back, right hind', on: true, at: '37.4+', x: 1381, y: 528, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
+  { name: 'leans back, left hind', on: true, at: '37.4+', x: 1348, y: 926, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
+  { name: 'leans back, right hind', on: true, at: '37.4+', x: 1348, y: 531, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   // BAR 38. He dives over the machine and comes down on his feet at (1470,640) on the frame after 38.2: dust there, no rock. His hop on the spot lands
   // on 38.4: a small puff.
   { name: 'he lands from the dive', on: true, at: '38.2', after: 1, x: 1470, y: 640, deep: 0, turn: 0, holds: '38.3', back: '38.3+', blow: { dust: { reach: 100 }, rocks: false } },
@@ -1162,7 +1162,7 @@ export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
   // The blast of 33.4 drives the hull one foothold back on three feet, twelve frames from the frame after: dust round it, no rock.
   { name: 'blasted back', on: true, from: '33.4', to: '33.4+', after: 1, frames: 12, a: { x: 660, y: 704 }, b: { x: 700, y: 704 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // The straight left of 37.3 drives it back ten footholds along y 722 in footfalls, from the frame after: dust at each, no rock.
-  { name: 'driven back', on: true, from: '37.3', to: '37.4+', after: 1, frames: 34, a: { x: 800, y: 722 }, b: { x: 1200, y: 722 }, every: 3.4, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
+  { name: 'driven back', on: true, from: '37.3', to: '37.4+', after: 1, frames: 34, a: { x: 800, y: 694 }, b: { x: 1200, y: 722 }, every: 3.4, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // His slide of 42.1: from his first touch to the cleared ring where he rose.
   { name: 'his slide', on: true, from: '42.1', to: '42.1+', a: { x: 350, y: 517 }, b: { x: 275, y: 517 }, every: 3, blow: { dust: { reach: 70, lasts: 1 }, rocks: false } }
 ])

@@ -190,18 +190,18 @@ describe('the room on the cut of 53 bars', () => {
     expect(rings(3286).some((r) => r.y === 704)).toBe(false)
     expect(rings(3292).some((r) => r.y === 704 && r.x >= 660 && r.x <= 700)).toBe(true)
     expect([at(3303, 680, 1010), at(3306, 680, 1010)]).toEqual([false, true])
-    // The drive back of 37.3: ten footfalls and the first, eleven places from (800,722) to (1200,722), none before the frame after the blow.
+    // The drive back of 37.3: ten footfalls and the first, eleven places from (800,694) to (1200,722), none before the frame after the blow.
     expect(clock.at('37.3')).toBe(3715)
-    expect(rings(3715).some((r) => r.y === 722)).toBe(false)
-    expect(rings(3718).some((r) => r.y === 722 && r.x >= 800 && r.x < 900)).toBe(true)
+    expect(rings(3715).some((r) => r.y >= 694 && r.y <= 722 && r.x >= 800 && r.x <= 1200)).toBe(false)
+    expect(rings(3718).some((r) => r.y >= 694 && r.y < 702 && r.x >= 800 && r.x < 900)).toBe(true)
     expect(at(3752, 1200, 722)).toBe(true)
     // Pillar 6 on 37.4, and the lean of 37.4+: each hind foot on its own slab, down and held to 38.1, flat again after.
     expect(at(clock.at('37.4') + 3, 1397, 722)).toBe(true)
-    const left = room.roomDriven(1395, 914, 12, 0.5).slab, right = room.roomDriven(1381, 528, 12, 0.5).slab
+    const left = room.roomDriven(1348, 926, 12, 0.5).slab, right = room.roomDriven(1348, 531, 12, 0.5).slab
     expect(left).not.toBe(right)
     const held = room.roomSlabsAt(first('38.1') - 1)
-    expect(heightAt(held, left, 1395, 914)).toBeLessThan(-10)
-    expect(heightAt(held, right, 1381, 528)).toBeLessThan(-10)
+    expect(heightAt(held, left, 1348, 926)).toBeLessThan(-10)
+    expect(heightAt(held, right, 1348, 531)).toBeLessThan(-10)
     expect(room.roomSlabsAt(first('37.4+') - 1)).toBeUndefined()
     expect(room.roomSlabsAt(first('38.1+') + 1)).toBeUndefined()
   })
