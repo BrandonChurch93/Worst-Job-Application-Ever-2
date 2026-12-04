@@ -1,5 +1,5 @@
-// The pinball scene, the arrow's act 5 (pose brief of the pinball director, Dec 4): the point and the click. (Act 4, the held point, is struck: rulings 2, T19.)
-// CALL: `seatPose(pointClick({ n, land, click, glass, eye, point }), glass)` in a sequence's hero.ts `cursor(at)`.
+// The pinball scene, the arrow's acts 5 and 8 (pose brief of the pinball director, Dec 4): the point and the click; drawn back and loosed. (Act 4, the held point, is struck: rulings 2, T19.)
+// CALL: `seatPose(pointClick({ n, land, click, glass, eye, point }), glass)` in a sequence's hero.ts `cursor(at)`; act 8: `seatPose(drawBack({ n, aim, draw, click, glass, eye, point, from, after }), glass)`.
 // Owner: pin_pose_1. Plain functions of the scene's own frame n and of what the caller hands in. Nothing here keeps memory from frame to frame, so any frame draws alone.
 // No act changes his size or his shape: a Seat says only where his tip points, where his face looks and where his middle lies in the glass.
 //
@@ -94,3 +94,54 @@ export function pointClick(o: PointClick): Seat {
   if (o.after && o.n >= m.up) return mixSeat(pressed, o.after, ease((o.n - m.up + 1) / (m.done - m.up)))
   return pressed
 }
+
+export interface DrawBack {
+  n: number
+  // The frame he turns his tip up the wire, the frame the drawing back begins (the far door lights) and the frame of the click, read from the take by name by the caller.
+  aim: number
+  draw: number
+  click: number
+  glass: Glass
+  eye: V3
+  // The far place he aims at: HQ's door, up the wire.
+  point: V3
+  // What he does before the act, at this same frame (act 5 at the flipper under him). Left out: planted.
+  from?: Seat
+  // What he does after the click (act 6, point first), at this same frame. Left out: he keeps his aim.
+  after?: Seat
+  // Frames of the turn onto the far place (left out: 10) and how far his tip is drawn off it at the fullest, radians (left out: 0.2).
+  turn?: number
+  lean?: number
+  show?: number
+  up?: V3
+}
+
+// ACT 8, DRAWN BACK AND LOOSED (shot 4.5; the director's ruling of 2:16 AM MT Dec 4: a lean back and a growing tremble, turns only, with the few pixels his glass allows; no slide, no dart).
+// He turns his tip up the wire onto the far door and holds. From `draw` he leans back off his aim, slowly and then more, his middle against the rear of the glass, and trembles more and more.
+// On the click he is down on his aim at once, still, his middle forward: the same tap as act 5's, long drawn. What carries the drawing back round him (fire, lamp, spring, flipper) is others' work.
+export function drawBack(o: DrawBack): Seat {
+  const from = o.from ?? planted(o.glass, o.eye, o.up)
+  if (o.n < o.aim) return from
+  const on = aimed(o.glass, o.eye, o.point, o.show)
+  const turn = Math.max(1, Math.min(o.turn ?? 10, o.draw - o.aim))
+  if (o.n < o.aim + turn) return mixSeat(from, on, ease((o.n - o.aim + 1) / turn))
+  if (o.n < o.draw) return on
+  if (o.n < o.click) {
+    const k = clamp01((o.n - o.draw + 1) / Math.max(1, o.click - o.draw))
+    // The lean grows slowly and then more, as a string is drawn; the middle is back against the glass by the first third and stays there.
+    const pull = k * k
+    const { high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
+    const side = dot(cross(on.face, on.tip), high) >= 0 ? 1 : -1
+    const back = swung(on, on.face, side * (o.lean ?? 0.2) * pull)
+    return shaking({ ...back, shift: mul(back.tip, -SLACK * ease(k * 3)) }, o.n, pull)
+  }
+  const up = o.click + 3
+  const done = o.click + 9
+  const push = o.n < up ? 1 : 1 - ease((o.n - up + 1) / (done - up))
+  const loosed: Seat = { ...on, shift: mul(on.tip, SLACK * push) }
+  if (o.after && o.n >= up) return mixSeat(loosed, o.after, ease((o.n - up + 1) / (done - up)))
+  return loosed
+}
+
+// A tremble that changes no size: a small quick turn in his own plane. `much` 0 to 1. (His body's own tremble is not used: it takes room from the bore and his view would then draw him smaller.)
+const shaking = (s: Seat, n: number, much: number): Seat => swung(s, s.face, 0.05 * clamp01(much) * (Math.sin(n * 2.9) + 0.6 * Math.sin(n * 4.7 + 0.7)))
