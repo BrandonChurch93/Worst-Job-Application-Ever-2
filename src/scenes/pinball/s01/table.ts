@@ -3,6 +3,7 @@
 import { at, FPS } from '../clock'
 import { trackAt } from '../kit/path'
 import { drawTable, type TableAt } from '../kit/s01-table'
+import { all } from '../kit/table-lights'
 import type { Draw } from '../contract'
 
 // THE ONE TABLE OF NAMES of this sequence (rulings 1, R4): the take's names of the pinball builder's lists (2:07 and 2:26 AM MT Dec 4). A changed name is one
@@ -63,4 +64,4 @@ export const machineAt = (n: number): MachineAt => {
   }
 }
 
-export const draw: Draw = (a, out) => drawTable(machineAt(a.n), out)
+export const draw: Draw = (a, out) => { drawTable(machineAt(a.n), out); all(out, a.n) }
