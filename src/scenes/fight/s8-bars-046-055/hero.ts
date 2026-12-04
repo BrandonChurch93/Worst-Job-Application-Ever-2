@@ -5,7 +5,12 @@ import { since } from '../clock'
 import type { At, Draw, Where } from '../contract'
 import { heroCrater, heroPalms, heroPosed, heroShape } from '../kit/hero'
 
-const pose = (a: At) => heroFinish(beat(a.bar, a.beat))
+const BREATH = { frames: 12.5, still: 0.5, puff: 0.35, hip: 3, stretch: 0.03 }
+const breath = (a: At): number => { const u = (a.frames - 1 - a.local - BREATH.still) / BREATH.frames; return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) }
+const pose = (a: At) => {
+  const p = heroFinish(beat(a.bar, a.beat)), k = breath(a)
+  return k === 0 ? p : { ...p, puff: p.puff + BREATH.puff * k, hip: [p.hip[0], p.hip[1] + BREATH.hip * k] as [number, number], stretch: p.stretch + BREATH.stretch * k }
+}
 
 const lit = (a: At): number => 1 - Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(55, 4)) / (beat(55, 4.5) - beat(55, 4))))
 
