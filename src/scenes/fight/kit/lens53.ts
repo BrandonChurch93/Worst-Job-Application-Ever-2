@@ -45,6 +45,7 @@ const HULL: Glass = { on: 'arena', at: [600, 547], lift: 75, az: -72, el: 3, tal
 const LEAP: Glass = { ...FOOT, at: [300, 545], lift: 110, el: 8, tall: 375 }
 const HIT: Glass = { ...FOOT, at: [665, 590], lift: 215, el: 8, tall: 545 }
 const ROOM: Glass = { on: 'arena', at: [960, 540], lift: 60, az: -90, el: 30, tall: 1100, fov: 36, open: 0 }
+const FAR: Glass = { on: 'arena', at: [1200, 560], lift: 87, az: -152, el: 19.7, tall: 590, fov: 6, open: 0 }
 
 export const ROWS53: readonly Row53[] = [
   { id: 'B1-click', from: '9.1', until: '10.1', a: { on: 'arena', at: [1150, 560], lift: 130, az: -100, el: 55, tall: 380, fov: 40, open: 0 } },
@@ -72,7 +73,8 @@ export const ROWS53: readonly Row53[] = [
   { id: 'S7-leap', from: '49.1', until: '49.2', a: { ...LEAP, over: [0.05, 0.88], ease: [0, 1] }, b: HIT },
   { id: 'S7-hit', from: '49.2', until: '49.2e', a: HIT },
   { id: 'S7-back', from: '49.2e', until: '49.3e', a: { ...HIT, ease: [0, 1] }, b: ROOM, jolt: ['49.2e', '49.3'] },
-  { id: 'S7-room', from: '49.3e', until: '50.1', a: ROOM }
+  { id: 'S7-room', from: '49.3e', until: '50.1', a: ROOM },
+  { id: 'E1-far', from: '50.1', until: '51.3', a: FAR }
 ]
 
 export function rowAt53(n: number): Row53 | null {
