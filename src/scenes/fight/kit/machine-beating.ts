@@ -32,7 +32,7 @@ export interface RoundOne {
   home: { x: number; y: number; heading: number }
   press: { dips: string; glass: string; leans: number; steps: number; moves: number; swing: readonly number[]; lamps: number; over: number }
   lid: { fore: readonly [number, number, number]; left: readonly [number, number, number]; high: readonly [number, number, number]; run: number }
-  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number }
+  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number; keeps?: number; leads?: number }
   tell: { lamps: number; eye: number }
   rockets: { pod: readonly [number, number, number]; sky: number; up: number; down: number; pace: number; long: number; shots: readonly Rocket[] }
   turn: { to: { x: number; y: number }; heading: number; walks: readonly [string, string]; from: string; until: string; steps: number; moves: number; trod: number }
@@ -45,7 +45,7 @@ export const ROUND_ONE: RoundOne = {
   home: { x: 1150, y: 560, heading: 180 },
   press: { dips: '9.2+', glass: '9.3', leans: 0.24, steps: 3, moves: 0.5, swing: [0.8, 1], lamps: 2.2, over: 4 },
   lid: { fore: [9.97, 0.25, 8.99], left: [-34.86, 69.31, -1.91], high: [132.28, 1.89, 68.71], run: 69 },
-  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6 },
+  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6, keeps: 3, leads: 10 },
   tell: { lamps: 2.2, eye: 1.8 },
   rockets: {
     pod: [-70, 0, 190], sky: 1500, up: 16, down: 10, pace: 40, long: 0.3,
@@ -185,7 +185,7 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     lamps[LAMP.greaves] = lamp
     lamps[LAMP.knees] = lamp
     lamps[LAMP.hull] = mix(1, Q.lamps, ease(ramp(n, Q.dips, Q.glass)) * (1 - unit((n - shuts) / Q.over)))
-    const calm = o === null ? null : n < at(P.stamps[0]) ? calmShare(o, OLD.rear(0), Infinity, S.legs) : n < at(W.notches[0]!) ? calmShare(o, OLD.rear(0), OLD.slam(1), P.legs) : calmShare(o, OLD.swipe(0), OLD.swipe(1), W.legs)
+    const calm = o === null ? null : n < at(P.stamps[0]) ? calmShare(o, OLD.rear(0) + (n <= at(S.lands) ? S.keeps ?? 0 : 0), Infinity, S.legs) : n < at(W.notches[0]!) ? calmShare(o, OLD.rear(0), OLD.slam(1), P.legs) : calmShare(o, OLD.swipe(0), OLD.swipe(1), W.legs)
     const plain: Partial<MachineStates> = {
       lamps, eye: Math.max(mix(1, L.tell.eye, waits), mix(1, C.eye, up)),
       glass: glass(n),
@@ -198,6 +198,7 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     return {
       ...p, old: first(o),
       ...(calm !== null ? { calm } : {}),
+      ...(calm !== null && L.slam.leads !== undefined && n <= at(L.slam.lands) ? { leads: L.slam.leads } : {}),
       ...(he ? { him: { x: he.x, y: he.y } } : {}),
       turret: up,
       big: up > 0 ? blast(n, p) : null,
