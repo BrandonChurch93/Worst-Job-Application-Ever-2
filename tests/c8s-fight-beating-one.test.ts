@@ -53,6 +53,18 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     f.room.updateMatrixWorld(true)
     return boxOf(f.look.object.getObjectByName(name)!)
   }
+  it('the foot of the slam gains height where it stood before it is carried over: while it is lower than 40 its middle is within 16 of its standing place', () => {
+    const rest = footAt(at(S.rises))
+    let far = 0, left = 0
+    for (let n = at(S.rises) + 1; n < hit - 2; n++) {
+      const b = footAt(n)
+      if (!left && b.low > 3) left = n
+      if (b.low < 40) far = Math.max(far, Math.hypot(b.x - rest.x, b.y - rest.y))
+    }
+    expect(far).toBeLessThan(16)
+    expect(left).toBeGreaterThan(at(S.rises))
+    expect(left).toBeLessThanOrEqual(at(S.rises) + 14)
+  })
   it('it stands at home through the press and on the stand of the slam from the beat the foot waits', () => {
     const home = one.stand(at(ROUND_ONE.press.dips))
     expect(home.x).toBe(ROUND_ONE.home.x); expect(home.y).toBe(ROUND_ONE.home.y)
@@ -65,7 +77,10 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     console.log(`PRINT slam, contact ${hit}, his place (${S.on.x},${S.on.y}): ${rows.join('; ')}; the print on the floor: middle (${print.x.toFixed(0)},${print.y.toFixed(0)}), ${print.wide.toFixed(0)} by ${print.tall.toFixed(0)}`)
     for (let n = at(S.walks[1]) + 2; n <= at(S.rises); n += 4) expect(footAt(n).low).toBeLessThan(3)
     const top = hit - 2 - S.hangs + 1
-    for (let n = at(S.rises) + 3; n <= top; n++) expect(footAt(n).low).toBeGreaterThan(footAt(n - 1).low)
+    let left = at(S.rises) + 1
+    while (left < top && footAt(left).low <= 3) left++
+    expect(left).toBeLessThanOrEqual(at(S.rises) + 14)
+    for (let n = left + 1; n <= top; n++) expect(footAt(n).low).toBeGreaterThan(footAt(n - 1).low)
     const still = stillAtTop((n) => footAt(n).low, at(S.rises), hit)
     console.log(`PRINT slam: rises from ${at(S.rises)}, at its top from ${top}, still ${still} frames, falls from ${hit - 2}`)
     expect(still).toBeLessThanOrEqual(S.hangs)

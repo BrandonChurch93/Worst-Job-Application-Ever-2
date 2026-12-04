@@ -129,6 +129,7 @@ export interface Stance {
   cap?: { x: number; y: number; z: number; roll?: number; pitch?: number; turn?: number }
   shed?: { since: number; to: Spot }
   calm?: number
+  leads?: number
   blast?: { x: number; y: number }
   torn?: { by: Spot; spin: number; size?: number; gone?: boolean }
   glare?: number
@@ -736,7 +737,10 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     }
     if (legs) for (const l of legs) {
       inRoom(m, l.o).decompose(AT, TURN, SIZE)
-      const to = new THREE.Matrix4().compose(AT.lerp(l.p, s.calm!), TURN.slerp(l.q, s.calm!), SIZE)
+      const high = s.leads === undefined ? null : mix(AT.z, l.p.z, Math.pow(s.calm!, s.leads))
+      AT.lerp(l.p, s.calm!)
+      if (high !== null) AT.z = high
+      const to = new THREE.Matrix4().compose(AT, TURN.slerp(l.q, s.calm!), SIZE)
       if (l.o.parent) to.premultiply(inRoom(m, l.o.parent).invert())
       to.decompose(l.o.position, l.o.quaternion, l.o.scale)
     }
