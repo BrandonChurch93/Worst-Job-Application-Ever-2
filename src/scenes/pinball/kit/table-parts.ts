@@ -217,7 +217,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  floorsOnCrown: each glass floor of his column in HQ's front breaks as his crown comes through its foot, thrown outward and down (off: one name
  *  ahead of him and along the front, as before);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, floorsOnCrown: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, floorsOnCrown: false, shaftFloorTorn: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -557,6 +557,30 @@ export const STRUCK = {
   spin: [[2.4, 1.6], [3.4, 2.6], [1.8, 1.1], [4, 3.2]] as [number, number][],
   left: 0.7, right: 1.3, lee: 0.3, near: 1, far: 1.3, slow: 0.3, odd: [0.8, 1.3] as [number, number], even: 0.7, rows: 0.45, back: 0
 }
+// THE SHAFT'S FLOOR IS TORN OPEN ROUND HIM (T125 mm, nn), behind this kit's switch `shaftFloorTorn`; off, the shaft's floor is as it was. The
+// shaft has ONE floor: the lowest room's own carpet drawn out to the shaft's back, at the band's upper edge. He comes up from behind the band
+// through it, and a lens that looks down on it lost all of his glass under it. With the switch on, from the frame of the take's name on which
+// his crown is through it (the lowest struck floor's name) the floor is torn open round the place he comes up: a hole of `wide` to
+// `wide + more` balls about his middle (wider than his glass), ragged, never nearer a wall of the shaft than `rim` balls, so that what is left
+// is a ragged rim along the walls and in the corners; it stays open. The torn slab is `thick` pixels thick and its torn edge is a face of
+// the shaft's own wall at `edge` of its tone, so that the edge is seen from above and edge on. Before that frame the floor is whole, as it
+// was. `steps`: how many places round him the edge is cut at; `least`: the least share of the way to the wall the hole reaches.
+// `pit`: how far over the band's foot the dark well under the hole has its bed, pixels; `dark`: the share of the wall's tone the well keeps.
+export const TORN_FLOOR = { wide: 0.62, more: 0.22, rim: [0.03, 0.11] as [number, number], thick: 4, edge: 0.2, steps: 44, least: 0.5, pit: 3, dark: 0.07 }
+/** The torn edge of the shaft's floor round his place (`hx`, `hy`), the shaft's walls at `xa`, `xb`, `y0`, `y1`, all in one frame, pixels: for each
+ *  way round him the place of the hole's edge and the place of the wall behind it. */
+export const shaftFloorRing = (hx: number, hy: number, xa: number, xb: number, y0: number, y1: number): { hole: [number, number]; wall: [number, number] }[] => {
+  const T = TORN_FLOOR
+  // How far it is from him to the shaft's wall along a way, and the ways round him: even steps and the four corners.
+  const reach = (a: number): number => { const dx = Math.cos(a), dy = Math.sin(a); return Math.min(dx > 1e-9 ? (xb - hx) / dx : dx < -1e-9 ? (xa - hx) / dx : Infinity, dy > 1e-9 ? (y1 - hy) / dy : dy < -1e-9 ? (y0 - hy) / dy : Infinity) }
+  const ways = [...Array.from({ length: T.steps }, (_, k) => (k / T.steps) * 2 * Math.PI - Math.PI), ...([[xa, y0], [xb, y0], [xb, y1], [xa, y1]] as [number, number][]).map(([x, y]) => Math.atan2(y - hy, x - hx))].sort((p, q) => p - q)
+  const rag = (k: number, e: number): number => { const v = Math.sin(k * 12.9898 + e * 78.233) * 43758.5453; return v - Math.floor(v) }
+  return ways.map((a, k) => {
+    const d = reach(a)
+    const r = Math.max(T.least * d, Math.min((T.wide + T.more * rag(k, 1)) * BALL, d - (T.rim[0] + (T.rim[1] - T.rim[0]) * rag(k, 2)) * BALL))
+    return { hole: [hx + r * Math.cos(a), hy + r * Math.sin(a)], wall: [hx + d * Math.cos(a), hy + d * Math.sin(a)] }
+  })
+}
 const floorsOn = (): boolean => (KIT_SWITCH as { floorsOnCrown?: boolean }).floorsOnCrown === true
 const columnNames = (): string[] => (floorsOn() ? STRUCK.names : COLUMN.names)
 /** The take's name glass floor k of his column (1 the lowest, 4 the top) goes on: by the switch `floorsOnCrown`. */
@@ -586,7 +610,7 @@ interface Holed { mesh: THREE.Mesh; whole: Float32Array; holed: Float32Array; fl
 // A bay's length of a room, flung; a floor's length of the shaft seen behind it; the lid over the highest open floor.
 interface Crumb { o: THREE.Object3D; c: THREE.Vector3; floor: number; v: [number, number, number]; steel?: boolean; spin?: [number, number] }
 interface Flung { o: THREE.Object3D; c: THREE.Vector3; v: [number, number, number, number]; upright: boolean; inner: boolean; floor?: number }
-const blownOut = new WeakMap<THREE.Object3D, { cut: Holed[]; flung: Flung[]; crumbs: Crumb[]; shaft: THREE.Object3D[]; lids: THREE.Object3D[]; out: boolean; column: number; rooms: boolean; xa: number; xb: number; floor: number; foot: number; rise: number; made: THREE.BufferGeometry[] }>()
+const blownOut = new WeakMap<THREE.Object3D, { floors?: { whole: THREE.Object3D; torn: THREE.Object3D; from: number }; cut: Holed[]; flung: Flung[]; crumbs: Crumb[]; shaft: THREE.Object3D[]; lids: THREE.Object3D[]; out: boolean; column: number; rooms: boolean; xa: number; xb: number; floor: number; foot: number; rise: number; made: THREE.BufferGeometry[] }>()
 const blown: PartMaker = {
   key: (s, ctx) => { const k = oldHq.key(s, ctx); return k ? `blown-5|${k}` : k },
   make(s, ctx) {
@@ -691,6 +715,7 @@ const blown: PartMaker = {
     const crumbs: Crumb[] = []
     const shaft: THREE.Object3D[] = []
     const lids: THREE.Object3D[] = []
+    let floors: { whole: THREE.Object3D; torn: THREE.Object3D; from: number } | undefined
     const yW = yG + COLUMN.deep
     const yS = p1[1] + COLUMN.back * BALL
     const roomsOf = (mesh: THREE.Mesh): { inside: number[]; cross: number[] }[] => {
@@ -820,8 +845,45 @@ const blown: PartMaker = {
       const flat = (z: number) => (x: number, y: number): [number, number, number] => [within(x), far(y), z]
       const [tb, ts, tl] = COLUMN.tone
       const lays: [number[], (x: number, y: number, z: number) => [number, number, number], boolean, number?][] = [[wall, back, false, tb], [wall, side(xa), false, ts], [wall, side(xa), true, ts], [wall, side(xb), false, ts], [wall, side(xb), true, ts]]
-      if (j === 0) { const carpet = level(z0 + 0.5); lays.push([carpet, flat(z0 + 0.5), false], [carpet, flat(z0 + 0.5), true]) }
+      const carpet = j === 0 ? level(z0 + 0.5) : []
+      // The shaft's floor torn open round him (the switch shaftFloorTorn): where he comes up through it, in this part's frame.
+      const name = STRUCK.names[0]!
+      const he = j === 0 && KIT_SWITCH.shaftFloorTorn && has(name) && carpet.length > 0 && wall.length > 0 ? localBalls(z, ballAt(at(name)).x, ballAt(at(name)).y) : undefined
+      const torn = he !== undefined && he[0] > xa && he[0] < xb && he[1] > yG && he[1] < yS
+      if (j === 0 && !torn) lays.push([carpet, flat(z0 + 0.5), false], [carpet, flat(z0 + 0.5), true])
       shaft.push(laid(mesh, `hq.shaft.${j}`, lays, c))
+      if (torn) {
+        const T = TORN_FLOOR
+        const [hx, hy] = he
+        const zt = z0 + 0.5
+        const ring = shaftFloorRing(hx, hy, xa, xb, yG, yS)
+        // One triangle of the torn slab, both of its faces: a triangle of the source laid with its corners on three given places.
+        const open: [number[], (x: number, y: number, z: number) => [number, number, number], boolean, number?][] = []
+        const tri = (from: number, a: [number, number, number], b: [number, number, number], d: [number, number, number], tone?: number): void => {
+          for (const P of [[a, b, d], [a, d, b]]) { let i = 0; open.push([[from], () => P[i++ % 3]!, false, tone]) }
+        }
+        ring.forEach((p, k) => {
+          const q = ring[(k + 1) % ring.length]!
+          for (const zz of [zt, zt - T.thick]) {
+            tri(carpet[0]!, [...p.hole, zz], [...p.wall, zz], [...q.wall, zz])
+            tri(carpet[0]!, [...p.hole, zz], [...q.wall, zz], [...q.hole, zz])
+          }
+          tri(wall[0]!, [...p.hole, zt], [...q.hole, zt], [...q.hole, zt - T.thick], T.edge)
+          tri(wall[0]!, [...p.hole, zt], [...q.hole, zt - T.thick], [...p.hole, zt - T.thick], T.edge)
+        })
+        // Under the hole a dark well through the band: a bed a little over the band's foot and the back and the two sides down to it, so that
+        // the eye falls into shade and not out through the band onto the old house's inner walls.
+        const zp = zA - DOORS.plateH * BALL + T.pit
+        const corners: [number, number][] = [[xa, yG], [xa, yS], [xb, yS], [xb, yG]]
+        tri(wall[0]!, [xa, yG, zp], [xb, yG, zp], [xb, yS, zp], T.dark)
+        tri(wall[0]!, [xa, yG, zp], [xb, yS, zp], [xa, yS, zp], T.dark)
+        corners.slice(1).forEach((b, k) => {
+          const a = corners[k]!
+          tri(wall[0]!, [...a, zt], [...b, zt], [...b, zp], T.dark)
+          tri(wall[0]!, [...a, zt], [...b, zp], [...a, zp], T.dark)
+        })
+        floors = { whole: laid(mesh, 'hq.shaft.floor', [[carpet, flat(zt), false], [carpet, flat(zt), true]], c), torn: laid(mesh, 'hq.shaft.torn', open, c), from: columnNames().filter((nm) => has(nm) && at(nm) <= at(name)).length }
+      }
       const ceiling = level(z0 + fh - 3.5)
       lids.push(laid(mesh, `hq.shaft.lid.${j}`, [[ceiling, flat(z0 + fh - 0.3), false, tl], [ceiling, flat(z0 + fh - 0.3), true, tl]], c))
       // On his crown: the lid under the next floor's foot breaks with that floor, in its lengths, a front row and a back row.
@@ -929,7 +991,7 @@ const blown: PartMaker = {
       cut.push({ mesh: frame, whole, holed: pos.slice(), bars })
       pos.set(whole)
     }
-    blownOut.set(o, { cut, flung, crumbs, shaft, lids, out: false, column: 0, rooms: false, xa, xb, floor: p0[2], foot: zA, rise: fh, made })
+    blownOut.set(o, { floors, cut, flung, crumbs, shaft, lids, out: false, column: 0, rooms: false, xa, xb, floor: p0[2], foot: zA, rise: fh, made })
     return o
   },
   pose(o, s, ctx) {
@@ -981,6 +1043,8 @@ const blown: PartMaker = {
       // The shaft behind each floor that went, the lid over the highest of them, and each room's lengths in flight.
       w.shaft.forEach((m, j) => { m.visible = rooms && column > j })
       w.lids.forEach((m, j) => { m.visible = rooms && column === j + 1 })
+      // The shaft's floor (the switch shaftFloorTorn): whole until his crown is through it, torn open round him from then on.
+      if (w.floors) { const open = column >= w.floors.from; w.floors.whole.visible = rooms && column > 0 && !open; w.floors.torn.visible = rooms && column > 0 && open }
       for (const f of w.crumbs) {
         const t = (gone[f.floor] ?? -1) < 0 ? -1 : gone[f.floor]! + GLASS_OUT.lead / take.fps
         const u = t < 0 ? 1 : t / (COLUMN.life / take.fps)
