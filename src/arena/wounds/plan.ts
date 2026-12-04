@@ -8,7 +8,7 @@ import { slabAt } from '../lava/slabs'
 import { KEEP, nearKeep, pushClear } from '../clear'
 import { PAGE } from '../layout'
 import { SOLID } from '../../boss/tune'
-import { ARROW, FINISH, arrowHalts, arrowPasses, byFinish, nearArrow, offArrow } from './arrow'
+import { ARROW, FINISH, arrowHalts, arrowPasses, asJoin, byFinish, inBoxes, nearArrow, offArrow, pushOff, restsAsJoin, restsAt, type Halt } from './arrow'
 
 export const fps = SCENE.fps
 const HOME = { x: 960, y: 548 } as const
@@ -253,11 +253,30 @@ function arcs(out: Crack[], seed: number, at: (angle: number, i: number) => { x:
 }
 
 // No crack runs under the arrow where it rests afterwards: there the crack bends round the clear ground and lies beside it.
-function beside(c: Crack): Crack {
+// By the two boxes of the walk (BOXES in arrow.ts; the Builder, 3:26 and 3:42 AM MT, December 2): a crack that lies in their picture, on the join's rests or on the film's, is laid
+// as the join had it, whole, so the ground round the words is the ground he saw; where such a crack would then run under a place the arrow rests at now, it breaks off at the
+// clear ground and goes on beyond it (its ends thinned over three points). Every other crack bends round his rests as before.
+function beside(c: Crack): Crack[] {
+  const now = besideOf(c, arrowHalts())
+  if (restsAsJoin()) return [now]
+  const P = (p: { x: number; y: number; w: number }): boolean => inBoxes(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.w / 2)
+  const was = besideOf(c, asJoin())
+  if (!was.pts.some(P) && !now.pts.some(P)) return [now]
+  const more = c.hot > 0 ? ARROW.hot : 0
+  const under = (p: { x: number; y: number; w: number }): boolean => arrowHalts().some((a) => a.to >= c.born && Math.hypot(p.x + PAGE.w / 2 - a.x, PAGE.h / 2 - p.y - a.y) < a.gap + p.w / 2 + more)
+  const out: Crack[] = []
+  let run: Crack['pts'] = []
+  const close = (): void => { if (run.length > 1) out.push({ ...was, pts: run }); run = [] }
+  was.pts.forEach((p) => { if (under(p)) close(); else run.push(p) })
+  close()
+  if (out.length === 1 && out[0]!.pts.length === was.pts.length) return [was]
+  return out.map((k) => ({ ...k, pts: k.pts.map((p, i) => ({ ...p, w: p.w * Math.min(1, (Math.min(i, k.pts.length - 1 - i) + 1) / 3) })) }))
+}
+function besideOf(c: Crack, list: readonly Halt[]): Crack {
   const pts = c.pts.map((p) => ({ ...p, x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y }))
   // A glowing one keeps further off than a dry one.
   const more = c.hot > 0 ? ARROW.hot : 0
-  for (const a of arrowHalts()) {
+  for (const a of list) {
     if (a.to < c.born) continue
     // The crack's nearest point to the halt, and the side of the halt it passes on.
     let near = Infinity, at = 0
@@ -278,7 +297,7 @@ function beside(c: Crack): Crack {
     }
   }
   // Whatever is still inside a gap is moved straight out of it.
-  return { ...c, pts: pts.map((p) => { const q = offArrow(p.x, p.y, c.born, p.w / 2 + more); return { ...p, x: lx(Math.min(PAGE.w - 4, Math.max(4, q.x))), y: ly(Math.min(PAGE.h - 4, Math.max(4, q.y))) } }) }
+  return { ...c, pts: pts.map((p) => { const q = pushOff(list, p.x, p.y, c.born, p.w / 2 + more); return { ...p, x: lx(Math.min(PAGE.w - 4, Math.max(4, q.x))), y: ly(Math.min(PAGE.h - 4, Math.max(4, q.y))) } }) }
 }
 // The cracks round a hole: a broken ring outside its rim and rays that run out from it, forking as they go.
 export function cracksOf(o: Hole): Crack[] {
@@ -294,7 +313,7 @@ export function cracksOf(o: Hole): Crack[] {
     const from = onEdge(o, a - o.dir, 1.04)
     run(out, o.id, j + 1, from.x, from.y, a, o.r * span(C.ray, h(o.id, 180 + j, 304)), C.wide, 1, { born: o.born, hot: slam ? 1 : 0.55, cool: 1.4, kept: slam ? WOUND.slam.kept : 0.14, glow: slam ? WOUND.slam.glow : 0 }, 6)
   }
-  return out.map(beside)
+  return out.flatMap(beside)
 }
 
 // The middle of the slam: between the two feet, in the arena's frame; and the frame they land.
@@ -334,7 +353,7 @@ export function slamCracks(): Crack[] {
       run(out, 980 + k, 1, at.x + Math.cos(a) * d, at.y + Math.sin(a) * d, a + 1.7 * (h(k, 3, 373) - 0.5), span(N.hairLong, h(k, 4, 373)), N.hairWide, 1, { born: SLAM_AT.frame + 3, hot: 0, cool: 1, kept: 0, glow: 0 }, 6)
     }
   }
-  return out.map(beside)
+  return out.flatMap(beside)
 }
 
 // Plates of floor the slam lifts along its widest cracks, tipped up at the crack and away from it, on one side or the other.
@@ -479,7 +498,7 @@ export function trenchGlass(line: readonly Station[]): Lump[] {
     const x = s.x + side * s.nx * far, y = s.y + side * s.ny * far
     const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
     if (px < size || px > PAGE.w - size || py < size || py > PAGE.h - size) return
-    if (arrowHalts().some((q) => Math.hypot(q.x - px, q.y - py) < S.clear + size / 2)) return
+    if (restsAt(px, py, size / 2).some((q) => Math.hypot(q.x - px, q.y - py) < S.clear + size / 2)) return
     const slab = slabOf(px, py)
     if (slab < 0) return
     out.push({ hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size, flat: 0.62 + 0.3 * h(i, 5, 360), air: 0, high: 0, spin: 0, turn: 6.283 * h(i, 8, 360), pale: 1, slab, glass: true })
