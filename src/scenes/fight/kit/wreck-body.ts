@@ -13,6 +13,7 @@ import type { Kit } from '../../../arena/props'
 import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import type { BossView } from '../../../boss/view'
 import type { Age, WreckState } from './wreck-layer'
+import { CRACK_SETS, makeCracks, type Cracks } from './wreck-cracks'
 
 export interface WreckPose {
   // How far a low lens stands things upright (0 to 1), and how far the lens has faded each pillar out of its way (by the pillar's id): as the room is posed.
@@ -30,6 +31,8 @@ export interface WreckBody {
   // Each thrown piece of the last beam, on a clock of its own: `after`, seconds after the first hit at which it leaves the floor; `x`, `y`, where (page pixels); `born`, the old
   // frame it is first seen on; `rest`, the old frame by which all of its old burst lies.
   fliers: readonly { mesh: THREE.InstancedMesh; at: number; after: number; x: number; y: number; born: number; rest: number }[]
+  // The cracks of light in the floor (CRACK_SETS): hung in the old wounds' own space, so they lean as the floor leans.
+  cracks: readonly Cracks[]
 }
 
 // What one pane is made of in a set of stands, in the order stands.ts places it: two groups of standing shards, two meshes of lying shards, three of the burst.
@@ -104,7 +107,7 @@ interface Ride {
 }
 // A THROWN PIECE FLIES WHEN THE MACHINE IS THERE. The old film throws its five sprays off the whole length of the furrow; in the scene the blast carries the machine along it from
 // the first hit to the second and breaks it four times more at the far end. So each thrown piece has a clock of its own, by where it leaves the floor: left of CARRIED it flies as
-// the machine passes it, on the half beat nearest (the machine's place a straight line in time from `carry.from` on the first hit to `carry.to` on the second); from CARRIED on it
+// the machine passes it, on the first half beat on which the machine has reached it (the machine's place a straight line in time from `carry.from` on the first hit to `carry.to` on the second); from CARRIED on it
 // flies on one of the machine's later breaks at the far end, each old spray on its own (`far`, in the old order), as many frames after the hit as the old film throws it after
 // its break. The flight itself is the old film's, frame for frame, read once when the body is made; where it comes to lie is the old film's place.
 const CARRIED = 1600, HALF_BEATS = 6
@@ -187,7 +190,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
           const path = paths[n]!.get(i)!, born = first[n]![i]!, x = path[12]! + PAGE.w / 2, y = PAGE.h / 2 - path[13]!
           const dx = carry.to[0] - carry.from[0], dy = carry.to[1] - carry.from[1]
           const share = Math.min(1, Math.max(0, ((x - carry.from[0]) * dx + (y - carry.from[1]) * dy) / (dx * dx + dy * dy)))
-          const when = x < CARRIED ? (Math.min(HALF_BEATS - 1, Math.round(share * HALF_BEATS)) / HALF_BEATS) * after[1]! : far[w.index]! + (born - w.lo) / fps
+          const when = x < CARRIED ? (Math.ceil(share * HALF_BEATS - 1e-9) / HALF_BEATS) * after[1]! : far[w.index]! + (born - w.lo) / fps
           fliers.push({ mesh, at: i, after: when, x, y, born, rest, path, lies: lies.slice(k * 16, k * 16 + 16) })
         })
       })
@@ -215,6 +218,9 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     for (const b of s.bodies) { b.stump.visible = false; b.half.visible = false }
     return { ...s, sheet: s.sheets.find((x) => x.g.index === index) ?? null, innerSheet: inner.sheets.find((x) => x.g.index === index) ?? null }
   })
+  // The cracks of light: hung last, after everything of the old film has been found in the old body.
+  const cracks = CRACK_SETS.map(makeCracks)
+  for (const c of cracks) wounds.object.add(c.object)
   const axis = new THREE.Vector3()
   const hide = (list: readonly THREE.Object3D[]): void => { for (const o of list) o.visible = false }
 
@@ -259,6 +265,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
         p.mesh.instanceMatrix.needsUpdate = true
       }
     })
+    cracks.forEach((c, i) => c.pose(state.cracks[i] ?? { reach: 0, glow: 0 }))
     if (how.slabs) rafts.forEach((r, i) => { const m = how.slabs![i]; if (m) { r.matrix.copy(m); r.matrixWorldNeedsUpdate = true } })
     // Each pillar by its own age.
     inner.bodies.forEach((b, n) => {
@@ -298,6 +305,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     pose,
     rides: rides.map((r) => ({ heap: r.heap, index: r.index, lo: r.lo, rest: r.rest, pieces: r.parts.flatMap((p) => p.at.map((at) => ({ mesh: p.mesh, at }))) })),
     fliers: fliers.map((f) => ({ mesh: f.mesh, at: f.at, after: f.after, x: f.x, y: f.y, born: f.born, rest: f.rest })),
-    dispose(): void { wounds.dispose(); for (const o of own) o.stands.dispose() }
+    cracks,
+    dispose(): void { wounds.dispose(); for (const c of cracks) c.dispose(); for (const o of own) o.stands.dispose() }
   }
 }

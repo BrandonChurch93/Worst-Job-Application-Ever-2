@@ -10,6 +10,7 @@ import { MACHINE_CARRY, PART, burstsAfter, burstsAt, farAfter, lastBeam, parts, 
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
+import { CRACK_SETS, cracksAt, makeCracks } from '../src/scenes/fight/kit/wreck-cracks'
 
 await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
 
@@ -89,9 +90,13 @@ describe('the wreck layer state', () => {
     expect(wreckStateAt(secondsOf('30.1'), secondsOf).bursts).toEqual([null, null, null, null, null])
     expect(wreckStateAt(secondsOf(BORDER) - 0.7, secondsOf).toBorder).toBeCloseTo(0.7, 9)
     expect(wreckStateAt(secondsOf(BORDER), secondsOf).toBorder).toBe(0)
-    // The furrow's head is at the first burst's old place on 52.1, and the old film's last break stands on the hull's burst: the floor's frame there is the old break itself.
+    // The furrow's head goes with the machine (47 old pixels a frame from x 680 on the old fire): at x 870 on 52.1, at x 1700 on 52.4; and the old film's last break stands on
+    // the hull's burst: the floor's frame there is the old break itself.
     const at = burstsAt()
-    expect(at[0]).toBeGreaterThan(CUE.FIRE + 9)
+    expect(680 + (at[0]! - CUE.FIRE) * 47.1).toBeGreaterThan(820)
+    expect(680 + (at[0]! - CUE.FIRE) * 47.1).toBeLessThan(920)
+    expect(680 + (at[1]! - CUE.FIRE) * 47.1).toBeGreaterThan(1650)
+    expect(680 + (at[1]! - CUE.FIRE) * 47.1).toBeLessThan(1750)
     expect(at[4]).toBeCloseTo(BREAKS[4]!, 6)
     at.forEach((f, i) => { expect(f).toBeGreaterThanOrEqual(CUE.FIRE); if (i) expect(f).toBeGreaterThan(at[i - 1]!) })
   })
@@ -296,13 +301,20 @@ describe('the wreck body', () => {
     try {
       const mine = many(w.object), olds = many(c.object), after = burstsAfter(), far = farAfter(), first = secondsOf(BURST_HITS[0]), half = after[1]! / 6
       const machineAt = (t: number): [number, number] => { const k = Math.min(1, Math.max(0, t / after[1]!)); return [MACHINE_CARRY.from[0] + (MACHINE_CARRY.to[0] - MACHINE_CARRY.from[0]) * k, MACHINE_CARRY.from[1] + (MACHINE_CARRY.to[1] - MACHINE_CARRY.from[1]) * k] }
+      // How far along the machine's straight line a place lies, 0 at the machine's place on 52.1 and 1 at its place on 52.4 (the foot of the perpendicular from the place).
+      const dx = MACHINE_CARRY.to[0] - MACHINE_CARRY.from[0], dy = MACHINE_CARRY.to[1] - MACHINE_CARRY.from[1]
+      const along = (x: number, y: number): number => Math.min(1, Math.max(0, ((x - MACHINE_CARRY.from[0]) * dx + (y - MACHINE_CARRY.from[1]) * dy) / (dx * dx + dy * dy)))
+      expect(machineAt(after[1]! / 2)).toEqual([MACHINE_CARRY.from[0] + dx / 2, MACHINE_CARRY.from[1] + dy / 2])
       const off: number[] = []
       for (const f of w.fliers) {
         if (f.x < 1600) {
-          // On a half beat from 52.1 to 52.3+, and the machine no further along the furrow from it than half a beat's carry and the piece's own way off the line (pieces left of the machine's first place fly on 52.1).
+          // On a half beat from 52.1 to 52.4: the first on which the machine has come abreast of it, so the machine is never short of it and never further past it than half a
+          // beat's carry (pieces left of the machine's first place fly on 52.1).
           expect(f.after / half).toBeCloseTo(Math.round(f.after / half), 6)
-          expect(f.after).toBeLessThan(after[1]! - half / 2)
-          off.push(Math.abs(machineAt(f.after)[0] - Math.max(f.x, MACHINE_CARRY.from[0])))
+          expect(f.after).toBeLessThan(after[1]! + 1e-6)
+          const past = f.after / after[1]! - along(f.x, f.y)
+          expect(past).toBeGreaterThan(-1e-6)
+          off.push(past * Math.hypot(dx, dy))
         } else {
           // At the far end: on or after one of the machine's five later breaks (52.4, 53.1, 53.2, the legs on 53.3, the hull on 54.1), by no more than the old film's own delay after its break.
           const n = far.filter((t) => f.after >= t - 1e-9).pop()
@@ -311,12 +323,12 @@ describe('the wreck body', () => {
           expect(Math.hypot(f.x - MACHINE_CARRY.to[0], f.y - MACHINE_CARRY.to[1])).toBeLessThan(420)
         }
       }
-      expect(Math.max(...off)).toBeLessThan((MACHINE_CARRY.to[0] - MACHINE_CARRY.from[0]) / 6)
+      expect(Math.max(...off)).toBeLessThan(Math.hypot(dx, dy) / 6 + 1e-3)
       // Something flies on each of the five breaks, and on each half beat of the carry.
       expect(far[0]).toBeCloseTo(after[1]!, 9)
       expect(far[4]).toBeCloseTo(after[4]!, 9)
       for (const t of far) expect(w.fliers.filter((f) => f.x >= 1600 && f.after >= t - 1e-9 && f.after < t + 0.3).length).toBeGreaterThan(1)
-      for (let k = 0; k < 6; k++) expect(w.fliers.filter((f) => f.x < 1600 && Math.abs(f.after - k * half) < 1e-6).length).toBeGreaterThan(3)
+      for (let k = 0; k <= 6; k++) expect(w.fliers.filter((f) => f.x < 1600 && Math.abs(f.after - k * half) < 1e-6).length).toBeGreaterThan(3)
       // Not there the frame before it flies; in the old film's own flight twelve frames on; lying where the old film lays it four seconds on.
       const at = (f: (typeof w.fliers)[number]): number[] => piece(f.mesh, f.at)
       const old = (f: (typeof w.fliers)[number]): number[] => piece(olds[mine.indexOf(f.mesh)]!, f.at)
@@ -392,9 +404,87 @@ describe('the wreck body', () => {
       const dust = (o: THREE.Object3D): number[] => { const out: number[] = []; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) for (let i = 0; i < at.count; i++) if (at.getY(i) < 0.5) out.push(at.getX(i)) }); return out }
       const A = dust(plain.object), B = dust(a.object), hits = burstsAt()
       expect(B.length).toBe(A.length)
+      // The births lie in a list of 32-bit numbers, and a hit's floor frame is no longer a whole number: each is held to the nearest number such a list can hold.
       let moved = 0
-      A.forEach((x, i) => { const n = (BREAKS as readonly number[]).indexOf(x); if (n >= 0) { expect(B[i]).toBeCloseTo(hits[n]!, 4); moved++ } else expect(B[i]).toBe(x) })
+      A.forEach((x, i) => { const n = (BREAKS as readonly number[]).indexOf(x); if (n >= 0) { expect(B[i]).toBeCloseTo(Math.fround(hits[n]!), 4); moved++ } else expect(B[i]).toBe(x) })
       expect(moved).toBeGreaterThanOrEqual(BREAKS.length * 4)
     } finally { setFilmFrame(null); a.dispose(); b.dispose(); plain.dispose() }
+  })
+})
+
+describe('the cracks of light in the floor', () => {
+  const power = CRACK_SETS[0]!, stamp = CRACK_SETS[1]!
+  const kit = (): never => { const fake = new THREE.MeshPhysicalMaterial(); return { standing: fake, fallen: fake, broken: fake } as never }
+  it('race outward from his crater on the six half beats from 23.3+ to 24.2, and their light is gone by 25.1 for good; the stamp cracks once on 48.1+ and is gone by 48.4', () => {
+    expect(power.at).toEqual([275, 517])
+    expect(power.hits).toEqual(['23.3+', '23.4', '23.4+', '24.1', '24.1+', '24.2'])
+    expect(stamp.at).toEqual([550, 650])
+    expect(cracksAt(power, secondsOf('23.3+') - 1 / 120, secondsOf)).toEqual({ reach: 0, glow: 0 })
+    power.hits.forEach((at, k) => {
+      // Just before a leap they stand where the last leap left them; a fifth of a second after it they have run a sixth further.
+      expect(cracksAt(power, secondsOf(at) - 1 / 120, secondsOf).reach).toBeCloseTo(k / 6, 6)
+      expect(cracksAt(power, secondsOf(at) + 0.2, secondsOf).reach).toBeCloseTo((k + 1) / 6, 6)
+      expect(cracksAt(power, secondsOf(at), secondsOf).glow).toBeCloseTo(1, 6)
+    })
+    let last = 0, glow = 2
+    for (let n = Math.ceil(exact('23.3+')); n < exact('25.1'); n++) {
+      const c = cracksAt(power, n / GRID.fps, secondsOf)
+      expect(c.reach).toBeGreaterThanOrEqual(last)
+      last = c.reach
+      if (n > exact('24.2') + 1) { expect(c.glow).toBeLessThan(glow); glow = c.glow }
+      expect(c.glow).toBeGreaterThan(0)
+    }
+    expect(last).toBe(1)
+    expect(glow).toBeLessThan(0.02)
+    for (const at of ['25.1', '30.1', '52.1', BORDER]) expect(cracksAt(power, secondsOf(at), secondsOf)).toEqual({ reach: 0, glow: 0 })
+    expect(cracksAt(stamp, secondsOf('48.1'), secondsOf)).toEqual({ reach: 0, glow: 0 })
+    expect(cracksAt(stamp, secondsOf('48.1+') + 0.15, secondsOf).reach).toBe(1)
+    expect(cracksAt(stamp, secondsOf('48.2'), secondsOf).glow).toBeGreaterThan(0.2)
+    expect(cracksAt(stamp, secondsOf('48.4'), secondsOf)).toEqual({ reach: 0, glow: 0 })
+    // The state carries both, and nothing of either at the border.
+    expect(wreckStateAt(secondsOf('24.1') + 0.1, secondsOf).cracks.map((c) => c.reach > 0)).toEqual([true, false])
+    expect(wreckStateAt(secondsOf('48.2'), secondsOf).cracks.map((c) => c.reach > 0)).toEqual([false, true])
+    expect(wreckStateAt(secondsOf(BORDER), secondsOf).cracks).toEqual([{ reach: 0, glow: 0 }, { reach: 0, glow: 0 }])
+  })
+
+  it('are laid once from a seed: every line on the page, starting at the rim round its place, the power-up\'s running hundreds of pixels and the stamp\'s short', () => {
+    for (const set of CRACK_SETS) {
+      const a = makeCracks(set), b = makeCracks(set)
+      try {
+        expect(a.lines).toEqual(b.lines)
+        const mains = a.lines.filter((l) => Math.abs(l.from - set.rim) < 1e-9)
+        expect(mains.length).toBe(set.lines)
+        for (const l of mains) expect(Math.hypot(l.points[0]![0] - set.at[0], l.points[0]![1] - set.at[1])).toBeCloseTo(set.rim, 6)
+        for (const l of a.lines) for (const p of l.points) { expect(p[0]).toBeGreaterThan(12); expect(p[0]).toBeLessThan(1908); expect(p[1]).toBeGreaterThan(12); expect(p[1]).toBeLessThan(1068) }
+        // No crack runs further from its place, along itself, than a main crack's most and a side crack's most on its end.
+        expect(a.longest).toBeLessThanOrEqual(set.rim + set.far[1] * 1.38 + set.step * 3)
+        expect(a.longest).toBeGreaterThan(set.far[0])
+        // Hidden until it has run and glows; shown with the reach and the glow it is given.
+        expect(a.object.visible).toBe(false)
+        a.pose({ reach: 0.5, glow: 0.8 })
+        expect(a.object.visible).toBe(true)
+        const u = (a.object.material as THREE.ShaderMaterial).uniforms
+        expect([u.uReach!.value, u.uGlow!.value]).toEqual([0.5, 0.8])
+        a.pose({ reach: 1, glow: 0 })
+        expect(a.object.visible).toBe(false)
+      } finally { a.dispose(); b.dispose() }
+    }
+    const far = makeCracks(power)
+    try { expect(far.longest).toBeGreaterThan(500) } finally { far.dispose() }
+  })
+
+  it('hang in the wreck\'s body in the floor\'s own space and are shown only in their bars', () => {
+    const w = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first' })
+    try {
+      expect(w.cracks.length).toBe(CRACK_SETS.length)
+      for (const c of w.cracks) expect(c.object.parent).toBe(w.object)
+      const shown = (at: string, more = 0): boolean[] => { w.pose(wreckStateAt(secondsOf(at) + more, secondsOf)); return w.cracks.map((c) => c.object.visible) }
+      expect(shown('23.2')).toEqual([false, false])
+      expect(shown('24.2')).toEqual([true, false])
+      expect(shown('25.1')).toEqual([false, false])
+      expect(shown('48.1+', 0.1)).toEqual([false, true])
+      expect(shown('48.4')).toEqual([false, false])
+      expect(shown(BORDER)).toEqual([false, false])
+    } finally { setFilmFrame(null); w.dispose() }
   })
 })
