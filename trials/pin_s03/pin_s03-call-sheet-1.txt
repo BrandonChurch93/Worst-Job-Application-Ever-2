@@ -1,0 +1,60 @@
+CALL SHEET 1 of pin_s03: sequence 3 FIRED, shots 3.1 to 3.3 (targets n 750 to 1004). Written 1:56 AM MT Dec 4.
+From the choreography v2 (md5 11d22ceb) and lens notes 1 (md5 e70ed1b2). Every frame below is the choreography's TARGET, given only so the name can be found;
+I type none: my files read each name from the take. Where the file gives no frame I say UNKNOWN and give my proposal. Old names are MEASURED by reading 940b6514.
+
+A. EVENTS I NEED FROM THE TAKE (proposed name | target n | what happens on it)
+ Shot 3.1
+  firehouse-slam   | 750  | he is in the firehouse's mouth and the door slams. Border of sequences 2 and 3. (pin_s02 proposed this name, 1:55 AM; I take it. Old name: firehouse-take.)
+  firehouse-thump-1 | UNKNOWN, I propose 760 | first thump from inside; windows and lamps flash red; the lens shakes.
+  firehouse-thump-2 | UNKNOWN, I propose 770 | second thump, the same.
+  firehouse-kick   | 780  | BANG on the pulse: the house kicks him out toward the lens, on fire. (Old: firehouse-kick.)
+ Shot 3.2
+  sling-hazard     | 810  | the hazard slingshot cracks him on, on the pulse. The cut 3.1 to 3.2 falls on it.
+  loans-blow       | 840 to 869, where he arrives | he strikes Student Loans (layout: street.bank), which rocks. The cut 3.2 to 3.3 falls on it.
+ Shot 3.3
+  slow-begin       | 918  | the film begins to slow, he still in the air.
+  slow-full        | 936  | the film runs at a tenth from here.
+  flipper-land-3     | 942  | he drops onto the dead right Street flipper (layout: street.flipper.right); it sags.
+  click-1           | 990  | his click: the flipper snaps and takes him off its tip at the drain's lip; the film is at full speed from this frame.
+  border-3-4     | 1005 | first frame of sequence 4: off the flipper, up the wire, speed 10.
+ Besides the names, from the take as plain functions of n (stand-ins of this shape until it is there):
+  ball(n): place (across, down the page, up, in balls), velocity, speed, and whether he is held (in the house: not seen).
+  rate(n) and clock(n): the film's rate (1; 1 down to 0.1 over slow-begin to slow-full; 0.1 to click-1; 1 from click-1) and the true frames run so far.
+   Flames, embers, steam, the chase lamps and his tumble all run on clock(n), so the whole picture slows together and only one file knows the slowing.
+ My own beats inside a shot are lengths counted from a named event, never frames: point held still 20 frames before click-1 (lens notes); the click's
+ ring of light done before border-3-4.
+
+B. HIS POSES (numbers of the pose brief)
+  3.1: none while he is in the house (firehouse-slam to firehouse-kick: not seen). From firehouse-kick: thrown flat, then tumbling (existing, pinball's files).
+  3.2: tumbling; thrown flat at sling-hazard and at loans-blow (existing).
+  3.3: tumbling to flipper-land-3; then act 5, THE POINT AND THE CLICK (pin_pose_1): stops, plants, turns, points at the flipper under him, held still
+       from click-1 less 20 frames, the dip on click-1. From click-1 to border-3-4: act 6, point first (pin_pose_2).
+  Act 5 is handed: n, clock(n), the ball's place and heading, the place of the flipper under him, flipper-land-3 and click-1.
+
+C. THE TABLE'S BEHAVIOURS I CALL (the pinball builder's)
+  firehouse: door slams shut (firehouse-slam); windows and lamps flash red on firehouse-thump-1 and firehouse-thump-2 (it does not rock); door open and kick (firehouse-kick).
+  hazard slingshot: fires (sling-hazard).  Student Loans: rocks (loans-blow).  Both Street flippers hang dead until click-1.
+  drain lamps: chase inward from loans-blow, on clock(n) (they stop as the film slows).  The plate Unemployment Office: lit through shot 3.3.
+  right Street flipper: sags limp under him (flipper-land-3); wakes under his tip (lit from inside, lifting a hair) as his point settles; snaps on click-1.
+
+D. EFFECTS I CALL (the effects helper's)
+  steam from the eaves, firehouse-slam to firehouse-kick (old: STEAM).  The burning ball from firehouse-kick on, flames leaning along his path (old: FIRE).
+  the scorch trail on the floor from firehouse-kick (old: SCORCH, TRAIL); embers in 3.2 and 3.3.  All of them on clock(n): embers hang, flames stand.
+  the pointer's ring: the orange outline of the active Email field round the right Street flipper, waking with his point (old slow look: CALM at flipper-save).
+  the click's ring of light over the glass from his tip, from click-1, run out before border-3-4.
+  For the lens builder: the shake rides on firehouse-thump-1 and firehouse-thump-2 only.
+
+E. SOUNDS (name | hangs on). I make no sound; all free, none heard yet.
+  door-slam | firehouse-slam      firehouse-bell (twice) | firehouse-slam      spring-wind | firehouse-slam, until firehouse-kick
+  house-thump | firehouse-thump-1 and firehouse-thump-2     firehouse-bang (the hardest blow so far) | firehouse-kick
+  fire-whoomph | firehouse-kick     fire-roar (starts, follows his speed) | firehouse-kick     roll (resumes) | firehouse-kick
+  sling-crack | sling-hazard        loans-blow (duller) | loans-blow
+  slow-bend (roar, roll and lamps bend down together) | slow-begin to slow-full      fire-low (near silence) | slow-full
+  click (24 thousandths of a second, all else drops under it) | click-1      flipper-crack (the first flipper sound) | click-1, straight after the click
+
+F. BORDERS AND THREE QUESTIONS
+  In, with pin_s02 (agreed with him 1:55 AM, STATED by him): the name firehouse-slam; his last frame is the one before it. Lens note 4 puts the CUT
+   about 8 frames before the slam (his names: cut-firehouse, firehouse-mouth): he draws the ball into the mouth in my view, I start on the slam. Out, with pin_s04: border-3-4, state as the table of borders.
+  Q1 (director): firehouse-thump-1 and firehouse-thump-2 have no frame in the file; 760 and 770 proposed.
+  Q2 (pinball builder): which slingshot is "the hazard slingshot" (street.sling.left or right), and does the firehouse's kick reach it in 30 frames at speed 10?
+  Q3 (director): does a dull knock sound when he lands on the dead flipper in the slowed stretch (as in 1.4)? The file's HEARD line has none; I leave it out.
