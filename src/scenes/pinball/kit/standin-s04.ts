@@ -125,7 +125,7 @@ export const fxShapes = (out: DrawList, f: Fx, i: number): void => {
   // The click's light over his glass: a small flat light that opens and is gone.
   else if (f.name === 'click') out.push(disc(id, [f.at[0], f.at[1], f.at[2] + 1.06], f.v[0] ?? 0.2, 'light', 0.03))
   // The lamp over HQ's door, as a thing that is seen: a small red body where the table-lights kit's light stands.
-  else if (f.name === 'door.lamp') out.push(disc(id, f.at, f.v[0] ?? 0.3, 'danger', 0.3))
+  else if (f.name === 'door.lamp') out.push(disc(id, f.at, f.v[0] ?? 0.3, 'danger', 0.6))
   else if (f.name === 'crown') for (let k = 0; k < 7; k++) { const a = (k / 7) * 2 * Math.PI + (f.v[1] ?? 0); out.push(disc(`${id}.${k}`, [f.at[0] + 0.5 * Math.cos(a), f.at[1] + 0.5 * Math.sin(a), f.at[2] + 0.85], 0.07 + 0.14 * (f.v[0] ?? 0), k % 2 ? 'accent' : 'danger', 0.25 + 0.5 * (f.v[0] ?? 0))) }
   else if (f.name === 'ring.sign' || f.name === 'burst.sign') {
     const w = f.v[0]!, h = f.v[1]!, grow = f.v[2] ?? 0, t = 0.05

@@ -40,7 +40,7 @@ export const E = {
   // The stand-ins' own: the jet's width and length in balls.
   wide: 0.42, jetLong: 2.6,
   // The stand-in body of the lamp over HQ's door: its half width in balls.
-  lamp: 0.4
+  lamp: 0.7
 }
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
 const RIGHT = table.flippers.find((x) => x.tier === 2 && x.side === 'right')!
