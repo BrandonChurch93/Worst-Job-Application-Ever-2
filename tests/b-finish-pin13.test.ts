@@ -18,7 +18,7 @@ describe('the pin: the cannon\'s beam of bars 13 and 14', () => {
   it('switched on, draws from the shot to just past the pillar\'s giving and on no other frame', () => {
     for (let n = 0; n <= 5600; n++) {
       const s = beamsOfPin(n, clock, {}, true)
-      if (n > 914 && n < 1114 + BAND.out) expect(s).not.toBeNull()
+      if (n >= 914 && n < 1114 + BAND.out) expect(s).not.toBeNull()
       if (n < 914 || n >= 1114 + BAND.out) expect(s).toBeNull()
     }
   })
@@ -40,9 +40,18 @@ describe('the pin: the cannon\'s beam of bars 13 and 14', () => {
     expect(l[LENGTH]).toBe(0)
     expect(l.slice(LENGTH + 1)).toEqual([...CANNON])
   })
-  it('grows from the mouth: the head is seen crossing the floor, level, and is on him a sixteenth after the shot', () => {
-    let last = 0
-    for (let n = 915; n <= 922; n++) { expect(long(n)).toBeGreaterThan(last + 20); last = long(n) }
+  it('buds at the mouth on the shot and swells there; the head leaves late, never slower than its least speed, and is on him a sixteenth after the shot', () => {
+    const core = (n: number): number => v(n)[SHEATH_ITS + 4]!
+    expect(long(914)).toBeCloseTo(BAND.bud, 6)
+    // The bud swells while it waits (the kick's own flare is over by its third frame, so from there the growth is the bud's).
+    let left = 922
+    while (long(left - 1) > BAND.bud + 1e-6) left--
+    expect(left).toBeGreaterThanOrEqual(918)
+    for (let n = 914; n < left - 1; n++) expect(long(n)).toBeCloseTo(BAND.bud, 6)
+    expect(core(left - 1)).toBeGreaterThan(core(914))
+    // Once it leaves, every frame takes it at least the least speed further, to the frame he is taken.
+    for (let n = left; n <= 922; n++) expect(long(n) - long(n - 1)).toBeGreaterThanOrEqual(BAND.least)
+    expect(long(923) - long(922)).toBeGreaterThan(0)
     const l = v(922)
     // On the frame it takes him its head lies just past his middle at the mark, at the mouth's height.
     expect(Math.hypot(l[ITS + 4]! - 715, l[ITS + 5]! - 399)).toBeCloseTo(BAND.past, 3)
