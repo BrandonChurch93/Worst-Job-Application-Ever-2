@@ -1,0 +1,5 @@
+{"out": "/tmp/thu/rough/test/pin-test.mp4", "segments": [
+ {"held": "/tmp/thu/p55/out/preview55-silent-words-crf28.mp4", "from": 3180, "to": 3510, "step": 6},
+ {"card": "no picture yet\nsequence 1, n 0 to 479", "n0": 0, "n1": 474, "counter": "n"},
+ {"card": "no picture yet\nsequence 2, n 480 to 809", "n0": 480, "n1": 804, "counter": "n"},
+ {"held": "/tmp/thu/p55/out/preview55-silent-words-crf28.mp4", "from": 5400, "to": 6318, "step": 6}]}

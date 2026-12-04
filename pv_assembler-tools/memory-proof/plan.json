@@ -1,0 +1,65 @@
+{
+ "out": "/dev/shm/proof/fight-proof-clip_three-moments_three-ways-side-by-side_every-frame_60-a-second_silent.mp4",
+ "crf": 12,
+ "ways": [
+  [
+   "P6",
+   "as in pass 6"
+  ],
+  [
+   "R",
+   "inside his own range"
+  ],
+  [
+   "ONE",
+   "at exactly 1.00"
+  ]
+ ],
+ "moments": [
+  {
+   "name": "the uppercut of bar 25, beat 1",
+   "crop": [
+    324,
+    0,
+    636,
+    540
+   ],
+   "frames": 61,
+   "files": {
+    "P6": "/dev/shm/proof/in/m1-P6.mp4",
+    "R": "/dev/shm/proof/in/m1-R.mp4",
+    "ONE": "/dev/shm/proof/in/m1-ONE.mp4"
+   }
+  },
+  {
+   "name": "the blow of bar 40, beat 3",
+   "crop": [
+    82,
+    0,
+    636,
+    540
+   ],
+   "frames": 61,
+   "files": {
+    "P6": "/dev/shm/proof/in/m2-P6.mp4",
+    "R": "/dev/shm/proof/in/m2-R.mp4",
+    "ONE": "/dev/shm/proof/in/m2-ONE.mp4"
+   }
+  },
+  {
+   "name": "the heave of bar 53, beat 4",
+   "crop": [
+    0,
+    0,
+    636,
+    540
+   ],
+   "frames": 61,
+   "files": {
+    "P6": "/dev/shm/proof/in/m3-P6.mp4",
+    "R": "/dev/shm/proof/in/m3-R.mp4",
+    "ONE": "/dev/shm/proof/in/m3-ONE.mp4"
+   }
+  }
+ ]
+}

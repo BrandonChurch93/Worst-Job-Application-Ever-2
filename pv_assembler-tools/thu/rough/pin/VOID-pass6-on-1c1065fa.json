@@ -1,0 +1,43 @@
+{
+ "out": "/tmp/thu/rough/pin/VOID-pass-6-on-1c1065fa_grey-arrow_not-sent.mp4",
+ "segments": [
+  {
+   "held": "/tmp/thu/p55/out/preview55-silent-words-crf28.mp4",
+   "from": 3180,
+   "to": 3510,
+   "step": 6,
+   "note": ""
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/fa5c4ca800ec4e9cbe271a6a38d13a70/piece-1-rough-6-n000-198-every6.mp4",
+   "n0": 0,
+   "count": 34
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/541a01274e764dd58aa2d0d4ca5e53f3/pinball-pass6-piece2-n200-380.mp4",
+   "n0": 200,
+   "count": 31
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/5e10a042e02841d7b9ca8d310b7957b2/pin_s03-pass6-piece3-n386-464.mp4",
+   "n0": 386,
+   "count": 14
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/83d8f8de923941e89165652c78c158c9/piece4-pass6-n465-561.mp4",
+   "n0": 465,
+   "count": 17
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/57fe0d180a254979a9c9f0078ccf7e4a/piece5-pass6-8d630d03.mp4",
+   "n0": 562,
+   "count": 20
+  },
+  {
+   "held": "/tmp/thu/p55/out/preview55-silent-words-crf28.mp4",
+   "from": 5334,
+   "to": 6320,
+   "step": 6
+  }
+ ]
+}

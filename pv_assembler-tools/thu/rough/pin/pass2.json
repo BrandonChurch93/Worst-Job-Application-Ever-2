@@ -1,0 +1,53 @@
+{
+ "out": "/tmp/thu/rough/pin/pinball-rough-pass-2_five-pieces_stand-ins_silent.mp4",
+ "segments": [
+  {
+   "held": "/tmp/thu/p55/out/preview55-silent-words-crf28.mp4",
+   "from": 3180,
+   "to": 3510,
+   "step": 6,
+   "note": "the turning door comes beside this pass as a second file, drawn at every frame"
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/b77eaa41e403459d8b35aed3fa4b34b9/piece-1-rough-2-n000-282-every6.mp4",
+   "n0": 0,
+   "count": 48,
+   "tag": "piece 1",
+   "own_label": "piece 1 and n burned in by its builder"
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/2c554c7747b44275959cfa1ea8aa546d/pin_s02-rough1-n480-744-every6-5b81fb7c.mp4",
+   "n0": 480,
+   "count": 45,
+   "counter": "n",
+   "tag": "piece 2"
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/cc284a5c1ba74894a9a358d2205759d5/pin_s03-rough-2-n558-810.mp4",
+   "n0": 558,
+   "count": 43,
+   "counter": "n",
+   "tag": "piece 3"
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/4c05cdab74004782bb98e3a740b35228/span.mp4",
+   "n0": 811,
+   "count": 65,
+   "counter": "n",
+   "tag": "piece 4"
+  },
+  {
+   "piece": "/home/user/.perplexity/attachments/d6c8dde22d724168b16b71b1f05b3191/span.mp4",
+   "n0": 1203,
+   "count": 50,
+   "counter": "n",
+   "tag": "piece 5"
+  },
+  {
+   "held": "/tmp/thu/p55/out/preview55-silent-words-crf28.mp4",
+   "from": 5334,
+   "to": 6320,
+   "step": 6
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+{"out": "/dev/shm/p55/t2", "name": "TEST2-not-the-join_no-pinball", "runs": [
+ {"a": 1056, "b": 3178, "clips": "/dev/shm/p55/slice-1056/own-1056-3178-p*.mp4", "first": 1056},
+ {"a": 6322, "b": 7012, "clips": "/tmp/thu/p55/pieces/6322/own-6322-7012-p*.mp4", "first": 6322},
+ {"a": 12962, "b": 13766, "clips": "/tmp/thu/p55/pieces/12962/own-12962-13766-p*.mp4", "first": 12962}]}

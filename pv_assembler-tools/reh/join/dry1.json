@@ -1,0 +1,42 @@
+{
+ "said": [
+  "opening 0-1054 CARD: 528 pictures",
+  "step 1 1056-3178 CARD: 1062 pictures",
+  "pinball 3180-3710 my own session on the rehearsal join: 266 pictures",
+  "pinball 3712-4282 CARD (not drawn by the time of this join): 286 pictures",
+  "pinball 4284-5020 CARD (not in by the time of this join): 369 pictures",
+  "pinball 5022-5660 CARD (not in by the time of this join): 320 pictures",
+  "pinball 5662-6320 CARD (not in by the time of this join): 330 pictures",
+  "boss 6322-7718: 699 pictures in 4 clips",
+  "boss 7720-8318: 300 pictures in 2 clips",
+  "boss 8320-8728: 205 pictures in 2 clips",
+  "boss 8730-9794: 533 pictures in 3 clips",
+  "boss 9796-10054: 130 pictures in 1 clips",
+  "boss 10056-10852: 399 pictures in 2 clips",
+  "boss 10854-11222: 185 pictures in 1 clips",
+  "boss 11224-12194: 486 pictures in 3 clips",
+  "boss 12196-12710: 258 pictures in 2 clips",
+  "boss 12712-12960: 125 pictures in 1 clips",
+  "decision 12962-13922 CARD: 481 pictures"
+ ],
+ "missing": [],
+ "pinmissing": [
+  [
+   3712,
+   4282
+  ],
+  [
+   4284,
+   5020
+  ],
+  [
+   5022,
+   5660
+  ],
+  [
+   5662,
+   6320
+  ]
+ ],
+ "pictures": 6962
+}

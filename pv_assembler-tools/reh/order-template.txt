@@ -1,0 +1,13 @@
+ASM HH:MMZ to WHO — SLICE ORDER, REHEARSAL 8:00 PM MT (03:00Z), on the Builder's word.
+JOIN: <full id>. Your slice of the boss scene: FIRST <a> LAST <b> THROUGH <c> (every second frame; <n> own pictures plus 10 on into the next slice). ESTIMATE <m> minutes, drawn in software, 4 cores; disk about <d> MB.
+1. A clean copy at exactly that id (node_modules in place, no out/work/simcache). Then copy the attached overlay file over src/film-order.json, and change nothing else: git status must show exactly " M src/film-order.json" and md5sum src/film-order.json must read <md5>. No switch set by hand. Never draw in a tree whose checkout you change.
+2. Free disk must read 1600M or more (df -BM --output=avail /tmp). Under it: do not start, one line to me.
+3. From the root of that copy, with the two attached tool files (slice2.sh, slice3.mjs) in one folder (say /tmp/share):
+   (set -m; bash /tmp/share/slice2.sh <full id> <a> <b> <c> <md5> > /tmp/slice-<a>.out 2>&1 &)
+   then HOLD A RUNNING COMMAND through the whole draw (a machine stands still when its helper ends its turn):
+   until [ -f /tmp/slice-<a>/done.txt ]; do sleep 15; done
+   How far: bash /tmp/share/slice2.sh status <a>
+4. It is one fresh session in ascending order. Start nothing else heavy beside it.
+5. When done.txt is there, mail me as attachments every file its last line names: done.txt, the sha256 list, the own-*.mp4 clips (200 pictures each), the through clip, first10-<a>.tar and on-*.tar (the pictures at both ends, for the seam count px by px). At most 10 files a mail; a second mail if more. Keep the pictures until I say.
+6. The tool stops at the first failed picture and opens no second session (a session begun inside a hold of the boss scene draws wrong pictures). If it stops: mail me at once the line and the last 10 lines of /tmp/slice-<a>/draw.log. Mend nothing.
+START at 03:00Z by your own clock (date -u), not before the join is fetched.
