@@ -64,21 +64,23 @@ describe('the room on the cut of 53 bars', () => {
     expect(rocks?.length ?? 0).toBeGreaterThan(0)
   })
 
-  it('the three rockets of bar 11, a beat apart: the room answers each within three frames, where he lies and at the mark', () => {
+  it('the three rockets of bar 11, a beat apart: the room answers the first two within three frames where he lies, the third where it goes into the floor three frames on', () => {
     // The contacts as the clock names them (the whole frame nearest the beat): the room is there within three frames of each.
     expect([clock.at('11.2'), clock.at('11.3'), clock.at('11.4')]).toEqual([714, 743, 772])
     const rings = (cue: string) => room.roomDustAt(clock.at(cue) + 3)?.rings ?? []
     expect(rings('11.2').some((r) => r.x === 920 && r.y === 585)).toBe(true)
     expect(rings('11.3').some((r) => r.x === 920 && r.y === 585)).toBe(true)
-    expect(rings('11.4').some((r) => r.x === 715 && r.y === 399)).toBe(true)
+    const third = (frame: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === 731 && r.y === 410)
+    expect([third(clock.at('11.4') + 2), third(clock.at('11.4') + 5)]).toEqual([false, true])
+    expect(room.roomDriven(731, 410, 7, 0.5).slab).toBe(0)
     expect(room.roomDustAt(clock.at('11.2') - 1)?.rings ?? []).toEqual([])
     expect(heightAt(room.roomSlabsAt(clock.at('11.2') + 3), 0, 920, 585)).toBeLessThan(-6)
-    const both = room.roomSlabsAt(first('11.4') + 3)
-    for (const [x, y] of [[920, 585], [715, 399]] as const) {
+    const both = room.roomSlabsAt(first('11.4') + 6)
+    for (const [x, y] of [[920, 585], [731, 410]] as const) {
       expect(heightAt(both, 0, x, y)).toBeLessThan(-6)
       expect(heightAt(both, 0, x, y)).toBeGreaterThan(-20)
     }
-    expect(heightAt(room.roomSlabsAt(first('12.1')), 0, 715, 399)).toBeCloseTo(0, 5)
+    expect(heightAt(room.roomSlabsAt(first('12.1')), 0, 731, 410)).toBeCloseTo(0, 5)
     expect((room.roomRocksAt(first('11.4') + 3) ?? []).length).toBeLessThanOrEqual(44)
   })
 

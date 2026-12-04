@@ -1008,17 +1008,17 @@ const BEAT = GRID.beatSeconds * GRID.fps
 // the seesaw of 17.1; 0: it only sinks). `throw`: frames from the strike to the full dip (left out: 2, a blow; the bow of 48.3 takes a whole beat).
 // `holds`, `back`: the places it starts back from and is flat again by. `blow`: rocks and round dust at the place on the strike (ROOM_BLOW's numbers,
 // changed where the row says; a row of `deep` 0 moves no slab and is the blow alone). `on`: false leaves the one row out. Every number is a PICK, NOT DRAWN.
-export interface RoomDrive { name: string; on: boolean; at: string; x: number; y: number; deep: number; turn: number; throw?: number; holds: string; back: string; blow?: Omit<RoomBlow, 'at' | 'x' | 'y'> | false }
+export interface RoomDrive { name: string; on: boolean; at: string; after?: number; x: number; y: number; deep: number; turn: number; throw?: number; holds: string; back: string; blow?: Omit<RoomBlow, 'at' | 'x' | 'y'> | false }
 export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // Knock 1, the first slam (on the middle slab): the foot stands in the hole until it lifts on 10.4.
   { name: 'slam', on: true, at: '10.2+', x: 988, y: 608, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
-  // Knock 2, the three rockets, a beat apart: the first drives him flat
-  // where he stands on 11.2, the second takes him there on 11.3 and knocks him along (rocks and dust only, `deep` 0), the third comes down on him at the
-  // mark on 11.4 (the mark: the machine helper's measure). Both places lie on the middle slab and no old wound is spent: a small dip each, rocks, dust.
-  // The light that dies there is the wreck helper's; the room puts no ring and no light on the floor.
+  // Knock 2, the three rockets, a beat apart: the first drives him flat where he stands on 11.2, the second takes him there on 11.3 and knocks him
+  // along (rocks and dust only, `deep` 0). The third takes him in the air on 11.4, carries him three frames and goes into the floor at (731,410): the
+  // room answers there, on that frame (`after` counts frames from the row's cue). Both places lie on the middle slab and no old wound is spent: a small
+  // dip each, rocks, dust. The light that dies there is the wreck helper's; the room puts no ring and no light on the floor.
   { name: 'burst one', on: true, at: '11.2', x: 920, y: 585, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   { name: 'burst two', on: true, at: '11.3', x: 920, y: 585, deep: 0, turn: 0, holds: '11.3+', back: '11.4', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
-  { name: 'burst three', on: true, at: '11.4', x: 715, y: 399, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
+  { name: 'burst three', on: true, at: '11.4', after: 3, x: 731, y: 410, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   // Knock 3, the pin (the same mend): he is held against pillar 1 on the beam's head from 13.1+ and each kick steps it up: dust jumps at the pillar's
   // foot when he slaps onto it on the bar's second kick, 13.1+, again on 13.4, rocks on 14.1, and the dust doubles on 14.2+. The place is the near side of the foot, toward the bore. No slab moves.
   { name: 'pin one', on: true, at: '13.1+', x: 617, y: 366, deep: 0, turn: 0, holds: '13.2', back: '13.2+', blow: { dust: { reach: 110 }, rocks: false } },
@@ -1102,7 +1102,7 @@ export function roomDriven(x: number, y: number, deep: number, turn: number): { 
 // cut of 53 bars.
 const HIS_STAND = { x: 275, y: 517 } as const
 
-export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string | number; down: string | number; throw: number; pose: RoomSlab }[] = [
+export const ROOM_HEAVES: readonly { slab: number; at: string; after?: number; falls: string | number; down: string | number; throw: number; pose: RoomSlab }[] = [
   ...(ROOM_HULL.on && ROOM_HULL.dip.on ? [
     { slab: ROOM_HULL.dip.slab, at: ROOM_HULL.lands, falls: ROOM_HULL.dip.held, down: ROOM_HULL.dip.back, throw: 1, pose: { lift: -ROOM_HULL.dip.deep } }
   ] : []),
@@ -1132,7 +1132,7 @@ export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string | n
     ])
   }),
   // THE DRIVEN SLABS of the cut of 53 bars (ROOM_DRIVES above).
-  ...ROOM_DRIVES.filter((d) => d.on && d.deep > 0).map((d) => ({ ...roomDriven(d.x, d.y, d.deep, d.turn), at: d.at, falls: d.holds, down: d.back, throw: d.throw ?? 2 })),
+  ...ROOM_DRIVES.filter((d) => d.on && d.deep > 0).map((d) => ({ ...roomDriven(d.x, d.y, d.deep, d.turn), at: d.at, after: d.after, falls: d.holds, down: d.back, throw: d.throw ?? 2 })),
   // THE HITS OF BARS 17 TO 21: the struck slab dips a few pixels on the hit and is back by the next half beat.
   ...ROOM_HITS.map((h) => ({ slab: h.slab, at: h.at, falls: h.at, down: h.back, throw: 2, pose: { lift: -h.dip } }))
 ]
@@ -1185,7 +1185,7 @@ export function roomSlabsAt(n: number): RoomSlab[] | undefined {
   const k = thrown(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
   const heaved = ROOM_HEAVES.map((h) => {
     const d = typeof h.falls === 'string' && typeof h.down === 'string' ? ramp(n, h.falls, h.down) : clamp((n - Math.round(exact(h.at)) - Number(h.falls) * BEAT) / ((Number(h.down) - Number(h.falls)) * BEAT))
-    const from = typeof h.falls === 'string' ? exact(h.at) : Math.round(exact(h.at))
+    const from = typeof h.falls === 'string' ? exact(h.at) + (h.after ?? 0) : Math.round(exact(h.at))
     return n < from ? 0 : thrown(clamp((n - from) / h.throw)) * (1 - d * d)
   })
   if (k <= 0 && !heaved.some((u) => u > 0)) return undefined
@@ -1290,7 +1290,7 @@ export function roomBlowsAt(blows: readonly RoomBlow[], n: number): { rings: Roo
 }
 // The blows of the 55-bar cut's own list: none. (The 53-bar cut's lists stand with its rows.) With none, nothing of this film changes.
 export const ROOM_BLOWS: readonly RoomBlow[] = [
-  ...ROOM_DRIVES.filter((d) => d.on && d.blow !== false).map((d) => ({ ...(d.blow || {}), at: exact(d.at), x: d.x, y: d.y })),
+  ...ROOM_DRIVES.filter((d) => d.on && d.blow !== false).map((d) => ({ ...(d.blow || {}), at: exact(d.at) + (d.after ?? 0), x: d.x, y: d.y })),
   ...(ROOM_PIN.on ? ((P: typeof ROOM_PIN, foot = PILLARS.find((p) => p.id === P.id)!): RoomBlow[] => [
     { at: exact(P.dust.at), x: foot.x, y: foot.y, rocks: false, dust: { top: P.dust.top, drops: P.dust.drops, from: P.dust.from, reach: P.dust.reach, wide: P.dust.wide, lasts: P.dust.lasts } },
     { at: exact(P.chips.at), x: foot.x, y: foot.y, dust: { top: P.dust.top, drops: P.dust.drops, from: P.dust.from, reach: P.dust.reach, wide: P.dust.wide, lasts: P.dust.lasts },
