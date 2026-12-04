@@ -11,7 +11,7 @@
 //
 // WHO AIMS AT WHOM, as ever: whoever strikes aims at the other; the struck one reads nobody. Where HE strikes (29.1, 29.3+, the three of the
 // flurry, 30.4, the heave of 32.4) his place is found from a point of the machine; where IT strikes (31.3, 32.3) his place is his own, written
-// here. THE MACHINE HERE IS A STAND-IN (`evenHull`, below): where it stands and how its helm rears, gives and slides are PICKED by this file
+// here. THE MACHINE HERE IS A STAND-IN (`evenHull`, below): where it stands and how it recoils, steps back, gives and slides are PICKED by this file
 // until the machine's owner names its own function for these bars; swapping it is one function. Every place marked PICKED may move with the
 // rows: the line of 30.4, the gun of 31.4+ and the floor of bar 32.
 import type { StandPose } from '../../../cursor/stand/rig'
@@ -27,10 +27,12 @@ const fo = (w: When): number => (typeof w === 'string' ? at(w) : at(w[0]) + w[1]
 const unit = (v: number): number => Math.min(1, Math.max(0, v))
 
 // ---- THE STAND-IN MACHINE of bars 29 to 32 (PICKED; the machine's owner's function replaces it) ----
-// Up to the bar line of 29 it is where the carried bars have it. From there: its helm REARS on the uppercut (the front of the hull lifts, hind feet
-// planted), the kick into the eye knocks it back and it comes level on 29.4; each fist of the flurry knocks it back a notch; the two fists of 30.4 slide it back standing, along the line
-// of his fists, three times as fast as the notches, until 30.4+.
-const REAR = 120 // how high the eye is lifted at the top of the rear
+// Up to the bar line of 29 it is where the carried bars have it. From there: the uppercut knocks it back (a RECOIL, taken in the two frames after
+// contact) and it takes a STEP back after that, level all the while: it does not rear; the kick into the eye knocks it back again; each fist of the
+// flurry knocks it back a notch; the two fists of 30.4 slide it back standing, along the line of his fists, three times as fast as the notches,
+// until 30.4+.
+const RECOIL = 22 // how far the uppercut knocks it back, taken in the two frames after contact
+const STEP = 30 // the step back it takes after the recoil, eased, done by 29.1+
 const NOTCH = 14 // one notch back, taken in the two frames after a fist lands
 const KICKED = 30 // how far the kick into the eye knocks it back, taken in the two frames after
 const SLIDE = 21 // pixels a frame from 30.4 to 30.4+
@@ -41,25 +43,17 @@ const carried = (frame: number): number => (today(Math.min(frame, at('29.1'))) ?
 export function evenStand(frame: number): { x: number; y: number } {
   const s = machineStand(carried(frame))
   if (frame <= at('29.1')) return { x: s.x, y: s.y }
-  let x = s.x + KICKED * unit((frame - at('29.3+')) / 2)
+  const stepped = unit((frame - at('29.1') - 2) / (at('29.1+') - at('29.1') - 2))
+  let x = s.x + RECOIL * unit((frame - at('29.1')) / 2) + STEP * stepped * stepped * (3 - 2 * stepped) + KICKED * unit((frame - at('29.3+')) / 2)
   for (const name of FLURRY) x += NOTCH * unit((frame - at(name)) / 2)
   x += SLIDE * Math.min(at('30.4+') - at('30.4'), Math.max(0, frame - at('30.4')))
   return { x, y: s.y }
-}
-// How far the rear lifts the eye at a frame: up fast from the frame after the uppercut, held, and down again so that it is level on 29.4.
-function rear(frame: number): number {
-  const a = at('29.1'), b = at('29.1+'), c = at('29.4') - 8, d = at('29.4')
-  if (frame <= a || frame >= d) return 0
-  if (frame < b) return REAR * (1 - (1 - (frame - a) / (b - a)) ** 3)
-  if (frame <= c) return REAR
-  return REAR * (1 - ((frame - c) / (d - c)) ** 2)
 }
 /** STAND-IN: a point of its hull by its own measures (pixels ahead along the nose, to its left, up from the floor) on the page at a frame. */
 export const evenHull: Hull = (frame, fwd, left, up) => {
   if (frame <= at('29.1')) return machineHull(carried(frame), fwd, left, up)
   const s = evenStand(frame)
-  // The lift is whole at the eye and nothing at the hind feet.
-  return [s.x - fwd, s.y + left, up + rear(frame) * unit((fwd + 160) / (BODY.eye[0] + 160))]
+  return [s.x - fwd, s.y + left, up]
 }
 const on = (when: When, b: readonly [number, number, number]): V3 => evenHull(fo(when), b[0], b[1], b[2])
 
@@ -103,17 +97,17 @@ function bars29to32(k: Laid): void {
   k.strike('29.1', 'upper', u[0], u[1], u[2], 1, 3)
   hit('29.1', 'punch', chin)
   blows.push({ at: '29.1', limb: 'top', point: BODY.chin })
-  // 29.1+ the machine rears; he rises up its front with the fist still high, and hangs at the top over beats 2 and 3, before the eye.
+  // 29.1+ the machine has gone back a step, level; he rises with the fist still high, follows it, and hangs over beats 2 and 3 before the eye.
   const eye = on('29.3+', BODY.eye), kk = k.feetFor('kick', 1, 'shoe', eye)
   k.put('29.1+', 'upper', u[0] + 6, u[1], u[2] + 60, 1, 'line')
   k.put('29.2', 'upper', kk[0] - 60, kk[1], kk[2] - 30, 1, 'out')
   k.hold(['29.3+', -8])
-  // 29.3+ at the top of the rear his right shoe goes into the eye.
+  // 29.3+ his right shoe goes into the eye.
   k.put(['29.3+', -6], 'kickWind', kk[0] - 50, kk[1], kk[2] - 10, 1, 'line')
   k.strike('29.3+', 'kick', kk[0], kk[1], kk[2], 1, 3)
   hit('29.3+', 'kick', eye)
   blows.push({ at: '29.3+', limb: 'shoe', point: BODY.eye })
-  // 29.4 the forefeet come down; he hangs square before the helm as it comes level, both fists drawn back, held a beat and a half.
+  // 29.4 he hangs square before the helm, both fists drawn back, held a beat and a half.
   const level = on('29.4', BODY.face), first = k.feetFor('airR', 1, 'fist', level)
   k.put('29.4', FISTS_BACK, first[0] - 12, first[1], first[2], 1, 'smooth')
   k.hold(['30.2+', -6])
