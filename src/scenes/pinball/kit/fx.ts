@@ -513,8 +513,8 @@ const DUST = { life: 20, puffLife: 6, puffs: 14 }
 // A floor puff's piece: how high it is for its width.
 const PUFF = { low: 0.5 }
 // Grit (the sheet critic, 8:26 AM MT December 4: "small sharp grains in the brick's own dusty colour, each with a short streak downward ... a
-// thin dust fall behind them"): a piece's half width and half length in pixels of the table, a grain's half width (least, most), its streak.
-const GRIT = { wide: 30, long: 36, grain: [1.4, 2.1], streak: 4, drop: 1.5, life: 8 }
+// thin dust fall behind them"): a piece's half width and half length in pixels of the table, a grain's half length (its four sizes), its streak.
+const GRIT = { wide: 30, long: 36, grain: [0.9, 1.4, 2.1, 2.9], streak: 4, drop: 1.5, life: 8 }
 /** HIS FIRE IS KNOCKED OUT BY A BLOW (T114 g 3), REAL: a puff of grey smoke at his place on the blow's frame, thrown the way he is thrown,
  *  slowing, spreading and rising, gone in `frames` (12 if left out). `at`: his place on the blow's frame, in balls; `way`: the way he is thrown
  *  (any length; only its direction counts); `far`: how far the smoke's front runs, in balls (3 if left out: it leaps ahead of him and hangs, and he rolls on under it); `age`: frames since the blow;
@@ -1002,15 +1002,17 @@ varying float vK;
 varying float vHigh;
 varying float vSeed;
 varying float vFall;
+varying float vFast;
 void main() {
   float t = uAge / 60.0;
+  vFast = aSeed.z;
   // Each puff leaves a little after the blow, falls at its own speed and drifts out from the wall.
   float mine = max(0.0, t - aSeed.y * mix(0.06, 0.01 * uLife, step(0.5, uGrit)));
   vec3 p = vec3((aSeed.x - 0.5) * uW, -(4.0 + 46.0 * aSeed.z) * mine, -(30.0 + 70.0 * aSeed.z) * mine - 260.0 * mine * mine);
   float size = (5.0 + 12.0 * aSeed.y) * (1.0 + 4.0 * mine);
   // As grit: each piece is up to six grains (the fragment's), FALLING: a ball's height and more in four frames, faster as they go,
   // hardly drifting out from the wall.
-  if (uGrit > 0.5) p = vec3((aSeed.x - 0.5) * uW, -(3.0 + 10.0 * aSeed.z) * mine, -(1000.0 + 400.0 * aSeed.z) * mine - 3000.0 * mine * mine);
+  if (uGrit > 0.5) p = vec3((aSeed.x - 0.5) * uW, -(3.0 + 10.0 * aSeed.z) * mine, -(850.0 + 700.0 * aSeed.z) * mine - 3000.0 * mine * mine);
   vSeed = aSeed.y * 13.0 + aSeed.z * 7.0;
   if (uPuff > 0.5) {
     // A puff on the floor: out and low from the place of the blow, fast at first.
@@ -1057,6 +1059,7 @@ varying float vK;
 varying float vHigh;
 varying float vSeed;
 varying float vFall;
+varying float vFast;
 void main() {
   float d = length(vUv);
   // A puff on the floor is there on its own frame (no fade in) and paler than the fall from a ledge: it lies on a dark floor.
@@ -1072,16 +1075,26 @@ void main() {
     float h1 = fract(sin(dot(vec2(floor(u), floor(w)) + vSeed, vec2(12.9898, 78.233))) * 43758.5453);
     float h2 = fract(h1 * 57.31);
     float h3 = fract(h1 * 113.7);
-    float r = ${GRIT.grain[0].toFixed(1)} + ${(GRIT.grain[1] - GRIT.grain[0]).toFixed(1)} * h1;
+    // FOUR SIZES (most of them small, the rest middling to large chips), each longer one way than the other and TURNED its own way:
+    // not a scatter of equal upright squares.
+    float h4 = fract(h1 * 331.9);
+    // The larger chips are mostly in the pieces that fall faster (vFast).
+    h4 = h4 * 0.55 + 0.45 * vFast;
+    float r = h4 < 0.45 ? ${GRIT.grain[0].toFixed(1)} : h4 < 0.68 ? ${GRIT.grain[1].toFixed(1)} : h4 < 0.86 ? ${GRIT.grain[2].toFixed(1)} : ${GRIT.grain[3].toFixed(1)};
     float dx = (fract(u) - (0.3 + 0.4 * h2)) * ${(GRIT.wide * 2 / 7).toFixed(2)};
-    float dy = (fract(w) - (0.15 + 0.3 * h3)) * ${(GRIT.long * 2 / 4).toFixed(2)};
-    // The grain itself is whole; the streak above it is fainter and dies upward.
-    float body = abs(dy) <= r ? 1.0 : dy > 0.0 ? 0.45 * (1.0 - smoothstep(r, r + ${GRIT.streak.toFixed(1)}, dy)) : 0.0;
-    float grain = (1.0 - smoothstep(r * 0.6, r, abs(dx))) * body * step(0.85 - 0.3 * uLevel, fract(h1 * 271.3));
-    float fade = (1.0 - vK * vK) * step(0.0005, vK) * min(1.0, uLevel) * step(0.0, vFall) * (1.0 - smoothstep(0.7 * uGrit, uGrit, vFall));
+    float dy = (fract(w) - (0.2 + 0.3 * h3)) * ${(GRIT.long * 2 / 4).toFixed(2)};
+    // Turned between 17 and 73 degrees to one side or the other: no chip stands with an upright edge.
+    float turn = (0.3 + 0.97 * fract(h1 * 719.3)) * (fract(h1 * 937.1) < 0.5 ? 1.0 : -1.0);
+    vec2 q = vec2(cos(turn) * dx + sin(turn) * dy, cos(turn) * dy - sin(turn) * dx);
+    // A chip is a shard, not a square: longer one way, with one corner broken off at its own slant.
+    float chip = (1.0 - smoothstep(r * 0.75, r, abs(q.x))) * (1.0 - smoothstep(r * (0.3 + 0.25 * h2), r * (0.42 + 0.25 * h2), abs(q.y))) * (1.0 - smoothstep(r * 0.15, r * 0.4, q.x * (0.5 + h3) + q.y * (1.6 - h3) - r * 0.25));
+    // The grain itself is whole; the streak above it is thin, fainter and dies upward.
+    float streak = dy > 0.0 ? 0.4 * (1.0 - smoothstep(0.0, r + ${GRIT.streak.toFixed(1)}, dy)) * (1.0 - smoothstep(r * 0.3, r * 0.6, abs(dx))) : 0.0;
+    float grain = max(chip, streak) * step(0.85 - 0.4 * uLevel, fract(h1 * 271.3));
+    float fade = (1.0 - smoothstep(0.8, 1.0, vK)) * step(0.0005, vK) * min(1.0, uLevel) * step(0.0, vFall) * (1.0 - smoothstep(0.7 * uGrit, uGrit, vFall));
     float veil = (1.0 - smoothstep(0.1, 1.0, d)) * 0.16 * fade;
     float ga = grain * fade;
-    gl_FragColor = vec4(mix(vec3(0.52, 0.09, 0.045), vec3(0.42, 0.3, 0.24), step(0.75, h2)) * ga + vec3(0.3, 0.2, 0.16) * veil * 0.5, min(1.0, 0.95 * ga + veil * 0.4));
+    gl_FragColor = vec4(mix(vec3(0.66, 0.15, 0.07), vec3(0.56, 0.43, 0.35), step(0.62, h2)) * ga + vec3(0.3, 0.2, 0.16) * veil * 0.5, min(1.0, 0.95 * ga + veil * 0.4));
     return;
   }
   gl_FragColor = vec4(vec3(0.5, 0.45, 0.39) * a * mix(0.55, 1.7, uPuff), mix(0.3, 0.6, uPuff) * a);
