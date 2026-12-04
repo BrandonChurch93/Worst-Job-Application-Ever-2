@@ -9,10 +9,12 @@
 // THE PLACES ARE THE OWNERS': each thing is drawn where the cell hands its place in, and not at all where it hands none. One stand-in
 // only: pillar 3's foot, the plan's own figure, and that only once the cell says where the beam comes from.
 import type { Shape } from '../../../stage/types'
-import { SEEN_SMALL, STRIKE, lightsOf, seenBy, shapeOf, shotsOf, type Ray, type Sheath } from './beams'
+import { SEEN_SMALL, STRIKE, lightsOf, seenBy, shapeOf, shotsOf, type Ray, type Sheath, type Strike } from './beams'
 
 export interface Place { x: number; y: number; z: number }
 export interface Clock { at: (place: string) => number; fps: number }
+/** A contact as its owners hand it in: the place where striker and struck meet, and where the blow comes from on the page (left out: the row's own way). */
+export interface Touch extends Place { from?: { x: number; y: number } }
 /**
  * A heavy shot in flight, as its owner lays it on this frame: its place, how far it has come (1: it has landed and is drawn no more), the
  * way it flies on the page (`heading`, radians, as Math.atan2(dy, dx) gives it) and how steeply it rises (`climb`: the rise for each
@@ -24,7 +26,8 @@ export interface Landed extends Place { frame: number; from?: { x: number; y: nu
 /** A bar as its owner lays it on this frame: from the mouth to where its head or its end is. */
 export interface Bar extends Place { toX: number; toY: number; toZ: number }
 /**
- * What the owners' cells say of this frame (the thin cell hands it over). `heavy`: the six heavy shots of the volley in flight. `landed`:
+ * What the owners' cells say of this frame (the thin cell hands it over). `at`: the place of each contact of ROWS, under its name in
+ * the music ('37.3'), from the two bodies' owners. `heavy`: the six heavy shots of the volley in flight. `landed`:
  * their landings. `bolt`: the bolt of 39.2+, from the middle mouth to its head. `back`: his back, where the bolt lands (left out: the
  * bolt's own end). `sides`: the two side shots of the strafing run, each from its mouth to the floor where it strikes on this frame.
  * `deck`: the deck under his feet on 36.1, where the machine's second form breaks out. `palms`: the place between his cupped hands, and `glow`: how strong the light there is, nought to 1 (both
@@ -33,6 +36,7 @@ export interface Bar extends Place { toX: number; toY: number; toZ: number }
  * camera of the frame (the flashes keep their size in the picture).
  */
 export interface Who {
+  at?: Readonly<Record<string, Touch | null | undefined>>
   heavy?: readonly (Flying | null | undefined)[]
   landed?: readonly (Landed | null | undefined)[]
   bolt?: Bar | null
@@ -51,8 +55,21 @@ export interface Who {
 
 export const LATE = { on: false }
 // The names of the shapes: their own, so none takes the place of a beams cell's shape or of a blow's light on the same frame.
-export const LATE_ID = { shot: 'fight-late-shot-', land: 'fight-late-land-', bolt: 'fight-late-bolt', struck: 'fight-late-struck-', side: 'fight-late-side-', deck: 'fight-late-deck', glow: 'fight-late-glow', blast: 'fight-late-blast', foot: 'fight-late-foot' } as const
+export const LATE_ID = { shot: 'fight-late-shot-', land: 'fight-late-land-', bolt: 'fight-late-bolt', struck: 'fight-late-struck-', side: 'fight-late-side-', blow: 'fight-late-blow-', deck: 'fight-late-deck', glow: 'fight-late-glow', blast: 'fight-late-blast', foot: 'fight-late-foot' } as const
 
+// THE CONTACTS of a limb in these bars, as the plan's rows name them: each the kit's light of a blow, small on the frame of contact and
+// whole on the next, drawn only where its owners hand its place in (no place is kept here). `him`: it lands on him, so its white carries
+// no lamp; the other lands on the machine and keeps it. `way`: the way the blow travels on the page where no `from` is handed in (PICKED
+// from the rows). `sweep`: it is swept across what it strikes, so its sparks fly on along its way.
+//   37.3  his straight left on the helm beside the eye, along the page's width.
+//   41.4  the foot swept across him, up the page and to the left.
+interface Row { on: string; him: boolean; way: readonly [number, number]; sweep?: boolean }
+export const ROWS: readonly Row[] = [
+  { on: '37.3', him: false, way: [1, 0] },
+  { on: '41.4', him: true, way: [-0.9, -0.44], sweep: true }
+]
+// How far off a blow's `from` is laid along its way: of no weight (only the way counts).
+const OFF = 100
 // THE HEAVY SHOTS (36.3 on): each a SHORT STREAK of the bolt's own make, lying along its line of flight as it arcs: the band, `long` px
 // from its tail to its front (shorter at the start: it grows from `least` of that over the first `grow` of the flight, so no tail stands
 // behind the mouth), a white core `core` px in half width in a light `light` cores wide, `k` strong, ripples running `run` radians a
@@ -103,6 +120,14 @@ export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean
   const f = clock.at, fps = clock.fps
   const seen = (p: Place): number => seenBy(who.pose, p)
   const out: Shape[] = []
+
+  // THE CONTACTS: each where its owners say it is, and not at all where they say nothing.
+  const touches: Strike[] = []
+  for (const row of ROWS) {
+    const at = who.at?.[row.on]
+    if (at) touches.push({ frame: f(row.on), x: at.x, y: at.y, z: at.z, from: at.from ?? { x: at.x - row.way[0] * OFF, y: at.y - row.way[1] * OFF }, him: row.him, sweep: row.sweep, flash: SEEN_SMALL })
+  }
+  lightsOf(n, fps, touches, seen).forEach((s, i) => out.push({ ...s, id: LATE_ID.blow + i }))
 
   // THE HEAVY SHOTS in flight, each a short streak along its own line of flight, and their landings.
   ;(who.heavy ?? []).slice(0, HEAVY.most).forEach((s, i) => {
