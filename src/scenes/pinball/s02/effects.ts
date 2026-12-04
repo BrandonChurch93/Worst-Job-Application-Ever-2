@@ -51,13 +51,13 @@ const HIT = {
 // THE STORM RISES IN A STEP (T130 y; the sheet critic's read of the short rattle: the flashes were one size until its last blows, and the first stood a
 // gap away from his glass). In the storm the flash sits `out` balls outside the cup's rim, on his glass; the last flash is `last` in size; and
 // from the blow `from` of the way through the storm on, the growth jumps at once by the share `up` of the whole. `on`: off, as before.
-const RISE = { on: false as boolean, out: 0.3, last: 1.05, from: 0.45, up: 0.35 }
+const RISE = { on: true as boolean, out: 0.3, last: 1.05, from: 0.45, up: 0.35 }
 // THE LONE CUP BLOWS BEFORE THE STORM ARE SEEN (T128 l): each is a kick of its own, and its flash was small and stood off his glass under the
 // lid. The flash is `size` and sits `out` balls outside the cup's rim, on his glass. `on`: off, as before.
-const LONE = { on: false as boolean, size: 0.8, out: 0.3 }
+const LONE = { on: true as boolean, size: 0.8, out: 0.3 }
 // LESSER LIGHT BESIDE HIM WHERE IT DIMMED HIM (T130 bi, T131 m). `knock`: the sparks of an Office slingshot's blow are smaller and die sooner.
 // `crack`: the Street slingshot's flash is smaller and so are its sparks, born where they were. Each `on`: off, as before.
-const LESS = { knock: { on: false as boolean, spark: 0.4, burst: 6 }, crack: { on: false as boolean, size: 0.8, spark: 0.6 } }
+const LESS = { knock: { on: true as boolean, spark: 0.4, burst: 6 }, crack: { on: true as boolean, size: 0.8, spark: 0.6 } }
 // The coins a cup pays on a blow: how many, and their size against the table's coin.
 const COIN = { count: 4, size: 0.7 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
