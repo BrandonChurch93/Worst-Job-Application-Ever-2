@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ALL_BREAK, EV, type Breaks } from '../src/scenes/pinball/kit/s05-shape'
-import { standInTake as take } from '../src/scenes/pinball/kit/s05-standin-take'
+import { spanTake as take } from '../src/scenes/pinball/kit/s05-standin-take'
 import { DOOR, hero } from '../src/scenes/pinball/kit/s05-hero'
 import { machine } from '../src/scenes/pinball/kit/s05-machine'
 import { FX, fx } from '../src/scenes/pinball/kit/s05-fx'
@@ -69,7 +69,7 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     expect(top.want).toBe(1)
     expect(top.aim).toEqual(DOOR)
     expect(hero(take.frameOf(EV.cutLow), take).want).toBe(0)
-    expect(hero(take.frameOf(EV.cutPlane) - 1, take).want).toBe(0)
+    expect(hero(take.frameOf(EV.cutSide) - 1, take).want).toBe(0)
   })
 
   it('does not draw him inside HQ, and draws him again in the tube', () => {
@@ -114,7 +114,8 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
       expect(c.to).toBeGreaterThanOrEqual(c.from)
       expect(c.to).toBeLessThanOrEqual(end)
     }
-    const hush = list.find((c) => c.sound === 'true-silence')!
-    expect(hush.to - hush.from).toBe(24)
+    // No cut to silence (rulings 2, T22 a): the roar is one bed that follows his speed from the border to the tube ride.
+    expect(list.some((c) => c.sound === 'true-silence')).toBe(false)
+    expect(list.find((c) => c.sound === 'roar-full')!.follows).toBe('speed')
   })
 })

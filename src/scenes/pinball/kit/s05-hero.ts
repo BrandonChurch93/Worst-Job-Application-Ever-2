@@ -29,8 +29,8 @@ export function hero(n: number, take: Take): HeroAt {
   const today = n >= take.frameOf(EV.cutPage)
   const seen = n < take.frameOf(EV.doorsIn) || n >= take.frameOf(EV.cutRide)
   // Over the top of the arc his heading levels off and would let his tip drift; there his tip is held on the door. It comes on over the first frames of the shot and is given back to his heading as the dive brings the two together.
-  const on = smooth(between(n, take.frameOf(EV.cutPlane), take.frameOf(EV.top)))
+  const on = smooth(between(n, take.frameOf(EV.cutSide), take.frameOf(EV.top)))
   const off = smooth(between(n, take.frameOf(EV.corporate), take.frameOf(EV.cutLow)))
-  const want = n < take.frameOf(EV.cutPlane) || n >= take.frameOf(EV.cutLow) ? 0 : on * (1 - off)
+  const want = n < take.frameOf(EV.cutSide) || n >= take.frameOf(EV.cutLow) ? 0 : on * (1 - off)
   return { seen, today, act: want > 0.5 ? 'want' : 'pointFirst', want, aim: DOOR, heading }
 }

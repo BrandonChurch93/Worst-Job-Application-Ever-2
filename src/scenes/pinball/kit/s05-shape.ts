@@ -1,5 +1,5 @@
 // Sequence 5, THE COMET. What this sequence asks of the take, the kit and the scene, as shapes only.
-// STAND-IN of the scene's contract: when the wiring helper's contract and the pinball builder's take are on the base, these names are swapped for theirs and this file goes.
+// The reader's shape is the pinball builder's (kit/path.ts); it is written out here so the stand-in path and the real one can stand in each other's place.
 // Places are in balls: across the table from its left edge, down the page, up from the page (as src/table/layout.ts).
 export type P3 = [number, number, number]
 
@@ -22,33 +22,30 @@ export const FULL = 36
 export interface Breaks { coilLip: boolean; revolvingDoor: boolean; hqDoors: boolean; firedSign: boolean }
 export const ALL_BREAK: Breaks = { coilLip: true, revolvingDoor: true, hqDoors: true, firedSign: true }
 
-// The names of the take's events this sequence reads. Proposed to the pinball builder (call sheet v1); his list wins, and then only this table changes.
+// The names of the take's events this sequence reads: the pinball builder's list 1 (sha256 3e9e066a). The bowl's four lie after `out`, in the old page's own frames;
+// they are not in the take, and stand here only for the sounds that hang on them (the pinball builder measures them with span 5).
 export const EV = {
-  click3: 'click.3',
-  in: 'border.4to5',
-  smash: 'coil.smash',
-  cutSide: 'cut.5.2',
-  office: 'lamps.office',
-  cutPlane: 'cut.5.3',
-  top: 'arc.top',
-  corporate: 'lamps.corporate',
-  cutLow: 'cut.5.4',
-  air: 'door.air',
-  blow: 'door.blow',
-  torn: 'door.torn',
-  doorsIn: 'hq.doors.in',
-  window: 'window.first',
-  roof: 'windows.roof',
-  tubeIn: 'tube.in',
-  cutRide: 'cut.5.6',
-  cutPage: 'cut.5.6page',
-  outlet: 'outlet.out',
-  bowlIn: 'bowl.in',
-  lap1: 'bowl.lap1',
-  lap2: 'bowl.lap2',
-  glass: 'glass.open',
-  rest: 'bowl.rest',
-  end: 'scene.end'
+  click3: 'click3',
+  in: 's05',
+  smash: 'coilSmash',
+  cutSide: 'shot5.2',
+  office: 'burstOffice',
+  top: 'arcTop',
+  corporate: 'burstCorporate',
+  cutLow: 'shot5.4',
+  air: 'hqAir',
+  blow: 'hqStrike',
+  torn: 'doorTorn',
+  doorsIn: 'hqDoorsIn',
+  cutWide: 'shot5.5',
+  window: 'windowFirst',
+  roof: 'windowsRoof',
+  tubeIn: 'tubeIn',
+  cutRide: 'shot5.6',
+  cutPage: 'out',
+  bowlIn: 'after-out.bowlIn',
+  rest: 'after-out.rest',
+  end: 'after-out.end'
 } as const
 
 // Shares of a span, kept inside 0 and 1. `ramp`: how far n has come from frame `a` over `len` frames. `between`: from frame `a` to frame `b`.
