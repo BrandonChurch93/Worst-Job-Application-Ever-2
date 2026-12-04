@@ -68,8 +68,10 @@ export function ride(n: number, glass: Glass, eye: Eye, opts: { since?: number; 
   let way = glass.v
   if (opts.path) {
     // The way he has gone over the frames behind him, so a fast frame counts for more than a slow one (drawn back slowly in the cup and then fired, he is point first at once).
-    const steps = Math.max(1, Math.round(opts.ease ?? 4))
-    const gone = sub(opts.path(n), opts.path(n - steps))
+    // After a blow (`since`) he does not look back past it: the way he came INTO the blow is not his heading any more.
+    const room = opts.since === undefined || n < opts.since ? Infinity : n - opts.since
+    const steps = Math.min(Math.max(1, Math.round(opts.ease ?? 4)), room)
+    const gone = steps >= 1 ? sub(opts.path(n), opts.path(n - steps)) : ([0, 0, 0] as V3)
     way = len(gone) > 0.5 ? gone : glass.v
   }
   if (len(way) <= 1e-3) way = opts.or ?? [0, 1, 0]
@@ -192,28 +194,47 @@ export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring
 // way changes sides from frame to frame, and he would jump.
 export interface Comer { at: V3; from: number; hit: number; way: V3; hard?: number; over?: number; turn?: 1 | -1; round?: 1 | -1 }
 
-// From the seat `a` toward the seat `b`, `k` of the way, coming round his own face the way `round` says (1 or -1) where it is given.
+// From the seat `a` toward the seat `b`, `k` of the way, coming round his own face the way `round` says (1 or -1) where it is given and the shorter way is in doubt.
 const round = (a: Seat, b: Seat, k: number, sense?: 1 | -1): Seat => {
   if (sense === undefined || k <= 0 || k >= 1) return mixSeat(a, b, k)
   const flat = across(b.tip, a.face)
   if (len(flat) < 1e-6) return mixSeat(a, b, k)
   let angle = Math.atan2(dot(cross(a.tip, flat), a.face), dot(a.tip, flat))
-  if (sense > 0 && angle < 0) angle += TAU
-  if (sense < 0 && angle > 0) angle -= TAU
+  // The sense is for a turn whose shorter way is in doubt (over a third of a turn): a thing a little to one side is turned to the short way, whatever the sense
+  // says, or he would spin nearly a whole turn to face what is almost in front of him.
+  if (Math.abs(angle) > TAU / 3) {
+    if (sense > 0 && angle < 0) angle += TAU
+    if (sense < 0 && angle > 0) angle -= TAU
+  }
   // The turn in his own plane first, then what is left of the way (the tilt of his face) by the shortest turn.
   return mixSeat(swung(a, a.face, angle * k), b, k * k)
 }
 
 // ACT 7, FACING EACH OF THREE STEEL BALLS AND KNOCKED BY EACH (shot 4.3): from `from` his tip comes round onto the comer (over `over` frames, left out: 7) and stays on it as it comes;
-// its blow knocks him off line; then he lets it go over `back` frames (left out: 10) and is as `rest` again (left out: point first along his heading), or on the next comer.
+// its blow knocks him off line; then he lets it go over `back` frames (left out: 10) and is as `rest` again (left out: point first along his heading). COMERS IN ONE FILE:
+// where the next comer's `from` falls before he has let the last one go, he does not go back to his rest between them: his tip goes straight from the one to the other
+// (the short way; `round` only where that is in doubt) and he lets go after the last of them. So three blows ten frames apart are three looks and three knocks, not a spin.
 // Hands in: the frame, the ball, the lens's eye, the comers in order. Comes back: his seat.
 export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer[], opts: { rest?: Seat; back?: number; ring?: number; show?: number } = {}): Seat {
   const show = opts.show ?? SHOW
+  const back = Math.max(1, opts.back ?? 10)
   let seat = opts.rest ?? ride(n, glass, eye, { show })
-  for (const c of comers) {
-    if (n < c.from) continue
-    const on = ease((n - c.from) / Math.max(1, c.over ?? 7)) * (1 - ease((n - c.hit) / Math.max(1, opts.back ?? 10)))
-    if (on > 0) seat = round(seat, aimed(glass, eye, c.at, show), on, c.round)
-  }
+  // The frame he lets each comer go on: its own blow, or the blow of the last comer in its file.
+  const ends = comers.map((c) => c.hit)
+  for (let i = comers.length - 2; i >= 0; i--) if (comers[i + 1]!.from <= comers[i]!.hit + back) ends[i] = ends[i + 1]!
+  let look: Seat | undefined
+  let first: Comer | undefined
+  let on = 0
+  comers.forEach((c, i) => {
+    if (n < c.from) return
+    const k = ease((n - c.from) / Math.max(1, c.over ?? 7))
+    const to = aimed(glass, eye, c.at, show)
+    // A comer of the same file takes his tip over from the one before it; a comer alone is turned to from his rest.
+    const filed = i > 0 && look !== undefined && c.from <= comers[i - 1]!.hit + back
+    look = filed ? round(look!, to, k, c.round) : to
+    if (!filed) first = c
+    on = Math.max(on, k * (1 - ease((n - ends[i]!) / back)))
+  })
+  if (look && on > 0) seat = round(seat, look, on, first?.round)
   return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn })), { ring: opts.ring })
 }
