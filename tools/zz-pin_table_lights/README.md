@@ -66,3 +66,19 @@ Added later the same morning:
 |---|---|---|---|
 | table-lights.d8.scratch.ts | /tmp/kit-d8.ts | b4cfa9d0775fa80ed66b0aaae55494ea | T117 D 4 and T119 m, q: the lamps out in a run from the blow's place over six frames, and his riding light's shorter reach in the dark hold, both behind the switch lampsOutRun (not yet laid in switches.ts); the same code as the kit named 75655bfebf9cc418ebda29fb2ff41399 with one comment's quoted phrase turned into its ruling's number |
 | dr2.sh | /tmp/dr2.sh | 3e904fa71dc825756c854817799c6cd4 | a draw script of the builder's machine: one kit with one scratch switches file |
+
+Added at midday:
+
+| file here | lay at | md5 before the line | what |
+|---|---|---|---|
+| table-lights.d21.scratch.ts | /tmp/kit-d21.ts | 4015aa5b259666829076f301ec558b5b | the d8 kit and the steel ball's own light (T119 t 2) behind a switch of its own, steelLit (not yet laid in switches.ts): one light, white to cool grey, close over the crown, casting the ball's shadow, down with the Street from lampsOut and held down on steelHit and the frame after. With both switches off its frames are the pushed kit's by hash on two frames of the steel ball's run, each drawn alone |
+| pool.py | /tmp/pool.py | 83393966bc893193917c0f079ca6f59c | a measure script: plays the page's joining of lamps into its pool on a list of lamps logged from a draw (paths under /tmp) |
+| table-lights.d33.scratch.ts | /tmp/kit-d33.ts | f3f7bf1a0a3645aaba4ab289c0dc8351 | the kit after d21: the steel ball's light up in the near view only (from the cut's name to lampsOut, back for the blow's own frames), the lamp over HQ's door and HQ's gold held down while it is up, and a black light that takes their room in the page's pool so that no other lamp changes place. To lay it, switches.ts needs two lines more: lampsOutRun (false) and steelLit. Its proof is on the take 4291d163 only |
+| table-lights.mend.scratch.ts | /tmp/kit-m1.ts | 8dd73376239c7a1e06094f8e82a5df54 | the pushed kit with the lost-names mend (see its top line) |
+| zz-lost.test.scratch.ts | tests/zz-lost.test.ts | 11327adb066d24f28d8546755847d296 | the probe of the mend (see its top line) |
+| dr3.sh | /tmp/dr3.sh | | as dr2.sh, with a fifth word a copy of the parts kit stands in for the draw; restores the tree |
+| em.sh, em2.sh | /tmp | | as dr2.sh, and the page's list of lights and its pool written to the draw's log, by two lines laid in old files for the draw only and taken back after; em2 logs every sample in time. Never committed laid |
+| pool3.py, pool4.py | /tmp | | play the pool's joining of lamps from such a log, by frame and by sample, for a row of shares of the pair's cost |
+| proof27.py, proofn.py | /tmp | | where the picture with the light differs from the picture as laid, on the steel ball's frames or on frames named |
+| capw.py | /tmp | | the cap on the steel ball measured: width and height of what rose by over half the peak's rise, and what changed far from it |
+| sheet33.py | /tmp | | builds the sheet for the look from two folders of frames |
