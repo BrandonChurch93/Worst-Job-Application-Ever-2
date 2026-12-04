@@ -1,5 +1,5 @@
 // STAND-IN, kept by the fight helper until the machine's own kit exports these places: where the machine stands at a scene frame and where a point
-// of its hull is on the page, as its owner PICKED them for the first pass (machine-places-v3.md, the boss helper, 1:59 AM MT Dec 4) and MEASURED them
+// of its hull is on the page, as its owner PICKED them for the first pass (machine-places-v4.md, the boss helper, 2:07 AM MT Dec 4) and MEASURED them
 // on the old body (deck, button, eye, belly, forefeet). The body here is the body AT REST, level, facing page-left: no lift, no knee, no buck, no reel.
 // Every number the hero aims with comes through this file, so that swapping it for the machine's kit is one import.
 // Plain numbers; a plain function of the scene frame (fractions allowed); nothing kept.
@@ -14,9 +14,9 @@ const ROWS: readonly (readonly [string, string, number, number])[] = [
   ['26.3', '26.3+', 750, 537], ['26.4', '26.4+', 800, 540],
   ['31.3', '31.4', 1040, 550],
   ['35.4', '36.1', 1000, 565], ['36.1+', '36.2', 1060, 570], ['36.2+', '36.3', 1120, 575], ['36.3+', '36.4', 1215, 585],
-  // Version 3 (1:59 AM MT): from 36.4 to 40.3 it stands; 40.4 it slides back; 41.1+ to 41.3 the charge; 41.4 where he stood.
+  // Version 4 (2:07 AM MT): from 36.4 to 40.3 it stands; 40.4 it slides back; 41.1+ to 41.3 the charge, which ends on the furrow's line and stays.
   ['40.3', '40.4', 1420, 580],
-  ['41.1+', '41.3', 1190, 602], ['41.3', '41.4', 1150, 609]
+  ['41.1+', '41.3', 1110, 617]
 ]
 const LAID = ROWS.map(([from, to, x, y]) => ({ from: at(from), to: at(to), x, y }))
 
