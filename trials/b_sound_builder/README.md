@@ -44,3 +44,8 @@ They lie on the sound helper's machine. The last mix and variant B were also sen
 - The last mix of December 3 is the file with sha256 3ac5528f. Variant B (56c9bdae) differs from it only in bar 80 of the track, where the music goes out in the track's own gap; it is a variant, not ruled.
 - Three stand-ins play in it: the shout in its old words, row-close on the keyboard seat, button-burst on two turret blows.
 - The branch head under this folder is the sound branch as it stood, 95357054; this folder is the only addition.
+
+## Added at the clearing of the disk, clock read 07:30Z December 4
+
+- scratch/: the uncommitted changes of three working copies, as patches, with MD5SUMS. The drawing copy on a4eee659 was removed after its patch was saved; the other two copies stay on the machine because they hold ignored sound files.
+- removed-intermediates-0730Z.txt: sha256 and name of 55 sound files removed from the machine. All were replaced lays, drafts, stems of replaced lays and steps between; the scripts under work/ make them again from the kept sounds. No take, no kept sound, not the track, not the last mix and not variant B.

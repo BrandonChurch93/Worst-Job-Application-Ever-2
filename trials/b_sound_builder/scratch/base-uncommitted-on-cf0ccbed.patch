@@ -1,0 +1,39 @@
+diff --git a/content/narration-drafts.json b/content/narration-drafts.json
+index 9ade8c95..a6a4401d 100644
+--- a/content/narration-drafts.json
++++ b/content/narration-drafts.json
+@@ -5,7 +5,7 @@
+   "film": {
+     "boss.finish": [
+       {
+-        "at": 0.0013,
++        "at": 0.07882,
+         "text": "I have / five years / of experience",
+         "state": "draft",
+         "loud": true,
+diff --git a/public/audio/index.json b/public/audio/index.json
+index 1e87a73d..9f57473f 100644
+--- a/public/audio/index.json
++++ b/public/audio/index.json
+@@ -1126,6 +1126,21 @@
+       "starts": [
+         0.03
+       ]
++    },
++    {
++      "id": "line.boss.finish.0",
++      "file": "line.boss.finish.0.mp3",
++      "seconds": 4.01,
++      "mime": "audio/mpeg",
++      "bytes": 97845,
++      "sha256": "bbc4a3cadbadb66d110e0239981973b3267f4651c42a526adb1c0b6558a90720",
++      "words": "I have / five years / of experience",
++      "starts": [
++        0.1,
++        0.66,
++        1.3
++      ],
++      "peak": 1.85
+     }
+   ],
+   "totalBytes": 7263004
