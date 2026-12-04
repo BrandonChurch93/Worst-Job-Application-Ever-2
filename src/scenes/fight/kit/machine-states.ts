@@ -43,7 +43,7 @@ const boxed = (o: THREE.Object3D, w: number, h: number): o is THREE.Mesh => {
 }
 const under = (o: THREE.Object3D, name: RegExp): boolean => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (name.test(q.name)) return true; return false }
 
-export interface StatesOf { set(s: MachineStates): void; turret: { keep(): void; put(): void }; found: Record<string, number> }
+export interface StatesOf { set(s: MachineStates): void; turret: { keep(): void; put(): void; shut(): void }; found: Record<string, number> }
 
 export function machineStates(object: THREE.Object3D): StatesOf {
   const kit = lookKit()
@@ -99,12 +99,16 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   if (sparks.length !== FURNACE.embers) throw new Error('machine states: the furnace sparks have changed')
   const carriage = body.children.find((c) => c.type === 'Group' && c.children.length === 1 && c.children[0]!.children.some((w) => (w as THREE.Mesh).material === kit.joint))
   if (!hatch || !carriage) throw new Error('machine states: the turret not found')
-  const turretParts: THREE.Object3D[] = [hatch]
+  const turretParts: THREE.Object3D[] = []
+  hatch.traverse((c) => { turretParts.push(c) })
+  const hatchParts = turretParts.length
   carriage.traverse((c) => { turretParts.push(c) })
+  const rest = turretParts.slice(0, hatchParts).map((c) => ({ c, p: c.position.clone(), q: c.quaternion.clone(), s: c.scale.clone() }))
   const kept = turretParts.map((c) => ({ c, p: c.position.clone(), q: c.quaternion.clone(), s: c.scale.clone(), v: c.visible }))
   const turret = {
     keep: (): void => { for (const k of kept) { k.p.copy(k.c.position); k.q.copy(k.c.quaternion); k.s.copy(k.c.scale); k.v = k.c.visible } },
-    put: (): void => { for (const k of kept) { k.c.position.copy(k.p); k.c.quaternion.copy(k.q); k.c.scale.copy(k.s); k.c.visible = k.v } }
+    put: (): void => { for (const k of kept) { k.c.position.copy(k.p); k.c.quaternion.copy(k.q); k.c.scale.copy(k.s); k.c.visible = k.v } },
+    shut: (): void => { for (const k of rest) { k.c.position.copy(k.p); k.c.quaternion.copy(k.q); k.c.scale.copy(k.s) } hatch.visible = body.visible; carriage.visible = false }
   }
   const chips = object.getObjectByName('boss-look1-fx')?.children[1] as THREE.InstancedMesh | undefined
   if (!chips || !chips.isInstancedMesh) throw new Error('machine states: the old chips not found')

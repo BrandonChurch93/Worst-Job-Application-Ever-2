@@ -3,6 +3,7 @@ import './setup'
 import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1'
 import { ROAR } from '../src/boss/film/act'
+import { lookKit } from '../src/boss/look1/kit'
 import { CUE, filmFrameNow } from '../src/boss/film/cues'
 import { at } from '../src/scenes/fight/clock'
 import { CALM, HOVER, LAMP, LID, PRESS, machineStates } from '../src/scenes/fight/kit/machine-states'
@@ -130,9 +131,18 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     const fx = m.look.object.getObjectByName('boss-look1-fx')!
     expect(fx.visible).toBe(false)
     expect(m.look.object.children.filter((o, i) => i > 0 && o.visible).length).toBeGreaterThan(0)
+    const hatch = m.look.object.getObjectByName('boss-button')!.parent!.children.find((c) => c.type === 'Group' && c.children.some((w) => (w as THREE.Mesh).name === '' && (w as THREE.Mesh).material === lookKit().hatch))!
+    const flat = entrance(at('8.4'))
+    stand(m, flat.stand, flat.states)
+    const lie = (): string => [hatch, ...hatch.children].map((c) => [...c.position.toArray(), c.rotation.x, c.rotation.y, c.rotation.z].map((v) => v.toFixed(4)).join(',')).join(';')
+    const open = lie()
+    m.states.turret.shut()
+    const shut = lie()
+    expect(shut).not.toBe(open)
     const b = entrance(at('7.4'))
     stand(m, b.stand, b.states)
     expect(fx.visible).toBe(true)
+    expect(lie()).toBe(shut)
     expect(filmFrameNow()).toBeNull()
     m.look.dispose()
   })
