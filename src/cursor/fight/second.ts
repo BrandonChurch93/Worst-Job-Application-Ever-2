@@ -21,7 +21,19 @@ const BOWS: Spot = { x: WORD.x - ARM, y: WORD.y, h: DECK }
 const GUN0: Spot = { x: 89, y: 82, h: 0 }, GUN3: Spot = { x: 1824, y: 981, h: 0 }
 const CRATER = { x: 457, y: 701 } as const
 const HELM: Spot = { x: HULL37.x - NOSE, y: HULL37.y, h: EYE }
-const AFTER: Spot = { x: 810, y: 715, h: 200 }, DIVES: Spot = { x: 990, y: 692, h: 165 }, OVER: Spot = { x: 1150, y: 675, h: 330 }, CLEARS: Spot = { x: 1280, y: 660, h: 300 }
+const AFTER: Spot = { x: 810, y: 715, h: 200 }
+const REEL = [{ n: 0, x: 1160, y: 722, a: 180 }, { n: 10, x: 1140, y: 706, a: 158 }, { n: 18, x: 1124, y: 693, a: 140 }] as const
+const WIDE = { x: 60, y: 190 } as const
+const CROWN = 100, NEAR = 222, BERTH = 255, SWINGS = 14, COMES = -10, GOES = 90, SKIMS = 165, CRESTS = 270
+const reels = (n: number): { x: number; y: number; a: number } => {
+  const i = n < REEL[1].n ? 0 : 1, p = REEL[i]!, q = REEL[i + 1]!, t = (n - p.n) / (q.n - p.n)
+  return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, a: ((p.a + (q.a - p.a) * t) * Math.PI) / 180 }
+}
+const circles = (n: number): Spot => {
+  const p = reels(n), t = n / SWINGS, deg = COMES + (GOES - COMES) * t, f = (deg * Math.PI) / 180, w = Math.min(1, Math.max(0, deg) / 60), r = NEAR + (BERTH - NEAR) * w * w * (3 - 2 * w), ax = Math.cos(p.a), ay = Math.sin(p.a)
+  return { x: p.x + CROWN * ax + r * (Math.cos(f) * ax + Math.sin(f) * ay), y: p.y + CROWN * ay + r * (Math.cos(f) * ay - Math.sin(f) * ax), h: SKIMS + (CRESTS - SKIMS) * t ** 1.5 }
+}
+const DIVES = circles(0), OVER = circles(SWINGS)
 const FACES: Spot = { x: 1470, y: 640, h: 0 }
 const BACKS: Spot = { x: FACES.x + 14, y: FACES.y - 6, h: 0 }, GIVES = 12
 const TRENCH = { x: 1540, y: 620 } as const
@@ -100,7 +112,7 @@ const CROSSES = WHEN.leaps + ((WHEN.punch - WHEN.leaps) * far(GUN0, LEVELS)) / R
 const FIRES = between(BLAST, SIDE)
 const TAKEN: Spot = { x: SWIPE.x, y: SWIPE.y, h: SWIPE.h - 45 }
 export const SECOND_PLACE = {
-  word: WORD, pivot: PIVOT, bows: BOWS, gun0: GUN0, crater: CRATER, helm: HELM, strikes: STRIKES, after: AFTER, dives: DIVES, over: OVER, clears: CLEARS, faces: FACES, trench: TRENCH, end: END,
+  word: WORD, pivot: PIVOT, bows: BOWS, gun0: GUN0, crater: CRATER, helm: HELM, strikes: STRIKES, after: AFTER, dives: DIVES, over: OVER, reel: REEL, crown: CROWN, near: NEAR, berth: BERTH, swings: SWINGS, faces: FACES, trench: TRENCH, end: END,
   gun3: GUN3, side: SIDE, fires: FIRES, drops: DROPS, lip: LIP, swipe: SWIPE, taken: TAKEN, touch: TOUCH, tops: TOPS
 } as const
 
@@ -111,6 +123,12 @@ function arc(b0: number, b1: number, from: Spot, to: Spot, top: number, pose: (t
 const steps = (n: number, first = 1): number[] => Array.from({ length: n - first + 1 }, (_, i) => (i + first) / n)
 const early = (b0: number, b1: number): number[] => [1, 2, 3].map((n) => (n * F) / (b1 - b0)).concat(steps(8, 1))
 const FULL = Math.PI * 2
+const LEFT = (WHEN.lands - WHEN.dives) * FRAMES - SWINGS
+const alights = (u: number): Spot => {
+  const e = circles(SWINGS), d = circles(SWINGS - 1), w = 1 - u, k = [w * w * w, 3 * w * w * u, 3 * w * u * u, u * u * u] as const
+  const along = (from: number, pace: number, wide: number, to: number): number => k[0] * from + k[1] * (from + (pace * LEFT) / 3) + k[2] * (to + wide) + k[3] * to
+  return { x: along(e.x, e.x - d.x, WIDE.x, FACES.x), y: along(e.y, e.y - d.y, WIDE.y, FACES.y), h: w * e.h + (e.h + (e.h - d.h) * LEFT) * u * w }
+}
 
 const BURST = picture(WHEN.burst), HIT = picture(WHEN.punch), SHOT = picture(WHEN.bolt), PALMS = picture(WHEN.blast), CAUGHT = picture(WHEN.swipe)
 const FIRST = WHEN.rows + 3 * F, LEAVES = FIRST + 18 * F, STRIDE = 6
@@ -152,8 +170,8 @@ export const SECOND: readonly Key[] = [
   { b: HIT + F, pose: PUNCH, ...STRIKES },
   { b: WHEN.follows, pose: level(0), ...AFTER, ease: 'lin' },
   { b: WHEN.dives, pose: level(-14), ...DIVES, ease: 'lin' },
-  { b: WHEN.dives + 10 * F, pose: TUCKS, ...OVER, ease: 'lin' },
-  { b: WHEN.dives + 18 * F, pose: TUCKS, ...CLEARS, turn: -FULL / 2, ease: 'lin' },
+  ...Array.from({ length: SWINGS }, (_, k): Key => ({ b: WHEN.dives + (k + 1) * F, pose: mixPose(level(-14), TUCKS, Math.min(1, (k + 1) / 8)), ...circles(k + 1), ease: 'lin' })),
+  ...Array.from({ length: Math.floor(LEFT) }, (_, k): Key => ({ b: WHEN.dives + (SWINGS + k + 1) * F, pose: mixPose(TUCKS, CROUCH, Math.max(0, ((k + 1) / LEFT) * 2 - 1)), ...alights((k + 1) / LEFT), turn: (-FULL * (k + 1)) / LEFT, ease: 'lin' })),
   { b: WHEN.lands, pose: CROUCH, ...FACES, turn: -FULL, ease: 'lin' },
   { b: WHEN.lands, pose: CROUCH, ...FACES },
   { b: WHEN.lands + 0.2, pose: mirrored(CROUCH), ...FACES, ease: 'lin' },

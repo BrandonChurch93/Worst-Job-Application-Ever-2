@@ -120,15 +120,37 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(secondFist(T.punch)).toBe(1)
   })
 
-  it('37.4 to 38.2: after it off the floor, 100 px or more over the turning deck all the way across, clear of the raised knee, standing past it by 38.2', () => {
+  it('37.4 to 38.2: after it off the floor; from 38.1 he swings round the foot side of the crown, no nearer its middle than the near figure and no further than the berth, low at first and rising each picture, then one bent line past the hull on its left hand and down, 25 px or more every picture, no corner in it, standing beyond the hull by 38.2', () => {
     for (let f = frame(T.punch) + 3; f < frame(T.lands); f++) expect(on(f).ground).toBeGreaterThan(0)
-    for (let f = frame(T.punch) + 4; f <= frame(T.lands); f++) expect(on(f).x).toBeGreaterThan(on(f - 1).x)
-    const DECK = 176, KNEE = { x: 1098, y: 651 }
-    for (let f = frame(T.dives) + 8; f <= frame(T.dives) + 18; f++) expect(on(f).ground).toBeGreaterThanOrEqual(DECK + 100)
-    expect(on(frame(T.dives) + 10).ground).toBeGreaterThanOrEqual(320)
-    expect(from(on(frame(T.dives) + 10), SPOT.over)).toBeLessThan(4)
-    expect(from(on(frame(T.dives) + 18), SPOT.clears)).toBeLessThan(6)
-    expect(from(on(frame(T.dives) + 18), KNEE)).toBeGreaterThan(150)
+    const d0 = frame(T.dives), R = SPOT.reel, N = SPOT.swings
+    for (let f = frame(T.punch) + 4; f <= d0; f++) expect(on(f).x).toBeGreaterThan(on(f - 1).x)
+    for (let f = d0 + 2; f <= frame(T.lands) - 3; f++) expect(on(f).x).toBeGreaterThan(on(f - 1).x)
+    const crown = (n: number): { x: number; y: number; a: number } => {
+      const i = n < R[1].n ? 0 : 1, p = R[i]!, q = R[i + 1]!, t = (n - p.n) / (q.n - p.n), a = ((p.a + (q.a - p.a) * t) * Math.PI) / 180
+      return { x: p.x + (q.x - p.x) * t + SPOT.crown * Math.cos(a), y: p.y + (q.y - p.y) * t + SPOT.crown * Math.sin(a), a }
+    }
+    const side = (n: number): number => { const c = crown(n), q = on(d0 + n); return Math.atan2((q.x - c.x) * Math.sin(c.a) - (q.y - c.y) * Math.cos(c.a), (q.x - c.x) * Math.cos(c.a) + (q.y - c.y) * Math.sin(c.a)) }
+    for (let n = 0; n <= N; n++) {
+      expect(from(on(d0 + n), crown(n))).toBeGreaterThan(SPOT.near - 4)
+      expect(from(on(d0 + n), crown(n))).toBeLessThan(SPOT.berth + 4)
+      if (n > 0) expect(side(n)).toBeGreaterThan(side(n - 1))
+      if (n > 0) expect(on(d0 + n).ground).toBeGreaterThan(on(d0 + n - 1).ground)
+    }
+    expect(Math.abs(side(0))).toBeLessThan(0.25)
+    expect(side(N)).toBeGreaterThan(1.5)
+    expect(from(on(d0), SPOT.dives)).toBeLessThan(6)
+    expect(on(d0).ground).toBeLessThan(170)
+    expect(on(d0 + N).ground).toBeLessThan(280)
+    expect(from(on(d0 + N), SPOT.over)).toBeLessThan(6)
+    let top = 0
+    for (let f = d0 + 1; f <= frame(T.lands); f++) {
+      expect(gone(f)).toBeGreaterThanOrEqual(25)
+      top = Math.max(top, on(f).ground)
+      if (f < d0 + 2) continue
+      const u = [on(f - 1).x - on(f - 2).x, on(f - 1).y - on(f - 2).y, on(f - 1).ground - on(f - 2).ground], v = [on(f).x - on(f - 1).x, on(f).y - on(f - 1).y, on(f).ground - on(f - 1).ground]
+      expect((u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!) / Math.hypot(...u) / Math.hypot(...v)).toBeGreaterThan(Math.cos((30 * Math.PI) / 180))
+    }
+    expect(top).toBeLessThan(300)
     const down = on(frame(T.lands) + 1)
     expect(from(down, SPOT.faces)).toBeLessThan(0.01)
     expect(down.ground).toBe(0)
