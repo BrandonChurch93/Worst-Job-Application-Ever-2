@@ -16,9 +16,7 @@ export const H = {
   // How hard the revolving door's blow knocks him, 0 to 1: he is not thrown off his line, the door gives.
   blow: 0.35,
   // The frames over which that blow rings in him: the frames the door resists him.
-  ring: 4,
-  // Where the lens stands if this sequence has no lens: above the table, down the page (balls from the ball).
-  eye: [0, 6, 9] as P3
+  ring: 4
 }
 // A place of the table (balls) in the stage's world, as the pose kit lays the ball's middle there.
 const world = (p: P3): V3 => glassOf({ x: p[0], y: p[1], z: p[2] - HALF, vx: 0, vy: 0, vz: 0 }).at
@@ -37,7 +35,9 @@ export const cursor: Cursor = (at) => {
   const h = hero(n, spanTake)
   if (!h.seen || h.today) return null
   const glass = glassAt(n)
-  const eye = (lens(at)?.eye as V3 | undefined) ?? world([glass0(n)[0] + H.eye[0], glass0(n)[1] + H.eye[1], glass0(n)[2] + H.eye[2]])
+  // No made-up eye (the director's ruling of 2:40 AM MT Dec 4): a frame the lens does not give shows no arrow, as a fault to be seen.
+  const eye = lens(at)?.eye as V3 | undefined
+  if (!eye) return null
   // Act 6, point first along his heading: on the wire, into the door, and in the pipe, where his heading brings his tip down at the mouth.
   const first = ride(n, glass, eye, { path: (m) => glassAt(m).at })
   // Over the flight his tip is held on HQ's door (act 1 as one held point); it never turns to the beach.

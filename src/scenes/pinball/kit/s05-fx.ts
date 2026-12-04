@@ -51,9 +51,10 @@ export function fx(n: number, take: Take, breaks: Breaks = SCENE_BREAKS): FxCall
   if (n >= f(EV.cutPage)) return out
   // The flight is through the air, or, if the director takes the plan's fallback, up a glass lift tube: the take says which by what carries him, and the events keep their names.
   const inAir = b.st === 'air'
-  const inside = n >= f(EV.doorsIn) && n < f(EV.cutRide)
+  const inside = n >= f(EV.window) && n < f(EV.roof)
   const riding = n >= f(EV.cutRide)
-  // His fire: the largest of the scene from the border to HQ's doors, following his speed, never under eight tenths; stripped off him in the tube.
+  // His fire: the largest of the scene, following his speed, never under eight tenths. It does not go out as he passes HQ's doorway (ruling T47, point 5);
+  // while he climbs the tower he is a glow; thrown out of the roof he burns again; it is stripped off him in the tube.
   const strip = riding ? between(n, f(EV.cutRide), f(EV.cutPage) - F.bare) : 0
   if (!inside) call(FX.comet, riding ? 1 - strip : Math.max(0.8, clamp01(b.speed / FULL)), f(EV.click3), at)
   call(FX.wireWhite, n < f(EV.smash) ? 1 : pulse(n, f(EV.smash), F.cool), f(EV.in))

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { DOOR, DOORWAY, LATE_SHOTS, PIPE, carpetGold, doorCut, flight, jackpotWide, lateLensAt, lateLensOf, lateShotAt, tubeRide } from '../src/scenes/pinball/kit/lens/late'
+import { DOOR, DOORWAY, LATE_SHOTS, PIPE, carpetGold, doorCut, flight, jackpotWide, lateLensAt, lateLensOf, lateShotAt, payOut, roofAt, tubeRide } from '../src/scenes/pinball/kit/lens/late'
 
 const a = take.frameOf(NAMES.flight)
 const b = doorCut(take)
@@ -89,6 +89,21 @@ describe('the lens of sequences 4 and 5', () => {
     }
     // the standing view stands
     expect(jackpotWide(take, gold)).toEqual(jackpotWide(take, gold + 20))
+  })
+  it('from the roof to the cut into the pipe ONE view follows him down the table: it opens as the standing view, he grows and is whole in frame on every frame (T47, T52 a)', () => {
+    const roof = roofAt(take)
+    const end = take.frameOf(NAMES.tube)
+    expect(payOut(take, roof).eye).toEqual(jackpotWide(take, roof).eye)
+    for (let n = roof; n < end; n++) {
+      expect(lateShotAt(take, n)!.view).toBe('19b pay-out')
+      const s = seen(payOut(take, n), him(n))
+      const r = s.ball / 2
+      expect(s.ahead, `n ${n}`).toBe(true)
+      expect(s.ball, `n ${n}`).toBeGreaterThanOrEqual(0.125)
+      expect(s.ball, `n ${n}`).toBeLessThanOrEqual(0.36)
+      expect(s.x - r * (9 / 16) > 0 && s.x + r * (9 / 16) < 1 && s.y - r > 0 && s.y + r < 1, `n ${n}`).toBe(true)
+    }
+    if (end - roof > 14) expect(seen(payOut(take, roof + 12), him(roof + 12)).ball).toBeGreaterThan(seen(payOut(take, roof), him(roof)).ball)
   })
   it('keeps no memory, and follows the path it is handed', () => {
     const n = (a + b) >> 1

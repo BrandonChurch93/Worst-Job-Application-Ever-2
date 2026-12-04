@@ -31,6 +31,8 @@ for (let i = 1; i <= STEPS; i++) {
 // The pipe's length in balls, and the share of it at which he is at the mouth: the outlet's cup begins half its width before its middle.
 export const PIPE = { length, mouth: 1 - OUTLET.cup / 2 / length }
 const STEP = (R.speed * FULL) / R.fps
+// His way in one frame in the pipe, balls.
+export const RIDE_STEP = STEP
 
 // How many frames the ride lasts, and where he is `frames` after its first: at one even pace, at the mouth on the frame after its last.
 export const RIDE_FRAMES = Math.floor((PIPE.mouth * PIPE.length) / STEP)
