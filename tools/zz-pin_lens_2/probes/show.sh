@@ -1,0 +1,3 @@
+#!/bin/bash
+# show.sh FILE OPTSFILE : the reckoned rows of a lay, short
+OPT=$(cat $2); /tmp/vr.sh /tmp/x7.ts "{\"one\":\"$1\",$OPT}" | grep -E "^(pen|4[3-5][0-9])" | sed -E 's/\| lens nearer him by ([-0-9.]*), he flew ([0-9.]*)/| nearer \1/; s/ \(along the sight [0-9.]*\)//; s/\(to the wall [0-9]*\) //; s/of him over his middle \(0.5 = at his rim\), wall.s top [0-9.]* down, //; s/rails or garage before the wall.s face/rails face/; s/ of the width//; s/lens turn/turn/; s/ glass / g /; s/size //; s/ across / x /; s/ down;/ y;/; s/ tube ([0-9.]*)/ tb \1/; s/arrow ([-0-9]*) turned/ar \1 by/' | cut -c1-250
