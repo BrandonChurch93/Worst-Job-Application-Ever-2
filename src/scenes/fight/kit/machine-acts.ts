@@ -4,8 +4,8 @@ import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { BIG } from '../../../boss/tune'
 import type { ViewBig, ViewGun } from '../../../boss/view'
 import type { Emitter } from '../../../real/types'
-import { GRID, at } from '../clock'
-import type { Spot } from '../contract'
+import { GRID, at, beatAt, ramp, trackSecondsAt } from '../clock'
+import { spanAt, type At, type Spot, type Where } from '../contract'
 import { BORROWED, viewOf, type Machine } from './machine-stand'
 import { CALM, type MachineStates } from './machine-states'
 
@@ -14,7 +14,7 @@ import { CALM, type MachineStates } from './machine-states'
 // of the old fight everything of the old look but the body itself is hidden for that frame: the old floor marks, pits and fire lie at old places.
 // Where the old frame turns the body by its own heading (the old strafe to the old crawl), the body is turned back about its own place.
 export const LEFT = Math.PI
-export const HULL = { z: 57, eye: { fore: 154, z: 230 }, button: { z: 133 }, bores: { fore: 115, z: 51, side: 29 }, foot: { fore: 161, side: 143 }, cannon: { back: 203, z: 105 }, spear: 271 } as const
+export const HULL = { z: 57, eye: { fore: 154, z: 230 }, button: { z: 133 }, bores: { fore: 120, z: 91, side: 28 }, foot: { fore: 161, side: 143 }, cannon: { back: 203, z: 105 }, spear: 271 } as const
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
 const mix = (a: number, b: number, u: number): number => a + (b - a) * clamp(u)
 export const ease = (u: number): number => { const k = clamp(u); return k * k * (3 - 2 * k) }
@@ -51,6 +51,8 @@ export const HIT = {
   recoil: (n: number, beat: string): number | null => { const k = n - at(beat); return k < 0 || k > BRACE.kick + BRACE.out ? null : k <= BRACE.kick ? CUE.POWERUP + k : RECOIL_END - BRACE.out + k - BRACE.kick }
 } as const
 export const first = (...frames: (number | null)[]): number => frames.find((f) => f !== null) ?? OLD.calm
+// Of blows written in the order they come: the latest that is on, so a blow a beat after another is seen from its own rise.
+export const last = (...frames: (number | null)[]): number => first(...frames.reverse())
 // Risen and held from one beat, brought down so that the feet land on another.
 export const rearThenSlam = (n: number, up: string, land: string): number | null => {
   if (n < at(up) || n > at(land) + SLAMS.settle) return null
@@ -108,6 +110,88 @@ export const PLACES = {
   spear: (s: Stand): Spot => pointOf(s, HULL.spear, 0, 0),
   pivot: (s: Stand): Spot => pointOf(s, -HULL.cannon.back, 0, HULL.cannon.z)
 } as const
+// THE TABLE OF RECORD (machine-places-v4.md): where its middle stands on each beat, one way for the whole fight, so each border is one place.
+export const WAY: Way = [
+  ['9.1', 1150, 560], ['15.3', 1150, 560], ['15.4', 1040, 565], ['16.4', 1040, 565], ['17.1', 916, 556],
+  ['18.2', 916, 556], ['18.3', 792, 547], ['18.4', 668, 538], ['19.1', 545, 529], ['23.3+', 545, 529], ['23.4', 700, 535],
+  ['26.3', 700, 535], ['26.3+', 750, 537], ['26.4', 750, 537], ['26.4+', 800, 540], ['31.3', 800, 540], ['31.4', 1040, 550],
+  ['35.4', 1040, 550], ['36.1', 1000, 565], ['36.2', 1060, 570], ['36.3', 1120, 575], ['36.4', 1215, 585],
+  ['40.3', 1215, 585], ['40.4', 1420, 580], ['41.1+', 1420, 580], ['41.3', 1110, 617],
+  ['42.2', 1110, 617], ['42.3', 1090, 621], ['42.4', 1070, 625],
+  ['49.4', 1070, 625], ['50.1', 1020, 635], ['50.2', 1020, 635], ['50.3', 970, 645], ['50.4', 920, 655], ['50.4+', 870, 665],
+  ['52.1', 870, 665], ['52.4', 1700, 501], ['53.1', 1740, 493], ['53.2', 1770, 487], ['53.3', 1790, 483], ['54.1', 1800, 481]
+]
+// The foot of the swept beam: the horseshoe of the old channel from its left end to its right (the director's rulings of 2:04 and 2:11 AM, December 4: five beats, on the fixed channel).
+export const SWEPT: Way = [['13.2', 601, 149], ['13.2+', 601, 149], ['13.3', 432, 283], ['13.4', 382, 679], ['14.1', 824, 1037], ['14.2', 1390, 959], ['14.2+', 1525, 699], ['14.3', 1523, 376]]
+const TURN = { far: (24 * Math.PI) / 180, near: (-32 * Math.PI) / 180 } as const
+const round = (a: number): number => (a < -Math.PI / 2 ? a + 2 * Math.PI : a)
+export const wayAt = (n: number): ReturnType<typeof along> => along(n, WAY)
+export const sweptAt = (n: number): { x: number; y: number } => along(n, SWEPT)
+// WHERE IT STANDS AND FACES BY THE TABLE on an acted frame. It reads nobody: the hero's keys may ask it while they are laid.
+// The lean of a blow (`aimed`) is not in it: that reads him, and is on only while a blow of the machine's is on.
+export const standAt = (n: number): Stand => {
+  const p = wayAt(n), to = sweptAt(n)
+  const sweep = (round(Math.atan2(to.y - p.y, to.x - p.x)) - LEFT) * ease(ramp(n, '13.1', '13.2')) * (1 - ease(ramp(n, '15.2+', '15.4')))
+  const frenzy = TURN.far * ease(ramp(n, '36.4+', '37.1')) * (1 - ease(ramp(n, '37.1+', '37.2'))) + TURN.near * ease(ramp(n, '37.1+', '37.2')) * (1 - ease(ramp(n, '37.2+', '37.3')))
+  return { x: p.x, y: p.y, heading: LEFT + sweep + frenzy }
+}
+
+// What a cell is asked with, for an acted frame: the hero's `spot` is asked with it.
+export const atFor = (n: number): At => {
+  const s = spanAt(n), b = beatAt(n)
+  return { n, scene: n, seq: s.id, local: n - s.first, frames: s.frames, u: clamp((n - s.first) / s.frames), bar: b.bar, beat: b.beat, seconds: trackSecondsAt(n) }
+}
+export type Him = (n: number) => Spot | null
+// Where he is, read from the hero cell beside a machine cell; null where that cell gives no place.
+export const whereOf = (cell: unknown): Him => (n) => (cell as { spot?: Where }).spot?.(atFor(n)) ?? null
+
+// A BLOW OF THE MACHINE'S READS WHERE HE IS. Where each blow lands by the hull's own measures (pixels ahead of the middle, to its left), from the old
+// film's own tables; the frames it takes before and after its hit; how far the body may turn and lean to bring the blow onto him.
+const local = (frame: number, p: readonly number[]): { fore: number; left: number } => {
+  const s = bossStandAt(frame), dx = p[0]! - s.x, dy = p[1]! - s.y, c = Math.cos(s.heading), k = Math.sin(s.heading)
+  return { fore: c * dx + k * dy, left: k * dx - c * dy }
+}
+const CUT = { a: local(SWIPE.cut[0], SWIPE.a), b: local(SWIPE.cut[1], SWIPE.b) }
+export const LANDS = {
+  swipe: { fore: (CUT.a.fore + CUT.b.fore) / 2, left: (CUT.a.left + CUT.b.left) / 2, before: SWIPE_HIT - SWIPE.from, after: SWIPE.down - SWIPE_HIT },
+  spear: { ...local(STAB.lands, STAB.point), before: STAB.lands - STAB.from, after: STAB.down - STAB.lands },
+  slam: { fore: HULL.foot.fore, left: HULL.foot.side, before: SLAM_HIT - SLAM_FROM, after: SLAM_END - SLAM_HIT }
+} as const
+export const REACH = { commit: 6, turn: (70 * Math.PI) / 180, lean: 150, back: 120 } as const
+// A blow: its kind, the beat its hit falls on, the beat it rises on where it is held up first, the beat it stays down to where it stays down.
+export type Blow = readonly [kind: keyof typeof LANDS, hit: string, from?: string, until?: string]
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+export interface Aim { dx: number; dy: number; turn: number; on: number; blow: Blow | null; lands: { x: number; y: number } | null; him: { x: number; y: number } | null; miss: number | null }
+// The lean of the frame: the body turns and leans from its stand of the table so that the blow lands where he was six frames before the hit.
+// A blow he has left by then lands where he stood; a blow that takes him lands on him. Null places (no hero cell yet): no lean.
+// `lands`, `him` and `miss` are of the blow that is most on: the wreck's marks of a blow may read `lands`.
+export function aimed(n: number, blows: readonly Blow[], him: Him): Aim {
+  const sum: Aim = { dx: 0, dy: 0, turn: 0, on: 0, blow: null, lands: null, him: null, miss: null }
+  for (const b of blows) {
+    const L = LANDS[b[0]], hit = at(b[1]), before = b[2] ? hit - at(b[2]) : L.before, k = n - hit, out = b[3] ? n - at(b[3]) : k
+    if (k < -before || out > L.after) continue
+    const h = him(hit - REACH.commit)
+    if (!h) continue
+    const s = standAt(hit), side = b[0] === 'slam' ? (Math.sin(s.heading) * (h.x - s.x) - Math.cos(s.heading) * (h.y - s.y) >= 0 ? 1 : -1) : 1
+    const fore = L.fore, left = L.left * side
+    const want = Math.atan2(h.y - s.y, h.x - s.x), far = Math.hypot(h.x - s.x, h.y - s.y), r = Math.hypot(fore, left)
+    const turn = Math.max(-REACH.turn, Math.min(REACH.turn, wrap(want - Math.atan2(-left, fore) - s.heading)))
+    const lean = Math.max(-REACH.back, Math.min(REACH.lean, far - r))
+    const dx = Math.cos(want) * lean, dy = Math.sin(want) * lean
+    const lands = pointOf({ x: s.x + dx, y: s.y + dy, heading: s.heading + turn }, fore, left, 0)
+    const on = k < 0 ? ease((k + before) / Math.max(1, before - REACH.commit)) : 1 - ease(Math.max(0, out) / L.after)
+    sum.dx += dx * on
+    sum.dy += dy * on
+    sum.turn += turn * on
+    if (on >= sum.on) { sum.on = on; sum.blow = b; sum.lands = { x: lands.x, y: lands.y }; sum.him = { x: h.x, y: h.y }; sum.miss = Math.hypot(lands.x - h.x, lands.y - h.y) }
+  }
+  return sum
+}
+// The stance of a frame by the table, leaned into the blow that is on; and the place its eye, its turret and its guns turn to: him, where the hero cell gives him.
+export const leaned = (n: number, blows: readonly Blow[], him: Him, rest?: { x: number; y: number }): Pick<Stance, 'x' | 'y' | 'heading' | 'walked' | 'vx' | 'vy' | 'him'> => {
+  const p = wayAt(n), s = standAt(n), a = aimed(n, blows, him), h = him(n)
+  return { x: s.x + a.dx, y: s.y + a.dy, heading: s.heading + a.turn, walked: p.walked, vx: p.vx, vy: p.vy, him: h ? { x: h.x, y: h.y } : rest }
+}
 export const beam = (n: number, s: { x: number; y: number; heading: number }, to: { x: number; y: number }, lit = true): ViewBig => {
   const from = pointOf(s, 0, 0, 0)
   return { tell: 1, aim: Math.atan2(to.y - from.y, to.x - from.x), firedAt: lit ? secondsOf(n) - 1 / GRID.fps : null, x0: from.x, y0: from.y, x1: to.x, y1: to.y, width: BIG.wide * 2 }
