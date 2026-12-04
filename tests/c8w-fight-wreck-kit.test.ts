@@ -9,7 +9,7 @@ import { BREAKS, CUE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/fil
 import { rigOf } from '../src/boss/film/shots'
 import { poseOf } from '../src/boss/finish/camera'
 import { GRID, exact } from '../src/scenes/fight/clock'
-import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, DUST_BY, DUST_SIZE, DUST_THIN_HIT, KILL_EYES, MACHINE_CARRY, PART, capLater, burstsAfter, burstsAt, dustThin, farAfter, farAt, killEye, killMachine, killSees, killSight, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
+import { CAP_BEHIND, CAP_CLEAR, CAP_FALL, CAP_FROM, CAP_HIT, CAP_LANDS, DUSK_HIT, DUST_APART, DUST_BY, DUST_LATE, DUST_LESS, DUST_PARTS, DUST_SIZE, DUST_THIN_HIT, KILL_EYES, LOW_HITS, LOW_TALL, LOW_WIDE, MACHINE_CARRY, PART, capLater, burstsAfter, burstsAt, dustThin, farAfter, farAt, killEye, killLow, killMachine, killSees, killSight, lastBeam, parts, wreckRoomIs, wreckShape, wreckStateOn } from '../src/scenes/fight/kit/wreck'
 import { BORDER, LEDGER, SETTLED, downAt, eighthOf, gunsAt } from '../src/scenes/fight/kit/wreck-ledger'
 import { BURST_HITS, FLOOR_CLOCK, HEAP_HITS, floorClockOrdered, floorFrameAt, packState, unpackState, wreckStateAt } from '../src/scenes/fight/kit/wreck-layer'
 import { DUSK_FALLS, PIECE_OLD, STONE_KEY, makeWreckBody } from '../src/scenes/fight/kit/wreck-body'
@@ -294,7 +294,14 @@ describe('the wreck body', () => {
         // A piece kept out of the lens's sight on that frame is not drawn (its own test, below); every other piece of the heap flies as the old film has it.
         const t0 = secondsOf(BURST_HITS[0]), out = new Set(w.hidden.filter((h) => hit + 0.2 - t0 >= h.from && hit + 0.2 - t0 < h.until).map((h) => `${mine.indexOf(h.mesh)}:${h.at}`))
         expect(r.pieces.filter((p) => out.has(`${mine.indexOf(p.mesh)}:${p.at}`)).length).toBeLessThan(r.pieces.length / 2)
-        for (const p of r.pieces) if (!out.has(`${mine.indexOf(p.mesh)}:${p.at}`)) expect(piece(p.mesh, p.at)).toEqual(piece(olds[mine.indexOf(p.mesh)]!, p.at))
+        // A piece kept low by the hull on that frame flies as the old film has it, that much lower (its own test, below): fewer than half of any heap.
+        const sunk = new Map(w.lowered.filter((h) => hit + 0.2 - t0 >= h.from && hit + 0.2 - t0 < h.until).map((h) => [`${mine.indexOf(h.mesh)}:${h.at}`, h.down] as const))
+        expect(r.pieces.filter((p) => sunk.has(`${mine.indexOf(p.mesh)}:${p.at}`)).length).toBeLessThan(r.pieces.length / 2)
+        for (const p of r.pieces) if (!out.has(`${mine.indexOf(p.mesh)}:${p.at}`)) {
+          const now = piece(p.mesh, p.at), old = piece(olds[mine.indexOf(p.mesh)]!, p.at), drop = sunk.get(`${mine.indexOf(p.mesh)}:${p.at}`)
+          if (drop === undefined) expect(now).toEqual(old)
+          else { expect(now.filter((_, j) => j < 12 || j === 15)).toEqual(old.filter((_, j) => j < 12 || j === 15)); for (const j of [12, 13, 14]) expect(now[j]! - old[j]!).toBeCloseTo(drop[j - 12]!, 3) }
+        }
         // Four seconds on all of it lies: as the old film has it on the frame where all of it lies, or on the floor's own frame when that is later.
         const s = wreckStateAt(hit + 4, secondsOf)
         w.pose(s)
@@ -536,8 +543,15 @@ describe('the wreck body', () => {
         b.pose(wreckStateAt(secondsOf(at) + 0.25, secondsOf))
         expect(all(a.object)).toEqual(all(b.object))
       }
-      const dust = (o: THREE.Object3D): number[] => { const out: number[] = []; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) for (let i = 0; i < at.count; i++) if (at.getY(i) < 0.5) out.push(at.getX(i)) }); return out }
-      const place = (o: THREE.Object3D): number[][] => { const out: number[][] = []; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'), p = g?.getAttribute?.('aAt'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) for (let i = 0; i < at.count; i++) if (at.getY(i) < 0.5) out.push([p.getX(i) + 960, 540 - p.getY(i)]) }); return out }
+      // The old puffs of each dust shape lie first in its lists, as many as the plain body's shape holds; the smaller parts a split puff is drawn as lie after them
+      // and are held by the test of the thinned dust.
+      const puffs = (o: THREE.Object3D): number[] => { const out: number[] = []; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) out.push(at.count) }); return out }
+      const olds = puffs(plain.object)
+      expect(puffs(a.object).length).toBe(olds.length)
+      puffs(a.object).forEach((n, k) => expect(n).toBeGreaterThanOrEqual(olds[k]!))
+      expect(puffs(whole.object)).toEqual(olds)
+      const dust = (o: THREE.Object3D): number[] => { const out: number[] = []; let k = 0; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) { for (let i = 0; i < olds[k]!; i++) if (at.getY(i) < 0.5) out.push(at.getX(i)); k++ } }); return out }
+      const place = (o: THREE.Object3D): number[][] => { const out: number[][] = []; let k = 0; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'), p = g?.getAttribute?.('aAt'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) { for (let i = 0; i < olds[k]!; i++) if (at.getY(i) < 0.5) out.push([p.getX(i) + 960, 540 - p.getY(i)]); k++ } }); return out }
       const A = dust(plain.object), B = dust(a.object), W = dust(whole.object), P = place(a.object), hits = burstsAt(), far = farAt()
       expect(B.length).toBe(A.length)
       expect(W.length).toBe(A.length)
@@ -577,7 +591,12 @@ describe('the wreck body', () => {
       expect(DUST_SIZE).toBeLessThanOrEqual(0.5)
       const puffs = (o: THREE.Object3D): number[][] => { const out: number[][] = []; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'), p = g?.getAttribute?.('aAt'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) for (let i = 0; i < at.count; i++) out.push([at.getX(i), at.getY(i), at.getZ(i), at.getW(i), p.getX(i) + 960, 540 - p.getY(i), p.getZ(i), p.getW(i)]) }); return out }
       const shaders = (o: THREE.Object3D): string[] => { const out = new Set<string>(); o.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.ShaderMaterial | undefined, g = (x as THREE.Mesh).geometry; if (m?.isShaderMaterial && g?.getAttribute?.('aWay')) out.add(m.vertexShader) }); return [...out] }
-      const A = puffs(thick.object), B = puffs(thin.object)
+      // Every puff of the old film stands first in its own shape, in its old order; the parts split off the thinned ones come after them there (counted below).
+      const sets = (o: THREE.Object3D): number[] => { const out: number[] = []; o.traverse((x) => { const g = (x as THREE.Mesh).geometry, at = g?.getAttribute?.('aLife'); if (at && at.itemSize === 4 && g.getAttribute('aWay')) out.push(at.count) }); return out }
+      const sizeA = sets(thick.object), sizeB = sets(thin.object), allB = puffs(thin.object)
+      expect(sizeB.length).toBe(sizeA.length)
+      const A = puffs(thick.object), B: number[][] = [], parts: number[][] = []
+      { let at = 0; sizeB.forEach((n, k) => { B.push(...allB.slice(at, at + sizeA[k]!)); parts.push(...allB.slice(at + sizeA[k]!, at + n)); at += n }) }
       expect(B.length).toBe(A.length)
       let thinned = 0, byCap = 0, byHim = 0, smoke = 0, early = 0
       A.forEach((a, i) => {
@@ -599,6 +618,27 @@ describe('the wreck body', () => {
       expect(byHim).toBeGreaterThanOrEqual(5)
       expect(smoke).toBeGreaterThan(0)
       expect(early).toBeGreaterThan(thinned)
+      // EACH THINNED PUFF AS THREE SMALLER ONES SET APART: beside each, DUST_PARTS - 1 more, and none beside any other puff. Each part is DUST_LESS times as wide as the one
+      // before it, DUST_APART of that one's width from it, DUST_LATE frames later, as thin as the first, and it is dust, not smoke.
+      expect(DUST_PARTS).toBe(3)
+      expect(parts.length).toBe(thinned * (DUST_PARTS - 1))
+      const first = A.map((_, i) => i).filter((i) => A[i]![1]! < 0.5 && A[i]![0]! >= from)
+      expect(first.length).toBe(thinned)
+      first.forEach((i, n) => {
+        let before = B[i]!
+        for (let k = 1; k < DUST_PARTS; k++) {
+          const part = parts[n * (DUST_PARTS - 1) + k - 1]!
+          expect(part[0]).toBeCloseTo(B[i]![0]! + k * DUST_LATE, 4)
+          expect(part[1]).toBeCloseTo(B[i]![1]!, 6)
+          expect(part[3]).toBeCloseTo(B[i]![3]!, 4)
+          expect(part[6]).toBeCloseTo(B[i]![6]!, 4)
+          expect(part[7]).toBeCloseTo(before[7]! * DUST_LESS, 3)
+          expect(Math.hypot(part[4]! - before[4]!, part[5]! - before[5]!)).toBeCloseTo(before[7]! * DUST_APART, 2)
+          expect(part[2]).not.toBe(B[i]![2])
+          before = part
+        }
+      })
+      expect(puffs(thick.object).length).toBe(puffs(plain.object).length)
       // The strength is read by the thinned body's own stuff only: the other bodies, made before and after it, keep the old film's line.
       const line = 'a = 0.55 * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );', own = 'a = 0.55 * ( 1.0 - 2.0 * aLife.y ) * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );'
       expect(shaders(thin.object).length).toBeGreaterThan(0)
@@ -658,6 +698,87 @@ describe('the wreck body', () => {
       }
       expect(gone).toBeGreaterThan(0)
     } finally { open.dispose(); clear.dispose() }
+  })
+
+  it('keeps the rubble by the hull low from 52.4 to the cut of 54.2: a piece at rest within one machine\'s width of the hull stands no higher than LOW_TALL, sunk straight down and not otherwise changed; what flies, and every piece on every other frame, is as it was', () => {
+    const high = makeWreckBody(7, kit(), new THREE.Group(), { sweep: 'left-first', ...lastBeam(), low: null }), flat = last()
+    try {
+      const low = killLow(), t0 = secondsOf(BURST_HITS[0])
+      expect([...LOW_HITS]).toEqual(['52.4', '54.2'])
+      expect(low.from).toBeCloseTo(secondsOf('52.4') - t0, 9)
+      expect(low.until).toBeCloseTo(secondsOf('54.2') - t0, 9)
+      expect(low.lines.length).toBe(Math.ceil(exact('54.2')) - Math.ceil(exact('52.4')))
+      // The hull's place on every frame of it is the far end's: the machine has been carried there.
+      for (const l of low.lines) expect(Math.hypot(l.at[0] - 1800, l.at[1] - 481)).toBeLessThanOrEqual(102)
+      expect(high.lowered.length).toBe(0)
+      const sunk = flat.lowered
+      const a = many(high.object), b = many(flat.object), where = new Map(b.map((m, n) => [m, n] as const))
+      expect(b.length).toBe(a.length)
+      console.log(`LOW: ${sunk.length} pieces kept low by the hull: ${sunk.map((h) => `mesh ${where.get(h.mesh)} ${h.mesh.parent?.name} #${h.at} at page (${h.x.toFixed(0)},${h.y.toFixed(0)}), top ${h.top.toFixed(0)}, sunk ${h.drop.toFixed(0)}`).join('; ')}`)
+      // Some, and no more than the far end holds; each stood over LOW_TALL within LOW_WIDE of the hull, and is sunk by what it stood over it.
+      expect(sunk.length).toBeGreaterThan(0)
+      expect(sunk.length).toBeLessThanOrEqual(150)
+      for (const h of sunk) {
+        expect(h.top).toBeGreaterThan(LOW_TALL)
+        expect(h.drop).toBeCloseTo(h.top - LOW_TALL, 6)
+        // Down, in its mesh's own space: by its drop where the slab under it lies flat, by a little more where that slab leans, and never upward.
+        expect(Math.hypot(...h.down)).toBeGreaterThan(h.drop * 0.99)
+        expect(Math.hypot(...h.down)).toBeLessThan(h.drop * 1.5 + 1)
+        expect(h.down[2]).toBeLessThan(0)
+        expect(Math.hypot(h.x - 1750, h.y - 491)).toBeLessThan(LOW_WIDE + 50)
+        expect([h.from, h.until]).toEqual([low.from, low.until])
+      }
+      // No thrown piece of the five breaks' bursts flies lower for it unless it comes to stand there: the bursts keep their stones (counted).
+      const keys = new Set(sunk.map((h) => `${where.get(h.mesh)}:${h.at}`)), fly = flat.fliers.filter((f) => keys.has(`${where.get(f.mesh)}:${f.at}`)).length
+      console.log(`LOW: ${fly} of ${flat.fliers.length} thrown pieces among them`)
+      expect(fly).toBeLessThan(flat.fliers.length / 10)
+      let low2 = 0
+      for (const at of ['51.4', '52.1', '52.3', '52.4', '52.4+', '53.1', '53.1+', '53.2', '53.2+', '53.3', '53.3+', '54.1', '54.1+', '54.2', '54.3', '55.1']) for (const more of [0.02, 0.2]) {
+        const sec = secondsOf(at) + more, s = wreckStateAt(sec, secondsOf), on = sec - t0 >= low.from && sec - t0 < low.until
+        high.pose(s); flat.pose(s)
+        b.forEach((m, n) => {
+          const x = a[n]!.instanceMatrix.array, y = m.instanceMatrix.array
+          for (let i = 0; i < m.count; i++) {
+            const h = on && keys.has(`${n}:${i}`) ? sunk.find((q) => q.mesh === m && q.at === i)! : null
+            if (h && there(x, i)) {
+              // In the stretch: where it is drawn, the same turn and size, and its place lower by its drop and no other way.
+              for (let j = 0; j < 16; j++) if (j < 12 || j === 15) { if (x[i * 16 + j] !== y[i * 16 + j]) throw new Error(`a piece kept low is turned: mesh ${n} #${i} at ${at} + ${more}`) }
+              if ([12, 13, 14].some((j) => Math.abs(y[i * 16 + j]! - x[i * 16 + j]! - h.down[j - 12]!) > 1e-3)) throw new Error(`a piece kept low is not sunk by its drop: mesh ${n} #${i} at ${at} + ${more}: ${[12, 13, 14].map((j) => (y[i * 16 + j]! - x[i * 16 + j]!).toFixed(3)).join(', ')} against ${h.drop.toFixed(3)}, down ${h.down.map((v) => v.toFixed(3)).join(', ')}, flier ${flat.fliers.some((f) => f.mesh === m && f.at === i)}, ride ${flat.rides.filter((r) => r.pieces.some((q) => q.mesh === m && q.at === i)).map((r) => `${r.heap ? 'heap' : 'burst'} ${r.index}`).join('/')}, high at ${[12, 13, 14].map((j) => x[i * 16 + j]!.toFixed(2)).join(', ')}`)
+              low2++
+            } else if (!flat.hidden.some((q) => q.mesh === m && q.at === i) && !high.hidden.some((q) => q.mesh === a[n] && q.at === i)) for (let j = 0; j < 16; j++) if (x[i * 16 + j] !== y[i * 16 + j]) throw new Error(`a piece differs: mesh ${n} #${i} at ${at} + ${more}`)
+          }
+        })
+      }
+      expect(low2).toBeGreaterThan(0)
+      // Kept low, fewer pieces stand in the lens's way: the sight hides no more than it did.
+      console.log(`LOW: the sight hides ${flat.hidden.length} with the rubble kept low, ${high.hidden.length} without`)
+      expect(flat.hidden.length).toBeLessThanOrEqual(high.hidden.length)
+    } finally { high.dispose(); flat.dispose() }
+  })
+
+  it('leaves a fallen pillar\'s stump out while the room has faded that pillar out of the lens\'s way, and draws it when the room hands no list', () => {
+    const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
+    const maker = parts[PART]!
+    const stumps = (o: THREE.Object3D): number => { let n = 0; o.traverse((x) => { if (x.children.length === 2 && Math.abs(x.position.x - (563 - 960)) < 1e-6 && Math.abs(x.position.y - (540 - 925)) < 1e-6) { let on = true; for (let p: THREE.Object3D | null = x; p; p = p.parent) if (!p.visible) on = false; if (on) n++ } }); return n }
+    let o: THREE.Object3D | null = null, faded: Record<string, number> | null = null
+    try {
+      wreckRoomIs(() => ({ kit: kit(), slabs, faded }))
+      o = maker.make(wreckShape(0), {} as never)
+      // Pillar 3 falls on 37.2: on 55.1 its stump lies in the end eye's way.
+      maker.pose!(o, wreckShape(exact('55.1')), {} as never)
+      const whole = stumps(o)
+      expect(whole).toBeGreaterThan(0)
+      faded = { 'pillar.3': 1 }
+      maker.pose!(o, wreckShape(exact('55.1')), {} as never)
+      expect(stumps(o)).toBe(0)
+      // Another pillar faded: pillar 3's stump is drawn. And with no list again: drawn.
+      faded = { 'pillar.7': 1 }
+      maker.pose!(o, wreckShape(exact('55.1')), {} as never)
+      expect(stumps(o)).toBe(whole)
+      faded = null
+      maker.pose!(o, wreckShape(exact('55.1')), {} as never)
+      expect(stumps(o)).toBe(whole)
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (o) maker.drop?.(o) }
   })
 })
 
