@@ -64,8 +64,11 @@ const frames = (): Record<string, number> => {
     // THE TAKE'S OWN CLOCK for the whole span. One name stays this sequence's: the cut into the near view of 4.1, after slingWire (T56 b, T82).
     const t = path.take.frames
     for (const [name, f] of Object.entries(t)) if (f >= t['s04']! && f <= t['s05']!) F[name] = f
-    // (T87: with the wire cut there is no slingWire, and this sequence's first view begins on the border.)
-    F['shot4.1'] = 'slingWire' in t ? t['slingWire']! + PLAN.cutAfter : t['s04']!
+    // T87, T91 A: with the wire and the coil cut there is no slingWire and no shot 4.1, 4.2 or 4.3 in the take: no cut from houseKick to the sign, the
+    // first cut after click1 is shot4.4. The lens kit still asks for the three names, so they answer with shot4.4's frame: three views of no length,
+    // and sequence 3's last view goes on over the border to that cut. A stand-in of names only; it falls away when the lens kit asks no more.
+    if ('slingWire' in t) F['shot4.1'] = t['slingWire']! + PLAN.cutAfter
+    else for (const name of ['shot4.1', 'shot4.2', 'shot4.3']) if (!(name in t)) F[name] = t['shot4.4'] ?? t['s04']!
     counted = F
     return F
   }
