@@ -177,7 +177,26 @@ const STRUCK = {
   afterBlow: 0, caughtBlow: 9
 }
 const waitGone = (take: Take): boolean => at(take, 'launch') - at(take, 'cupCatch') < STRUCK.room
+// HE FALLS THROUGH THE PICTURE (ruling T127 ao 3, its own switch `view01Falls`): the lens is SLOWER THAN HE down the tube. The view below is
+// built round him as before and then set back, whole and unturned, by the way he has gone in the last frames: none on the scene's first frame
+// (the match to the old film's last picture stands), `lag` frames half way to the catch, none again on the catch, so the lens has him again as
+// he lands in the cup. With the same switch he goes further right in the picture while he sits in the cup (`across`, from the catch to the blow:
+// the look is turned by then, and a turned look takes it without a lurch), so that the table's
+// outer wall stays out of the picture's right edge through the blow (ruling T127 ao 2); the ride takes him over from there.
+const FALLS = { lag: 3, across: 0.8 }
+// OFF unless the scene's switches say `view01Falls = true` (the line in ../../switches.ts is the wiring helper's); off, every figure is as before
+export const VIEW01_FALLS: boolean = (SWITCHES as unknown as Record<string, unknown>).view01Falls === true
+const struckAcross = (): number => (VIEW01_FALLS ? FALLS.across : WAKING.across[3]!)
 const wakingStruck = (take: Take, n: number): View => {
+  const v = struckRound(take, n)
+  if (!VIEW01_FALLS) return v
+  const last = at(take, 'launch') - 1
+  const now = evened(take, Math.min(n, last), 2)
+  const then = evened(take, Math.min(n - FALLS.lag * Math.sin(Math.PI * share(n, at(take, 'in'), at(take, 'cupCatch'))) ** 2, last), 2)
+  const back = sub(then, now)
+  return { ...v, eye: add(v.eye, back), at: add(v.at, back) }
+}
+const struckRound = (take: Take, n: number): View => {
   // the place it goes round: he himself, and from the launch on the place he sat in the cup
   const c = evened(take, Math.min(n, at(take, 'launch') - 1), 2)
   // its way: none on the scene's first frame, all of it `past` frames after the launch; nearly even in time, a little slower toward its end
@@ -189,7 +208,7 @@ const wakingStruck = (take: Take, n: number): View => {
   const tall = (i: number): number => TALL / ([WAKING.open, WAKING.launch][i]![2] * half(WAKING.fov[i * 3]!))
   const fov = mix(WAKING.fov[0]!, WAKING.fov[3]!, w)
   round[2] = TALL / (mix(tall(0), tall(1), w) * half(fov))
-  const across = mix(WAKING.across[0]!, WAKING.across[3]!, w), down = mix(WAKING.down[0]!, WAKING.down[3]!, w)
+  const across = mix(WAKING.across[0]!, WAKING.across[3]!, w) + (struckAcross() - WAKING.across[3]!) * eased(n, at(take, 'cupCatch'), Math.max(at(take, 'launch'), at(take, 'plungerBlow'))), down = mix(WAKING.down[0]!, WAKING.down[3]!, w)
   const eye = roundHim(c, round)
   const aimed: View = { eye, at: aim(eye, c, across, down, fov), fov, sharp: c, open: 0 }
   const turned = smoothShare((STRUCK.steep - round[1]) / (STRUCK.steep - STRUCK.flat))
@@ -297,7 +316,7 @@ const ride = (take: Take, n: number): View => {
   const z = (evened(take, n, RIDE.evenZ)[2] + evened(take, n - Math.round(back / 0.6), RIDE.evenZ)[2]) / 2
   eye[2] = z + up
   const gone = eased(Y2 + SPIRAL.c[1] - SPIRAL.frame - eye[1], RIDE.past, RIDE.past + RIDE.turn)
-  const sx = mix(mix(WAKING.across[3]!, RIDE.ahead, eased(t, 0, RIDE.in)), RIDE.across, gone), sy = mix(mix(WAKING.down[3]!, RIDE.room, eased(t, 1, 1 + RIDE.struck)), RIDE.down, eased(t, 3 + RIDE.struck, 1 + RIDE.gone))
+  const sx = mix(mix(struckAcross(), RIDE.ahead, eased(t, 0, RIDE.in)), RIDE.across, gone), sy = mix(mix(WAKING.down[3]!, RIDE.room, eased(t, 1, 1 + RIDE.struck)), RIDE.down, eased(t, 3 + RIDE.struck, 1 + RIDE.gone))
   return keep({ eye, at: aim(eye, c, sx, sy, fov), fov, sharp: c, open: 0 }, ball(take, n))
 }
 export const waking = (take: Take, n: number): View => {
