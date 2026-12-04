@@ -46,6 +46,8 @@ import { DOORS, anchorId, fixedShapes, movingShapes, zoneAt } from '../../../tab
 import { BALL, FLIP, FLIP_REACH, MID, TIER_Y, floorZ, holdOf, railOf, table } from '../../../table/layout'
 import type { Machine } from '../../../table/physics'
 import { parts as HARDWARE } from '../../../table/real/hardware'
+import { parts as FRAME } from '../../../table/real/frame'
+import { TUBE, line as tubeLine } from '../../../table/real/frame/loader'
 import { parts as PLAY } from '../../../table/real/play'
 import { parts as CORPORATE } from '../../../table/real/models/corporate'
 import { DOOR as OLD_DOOR, buildRevolving, dropRevolving } from '../../../table/real/models/corporate/revolving'
@@ -162,7 +164,7 @@ export const doorTurn = (n: number): number => {
 // pace, set so that the wing is at his back on the blow's own frame and so that the door has turned nothing before `from`. From the sling's frame
 // it spins on at the pace it carried him at, each frame `run` of the frame before. No wing is torn out under the bat. Within `near` frames of his
 // blow the wing ahead of his bay is kept out of his glass (the take brings him into the bay in less than a frame; the door's step is uneven there).
-export const SLING = { in: 'hqStrike', out: 'doorSling', from: 's05', up: 'rampThrow', lead: 24, near: 4, run: 0.93 }
+export const SLING = { in: 'hqStrike', out: 'doorSling', from: 's05', up: 'rampThrow', fling: 'doorFling', catch: 'doorCatch', lead: 24, near: 4, run: 0.93 }
 /** True on a take whose door bats him, with the switch on. */
 export const batting = (): boolean => KIT_SWITCH.doorBats && has(SLING.in) && has(SLING.out) && at(SLING.out) > at(SLING.in) + 1 && has('doorStrike') && at(SLING.in) > at('doorStrike') + DOOR_SEAT.after
 // The bearing of the wing at his back as it lies on his glass (radians about the post, the way the door's turn is counted).
@@ -211,17 +213,90 @@ const bat = (): NonNullable<typeof batOf> => {
 // of his blow a wing the track lays in his glass has passed him already; from the blow to the frame before the sling the wing nearest his back
 // is laid on his glass; after the sling the seat is let go over `near` frames.
 const trackTurns = (): boolean => Math.abs(trackAt('door', at(SLING.in)) - trackAt('door', at(SLING.in) - SLING.lead)) > DEG
-const doorSeat = (n: number): number => {
+// The spans he lies on a wing in: from his blow to the frame before the sling; on a take that flings him off the door and catches him again
+// (the names `fling` and `catch`, and for each further round the same names with .2, .3 and so on), from the blow to the first fling, from each
+// catch to the next fling, and from the last catch to the frame before the sling.
+const onWing = (): [number, number][] => {
   const first = at(SLING.in)
   const last = at(SLING.out) - 1
-  if (n <= first - SLING.near || n >= last + SLING.near) return 0
+  const spans: [number, number][] = []
+  let on = first
+  for (let k = 1; ; k++) {
+    const tail = k > 1 ? `.${k}` : ''
+    if (!has(SLING.fling + tail) || !has(SLING.catch + tail)) break
+    const off = at(SLING.fling + tail)
+    const back = at(SLING.catch + tail)
+    if (off < on || back <= off + 1 || back > last) break
+    spans.push([on, off])
+    on = back
+  }
+  spans.push([on, last])
+  return spans
+}
+let seatOf: { key: string; from: number; turn: number[] } | undefined
+// The seat frame by frame (radians added to the take's track). On a wing: the wing nearest his back laid on his glass. Coming to a wing, within
+// `near` frames of it: a wing the track lays in his glass has passed him already. Flung off a wing and not yet caught: the seat runs evenly from
+// the fling's to the catch's, by the quarter that keeps the door turning its own way at the evenest pace, and no wing lies in his glass: one at
+// his back as he leaves is held behind him, one ahead of him as he comes back has passed him. After the sling the seat is let go over `near` frames.
+const seats = (): NonNullable<typeof seatOf> => {
+  const spans = onWing()
+  const key = `${spans.join(' ')} ${take.names.length} ${trackAt('door', spans[0]![0])}`
+  if (seatOf?.key === key) return seatOf
   const quarter = (a: number): number => a - Math.round(a / QUARTER) * QUARTER
-  const seat = (m: number): number => quarter(wingAtBack(m) - (OLD_DOOR.rest + trackAt('door', m) + pushedOpen(m)))
-  if (n >= first) return n <= last ? seat(n) : seat(last) * (1 - smooth((n - last) / SLING.near))
-  const [ang, off] = offHim(n)
-  if (off <= 0) return 0
-  const lies = quarter(OLD_DOOR.rest + trackAt('door', n) + pushedOpen(n) - ang)
-  return Math.abs(lies) < off ? off - lies : 0
+  const lies = (m: number, add: number): number => OLD_DOOR.rest + trackAt('door', m) + pushedOpen(m) + add
+  const seat = (m: number): number => quarter(wingAtBack(m) - lies(m, 0))
+  const clearOf = (m: number, add: number, ahead: boolean): number => {
+    const [ang, off] = offHim(m)
+    if (off <= 0) return add
+    const in1 = quarter(lies(m, add) - ang)
+    return Math.abs(in1) < off ? add + (ahead ? off - in1 : -off - in1) : add
+  }
+  const from = spans[0]![0] - SLING.near
+  const until = spans[spans.length - 1]![1] + SLING.near
+  const turn: number[] = []
+  for (let m = from; m <= until; m++) turn.push(0)
+  const put = (m: number, v: number): void => { turn[m - from] = v }
+  for (let m = from; m < spans[0]![0]; m++) put(m, clearOf(m, 0, true))
+  let carried = 0
+  spans.forEach(([a, b], i) => {
+    if (i > 0) {
+      // Flung and not yet caught: try the quarters about the nearest and keep the one whose least step of the door is greatest.
+      const [, was] = spans[i - 1]!
+      const start = turn[was - from]!
+      const end = seat(a)
+      const nearest = Math.round((start - end) / QUARTER)
+      let best: { least: number; row: number[]; add: number } | undefined
+      for (const k of [nearest, nearest + 1, nearest - 1, nearest + 2]) {
+        const add = end + k * QUARTER
+        const row: number[] = []
+        for (let m = was + 1; m < a; m++) row.push(clearOf(m, start + ((add - start) * (m - was)) / (a - was), m - was > (a - was) / 2))
+        let least = Infinity
+        let before = lies(was, start)
+        for (let m = was + 1; m <= a; m++) {
+          const now = lies(m, m < a ? row[m - was - 1]! : add)
+          least = Math.min(least, now - before)
+          before = now
+        }
+        if (!best || least > best.least + 1e-9) best = { least, row, add }
+      }
+      best!.row.forEach((v, j) => put(was + 1 + j, v))
+      carried = best!.add - end
+    }
+    for (let m = a; m <= b; m++) put(m, seat(m) + carried)
+  })
+  const last = spans[spans.length - 1]![1]
+  // Whole quarters the door has gone on by stay (a quarter on is the same door); the rest is let go.
+  for (let m = last + 1; m <= until; m++) put(m, carried + (turn[last - from]! - carried) * (1 - smooth((m - last) / SLING.near)))
+  seatOf = { key, from, turn }
+  return seatOf
+}
+const doorSeat = (n: number): number => {
+  const s = seats()
+  const x = n - s.from
+  if (x <= 0) return 0
+  if (x >= s.turn.length - 1) return s.turn[s.turn.length - 1]!
+  const i = Math.floor(x)
+  return s.turn[i]! + (s.turn[i + 1]! - s.turn[i]!) * (x - i)
 }
 /** Radians the door has turned under the bat by a frame (0 with the switch off, on a take with no sling, and before the door starts). */
 const doorBat = (n: number): number => {
@@ -291,6 +366,7 @@ export const doorState = (turn: number, was: number[] | undefined): number[] => 
 // when it has run down. The ribs of the sweep lie at another place in every picture (a drum of even ribs would itself stand still).
 // T30 d (he is never lost in it): the sweep is thin, three ribs of glass over 36 degrees behind each wing and each rib lower than the one before it, so
 // that there is no drum, no rim and no flat top: post and arrow are read through it, and the sweep of the wing ahead of him ends short of him.
+export const TAKES = { bright: 1.6, dense: 4 }
 export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6, far: [1, 0.8, 0.6, 0.42, 0.34, 0.27], sweep: 4, fade: [1, 0.75, 0.5], pace: [5.2, 7.4], bay: 0.7 }
 // (pin_s01, 6:55 AM: the far wings' fans stood as bright on the last turns as before.) The glass's colour barely dims it: its brightness is what it
 // mirrors. So a wing away from him and every rib are drawn THINNER GLASS too (the glass's own density, its second coordinate, at the same share as
@@ -308,12 +384,15 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  leafKeepsFace: the firehouse's leaf heaved out of its slot between its blows, one face as on a blow (off: it turns about its slot, edge on);
  *  doorBats: on a take that names the sling the revolving door turns before he comes, takes him on a wing at his blow and carries him round to
  *  the sling, the wing on his glass on every frame, and spins on; no wing is torn out (off: the door as before);
+ *  wingSolid: the revolving door's wing at his back, while it bears on him, drawn as solid glass (off: it is drawn as the other wings of his bay);
+ *  pipeBulge: the drain pipe's wall swelling the way he was going where he strikes it in its bend, out in one frame and back with one small
+ *  swing (off: the pipe stands still);
  *  houseHammer: the firehouse's leaf as a hammer on a take that names a third thump: down from the slam, a blow on each thump, lifted and
  *  swung back between them, he shoving nothing (off: the leaf of the hold, as before);
  *  floorsOnCrown: each glass floor of his column in HQ's front breaks as his crown comes through its foot, thrown outward and down (off: one name
  *  ahead of him and along the front, as before);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -380,7 +459,7 @@ const wingOf = (glass: THREE.BufferGeometry, k: number): THREE.BufferGeometry =>
   g.boundingBox = glass.boundingBox
   return g
 }
-interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[] }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[] }
+interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[]; solid?: THREE.BufferGeometry }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[] }
 const WING_MID = [(OLD_DOOR.post + 4 + OLD_DOOR.reach) / 2, OLD_DOOR.foot + OLD_DOOR.tall / 2]
 const rip = { q: new THREE.Quaternion(), z: new THREE.Vector3(0, 0, 1), axis: new THREE.Vector3(), mid: new THREE.Vector3() }
 const whirling = new WeakMap<THREE.Object3D, Whirling>()
@@ -424,7 +503,18 @@ const whirl: PartMaker = {
         rib.receiveShadow = glass.receiveShadow
         rib.userData = { ...glass.userData }
         rotor.add(rib)
-        ribs.push({ wing: k, j, mesh: rib, tones })
+        // THE WING THAT TAKES HIM IS SOLID (T129 d, T128 p 2; switch wingSolid): the wing itself once more in glass `dense` times its own
+        // density and `bright` times its own colour, for the one wing at his back while it bears on him. Never drawn with the switch off.
+        let solid: THREE.BufferGeometry | undefined
+        if (j === 0) {
+          solid = wing.clone()
+          const c = solid.getAttribute('color') as THREE.BufferAttribute | undefined
+          if (c) for (let i = 0; i < c.array.length; i++) (c.array as Float32Array)[i] = c.array[i]! * TAKES.bright
+          const d = solid.getAttribute('uv') as THREE.BufferAttribute | undefined
+          if (d) for (let i = 0; i < d.count; i++) d.setY(i, d.getY(i) * TAKES.dense)
+          made.push(solid)
+        }
+        ribs.push({ wing: k, j, mesh: rib, tones, solid })
       }
     }
     // Each wing once more, alone (hidden until a wing is torn away: then the old glass of four is not drawn and each wing is drawn by itself).
@@ -482,6 +572,17 @@ const whirl: PartMaker = {
     const count = Math.max(1, Math.min(WHIRL.ribs, Math.ceil(share * WHIRL.ribs)))
     // The wings of his bay: a wing that passes within `bay` balls of his middle (the part's own frame: x as the page's, y against the page's).
     const nearWing = [0, 1, 2, 3].map((k) => { const a = w.rotor.rotation.z + k * QUARTER; return CLEAR.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < WHIRL.bay) })
+    // The wing at his back, the one that bears on him: of the wings of his bay the first behind him the way the door turns.
+    let takes = -1
+    if (KIT_SWITCH.wingSolid && torn < 0) {
+      const he = Math.atan2(-by, bx)
+      let least = Infinity
+      for (let k = 0; k < 4; k++) {
+        if (!nearWing[k]) continue
+        const behind = (((w.rotor.rotation.z + k * QUARTER - he) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
+        if (behind < least) { least = behind; takes = k }
+      }
+    }
     for (const rib of w.ribs) {
       if (rib.j === 0) {
         const near = nearWing[rib.wing]!
@@ -489,6 +590,7 @@ const whirl: PartMaker = {
         const tones = rib.tones ?? []
         rib.mesh.geometry = (near ? tones[0] : tones[Math.round(Math.min(1, share) * (WHIRL.sweep - 1)) + Math.round(fast * (tones.length - WHIRL.sweep))]) ?? rib.mesh.geometry
         rib.mesh.scale.set(rib.wing % 2 === 0 ? 1 : across, rib.wing % 2 === 0 ? across : 1, 1)
+        if (rib.wing === takes && rib.solid) rib.mesh.geometry = rib.solid
         rib.mesh.visible = smear > WHIRL.least && torn < 0 && (wings[rib.wing] ?? -1) < 0
         continue
       }
@@ -1768,6 +1870,8 @@ export interface PartsAt {
   plate?: [number, number]
   // The share of its kick the Office drain's ramp stands snapped up at (absent or 0: as it stands).
   ramp?: number
+  // The drain pipe's wall swollen where he strikes it: the share of its swell, his place there and the way he was going (page pixels).
+  pipe?: number[]
   // Seconds since a thing of the layout was last struck, by the old table's own key; absent: long ago.
   since: Record<string, number>
   // The cold steel balls on the table.
@@ -1861,6 +1965,108 @@ export const rampSnap = (n: number): number => {
   if (!KIT_SWITCH.rampSnap || !SWITCH.rampSnap || !has(RAMP.name)) return 0
   const f = Math.floor(n - at(RAMP.name) + 1e-6)
   return f < 0 || f >= RAMP.shares.length ? 0 : RAMP.shares[f]!
+}
+// THE DRAIN PIPE'S WALL SWELLS WHERE HE STRIKES IT (T127 oo 2; switch pipeBulge). On the take's name `name` he runs into the wall of the pipe's
+// bend: between the two collars that hold that stretch the wall swells `out` pixels THE WAY HE WAS GOING (his way `back` frames before the name),
+// most on the side he strikes and nothing at the collars; it is out in the name's one frame and comes back with one small swing past its rest
+// (`shares`), and is at rest before the scene's last frame. The part stands in for the old loader on those frames only, built by the old loader's
+// own maker; the swell is laid in the pose on a copy of the clear tube's own points, so the old tube is never touched.
+export const BULGE = { part: 'pinball-pipe', old: 'loader', name: 'pipeTurn2', zone: 'last', tube: 'loader.drain.last', metal: 'loader.metal.last', out: 24, shares: [1, 0.45, -0.2, -0.06], back: 3, collar: 1.5, clear: 6, least: 30, wide: 1.4 }
+/** The pipe's swell on a frame: its share, his place on the name's frame and his way before it (page pixels, a unit); nothing while it rests. */
+export const pipeBulge = (n: number): number[] | undefined => {
+  if (!KIT_SWITCH.pipeBulge || !has(BULGE.name)) return undefined
+  const t = Math.floor(n + 1e-6) - at(BULGE.name)
+  const share = t >= 0 && (!has('out') || n < at('out')) ? BULGE.shares[t] ?? 0 : 0
+  if (!share) return undefined
+  const here = ballAt(at(BULGE.name))
+  const a = ballAt(at(BULGE.name) - BULGE.back - 1)
+  const b = ballAt(at(BULGE.name) - BULGE.back)
+  const far = Math.hypot(b.x - a.x, b.y - a.y) || 1
+  return [share, here.x * BALL, here.y * BALL, (b.x - a.x) / far, (b.y - a.y) / far]
+}
+const oldLoader = FRAME[BULGE.old]!
+interface Swell { key: string; mesh: THREE.Mesh | null; index: number[]; weight: number[]; rest: number[]; way: [number, number]; at: number }
+const swollen = (o: THREE.Object3D, s: Shape): void => {
+  const z = zoneOf(s)
+  if (s.kind !== 'anchor' || z.id !== BULGE.zone) return
+  const [share = 0, px = 0, py = 0, dx = 0, dy = 0] = s.v ?? []
+  const key = [px, py, dx, dy].map((v) => v.toFixed(3)).join(' ')
+  let k = o.userData.swell as Swell | undefined
+  if (!k || k.key !== key) {
+    const found = o.getObjectByName(BULGE.tube)
+    k = { key, mesh: found instanceof THREE.Mesh ? found : null, index: [], weight: [], rest: [], way: [dx, -dy], at: 0 }
+    o.userData.swell = k
+    if (k.mesh) {
+      // The pipe's middle line in the zone's frame, and a point's place by it: how far along, how far off, and the way off it.
+      const way = tubeLine(true).map((p) => local(z, p[0], p[1], p[2]) as V3)
+      const run: number[] = [0]
+      for (let i = 1; i < way.length; i++) run.push(run[i - 1]! + Math.hypot(way[i]![0] - way[i - 1]![0], way[i]![1] - way[i - 1]![1], way[i]![2] - way[i - 1]![2]))
+      const by = (x: number, y: number, h: number, flat = false): { along: number; off: number; out: V3 } => {
+        let best = { along: 0, off: 1e9, out: [0, 0, 0] as V3 }
+        for (let i = 1; i < way.length; i++) {
+          const a = way[i - 1]!
+          const b = way[i]!
+          const d: V3 = [b[0] - a[0], b[1] - a[1], flat ? 0 : b[2] - a[2]]
+          const l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1
+          const t = clamp(((x - a[0]) * d[0] + (y - a[1]) * d[1] + (flat ? 0 : (h - a[2]) * d[2])) / l2)
+          const q: V3 = [x - a[0] - d[0] * t, y - a[1] - d[1] * t, flat ? 0 : h - a[2] - (b[2] - a[2]) * t]
+          const off = Math.hypot(q[0], q[1], q[2])
+          if (off < best.off) best = { along: run[i - 1]! + (run[i]! - run[i - 1]!) * t, off, out: off > 0 ? [q[0] / off, q[1] / off, q[2] / off] : [0, 0, 0] }
+        }
+        return best
+      }
+      const him = local(z, px, py)
+      let mid = by(him[0], him[1], 0, true).along
+      // The collars that hold this stretch: the metal that stands outside the tube's own wall, nearest before and after him.
+      let before = mid - BULGE.wide * BALL
+      let after = mid + BULGE.wide * BALL
+      const metal = o.getObjectByName(BULGE.metal)
+      if (metal instanceof THREE.Mesh) {
+        const m = (metal.geometry.getAttribute('position') as THREE.BufferAttribute).array as Float32Array
+        for (let i = 0; i < m.length; i += 3) {
+          const c = by(m[i]!, m[i + 1]!, m[i + 2]!)
+          if (c.off < TUBE.outer + BULGE.collar || c.off > TUBE.collarOut + BULGE.collar) continue
+          if (c.along <= mid) before = Math.max(before, c.along)
+          else after = Math.min(after, c.along)
+        }
+      }
+      before += BULGE.clear
+      after -= BULGE.clear
+      mid = Math.max(before + BULGE.least, Math.min(after - BULGE.least, mid))
+      const a = (k.mesh.geometry.getAttribute('position') as THREE.BufferAttribute).array as Float32Array
+      for (let i = 0; i < a.length; i += 3) {
+        const c = by(a[i]!, a[i + 1]!, a[i + 2]!)
+        if (c.off > TUBE.outer + 1 || c.off < TUBE.outer - TUBE.wall - 1 || c.along <= before || c.along >= after) continue
+        const side = Math.max(0, c.out[0] * k.way[0] + c.out[1] * k.way[1])
+        const w = side * smooth(c.along < mid ? (c.along - before) / (mid - before) : (after - c.along) / (after - mid))
+        if (w <= 0) continue
+        k.index.push(i)
+        k.weight.push(w)
+        k.rest.push(a[i]!, a[i + 1]!)
+      }
+    }
+  }
+  if (!k.mesh || share === k.at) return
+  k.at = share
+  const pos = k.mesh.geometry.getAttribute('position') as THREE.BufferAttribute
+  const a = pos.array as Float32Array
+  for (let j = 0; j < k.index.length; j++) {
+    a[k.index[j]!] = k.rest[j * 2]! + k.way[0] * BULGE.out * share * k.weight[j]!
+    a[k.index[j]! + 1] = k.rest[j * 2 + 1]! + k.way[1] * BULGE.out * share * k.weight[j]!
+  }
+  pos.needsUpdate = true
+}
+const bulging: PartMaker = {
+  key: (s, ctx) => { const key = oldLoader.key(s, ctx); return key ? `pipe-1|${key}` : key },
+  make(s, ctx) {
+    const o = oldLoader.make(s, ctx)
+    // This part's tube is its own copy: the swell never reaches the old loader's points.
+    const tube = s.kind === 'anchor' && zoneOf(s).id === BULGE.zone ? o.getObjectByName(BULGE.tube) : undefined
+    if (tube instanceof THREE.Mesh) tube.geometry = tube.geometry.clone()
+    return o
+  },
+  pose(o, s, ctx) { oldLoader.pose?.(o, s, ctx); swollen(o, s) },
+  drop: (o) => oldLoader.drop?.(o)
 }
 const oldHardware = HARDWARE[RAMP.old]!
 // THE COLD STEEL BALL IS SOLID STEEL, DARK AND HARD (T68 e, T85 f; the director's word of 6:01 AM, December 4). The old table draws a steel ball as
@@ -2123,7 +2329,7 @@ const kicking: PartMaker = {
   drop: (o) => oldHardware.drop?.(o)
 }
 /** The makers of this kit's parts of the scene (the scene's page finds them by their place). */
-export const parts: Record<string, PartMaker> = { ...PARTS, [HOUSE.part]: house, [JOLT.part]: jolted, [SHUDDER.part]: shuddering, [RAMP.part]: kicking, [STEEL.part]: steely }
+export const parts: Record<string, PartMaker> = { ...PARTS, [HOUSE.part]: house, [JOLT.part]: jolted, [SHUDDER.part]: shuddering, [RAMP.part]: kicking, [STEEL.part]: steely, [BULGE.part]: bulging }
 
 /** The state of every moving part on a frame. */
 export const partsAt = (n: number): PartsAt => {
@@ -2132,7 +2338,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
 }
 
 // THE PAGE'S OWN SIGNS ON THE MODELS (T78 d). The page lays each model's sign as a shape of words on its roof (sign.<the model>), and the old model
@@ -2188,6 +2394,7 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   if (s.ramp) stands[RAMP.old] = { part: RAMP.part, v: [s.ramp] }
   else if (KIT_SWITCH.steelDark && s.steel.length > 0) stands[RAMP.old] = { part: STEEL.part, v: [] }
   if (s.plate) stands[SHUDDER.old] = { part: SHUDDER.part, v: s.plate }
+  if (s.pipe) stands[BULGE.old] = { part: BULGE.part, v: s.pipe }
   if (Math.abs(s.house.raise - HANGS) > 1e-4 || s.house.bow > 1e-3) stands[HOUSE.old] = { part: HOUSE.part, v: [s.house.raise, s.house.bow, s.house.skew ?? 0, s.house.lean ?? 0, s.house.long ?? 0, s.house.tilt ?? 0] }
   const out: Shape[] = []
   for (const shape of [...fixedShapes(), ...movingShapes(fake, [], false, light.levels, s.pull, true, light.website)]) {
