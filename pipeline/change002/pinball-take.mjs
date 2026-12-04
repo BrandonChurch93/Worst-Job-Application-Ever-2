@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeSim } from './pinball-sim.mjs'
+import { span5 } from './pinball-take-span5.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const server = await createServer({ root, configFile: root + '/vite.config.ts', server: { middlewareMode: true, hmr: false, watch: null, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } })
@@ -366,7 +367,10 @@ name('slingCrack', tCrack, 'blow', hC.th.id)
 const mouth = L.table.openings.find((o) => o.id === 'street.firehouse.door')
 const stop = L.table.targets.find((x) => x.id === P.houseStop)
 const front = [stop.box[0] + stop.box[2] + R, mouth.a[1] + R - P.houseIn]
-const rC = roll(cur.p, front, P.full)
+const rFull = roll(cur.p, front, P.full)
+const tOnFrame = timeAt(frame(tCrack + rFull.T)) - tCrack
+const crackSpeed = P.slamOnFrame ? root1((v) => roll(cur.p, front, v).T - tOnFrame, P.full * P.crackLeast, P.full) : P.full
+const rC = roll(cur.p, front, crackSpeed)
 if (angle(rC.v0, cur.n) > P.kickCone) throw new Error('The crack lies too far off the slingshot\'s square')
 legs.push({ t: tCrack, k: 'free', st: 'roll', p: cur.p, v: rC.v0, acc: [0, g], z: zStreet })
 const hF = S.fly(cur.p, rC.v0, 2, tCrack, rC.T - 1 / (fps * 8), cur.th)
@@ -387,6 +391,7 @@ tracks['flipper.2'] = [{ t: 0, a: [rest] }, { t: tTip2, a: [rest + P.tipSag], w:
 // 3.1 to 3.3: the firehouse holds him and kicks him out, Student Loans on the kick's own frame, the right Street slingshot, the top wall, the fall down the middle in slowed film, the dead flipper sags under him, he rolls to its tip, the click
 const nSlam = frame(tSlam)
 legs.push({ t: tSlam, k: 'hold', st: 'house', p: [front[0], front[1], zStreet] })
+name('houseLeaf', (nSlam + P.leafAfter) / fps, 'cue', 'street.firehouse')
 P.thumpFrames.forEach((f, i) => name('houseThump.' + (i + 1), (nSlam + f) / fps, 'cue'))
 const tKick3 = (nSlam + P.houseHold - P.kickLead) / fps
 causes.push({ name: 'houseHold', t0: tSlam, t1: tKick3 })
@@ -641,9 +646,9 @@ const hK = S.fly(K.p, blow.v0, 2, tKickBack, blow.T, K.th)
 if (hK) throw new Error('On the way to the steel ball he strikes ' + hK.th.id)
 legs.push({ t: tKickBack, k: 'free', st: 'roll', p: K.p, v: blow.v0, acc: [0, g], z: zStreet })
 const tStop = tKickBack + blow.T
-name('steelOut.3', tSteelOut, 'cue', P.signOn)
+name('steelOut', tSteelOut, 'cue', P.signOn)
 name('houseDoors', tSteelOut, 'cue', P.signOn)
-name('steelHit.3', tStop, 'blow', 'steel.3')
+name('steelHit', tStop, 'blow', 'steel')
 name('heRolls', tStop, 'cue')
 name('lampsOut', timeAt(frame(tStop) + P.lampsAfter), 'cue')
 legs.push({ t: tStop, k: 'free', st: 'roll', p: blow.q, v: [0, 0], acc: [0, g], z: zStreet })
@@ -653,7 +658,7 @@ const steelBack = S.fly(blow.st, vSteel, 2, tStop, home.T - 1 / (fps * 8), null)
 if (steelBack) throw new Error('On its way back into the firehouse the steel ball meets ' + steelBack.th.id + ' at ' + steelBack.p.map(f3))
 const tHome = tStop + home.T
 name('steelHome', tHome, 'cue', P.signOn)
-const steel = [{ id: 'steel.3', t0: tSteelOut, t1: tHome, legs: [{ t: tSteelOut, p: mouthP, v: u0, acc: [0, g] }, { t: tStop, p: blow.st, v: vSteel, acc: [0, g] }] }]
+const steel = [{ id: 'steel', t0: tSteelOut, t1: tHome, legs: [{ t: tSteelOut, p: mouthP, v: u0, acc: [0, g] }, { t: tStop, p: blow.st, v: vSteel, acc: [0, g] }] }]
 const tPlunk = tHome
 const drop = S.fly(blow.q, [0, 1e-6], 2, tStop, 3, null)
 if (!drop || drop.th.id !== flipS.id) throw new Error('Stopped, he drops onto ' + (drop ? drop.th.id : 'nothing'))
@@ -683,8 +688,9 @@ legs.push({ t: tClick2, k: 'carry', st: 'held', c: flipS.pivot, r: len(arm), z: 
 causes.push({ name: 'flipperCatch', t0: tClick2, t1: tClick2 + snap + 1 / fps })
 const th3 = turn(L.FLIP.up + P.windDown)
 const pClick3 = [flipS.pivot[0] + len(arm) * Math.cos(th3), flipS.pivot[1] + len(arm) * Math.sin(th3)]
-const tEnd = tClick3
-legs.push({ t: tEnd, k: 'hold', st: 'held', p: [pClick3[0], pClick3[1], zStreet] })
+const s5 = span5({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3 }, { t: tClick3, p: pClick3, th: S.thing(2, flipS.id), n: lineAt(L.FLIP.up + P.windDown).n })
+const tEnd = s5.tEnd
+legs.push({ t: tEnd, k: 'hold', st: 'pipe', p: s5.pEnd })
 let nearSteel = 9
 for (let t = tSteelOut; t < tPlunk; t += 1 / (fps * 8)) {
   if (Math.abs(t - tStop) < 1 / (fps * 4)) continue
@@ -711,6 +717,7 @@ notes.push(['landing: he meets the cup this high over the Office floor', f3(hLan
 notes.push(['notch between the low cup and', N.other.id, 'at', N.W.map(f3), 'he enters it at degrees', f3(s0)])
 notes.push(['triple kick from', hU.p.map(f3), 'degrees off the cup\'s square', f3(angle(vK, hU.n)), 'tip met at', hT.p.map(f3), 'turned degrees', f3(angle(hT.v, vT2)), 'speed in', f3(len(hT.v)), 'out', f3(len(vT2))])
 notes.push(['edge2 crossed at x', f3(pLip2[0]), 'lands on the Street at', pLand.map(f3), 'speed', f3(len(vLand))])
+notes.push(['crack: of 10', f3((crackSpeed / P.full) * 10), 'balls a second', f3(crackSpeed), 'frames to the plate', f3(rC.T * fps), 'at full', f3(rFull.T * fps), 'the strike at frame', f3(tSlam * fps)])
 notes.push(['Street slingshot met at', hC.p.map(f3), 'degrees between his way and its square', f3(angle(hC.v, [-hC.n[0], -hC.n[1]])), 'crack leaves at degrees off the square', f3(angle(rC.v0, hC.n)), 'speed at the door', f3(len(rC.v1))])
 notes.push(['wire crossed at x', f3(xAt(tWire)), 'balls from its foot', f3(xAt(tWire) - wire[0][0]), 'wire this high there', f3(((wire[1][2] - wire[0][2]) * (xAt(tWire) - wire[0][0])) / (wire[1][0] - wire[0][0]))])
 notes.push(['slope', g], ['sling1 place along its face', f3(u1), W.A.map(f3)])
@@ -720,8 +727,8 @@ notes.push(['door: in at degrees', f3((W.thIn * deg) % 360), 'out at degrees', f
 notes.push(['tip: degrees between his way and the square of the tip', f3(angle(W.r3.v, [-W.n[0], -W.n[1]])), 'speed in', f3(len(W.r3.v)), 'out', f3(len(W.vT)), 'tip square', W.n.map(f3)])
 notes.push(['edge crossed at x', f3(W.cross), 'cup met at', r4.p.map(f3), 'speed', f3(len(r4.v)), 'cup square', unit(sub(r4.p, cupTo.c)).map(f3)])
 
-const length = frame(tEnd) + P.s05After
-const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tRail + ride(launch, 0, cup[1] - L.TIER_Y[2], P.launchSpeed, P.launchSpeed, 0).T), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border'], ['shot2.4', frame(tKick), 'cut'], ['shot2.5', frame(tEdge2), 'cue'], ['shot3.1', frame(tSlam) - P.slamAfter, 'cue'], ['s03', frame(tSlam) - P.slamAfter, 'border'], ['shot3.2', frame(tKick3), 'cut'], ['shot3.3', frame(tLand3), 'cue'], ['shot4.1', nBorder4, 'cut'], ['s04', nBorder4, 'border'], ['shot4.2', frame(tCoilIn), 'cut'], ['shot4.3', frame(tCoilOut), 'cut'], ['shot4.4', frame(tStop) - P.shot44Before, 'cut'], ['shot4.5', nClick2 + P.shot45After, 'cut'], ['s05', nClick2 + P.click3After + P.s05After, 'border']]
+const length = frame(tEnd)
+const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tRail + ride(launch, 0, cup[1] - L.TIER_Y[2], P.launchSpeed, P.launchSpeed, 0).T), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border'], ['shot2.4', frame(tKick), 'cut'], ['shot2.5', frame(tEdge2), 'cue'], ['shot3.1', frame(tSlam) - P.slamAfter, 'cue'], ['s03', frame(tSlam) - P.slamAfter, 'border'], ['shot3.2', frame(tKick3), 'cut'], ['shot3.3', frame(tLand3), 'cue'], ['shot4.1', nBorder4, 'cut'], ['s04', nBorder4, 'border'], ['shot4.2', frame(tCoilIn), 'cut'], ['shot4.3', frame(tCoilOut), 'cut'], ['shot4.4', frame(tStop) - P.shot44Before, 'cut'], ['shot4.5', nClick2 + P.shot45After, 'cut'], ...s5.cuts]
 const targets = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-targets.json', 'utf8'))
 const built = [...names.map((e) => [e.name, frame(e.t)]), ...cuts.map(([n, f]) => [n, f])]
 const early = built.find((b) => b[0] === P.builtBorder)[1] - P.builtUntil
