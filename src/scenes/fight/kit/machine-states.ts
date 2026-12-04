@@ -31,7 +31,7 @@ export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, 
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
 export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42, bow: 0.16 } as const
-export const BARE = { own: [0.692, 0.122, 0.0139], gloss: 0, whole: false, from: '5.1', lies: '55.3', not: [['8.1', '9.1'], ['13.1', '14.4'], ['32.1', '33.1']], blend: 4 } as const
+export const BARE = { own: [0.692, 0.122, 0.0139], gloss: 0, whole: false as boolean, from: '5.1', lies: '55.3', not: [['8.1', '9.1'], ['13.1', '14.4'], ['32.1', '33.1']], blend: 4 } as const
 export const bareAt = (n: number): number => {
   if (n >= at(BARE.lies)) return 1
   if (!BARE.whole || n < at(BARE.from)) return 0
@@ -41,7 +41,18 @@ export const bareAt = (n: number): number => {
 }
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
-export const WHITE = { colour: [3.4, 3, 2.4], reach: 26, deck: 0.5 } as const
+export const WHITE = { colour: [3.4, 3, 2.4], reach: 26, deck: 0.5, wash: { colour: [2.3, 1.05, 0.3], rings: [[1, 1], [20, 0.55], [40, 0.18], [72, 0]] } } as const
+const washRing = (): THREE.BufferGeometry => {
+  const rings = WHITE.wash.rings.map(([out]) => pillOutline(BTN.w + 2 * out, BTN.h + 2 * out, BTN.r + out, 8))
+  const many = rings[0]!.length, pos: number[] = [], col: number[] = [], idx: number[] = []
+  rings.forEach((ring, r) => ring.forEach(([x, y]) => { const k = WHITE.wash.rings[r]![1]; pos.push(x, y, 3); col.push(k, k, k) }))
+  for (let r = 0; r + 1 < rings.length; r++) for (let i = 0; i < many; i++) { const j = (i + 1) % many, a = r * many, b = a + many; idx.push(a + i, b + i, b + j, a + i, b + j, a + j) }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.setIndex(idx)
+  return g
+}
 
 type Basic = THREE.MeshBasicMaterial
 const isBasic = (m: unknown): m is Basic => !!m && (m as Basic).isMeshBasicMaterial === true
@@ -152,6 +163,11 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   leaf.position.set(0, -LID.side * (BTN.h / 2 + LID.over), 0)
   lid.add(leaf)
   body.add(lid)
+  const washMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+  const wash = new THREE.Mesh(washRing(), washMat)
+  wash.castShadow = false
+  wash.visible = false
+  body.add(wash)
   const whiteMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false })
   const white = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * WHITE.reach, BTN.h + 2 * WHITE.reach, BTN.r + WHITE.reach, 8), pillOutline(BTN.w + 2, BTN.h + 2, BTN.r + 1, 8).reverse(), 2, 0), whiteMat)
   white.castShadow = false
@@ -237,7 +253,12 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     }
     white.visible = shown && s.white > 0
     white.position.set(button.position.x, button.position.y, button.position.z + 1)
-    whiteMat.color.setRGB(WHITE.colour[0] * s.white, WHITE.colour[1] * s.white, WHITE.colour[2] * s.white)
+    const soft = BARE.whole ? bare : 0, hard = s.white * (1 - soft), warm = s.white * soft
+    whiteMat.color.setRGB(WHITE.colour[0] * hard, WHITE.colour[1] * hard, WHITE.colour[2] * hard)
+    wash.visible = white.visible && warm > 0
+    white.visible = white.visible && hard > 0
+    wash.position.copy(white.position)
+    washMat.color.setRGB(WHITE.wash.colour[0] * warm, WHITE.wash.colour[1] * warm, WHITE.wash.colour[2] * warm)
     bores.visible = shown && live && s.bores.some((b) => b > 0)
     boreMats.forEach((m, i) => { const b = Math.max(0, s.bores[i] ?? 0); m.color.setRGB(BORE.hot[0] * b, BORE.hot[1] * b, BORE.hot[2] * b) })
 
