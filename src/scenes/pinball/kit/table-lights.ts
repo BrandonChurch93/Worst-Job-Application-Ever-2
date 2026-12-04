@@ -112,6 +112,16 @@ export const LIGHT = {
   // A bank bursting on under the flight: its lamps come UP over `rise` frames from the burst's name (never in one frame: T76 e, no burst of the
   // flight lifts the picture in one frame by more than half of HQ's own blow), its burst rises with them to `flash` and dies over `fall` frames.
   burst: { flash: 0.5, rise: 6, fall: 20, clear: 2 },
+  // THE STREET'S RISE (T119 g, h): the Street's lamps do not come on at the border `burstStreet` but from `from`, the flipper's blow the viewer sees
+  // (where the take has that name before the burst; else as every bank), and are full on the frame they were full on before. The picture's grey
+  // is not straight in light (MEASURED on one frame, table alone: 3 in 100 of the bank's light give 3.1 of grey, 10 in 100 give 8.2, 30 in 100
+  // give 18.2, the whole 40.4: a sixth of it gave near half of the picture's lift in one frame), so the bank comes up as the `curve` power of how
+  // far the rise has come: even steps in the PICTURE. His own riding light is left as it was (down from `burstStreet`). `ramp`: THE RAMP AHEAD OF HIM (the rail
+  // `rail` of the old table, the way he is about to take) is LIT WHOLE ON THE RISE'S FIRST FRAME (the critic, 10:05 AM: found a frame late when it came with
+  // the bank; its cause is the blow, and it is a small thing that lifts no picture), so it is read before he leaves the flipper: a light with no
+  // body `lift` balls over the Street's floor, `near` balls toward him from the ramp's middle, `power` strong at the
+  // full rise, reaching `reach` balls, in the Street's own lamp colour; it dies with the Street's burst from `rampThrow`.
+  street: { from: 'click3', curve: 1.5, ramp: { rail: 'chute.office', power: 6, reach: 2, lift: 1.1, near: 0.5 } },
   // HIS OWN LIGHT ON THE TABLE IN THE FLIGHT (T76 b, c): a light with no body. From `before` frames before `rampThrow` it rides on him, up over
   // `up` frames, so the ramp under him is lit and seen before it throws him; from the throw it stays DOWN on the table under him (`lift` balls over
   // the board's floor, let down over `let` frames) and as he climbs it shrinks and dims (half its power at `high` balls over the floor), and comes
@@ -259,8 +269,17 @@ const burstFrom = (name: string): number => {
   const t = f(name), thrown = has('rampThrow') ? at('rampThrow') : -Infinity
   return t >= thrown && t < thrown + LIGHT.burst.clear ? thrown + LIGHT.burst.clear : t
 }
-const outAt = (n: number): Triple => BURSTS.map((b, k) => (n >= f('lampsOut') ? Math.max(downAt(n, k), upAt(n, burstFrom(b))) : 1)) as Triple
-const burstAt = (n: number): Triple => BURSTS.map((b) => LIGHT.burst.flash * swellAt(n, burstFrom(b))) as Triple
+/** The Street's rise: the frame it begins on (`street.from` where the take has it before the burst) and the frames it takes: it is full on the frame the burst alone made it full. */
+const streetFrom = (): number => { const b = burstFrom('burstStreet'); return has(LIGHT.street.from) && at(LIGHT.street.from) < b ? at(LIGHT.street.from) : b }
+const streetFull = (): number => burstFrom('burstStreet') + LIGHT.burst.rise - 1
+/** How far the Street has come up: 0 before its rise, 1 from its full frame, between them the `curve` power of the straight line (where the rise begins on the burst itself: the straight line, as every bank). */
+const streetLine = (n: number): number => { const from = streetFrom(); return n < from ? 0 : clamp((n - from + 1) / (streetFull() - from + 1)) }
+const streetUp = (n: number): number => streetLine(n) ** (streetFrom() < burstFrom('burstStreet') ? LIGHT.street.curve : 1)
+const streetSwell = (n: number): number => (n < streetFull() ? streetUp(n) : fall(n, streetFull(), LIGHT.burst.fall))
+const bankUp = (n: number, b: string): number => (b === 'burstStreet' ? streetUp(n) : upAt(n, burstFrom(b)))
+const bankSwell = (n: number, b: string): number => (b === 'burstStreet' ? streetSwell(n) : swellAt(n, burstFrom(b)))
+const outAt = (n: number): Triple => BURSTS.map((b, k) => (n >= f('lampsOut') ? Math.max(downAt(n, k), bankUp(n, b)) : 1)) as Triple
+const burstAt = (n: number): Triple => BURSTS.map((b) => LIGHT.burst.flash * bankSwell(n, b)) as Triple
 const jackpotAt = (n: number): { banks: Triple; flash: Triple; on: boolean } => {
   if (n < f('windowFirst')) return { banks: ONE, flash: NONE, on: false }
   const u = (n - f('windowFirst')) / LIGHT.jackpot.period
@@ -276,7 +295,7 @@ const plateAt = (n: number): number => {
   // It goes out with the Street on `lampsOut` and comes back with the Street's burst: in the dark the table is DARK and HQ's door alone lights
   // (T88 A 2; T81: the low place dark, he the brightest thing). It lit the round signs beside him in the dark (span 4's builder, 5:42 AM). The
   // plunks it was left on for (`steelDrain`) are no longer in the take.
-  if (n >= f('lampsOut')) v *= Math.max(downAt(n, 2), upAt(n, burstFrom('burstStreet')))
+  if (n >= f('lampsOut')) v *= Math.max(downAt(n, 2), streetUp(n))
   return v
 }
 const doorLampAt = (n: number): Lamp1 => {
@@ -598,7 +617,7 @@ function spillLights(out: DrawList, n: number): void {
   if (n < f('lampsOut')) return
   const next: [string, number][] = [['burstStreet', 1], ['burstOffice', 0]]
   next.forEach(([name, tier], i) => {
-    const level = swellAt(n, burstFrom(name))
+    const level = bankSwell(n, name)
     light(out, `spill.${i + 1}`, 10, TIER_Y[tier + 1]! - LIGHT.spill.in, px(floorZ(tier) + LIGHT.spill.lift), LIGHT.spill.power * level, CORPORATE_WHITE, LIGHT.spill.reach)
   })
 }
@@ -697,6 +716,15 @@ function downLights(out: DrawList, n: number): void {
 // ───────────────────────────── THE CALLS ─────────────────────────────
 /** How far his own light is up: 0 before `lampsOut`, 1 from `rise` frames on, down again over `rise` frames from `burstStreet`. */
 const himAt = (n: number): number => clamp((n - f('lampsOut') + 1) / LIGHT.him.rise) * (1 - clamp((n - f('burstStreet') + 1) / LIGHT.him.rise))
+/** THE RAMP AHEAD OF HIM lit with the Street's rise (T119 h): over the old table's rail as the draw list has it, out with the burst's fall from the throw. */
+function rampLight(out: DrawList, n: number): void {
+  const r = LIGHT.street.ramp, rails = out.filter((s) => s.id.startsWith(`rail.${r.rail}.`))
+  if (n < f('lampsOut') || rails.length === 0) return
+  const x0 = Math.min(...rails.map((s) => s.x)), x1 = Math.max(...rails.map((s) => s.x + s.w)), y0 = Math.min(...rails.map((s) => s.y)), y1 = Math.max(...rails.map((s) => s.y + s.h))
+  const thrown = has('rampThrow') ? at('rampThrow') : Infinity
+  const level = (n >= streetFrom() ? 1 : 0) * (n < thrown ? 1 : fall(n, thrown, LIGHT.burst.fall))
+  light(out, 'ramp', (x0 + x1) / 2 / BALL, (y0 + y1) / 2 / BALL + r.near, px(floorZ(2) + r.lift), r.power * level, STREET_SODIUM, r.reach)
+}
 function himLight(out: DrawList, n: number): void {
   const h = LIGHT.him, b = heAt(out, n)
   light(out, 'him', b.x, b.y + h.near, px(b.z + 0.5 + h.lift), h.power * himAt(n), h.colour, h.reach)
@@ -720,6 +748,7 @@ export function all(out: DrawList, n: number): void {
   cupLight(out, n, l.dark)
   tubeLight(out, n, l.dark)
   himLight(out, n)
+  rampLight(out, n)
   flightLight(out, n)
   // The apron: in shade through the opening (never the brightest and largest thing there: span 1's builder, 5:11 AM; T88 B 3), dark in the dark.
   apronShade(out, apronAt(n, l.banks, l.dark))
