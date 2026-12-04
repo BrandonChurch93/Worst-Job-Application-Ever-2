@@ -33,16 +33,17 @@ export const NAMES = {
 export type Name = keyof typeof NAMES
 // The scene's frame of one of my names.
 export const frame = (name: Name): number => (path.takeLength >= at(NAMES.slam) ? at(NAMES[name]) : standIn.frameOf(NAMES[name]))
-// THE RING ON THE LEFT DEAD OFFICE FLIPPER (T32, point 3 as mended by T33, point 5; rulings 4, L): its first flicker comes when his point comes onto
-// the flipper, `onto` frames after the triple kick; it is LIT on the knock's own frame and above him as he falls; it dies, flickering out, over
-// `die` frames from the slingshot's crack, as the lens swings with him (T35). It lifts nothing.
-export const RING = { onto: 2, die: 6 }
+// THE RING ON THE LEFT DEAD OFFICE FLIPPER (T32, point 3 as mended by T33, point 5 and by T32 b; rulings 4, L): it flickers on while he tries the gap
+// and is batted back, and is LIT from the storm's end (the blow that bats him back), so that it stands in the picture before he passes; it stays lit
+// through the knock and above him as he falls; it dies, flickering out, over `die` frames from the slingshot's crack, as the lens swings with him
+// (T35). It lifts nothing.
+export const RING = { die: 6 }
 // THE SWITCH ringBefore (the lead's ruling of 2:20 AM MT Dec 4) is the base's (../switches, the wiring helper's): the ring's appearances before the first
 // click, mine among them. Off: no ring is drawn and its tick is not cued; the shot plays whole, since no cut, no pose and no other frame of this span
 // hangs on the ring.
 export { ringBefore } from '../switches'
-export const ringFrom = (): number => frame('tripleKick') + RING.onto
-export const ringLit = (): number => frame('knock')
+export const ringFrom = (): number => frame('gapTry')
+export const ringLit = (): number => frame('gapBatted')
 export const ringGone = (): number => frame('crack') + RING.die
 // How far the path is built: a frame under this is the path's, a frame from it on is the stand-in's.
 const built = (n: number): boolean => n < path.takeLength

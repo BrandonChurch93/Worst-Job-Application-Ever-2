@@ -1,4 +1,4 @@
-// PINBALL SCENE, THE GRIND (sequence 2, pin_s02): the cues. Every sound of the span by its name on the sound helper's lists (list 5 the latest), on the event of the
+// PINBALL SCENE, THE GRIND (sequence 2, pin_s02): the cues. Every sound of the span by its name on the sound helper's lists (list 6 the latest), on the event of the
 // take it hangs on. I make no sound. A bed has `to`, the event it ends on; a cup's kicker has `cup` (1, 2 or 3: each cup has its own kicker).
 // A cue whose event the take does not have yet is kept back until it has: the list below is whole, the list given out is what the take can place.
 import { has } from '../clock'
@@ -37,6 +37,8 @@ export const wanted: readonly GrindCue[] = [
   // He lands on the Street; the right Street slingshot cracks him across.
   { at: NAMES.streetLand, name: 'street-landing', kind: 'shot' },
   { at: NAMES.crack, name: 'sling-crack', kind: 'shot' },
+  // The small tick of the spark where he crosses the wire's foot (list 6); behind no switch.
+  { at: NAMES.wireHop, name: 'spark-tick', kind: 'shot' },
   // The Office's own slingshots and his knocks on the top wall and the standup target, on the way round the cups (list 5).
   ...listOf('slingOffice').map((e): GrindCue => ({ at: e.name, name: 'sling-crack', kind: 'shot' })),
   ...listOf('ricochet').map((e): GrindCue => ({ at: e.name, name: 'ricochet-knock', kind: 'shot' }))
