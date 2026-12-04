@@ -90,9 +90,11 @@ export const LIGHT = {
   // before the front) over `drop` frames, so the flood falls on the door and the carpet and not on HQ's sign over them, which then stands under the
   // coins (the director, 4:14 AM). At rest and until the blow it stands where it stood.
   gold: { power: 1.4, reach: 3.4, lift: 2.6, flood: 2.6, roof: 3, wake: 1.5, low: 0.7, out: 0.9, near: 0.45, short: 2.2, drop: 8 },
+  // The blackout: the boards go out one after the other down the table, `step` frames apart, each over `fade` frames.
+  out: { step: 1, fade: 2 },
   // A bank bursting on under the flight: its lamps come UP over `rise` frames from the burst's name (never in one frame: T76 e, no burst of the
   // flight lifts the picture in one frame by more than half of HQ's own blow), its burst rises with them to `flash` and dies over `fall` frames.
-  burst: { flash: 0.5, rise: 6, fall: 20 },
+  burst: { flash: 0.5, rise: 6, fall: 20, clear: 2 },
   // HIS OWN LIGHT ON THE TABLE IN THE FLIGHT (T76 b, c): a light with no body. From `before` frames before `rampThrow` it rides on him, up over
   // `up` frames, so the ramp under him is lit and seen before it throws him; from the throw it stays DOWN on the table under him (`lift` balls over
   // the board's floor, let down over `let` frames) and as he climbs it shrinks and dims (half its power at `high` balls over the floor), and comes
@@ -204,8 +206,17 @@ const stormAt = (n: number): number => {
 const upAt = (n: number, from: number): number => (n < from ? 0 : clamp((n - from + 1) / LIGHT.burst.rise))
 /** A burst's own swell: up with the bank over `rise` frames, then dying over `fall`. */
 const swellAt = (n: number, from: number): number => (n < from + LIGHT.burst.rise - 1 ? upAt(n, from) : fall(n, from + LIGHT.burst.rise - 1, LIGHT.burst.fall))
-const outAt = (n: number): Triple => BURSTS.map((b) => (n >= f('lampsOut') ? upAt(n, f(b)) : 1)) as Triple
-const burstAt = (n: number): Triple => BURSTS.map((b) => LIGHT.burst.flash * swellAt(n, f(b))) as Triple
+/** The lamps going out as a WAVE DOWN THE TABLE (T68 f): Corporate from `lampsOut`, the Office and the Street each `step` frames after the board
+ *  above, each board out over `fade` frames: four frames from the first lamp falling to the last one out. */
+const downAt = (n: number, k: number): number => { const t = f('lampsOut') + LIGHT.out.step * k; return n < t ? 1 : clamp(1 - (n - t + 1) / LIGHT.out.fade) }
+/** The frame a board's burst begins on: its name's frame, but NEVER on `rampThrow` or the frame after (T76 b: there the picture's light does not
+ *  rise, so the throw is seen): a burst named on one of those frames begins `clear` frames after the throw. */
+const burstFrom = (name: string): number => {
+  const t = f(name), thrown = has('rampThrow') ? at('rampThrow') : -Infinity
+  return t >= thrown && t < thrown + LIGHT.burst.clear ? thrown + LIGHT.burst.clear : t
+}
+const outAt = (n: number): Triple => BURSTS.map((b, k) => (n >= f('lampsOut') ? Math.max(downAt(n, k), upAt(n, burstFrom(b))) : 1)) as Triple
+const burstAt = (n: number): Triple => BURSTS.map((b) => LIGHT.burst.flash * swellAt(n, burstFrom(b))) as Triple
 const jackpotAt = (n: number): { banks: Triple; flash: Triple; on: boolean } => {
   if (n < f('windowFirst')) return { banks: ONE, flash: NONE, on: false }
   const u = (n - f('windowFirst')) / LIGHT.jackpot.period
@@ -233,7 +244,7 @@ const doorLampAt = (n: number): Lamp1 => {
 const hqGoldAt = (n: number): number => {
   // The gold floods from the blow and bursts at the roof on `windowsRoof` (T44).
   if (n >= f('hqStrike')) return 1 + LIGHT.gold.flood * ease((n - f('hqStrike')) / 12) + LIGHT.gold.roof * fall(n, f('windowsRoof'), LIGHT.windows.burst)
-  if (n >= f('lampsOut')) return upAt(n, f('burstCorporate'))
+  if (n >= f('lampsOut')) return upAt(n, burstFrom('burstCorporate'))
   // HQ wakes last and brightest (T66 h).
   return ease((n - f('lampCorporate') + 1) / LIGHT.wake.rise) + LIGHT.gold.wake * fall(n, f('lampCorporate'), LIGHT.wake.burst)
 }
@@ -513,7 +524,7 @@ function spillLights(out: DrawList, n: number): void {
   if (n < f('lampsOut')) return
   const next: [string, number][] = [['burstStreet', 1], ['burstOffice', 0]]
   next.forEach(([name, tier], i) => {
-    const level = swellAt(n, f(name))
+    const level = swellAt(n, burstFrom(name))
     light(out, `spill.${i + 1}`, 10, TIER_Y[tier + 1]! - LIGHT.spill.in, px(floorZ(tier) + LIGHT.spill.lift), LIGHT.spill.power * level, CORPORATE_WHITE, LIGHT.spill.reach)
   })
 }
