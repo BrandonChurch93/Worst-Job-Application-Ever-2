@@ -22,8 +22,8 @@ const spear = (n: number): number | null => {
   return SPEAR.from + (SPEAR.wound - SPEAR.from) * up
 }
 
-// AT REST BEFORE ITS WALK (17.1 to 18.2) it is no statue: it sinks on its legs and rises again, twice, by the frames of its own rising, its feet
-// where they stand, and its eye comes round to him from the far wall.
+// AT REST BEFORE ITS WALK (17.1 to 18.2) it is no statue: it sinks on its legs and rises again, twice, by the frames of its own rising (its feet
+// drift with them, 15 to 18 pixels), and its eye comes round to him from the far wall.
 const REST = { from: '17.1', until: '18.2', dips: 2, deep: 0.6, gaze: { until: '17.3', off: [-300, -260] } } as const
 const breath = (n: number): number | null =>
   within(n, REST.from, REST.until) ? OLD.calm - (OLD.calm - BORROWED.low) * REST.deep * 0.5 * (1 - Math.cos(2 * Math.PI * REST.dips * ramp(n, REST.from, REST.until))) : null
