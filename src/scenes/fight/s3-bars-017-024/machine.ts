@@ -1,10 +1,13 @@
 import { at, ramp, since } from '../clock'
 import type { Where } from '../contract'
-import { HIT, HULL, LEFT, OLD, SPEAR, act, along, type Stance, type Stand, type Way } from '../kit/machine-acts'
+import * as hero from './hero'
+import { HIT, HULL, OLD, SPEAR, act, aimed, leaned, whereOf, type Aim, type Blow, type Stance, type Stand } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, THE WALK UP AND THE WAKING, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
-const WAY: Way = [['17.1', 916, 556], ['18.2', 916, 556], ['18.3', 792, 547], ['18.4', 668, 538], ['19.1', 545, 529], ['23.3+', 545, 529], ['23.4', 700, 535]]
+const WAKE = { x: 275, y: 517 } as const
+const BLOWS: readonly Blow[] = [['spear', '21.1', '20.1', '23.1']]
+const him = whereOf(hero)
 const NOTCHES = ['20.1', '20.2', '20.3', '20.4'] as const
 const FALLS = SPEAR.lands - SPEAR.wound
 
@@ -20,13 +23,15 @@ const spear = (n: number): number | null => {
 }
 
 const stance = (n: number): Stance => {
-  const p = along(n, WAY)
+  const p = leaned(n, BLOWS, him, WAKE)
   const back = n >= at('23.3+') ? OLD.recoil(0.5 * ramp(n, '23.3+', '23.4')) : null
-  return { ...p, heading: LEFT, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? OLD.calm, him: { x: 275, y: 517 }, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1 } }
+  return { ...p, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? OLD.calm, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1 } }
 }
 
 // Where it stands and faces on an acted frame: the other layers read its parts from this through PLACES of the kit.
 export const stand = (n: number): Stand => { const s = stance(n); return { x: s.x, y: s.y, heading: s.heading } }
+// What its blow of the frame aims at and how far off him it lands, pixels on the page: for the measure of the hits.
+export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 export const draw = machineDraw
 export const pose: MachinePose = (n, m, light) => act(n, m, stance(n), light)
 export const spot: Where = (a) => { const s = stance(a.n); return { x: s.x, y: s.y, z: HULL.z } }
