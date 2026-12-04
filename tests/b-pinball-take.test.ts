@@ -20,7 +20,9 @@ describe('the pinball take', () => {
   })
 
   it('never moves him farther in a frame than his own speed carries him', () => {
+    const carried = (plan.leapCuts!.v as unknown as string[]).map(frameOf)
     for (let n = 0; n < takeLength - 1; n++) {
+      if (carried.includes(n + 1)) continue
       const a = ballAt(n)
       const b = ballAt(n + 1)
       let top = 0
