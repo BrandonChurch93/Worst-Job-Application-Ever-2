@@ -14,8 +14,6 @@ export const calls = (n: number): FxCall[] => fx(n, spanTake)
 const placeOf = (b: BallAt): kit.Place => ({ x: b.x, y: b.y, z: b.z - 0.5 })
 // The event he caught fire on, in sequence 3: the kit counts the age of his fire from it.
 const LIT = 'houseKick'
-// Named numbers of this cell.
-const DARK = { left: 0.85 }
 
 export const draw: Draw = (a, out) => {
   const n = a.n
@@ -26,11 +24,7 @@ export const draw: Draw = (a, out) => {
   const ball = placeOf(b)
   const was = (back: number): kit.Place => placeOf(spanTake.ballAt(n - back))
   const m = machine(n, spanTake)
-  // The lamps first (they change what the table drew), then what burns and breaks.
-  // The dark is whole until the coil's smash; each bank that bursts on takes a third of what is left of it away (DARK.left of the whole while a board is still out).
-  const lit = (m.lamps.corporate + m.lamps.office + m.lamps.street) / 3
-  if (level(FX.dark) > 0 && lit < 1 && !m.paying) kit.dark(out, { level: lit > 0 ? DARK.left * (1 - lit) : 1 })
-  kit.lamps(out, { banks: [1, 1, 1], flash: [m.burst.corporate, m.burst.office, m.burst.street] })
+  // The lamps and the dark are the light kit's (the table cell's one call); this cell draws only what burns and breaks.
   const fire = level(FX.comet)
   if (fire > 0) {
     kit.comet(out, { n, ball, was, lit: since(n, LIT), air: b.st === 'air' ? n - spanTake.frameOf(EV.smash) : 0, level: fire })
