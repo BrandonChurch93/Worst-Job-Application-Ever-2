@@ -1,11 +1,11 @@
-import data from './take.json'
-import { railAt, railOf } from '../../table/layout'
+import data from '../take.json'
+import { railAt, railOf } from '../../../table/layout'
 
 export interface Piece { t: number; a: number[]; w?: number[] }
 export interface Leg { t: number; k: string; st: string; id?: string; p?: number[]; v?: number[]; acc?: number[]; c?: number[]; r?: number; z?: number; zy?: number[][]; fall?: number; s?: Piece[]; th?: Piece[]; off?: Piece[] }
 export interface Named { name: string; n: number; t: number; kind: string; id?: string }
 export interface Span { n: number; t: number; r0: number; r1: number; len: number }
-export interface Take { fps: number; length: number; slope: number; full: number; edge: number; clock: Span[]; legs: Leg[]; names: Named[]; tracks: Record<string, Piece[]>; fire: { n: number; state: string }[] }
+export interface Take { frames: Record<string, number>; fps: number; length: number; slope: number; full: number; edge: number; clock: Span[]; legs: Leg[]; names: Named[]; tracks: Record<string, Piece[]>; fire: { n: number; state: string }[] }
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; speed: number; st: string; fire: string; rate: number }
 
 export const take = data as unknown as Take
@@ -135,9 +135,9 @@ export const fireAt = (n: number): string => last(take.fire, (x) => x.n, n).stat
 export const ballAt = (n: number): Ball => ({ ...ballAtTime(timeAt(n)), fire: fireAt(n), rate: rateAt(n) })
 
 export const frameOf = (name: string): number => {
-  const e = take.names.find((x) => x.name === name)
-  if (!e) throw new Error(`The take has no name "${name}"`)
-  return e.n
+  const n = take.frames[name]
+  if (n === undefined) throw new Error(`The take has no name "${name}"`)
+  return n
 }
 
 export const namesOf = (kind: string): Named[] => take.names.filter((x) => x.kind === kind)

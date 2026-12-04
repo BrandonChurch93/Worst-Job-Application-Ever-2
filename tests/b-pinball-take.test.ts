@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { ballAt, frameOf, namesOf, rateAt, take, takeLength, timeAt, trackAt } from '../src/scenes/pinball/take'
+import { ballAt, frameOf, namesOf, rateAt, take, takeLength, timeAt, trackAt } from '../src/scenes/pinball/kit/path'
 
 const plan = JSON.parse(readFileSync('src/scenes/pinball/take-plan.json', 'utf8')) as Record<string, { v: number; what: string }>
 
@@ -12,7 +12,7 @@ describe('the pinball take', () => {
   })
 
   it('gives every name a frame inside the take, in the order the choreography shows them', () => {
-    const order = ['seq1', 'cupCatch', 'launch', 'sling1', 'doorStrike', 'doorThrow', 'try1Land', 'officeLand']
+    const order = ['s01', 'cupCatch', 'launch', 'sling1', 'doorStrike', 'doorThrow', 'tipTouch', 'officeLand']
     const frames = order.map(frameOf)
     for (let i = 1; i < frames.length; i++) expect(frames[i]!).toBeGreaterThan(frames[i - 1]!)
     expect(frames[frames.length - 1]!).toBeLessThanOrEqual(takeLength)

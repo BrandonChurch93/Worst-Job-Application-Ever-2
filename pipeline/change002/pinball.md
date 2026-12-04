@@ -674,3 +674,10 @@ Decisions, each mine unless a ruling is named.
 `node pipeline/change002/pinball-law7.mjs <folder> "<title>"` prints the frames that fail the law of the ball (speed falls with no seen cause, rests outside the allowed places, a move faster than his own speed, a cut into a solid thing) and writes the per-frame table, the names and the speed curve.
 
 Branch for the take: `wip/b_pinball_builder-pinball` (order 680 point 2), cut from `laid-940b6514`; the old record stays on `wip/b_pinball_builder`. The scene base `wip/scene-pinball` was not on GitHub at 08:59Z.
+
+### 09:06Z: onto the scene base, and the director's rulings 2
+
+- The scene base `wip/scene-pinball` (eb671634) is merged in. Its `take.json` held the choreography's first targets as a flat map `frames`; the wiring helper's `clock.ts` reads that map. My take keeps that map at its head and holds the path under it, so one file is the clock and the path. The reader moved to `src/scenes/pinball/kit/path.ts`, the place the base names for it.
+- `src/scenes/pinball/take-targets.json` is the one list of event names in machine form: each name with the choreography's frame, its sequence and kind. The generator writes measured frames for the built sequences and, for the rest, the target moved up by the frames he arrives early (192 after sequence 1).
+- Names: events in camelCase, lists as `cupHit.1`, cuts `shot1.2`, borders `s01` to `s05` and `out` (the wiring helper's clock asks for those six). `try1Land` became `tipTouch` and `shot1.4` fell away (rulings 2, T2 and T8); `shot2.1` is the cut on his landing.
+- Rulings 2: the first span stands at 288 frames; no way is bent for a half second (T6); span 5 takes the low fast arc (T9); the scene ends on the cut to the white page, `out` (T10).

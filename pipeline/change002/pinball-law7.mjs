@@ -9,7 +9,7 @@ const outDir = process.argv[2] ?? root + '/out/take'
 mkdirSync(outDir, { recursive: true })
 const server = await createServer({ root, configFile: root + '/vite.config.ts', server: { middlewareMode: true, hmr: false, watch: null, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } })
 const L = await server.ssrLoadModule('/src/table/layout.ts')
-const T = await server.ssrLoadModule('/src/scenes/pinball/take.ts')
+const T = await server.ssrLoadModule('/src/scenes/pinball/kit/path.ts')
 const plan = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-plan.json', 'utf8'))
 const P = Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v.v]))
 const N = T.takeLength

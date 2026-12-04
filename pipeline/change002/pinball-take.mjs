@@ -196,7 +196,7 @@ name('doorThrow', tThrow, 'blow', 'corporate.revolving')
 tracks.door = [{ t: 0, a: [0] }, ...whirl.map((p) => ({ t: p.t, a: [p.a[0] - W.thIn, p.a[1], p.a[2], p.a[3]] })), { t: tThrow, a: [W.thOut - W.thIn + rates[2] * P.doorFade], w: [-rates[2] * P.doorFade, 1 / P.doorFade, 0, Math.PI / 2] }]
 legs.push({ t: tThrow, k: 'free', st: 'roll', p: W.X, v: W.vX, acc: [0, g], z: zTop })
 const tTip = tThrow + W.r3.T
-name('try1Land', tTip, 'blow', flipL.id)
+name('tipTouch', tTip, 'blow', flipL.id)
 legs.push({ t: tTip, k: 'free', st: 'roll', p: W.r3.p, v: W.vT, acc: [0, g], z: zTop })
 const lip = L.TIER_Y[1]
 const toLip = root1((t) => W.r3.p[1] + W.vT[1] * t + 0.5 * g * t * t - lip, 0, 0.5)
@@ -226,8 +226,15 @@ notes.push(['edge crossed at x', f3(W.cross), 'cup met at', r4.p.map(f3), 'speed
 const tEnd = tOffice
 const length = Math.ceil(tEnd * fps - 1e-6)
 const frame = (t) => Math.ceil(t * fps - 1e-6)
-const cuts = [['seq1', 0, 'border'], ['shot1.2', frame(tLaunch), 'cut'], ['shot1.3', frame(tS1) + 1, 'cut'], ['shot1.4', frame(tThrow) + 2, 'cut'], ['seq2', frame(tOffice), 'border']]
+const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tLaunch), 'cut'], ['shot1.3', frame(tS1) + 1, 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border']]
+const targets = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-targets.json', 'utf8'))
+const built = [...names.map((e) => [e.name, frame(e.t)]), ...cuts.map(([n, f]) => [n, f])]
+const early = built.find((b) => b[0] === P.builtBorder)[1] - P.builtUntil
+const frames = Object.fromEntries([...built, ...Object.entries(targets).filter(([k, v]) => v.seq > P.builtSeq && !built.some((b) => b[0] === k)).map(([k, v]) => [k, v.v + early])].sort((a, b) => a[1] - b[1]))
 const out = {
+  about: P.about,
+  state: P.state,
+  frames,
   fps, length, slope: g, full: P.full, edge: P.edge,
   clock: [{ n: 0, t: 0, r0: 1, r1: 1, len: 0 }],
   legs: legs.map((l) => JSON.parse(JSON.stringify(l, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)))),
