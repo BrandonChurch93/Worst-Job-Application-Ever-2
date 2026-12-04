@@ -1,0 +1,1647 @@
+diff --git a/src/arena/wounds/arrow.ts b/src/arena/wounds/arrow.ts
+index bf0c356b..df21048f 100644
+--- a/src/arena/wounds/arrow.ts
++++ b/src/arena/wounds/arrow.ts
+@@ -7,6 +7,8 @@ import { PAGE } from '../layout'
+ import { LAST } from '../../boss/tune'
+ import { FALLEN } from '../../boss/plan'
+ import { feetFor, finishShot, marksOf } from '../../boss/finish/camera'
++import { finishBeamAt } from '../../boss/film/beam'
++import { SIZE } from '../../boss/look1/pose'
+ 
+ // A place the arrow stays at (page px) and the film frames it is there.
+ export interface Halt { x: number; y: number; from: number; to: number; gap: number }
+@@ -101,6 +103,59 @@ export function finishSightOver(px: number, py: number, half = 0, from = -Infini
+   return least
+ }
+ 
++// (The Builder, 2:41 and 2:55 AM MT: nothing of the wreck in front of the arrow, his hands, the Submit button or the words Click to submit.)
++// Where the finish's lens stands at a film frame (page px, and px over the floor), as the finish's own camera gives it for the film; null outside ARMS to PRESS.
++const eyes = new Map<number, { x: number; y: number; z: number } | null>()
++export function finishEyeAt(frame: number): { x: number; y: number; z: number } | null {
++  const f = Math.round(frame)
++  if (f < CUE.ARMS || f > CUE.PRESS) return null
++  if (eyes.has(f)) return eyes.get(f)!
++  const shot = finishShot((f - CUE.ARMS) / SCENE.fps, marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps))
++  const eye = shot ? { x: shot.pose.eye[0] + PAGE.w / 2, y: PAGE.h / 2 - shot.pose.eye[1], z: shot.pose.eye[2] } : null
++  eyes.set(f, eye)
++  return eye
++}
++// What that lens must see whole: the button's box, the words, the ball of light in his hands, the arrow where he stands for the finish (page px, px over the floor).
++let shown: { x: number; y: number; z: number }[] | null = null
++export function finishShown(): readonly { x: number; y: number; z: number }[] {
++  if (shown) return shown
++  shown = []
++  for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) for (const z of [0, 14]) shown.push({ x: FALLEN.x + u * SIZE.button.w / 2, y: FALLEN.y + v * SIZE.button.h / 2, z })
++  for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, 1]) shown.push({ x: WORDS.x + u * WORDS.half[0], y: WORDS.y + v * WORDS.half[1], z: 0 })
++  const a = finishPlace()
++  for (const z of [0, 40, 80, 120, 160]) shown.push({ x: a.x, y: a.y, z })
++  // (his hands and the ball of light: where the beam leaves them, and half way back to him)
++  const b = finishBeamAt(CUE.FIRE + 12)
++  if (b) for (const z of [30, 70, 110, 150]) { shown.push({ x: b.x, y: b.y, z }); shown.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z }) }
++  return shown
++}
++// Does a thing of this half size at (px, py), `z` px over the floor, stand or fly between that lens and one of those at a film frame? `pad`: px kept free round each line of sight.
++export function hidesFinish(px: number, py: number, z: number, half: number, frame: number, pad = 0): boolean {
++  const e = finishEyeAt(frame)
++  if (!e) return false
++  for (const t of finishShown()) {
++    const vx = t.x - e.x, vy = t.y - e.y, vz = t.z - e.z
++    const k = Math.max(0, Math.min(1, ((px - e.x) * vx + (py - e.y) * vy + (z - e.z) * vz) / Math.max(1e-6, vx * vx + vy * vy + vz * vz)))
++    if (Math.hypot(px - e.x - vx * k, py - e.y - vy * k, z - e.z - vz * k) < half + pad) return true
++  }
++  return false
++}
++
++// (The sheet critic on sheets 52 and 53: nothing on the orange face of the Submit button or within 10 px of a letter, of Submit or of Click to submit, through any lens of the finish.)
++// Does a thing of this half size at (px, py), `z` px over the floor, lie on the button's box or on the words' box as that lens sees it at a film frame, or within `pad` px of either?
++// Measured on the floor: the thing is laid along its line of sight onto the floor, and grows with it.
++export function coversFace(px: number, py: number, z: number, half: number, frame: number, pad = 0): boolean {
++  const e = finishEyeAt(frame)
++  if (!e) return false
++  // (A tumbling piece: its lowest, middle and highest reach, each laid along its own line of sight.)
++  for (const at of half > 0 ? [Math.max(0, z - half), z, z + half] : [z]) {
++    if (at >= e.z - 1) continue
++    const t = e.z / (e.z - at), qx = e.x + (px - e.x) * t, qy = e.y + (py - e.y) * t
++    const face = Math.hypot(Math.max(0, Math.abs(qx - FALLEN.x) - SIZE.button.w / 2), Math.max(0, Math.abs(qy - FALLEN.y) - SIZE.button.h / 2))
++    if (face < half * t + pad || offWords(qx, qy) < half * t + pad) return true
++  }
++  return false
++}
+ let halts: Halt[] | null = null
+ export function arrowHalts(): readonly Halt[] {
+   if (halts) return halts
+diff --git a/src/arena/wounds/furrow.ts b/src/arena/wounds/furrow.ts
+index ec17d4fe..0d199459 100644
+--- a/src/arena/wounds/furrow.ts
++++ b/src/arena/wounds/furrow.ts
+@@ -7,8 +7,8 @@ import { hash01 } from '../../core/random'
+ import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
+ import { PAGE } from '../layout'
+ import type { Puff } from './stuff'
+-import { FINISH, byFinish, finishPlace, finishSightOver, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
+-import { lx, ly, slabOf, type Lump, type Wedge } from './plan'
++import { FINISH, arrowPasses, byFinish, coversFace, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
++import { lumpAt, lx, ly, slabOf, type Lump, type Wedge } from './plan'
+ 
+ export const FURROW = {
+   // px from one step of the furrow to the next.
+@@ -41,6 +41,9 @@ export const FURROW = {
+   front: { speed: 22, deep: 14 },
+   // rest: what the finishing beam throws breaks where it lands (the Builder, 4:44 PM MT: the ground round the cut a pale floor, not a grey heap): the largest piece left of it, px.
+   rest: 20,
++  // face: px kept free round the Submit button's box and the words' box as every lens of the finish sees them, by every thrown piece on every frame of its flight and at rest while the beam burns.
++  // (20: the slab a piece rides on is itself heaved some px, and that is not in the piece's own height.)
++  face: 20,
+   // (The Builder, 2:56 and 3:46 PM MT: a bright torn lip that runs ahead of the beam's head; the lip glows white-blue at the head as it travels.) The floor tears open `lead` frames before the head's front is there;
+   // the lips glow from the tear back to `long` px behind the head.
+   // The lip the lenses see is the one at the beam's skin, where the tube meets the floor (the trough's own lips lie under the beam's body): short torn pieces of white-blue light on the floor on both sides,
+@@ -123,7 +126,23 @@ export const FURROW = {
+   crumb: { each: 5, size: [3, 11], out: 1.9, button: 30 },
+   sweep: 2.1,
+   // (The Builder, 12:38 PM MT: thin the old slabs near the button so the scorch reads against a cleaner floor, toward his picture.) Of the older loose wreck within `reach` px of the beam's way from the hands to the far side of the button's round, this share is blown off by the blast: all of it close by, less toward `reach`.
+-  thin: { reach: 420, share: 0.85, past: 420 }
++  thin: { reach: 420, share: 0.85, past: 420 },
++  // (The Builder, 2:55 AM MT, point 4: on the lower bank the lip slabs cut by about half, none larger than about 60 px across, so that the lower bank reads as one line from his hands to the far edge by 10020.)
++  // The lip away from the finish's low lens (south of the beam, the lower bank from above): small slabs, far apart, tipped steeply so that each still stands.  outer: how much wider the gaps of the second row are.
++  south: { long: [36, 60], wide: [32, 60], gap: [150, 420], outer: 1.2, tip: [0.5, 0.95] },
++  // (The Builder, 2:55 AM MT, way (a): dark broken floor edges 12 to 20 px high on both edges of the beam's light, the lens side too; rising in order behind the 10 px front from 9866, never all at once;
++  // ragged and unequal, no row of like squares; the face toward the beam lit blue-white with a hot thread at its foot, the far face dark; never higher than a quarter of the beam's height; nothing in front of
++  // the arrow, the Submit button or the words; 91 px kept from the button's outline.) The low rim: narrow pieces of the floor's edge tipped up steeply, their raised edges toward the beam.
++  // from, to: px along the channel; off: px outside the beam's light; back: px farther out where the button, the walk or a slab is in the way; high: px; tip: radians; wide: px along the beam; gap: px between two;
++  // miss: the share of places left flat; late: frames after the slow front; quarter: the share of the beam's height none exceeds; pad: px kept free round every line of sight to the button, the words, the hands, the arrow.
++  edge: { from: 192, to: 1300, off: [3, 13], back: [0, 12, 26, 44, 66, 92], high: [12, 20], tip: [0.6, 1.35], wide: [14, 58], gap: [0, 30], miss: 0.14, thick: [5, 9], late: 2, turn: 0.7, button: 91, quarter: 0.25, pad: 8, arrow: 60 },
++  // (The Builder, 2:41 AM MT, order 2: the pieces as pieces of THIS floor: broken plates and wedges in the dark material of the floor, no cubes; the rim the beam cut hot orange to white for their first frames;
++  // the side toward the beam lit blue-white and the far side dark; a few large ones near the lens and many small; each born at a lip of the channel on the frame the head of the beam passes it,
++  // thrown outward and down within about 40 frames, none hanging.) What the slow front tears from the two edges of the light: thin plates.
++  // near: px along the channel the low side lens sees; every: px between two births on one edge, there and farther on; small, mid, big: px; share: of small among the others; bigEvery: one large one in so many on the lens's lip (farBig: on the other lip);
++  // over: px those of the lip away from the lens rise: over the top of the beam's light, where that lens sees them against the dark room (MEASURED at 9910: the floor beyond the beam lies behind its light); out: px they land beyond the edge;
++  // on: px along the beam; high: px; air: seconds (40 frames at most; lensAir: on the lip toward the finish's low lens, shorter, so that each is down before the lens that follows looks across that lip at the arrow); thin: thickness as a share of the size; hot: seconds the cut rim glows; ends: frames after it lands in which it breaks up and is gone; pad: px kept free round every line of sight.
++  rip: { from: 176, to: 1290, near: 640, every: [7, 19], far: [40, 110], small: [9, 19], mid: [22, 38], big: [50, 84], bigEvery: 3, farBig: 6, over: [120, 250], ends: 4, bigOut: [20, 190, 45, 230, 150, 270, 70, 310], share: [0.68], out: [36, 170], on: [-20, 90], high: [30, 125], air: [0.36, 0.64], lensAir: [0.24, 0.46], thin: [0.12, 0.28], bigThin: [0.2, 0.3], notch: { wide: 1.05, deep: 0.8, cool: 1.6, button: 70 }, hot: 0.16, late: 2, pad: 16, button: 20 },
+ } as const
+ 
+ // The share of what the near stretch throws that goes to the side away from the finish's low lens (it stands north of the beam; side -1 is south).
+@@ -411,6 +430,21 @@ export function offBarrel(px: number, py: number): number {
+   return Math.hypot(px - B.x - vx * t, py - B.y - vy * t) - B.half
+ }
+ let lifts: Wedge[] | null = null
++// The first film frame at which a raised slab (hinged at (x, y) in the arena's frame, its raised edge `high` px over the floor on the side opposite `out`), from the frame it tips to the end of
++// the beam's light, stands on the button's box or the words' box as the finish's lens sees them, or within FURROW.face px of either. Infinity: never. (Looked at every third frame.)
++const SKEW = 1.56
++// (and a piece of the spray is drawn out along its way: about this many px for each frame of its `streak`)
++const STREAK = 8
++export function slabCoversFrom(x: number, y: number, out: number, turn: number, flat: number, wide: number, high: number, from: number): number {
++  const ox = Math.cos(out), oy = Math.sin(out), c2 = Math.cos(out + turn), s2 = Math.sin(out + turn)
++  for (let f = Math.max(from, CUE.ARMS); f <= CUE.GONE + 24; f += 3) for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) {
++    // (SKEW: a plate's own ragged outline in its shader reaches at most this many times its half size from its middle.)
++    const px = x - ox * flat / 2 + (c2 * flat * u - s2 * wide * v) * SKEW + PAGE.w / 2, py = PAGE.h / 2 - (y - oy * flat / 2 + (s2 * flat * u + c2 * wide * v) * SKEW)
++    if (coversFace(px, py, high * (0.5 - u), 0, f, FURROW.face)) return f
++  }
++  return Infinity
++}
++const slabCovers = (x: number, y: number, out: number, turn: number, flat: number, wide: number, high: number, from: number): boolean => slabCoversFrom(x, y, out, turn, flat, wide, high, from) < Infinity
+ export function furrowLifts(): readonly Wedge[] {
+   if (lifts) return lifts
+   const L = FURROW.lift, out: Wedge[] = []
+@@ -429,9 +463,11 @@ export function furrowLifts(): readonly Wedge[] {
+     const end = row ? buttonD + L.outer.reach : d1
+     while (d < end) {
+       const id = 5000 + row * 2000 + (side > 0 ? 1000 : 0) + n++
+-      const wide = span(L.wide, h(id, 71)), long0 = span(L.long, h(id, 72))
++      // (side * ny > 0: the lip north of the beam, where the finish's low lens stands. The other lip, the lower bank from above: FURROW.south.)
++      const south = side * all[0]!.ny < 0, S = FURROW.south
++      const wide = span(south ? S.wide : L.wide, h(id, 71)), long0 = span(south ? S.long : L.long, h(id, 72))
+       const s = at(d + wide / 2), mid = d + wide / 2
+-      d += wide * 0.92 + span(L.gap, h(id, 73) ** 2)
++      d += wide * 0.92 + span(south ? S.gap : L.gap, h(id, 73) ** 2) * (south && row ? S.outer : 1)
+       if (h(id, 74) < L.miss) continue
+       // (The second row stands clear behind the first.)
+       const edge0 = Math.max(span(row ? L.outer.edge : L.edge, h(id, 76)), ...(row ? first.filter((p) => p.side === side && Math.abs(p.d - mid) < (p.wide + wide) / 2 + 8).map((p) => p.reach + L.outer.behind) : []))
+@@ -447,7 +483,7 @@ export function furrowLifts(): readonly Wedge[] {
+       fit: for (const cut of [1, 0.72]) place: for (const back of L.back) for (const part of [1, 0.7, 0.45]) {
+         const long = long0 * cut
+         // (On the lip away from the lens, outside the button's kept ground, they stand steeper: there the low side lens sees their dark undersides against the beam.)
+-        let tip = span(side * s.ny > 0 || s.d < buttonD + L.steepFrom ? L.tip : L.farTip, h(id, 75)) * part
++        let tip = span(south ? S.tip : side * s.ny > 0 || s.d < buttonD + L.steepFrom ? L.tip : L.farTip, h(id, 75)) * part
+         // (side * ny > 0: the lip north of the beam, where the finish's low lens stands.)
+         if (side * s.ny > 0) tip = Math.min(tip, Math.asin(Math.min(1, L.nearHigh / long)))
+         const flat = long * Math.cos(tip), high = long * Math.sin(tip)
+@@ -465,6 +501,8 @@ export function furrowLifts(): readonly Wedge[] {
+           sight = Math.min(sight, finishSightOver(px, py, L.spare, from))
+         }
+         if (!free) continue place
++        // (The sheet critic, sheet 53: no lip slab on or by the words or the button as any lens of the finish sees them. Tried lower, then farther back.)
++        if (slabCovers(x, y, Math.atan2(oy, ox), turn, flat, wide, high, from)) continue place
+         // (The Builder, 1:28 PM MT: inside the kept ground of the button a slab of the lips stands no higher than the arena helper's LIP.high.)
+         if (high > sight - FURROW.rim.under || (nearKeep(mx, my).d < KEEP.clear + half && high > LIP.high)) continue
+         // (The Builder, 5:41 PM MT: nothing lies across the walking arrow.) North of his walk a slab is taken by the beam's last burst, as the rim's slabs are.
+@@ -479,6 +517,135 @@ export function furrowLifts(): readonly Wedge[] {
+   return out
+ }
+ 
++// The film frame the slow second front (FURROW.hot.second) passes a step of the channel: the frame its bank begins to widen, and the frame the low rim rises and the edge's pieces are torn off there.
++export function widensAt(s: Rut): number {
++  const all = [...furrow(), ...furrowUnder()]
++  const d0 = all.reduce((least, q) => Math.min(least, q.d), Infinity)
++  return Math.max(tornAt(s), FURROW.hot.second.at + Math.round((s.d - d0) / FURROW.hot.second.speed))
++}
++// The marks of a piece the finishing beam tears from the floor's edge (the third number of its life): by them the piece's shader knows it. A dark piece of the floor, lit blue-white on the faces
++// that look at the beam and dark on the others: thrown (its cut rim hot for its first frames), or standing as the low rim (a hot thread at its foot on the beam's side).
++export const TORN_MARK = -1, EDGE_MARK = -2
++// The footprints of the slabs that stand on the lips (plates and large slabs), as turned: the low rim leaves them room.
++function stood(): { cx: number; cy: number; c2: number; s2: number; hu: number; hv: number }[] {
++  return [...furrowPlates(), ...furrowLifts()].map((w) => {
++    const flat = w.long * Math.cos(w.tip)
++    return { cx: w.x - Math.cos(w.out) * flat / 2, cy: w.y - Math.sin(w.out) * flat / 2, c2: Math.cos(w.out + w.turn), s2: Math.sin(w.out + w.turn), hu: flat / 2, hv: w.wide / 2 }
++  })
++}
++// The low rim (FURROW.edge).
++let edges: Wedge[] | null = null
++export function furrowEdge(): readonly Wedge[] {
++  if (edges) return edges
++  const E = FURROW.edge, out: Wedge[] = []
++  edges = out
++  const all = [...furrow(), ...furrowUnder()].sort((p, q) => p.d - q.d)
++  if (!all.length || !furrowFar().length) return out
++  const at = (d: number): Rut => all.reduce((best, s) => (Math.abs(s.d - d) < Math.abs(best.d - d) ? s : best), all[0]!)
++  const others = stood(), end = beamEnd()
++  for (const side of [-1, 1]) {
++    let d = E.from + 24 * h(side + 3, 590), n = 0
++    while (d < Math.min(E.to, all[all.length - 1]!.d)) {
++      const id = 9000 + (side > 0 ? 1000 : 0) + n++
++      const wide = span(E.wide, h(id, 591) ** 1.7), mid = d + wide / 2, s = at(mid)
++      // (Ragged: each overlaps the place of the last by a little or leaves a gap.)
++      d += wide * 0.72 + span(E.gap, h(id, 592) ** 2)
++      if (h(id, 593) < E.miss) continue
++      const high = span(E.high, h(id, 594)), tip = span(E.tip, h(id, 595)), long = high / Math.sin(tip), flat = long * Math.cos(tip)
++      const turn = E.turn * (h(id, 596) - 0.5), from = widensAt(s) + Math.round(E.late * h(id, 597))
++      if (from > end - 6 || high > E.quarter * 2 * s.beam) continue
++      const ox = side * s.nx, oy = side * s.ny, c2 = Math.cos(Math.atan2(oy, ox) + turn), s2 = Math.sin(Math.atan2(oy, ox) + turn)
++      place: for (const back of E.back) {
++        // (Turned about its own middle, it stands that much farther out: no corner of it comes into the light.)
++        const edge = s.beam + span(E.off, h(id, 598)) + back + (wide / 2) * Math.abs(Math.sin(turn))
++        const x = s.x + s.tx * (mid - s.d) + ox * (edge + flat), y = s.y + s.ty * (mid - s.d) + oy * (edge + flat)
++        const cx = x - ox * flat / 2, cy = y - oy * flat / 2, mx = cx + PAGE.w / 2, my = PAGE.h / 2 - cy, half = Math.hypot(flat, wide) / 2
++        if (slabOf(mx, my) < 0) continue
++        for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) {
++          const qx = cx + c2 * flat * u - s2 * wide * v, qy = cy + s2 * flat * u + c2 * wide * v, px = qx + PAGE.w / 2, py = PAGE.h / 2 - qy
++          if (px < 8 || px > PAGE.w - 8 || py < 8 || py > PAGE.h - 8) continue place
++          if (offButton(px, py) < E.button + 1 || offWalk(px, py) < LIP.walk / 2 + 1 || offWords(px, py) < FURROW.lift.words + 1 || offBarrel(px, py) < 1 || byFinish(px, py, 4) || onCut(qx, qy, 2)) continue place
++          if (arrowPasses(px, py, from, E.arrow) || high > finishSightOver(px, py, 4, from) - FURROW.rim.under) continue place
++          for (const o of others) if (Math.abs((qx - o.cx) * o.c2 + (qy - o.cy) * o.s2) < o.hu + 2 && Math.abs(-(qx - o.cx) * o.s2 + (qy - o.cy) * o.c2) < o.hv + 2) continue place
++          // (Nothing in front of the button, the words, his hands or the arrow, from any lens of the finish, for as long as it stands.)
++          for (let f = from; f <= CUE.PRESS; f += 5) if (hidesFinish(px, py, high * (0.5 - u), 3, f, E.pad)) continue place
++        }
++        const gone = behindWalk(mx, my, half) ? BREAKS[BREAKS.length - 1]! + Math.round(6 * h(id, 599)) : undefined
++        if (gone !== undefined && from > gone - 12) continue place
++        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick: span(E.thick, h(id, 600)), tip, turn, shade: 0.7 + 0.3 * h(id, 601), slab: slabOf(mx, my), from, life: [from, 1, EDGE_MARK, 0], seed: id, lip: true, ...(gone !== undefined ? { gone } : {}) })
++        break
++      }
++    }
++  }
++  return out
++}
++// The pieces the slow front tears from the two edges of the light (FURROW.rip): thin plates of the floor, each born on the edge the frame the front passes it, thrown outward and a little on along the beam, down within 40 frames.
++// It breaks up where it lands and is gone `ends` frames after: nothing of it stays on the floor (the Builder, 1:49 AM MT: keep cutting loose pieces; none lies in the kept ground, by the words or under the barrel).
++let rips: Lump[] | null = null
++// The place a large thrown plate leaves (the Builder and the sheet critic, 5:30 AM MT: "the place they leave seen torn open on a later frame"): a ragged bite out of the lip, dark, its bed hot for a while.
++// (x, y): the middle of the bite's mouth on the lip, arena frame; (ox, oy): outward from the beam's line; (tx, ty): along it.
++export interface Notch { x: number; y: number; ox: number; oy: number; tx: number; ty: number; size: number; born: number; slab: number; seed: number }
++let notches: Notch[] = []
++export function furrowNotches(): readonly Notch[] { furrowRip(); return notches }
++export function furrowRip(): readonly Lump[] {
++  if (rips) return rips
++  const R = FURROW.rip, out: Lump[] = []
++  rips = out
++  notches = []
++  const all = [...furrow(), ...furrowUnder()].sort((p, q) => p.d - q.d)
++  if (!all.length || !furrowFar().length) return out
++  const at = (d: number): Rut => all.reduce((best, s) => (Math.abs(s.d - d) < Math.abs(best.d - d) ? s : best), all[0]!)
++  const end = beamEnd()
++  for (const side of [-1, 1]) {
++    let d = R.from + 10 * h(side + 3, 610), n = 0
++    while (d < Math.min(R.to, all[all.length - 1]!.d)) {
++      const id = 12000 + (side > 0 ? 3000 : 0) + n++
++      const s = at(d), here = d
++      d += span(d < R.near ? R.every : R.far, h(id, 611))
++      const born = widensAt(s) + Math.round(R.late * h(id, 612))
++      if (born > end - 10) continue
++      // (A few large ones near the lens and many small: the large only where the finish's low lens sees, most on the lip toward it.)
++      const u = h(id, 613), lens = side * s.ny > 0 && here < R.near
++      const size = here < R.near && n % (lens ? R.bigEvery : R.farBig) === 2 ? span(R.big, h(id, 614)) : u < R.share[0] ? span(R.small, h(id, 614)) : span(R.mid, h(id, 614))
++      const air = Math.min((40 - R.ends) / 60, span(side * s.ny > 0 ? R.lensAir : R.air, h(id, 615))), thin = size > R.mid[1] ? span(R.bigThin, h(id, 616)) : span(R.thin, h(id, 616)), high = side * s.ny > 0 ? span(R.high, h(id, 617)) * (size > R.mid[1] ? 0.6 : 1) : span(R.over, h(id, 617))
++      // (A large one leaves the floor just outside the light, whole.)
++      const big = size > R.mid[1], start = s.beam + 2 + 8 * h(id, 618) + (big ? size * 0.35 : 0)
++      const x0 = s.x + s.tx * (here - s.d) + side * s.nx * start, y0 = s.y + s.ty * (here - s.d) + side * s.ny * start
++      if (offButton(x0 + PAGE.w / 2, PAGE.h / 2 - y0) < R.button + size / 2) continue
++      place: for (let k = 0; k < (big ? 32 : 8); k++) {
++        // (A large one: short, or far, over the place the boss's barrel comes to lie; it is given more tries, the later ones farther along the beam's way.)
++        const far = big ? R.bigOut[k % 8]! + 20 * h(id, 620 + k) : span(R.out, h(id, 620 + k)) * [1, 0.6, 1.3, 0.4, 0.8, 1.6, 0.5, 1.1][k]! + size / 2, on = span(R.on, h(id, 630 + k)) + (k >= 24 ? -70 : k >= 16 ? 130 : k >= 8 ? 60 : 0)
++        const x = x0 + side * s.nx * far + s.tx * on, y = y0 + side * s.ny * far + s.ty * on, px = x + PAGE.w / 2, py = PAGE.h / 2 - y
++        if (px < size / 2 + 6 || px > PAGE.w - size / 2 - 6 || py < size / 2 + 6 || py > PAGE.h - size / 2 - 6 || slabOf(px, py) < 0) continue
++        // (What comes down inside the button's kept round is taken away with the boss's fall, clearedAt: such a plate was never seen. It lands outside that round.)
++        if (clearedAt(x, y, size / 2) < Infinity) continue
++        const l: Lump = { hole: -1, born, x0, y0, x, y, size, flat: thin, air, high, spin: 2.5 + 6 * h(id, 640), turn: 6.283 * h(id, 641), pale: 0.2 + 0.8 * h(id, 642), slab: slabOf(px, py), plate: true, torn: true, ends: born + Math.ceil(air * 60) + R.ends }
++        // (Every frame of its flight: clear of the button's box on the page, and not in front of the button, the words, his hands or the arrow from the film's lens.)
++        for (let f = born; f <= born + Math.ceil(air * 60) + 1; f++) {
++          const p = lumpAt(l, (f - born) / 60)
++          if (offButton(p.x + PAGE.w / 2, PAGE.h / 2 - p.y) < R.button + size / 2 || hidesFinish(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.z, size / 2, f, R.pad)) continue place
++          // (Nothing flying within 70 px of the ground line from the low lens to the arrow. At rest it is a broken bit no larger than FURROW.rest, lower than the finish's limit.)
++          if (inFinishSight(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, size / 2, f, f)) continue place
++        }
++        if (crossesFinish(l)) continue place
++        out.push(l)
++        // The bite it leaves in the lip: only where a mark may lie (70 px off the button's outline, the Builder 1:28 PM MT; off the walk, the words, the place of the finish and the arrow).
++        if (big) {
++          const N = R.notch, mx = x0 - side * s.nx * (start - s.beam), my = y0 - side * s.ny * (start - s.beam)
++          let free = slabOf(x0 + PAGE.w / 2, PAGE.h / 2 - y0) >= 0
++          for (const u of [-0.5, 0, 0.5]) for (const v of [0, 0.5, 1]) {
++            const qx = mx + s.tx * size * N.wide * u + side * s.nx * size * N.deep * v + PAGE.w / 2, qy = PAGE.h / 2 - (my + s.ty * size * N.wide * u + side * s.ny * size * N.deep * v)
++            if (offButton(qx, qy) < N.button || offWalk(qx, qy) < LIP.walk / 2 + 1 || offWords(qx, qy) < FURROW.lift.words + 1 || byFinish(qx, qy, 4) || nearArrow(qx, qy, born, 8)) free = false
++          }
++          if (free) notches.push({ x: mx, y: my, ox: side * s.nx, oy: side * s.ny, tx: s.tx, ty: s.ty, size, born, slab: slabOf(x0 + PAGE.w / 2, PAGE.h / 2 - y0), seed: id })
++        }
++        break
++      }
++    }
++  }
++  return out
++}
++
+ // Does a piece thrown from one place to another (arena frame) fly or come to rest between the finish's low lens and the arrow? (A piece lying lower than the finish's `high` does not stand.)
+ function sighted(x0: number, y0: number, x: number, y: number, born: number, air: number, size: number, flat: number): boolean {
+   const land = born + Math.ceil(air * 60)
+@@ -498,6 +665,20 @@ export function onCut(x: number, y: number, half: number): boolean {
+   for (const s of [...furrow(), ...furrowUnder()]) if (Math.hypot(x - s.x, y - s.y) < s.half + half) return true
+   return false
+ }
++// (The sheet critic on sheets 52 and 53.) Does a thrown piece, on any frame of its flight, come between the finish's lens and the button, the words, his hands, the ball of light or the arrow,
++// or within FURROW.face px of the button's box or the words' box as that lens sees them? And at rest, while the beam burns and the lens climbs: on or by those two boxes?
++export function crossesFinish(l: Lump): boolean {
++  // (wide: a plate's ragged outline reaches farther than its half size, SKEW; every piece is measured as a plate.)
++  const land = l.born + Math.ceil(l.air * 60) + 1, half = l.size / 2, wide = half * SKEW + (l.streak ? STREAK * l.streak : 0)
++  for (let f = l.born; f <= land; f++) {
++    const p = lumpAt(l, (f - l.born) / 60), px = p.x + PAGE.w / 2, py = PAGE.h / 2 - p.y
++    if (hidesFinish(px, py, p.z, half, f) || coversFace(px, py, p.z, wide, f, FURROW.face)) return true
++  }
++  if (l.gone !== undefined) return false
++  const r = lumpAt(l, l.air)
++  for (let f = land + 1; f <= CUE.GONE + 24; f += 2) if (coversFace(r.x + PAGE.w / 2, PAGE.h / 2 - r.y, r.z, wide, f, FURROW.face)) return true
++  return false
++}
+ function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: number, born: number, size: number, far: number, high: number, air: number, flat: number, pale: number, swap = true, forward = 0): Lump | null {
+   // While the low lens looks, everything is thrown to the side away from it: nothing flies between the lens and the beam.
+   const away = awayAt(s, born) || awayAt(s, born + Math.ceil(air * 60))
+@@ -514,7 +695,9 @@ function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: numb
+     const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
+     // (The Builder: thrown slabs keep off the box the boss's barrel lies in at the end.)
+     if (!furrowFree(px, py, born, size / 2) || onCut(x, y, Math.min(size, FURROW.rest) / 2) || offBarrel(px, py) < size / 2 || sighted(from.x, from.y, x, y, born, air, size, flat)) { if (swap) side = -side; continue }
+-    return { hole: -1, born, x0: from.x, y0: from.y, x, y, size, flat, air, high, spin: 3 + 9 * h(seed, 31), turn: 6.283 * h(seed, 32), pale, slab: slabOf(px, py) }
++    const l: Lump = { hole: -1, born, x0: from.x, y0: from.y, x, y, size, flat, air, high, spin: 3 + 9 * h(seed, 31), turn: 6.283 * h(seed, 32), pale, slab: slabOf(px, py) }
++    if (crossesFinish(l)) { if (swap) side = -side; continue }
++    return l
+   }
+   return null
+ }
+@@ -637,7 +820,9 @@ export function furrowStream(): Lump[] {
+         seen = inFinishSight(px, py, size / 2, f, gone) || Math.hypot(px - KEEP.button.x, py - KEEP.button.y) < KEEP.clear + size / 2
+       }
+       if (seen) continue
+-      out.push({ hole: -1, born: f, x0, y0, x, y, size, flat: 0.2 + 0.2 * h(id, 8), air, high: span(T.high, h(id, 9)), spin: 2 + 6 * h(id, 10), turn: 6.283 * h(id, 11), pale: 0.5 + 0.5 * h(id, 12), slab, gone, ...(close.length ? { streak: 1.4 } : {}) })
++      const l: Lump = { hole: -1, born: f, x0, y0, x, y, size, flat: 0.2 + 0.2 * h(id, 8), air, high: span(T.high, h(id, 9)), spin: 2 + 6 * h(id, 10), turn: 6.283 * h(id, 11), pale: 0.5 + 0.5 * h(id, 12), slab, gone, ...(close.length ? { streak: 1.4 } : {}) }
++      if (crossesFinish(l)) continue
++      out.push(l)
+       break
+       }
+     }
+@@ -683,7 +868,9 @@ export function furrowGrit(): Lump[] {
+         seen = inFinishSight(px, py, size / 2, f, gone) || byFinish(px, py, size / 2) || Math.hypot(px - KEEP.button.x, py - KEEP.button.y) < KEEP.clear + size / 2
+       }
+       if (seen) continue
+-      out.push({ hole: -1, born: f, x0, y0, x, y, size, flat: 0.45 + 0.45 * h(id, 8), air, high: span(G.high, h(id, 9)), spin: 6 + 14 * h(id, 10), turn: 6.283 * h(id, 11), pale: 0.6 + 0.4 * h(id, 12), slab, gone, streak: G.streak })
++      const l: Lump = { hole: -1, born: f, x0, y0, x, y, size, flat: 0.45 + 0.45 * h(id, 8), air, high: span(G.high, h(id, 9)), spin: 6 + 14 * h(id, 10), turn: 6.283 * h(id, 11), pale: 0.6 + 0.4 * h(id, 12), slab, gone, streak: G.streak }
++      if (crossesFinish(l)) continue
++      out.push(l)
+     }
+   }
+   return out
+@@ -700,8 +887,13 @@ export function furrowBurstLumps(): Lump[] {
+   furrowBursts().forEach((b, i) => {
+     for (let j = 0; j < B.pieces; j++) {
+       const id = 3000 + i * 40 + j, side = j % 2 ? 1 : -1
+-      const l = thrown(id, { x: b.at.x, y: b.at.y }, b.at, side, b.frame, span(B.size, h(id, 61) ** 1.3), span(B.out, h(id, 62)), span(B.high, h(id, 63)), span(B.air, h(id, 64)), 0.4 + 0.5 * h(id, 65), 0.2 + 0.8 * h(id, 66))
+-      if (l) out.push(l)
++      // (The sheet critic, sheets 52 and 53: no chunk of a burst between the finish's lens and the button, its word or the words above. One that would fly there is thrown again:
++      // another way, then lower and shorter, so that the burst keeps its pieces.)
++      for (let t = 0; t < 8; t++) {
++        const s = id + t * 400, low = [1, 1, 0.7, 0.7, 0.45, 0.45, 0.25, 0.25][t]!
++        const l = thrown(s, { x: b.at.x, y: b.at.y }, b.at, t % 2 ? -side : side, b.frame, span(B.size, h(s, 61) ** 1.3), span(B.out, h(s, 62)), span(B.high, h(s, 63)) * low, span(B.air, h(s, 64)) * (0.5 + 0.5 * low), 0.4 + 0.5 * h(s, 65), 0.2 + 0.8 * h(s, 66))
++        if (l) { out.push(l); break }
++      }
+     }
+   })
+   return out
+@@ -765,7 +957,8 @@ export function furrowSlag(): Lump[] {
+     const far = s.half * (FURROW.shoulder * lipAt(i, side) + 0.04 + 0.34 * h(i, 83))
+     const x = s.x + side * s.nx * far, y = s.y + side * s.ny * far
+     if (!furrowFree(x + PAGE.w / 2, PAGE.h / 2 - y, s.born, size / 2)) return
+-    out.push({ hole: -1, born: s.born + 2, x0: s.x, y0: s.y, x, y, size, flat: 0.45 + 0.5 * h(i, 84), air: 0.2, high: 20, spin: 3, turn: 6.283 * h(i, 85), pale: h(i, 186) < 0.45 ? 0 : 0.3 + 0.7 * h(i, 187), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y) })
++    const l: Lump = { hole: -1, born: s.born + 2, x0: s.x, y0: s.y, x, y, size, flat: 0.45 + 0.5 * h(i, 84), air: 0.2, high: 20, spin: 3, turn: 6.283 * h(i, 85), pale: h(i, 186) < 0.45 ? 0 : 0.3 + 0.7 * h(i, 187), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y) }
++    if (!crossesFinish(l)) out.push(l)
+   })
+   return out
+ }
+@@ -793,7 +986,9 @@ export function furrowLiftRubble(): Lump[] {
+       if (sighted(x0, y0, x, y, born, air, size, lie)) continue
+       const gone = w.gone ?? (behindWalk(px, py, half) ? BREAKS[BREAKS.length - 1]! + Math.round(6 * h(id, 99)) : undefined)
+       if (gone !== undefined && born > gone - 8) continue
+-      out.push({ hole: -1, born, x0, y0, x, y, size, flat: lie, air, high: 8 + 20 * h(id, 100), spin: 3, turn: 6.283 * h(id, 101), pale: 0.3 + 0.6 * h(id, 102), slab: slabOf(px, py), ...(gone !== undefined ? { gone } : {}) })
++      const l: Lump = { hole: -1, born, x0, y0, x, y, size, flat: lie, air, high: 8 + 20 * h(id, 100), spin: 3, turn: 6.283 * h(id, 101), pale: 0.3 + 0.6 * h(id, 102), slab: slabOf(px, py) }
++      if (crossesFinish(l)) continue
++      out.push({ ...l, ...(gone !== undefined ? { gone } : {}) })
+     }
+   }
+   return out
+@@ -810,7 +1005,8 @@ export function furrowCrumbs(): Lump[] {
+       const x = s.x + s.nx * across + s.tx * along, y = s.y + s.ny * across + s.ty * along
+       const px = x + PAGE.w / 2, py = PAGE.h / 2 - y, size = span(C.size, h(id, 3) ** 1.7)
+       if (slabOf(px, py) < 0 || offButton(px, py) < C.button + size / 2 || nearArrow(px, py, s.born, size / 2) || byFinish(px, py, size / 2)) continue
+-      out.push({ hole: -1, born: s.born + 2 + Math.round(6 * h(id, 4)), x0: s.x, y0: s.y, x, y, size, flat: 0.4 + 0.4 * h(id, 5), air: 0.25 + 0.3 * h(id, 6), high: 14 + 30 * h(id, 7), spin: 4, turn: 6.283 * h(id, 8), pale: 0.35 + 0.65 * h(id, 9), slab: slabOf(px, py) })
++      const l: Lump = { hole: -1, born: s.born + 2 + Math.round(6 * h(id, 4)), x0: s.x, y0: s.y, x, y, size, flat: 0.4 + 0.4 * h(id, 5), air: 0.25 + 0.3 * h(id, 6), high: 14 + 30 * h(id, 7), spin: 4, turn: 6.283 * h(id, 8), pale: 0.35 + 0.65 * h(id, 9), slab: slabOf(px, py) }
++      if (!crossesFinish(l)) out.push(l)
+     }
+   })
+   return out
+diff --git a/src/arena/wounds/heave.ts b/src/arena/wounds/heave.ts
+index 6bbe56ac..b03af09d 100644
+--- a/src/arena/wounds/heave.ts
++++ b/src/arena/wounds/heave.ts
+@@ -16,11 +16,15 @@ import { HOLES, SLAM_AT, lx, ly, overBar, slabOf, slamFront, slamHalt, slamPlate
+ // sight: nothing within this of the ground line from a lens to the arrow, from the slam to round two; lens: nor within this of where a lens stands; every: frames between two lenses read.
+ // hole: clear of a hole that is open by then, in its radii (a hole that opens there later takes the slab: `blown`, the share of the slab's half size its mouth must reach); pillar, lying, cut: px clear of a pillar's foot, of a cut pillar's fallen part, of the first beam's trench; walk: of the arrow's later way.
+ // rocks: lumps broken off each slab, their size and how far from its raised edge they lie.
++// (The Builder, 1:02 AM MT, December 1, on the blocks at 8500: "a piece of that floor: the pale floor surface on top, rough dark broken sides, sizes spread at least three to one, each turned and
++// tipped its own way, some half sunk, some leaning on each other".) plate: px, how thick the floor's plate breaks (no block is thicker: wedges and plates, not cubes);
++// sunk: the share of the largest blocks that stand tipped and half sunk in the floor; lean: the share of the smaller ones that lean on their slab's largest; heavy: px, from this size a block
++// leaves a dark line of contact and cracks where it landed.
+ export const HEAVE = {
+   slabs: 7, tries: 900, far: [100, 380], long: [64, 150], wide: [70, 165], thick: [14, 26], tip: [0.14, 0.4], high: 62, apart: 96, touch: 0.8, gun: 12,
+   hide: [8416, CUE.TURN], side: 30, view: 0.66, sight: 70, lens: 150, every: 3,
+   hole: 1.5, blown: 0.7, pillar: 14, lying: 44, cut: 12, walk: 24,
+-  rocks: [2, 4], rock: [16, 38], rockFar: [8, 64]
++  rocks: [2, 4], rock: [11, 46], rockFar: [8, 64], plate: [10, 17], sunk: 0.5, lean: 0.5, heavy: 30
+ } as const
+ 
+ const h = (a: number, b: number): number => hash01(a, b, 391)
+@@ -128,25 +132,42 @@ export function heaveSlabs(hole: number): readonly Wedge[] {
+   return made
+ }
+ 
+-// The lumps broken off each slab: larger than what the slam throws elsewhere, lying by its raised edge from the frame it lifts.
++// The lumps broken off each slab: larger than what the slam throws elsewhere, lying by its raised edge from the frame it lifts. The first of each slab is its largest;
++// some of the rest lean on it.
+ export function heaveRocks(hole: number): Lump[] {
+   const out: Lump[] = []
+   heaveSlabs(hole).forEach((w, n) => {
+     const run = w.long * Math.cos(w.tip)
+     const ex = w.x - Math.cos(w.out) * run, ey = w.y - Math.sin(w.out) * run
+     const count = Math.round(span(HEAVE.rocks, h(n, 20)))
++    let first: Lump | null = null
+     for (let k = 0; k < count; k++) {
+-      const size = span(HEAVE.rock, h(n, 30 + k) ** 1.5)
++      const size = span(HEAVE.rock, k === 0 ? 0.6 + 0.4 * h(n, 30) : 0.55 * h(n, 30 + k) ** 1.6)
+       // Along the raised edge and a little before it, on the side the edge faces.
+       const along = (h(n, 40 + k) - 0.5) * w.wide * 1.2, off = span(HEAVE.rockFar, h(n, 50 + k)) + size / 2
+-      const x = ex - Math.cos(w.out) * off - Math.sin(w.out) * along, y = ey - Math.sin(w.out) * off + Math.cos(w.out) * along
++      let x = ex - Math.cos(w.out) * off - Math.sin(w.out) * along, y = ey - Math.sin(w.out) * off + Math.cos(w.out) * along
++      const flat = 0.55 + 0.4 * h(n, 60 + k), turn = 6.283 * h(n, 100 + k)
++      const thick = Math.min(size * Math.max(0.42, Math.min(0.75, flat)), span(HEAVE.plate, h(n, 120 + k)))
++      // How it lies: on the floor a little askew; or, a large one, tipped and half sunk in it; or, a smaller one, leaning on its slab's largest.
++      const way = 6.283 * h(n, 130 + k)
++      let rest = { ax: Math.cos(way), ay: Math.sin(way), tip: 0.04 + 0.2 * h(n, 140 + k), sink: 0.08 + 0.2 * h(n, 150 + k), thick, taper: 0.15 + 0.6 * h(n, 160 + k) } as NonNullable<Lump['rest']>
++      if (k === 0 && h(n, 170) < HEAVE.sunk) rest = { ...rest, tip: 0.28 + 0.3 * h(n, 140), sink: 0.36 + 0.14 * h(n, 150) }
++      else if (k > 0 && first && h(n, 170 + k) < HEAVE.lean) {
++        const a = 6.283 * h(n, 180 + k), tip = 0.5 + 0.35 * h(n, 140 + k)
++        const far = first.size * 0.5 + size * 0.5 * Math.cos(tip) * 0.7
++        x = first.x + Math.cos(a) * far
++        y = first.y + Math.sin(a) * far
++        rest = { ...rest, ax: -Math.cos(a), ay: -Math.sin(a), tip, sink: 0.04, on: true }
++      }
+       const born = Math.ceil(w.from ?? SLAM_AT.frame)
+       const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
+       if (px < 12 || px > PAGE.w - 12 || py < 12 || py > PAGE.h - 12 || overBar(px, py, size) || nearKeep(px, py).d < KEEP.clear + size || byFinish(px, py, size)) continue
+       if (nearArrow(px, py, born, size / 2 + 10) || arrowPasses(px, py, born, size / 2 + HEAVE.walk) || !behindHim(x, y) || inHeaveSight(x, y, size / 2)) continue
+       if (PILLARS.some((p) => Math.max(Math.abs(px - p.x), Math.abs(py - p.y)) < ARENA.pillar.foot / 2 + size / 2 + 4)) continue
+       if (HOLES.some((o) => Math.hypot(x - o.x, y - o.y) < o.r * 1.25 + size / 2) || underTop(x, y, size / 2)) continue
+-      out.push({ hole, born, x0: ex - Math.sin(w.out) * along * 0.6, y0: ey + Math.cos(w.out) * along * 0.6, x, y, size, flat: 0.55 + 0.4 * h(n, 60 + k), air: 0.22 + 0.2 * h(n, 70 + k), high: 14 + 30 * h(n, 80 + k), spin: 3 + 6 * h(n, 90 + k), turn: 6.283 * h(n, 100 + k), pale: h(n, 110 + k), slab: slabOf(px, py), chunk: true })
++      const l: Lump = { hole, born, x0: ex - Math.sin(w.out) * along * 0.6, y0: ey + Math.cos(w.out) * along * 0.6, x, y, size, flat, air: 0.22 + 0.2 * h(n, 70 + k), high: 14 + 30 * h(n, 80 + k), spin: 3 + 6 * h(n, 90 + k), turn, pale: h(n, 110 + k), slab: slabOf(px, py), chunk: true, rest }
++      if (k === 0) first = l
++      out.push(l)
+     }
+   })
+   return out
+diff --git a/src/arena/wounds/index.ts b/src/arena/wounds/index.ts
+index 886c7d81..72ff2d70 100644
+--- a/src/arena/wounds/index.ts
++++ b/src/arena/wounds/index.ts
+@@ -23,9 +23,10 @@ import { lumpGeometry, setOldStands } from '../wreck'
+ import { makeStands, paneFlat } from './stands'
+ import { pillarCuts, stumpRubble } from './cuts'
+ import { finishBeamAt } from '../../boss/film/beam'
+-import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
+-import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
+-import { heaveRocks, heaveSlabs } from './heave'
++import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowEdge, furrowRip, slabCoversFrom, furrowNotches, TORN_MARK, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
++import { ARROW, arrowHalts, blownOut, byFinish, finishEyeAt, nearArrow } from './arrow'
++import { HEAVE, heaveRocks, heaveSlabs } from './heave'
++import { seamLight, seamWay } from './seam'
+ import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
+ import { BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
+ 
+@@ -43,7 +44,11 @@ const ASH = [0.95, 0.9, 0.8] as const
+ // Things that give no light keep at least this much of their colour in the dark room, so a hole stays darker than the dark floor and is still a hole.
+ const NIGHT = 0.12
+ 
+-interface Raft { group: THREE.Group; holes: Corners; cut: Corners; plough: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; sweptW?: number[]; sweptL?: number[]; trodW?: number[]; trodL?: number[]; sweptG?: number[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh; slabs?: THREE.InstancedMesh; glass: Lump[]; panes?: THREE.InstancedMesh }
++// The twin meshes of what the finishing beam tears up (see pieceOver): their place in the drawing order, after the beam's sheet (the boss helper's fx.ts gives it 12) and before its tongues (46);
++// the height of the lens from which every piece counts as in front of the light, px; how far from the beam's line a low lens must stand for its side to count, px;
++// the height over the floor from which a piece of the far lip is seen over the beam's light through a low lens, px.
++export const OVER_BEAM = 12.5, OVER_HIGH = 600, OVER_CLEAR = 93, OVER_TOP = 85
++interface Raft { group: THREE.Group; holes: Corners; cut: Corners; plough: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; sweptW?: number[]; sweptL?: number[]; trodW?: number[]; trodL?: number[]; sweptG?: number[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh; slabs?: THREE.InstancedMesh; boxesOver?: THREE.InstancedMesh; slabsOver?: THREE.InstancedMesh; glass: Lump[]; panes?: THREE.InstancedMesh }
+ 
+ const h = (a: number, b: number, c: number): number => hash01(a, b, c)
+ 
+@@ -255,7 +260,27 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       raft.wedges.push(w)
+       raft.puffs.push({ x: w.x, y: w.y, z: 0, size: 60 + 30 * h(j, 1, 392), born: Math.ceil(w.from ?? SLAM_AT.frame) + 1 + Math.round(4 * h(j, 2, 392)), smoke: false, seed: h(j, 3, 392), far: 50 + 50 * h(j, 4, 392), wx: Math.cos(w.out), wy: Math.sin(w.out) })
+     })
+-    for (const l of heaveRocks(foot)) rafts[l.slab]!.lumps.push(l)
++    heaveRocks(foot).forEach((l, j) => {
++      const raft = rafts[l.slab]!
++      raft.lumps.push(l)
++      // (The Builder, 1:02 AM MT: "Give the heaviest a dark line of contact and a few cracks in the floor where they landed.")
++      if (l.size < HEAVE.heavy || !l.rest || l.rest.on) return
++      const lands = l.born + Math.ceil(l.air * fps), life = [lands, 1, 0, 0]
++      // The line of contact: a dark soft-edged stain a little wider than the block's own outline, darkest under its edge.
++      const ca = Math.cos(l.turn), sa = Math.sin(l.turn), a = l.size * 0.55, b = l.size * (0.3 + 0.175 * l.pale)
++      const ring = (k: number, alpha: number): number[] => [[a, -b], [a, b], [-0.44 * a, 0.8 * b], [-a, 0.08 * b], [-0.6 * a, -0.84 * b]].map(([u, w]) => raft.marks.add(l.x + (ca * u! - sa * w!) * k, l.y + (sa * u! + ca * w!) * k, 0.26, { aCol: [...SOOT, alpha], aLife: life }))
++      const inner = ring(0.86, 0.9), outer = ring(1.0 + 5 / l.size, 0.9), soft = ring(1.0 + 12 / l.size, 0)
++      for (let k = 0; k < 5; k++) { raft.marks.quad(inner[k]!, inner[(k + 1) % 5]!, outer[k]!, outer[(k + 1) % 5]!); raft.marks.quad(outer[k]!, outer[(k + 1) % 5]!, soft[k]!, soft[(k + 1) % 5]!) }
++      // The cracks: two or three short dark ones from under its edge, each bent once, none forked, none hot.
++      const count = 2 + (h(j, 1, 393) < 0.5 ? 1 : 0)
++      for (let c = 0; c < count; c++) {
++        const way = 6.283 * (c + 0.2 + 0.6 * h(j, 10 + c, 393)) / count, long = l.size * (0.7 + 0.8 * h(j, 20 + c, 393)), bend = way + 0.7 * (h(j, 30 + c, 393) - 0.5)
++        const x0 = l.x + Math.cos(way) * l.size * 0.42, y0 = l.y + Math.sin(way) * l.size * 0.42, x1 = x0 + Math.cos(way) * long * 0.5, y1 = y0 + Math.sin(way) * long * 0.5
++        const pts = [{ x: x0, y: y0, w: 2.2 }, { x: x1, y: y1, w: 1.5 }, { x: x1 + Math.cos(bend) * long * 0.5, y: y1 + Math.sin(bend) * long * 0.5, w: 0.4 }]
++        if (pts.some((q) => slabOf(q.x + PAGE.w / 2, PAGE.h / 2 - q.y) !== l.slab || nearArrow(q.x + PAGE.w / 2, PAGE.h / 2 - q.y, lands, 8))) continue
++        crack(raft, { pts, born: lands, hot: 0, cool: 1, kept: 0, glow: 0 })
++      }
++    })
+     // And on the lens's side of it a few larger plates, lifted, each over its own dark gap, with dust.
+     slamFront(foot).forEach((w, j) => {
+       const raft = rafts[w.slab]!
+@@ -363,6 +388,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       const long = 7 + 15 * h(i, key, 397) ** 1.5, wide = 1.8 + 2.4 * h(i, key, 398), lean = 0.5 * (h(i, key, 399) - 0.5)
+       const tx = -a.ny * Math.cos(lean) + a.nx * Math.sin(lean), ty = a.nx * Math.cos(lean) + a.ny * Math.sin(lean)
+       const cx = a.x + a.nx * far, cy = a.y + a.ny * far
++      // (The Builder, 1:02 AM MT, December 1: "The flat dark diamonds near the arrow". Traced by a switch draw at 8500: these flecks, seen flat through the low lens beside him.)
++      // None within the ash's clear ground of a place the film rests the arrow, as for the ash itself.
++      if (nearArrow(cx + PAGE.w / 2, PAGE.h / 2 - cy, a.born + 1, T.ash.clear - ARROW.gap + long)) continue
+       const life = [a.born + 1, 1, 0, 0], colour = [...SOOT, 0.95]
+       const c0 = raft.marks.add(cx - tx * long, cy - ty * long, 0.24, { aCol: [...SOOT, 0], aLife: life }), c1 = raft.marks.add(cx - ty * wide, cy + tx * wide, 0.24, { aCol: colour, aLife: life }), c2 = raft.marks.add(cx + ty * wide, cy - tx * wide, 0.24, { aCol: colour, aLife: life }), c3 = raft.marks.add(cx + tx * long, cy + ty * long, 0.24, { aCol: [...SOOT, 0], aLife: life })
+       raft.marks.tri(c0, c1, c2)
+@@ -410,8 +438,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+         const wob = 1 + 0.14 * Math.sin(n * 0.7 + side) * Math.sin(n * 0.23 + 1)
+         // (The Builder, 6:45 PM MT: the scorched band round the channel, widest at the button, to a point at each end.) Two more rows where the band is wider than the soot lip: the band's dark body and its edge.
+         const tp = bandAt(s.d - buttonD), ragged = 1 + 0.22 * Math.sin(n * 0.47 + side * 2.1) * Math.sin(n * 0.19 + 0.6)
+-        const row = [S * 0.98 * lipOf(s, n, side), (S + 0.34) * lipOf(s, n, side) * wob, (S + 0.9) * wob, (S + 0.9) * wob + (0.68 * BAND.more * tp * ragged) / s.half, (S + 0.9) * wob + (BAND.more * tp * ragged) / s.half].map((u, k) => marks.add(s.x + side * s.nx * s.half * u, s.y + side * s.ny * s.half * u, 0.3, { aCol: [...SOOT, [0.97, 0.86, 0.8 * Math.min(1, tp * 2.5), 0.7 * Math.min(1, tp * 2.5), 0][k]!], aLife: [s.born, -1, 0, 0] }))
+-        if (last && joined(all[m - 1]!.s, s)) for (let k = 0; k < 4; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
++        const row = [S * 0.98 * lipOf(s, n, side), (S + 0.34) * lipOf(s, n, side) * wob, (S + 0.9) * wob, (S + 0.9) * wob + (0.68 * BAND.more * tp * ragged) / s.half, (S + 0.9) * wob + (BAND.more * tp * ragged) / s.half,
++          // (The Builder, 12:32 AM MT, December 1: the grit along the whole of both edges.) One more row with no soot of its own: the ground the day's grit lies on past the band's edge, however the edge wanders.
++          (S + 0.9) * wob + (BAND.more * tp * ragged + BAND.spray + BAND.step / 2 + 8) / s.half].map((u, k) => marks.add(s.x + side * s.nx * s.half * u, s.y + side * s.ny * s.half * u, 0.3, { aCol: [...SOOT, [0.97, 0.86, 0.8 * Math.min(1, tp * 2.5), 0.7 * Math.min(1, tp * 2.5), 0, 0][k]!], aLife: [s.born, -1, 0, k === 5 ? 2 : 1] }))
++        if (last && joined(all[m - 1]!.s, s)) for (let k = 0; k < 5; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
+         last = row
+       })
+     }
+@@ -466,7 +496,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+         }
+       })
+     }
+-    for (const w of [...furrowPlates(), ...furrowLifts()]) rafts[w.slab]!.wedges.push(w)
++    for (const w of [...furrowPlates(), ...furrowLifts(), ...furrowEdge()]) rafts[w.slab]!.wedges.push(w)
+     // Under each large lip slab and on toward the beam the ground it left is dark: charred rock from the frame it tips.
+     for (const w of furrowLifts()) {
+       const c = Math.cos(w.out), s = Math.sin(w.out), flat = w.long * Math.cos(w.tip), hw = w.wide / 2
+@@ -474,7 +504,18 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       const rows = [-6, flat * 0.5, flat + 22].map((u, k) => [at(u, -hw * 1.04, 0), at(u, -hw * 0.7, [0.9, 0.96, 0.9][k]!), at(u, hw * 0.7, [0.9, 0.96, 0.9][k]!), at(u, hw * 1.04, 0)])
+       for (let k = 0; k < 2; k++) for (let j = 0; j < 3; j++) marks.quad(rows[k]![j]!, rows[k]![j + 1]!, rows[k + 1]![j]!, rows[k + 1]![j + 1]!)
+     }
+-    for (const l of [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowGrit(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowCrumbs(), ...furrowLiftRubble()]) rafts[l.slab]!.lumps.push(l)
++    // Where a large plate was thrown from, the lip is bitten out (FURROW.rip.notch): a ragged dark hollow from the frame the plate leaves, its far edge a broken line that is hot at first and cools.
++    for (const n of furrowNotches()) {
++      const N = F.rip.notch, w = n.size * N.wide, deep = n.size * N.deep, life = [n.born, -1, 0, 0]
++      const at = (u: number, v: number, a: number): number => marks.add(n.x + n.tx * w * u + n.ox * deep * v, n.y + n.ty * w * u + n.oy * deep * v, 0.33, { aCol: [...SOOT, a], aLife: life })
++      // (Its outline: five places along the lip, each reaching its own depth, deepest off the middle; no two bites alike.)
++      const us = [-0.5, -0.28, -0.04, 0.24, 0.5], reach = us.map((_, k) => [0.18, 0.62, 1, 0.74, 0.14][k]! * (0.7 + 0.3 * h(n.seed, 10 + k, 545)))
++      const skew = h(n.seed, 1, 545) < 0.5 ? 1 : -1, rows = [-0.12, 0.45, 1, 1.18].map((v, r) => us.map((u, k) => at(u * skew + 0.06 * (h(n.seed, 20 + k + 8 * r, 545) - 0.5), v * reach[k]!, [0.9, 0.97, 0.94, 0][r]!)))
++      for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) marks.quad(rows[r]![k]!, rows[r]![k + 1]!, rows[r + 1]![k]!, rows[r + 1]![k + 1]!)
++      const raft = rafts[n.slab]
++      if (raft) crack(raft, { pts: us.map((u, k) => ({ x: n.x + n.tx * w * u * skew + n.ox * deep * reach[k]!, y: n.y + n.ty * w * u * skew + n.oy * deep * reach[k]!, w: [1.2, 3, 4.2, 3.2, 1.2][k]! })), born: n.born, hot: 1, cool: N.cool, kept: 0, glow: 0 })
++    }
++    for (const l of [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowGrit(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowCrumbs(), ...furrowLiftRubble(), ...furrowRip()]) rafts[l.slab]!.lumps.push(l)
+     for (const l of furrowGlass()) rafts[l.slab]!.glass.push(l)
+     for (const p of furrowPuffs()) rafts[p.slab]!.puffs.push(p.puff)
+   }
+@@ -482,10 +523,17 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+   for (const raft of rafts) {
+     // (and what would lie on the button's ground is gone from the boss's fall)
+     raft.sweptW = raft.wedges.map((w, n) => w.lip ? w.gone ?? Infinity : Math.min(w.gone ?? Infinity, (w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? Math.min(sweptAt(w.x, w.y), thinnedAt(w.x, w.y, hash01(n, w.hole + 7, 530))) : Infinity, clearedAt(w.x - Math.cos(w.out) * Math.cos(w.tip) * w.long / 2, w.y - Math.sin(w.out) * Math.cos(w.tip) * w.long / 2, Math.max(w.long, w.wide) / 2), kneltAt(w.x, w.y, Math.max(w.long, w.wide) / 2, w.from ?? HOLES[w.hole]?.born ?? Infinity), w.hole >= 0 && HOLES[w.hole] ? kneltAt(HOLES[w.hole]!.x, HOLES[w.hole]!.y, HOLES[w.hole]!.r, HOLES[w.hole]!.born) : Infinity))
++    // (The sheet critic, sheet 53: nothing on or by the words Click to submit or the Submit button through any lens of the finish.) A raised plate of the older wreck that a lens of the
++    // finish would see standing on or by them is taken by the blast as the beam fires, or just before the first frame it would be seen so.
++    raft.wedges.forEach((w, n) => {
++      if (w.lip || (w.from ?? HOLES[w.hole]?.born ?? Infinity) >= CUE.FIRE || raft.sweptW![n]! <= CUE.ARMS) return
++      const seen = slabCoversFrom(w.x, w.y, w.out, w.turn, w.long * Math.cos(w.tip), w.wide, w.long * Math.sin(w.tip), CUE.ARMS)
++      if (seen < Infinity) raft.sweptW![n] = Math.min(raft.sweptW![n]!, seen - 3, CUE.FIRE + Math.round(6 * hash01(n, w.hole + 7, 532)))
++    })
+     // (Round two under his feet: what he treads on lies flat from the frame his foot comes.)
+     raft.trodW = raft.wedges.map((w) => plateTrod(w, w.from ?? HOLES[w.hole]?.born ?? Infinity))
+     raft.trodL = raft.lumps.map((l) => pieceTrod(l))
+-    raft.sweptL = raft.lumps.map((l, n) => Math.min(l.gone ?? Infinity, l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 531))) : Infinity, clearedAt(l.x, l.y, l.size / 2), kneltAt(l.x, l.y, l.size / 2, l.born)))
++    raft.sweptL = raft.lumps.map((l, n) => Math.min(l.gone ?? Infinity, l.ends ?? Infinity, l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 531))) : Infinity, clearedAt(l.x, l.y, l.size / 2), kneltAt(l.x, l.y, l.size / 2, l.born)))
+     raft.sweptG = raft.glass.map((l, n) => Math.min(l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 532))) : Infinity, clearedAt(l.x, l.y, l.size / 2)))
+   }
+ 
+@@ -516,6 +564,20 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+   const lit = keep(capped(beamLit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3)), false, false))
+   const box = keep(pieceGeometry())
+   const piece = keep(capped(pieceStuff(KEY), false, false))
++  // (The sheet critic on sheet 49, the Builder's word of 5:30 AM MT, December 1: the thrown plates were see-through, the beam showed through their faces. Measured in the boss helper's fx.ts: the beam's sheet
++  // is drawn without a depth test, after everything solid, so it lay over every piece in front of it.) The same stuff once more, drawn after the beam's sheet (OVER_BEAM) and before its tongues, with the
++  // depth kept and written as before: what the finishing beam tears up on the lens's side of it is moved into meshes of this stuff while the beam burns, and so stands dark and whole in front of the light.
++  const pieceOver = keep(capped(pieceStuff(KEY), false, false))
++  pieceOver.transparent = true
++  pieceOver.depthWrite = true
++  const overTwin = (m: THREE.InstancedMesh): THREE.InstancedMesh => {
++    const t = new THREE.InstancedMesh(m.geometry, pieceOver, m.count), gone = new THREE.Matrix4().makeScale(0, 0, 0)
++    for (let i = 0; i < m.count; i++) t.setMatrixAt(i, gone)
++    t.instanceColor = m.instanceColor
++    t.castShadow = true
++    t.receiveShadow = true
++    return order(t, OVER_BEAM)
++  }
+   const puff = keep(puffStuff())
+   const stone = keep(lumpGeometry(seed))
+   const paneGeo = keep(paneFlat())
+@@ -537,6 +599,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       const shape = new Float32Array(raft.wedges.length * 3)
+       raft.wedges.forEach((w, i) => { const id = w.seed ?? HOLES[w.hole]!.id; shape.set([h(id, i, 333) - 0.5, 1.4 * (h(id, i, 334) - 0.5), 0.9 * h(id, i, 335)], i * 3) })
+       g.setAttribute('aShape', new THREE.InstancedBufferAttribute(shape, 3))
++      // A slab the slam lifted lies on cold floor: the lava's light on it comes from the nearest seam (seam.ts), and its top is the floor's own.
++      const seam = new Float32Array(raft.wedges.length * 4)
++      raft.wedges.forEach((w, i) => { if (!w.cold || w.lip || w.life || (w.from ?? HOLES[w.hole]?.born ?? Infinity) >= CUE.FIRE) return; const way = seamWay(w.x, w.y, w.slab); seam.set([way.x, way.y, seamLight(way.far), 1], i * 4) })
++      g.setAttribute('aSeam', new THREE.InstancedBufferAttribute(seam, 4))
+       const m = new THREE.InstancedMesh(g, piece, raft.wedges.length)
+       raft.wedges.forEach((w, i) => m.setColorAt(i, col.setRGB(CERAMIC[0] * w.shade, CERAMIC[1] * w.shade, CERAMIC[2] * w.shade)))
+       m.castShadow = true
+@@ -544,6 +610,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       m.frustumCulled = false
+       raft.boxes = m
+       raft.group.add(m)
++      if (raft.wedges.some((w) => (w.from ?? HOLES[w.hole]?.born ?? 0) >= CUE.FIRE)) { raft.boxesOver = overTwin(m); raft.group.add(raft.boxesOver) }
+     }
+     // No smoke or dust of the wreck over a resting arrow: smoke keeps rising for good, dust is gone in a second and a half.
+     // And no smoke of it within the reach of the place the arrow stands for the finish: smoke stands high.
+@@ -562,9 +629,13 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       if (raft.lumps.some((l) => l.plate || l.chunk)) {
+         const g = keep(box.clone())
+         const life = new Float32Array(raft.lumps.length * 4), shape = new Float32Array(raft.lumps.length * 3)
+-        raft.lumps.forEach((l, i) => { life.set([l.born, 1, 0, 0], i * 4); shape.set([h(l.hole + 3, i, 336) - 0.5, 1.4 * (h(l.hole + 3, i, 337) - 0.5), 0.9 * h(l.hole + 3, i, 338)], i * 3) })
++        raft.lumps.forEach((l, i) => { life.set(l.torn ? [l.born, FURROW.rip.hot, TORN_MARK, 0] : [l.born, 1, 0, 0], i * 4); shape.set([h(l.hole + 3, i, 336) - 0.5, 1.4 * (h(l.hole + 3, i, 337) - 0.5), 0.9 * h(l.hole + 3, i, 338)], i * 3) })
+         g.setAttribute('aLife', new THREE.InstancedBufferAttribute(life, 4))
+         g.setAttribute('aShape', new THREE.InstancedBufferAttribute(shape, 3))
++        // A block of the floor from before the finishing beam: the seam's light, the floor's own top, and where it has a way of lying (rest) a wedge's taper.
++        const seam = new Float32Array(raft.lumps.length * 4)
++        raft.lumps.forEach((l, i) => { if (!l.chunk || l.torn || l.born >= CUE.FIRE) return; const way = seamWay(l.x, l.y, l.slab); seam.set([way.x, way.y, seamLight(way.far), 1 + (l.rest?.taper ?? 0)], i * 4) })
++        g.setAttribute('aSeam', new THREE.InstancedBufferAttribute(seam, 4))
+         const s = new THREE.InstancedMesh(g, piece, raft.lumps.length), empty = new THREE.Matrix4().makeScale(0, 0, 0)
+         raft.lumps.forEach((l, i) => { const k = 0.8 + 0.2 * l.pale; s.setColorAt(i, col.setRGB(CERAMIC[0] * k, CERAMIC[1] * k, CERAMIC[2] * k)); s.setMatrixAt(i, empty) })
+         s.castShadow = true
+@@ -572,6 +643,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+         s.frustumCulled = false
+         raft.slabs = s
+         raft.group.add(s)
++        if (raft.lumps.some((l) => (l.plate || l.chunk) && l.born >= CUE.FIRE)) { raft.slabsOver = overTwin(s); raft.group.add(raft.slabsOver) }
+       }
+     }
+     if (raft.glass.length) {
+@@ -586,7 +658,32 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+ 
+   const m4 = new THREE.Matrix4(), ux = new THREE.Vector3(), uy = new THREE.Vector3(), uz = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3()
+   const none = new THREE.Matrix4().makeScale(0, 0, 0)
+-  const way = new THREE.Vector3(), ALONG = new THREE.Vector3(1, 0, 0), roll = new THREE.Quaternion()
++  const way = new THREE.Vector3(), ALONG = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion()
++
++  // Which pieces stand in front of the finishing beam's light at this frame, as the film's lens sees it (finishEyeAt): from above, all of them; through a low lens, those on the lens's side of the beam's
++  // line, when the lens itself stands clear of the beam (OVER_CLEAR px from its line). Only while the beam burns. Such a piece is moved from its solid mesh into the twin drawn after the beam's sheet.
++  const overAt = { frame: -1, on: false, all: false, side: 0 }
++  const overBeam = (from: THREE.InstancedMesh, twin: THREE.InstancedMesh, n: number, ofBeam: boolean, f: number): void => {
++    if (overAt.frame !== f) {
++      const eye = f >= CUE.FIRE && f <= beamEnd() ? finishEyeAt(f) : null, b = now.blast.value
++      overAt.frame = f
++      overAt.on = !!eye
++      if (eye) {
++        const dx = b.z - b.x, dy = b.w - b.y, long = Math.hypot(dx, dy) || 1
++        const off = (dx * (PAGE.h / 2 - eye.y - b.y) - dy * (eye.x - PAGE.w / 2 - b.x)) / long
++        overAt.all = eye.z >= OVER_HIGH
++        overAt.side = Math.abs(off) >= OVER_CLEAR ? Math.sign(off) : 0
++      }
++    }
++    if (!ofBeam || !overAt.on) { twin.setMatrixAt(n, none); return }
++    from.getMatrixAt(n, m4)
++    const b = now.blast.value, el = m4.elements
++    // (A piece of the lip away from the lens that has risen over the top of the beam's light, OVER_TOP px, is seen against the dark room: the light's wide glow lay over it as a veil.)
++    const near = overAt.all || (overAt.side !== 0 && (Math.sign((b.z - b.x) * (el[13]! - b.y) - (b.w - b.y) * (el[12]! - b.x)) === overAt.side || el[14]! >= OVER_TOP))
++    if (!near) { twin.setMatrixAt(n, none); return }
++    twin.setMatrixAt(n, m4)
++    from.setMatrixAt(n, none)
++  }
+ 
+   stands?.place(rafts.map((r) => r.group))
+ 
+@@ -650,6 +747,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+           raft.boxes!.setMatrixAt(n, m4)
+         })
+         raft.boxes.instanceMatrix.needsUpdate = true
++        if (raft.boxesOver) { raft.wedges.forEach((w, n) => overBeam(raft.boxes!, raft.boxesOver!, n, (w.from ?? HOLES[w.hole]?.born ?? 0) >= CUE.FIRE, f)); raft.boxesOver.instanceMatrix.needsUpdate = true }
+       }
+       if (raft.panes) {
+         raft.glass.forEach((l, n) => {
+@@ -682,18 +780,28 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+           // A plate: as wide as long, thin; in the air it tumbles about its way, so its pale top and its dark underside show by turns; at rest it lies nearly flat.
+           // A chunk: the same piece, thick for its size; at rest it lies on its flat side, a little askew.
+           if (flat) {
+-            const fade = (l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps
++            // (A piece torn from the edge of the light breaks up where it lands: it is gone over its last frames.)
++            const fade = (l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * (l.ends !== undefined ? Math.min(1, (l.ends - f) / FURROW.rip.ends) : 1) * keeps
+             const thin = l.size * (l.chunk ? Math.max(0.42, Math.min(0.75, l.flat)) : Math.max(0.12, Math.min(0.3, l.flat)))
+             const then = lumpAt(l, (f - 1 - l.born) / fps)
+             way.set(at.x - then.x, at.y - then.y, at.z - then.z)
+             const go = way.length()
+             if (then.shown && go > 0.5) m4.compose(v.set(at.x, at.y, at.z), q.setFromUnitVectors(ALONG, way.divideScalar(go)).multiply(roll.setFromAxisAngle(ALONG, at.turn * 1.7)), sc.set(l.size * 1.1 + go * 0.35, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
++            else if (l.rest) {
++              // A block of the floor where it landed: tipped its own way with one side raised, on the floor or part sunk in it, as thick as the floor's plate breaks.
++              const r = l.rest, sx = l.size * 1.1 * fade, sy = l.size * (0.6 + 0.35 * l.pale) * fade, sz = r.thick * fade
++              q.setFromAxisAngle(way.set(r.ay, -r.ax, 0), r.tip).multiply(roll.setFromAxisAngle(UP, l.turn))
++              m4.makeRotationFromQuaternion(q)
++              const el = m4.elements, high = 0.5 * (Math.abs(el[2]!) * sx + Math.abs(el[6]!) * sy + Math.abs(el[10]!) * sz)
++              m4.compose(v.set(at.x, at.y, high * (1 - 2 * r.sink) * keeps + lift), q, sc.set(sx, sy, sz))
++            }
+             else m4.compose(v.set(at.x, at.y, thin * 0.5 * keeps + 0.5 + lift), q.setFromEuler(e.set(0.08 * Math.sin(l.turn * 3), 0.08 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size * 1.1, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
+           }
+           into.setMatrixAt(n, m4)
+         })
+         raft.stones.instanceMatrix.needsUpdate = true
+         if (raft.slabs) raft.slabs.instanceMatrix.needsUpdate = true
++        if (raft.slabsOver) { raft.lumps.forEach((l, n) => overBeam(raft.slabs!, raft.slabsOver!, n, !!(l.plate || l.chunk) && l.born >= CUE.FIRE, f)); raft.slabsOver.instanceMatrix.needsUpdate = true }
+       }
+     })
+   }
+diff --git a/src/arena/wounds/plan.ts b/src/arena/wounds/plan.ts
+index 26520db3..ca9c92bb 100644
+--- a/src/arena/wounds/plan.ts
++++ b/src/arena/wounds/plan.ts
+@@ -45,7 +45,7 @@ export const WOUND = {
+   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
+   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
+   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
+-  slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [10, 17] }, thrown: { count: 40, far: [110, 640], size: [8, 26] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420], near: { chips: 26, far: [68, 260], size: [6, 19], hair: 7, hairFrom: [70, 110], hairLong: [110, 280], hairWide: 3.2 }, front: { plates: 5, tries: 40, far: [100, 175], long: [42, 64], wide: [60, 98], thick: [12, 17], tip: [0.16, 0.36], apart: 82, fan: 3.1416 } }
++  slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [10, 17] }, thrown: { count: 40, far: [110, 640], size: [8, 26] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420], near: { chips: 26, far: [68, 260], size: [6, 19], plate: [5, 10], hair: 7, hairFrom: [70, 110], hairLong: [110, 280], hairWide: 3.2 }, front: { plates: 5, tries: 40, far: [100, 175], long: [42, 64], wide: [60, 98], thick: [12, 17], tip: [0.16, 0.36], apart: 82, fan: 3.1416 } }
+ } as const
+ 
+ const h = (a: number, b: number, c: number): number => hash01(a, b, c)
+@@ -172,7 +172,10 @@ function rest(px: number, py: number, salt: number, born: number): { x: number;
+ }
+ // A thrown piece: where it starts, where it comes to rest and stays, its size, the seconds it is in the air and how high it goes.
+ // chunk: a small block broken out of the floor, drawn in the floor's own stuff with a pale top and dark broken sides, lying on its flat side (not a tumbled stone).
+-export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean; gone?: number; streak?: number; plate?: boolean; chunk?: boolean }
++// How a block of the floor lies where it has landed: tipped by `tip` radians so that its side toward (ax, ay) (a unit vector, arena frame) is the raised one, `sink` of its height in the floor (0 on it, 0.5 half sunk),
++// `thick` px thick at its thick end and `taper` of that less at the other: a wedge of the floor's plate, not a cube. `on`: it leans on the block before it in the list.
++export interface Rest { ax: number; ay: number; tip: number; sink: number; thick: number; taper: number; on?: boolean }
++export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean; gone?: number; streak?: number; plate?: boolean; chunk?: boolean; torn?: boolean; ends?: number ; rest?: Rest }
+ export function rubbleOf(o: Hole, n: number): Lump[] {
+   const big = o.kind !== 'pit'
+   const R = WOUND.rubble
+@@ -398,7 +401,10 @@ export function slamNear(hole: number): Lump[] {
+     const a = 6.283 * h(j, 1, 372), far = span(N.far, h(j, 2, 372) ** 1.6)
+     const { x: px, y: py } = rest(at.x + Math.cos(a) * far + PAGE.w / 2, PAGE.h / 2 - (at.y + Math.sin(a) * far), j, SLAM_AT.frame)
+     const toward = Math.atan2(at.y - SLAM_AT.y, at.x - SLAM_AT.x)
+-    return { hole, born: SLAM_AT.frame + Math.round(6 * h(j, 8, 372)), x0: SLAM_AT.x + Math.cos(toward) * 90, y0: SLAM_AT.y + Math.sin(toward) * 90, x: lx(px), y: ly(py), size: span(N.size, h(j, 3, 372) ** 1.8), flat: 0.4 + 0.5 * h(j, 4, 372), air: span(R.air, h(j, 5, 372)) * 1.2, high: span(R.high, h(j, 6, 372)) * 0.8, spin: 5 + 14 * h(j, 7, 372), turn: 6.283 * h(j, 9, 372), pale: h(j, 10, 372), slab: slabOf(px, py), chunk: true }
++    const size = span(N.size, h(j, 3, 372) ** 1.8), flat = 0.4 + 0.5 * h(j, 4, 372)
++    return { hole, born: SLAM_AT.frame + Math.round(6 * h(j, 8, 372)), x0: SLAM_AT.x + Math.cos(toward) * 90, y0: SLAM_AT.y + Math.sin(toward) * 90, x: lx(px), y: ly(py), size, flat, air: span(R.air, h(j, 5, 372)) * 1.2, high: span(R.high, h(j, 6, 372)) * 0.8, spin: 5 + 14 * h(j, 7, 372), turn: 6.283 * h(j, 9, 372), pale: h(j, 10, 372), slab: slabOf(px, py), chunk: true,
++      // (The Builder, 1:02 AM MT, December 1: pieces of that floor, no cubes, each turned and tipped its own way.) A chip of the floor's plate: a small wedge, a little askew, some part sunk.
++      rest: { ax: Math.cos(6.283 * h(j, 11, 372)), ay: Math.sin(6.283 * h(j, 11, 372)), tip: 0.03 + 0.3 * h(j, 12, 372) ** 1.5, sink: 0.25 * h(j, 13, 372), thick: Math.min(size * Math.max(0.42, Math.min(0.75, flat)), span(N.plate, h(j, 14, 372))), taper: 0.1 + 0.55 * h(j, 15, 372) } }
+   })
+ }
+ // What the slam throws: pieces all round the feet that stay where they fall.
+diff --git a/src/arena/wounds/seam.ts b/src/arena/wounds/seam.ts
+new file mode 100644
+index 00000000..76fb4957
+--- /dev/null
++++ b/src/arena/wounds/seam.ts
+@@ -0,0 +1,34 @@
++// Where the lava's light comes from for a piece that lies on cold floor: the nearest seam between two slabs (the arena helper's layout), in the arena's frame.
++// (The Builder, 1:02 AM MT, December 1, on the blocks at 8500: the orange at their foot "must be light from the trench: strongest on faces that look at the trench,
++// falling off with distance, none on faces turned away".) Numbers only; nothing here draws.
++import { PAGE, SLABS } from '../layout'
++
++// reach: px from a seam at which its light on a piece has fallen to half; far: px past which there is none.
++export const SEAM = { reach: 70, far: 260 } as const
++
++export interface SeamWay { x: number; y: number; far: number }
++// The way from a place on a slab (arena frame) to the nearest point of that slab's seams (a unit vector, arena frame) and how far it is, px.
++// A slab with no seam side, or a place past `far` of every seam: no way and far = Infinity.
++export function seamWay(x: number, y: number, slab: number): SeamWay {
++  const s = SLABS[slab]
++  const none = { x: 0, y: 0, far: Infinity }
++  if (!s) return none
++  const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
++  let best = Infinity, bx = 0, by = 0
++  const o = s.outline
++  for (let i = 0; i < o.length; i++) {
++    if (!s.open[i]) continue
++    const a = o[i]!, b = o[(i + 1) % o.length]!
++    const vx = b.x - a.x, vy = b.y - a.y
++    const t = Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / Math.max(1e-6, vx * vx + vy * vy)))
++    const qx = a.x + vx * t, qy = a.y + vy * t
++    const d = Math.hypot(qx - px, qy - py)
++    if (d < best) { best = d; bx = qx - px; by = qy - py }
++  }
++  if (best > SEAM.far) return none
++  const m = Math.max(1e-6, best)
++  // (page y runs down, the arena's up)
++  return { x: bx / m, y: -by / m, far: best }
++}
++// The share of a seam's light that reaches a piece this far from it.
++export const seamLight = (far: number): number => (far >= SEAM.far ? 0 : (1 / (1 + (far / SEAM.reach) ** 2)) * (1 - far / SEAM.far))
+diff --git a/src/arena/wounds/stuff.ts b/src/arena/wounds/stuff.ts
+index e29854e6..71e909f4 100644
+--- a/src/arena/wounds/stuff.ts
++++ b/src/arena/wounds/stuff.ts
+@@ -12,7 +12,12 @@ const glf = (v: number): string => v.toFixed(1)
+ // (The Builder, 7:38 PM MT: about twice as wide at the button.) `lip`: the soot lip's own half width by day; `ragged`: px the edge wanders either way; `edge`: the share of the width from which it thins out.
+ // `spray`: px past the broken edge over which crumbs of soot lie; `grit`: the size of the ground's cell that holds one crumb, px.
+ // (The band stays off the words over the button: lip + more + ragged is less than their distance from the beam's line; held by a test.)
+-export const BAND = { lip: 62, more: 150, ragged: 13, edge: 0.86, reach: [340, 640], power: 1.3, block: [64, 46], step: 56, joints: 0.5, vein: { wander: 34, jag: 7, long: 210 }, spray: 34, grit: 6 } as const
++export const BAND = { lip: 62, more: 150, ragged: 13, edge: 0.86, reach: [340, 640], power: 1.3, block: [64, 46], step: 56, joints: 0.5, vein: { wander: 34, jag: 7, long: 210 }, spray: 60, grit: 6,
++  // (The Builder, 12:32 AM MT, December 1, on the soot at 10250.) chip: the larger chips past the band's edge: px to a cell, the least and most of a chip's half size in cells, the share of the spray they reach
++  // (the fine grit goes on to its end, the smallest specks outermost), how far their shadow falls, px. clear: px the grit and the chips keep from the box of the words Click to submit.
++  // ember: by day the band's embers are a few single dots and three short veins on its own joints near its rim: each vein's place along the beam from the button (px), its side of the cut, and its half length and half width, px.
++  chip: { cell: 13, size: [0.12, 0.46], share: 0.6, shadow: 4 }, clear: 14,
++  ember: { veins: [[-170, 1], [120, -1], [330, 1]], long: 34, wide: 15, rim: 0.7 } } as const
+ // How the day's scorch takes the wreck by the cut: full within `near` px of the blast's line, none from `far`; `dark`: the share of its light a piece loses at the lip.
+ export const SCORCHED = { near: 45, far: 150, dark: 0.72, lip: 170 } as const
+ export const bandAt = (along: number): number => Math.max(0, 1 - Math.abs(along) / (along < 0 ? BAND.reach[0] : BAND.reach[1])) ** BAND.power
+@@ -520,33 +525,85 @@ void main() {
+     float inside = 1.0 - smoothstep( wide * ${BAND.edge.toFixed(2)} - 3.0, wide * ${BAND.edge.toFixed(2)} + 3.0, broken );
+     float a0 = a;
+     if ( vLife.y < 0.0 && vLife.y > -1.5 ) a = mix( a, max( a, 0.92 ), uDay.x * inside * smoothstep( 0.02, 0.12, a ) );
++    // (The Builder, 12:32 AM MT, December 1: soot a warm dark brown and grey.) Toward its edge the band's soot is thinner and warmer by day, block by block of the broken floor, not in soft clouds: a dark brown, the charcoal kept round the cut,
++    // so that the ground stays darkest at the button.
++    if ( vLife.y < 0.0 && vLife.y > -1.5 ) c = mix( c, vec3( 0.105, 0.07, 0.048 ) * ( 0.75 + 0.5 * wNoise( vP * 0.34 + 41.0 ) ) * uDim, 0.85 * uDay.x * inside * smoothstep( wide * 0.42, wide * 0.8, broken ) * step( 0.45, wHash( cell * 5.1 + 7.0 ) ) );
+     a *= 1.0 - uDay.z * uDay.x * ( 1.0 - inside );
+-    // (The approved picture: past the broken edge a spray of soot and crumbs of crust, thick at the edge and thinning out.) Grains of soot over BAND.spray px past the edge, by day, on the band only.
++    // (The approved picture: past the broken edge a spray of soot and crumbs of crust, thick at the edge and thinning out.) Grains of soot over BAND.spray px past the edge, by day, on the band's ground:
++    // wherever the band's own mesh lies (its life's fourth number 1), on both sides of the cut and along all of it, not only where its soot is thick.
+     if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
+-      float past = clamp( ( broken - wide * ${BAND.edge.toFixed(2)} ) / ${glf(BAND.spray)}, 0.0, 1.0 );
+-      // (Grit, not a mosaic: single crumbs of crust with straight broken sides, two to six px across, many at the edge and few farther out, in patches.)
++      // (Measured at 10250 by a colour trial: along parts of the lower edge the band's soot ends before the stepped edge does, where its own mesh thins out. The grit follows the soot that is seen:
++      // past the stepped edge, or past the last row that carries soot, whichever is farther. That row's fourth life number is 1, the outer row's 2.)
++      float pastRaw = max( ( broken - wide * ${BAND.edge.toFixed(2)} ) / ${glf(BAND.spray)}, ( vLife.w - 1.0 ) * ${glf((BAND.spray + BAND.step / 2 + 8) / BAND.spray)} );
++      float past = clamp( pastRaw, 0.0, 1.0 );
++      float ground = step( 0.5, vLife.w ) * ( 1.0 - inside * smoothstep( 0.02, 0.12, a0 ) ) * step( pastRaw, 1.0 );
++      // (Nothing of it on the words Click to submit or within BAND.clear px of their box.)
++      ground *= step( ${glf(BAND.clear)}, length( max( abs( vP - vec2( ${glf(WORDS.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - WORDS.y)} ) ) - vec2( ${glf(WORDS.half[0])}, ${glf(WORDS.half[1])} ), 0.0 ) ) );
++      // (Grit, not a mosaic: single crumbs of crust with straight broken sides, in patches.)
+       float patchy = 0.3 * ( wNoise( vP * 0.045 + 3.0 ) - 0.5 );
+-      float grain = 0.0;
+-      // (Two sizes: fine grit thick right at the edge over the first part of the spray, and larger chips that thin out over all of it.)
+-      for ( int layer = 0; layer < 2; layer++ ) {
+-        float fine = float( layer );
+-        vec2 gq = vP / ( ${glf(BAND.grit)} * ( 1.0 - 0.45 * fine ) ) + 37.0 * fine, gi = floor( gq );
+-        float thin = mix( 0.0, 0.9 + 0.2 * fine, pow( clamp( past * ( 1.0 + 1.2 * fine ), 0.0, 1.0 ), 0.8 ) ) + patchy;
++      // (The Builder, 12:32 AM MT, December 1: the grit along the whole of both edges, thinning out over about twice the distance, the smallest specks outermost; soot, grit and chips a warm dark brown and grey.)
++      // The fine grit: thick right at the edge, thinning over all of the spray, each speck smaller the farther out it lies.
++      float grain = 0.0, grainTone = 0.0;
++      {
++        vec2 gq = vP / ${glf(BAND.grit * 0.55)} + 37.0, gi = floor( gq );
++        float thin = mix( 0.02, 1.08, pow( past, 0.6 ) ) + patchy;
+         for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+           vec2 g = gi + vec2( float( i ), float( j ) );
+           vec2 dq = gq - ( g + vec2( wHash( g * 1.3 + 5.1 ), wHash( g * 2.9 + 23.7 ) ) );
+           // (each crumb a chip with straight sides: a turned box, longer one way, one corner cut off)
+-          float ga = 6.283 * wHash( g * 7.7 + 1.0 ), rr = 0.22 + 0.3 * wHash( g * 5.3 + 2.0 );
++          float ga = 6.283 * wHash( g * 7.7 + 1.0 ), rr = ( 0.22 + 0.3 * wHash( g * 5.3 + 2.0 ) ) * ( 1.0 - 0.5 * past );
+           vec2 dr = vec2( dq.x * cos( ga ) + dq.y * sin( ga ), dq.y * cos( ga ) - dq.x * sin( ga ) );
+           float chip = max( max( abs( dr.x ), abs( dr.y ) * ( 1.2 + 0.9 * wHash( g * 6.1 + 9.0 ) ) ), ( dr.x + dr.y ) * 0.95 );
+-          grain = max( grain, step( thin, wHash( g * 4.1 + 41.0 ) ) * ( 1.0 - smoothstep( rr - 0.07, rr + 0.07, chip ) ) );
++          float on = step( thin, wHash( g * 4.1 + 41.0 ) ) * ( 1.0 - smoothstep( rr - 0.07, rr + 0.07, chip ) );
++          if ( on > grain ) { grain = on; grainTone = wHash( g * 9.3 + 77.0 ); }
+         }
+       }
+-      a = max( a, 0.92 * uDay.x * grain * ( 1.0 - inside ) * ( 1.0 - past * past ) * smoothstep( 0.02, 0.12, a0 ) );
++      // A speck is warm dark brown or dark grey, its own; paler the farther out it lies, where the soot is thin.
++      vec3 grainCol = mix( vec3( 0.15, 0.1, 0.07 ), vec3( 0.105, 0.1, 0.095 ), step( 0.55, grainTone ) ) * ( 0.8 + 0.4 * grainTone ) * ( 1.0 + 0.9 * past ) * uDim;
++      float grainA = 0.92 * uDay.x * grain * ground * ( 1.0 - 0.5 * past * past );
++      c = mix( c, grainCol, step( a, grainA ) * step( 0.01, grainA ) );
++      a = max( a, grainA );
++      // (The same ruling: the chips farther out lay flat like holes in the floor. Each a lit top edge and a short shadow; their size varied more; fewer.) The larger chips, over the nearer part
++      // of the spray: a chip of crust seen from above, its top a warm grey, the edge toward the room's light pale, a short dark shadow on the side away from it.
++      {
++        vec2 gq = vP / ${glf(BAND.chip.cell)} + 71.0, gi = floor( gq );
++        float reach = clamp( past / ${BAND.chip.share.toFixed(2)}, 0.0, 1.0 );
++        float thin = mix( 0.3, 1.02, pow( reach, 0.8 ) ) + patchy;
++        vec2 toLight = vec2( -0.735, 0.678 );
++        float topM = 0.0, edgeM = 0.0, shadeM = 0.0, tone = 0.0;
++        for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
++          vec2 g = gi + vec2( float( i ), float( j ) );
++          vec2 dq = gq - ( g + vec2( wHash( g * 1.9 + 3.3 ), wHash( g * 3.1 + 13.7 ) ) );
++          float ga = 6.283 * wHash( g * 7.1 + 4.0 ), sz = wHash( g * 5.9 + 8.0 ), rr = ${BAND.chip.size[0].toFixed(2)} + ${(BAND.chip.size[1] - BAND.chip.size[0]).toFixed(2)} * sz * sz;
++          float keepIt = step( thin, wHash( g * 4.7 + 29.0 ) ), longer = 1.2 + 0.9 * wHash( g * 6.7 + 5.0 );
++          float m[3];
++          for ( int k = 0; k < 3; k++ ) {
++            // (0: the place itself; 1: a step toward the light, as far as the lit edge is wide; 2: a step toward the light as long as the shadow)
++            vec2 d2 = dq + toLight * ( k == 0 ? 0.0 : k == 1 ? 1.7 / ${glf(BAND.chip.cell)} : ${glf(BAND.chip.shadow)} * ( 0.5 + rr * 2.0 ) / ${glf(BAND.chip.cell)} );
++            vec2 dr = vec2( d2.x * cos( ga ) + d2.y * sin( ga ), d2.y * cos( ga ) - d2.x * sin( ga ) );
++            float chip = max( max( abs( dr.x ), abs( dr.y ) * longer ), ( dr.x + dr.y ) * 0.95 );
++            m[k] = keepIt * ( 1.0 - smoothstep( rr - 0.5 / ${glf(BAND.chip.cell)}, rr + 0.5 / ${glf(BAND.chip.cell)}, chip ) );
++          }
++          if ( m[0] > topM ) { topM = m[0]; tone = wHash( g * 8.3 + 61.0 ); }
++          edgeM = max( edgeM, m[0] * ( 1.0 - m[1] ) );
++          shadeM = max( shadeM, m[2] );
++        }
++        float chipOn = uDay.x * ground * step( past, ${BAND.chip.share.toFixed(2)} );
++        // The shadow first, then the chip on it.
++        float shadeA = 0.72 * shadeM * ( 1.0 - topM ) * chipOn;
++        c = mix( c, vec3( 0.045, 0.035, 0.03 ) * uDim, step( a, shadeA ) * step( 0.01, shadeA ) );
++        a = max( a, shadeA );
++        vec3 chipCol = mix( mix( vec3( 0.27, 0.21, 0.165 ), vec3( 0.25, 0.24, 0.225 ), step( 0.5, tone ) ) * ( 0.85 + 0.3 * tone ), vec3( 1.0, 0.96, 0.88 ), edgeM ) * uDim;
++        float chipA = 0.96 * topM * chipOn;
++        c = mix( c, chipCol, step( 0.5, topM ) * chipOn );
++        a = max( a, chipA );
++      }
+     }
+     if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
+-      float fleck = smoothstep( 0.84, 0.92, wNoise( vP * 0.47 + 53.0 ) ) * smoothstep( 0.38, 0.66, wNoise( vP * 0.03 + 11.0 ) );
+-      c += vec3( 0.5, 0.15, 0.025 ) * fleck * uDay.x * ( 0.55 + 0.35 * sin( uFrame * 0.05 + vP.x * 0.19 + vP.y * 0.11 ) ) * ( 1.0 - smoothstep( wide * 0.5, wide * 0.95, off ) );
++      // (The Builder, 12:32 AM MT, December 1: embers by day as a few single dots and two or three short veins on cracks that are already there, near the rim; no rows and no long veins.)
++      // The dots: single, far apart, in the outer part of the band.
++      float fleck = smoothstep( 0.9, 0.95, wNoise( vP * 0.47 + 53.0 ) ) * smoothstep( 0.56, 0.74, wNoise( vP * 0.03 + 11.0 ) );
++      c += vec3( 0.5, 0.15, 0.025 ) * fleck * uDay.x * ( 0.55 + 0.35 * sin( uFrame * 0.05 + vP.x * 0.19 + vP.y * 0.11 ) ) * smoothstep( wide * 0.3, wide * 0.5, off ) * ( 1.0 - smoothstep( wide * 0.72, wide * 0.84, off ) ) * inside;
+       // (The Builder, 7:38 PM MT: glowing cracks in long streaks along the line; cracks, not flecks.) The band's ground is broken in blocks longer along the beam than across; the joints glow in two long
+       // streaks, one on each side of the cut, that close toward the band's two points, in stretches with dark between. Never brighter than the button.
+       vec2 bn = normalize( dv );
+@@ -561,8 +618,12 @@ void main() {
+       float streak = ( 1.0 - smoothstep( 9.0, 30.0 + 0.1 * wide, abs( abs( acr ) - mid ) ) ) * smoothstep( 0.3, 0.55, wNoise( vec2( along * 0.009, sign( acr ) * 7.0 ) + 23.0 ) );
+       streak = piece * max( streak, 0.3 * smoothstep( 0.66, 0.82, wNoise( vec2( along * 0.014, acr * 0.03 ) + 37.0 ) ) ) * smoothstep( 14.0, 36.0, off ) * ( 1.0 - smoothstep( wide * 0.62, wide * 0.8, off ) );
+       float breathe = 0.7 + 0.3 * sin( uFrame * 0.04 + along * 0.05 + acr * 0.03 );
+-      c *= 1.0 - 0.4 * uDay.x * ( 1.0 - smoothstep( 0.02, 0.08, jointD ) ) * ( 1.0 - streak ) * smoothstep( 0.35, 0.6, wNoise( vP * 0.02 + 77.0 ) );
+-      c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ) + vec3( 0.12, 0.018, 0.004 ) * ( 1.0 - smoothstep( 0.05, 0.2, jointD ) ) ) * max( ${BAND.joints.toFixed(2)} * streak * uDay.x, hotStreak * hotK * ( 1.0 - uDay.x ) ) * breathe;
++      // (By day: three short stretches of the band's own joints near its rim, and no more. The long streaks are the hot band's, while the beam burns.)
++      float shortVein = 0.0;
++${BAND.ember.veins.map(([at, sd]) => `      shortVein = max( shortVein, 1.0 - smoothstep( 0.55, 1.0, length( vec2( ( along - ${glf(at!)} ) / ${glf(BAND.ember.long)}, ( acr * ${glf(sd!)} - wide * ${BAND.ember.rim.toFixed(2)} * ${BAND.edge.toFixed(2)} ) / ${glf(BAND.ember.wide)} ) ) ) );`).join('\n')}
++      shortVein *= inside;
++      c *= 1.0 - 0.4 * uDay.x * ( 1.0 - smoothstep( 0.02, 0.08, jointD ) ) * ( 1.0 - shortVein ) * smoothstep( 0.35, 0.6, wNoise( vP * 0.02 + 77.0 ) );
++      c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ) + vec3( 0.12, 0.018, 0.004 ) * ( 1.0 - smoothstep( 0.05, 0.2, jointD ) ) ) * max( ${BAND.joints.toFixed(2)} * shortVein * uDay.x, hotStreak * hotK * ( 1.0 - uDay.x ) ) * breathe;
+       // (The Builder, 8:09 PM MT: veins long, 150 to 400 px, running along the band and forking.) Three veins on each side of the cut, each a ragged line that wanders along the band and lies lit in long
+       // stretches with dark between; where two wander together they fork. A thin bright core with a little glow round it; never brighter than the button.
+       float veins = 0.0;
+@@ -574,7 +635,8 @@ void main() {
+         veins = max( veins, lit * ( ( 1.0 - smoothstep( 1.0, 2.8, far ) ) + 0.22 * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
+       }
+       veins *= smoothstep( 26.0, 44.0, off ) * inside * ( 1.0 - smoothstep( wide * 0.66, wide * 0.8, off ) );
+-      c += vec3( 0.52, 0.15, 0.025 ) * veins * max( uDay.x, smoothstep( 92.0, 114.0, off ) * hotK * ( 1.0 - uDay.x ) ) * breathe;
++      // (No long vein by day: the same ruling.)
++      c += vec3( 0.52, 0.15, 0.025 ) * veins * smoothstep( 92.0, 114.0, off ) * hotK * ( 1.0 - uDay.x ) * breathe;
+     }
+   }
+   gl_FragColor = vec4( c, a * onSlab * min( 1.0, 0.3 + age * 14.0 ) );
+@@ -620,11 +682,13 @@ export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
+ const PIECE_VERTEX = /* glsl */ `
+ attribute vec4 aLife;
+ attribute vec3 aShape;
++attribute vec4 aSeam;
+ varying vec3 vN;
+ varying vec3 vOwn;
+ varying vec3 vAt;
+ varying vec3 vTint;
+ varying vec4 vLife;
++varying vec4 vSeam;
+ varying vec3 vW;
+ void main() {
+   vN = normalize( mat3( instanceMatrix ) * normal );
+@@ -634,8 +698,12 @@ void main() {
+   at.y *= 1.0 + 1.1 * aShape.x * at.x;
+   at.x += 0.6 * aShape.y * at.y;
+   at.x *= 1.0 - aShape.z * step( at.x, 0.0 ) * abs( at.y );
++  // A block of the floor (aSeam: the way to the nearest seam between two slabs, the share of its light that reaches the piece, and 1 for such a block plus its taper):
++  // a wedge, as thick as the floor's plate at one end and thinner at the other, its underside flat.
++  at.z = -0.5 + ( at.z + 0.5 ) * ( 1.0 - max( 0.0, aSeam.w - 1.0 ) * clamp( 0.5 + at.x, 0.0, 1.0 ) );
+   vAt = at;
+   vLife = aLife;
++  vSeam = aSeam;
+ #ifdef USE_INSTANCING_COLOR
+   vTint = instanceColor;
+ #else
+@@ -665,6 +733,7 @@ varying vec3 vOwn;
+ varying vec3 vAt;
+ varying vec3 vTint;
+ varying vec4 vLife;
++varying vec4 vSeam;
+ ${LAVA}
+ void main() {
+   #include <clipping_planes_fragment>
+@@ -677,32 +746,46 @@ void main() {
+   float rough = wNoise( vAt.xy * 23.0 + vAt.z * 17.0 );
+   // How deep under the top a point of a side lies, 0 to 1.
+   float deep = clamp( 0.5 - vAt.z, 0.0, 1.0 );
++  // A block or slab of cold floor (vSeam.w, see the vertex stage). Its broken sides are rough, not banded: seen close through a low lens the layers read as the grain of wood.
++  float floorPiece = step( 0.5, vSeam.w );
++  // A piece the finishing beam tears from the floor's edge (its life's third number below 0: -1 thrown, -2 standing as the low rim).
++  float tornPiece = step( vLife.z, -0.5 ), rimPiece = step( vLife.z, -1.5 );
++  // (The sheet critic on sheets 49 and 50: a brown face with fine upright streaks reads as sawn timber. A thrown plate's broken faces are rough grey stone, not layered, and take no orange from below.)
++  float flung = tornPiece * ( 1.0 - rimPiece );
+   // The body: the arena helper's clay (pale at the top edge, dark within the first third), in layers, with dark splits.
+-  vec3 clay = mix( vec3( 0.2, 0.185, 0.17 ), vec3( 0.075, 0.066, 0.06 ), smoothstep( 0.0, 0.33, deep ) ) * ( 0.8 + 0.3 * step( 0.5, fract( deep * 4.0 + 0.3 * rough ) ) ) * ( 0.55 + 0.9 * rough );
++  vec3 clay = mix( vec3( 0.2, 0.185, 0.17 ), vec3( 0.075, 0.066, 0.06 ), smoothstep( 0.0, 0.33, deep ) ) * ( 0.8 + mix( 0.3, 0.08, max( floorPiece, flung ) ) * step( 0.5, fract( deep * 4.0 + 0.3 * rough ) ) ) * ( 0.55 + 0.9 * rough );
+   // The top: glaze, a little charred toward the broken end, chipped dark along its broken edges.
+   float char = smoothstep( 0.1, -0.5, vAt.x );
+   float rim = max( smoothstep( 0.36, 0.5, abs( vAt.y ) + 0.1 * rough ), smoothstep( -0.3, -0.5, vAt.x - 0.12 * rough ) );
+-  vec3 glaze = mix( vTint * mix( 1.0, 0.6, char ) * grain, clay * 1.4, rim * step( 0.35, rough + 0.5 * rim ) );
++  // (The Builder, 1:02 AM MT, December 1: a block is a piece of that floor, the pale floor surface on top.) A block or slab of cold floor (vSeam.w) is not charred: its top is as pale as the floor it broke from.
++  vec3 glaze = mix( vTint * mix( mix( 1.0, 0.6, char ), 1.3, floorPiece ) * grain, clay * 1.4, rim * step( 0.35, rough + 0.5 * rim ) );
+   vec3 base = top * glaze + ( 1.0 - top ) * clay;
+-  vec3 col = base * ( 0.3 + 0.85 * max( 0.0, dot( n, uKey ) ) ) * uDim;
++  // (The Builder, 2:41 and 2:55 AM MT: pieces of THIS floor, dark; the side toward the beam lit blue-white, the far side dark.) A piece the finishing beam tears from the floor's edge
++  // (its life's third number below 0: -1 thrown, -2 standing as the low rim): by night its body is the dark floor's.
++  // (the top of a block of cold floor takes the room's light as the floor does: it is never much darker than the floor beside it, however it is tipped)
++  vec3 col = base * mix( 0.3 + 0.85 * max( 0.0, dot( n, uKey ) ), 0.62 + 0.55 * max( 0.0, dot( n, uKey ) ), floorPiece * top ) * uDim;
+   // (The Builder, 5:16 PM MT: broken pieces pale out with the day.) By day a piece's top is the floor's own pale, its broken sides a light grey.
+   col = mix( col, ( top * vec3( 0.86, 0.85, 0.83 ) * grain + ( 1.0 - top ) * ( clay * 2.2 + 0.2 ) ) * ( 0.62 + 0.4 * max( 0.0, dot( n, uKey ) ) ) * uDim, uDay.x * ( 1.0 - 0.6 * under ) );
++  col *= 1.0 - ( 0.72 + 0.16 * step( vLife.z, -0.5 ) * ( 1.0 - step( vLife.z, -1.5 ) ) ) * tornPiece * ( 1.0 - uDay.x );
+   // (The Builder, 6:45 PM MT: the lips are broken slab edges, scorched dark toward the cut, with rubble on them.) By day whatever of the wreck stands or lies by the finishing blast's cut is scorched:
+   // dark at the lip, the floor's pale from SCORCHED.far px off its line.
+   {
+     vec2 bv = uBlast.zw - uBlast.xy;
+     float bt = clamp( dot( vW.xy - uBlast.xy, bv ) / max( 1.0, dot( bv, bv ) ), 0.0, 1.0 );
+     // (The torn-up slabs of the lips stood in the blast: they are scorched SCORCHED.lip px farther out than loose pieces, in patches, darkest at their raised edges.)
+-    float lipPiece = step( 0.25, vLife.w ) * ( 1.0 - step( 0.5, vLife.z ) );
++    float lipPiece = max( rimPiece, step( 0.25, vLife.w ) * ( 1.0 - step( 0.5, vLife.z ) ) );
+     float nearCut = 1.0 - smoothstep( ${glf(SCORCHED.near)}, ${glf(SCORCHED.far)} + ${glf(SCORCHED.lip)} * lipPiece, distance( vW.xy, uBlast.xy + bv * bt ) + ( 18.0 + 50.0 * lipPiece ) * ( rough - 0.5 ) );
+     col *= 1.0 - ${SCORCHED.dark.toFixed(2)} * nearCut * uDay.x;
+   }
+   // The hole's light: on the underside and low on the broken faces that look into it; none on the top.
+   float inward = ( under + side * smoothstep( -0.1, -0.5, vAt.x ) * deep ) * 0.8;
+-  col += wLava( 0.3 + 0.45 * heat ) * heat * inward * vLife.z * ( 0.3 + 0.7 * uNight ) * ( 1.0 - uCool );
++  col += wLava( 0.3 + 0.45 * heat ) * heat * inward * max( 0.0, vLife.z ) * ( 0.3 + 0.7 * uNight ) * ( 1.0 - uCool );
+   // The lava's light from below, as on the arena helper's slabs: it rises with the depth of a side and is strongest on the underside. The room's dark does not take it away.
+   // (a piece that stands at no hot hole, its third number 0, lies on cold floor: next to no lava light under it)
+-  col += vec3( 1.5, 0.42, 0.05 ) * uLava * ( 0.5 * under + side * pow( deep, 3.2 ) ) * ( 0.3 + 0.7 * max( 0.0, -n.z + 0.4 ) ) * mix( 0.12, 1.0, step( 0.5, vLife.z ) );
++  // (The Builder, 1:02 AM MT, December 1: the orange at a block's foot is light from the trench, strongest on faces that look at it, falling off with distance, none on faces turned away.)
++  // On a block or slab of cold floor it comes from the nearest seam between two slabs, where the lava lies open: on the broken faces that look at the seam, more toward their foot; none on its top.
++  float fromSeam = max( 0.0, dot( n.xy, vSeam.xy ) ) * vSeam.z * ( side * ( 0.25 + 0.75 * deep ) * ( 0.45 + 1.1 * rough ) + 0.4 * under );
++  col += vec3( 1.5, 0.42, 0.05 ) * uLava * ( 1.0 - flung ) * mix( ( 0.5 * under + side * pow( deep, 3.2 ) ) * ( 0.3 + 0.7 * max( 0.0, -n.z + 0.4 ) ) * mix( 0.12, 1.0, step( 0.5, vLife.z ) ), 0.07 * fromSeam, floorPiece );
+   // The finishing beam's light while it burns: blue-white on every broken piece, so that what it throws up is seen as slabs and not as black shapes in the dark room.
+   // (The Builder, 1:17 PM MT: lit from below by the beam, not by one flat light.) The light comes from the nearest place on the beam's axis (uBeamAt: where it leaves the hands, arena frame, and its length; uBeamWay: its heading and its radius):
+   // strong on the faces that look at the beam, next to none on the faces that look away, falling off with the distance from the beam's skin.
+@@ -713,11 +796,42 @@ void main() {
+   // (The Builder, 7:49 PM MT: each a readable shape with a dark underside against the beam.) A large slab of the cut's lips (its life's fourth number is the lip's mark, its third 0) keeps its broken underside and sides dark
+   // in that light: charred body, only its torn edges lit.
+   float lipSlab = step( 0.25, vLife.w ) * ( 1.0 - step( 0.5, vLife.z ) ) * ( 1.0 - top );
+-  col += ( base * vec3( 0.75, 0.95, 1.4 ) * ( 0.55 + 2.4 * facing ) + vec3( 0.42, 0.58, 0.95 ) * facing ) * uBeam * reach * ( 1.0 - 0.9 * lipSlab );
++  // (A torn piece of the floor's edge takes none of that light on the faces that look away: its far side stays dark.)
++  // (Seen at 9908 to 9926 through the low side lens: at full strength a thrown plate's lit side burnt out to a pale pane of glass, and drawn black it read at once as a piece against the glare.
++  // The low rim keeps the light whole.)
++  float thrown = tornPiece * ( 1.0 - rimPiece );
++  vec3 beamOn = ( base * vec3( 0.75, 0.95, 1.4 ) * ( 0.55 * ( 1.0 - tornPiece ) + 2.4 * facing ) + vec3( 0.42, 0.58, 0.95 ) * facing * ( 1.0 + 0.8 * tornPiece ) ) * reach * ( 1.0 - 0.9 * lipSlab );
++  // (Measured at 9918 by a colour trial: the large plates that read as pale panes are the far bank's, seen over the beam with their lit side toward the lens. So the light on a thrown piece is the
++  // stone's own colour times the beam's blue, no flat pale layer over it: the dark body of the floor with its layers and splits, on the top face too, and it falls off within the piece's own flight
++  // from the beam's skin, so a plate is brightest at the edge nearest the beam.)
++  vec3 stone = mix( base, clay * 1.5 + 0.03 * grain, top );
++  float reachT = 1.0 / ( 1.0 + pow( max( 0.0, off - uBeamWay.z ) / 140.0, 2.0 ) );
++  // (Lit as grey as the room behind it a plate reads as a pane one looks through; it must stay darker than the room, so the light is only a hint of the stone on its lit side.)
++  col += mix( beamOn, stone * vec3( 0.75, 0.95, 1.4 ) * 1.2 * facing * reachT, thrown ) * uBeam;
+   // (The Builder, 2:09 PM MT: a bright torn edge.) The beam's light runs along every broken edge of a piece, on the faces that look away from it too: a thin bright line where two faces meet.
+   vec3 a3 = abs( vAt );
+-  float torn = smoothstep( 0.41, 0.49, a3.x + a3.y + a3.z - max( a3.x, max( a3.y, a3.z ) ) - min( a3.x, min( a3.y, a3.z ) ) );
+-  col += vec3( 0.6, 0.78, 1.2 ) * torn * ( 0.4 + 0.6 * facing ) * uBeam * reach;
++  float mid3 = a3.x + a3.y + a3.z - max( a3.x, max( a3.y, a3.z ) ) - min( a3.x, min( a3.y, a3.z ) );
++  // (On a thrown piece the edge is a thin line, not a band: at 9918 a band a sixth of the plate wide, blue light and hot orange added to pale peach, read as the frame of a pane of glass.
++  // While its cut rim is hot the blue edge light stays off it.)
++  // (Measured at 9918 by a colour trial: on a plate's skewed top and underside that band spreads to a wide triangle at the corner. A thrown piece carries it on its broken sides only.)
++  float torn = mix( smoothstep( 0.41, 0.49, mid3 ), smoothstep( 0.462, 0.496, mid3 ) * side, thrown );
++  float hotRim = exp( -max( 0.0, age ) / max( 0.02, vLife.y ) ) * thrown * step( 0.0, age );
++  col += vec3( 0.6, 0.78, 1.2 ) * torn * mix( 0.4 + 0.6 * facing, facing, tornPiece ) * mix( reach, 0.7 * reachT * ( 1.0 - hotRim ), thrown ) * uBeam;
++  // The rim the beam cut: on a thrown piece its broken edges and its broken end are hot, white on the frame it is torn off, orange within a few frames, out in half a second.
++  {
++    float e = hotRim;
++    // (the rim is the plate's broken sides, its thickness; it glows in its cracks and splits, not as one flat pale face)
++    // (in long unequal stretches along the edge: at the fine grain of the stone it read as a row of orange dots)
++    // (The sheet critic on sheet 49: the rim was a band of short even orange strokes, like stitched tape; wanted: an uneven glow, bright at one or two corners, dark elsewhere.)
++    // Slow swells round the piece, its own for each piece: about a third of the rim glows, strongest in the middle of each stretch, the rest of the rim is dark.
++    // (Seen at 9908: with one swell to a piece a whole side glowed from end to end, a straight orange bar. Two or three to a side: a stretch of it is bright, most toward a corner, the rest dark.)
++    float where = wNoise( vAt.xy * 2.4 + vAt.z * 0.9 + vec2( vLife.x * 0.37, vLife.x * 0.11 ) ) * ( 0.8 + 0.4 * smoothstep( 0.2, 0.5, min( abs( vAt.x ), abs( vAt.y ) ) ) );
++    float cut = side * smoothstep( 0.52, 0.8, where ) * ( 0.75 + 0.25 * wNoise( vAt.xy * 3.1 + vAt.z * 2.3 + vLife.x * 0.37 ) );
++    col += mix( vec3( 1.6, 0.4, 0.04 ), vec3( 2.3, 1.8, 1.2 ), smoothstep( 0.6, 0.98, e ) ) * cut * e * 1.5 * ( 1.0 - uDay.x );
++    // The low rim: a hot thread at its foot on the faces that look at the beam, for as long as the beam burns.
++    float foot = rimPiece * ( 1.0 - top ) * ( 1.0 - smoothstep( 2.0, 5.5, vW.z ) ) * step( 0.0, dot( n.xy, toAxis.xy ) );
++    col += vec3( 1.9, 0.62, 0.1 ) * foot * uBeam;
++  }
+   gl_FragColor = vec4( col, 1.0 );
+ }
+ `
+diff --git a/tests/c8-wounds-blocks.test.ts b/tests/c8-wounds-blocks.test.ts
+new file mode 100644
+index 00000000..a7ac4987
+--- /dev/null
++++ b/tests/c8-wounds-blocks.test.ts
+@@ -0,0 +1,109 @@
++// The blocks the slam breaks off the floor behind the arrow where he hides (film frames 8416 to 8683), as the Builder ruled them at 1:02 AM MT on December 1:
++// "a piece of that floor: the pale floor surface on top, rough dark broken sides, sizes spread at least three to one, each turned and tipped its own way, some half sunk,
++// some leaning on each other"; the orange at their foot "must be light from the trench: strongest on faces that look at the trench, falling off with distance, none on faces turned away".
++import { describe, expect, it } from 'vitest'
++import { PAGE, SLABS } from '../src/arena/layout'
++import { HEAVE, heaveRocks } from '../src/arena/wounds/heave'
++import { HOLES, WOUND, slamNear } from '../src/arena/wounds/plan'
++import { SEAM, seamLight, seamWay } from '../src/arena/wounds/seam'
++
++const foot = HOLES.findIndex((o) => o.kind === 'slam')
++
++describe('the blocks behind the arrow are pieces of the floor', () => {
++  const rocks = heaveRocks(foot)
++
++  it('spreads their sizes at least three to one and makes none a cube: no block thicker than the floor\'s plate breaks, a large one at most half as thick as it is long', () => {
++    const sizes = rocks.map((l) => l.size)
++    expect(Math.max(...sizes) / Math.min(...sizes)).toBeGreaterThanOrEqual(3)
++    for (const l of rocks) {
++      expect(l.rest).toBeDefined()
++      expect(l.rest!.thick).toBeLessThanOrEqual(HEAVE.plate[1])
++      expect(l.rest!.thick).toBeLessThanOrEqual(l.size * 0.75 + 1e-9)
++      if (l.size >= 24) expect(l.rest!.thick).toBeLessThanOrEqual(l.size / 2)
++      // A wedge: thinner at one end.
++      expect(l.rest!.taper).toBeGreaterThanOrEqual(0.15)
++      expect(l.rest!.taper).toBeLessThan(0.8)
++    }
++  })
++
++  it('turns and tips each its own way: no two with the same turn or the same tip, the raised sides toward at least three different quarters', () => {
++    const turns = new Set(rocks.map((l) => l.turn.toFixed(2))), tips = new Set(rocks.map((l) => l.rest!.tip.toFixed(3)))
++    expect(turns.size).toBe(rocks.length)
++    expect(tips.size).toBe(rocks.length)
++    const quarters = new Set(rocks.map((l) => Math.floor(((Math.atan2(l.rest!.ay, l.rest!.ax) + Math.PI) / (Math.PI / 2)) % 4)))
++    expect(quarters.size).toBeGreaterThanOrEqual(3)
++    for (const l of rocks) expect(Math.hypot(l.rest!.ax, l.rest!.ay)).toBeCloseTo(1, 6)
++  })
++
++  it('stands some tipped and half sunk in the floor, and leans some on the block before them', () => {
++    const sunk = rocks.filter((l) => l.rest!.sink >= 0.35 && l.rest!.tip >= 0.25)
++    expect(sunk.length).toBeGreaterThanOrEqual(1)
++    for (const l of rocks) expect(l.rest!.sink).toBeLessThanOrEqual(0.5)
++    const leaning = rocks.filter((l) => l.rest!.on)
++    expect(leaning.length).toBeGreaterThanOrEqual(2)
++    for (const l of leaning) {
++      expect(l.rest!.tip).toBeGreaterThanOrEqual(0.5)
++      // It touches a larger block that does not lean itself, and its raised side is the one toward that block.
++      const hold = rocks.filter((o) => o !== l && !o.rest!.on && o.size > l.size && Math.hypot(o.x - l.x, o.y - l.y) < (o.size + l.size) / 2)
++      expect(hold.length).toBeGreaterThanOrEqual(1)
++      const o = hold[0]!, d = Math.hypot(o.x - l.x, o.y - l.y)
++      expect(((o.x - l.x) * l.rest!.ax + (o.y - l.y) * l.rest!.ay) / d).toBeGreaterThan(0.99)
++    }
++  })
++
++  it('draws the chips round the arrow as small wedges of the floor\'s plate too, none a cube', () => {
++    const chips = slamNear(foot)
++    for (const l of chips) {
++      expect(l.rest).toBeDefined()
++      expect(l.rest!.thick).toBeLessThanOrEqual(WOUND.slam.near.plate[1])
++      expect(l.rest!.thick).toBeLessThanOrEqual(l.size * 0.75 + 1e-9)
++      expect(l.rest!.sink).toBeLessThanOrEqual(0.25)
++    }
++    const big = chips.filter((l) => l.size >= 15)
++    expect(big.length).toBeGreaterThanOrEqual(3)
++    for (const l of big) expect(l.rest!.thick).toBeLessThanOrEqual(l.size * 0.67)
++  })
++})
++
++describe('the lava\'s light on a block of cold floor comes from the nearest seam', () => {
++  it('points from a place on a slab to the nearest point of that slab\'s seams, and never to the edge of the page', () => {
++    SLABS.forEach((s, i) => {
++      const o = s.outline
++      for (let k = 0; k < o.length; k++) {
++        const a = o[k]!, b = o[(k + 1) % o.length]!
++        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
++        // A place 20 px inside this side: the side's inward normal (the outline runs clockwise on the page, y down).
++        const l = Math.hypot(b.x - a.x, b.y - a.y)
++        if (l < 80) continue
++        const nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l
++        const px = mx + nx * 20, py = my + ny * 20
++        const w = seamWay(px - PAGE.w / 2, PAGE.h / 2 - py, i)
++        if (w.far === Infinity) continue
++        expect(Math.hypot(w.x, w.y)).toBeCloseTo(1, 6)
++        // (a side on the edge of the page is no seam: from there the nearest seam may be far)
++        if (s.open[k]) expect(w.far).toBeLessThanOrEqual(20 + 1e-6)
++        // The point it names lies on a seam side of this slab.
++        const qx = px + w.x * w.far, qy = py - w.y * w.far
++        const on = o.some((c, n) => { if (!s.open[n]) return false; const d = o[(n + 1) % o.length]!; const vx = d.x - c.x, vy = d.y - c.y; const t = Math.max(0, Math.min(1, ((qx - c.x) * vx + (qy - c.y) * vy) / (vx * vx + vy * vy))); return Math.hypot(c.x + vx * t - qx, c.y + vy * t - qy) < 1e-3 })
++        expect(on).toBe(true)
++        if (s.open[k]) expect(w.far).toBeCloseTo(20, 3)
++      }
++    })
++  })
++
++  it('falls off with the distance and is none past its reach', () => {
++    expect(seamLight(0)).toBe(1)
++    let last = 1
++    for (let d = 10; d <= SEAM.far; d += 10) { const v = seamLight(d); expect(v).toBeLessThan(last); last = v }
++    expect(seamLight(SEAM.reach)).toBeLessThan(0.5)
++    expect(seamLight(SEAM.far)).toBe(0)
++    expect(seamLight(SEAM.far + 50)).toBe(0)
++    expect(seamWay(0, 0, 99).far).toBe(Infinity)
++  })
++
++  it('gives the blocks near a seam its light and the far ones next to none', () => {
++    const lit = heaveRocks(foot).map((l) => seamLight(seamWay(l.x, l.y, l.slab).far))
++    expect(Math.max(...lit)).toBeGreaterThan(0.5)
++    expect(Math.min(...lit)).toBeLessThan(0.2)
++  })
++})
+diff --git a/tests/c8-wounds-edge.test.ts b/tests/c8-wounds-edge.test.ts
+new file mode 100644
+index 00000000..d67c4e30
+--- /dev/null
++++ b/tests/c8-wounds-edge.test.ts
+@@ -0,0 +1,214 @@
++// What the slow front tears from the two edges of the finishing beam's light (src/arena/wounds/furrow.ts, FURROW.edge and FURROW.rip).
++// The Builder, 2:55 AM MT, way (a): "dark broken floor edges 12 to 20 px high on both edges of the beam's light, the lens side too; they rise in order behind the 10 px front from 9866, never all at once;
++// ragged and unequal, no row of like squares, no even sawtooth; the face toward the beam lit blue-white with a hot thread at its foot, the far face dark; never higher than a quarter of the beam's height
++// where they stand; nothing in front of the arrow, the Submit button or the words Click to submit; 91 px kept from the button's outline."
++// The Builder, 2:41 AM MT, order (2): "the pieces again, as pieces of THIS floor: broken plates and wedges in the dark material of the floor, no cubes; the rim that the beam cut hot orange to white for their
++// first frames; a few large ones near the lens and many small; each one born at a lip of the channel on the frame the head of the beam passes it, thrown outward and down within about 40 frames, none hanging."
++import { describe, expect, it } from 'vitest'
++import * as THREE from 'three'
++import { finishBeamAt } from '../src/boss/film/beam'
++import { BREAKS, CUE, SCENE } from '../src/boss/film/cues'
++import { finishShot, marksOf } from '../src/boss/finish/camera'
++import { TONGUE } from '../src/boss/finish/tube'
++import { PAGE } from '../src/arena/layout'
++import { LIP, offButton, offWalk } from '../src/arena/clear'
++import { arrowPasses, byFinish, finishSightOver, hidesFinish, inFinishSight, offWords } from '../src/arena/wounds/arrow'
++import { lumpAt } from '../src/arena/wounds/plan'
++import { bandAt, pieceStuff } from '../src/arena/wounds/stuff'
++import { OVER_BEAM, OVER_TOP } from '../src/arena/wounds'
++import { EDGE_MARK, FURROW, beamEnd, behindWalk, clearedAt, furrowNotches, furrow, furrowEdge, furrowHot, furrowLifts, furrowPlates, furrowRip, furrowUnder, offBarrel, widensAt, type Rut } from '../src/arena/wounds/furrow'
++
++describe('the edges of the finishing beam\'s light, torn by the slow front', () => {
++  const all = [...furrow(), ...furrowUnder()].sort((p, q) => p.d - q.d)
++  const beam = finishBeamAt(CUE.FIRE + 12)!
++  const by = (x: number, y: number): Rut => all.reduce((best, s) => (Math.hypot(s.x - x, s.y - y) < Math.hypot(best.x - x, best.y - y) ? s : best), all[0]!)
++
++  it('has one slow front: the frame the bank widens at a step is the frame its rim rises and its pieces are torn off', () => {
++    for (const o of furrowHot(bandAt)) expect(widensAt(o.s)).toBe(o.widens)
++    expect(FURROW.hot.second.at).toBe(9866)
++    expect(FURROW.hot.second.speed).toBe(10)
++  })
++
++  it('raises a low dark rim on both edges of the light: 12 to 20 px high, in order behind the front, ragged, off the button, the walk, the words, the barrel and every line of sight', () => {
++    const E = FURROW.edge, rim = furrowEdge()
++    expect(rim.length).toBeGreaterThanOrEqual(36)
++    let north = 0, south = 0
++    const wides: number[] = [], highs: number[] = [], tips: number[] = [], turns: number[] = []
++    const others = [...furrowPlates(), ...furrowLifts()]
++    for (const w of rim) {
++      const high = w.long * Math.sin(w.tip), flat = w.long * Math.cos(w.tip)
++      expect(high).toBeGreaterThanOrEqual(12 - 1e-6)
++      expect(high).toBeLessThanOrEqual(20 + 1e-6)
++      // Never higher than a quarter of the beam's height.
++      expect(high).toBeLessThanOrEqual(0.25 * 2 * beam.radius)
++      wides.push(w.wide); highs.push(high); tips.push(w.tip); turns.push(w.turn)
++      // The shader knows it by its mark: a dark piece of the floor, lit only on the faces that look at the beam, a hot thread at its foot.
++      expect(w.life![2]).toBe(EDGE_MARK)
++      expect(w.lip).toBe(true)
++      const c = Math.cos(w.out), sn = Math.sin(w.out), c2 = Math.cos(w.out + w.turn), s2 = Math.sin(w.out + w.turn), cx = w.x - c * flat / 2, cy = w.y - sn * flat / 2
++      const near = by(w.x - c * flat, w.y - sn * flat)
++      if ((w.x - near.x) * near.nx + (w.y - near.y) * near.ny > 0 === near.ny > 0) north++; else south++
++      // It rises the frame the slow front is there (up to `late` frames after), never before 9866, and stays to the end of the film unless it stands behind his walk.
++      expect(w.from!).toBeGreaterThanOrEqual(FURROW.hot.second.at)
++      expect(w.from! - widensAt(near)).toBeGreaterThanOrEqual(-3)
++      expect(w.from! - widensAt(near)).toBeLessThanOrEqual(E.late + 3)
++      expect(w.from!).toBeLessThan(beamEnd())
++      const mx = cx + PAGE.w / 2, my = PAGE.h / 2 - cy, half = Math.hypot(flat, w.wide) / 2
++      if (behindWalk(mx, my, half)) expect(w.gone).toBeLessThanOrEqual(CUE.GONE); else expect(w.gone).toBeUndefined()
++      for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) {
++        const qx = cx + c2 * flat * u - s2 * w.wide * v, qy = cy + s2 * flat * u + c2 * w.wide * v, px = qx + PAGE.w / 2, py = PAGE.h / 2 - qy
++        const where = `rim ${w.seed} at ${px.toFixed(0)},${py.toFixed(0)}`
++        // Outside the light: on its edge, not in it.
++        const s = by(qx, qy)
++        expect(Math.abs((qx - s.x) * s.nx + (qy - s.y) * s.ny), where).toBeGreaterThanOrEqual(s.beam)
++        expect(offButton(px, py), where).toBeGreaterThanOrEqual(91)
++        expect(offWalk(px, py), where).toBeGreaterThanOrEqual(LIP.walk / 2)
++        expect(offWords(px, py), where).toBeGreaterThanOrEqual(20)
++        expect(offBarrel(px, py), where).toBeGreaterThanOrEqual(0)
++        expect(byFinish(px, py), where).toBe(false)
++        expect(arrowPasses(px, py, w.from!, 60), where).toBe(false)
++        expect(high, where).toBeLessThanOrEqual(finishSightOver(px, py, 0, w.from!))
++        // Nothing in front of the arrow, his hands, the Submit button or the words, from the finish's lens, on any frame it stands.
++        for (let f = w.from!; f <= CUE.PRESS; f += 5) expect(hidesFinish(px, py, high * (0.5 - u), 3, f), `${where} at ${f}`).toBe(false)
++        // It stands in no slab of the lips.
++        for (const o of others) {
++          const of = o.long * Math.cos(o.tip), ox = o.x - Math.cos(o.out) * of / 2, oy = o.y - Math.sin(o.out) * of / 2, oc = Math.cos(o.out + o.turn), os = Math.sin(o.out + o.turn)
++          expect(Math.abs((qx - ox) * oc + (qy - oy) * os) < of / 2 && Math.abs(-(qx - ox) * os + (qy - oy) * oc) < o.wide / 2, where).toBe(false)
++        }
++      }
++    }
++    // Both edges, the lens side too.
++    expect(north).toBeGreaterThanOrEqual(16)
++    expect(south).toBeGreaterThanOrEqual(16)
++    // In order, never all at once: the first stands by 9890, the last not before 9980, and no frame raises more than four.
++    const froms = rim.map((w) => w.from!).sort((p, q) => p - q)
++    expect(froms[0]!).toBeLessThanOrEqual(9890)
++    expect(froms[froms.length - 1]!).toBeGreaterThanOrEqual(9980)
++    for (const f of froms) expect(froms.filter((g) => g === f).length).toBeLessThanOrEqual(4)
++    // Ragged and unequal: the widths spread three to one and more, the heights, tilts and turns differ.
++    expect(Math.max(...wides) / Math.min(...wides)).toBeGreaterThanOrEqual(3)
++    expect(Math.max(...highs) - Math.min(...highs)).toBeGreaterThanOrEqual(6)
++    expect(Math.max(...tips) - Math.min(...tips)).toBeGreaterThanOrEqual(0.5)
++    expect(Math.min(...turns)).toBeLessThan(-0.15)
++    expect(Math.max(...turns)).toBeGreaterThan(0.15)
++  })
++
++  it('throws thin plates of the floor from both edges as the front passes: born on the edge, down within 40 frames, none left lying, a few large and many small, never in front of the button, the words, his hands or the arrow', () => {
++    const R = FURROW.rip, rips = furrowRip()
++    expect(rips.length).toBeGreaterThanOrEqual(50)
++    let north = 0, south = 0, large = 0, small = 0, largeLens = 0
++    for (const l of rips) {
++      const s = by(l.x0, l.y0), off = (l.x0 - s.x) * s.nx + (l.y0 - s.y) * s.ny, land = l.born + Math.ceil(l.air * 60)
++      const lens = off > 0 === s.ny > 0
++      if (lens) north++; else south++
++      if (l.size > R.mid[1]) { large++; if (lens) largeLens++ } else if (l.size <= R.small[1]) small++
++      // A plate, not a cube: thin for its size, drawn with the floor's own piece.
++      expect(l.plate).toBe(true)
++      expect(l.torn).toBe(true)
++      expect(l.flat).toBeLessThanOrEqual(0.3)
++      // Born on the edge of the light the frame the slow front passes it.
++      expect(Math.abs(off)).toBeGreaterThanOrEqual(s.beam)
++      expect(Math.abs(off)).toBeLessThanOrEqual(s.beam + 12 + 0.35 * l.size)
++      expect(l.born - widensAt(s)).toBeGreaterThanOrEqual(-2)
++      expect(l.born - widensAt(s)).toBeLessThanOrEqual(R.late + 2)
++      // Thrown outward, down within 40 frames, and gone where it lands: none hangs, none stays.
++      const end = by(l.x, l.y)
++      expect(Math.abs((l.x - end.x) * end.nx + (l.y - end.y) * end.ny)).toBeGreaterThan(Math.abs(off))
++      expect(l.gone).toBeUndefined()
++      expect(l.ends! - l.born).toBeLessThanOrEqual(40)
++      expect(l.ends!).toBe(land + R.ends)
++      expect(lumpAt(l, l.air).z).toBeLessThanOrEqual(l.size * l.flat * 0.5 + 1e-6)
++      expect(l.ends!).toBeLessThanOrEqual(beamEnd() + 40)
++      for (let f = l.born; f <= land + 1; f++) {
++        const p = lumpAt(l, (f - l.born) / 60), px = p.x + PAGE.w / 2, py = PAGE.h / 2 - p.y, where = `piece born ${l.born} at ${f}: ${px.toFixed(0)},${py.toFixed(0)}`
++        expect(offButton(px, py), where).toBeGreaterThanOrEqual(20 + l.size / 2)
++        expect(hidesFinish(px, py, p.z, l.size / 2, f, 12), where).toBe(false)
++        // (The Builder, 12:38 PM MT: nothing flying within 70 px of the ground line from the low lens to the arrow.)
++        expect(inFinishSight(px, py, l.size / 2, f, f), where).toBe(false)
++      }
++    }
++    expect(north).toBeGreaterThanOrEqual(15)
++    expect(south).toBeGreaterThanOrEqual(25)
++    // A few large ones, most of them on the lens's lip, and many small.
++    expect(large).toBeGreaterThanOrEqual(3)
++    expect(large).toBeLessThanOrEqual(12)
++    expect(largeLens).toBeGreaterThanOrEqual(3)
++    expect(small).toBeGreaterThanOrEqual(3 * large)
++    // While the low side lens looks (9864 to 9928) pieces fly on every frame from 9892 on (the front leaves his hands at about 9884).
++    for (let f = 9892; f <= 9926; f++) expect(rips.filter((l) => l.born <= f && l.ends! > f).length, `frame ${f}`).toBeGreaterThanOrEqual(6)
++    expect(BREAKS.length).toBe(5)
++  })
++})
++
++// The Builder, 5:30 AM MT: "Most wanted of all ...: the ground seen blasted away under the beam at 9884 to 9926. ... Three large opaque plates thrown with a side face, the torn place seen after."
++// The sheet critic on sheet 49: "plates opaque, each with a side face of at least a tenth of its width, ... at least three plates over about 80 px on the 1920 frame so they are found in the small frame,
++// and the place they leave seen torn open on a later frame."
++describe('the large plates the finishing beam throws, and the places they leave', () => {
++  const all = [...furrow(), ...furrowUnder()].sort((p, q) => p.d - q.d)
++  const by = (x: number, y: number): Rut => all.reduce((best, s) => (Math.hypot(s.x - x, s.y - y) < Math.hypot(best.x - x, best.y - y) ? s : best), all[0]!)
++  const R = FURROW.rip, large = furrowRip().filter((l) => l.size > R.mid[1])
++  // Where a place stands on the 1920 by 1080 frame through the finish's own lens at a film frame, and how many px of that frame one px of the floor covers there.
++  const cam = new THREE.PerspectiveCamera(40, 16 / 9, 1, 20000)
++  const shown = (f: number, x: number, y: number, z: number): { sx: number; sy: number; per: number } => {
++    const p = finishShot((f - CUE.ARMS) / SCENE.fps, marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps))!.pose
++    cam.fov = p.fov; cam.up.set(...(p.up ?? [0, 0, 1])); cam.position.set(...p.eye); cam.lookAt(...p.target); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
++    const v = new THREE.Vector3(x, y, z).project(cam)
++    return { sx: (v.x + 1) * 960, sy: (1 - v.y) * 540, per: 540 / Math.tan((p.fov * Math.PI) / 360) / Math.hypot(x - p.eye[0], y - p.eye[1], z - p.eye[2]) }
++  }
++
++  it('is drawn: no thrown plate comes down inside the round that is cleared with the boss\'s fall (such a plate was never seen)', () => {
++    for (const l of furrowRip()) expect(clearedAt(l.x, l.y, l.size / 2), `plate born ${l.born}`).toBe(Infinity)
++  })
++
++  it('has a side face of a fifth of its width or more, and is drawn after the beam\'s sheet and before its tongues, so the light does not show through it', () => {
++    expect(large.length).toBeGreaterThanOrEqual(6)
++    for (const l of large) { expect(l.flat).toBeGreaterThanOrEqual(0.2); expect(l.flat).toBeLessThanOrEqual(0.3) }
++    expect(OVER_BEAM).toBeGreaterThan(12)
++    expect(OVER_BEAM).toBeLessThan(TONGUE.over)
++  })
++
++  it('is rough grey stone on its broken faces: no layers that read as the grain of wood, no orange from below', () => {
++    const stuff = pieceStuff(new THREE.Vector3(0.3, 0.4, 0.86))
++    try {
++      expect(stuff.fragmentShader).toContain('float flung = tornPiece * ( 1.0 - rimPiece );')
++      expect(stuff.fragmentShader).toContain('mix( 0.3, 0.08, max( floorPiece, flung ) )')
++      expect(stuff.fragmentShader).toContain('* uLava * ( 1.0 - flung ) * mix(')
++    } finally { stuff.dispose() }
++  })
++
++  it('shows three or more of them in the frame, each over 80 px wide on the 1920 frame, two or more of them risen over the beam\'s light, on every second frame from 9900 to 9926 of the low side lens', () => {
++    for (let f = 9900; f <= 9926; f += 2) {
++      let seen = 0, over = 0
++      for (const l of large) {
++        if (f < l.born || f >= l.ends!) continue
++        const p = lumpAt(l, (f - l.born) / 60), at = shown(f, p.x, p.y, p.z)
++        if (l.size * at.per < 80 || at.sx < 0 || at.sx > 1920 || at.sy < 0 || at.sy > 1080) continue
++        seen++
++        if (p.z >= OVER_TOP) over++
++      }
++      expect(seen, `frame ${f}`).toBeGreaterThanOrEqual(3)
++      expect(over, `frame ${f}`).toBeGreaterThanOrEqual(2)
++    }
++  })
++
++  it('leaves a bite in the lip where a large plate was thrown from: on the edge of the light, from the plate\'s own frame, 70 px or more off the button, off the words and the walk', () => {
++    const N = R.notch, bites = furrowNotches()
++    expect(bites.length).toBeGreaterThanOrEqual(6)
++    let north = 0, south = 0
++    for (const n of bites) {
++      const s = by(n.x, n.y), off = (n.x - s.x) * s.nx + (n.y - s.y) * s.ny, where = `bite of ${n.born}`
++      expect(large.some((l) => l.born === n.born && Math.hypot(l.x0 - n.x, l.y0 - n.y) < l.size), where).toBe(true)
++      expect(Math.abs(Math.abs(off) - s.beam), where).toBeLessThanOrEqual(4)
++      if (n.oy > 0) north++; else south++
++      for (const u of [-0.5, 0, 0.5]) for (const v of [0, 0.5, 1]) {
++        const px = n.x + n.tx * n.size * N.wide * u + n.ox * n.size * N.deep * v + PAGE.w / 2, py = PAGE.h / 2 - (n.y + n.ty * n.size * N.wide * u + n.oy * n.size * N.deep * v)
++        expect(offButton(px, py), where).toBeGreaterThanOrEqual(70)
++        expect(offWords(px, py), where).toBeGreaterThanOrEqual(FURROW.lift.words)
++        expect(offWalk(px, py), where).toBeGreaterThanOrEqual(LIP.walk / 2)
++        expect(byFinish(px, py), where).toBe(false)
++      }
++    }
++    expect(north).toBeGreaterThanOrEqual(2)
++    expect(south).toBeGreaterThanOrEqual(2)
++  })
++})
+diff --git a/tests/c8-wounds-furrow.test.ts b/tests/c8-wounds-furrow.test.ts
+index 8471e3bc..3b4798a6 100644
+--- a/tests/c8-wounds-furrow.test.ts
++++ b/tests/c8-wounds-furrow.test.ts
+@@ -460,6 +460,7 @@ describe('the furrow of the finishing blast', () => {
+   it('tears large slabs of the floor up along both lips outside the beam\'s light: mixed sizes and tilts, tipping with the head and at the last three breaks, staying, and inside every limit of the button, the walk, the words, the barrel and the arrow\'s sight', () => {
+     // (The Builder, 8:09 PM MT: yes to lip slabs hinged outside the light of the beam; sizes mixed 90 to 180 px, uneven gaps and tilts, no even row; the tipping travels with the head; a further stretch is torn up
+     // at each of the last three breaks; 91 px or more from the outline of the button, nothing on the walk or the words, the near lip no higher than the lower third of the beam from the low side lens.)
++    // (The Builder, 2:55 AM MT, point 4: the lower bank's slabs cut by about half, none larger than about 60 px across; the sizes 90 to 180 px hold for the upper bank.)
+     const L = FURROW.lift, lifts = furrowLifts()
+     expect(lifts.length).toBeGreaterThanOrEqual(12)
+     expect(L.wide[0]).toBeGreaterThanOrEqual(90)
+@@ -480,8 +481,6 @@ describe('the furrow of the finishing blast', () => {
+     for (const w of lifts) {
+       expect(w.lip).toBe(true)
+       wides.push(w.wide); tips.push(w.tip)
+-      expect(w.wide).toBeGreaterThanOrEqual(L.wide[0])
+-      expect(w.wide).toBeLessThanOrEqual(L.wide[1])
+       const c = Math.cos(w.out), sn = Math.sin(w.out), flat = w.long * Math.cos(w.tip), high = w.long * Math.sin(w.tip)
+       // The step of the channel next to its raised edge, and how far from the beam's line that edge lies: outside the light.
+       // (Each is turned a little about its own middle: the raised edge is measured at its middle and at both its corners, as turned.)
+@@ -497,7 +496,17 @@ describe('the furrow of the finishing blast', () => {
+         expect(Math.abs((qx - by.x) * by.nx + (qy - by.y) * by.ny), `slab ${w.seed}: its raised edge at ${v} from the beam's line`).toBeGreaterThanOrEqual(Math.max(beam.radius, beam.half) + 12)
+       }
+       turns.push(w.turn)
+-      if (off * near.ny > 0) { north++; expect(high, `slab ${w.seed} on the lip toward the low lens`).toBeLessThanOrEqual(L.nearHigh + 1e-6) } else south++
++      if (off * near.ny > 0) {
++        north++
++        expect(high, `slab ${w.seed} on the lip toward the low lens`).toBeLessThanOrEqual(L.nearHigh + 1e-6)
++        expect(w.wide).toBeGreaterThanOrEqual(L.wide[0])
++        expect(w.wide).toBeLessThanOrEqual(L.wide[1])
++      } else {
++        // (The Builder, 2:55 AM MT, point 4: on the lower bank the lip slabs cut by about half and none larger than about 60 px across.)
++        south++
++        expect(w.wide, `slab ${w.seed} on the lower bank`).toBeLessThanOrEqual(60)
++        expect(w.long, `slab ${w.seed} on the lower bank`).toBeLessThanOrEqual(60)
++      }
+       // When it tips: with the head, or at one of the last three breaks.
+       expect(w.from!).toBeGreaterThanOrEqual(CUE.FIRE)
+       const k = lastThree.findIndex((b) => w.from! >= b && w.from! <= b + L.outer.late)
+@@ -527,7 +536,9 @@ describe('the furrow of the finishing blast', () => {
+       else expect(w.gone).toBeUndefined()
+     }
+     expect(north).toBeGreaterThanOrEqual(3)
+-    expect(south).toBeGreaterThanOrEqual(6)
++    // (The lower bank had twelve before that ruling.)
++    expect(south).toBeGreaterThanOrEqual(4)
++    expect(south).toBeLessThanOrEqual(7)
+     expect(withHead).toBeGreaterThanOrEqual(3)
+     for (const n of atBreak) expect(n).toBeGreaterThanOrEqual(2)
+     // Mixed, not an even row: the sizes and the tilts spread.
+diff --git a/tests/c8-wounds-letters.test.ts b/tests/c8-wounds-letters.test.ts
+index 67707f2f..0d03ad3c 100644
+--- a/tests/c8-wounds-letters.test.ts
++++ b/tests/c8-wounds-letters.test.ts
+@@ -18,9 +18,9 @@ import { makeLayout } from '../src/pages/step4/layout'
+ vi.mock('../src/arena/wreck', async (real) => ({ ...(await real<typeof import('../src/arena/wreck')>()), setOldStands: vi.fn() }))
+ 
+ // Where the finish's lens stands at a film frame (page px, and px over the floor), as the finish's own camera gives it for the film; from above where it gives none.
+-function eyeAt(f: number): { x: number; y: number; z: number } {
++function eyeAt(f: number): { x: number; y: number; z: number; lens: boolean } {
+   const shot = f >= CUE.ARMS && f <= CUE.PRESS ? finishShot((f - CUE.ARMS) / SCENE.fps, marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps)) : null
+-  return shot ? { x: shot.pose.eye[0] + PAGE.w / 2, y: PAGE.h / 2 - shot.pose.eye[1], z: shot.pose.eye[2] } : { x: PAGE.w / 2, y: PAGE.h / 2, z: 1440 }
++  return shot ? { x: shot.pose.eye[0] + PAGE.w / 2, y: PAGE.h / 2 - shot.pose.eye[1], z: shot.pose.eye[2], lens: true } : { x: PAGE.w / 2, y: PAGE.h / 2, z: 1440, lens: false }
+ }
+ 
+ type P = [number, number]
+@@ -124,6 +124,89 @@ describe('the wreck and the letters after the blast', () => {
+     console.log(`LETTERS frames ${first} to ${SCENE.last} (${frames}); pieces drawn a frame ${fewest} to ${most}; kinds ${[...kinds].join(', ')}; within ${NEAR} px of the words ${onWords}, of the button ${onButton}; nearest ${least.toFixed(1)} px`)
+   }, 180000)
+ 
++  it('keeps every piece that is drawn off the orange face of the Submit button and 10 px or more from its outline, from the word Submit and from the words Click to submit, through the lens of the finish on every frame from the fire to the end of the scene', () => {
++    const NEAR = 10
++    const said = makeLayout().defeated
++    const words = rect(said.x, said.y, said.x + said.w, said.y + said.h * 1.33)
++    const button = rect(KEEP.button.x - SIZE.button.w / 2, KEEP.button.y - SIZE.button.h / 2, KEEP.button.x + SIZE.button.w / 2, KEEP.button.y + SIZE.button.h / 2)
++    // (The sheet critic on sheets 52 and 53: nothing on the orange face or within 10 px of a letter. Counted from the frame the beam fires, through the film's own lens while it has one.)
++    const first = CUE.FIRE
++    const fake = new THREE.MeshPhysicalMaterial()
++    const w = makeFilmWounds(7, { standing: fake, fallen: fake, broken: fake } as never)
++    const m = new THREE.Matrix4(), mi = new THREE.Matrix4(), up = new THREE.Matrix4(), v = new THREE.Vector3()
++    // An object's place on its slab's ground: its own matrices up to the wounds' root (the root's is the picture's lean, laid on below).
++    const chain = (o: THREE.Object3D): THREE.Matrix4 => { up.identity(); for (let p: THREE.Object3D | null = o; p && p !== w.object; p = p.parent) { if (p.matrixAutoUpdate) p.updateMatrix(); up.premultiply(p.matrix) } return up }
++    const shown = (o: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true }
++    let frames = 0, most = 0, fewest = Infinity
++    const onFace = [0, 0, 0, 0], onWord = [0, 0, 0, 0], nearOutline = [0, 0, 0, 0], onWords = [0, 0, 0, 0]
++    // The word Submit on the face: MEASURED on the picture at 10250, about 80 by 22 px about the button's middle.
++    const word = rect(KEEP.button.x - 40, KEEP.button.y - 11, KEEP.button.x + 40, KEEP.button.y + 11)
++    const kinds = new Set<string>(), hits: string[] = []
++    try {
++      for (let f = first; f <= SCENE.last; f++) {
++        setFilmFrame(f)
++        w.pose({} as never, 1)
++        const eye = eyeAt(f), lens = eye.lens
++        let drawn = 0
++        const one = (pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, box: boolean): void => {
++          // (quickly past what lies far off: its middle against both boxes, with twice its largest side to spare)
++          const e = m.elements, reach = 2 * Math.max(Math.hypot(e[0]!, e[1]!, e[2]!), Math.hypot(e[4]!, e[5]!, e[6]!), Math.hypot(e[8]!, e[9]!, e[10]!)) * (pos.count > 60 ? 200 : 1) + 2 * Math.abs(e[14]!) + 60
++          const cx = e[12]! + PAGE.w / 2, cy = PAGE.h / 2 - e[13]!
++          drawn++
++          if (pos.count <= 60 && offRect(words, cx, cy) > reach && offRect(button, cx, cy) > reach) return
++          const a: P[] = [], b: P[] = []
++          for (let k = 0; k < pos.count; k++) {
++            // (a plate's own skew in its shader, at its widest)
++            v.set(pos.getX(k) * (box ? 1.56 : 1), pos.getY(k) * (box ? 1.28 : 1), pos.getZ(k)).applyMatrix4(m)
++            const z = Math.max(0, v.z), px = v.x + PAGE.w / 2, py = PAGE.h / 2 - v.y, s = eye.z / Math.max(1, eye.z - z)
++            // as the film's eye sees it on the floor, and with the picture's own lean
++            a.push([eye.x + (px - eye.x) * s, eye.y + (py - eye.y) * s])
++            b.push([px + ARENA.leanX * z, py - ARENA.lean * z])
++          }
++          // (Through the finish's own lens the piece is where that lens sees it; from above, where no such lens is given, also where the picture's lean shows it.)
++          const ha = hull(a), hb = lens ? ha : hull([...a, ...b])
++          const dO = Math.min(apart(ha, button), apart(hb, button)), dS = Math.min(apart(ha, word), apart(hb, word)), dW = Math.min(apart(ha, words), apart(hb, words))
++          const tell = (what: string, d: number): void => { if (hits.length < 12) hits.push(`${f} ${what} ${d.toFixed(1)} at ${cx.toFixed(0)},${cy.toFixed(0)}`) }
++          const band = f < 9900 ? 0 : f < 9966 ? 1 : f < 10047 ? 2 : 3
++          if (dO <= 0) { onFace[band]!++; tell('FACE', dO) }
++          if (dS < NEAR) { onWord[band]!++; tell('SUBMIT', dS) }
++          if (dO < NEAR) { nearOutline[band]!++; tell('OUTLINE', dO) }
++          if (dW < NEAR) { onWords[band]!++; tell('CLICK', dW) }
++        }
++        w.object.traverse((o) => {
++          const mesh = o as THREE.Mesh
++          // (the marks, glows, holes, smoke and dust carry a drawing order of their own and are no pieces)
++          const im = o as THREE.InstancedMesh
++          if (!mesh.isMesh || (!im.isInstancedMesh && mesh.userData.order !== undefined) || !shown(mesh)) return
++          const pos = mesh.geometry.getAttribute('position')
++          if (!im.isInstancedMesh) { kinds.add('whole'); m.copy(chain(mesh)); one(pos, false); return }
++          const box = mesh.geometry.getAttribute('aShape') !== undefined
++          kinds.add(box ? 'plate' : `thrown ${pos.count}`)
++          const base = chain(mesh).clone()
++          for (let i = 0; i < im.count; i++) {
++            im.getMatrixAt(i, mi)
++            if (Math.abs(mi.elements[0]!) + Math.abs(mi.elements[1]!) + Math.abs(mi.elements[2]!) < 1e-6) continue
++            m.multiplyMatrices(base, mi)
++            one(pos, box)
++          }
++        })
++        frames++
++        most = Math.max(most, drawn); fewest = Math.min(fewest, drawn)
++      }
++    } finally { setFilmFrame(null); w.dispose() }
++    // Something is counted on every frame: over a thousand pieces lie there, of every kind.
++    expect(kinds.has('plate') && kinds.has('whole') && kinds.size >= 4, [...kinds].join(', ')).toBe(true)
++    expect(frames).toBe(SCENE.last - first + 1)
++    expect(fewest).toBeGreaterThan(1000)
++    const sum = (n: number[]): number => n.reduce((a, b) => a + b, 0)
++    // Piece-frames, by stretch: fire to 9899 | 9900 to 9965 | 9966 to 10046 | 10047 to the end. None anywhere.
++    expect(sum(onFace), `pieces on the orange face: ${onFace.join(' | ')}; ${hits.join('; ')}`).toBe(0)
++    expect(sum(onWord), `pieces within ${NEAR} px of the word Submit: ${onWord.join(' | ')}; ${hits.join('; ')}`).toBe(0)
++    expect(sum(nearOutline), `pieces within ${NEAR} px of the button's outline: ${nearOutline.join(' | ')}; ${hits.join('; ')}`).toBe(0)
++    expect(sum(onWords), `pieces within ${NEAR} px of Click to submit: ${onWords.join(' | ')}; ${hits.join('; ')}`).toBe(0)
++    console.log(`FACE frames ${first} to ${SCENE.last} (${frames}); pieces drawn a frame ${fewest} to ${most}; on the orange face ${onFace.join(' | ')}; within ${NEAR} px of the word Submit ${onWord.join(' | ')}; of the outline ${nearOutline.join(' | ')}; of Click to submit ${onWords.join(' | ')}`)
++  }, 300000)
++
+   // (The Builder, 2:41 AM MT: dust only as a low dark streak, never a pale haze. 3:30 AM MT: a broad pale blur west of the button at 10076 was the beam's lip dust, still hanging as the day came back.)
+   it('lets the dust the finishing beam throws be gone on the frame after the beam, before the day returns', () => {
+     const end = beamEnd()
+diff --git a/tests/c8-wounds-soot.test.ts b/tests/c8-wounds-soot.test.ts
+new file mode 100644
+index 00000000..ba30c1d4
+--- /dev/null
++++ b/tests/c8-wounds-soot.test.ts
+@@ -0,0 +1,47 @@
++import { describe, expect, it } from 'vitest'
++import { BAND, markStuff } from '../src/arena/wounds/stuff'
++import { WORDS } from '../src/arena/wounds/arrow'
++import { PAGE } from '../src/arena/layout'
++
++// (The Builder, 12:32 AM MT, December 1, on the soot at film frame 10250, seen from above by day.)
++describe('the soot round the cut by day', () => {
++  const day = markStuff(false, 0).fragmentShader
++  it('the grit thins out over about twice the distance it did (34 px), inside the reach the Builder set for it', () => {
++    expect(BAND.spray).toBeGreaterThanOrEqual(34 * 1.7)
++    expect(BAND.spray).toBeLessThanOrEqual(60)
++  })
++  it('the chips differ in size three to one or more, are larger than the grit, and stop before the grit does', () => {
++    expect(BAND.chip.size[1] / BAND.chip.size[0]).toBeGreaterThanOrEqual(3)
++    expect(BAND.chip.cell).toBeGreaterThanOrEqual(2 * BAND.grit)
++    expect(BAND.chip.share).toBeLessThan(1)
++    expect(BAND.chip.shadow).toBeGreaterThanOrEqual(2)
++    expect(BAND.chip.shadow).toBeLessThanOrEqual(8)
++  })
++  it('neither grit nor chips lie on the words Click to submit or within 10 px of them', () => {
++    expect(BAND.clear).toBeGreaterThanOrEqual(10)
++    // The words' box, in the arena's frame, stands in the day's soot code with that clearance in front of it.
++    const box = `step( ${BAND.clear.toFixed(1)}, length( max( abs( vP - vec2( ${(WORDS.x - PAGE.w / 2).toFixed(1)}, ${(PAGE.h / 2 - WORDS.y).toFixed(1)} ) ) - vec2( ${WORDS.half[0].toFixed(1)}, ${WORDS.half[1].toFixed(1)} ), 0.0 ) ) )`
++    expect(day).toContain(`ground *= ${box}`)
++    // Both the grit and the chips are laid on that ground.
++    expect(day).toMatch(/grainA = [^;]*\* ground/)
++    expect(day).toMatch(/chipOn = [^;]*\* ground/)
++  })
++  it('embers by day: two or three short veins near the rim and no long vein', () => {
++    expect(BAND.ember.veins.length).toBeGreaterThanOrEqual(2)
++    expect(BAND.ember.veins.length).toBeLessThanOrEqual(3)
++    // Short: far under the 150 px at which a vein counts as long.
++    expect(2 * BAND.ember.long).toBeLessThanOrEqual(75)
++    expect(BAND.ember.rim).toBeGreaterThanOrEqual(0.5)
++    expect(BAND.ember.rim).toBeLessThan(1)
++    for (const [at, side] of BAND.ember.veins) {
++      // Inside the band's length, and not at the button, where the ground must be darkest.
++      expect(at!).toBeGreaterThan(-BAND.reach[0] + BAND.ember.long)
++      expect(at!).toBeLessThan(BAND.reach[1] - BAND.ember.long)
++      expect(Math.abs(at!)).toBeGreaterThanOrEqual(100)
++      expect(Math.abs(side!)).toBe(1)
++    }
++    // The long veins and the joints' long streaks burn only while the day is away.
++    for (const line of day.split('\n').filter((l) => /\bveins \* /.test(l) && l.includes('c +='))) expect(line).toContain('( 1.0 - uDay.x )')
++    expect(day).not.toMatch(/\* streak \* uDay\.x/)
++  })
++})

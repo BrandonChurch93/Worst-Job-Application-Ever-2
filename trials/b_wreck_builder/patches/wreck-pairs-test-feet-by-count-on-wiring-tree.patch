@@ -1,0 +1,19 @@
+--- a/tests/c8-wounds-pairs.test.ts	2026-12-02 18:36:22.086652298 +0000
++++ b/tests/c8-wounds-pairs.test.ts	2026-12-02 18:36:22.090652298 +0000
+@@ -67,11 +67,14 @@
+     pairs.forEach(([, file], i) => { if (at[i]) count.set(file, (count.get(file) ?? 0) + 1) })
+     for (const [file, n] of count) expect(arrowsAt(file).length).toBe(n)
+     expect(Math.max(...count.values())).toBeGreaterThan(1)
+-    // The feet: two for every played frame, dated by the frame of the file, none past the fight's end.
++    // The feet: two for every played frame. (The Builder, 11:16 AM MT, December 2: the arena helper's patch dates them. Till then this file pinned "dated by the frame of the
++    // file ... expect(feet[feet.length - 1]!.frame).toBeLessThanOrEqual(last)", last being the file's last frame of the fight; a foot dated so made everything trodden go flat
++    // on a rest's first frame.) Dated by the fight's own count, rising, the first on the fight's first frame and none past the last played frame of the pairs; that none is
++    // dated from the arms going up on is pinned in tests/c8s-arena-feet-file.test.ts.
+     const feet = footfalls()
+     expect(feet.length).toBe(2 * pairs.filter(([own]) => on!.poseIn(own)).length)
+     for (let i = 1; i < feet.length; i++) expect(feet[i]!.frame).toBeGreaterThanOrEqual(feet[i - 1]!.frame)
+     expect(feet[0]!.frame).toBe(first)
+-    expect(feet[feet.length - 1]!.frame).toBeLessThanOrEqual(last)
++    expect(feet[feet.length - 1]!.frame).toBeLessThanOrEqual(pairs[pairs.length - 1]![0])
+   })
+ })

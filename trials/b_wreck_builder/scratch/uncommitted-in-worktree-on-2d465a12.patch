@@ -1,0 +1,455 @@
+diff --git a/src/arena/wounds/index.ts b/src/arena/wounds/index.ts
+index 844e5fb6..81b01629 100644
+--- a/src/arena/wounds/index.ts
++++ b/src/arena/wounds/index.ts
+@@ -1031,9 +1031,25 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+     })
+   }
+ 
++  // SCRATCH-DBG: the draw tool's layers off (window.__woundOff: marks, glow, over, dust, bodies, olds). Out before any commit.
++  const dbgHid = new Set<THREE.Object3D>() // SCRATCH-DBG
++  const dbgPose: FilmWounds['pose'] = (view, upright, light, faded) => { // SCRATCH-DBG
++    for (const o of dbgHid) o.visible = true // SCRATCH-DBG
++    dbgHid.clear() // SCRATCH-DBG
++    pose(view, upright, light, faded) // SCRATCH-DBG
++    const offs = String((globalThis as { __woundOff?: string }).__woundOff ?? '').split(',').filter(Boolean) // SCRATCH-DBG
++    if (!offs.length) return // SCRATCH-DBG
++    if (offs.includes('all')) { root.visible = false; return } // SCRATCH-DBG
++    root.traverse((o) => { // SCRATCH-DBG
++      const m = o as THREE.Mesh, n = m.userData.order as number | undefined // SCRATCH-DBG
++      if (!m.isMesh || !m.visible) return // SCRATCH-DBG
++      const tag = olds.includes(m) ? 'olds' : n === undefined ? 'bodies' : n === WOUND_ORDER.marks ? 'marks' : n === WOUND_ORDER.glow ? 'glow' : n === WOUND_ORDER.dust ? 'dust' : n === WOUND_ORDER.over.marks ? 'omarks' : n === WOUND_ORDER.over.cut ? 'ocut' : n === WOUND_ORDER.over.glow ? 'oglow' : 'over' // SCRATCH-DBG
++      if (offs.includes(tag) || (offs.includes('over') && tag[0] === 'o' && tag !== 'olds')) { m.visible = false; dbgHid.add(m) } // SCRATCH-DBG
++    }) // SCRATCH-DBG
++  } // SCRATCH-DBG
+   return {
+     object: root,
+-    pose,
++    pose: dbgPose, // SCRATCH-DBG (was: pose,)
+     dispose(): void { made.forEach((x) => x.dispose()) }
+   }
+ }
+diff --git a/src/arena/wounds/stuff.ts b/src/arena/wounds/stuff.ts
+index ca7b23d1..b3b8c059 100644
+--- a/src/arena/wounds/stuff.ts
++++ b/src/arena/wounds/stuff.ts
+@@ -62,7 +62,7 @@ export const HEAT = { floor: 0.2, fall: 1438, after: 200, narrow: 1.6, fresh: [0
+   // (veinFade below), no fall of its own; line, beside: how hot the seams between the crust's plates are and the stone beside their lips, at 10106's heat;
+   // halo: how far that light lies on the stone, in the seams' own measure (about 30 px to 1); deep, orange, yellow: the light's colour from its coolest to its hottest;
+   // vein: the join's long veins, lit again by day, at this share of the join's own; veinHot, veinBeside: how hot their core and the stone beside them are; veinFar: px that light reaches.
+-  light: { line: 2.1, beside: 1.7, halo: 0.6, deep: [0.3, 0.03, 0.008], orange: [0.8, 0.2, 0.03], yellow: [0.95, 0.5, 0.1], vein: 0.85, veinHot: 1.5, veinBeside: 0.6, veinFar: 18,
++  light: { line: 2.1, beside: 1.7, halo: 0.15, deep: [0.3, 0.03, 0.008], orange: [0.8, 0.2, 0.03], yellow: [0.95, 0.5, 0.1], vein: 0.85, veinHot: 1.5, veinBeside: 0.6, veinFar: 18,
+     // by: the heats between which a bed past the button's reach turns to this light whole (none of it at 10106's heat, all of it from 10238's); places: where the light lies whether
+     // the beds' own noise has a bed there or not, so that the heat is in three places: [x, y, half width, half height, strength], arena px: the scorch east of the button and the
+     // ground south east of it (the third is the bed under the button, the trench); most: [by the button, far from it] the hottest the light may be: orange by the button, where
+@@ -155,10 +155,32 @@ export const HEAT = { floor: 0.2, fall: 1438, after: 200, narrow: 1.6, fresh: [0
+     // share] neighbours go out together, so the dark crust closes in patches and the glowing lumps stay in clusters, not sown one by one.
+     // east: (the critic: "nothing east of x 790") no core is lit east of the walk's film x 790, which is 130 px east of the page's middle; they end over these px.
+     // net: the bed's lit seams and the coals' lit joints stand only in pieces ([from, to] of a noise of `fine` per px): strokes of about 10 px, no net.
+-    cores: { rim: [0.34, 0.1], soft: 0.12, lit: [0.42, 0.8], level: [0.38, 0.95], shape: 0.6, fade: 0.25, closes: 0.15, round: 0.55, rag: 0.1, crust: [0.7, 1.9], grade: [0.5, 0.3], unlike: 0.5, group: [0.045, 0.55], east: [118, 130] }, net: { piece: [0.5, 0.64], fine: 0.085 },
++    cores: { rim: [0.34, 0.1], soft: 0.12, lit: [0.42, 0.8], level: [0.38, 0.95], shape: 0.6, fade: 0.25, closes: 0.15, round: 0.55, rag: 0.1, crust: [0.7, 1.9], grade: [0.5, 0.3], unlike: 0.5, group: [0.045, 0.55], east: [118, 130] }, net: { piece: [0.54, 0.64], fine: 0.085, wide: [0.03, 0.45] },
+     // veinRag: past the button's reach a vein of the band is of uneven width (wide: [least, most] of its own, changing every `[2]` px along it) and breaks off in
+     // short gaps (gap: [from, to] of a noise changing every `[2]` px along it). At most 2.4 * most px wide.
+-    veinRag: { wide: [0.55, 1.75, 21], gap: [0.26, 0.36, 12] },
++    // (It was wide [0.55, 1.75]: the pin read 2.4 * most as the whole width; it is the half: a core of 8.4 px, MEASURED by the critic on 93a as a bar 42 by 11 px.)
++    veinRag: { wide: [0.4, 1.0, 21], gap: [0.26, 0.36, 12] },
++    // (The sheet critic on sheets 93a and 93b, 11:13 PM MT, December 2, state C4: \"it only takes away and breaks up, no new light\": \"(a) the light round the stone out,
++    // both X's (film (598, 490) and about x 707); (b) the bar at x 633 to 673 broken or out; (c) on 10106 lumps of unlike size, a few large, many small, none in rows,
++    // the left smear out; (d) the level band at the top of the strip out or broken; (e) the dashes fewer and unlike, or out\". The Builder, 11:18 PM MT: never yellow,
++    // no level raised, only falling.) Nothing below adds light: each is a factor of at most 1 on light that stood in state C3, or a narrower reach.
++    // (a) `out` below holds the two places; forks: no seam of the bed and no joint of the coals burns at a fork, where three meet (seam, coal: [dark to, whole from] of
++    // the fork's distance in the cells' own measure), so no crossing of arms stands. halo is 0.15 (it was 0.6: the light beside a seam, cut by the net, lay as strewn
++    // dashes of one size; now it is a lip of about 5 px on a burning seam). net.wide: [per px, share] a wider noise in the net, so the pieces are of unlike length and
++    // stand in groups; piece[0] from 0.5 to 0.54: fewer.
++    // (b), (d) brk: a vein of the band past the button's reach lies in short unlike strokes: cells of `cell` px along it, stretched and squeezed by a noise (warp: [px,
++    // px a wave]); in a cell the stroke begins at from[0] + from[1] * (its number) and is long[0] + long[1] * (another) of the cell long, never past the cell's end, so
++    // a dark gap stands between any two and no stroke is shorter than the widest core is wide; `dark`: the share of cells with no stroke; level: [dimmest,
++    // brightest] stroke; group: [px, from, to of a noise] the light beside a vein and its soft glow lie in groups of unlike length, side: what they keep between two
++    // groups (MEASURED on draw g25: cut by the strokes themselves they stood as upright ticks across the vein); near: [from, whole] arena px off the button's box
++    // over which the vein nearest the button, lit by this ground in the join's own shape, breaks the same way: from outside the whole button's ring (29 px).
++    // (e) MEASURED on draws g24, g25, o4 and b18, own 10230: the strewn dashes are the join's own flecks on the kept ground (18, 18, 16 and 18 warm film px in
++    // film x 440 to 530, y 425 to 452: in the join and with the heat off alike), not this light. fleckThin: [per px, from, to of a noise, arena y] outside the ring,
++    // eased in with the walk, the flecks south of that arena y stand only in patches: fewer; nothing changes in the ring or north of it (the words).
++    // (c) sizes: the lumps of the coals are of three sizes: where a noise stands over big[0] they are 1 / big[1] times as large, under small[0] 1 / small[1] times, and
++    // a dark joint runs where two sizes meet (joint: how wide, against the noise); warp: [px, per px] the large and the small ones are pushed about, so none lie in rows.
++    sizes: { big: [0.6, 0.5], small: [0.47, 1.35], warp: [12, 0.035], joint: 2 }, forks: { seam: [0.18, 0.4], coal: [0.15, 0.35] },
++    brk: { cell: 14, warp: [4, 40], from: [0.15, 0.3], long: [0.35, 0.5], dark: 0.38, level: [0.7, 1], side: 0.3, group: [26, 0.42, 0.58], near: [34, 46] }, fleckThin: [0.03, 0.45, 0.6, 60],
+     // (The sheet critic, 3:51 PM MT, December 2: "10106: the low strip is still two or three broad blots with feathered edges, and the east a soft orange mass"; asked:
+     // "the blots torn into coals and melt with hard edges and crust; no feathered edge wider than about 6 px".) crust: how the hot ground crusts over from the blast's end
+     // (HEAT.cool[0]) to 10238's heat (by[0]), evenly with the heat lost. pool: the level of the beds' own plates' noise (with tear: [how much, how fine] a finer noise tears
+@@ -166,7 +188,12 @@ export const HEAT = { floor: 0.2, fall: 1438, after: 200, narrow: 1.6, fresh: [0
+     // in one: the ground between the pools is dark crust with coals in its cracks within the first second, the pools stay melt past 10106 and crust over in islands by
+     // 10238; soft: half the width of an island's edge in that share (a few px on the ground). heart: the pale heart of a pool, only where the pool's level is under this.
+     crust: { pool: [0.4, 0.43], tear: [0.22, 0.11, 0.1, 0.3], early: [0.03, 0.2], late: [0.3, 0.62], soft: 0.03, heart: [0.2, 0.24] },
+-    veinFade: { from: 0.12, half: 0.44 }, hold: 0.34, farHold: 0.05, farFrom: [110, 200], veinHold: 0.6, farVeinHold: 0.35, veinStill: 1.1, fleckStill: 0.9, veinRing: [30, 51], foot: [0.2, 0.2, 0.22], out: [] as readonly (readonly [number, number, number, number])[], breath: 0, isles: [0.12, 0.8, 0.1], bedLeft: 0.15, tile: [0.3, 0.45, 0.62], rim: 0.3 } } as const
++    veinFade: { from: 0.12, half: 0.44 }, hold: 0.34, farHold: 0.05, farFrom: [110, 200], veinHold: 0.6, farVeinHold: 0.35, veinStill: 1.1, fleckStill: 0.9, veinRing: [30, 51], foot: [0.2, 0.2, 0.22], out: [[-62, -220, 22, 20], [47, -223, 20, 18]] as readonly (readonly [number, number, number, number])[], breath: 0, isles: [0.12, 0.8, 0.1], bedLeft: 0.15, tile: [0.3, 0.45, 0.62], rim: 0.3 } } as const
++// SCRATCH-DBG: the pair "with and without the heat" on ONE tree (the sheet critic, 3:51 PM MT, and the Builder, 4:00 PM MT, December 2). true: from the frame the beam is gone the
++// wounds add no light of their own: no embers, no bed's light, no glow on the new ground's veins, no wash on the blocks, a cold bed in the cut; the kept veins breathe as the
++// join has them. Out before any commit.
++export const HEAT_OFF: boolean = false // SCRATCH-DBG
++const W_ON = HEAT_OFF ? '( 1.0 - uAfter )' : '1.0' // SCRATCH-DBG
+ export const heatAt = (f: number, gone: number, press = Infinity): number => (f >= gone ? HEAT.floor + (1 - HEAT.floor) * Math.exp(-(f - gone) / HEAT.fall - Math.max(0, f - press) / HEAT.after) : 1)
+ // The veins' cooling in numbers, for the tests: the factor on a long vein's light at arena (x, y) on file frame f. The glsl below is made from the same numbers.
+ // The heat the bed's light has left on file frame f: HEAT.light.hold of it stays, the rest falls on the one curve.
+@@ -231,14 +258,15 @@ float wVeinCool( vec2 p, float frame ) { return mix( 1.0, wVeinLeft( p, frame ),
+ float wVeinWalk( vec2 p, float frame, float breathe ) {
+   float ring = wVeinRing( p );
+   float calm = ring * smoothstep( 0.0, ${glx(HEAT.light.veinFade.from)}, ( frame - ${glf(CUE.WALK)} ) / ${glf(CUE.PRESS - CUE.WALK)} );
+-  return mix( breathe, ${glx(HEAT.light.veinStill)} + ${glx(HEAT.light.breath)} * ( breathe - 0.7 ), calm ) * mix( 1.0, wVeinLeft( p, frame ), ring );
++  return ${HEAT_OFF ? 'breathe' : `mix( breathe, ${glx(HEAT.light.veinStill)} + ${glx(HEAT.light.breath)} * ( breathe - 0.7 ), calm ) * mix( 1.0, wVeinLeft( p, frame ), ring )`}; // SCRATCH-DBG (HEAT_OFF)
+ }
+ // The kept ground's flecks beside the long cracks through the walk, for their wave (0.2 to 0.9, the join's): inside the ring the join's wave, untouched; outside it the wave
+ // is stilled at its own top (HEAT.light.fleckStill), eased in as the veins' breath is, and the fleck cools with the veins on the one curve.
+ float wFleckWalk( vec2 p, float frame, float wave ) {
+   float ring = wVeinRing( p );
+   float calm = ring * smoothstep( 0.0, ${glx(HEAT.light.veinFade.from)}, ( frame - ${glf(CUE.WALK)} ) / ${glf(CUE.PRESS - CUE.WALK)} );
+-  return mix( wave, ${glx(HEAT.light.fleckStill)}, calm ) * mix( 1.0, wVeinLeft( p, frame ), ring );
++  float thin = mix( 1.0, smoothstep( ${glx(HEAT.light.fleckThin[1])}, ${glx(HEAT.light.fleckThin[2])}, wNoise( p * ${glx(HEAT.light.fleckThin[0])} + 301.0 ) ), calm * ( 1.0 - smoothstep( ${glx(HEAT.light.fleckThin[3] - 20)}, ${glx(HEAT.light.fleckThin[3])}, p.y ) ) );
++  return ${HEAT_OFF ? 'wave' : `mix( wave, ${glx(HEAT.light.fleckStill)}, calm ) * mix( 1.0, wVeinLeft( p, frame ), ring ) * thin`}; // SCRATCH-DBG (HEAT_OFF)
+ }
+ `
+ export const now = { dust: { value: new THREE.Vector2(1e9, 1e9) }, hot: { value: 0 }, low: { value: 0 }, nearDust: { value: 0 }, front: { value: 1e9 }, day: { value: new THREE.Vector3(0, BAND.lip, 0.97) }, seam: { value: 0 }, heat: { value: 0 }, after: { value: 0 }, cool: { value: 0 }, fill: { value: new THREE.Vector2(0, 0) }, lipFrom: { value: 1e9 }, lipLong: { value: 200 }, flat: { value: new THREE.Vector4(0, 0, 0, 1e9) }, frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) }, blast: { value: new THREE.Vector4(0, 0, 1, 0) }, blastK: { value: new THREE.Vector3(0, 1, 1e9) } }
+@@ -318,6 +346,17 @@ vec3 wFork( vec2 p ) {
+   }
+   return vec3( b - a, c - a, id );
+ }
++// (HEAT.light.sizes.) The coals' lumps in three sizes: F is wFork of the place at the coals' own size; where the sizes' noise is high the lumps are large, where it is
++// low small, and a dark joint lies where two sizes meet. up: the upper patches' finer measure.
++vec3 wLumps( vec3 F, vec2 p, float up ) {
++  float n = 0.7 * wNoise( p * 0.04 + 131.0 ) + 0.3 * wNoise( p * 0.11 + 17.0 );
++  vec2 q = p + 3.0 * ( vec2( wNoise( p * 0.13 + 7.0 ), wNoise( p * 0.13 + 31.0 ) ) - 0.5 ) + ${glx(HEAT.light.sizes.warp[0])} * ( vec2( wNoise( p * ${glx(HEAT.light.sizes.warp[1])} + 57.0 ), wNoise( p * ${glx(HEAT.light.sizes.warp[1])} + 83.0 ) ) - 0.5 );
++  vec3 G = F;
++  if ( n > ${glx(HEAT.light.sizes.big[0])} ) G = wFork( q * ${glx(HEAT.light.coal.cell * HEAT.light.sizes.big[1])} * up + 37.0 );
++  else if ( n < ${glx(HEAT.light.sizes.small[0])} ) G = wFork( q * ${glx(HEAT.light.coal.cell * HEAT.light.sizes.small[1])} * up + 59.0 );
++  G.x = min( G.x, ${glx(HEAT.light.sizes.joint)} * min( abs( n - ${glx(HEAT.light.sizes.big[0])} ), abs( n - ${glx(HEAT.light.sizes.small[0])} ) ) );
++  return G;
++}
+ // (The Builder and the sheet critic on sheets 62 and 63, December 1. A LOCAL TRIAL, by day only.) The charred ground of his approved picture of the button left behind, at a place of the arena:
+ // rough char with a grain of a few px; cracks at four sizes, the widest 2 to 3.5 px wide in stretches with the crust's edge lit on the side that faces the light and in shade on the other, the
+ // finer ones in patches, so that the cells are of unlike size; embers of unlike shape in the cracks (and near the scorch's edge, edge 0 to 1) in short clusters; pale grit in uneven clusters.
+@@ -663,7 +702,7 @@ void main() {
+   // forbidden\"; \"the stain out\". MEASURED by layers hidden on 10250: it was this bed's own dull red, the cut's bed past the button still at the blast's heat while the
+   // ground beside it had crusted.) The bed crusts over with the ground beside it, place by place (wCrusted): crusted, it keeps HEAT.light.bedLeft of its heat, a few embers
+   // in its cracks and no red on the crust.
+-  vec4 charDay = wChar( vX, 0.0, min( 1.0, 1.3 * uHeat ) * wPaneOut( vX ) * mix( 1.0, ${glx(HEAT.light.bedLeft)}, wCrusted( vX, uHeat ) ), 1.0, bigDay, litDay, glowDay );
++  vec4 charDay = wChar( vX, 0.0, ${HEAT_OFF ? '0.0' : 'min( 1.0, 1.3 * uHeat ) * wPaneOut( vX )'} * mix( 1.0, ${glx(HEAT.light.bedLeft)}, wCrusted( vX, uHeat ) ), 1.0, bigDay, litDay, glowDay );
+   vec3 rockDay = wRock( charDay.x ) * ( 1.0 - 0.7 * min( 1.0, glowDay ) ) * wRing( vX ) * ( 1.0 - 0.82 * charDay.y ) * ( 1.0 + ( litDay > 0.0 ? 0.85 : 0.35 ) * litDay );
+   rockDay = mix( rockDay, W_ASH, min( 0.5, 0.13 * charDay.w ) );
+   // (The sheet critic on sheet 62 and the Builder: a pale strip at the upper left of the arrow.) Before the button, where the cut is the shallow trough, its lip is that rock too by day: it
+@@ -1259,6 +1298,7 @@ void main() {
+       {
+         float litP = max( glows.r, max( glows.g, glows.b ) );
+         vec3 tornF = wFork( ( vP + 3.0 * ( vec2( wNoise( vP * 0.13 + 7.0 ), wNoise( vP * 0.13 + 31.0 ) ) - 0.5 ) ) * ${glx(HEAT.light.coal.cell)} + 113.0 );
++        tornF = wLumps( tornF, vP, 1.0 );
+         float tornW = mix( ${glx(HEAT.light.coal.wide[0])}, ${glx(HEAT.light.coal.wide[1])}, wNoise( vP * 0.06 + 23.0 ) );
+         float tornLine = 1.0 - smoothstep( tornW, tornW + ${glx(HEAT.light.coal.soft)}, tornF.x );
+         float tornEdge = smoothstep( ${glx(HEAT.light.torn.edge[0])}, ${glx(HEAT.light.torn.edge[1])}, litP * ( 0.7 + 0.6 * wNoise( vP * 0.3 + 91.0 ) ) );
+@@ -1276,6 +1316,8 @@ void main() {
+       {
+         vec2 sq = vP + 10.0 * ( vec2( wNoise( vP * 0.05 + 3.0 ), wNoise( vP * 0.05 + 19.0 ) ) - 0.5 );
+         float seamN = wCrack( sq * ${glx(HEAT.seam.cell)} + 71.0 );
++        // (HEAT.light.forks: no seam burns at a fork.)
++        float seamFork = smoothstep( ${glx(HEAT.light.forks.seam[0])}, ${glx(HEAT.light.forks.seam[1])}, wFork( sq * ${glx(HEAT.seam.cell)} + 71.0 ).y );
+         float seamW = mix( ${glx(HEAT.seam.wide[0])}, ${glx(HEAT.seam.wide[1])}, wNoise( vP * 0.03 + 9.0 ) );
+         float seamLine = 1.0 - smoothstep( seamW, seamW + ${glx(HEAT.seam.soft)}, seamN );
+         float seamHot = 1.0 - smoothstep( ${glx(HEAT.ring[0])} + widen, ${glx(HEAT.isle[0])} + widen, isleN );
+@@ -1291,6 +1333,7 @@ void main() {
+         // about half of 10106's red on 10238, about a quarter on 10370.) The bed's light falls on the one curve of the heat, the veins' own.
+         float lightL = wHeatLeftAt( vP, uFrame );
+         float halo = 1.0 - smoothstep( seamW, seamW + ${glx(HEAT.light.halo)}, seamN );
++        halo *= seamFork;
+         vec2 pl1 = ( vP - vec2( ${glx(HEAT.light.places[0][0])}, ${glx(HEAT.light.places[0][1])} ) ) / vec2( ${glx(HEAT.light.places[0][2])}, ${glx(HEAT.light.places[0][3])} ), pl2 = ( vP - vec2( ${glx(HEAT.light.places[1][0])}, ${glx(HEAT.light.places[1][1])} ) ) / vec2( ${glx(HEAT.light.places[1][2])}, ${glx(HEAT.light.places[1][3])} );
+         float placed = max( ${glx(HEAT.light.places[0][4])} * exp( -dot( pl1, pl1 ) ), ${glx(HEAT.light.places[1][4])} * exp( -dot( pl2, pl2 ) ) ) * min( 1.0, 0.5 + 0.9 * beds );
+         // (The sheet critic, 3:51 PM MT, December 2: the coal bed carried east in two or three unlike lengths with crust between. MEASURED 7:08 PM MT on the marked frame
+@@ -1328,19 +1371,22 @@ ${HEAT.light.upper.map((m) => `        { vec2 pm = ( vP - vec2( ${glx(m[0])}, ${
+         }
+         // The arms of a fork are unlike: a seam burns brighter in one stretch than in the next.
+         float arm = mix( ${glx(HEAT.light.arms[0])}, ${glx(HEAT.light.arms[1])}, smoothstep( 0.3, 0.7, wNoise( vP * 0.04 + 57.0 ) ) );
++        arm *= seamFork;
+         // The bed's outer edge is ragged, and a lump of dark crust stands into it here and there.
+         float footN = ${glx(HEAT.light.foot[1])} * ( wNoise( vec2( along * 0.07, 3.0 + 4.0 * sign( acr0 ) ) ) - 0.5 ) + ${glx(HEAT.light.foot[2])} * smoothstep( 0.62, 0.72, wNoise( vec2( along * 0.024, 9.0 + 4.0 * sign( acr0 ) ) ) );
+         float footK = smoothstep( 0.0, 0.07, warm - ${glx(HEAT.light.foot[0])} - footN ) * ( ${glx(1 - HEAT.light.rim)} + ${glx(HEAT.light.rim)} * smoothstep( 0.0, 0.3, warm - ${glx(HEAT.light.foot[0])} - footN ) );
+         // Inside a further bed (HEAT.light.more) the light is coals: small lumps of crust, a bright crack between two of them here and there, a dull red on a lump or two.
+         float coalUp = mix( 1.0, ${glx(HEAT.light.upCell)}, upperK );
+         vec3 coalF = wFork( ( vP + 3.0 * ( vec2( wNoise( vP * 0.13 + 7.0 ), wNoise( vP * 0.13 + 31.0 ) ) - 0.5 ) ) * ${glx(HEAT.light.coal.cell)} * coalUp + 113.0 );
++        coalF = wLumps( coalF, vP, coalUp );
+         float coalW = mix( ${glx(HEAT.light.coal.wide[0])}, ${glx(HEAT.light.coal.wide[1])}, wNoise( vP * 0.06 + 23.0 ) ) * coalUp;
+         float coalLine = 1.0 - smoothstep( coalW, coalW + ${glx(HEAT.light.coal.soft)} * coalUp, coalF.x );
+         float coalLit = smoothstep( ${glx(HEAT.light.coal.lit[0])}, ${glx(HEAT.light.coal.lit[1])}, wNoise( vP * 0.1 + 41.0 ) + ${glx(HEAT.light.upLit)} * upperK );
+         float coalLip = 1.0 - smoothstep( coalW, coalW + ${glx(HEAT.light.coal.lip[1])}, coalF.x );
++        float coalFork = smoothstep( ${glx(HEAT.light.forks.coal[0])}, ${glx(HEAT.light.forks.coal[1])}, coalF.y );
+         // (HEAT.light.net: lit seams and joints in pieces, no net.)
+-        float netK = smoothstep( ${glx(HEAT.light.net.piece[0])}, ${glx(HEAT.light.net.piece[1])}, wNoise( vP * ${glx(HEAT.light.net.fine)} + 151.0 ) );
+-        float coalT = coalLit * ( mix( ${glx(HEAT.light.coal.line[0])}, ${glx(HEAT.light.coal.line[1])}, wNoise( vP * 0.21 + 67.0 ) ) * coalLine * netK + ${glx(HEAT.light.coal.lip[0])} * coalLip * coalLip * ( 1.0 - coalLine ) )
++        float netK = smoothstep( ${glx(HEAT.light.net.piece[0])}, ${glx(HEAT.light.net.piece[1])}, ${glx(1 - HEAT.light.net.wide[1])} * wNoise( vP * ${glx(HEAT.light.net.fine)} + 151.0 ) + ${glx(HEAT.light.net.wide[1])} * wNoise( vP * ${glx(HEAT.light.net.wide[0])} + 97.0 ) );
++        float coalT = coalLit * ( mix( ${glx(HEAT.light.coal.line[0])}, ${glx(HEAT.light.coal.line[1])}, wNoise( vP * 0.21 + 67.0 ) ) * coalLine * coalFork * netK + ${glx(HEAT.light.coal.lip[0])} * coalLip * coalLip * coalFork * ( 1.0 - coalLine ) )
+           + ${glx(HEAT.light.coal.face[2])} * smoothstep( ${glx(HEAT.light.coal.face[0])}, ${glx(HEAT.light.coal.face[1])}, coalF.z ) * ( 1.0 - coalLine ) * ( 0.6 + 0.4 * wNoise( vP * 0.45 + 13.0 ) );
+         float moreK = smoothstep( 0.0, 0.1, lightMore );
+         lightM = lightM * footK * ( 1.0 - moreK ) * wLightOut( vP );
+@@ -1377,6 +1423,7 @@ ${HEAT.light.upper.map((m) => `        { vec2 pm = ( vP - vec2( ${glx(m[0])}, ${
+       // beam and not as it ends. By day (from 10166 on) nothing is changed by this.
+       // (no light of the heat under a lying pane: PANE)
+       glows *= wPaneOut( vP );
++      glows *= ${W_ON}; // SCRATCH-DBG
+       c += glows * max( uDay.x, uAfter ) * inside * smoothstep( 0.02, 0.12, a0 );
+       // (MEASURED on the draw of 10250 with the bed as light: 1 px of the button's 10 px ring redder by 1 level than on the join, 6 film px under the cap. The cause: the
+       // light lay on pale ground and on the veins' own, the sum passed the lens's glow threshold and the lens spread it to the ring.) Within HEAT.coolNear[1] px of the
+@@ -1475,7 +1522,7 @@ ${HEAT.light.upper.map((m) => `        { vec2 pm = ( vP - vec2( ${glx(m[0])}, ${
+       c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ) + vec3( 0.12, 0.018, 0.004 ) * ( 1.0 - smoothstep( 0.05, 0.2, jointD ) ) ) * hotStreak * hotK * ( 1.0 - uDay.x ) * breathe;
+       // (The Builder, 8:09 PM MT: veins long, 150 to 400 px, running along the band and forking.) Three veins on each side of the cut, each a ragged line that wanders along the band and lies lit in long
+       // stretches with dark between; where two wander together they fork. A thin bright core with a little glow round it; never brighter than the button.
+-      float veins = 0.0, veinCore = 0.0, veinBeside = 0.0, veinsP = 0.0;
++      float veins = 0.0, veinCore = 0.0, veinBeside = 0.0, veinsP = 0.0, veinsB = 0.0;
+       for ( int i = 0; i < 3; i++ ) {
+         float fi = float( i ), sd = sign( acr );
+         float lineAt = wide * ( 0.2 + 0.17 * fi ) + ${glf(BAND.vein.wander)} * ( wNoise( vec2( along * 0.011 + fi * 5.3, sd * 3.0 + fi ) ) - 0.5 ) + ${glf(BAND.vein.jag)} * ( wNoise( vec2( along * 0.07, sd * 5.0 + fi * 2.0 ) ) - 0.5 );
+@@ -1487,13 +1534,23 @@ ${HEAT.light.upper.map((m) => `        { vec2 pm = ( vP - vec2( ${glx(m[0])}, ${
+         // (HEAT.light.veinRag: uneven in width, breaking off in short gaps.)
+         float ragW = mix( ${glx(HEAT.light.veinRag.wide[0])}, ${glx(HEAT.light.veinRag.wide[1])}, wNoise( vec2( along / ${glx(HEAT.light.veinRag.wide[2])} + fi * 4.3, sd * 9.0 + 3.0 ) ) );
+         float ragGap = smoothstep( ${glx(HEAT.light.veinRag.gap[0])}, ${glx(HEAT.light.veinRag.gap[1])}, wNoise( vec2( along / ${glx(HEAT.light.veinRag.gap[2])} + fi * 6.7, sd * 8.0 + 5.0 ) ) );
+-        veinsP = max( veinsP, min( 1.0, part ) * lit * ragGap * ( ( 1.0 - smoothstep( 1.0 * ragW, 2.8 * ragW, far ) ) + 0.22 * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
++        // (HEAT.light.brk: short unlike strokes with dark between, no bar.)
++        float brAl = ( along + ${glx(HEAT.light.brk.warp[0])} * ( wNoise( vec2( along / ${glx(HEAT.light.brk.warp[1])} + fi * 2.9, sd * 7.0 + 13.0 ) ) - 0.5 ) ) / ${glx(HEAT.light.brk.cell)};
++        vec2 brId = vec2( floor( brAl ), fi * 7.0 + sd * 3.0 + 0.5 );
++        float brF = fract( brAl ), brS = ${glx(HEAT.light.brk.from[0])} + ${glx(HEAT.light.brk.from[1])} * wHash( brId ), brE = min( 1.0, brS + ${glx(HEAT.light.brk.long[0])} + ${glx(HEAT.light.brk.long[1])} * wHash( brId + 5.7 ) );
++        float brK = step( ${glx(HEAT.light.brk.dark)}, wHash( brId + 11.3 ) ) * smoothstep( brS - 0.05, brS + 0.05, brF ) * ( 1.0 - smoothstep( brE - 0.05, brE + 0.05, brF ) ) * mix( ${glx(HEAT.light.brk.level[0])}, ${glx(HEAT.light.brk.level[1])}, wHash( brId + 23.9 ) );
++        float brG = smoothstep( ${glx(HEAT.light.brk.group[1])}, ${glx(HEAT.light.brk.group[2])}, wNoise( vec2( along / ${glx(HEAT.light.brk.group[0])} + fi * 5.1, sd * 3.0 + 7.0 ) ) );
++        float ragGap0 = ragGap;
++        ragGap *= brK;
++        veinsB = max( veinsB, lit * ( brK * ( 1.0 - smoothstep( 1.0, 2.8, far ) ) + 0.22 * brG * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
++        veinsP = max( veinsP, min( 1.0, part ) * lit * ( ragGap * ( 1.0 - smoothstep( 1.0 * ragW, 2.8 * ragW, far ) ) + 0.22 * ragGap0 * brG * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
+         veinCore = max( veinCore, part * lit * ragGap * ( 1.0 - smoothstep( 0.8 * ragW, 2.4 * ragW, far ) ) );
+-        veinBeside = max( veinBeside, part * lit * ( 1.0 - smoothstep( 2.0, ${glx(HEAT.light.veinFar)}, far ) ) );
++        veinBeside = max( veinBeside, part * lit * mix( ${glx(HEAT.light.brk.side)}, 1.0, brG ) * ( 1.0 - smoothstep( 2.0, ${glx(HEAT.light.veinFar)}, far ) ) );
+       }
+       float veinIn = smoothstep( 26.0, 44.0, off ) * inside * ( 1.0 - smoothstep( wide * 0.66, wide * 0.8, off ) );
+       veins *= veinIn;
+       veinsP *= veinIn;
++      veinsB *= veinIn;
+       // (The Builder: no long veins by day. They burn while the bed is hot and are out as the day returns.)
+       c += vec3( 0.52, 0.15, 0.025 ) * veins * smoothstep( 92.0, 114.0, off ) * hotK * ( 1.0 - uDay.x ) * breathe;
+       // (The sheet critic, 10:31 AM MT, December 2, on sheet 83h: \"The join's long bright seam is covered\"; asked: \"the join's long seam kept seen\", \"hottest (orange into
+@@ -1508,6 +1565,7 @@ ${HEAT.light.upper.map((m) => `        { vec2 pm = ( vP - vec2( ${glx(m[0])}, ${
+         float vbAll = ${glx(HEAT.light.veinBeside)} * veinBeside * veinBeside * veinIn * nearV;
+         float vbNow = vbAll * veinL;
+         vec3 vtF = wFork( ( vP + 3.0 * ( vec2( wNoise( vP * 0.13 + 7.0 ), wNoise( vP * 0.13 + 31.0 ) ) - 0.5 ) ) * ${glx(HEAT.light.coal.cell)} + 113.0 );
++        vtF = wLumps( vtF, vP, 1.0 );
+         float vtW = mix( ${glx(HEAT.light.coal.wide[0])}, ${glx(HEAT.light.coal.wide[1])}, wNoise( vP * 0.06 + 23.0 ) );
+         float vtLine = 1.0 - smoothstep( vtW, vtW + ${glx(HEAT.light.coal.soft)}, vtF.x );
+         float vtEdge = smoothstep( ${glx(HEAT.light.veinTorn.edge[0])}, ${glx(HEAT.light.veinTorn.edge[1])}, vbNow * ( 0.7 + 0.6 * wNoise( vP * 0.3 + 91.0 ) ) );
+@@ -1520,9 +1578,10 @@ ${HEAT.light.upper.map((m) => `        { vec2 pm = ( vP - vec2( ${glx(m[0])}, ${
+         // (one light, not two laid on one another: where the vein's own orange stands the hotter light takes its place and is never under it)
+         // (past the button's reach the vein's own orange lies in the same lengths; outside the cap's ring it cools on the one curve; inside the ring it is the join's)
+         float veinCool = wVeinCool( vP, uFrame );
+-        vec3 veinLit = max( vec3( 0.52, 0.15, 0.025 ) * mix( veins, veinsP, nearV ) * veinCool * ${glx(HEAT.light.vein)} * uAfter, veinGlow );
++        vec3 veinLit = max( vec3( 0.52, 0.15, 0.025 ) * mix( mix( veins, veinsB, smoothstep( ${glx(HEAT.light.brk.near[0])}, ${glx(HEAT.light.brk.near[1])}, dBoxV ) * uAfter ), veinsP, nearV ) * veinCool * ${glx(HEAT.light.vein)} * uAfter, veinGlow );
+         // (The sheet critic, 12:33 PM MT, December 2: a red soft stain with a pale crack on the flat grey band in the east, paint on a top.) No vein is lit on those tops either.
+         veinLit *= mix( 1.0, wLightOut( vP ), uAfter ) * wPaneOut( vP );
++        veinLit *= ${W_ON}; // SCRATCH-DBG
+         c += veinLit;
+         // (the same bound as for the beds: by the button the lit ground stays under the lens's cap, also where a vein crosses a seam)
+         c = mix( c, wCap( c, ${glx(HEAT.cap)} ), uAfter * ( 1.0 - smoothstep( ${glx(HEAT.coolNear[1])}, ${glx(HEAT.coolNear[1] + 60)}, dBoxV ) ) * step( 0.02, veinLit.r ) );
+@@ -1730,7 +1789,7 @@ void main() {
+     float washLeft = 1.0 - clamp( ( ${glx(HEAT.cool[0])} - uHeat ) / ${glx(HEAT.cool[0] - HEAT.cool[1])}, 0.0, 1.0 );
+     // (never lifting a piece over the lens's glow: see HEAT.cap)
+     float litBefore = max( col.r, max( col.g, col.b ) );
+-    col += mix( 0.55 * vec3( ${glx(HEAT.wash[0])}, ${glx(HEAT.wash[1])}, ${glx(HEAT.wash[2])} ), vec3( ${glx(HEAT.washWarm[0])}, ${glx(HEAT.washWarm[1])}, ${glx(HEAT.washWarm[2])} ), heartBy ) * smoothstep( ${glx(HEAT.fresh[0])}, ${glx(HEAT.fresh[1])}, uHeat ) * uAfter * washLeft * inBed * vFar * ( 1.0 - vKept ) * lowK * ( side * ( 0.35 + 0.65 * rough ) + ${glx(HEAT.washUnder)} * under + 0.12 * top ) * ( clay * 4.0 + ${glx(HEAT.washGrey)} );
++    col += mix( 0.55 * vec3( ${glx(HEAT.wash[0])}, ${glx(HEAT.wash[1])}, ${glx(HEAT.wash[2])} ), vec3( ${glx(HEAT.washWarm[0])}, ${glx(HEAT.washWarm[1])}, ${glx(HEAT.washWarm[2])} ), heartBy ) * smoothstep( ${glx(HEAT.fresh[0])}, ${glx(HEAT.fresh[1])}, uHeat ) * uAfter * ${W_ON} * washLeft * inBed * vFar * ( 1.0 - vKept ) * lowK * ( side * ( 0.35 + 0.65 * rough ) + ${glx(HEAT.washUnder)} * under + 0.12 * top ) * ( clay * 4.0 + ${glx(HEAT.washGrey)} );
+     col = wCap( col, max( litBefore, ${glx(HEAT.cap)} ) );
+   }
+   // The hole's light: on the underside and low on the broken faces that look into it; none on the top.
+diff --git a/tests/c8-wounds-heat.test.ts b/tests/c8-wounds-heat.test.ts
+index f398fade..34e25847 100644
+--- a/tests/c8-wounds-heat.test.ts
++++ b/tests/c8-wounds-heat.test.ts
+@@ -419,4 +419,108 @@ describe('the heat the finishing blast leaves in the ground', () => {
+     expect(rag.gap[1]).toBeGreaterThan(rag.gap[0])
+     expect(src).toContain('veinCore = max( veinCore, part * lit * ragGap * ( 1.0 - smoothstep( 0.8 * ragW, 2.4 * ragW, far ) ) );')
+   })
++
++  it("state C4 takes away and breaks up only: two places out, no fork burning, the light beside a seam a lip, the net in unlike pieces, the veins in short strokes under 5 px wide, lumps of three sizes (the sheet critic on sheets 93a and 93b, 11:13 PM MT, December 2)", () => {
++    // (The critic: "it only takes away and breaks up, no new light": "(a) the light round the stone out, both X's (film (598, 490) and about x 707); (b) the bar at x 633
++    // to 673 broken or out (I measure 42 by 11 px); (c) on 10106 lumps of unlike size, a few large, many small, none in rows, the left smear out; (d) the level band at the
++    // top of the strip out or broken; (e) the dashes fewer and unlike, or out". The Builder, 11:18 PM MT: never yellow, no level raised, only falling.)
++    const L = HEAT.light, src = readFileSync(new URL('../src/arena/wounds/stuff.ts', import.meta.url), 'utf8')
++    // (a) The two places, in arena px (film x - 660, 270 - film y in the walk's view), each dark for 14 px or more round its middle, and clear of the button's ring.
++    expect(L.out.length).toBe(2)
++    for (const [film, o] of [[[598, 490], L.out[0]!], [[707, 490], L.out[1]!]] as const) {
++      expect(Math.abs(o[0] - (film[0] - 660))).toBeLessThanOrEqual(6)
++      expect(Math.abs(o[1] - (270 - film[1]))).toBeLessThanOrEqual(6)
++      // (wLightOut: nothing where exp(-d2) > 0.6, d < 0.71 of the half size)
++      expect(0.71 * Math.min(o[2], o[3])).toBeGreaterThanOrEqual(12)
++      expect(Math.max(o[2], o[3])).toBeLessThanOrEqual(30)
++      // The whole button with its dark rim is film x 566 to 752, y 344 to 418: the place's soft edge (1.27 of its half height) ends under it.
++      expect(270 - (o[1] + 1.27 * o[3])).toBeGreaterThan(418 + 30)
++    }
++    // No fork burns: a seam and a coals' joint are dark at the place where three meet, and the light beside a seam goes with it.
++    for (const f of [L.forks.seam, L.forks.coal]) { expect(f[0]).toBeGreaterThanOrEqual(0.1); expect(f[1]).toBeGreaterThan(f[0]) }
++    expect(src).toContain('float seamFork = smoothstep( ${glx(HEAT.light.forks.seam[0])}, ${glx(HEAT.light.forks.seam[1])}, wFork( sq * ${glx(HEAT.seam.cell)} + 71.0 ).y );')
++    expect(src).toContain('        arm *= seamFork;\n')
++    expect(src).toContain('        halo *= seamFork;\n')
++    expect(src).toContain('* coalLine * coalFork * netK + ${glx(HEAT.light.coal.lip[0])} * coalLip * coalLip * coalFork * ( 1.0 - coalLine ) )')
++    // (e) The light beside a seam is a lip of 6 px or less (the seams' unit is 1 / HEAT.seam.cell px), no field for the net to cut into dashes; the net lets fewer
++    // pieces through than in state C3 and has a wider noise in it.
++    expect(L.halo / HEAT.seam.cell).toBeLessThanOrEqual(6)
++    expect(L.net.piece[0]).toBeGreaterThanOrEqual(0.54)
++    expect(L.net.wide[1]).toBeGreaterThanOrEqual(0.3)
++    expect(L.net.wide[1]).toBeLessThanOrEqual(0.6)
++    expect(L.net.wide[0]).toBeLessThan(L.net.fine / 2)
++    // (b), (d) The veins. The core's WHOLE width is 2 * 2.4 * most (the older pin above read the half as the whole): under 5 px.
++    expect(2 * 2.4 * L.veinRag.wide[1]).toBeLessThanOrEqual(5)
++    expect(L.veinRag.wide[1] / L.veinRag.wide[0]).toBeGreaterThanOrEqual(2)
++    // Short unlike strokes: a dark gap between any two (a stroke begins past its cell's start and never passes its end), none over 15 px even where the noise
++    // stretches a cell most (a value noise's steepest slope is 1.5 a wave), a share of the cells dark, and no stroke brighter than the vein was.
++    const b = L.brk
++    expect(b.from[0]).toBeGreaterThanOrEqual(0.15)
++    expect(b.from[0] + b.from[1]).toBeLessThan(0.9)
++    const stretch = 1 / (1 - 1.5 * b.warp[0] / b.warp[1])
++    expect(b.cell * (1 - b.from[0]) * stretch).toBeLessThanOrEqual(15)
++    // (MEASURED on draw g25: strokes of 1 to 9 px on a core of up to 4.8 px stood as upright ticks.) No stroke is shorter than the widest core is wide, and the
++    // longest is twice the shortest or more.
++    expect(b.cell * b.long[0]).toBeGreaterThanOrEqual(2 * 2.4 * L.veinRag.wide[1])
++    expect((b.long[0] + b.long[1]) / b.long[0]).toBeGreaterThanOrEqual(2)
++    expect(b.dark).toBeGreaterThanOrEqual(0.25)
++    expect(b.dark).toBeLessThanOrEqual(0.6)
++    expect(b.level[1]).toBeLessThanOrEqual(1)
++    expect(b.level[0]).toBeLessThan(b.level[1])
++    expect(b.side).toBeLessThanOrEqual(1)
++    // The vein nearest the button breaks the same way only outside the whole button's ring (its corner lies up to 29 arena px off the cap's box) and outside
++    // the px where the veins are the join's to the px (veinRing[0]).
++    expect(b.near[0]).toBeGreaterThanOrEqual(L.veinRing[0] + 4)
++    expect(b.near[0]).toBeGreaterThan(29)
++    expect(b.near[1]).toBeGreaterThan(b.near[0])
++    expect(src).toContain('        ragGap *= brK;\n')
++    expect(src).toContain('veinBeside = max( veinBeside, part * lit * mix( ${glx(HEAT.light.brk.side)}, 1.0, brG ) * ( 1.0 - smoothstep( 2.0, ${glx(HEAT.light.veinFar)}, far ) ) );')
++    expect(src).toContain('mix( mix( veins, veinsB, smoothstep( ${glx(HEAT.light.brk.near[0])}, ${glx(HEAT.light.brk.near[1])}, dBoxV ) * uAfter ), veinsP, nearV ) * veinCool')
++    expect(src).toContain('veinsB = max( veinsB, lit * ( brK * ( 1.0 - smoothstep( 1.0, 2.8, far ) ) + 0.22 * brG * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );')
++    expect(src).toContain('veinsP = max( veinsP, min( 1.0, part ) * lit * ( ragGap * ( 1.0 - smoothstep( 1.0 * ragW, 2.8 * ragW, far ) ) + 0.22 * ragGap0 * brG * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );')
++    // The light beside a vein and its soft glow lie in groups (a smooth noise along the vein), not cut by the strokes: no upright ticks.
++    expect(b.group[2]).toBeGreaterThan(b.group[1])
++    expect(b.group[0]).toBeGreaterThanOrEqual(1.5 * b.cell)
++    // (e) The strewn dashes are the join's flecks on the kept ground. Outside the ring, south of the button's own height and well clear of the words (arena y 162
++    // to 181), they stand only in patches: a factor of at most 1, eased in with the walk; in the ring and with the heat off it is not there.
++    const ft = L.fleckThin
++    expect(ft[2]).toBeGreaterThan(ft[1])
++    expect(ft[1]).toBeGreaterThanOrEqual(0.4)
++    expect(ft[3]).toBeLessThanOrEqual(162 - 60)
++    expect(src).toContain('mix( wave, ${glx(HEAT.light.fleckStill)}, calm ) * mix( 1.0, wVeinLeft( p, frame ), ring ) * thin')
++    expect(src).toContain('  float thin = mix( 1.0, smoothstep( ${glx(HEAT.light.fleckThin[1])}, ${glx(HEAT.light.fleckThin[2])}, wNoise( p * ${glx(HEAT.light.fleckThin[0])} + 301.0 ) ), calm * ( 1.0 - smoothstep( ${glx(HEAT.light.fleckThin[3] - 20)}, ${glx(HEAT.light.fleckThin[3])}, p.y ) ) );')
++    // The stroke's own factor, in numbers, is never over 1 for any cell: it only takes away.
++    const ss = (a: number, c: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (c - a))); return t * t * (3 - 2 * t) }
++    let most = 0, dark = 0, seen = 0
++    for (let h1 = 0; h1 <= 1; h1 += 0.1) for (let h2 = 0; h2 <= 1; h2 += 0.1) for (let h3 = 0; h3 <= 1; h3 += 0.1) for (let f = 0; f < 1; f += 0.02) {
++      const s0 = b.from[0] + b.from[1] * h1, e = Math.min(1, s0 + b.long[0] + b.long[1] * h2)
++      const k = ss(s0 - 0.05, s0 + 0.05, f) * (1 - ss(e - 0.05, e + 0.05, f)) * (b.level[0] + (b.level[1] - b.level[0]) * h3)
++      most = Math.max(most, k); seen++
++      if (f < b.from[0] - 0.05) { dark++; expect(k).toBe(0) }
++    }
++    expect(most).toBeLessThanOrEqual(1)
++    expect(most).toBeGreaterThan(0.9)
++    expect(dark).toBeGreaterThan(1000)
++    expect(seen).toBeGreaterThan(60000)
++    // (c) Lumps of three sizes: a few large (twice the middle size or more), many small; a dark joint where two sizes meet; all three uses of the lumps take them.
++    const z = L.sizes
++    expect(1 / z.big[1]).toBeGreaterThanOrEqual(1.8)
++    expect(z.small[1]).toBeGreaterThanOrEqual(1.25)
++    expect(z.small[0]).toBeLessThan(z.big[0])
++    // (the sizes' noise lies round 0.5: fewer places over big[0] than under small[0])
++    expect(z.big[0] - 0.5).toBeGreaterThan(0.5 - z.small[0])
++    expect(z.joint).toBeGreaterThan(0)
++    expect(src).toContain('  G.x = min( G.x, ${glx(HEAT.light.sizes.joint)} * min( abs( n - ${glx(HEAT.light.sizes.big[0])} ), abs( n - ${glx(HEAT.light.sizes.small[0])} ) ) );')
++    expect(src).toContain('        tornF = wLumps( tornF, vP, 1.0 );\n')
++    expect(src).toContain('        vtF = wLumps( vtF, vP, 1.0 );\n')
++    expect(src).toContain('        coalF = wLumps( coalF, vP, coalUp );\n')
++    // No level is raised by it: the levels of state C3 stand (line, beside, the coals' and the cores' own, the hottest the light may be).
++    expect(L.line).toBe(2.1)
++    expect(L.beside).toBe(1.7)
++    expect(L.coal.line).toEqual([1.1, 2.0])
++    expect(L.cores.level).toEqual([0.38, 0.95])
++    expect(L.most).toEqual([0.8, 2.0])
++    expect(L.veinHot).toBe(1.5)
++    expect(L.veinBeside).toBe(0.6)
++  })
+ })
+diff --git a/tests/zz-corner.test.ts b/tests/zz-corner.test.ts
+new file mode 100644
+index 00000000..d4533b46
+--- /dev/null
++++ b/tests/zz-corner.test.ts
+@@ -0,0 +1,21 @@
++import { it } from 'vitest'
++import { PAGE } from '../src/arena/layout'
++import { filmLens } from '../src/boss/film/shots'
++import { HOLES, slamPlates, slamTipped, slamFront, slamNear, slamRubble, wedgesOf, rubbleOf, trench, trenchRubble } from '../src/arena/wounds/plan'
++import { heaveSlabs, heaveRocks } from '../src/arena/wounds/heave'
++import { pillarCuts, stumpRubble } from '../src/arena/wounds/cuts'
++import { furrowPlates, furrowLifts, furrowChunks, furrowBow, furrowWake, furrowSlag } from '../src/arena/wounds/furrow'
++it('prints', () => {
++  const F = Number(process.env.ZF ?? 10250), box = (process.env.ZB ?? '860,430,960,540').split(',').map(Number)
++  const film = (x: number, y: number) => [Math.round((x + PAGE.w / 2 - 960) * 0.985 + 659), Math.round((PAGE.h / 2 - y - 650) * 0.985 + 378.5), 1] as const
++  console.log('LENS', F, filmLens(F))
++  const foot = HOLES.findIndex((o) => o.kind === 'slam')
++  const show = (name: string, list: readonly any[]) => { list.forEach((w, i) => { const f = film(w.x, w.y); if (f[2] > 0 && f[0] > box[0]! - 40 && f[0] < box[2]! + 40 && f[1] > box[1]! - 40 && f[1] < box[3]! + 40) console.log(`NEAR ${name} #${i} film (${f[0]},${f[1]}) page (${Math.round(w.x + PAGE.w / 2)},${Math.round(PAGE.h / 2 - w.y)}) long ${w.long?.toFixed(0)} wide ${w.wide?.toFixed(0)} thick ${w.thick?.toFixed(1)} size ${w.size?.toFixed(0)} tip ${w.tip?.toFixed(2)} born ${w.born ?? w.from} gone ${w.gone} low ${w.low} heave ${w.heave} waist ${w.waist?.toFixed?.(0)} how ${w.how}`) }) }
++  show('slamPlates', slamPlates(foot)); show('tipped', slamTipped(foot)); show('front', slamFront(foot)); show('near', slamNear(foot)); show('slamRubble', slamRubble(foot))
++  show('heaveSlabs', heaveSlabs(foot)); show('heaveRocks', heaveRocks(foot))
++  HOLES.forEach((o, n) => { show(`wedges of hole ${n} ${o.kind}`, wedgesOf(o, n)); show(`rubble of hole ${n} ${o.kind}`, rubbleOf(o, n)) })
++  HOLES.forEach((o, n) => { const f = film(o.x, o.y); if (f[0] > box[0]! - 80 && f[0] < box[2]! + 80 && f[1] > box[1]! - 80 && f[1] < box[3]! + 80) console.log(`NEAR hole ${n} ${o.kind} film (${f[0]},${f[1]}) r ${o.r} born ${o.born}`) })
++  show('trenchRubble', trenchRubble(trench()))
++  const cuts = pillarCuts(); show('pillarCuts', cuts); cuts.forEach((c, i) => show(`stump ${i}`, stumpRubble(c)))
++  show('furrowPlates', furrowPlates()); show('furrowLifts', furrowLifts()); show('furrowChunks', furrowChunks()); show('furrowBow', furrowBow()); show('furrowWake', furrowWake()); show('furrowSlag', furrowSlag())
++})
+diff --git a/tests/zz-lifts.test.ts b/tests/zz-lifts.test.ts
+new file mode 100644
+index 00000000..2789ccdf
+--- /dev/null
++++ b/tests/zz-lifts.test.ts
+@@ -0,0 +1,9 @@
++import { it } from 'vitest'
++import { PAGE } from '../src/arena/layout'
++import { furrowLifts } from '../src/arena/wounds/furrow'
++it('prints', () => {
++  const walk = (x: number, y: number) => [Math.round((x - 960) * 0.985 + 659), Math.round((y - 650) * 0.985 + 378.5)]
++  const all = furrowLifts() as any[]
++  console.log('LIFTS', all.length, 'broken', all.filter((w) => w.broken).length, 'gone', all.filter((w) => w.gone !== undefined).length)
++  all.forEach((w, i) => { const px = w.x + PAGE.w / 2, py = PAGE.h / 2 - w.y; if (w.broken) console.log(`BROKEN ${i} page (${px.toFixed(0)},${py.toFixed(0)}) walk film (${walk(px, py).join(',')}) long ${w.long.toFixed(0)} wide ${w.wide.toFixed(0)} thick ${w.thick.toFixed(1)} tip ${w.tip.toFixed(2)} from ${w.from}`) })
++})
+diff --git a/tests/zz-pile.test.ts b/tests/zz-pile.test.ts
+new file mode 100644
+index 00000000..9e32c355
+--- /dev/null
++++ b/tests/zz-pile.test.ts
+@@ -0,0 +1,16 @@
++import { it } from 'vitest'
++import { PAGE } from '../src/arena/layout'
++import { HOLES, slamNear, slamRubble, rubbleOf, trench, trenchRubble, type Lump } from '../src/arena/wounds/plan'
++it('prints', () => {
++  const foot = HOLES.findIndex((o) => o.kind === 'slam')
++  const all: { name: string; l: Lump }[] = []
++  const add = (name: string, list: readonly Lump[]) => list.forEach((l, i) => all.push({ name: `${name}#${i}`, l }))
++  if (foot >= 0) { add('slamNear', slamNear(foot)); add('slamRubble', slamRubble(foot)) }
++  HOLES.forEach((o, n) => add(`rubble${n}${o.kind}`, rubbleOf(o, n)))
++  add('trenchRubble', trenchRubble(trench()))
++  const piles = new Map<string, { name: string; l: Lump }[]>()
++  for (const a of all) { const k = `${Math.round((a.l.x + PAGE.w / 2) / 3)},${Math.round((PAGE.h / 2 - a.l.y) / 3)}`; piles.set(k, [...(piles.get(k) ?? []), a]) }
++  let n = 0
++  for (const [k, v] of piles) if (v.length >= 3) { n++; console.log(`PILE page (${Math.round(v[0]!.l.x + PAGE.w / 2)},${Math.round(PAGE.h / 2 - v[0]!.l.y)}) ${v.length} pieces: ${v.map((a) => `${a.name} ${a.l.size.toFixed(0)}px b${Math.round(a.l.born)}`).join(', ')}`.slice(0, 600)) }
++  console.log('PILES', n, 'of', all.length, 'pieces')
++})
+diff --git a/tests/zz-rests.test.ts b/tests/zz-rests.test.ts
+new file mode 100644
+index 00000000..26f47992
+--- /dev/null
++++ b/tests/zz-rests.test.ts
+@@ -0,0 +1,12 @@
++import { it } from 'vitest'
++import { writeFileSync } from 'node:fs'
++import { HOLES, slamNear, slamRubble, rubbleOf, trench, trenchRubble, type Lump } from '../src/arena/wounds/plan'
++it('prints', () => {
++  const foot = HOLES.findIndex((o) => o.kind === 'slam')
++  const out: string[] = []
++  const add = (name: string, list: readonly Lump[]) => list.forEach((l, i) => out.push(`${name}#${i} ${l.x.toFixed(2)} ${l.y.toFixed(2)} ${l.size.toFixed(2)} ${Math.round(l.born)}`))
++  if (foot >= 0) { add('slamNear', slamNear(foot)); add('slamRubble', slamRubble(foot)) }
++  HOLES.forEach((o, n) => add(`rubble${n}${o.kind}`, rubbleOf(o, n)))
++  add('trenchRubble', trenchRubble(trench()))
++  writeFileSync(process.env.ZOUT!, out.join('\n') + '\n')
++})

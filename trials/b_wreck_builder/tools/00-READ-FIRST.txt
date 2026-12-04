@@ -1,0 +1,6 @@
+AFTER A SHORTENING: THE VERY FIRST COMMAND IS THE READING OF IN-FORCE.md, WHOLE. NOT the fight END, NOT a measure, NOT a sheet, NOT a delete, NOT a draw.
+(the lead, 10:24 PM MT Dec 3; LATE SIX TIMES: the fifth at 10:48 PM, read 10:51 PM after END, measure, sheet 7, delete and a launch; the SIXTH at about 11:20 PM, read 11:23 PM after sheet 8, a delete, a launch and a START to the fight. Told to the lead 11:28 PM.)
+TIMES TO THE FIGHT: read the clock FIRST, in its own command, then write the time. Never send the message beside the clock read.
+
+STOP (the lead, 12:19 AM MT Dec 4): every trial on the old fight is stopped; Brandon gave the fight and the pinball scene a clean slate at 11:48 PM MT Dec 3. DRAW NOTHING MORE. Order 677 (stop, push, disk, capability note) comes through /root/brief_clerk; it is the lead's order.
+Saved in hand at 12:19 AM MT: /home/user/workspace/wja-scratch/c8/wreck/patches/order674-wreck-fall-trial-in-hand-on-bd814772.patch (md5 82a50a69402e56e7dee452aaa2477739, 104,376 bytes, 1,290 lines, five files under src/arena/wounds; dry run on the clean tree EXIT 0; it needs the boss's trial 16 beside it to compile) and patches/order674-fall-in-hand.ts (md5 a9637ccfdef71adcd16d138d19ba3fd3). In no commit, not pushed.
