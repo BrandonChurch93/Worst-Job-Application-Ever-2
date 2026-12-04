@@ -7,11 +7,23 @@ import * as fx from '../kit/fx'
 import { NAMES, RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringFrom, ringGone, ringLit } from './table'
 
 const OFFICE = 1
-// The sparks where he touches a thing: each burst's number among the bursts, in how many frames it is past its peak, and how many frames it is
-// drawn (no specks drift on after). The Street slingshot's burst is the crack's cause seen, quick so that it does not outshine the door; the Office
-// slingshots throw the same; the wire's is drawn on its own frame and the next only (T48, point 4: the eye is on the door's leaf as it comes
-// down; point 6: a flash is in the picture two frames running).
-const SPARK = { wire: 900, wireQuick: 1, wireLasts: 2, crack: 901, crackQuick: 3, crackLasts: 12, office: 910, officeLasts: 8 }
+// WHERE HE TOUCHES A THING (rulings 4, L; T48, points 1, 4 and 6): the kit's flash of a blow (fx.blow: full on the blow's own frame and in the
+// picture on the next) and, on a slingshot's kick, the kit's quick burst of sparks after it. For each: its number on the list, the flash's size
+// (a share, 1 about a ball and a half across) and how many frames the flash and the burst are drawn; no speck drifts on after. The Street
+// slingshot's is the crack's cause seen; the Office slingshots throw a smaller one on each kick on the way round the cups; the dead flipper's
+// knock and the wire's foot get the small flash alone, on two frames (nothing of the wire's is left on houseMouth: the eye is on the door's leaf).
+const HIT = {
+  quick: 3,
+  // How far from his middle the flash lies, toward the thing that struck him (his own half width: on its own frame the flash is beside him on the
+  // thing, not inside his glass).
+  off: 0.5,
+  crack: { id: 901, size: 1, flash: 6, burst: 12 },
+  office: { id: 910, size: 0.6, flash: 4, burst: 8 },
+  knock: { id: 902, size: 0.8, flash: 2 },
+  wire: { id: 900, size: 0.5, flash: 2 }
+}
+// The coins a cup pays on a blow: how many, and their size against the table's coin.
+const COIN = { count: 4, size: 0.7 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
 const COAL = { wisp: 0.25, glow: 0.8 }
 // Where the paper blows: the middle of the Office board, down its tier; the share of its sheets that are drawn at all; and how the sheets nearer
@@ -32,12 +44,14 @@ export const draw: Draw = ({ n }, out) => {
   const was = (back: number): fx.Place => ballAt(n - back)
   const storm = frame('stormStart'), kick = frame('tripleKick')
 
-  // 1. COFFEE jumps from a cup on each of its blows, away from him, and coins pop (the coins are the kit's stand-in today).
+  // 1. COFFEE jumps from a cup on each of its blows, away from him. COINS pop from the cup while the job pays: on the blows before the storm
+  //    only, a few and small, none drawn over him, and none after the triple kick (the pay-out kit's coins lie 84 frames; in the storm the picture
+  //    is the lightning's and the paper's, and in the fall the ringed flipper is the one orange thing).
   cupBlows().forEach((b, i) => {
     for (const cup of b.all ? cups : cups.filter((c) => c.id === b.id)) {
       const id = i * cups.length + cups.indexOf(cup)
       fx.coffee(out, { id, cup: cup.id, ball: ballAt(b.n), age: n - b.n })
-      fx.coins(out, { id, at: { x: cup.c[0], y: cup.c[1], z: floorZ(OFFICE) }, age: n - b.n })
+      if (b.n < storm && n < kick) fx.coins(out, { id, at: { x: cup.c[0], y: cup.c[1], z: floorZ(OFFICE) }, age: n - b.n, count: COIN.count, size: COIN.size, ball })
     }
   })
 
@@ -73,18 +87,28 @@ export const draw: Draw = ({ n }, out) => {
   if (n >= ringLit() && n < crack) fx.flipperRing(out, { ...ring, state: 'lit', k: 1 })
   if (n >= crack && n < ringGone()) fx.flipperRing(out, { ...ring, state: 'out', k: (n - crack) / RING.die })
 
-  // 6. SPARKS WHERE HE TOUCHES A THING (rulings 4, L; he touches no rail in this fall): a burst on the right Street slingshot at his place on the
-  //    crack's own frame (T35, point 1: the quarter turn has its cause seen), and a small one where he crosses the wire's foot (wireHop). The
-  //    slingshot left lit behind him and the firehouse's red are the table lights'; nothing here lights them.
-  //    The Office's own slingshots throw the same quick burst on each of their kicks on the way round the cups (slingOffice.N).
-  const hit = ballAt(crack)
-  listOf('slingOffice').forEach((e, i) => {
-    const b = ballAt(e.n)
-    if (n >= e.n && n < e.n + SPARK.officeLasts) fx.sparks(out, { id: SPARK.office + i, at: { x: b.x, y: b.y }, age: n - e.n, quick: SPARK.crackQuick })
-  })
-  if (n >= crack && n < crack + SPARK.crackLasts) fx.sparks(out, { id: SPARK.crack, at: { x: hit.x, y: hit.y }, age: n - crack, quick: SPARK.crackQuick })
-  if (has(NAMES.wireHop)) {
-    const hop = at(NAMES.wireHop), w = ballAt(hop)
-    if (n >= hop && n < hop + SPARK.wireLasts) fx.sparks(out, { id: SPARK.wire, at: { x: w.x, y: w.y }, age: n - hop, quick: SPARK.wireQuick })
+  // 6. WHERE HE TOUCHES A THING (he touches no rail in this fall): a flash at his place on the blow's own frame, and from a slingshot a burst of
+  //    sparks: the Office's slingshots on the way round the cups (slingOffice.N), the dead flipper's tip (try2Pass), the right Street slingshot
+  //    (slingCrack; T35, point 1: the quarter turn has its cause seen), the wire's foot (wireHop). The slingshot's lamp left lit behind him and the
+  //    firehouse's red are the table lights'; nothing here lights them. The puff of dust on streetLand waits for the kit's puff.
+  const flash = (id: number, m: number, size: number, frames: number): void => {
+    if (n < m || n >= m + frames) return
+    // The thing lies against the turn it gave him: the turn is his heading after the blow less his heading before it.
+    const b = ballAt(m), v0 = ballAt(m - 1), v1 = ballAt(m + 1)
+    const tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty)
+    const k = t > 1e-6 ? HIT.off / t : 0
+    fx.blow(out, { id, at: { x: b.x - tx * k, y: b.y - ty * k, z: b.z }, age: n - m, size, frames })
   }
+  const burst = (id: number, m: number, frames: number): void => {
+    const b = ballAt(m)
+    if (n >= m && n < m + frames) fx.sparks(out, { id, at: { x: b.x, y: b.y }, age: n - m, quick: HIT.quick })
+  }
+  listOf('slingOffice').forEach((e, i) => {
+    flash(HIT.office.id + i, e.n, HIT.office.size, HIT.office.flash)
+    burst(HIT.office.id + i, e.n, HIT.office.burst)
+  })
+  flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
+  flash(HIT.crack.id, crack, HIT.crack.size, HIT.crack.flash)
+  burst(HIT.crack.id, crack, HIT.crack.burst)
+  if (has(NAMES.wireHop)) flash(HIT.wire.id, at(NAMES.wireHop), HIT.wire.size, HIT.wire.flash)
 }
