@@ -43,7 +43,7 @@ export const bareAt = (n: number): number => {
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const LEAN = { on: false as boolean } as const
-export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.62, 0.3] as [number, number, number], lit: [1, 0.44, 0.14] as [number, number, number], power: 2.4, reach: 300, high: 46 }, deck: 0.5 } as const
+export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.48, 0.15] as [number, number, number], own: 0.8, power: 0.7, reach: 260, high: 40 }, deck: 0.5 } as const
 
 type Basic = THREE.MeshBasicMaterial
 const isBasic = (m: unknown): m is Basic => !!m && (m as Basic).isMeshBasicMaterial === true
@@ -221,7 +221,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     glint.visible = flash > 0.01
     glint.position.x = (shut - 0.5) * (BTN.w + 2 * LID.over) * GLINT.reach
     glintMat.color.setRGB(GLINT.colour[0] * flash, GLINT.colour[1] * flash, GLINT.colour[2] * flash)
-    const bare = Math.min(1, Math.max(0, s.bare ?? 0))
+    const bare = Math.min(1, Math.max(0, s.bare ?? 0, WHITE.lamp ? WHITE.glow.own * Math.min(1, s.white) : 0))
     if (bare > 0) {
       const b = kit.button, e = b.emissive, rest = 1 - bare, dull = 1 - bare * (1 - BARE.gloss)
       e.setRGB(e.r * rest + BARE.own[0] * bare, e.g * rest + BARE.own[1] * bare, e.b * rest + BARE.own[2] * bare)
@@ -242,9 +242,9 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     white.position.set(button.position.x, button.position.y, button.position.z + 1)
     whiteMat.color.setRGB(WHITE.colour[0] * s.white, WHITE.colour[1] * s.white, WHITE.colour[2] * s.white)
     if (WHITE.lamp && light && shown && s.white > 0) {
-      const L = WHITE.glow, c = L.colour, o = L.lit
+      const L = WHITE.glow
       object.worldToLocal(button.getWorldPosition(capAt))
-      light({ x: capAt.x + 960, y: 540 - capAt.y, z: capAt.z + (BTN.tall + L.high) * K, colour: [c[0] + (o[0] - c[0]) * bare, c[1] + (o[1] - c[1]) * bare, c[2] + (o[2] - c[2]) * bare], power: L.power * s.white, reach: L.reach })
+      light({ x: capAt.x + 960, y: 540 - capAt.y, z: capAt.z + (BTN.tall + L.high) * K, colour: L.colour, power: L.power * s.white, reach: L.reach })
     }
     bores.visible = shown && live && s.bores.some((b) => b > 0)
     boreMats.forEach((m, i) => { const b = Math.max(0, s.bores[i] ?? 0); m.color.setRGB(BORE.hot[0] * b, BORE.hot[1] * b, BORE.hot[2] * b) })
