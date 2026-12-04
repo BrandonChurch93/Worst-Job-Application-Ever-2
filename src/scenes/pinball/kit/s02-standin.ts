@@ -164,7 +164,7 @@ const CLOSE = 36
 // the aim leans from him to the left flipper's tip before the crack; and the door's middle, where the aim rests.
 const FALL = {
   eye: { tripleKick: [MID + 2.4, Y1 + 11.4, F1 + 2.8], edge2: [MID + 2.8, Y2 + 4.6, F2 + 3.2], slingCrack: [MID + 2.4, Y2 + 10.9, F2 + 3.2], s03: [MID - 2.9, Y2 + 9.2, F2 + 2] } as Record<string, number[]>,
-  fov: 36, mean: 2, lean: 0.12, door: [5.05, Y2 + 3.85, F2 + 0.6]
+  fov: 36, mean: 2, lean: 0.34, door: [5.05, Y2 + 3.85, F2 + 0.6]
 }
 const FALL_KEYS = ['tripleKick', 'edge2', 'slingCrack', 's03']
 // The eye of the fall's view: one curve through the four places, at rest on the last (a cubic through each pair with the slope of its neighbours).
