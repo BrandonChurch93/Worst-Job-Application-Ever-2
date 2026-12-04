@@ -84,14 +84,17 @@ const VOLLEY = {
 // ---- 31.2 TO 32.4+: IT COMES FOR HIM ----
 // It sets off while its own rockets are still coming down, so that the last of them falls well behind it, and walks to the stand its blow is
 // struck from, under the built pace (the pace eases in and out over `eases` frames); it stands a beat; then its right forefoot rises and WAITS, the legs' lamps and the eye rising through the wait; on `lands` the falling sole meets him in the air, and on the frame after
-// it is down, the lamps at rest, and stays down: the pin.
+// it is down ON HIM, the lamps at rest, and stays there: the pin. He lies under it, so the sole does not reach the floor: it rests `PIN.high` over
+// it (the height asked of the kit's own held foot; the sole's middle then reads 36 over the floor).
 const WALK = { from: '31.2', to: '32.1', stand: { x: 660, y: 704 }, eases: 10 } as const
 // `over`: the frames the legs take from where the walk left them to the borrowed move's own. `lamps`: the groups of the legs' lamps.
 const SLAM = { up: '32.2', waits: '32.3', lands: '32.4+', over: 6, lamps: [0, 1], lit: 1.8, eye: 3, drops: 3 } as const
+const PIN = { high: 33.2 } as const
 // The slam foot, read off the posed figure on its stand: ahead of the hull's middle, to its left, over the floor. `walked` is where the walk
-// leaves it; `down` where the borrowed move starts and ends; `top` where it waits (it rises to it smoothly); `falls` the one frame between.
+// leaves it; `down` where the borrowed move starts and would end on a bare floor; `top` where it waits (it rises to it smoothly). Between `top`
+// and `down` it falls along one straight line, its height by the kit's square law.
 // The figures are of this stand: the feet stand on a grid, and on another stand they differ by a few pixels.
-const SOLE = { walked: [213.6, -164.3, 0], down: [216.5, -142.6, 2.9], top: [181.1, -187.9, 117.8], falls: [189.9, -176.6, 89] } as const
+const SOLE = { walked: [213.6, -164.3, 0], down: [216.5, -142.6, 2.9], top: [181.1, -187.9, 117.8] } as const
 
 // The points of the hull his blows land on: ahead of the middle, to its left, over the floor, at rest.
 export const EVEN_POINTS = { chin: [125, 0, 150], eye: [HULL.eye.fore, 0, HULL.eye.z], face: [HULL.eye.fore, 0, 200] } as const
@@ -166,9 +169,9 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   const [fires, spent] = fired(c)
   const bay = ease((n - c.at(BAY.opens[0])) / (c.at(BAY.opens[1]) - c.at(BAY.opens[0]))) * (1 - ease((n - spent) / BAY.shuts))
   const calls = ease((n - c.at(BAY.opens[0])) / (fires - c.at(BAY.opens[0]))) * (1 - ease((n - spent) / BAY.back))
-  // its own blow: the foot up from `up`, waiting; two frames of fall, the first of them the contact; then down, and it stays down
-  const up = c.at(SLAM.up), down = c.at(SLAM.lands) + 1, hit = HIT.lifted(0)
-  const old = n < up ? null : Math.max(Math.min(OLD.slam(0), OLD.rear(0) + n - up), Math.min(hit, hit + n - down))
+  // its own blow: the foot up from `up`, waiting; two frames of fall, the first of them the contact; then it rests on him
+  const up = c.at(SLAM.up), lands = c.at(SLAM.lands), hit = HIT.lifted(0), held = HIT.lifted(PIN.high)
+  const old = n < up ? null : Math.max(Math.min(OLD.slam(0), OLD.rear(0) + n - up), n <= lands ? hit - 1 + n - lands : hit - 1 + (held - hit + 1) * unit(n - lands))
   const calm = old === null ? 0 : unit(1 - (old - OLD.rear(0)) / SLAM.over)
   const waits = ease((n - c.at(SLAM.waits)) / (c.at(SLAM.lands) - c.at(SLAM.waits))) * (1 - unit((n - c.at(SLAM.lands)) / SLAM.drops))
   const sag = SINKS.by * ease((n - c.at(SINKS.gives)) / SINKS.over) * (1 - ease((n - c.at(SINKS.level[0])) / (c.at(SINKS.level[1]) - c.at(SINKS.level[0])))) + sunk + BAY.braced * calls
@@ -280,7 +283,7 @@ export function evenSole(c: Beats, n: number): V3 | null {
   const b = evenBody(c, n)
   if (b.old === null) return null
   const top = OLD.slam(0), hit = HIT.lifted(0), lerp = (a: readonly number[], z: readonly number[], u: number): number[] => a.map((v, i) => v + (z[i]! - v) * unit(u))
-  const moved = b.old <= top ? lerp(SOLE.down, SOLE.top, ease((b.old - OLD.rear(0)) / (OLD.rear(1) - OLD.rear(0)))) : b.old <= hit - 1 ? lerp(SOLE.top, SOLE.falls, (b.old - top) / (hit - 1 - top)) : lerp(SOLE.falls, SOLE.down, b.old - (hit - 1))
+  const moved = b.old <= top ? lerp(SOLE.down, SOLE.top, ease((b.old - OLD.rear(0)) / (OLD.rear(1) - OLD.rear(0)))) : lerp(SOLE.top, SOLE.down, unit((b.old - top) / (hit - top)) ** 2)
   const p = lerp(moved, SOLE.walked, b.calm), on = pointOf(b, p[0]!, p[1]!, p[2]!)
   return [on.x, on.y, on.z]
 }

@@ -77,7 +77,9 @@ describe('the machine of bars 29 to 32, its switch off', () => {
     }
     const withIt = await digest()
     vi.resetModules()
-    vi.doMock('../src/scenes/fight/kit/machine-even', () => ({ parts: undefined }))
+    // the empty file: every name the file gives, and the one name every kit file is asked for, is there and holds nothing, so whoever reads a
+    // name off it finds none and does without
+    vi.doMock('../src/scenes/fight/kit/machine-even', async () => Object.fromEntries(Object.keys(await vi.importActual<Record<string, unknown>>('../src/scenes/fight/kit/machine-even')).concat('parts').map((name) => [name, undefined])))
     const without = await digest()
     vi.doUnmock('../src/scenes/fight/kit/machine-even')
     vi.resetModules()
@@ -277,7 +279,7 @@ describe('the machine of bars 30 to 32, striking back: its moves by numbers', ()
     now.forEach((p, i) => expect(far(p, was[i]!), `foot ${i}`).toBeLessThan(2))
   })
 
-  it('slams: the foot is up and still through the wait, falls in two frames, the first of them on him in the air, and then stays down', () => {
+  it('slams: the foot is up and still through the wait, falls in two frames, the first of them on him in the air, and then rests on him over the floor', () => {
     const c = clock.at('32.4+'), foot = (n: number): V3 => posed(n).feet[1]!, rows: string[] = []
     // the law of the foot is the posed figure's foot on every whole frame: closely from the wait on, roughly while it rises on legs still coming from the walk
     for (let n = UP; n <= END; n++) expect(far(evenSole(clock, n)!, foot(n)), `frame ${n}`).toBeLessThan(n >= UP + 10 ? 1.5 : 7)
@@ -285,15 +287,18 @@ describe('the machine of bars 30 to 32, striking back: its moves by numbers', ()
     const top = foot(clock.at('32.3'))
     expect(top[2]).toBeGreaterThan(115)
     for (let n = clock.at('32.3'); n < c; n++) expect(far(foot(n), top), `frame ${n} waits`).toBeLessThan(0.01)
-    // the contact frame: the sole over him in the air, already falling; the frame after it is down; and it does not move again
+    // the contact frame: the sole over him in the air, already falling; the frame after it is down on him, its middle 36 over the floor (he lies
+    // under it), going faster than it came; and it does not move again
     const on = foot(c), down = foot(c + 1)
     expect(Math.hypot(on[0] - 470, on[1] - 527)).toBeLessThan(1.5)
     expect(Math.abs(on[2] - 89)).toBeLessThan(1.5)
     expect(far(on, top)).toBeGreaterThan(25)
-    expect(Math.hypot(down[0] - 444, down[1] - 561)).toBeLessThan(1.5)
-    expect(down[2]).toBeLessThan(5)
-    expect(far(down, on)).toBeGreaterThan(2.9 * far(on, top))
+    expect(Math.hypot(down[0] - 454, down[1] - 548)).toBeLessThan(1.5)
+    expect(Math.abs(down[2] - 36)).toBeLessThan(0.25)
+    expect(Math.abs(evenSole(clock, c + 1)![2] - 36)).toBeLessThan(0.25)
+    expect(far(down, on)).toBeGreaterThan(1.5 * far(on, top))
     for (let n = c + 1; n <= END; n++) expect(far(foot(n), down), `frame ${n} pins`).toBeLessThan(0.01)
+    rows.push(`the pin, frame ${c + 1} to ${END}: the sole (${down[0].toFixed(1)}, ${down[1].toFixed(1)}) ${down[2].toFixed(1)} up; ${far(on, top).toFixed(1)} a frame into the contact, ${far(down, on).toFixed(1)} on the frame after`)
     // the lamps of the legs and the eye rise through the wait and are at rest on the frame after the contact
     const lit = (n: number): number => evenBody(clock, n).lamps[0]!
     expect(lit(clock.at('32.3'))).toBe(1)
