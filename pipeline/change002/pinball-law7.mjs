@@ -13,6 +13,8 @@ const T = await server.ssrLoadModule('/src/scenes/pinball/kit/path.ts')
 const plan = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-plan.json', 'utf8'))
 const P = Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v.v]))
 const N = T.takeLength
+const A = Number(process.argv[4] ?? 0)
+const B = Math.min(N, Number(process.argv[5] ?? N))
 const R = 0.5
 const blows = T.namesOf('blow')
 const rows = []
@@ -79,12 +81,30 @@ for (let n = 0; n < N; n++) {
   }
 }
 
+const causes = T.take.causes ?? []
+const climbs = []
+for (let n = 0; n < N; n++) {
+  const g = T.legAt(T.timeAt(n + 0.5))
+  const up = g.k === 'free' && (g.st === 'roll' || g.st === 'air') && T.ballAt(n + 0.5).vy < 0
+  if (up && climbs.length && climbs[climbs.length - 1].n1 === n) climbs[climbs.length - 1].n1 = n + 1
+  else if (up) climbs.push({ name: 'climb', n0: n, n1: n + 1 })
+}
+const spans = [...causes, ...climbs]
+const bare = []
+for (let n = Math.max(0, A); n < Math.min(N - 1, B); n++) {
+  if (rows[n + 1].speed >= rows[n].speed - P.fallLeast) continue
+  if (near(n, n + 1, P.causeFrames).length || spans.some((c) => n + 1 >= c.n0 && n <= c.n1)) continue
+  bare.push(n + 1)
+}
+
 const list = (a) => (a.length ? a.join(' ') : 'none')
 console.log('frames', N)
 console.log('speed falls with no seen cause:', list(falls))
+console.log('falls of any size beside no named cause:', list(bare))
 console.log('rests outside the allowed places:', list(rests))
 console.log('moved faster than his own speed (a tow or a jump):', list(tows))
 console.log('cuts into a solid thing:', cuts.length ? cuts.map((c) => c.join(':')).join(' ') : 'none')
+console.log('causes:', spans.map((c) => c.name + ' ' + c.n0 + ' to ' + c.n1).join(', '))
 
 const csv = ['n,seconds,rate,x,y,z,speed,carried,fire']
 for (let n = 0; n < N; n++) { const b = rows[n]; csv.push([n, T.timeAt(n).toFixed(4), b.rate.toFixed(3), b.x.toFixed(3), b.y.toFixed(3), b.z.toFixed(3), b.speed.toFixed(2), b.st, b.fire].join(',')) }
@@ -92,22 +112,43 @@ writeFileSync(outDir + '/pinball-take-frames.csv', csv.join('\n') + '\n')
 writeFileSync(outDir + '/pinball-take-names.json', JSON.stringify(T.take.names, null, 1) + '\n')
 
 const W = 1500
-const H = 700
-const m = { l: 70, r: 110, t: 40, b: 150 }
-const X = (n) => m.l + ((W - m.l - m.r) * n) / N
-const top = Math.max(P.full * 1.1, ...rows.map((b) => b.speed))
+const H = 764
+const m = { l: 60, r: 30, t: 214, b: 170 }
+const X = (n) => m.l + ((W - m.l - m.r) * (n - A)) / (B - A)
+const seen = rows.slice(A, Math.min(B, N - 1) + 1)
+const steps = Math.max(12, Math.ceil((Math.max(...seen.map((b) => b.speed)) * 10) / P.full) + 1)
+const top = (steps * P.full) / 10
 const Y = (v) => H - m.b - ((H - m.t - m.b) * v) / top
-let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="DejaVu Sans, sans-serif" font-size="13"><rect width="${W}" height="${H}" fill="#fff"/>`
-for (let v = 0; v <= 10; v += 1) { const y = Y((v * P.full) / 10); svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${v % 5 === 0 ? '#999' : '#ddd'}"/><text x="${m.l - 8}" y="${y + 4}" text-anchor="end">${v}</text>` }
-for (let n = 0; n <= N; n += 30) svg += `<line x1="${X(n)}" x2="${X(n)}" y1="${m.t}" y2="${H - m.b}" stroke="#eee"/><text x="${X(n)}" y="${H - m.b + 16}" text-anchor="middle">${n}</text>`
-svg += `<polyline fill="none" stroke="#c22" stroke-width="2" points="${rows.slice(0, N).map((b, n) => X(n).toFixed(1) + ',' + Y(b.speed).toFixed(1)).join(' ')}"/>`
-let row = 0
-for (const e of T.take.names) {
-  if (e.kind === 'cut' || e.kind === 'border') { svg += `<line x1="${X(e.n)}" x2="${X(e.n)}" y1="${m.t}" y2="${H - m.b}" stroke="#27c" stroke-dasharray="4 3"/>`; continue }
-  const y = H - m.b + 34 + (row++ % 6) * 17
-  svg += `<line x1="${X(e.n)}" x2="${X(e.n)}" y1="${Y(0)}" y2="${y - 11}" stroke="${e.kind === 'blow' ? '#000' : '#aaa'}"/><text x="${X(e.n) + 2}" y="${y}" fill="${e.kind === 'blow' ? '#000' : '#777'}">${e.name} ${e.n}</text>`
+const gap = 15
+const spread = (xs) => {
+  const p = []
+  xs.forEach((x, i) => p.push(i ? Math.max(x, p[i - 1] + gap) : x))
+  const hi = W - m.r
+  for (let i = p.length - 1; i >= 0; i--) p[i] = Math.min(p[i], i === p.length - 1 ? hi : p[i + 1] - gap)
+  return p
 }
-for (const n of [...falls, ...rests]) svg += `<rect x="${X(n) - 1}" y="${m.t}" width="3" height="${H - m.t - m.b}" fill="#f80" opacity="0.5"/>`
-svg += `<text x="${m.l}" y="24" font-size="16">${process.argv[3] ?? ''}</text><text x="14" y="${m.t - 10}">0 to 10</text></svg>`
-await sharp(Buffer.from(svg)).png().toFile(outDir + '/pinball-take-speed.png')
+let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="DejaVu Sans, sans-serif" font-size="12"><rect width="${W}" height="${H}" fill="#fff"/>`
+for (let v = 0; v <= steps; v += 1) { const y = Y((v * P.full) / 10); svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${v % 5 === 0 ? '#999' : '#ddd'}"/><text x="${m.l - 8}" y="${y + 4}" text-anchor="end">${v}</text>` }
+const tick = B - A > 400 ? 60 : B - A > 150 ? 30 : 10
+for (let n = Math.ceil(A / tick) * tick; n < B; n += tick) svg += `<line x1="${X(n)}" x2="${X(n)}" y1="${m.t}" y2="${H - m.b}" stroke="#e4e4e4"/><text x="${X(n) + 3}" y="${m.t + 13}" fill="#555" font-size="11">n ${n}</text>`
+const shown = spans.filter((c) => c.n1 >= A && c.n0 <= B)
+const capX = spread(shown.map((c) => X(Math.max(A, c.n0))))
+shown.forEach((c, i) => {
+  const x0 = X(Math.max(A, c.n0))
+  const x1 = Math.max(x0 + 2, X(Math.min(B, c.n1)))
+  svg += `<rect x="${x0}" y="${m.t}" width="${x1 - x0}" height="${H - m.t - m.b}" fill="#2a8" opacity="0.14"/><rect x="${x0}" y="${m.t - 6}" width="${x1 - x0}" height="5" fill="#2a8"/><line x1="${x0}" y1="${m.t - 6}" x2="${capX[i]}" y2="${m.t - 20}" stroke="#2a8"/><text transform="rotate(-90 ${capX[i] + 4} ${m.t - 24})" x="${capX[i] + 4}" y="${m.t - 24}" fill="#175">${c.name} ${c.n0} to ${c.n1}</text>`
+})
+svg += `<polyline fill="none" stroke="#c22" stroke-width="2" points="${seen.map((b, i) => X(A + i).toFixed(1) + ',' + Y(b.speed).toFixed(1)).join(' ')}"/>`
+const told = T.take.names.filter((e) => e.n >= A && e.n <= B)
+const tagX = spread(told.map((e) => X(e.n)))
+told.forEach((e, i) => {
+  const edge = e.kind === 'cut' || e.kind === 'border'
+  const lineCol = e.kind === 'blow' ? '#000' : edge ? '#27c' : '#aaa'
+  const textCol = e.kind === 'blow' ? '#000' : edge ? '#15a' : '#666'
+  const y0 = H - m.b + 6
+  svg += `<line x1="${X(e.n)}" x2="${X(e.n)}" y1="${edge ? m.t : Y(0)}" y2="${y0}" stroke="${lineCol}"${edge ? ' stroke-dasharray="4 3"' : ''}/><line x1="${X(e.n)}" y1="${y0}" x2="${tagX[i]}" y2="${y0 + 16}" stroke="${lineCol}"/><text transform="rotate(90 ${tagX[i] - 4} ${y0 + 20})" x="${tagX[i] - 4}" y="${y0 + 20}" fill="${textCol}">${e.name} ${e.n}</text>`
+})
+for (const n of [...falls, ...rests, ...bare]) if (n >= A && n <= B) svg += `<rect x="${X(n) - 1}" y="${m.t}" width="3" height="${H - m.t - m.b}" fill="#f80" opacity="0.6"/>`
+svg += `<text x="${m.l}" y="22" font-size="16">${process.argv[3] ?? ''}</text><text x="${m.l}" y="42">${P.graphKey}</text></svg>`
+await sharp(Buffer.from(svg)).png().toFile(outDir + '/pinball-take-speed' + (process.argv[4] ? '-' + A + '-' + B : '') + '.png')
 await server.close()
