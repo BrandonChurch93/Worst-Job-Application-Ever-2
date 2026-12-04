@@ -1,0 +1,120 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { ALL_BREAK, EV, type Breaks } from '../src/scenes/pinball/s05/shape'
+import { standInTake as take } from '../src/scenes/pinball/s05/standin-take'
+import { DOOR, hero } from '../src/scenes/pinball/s05/hero'
+import { machine } from '../src/scenes/pinball/s05/machine'
+import { FX, fx } from '../src/scenes/pinball/s05/fx'
+import { room } from '../src/scenes/pinball/s05/room'
+import { CUES, cuesOf } from '../src/scenes/pinball/s05/cues'
+
+const first = take.frameOf(EV.in)
+const end = take.frameOf(EV.end)
+const all = (n: number, breaks: Breaks = ALL_BREAK) => ({ hero: hero(n, take), machine: machine(n, take, breaks), fx: fx(n, take, breaks), room: room(n, take) })
+const finite = (v: unknown): boolean => (typeof v === 'number' ? Number.isFinite(v) : v === null || typeof v !== 'object' ? true : Object.values(v as object).every(finite))
+
+describe('pinball scene, sequence 5, on the stand-in take', () => {
+  it('gives every layer at every frame of its span, in finite numbers', () => {
+    for (let n = first; n < end; n++) expect(finite(all(n)), `frame ${n}`).toBe(true)
+  })
+
+  it('keeps no memory: a frame asked alone, late or twice is the same frame', () => {
+    const forward: string[] = []
+    for (let n = first; n < end; n += 7) forward.push(JSON.stringify(all(n)))
+    const back: string[] = []
+    for (let n = first + 7 * (forward.length - 1); n >= first; n -= 7) back.unshift(JSON.stringify(all(n)))
+    expect(back).toEqual(forward)
+  })
+
+  it('types no frame of the scene: the layer files read every frame from the take by name', () => {
+    for (const file of ['hero.ts', 'machine.ts', 'fx.ts', 'room.ts', 'cues.ts', 'shape.ts']) {
+      const code = fs.readFileSync(path.join(__dirname, '../src/scenes/pinball/s05', file), 'utf8').replace(/\/\/.*$/gm, '')
+      expect(code.match(/\b\d{3,}\b/g) ?? [], file).toEqual([])
+    }
+  })
+
+  it('starts on the border as sequence 4 leaves it', () => {
+    const s = all(first)
+    expect(take.ballAt(first).st).toBe('rail')
+    expect(take.ballAt(first).fire).toBe('roar')
+    expect(s.hero).toMatchObject({ seen: true, today: false, act: 'pointFirst', want: 0 })
+    expect(s.machine.lamps).toEqual({ street: 0, office: 0, corporate: 0 })
+    expect(s.machine).toMatchObject({ plate: 1, doorLamp: { lit: 1, gold: 0 }, firedSign: true, coilLip: { broken: false, shards: 0 }, revolving: { turned: 0, torn: false, flung: 0 }, hqDoors: { open: 0 }, windows: 0, strobe: 0, reels: 0 })
+    expect(s.fx.map((c) => c.name).sort()).toEqual([FX.comet, FX.dark, FX.wireWhite].sort())
+  })
+
+  it('lights the boards in the order he passes over them, each on its own event, and never puts one out', () => {
+    const on = (bank: 'street' | 'office' | 'corporate'): number => {
+      let at = -1
+      for (let n = first; n < end; n++) {
+        const lit = machine(n, take).lamps[bank]
+        if (lit && at < 0) at = n
+        if (at >= 0) expect(lit, `${bank} at ${n}`).toBe(1)
+      }
+      return at
+    }
+    expect(on('street')).toBe(take.frameOf(EV.smash))
+    expect(on('office')).toBe(take.frameOf(EV.office))
+    expect(on('corporate')).toBe(take.frameOf(EV.corporate))
+  })
+
+  it('turns the lamp over the door gold at the blow and not before', () => {
+    expect(machine(take.frameOf(EV.blow) - 1, take).doorLamp.gold).toBe(0)
+    expect(machine(take.frameOf(EV.blow) + 3, take).doorLamp.gold).toBe(1)
+  })
+
+  it('holds his tip on HQ`s doors over the top of the arc and gives it back to his heading by the cut to the carpet', () => {
+    const top = hero(take.frameOf(EV.top), take)
+    expect(top.want).toBe(1)
+    expect(top.aim).toEqual(DOOR)
+    expect(hero(take.frameOf(EV.cutLow), take).want).toBe(0)
+    expect(hero(take.frameOf(EV.cutPlane) - 1, take).want).toBe(0)
+  })
+
+  it('does not draw him inside HQ, and draws him again in the tube', () => {
+    expect(hero(take.frameOf(EV.doorsIn) - 1, take).seen).toBe(true)
+    expect(hero(take.frameOf(EV.doorsIn), take).seen).toBe(false)
+    expect(hero(take.frameOf(EV.cutRide), take).seen).toBe(true)
+  })
+
+  it('switches each of the three breakings of its span off alone, with the rest as it was', () => {
+    const frames = [EV.smash, EV.torn, EV.doorsIn].map((e) => take.frameOf(e) + 2)
+    for (const n of frames) {
+      const whole = all(n)
+      const noLip = all(n, { ...ALL_BREAK, coilLip: false })
+      expect(noLip.machine.coilLip).toEqual({ broken: false, shards: 0 })
+      expect(noLip.fx.find((c) => c.name === FX.glassBurst)).toBeUndefined()
+      expect({ ...noLip.machine, coilLip: 0 }).toEqual({ ...whole.machine, coilLip: 0 })
+      const noDoor = all(n, { ...ALL_BREAK, revolvingDoor: false })
+      expect(noDoor.machine.revolving.torn).toBe(false)
+      expect(noDoor.fx.find((c) => c.name === FX.doorWreck)).toBeUndefined()
+      expect({ ...noDoor.machine, revolving: 0 }).toEqual({ ...whole.machine, revolving: 0 })
+      const noHq = all(n, { ...ALL_BREAK, hqDoors: false })
+      expect(noHq.machine.hqDoors.blown).toBe(false)
+      expect({ ...noHq.machine, hqDoors: 0 }).toEqual({ ...whole.machine, hqDoors: 0 })
+      expect(all(n, { ...ALL_BREAK, firedSign: false }).machine.firedSign).toBe(false)
+    }
+  })
+
+  it('has every fire and smoke off him before the cut to the white page, and calls nothing after it', () => {
+    const cut = take.frameOf(EV.cutPage)
+    for (let n = cut - 6; n < cut; n++) expect(fx(n, take).filter((c) => c.name === FX.comet || c.name === FX.chase || c.name === FX.strip), `frame ${n}`).toEqual([])
+    for (let n = cut; n < end; n++) {
+      expect(fx(n, take)).toEqual([])
+      expect(hero(n, take).today && machine(n, take).today && room(n, take).today).toBe(true)
+    }
+  })
+
+  it('hangs every sound on an event of the take, in order, inside the span', () => {
+    const list = cuesOf(take)
+    expect(list.length).toBe(CUES.length)
+    for (const c of list) {
+      expect(c.from).toBeGreaterThanOrEqual(first)
+      expect(c.to).toBeGreaterThanOrEqual(c.from)
+      expect(c.to).toBeLessThanOrEqual(take.frameOf(EV.cutPage))
+    }
+    const hush = list.find((c) => c.sound === 'true-silence')!
+    expect(hush.to - hush.from).toBe(24)
+  })
+})
