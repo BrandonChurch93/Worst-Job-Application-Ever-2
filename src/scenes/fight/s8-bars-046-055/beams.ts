@@ -124,11 +124,11 @@ export const draw: Draw = (at: At, out): void => {
   // 60 px), so the ball has room to travel; on 51.3, when he wins, his beam swells to its full width with the white. The old tube is half as wide at
   // a third open, and no dimmer for it.
   const open = SLIM + (1 - SLIM) * ramp(n, '51.3', '51.3+')
-  const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, power, open }
-  const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: SLIM } : null
+  const his: Ray = { x: palms.x, y: palms.y, z: palms.z, toX: end.x, toY: end.y, toZ: end.z, power, open }
+  const its: Ray | null = n < frameOf('51.2') ? { x: bores.x, y: bores.y, z: bores.z, toX: mid.x, toY: mid.y, toZ: mid.z, power: n >= frameOf('48.4') && n < frameOf('49.1') ? 0.8 : 1, open: SLIM } : null
   // The ball: there from 46.1 until it goes into the core.
   // Its size: no wider than one and a half beams (the same ruling), and a fifth of the way between palms and bores where they stand closer (PICKED).
-  const room = Math.hypot(bores.x - palms.x, bores.y - palms.y)
+  const room = Math.hypot(bores.x - palms.x, bores.y - palms.y, bores.z - palms.z)
   const size = Math.min(BALL_MOST, Math.max(20, 0.2 * room))
   const ball: Ball | null = struggle ? { ...mid, r: size, alpha: 1 } : null
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.

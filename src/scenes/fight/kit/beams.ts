@@ -20,7 +20,8 @@ import type { Shape } from '../../../stage/types'
 // A cell gives the whole state of a frame as plain numbers (BeamsState); the maker keeps no memory from frame to frame: it sets every value on every pose.
 // Places are page px on the 1920 by 1080 page (x right, y down) and px over the floor, as the contract's Spot.
 
-export interface Ray { x: number; y: number; z: number; toX: number; toY: number; power: number; open: number }
+// A beam from x, y, z to toX, toY, toZ. `toZ` left out: it ends at the height it starts at and lies flat over the floor.
+export interface Ray { x: number; y: number; z: number; toX: number; toY: number; toZ?: number; power: number; open: number }
 export interface Ball { x: number; y: number; z: number; r: number; alpha: number }
 export interface Spark { x: number; y: number; z: number; r: number; k: number }
 // The smoke of his hands after the beam: where his palms are, the seconds since the beam went out, and how thick it is, 0 to 1.
@@ -45,9 +46,9 @@ export const BIG = 1
 const COLD: [number, number, number] = [0.72, 0.86, 1]
 const WHITE: [number, number, number] = [1, 1, 1]
 
-const ray = (r: Ray | null): number[] => (r ? [1, r.x, r.y, r.z, r.toX, r.toY, r.power, r.open] : [0, 0, 0, 0, 0, 0, 0, 0])
+const ray = (r: Ray | null): number[] => (r ? [1, r.x, r.y, r.z, r.toX, r.toY, r.power, r.open, r.toZ ?? r.z] : [0, 0, 0, 0, 0, 0, 0, 0, 0])
 const ball = (b: Ball | null): number[] => (b ? [1, b.x, b.y, b.z, b.r, b.alpha] : [0, 0, 0, 0, 0, 0])
-const RAY = 8, BALL = 6
+const RAY = 9, BALL = 6
 const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = DOME + BALL, SPARK = WHITE_AT + BALL, SMOKE = SPARK + 6, LENGTH = SMOKE
 
 /** The one shape of the beams layer for a frame: an anchor that carries the state as numbers. A cell pushes it on the draw list. */
@@ -158,14 +159,28 @@ const plain = (order: number, depth: boolean): THREE.Mesh => {
   return m
 }
 
+// The old tube lies flat over the floor at the height of its root. A beam that ends higher or lower than it starts (he in the air from 51.1, the
+// beam slanting down into the bores) is the same tube, as long as the whole way, tipped about its root: each of its meshes is turned after the old
+// body has posed it; the old body is not changed.
+const tipAxis = new THREE.Vector3()
+const tip = new THREE.Matrix4()
+const shift = new THREE.Matrix4()
 function poseTube(tube: Tube, v: readonly number[], i: number, time: number): void {
   if (!v[i]) { tube.pose(null, time, BIG, null); return }
-  const x = v[i + 1]!, y = v[i + 2]!, z = v[i + 3]!, dx = v[i + 4]! - x, dy = v[i + 5]! - y
+  const x = v[i + 1]!, y = v[i + 2]!, z = v[i + 3]!, dx = v[i + 4]! - x, dy = v[i + 5]! - y, dz = v[i + 8]! - z
   const power = v[i + 6]!, open = v[i + 7]!
   const r = TUBE.radius * BIG * (0.35 + 0.65 * power) * (0.25 + 0.75 * open)
+  const flat = Math.hypot(dx, dy)
   // The tube's head is drawn a little past its front (TUBE.lead radii): the front is set back by that much, so the head ends on the place.
-  const far = Math.max(1, Math.hypot(dx, dy) - r * TUBE.lead)
-  tube.pose({ x, y, z, aim: Math.atan2(dy, dx), open, power, age: ageOf(far), keep: null }, time, BIG, null)
+  const far = Math.max(1, Math.hypot(flat, dz) - r * TUBE.lead)
+  const aim = Math.atan2(dy, dx)
+  tube.pose({ x, y, z, aim, open, power, age: ageOf(far), keep: null }, time, BIG, null)
+  if (Math.abs(dz) < 0.5 || flat < 1) return
+  // About the level line across the beam through its root, by the angle of the slant.
+  tipAxis.set(-Math.sin(aim), -Math.cos(aim), 0)
+  tip.makeRotationAxis(tipAxis, Math.atan2(dz, flat))
+  tip.premultiply(shift.makeTranslation(x - 960, 540 - y, z)).multiply(shift.makeTranslation(960 - x, y - 540, -z))
+  for (const m of tube.meshes) m.matrix.premultiply(tip)
 }
 
 function poseBall(m: THREE.Mesh, v: readonly number[], i: number): void {
@@ -213,8 +228,8 @@ export const parts: Record<string, PartMaker> = {
       poseSmoke(made.puffs, v, SMOKE)
       // The light of the layer: the beams and the ball are the light of the finish. Four lamps at most.
       if (v[MID] && v[MID + 5]! > 0.004) ctx.light({ x: v[MID + 1]!, y: v[MID + 2]!, z: v[MID + 3]! + 6, colour: WHITE, power: 3 * Math.min(1, v[MID + 5]!), reach: 1100, shadow: true })
-      if (v[HIS]) ctx.light({ x: v[HIS + 1]! + (v[HIS + 4]! - v[HIS + 1]!) * 0.12, y: v[HIS + 2]! + (v[HIS + 5]! - v[HIS + 2]!) * 0.12, z: v[HIS + 3]! + 6, colour: COLD, power: 1.1 * v[HIS + 6]!, reach: 620 })
-      if (v[ITS]) ctx.light({ x: v[ITS + 1]! + (v[ITS + 4]! - v[ITS + 1]!) * 0.12, y: v[ITS + 2]! + (v[ITS + 5]! - v[ITS + 2]!) * 0.12, z: v[ITS + 3]! + 6, colour: WHITE, power: 1.1 * v[ITS + 6]!, reach: 620 })
+      if (v[HIS]) ctx.light({ x: v[HIS + 1]! + (v[HIS + 4]! - v[HIS + 1]!) * 0.12, y: v[HIS + 2]! + (v[HIS + 5]! - v[HIS + 2]!) * 0.12, z: v[HIS + 3]! + (v[HIS + 8]! - v[HIS + 3]!) * 0.12 + 6, colour: COLD, power: 1.1 * v[HIS + 6]!, reach: 620 })
+      if (v[ITS]) ctx.light({ x: v[ITS + 1]! + (v[ITS + 4]! - v[ITS + 1]!) * 0.12, y: v[ITS + 2]! + (v[ITS + 5]! - v[ITS + 2]!) * 0.12, z: v[ITS + 3]! + (v[ITS + 8]! - v[ITS + 3]!) * 0.12 + 6, colour: WHITE, power: 1.1 * v[ITS + 6]!, reach: 620 })
       if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 4.5 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
       if (v[SPARK] && !v[HIS]) ctx.light({ x: v[SPARK + 1]!, y: v[SPARK + 2]!, z: v[SPARK + 3]! + 6, colour: COLD, power: 0.9 * v[SPARK + 5]!, reach: 320 })
     },
