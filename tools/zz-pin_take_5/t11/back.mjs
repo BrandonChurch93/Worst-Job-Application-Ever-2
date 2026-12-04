@@ -126,41 +126,47 @@ export const back = (C, tDoor1) => {
   // 3 the cup, the spring and the plunger as the first time, by the same numbers: the tip is drawn to the same depth and fired by the same law; of
   // the cup's own things only its dip answers to his pace, and that in the measure of his pace to the first drop's
   name('cupCatch.2', tCup2, 'blow', 'plunger')
-  const tLaunch2 = tCup2 + wait
-  const tFace2 = tCup2 + wait * Math.sqrt(P.housingRest / P.pull)
+  // (where the plan says so the tip is drawn over more frames and deeper than the first time; the spring is the same, so the deeper draw strikes
+  // him harder and sends him up the lane faster, by the same law)
+  const wait2 = B.drawFrames === undefined ? wait : B.drawFrames / fps
+  const pull2 = P.pull * (B.drawMore ?? 1)
+  const tLaunch2 = tCup2 + wait2
+  const tFace2 = tCup2 + wait2 * Math.sqrt(P.housingRest / pull2)
   const dip = (P.cupDip * vCup) / P.dropSpeed
   causes.push({ name: 'cupSpring.2', t0: tCup2, t1: tLaunch2 })
-  legs.push({ t: tCup2, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup2, a: [0, 0, P.pull / (wait * wait)], w: [dip, P.cupDipFade, P.cupDipSwing, 0] }, { t: tFace2, a: [P.housingRest] }] })
-  tracks.plunger.push({ t: tCup2, a: [0, 0, 1 / (wait * wait)], w: [dip / P.pull, P.cupDipFade, P.cupDipSwing, 0] })
+  legs.push({ t: tCup2, k: 'hold', st: 'cup', p: [cup[0], cup[1], zStreet], off: [{ t: tCup2, a: [0, 0, pull2 / (wait2 * wait2)], w: [dip, P.cupDipFade, P.cupDipSwing, 0] }, { t: tFace2, a: [P.housingRest] }] })
+  tracks.plunger.push({ t: tCup2, a: [0, 0, pull2 / P.pull / (wait2 * wait2)], w: [dip / P.pull, P.cupDipFade, P.cupDipSwing, 0] })
   name('launch.2', tLaunch2, 'blow', 'plunger')
-  const tStroke2 = (2 * P.pull) / full
-  const tStrike2 = Math.sqrt((2 * (P.pull - P.housingRest)) / kickAcc)
+  const tStroke2 = B.drawMore === undefined ? (2 * P.pull) / full : Math.sqrt((2 * pull2) / kickAcc)
+  const tStrike2 = Math.sqrt((2 * (pull2 - P.housingRest)) / kickAcc)
+  const up = B.drawMore === undefined ? full : kickAcc * tStroke2
   const tBlow2 = tLaunch2 + tStrike2
   name('plungerBlow.2', tBlow2, 'blow', 'plunger', () => frame(tBlow2) - P.blowShown)
   const vBlow2 = kickAcc * tStrike2
   legs.push({ t: tBlow2, k: 'free', st: 'cup', p: [cup[0], cup[1] + P.housingRest], v: [0, -vBlow2], acc: [0, -kickAcc], z: zStreet })
   const tRail2 = tLaunch2 + tStroke2
-  tracks.plunger.push({ t: tLaunch2, a: [1, 0, (-0.5 * kickAcc) / P.pull] }, { t: tRail2, a: [0] })
+  tracks.plunger.push({ t: tLaunch2, a: [pull2 / P.pull, 0, (-0.5 * kickAcc) / P.pull] }, { t: tRail2, a: [0] })
 
   // 4 onto the lane at full pace, off the film's pictures; the second leap; the blow on the outer wall of the lane's top corner; out of the mouth
   // (the leap so many whole frames after the blow, so that it falls on a picture with no change of the clock's pace)
   const tL2 = tBlow2 + B.upFrames / fps
-  const sL2 = full * (tL2 - tRail2)
-  const u1 = run(0, sL2, full, full, tRail2)
+  const sL2 = up * (tL2 - tRail2)
+  const u1 = run(0, sL2, up, up, tRail2)
   legs.push({ t: tRail2, k: 'rail', st: 'rail', id: 'launch', s: u1.pieces })
   const iTop = B.topPoint
   const sTop = far[iTop]
-  const sR = sTop - (full * B.topIn) / fps
+  const sR = sTop - (up * B.topIn) / fps
   name('leap.2', tL2, 'cue', 'launch')
-  leaps.push({ name: 'leap.2', t: tL2, from: sL2, to: sR, balls: sR - sL2, skip: (sR - sL2) / full })
-  const u2 = run(sR, sTop, full, full, tL2)
+  leaps.push({ name: 'leap.2', t: tL2, from: sL2, to: sR, balls: sR - sL2, skip: (sR - sL2) / up })
+  const u2 = run(sR, sTop, up, up, tL2)
   const tTop = tL2 + u2.T
   name('laneTop', tTop, 'blow', 'launch')
   const dirOf = (i) => [pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]]
   const a = dirOf(iTop - 2)
   const b = dirOf(iTop + 1)
   const turnT = Math.acos((a[0] * b[0] + a[1] * b[1]) / (len(a) * len(b)))
-  const vT = full * keeps(turnT)
+  const vT = up * keeps(turnT)
+  if (vT > full) throw new Error('Off the lane\'s top corner he is faster than the lane\'s own pace: he would slow with no blow on him')
   const sBack2 = root1((s) => run(sTop, s, vT, full, 0).T - P.laneBack / fps, sTop + 0.01, sTop + 4)
   const u3 = run(sTop, sBack2, vT, full, tTop)
   const u4 = run(sBack2, railLen, full, full, tTop + u3.T)
