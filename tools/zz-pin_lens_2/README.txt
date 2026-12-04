@@ -70,3 +70,9 @@ anew on the take that holds the blows' stands (far stretch 14 and 18 frames). Me
 degrees a frame at the most, he 0.203 of the picture's height at the least, the glass widening evenly at 1.7 degrees a frame at
 the most. Switch: farBall set to D6 in the scene's switches; off as committed. No picture of it was drawn on this machine.
 trials/far_D6_T127bl.json is the reckoned lay, trials/far_D6_terms.txt its terms; probes/rows2.sh prints what the file itself gives.
+
+The kick's stand (rulings T127 bb, T127 bm, T127 bt, 4 December, 2:02 PM Mountain Time): lays/click.D6k.scratch.ts is the D6 file with
+the low view's half of the kick's cut. Behind pin_lens's switch for that cut, read from his take.ts through a guarded read, the lens is
+thrown with him from the last frame of the kick's stand and not from the kick's own frame, where his step is nothing. With the switch
+off, or on a take.ts without it, the file answers as the D6 file does. probes/kc.ts prints, frame by frame about the kick, the view
+that holds the frame, his size and place, and how far the lens went and turned. No picture of it was drawn on this machine.
