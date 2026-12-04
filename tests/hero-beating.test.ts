@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BEATING, BEATING_AT, BEATING_PLACE, BLOW1, KNOCKDOWN, ROCKETS, heroBeating, wearBeating } from '../src/cursor/fight/beating'
+import { BEAM, BEATING, BEATING_AT, BEATING_PLACE, BLOW1, KNOCKDOWN, ROCKETS, SEESAW, heroBeating, wearBeating } from '../src/cursor/fight/beating'
 import { heroEntrance } from '../src/cursor/fight/entrance'
 import { PLACES } from '../src/cursor/fight/places'
 import { HERO, beat, keyAt, plainPose } from '../src/cursor/fight/plain'
@@ -24,13 +24,16 @@ const TALL = Math.hypot(HERO.scale * (STAND.tip[0] - POSES.lying.hip[0]), HERO.s
 const crown = (b: number): number => at(b)[2] + TALL * Math.sin((keyAt(BEATING, b).up * Math.PI) / 2)
 const across = (b: number, x: number, y: number): number => Math.hypot(at(b)[0] - x, at(b)[1] - y)
 
-describe('his plain-arrow keys for the longer fight: the first two knocks and the last of its five', () => {
+describe('his plain-arrow keys for the longer fight, all five knocks', () => {
   it('keys run forward and the named moments are in order', () => {
     for (let i = 1; i < BEATING.length; i++) expect(BEATING[i]!.b).toBeGreaterThan(BEATING[i - 1]!.b)
-    const order = [T.click, T.flung, T.under, T.struck, T.rises, T.stops, T.one, T.two, T.three, T.stirs, T.lifts, T.beam, T.falls, T.batted, T.glass, T.lands]
+    const order = [T.click, T.flung, T.under, T.struck, T.rises, T.stops, T.one, T.two, T.three, T.stirs, T.lifts, T.beam, T.slap, T.gives, T.thump, T.dazed, T.sags, T.looks, T.tossed, T.away, T.falls, T.batted, T.glass, T.lands]
     for (let i = 1; i < order.length; i++) expect(order[i]!).toBeGreaterThan(order[i - 1]!)
     expect(BLOW1[BLOW1.length - 1]!.b).toBe(T.rises)
-    expect(ROCKETS[ROCKETS.length - 1]!.b).toBe(T.beam)
+    expect(Math.abs(ROCKETS[ROCKETS.length - 1]!.b - T.beam) * FRAMES).toBeLessThan(0.6)
+    expect(BEAM[0]!.b).toBeGreaterThan(ROCKETS[ROCKETS.length - 1]!.b)
+    expect(SEESAW[0]!.b).toBeGreaterThan(BEAM[BEAM.length - 1]!.b)
+    expect(SEESAW[SEESAW.length - 1]!.b).toBeLessThan(T.falls)
     expect(KNOCKDOWN[0]!.b).toBe(T.falls)
   })
 
@@ -53,7 +56,7 @@ describe('his plain-arrow keys for the longer fight: the first two knocks and th
   })
 
   it('every hit and landing is named on a half beat of the bar', () => {
-    for (const b of [T.click, T.flung, T.struck, T.one, T.two, T.three, T.beam, T.batted, T.lands]) expect(Number.isInteger(b * 2)).toBe(true)
+    for (const b of [T.click, T.flung, T.struck, T.one, T.two, T.three, T.beam, T.slap, T.gives, T.thump, T.tossed, T.batted, T.lands]) expect(Number.isInteger(b * 2)).toBe(true)
     expect([T.click, T.flung, T.struck]).toEqual([beat(9, 2.5), beat(9, 3), beat(10, 2.5)])
   })
 
@@ -127,7 +130,7 @@ describe('his plain-arrow keys for the longer fight: the first two knocks and th
     for (let b = down; b <= T.rises; b += STEP) expect(heroBeating(b).state).toEqual(a.state)
   })
 
-  it('second knock: he tips up off the floor, rocks his way to the first hole, looks about, and is at the peak of a small hop, at rest, in the picture of the first touch', () => {
+  it('second knock: he tips up off the floor, rocks his way to the first spot, looks up, and is at the peak of a small hop, at rest, in the picture of the first touch', () => {
     expect(keyAt(BEATING, T.rises + 0.45).up).toBe(1)
     const turns: number[] = []
     for (let b = T.rises + 0.45; b < T.stops; b += STEP) {
@@ -136,9 +139,9 @@ describe('his plain-arrow keys for the longer fight: the first two knocks and th
       expect(pace(b)).toBeLessThan(14)
     }
     expect(turns.length).toBeGreaterThanOrEqual(3)
-    expect(across(T.stops, SPOT.craters[0].x, SPOT.craters[0].y)).toBeLessThan(1e-6)
+    expect(across(T.stops, SPOT.burst.x, SPOT.burst.y)).toBeLessThan(1e-6)
     const hit = shot(T.one)
-    expect(across(hit, SPOT.craters[0].x, SPOT.craters[0].y)).toBeLessThan(1e-6)
+    expect(across(hit, SPOT.burst.x, SPOT.burst.y)).toBeLessThan(1e-6)
     expect(gone(hit - STEP, hit)).toBeLessThan(0.05)
     expect(at(hit)[2]).toBeGreaterThan(40)
     const k = keyAt(BEATING, hit + STEP)
@@ -146,20 +149,23 @@ describe('his plain-arrow keys for the longer fight: the first two knocks and th
     expect(gone(hit, hit + STEP)).toBeGreaterThan(40)
   })
 
-  it('second knock: the next touch finds him flat and still and sends him spinning along the floor, the longest step first, to stand up swaying at the second hole', () => {
+  it('second knock: the next touch finds him flat and still and sends him spinning along the floor, the longest step first, to stand up swaying at the second spot', () => {
     const hit = shot(T.two)
     expect(gone(hit - 3 * STEP, hit)).toBe(0)
-    const way = Math.hypot(SPOT.craters[1].x - SPOT.craters[0].x, SPOT.craters[1].y - SPOT.craters[0].y)
+    const way = Math.hypot(SPOT.mark.x - SPOT.burst.x, SPOT.mark.y - SPOT.burst.y)
     const step = (n: number): number => across(hit + n * STEP, at(hit + (n - 1) * STEP)[0], at(hit + (n - 1) * STEP)[1])
-    expect(step(1)).toBeGreaterThan(way / 6)
-    for (let n = 2; n <= 9; n++) expect(step(n)).toBeLessThan(step(n - 1))
-    for (let n = 1; n <= 5; n++) expect(keyAt(BEATING, hit + n * STEP).up).toBeLessThan(0.02)
-    const turned = keyAt(BEATING, hit + 9 * STEP).point - keyAt(BEATING, hit).point
+    expect(step(1)).toBeGreaterThan(way / 9)
+    for (let n = 2; n <= 16; n++) expect(step(n)).toBeLessThan(step(n - 1))
+    for (let n = 1; n <= 12; n++) expect(keyAt(BEATING, hit + n * STEP).up).toBeLessThan(0.02)
+    const turned = keyAt(BEATING, hit + 16 * STEP).point - keyAt(BEATING, hit).point
     expect(turned).toBeGreaterThan(300)
     const last = shot(T.three)
-    expect(across(last, SPOT.craters[1].x, SPOT.craters[1].y)).toBeLessThan(1e-6)
+    expect(across(last, SPOT.mark.x, SPOT.mark.y)).toBeLessThan(1e-6)
     expect(keyAt(BEATING, last).up).toBe(1)
-    expect(gone(last - 2 * STEP, last)).toBeLessThan(0.05)
+    expect(gone(last - 8 * STEP, last)).toBe(0)
+    expect(Math.abs(keyAt(BEATING, last - 5 * STEP).point - keyAt(BEATING, last).point)).toBeGreaterThan(3)
+    expect(heroBeating(last - STEP).state).toEqual(heroBeating(last).state)
+    expect([T.one, T.two, T.three]).toEqual([beat(11, 2), beat(11, 3), beat(11, 4)])
   })
 
   it('second knock: the last touch lays him flat where he stood; he lies motionless for more than two beats, stirs a little, then lifts only his tip and holds it', () => {
@@ -175,8 +181,114 @@ describe('his plain-arrow keys for the longer fight: the first two knocks and th
     const lift = tip(T.lifts + 0.5).z - tip(T.lifts).z
     expect(lift).toBeGreaterThan(20)
     expect(lift).toBeLessThan(40)
-    expect(gone(T.stirs, T.beam)).toBeLessThan(5)
-    expect(heroBeating(T.beam).state.pose).toEqual({ ...heroBeating(T.lifts + 0.5).state.pose })
+    expect(gone(T.stirs, shot(T.beam))).toBeLessThan(5)
+    expect(heroBeating(shot(T.beam)).state.pose).toEqual({ ...heroBeating(T.lifts + 0.5).state.pose })
+  })
+
+  it('third knock: both rocket spots and the pillar lie on the gun\'s one line, the second spot three hundred from its mouth', () => {
+    const m = SPOT.muzzle, p = SPOT.pillar
+    const off = (q: { x: number; y: number }): number => Math.abs((q.x - m.x) * (p.y - m.y) - (q.y - m.y) * (p.x - m.x)) / Math.hypot(p.x - m.x, p.y - m.y)
+    for (const q of [SPOT.mark, SPOT.pin, SPOT.skid]) expect(off(q)).toBeLessThan(1e-6)
+    expect(Math.hypot(SPOT.mark.x - m.x, SPOT.mark.y - m.y)).toBeCloseTo(300, 6)
+    expect(SPOT.pin.x).toBeGreaterThan(p.x)
+    expect(SPOT.skid.x).toBeLessThan(p.x)
+    expect(SPOT.skid.x).toBeGreaterThan(PLACES.pane[0] + 20)
+  })
+
+  it('third knock: from rest he leaves along that line at one even pace, climbing as he goes; by the picture of the next eighth he is against the pillar at the gun\'s height, stopped dead', () => {
+    const hit = shot(T.beam), slap = shot(T.slap)
+    expect(gone(hit - STEP, hit)).toBe(0)
+    const first = gone(hit, hit + STEP)
+    expect(first).toBeGreaterThan(9)
+    for (let b = hit + STEP; b < slap - STEP / 2; b += STEP) {
+      expect(gone(b, b + STEP)).toBeCloseTo(first, 0)
+      expect(at(b + STEP)[0]).toBeLessThan(at(b)[0])
+      expect(at(b + STEP)[2]).toBeGreaterThan(at(b)[2])
+    }
+    expect(across(slap, SPOT.pin.x, SPOT.pin.y)).toBeLessThan(0.5)
+    expect(at(slap)[2]).toBeCloseTo(SPOT.muzzle.h, 0)
+    expect(keyAt(BEATING, slap + STEP).up).toBe(1)
+    expect(gone(slap + STEP, slap + 2 * STEP)).toBe(0)
+  })
+
+  it('third knock: held on the pillar he never shifts; his point goes round all the while, faster after each of four kicks', () => {
+    const from = shot(T.slap, 1), to = shot(T.gives)
+    const rate = (b: number): number => keyAt(BEATING, b + STEP).point - keyAt(BEATING, b).point
+    for (let b = from; b < to; b += STEP) {
+      expect(gone(from, b)).toBe(0)
+      expect(rate(b)).toBeGreaterThan(4)
+      expect(rate(b)).toBeLessThan(21)
+    }
+    const kicks = [beat(13, 2.5), beat(13, 4), beat(14, 1), beat(14, 2.5)]
+    for (const k of kicks) expect(rate(k + 0.2)).toBeGreaterThan(rate(k - 0.2) + 2)
+  })
+
+  it('third knock: when the pillar goes he carries on down the same line, his first step the longest, comes down flat and lies still beyond it long before the top lands', () => {
+    const hit = shot(T.gives)
+    const step = (n: number): number => across(hit + n * STEP, at(hit + (n - 1) * STEP)[0], at(hit + (n - 1) * STEP)[1])
+    expect(step(1)).toBeGreaterThan(15)
+    for (let n = 2; n <= 20; n++) expect(step(n)).toBeLessThan(step(n - 1))
+    for (let n = 1; n <= 20; n++) expect(at(hit + n * STEP)[2]).toBeLessThanOrEqual(at(hit + (n - 1) * STEP)[2])
+    const k = keyAt(BEATING, hit + 21 * STEP)
+    expect([k.h, k.up]).toEqual([HERO.flat, 0])
+    expect(across(hit + 21 * STEP, SPOT.skid.x, SPOT.skid.y)).toBeLessThan(1e-6)
+    expect(gone(hit + 21 * STEP, shot(T.thump))).toBe(0)
+    expect((T.thump - T.gives) * FRAMES).toBeGreaterThan(60)
+  })
+
+  it('the fallen top jolts him: flat and still beforehand, he pops up about an inch where he lies and is flat again inside ten pictures', () => {
+    const hit = shot(T.thump)
+    expect(gone(hit - 3 * STEP, hit)).toBe(0)
+    let top = 0
+    for (let n = 1; n <= 9; n++) {
+      top = Math.max(top, at(hit + n * STEP)[2])
+      expect(across(hit + n * STEP, SPOT.skid.x, SPOT.skid.y)).toBeLessThan(1e-6)
+    }
+    expect(top - HERO.flat).toBeGreaterThan(20)
+    expect(top - HERO.flat).toBeLessThan(30)
+    const k = keyAt(BEATING, hit + 9 * STEP)
+    expect([k.h, k.up]).toEqual([HERO.flat, 0])
+    expect(gone(hit + 9 * STEP, T.dazed)).toBe(0)
+  })
+
+  it('fourth knock: he gets up leaning, lurches from side to side across to the slab, drops flat there, lies still, then raises only his tip and holds it', () => {
+    expect(keyAt(BEATING, T.dazed + 0.4).up).toBe(1)
+    const lean = keyAt(BEATING, T.dazed + 0.4).point % 360
+    expect(Math.abs(lean - (keyAt(BEATING, T.rises + 0.45).point % 360))).toBeGreaterThan(25)
+    const line = (b: number): number => (at(b)[0] - SPOT.skid.x) * (SPOT.seesaw.y - SPOT.skid.y) - (at(b)[1] - SPOT.skid.y) * (SPOT.seesaw.x - SPOT.skid.x)
+    let sides = 0, last = 0
+    for (let b = T.dazed + 0.4; b <= T.sags; b += STEP) {
+      const side = Math.sign(Math.round(line(b) / 1000))
+      if (side !== 0 && side !== last) { sides++; last = side }
+      expect(pace(b)).toBeLessThan(22)
+    }
+    expect(sides).toBeGreaterThanOrEqual(4)
+    const k = keyAt(BEATING, T.sags + 0.5)
+    expect([k.x, k.y, k.h, k.up]).toEqual([SPOT.seesaw.x, SPOT.seesaw.y, HERO.flat, 0])
+    expect(gone(T.sags + 0.5, T.looks)).toBe(0)
+    const lift = tip(T.looks + 0.4).z - tip(T.looks).z
+    expect(lift).toBeGreaterThan(20)
+    expect(lift).toBeLessThan(40)
+    expect(gone(T.looks + 0.4, shot(T.tossed))).toBe(0)
+  })
+
+  it('fourth knock: from rest he goes straight up, no later step longer than the first, turns once over in each of two eighths, and is far overhead three and a half beats on', () => {
+    const hit = shot(T.tossed)
+    expect(gone(hit - STEP, hit)).toBe(0)
+    const first = at(hit + STEP)[2] - at(hit)[2]
+    expect(first).toBeGreaterThan(25)
+    for (let b = hit; b <= T.away; b += STEP) {
+      expect(across(b, SPOT.seesaw.x, SPOT.seesaw.y)).toBeLessThan(1e-6)
+      expect(at(b + STEP)[2] - at(b)[2]).toBeLessThanOrEqual(first + 5)
+      if (b + STEP <= T.away) expect(at(b + STEP)[2]).toBeGreaterThan(at(b)[2])
+    }
+    const turn = (a: number, b: number): number => keyAt(BEATING, b).point - keyAt(BEATING, a).point
+    expect(Math.abs(turn(beat(17, 2), beat(17, 2.5)) - 360)).toBeLessThan(8)
+    expect(Math.abs(turn(beat(17, 2.5), beat(17, 3)) - 360)).toBeLessThan(8)
+    expect(turn(beat(17, 1), beat(17, 2))).toBeLessThan(130)
+    expect(at(T.away)[2]).toBeGreaterThan(1200)
+    for (let b = T.away; b <= T.falls; b += STEP) expect(at(b)[2]).toBeGreaterThan(900)
+    expect(at(T.falls - 2)[2] - at(T.falls)[2]).toBeCloseTo(at(T.falls)[2] - at(T.falls + 2)[2], 6)
   })
 
   it('last knock: he comes down on one upright line at one slow pace, turning a little each picture, and is still falling at that pace in the picture of the hit', () => {
