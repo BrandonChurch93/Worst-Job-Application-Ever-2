@@ -812,3 +812,7 @@ Decisions, each mine unless a ruling is named:
 ## T92 e, click3After 25.94, 12:45 UTC Dec 4
 
 - Laid on the director's word of 5:44 AM MT: click3 is struck 0.06 of a frame before click2's frame + 26 and keeps its frame 602, its place and its angle. MEASURED against 989bcfb6: hqStrike 651 to 650, arcTop 636 to 635, doorTorn 655 to 654, pipeIn and shot5.6 701 to 700; no other name moves; length 720; the speed check's five lists none. click1 456, click2 576, click3 602, hqStrike 650: all four even.
+
+## T91 C 4, the end's mend, 12:54 UTC Dec 4
+
+- On the director's word of 5:52 AM MT: pin_take_5's two files taken AS FILES from wip/pin_take_5 aeb9df20 (take-plan-span5.json 22d187b4, pipeEndBefore 1.3 and pipeMore 3.76; tests/b-pinball-span5.test.ts b8a91868), no merge; the take made again. MEASURED against 14ea23ef: length 720, no name moves, the speed check's five lists none; take.json sha256 03e22c8c, the one he foretold. Only his places from pipeIn on change.
