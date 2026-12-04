@@ -108,7 +108,8 @@ export interface Stance {
   shed?: { since: number; to: Spot }
   calm?: number
   blast?: { x: number; y: number }
-  torn?: { by: Spot; spin: number }
+  torn?: { by: Spot; spin: number; size?: number; gone?: boolean }
+  glare?: number
   claw?: { foot: string; size: readonly [number, number, number] }
 }
 
@@ -440,30 +441,43 @@ const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
   const room = m.group.parent
   return room ? new THREE.Matrix4().copy(room.matrixWorld).invert().multiply(o.matrixWorld) : o.matrixWorld.clone()
 }
-// The cannon in his hands and thrown: the carriage is carried off its seat by so many pixels of the room and turned flat about its own middle.
-// Its yoke and hoses stay on the hull where they sat: the torn seat.
+// The cannon in his hands and thrown: the carriage is carried off its seat by so many pixels of the room, turned flat about its own middle and, thrown far, drawn smaller about it.
+// Its yoke and hoses stay on the hull where they sat: the torn seat. Gone: the seat alone is left.
+// The eye's own glare swells on a blow; `glare` holds it to so many pixels across where the foot is to be the loud thing.
 const UPRIGHT = new THREE.Vector3(0, 0, 1)
+const glares = new WeakMap<Machine, THREE.Object3D | null>()
+const glareOf = (m: Machine): THREE.Object3D | null => {
+  if (!glares.has(m)) {
+    let hit: THREE.Object3D | null = null
+    m.look.object.traverse((o) => { if (!hit && o.children.some((k) => (k as THREE.Sprite).isSprite) && (o.children[1] as THREE.Mesh | undefined)?.isMesh) hit = o.children[1]! })
+    glares.set(m, hit)
+  }
+  return glares.get(m) ?? null
+}
 const TORN = { stays: [4, 5] } as const
-interface Kept { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 }
+interface Kept { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3; v: boolean }
 const seats = new WeakMap<THREE.Object3D, Kept[]>()
 const seated = (m: Machine): void => {
   const c = carriageOf(m), was = c ? seats.get(c) : undefined
   if (!c || !was) return
-  for (const k of was) { k.o.position.copy(k.p); k.o.quaternion.copy(k.q); k.o.scale.copy(k.s) }
+  for (const k of was) { k.o.position.copy(k.p); k.o.quaternion.copy(k.q); k.o.scale.copy(k.s); k.o.visible = k.v }
   seats.delete(c)
 }
-const tear = (m: Machine, t: { by: Spot; spin: number }): void => {
+const tear = (m: Machine, t: NonNullable<Stance['torn']>): void => {
   const c = carriageOf(m), root = c?.children[0]
   if (!c || !c.parent || !root) return
   const stays = TORN.stays.map((i) => root.children[i]).filter((o): o is THREE.Object3D => o !== undefined)
-  seats.set(c, [c, ...stays].map((o) => ({ o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() })))
+  const rest = root.children.filter((o) => !stays.includes(o))
+  seats.set(c, [c, ...stays, ...rest].map((o) => ({ o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), v: o.visible })))
   c.visible = true
+  if (t.gone) rest.forEach((o) => { o.visible = false })
   const sat = stays.map((o) => inRoom(m, o))
   const was = inRoom(m, c), room = m.group.parent
   const mid = new THREE.Box3().setFromObject(c).getCenter(new THREE.Vector3())
   if (room) mid.applyMatrix4(new THREE.Matrix4().copy(room.matrixWorld).invert())
   const to = new THREE.Matrix4().makeTranslation(mid.x + t.by.x, mid.y - t.by.y, mid.z + t.by.z)
     .multiply(new THREE.Matrix4().makeRotationAxis(UPRIGHT, t.spin))
+    .multiply(new THREE.Matrix4().makeScale(t.size ?? 1, t.size ?? 1, t.size ?? 1))
     .multiply(new THREE.Matrix4().makeTranslation(-mid.x, -mid.y, -mid.z))
     .multiply(was)
   to.premultiply(inRoom(m, c.parent).invert()).decompose(c.position, c.quaternion, c.scale)
@@ -549,6 +563,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     if (n >= at('33.1')) m.states.turret.shut()
     else if (s.torn) tear(m, s.torn)
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
+    if (s.glare !== undefined) { const g = glareOf(m); if (g && g.scale.x > s.glare) g.scale.setScalar(s.glare) }
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
     else level(m)
     shedPlate(m, s.shed ?? shedAt(n))
@@ -725,14 +740,14 @@ const fire: PartMaker = {
 }
 export const parts: Record<string, PartMaker> = { [FIRE]: fire }
 
-// A stamp of the foot: one round soft burst at the foot, no wider than the foot, with a white heart, gone in a few frames.
-export const STAMP = { r: 50, heart: 0.4, frames: 8, over: 40 } as const
+// A stamp of the foot: one round soft burst low at the foot, orange, with a small white heart, strongest on the beat and gone in a few frames.
+export const STAMP = { r: 150, heart: 0.25, frames: 8, over: 30, colour: [3, 1, 0.2] } as const
 export const stamp = (n: number, on: number, at: { x: number; y: number }, out: Flame[]): void => {
   const k = n - on
   if (k < 0 || k >= STAMP.frames) return
   const b = k / STAMP.frames, to = { x: at.x, y: at.y, z: STAMP.over }
-  out.push({ kind: 'puff', at: to, r: STAMP.r * (0.6 + 0.4 * ease(b)), colour: HOT, k: 0.9 * (1 - b), add: true })
-  out.push({ kind: 'puff', at: to, r: STAMP.r * STAMP.heart, colour: WHITE, k: (1 - b) * (1 - b), add: true })
+  out.push({ kind: 'puff', at: to, r: STAMP.r * (0.6 + 0.4 * ease(b)), colour: STAMP.colour, k: 0.9 * (1 - b), add: true })
+  out.push({ kind: 'puff', at: { ...to, z: to.z + 1 }, r: STAMP.r * STAMP.heart, colour: HOT, k: (1 - b) * (1 - b), add: true })
 }
 // The thrown plate catches the light as it flies: a small hot glint rides it from the leg to where it lies, with a short tail.
 export const GLINT = { r: 16, tail: 0.14, wide: 4 } as const

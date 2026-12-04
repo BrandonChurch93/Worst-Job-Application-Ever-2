@@ -1,8 +1,8 @@
-import { at, ramp, since } from '../clock'
+import { at, ramp, since, within } from '../clock'
 import type { Where } from '../contract'
 import * as hero from './hero'
 import { HIT, HULL, OLD, SPEAR, act, aimed, backed, leaned, opened, stepped, whereOf, type Aim, type Blow, type Stance, type Stand } from '../kit/machine-acts'
-import { machineDraw, type MachinePose } from '../kit/machine-stand'
+import { BORROWED, machineDraw, type MachinePose } from '../kit/machine-stand'
 
 // FIGHT SCENE, THE WALK UP AND THE WAKING, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
 const WAKE = { x: 275, y: 517 } as const
@@ -22,14 +22,25 @@ const spear = (n: number): number | null => {
   return SPEAR.from + (SPEAR.wound - SPEAR.from) * up
 }
 
+// AT REST BEFORE ITS WALK (17.1 to 18.2) it is no statue: it sinks on its legs and rises again, twice, by the frames of its own rising, its feet
+// where they stand, and its eye comes round to him from the far wall.
+const REST = { from: '17.1', until: '18.2', dips: 2, deep: 0.6, gaze: { until: '17.3', off: [-300, -260] } } as const
+const breath = (n: number): number | null =>
+  within(n, REST.from, REST.until) ? OLD.calm - (OLD.calm - BORROWED.low) * REST.deep * 0.5 * (1 - Math.cos(2 * Math.PI * REST.dips * ramp(n, REST.from, REST.until))) : null
+const gazed = <S extends { x: number; y: number; him?: { x: number; y: number } }>(n: number, p: S): S => {
+  if (!p.him || !within(n, REST.from, REST.gaze.until)) return p
+  const u = ramp(n, REST.from, REST.gaze.until), k = u * u * (3 - 2 * u), fx = p.x + REST.gaze.off[0], fy = p.y + REST.gaze.off[1]
+  return { ...p, him: { x: fx + (p.him.x - fx) * k, y: fy + (p.him.y - fy) * k } }
+}
+
 // THE POWER-UP (23.3+ to 24.2+): his burst throws the body back from him; it walks home before the round.
 const THROWN = { on: '23.3+', far: 120, out: 10, home: ['24.2+', '24.4'] } as const
 
 const stance = (asked: number): Stance => {
   const n = opened(asked)
-  const p = backed(leaned(n, BLOWS, him, WAKE), THROWN.far * stepped(n, THROWN.on, THROWN.out, THROWN.home))
+  const p = gazed(n, backed(leaned(n, BLOWS, him, WAKE), THROWN.far * stepped(n, THROWN.on, THROWN.out, THROWN.home)))
   const back = n >= at('23.3+') ? OLD.recoil(0.5 * ramp(n, '23.3+', '23.4')) : null
-  return { ...p, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? OLD.calm, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1 } }
+  return { ...p, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? breath(n) ?? OLD.calm, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1 } }
 }
 
 // Where it stands and faces on an acted frame: the other layers read its parts from this through PLACES of the kit.
