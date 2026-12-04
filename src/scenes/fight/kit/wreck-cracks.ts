@@ -13,8 +13,9 @@ type SecondsOf = (place: string) => number
 
 // `at`: where they start, page pixels, and `rim` how far from it. `hits`: the half beats on which the cracks leap outward. `dies`: where the light is gone. `race`: seconds a
 // leap takes. `lines`: the main cracks. `far`: the shortest and the longest a main crack runs, pixels. `step`: the length of one straight piece. `wide`: a crack's width at its
-// start and at its tip.
-export interface CrackSet { id: string; at: readonly [number, number]; rim: number; hits: readonly string[]; dies: string; race: number; lines: number; far: readonly [number, number]; step: number; wide: readonly [number, number]; seed: number }
+// start and at its tip. `keepOff` (left out: none, and the lines are as they always were): rounds of the page, each [x, y, radius], that no crack runs into: a crack
+// ends before the piece that would enter one, and one that would start in one is not laid. The round `at` itself lies in is not counted: light may leave a pit's own rim.
+export interface CrackSet { id: string; at: readonly [number, number]; rim: number; hits: readonly string[]; dies: string; race: number; lines: number; far: readonly [number, number]; step: number; wide: readonly [number, number]; seed: number; keepOff?: readonly (readonly [number, number, number])[] }
 export const CRACK_SETS: readonly CrackSet[] = [
   { id: 'power-up', at: [275, 517], rim: 60, hits: ['23.3+', '23.4', '23.4+', '24.1', '24.1+', '24.2'], dies: '25.1', race: 0.1, lines: 9, far: [380, 640], step: 26, wide: [9, 2], seed: 2351 },
   { id: 'stamp', at: [550, 650], rim: 12, hits: ['48.1+'], dies: '48.4', race: 0.1, lines: 6, far: [90, 230], step: 18, wide: [6, 1.5], seed: 4811 }
@@ -39,14 +40,18 @@ export interface Cracks { object: THREE.Mesh; pose(now: CracksNow): void; lines:
 function lay(C: CrackSet): { points: [number, number][]; from: number }[] {
   const out: { points: [number, number][]; from: number }[] = []
   const inside = (x: number, y: number): boolean => x > 14 && x < PAGE.w - 14 && y > 14 && y < PAGE.h - 14
+  const off = C.keepOff ?? []
+  const own = off.findIndex((o) => Math.hypot(C.at[0] - o[0], C.at[1] - o[1]) < o[2])
+  const barred = (x: number, y: number): boolean => off.some((o, k) => k !== own && Math.hypot(x - o[0], y - o[1]) < o[2])
   const run = (x: number, y: number, way: number, far: number, from: number, id: number, deep: number): void => {
+    if (barred(x, y)) return
     const points: [number, number][] = [[x, y]]
     let gone = 0
     for (let n = 0; gone < far; n++) {
       way += (hash01(id, n, C.seed) - 0.5) * 0.9
       const len = C.step * (0.6 + 0.8 * hash01(id, n, C.seed + 1))
       const nx = x + Math.cos(way) * len, ny = y + Math.sin(way) * len
-      if (!inside(nx, ny)) break
+      if (!inside(nx, ny) || barred(nx, ny) || barred((x + nx) / 2, (y + ny) / 2)) break
       x = nx; y = ny; gone += len
       points.push([x, y])
       // A side crack now and then, off a main crack only.

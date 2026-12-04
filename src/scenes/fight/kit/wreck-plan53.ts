@@ -18,12 +18,13 @@ export const LEDGER53: readonly LedgerBreak[] = [
   { thing: 'pillar', index: 1, id: 'pillar.1', x: 577, y: 352, at: '14.4', end: 'down', by: 'his body on the head of the beam; its top lies 1.08 seconds later' },
   { thing: 'pane', index: 0, id: 'pane.0', x: 372, y: 550, at: '@glass', end: 'down', by: 'his body, batted through it' },
   { thing: 'pillar', index: 2, id: 'pillar.2', x: 157, y: 712, at: '21.1', end: 'down', by: 'the shock of the foot of the machine' },
-  { thing: 'pillar', index: 3, id: 'pillar.3', x: 563, y: 925, at: '30.4+', end: 'down', by: 'the even fight' },
-  { thing: 'gun', index: 2, id: 'gun.2', x: 82, y: 987, at: '31.4+', end: 'dead', by: 'the even fight' },
+  { thing: 'gun', index: 2, id: 'gun.2', x: 82, y: 987, at: '31.3', end: 'dead', by: 'a rocket of the barrage, the last but one' },
+  { thing: 'pillar', index: 0, id: 'pillar.0', x: 185, y: 372, at: '32.1', end: 'down', by: 'his body, thrown through it by a rocket' },
   { thing: 'pane', index: 1, id: 'pane.1', x: 1592, y: 550, at: '34.4', end: 'down', by: 'the cannon, thrown through it' },
-  { thing: 'gun', index: 0, id: 'gun.0', x: 89, y: 82, at: '36.4+', end: 'gone', by: 'the even fight' },
-  { thing: 'pillar', index: 6, id: 'pillar.6', x: 1397, y: 722, at: '37.4', end: 'down', by: 'the even fight' },
-  { thing: 'pillar', index: 0, id: 'pillar.0', x: 185, y: 372, at: '38.4+', end: 'down', by: 'his body, driven through it' },
+  { thing: 'gun', index: 0, id: 'gun.0', x: 89, y: 82, at: '36.2+', end: 'gone', by: 'bars 29 to 41, as their page has it' },
+  { thing: 'pillar', index: 6, id: 'pillar.6', x: 1397, y: 722, at: '37.4', end: 'down', by: 'bars 29 to 41, as their page has it' },
+  // (36 frames after the swept beam strikes the floor: the frame its trench passes the pillar's foot, as the old film cuts this pillar.)
+  { thing: 'pillar', index: 3, id: 'pillar.3', x: 563, y: 925, at: '37.4+~36', end: 'down', by: 'the swept beam, as it passes the foot of the pillar' },
   { thing: 'pillar', index: 4, id: 'pillar.4', x: 1384, y: 352, at: '49.3', end: 'down', by: 'the far feet of the machine, driven up the room' },
   { thing: 'pillar', index: 5, id: 'pillar.5', x: 1775, y: 373, at: '50.4', end: 'down', by: 'the body of the machine, carried up the furrow' },
   { thing: 'pillar', index: 7, id: 'pillar.7', x: 1802, y: 712, at: '52.1', end: 'down', by: 'the burst of the hull' },
@@ -63,6 +64,10 @@ export const FLOOR53: readonly (readonly [string, number])[] = [
 export interface GroupSpec53 { name: string; eras: readonly FloorEra[]; holes: readonly number[]; at: string; from: number; to: number; over: number; rest: number | null; until?: string }
 // The frame before the old machine's fall: a group that rests here takes the fall with the floor, as the old film has it.
 export const REST53 = 9557
+// The frame before the old film's middle hole is born. The volley is the old film's last attack before its machine falls, and its last crater is 39 frames old
+// there: its clock runs on to here, so that its stones lie and its dust is gone before it rests. (From the middle hole's birth the old film cools every crater
+// near it; no group is shown past this frame before the floor's own clock has come to it.)
+export const REST_LATE53 = 9606
 export const GROUPS53: readonly GroupSpec53[] = [
   // ROUND ONE, bars 9 to 21.
   // The first slam (1000,612) and the three rockets ((920,585) to the mark, (715,399)) make no wound that lasts: no old crater lies within reach of those places.
@@ -71,23 +76,28 @@ export const GROUPS53: readonly GroupSpec53[] = [
   // (Its era begins eight old frames before the two holes: those are run in the frame before 17.1, so that the holes open on 17.1.)
   // It rests at the end of its era, before the old power-up's blast (8747): that blast it takes with the floor, on the floor's beat.
   { name: 'ring', eras: ['slam'], holes: [23, 24], at: '17.1~-1', from: 8230, to: 8238, over: 1, rest: 8700 },
-  // THE HOLE AT THE FOOT OF A CORNER GUN, on the hit that breaks the gun (the ledger): bottom left (82,987) with gun 2, top left (89,82) with gun 0.
-  // Gun 2's is opened before the floor's clock comes to its old moment: it plays at the old film's own rate and rests on the frame before the old machine's fall.
-  // Gun 0's is opened after it: it plays for two bars and a beat and is the floor's from 39.1.
-  { name: 'gun-2', eras: [], holes: [44], at: '31.4+', from: 9073, to: 9073, over: 0, rest: REST53 },
-  { name: 'gun-0', eras: [], holes: [27], at: '36.4+', from: 8875, to: 8875, over: 0, rest: null, until: '39.1' },
-  // BARS 46 AND 47, the machine's blow on him at (275,517). Each is the floor's from the hit of 48.4.
+  // BARS 29 TO 41: the four attacks of the machine, each on one clock, in the old film's order at the old film's own rate, and the holes at the feet of two guns.
+  // THE ROCKET BARRAGE, from 31.1: a rocket every five frames. Ten craters, the hole at the foot of gun 1 (the gun stands) and the hole at the foot of gun 2 (55
+  // frames after the first). The old film's second rocket, (558,477), is not of it: that crater is `ball` below.
+  { name: 'barrage', eras: ['rockets'], holes: [33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45], at: '31.1', from: 9018, to: 9018, over: 0, rest: REST53 },
+  // The hole at the foot of gun 0 (89,82), where he comes down on the gun. Opened after the floor's clock has passed its old moment: the floor's from 39.1.
+  { name: 'gun-0', eras: [], holes: [27], at: '36.2+', from: 8875, to: 8875, over: 0, rest: null, until: '39.1' },
+  // THE VOLLEY, from 36.3: the six large craters, one every twelve frames.
+  { name: 'volley', eras: ['large'], holes: [47, 48, 49, 50, 51, 52], at: '36.3', from: 9458, to: 9458, over: 0, rest: REST_LATE53 },
+  // THE SWEPT BEAM, from 37.4+: the channel, 96 frames, from its top left end (601,149) round the room to (1523,376). The floor's from the change of view on 42.1.
+  { name: 'beam', eras: ['channel'], holes: [], at: '37.4+', from: 8088, to: 8088, over: 0, rest: null, until: '42.1' },
+  // THE STRAFING RUN, from three frames after 38.4: the two rows of small pits, both together, left to right, 66 frames. The floor's from 42.1.
+  { name: 'strafe', eras: ['pits'], holes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], at: '38.4~3', from: 7984, to: 7984, over: 0, rest: null, until: '42.1' },
+  // The hole at the foot of gun 3 (1824,981), where he comes down into the floor. The gun stands.
+  { name: 'gun-3', eras: ['gun'], holes: [46], at: '39.4', from: 9364, to: 9364, over: 0, rest: REST53 },
+  // BARS 46 AND 47, the machine's blow on him by the cleared ring. Each is the floor's from the hit of 48.4.
   // The rocket crater (558,477), under the ball where the two beams meet.
   { name: 'ball', eras: [], holes: [34], at: '46.1', from: 9023, to: 9023, over: 0, rest: null, until: '48.4' },
-  // Three pits of the row of seven, in a line from the machine's side to under his feet, a frame apart as the old film has them: (392,451), (319,495), (266,527).
+  // Three pits of the row of seven, in a line from the machine's side to under his heel, a frame apart as the old film has them: (392,451), (319,495), (266,527).
   { name: 'strike', eras: [], holes: [25, 26, 28], at: '46.4', from: 8873, to: 8875, over: 2, rest: null, until: '48.4' },
   // The other four of the row, together, behind him to the page's edge: (213,560), (160,592), (107,624), (54,656).
-  { name: 'spill', eras: [], holes: [29, 30, 31, 32], at: '47.3+', from: 8875, to: 8875, over: 0, rest: null, until: '48.4' },
-  // WHAT NO ROW SPENDS YET (the pit rows of the right half among it): it comes in whole under the white of the hull's burst. A row that spends one of these takes
-  // it out of here into a group of its own.
-  // (Its clock begins one frame after the floor's first frame: on the frame before a group's first, which is what it shows until its place, the old film must
-  // have begun, and there it has nothing of any group.)
-  { name: 'unspent', eras: ['pits', 'channel', 'left-pits', 'rockets', 'gun', 'large'], holes: [], at: '52.1', from: 7955, to: 7955, over: 0, rest: null }
+  { name: 'spill', eras: ['left-pits'], holes: [29, 30, 31, 32], at: '47.3+', from: 8875, to: 8875, over: 0, rest: null, until: '48.4' }
+  // EVERY OLD WOUND OF AN ERA IS SPENT ABOVE, each by a blow in the picture: none comes in under a white.
 ]
 
 // THE CRACKS OF LIGHT THAT DIE (wreck-cracks.ts): light in the floor at a place where no wound lasts.
@@ -103,6 +113,19 @@ export const CRACKS53: readonly CrackSet[] = [
   { id: 'beam-run-far', at: [649, 377], rim: 10, hits: ['13.1+'], dies: '13.4', race: 0.1, lines: 5, far: [70, 180], step: 18, wide: [6, 1.5], seed: 5314 },
   // The power-up, as the 55 bars have it, four bars later.
   { id: 'power-up', at: [275, 517], rim: 60, hits: ['27.3+', '27.4', '27.4+', '28.1', '28.1+', '28.2'], dies: '29.1', race: 0.1, lines: 9, far: [380, 640], step: 26, wide: [9, 2], seed: 2351 },
+  // BARS 29 TO 34: the floor under the machine's feet where a blow drives it back, and under him where its foot stamps him flat. No wound lasts at these
+  // places. (Each place is the page's figure for the stand or the sole; the feet's own places move it.)
+  // The uppercut drives the hull one foothold, to a middle near (740,538): light under its scraping feet.
+  { id: 'skid-29', at: [740, 538], rim: 70, hits: ['29.1+'], dies: '30.1', race: 0.1, lines: 6, far: [80, 200], step: 18, wide: [6, 1.5], seed: 2911 },
+  // The kick's skid of 120 ends at (860,567).
+  { id: 'skid-30', at: [860, 567], rim: 70, hits: ['30.3'], dies: '31.1', race: 0.1, lines: 6, far: [80, 200], step: 18, wide: [6, 1.5], seed: 3031 },
+  // The slam: he lies flat under the landed sole at (404,561).
+  { id: 'pin', at: [404, 561], rim: 30, hits: ['32.4+'], dies: '33.2+', race: 0.1, lines: 7, far: [100, 260], step: 20, wide: [7, 1.5], seed: 3241 },
+  // The foot that comes down near (676,690).
+  { id: 'stamp-33', at: [676, 690], rim: 30, hits: ['33.4+'], dies: '34.2+', race: 0.1, lines: 6, far: [90, 220], step: 18, wide: [6, 1.5], seed: 3341 },
+  // BARS 35 TO 41. The hull drops on its side, its middle at (1071,624). (The light of 36.1 and of 40.4+ is not laid yet: the one wants its place, the other
+  // stands among the small pits, where little floor is left to carry it.)
+  { id: 'on-its-side', at: [1071, 624], rim: 120, hits: ['37.4+'], dies: '38.2', race: 0.1, lines: 8, far: [90, 240], step: 20, wide: [7, 1.5], seed: 3741 },
   // He comes down limp onto the flat floor at (350,517) and slides to the middle of the cleared ring, (275,517): light runs out from where he first touches, over
   // the way of his slide and past it, and dies. Nothing that lasts.
   { id: 'fall', at: [350, 517], rim: 22, hits: ['42.1'], dies: '42.3', race: 0.1, lines: 7, far: [100, 250], step: 20, wide: [6, 1.5], seed: 4211 },

@@ -4,17 +4,21 @@
 // called, not changed. The four kinds of change under the last beam (the lens's sight, the rubble kept low, the cap's way, the thinned dust) are not in it.
 import * as THREE from 'three'
 import { makeKit } from '../../../arena/props'
-import { fps as OLD_FPS } from '../../../arena/wounds/plan'
+import { PAGE } from '../../../arena/layout'
+import { HOLES, fps as OLD_FPS } from '../../../arena/wounds/plan'
 import { config } from '../../../config'
 import type { PartMaker } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { MACHINE_CARRY, wreckRoom } from './wreck'
 import { makeWreckBody, type WreckBody, type WreckMake } from './wreck-body'
-import type { GroupOf } from './wreck-groups'
+import type { CrackSet } from './wreck-cracks'
+import { groupOf, type GroupOf } from './wreck-groups'
 import { clockFrameAt, packState, unpackState, wreckStateAt, type FloorGroup, type WreckPlan, type WreckState } from './wreck-layer'
 import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, DUSK_HIT53, FAR_HITS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, SETTLED53, type GroupSpec53, type Moment53 } from './wreck-plan53'
 
 export const PART53 = 'fight-wreck-53'
+// How much wider than a hole's radius the round is that the light that dies keeps off.
+export const KEEP_OFF53 = 8 / 7
 
 // The clock of the 53 bars, as it is handed in: the scene's frames in a second, and the scene's frame (not rounded) of a place written as the cue sheet writes it.
 export interface Clock53 { fps: number; exact(at: string): number }
@@ -52,6 +56,8 @@ export interface Wreck53 {
   stateOn(n: number): WreckState
   frameOf(at: string): number
   plan: WreckPlan
+  // The sets of cracks of light as they are made: the table's, each with the rounds of the open holes it keeps off.
+  cracks: readonly CrackSet[]
   groups: readonly FloorGroup[]
 }
 
@@ -95,12 +101,22 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
   const apart: GroupOf[] = groups.map((g, at) => ({ name: g.name, eras: g.eras, holes: g.holes, at }))
   const stateOn = (n: number): WreckState => wreckStateAt(n / clock.fps, secondsOf, groups, plan)
   const floorOn = (at: string): number => clockFrameAt(FLOOR53, secondsOf(at), secondsOf)
+  // THE LIGHT THAT DIES KEEPS OFF THE OPEN HOLES: each set of cracks is laid clear of every old hole that is open, by its own group's clock, on the last frame the
+  // set is lit; a round of the hole's radius and a seventh more (its outline is not a circle). The channel is not counted: no set of the table reaches it.
+  const cracks: readonly CrackSet[] = CRACKS53.map((c) => {
+    const s = stateOn(Math.ceil(frameOf(c.dies)) - 1)
+    const keepOff = HOLES.flatMap((o): [number, number, number][] => {
+      const g = groupOf(apart, o.born, o.x, o.y)
+      return (g < 0 ? s.floor : s.floors![g]!) >= o.born ? [[o.x + PAGE.w / 2, PAGE.h / 2 - o.y, o.r * KEEP_OFF53]] : []
+    })
+    return { ...c, keepOff }
+  })
   // The last beam, as the 55 bars make it with every kind off: the floor's frame on each of the five hits, their seconds after the first, the far end's hits, the
   // line the machine is carried along, the dust by its place, the dusk on the broken pieces.
   const make = (): WreckMake => {
     const first = secondsOf(BURST_HITS53[0])
     return {
-      sweep: 'left-first', groups: apart, cracks: CRACKS53,
+      sweep: 'left-first', groups: apart, cracks,
       burstsAt: BURST_HITS53.map(floorOn), after: BURST_HITS53.map((at) => secondsOf(at) - first), far: FAR_HITS53.map((at) => secondsOf(at) - first), carry: MACHINE_CARRY, stone: 'side',
       cap: null, dust: { far: FAR_HITS53.map(floorOn), thin: null }, dusk: { from: floorOn(DUSK_HIT53) }, sight: null, low: null,
       ...(runs ? { smoke: 'runs' as const } : {})
@@ -132,6 +148,6 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
     part: PART53,
     parts: { [PART53]: maker },
     shape: (n) => ({ id: PART53, part: PART53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= settled ? 1 : 0, ...(runs ? [runOn(n)] : []), ...packState(stateOn(n), CRACKS53.length)] }),
-    stateOn, frameOf, plan, groups
+    stateOn, frameOf, plan, groups, cracks
   }
 }
