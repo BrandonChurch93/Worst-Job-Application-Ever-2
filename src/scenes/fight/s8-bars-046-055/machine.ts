@@ -74,19 +74,23 @@ const fallen = (n: number): number => {
   const u = ramp(n, FALL.strikes, FALL.lies)
   return (deep - (u < 1 ? FALL.hop * 4 * u * (1 - u) : 0)) * (1 - ease(ramp(n, FALL.back[0], FALL.back[1])))
 }
-// THE FIGURE THAT STANDS TO THE STRIKE (the death, trial 2), a switch that is OFF: from the hit of 51.3 the old look is handed the share 0, so it
+// THE FIGURE THAT STANDS TO THE STRIKE (the death, trial 3), a switch that is OFF: from the hit of 51.3 the old look is handed the share 0, so it
 // draws the tall armoured figure with its eye and lamps, and the kit lays on it the parts the old death has thrown by the real share (`wounds`), so
-// plates, gun and bay still leave on their own hits; the tears take the legs and the second gun and are told the figure stands. On 53.3
-// it drops straight down `sag` pixels, the length of its legs, strikes on 53.3+, hops once and lies by 53.4; from the burst of 54.1 the old death's
-// own remains take it as built. The going dark on the strike is the look helper's.
-const TALL = { on: false, from: '51.3', drops: '53.3', strikes: '53.3+', lies: '53.4', until: '54.1', sag: 56, hop: 9 } as const
+// plates, gun and bay still leave on their own hits; the tears take the legs and the second gun and are told the figure stands. From 52.4 his
+// beam drives the body `lift` pixels up off its legs, fast at first, to hang by 53.2 with a `shake` read from the frame's number that stops on 53.3; on 53.3 it is
+// let go and falls straight down by the square of time, `lift` and `sag` together, strikes on 53.4, hops once and lies by 53.4+; from the burst of
+// 54.1 the old death's own remains take it as built. `aim`: while it is lifted the place his beam ends on rises with it. The lift needs the look
+// helper's states to take a drop below zero; the going dark on the strike is the look helper's.
+const TALL = { on: false, from: '51.3', lifts: '52.4', hangs: '53.2', lift: 125, shake: 2, drops: '53.3', strikes: '53.4', lies: '53.4+', until: '54.1', sag: 56, hop: 9, aim: true } as const
 const tall = (n: number): boolean => TALL.on && n >= at(TALL.from) && n < at(TALL.until)
 const sagged = (n: number): number => {
-  if (n <= at(TALL.drops)) return 0
-  if (n < at(TALL.strikes)) { const u = ramp(n, TALL.drops, TALL.strikes); return TALL.sag * u * u }
+  if (n <= at(TALL.lifts)) return 0
+  if (n < at(TALL.drops)) { const u = 1 - ramp(n, TALL.lifts, TALL.hangs), up = 1 - u * u; return -up * (TALL.lift + TALL.shake * Math.sin(n * 2.4)) }
+  if (n < at(TALL.strikes)) { const u = ramp(n, TALL.drops, TALL.strikes); return -TALL.lift + (TALL.lift + TALL.sag) * u * u }
   const u = ramp(n, TALL.strikes, TALL.lies)
   return TALL.sag - (u < 1 ? TALL.hop * 4 * u * (1 - u) : 0)
 }
+const lifted = (n: number): number => (TALL.aim && tall(n) ? Math.max(0, -sagged(n)) : 0)
 // THE KICK OF 51.3, a switch that is OFF: on the hit of his blast the body is thrown `far` pixels back along the blast's line, away from where he
 // stands, and is home again `frames` frames after.
 // It is a shove after the pose: the stance the old look is posed on does not move, and `stand`, `spot` and `bores` give the shoved place.
@@ -124,6 +128,6 @@ const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; 
 const torn = Object.values(TEARS)[0]
 export const draw = drawWith((n) => torn?.flames?.(n) ?? [])
 export const pose: MachinePose = (n, m, light) => { const s = stance(n), stood = placed(n); act(n, m, s, light); torn?.tear?.(n, m, { x: stood.x, y: stood.y, heading: stood.heading, gone: s.wounds ?? s.gone ?? 0, ...(s.wounds !== undefined ? { tall: true, sag: s.states?.sag ?? 0 } : {}) }) }
-export const spot: Where = (a) => { const s = placed(a.n); return a.n >= at('54.1') ? null : { x: s.x, y: s.y, z: HULL.z } }
+export const spot: Where = (a) => { const s = placed(a.n); return a.n >= at('54.1') ? null : { x: s.x, y: s.y, z: HULL.z + lifted(opened(a.n)) } }
 // The mouths of the three bores, top to bottom of the page as it faces left: page pixels and pixels over the floor.
 export const bores = (n: number): Spot[] => { const s = placed(n); return [-1, 0, 1].map((k) => pointOf(s, HULL.bores.fore, k * HULL.bores.side, HULL.bores.z)) }
