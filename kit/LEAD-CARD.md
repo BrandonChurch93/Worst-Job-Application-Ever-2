@@ -1,7 +1,7 @@
-# LEAD CARD: Worst Job Application Ever
+# LEAD CARD
 
-At the start of every turn and after a shortening the lead reads THIS CARD ALONE, then works. Before a step that commits, pushes, briefs a builder to build, or quotes him, the lead asks the reading clerk (/root/brief_clerk, HIGH) for the rows that bind that step; no answer in 5 minutes = act on the card and say so in the next status. A status may go on the card alone. Helpers' machines do not share my disk: files come as attachments. Helpers are mailed HIGH. Long reads, diffs, logs and pictures go to helpers.
-Last change: 10:09 AM MT Dec 4, clerk.
+At the start of every turn and after a shortening the lead reads THIS CARD ALONE, then works. Before a step that commits, pushes, briefs a builder to build, or quotes him, the lead asks the reading clerk (/root/brief_clerk, HIGH) for the rows that bind that step; no answer in 5 minutes = act on the card and say so in the next status. A status may go on the card alone. Helpers' machines do not share my disk: files come as attachments. Helpers are mailed HIGH. Long reads, diffs, logs and pictures go to helpers. The carry-over note holds no ready step: the next step is in next.md, printed below.
+Last change: 10:20 AM MT Dec 4, clerk.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -34,7 +34,6 @@ Bases: wip/scene-fight 8fdcbd99, wip/scene-pinball-2 6ce7219d. Thursday's film =
 ## 4. Credits
 ElevenLabs: 4,214 of 10,000 used in 255 calls (STATED). HOLD on every paid call until his key card (the 403) is answered; ledger first before any spend; any spend of his is asked of him first.
 
-## 5. Where
-Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: IN-FORCE.md there.
+## 5. Mail notes: wja-scratch/s418/mail-notes.md (tail only); IN-FORCE.md there.
 
-STATE: 517 LEFT about 10:15 AM; 518 at once with pinball pass 8 or the fight's next pass, latest 12:15 PM. NEVER again: statuses to 517; Stills to 517-3; Previews to 73; clips A, B; the faults document. ORDERS to 712; next 713. BREAKS to 191, all named in 517; next 192. New files get short names (Worst Job Application Ever - Preview 61 - 960x540); the rest in the status text. AUTOMATION: a turn that ends in one line calls the suppress tool (exec, empty object) before it; a status with news is not suppressed. STATUS FORM: decisions first, phases (0 to 4 done, 5 in work, 6 films and delivery), landed, open, links, credits. Hours: 11:00 PM = 216.07, 181.72; one sixtieth a minute. DISK: draw 850, stop 800, memory disk too.
+STATE: 517 LEFT about 10:25 AM; 518 at once with pinball pass 8 or the fight's next pass, latest 12:25 PM. NEVER again: statuses to 517; Stills to 517-3; Previews to 73; clips A, B; the faults document. ORDERS to 714; next 715. BREAKS to 192, all named in 517; next 193. New files get short names (Worst Job Application Ever - Preview 61 - 960x540); the rest in the status text. AUTOMATION: a turn that ends in one line calls the suppress tool (exec, empty object) before it; a status with news is not suppressed. STATUS FORM: decisions first, phases (0 to 4 done, 5 in work, 6 films and delivery), landed, open, links, credits. Hours: 11:00 PM = 216.07, 181.72; one sixtieth a minute. DISK: draw 850, stop 800, memory disk too.
