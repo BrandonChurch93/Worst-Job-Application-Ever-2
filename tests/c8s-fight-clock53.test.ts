@@ -99,26 +99,28 @@ describe('the second clock of the fight scene (53 bars) beside the first', () =>
     for (let k = 1; k <= 4; k++) expect(acted(at('40.4') + k)).toBe(at('40.4'))
     for (const c of p53.CUES) expect(c.frame, c.at).toBe(at(c.at))
     for (const c of p53.CAPTIONS) { expect(c.frameIn).toBe(at(c.in)); expect(c.frameOut).toBe(at(c.out)) }
-    // the rows of the even fight: 48 in 13 bars, no bar over four, none on 30.1; every row of the plan that claims a hit stands on one in the cut's map
+    // the rows of the even fight: 42 in 13 bars, no bar over four, none on 30.1 (the three fists of bar 29 are one row on 29.3+ and the two after it are hits too); every row of the plan that claims a hit stands on one in the cut's map
     const even = p53.CUES.filter((c) => c.seq === 'n4'), perBar = new Map<string, number>()
     for (const c of even) perBar.set(c.at.split('.')[0]!, (perBar.get(c.at.split('.')[0]!) ?? 0) + 1)
-    expect(even.length).toBe(48)
+    expect(even.length).toBe(42)
     expect([...perBar.keys()].length).toBe(13)
     expect(Math.max(...perBar.values())).toBe(4)
     expect(even.some((c) => c.at === '30.1')).toBe(false)
+    expect(even.filter((c) => c.at.startsWith('29.')).map((c) => c.at)).toEqual(['29.1', '29.1+', '29.3+'])
     const cell = (name: string): string => { const [bar, rest] = name.split('.'); return p53.BARS[+bar! - 1]!.cells[(+rest![0]! - 1) * 2 + (rest!.endsWith('+') ? 1 : 0)]! }
     for (const c of p53.CUES) if (c.expect === 'any') expect(cell(c.at), c.at).not.toBe('.')
+    for (const fist of ['29.3+', '29.4', '29.4+']) expect(cell(fist), fist).not.toBe('.')
     for (const c of p53.CUES) if (c.expect === 'quiet') expect(cell(c.at), c.at).toBe('.')
     // the spoken texts are the sheet of record's, word for word, on the places of the same name; the 55-bar cut's own stand where they stood
     const said = (rows: readonly { in: string; out: string; text: string }[]): string[] => rows.map((c) => `${c.in}|${c.out}|${c.text}`)
     expect(said(p53.CAPTIONS.filter((c) => c.seq === 'n5' || c.seq === 'n6'))).toEqual(said(cut55.CAPTIONS.filter((c) => c.in === '45.1' || c.in === '46.1')))
     expect(said(p53.CAPTIONS.filter((c) => c.seq === 'n5' || c.seq === 'n6')).length).toBe(2)
     expect(p53.CAPTIONS.length).toBe(9)
-    // the rows of the beating: 27 in 12 bars (the three rockets a beat apart, each its own row; the beam takes him a sixteenth after the shot of 13.1 and he slaps onto the pillar on 13.1+), no bar over four, one row each in bars 12, 14, 18 and 19
+    // the rows of the beating: 26 in 12 bars (the three rockets a beat apart, each its own row; the beam takes him a sixteenth after the shot of 13.1 and he slaps onto the pillar on 13.1+; bar 15 ends on his dash of 15.3 and bar 16 is the seesaw alone), no bar over four, one row each in bars 12, 14, 16, 18 and 19
     const beating = p53.CUES.filter((c) => c.seq === 'n2'), inBar = (bar: number): number => beating.filter((c) => c.at.startsWith(`${bar}.`)).length
-    expect(beating.length).toBe(27)
+    expect(beating.length).toBe(26)
     for (let bar = 9; bar <= 20; bar++) { expect(inBar(bar), `bar ${bar}`).toBeGreaterThan(0); expect(inBar(bar)).toBeLessThanOrEqual(4) }
-    expect([12, 14, 18, 19].map(inBar)).toEqual([1, 1, 1, 1])
+    expect([12, 14, 16, 18, 19].map(inBar)).toEqual([1, 1, 1, 1, 1])
     // a border stands on every sequence line after the first
     expect(p53.BORDERS.map((b) => [b.at, b.out, b.in])).toEqual([['5.1', 'n0', 'n1'], ['9.1', 'n1', 'n2'], ['21.1', 'n2', 'n3'], ['29.1', 'n3', 'n4'], ['42.1', 'n4', 'n5'], ['46.1', 'n5', 'n6']])
   })

@@ -1,59 +1,59 @@
 {
-  "note": "A border out is the next sequence's border in. 5.1 and 9.1 are carried by script from the 55-bar cut (bars 1 to 8 are the same bars). The others are typed from the planners' rows and the director's rulings of December 4, in the keeper's words.",
-  "borders": [
-    {
-      "at": "5.1",
-      "head": "BORDER OUT (running 5.1) = BORDER IN of the ENTRANCE",
-      "he": "plain cursor, on the page, his point touching the left end of the Submit button.",
-      "machine": "does not exist. The button is still in its socket.",
-      "damage": "none.",
-      "bare": "the button bare in its socket.",
-      "lens": "the flat page view ends on the last frame before 7004."
-    },
-    {
-      "at": "9.1",
-      "head": "BORDER OUT of the ENTRANCE = BORDER IN of THE BEATING (carried from the 55-bar cut, word for word but this head)",
-      "he": "plain cursor, in the air a hand above the floor, in the left third of the arena, moving right toward the machine (PICKED: the plan says only \"he goes\").",
-      "machine": "on the ground on all four feet, right of the middle, over the socket it left (PICKED), facing left; wings open, turret in, hatch shut, the button bare and the word whole, eye hot.",
-      "damage": "none on him, none on it. In the room: the page is nine slabs with glowing seams and the black socket; eight pillars, two panes and four corner guns stand whole; storm sky.",
-      "bare": "the button rides on its back, bare and lit; the glass stands open.",
-      "lens": "side on, dead level, wide, both in the frame."
-    },
-    {
-      "at": "21.1",
-      "head": "BORDER OUT of THE BEATING = BORDER IN of THE LINES AND THE POWER-UP",
-      "he": "the plain arrow, flat at his waking place (330,522), come down there on this beat out of the swipe's flight through the left glass.",
-      "machine": "as the carried bars of the lines have it on their first frame: its foot comes down on this beat.",
-      "damage": "by the beating: pillar 1 (577,352), its top down at (483,308); the left glass (372,550); floor that lasts: the large crater (457,701), the two middle craters, the pits behind the beam, the slam's ring (773,460). No gun is touched and the right glass stands.",
-      "bare": "as the carried bars have it.",
-      "lens": "the follow that came to rest on the left glass before he arrived; the carried bars take over unchanged."
-    },
-    {
-      "at": "29.1",
-      "head": "BORDER OUT of THE LINES AND THE POWER-UP = BORDER IN of THE EVEN FIGHT (carried)",
-      "he": "with arms and legs since the power-up; he left the crouch at (275,517) on 28.4+ and has flown about 300 pixels, low, left to right; on this frame his raised fist lands under the helm: the flying uppercut as the carried bars play it.",
-      "machine": "driven back a step since 27.3+, standing with its middle near (700,535), its chin near (575,535), 150 up.",
-      "damage": "as at 21.1 and what the carried bars add.",
-      "bare": "as the carried bars have it.",
-      "lens": "from 28.4+ one picture with his leap and the helm both in it, held over the bar line; no new view before the third frame after contact."
-    },
-    {
-      "at": "42.1",
-      "head": "BORDER OUT of THE EVEN FIGHT = BORDER IN of THE HUSH AND THE SHOUT",
-      "he": "comes down limp on the flat floor the power-up cleared round (275,517), thrown back through the burst left pane, and lies there through the hush; from here his moves are the acting helper's.",
-      "machine": "stands at the lower right by pillar 6's heap (1397,722), eye hot, second form, cannon gone, one knee plate gone, one bore blown; it has been off its feet once (37.3 to 38.2+).",
-      "damage": "spent by the even fight: pillars 3, 6, 0 and 2 down; the right glass burst; guns 2 and 0 dead; one large crater that lasts at (1283,771). Before it, by the beating: pillar 1 and the left glass.",
-      "bare": "the button bare.",
-      "lens": "the wide of 41.4+, held over the bar line; the low view from the page's foot, he alone, comes up on the third frame after he lands or later."
-    },
-    {
-      "at": "46.1",
-      "head": "BORDER OUT of THE HUSH AND THE SHOUT = BORDER IN of THE BLAST, THE DEATH AND THE END",
-      "he": "stands on the cleared floor at (275,517), whole, turned to the machine about 555 pixels off, his hands together with the light between them: he fires on this frame.",
-      "machine": "braced on the middle slab on all four feet, hull low, the bare button toward him, its three bores burning: it fires on this frame.",
-      "damage": "as at 42.1; the landing of 42.1 breaks nothing that lasts.",
-      "bare": "the button bare.",
-      "lens": "the picture up since 45.1 and held through bar 46, from the page's foot near his end: he a third of the frame, the machine whole beyond at the right; the beams meet across it."
-    }
-  ]
+ "note": "A border out is the next sequence's border in. 5.1 and 9.1 are carried by script from the 55-bar cut (bars 1 to 8 are the same bars). The others are typed from the planners' rows and the director's rulings of December 4, in the keeper's words.",
+ "borders": [
+  {
+   "at": "5.1",
+   "head": "BORDER OUT (running 5.1) = BORDER IN of the ENTRANCE",
+   "he": "plain cursor, on the page, his point touching the left end of the Submit button.",
+   "machine": "does not exist. The button is still in its socket.",
+   "damage": "none.",
+   "bare": "the button bare in its socket.",
+   "lens": "the flat page view ends on the last frame before 7004."
+  },
+  {
+   "at": "9.1",
+   "head": "BORDER OUT of the ENTRANCE = BORDER IN of THE BEATING (carried from the 55-bar cut, word for word but this head)",
+   "he": "plain cursor, in the air a hand above the floor, in the left third of the arena, moving right toward the machine (PICKED: the plan says only \"he goes\").",
+   "machine": "on the ground on all four feet, right of the middle, over the socket it left (PICKED), facing left; wings open, turret in, hatch shut, the button bare and the word whole, eye hot.",
+   "damage": "none on him, none on it. In the room: the page is nine slabs with glowing seams and the black socket; eight pillars, two panes and four corner guns stand whole; storm sky.",
+   "bare": "the button rides on its back, bare and lit; the glass stands open.",
+   "lens": "side on, dead level, wide, both in the frame."
+  },
+  {
+   "at": "21.1",
+   "head": "BORDER OUT of THE BEATING = BORDER IN of THE LINES AND THE POWER-UP",
+   "he": "the plain arrow, flat at his waking place (330,522), come down there on this beat out of the swipe's flight through the left glass.",
+   "machine": "as the carried bars of the lines have it on their first frame: its foot comes down on this beat.",
+   "damage": "by the beating: pillar 1 (577,352), its top down at (483,308); the left glass (372,550); floor that lasts: the two middle craters, the pits behind the beam, the slam's ring (773,460). No gun is touched and the right glass stands. The large crater (457,701) is not open yet: it opens in the volley of bar 36.",
+   "bare": "as the carried bars have it.",
+   "lens": "the follow that came to rest on the left glass before he arrived; the carried bars take over unchanged."
+  },
+  {
+   "at": "29.1",
+   "head": "BORDER OUT of THE LINES AND THE POWER-UP = BORDER IN of THE EVEN FIGHT (carried)",
+   "he": "with arms and legs since the power-up; he left the crouch at (275,517) on 28.4+ and has flown about 460 pixels, low, left to right; on this frame his raised fist lands under the leaned chin: the flying uppercut as the carried bars play it.",
+   "machine": "leaned back since the carried bars, nose up, feet planted: on this frame its chin stands at (734,538), 179 up, its eye 264 up; the uppercut drives it one foothold, still leaned.",
+   "damage": "as at 21.1 and what the carried bars add.",
+   "bare": "as the carried bars have it.",
+   "lens": "from 28.4+ one picture with his leap and the helm both in it, held over the bar line; no new view before the third frame after contact."
+  },
+  {
+   "at": "42.1",
+   "head": "BORDER OUT of THE EVEN FIGHT = BORDER IN of THE HUSH AND THE SHOUT",
+   "he": "thrown 853 pixels by the swipe of 41.4, limp, turning, past the button's pit and through the burst left pane's place; he first touches the floor at (350,517) on this frame, slides to (275,517) on the flat floor the power-up cleared and lies there through the hush; from here his moves are the acting helper's.",
+   "machine": "stands where it struck, about (1205,635), heading 116, by the large crater (1115,895), eye hot, second form, cannon gone, one knee plate gone, one bore dark; it has been off its feet once (37.3 to 38.3).",
+   "damage": "spent by the even fight: pillars 0 (32.1), 6 (37.4) and 3 (38.2) down; the right glass burst (34.4); guns 2 (31.3) and 0 (36.2+) gone, each with its hole; the barrage's rocket craters of bar 31, twelve places; the volley's six large craters of bars 36 and 37, (457,701) among them; the channel of bars 37 and 38; the two rows of 23 small pits of bars 38 and 39; the hole at gun 3's foot (1824,981); slabs driven down and held tilted where the rows say. Standing still: pillars 2, 4, 5 and 7, guns 1 and 3. Before it, by the beating: pillar 1 and the left glass.",
+   "bare": "the button bare.",
+   "lens": "the wide of 41.4+, held over the bar line; the low view from the page's foot, he alone, comes up on the third frame after he lands or later."
+  },
+  {
+   "at": "46.1",
+   "head": "BORDER OUT of THE HUSH AND THE SHOUT = BORDER IN of THE BLAST, THE DEATH AND THE END",
+   "he": "stands on the cleared floor at (275,517), whole, turned to the machine about 555 pixels off, his hands together with the light between them: he fires on this frame.",
+   "machine": "braced on the middle slab on all four feet, hull low, the bare button toward him, its three bores burning: it fires on this frame.",
+   "damage": "as at 42.1; the landing of 42.1 breaks nothing that lasts.",
+   "bare": "the button bare.",
+   "lens": "the picture up since 45.1 and held through bar 46, from the page's foot near his end: he a third of the frame, the machine whole beyond at the right; the beams meet across it."
+  }
+ ]
 }
