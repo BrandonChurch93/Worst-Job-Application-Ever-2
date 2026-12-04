@@ -56,23 +56,25 @@ const dives = (kick = 0): StandPose => dived(-50, [96, -30], [0, 48], 1.06, kick
 const COILS = coils(), DIVES = dives()
 const DOWN: StandPose = { ...LANDS, lean: LANDS.lean + DIPS }
 const stood = (b: number): number => smooth(span(b, beat(51, 1), beat(51, 1.75))) * (1 - smooth(span(b, beat(55, 2.9), beat(55, 4))))
-const DROP = { from: beat(55, 2.3), to: beat(55, 4), x: HUNG[0] + 4, y: HUNG[1] - 2, h: 172, dives: 0.35, turns: 0.45, kicks: 1.5, folds: 0.88 }
-const TRAIL = { from: 130, to: 200, far: [46, 40], spread: [9, -9], over: [[-26, 98], [92, -28]] } as const
+const DROP = { from: beat(55, 2.3), to: beat(55, 4), x: HUNG[0] + 4, y: HUNG[1] - 2, h: 172, dives: 0.35, turns: 0.45, kicks: 1.5, slows: 1.47, folds: 0.88 }
+const TRAIL = { from: 130, to: 200, far: [46, 40], spread: [9, -9], over: [[-26, 98], [92, -28]], wide: [18, 0], lifts: 20, widens: 0.4, shuts: [0.89, 0.96] } as const
 const turned = (u: number): StandPose => {
-  const p = mixPose(DIVES, DOWN, u), fold = smooth((u - DROP.folds) / (1 - DROP.folds)), lag = u * u
+  const p = mixPose(DIVES, DOWN, u), lag = u * u, open = 1 - smooth((u - TRAIL.shuts[0]) / (TRAIL.shuts[1] - TRAIL.shuts[0])), wide = smooth(u / TRAIL.widens) * open
+  const fold = smooth((u - DROP.folds) / (1 - DROP.folds)) * (1 - open)
   const foot = (i: 0 | 1): [number, number] => {
-    const a = ((TRAIL.from + (TRAIL.to - TRAIL.from) * lag + TRAIL.spread[i]) * Math.PI) / 180, r = TRAIL.far[i], to = DOWN.feet[i]
+    const a = ((TRAIL.from + (TRAIL.to - TRAIL.from) * lag + TRAIL.spread[i] + (TRAIL.wide[i] - TRAIL.lifts * lag) * wide) * Math.PI) / 180, r = TRAIL.far[i], to = DOWN.feet[i]
     return [(p.hip[0] + r * Math.cos(a)) * (1 - fold) + to[0] * fold, (p.hip[1] + r * Math.sin(a)) * (1 - fold) + to[1] * fold]
   }
   const hand = (i: 0 | 1): [number, number, number] => {
     const a = DIVES.hands[i], m = TRAIL.over[i], z = DOWN.hands[i], k = (n: 0 | 1): number => (1 - lag) * (1 - lag) * a[n] + 2 * lag * (1 - lag) * m[n] + lag * lag * z[n]
     return [k(0), k(1), p.hands[i][2]]
   }
-  return { ...p, feet: [foot(0), foot(1)], hands: [hand(0), hand(1)] }
+  const shoe = (from: readonly [number, number], to: readonly [number, number]): [number, number] => [from[0] + (to[0] - from[0]) * wide, from[1] + (to[1] - from[1]) * wide]
+  return { ...p, feet: [foot(0), foot(1)], hands: [hand(0), hand(1)], toes: shoe(p.toes, DOWN.toes), pitch: shoe(p.pitch, DOWN.pitch) }
 }
 const middle = (p: StandPose, b: number): number => bodyAt(upright({ ...p, x: 0, y: 0, ground: 0, scale: HERO.scale }, stood(b))).z
 const drop = (b: number): FigKey => {
-  const t = (b - DROP.from) / (DROP.to - DROP.from), f = t * t, kick = Math.sin((2 * Math.PI * DROP.kicks * t) / DROP.turns)
+  const t = (b - DROP.from) / (DROP.to - DROP.from), f = t * t, kick = Math.sin(2 * Math.PI * DROP.kicks * Math.pow(Math.min(1, t / DROP.turns), DROP.slows))
   const pose = t < DROP.turns ? mixPose(coils(kick), dives(kick), smooth(t / DROP.dives)) : turned(smooth((t - DROP.turns) / (1 - DROP.turns)))
   const top = DROP.h + middle(COILS, DROP.from), low = middle(DOWN, DROP.to)
   return { b, pose, x: DROP.x + (LAST_FEET[0] - DROP.x) * f, y: DROP.y + (LAST_FEET[1] - DROP.y) * f, h: top + (low - top) * f - middle(pose, b), ease: 'lin' }

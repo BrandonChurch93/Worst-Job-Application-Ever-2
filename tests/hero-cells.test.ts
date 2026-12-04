@@ -284,6 +284,17 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
     }
   })
 
+  it('in the turn his two shoes keep apart from each other until he folds for the ground, and his swing shows in the first fifth of a beat', () => {
+    const far = (u: readonly number[], v: readonly number[]): number => Math.hypot(u[0]! - v[0]!, u[1]! - v[1]!)
+    for (let b = beat(55, 3.5); b <= beat(55, 3.8); b += STEP / 4) {
+      const p = heroFinish(b)
+      expect(far(p.feet[0], p.feet[1])).toBeGreaterThan(22)
+    }
+    const a = heroFinish(beat(55, 2.3)), z = heroFinish(beat(55, 2.5))
+    expect(Math.max(far(a.feet[0], z.feet[0]), far(a.feet[1], z.feet[1]))).toBeGreaterThan(6)
+    expect(far(a.hands[0], z.hands[0])).toBeGreaterThan(6)
+  })
+
   it('his plane does not jump on 55.1: it stays up until 55.2.9 and is down on the ground by 55.4', () => {
     expect(tilt(heroFinish(beat(55, 1)))).toBeCloseTo(tilt(heroFinish(beat(55, 1) - STEP / 4)), 9)
     for (let b = beat(55, 2.9); b < beat(55, 4); b += STEP / 4) expect(Math.abs(tilt(heroFinish(b + STEP / 4)) - tilt(heroFinish(b)))).toBeLessThan(0.03)
