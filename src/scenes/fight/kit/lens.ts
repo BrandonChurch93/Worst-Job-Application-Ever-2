@@ -4,9 +4,9 @@ import type { CameraPose } from '../../../stage/types'
 import { at as frameOf, ramp } from '../clock'
 import { FOLDERS, atOf, type At, type Cell, type Lens, type Spot } from '../contract'
 
-// The lens kit of the fight scene (camera's file). A row is one shot of the choreography, written in running bars and beats: one glass, or a move from `a` to `b`. A still row stands on the two fighters' places at `hold` (its first frame when left out); a `follow` row reads them on every frame. `side` sets the subject that share of the width right of the middle. `he` is where he is taken to be at the row's two ends until the hero cell says where he is; the machine's stand-in is the boss helper's table of places, version 2. `pose` is a lens given whole.
+// The lens kit of the fight scene (camera's file). A row is one shot of the choreography, written in running bars and beats: one glass, or a move from `a` to `b`. A still row stands on the two fighters' places at `hold` (its first frame when left out); a `follow` row reads them on every frame. `side` sets the subject that share of the width right of the middle. `he` is where he is taken to be at the row's two ends until the hero cell says where he is; the machine's stand-in is the boss helper's table of places, version 2. `pose` is a lens given whole. `out` adds a pillar or pane to the list the room fades and `keep` holds one out of it.
 export type V3 = [number, number, number]
-export interface LensRow { id: string; from: string; until: string; a: Glass; b?: Glass; follow?: boolean; hold?: string; side?: number; out?: readonly string[]; he?: readonly [V3, V3]; pose?: CameraPose }
+export interface LensRow { id: string; from: string; until: string; a: Glass; b?: Glass; follow?: boolean; hold?: string; side?: number; out?: readonly string[]; keep?: readonly string[]; he?: readonly [V3, V3]; pose?: CameraPose }
 
 const HERO = import.meta.glob<Cell>('../s*/hero.ts', { eager: true })
 const MACHINE = import.meta.glob<Cell>('../s*/machine.ts', { eager: true })
@@ -74,7 +74,7 @@ export const fadesOf = (rows: readonly LensRow[]) => (at: At): readonly string[]
   for (const n of [first, (first + last) / 2, last]) {
     const a = atOf(Math.round(n)), s = shotOf(rows, r, a), p = placesAt(rows, a)
     const spots = [...spotsAt(p.hero, HIS), ...spotsAt(p.machine, ITS)]
-    for (const b of BLOCKS) if (hides(s.pose, b, s.low, spots)) out.add(b.id)
+    for (const b of BLOCKS) if (!r.keep?.includes(b.id) && hides(s.pose, b, s.low, spots)) out.add(b.id)
   }
   return [...out].sort()
 }
