@@ -21,7 +21,8 @@ describe('the stirs of bars 24 to 26 (a trial behind a switch)', () => {
     for (let n = at('21.1') - 2; n <= at('33.1') + 2; n += 0.5) {
       expect(heroEvenAt(n, false)).toEqual(heroEvenAt(n))
       expect(heroEvenSpot(n, false)).toEqual(heroEvenSpot(n))
-      if (n < at('29.1') && n >= at('21.1')) expect(heroEvenAt(n)).toEqual(heroAt(today(n)!.frame))
+      // the carried bars answer up to his leap of 28.4+; the leap itself is the new keys'
+      if (n <= at('28.4+') && n >= at('21.1')) expect(heroEvenAt(n)).toEqual(heroAt(today(n)!.frame))
       if (!inside(n)) expect(heroEvenAt(n, true), `frame ${n}`).toEqual(heroEvenAt(n))
       else if (JSON.stringify(heroEvenAt(n, true)) !== JSON.stringify(heroEvenAt(n))) changed++
     }
