@@ -6,9 +6,9 @@ import { homePose } from '../../../stage/camera'
 import { BALL, FLIP_REACH, table } from '../../../table/layout'
 import { ballAt, frameOf, hasFrame, steelAt, trackAt } from '../kit/standin-s04-take'
 import { F2, firedSign, hqDoor } from '../kit/standin-s04'
-import { seatPose, type Glass, type Seat, type V3 } from '../kit/seat'
+import { aimed, seatPose, type Glass, type Seat, type V3 } from '../kit/seat'
 import { facing, glassOf, held, knocked, ride, want, type Blow, type Comer } from '../kit/poses-2'
-import { drawBack, drawBackMarks, pointClick } from '../kit/poses-1'
+import { drawBack, pointClick } from '../kit/poses-1'
 import { lens } from './lens'
 import { N, lockFrom } from './table'
 
@@ -16,23 +16,24 @@ import { N, lockFrom } from './table'
 export const H = {
   // HE CALLS HIS SHOT: from the coil's mouth his tip is on the sign You're Fired this many frames later.
   call: 6,
-  // How hard each blow knocks him, 0 to 1: the sign he rams, then the three steel balls (the third stops him dead).
-  ram: 0.8, blows: [0.8, 0.9, 1],
+  // How hard the sign he rams knocks him, 0 to 1 (the steel ball's blow, square on him, is 1: it stops him dead).
+  ram: 0.8,
   // A slingshot's blow knocks him this hard (slingWire, the two banks, the kick back). EVERY BLOW'S ANSWER holds on the name's frame and this many
   // after it, dying (ruling T48 point 6 made exact; the pose kit's law for every blow).
   sling: 0.5, hold: 3,
   // Act 5 has this many frames from its beginning to the click where the take gives the room (pin_pose_1: 35 or more): on way C he plants in the
   // drop, the dead flipper ahead of him, and is on it to the click.
   room: 35,
-  // He turns to face a steel ball this many frames after the blow before it (the first: as it leaves the doors).
-  turn: 3,
+  // His point goes to the steel ball this many frames after the doors' bang and is on it this many later; he comes round point first over this
+  // many frames from steelHome; the steel ball is home this long after its blow if the take does not name it (the pose kit's call sheet 4).
+  turn: 2, onIt: 5, round: 10, home: 13,
   // Act 5 at the flipper: the last frames before the click in which he is held dead still (the pose sheet: 20; the kit shortens it to the room there is).
   still: 20,
   // Act 5 begins this many frames before the flipper has him: he plants while he still rolls onto it, so that the act has the room it asks for
   // (pin_pose_1: 35 frames or more from its beginning to the click).
   plant: 2,
-  // He reels from the third blow this long before he rides point first again.
-  reel: 5,
+  // He begins to turn onto HQ's door this many frames after it lights (T63 a: he answers the light).
+  sees: 1,
   // The flipper's top lies this high over the floor, in balls.
   top: 0.46
   // Act 8's lean is the pose kit's own number (pin_pose_1, T31 b point 3): none is handed in here.
@@ -68,29 +69,30 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
   // HE CALLS HIS SHOT (T91 A 4): his point leads his flight on the legs up the Street and locks on the sign You're Fired from bank.2 (act 1, one
   // mark); each bank knocks it off and he brings it back.
   if (n < f(N.signHit)) return done(struck(want(n, glass, eye, [{ from: f(lockFrom()), at: SIGN(), over: H.call }], { rest: rides }), [N.bank1, N.bank2], H.sling))
-  // 4.3: he rams the sign and is thrown back onto the right slingshot, his point still on it.
-  const rammed = struck(held(n, glass, eye, SIGN()), [N.signHit], H.ram)
-  // (He is driven back at the steel ball by the right slingshot's kick, kickBack; if the take's new way names no such kick, from the blow's end.)
-  const back = hasFrame(N.kickBack) ? f(N.kickBack) : f(N.signHit) + H.hold + 1
-  if (n < back) return done(rammed)
-  // Kicked back up at the sign: point first, then he faces each steel ball as it comes and is knocked by each (act 7); the last stops him dead
-  // (way C, T69: the one, square on him).
-  if (n < f(N.stop) + H.reel) {
-    const comers: Comer[] = N.steelHit.map((name, i) => {
-      const out = f(N.steelOut[i]!), hit = f(name), s = steelAt(i + 1, Math.max(out, n)) ?? steelAt(i + 1, hit) ?? steelAt(i + 1, hit - 1)!
-      return { at: world([s.x, s.y, s.z + 0.5]), from: i === 0 ? out + H.turn : f(N.steelHit[i - 1]!) + H.turn, hit, way: wayOf(steelAt(i + 1, hit - 1)!), hard: H.blows[H.blows.length - N.steelHit.length + i], ...(i > 0 ? { round: 1 as const } : {}) }
-    })
-    const kicked = struck(ride(n, glass, eye, { since: back, from: rammed, or: [0, -1, 0], path }), [N.kickBack], H.sling)
-    return done(facing(n, glass, eye, comers, { rest: kicked }))
-  }
-  // 4.4: a coal, he goes straight down the slope onto the dead flipper, point first. Act 5: he plants, points at the flipper (ahead of him in the
-  // drop, then under him), is held still, and clicks at click2: THE SAVE (T68 d).
-  const rolls = ride(n, glass, eye, { or: [0, -1, 0], path })
-  const land = Math.max(f(N.stop) + H.reel, Math.min(hasFrame(N.flipperOn) ? f(N.flipperOn) + H.plant : f(N.click2), f(N.click2) - H.room))
+  // ACTS 6 AND 7 ON THE TAKE'S OWN ROAD (the pose kit's call: pin_pose_2's call sheet 4). He rams the sign: signHit throws his point off and it stays
+  // on what he rammed as he is thrown back. From the doors' bang + `turn` his point goes to the ONE steel ball and stays on it as it comes after him
+  // and through the kick back (no knock there: the slingshot's flash tells the kick). steelHit, square on him, throws his point off (the law of every
+  // blow: the name's frame and the three after, dying); he comes back onto where the blow came from and WATCHES IT HOME; from steelHome he comes
+  // round, point first down the Street as he begins to roll (a coal, T81).
+  const hit = f(N.stop), k = N.steelHit.length, out0 = f(N.steelOut[k - 1]!)
+  const doors = hasFrame(N.houseDoors) ? f(N.houseDoors) : out0, home = hasFrame(N.steelHome) ? f(N.steelHome) : hit + H.home
+  const rammed = knocked(held(n, glass, eye, SIGN()), n, [{ n: f(N.signHit), way: glassOf(ballAt(f(N.signHit))).v, hard: H.ram, turn: 1 }], { hold: H.hold, ring: 5, swing: 1.6 })
+  // The steel ball's place: while it is not on the table, where it left the doors (before) and where it went home (after).
+  const s = steelAt(k, n) ?? (n < hit ? steelAt(k, out0) ?? steelAt(k, out0 + 1) : steelAt(k, home - 1) ?? steelAt(k, hit)) ?? steelAt(k, hit - 1)!
+  const b = steelAt(k, hit - 1)!, long = Math.hypot(b.vx, b.vy) || 1, way: V3 = [b.vx / long, -b.vy / long, 0]
+  const from = aimed(glass, eye, [glass.at[0] - way[0] * BALL, glass.at[1] - way[1] * BALL, glass.at[2] - way[2] * BALL])
+  const rest = n < hit ? rammed : ride(n, glass, eye, { since: home, from, over: H.round, path, or: [0, -1, 0] })
+  const comers: Comer[] = [{ at: world([s.x, s.y, s.z + 0.5]), from: doors + H.turn, over: H.onIt, hit, way, hard: 1 }]
+  const rolls = facing(n, glass, eye, comers, { rest, hold: H.hold, ring: 9 })
+  // 4.4, act 5: in the drop he plants, points at the dead flipper (ahead of him, then under him), is held still, and clicks at click2: THE SAVE
+  // (T68 d). He has come round before he plants.
+  const land = Math.max(home + H.round, Math.min(hasFrame(N.flipperOn) ? f(N.flipperOn) + H.plant : f(N.click2), f(N.click2) - H.room))
   const five = pointClick({ n, land, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
   // 4.5: THE DECISION (T63 a). He lands pointing as he came; HQ's door lights; he ANSWERS it, his tip swinging onto the lit door; then he is drawn like an arrow on a
   // string (act 8): he leans back off his aim and the tremble grows; click3 looses him, point first (act 6).
-  return done(drawBack({ n, ...drawBackMarks(f(N.doorLit)), click: f(N.click3), glass, eye, point: DOOR, from: five, after: rides }))
+  // (The marks are the take's names, T89: he begins to turn `sees` frames after the door lights and is on it by windUp, where the wind-up begins.)
+  const answer = { aim: f(N.doorLit) + H.sees, turn: Math.max(1, f(N.windUp) - f(N.doorLit) - H.sees), draw: f(N.windUp) }
+  return done(drawBack({ n, ...answer, click: f(N.click3), glass, eye, point: DOOR, from: five, after: rides }))
 }
 // The eye handed to the acts is the eye of the lens that draws the frame, on every frame (ruling T28, point 4 b): this sequence's lens cell, and where
 // that cell gives nothing, the standing lens the scene then draws with. No other eye is made up here. A frame on which the cell gives nothing is a fault:
