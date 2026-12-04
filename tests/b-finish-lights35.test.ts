@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PART, STRIKE } from '../src/scenes/fight/kit/beams'
-import { BLAST, BOLT, FOOT, HEAVY, LATE, LATE_ID, PALM, SIDE, lightsOfLate, type Clock, type Who } from '../src/scenes/fight/kit/lights35'
+import { PART, SEEN_SMALL, STRIKE } from '../src/scenes/fight/kit/beams'
+import { BLAST, BOLT, FOOT, DECK, GLOW, HEAVY, LATE, LATE_ID, SIDE, lightsOfLate, type Clock, type Who } from '../src/scenes/fight/kit/lights35'
 
 // A clock that counts as the 53-bar clock counts (a bar of 114.3 frames from bar 5, a beat of a quarter of it, '+' half a beat on); the
 // cell that calls the function hands in the true one.
@@ -19,7 +19,7 @@ const MOUTH = { x: 1160, y: 590, z: 91 }
 describe('the light of bars 35 to 41 (the finish helper)', () => {
   it('is off as it stands and gives nothing on any frame, whatever is handed in', () => {
     expect(LATE.on).toBe(false)
-    const who: Who = { heavy: [{ x: 900, y: 600, z: 200, u: 0.5, heading: Math.PI }], landed: [{ frame: at('36.4'), x: 700, y: 650, z: 0 }], bolt: { ...MOUTH, toX: 800, toY: 700, toZ: 60 }, sides: [{ x: 1160, y: 562, z: 91, toX: 1195, toY: 540, toZ: 0 }], palm: { x: 500, y: 600, z: 80 }, plate: { x: 1217, y: 773, z: 120 }, beam: { x: 900, y: 800 } }
+    const who: Who = { heavy: [{ x: 900, y: 600, z: 200, u: 0.5, heading: Math.PI }], landed: [{ frame: at('36.4'), x: 700, y: 650, z: 0 }], bolt: { ...MOUTH, toX: 800, toY: 700, toZ: 60 }, sides: [{ x: 1160, y: 562, z: 91, toX: 1195, toY: 540, toZ: 0 }], deck: { x: 656, y: 704, z: 123 }, plate: { x: 1217, y: 773, z: 120 }, beam: { x: 900, y: 800 } }
     for (let n = 0; n <= 5600; n++) expect(lightsOfLate(n, clock, who)).toEqual([])
   })
   it('switched on with nothing handed in draws nothing on any frame of bars 35 to 41: no place is guessed', () => {
@@ -101,6 +101,9 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
     expect(hit.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 800, 700, 60])
     expect(hit[LENGTH]).toBe(1)
     expect(one(a + 1, fly(1), LATE_ID.struck + 0)![WHITE_AT]).toBe(1)
+    // Small on the frame of contact, whole on the next: what strikes him is seen.
+    expect(hit[WHITE_AT + 4]).toBe(SEEN_SMALL[0])
+    expect(one(a + 1, fly(1), LATE_ID.struck + 0)![WHITE_AT + 4]).toBe(SEEN_SMALL[1])
     expect(one(a + 2, fly(1), LATE_ID.struck + 0)![WHITE_AT]).toBe(0)
     expect(one(a + STRIKE.sparks.frames - 1, fly(1), LATE_ID.struck + 0)![SPARKS]).toBe(1)
     expect(one(a + STRIKE.sparks.frames, fly(1), LATE_ID.struck + 0)).toBeUndefined()
@@ -130,14 +133,14 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
     expect(up[WHITE_AT]).toBe(0)
     expect(all(a + 4, { sides: [null, sides[1]] }).map((s) => s.id)).toEqual([LATE_ID.side + 1])
   })
-  it('flashes at his palm on 36.1 and the next frame, with no lamp and no sparks', () => {
-    const a = at(PALM.on), who = { palm: { x: 500, y: 600, z: 80 } }
+  it('flashes on the deck under his feet on 36.1 and the next frame, with no lamp and no sparks', () => {
+    const a = at(DECK.on), who = { deck: { x: 656, y: 704, z: 123 } }
     expect(all(a - 1, who)).toEqual([])
-    const v = one(a, who, LATE_ID.palm)!
-    expect(v.slice(WHITE_AT, WHITE_AT + 6)).toEqual([1, 500, 600, 80, STRIKE.flash.seen[0], STRIKE.flash.alpha[0]])
+    const v = one(a, who, LATE_ID.deck)!
+    expect(v.slice(WHITE_AT, WHITE_AT + 6)).toEqual([1, 656, 704, 123, STRIKE.flash.seen[0], STRIKE.flash.alpha[0]])
     expect(v[LENGTH]).toBe(1)
     expect(v[SPARKS]).toBe(0)
-    expect(one(a + 1, who, LATE_ID.palm)![WHITE_AT + 5]).toBe(STRIKE.flash.alpha[1])
+    expect(one(a + 1, who, LATE_ID.deck)![WHITE_AT + 5]).toBe(STRIKE.flash.alpha[1])
     expect(all(a + 2, who)).toEqual([])
   })
   it('lays his blast of 40.4 on the plate as his hand blast\'s own landing; its lamp is one figure', () => {
@@ -175,13 +178,48 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
     // No beam said: no light of a beam.
     for (let n = gives - 20; n < gives + 10; n++) expect(all(n)).toEqual([])
   })
+  it('lights his straight left of 37.3 and the swipe of 41.4 where their places are handed in, small on the frame of contact, and nowhere else', () => {
+    const a = at('37.3'), b = at('41.4')
+    const who: Who = { at: { '37.3': { x: 646, y: 722, z: 230 }, '41.4': { x: 1115, y: 895, z: 172, from: { x: 1880, y: 1273 } } } }
+    expect(all(a - 1, who)).toEqual([])
+    const fist = one(a, who, LATE_ID.blow + 0)!
+    expect(fist.slice(WHITE_AT, WHITE_AT + 5)).toEqual([1, 646, 722, 230, SEEN_SMALL[0]])
+    expect(one(a + 1, who, LATE_ID.blow + 0)![WHITE_AT + 4]).toBe(SEEN_SMALL[1])
+    expect(one(a + 2, who, LATE_ID.blow + 0)![WHITE_AT]).toBe(0)
+    // On the machine: the lamp stands (the list carries no flag); his fist travels along the page's width, to the right.
+    expect(fist.length).toBe(LENGTH)
+    expect(fist[SPARKS + 6]).toBeCloseTo(0, 6)
+    expect(all(a + STRIKE.sparks.frames, who)).toEqual([])
+    // On him: no lamp; the sparks fly on the way the foot travels, up the page and to the left.
+    const swipe = one(b, who, LATE_ID.blow + 0)!
+    expect(swipe.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 1115, 895, 172])
+    expect(swipe[LENGTH]).toBe(1)
+    expect(Math.cos(swipe[SPARKS + 6]!)).toBeLessThan(0)
+    expect(Math.sin(swipe[SPARKS + 6]!)).toBeLessThan(0)
+    // No place handed in: nothing.
+    expect(all(a)).toEqual([])
+    expect(all(b)).toEqual([])
+  })
+  it('draws the light between his cupped hands as strong as it is handed in, and nothing where the strength is nought or no place is given', () => {
+    const palms = { x: 1217.7, y: 773.1, z: 199.9 }, n = at('40.3')
+    const SPARK = 36
+    expect(all(n, { palms })).toEqual([])
+    expect(all(n, { palms, glow: 0 })).toEqual([])
+    expect(all(n, { glow: 1 })).toEqual([])
+    const faint = one(n, { palms, glow: 0.01 }, LATE_ID.glow)!, whole = one(n, { palms, glow: 1 }, LATE_ID.glow)!
+    expect(whole.slice(SPARK, SPARK + 6)).toEqual([1, 1217.7, 773.1, 199.9, GLOW.r[1], GLOW.k[1]])
+    expect(faint[SPARK + 4]!).toBeLessThan(GLOW.r[0] + 1)
+    expect(one(n, { palms, glow: 0.5 }, LATE_ID.glow)![SPARK + 4]).toBeCloseTo((GLOW.r[0] + GLOW.r[1]) / 2, 6)
+    expect(one(n, { palms, glow: 7 }, LATE_ID.glow)).toEqual(whole)
+    expect(whole[WHITE_AT]).toBe(0)
+  })
   it('is a plain function of the frame: asked twice, in any order, it says the same; every shape of a frame has its own name; every number is finite', () => {
     const who = (n: number): Who => ({
       heavy: [0, 1, 2, 3, 4, 5].map((i) => ({ x: 1100 - 5 * (n % 60), y: 600 + 8 * i, z: 100 + i, u: Math.min(1, Math.max(0, (n - at('36.3') - 6 * i) / 20)), heading: Math.PI, climb: -0.2 })),
       landed: [0, 1, 2, 3, 4, 5].map((i) => ({ frame: at('36.3') + 20 + 6 * i, x: 700 + 9 * i, y: 640, z: 0, him: i === 3 })),
       bolt: n >= at('39.2') && n < at('39.3+') ? { ...MOUTH, toX: 800, toY: 700, toZ: 60 } : null,
       sides: n >= at('38.4') && n < at('39.2') ? [{ x: 1160, y: 562, z: 91, toX: 1195 + n % 50, toY: 540, toZ: 0 }, { x: 1160, y: 618, z: 91, toX: 1181 + n % 50, toY: 640, toZ: 0 }] : [],
-      palm: { x: 500, y: 600, z: 80 }, plate: { x: 1217, y: 773, z: 120 }, beam: { x: 963, y: 925 }, pose: { eye: [0, -300, 900], target: [0, 0, 0], fov: 30 }
+      deck: { x: 656, y: 704, z: 123 }, plate: { x: 1217, y: 773, z: 120 }, beam: { x: 963, y: 925 }, pose: { eye: [0, -300, 900], target: [0, 0, 0], fov: 30 }
     })
     const frames: number[] = []
     for (let n = at('35.1') - 2; n < at('42.1'); n++) frames.push(n)
@@ -194,7 +232,7 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
       expect(new Set(shapes.map((s) => s.id)).size).toBe(shapes.length)
       for (const s of shapes) { expect(s.part).toBe(PART); expect(s.id).not.toBe(PART); for (const x of s.v) expect(Number.isFinite(x)).toBe(true) }
     }
-    console.info(`WORKED OUT (plan53, the test's clock): the palm ${at(PALM.on)}, the volley from ${at('36.3')}, the foot lit from ${at(FOOT.from) + FOOT.after - FOOT.before} and the pillar gives ${at(FOOT.from) + FOOT.after}, the side shots from ${at(SIDE.on)}, the bolt lands ${at(BOLT.on)}, the blast ${at(BLAST.on)}; most shapes on one frame ${most}`)
+    console.info(`WORKED OUT (plan53, the test's clock): the deck's flash ${at(DECK.on)}, the volley from ${at('36.3')}, the foot lit from ${at(FOOT.from) + FOOT.after - FOOT.before} and the pillar gives ${at(FOOT.from) + FOOT.after}, the side shots from ${at(SIDE.on)}, the bolt lands ${at(BOLT.on)}, the blast ${at(BLAST.on)}; most shapes on one frame ${most}`)
   })
 })
 function mix(a: number, b: number, k: number): number { return a + (b - a) * k }

@@ -135,11 +135,15 @@ export function shotsOf(n: number, fps: number, shots: readonly Shot[], landings
 // `him`: the blow lands on him, so the white is drawn with no lamp (his face is never brighter); left out, it lands on the machine and the lamp
 // lights it. `frames`: how long its sparks live; left out, STRIKE.sparks.frames. `sweep`: the blow is swept across what it strikes, so its
 // sparks fly ON along its way in one fan, STRIKE.sparks.sweep radians to each side; left out, they leave square to its way, to both sides.
-export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean }
+// `flash`: the white's radius on the strike's frame and on the next, in place of STRIKE.flash.seen (SEEN_SMALL where the striker's limb must be seen).
+export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean; flash?: readonly [number, number] }
 // `flash`: the white's radius and strength on the strike's frame and on the next, in px of the 1080 high picture as the lens sees it; never
 // wider on the page than `most` (a near lens) nor narrower than `least`. `sparks`: as the hit that wins throws them (the finish cell's HIT),
 // alive for `frames` frames. All PICKED; to be set on a strip in motion.
 export const STRIKE = { flash: { seen: [48, 36], alpha: [1, 0.55], least: 10, most: 120 }, sparks: { frames: 16, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: Math.PI / 2, fan: 0.5, glow: 0.8, heavy: 3, streak: 2, sweep: 0.5 } } as const
+// THE WHITE OF A BLOW WHERE A LIMB STRIKES (the longer fight's bars 29 to 41): on the frame of contact the striker's limb and the struck
+// place must be seen, so the white is half its size there and whole on the frame after (PICKED; to be set on a strip in motion).
+export const SEEN_SMALL = [STRIKE.flash.seen[0] / 2, STRIKE.flash.seen[0]] as const
 /** How many px of the 1080 high picture one page px is at a place, under a lens (eye, target, fov as the contract's camera gives them); 1 where there is no lens. */
 export function seenBy(pose: { eye: readonly number[]; target: readonly number[]; fov: number } | null | undefined, p: { x: number; y: number; z: number }): number {
   if (!pose) return 1
@@ -161,7 +165,7 @@ function lightOf(n: number, fps: number, blow: Strike, seen: ((p: { x: number; y
   const F = STRIKE.flash, S = STRIKE.sparks
   const shape = shapeOf({
     his: null, its: null, ball: null, dome: null, spark: null, ...(blow.him ? { whiteLamp: false } : {}),
-    white: lit < F.seen.length ? { ...at, r: clamp(F.seen[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! } : null,
+    white: lit < F.seen.length ? { ...at, r: clamp((blow.flash ?? F.seen)[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! } : null,
     sparks: { ...at, back: Math.atan2(at.y - blow.from.y, at.x - blow.from.x), age: (n - blow.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: blow.sweep ? 0.001 : S.split, fan: blow.sweep ? S.sweep : S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: life / fps } }
   })
   return id === PART ? shape : { ...shape, id }
@@ -197,28 +201,34 @@ export function lightsOf(n: number, fps: number, strikes: readonly Strike[], see
 // ('10.2+'), the place of contact on the page and over the floor, where the blow comes from on the page, and whether it lands on him.
 // The switch stays off until a strip in motion is asked for.
 export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean }
-// THE BEATING (round one, bars 9 to 21), every one on him, so none carries a lamp. The places are his own, as acting's keys print them
+// THE BEATING (round one, bars 9 to 21), every one but the second slam on him, so those carry no lamp. The places are his own, as acting's keys print them
 // (his tip where he stands, his middle where he lies); the foot's are the boss's measure of its limbs. How far off each `from` lies is of
 // no weight (only the way counts): 100, PICKED.
-// The slam: the foot comes from STRAIGHT ABOVE on to his top, 95 over the floor; on the page straight above lies up the page, so the
-// sparks leave to the left and the right of him.
-// The three rockets: one on his tip at the top of his hop, from above; two on him where he lies, from the lower right along the line
-// of his skid, its sparks flying on that way; three on his tail end where two left him, 40 over the floor, coming in low on a slant
+// The fling: the button's glass lid swings shut on him; the contact is the end of the lid's free edge at the end of his outline (the
+// lid's edge is the machine's owner's measure; where his outline ends on it is acting's, RECKONED); the lid travels down the page.
+// The slam: the foot comes from STRAIGHT ABOVE on to him where he lies flat under it; the place is the middle of the sole's print as
+// the machine's owner measured it (how high the contact lies over the floor is PICKED, 10: he is flat); on the page straight above lies up the page, so the sparks leave to the left and the right of
+// him.
+// The three rockets, each along the line the machine's owner measured: one on his tip at the top of his hop, from the machine's side;
+// two on him where one left him, 20 over the floor, from the lower right, its sparks flying on that way; three on his tail end where two left him, on his middle, 12 over the floor, coming in low on a slant
 // from the foot of the page (the plan's row; the machine's owner may swing that line a little). The way each comes in is PICKED until
 // the machine's print of the rockets' noses stands.
 // The beam: its head takes him at his tip a sixteenth after it fires, from the gun's side; an eighth after the shot he strikes pillar 1,
 // 116 over the floor, and on 14.4 goes through it, the sparks flying on.
 // The knockdown: struck at the foot's middle, 162 over the floor, by the left foreleg swept along the machine's front; `from` is where
 // that foot was the frame before, so the sparks fly on along the sweep, up the page and to the left.
-// NOT YET HERE: the two places of 17.1 (they wait on the rows of bars 15 to 17).
+// The second slam (17.1): the sole comes down on the slab, the middle of its print as the machine's owner measured it; it is the one blow
+// here that does not land on him, so its white keeps the lamp. Where he is thrown from nothing strikes, so nothing is lit there.
 export const BLOWS: readonly Blow[] = [
-  { on: '10.2+', x: 988, y: 608, z: 95, from: { x: 988, y: 508 }, him: true },
-  { on: '11.2', x: 920, y: 585, z: 150, from: { x: 920, y: 485 }, him: true },
-  { on: '11.3', x: 920, y: 585, z: 3, from: { x: 994, y: 652 }, him: true, sweep: true },
-  { on: '11.4', x: 788, y: 510, z: 40, from: { x: 948, y: 788 }, him: true },
+  { on: '9.3', x: 1206, y: 590, z: 158, from: { x: 1192, y: 491 }, him: true },
+  { on: '10.2+', x: 993, y: 615, z: 10, from: { x: 993, y: 515 }, him: true },
+  { on: '11.2', x: 920, y: 585, z: 150, from: { x: 1318, y: 620 }, him: true },
+  { on: '11.3', x: 914, y: 584.5, z: 20, from: { x: 1260, y: 784.5 }, him: true, sweep: true },
+  { on: '11.4', x: 788, y: 510, z: 12, from: { x: 948, y: 788 }, him: true },
   { on: '13.1e', x: 692, y: 391, z: 116, from: { x: 787, y: 423 }, him: true },
   { on: '13.1+', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true },
   { on: '14.4', x: 603, y: 376, z: 116, from: { x: 698, y: 408 }, him: true, sweep: true },
+  { on: '17.1', x: 780, y: 457, z: 2, from: { x: 780, y: 357 } },
   { on: '20.2+', x: 1024, y: 880, z: 162, from: { x: 1044, y: 893 }, him: true, sweep: true }
 ]
 export const LIGHT = { on: false }
