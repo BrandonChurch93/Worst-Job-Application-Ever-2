@@ -31,7 +31,10 @@ export interface Smoke { x: number; y: number; z: number; age: number; k: number
 // The sparks thrown from where a beam strikes: the place, the way back along the beam on the page (radians), the seconds since the strike, how many, 0 to 1.
 // The glow about a beam (see THE SHEATH below).
 export interface Sheath { half: number; k: number; phase: number; core: number }
-export interface Sparks { x: number; y: number; z: number; back: number; age: number; k: number }
+// `burst`: the sparks of one hit (the director's polish order 10 of 7:58 AM MT, December 4, point 5: the hit seen to land): all of them are thrown
+// at once and once only, `fast` times as fast and `big` times as large (a far lens needs both), and each lives `life` seconds. Left out: they are
+// thrown one after another for as long as the beam strikes.
+export interface Sparks { x: number; y: number; z: number; back: number; age: number; k: number; burst?: { fast: number; big: number; life: number } }
 export interface BeamsState {
   // His beam, from his palms to the place it ends on; null: no beam.
   his: Ray | null
@@ -49,6 +52,10 @@ export interface BeamsState {
   sheath?: Sheath | null
   // How strong the layer's lamps are on this frame, as a share of their own power (a near lens needs less). Left out: whole.
   lamps?: number
+  // How hot the layer's own white is on this frame, as a share: the band, the ball and the light at his hands. Under a near lens they fill the
+  // picture and the picture's glow spreads their white over floor and sky alike (the arena's measure on 46.1, by the director at 7:23 AM MT,
+  // December 4); a cooler white stays in the beam. Left out: whole.
+  cool?: number
   // The light between his hands before he fires.
   spark: Spark | null
   // The smoke that rises from his palms when the beam has gone out. Left out: none.
@@ -73,12 +80,12 @@ const BLUE: [number, number, number] = [0.3, 0.55, 1]
 const ray = (r: Ray | null): number[] => (r ? [1, r.x, r.y, r.z, r.toX, r.toY, r.power, r.open, r.toZ ?? r.z] : [0, 0, 0, 0, 0, 0, 0, 0, 0])
 const ball = (b: Ball | null): number[] => (b ? [1, b.x, b.y, b.z, b.r, b.alpha] : [0, 0, 0, 0, 0, 0])
 const RAY = 9, BALL = 6
-const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = DOME + BALL, SPARK = WHITE_AT + BALL, SMOKE = SPARK + 6, SPARKS = SMOKE + 6, HID = SPARKS + 7, TALL = HID + 1, SHEATH = TALL + 1, LAMPS = SHEATH + 5, LENGTH = LAMPS + 1
+const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = DOME + BALL, SPARK = WHITE_AT + BALL, SMOKE = SPARK + 6, SPARKS = SMOKE + 6, HID = SPARKS + 7, TALL = HID + 1, SHEATH = TALL + 1, LAMPS = SHEATH + 5, HITS = LAMPS + 1, COOL = HITS + 4, LENGTH = COOL + 1
 
 /** The one shape of the beams layer for a frame: an anchor that carries the state as numbers. A cell pushes it on the draw list. */
 export function shapeOf(state: BeamsState): Shape {
   const s = state.spark, k = state.smoke, f = state.sparks
-  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1]
+  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life] : [0, 1, 1, 0]), state.cool ?? 1]
   return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
 }
 
@@ -207,7 +214,7 @@ const soft = (order: number, depth: boolean): THREE.Mesh => {
 // a little wider toward the strike, with ripples that run down it. It adds light and has no edge.
 const band = (order: number): THREE.Mesh => {
   const m = new THREE.Mesh(undefined, new THREE.ShaderMaterial({
-    uniforms: { uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uHalf: { value: 1 }, uK: { value: 0 }, uPhase: { value: 0 }, uCore: { value: 0.25 }, uColour: { value: new THREE.Color(BLUE[0], BLUE[1], BLUE[2]) } },
+    uniforms: { uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uHalf: { value: 1 }, uK: { value: 0 }, uPhase: { value: 0 }, uCore: { value: 0.25 }, uCool: { value: 1 }, uColour: { value: new THREE.Color(BLUE[0], BLUE[1], BLUE[2]) } },
     vertexShader: `
       uniform vec3 uA;
       uniform vec3 uB;
@@ -225,6 +232,7 @@ const band = (order: number): THREE.Mesh => {
       uniform float uK;
       uniform float uPhase;
       uniform float uCore;
+      uniform float uCool;
       varying vec2 vAt;
       void main() {
         float wide = 0.7 + 0.22 * vAt.x + 0.08 * sin(vAt.x * 26.0 - uPhase);
@@ -233,7 +241,7 @@ const band = (order: number): THREE.Mesh => {
         float glow = pow(max(0.0, 1.0 - d), 4.5) * uK;
         float core = pow(max(0.0, 1.0 - d / uCore), 1.5) * 2.6;
         float a = (glow + core) * ends;
-        gl_FragColor = vec4(mix(uColour, vec3(1.0), smoothstep(0.6, 1.5, a)) * min(a, 1.6), 0.0);
+        gl_FragColor = vec4(mix(uColour, vec3(1.0), smoothstep(0.6, 1.5, a)) * min(a, 1.6) * uCool, 0.0);
       }`,
     transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, premultipliedAlpha: true, side: THREE.DoubleSide
   }))
@@ -255,8 +263,9 @@ function poseSheath(m: THREE.Mesh, v: readonly number[]): void {
   u.uK!.value = v[SHEATH + 2]!
   u.uPhase!.value = v[SHEATH + 3]!
   u.uCore!.value = Math.max(0.02, v[SHEATH + 4]! / Math.max(1, v[SHEATH + 1]!))
+  u.uCool!.value = v[COOL] ?? 1
 }
-function poseGlow(m: THREE.Mesh, v: readonly number[], i: number, look: readonly [number, number, number], tint: readonly [number, number, number], back = 0): void {
+function poseGlow(m: THREE.Mesh, v: readonly number[], i: number, look: readonly [number, number, number], tint: readonly [number, number, number], back = 0, cool = 1): void {
   m.visible = !!v[i] && v[i + 4]! > 0.5 && v[i + 5]! > 0.004
   if (!m.visible) return
   m.position.set(v[i + 1]! - 960, 540 - v[i + 2]!, v[i + 3]!)
@@ -264,7 +273,7 @@ function poseGlow(m: THREE.Mesh, v: readonly number[], i: number, look: readonly
   u.uSize!.value = v[i + 4]! * look[0]
   u.uTall!.value = 1
   u.uBack!.value = back
-  u.uK!.value = look[1] * Math.min(1, v[i + 5]!)
+  u.uK!.value = look[1] * Math.min(1, v[i + 5]!) * cool
   u.uFall!.value = look[2]
   u.uBody!.value = 0
   ;(u.uColour!.value as THREE.Color).setRGB(tint[0], tint[1], tint[2])
@@ -301,20 +310,23 @@ function poseSparks(puffs: THREE.Mesh[], v: readonly number[], i: number): void 
   const on = !!v[i] && v[i + 5]! > 0.004
   const age = v[i + 4]!
   const count = Math.round(FLECK.most * Math.min(1, v[i + 5]!))
+  // The sparks of one hit: all at once, once, faster and larger, each with the hit's own life.
+  const hit = !!v[HITS] && v[HITS + 3]! > 0
+  const fast = hit ? v[HITS + 1]! : 1, big = hit ? v[HITS + 2]! : 1, life = hit ? v[HITS + 3]! : FLECK.life
   puffs.forEach((m, j) => {
-    const late = (j / FLECK.most) * FLECK.life
-    m.visible = on && j < count && age >= late
+    const late = hit ? 0 : (j / FLECK.most) * FLECK.life
+    m.visible = on && j < count && age >= late && (!hit || age < life)
     if (!m.visible) return
-    const t = (age - late) % FLECK.life
-    const round = Math.floor((age - late) / FLECK.life)
-    const u = t / FLECK.life
+    const t = (age - late) % life
+    const round = hit ? 97 : Math.floor((age - late) / life)
+    const u = t / life
     const a = hash01(j, round), b = hash01(j + 31, round), c = hash01(j + 67, round)
     const aim = v[i + 6]! + (a - 0.5) * 2.6
-    const far = (FLECK.speed[0] + (FLECK.speed[1] - FLECK.speed[0]) * b) * t * (1 - 0.45 * u)
-    const z = Math.max(1, v[i + 3]! + (FLECK.up[0] + (FLECK.up[1] - FLECK.up[0]) * c) * t - 0.5 * FLECK.fall * t * t)
+    const far = (FLECK.speed[0] + (FLECK.speed[1] - FLECK.speed[0]) * b) * t * (1 - 0.45 * u) * fast
+    const z = Math.max(1, v[i + 3]! + ((FLECK.up[0] + (FLECK.up[1] - FLECK.up[0]) * c) * t - 0.5 * FLECK.fall * t * t) * fast)
     m.position.set(v[i + 1]! + Math.cos(aim) * far - 960, 540 - (v[i + 2]! + Math.sin(aim) * far), z)
     const un = (m.material as THREE.ShaderMaterial).uniforms
-    un.uSize!.value = FLECK.r * (0.7 + 0.6 * c)
+    un.uSize!.value = FLECK.r * (0.7 + 0.6 * c) * big
     un.uK!.value = 1.8 * (1 - u) ** 1.2
     un.uFall!.value = 1.4
     un.uBody!.value = 0
@@ -384,13 +396,14 @@ export const parts: Record<string, PartMaker> = {
       // The old body has just said how many of its tongues are drawn: the same, less its head.
       for (const b of made.bare) b.lean.instanceCount = Math.max(0, b.full.instanceCount - 1)
       poseGlow(made.glows[3]!, v, DOME, GLOW.dome, COLD)
-      poseGlow(made.glows[0]!, v, MID, GLOW.ball, COLD)
+      const cool = v[COOL] ?? 1
+      poseGlow(made.glows[0]!, v, MID, GLOW.ball, COLD, 0, cool)
       ;(made.glows[1]!.material as THREE.ShaderMaterial).depthTest = !!v[HID]
       poseGlow(made.glows[1]!, v, WHITE_AT, GLOW.white, WHITE)
       ;(made.glows[1]!.material as THREE.ShaderMaterial).uniforms.uTall!.value = v[TALL]! || 1
       poseSheath(made.sheath, v)
-      poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD, BEHIND)
-      poseGlow(made.glows[4]!, v, SPARK, GLOW.core, COLD, -FRONT)
+      poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD, BEHIND, cool)
+      poseGlow(made.glows[4]!, v, SPARK, GLOW.core, COLD, -FRONT, cool)
       // The lumps are the smoke's when there is smoke; else they are the sparks of the strike.
       if (!poseSmoke(made.puffs, v, SMOKE)) poseSparks(made.puffs, v, SPARKS)
       // The light of the layer: the beams and the ball are the light of the finish. Five lamps at most. A beam drawn narrow (low power) lights
