@@ -1,4 +1,4 @@
-import { bodyAt } from '../../../cursor/stand/rig'
+import { bodyAt, toPage } from '../../../cursor/stand/rig'
 import { heroFinish } from '../../../cursor/fight/finish'
 import { beat } from '../../../cursor/fight/plain'
 import { since } from '../clock'
@@ -17,3 +17,9 @@ export const draw: Draw = (a, out) => {
 export const spot: Where = (a) => bodyAt(heroPosed(pose(a)))
 
 export const palms: Where = (a) => heroPalms(pose(a))
+
+export const fist: Where = (a) => {
+  const p = heroPosed(pose(a))
+  const h = p.hands[1]
+  return toPage(p, h[0], h[1], h[2])
+}

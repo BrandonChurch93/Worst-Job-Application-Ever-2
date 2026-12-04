@@ -14,7 +14,7 @@ const UP_AT = [STAND[0] - 0.65 * BODY, STAND[1], 1.6 * BODY] as const
 const BUCKLED = mixPose(POSES.fire, POSES.knees, 0.35)
 const HANG = mixPose(ALONG, POSES.spent, 0.6)
 export const LAST_POSE: StandPose = { ...POSES.spent, hip: [6.991274434156399, 23.3525302211934], lean: -0.253752186213992, stretch: 0.954642232510288, hands: [[-8.56423676185617, 19.392669753086402, 6.5357767489712], [51.08892309051499, 18.392669753086402, 6.5357767489712]], strain: 0.03839441872427999, feet: [[-27.759162808641996, 2.4736040964523593], [26.9912744341564, 0]], toes: [1, 1], knees: [1, 1] }
-export const LAST_FEET = [515.9, 774.4] as const
+export const LAST_FEET = [510.31578947368416, 741.7894736842105] as const
 const LANDS = mixPose(LAST_POSE, POSES.knees, 0.45)
 
 export const FINISH: readonly FigKey[] = [
