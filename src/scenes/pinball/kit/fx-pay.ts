@@ -273,13 +273,13 @@ export function goldFlood(out: DrawList, a: { from: Box; k: number }): void {
 const BAND = { power: 1.6, reach: 3.2, before: 0.5 }
 const FLASH = { life: 9, size: 3.2, power: 7, reach: 7, hole: 0.62, round: 1.1 }
 // The white that opens from the blow (flash with `fill`): how far the round of white has run when it is whole, in half heights of the picture (half
-// way there it is a round of white about as high as the picture, soft to the corners; whole, it is the whole frame); where its soft edge begins,
-// against that; how much white it adds (enough to be white); `rim`: THE WHITE LEAVES OPEN NO MORE THAN HIS OWN GLASS (ruling T99 a): where the opening
+// way there it is a round of white about as high as the picture, soft to the corners; whole, it is the whole frame); how much white it adds (enough to be white); `rim`: THE WHITE LEAVES OPEN NO MORE THAN HIS OWN GLASS (ruling T99 a): where the opening
 // ends and where the white is whole, in balls from his middle, seen at his own depth (what is seen INSIDE his glass is his glass's own draw: a
 // white laid behind him by this kit changes no pixel of the picture, measured December 4); `lead`: the part of a frame by
 // which the white is already on its way on the blow's own frame, so that the blow's frame shows a round of white and not rays alone; `rays`: how
-// much of the plain flash's rays stand in it.
-const FILL = { reach: 3, soft: 0.3, white: 2, rim: [0.46, 0.52], lead: 0.5, rays: 0.35 }
+// much of the plain flash's rays stand in it; `torn`: the least share of its run the white reaches on any bearing, and how much more it reaches on
+// its long and on its fine bearings (a burst, not a disc); `fall`: how fast it falls off from the blow (no line where it ends).
+const FILL = { reach: 3, white: 2, rim: [0.46, 0.52], lead: 0.5, rays: 0.35, torn: [0.7, 0.45, 0.15], fall: 2.2 }
 /** THE FLASH of a blow. `at`: the place of the blow; `age`: frames since it (it lives 9); `gold`: the gold flash at HQ; `ball` (optional): his place
  *  on the frame; `size`: against the plain flash (1); `life`: frames it lives, where it is to stand longer than the plain 9; `fill`: THE WHITE THAT OPENS FROM THE BLOW (ruling T64 d): the frames after the blow at which the white
  *  lies over the whole frame (it grows out of the blow's place till then, then holds, all white, as long as `life` says: give `life` the frames from
@@ -801,8 +801,13 @@ void main() {
   l = mix(l, min(l, 0.85), uGold);
   vec3 hue = mix(vec3(1.5, 1.45, 1.32), vec3(1.0, 0.74, 0.27), uGold);
   // The white that opens from the blow: a round of white that runs out from the blow's place to the frame's last corner, then the whole frame.
-  float reach = uFill * ${FILL.reach.toFixed(1)};
-  float white = uFill >= 1.0 ? 1.0 : uFill > 0.0 ? 1.0 - smoothstep(reach * ${FILL.soft.toFixed(2)}, reach, length(vFrame)) : 0.0;
+  // It is A BURST, round and torn, never a disc with an edge: it falls off evenly from the blow with no line where it ends, reaches farther on
+  // some bearings than on others (never the same on two frames), and runs out past the frame's corners as it comes whole.
+  vec2 bearing = vFrame / max(1e-4, length(vFrame));
+  float tornAt = ${FILL.torn[0].toFixed(2)} + ${FILL.torn[1].toFixed(2)} * noise(bearing * 2.6 + vec2(5.0 + floor(uAge) * 1.9, 3.0)) + ${FILL.torn[2].toFixed(2)} * noise(bearing * 7.0 + vec2(2.0, 8.0 + floor(uAge) * 3.1));
+  float reach = uFill * ${FILL.reach.toFixed(1)} * tornAt / sqrt(max(0.02, 1.0 - uFill));
+  float run = length(vFrame) / max(1e-4, reach);
+  float white = uFill >= 1.0 ? 1.0 : uFill > 0.0 ? exp(-run * run * ${FILL.fall.toFixed(1)}) : 0.0;
   gl_FragColor = vec4(hue * l + mix(vec3(1.0), vec3(1.0, 0.8, 0.42), uGold) * ${FILL.white.toFixed(1)} * white * hole * (uFill >= 1.0 ? uWhite * uWhite : 1.0), 0.0);
 }`,
     ...LIGHT
