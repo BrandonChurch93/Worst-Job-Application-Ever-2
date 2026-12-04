@@ -12,8 +12,12 @@ const SPARK = { wire: 900, quick: 2 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
 const COAL = { wisp: 0.25, glow: 0.8 }
 // Where the paper blows: the middle of the Office board, down its tier; the share of its sheets that are drawn at all; and how the sheets nearer
-// the lens than he is thin away (gone at this share of his distance from the lens, whole at that), so that no sheet lies over him (T28).
-const PAPER = { down: 5, share: 0.5, gone: 0.6, whole: 0.95 }
+// the lens than he is thin away (gone at this share of his distance from the lens, whole at that), so that no sheet lies over him (T28);
+// and over how many frames from the triple kick the hung paper goes see-through (seen from the fall's view it reads as a cloud of blocks).
+const PAPER = { down: 5, share: 0.5, gone: 0.6, whole: 0.95, hangs: 6 }
+// In the rattle the cups strike every other frame: a bolt is thrown only on a blow this many frames or more after the last bolt, so that the storm
+// is flashes with dark between and not one glare brighter than he is (the sheet critic on pass 2; the thunder's own rule in cues.ts).
+const BOLT = { least: 10 }
 // The cup a bolt jumps to from the cup that struck: the next of the three.
 const nextCup = (id: string): string => cups[(cups.findIndex((c) => c.id === id) + 1) % cups.length]!.id
 // The LEFT dead Office flipper's own box, in balls, for the pointer's ring: the one he knocks (T33, point 5).
@@ -47,13 +51,16 @@ export const draw: Draw = ({ n }, out) => {
   const smoke = frame('firstSmoke')
   if (n >= smoke) fx.coal(out, { n, ball, was, glow: n < storm ? COAL.wisp : COAL.wisp + (COAL.glow - COAL.wisp) * Math.min(1, (n - storm) / (kick - storm)) })
 
-  // 3. THE STORM: a bolt from the cup that strikes to the next on each blow from the storm's first; the paper blizzard over the Office.
-  //    From the triple kick the lightning has stopped and the paper hangs (the kit hangs it once its age is past the storm's length).
+  // 3. THE STORM: a bolt from the cup that strikes to the next, on the storm's blows that lie BOLT.least frames apart or more; the paper blizzard over
+  //    the Office. From the triple kick the lightning has stopped; the paper hangs and goes see-through over PAPER.hangs frames.
+  let lastBolt = -Infinity
   listOf('cupHit').forEach((h, i) => {
-    if (h.n >= storm && h.n < kick) fx.bolt(out, { n, id: i, from: h.id, to: nextCup(h.id), age: n - h.n })
+    if (h.n < storm || h.n >= kick || h.n - lastBolt < BOLT.least) return
+    lastBolt = h.n
+    fx.bolt(out, { n, id: i, from: h.id, to: nextCup(h.id), age: n - h.n })
   })
   if (n >= storm) {
-    fx.paper(out, { at: { x: MID, y: TIER_Y[OFFICE]! + PAPER.down }, age: n - storm, storm: kick - storm, share: PAPER.share })
+    fx.paper(out, { at: { x: MID, y: TIER_Y[OFFICE]! + PAPER.down }, age: n - storm, storm: kick - storm, share: PAPER.share, left: Math.min(1, 1 - (n - kick) / PAPER.hangs) })
     fx.near(out, { gone: PAPER.gone, whole: PAPER.whole })
   }
 
