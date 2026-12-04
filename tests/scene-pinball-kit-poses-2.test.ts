@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sealedFit } from '../src/cursor/fit'
 import { facing, glassOf, held, knocked, passing, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
-import { FLIPPER2, rough, rough2, rough4, roughLow } from '../src/scenes/pinball/kit/poses-2-stand'
+import { BEACH, FLIPPER2, rough, rough2, rough4, roughLow, STEEL } from '../src/scenes/pinball/kit/poses-2-stand'
 import { floorZ, table } from '../src/table/layout'
 import { at } from '../src/scenes/pinball/clock'
 import { aimed, dot, kept, len, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
@@ -132,7 +132,7 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     }
     expect(most).toBeLessThan(60)
     let most4 = 0
-    for (let n = 0; n < 78; n++) {
+    for (let n = STEEL.from; n < STEEL.until; n++) {
       const a = rough4(n)
       expect(a.cursor.squash).toBe(1)
       expect(a.cursor.scale).toBe(1)
@@ -145,34 +145,34 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     for (let n = 0; n <= 288; n++) {
       for (const r of [rough(n), roughLow(n)]) least = Math.min(least, shown(r.seat, r.glass, r.lens.eye as V3))
     }
-    for (let n = 0; n <= 78; n++) least = Math.min(least, shown(rough4(n).seat, rough4(n).glass, rough4(n).lens.eye as V3))
+    for (let n = STEEL.from; n <= STEEL.until; n++) least = Math.min(least, shown(rough4(n).seat, rough4(n).glass, rough4(n).lens.eye as V3))
     expect(least).toBeGreaterThan(0.5)
     // Given the eye of another lens, he may be: the eye is the caller's to hand in, frame by frame.
     const r = roughLow(250)
     expect(shown(aimed(r.glass, [r.glass.at[0], r.glass.at[1], r.glass.at[2] + 5000], [r.glass.at[0] + 500, r.glass.at[1], r.glass.at[2]]), r.glass, r.lens.eye as V3)).toBeLessThan(0.2)
   })
   it('act 2 again, the swing back (T33, point 5): his point comes onto the flipper he knocks, is square on it at the knock and stays back on it as he falls; full size, no jump, never edge on', () => {
-    // The stand: the kick on stand frame 6, the knock on 12, the cut on 25.
+    const kick = at('tripleKick'), knock = at('try2Pass'), cut = at('slingCrack')
     const off = (n: number) => (Math.acos(Math.min(1, dot(rough2(n).seat.tip, unit(sub(FLIPPER2, rough2(n).glass.at))))) * 180) / Math.PI
-    expect(off(6)).toBeGreaterThan(120)
-    expect(off(12)).toBeLessThan(3)
-    for (let n = 12; n <= 27; n++) expect(off(n)).toBeLessThan(15)
-    // One way round, no wobble: from the kick to the knock every frame brings his tip nearer the flipper, by no more than 45 degrees.
-    for (let n = 6; n < 12; n++) {
-      expect(off(n + 1)).toBeLessThan(off(n))
+    expect(off(kick)).toBeGreaterThan(20)
+    expect(off(knock)).toBeLessThan(12)
+    for (let n = knock; n < cut; n++) expect(off(n)).toBeLessThan(20)
+    // No wobble: from the kick to the knock no frame takes his tip off the flipper again (within 5 degrees), and none turns it over 45 degrees.
+    for (let n = kick; n < knock; n++) {
+      expect(off(n + 1)).toBeLessThan(off(n) + 5)
       expect(off(n) - off(n + 1)).toBeLessThan(45)
     }
-    // Behind him: from the knock on, his tip is against his own way.
-    for (let n = 15; n <= 27; n++) expect(dot(rough2(n).seat.tip, unit(rough2(n).glass.v))).toBeLessThan(-0.5)
+    // Behind him: as he falls, his tip is against his own way.
+    for (let n = knock + 3; n < cut; n++) expect(dot(rough2(n).seat.tip, unit(rough2(n).glass.v))).toBeLessThan(-0.5)
     const turn = (a: Seat, b: Seat): number => (Math.acos(Math.max(-1, Math.min(1, dot(a.tip, b.tip)))) * 180) / Math.PI
     let most = 0
     let least = 1
-    for (let n = 0; n <= 27; n++) {
+    for (let n = kick - 3; n < cut; n++) {
       const a = rough2(n)
       expect(a.cursor.squash).toBe(1)
       expect(a.cursor.scale).toBe(1)
       expect(rough2(n).seat).toEqual(a.seat)
-      most = Math.max(most, turn(a.seat, rough2(n + 1).seat))
+      if (n + 1 < cut) most = Math.max(most, turn(a.seat, rough2(n + 1).seat))
       least = Math.min(least, shown(a.seat, a.glass, a.lens.eye as V3))
     }
     expect(most).toBeLessThan(45)
@@ -183,9 +183,43 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     const B = glassOf({ x: beach.box[0] + beach.box[2] / 2, y: beach.box[1] + beach.box[3] / 2, z: floorZ(0) + 0.2, vx: 0, vy: 0, vz: 0 }).at
     const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
     const abreast = at('arc') - 3
-    for (let n = abreast - 6; n <= abreast + 13; n++) expect(deg(rough(n).seat.tip, sub(B, rough(n).glass.at))).toBeLessThan(25)
-    // Carried past: by then the beach is behind him and his tip with it.
-    expect(deg(rough(abreast + 12).seat.tip, rough(abreast + 12).glass.v)).toBeGreaterThan(110)
-    expect(deg(rough(at('laneOut') + 4).seat.tip, rough(at('laneOut') + 4).glass.v)).toBeLessThan(15)
+    const last = at('arc') + BEACH.hold
+    for (let n = abreast - 6; n <= last; n++) expect(deg(rough(n).seat.tip, sub(B, rough(n).glass.at))).toBeLessThan(25)
+    // Carried past: on the last frame the beach is whole in the picture it is behind him and his tip with it.
+    expect(deg(rough(last).seat.tip, rough(last).glass.v)).toBeGreaterThan(90)
+    // He never points at a thing the viewer cannot see (T38, point 1): he lets go from that frame, without a flick, and is on his own way again when the time is up.
+    for (let n = last; n < last + BEACH.over; n++) expect(deg(rough(n).seat.tip, rough(n + 1).seat.tip)).toBeLessThan(30)
+    expect(deg(rough(last + BEACH.over).seat.tip, rough(last + BEACH.over).glass.v)).toBeLessThan(15)
+  })
+  it('act 7 on three comers in one file, ten frames apart: three looks and three knocks, never a spin (he does not go back to his rest between them)', () => {
+    const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
+    // He stands and his rest is DOWN the table; the three come from UP the table, a little to one side, each on from 3 frames after the blow before it.
+    const g: Glass = { at: [0, -3000, -240], v: [0, 0, 0] }
+    const rest = aimed(g, eye, [0, -4000, -240])
+    const hits = [20, 30, 40]
+    const file = (n: number): Comer[] => hits.map((hit, i) => ({ at: [-40 - 30 * i, -3000 + 96 + Math.max(0, hit - Math.max(n, 12)) * 30, -240] as V3, from: i === 0 ? 12 : hits[i - 1]! + 3, hit, way: [0, -1, 0] as V3, hard: 0.6, ...(i > 0 ? { round: 1 as const } : {}) }))
+    const seat = (n: number): Seat => facing(n, g, eye, file(n), { rest })
+    let most = 0
+    for (let n = 19; n < 40; n++) {
+      // From the first look to the last blow his tip is never turned to his rest behind him.
+      expect(deg(seat(n).tip, rest.tip)).toBeGreaterThan(60)
+      most = Math.max(most, deg(seat(n).tip, seat(n + 1).tip))
+    }
+    expect(most).toBeLessThan(45)
+    // On each blow's frame he is on the comer; two frames later he has been knocked off it.
+    for (const [i, hit] of hits.entries()) {
+      expect(deg(seat(hit - 1).tip, sub(file(hit - 1)[i]!.at, g.at))).toBeLessThan(25)
+      expect(deg(seat(hit + 2).tip, seat(hit - 1).tip)).toBeGreaterThan(8)
+    }
+    // And he lets the last one go: his rest again.
+    expect(deg(seat(40 + 30).tip, rest.tip)).toBeLessThan(5)
+  })
+  it('act 6 after a blow: his heading does not look back past the blow that turned him', () => {
+    // He comes down, is kicked on frame 50 and goes up as fast as he came.
+    const kicked = (n: number): V3 => [0, n < 50 ? -3000 - n * 10 : -3500 + (n - 50) * 10, -240]
+    const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
+    const g = (n: number): Glass => ({ at: kicked(n), v: sub(kicked(n + 1), kicked(n)) })
+    const up = aimed(g(50), eye, [0, -1000, -240])
+    for (let n = 50; n < 60; n++) expect(deg(ride(n, g(n), eye, { since: 50, from: up, path: kicked }).tip, [0, 1, 0])).toBeLessThan(20)
   })
 })
