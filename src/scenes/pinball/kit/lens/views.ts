@@ -2,7 +2,7 @@
 // frame. Places are in balls as src/table/layout.ts writes them; the numbers of each view stand in ONE table at its head, to be tuned on pictures.
 import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf, table } from '../../../../table/layout'
 import type { Take } from './take'
-import { BACK_TO_START, NAMES, houseCut, secondGo } from './take'
+import { BACK_TO_START, NAMES, door2Cut, houseCut, secondGo } from './take'
 import * as SWITCHES from '../../switches'
 import { add, aim, eased, len, mix, mix3, mixView, mul, seen, share, smooth, sub, unit, type V3, type View } from './math'
 
@@ -640,25 +640,150 @@ export const doorView = (take: Take, n: number): View => doorToCups(take, n)
 const AGAIN = {
   // let go by the door, the pair goes this share of the way to the place the lane's mouth strikes him
   back: 0.7,
-  // on the cut to the cup he is up the lane: the look is raised so that he stands no higher than this far down the picture, the cup under him
-  top: 0.3
+  // HE LANDS WHERE THE EYE ALREADY IS (ruling T131 bu 2): on the cut to the cup he stands at the place of the picture he had on the door's
+  // last frame (never nearer an edge than `edge`), no smaller than `size` of the height; from there he and the glass go evenly to the first
+  // go's own picture, which stands by the name `home`
+  edge: 0.12, size: 0.18, home: 'cupCatch2' as keyof typeof NAMES,
+  // THE RIDE NEVER WHEELS FASTER THAN THIS (ruling T131 bu 3; degrees a frame, about him): the first go's ride swings round the lane's two
+  // bends as fast as he rounds them; here its turn is evened over `even` frames either side and then held to the limit, so it begins before
+  // the bend and ends after it
+  turn: 3.2, even: 5,
+  // from so many frames before the lane's second end the ride turns no more; his place is evened over so many frames either side while it goes with him
+  hold: 10, soft: 3,
+  // on the cut to the cup he may land this far (of the picture's width) from where he was, toward the first go's place
+  near: 0.07,
+  // the cut into the lane's ride gives up his place of the cup's last frame over so many frames
+  join: 10,
+  // THE CUP'S VIEW ON HIS SECOND GO: the eye drawn back so many balls along its look; the glass never wider than so many degrees; his place of
+  // the picture in the cup (across, down) and how far down the picture he is on the frame before the lane's cut
+  rise: 4, wide: 40, cup: [0.45, 0.3] as [number, number], leave: 0.2,
+  // the lane's last stretch: the share of its distance beside him the lens keeps by the cut, how many balls it rises, and how many degrees it comes round him
+  close: 0.5, lift: 2.5, round: 50,
+  // the lane's high crane: balls down the table from him, balls over him, and its glass in degrees
+  south: 0.8, high: 7, glass: 42
 }
 export const cupAgain = (take: Take, n: number): View => {
-  const m = mix(at(take, 'cupCatch'), at(take, 'plungerBlow'), share(n, at(take, 'leap1'), at(take, 'leap2')))
-  const v = wakingRide(take, m), b = ball(take, n)
-  // (the raising is all there on the cut and gone evenly by the second catch, so he comes down the picture all the way and is never held in it)
-  const from = at(take, 'leap1')
-  const first = seen(wakingRide(take, at(take, 'cupCatch')), ball(take, from))
-  const raise = first.ahead ? Math.max(0, AGAIN.top - first.y) * (1 - share(n, from, at(take, 'cupCatch2'))) : 0
-  const s = seen(v, b)
-  return keep(raise > 0 && s.ahead ? { ...v, at: aim(v.eye, b, s.x, s.y + raise, v.fov) } : v, b)
+  const from = at(take, 'leap1'), to = at(take, 'leap2'), home = at(take, AGAIN.home), blow = at(take, 'plungerBlow2')
+  const b = ball(take, n)
+  // THE EYE (ruling T131 cx 1): the first go's, drawn back along its own look by `rise` balls. The first go's eye hangs over the plunger's knob,
+  // so the rod's draw is under the picture's edge; from further back and higher the lane's foot, the cup, the rod and the knob at full draw
+  // lie in one picture below him
+  const ride = (k: number): View => {
+    const w = wakingRide(take, mix(at(take, 'cupCatch'), at(take, 'plungerBlow'), share(k, from, to)))
+    return { ...w, eye: add(w.eye, mul(unit(sub(w.eye, w.at)), AGAIN.rise)) }
+  }
+  const v = ride(n)
+  // HIS SIZE IS HELD: the glass is as wide as shows him `size` of the height, and never wider than `wide`; so it opens as he falls toward the
+  // lens and closes again as the blow sends him away
+  const s0 = seen({ ...v, at: b }, b)
+  if (!s0.ahead) return keep(v, b)
+  const fov = Math.min(AGAIN.wide, (Math.atan((half(v.fov) * s0.ball) / AGAIN.size) * 360) / Math.PI)
+  // HIS PLACE: on the cut where he was in the door's last picture (never nearer an edge than `edge`); from there evenly to the cup's place
+  // by the name `home`; there through the blow and its stand; then up the picture as he leaves
+  const was = seen(doorView(take, from - 1), ball(take, from - 1))
+  const inside = (x: number): number => Math.max(AGAIN.edge, Math.min(1 - AGAIN.edge, x))
+  const land: [number, number] = was.ahead ? [inside(was.x), inside(was.y)] : AGAIN.cup
+  const k = n <= home ? eased(n, from, home) : 1, out = eased(n, blow, to - 1)
+  const x = mix(land[0], AGAIN.cup[0], k), y = mix(mix(land[1], AGAIN.cup[1], k), AGAIN.leave, out)
+  return { ...v, fov, at: aim(v.eye, b, x, y, fov) }
+}
+// The first go's ride at the frame he was at the same place of the lane, set over by the little he is off that place now. The first go's ride
+// ends on the lane's end and wheels hard into it; this one goes on past the lane's second end to the cut (./take.ts door2Cut), and from `hold`
+// frames before that end it is laid anew: the lens goes with him (his place evened, so a blow moves him in the picture and not the lens)
+// and comes round him evenly, from where it rides to the place behind him on his way to the slingshot, which keeps it out of HQ's tower;
+// his place in the picture goes evenly to the place he will have in the door's view on the cut, so the cut lands him where the eye is.
+const laneOnce = (take: Take, n: number, turn = 0): View => {
+  const end = at(take, 'door2'), cut = door2Cut(take), stay = end - AGAIN.hold
+  const first = (f: number): View => {
+    // (the frame of the first go on which he was at this place: counted back from the lane's end)
+    const m = f - (end - at(take, 'door'))
+    const v = laneCrane(take, m), d = sub(ball(take, f), ball(take, m))
+    return { ...v, eye: add(v.eye, d), at: add(v.at, d), sharp: ball(take, f) }
+  }
+  if (n <= stay) {
+    // THE CUT INTO IT lands him where the eye is: the place he had on the cup's last frame (or `near` from it), given up evenly over `join` frames
+    const open = at(take, 'leap2'), w = first(n)
+    if (n >= open + AGAIN.join || n < open) return w
+    const was = seen(cupAgain(take, open - 1), ball(take, open - 1)), own = seen(first(open), ball(take, open)), s = seen(w, ball(take, n))
+    if (!was.ahead || !own.ahead || !s.ahead) return w
+    const inside = (x: number): number => Math.max(AGAIN.edge, Math.min(1 - AGAIN.edge, x))
+    const far = Math.hypot(own.x - was.x, ((own.y - was.y) * 9) / 16), step = far > 0 ? Math.min(1, AGAIN.near / far) : 0
+    const k = 1 - share(n, open, open + AGAIN.join)
+    return { ...w, at: aim(w.eye, ball(take, n), s.x + (inside(mix(was.x, own.x, step)) - own.x) * k, s.y + (inside(mix(was.y, own.y, step)) - own.y) * k, w.fov) }
+  }
+  const v = first(stay), b = ball(take, n), c0 = evened(take, stay, AGAIN.soft), c = evened(take, n, AGAIN.soft)
+  if (cut <= end) return { ...v, eye: add(v.eye, sub(c, c0)), at: add(v.at, sub(c, c0)), sharp: b }
+  // THE LAST STRETCH CLIMBS (the cut waits for the slingshot's blow): the lens keeps its side of him, comes in over him to `close` of its
+  // distance and rises `lift` balls, evenly from `stay` to the cut; the glass narrows by what he would lose, so his size is held. So it goes
+  // down HQ's west side above him and never round into the tower, and it ends near the place the door's view looks from
+  // (`turn`: the angle the evened ride is behind this one about him, handed in by laneAgain; the lens's side of him is turned by it)
+  const g = eased(n, stay, cut), e0 = sub(v.eye, c0), f = mix(1, AGAIN.close, g)
+  // (and from `soft` frames before the lane's end it comes round him by `round` degrees, away from HQ's west face toward the side the door's
+  // view looks from; not sooner, or it would pass over HQ's north edge)
+  const a = turn + (AGAIN.round * Math.PI * eased(n, end - AGAIN.soft, cut)) / 180
+  const e: V3 = [e0[0] * Math.cos(a) - e0[1] * Math.sin(a), e0[0] * Math.sin(a) + e0[1] * Math.cos(a), e0[2]]
+  const eye: V3 = [c[0] + e[0] * f, c[1] + e[1] * f, c[2] + e[2] + AGAIN.lift * g]
+  const s = seen(v, ball(take, stay)), now = seen({ ...v, eye, at: b }, b), land = seen(doorAgain(take, cut), ball(take, cut))
+  const fov = s.ahead && now.ahead && now.ball < s.ball ? (Math.atan((half(v.fov) * now.ball) / s.ball) * 360) / Math.PI : v.fov
+  const k = share(n, stay, cut)
+  const [x, y] = land.ahead && s.ahead ? [mix(s.x, land.x, k), mix(s.y, land.y, k)] : [s.x, s.y]
+  // (the look is laid on his EVENED place: round the lane's end and on the slingshot's blow he moves in the picture and the lens does not swing)
+  return { ...v, eye, fov, at: aim(eye, c, x, y, fov), sharp: b }
+}
+// the way a view looks over the board, as an angle; a view turned about the upright through a place
+const facing = (v: View): number => Math.atan2(v.at[1] - v.eye[1], v.at[0] - v.eye[0])
+const turned = (v: View, c: V3, a: number): View => {
+  const cos = Math.cos(a), sin = Math.sin(a)
+  const round = (p: V3): V3 => [c[0] + (p[0] - c[0]) * cos - (p[1] - c[1]) * sin, c[1] + (p[0] - c[0]) * sin + (p[1] - c[1]) * cos, p[2]]
+  return { ...v, eye: round(v.eye), at: round(v.at) }
+}
+// THE LANE AGAIN, AS IT IS LAID NOW (rulings T131 bu 2 and 3): a lens behind him cannot round the lane's two bends at `turn` degrees a frame
+// (the first go's ride wheels three times as fast there, and held to the limit it falls behind, over HQ's roof, which then hides him: seen on
+// drawn frames). So on a take whose cut into the door's view waits for the slingshot's blow the lane's second go is ONE HIGH CRANE THAT DOES
+// NOT TURN: the lens goes with his evened place, `south` balls down the table from him and `high` balls over him, looking up the table and
+// down on him as the door's view does, the glass at `glass` degrees. The table streams under him; he goes round the bends in the picture.
+// His place in the picture goes evenly from where the cup's last frame had him to where the door's view will have him on its cut.
+const laneCraneAgain = (take: Take, n: number): View => {
+  const from = at(take, 'leap2'), cut = door2Cut(take), b = ball(take, n)
+  // (his evened place, over no more frames either side than this ride has had: the frames before the leap are another place of the table)
+  const c = evened(take, n, Math.max(0, Math.min(AGAIN.soft, Math.floor(n - from))))
+  const was = seen(cupAgain(take, from - 1), ball(take, from - 1)), land = seen(doorAgain(take, cut), ball(take, cut))
+  const k = share(n, from, cut)
+  const [x, y] = was.ahead && land.ahead ? [mix(was.x, land.x, k), mix(was.y, land.y, k)] : [0.5, 0.5]
+  // THE LOOK NEVER TURNS: one way of looking, up the table and down; the lens is set over so that his evened place falls at (x, y)
+  const far = Math.hypot(AGAIN.south, AGAIN.high), look: V3 = [0, -AGAIN.south / far, -AGAIN.high / far], up: V3 = [0, -AGAIN.high / far, AGAIN.south / far]
+  const t = half(AGAIN.glass), tx = (x - 0.5) * 2 * t * (16 / 9), ty = (0.5 - y) * 2 * t
+  const eye = sub(c, mul(add(add(look, [tx, 0, 0]), mul(up, ty)), far))
+  return keep({ eye, at: add(eye, mul(look, far)), fov: AGAIN.glass, sharp: b, open: 0 }, b)
 }
 export const laneAgain = (take: Take, n: number): View => {
-  // (the frame of the first go on which he was at this place: counted back from the lane's end, whose cut may stand a frame before its name)
-  const m = n - (at(take, 'door2') - at(take, 'door'))
-  const v = laneCrane(take, m), b = ball(take, n)
-  const d = sub(b, ball(take, m))
-  return keep({ ...v, eye: add(v.eye, d), at: add(v.at, d), sharp: b }, b)
+  if (door2Cut(take) > at(take, 'door2')) return laneCraneAgain(take, n)
+  const from = at(take, 'leap2'), wide = AGAIN.even, limit = (AGAIN.turn * Math.PI) / 180
+  const near = (a: number, to: number): number => a + 2 * Math.PI * Math.round((to - a) / (2 * Math.PI))
+  // the ride's own facing on every whole frame from `wide` before the cut into it to `wide` after n (a sum over the take; no memory)
+  const last = Math.max(from, Math.floor(n)) + 1
+  const own: number[] = []
+  // (from `hold` before the lane's second end the ride's own facing is the one it has there: it turns no more)
+  const end = at(take, 'door2'), stay = end - AGAIN.hold, climbs = door2Cut(take) > end
+  const ride = (f: number): number => facing(laneOnce(take, Math.min(f, stay)))
+  for (let f = from - wide; f <= last + wide; f++) own.push(own.length ? near(ride(f), own[own.length - 1]!) : ride(f))
+  const evenedAt = (f: number): number => {
+    let sum = 0
+    for (let i = 0; i <= 2 * wide; i++) sum += own[f - from + i]!
+    return sum / (2 * wide + 1)
+  }
+  // held to the limit from the cut on: each frame it goes toward the evened facing by no more than the limit
+  let held = evenedAt(from), before = held
+  for (let f = from + 1; f <= last; f++) {
+    before = held
+    held += Math.max(-limit, Math.min(limit, evenedAt(f) - held))
+  }
+  const facingNow = mix(before, held, Math.max(0, Math.min(1, n - (last - 1))))
+  const b = ball(take, n)
+  // (the last stretch, where it climbs, is laid about his evened place with the turn handed in; the ride before it is turned about him)
+  if (n > stay && climbs) return keep(laneOnce(take, n, facingNow - near(ride(n), facingNow)), b)
+  const v = laneOnce(take, n)
+  return keep(turned(v, b, facingNow - near(facing(v), facingNow)), b)
 }
 export const doorAgain = (take: Take, n: number): View => doorView(secondGo(take), n)
 export const cups = (take: Take, n: number): View => doorToCups(take, n)
@@ -975,6 +1100,8 @@ const house = (take: Take, n: number, higher: number): View => {
   const near = 1 - (1 - HOUSE.press.left) * pressed(take, n)
   // (before the slam the lens goes with him at his pace; behind the switch `view07Stands` it stands from the view's first frame, at the place
   // it has on the slam, and he comes to the doorway across a picture that does not move, so the signs are read: ruling T130 ai 2)
+  // (and behind the same switch the rise under the hammer is all there from the view's first frame instead of coming in from the slam to the
+  // first thump, so that between the cut and the first thump nothing of the view moves at all: ruling T131 bw)
   let go: V3 = n < slam && !VIEW07_STANDS ? sub(c, rest) : [0, 0, 0]
   // the take has the hammer where its last blow stands before the scene's end (the one table of names, ./take.ts)
   const hammer = at(take, 'thump3') < at(take, 'out')
@@ -994,7 +1121,7 @@ const house = (take: Take, n: number, higher: number): View => {
   const off = sill ? HOUSE.sill.off : HOUSE.off
   const stand: V3 = [rest[0] + off[0], rest[1] + off[1], G2 + off[2]]
   const eye = near === 1 ? stand : add(rest, mul(sub(stand, rest), near))
-  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, (sill ? HOUSE.sill.down - higher : HOUSE.down) - HOUSE.lift.up * lifted(take, n) - (hammer ? HOUSE.rise.up * share(n, slam, at(take, HOUSE.rise.by)) : 0), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
+  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, (sill ? HOUSE.sill.down - higher : HOUSE.down) - HOUSE.lift.up * lifted(take, n) - (hammer ? HOUSE.rise.up * (VIEW07_STANDS ? 1 : share(n, slam, at(take, HOUSE.rise.by))) : 0), HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
 }
 
 // VIEW 9, FROM THE KICK THROUGH THE FIRST CLICK (shots 3.2 and 3.3: ONE view; ruling T34). It looks along his way, low, from beyond the right Street

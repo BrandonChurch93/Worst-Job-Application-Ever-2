@@ -102,11 +102,18 @@ export const frameOf = (row: string): number => {
 }
 // BACK TO START: does the take send him back to the cup and up the lane a second time (it names both leaps and the lane's second end)?
 export const BACK_TO_START: boolean = has('leap.1') && has('leap.2') && has('laneOut.2') && has('doorBack') && has('laneMouth') && has('plungerBlow.2') && has('doorStrike.2')
-// The cut back into the door's view on his second go: the lane's second end, or the film picture before it where that name stands on an odd
-// frame (the film shows the even ones, and the first go's cut is on its own picture). A take without the names answers with the name's frame.
+// The cut back into the door's view on his second go. A CUT THAT CHANGES THE PLACE FALLS ON A SEEN BLOW (ruling T131 bu 3): where the take
+// names the slingshot's blow of the second go, the lane's ride goes on past the lane's end and the door's view begins on the first film
+// picture after that blow, if the door's own blow still lies after it. Else, as before: the lane's second end, or the film picture before it
+// where that name stands on an odd frame (the film shows the even ones). A take without the names answers with the name's frame.
 export const door2Cut = (take: Take): number => {
   const f = take.frameOf(NAMES.door2)
-  return BACK_TO_START && f % 2 !== 0 ? f - 1 : f
+  if (!BACK_TO_START) return f
+  if (has('sling1.2')) {
+    const cut = afterBlow(take, take.frameOf(NAMES.sling12))
+    if (cut > f && cut < take.frameOf(NAMES.doorStrike2)) return cut
+  }
+  return f % 2 !== 0 ? f - 1 : f
 }
 // The same take as HIS SECOND GO reads it: the door's cut, the slingshot and the door's blow answer with their second names, every other name
 // and his path as they are. So a view built on the first go's names serves the second go with no word changed in it.

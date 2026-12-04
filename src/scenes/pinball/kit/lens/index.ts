@@ -4,12 +4,19 @@ import type { CameraPose } from '../../../../stage/types'
 import { NAMES, door2Cut, houseCut, kickCut, take, tripleCut, type Name, type Take } from './take'
 import { poseOf, type View } from './math'
 import * as V from './views'
+import * as GROUND from './views-base'
+import * as SWITCHES from '../../switches'
 import { kickToClick2 } from './click'
 
+// THE GROUND WORD of this file's views (the one set, ruling T131 bo): `lensGround`, read from the scene's switches, OFF unless they say
+// `lensGround = true` (the line in ../../switches.ts is the wiring helper's). OFF: view 01 and view 07 are the base's (./views-base.ts), and with
+// every other switch of the lens off the whole scene's lens equals the base's. ON: view 01 without the wait in the cup and view 07 under the
+// hammer (rulings T127 y, bb, qq, zz), as every pass since has drawn them; the other switches of ./views.ts and ./take.ts act on those.
+export const LENS_GROUND: boolean = (SWITCHES as unknown as Record<string, unknown>)['lensGround'] === true
 // THE SHOTS: each view, the name it begins on and the name it ends on (the next one's beginning). The numbers of the views are the call sheet's; 04 and
 // 17 fell away with rulings 2 (T4, T22); 01 to 03 are built anew to ruling T25. The scene ends on `out`: the old page plays its own frames from there, lens included (ruling R3).
 export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (take: Take, n: number) => View }[] = [
-  { view: '01 waking', shots: '1.1', from: 'in', to: 'lane', lens: V.waking },
+  { view: '01 waking', shots: '1.1', from: 'in', to: 'lane', lens: LENS_GROUND ? V.waking : GROUND.waking },
   { view: '02 lane-crane', shots: '1.2', from: 'lane', to: 'door', lens: V.laneCrane },
   // BACK TO START (ruling T130 bd 1): on a take that names the two leaps the door's view ends on the first, the cup and the lane come again, each
   // from its leap, and the door's view begins again on the lane's second end. A take without those names has the door's view whole, as before
@@ -20,7 +27,7 @@ export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (
   { view: '05 cups', shots: '2.1 2.3', from: 'office', to: 'triple', lens: V.cups },
   { view: '06 second-fall', shots: '2.4 2.5', from: 'triple', to: 'house', lens: V.secondFall },
   // the firehouse has its own low view from the mouth's name to the kick (ruling T94 h); where the take has no such name it holds no frame
-  { view: '07 firehouse', shots: '3.1', from: 'house', to: 'kick', lens: V.firehouse },
+  { view: '07 firehouse', shots: '3.1', from: 'house', to: 'kick', lens: LENS_GROUND ? V.firehouse : GROUND.firehouse },
   // the low view from the kick is pin_lens_2's second lay (./click.ts; rulings T75 e, T78 a), wired in on the director's go of 5:03
   { view: '09 kick-to-click', shots: '3.2 3.3', from: 'kick', to: 'wire', lens: kickToClick2 },
   { view: '11 wire-ride', shots: '4.1', from: 'wire', to: 'coil', lens: V.wireRide },
