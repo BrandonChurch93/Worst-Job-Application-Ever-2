@@ -1,5 +1,5 @@
 {
- "about": "THE ONE CLOCK FOR SPANS 2 TO 5 UNTIL THE PATH IS LAWFUL (the pinball director's orders of 2:54 and 2:58 AM MT, December 4; the pinball builder's word of 2:59 AM). For each of the spans 2 to 5: the frames the sequence builder's stand-in gives the take's names at his speed, counted from the span's first frame, and the span's length, as the four mails of 2:55 to 2:57 AM give them. TARGETS, none lawful. clock.ts lays a span of this file in place of the take's span while the take's span still has the length of the choreography's old target (`old`); a span the take has measured (any other length) is read from the take, and every span abuts the one before. The wiring helper's file; no builder edits it. chuteRail.1 stands on streetLand's frame and marks nothing; streetLand, slingCrack, carpetLand and pipeIn are stand-in names until the pinball builder's next list. MOVED ONCE at 3:43 AM MT, December 4, on the pinball director's order of 3:40: span 4 is pin_s04's stand-in after ruling T46 (259 frames, was 280; his head 00ec91b8) and span 5 is pin_s05's stand-in after rulings T47 and T49 a (193 frames, was 158; his mail of 3:42). Spans 2 and 3 are as before. wireOn2, burstStreet, shot5.3 and hqAir are not in pin_s05's new list and keep their old places in span 5, which did not move.",
+ "about": "THE ONE CLOCK FOR SPANS 2 TO 5 UNTIL THE PATH IS LAWFUL (the pinball director's orders of 2:54 and 2:58 AM MT, December 4; the pinball builder's word of 2:59 AM). For each of the spans 2 to 5: the frames the sequence builder's stand-in gives the take's names at his speed, counted from the span's first frame, and the span's length, as the four mails of 2:55 to 2:57 AM give them. TARGETS, none lawful. clock.ts lays a span of this file in place of the take's span while the take's span still has the length of the choreography's old target (`old`); a span the take has measured (any other length) is read from the take, and every span abuts the one before. The wiring helper's file; no builder edits it. chuteRail.1 stands on streetLand's frame and marks nothing; streetLand, slingCrack, carpetLand and pipeIn are stand-in names until the pinball builder's next list. MOVED ONCE at 3:43 AM MT, December 4, on the pinball director's order of 3:40: span 4 is pin_s04's stand-in after ruling T46 (259 frames, was 280; his head 00ec91b8) and span 5 is pin_s05's stand-in after rulings T47 and T49 a (193 frames, was 158; his mail of 3:42). Spans 2 and 3 are as before. wireOn2, burstStreet, shot5.3 and hqAir are not in pin_s05's new list and keep their old places in span 5, which did not move. At 3:57 AM MT, on ruling T53 e and pin_s05's mail: burstCorporate moves from 57 to 49 in span 5 (4 frames before shot5.4) and capStrike is new at 169 (he strikes the pipe's cap, 2 frames before pipeIn); nothing else moves.",
  "old": {
   "s02": 270,
   "s03": 255,
@@ -132,8 +132,8 @@
     "burstOffice": 25,
     "arcTop": 34,
     "shot5.3": 34,
+    "burstCorporate": 49,
     "shot5.4": 53,
-    "burstCorporate": 57,
     "carpetLand": 59,
     "hqAir": 65,
     "hqStrike": 65,
@@ -150,6 +150,7 @@
     "windowsRoof": 106,
     "winLand": 145,
     "drainIn": 162,
+    "capStrike": 169,
     "pipeIn": 171,
     "shot5.6": 171,
     "tubeIn": 171
