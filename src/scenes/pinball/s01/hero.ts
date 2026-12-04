@@ -46,6 +46,9 @@ export const HERO = {
   launchHard: 0.7,
   slingHard: 0.5,
   throwHard: 0.6,
+  // He answers every blow on its own frame and the three after (T48 point 6 made exact): his blow on the door's wing, the dead flipper's tip.
+  strikeHard: 0.4,
+  tipHard: 0.35,
   // Heights over their floors of the places his tip goes to.
   goldUp: 1.2,
   beachUp: 0.7,
@@ -101,7 +104,9 @@ export function seatAt(n: number, eye: V3): Seat {
   return knocked(door, n, [
     { n: f('launch'), way: glassOf(ballAt(f('launch') + 1)).v, hard: HERO.launchHard },
     { n: f('sling1'), way: glassOf(ballAt(f('sling1') + 1)).v, hard: HERO.slingHard },
-    { n: f('doorThrow'), way: glassOf(ballAt(f('doorThrow') + 1)).v, hard: HERO.throwHard }
+    { n: f('doorStrike'), way: glassOf(ballAt(f('doorStrike') + 1)).v, hard: HERO.strikeHard },
+    { n: f('doorThrow'), way: glassOf(ballAt(f('doorThrow') + 1)).v, hard: HERO.throwHard },
+    { n: f('tipTouch'), way: glassOf(ballAt(f('tipTouch') + 1)).v, hard: HERO.tipHard }
   ])
 }
 

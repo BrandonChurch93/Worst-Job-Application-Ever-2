@@ -31,9 +31,10 @@ export const FX = {
   coins: 5,
   // The door's coins against the old table's coin (at 1 each was half his glass across and the eye went to them), and none is drawn over him.
   coinSize: 0.5,
-  // The blows of the door: how far behind his middle the flash stands, in balls, and its size against the kit's (1 is a ball and a half across).
-  blowBack: 0.6,
+  // The blows of the door: how far from his middle the flash stands, in balls, and its size against the kit's (1 is a ball and a half across).
+  blowOff: 0.6,
   blowSize: 0.6,
+  tipSize: 0.4,
   // The lobby's gold light at its fullest, against the kit's full flood, and how deep its doorway's box is, in balls.
   gold: 0.5,
   lobbyDeep: 0.3,
@@ -82,17 +83,27 @@ export const draw: Draw = (a, out) => {
     fx.doorStreaks(out, { at, ball, was, turned: (doorTurn(n) - doorTurn(f('doorStrike'))) / DEG, rate: rimSpeed(n), n, since: struck,
       ...(thrown >= 0 ? { thrown, way: { x: out1.x - out0.x, y: out1.y - out0.y } } : {}) })
   }
-  // THE TWO BLOWS OF THE DOOR (T57 b, the director at 4:06 AM MT Dec 4; the law of two frames): his blow on the leaf's tip, which is the touch on the
-  // frame before doorStrike and on doorStrike, and the wing at his back slinging him out on doorThrow. Each is the kit's blow's flash, standing where
-  // the leaf meets his glass: at his back, `blowBack` balls behind his middle against the way he goes, so that it does not lie over his arrow.
-  const blowAt = (frame: number): { x: number; y: number; z: number } => {
-    const b0 = ballAt(frame - 1)
-    const b1 = ballAt(frame)
+  // THE TWO BLOWS OF THE DOOR (T57 b, the director at 4:06 and 4:08 AM MT Dec 4; the law of two frames): his blow on the wing, on the frame he
+  // first touches it (the frame before doorStrike, by the take), and the wing at his back slinging him out on doorThrow. Each is the kit's blow's
+  // flash, standing where the wing meets his glass, `blowOff` balls from his middle along the way he goes: AHEAD of him at the strike (he pushes the
+  // wing he strikes open ahead of him: the parts kit's doorPushed), BEHIND him at the throw. So it never lies over his arrow.
+  const blowAt = (frame: number, side: 1 | -1): { x: number; y: number; z: number } => {
+    const b0 = ballAt(frame)
+    const b1 = ballAt(frame + 1)
     const d = Math.hypot(b1.x - b0.x, b1.y - b0.y) || 1
-    return { x: b1.x - ((b1.x - b0.x) / d) * FX.blowBack, y: b1.y - ((b1.y - b0.y) / d) * FX.blowBack, z: b1.z + 0.5 }
+    return { x: b0.x + ((b1.x - b0.x) / d) * FX.blowOff * side, y: b0.y + ((b1.y - b0.y) / d) * FX.blowOff * side, z: b0.z + 0.5 }
   }
-  fx.blow(out, { id: 1, at: blowAt(f('doorStrike') - 1), age: struck + 1, size: FX.blowSize })
-  fx.blow(out, { id: 2, at: blowAt(f('doorThrow')), age: thrown, size: FX.blowSize })
+  fx.blow(out, { id: 1, at: blowAt(f('doorStrike') - 1, 1), age: struck + 1, size: FX.blowSize })
+  fx.blow(out, { id: 2, at: blowAt(f('doorThrow'), -1), age: thrown, size: FX.blowSize })
+  // EVERY BLOW'S FLASH HOLDS ON ITS NAME'S FRAME AND THE THREE AFTER, DYING (T48 point 6 made exact, 4:13 AM MT Dec 4): the plunger's blow at the
+  // launch, at his back as he goes; the dead flipper's tip he clips, small, on the side the knock came from (against the way it turned him).
+  fx.blow(out, { id: 3, at: blowAt(f('launch'), -1), age: since('launch', n), size: FX.blowSize })
+  const t0 = f('tipTouch')
+  const before = { x: ballAt(t0).x - ballAt(t0 - 1).x, y: ballAt(t0).y - ballAt(t0 - 1).y }
+  const after = { x: ballAt(t0 + 1).x - ballAt(t0).x, y: ballAt(t0 + 1).y - ballAt(t0).y }
+  const turn = Math.hypot(after.x - before.x, after.y - before.y) || 1
+  const touch = ballAt(t0)
+  fx.blow(out, { id: 4, at: { x: touch.x - ((after.x - before.x) / turn) * FX.blowOff, y: touch.y - ((after.y - before.y) / turn) * FX.blowOff, z: touch.z + 0.5 }, age: since('tipTouch', n), size: FX.tipSize })
   // HIS GLASS is the one bright thing the eye follows round, and it smears along its round (T30 point 2: a trail, he is not stretched).
   if (struck >= 0 && thrown < 0) {
     const k = clamp(struck / (f('doorThrow') - f('doorStrike')))
