@@ -40,6 +40,19 @@ describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
     for (const act of Object.values(acts)) for (let n = -5; n <= 160; n += 0.5) ok(act(n), glassAt(n))
   })
 
+  it('pinned under the leaf, asked BETWEEN two whole frames (the film may ask a fraction of a frame): a whole seat of full size on every tenth of a frame, and a jolt that is a number', () => {
+    const g: Glass = { at: [-480, -3490, -240], v: [0, 0, 0] }
+    const foot: V3 = [-480, -3445, -192], into: V3 = [-50, 0, 0], lensEye: V3 = [-400, -3950, -90]
+    for (const [struck, land] of [[473, 473], [473, 476]] as const) {
+      for (let i = 4700; i <= 5050; i++) {
+        const n = i / 10
+        const s = pinned(n, g, lensEye, foot, [484, 491, 498], { from: land, struck, until: 499, into })
+        ok(s, g)
+        for (const v of [...s.tip, ...s.face, ...s.shift, ...pinnedJolt(n, g, foot, [484, 491, 498], { from: land, struck, until: 498, into })]) expect(Number.isFinite(v)).toBe(true)
+      }
+    }
+  })
+
   it('any frame can be drawn alone: the same frame asked twice, in any order, is the same seat', () => {
     for (const act of Object.values(acts)) {
       const forward = [3, 47, 101, 133].map((n) => JSON.stringify(act(n)))
