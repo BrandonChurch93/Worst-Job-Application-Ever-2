@@ -212,7 +212,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  out of their clamps by his blow on hqStrike (off: the door keeps its four wings until it is torn off whole); doorPushed: the revolving door's struck wing going ahead of him;
  *  houseDoorOpens: the firehouse's shut door seen on its way up before it bangs open on houseDoors (off: it is up at once on houseDoors);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1085,8 +1085,9 @@ export const HOUSE = {
   // off). From the frame after houseDoors it is flung to its top and rattles as before. Switch houseDoorOpens (off: up at once on houseDoors).
   alarm: 'signHit', opens: [0.8, 0.45, 0.12],
   // THE LEAF GIVES (T112 a and h, T117 C; switch leafGives): the pixels his last shove lifts him at its top, handed to the pose kit's own reckoning
-  // (the same figure the cell hands his pose; the pose kit never lets it pass its own most).
-  gives: 16,
+  // (the same figure the cell hands his pose; the pose kit never lets it pass its own most). T112 o (2): it IS the pose kit's own most
+  // (`SHOVE_MOST`), read here once so that the cell (which reads this word) and the leaf can never differ; 16 only for a pose kit without the word.
+  gives: (POSES as { SHOVE_MOST?: number }).SHOVE_MOST ?? 16,
   // Pixels the leaf's middle sections buckle into the bay at a blow (the sheet critic, 3:11 AM: a rattle of a pixel or two read as a torn scan
   // line, not as a leaf that bows or jumps), and each section's share of the bow, from the sill up.
   bow: 13, shares: [0.35, 0.8, 1, 0.8, 0.35]
@@ -1111,6 +1112,12 @@ const LEAF = {
   // the foot, the panels `proud` of the face) to come nearer than `clear` balls to his middle: the leaf lies along his crown and its foot stands
   // before it. Kit switch `leafClears` (off: the foot on his glass as before).
   clear: 0.505, back: 2.5, seal: 1.6, proud: 0.55,
+  // T112 o (8:31 AM): THE LEAF ENDS ON HIS CROWN. With its foot `ahead` in front of his middle the leaf stood out before his crown and, as he
+  // shoved, was levered up about its slot: a wide slab over him (the sheet critic: an awning). Now its foot ends `crown` pixels from his middle
+  // (less than nothing: BEHIND it), on the slope of his crown toward the slot: the leaf is then one section of the door long from its slot to
+  // his glass, nothing of it stands before or over his crown, its foot is what touches him, and so it rises as he rises, no more.
+  // Kit switch `leafEndsOnCrown` (off: the foot `ahead` of his middle, levered, as before); it asks for `leafClears`.
+  crown: -0.29 * BALL,
   y: HOUSE_AT.box[1] + HOUSE_AT.box[3] - (FIREHOUSE_DECK.wall + OLD_LEAF.depth) / BALL,
   x0: HOUSE_AT.bay?.[0] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2] * 0.46, x1: HOUSE_AT.bay?.[1] ?? HOUSE_AT.box[0] + HOUSE_AT.box[2]
 }
@@ -1149,7 +1156,7 @@ export const leafOnHim = (n: number, lift = 0): { raise: number; lean: number } 
   const r = BALL / 2
   if (b.x < LEAF.x0 - 0.5 || b.x > LEAF.x1 + 0.5) return { raise: 0, lean: 0 }
   const d = (b.y - LEAF.y) * BALL
-  const lean = KIT_SWITCH.leafLeansOut ? Math.max(0, Math.min(LEAF.far, d + LEAF.ahead)) : Math.max(0, Math.min(LEAF.reach, d - LEAF.seat))
+  const lean = KIT_SWITCH.leafLeansOut ? Math.max(0, Math.min(LEAF.far, d + (KIT_SWITCH.leafEndsOnCrown && KIT_SWITCH.leafClears ? LEAF.crown : LEAF.ahead))) : Math.max(0, Math.min(LEAF.reach, d - LEAF.seat))
   const near = d >= 0 ? d - lean : Math.max(0, -d - LEAF.thick)
   // (`grace` pixels: brought forward to the mouth he stands a hair's breadth clear of the leaned foot, and the leaf is still on his back there, not past him.)
   if (near >= r + LEAF.grace) return { raise: 0, lean: 0 }
